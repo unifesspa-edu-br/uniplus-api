@@ -174,5 +174,6 @@ internal static class SerializacaoDasEtapas
         ["admiteEliminacao"] = etapa.TipoEtapa.AdmiteEliminacao,
         ["notaDeOrigemNoEnem"] = etapa.TipoEtapa.NotaDeOrigemNoEnem,
         ["exigeCorrecaoIndependente"] = etapa.TipoEtapa.ExigeCorrecaoIndependente,
+        ["admiteConferencia"] = etapa.TipoEtapa.AdmiteConferencia,
     };
 }

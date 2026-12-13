@@ -4,7 +4,7 @@ using System.Text.Json.Nodes;
 
 using Unifesspa.UniPlus.Selecao.Infrastructure.Canonicalization;
 
-/// <summary>Acrescenta, a um envelope escrito antes dessas declarações, as chaves da distribuição dos cadastros, da sessão e da liberação da declaração em cada banca, as da faixa e do vice em cada regra de deliberação a da regra de divisão de votos em cada etapa e a da forma de abertura nos parâmetros de cada recurso, que a versão atual exige, com null por ausência.</summary>
+/// <summary>Acrescenta, a um envelope escrito antes dessas declarações, as chaves da distribuição dos cadastros, da sessão e da liberação da declaração em cada banca, as da faixa e do vice em cada regra de deliberação, a da regra de divisão de votos em cada etapa, a da forma de abertura nos parâmetros de cada recurso e o `admiteConferencia` falso no tipo de cada etapa que a versão atual exige, com null por ausência.</summary>
 internal static class EnvelopeDaVersaoAtualComDeclaracoesOpcionaisNulas
 {
     internal static byte[] De(byte[] envelope)
@@ -14,6 +14,20 @@ internal static class EnvelopeDaVersaoAtualComDeclaracoesOpcionaisNulas
 
         return PerfilCanonicoV1.Instancia.Serializar((JsonObject)raiz);
     }
+
+    /// <summary>Acrescenta só a chave do tipo da etapa, sem as declarações das bancas: o envelope fica com a falta que o teste quer provar.</summary>
+    internal static byte[] ApenasComOTipoDaEtapaDaVersaoAtual(byte[] envelope)
+    {
+        JsonObject raiz = JsonNode.Parse(envelope)!.AsObject();
+        foreach (JsonObject etapa in raiz["etapas"]!.AsArray().OfType<JsonObject>())
+        {
+            AcrescentarNoTipoDaEtapa(etapa);
+        }
+
+        return PerfilCanonicoV1.Instancia.Serializar(raiz);
+    }
+
+    private static void AcrescentarNoTipoDaEtapa(JsonObject etapa) => etapa["tipoEtapa"]!["admiteConferencia"] = false;
 
     private static void Acrescentar(JsonNode? no)
     {
@@ -34,6 +48,11 @@ internal static class EnvelopeDaVersaoAtualComDeclaracoesOpcionaisNulas
         {
             AcrescentarNasEtapas(nome, filho);
             AcrescentarNasBancas(nome, filho);
+            if (nome == "tipoEtapa" && filho is JsonObject tipo)
+            {
+                tipo["admiteConferencia"] = false;
+            }
+
             AcrescentarNaRegra(nome, filho);
             AcrescentarNosParametrosDoRecurso(nome, filho);
             Acrescentar(filho);

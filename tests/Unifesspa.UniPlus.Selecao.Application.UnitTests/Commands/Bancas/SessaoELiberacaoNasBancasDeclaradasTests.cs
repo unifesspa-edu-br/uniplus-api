@@ -30,7 +30,7 @@ public sealed class SessaoELiberacaoNasBancasDeclaradasTests
         Result<List<BancaRequerida>> resultado = await MontagemDaFase().MontarAsync(Fase(DaFase(new("PRESENCIAL", "Sala 3"), new(new(Data)))), 0, [], CancellationToken.None);
 
         BancaRequerida banca = resultado.Value!.Single();
-        (banca.FormaDaSessao, banca.LocalDaSessao, banca.DataDeLiberacaoDaDeclaracao).Should().Be(("PRESENCIAL", "Sala 3", Data));
+        (banca.Sessao?.Forma, banca.Sessao?.Local, banca.Liberacao?.Data).Should().Be(("PRESENCIAL", "Sala 3", Data));
     }
 
     [Fact]
@@ -39,7 +39,7 @@ public sealed class SessaoELiberacaoNasBancasDeclaradasTests
         Result<List<BancaRequerida>> resultado = await MontagemDaFase().MontarAsync(Fase(DaFase(null, null)), 0, [], CancellationToken.None);
 
         BancaRequerida banca = resultado.Value!.Single();
-        (banca.FormaDaSessao, banca.DataDeLiberacaoDaDeclaracao).Should().Be((null, null));
+        (banca.Sessao?.Forma, banca.Liberacao?.Data).Should().Be((null, null));
     }
 
     [Fact]
@@ -47,7 +47,7 @@ public sealed class SessaoELiberacaoNasBancasDeclaradasTests
     {
         Result<List<BancaRequerida>> resultado = await MontagemDaFase().MontarAsync(Fase(DaFase(null, new(null))), 0, [], CancellationToken.None);
 
-        resultado.Value!.Single().DataDeLiberacaoDaDeclaracao.Should().BeNull();
+        (resultado.Value!.Single().Liberacao?.Data).Should().BeNull();
     }
 
     [Fact]
@@ -60,8 +60,8 @@ public sealed class SessaoELiberacaoNasBancasDeclaradasTests
         resultado.Errors.Select(static erro => (erro.Field, erro.Error.Code, erro.Error.Message)).Should().Equal(
             ("fases[3].bancasRequeridas[0].consequenciaDaAusencia", BancaErrorCodes.ConsequenciaDaAusenciaInvalida, "A consequência da ausência não é uma opção conhecida."),
             ("fases[3].bancasRequeridas[0].limiteDeCadastrosPorAvaliador", BancaErrorCodes.LimiteDeCadastrosInvalido, $"O limite de cadastros \"0\" informado na banca \"{Banca1}\" não é aceito. Informe um número inteiro maior que zero."),
-            ("fases[3].bancasRequeridas[0].formaDaSessao", BancaErrorCodes.FormaDaSessaoIncoerente, $"A forma da sessão \"OUTRA\" informada na banca \"{Banca1}\" não é aceita com os dados enviados. Informe apenas o local para sessão presencial ou apenas o endereço institucional HTTPS para videoconferência."),
-            ("fases[3].bancasRequeridas[0].declaracaoDeParticipacao.liberacao", BancaErrorCodes.LiberacaoDaDeclaracaoIncoerente, $"A data de liberação da declaração não foi informada na banca \"{Banca1}\". Informe uma data de liberação."));
+            ("fases[3].bancasRequeridas[0].formaDaSessao", BancaErrorCodes.FormaDaSessaoIncoerente, $"A forma da sessão \"OUTRA\" informada na banca \"{Banca1}\" não é aceita com os dados enviados. Para sessão presencial, informe só o local; para videoconferência, informe só o endereço institucional de acesso."),
+            ("fases[3].bancasRequeridas[0].declaracaoDeParticipacao.liberacao", BancaErrorCodes.LiberacaoDaDeclaracaoIncoerente, $"A data de liberação da declaração não foi informada na banca \"{Banca1}\". Informe uma data de liberação válida."));
     }
 
     [Fact]
@@ -83,7 +83,7 @@ public sealed class SessaoELiberacaoNasBancasDeclaradasTests
 
         resultado.IsSuccess.Should().BeTrue();
         BancaDaEtapa banca = etapa.Bancas.Single();
-        (banca.FormaDaSessao, banca.EnderecoInstitucionalDaSessao, banca.DataDeLiberacaoDaDeclaracao).Should().Be(("VIDEOCONFERENCIA", "https://sala.exemplo.test", Data));
+        (banca.Sessao?.Forma, banca.Sessao?.EnderecoInstitucional, banca.Liberacao?.Data).Should().Be(("VIDEOCONFERENCIA", "https://sala.exemplo.test", Data));
     }
 
     [Fact]
@@ -96,7 +96,7 @@ public sealed class SessaoELiberacaoNasBancasDeclaradasTests
         Result resultado = await Declaracao().DeclararAsync(etapa, Entrada(DaEtapa(null, null) with { Id = id }), CancellationToken.None);
 
         resultado.IsSuccess.Should().BeTrue();
-        (etapa.Bancas.Single().FormaDaSessao, etapa.Bancas.Single().LocalDaSessao, etapa.Bancas.Single().DataDeLiberacaoDaDeclaracao).Should().Be((null, null, null));
+        (etapa.Bancas.Single().Sessao?.Forma, etapa.Bancas.Single().Sessao?.Local, etapa.Bancas.Single().Liberacao?.Data).Should().Be((null, null, null));
     }
 
     [Fact]
@@ -219,6 +219,6 @@ public sealed class SessaoELiberacaoNasBancasDeclaradasTests
         "Prova oral", CaraterEtapa.Classificatoria.Codigo(), Guid.CreateVersion7(), 1, 1m, null, Produtos: [], Bancas: bancas, Recursos: []);
 
     private static EtapaProcesso NovaEtapa() => EtapaProcesso.Criar(ChaveLocal.Criar("etapa").Value!,
-        new IdentificacaoDaEtapa(Nome: "Prova oral", Carater: CaraterEtapa.Classificatoria, TipoEtapa: TipoEtapaSnapshot.Criar(Guid.CreateVersion7(), "PROVA_ORAL", "Prova oral", admitePontuacao: true, admiteEliminacao: true, notaDeOrigemNoEnem: false).Value!, Ordem: 1, FaseCodigo: null),
+        new IdentificacaoDaEtapa(Nome: "Prova oral", Carater: CaraterEtapa.Classificatoria, TipoEtapa: TipoEtapaSnapshot.Criar(Guid.CreateVersion7(), "PROVA_ORAL", "Prova oral", admitePontuacao: true, admiteEliminacao: true, notaDeOrigemNoEnem: false, exigeCorrecaoIndependente: false).Value!, Ordem: 1, FaseCodigo: null),
         new DeclaracaoDaAvaliacaoDaEtapa(Peso: 1m, NotaMinima: null, NotaMaxima: null, PassoDoLancamento: null, FormaDeAvaliacao: null, RegraConsolidacao: null, EscalaDeAtendimento: null)).Value!;
 }

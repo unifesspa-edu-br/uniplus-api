@@ -36,7 +36,7 @@ internal static class CronogramaComPreliminaresDeTeste
 
     internal static EtapaProcesso Etapa()
     {
-        TipoEtapaSnapshot tipo = TipoEtapaSnapshot.Criar(Guid.CreateVersion7(), "PROVA", "Prova", true, true, false).Value!;
+        TipoEtapaSnapshot tipo = TipoEtapaSnapshot.Criar(Guid.CreateVersion7(), "PROVA", "Prova", true, true, false, false).Value!;
         EtapaProcesso etapa = EtapaProcesso.Reidratar(
             ChaveLocal.Criar("etapa_prova").Value!,
             IdDaEtapa,
