@@ -61,6 +61,18 @@ public sealed class FormulariosDaVersaoFixadaDaInscricaoTests
         recusado.Errors.Should().Contain(static e => e.Field == CampoDoComplemento);
     }
 
+    [Fact]
+    public async Task Iniciar_InscricaoJaEnviada_DevolveEnviosGravados()
+    {
+        ProcessoSeletivo processo = ProcessoComFormulariosObrigatorios(
+            nameof(Iniciar_InscricaoJaEnviada_DevolveEnviosGravados), (Complemento, CampoDoComplemento));
+        (Guid processoId, _) = await EnviarComOsDoisFormulariosAsync(processo, "00000303");
+        await using UniPlusDbContext db = _cenario.CriarDbContext();
+        Result<InscricaoDto> resultado = await _cenario.IniciarRascunhoAsync(db, processoId, UsuarioComCpf(PersonasDeTeste.FernandaDrumond), GeoQueConfirma());
+        resultado.IsSuccess.Should().BeTrue(resultado.Error?.Message);
+        resultado.Value!.FormulariosEnviados.Select(e => e.FormularioCodigo).Should().BeEquivalentTo([Complemento, FormularioDeTeste.CodigoDaInscricao]);
+    }
+
     private async Task DivulgarRetificacaoComTerceiroFormularioAsync(string nome, Guid processoId, DadosEdital dados)
     {
         ProcessoSeletivo retificada = ProcessoComFormulariosObrigatorios(nome, (Complemento, "CAMPO_NOVO_DO_COMPLEMENTO"), ("TERCEIRO_FORMULARIO", "CAMPO_DO_TERCEIRO"));

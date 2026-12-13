@@ -121,6 +121,16 @@ public sealed class ObterInscricaoQueryHandlerTests
     }
 
     [Fact]
+    public async Task Handle_FalhaNaConsultaDeEnvios_PropagaExcecao()
+    {
+        (Inscricao inscricao, FluxoDaInscricaoDeTeste fluxo) = MontarLeitura();
+        fluxo.Envios.PorInscricaoAsync(ProcessoId, inscricao.Id, Arg.Any<CancellationToken>())
+            .Returns<Task<IReadOnlyList<EnvioDeFormulario>>>(_ => throw new InvalidOperationException("Falha na leitura"));
+        Func<Task> ler = async () => await fluxo.ObterAsync(new ObterInscricaoQuery(ProcessoId), CancellationToken.None);
+        await ler.Should().ThrowAsync<InvalidOperationException>();
+    }
+
+    [Fact]
     public async Task Handle_InscricaoDoDono_ConsultaDocumentosDaCorrecao()
     {
         (Inscricao inscricao, FluxoDaInscricaoDeTeste fluxo) = MontarLeitura();

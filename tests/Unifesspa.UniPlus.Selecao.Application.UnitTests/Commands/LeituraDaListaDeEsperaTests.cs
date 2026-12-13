@@ -23,7 +23,7 @@ public sealed class LeituraDaListaDeEsperaTests
             new Dictionary<string, JsonElement>(), new Dictionary<string, IReadOnlyList<OcorrenciaDeGrupoInscricao>>(), []);
         inscricao.Salvar(corpo, admitidas, PrecondicaoIfMatch.DeTags([inscricao.ETag])).IsSuccess.Should().BeTrue();
 
-        InscricaoDto dto = InscricaoDto.De(inscricao, ExemplosDoContratoDeInscricao.Inscricao.Avaliacao, admitidas.OpcoesDeCurso, []);
+        InscricaoDto dto = InscricaoDto.De(inscricao, ExemplosDoContratoDeInscricao.Inscricao.Avaliacao, InscricaoDto.EscolhasDe(inscricao, admitidas.OpcoesDeCurso, []), []);
 
         dto.EscolhasDeCurso.IndicaCursoDaListaDeEspera.Should().BeTrue();
         dto.EscolhasDeCurso.OfertaCursoListaDeEsperaId.Should().Be(oferta);

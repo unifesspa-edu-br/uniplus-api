@@ -9,6 +9,7 @@ using Unifesspa.UniPlus.Regras.Formularios;
 using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Application.DTOs;
 using Unifesspa.UniPlus.Selecao.Application.Services;
+using Unifesspa.UniPlus.Selecao.Application.Services.Inscricoes;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Testes.Compartilhado;
@@ -22,7 +23,7 @@ public sealed class RespostaDoRascunhoComCorrecaoTests
         Inscricao inscricao = cenario.ComFormularioEnviado();
         ArquivoDaApresentacao arquivo = PrepararArquivo(cenario, inscricao);
         PedidoDoRascunho pedido = await PedidoAsync(cenario, inscricao);
-        RespostaDoRascunho resposta = new(new DocumentosEnviadosDaInscricao(cenario.Documentos, cenario.Correcoes, cenario.ResolverPermissao()),
+        RespostaDoRascunho resposta = new(new VisaoDaInscricaoDoCandidato(cenario.Correcoes, new DocumentosEnviadosDaInscricao(cenario.Documentos, cenario.Correcoes, cenario.ResolverPermissao()), Substitute.For<IEnviosDeFormulario>()),
             new PreparacaoDaAvaliacaoDaInscricao(Substitute.For<IConferenciaEnderecoGeo>()), DivulgacaoDeTeste.Enderecos());
         Result<InscricaoDto> resultado = await resposta.ResponderAsync(pedido, CancellationToken.None);
         resultado.IsSuccess.Should().BeTrue(resultado.Error?.Message);
@@ -31,6 +32,42 @@ public sealed class RespostaDoRascunhoComCorrecaoTests
         projetado.ArquivoId.Should().Be(arquivo.Id);
         projetado.DaCorrecaoPendente.Should().BeTrue();
     }
+
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    public async Task Responder_EnviosDaInscricao_DevolveLista(bool correcao, bool temEnvio)
+    {
+        CenarioDosDocumentosDaInscricaoDeTeste cenario = new();
+        Inscricao inscricao = correcao ? cenario.ComFormularioEnviado() : cenario.Rascunho();
+        IEnviosDeFormulario envios = Substitute.For<IEnviosDeFormulario>();
+        EnvioDeFormulario envio = new("DADOS", "INSCRICAO", Guid.CreateVersion7(), DivulgacaoDeTeste.DentroDoPeriodo);
+        envios.PorInscricaoAsync(inscricao.ProcessoSeletivoId, inscricao.Id, Arg.Any<CancellationToken>()).Returns(temEnvio ? [envio] : []);
+        PedidoDoRascunho pedido = await PedidoAsync(cenario, inscricao);
+        Result<InscricaoDto> resultado = await Resposta(cenario, envios).ResponderAsync(correcao ? pedido : pedido with { Correcoes = null }, CancellationToken.None);
+        resultado.IsSuccess.Should().BeTrue(resultado.Error?.Message);
+        resultado.Value!.FormulariosEnviados.Should().Equal(temEnvio ? [envio] : []);
+        await envios.Received(1).PorInscricaoAsync(inscricao.ProcessoSeletivoId, inscricao.Id, Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task Responder_FalhaNaConsultaDeEnvios_PropagaExcecao()
+    {
+        CenarioDosDocumentosDaInscricaoDeTeste cenario = new();
+        Inscricao inscricao = cenario.ComFormularioEnviado();
+        IEnviosDeFormulario envios = Substitute.For<IEnviosDeFormulario>();
+        envios.PorInscricaoAsync(inscricao.ProcessoSeletivoId, inscricao.Id, Arg.Any<CancellationToken>())
+            .Returns<Task<IReadOnlyList<EnvioDeFormulario>>>(_ => throw new InvalidOperationException("Falha na leitura"));
+        PedidoDoRascunho pedido = await PedidoAsync(cenario, inscricao);
+        Func<Task> responder = async () => await Resposta(cenario, envios).ResponderAsync(pedido, CancellationToken.None);
+        await responder.Should().ThrowAsync<InvalidOperationException>();
+    }
+
+    private static RespostaDoRascunho Resposta(CenarioDosDocumentosDaInscricaoDeTeste cenario, IEnviosDeFormulario envios) =>
+        new(new VisaoDaInscricaoDoCandidato(cenario.Correcoes, new DocumentosEnviadosDaInscricao(cenario.Documentos, cenario.Correcoes, cenario.ResolverPermissao()), envios),
+            new PreparacaoDaAvaliacaoDaInscricao(Substitute.For<IConferenciaEnderecoGeo>()), DivulgacaoDeTeste.Enderecos());
 
     private static ArquivoDaApresentacao PrepararArquivo(CenarioDosDocumentosDaInscricaoDeTeste cenario, Inscricao inscricao)
     {

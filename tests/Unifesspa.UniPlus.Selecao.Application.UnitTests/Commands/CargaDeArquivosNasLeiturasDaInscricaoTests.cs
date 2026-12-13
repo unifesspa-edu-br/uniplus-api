@@ -10,6 +10,7 @@ using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Application.DTOs;
 using Unifesspa.UniPlus.Selecao.Application.Queries.Inscricoes;
 using Unifesspa.UniPlus.Selecao.Application.Services;
+using Unifesspa.UniPlus.Selecao.Application.Services.Inscricoes;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
@@ -41,7 +42,7 @@ public sealed class CargaDeArquivosNasLeiturasDaInscricaoTests
     {
         Inscricao inscricao = _cenario.Rascunho();
         PedidoDoRascunho pedido = await PrepararPedido(inscricao);
-        RespostaDoRascunho resposta = new(new DocumentosEnviadosDaInscricao(_cenario.Documentos, _cenario.Correcoes, _cenario.ResolverPermissao()),
+        RespostaDoRascunho resposta = new(new VisaoDaInscricaoDoCandidato(_cenario.Correcoes, new DocumentosEnviadosDaInscricao(_cenario.Documentos, _cenario.Correcoes, _cenario.ResolverPermissao()), Substitute.For<IEnviosDeFormulario>()),
             new PreparacaoDaAvaliacaoDaInscricao(Substitute.For<IConferenciaEnderecoGeo>()), DivulgacaoDeTeste.Enderecos());
         Result<InscricaoDto> resultado = await resposta.ResponderAsync(pedido, CancellationToken.None);
         resultado.IsSuccess.Should().BeTrue(resultado.Error?.Message);

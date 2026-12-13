@@ -34,14 +34,14 @@ internal sealed class FluxoDaInscricaoDeTeste
     public PermissaoParaAlterarArquivosResolver Permissao => new(Processos, Codecs, Periodo, Fuso);
     private VersaoDaInscricaoResolver Versao => new(Processos, Codecs);
     public LeituraDaInscricao Leitura => new(Versao, new ContextoDaVersaoFixadaResolver(Processos, Codecs),
-        new VisaoDaInscricaoDoCandidato(Correcoes, new DocumentosEnviadosDaInscricao(Documentos, Correcoes, Permissao)), new PreparacaoDaAvaliacaoDaInscricao(Geo), Enderecos, Fuso, Relogio);
+        new VisaoDaInscricaoDoCandidato(Correcoes, new DocumentosEnviadosDaInscricao(Documentos, Correcoes, Permissao), Envios), new PreparacaoDaAvaliacaoDaInscricao(Geo), Enderecos, Fuso, Relogio);
 
     public Task<Result<InscricaoDto>> IniciarAsync(IniciarInscricaoCommand command, CancellationToken cancellationToken) =>
         IniciarInscricaoCommandHandler.Handle(command, new InscricaoDoDono(Consultas, Usuario), Usuario,
             new InicioDaInscricao(Inscricoes, Processos, Periodo, Usuario, Relogio, Codecs), Leitura, UnitOfWork, cancellationToken);
 
     public Task<Result<InscricaoDto>> ObterAsync(ObterInscricaoQuery query, CancellationToken cancellationToken) =>
-        ObterInscricaoQueryHandler.Handle(query, new InscricaoDoDono(Consultas, Usuario), new ConsultaDaInscricaoDoTitular(Leitura, Envios), cancellationToken);
+        ObterInscricaoQueryHandler.Handle(query, new InscricaoDoDono(Consultas, Usuario), Leitura, cancellationToken);
     public Task<Result<AvaliacaoDaInscricaoDto>> AvaliarAsync(AvaliarInscricaoQuery query, CancellationToken cancellationToken) =>
         AvaliarInscricaoQueryHandler.Handle(query, new InscricaoDoDono(Consultas, Usuario),
             new ConsultaDaAvaliacaoDaInscricao(Periodo, Versao, new ContextoDaVersaoFixadaResolver(Processos, Codecs),

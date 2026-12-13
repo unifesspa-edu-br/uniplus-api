@@ -16,6 +16,7 @@ using Kernel.Domain.ValueObjects;
 using Kernel.Results;
 
 using Queries.ProcessosSeletivos;
+using Services.Inscricoes;
 
 using Unifesspa.UniPlus.Application.Abstractions.Authentication;
 using Unifesspa.UniPlus.Application.Abstractions.Interfaces;
@@ -26,17 +27,17 @@ using Unifesspa.UniPlus.Regras.ValueObjects;
 /// A resposta ao salvar: a avaliação do que ficou gravado, com os documentos e os arquivos do candidato. A avaliação não se
 /// grava: o rascunho a recalcula.
 /// </summary>
-public sealed class RespostaDoRascunho(DocumentosEnviadosDaInscricao documentos, PreparacaoDaAvaliacaoDaInscricao preparacao, IEnderecoNoAcervoPublico enderecos)
+public sealed class RespostaDoRascunho(VisaoDaInscricaoDoCandidato visao, PreparacaoDaAvaliacaoDaInscricao preparacao, IEnderecoNoAcervoPublico enderecos)
 {
     public async Task<Result<InscricaoDto>> ResponderAsync(PedidoDoRascunho pedido, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(pedido);
 
-        ArquivosDaInscricao arquivos = await documentos.CarregarParaOCandidatoAsync(pedido.Inscricao, pedido.Correcoes, pedido.Envio.Instante, cancellationToken).ConfigureAwait(false);
+        ArquivosDaInscricao arquivos = await visao.Documentos.CarregarParaOCandidatoAsync(pedido.Inscricao, pedido.Correcoes, pedido.Envio.Instante, cancellationToken).ConfigureAwait(false);
         Result<ResultadoDaAvaliacaoDaInscricao> avaliada = await AvaliarOGravadoAsync(pedido, arquivos.DosEnviados(), cancellationToken).ConfigureAwait(false);
         return avaliada.IsFailure
             ? Result<InscricaoDto>.ValidationFailure(avaliada.Errors)
-            : Projetar(pedido, avaliada.Value!, arquivos);
+            : await ProjetarAsync(pedido, avaliada.Value!, arquivos, cancellationToken).ConfigureAwait(false);
     }
 
     private async Task<Result<ResultadoDaAvaliacaoDaInscricao>> AvaliarOGravadoAsync(
@@ -50,13 +51,16 @@ public sealed class RespostaDoRascunho(DocumentosEnviadosDaInscricao documentos,
             arquivos,
             cancellationToken, pedido.Inscricao.Formulario.Preenchimento).ConfigureAwait(false);
 
-    private Result<InscricaoDto> Projetar(
-        PedidoDoRascunho pedido, ResultadoDaAvaliacaoDaInscricao avaliada, ArquivosDaInscricao arquivos)
+    private async Task<Result<InscricaoDto>> ProjetarAsync(
+        PedidoDoRascunho pedido, ResultadoDaAvaliacaoDaInscricao avaliada, ArquivosDaInscricao arquivos, CancellationToken cancellationToken)
     {
         Result<AvaliacaoDaInscricaoDto> projetada = ProjecaoDaAvaliacaoDaInscricao.Projetar(avaliada, pedido.Contexto, enderecos, arquivos);
-        return projetada.IsFailure
-            ? Result<InscricaoDto>.ValidationFailure(projetada.Errors)
-            : Result<InscricaoDto>.Success(InscricaoDto.De(
-                pedido.InscricaoDeAvaliacao, projetada.Value!, pedido.Contexto.Admitidas.OpcoesDeCurso, pedido.Contexto.OfertasDeCurso));
+        if (projetada.IsFailure)
+        {
+            return Result<InscricaoDto>.ValidationFailure(projetada.Errors);
+        }
+        IReadOnlyList<EnvioDeFormulario> enviados = await visao.EnviosAsync(pedido.InscricaoDeAvaliacao, cancellationToken).ConfigureAwait(false);
+        EscolhasDeCursoDaInscricaoDto escolhas = InscricaoDto.EscolhasDe(pedido.InscricaoDeAvaliacao, pedido.Contexto.Admitidas.OpcoesDeCurso, pedido.Contexto.OfertasDeCurso);
+        return Result<InscricaoDto>.Success(InscricaoDto.De(pedido.InscricaoDeAvaliacao, projetada.Value!, escolhas, enviados));
     }
 }
