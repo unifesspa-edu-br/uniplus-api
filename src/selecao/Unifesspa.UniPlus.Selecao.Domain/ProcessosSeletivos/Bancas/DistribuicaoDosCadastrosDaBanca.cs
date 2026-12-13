@@ -11,8 +11,10 @@ public sealed record DistribuicaoDosCadastrosDaBanca
 {
     private static readonly CultureInfo Pt = CultureInfo.GetCultureInfo("pt-BR");
 
-    private DistribuicaoDosCadastrosDaBanca(int? limite, FormaDeAtribuicaoAosAvaliadores? forma) =>
-        (LimiteDeCadastrosPorAvaliador, FormaDeAtribuicaoAosAvaliadores) = (limite, forma);
+    private DistribuicaoDosCadastrosDaBanca(int? limiteDeCadastrosPorAvaliador, FormaDeAtribuicaoAosAvaliadores? formaDeAtribuicaoAosAvaliadores) =>
+        (LimiteDeCadastrosPorAvaliador, FormaDeAtribuicaoAosAvaliadores) = (limiteDeCadastrosPorAvaliador, formaDeAtribuicaoAosAvaliadores);
+
+    public static DistribuicaoDosCadastrosDaBanca NaoDeclarada => new(null, null);
 
     public int? LimiteDeCadastrosPorAvaliador { get; }
 
@@ -59,5 +61,5 @@ public sealed record DistribuicaoDosCadastrosDaBanca
     }
 
     private static string Resumida(string valor) =>
-        valor.Length <= LimiteDaCitacao ? valor : string.Concat(valor.AsSpan(0, LimiteDaCitacao), "…");
+        valor.Length <= LimiteDaCitacao ? valor : string.Concat(valor.AsSpan(0, LimiteDaCitacao - 1), "…");
 }
