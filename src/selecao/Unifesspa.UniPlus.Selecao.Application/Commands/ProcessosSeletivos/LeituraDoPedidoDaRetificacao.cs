@@ -23,7 +23,11 @@ public sealed class LeituraDoPedidoDaRetificacao(
     IProcessoSeletivoRepository processos,
     LeituraDoInstanteDoComando instantes)
 {
-    internal Result<DocumentoLido> LerODocumento(string configuracao) => leituraDoDocumento.Ler(configuracao);
+    internal Result<DocumentoLido> LerODocumento(string? configuracao) =>
+        configuracao is null
+            ? Result<DocumentoLido>.ValidationFailure([new FieldError("configuracao", new DomainError(
+                CodigosDeValidacao.Obrigatorio, "Informe o documento da configuração com as alterações da retificação."))])
+            : leituraDoDocumento.Ler(configuracao);
 
     /// <summary>As recusas do edital que se conferem sem a trava: as ausências, na ordem do pedido, e depois as dos valores presentes.</summary>
     internal async Task<IReadOnlyList<FieldError>> RecusasDoEditalAsync(RetificarProcessoSeletivoCommand command, CancellationToken cancellationToken)

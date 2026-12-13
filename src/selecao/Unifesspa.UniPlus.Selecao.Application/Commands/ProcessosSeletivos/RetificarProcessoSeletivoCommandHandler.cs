@@ -20,8 +20,6 @@ using Services.Retificacao;
 /// </summary>
 public static class RetificarProcessoSeletivoCommandHandler
 {
-    private const string CampoDaConfiguracao = "configuracao";
-
     public static async Task<(Result<string> Resposta, IEnumerable<object> Eventos)> Handle(
         RetificarProcessoSeletivoCommand command,
         IProcessoSeletivoRepository processoSeletivoRepository,
@@ -45,7 +43,7 @@ public static class RetificarProcessoSeletivoCommandHandler
     private static async Task<(Result<string> Resposta, IEnumerable<object> Eventos)> RetificarAsync(
         RetificarProcessoSeletivoCommand command, ServicosDaRetificacao servicos, CancellationToken cancellationToken)
     {
-        Result<DocumentoLido> documento = LerODocumento(command, servicos.LeituraDoPedido);
+        Result<DocumentoLido> documento = servicos.LeituraDoPedido.LerODocumento(command.Configuracao);
         Result<CiclosNovosDeclarados> ciclosNovos = CiclosNovosDoPedido.Ler(command.CiclosNovos);
         if (documento.IsFailure || ciclosNovos.IsFailure)
         {
@@ -69,12 +67,6 @@ public static class RetificarProcessoSeletivoCommandHandler
         CancellationToken cancellationToken) =>
         Result<string>.ValidationFailure(
             [.. documento.Errors, .. ciclosNovos.Errors, .. await leituraDoPedido.RecusasDoEditalAsync(command, cancellationToken).ConfigureAwait(false)]);
-
-    private static Result<DocumentoLido> LerODocumento(RetificarProcessoSeletivoCommand command, LeituraDoPedidoDaRetificacao leitura) =>
-        command.Configuracao is null
-            ? Result<DocumentoLido>.ValidationFailure([new FieldError(
-                CampoDaConfiguracao, new DomainError(CodigosDeValidacao.Obrigatorio, "Informe o documento da configuração com as alterações da retificação."))])
-            : leitura.LerODocumento(command.Configuracao);
 
     private static async Task<(Result<string> Resposta, IEnumerable<object> Eventos)> RetificarOProcessoAsync(
         ProcessoSeletivo processo,

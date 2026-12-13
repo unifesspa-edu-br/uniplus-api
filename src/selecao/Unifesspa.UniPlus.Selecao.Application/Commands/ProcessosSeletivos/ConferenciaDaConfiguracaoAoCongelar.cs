@@ -80,7 +80,7 @@ public sealed class ConferenciaDaConfiguracaoAoCongelar(
     }
 
     internal async Task<Result<DocumentoDaConfiguracaoConferido>> ConferirODocumentoAsync(
-        ProcessoSeletivo processo, ReferenciasDaOperacao referencias, OrigemDoCongelamento origem, CancellationToken cancellationToken)
+        ProcessoSeletivo processo, ReferenciasDaOperacao referencias, OrigemDoCongelamento origem, IReadOnlyList<FieldError> causasDoPedido, CancellationToken cancellationToken)
     {
         Result<(TimeZoneInfo Fuso, Result<CatalogoERecopia> Vivo)> leitura = await LerOFusoEOCatalogoAsync(processo, origem, cancellationToken).ConfigureAwait(false);
         if (leitura.IsFailure)
@@ -89,19 +89,19 @@ public sealed class ConferenciaDaConfiguracaoAoCongelar(
         }
         Result<LeiturasDoCongelamento> lidos = await ConcluirLeituraAsync(processo, referencias, origem, leitura.Value.Fuso, leitura.Value.Vivo, cancellationToken).ConfigureAwait(false);
         return lidos.IsFailure
-            ? await RecusarDocumentoPelosCadastrosAsync(processo, referencias, origem, lidos.Errors, cancellationToken).ConfigureAwait(false)
-            : await ConferirDocumentoComCadastrosAsync(processo, referencias, origem, lidos.Value!, cancellationToken).ConfigureAwait(false);
+            ? await RecusarDocumentoPelosCadastrosAsync(processo, referencias, origem, lidos.Errors, causasDoPedido, cancellationToken).ConfigureAwait(false)
+            : await ConferirDocumentoComCadastrosAsync(processo, referencias, origem, lidos.Value!, causasDoPedido, cancellationToken).ConfigureAwait(false);
     }
 
     private async Task<Result<DocumentoDaConfiguracaoConferido>> ConferirDocumentoComCadastrosAsync(
         ProcessoSeletivo processo, ReferenciasDaOperacao referencias, OrigemDoCongelamento origem,
-        LeiturasDoCongelamento lidos, CancellationToken cancellationToken)
+        LeiturasDoCongelamento lidos, IReadOnlyList<FieldError> causasDoPedido, CancellationToken cancellationToken)
     {
         Result<ConfiguracaoAptaACongelar> apta = ConfiguracaoAptaACongelar.Conferir(processo.Id, origem.DeclaracaoConferida(processo), lidos.Cadastros);
         ConferenciaDoDocumento documento = await operacao.ConferirODocumentoAsync(processo, referencias, origem, lidos, cancellationToken).ConfigureAwait(false);
         IReadOnlyList<FieldError> causas = NaOrdemDaResposta(
             [.. lidos.CausasDaAprovacao, .. lidos.Recopiado.RecusasDosFormatos, .. apta.Errors, .. documento.Documento.Causas],
-            [], documento.Dados.Causas, documento.Condicoes, origem.DeclaracaoConferida(processo), origem);
+            causasDoPedido, documento.Dados.Causas, documento.Condicoes, origem.DeclaracaoConferida(processo), origem);
         return causas.Count > 0
             ? Result<DocumentoDaConfiguracaoConferido>.ValidationFailure(causas)
             : Result<DocumentoDaConfiguracaoConferido>.Success(new(apta.Value!, documento, lidos));
@@ -109,11 +109,11 @@ public sealed class ConferenciaDaConfiguracaoAoCongelar(
 
     private async Task<Result<DocumentoDaConfiguracaoConferido>> RecusarDocumentoPelosCadastrosAsync(
         ProcessoSeletivo processo, ReferenciasDaOperacao referencias, OrigemDoCongelamento origem,
-        IReadOnlyList<FieldError> causas, CancellationToken cancellationToken)
+        IReadOnlyList<FieldError> causas, IReadOnlyList<FieldError> causasDoPedido, CancellationToken cancellationToken)
     {
         CondicoesConferidas conferidas = await operacao.ConferirAsCondicoesAsync(processo, referencias.Instante, origem, cancellationToken).ConfigureAwait(false);
         return Result<DocumentoDaConfiguracaoConferido>.ValidationFailure(
-            NaOrdemDaResposta(causas, [], [], conferidas, origem.DeclaracaoConferida(processo), origem));
+            NaOrdemDaResposta(causas, causasDoPedido, [], conferidas, origem.DeclaracaoConferida(processo), origem));
     }
 
     private async Task<Result<ConfiguracaoConferida>> ConferirComOsCadastrosAsync(

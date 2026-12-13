@@ -26,6 +26,7 @@ using Unifesspa.UniPlus.Selecao.Application.Commands.ObrigatoriedadesLegais;
 using Unifesspa.UniPlus.Selecao.Application.Commands.ProcessosSeletivos;
 using Unifesspa.UniPlus.Selecao.Application.Permissoes;
 using Unifesspa.UniPlus.Selecao.Application.Queries.ProcessosSeletivos;
+using Unifesspa.UniPlus.Selecao.Application.Queries.ProcessosSeletivos.Retificacao;
 
 /// <summary>
 /// Registra os validadores e serviços da camada Application do módulo Seleção,
@@ -298,6 +299,8 @@ public static class SelecaoApplicationServiceRegistration
         services.AddScoped<LeituraDaVersaoPublicadaDoPainel>();
         services.AddScoped<LeituraDosCadastrosDoPainel>();
         services.AddScoped<AvaliacaoDaConformidade>();
+        services.AddScoped<AnaliseDaRetificacao>();
+        services.AddScoped<ConferenciaDaAnaliseDaRetificacao>();
         services.AddScoped<ConsultaDaConformidadeLegal>();
     }
 

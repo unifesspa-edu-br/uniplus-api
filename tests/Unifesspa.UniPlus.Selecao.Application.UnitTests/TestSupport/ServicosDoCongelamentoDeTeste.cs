@@ -278,7 +278,7 @@ internal sealed class ServicosDoCongelamentoDeTeste
         return this;
     }
 
-    private LeituraDoPedidoDaRetificacao LeituraDoPedido(IEsquemaDoDocumentoDaConfiguracao esquema) =>
+    internal LeituraDoPedidoDaRetificacao LeituraDoPedido(IEsquemaDoDocumentoDaConfiguracao esquema) =>
         new(new LeituraDoDocumentoDaConfiguracao(esquema), AtoEDocumento(), Repositorio, LeituraDoInstante());
 
     public LeituraDoInstanteDoComando LeituraDoInstante() => new(Relogio, FusoDoInstante ?? Fuso);
@@ -346,11 +346,11 @@ internal sealed class ServicosDoCongelamentoDeTeste
 
     public IProcessoSeletivoRepository RepositorioDasExigencias { get; } = Substitute.For<IProcessoSeletivoRepository>();
 
-    internal ComparacaoComAVersaoBase Comparacao { get; private set; } = new(Substitute.For<IProjecaoDaVersaoPublicada>(), EsquemaVazio());
+    internal ComparacaoComAVersaoBase Comparacao { get; set; } = new(Substitute.For<IProjecaoDaVersaoPublicada>(), EsquemaVazio());
 
     public CenarioDoRascunho CadastrosDaRetificacao { get; } = new();
 
-    private AplicacaoDoDocumentoDaRetificacao Aplicacao()
+    internal AplicacaoDoDocumentoDaRetificacao Aplicacao()
     {
         RepositorioDasExigencias.ObterVersoesAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
             .Returns(chamada => Repositorio.ObterVersoesAsync(chamada.Arg<Guid>(), chamada.Arg<CancellationToken>()));
