@@ -18,6 +18,15 @@ public sealed record InclusoesLidas(
     public IReadOnlyList<int> PosicoesDosMotivosAdotados { get; init; } = [];
 
     public IReadOnlyList<ParteRecusada> Recusas => Origem.PartesRecusadas;
+
+    internal static InclusoesLidas Reunir(int fasesQueOProcessoJaTem, FasesLidas fases, EtapasLidas etapas, MotivosLidos motivos) =>
+        new([.. fases.Fases.Skip(fasesQueOProcessoJaTem)], etapas.Etapas,
+            OrigemNoDocumento.Reunir([fases.Origem, .. etapas.Origens, OrigemNoDocumento.SoComPartesRecusadas(motivos.Origem.PartesRecusadas)]))
+        {
+            Motivos = motivos.Escolhidos,
+            PosicoesDosMotivosAdotados = [.. Enumerable.Range(0, motivos.Escolhidos.Count)
+                .Select(i => motivos.Origem.PosicaoDeOrigem(LeituraDosMotivosDoDocumento.Lista, i))],
+        };
 }
 
 /// <summary>Lê somente as fases e etapas que o processo ainda não tem.</summary>
@@ -45,9 +54,7 @@ public static class InclusoesDaRetificacao
         EtapasLidas etapasLidas = LeituraDasEtapas.Ler(novasEtapas, lidas, cadastros, etapas.Select(e => e.Ordem).DefaultIfEmpty(0).Max() + 1,
             Posicoes(origemAnterior, ListasDasEtapas.ListaDasEtapas, etapas.Count));
         MotivosLidos motivos = LerMotivos(declaracoes with { MotivosDeDecisao = novas.MotivosDe(declaracoes) }, cadastros, lidas, etapasLidas, numeroDaVersaoQueNasce);
-        return new([.. lidas.Fases.Skip(fases.Count)], etapasLidas.Etapas,
-            OrigemNoDocumento.Reunir([lidas.Origem, .. etapasLidas.Origens, OrigemNoDocumento.SoComPartesRecusadas(motivos.Origem.PartesRecusadas)]))
-        { Motivos = motivos.Escolhidos, PosicoesDosMotivosAdotados = [.. Enumerable.Range(0, motivos.Escolhidos.Count).Select(i => motivos.Origem.PosicaoDeOrigem(LeituraDosMotivosDoDocumento.Lista, i))] };
+        return InclusoesLidas.Reunir(fases.Count, lidas, etapasLidas, motivos);
     }
 
     private static MotivosLidos LerMotivos(DeclaracoesDoDocumento declaracoes, CadastrosCitadosNoDocumento cadastros,
