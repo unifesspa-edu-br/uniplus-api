@@ -45,7 +45,7 @@ public sealed class ProcessosQueCitamTipoDeBancaReaderTests(ProcessoSeletivoDbFi
         await PersistirAsync(fixture, processo);
         Conferir(await ConsultarAsync(fixture, CadastroCitadoPorProcesso.TipoDeBanca, id), 0, 1);
         await using UniPlusDbContext contexto = fixture.CreateDbContext();
-        ProcessoSeletivo salvo = await contexto.ProcessosSeletivos.Include(p => p.CronogramaFases).ThenInclude(f => f.BancasRequeridas)
+        ProcessoSeletivo salvo = await contexto.ProcessosSeletivos.Include(p => p.IdentidadesDasBancas).Include(p => p.CronogramaFases).ThenInclude(f => f.BancasRequeridas)
             .Include(p => p.Etapas).ThenInclude(e => e.Bancas).AsSplitQuery().SingleAsync(p => p.Id == processo.Id);
         if (fase) ConferirSucesso(salvo.DefinirCronogramaFases([Fase(null, salvo.CronogramaFases.Single().TipoFaseOrigemId)], []));
         if (etapa) ConferirSucesso(salvo.DefinirEtapas([]));
@@ -74,7 +74,7 @@ public sealed class ProcessosQueCitamTipoDeBancaReaderTests(ProcessoSeletivoDbFi
         EtapaProcesso etapa = EtapaProcesso.Criar(ChaveLocal.Criar("etapa").Value!,
             new IdentificacaoDaEtapa("Prova de títulos", CaraterEtapa.Classificatoria, TipoEtapaSnapshot.Criar(Guid.NewGuid(), "PROVA_TITULOS", "Prova de títulos", true, true, false).Value!, 1, null),
             new DeclaracaoDaAvaliacaoDaEtapa(1m, null, null, null, null, null, null)).Value!;
-        etapa.DefinirBancas([BancaDaEtapa.Criar(ChaveLocal.Criar("banca").Value!, TiposDeBancaCopiadosDeTeste.De(TipoDeBanca.Entrevista, id), BancasDeTeste.Regra())]);
+        etapa.DefinirBancas([BancaDaEtapa.Criar(ChaveLocal.Criar("banca_etapa").Value!, TiposDeBancaCopiadosDeTeste.De(TipoDeBanca.Entrevista, id), BancasDeTeste.Regra())]);
         return etapa;
     }
 }

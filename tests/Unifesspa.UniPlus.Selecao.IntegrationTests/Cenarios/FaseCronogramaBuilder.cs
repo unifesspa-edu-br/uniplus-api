@@ -10,12 +10,12 @@ using Unifesspa.UniPlus.Testes.Compartilhado;
 
 internal static class FaseCronogramaBuilder
 {
-    internal static FaseCronograma Criar()
+    internal static FaseCronograma Criar(string chave = "fase", string codigo = "AVALIACAO", params BancaRequerida[] bancas)
     {
-        Result<FaseCronograma> fase = FaseCronograma.Criar(Unifesspa.UniPlus.Selecao.Domain.ValueObjects.ChaveLocal.Criar("fase").Value!,
-            OrigensDoTipoDeFaseDeTeste.Da(Guid.CreateVersion7(), "AVALIACAO", OrigemDataFase.NaExecucao, false, false, false, false),
+        Result<FaseCronograma> fase = FaseCronograma.Criar(Unifesspa.UniPlus.Selecao.Domain.ValueObjects.ChaveLocal.Criar(chave).Value!,
+            OrigensDoTipoDeFaseDeTeste.Da(Guid.CreateVersion7(), codigo, OrigemDataFase.NaExecucao, false, false, false, false),
             new DecisoesDeCronogramaDaFase(1, null, null, UnidadesDeTeste.Ceps),
-            new PublicacoesDaFase([], null), bancasRequeridas: []);
+            new PublicacoesDaFase([], null), bancasRequeridas: bancas);
         fase.IsSuccess.Should().BeTrue();
         return fase.Value!;
     }
