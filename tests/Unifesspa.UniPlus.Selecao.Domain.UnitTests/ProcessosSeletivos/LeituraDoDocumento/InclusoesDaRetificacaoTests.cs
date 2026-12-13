@@ -2,6 +2,8 @@ namespace Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.LeituraD
 
 using System.Text.Json.Nodes;
 using AwesomeAssertions;
+using Unifesspa.UniPlus.Kernel.Results;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Retificacao;
 using Unifesspa.UniPlus.Selecao.Application.Services.DocumentoDaConfiguracao;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.LeituraDoDocumento;
@@ -117,6 +119,21 @@ public sealed class InclusoesDaRetificacaoTests
         ConfiguracaoDeclarada seguinte = anterior.ComPartesIncluidas(lidas.Fases, lidas.Etapas);
         anterior.Cronograma.CronogramaFases.Should().ContainSingle();
         seguinte.Cronograma.CronogramaFases.Select(f => f.Chave.Valor).Should().Equal("existente", "nova");
+    }
+
+    [Fact]
+    public void Ler_FaseNovaAntesDaExistente_ConverteRecusaDoPrazo()
+    {
+        ConfiguracaoDeclarada basePublicada = ConfiguracaoExistente();
+        FaseNoDocumento nova = Fase(0, "nova", "RESULTADO") with { Janela = new(LidoEm, LidoEm.AddDays(2)) };
+        InclusoesLidas lidas = InclusoesDaRetificacao.Ler(Documento(nova, Fase(1, "existente")), CadastrosCompletos(), basePublicada);
+        AndamentoDasFases andamento = new(
+            basePublicada.Cronograma.CronogramaFases, [], new() { Instante = LidoEm, FasesIniciadas = new([]), ItensPublicados = new HashSet<IdentidadeDoItemDoEdital>() });
+        IReadOnlyList<FieldError> erros = ConferenciaDosPrazosDaRetificacao.Conferir(
+            [.. basePublicada.Cronograma.CronogramaFases, .. lidas.Fases], [], andamento);
+        Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.FasesEEtapas.PonteiroNoDocumento.Converter(erros, lidas.Origem)
+            .Select(e => (e.Field, e.Error.Code)).Should().ContainSingle().Which.Should().Be(
+                ("/cronograma/fases/0/inicio", "Retificacao.FaseNovaJaIniciada"));
     }
 
     private static InclusoesLidas Ler(DeclaracoesDoDocumento documento) =>

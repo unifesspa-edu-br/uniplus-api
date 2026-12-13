@@ -27,20 +27,28 @@ public static class ConferenciaDosPrazosDaRetificacao
         ArgumentNullException.ThrowIfNull(etapasNovas);
         ArgumentNullException.ThrowIfNull(andamento);
 
-        Dictionary<Guid, (FaseCronograma Fase, int Posicao)> novasPorOrigem = FasesNoDocumentoPorOrigem(fasesNovas);
-
         return
         [
-            .. andamento.FasesDaBase
-                .Where(basePublicada => novasPorOrigem.ContainsKey(basePublicada.TipoFaseOrigemId))
-                .SelectMany(basePublicada => RecusasDaFase(basePublicada, novasPorOrigem[basePublicada.TipoFaseOrigemId], andamento)),
+            .. RecusasDasFasesMantidas(fasesNovas, andamento),
+            .. ConferenciaDasPartesNovasNoCronograma.Fases(fasesNovas, andamento),
             .. RecusasDasEtapasIniciadas(etapasNovas, andamento),
+            .. ConferenciaDasPartesNovasNoCronograma.Etapas(etapasNovas, andamento),
         ];
     }
 
-    private static Dictionary<Guid, (FaseCronograma Fase, int Posicao)> FasesNoDocumentoPorOrigem(IEnumerable<FaseCronograma> fasesNovas) =>
+    private static IEnumerable<FieldError> RecusasDasFasesMantidas(IEnumerable<FaseCronograma> fasesNovas, AndamentoDasFases andamento)
+    {
+        Dictionary<Guid, (FaseCronograma Fase, int Posicao)> novasPorOrigem = FasesNoDocumentoPorOrigem(fasesNovas, andamento.FasesDaBase);
+        return andamento.FasesDaBase
+            .Where(basePublicada => novasPorOrigem.ContainsKey(basePublicada.TipoFaseOrigemId))
+            .SelectMany(basePublicada => RecusasDaFase(basePublicada, novasPorOrigem[basePublicada.TipoFaseOrigemId], andamento));
+    }
+
+    private static Dictionary<Guid, (FaseCronograma Fase, int Posicao)> FasesNoDocumentoPorOrigem(
+        IEnumerable<FaseCronograma> fasesNovas, IReadOnlyCollection<FaseCronograma> fasesDaBase) =>
         OrdemDaConfiguracao.Fases(fasesNovas)
             .Select(static (fase, posicao) => (Fase: fase, Posicao: posicao))
+            .Where(par => fasesDaBase.Any(fase => fase.Chave.Valor == par.Fase.Chave.Valor))
             .ToDictionary(static par => par.Fase.TipoFaseOrigemId);
 
     private static IEnumerable<FieldError> RecusasDaFase(FaseCronograma basePublicada, (FaseCronograma Fase, int Posicao) noDocumento, AndamentoDasFases andamento)

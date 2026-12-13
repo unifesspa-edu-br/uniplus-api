@@ -53,6 +53,12 @@ public static class RetificacaoErrorCodes
     /// <summary>O bloco declara novo ciclo para um item sem resultado preliminar publicado e com o ciclo ainda aberto.</summary>
     public const string CicloNovoDeItemSemPreliminarAberto = "Retificacao.CicloNovoDeItemSemPreliminarAberto";
 
+    /// <summary>A fase nova já começou no instante da retificação.</summary>
+    public const string FaseNovaJaIniciada = "Retificacao.FaseNovaJaIniciada";
+
+    /// <summary>A etapa nova foi incluída em uma fase iniciada.</summary>
+    public const string EtapaNovaEmFaseIniciada = "Retificacao.EtapaNovaEmFaseIniciada";
+
     /// <summary>A retificação muda no documento algo além do início e do fim de fases e etapas, que é o que ela aceita hoje.</summary>
     public const string AlteracaoAindaNaoAceita = "Retificacao.AlteracaoAindaNaoAceita";
 
