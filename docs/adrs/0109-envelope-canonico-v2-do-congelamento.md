@@ -9,7 +9,7 @@ informed:
   - "Equipe Uni+"
 ---
 
-# ADR-0109: Contrato do envelope canônico do congelamento (v2)
+# ADR-0109: Contrato do registro publicado no formato padrão do congelamento (v2)
 
 ## Contexto e enunciado do problema
 
