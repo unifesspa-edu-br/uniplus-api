@@ -24,6 +24,9 @@ public sealed record EtapaProcessoDto(
 {
     /// <summary>Chave local permanente da etapa no processo.</summary>
     public required string Chave { get; init; }
+
+    /// <summary>Como a etapa resolve a divisão de votos, com código e rótulo; nulo quando não declara.</summary>
+    public CodigoComRotulo<RegraDeDivisaoDeVotos>? RegraDeDivisaoDeVotos { get; init; }
 }
 
 /// <summary>Quem a etapa é no processo.</summary>

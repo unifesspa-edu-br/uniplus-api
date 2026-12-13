@@ -30,7 +30,10 @@ internal static class ProjecaoDaEtapaDoProcesso
         new JanelaDaEtapaDto(Inicio: etapa.Inicio, Fim: etapa.Fim),
         ProjetarPublicacoes(etapa),
         [.. etapa.Bancas.Select(ProjetarBancaDaEtapa)])
-    { Chave = etapa.Chave.Valor };
+    {
+        Chave = etapa.Chave.Valor,
+        RegraDeDivisaoDeVotos = etapa.RegraDeDivisaoDeVotos is { } regra ? CodigoComRotulo<RegraDeDivisaoDeVotos>.De(regra) : null,
+    };
 
     private static IdentificacaoDaEtapaDto ProjetarIdentificacao(EtapaProcesso etapa) => new(
         etapa.Nome,

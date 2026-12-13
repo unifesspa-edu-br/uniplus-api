@@ -27,6 +27,7 @@ internal static class EtapasDoDocumentoLidas
     {
         PublicacoesPrevistas = [.. Itens(etapa, "publicacoesPrevistas").Select(static item => Produto(item.Posicao, item.Item))],
         TiposDeDecisao = TiposDeDecisao(etapa),
+        RegraDeDivisaoDeVotos = Texto(etapa, "regraDeDivisaoDeVotos"),
         Recursos = [.. Itens(etapa, "recursos").Select(static item => Recurso(item.Posicao, item.Item))],
     };
 

@@ -18,7 +18,12 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 /// </summary>
 internal static class LeituraDasEtapas
 {
-    private static readonly string[] ChavesDaEtapa =
+    private static string[] ChavesDaEtapa(string versao) =>
+    [
+        .. ChavesComunsDaEtapa, .. RegraDeDivisaoDeVotosNoEnvelope.ChavesDaVersao(versao),
+    ];
+
+    private static readonly string[] ChavesComunsDaEtapa =
     [
         "id", "chave", "nome", "carater", "tipoEtapa", "peso", "notaMinima", "notaMaxima", "passoDoLancamento", "formaDeAvaliacao",
         "regraDeApuracaoDaAvaliacao", "itensDeAvaliacao", "escalaDeAtendimento", "ordem", "faseCodigo", "publicacoesPrevistas",
@@ -178,7 +183,7 @@ internal static class LeituraDasEtapas
 
     private static EtapaProcesso? LerEtapa(LeitorEnvelope leitor, JsonObject item, string caminho)
     {
-        leitor.ExigirChaves(item, caminho, ChavesDaEtapa);
+        leitor.ExigirChaves(item, caminho, ChavesDaEtapa(leitor.SchemaVersion));
 
         EtapaProcesso? etapa = ReidratarEtapa(leitor, item, caminho);
         if (etapa is null)
@@ -188,11 +193,13 @@ internal static class LeituraDasEtapas
 
         List<ProdutoDaEtapa> produtos = LerProdutosDaEtapa(leitor, item, caminho);
 
-        bool propria = DefinirPeriodo(leitor, etapa, item, caminho) is not null
-            && DeclararTiposDeDecisao(leitor, etapa, item, caminho) is not null;
-
-        return propria ? DeclararFilhas(leitor, etapa, produtos, item, caminho) : null;
+        return DeclararDadosProprios(leitor, etapa, item, caminho) ? DeclararFilhas(leitor, etapa, produtos, item, caminho) : null;
     }
+
+    private static bool DeclararDadosProprios(LeitorEnvelope leitor, EtapaProcesso etapa, JsonObject item, string caminho) =>
+        DefinirPeriodo(leitor, etapa, item, caminho) is not null
+        && DeclararTiposDeDecisao(leitor, etapa, item, caminho) is not null
+        && RegraDeDivisaoDeVotosNoEnvelope.Declarar(leitor, etapa, item, caminho) is not null;
 
     private static EtapaProcesso? DeclararTiposDeDecisao(LeitorEnvelope leitor, EtapaProcesso etapa, JsonObject item, string caminho)
     {

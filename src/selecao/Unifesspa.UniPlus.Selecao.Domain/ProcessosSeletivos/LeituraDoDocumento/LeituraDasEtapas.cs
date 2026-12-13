@@ -1,6 +1,7 @@
 namespace Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.LeituraDoDocumento;
 
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
+using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Etapas;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.FasesEEtapas;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Ordenacao;
@@ -39,18 +40,14 @@ internal static class LeituraDasEtapas
     {
         ValorLido<string?> fase = LeituraDaFaseDaEtapa.Ler(etapa, fases);
         AvaliacaoLidaDaEtapa avaliacao = LeituraDaAvaliacaoDaEtapa.Ler(etapa, cadastros);
-        ValorLido<IReadOnlyList<(ProdutoDaEtapa Item, int PosicaoNoDocumento)>> produtos = LeituraDosProdutosDaEtapa.Ler(etapa, cadastros);
+        PublicacoesLidasDaEtapa publicacoes = LeituraDasPublicacoesDaEtapa.Ler(etapa, tipo, avaliacao, cadastros);
         ValorLido<IReadOnlyList<(BancaDaEtapa Item, int PosicaoNoDocumento)>> bancas = LeituraDasBancasDaEtapa.Ler(etapa.Bancas, cadastros);
-        ProdutoDaEtapa[] produtosAceitos = [.. produtos.Valor.Select(static par => par.Item)];
-        ValorLido<RecursosLidosDaEtapa> recursos = LeituraDosRecursosDaEtapa.Ler(etapa, produtos, tipo, avaliacao.ItensPelaChave, cadastros);
 
         return new(
-            fase.Valor,
-            avaliacao,
-            new(produtosAceitos, [.. recursos.Valor.Adotados.Select(static recurso => recurso.Recurso)], etapa.TiposDeDecisao),
+            fase.Valor, avaliacao, publicacoes.Publicacoes,
             [.. bancas.Valor.Select(static par => par.Item)],
-            new(produtos.Valor, bancas.Valor, recursos.Valor.Adotados, recursos.Valor.ProcedimentosInformados),
-            [.. fase.Recusas, .. avaliacao.Recusas, .. produtos.Recusas, .. bancas.Recusas, .. recursos.Recusas]);
+            new(publicacoes.Produtos, bancas.Valor, publicacoes.Recursos.Adotados, publicacoes.Recursos.ProcedimentosInformados),
+            [.. fase.Recusas, .. avaliacao.Recusas, .. publicacoes.RecusasAntesDasBancas, .. bancas.Recusas, .. publicacoes.RecusasDepoisDasBancas]);
     }
 
     private static EtapaProcesso Adotar(EtapaNoDocumento etapa, TipoEtapaSnapshot tipo, DeclaracaoDaEtapaLida declaracao, int ordemInicial) => EtapaProcesso.Adotar(

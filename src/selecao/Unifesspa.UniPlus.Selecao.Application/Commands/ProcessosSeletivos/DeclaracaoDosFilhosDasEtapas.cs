@@ -6,7 +6,7 @@ using Domain.Enums;
 using Kernel.Results;
 
 /// <summary>
-/// Declara, em uma etapa que já existe, os produtos, o período, os tipos de decisão, as bancas e os períodos
+/// Declara, em uma etapa que já existe, os produtos, o período, os tipos de decisão, a regra de divisão de votos, as bancas e os períodos
 /// recursais, nessa ordem, e acumula as recusas de todos eles (ADR-0125): o recurso se ancora num produto, e é a etapa
 /// quem recusa o ato repetido. A recusa sem campo sai com o do grupo que a produziu, para a resposta localizá-la. O
 /// catálogo ilegível interrompe a declaração, e nada mais da etapa é julgado.
@@ -41,7 +41,7 @@ internal sealed class DeclaracaoDosFilhosDasEtapas(
         IReadOnlySet<string> atosJaAncorados,
         CancellationToken cancellationToken)
     {
-        List<FieldError> recusas = [.. recusasDosProdutos, .. DeclararPeriodoETiposDeDecisao(etapa, input)];
+        List<FieldError> recusas = [.. recusasDosProdutos, .. DeclararPeriodoETiposEDivisaoDeVotos(etapa, input)];
         recusas.AddRange(Recusas(await bancas.DeclararAsync(etapa, input, cancellationToken).ConfigureAwait(false), "bancas"));
         recusas.AddRange(await RecursosAsync(recusasDosProdutos, etapa, input, atosJaAncorados, cancellationToken).ConfigureAwait(false));
         return recusas;
@@ -58,10 +58,11 @@ internal sealed class DeclaracaoDosFilhosDasEtapas(
             ? []
             : Recusas(await recursos.DeclararAsync(etapa, input, atosJaAncorados, cancellationToken).ConfigureAwait(false), "recursos");
 
-    private static IEnumerable<FieldError> DeclararPeriodoETiposDeDecisao(EtapaProcesso etapa, EtapaProcessoInput input) =>
+    private static IEnumerable<FieldError> DeclararPeriodoETiposEDivisaoDeVotos(EtapaProcesso etapa, EtapaProcessoInput input) =>
     [
         .. Recusas(etapa.DefinirPeriodo(input.Inicio, input.Fim), "fim"),
         .. etapa.DefinirTiposDeDecisao(input.TiposDeDecisao).Errors,
+        .. etapa.DefinirRegraDeDivisaoDeVotos(input.RegraDeDivisaoDeVotos).Errors,
     ];
 
     private static IEnumerable<FieldError> Recusas(Result declarada, string campo) =>

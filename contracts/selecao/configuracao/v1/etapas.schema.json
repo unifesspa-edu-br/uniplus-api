@@ -182,6 +182,19 @@
         "type": "string"
       },
       "readOnly": true
+    },
+    "regraDeDivisaoDeVotos": {
+      "title": "Regra de divisão de votos",
+      "description": "Como a etapa resolve a divisão de votos. Opcional: ausente, a etapa conserva o comportamento anterior. Na importação, omitir retira a declaração.",
+      "enum": [
+        "RESULTADO_FAVORAVEL_A_PESSOA_CANDIDATA"
+      ]
+    },
+    "regraDeDivisaoDeVotosRotulo": {
+      "title": "Rótulo da regra de divisão de votos",
+      "description": "Rótulo registrado na publicação. Campo só de leitura: ignorado na importação; a referência é o código.",
+      "type": "string",
+      "readOnly": true
     }
   },
   "$defs": {

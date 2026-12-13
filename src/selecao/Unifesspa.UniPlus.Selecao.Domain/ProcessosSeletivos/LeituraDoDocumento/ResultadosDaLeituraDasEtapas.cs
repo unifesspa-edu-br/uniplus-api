@@ -41,6 +41,14 @@ internal sealed record ItensAdotadosDaEtapa(
     internal static ItensAdotadosDaEtapa Nenhum { get; } = new([], [], [], []);
 }
 
+/// <summary>As publicações e suas origens, com as recusas separadas pela posição das bancas na ordem da etapa.</summary>
+internal sealed record PublicacoesLidasDaEtapa(
+    PublicacoesDaEtapa Publicacoes,
+    IReadOnlyList<(ProdutoDaEtapa Item, int PosicaoNoDocumento)> Produtos,
+    RecursosLidosDaEtapa Recursos,
+    IReadOnlyList<RecusaDaParte> RecusasAntesDasBancas,
+    IReadOnlyList<RecusaDaParte> RecusasDepoisDasBancas);
+
 /// <summary>Os recursos que a leitura adotou e os procedimentos informados de cada recurso do documento.</summary>
 internal sealed record RecursosLidosDaEtapa(
     IReadOnlyList<RecursoLido> Adotados, IReadOnlyList<ProcedimentosInformadosDoRecurso> ProcedimentosInformados);

@@ -65,7 +65,7 @@ public sealed class VersoesDoEnvelopeTests
         Result<EnvelopeReidratado> lido = new EnvelopeCodec().Reidratar(CriarVersao(bytes, JsonNode.Parse(bytes)!.AsObject(), "0.0.60"));
 
         lido.IsSuccess.Should().BeFalse();
-        lido.Error!.Message.Should().Contain("limiteDeCadastrosPorAvaliador").And.Contain("está ausente");
+        lido.Error!.Message.Should().Contain("regraDeDivisaoDeVotos").And.Contain("está ausente");
     }
 
     private static VersaoConfiguracao CriarVersao(byte[] bytes, JsonObject objeto, string versao)

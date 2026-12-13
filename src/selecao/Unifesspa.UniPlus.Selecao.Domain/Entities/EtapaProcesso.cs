@@ -77,6 +77,9 @@ public sealed class EtapaProcesso : EntityBase, IParteDoProcesso
 
     public int Ordem { get; private set; }
 
+    /// <summary>Como a etapa resolve a divisão de votos; ausente quando não declara (comportamento anterior).</summary>
+    public RegraDeDivisaoDeVotos? RegraDeDivisaoDeVotos { get; private set; }
+
     /// <summary>Início do período próprio da etapa, em UTC; ausente quando ela herda a da fase.</summary>
     public DateTimeOffset? Inicio { get; private set; }
 
@@ -260,6 +263,7 @@ public sealed class EtapaProcesso : EntityBase, IParteDoProcesso
     {
         AplicarPeriodo(periodo.Inicio, periodo.Fim);
         FilhasDoAgregado.Substituir(_tiposDeDecisao, TiposDeDecisaoDeclarados.Canonicos(publicacoes.TiposDeDecisao));
+        RegraDeDivisaoDeVotos = publicacoes.RegraDeDivisaoDeVotos;
         SubstituirProdutos(publicacoes.Produtos);
         SubstituirBancas(bancas);
         SubstituirRecursos(publicacoes.Recursos);
@@ -294,6 +298,21 @@ public sealed class EtapaProcesso : EntityBase, IParteDoProcesso
 
         return Result.Success();
     }
+
+    /// <summary>Declara a regra de divisão de votos pelo código escrito; recusado o código, a etapa fica como estava.</summary>
+    public Result DefinirRegraDeDivisaoDeVotos(string? codigo)
+    {
+        Result<RegraDeDivisaoDeVotos?> regra = RegraDeDivisaoDeVotosDaEtapa.Ler(codigo, Nome);
+        if (regra.IsSuccess)
+        {
+            RegraDeDivisaoDeVotos = regra.Value;
+        }
+
+        return regra.IsSuccess ? Result.Success() : Result.ValidationFailure(regra.Errors);
+    }
+
+    /// <summary>Adota a regra de divisão de votos já conferida, de um documento lido ou de um envelope congelado.</summary>
+    public void AdotarRegraDeDivisaoDeVotos(RegraDeDivisaoDeVotos? regra) => RegraDeDivisaoDeVotos = regra;
 
     /// <summary>
     /// Grava o início e o fim novos da mesma etapa, em UTC. Quem confere se o período novo é

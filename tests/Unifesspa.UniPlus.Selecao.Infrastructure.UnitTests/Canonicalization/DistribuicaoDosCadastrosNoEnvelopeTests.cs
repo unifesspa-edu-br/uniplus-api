@@ -115,6 +115,7 @@ public sealed class DistribuicaoDosCadastrosNoEnvelopeTests
     public void BancaDaEtapa_ChaveNovaNaVersaoAnterior_EhMalformada()
     {
         JsonObject etapas = Etapas(null, null);
+        etapas["etapas"]![0]!.AsObject().Remove(RegraDeDivisaoDeVotosNoEnvelope.Chave);
         JsonObject banca = etapas["etapas"]![0]!["bancas"]![0]!.AsObject();
         banca.Remove(Forma);
         SemAsChavesDaSessaoEDaLiberacao(banca);
