@@ -1,14 +1,20 @@
 namespace Unifesspa.UniPlus.Selecao.Application.Queries.ProcessosSeletivos.Retificacao;
 
+using Abstractions;
+
 using Commands.ProcessosSeletivos;
+
 using Domain.Entities;
 using Domain.Interfaces;
 using Domain.ProcessosSeletivos.LeituraDoDocumento;
 using Domain.ProcessosSeletivos.Retificacao;
+
 using Kernel.Results;
+
 using Services;
 using Services.DocumentoDaConfiguracao;
 using Services.Retificacao;
+
 using Unifesspa.UniPlus.Publicacoes.Contracts;
 
 public sealed class ConferenciaDaAnaliseDaRetificacao(
@@ -55,6 +61,8 @@ public sealed class ConferenciaDaAnaliseDaRetificacao(
         PeriodoDeInscricaoConferido periodo = ResolucaoDoPeriodoDeInscricao.Resolver(processo, query.PeriodoInscricaoInicio, query.PeriodoInscricaoFim);
         ReferenciasDaOperacao referencias = ReferenciasDaOperacao.DaAnalise(instante, tipo, linhagem, periodo.Periodo);
         Result<DocumentoDaConfiguracaoConferido> resultado = await conferencia.ConferirODocumentoAsync(processo, referencias, aplicada.Value!, periodo.Recusas, ct).ConfigureAwait(false);
-        return AnaliseDaRetificacao.Resposta(partes, resultado.Errors);
+        return resultado.Error?.Code == ConferenciaEnderecoGeoErrorCodes.GeoIndisponivel
+            ? Result<AnaliseDaRetificacaoDto>.Failure(resultado.Error)
+            : AnaliseDaRetificacao.Resposta(partes, resultado.Errors);
     }
 }

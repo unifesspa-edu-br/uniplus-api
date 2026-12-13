@@ -4,8 +4,10 @@ using System.Diagnostics.CodeAnalysis;
 
 using Application.DTOs;
 using Application.Queries.ProcessosSeletivos;
+using Application.Queries.ProcessosSeletivos.Retificacao;
 
 using Contracts.Requests;
+using Contracts.Responses;
 
 using Http;
 
@@ -120,6 +122,43 @@ public sealed class ProcessoSeletivoRetificacaoController : ControllerBase
             .ConfigureAwait(false);
 
         return resultado.IsSuccess ? RetificadoComETag(resultado.Value!) : await RecusaAsync(request, resultado, id, cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>Analisa o documento da retificação sem gravar alterações.</summary>
+    /// <remarks>
+    /// <c>errors</c> vazio significa que não há recusa do documento nem dos valores do pedido que o documento usa
+    /// (período de inscrição e tipo do ato). O edital, o número, os anexos e os demais dados do ato são conferidos
+    /// só no envio. A análise não garante a aceitação do envio, que reconfere fatos e condições sob a trava.
+    /// </remarks>
+    [ExigePermissaoNoProcesso(PermissaoSelecao.ProcessosConfigurar)]
+    [HttpPost("{id:guid}/retificacoes/analise")]
+    [EndpointName("AnalisarRetificacao")]
+    [ExigeOIfMatchDaRetificacao]
+    [PrecondicaoObrigatoria]
+    [RequestSizeLimit(LimitesDoDocumento.TamanhoMaximoEmBytes)]
+    [VendorMediaType(Resource = "analise-da-retificacao", Versions = [1])]
+    [ProducesResponseType(typeof(AnaliseDaRetificacaoResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest, Description = "If-Match malformado (uniplus.selecao.precondicao_malformada).")]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden, Description = "Acesso impedido por inscrição no processo (uniplus.auth.impedido_por_inscricao_no_processo).")]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound, Description = "Processo não encontrado.")]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status406NotAcceptable, Description = "Versão de mídia não aceita.")]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status412PreconditionFailed, Description = "A base não é mais a vigente (uniplus.selecao.precondicao_falhou).")]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status413PayloadTooLarge, Description = DescricaoDoCorpoAcimaDoLimite)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status422UnprocessableEntity, Description = "Situação não permite a operação (uniplus.selecao.processo_seletivo.transicao_invalida).")]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status428PreconditionRequired, Description = "If-Match obrigatório (uniplus.selecao.precondicao_requerida).")]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status503ServiceUnavailable, Description = "Não foi possível conferir o endereço agora.")]
+    public async Task<IActionResult> Analisar(
+        Guid id, [FromBody] AnalisarRetificacaoRequest request,
+        [FromHeader(Name = "If-Match")] string? ifMatch, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        PrecondicaoIfMatch precondicao = PrecondicaoDaRetificacao.Exigir(ifMatch).Value!;
+        Result<AnaliseDaRetificacaoDto> resultado = await _queryBus
+            .Send(request.ParaConsulta(id, precondicao), cancellationToken).ConfigureAwait(false);
+        return resultado.IsSuccess
+            ? Ok(new AnaliseDaRetificacaoResponse(resultado.Value!.PartesAlteradas, [.. resultado.Value.Errors.Select(erro => ItemDeErroDeCampo.De(erro, _mapper))]))
+            : resultado.ToActionResult(_mapper);
     }
 
     private NoContentResult RetificadoComETag(string etag)
