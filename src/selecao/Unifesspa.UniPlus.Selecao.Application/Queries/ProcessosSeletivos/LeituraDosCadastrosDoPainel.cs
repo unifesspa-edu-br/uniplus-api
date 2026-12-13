@@ -27,7 +27,8 @@ public sealed class LeituraDosCadastrosDoPainel(
     LeituraDasRegrasCitadasNaConfiguracao leituraDasRegras,
     ResolucaoDosTiposDeAtoUnicos tiposDeAto,
     LeituraDasPrecedenciasDosCadastros precedencias,
-    ConferenciaDosMunicipiosNoGeo municipios)
+    ConferenciaDosMunicipiosNoGeo municipios,
+    TimeProvider relogio)
 {
     internal async Task<LeiturasDoPainel> LerAsync(
         ProcessoSeletivo processo, VersaoPublicadaNoPainel publicada, MotivosEscolhidos escolhidos, CancellationToken cancellationToken)
@@ -51,7 +52,7 @@ public sealed class LeituraDosCadastrosDoPainel(
             .ConfigureAwait(false);
 
         return await tiposDeAto
-            .ParaChecklistAsync(processo, atosDaLinhagem, contexto.FusoInstitucional, publicada.TiposCongelados, cancellationToken)
+            .ParaChecklistAsync(processo, atosDaLinhagem, ResolucaoDosTiposDeAtoUnicos.Hoje(relogio, contexto.FusoInstitucional), publicada.TiposCongelados, cancellationToken)
             .ConfigureAwait(false);
     }
 }

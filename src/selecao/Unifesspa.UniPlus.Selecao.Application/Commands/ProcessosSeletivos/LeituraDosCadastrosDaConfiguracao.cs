@@ -30,15 +30,15 @@ public sealed class LeituraDosCadastrosDaConfiguracao(
     // publicado, nem pela retificação. O catálogo e o calendário valem no dia em que a operação publica.
     internal async Task<CadastrosDaConfiguracao> LerAsync(
         ProcessoSeletivo processo,
-        AtoEDocumentoConferidos ato,
+        ReferenciasDaOperacao referencias,
         OrigemDoCongelamento origem,
         IReadOnlyDictionary<string, TipoDeAtoCongelado> jaCongelados,
         CatalogoERecopia vivo,
         CancellationToken cancellationToken)
     {
-        TiposDeAtoUnicosPorObjeto tipos = await tiposDeAto
-            .ParaOperacaoAsync(processo, ato.TipoDoAto, ato.AtosDaLinhagem, ato.Publicacao.Dia, jaCongelados, cancellationToken)
-            .ConfigureAwait(false);
+        TiposDeAtoUnicosPorObjeto tipos = referencias.TipoDoAto is { } tipo
+            ? await tiposDeAto.ParaOperacaoAsync(processo, tipo, referencias.AtosDaLinhagem, referencias.Instante.Dia, jaCongelados, cancellationToken).ConfigureAwait(false)
+            : await tiposDeAto.ParaChecklistAsync(processo, referencias.AtosDaLinhagem, referencias.Instante.Dia, jaCongelados, cancellationToken).ConfigureAwait(false);
         ContextoDeContagemDePrazos contexto = await contextos.LerAsync(cancellationToken).ConfigureAwait(false);
         RegrasCitadasNaConfiguracao regrasCitadas = await leituraDasRegras.LerAsync(processo, cancellationToken).ConfigureAwait(false);
         MotivosEscolhidos escolhidos = await origem.EscolhaDeMotivosAsync(motivos, processo.Id, cancellationToken).ConfigureAwait(false);

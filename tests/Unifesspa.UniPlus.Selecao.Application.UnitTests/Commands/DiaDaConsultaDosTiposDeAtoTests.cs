@@ -31,7 +31,7 @@ public sealed class DiaDaConsultaDosTiposDeAtoTests
     {
         Cenario cenario = new();
 
-        await new ResolucaoDosTiposDeAtoUnicos(cenario.Catalogo, cenario.Atos, cenario.Relogio).ParaOperacaoAsync(
+        await new ResolucaoDosTiposDeAtoUnicos(cenario.Catalogo, cenario.Atos).ParaOperacaoAsync(
             cenario.Processo, TipoDaOperacao(), [cenario.AtoDaLinhagem], DiaDeInicio, SemCongelados(), CancellationToken.None);
 
         await cenario.Catalogo.Received(1).ListarVigentesAsync(Arg.Any<IReadOnlyCollection<string>>(), DiaDeInicio, Arg.Any<CancellationToken>());
@@ -42,8 +42,8 @@ public sealed class DiaDaConsultaDosTiposDeAtoTests
     {
         Cenario cenario = new();
 
-        await new ResolucaoDosTiposDeAtoUnicos(cenario.Catalogo, cenario.Atos, cenario.Relogio)
-            .ParaChecklistAsync(cenario.Processo, [cenario.AtoDaLinhagem], Fuso, SemCongelados(), CancellationToken.None);
+        await new ResolucaoDosTiposDeAtoUnicos(cenario.Catalogo, cenario.Atos)
+            .ParaChecklistAsync(cenario.Processo, [cenario.AtoDaLinhagem], ResolucaoDosTiposDeAtoUnicos.Hoje(cenario.Relogio, Fuso), SemCongelados(), CancellationToken.None);
 
         await cenario.Catalogo.Received(1).ListarVigentesAsync(Arg.Any<IReadOnlyCollection<string>>(), DiaDeInicio, Arg.Any<CancellationToken>());
     }

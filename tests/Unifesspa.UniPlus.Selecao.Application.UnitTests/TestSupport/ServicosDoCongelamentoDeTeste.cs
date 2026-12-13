@@ -295,7 +295,7 @@ internal sealed class ServicosDoCongelamentoDeTeste
 
     public RecopiaAoCongelar Recopia() => new(Unidades, VersoesPublicadas());
 
-    public ResolucaoDosTiposDeAtoUnicos TiposDeAtoUnicos() => new(TiposDeAto, Atos, Relogio);
+    public ResolucaoDosTiposDeAtoUnicos TiposDeAtoUnicos() => new(TiposDeAto, Atos);
 
     public ConferenciaDosAnexosDoEdital Anexos() => new(Documentos);
 
@@ -403,7 +403,7 @@ internal sealed class ServicosDoCongelamentoDeTeste
     public AvaliacaoDaConformidade Avaliacao() => new(
         new LeituraDaVersaoPublicadaDoPainel(Repositorio, Codecs, new LeituraDasVersoesPublicadas(Repositorio, Codecs)),
         new LeituraDosCadastrosDoPainel(
-            Repositorio, Contextos(), Corretores(), TiposDeAtoUnicos(), new LeituraDasPrecedenciasDosCadastros(Precedencias), MunicipiosNoGeo()),
+            Repositorio, Contextos(), Corretores(), TiposDeAtoUnicos(), new LeituraDasPrecedenciasDosCadastros(Precedencias), MunicipiosNoGeo(), Relogio),
         MotivosEscolhidos, Catalogos(), Microsoft.Extensions.Options.Options.Create(new ProvaPresencialOptions { LimiteDeMunicipios = LimiteDeMunicipios }),
         Recopia());
 

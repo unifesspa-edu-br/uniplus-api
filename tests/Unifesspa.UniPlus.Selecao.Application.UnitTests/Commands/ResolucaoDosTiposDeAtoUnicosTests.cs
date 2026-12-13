@@ -32,7 +32,7 @@ public sealed class ResolucaoDosTiposDeAtoUnicosTests
         ITipoAtoPublicadoReader reader = CatalogoDoLote();
         var tipoDaOperacao = new TipoAtoPublicadoView("EDITAL_DA_OPERACAO", "Edital", true, true, false, false);
 
-        TiposDeAtoUnicosPorObjeto resultado = await new ResolucaoDosTiposDeAtoUnicos(reader, AtosQueRegistram(atoDaLinhagem, "EDITAL_JA_REGISTRADO"), RelogioDeHoje)
+        TiposDeAtoUnicosPorObjeto resultado = await new ResolucaoDosTiposDeAtoUnicos(reader, AtosQueRegistram(atoDaLinhagem, "EDITAL_JA_REGISTRADO"))
             .ParaOperacaoAsync(processo, tipoDaOperacao, [atoDaLinhagem], Hoje, SemCongelados(), CancellationToken.None);
 
         AfirmarAUnicidadeDoLote(resultado);
@@ -47,8 +47,8 @@ public sealed class ResolucaoDosTiposDeAtoUnicosTests
         ProcessoSeletivo processo = ProcessoQueProduz(("RESULTADO_X", PapelDaPublicacaoPrevista.Definitivo), ("AVISO_X", null));
 
         TiposDeAtoUnicosPorObjeto tipos = await new ResolucaoDosTiposDeAtoUnicos(
-                CatalogoDeResultadoEAviso(), Substitute.For<IAtoDoProcessoRepository>(), RelogioDeHoje)
-            .ParaChecklistAsync(processo, [], TimeZoneInfo.Utc, SemCongelados(), CancellationToken.None);
+                CatalogoDeResultadoEAviso(), Substitute.For<IAtoDoProcessoRepository>())
+            .ParaChecklistAsync(processo, [], ResolucaoDosTiposDeAtoUnicos.Hoje(RelogioDeHoje, TimeZoneInfo.Utc), SemCongelados(), CancellationToken.None);
 
         tipos.ClassificacaoDe("RESULTADO_X").Should().Be(new ClassificacaoDoTipoDeAto(EhResultado: true, CongelaConfiguracao: true));
         tipos.ClassificacaoDe("AVISO_X").Should().Be(new ClassificacaoDoTipoDeAto(EhResultado: false, CongelaConfiguracao: false));
@@ -111,7 +111,7 @@ public sealed class ResolucaoDosTiposDeAtoUnicosTests
         var tipoDaOperacao = new TipoAtoPublicadoView("RESULTADO_X", "Resultado X", CongelaConfiguracao: true, UnicoPorObjeto: true, EfeitoIrreversivel: false, EhResultado: true);
 
         TiposDeAtoUnicosPorObjeto resultado = await new ResolucaoDosTiposDeAtoUnicos(
-                Substitute.For<ITipoAtoPublicadoReader>(), Substitute.For<IAtoDoProcessoRepository>(), RelogioDeHoje)
+                Substitute.For<ITipoAtoPublicadoReader>(), Substitute.For<IAtoDoProcessoRepository>())
             .ParaOperacaoAsync(processo, tipoDaOperacao, [], Hoje, congelados, CancellationToken.None);
 
         resultado.EhUnico("RESULTADO_X").Should().BeFalse("a unicidade do item é a congelada");
@@ -124,7 +124,7 @@ public sealed class ResolucaoDosTiposDeAtoUnicosTests
         ProcessoSeletivo processo,
         ITipoAtoPublicadoReader reader,
         IReadOnlyDictionary<string, Application.Abstractions.TipoDeAtoCongelado> congelados) =>
-        new ResolucaoDosTiposDeAtoUnicos(reader, Substitute.For<IAtoDoProcessoRepository>(), RelogioDeHoje)
+        new ResolucaoDosTiposDeAtoUnicos(reader, Substitute.For<IAtoDoProcessoRepository>())
             .ParaOperacaoAsync(
                 processo, new TipoAtoPublicadoView("EDITAL_RETIFICACAO", "Retificação", true, false, false, false), [],
                 Hoje, congelados, CancellationToken.None);
