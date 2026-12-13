@@ -18309,6 +18309,50 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Records.ConclusaoDeFaseRecord", b =>
+                {
+                    b.Property<Guid>("InscricaoId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("inscricao_id")
+                        .HasComment("Inscrição que concluiu a fase.");
+
+                    b.Property<string>("FaseChave")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("fase_chave")
+                        .HasComment("Nome-chave da fase no documento de configuração.");
+
+                    b.Property<DateTimeOffset>("ConcluidaEm")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("concluida_em")
+                        .HasComment("Data e hora em que a inscrição concluiu a fase pela primeira vez.");
+
+                    b.Property<string>("Origem")
+                        .IsRequired()
+                        .HasMaxLength(11)
+                        .HasColumnType("character varying(11)")
+                        .HasColumnName("origem")
+                        .HasComment("Indica se a conclusão ocorreu no envio ou em uma retificação. Códigos: ENVIO, RETIFICACAO.");
+
+                    b.Property<Guid>("VersaoConfiguracaoId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("versao_configuracao_id")
+                        .HasComment("Versão da configuração do processo que valia quando a fase foi concluída.");
+
+                    b.HasKey("InscricaoId", "FaseChave")
+                        .HasName("pk_conclusoes_de_fase");
+
+                    b.HasIndex("VersaoConfiguracaoId")
+                        .HasDatabaseName("ix_conclusoes_de_fase_versao_configuracao_id");
+
+                    b.ToTable("conclusoes_de_fase", "selecao", t =>
+                        {
+                            t.HasComment("Registra a primeira conclusão de cada fase por inscrição, mantida nas retificações.");
+
+                            t.HasCheckConstraint("ck_conclusoes_de_fase_origem", "origem IN ('ENVIO', 'RETIFICACAO')");
+                        });
+                });
+
             modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Records.CorrecaoPendenteRecord", b =>
                 {
                     b.Property<Guid>("Id")
@@ -18658,7 +18702,7 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                     b.Property<Guid>("Id")
                         .HasColumnType("uuid")
                         .HasColumnName("id")
-                        .HasComment("Identificador do preenchimento.");
+                        .HasComment("Permite distinguir este preenchimento dos demais e associar suas respostas e documentos a ele.");
 
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("timestamp with time zone")
@@ -18668,60 +18712,60 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                     b.Property<DateTimeOffset?>("EnviadoEm")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("enviado_em")
-                        .HasComment("Data e hora do envio.");
+                        .HasComment("Data e hora em que o preenchimento foi enviado; fica vazio enquanto é rascunho.");
 
                     b.Property<string>("EnviadoPor")
                         .HasMaxLength(255)
                         .HasColumnType("character varying(255)")
                         .HasColumnName("enviado_por")
-                        .HasComment("Identificador da conta que enviou.");
+                        .HasComment("Conta da pessoa titular da inscrição registrada no envio, quando houver.");
 
                     b.Property<string>("FaseChave")
                         .IsRequired()
                         .HasMaxLength(64)
                         .HasColumnType("character varying(64)")
                         .HasColumnName("fase_chave")
-                        .HasComment("Chave da fase do preenchimento.");
+                        .HasComment("Nome-chave da fase no documento de configuração.");
 
                     b.Property<string>("FormularioCodigo")
                         .HasMaxLength(60)
                         .HasColumnType("character varying(60)")
                         .HasColumnName("formulario_codigo")
-                        .HasComment("Código do formulário, quando houver.");
+                        .HasComment("Código que aponta qual formulário do processo foi preenchido, quando houver.");
 
                     b.Property<Guid>("InscricaoId")
                         .HasColumnType("uuid")
                         .HasColumnName("inscricao_id")
-                        .HasComment("Identificador da inscrição.");
+                        .HasComment("Inscrição à qual pertencem as informações preenchidas.");
 
                     b.Property<string>("Motivo")
                         .IsRequired()
                         .HasMaxLength(21)
                         .HasColumnType("character varying(21)")
                         .HasColumnName("motivo")
-                        .HasComment("Motivo do preenchimento. Códigos: FORMULARIO, CORRECAO_PEDIDA, CORRECAO_PELO_RECURSO, REENVIO_PEDIDO, IMPORTACAO.");
+                        .HasComment("Indica por que as informações foram preenchidas, como formulário, correção ou importação. Códigos: FORMULARIO, CORRECAO_PEDIDA, CORRECAO_PELO_RECURSO, REENVIO_PEDIDO, IMPORTACAO.");
 
                     b.Property<Guid?>("PedidoId")
                         .HasColumnType("uuid")
                         .HasColumnName("pedido_id")
-                        .HasComment("Identificador do pedido, quando houver.");
+                        .HasComment("Pedido ao qual o preenchimento está ligado, quando houver.");
 
                     b.Property<DateTimeOffset?>("PrazoEncerradoNoFim")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("prazo_encerrado_no_fim")
-                        .HasComment("Data e hora do encerramento do prazo.");
+                        .HasComment("Fim do prazo já considerado no encerramento dos documentos deste preenchimento; vazio antes desse tratamento.");
 
                     b.Property<Guid?>("RecursoId")
                         .HasColumnType("uuid")
                         .HasColumnName("recurso_id")
-                        .HasComment("Identificador do recurso, quando houver.");
+                        .HasComment("Recurso ao qual o preenchimento está ligado, quando houver.");
 
                     b.Property<string>("Situacao")
                         .IsRequired()
                         .HasMaxLength(8)
                         .HasColumnType("character varying(8)")
                         .HasColumnName("situacao")
-                        .HasComment("Situação do preenchimento. Códigos: RASCUNHO, ENVIADO.");
+                        .HasComment("Indica se o preenchimento ainda é um rascunho ou já foi enviado. Códigos: RASCUNHO, ENVIADO.");
 
                     b.Property<DateTimeOffset?>("UpdatedAt")
                         .HasColumnType("timestamp with time zone")
@@ -18731,7 +18775,7 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                     b.Property<Guid>("VersaoConfiguracaoId")
                         .HasColumnType("uuid")
                         .HasColumnName("versao_configuracao_id")
-                        .HasComment("Identificador da versão da configuração.");
+                        .HasComment("Versão da configuração do processo usada no preenchimento, mantida após o envio.");
 
                     b.HasKey("Id")
                         .HasName("pk_preenchimentos_do_formulario");
@@ -18748,7 +18792,7 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
 
                     b.ToTable("preenchimentos_do_formulario", "selecao", t =>
                         {
-                            t.HasComment("Preenchimento de um formulário da inscrição.");
+                            t.HasComment("Reúne as informações de cada preenchimento ligado à inscrição, desde o rascunho até o envio.");
 
                             t.HasCheckConstraint("ck_preenchimentos_do_formulario_envio", "(situacao = 'ENVIADO') = (enviado_em IS NOT NULL) AND (prazo_encerrado_no_fim IS NULL OR situacao = 'ENVIADO')");
 
@@ -25642,6 +25686,23 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         .OnDelete(DeleteBehavior.NoAction)
                         .IsRequired()
                         .HasConstraintName("fk_aceites_da_inscricao_preenchimentos_do_formulario");
+                });
+
+            modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Records.ConclusaoDeFaseRecord", b =>
+                {
+                    b.HasOne("Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Records.InscricaoRecord", null)
+                        .WithMany()
+                        .HasForeignKey("InscricaoId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired()
+                        .HasConstraintName("fk_conclusoes_de_fase_inscricao");
+
+                    b.HasOne("Unifesspa.UniPlus.Selecao.Domain.Entities.VersaoConfiguracao", null)
+                        .WithMany()
+                        .HasForeignKey("VersaoConfiguracaoId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired()
+                        .HasConstraintName("fk_conclusoes_de_fase_versao_configuracao");
                 });
 
             modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Records.CorrecaoPendenteRecord", b =>
