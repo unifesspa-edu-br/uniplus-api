@@ -14,7 +14,7 @@ informed:
 
 ## Contexto e enunciado do problema
 
-O envelope canônico da publicação (ADR-0109) tem 17 blocos; o bloco
+O envelope no formato padrão da publicação (ADR-0109) tem 17 blocos; o bloco
 `cronogramaFases` é hoje o literal `{"status":"nao_construido"}`
 (`SnapshotPublicacaoCanonicalizer.cs:88`). O certame publica sem calendário.
 
@@ -31,7 +31,7 @@ declara o cronograma real de um certame a partir desse vocabulário.
 Antes de construir esse consumidor, uma distinção de domínio precisava ser
 declarada por escrito, porque o código já a insinuava sem nomeá-la:
 `EtapaProcesso` (peso, caráter, nota mínima — o que pontua a nota final) e a fase
-do cronograma (janela, ordem, dono institucional — o que organiza o tempo do
+do cronograma (período, ordem, dono institucional — o que organiza o tempo do
 certame) são eixos diferentes, mas nada impedia confundi-los em código futuro. A
 pergunta era: o cadastro de tipos de fase carrega os atributos certos para
 sustentar essa distinção, e o relacionamento entre fases (o que precede o quê) é
@@ -52,10 +52,10 @@ regra de código ou dado de cadastro?
 ## Opções consideradas
 
 - **Fundir Fase e Etapa num único conceito** (a fase pontuada é a mesma fase do
-  cronograma), reaproveitando `EtapaProcesso` para carregar também janela e
+  cronograma), reaproveitando `EtapaProcesso` para carregar também período e
   ordem.
 - **Dois eixos distintos, com o cadastro de fases carregando apenas o eixo
-  temporal** — a fase organiza o tempo (janela, ordem, dono, produção de ato); a
+  temporal** — a fase organiza o tempo (período, ordem, dono, produção de ato); a
   etapa organiza a nota (peso, caráter); a fase de avaliação apenas *agrupa*
   etapas via um sinalizador.
 - **Precedência entre fases como código** (switch/if no gate por par de códigos)
@@ -64,7 +64,7 @@ regra de código ou dado de cadastro?
 ## Resultado da decisão
 
 **Escolhida:** dois eixos distintos — **Fase** é o eixo temporal
-(`FaseCronograma`, Módulo Seleção: janela, ordem, dono institucional, origem da
+(`FaseCronograma`, Módulo Seleção: período, ordem, dono institucional, origem da
 data, ato produzido, regra de recurso); **Etapa** é o eixo de pontuação
 (`EtapaProcesso`: peso, caráter, nota mínima). A ligação entre os dois é
 bicondicional e vive só no sinalizador `AgrupaEtapas` do cadastro: a fase que
@@ -84,8 +84,8 @@ existiam: `ProduzResultado` (bool — havendo vagas, o cronograma precisa de ao
 menos uma fase que produza resultado), `ResultadoDefinitivo` (bool, implica
 `ProduzResultado` — não cabe recurso contra resultado definitivo),
 `ColetaInscricao` (bool — decide o piso mínimo quando a origem dos candidatos é
-inscrição própria) e `OrigemData` (`NO_EDITAL` | `NA_EXECUCAO` — decide se a janela da
-fase é obrigatória ou opcional). Nenhum desses atributos é seed: `TipoFase`
+inscrição própria) e `OrigemData` (`NO_EDITAL` | `NA_EXECUCAO` — decide se o período da
+fase é obrigatório ou opcional). Nenhum desses atributos é seed: `TipoFase`
 permanece 100% CRUD-administrado, e os valores reais das quatorze fases são um
 ato operacional pós-deploy via endpoint admin — a mesma política já vigente para
 `DonoTipico`/`AgrupaEtapas`/`PermiteComplementacao`.
@@ -259,7 +259,7 @@ A forma vigente é:
  ColetaInscricao, ColetaSolicitacaoIsencao, OrigemData)
 ```
 
-`ColetaSolicitacaoIsencao` entrou com a frente da janela de solicitação de isenção. `ProduzResultado` e `ResultadoDefinitivo` saíram, e é disso que esta emenda trata.
+`ColetaSolicitacaoIsencao` entrou com o trabalho do período de solicitação de isenção. `ProduzResultado` e `ResultadoDefinitivo` saíram, e é disso que esta emenda trata.
 
 ### O que mudou
 
@@ -279,11 +279,11 @@ Uma fase que publica gabarito definitivo ao lado de resultado preliminar era **i
 
 A decisão principal desta ADR — dois eixos distintos, fase no eixo temporal e etapa no eixo de pontuação — não muda. A revisão do `AgrupaEtapas` da Emenda 1 tampouco: ela segue congelado, pela mesma razão.
 
-**O `TipoFaseSnapshot` permanece**, e não é código morto a remover. Ele é o contrato tipado de um bloco que **já é congelado**: a fase do cronograma no envelope carrega exatamente os mesmos oito atributos. A ausência de consumidor no código é o estado esperado — esta ADR já registrava que a revisão do contrato foi feita "antes de qualquer consumidor real existir", e os consumidores chegam com as frentes de classificação e ingresso.
+**O `TipoFaseSnapshot` permanece**, e não é código morto a remover. Ele é o contrato tipado de um bloco que **já é congelado**: a fase do cronograma no envelope carrega exatamente os mesmos oito atributos. A ausência de consumidor no código é o estado esperado — esta ADR já registrava que a revisão do contrato foi feita "antes de qualquer consumidor real existir", e os consumidores chegam com os trabalhos de classificação e ingresso.
 
 ## Emenda 3 (2026-09-07) — a ADR para de enumerar o que o código já declara
 
-Esta ADR carregava duas listas concretas que envelheceram sem que ninguém percebesse: a contagem dos tipos de fase, escrita como "quatorze" quando o catálogo tem outro número; e os campos do `TipoFaseSnapshot`, enumerados um a um e já defasados em dois pontos independentes — um campo entrou com a frente da janela de solicitação de isenção, e outros dois saíram quando produção e definitividade de resultado deixaram o cadastro de tipos de fase.
+Esta ADR carregava duas listas concretas que envelheceram sem que ninguém percebesse: a contagem dos tipos de fase, escrita como "quatorze" quando o catálogo tem outro número; e os campos do `TipoFaseSnapshot`, enumerados um a um e já defasados em dois pontos independentes — um campo entrou com o trabalho do período de solicitação de isenção, e outros dois saíram quando produção e definitividade de resultado deixaram o cadastro de tipos de fase.
 
 **A correção não é atualizar os números.** Se fosse, eles voltariam a divergir na próxima mudança, e cada alteração de código passaria a exigir emenda de ADR — sinal de que o documento está registrando implementação, não decisão.
 
@@ -304,13 +304,13 @@ O consumidor futuro enxerga **mais**, não menos: uma fase que publica gabarito 
 
 A decisão principal — dois eixos distintos, fase no eixo temporal e etapa no eixo de pontuação — e a revisão do `AgrupaEtapas` da Emenda 1.
 
-O `TipoFaseSnapshot` **permanece e não é código morto a remover**. Ele é o contrato tipado de um bloco que já é congelado, e a ausência de consumidor é o estado que esta ADR previa ao revisar o contrato "antes de qualquer consumidor real existir" — os consumidores chegam com as frentes de classificação e ingresso.
+O `TipoFaseSnapshot` **permanece e não é código morto a remover**. Ele é o contrato tipado de um bloco que já é congelado, e a ausência de consumidor é o estado que esta ADR previa ao revisar o contrato "antes de qualquer consumidor real existir" — os consumidores chegam com os trabalhos de classificação e ingresso.
 
 ## Emenda 4 (2026-10-18) — o recurso deixa de ser exclusivo da fase
 
-Esta ADR atribuía a regra de recurso à fase e deixava à etapa só peso, caráter e nota mínima. Cada prova ou procedimento tem o seu resultado e o seu público, como na habilitação em etapas para públicos diferentes, e por isso a etapa também publica atos e abre janelas de recurso próprias. O código já fazia assim; a emenda registra a decisão.
+Esta ADR atribuía a regra de recurso à fase e deixava à etapa só peso, caráter e nota mínima. Cada prova ou procedimento tem o seu resultado e o seu público, como na habilitação em etapas para públicos diferentes, e por isso a etapa também publica atos e abre períodos de recurso próprios. O código já fazia assim; a emenda registra a decisão.
 
-A regra de recurso passa a poder morar na fase **ou** na etapa. A decisão, com as âncoras do prazo, a regra da etapa com nota do ENEM e a declaração de instância superior por janela, é da [ADR-0145](0145-recurso-por-etapa.md). A separação dos dois eixos permanece. A etapa já tem janela temporal própria (início e fim) e parecer; esta emenda diz só que a regra de recurso também pode ser da etapa, e que o instante em que o prazo corre vem do ato que ela publica ou da ciência do candidato.
+A regra de recurso passa a poder morar na fase **ou** na etapa. A decisão, com os eventos que iniciam o prazo, a regra da etapa com nota do ENEM e a declaração de instância superior por período, é da [ADR-0145](0145-recurso-por-etapa.md). A separação dos dois eixos permanece. A etapa já tem período temporal próprio (início e fim) e parecer; esta emenda diz só que a regra de recurso também pode ser da etapa, e que o instante em que o prazo corre vem do ato que ela publica ou da ciência do candidato.
 
 A segunda seção "Emenda 2" foi renumerada para "Emenda 3" em 2026-10-18, para desfazer a numeração duplicada.
 
@@ -318,7 +318,7 @@ A segunda seção "Emenda 2" foi renumerada para "Emenda 3" em 2026-10-18, para 
 
 O tipo de fase chamado `HOMOLOGACAO` homologa as inscrições, e o cadastro já tem outra fase de homologação, a do resultado final (`HOMOLOGACAO_RESULTADO_FINAL`). O nome sem qualificação não diz de qual das duas se trata e convida a regra a tratá-las como a mesma coisa. O código passa a ser `HOMOLOGACAO_INSCRICOES`, o mesmo que já nomeia o tipo de ato da homologação das inscrições.
 
-A mudança é de nome, não de comportamento: a precedência `INSCRICAO` antes da homologação, o agrupamento de etapas e a complementação permitida continuam como estavam, com o código novo. Não há dado a migrar: a migration única é gerada de novo com o catálogo semeado já com o código novo, e o código antigo deixa de ser canônico, de modo que o cadastro de fases o recusa.
+A mudança é de nome, não de comportamento: a precedência `INSCRICAO` antes da homologação, o agrupamento de etapas e a complementação permitida continuam como estavam, com o código novo. Não há dado a migrar: a migration única é gerada de novo com o catálogo semeado já com o código novo, e o código antigo deixa de ser válido, de modo que o cadastro de fases o recusa.
 
 ## Emenda 6 (2026-11-20) — a ordem entre fases vale no início da fase
 
@@ -338,7 +338,7 @@ Cada fase que publica resultado preliminar publica, nela mesma, o resultado defi
 
 Com elas saem as duas arestas de precedência que as ligavam, `RESULTADO_PRELIMINAR→RECURSOS` e `RECURSOS→RESULTADO_FINAL`. O seed de precedência passa a ter quatro arestas: `INSCRICAO→HOMOLOGACAO_INSCRICOES`, `RESULTADO_FINAL→HABILITACAO`, `HABILITACAO→MATRICULA` e `HETEROIDENTIFICACAO→HOMOLOGACAO_RESULTADO_FINAL`. O resto desta ADR não muda: dois eixos distintos, a precedência como dado de cadastro e o agrupamento de etapas.
 
-Não há dado a migrar: a migration única é gerada de novo com o catálogo e as arestas já na forma nova, e os dois códigos deixam de ser canônicos, de modo que o cadastro de fases os recusa.
+Não há dado a migrar: a migration única é gerada de novo com o catálogo e as arestas já na forma nova, e os dois códigos deixam de ser válidos, de modo que o cadastro de fases os recusa.
 
 ## Mais informações
 
