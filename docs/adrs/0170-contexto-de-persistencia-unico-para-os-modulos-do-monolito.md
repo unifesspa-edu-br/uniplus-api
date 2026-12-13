@@ -189,3 +189,13 @@ Depois da primeira implantação em produção, os dados semeados pelo modelo (d
 - **ADR-0136, "Colisão de código":** a linha de mesmo código e mesmos eixos não é colisão. A migration a adota como dado de sistema. A falha sem gravar continua para a linha de eixo diferente.
 
 **Consequências.** A mudança de dado semeado sobe a ambientes que já têm cadastro sem apagar nada e sem depender do identificador. A migration somada que mexe em dado semeado é escrita à mão nessa parte e tem prova própria.
+
+## Emenda 5 (2026-12-13) — identidade comum das bancas
+
+**Contexto.** A operação pode apontar para uma banca de fase ou de etapa. Seu UUID permanente já integra a configuração publicada e deve continuar identificando a mesma banca.
+
+**Decisão.** A Seleção registra cada banca em `bancas`, com UUID como chave primária, processo obrigatório e chave local única em todo o processo. O lugar da banca (`lugar`, `LugarDaBanca`) é `FASE` ou `ETAPA`. `bancas_requeridas` e `bancas_da_etapa` preservam seus identificadores e vínculos com seus donos. Cada filha tem origem fixa e chave estrangeira composta por UUID, processo e origem para a tabela-mãe. Um gatilho de restrição adiado nas três tabelas garante ao fim da transação exatamente uma filha do tipo e processo corretos para cada identidade, com a mesma chave local. Mantêm-se os índices por dono e as restrições adiadas de posição.
+
+Designações, substituições, sessões, publicações por banca e vínculos de bancas publicadoras referenciam `bancas` por chave estrangeira. A indicação singular de banca responsável também usa essa identidade. A existência do vínculo não concede acesso: a autorização confere a designação vigente, e a autoridade e a competência são resolvidas na versão aplicável.
+
+**Consequências.** Uma migration nova e o script de implantação acrescentam a estrutura e copiam os UUIDs, processos e chaves locais existentes das duas origens. Colisão de UUID ou de chave local no mesmo processo interrompe a implantação, sem trocar identidades publicadas. A cópia é conferida como correspondência um a um; uma reaplicação só aceita correspondências idênticas. Os escritores de bancas permanecem suspensos durante a mudança até a nova API assumir. A exportação histórica continua lendo as versões gravadas, preservando seus bytes, resumos e identificadores.
