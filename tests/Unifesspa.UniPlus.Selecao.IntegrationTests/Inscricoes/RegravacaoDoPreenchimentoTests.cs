@@ -44,7 +44,7 @@ public sealed class RegravacaoDoPreenchimentoTests(InscricaoDbFixture fixture)
             Respostas(), SemGrupos(), []), Admitidas, new ApuracaoDoEnvio(FormularioDeTeste.AvaliacaoSemOcultos,
             Respostas(), DefinicoesDosDerivados, [], null), PrecondicaoDe(inscricao), DateTimeOffset.UnixEpoch).IsSuccess.Should().BeTrue();
         await using UniPlusDbContext db = _cenario.CriarDbContext();
-        await _cenario.Repositorio(db).AtualizarAsync(inscricao, [FormularioDeTeste.CodigoDaInscricao, "DOCUMENTOS"]);
+        await _cenario.Repositorio(db).AtualizarAsync(inscricao, [FormularioDeTeste.CodigoDaInscricao, "DOCUMENTOS"], DateTimeOffset.UtcNow);
         await db.SaveChangesAsync();
         db.ChangeTracker.Clear();
         PreenchimentoDoFormularioRecord gravado = await db.PreenchimentosDoFormulario.SingleAsync(p => p.Id == preenchimentoId);

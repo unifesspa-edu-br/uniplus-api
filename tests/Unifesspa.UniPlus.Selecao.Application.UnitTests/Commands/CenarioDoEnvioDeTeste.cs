@@ -46,6 +46,8 @@ internal sealed class CenarioDoEnvioDeTeste
     public IComprovanteDaInscricaoRepository Comprovantes => SubmeterDeTeste.ComprovantesDe(Inscricoes);
     public IProcessoSeletivoRepository Processos { get; }
     public IRegistroCodecsEnvelope Codecs { get; }
+    public IEnviosDeFormulario Envios { get; } = Substitute.For<IEnviosDeFormulario>();
+    public IConclusoesDeFase Conclusoes { get; } = Substitute.For<IConclusoesDeFase>();
     public IUnitOfWork UnitOfWork { get; } = Substitute.For<IUnitOfWork>();
     public InscricaoRequest Pedido => RequestComApelidoETermoAceito(Cpf, Termo, Configuracao);
     public Task<Result<ReciboDaInscricaoDto>> SubmeterAsync(
@@ -53,6 +55,8 @@ internal sealed class CenarioDoEnvioDeTeste
         new SubmissaoDeTeste(Inscricoes, Processos, Codecs, UnitOfWork, SubmeterDeTeste.UsuarioComCpf(Cpf))
         {
             Consultas = Consultas,
+            Envios = Envios,
+            Conclusoes = Conclusoes,
             Geo = geo ?? SubmeterDeTeste.ConferenciaQueAceitaTudo(),
             Numeros = numeros ?? SubmeterDeTeste.GeradorQueDevolve("00000001"),
             Relogio = relogio ?? DivulgacaoDeTeste.Relogio,

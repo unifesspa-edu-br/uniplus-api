@@ -12,11 +12,9 @@ using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Records;
 public sealed class EncerramentoDoPrazoRepository(UniPlusDbContext contexto) : IEncerramentoDoPrazoRepository
 {
     private IQueryable<PreenchimentoDoFormularioRecord> Enviados() =>
-        from preenchimento in contexto.PreenchimentosDoFormulario
+        from preenchimento in EnviosDeFormulario.Enviados(contexto.PreenchimentosDoFormulario)
         join inscricao in contexto.Inscricoes on preenchimento.InscricaoId equals inscricao.Id
-        where preenchimento.Situacao == SituacaoDoPreenchimento.Enviado
-            && preenchimento.Motivo == MotivoDoPreenchimento.Formulario && preenchimento.RecursoId == null
-            && inscricao.Situacao != SituacaoInscricao.Cancelada
+        where inscricao.Situacao != SituacaoInscricao.Cancelada
         select preenchimento;
 
     public async Task<IReadOnlyList<Guid>> ListarProcessosAsync(CancellationToken cancellationToken) =>
