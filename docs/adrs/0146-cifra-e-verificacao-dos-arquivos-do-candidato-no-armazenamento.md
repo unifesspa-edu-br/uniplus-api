@@ -53,7 +53,7 @@ A chave `uniplus-arquivos-candidato` vive no KES, que a guarda no KV do Vault ci
 
 O RabbitMQ foi escolhido pelo isolamento, e não pelo desempenho, que foi equivalente ao da fila no Postgres (abaixo). Com ele, o verificador, que manipula o conteúdo sensível, não tem credencial nem conexão no banco da API. A entrega também não depende de ajuste de polling.
 
-**Reconciliação.** Uma rotina periódica da API, numa instância só e em lotes, republica o que está em verificação sem pedido publicado há mais tempo que o esperado. O prazo conta da última publicação, e não da confirmação, para não republicar a cada execução o pedido que ainda está nas novas tentativas. Ela cobre o pedido perdido, o que foi para a fila de erro e o clamd que voltou. O verificador é idempotente: a reentrega devolve o mesmo veredicto, e a API só registra o primeiro.
+**Reconciliação.** Uma rotina periódica da API, numa instância só e em conjuntos, republica o que está em verificação sem pedido publicado há mais tempo que o esperado. O prazo conta da última publicação, e não da confirmação, para não republicar a cada execução o pedido que ainda está nas novas tentativas. Ela cobre o pedido perdido, o que foi para a fila de erro e o clamd que voltou. O verificador é idempotente: a reentrega devolve o mesmo veredicto, e a API só registra o primeiro.
 
 **Verificador.** É um processo próprio, fora da API. Ele:
 
