@@ -11,20 +11,20 @@ public sealed class LimitesDaSessaoEDaLiberacaoTests
     [InlineData(301, false)]
     public void Criar_LocalPresencialNoLimite_ConfereComprimento(int comprimento, bool aceito)
     {
-        SessaoDaBanca.Criar("PRESENCIAL", new string('a', comprimento), null).IsSuccess.Should().Be(aceito);
+        SessaoDaBanca.Criar("PRESENCIAL", new string('a', comprimento), null, "banca de teste").IsSuccess.Should().Be(aceito);
     }
 
     [Fact]
     public void Criar_EnderecoHttpsComCredenciais_Recusa()
     {
-        SessaoDaBanca.Criar("VIDEOCONFERENCIA", null, "https://usuario:senha@instituicao.example/sala")
+        SessaoDaBanca.Criar("VIDEOCONFERENCIA", null, "https://usuario:senha@instituicao.example/sala", "banca de teste")
             .IsFailure.Should().BeTrue();
     }
 
     [Fact]
     public void Criar_EnderecoHttpsComEspacos_NormalizaAutoridade()
     {
-        SessaoDaBanca.Criar("VIDEOCONFERENCIA", null, "  HTTPS://INSTITUICAO.EXAMPLE/sala  ")
+        SessaoDaBanca.Criar("VIDEOCONFERENCIA", null, "  HTTPS://INSTITUICAO.EXAMPLE/sala  ", "banca de teste")
             .Value!.EnderecoInstitucional.Should().Be("https://instituicao.example/sala");
     }
 
@@ -35,6 +35,6 @@ public sealed class LimitesDaSessaoEDaLiberacaoTests
     public void Criar_DataComDeslocamento_ExigeUtc(int minutos, bool aceito)
     {
         var data = new DateTimeOffset(2026, 12, 12, 12, 0, 0, TimeSpan.FromMinutes(minutos));
-        LiberacaoDaDeclaracaoDeParticipacao.Criar(data).IsSuccess.Should().Be(aceito);
+        LiberacaoDaDeclaracaoDeParticipacao.Criar(data, "banca de teste").IsSuccess.Should().Be(aceito);
     }
 }

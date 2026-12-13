@@ -4,8 +4,8 @@ using System.Text.Json.Nodes;
 
 using Unifesspa.UniPlus.Selecao.Infrastructure.Canonicalization;
 
-/// <summary>Acrescenta, a um envelope escrito antes da distribuição dos cadastros, as chaves que a versão atual exige em cada banca e em cada regra de deliberação, com null por ausência.</summary>
-internal static class EnvelopeComAsChavesDaDistribuicao
+/// <summary>Acrescenta, a um envelope escrito antes dessas declarações, as chaves da distribuição dos cadastros, da sessão e da liberação da declaração em cada banca e as da faixa e do vice em cada regra de deliberação que a versão atual exige, com null por ausência.</summary>
+internal static class EnvelopeDaVersaoAtualComDeclaracoesOpcionaisNulas
 {
     internal static byte[] De(byte[] envelope)
     {
@@ -68,7 +68,7 @@ internal static class EnvelopeComAsChavesDaDistribuicao
 
         foreach (JsonObject banca in bancas.OfType<JsonObject>())
         {
-            foreach (string chave in ChavesDaBancaNoEnvelope.ChavesDaDistribuicao)
+            foreach (string chave in ChavesDaBancaNoEnvelope.ChavesDaDistribuicao.Concat(SessaoELiberacaoDaBancaNoEnvelope.Chaves))
             {
                 banca[chave] = null;
             }

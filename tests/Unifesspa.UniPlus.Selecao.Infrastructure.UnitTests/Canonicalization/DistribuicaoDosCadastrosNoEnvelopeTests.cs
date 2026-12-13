@@ -90,6 +90,7 @@ public sealed class DistribuicaoDosCadastrosNoEnvelopeTests
         JsonObject fase = Fase(null, null);
         JsonObject banca = fase["bancasRequeridas"]![0]!.AsObject();
         banca.Remove(chave == Limite ? Forma : Limite);
+        SemAsChavesDaSessaoEDaLiberacao(banca);
         LeitorEnvelope leitor = new("0.0.59");
         LeituraDoCronograma.LerBancasRequeridas(leitor, fase, "fase");
         leitor.Falhou.Should().BeTrue();
@@ -103,6 +104,7 @@ public sealed class DistribuicaoDosCadastrosNoEnvelopeTests
         JsonObject banca = fase["bancasRequeridas"]![0]!.AsObject();
         banca.Remove(Limite);
         banca.Remove(Forma);
+        SemAsChavesDaSessaoEDaLiberacao(banca);
         LeitorEnvelope leitor = new("0.0.59");
         BancaRequerida lida = LeituraDoCronograma.LerBancasRequeridas(leitor, fase, "fase").Bancas.Single();
         leitor.Falhou.Should().BeFalse();
@@ -113,7 +115,9 @@ public sealed class DistribuicaoDosCadastrosNoEnvelopeTests
     public void BancaDaEtapa_ChaveNovaNaVersaoAnterior_EhMalformada()
     {
         JsonObject etapas = Etapas(null, null);
-        etapas["etapas"]![0]!["bancas"]![0]!.AsObject().Remove(Forma);
+        JsonObject banca = etapas["etapas"]![0]!["bancas"]![0]!.AsObject();
+        banca.Remove(Forma);
+        SemAsChavesDaSessaoEDaLiberacao(banca);
         LeitorEnvelope leitor = new("0.0.59");
         LeituraDasEtapas.LerEtapas(leitor, etapas);
         leitor.Falhou.Should().BeTrue();
@@ -171,6 +175,14 @@ public sealed class DistribuicaoDosCadastrosNoEnvelopeTests
         processo.Etapas.Single().DefinirBancas([banca]);
         JsonObject documento = new() { ["etapas"] = SerializacaoDasEtapas.SerializarEtapas(processo) };
         return JsonNode.Parse(PerfilCanonicoV1.Instancia.Serializar(documento))!.AsObject();
+    }
+
+    private static void SemAsChavesDaSessaoEDaLiberacao(JsonObject banca)
+    {
+        foreach (string chave in SessaoELiberacaoDaBancaNoEnvelope.Chaves)
+        {
+            banca.Remove(chave);
+        }
     }
 
     private static ChaveLocal Chave() => ChaveLocal.Criar("banca").Value;

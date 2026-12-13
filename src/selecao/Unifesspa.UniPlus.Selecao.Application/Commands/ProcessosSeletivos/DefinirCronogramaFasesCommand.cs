@@ -108,7 +108,8 @@ public sealed record BancaRequeridaInput(
     IReadOnlyList<Guid> CategoriasDocumentoIds,
     RegraDeDeliberacaoInput? RegraDeDeliberacao = null,
     Guid? Id = null, [property: AceitaCodigosDe<ConsequenciaDoDescumprimento>] string? ConsequenciaDaAusencia = null,
-    decimal? LimiteDeCadastrosPorAvaliador = null, [property: AceitaCodigosDe<FormaDeAtribuicaoAosAvaliadores>] string? FormaDeAtribuicaoAosAvaliadores = null)
+    decimal? LimiteDeCadastrosPorAvaliador = null, [property: AceitaCodigosDe<FormaDeAtribuicaoAosAvaliadores>] string? FormaDeAtribuicaoAosAvaliadores = null,
+    SessaoDaBancaInput? FormaDaSessao = null, DeclaracaoDeParticipacaoInput? DeclaracaoDeParticipacao = null)
 {
     /// <summary>
     /// Códigos das modalidades da convocação que a banca atende. Ausente, a banca atende o público inteiro; lista vazia declara que

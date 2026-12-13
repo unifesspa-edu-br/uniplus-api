@@ -16,7 +16,7 @@ public sealed class FormaDaSessaoTests
     [InlineData(301, false)]
     public void Violacoes_TamanhoDoLocal_RespeitaLimite(int tamanho, bool valido)
     {
-        IReadOnlyList<FieldError> erros = SessaoDaBanca.Criar("PRESENCIAL", new string('a', tamanho), null).Errors;
+        IReadOnlyList<FieldError> erros = SessaoDaBanca.Criar("PRESENCIAL", new string('a', tamanho), null, "banca de teste").Errors;
         erros.Should().HaveCount(valido ? 0 : 1);
         if (!valido)
             erros[0].Error.Code.Should().Be(BancaErrorCodes.FormaDaSessaoIncoerente);
@@ -29,7 +29,7 @@ public sealed class FormaDaSessaoTests
     {
         const string inicio = "https://exemplo.test/";
         string endereco = inicio + new string('a', tamanho - inicio.Length);
-        IReadOnlyList<FieldError> erros = SessaoDaBanca.Criar("VIDEOCONFERENCIA", null, endereco).Errors;
+        IReadOnlyList<FieldError> erros = SessaoDaBanca.Criar("VIDEOCONFERENCIA", null, endereco, "banca de teste").Errors;
         erros.Should().HaveCount(valido ? 0 : 1);
         if (!valido)
             erros[0].Error.Code.Should().Be(BancaErrorCodes.FormaDaSessaoIncoerente);
@@ -40,7 +40,7 @@ public sealed class FormaDaSessaoTests
     [InlineData("OUTRA")]
     public void Violacoes_FormaOuEnderecoInvalidos_Recusa(string valor)
     {
-        Result<SessaoDaBanca> resultado = valor == "https://" ? SessaoDaBanca.Criar("VIDEOCONFERENCIA", null, valor) : SessaoDaBanca.Criar(valor, null, null);
+        Result<SessaoDaBanca> resultado = valor == "https://" ? SessaoDaBanca.Criar("VIDEOCONFERENCIA", null, valor, "banca de teste") : SessaoDaBanca.Criar(valor, null, null, "banca de teste");
         resultado.Errors.Select(erro => erro.Error.Code).Should().Equal(BancaErrorCodes.FormaDaSessaoIncoerente);
     }
 
@@ -49,10 +49,10 @@ public sealed class FormaDaSessaoTests
     {
         BancaRequerida fase = BancaRequerida.Criar(ChaveLocal.Criar("fase").Value, TiposDeBancaCopiadosDeTeste.De(TipoDeBanca.Entrevista), []);
         BancaDaEtapa etapa = BancaDaEtapa.Criar(ChaveLocal.Criar("etapa").Value, TiposDeBancaCopiadosDeTeste.De(TipoDeBanca.Entrevista));
-        SessaoDaBanca? sessao = SessaoDaBanca.Criar("VIDEOCONFERENCIA", null, "  HTTPS://EXEMPLO.TEST/Sala?Chave=A  ").Value;
+        SessaoDaBanca? sessao = SessaoDaBanca.Criar("VIDEOCONFERENCIA", null, "  HTTPS://EXEMPLO.TEST/Sala?Chave=A  ", "banca de teste").Value;
         fase.DeclararSessaoELiberacao(sessao, null);
         etapa.DeclararSessaoELiberacao(sessao, null);
-        fase.EnderecoInstitucionalDaSessao.Should().Be("https://exemplo.test/Sala?Chave=A");
-        etapa.EnderecoInstitucionalDaSessao.Should().Be(fase.EnderecoInstitucionalDaSessao);
+        (fase.Sessao?.EnderecoInstitucional).Should().Be("https://exemplo.test/Sala?Chave=A");
+        (etapa.Sessao?.EnderecoInstitucional).Should().Be(fase.Sessao?.EnderecoInstitucional);
     }
 }

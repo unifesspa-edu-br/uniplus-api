@@ -191,6 +191,8 @@
             "chave": "banca_analise_recursos",
             "limiteDeCadastrosPorAvaliador": 10,
             "formaDeAtribuicaoAosAvaliadores": "MANUAL",
+            "formaDaSessao": {"forma": "VIDEOCONFERENCIA", "enderecoInstitucional": "https://videoconferencia.unifesspa.edu.br/sala/recursos"},
+            "declaracaoDeParticipacao": {"liberacao": {"data": "2027-02-01T03:00:00Z"}},
             "tipoBancaCodigo": "BANCA_ANALISE_RECURSOS",
             "categoriasDocumentoCodigos": [],
             "regraDeDeliberacao": {
@@ -256,6 +258,7 @@
             {"chave": "legibilidade_da_redacao", "texto": "Verificar se a redação enviada está legível."},
             {"chave": "laudo_da_redacao", "texto": "Verificar o laudo que acompanha a redação.", "modalidadesDaConvocacao": ["AC_PCD"]}
           ],
+          "formaDaSessao": {"forma": "PRESENCIAL", "local": "Sala 3 do Campus de Marabá"},
           "tipoBancaCodigo": "BANCA_CORRECAO_REDACOES",
           "consequenciaDaAusencia": "ELIMINA_DO_PROCESSO",
           "regraDeDeliberacao": {"modo": "ATO_INDIVIDUAL", "integrantes": 1, "suplentes": 0}

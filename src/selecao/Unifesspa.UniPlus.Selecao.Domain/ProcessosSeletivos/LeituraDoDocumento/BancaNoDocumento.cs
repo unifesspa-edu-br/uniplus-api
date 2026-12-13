@@ -17,4 +17,6 @@ public sealed record BancaNoDocumento(
     decimal? LimiteDeCadastrosPorAvaliador = null,
     string? FormaDeAtribuicaoAosAvaliadores = null,
     IReadOnlyList<string>? ModalidadesDaConvocacao = null,
-    IReadOnlyList<ItemDeConferenciaDeclarado>? ItensDeConferencia = null);
+    IReadOnlyList<ItemDeConferenciaDeclarado>? ItensDeConferencia = null,
+    SessaoDeclarada? FormaDaSessao = null,
+    LiberacaoDeclarada? LiberacaoDaDeclaracao = null);

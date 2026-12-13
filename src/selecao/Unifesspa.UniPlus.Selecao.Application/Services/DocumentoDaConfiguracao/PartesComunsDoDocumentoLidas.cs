@@ -26,7 +26,9 @@ internal static class PartesComunsDoDocumentoLidas
         Valor<decimal>(banca, "limiteDeCadastrosPorAvaliador"),
         Texto(banca, "formaDeAtribuicaoAosAvaliadores"),
         banca["modalidadesDaConvocacao"] is JsonArray ? Textos(banca, "modalidadesDaConvocacao") : null,
-        banca["itensDeConferencia"] is JsonArray ? [.. Itens(banca, "itensDeConferencia").Select(static item => ItemDeConferencia(item.Item))] : null);
+        banca["itensDeConferencia"] is JsonArray ? [.. Itens(banca, "itensDeConferencia").Select(static item => ItemDeConferencia(item.Item))] : null,
+        DeclaracoesDaBancaLidas.Sessao(banca),
+        DeclaracoesDaBancaLidas.Liberacao(banca));
 
     private static ItemDeConferenciaDeclarado ItemDeConferencia(JsonObject item) => new(
         Texto(item, "chave"), Texto(item, "texto"), item["modalidadesDaConvocacao"] is JsonArray ? Textos(item, "modalidadesDaConvocacao") : null);

@@ -242,7 +242,8 @@ internal static class LeituraDoCronograma
         }
 
         BancaRequerida banca = BancaRequerida.ReconstruirDosDadosSalvos(lida.Chave, lida.Id, lida.Tipo, atendidos, lida.Regra, lida.ConsequenciaDaAusencia);
-        banca.DeclararDistribuicaoDosCadastros(lida.Distribuicao.Limite, lida.Distribuicao.Forma?.Codigo(), path);
+        banca.DeclararDistribuicaoDosCadastros(lida.DeclaracoesOpcionais.Distribuicao.Limite, lida.DeclaracoesOpcionais.Distribuicao.Forma?.Codigo(), path);
+        banca.DeclararSessaoELiberacao(lida.DeclaracoesOpcionais.SessaoELiberacao.Sessao, lida.DeclaracoesOpcionais.SessaoELiberacao.Liberacao);
 
         return (banca, lida);
     }
