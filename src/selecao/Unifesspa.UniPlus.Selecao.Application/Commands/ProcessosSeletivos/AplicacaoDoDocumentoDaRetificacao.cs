@@ -52,7 +52,7 @@ public sealed class AplicacaoDoDocumentoDaRetificacao(LeituraDasExigenciasDaReti
     private Result<DocumentoAplicado> AplicarPlano(ProcessoSeletivo processo, PlanoDaRetificacao plano, OrigemNoDocumento origem, AlteracoesDoDocumento alteracoes, DocumentoDaRetificacao documento, VersaoConfiguracao versaoBase)
     {
         ManifestacaoLida manifestacao = LerManifestacao(documento);
-        IReadOnlyList<MotivoNoDocumento> publicados = documento.Declaracoes.MotivosDeDecisao.Count == 0 ? [] : DeclaracoesDoDocumentoLidas.De(leitura.Comparacao.Projetar(versaoBase)).MotivosDeDecisao;
+        IReadOnlyList<MotivoNoDocumento> publicados = DeclaracoesDoDocumentoLidas.De(leitura.Comparacao.Projetar(versaoBase)).MotivosDeDecisao;
         Result aplicada = processo.AplicarDocumentoDaRetificacao(plano with { Manifestacao = manifestacao.Valor });
         return aplicada.IsFailure ? Result<DocumentoAplicado>.ValidationFailure(aplicada.Errors)
             : Result<DocumentoAplicado>.Success(new(OrigemNoDocumento.Reunir([origem, manifestacao.Origem, OrigemDosMotivosDaRetificacao.Das(documento.Declaracoes, processo.Declaracao(), publicados, (plano.Inclusoes?.PosicoesDosMotivosAdotados ?? []).ToHashSet())]), alteracoes, plano.Inclusoes?.Motivos ?? []));
