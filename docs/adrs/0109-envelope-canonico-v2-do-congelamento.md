@@ -429,3 +429,13 @@ O documento congelado guarda, para cada dado com opções do processo, as quanti
 Até a primeira publicação em produção, o envelope segue em `0.0.59`, editado no lugar, sem versão nova.
 
 **Consequência:** o resumo da versão muda para o processo que tem quantidades; os três envelopes de referência dos testes mudam.
+
+## Emenda 16 (2026-12-13) — leitura das versões publicadas e entrega coordenada da 0.0.60
+
+A versão 0.0.59 já foi publicada. As alterações de bancas, conferência e sessão/liberação ampliam o conteúdo congelado e são entregues de maneira coordenada. A leitura das versões publicadas deve preservar a evidência que rege cada processo.
+
+As mudanças de bancas, conferência, sessão e liberação compõem uma única forma publicável do envelope, identificada por `0.0.60`. As três entregas devem estar integradas antes de habilitar a gravação dessa versão em qualquer ambiente. A primeira publicação em produção, na `0.0.59`, iniciou a preservação por versão. Cada mudança da forma publicável desde esse marco exige nova `schema_version`, conforme a D1.
+
+O leitor conhece as capacidades de cada versão por assunto e exige as chaves daquela versão: campos introduzidos na 0.0.60 são obrigatórios nela, com `null` explícito para ausência, e proibidos na 0.0.59. A ausência de `admiteConferencia` na cópia do tipo de etapa da 0.0.59 é lida como `false`. Não se criam tipos ou arquivos nomeados por versão. A escrita de novos envelopes usa somente a versão corrente; a 0.0.59 permanece reconhecida para leitura.
+
+**Consequência.** Os envelopes de referência das versões publicadas são preservados. A prova de compatibilidade usa os bytes e o resumo de integridade registrados em produção para os dois processos publicados na `0.0.59` e compara a exportação de cada processo com a respectiva exportação original preservada. O teste pode calcular o resumo dos bytes para conferi-lo com o valor registrado. A leitura histórica usa o valor registrado. A E2.2 da [ADR-0110](0110-retificacao-como-sessao-editorial.md) recebe nota que a alinha a esta emenda.
