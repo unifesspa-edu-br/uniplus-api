@@ -13,14 +13,14 @@ internal static class DespejaDadosDoBanco
     internal static async Task ExecutarAsync(string conexao, string pasta, string destino)
     {
         NpgsqlConnectionStringBuilder dados = new(conexao);
-        string contêiner = (await DockerAsync("ps", "--filter", $"publish={dados.Port}", "--format", "{{.ID}}")).Trim();
-        if (contêiner.Length == 0 || contêiner.Contains('\n', StringComparison.Ordinal))
+        string conteiner = (await DockerAsync("ps", "--filter", $"publish={dados.Port}", "--format", "{{.ID}}")).Trim();
+        if (conteiner.Length == 0 || conteiner.Contains('\n', StringComparison.Ordinal))
         {
             throw new InvalidOperationException("Não foi possível identificar o contêiner PostgreSQL pela porta da fixture.");
         }
         string versao = await VersaoAsync(conexao);
         List<ConferenciaDaTabela> tabelas = await ConferenciaDoRetrato.LerAsync(conexao);
-        string sql = await DockerAsync(ArgumentosDoDespejo(contêiner, dados, tabelas));
+        string sql = await DockerAsync(ArgumentosDoDespejo(conteiner, dados, tabelas));
         string cabecalho = await CabecalhoAsync(pasta, versao) + ConferenciaDoRetrato.Cabecalho(tabelas);
         string[] linhas = sql.Split('\n').Where(linha => !linha.StartsWith("\\restrict ", StringComparison.Ordinal)
             && !linha.StartsWith("\\unrestrict ", StringComparison.Ordinal)).ToArray();
@@ -28,9 +28,9 @@ internal static class DespejaDadosDoBanco
         await File.WriteAllTextAsync(destino, cabecalho + despejo + ConferenciaDoRetrato.Verificacao(tabelas), new UTF8Encoding(false));
     }
 
-    private static string[] ArgumentosDoDespejo(string contêiner, NpgsqlConnectionStringBuilder dados, List<ConferenciaDaTabela> tabelas) =>
+    private static string[] ArgumentosDoDespejo(string conteiner, NpgsqlConnectionStringBuilder dados, List<ConferenciaDaTabela> tabelas) =>
     [
-        "exec", contêiner, "pg_dump", "--data-only", "--column-inserts",
+        "exec", conteiner, "pg_dump", "--data-only", "--column-inserts",
         "--no-owner", "--no-privileges", "--username", dados.Username!, "--dbname", dados.Database!,
         .. tabelas.Where(tabela => tabela.Quantidade > 0).Select(tabela => "--table=" + tabela.Nome),
         "--table=selecao.numero_inscricao_seq",
@@ -67,8 +67,8 @@ internal static class DespejaDadosDoBanco
         string migration = Variavel("UNIPLUS_MIGRATION_DE_ORIGEM");
         StringBuilder cabecalho = new();
         cabecalho.AppendLine(CultureInfo.InvariantCulture, $"-- Commit da main: {commit}").AppendLine(CultureInfo.InvariantCulture, $"-- Migration de origem: {migration}")
-            .AppendLine("-- Relógio: 2026-12-16T12:00:00Z").AppendLine(CultureInfo.InvariantCulture, $"-- PostgreSQL: {versao}");
-        foreach (string arquivo in new[] { "psr-2027.configuracao.json", "medicina-2027.configuracao.json" })
+            .AppendLine(CultureInfo.InvariantCulture, $"-- Relógio: {InstanteDoRetrato.Valor:yyyy-MM-dd'T'HH:mm:ss'Z'}").AppendLine(CultureInfo.InvariantCulture, $"-- PostgreSQL: {versao}");
+        foreach (string arquivo in DocumentosDosProcessos.Nomes)
         {
             await using FileStream fluxo = File.OpenRead(CaminhoDoArquivoDoRetrato.Em(pasta, arquivo));
             cabecalho.AppendLine(CultureInfo.InvariantCulture, $"-- SHA-256 {arquivo}: {Convert.ToHexStringLower(await SHA256.HashDataAsync(fluxo))}");

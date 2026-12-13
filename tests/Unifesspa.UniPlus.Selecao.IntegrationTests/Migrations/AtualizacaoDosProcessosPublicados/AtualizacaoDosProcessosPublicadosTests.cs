@@ -1,0 +1,226 @@
+namespace Unifesspa.UniPlus.Selecao.IntegrationTests.Migrations.AtualizacaoDosProcessosPublicados;
+
+using System.Net;
+using System.Net.Http.Json;
+using System.Text.Json;
+
+using AwesomeAssertions;
+
+using Microsoft.EntityFrameworkCore;
+
+using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
+using Unifesspa.UniPlus.Monolito.TestSupport.Migracoes;
+using Unifesspa.UniPlus.Selecao.Application.DTOs;
+using Unifesspa.UniPlus.Selecao.IntegrationTests.Migrations.RetratoDeAtualizacao;
+using Unifesspa.UniPlus.Testes.Compartilhado;
+
+[CollectionDefinition("Atualizacao dos processos publicados", DisableParallelization = true)]
+public sealed class ColecaoDaAtualizacaoDosProcessosPublicados;
+
+[Collection("Atualizacao dos processos publicados")]
+public sealed class AtualizacaoDosProcessosPublicadosTests : IAsyncLifetime, IDisposable
+{
+    private const string MigrationDeDestino = "UnificaIdentidadeDasBancas";
+    private const string MigrationDeOrigem = "20261210185401_DesativaOpcaoNaoInformadoDeCorOuRaca";
+    private readonly BancoParadoNaMigrationAnterior _banco = new(MigrationDeDestino, UniPlusDbContext.EsquemaDaPlataforma);
+
+    public async Task InitializeAsync()
+    {
+        await _banco.InitializeAsync(false);
+        string[] migracoes = [.. _banco.Contexto.Database.GetMigrations()];
+        migracoes.Should().Contain(m => m.EndsWith("_" + MigrationDeDestino, StringComparison.Ordinal),
+            $"a migration {MigrationDeDestino} deve existir");
+        await _banco.MigrarParaAnteriorAsync();
+        _banco.Anterior.Should().Be(MigrationDeOrigem, "o retrato exige a migration de origem");
+        (await _banco.Contexto.Database.GetAppliedMigrationsAsync()).Should().Equal(migracoes.SkipLast(1));
+        (await _banco.Contexto.Database.GetPendingMigrationsAsync()).Should().Equal(_banco.Atual);
+    }
+
+    public Task DisposeAsync() => _banco.DisposeAsync();
+    public void Dispose() => _banco.Dispose();
+
+    [Fact]
+    public async Task Atualizar_ProcessosPublicados_PreservaDadosEIdentidadesDasBancas()
+    {
+        string retrato = await RetratoRestaurado.LerAsync();
+        await RetratoRestaurado.RestaurarAsync(_banco, retrato);
+        await RetratoRestaurado.ConferirContagensAsync(_banco, retrato);
+        EstadoDosProcessos anterior = await EstadoDosProcessos.RegistrarAsync(_banco);
+        await using HostDaAtualizacao host = new();
+        await host.IniciarAsync(_banco.ConnectionString);
+        (await _banco.Contexto.Database.GetAppliedMigrationsAsync()).Should().Equal(_banco.Contexto.Database.GetMigrations());
+        (await _banco.Contexto.Database.GetPendingMigrationsAsync()).Should().BeEmpty();
+        await anterior.ConferirAsync(_banco);
+        await ConferenciaDasBancas.ConferirAsync(_banco);
+    }
+
+    [Fact]
+    public async Task Atualizar_ProcessosPublicados_LeConfiguracaoEExportacaoDaVersaoOriginal()
+    {
+        (HostDaAtualizacao hostIniciado, HttpClient clienteCriado, string[] versoes) = await RestaurarEIniciarAsync(LerVersoesAsync);
+        await using HostDaAtualizacao host = hostIniciado;
+        using HttpClient cliente = clienteCriado;
+        foreach (string versao in versoes) await ConferirVersaoAsync(cliente, versao.Split('|'));
+    }
+
+    [Fact]
+    public async Task Atualizar_InscricoesEnviadas_LeInscricaoEComprovante()
+    {
+        (HostDaAtualizacao hostIniciado, HttpClient clienteCriado, EstadoDosProcessos anterior) =
+            await RestaurarEIniciarAsync(() => EstadoDosProcessos.RegistrarAsync(_banco));
+        await using HostDaAtualizacao host = hostIniciado;
+        using HttpClient cliente = clienteCriado;
+        foreach (JsonElement inscricao in anterior.Inscricoes.Values) await ConferirInscricaoAsync(cliente, inscricao);
+    }
+
+    [Fact]
+    public async Task Atualizar_ProcessosPublicados_AceitaNovaInscricaoEAbreComprovante()
+    {
+        (HostDaAtualizacao hostIniciado, HttpClient clienteCriado, string[] processos) = await PrepararProcessosAsync();
+        await using HostDaAtualizacao host = hostIniciado;
+        using HttpClient cliente = clienteCriado;
+        foreach (string processo in processos) await EnviarInscricaoAsync(cliente, host.Servicos, Guid.Parse(processo));
+    }
+
+    [Fact]
+    public async Task Atualizar_InscricaoEnviada_AbreAvaliacaoDoFormulario()
+    {
+        (HostDaAtualizacao hostIniciado, HttpClient clienteCriado, string[] processos) = await PrepararProcessosAsync();
+        await using HostDaAtualizacao host = hostIniciado;
+        using HttpClient cliente = clienteCriado;
+        foreach (string processo in processos) await ConferirAvaliacaoAsync(cliente, host.Servicos, Guid.Parse(processo));
+    }
+
+    private Task<(HostDaAtualizacao Host, HttpClient Cliente, string[] Processos)> PrepararProcessosAsync() =>
+        RestaurarEIniciarAsync(LerProcessosAsync);
+
+    private async Task<(HostDaAtualizacao Host, HttpClient Cliente, T Dados)> RestaurarEIniciarAsync<T>(Func<Task<T>> lerDados)
+    {
+        await RetratoRestaurado.RestaurarAsync(_banco, await RetratoRestaurado.LerAsync());
+        T dados = await lerDados();
+        HostDaAtualizacao host = new();
+        await host.IniciarAsync(_banco.ConnectionString);
+        return (host, host.CriarCliente(), dados);
+    }
+
+    private async Task<string[]> LerProcessosAsync()
+    {
+        string[] processos = await _banco.LerStringsAsync("SELECT id::text FROM selecao.processos_seletivos ORDER BY id");
+        processos.Should().HaveCount(2);
+        return processos;
+    }
+
+    private async Task<string[]> LerVersoesAsync()
+    {
+        string[] versoes = await _banco.LerStringsAsync("SELECT processo_seletivo_id || '|' || id || '|' || hash_configuracao FROM selecao.versoes_configuracao ORDER BY processo_seletivo_id");
+        versoes.Should().HaveCount(2);
+        return versoes;
+    }
+
+    private static async Task ConferirAvaliacaoAsync(HttpClient cliente, IServiceProvider servicos, Guid processo)
+    {
+        string rota = $"/api/selecao/processos-seletivos/{processo}/inscricao";
+        FormularioApresentadoDoProcessoDto[] formularios = await CriaInscricoesDoRetrato.LerFormulariosAsync(cliente, rota);
+        InscricaoRequest conteudo = await CriaInscricoesDoRetrato.ConteudoAsync(servicos, processo, formularios);
+        using HttpRequestMessage pedido = PedidoDaPersona.Criar(HttpMethod.Post, rota + "/avaliacoes", "avaliacao-da-inscricao", PersonaDoPedido.Fernanda);
+        pedido.Content = JsonContent.Create(new { conteudo.Respostas, conteudo.Grupos });
+        using HttpResponseMessage resposta = await cliente.SendAsync(pedido);
+        resposta.StatusCode.Should().Be(HttpStatusCode.OK, await resposta.Content.ReadAsStringAsync());
+    }
+
+    [Fact]
+    public async Task Atualizar_ProcessosPublicados_AbreAnaliseDaRetificacao()
+    {
+        (HostDaAtualizacao hostIniciado, HttpClient clienteCriado, string[] processos) = await PrepararProcessosAsync();
+        await using HostDaAtualizacao host = hostIniciado;
+        using HttpClient cliente = clienteCriado;
+        foreach (string identificador in processos)
+            await RetificacaoAposAtualizacao.ConferirAnaliseAsync(cliente, Guid.Parse(identificador));
+    }
+
+    [Fact]
+    public async Task Atualizar_ProcessosPublicados_AceitaRetificacaoComVersaoVigente()
+    {
+        (HostDaAtualizacao hostIniciado, HttpClient clienteCriado, string[] processos) = await PrepararProcessosAsync();
+        await using HostDaAtualizacao host = hostIniciado;
+        using HttpClient cliente = clienteCriado;
+        foreach (string identificador in processos)
+            await RetificacaoAposAtualizacao.ConferirEnvioAsync(cliente, host.Servicos, Guid.Parse(identificador));
+    }
+
+    private static async Task EnviarInscricaoAsync(HttpClient cliente, IServiceProvider servicos, Guid processo)
+    {
+        string rota = $"/api/selecao/processos-seletivos/{processo}/inscricao";
+        using HttpRequestMessage inicio = PedidoDeKevin(HttpMethod.Post, rota, "inscricao");
+        using HttpResponseMessage iniciada = await cliente.SendAsync(inicio);
+        iniciada.StatusCode.Should().Be(HttpStatusCode.OK, await iniciada.Content.ReadAsStringAsync());
+        using JsonDocument rascunho = JsonDocument.Parse(await iniciada.Content.ReadAsStringAsync());
+        FormularioApresentadoDoProcessoDto[] formularios = await CriaInscricoesDoRetrato.LerFormulariosAsync(cliente, rota);
+        InscricaoRequest conteudo = await CriaInscricoesDoRetrato.ConteudoAsync(servicos, processo, formularios);
+        await EnviarEConferirComprovanteAsync(cliente, rota, rascunho.RootElement, conteudo);
+    }
+
+    private static async Task EnviarEConferirComprovanteAsync(HttpClient cliente, string rota, JsonElement rascunho, InscricaoRequest conteudo)
+    {
+        Dictionary<string, JsonElement> respostas = new(conteudo.Respostas!, StringComparer.Ordinal);
+        respostas["CPF"] = JsonSerializer.SerializeToElement(PersonasDeTeste.KevinCarvalho.Valor);
+        respostas["NOME"] = JsonSerializer.SerializeToElement(PersonasDeTeste.NomeKevinCarvalho);
+        respostas["EMAIL"] = JsonSerializer.SerializeToElement("kevin.carvalho@example.com");
+        using HttpRequestMessage envio = PedidoDeKevin(HttpMethod.Post, rota + "/envio", "recibo-da-inscricao");
+        envio.Headers.TryAddWithoutValidation("If-Match", rascunho.GetProperty("eTag").GetString());
+        envio.Content = JsonContent.Create(conteudo with { Respostas = respostas });
+        using HttpResponseMessage resposta = await cliente.SendAsync(envio);
+        resposta.StatusCode.Should().Be(HttpStatusCode.OK, await resposta.Content.ReadAsStringAsync());
+        Guid inscricao = rascunho.GetProperty("id").GetGuid();
+        using HttpRequestMessage pedido = PedidoDeKevin(HttpMethod.Get, $"/api/selecao/inscricoes/{inscricao}/comprovantes/1", "comprovante-inscricao");
+        using HttpResponseMessage comprovante = await cliente.SendAsync(pedido);
+        comprovante.StatusCode.Should().Be(HttpStatusCode.OK, await comprovante.Content.ReadAsStringAsync());
+    }
+
+    private static HttpRequestMessage PedidoDeKevin(HttpMethod metodo, string rota, string recurso) =>
+        PedidoDaPersona.CriarComChaveDeIdempotencia(metodo, rota, recurso, PersonaDoPedido.Kevin);
+
+    private static async Task ConferirVersaoAsync(HttpClient cliente, string[] versao)
+    {
+        string rota = $"/api/selecao/processos-seletivos/{versao[0]}";
+        using HttpResponseMessage snapshot = await LerAsync(cliente, rota + "/snapshot-vigente", "snapshot-vigente-processo-seletivo");
+        using JsonDocument corpo = JsonDocument.Parse(await snapshot.Content.ReadAsStringAsync());
+        corpo.RootElement.GetProperty("snapshotPublicacaoId").GetGuid().Should().Be(Guid.Parse(versao[1]));
+        corpo.RootElement.GetProperty("hashConfiguracao").GetString().Should().Be(versao[2].Trim());
+        using HttpResponseMessage exportacao = await LerComoAdministradorAsync(cliente, rota + "/configuracao?versao=1", "configuracao-de-processo-seletivo");
+        exportacao.Headers.ETag!.Tag.Should().Be($"\"{versao[2].Trim()}\"");
+        using JsonDocument documento = JsonDocument.Parse(await exportacao.Content.ReadAsStringAsync());
+        documento.RootElement.ValueKind.Should().Be(JsonValueKind.Object);
+    }
+
+    private static async Task ConferirInscricaoAsync(HttpClient cliente, JsonElement inscricao)
+    {
+        Guid processo = inscricao.GetProperty("processo").GetGuid();
+        Guid identificador = inscricao.GetProperty("id").GetGuid();
+        using HttpResponseMessage resposta = await LerAsync(cliente, $"/api/selecao/processos-seletivos/{processo}/inscricao", "inscricao");
+        using JsonDocument corpo = JsonDocument.Parse(await resposta.Content.ReadAsStringAsync());
+        corpo.RootElement.GetProperty("id").GetGuid().Should().Be(identificador);
+        JsonElement formulario = corpo.RootElement.GetProperty("formulario");
+        formulario.GetProperty("respostas").GetProperty("NOME").GetString().Should().Be(PersonasDeTeste.NomeFernandaDrumond);
+        ConferenciaDoPreenchimento.Conferir(inscricao, formulario);
+        using HttpResponseMessage comprovante = await LerAsync(cliente, $"/api/selecao/inscricoes/{identificador}/comprovantes/1", "comprovante-inscricao");
+        using JsonDocument recibo = JsonDocument.Parse(await comprovante.Content.ReadAsStringAsync());
+        ConferenciaDoPreenchimento.ConferirComprovante(inscricao, recibo.RootElement);
+    }
+
+    private static Task<HttpResponseMessage> LerAsync(HttpClient cliente, string rota, string recurso) =>
+        EnviarLeituraAsync(cliente, PedidoDaPersona.Criar(HttpMethod.Get, rota, recurso, PersonaDoPedido.Fernanda));
+
+    private static Task<HttpResponseMessage> LerComoAdministradorAsync(HttpClient cliente, string rota, string recurso) =>
+        EnviarLeituraAsync(cliente, PedidoDaPersona.CriarParaAdministrador(HttpMethod.Get, rota, recurso));
+
+    private static async Task<HttpResponseMessage> EnviarLeituraAsync(HttpClient cliente, HttpRequestMessage pedido)
+    {
+        using (pedido)
+        {
+            HttpResponseMessage resposta = await cliente.SendAsync(pedido);
+            resposta.StatusCode.Should().Be(HttpStatusCode.OK, await resposta.Content.ReadAsStringAsync());
+            return resposta;
+        }
+    }
+}

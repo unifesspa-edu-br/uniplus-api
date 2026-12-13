@@ -1,0 +1,82 @@
+namespace Unifesspa.UniPlus.Selecao.IntegrationTests.Migrations.AtualizacaoDosProcessosPublicados;
+
+using System.Security.Cryptography;
+using System.Text.Json;
+
+using AwesomeAssertions;
+
+using Npgsql;
+
+using Unifesspa.UniPlus.Monolito.TestSupport.Migracoes;
+
+internal sealed class EstadoDosProcessos(Dictionary<string, string[]> tabelas)
+{
+    private readonly Dictionary<string, string[]> _tabelas = tabelas;
+    internal IReadOnlyDictionary<Guid, JsonElement> Inscricoes { get; private init; } = null!;
+    private static readonly string[] Tabelas =
+    [
+        "processos_seletivos", "versoes_configuracao", "certames_divulgados", "inscricoes",
+        "comprovantes_inscricao", "preenchimentos_do_formulario", "respostas_da_inscricao",
+        "aceites_da_inscricao", "configuracoes_de_vagas", "vagas_ofertadas", "bancas_requeridas", "bancas_da_etapa"
+    ];
+
+    internal static async Task<EstadoDosProcessos> RegistrarAsync(BancoParadoNaMigrationAnterior banco)
+    {
+        (await banco.ContarAsync("SELECT count(*) FROM selecao.processos_seletivos WHERE situacao = 'PUBLICADO'"))
+            .Should().Be(2);
+        await ConferirResumosAsync(banco);
+        Dictionary<string, string[]> tabelas = [];
+        foreach (string tabela in Tabelas) tabelas.Add(tabela, await LerTabelaAsync(banco, tabela));
+        return new EstadoDosProcessos(tabelas) { Inscricoes = await LerInscricoesAsync(banco) };
+    }
+
+    private const string ConsultaDasInscricoes = """
+            SELECT jsonb_build_object('id', i.id, 'processo', i.processo_seletivo_id,
+                'respostas', (SELECT jsonb_agg(to_jsonb(r) ORDER BY r.codigo_do_dado, r.posicao)
+                    FROM selecao.respostas_da_inscricao r WHERE r.preenchimento_id = p.id AND r.ocorrencia_id IS NULL),
+                'enderecos', (SELECT jsonb_agg(to_jsonb(e)) FROM selecao.enderecos_da_inscricao e
+                    WHERE e.preenchimento_id = p.id AND e.ocorrencia_id IS NULL),
+                'aceites', (SELECT jsonb_agg(to_jsonb(a) ORDER BY a.ordem) FROM selecao.aceites_da_inscricao a WHERE a.preenchimento_id = p.id),
+                'comprovante', to_jsonb(c))::text
+            FROM selecao.inscricoes i JOIN selecao.preenchimentos_do_formulario p ON p.inscricao_id = i.id AND p.formulario_codigo = 'INSCRICAO'
+            JOIN selecao.comprovantes_inscricao c ON c.inscricao_id = i.id
+            """;
+
+    private static async Task<Dictionary<Guid, JsonElement>> LerInscricoesAsync(BancoParadoNaMigrationAnterior banco)
+    {
+        string[] linhas = await banco.LerStringsAsync(ConsultaDasInscricoes);
+        linhas.Should().HaveCount(2);
+        return linhas.Select(static linha => JsonSerializer.Deserialize<JsonElement>(linha))
+            .ToDictionary(static linha => linha.GetProperty("id").GetGuid());
+    }
+
+    internal async Task ConferirAsync(BancoParadoNaMigrationAnterior banco)
+    {
+        EstadoDosProcessos atual = await RegistrarAsync(banco);
+        foreach (string tabela in Tabelas)
+            atual._tabelas[tabela].Should().Equal(_tabelas[tabela], $"os dados de {tabela} devem permanecer iguais");
+    }
+
+    private static Task<string[]> LerTabelaAsync(BancoParadoNaMigrationAnterior banco, string tabela)
+    {
+        string linha = tabela is "bancas_requeridas" or "bancas_da_etapa"
+            ? "to_jsonb(linha) - 'lugar'" : "to_jsonb(linha)";
+        return banco.LerStringsAsync($"SELECT ({linha})::text FROM selecao.{tabela} linha ORDER BY 1");
+    }
+
+    private static async Task ConferirResumosAsync(BancoParadoNaMigrationAnterior banco)
+    {
+        await using NpgsqlConnection conexao = new(banco.ConnectionString);
+        await conexao.OpenAsync();
+        await using NpgsqlCommand comando = new("SELECT bytes_da_configuracao, hash_configuracao FROM selecao.versoes_configuracao", conexao);
+        await using NpgsqlDataReader leitor = await comando.ExecuteReaderAsync();
+        int total = 0;
+        while (await leitor.ReadAsync())
+        {
+            string resumo = Convert.ToHexStringLower(SHA256.HashData(leitor.GetFieldValue<byte[]>(0)));
+            resumo.Should().Be(leitor.GetString(1).Trim());
+            total++;
+        }
+        total.Should().Be(2);
+    }
+}

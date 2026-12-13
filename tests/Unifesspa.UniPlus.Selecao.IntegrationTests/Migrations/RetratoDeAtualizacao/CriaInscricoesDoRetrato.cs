@@ -1,18 +1,16 @@
 namespace Unifesspa.UniPlus.Selecao.IntegrationTests.Migrations.RetratoDeAtualizacao;
 
 using System.Net;
-using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json;
 
 using Microsoft.Extensions.DependencyInjection;
 
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
-using Unifesspa.UniPlus.IntegrationTests.Fixtures.Authentication;
 using Unifesspa.UniPlus.Kernel.Results;
-using Unifesspa.UniPlus.Regras.Services;
 using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Regras.Formularios;
+using Unifesspa.UniPlus.Regras.Services;
 using Unifesspa.UniPlus.Regras.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Application.DTOs;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
@@ -104,17 +102,8 @@ internal static class CriaInscricoesDoRetrato
         return respostas;
     }
 
-    private static HttpRequestMessage Pedido(HttpMethod metodo, string rota, string recurso)
-    {
-        HttpRequestMessage pedido = new(metodo, new Uri(rota, UriKind.Relative));
-        pedido.Headers.Authorization = new AuthenticationHeaderValue(TestAuthHandler.AuthorizationScheme, TestAuthHandler.TokenValue);
-        pedido.Headers.TryAddWithoutValidation(TestAuthHandler.UserIdHeader, "conta-fernanda-drumond");
-        pedido.Headers.TryAddWithoutValidation(TestAuthHandler.CpfHeader, PersonasDeTeste.FernandaDrumond.Valor);
-        pedido.Headers.TryAddWithoutValidation(TestAuthHandler.NameHeader, PersonasDeTeste.NomeFernandaDrumond);
-        pedido.Headers.TryAddWithoutValidation("Idempotency-Key", Guid.CreateVersion7().ToString("N"));
-        pedido.Headers.TryAddWithoutValidation("Accept", $"application/vnd.uniplus.{recurso}.v1+json");
-        return pedido;
-    }
+    private static HttpRequestMessage Pedido(HttpMethod metodo, string rota, string recurso) =>
+        PedidoDaPersona.CriarComChaveDeIdempotencia(metodo, rota, recurso, PersonaDoPedido.Fernanda);
 
     private static async Task ConferirAsync(HttpResponseMessage resposta, HttpStatusCode esperado)
     {
