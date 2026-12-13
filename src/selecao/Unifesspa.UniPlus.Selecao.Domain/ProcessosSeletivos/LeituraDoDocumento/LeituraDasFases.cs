@@ -11,13 +11,13 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 /// <summary>
 /// Lê as declarações de todas as fases, acumulando suas recusas, e adota as que têm tipo de fase.
-/// A ordem é a posição no documento mais 1, preservando lacunas, e a origem liga as posições canônicas às posições de entrada.
+/// A ordem soma a posição no documento à ordem inicial, preservando lacunas, e a origem liga as posições canônicas às posições de entrada.
 /// </summary>
 internal static class LeituraDasFases
 {
-    internal static FasesLidas Ler(IReadOnlyList<FaseNoDocumento> fases, CadastrosCitadosNoDocumento cadastros)
+    internal static FasesLidas Ler(IReadOnlyList<FaseNoDocumento> fases, CadastrosCitadosNoDocumento cadastros, int ordemInicial = 1)
     {
-        FaseLida[] lidas = [.. fases.Select(fase => LerFase(fase, cadastros))];
+        FaseLida[] lidas = [.. fases.Select(fase => LerFase(fase, cadastros, ordemInicial))];
         FasesLidas adotadas = NaOrdemDaConfiguracao(lidas);
         return NaOrdemDaConfiguracao([.. lidas.Select((lida, indice) => LerReferencia(lida, fases[indice], adotadas))]);
     }
@@ -33,9 +33,9 @@ internal static class LeituraDasFases
         };
     }
 
-    private static FaseLida LerFase(FaseNoDocumento fase, CadastrosCitadosNoDocumento cadastros)
+    private static FaseLida LerFase(FaseNoDocumento fase, CadastrosCitadosNoDocumento cadastros, int ordemInicial)
     {
-        DeclaracaoDaFaseLida declaracao = LerDeclaracao(fase, cadastros);
+        DeclaracaoDaFaseLida declaracao = LerDeclaracao(fase, cadastros, ordemInicial);
         if (cadastros.TipoFase(fase.Referencias.TipoFaseCodigo) is not { } tipoDeFase)
         {
             return new(null, fase.PosicaoNoDocumento, fase.Chave, [TipoFaseNaoEncontrado(fase), .. declaracao.Recusas], ItensAdotadosDaFase.Nenhum);
@@ -45,7 +45,7 @@ internal static class LeituraDasFases
         return new(adotada, fase.PosicaoNoDocumento, fase.Chave, declaracao.Recusas, declaracao.Itens);
     }
 
-    private static DeclaracaoDaFaseLida LerDeclaracao(FaseNoDocumento fase, CadastrosCitadosNoDocumento cadastros)
+    private static DeclaracaoDaFaseLida LerDeclaracao(FaseNoDocumento fase, CadastrosCitadosNoDocumento cadastros, int ordemInicial)
     {
         ValorLido<UnidadeResponsavelSnapshot?> unidade = LeituraDaUnidadeResponsavel.Ler(fase, cadastros);
         ValorLido<IReadOnlyList<(ProdutoDaFase Item, int PosicaoNoDocumento)>> produtos = LeituraDosProdutosDaFase.Ler(fase, cadastros);
@@ -54,7 +54,7 @@ internal static class LeituraDasFases
         ValorLido<RegraDeHomologacaoDasInscricoes?> homologacao = LeituraDaRegraDeHomologacaoDaFase.Ler(fase);
 
         return new(
-            new(fase.PosicaoNoDocumento + 1, fase.Janela.Inicio, fase.Janela.Fim, unidade.Valor) { NoMesmoMomentoDaAnterior = fase.NoMesmoMomentoDaAnterior },
+            new(fase.PosicaoNoDocumento + ordemInicial, fase.Janela.Inicio, fase.Janela.Fim, unidade.Valor) { NoMesmoMomentoDaAnterior = fase.NoMesmoMomentoDaAnterior },
             new([.. produtos.Valor.Select(static par => par.Item)], regra.Valor.Regra, fase.Publicacoes.TiposDeDecisao, homologacao.Valor),
             [.. bancas.Valor.Select(static par => par.Item)],
             new(produtos.Valor, bancas.Valor, regra.Valor.Procedimentos, regra.Valor.Informados),

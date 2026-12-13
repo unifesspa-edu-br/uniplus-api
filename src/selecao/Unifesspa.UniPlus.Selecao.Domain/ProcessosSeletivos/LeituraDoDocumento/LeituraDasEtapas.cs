@@ -8,21 +8,21 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 /// <summary>
 /// Lê as declarações de todas as etapas, acumulando as recusas, e adota as que têm tipo de etapa no catálogo. A ordem da etapa é a
-/// posição no documento mais 1, preservando lacunas: a etapa recusada sai da lista, e as seguintes conservam a posição enviada, que
+/// soma da posição no documento à ordem inicial, preservando lacunas: a etapa recusada sai da lista, e as seguintes conservam a posição enviada, que
 /// as causas apontam. A origem liga as posições canônicas às posições de entrada.
 /// </summary>
 internal static class LeituraDasEtapas
 {
-    internal static EtapasLidas Ler(IReadOnlyList<EtapaNoDocumento> etapas, FasesLidas fases, CadastrosCitadosNoDocumento cadastros)
+    internal static EtapasLidas Ler(IReadOnlyList<EtapaNoDocumento> etapas, FasesLidas fases, CadastrosCitadosNoDocumento cadastros, int ordemInicial = 1)
     {
         ArgumentNullException.ThrowIfNull(etapas);
         ArgumentNullException.ThrowIfNull(fases);
         ArgumentNullException.ThrowIfNull(cadastros);
 
-        return NaOrdemDaConfiguracao([.. etapas.Select(etapa => LerEtapa(etapa, fases, cadastros))]);
+        return NaOrdemDaConfiguracao([.. etapas.Select(etapa => LerEtapa(etapa, fases, cadastros, ordemInicial))]);
     }
 
-    private static EtapaLida LerEtapa(EtapaNoDocumento etapa, FasesLidas fases, CadastrosCitadosNoDocumento cadastros)
+    private static EtapaLida LerEtapa(EtapaNoDocumento etapa, FasesLidas fases, CadastrosCitadosNoDocumento cadastros, int ordemInicial)
     {
         TipoEtapaSnapshot? tipo = cadastros.TipoDeEtapa(etapa.Identificacao.TipoEtapaCodigo);
         DeclaracaoDaEtapaLida declaracao = LerDeclaracao(etapa, tipo, fases, cadastros);
@@ -30,7 +30,7 @@ internal static class LeituraDasEtapas
 
         return tipo is null
             ? new(null, etapa.PosicaoNoDocumento, etapa.Chave, recusas, ItensAdotadosDaEtapa.Nenhum)
-            : new(Adotar(etapa, tipo, declaracao), etapa.PosicaoNoDocumento, etapa.Chave, recusas, declaracao.Itens);
+            : new(Adotar(etapa, tipo, declaracao, ordemInicial), etapa.PosicaoNoDocumento, etapa.Chave, recusas, declaracao.Itens);
     }
 
     private static DeclaracaoDaEtapaLida LerDeclaracao(
@@ -52,9 +52,9 @@ internal static class LeituraDasEtapas
             [.. fase.Recusas, .. avaliacao.Recusas, .. produtos.Recusas, .. bancas.Recusas, .. recursos.Recusas]);
     }
 
-    private static EtapaProcesso Adotar(EtapaNoDocumento etapa, TipoEtapaSnapshot tipo, DeclaracaoDaEtapaLida declaracao) => EtapaProcesso.Adotar(
+    private static EtapaProcesso Adotar(EtapaNoDocumento etapa, TipoEtapaSnapshot tipo, DeclaracaoDaEtapaLida declaracao, int ordemInicial) => EtapaProcesso.Adotar(
         ChaveLocal.Criar(etapa.Chave).Value,
-        new IdentificacaoDaEtapa(etapa.Identificacao.Nome ?? string.Empty, etapa.Identificacao.Carater ?? default, tipo, etapa.PosicaoNoDocumento + 1, declaracao.FaseCodigo),
+        new IdentificacaoDaEtapa(etapa.Identificacao.Nome ?? string.Empty, etapa.Identificacao.Carater ?? default, tipo, etapa.PosicaoNoDocumento + ordemInicial, declaracao.FaseCodigo),
         declaracao.Avaliacao.Declaracao,
         declaracao.Avaliacao.Itens,
         etapa.Janela,
