@@ -29,7 +29,7 @@ public sealed class ConferenciaDasCondicoesDaRetificacao(LeituraDosDadosDaExecuc
         ProcessoSeletivo processo, RetificacaoPeloDocumento origem, InstanteDoComando instante, CancellationToken cancellationToken)
         => origem.Base.VersaoReidratada.IsSuccess
             ? ConferirContraAVersaoVigenteAsync(processo, origem, instante, cancellationToken)
-            : Task.FromResult(new CondicoesConferidas(AlteracoesAceitasNaRetificacao.Conferir(origem.Documento.Alteracoes), [], []));
+            : Task.FromResult(new CondicoesConferidas(AlteracoesAceitasNaRetificacao.Conferir(origem.Documento.Alteracoes, null), [], []));
 
     private async Task<CondicoesConferidas> ConferirContraAVersaoVigenteAsync(
         ProcessoSeletivo processo, RetificacaoPeloDocumento origem, InstanteDoComando instante, CancellationToken cancellationToken)
@@ -46,7 +46,7 @@ public sealed class ConferenciaDasCondicoesDaRetificacao(LeituraDosDadosDaExecuc
             daBase.Cronograma.CronogramaFases, daBase.Avaliacao.Etapas, processo.CronogramaFases, processo.Etapas,
             origem.CiclosNovos, lidos, NomesDaVersaoPublicada(origem));
 
-        return new CondicoesConferidas([.. AlteracoesAceitasNaRetificacao.Conferir(origem.Documento.Alteracoes), .. ConferirComprovacao(origem, processo, daBase, andamento)], [.. prazos, .. ciclos, .. ConferenciaDosPrazosEmEncerramento.Conferir(processo.Formularios, processo.CronogramaFases, lidos)], ciclosNovos);
+        return new CondicoesConferidas([.. AlteracoesAceitasNaRetificacao.Conferir(origem.Documento.Alteracoes, daBase.ManifestacaoDeInteresse), .. ConferirComprovacao(origem, processo, daBase, andamento)], [.. prazos, .. ciclos, .. ConferenciaDosPrazosEmEncerramento.Conferir(processo.Formularios, processo.CronogramaFases, lidos)], ciclosNovos);
     }
 
     private IReadOnlyList<FieldError> ConferirComprovacao(RetificacaoPeloDocumento origem, ProcessoSeletivo processo,
