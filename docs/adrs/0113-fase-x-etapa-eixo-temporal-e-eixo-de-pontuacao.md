@@ -47,7 +47,7 @@ regra de código ou dado de cadastro?
 - A precedência entre fases (ex.: inscrição antes de homologação) muda por
   decisão institucional, não por release do sistema — não pode ser `if` na verificação.
 - RN08 (congelamento de parâmetros por edital): o bloco publicado precisa ser
-  autossuficiente, sem releitura do cadastro vivo em runtime para decidir gates.
+  autossuficiente, sem releitura do cadastro vivo em runtime para fazer as verificações.
 
 ## Opções consideradas
 
@@ -121,7 +121,7 @@ fixa: congela-se todo atributo do cadastro que alguma verificação da publicaç
 consulta, porque o bloco congelado tem de decidir sozinho. Atributo que nenhuma
 verificação consulta fica no cadastro vivo. **A lista concreta é do record**
 `TipoFaseSnapshot`, que é a fonte autoritativa e muda com o conjunto de
-gates — enumerá-la aqui só criaria uma segunda versão para envelhecer.
+verificações — enumerá-la aqui só criaria uma segunda versão para envelhecer.
 
 A substituição da regra `RECURSO-MULTI-INSTANCIA` por
 `RECURSO_PRAZO_CONTADO_DA_PUBLICACAO_DO_ATO` no catálogo `regras_do_catalogo` é decisão e escopo da
