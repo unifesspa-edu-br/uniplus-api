@@ -13178,6 +13178,15 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         .HasColumnName("etapa_processo_id")
                         .HasComment("Identificador da etapa à qual a banca pertence.");
 
+                    b.Property<string>("Lugar")
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasMaxLength(5)
+                        .HasColumnType("character varying(5)")
+                        .HasColumnName("lugar")
+                        .HasComputedColumnSql("'ETAPA'::character varying", true)
+                        .HasComment("Indica se a banca foi declarada numa fase ou numa etapa.");
+
                     b.Property<int>("PosicaoNoTipo")
                         .HasColumnType("integer")
                         .HasColumnName("posicao_no_tipo")
@@ -13198,10 +13207,6 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
 
                     b.HasIndex("EtapaProcessoId", "ProcessoSeletivoId")
                         .HasDatabaseName("ix_bancas_da_etapa_etapa_processo_id_processo_seletivo_id");
-
-                    b.HasIndex("ProcessoSeletivoId", "Chave")
-                        .IsUnique()
-                        .HasDatabaseName("ux_bancas_da_etapa_processo_chave_local");
 
                     b.ToTable("bancas_da_etapa", "selecao", t =>
                         {
@@ -13239,6 +13244,15 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         .HasColumnName("fase_cronograma_id")
                         .HasComment("Identificador da fase à qual a banca pertence.");
 
+                    b.Property<string>("Lugar")
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasMaxLength(5)
+                        .HasColumnType("character varying(5)")
+                        .HasColumnName("lugar")
+                        .HasComputedColumnSql("'FASE'::character varying", true)
+                        .HasComment("Indica se a banca foi declarada numa fase ou numa etapa.");
+
                     b.Property<int>("PosicaoNoTipo")
                         .HasColumnType("integer")
                         .HasColumnName("posicao_no_tipo")
@@ -13259,10 +13273,6 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
 
                     b.HasIndex("FaseCronogramaId", "ProcessoSeletivoId")
                         .HasDatabaseName("ix_bancas_requeridas_fase_cronograma_id_processo_seletivo_id");
-
-                    b.HasIndex("ProcessoSeletivoId", "Chave")
-                        .IsUnique()
-                        .HasDatabaseName("ux_bancas_requeridas_processo_chave_local");
 
                     b.ToTable("bancas_requeridas", "selecao", t =>
                         {
@@ -15695,6 +15705,50 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                             t.HasCheckConstraint("ck_historicos_dos_documentos_autoria", "autoria IN ('PESSOA_CANDIDATA', 'SERVIDOR', 'SISTEMA') AND (autoria = 'SISTEMA' OR (conta IS NOT NULL AND btrim(conta) <> ''))");
 
                             t.HasCheckConstraint("ck_historicos_dos_documentos_operacao", "operacao IN ('ENVIADO', 'SUBSTITUIDO', 'REMOVIDO', 'ARQUIVO_ELIMINADO')");
+                        });
+                });
+
+            modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.IdentidadeDaBanca", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id")
+                        .HasComment("Identifica a banca no processo seletivo.");
+
+                    b.Property<string>("Chave")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("chave_local")
+                        .HasComment("Código da banca dentro do processo seletivo, escrito por quem configura.");
+
+                    b.Property<string>("Lugar")
+                        .IsRequired()
+                        .HasMaxLength(5)
+                        .HasColumnType("character varying(5)")
+                        .HasColumnName("lugar")
+                        .HasComment("Indica se a banca foi declarada numa fase ou numa etapa. Códigos: FASE, ETAPA.");
+
+                    b.Property<Guid>("ProcessoSeletivoId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("processo_seletivo_id")
+                        .HasComment("Processo seletivo ao qual a banca pertence.");
+
+                    b.HasKey("Id")
+                        .HasName("pk_bancas");
+
+                    b.HasAlternateKey("Id", "ProcessoSeletivoId", "Lugar")
+                        .HasName("uq_bancas_id_processo_lugar");
+
+                    b.HasIndex("ProcessoSeletivoId", "Chave")
+                        .IsUnique()
+                        .HasDatabaseName("ux_bancas_processo_chave_local");
+
+                    b.ToTable("bancas", "selecao", t =>
+                        {
+                            t.HasComment("Identifica as bancas do processo seletivo, declaradas numa fase ou numa etapa.");
+
+                            t.HasCheckConstraint("ck_bancas_lugar", "lugar IN ('FASE', 'ETAPA')");
                         });
                 });
 
@@ -24329,6 +24383,16 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.IdentidadeDaBanca", b =>
+                {
+                    b.HasOne("Unifesspa.UniPlus.Selecao.Domain.Entities.ProcessoSeletivo", null)
+                        .WithMany("IdentidadesDasBancas")
+                        .HasForeignKey("ProcessoSeletivoId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_bancas_processo");
+                });
+
             modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.InscritoDoLoteDeNotas", b =>
                 {
                     b.HasOne("Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Records.InscricaoRecord", null)
@@ -25926,6 +25990,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                     b.Navigation("Formularios");
 
                     b.Navigation("GruposColetados");
+
+                    b.Navigation("IdentidadesDasBancas");
 
                     b.Navigation("LimitesDeEscolhas");
 
