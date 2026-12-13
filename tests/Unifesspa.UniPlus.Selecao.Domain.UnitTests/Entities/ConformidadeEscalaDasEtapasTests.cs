@@ -27,7 +27,7 @@ public sealed class ConformidadeEscalaDasEtapasTests
     private static readonly string HashFixo = new('a', 64);
 
     private static TipoEtapaSnapshot Tipo(bool notaDoEnem = false) =>
-        TipoEtapaSnapshot.Criar(Guid.CreateVersion7(), notaDoEnem ? "NOTA_ENEM" : "PROVA_OBJETIVA", "Prova", admitePontuacao: true, admiteEliminacao: true, notaDeOrigemNoEnem: notaDoEnem).Value!;
+        TipoEtapaSnapshot.Criar(Guid.CreateVersion7(), notaDoEnem ? "NOTA_ENEM" : "PROVA_OBJETIVA", "Prova", admitePontuacao: true, admiteEliminacao: true, notaDeOrigemNoEnem: notaDoEnem, exigeCorrecaoIndependente: false).Value!;
 
     private static EtapaProcesso EtapaDaMedia(string nome = "Prova", int ordem = 1, decimal? notaMaxima = 10m) =>
         new ModeloDeEtapa(nome) { Ordem = ordem, FaseCodigo = "RESULTADO_FINAL", Peso = 1m, NotaMaxima = notaMaxima }.Criar();

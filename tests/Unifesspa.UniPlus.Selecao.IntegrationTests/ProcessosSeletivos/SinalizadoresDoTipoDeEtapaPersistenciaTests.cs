@@ -69,7 +69,7 @@ public sealed class SinalizadoresDoTipoDeEtapaPersistenciaTests : IClassFixture<
         {
             EtapaProcesso tracked = carregado.Etapas.Single();
             tracked.TipoEtapa.ExigeCorrecaoIndependente.Should().BeTrue("o sinalizador congelado chegou ao banco");
-            Regravar(tracked, tracked.TipoEtapa.ComSinalizadores(true, true, false), Declaracao(peso: 1m, notaMinima: null));
+            Regravar(tracked, tracked.TipoEtapa.ComSinalizadores(true, true, false, admiteConferencia: false), Declaracao(peso: 1m, notaMinima: null));
         });
 
         TipoDaEtapa(await RecarregarAsync(processo.Id), redacao.Id).ExigeCorrecaoIndependente.Should().BeFalse("a regravação dos sinalizadores chegou ao banco");
@@ -125,7 +125,7 @@ public sealed class SinalizadoresDoTipoDeEtapaPersistenciaTests : IClassFixture<
             tracked.TipoEtapa.AdmitePontuacao.Should().BeFalse();
             tracked.TipoEtapa.AdmiteEliminacao.Should().BeTrue();
             tracked.AtualizarDados(
-                new IdentificacaoDaEtapa(Nome: tracked.Nome, Carater: CaraterEtapa.Ambas, TipoEtapa: tracked.TipoEtapa.ComSinalizadores(true, true, false), Ordem: tracked.Ordem, FaseCodigo: null),
+                new IdentificacaoDaEtapa(Nome: tracked.Nome, Carater: CaraterEtapa.Ambas, TipoEtapa: tracked.TipoEtapa.ComSinalizadores(true, true, false, admiteConferencia: false), Ordem: tracked.Ordem, FaseCodigo: null),
                 Declaracao(peso: 1m, notaMinima: 5m)).IsSuccess.Should().BeTrue();
         });
 
@@ -135,7 +135,7 @@ public sealed class SinalizadoresDoTipoDeEtapaPersistenciaTests : IClassFixture<
             EtapaProcesso tracked = carregado.Etapas.Single(e => e.Id == doEnemId);
             tracked.DeclaraNotaDoEnem.Should().BeTrue();
             carregado.Etapas.Single(e => e.Id == provaId).DeclaraNotaDoEnem.Should().BeFalse();
-            Regravar(tracked, tracked.TipoEtapa.ComSinalizadores(true, false, false), Declaracao(peso: 1m, notaMinima: null));
+            Regravar(tracked, tracked.TipoEtapa.ComSinalizadores(true, false, false, admiteConferencia: false), Declaracao(peso: 1m, notaMinima: null));
         });
 
     private async Task ReconfigurarAsync(Guid processoId, Action<ProcessoSeletivo> reconfigurar)

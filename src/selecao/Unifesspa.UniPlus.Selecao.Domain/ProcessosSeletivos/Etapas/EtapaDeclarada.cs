@@ -149,7 +149,7 @@ public sealed record EtapaDeclarada
             avaliacao,
             janela,
             (new AtosDaEtapa(publicacoes), new BancasDaEtapa(bancas)),
-            [.. RecusasDaAvaliacao(identificacao, avaliacao), .. RecusasDasPublicacoes(identificacao, janela, publicacoes, suspensas), .. ConsequenciaDaAusenciaNaBanca.Violacoes(bancas.Select(static banca => (banca.Tipo, banca.ConsequenciaDaAusencia)), ListaDasBancas)],
+            [.. RecusasDaAvaliacao(identificacao, avaliacao), .. RecusaDoPeriodo(identificacao.Carater, janela), .. RecusasDasPublicacoes(identificacao, janela, publicacoes, suspensas), .. ConsequenciaDaAusenciaNaBanca.Violacoes(bancas.Select(static banca => (banca.Tipo, banca.ConsequenciaDaAusencia)), ListaDasBancas)],
             suspensas);
     }
 
@@ -187,6 +187,9 @@ public sealed record EtapaDeclarada
         .. CoerenciaDoConceitoDaEtapa.ValidarDeclarado(
             avaliacao.Conceito, avaliacao.Declaracao, avaliacao.Itens.Count > 0, identificacao.TipoEtapa.NotaDeOrigemNoEnem),
     ];
+
+    private static IEnumerable<FieldError> RecusaDoPeriodo(CaraterEtapa carater, JanelaDeTempo periodo) =>
+        CaraterDaEtapa.RecusaDasDatas(carater, periodo) is { } recusa ? [recusa] : [];
 
     private static IEnumerable<FieldError> RecusasDasPublicacoes(
         IdentificacaoDaEtapa identificacao,

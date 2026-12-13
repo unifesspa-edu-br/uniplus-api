@@ -301,7 +301,7 @@ public sealed class ProcessoSeletivoPersistenciaTests : IClassFixture<ProcessoSe
     private static EtapaProcesso NovaEtapa(string nome, CaraterEtapa carater, int ordem, DeclaracaoDaAvaliacaoDaEtapa declaracao) =>
         EtapaProcesso.Criar(Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Chaves.FormacaoDeChaveLocal.Formar("etapa", nome, new()),
             new IdentificacaoDaEtapa(
-                Nome: nome, Carater: carater, TipoEtapa: TipoEtapaSnapshot.Criar(Guid.CreateVersion7(), "PROVA_OBJETIVA", "Prova Objetiva", admitePontuacao: true, admiteEliminacao: true, notaDeOrigemNoEnem: false).Value!,
+                Nome: nome, Carater: carater, TipoEtapa: TipoEtapaSnapshot.Criar(Guid.CreateVersion7(), "PROVA_OBJETIVA", "Prova Objetiva", admitePontuacao: true, admiteEliminacao: true, notaDeOrigemNoEnem: false, exigeCorrecaoIndependente: false).Value!,
                 Ordem: ordem, FaseCodigo: null),
             declaracao).Value!;
 

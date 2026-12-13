@@ -34,9 +34,8 @@ internal sealed record CadastrosDeApoioDeDefinirEtapas(
 {
     /// <summary>A definição das etapas sobre o repositório dado, com dublê inerte no que o cenário não informou.</summary>
     internal DefinicaoDasEtapas Definicao(ITipoEtapaReader tipoEtapa, IProcessoSeletivoRepository repository) => new(
-        tipoEtapa,
-        new LeitoresDasBancas(TiposDeBanca ?? Substitute.For<ITipoBancaReader>(), Modalidades ?? Substitute.For<IModalidadeReader>()),
-        Regras ?? Substitute.For<IRegraCatalogoReader>(),
+        new CadastrosDasEtapas(tipoEtapa, TiposDeBanca ?? Substitute.For<ITipoBancaReader>(),
+            Modalidades ?? Substitute.For<IModalidadeReader>(), Regras ?? Substitute.For<IRegraCatalogoReader>()),
         Atos ?? Substitute.For<ITipoAtoPublicadoReader>(),
         repository,
         Codecs ?? Substitute.For<IRegistroCodecsEnvelope>(),
@@ -60,7 +59,7 @@ internal static class CenariosDeDefinirEtapas
     }
 
     internal static TipoEtapaSnapshot TipoEtapaProvaObjetiva() =>
-        TipoEtapaSnapshot.Criar(TipoProvaObjetivaOrigemId, "PROVA_OBJETIVA", "Prova Objetiva", admitePontuacao: true, admiteEliminacao: true, notaDeOrigemNoEnem: false).Value!;
+        TipoEtapaSnapshot.Criar(TipoProvaObjetivaOrigemId, "PROVA_OBJETIVA", "Prova Objetiva", admitePontuacao: true, admiteEliminacao: true, notaDeOrigemNoEnem: false, exigeCorrecaoIndependente: false).Value!;
 
     /// <summary>
     /// Invoca o handler preenchendo com dublê inerte toda dependência que o cenário não
@@ -98,9 +97,8 @@ internal static class CenariosDeDefinirEtapas
 
     /// <summary>A definição das etapas sobre o repositório e a escolha de motivos dados, com os cadastros que resolvem os dois tipos de etapa.</summary>
     internal static DefinicaoDasEtapas DefinicaoDasEtapasComMotivos(IProcessoSeletivoRepository repository, IMotivoDeDecisaoDoProcessoRepository motivos) => new(
-        ReaderPadrao(),
-        new LeitoresDasBancas(Substitute.For<ITipoBancaReader>(), Substitute.For<IModalidadeReader>()),
-        Substitute.For<IRegraCatalogoReader>(),
+        new CadastrosDasEtapas(ReaderPadrao(), Substitute.For<ITipoBancaReader>(),
+            Substitute.For<IModalidadeReader>(), Substitute.For<IRegraCatalogoReader>()),
         Substitute.For<ITipoAtoPublicadoReader>(),
         repository,
         Substitute.For<IRegistroCodecsEnvelope>(),
@@ -131,7 +129,7 @@ internal static class CenariosDeDefinirEtapas
     /// <summary>O tipo de etapa como ficou congelado na etapa do processo.</summary>
     internal static TipoEtapaSnapshot TipoCongelado(
         Guid origemId, string codigo, string nome, bool admitePontuacao, bool admiteEliminacao, bool notaDeOrigemNoEnem = false) =>
-        TipoEtapaSnapshot.Criar(origemId, codigo, nome, admitePontuacao, admiteEliminacao, notaDeOrigemNoEnem).Value!;
+        TipoEtapaSnapshot.Criar(origemId, codigo, nome, admitePontuacao, admiteEliminacao, notaDeOrigemNoEnem, exigeCorrecaoIndependente: false).Value!;
 
     /// <summary>Cadastro que devolve cada um dos tipos dados, ativo, para o id dele.</summary>
     internal static ITipoEtapaReader ReaderDoTipo(params TipoEtapaView[] tipos)

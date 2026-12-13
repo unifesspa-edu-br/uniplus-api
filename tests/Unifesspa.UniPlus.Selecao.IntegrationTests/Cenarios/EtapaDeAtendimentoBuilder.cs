@@ -22,7 +22,7 @@ internal static class EtapaDeAtendimentoBuilder
 
     internal static EtapaProcesso CriarEtapa(IReadOnlyList<NivelDeAtendimentoDeclarado> niveis, IReadOnlyList<ItemDeAvaliacaoDeclarado> itens)
     {
-        Result<TipoEtapaSnapshot> tipo = TipoEtapaSnapshot.Criar(Guid.CreateVersion7(), "ENTREVISTA", "Entrevista", true, true, false);
+        Result<TipoEtapaSnapshot> tipo = TipoEtapaSnapshot.Criar(Guid.CreateVersion7(), "ENTREVISTA", "Entrevista", true, true, false, exigeCorrecaoIndependente: false);
         tipo.IsSuccess.Should().BeTrue();
         Result<EtapaProcesso> etapa = EtapaProcesso.Criar(Unifesspa.UniPlus.Selecao.Domain.ValueObjects.ChaveLocal.Criar("etapa").Value!,
             new IdentificacaoDaEtapa("Entrevista", CaraterEtapa.Classificatoria, tipo.Value!, 1, null),

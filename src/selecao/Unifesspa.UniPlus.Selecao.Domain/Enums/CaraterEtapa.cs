@@ -7,6 +7,7 @@ using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
 /// <see cref="Classificatoria"/> ou <see cref="Ambas"/> compõem a nota final
 /// e entram no divisor da média; etapas puramente <see cref="Eliminatoria"/>
 /// (ex.: banca de heteroidentificação) aprovam/reprovam sem pontuar.
+/// A conferência do caráter da etapa não é a conferência do procedimento do recurso.
 /// </summary>
 public enum CaraterEtapa
 {

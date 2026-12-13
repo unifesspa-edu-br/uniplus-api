@@ -135,7 +135,7 @@ public sealed class EtapaProcessoTests
         ReferenciaRegra.De(codigo, "v1", new string('c', 64));
 
     private static TipoEtapaSnapshot TipoEtapaDoEnem() =>
-        TipoEtapaSnapshot.Criar(Guid.CreateVersion7(), "NOTA_ENEM", "Nota do ENEM", admitePontuacao: true, admiteEliminacao: true, notaDeOrigemNoEnem: true).Value!;
+        TipoEtapaSnapshot.Criar(Guid.CreateVersion7(), "NOTA_ENEM", "Nota do ENEM", admitePontuacao: true, admiteEliminacao: true, notaDeOrigemNoEnem: true, exigeCorrecaoIndependente: false).Value!;
 
     [Theory(DisplayName = "A regra de consolidação só vale na forma humana: na objetiva, e sem forma, é recusada")]
     [InlineData(null)]

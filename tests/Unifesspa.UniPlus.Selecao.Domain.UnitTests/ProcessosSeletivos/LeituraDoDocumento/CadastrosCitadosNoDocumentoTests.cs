@@ -50,7 +50,7 @@ public sealed class CadastrosCitadosNoDocumentoTests
     [Fact(DisplayName = "O tipo de etapa e o quadro de pesos citados se acham pelo código e pela resolução, e o que o cadastro não tem não é achado")]
     public void TipoDeEtapaEQuadroDePesos_SeAchamPeloQueFoiCitado()
     {
-        TipoEtapaSnapshot tipo = TipoEtapaSnapshot.Criar(Guid.CreateVersion7(), "PROVA_OBJETIVA", "Prova Objetiva", admitePontuacao: true, admiteEliminacao: true, notaDeOrigemNoEnem: false).Value!;
+        TipoEtapaSnapshot tipo = TipoEtapaSnapshot.Criar(Guid.CreateVersion7(), "PROVA_OBJETIVA", "Prova Objetiva", admitePontuacao: true, admiteEliminacao: true, notaDeOrigemNoEnem: false, exigeCorrecaoIndependente: false).Value!;
         QuadroDePesosCitado quadro = new([], ["Ampla concorrência"]);
         CadastrosCitadosNoDocumento cadastros = new(LidoEm)
         {

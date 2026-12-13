@@ -62,7 +62,7 @@ public sealed class EtapaProcessoConfiguration : IEntityTypeConfiguration<EtapaP
 
         builder.Property(e => e.Nome).HasMaxLength(EtapaProcesso.NomeMaxLength).IsRequired().HasComment("Nome da etapa no processo seletivo.");
         builder.Property(e => e.Carater).HasMaxLength(TamanhoDoCodigoDeContrato.Maximo).IsRequired()
-            .HasComment("Finalidade da etapa na avaliação: classificatoria, eliminatoria ou ambas.");
+            .HasComment("Finalidade da etapa: classificatória, eliminatória, ambas ou conferência.");
 
         builder.Ignore(e => e.TipoEtapaOrigemId);
         // O vínculo com o tipo de etapa é obrigatório: a coluna não admite nulo.
@@ -78,7 +78,7 @@ public sealed class EtapaProcessoConfiguration : IEntityTypeConfiguration<EtapaP
             tipo.Property(x => x.AdmitePontuacao).HasComment("Indica se o tipo de etapa admite pontuação, conforme a definição copiada.").HasColumnName("tipo_etapa_admite_pontuacao").IsRequired();
             tipo.Property(x => x.AdmiteEliminacao).HasComment("Indica se o tipo de etapa admite eliminação, conforme a definição copiada.").HasColumnName("tipo_etapa_admite_eliminacao").IsRequired();
             tipo.Property(x => x.AdmiteConferencia).HasColumnName("tipo_etapa_admite_conferencia")
-                .IsRequired().HasDefaultValue(false).HasComment("Indica se o tipo copiado admite conferência.");
+                .IsRequired().HasComment("Indica se o tipo copiado admite conferência.");
             tipo.Property(x => x.NotaDeOrigemNoEnem)
                 .HasColumnName("tipo_etapa_nota_de_origem_no_enem")
                 .IsRequired()

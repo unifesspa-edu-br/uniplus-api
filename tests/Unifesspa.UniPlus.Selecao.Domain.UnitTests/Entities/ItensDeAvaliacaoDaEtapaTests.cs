@@ -17,7 +17,7 @@ using Xunit;
 public sealed class ItensDeAvaliacaoDaEtapaTests
 {
     private static TipoEtapaSnapshot Tipo(bool doEnem = false) =>
-        TipoEtapaSnapshot.Criar(Guid.CreateVersion7(), "ENTREVISTA", "Entrevista", admitePontuacao: true, admiteEliminacao: true, notaDeOrigemNoEnem: doEnem).Value!;
+        TipoEtapaSnapshot.Criar(Guid.CreateVersion7(), "ENTREVISTA", "Entrevista", admitePontuacao: true, admiteEliminacao: true, notaDeOrigemNoEnem: doEnem, exigeCorrecaoIndependente: false).Value!;
 
     private static readonly NivelDeAtendimentoDeclarado[] EscalaCompleta =
     [

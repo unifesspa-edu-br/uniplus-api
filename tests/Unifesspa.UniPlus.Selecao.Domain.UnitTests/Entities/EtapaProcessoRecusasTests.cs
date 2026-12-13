@@ -36,7 +36,7 @@ public sealed class EtapaProcessoRecusasTests
 
     private static TipoEtapaSnapshot Tipo(bool doEnem = false) => TipoEtapaSnapshot.Criar(
         Guid.CreateVersion7(), "ENTREVISTA", "Entrevista",
-        admitePontuacao: true, admiteEliminacao: true, notaDeOrigemNoEnem: doEnem).Value!;
+        admitePontuacao: true, admiteEliminacao: true, notaDeOrigemNoEnem: doEnem, exigeCorrecaoIndependente: false).Value!;
 
     private static ReferenciaRegra Regra(string codigo = "APURACAO_AVALIACAO_UNICA") =>
         ReferenciaRegra.De(codigo, "v1", new string('c', 64));

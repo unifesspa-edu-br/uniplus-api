@@ -27,7 +27,7 @@ public sealed class ProjecaoDaEtapaDoProcessoTests
     private static IdentificacaoDaEtapa Identificacao(string? faseCodigo) => new(
         Nome: "Prova discursiva",
         Carater: CaraterEtapa.Eliminatoria,
-        TipoEtapa: TipoEtapaSnapshot.Criar(TipoEtapaId, "PROVA_DISCURSIVA", "Prova discursiva", admitePontuacao: true, admiteEliminacao: true, notaDeOrigemNoEnem: true).Value!,
+        TipoEtapa: TipoEtapaSnapshot.Criar(TipoEtapaId, "PROVA_DISCURSIVA", "Prova discursiva", admitePontuacao: true, admiteEliminacao: true, notaDeOrigemNoEnem: true, exigeCorrecaoIndependente: false).Value!,
         Ordem: 4,
         FaseCodigo: faseCodigo);
 

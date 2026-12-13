@@ -22,7 +22,7 @@ public sealed class EtapaProcessoProdutosTests
 
     private static TipoEtapaSnapshot Tipo() => TipoEtapaSnapshot.Criar(
         Guid.CreateVersion7(), "PROVA_OBJETIVA", "Prova Objetiva",
-        admitePontuacao: true, admiteEliminacao: true, notaDeOrigemNoEnem: false).Value!;
+        admitePontuacao: true, admiteEliminacao: true, notaDeOrigemNoEnem: false, exigeCorrecaoIndependente: false).Value!;
 
     private static EtapaProcesso Etapa() =>
         EtapaProcesso.Criar(Unifesspa.UniPlus.Selecao.Domain.ValueObjects.ChaveLocal.Criar("etapa").Value!,

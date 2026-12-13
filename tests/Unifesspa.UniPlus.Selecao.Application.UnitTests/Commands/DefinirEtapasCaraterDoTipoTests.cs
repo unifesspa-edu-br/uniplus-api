@@ -128,7 +128,7 @@ public sealed class DefinirEtapasCaraterDoTipoTests
     {
         TipoEtapaSnapshot congelado = ProvaObjetivaCongelada(true, true);
         EtapaProcesso primeira = EtapaDoProcesso("Objetiva I", CaraterEtapa.Classificatoria, 1, congelado, 1m);
-        EtapaProcesso segunda = EtapaDoProcesso("Objetiva II", CaraterEtapa.Classificatoria, 2, congelado.ComSinalizadores(true, true, false), 1m);
+        EtapaProcesso segunda = EtapaDoProcesso("Objetiva II", CaraterEtapa.Classificatoria, 2, congelado.ComSinalizadores(true, true, false, admiteConferencia: false), 1m);
         ProcessoSeletivo processo = ProcessoComAsEtapas(primeira, segunda);
 
         // O cadastro deixou de admitir pontuação; a eliminação continua admitida.

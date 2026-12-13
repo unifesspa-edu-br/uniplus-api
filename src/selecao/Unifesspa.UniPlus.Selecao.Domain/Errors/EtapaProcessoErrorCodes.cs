@@ -10,6 +10,8 @@ public static class EtapaProcessoErrorCodes
     /// <summary>Caráter declarado que o tipo de etapa não admite (<c>CaraterDaEtapa.ValidarAdmitido</c>).</summary>
     public const string CaraterNaoAdmitidoPeloTipo = "EtapaProcesso.CaraterNaoAdmitidoPeloTipo";
 
+    public const string ConferenciaComDatas = "EtapaProcesso.ConferenciaComDatas";
+
     public const string NotaMaximaInvalida = "EtapaProcesso.NotaMaximaInvalida";
     public const string PassoDoLancamentoInvalido = "EtapaProcesso.PassoDoLancamentoInvalido";
     public const string NotaMinimaAcimaDaNotaMaxima = "EtapaProcesso.NotaMinimaAcimaDaNotaMaxima";

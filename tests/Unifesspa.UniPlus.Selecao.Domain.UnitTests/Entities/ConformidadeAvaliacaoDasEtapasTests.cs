@@ -26,7 +26,7 @@ public sealed class ConformidadeAvaliacaoDasEtapasTests
     private static readonly string HashFixo = new('a', 64);
 
     private static TipoEtapaSnapshot Tipo() =>
-        TipoEtapaSnapshot.Criar(Guid.CreateVersion7(), "PROVA_OBJETIVA", "Prova", admitePontuacao: true, admiteEliminacao: true, notaDeOrigemNoEnem: false).Value!;
+        TipoEtapaSnapshot.Criar(Guid.CreateVersion7(), "PROVA_OBJETIVA", "Prova", admitePontuacao: true, admiteEliminacao: true, notaDeOrigemNoEnem: false, exigeCorrecaoIndependente: false).Value!;
 
     private static ProcessoSeletivo ProcessoCom(params EtapaProcesso[] etapas)
     {

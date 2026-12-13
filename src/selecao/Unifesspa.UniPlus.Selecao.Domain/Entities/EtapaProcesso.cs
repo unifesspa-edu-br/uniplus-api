@@ -207,7 +207,9 @@ public sealed class EtapaProcesso : EntityBase, IParteDoProcesso
         DeclaracaoDaAvaliacaoDaEtapa avaliacao,
         IReadOnlyList<ItemDeAvaliacaoDeclarado>? itens = null)
     {
-        List<FieldError> erros = ConferenciaDaDeclaracaoDaEtapa.Violacoes(identificacao, avaliacao, itens);
+        ArgumentNullException.ThrowIfNull(identificacao);
+        ArgumentNullException.ThrowIfNull(avaliacao);
+        List<FieldError> erros = RecusasDaAtualizacao(identificacao, avaliacao, itens);
         if (erros.Count > 0)
         {
             return Result.ValidationFailure(erros);
@@ -218,6 +220,18 @@ public sealed class EtapaProcesso : EntityBase, IParteDoProcesso
         SubstituirItens(ReconciliacaoDosItensDeAvaliacao.Reconciliar(_itensDeAvaliacao, itens));
 
         return Result.Success();
+    }
+
+    private List<FieldError> RecusasDaAtualizacao(
+        IdentificacaoDaEtapa identificacao, DeclaracaoDaAvaliacaoDaEtapa avaliacao, IReadOnlyList<ItemDeAvaliacaoDeclarado>? itens)
+    {
+        List<FieldError> erros = ConferenciaDaDeclaracaoDaEtapa.Violacoes(identificacao, avaliacao, itens);
+        if (CaraterDaEtapa.RecusaDasDatas(identificacao.Carater, new JanelaDeTempo(Inicio, Fim)) is { } recusa)
+        {
+            erros.Add(recusa);
+        }
+
+        return erros;
     }
 
     private void DefinirIdentificacaoECarater(IdentificacaoDaEtapa identificacao)
@@ -275,7 +289,13 @@ public sealed class EtapaProcesso : EntityBase, IParteDoProcesso
     /// <summary>Declara o período próprio da etapa, normalizado para UTC.</summary>
     public Result DefinirPeriodo(DateTimeOffset? inicio, DateTimeOffset? fim)
     {
-        if (ConferenciaDaDeclaracaoDaEtapa.JanelaInvertida(new JanelaDeTempo(inicio, fim)) is { } invertida)
+        JanelaDeTempo janela = new(inicio, fim);
+        if (CaraterDaEtapa.RecusaDasDatas(Carater, janela) is { } recusa)
+        {
+            return Result.ValidationFailure([recusa]);
+        }
+
+        if (ConferenciaDaDeclaracaoDaEtapa.JanelaInvertida(janela) is { } invertida)
         {
             return Result.Failure(invertida);
         }

@@ -54,12 +54,12 @@ public static class CaraterDaEtapa
     /// </para>
     /// </remarks>
     public static List<FieldError> ValidarAdmitido(
-        CaraterEtapa carater, bool admitePontuacao, bool admiteEliminacao, string nomeDoTipo, bool admiteConferencia = false)
+        CaraterEtapa carater, bool admitePontuacao, bool admiteEliminacao, string nomeDoTipo, bool admiteConferencia)
     {
         FieldError?[] recusas =
         [
             carater == CaraterEtapa.Conferencia && !admiteConferencia
-                ? NaoAdmitido($"O tipo de etapa '{nomeDoTipo}' não admite conferência.")
+                ? NaoAdmitido($"O tipo de etapa '{nomeDoTipo}' não admite conferência. Escolha outro tipo de etapa que admita conferência ou altere o caráter.")
                 : null,
             Pontua(carater) && !admitePontuacao
                 ? NaoAdmitido($"O tipo de etapa '{nomeDoTipo}' não compõe a nota final, então a etapa não pode ter caráter que pontua.")
@@ -70,6 +70,17 @@ public static class CaraterDaEtapa
         ];
 
         return [.. recusas.OfType<FieldError>()];
+    }
+
+    /// <summary>A conferência usa o prazo dos formulários produtores.</summary>
+    public static FieldError? RecusaDasDatas(CaraterEtapa? carater, JanelaDeTempo periodo)
+    {
+        ArgumentNullException.ThrowIfNull(periodo);
+        return carater == CaraterEtapa.Conferencia && (periodo.Inicio.HasValue || periodo.Fim.HasValue)
+            ? new(periodo.Inicio.HasValue ? "inicio" : "fim", new DomainError(
+                EtapaProcessoErrorCodes.ConferenciaComDatas,
+                "Retire as datas da etapa. O prazo vem dos formulários cujos dados ela confere."))
+            : null;
     }
 
     private static FieldError NaoAdmitido(string mensagem) =>
@@ -96,8 +107,8 @@ public static class CaraterDaEtapa
             ? new("peso", new DomainError(
                 "EtapaProcesso.PesoSemCaraterQuePontua",
                 carater == CaraterEtapa.Conferencia
-                    ? "Peso só se aplica a etapa cujo caráter compõe a nota final; etapa de conferência não pontua."
-                    : "Peso só se aplica a etapa cujo caráter compõe a nota final; etapa apenas eliminatória aprova ou reprova sem pontuar."))
+                    ? "A etapa de conferência não recebe nota e não pode ter peso. Retire o peso informado."
+                    : "A etapa apenas eliminatória aprova ou reprova, sem nota, e não pode ter peso. Retire o peso informado."))
             : null;
     }
 
@@ -113,8 +124,8 @@ public static class CaraterDaEtapa
             ? new("notaMinima", new DomainError(
                 "EtapaProcesso.NotaMinimaSemCaraterQueElimina",
                 carater == CaraterEtapa.Conferencia
-                    ? "Nota mínima só se aplica a etapa cujo caráter elimina; etapa de conferência não elimina."
-                    : "Nota mínima só se aplica a etapa cujo caráter elimina; etapa apenas classificatória pontua sem reprovar."))
+                    ? "A etapa de conferência não elimina candidatos e não pode exigir nota mínima. Retire a nota mínima informada."
+                    : "A etapa apenas classificatória atribui nota sem reprovar e não pode exigir nota mínima. Retire a nota mínima informada."))
             : null;
     }
 }

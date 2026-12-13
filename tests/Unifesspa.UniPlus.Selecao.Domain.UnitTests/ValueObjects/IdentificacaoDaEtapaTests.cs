@@ -11,7 +11,7 @@ using Xunit;
 public sealed class IdentificacaoDaEtapaTests
 {
     private static TipoEtapaSnapshot Tipo() =>
-        TipoEtapaSnapshot.Criar(Guid.CreateVersion7(), "PROVA_OBJETIVA", "Prova Objetiva", admitePontuacao: true, admiteEliminacao: true, notaDeOrigemNoEnem: false).Value!;
+        TipoEtapaSnapshot.Criar(Guid.CreateVersion7(), "PROVA_OBJETIVA", "Prova Objetiva", admitePontuacao: true, admiteEliminacao: true, notaDeOrigemNoEnem: false, exigeCorrecaoIndependente: false).Value!;
 
     [Fact(DisplayName = "O nome é aparado e o código da fase é preservado")]
     public void Normalizada_ComEspacos_PreservaCodigo()

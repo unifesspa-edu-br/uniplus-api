@@ -112,7 +112,7 @@ public sealed class CaraterDaEtapaTests
         CaraterEtapa carater, bool admitePontuacao, bool admiteEliminacao, int violacoesEsperadas)
     {
         List<FieldError> erros = CaraterDaEtapa.ValidarAdmitido(
-            carater, admitePontuacao, admiteEliminacao, "Análise Documental");
+            carater, admitePontuacao, admiteEliminacao, "Análise Documental", admiteConferencia: false);
 
         erros.Should().HaveCount(violacoesEsperadas);
         erros.Should().AllSatisfy(erro =>
@@ -126,7 +126,7 @@ public sealed class CaraterDaEtapaTests
     public void ValidarAdmitido_Recusa_NomeiaOTipo()
     {
         List<FieldError> erros = CaraterDaEtapa.ValidarAdmitido(
-            CaraterEtapa.Classificatoria, admitePontuacao: false, admiteEliminacao: true, "Análise Documental");
+            CaraterEtapa.Classificatoria, admitePontuacao: false, admiteEliminacao: true, "Análise Documental", admiteConferencia: false);
 
         erros.Should().ContainSingle()
             .Which.Error.Message.Should().Contain("Análise Documental");
