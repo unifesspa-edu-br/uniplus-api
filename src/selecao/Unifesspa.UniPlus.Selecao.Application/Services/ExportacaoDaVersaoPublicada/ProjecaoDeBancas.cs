@@ -41,6 +41,7 @@ internal static class ProjecaoDeBancas
         ProjecaoDeParte.Transferir(copia, "consequenciaDaAusenciaRotulo", banca["contexto"]?["consequenciaDaAusenciaRotulo"]);
         ProjecaoDeParte.Transferir(copia, "formaDeAtribuicaoAosAvaliadoresRotulo", banca["contexto"]?["formaDeAtribuicaoAosAvaliadoresRotulo"]);
         PrepararModalidades(banca, copia);
+        PrepararItens(banca, copia);
         return copia;
     }
 
@@ -54,6 +55,20 @@ internal static class ProjecaoDeBancas
             && banca["modalidadesDaConvocacao"] is JsonArray modalidades)
         {
             copia["modalidadesDaConvocacao"] = Valores(modalidades, "codigo");
+        }
+    }
+
+    // Cada item de conferência sai com a chave, o texto e, só quando declarou o filtro, os códigos das modalidades, como na banca.
+    private static void PrepararItens(JsonObject banca, JsonObject copia)
+    {
+        if (banca["itensDeConferencia"] is JsonArray itens)
+        {
+            copia["itensDeConferencia"] = new JsonArray([.. itens.OfType<JsonObject>().Select(static item =>
+            {
+                JsonObject itemCopia = (JsonObject)item.DeepClone();
+                PrepararModalidades(item, itemCopia);
+                return (JsonNode)itemCopia;
+            })]);
         }
     }
 

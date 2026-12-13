@@ -131,6 +131,9 @@ public static class LimitesDoEnvelope
     /// </summary>
     public const int TipoBancaNome = TipoDeBancaCopiado.NomeMaxLength;
 
+    /// <summary><c>ItemDeConferencia.Texto</c> — o texto do item de conferência da banca, igual na fase e na etapa.</summary>
+    public const int TextoDoItemDeConferencia = Domain.Entities.ItemDeConferencia.TextoMaxLength;
+
     /// <summary><c>ItemDeAvaliacao.Rotulo</c>.</summary>
     public const int ItemDeAvaliacaoRotulo = Domain.Entities.ItemDeAvaliacao.RotuloMaxLength;
 

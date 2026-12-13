@@ -4,6 +4,7 @@ using System.Text.Json.Nodes;
 
 using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Bancas;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.LeituraDoDocumento;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
@@ -24,7 +25,11 @@ internal static class PartesComunsDoDocumentoLidas
         Texto(banca, "consequenciaDaAusencia"),
         Valor<decimal>(banca, "limiteDeCadastrosPorAvaliador"),
         Texto(banca, "formaDeAtribuicaoAosAvaliadores"),
-        banca["modalidadesDaConvocacao"] is JsonArray ? Textos(banca, "modalidadesDaConvocacao") : null);
+        banca["modalidadesDaConvocacao"] is JsonArray ? Textos(banca, "modalidadesDaConvocacao") : null,
+        banca["itensDeConferencia"] is JsonArray ? [.. Itens(banca, "itensDeConferencia").Select(static item => ItemDeConferencia(item.Item))] : null);
+
+    private static ItemDeConferenciaDeclarado ItemDeConferencia(JsonObject item) => new(
+        Texto(item, "chave"), Texto(item, "texto"), item["modalidadesDaConvocacao"] is JsonArray ? Textos(item, "modalidadesDaConvocacao") : null);
 
     internal static DeclaracaoDaDeliberacao? Deliberacao(JsonObject? bloco) => bloco is null
         ? null

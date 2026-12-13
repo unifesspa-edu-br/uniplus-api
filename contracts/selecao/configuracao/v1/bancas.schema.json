@@ -95,11 +95,49 @@
         "maxLength": 60
       }
     },
+    "itensDeConferencia": {
+      "title": "Itens de conferência",
+      "description": "Itens que a banca de conferência verifica, na ordem em que aparecem. A chave de cada item é única na banca e mantém a identidade dele ao editar o texto ou reordenar. Ausente, a banca não tem itens; no PUT integral, omitir a lista retira os itens. Cada item pode declarar as modalidades da convocação a que se aplica, só entre as que a própria banca atende.",
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/itemDeConferencia"
+      }
+    },
     "regraDeDeliberacao": {
       "$ref": "#/$defs/regraDeDeliberacao"
     }
   },
   "$defs": {
+    "itemDeConferencia": {
+      "title": "Item de conferência",
+      "description": "Um item que a banca de conferência verifica.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["chave", "texto"],
+      "properties": {
+        "chave": {
+          "title": "Chave do item",
+          "description": "Chave local do item, única na banca. É escolhida por quem escreve o documento.",
+          "$ref": "comuns.schema.json#/$defs/chave"
+        },
+        "texto": {
+          "title": "Texto do item",
+          "description": "O que a banca verifica neste item.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500
+        },
+        "modalidadesDaConvocacao": {
+          "title": "Modalidades da convocação do item",
+          "description": "Códigos das modalidades da convocação a que o item se aplica, entre as que a própria banca atende. Ausente, o item vale para tudo o que a banca atende; lista vazia declara que não se aplica a nenhuma modalidade (diferente de omitir). Cada código existe uma única vez na lista. Na exportação, só o código aparece.",
+          "type": "array",
+          "items": {
+            "$ref": "comuns.schema.json#/$defs/codigoDeCadastro",
+            "maxLength": 60
+          }
+        }
+      }
+    },
     "regraDeDeliberacao": {
       "title": "Regra de deliberação da banca",
       "description": "Como a banca decide: o modo, a composição e, quando há votação (no colegiado ou no ato individual que julga o recurso), o quórum, o critério, o desempate e o encerramento. Os campos que o modo não admite ficam ausentes.",

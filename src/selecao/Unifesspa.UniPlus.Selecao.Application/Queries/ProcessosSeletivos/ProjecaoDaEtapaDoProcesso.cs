@@ -74,7 +74,7 @@ internal static class ProjecaoDaEtapaDoProcesso
         banca.ConsequenciaDaAusencia is { } consequencia ? CodigoComRotulo<ConsequenciaDoDescumprimento>.De(consequencia) : null,
         banca.LimiteDeCadastrosPorAvaliador,
         banca.FormaDeAtribuicaoAosAvaliadores is { } forma ? CodigoComRotulo<FormaDeAtribuicaoAosAvaliadores>.De(forma) : null,
-        ProjecaoDasModalidadesDaBanca.Codigos(banca.FiltroDeModalidadesDeclarado, banca.ModalidadesDaConvocacao));
+        ProjecaoDasModalidadesDaBanca.Codigos(banca.FiltroDeModalidadesDeclarado, banca.ModalidadesDaConvocacao), ProjecaoDosItensDeConferencia.De(banca.ItensDeConferencia));
 
     private static NivelDeAtendimentoDto[]? ProjetarEscala(EtapaProcesso etapa) =>
         etapa.EscalaDeAtendimento is { } escala

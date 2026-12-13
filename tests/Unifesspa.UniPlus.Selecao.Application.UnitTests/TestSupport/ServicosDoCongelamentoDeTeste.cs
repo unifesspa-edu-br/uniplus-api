@@ -293,7 +293,7 @@ internal sealed class ServicosDoCongelamentoDeTeste
 
     public ConferenciaDoCatalogoEDaProtecao Catalogos() => new(CatalogoDeDados, TiposDocumento, Substitute.For<ITipoFaseReader>(), Substitute.For<IModalidadeReader>(), ModelosAtivos);
 
-    public RecopiaAoCongelar Recopia() => new(Unidades, VersoesPublicadas(), Substitute.For<IModalidadeReader>());
+    public RecopiaAoCongelar Recopia() => new(Unidades, VersoesPublicadas(), Modalidades);
 
     public ResolucaoDosTiposDeAtoUnicos TiposDeAtoUnicos() => new(TiposDeAto, Atos);
 

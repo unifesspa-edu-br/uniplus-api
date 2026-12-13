@@ -20,9 +20,7 @@ using Unifesspa.UniPlus.Publicacoes.Contracts;
 /// com a coleção recusada.
 /// </summary>
 public sealed class DefinicaoDasEtapas(
-    ITipoEtapaReader tipoEtapaReader,
-    LeitoresDasBancas leitoresDasBancas,
-    IRegraCatalogoReader regraCatalogoReader,
+    CadastrosDasEtapas cadastros,
     ITipoAtoPublicadoReader tipoAtoPublicadoReader,
     IProcessoSeletivoRepository processoSeletivoRepository,
     IRegistroCodecsEnvelope registroCodecs,
@@ -51,13 +49,13 @@ public sealed class DefinicaoDasEtapas(
         new(
             processo,
             command,
-            new CadastrosDasEtapas(tipoEtapaReader, leitoresDasBancas, regraCatalogoReader),
+            cadastros,
             new AtosConsultadosNaEdicao(tipoAtoPublicadoReader, processoSeletivoRepository, registroCodecs, command.ProcessoSeletivoId, hoje));
 
     private static async Task<Result> SubstituirAsync(EdicaoDasEtapas edicao, CancellationToken cancellationToken)
     {
         await edicao.Cadastros.ModalidadesDaConvocacao
-            .LerAsync(edicao.Command.Etapas.SelectMany(static etapa => etapa.Bancas).Select(static banca => banca.ModalidadesDaConvocacao), cancellationToken)
+            .LerAsync(edicao.Command.Etapas.SelectMany(static etapa => etapa.Bancas).SelectMany(static banca => ModalidadesDaConvocacaoLidas.ListasDaBanca(banca.ModalidadesDaConvocacao, banca.ItensDeConferencia)), cancellationToken)
             .ConfigureAwait(false);
         Result<List<EtapaConferida>> conferidas = await ConferirContraOsCadastrosAsync(edicao, cancellationToken).ConfigureAwait(false);
         return conferidas.IsFailure

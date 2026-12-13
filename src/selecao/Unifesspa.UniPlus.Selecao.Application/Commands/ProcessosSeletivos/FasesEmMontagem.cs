@@ -76,7 +76,7 @@ internal sealed class FasesEmMontagem
     {
         ReservarChaves(fases);
         await _cadastros.ModalidadesDaConvocacao
-            .LerAsync(fases.SelectMany(static fase => fase.BancasRequeridas).Select(static banca => banca.ModalidadesDaConvocacao), cancellationToken)
+            .LerAsync(fases.SelectMany(static fase => fase.BancasRequeridas).SelectMany(static banca => ModalidadesDaConvocacaoLidas.ListasDaBanca(banca.ModalidadesDaConvocacao, banca.ItensDeConferencia)), cancellationToken)
             .ConfigureAwait(false);
         _bancas = new MontagemDasBancasDaFase(_cadastros, ChavesDasBancasNaEdicao.DasFases(_processo, fases));
     }

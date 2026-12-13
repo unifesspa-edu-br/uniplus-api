@@ -122,7 +122,8 @@ public sealed record BancaDaEtapaDto(
     IReadOnlyList<CodigoComRotulo<TipoMotivoDeDecisao>> TiposDeDecisaoJulgados,
     RegraDeDeliberacaoDto? RegraDeDeliberacao, CodigoComRotulo<ConsequenciaDoDescumprimento>? ConsequenciaDaAusencia = null,
     int? LimiteDeCadastrosPorAvaliador = null, CodigoComRotulo<FormaDeAtribuicaoAosAvaliadores>? FormaDeAtribuicaoAosAvaliadores = null,
-    IReadOnlyList<string>? ModalidadesDaConvocacao = null);
+    IReadOnlyList<string>? ModalidadesDaConvocacao = null,
+    IReadOnlyList<ItemDeConferenciaDto>? ItensDeConferencia = null);
 
 /// <summary>Projeção de leitura de <c>RecursoDaEtapa</c>.</summary>
 public sealed record RecursoDaEtapaDto(

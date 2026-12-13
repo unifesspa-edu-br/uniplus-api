@@ -69,6 +69,19 @@ public sealed class BancaRequerida : EntityBase, IBancaDoLugar<BancaRequerida>
 
     internal FiltroDeModalidades Filtro => FiltroDeModalidades.De(FiltroDeModalidadesDeclarado, _modalidadesDaConvocacao);
 
+    private readonly List<ItemDeConferencia> _itensDeConferencia = [];
+
+    /// <summary>Os itens que a banca de conferência verifica, na ordem declarada.</summary>
+    public IReadOnlyCollection<ItemDeConferencia> ItensDeConferencia => _itensDeConferencia.AsReadOnly();
+
+    /// <summary>Declara os itens de conferência da banca, substituindo os que ela já tem; o item de mesma chave continua sendo a mesma linha.</summary>
+    public void DeclararItensDeConferencia(IReadOnlyList<ItemDeConferencia> itens)
+    {
+        ArgumentNullException.ThrowIfNull(itens);
+
+        ItensDeConferenciaDaBanca.Reconciliar(_itensDeConferencia, itens);
+    }
+
     /// <summary>Consequência própria da ausência do candidato, quando declarada.</summary>
     public ConsequenciaDoDescumprimento? ConsequenciaDaAusencia { get; private set; }
 
@@ -155,8 +168,11 @@ public sealed class BancaRequerida : EntityBase, IBancaDoLugar<BancaRequerida>
         ModalidadesDaBanca.Reconciliar(_modalidadesDaConvocacao, modalidades);
     }
 
-    internal void RecopiarModalidades(IReadOnlyDictionary<string, ModalidadeDaConvocacaoCopiada> vivas) =>
+    internal void RecopiarModalidades(IReadOnlyDictionary<string, ModalidadeDaConvocacaoCopiada> vivas)
+    {
         ModalidadesDaBanca.RecopiarOrigens(_modalidadesDaConvocacao, vivas);
+        ItensDeConferenciaDaBanca.RecopiarModalidades(_itensDeConferencia, vivas);
+    }
 
     public Result DeclararDistribuicaoDosCadastros(decimal? limite, string? forma, string banca)
     {
@@ -185,6 +201,7 @@ public sealed class BancaRequerida : EntityBase, IBancaDoLugar<BancaRequerida>
         PosicaoNoTipo = declarada.PosicaoNoTipo;
         FiltroDeModalidadesDeclarado = declarada.FiltroDeModalidadesDeclarado;
         ModalidadesDaBanca.Reconciliar(_modalidadesDaConvocacao, declarada._modalidadesDaConvocacao);
+        ItensDeConferenciaDaBanca.Reconciliar(_itensDeConferencia, [.. declarada._itensDeConferencia]);
         ReconciliarCandidatosAtendidos(declarada._candidatosAtendidos);
     }
 
