@@ -112,8 +112,11 @@ public sealed class RetificacaoComInclusaoEndpointTests(CascadingFixture fixture
     {
         documento["cronograma"]!["fases"]!.AsArray().Add(new JsonObject
         {
-            ["chave"] = ChaveDaFase, ["tipoFaseCodigo"] = tipo, ["unidadeResponsavelCodigo"] = "CEPS",
-            ["inicio"] = NoFormatoDoDocumento(inicio), ["fim"] = NoFormatoDoDocumento(inicio.AddDays(5)),
+            ["chave"] = ChaveDaFase,
+            ["tipoFaseCodigo"] = tipo,
+            ["unidadeResponsavelCodigo"] = "CEPS",
+            ["inicio"] = NoFormatoDoDocumento(inicio),
+            ["fim"] = NoFormatoDoDocumento(inicio.AddDays(5)),
         });
         JsonObject etapa = documento["etapas"]![0]!.DeepClone().AsObject();
         etapa.Remove("id");

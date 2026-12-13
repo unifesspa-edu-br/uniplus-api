@@ -82,11 +82,15 @@ public sealed class RetificacaoComRecursoNaFaseIncluidaTests(CascadingFixture fi
         DateTimeOffset inicio = DateTimeOffset.UtcNow.AddDays(30);
         documento["cronograma"]!["fases"]!.AsArray().Add(new JsonObject
         {
-            ["chave"] = Fase, ["tipoFaseCodigo"] = "MATRICULA", ["unidadeResponsavelCodigo"] = "CEPS",
-            ["inicio"] = Formatar(inicio), ["fim"] = Formatar(inicio.AddDays(5)),
+            ["chave"] = Fase,
+            ["tipoFaseCodigo"] = "MATRICULA",
+            ["unidadeResponsavelCodigo"] = "CEPS",
+            ["inicio"] = Formatar(inicio),
+            ["fim"] = Formatar(inicio.AddDays(5)),
             ["bancasRequeridas"] = new JsonArray(new JsonObject
             {
-                ["chave"] = "banca_inexistente", ["tipoBancaCodigo"] = "BANCA_INEXISTENTE_TESTE",
+                ["chave"] = "banca_inexistente",
+                ["tipoBancaCodigo"] = "BANCA_INEXISTENTE_TESTE",
                 ["regraDeDeliberacao"] = JsonSerializer.SerializeToNode(PayloadsDoEnvelopeFechado.RegraDeDeliberacaoDaBanca()),
             }),
         });
