@@ -275,7 +275,7 @@ preservar.
 ### E2.1 — Cai o registro de codecs por versão; permanece um único codec vivo
 
 A implementação não mantém catálogo de capacidades nem recodificação por versão. A leitura
-confere a versão corrente, o algoritmo, o hash, a forma canônica e a cobertura dos documentos.
+confere a versão corrente, o algoritmo, o hash, a forma padrão e a cobertura dos documentos.
 
 Enquanto não houver produção nem certame publicado, há **um único codec vivo**, reescrito no
 lugar a cada mudança de forma. Não se criam codecs por versão ao lado dele.
@@ -296,7 +296,7 @@ deploy. Eles precisam ser verificados e, se necessário, recriados antes do avan
 A regra de avanço continua a da ADR-0109: toda mudança de forma avança a versão corrente. O
 trem coordenado pré-publicação, definido na Emenda 2 da ADR-0109, não relaxa essa regra: as
 formas intermediárias não são publicáveis e o único avanço da última entrada fecha todas as
-mudanças da janela.
+mudanças do período.
 
 ### E2.2 — Retorno ao regime forense
 
