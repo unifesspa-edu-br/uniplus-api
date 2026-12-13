@@ -439,3 +439,9 @@ As mudanças de bancas, conferência, sessão e liberação compõem uma única 
 O leitor conhece as capacidades de cada versão por assunto e exige as chaves daquela versão: campos introduzidos na 0.0.60 são obrigatórios nela, com `null` explícito para ausência, e proibidos na 0.0.59. A ausência de `admiteConferencia` na cópia do tipo de etapa da 0.0.59 é lida como `false`. Não se criam tipos ou arquivos nomeados por versão. A escrita de novos envelopes usa somente a versão corrente; a 0.0.59 permanece reconhecida para leitura.
 
 **Consequência.** Os envelopes de referência das versões publicadas são preservados. A prova de compatibilidade usa os bytes e o resumo de integridade registrados em produção para os dois processos publicados na `0.0.59` e compara a exportação de cada processo com a respectiva exportação original preservada. O teste pode calcular o resumo dos bytes para conferi-lo com o valor registrado. A leitura histórica usa o valor registrado. A E2.2 da [ADR-0110](0110-retificacao-como-sessao-editorial.md) recebe nota que a alinha a esta emenda.
+
+### Complemento (2026-12-13)
+
+A forma coordenada `0.0.60` congela a chave e o UUID das referências aceitas. A leitura histórica usa exclusivamente a versão gravada.
+
+Esta é a mesma e única `0.0.60` coordenada desta emenda. A exportação projeta as chaves, e a leitura usa os identificadores da própria versão congelada, mesmo se a banca deixar a configuração vigente. Os dois editais em `0.0.59` preservam bytes, SHA-256, ETag e exportação.

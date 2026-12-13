@@ -72,3 +72,9 @@ Testes de arquitetura garantem que os tipos da fase e os da etapa não dependem 
 ## Mais informações
 
 - [ADR-0125](0125-dominio-fonte-unica-validacao-sem-fluentvalidation-duplicado.md): domínio como fonte única das regras e acúmulo de causas.
+
+## Emenda (2026-12-13) — referência a banca
+
+A existência e o alcance da banca citada são diagnóstico no documento editável e no processo em rascunho, inclusive ao cadastrá-lo a partir da importação. Na publicação e na retificação, são conferidos em conjunto, na ordem de entrada. O formato 1 cita bancas por chave local.
+
+A recusa de código de catálogo inexistente no cadastro segue a regra vigente. A retificação é um envio único, com a mesma conferência em conjunto e a mesma gravação da publicação, sem rascunho de retificação. O alcance da retificação segue a ADR-0175, Emenda 3; quando ela incluir bancas, usa o mesmo plano de identidades das bancas, sob a trava do processo e o `If-Match` vigentes, antes de congelar. A conferência lê a chave declarada; uma declaração recusada interrompe apenas as verificações que dela dependem, preservando as causas independentes.
