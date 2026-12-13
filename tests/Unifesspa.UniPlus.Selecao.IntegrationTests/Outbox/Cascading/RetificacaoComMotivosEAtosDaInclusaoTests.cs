@@ -86,7 +86,17 @@ public sealed class RetificacaoComMotivosEAtosDaInclusaoTests(CascadingFixture f
 
         using HttpResponseMessage resposta = await EnviarComAConfiguracaoAsync(cliente, processo, documento, alterado);
 
-        await ConferirRecusaAsync(resposta, $"/motivosDeDecisao/{posicao}");
+        if (desativado)
+        {
+            await ConferirRecusaAsync(resposta, $"/motivosDeDecisao/{posicao}");
+        }
+        else
+        {
+            string corpo = await resposta.Content.ReadAsStringAsync();
+            resposta.StatusCode.Should().Be(HttpStatusCode.NotFound, corpo);
+            using JsonDocument problema = JsonDocument.Parse(corpo);
+            problema.RootElement.GetProperty("code").GetString().Should().Be("uniplus.selecao.motivo_de_decisao.nao_encontrado");
+        }
         await ConferirSemGravacaoAsync(cliente, processo, original, etag, antes);
     }
 
