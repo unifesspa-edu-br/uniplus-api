@@ -241,7 +241,7 @@
         {"chave": "nivel_nao_atende", "rotulo": "Não atende", "fracao": 0}
       ],
       "faseChave": "fase_avaliacao",
-      "publicacoesPrevistas": [{"atoCodigo": "RESULTADO_PRELIMINAR", "papel": "PRELIMINAR"}, {"atoCodigo": "RESULTADO_PRELIMINAR", "papel": "DEFINITIVO"}],
+      "publicacoesPrevistas": [{"atoCodigo": "RESULTADO_PRELIMINAR", "papel": "PRELIMINAR", "bancasQuePublicamChaves": ["banca_correcao_redacoes"]}, {"atoCodigo": "RESULTADO_PRELIMINAR", "papel": "DEFINITIVO"}],
       "bancas": [
         {
           "chave": "banca_correcao_redacoes",

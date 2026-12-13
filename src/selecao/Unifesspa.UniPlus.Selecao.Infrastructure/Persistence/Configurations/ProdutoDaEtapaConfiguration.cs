@@ -34,10 +34,11 @@ public sealed class ProdutoDaEtapaConfiguration : IEntityTypeConfiguration<Produ
         builder.Property(p => p.Id).HasComment("Identificador do registro.").ValueGeneratedNever();
 
         builder.Property(p => p.AtoCodigo).HasComment("Código do ato previsto para publicação.").HasMaxLength(AtoCodigoMaxLength).IsRequired();
-        builder.Property(p => p.BancaResponsavelChave).HasMaxLength(Unifesspa.UniPlus.Selecao.Domain.ValueObjects.ChaveLocal.ComprimentoMaximo).HasComment("Chave local da banca responsável pela publicação.");
-        builder.Property(p => p.BancaResponsavelId).HasComment("Identificador da banca que a chave cita, quando ela existe no processo; derivado da chave, nulo quando a banca foi retirada.");
+        builder.Property(p => p.BancaResponsavelChave).HasMaxLength(Unifesspa.UniPlus.Selecao.Domain.ValueObjects.ChaveLocal.ComprimentoMaximo).HasComment("Nome-chave da banca responsável, escrito no documento de configuração.");
+        builder.Property(p => p.BancaResponsavelId).HasComment("Banca responsável pela publicação, quando cadastrada no processo.");
         builder.Property(p => p.Papel).HasMaxLength(TamanhoDoCodigoDeContrato.Maximo).HasComment("Papel da publicação no resultado, quando aplicável.");
 
+        builder.Navigation(p => p.BancasQuePublicam).HasField("_bancasQuePublicam").UsePropertyAccessMode(PropertyAccessMode.Field);
         builder.HasOne<IdentidadeDaBanca>().WithMany().HasForeignKey(p => p.BancaResponsavelId)
             .OnDelete(DeleteBehavior.Restrict).HasConstraintName("fk_publicacoes_previstas_da_etapa_banca");
         builder.HasIndex(p => p.BancaResponsavelId).HasDatabaseName("ix_publicacoes_previstas_da_etapa_banca_responsavel");

@@ -1,5 +1,7 @@
 namespace Unifesspa.UniPlus.Selecao.Application.UnitTests.Commands;
 
+using AwesomeAssertions;
+
 using NSubstitute;
 
 using Unifesspa.UniPlus.Application.Abstractions.Interfaces;
@@ -165,6 +167,15 @@ internal sealed class CenarioDoCronogramaDeFases
 
     public Task<Result> DefinirFasesAsync(params FaseCronogramaInput[] fases) =>
         DefinirAsync(new DefinirCronogramaFasesCommand(Processo.Id, fases));
+
+    public async Task DefinirFasesAceitasAsync(params FaseCronogramaInput[] fases)
+    {
+        Result resultado = await DefinirFasesAsync(fases);
+        resultado.IsSuccess.Should().BeTrue(resultado.Error?.Message);
+    }
+
+    public string[] ChavesDasBancasQuePublicam() =>
+        [.. Processo.CronogramaFases.Single().Produtos.Single().BancasQuePublicam.Select(static banca => banca.Chave.Valor)];
 
     /// <summary>Grava as fases noutro processo, consultando os mesmos cadastros.</summary>
     public Task<Result> DefinirEmOutroProcessoAsync(ProcessoSeletivo outro, params FaseCronogramaInput[] fases) =>

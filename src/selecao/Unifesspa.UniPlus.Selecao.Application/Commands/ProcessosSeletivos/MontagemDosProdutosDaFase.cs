@@ -27,7 +27,7 @@ internal sealed class MontagemDosProdutosDaFase(AtosConsultadosNaEdicao atos)
     {
         Result<ProdutosConferidos<ProdutoDaFase>> conferidos = await _conferencia
             .ConferirTodosAsync(
-                [.. fase.Produtos.Select(static p => (p.AtoCodigo!, p.Papel, p.BancaResponsavelChave))],
+                [.. fase.Produtos.Select(static p => new ProdutoDeclarado(p.AtoCodigo!, p.Papel, p.BancaResponsavelChave, p.BancasQuePublicamChaves))],
                 RotuloDoDonoDoProduto.DaFase(),
                 NenhumJaDeclarado,
                 ProdutoDaFase.Criar,

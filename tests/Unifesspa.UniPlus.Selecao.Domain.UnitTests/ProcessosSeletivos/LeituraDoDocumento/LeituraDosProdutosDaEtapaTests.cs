@@ -52,4 +52,16 @@ public sealed class LeituraDosProdutosDaEtapaTests
         PartesRecusadas(lidas).Select(static parte => parte.Ponteiro).Should().Equal(
             "/etapas/0/publicacoesPrevistas/0/atoCodigo", "/etapas/0/publicacoesPrevistas/1/atoCodigo");
     }
+
+    [Fact(DisplayName = "As bancas que publicam entram na ordem do documento; chave inválida ou repetida fica de fora sem tirar o ato")]
+    public void Produto_ComListaDasBancasQuePublicam_LeAsChavesValidasNaOrdem()
+    {
+        ProdutoNoDocumento comLista = Preliminar(0, AtoDoResultado) with { BancasQuePublicamChaves = ["banca_b", "Invalida", "banca_a", "banca_b"] };
+        EtapasLidas lidas = Ler(Etapa(0, "etapa_a").Publicando(comLista, Definitivo(1, AtoDoDefinitivo)));
+
+        ProdutoDaEtapa[] produtos = [.. lidas.Etapas.Single().Produtos];
+        produtos.Single(static p => p.Papel == PapelDaPublicacaoPrevista.Preliminar).BancasQuePublicam
+            .Select(static banca => (banca.Chave.Valor, banca.Posicao)).Should().Equal(("banca_b", 1), ("banca_a", 2));
+        produtos.Single(static p => p.Papel == PapelDaPublicacaoPrevista.Definitivo).BancasQuePublicam.Should().BeEmpty();
+    }
 }

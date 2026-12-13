@@ -40,4 +40,34 @@ public sealed class ValidacaoDasChavesDeBancasNoEsquemaTests
         resultado.Errors.Select(static causa => (causa.Field, causa.Error.Code)).Should().Equal(
             ("/etapas/0/bancas/0/chave", DocumentoDaConfiguracaoErrorCodes.ChaveRepetida));
     }
+
+    [Fact]
+    public void Ler_ListaDasBancasQuePublicamComChaveMalformadaERepetida_RecusaCadaUmaNoPonteiro()
+    {
+        Result<DocumentoLido> resultado = Leitura.Ler("""
+            { "formato": "uniplus.selecao.configuracao", "versaoFormato": 1,
+              "cronograma": { "fases": [ { "chave": "fase", "tipoFaseCodigo": "INSCRICAO",
+                "publicacoesPrevistas": [ { "atoCodigo": "RESULTADO", "bancasQuePublicamChaves": [ "banca_a", "banca-invalida", "banca_a" ] } ] } ] },
+              "etapas": [ { "chave": "etapa", "publicacoesPrevistas": [ { "atoCodigo": "RESULTADO", "bancasQuePublicamChaves": [ "banca_a", "banca_a" ] } ] } ] }
+            """);
+
+        resultado.Errors.Select(static causa => (causa.Field, causa.Error.Code)).Should().BeEquivalentTo(
+        [
+            ("/cronograma/fases/0/publicacoesPrevistas/0/bancasQuePublicamChaves/1", DocumentoDaConfiguracaoErrorCodes.ValorInvalido),
+            ("/cronograma/fases/0/publicacoesPrevistas/0/bancasQuePublicamChaves/2", DocumentoDaConfiguracaoErrorCodes.ChaveRepetida),
+            ("/etapas/0/publicacoesPrevistas/0/bancasQuePublicamChaves/1", DocumentoDaConfiguracaoErrorCodes.ChaveRepetida),
+        ]);
+    }
+
+    [Fact]
+    public void Ler_ListaDasBancasQuePublicamValidaOuVazia_NaoRecusa()
+    {
+        Result<DocumentoLido> resultado = Leitura.Ler("""
+            { "formato": "uniplus.selecao.configuracao", "versaoFormato": 1,
+              "cronograma": { "fases": [ { "chave": "fase", "tipoFaseCodigo": "INSCRICAO",
+                "publicacoesPrevistas": [ { "atoCodigo": "RESULTADO", "bancasQuePublicamChaves": [ "banca_a", "banca_b" ] }, { "atoCodigo": "AVISO", "bancasQuePublicamChaves": [] } ] } ] } }
+            """);
+
+        resultado.Errors.Should().BeEmpty();
+    }
 }

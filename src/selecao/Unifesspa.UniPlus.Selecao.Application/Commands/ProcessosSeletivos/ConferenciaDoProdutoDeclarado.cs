@@ -1,6 +1,8 @@
 namespace Unifesspa.UniPlus.Selecao.Application.Commands.ProcessosSeletivos;
 
+using Domain.Entities;
 using Domain.Enums;
+using Domain.ProcessosSeletivos.Bancas;
 
 using Kernel.Results;
 
@@ -46,11 +48,12 @@ internal sealed class ConferenciaDoProdutoDeclarado(AtosConsultadosNaEdicao atos
     /// acumuladas. Os campos das recusas são relativos ao dono, sem o seu prefixo.
     /// </summary>
     public async Task<Result<ProdutosConferidos<TProduto>>> ConferirTodosAsync<TProduto>(
-        IReadOnlyList<(string AtoCodigo, string? Papel, string? BancaResponsavelChave)> declarados,
+        IReadOnlyList<ProdutoDeclarado> declarados,
         RotuloDoDonoDoProduto dono,
         IReadOnlyCollection<(string AtoCodigo, PapelDaPublicacaoPrevista? Papel)> jaDeclarados,
         Func<string, PapelDaPublicacaoPrevista?, string?, TProduto> criar,
         CancellationToken cancellationToken)
+        where TProduto : IProdutoPublicado
     {
         ProdutosConferidos<TProduto> conferidos = new([], []);
         for (int posicao = 0; posicao < declarados.Count; posicao++)
@@ -62,25 +65,35 @@ internal sealed class ConferenciaDoProdutoDeclarado(AtosConsultadosNaEdicao atos
                 return Result<ProdutosConferidos<TProduto>>.ValidationFailure([.. conferidos.Recusas, .. conferido.Errors]);
             }
 
-            Acumular(conferido.Value!, conferidos, criar, declarados[posicao].BancaResponsavelChave);
+            Acumular(conferido.Value!, conferidos, criar, declarados[posicao], posicao);
         }
 
         return Result<ProdutosConferidos<TProduto>>.Success(conferidos);
     }
 
     private static void Acumular<TProduto>(
-        ProdutoConferido conferido, ProdutosConferidos<TProduto> conferidos, Func<string, PapelDaPublicacaoPrevista?, string?, TProduto> criar, string? bancaResponsavelChave)
+        ProdutoConferido conferido, ProdutosConferidos<TProduto> conferidos, Func<string, PapelDaPublicacaoPrevista?, string?, TProduto> criar,
+        ProdutoDeclarado declarado, int posicao)
+        where TProduto : IProdutoPublicado
     {
+        ChavesDaListaLidas lista = LeituraDasChavesDasBancasQuePublicam.Ler(declarado.BancasQuePublicamChaves);
         switch (conferido)
         {
             case ProdutoConferido.Aceito aceito:
-                conferidos.Produtos.Add(criar(aceito.AtoCodigo, aceito.Papel, bancaResponsavelChave));
+                TProduto produto = criar(aceito.AtoCodigo, aceito.Papel, declarado.BancaResponsavelChave);
+                produto.AtualizarBancasQuePublicam(lista.Validas);
+                conferidos.Produtos.Add(produto);
                 break;
             case ProdutoConferido.Recusado recusado:
                 conferidos.Recusas.Add(recusado.Recusa);
                 break;
         }
+
+        conferidos.Recusas.AddRange(DaLista(lista, posicao));
     }
+
+    private static IEnumerable<FieldError> DaLista(ChavesDaListaLidas lista, int posicao) =>
+        lista.Recusas.Select(recusa => new FieldError($"produtos[{posicao}].bancasQuePublicamChaves[{recusa.Indice}]", recusa.Erro));
 
     private async Task<Result<ProdutoConferido>> ConferirNoCatalogoAsync(
         string atoCodigo, PapelDaPublicacaoPrevista? papel, string campo, RotuloDoDonoDoProduto dono, CancellationToken cancellationToken)
@@ -111,3 +124,7 @@ internal sealed class ConferenciaDoProdutoDeclarado(AtosConsultadosNaEdicao atos
     private static Result<ProdutoConferido> Recusa(string campo, DomainError erro) =>
         Result<ProdutoConferido>.Success(new ProdutoConferido.Recusado(new FieldError(campo, erro)));
 }
+
+/// <summary>O produto como o pedido o declara, antes da conferência: as chaves seguem como foram escritas.</summary>
+internal sealed record ProdutoDeclarado(
+    string AtoCodigo, string? Papel, string? BancaResponsavelChave, IReadOnlyList<string?>? BancasQuePublicamChaves);

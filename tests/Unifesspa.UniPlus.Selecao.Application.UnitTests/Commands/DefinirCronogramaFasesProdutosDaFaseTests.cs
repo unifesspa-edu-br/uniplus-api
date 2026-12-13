@@ -33,6 +33,54 @@ public sealed class DefinirCronogramaFasesProdutosDaFaseTests
         cenario.Processo.CronogramaFases.Single().Produtos.Single().BancaResponsavelChave.Should().BeNull();
     }
 
+    [Fact]
+    public async Task Handle_ListaDeBancasQuePublicam_GravaNaOrdemDeclarada()
+    {
+        CenarioDoCronogramaDeFases cenario = CenarioDoCronogramaDeFases.EmRascunho().ComTipoDeAto(TipoAtoDaClassificacao());
+        FaseCronogramaInput fase = cenario.CadastrarFase(TipoFaseDoResultadoFinal());
+
+        await cenario.DefinirFasesAceitasAsync(fase.PublicadaPelasBancas(["banca_a", "banca_b"]));
+
+        cenario.ChavesDasBancasQuePublicam().Should().Equal("banca_a", "banca_b");
+    }
+
+    public static TheoryData<string[]?, string[]> ReedicoesDasBancas => new()
+    {
+        { ["banca_b", "banca_a"], ["banca_b", "banca_a"] },
+        { [], [] },
+        { null, [] },
+    };
+
+    [Theory]
+    [MemberData(nameof(ReedicoesDasBancas))]
+    public async Task Handle_ReedicaoDasBancasQuePublicam_SubstituiALista(string[]? declaradas, string[] esperadas)
+    {
+        CenarioDoCronogramaDeFases cenario = CenarioDoCronogramaDeFases.EmRascunho().ComTipoDeAto(TipoAtoDaClassificacao());
+        FaseCronogramaInput fase = cenario.CadastrarFase(TipoFaseDoResultadoFinal());
+        await cenario.DefinirFasesAceitasAsync(fase.PublicadaPelasBancas(["banca_a", "banca_b"]));
+
+        await cenario.DefinirFasesAceitasAsync(fase.PublicadaPelasBancas(declaradas));
+
+        cenario.ChavesDasBancasQuePublicam().Should().Equal(esperadas);
+    }
+
+    [Fact]
+    public async Task Handle_ListaComChaveInvalidaERepetida_RecusaCadaChaveJuntaComAsDemaisCausasDoProduto()
+    {
+        CenarioDoCronogramaDeFases cenario = CenarioDoCronogramaDeFases.EmRascunho().ComTipoDeAto(TipoAtoDaClassificacao());
+        FaseCronogramaInput fase = cenario.CadastrarFase(TipoFaseDoResultadoFinal()) with
+        {
+            Produtos = [ProdutoDaClassificacao(null) with { BancasQuePublicamChaves = ["banca_a", "Invalida", "banca_a"] }],
+        };
+
+        Result resultado = await cenario.DefinirFasesAsync(fase);
+
+        resultado.Errors.Select(static e => (e.Field, e.Error.Code)).Should().Equal(
+            ("fases[0].produtos[0].papel", "ProcessoSeletivo.ResultadoDeclaradoSemPapel"),
+            ("fases[0].produtos[0].bancasQuePublicamChaves[1]", "DocumentoDaConfiguracao.ValorInvalido"),
+            ("fases[0].produtos[0].bancasQuePublicamChaves[2]", "DocumentoDaConfiguracao.ChaveRepetida"));
+    }
+
     [Fact(DisplayName = "CA-02: produto cujo tipo de ato não tem versão vigente no catálogo é recusado com ProdutoDaFase.AtoNaoEncontradoNoCatalogo")]
     public async Task Handle_ProdutoSemVersaoVigenteNoCatalogo_Recusa()
     {

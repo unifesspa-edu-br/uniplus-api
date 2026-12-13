@@ -55,7 +55,7 @@ internal static class ProjecaoDaEtapaDoProcesso
         ProjetarEscala(etapa));
 
     private static PublicacoesDaEtapaDto ProjetarPublicacoes(EtapaProcesso etapa) => new(
-        [.. OrdemDaConfiguracao.ProdutosDaEtapa(etapa.Produtos).Select(pr => new ProdutoDaEtapaDto(pr.Id, pr.AtoCodigo, ProjecaoDoPapelDaPublicacao.De(pr.Papel), pr.BancaResponsavelChave))],
+        [.. OrdemDaConfiguracao.ProdutosDaEtapa(etapa.Produtos).Select(pr => new ProdutoDaEtapaDto(pr.Id, pr.AtoCodigo, ProjecaoDoPapelDaPublicacao.De(pr.Papel), pr.BancaResponsavelChave, ProjecaoDasBancasQuePublicam.Chaves(pr.BancasQuePublicam.Select(static b => b.Chave))))],
         [.. etapa.Recursos.Select(r => ProjetarRecursoDaEtapa(etapa, r))],
         [.. etapa.TiposDeDecisao.Select(CodigoComRotulo<TipoMotivoDeDecisao>.De)]);
 
