@@ -98,13 +98,11 @@ public static class RetificarProcessoSeletivoCommandHandler
         ServicosDaRetificacao servicos,
         CancellationToken cancellationToken)
     {
-        AlteracoesDoDocumento alteracoes = servicos.Comparacao.Comparar(baseDaRetificacao.VersaoVigente, lido.Documento.Documento);
-        DeclaracoesDoDocumento declaracoes = DeclaracoesDoDocumentoLidas.De(lido.Documento.Documento);
-        DocumentoDaRetificacao doDocumento = DocumentoDaRetificacao.DoProcesso(
-            alteracoes, PeriodosRetificados.Das(declaracoes), processo, declaracoes, lido.Documento.Documento);
+        RetificacaoPeloDocumento origem = PreparacaoDaRetificacao.DoDocumento(
+            processo, baseDaRetificacao, lido.Documento, lido.CiclosNovos, servicos.Comparacao);
 
         return await servicos.Congelamento.CongelarAsync(
-            processo, command.Edital, command.Ato, new RetificacaoPeloDocumento(baseDaRetificacao, doDocumento, lido.CiclosNovos),
+            processo, command.Edital, command.Ato, origem,
             pedido => Task.FromResult(processo.Retificar(pedido, baseDaRetificacao.VersaoVigente, baseDaRetificacao.Motivo)),
             cancellationToken).ConfigureAwait(false);
     }

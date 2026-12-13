@@ -33,13 +33,7 @@ public static class TransicoesDaVersao
     {
         ArgumentNullException.ThrowIfNull(versaoAtual);
 
-        Result situacaoConferida = ConferirSituacaoParaRetificar(situacao);
-        if (situacaoConferida.IsFailure)
-        {
-            return situacaoConferida;
-        }
-
-        DomainError? recusa = RecusaDoMotivoOuDaVersao(processoId, versaoAtual, motivo);
+        DomainError? recusa = RecusaDaRetificacao(processoId, situacao, versaoAtual, motivo);
         return recusa?.Code == CodigoDoMotivoObrigatorio
             ? Result.ValidationFailure([new FieldError("motivo", recusa)])
             : ComoResultado(recusa);
