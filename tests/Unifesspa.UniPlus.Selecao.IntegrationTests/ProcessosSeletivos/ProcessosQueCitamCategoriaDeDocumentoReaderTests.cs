@@ -51,7 +51,7 @@ public sealed class ProcessosQueCitamCategoriaDeDocumentoReaderTests(ProcessoSel
         await PersistirAsync(fixture, processo);
         Conferir(await ConsultarAsync(fixture, CadastroCitadoPorProcesso.CategoriaDeDocumento, id), 0, 1);
         await using UniPlusDbContext contexto = fixture.CreateDbContext();
-        ProcessoSeletivo salvo = await contexto.ProcessosSeletivos.Include(p => p.CronogramaFases)
+        ProcessoSeletivo salvo = await contexto.ProcessosSeletivos.Include(p => p.IdentidadesDasBancas).Include(p => p.CronogramaFases)
             .ThenInclude(f => f.BancasRequeridas).ThenInclude(b => b.CandidatosAtendidos)
             .AsSplitQuery().SingleAsync(p => p.Id == processo.Id);
         ConferirSucesso(salvo.DefinirCronogramaFases([Fase(null, salvo.CronogramaFases.Single().TipoFaseOrigemId, 1)], []));

@@ -143,6 +143,7 @@ public sealed class CandidatosAtendidosPersistenciaTests : IClassFixture<Process
 
     private static async Task<ProcessoSeletivo> CarregarAsync(UniPlusDbContext db, Guid processoId) =>
         await db.ProcessosSeletivos
+            .Include(p => p.IdentidadesDasBancas)
             .Include(p => p.CronogramaFases).ThenInclude(f => f.Produtos)
             .Include(p => p.CronogramaFases).ThenInclude(f => f.BancasRequeridas).ThenInclude(b => b.CandidatosAtendidos)
             .AsSplitQuery()

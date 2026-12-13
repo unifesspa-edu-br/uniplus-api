@@ -149,25 +149,11 @@ public sealed class EtapaBancaPersistenciaTests(ProcessoSeletivoDbFixture fixtur
     private static BancaDaEtapa Banca(Guid origemDoTipo, TipoDeBanca tipo, Guid? idDaBancaQueSubstitui = null, string? chave = null) =>
         BancaDaEtapa.Criar(chave is null ? FormacaoDeChaveLocal.Formar("banca", tipo.Codigo(), new ChavesEmUso()) : ChaveLocal.Criar(chave).Value, TiposDeBancaCopiadosDeTeste.De(tipo, origemDoTipo), idDaBancaQueSubstitui: idDaBancaQueSubstitui);
 
-    private static EtapaProcesso NovaEtapaDeTitulos() =>
-        EtapaProcesso.Criar(Unifesspa.UniPlus.Selecao.Domain.ValueObjects.ChaveLocal.Criar("etapa").Value!,
-            new IdentificacaoDaEtapa(Nome: "Prova de títulos", Carater: CaraterEtapa.Classificatoria, TipoEtapa: TipoEtapaSnapshot.Criar(Guid.CreateVersion7(), "PROVA_TITULOS", "Prova de títulos", admitePontuacao: true, admiteEliminacao: true, notaDeOrigemNoEnem: false).Value!, Ordem: 1, FaseCodigo: null),
-            new DeclaracaoDaAvaliacaoDaEtapa(Peso: 1m, NotaMinima: null, NotaMaxima: null, PassoDoLancamento: null, FormaDeAvaliacao: null, RegraConsolidacao: null, EscalaDeAtendimento: null)).Value!;
-
-    private static ProcessoSeletivo NovoProcesso(string nome) =>
-        ProcessoSeletivo.Criar(
-            $"{nome} {Guid.CreateVersion7()}",
-            TiposDeProcessoDeTeste.Sisu,
-            OrigemCandidatos.InscricaoPropria,
-            Guid.CreateVersion7(),
-            UnidadeAdministradoraSnapshot.Criar("CEPS", "CEPS", "ceps", "Centro de Processos Seletivos", "ADMINISTRATIVA").Value!,
-            LocalidadeRegente.Criar("1504208", "Marabá", "PA").Value!, IdentificadoresDeTeste.Novo());
-
     private async Task<(Guid ProcessoId, Guid EtapaId)> GravarEtapaComAsync(string nome, params BancaDaEtapa[] bancas)
     {
         await using UniPlusDbContext escrita = fixture.CreateDbContext();
-        ProcessoSeletivo processo = NovoProcesso(nome);
-        EtapaProcesso etapa = NovaEtapaDeTitulos();
+        ProcessoSeletivo processo = CenarioIdentidadeDasBancas.NovoProcesso(nome);
+        EtapaProcesso etapa = CenarioIdentidadeDasBancas.NovaEtapaDeTitulos();
         etapa.DefinirBancas(bancas);
         processo.DefinirEtapas([etapa]).IsSuccess.Should().BeTrue();
         escrita.ProcessosSeletivos.Add(processo);
@@ -179,9 +165,12 @@ public sealed class EtapaBancaPersistenciaTests(ProcessoSeletivoDbFixture fixtur
     {
         await using UniPlusDbContext regravacao = fixture.CreateDbContext();
         ProcessoSeletivo tracked = await regravacao.ProcessosSeletivos
+            .Include(p => p.IdentidadesDasBancas)
+            .Include(p => p.CronogramaFases).ThenInclude(f => f.BancasRequeridas)
             .Include(p => p.Etapas).ThenInclude(e => e.Bancas)
             .FirstAsync(p => p.Id == processoId);
         tracked.Etapas.Single(e => e.Id == etapaId).DefinirBancas(bancas);
+        tracked.DefinirEtapas([.. tracked.Etapas]).IsSuccess.Should().BeTrue();
 
         Func<Task> gravar = async () => await regravacao.SaveChangesAsync();
 
