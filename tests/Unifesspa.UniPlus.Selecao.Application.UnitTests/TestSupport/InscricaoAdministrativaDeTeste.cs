@@ -267,6 +267,7 @@ internal sealed class InscricaoAdministrativaDeTeste
     public sealed record Mundo(
         IProcessoSeletivoRepository Processos, IInscricaoRepository Inscricoes, IDocumentoDaInscricaoRepository Documentos, IRegistroCodecsEnvelope Codecs)
     {
+        public IEnviosDeFormulario Envios { get; } = Substitute.For<IEnviosDeFormulario>();
         public IComprovanteDaInscricaoRepository Comprovantes => SubmeterDeTeste.ComprovantesDe(Inscricoes);
     }
 }

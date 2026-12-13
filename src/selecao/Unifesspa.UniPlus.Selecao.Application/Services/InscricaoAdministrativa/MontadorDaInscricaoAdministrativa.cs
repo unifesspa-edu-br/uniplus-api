@@ -27,7 +27,10 @@ public static class MontadorDaInscricaoAdministrativa
 
         return new InscricaoAdministrativaDto(
             conteudo.Inscricao.Id, processo, campos.Situacao is { } situacao ? CodigoComRotulo<SituacaoInscricao>.De(situacao) : null, campos.Ofertas, campos.NumeroInscricao, campos.EnviadaEm, campos.CanceladaEm, campos.MotivoDoCancelamento,
-            itens.Secoes, itens.Derivados, itens.Arquivos, podeEmitirComprovante, conteudo.NumeroDoUltimoComprovante);
+            itens.Secoes, itens.Derivados, itens.Arquivos, podeEmitirComprovante, conteudo.NumeroDoUltimoComprovante)
+        {
+            FormulariosEnviados = projecao.Permite(nameof(InscricaoAdministrativaDto.FormulariosEnviados)) ? conteudo.FormulariosEnviados : null,
+        };
     }
 
     private sealed record CamposFixosVisiveis(

@@ -78,7 +78,9 @@ public sealed class ObterInscricaoQueryHandlerTests
         IConsultasDaInscricaoDoDono inscricaoRepository = Substitute.For<IConsultasDaInscricaoDoDono>();
         inscricaoRepository.ConfigurarLeituraDoDono(existente);
 
-        Result<InscricaoDto> resultado = await LerAsync(inscricaoRepository, UsuarioComCpf(cpf, contaId: "conta-outro"));
+        FluxoDaInscricaoDeTeste fluxo = new() { Consultas = inscricaoRepository, Usuario = UsuarioComCpf(cpf, contaId: "conta-outro") };
+        Result<InscricaoDto> resultado = await fluxo.ObterAsync(new ObterInscricaoQuery(ProcessoId), CancellationToken.None);
+        await fluxo.Envios.DidNotReceiveWithAnyArgs().PorInscricaoAsync(default, default, default);
 
         resultado.IsFailure.Should().BeTrue();
         resultado.Error!.Code.Should().Be("Inscricao.DonoDivergente");
@@ -97,6 +99,25 @@ public sealed class ObterInscricaoQueryHandlerTests
         modalidades.Derivada.Should().BeTrue("a modalidade sai das modalidades que a versão oferta");
         modalidades.Situacao!.Codigo.Should().Be("CONCORRE");
         modalidades.Itens.Select(static m => m.Codigo).Should().Equal(["AC"], "a única ofertada é a ampla, incondicional");
+    }
+
+    [Fact]
+    public async Task Handle_InscricaoDoDono_DevolveEnviosDaInscricao()
+    {
+        (Inscricao inscricao, FluxoDaInscricaoDeTeste fluxo) = MontarLeitura();
+        EnvioDeFormulario envio = new("DADOS", "INSCRICAO", Guid.CreateVersion7(), DateTimeOffset.UtcNow);
+        fluxo.Envios.PorInscricaoAsync(ProcessoId, inscricao.Id, Arg.Any<CancellationToken>()).Returns(new[] { envio });
+        Result<InscricaoDto> resultado = await fluxo.ObterAsync(new ObterInscricaoQuery(ProcessoId), CancellationToken.None);
+        resultado.Value!.FormulariosEnviados.Should().Equal(envio);
+        await fluxo.Envios.Received(1).PorInscricaoAsync(ProcessoId, inscricao.Id, Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task Handle_InscricaoSemEnvios_DevolveListaVazia()
+    {
+        (_, FluxoDaInscricaoDeTeste fluxo) = MontarLeitura();
+        Result<InscricaoDto> resultado = await fluxo.ObterAsync(new ObterInscricaoQuery(ProcessoId), CancellationToken.None);
+        resultado.Value!.FormulariosEnviados.Should().BeEmpty();
     }
 
     [Fact]

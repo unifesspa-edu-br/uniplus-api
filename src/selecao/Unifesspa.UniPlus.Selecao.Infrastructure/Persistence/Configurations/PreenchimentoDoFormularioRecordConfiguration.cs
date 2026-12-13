@@ -42,9 +42,9 @@ public sealed class PreenchimentoDoFormularioRecordConfiguration : IEntityTypeCo
         b.HasKey(x => x.Id);
         b.Property(x => x.Id).ValueGeneratedNever().ClassificaComo(ClassificacaoDeProtecao.Interno).HasComment("Identificador do preenchimento.");
         b.Property(x => x.InscricaoId).ClassificaComo(ClassificacaoDeProtecao.Interno).HasComment("Identificador da inscrição.");
-        b.Property(x => x.FormularioCodigo).HasMaxLength(CodigoDoFormulario.TamanhoMaximo).ClassificaComo(ClassificacaoDeProtecao.Interno).HasComment("Código do formulário, quando houver.");
-        b.Property(x => x.FaseChave).HasMaxLength(ChaveLocal.ComprimentoMaximo).IsRequired().ClassificaComo(ClassificacaoDeProtecao.Interno).HasComment("Chave da fase do preenchimento.");
-        b.Property(x => x.VersaoConfiguracaoId).ClassificaComo(ClassificacaoDeProtecao.Interno).HasComment("Identificador da versão da configuração.");
+        b.Property(x => x.FormularioCodigo).HasMaxLength(CodigoDoFormulario.TamanhoMaximo).HasComment("Código do formulário, quando houver.");
+        b.Property(x => x.FaseChave).HasMaxLength(ChaveLocal.ComprimentoMaximo).IsRequired().HasComment("Chave da fase do preenchimento.");
+        b.Property(x => x.VersaoConfiguracaoId).HasComment("Identificador da versão da configuração.");
         b.Property(x => x.Motivo).HasMaxLength(21).ClassificaComo(ClassificacaoDeProtecao.Interno).HasComment("Motivo do preenchimento.");
         b.Property(x => x.RecursoId).ClassificaComo(ClassificacaoDeProtecao.Interno).HasComment("Identificador do recurso, quando houver.");
         b.Property(x => x.PedidoId).ClassificaComo(ClassificacaoDeProtecao.Interno).HasComment("Identificador do pedido, quando houver.");

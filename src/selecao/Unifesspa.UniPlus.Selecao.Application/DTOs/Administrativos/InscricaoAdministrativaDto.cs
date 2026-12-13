@@ -9,6 +9,7 @@ using Unifesspa.UniPlus.Authorization.Contracts;
 using Unifesspa.UniPlus.Authorization.Projecao;
 using Unifesspa.UniPlus.Kernel.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Application.DTOs;
+using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 
 /// <summary>
@@ -54,7 +55,12 @@ public sealed record InscricaoAdministrativaDto(
     IReadOnlyList<ItemDeRespostaDto> Derivados,
     IReadOnlyList<ArquivoAdministrativoDto> Arquivos,
     bool PodeEmitirComprovante,
-    int? NumeroDoUltimoComprovante);
+    int? NumeroDoUltimoComprovante)
+{
+    [ProtegidoComo(ClassificacaoDeProtecao.Pessoal, Fonte = "selecao.preenchimentos_do_formulario.enviado_em")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public IReadOnlyList<EnvioDeFormulario>? FormulariosEnviados { get; init; }
+}
 
 /// <summary>Uma seção do formulário com as respostas dela e os grupos que se repetem nela.</summary>
 /// <param name="Codigo">O código da seção do formulário; vazio para o item que nenhuma seção abriga.</param>

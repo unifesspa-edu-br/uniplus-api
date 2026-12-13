@@ -26,6 +26,7 @@ internal sealed class FluxoDaInscricaoDeTeste
     public IConferenciaEnderecoGeo Geo { get; init; } = Substitute.For<IConferenciaEnderecoGeo>();
     public IEnderecoNoAcervoPublico Enderecos { get; init; } = DivulgacaoDeTeste.Enderecos();
     public TimeProvider Relogio { get; init; } = DivulgacaoDeTeste.Relogio;
+    public IEnviosDeFormulario Envios { get; init; } = Substitute.For<IEnviosDeFormulario>();
     public IUnitOfWork UnitOfWork { get; init; } = Substitute.For<IUnitOfWork>();
     public IUserContext Usuario { get; init; } = Substitute.For<IUserContext>();
 
@@ -40,7 +41,7 @@ internal sealed class FluxoDaInscricaoDeTeste
             new InicioDaInscricao(Inscricoes, Processos, Periodo, Usuario, Relogio, Codecs), Leitura, UnitOfWork, cancellationToken);
 
     public Task<Result<InscricaoDto>> ObterAsync(ObterInscricaoQuery query, CancellationToken cancellationToken) =>
-        ObterInscricaoQueryHandler.Handle(query, new InscricaoDoDono(Consultas, Usuario), Leitura, cancellationToken);
+        ObterInscricaoQueryHandler.Handle(query, new InscricaoDoDono(Consultas, Usuario), new ConsultaDaInscricaoDoTitular(Leitura, Envios), cancellationToken);
     public Task<Result<AvaliacaoDaInscricaoDto>> AvaliarAsync(AvaliarInscricaoQuery query, CancellationToken cancellationToken) =>
         AvaliarInscricaoQueryHandler.Handle(query, new InscricaoDoDono(Consultas, Usuario),
             new ConsultaDaAvaliacaoDaInscricao(Periodo, Versao, new ContextoDaVersaoFixadaResolver(Processos, Codecs),

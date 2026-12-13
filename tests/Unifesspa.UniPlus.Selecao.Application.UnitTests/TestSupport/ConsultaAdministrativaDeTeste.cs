@@ -11,6 +11,7 @@ using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Regras.Formularios;
 using Unifesspa.UniPlus.Selecao.Application.DTOs;
+using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Application.DTOs.Administrativos;
 using Unifesspa.UniPlus.Selecao.Application.Permissoes;
 using Unifesspa.UniPlus.Selecao.Application.Queries.InscricoesDoProcesso;
@@ -68,7 +69,7 @@ internal static class ConsultaAdministrativaDeTeste
                 persona.Verificador,
                 new ProjetorDeItens(persona.Verificador, Substitute.For<IDecisoesDaRequisicao>()),
                 new PortaDePermissaoPorPar<PermissaoSelecao>()),
-            new LeituraDaInscricaoAdministrativa(mundo.Processos, mundo.Inscricoes, mundo.Comprovantes, mundo.Documentos, mundo.Codecs),
+            new LeituraDaInscricaoAdministrativa(mundo.Processos, mundo.Inscricoes, mundo.Codecs, new LeituraDosRegistrosDaInscricao(mundo.Comprovantes, mundo.Documentos, mundo.Envios)),
             CancellationToken.None);
 
     public static IEnumerable<ItemDeRespostaDto> ItensDe(InscricaoAdministrativaDto dto) => dto.Secoes.SelectMany(static s => s.Itens);
