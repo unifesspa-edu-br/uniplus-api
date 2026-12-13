@@ -32,8 +32,8 @@ public sealed class ConclusaoDeFaseRecordConfiguration : IEntityTypeConfiguratio
         builder.HasKey(x => new { x.InscricaoId, x.FaseChave });
         builder.Property(x => x.InscricaoId).ClassificaComo(ClassificacaoDeProtecao.Interno).HasComment("Identificador da inscrição.");
         builder.Property(x => x.FaseChave).HasConversion<ChaveLocalValueConverter>().HasMaxLength(ChaveLocal.ComprimentoMaximo)
-            .IsRequired().HasComment("Chave da fase concluída.");
-        builder.Property(x => x.VersaoConfiguracaoId).HasComment("Identificador da versão da configuração.");
+            .IsRequired().ClassificaComo(ClassificacaoDeProtecao.Pessoal).HasComment("Chave da fase concluída.");
+        builder.Property(x => x.VersaoConfiguracaoId).ClassificaComo(ClassificacaoDeProtecao.Pessoal).HasComment("Identificador da versão da configuração.");
         builder.Property(x => x.ConcluidaEm).HasComment("Data e hora da conclusão.");
         builder.Property(x => x.Origem).HasMaxLength(11).HasComment("Origem da conclusão.");
     }
