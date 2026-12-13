@@ -444,6 +444,8 @@ O leitor conhece as capacidades de cada versão por assunto e exige as chaves da
 
 A forma coordenada `0.0.60` congela a chave e o UUID das referências aceitas. A leitura histórica usa exclusivamente a versão gravada.
 
+Antes de liberar a escrita, o item da lista de conferência guarda `condicoes` no lugar de `modalidadesDaConvocacao` dentro desta mesma `0.0.60`, conforme a emenda «Uma lista por banca e condições dos itens» da [ADR-0172](0172-esquema-json-versionado-do-documento-de-configuracao.md). Não se cria outra versão por essa alteração.
+
 Esta é a mesma e única `0.0.60` coordenada desta emenda. A exportação projeta as chaves, e a leitura usa os identificadores da própria versão congelada, mesmo se a banca deixar a configuração vigente. Os dois editais em `0.0.59` preservam bytes, SHA-256, ETag e exportação.
 
 ## Emenda 17 (2026-12-13) — ordem dos formulários na versão publicada
