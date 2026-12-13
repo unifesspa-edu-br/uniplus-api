@@ -50,6 +50,8 @@ descartada porque fase é estrutura **temporal** (o eixo do cronograma) e etapa 
 componente **pontuável** (peso, caráter, nota mínima) — grandezas distintas
 (ADR-0113).
 
+*A Emenda 4 admite também etapa de conferência.*
+
 `TipoEtapa` passa a ser cadastro de Configuração, com `Codigo`, `Nome`, descrição
 opcional e `Ativo`. Apenas `plataforma-admin` pode criar, atualizar ou desativar.
 O código é imutável e único inclusive entre itens desativados, comparado com
@@ -132,6 +134,8 @@ do cadastro vivo a cada gravação que mexesse no caráter, a única exceção a
 snapshot-copy (ADR-0061) nesta configuração. Não havia decisão registrada a
 favor da leitura ao vivo — só comentários de código, corrigidos junto.
 
+*A Emenda 4 acrescenta o sinalizador `admiteConferencia`.*
+
 **Quando os sinalizadores mudam.** A identidade do tipo congelado (origem,
 código, nome) continua mudando só quando o vínculo muda. Os sinalizadores são
 regravados também quando o caráter **desta** etapa muda, que é quando a
@@ -210,3 +214,15 @@ O documento de configuração ([ADR-0172](0172-esquema-json-versionado-do-docume
 - ADR-0113 — fase × etapa: eixo temporal e eixo de pontuação.
 - ADR-0114 — ruleset de conformidade legal.
 - ADR-0122 — tipos de processo seletivo configuráveis (precedente estrutural direto).
+
+## Emenda 4 (2026-12-12) — Caráter Conferência
+
+**Contexto.** A pré-análise confere o que a pessoa candidata enviou durante o prazo do formulário e pode pedir correção. Os três caracteres existentes exigem pontuação, eliminação ou ambas.
+
+**Decisão.** A etapa admite o quarto caráter `CONFERENCIA`, com o nome **Conferência** e a descrição «Confere o que a pessoa candidata enviou e pode pedir correção; não pontua nem elimina.» O tipo de etapa declara explicitamente se admite esse caráter. Um tipo pode admitir conferência sem admitir pontuação ou eliminação. A etapa com esse caráter só confere e solicita correção. Fica sem nota, eliminação, deferimento, indeferimento, parecer ou consequência. A etapa de pré-análise tem bancas próprias, com a função **Confere e pede reenvio, sem decidir**, e recebe a unidade da fase responsável. O comportamento decorre da capacidade copiada do tipo, do caráter e da função da banca. Esta cláusula emenda também a descrição de etapa da ADR-0113.
+
+A cópia dos sinalizadores na gravação por dimensão e a resolução dos atributos no rascunho por documento seguem a Emenda 3 desta ADR, inclusive na retificação e no congelamento. Sinalizadores enviados pelo autor são ignorados; os campos que os exibem na exportação são somente leitura.
+
+**Consequências.** Cadastro, restrições do banco, domínio e leitura da versão congelada passam a aceitar `CONFERENCIA`. Os outros caracteres e a exigência de pontuação para o tipo cuja nota vem do ENEM conservam seu sentido. A prova cobre também a publicação direta do rascunho por documento e a retificação com mudança apenas de caráter.
+
+**Referências e alcance.** Rege a [api#3701](https://github.com/unifesspa-edu-br/uniplus-api/issues/3701), em conjunto com UNI-REQ-0246 e 0642 e ADRs-0061, 0113, 0172, 0175 e 0190. A gravação por dimensão já usa essa distinção. A via por documento hoje lê e materializa de outro modo. [Caráter atual](/home/jeferson/Projects/workspaces/uniplus/repositories/uniplus-api/src/selecao/Unifesspa.UniPlus.Selecao.Domain/Enums/CaraterEtapa.cs:11) · [Cópia na gravação por dimensão](/home/jeferson/Projects/workspaces/uniplus/repositories/uniplus-api/src/selecao/Unifesspa.UniPlus.Selecao.Application/Commands/ProcessosSeletivos/MontagemDasEtapas.cs:97) · [Leitura por documento](/home/jeferson/Projects/workspaces/uniplus/repositories/uniplus-api/src/selecao/Unifesspa.UniPlus.Selecao.Domain/ProcessosSeletivos/LeituraDoDocumento/LeituraDasEtapas.cs:27)

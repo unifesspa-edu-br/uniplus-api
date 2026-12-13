@@ -220,6 +220,8 @@ npx markdownlint-cli2 'docs/adrs/**/*.md'
 | [0189](0189-cancelamento-pelo-cliente-so-com-prova-na-duvida-e-erro.md) | O pedido abandonado só é tratado como cancelamento pelo cliente quando há prova (pedido abortado, aplicação fora de desligamento e cancelamento com o sinal do próprio pedido): sai com 499 e sem corpo se a resposta não começou; se começou, mantém status e corpo; registro Information, ou Error para 5xx já enviado; na dúvida, é erro; emenda a ADR-0023 | accepted | 2026-12-08 |
 | [0190](0190-o-processo-em-rascunho-nasce-do-rascunho-importado.md) | O processo em rascunho nasce do rascunho importado | accepted | 2026-12-10 |
 
+| [0191](0191-uniplus-emite-e-valida-declaracoes-de-participacao-em-banca.md) | O Uni+ emite e valida declarações de participação em banca | proposed | 2026-12-12 |
+
 > **Nota de numeração:** a sequência de `0001` a `0167` está completa. O número `0168` (migration inicial por módulo) foi usado e não se reaproveita; ao adicionar uma ADR nova, use o próximo número livre depois da maior da tabela.
 
 ## Como adicionar um novo ADR

@@ -39,6 +39,9 @@ A [ADR-0051](0051-apicurio-schema-registry-avro-wolverine.md) define o registro 
 - **Identidade:** catálogos e unidades são citados pelo código estável, nunca por identificador do banco, e os campos de código de catálogo recusam a forma de identificador único (UUID). Fase, etapa, item de avaliação, nível de atendimento, banca e exigência têm chave local única no respectivo escopo, usada pelas referências; a parte identificada por códigos de catálogo mantém a identidade natural. A pessoa é citada pelo identificador da conta dela no Uni+, texto opaco, nunca por dado pessoal; o esquema não distingue um identificador de conta de outro texto, e a recusa do código que não é conta do cadastro é do domínio. O nome vem do cadastro na emissão.
 - **Só leitura:** o descritivo que acompanha o código (nomes, siglas, rótulos dos valores de enum, identificadores) e o que é derivado ficam marcados `readOnly`; no documento congelado, o descritivo registra os valores da publicação; a importação os ignora, e o leitor do documento congelado ignora os descritivos de contexto: a referência é o código ou a chave, e o servidor recalcula o derivado.
 - **Resolução:** a importação e o salvamento do rascunho resolvem cada código citado uma vez, contra o cadastro vivo, e dali decidem o identificador do snapshot. Código que não existe é apontado como diagnóstico ao salvar, na posição do documento, e recusado no cadastro do processo a partir do rascunho, na publicação e na retificação. Na retificação, código igual ao já congelado herda a cópia congelada.
+
+*A Emenda 17 remete à ADR-0123 para a cópia do tipo de etapa.*
+
 - **Evolução:** a compatibilidade é para trás dentro da versão: documento válido na `v1` continua válido. Entram na versão a propriedade opcional nova, o valor novo de enumeração e o limite relaxado. Numa versão congelada, criam a versão seguinte (outra pasta, outro `$id`, outro `versaoFormato`) remover ou renomear propriedade, tornar propriedade obrigatória, estreitar tipo, formato, limite ou enumeração e mudar o significado de um campo.
 - **Congelamento:** a versão congela na publicação do primeiro processo seletivo em produção, e a cópia dos arquivos passa a `publicadas/vN/` na tag que acompanha essa publicação. Dali em diante um teste compara o esquema atual com cada cópia publicada e recusa a mudança incompatível que o comparador reconhece; o que ele não examina fica para a revisão.
 - **Registro:** o esquema é registrado no registro de esquemas com regra de compatibilidade desligada, porque a versão atual do registro recusa a segunda versão de um esquema 2020-12 sob regra de compatibilidade; a garantia vive no teste acima.
@@ -90,6 +93,8 @@ Todas as mudanças abaixo são feitas na própria `v1`, pelo mesmo motivo das em
 
 **1. Chave local.** As partes com chave são fase, etapa, item de avaliação, nível de atendimento, banca (da fase e da etapa, única no documento inteiro) e exigência de documento. Formulário, modelo, publicação prevista, procedimento de recurso e regra de comprovação ficam sem chave; a identificação do formulário segue a ADR-0171. O documento de troca não traz número de ordem: a ordem é a posição na lista (emenda de 17/11).
 
+*A Emenda 17 acrescenta o item de conferência às partes com chave.*
+
 Quem forma a chave:
 
 - No documento importado, a chave vem no documento; o sistema não atribui chave a parte que chega sem ela.
@@ -125,6 +130,9 @@ Regras comuns:
 
 - No documento congelado, esses campos registram os valores que o processo guarda na publicação: entram nos bytes e no resumo criptográfico da versão, e a mudança posterior do cadastro ou do rótulo não muda a versão publicada (ADR-0061).
 - A exportação da versão publicada deve converter o documento congelado para a `v1`, sem ler cadastro vivo, com os campos só de leitura da publicação. A exportação do rascunho traz esses campos dos cadastros vivos no momento da exportação. O documento congelado e a `v1` usam os mesmos nomes; um teste valida contra a `v1` os três envelopes de referência dos testes, depois de convertidos para o formato `v1`, e a exportação. O teste acompanha o mesmo conjunto de mudanças.
+
+*A Emenda 17 remete à ADR-0123 para a cópia dos atributos do tipo de etapa.*
+
 - A configuração usa o código ou a chave como referência. O leitor do documento congelado ignora o contexto de rótulos; os nomes copiados ao salvar (tipo de fase, categoria julgada, modelo de origem, tipo de ato) são lidos e conferidos. O leitor conserva os identificadores necessários à reconstituição; a importação ignora os campos só de leitura.
 - A retificação compara pelo que se grava: diferença só em campo só de leitura não é mudança.
 
@@ -194,6 +202,8 @@ Os caminhos dos erros dos motivos acompanham o nome novo (`motivosDeDecisao[i]`)
 ### Neutras
 
 - O envelope canônico de publicação continua como está; esquema e envelope têm funções distintas e nomes que devem coincidir nos conceitos que compartilham.
+
+*A Emenda 17 admite a evolução independente da forma congelada.*
 
 ## Confirmação
 
@@ -308,3 +318,31 @@ As duas são acréscimos opcionais: o documento que não as traz continua válid
 Ao salvar e importar o rascunho, as recusas de negócio aparecem como diagnóstico no ponteiro do item, por exemplo `/.../procedimentosDeRecurso/0/dadosQueORecursoPodeComprovar/1`. Na publicação e na retificação, impedem a operação com resposta 422, todas de uma vez ([ADR-0174](0174-conferencia-unica-da-configuracao-do-processo-com-todas-as-causas.md)), sem trazer outro conteúdo além do código do dado.
 
 **Confirmação:** o teste de contrato valida o exemplo publicado com as duas propriedades e recusa código de dado repetido na lista.
+
+## Emenda 17 (2026-12-12) — Declarações opcionais das bancas e da pré-análise no formato 1
+
+**Contexto.** O edital precisa declarar como as bancas são compostas e atuam, como começa o prazo de recurso e quais partes do processo participam da pré-análise. Os documentos publicados antes dessas declarações precisam continuar válidos e exportáveis.
+
+**Decisão.** O esquema JSON `v1` aceita os acréscimos abaixo. Todos são opcionais no esquema. O domínio confere a declaração apresentada e, na publicação e na retificação, cobra sua presença quando o funcionamento escolhido exige o dado. As referências usam códigos de cadastro ou chaves locais. As propriedades de banca ficam em `bancasRequeridas[]` na fase e em `bancas[]` na etapa; as demais ficam nas partes indicadas abaixo.
+
+| Campo | Declaração | Quando ausente |
+|---|---|---|
+| `regraDeDeliberacao.faixaDeIntegrantes` | Objeto com `minimo` e `maximo` inclusivos para titulares, em ato individual sem votação. A faixa substitui `integrantes`. O domínio confere exclusividade, limites e o mínimo já calculado. Os suplentes são declarados em `suplentes`. | Vale o número exato de titulares declarado em `integrantes`. |
+| `regraDeDeliberacao.temVicePresidente` | Booleano. `true` permite à unidade designar, na operação, no máximo um vice-presidente entre os integrantes. | A composição segue sem vice. `false` tem o mesmo efeito. |
+| `publicacoesPrevistas[].bancaResponsavelChave` | Chave da banca que tem autoridade para publicar o item aplicável. A configuração confere a referência e a autoridade declarada. A operação confere a designação da presidência e, para publicação pelo vice, a substituição registrada e vigente. | A autoridade segue o caminho vigente da unidade. |
+| `publicacoesPrevistas[].bancasQuePublicamChaves` | Lista das bancas que publicam o resultado por banca no mesmo item previsto; exclui a indicação singular nesse item. | Não há associação de várias bancas ao item. |
+| `modalidadesDaConvocacao` | Lista de códigos explícitos das modalidades da convocação atendidas pela banca. A publicação e a retificação conferem cobertura do público sujeito à análise e recusam interseção parcial entre competências do mesmo tipo. Competências iguais admitem bancas paralelas. | A banca atende todas as modalidades, observada a competência por categoria documental já declarada na fase. |
+| `limiteDeCadastrosPorAvaliador` | Inteiro positivo que limita os cadastros simultaneamente em análise ou pré-análise, conforme a banca. A publicação e a retificação exigem o valor quando o funcionamento declarado depende dele. | O comportamento anterior se aplica aos fluxos que dispensam essa declaração. |
+| `tipoDocumentoDoTermoCodigo` | Código do tipo de documento do termo de confidencialidade. Em dezembro de 2026, é aceito e guardado com a identidade de origem do tipo em duas colunas, sem efeito. A partir de fevereiro de 2027, a publicação e a retificação conferem a referência e a proteção e congelam o modelo ativo e o arquivo disponível conforme a ADR-0188. | O edital deixa a banca sem essa exigência. |
+| `formaDaSessao` | `formaDaSessao.forma` como `PRESENCIAL`, com `formaDaSessao.local`, ou `VIDEOCONFERENCIA`, com `formaDaSessao.enderecoInstitucional` HTTPS. Só a informação institucional integra a configuração. Horário, participantes e convite restrito pertencem à sessão agendada. | A banca fica sem sessão por esse mecanismo. |
+| `itensDeConferencia` | Lista da banca com `chave`, `texto` e, opcionalmente, `modalidadesDaConvocacao` por item. A chave é estável e única dentro da banca. Sem filtro no item, ele vale para todas as convocações atendidas pela banca. | Segue a avaliação anterior, sem a lista nova. |
+| `regraRecurso.formaDeAberturaDoRecurso` na fase ou `recursos[].formaDeAberturaDoRecurso` na etapa | Escolha entre `RESULTADO_PRELIMINAR_CONSOLIDADO`, com um prazo por chamada, e `RESULTADO_POR_BANCA`, com prazo próprio por publicação. Conferem-se a correspondência entre preliminar, recurso e definitivo e a escolha exigida para o fluxo novo. A identidade da publicação por chamada, banca e ciclo segue a emenda da ADR-0158. | A versão anteriormente publicada mantém sua forma de abertura. |
+| `regraDeDivisaoDeVotos` | Escolha do processo para o resultado definitivo quando a avaliação e o recurso da heteroidentificação ficam divididos. A única regra admitida por ora é `RESULTADO_FAVORAVEL_A_PESSOA_CANDIDATA`, nos termos do edital. Os resultados de cada votação permanecem registrados. | O fluxo anterior segue sem aplicar a regra nova por presunção. |
+| `declaracaoDeParticipacao.liberacao` | Em dezembro de 2026, liberação somente por `declaracaoDeParticipacao.liberacao.data`. A alternativa `declaracaoDeParticipacao.liberacao.marco`, com valor `RESULTADO_DEFINITIVO_PUBLICADO`, fica para fevereiro de 2027, com alcance a confirmar pelo PO. Cargo ou função institucional e portaria vêm da designação na emissão. | A emissão fica indisponível para a banca. |
+| `admiteConferencia` | Sinalizador do tipo de etapa, editável no cadastro e somente leitura na configuração exportada. | O tipo não admite o caráter de conferência. |
+| `faseProdutoraChave` e `etapaProdutoraChave` | Na etapa de conferência, uma única referência identifica a fase ou etapa que produz os dados. Se a produtora for etapa, o formulário também informa `etapaProdutoraChave`, mantendo `faseChave`. A exigência continua apontando para o formulário pelo `formularioCodigo`. | Os vínculos anteriores dos formulários são suficientes para o fluxo sem pré-análise. |
+| `etapaDePreAnaliseChave` | Na fase ou etapa de análise, identifica a etapa de conferência que serve àquela análise. As referências pertencem ao mesmo processo e são conferidas em conjunto. | A pré-análise fica desativada para aquela análise. |
+
+**Consequências.** O documento de troca continua com `versaoFormato: 1`. O esquema e a OpenAPI gerada incluem os novos campos, e os `PUT` de substituição integral exigem devolver as declarações, chaves e referências que se pretende conservar. Omissão retira a declaração do rascunho. As exportações históricas conservam ausentes os campos novos e preservam o comportamento, inclusive a composição exata das bancas existentes. Uma nova forma do conteúdo congelado tem leitura própria ao lado das formas já publicadas, conforme a ADR-0175. A projeção histórica conserva os bytes gravados, o resumo de integridade, os identificadores e a versão.
+
+**Referências e alcance.** Configuração nas issues [#3697](https://github.com/unifesspa-edu-br/uniplus-api/issues/3697), [#3710](https://github.com/unifesspa-edu-br/uniplus-api/issues/3710), [#3699](https://github.com/unifesspa-edu-br/uniplus-api/issues/3699), [#3712](https://github.com/unifesspa-edu-br/uniplus-api/issues/3712), [#3701](https://github.com/unifesspa-edu-br/uniplus-api/issues/3701), [#3702](https://github.com/unifesspa-edu-br/uniplus-api/issues/3702), [#3703](https://github.com/unifesspa-edu-br/uniplus-api/issues/3703) e [#3704](https://github.com/unifesspa-edu-br/uniplus-api/issues/3704). ADRs-0123, 0158, 0171, 0173, 0174, 0175 e 0188. [Esquema de bancas](/home/jeferson/Projects/workspaces/uniplus/repositories/uniplus-api/contracts/selecao/configuracao/v1/bancas.schema.json:71) · [Definição comum da publicação prevista](/home/jeferson/Projects/workspaces/uniplus/repositories/uniplus-api/contracts/selecao/configuracao/v1/comuns.schema.json:61)

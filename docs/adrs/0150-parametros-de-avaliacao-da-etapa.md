@@ -42,6 +42,8 @@ A etapa declara a **forma de avaliação**:
 
 Na forma `HUMANA`, a etapa declara a **regra de consolidação**. Ela é uma regra do catálogo (`regras_do_catalogo`), de tipo próprio, referenciada por código, versão e hash, como as regras da classificação. As primeiras são:
 
+*A Emenda 5 restringe esta descrição à avaliação com nota e acrescenta o parecer de banca.*
+
 - a avaliação única;
 - a correção independente da UNI-REQ-0097.
 
@@ -127,3 +129,15 @@ O edital só escolhe qual regra e qual versão referenciar. Mudar o critério, o
 ## Emenda 4 (2026-11-23) — forma do conceito
 
 A natureza do conceito passa a se chamar **forma do conceito**, e o enum é um só, no projeto compartilhado de regras, lido pela Configuração e pela Seleção. O código `CATEGORICO` passa a `POR_OPCOES`; `NUMERICO` não muda. A chave que a versão da regra declara no `declaracao_da_regra` para dizer a que formas se aplica passa de `naturezas_do_conceito` a `formas_do_conceito`, com os mesmos códigos do enum. O restante desta ADR não muda.
+
+## Emenda 5 (2026-12-12) — Autoria interna e fundamentação do parecer de banca
+
+**Contexto.** A avaliação da habilitação precisa guardar quem examinou a evidência, votou e emitiu o parecer. Para recorrer, a pessoa candidata precisa conhecer a fundamentação da decisão que a alcança.
+
+**Decisão.** Há uma avaliação por convocação e banca. Cada integrante registra com a própria conta suas avaliações, marcações e, quando a regra da banca prevê votação, seu voto. O registro guarda a autoria, o instante, a evidência, a versão efetivamente analisada e, nas marcações, a chave do item e a versão da lista. A presidência, ou o vice no exercício dos poderes de trabalho, encerra a deliberação e registra o parecer no sentido apurado, com autoria interna. O parecer avaliativo é produzido no Uni+ e pode ser impresso sem assinatura externa. A lista de conferência da banca orienta a análise. Os itens de avaliação da etapa continuam sendo componentes de nota.
+
+Após a publicação, a pessoa candidata recebe, na sua área, o resultado de cada banca e a fundamentação que lhe diz respeito. A fundamentação inclui o texto, os aspectos considerados, os itens não atendidos e, para cada documento indeferido, qual foi o documento e qual foi o motivo. O motivo pode vir de `motivosDeDecisao` ou do texto do avaliador, conforme o caso. A publicação usa uma versão da fundamentação apta à entrega, sem autoria, votos individuais ou identificação indireta pelo texto e pelos metadados. O parecer e os registros internos permanecem disponíveis conforme autorização e proteção. A consulta da pessoa candidata informa também o prazo de recurso aplicável.
+
+**Consequências.** O resultado de uma banca é distinguível do resultado definitivo. A publicação e o julgamento dos recursos obedecem à ADR-0158. A trilha interna conserva a autoria e a evidência usadas na decisão. A publicação da fundamentação individual não depende de promessa no documento de configuração, conforme a Emenda 6 da ADR-0158.
+
+**Referências e alcance.** Rege o registro da [api#3715](https://github.com/unifesspa-edu-br/uniplus-api/issues/3715) e a fundamentação publicada na [api#3716](https://github.com/unifesspa-edu-br/uniplus-api/issues/3716). UNI-REQ-0277, 0289, 0652, 0653 e 0657. ADRs-0149, 0153 e 0158. [Decisão sobre fundamentação e autoria](/home/jeferson/Projects/workspaces/uniplus/planos/cga-psr-2027/decisao-pre-analise-e-bancas-documentais.md:133)

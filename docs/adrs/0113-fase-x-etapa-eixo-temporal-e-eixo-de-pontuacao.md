@@ -74,6 +74,8 @@ fase de avaliação reprova a publicação. Cardinalidades diferentes por design
 Fase é `1..*` (piso derivado da origem dos candidatos, nunca do tipo de
 processo); Etapa é `0..*` (processo sem prova não tem etapa — o SiSU publica
 liso).
+
+*A Emenda 4 da ADR-0123 admite etapa de conferência.*
 <!-- Cláusula ampliada pela Emenda 4 (2026-10-18), no fim deste documento: a regra de recurso também pode ser da etapa. -->
 
 O cadastro `TipoFase` (Configuração, ADR-0056) ganha quatro atributos
