@@ -45,11 +45,11 @@ public sealed class DistribuicaoDosCadastrosDaBancaTests
     }
 
     [Fact]
-    public void Criar_FormaMuitoLonga_CitaApenasOsPrimeirosSessentaCaracteres()
+    public void Criar_FormaMuitoLonga_CitaNoMaximoSessentaCaracteres()
     {
         string longa = new('x', 200);
         Result<DistribuicaoDosCadastrosDaBanca> resultado = DistribuicaoDosCadastrosDaBanca.Criar(null, longa, "Entrevista 1");
         string mensagem = resultado.Errors.Should().ContainSingle().Subject.Error.Message;
-        mensagem.Should().Contain(new string('x', 60) + "…").And.NotContain(new string('x', 61));
+        mensagem.Should().Contain(new string('x', 59) + "…").And.NotContain(new string('x', 60));
     }
 }
