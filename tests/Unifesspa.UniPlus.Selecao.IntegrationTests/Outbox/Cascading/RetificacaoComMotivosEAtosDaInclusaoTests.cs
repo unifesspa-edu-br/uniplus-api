@@ -143,8 +143,11 @@ public sealed class RetificacaoComMotivosEAtosDaInclusaoTests(CascadingFixture f
         DateTimeOffset inicio = DateTimeOffset.UtcNow.AddDays(30);
         documento["cronograma"]!["fases"]!.AsArray().Add(new JsonObject
         {
-            ["chave"] = Fase, ["tipoFaseCodigo"] = "MATRICULA", ["unidadeResponsavelCodigo"] = "CEPS",
-            ["inicio"] = Formatar(inicio), ["fim"] = Formatar(inicio.AddDays(5)),
+            ["chave"] = Fase,
+            ["tipoFaseCodigo"] = "MATRICULA",
+            ["unidadeResponsavelCodigo"] = "CEPS",
+            ["inicio"] = Formatar(inicio),
+            ["fim"] = Formatar(inicio.AddDays(5)),
             ["tiposDeDecisao"] = new JsonArray("ANALISE_DOCUMENTAL"),
         });
         AcrescentarEtapa(documento);
@@ -167,7 +170,9 @@ public sealed class RetificacaoComMotivosEAtosDaInclusaoTests(CascadingFixture f
     private static void AcrescentarMotivo(JsonObject documento, string campo, string chave, string codigo) =>
         documento["motivosDeDecisao"]!.AsArray().Add(new JsonObject
         {
-            [campo] = chave, ["tipoDeDecisaoCodigo"] = "ANALISE_DOCUMENTAL", ["codigo"] = codigo,
+            [campo] = chave,
+            ["tipoDeDecisaoCodigo"] = "ANALISE_DOCUMENTAL",
+            ["codigo"] = codigo,
             ["justificativaDaInclusao"] = "Necessário para a nova configuração",
         });
 

@@ -75,7 +75,8 @@ internal static class LeituraDasFases
     private static FasesLidas NaOrdemDaConfiguracao(IReadOnlyList<FaseLida> lidas, FasesLidas? existentes, IReadOnlyList<int>? posicoesExistentes)
     {
         (FaseCronograma Fase, int Posicao)[] adotadas = [.. lidas.Where(static lida => lida.Fase is not null).Select(static lida => (lida.Fase!, lida.PosicaoNoDocumento))];
-        int anteriores = existentes?.Fases.Count ?? 0;
+        IReadOnlyList<FaseCronograma> mantidas = existentes is null ? [] : existentes.Fases;
+        int anteriores = mantidas.Count;
         OrigemNoDocumento posicoes = PosicoesDasInclusoes.Montar(CronogramaDoProcesso.ListaDasFases, adotadas, OrdemDaConfiguracao.Fases, posicoesExistentes);
         OrigemNoDocumento origem = OrigemDasFases(lidas, posicoes, anteriores);
 
@@ -83,9 +84,9 @@ internal static class LeituraDasFases
         AcrescentarCodigosExistentes(codigoPelaChave, existentes);
 
         return new(
-            [.. existentes?.Fases ?? [], .. OrdemDaConfiguracao.Fases(adotadas.Select(static par => par.Fase))],
+            [.. mantidas, .. OrdemDaConfiguracao.Fases(adotadas.Select(static par => par.Fase))],
             codigoPelaChave,
-            ChavesDasPartesLidas.IdPelaChave((existentes?.Fases ?? []).Select(static fase => (fase.Chave.Valor, fase.Id)).Concat(adotadas.Select(static par => (par.Fase.Chave.Valor, par.Fase.Id)))),
+            ChavesDasPartesLidas.IdPelaChave(mantidas.Select(static fase => (fase.Chave.Valor, fase.Id)).Concat(adotadas.Select(static par => (par.Fase.Chave.Valor, par.Fase.Id)))),
             ChavesRecusadas(lidas, codigoPelaChave),
             origem);
     }

@@ -18,8 +18,8 @@ using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
 using Unifesspa.UniPlus.IntegrationTests.Fixtures.Authentication;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Regras.Enums;
-using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
+using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence;
 
 using static Unifesspa.UniPlus.Selecao.IntegrationTests.Outbox.Cascading.RetificacaoDeProcessoPublicadoDeTeste;
@@ -108,13 +108,17 @@ public sealed class RetificacaoComAtosEBancaNaFaseIncluidaTests(CascadingFixture
         DateTimeOffset inicio = DateTimeOffset.UtcNow.AddDays(30);
         documento["cronograma"]!["fases"]!.AsArray().Add(new JsonObject
         {
-            ["chave"] = Fase, ["tipoFaseCodigo"] = "MATRICULA", ["unidadeResponsavelCodigo"] = "CEPS",
-            ["inicio"] = Formatar(inicio), ["fim"] = Formatar(inicio.AddDays(5)),
+            ["chave"] = Fase,
+            ["tipoFaseCodigo"] = "MATRICULA",
+            ["unidadeResponsavelCodigo"] = "CEPS",
+            ["inicio"] = Formatar(inicio),
+            ["fim"] = Formatar(inicio.AddDays(5)),
             ["publicacoesPrevistas"] = new JsonArray(new JsonObject { ["atoCodigo"] = Ato, ["papel"] = "DEFINITIVO" },
                 new JsonObject { ["atoCodigo"] = OutroAto, ["papel"] = "DEFINITIVO" }),
             ["bancasRequeridas"] = new JsonArray(new JsonObject
             {
-                ["chave"] = Banca, ["tipoBancaCodigo"] = TipoBanca,
+                ["chave"] = Banca,
+                ["tipoBancaCodigo"] = TipoBanca,
                 ["regraDeDeliberacao"] = JsonSerializer.SerializeToNode(PayloadsDoEnvelopeFechado.RegraDeDeliberacaoDaBanca()),
             }),
         });

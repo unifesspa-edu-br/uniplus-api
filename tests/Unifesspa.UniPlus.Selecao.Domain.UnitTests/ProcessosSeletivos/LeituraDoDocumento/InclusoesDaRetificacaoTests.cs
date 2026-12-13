@@ -1,14 +1,18 @@
 namespace Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.LeituraDoDocumento;
 
 using System.Text.Json.Nodes;
+
 using AwesomeAssertions;
+
 using Unifesspa.UniPlus.Kernel.Results;
-using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Retificacao;
 using Unifesspa.UniPlus.Selecao.Application.Services.DocumentoDaConfiguracao;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.LeituraDoDocumento;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Retificacao;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
+
 using Xunit;
+
 using static Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.LeituraDoDocumento.DocumentoLidoDeTeste;
 using static Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.LeituraDoDocumento.EtapasLidasDeTeste;
 
@@ -95,8 +99,14 @@ public sealed class InclusoesDaRetificacaoTests
     public void Ler_IdentificadorDeOutroProcesso_IgnoraIdentificador()
     {
         Guid idDeOutroProcesso = ConfiguracaoExistente().Cronograma.CronogramaFases.Single().Id;
-        JsonObject documento = new() { ["cronograma"] = new JsonObject { ["fases"] = new JsonArray(
-            new JsonObject { ["id"] = idDeOutroProcesso.ToString(), ["chave"] = "nova", ["tipoFaseCodigo"] = "RESULTADO" }) } };
+        JsonObject documento = new()
+        {
+            ["cronograma"] = new JsonObject
+            {
+                ["fases"] = new JsonArray(
+            new JsonObject { ["id"] = idDeOutroProcesso.ToString(), ["chave"] = "nova", ["tipoFaseCodigo"] = "RESULTADO" })
+            }
+        };
         InclusoesLidas lidas = Ler(DeclaracoesDoDocumentoLidas.De(documento));
         lidas.Fases.Should().ContainSingle().Which.Id.Should().NotBe(idDeOutroProcesso);
         lidas.Fases.Single().Chave.Valor.Should().Be("nova");

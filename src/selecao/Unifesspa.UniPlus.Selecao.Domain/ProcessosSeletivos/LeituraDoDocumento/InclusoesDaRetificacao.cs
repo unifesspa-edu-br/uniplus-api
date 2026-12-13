@@ -44,7 +44,8 @@ public static class InclusoesDaRetificacao
             Posicoes(origemAnterior, ListasDasEtapas.ListaDasEtapas, etapas.Count));
         MotivosLidos motivos = LerMotivos(declaracoes with { MotivosDeDecisao = novas.MotivosDe(declaracoes) }, cadastros, lidas, etapasLidas, numeroDaVersaoQueNasce);
         return new([.. lidas.Fases.Skip(fases.Count)], etapasLidas.Etapas,
-            OrigemNoDocumento.Reunir([lidas.Origem, .. etapasLidas.Origens, OrigemNoDocumento.SoComPartesRecusadas(motivos.Origem.PartesRecusadas)])) { Motivos = motivos.Escolhidos, PosicoesDosMotivosAdotados = [.. Enumerable.Range(0, motivos.Escolhidos.Count).Select(i => motivos.Origem.PosicaoDeOrigem(LeituraDosMotivosDoDocumento.Lista, i))] };
+            OrigemNoDocumento.Reunir([lidas.Origem, .. etapasLidas.Origens, OrigemNoDocumento.SoComPartesRecusadas(motivos.Origem.PartesRecusadas)]))
+        { Motivos = motivos.Escolhidos, PosicoesDosMotivosAdotados = [.. Enumerable.Range(0, motivos.Escolhidos.Count).Select(i => motivos.Origem.PosicaoDeOrigem(LeituraDosMotivosDoDocumento.Lista, i))] };
     }
 
     private static MotivosLidos LerMotivos(DeclaracoesDoDocumento declaracoes, CadastrosCitadosNoDocumento cadastros,
