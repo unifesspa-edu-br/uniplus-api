@@ -22,7 +22,6 @@ using Unifesspa.UniPlus.Infrastructure.Core.Idempotency;
 using Unifesspa.UniPlus.Infrastructure.Core.OpenApi;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.API.Authorization;
-using Unifesspa.UniPlus.Selecao.API.Errors;
 using Unifesspa.UniPlus.Selecao.Application.Permissoes;
 using Unifesspa.UniPlus.Selecao.Application.Services.DocumentoDaConfiguracao;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
@@ -127,9 +126,9 @@ public sealed class ProcessoSeletivoRetificacaoController : ControllerBase
 
     /// <summary>Analisa o documento da retificação sem gravar alterações.</summary>
     /// <remarks>
-    /// <c>errors</c> vazio significa que não há recusa do documento nem dos valores do pedido que o documento usa
-    /// (período de inscrição e tipo do ato). O edital, o número, os anexos e os demais dados do ato são conferidos
-    /// só no envio. A análise não garante a aceitação do envio, que reconfere fatos e condições sob a trava.
+    /// A ausência de pendências significa que o documento, o período de inscrição e o tipo do ato passaram pela conferência.
+    /// O edital, o número, os anexos e os demais dados do ato são conferidos só no envio. A análise não garante
+    /// a aceitação do envio, pois as condições são conferidas novamente nesse momento.
     /// </remarks>
     [ExigePermissaoNoProcesso(PermissaoSelecao.ProcessosConfigurar)]
     [HttpPost("{id:guid}/retificacoes/analise")]
@@ -138,17 +137,17 @@ public sealed class ProcessoSeletivoRetificacaoController : ControllerBase
     [PrecondicaoObrigatoria]
     [RequestSizeLimit(LimitesDoDocumento.TamanhoMaximoEmBytes)]
     [VendorMediaType(Resource = "analise-da-retificacao", Versions = [1])]
-    [ProducesResponseType(typeof(AnaliseDaRetificacaoResponse), StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest, Description = "If-Match malformado (uniplus.selecao.precondicao_malformada).")]
-    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
-    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden, Description = "Acesso impedido por inscrição no processo (uniplus.auth.impedido_por_inscricao_no_processo).")]
-    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound, Description = "Processo não encontrado.")]
-    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status406NotAcceptable, Description = "Versão de mídia não aceita.")]
-    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status412PreconditionFailed, Description = "A base não é mais a vigente (uniplus.selecao.precondicao_falhou).")]
-    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status413PayloadTooLarge, Description = DescricaoDoCorpoAcimaDoLimite)]
-    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status422UnprocessableEntity, Description = "Situação não permite a operação (uniplus.selecao.processo_seletivo.transicao_invalida).")]
-    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status428PreconditionRequired, Description = "If-Match obrigatório (uniplus.selecao.precondicao_requerida).")]
-    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status503ServiceUnavailable, Description = ErrosDasIntegracoesExternas.TituloGeoIndisponivel)]
+    [ProducesResponseType(typeof(AnaliseDaRetificacaoResponse), StatusCodes.Status200OK, Description = "A análise foi concluída. Confira as alterações e as pendências encontradas.")]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest, Description = "Não foi possível entender qual versão do processo está sendo vista. Recarregue a página e tente de novo.")]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized, Description = "É preciso entrar na conta para analisar a retificação.")]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden, Description = "Quem está inscrito neste processo não pode atuar nele. Peça a outra pessoa da equipe.")]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound, Description = "O processo não foi encontrado, ou a pessoa não tem permissão nele.")]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status406NotAcceptable, Description = "A versão pedida do formato da resposta não é aceita.")]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status412PreconditionFailed, Description = "Outra pessoa alterou o processo depois que ele foi aberto. Exporte de novo a versão atual e refaça a retificação.")]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status413PayloadTooLarge, Description = "O documento enviado é maior que o limite aceito.")]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status422UnprocessableEntity, Description = "O processo precisa estar publicado para ser retificado.")]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status428PreconditionRequired, Description = "Falta informar qual versão do processo está sendo vista. Exporte de novo a versão atual e tente de novo.")]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status503ServiceUnavailable, Description = "Não foi possível conferir os municípios e endereços agora. Tente de novo em alguns minutos.")]
     public async Task<IActionResult> Analisar(
         Guid id, [FromBody] AnalisarRetificacaoRequest request,
         [FromHeader(Name = "If-Match")] string? ifMatch, CancellationToken cancellationToken)

@@ -13,7 +13,7 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 /// Informado só quando o processo não tem fase do cronograma que colete inscrição, e então obrigatório.
 /// Quando há essa fase, o período vem do período dela e o valor informado é recusado.
 /// </param>
-/// <param name="PeriodoInscricaoFim">Idem <paramref name="PeriodoInscricaoInicio"/>.</param>
+/// <param name="PeriodoInscricaoFim">Obrigatório somente quando não há fase que receba inscrições; caso contrário, é recusado.</param>
 /// <param name="Ato">Tipo do ato a conferir, quando informado.</param>
 public sealed record AnalisarRetificacaoRequest(
     JsonElement Configuracao,
