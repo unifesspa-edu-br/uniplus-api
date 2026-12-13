@@ -66,7 +66,7 @@ public sealed class AtuacaoDoTipoDeBancaTests
         r.Error.Message.Should().Be(
             "O papel informado não é um dos aceitos. Papéis aceitos: Avalia o mérito; "
             + "Julga o recurso em 1ª instância; Importa as notas do INEP; Importa candidatos; "
-            + "Julga o recurso em 2ª instância.");
+            + "Julga o recurso em 2ª instância; Confere e pede reenvio.");
     }
 
     [Fact(DisplayName = "Tipo de decisão nulo, em branco ou desconhecido é recusado por posição, sem repetir o valor, e o repetido a partir da segunda ocorrência")]

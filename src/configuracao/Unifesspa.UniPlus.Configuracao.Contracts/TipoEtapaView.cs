@@ -38,7 +38,8 @@ public sealed record AvaliacaoDasEtapasView(
     bool AdmiteEliminacao,
     bool NotaDeOrigemNoEnem,
     bool ExigeCorrecaoIndependente,
-    IReadOnlyList<ConceitoAdmitidoView> ConceitosAdmitidos);
+    IReadOnlyList<ConceitoAdmitidoView> ConceitosAdmitidos,
+    bool AdmiteConferencia = false);
 
 /// <summary>Um tipo de conceito admitido pelo tipo de etapa; a natureza é o código declarado de <c>FormaDoConceito</c> (ADR-0176).</summary>
 public sealed record ConceitoAdmitidoView(string Codigo, string Nome, string Natureza);

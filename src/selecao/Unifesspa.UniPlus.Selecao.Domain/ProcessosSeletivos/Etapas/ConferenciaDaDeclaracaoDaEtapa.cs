@@ -47,7 +47,7 @@ public static class ConferenciaDaDeclaracaoDaEtapa
 
         TipoEtapaSnapshot tipo = identificacao.TipoEtapa;
         List<FieldError> erros = ValidarFormaBasica(identificacao.Nome, identificacao.Carater, identificacao.Ordem, avaliacao, itens);
-        erros.AddRange(CaraterDaEtapa.ValidarAdmitido(identificacao.Carater, tipo.AdmitePontuacao, tipo.AdmiteEliminacao, tipo.Nome));
+        erros.AddRange(CaraterDaEtapa.ValidarAdmitido(identificacao.Carater, tipo.AdmitePontuacao, tipo.AdmiteEliminacao, tipo.Nome, tipo.AdmiteConferencia));
         erros.AddRange(CoerenciaDaAvaliacaoDaEtapa.Validar(new AvaliacaoParaCoerencia(
             tipo.NotaDeOrigemNoEnem, avaliacao.FormaDeAvaliacao, avaliacao.RegraConsolidacao?.Codigo,
             avaliacao.PassoDoLancamento, DeclaraItens: itens?.Count > 0, DeclaraEscala: avaliacao.EscalaDeAtendimento?.Count > 0,

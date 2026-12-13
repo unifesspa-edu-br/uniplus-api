@@ -33,7 +33,7 @@ public sealed class CaraterDaEtapaTests
 
     [Theory(DisplayName = "O caráter ausente ou fora do enum é recusado")]
     [InlineData(null)]
-    [InlineData((CaraterEtapa)4)]
+    [InlineData((CaraterEtapa)5)]
     public void ValidarDeclarado_CaraterIndefinido_Recusa(CaraterEtapa? carater)
     {
         List<FieldError> erros = CaraterDaEtapa.ValidarDeclarado(carater, peso: null, notaMinima: null);

@@ -41,7 +41,7 @@ internal static class CamposDeContextoDoDocumento
         new("/etapas/*/publicacoesPrevistas/*", "atoCodigo", TiposDeAto, ["atoNome"]),
         new("/cronograma/fases/*/bancasRequeridas/*", "tipoBancaCodigo", TiposDeBanca, ["tipoBancaNome"]),
         new("/etapas/*/bancas/*", "tipoBancaCodigo", TiposDeBanca, ["tipoBancaNome"]),
-        new("/etapas/*", "tipoEtapaCodigo", TiposDeEtapa, ["tipoEtapaNome"]),
+        new("/etapas/*", "tipoEtapaCodigo", TiposDeEtapa, ["tipoEtapaNome", "admiteConferencia"]),
         new("/distribuicaoVagas/*", "ofertaCursoCodigo", OfertasDeCurso, ["cursoNome", "cursoGrau", "unidadeOfertanteNome", "cidadeDoLocalDeOferta", "regimeDeTurno", "turnos"]),
         new("/distribuicaoVagas/*/modalidades/*", "codigo", Modalidades, ["nome", "descricao"]),
         new("/atendimento/condicoes/*", "condicaoCodigo", CondicoesDeAtendimento, ["condicaoNome"]),

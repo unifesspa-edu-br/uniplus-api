@@ -50,7 +50,7 @@ public static class AtualizarTipoEtapaCommandHandler
     {
         AvaliacaoDasEtapasInput avaliacao = command.Avaliacao ?? AvaliacaoDasEtapasInput.Ausente;
         Result<CamposEditaveisDoTipoDeEtapa> campos = TipoEtapa.ValidarCamposEditaveis(
-            command.Nome, command.Descricao, avaliacao.AdmitePontuacao, avaliacao.AdmiteEliminacao, avaliacao.ExigeCorrecaoIndependente);
+            command.Nome, command.Descricao, avaliacao.AdmitePontuacao, avaliacao.AdmiteEliminacao, avaliacao.ExigeCorrecaoIndependente, avaliacao.AdmiteConferencia);
         Result<IReadOnlyList<TipoConceito>> admitidos = await ResolucaoDosConceitosAdmitidos
             .Resolver(avaliacao.ConceitosAdmitidos, conceitos, cancellationToken).ConfigureAwait(false);
         FieldError[] erros = CaminhoDaAvaliacao.Aplicar([.. campos.Errors, .. admitidos.Errors, .. ViolacoesDosConceitos(avaliacao, admitidos)]);
@@ -70,7 +70,7 @@ public static class AtualizarTipoEtapaCommandHandler
     {
         AvaliacaoDasEtapasInput avaliacao = command.Avaliacao ?? AvaliacaoDasEtapasInput.Ausente;
         Result atualizar = tipo.Atualizar(
-            command.Nome, command.Descricao, avaliacao.AdmitePontuacao, avaliacao.AdmiteEliminacao, avaliacao.ExigeCorrecaoIndependente);
+            command.Nome, command.Descricao, avaliacao.AdmitePontuacao, avaliacao.AdmiteEliminacao, avaliacao.ExigeCorrecaoIndependente, avaliacao.AdmiteConferencia);
         if (atualizar.IsFailure)
         {
             return Result.ValidationFailure(CaminhoDaAvaliacao.Aplicar(atualizar.Errors));

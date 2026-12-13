@@ -42,7 +42,7 @@ internal sealed class CenarioIdentidadeDasBancas(ProcessoSeletivoDbFixture fixtu
     internal static EtapaProcesso NovaEtapaDeTitulos() =>
         EtapaProcesso.Criar(ChaveLocal.Criar("etapa").Value!,
             new IdentificacaoDaEtapa("Prova de títulos", CaraterEtapa.Classificatoria,
-                TipoEtapaSnapshot.Criar(Guid.CreateVersion7(), "PROVA_TITULOS", "Prova de títulos", true, true, false).Value!, 1, null),
+                TipoEtapaSnapshot.Criar(Guid.CreateVersion7(), "PROVA_TITULOS", "Prova de títulos", true, true, false, false).Value!, 1, null),
             new DeclaracaoDaAvaliacaoDaEtapa(1m, null, null, null, null, null, null)).Value!;
 
     internal static ProcessoSeletivo NovoProcesso(string nome) => ProcessoSeletivo.Criar(

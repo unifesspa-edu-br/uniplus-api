@@ -16,13 +16,13 @@ internal static class CopiaDoTipoDeEtapa
     {
         ArgumentNullException.ThrowIfNull(tipo);
 
-        return TipoEtapaSnapshot.Criar(
+        return TipoEtapaSnapshot.CriarComCaracteristicas(
             tipo.Id,
             tipo.Codigo,
             tipo.Nome,
-            tipo.Avaliacao.AdmitePontuacao,
+            new(tipo.Avaliacao.AdmitePontuacao,
             tipo.Avaliacao.AdmiteEliminacao,
             tipo.Avaliacao.NotaDeOrigemNoEnem,
-            tipo.Avaliacao.ExigeCorrecaoIndependente);
+            tipo.Avaliacao.ExigeCorrecaoIndependente, tipo.Avaliacao.AdmiteConferencia));
     }
 }

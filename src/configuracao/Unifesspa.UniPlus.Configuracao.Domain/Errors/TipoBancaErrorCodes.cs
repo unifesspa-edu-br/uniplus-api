@@ -27,4 +27,5 @@ public static class TipoBancaErrorCodes
     public const string TipoDeDecisaoForaDoVocabulario = "TipoBanca.TipoDeDecisaoForaDoVocabulario";
     public const string TipoDeDecisaoRepetido = "TipoBanca.TipoDeDecisaoRepetido";
     public const string TiposDeDecisaoIncoerentesComOPapel = "TipoBanca.TiposDeDecisaoIncoerentesComOPapel";
+    public const string MarcaIncompativelComConferencia = "TipoBanca.MarcaIncompativelComConferencia";
 }

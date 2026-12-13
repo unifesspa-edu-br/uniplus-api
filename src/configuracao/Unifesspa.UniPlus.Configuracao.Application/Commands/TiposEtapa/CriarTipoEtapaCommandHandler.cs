@@ -36,7 +36,7 @@ public static class CriarTipoEtapaCommandHandler
         AvaliacaoDasEtapasInput avaliacao = command.Avaliacao ?? AvaliacaoDasEtapasInput.Ausente;
         Result<TipoEtapa> criar = TipoEtapa.Criar(
             command.Codigo, command.Nome, command.Descricao,
-            avaliacao.AdmitePontuacao, avaliacao.AdmiteEliminacao, avaliacao.ExigeCorrecaoIndependente);
+            avaliacao.AdmitePontuacao, avaliacao.AdmiteEliminacao, avaliacao.ExigeCorrecaoIndependente, avaliacao.AdmiteConferencia);
         Result<IReadOnlyList<TipoConceito>> admitidos = await ResolucaoDosConceitosAdmitidos
             .Resolver(avaliacao.ConceitosAdmitidos, conceitos, cancellationToken).ConfigureAwait(false);
         FieldError[] erros = CaminhoDaAvaliacao.Aplicar([.. criar.Errors, .. admitidos.Errors, .. ViolacoesDosConceitos(avaliacao, admitidos)]);

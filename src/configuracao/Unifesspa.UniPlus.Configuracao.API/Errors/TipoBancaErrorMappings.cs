@@ -92,5 +92,11 @@ internal static class TipoBancaErrorMappings
                 StatusCodes.Status422UnprocessableEntity,
                 "uniplus.configuracao.tipo_banca.tipos_de_decisao_incoerentes_com_o_papel",
                 "Só o tipo que avalia o mérito declara tipos de decisão, e declara ao menos um")),
+
+        new(TipoBancaErrorCodes.MarcaIncompativelComConferencia,
+            new DomainErrorMapping(
+                StatusCodes.Status422UnprocessableEntity,
+                "uniplus.configuracao.tipo_banca.marca_incompativel_com_conferencia",
+                "Uma opção da banca não é permitida para conferência")),
     ];
 }

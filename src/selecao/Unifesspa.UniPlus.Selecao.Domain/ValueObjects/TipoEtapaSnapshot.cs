@@ -21,19 +21,20 @@ public sealed record TipoEtapaSnapshot
     private TipoEtapaSnapshot() { }
 
     private TipoEtapaSnapshot(
-        Guid origemId, string codigo, string nome, bool admitePontuacao, bool admiteEliminacao, bool notaDeOrigemNoEnem, bool exigeCorrecaoIndependente)
+        Guid origemId, string codigo, string nome, CaracteristicasDoTipoDeEtapa caracteristicas)
     {
         OrigemId = origemId;
         Codigo = codigo;
         Nome = nome;
-        AdmitePontuacao = admitePontuacao;
-        AdmiteEliminacao = admiteEliminacao;
-        NotaDeOrigemNoEnem = notaDeOrigemNoEnem;
-        ExigeCorrecaoIndependente = exigeCorrecaoIndependente;
+        AdmitePontuacao = caracteristicas.AdmitePontuacao;
+        AdmiteEliminacao = caracteristicas.AdmiteEliminacao;
+        NotaDeOrigemNoEnem = caracteristicas.NotaDeOrigemNoEnem;
+        ExigeCorrecaoIndependente = caracteristicas.ExigeCorrecaoIndependente;
+        AdmiteConferencia = caracteristicas.AdmiteConferencia;
     }
 
     internal TipoEtapaSnapshot NovaCopia() => new(
-        OrigemId, Codigo, Nome, AdmitePontuacao, AdmiteEliminacao, NotaDeOrigemNoEnem, ExigeCorrecaoIndependente);
+        OrigemId, Codigo, Nome, Caracteristicas());
 
     /// <remarks>Usado apenas na construção; a identidade é persistida no próprio snapshot.</remarks>
     public Guid OrigemId { get; private set; }
@@ -45,6 +46,11 @@ public sealed record TipoEtapaSnapshot
 
     /// <summary>Se o tipo admitia etapa eliminatória quando foi congelado.</summary>
     public bool AdmiteEliminacao { get; private set; }
+
+    public bool AdmiteConferencia { get; private set; }
+
+    private CaracteristicasDoTipoDeEtapa Caracteristicas() => new(
+        AdmitePontuacao, AdmiteEliminacao, NotaDeOrigemNoEnem, ExigeCorrecaoIndependente, AdmiteConferencia);
 
     /// <summary>
     /// Se a nota das etapas do tipo vem do ENEM. Faz parte da identidade: muda só quando o
@@ -66,15 +72,18 @@ public sealed record TipoEtapaSnapshot
         bool admiteEliminacao,
         bool notaDeOrigemNoEnem,
         bool exigeCorrecaoIndependente = false)
-    {
-        DomainError? recusa = RecusaDaIdentidade(origemId, codigo, nome)
-            ?? RecusaDoCaraterAdmitido(admitePontuacao, admiteEliminacao, notaDeOrigemNoEnem, exigeCorrecaoIndependente);
-        if (recusa is not null)
-        {
-            return Result<TipoEtapaSnapshot>.Failure(recusa);
-        }
+        => CriarComCaracteristicas(origemId, codigo, nome, new(
+            admitePontuacao, admiteEliminacao, notaDeOrigemNoEnem, exigeCorrecaoIndependente, false));
 
-        return CriarComTextoCongelado(origemId, codigo, nome, admitePontuacao, admiteEliminacao, notaDeOrigemNoEnem, exigeCorrecaoIndependente);
+    public static Result<TipoEtapaSnapshot> CriarComCaracteristicas(
+        Guid origemId, string codigo, string nome, CaracteristicasDoTipoDeEtapa caracteristicas)
+    {
+        ArgumentNullException.ThrowIfNull(caracteristicas);
+        DomainError? recusa = RecusaDaIdentidade(origemId, codigo, nome)
+            ?? RecusaDoCaraterAdmitido(caracteristicas);
+        return recusa is not null
+            ? Result<TipoEtapaSnapshot>.Failure(recusa)
+            : CriarComTextoCongelado(origemId, codigo, nome, caracteristicas);
     }
 
     private static DomainError? RecusaDaIdentidade(Guid origemId, string codigo, string nome)
@@ -98,22 +107,14 @@ public sealed record TipoEtapaSnapshot
     /// ninguém a corrige). A cópia congelada carrega as mesmas garantias: sem elas, um envelope adulterado reporia uma
     /// etapa que nenhum tipo real admitiria.
     /// </summary>
-    private static DomainError? RecusaDoCaraterAdmitido(
-        bool admitePontuacao, bool admiteEliminacao, bool notaDeOrigemNoEnem, bool exigeCorrecaoIndependente) =>
-        RecusaDoTipoSemCaraterAdmitido(admitePontuacao, admiteEliminacao)
-        ?? RecusaDaNotaDeOrigemNoEnem(notaDeOrigemNoEnem, admitePontuacao, exigeCorrecaoIndependente);
+    private static DomainError? RecusaDoCaraterAdmitido(CaracteristicasDoTipoDeEtapa caracteristicas) =>
+        RecusaDoTipoSemCaraterAdmitido(caracteristicas)
+        ?? RecusaDaNotaDeOrigemNoEnem(caracteristicas.NotaDeOrigemNoEnem, caracteristicas.AdmitePontuacao, caracteristicas.ExigeCorrecaoIndependente);
 
-    private static DomainError? RecusaDoTipoSemCaraterAdmitido(bool admitePontuacao, bool admiteEliminacao)
-    {
-        if (admitePontuacao || admiteEliminacao)
-        {
-            return null;
-        }
-
-        return new(
-            "TipoEtapaSnapshot.SemCaraterAdmitido",
-            "A cópia congelada do tipo de etapa deve admitir compor a nota final, eliminar candidato, ou os dois.");
-    }
+    private static DomainError? RecusaDoTipoSemCaraterAdmitido(CaracteristicasDoTipoDeEtapa caracteristicas) =>
+        caracteristicas.AdmitePontuacao || caracteristicas.AdmiteEliminacao || caracteristicas.AdmiteConferencia
+            ? null
+            : new("TipoEtapaSnapshot.SemCaraterAdmitido", "A cópia congelada do tipo de etapa deve admitir compor a nota final, eliminar candidato, ou os dois.");
 
     private static DomainError? RecusaDaNotaDeOrigemNoEnem(bool notaDeOrigemNoEnem, bool admitePontuacao, bool exigeCorrecaoIndependente)
     {
@@ -158,22 +159,14 @@ public sealed record TipoEtapaSnapshot
     /// etapa como ausente mesmo com a regra e a etapa usando o "mesmo" código.
     /// </summary>
     private static Result<TipoEtapaSnapshot> CriarComTextoCongelado(
-        Guid origemId,
-        string codigo,
-        string nome,
-        bool admitePontuacao,
-        bool admiteEliminacao,
-        bool notaDeOrigemNoEnem,
-        bool exigeCorrecaoIndependente)
+        Guid origemId, string codigo, string nome, CaracteristicasDoTipoDeEtapa caracteristicas)
     {
         string? codigoCongelado = TextoCongelado.Normalizar(codigo);
         string? nomeCongelado = TextoCongelado.Normalizar(nome);
         DomainError? recusa = RecusaDoTextoCongelado(codigoCongelado, nomeCongelado);
-
         return recusa is not null
             ? Result<TipoEtapaSnapshot>.Failure(recusa)
-            : Result<TipoEtapaSnapshot>.Success(new TipoEtapaSnapshot(
-                origemId, codigoCongelado!, nomeCongelado!, admitePontuacao, admiteEliminacao, notaDeOrigemNoEnem, exigeCorrecaoIndependente));
+            : Result<TipoEtapaSnapshot>.Success(new TipoEtapaSnapshot(origemId, codigoCongelado!, nomeCongelado!, caracteristicas));
     }
 
     /// <summary>
@@ -204,10 +197,10 @@ public sealed record TipoEtapaSnapshot
     /// cadastro, que já as cumpre; uma recusa aqui é erro de programação, não dado de entrada,
     /// e por isso lança em vez de devolver <c>Result</c>.
     /// </remarks>
-    public TipoEtapaSnapshot ComSinalizadores(bool admitePontuacao, bool admiteEliminacao, bool exigeCorrecaoIndependente)
+    public TipoEtapaSnapshot ComSinalizadores(bool admitePontuacao, bool admiteEliminacao, bool exigeCorrecaoIndependente, bool admiteConferencia = false)
     {
-        Result<TipoEtapaSnapshot> relido = Criar(
-            OrigemId, Codigo, Nome, admitePontuacao, admiteEliminacao, NotaDeOrigemNoEnem, exigeCorrecaoIndependente);
+        Result<TipoEtapaSnapshot> relido = CriarComCaracteristicas(
+            OrigemId, Codigo, Nome, new(admitePontuacao, admiteEliminacao, NotaDeOrigemNoEnem, exigeCorrecaoIndependente, admiteConferencia));
         return relido.IsSuccess
             ? relido.Value!
             : throw new ArgumentException(relido.Error!.Message, nameof(admitePontuacao));

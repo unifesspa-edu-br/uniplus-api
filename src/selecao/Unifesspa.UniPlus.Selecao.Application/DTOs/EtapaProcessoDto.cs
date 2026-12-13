@@ -153,4 +153,4 @@ public sealed record ProdutoDaEtapaDto(Guid Id, string AtoCodigo, CodigoComRotul
 /// <param name="ExigeCorrecaoIndependente">
 /// Se as etapas do tipo são corrigidas por mais de um corretor, cada um independente dos outros, como congelado na etapa.
 /// </param>
-public sealed record TipoEtapaSnapshotDto(Guid OrigemId, string Codigo, string Nome, bool NotaDeOrigemNoEnem, bool ExigeCorrecaoIndependente);
+public sealed record TipoEtapaSnapshotDto(Guid OrigemId, string Codigo, string Nome, bool NotaDeOrigemNoEnem, bool ExigeCorrecaoIndependente, bool AdmiteConferencia = false);

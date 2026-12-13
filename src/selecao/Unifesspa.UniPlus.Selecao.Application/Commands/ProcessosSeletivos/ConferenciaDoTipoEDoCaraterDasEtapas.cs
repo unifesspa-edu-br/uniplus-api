@@ -61,7 +61,7 @@ internal sealed class ConferenciaDoTipoEDoCaraterDasEtapas(ITipoEtapaReader tipo
         }
 
         return (etapa with { TipoLido = tipo },
-            RecusasDoCarater(etapa.Carater!.Value, tipo.Avaliacao.AdmitePontuacao, tipo.Avaliacao.AdmiteEliminacao, tipo.Nome, indice));
+            RecusasDoCarater(etapa.Carater!.Value, tipo.Avaliacao.AdmitePontuacao, tipo.Avaliacao.AdmiteEliminacao, tipo.Nome, indice, tipo.Avaliacao.AdmiteConferencia));
     }
 
     // Vínculo inalterado e tipo desde então desativado: recusar puniria quem só quer corrigir o caráter
@@ -69,12 +69,12 @@ internal sealed class ConferenciaDoTipoEDoCaraterDasEtapas(ITipoEtapaReader tipo
     private static IReadOnlyList<FieldError> ErrosContraOTipoCongelado(EtapaConferida etapa, int indice)
     {
         TipoEtapaSnapshot congelado = etapa.Existente!.TipoEtapa;
-        return RecusasDoCarater(etapa.Carater!.Value, congelado.AdmitePontuacao, congelado.AdmiteEliminacao, congelado.Nome, indice);
+        return RecusasDoCarater(etapa.Carater!.Value, congelado.AdmitePontuacao, congelado.AdmiteEliminacao, congelado.Nome, indice, congelado.AdmiteConferencia);
     }
 
     private static IReadOnlyList<FieldError> RecusasDoCarater(
-        CaraterEtapa carater, bool admitePontuacao, bool admiteEliminacao, string nomeDoTipo, int indice) =>
-        EscritaDasEtapasDoProcesso.ComIndice(CaraterDaEtapa.ValidarAdmitido(carater, admitePontuacao, admiteEliminacao, nomeDoTipo), indice);
+        CaraterEtapa carater, bool admitePontuacao, bool admiteEliminacao, string nomeDoTipo, int indice, bool admiteConferencia) =>
+        EscritaDasEtapasDoProcesso.ComIndice(CaraterDaEtapa.ValidarAdmitido(carater, admitePontuacao, admiteEliminacao, nomeDoTipo, admiteConferencia), indice);
 
     private static FieldError RecusaDoTipoInativo(EtapaProcessoInput etapa, int indice) =>
         new($"etapas[{indice}].tipoEtapaOrigemId", RecusaDoTipoDeEtapa.NaoEncontradoOuInativo(etapa.TipoEtapaOrigemId.ToString()));

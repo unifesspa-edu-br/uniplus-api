@@ -60,6 +60,7 @@ public sealed class TipoEtapa : EntityBase, IAuditableEntity
     // caráter ou o vínculo dela.
     public bool AdmitePontuacao { get; private set; }
     public bool AdmiteEliminacao { get; private set; }
+    public bool AdmiteConferencia { get; private set; }
 
     // Diz que a nota das etapas deste tipo vem do ENEM, e não de banca: é o que o Seleção
     // consulta para compor essa nota, em vez de reconhecer o tipo por um código escrito no
@@ -108,18 +109,18 @@ public sealed class TipoEtapa : EntityBase, IAuditableEntity
     /// nasceria declarando que não compõe nota sem ninguém ter dito isso.
     /// </remarks>
     public static Result<CamposEditaveisDoTipoDeEtapa> ValidarCamposEditaveis(
-        string? nome, string? descricao, bool? admitePontuacao, bool? admiteEliminacao, bool? exigeCorrecaoIndependente)
+        string? nome, string? descricao, bool? admitePontuacao, bool? admiteEliminacao, bool? exigeCorrecaoIndependente, bool admiteConferencia = false)
     {
         List<FieldError> erros = [];
         string? nomeNormalizado = CampoNome.Obrigatorio(nome, "nome", TipoEtapaErrorCodes.NomeObrigatorio, erros);
         string? descricaoNormalizada = CampoDescricao.Opcional(descricao, "descricao", erros);
-        erros.AddRange(ViolacoesDoCarater(admitePontuacao, admiteEliminacao));
+        erros.AddRange(ViolacoesDoCarater(admitePontuacao, admiteEliminacao, admiteConferencia));
         erros.AddRange(ViolacoesDaCorrecaoIndependente(exigeCorrecaoIndependente));
 
         return erros.Count > 0
             ? Result<CamposEditaveisDoTipoDeEtapa>.ValidationFailure(erros)
             : Result<CamposEditaveisDoTipoDeEtapa>.Success(new CamposEditaveisDoTipoDeEtapa(
-                nomeNormalizado!, descricaoNormalizada, admitePontuacao!.Value, admiteEliminacao!.Value, exigeCorrecaoIndependente!.Value));
+                nomeNormalizado!, descricaoNormalizada, admitePontuacao!.Value, admiteEliminacao!.Value, exigeCorrecaoIndependente!.Value, admiteConferencia));
     }
 
     /// <summary>
@@ -135,8 +136,8 @@ public sealed class TipoEtapa : EntityBase, IAuditableEntity
             : [];
     }
 
-    private static FieldError[] ViolacoesDoCarater(bool? admitePontuacao, bool? admiteEliminacao) =>
-        [.. SinalizadoresAusentes(admitePontuacao, admiteEliminacao), .. TipoSemCarater(admitePontuacao, admiteEliminacao)];
+    private static FieldError[] ViolacoesDoCarater(bool? admitePontuacao, bool? admiteEliminacao, bool admiteConferencia) =>
+        [.. SinalizadoresAusentes(admitePontuacao, admiteEliminacao), .. TipoSemCarater(admitePontuacao, admiteEliminacao, admiteConferencia)];
 
     private static IEnumerable<FieldError> SinalizadoresAusentes(bool? admitePontuacao, bool? admiteEliminacao)
     {
@@ -153,9 +154,9 @@ public sealed class TipoEtapa : EntityBase, IAuditableEntity
 
     // Um tipo que não compõe nota nem elimina não configura etapa nenhuma: toda etapa
     // do certame declara um caráter, e nenhum caráter sobraria para escolher.
-    private static IEnumerable<FieldError> TipoSemCarater(bool? admitePontuacao, bool? admiteEliminacao)
+    private static IEnumerable<FieldError> TipoSemCarater(bool? admitePontuacao, bool? admiteEliminacao, bool admiteConferencia)
     {
-        if (admitePontuacao == false && admiteEliminacao == false)
+        if (admitePontuacao == false && admiteEliminacao == false && !admiteConferencia)
         {
             yield return Violacao("admitePontuacao", TipoEtapaErrorCodes.SemCaraterAdmitido, "O tipo de etapa deve admitir compor a nota final, eliminar candidato, ou os dois.");
         }
@@ -177,11 +178,11 @@ public sealed class TipoEtapa : EntityBase, IAuditableEntity
     /// handler.
     /// </summary>
     public static Result<TipoEtapa> Criar(
-        string? codigo, string? nome, string? descricao, bool? admitePontuacao, bool? admiteEliminacao, bool? exigeCorrecaoIndependente)
+        string? codigo, string? nome, string? descricao, bool? admitePontuacao, bool? admiteEliminacao, bool? exigeCorrecaoIndependente, bool admiteConferencia = false)
     {
         Result<string> codigoResult = ValidarCodigo(codigo);
         Result<CamposEditaveisDoTipoDeEtapa> camposResult =
-            ValidarCamposEditaveis(nome, descricao, admitePontuacao, admiteEliminacao, exigeCorrecaoIndependente);
+            ValidarCamposEditaveis(nome, descricao, admitePontuacao, admiteEliminacao, exigeCorrecaoIndependente, admiteConferencia);
         FieldError[] erros = [.. codigoResult.Errors, .. camposResult.Errors];
 
         return erros.Length > 0
@@ -202,6 +203,7 @@ public sealed class TipoEtapa : EntityBase, IAuditableEntity
         Descricao = campos.Descricao;
         AdmitePontuacao = campos.AdmitePontuacao;
         AdmiteEliminacao = campos.AdmiteEliminacao;
+        AdmiteConferencia = campos.AdmiteConferencia;
         ExigeCorrecaoIndependente = campos.ExigeCorrecaoIndependente;
     }
 
@@ -210,10 +212,10 @@ public sealed class TipoEtapa : EntityBase, IAuditableEntity
     /// Acumula as violações dos campos com as que dependem do próprio tipo.
     /// </summary>
     public Result Atualizar(
-        string? nome, string? descricao, bool? admitePontuacao, bool? admiteEliminacao, bool? exigeCorrecaoIndependente)
+        string? nome, string? descricao, bool? admitePontuacao, bool? admiteEliminacao, bool? exigeCorrecaoIndependente, bool admiteConferencia = false)
     {
         Result<CamposEditaveisDoTipoDeEtapa> campos =
-            ValidarCamposEditaveis(nome, descricao, admitePontuacao, admiteEliminacao, exigeCorrecaoIndependente);
+            ValidarCamposEditaveis(nome, descricao, admitePontuacao, admiteEliminacao, exigeCorrecaoIndependente, admiteConferencia);
         FieldError[] erros = [.. campos.Errors, .. ViolacoesDaOrigemDaNota(admitePontuacao, exigeCorrecaoIndependente)];
         if (erros.Length > 0)
         {

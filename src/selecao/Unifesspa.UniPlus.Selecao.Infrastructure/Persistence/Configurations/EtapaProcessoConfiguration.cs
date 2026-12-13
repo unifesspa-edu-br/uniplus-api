@@ -71,6 +71,8 @@ public sealed class EtapaProcessoConfiguration : IEntityTypeConfiguration<EtapaP
             tipo.Property(x => x.Nome).HasComment("Nome do tipo de etapa copiado na definição.").HasColumnName("tipo_etapa_nome").HasMaxLength(200).IsRequired();
             tipo.Property(x => x.AdmitePontuacao).HasComment("Indica se o tipo de etapa admite pontuação, conforme a definição copiada.").HasColumnName("tipo_etapa_admite_pontuacao").IsRequired();
             tipo.Property(x => x.AdmiteEliminacao).HasComment("Indica se o tipo de etapa admite eliminação, conforme a definição copiada.").HasColumnName("tipo_etapa_admite_eliminacao").IsRequired();
+            tipo.Property(x => x.AdmiteConferencia).HasColumnName("tipo_etapa_admite_conferencia")
+                .IsRequired().HasDefaultValue(false).HasComment("Indica se o tipo copiado admite conferência.");
             tipo.Property(x => x.NotaDeOrigemNoEnem)
                 .HasColumnName("tipo_etapa_nota_de_origem_no_enem")
                 .IsRequired()

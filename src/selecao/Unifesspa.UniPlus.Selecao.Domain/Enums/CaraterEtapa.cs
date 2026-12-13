@@ -27,4 +27,7 @@ public enum CaraterEtapa
         "Classificatória e eliminatória",
         Descricao = "A nota da etapa entra na nota final e, além disso, pode eliminar o candidato.")]
     Ambas = 3,
+
+    [CodigoDeContrato("CONFERENCIA", "Conferência", Descricao = "A etapa confere informações sem pontuar ou eliminar.")]
+    Conferencia = 4,
 }

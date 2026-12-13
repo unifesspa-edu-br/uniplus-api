@@ -61,5 +61,5 @@ internal sealed class TipoEtapaReader : ITipoEtapaReader
             new AvaliacaoDasEtapasView(
                 tipo.AdmitePontuacao, tipo.AdmiteEliminacao, tipo.NotaDeOrigemNoEnem, tipo.ExigeCorrecaoIndependente,
                 [.. tipo.ConceitosAdmitidos.Select(conceito => new ConceitoAdmitidoView(
-                    conceito.Codigo, conceito.Nome, conceito.Natureza.Codigo()))]));
+                    conceito.Codigo, conceito.Nome, conceito.Natureza.Codigo()))], tipo.AdmiteConferencia));
 }

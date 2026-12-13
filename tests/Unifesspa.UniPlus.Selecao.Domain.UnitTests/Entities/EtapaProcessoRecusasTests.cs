@@ -165,7 +165,7 @@ public sealed class EtapaProcessoRecusasTests
     [InlineData(CaraterEtapa.Ambas, false)]
     [InlineData(CaraterEtapa.Eliminatoria, true)]
     [InlineData(null, false)]
-    [InlineData((CaraterEtapa)4, false)]
+    [InlineData((CaraterEtapa)5, false)]
     public void ValidarFormaBasica_PesoPorCarater_RecusaSoNaEliminatoria(CaraterEtapa? carater, bool recusa)
     {
         List<FieldError> erros = FormaBasica(carater, peso: 2m);
@@ -178,7 +178,7 @@ public sealed class EtapaProcessoRecusasTests
     [InlineData(CaraterEtapa.Ambas, false)]
     [InlineData(CaraterEtapa.Eliminatoria, false)]
     [InlineData(null, false)]
-    [InlineData((CaraterEtapa)4, false)]
+    [InlineData((CaraterEtapa)5, false)]
     public void ValidarFormaBasica_NotaMinimaPorCarater_RecusaSoNaClassificatoria(CaraterEtapa? carater, bool recusa)
     {
         List<FieldError> erros = FormaBasica(carater, notaMinima: 5m);
@@ -188,7 +188,7 @@ public sealed class EtapaProcessoRecusasTests
 
     [Theory(DisplayName = "Peso e nota mínima juntos em caráter indefinido recusam só o caráter")]
     [InlineData(null)]
-    [InlineData((CaraterEtapa)4)]
+    [InlineData((CaraterEtapa)5)]
     public void ValidarFormaBasica_CaraterIndefinidoComPesoENotaMinima_RecusaSoOCarater(CaraterEtapa? carater)
     {
         List<FieldError> erros = FormaBasica(carater, peso: 2m, notaMinima: 5m);

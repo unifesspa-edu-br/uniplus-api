@@ -81,6 +81,7 @@ public sealed record AtuacaoDoTipoDeBanca
         List<FieldError> erros = [];
         PapelDaBanca? papel = LerPapel(declaracao.Papel, erros);
         erros.AddRange(ErrosDasMarcas(declaracao));
+        erros.AddRange(MarcasDaConferencia.Recusas(papel, declaracao));
         erros.AddRange(ErrosDaListaDeTipos(declaracao.TiposDeDecisaoJulgados, papel));
 
         return erros.Count > 0
