@@ -23,7 +23,7 @@ internal static class ConferenciaDasPartesNovasNoCronograma
         OrdemDaConfiguracao.Etapas(etapas).SelectMany((etapa, posicao) =>
         {
             EtapaProcesso? publicada = andamento.EtapasDaBase.FirstOrDefault(e => e.Chave.Valor == etapa.Chave.Valor);
-            FaseCronograma? fase = FaseDaBaseDaEtapa(etapa, andamento);
+            FaseCronograma? fase = andamento.FasesDaBase.FaseDaEtapa(etapa);
             return publicada is null || fase is null || andamento.Da(fase) != AndamentoDaFase.Concluida ? [] :
                 etapa.Bancas.Select((banca, indice) => (banca, indice))
                     .Where(par => !publicada.Bancas.Any(b => b.Chave.Valor == par.banca.Chave.Valor))
@@ -58,7 +58,7 @@ internal static class ConferenciaDasPartesNovasNoCronograma
 
     private static FieldError? RecusaDaEtapa(EtapaProcesso etapa, int posicao, AndamentoDasFases andamento)
     {
-        FaseCronograma? fase = FaseDaBaseDaEtapa(etapa, andamento);
+        FaseCronograma? fase = andamento.FasesDaBase.FaseDaEtapa(etapa);
         string? mensagem = fase is null ? null : andamento.Da(fase) switch
         {
             AndamentoDaFase.Concluida => "A etapa nova não pode entrar numa fase que já terminou.",
@@ -67,9 +67,6 @@ internal static class ConferenciaDasPartesNovasNoCronograma
         };
         return mensagem is null ? null : Recusa($"etapas[{posicao}].faseCodigo", RetificacaoErrorCodes.EtapaNovaEmFaseIniciada, mensagem);
     }
-
-    private static FaseCronograma? FaseDaBaseDaEtapa(EtapaProcesso etapa, AndamentoDasFases andamento) =>
-        andamento.FasesDaBase.FirstOrDefault(fase => string.Equals(fase.Codigo, etapa.FaseCodigo, StringComparison.Ordinal));
 
     private static FieldError Recusa(string campo, string codigo, string mensagem) => new(campo, new DomainError(codigo, mensagem));
 }

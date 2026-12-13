@@ -37,7 +37,8 @@ internal static class JulgadorasIndeterminadas
     /// </summary>
     internal static bool BancasDaFaseDaEtapaIncertas(CronogramaDoProcesso cronograma, EtapaDeclarada etapa) =>
         FaseDaEtapaPodeTerSidoRecusada(cronograma, etapa)
-        || cronograma.Fases.Any(fase => TemOCodigoDaFase(fase, etapa) && fase.ParteRecusadaEm(FaseDeclarada.ListaDasBancasRequeridas));
+        || (etapa.FaseCodigo is { } codigo
+            && cronograma.FasesDeCodigo(codigo).Any(fase => fase.ParteRecusadaEm(FaseDeclarada.ListaDasBancasRequeridas)));
 
     private static bool FaseComParteRecusada(FaseDeclarada fase) =>
         fase.ParteRecusadaEm(FaseDeclarada.ListaDasBancasRequeridas)
@@ -62,9 +63,6 @@ internal static class JulgadorasIndeterminadas
 
     private static bool FaseDaEtapaPodeTerSidoRecusada(CronogramaDoProcesso cronograma, EtapaDeclarada etapa) =>
         cronograma.TemParteRecusadaNaListaDeFases
-        && etapa.FaseCodigo is not null
-        && !cronograma.Fases.Any(fase => TemOCodigoDaFase(fase, etapa));
-
-    private static bool TemOCodigoDaFase(FaseDeclarada fase, EtapaDeclarada etapa) =>
-        string.Equals(fase.Codigo, etapa.FaseCodigo, StringComparison.Ordinal);
+        && etapa.FaseCodigo is { } codigo
+        && !cronograma.TemFaseDeCodigo(codigo);
 }

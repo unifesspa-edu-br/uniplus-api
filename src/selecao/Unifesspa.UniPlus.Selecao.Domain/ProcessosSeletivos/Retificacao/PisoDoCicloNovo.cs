@@ -1,6 +1,7 @@
 namespace Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Retificacao;
 
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.FasesEEtapas;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 /// <summary>
@@ -23,16 +24,19 @@ internal static class PisoDoCicloNovo
     {
         HashSet<Guid> fasesAtingidas = FasesAtingidas(fasesDaBase, fasesNovas);
         HashSet<Guid> etapasAtingidas = EtapasAtingidas(fasesDaBase, etapasDaBase, etapasNovas, fasesAtingidas);
-        IEnumerable<IdentidadeDoItemDoEdital> produtosAtingidos =
-        [
-            .. fasesDaBase.Where(fase => fasesAtingidas.Contains(fase.TipoFaseOrigemId))
-                .SelectMany(static fase => fase.Produtos.Select(produto => IdentidadeDoItemDoEdital.DaFase(fase, produto))),
-            .. etapasDaBase.Where(etapa => etapasAtingidas.Contains(etapa.Id))
-                .SelectMany(static etapa => etapa.Produtos.Select(produto => IdentidadeDoItemDoEdital.DaEtapa(etapa, produto))),
-        ];
-
-        return produtosAtingidos.Where(preliminaresAbertos.Contains);
+        return ProdutosDosItensAtingidos(fasesDaBase, etapasDaBase, fasesAtingidas, etapasAtingidas)
+            .Where(preliminaresAbertos.Contains);
     }
+
+    private static IEnumerable<IdentidadeDoItemDoEdital> ProdutosDosItensAtingidos(
+        IReadOnlyCollection<FaseCronograma> fases, IReadOnlyCollection<EtapaProcesso> etapas,
+        HashSet<Guid> fasesAtingidas, HashSet<Guid> etapasAtingidas) =>
+    [
+        .. fases.Where(fase => fasesAtingidas.Contains(fase.TipoFaseOrigemId))
+            .SelectMany(static fase => fase.Produtos.Select(produto => IdentidadeDoItemDoEdital.DaFase(fase, produto))),
+        .. etapas.Where(etapa => etapasAtingidas.Contains(etapa.Id))
+            .SelectMany(static etapa => etapa.Produtos.Select(produto => IdentidadeDoItemDoEdital.DaEtapa(etapa, produto))),
+    ];
 
     private static HashSet<Guid> FasesAtingidas(IReadOnlyCollection<FaseCronograma> fasesDaBase, IReadOnlyCollection<FaseCronograma> fasesNovas)
     {
@@ -98,6 +102,6 @@ internal static class PisoDoCicloNovo
     }
 
     private static bool EstaNaFaseAtingida(EtapaProcesso etapa, IReadOnlyCollection<FaseCronograma> fasesDaBase, HashSet<Guid> fasesAtingidas) =>
-        fasesDaBase.FirstOrDefault(fase => string.Equals(fase.Codigo, etapa.FaseCodigo, StringComparison.Ordinal)) is { } fase
+        fasesDaBase.FaseDaEtapa(etapa) is { } fase
         && fasesAtingidas.Contains(fase.TipoFaseOrigemId);
 }
