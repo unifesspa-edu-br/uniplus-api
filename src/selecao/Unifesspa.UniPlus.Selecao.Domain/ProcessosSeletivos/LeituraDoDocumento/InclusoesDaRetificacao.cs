@@ -11,6 +11,8 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 public sealed record InclusoesLidas(
     IReadOnlyList<FaseCronograma> Fases, IReadOnlyList<EtapaProcesso> Etapas, OrigemNoDocumento Origem)
 {
+    public BancasIncluidasLidas? BancasIncluidas { get; init; }
+
     public IReadOnlyList<MotivoEscolhidoComOrigem> Motivos { get; init; } = [];
 
     public IReadOnlyList<int> PosicoesDosMotivosAdotados { get; init; } = [];

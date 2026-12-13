@@ -90,7 +90,13 @@ internal static class CodigosCitadosNoDocumento
         PartesNovasDaRetificacao novas = PartesNovasDaRetificacao.De(declaracoes, configuracao);
         DeclaracoesDoDocumento partes = new(new(null, null, null, null, null, null, null), novas.Fases) { Etapas = novas.Etapas };
         CodigosCitadosPorCadastro citados = Unir(DaIdentificacaoEDasFases(partes), CodigosCitadosNaAvaliacao.Em(partes), CodigosCitadosNasVagasENasExigencias.Em(partes));
-        return (mudamAsExigencias ? Unir(citados, NasExigencias(declaracoes)) : citados) with { Motivos = MotivosEm(declaracoes with { MotivosDeDecisao = novas.MotivosDe(declaracoes) }) };
+        BancaNoDocumento[] bancas = [.. novas.FasesComBancasNovas.SelectMany(f => f.Bancas), .. novas.EtapasComBancasNovas.SelectMany(e => e.Bancas)];
+        return (mudamAsExigencias ? Unir(citados, NasExigencias(declaracoes)) : citados) with
+        {
+            Motivos = MotivosEm(declaracoes with { MotivosDeDecisao = novas.MotivosDe(declaracoes) }),
+            TiposDeBanca = CodigosDistintos.De([.. citados.TiposDeBanca, .. bancas.Select(b => b.TipoBancaCodigo)]),
+            CategoriasDeDocumento = CodigosDistintos.De([.. citados.CategoriasDeDocumento, .. bancas.SelectMany(b => b.CategoriasDocumentoCodigos)]),
+        };
     }
 
     private static CodigosCitadosPorCadastro Unir(CodigosCitadosPorCadastro partes, CodigosCitadosPorCadastro exigencias) => partes with
