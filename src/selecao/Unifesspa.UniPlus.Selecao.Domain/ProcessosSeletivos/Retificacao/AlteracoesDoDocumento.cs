@@ -31,9 +31,9 @@ public sealed record AlteracoesDoDocumento(IReadOnlyList<AlteracoesDoDocumento.A
     /// <summary>Indica se a manifestação de interesse mudou.</summary>
     public bool MudaAManifestacao => Itens.Any(static item => item.Bloco == "/manifestacaoDeInteresse");
 
-    /// <summary>Indica se foram incluídas fases ou etapas.</summary>
-    public bool IncluemPartes => Itens.Any(static item => item.Bloco is "/cronograma/fases" or "/etapas"
-        && item.Chave is not null && item.Campo is null && item.Tipo == TipoDaAlteracao.ParteIncluida);
+    /// <summary>Indica se foram incluídas fases, etapas ou bancas.</summary>
+    public bool IncluemPartes => Itens.Any(static item => AlteracoesAceitasNaRetificacao.ParteIncluida(item)
+        || AlteracoesAceitasNaRetificacao.BancaIncluida(item));
 
     /// <summary>As chaves das exigências incluídas ou retiradas.</summary>
     public HashSet<string> ChavesDasExigencias(TipoDaAlteracao tipo) =>

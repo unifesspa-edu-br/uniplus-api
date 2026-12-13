@@ -29,6 +29,7 @@ public static class AlteracoesAceitasNaRetificacao
         || alteracao.Bloco == "/motivosDeDecisao"
         || (manifestacaoPublicada is null && alteracao.Ponteiro == "/manifestacaoDeInteresse")
         || ParteIncluida(alteracao)
+        || BancaIncluida(alteracao)
         || ParteDaExigencia(alteracao)
         || alteracao.Ponteiro.StartsWith(AlteracoesDoDocumento.PonteiroDasRegrasDeComprovacao + "/", StringComparison.Ordinal)
         || alteracao.Ponteiro == AlteracoesDoDocumento.PonteiroDasRegrasDeComprovacao;
@@ -37,9 +38,18 @@ public static class AlteracoesAceitasNaRetificacao
         alteracao.Chave is not null && alteracao.Bloco is BlocoDasFases or BlocoDasEtapas
         && alteracao.Campo is Inicio or Fim;
 
-    private static bool ParteIncluida(AlteracoesDoDocumento.Alteracao alteracao) =>
+    internal static bool ParteIncluida(AlteracoesDoDocumento.Alteracao alteracao) =>
         alteracao.Bloco is BlocoDasFases or BlocoDasEtapas && alteracao.Chave is not null
         && alteracao.Campo is null && alteracao.Tipo == TipoDaAlteracao.ParteIncluida;
+
+    /// <summary>Indica a inclusão de banca em fase ou etapa existente.</summary>
+    public static bool BancaIncluida(AlteracoesDoDocumento.Alteracao alteracao)
+    {
+        ArgumentNullException.ThrowIfNull(alteracao);
+        return alteracao.Chave is not null && alteracao.Tipo == TipoDaAlteracao.ParteIncluida
+            && ((alteracao.Bloco == BlocoDasFases && alteracao.Campo == "bancasRequeridas")
+                || (alteracao.Bloco == BlocoDasEtapas && alteracao.Campo == "bancas"));
+    }
 
     private static bool DentroDeParteIncluida(AlteracoesDoDocumento.Alteracao alteracao, AlteracoesDoDocumento alteracoes) =>
         alteracoes.Itens.Any(incluida => ParteIncluida(incluida)
