@@ -10,16 +10,20 @@ using Unifesspa.UniPlus.Configuracao.Contracts;
 /// por chave: duas etapas que requerem a mesma banca, ou que abrem janela recursal sob a mesma regra, são
 /// o caso comum, e cada releitura aconteceria com o <c>SELECT ... FOR UPDATE</c> do processo na mão.
 /// </summary>
-internal sealed class CadastrosDasEtapas(
+public sealed class CadastrosDasEtapas(
     ITipoEtapaReader tipoEtapaReader,
     ITipoBancaReader tipoBancaReader,
+    IModalidadeReader modalidadeReader,
     IRegraCatalogoReader regraCatalogoReader)
 {
     public ITipoEtapaReader TiposDeEtapa { get; } = tipoEtapaReader;
 
-    public LeituraMemoizada<Guid, TipoBancaView> TiposDeBanca { get; } =
+    /// <summary>As modalidades da convocação das bancas, lidas uma vez por gravação antes de declarar as bancas das etapas.</summary>
+    internal ModalidadesDaConvocacaoLidas ModalidadesDaConvocacao { get; } = new(modalidadeReader);
+
+    internal LeituraMemoizada<Guid, TipoBancaView> TiposDeBanca { get; } =
         new((tipoBancaId, cancellationToken) => tipoBancaReader.ObterPorIdAsync(tipoBancaId, cancellationToken));
 
-    public LeituraMemoizada<(string Codigo, string Versao), RegraCatalogo> Regras { get; } =
+    internal LeituraMemoizada<(string Codigo, string Versao), RegraCatalogo> Regras { get; } =
         new((regra, cancellationToken) => regraCatalogoReader.ObterAsync(regra.Codigo, regra.Versao, cancellationToken));
 }

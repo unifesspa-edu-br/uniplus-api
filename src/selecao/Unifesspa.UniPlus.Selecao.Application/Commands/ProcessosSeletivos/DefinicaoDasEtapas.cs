@@ -21,7 +21,7 @@ using Unifesspa.UniPlus.Publicacoes.Contracts;
 /// </summary>
 public sealed class DefinicaoDasEtapas(
     ITipoEtapaReader tipoEtapaReader,
-    ITipoBancaReader tipoBancaReader,
+    LeitoresDasBancas leitoresDasBancas,
     IRegraCatalogoReader regraCatalogoReader,
     ITipoAtoPublicadoReader tipoAtoPublicadoReader,
     IProcessoSeletivoRepository processoSeletivoRepository,
@@ -51,11 +51,14 @@ public sealed class DefinicaoDasEtapas(
         new(
             processo,
             command,
-            new CadastrosDasEtapas(tipoEtapaReader, tipoBancaReader, regraCatalogoReader),
+            new CadastrosDasEtapas(tipoEtapaReader, leitoresDasBancas, regraCatalogoReader),
             new AtosConsultadosNaEdicao(tipoAtoPublicadoReader, processoSeletivoRepository, registroCodecs, command.ProcessoSeletivoId, hoje));
 
     private static async Task<Result> SubstituirAsync(EdicaoDasEtapas edicao, CancellationToken cancellationToken)
     {
+        await edicao.Cadastros.ModalidadesDaConvocacao
+            .LerAsync(edicao.Command.Etapas.SelectMany(static etapa => etapa.Bancas).Select(static banca => banca.ModalidadesDaConvocacao), cancellationToken)
+            .ConfigureAwait(false);
         Result<List<EtapaConferida>> conferidas = await ConferirContraOsCadastrosAsync(edicao, cancellationToken).ConfigureAwait(false);
         return conferidas.IsFailure
             ? Result.ValidationFailure(conferidas.Errors)
@@ -118,7 +121,7 @@ public sealed class DefinicaoDasEtapas(
     private static DeclaracaoDosFilhosDasEtapas DeclaracaoDosFilhos(EdicaoDasEtapas edicao, List<EtapaProcesso> etapas) =>
         new(
             new DeclaracaoDosProdutosDaEtapa(edicao.Atos),
-            new DeclaracaoDasBancasDaEtapa(edicao.Cadastros.TiposDeBanca, ChavesDasBancasNaEdicao.DasEtapas(edicao.Processo, edicao.Command.Etapas)),
+            new DeclaracaoDasBancasDaEtapa(edicao.Cadastros.TiposDeBanca, edicao.Cadastros.ModalidadesDaConvocacao, ChavesDasBancasNaEdicao.DasEtapas(edicao.Processo, edicao.Command.Etapas)),
             new DeclaracaoDosRecursosDaEtapa(edicao.Atos, edicao.Cadastros.Regras, etapas.Exists(static e => e.DeclaraNotaDoEnem)));
 
     private sealed record EdicaoDasEtapas(

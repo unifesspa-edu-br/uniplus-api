@@ -69,13 +69,22 @@ internal static class CodigosCitadosNoDocumento
     {
         CodigosDaColetaCitados coleta = CodigosCitadosNaColeta.Em(declaracoes);
 
-        return Unir(DaIdentificacaoEDasFases(declaracoes), CodigosCitadosNaAvaliacao.Em(declaracoes), CodigosCitadosNasVagasENasExigencias.Em(declaracoes)) with
+        CodigosCitadosPorCadastro unidos = Unir(DaIdentificacaoEDasFases(declaracoes), CodigosCitadosNaAvaliacao.Em(declaracoes), CodigosCitadosNasVagasENasExigencias.Em(declaracoes));
+
+        return unidos with
         {
+            Modalidades = CodigosDistintos.De([.. unidos.Modalidades, .. ModalidadesDasBancas(declaracoes)]),
             Motivos = MotivosEm(declaracoes),
             DadosDoCandidato = coleta.DadosDoCandidato,
             VersoesDeTermo = coleta.VersoesDeTermo,
         };
     }
+
+    // As bancas das fases e das etapas citam modalidades da convocação no mesmo cadastro das vagas, e cada código vale uma vez.
+    private static IEnumerable<string> ModalidadesDasBancas(DeclaracoesDoDocumento declaracoes) =>
+        declaracoes.Fases.SelectMany(static fase => fase.Bancas)
+            .Concat(declaracoes.Etapas.SelectMany(static etapa => etapa.Bancas))
+            .SelectMany(static banca => banca.ModalidadesDaConvocacao ?? []);
 
     internal static CodigosCitadosPorCadastro NasExigencias(DeclaracoesDoDocumento declaracoes) =>
         new([], null, [], [], [], null, [], [])

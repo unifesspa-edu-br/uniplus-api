@@ -40,7 +40,21 @@ internal static class ProjecaoDeBancas
         ProjecaoDeParte.Transferir(copia, "tipoBancaNome", banca["nome"]);
         ProjecaoDeParte.Transferir(copia, "consequenciaDaAusenciaRotulo", banca["contexto"]?["consequenciaDaAusenciaRotulo"]);
         ProjecaoDeParte.Transferir(copia, "formaDeAtribuicaoAosAvaliadoresRotulo", banca["contexto"]?["formaDeAtribuicaoAosAvaliadoresRotulo"]);
+        PrepararModalidades(banca, copia);
         return copia;
+    }
+
+    // O documento cita só o código das modalidades da convocação, e só quando a banca declarou o filtro; o identificador de origem
+    // e a marca de declaração ficam no conteúdo congelado, e a versão antiga, que não os tem, sai sem o campo.
+    private static void PrepararModalidades(JsonObject banca, JsonObject copia)
+    {
+        copia.Remove("filtroDeModalidadesDeclarado");
+        copia.Remove("modalidadesDaConvocacao");
+        if (banca["filtroDeModalidadesDeclarado"] is JsonValue marca && marca.TryGetValue(out bool declarado) && declarado
+            && banca["modalidadesDaConvocacao"] is JsonArray modalidades)
+        {
+            copia["modalidadesDaConvocacao"] = Valores(modalidades, "codigo");
+        }
     }
 
     private static JsonArray Valores(JsonArray candidatos, string campo) =>

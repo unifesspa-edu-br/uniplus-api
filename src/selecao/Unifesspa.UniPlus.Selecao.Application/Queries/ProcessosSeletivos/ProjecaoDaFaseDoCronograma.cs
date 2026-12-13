@@ -86,10 +86,14 @@ internal static class ProjecaoDaFaseDoCronograma
         banca.Tipo.EncerraRecursoNaPrimeiraInstancia,
         [.. banca.Tipo.TiposDeDecisaoJulgados.Select(CodigoComRotulo<TipoMotivoDeDecisao>.De)],
         ProjecaoDaRegraDeDeliberacao.De(banca.RegraDeDeliberacao),
-        [.. OrdemDaConfiguracao.CandidatosAtendidos(banca.CandidatosAtendidos)
-            .Select(static c => new CategoriaJulgadaDto(c.Id, c.CategoriaDocumentoOrigemId, c.Codigo))],
+        ProjetarCandidatosAtendidos(banca),
         banca.ConsequenciaDaAusencia is { } consequencia ? CodigoComRotulo<ConsequenciaDoDescumprimento>.De(consequencia) : null,
-        banca.LimiteDeCadastrosPorAvaliador, banca.FormaDeAtribuicaoAosAvaliadores is { } forma ? CodigoComRotulo<FormaDeAtribuicaoAosAvaliadores>.De(forma) : null);
+        banca.LimiteDeCadastrosPorAvaliador, banca.FormaDeAtribuicaoAosAvaliadores is { } forma ? CodigoComRotulo<FormaDeAtribuicaoAosAvaliadores>.De(forma) : null,
+        ProjecaoDasModalidadesDaBanca.Codigos(banca.FiltroDeModalidadesDeclarado, banca.ModalidadesDaConvocacao));
+
+    private static CategoriaJulgadaDto[] ProjetarCandidatosAtendidos(BancaRequerida banca) =>
+        [.. OrdemDaConfiguracao.CandidatosAtendidos(banca.CandidatosAtendidos)
+            .Select(static c => new CategoriaJulgadaDto(c.Id, c.CategoriaDocumentoOrigemId, c.Codigo))];
 
     private static RegraDeHomologacaoDto ProjetarRegraDeHomologacao(
         RegraDeHomologacaoDasInscricoes regra, QuantidadesDosDadosCitados quantidades) => new(

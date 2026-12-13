@@ -2,6 +2,8 @@ namespace Unifesspa.UniPlus.Selecao.Application.UnitTests.Commands.Bancas;
 
 using AwesomeAssertions;
 
+using NSubstitute;
+
 using Unifesspa.UniPlus.Configuracao.Contracts;
 using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
 using Unifesspa.UniPlus.Kernel.Results;
@@ -342,10 +344,10 @@ public sealed class DeclaracaoDasBancasDaEtapaTests
     }
 
     private static DeclaracaoDasBancasDaEtapa DeclaracaoSemOCadastro() => new(new LeituraMemoizada<Guid, TipoBancaView>(
-        (_, _) => Task.FromResult<TipoBancaView?>(null)), new ChavesDasBancasDoProcesso());
+        (_, _) => Task.FromResult<TipoBancaView?>(null)), new ModalidadesDaConvocacaoLidas(Substitute.For<IModalidadeReader>()), new ChavesDasBancasDoProcesso());
 
     private static DeclaracaoDasBancasDaEtapa Declaracao() => new(new LeituraMemoizada<Guid, TipoBancaView>(
-        (tipoId, _) => Task.FromResult<TipoBancaView?>(new[] { TipoDeEntrevista, TipoDeRecursos, TipoDeSegundaInstancia }.FirstOrDefault(tipo => tipo.Id == tipoId))), new ChavesDasBancasDoProcesso());
+        (tipoId, _) => Task.FromResult<TipoBancaView?>(new[] { TipoDeEntrevista, TipoDeRecursos, TipoDeSegundaInstancia }.FirstOrDefault(tipo => tipo.Id == tipoId))), new ModalidadesDaConvocacaoLidas(Substitute.For<IModalidadeReader>()), new ChavesDasBancasDoProcesso());
 
     private static BancaDaEtapaInput Banca(TipoBancaView tipo, RegraDeDeliberacaoInput? regra, Guid? id = null) => new(tipo.Id, regra, id);
 

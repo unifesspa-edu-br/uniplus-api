@@ -33,19 +33,24 @@ internal static class LeituraDasBancasDaFase
         Result<ConsequenciaDoDescumprimento?> consequencia = ConsequenciaDaAusenciaNaBanca.Ler(banca.ConsequenciaDaAusencia, $"bancasRequeridas[{banca.PosicaoNoDocumento}].consequenciaDaAusencia");
         string citacao = CitacaoDaBancaNaLista.De(tipos, indice, tipo);
         Result<DistribuicaoDosCadastrosDaBanca> distribuicao = DistribuicaoDosCadastrosDaBanca.Criar(banca.LimiteDeCadastrosPorAvaliador, banca.FormaDeAtribuicaoAosAvaliadores, citacao);
+        ValorLido<IReadOnlyList<ModalidadeDaConvocacaoCopiada>?> modalidades = LeituraDasModalidadesDaBanca.Ler(banca, cadastros, FaseDeclarada.ListaDasBancasRequeridas, citacao);
         RecusaDaParte[] recusas = [.. DoTipo(banca, tipo), .. DasCategorias(banca, categorias), .. DaDeliberacao(banca, violacoes),
             .. consequencia.Errors.Select(erro => Recusa(banca, erro.Field!, erro.Error)),
-            .. distribuicao.Errors.Select(erro => Recusa(banca, $"bancasRequeridas[{banca.PosicaoNoDocumento}].{erro.Field}", erro.Error))];
+            .. distribuicao.Errors.Select(erro => Recusa(banca, $"bancasRequeridas[{banca.PosicaoNoDocumento}].{erro.Field}", erro.Error)), .. modalidades.Recusas];
 
         return recusas.Length > 0
             ? new(null, recusas)
-            : new(Montada(banca, tipo!, categorias, regra, consequencia.Value, citacao), []);
+            : new(Montada(banca, tipo!, categorias, regra, consequencia.Value, citacao, modalidades.Valor), []);
     }
 
-    private static BancaRequerida Montada(BancaNoDocumento banca, TipoDeBancaCopiado tipo, CategoriaDeDocumentoCitada?[] categorias, RegraDeDeliberacao? regra, ConsequenciaDoDescumprimento? consequencia, string citacao)
+    private static BancaRequerida Montada(BancaNoDocumento banca, TipoDeBancaCopiado tipo, CategoriaDeDocumentoCitada?[] categorias, RegraDeDeliberacao? regra, ConsequenciaDoDescumprimento? consequencia, string citacao, IReadOnlyList<ModalidadeDaConvocacaoCopiada>? modalidades)
     {
         BancaRequerida montada = BancaRequerida.Criar(ChaveLocal.Criar(banca.Chave).Value, tipo, [.. categorias.Select(static categoria => CategoriaJulgada.Criar(categoria!.OrigemId, categoria.Codigo, categoria.Nome))], regra, consequenciaDaAusencia: consequencia);
         montada.DeclararDistribuicaoDosCadastros(banca.LimiteDeCadastrosPorAvaliador, banca.FormaDeAtribuicaoAosAvaliadores, citacao);
+        if (modalidades is not null)
+        {
+            montada.DeclararModalidades(modalidades);
+        }
 
         return montada;
     }

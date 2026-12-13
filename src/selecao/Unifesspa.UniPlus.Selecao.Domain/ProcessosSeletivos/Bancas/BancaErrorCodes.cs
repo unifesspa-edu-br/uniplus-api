@@ -33,6 +33,10 @@ public static class BancaErrorCodes
     public const string EtapaComBancaDaSegundaInstanciaSemRecursoParaJulgar = "Banca.EtapaComBancaDaSegundaInstanciaSemRecursoParaJulgar";
     public const string FaseComMaisDeUmaBancaDaSegundaInstancia = "Banca.FaseComMaisDeUmaBancaDaSegundaInstancia";
     public const string EtapaComMaisDeUmaBancaDaSegundaInstancia = "Banca.EtapaComMaisDeUmaBancaDaSegundaInstancia";
+    public const string ModalidadeDaConvocacaoDesconhecida = "Banca.ModalidadeDaConvocacaoDesconhecida";
+    public const string ModalidadeDaConvocacaoRepetida = "Banca.ModalidadeDaConvocacaoRepetida";
+    public const string CompetenciasSobrepostas = "Banca.CompetenciasSobrepostas";
+    public const string ModalidadeSemAtendimento = "Banca.ModalidadeSemAtendimento";
     public const string IdDuplicado = "Banca.IdDuplicado";
     public const string RecursoSemBanca = "Cronograma.RecursoSemBanca";
 }

@@ -42,10 +42,21 @@ internal sealed class MontagemDasBancasDaFase(CadastrosDasFases cadastros, Chave
         Result<List<CategoriaJulgada>> atendidos = await CandidatosAtendidosAsync(declarada, campo, cancellationToken).ConfigureAwait(false);
         string citacao = CitacaoDaBancaNaLista.De([.. declaradas.Select(static banca => banca.TipoBancaId)], posicao, tipo);
         (Result<RegraDeDeliberacao?> regra, ConsequenciaDoDescumprimento? consequencia, FieldError[] independentes) = Independentes(declarada, tipo, campo, citacao);
-        FieldError[] erros = [.. TipoNaoEncontrado(tipo, campo), .. atendidos.Errors, .. independentes];
+        Result<IReadOnlyList<ModalidadeDaConvocacaoCopiada>>? modalidades = cadastros.ModalidadesDaConvocacao.Resolver(declarada.ModalidadesDaConvocacao, campo, citacao);
+        FieldError[] erros = [.. TipoNaoEncontrado(tipo, campo), .. atendidos.Errors, .. independentes, .. modalidades?.Errors ?? []];
         return tipo is null || erros.Length > 0
             ? Result<BancaRequerida>.ValidationFailure(erros)
-            : Result<BancaRequerida>.Success(Nova(declarada, tipo, atendidos.Value!, regra.Value, consequencia, gravadas, citacao));
+            : Result<BancaRequerida>.Success(ComModalidades(Nova(declarada, tipo, atendidos.Value!, regra.Value, consequencia, gravadas, citacao), modalidades));
+    }
+
+    private static BancaRequerida ComModalidades(BancaRequerida banca, Result<IReadOnlyList<ModalidadeDaConvocacaoCopiada>>? modalidades)
+    {
+        if (modalidades is not null)
+        {
+            banca.DeclararModalidades(modalidades.Value!);
+        }
+
+        return banca;
     }
 
     private BancaRequerida Nova(

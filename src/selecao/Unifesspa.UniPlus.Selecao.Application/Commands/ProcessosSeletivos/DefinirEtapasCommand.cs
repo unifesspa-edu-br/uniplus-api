@@ -119,7 +119,15 @@ public sealed record NivelDeAtendimentoInput([property: ObrigatorioNoContrato, D
 /// posição; sem ele, ou com id que não é de banca da etapa, a banca é criada de novo.
 /// </param>
 public sealed record BancaDaEtapaInput(Guid TipoBancaId, RegraDeDeliberacaoInput? RegraDeDeliberacao = null, Guid? Id = null, [property: AceitaCodigosDe<ConsequenciaDoDescumprimento>] string? ConsequenciaDaAusencia = null,
-    decimal? LimiteDeCadastrosPorAvaliador = null, [property: AceitaCodigosDe<FormaDeAtribuicaoAosAvaliadores>] string? FormaDeAtribuicaoAosAvaliadores = null);
+    decimal? LimiteDeCadastrosPorAvaliador = null, [property: AceitaCodigosDe<FormaDeAtribuicaoAosAvaliadores>] string? FormaDeAtribuicaoAosAvaliadores = null)
+{
+    /// <summary>
+    /// Códigos das modalidades da convocação que a banca atende. Ausente, a banca atende o público inteiro; lista vazia declara que
+    /// não atende nenhuma modalidade. Na substituição integral, omitir a lista a retira.
+    /// </summary>
+    [Description("Códigos das modalidades da convocação que a banca atende. Omitir retira a declaração e a banca atende todas; lista vazia declara nenhuma modalidade (diferente de omitir).")]
+    public IReadOnlyList<string>? ModalidadesDaConvocacao { get; init; }
+}
 
 /// <summary>
 /// Um recurso da etapa. <paramref name="AtoAncoraCodigo"/> é o tipo de ato do resultado

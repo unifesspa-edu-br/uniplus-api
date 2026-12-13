@@ -126,7 +126,7 @@ public sealed class DistribuicaoDosCadastrosNasBancasDeclaradasTests
     }
 
     private static DeclaracaoDasBancasDaEtapa Declaracao() => new(new LeituraMemoizada<Guid, TipoBancaView>(
-        (tipoId, _) => Task.FromResult<TipoBancaView?>(tipoId == TipoDocumental.Id ? TipoDocumental : null)), new ChavesDasBancasDoProcesso());
+        (tipoId, _) => Task.FromResult<TipoBancaView?>(tipoId == TipoDocumental.Id ? TipoDocumental : null)), new ModalidadesDaConvocacaoLidas(Substitute.For<IModalidadeReader>()), new ChavesDasBancasDoProcesso());
 
     private static EtapaProcessoInput Entrada(params BancaDaEtapaInput[] bancas) => new(
         "Prova oral", CaraterEtapa.Classificatoria.Codigo(), Guid.CreateVersion7(), 1, 1m, null, Produtos: [], Bancas: bancas, Recursos: []);

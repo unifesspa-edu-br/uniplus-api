@@ -26,6 +26,7 @@ public sealed class BancaDaEtapaConfiguration : IEntityTypeConfiguration<BancaDa
         ConfigurarTipoDocumentoDoTermo(builder);
         ConfigurarDistribuicaoDosCadastros(builder);
         RestricoesDaFaixaDeIntegrantes.Configurar(builder, "bancas_da_etapa");
+        ModalidadesDaBancaNoModelo.Configurar(builder, b => b.FiltroDeModalidadesDeclarado, b => b.ModalidadesDaConvocacao, "modalidades_da_banca_de_etapa", "BancaDaEtapaId");
 
         builder.ToTable("bancas_da_etapa", tabela => tabela.HasCheckConstraint("ck_bancas_da_etapa_consequencia_da_ausencia",
             $"consequencia_da_ausencia IS NULL OR consequencia_da_ausencia IN ({SqlDosCodigosDeContrato.Lista<ConsequenciaDoDescumprimento>()})"));

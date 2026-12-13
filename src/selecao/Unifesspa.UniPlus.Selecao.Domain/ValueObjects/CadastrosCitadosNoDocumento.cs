@@ -139,6 +139,9 @@ public sealed class CadastrosCitadosNoDocumento
 
     internal ModalidadeNoCadastro? Modalidade(string? codigo) => Achado(_vagasEExigencias.Modalidades, codigo);
 
+    internal ModalidadeDaConvocacaoCopiada? ModalidadeDaConvocacao(string? codigo) =>
+        Modalidade(codigo) is { } modalidade ? ModalidadeDaConvocacaoCopiada.Criar(modalidade.Codigo, modalidade.Id) : null;
+
     internal ReferenciaReservaDemograficaSnapshot? ReferenciaDemografica(string? codigo) => Achado(_vagasEExigencias.ReferenciasDemograficas, codigo)?.NovaCopia();
 
     internal OpcaoDeAtendimentoCitada? CondicaoDeAtendimento(string? codigo) => Achado(_vagasEExigencias.CondicoesDeAtendimento, codigo);

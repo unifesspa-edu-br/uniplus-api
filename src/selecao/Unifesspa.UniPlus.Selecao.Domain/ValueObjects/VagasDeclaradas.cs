@@ -34,6 +34,10 @@ public sealed class VagasDeclaradas
 
     public AtendimentoEspecializado? AtendimentoEspecializado { get; }
 
+    /// <summary>Os códigos das modalidades que alguma oferta do processo seleciona, sem repetição e na ordem em que aparecem.</summary>
+    public IReadOnlyList<string> ModalidadesOferecidas =>
+        [.. DistribuicaoVagas.SelectMany(static oferta => oferta.Modalidades).Select(static modalidade => modalidade.Codigo).Distinct(StringComparer.Ordinal)];
+
     /// <summary>Alguma oferta declara vagas: o processo tem resultado a produzir.</summary>
     public bool HaVagasOfertadas => DistribuicaoVagas.Any(static oferta => oferta.VagasOfertadasBase > 0);
 }

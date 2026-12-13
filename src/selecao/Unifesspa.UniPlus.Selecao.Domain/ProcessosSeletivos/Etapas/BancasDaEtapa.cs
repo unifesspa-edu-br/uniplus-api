@@ -7,7 +7,8 @@ using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Bancas;
 public sealed record BancasDaEtapa
 {
     internal BancasDaEtapa(IReadOnlyList<BancaDaEtapa> bancas) =>
-        Declaradas = BancaDeclarada.De([.. bancas.Select(static banca => (banca.Tipo, banca.RegraDeDeliberacao, banca.ConsequenciaDaAusencia))]);
+        Declaradas = [.. BancaDeclarada.De([.. bancas.Select(static banca => (banca.Tipo, banca.RegraDeDeliberacao, banca.ConsequenciaDaAusencia))])
+            .Select(banca => banca with { Modalidades = bancas[banca.Posicao].Filtro })];
 
     public bool TemBancas => Declaradas.Count > 0;
 

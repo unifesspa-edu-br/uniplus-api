@@ -23,8 +23,9 @@ internal static class DocumentoLidoDeTeste
 
     internal static readonly DateTimeOffset LidoEm = new(2026, 11, 17, 12, 0, 0, TimeSpan.Zero);
 
-    internal static CadastrosCitadosNoDocumento Cadastros() => new(LidoEm)
+    internal static CadastrosCitadosNoDocumento Cadastros(params string[] codigosDeModalidade) => new(LidoEm)
     {
+        VagasEExigencias = new() { Modalidades = ModalidadesDoCadastro(codigosDeModalidade) },
         Unidades = Unidades(),
         TiposDeProcesso = new Dictionary<string, TipoProcessoSnapshot> { ["SISU"] = TiposDeProcessoDeTeste.Sisu },
         TiposFase = TiposFase(),
@@ -37,6 +38,10 @@ internal static class DocumentoLidoDeTeste
             TiposDeAto = new HashSet<string>(StringComparer.Ordinal) { AtoDoResultado, AtoDoDefinitivo },
         },
     };
+
+    private static Dictionary<string, ModalidadeNoCadastro> ModalidadesDoCadastro(string[] codigos) =>
+        codigos.ToDictionary(static codigo => codigo,
+            static codigo => ModalidadesNoCadastroDeTeste.Da(codigo, NaturezaLegalModalidade.Ampla, ComposicaoVagasModalidade.RestanteDasVagasOfertadas));
 
     private static Dictionary<string, UnidadeCitada> Unidades() => new()
     {
