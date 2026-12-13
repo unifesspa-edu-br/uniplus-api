@@ -13,14 +13,14 @@ using Services.Inscricoes;
 public static class ObterInscricaoQueryHandler
 {
     public static async Task<Result<InscricaoDto>> Handle(
-        ObterInscricaoQuery query, InscricaoDoDono dono, LeituraDaInscricao leitura, CancellationToken cancellationToken)
+        ObterInscricaoQuery query, InscricaoDoDono dono, ConsultaDaInscricaoDoTitular consulta, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(query);
         ArgumentNullException.ThrowIfNull(dono);
-        ArgumentNullException.ThrowIfNull(leitura);
+        ArgumentNullException.ThrowIfNull(consulta);
         Result<Inscricao> inscricao = await dono.ObterAtivaAsync(query.ProcessoSeletivoId, "ler a inscrição", cancellationToken).ConfigureAwait(false);
         return inscricao.IsFailure
             ? Result<InscricaoDto>.Failure(inscricao.Error!)
-            : await leitura.LerAsync(inscricao.Value!, cancellationToken).ConfigureAwait(false);
+            : await consulta.LerAsync(inscricao.Value!, cancellationToken).ConfigureAwait(false);
     }
 }

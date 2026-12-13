@@ -16,28 +16,17 @@ public sealed class LeituraDaInscricaoAdministrativa
 {
     private readonly IProcessoSeletivoRepository _processos;
     private readonly IInscricaoRepository _inscricoes;
-    private readonly IComprovanteDaInscricaoRepository _comprovantes;
-    private readonly IDocumentoDaInscricaoRepository _documentos;
     private readonly IRegistroCodecsEnvelope _registroCodecs;
+    private readonly LeituraDosRegistrosDaInscricao _registros;
 
     public LeituraDaInscricaoAdministrativa(
-        IProcessoSeletivoRepository processos,
-        IInscricaoRepository inscricoes,
-        IComprovanteDaInscricaoRepository comprovantes,
-        IDocumentoDaInscricaoRepository documentos,
-        IRegistroCodecsEnvelope registroCodecs)
+        IProcessoSeletivoRepository processos, IInscricaoRepository inscricoes,
+        IRegistroCodecsEnvelope registroCodecs, LeituraDosRegistrosDaInscricao registros)
     {
-        ArgumentNullException.ThrowIfNull(processos);
-        ArgumentNullException.ThrowIfNull(inscricoes);
-        ArgumentNullException.ThrowIfNull(comprovantes);
-        ArgumentNullException.ThrowIfNull(documentos);
-        ArgumentNullException.ThrowIfNull(registroCodecs);
-
-        _processos = processos;
-        _inscricoes = inscricoes;
-        _comprovantes = comprovantes;
-        _documentos = documentos;
-        _registroCodecs = registroCodecs;
+        _processos = processos ?? throw new ArgumentNullException(nameof(processos));
+        _inscricoes = inscricoes ?? throw new ArgumentNullException(nameof(inscricoes));
+        _registroCodecs = registroCodecs ?? throw new ArgumentNullException(nameof(registroCodecs));
+        _registros = registros ?? throw new ArgumentNullException(nameof(registros));
     }
 
     /// <summary>Confere o vínculo da inscrição com o processo, sem decidir acesso nem decifrar nada.</summary>
@@ -72,48 +61,9 @@ public sealed class LeituraDaInscricaoAdministrativa
 
         return inscricao is null
             ? null
-            : new ConteudoDaInscricao(
-                inscricao,
-                envelope,
-                await ArquivosAsync(inscricao.Id, envelope.Configuracao, cancellationToken).ConfigureAwait(false),
-                await PrimeiroEnvioAsync(inscricao.Id, projecao, cancellationToken).ConfigureAwait(false),
-                await NumeroDoUltimoComprovanteAsync(inscricao.Id, cancellationToken).ConfigureAwait(false));
+            : await _registros.LerAsync(inscricao, envelope, projecao, cancellationToken).ConfigureAwait(false);
     }
 
-    private async Task<IReadOnlyList<ArquivoAdministrativoDto>> ArquivosAsync(
-        Guid inscricaoId, ConfiguracaoPublicada configuracaoPublicada, CancellationToken cancellationToken)
-    {
-        IReadOnlyList<ApresentacaoDeDocumento> apresentacoes = await _documentos
-            .ListarApresentacoesDaInscricaoAsync(inscricaoId, cancellationToken).ConfigureAwait(false);
-        IReadOnlyList<ArquivoDaApresentacao> arquivos = await _documentos
-            .ListarArquivosDaInscricaoAsync(inscricaoId, cancellationToken).ConfigureAwait(false);
-
-        return ArquivosAdministrativos.Montar(apresentacoes, arquivos, configuracaoPublicada);
-    }
-
-    private async Task<DateTimeOffset?> PrimeiroEnvioAsync(Guid inscricaoId, ProjecaoDaInscricao projecao, CancellationToken cancellationToken)
-    {
-        if (!projecao.Permite(nameof(InscricaoAdministrativaDto.EnviadaEm)))
-        {
-            return null;
-        }
-
-        IReadOnlyDictionary<Guid, DateTimeOffset> envios = await _comprovantes
-            .ObterPrimeirosEnviosAsync([inscricaoId], cancellationToken).ConfigureAwait(false);
-
-        return envios.TryGetValue(inscricaoId, out DateTimeOffset primeiro) ? primeiro : null;
-    }
-
-    /// <summary>
-    /// O número do último comprovante, que é a quantidade emitida, lido só por projeção, sem decifrar nenhum; nulo sem comprovante.
-    /// </summary>
-    private async Task<int?> NumeroDoUltimoComprovanteAsync(Guid inscricaoId, CancellationToken cancellationToken)
-    {
-        IReadOnlyList<EmissaoDoComprovante> emissoes = await _comprovantes
-            .ObterEmissoesAsync([inscricaoId], cancellationToken).ConfigureAwait(false);
-
-        return ComprovanteNaPosicao.NumeroDoUltimo(emissoes.Count);
-    }
 }
 
 /// <summary>O que se leu da inscrição depois de decidido o acesso.</summary>
@@ -127,4 +77,7 @@ public sealed record ConteudoDaInscricao(
     EnvelopeReidratado Envelope,
     IReadOnlyList<ArquivoAdministrativoDto> Arquivos,
     DateTimeOffset? PrimeiroEnvio,
-    int? NumeroDoUltimoComprovante);
+    int? NumeroDoUltimoComprovante)
+{
+    public IReadOnlyList<EnvioDeFormulario>? FormulariosEnviados { get; init; }
+}

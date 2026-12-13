@@ -26090,6 +26090,21 @@
           }
         }
       },
+      "EnvioDeFormulario": {
+        "required": [
+          "formularioCodigo",
+          "faseChave",
+          "versaoConfiguracaoId",
+          "enviadoEm"
+        ],
+        "type": "object",
+        "properties": {
+          "formularioCodigo": { "type": "string" },
+          "faseChave": { "type": "string" },
+          "versaoConfiguracaoId": { "type": "string", "format": "uuid" },
+          "enviadoEm": { "type": "string", "format": "date-time" }
+        }
+      },
       "InscricaoAdministrativaDto": {
         "required": [
           "id",
@@ -26174,6 +26189,15 @@
           },
           "podeEmitirComprovante": {
             "type": "boolean"
+          },
+          "formulariosEnviados": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/EnvioDeFormulario"
+            }
           },
           "numeroDoUltimoComprovante": {
             "type": [
@@ -26293,6 +26317,12 @@
           },
           "avaliacao": {
             "$ref": "#/components/schemas/AvaliacaoDaInscricaoDto"
+          },
+          "formulariosEnviados": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EnvioDeFormulario"
+            }
           }
         }
       },

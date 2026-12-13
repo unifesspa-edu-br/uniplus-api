@@ -3,6 +3,8 @@ namespace Unifesspa.UniPlus.Selecao.Application.DTOs;
 using System.ComponentModel;
 using System.Text.Json;
 
+using Abstractions;
+
 using Domain.Entities;
 using Domain.Enums;
 using Domain.ValueObjects;
@@ -67,6 +69,7 @@ public sealed record InscricaoDto
     public required EscolhasDeCursoDaInscricaoDto EscolhasDeCurso { get; init; }
     public required string ETag { get; init; }
     public required AvaliacaoDaInscricaoDto Avaliacao { get; init; }
+    public IReadOnlyList<EnvioDeFormulario> FormulariosEnviados { get; init; } = [];
 
     /// <summary>Projeta o agregado e os dados da versão no contrato da inscrição.</summary>
     public static InscricaoDto De(
