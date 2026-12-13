@@ -30,11 +30,11 @@ public static class InclusoesDaRetificacao
         IReadOnlyList<EtapaProcesso> etapas = configuracao.Avaliacao.Etapas;
         OrigemNoDocumento origemAnterior = PeriodosRetificados.Das(declaracoes).OrigemDasPosicoes(configuracao);
         FasesLidas existentes = FasesExistentes(fases);
-        FaseNoDocumento[] novasFases = [.. declaracoes.Fases.Where(f => !existentes.IdPelaChave.ContainsKey(f.Chave))];
+        PartesNovasDaRetificacao novas = PartesNovasDaRetificacao.De(declaracoes, configuracao);
+        IReadOnlyList<FaseNoDocumento> novasFases = novas.Fases;
         FasesLidas lidas = LeituraDasFases.Ler(novasFases, cadastros, fases.Select(f => f.Ordem).DefaultIfEmpty(0).Max() + 1,
             existentes, Posicoes(origemAnterior, CronogramaDoProcesso.ListaDasFases, fases.Count));
-        HashSet<string> chaves = etapas.Select(e => e.Chave.Valor).ToHashSet(StringComparer.Ordinal);
-        EtapaNoDocumento[] novasEtapas = [.. declaracoes.Etapas.Where(e => !chaves.Contains(e.Chave))];
+        IReadOnlyList<EtapaNoDocumento> novasEtapas = novas.Etapas;
         EtapasLidas etapasLidas = LeituraDasEtapas.Ler(novasEtapas, lidas, cadastros, etapas.Select(e => e.Ordem).DefaultIfEmpty(0).Max() + 1,
             Posicoes(origemAnterior, ListasDasEtapas.ListaDasEtapas, etapas.Count));
         return new([.. lidas.Fases.Skip(fases.Count)], etapasLidas.Etapas, OrigemNoDocumento.Reunir([lidas.Origem, .. etapasLidas.Origens]));

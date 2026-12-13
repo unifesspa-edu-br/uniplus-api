@@ -314,8 +314,7 @@ public static class SelecaoApplicationServiceRegistration
     private static void AddCongelamentoDaVersao(IServiceCollection services)
     {
         AddConferenciasDoCongelamento(services);
-        services.AddScoped<ExigenciasJaPublicadas>();
-        services.AddScoped<LeituraDasExigenciasDaRetificacao>();
+        AddLeiturasDaRetificacao(services);
         services.AddScoped<AplicacaoDoDocumentoDaRetificacao>();
         services.AddScoped<LeituraDoContextoDeContagemDePrazos>();
         services.AddScoped<LeituraDasRegrasCitadasNaConfiguracao>();
@@ -327,6 +326,13 @@ public static class SelecaoApplicationServiceRegistration
         services.AddScoped<MontagemDaDivulgacao>();
         services.AddScoped<GravacaoDaVersaoCongelada>();
         services.AddScoped<CongelamentoDaVersao>();
+    }
+
+    private static void AddLeiturasDaRetificacao(IServiceCollection services)
+    {
+        services.AddScoped<ExigenciasJaPublicadas>();
+        services.AddScoped<LeituraDasExigenciasDaRetificacao>();
+        services.AddScoped<LeituraDasInclusoesDaRetificacao>();
     }
 
     private static void AddConferenciasDoCongelamento(IServiceCollection services)

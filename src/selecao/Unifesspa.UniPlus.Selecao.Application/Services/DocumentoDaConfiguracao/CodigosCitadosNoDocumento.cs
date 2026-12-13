@@ -1,6 +1,7 @@
 namespace Unifesspa.UniPlus.Selecao.Application.Services.DocumentoDaConfiguracao;
 
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.LeituraDoDocumento;
+using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 /// <summary>
 /// Os códigos que o documento cita em cada cadastro, sem repetição e na ordem em que aparecem: o que a leitura dos cadastros precisa
@@ -83,6 +84,20 @@ internal static class CodigosCitadosNoDocumento
             DadosDoCandidato = CodigosDistintos.De((declaracoes.Exigencias?.Exigencias ?? [])
                 .SelectMany(static exigencia => CodigosCitadosNaColeta.DasCondicoes(exigencia.Condicoes))),
         };
+
+    internal static CodigosCitadosPorCadastro NasInclusoes(DeclaracoesDoDocumento declaracoes, ConfiguracaoDeclarada configuracao)
+    {
+        PartesNovasDaRetificacao novas = PartesNovasDaRetificacao.De(declaracoes, configuracao);
+        DeclaracoesDoDocumento partes = new(new(null, null, null, null, null, null, null), novas.Fases) { Etapas = novas.Etapas };
+        CodigosCitadosPorCadastro citados = Unir(DaIdentificacaoEDasFases(partes), CodigosCitadosNaAvaliacao.Em(partes), CodigosCitadosNasVagasENasExigencias.Em(partes));
+        return Unir(citados, NasExigencias(declaracoes));
+    }
+
+    private static CodigosCitadosPorCadastro Unir(CodigosCitadosPorCadastro partes, CodigosCitadosPorCadastro exigencias) => partes with
+    {
+        TiposDeDocumento = CodigosDistintos.De([.. partes.TiposDeDocumento, .. exigencias.TiposDeDocumento]),
+        DadosDoCandidato = CodigosDistintos.De([.. partes.DadosDoCandidato, .. exigencias.DadosDoCandidato]),
+    };
 
     /// <summary>Os pares de código e tipo de decisão dos motivos do documento, sem repetição e na ordem em que aparecem; o motivo com um dos dois ausente não entra.</summary>
     internal static IReadOnlyList<(string Codigo, string TipoDeDecisao)> MotivosEm(DeclaracoesDoDocumento declaracoes)
