@@ -24807,6 +24807,7 @@
         "Para quem integra: leia de novo o rascunho (`GET /api/selecao/rascunhos-de-processos-seletivos/{id}`)\npara ver o que mudou. Refaça a alteração sobre esse estado, com `If-Match` igual\nao `ETag` que acabou de ler. Repetir o pedido igual, sem reler, é recusado de\nnovo. Para retificar, exporte a versão atual (`GET /api/selecao/processos-seletivos/{id}/configuracao`) e envie o `ETag` recebido em `If-Match` na retificação. Para publicar, use o `ETag` da leitura do rascunho no pedido de publicação."
       ],
       "ondeAparece": [
+        "Análise da retificação (`POST /api/selecao/processos-seletivos/{id}/retificacoes/analise`)",
         "Substituição do rascunho (`PUT /api/selecao/rascunhos-de-processos-seletivos/{id}`)",
         "Exclusão do rascunho (`DELETE /api/selecao/rascunhos-de-processos-seletivos/{id}`)",
         "Publicação do rascunho (`POST /api/selecao/rascunhos-de-processos-seletivos/{id}/publicacao`)",
@@ -24829,6 +24830,7 @@
         "Para quem integra: envie o `ETag` exatamente como a resposta o devolveu, com as aspas, por\nexemplo `If-Match: \"0193...:3\"`, e repita o pedido. Para ler o `ETag` atual,\nconsulte o rascunho (`GET /api/selecao/rascunhos-de-processos-seletivos/{id}`)\nou a inscrição (`GET /api/selecao/processos-seletivos/{id}/inscricao`). Para retificar, exporte a versão atual (`GET /api/selecao/processos-seletivos/{id}/configuracao`) e envie o `ETag` recebido em `If-Match` na retificação. Para publicar, use o `ETag` da leitura do rascunho no pedido de publicação."
       ],
       "ondeAparece": [
+        "Análise da retificação (`POST /api/selecao/processos-seletivos/{id}/retificacoes/analise`)",
         "Substituição do rascunho (`PUT /api/selecao/rascunhos-de-processos-seletivos/{id}`)",
         "Exclusão do rascunho (`DELETE /api/selecao/rascunhos-de-processos-seletivos/{id}`)",
         "Publicação do rascunho (`POST /api/selecao/rascunhos-de-processos-seletivos/{id}/publicacao`)",
@@ -24853,6 +24855,7 @@
         "Para quem integra: leia o rascunho (`GET /api/selecao/rascunhos-de-processos-seletivos/{id}`),\nguarde o `ETag` da resposta e repita o pedido com `If-Match: <ETag>`. Cada\nalteração aceita devolve um `ETag` novo: use-o no pedido seguinte. Para retificar, exporte a versão atual (`GET /api/selecao/processos-seletivos/{id}/configuracao`) e envie o `ETag` recebido em `If-Match` na retificação. Para publicar, use o `ETag` da leitura do rascunho no pedido de publicação."
       ],
       "ondeAparece": [
+        "Análise da retificação (`POST /api/selecao/processos-seletivos/{id}/retificacoes/analise`)",
         "Substituição do rascunho (`PUT /api/selecao/rascunhos-de-processos-seletivos/{id}`)",
         "Exclusão do rascunho (`DELETE /api/selecao/rascunhos-de-processos-seletivos/{id}`)",
         "Publicação do rascunho (`POST /api/selecao/rascunhos-de-processos-seletivos/{id}/publicacao`)",
@@ -27200,6 +27203,7 @@
         "- Para publicar, o processo precisa estar em rascunho — sem publicação\n  anterior.\n- Para retificar, o processo precisa já estar publicado — a retificação altera\n  uma configuração que já existe, não substitui um rascunho."
       ],
       "ondeAparece": [
+        "Análise da retificação (`POST /api/selecao/processos-seletivos/{id}/retificacoes/analise`)",
         "Publicação do processo seletivo",
         "Retificação em ato único",
         "Análise da retificação"
