@@ -372,7 +372,8 @@ internal static class LeituraDasEtapas
         }
 
         BancaDaEtapa banca = BancaDaEtapa.ReconstruirDosDadosSalvos(lida.Chave, lida.Id, lida.Tipo, lida.Regra, lida.ConsequenciaDaAusencia);
-        banca.DeclararDistribuicaoDosCadastros(lida.Distribuicao.Limite, lida.Distribuicao.Forma?.Codigo(), caminhoBanca);
+        banca.DeclararDistribuicaoDosCadastros(lida.DeclaracoesOpcionais.Distribuicao.Limite, lida.DeclaracoesOpcionais.Distribuicao.Forma?.Codigo(), caminhoBanca);
+        banca.DeclararSessaoELiberacao(lida.DeclaracoesOpcionais.SessaoELiberacao.Sessao, lida.DeclaracoesOpcionais.SessaoELiberacao.Liberacao);
 
         return (banca, lida);
     }

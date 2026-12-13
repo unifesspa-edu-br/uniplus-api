@@ -41,19 +41,21 @@ internal sealed class MontagemDasBancasDaFase(CadastrosDasFases cadastros, Chave
         TipoDeBancaCopiado? tipo = await TipoAsync(declarada, gravadas, cancellationToken).ConfigureAwait(false);
         Result<List<CategoriaJulgada>> atendidos = await CandidatosAtendidosAsync(declarada, campo, cancellationToken).ConfigureAwait(false);
         string citacao = CitacaoDaBancaNaLista.De([.. declaradas.Select(static banca => banca.TipoBancaId)], posicao, tipo);
-        (Result<RegraDeDeliberacao?> regra, ConsequenciaDoDescumprimento? consequencia, FieldError[] independentes) = Independentes(declarada, tipo, campo, citacao);
+        (Result<RegraDeDeliberacao?> regra, ConsequenciaDoDescumprimento? consequencia, Result<SessaoELiberacaoDaBanca> declaracoes, FieldError[] independentes) = Independentes(declarada, tipo, campo, citacao);
         CompetenciaDaBancaDeclarada modalidades = cadastros.ModalidadesDaConvocacao.ResolverCompetencia(declarada.ModalidadesDaConvocacao, declarada.ItensDeConferencia, campo, citacao);
         FieldError[] erros = [.. TipoNaoEncontrado(tipo, campo), .. atendidos.Errors, .. independentes, .. modalidades.Errors];
         return tipo is null || erros.Length > 0
             ? Result<BancaRequerida>.ValidationFailure(erros)
-            : Result<BancaRequerida>.Success(modalidades.AplicarEm(Nova(declarada, tipo, atendidos.Value!, regra.Value, consequencia, gravadas, citacao)));
+            : Result<BancaRequerida>.Success(modalidades.AplicarEm(Nova(declarada, tipo, atendidos.Value!, (regra.Value, consequencia, declaracoes.Value!), gravadas, citacao)));
     }
 
     private BancaRequerida Nova(
-        BancaRequeridaInput declarada, TipoDeBancaCopiado tipo, List<CategoriaJulgada> atendidos, RegraDeDeliberacao? regra, ConsequenciaDoDescumprimento? consequencia, IReadOnlyCollection<BancaRequerida> gravadas, string citacao)
+        BancaRequeridaInput declarada, TipoDeBancaCopiado tipo, List<CategoriaJulgada> atendidos,
+        (RegraDeDeliberacao? Regra, ConsequenciaDoDescumprimento? Consequencia, SessaoELiberacaoDaBanca Declaracoes) conferidas, IReadOnlyCollection<BancaRequerida> gravadas, string citacao)
     {
-        BancaRequerida banca = BancaRequerida.Criar(ChaveDa(declarada, tipo, gravadas), tipo, atendidos, regra, declarada.Id, consequencia);
+        BancaRequerida banca = BancaRequerida.Criar(ChaveDa(declarada, tipo, gravadas), tipo, atendidos, conferidas.Regra, declarada.Id, conferidas.Consequencia);
         banca.DeclararDistribuicaoDosCadastros(declarada.LimiteDeCadastrosPorAvaliador, declarada.FormaDeAtribuicaoAosAvaliadores, citacao);
+        banca.DeclararSessaoELiberacao(conferidas.Declaracoes.Sessao, conferidas.Declaracoes.Liberacao);
 
         return banca;
     }
@@ -81,14 +83,15 @@ internal sealed class MontagemDasBancasDaFase(CadastrosDasFases cadastros, Chave
         return tipo is null ? null : CopiaDoTipoDeBanca.De(tipo);
     }
 
-    private static (Result<RegraDeDeliberacao?> Regra, ConsequenciaDoDescumprimento? Consequencia, FieldError[] Erros) Independentes(BancaRequeridaInput declarada, TipoDeBancaCopiado? tipo, string campo, string citacao)
+    private static (Result<RegraDeDeliberacao?> Regra, ConsequenciaDoDescumprimento? Consequencia, Result<SessaoELiberacaoDaBanca> Declaracoes, FieldError[] Erros) Independentes(BancaRequeridaInput declarada, TipoDeBancaCopiado? tipo, string campo, string citacao)
     {
         Result<RegraDeDeliberacao?> regra = MontagemDaRegraDeDeliberacao.Montar(declarada.RegraDeDeliberacao, campo);
         string campoDaConsequencia = $"{campo}.consequenciaDaAusencia";
         Result<ConsequenciaDoDescumprimento?> consequencia = ConsequenciaDaAusenciaNaBanca.Ler(declarada.ConsequenciaDaAusencia, campoDaConsequencia);
         Result<DistribuicaoDosCadastrosDaBanca> distribuicao = DistribuicaoDosCadastrosDaBanca.Criar(declarada.LimiteDeCadastrosPorAvaliador, declarada.FormaDeAtribuicaoAosAvaliadores, citacao);
-        return (regra, consequencia.Value, [.. regra.Errors, .. consequencia.Errors, .. (tipo is null ? [] : ConsequenciaDaAusenciaNaBanca.Violacao(tipo, consequencia.Value, campoDaConsequencia)),
-            .. distribuicao.Errors.Select(erro => new FieldError($"{campo}.{erro.Field}", erro.Error))]);
+        Result<SessaoELiberacaoDaBanca> declaracoes = ConferenciaDasDeclaracoesDaBanca.Conferir(declarada.FormaDaSessao, declarada.DeclaracaoDeParticipacao, citacao);
+        return (regra, consequencia.Value, declaracoes, [.. regra.Errors, .. consequencia.Errors, .. (tipo is null ? [] : ConsequenciaDaAusenciaNaBanca.Violacao(tipo, consequencia.Value, campoDaConsequencia)),
+            .. distribuicao.Errors.Concat(declaracoes.Errors).Select(erro => new FieldError($"{campo}.{erro.Field}", erro.Error))]);
     }
 
     private async Task<Result<List<CategoriaJulgada>>> CandidatosAtendidosAsync(

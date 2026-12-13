@@ -40,7 +40,7 @@ public sealed class VersoesDoEnvelopeTests
         VersaoConfiguracao versao = CriarVersao(bytes, objeto, "0.0.59");
         ConferirLeitura(versao, reidratavel);
         JsonNode.DeepEquals(Exportar(historico), Exportar(atual)).Should().BeTrue();
-        ConferirLeitura(CriarVersao(EnvelopeComAsChavesDaDistribuicao.De(bytes), objeto, "0.0.60"), reidratavel);
+        ConferirLeitura(CriarVersao(EnvelopeDaVersaoAtualComDeclaracoesOpcionaisNulas.De(bytes), objeto, "0.0.60"), reidratavel);
     }
 
     private static void ConferirLeitura(VersaoConfiguracao versao, bool reidratavel)

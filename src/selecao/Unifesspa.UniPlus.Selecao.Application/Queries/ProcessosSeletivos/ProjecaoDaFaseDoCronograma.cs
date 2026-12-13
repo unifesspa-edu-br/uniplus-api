@@ -74,7 +74,17 @@ internal static class ProjecaoDaFaseDoCronograma
     private static BancaRequeridaDto[] ProjetarBancasRequeridas(FaseCronograma fase) =>
         [.. fase.BancasRequeridas.Select(ProjetarBancaRequerida)];
 
-    private static BancaRequeridaDto ProjetarBancaRequerida(BancaRequerida banca) => new(
+    private static BancaRequeridaDto ProjetarBancaRequerida(BancaRequerida banca) => ProjetarTipoEDeliberacaoDaBanca(banca) with
+    {
+        LimiteDeCadastrosPorAvaliador = banca.Distribuicao.LimiteDeCadastrosPorAvaliador,
+        FormaDeAtribuicaoAosAvaliadores = ProjecaoDasDeclaracoesDaBanca.FormaDeAtribuicao(banca.Distribuicao),
+        ModalidadesDaConvocacao = ProjecaoDasModalidadesDaBanca.Codigos(banca.FiltroDeModalidadesDeclarado, banca.ModalidadesDaConvocacao),
+        ItensDeConferencia = ProjecaoDosItensDeConferencia.De(banca.ItensDeConferencia),
+        FormaDaSessao = ProjecaoDasDeclaracoesDaBanca.Sessao(banca.Sessao),
+        DeclaracaoDeParticipacao = ProjecaoDasDeclaracoesDaBanca.Declaracao(banca.Liberacao),
+    };
+
+    private static BancaRequeridaDto ProjetarTipoEDeliberacaoDaBanca(BancaRequerida banca) => new(
         banca.Id,
         banca.Chave.Valor,
         banca.Tipo.OrigemId,
@@ -87,9 +97,7 @@ internal static class ProjecaoDaFaseDoCronograma
         [.. banca.Tipo.TiposDeDecisaoJulgados.Select(CodigoComRotulo<TipoMotivoDeDecisao>.De)],
         ProjecaoDaRegraDeDeliberacao.De(banca.RegraDeDeliberacao),
         ProjetarCandidatosAtendidos(banca),
-        banca.ConsequenciaDaAusencia is { } consequencia ? CodigoComRotulo<ConsequenciaDoDescumprimento>.De(consequencia) : null,
-        banca.LimiteDeCadastrosPorAvaliador, banca.FormaDeAtribuicaoAosAvaliadores is { } forma ? CodigoComRotulo<FormaDeAtribuicaoAosAvaliadores>.De(forma) : null,
-        ProjecaoDasModalidadesDaBanca.Codigos(banca.FiltroDeModalidadesDeclarado, banca.ModalidadesDaConvocacao), ProjecaoDosItensDeConferencia.De(banca.ItensDeConferencia));
+        banca.ConsequenciaDaAusencia is { } consequencia ? CodigoComRotulo<ConsequenciaDoDescumprimento>.De(consequencia) : null);
 
     private static CategoriaJulgadaDto[] ProjetarCandidatosAtendidos(BancaRequerida banca) =>
         [.. OrdemDaConfiguracao.CandidatosAtendidos(banca.CandidatosAtendidos)

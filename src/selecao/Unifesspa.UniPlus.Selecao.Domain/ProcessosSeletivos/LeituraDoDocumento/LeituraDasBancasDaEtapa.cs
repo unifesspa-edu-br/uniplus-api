@@ -33,39 +33,20 @@ internal static class LeituraDasBancasDaEtapa
     private static ValorLido<BancaDaEtapa?> Banca(BancaNoDocumento banca, CadastrosCitadosNoDocumento cadastros, string[] tipos, int indice)
     {
         TipoDeBancaCopiado? tipo = cadastros.TipoDeBanca(banca.TipoBancaCodigo);
-        (RegraDeDeliberacao? regra, IReadOnlyList<FieldError> violacoes) = Deliberacao(banca.RegraDeDeliberacao);
         string campo = $"{EtapaDeclarada.ListaDasBancas}[{banca.PosicaoNoDocumento}]";
-        Result<ConsequenciaDoDescumprimento?> consequencia = ConsequenciaDaAusenciaNaBanca.Ler(banca.ConsequenciaDaAusencia, $"{campo}.consequenciaDaAusencia");
         string citacao = CitacaoDaBancaNaLista.De(tipos, indice, tipo);
-        Result<DistribuicaoDosCadastrosDaBanca> distribuicao = DistribuicaoDosCadastrosDaBanca.Criar(banca.LimiteDeCadastrosPorAvaliador, banca.FormaDeAtribuicaoAosAvaliadores, citacao);
-        CompetenciaDaBancaLida modalidades = CompetenciaDaBancaLida.Ler(banca, cadastros, EtapaDeclarada.ListaDasBancas, citacao);
-        RecusaDaParte[] recusas = [.. DoTipo(banca, tipo, campo), .. DaDeliberacao(banca, violacoes, campo), .. consequencia.Errors.Select(erro => Recusa(banca, erro.Field!, erro.Error)),
-            .. distribuicao.Errors.Select(erro => Recusa(banca, $"{campo}.{erro.Field}", erro.Error)), .. modalidades.Recusas];
-
+        DeclaracoesDaBancaLidas declaracoes = DeclaracoesDaBancaLidas.Ler(banca, cadastros, EtapaDeclarada.ListaDasBancas, citacao);
+        RecusaDaParte[] recusas = [.. DoTipo(banca, tipo, campo), .. declaracoes.Recusas];
         return recusas.Length > 0 || tipo is null
             ? new(null, recusas)
-            : new(Montada(banca, tipo, regra, consequencia.Value, citacao, modalidades), []);
+            : new(Montada(banca, tipo, declaracoes), []);
     }
 
-    private static BancaDaEtapa Montada(BancaNoDocumento banca, TipoDeBancaCopiado tipo, RegraDeDeliberacao? regra, ConsequenciaDoDescumprimento? consequencia, string citacao, CompetenciaDaBancaLida modalidades)
+    private static BancaDaEtapa Montada(BancaNoDocumento banca, TipoDeBancaCopiado tipo, DeclaracoesDaBancaLidas declaracoes)
     {
-        BancaDaEtapa montada = BancaDaEtapa.Criar(ChaveLocal.Criar(banca.Chave).Value, tipo, regra, null, consequencia);
-        montada.DeclararDistribuicaoDosCadastros(banca.LimiteDeCadastrosPorAvaliador, banca.FormaDeAtribuicaoAosAvaliadores, citacao);
-        modalidades.AplicarEm(montada);
-
+        BancaDaEtapa montada = BancaDaEtapa.Criar(ChaveLocal.Criar(banca.Chave).Value, tipo, declaracoes.Regra, null, declaracoes.Consequencia);
+        declaracoes.AplicarEm(montada);
         return montada;
-    }
-
-    private static (RegraDeDeliberacao? Regra, IReadOnlyList<FieldError> Violacoes) Deliberacao(DeclaracaoDaDeliberacao? declarada)
-    {
-        if (declarada is null)
-        {
-            return (null, []);
-        }
-
-        Result<RegraDeDeliberacao> regra = RegraDeDeliberacao.Criar(declarada);
-
-        return (regra.Value, regra.IsFailure ? regra.Errors : []);
     }
 
     private static IEnumerable<RecusaDaParte> DoTipo(BancaNoDocumento banca, TipoDeBancaCopiado? tipo, string campo) =>
@@ -74,9 +55,6 @@ internal static class LeituraDasBancasDaEtapa
                 EtapaProcessoErrorCodes.TipoBancaNaoEncontradoOuInativo,
                 "O tipo de banca indicado não existe ou está desativado no cadastro."))]
             : [];
-
-    private static IEnumerable<RecusaDaParte> DaDeliberacao(BancaNoDocumento banca, IReadOnlyList<FieldError> violacoes, string campo) =>
-        violacoes.Select(violacao => Recusa(banca, violacao.NoCaminhoDoItem($"{campo}.regraDeDeliberacao").Field!, violacao.Error));
 
     private static RecusaDaParte Recusa(BancaNoDocumento banca, string campo, DomainError erro) =>
         new(EtapaDeclarada.ListaDasBancas, campo, banca.PosicaoNoDocumento, banca.Chave, erro);

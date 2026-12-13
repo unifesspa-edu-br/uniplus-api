@@ -51,23 +51,33 @@ internal sealed class DeclaracaoDasBancasDaEtapa(
         BancaDaEtapaInput declarada = declaradas[posicao];
         TipoDeBancaCopiado? tipo = await TipoAsync(declarada, gravadas, cancellationToken).ConfigureAwait(false);
         string banca = $"{EtapaDeclarada.ListaDasBancas}[{posicao}]";
-        Result<RegraDeDeliberacao?> regra = MontagemDaRegraDeDeliberacao.Montar(declarada.RegraDeDeliberacao, banca);
-        Result<ConsequenciaDoDescumprimento?> consequencia = ConsequenciaDaAusenciaNaBanca.Ler(declarada.ConsequenciaDaAusencia, $"{banca}.consequenciaDaAusencia");
         string citacao = CitacaoDaBancaNaLista.De([.. declaradas.Select(static banca => banca.TipoBancaId)], posicao, tipo);
-        Result<DistribuicaoDosCadastrosDaBanca> distribuicao = DistribuicaoDosCadastrosDaBanca.Criar(declarada.LimiteDeCadastrosPorAvaliador, declarada.FormaDeAtribuicaoAosAvaliadores, citacao);
+        (Result<RegraDeDeliberacao?> regra, ConsequenciaDoDescumprimento? consequencia, Result<SessaoELiberacaoDaBanca> declaracoes, FieldError[] independentes) = Independentes(declarada, tipo, banca, citacao);
         CompetenciaDaBancaDeclarada modalidades = modalidadesDaConvocacao.ResolverCompetencia(declarada.ModalidadesDaConvocacao, declarada.ItensDeConferencia, banca, citacao);
-        FieldError[] erros = [.. TipoNaoEncontrado(tipo, banca), .. regra.Errors, .. consequencia.Errors, .. ViolacaoDaConsequencia(tipo, consequencia.Value, banca),
-            .. distribuicao.Errors.Select(erro => new FieldError($"{banca}.{erro.Field}", erro.Error)), .. modalidades.Errors];
+        FieldError[] erros = [.. TipoNaoEncontrado(tipo, banca), .. independentes, .. modalidades.Errors];
         return tipo is null || erros.Length > 0
             ? Result<BancaDaEtapa>.ValidationFailure(erros)
-            : Result<BancaDaEtapa>.Success(modalidades.AplicarEm(Nova(declarada, tipo, regra.Value, consequencia.Value, gravadas, citacao)));
+            : Result<BancaDaEtapa>.Success(modalidades.AplicarEm(Nova(declarada, tipo, (regra.Value, consequencia, declaracoes.Value!), gravadas, citacao)));
+    }
+
+    private static (Result<RegraDeDeliberacao?> Regra, ConsequenciaDoDescumprimento? Consequencia, Result<SessaoELiberacaoDaBanca> Declaracoes, FieldError[] Erros) Independentes(
+        BancaDaEtapaInput declarada, TipoDeBancaCopiado? tipo, string banca, string citacao)
+    {
+        Result<RegraDeDeliberacao?> regra = MontagemDaRegraDeDeliberacao.Montar(declarada.RegraDeDeliberacao, banca);
+        Result<ConsequenciaDoDescumprimento?> consequencia = ConsequenciaDaAusenciaNaBanca.Ler(declarada.ConsequenciaDaAusencia, $"{banca}.consequenciaDaAusencia");
+        Result<DistribuicaoDosCadastrosDaBanca> distribuicao = DistribuicaoDosCadastrosDaBanca.Criar(declarada.LimiteDeCadastrosPorAvaliador, declarada.FormaDeAtribuicaoAosAvaliadores, citacao);
+        Result<SessaoELiberacaoDaBanca> declaracoes = ConferenciaDasDeclaracoesDaBanca.Conferir(declarada.FormaDaSessao, declarada.DeclaracaoDeParticipacao, citacao);
+        return (regra, consequencia.Value, declaracoes, [.. regra.Errors, .. consequencia.Errors, .. ViolacaoDaConsequencia(tipo, consequencia.Value, banca),
+            .. distribuicao.Errors.Concat(declaracoes.Errors).Select(erro => new FieldError($"{banca}.{erro.Field}", erro.Error))]);
     }
 
     private BancaDaEtapa Nova(
-        BancaDaEtapaInput declarada, TipoDeBancaCopiado tipo, RegraDeDeliberacao? regra, ConsequenciaDoDescumprimento? consequencia, IReadOnlyCollection<BancaDaEtapa> gravadas, string citacao)
+        BancaDaEtapaInput declarada, TipoDeBancaCopiado tipo, (RegraDeDeliberacao? Regra, ConsequenciaDoDescumprimento? Consequencia, SessaoELiberacaoDaBanca Declaracoes) conferidas,
+        IReadOnlyCollection<BancaDaEtapa> gravadas, string citacao)
     {
-        BancaDaEtapa nova = BancaDaEtapa.Criar(gravadas.FirstOrDefault(gravada => gravada.Id == declarada.Id)?.Chave ?? chaves.Formar(tipo.Codigo.Codigo()), tipo, regra, declarada.Id, consequencia);
+        BancaDaEtapa nova = BancaDaEtapa.Criar(gravadas.FirstOrDefault(gravada => gravada.Id == declarada.Id)?.Chave ?? chaves.Formar(tipo.Codigo.Codigo()), tipo, conferidas.Regra, declarada.Id, conferidas.Consequencia);
         nova.DeclararDistribuicaoDosCadastros(declarada.LimiteDeCadastrosPorAvaliador, declarada.FormaDeAtribuicaoAosAvaliadores, citacao);
+        nova.DeclararSessaoELiberacao(conferidas.Declaracoes.Sessao, conferidas.Declaracoes.Liberacao);
 
         return nova;
     }

@@ -43,7 +43,7 @@ public sealed class EnvelopesPublicadosEmProducaoTests
     [InlineData("medicina-publicado-em-producao")]
     public void Exportar_EnvelopeConvertidoParaAVersaoAtual_ReproduzAExportacaoOriginalDaProducao(string assunto)
     {
-        byte[] convertido = EnvelopeComAsChavesDaDistribuicao.De(LerBytes(assunto + ".envelope.json"));
+        byte[] convertido = EnvelopeDaVersaoAtualComDeclaracoesOpcionaisNulas.De(LerBytes(assunto + ".envelope.json"));
         JsonNode original = JsonNode.Parse(LerBytes(assunto + ".exportacao.json"))!;
         VersaoConfiguracao versao = CriarVersao(
             convertido, "0.0.60", original["id"]!.GetValue<Guid>(), original["publicadoEm"]!.GetValue<DateTimeOffset>());

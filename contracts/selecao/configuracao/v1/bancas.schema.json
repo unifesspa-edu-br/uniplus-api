@@ -103,6 +103,62 @@
         "$ref": "#/$defs/itemDeConferencia"
       }
     },
+    "formaDaSessao": {
+      "title": "Forma da sessão",
+      "description": "Como a banca faz a sessão; ausente quando não declarada. Na sessão presencial informe só o local; na videoconferência, só o endereço institucional HTTPS. Omitir o bloco retira a declaração.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["forma"],
+      "properties": {
+        "forma": {
+          "title": "Forma",
+          "description": "Sessão em local físico (PRESENCIAL) ou por videoconferência (VIDEOCONFERENCIA).",
+          "enum": ["PRESENCIAL", "VIDEOCONFERENCIA"]
+        },
+        "formaRotulo": {
+          "title": "Rótulo da forma da sessão",
+          "description": "Rótulo registrado na publicação. Campo só de leitura: ignorado na importação; a referência é o código.",
+          "type": "string",
+          "readOnly": true
+        },
+        "local": {
+          "title": "Local da sessão presencial",
+          "description": "Onde a sessão presencial acontece. Só na forma PRESENCIAL.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 300
+        },
+        "enderecoInstitucional": {
+          "title": "Endereço institucional da videoconferência",
+          "description": "Endereço HTTPS da sala, sem usuário nem senha. Só na forma VIDEOCONFERENCIA.",
+          "type": "string",
+          "format": "uri",
+          "maxLength": 2048
+        }
+      }
+    },
+    "declaracaoDeParticipacao": {
+      "title": "Declaração de participação",
+      "description": "Quando a declaração de participação da banca é liberada; ausente quando não declarada. Omitir o bloco retira a declaração.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "liberacao": {
+          "title": "Liberação",
+          "description": "Momento em que a declaração é liberada. O marco de liberação ainda não é aceito.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["data"],
+          "properties": {
+            "data": {
+              "title": "Data de liberação",
+              "description": "Instante em UTC a partir do qual a declaração é liberada.",
+              "$ref": "comuns.schema.json#/$defs/instante"
+            }
+          }
+        }
+      }
+    },
     "regraDeDeliberacao": {
       "$ref": "#/$defs/regraDeDeliberacao"
     }
