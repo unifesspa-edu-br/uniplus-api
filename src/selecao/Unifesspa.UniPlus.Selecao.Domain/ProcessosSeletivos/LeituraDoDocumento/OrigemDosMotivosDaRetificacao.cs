@@ -17,7 +17,7 @@ public static class OrigemDosMotivosDaRetificacao
         ArgumentNullException.ThrowIfNull(configuracao);
         ArgumentNullException.ThrowIfNull(publicados);
         ArgumentNullException.ThrowIfNull(adotadas);
-        Entrada[] entradas = [.. MantidosOuAdotados(declaracoes.MotivosDeDecisao, publicados, adotadas).Select(m => Resolver(m, configuracao)).OfType<Entrada>()];
+        Entrada[] entradas = [.. MantidosOuAdotados(declaracoes.MotivosDeDecisao, publicados, adotadas).Select(m => Resolver(m, configuracao))];
         return OrigemNoDocumento.DaLista(LeituraDosMotivosDoDocumento.Lista,
             [.. entradas.Select(e => (e, e.Posicao))],
             static itens => OrdemDosMotivosNaExportacao.Ordenar(itens, static e => e.Tipo, static e => e.Codigo, static e => e.Lugar), []);
@@ -26,21 +26,24 @@ public static class OrigemDosMotivosDaRetificacao
     private static IEnumerable<MotivoNoDocumento> MantidosOuAdotados(IReadOnlyList<MotivoNoDocumento> enviados,
         IReadOnlyList<MotivoNoDocumento> publicados, IReadOnlySet<int> adotadas)
     {
-        List<MotivoNoDocumento> restantes = [.. publicados];
-        foreach (MotivoNoDocumento motivo in enviados)
+        List<MotivoNoDocumento> restantes = [.. enviados];
+        foreach (MotivoNoDocumento motivo in publicados)
         {
-            int indice = restantes.FindIndex(p => MotivosDaRetificacao.MesmaIdentidade(p, motivo));
+            int indice = restantes.FindIndex(e => MotivosDaRetificacao.MesmaIdentidade(motivo, e));
+            int posicao = indice >= 0 ? restantes[indice].PosicaoNoDocumento : OrigemNoDocumento.SemOrigem;
             if (indice >= 0) restantes.RemoveAt(indice);
-            if (indice >= 0 || adotadas.Contains(motivo.PosicaoNoDocumento)) yield return motivo;
+            yield return motivo with { PosicaoNoDocumento = posicao };
         }
+        foreach (MotivoNoDocumento motivo in restantes.Where(m => adotadas.Contains(m.PosicaoNoDocumento))) yield return motivo;
     }
 
-    private static Entrada? Resolver(MotivoNoDocumento motivo, ConfiguracaoDeclarada configuracao)
+    private static Entrada Resolver(MotivoNoDocumento motivo, ConfiguracaoDeclarada configuracao)
     {
         Result<TipoMotivoDeDecisao> tipo = TipoDoMotivoInformado.Converter(motivo.TipoDeDecisaoCodigo);
         LugarDaDecisao? lugar = Lugar(motivo, configuracao);
         return tipo.IsSuccess && motivo.Codigo is not null && lugar is not null
-            ? new(motivo.PosicaoNoDocumento, tipo.Value, motivo.Codigo, lugar) : null;
+            ? new(motivo.PosicaoNoDocumento, tipo.Value, motivo.Codigo, lugar)
+            : throw new InvalidOperationException("Não foi possível resolver o motivo de decisão na configuração declarada.");
     }
 
     private static LugarDaDecisao? Lugar(MotivoNoDocumento motivo, ConfiguracaoDeclarada configuracao)
