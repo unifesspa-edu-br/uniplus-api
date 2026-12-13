@@ -60,7 +60,8 @@ public sealed class VersoesDoEnvelopeTests
     [Fact]
     public void Reidratar_EnvelopeRicoAnteriorRotuladoNaVersaoAtual_EhMalformado()
     {
-        byte[] bytes = Encoding.UTF8.GetBytes(EnvelopesDeReferenciaDeTeste.Ler(Path.Join("historicos", "envelope-rico.json")).Trim());
+        byte[] bytes = EnvelopeDaVersaoAtualComDeclaracoesOpcionaisNulas.ApenasComOTipoDaEtapaDaVersaoAtual(
+            Encoding.UTF8.GetBytes(EnvelopesDeReferenciaDeTeste.Ler(Path.Join("historicos", "envelope-rico.json")).Trim()));
 
         Result<EnvelopeReidratado> lido = new EnvelopeCodec().Reidratar(CriarVersao(bytes, JsonNode.Parse(bytes)!.AsObject(), "0.0.60"));
 

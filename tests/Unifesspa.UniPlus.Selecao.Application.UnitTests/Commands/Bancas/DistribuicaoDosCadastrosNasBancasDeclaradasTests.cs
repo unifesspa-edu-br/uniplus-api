@@ -29,7 +29,7 @@ public sealed class DistribuicaoDosCadastrosNasBancasDeclaradasTests
         Result<List<BancaRequerida>> resultado = await MontagemDaFase().MontarAsync(Fase(DaFase(4m, "AUTOMATICA")), 0, [], CancellationToken.None);
 
         BancaRequerida banca = resultado.Value!.Single();
-        (banca.LimiteDeCadastrosPorAvaliador, banca.FormaDeAtribuicaoAosAvaliadores).Should().Be((4, FormaDeAtribuicaoAosAvaliadores.Automatica));
+        (banca.Distribuicao.LimiteDeCadastrosPorAvaliador, banca.Distribuicao.FormaDeAtribuicaoAosAvaliadores).Should().Be((4, FormaDeAtribuicaoAosAvaliadores.Automatica));
     }
 
     [Fact]
@@ -38,7 +38,7 @@ public sealed class DistribuicaoDosCadastrosNasBancasDeclaradasTests
         Result<List<BancaRequerida>> resultado = await MontagemDaFase().MontarAsync(Fase(DaFase(null, null)), 0, [], CancellationToken.None);
 
         BancaRequerida banca = resultado.Value!.Single();
-        (banca.LimiteDeCadastrosPorAvaliador, banca.FormaDeAtribuicaoAosAvaliadores).Should().Be((null, null));
+        (banca.Distribuicao.LimiteDeCadastrosPorAvaliador, banca.Distribuicao.FormaDeAtribuicaoAosAvaliadores).Should().Be((null, null));
     }
 
     [Fact]
@@ -73,7 +73,7 @@ public sealed class DistribuicaoDosCadastrosNasBancasDeclaradasTests
 
         resultado.IsSuccess.Should().BeTrue();
         BancaDaEtapa banca = etapa.Bancas.Single();
-        (banca.LimiteDeCadastrosPorAvaliador, banca.FormaDeAtribuicaoAosAvaliadores).Should().Be((7, FormaDeAtribuicaoAosAvaliadores.EscolhaDoAvaliador));
+        (banca.Distribuicao.LimiteDeCadastrosPorAvaliador, banca.Distribuicao.FormaDeAtribuicaoAosAvaliadores).Should().Be((7, FormaDeAtribuicaoAosAvaliadores.EscolhaDoAvaliador));
     }
 
     [Fact]
@@ -86,7 +86,7 @@ public sealed class DistribuicaoDosCadastrosNasBancasDeclaradasTests
         Result resultado = await Declaracao().DeclararAsync(etapa, Entrada(DaEtapa(null, null) with { Id = id }), CancellationToken.None);
 
         resultado.IsSuccess.Should().BeTrue();
-        (etapa.Bancas.Single().LimiteDeCadastrosPorAvaliador, etapa.Bancas.Single().FormaDeAtribuicaoAosAvaliadores).Should().Be((null, null));
+        (etapa.Bancas.Single().Distribuicao.LimiteDeCadastrosPorAvaliador, etapa.Bancas.Single().Distribuicao.FormaDeAtribuicaoAosAvaliadores).Should().Be((null, null));
     }
 
     [Fact]
@@ -132,6 +132,6 @@ public sealed class DistribuicaoDosCadastrosNasBancasDeclaradasTests
         "Prova oral", CaraterEtapa.Classificatoria.Codigo(), Guid.CreateVersion7(), 1, 1m, null, Produtos: [], Bancas: bancas, Recursos: []);
 
     private static EtapaProcesso NovaEtapa() => EtapaProcesso.Criar(ChaveLocal.Criar("etapa").Value!,
-        new IdentificacaoDaEtapa(Nome: "Prova oral", Carater: CaraterEtapa.Classificatoria, TipoEtapa: TipoEtapaSnapshot.Criar(Guid.CreateVersion7(), "PROVA_ORAL", "Prova oral", admitePontuacao: true, admiteEliminacao: true, notaDeOrigemNoEnem: false).Value!, Ordem: 1, FaseCodigo: null),
+        new IdentificacaoDaEtapa(Nome: "Prova oral", Carater: CaraterEtapa.Classificatoria, TipoEtapa: TipoEtapaSnapshot.Criar(Guid.CreateVersion7(), "PROVA_ORAL", "Prova oral", admitePontuacao: true, admiteEliminacao: true, notaDeOrigemNoEnem: false, exigeCorrecaoIndependente: false).Value!, Ordem: 1, FaseCodigo: null),
         new DeclaracaoDaAvaliacaoDaEtapa(Peso: 1m, NotaMinima: null, NotaMaxima: null, PassoDoLancamento: null, FormaDeAvaliacao: null, RegraConsolidacao: null, EscalaDeAtendimento: null)).Value!;
 }

@@ -22,7 +22,7 @@ public sealed class CausasDasEtapasNoEnvelopeTests
         causas.Should().ContainSingle();
         FieldError causa = causas[0];
         causa.Should().Be(new FieldError("etapa.tipoEtapa", new DomainError(
-            "TipoEtapaSnapshot.SemCaraterAdmitido", "A cópia congelada do tipo de etapa deve admitir compor a nota final, eliminar candidato, ou os dois.")));
+            "TipoEtapaSnapshot.SemCaraterAdmitido", "O tipo de etapa precisa permitir pontuação, eliminação ou conferência. Escolha um tipo adequado.")));
         CaminhoNoDocumento.Existe(documento, causa.Field!).Should().BeTrue();
         causa.Error.Message.Should().NotContain("Tipo fictício");
         causa.Field.Should().NotContain("Tipo fictício");
@@ -83,6 +83,7 @@ public sealed class CausasDasEtapasNoEnvelopeTests
         ["admiteEliminacao"] = false,
         ["notaDeOrigemNoEnem"] = false,
         ["exigeCorrecaoIndependente"] = false,
+        ["admiteConferencia"] = false,
     };
 
     private static JsonObject BancaComModoInvalido() => new()
