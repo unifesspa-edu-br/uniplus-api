@@ -17,8 +17,7 @@ public sealed class AplicacaoDoDocumentoDaRetificacao(LeituraDasExigenciasDaReti
     {
         ConfiguracaoDeclarada configuracao = processo.Declaracao();
         PeriodosRetificados periodos = documento.Periodos.SomenteDasPartesDe(configuracao);
-        PartesNovasDaRetificacao novas = PartesNovasDaRetificacao.De(documento.Declaracoes, configuracao);
-        if (novas.Fases.Count == 0 && novas.Etapas.Count == 0)
+        if (!documento.Alteracoes.IncluemPartes)
             return await AplicarSemInclusoesAsync(documento, versaoBase, processo, configuracao, periodos, instante, cancellationToken).ConfigureAwait(false);
         Result<InclusoesDaRetificacaoLidas> lidas = await leituraDasInclusoes.LerAsync(documento.Declaracoes, configuracao, instante, cancellationToken).ConfigureAwait(false);
         if (lidas.IsFailure) return Result<DocumentoAplicado>.Failure(lidas.Error!);

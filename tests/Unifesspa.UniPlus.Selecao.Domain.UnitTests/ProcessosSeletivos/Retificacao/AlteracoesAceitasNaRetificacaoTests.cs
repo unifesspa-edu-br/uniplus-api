@@ -39,13 +39,13 @@ public sealed class AlteracoesAceitasNaRetificacaoTests
         causas[0].Error.Code.Should().Be(RetificacaoErrorCodes.AlteracaoAindaNaoAceita);
     }
 
-    [Fact(DisplayName = "Incluir, retirar ou reordenar parte é recusado com a mensagem de parte")]
-    public void Conferir_ParteIncluidaOuRetirada_RecusaDizendoQueNaoSeIncluiNemRetira()
+    [Fact(DisplayName = "Retirar parte existente é recusado com a mensagem de parte")]
+    public void Conferir_ParteRetirada_RecusaDizendoQueNaoSeIncluiNemRetira()
     {
-        IReadOnlyList<FieldError> causas = Conferir(Alt(Fases, "nova", null, $"{Fases}/2"));
+        IReadOnlyList<FieldError> causas = Conferir(new AlteracoesDoDocumento.Alteracao(Fases, "ficha", null, Fases, TipoDaAlteracao.ParteRetirada));
 
         causas.Should().ContainSingle();
-        causas[0].Error.Message.Should().Contain("incluir, retirar nem reordenar");
+        causas[0].Error.Message.Should().Contain("inclusão de novas fases e etapas ao fim");
     }
 
     [Fact(DisplayName = "Início de parte que está fora das fases e das etapas não é prazo e é recusado")]

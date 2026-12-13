@@ -17,7 +17,7 @@ public static class AlteracoesAceitasNaRetificacao
         return
         [
             .. alteracoes.Itens
-                .Where(static alteracao => !Aceita(alteracao))
+                .Where(alteracao => !Aceita(alteracao) && !DentroDeParteIncluida(alteracao, alteracoes))
                 .DistinctBy(static alteracao => alteracao.Ponteiro, StringComparer.Ordinal)
                 .Select(static alteracao => new FieldError(alteracao.Ponteiro, Recusa(alteracao))),
         ];
@@ -26,9 +26,18 @@ public static class AlteracoesAceitasNaRetificacao
     private static bool Aceita(AlteracoesDoDocumento.Alteracao alteracao) =>
         (alteracao.Chave is not null && alteracao.Bloco is BlocoDasFases or BlocoDasEtapas
             && alteracao.Campo is Inicio or Fim)
+        || ParteIncluida(alteracao)
         || ParteDaExigencia(alteracao)
         || alteracao.Ponteiro.StartsWith(AlteracoesDoDocumento.PonteiroDasRegrasDeComprovacao + "/", StringComparison.Ordinal)
         || alteracao.Ponteiro == AlteracoesDoDocumento.PonteiroDasRegrasDeComprovacao;
+
+    private static bool ParteIncluida(AlteracoesDoDocumento.Alteracao alteracao) =>
+        alteracao.Bloco is BlocoDasFases or BlocoDasEtapas && alteracao.Chave is not null
+        && alteracao.Campo is null && alteracao.Tipo == TipoDaAlteracao.ParteIncluida;
+
+    private static bool DentroDeParteIncluida(AlteracoesDoDocumento.Alteracao alteracao, AlteracoesDoDocumento alteracoes) =>
+        alteracoes.Itens.Any(incluida => ParteIncluida(incluida)
+            && alteracao.Ponteiro.StartsWith(incluida.Ponteiro + "/", StringComparison.Ordinal));
 
     private static bool ParteDaExigencia(AlteracoesDoDocumento.Alteracao alteracao) =>
         alteracao.Bloco == AlteracoesDoDocumento.PonteiroDasExigencias && alteracao.Chave is not null
@@ -37,6 +46,6 @@ public static class AlteracoesAceitasNaRetificacao
     private static DomainError Recusa(AlteracoesDoDocumento.Alteracao alteracao) => new(
         RetificacaoErrorCodes.AlteracaoAindaNaoAceita,
         alteracao.Campo is null
-            ? "A retificação ainda não aceita incluir, retirar nem reordenar estas partes da configuração. São aceitas mudanças de prazos e inclusão e retirada de exigência de documento."
-            : "A retificação ainda não aceita mudar este valor. São aceitas mudanças de prazos e inclusão e retirada de exigência de documento.");
+            ? "A retificação aceita mudanças de prazos, inclusão e retirada de exigências de documento e inclusão de novas fases e etapas ao fim."
+            : "A retificação ainda não aceita mudar este valor. São aceitas mudanças de prazos, inclusão e retirada de exigências de documento e inclusão de novas fases e etapas ao fim.");
 }
