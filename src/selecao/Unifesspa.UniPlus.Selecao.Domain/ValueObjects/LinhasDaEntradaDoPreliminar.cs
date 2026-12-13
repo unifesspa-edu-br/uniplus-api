@@ -69,7 +69,16 @@ internal static class LinhasDaEntradaDoPreliminar
                 Linha($"{campo}.desempate", regra.Desempate?.Codigo()),
                 Linha($"{campo}.encerramento", regra.Encerramento?.Codigo()),
                 Linha($"{campo}.semUnanimidade", regra.SemUnanimidade?.Codigo()),
+                .. DaComposicaoOpcional(campo, regra),
             ];
+
+    private static IEnumerable<string> DaComposicaoOpcional(string campo, RegraDeDeliberacao regra) =>
+    [
+        .. regra.FaixaDeIntegrantes is { } faixa
+            ? new[] { Linha($"{campo}.faixaDeIntegrantes.minimo", faixa.Minimo), Linha($"{campo}.faixaDeIntegrantes.maximo", faixa.Maximo) }
+            : Array.Empty<string>(),
+        .. regra.TemVicePresidente is { } vice ? new[] { Linha($"{campo}.temVicePresidente", vice) } : Array.Empty<string>(),
+    ];
 
     /// <summary>Uma linha por tipo de decisão declarado: a mesma declaração em outra ordem dá as mesmas linhas.</summary>
     internal static IEnumerable<string> DosTiposDeDecisao(IEnumerable<TipoMotivoDeDecisao> tipos) =>
