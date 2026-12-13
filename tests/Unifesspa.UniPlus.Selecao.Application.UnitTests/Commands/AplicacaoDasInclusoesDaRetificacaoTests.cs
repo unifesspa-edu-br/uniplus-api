@@ -155,7 +155,7 @@ public sealed class AplicacaoDasInclusoesDaRetificacaoTests
         repositorio.ObterVersoesAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns([]);
         LeituraDasExigenciasDaRetificacao exigencias = new(cadastros.CadastrosCitados,
             new ExigenciasJaPublicadas(repositorio, Substitute.For<IRegistroCodecsEnvelope>()),
-            new ComparacaoComAVersaoBase(Substitute.For<IProjecaoDaVersaoPublicada>(), ServicosDoCongelamentoDeTeste.EsquemaVazio()));
+            new ComparacaoComAVersaoBase(ProjecaoVaziaDeTeste.Criar(), ServicosDoCongelamentoDeTeste.EsquemaVazio()));
         return new(exigencias, new LeituraDasInclusoesDaRetificacao(cadastros.CadastrosCitados));
     }
 }
