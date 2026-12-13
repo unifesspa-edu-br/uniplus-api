@@ -71,6 +71,8 @@ public static class SelecaoInfrastructureRegistration
 
     private static void AddInscricoesEPrazos(this IServiceCollection services)
     {
+        services.AddScoped<IEnviosDeFormulario, EnviosDeFormulario>();
+        services.AddScoped<IConclusoesDeFase, ConclusoesDeFase>();
         services.AddScoped<IInscricaoRepository, InscricaoRepository>();
         services.AddScoped<IConsultasDaInscricaoDoDono, ConsultasDaInscricaoDoDono>();
         services.AddScoped<IHistoricoDaInscricaoRepository, HistoricoDaInscricaoRepository>();

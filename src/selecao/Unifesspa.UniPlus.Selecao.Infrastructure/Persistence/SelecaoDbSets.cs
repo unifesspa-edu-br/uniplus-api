@@ -78,6 +78,8 @@ public static class SelecaoDbSets
         /// <summary>O processo antes da primeira publicação; a publicação o consome e a exclusão apaga a linha.</summary>
         public DbSet<RascunhoDeProcessoSeletivo> RascunhosDeProcessosSeletivos => contexto.Set<RascunhoDeProcessoSeletivo>();
 
+        public DbSet<ConclusaoDeFaseRecord> ConclusoesDeFase => contexto.Set<ConclusaoDeFaseRecord>();
+
         public DbSet<PreenchimentoDoFormularioRecord> PreenchimentosDoFormulario => contexto.Set<PreenchimentoDoFormularioRecord>();
 
         public DbSet<CorrecaoPendenteRecord> CorrecoesPendentes => contexto.Set<CorrecaoPendenteRecord>();
