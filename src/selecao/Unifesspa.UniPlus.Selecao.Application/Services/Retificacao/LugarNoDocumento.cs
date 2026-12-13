@@ -42,8 +42,12 @@ internal sealed record LugarNoDocumento(string Ponteiro, string? Bloco, string? 
         new(Bloco ?? BlocoDoTopo(), Chave, Caminho.Count == 0 ? null : string.Join('/', Caminho), Ponteiro, TipoDaAlteracao.CampoAlterado);
 
     /// <summary>A parte foi incluída, retirada ou reordenada nesta lista; o ponteiro aponta <paramref name="ponteiro"/>.</summary>
-    public AlteracoesDoDocumento.Alteracao ParteAlterada(string ponteiro, string? chaveDaParte, TipoDaAlteracao tipo) =>
-        new(Bloco ?? Ponteiro, Chave ?? chaveDaParte, null, ponteiro, tipo);
+    public AlteracoesDoDocumento.Alteracao ParteAlterada(string ponteiro, string? chaveDaParte, TipoDaAlteracao tipo)
+    {
+        var alteracao = new AlteracoesDoDocumento.Alteracao(Bloco ?? Ponteiro, Chave ?? chaveDaParte,
+            Chave is null || Caminho.Count == 0 ? null : string.Join('/', Caminho), ponteiro, tipo);
+        return AlteracoesAceitasNaRetificacao.BancaIncluida(alteracao) ? alteracao : alteracao with { Campo = null };
+    }
 
     // O bloco de quem não está numa lista com chave é o primeiro nível do documento que o contém.
     private string BlocoDoTopo() =>
