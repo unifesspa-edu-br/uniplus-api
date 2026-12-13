@@ -57,9 +57,21 @@ public sealed class ConferenciaDaAnaliseDaRetificacao(
         }
         PeriodoDeInscricaoConferido periodo = ResolucaoDoPeriodoDeInscricao.Resolver(processo, query.PeriodoInscricaoInicio, query.PeriodoInscricaoFim);
         ReferenciasDaOperacao referencias = ReferenciasDaOperacao.DaAnalise(instante, tipo, linhagem, periodo.Periodo);
-        Result<DocumentoDaConfiguracaoConferido> resultado = await conferencia.ConferirODocumentoAsync(processo, referencias, aplicada.Value!, periodo.Recusas, ct).ConfigureAwait(false);
-        return resultado.Error?.Code == ConferenciaEnderecoGeoErrorCodes.GeoIndisponivel
-            ? Result<AnaliseDaRetificacaoDto>.Failure(resultado.Error)
-            : AnaliseDaRetificacao.Resposta(partes, resultado.Errors);
+        Result<ConferenciaDaConfiguracao> resultado = await conferencia.ConferirODocumentoAsync(processo, referencias, aplicada.Value!, null, null, ct).ConfigureAwait(false);
+        return Responder(resultado, partes, periodo, processo, aplicada.Value!);
+    }
+
+    private static Result<AnaliseDaRetificacaoDto> Responder(Result<ConferenciaDaConfiguracao> resultado,
+        IReadOnlyList<ParteAlterada> partes, PeriodoDeInscricaoConferido periodo, ProcessoSeletivo processo, OrigemDoCongelamento origem)
+    {
+        if (resultado.IsFailure)
+        {
+            return Result<AnaliseDaRetificacaoDto>.ValidationFailure(resultado.Errors);
+        }
+        ConferenciaDaConfiguracao conferida = resultado.Value!;
+        IReadOnlyList<FieldError> causas = ConferenciaDaConfiguracaoAoCongelar.NaOrdemDaResposta(
+            conferida.AntesDoPedido, periodo.Recusas, conferida.DosDados, conferida.Operacao.Condicoes,
+            origem.DeclaracaoConferida(processo), origem);
+        return AnaliseDaRetificacao.Resposta(partes, causas);
     }
 }

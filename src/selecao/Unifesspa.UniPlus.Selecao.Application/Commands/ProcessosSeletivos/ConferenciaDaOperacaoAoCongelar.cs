@@ -8,17 +8,8 @@ using Services;
 
 /// <summary>O que a conferência da operação resolveu, e as causas que recusaram o que ela não resolveu.</summary>
 internal sealed record OperacaoConferida(
-    DocumentosConferidos Documentos, DadosConferidos Dados, CondicoesConferidas Condicoes)
-{
-    /// <summary>As causas que apontam o documento da configuração: o edital e os documentos, na ordem da conferência.</summary>
-    public IReadOnlyList<FieldError> CausasDosDocumentos => Documentos.Causas;
-
-    /// <summary>As causas que apontam o campo do pedido, e não o documento da configuração.</summary>
-    public IReadOnlyList<FieldError> CausasDoPedido => Documentos.CausasDoPedido;
-
-    /// <summary>As causas dos dados que a versão congela.</summary>
-    public IReadOnlyList<FieldError> CausasDosDados => Dados.Causas;
-}
+    DocumentosConferidos? Documentos, DadosConferidos? Dados, CondicoesConferidas Condicoes,
+    IReadOnlyList<FieldError> CausasDoPedido);
 
 /// <summary>
 /// O que só a operação confere sobre a configuração já conferida: o edital e os documentos, os dados que a versão congela e,
@@ -44,30 +35,41 @@ public sealed class ConferenciaDaOperacaoAoCongelar(
         return ([.. anexos.Recusas, .. periodo.Recusas], conferidas);
     }
 
-    internal async Task<OperacaoConferida> ConferirAsync(
-        ProcessoSeletivo processo,
-        EditalDeclarado edital,
-        AtoEDocumentoConferidos ato,
-        OrigemDoCongelamento origem,
-        LeiturasDoCongelamento lidos,
-        CancellationToken cancellationToken)
+    internal async Task<OperacaoConferida> ConferirODocumentoAsync(
+        ProcessoSeletivo processo, ReferenciasDaOperacao referencias, OrigemDoCongelamento origem,
+        LeiturasDoCongelamento? lidos, EditalDeclarado? edital, AtoEDocumentoConferidos? ato, CancellationToken cancellationToken)
     {
-        EditalResolvido pedido = await documentos.ConferirOPedidoAsync(processo, edital, ato, origem, cancellationToken).ConfigureAwait(false);
-        ReferenciasDaOperacao referencias = ReferenciasDaOperacao.DoEnvio(ato, pedido.Periodo);
-        ConferenciaDoDocumento conferido = await ConferirODocumentoAsync(processo, referencias, origem, lidos, cancellationToken).ConfigureAwait(false);
-        DocumentosConferidos reunidos = new(pedido.Dados, conferido.Documento.Conformidade, conferido.Documento.TiposDeAto, conferido.Documento.Causas, pedido.Recusas);
-        return new OperacaoConferida(reunidos, conferido.Dados, conferido.Condicoes);
+        if (lidos is null && edital is not null && ato is { } atoDoEnvio)
+        {
+            (IReadOnlyList<FieldError> DoPedido, CondicoesConferidas Condicoes) recusadas =
+                await ConferirComCadastroRecusadoAsync(processo, edital, atoDoEnvio, origem, cancellationToken).ConfigureAwait(false);
+            return new OperacaoConferida(null, null, recusadas.Condicoes, recusadas.DoPedido);
+        }
+        EditalResolvido? pedido = edital is not null && ato is { } atoResolvido
+            ? await documentos.ConferirOPedidoAsync(processo, edital, atoResolvido, origem, cancellationToken).ConfigureAwait(false)
+            : null;
+        if (pedido is not null && ato is { } atoComPeriodo)
+        {
+            referencias = ReferenciasDaOperacao.DoEnvio(atoComPeriodo, pedido.Periodo);
+        }
+        return await ConferirComPedidoAsync(processo, referencias, origem, lidos, pedido, cancellationToken).ConfigureAwait(false);
     }
 
-    internal async Task<ConferenciaDoDocumento> ConferirODocumentoAsync(
+    private async Task<OperacaoConferida> ConferirComPedidoAsync(
         ProcessoSeletivo processo, ReferenciasDaOperacao referencias, OrigemDoCongelamento origem,
-        LeiturasDoCongelamento lidos, CancellationToken cancellationToken)
+        LeiturasDoCongelamento? lidos, EditalResolvido? pedido, CancellationToken cancellationToken)
     {
+        IReadOnlyList<FieldError> causasDoPedido = pedido?.Recusas ?? [];
+        CondicoesConferidas condicoesConferidas;
+        if (lidos is null)
+        {
+            condicoesConferidas = await ConferirAsCondicoesAsync(processo, referencias.Instante, origem, cancellationToken).ConfigureAwait(false);
+            return new OperacaoConferida(null, null, condicoesConferidas, causasDoPedido);
+        }
         DocumentoConferido documento = await documentos.ConferirODocumentoAsync(processo, referencias, origem, lidos, cancellationToken).ConfigureAwait(false);
         DadosConferidos dados = ConferenciaDosDadosDaVersao.Conferir(processo, lidos);
-        CondicoesConferidas conferidas = await ConferirAsCondicoesAsync(processo, referencias.Instante, origem, cancellationToken).ConfigureAwait(false);
-        return new ConferenciaDoDocumento(documento, dados, conferidas);
+        condicoesConferidas = await ConferirAsCondicoesAsync(processo, referencias.Instante, origem, cancellationToken).ConfigureAwait(false);
+        DocumentosConferidos reunidos = new(pedido?.Dados, documento.Conformidade, documento.TiposDeAto, documento.Causas, causasDoPedido);
+        return new OperacaoConferida(reunidos, dados, condicoesConferidas, causasDoPedido);
     }
 }
-
-internal sealed record ConferenciaDoDocumento(DocumentoConferido Documento, DadosConferidos Dados, CondicoesConferidas Condicoes);
