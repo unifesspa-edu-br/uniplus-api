@@ -445,3 +445,13 @@ O leitor conhece as capacidades de cada versão por assunto e exige as chaves da
 A forma coordenada `0.0.60` congela a chave e o UUID das referências aceitas. A leitura histórica usa exclusivamente a versão gravada.
 
 Esta é a mesma e única `0.0.60` coordenada desta emenda. A exportação projeta as chaves, e a leitura usa os identificadores da própria versão congelada, mesmo se a banca deixar a configuração vigente. Os dois editais em `0.0.59` preservam bytes, SHA-256, ETag e exportação.
+
+## Emenda 17 (2026-12-13) — ordem dos formulários na versão publicada
+
+**Contexto.** Hoje a gravação ordena os formulários por código. Na retificação, a [ADR-0175](0175-o-processo-publicado-nao-tem-edicao-direta-nem-sessao-editorial.md), Emenda 3, exige que as inclusões fiquem ao fim da lista e que as partes mantidas conservem sua ordem.
+
+**Decisão.** A versão nova preserva, na lista de formulários, a ordem aprovada no documento da retificação: os formulários mantidos conservam a ordem relativa e os incluídos ficam no fim. A retificação recusa inclusão fora do fim e reordenação, com a recusa existente de alteração ainda não aceita; a comparação distingue uma da outra e emite as duas recusas quando forem independentes. Para os formulários, a Emenda 3 da [ADR-0175](0175-o-processo-publicado-nao-tem-edicao-direta-nem-sessao-editorial.md) vale como ordem relativa: uma retirada pode deslocar a posição dos formulários que ficam, sem reordená-los. A ordem validada é transportada até a entrada da canonicalização, gravada na própria lista `formularios` do envelope e seguida na exportação.
+
+O leitor da forma nova confere que cada código é válido e único em qualquer posição, sem exigir ordem por código. Os leitores das formas já publicadas conservam suas regras. Como a forma aceita pelo leitor muda, ela é registrada como forma própria `0.0.61`, posterior à `0.0.60` coordenada. A gravação da forma nova só é habilitada depois da entrega coordenada da `0.0.60`.
+
+**Consequência.** Os envelopes já publicados conservam seus bytes, resumo de integridade, ETag e exportação. Não é necessária coluna nem tabela nova.

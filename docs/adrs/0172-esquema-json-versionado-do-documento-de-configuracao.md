@@ -374,3 +374,13 @@ A existência e o alcance da banca citada são diagnóstico no documento editáv
 A recusa de código de catálogo inexistente no cadastro segue a regra vigente. A retificação é um envio único, com a mesma conferência em conjunto e a mesma gravação da publicação, sem rascunho de retificação. O alcance da retificação segue a ADR-0175, Emenda 3; quando ela incluir bancas, usa o mesmo plano de identidades das bancas, sob a trava do processo e o `If-Match` vigentes, antes de congelar. As citações usam `bancaResponsavelChave` e `bancasQuePublicamChaves`, conservando a chave declarada e a posição de cada ocorrência pendente. Os UUIDs somente de leitura das declarações de banca são ignorados na importação; as chaves resolvidas apontam para `selecao.bancas`. Nos PUTs integrais, devem ser devolvidos os IDs das bancas mantidas e as chaves ou listas a conservar; omissão retira a declaração e `[]` declara lista vazia.
 
 Nas tabelas de vínculos de publicadoras, a chave declarada é conservada mesmo sem resolução, e a FK para a banca é anulável enquanto pendente. Esta regra ajusta a descrição anterior do par de item e banca como chave primária.
+
+## Emenda (2026-12-13) — identidade dos itens de lista pela propriedade declarada no esquema
+
+**Contexto.** O documento identifica cada formulário pelo `codigo` já exigido no esquema. A comparação de listas precisa reconhecer os formulários mantidos, incluídos e retirados por essa identidade e conferir sua ordem na retificação.
+
+**Decisão.** Uma lista cuja identidade não é a propriedade `chave` pode declarar `x-propriedadeIdentificadora` no esquema da lista. O valor nomeia uma propriedade textual obrigatória do item, resolvida no esquema referenciado, inclusive por `$ref`. A leitura do esquema recusa a anotação quando a propriedade está ausente, não é textual ou não é obrigatória. Em `/formularios`, a anotação declara `codigo`.
+
+A comparação usa a identidade para reconhecer inclusão, retirada e manutenção; a posição serve para conferir a ordem e apontar recusas. Listas com `chave` e listas sem identidade declarada seguem a comparação existente. A anotação não é campo do documento, não muda a unicidade do domínio e não altera os documentos aceitos pela `v1`.
+
+**Consequência.** A evolução, a exportação e a importação do documento não mudam. O leitor do esquema em `Infrastructure/DocumentoDaConfiguracao/FormaLidaDoEsquema.cs` passa a resolver a anotação.
