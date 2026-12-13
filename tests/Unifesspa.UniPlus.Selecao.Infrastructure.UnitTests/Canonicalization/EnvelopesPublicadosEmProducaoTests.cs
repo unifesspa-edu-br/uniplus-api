@@ -16,12 +16,12 @@ using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Publicacao;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Canonicalization;
 using Unifesspa.UniPlus.Selecao.Infrastructure.UnitTests.DocumentoDaConfiguracao;
 
-public sealed class EnvelopesHistoricosDaProducaoTests
+public sealed class EnvelopesPublicadosEmProducaoTests
 {
     [Theory]
-    [InlineData("psr-2027.envelope-0.0.59.json", "bae1a87df1d486d9fe3a5235ce1975e76fcfd908bb6fd18a9d2628b5b2da12d3")]
-    [InlineData("medicina-2027.envelope-0.0.59.json", "f2e9014e3517d6a37f7ff05f7032b0cd62541b576c8839c09fbc485f73dca4ae")]
-    public void Ler_EnvelopeHistorico_ConfereHashEFormaCanonica(string arquivo, string hash)
+    [InlineData("psr-publicado-em-producao.envelope.json", "bae1a87df1d486d9fe3a5235ce1975e76fcfd908bb6fd18a9d2628b5b2da12d3")]
+    [InlineData("medicina-publicado-em-producao.envelope.json", "f2e9014e3517d6a37f7ff05f7032b0cd62541b576c8839c09fbc485f73dca4ae")]
+    public void Ler_EnvelopePublicadoEmProducao_ConfereHashRegistradoEFormaCanonica(string arquivo, string hash)
     {
         byte[] bytes = LerBytes(arquivo);
         PerfilCanonicoV1.Instancia.HashHex(bytes).Should().Be(hash);
@@ -30,12 +30,13 @@ public sealed class EnvelopesHistoricosDaProducaoTests
     }
 
     [Theory]
-    [InlineData("psr-2027.envelope-0.0.59.json")]
-    [InlineData("medicina-2027.envelope-0.0.59.json")]
-    public void Reidratar_EnvelopeHistorico_LeEExportaNasDuasVersoes(string arquivo)
+    [InlineData("psr-publicado-em-producao.envelope.json", "bae1a87df1d486d9fe3a5235ce1975e76fcfd908bb6fd18a9d2628b5b2da12d3")]
+    [InlineData("medicina-publicado-em-producao.envelope.json", "f2e9014e3517d6a37f7ff05f7032b0cd62541b576c8839c09fbc485f73dca4ae")]
+    public void Reidratar_EnvelopeHistorico_LeEExportaNasDuasVersoes(string arquivo, string hashRegistradoEmProducao)
     {
         byte[] bytes = LerBytes(arquivo);
         VersaoConfiguracao historica = CriarVersao(bytes, "0.0.59");
+        historica.HashConfiguracao.Should().Be(hashRegistradoEmProducao);
         VersaoConfiguracao atual = CriarVersao(EnvelopeComAsChavesDaDistribuicao.De(bytes), "0.0.60");
         Result<EnvelopeReidratado> lido = Ler(historica);
         Result<EnvelopeReidratado> relido = Ler(historica);
@@ -48,8 +49,46 @@ public sealed class EnvelopesHistoricosDaProducaoTests
     }
 
     [Theory]
-    [InlineData("psr-2027.envelope-0.0.59.json")]
-    [InlineData("medicina-2027.envelope-0.0.59.json")]
+    [InlineData("psr-publicado-em-producao")]
+    [InlineData("medicina-publicado-em-producao")]
+    public void Exportar_EnvelopeHistorico_ReproduzAExportacaoOriginalDaProducao(string assunto)
+    {
+        byte[] bytes = LerBytes(assunto + ".envelope.json");
+        JsonNode original = JsonNode.Parse(LerBytes(assunto + ".exportacao.json"))!;
+        VersaoConfiguracao versao = CriarVersao(
+            bytes, "0.0.59", original["id"]!.GetValue<Guid>(), original["publicadoEm"]!.GetValue<DateTimeOffset>());
+        JsonObject atual = Exportar(versao, Ler(versao));
+
+        List<string> diferencas = [];
+        Comparar("$", original, atual, diferencas);
+        diferencas.Should().BeEmpty();
+    }
+
+    private static void Comparar(string caminho, JsonNode? original, JsonNode? atual, List<string> diferencas)
+    {
+        if (original is JsonObject o && atual is JsonObject a)
+        {
+            foreach (string chave in o.Select(p => p.Key).Union(a.Select(p => p.Key)).Distinct(StringComparer.Ordinal))
+            {
+                Comparar($"{caminho}.{chave}", o[chave], a[chave], diferencas);
+            }
+        }
+        else if (original is JsonArray lo && atual is JsonArray la && lo.Count == la.Count)
+        {
+            for (int i = 0; i < lo.Count; i++)
+            {
+                Comparar($"{caminho}[{i}]", lo[i], la[i], diferencas);
+            }
+        }
+        else if (!JsonNode.DeepEquals(original, atual))
+        {
+            diferencas.Add($"{caminho}: original={original?.ToJsonString() ?? "ausente"} atual={atual?.ToJsonString() ?? "ausente"}");
+        }
+    }
+
+    [Theory]
+    [InlineData("psr-publicado-em-producao.envelope.json")]
+    [InlineData("medicina-publicado-em-producao.envelope.json")]
     public void Reidratar_EnvelopeHistoricoRotuladoNaVersaoAtual_EhMalformado(string arquivo)
     {
         Result<EnvelopeReidratado> lido = new EnvelopeCodec().Reidratar(CriarVersao(LerBytes(arquivo), "0.0.60"));
@@ -72,11 +111,14 @@ public sealed class EnvelopesHistoricosDaProducaoTests
     private static byte[] LerBytes(string arquivo) => File.ReadAllBytes(
         Path.Combine(AppContext.BaseDirectory, "Canonicalization", "Fixtures", "historicos-prd", arquivo));
 
-    private static VersaoConfiguracao CriarVersao(byte[] bytes, string versao)
+    private static VersaoConfiguracao CriarVersao(byte[] bytes, string versao) =>
+        CriarVersao(bytes, versao, Guid.Parse("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa"), DateTimeOffset.UnixEpoch);
+
+    private static VersaoConfiguracao CriarVersao(byte[] bytes, string versao, Guid processoId, DateTimeOffset instante)
     {
         string hashDoAto = JsonNode.Parse(bytes)!["hashesEdital"]!["hashSha256"]!.GetValue<string>();
         DocumentoCongelado documento = new(bytes, versao, PerfilCanonicoV1.Instancia.Algoritmo, hashDoAto);
-        return VersaoConfiguracao.Abrir(Guid.Parse("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa"), documento, Guid.Parse("bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb"), "usuario-ficticio", DateTimeOffset.UnixEpoch);
+        return VersaoConfiguracao.Abrir(processoId, documento, Guid.Parse("bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb"), "usuario-ficticio", instante);
     }
 
     private static Result<EnvelopeReidratado> Ler(VersaoConfiguracao versao)
