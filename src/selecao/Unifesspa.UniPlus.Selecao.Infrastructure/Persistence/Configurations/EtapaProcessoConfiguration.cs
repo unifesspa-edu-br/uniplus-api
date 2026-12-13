@@ -43,6 +43,9 @@ public sealed class EtapaProcessoConfiguration : IEntityTypeConfiguration<EtapaP
                 "ck_etapas_processo_conferencia_sem_peso_nota_e_periodo",
                 $"carater <> {SqlDosCodigosDeContrato.Literal(CaraterEtapa.Conferencia)} OR (peso IS NULL AND nota_minima IS NULL AND inicio IS NULL AND fim IS NULL)");
             t.HasCheckConstraint(
+                "ck_etapas_processo_uma_so_produtora_de_dados",
+                "fase_produtora_chave IS NULL OR etapa_produtora_chave IS NULL");
+            t.HasCheckConstraint(
                 "ck_etapas_processo_conferencia_admitida_pelo_tipo",
                 $"carater <> {SqlDosCodigosDeContrato.Literal(CaraterEtapa.Conferencia)} OR tipo_etapa_admite_conferencia = true");
         });
@@ -98,6 +101,16 @@ public sealed class EtapaProcessoConfiguration : IEntityTypeConfiguration<EtapaP
             .HasColumnName("fase_codigo")
             .HasMaxLength(FaseCronograma.CodigoMaxLength)
             .HasComment("Código da fase do cronograma em que a etapa acontece.");
+
+        // As chaves da pré-análise são locais ao processo e sem chave estrangeira: a fase e a etapa são substituídas por inteiro
+        // a cada gravação, e a conferência da configuração resolve cada chave contra o que o processo declara.
+        builder.Ignore(e => e.Vinculos);
+        builder.Property(e => e.FaseProdutoraChave).HasColumnName("fase_produtora_chave").HasMaxLength(ChaveLocal.ComprimentoMaximo)
+            .HasComment("Nome-chave da fase de onde vêm os dados conferidos pela etapa; não é usado junto com uma etapa de origem.");
+        builder.Property(e => e.EtapaProdutoraChave).HasColumnName("etapa_produtora_chave").HasMaxLength(ChaveLocal.ComprimentoMaximo)
+            .HasComment("Nome-chave da etapa de onde vêm os dados conferidos pela etapa; não é usado junto com uma fase de origem.");
+        builder.Property(e => e.EtapaDePreAnaliseChave).HasColumnName("etapa_de_pre_analise_chave").HasMaxLength(ChaveLocal.ComprimentoMaximo)
+            .HasComment("Nome-chave da etapa de conferência anterior a esta análise documental.");
 
         // Produtos da etapa em cascata: a configuração em rascunho é substituída por
         // inteiro, e nada fora do agregado referencia o produto por FK.

@@ -52,7 +52,7 @@ internal static class LeituraDasEtapas
 
     private static EtapaProcesso Adotar(EtapaNoDocumento etapa, TipoEtapaSnapshot tipo, DeclaracaoDaEtapaLida declaracao, int ordemInicial) => EtapaProcesso.Adotar(
         ChaveLocal.Criar(etapa.Chave).Value,
-        new IdentificacaoDaEtapa(etapa.Identificacao.Nome ?? string.Empty, etapa.Identificacao.Carater ?? default, tipo, etapa.PosicaoNoDocumento + ordemInicial, declaracao.FaseCodigo),
+        new IdentificacaoDaEtapa(etapa.Identificacao.Nome ?? string.Empty, etapa.Identificacao.Carater ?? default, tipo, etapa.PosicaoNoDocumento + ordemInicial, declaracao.FaseCodigo, etapa.Vinculos),
         declaracao.Avaliacao.Declaracao,
         declaracao.Avaliacao.Itens,
         etapa.Janela,

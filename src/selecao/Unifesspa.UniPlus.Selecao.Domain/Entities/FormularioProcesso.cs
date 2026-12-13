@@ -47,6 +47,15 @@ public sealed class FormularioProcesso : EntityBase, IParteDoProcesso
 
     public JanelaDeTempo? PrazoDeEnvio { get; private set; }
 
+    /// <summary>
+    /// Chave local da etapa que produz os dados deste formulário. Só etapa produz formulário, e a chave é resolvida pela conferência
+    /// da configuração; ausente, o formulário não é de pré-análise.
+    /// </summary>
+    public string? EtapaProdutoraChave { get; private set; }
+
+    /// <summary>Declara, ou retira com <see langword="null"/>, a etapa produtora do formulário.</summary>
+    public void DeclararEtapaProdutora(string? chave) => EtapaProdutoraChave = chave;
+
     public void DeclararPrazoDeEnvio(JanelaDeTempo? prazo) =>
         PrazoDeEnvio = prazo is { Inicio: null, Fim: null } ? null : prazo;
 
@@ -169,6 +178,7 @@ public sealed class FormularioProcesso : EntityBase, IParteDoProcesso
         Titulo = outro.Titulo;
         ConsequenciaDaFaltaDeEnvio = outro.ConsequenciaDaFaltaDeEnvio;
         PrazoDeEnvio = outro.PrazoDeEnvio;
+        EtapaProdutoraChave = outro.EtapaProdutoraChave;
     }
 
     internal void AjustarSecaoDosDadosBasicos(PaginaDoFormulario secao, IReadOnlyDictionary<string, int> ordens)

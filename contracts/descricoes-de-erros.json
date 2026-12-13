@@ -5,7 +5,7 @@
       "codigo": "uniplus.selecao.banca.forma_da_sessao_incoerente",
       "requisitos": [],
       "oQueAconteceu": [
-        "A forma da sessão exige outro dado."
+        "O local ou o endereço da sessão não corresponde à forma escolhida. Para sessão presencial, informe só o local; para videoconferência, informe só o endereço institucional de acesso."
       ],
       "comoResolver": [
         "Informe apenas o local para sessão presencial ou apenas o endereço institucional HTTPS para videoconferência."
@@ -18,7 +18,7 @@
       "codigo": "uniplus.selecao.banca.liberacao_da_declaracao_incoerente",
       "requisitos": [],
       "oQueAconteceu": [
-        "Liberação da declaração inválida."
+        "Não foi possível definir quando liberar a declaração: a data de liberação não foi informada, não está em UTC ou veio com outra forma de liberação."
       ],
       "comoResolver": [
         "Informe uma data de liberação."
@@ -8664,8 +8664,8 @@
     {
       "codigo": "uniplus.configuracao.tipo_banca.marca_incompativel_com_conferencia",
       "requisitos": ["UNI-REQ-0139"],
-      "oQueAconteceu": ["Uma marca incompatível com o papel de conferência foi ligada."],
-      "comoResolver": ["Desligue as marcas de exigência de bancas e encerramento de recurso."],
+      "oQueAconteceu": ["Uma opção incompatível com o papel de conferência foi ligada: «Exige duas ou mais bancas» ou «Encerra o recurso na 1ª instância»."],
+      "comoResolver": ["Desligue as opções «Exige duas ou mais bancas» e «Encerra o recurso na 1ª instância»."],
       "ondeAparece": ["- Criação de um tipo de banca\n- Atualização de um tipo de banca"]
     },
     {
@@ -15124,7 +15124,7 @@
       "codigo": "uniplus.selecao.banca.forma_de_atribuicao_invalida",
       "requisitos": [],
       "oQueAconteceu": [
-        "A forma de atribuição dos cadastros é desconhecida."
+        "A forma de distribuir os cadastros entre os avaliadores não é reconhecida."
       ],
       "comoResolver": [
         "Use automática, manual ou escolha pelo avaliador."
@@ -15141,7 +15141,7 @@
         "A regra de divisão de votos declarada na etapa é desconhecida."
       ],
       "comoResolver": [
-        "Selecione uma regra que resolva a divisão a favor da pessoa candidata: RESULTADO_FAVORAVEL_A_PESSOA_CANDIDATA. Para a etapa seguir o comportamento anterior, retire a declaração."
+        "Selecione uma regra que resolva a divisão a favor da pessoa candidata: Resultado favorável à pessoa candidata. Para a etapa seguir o comportamento anterior, retire a declaração."
       ],
       "ondeAparece": [
         "Definição de etapas do processo seletivo"
@@ -15156,7 +15156,7 @@
         "A forma de abertura declarada no recurso da fase ou da etapa é desconhecida."
       ],
       "comoResolver": [
-        "Selecione uma forma de abertura reconhecida: RESULTADO_PRELIMINAR_CONSOLIDADO. Para o recurso seguir a forma anterior, retire a declaração."
+        "Selecione uma forma de abertura reconhecida: Resultado preliminar consolidado. Para o recurso seguir a forma anterior, retire a declaração."
       ],
       "ondeAparece": [
         "Definição do cronograma (`PUT /api/selecao/processos-seletivos/{id}/cronograma-fases`)",
@@ -15187,7 +15187,7 @@
         "UNI-REQ-0276"
       ],
       "oQueAconteceu": [
-        "A composição declara número exato e faixa de integrantes."
+        "A quantidade de integrantes da banca foi informada de duas maneiras: número exato e faixa."
       ],
       "comoResolver": [
         "Declare o número exato de titulares ou a faixa de integrantes."
@@ -15258,7 +15258,7 @@
         "UNI-REQ-0476"
       ],
       "oQueAconteceu": [
-        "Duas bancas do mesmo tipo e do mesmo lugar (fase ou etapa) atendem algumas modalidades da convocação em comum, mas não atendem o mesmo conjunto. Bancas com o mesmo conjunto julgam em paralelo; bancas sem modalidade em comum julgam públicos diferentes. A banca sem lista de modalidades atende todas. A recusa aponta a posição da competência posterior que conflita e cita as modalidades em comum."
+        "Duas bancas do mesmo tipo e do mesmo lugar (fase ou etapa) atendem algumas modalidades da convocação em comum, mas não atendem o mesmo conjunto. Bancas com o mesmo conjunto julgam em paralelo; bancas sem modalidade em comum julgam públicos diferentes. A banca sem lista de modalidades atende todas. A recusa aponta a posição da lista de modalidades posterior que conflita e cita as modalidades em comum."
       ],
       "comoResolver": [
         "Para bancas do mesmo tipo e lugar, use conjuntos iguais ou sem modalidades em comum."
@@ -19223,11 +19223,11 @@
         "UNI-REQ-0423"
       ],
       "oQueAconteceu": [
-        "Um campo do documento cita a chave local de uma parte (por exemplo, a fase ou a etapa de um motivo de decisão) e nenhuma parte do documento tem essa chave. A causa aponta o campo que cita a chave, e é esse campo que diz de qual parte se trata. A mensagem não repete o valor digitado. O código é o mesmo para todas as partes do documento. O campo que cita a chave é a `faseChave` ou a `etapaChave` do motivo de decisão, da exigência de documento, da etapa, da data de referência, do critério de desempate e da regra de eliminação; a `exigenciaChave` da regra de comprovação; o `itemChave` do alvo do procedimento de recurso; e a `primeiraFaseDepoisDaImportacaoChave` da importação do resultado.",
+        "Um campo do documento cita a chave local de uma parte (por exemplo, a fase ou a etapa de um motivo de decisão) e nenhuma parte do documento tem essa chave. A causa aponta o campo que cita a chave, e é esse campo que diz de qual parte se trata. Para uma banca citada na publicação prevista, a mensagem apresenta o nome-chave informado. O código é o mesmo para todas as partes do documento. O campo que cita a chave é a `faseChave` ou a `etapaChave` do motivo de decisão, da exigência de documento, da etapa, da data de referência, do critério de desempate e da regra de eliminação; a `exigenciaChave` da regra de comprovação; o `itemChave` do alvo do procedimento de recurso; e a `primeiraFaseDepoisDaImportacaoChave` da importação do resultado.",
         "A causa não impede salvar o rascunho: aparece no diagnóstico da resposta de criação e de substituição, e a publicação e a retificação a recusam."
       ],
       "comoResolver": [
-        "Cite a chave de uma parte que exista no documento ou inclua a parte que falta."
+        "Escolha uma parte declarada, corrija o nome-chave ou inclua a parte que falta."
       ],
       "ondeAparece": [
         "Criação de rascunho (`POST /api/selecao/rascunhos-de-processos-seletivos`)",
@@ -20183,7 +20183,7 @@
         "A conferência é uma passada própria, depois da conferência da forma de todas as\netapas e antes de qualquer alteração no processo, e acumula as recusas de todas as\netapas no array `errors[]`. Só é feita para a etapa nova, para a que troca de tipo\ne para a que muda de caráter: a etapa que mantém o tipo e o caráter não é\nreavaliada. Se o tipo foi desativado depois que a etapa o escolheu e o vínculo se\nmantém, a conferência usa o que o tipo admitia quando a etapa o escolheu; com tipo\nque não existe ou não está ativo e vínculo novo, a recusa é outra\n([`tipo_etapa_nao_encontrado_ou_inativo`](/erros/uniplus.selecao.processo_seletivo.tipo_etapa_nao_encontrado_ou_inativo))."
       ],
       "comoResolver": [
-        "Mude o caráter para um que o tipo admite, ou escolha outro tipo de etapa que\nadmita pontuar ou eliminar conforme a etapa precisa. Se o tipo deveria admitir o\ncaráter, o ajuste é no cadastro de tipos de etapa, feito por quem o gere."
+        "Mude o caráter para um que o tipo admite, ou escolha outro tipo de etapa que\nadmita pontuar, eliminar ou realizar conferência conforme a etapa precisa. Se o tipo deveria admitir o\ncaráter, o ajuste é no cadastro de tipos de etapa, feito por quem o gere."
       ],
       "ondeAparece": [
         "Definição de etapas do processo seletivo"
@@ -20555,6 +20555,20 @@
       ],
       "ondeAparece": [
         "Definição de etapas do processo seletivo"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.etapa_processo.produtoras_de_dados_simultaneas",
+      "requisitos": [],
+      "oQueAconteceu": [
+        "Foram informadas duas origens para os dados da etapa de conferência: uma fase e uma etapa ao mesmo tempo. Os dados conferidos têm uma única origem."
+      ],
+      "comoResolver": [
+        "Indique a fase produtora ou a etapa produtora."
+      ],
+      "ondeAparece": [
+        "Definição de etapas do processo seletivo",
+        "Salvamento e importação do documento de configuração (diagnóstico do rascunho)"
       ]
     },
     {
@@ -27530,6 +27544,20 @@
       ],
       "ondeAparece": [
         "Exportação da configuração publicada do processo seletivo"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.processo_seletivo.vinculo_de_pre_analise_incoerente",
+      "requisitos": [],
+      "oQueAconteceu": [
+        "A fase, a etapa ou o formulário ligado à pré-análise não existe no processo, não combina com a ligação (por exemplo, a análise aponta para uma etapa que não é de conferência) ou depende de si mesmo."
+      ],
+      "comoResolver": [
+        "Vincule a análise a uma etapa de conferência e os formulários à produtora correspondente, sem referências circulares."
+      ],
+      "ondeAparece": [
+        "Publicação da configuração do processo seletivo",
+        "Salvamento e importação do documento de configuração (diagnóstico do rascunho)"
       ]
     },
     {

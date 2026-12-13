@@ -13,7 +13,7 @@ internal static class EtapaComoDeclarada
 {
     internal static EtapaDeclarada De(EtapaProcesso etapa, IReadOnlySet<string>? colecoesComParteRecusada) => EtapaDeclarada.Declarar(
         etapa.Id,
-        new IdentificacaoDaEtapa(etapa.Nome, etapa.Carater, etapa.TipoEtapa, etapa.Ordem, etapa.FaseCodigo),
+        new IdentificacaoDaEtapa(etapa.Nome, etapa.Carater, etapa.TipoEtapa, etapa.Ordem, etapa.FaseCodigo, etapa.Vinculos),
         new AvaliacaoDeclaradaDaEtapa(Avaliacao(etapa), [.. etapa.ItensDeAvaliacao.Select(static item => new ItemDeAvaliacaoDeclarado(item.Id, item.Rotulo, item.PontuacaoMaxima))], null),
         new JanelaDeTempo(etapa.Inicio, etapa.Fim),
         Publicacoes(etapa),

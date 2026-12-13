@@ -50,7 +50,8 @@ internal static class EscritaDasEtapasDoProcesso
     private static List<FieldError> FormaDaEtapa(EtapaProcessoInput etapa) =>
         ConferenciaDaDeclaracaoDaEtapa.ValidarFormaBasica(
             etapa.Nome, CodigoLidoDoPedido.Ler<CaraterEtapa>(etapa.Carater), etapa.Ordem,
-            DeclaracaoDaAvaliacao(etapa, forma: null, regraConsolidacao: null), ItensDeclarados(etapa));
+            DeclaracaoDaAvaliacao(etapa, forma: null, regraConsolidacao: null), ItensDeclarados(etapa),
+            new VinculosDaPreAnalise(etapa.FaseProdutoraChave, etapa.EtapaProdutoraChave, etapa.EtapaDePreAnaliseChave));
 
     // Com qualquer recusa desta conferência (forma ou id repetido), o pedido não segue para a conferência do tipo, que é
     // quem recusa o período invertido; por isso ele é somado aqui, para vir junto das outras recusas. Sem recusa,

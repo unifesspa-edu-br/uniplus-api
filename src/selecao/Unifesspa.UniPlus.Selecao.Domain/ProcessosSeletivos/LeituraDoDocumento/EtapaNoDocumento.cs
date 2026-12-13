@@ -27,6 +27,9 @@ public sealed record EtapaNoDocumento(
 
     /// <summary>Os prazos de recurso que a etapa abre, na ordem do documento; o campo ausente é a lista vazia.</summary>
     public IReadOnlyList<RecursoDaEtapaNoDocumento> Recursos { get; init; } = [];
+
+    /// <summary>As chaves da pré-análise como foram escritas; nenhuma ausente é <see cref="VinculosDaPreAnalise.Nenhum"/>.</summary>
+    public VinculosDaPreAnalise Vinculos { get; init; } = VinculosDaPreAnalise.Nenhum;
 }
 
 /// <summary>

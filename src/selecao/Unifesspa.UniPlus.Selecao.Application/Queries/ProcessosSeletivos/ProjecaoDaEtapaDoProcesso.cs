@@ -40,7 +40,10 @@ internal static class ProjecaoDaEtapaDoProcesso
         CodigoComRotulo<CaraterEtapa>.De(etapa.Carater),
         ProjetarTipoDeEtapa(etapa.TipoEtapa),
         etapa.Ordem,
-        etapa.FaseCodigo);
+        etapa.FaseCodigo,
+        etapa.FaseProdutoraChave,
+        etapa.EtapaProdutoraChave,
+        etapa.EtapaDePreAnaliseChave);
 
     private static TipoEtapaSnapshotDto ProjetarTipoDeEtapa(TipoEtapaSnapshot tipo) =>
         new(tipo.OrigemId, tipo.Codigo, tipo.Nome, tipo.NotaDeOrigemNoEnem, tipo.ExigeCorrecaoIndependente, tipo.AdmiteConferencia);
@@ -62,7 +65,17 @@ internal static class ProjecaoDaEtapaDoProcesso
         [.. etapa.Recursos.Select(r => ProjetarRecursoDaEtapa(etapa, r))],
         [.. etapa.TiposDeDecisao.Select(CodigoComRotulo<TipoMotivoDeDecisao>.De)]);
 
-    private static BancaDaEtapaDto ProjetarBancaDaEtapa(BancaDaEtapa banca) => new(
+    private static BancaDaEtapaDto ProjetarBancaDaEtapa(BancaDaEtapa banca) => ProjetarTipoEDeliberacaoDaBanca(banca) with
+    {
+        LimiteDeCadastrosPorAvaliador = banca.Distribuicao.LimiteDeCadastrosPorAvaliador,
+        FormaDeAtribuicaoAosAvaliadores = ProjecaoDasDeclaracoesDaBanca.FormaDeAtribuicao(banca.Distribuicao),
+        ModalidadesDaConvocacao = ProjecaoDasModalidadesDaBanca.Codigos(banca.FiltroDeModalidadesDeclarado, banca.ModalidadesDaConvocacao),
+        ItensDeConferencia = ProjecaoDosItensDeConferencia.De(banca.ItensDeConferencia),
+        FormaDaSessao = ProjecaoDasDeclaracoesDaBanca.Sessao(banca.Sessao),
+        DeclaracaoDeParticipacao = ProjecaoDasDeclaracoesDaBanca.Declaracao(banca.Liberacao),
+    };
+
+    private static BancaDaEtapaDto ProjetarTipoEDeliberacaoDaBanca(BancaDaEtapa banca) => new(
         banca.Id,
         banca.Chave.Valor,
         banca.Tipo.OrigemId,
@@ -74,10 +87,7 @@ internal static class ProjecaoDaEtapaDoProcesso
         banca.Tipo.EncerraRecursoNaPrimeiraInstancia,
         [.. banca.Tipo.TiposDeDecisaoJulgados.Select(CodigoComRotulo<TipoMotivoDeDecisao>.De)],
         ProjecaoDaRegraDeDeliberacao.De(banca.RegraDeDeliberacao),
-        banca.ConsequenciaDaAusencia is { } consequencia ? CodigoComRotulo<ConsequenciaDoDescumprimento>.De(consequencia) : null,
-        banca.LimiteDeCadastrosPorAvaliador, banca.FormaDeAtribuicaoAosAvaliadores is { } forma ? CodigoComRotulo<FormaDeAtribuicaoAosAvaliadores>.De(forma) : null,
-        ProjecaoDasModalidadesDaBanca.Codigos(banca.FiltroDeModalidadesDeclarado, banca.ModalidadesDaConvocacao), ProjecaoDosItensDeConferencia.De(banca.ItensDeConferencia),
-        ProjecaoDasDeclaracoesDaBanca.Sessao(banca.FormaDaSessao, banca.LocalDaSessao, banca.EnderecoInstitucionalDaSessao), ProjecaoDasDeclaracoesDaBanca.Declaracao(banca.DataDeLiberacaoDaDeclaracao));
+        banca.ConsequenciaDaAusencia is { } consequencia ? CodigoComRotulo<ConsequenciaDoDescumprimento>.De(consequencia) : null);
 
     private static NivelDeAtendimentoDto[]? ProjetarEscala(EtapaProcesso etapa) =>
         etapa.EscalaDeAtendimento is { } escala

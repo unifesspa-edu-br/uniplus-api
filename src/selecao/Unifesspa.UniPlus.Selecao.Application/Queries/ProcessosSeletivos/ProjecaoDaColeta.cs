@@ -76,6 +76,7 @@ internal static class ProjecaoDaColeta
             ConsequenciaDaFaltaDeEnvio = formulario.ConsequenciaDaFaltaDeEnvio is { } consequencia ? CodigoComRotulo<ConsequenciaDoDescumprimento>.De(consequencia) : null,
             InicioDoEnvio = formulario.PrazoDeEnvio?.Inicio,
             FimDoEnvio = formulario.PrazoDeEnvio?.Fim,
+            EtapaProdutoraChave = formulario.EtapaProdutoraChave,
         };
 
     private static PaginaDoFormularioDto ProjetarPagina(PaginaDoFormulario pagina, QuantidadesDosDadosCitados quantidades) => new(

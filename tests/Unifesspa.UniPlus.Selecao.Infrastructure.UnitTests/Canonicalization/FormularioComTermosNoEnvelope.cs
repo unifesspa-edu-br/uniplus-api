@@ -16,6 +16,7 @@ internal static class FormularioComTermosNoEnvelope
         ["obrigatorio"] = true,
         ["titulo"] = "Formulário fictício",
         ["consequenciaDaFaltaDeEnvio"] = null,
+        ["etapaProdutoraChave"] = null,
         ["inicioDoEnvio"] = null,
         ["fimDoEnvio"] = null,
         ["prazoDeEnvio"] = new JsonObject { ["inicio"] = null, ["fim"] = null },

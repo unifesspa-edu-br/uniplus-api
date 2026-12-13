@@ -116,7 +116,7 @@ public sealed class FormulariosController : ControllerBase
 
     /// <summary>
     /// Define ou substitui o formulário do código: a fase do cronograma, se é obrigatório, o título, as
-    /// páginas e, opcionalmente, a consequência da falta de envio. O código novo cria o formulário; o código
+    /// páginas e, opcionalmente, a consequência da falta de envio e a etapa produtora dos dados do formulário (a omissão retira a etapa produtora). O código novo cria o formulário; o código
     /// que o processo já tem o substitui. Editável só em rascunho.
     /// </summary>
     [HttpPut(RaizDosFormulariosDoProcesso + "{codigo}")]
@@ -139,7 +139,7 @@ public sealed class FormulariosController : ControllerBase
         ArgumentNullException.ThrowIfNull(request);
         return EnviarMutacao(
             new DefinirFormularioCommand(
-                id, codigo, request.FaseId, request.Titulo, request.Obrigatorio, request.Paginas, request.ConsequenciaDaFaltaDeEnvio)
+                id, codigo, request.FaseId, request.Titulo, request.Obrigatorio, request.Paginas, request.ConsequenciaDaFaltaDeEnvio, request.EtapaProdutoraChave)
             { PrazoDeEnvio = new(request.InicioDoEnvio, request.FimDoEnvio) },
             cancellationToken);
     }

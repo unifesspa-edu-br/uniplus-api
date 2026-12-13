@@ -29,6 +29,7 @@ internal static class EtapasDoDocumentoLidas
         TiposDeDecisao = TiposDeDecisao(etapa),
         RegraDeDivisaoDeVotos = Texto(etapa, "regraDeDivisaoDeVotos"),
         Recursos = [.. Itens(etapa, "recursos").Select(static item => Recurso(item.Posicao, item.Item))],
+        Vinculos = new(Texto(etapa, "faseProdutoraChave"), Texto(etapa, "etapaProdutoraChave"), Texto(etapa, "etapaDePreAnaliseChave")),
     };
 
     private static IdentificacaoDaEtapaNoDocumento Identificacao(JsonObject etapa) => new(
