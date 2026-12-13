@@ -11371,7 +11371,7 @@
             }
           },
           "503": {
-            "description": "N\u00E3o foi poss\u00EDvel conferir o endere\u00E7o agora.",
+            "description": "N\u00E3o foi poss\u00EDvel conferir os munic\u00EDpios e endere\u00E7os agora",
             "content": {
               "application/problem\u002Bjson": {
                 "schema": {
