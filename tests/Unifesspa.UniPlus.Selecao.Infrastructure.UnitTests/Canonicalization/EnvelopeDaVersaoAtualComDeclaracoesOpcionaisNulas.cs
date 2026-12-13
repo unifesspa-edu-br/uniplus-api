@@ -4,7 +4,7 @@ using System.Text.Json.Nodes;
 
 using Unifesspa.UniPlus.Selecao.Infrastructure.Canonicalization;
 
-/// <summary>Acrescenta, a um envelope escrito antes dessas declarações, as chaves da distribuição dos cadastros, da sessão e da liberação da declaração em cada banca, as da faixa e do vice em cada regra de deliberação e a da regra de divisão de votos em cada etapa, que a versão atual exige, com null por ausência.</summary>
+/// <summary>Acrescenta, a um envelope escrito antes dessas declarações, as chaves da distribuição dos cadastros, da sessão e da liberação da declaração em cada banca, as da faixa e do vice em cada regra de deliberação a da regra de divisão de votos em cada etapa e a da forma de abertura nos parâmetros de cada recurso, que a versão atual exige, com null por ausência.</summary>
 internal static class EnvelopeDaVersaoAtualComDeclaracoesOpcionaisNulas
 {
     internal static byte[] De(byte[] envelope)
@@ -35,6 +35,7 @@ internal static class EnvelopeDaVersaoAtualComDeclaracoesOpcionaisNulas
             AcrescentarNasEtapas(nome, filho);
             AcrescentarNasBancas(nome, filho);
             AcrescentarNaRegra(nome, filho);
+            AcrescentarNosParametrosDoRecurso(nome, filho);
             Acrescentar(filho);
         }
     }
@@ -57,6 +58,14 @@ internal static class EnvelopeDaVersaoAtualComDeclaracoesOpcionaisNulas
         foreach (string chave in ComposicaoDaRegraNoEnvelope.Chaves)
         {
             regra[chave] = null;
+        }
+    }
+
+    private static void AcrescentarNosParametrosDoRecurso(string nome, JsonNode? filho)
+    {
+        if (nome == "parametros" && filho is JsonObject parametros && parametros.ContainsKey("guardaDaVaga"))
+        {
+            parametros[FormaDeAberturaDoRecursoNoEnvelope.Chave] = null;
         }
     }
 

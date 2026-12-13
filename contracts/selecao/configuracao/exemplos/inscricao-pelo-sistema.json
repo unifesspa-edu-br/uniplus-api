@@ -217,6 +217,7 @@
           "quemPodeRecorrer": "SO_QUEM_TEVE_RESULTADO_DESFAVORAVEL",
           "formularioCodigo": "RECURSO_RESULTADO_FINAL",
           "guardaDaVaga": "ATE_O_RESULTADO_DEFINITIVO",
+          "formaDeAberturaDoRecurso": "RESULTADO_PRELIMINAR_CONSOLIDADO",
           "procedimentosDeRecurso": [{"tipoDeDecisao": "HOMOLOGACAO_DAS_INSCRICOES", "regra": {"codigo": "PROCEDIMENTO_RECURSO_CONFERENCIA", "versao": "v1"}}]
         },
         "tiposDeDecisao": ["CLASSIFICACAO", "HOMOLOGACAO_DAS_INSCRICOES"],
@@ -277,6 +278,7 @@
           "efeitoSuspensivo": "UNIDADE_DECIDE_EM_CADA_RECURSO",
           "quemPodeRecorrer": "CADA_UM_CONTRA_O_PROPRIO_RESULTADO",
           "formularioCodigo": "RECURSO_AVALIACAO",
+          "formaDeAberturaDoRecurso": "RESULTADO_PRELIMINAR_CONSOLIDADO",
           "procedimentosDeRecurso": [
             {
               "tipoDeDecisao": "CLASSIFICACAO",

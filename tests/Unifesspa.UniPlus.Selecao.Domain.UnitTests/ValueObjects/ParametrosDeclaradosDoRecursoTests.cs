@@ -37,6 +37,7 @@ public sealed class ParametrosDeclaradosDoRecursoTests
         ComInstanciaSuperior with { GuardaDaVaga = "NAO_GUARDA" },
         Valido with { AdmiteInstanciaSuperior = null },
         Valido with { FormularioCodigo = "invalido" },
+        Valido with { FormaDeAberturaDoRecurso = "OUTRA_FORMA" },
     ];
 
     private static (MotivoDaRecusaDosParametros Motivo, string Campo)[] Recusas(ParametrosDeclaradosDoRecurso declarados) =>

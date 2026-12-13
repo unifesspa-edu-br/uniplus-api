@@ -154,5 +154,8 @@ internal sealed class MontagemDaRegraDeRecursoDaFase(
             declarada.EfeitoSuspensivo,
             declarada.QuemPodeRecorrer,
             declarada.GuardaDaVaga,
-            declarada.FormularioCodigo);
+            declarada.FormularioCodigo)
+        {
+            FormaDeAberturaDoRecurso = declarada.FormaDeAberturaDoRecurso,
+        };
 }

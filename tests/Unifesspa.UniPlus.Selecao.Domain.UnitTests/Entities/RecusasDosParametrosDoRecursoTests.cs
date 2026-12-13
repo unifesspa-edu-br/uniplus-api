@@ -6,6 +6,7 @@ using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
+using Unifesspa.UniPlus.Selecao.Domain.Errors;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Testes.Compartilhado;
 
@@ -46,6 +47,7 @@ public sealed class RecusasDosParametrosDoRecursoTests
         [MotivoDaRecusaDosParametros.NaoGuardaComInstanciaSuperior] = ComInstanciaSuperior with { GuardaDaVaga = "NAO_GUARDA" },
         [MotivoDaRecusaDosParametros.InstanciaSuperiorNaoDeclarada] = Valido with { AdmiteInstanciaSuperior = null },
         [MotivoDaRecusaDosParametros.FormularioDoRecursoComFormatoInvalido] = Valido with { FormularioCodigo = "invalido" },
+        [MotivoDaRecusaDosParametros.FormaDeAberturaDesconhecida] = Valido with { FormaDeAberturaDoRecurso = "OUTRA_FORMA" },
     };
 
     [Fact(DisplayName = "Causas independentes são acumuladas na ordem nas duas entidades, cada uma com o código do dono")]
@@ -91,6 +93,7 @@ public sealed class RecusasDosParametrosDoRecursoTests
     {
         MotivoDaRecusaDosParametros.PrazoPrecisaoInvalida or MotivoDaRecusaDosParametros.FormularioDoRecursoComFormatoInvalido => CodigosDeValidacao.Formato,
         MotivoDaRecusaDosParametros.InstanciaSuperiorNaoDeclarada => CodigosDeValidacao.Obrigatorio,
+        MotivoDaRecusaDosParametros.FormaDeAberturaDesconhecida => AberturaDoRecursoErrorCodes.FormaDeAberturaDesconhecida,
         _ => $"{dono}.{motivo}",
     };
 

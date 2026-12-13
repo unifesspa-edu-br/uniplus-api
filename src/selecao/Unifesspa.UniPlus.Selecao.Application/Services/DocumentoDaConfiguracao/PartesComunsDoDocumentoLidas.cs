@@ -59,7 +59,10 @@ internal static class PartesComunsDoDocumentoLidas
         Texto(regra, "efeitoSuspensivo"),
         Texto(regra, "quemPodeRecorrer"),
         Texto(regra, "guardaDaVaga"),
-        Texto(regra, "formularioCodigo"));
+        Texto(regra, "formularioCodigo"))
+    {
+        FormaDeAberturaDoRecurso = Texto(regra, "formaDeAberturaDoRecurso"),
+    };
 
     internal static ProcedimentoNoDocumento Procedimento(int posicao, JsonObject procedimento) => new(
         posicao,

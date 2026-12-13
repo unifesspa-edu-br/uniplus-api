@@ -36,6 +36,9 @@ public sealed record ParametrosRegraPrazoRecurso(
     GuardaDaVaga GuardaDaVaga,
     CodigoDoFormulario? FormularioCodigo = null)
 {
+    /// <summary>Como o recurso é aberto em relação aos resultados preliminares; ausente conserva a forma anterior.</summary>
+    public FormaDeAberturaDoRecurso? FormaDeAbertura { get; init; }
+
     // Para o EF: os dois prazos são entidades embutidas, e o EF não os liga a parâmetro de construtor.
     private ParametrosRegraPrazoRecurso()
         : this(null!, false, null, default, default, default, null)

@@ -55,6 +55,7 @@ public sealed record BancaRequeridaDto(
 /// <param name="QuemPodeRecorrer">Quem pode recorrer, entre as três opções do edital.</param>
 /// <param name="GuardaDaVaga">Se a vaga em disputa fica guardada enquanto o recurso corre.</param>
 /// <param name="FormularioCodigo">Código do formulário preenchido para recorrer.</param>
+/// <param name="FormaDeAberturaDoRecurso">Como o recurso é aberto, com código e rótulo; nulo quando não declara e conserva a forma anterior.</param>
 public sealed record ParametrosRegraPrazoRecursoDto(
     decimal PrazoValor,
     CodigoComRotulo<UnidadePrazo> PrazoUnidade,
@@ -64,7 +65,8 @@ public sealed record ParametrosRegraPrazoRecursoDto(
     CodigoComRotulo<EfeitoSuspensivo> EfeitoSuspensivo,
     CodigoComRotulo<QuemPodeRecorrer> QuemPodeRecorrer,
     CodigoComRotulo<GuardaDaVaga> GuardaDaVaga,
-    string? FormularioCodigo = null);
+    string? FormularioCodigo = null,
+    CodigoComRotulo<FormaDeAberturaDoRecurso>? FormaDeAberturaDoRecurso = null);
 
 /// <summary>Projeção de leitura de <c>RegraRecursoFase</c> (0..1) — presença = a fase admite recurso.</summary>
 /// <param name="ProdutoAncoraId">

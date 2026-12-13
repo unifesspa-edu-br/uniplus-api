@@ -15141,6 +15141,22 @@
       ]
     },
     {
+      "codigo": "uniplus.selecao.recurso.forma_de_abertura_desconhecida",
+      "requisitos": [
+        "UNI-REQ-0660"
+      ],
+      "oQueAconteceu": [
+        "A forma de abertura declarada no recurso da fase ou da etapa é desconhecida."
+      ],
+      "comoResolver": [
+        "Selecione uma forma de abertura reconhecida: RESULTADO_PRELIMINAR_CONSOLIDADO. Para o recurso seguir a forma anterior, retire a declaração."
+      ],
+      "ondeAparece": [
+        "Definição do cronograma (`PUT /api/selecao/processos-seletivos/{id}/cronograma-fases`)",
+        "Definição de etapas do processo seletivo"
+      ]
+    },
+    {
       "codigo": "uniplus.selecao.banca.faixa_de_integrantes_invalida",
       "requisitos": [
         "UNI-REQ-0275",
