@@ -85,12 +85,12 @@ internal static class CodigosCitadosNoDocumento
                 .SelectMany(static exigencia => CodigosCitadosNaColeta.DasCondicoes(exigencia.Condicoes))),
         };
 
-    internal static CodigosCitadosPorCadastro NasInclusoes(DeclaracoesDoDocumento declaracoes, ConfiguracaoDeclarada configuracao)
+    internal static CodigosCitadosPorCadastro NasInclusoes(DeclaracoesDoDocumento declaracoes, ConfiguracaoDeclarada configuracao, bool mudamAsExigencias = true)
     {
         PartesNovasDaRetificacao novas = PartesNovasDaRetificacao.De(declaracoes, configuracao);
         DeclaracoesDoDocumento partes = new(new(null, null, null, null, null, null, null), novas.Fases) { Etapas = novas.Etapas };
         CodigosCitadosPorCadastro citados = Unir(DaIdentificacaoEDasFases(partes), CodigosCitadosNaAvaliacao.Em(partes), CodigosCitadosNasVagasENasExigencias.Em(partes));
-        return Unir(citados, NasExigencias(declaracoes)) with { Motivos = MotivosEm(declaracoes with { MotivosDeDecisao = novas.MotivosDe(declaracoes) }) };
+        return (mudamAsExigencias ? Unir(citados, NasExigencias(declaracoes)) : citados) with { Motivos = MotivosEm(declaracoes with { MotivosDeDecisao = novas.MotivosDe(declaracoes) }) };
     }
 
     private static CodigosCitadosPorCadastro Unir(CodigosCitadosPorCadastro partes, CodigosCitadosPorCadastro exigencias) => partes with

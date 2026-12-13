@@ -43,6 +43,16 @@ public sealed class MotivosDasFasesNovasNaRetificacaoTests
             Arg.Is<MotivoDeDecisaoDoProcesso>(m => m.ProcessoSeletivoId == cenario.Processo.Id && m.Lugar.Equals(LugarDaDecisao.DaFase(faseId)) && m.Vigencia.VersaoDoEditalDeEntrada == 2), Arg.Any<CancellationToken>());
     }
 
+    [Fact]
+    public async Task Retificar_MotivoAusenteAntesDoDesativado_ApontaCadaPosicaoEnviada()
+    {
+        CenarioDeRetificacaoPublicada cenario = Cenario(true);
+        string ausente = Motivo.Replace("SEM_NOTA", "AUSENTE");
+        (Result resposta, _) = await Retificar(cenario, ausente + "," + Motivo);
+        resposta.Errors.Should().Contain(e => e.Field == "/motivosDeDecisao/0/codigo" && e.Error.Code == MotivoDeDecisaoErrorCodes.NaoEncontrado);
+        resposta.Errors.Should().Contain(e => e.Field == "/motivosDeDecisao/1" && e.Error.Code == MotivoDeDecisaoErrorCodes.MotivoDesativado);
+    }
+
     [Theory]
     [InlineData("desativado", 0, MotivoDeDecisaoErrorCodes.MotivoDesativado)]
     [InlineData("repetido", 1, MotivoDeDecisaoErrorCodes.JaEscolhido)]

@@ -10,11 +10,11 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 /// <summary>Relaciona a ordem de exportação dos motivos à ordem do documento recebido.</summary>
 public static class OrigemDosMotivosDaRetificacao
 {
-    public static OrigemNoDocumento Das(DeclaracoesDoDocumento declaracoes, ConfiguracaoDeclarada configuracao)
+    public static OrigemNoDocumento Das(DeclaracoesDoDocumento declaracoes, ConfiguracaoDeclarada configuracao, IReadOnlySet<int> posicoesNovas, IReadOnlySet<int> adotadas)
     {
         ArgumentNullException.ThrowIfNull(declaracoes);
         ArgumentNullException.ThrowIfNull(configuracao);
-        Entrada[] entradas = [.. declaracoes.MotivosDeDecisao.Select(m => Resolver(m, configuracao)).OfType<Entrada>()];
+        Entrada[] entradas = [.. declaracoes.MotivosDeDecisao.Where(m => !posicoesNovas.Contains(m.PosicaoNoDocumento) || adotadas.Contains(m.PosicaoNoDocumento)).Select(m => Resolver(m, configuracao)).OfType<Entrada>()];
         return OrigemNoDocumento.DaLista(LeituraDosMotivosDoDocumento.Lista,
             [.. entradas.Select(e => (e, e.Posicao))],
             static itens => OrdemDosMotivosNaExportacao.Ordenar(itens, static e => e.Tipo, static e => e.Codigo, static e => e.Lugar), []);
