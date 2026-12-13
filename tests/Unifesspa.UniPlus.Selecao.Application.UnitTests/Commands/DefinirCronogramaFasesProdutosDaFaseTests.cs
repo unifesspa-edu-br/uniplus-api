@@ -17,6 +17,22 @@ using static Unifesspa.UniPlus.Selecao.Application.UnitTests.Commands.FasesDoCro
 /// </summary>
 public sealed class DefinirCronogramaFasesProdutosDaFaseTests
 {
+    [Fact]
+    public async Task Handle_BancaDoProdutoEPosteriorOmissao_GravaERetiraDeclaracao()
+    {
+        CenarioDoCronogramaDeFases cenario = CenarioDoCronogramaDeFases.EmRascunho().ComTipoDeAto(TipoAtoDaClassificacao());
+        FaseCronogramaInput fase = cenario.CadastrarFase(TipoFaseDoResultadoFinal()) with
+        {
+            Produtos = [ProdutoDaClassificacao("DEFINITIVO") with { BancaResponsavelChave = "banca" }],
+        };
+        (await cenario.DefinirFasesAsync(fase)).IsSuccess.Should().BeTrue();
+        cenario.Processo.CronogramaFases.Single().Produtos.Single().BancaResponsavelChave.Should().Be("banca");
+
+        FaseCronogramaInput semBanca = fase with { Produtos = [ProdutoDaClassificacao("DEFINITIVO")] };
+        (await cenario.DefinirFasesAsync(semBanca)).IsSuccess.Should().BeTrue();
+        cenario.Processo.CronogramaFases.Single().Produtos.Single().BancaResponsavelChave.Should().BeNull();
+    }
+
     [Fact(DisplayName = "CA-02: produto cujo tipo de ato não tem versão vigente no catálogo é recusado com ProdutoDaFase.AtoNaoEncontradoNoCatalogo")]
     public async Task Handle_ProdutoSemVersaoVigenteNoCatalogo_Recusa()
     {

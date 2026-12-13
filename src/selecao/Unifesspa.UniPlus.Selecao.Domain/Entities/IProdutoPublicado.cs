@@ -16,6 +16,10 @@ internal interface IProdutoPublicado
 
     PapelDaPublicacaoPrevista? Papel { get; }
 
+    string? BancaResponsavelChave { get; }
+
+    void AtualizarBanca(string? chave);
+
     /// <summary>
     /// Troca o papel preservando a linha rastreada. A reconciliação casa o produto vivo pelo ato
     /// quando o papel foi o que mudou; recriá-lo faria a mesma matéria sair e voltar, com DELETE e

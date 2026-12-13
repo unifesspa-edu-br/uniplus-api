@@ -19,7 +19,7 @@ internal static class LeituraDosProdutosDaEtapa
         ArgumentNullException.ThrowIfNull(cadastros);
 
         return new(
-            [.. etapa.PublicacoesPrevistas.Where(produto => cadastros.TipoDeAtoVigente(produto.AtoCodigo)).Select(static produto => (ProdutoDaEtapa.Criar(produto.AtoCodigo, produto.Papel), produto.PosicaoNoDocumento))],
+            [.. etapa.PublicacoesPrevistas.Where(produto => cadastros.TipoDeAtoVigente(produto.AtoCodigo)).Select(static produto => (ProdutoDaEtapa.Criar(produto.AtoCodigo, produto.Papel, produto.BancaResponsavelChave), produto.PosicaoNoDocumento))],
             [.. etapa.PublicacoesPrevistas.Where(produto => !cadastros.TipoDeAtoVigente(produto.AtoCodigo)).Select(NaoEncontrado)]);
     }
 

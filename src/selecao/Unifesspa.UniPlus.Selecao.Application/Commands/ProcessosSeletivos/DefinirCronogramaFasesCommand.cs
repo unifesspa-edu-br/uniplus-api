@@ -80,7 +80,8 @@ public sealed record ProdutoDaFaseInput(
     [property: ObrigatorioNoContrato]
     [property: Description("Obrigatório; ausente ou nulo é recusado (422).")]
     string? AtoCodigo,
-    [property: AceitaCodigosDe<PapelDaPublicacaoPrevista>] string? Papel = null);
+    [property: AceitaCodigosDe<PapelDaPublicacaoPrevista>] string? Papel = null,
+    [property: Description("Chave local da banca responsável. Na substituição integral, omitir retira a declaração.")] string? BancaResponsavelChave = null);
 
 /// <summary>
 /// Entrada de uma banca requerida pela fase, usada por <see cref="FaseCronogramaInput"/>.

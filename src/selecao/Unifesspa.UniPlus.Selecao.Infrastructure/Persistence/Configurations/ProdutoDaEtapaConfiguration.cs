@@ -33,6 +33,7 @@ public sealed class ProdutoDaEtapaConfiguration : IEntityTypeConfiguration<Produ
         builder.Property(p => p.Id).HasComment("Identificador do registro.").ValueGeneratedNever();
 
         builder.Property(p => p.AtoCodigo).HasComment("Código do ato previsto para publicação.").HasMaxLength(AtoCodigoMaxLength).IsRequired();
+        builder.Property(p => p.BancaResponsavelChave).HasMaxLength(Unifesspa.UniPlus.Selecao.Domain.ValueObjects.ChaveLocal.ComprimentoMaximo).HasComment("Chave local da banca responsável pela publicação.");
         builder.Property(p => p.Papel).HasMaxLength(TamanhoDoCodigoDeContrato.Maximo).HasComment("Papel da publicação no resultado, quando aplicável.");
 
         // O par ato + papel uma única vez por etapa, pela mesma razão dos produtos da fase:

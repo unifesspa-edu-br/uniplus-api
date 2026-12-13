@@ -42,6 +42,9 @@ public sealed class ProdutoDaFase : EntityBase, IProdutoPublicado
     /// </summary>
     public PapelDaPublicacaoPrevista? Papel { get; private set; }
 
+    /// <summary>Chave local da banca responsável, quando indicada.</summary>
+    public string? BancaResponsavelChave { get; private set; }
+
     private ProdutoDaFase() { }
 
     /// <summary>
@@ -49,7 +52,7 @@ public sealed class ProdutoDaFase : EntityBase, IProdutoPublicado
     /// catálogo é I/O — resolvido em Application (ADR-0042), onde a view do tipo já está em
     /// mãos.
     /// </summary>
-    public static ProdutoDaFase Criar(string atoCodigo, PapelDaPublicacaoPrevista? papel)
+    public static ProdutoDaFase Criar(string atoCodigo, PapelDaPublicacaoPrevista? papel, string? bancaResponsavelChave = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(atoCodigo);
 
@@ -57,6 +60,7 @@ public sealed class ProdutoDaFase : EntityBase, IProdutoPublicado
         {
             AtoCodigo = atoCodigo,
             Papel = papel,
+            BancaResponsavelChave = bancaResponsavelChave,
         };
     }
 
@@ -79,6 +83,8 @@ public sealed class ProdutoDaFase : EntityBase, IProdutoPublicado
             Papel = papel,
         };
     }
+
+    void IProdutoPublicado.AtualizarBanca(string? chave) => BancaResponsavelChave = chave;
 
     internal void VincularFase(Guid faseCronogramaId) => FaseCronogramaId = faseCronogramaId;
 

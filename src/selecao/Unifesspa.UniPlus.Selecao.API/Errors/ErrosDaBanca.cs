@@ -17,6 +17,7 @@ internal static class ErrosDaBanca
     [
         new(BancaErrorCodes.ConsequenciaDaAusenciaInvalida, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.banca.consequencia_da_ausencia_invalida", "A consequência da ausência não é uma opção conhecida")),
         new(BancaErrorCodes.ConsequenciaDaAusenciaSoEmBancaQueAvaliaOMerito, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.banca.consequencia_da_ausencia_so_em_banca_que_avalia_o_merito", "A consequência da ausência que muda o resultado exige banca que avalia o mérito")),
+        new("publicacao_prevista.banca_fora_do_contexto", new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.publicacao_prevista.banca_fora_do_contexto", "A banca não pode publicar este resultado")),
         new(BancaErrorCodes.IdDuplicado, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.banca.id_duplicado", "Duas bancas da mesma fase ou etapa têm o mesmo identificador")),
     ];
 
