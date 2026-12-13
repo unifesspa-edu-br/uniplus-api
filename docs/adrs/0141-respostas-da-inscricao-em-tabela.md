@@ -15,6 +15,8 @@ informed:
 
 > **Emendada em 2026-12-06** (Emenda 1, no fim deste documento) quanto à correção pelo recurso.
 >
+> **Emendada em 2026-12-13** (Emenda 3, no fim deste documento) quanto à conclusão da fase pela inscrição.
+>
 > **Emendada pela [ADR-0187](0187-cada-convocacao-tem-a-propria-habilitacao.md)** quanto à unicidade e à versão do preenchimento de formulário de fase organizada em chamadas. Os valores e documentos vigentes continuam por inscrição.
 
 ## Contexto e enunciado do problema
@@ -340,3 +342,11 @@ A decisão permanece. Esta emenda **prevalece sobre o texto anterior** onde dive
 A migration aditiva de dezembro inclui a FK validada de `pedido_id`, com `ON DELETE RESTRICT`, unicidade parcial para `REENVIO_PEDIDO` e `CHECK` que exige o pedido para esse motivo e reserva a FK a ele. O pedido guarda `preenchimento_analisado_id`; a remoção confere também esse vínculo de entrada. O preenchimento original conserva `PedidoId` nulo. O script `Pre` suspende a implantação se encontrar qualquer `pedido_id IS NOT NULL` antes da criação da FK, sem imprimir identificadores, e reconhece a FK já instalada e validada na reaplicação. Os escritores ficam suspensos desde a verificação até o fim do Job; a trava consultiva serializa as migrations. A verificação em produção é obrigatória.
 
 A troca do vínculo, o histórico e a evidência do envio são gravados na mesma transação. O prazo pertence ao preenchimento em que o pedido foi feito, inclusive no reaproveitamento de envio de outro formulário ou chamada. A marca de reenvio deriva da substituição aceita por aquele pedido.
+
+## Emenda 3 (2026-12-13) — conclusão da fase pela inscrição
+
+**Contexto.** Um envio comprova um formulário, e uma fase pode exigir vários. A retificação que muda a obrigatoriedade não pode tratar como pendente uma fase que a pessoa já cumpriu.
+
+**Decisão.** A primeira conclusão de cada fase por inscrição fica em `conclusoes_de_fase`, com chave `(inscricao_id, fase_chave)`, versão da configuração, instante e origem (`ENVIO` ou `RETIFICACAO`). A linha só é inserida, na mesma transação do envio ou da retificação que a produziu, e nunca muda nem se apaga. A conclusão gravada prevalece sobre os obrigatórios vigentes. É dado pessoal. Não há evento nem Kafka. As chaves estrangeiras não apagam em cascata, então o expurgo apaga as conclusões antes da inscrição. A fase organizada em chamadas (ADR-0187) continua tratada na api#2212.
+
+**Consequências.** As retificações preservam as conclusões anteriores. As conclusões anteriores à implantação são recuperadas somente de envios comprovados.

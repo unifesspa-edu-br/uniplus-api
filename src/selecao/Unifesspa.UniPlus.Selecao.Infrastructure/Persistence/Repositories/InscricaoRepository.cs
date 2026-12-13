@@ -227,7 +227,7 @@ public sealed class InscricaoRepository : IInscricaoRepository
             .ConfigureAwait(false)
             ?? throw new DbUpdateConcurrencyException($"A inscrição {entity.Id} já foi removida por outra requisição.");
 
-        // As linhas filhas caem na própria remoção: a chave estrangeira de cada uma é em cascata.
+        // As linhas filhas caem na própria remoção: a chave estrangeira de cada uma é em cascata, exceto a da conclusão de fase, que só existe em inscrição enviada.
         _dbContext.Inscricoes.Remove(record);
     }
 

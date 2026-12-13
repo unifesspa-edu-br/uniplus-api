@@ -32,15 +32,15 @@ public sealed class ConclusaoDeFaseRecordConfiguration : IEntityTypeConfiguratio
         builder.HasKey(x => new { x.InscricaoId, x.FaseChave });
         builder.Property(x => x.InscricaoId).ClassificaComo(ClassificacaoDeProtecao.Interno).HasComment("Identificador da inscrição.");
         builder.Property(x => x.FaseChave).HasConversion<ChaveLocalValueConverter>().HasMaxLength(ChaveLocal.ComprimentoMaximo)
-            .IsRequired().ClassificaComo(ClassificacaoDeProtecao.Interno).HasComment("Chave da fase concluída.");
-        builder.Property(x => x.VersaoConfiguracaoId).ClassificaComo(ClassificacaoDeProtecao.Interno).HasComment("Identificador da versão da configuração.");
+            .IsRequired().HasComment("Chave da fase concluída.");
+        builder.Property(x => x.VersaoConfiguracaoId).HasComment("Identificador da versão da configuração.");
         builder.Property(x => x.ConcluidaEm).HasComment("Data e hora da conclusão.");
-        builder.Property(x => x.Origem).HasMaxLength(10).HasComment("Origem da conclusão.");
+        builder.Property(x => x.Origem).HasMaxLength(11).HasComment("Origem da conclusão.");
     }
 
     private static void ConfigurarRelacionamentos(EntityTypeBuilder<ConclusaoDeFaseRecord> builder)
     {
-        builder.HasOne<InscricaoRecord>().WithMany().HasForeignKey(x => x.InscricaoId).OnDelete(DeleteBehavior.NoAction);
+        builder.HasOne<InscricaoRecord>().WithMany().HasForeignKey(x => x.InscricaoId).HasConstraintName("fk_conclusoes_de_fase_inscricao").OnDelete(DeleteBehavior.NoAction);
         builder.HasOne<VersaoConfiguracao>().WithMany().HasForeignKey(x => x.VersaoConfiguracaoId).HasConstraintName("fk_conclusoes_de_fase_versao_configuracao").OnDelete(DeleteBehavior.NoAction);
         builder.HasIndex(x => x.VersaoConfiguracaoId);
     }

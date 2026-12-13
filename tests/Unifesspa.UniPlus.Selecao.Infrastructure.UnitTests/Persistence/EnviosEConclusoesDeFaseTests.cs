@@ -5,6 +5,7 @@ using AwesomeAssertions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata;
 
+using Unifesspa.UniPlus.Infrastructure.Core.Persistence.CodigosDeContrato;
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence.Protecao;
 using Unifesspa.UniPlus.Kernel.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
@@ -55,4 +56,23 @@ public sealed class EnviosEConclusoesDeFaseTests
     public void Conclusao_VersaoDaConfiguracao_TemIndice() =>
         ModeloDaSelecao.Entidade(typeof(ConclusaoDeFaseRecord)).GetIndexes()
             .Should().Contain(i => i.Properties.Select(p => p.Name).SequenceEqual(new[] { "VersaoConfiguracaoId" }));
+
+    [Theory]
+    [InlineData(OrigemDaConclusaoDeFase.Envio, "'ENVIO'")]
+    [InlineData(OrigemDaConclusaoDeFase.Retificacao, "'RETIFICACAO'")]
+    public void Conclusao_Origem_GravaOCodigoDeContratoEComportaNaColuna(OrigemDaConclusaoDeFase origem, string codigoEsperado)
+    {
+        ArgumentNullException.ThrowIfNull(codigoEsperado);
+        SqlDosCodigosDeContrato.Literal(origem).Should().Be(codigoEsperado);
+        ModeloDaSelecao.Entidade(typeof(ConclusaoDeFaseRecord)).FindProperty("Origem")!.GetMaxLength()
+            .Should().BeGreaterThanOrEqualTo(codigoEsperado.Length - 2);
+    }
+
+    [Fact]
+    public void Conclusao_Classificacao_FaseEVersaoSaoDadosPessoais()
+    {
+        IEntityType entidade = ModeloDaSelecao.Entidade(typeof(ConclusaoDeFaseRecord));
+        ClassificacaoDeProtecaoNoModelo.Resolver(entidade.FindProperty("FaseChave")!).Should().Be(ClassificacaoDeProtecao.Pessoal);
+        ClassificacaoDeProtecaoNoModelo.Resolver(entidade.FindProperty("VersaoConfiguracaoId")!).Should().Be(ClassificacaoDeProtecao.Pessoal);
+    }
 }
