@@ -20,7 +20,7 @@ public sealed class ConclusaoDeFaseRecordConfiguration : IEntityTypeConfiguratio
         builder.ClassificaPorPadrao(ClassificacaoDeProtecao.Pessoal);
         builder.ToTable("conclusoes_de_fase", tabela =>
         {
-            tabela.HasComment("Conclusão de uma fase pela inscrição.");
+            tabela.HasComment("Registra a primeira conclusão de cada fase por inscrição, mantida nas retificações.");
             tabela.HasCheckConstraint("ck_conclusoes_de_fase_origem", $"origem IN ({SqlDosCodigosDeContrato.Lista<OrigemDaConclusaoDeFase>()})");
         });
         ConfigurarColunas(builder);
@@ -30,12 +30,12 @@ public sealed class ConclusaoDeFaseRecordConfiguration : IEntityTypeConfiguratio
     private static void ConfigurarColunas(EntityTypeBuilder<ConclusaoDeFaseRecord> builder)
     {
         builder.HasKey(x => new { x.InscricaoId, x.FaseChave });
-        builder.Property(x => x.InscricaoId).ClassificaComo(ClassificacaoDeProtecao.Interno).HasComment("Identificador da inscrição.");
+        builder.Property(x => x.InscricaoId).ClassificaComo(ClassificacaoDeProtecao.Interno).HasComment("Inscrição que concluiu a fase.");
         builder.Property(x => x.FaseChave).HasConversion<ChaveLocalValueConverter>().HasMaxLength(ChaveLocal.ComprimentoMaximo)
-            .IsRequired().ClassificaComo(ClassificacaoDeProtecao.Pessoal).HasComment("Chave da fase concluída.");
-        builder.Property(x => x.VersaoConfiguracaoId).ClassificaComo(ClassificacaoDeProtecao.Pessoal).HasComment("Identificador da versão da configuração.");
-        builder.Property(x => x.ConcluidaEm).HasComment("Data e hora da conclusão.");
-        builder.Property(x => x.Origem).HasMaxLength(11).HasComment("Origem da conclusão.");
+            .IsRequired().ClassificaComo(ClassificacaoDeProtecao.Pessoal).HasComment("Nome-chave da fase no documento de configuração.");
+        builder.Property(x => x.VersaoConfiguracaoId).ClassificaComo(ClassificacaoDeProtecao.Pessoal).HasComment("Versão da configuração do processo que valia quando a fase foi concluída.");
+        builder.Property(x => x.ConcluidaEm).HasComment("Data e hora em que a inscrição concluiu a fase pela primeira vez.");
+        builder.Property(x => x.Origem).HasMaxLength(11).HasComment("Indica se a conclusão ocorreu no envio ou em uma retificação.");
     }
 
     private static void ConfigurarRelacionamentos(EntityTypeBuilder<ConclusaoDeFaseRecord> builder)
