@@ -31,6 +31,8 @@ internal static class PortasDaInscricaoDeTeste
         servicos.AddSingleton(Substitute.For<IProcessoSeletivoRepository>());
         servicos.AddSingleton(Substitute.For<ICertameDivulgadoRepository>());
         servicos.AddSingleton(Substitute.For<IComprovanteDaInscricaoRepository>());
+        servicos.AddSingleton(Substitute.For<IEnviosDeFormulario>());
+        servicos.AddSingleton(Substitute.For<IConclusoesDeFase>());
         servicos.AddSingleton(Substitute.For<ILoteDeNotasDoEnemRepository>());
         servicos.AddSingleton(Substitute.For<IGeracaoDeEnvioAoInepRepository>());
     }
