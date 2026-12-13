@@ -30,11 +30,12 @@
     },
     "carater": {
       "title": "Caráter da etapa",
-      "description": "Se a etapa classifica (CLASSIFICATORIA), elimina (ELIMINATORIA) ou faz as duas coisas (AMBAS).",
+      "description": "Se a etapa classifica (CLASSIFICATORIA), elimina (ELIMINATORIA), faz as duas coisas (AMBAS) ou confere dados (CONFERENCIA).",
       "enum": [
         "CLASSIFICATORIA",
         "ELIMINATORIA",
-        "AMBAS"
+        "AMBAS",
+        "CONFERENCIA"
       ]
     },
     "caraterRotulo": {
