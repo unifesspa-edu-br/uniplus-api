@@ -11,9 +11,9 @@ using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.FasesEEtapas;
 /// </summary>
 internal static class PartesRecusadasDasEtapas
 {
-    internal static IReadOnlyList<ParteRecusada> De(IReadOnlyList<EtapaLida> lidas, OrigemNoDocumento posicoes)
+    internal static IReadOnlyList<ParteRecusada> De(IReadOnlyList<EtapaLida> lidas, OrigemNoDocumento posicoes, int anteriores = 0)
     {
-        Dictionary<int, int> canonicaPorOrigem = PosicoesCanonicas(lidas, posicoes);
+        Dictionary<int, int> canonicaPorOrigem = PosicoesCanonicas(lidas, posicoes, anteriores);
 
         return
         [
@@ -24,8 +24,8 @@ internal static class PartesRecusadasDasEtapas
     }
 
     /// <summary>A posição canônica de cada etapa adotada, pela posição em que veio no documento.</summary>
-    internal static Dictionary<int, int> PosicoesCanonicas(IReadOnlyList<EtapaLida> lidas, OrigemNoDocumento posicoes) =>
-        Enumerable.Range(0, lidas.Count(static lida => lida.Etapa is not null))
+    internal static Dictionary<int, int> PosicoesCanonicas(IReadOnlyList<EtapaLida> lidas, OrigemNoDocumento posicoes, int anteriores = 0) =>
+        Enumerable.Range(anteriores, lidas.Count(static lida => lida.Etapa is not null))
             .ToDictionary(canonica => posicoes.PosicaoDeOrigem(ListasDasEtapas.ListaDasEtapas, canonica));
 
     private static ParteRecusada DaEtapaRecusada(EtapaLida lida, RecusaDaParte recusa) => new(

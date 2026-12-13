@@ -17,9 +17,9 @@ internal static class ListasDasEtapas
     /// <summary>O nome da lista das etapas na declaração, pelo qual a origem e as partes recusadas a conhecem.</summary>
     internal const string ListaDasEtapas = "etapas";
 
-    internal static IEnumerable<OrigemNoDocumento> Origens(IReadOnlyList<EtapaLida> lidas, OrigemNoDocumento posicoes)
+    internal static IEnumerable<OrigemNoDocumento> Origens(IReadOnlyList<EtapaLida> lidas, OrigemNoDocumento posicoes, int anteriores = 0)
     {
-        Dictionary<int, int> canonicaPorOrigem = PartesRecusadasDasEtapas.PosicoesCanonicas(lidas, posicoes);
+        Dictionary<int, int> canonicaPorOrigem = PartesRecusadasDasEtapas.PosicoesCanonicas(lidas, posicoes, anteriores);
 
         return lidas
             .Where(static lida => lida.Etapa is not null)
