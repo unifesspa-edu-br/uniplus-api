@@ -1,8 +1,11 @@
 namespace Unifesspa.UniPlus.Selecao.Application.UnitTests.Commands;
 
 using System.Text.Json.Nodes;
+
 using AwesomeAssertions;
+
 using NSubstitute;
+
 using Unifesspa.UniPlus.Configuracao.Contracts;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Regras.Enums;
@@ -13,12 +16,81 @@ using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Infrastructure.DocumentoDaConfiguracao;
 using Unifesspa.UniPlus.Testes.Compartilhado;
+
 using static Unifesspa.UniPlus.Selecao.Application.UnitTests.Commands.PublicacaoDeTeste;
 
 public sealed class BancasAcrescentadasNaRetificacaoTests
 {
     private const string Base = """{"cronograma":{"fases":[{"chave":"fase","inicio":"2026-01-01T00:00:00Z","fim":"2026-01-31T00:00:00Z","bancasRequeridas":[]}]},"etapas":[{"chave":"etapa","bancas":[]}]}""";
     private const string Votacao = """{"modo":"COLEGIADA_COM_VOTACAO","integrantes":3,"suplentes":1,"quorum":2,"criterio":"MAIORIA_ABSOLUTA","desempate":"VOTO_DA_PRESIDENCIA","encerramento":"PRESIDENCIA_NO_QUORUM"}""";
+
+    [Fact]
+    public async Task Retificar_TipoQueExigeDuasBancasComUmaSo_RecusaSemGravar()
+    {
+        CenarioDeRetificacaoPublicada cenario = Cenario();
+        cenario.Servicos.CadastrosDaRetificacao.TiposDeBanca.ListarVivosPorCodigosAsync(default!, default).ReturnsForAnyArgs(
+            [Tipo(TipoDeBanca.Heteroidentificacao) with { ExigeDuasOuMaisBancas = true }]);
+        JsonObject enviado = Documento();
+        enviado["cronograma"]!["fases"]![0]!["bancasRequeridas"]!.AsArray().Add(Banca("hetero", "BANCA_HETEROIDENTIFICACAO"));
+        (Result resposta, IEnumerable<object> eventos) = await RetificarAsync(cenario, enviado);
+        resposta.Errors.Should().Contain(e => e.Error.Code == "Banca.TipoExigeMaisDeUmaBanca" && e.Field == "/cronograma/fases/0/bancasRequeridas/0");
+        eventos.Should().BeEmpty();
+        await cenario.Servicos.NadaFoiGravadoAsync();
+    }
+
+    [Fact]
+    public void Esquema_FaixaDeIntegrantesNaBanca_RecusaCampoNaoPrevisto()
+    {
+        JsonObject documento = JsonNode.Parse("""{"formato":"uniplus.selecao.configuracao","versaoFormato":1,"cronograma":{"fases":[{"chave":"fase","tipoFaseCodigo":"INSCRICAO","bancasRequeridas":[{"chave":"banca","tipoBancaCodigo":"TIPO","faixaDeIntegrantes":{"minimo":1,"maximo":100}}]}]}}""")!.AsObject();
+        EsquemaDoDocumentoDaConfiguracao esquema = new();
+        esquema.Avaliar(documento).Should().Contain(e => e.Field == "/cronograma/fases/0/bancasRequeridas/0/faixaDeIntegrantes");
+        documento["cronograma"]!["fases"]![0]!["bancasRequeridas"]![0]!.AsObject().Remove("faixaDeIntegrantes");
+        esquema.Avaliar(documento).Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task Retificar_BancaDaFaseDoMesmoTipo_MantemExistenteEAcrescentaNaPosicaoSeguinte()
+    {
+        CenarioDeRetificacaoPublicada cenario = CenarioComBancasExistentes();
+        BancaRequerida existente = cenario.Processo.CronogramaFases.Single().BancasRequeridas.Single(b => b.Tipo.Codigo == TipoDeBanca.Entrevista);
+        (Guid id, int posicao) = (existente.Id, existente.PosicaoNoTipo);
+        JsonObject enviado = Documento();
+        enviado["cronograma"]!["fases"]![0]!["bancasRequeridas"]!.AsArray().Add(Banca("nova", "BANCA_ENTREVISTA"));
+        (Result resposta, _) = await RetificarAsync(cenario, enviado);
+        resposta.IsSuccess.Should().BeTrue(string.Join(", ", resposta.Errors.Select(e => e.Error.Message)));
+        BancaRequerida[] bancas = [.. cenario.EntradaCanonicalizada!.Processo.CronogramaFases.Single().BancasRequeridas.Where(b => b.Tipo.Codigo == TipoDeBanca.Entrevista)];
+        bancas.Select(b => (b.Id, b.PosicaoNoTipo)).Should().Contain((id, posicao));
+        bancas.Single(b => b.Chave.Valor == "nova").PosicaoNoTipo.Should().Be(posicao + 1);
+    }
+
+    [Fact]
+    public async Task Retificar_BancaDaEtapaDoMesmoTipo_MantemExistenteEAcrescentaNaPosicaoSeguinte()
+    {
+        CenarioDeRetificacaoPublicada cenario = CenarioComBancasExistentes();
+        BancaDaEtapa existente = cenario.Processo.Etapas.Single().Bancas.Single();
+        (Guid id, int posicao) = (existente.Id, existente.PosicaoNoTipo);
+        JsonObject enviado = Documento();
+        enviado["etapas"]![0]!["bancas"]!.AsArray().Add(Banca("nova", "BANCA_ENTREVISTA"));
+        (Result resposta, _) = await RetificarAsync(cenario, enviado);
+        resposta.IsSuccess.Should().BeTrue(string.Join(", ", resposta.Errors.Select(e => e.Error.Message)));
+        BancaDaEtapa[] bancas = [.. cenario.EntradaCanonicalizada!.Processo.Etapas.Single().Bancas];
+        bancas.Select(b => (b.Id, b.PosicaoNoTipo)).Should().Contain((id, posicao));
+        bancas.Single(b => b.Chave.Valor == "nova").PosicaoNoTipo.Should().Be(posicao + 1);
+    }
+
+    [Fact]
+    public async Task Retificar_BancaDaEtapaComMenosIntegrantesQueCorretores_RecusaSemGravar()
+    {
+        CenarioDeRetificacaoPublicada cenario = CenarioComCorretores();
+        JsonObject enviado = Documento();
+        JsonObject banca = Banca("nova", "BANCA_ANALISE_RECURSOS");
+        banca["regraDeDeliberacao"]!["integrantes"] = 2;
+        enviado["etapas"]![0]!["bancas"]!.AsArray().Add(banca);
+        (Result resposta, IEnumerable<object> eventos) = await RetificarAsync(cenario, enviado);
+        resposta.Errors.Should().Contain(e => e.Error.Code == "Banca.IntegrantesAbaixoDoMinimo" && e.Field == "/etapas/0/bancas/0");
+        eventos.Should().BeEmpty();
+        await cenario.Servicos.NadaFoiGravadoAsync();
+    }
 
     [Fact]
     public async Task Retificar_CincoBancasNovas_GravaNaPosicaoDeCadaTipo()
@@ -105,6 +177,30 @@ public sealed class BancasAcrescentadasNaRetificacaoTests
         return cenario;
     }
 
+    private static CenarioDeRetificacaoPublicada CenarioComBancasExistentes()
+    {
+        ProcessoSeletivo processo = ProcessoSeletivoConformeBuilder.Criar("Processo seletivo", [BancasDeTeste.DaFase(TipoDeBanca.Entrevista)], out _);
+        processo.Etapas.Single().DefinirBancas([BancasDeTeste.DaEtapa(TipoDeBanca.Entrevista)]);
+        CenarioDeRetificacaoPublicada cenario = CenarioDeRetificacaoPublicada.DaVersaoPublicada(processo, Publicar(processo));
+        cenario.ComCronogramaPublicado([.. processo.CronogramaFases.Select(FasesDoCronogramaDeTeste.CopiaDaFase)]);
+        cenario.ComUnidadesVivas(processo.CronogramaFases.Single().UnidadeResponsavel!, new UnidadeResponsavelSnapshot(CenarioDoRascunho.Ceps.Id, "CEPS", "CEPS", "Centro de Processos Seletivos"));
+        ConfigurarTipos(cenario);
+        return cenario;
+    }
+
+    private static CenarioDeRetificacaoPublicada CenarioComCorretores()
+    {
+        ProcessoSeletivo processo = ProcessoComCorrecaoIndependente.ComBancaDaEtapa(3);
+        VersaoConfiguracao versao = processo.Publicar(ProcessoComCorrecaoIndependente.Pedido(processo, ProcessoComCorrecaoIndependente.ComOsNumerosDoSeed())).Value!;
+        processo.DequeueDomainEvents();
+        CenarioDeRetificacaoPublicada cenario = CenarioDeRetificacaoPublicada.DaVersaoPublicada(processo, versao);
+        cenario.ComCronogramaPublicado([.. processo.CronogramaFases.Select(FasesDoCronogramaDeTeste.CopiaDaFase)]);
+        cenario.ComUnidadesVivas(processo.CronogramaFases.Single().UnidadeResponsavel!, new UnidadeResponsavelSnapshot(CenarioDoRascunho.Ceps.Id, "CEPS", "CEPS", "Centro de Processos Seletivos"));
+        cenario.Servicos.ComCalendario(CalendarioVigenteReaderDeTeste.ComVigente());
+        ConfigurarTipos(cenario);
+        return cenario;
+    }
+
     private static void ConfigurarTipos(CenarioDeRetificacaoPublicada cenario) =>
         cenario.Servicos.CadastrosDaRetificacao.TiposDeBanca.ListarVivosPorCodigosAsync(default!, default).ReturnsForAnyArgs(
         [Tipo(TipoDeBanca.AnaliseDeRecursos, PapelDaBanca.JulgaAPrimeiraInstancia), Tipo(TipoDeBanca.Heteroidentificacao),
@@ -118,7 +214,9 @@ public sealed class BancasAcrescentadasNaRetificacaoTests
 
     private static JsonObject Banca(string chave, string tipo) => new()
     {
-        ["chave"] = chave, ["tipoBancaCodigo"] = tipo, ["regraDeDeliberacao"] = JsonNode.Parse(Votacao),
+        ["chave"] = chave,
+        ["tipoBancaCodigo"] = tipo,
+        ["regraDeDeliberacao"] = JsonNode.Parse(Votacao),
     };
 
     private static Task<(Result Resposta, IEnumerable<object> Eventos)> RetificarAsync(CenarioDeRetificacaoPublicada cenario, JsonObject enviado)
