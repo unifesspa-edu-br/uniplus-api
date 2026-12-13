@@ -26,6 +26,7 @@ public static class AlteracoesAceitasNaRetificacao
 
     private static bool Aceita(AlteracoesDoDocumento.Alteracao alteracao, ManifestacaoDeInteresse? manifestacaoPublicada) =>
         PrazoDaParte(alteracao)
+        || alteracao.Bloco == "/motivosDeDecisao"
         || (manifestacaoPublicada is null && alteracao.Ponteiro == "/manifestacaoDeInteresse")
         || ParteIncluida(alteracao)
         || ParteDaExigencia(alteracao)
