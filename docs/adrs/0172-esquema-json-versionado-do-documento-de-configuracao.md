@@ -136,6 +136,8 @@ Regras comuns:
 - A configuração usa o código ou a chave como referência. O leitor do documento congelado ignora o contexto de rótulos; os nomes copiados ao salvar (tipo de fase, categoria julgada, modelo de origem, tipo de ato) são lidos e conferidos. O leitor conserva os identificadores necessários à reconstituição; a importação ignora os campos só de leitura.
 - A retificação compara pelo que se grava: diferença só em campo só de leitura não é mudança.
 
+**Arquivos da exigência.** Em `documentosExigidos`, cada exigência pode declarar `arquivosPorApresentacao`, objeto com `minimo` e `maximo` inteiros, ambos presentes e com 1 ≤ `minimo` ≤ `maximo` ≤ teto do sistema. A propriedade é opcional no esquema `v1`; quando ausente no rascunho, o par é resolvido pelo tipo de documento. O documento JSON novo declara o par explicitamente nas exigências novas e nas que já o têm; a exigência publicada sem o par, mantida numa retificação, conserva a ausência. A regra de publicação e a preservação de exigências já publicadas seguem a [ADR-0061](0061-referencia-cross-modulo-via-snapshot-copy.md). `versaoFormato` permanece 1.
+
 **4. Nomes da `v1`.** Os nomes abaixo são os definitivos, os mesmos do documento congelado:
 
 | Arquivo e propriedade da `v1` | Nome anterior | Nome definitivo |
