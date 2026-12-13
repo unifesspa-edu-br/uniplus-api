@@ -75,6 +75,7 @@ public sealed class DiagnosticoDoRascunho(
         [
             .. lida.Configuracao.Origem.PartesRecusadas.Select(static parte => parte.Causa),
             .. PonteiroNoDocumento.Converter(ConferenciaDasOpcoesAoCongelar.Conferir(lida.Configuracao, lida.DadosParaOpcoes), lida.Configuracao.Origem),
+            .. PonteiroNoDocumento.Converter(BancaDaPublicacaoPrevista.Conferir(lida.Configuracao), lida.Configuracao.Origem),
             .. CausaDaOfertaDeValores(lida.Configuracao),
             .. CausaDaEdicaoDoEnem(lida.Configuracao),
             .. PonteiroNoDocumento.Converter(motivos.Desativados(LugaresDaDecisao.Da(lida.Configuracao)), lida.Configuracao.Origem),

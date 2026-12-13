@@ -92,17 +92,17 @@ internal static class CausasQueImpedemCongelar
 
     // A precedência do cadastro só é julgada quando a operação a leu: a conferência da publicação a repete porque o cadastro muda entre gravar e publicar.
     internal static IEnumerable<FieldError> Conjunto(ConfiguracaoDeclarada configuracao, CronogramaDoProcesso cronograma, EtapasDoProcesso etapas, PrecedenciasDosCadastros precedencias) =>
-        Conjunto(configuracao, cronograma, etapas, precedencias, cronograma.ConferirEstrutura());
+        Conjunto(configuracao, cronograma, etapas, precedencias, cronograma.ConferirEstrutura(), BancaDaPublicacaoPrevista.Conferir(configuracao));
 
     internal static IEnumerable<FieldError> ConjuntoDoCadastro(ConfiguracaoDeclarada configuracao, CronogramaDoProcesso cronograma, EtapasDoProcesso etapas, PrecedenciasDosCadastros precedencias) =>
-        Conjunto(configuracao, cronograma, etapas, precedencias, cronograma.ConferirEstruturaDasFasesDeclaradas());
+        Conjunto(configuracao, cronograma, etapas, precedencias, cronograma.ConferirEstruturaDasFasesDeclaradas(), []);
 
     private static IEnumerable<FieldError> Conjunto(ConfiguracaoDeclarada configuracao, CronogramaDoProcesso cronograma, EtapasDoProcesso etapas,
-        PrecedenciasDosCadastros precedencias, IReadOnlyList<FieldError> estruturaDoCronograma) =>
+        PrecedenciasDosCadastros precedencias, IReadOnlyList<FieldError> estruturaDoCronograma, IEnumerable<FieldError> causasDasBancas) =>
     [
         .. DatasDeReferenciaNoCronograma.ConferirConjunto(configuracao.Cronograma.CronogramaFases, configuracao.Exigencias.DocumentosExigidos, CaminhosDasExigencias.NaLista("exigencias", configuracao.Exigencias.DocumentosExigidos.Count)),
         .. estruturaDoCronograma,
-        .. BancaDaPublicacaoPrevista.Conferir(configuracao),
+        .. causasDasBancas,
         .. precedencias.FoiLida ? cronograma.ConferirPrecedencia(precedencias.Arestas) : [],
         .. etapas.Conferir(),
         .. EtapasNoCronograma.ConferirFaseDasEtapas(cronograma, etapas),
