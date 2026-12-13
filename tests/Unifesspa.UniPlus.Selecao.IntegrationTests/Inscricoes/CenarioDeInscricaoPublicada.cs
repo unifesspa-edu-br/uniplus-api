@@ -139,7 +139,8 @@ internal sealed class CenarioDeInscricaoPublicada
                 new VersaoDaInscricaoResolver(processos, RegistroCodecs), new ContextoDaVersaoFixadaResolver(processos, RegistroCodecs), _relogio),
             new ConferenciaDoEnvioDaInscricao(new ConferenciaDoEnderecoDaInscricao(geo), new ConferenciaDosMunicipiosDaInscricao(geo),
                 documentos, Fuso(), UsuarioParaEnvio()),
-            new RegistroDoEnvioDaInscricao(NovoRepositorioDeInscricao(db), comprovantes ?? NovoRepositorioDeComprovantes(db), GeradorQueDevolve(numero)));
+            new RegistroDoEnvioDaInscricao(NovoRepositorioDeInscricao(db), comprovantes ?? NovoRepositorioDeComprovantes(db), GeradorQueDevolve(numero),
+                new EnviosDeFormulario(db), new ConclusoesDeFase(db)));
     }
 
     private IUserContext UsuarioParaEnvio()

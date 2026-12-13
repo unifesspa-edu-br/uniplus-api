@@ -167,9 +167,9 @@ public sealed class InscricaoRepository : IInscricaoRepository
     }
 
     public Task AtualizarAsync(Inscricao entity, CancellationToken cancellationToken = default) =>
-        AtualizarAsync(entity, [], cancellationToken);
+        AtualizarAsync(entity, [], _timeProvider.GetUtcNow(), cancellationToken);
 
-    public async Task AtualizarAsync(Inscricao entity, IReadOnlyList<string> formulariosDaInscricao, CancellationToken cancellationToken = default)
+    public async Task AtualizarAsync(Inscricao entity, IReadOnlyList<string> formulariosDaInscricao, DateTimeOffset instante, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(entity);
 
@@ -179,7 +179,7 @@ public sealed class InscricaoRepository : IInscricaoRepository
         List<PreenchimentoDoFormularioRecord> preenchimentos = PreenchimentosDaInscricao.Preparar(entity, atuais.Preenchimentos, agora);
         LinhasDaInscricao desejadas = await _traducao.LinhasAsync(entity, preenchimentos, cancellationToken).ConfigureAwait(false);
         byte[] cpfIndice = await ComputarIndiceAsync(entity.Titular.Cpf, cancellationToken).ConfigureAwait(false);
-        PreenchimentosDaInscricao.Atualizar(entity, preenchimentos, agora, formulariosDaInscricao);
+        PreenchimentosDaInscricao.Atualizar(entity, preenchimentos, instante, formulariosDaInscricao);
         _dbContext.PreenchimentosDoFormulario.AddRange(preenchimentos.Except(atuais.Preenchimentos));
         await _sincronizacao.SincronizarAsync(atuais, desejadas, agora, cancellationToken).ConfigureAwait(false);
         TraducaoDaInscricao.PreencherRegistro(record, entity, cpfIndice);

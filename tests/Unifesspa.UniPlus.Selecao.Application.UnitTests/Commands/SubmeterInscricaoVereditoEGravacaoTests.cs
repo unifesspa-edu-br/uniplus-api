@@ -45,7 +45,16 @@ public sealed class SubmeterInscricaoVereditoEGravacaoTests
 
         resultado.IsSuccess.Should().BeTrue(resultado.Error?.Message);
         ConferirComprovante(cenario, resultado.Value!);
-        await cenario.Inscricoes.Received(1).AtualizarAsync(cenario.Inscricao, Arg.Is<IReadOnlyList<string>>(codigos => codigos.Contains(FormularioDeTeste.CodigoDaInscricao)), Arg.Any<CancellationToken>());
+        resultado.Value!.Instante.Should().Be(DivulgacaoDeTeste.DentroDoPeriodo);
+        await ConferirGravacaoAsync(cenario);
+    }
+
+    private static async Task ConferirGravacaoAsync(CenarioDoEnvioDeTeste cenario)
+    {
+        await cenario.Inscricoes.Received(1).AtualizarAsync(cenario.Inscricao, Arg.Is<IReadOnlyList<string>>(codigos => codigos.Contains(FormularioDeTeste.CodigoDaInscricao)), DivulgacaoDeTeste.DentroDoPeriodo, Arg.Any<CancellationToken>());
+        await cenario.Conclusoes.Received(1).AdicionarSeAusenteAsync(cenario.Inscricao.Id, Arg.Any<ChaveLocal>(),
+            Arg.Is<ConclusaoDeFase>(c => c.VersaoConfiguracaoId == cenario.Versao.Id && c.ConcluidaEm == DivulgacaoDeTeste.DentroDoPeriodo
+                && c.Origem == Unifesspa.UniPlus.Selecao.Domain.Enums.OrigemDaConclusaoDeFase.Envio), Arg.Any<CancellationToken>());
         await cenario.Comprovantes.Received(1).AdicionarComprovanteAsync(Arg.Any<ComprovanteInscricao>(), Arg.Any<CancellationToken>());
         await cenario.UnitOfWork.Received(1).SalvarAlteracoesAsync(Arg.Any<CancellationToken>());
     }
@@ -64,7 +73,7 @@ public sealed class SubmeterInscricaoVereditoEGravacaoTests
         resultado.IsFailure.Should().BeTrue();
         resultado.Errors.Should().ContainSingle(e => e.Field == "APELIDO" && e.Error.Code == "Inscricao.ItemObrigatorioAusente");
         await gerador.DidNotReceive().ProximoAsync(Arg.Any<CancellationToken>());
-        await cenario.Inscricoes.DidNotReceive().AtualizarAsync(Arg.Any<Inscricao>(), Arg.Any<IReadOnlyList<string>>(), Arg.Any<CancellationToken>());
+        await cenario.Inscricoes.DidNotReceive().AtualizarAsync(Arg.Any<Inscricao>(), Arg.Any<IReadOnlyList<string>>(), Arg.Any<DateTimeOffset>(), Arg.Any<CancellationToken>());
         await cenario.UnitOfWork.DidNotReceive().SalvarAlteracoesAsync(Arg.Any<CancellationToken>());
     }
 

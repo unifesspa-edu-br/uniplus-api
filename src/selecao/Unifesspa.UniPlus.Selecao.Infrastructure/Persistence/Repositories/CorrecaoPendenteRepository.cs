@@ -5,7 +5,6 @@ using Microsoft.EntityFrameworkCore;
 using Unifesspa.UniPlus.Infrastructure.Core.Cryptography;
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
-using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Records;
@@ -16,9 +15,8 @@ public sealed class CorrecaoPendenteRepository(UniPlusDbContext contexto, IUniPl
 
     public async Task<CorrecoesDaInscricao> ObterDaInscricaoAsync(Guid inscricaoId, CancellationToken cancellationToken = default)
     {
-        Dictionary<string, Guid> preenchimentos = await contexto.PreenchimentosDoFormulario.AsNoTracking()
-            .Where(p => p.InscricaoId == inscricaoId && p.Situacao == SituacaoDoPreenchimento.Enviado
-                && p.Motivo == MotivoDoPreenchimento.Formulario && p.RecursoId == null)
+        Dictionary<string, Guid> preenchimentos = await EnviosDeFormulario.Enviados(contexto.PreenchimentosDoFormulario.AsNoTracking())
+            .Where(p => p.InscricaoId == inscricaoId)
             .ToDictionaryAsync(p => p.FormularioCodigo!, p => p.Id, StringComparer.Ordinal, cancellationToken).ConfigureAwait(false);
         List<CorrecaoPendenteRecord> registros = await contexto.CorrecoesPendentes.AsNoTracking()
             .Where(p => p.InscricaoId == inscricaoId).ToListAsync(cancellationToken).ConfigureAwait(false);

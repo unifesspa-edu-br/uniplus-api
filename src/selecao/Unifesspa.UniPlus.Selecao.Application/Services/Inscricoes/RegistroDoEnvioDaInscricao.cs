@@ -15,7 +15,9 @@ using Kernel.Results;
 public sealed class RegistroDoEnvioDaInscricao(
     IInscricaoRepository inscricoes,
     IComprovanteDaInscricaoRepository comprovantes,
-    IGeradorDeNumeroInscricao numeros)
+    IGeradorDeNumeroInscricao numeros,
+    IEnviosDeFormulario envios,
+    IConclusoesDeFase conclusoes)
 {
     public async Task<Result<ReciboDaInscricaoDto>> RegistrarAsync(
         EnvioConferido envio, PrecondicaoIfMatch precondicao, CancellationToken cancellationToken)
@@ -54,8 +56,9 @@ public sealed class RegistroDoEnvioDaInscricao(
         int numeroDoComprovante, CancellationToken cancellationToken)
     {
         EnvioPreparado pedido = envio.Entrada.Pedido;
+        await ApuracaoDaConclusaoNoEnvio.RegistrarAsync(envio, envios, conclusoes, cancellationToken).ConfigureAwait(false);
         await inscricoes.AtualizarAsync(pedido.Inscricao,
-            [.. envio.Avaliacao.Documentos.CodigosDosFormulariosDaInscricao.Select(static codigo => codigo.Valor)], cancellationToken).ConfigureAwait(false);
+            [.. envio.Avaliacao.Documentos.CodigosDosFormulariosDaInscricao.Select(static codigo => codigo.Valor)], pedido.Instante, cancellationToken).ConfigureAwait(false);
         await comprovantes.AdicionarComprovanteAsync(comprovante, cancellationToken).ConfigureAwait(false);
         return Result<ReciboDaInscricaoDto>.Success(new ReciboDaInscricaoDto(
             pedido.Inscricao.Id, comprovante.NumeroInscricao, numeroDoComprovante, comprovante.Instante));

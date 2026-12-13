@@ -33,6 +33,8 @@ internal sealed class SubmissaoDeTeste(
     public required IConsultasDaInscricaoDoDono Consultas { get; init; }
     public IConferenciaEnderecoGeo Geo { get; init; } = SubmeterDeTeste.ConferenciaQueAceitaTudo();
     public IGeradorDeNumeroInscricao Numeros { get; init; } = SubmeterDeTeste.GeradorQueDevolve("00000001");
+    public IEnviosDeFormulario Envios { get; init; } = Substitute.For<IEnviosDeFormulario>();
+    public IConclusoesDeFase Conclusoes { get; init; } = Substitute.For<IConclusoesDeFase>();
     public TimeProvider Relogio { get; init; } = DivulgacaoDeTeste.Relogio;
     public IDocumentoDaInscricaoRepository Documentos { get; init; } = Substitute.For<IDocumentoDaInscricaoRepository>();
 
@@ -49,6 +51,7 @@ internal sealed class SubmissaoDeTeste(
             new PreparacaoDoEnvioDaInscricao(new PeriodoDaInscricaoResolver(processos, codecs, fuso),
                 new VersaoDaInscricaoResolver(processos, codecs), new ContextoDaVersaoFixadaResolver(processos, codecs), Relogio),
             new ConferenciaDoEnvioDaInscricao(new ConferenciaDoEnderecoDaInscricao(Geo), new ConferenciaDosMunicipiosDaInscricao(Geo), enviados, fuso, usuario),
-            new RegistroDoEnvioDaInscricao(inscricoes, SubmeterDeTeste.ComprovantesDe(inscricoes), Numeros));
+            new RegistroDoEnvioDaInscricao(inscricoes, SubmeterDeTeste.ComprovantesDe(inscricoes), Numeros,
+                Envios, Conclusoes));
     }
 }
