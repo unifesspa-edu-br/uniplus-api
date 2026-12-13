@@ -24,7 +24,7 @@ public sealed class RegistroDaAplicacaoTests
         typeof(ContextoDaVersaoFixadaResolver), typeof(InicioDaInscricao), typeof(DescarteDaInscricao),
         typeof(CancelamentoDaInscricaoPeloTitular), typeof(ConferenciaDoEnderecoDaInscricao),
         typeof(ConferenciaDosMunicipiosDaInscricao), typeof(PreparacaoDoEnvioDaInscricao),
-        typeof(ConferenciaDoEnvioDaInscricao), typeof(RegistroDoEnvioDaInscricao), typeof(SubmissaoDaInscricao),
+        typeof(ConferenciaDoEnvioDaInscricao), typeof(RegistroDoEnvioDaInscricao), typeof(SubmissaoDaInscricao), typeof(AvaliacaoDaConclusaoDaFase),
         typeof(RascunhoDoCandidato), typeof(SalvamentoDoRascunho), typeof(DocumentoDoArquivoNovo), typeof(SalvamentoDaCorrecao), typeof(RespostaDoRascunho), typeof(LeituraDaInscricao), typeof(ConsultaDaAvaliacaoDaInscricao), typeof(PreparacaoDaAvaliacaoDaInscricao),
         typeof(ProcessosDasInscricoes), typeof(DocumentosEnviadosDaInscricao), typeof(AcessoAoDocumentoDaInscricao), typeof(EmissaoDoAcessoAoArquivo),
         typeof(ClassificacaoDaExigenciaDoArquivo), typeof(InicioDoEnvioDeDocumento), typeof(ConfirmacaoDoEnvioDeDocumento), typeof(RemocaoDoArquivoDaInscricao),

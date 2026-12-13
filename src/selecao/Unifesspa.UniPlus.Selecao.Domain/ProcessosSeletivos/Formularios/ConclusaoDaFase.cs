@@ -10,9 +10,14 @@ public static class ConclusaoDaFase
 {
     public static bool Cumprida(IEnumerable<CodigoDoFormulario> obrigatoriosQueSeAplicam, IReadOnlySet<CodigoDoFormulario> enviados)
     {
+        return CodigosQueFaltam(obrigatoriosQueSeAplicam, enviados).Count == 0;
+    }
+    public static IReadOnlyList<CodigoDoFormulario> CodigosQueFaltam(
+        IEnumerable<CodigoDoFormulario> obrigatoriosQueSeAplicam, IReadOnlySet<CodigoDoFormulario> enviados)
+    {
         ArgumentNullException.ThrowIfNull(obrigatoriosQueSeAplicam);
         ArgumentNullException.ThrowIfNull(enviados);
 
-        return obrigatoriosQueSeAplicam.All(enviados.Contains);
+        return [.. obrigatoriosQueSeAplicam.Where(codigo => !enviados.Contains(codigo))];
     }
 }
