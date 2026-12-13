@@ -41,9 +41,9 @@ public sealed class BancaRequeridaConfiguration : IEntityTypeConfiguration<Banca
             "((forma_da_sessao IS NULL AND local_da_sessao IS NULL AND endereco_institucional_da_sessao IS NULL) OR " +
             $"(forma_da_sessao = {SqlDosCodigosDeContrato.Literal(FormaDaSessao.Presencial)} AND local_da_sessao IS NOT NULL AND length(btrim(local_da_sessao)) > 0 AND endereco_institucional_da_sessao IS NULL) OR " +
             $"(forma_da_sessao = {SqlDosCodigosDeContrato.Literal(FormaDaSessao.Videoconferencia)} AND local_da_sessao IS NULL AND lower(btrim(endereco_institucional_da_sessao)) LIKE 'https://_%')) IS TRUE"));
-        builder.Property(b => b.FormaDaSessao).HasMaxLength(DeclaracoesDaSessaoEDaLiberacao.ComprimentoMaximoDaForma).HasComment("Forma declarada para a sessão da banca.");
-        builder.Property(b => b.LocalDaSessao).HasMaxLength(DeclaracoesDaSessaoEDaLiberacao.ComprimentoMaximoDoLocal).HasComment("Local da sessão presencial da banca.");
-        builder.Property(b => b.EnderecoInstitucionalDaSessao).HasMaxLength(DeclaracoesDaSessaoEDaLiberacao.ComprimentoMaximoDoEndereco).HasComment("Endereço institucional da videoconferência da banca.");
+        builder.Property(b => b.FormaDaSessao).HasMaxLength(SessaoDaBanca.ComprimentoMaximoDaForma).HasComment("Forma declarada para a sessão da banca.");
+        builder.Property(b => b.LocalDaSessao).HasMaxLength(SessaoDaBanca.ComprimentoMaximoDoLocal).HasComment("Local da sessão presencial da banca.");
+        builder.Property(b => b.EnderecoInstitucionalDaSessao).HasMaxLength(SessaoDaBanca.ComprimentoMaximoDoEndereco).HasComment("Endereço institucional da videoconferência da banca.");
         builder.Property(b => b.DataDeLiberacaoDaDeclaracao).HasColumnType("timestamp with time zone")
             .HasComment("Instante UTC que libera a declaração de participação.");
         builder.HasKey(b => b.Id);

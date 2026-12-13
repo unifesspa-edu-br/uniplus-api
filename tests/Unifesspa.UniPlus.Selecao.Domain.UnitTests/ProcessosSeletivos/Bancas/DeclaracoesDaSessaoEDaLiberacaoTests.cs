@@ -1,8 +1,10 @@
 namespace Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.Bancas;
 
 using AwesomeAssertions;
+using Unifesspa.UniPlus.Kernel.Results;
 
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Bancas;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.LeituraDoDocumento;
 
 using Xunit;
 
@@ -13,7 +15,7 @@ public sealed class DeclaracoesDaSessaoEDaLiberacaoTests
     [InlineData("VIDEOCONFERENCIA", null, "https://instituicao.example/sala")]
     public void Violacoes_SessaoCoerente_NaoRecusa(string forma, string? local, string? endereco)
     {
-        DeclaracoesDaSessaoEDaLiberacao.Violacoes(new(forma, local, endereco), null, "bancas[0]").Should().BeEmpty();
+        SessaoDaBanca.Criar(forma, local, endereco).IsSuccess.Should().BeTrue();
     }
 
     [Theory]
@@ -25,7 +27,7 @@ public sealed class DeclaracoesDaSessaoEDaLiberacaoTests
     [InlineData("OUTRA", null, null)]
     public void Violacoes_SessaoIncoerente_Recusa(string forma, string? local, string? endereco)
     {
-        DeclaracoesDaSessaoEDaLiberacao.Violacoes(new(forma, local, endereco), null, "bancas[0]")
+        SessaoDaBanca.Criar(forma, local, endereco).Errors
             .Select(static erro => erro.Error.Code).Should().Equal(BancaErrorCodes.FormaDaSessaoIncoerente);
     }
 
@@ -38,20 +40,33 @@ public sealed class DeclaracoesDaSessaoEDaLiberacaoTests
     [InlineData(null, false)]
     public void TentarLerData_ExigeInstanteUtc(string? texto, bool valido)
     {
-        DeclaracoesDaSessaoEDaLiberacao.TentarLerData(texto, out _).Should().Be(valido);
+        LeituraDaDataDeLiberacao.Ler(texto).HasValue.Should().Be(valido);
     }
 
     [Fact]
     public void Violacoes_DeclaracoesIndependentesInvalidas_AcumulaNaOrdem()
     {
-        DeclaracoesDaSessaoEDaLiberacao.Violacoes(new("PRESENCIAL", null, null), new("invalida"), "bancas[0]")
-            .Select(static erro => erro.Error.Code).Should().Equal(
-                BancaErrorCodes.FormaDaSessaoIncoerente, BancaErrorCodes.LiberacaoDaDeclaracaoIncoerente);
+        Result<SessaoDaBanca> sessao = SessaoDaBanca.Criar("PRESENCIAL", null, null);
+        Result<LiberacaoDaDeclaracaoDeParticipacao> liberacao = LiberacaoDaDeclaracaoDeParticipacao.Criar(null, "qualquer");
+        sessao.Errors.Concat(liberacao.Errors).Select(static erro => (erro.Field, erro.Error.Code, erro.Error.Message)).Should().Equal(
+            ("formaDaSessao", BancaErrorCodes.FormaDaSessaoIncoerente, "Informe apenas o local para sessão presencial ou apenas o endereço institucional HTTPS para videoconferência."),
+            ("declaracaoDeParticipacao.liberacao", BancaErrorCodes.LiberacaoDaDeclaracaoIncoerente, "Informe uma data de liberação."));
     }
 
-    [Fact]
-    public void Violacoes_DeclaracoesAusentes_NaoRecusa()
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("RESULTADO_DEFINITIVO_PUBLICADO")]
+    public void Criar_MarcoOuDataAusente_Recusa(string? marco)
     {
-        DeclaracoesDaSessaoEDaLiberacao.Violacoes(null, null, "bancas[0]").Should().BeEmpty();
+        LiberacaoDaDeclaracaoDeParticipacao.Criar(null, marco).IsFailure.Should().BeTrue();
+    }
+    [Fact]
+    public void Criar_DataUtcComMarco_RecusaMesmoMarcoConhecido()
+    {
+        DateTimeOffset data = new DateTimeOffset(2026, 12, 12, 12, 0, 0, TimeSpan.Zero);
+        LiberacaoDaDeclaracaoDeParticipacao.Criar(data, "RESULTADO_DEFINITIVO_PUBLICADO").IsFailure.Should().BeTrue();
+        LiberacaoDaDeclaracaoDeParticipacao.Criar(data).Value?.Data.Should().Be(data);
+        LiberacaoDaDeclaracaoDeParticipacao.Criar(data.ToOffset(TimeSpan.FromHours(-3))).IsFailure.Should().BeTrue();
     }
 }
