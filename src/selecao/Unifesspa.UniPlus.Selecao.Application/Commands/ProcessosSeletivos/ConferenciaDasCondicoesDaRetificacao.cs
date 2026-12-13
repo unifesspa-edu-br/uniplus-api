@@ -41,19 +41,33 @@ public sealed class ConferenciaDasCondicoesDaRetificacao(LeituraDosDadosDaExecuc
         IReadOnlyList<FieldError> prazos = ConferenciaDosPrazosDaRetificacao.Conferir(processo.CronogramaFases, processo.Etapas, andamento);
         IReadOnlyList<FieldError> ciclos = ConferenciaDoCicloRecursalAberto.Conferir(
             daBase.Cronograma.CronogramaFases, daBase.Avaliacao.Etapas, processo.CronogramaFases, processo.Etapas, lidos.ItensPublicados);
+        IReadOnlyList<FieldError> ciclosNovos = ConferirCiclosNovos(processo, origem, daBase, lidos);
 
-        IReadOnlyList<FieldError> ciclosNovos = ConferenciaDoCicloNovoDaRetificacao.Conferir(
+        DeclaracoesDoDocumento? declaracoesDaBase = DeclaracoesDaBase(origem);
+        return new CondicoesConferidas([.. AlteracoesAceitasNaRetificacao.Conferir(origem.Documento.Alteracoes, daBase.ManifestacaoDeInteresse), .. ConferirComprovacao(origem, processo, daBase, andamento, declaracoesDaBase), .. ConferirMotivos(origem, declaracoesDaBase)], [.. prazos, .. ciclos, .. ConferenciaDosPrazosEmEncerramento.Conferir(processo.Formularios, processo.CronogramaFases, lidos)], ciclosNovos);
+    }
+
+    private static IReadOnlyList<FieldError> ConferirCiclosNovos(ProcessoSeletivo processo, RetificacaoPeloDocumento origem,
+        ConfiguracaoPublicada daBase, DadosDaExecucao lidos) => ConferenciaDoCicloNovoDaRetificacao.Conferir(
             daBase.Cronograma.CronogramaFases, daBase.Avaliacao.Etapas, processo.CronogramaFases, processo.Etapas,
             origem.CiclosNovos, lidos, NomesDaVersaoPublicada(origem));
 
-        return new CondicoesConferidas([.. AlteracoesAceitasNaRetificacao.Conferir(origem.Documento.Alteracoes, daBase.ManifestacaoDeInteresse), .. ConferirComprovacao(origem, processo, daBase, andamento)], [.. prazos, .. ciclos, .. ConferenciaDosPrazosEmEncerramento.Conferir(processo.Formularios, processo.CronogramaFases, lidos)], ciclosNovos);
+    private DeclaracoesDoDocumento? DeclaracoesDaBase(RetificacaoPeloDocumento origem)
+    {
+        AlteracoesDoDocumento alteracoes = origem.Documento.Alteracoes;
+        return alteracoes.MudamAsExigencias || alteracoes.Itens.Any(static item => item.Bloco == "/motivosDeDecisao")
+            ? DeclaracoesDoDocumentoLidas.De(comparacao.Projetar(origem.Base.VersaoVigente)) : null;
     }
 
-    private IReadOnlyList<FieldError> ConferirComprovacao(RetificacaoPeloDocumento origem, ProcessoSeletivo processo,
-        ConfiguracaoPublicada daBase, AndamentoDasFases andamento)
+    private static IReadOnlyList<FieldError> ConferirMotivos(RetificacaoPeloDocumento origem, DeclaracoesDoDocumento? daBase) =>
+        daBase is null || !origem.Documento.Alteracoes.Itens.Any(static item => item.Bloco == "/motivosDeDecisao")
+            ? [] : MotivosDaRetificacao.Conferir(daBase.MotivosDeDecisao, origem.Documento.Declaracoes.MotivosDeDecisao, origem.Documento.Alteracoes);
+
+    private static IReadOnlyList<FieldError> ConferirComprovacao(RetificacaoPeloDocumento origem, ProcessoSeletivo processo,
+        ConfiguracaoPublicada daBase, AndamentoDasFases andamento, DeclaracoesDoDocumento? declaracoesDaBase)
     {
         if (!origem.Documento.Alteracoes.MudamAsExigencias) return [];
-        ExigenciasNoDocumento? baseNoDocumento = DeclaracoesDoDocumentoLidas.De(comparacao.Projetar(origem.Base.VersaoVigente)).Exigencias;
+        ExigenciasNoDocumento? baseNoDocumento = declaracoesDaBase!.Exigencias;
         ExigenciasNoDocumento? enviado = origem.Documento.Declaracoes.Exigencias;
         HashSet<string> adotadas = processo.Declaracao().Exigencias.DocumentosExigidos.Select(static e => e.Chave.Valor).ToHashSet(StringComparer.Ordinal);
         HashSet<string> recusadas = (enviado?.Exigencias ?? []).Where(e => !adotadas.Contains(e.Chave)).Select(static e => e.Chave).ToHashSet(StringComparer.Ordinal);
