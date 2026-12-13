@@ -33,7 +33,7 @@ public static class MotivosDaRetificacao
         restantes.RemoveAt(indice);
     }
 
-    private static bool MesmaIdentidade(MotivoNoDocumento a, MotivoNoDocumento b) =>
+    internal static bool MesmaIdentidade(MotivoNoDocumento a, MotivoNoDocumento b) =>
         a.FaseChave == b.FaseChave && a.EtapaChave == b.EtapaChave
         && a.TipoDeDecisaoCodigo == b.TipoDeDecisaoCodigo && a.Codigo == b.Codigo;
 

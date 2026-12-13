@@ -15,6 +15,8 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 public sealed class LeituraDasExigenciasDaRetificacao(LeituraDosCadastrosCitados cadastros,
     ExigenciasJaPublicadas identidades, ComparacaoComAVersaoBase comparacao)
 {
+    internal ComparacaoComAVersaoBase Comparacao => comparacao;
+
     internal async Task<Result<ExigenciasDaRetificacaoLidas>> LerAsync(DocumentoDaRetificacao documento, VersaoConfiguracao versaoBase,
         ProcessoSeletivo processo, ConfiguracaoDeclarada configuracao, InstanteDoComando instante, CancellationToken cancellationToken,
         CadastrosCitadosNoDocumento? cadastrosJaLidos = null)
