@@ -206,7 +206,7 @@ Toda citação a banca na configuração editável conserva a chave declarada e 
 
 Os registros operacionais que dependem da banca têm FK obrigatória para `selecao.bancas` e impedem sua retirada. O agregado resolve as chaves sobre a configuração resultante, inclusive a parte não substituída, sob a trava do processo e na mesma transação da alteração. Ao retirar uma identidade, limpa antes as FKs editáveis; ao inserir uma banca, grava depois os novos vínculos.
 
-### Complemento (2026-12-13) — estrutura gravada pela api#3720
+### Complemento (2026-12-13) — tabela única das bancas do processo
 
 - **`selecao.bancas`:** uma linha por banca do processo, de fase ou de etapa. Colunas: `id` (uuid, chave primária; é o UUID permanente que a banca já tinha), `processo_seletivo_id`, `chave_local` e `lugar` (`FASE` ou `ETAPA`).
 - **Unicidade:** o par `processo_seletivo_id` e `chave_local` é único no processo inteiro, entre fase e etapa (ADR-0172). A chave alternativa `id`, `processo_seletivo_id` e `lugar` é o alvo das chaves estrangeiras das declarações.
