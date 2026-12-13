@@ -90,10 +90,7 @@ public sealed class ProcessoSeletivo : SoftDeletableEntity
     private readonly List<DadoColetado> _campos = [];
 
     /// <summary>Os itens dos formulários, com a ordem e a pré-condição de cada um; a pré-condição só cita dados anteriores.</summary>
-    public IReadOnlyCollection<DadoColetado> DadosColetados => [.. Itens];
-
-    /// <summary>Os itens dos formulários: os campos fora de grupo repetível.</summary>
-    private IEnumerable<DadoColetado> Itens => Declaracao().Coleta.Itens;
+    public IReadOnlyCollection<DadoColetado> DadosColetados => [.. Declaracao().Coleta.Itens];
 
     private readonly List<GrupoColetado> _gruposColetados = [];
 
@@ -543,7 +540,7 @@ public sealed class ProcessoSeletivo : SoftDeletableEntity
     {
         ArgumentNullException.ThrowIfNull(plano);
 
-        return Executar(
+        return ExecucaoDaEdicao.PlanejarEAplicar(
             Situacao.RecusaDeRetificacaoForaDoPublicado(),
             () => plano.Planejar(Declaracao()),
             Aplicar);
@@ -561,22 +558,7 @@ public sealed class ProcessoSeletivo : SoftDeletableEntity
     /// A aplicação só roda com o plano aprovado e nunca falha.
     /// </summary>
     private Result Editar<TPlano>(Func<Result<TPlano>> planejar, Action<TPlano> aplicar) =>
-        Executar(MutacaoBloqueada(), planejar, aplicar);
-
-    /// <summary>
-    /// O ciclo que a edição e a retificação dos períodos compartilham: a recusa de estado que a operação traz, o plano
-    /// calculado sem efeito e a aplicação do plano aprovado.
-    /// </summary>
-    private static Result Executar<TPlano>(DomainError? bloqueio, Func<Result<TPlano>> planejar, Action<TPlano> aplicar)
-    {
-        Result<TPlano> plano = bloqueio is not null ? Result<TPlano>.Failure(bloqueio) : planejar();
-        if (plano.IsSuccess)
-        {
-            aplicar(plano.Value!);
-        }
-
-        return plano.IsSuccess ? Result.Success() : Result.ValidationFailure(plano.Errors);
-    }
+        ExecucaoDaEdicao.PlanejarEAplicar(MutacaoBloqueada(), planejar, aplicar);
 
     private void Aplicar(IPlanoDaEdicao plano)
     {
