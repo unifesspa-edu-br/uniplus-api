@@ -25,9 +25,9 @@ public sealed class AplicacaoDasInclusoesDaRetificacaoTests
     {
         CenarioDoRascunho cadastros = new();
         ProcessoSeletivo processo = PublicacaoDeTeste.NovoProcessoConforme();
-        PublicacaoDeTeste.Publicar(processo);
+        VersaoConfiguracao versaoBase = PublicacaoDeTeste.Publicar(processo);
         DocumentoDaRetificacao documento = Documento();
-        Result<DocumentoAplicado> resultado = await Servico(cadastros).AplicarAsync(documento, null!, processo,
+        Result<DocumentoAplicado> resultado = await Servico(cadastros).AplicarAsync(documento, versaoBase, processo,
             new InstanteDoComando(DateTimeOffset.UtcNow, DateOnly.FromDateTime(DateTime.UtcNow)), CancellationToken.None);
         resultado.IsSuccess.Should().BeTrue();
         resultado.Value!.Origem.PartesRecusadas.Select(p => p.Causa.Field).Should().Contain("/cronograma/fases/3/tipoFaseCodigo");

@@ -113,6 +113,9 @@ internal abstract record OrigemDoCongelamento
         return processo.Declaracao();
     }
 
+    /// <summary>As escolhas novas a gravar junto da versão.</summary>
+    public virtual IReadOnlyList<MotivoEscolhidoComOrigem> MotivosAGravar { get; init; } = [];
+
     /// <summary>Os motivos escolhidos para a versão que nasce: os gravados para o processo, ou os que o documento traz.</summary>
     public virtual async Task<MotivosEscolhidos> EscolhaDeMotivosAsync(
         IMotivoDeDecisaoDoProcessoRepository motivos, Guid processoId, CancellationToken cancellationToken)
@@ -245,13 +248,23 @@ internal sealed record RetificacaoPeloDocumento(BaseDaRetificacao Base, Document
 
     private OrigemNoDocumento OrigemDaLeitura { get; init; } = OrigemNoDocumento.Identidade;
 
+    public override IReadOnlyList<MotivoEscolhidoComOrigem> MotivosAGravar { get; init; } = [];
+
+    public override async Task<MotivosEscolhidos> EscolhaDeMotivosAsync(
+        IMotivoDeDecisaoDoProcessoRepository motivos, Guid processoId, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(motivos);
+        IReadOnlyList<MotivoEscolhidoComOrigem> anteriores = await motivos.ListarEscolhaAtualComOrigemAsync(processoId, cancellationToken).ConfigureAwait(false);
+        return new MotivosEscolhidos([.. anteriores, .. MotivosAGravar], NumeroDaVersaoQueNasce);
+    }
+
     public override async Task<Result<OrigemDoCongelamento>> AplicarAoProcessoAsync(AplicacaoDoDocumentoDaRetificacao servico, ProcessoSeletivo processo,
         InstanteDoComando instante, CancellationToken cancellationToken)
     {
         Result<DocumentoAplicado> aplicada = await servico.AplicarAsync(Documento, Base.VersaoVigente, processo, instante, cancellationToken).ConfigureAwait(false);
         return aplicada.IsFailure
             ? Result<OrigemDoCongelamento>.ValidationFailure(aplicada.Errors)
-            : Result<OrigemDoCongelamento>.Success(this with { OrigemDaLeitura = aplicada.Value!.Origem, Documento = Documento with { Alteracoes = aplicada.Value.Alteracoes } });
+            : Result<OrigemDoCongelamento>.Success(this with { OrigemDaLeitura = aplicada.Value!.Origem, MotivosAGravar = aplicada.Value.MotivosNovos, Documento = Documento with { Alteracoes = aplicada.Value.Alteracoes } });
     }
 
     public override ConfiguracaoDeclarada DeclaracaoConferida(ProcessoSeletivo processo) =>

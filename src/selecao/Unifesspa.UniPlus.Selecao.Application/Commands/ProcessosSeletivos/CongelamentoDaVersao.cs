@@ -3,6 +3,7 @@ namespace Unifesspa.UniPlus.Selecao.Application.Commands.ProcessosSeletivos;
 using Abstractions;
 
 using Domain.Entities;
+using Domain.Interfaces;
 using Domain.ProcessosSeletivos.Publicacao;
 
 using Kernel.Results;
@@ -21,7 +22,8 @@ public sealed class CongelamentoDaVersao(
     MontagemDoCongelamento montagem,
     GravacaoDaVersaoCongelada gravacao,
     AplicacaoDoDocumentoDaRetificacao aplicacao,
-    IUnitOfWork unitOfWork)
+    IUnitOfWork unitOfWork,
+    IMotivoDeDecisaoDoProcessoRepository? motivos = null)
 {
     /// <summary>
     /// A cópia refeita dos dados do item e a mudança que a operação aplica ao processo (os períodos, na retificação) alteram o agregado rastreado antes da
@@ -116,10 +118,15 @@ public sealed class CongelamentoDaVersao(
     {
         Result<VersaoConfiguracao> versao = await transicao(montagem.Montar(conferida, ato.Publicacao.Instante)).ConfigureAwait(false);
 
-        return versao.IsFailure
-            ? (Result.Failure(versao.Error!), [])
-            : await gravacao
-                .GravarAsync(processo, versao.Value!, ato, conferida.Entrada.Dados, origem.Retificacao, cancellationToken)
-                .ConfigureAwait(false);
+        if (versao.IsFailure) return (Result.Failure(versao.Error!), []);
+        await AdicionarMotivosAsync(origem, processo.Id, cancellationToken).ConfigureAwait(false);
+        return await gravacao.GravarAsync(processo, versao.Value!, ato, conferida.Entrada.Dados, origem.Retificacao, cancellationToken).ConfigureAwait(false);
+    }
+    private async Task AdicionarMotivosAsync(OrigemDoCongelamento origem, Guid processoId, CancellationToken cancellationToken)
+    {
+        foreach (MotivoEscolhidoComOrigem motivo in origem.MotivosAGravar)
+            await (motivos ?? throw new InvalidOperationException("O repositório dos motivos não foi informado."))
+                .AdicionarAsync(motivo.Escolhido.ParaOProcesso(processoId), cancellationToken).ConfigureAwait(false);
     }
 }
+
