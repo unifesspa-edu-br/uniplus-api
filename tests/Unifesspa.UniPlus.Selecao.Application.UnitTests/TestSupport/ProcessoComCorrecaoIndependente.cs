@@ -143,7 +143,7 @@ internal static class ProcessoComCorrecaoIndependente
     private static EtapaProcesso Entrevista(string nome, int ordem, ReferenciaRegra consolidacao) => EtapaProcesso.Criar(Unifesspa.UniPlus.Selecao.Domain.ValueObjects.ChaveLocal.Criar("etapa").Value!,
         new IdentificacaoDaEtapa(
             Nome: nome, Carater: CaraterEtapa.Classificatoria,
-            TipoEtapa: TipoEtapaSnapshot.Criar(CadastrosVivos.IdentidadeDe("ENTREVISTA"), "ENTREVISTA", "Entrevista", admitePontuacao: true, admiteEliminacao: true, notaDeOrigemNoEnem: false).Value!,
+            TipoEtapa: TipoEtapaSnapshot.Criar(CadastrosVivos.IdentidadeDe("ENTREVISTA"), "ENTREVISTA", "Entrevista", admitePontuacao: true, admiteEliminacao: true, notaDeOrigemNoEnem: false, exigeCorrecaoIndependente: false).Value!,
             Ordem: ordem, FaseCodigo: "RESULTADO_FINAL"),
         new DeclaracaoDaAvaliacaoDaEtapa(
             Peso: 1m, NotaMinima: null, NotaMaxima: 10m, PassoDoLancamento: 0.5m,

@@ -47,6 +47,7 @@ public sealed record TipoEtapaSnapshot
     /// <summary>Se o tipo admitia etapa eliminatória quando foi congelado.</summary>
     public bool AdmiteEliminacao { get; private set; }
 
+    /// <summary>Se o tipo admitia etapa de conferência quando foi congelado.</summary>
     public bool AdmiteConferencia { get; private set; }
 
     private CaracteristicasDoTipoDeEtapa Caracteristicas() => new(
@@ -71,7 +72,7 @@ public sealed record TipoEtapaSnapshot
         bool admitePontuacao,
         bool admiteEliminacao,
         bool notaDeOrigemNoEnem,
-        bool exigeCorrecaoIndependente = false)
+        bool exigeCorrecaoIndependente)
         => CriarComCaracteristicas(origemId, codigo, nome, new(
             admitePontuacao, admiteEliminacao, notaDeOrigemNoEnem, exigeCorrecaoIndependente, false));
 
@@ -114,7 +115,7 @@ public sealed record TipoEtapaSnapshot
     private static DomainError? RecusaDoTipoSemCaraterAdmitido(CaracteristicasDoTipoDeEtapa caracteristicas) =>
         caracteristicas.AdmitePontuacao || caracteristicas.AdmiteEliminacao || caracteristicas.AdmiteConferencia
             ? null
-            : new("TipoEtapaSnapshot.SemCaraterAdmitido", "A cópia congelada do tipo de etapa deve admitir compor a nota final, eliminar candidato, ou os dois.");
+            : new("TipoEtapaSnapshot.SemCaraterAdmitido", "O tipo de etapa precisa permitir pontuação, eliminação ou conferência. Escolha um tipo adequado.");
 
     private static DomainError? RecusaDaNotaDeOrigemNoEnem(bool notaDeOrigemNoEnem, bool admitePontuacao, bool exigeCorrecaoIndependente)
     {
@@ -197,7 +198,7 @@ public sealed record TipoEtapaSnapshot
     /// cadastro, que já as cumpre; uma recusa aqui é erro de programação, não dado de entrada,
     /// e por isso lança em vez de devolver <c>Result</c>.
     /// </remarks>
-    public TipoEtapaSnapshot ComSinalizadores(bool admitePontuacao, bool admiteEliminacao, bool exigeCorrecaoIndependente, bool admiteConferencia = false)
+    public TipoEtapaSnapshot ComSinalizadores(bool admitePontuacao, bool admiteEliminacao, bool exigeCorrecaoIndependente, bool admiteConferencia)
     {
         Result<TipoEtapaSnapshot> relido = CriarComCaracteristicas(
             OrigemId, Codigo, Nome, new(admitePontuacao, admiteEliminacao, NotaDeOrigemNoEnem, exigeCorrecaoIndependente, admiteConferencia));

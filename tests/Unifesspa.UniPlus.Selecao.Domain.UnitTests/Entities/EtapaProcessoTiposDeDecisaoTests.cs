@@ -28,7 +28,7 @@ public sealed class EtapaProcessoTiposDeDecisaoTests
         Carater: CaraterEtapa.Ambas,
         TipoEtapa: TipoEtapaSnapshot.Criar(
             Guid.CreateVersion7(), "PROVA_OBJETIVA", "Prova Objetiva",
-            admitePontuacao: true, admiteEliminacao: true, notaDeOrigemNoEnem: false).Value!,
+            admitePontuacao: true, admiteEliminacao: true, notaDeOrigemNoEnem: false, exigeCorrecaoIndependente: false).Value!,
         Ordem: 1,
         FaseCodigo: null);
 

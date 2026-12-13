@@ -149,5 +149,5 @@ internal sealed record ModeloDeEtapa(string Nome)
     internal DeclaracaoDaAvaliacaoDaEtapa Avaliacao() => new(Peso, NotaMinima, NotaMaxima, Passo, Forma, RegraConsolidacao, Escala);
 
     private TipoEtapaSnapshot Tipo() => TipoEtapaSnapshot.Criar(
-        Guid.CreateVersion7(), "PROVA", "Prova", TipoAdmitePontuacao, TipoAdmiteEliminacao, notaDeOrigemNoEnem: NotaDoEnem).Value!;
+        Guid.CreateVersion7(), "PROVA", "Prova", TipoAdmitePontuacao, TipoAdmiteEliminacao, notaDeOrigemNoEnem: NotaDoEnem, exigeCorrecaoIndependente: false).Value!;
 }

@@ -228,7 +228,7 @@ public sealed class EntradaDoPreliminarDaEtapaTests
     private static T Alterar<T>(Func<T, T>? alteracao, T valor) => alteracao is null ? valor : alteracao(valor);
 
     private static TipoEtapaSnapshot Tipo(Guid origem, string codigo = "PROVA_DE_REDACAO", string nome = "Prova de redação") =>
-        TipoEtapaSnapshot.Criar(origem, codigo, nome, admitePontuacao: true, admiteEliminacao: true, notaDeOrigemNoEnem: false).Value!;
+        TipoEtapaSnapshot.Criar(origem, codigo, nome, admitePontuacao: true, admiteEliminacao: true, notaDeOrigemNoEnem: false, exigeCorrecaoIndependente: false).Value!;
 
     // A âncora do recurso é um dos preliminares da própria etapa, escolhido pelo índice.
     private static void AbrirRecurso(EtapaProcesso etapa, decimal prazo, int ancora, params string[] atos) =>

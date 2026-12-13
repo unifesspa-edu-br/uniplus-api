@@ -43,7 +43,7 @@ public sealed class CaraterDeConferenciaTests
     [Fact]
     public void ComSinalizadores_ConferenciaRelida_AtualizaCopia()
     {
-        TipoEtapaSnapshot original = TipoEtapaSnapshot.Criar(Guid.CreateVersion7(), "TIPO", "Tipo", true, false, false).Value!;
+        TipoEtapaSnapshot original = TipoEtapaSnapshot.Criar(Guid.CreateVersion7(), "TIPO", "Tipo", true, false, false, exigeCorrecaoIndependente: false).Value!;
         TipoEtapaSnapshot relido = original.ComSinalizadores(false, false, false, true);
         relido.AdmiteConferencia.Should().BeTrue();
         relido.OrigemId.Should().Be(original.OrigemId);

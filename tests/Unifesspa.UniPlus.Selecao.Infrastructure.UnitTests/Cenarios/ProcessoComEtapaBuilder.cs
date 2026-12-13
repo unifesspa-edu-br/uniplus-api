@@ -22,7 +22,7 @@ internal static class ProcessoComEtapaBuilder
 
     private static EtapaProcesso Etapa()
     {
-        TipoEtapaSnapshot tipo = TipoEtapaSnapshot.Criar(Guid.NewGuid(), "PROVA", "Prova", true, true, false).Value!;
+        TipoEtapaSnapshot tipo = TipoEtapaSnapshot.Criar(Guid.NewGuid(), "PROVA", "Prova", true, true, false, exigeCorrecaoIndependente: false).Value!;
         return EtapaProcesso.Criar(
             ChaveLocal.Criar("etapa_prova_2").Value!,
             new IdentificacaoDaEtapa("Prova", CaraterEtapa.Classificatoria, tipo, 1, null),

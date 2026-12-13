@@ -23,6 +23,7 @@ public sealed class TipoEtapaConfiguration : IEntityTypeConfiguration<TipoEtapa>
         // declara um caráter, e nenhum sobraria para escolher.
         builder.ToTable("tipos_etapa", t =>
         {
+            t.HasComment("Tipos de etapa disponíveis e as atividades que cada tipo permite.");
             t.HasCheckConstraint("ck_tipos_etapa_codigo_formato", $"codigo ~ '{FormatoDoCodigo.ExpressaoNoBanco}'");
             t.HasCheckConstraint(
                 "ck_tipos_etapa_carater_admitido",
@@ -47,7 +48,7 @@ public sealed class TipoEtapaConfiguration : IEntityTypeConfiguration<TipoEtapa>
         builder.Property(tipo => tipo.Ativo).IsRequired();
         builder.Property(tipo => tipo.AdmitePontuacao).IsRequired();
         builder.Property(tipo => tipo.AdmiteEliminacao).IsRequired();
-        builder.Property(tipo => tipo.AdmiteConferencia).IsRequired().HasDefaultValue(false)
+        builder.Property(tipo => tipo.AdmiteConferencia).IsRequired()
             .HasComment("Indica se o tipo admite etapas de conferência.");
         builder.Property(tipo => tipo.ExigeCorrecaoIndependente).IsRequired();
 

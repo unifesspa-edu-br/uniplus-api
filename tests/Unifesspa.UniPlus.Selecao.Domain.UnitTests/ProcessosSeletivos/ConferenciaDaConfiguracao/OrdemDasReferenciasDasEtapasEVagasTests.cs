@@ -297,7 +297,7 @@ public sealed class OrdemDasReferenciasDasEtapasEVagasTests
     {
         EtapaProcesso etapa = EtapaProcesso.Criar(Unifesspa.UniPlus.Selecao.Domain.ValueObjects.ChaveLocal.Criar("etapa").Value!,
             new IdentificacaoDaEtapa("Prova", CaraterEtapa.Classificatoria,
-                TipoEtapaSnapshot.Criar(Guid.CreateVersion7(), "PROVA", "Prova", true, true, false).Value!, 1, null),
+                TipoEtapaSnapshot.Criar(Guid.CreateVersion7(), "PROVA", "Prova", true, true, false, exigeCorrecaoIndependente: false).Value!, 1, null),
             new DeclaracaoDaAvaliacaoDaEtapa(1m, null, 10m, null, FormaDeAvaliacao.Humana,
                 ProcessoConformeFactory.Regra(RegraDeApuracaoDaAvaliacao.AvaliacaoUnica.Codigo(), "a"), null)).Value!;
         etapa.DefinirProdutos([ProdutoDaEtapa.Criar("RESULTADO_PROVA", PapelDaPublicacaoPrevista.Preliminar)]).IsSuccess.Should().BeTrue();

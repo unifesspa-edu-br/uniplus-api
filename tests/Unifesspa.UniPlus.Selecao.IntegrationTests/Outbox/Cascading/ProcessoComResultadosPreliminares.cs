@@ -132,7 +132,7 @@ internal sealed class ProcessoComResultadosPreliminares
 
     private static TipoEtapaSnapshot TipoDaEtapaDeTeste() =>
         TipoEtapaSnapshot.Criar(
-            Guid.CreateVersion7(), "PROVA_DISCURSIVA", "Prova Discursiva", admitePontuacao: true, admiteEliminacao: true, notaDeOrigemNoEnem: false).Value!;
+            Guid.CreateVersion7(), "PROVA_DISCURSIVA", "Prova Discursiva", admitePontuacao: true, admiteEliminacao: true, notaDeOrigemNoEnem: false, exigeCorrecaoIndependente: false).Value!;
 
     private static async Task<ItensDoProcesso> ItensAsync(HttpClient client, Guid processoId)
     {

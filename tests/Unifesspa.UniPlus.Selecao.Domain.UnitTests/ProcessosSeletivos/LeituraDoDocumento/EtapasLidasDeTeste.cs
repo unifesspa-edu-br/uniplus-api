@@ -113,5 +113,5 @@ internal static class EtapasLidasDeTeste
     internal static string[] Caminhos(EtapasLidas lidas) => [.. Origem(lidas).PartesRecusadas.Select(static parte => parte.Caminho)];
 
     private static TipoEtapaSnapshot TipoDeEtapaDoCadastro() =>
-        TipoEtapaSnapshot.Criar(Guid.CreateVersion7(), TipoDeEtapa, "Prova objetiva", admitePontuacao: true, admiteEliminacao: true, notaDeOrigemNoEnem: false).Value!;
+        TipoEtapaSnapshot.Criar(Guid.CreateVersion7(), TipoDeEtapa, "Prova objetiva", admitePontuacao: true, admiteEliminacao: true, notaDeOrigemNoEnem: false, exigeCorrecaoIndependente: false).Value!;
 }

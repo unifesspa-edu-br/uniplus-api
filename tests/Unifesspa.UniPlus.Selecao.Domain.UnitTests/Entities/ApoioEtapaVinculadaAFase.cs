@@ -16,7 +16,7 @@ using Unifesspa.UniPlus.Testes.Compartilhado;
 internal static class ApoioEtapaVinculadaAFase
 {
     internal static TipoEtapaSnapshot Tipo() =>
-        TipoEtapaSnapshot.Criar(Guid.CreateVersion7(), "ANALISE_DOCUMENTAL", "Análise Documental", admitePontuacao: true, admiteEliminacao: true, notaDeOrigemNoEnem: false).Value!;
+        TipoEtapaSnapshot.Criar(Guid.CreateVersion7(), "ANALISE_DOCUMENTAL", "Análise Documental", admitePontuacao: true, admiteEliminacao: true, notaDeOrigemNoEnem: false, exigeCorrecaoIndependente: false).Value!;
 
     internal static ProcessoSeletivo Processo() => ProcessoSeletivo.Criar(
         "PS", TiposDeProcessoDeTeste.Sisu, OrigemCandidatos.InscricaoPropria, Guid.NewGuid(),

@@ -105,7 +105,7 @@ public sealed class DesempateFadaPersistenciaTests : IClassFixture<ProcessoSelet
         DeclaracaoComPeso(1m)).Value!;
 
     private static TipoEtapaSnapshot TipoProvaObjetiva() =>
-        TipoEtapaSnapshot.Criar(Guid.CreateVersion7(), "PROVA_OBJETIVA", "Prova Objetiva", admitePontuacao: true, admiteEliminacao: true, notaDeOrigemNoEnem: false).Value!;
+        TipoEtapaSnapshot.Criar(Guid.CreateVersion7(), "PROVA_OBJETIVA", "Prova Objetiva", admitePontuacao: true, admiteEliminacao: true, notaDeOrigemNoEnem: false, exigeCorrecaoIndependente: false).Value!;
 
     private static DeclaracaoDaAvaliacaoDaEtapa DeclaracaoComPeso(decimal peso) =>
         new(Peso: peso, NotaMinima: null, NotaMaxima: null, PassoDoLancamento: null, FormaDeAvaliacao: null, RegraConsolidacao: null, EscalaDeAtendimento: null);

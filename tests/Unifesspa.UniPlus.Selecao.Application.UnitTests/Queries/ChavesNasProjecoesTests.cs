@@ -27,7 +27,7 @@ public sealed class ChavesNasProjecoesTests
     public void ProjetarEtapa_EtapaComChave_DevolveChaveGravada()
     {
         TipoEtapaSnapshot tipo = TipoEtapaSnapshot.Criar(Guid.NewGuid(), "PROVA", "Prova",
-            admitePontuacao: true, admiteEliminacao: true, notaDeOrigemNoEnem: false).Value!;
+            admitePontuacao: true, admiteEliminacao: true, notaDeOrigemNoEnem: false, exigeCorrecaoIndependente: false).Value!;
         EtapaProcesso etapa = EtapaProcesso.Reidratar(ChaveLocal.Criar("etapa_prova_2").Value!, Guid.NewGuid(),
             new IdentificacaoDaEtapa("Prova", CaraterEtapa.Ambas, tipo, 1, null),
             new DeclaracaoDaAvaliacaoDaEtapa(null, null, null, null, null, null, null), null);

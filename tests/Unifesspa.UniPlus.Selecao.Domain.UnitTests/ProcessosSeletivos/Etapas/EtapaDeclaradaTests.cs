@@ -283,5 +283,5 @@ public sealed class EtapaDeclaradaTests
     }
 
     private static TipoEtapaSnapshot TipoDeProva() =>
-        TipoEtapaSnapshot.Criar(Guid.CreateVersion7(), "PROVA", "Prova", true, true, false).Value!;
+        TipoEtapaSnapshot.Criar(Guid.CreateVersion7(), "PROVA", "Prova", true, true, false, exigeCorrecaoIndependente: false).Value!;
 }

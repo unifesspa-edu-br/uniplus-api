@@ -72,7 +72,7 @@ public sealed class ProcessosQueCitamTipoDeBancaReaderTests(ProcessoSeletivoDbFi
     private static EtapaProcesso Etapa(Guid id)
     {
         EtapaProcesso etapa = EtapaProcesso.Criar(ChaveLocal.Criar("etapa").Value!,
-            new IdentificacaoDaEtapa("Prova de títulos", CaraterEtapa.Classificatoria, TipoEtapaSnapshot.Criar(Guid.NewGuid(), "PROVA_TITULOS", "Prova de títulos", true, true, false).Value!, 1, null),
+            new IdentificacaoDaEtapa("Prova de títulos", CaraterEtapa.Classificatoria, TipoEtapaSnapshot.Criar(Guid.NewGuid(), "PROVA_TITULOS", "Prova de títulos", true, true, false, exigeCorrecaoIndependente: false).Value!, 1, null),
             new DeclaracaoDaAvaliacaoDaEtapa(1m, null, null, null, null, null, null)).Value!;
         etapa.DefinirBancas([BancaDaEtapa.Criar(ChaveLocal.Criar("banca_etapa").Value!, TiposDeBancaCopiadosDeTeste.De(TipoDeBanca.Entrevista, id), BancasDeTeste.Regra())]);
         return etapa;

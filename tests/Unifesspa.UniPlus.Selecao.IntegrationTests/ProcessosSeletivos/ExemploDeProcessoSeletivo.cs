@@ -125,10 +125,10 @@ internal static class ExemploDeProcessoSeletivo
     /// decoder/round-trip nunca consulta o cadastro, então a coincidência não é requisito.
     /// </summary>
     internal static TipoEtapaSnapshot TipoEtapaProvaObjetiva() =>
-        TipoEtapaSnapshot.Criar(new Guid("019fee1e-7000-7000-8000-000000000001"), "PROVA_OBJETIVA", "Prova Objetiva", admitePontuacao: true, admiteEliminacao: true, notaDeOrigemNoEnem: false).Value!;
+        TipoEtapaSnapshot.Criar(new Guid("019fee1e-7000-7000-8000-000000000001"), "PROVA_OBJETIVA", "Prova Objetiva", admitePontuacao: true, admiteEliminacao: true, notaDeOrigemNoEnem: false, exigeCorrecaoIndependente: false).Value!;
 
     internal static TipoEtapaSnapshot TipoEtapaRedacao() =>
-        TipoEtapaSnapshot.Criar(new Guid("019fee1e-7000-7000-8000-000000000002"), "REDACAO", "Redação", admitePontuacao: true, admiteEliminacao: true, notaDeOrigemNoEnem: false).Value!;
+        TipoEtapaSnapshot.Criar(new Guid("019fee1e-7000-7000-8000-000000000002"), "REDACAO", "Redação", admitePontuacao: true, admiteEliminacao: true, notaDeOrigemNoEnem: false, exigeCorrecaoIndependente: false).Value!;
 
     /// <summary>
     /// Tipo que só elimina: congela <c>admitePontuacao = false</c>, para que o envelope rico

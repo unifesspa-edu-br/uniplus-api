@@ -55,7 +55,7 @@ internal static class CenarioDeConformidadeLegal
 
     internal static TipoEtapaSnapshot NovoTipoEtapa(string codigo, string nome, Guid? origem = null) =>
         TipoEtapaSnapshot.Criar(
-            origem ?? Guid.CreateVersion7(), codigo, nome, admitePontuacao: true, admiteEliminacao: true, notaDeOrigemNoEnem: false).Value!;
+            origem ?? Guid.CreateVersion7(), codigo, nome, admitePontuacao: true, admiteEliminacao: true, notaDeOrigemNoEnem: false, exigeCorrecaoIndependente: false).Value!;
 
     internal static void DefinirEtapa(ProcessoSeletivo processo, string nome, TipoEtapaSnapshot tipo) =>
         processo.DefinirEtapas(

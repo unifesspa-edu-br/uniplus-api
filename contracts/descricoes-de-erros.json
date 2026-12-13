@@ -20206,6 +20206,19 @@
       ]
     },
     {
+      "codigo": "uniplus.selecao.etapa_processo.conferencia_com_datas",
+      "requisitos": [],
+      "oQueAconteceu": [
+        "A etapa de conferência declarou início ou fim próprios. O prazo vem dos formulários cujos dados ela confere."
+      ],
+      "comoResolver": [
+        "Retire as datas da etapa."
+      ],
+      "ondeAparece": [
+        "Declaração da etapa de conferência."
+      ]
+    },
+    {
       "codigo": "uniplus.selecao.etapa_processo.correcao_independente_com_menos_de_dois_corretores",
       "requisitos": [
         "UNI-REQ-0393"

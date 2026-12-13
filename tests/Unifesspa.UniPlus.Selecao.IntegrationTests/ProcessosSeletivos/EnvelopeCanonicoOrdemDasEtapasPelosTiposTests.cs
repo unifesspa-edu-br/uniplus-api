@@ -95,7 +95,7 @@ public sealed class EnvelopeCanonicoOrdemDasEtapasPelosTiposTests
                 Nome: "Prova Objetiva", Carater: CaraterEtapa.Classificatoria, Ordem: analise ? 1 : 2, FaseCodigo: "INSCRICAO",
                 TipoEtapa: TipoEtapaSnapshot.Criar(
                     new Guid("019fee1e-7000-7000-8000-000000000001"), "PROVA_OBJETIVA", "Prova Objetiva",
-                    admitePontuacao: true, admiteEliminacao: true, notaDeOrigemNoEnem: false).Value!),
+                    admitePontuacao: true, admiteEliminacao: true, notaDeOrigemNoEnem: false, exigeCorrecaoIndependente: false).Value!),
             new DeclaracaoDaAvaliacaoDaEtapa(
                 Peso: 1m, NotaMinima: null, NotaMaxima: null, PassoDoLancamento: null, FormaDeAvaliacao: null,
                 RegraConsolidacao: null, EscalaDeAtendimento: null)).Value!;

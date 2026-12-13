@@ -119,7 +119,7 @@ public sealed class MinimoDeIntegrantesNaPublicacaoEndpointTests
             new IdentificacaoDaEtapa(
                 Nome: "Redação",
                 Carater: CaraterEtapa.Classificatoria,
-                TipoEtapa: TipoEtapaSnapshot.Criar(Guid.CreateVersion7(), "REDACAO", "Redação", admitePontuacao: true, admiteEliminacao: true, notaDeOrigemNoEnem: false).Value!,
+                TipoEtapa: TipoEtapaSnapshot.Criar(Guid.CreateVersion7(), "REDACAO", "Redação", admitePontuacao: true, admiteEliminacao: true, notaDeOrigemNoEnem: false, exigeCorrecaoIndependente: false).Value!,
                 Ordem: 1,
                 FaseCodigo: "RESULTADO_FINAL"),
             new DeclaracaoDaAvaliacaoDaEtapa(

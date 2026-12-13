@@ -13,7 +13,7 @@ public sealed class TipoEtapaSnapshotTests
     [Fact(DisplayName = "Criar com dados válidos tem sucesso")]
     public void Criar_Valida_Sucesso()
     {
-        Result<TipoEtapaSnapshot> resultado = TipoEtapaSnapshot.Criar(OrigemId, "PROVA_OBJETIVA", "Prova Objetiva", admitePontuacao: true, admiteEliminacao: true, notaDeOrigemNoEnem: false);
+        Result<TipoEtapaSnapshot> resultado = TipoEtapaSnapshot.Criar(OrigemId, "PROVA_OBJETIVA", "Prova Objetiva", admitePontuacao: true, admiteEliminacao: true, notaDeOrigemNoEnem: false, exigeCorrecaoIndependente: false);
 
         resultado.IsSuccess.Should().BeTrue();
         resultado.Value!.OrigemId.Should().Be(OrigemId);
@@ -25,7 +25,7 @@ public sealed class TipoEtapaSnapshotTests
     [InlineData(" PROVA_OBJETIVA ", "PROVA_OBJETIVA")]
     public void Criar_ComEspacos_Trima(string entrada, string esperado)
     {
-        Result<TipoEtapaSnapshot> resultado = TipoEtapaSnapshot.Criar(OrigemId, entrada, "Prova Objetiva", admitePontuacao: true, admiteEliminacao: true, notaDeOrigemNoEnem: false);
+        Result<TipoEtapaSnapshot> resultado = TipoEtapaSnapshot.Criar(OrigemId, entrada, "Prova Objetiva", admitePontuacao: true, admiteEliminacao: true, notaDeOrigemNoEnem: false, exigeCorrecaoIndependente: false);
 
         resultado.IsSuccess.Should().BeTrue();
         resultado.Value!.Codigo.Should().Be(esperado);
@@ -37,7 +37,7 @@ public sealed class TipoEtapaSnapshotTests
         const string NomeComposto = "Avaliação";
         string nomeDecomposto = NomeComposto.Normalize(System.Text.NormalizationForm.FormD);
         Result<TipoEtapaSnapshot> resultado = TipoEtapaSnapshot.Criar(
-            OrigemId, "AVALIACAO", nomeDecomposto, admitePontuacao: true, admiteEliminacao: true, notaDeOrigemNoEnem: false);
+            OrigemId, "AVALIACAO", nomeDecomposto, admitePontuacao: true, admiteEliminacao: true, notaDeOrigemNoEnem: false, exigeCorrecaoIndependente: false);
 
         nomeDecomposto.Should().NotBe(NomeComposto);
         resultado.IsSuccess.Should().BeTrue();
@@ -47,7 +47,7 @@ public sealed class TipoEtapaSnapshotTests
     [Fact(DisplayName = "Criar com OrigemId vazio falha")]
     public void Criar_OrigemIdVazio_Falha()
     {
-        Result<TipoEtapaSnapshot> resultado = TipoEtapaSnapshot.Criar(Guid.Empty, "PROVA_OBJETIVA", "Prova Objetiva", admitePontuacao: true, admiteEliminacao: true, notaDeOrigemNoEnem: false);
+        Result<TipoEtapaSnapshot> resultado = TipoEtapaSnapshot.Criar(Guid.Empty, "PROVA_OBJETIVA", "Prova Objetiva", admitePontuacao: true, admiteEliminacao: true, notaDeOrigemNoEnem: false, exigeCorrecaoIndependente: false);
 
         resultado.IsFailure.Should().BeTrue();
         resultado.Error!.Code.Should().Be("TipoEtapaSnapshot.OrigemIdObrigatorio");
@@ -56,7 +56,7 @@ public sealed class TipoEtapaSnapshotTests
     [Fact(DisplayName = "Criar com código vazio falha")]
     public void Criar_CodigoVazio_Falha()
     {
-        Result<TipoEtapaSnapshot> resultado = TipoEtapaSnapshot.Criar(OrigemId, "", "Prova Objetiva", admitePontuacao: true, admiteEliminacao: true, notaDeOrigemNoEnem: false);
+        Result<TipoEtapaSnapshot> resultado = TipoEtapaSnapshot.Criar(OrigemId, "", "Prova Objetiva", admitePontuacao: true, admiteEliminacao: true, notaDeOrigemNoEnem: false, exigeCorrecaoIndependente: false);
 
         resultado.IsFailure.Should().BeTrue();
         resultado.Error!.Code.Should().Be("TipoEtapaSnapshot.CodigoObrigatorio");
@@ -65,7 +65,7 @@ public sealed class TipoEtapaSnapshotTests
     [Fact(DisplayName = "Criar com nome vazio falha")]
     public void Criar_NomeVazio_Falha()
     {
-        Result<TipoEtapaSnapshot> resultado = TipoEtapaSnapshot.Criar(OrigemId, "PROVA_OBJETIVA", "", admitePontuacao: true, admiteEliminacao: true, notaDeOrigemNoEnem: false);
+        Result<TipoEtapaSnapshot> resultado = TipoEtapaSnapshot.Criar(OrigemId, "PROVA_OBJETIVA", "", admitePontuacao: true, admiteEliminacao: true, notaDeOrigemNoEnem: false, exigeCorrecaoIndependente: false);
 
         resultado.IsFailure.Should().BeTrue();
         resultado.Error!.Code.Should().Be("TipoEtapaSnapshot.NomeObrigatorio");
@@ -76,7 +76,7 @@ public sealed class TipoEtapaSnapshotTests
     {
         string codigoComNulo = "PROVA" + '\0' + "OBJETIVA";
 
-        Result<TipoEtapaSnapshot> resultado = TipoEtapaSnapshot.Criar(OrigemId, codigoComNulo, "Prova Objetiva", admitePontuacao: true, admiteEliminacao: true, notaDeOrigemNoEnem: false);
+        Result<TipoEtapaSnapshot> resultado = TipoEtapaSnapshot.Criar(OrigemId, codigoComNulo, "Prova Objetiva", admitePontuacao: true, admiteEliminacao: true, notaDeOrigemNoEnem: false, exigeCorrecaoIndependente: false);
 
         resultado.IsFailure.Should().BeTrue();
         resultado.Error!.Code.Should().Be("TipoEtapaSnapshot.CaractereInvalido");
@@ -87,7 +87,7 @@ public sealed class TipoEtapaSnapshotTests
     {
         string nomeComNulo = "Prova" + '\0' + "Objetiva";
 
-        Result<TipoEtapaSnapshot> resultado = TipoEtapaSnapshot.Criar(OrigemId, "PROVA_OBJETIVA", nomeComNulo, admitePontuacao: true, admiteEliminacao: true, notaDeOrigemNoEnem: false);
+        Result<TipoEtapaSnapshot> resultado = TipoEtapaSnapshot.Criar(OrigemId, "PROVA_OBJETIVA", nomeComNulo, admitePontuacao: true, admiteEliminacao: true, notaDeOrigemNoEnem: false, exigeCorrecaoIndependente: false);
 
         resultado.IsFailure.Should().BeTrue();
         resultado.Error!.Code.Should().Be("TipoEtapaSnapshot.CaractereInvalido");
@@ -98,7 +98,7 @@ public sealed class TipoEtapaSnapshotTests
     [InlineData("Prova\u202EObjetiva")]
     public void Criar_NomeComControleOuFormatacao_Falha(string nome)
     {
-        Result<TipoEtapaSnapshot> resultado = TipoEtapaSnapshot.Criar(OrigemId, "PROVA_OBJETIVA", nome, admitePontuacao: true, admiteEliminacao: true, notaDeOrigemNoEnem: false);
+        Result<TipoEtapaSnapshot> resultado = TipoEtapaSnapshot.Criar(OrigemId, "PROVA_OBJETIVA", nome, admitePontuacao: true, admiteEliminacao: true, notaDeOrigemNoEnem: false, exigeCorrecaoIndependente: false);
 
         resultado.IsFailure.Should().BeTrue();
         resultado.Error!.Code.Should().Be("TipoEtapaSnapshot.CaractereInvalido");
@@ -109,7 +109,7 @@ public sealed class TipoEtapaSnapshotTests
     {
         string codigoLongo = new('A', FormatoDoCodigo.ComprimentoMaximo + 1);
 
-        Result<TipoEtapaSnapshot> resultado = TipoEtapaSnapshot.Criar(OrigemId, codigoLongo, "Prova Objetiva", admitePontuacao: true, admiteEliminacao: true, notaDeOrigemNoEnem: false);
+        Result<TipoEtapaSnapshot> resultado = TipoEtapaSnapshot.Criar(OrigemId, codigoLongo, "Prova Objetiva", admitePontuacao: true, admiteEliminacao: true, notaDeOrigemNoEnem: false, exigeCorrecaoIndependente: false);
 
         resultado.IsFailure.Should().BeTrue();
         resultado.Error!.Code.Should().Be("TipoEtapaSnapshot.TamanhoInvalido");
@@ -120,7 +120,7 @@ public sealed class TipoEtapaSnapshotTests
     {
         string nomeLongo = new('A', 201);
 
-        Result<TipoEtapaSnapshot> resultado = TipoEtapaSnapshot.Criar(OrigemId, "PROVA_OBJETIVA", nomeLongo, admitePontuacao: true, admiteEliminacao: true, notaDeOrigemNoEnem: false);
+        Result<TipoEtapaSnapshot> resultado = TipoEtapaSnapshot.Criar(OrigemId, "PROVA_OBJETIVA", nomeLongo, admitePontuacao: true, admiteEliminacao: true, notaDeOrigemNoEnem: false, exigeCorrecaoIndependente: false);
 
         resultado.IsFailure.Should().BeTrue();
         resultado.Error!.Code.Should().Be("TipoEtapaSnapshot.TamanhoInvalido");
@@ -129,7 +129,7 @@ public sealed class TipoEtapaSnapshotTests
     [Fact(DisplayName = "ToString devolve o codigo")]
     public void ToString_DevolveCodigo()
     {
-        TipoEtapaSnapshot snapshot = TipoEtapaSnapshot.Criar(OrigemId, "PROVA_OBJETIVA", "Prova Objetiva", admitePontuacao: true, admiteEliminacao: true, notaDeOrigemNoEnem: false).Value!;
+        TipoEtapaSnapshot snapshot = TipoEtapaSnapshot.Criar(OrigemId, "PROVA_OBJETIVA", "Prova Objetiva", admitePontuacao: true, admiteEliminacao: true, notaDeOrigemNoEnem: false, exigeCorrecaoIndependente: false).Value!;
 
         snapshot.ToString().Should().Be("PROVA_OBJETIVA");
     }
@@ -140,7 +140,7 @@ public sealed class TipoEtapaSnapshotTests
     public void Criar_CongelaOsSinalizadores(bool admitePontuacao, bool admiteEliminacao)
     {
         TipoEtapaSnapshot snapshot = TipoEtapaSnapshot.Criar(
-            OrigemId, "ENTREVISTA", "Entrevista", admitePontuacao, admiteEliminacao, notaDeOrigemNoEnem: false).Value!;
+            OrigemId, "ENTREVISTA", "Entrevista", admitePontuacao, admiteEliminacao, notaDeOrigemNoEnem: false, exigeCorrecaoIndependente: false).Value!;
 
         snapshot.AdmitePontuacao.Should().Be(admitePontuacao);
         snapshot.AdmiteEliminacao.Should().Be(admiteEliminacao);
@@ -150,7 +150,7 @@ public sealed class TipoEtapaSnapshotTests
     public void Criar_SemCaraterAdmitido_Falha()
     {
         Result<TipoEtapaSnapshot> resultado = TipoEtapaSnapshot.Criar(
-            OrigemId, "PROVA_OBJETIVA", "Prova Objetiva", admitePontuacao: false, admiteEliminacao: false, notaDeOrigemNoEnem: false);
+            OrigemId, "PROVA_OBJETIVA", "Prova Objetiva", admitePontuacao: false, admiteEliminacao: false, notaDeOrigemNoEnem: false, exigeCorrecaoIndependente: false);
 
         resultado.IsFailure.Should().BeTrue();
         resultado.Error!.Code.Should().Be("TipoEtapaSnapshot.SemCaraterAdmitido");
@@ -160,9 +160,9 @@ public sealed class TipoEtapaSnapshotTests
     public void ComSinalizadores_MantemIdentidade()
     {
         TipoEtapaSnapshot congelado = TipoEtapaSnapshot.Criar(
-            OrigemId, "PROVA_OBJETIVA", "Prova Objetiva", admitePontuacao: false, admiteEliminacao: true, notaDeOrigemNoEnem: false).Value!;
+            OrigemId, "PROVA_OBJETIVA", "Prova Objetiva", admitePontuacao: false, admiteEliminacao: true, notaDeOrigemNoEnem: false, exigeCorrecaoIndependente: false).Value!;
 
-        TipoEtapaSnapshot relido = congelado.ComSinalizadores(admitePontuacao: true, admiteEliminacao: false, exigeCorrecaoIndependente: false);
+        TipoEtapaSnapshot relido = congelado.ComSinalizadores(admitePontuacao: true, admiteEliminacao: false, exigeCorrecaoIndependente: false, admiteConferencia: false);
 
         relido.Should().NotBeSameAs(congelado, "o snapshot é owned type: cada etapa precisa da própria instância");
         relido.OrigemId.Should().Be(congelado.OrigemId);
@@ -176,9 +176,9 @@ public sealed class TipoEtapaSnapshotTests
     public void ComSinalizadores_SemCaraterAdmitido_Lanca()
     {
         TipoEtapaSnapshot congelado = TipoEtapaSnapshot.Criar(
-            OrigemId, "PROVA_OBJETIVA", "Prova Objetiva", admitePontuacao: true, admiteEliminacao: true, notaDeOrigemNoEnem: false).Value!;
+            OrigemId, "PROVA_OBJETIVA", "Prova Objetiva", admitePontuacao: true, admiteEliminacao: true, notaDeOrigemNoEnem: false, exigeCorrecaoIndependente: false).Value!;
 
-        Action refrescar = () => congelado.ComSinalizadores(admitePontuacao: false, admiteEliminacao: false, exigeCorrecaoIndependente: false);
+        Action refrescar = () => congelado.ComSinalizadores(admitePontuacao: false, admiteEliminacao: false, exigeCorrecaoIndependente: false, admiteConferencia: false);
 
         refrescar.Should().Throw<ArgumentException>();
     }
@@ -189,7 +189,7 @@ public sealed class TipoEtapaSnapshotTests
     public void Criar_CongelaANotaDeOrigemNoEnem(bool notaDeOrigemNoEnem)
     {
         TipoEtapaSnapshot snapshot = TipoEtapaSnapshot.Criar(
-            OrigemId, "NOTA_ENEM", "Nota do ENEM", admitePontuacao: true, admiteEliminacao: true, notaDeOrigemNoEnem).Value!;
+            OrigemId, "NOTA_ENEM", "Nota do ENEM", admitePontuacao: true, admiteEliminacao: true, notaDeOrigemNoEnem, exigeCorrecaoIndependente: false).Value!;
 
         snapshot.NotaDeOrigemNoEnem.Should().Be(notaDeOrigemNoEnem, "é o atributo, e não o código, que declara a origem");
     }
@@ -198,7 +198,7 @@ public sealed class TipoEtapaSnapshotTests
     public void Criar_NotaDeOrigemNoEnemSemPontuacao_Falha()
     {
         Result<TipoEtapaSnapshot> resultado = TipoEtapaSnapshot.Criar(
-            OrigemId, "NOTA_ENEM", "Nota do ENEM", admitePontuacao: false, admiteEliminacao: true, notaDeOrigemNoEnem: true);
+            OrigemId, "NOTA_ENEM", "Nota do ENEM", admitePontuacao: false, admiteEliminacao: true, notaDeOrigemNoEnem: true, exigeCorrecaoIndependente: false);
 
         resultado.IsFailure.Should().BeTrue();
         resultado.Error!.Code.Should().Be("TipoEtapaSnapshot.NotaDeOrigemNoEnemSemPontuacao");
@@ -208,9 +208,9 @@ public sealed class TipoEtapaSnapshotTests
     public void ComSinalizadores_PreservaANotaDeOrigemNoEnem()
     {
         TipoEtapaSnapshot congelado = TipoEtapaSnapshot.Criar(
-            OrigemId, "NOTA_ENEM", "Nota do ENEM", admitePontuacao: true, admiteEliminacao: true, notaDeOrigemNoEnem: true).Value!;
+            OrigemId, "NOTA_ENEM", "Nota do ENEM", admitePontuacao: true, admiteEliminacao: true, notaDeOrigemNoEnem: true, exigeCorrecaoIndependente: false).Value!;
 
-        TipoEtapaSnapshot relido = congelado.ComSinalizadores(admitePontuacao: true, admiteEliminacao: false, exigeCorrecaoIndependente: false);
+        TipoEtapaSnapshot relido = congelado.ComSinalizadores(admitePontuacao: true, admiteEliminacao: false, exigeCorrecaoIndependente: false, admiteConferencia: false);
 
         relido.NotaDeOrigemNoEnem.Should().BeTrue();
     }
@@ -219,9 +219,9 @@ public sealed class TipoEtapaSnapshotTests
     public void ComSinalizadores_NotaDeOrigemNoEnemSemPontuacao_Lanca()
     {
         TipoEtapaSnapshot congelado = TipoEtapaSnapshot.Criar(
-            OrigemId, "NOTA_ENEM", "Nota do ENEM", admitePontuacao: true, admiteEliminacao: true, notaDeOrigemNoEnem: true).Value!;
+            OrigemId, "NOTA_ENEM", "Nota do ENEM", admitePontuacao: true, admiteEliminacao: true, notaDeOrigemNoEnem: true, exigeCorrecaoIndependente: false).Value!;
 
-        Action refrescar = () => congelado.ComSinalizadores(admitePontuacao: false, admiteEliminacao: true, exigeCorrecaoIndependente: false);
+        Action refrescar = () => congelado.ComSinalizadores(admitePontuacao: false, admiteEliminacao: true, exigeCorrecaoIndependente: false, admiteConferencia: false);
 
         refrescar.Should().Throw<ArgumentException>();
     }
@@ -232,7 +232,7 @@ public sealed class TipoEtapaSnapshotTests
         TipoEtapaSnapshot exige = TipoEtapaSnapshot.Criar(
             OrigemId, "REDACAO", "Redação", admitePontuacao: true, admiteEliminacao: true, notaDeOrigemNoEnem: false, exigeCorrecaoIndependente: true).Value!;
         TipoEtapaSnapshot semDeclarar = TipoEtapaSnapshot.Criar(
-            OrigemId, "REDACAO", "Redação", admitePontuacao: true, admiteEliminacao: true, notaDeOrigemNoEnem: false).Value!;
+            OrigemId, "REDACAO", "Redação", admitePontuacao: true, admiteEliminacao: true, notaDeOrigemNoEnem: false, exigeCorrecaoIndependente: false).Value!;
 
         exige.ExigeCorrecaoIndependente.Should().BeTrue();
         semDeclarar.ExigeCorrecaoIndependente.Should().BeFalse();
@@ -252,9 +252,9 @@ public sealed class TipoEtapaSnapshotTests
     public void ComSinalizadores_ReleACorrecaoIndependente()
     {
         TipoEtapaSnapshot congelado = TipoEtapaSnapshot.Criar(
-            OrigemId, "REDACAO", "Redação", admitePontuacao: true, admiteEliminacao: true, notaDeOrigemNoEnem: false).Value!;
+            OrigemId, "REDACAO", "Redação", admitePontuacao: true, admiteEliminacao: true, notaDeOrigemNoEnem: false, exigeCorrecaoIndependente: false).Value!;
 
-        TipoEtapaSnapshot relido = congelado.ComSinalizadores(admitePontuacao: true, admiteEliminacao: true, exigeCorrecaoIndependente: true);
+        TipoEtapaSnapshot relido = congelado.ComSinalizadores(admitePontuacao: true, admiteEliminacao: true, exigeCorrecaoIndependente: true, admiteConferencia: false);
 
         relido.ExigeCorrecaoIndependente.Should().BeTrue();
         relido.Codigo.Should().Be(congelado.Codigo);
@@ -264,9 +264,9 @@ public sealed class TipoEtapaSnapshotTests
     public void ComSinalizadores_CorrecaoIndependenteComNotaDeOrigemNoEnem_Lanca()
     {
         TipoEtapaSnapshot congelado = TipoEtapaSnapshot.Criar(
-            OrigemId, "NOTA_ENEM", "Nota do ENEM", admitePontuacao: true, admiteEliminacao: true, notaDeOrigemNoEnem: true).Value!;
+            OrigemId, "NOTA_ENEM", "Nota do ENEM", admitePontuacao: true, admiteEliminacao: true, notaDeOrigemNoEnem: true, exigeCorrecaoIndependente: false).Value!;
 
-        Action refrescar = () => congelado.ComSinalizadores(admitePontuacao: true, admiteEliminacao: true, exigeCorrecaoIndependente: true);
+        Action refrescar = () => congelado.ComSinalizadores(admitePontuacao: true, admiteEliminacao: true, exigeCorrecaoIndependente: true, admiteConferencia: false);
 
         refrescar.Should().Throw<ArgumentException>();
     }
