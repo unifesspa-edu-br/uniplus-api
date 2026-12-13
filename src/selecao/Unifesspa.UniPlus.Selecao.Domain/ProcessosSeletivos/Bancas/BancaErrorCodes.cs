@@ -3,6 +3,8 @@ namespace Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Bancas;
 /// <summary>Códigos de recusa da identificação das bancas, da regra de deliberação delas e da banca que o recurso exige.</summary>
 public static class BancaErrorCodes
 {
+    public const string LimiteDeCadastrosInvalido = "Banca.LimiteDeCadastrosInvalido";
+    public const string FormaDeAtribuicaoInvalida = "Banca.FormaDeAtribuicaoInvalida";
     public const string ConsequenciaDaAusenciaInvalida = "Banca.ConsequenciaDaAusenciaInvalida";
     public const string ConsequenciaDaAusenciaSoEmBancaQueAvaliaOMerito = "Banca.ConsequenciaDaAusenciaSoEmBancaQueAvaliaOMerito";
     public const string ModoDeDeliberacaoInvalido = "Banca.ModoDeDeliberacaoInvalido";
