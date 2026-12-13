@@ -2,32 +2,6 @@
   "versaoDoFormato": 1,
   "descricoes": [
     {
-      "codigo": "uniplus.selecao.banca.forma_da_sessao_incoerente",
-      "requisitos": [],
-      "oQueAconteceu": [
-        "O local ou o endereço da sessão não corresponde à forma escolhida. Para sessão presencial, informe só o local; para videoconferência, informe só o endereço institucional de acesso."
-      ],
-      "comoResolver": [
-        "Informe apenas o local para sessão presencial ou apenas o endereço institucional HTTPS para videoconferência."
-      ],
-      "ondeAparece": [
-        "Configuração de bancas da fase ou da etapa."
-      ]
-    },
-    {
-      "codigo": "uniplus.selecao.banca.liberacao_da_declaracao_incoerente",
-      "requisitos": [],
-      "oQueAconteceu": [
-        "Não foi possível definir quando liberar a declaração: a data de liberação não foi informada, não está em UTC ou veio com outra forma de liberação."
-      ],
-      "comoResolver": [
-        "Informe uma data de liberação."
-      ],
-      "ondeAparece": [
-        "Configuração de bancas da fase ou da etapa."
-      ]
-    },
-    {
       "codigo": "uniplus.auth.aceite_do_termo_de_confidencialidade_pendente",
       "requisitos": [
         "UNI-REQ-0586",
@@ -8540,6 +8514,21 @@
       ]
     },
     {
+      "codigo": "uniplus.configuracao.tipo_banca.marca_incompativel_com_conferencia",
+      "requisitos": [
+        "UNI-REQ-0139"
+      ],
+      "oQueAconteceu": [
+        "Uma opção incompatível com o papel de conferência foi ligada: «Exige duas ou mais bancas» ou «Encerra o recurso na 1ª instância»."
+      ],
+      "comoResolver": [
+        "Desligue as opções «Exige duas ou mais bancas» e «Encerra o recurso na 1ª instância»."
+      ],
+      "ondeAparece": [
+        "- Criação de um tipo de banca\n- Atualização de um tipo de banca"
+      ]
+    },
+    {
       "codigo": "uniplus.configuracao.tipo_banca.nao_encontrado",
       "requisitos": [],
       "oQueAconteceu": [
@@ -8660,13 +8649,6 @@
       "ondeAparece": [
         "- Criação de um tipo de banca\n- Atualização de um tipo de banca"
       ]
-    },
-    {
-      "codigo": "uniplus.configuracao.tipo_banca.marca_incompativel_com_conferencia",
-      "requisitos": ["UNI-REQ-0139"],
-      "oQueAconteceu": ["Uma opção incompatível com o papel de conferência foi ligada: «Exige duas ou mais bancas» ou «Encerra o recurso na 1ª instância»."],
-      "comoResolver": ["Desligue as opções «Exige duas ou mais bancas» e «Encerra o recurso na 1ª instância»."],
-      "ondeAparece": ["- Criação de um tipo de banca\n- Atualização de um tipo de banca"]
     },
     {
       "codigo": "uniplus.configuracao.tipo_banca.tipos_de_decisao_incoerentes_com_o_papel",
@@ -14852,6 +14834,27 @@
       ]
     },
     {
+      "codigo": "uniplus.selecao.banca.competencias_sobrepostas",
+      "requisitos": [
+        "UNI-REQ-0470",
+        "UNI-REQ-0474",
+        "UNI-REQ-0476"
+      ],
+      "oQueAconteceu": [
+        "Duas bancas do mesmo tipo e do mesmo lugar (fase ou etapa) atendem algumas modalidades da convocação em comum, mas não atendem o mesmo conjunto. Bancas com o mesmo conjunto julgam em paralelo; bancas sem modalidade em comum julgam públicos diferentes. A banca sem lista de modalidades atende todas. A recusa aponta a posição da lista de modalidades posterior que conflita e cita as modalidades em comum."
+      ],
+      "comoResolver": [
+        "Para bancas do mesmo tipo e lugar, use conjuntos iguais ou sem modalidades em comum."
+      ],
+      "ondeAparece": [
+        "Definição do cronograma de fases do processo seletivo",
+        "Definição de etapas do processo seletivo",
+        "Importação do documento da configuração",
+        "Publicação inicial do processo seletivo",
+        "Retificação em ato único"
+      ]
+    },
+    {
       "codigo": "uniplus.selecao.banca.consequencia_da_ausencia_invalida",
       "requisitos": [],
       "oQueAconteceu": [
@@ -15008,6 +15011,40 @@
       ]
     },
     {
+      "codigo": "uniplus.selecao.banca.faixa_de_integrantes_invalida",
+      "requisitos": [
+        "UNI-REQ-0275",
+        "UNI-REQ-0276"
+      ],
+      "oQueAconteceu": [
+        "Os limites da faixa de integrantes são inválidos."
+      ],
+      "comoResolver": [
+        "Informe limites positivos, com o mínimo menor ou igual ao máximo."
+      ],
+      "ondeAparece": [
+        "Definição do cronograma de fases do processo seletivo",
+        "Definição de etapas do processo seletivo"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.banca.faixa_exige_ato_individual_sem_votacao",
+      "requisitos": [
+        "UNI-REQ-0275",
+        "UNI-REQ-0276"
+      ],
+      "oQueAconteceu": [
+        "A composição declara faixa para banca que não atua por ato individual sem votação."
+      ],
+      "comoResolver": [
+        "A faixa só é aceita em ato individual sem votação, inclusive no recurso."
+      ],
+      "ondeAparece": [
+        "Definição do cronograma de fases do processo seletivo",
+        "Definição de etapas do processo seletivo"
+      ]
+    },
+    {
       "codigo": "uniplus.selecao.banca.fase_com_banca_da_segunda_instancia_sem_recurso_para_julgar",
       "requisitos": [
         "UNI-REQ-0454",
@@ -15067,6 +15104,33 @@
       ]
     },
     {
+      "codigo": "uniplus.selecao.banca.forma_da_sessao_incoerente",
+      "requisitos": [],
+      "oQueAconteceu": [
+        "O local ou o endereço da sessão não corresponde à forma escolhida. Para sessão presencial, informe só o local; para videoconferência, informe só o endereço institucional de acesso."
+      ],
+      "comoResolver": [
+        "Informe apenas o local para sessão presencial ou apenas o endereço institucional HTTPS para videoconferência."
+      ],
+      "ondeAparece": [
+        "Configuração de bancas da fase ou da etapa."
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.banca.forma_de_atribuicao_invalida",
+      "requisitos": [],
+      "oQueAconteceu": [
+        "A forma de distribuir os cadastros entre os avaliadores não é reconhecida."
+      ],
+      "comoResolver": [
+        "Use automática, manual ou escolha pelo avaliador."
+      ],
+      "ondeAparece": [
+        "Definição do cronograma de fases do processo seletivo",
+        "Definição de etapas do processo seletivo"
+      ]
+    },
+    {
       "codigo": "uniplus.selecao.banca.id_duplicado",
       "requisitos": [
         "UNI-REQ-0470"
@@ -15107,80 +15171,6 @@
       ]
     },
     {
-      "codigo": "uniplus.selecao.banca.limite_de_cadastros_invalido",
-      "requisitos": [],
-      "oQueAconteceu": [
-        "O limite de cadastros por avaliador é inválido."
-      ],
-      "comoResolver": [
-        "Informe um número inteiro de cadastros por avaliador maior que zero."
-      ],
-      "ondeAparece": [
-        "Definição do cronograma de fases do processo seletivo",
-        "Definição de etapas do processo seletivo"
-      ]
-    },
-    {
-      "codigo": "uniplus.selecao.banca.forma_de_atribuicao_invalida",
-      "requisitos": [],
-      "oQueAconteceu": [
-        "A forma de distribuir os cadastros entre os avaliadores não é reconhecida."
-      ],
-      "comoResolver": [
-        "Use automática, manual ou escolha pelo avaliador."
-      ],
-      "ondeAparece": [
-        "Definição do cronograma de fases do processo seletivo",
-        "Definição de etapas do processo seletivo"
-      ]
-    },
-    {
-      "codigo": "uniplus.selecao.processo_seletivo.regra_de_divisao_de_votos_invalida",
-      "requisitos": [],
-      "oQueAconteceu": [
-        "A regra de divisão de votos declarada na etapa é desconhecida."
-      ],
-      "comoResolver": [
-        "Selecione uma regra que resolva a divisão a favor da pessoa candidata: Resultado favorável à pessoa candidata. Para a etapa seguir o comportamento anterior, retire a declaração."
-      ],
-      "ondeAparece": [
-        "Definição de etapas do processo seletivo"
-      ]
-    },
-    {
-      "codigo": "uniplus.selecao.recurso.forma_de_abertura_desconhecida",
-      "requisitos": [
-        "UNI-REQ-0660"
-      ],
-      "oQueAconteceu": [
-        "A forma de abertura declarada no recurso da fase ou da etapa é desconhecida."
-      ],
-      "comoResolver": [
-        "Selecione uma forma de abertura reconhecida: Resultado preliminar consolidado. Para o recurso seguir a forma anterior, retire a declaração."
-      ],
-      "ondeAparece": [
-        "Definição do cronograma (`PUT /api/selecao/processos-seletivos/{id}/cronograma-fases`)",
-        "Definição de etapas do processo seletivo"
-      ]
-    },
-    {
-      "codigo": "uniplus.selecao.banca.faixa_de_integrantes_invalida",
-      "requisitos": [
-        "UNI-REQ-0275",
-        "UNI-REQ-0276"
-      ],
-      "oQueAconteceu": [
-        "Os limites da faixa de integrantes são inválidos."
-      ],
-      "comoResolver": [
-        "Informe limites positivos, com o mínimo menor ou igual ao máximo."
-      ],
-      "ondeAparece": [
-        "Definição do cronograma de fases do processo seletivo",
-        "Definição de etapas do processo seletivo"
-      ]
-    },
-    {
       "codigo": "uniplus.selecao.banca.integrantes_exatos_com_faixa",
       "requisitos": [
         "UNI-REQ-0275",
@@ -15198,16 +15188,44 @@
       ]
     },
     {
-      "codigo": "uniplus.selecao.banca.faixa_exige_ato_individual_sem_votacao",
+      "codigo": "uniplus.selecao.banca.integrantes_invalidos",
       "requisitos": [
         "UNI-REQ-0275",
         "UNI-REQ-0276"
       ],
       "oQueAconteceu": [
-        "A composição declara faixa para banca que não atua por ato individual sem votação."
+        "A regra de deliberação da banca declara menos de 1 integrante. A banca tem ao\nmenos uma pessoa titular: ela pode ter uma só (UNI-REQ-0276), mas não pode ter\nnenhuma, porque ninguém poderia deliberar ou praticar o ato.",
+        "A recusa vem na lista `errors[]` da resposta, no caminho do campo recusado, por exemplo `fases[0].bancasRequeridas[0].regraDeDeliberacao.integrantes` na banca da fase e `etapas[0].bancas[0].regraDeDeliberacao.integrantes` na banca da etapa."
       ],
       "comoResolver": [
-        "A faixa só é aceita em ato individual sem votação, inclusive no recurso."
+        "Informe no campo `integrantes` um número inteiro a partir de 1, o que o edital\ndeclara para a banca. Depois de corrigido o número, o quórum e o mínimo de\nintegrantes são conferidos em função dele, e têm recusa própria:\n[quórum fora do intervalo](/erros/uniplus.selecao.banca.quorum_fora_do_intervalo) e\n[integrantes abaixo do mínimo](/erros/uniplus.selecao.banca.integrantes_abaixo_do_minimo)."
+      ],
+      "ondeAparece": [
+        "Definição do cronograma de fases do processo seletivo",
+        "Definição de etapas do processo seletivo"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.banca.liberacao_da_declaracao_incoerente",
+      "requisitos": [],
+      "oQueAconteceu": [
+        "Não foi possível definir quando liberar a declaração: a data de liberação não foi informada, não está em UTC ou veio com outra forma de liberação."
+      ],
+      "comoResolver": [
+        "Informe uma data de liberação."
+      ],
+      "ondeAparece": [
+        "Configuração de bancas da fase ou da etapa."
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.banca.limite_de_cadastros_invalido",
+      "requisitos": [],
+      "oQueAconteceu": [
+        "O limite de cadastros por avaliador é inválido."
+      ],
+      "comoResolver": [
+        "Informe um número inteiro de cadastros por avaliador maior que zero."
       ],
       "ondeAparece": [
         "Definição do cronograma de fases do processo seletivo",
@@ -15251,27 +15269,6 @@
       ]
     },
     {
-      "codigo": "uniplus.selecao.banca.competencias_sobrepostas",
-      "requisitos": [
-        "UNI-REQ-0470",
-        "UNI-REQ-0474",
-        "UNI-REQ-0476"
-      ],
-      "oQueAconteceu": [
-        "Duas bancas do mesmo tipo e do mesmo lugar (fase ou etapa) atendem algumas modalidades da convocação em comum, mas não atendem o mesmo conjunto. Bancas com o mesmo conjunto julgam em paralelo; bancas sem modalidade em comum julgam públicos diferentes. A banca sem lista de modalidades atende todas. A recusa aponta a posição da lista de modalidades posterior que conflita e cita as modalidades em comum."
-      ],
-      "comoResolver": [
-        "Para bancas do mesmo tipo e lugar, use conjuntos iguais ou sem modalidades em comum."
-      ],
-      "ondeAparece": [
-        "Definição do cronograma de fases do processo seletivo",
-        "Definição de etapas do processo seletivo",
-        "Importação do documento da configuração",
-        "Publicação inicial do processo seletivo",
-        "Retificação em ato único"
-      ]
-    },
-    {
       "codigo": "uniplus.selecao.banca.modalidade_do_item_fora_da_competencia",
       "requisitos": [
         "UNI-REQ-0470",
@@ -15310,24 +15307,6 @@
         "Importação do documento da configuração",
         "Publicação inicial do processo seletivo",
         "Retificação em ato único"
-      ]
-    },
-    {
-      "codigo": "uniplus.selecao.banca.integrantes_invalidos",
-      "requisitos": [
-        "UNI-REQ-0275",
-        "UNI-REQ-0276"
-      ],
-      "oQueAconteceu": [
-        "A regra de deliberação da banca declara menos de 1 integrante. A banca tem ao\nmenos uma pessoa titular: ela pode ter uma só (UNI-REQ-0276), mas não pode ter\nnenhuma, porque ninguém poderia deliberar ou praticar o ato.",
-        "A recusa vem na lista `errors[]` da resposta, no caminho do campo recusado, por exemplo `fases[0].bancasRequeridas[0].regraDeDeliberacao.integrantes` na banca da fase e `etapas[0].bancas[0].regraDeDeliberacao.integrantes` na banca da etapa."
-      ],
-      "comoResolver": [
-        "Informe no campo `integrantes` um número inteiro a partir de 1, o que o edital\ndeclara para a banca. Depois de corrigido o número, o quórum e o mínimo de\nintegrantes são conferidos em função dele, e têm recusa própria:\n[quórum fora do intervalo](/erros/uniplus.selecao.banca.quorum_fora_do_intervalo) e\n[integrantes abaixo do mínimo](/erros/uniplus.selecao.banca.integrantes_abaixo_do_minimo)."
-      ],
-      "ondeAparece": [
-        "Definição do cronograma de fases do processo seletivo",
-        "Definição de etapas do processo seletivo"
       ]
     },
     {
@@ -27156,6 +27135,19 @@
       ]
     },
     {
+      "codigo": "uniplus.selecao.processo_seletivo.regra_de_divisao_de_votos_invalida",
+      "requisitos": [],
+      "oQueAconteceu": [
+        "A regra de divisão de votos declarada na etapa é desconhecida."
+      ],
+      "comoResolver": [
+        "Selecione uma regra que resolva a divisão a favor da pessoa candidata: Resultado favorável à pessoa candidata. Para a etapa seguir o comportamento anterior, retire a declaração."
+      ],
+      "ondeAparece": [
+        "Definição de etapas do processo seletivo"
+      ]
+    },
+    {
       "codigo": "uniplus.selecao.processo_seletivo.regra_de_modalidade_cita_dado_nao_coletado",
       "requisitos": [],
       "oQueAconteceu": [
@@ -27793,6 +27785,22 @@
       ]
     },
     {
+      "codigo": "uniplus.selecao.publicacao_prevista.banca_fora_do_contexto",
+      "requisitos": [
+        "UNI-REQ-0157",
+        "UNI-REQ-0276"
+      ],
+      "oQueAconteceu": [
+        "A banca indicada não pode publicar o resultado neste contexto."
+      ],
+      "comoResolver": [
+        "Indique uma banca responsável pela matéria e alcançada pelo item previsto."
+      ],
+      "ondeAparece": [
+        "Configuração de publicações previstas da fase ou da etapa."
+      ]
+    },
+    {
       "codigo": "uniplus.selecao.rascunho_de_processo_seletivo.conteudo_do_documento_ausente",
       "requisitos": [
         "UNI-REQ-0416"
@@ -27867,11 +27875,20 @@
       ]
     },
     {
-      "codigo": "uniplus.selecao.publicacao_prevista.banca_fora_do_contexto",
-      "requisitos": ["UNI-REQ-0157", "UNI-REQ-0276"],
-      "oQueAconteceu": ["A banca indicada não pode publicar o resultado neste contexto."],
-      "comoResolver": ["Indique uma banca responsável pela matéria e alcançada pelo item previsto."],
-      "ondeAparece": ["Configuração de publicações previstas da fase ou da etapa."]
+      "codigo": "uniplus.selecao.recurso.forma_de_abertura_desconhecida",
+      "requisitos": [
+        "UNI-REQ-0660"
+      ],
+      "oQueAconteceu": [
+        "A forma de abertura declarada no recurso da fase ou da etapa é desconhecida."
+      ],
+      "comoResolver": [
+        "Selecione uma forma de abertura reconhecida: Resultado preliminar consolidado. Para o recurso seguir a forma anterior, retire a declaração."
+      ],
+      "ondeAparece": [
+        "Definição do cronograma (`PUT /api/selecao/processos-seletivos/{id}/cronograma-fases`)",
+        "Definição de etapas do processo seletivo"
+      ]
     },
     {
       "codigo": "uniplus.selecao.recurso_da_etapa.alvo_do_procedimento_de_recurso_inexistente",

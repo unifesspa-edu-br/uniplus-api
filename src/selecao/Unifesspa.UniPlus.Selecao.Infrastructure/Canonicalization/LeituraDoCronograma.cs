@@ -10,6 +10,7 @@ using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
 using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Bancas;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Cronograma;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.HomologacaoDasInscricoes;
 using Unifesspa.UniPlus.Selecao.Domain.Services;
@@ -219,12 +220,13 @@ internal static class LeituraDoCronograma
 
     private static ProdutoDaFase? LerProduto(LeitorEnvelope leitor, JsonObject item, string path)
     {
-        leitor.ExigirChaves(item, path, "id", "atoCodigo", "papel");
+        leitor.ExigirChaves(item, path, ["id", "atoCodigo", "papel", .. BancasDaPublicacaoPrevistaNoEnvelope.ChavesDaVersao(leitor.SchemaVersion)]);
         Guid? id = leitor.Identificador(item, "id", path);
         string atoCodigo = leitor.TextoNaoVazio(item, "atoCodigo", path, LimitesDoEnvelope.TipoAtoCodigo);
         PapelDaPublicacaoPrevista? papel = leitor.CodigoDeContratoOpcional<PapelDaPublicacaoPrevista>(item, "papel", path);
+        BancasCongeladasDaPublicacaoPrevista bancas = BancasDaPublicacaoPrevistaNoEnvelope.Ler(leitor, item, path);
 
-        return leitor.Falhou ? null : ProdutoDaFase.Reidratar(id!.Value, atoCodigo, papel);
+        return leitor.Falhou ? null : ProdutoDaFase.Reidratar(id!.Value, atoCodigo, papel, bancas);
     }
 
     internal static BancasLidas<BancaRequerida> LerBancasRequeridas(LeitorEnvelope leitor, JsonObject faseItem, string pathPai) =>
@@ -242,8 +244,7 @@ internal static class LeituraDoCronograma
         }
 
         BancaRequerida banca = BancaRequerida.ReconstruirDosDadosSalvos(lida.Chave, lida.Id, lida.Tipo, atendidos, lida.Regra, lida.ConsequenciaDaAusencia);
-        banca.DeclararDistribuicaoDosCadastros(lida.DeclaracoesOpcionais.Distribuicao.Limite, lida.DeclaracoesOpcionais.Distribuicao.Forma?.Codigo(), path);
-        banca.DeclararSessaoELiberacao(lida.DeclaracoesOpcionais.SessaoELiberacao.Sessao, lida.DeclaracoesOpcionais.SessaoELiberacao.Liberacao);
+        banca.RestaurarDeclaracoes(lida.DeclaracoesOpcionais.ParaBanca());
 
         return (banca, lida);
     }

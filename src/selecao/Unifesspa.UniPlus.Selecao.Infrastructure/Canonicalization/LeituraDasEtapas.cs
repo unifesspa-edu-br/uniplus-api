@@ -10,6 +10,7 @@ using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
 using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Bancas;
 using Unifesspa.UniPlus.Selecao.Domain.Services;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
@@ -193,13 +194,11 @@ internal static class LeituraDasEtapas
 
         List<ProdutoDaEtapa> produtos = LerProdutosDaEtapa(leitor, item, caminho);
 
-        return DeclararDadosProprios(leitor, etapa, item, caminho) ? DeclararFilhas(leitor, etapa, produtos, item, caminho) : null;
+        return DefinirPeriodo(leitor, etapa, item, caminho) is not null
+            && DeclararTiposDeDecisao(leitor, etapa, item, caminho) is not null
+            && RegraDeDivisaoDeVotosNoEnvelope.Declarar(leitor, etapa, item, caminho) is not null
+            ? DeclararFilhas(leitor, etapa, produtos, item, caminho) : null;
     }
-
-    private static bool DeclararDadosProprios(LeitorEnvelope leitor, EtapaProcesso etapa, JsonObject item, string caminho) =>
-        DefinirPeriodo(leitor, etapa, item, caminho) is not null
-        && DeclararTiposDeDecisao(leitor, etapa, item, caminho) is not null
-        && RegraDeDivisaoDeVotosNoEnvelope.Declarar(leitor, etapa, item, caminho) is not null;
 
     private static EtapaProcesso? DeclararTiposDeDecisao(LeitorEnvelope leitor, EtapaProcesso etapa, JsonObject item, string caminho)
     {
@@ -358,12 +357,13 @@ internal static class LeituraDasEtapas
 
     private static ProdutoDaEtapa? LerProdutoDaEtapa(LeitorEnvelope leitor, JsonObject itemProduto, string caminhoProduto)
     {
-        leitor.ExigirChaves(itemProduto, caminhoProduto, "id", "atoCodigo", "papel");
+        leitor.ExigirChaves(itemProduto, caminhoProduto, ["id", "atoCodigo", "papel", .. BancasDaPublicacaoPrevistaNoEnvelope.ChavesDaVersao(leitor.SchemaVersion)]);
         Guid id = leitor.Identificador(itemProduto, "id", caminhoProduto);
         string ato = leitor.TextoNaoVazio(itemProduto, "atoCodigo", caminhoProduto, LimitesDoEnvelope.TipoAtoCodigo);
         PapelDaPublicacaoPrevista? papel = leitor.CodigoDeContratoOpcional<PapelDaPublicacaoPrevista>(itemProduto, "papel", caminhoProduto);
+        BancasCongeladasDaPublicacaoPrevista bancas = BancasDaPublicacaoPrevistaNoEnvelope.Ler(leitor, itemProduto, caminhoProduto);
 
-        return leitor.Falhou ? null : ProdutoDaEtapa.Reidratar(id, ato, papel);
+        return leitor.Falhou ? null : ProdutoDaEtapa.Reidratar(id, ato, papel, bancas);
     }
 
     private static BancasLidas<BancaDaEtapa> LerBancasDaEtapa(LeitorEnvelope leitor, JsonObject item, string caminho) =>
@@ -380,8 +380,7 @@ internal static class LeituraDasEtapas
         }
 
         BancaDaEtapa banca = BancaDaEtapa.ReconstruirDosDadosSalvos(lida.Chave, lida.Id, lida.Tipo, lida.Regra, lida.ConsequenciaDaAusencia);
-        banca.DeclararDistribuicaoDosCadastros(lida.DeclaracoesOpcionais.Distribuicao.Limite, lida.DeclaracoesOpcionais.Distribuicao.Forma?.Codigo(), caminhoBanca);
-        banca.DeclararSessaoELiberacao(lida.DeclaracoesOpcionais.SessaoELiberacao.Sessao, lida.DeclaracoesOpcionais.SessaoELiberacao.Liberacao);
+        banca.RestaurarDeclaracoes(lida.DeclaracoesOpcionais.ParaBanca());
 
         return (banca, lida);
     }

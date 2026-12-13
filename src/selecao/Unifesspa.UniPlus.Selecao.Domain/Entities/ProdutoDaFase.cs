@@ -53,7 +53,7 @@ public sealed class ProdutoDaFase : EntityBase, IProdutoPublicado
     /// </summary>
     public Guid? BancaResponsavelId { get; private set; }
 
-    private readonly List<BancaDaPublicacaoDaFase> _bancasQuePublicam = [];
+    private readonly ListaDasBancasQuePublicam<BancaDaPublicacaoDaFase> _bancasQuePublicam = [];
 
     /// <summary>As bancas que publicam esta publicação prevista, na ordem da lista. Lista vazia e lista omitida valem o mesmo.</summary>
     public IReadOnlyList<BancaDaPublicacaoDaFase> BancasQuePublicam => [.. _bancasQuePublicam.OrderBy(static banca => banca.Posicao)];
@@ -81,7 +81,7 @@ public sealed class ProdutoDaFase : EntityBase, IProdutoPublicado
     /// Reidrata o produto a partir de uma <c>VersaoConfiguracao</c> congelada, preservando
     /// o <see cref="EntityBase.Id"/> — ver o <c>&lt;remarks&gt;</c> da classe.
     /// </summary>
-    public static ProdutoDaFase Reidratar(Guid id, string atoCodigo, PapelDaPublicacaoPrevista? papel)
+    public static ProdutoDaFase Reidratar(Guid id, string atoCodigo, PapelDaPublicacaoPrevista? papel, BancasCongeladasDaPublicacaoPrevista? bancas = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(atoCodigo);
         if (id == Guid.Empty)
@@ -89,12 +89,28 @@ public sealed class ProdutoDaFase : EntityBase, IProdutoPublicado
             throw new ArgumentException("O produto reidratado deve declarar o Id congelado no envelope.", nameof(id));
         }
 
-        return new ProdutoDaFase
+        BancasCongeladasDaPublicacaoPrevista congeladas = (bancas ?? BancasCongeladasDaPublicacaoPrevista.Nenhuma).Conferida();
+        ProdutoDaFase produto = new() { Id = id, AtoCodigo = atoCodigo, Papel = papel };
+        produto.Restaurar(congeladas);
+
+        return produto;
+    }
+
+    private void Restaurar(BancasCongeladasDaPublicacaoPrevista congeladas)
+    {
+        BancaResponsavelChave = congeladas.ResponsavelChave;
+        BancaResponsavelId = congeladas.ResponsavelId;
+        RestaurarBancasQuePublicam(congeladas.QuePublicam);
+    }
+
+    private void RestaurarBancasQuePublicam(IReadOnlyList<BancaQuePublicaCongelada> congeladas)
+    {
+        for (int indice = 0; indice < congeladas.Count; indice++)
         {
-            Id = id,
-            AtoCodigo = atoCodigo,
-            Papel = papel,
-        };
+            BancaDaPublicacaoDaFase banca = BancaDaPublicacaoDaFase.Criar(Id, congeladas[indice].Chave, indice + 1);
+            banca.ResolverBanca(congeladas[indice].Id);
+            _bancasQuePublicam.Add(banca);
+        }
     }
 
     void IProdutoPublicado.AtualizarBanca(string? chave)
@@ -115,8 +131,7 @@ public sealed class ProdutoDaFase : EntityBase, IProdutoPublicado
     public void DefinirBancasQuePublicam(IReadOnlyList<ChaveLocal> chaves)
     {
         ArgumentNullException.ThrowIfNull(chaves);
-        ListaDasBancasQuePublicam.Reconciliar(
-            _bancasQuePublicam,
+        _bancasQuePublicam.Reconciliar(
             chaves,
             static linha => linha.Chave,
             (chave, posicao) => BancaDaPublicacaoDaFase.Criar(Id, chave, posicao),
