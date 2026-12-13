@@ -59,6 +59,7 @@ public sealed class RegraDeDivisaoDeVotosNoEnvelopeTests
     {
         JsonObject etapas = Etapas(null);
         JsonObject etapa = etapas["etapas"]![0]!.AsObject();
+        EnvelopeDaVersaoAtualComDeclaracoesOpcionaisNulas.RetirarAsChavesNovasDaEtapa(etapa);
         etapa[Chave] = valor;
         LeitorEnvelope leitor = new("0.0.59");
         LeituraDasEtapas.LerEtapas(leitor, etapas);
@@ -71,7 +72,7 @@ public sealed class RegraDeDivisaoDeVotosNoEnvelopeTests
     {
         JsonObject etapas = Etapas(null);
         JsonObject etapa = etapas["etapas"]![0]!.AsObject();
-        etapa.Remove(Chave);
+        EnvelopeDaVersaoAtualComDeclaracoesOpcionaisNulas.RetirarAsChavesNovasDaEtapa(etapa);
         LeitorEnvelope leitor = new("0.0.59");
         EtapaProcesso lida = LeituraDasEtapas.LerEtapas(leitor, etapas).Single();
         leitor.Falhou.Should().BeFalse();

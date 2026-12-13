@@ -29,6 +29,16 @@ internal static class EnvelopeDaVersaoAtualComDeclaracoesOpcionaisNulas
         return PerfilCanonicoV1.Instancia.Serializar(raiz);
     }
 
+    /// <summary>Retira da etapa as chaves que só a versão atual conhece, para reproduzir a etapa como a 0.0.59 a escrevia.</summary>
+    internal static void RetirarAsChavesNovasDaEtapa(JsonObject etapa)
+    {
+        etapa["tipoEtapa"]!.AsObject().Remove("admiteConferencia");
+        foreach (string chave in VinculosDaPreAnaliseNoEnvelope.DaEtapa("0.0.60").Append(RegraDeDivisaoDeVotosNoEnvelope.Chave))
+        {
+            etapa.Remove(chave);
+        }
+    }
+
     private static void AcrescentarNoTipoDaEtapa(JsonObject etapa) => etapa["tipoEtapa"]!["admiteConferencia"] = false;
 
     private static void AcrescentarOsVinculosDaEtapa(JsonObject etapa)
@@ -62,6 +72,7 @@ internal static class EnvelopeDaVersaoAtualComDeclaracoesOpcionaisNulas
         foreach (JsonObject etapa in etapas.OfType<JsonObject>())
         {
             AcrescentarOsVinculosDaEtapa(etapa);
+            etapa[RegraDeDivisaoDeVotosNoEnvelope.Chave] = null;
         }
     }
 
@@ -82,7 +93,6 @@ internal static class EnvelopeDaVersaoAtualComDeclaracoesOpcionaisNulas
     {
         foreach ((string nome, JsonNode? filho) in objeto.ToArray())
         {
-            AcrescentarNasEtapas(nome, filho);
             AcrescentarNasBancas(nome, filho);
             AcrescentarNasEtapas(nome, filho);
             AcrescentarNosFormularios(nome, filho);
@@ -123,19 +133,6 @@ internal static class EnvelopeDaVersaoAtualComDeclaracoesOpcionaisNulas
         if (nome == "parametros" && filho is JsonObject parametros && parametros.ContainsKey("guardaDaVaga"))
         {
             parametros[FormaDeAberturaDoRecursoNoEnvelope.Chave] = null;
-        }
-    }
-
-    private static void AcrescentarNasEtapas(string nome, JsonNode? filho)
-    {
-        if (nome != "etapas" || filho is not JsonArray etapas)
-        {
-            return;
-        }
-
-        foreach (JsonObject etapa in etapas.OfType<JsonObject>())
-        {
-            etapa[RegraDeDivisaoDeVotosNoEnvelope.Chave] = null;
         }
     }
 
