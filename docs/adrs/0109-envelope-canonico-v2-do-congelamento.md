@@ -281,6 +281,8 @@ etapas, dos itens de avaliação e dos produtos. Passa a ser o caso das bancas d
 designação dos integrantes, a atribuição da inscrição e o julgamento do recurso apontam para a banca
 da versão em vigor, e a retificação compara as bancas da versão publicada com as da nova.
 
+A identidade permanente de bancas de fase e de etapa é registrada em `bancas`, conforme a [ADR-0170](0170-contexto-de-persistencia-unico-para-os-modulos-do-monolito.md). A designação referencia essa identidade comum; o envelope conserva o UUID já publicado.
+
 A posição da banca dentro do tipo não serve de identidade, porque muda quando o autor reordena as
 bancas ou retira uma delas.
 
