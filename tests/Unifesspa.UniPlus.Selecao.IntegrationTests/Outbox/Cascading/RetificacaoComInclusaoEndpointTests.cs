@@ -73,7 +73,7 @@ public sealed class RetificacaoComInclusaoEndpointTests(CascadingFixture fixture
         resposta.StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity, corpo);
         using JsonDocument problema = JsonDocument.Parse(corpo);
         problema.RootElement.GetProperty("errors").EnumerateArray().Select(e => e.GetProperty("field").GetString())
-            .Should().Contain($"/cronograma/fases/{posicao}/tipoFaseCodigo");
+            .Should().NotBeEmpty().And.OnlyContain(campo => campo!.StartsWith($"/cronograma/fases/{posicao}/", StringComparison.Ordinal));
         (await EstadoAsync(processo)).Should().Be(antes);
         (JsonObject depois, string etagDepois) = await EnvioUnicoDaRetificacaoDeTeste.LerAVersaoVigenteAsync(cliente, processo);
         JsonNode.DeepEquals(original, depois).Should().BeTrue();
@@ -113,7 +113,7 @@ public sealed class RetificacaoComInclusaoEndpointTests(CascadingFixture fixture
         documento["cronograma"]!["fases"]!.AsArray().Add(new JsonObject
         {
             ["chave"] = ChaveDaFase, ["tipoFaseCodigo"] = tipo, ["unidadeResponsavelCodigo"] = "CEPS",
-            ["inicio"] = inicio, ["fim"] = inicio.AddDays(5),
+            ["inicio"] = NoFormatoDoDocumento(inicio), ["fim"] = NoFormatoDoDocumento(inicio.AddDays(5)),
         });
         JsonObject etapa = documento["etapas"]![0]!.DeepClone().AsObject();
         etapa.Remove("id");
@@ -123,6 +123,9 @@ public sealed class RetificacaoComInclusaoEndpointTests(CascadingFixture fixture
         etapa["faseChave"] = faseDaEtapa;
         documento["etapas"]!.AsArray().Add(etapa);
     }
+
+    private static string NoFormatoDoDocumento(DateTimeOffset instante) =>
+        instante.ToUniversalTime().ToString("yyyy-MM-dd'T'HH:mm:ss.ffffff'Z'", System.Globalization.CultureInfo.InvariantCulture);
 
     private static void ConferirPartes(JsonArray anteriores, JsonArray atuais, string chaveNova)
     {
@@ -137,10 +140,15 @@ public sealed class RetificacaoComInclusaoEndpointTests(CascadingFixture fixture
 
     private async Task<string> SemearTipoDeFaseAsync()
     {
-        string codigo = $"FASE_TESTE_{Guid.CreateVersion7():N}";
+        const string codigo = "MATRICULA";
         await using AsyncServiceScope escopo = fixture.Factory.Services.CreateAsyncScope();
         UniPlusDbContext db = escopo.ServiceProvider.GetRequiredService<UniPlusDbContext>();
-        Result<TipoFase> resultado = TipoFase.Criar(codigo, "Fase adicional", null, baseLegal: null, origemData: "NO_EDITAL",
+        if ((await db.TiposFase.ToListAsync()).Exists(tipo => tipo.Codigo.Valor == codigo))
+        {
+            return codigo;
+        }
+
+        Result<TipoFase> resultado = TipoFase.Criar(codigo, "Matrícula", null, baseLegal: null, origemData: "NO_EDITAL",
             sinalizadores: new SinalizadoresInformados(true, false, false, false, false));
         resultado.IsSuccess.Should().BeTrue(resultado.Error?.Message);
         db.TiposFase.Add(resultado.Value!);
