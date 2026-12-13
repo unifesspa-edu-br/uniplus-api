@@ -3,6 +3,7 @@ namespace Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Enums;
 
 using Unifesspa.UniPlus.Kernel.Domain.Entities;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Bancas;
 
 /// <summary>
 /// Um produto que uma <see cref="EtapaProcesso"/> publica (0..*): o código do tipo de ato e
@@ -36,6 +37,12 @@ public sealed class ProdutoDaEtapa : EntityBase, IProdutoPublicado
 
     /// <summary>Chave local da banca responsável, quando indicada.</summary>
     public string? BancaResponsavelChave { get; private set; }
+
+    /// <summary>
+    /// Identidade da banca que a chave cita, quando ela existe no processo. É sempre derivada da chave pelo processo
+    /// (<see cref="ResolverBancas"/>): nunca vem do cliente nem sai no documento de troca.
+    /// </summary>
+    public Guid? BancaResponsavelId { get; private set; }
 
     private ProdutoDaEtapa() { }
 
@@ -79,7 +86,19 @@ public sealed class ProdutoDaEtapa : EntityBase, IProdutoPublicado
     /// </summary>
     void IProdutoPublicado.AtualizarPapel(PapelDaPublicacaoPrevista? papel) => Papel = papel;
 
-    void IProdutoPublicado.AtualizarBanca(string? chave) => BancaResponsavelChave = chave;
+    void IProdutoPublicado.AtualizarBanca(string? chave)
+    {
+        if (string.Equals(BancaResponsavelChave, chave, StringComparison.Ordinal))
+        {
+            return;
+        }
+
+        BancaResponsavelChave = chave;
+        BancaResponsavelId = null;
+    }
+
+    internal void ResolverBancas(BancasDoProcessoPorChave bancas) =>
+        BancaResponsavelId = bancas.IdDa(BancaResponsavelChave);
 
     internal void VincularEtapa(Guid etapaProcessoId) => EtapaProcessoId = etapaProcessoId;
 }
