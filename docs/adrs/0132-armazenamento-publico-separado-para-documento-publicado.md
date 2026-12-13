@@ -21,12 +21,12 @@ Esse arranjo nasceu de um fluxo administrativo, em que quem lê já está autent
 
 Servir esse documento por URL pré-assinada tem quatro consequências ruins, e nenhuma delas é teórica:
 
-1. **Faz a superfície de leitura depender da interface S3.** A URL pré-assinada aponta para o endereço que a assinou, e essa interface é a mesma que serve **todos** os objetos — inclusive os documentos do candidato que a frente de inscrição vai depositar ali, com quarentena e dados pessoais.
+1. **Faz a superfície de leitura depender da interface S3.** A URL pré-assinada aponta para o endereço que a assinou, e essa interface é a mesma que serve **todos** os objetos — inclusive os documentos do candidato que o trabalho de inscrição vai depositar ali, com quarentena e dados pessoais.
 
    O desenho de envio de arquivo já pressupõe essa interface alcançável pelo cliente: os bytes vão direto do navegador para o armazenamento, por URL pré-assinada de escrita emitida pela aplicação. Hoje ela está atrás de endereço privado; o destino é ser alcançável por rede privada virtual em homologação e ter endereço público em produção.
 
    O que esta ADR recusa é que essa porta, **quando existir**, também passe a servir leitura anônima — em vez de a leitura pública ter caminho próprio desde o começo.
-2. **Impede cache.** A assinatura entra na URL e muda a cada emissão, de modo que borda, proxy e navegador tratam cada pedido como um recurso distinto. Conteúdo público e imutável, que é o caso canônico de cache de borda, passa a ser o único que não cacheia.
+2. **Impede cache.** A assinatura entra na URL e muda a cada emissão, de modo que borda, proxy e navegador tratam cada pedido como um recurso distinto. Conteúdo público e imutável, que é o caso padrão de cache de borda, passa a ser o único que não cacheia.
 3. **Cria amplificação.** Cada visita mina uma credencial nova, válida por minutos e repassável a terceiros, num endereço sem autenticação a montante.
 4. **Protege o que não precisa de proteção**, e ao fazê-lo dá a impressão de que o documento é restrito, o que ele não é.
 
@@ -36,7 +36,7 @@ A questão a decidir é **onde vive o documento que se tornou público, e como e
 
 ## Drivers da decisão
 
-- **Separar o que é público do que é pessoal** — a frente de inscrição trará documento de candidato para o mesmo armazenamento, sob proteção da LGPD.
+- **Separar o que é público do que é pessoal** — o trabalho de inscrição trará documento de candidato para o mesmo armazenamento, sob proteção da LGPD.
 - **Não acrescentar a leitura pública à superfície que serve todos os objetos.** O envio de arquivo vai direto do cliente para o armazenamento e, quando essa porta for aberta, ela servirá todos os objetos; a leitura pública não pode entrar por ali.
 - **Tornar o documento público cacheável** na borda, que é onde conteúdo anônimo pertence.
 - **Não publicar antes da publicação.** Nenhuma regra de acesso pode alcançar documento cujo ato ainda não existe.
@@ -54,7 +54,7 @@ A questão a decidir é **onde vive o documento que se tornou público, e como e
 
 ### Dois armazenamentos, com regras opostas
 
-O armazenamento **privado permanece, e permanece como está**: nenhum acesso anônimo, leitura só por URL pré-assinada emitida pela aplicação. É onde continuam os documentos em elaboração e, sobretudo, os documentos do candidato que a frente de inscrição trará — comprovantes de renda, laudos, autodeclarações. Esse acervo é de dado pessoal, parte dele sensível, e a instituição responde por ele perante a LGPD.
+O armazenamento **privado permanece, e permanece como está**: nenhum acesso anônimo, leitura só por URL pré-assinada emitida pela aplicação. É onde continuam os documentos em elaboração e, sobretudo, os documentos do candidato que o trabalho de inscrição trará — comprovantes de renda, laudos, autodeclarações. Esse acervo é de dado pessoal, parte dele sensível, e a instituição responde por ele perante a LGPD.
 
 Nada nesta ADR afrouxa aquele regime. Criar um lugar público **não** é abrir o que já existe: é tirar de lá o que nunca precisou estar sob aquela proteção, para que a proteção fique confinada ao que de fato a exige.
 
@@ -82,7 +82,7 @@ O movimento é assíncrono e durável, pelo mesmo mecanismo com que o registro d
 
 A diferença importa porque o acervo concede leitura anônima de objeto: ocultar o endereço no contrato não torna o arquivo inacessível a quem conheça ou derive a chave. Se a cópia terminasse antes do registro, o documento estaria publicamente legível sem que o ato existisse — e a cláusula de que nada entra no acervo antes do ato seria verdadeira apenas quanto à divulgação, não quanto ao acesso. Enquanto o registro não se confirma, o documento permanece onde já está: no armazenamento privado.
 
-A consequência é uma janela — curta, medida em segundos — em que o processo está publicado e o documento público ainda não está disponível. Ela é **a mesma janela** que já existe para o registro do ato, e recebe o mesmo tratamento: o contrato público só oferece o endereço do documento depois que a cópia concluiu, e a ausência é exibida como pendência de processamento, nunca como erro nem como "edital inexistente".
+A consequência é um período — curto, medido em segundos — em que o processo está publicado e o documento público ainda não está disponível. Ele é **o mesmo período** que já existe para o registro do ato, e recebe o mesmo tratamento: o contrato público só oferece o endereço do documento depois que a cópia concluiu, e a ausência é exibida como pendência de processamento, nunca como erro nem como "edital inexistente".
 
 **Essa resposta não é guardada em cache, em nenhuma camada.** A distinção importa e é fácil de perder: a chave de cache do contrato público compõe a versão da projeção com o hash da configuração ([ADR-0131](0131-portal-como-bff-publico-de-dominio.md)), e **nenhum dos dois muda quando a cópia conclui**. Guardar a resposta pendente faria o portal continuar anunciando "documento em processamento" depois de o documento já estar disponível, até a validade longa expirar. A regra é a mesma que já vale para a linha do tempo ainda não registrada, e pelo mesmo motivo: estado transitório não entra em cache de conteúdo endereçado por conteúdo que não o representa.
 
@@ -131,7 +131,7 @@ A porta de dados do armazenamento segue caminho próprio e já tem destino defin
 ### Negativas
 
 - O documento existe em duas cópias, uma privada e uma pública. É custo de armazenamento em troca de separação de domínio de acesso, e o documento em questão é pequeno.
-- Surge uma janela entre publicar e o documento estar disponível publicamente. Curta, com o mesmo tratamento da janela já existente do registro do ato, mas real.
+- Surge um período entre publicar e o documento estar disponível publicamente. Curto, com o mesmo tratamento do período já existente do registro do ato, mas real.
 - Um objeto público, uma vez copiado, é de remoção delicada: alguém pode tê-lo citado. Remoção passa a ser ato deliberado, não efeito colateral de operação administrativa.
 - Exige duas capacidades que a abstração de armazenamento não tem. Ela oferece hoje envio, leitura, leitura limitada, remoção, leitura de metadados e emissão de URL temporária — de leitura e **de escrita**, esta última justamente a que sustenta o envio direto do cliente. Faltam a **cópia entre buckets no servidor** (copiar por leitura e reenvio carregaria o documento inteiro para a memória do processo, e é recusado) e a **gravação de metadados e cabeçalhos** no objeto de destino.
 
@@ -156,7 +156,7 @@ A porta de dados do armazenamento segue caminho próprio e já tem destino defin
 ### C — Bucket dedicado, objeto entrando na publicação (escolhida)
 
 - **Bom**: separação física; leitura pública com caminho próprio, cache e taxa; endereço imutável; nenhuma credencial emitida por visita; cabeçalhos de apresentação gravados por quem escreve o objeto — o servidor.
-- **Ruim**: duplica o objeto; exige cópia entre buckets na abstração de armazenamento; introduz janela entre publicar e disponibilizar.
+- **Ruim**: duplica o objeto; exige cópia entre buckets na abstração de armazenamento; introduz período entre publicar e disponibilizar.
 
 ## Confirmação
 
@@ -175,10 +175,10 @@ A porta de dados do armazenamento segue caminho próprio e já tem destino defin
 - [ADR-0009](0009-minio-como-object-storage.md) — escolheu o object storage sem tratar de domínio de acesso; esta ADR o particiona.
 - [ADR-0105](0105-modulo-publicacoes-registro-central-dos-atos.md) — o ato publicado é documento tornado público; é dela que decorre o motivo de existir armazenamento público.
 - [ADR-0131](0131-portal-como-bff-publico-de-dominio.md) — o contrato público que passa a carregar o endereço do documento, dispensando endpoint de redirecionamento.
-- [ADR-0108](0108-registro-do-ato-por-mensagem-duravel.md) — o mecanismo durável pós-commit que a cópia reaproveita, e a janela que ela herda.
+- [ADR-0108](0108-registro-do-ato-por-mensagem-duravel.md) — o mecanismo durável pós-commit que a cópia reaproveita, e o período que ela herda.
 - [ADR-0019](0019-proibir-pii-em-path-segments-de-url.md) — a chave derivada de conteúdo satisfaz a proibição sem exceção.
 - [ADR-0081](0081-lgpd-by-design-dto-por-permissao.md) — o princípio de que o controle vive no formato, e não num filtro de saída; esta ADR o aplica a objetos em vez de respostas.
-- [ADR-0121](0121-criptografia-de-dados-sensiveis-em-repouso.md) — cifragem de dado sensível em repouso decidida para persistência relacional; o tratamento equivalente para documento de candidato no armazenamento privado é frente própria, e esta ADR não a antecipa nem a dispensa.
+- [ADR-0121](0121-criptografia-de-dados-sensiveis-em-repouso.md) — cifragem de dado sensível em repouso decidida para persistência relacional; o tratamento equivalente para documento de candidato no armazenamento privado é trabalho próprio, e esta ADR não o antecipa nem o dispensa.
 - [ADR-0093](0093-rate-limiting-na-borda-para-reference-data-publico.md) — a borda que passa a servir também o acervo público.
 
 ## Emenda 1 (2026-10-17) — anexos, ato avulso do processo e chave de cada arquivo no acervo
@@ -189,7 +189,7 @@ A decisão original cobre um documento por ato, copiado ao acervo quando o ato c
 
 ### 1.1 — Anexos do edital fazem parte da configuração congelada
 
-O edital de abertura e o de retificação podem ter anexos. Eles são congelados com a configuração, como os modelos de documento, e o hash da configuração cobre a integridade deles. Os anexos entram no envelope canônico; a forma segue o regime de versão do envelope da [ADR-0109](0109-envelope-canonico-v2-do-congelamento.md). Na retificação, a nova versão traz os anexos da anterior e permite trocá-los; a versão anterior conserva os seus. O anexo herdado sem mudança mantém o seu id; o anexo trocado ou renomeado ganha id novo, e o nome de exibição vai gravado no objeto, como já ocorre com o modelo de documento.
+O edital de abertura e o de retificação podem ter anexos. Eles são congelados com a configuração, como os modelos de documento, e o hash da configuração cobre a integridade deles. Os anexos entram no envelope no formato padrão; a forma segue o regime de versão do envelope da [ADR-0109](0109-envelope-canonico-v2-do-congelamento.md). Na retificação, a nova versão traz os anexos da anterior e permite trocá-los; a versão anterior conserva os seus. O anexo herdado sem mudança mantém o seu id; o anexo trocado ou renomeado ganha id novo, e o nome de exibição vai gravado no objeto, como já ocorre com o modelo de documento.
 
 ### 1.2 — Ato avulso do processo com documento
 
