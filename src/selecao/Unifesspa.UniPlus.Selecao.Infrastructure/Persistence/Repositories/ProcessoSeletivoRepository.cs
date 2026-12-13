@@ -106,6 +106,7 @@ public sealed class ProcessoSeletivoRepository : IProcessoSeletivoRepository
         carregada = ComDivulgacaoETaxaDeInscricao(carregada);
         carregada = ComDesempateEClassificacao(carregada);
         carregada = ComCronogramaDeFases(carregada);
+        carregada = ComIdentidadesDasBancas(carregada);
         carregada = ComDocumentosExigidos(carregada);
         carregada = ComColetaDeDados(carregada);
         carregada = ComTermosEFormularios(carregada);
@@ -113,6 +114,9 @@ public sealed class ProcessoSeletivoRepository : IProcessoSeletivoRepository
         carregada = ComCascata(carregada);
         return carregada.AsSplitQuery();
     }
+
+    private static IQueryable<ProcessoSeletivo> ComIdentidadesDasBancas(IQueryable<ProcessoSeletivo> query) =>
+        query.Include(p => p.IdentidadesDasBancas);
 
     private static IQueryable<ProcessoSeletivo> ComEtapas(IQueryable<ProcessoSeletivo> query) =>
         query

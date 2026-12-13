@@ -316,6 +316,15 @@ public sealed class ProcessoSeletivoConfiguration : IEntityTypeConfiguration<Pro
             referencia.Property(r => r.FaseId).HasColumnName("referencia_temporal_dados_fase_id").HasComment("Identificador da fase escolhida quando a referência para apurar os dados do candidato é o início ou o fim de uma fase.");
         });
 
+        builder.HasMany(p => p.IdentidadesDasBancas)
+            .WithOne()
+            .HasForeignKey(b => b.ProcessoSeletivoId)
+            .HasConstraintName("fk_bancas_processo")
+            .OnDelete(DeleteBehavior.Cascade);
+
+        builder.Navigation(p => p.IdentidadesDasBancas)
+            .UsePropertyAccessMode(PropertyAccessMode.Field);
+
         builder.Navigation(p => p.Etapas)
             .UsePropertyAccessMode(PropertyAccessMode.Field);
 

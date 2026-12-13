@@ -1297,6 +1297,10 @@ selecao.avaliacoes_da_etapa.inscricao_id: Pessoal
 selecao.avaliacoes_da_etapa.nota: Pessoal
 selecao.avaliacoes_da_etapa.oferta_curso_id: Pessoal
 selecao.avaliacoes_da_etapa.situacao: Pessoal
+selecao.bancas.chave_local: Interno
+selecao.bancas.id: Interno
+selecao.bancas.lugar: Interno
+selecao.bancas.processo_seletivo_id: Interno
 selecao.bancas_da_etapa.chave_local: Interno
 selecao.bancas_da_etapa.codigo: Interno
 selecao.bancas_da_etapa.consequencia_da_ausencia: Publico
@@ -1305,6 +1309,7 @@ selecao.bancas_da_etapa.encerra_recurso_na_primeira_instancia: Interno
 selecao.bancas_da_etapa.etapa_processo_id: Interno
 selecao.bancas_da_etapa.exige_duas_ou_mais_bancas: Interno
 selecao.bancas_da_etapa.id: Interno
+selecao.bancas_da_etapa.lugar: Interno
 selecao.bancas_da_etapa.nome: Interno
 selecao.bancas_da_etapa.papel: Interno
 selecao.bancas_da_etapa.posicao_no_tipo: Interno
@@ -1328,6 +1333,7 @@ selecao.bancas_requeridas.encerra_recurso_na_primeira_instancia: Interno
 selecao.bancas_requeridas.exige_duas_ou_mais_bancas: Interno
 selecao.bancas_requeridas.fase_cronograma_id: Interno
 selecao.bancas_requeridas.id: Interno
+selecao.bancas_requeridas.lugar: Interno
 selecao.bancas_requeridas.nome: Interno
 selecao.bancas_requeridas.papel: Interno
 selecao.bancas_requeridas.posicao_no_tipo: Interno

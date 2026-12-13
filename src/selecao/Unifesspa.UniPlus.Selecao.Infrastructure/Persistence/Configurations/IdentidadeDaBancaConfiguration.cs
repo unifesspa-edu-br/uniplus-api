@@ -1,0 +1,37 @@
+namespace Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Configurations;
+
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Metadata.Builders;
+
+using Unifesspa.UniPlus.Infrastructure.Core.Persistence.CodigosDeContrato;
+using Unifesspa.UniPlus.Infrastructure.Core.Persistence.Protecao;
+using Unifesspa.UniPlus.Kernel.Domain.Enums;
+using Unifesspa.UniPlus.Selecao.Domain.Entities;
+using Unifesspa.UniPlus.Selecao.Domain.Enums;
+using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
+using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Converters;
+
+public sealed class IdentidadeDaBancaConfiguration : IEntityTypeConfiguration<IdentidadeDaBanca>
+{
+    public void Configure(EntityTypeBuilder<IdentidadeDaBanca> builder)
+    {
+        ArgumentNullException.ThrowIfNull(builder);
+        builder.ClassificaPorPadrao(ClassificacaoDeProtecao.Interno);
+        builder.ToTable("bancas", tabela =>
+        {
+            tabela.HasComment("Identifica as bancas do processo seletivo, declaradas numa fase ou numa etapa.");
+            tabela.HasCheckConstraint("ck_bancas_lugar", $"lugar IN ({SqlDosCodigosDeContrato.Lista<LugarDaBanca>()})");
+        });
+        builder.HasKey(b => b.Id).HasName("pk_bancas");
+        builder.Property(b => b.Id).ValueGeneratedNever().HasComment("Identifica a banca no processo seletivo.");
+        builder.Property(b => b.ProcessoSeletivoId).HasComment("Processo seletivo ao qual a banca pertence.");
+        builder.Property(b => b.Chave).HasConversion<ChaveLocalValueConverter>()
+            .HasColumnName("chave_local").HasMaxLength(ChaveLocal.ComprimentoMaximo).IsRequired()
+            .HasComment("Código da banca dentro do processo seletivo, escrito por quem configura.");
+        builder.Property(b => b.Lugar).HasMaxLength(LugarDaBancaConfiguration.ComprimentoMaximo()).IsRequired()
+            .HasComment(LugarDaBancaConfiguration.Descricao);
+        builder.HasIndex(b => new { b.ProcessoSeletivoId, b.Chave }).IsUnique()
+            .HasDatabaseName("ux_bancas_processo_chave_local");
+        builder.HasAlternateKey(b => new { b.Id, b.ProcessoSeletivoId, b.Lugar }).HasName("uq_bancas_id_processo_lugar");
+    }
+}

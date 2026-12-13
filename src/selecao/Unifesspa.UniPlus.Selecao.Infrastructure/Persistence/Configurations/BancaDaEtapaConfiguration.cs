@@ -8,6 +8,7 @@ using Unifesspa.UniPlus.Infrastructure.Core.Persistence.Protecao;
 using Unifesspa.UniPlus.Kernel.Domain.Enums;
 using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
+using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Converters;
 
@@ -25,13 +26,13 @@ public sealed class BancaDaEtapaConfiguration : IEntityTypeConfiguration<BancaDa
         builder.Property(b => b.ConsequenciaDaAusencia).HasMaxLength(30)
             .ClassificaComo(ClassificacaoDeProtecao.Publico)
             .HasComment("Consequência própria da ausência do candidato à banca.");
+        builder.ConfigurarLugarDaBanca(LugarDaBanca.Etapa);
         builder.HasKey(b => b.Id);
         builder.Property<Guid>("ProcessoSeletivoId").HasComment("Processo seletivo ao qual a banca pertence.");
         builder.Property(b => b.Chave)
             .HasConversion<ChaveLocalValueConverter>()
             .HasColumnName("chave_local").HasMaxLength(ChaveLocal.ComprimentoMaximo).IsRequired()
             .HasComment("Identificador que a parte guarda dentro da configuração publicada; único no processo.");
-        builder.HasIndex("ProcessoSeletivoId", nameof(BancaDaEtapa.Chave)).IsUnique().HasDatabaseName("ux_bancas_da_etapa_processo_chave_local");
         builder.Property(b => b.Id).ValueGeneratedNever().HasComment("Identificador da banca.");
         builder.Property(b => b.EtapaProcessoId).HasComment("Identificador da etapa à qual a banca pertence.");
         builder.OwnsOne(b => b.Tipo, tipo => tipo.ConfigurarTipoDeBancaCopiado());
