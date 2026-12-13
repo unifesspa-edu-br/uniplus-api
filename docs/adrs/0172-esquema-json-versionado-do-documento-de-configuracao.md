@@ -350,3 +350,13 @@ Nas modalidades, o par dono e código é chave primária, a identidade de origem
 **Consequências.** O documento de troca continua com `versaoFormato: 1`. O esquema e a OpenAPI gerada incluem os novos campos, e os `PUT` de substituição integral exigem devolver as declarações, chaves e referências que se pretende conservar. Omissão retira a declaração do rascunho. As exportações históricas conservam ausentes os campos novos e preservam o comportamento, inclusive a composição exata das bancas existentes. Uma nova forma do conteúdo congelado tem leitura própria ao lado das formas já publicadas, conforme a ADR-0175. A projeção histórica conserva os bytes gravados, o resumo de integridade, os identificadores e a versão.
 
 **Referências e alcance.** Configuração nas issues [#3697](https://github.com/unifesspa-edu-br/uniplus-api/issues/3697), [#3710](https://github.com/unifesspa-edu-br/uniplus-api/issues/3710), [#3699](https://github.com/unifesspa-edu-br/uniplus-api/issues/3699), [#3712](https://github.com/unifesspa-edu-br/uniplus-api/issues/3712), [#3701](https://github.com/unifesspa-edu-br/uniplus-api/issues/3701), [#3702](https://github.com/unifesspa-edu-br/uniplus-api/issues/3702), [#3703](https://github.com/unifesspa-edu-br/uniplus-api/issues/3703) e [#3704](https://github.com/unifesspa-edu-br/uniplus-api/issues/3704). ADRs-0123, 0158, 0171, 0173, 0174, 0175 e 0188. [Esquema de bancas](/home/jeferson/Projects/workspaces/uniplus/repositories/uniplus-api/contracts/selecao/configuracao/v1/bancas.schema.json:71) · [Definição comum da publicação prevista](/home/jeferson/Projects/workspaces/uniplus/repositories/uniplus-api/contracts/selecao/configuracao/v1/comuns.schema.json:61)
+
+### Complemento (2026-12-13)
+
+**Contexto.** O limite pertence à declaração da banca e precisa ser reproduzível pela versão que governa a operação.
+
+**Decisão.** O formato 1 admite `limiteDeCadastrosPorAvaliador` nas declarações de banca de fase e etapa. O valor é inteiro positivo. A gravação confere o valor declarado e a publicação ou retificação confere sua presença quando o funcionamento configurado exigir limite. A nova versão congela o valor declarado. Quando ausente e dispensável, aplica-se o comportamento anterior. Em um `PUT` integral, omitir o campo retira a declaração no rascunho.
+
+**Consequências.** A persistência da declaração usa coluna inteira anulável com `CHECK > 0` nas declarações filhas da opção S. Os documentos já publicados conservam a ausência do campo, os bytes, a versão, o resumo de integridade e os identificadores. Esta redação substitui a orientação do parecer pleno de manter o limite declarado fora do documento congelado.
+
+A coluna da tabela de bancas é `lugar` (`LugarDaBanca`); as chaves de banca referenciam `selecao.bancas`.
