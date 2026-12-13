@@ -1,12 +1,16 @@
 namespace Unifesspa.UniPlus.Selecao.Application.UnitTests.Queries;
 
 using System.Text.Json;
+
 using AwesomeAssertions;
+
 using NSubstitute;
+
 using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Application.DTOs.Administrativos;
 using Unifesspa.UniPlus.Selecao.Application.Permissoes;
 using Unifesspa.UniPlus.Selecao.Application.UnitTests.TestSupport;
+
 using static Unifesspa.UniPlus.Selecao.Application.UnitTests.TestSupport.ConsultaAdministrativaDeTeste;
 
 public sealed class ObterInscricaoAdministrativaEnviosTests

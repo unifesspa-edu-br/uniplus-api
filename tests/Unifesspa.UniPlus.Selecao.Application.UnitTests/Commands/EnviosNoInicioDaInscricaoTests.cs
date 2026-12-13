@@ -1,7 +1,9 @@
 namespace Unifesspa.UniPlus.Selecao.Application.UnitTests.Commands;
 
 using AwesomeAssertions;
+
 using NSubstitute;
+
 using Unifesspa.UniPlus.Application.Abstractions.Authentication;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Application.Abstractions;
@@ -55,8 +57,12 @@ public sealed class EnviosNoInicioDaInscricaoTests
         usuario.Issuer.Returns("https://issuer");
         return new FluxoDaInscricaoDeTeste
         {
-            Inscricoes = cenario.Inscricoes, Consultas = cenario.Consultas, Certames = cenario.Divulgados,
-            Processos = cenario.Processos, Codecs = cenario.Codecs, Usuario = usuario,
+            Inscricoes = cenario.Inscricoes,
+            Consultas = cenario.Consultas,
+            Certames = cenario.Divulgados,
+            Processos = cenario.Processos,
+            Codecs = cenario.Codecs,
+            Usuario = usuario,
         };
     }
 }

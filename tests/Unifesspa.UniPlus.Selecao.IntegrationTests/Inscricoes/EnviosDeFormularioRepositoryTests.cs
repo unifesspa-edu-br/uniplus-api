@@ -1,7 +1,9 @@
 namespace Unifesspa.UniPlus.Selecao.IntegrationTests.Inscricoes;
 
 using AwesomeAssertions;
+
 using Microsoft.EntityFrameworkCore;
+
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
 using Unifesspa.UniPlus.Selecao.Application.DTOs;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
@@ -10,6 +12,7 @@ using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Records;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Repositories;
 using Unifesspa.UniPlus.Testes.Compartilhado;
+
 using static CenarioDaInscricaoGravada;
 using static ProcessosDeInscricaoDeTeste;
 
@@ -70,15 +73,27 @@ public sealed class EnviosDeFormularioRepositoryTests(InscricaoDbFixture fixture
 
     private static PreenchimentoDoFormularioRecord Enviado(Inscricao inscricao, string codigo, MotivoDoPreenchimento motivo, Guid? recursoId = null) => new()
     {
-        Id = Guid.CreateVersion7(), InscricaoId = inscricao.Id, FormularioCodigo = codigo, FaseChave = "inscricao",
-        VersaoConfiguracaoId = inscricao.Formulario.VersaoFormularioId, Motivo = motivo, RecursoId = recursoId,
-        Situacao = SituacaoDoPreenchimento.Enviado, EnviadoEm = DateTimeOffset.UnixEpoch, CreatedAt = DateTimeOffset.UnixEpoch,
+        Id = Guid.CreateVersion7(),
+        InscricaoId = inscricao.Id,
+        FormularioCodigo = codigo,
+        FaseChave = "inscricao",
+        VersaoConfiguracaoId = inscricao.Formulario.VersaoFormularioId,
+        Motivo = motivo,
+        RecursoId = recursoId,
+        Situacao = SituacaoDoPreenchimento.Enviado,
+        EnviadoEm = DateTimeOffset.UnixEpoch,
+        CreatedAt = DateTimeOffset.UnixEpoch,
     };
 
     private static PreenchimentoDoFormularioRecord Rascunho(Inscricao inscricao) => new()
     {
-        Id = Guid.CreateVersion7(), InscricaoId = inscricao.Id, FormularioCodigo = "OUTRO", FaseChave = "inscricao",
-        VersaoConfiguracaoId = inscricao.Formulario.VersaoFormularioId, Motivo = MotivoDoPreenchimento.Formulario,
-        Situacao = SituacaoDoPreenchimento.Rascunho, CreatedAt = DateTimeOffset.UnixEpoch,
+        Id = Guid.CreateVersion7(),
+        InscricaoId = inscricao.Id,
+        FormularioCodigo = "OUTRO",
+        FaseChave = "inscricao",
+        VersaoConfiguracaoId = inscricao.Formulario.VersaoFormularioId,
+        Motivo = MotivoDoPreenchimento.Formulario,
+        Situacao = SituacaoDoPreenchimento.Rascunho,
+        CreatedAt = DateTimeOffset.UnixEpoch,
     };
 }
