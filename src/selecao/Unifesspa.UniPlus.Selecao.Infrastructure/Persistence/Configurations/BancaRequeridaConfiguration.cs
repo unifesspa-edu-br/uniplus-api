@@ -26,6 +26,7 @@ public sealed class BancaRequeridaConfiguration : IEntityTypeConfiguration<Banca
 
         ConfigurarTipoDocumentoDoTermo(builder);
         ConfigurarDistribuicaoDosCadastros(builder);
+        RestricoesDaFaixaDeIntegrantes.Configurar(builder, "bancas_requeridas");
 
         builder.ToTable("bancas_requeridas", tabela => tabela.HasCheckConstraint("ck_bancas_requeridas_consequencia_da_ausencia",
             $"consequencia_da_ausencia IS NULL OR consequencia_da_ausencia IN ({SqlDosCodigosDeContrato.Lista<ConsequenciaDoDescumprimento>()})"));
