@@ -74,6 +74,7 @@ public static class DimensaoConformidade
 
     private static readonly Dictionary<string, string> DimensoesDosBlocos = new(StringComparer.Ordinal)
     {
+        ["identificacao"] = Identificacao,
         ["divulgacao"] = Divulgacao,
         ["cadastroDeReserva"] = CadastroDeReserva,
         ["manifestacaoDeInteresse"] = ManifestacaoDeInteresse,
@@ -122,11 +123,13 @@ public static class DimensaoConformidade
             ? nome
             : throw new ArgumentOutOfRangeException(nameof(dimensao), dimensao, "Dimensão de conformidade desconhecida.");
 
-    private static readonly string[] CamposDaContagemDePrazos =
-    [
-        "/identificacao/localidadeCodigoIbge",
-        "/identificacao/algoritmoContagemPrazo",
-    ];
+    private static readonly Dictionary<string, string> DimensoesDosCampos = new(StringComparer.Ordinal)
+    {
+        ["/identificacao/localidadeCodigoIbge"] = ContagemDePrazos,
+        ["/identificacao/algoritmoContagemPrazo"] = ContagemDePrazos,
+    };
+
+    internal static IEnumerable<string> DimensoesDoDocumento => DimensoesDosBlocos.Values.Concat(DimensoesDosCampos.Values);
 
     /// <summary>
     /// A dimensão da parte que a leitura recusou, pelo bloco raiz do ponteiro do documento. Em <c>identificacao</c> decide
@@ -135,17 +138,20 @@ public static class DimensaoConformidade
     /// <exception cref="ArgumentOutOfRangeException">O ponteiro não aponta um bloco conhecido do documento.</exception>
     public static string DoBlocoDoDocumento(string? ponteiro)
     {
-        string bloco = (ponteiro ?? string.Empty).TrimStart('/').Split('/', 2)[0];
+        string bloco = BlocoDoPonteiro(ponteiro);
 
-        if (string.Equals(bloco, "identificacao", StringComparison.Ordinal))
+        foreach ((string campo, string dimensaoDoCampo) in DimensoesDosCampos)
         {
-            return CamposDaContagemDePrazos.Any(campo => ponteiro!.StartsWith(campo, StringComparison.Ordinal)) ? ContagemDePrazos : Identificacao;
+            if (ponteiro!.StartsWith(campo, StringComparison.Ordinal)) return dimensaoDoCampo;
         }
 
         return DimensoesDosBlocos.TryGetValue(bloco, out string? dimensao)
             ? dimensao
             : throw new ArgumentOutOfRangeException(nameof(ponteiro), ponteiro, "Bloco do documento desconhecido.");
     }
+
+    internal static string BlocoDoPonteiro(string? ponteiro) =>
+        (ponteiro ?? string.Empty).TrimStart('/').Split('/', 2)[0];
 
     /// <summary>O bloco do documento de configuração em que a pendência da dimensão se corrige.</summary>
     /// <exception cref="ArgumentOutOfRangeException">A dimensão não é uma das conhecidas.</exception>

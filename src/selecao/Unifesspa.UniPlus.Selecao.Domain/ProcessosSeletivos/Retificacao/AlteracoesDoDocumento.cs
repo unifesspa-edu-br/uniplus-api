@@ -16,12 +16,12 @@ public sealed record AlteracoesDoDocumento(IReadOnlyList<AlteracoesDoDocumento.A
 
     /// <summary>Os blocos alterados, na ordem das diferenças do documento.</summary>
     public IReadOnlyList<ParteAlterada> PartesAlteradas() =>
-        [.. Itens.Select(static item => ParteDoDocumento(item.Ponteiro)).DistinctBy(static parte => parte.Ponteiro, StringComparer.Ordinal)];
+        [.. Itens.Select(static item => ParteDoDocumento(item.Ponteiro)).DistinctBy(static parte => parte.Codigo, StringComparer.Ordinal)];
 
     private static ParteAlterada ParteDoDocumento(string ponteiro)
     {
         string codigo = DimensaoConformidade.DoBlocoDoDocumento(ponteiro);
-        string bloco = "/" + ponteiro.TrimStart('/').Split('/', 2)[0];
+        string bloco = "/" + DimensaoConformidade.BlocoDoPonteiro(ponteiro);
         return new ParteAlterada(codigo, DimensaoConformidade.Nome(codigo), bloco);
     }
 

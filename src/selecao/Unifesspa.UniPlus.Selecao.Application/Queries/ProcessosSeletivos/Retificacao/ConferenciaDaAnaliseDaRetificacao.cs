@@ -25,16 +25,13 @@ public sealed class ConferenciaDaAnaliseDaRetificacao(
     internal async Task<Result<AnaliseDaRetificacaoDto>> ConferirAsync(AnalisarRetificacaoQuery query, ProcessoSeletivo processo,
         DocumentoLido documento, CiclosNovosDeclarados ciclos, BaseDaRetificacao baseDaRetificacao, CancellationToken ct)
     {
-        AlteracoesDoDocumento alteracoes = comparacao.Comparar(baseDaRetificacao.VersaoVigente, documento.Documento);
-        DeclaracoesDoDocumento declaracoes = DeclaracoesDoDocumentoLidas.De(documento.Documento);
-        DocumentoDaRetificacao enviado = DocumentoDaRetificacao.DoProcesso(alteracoes, PeriodosRetificados.Das(declaracoes), processo, declaracoes, documento.Documento);
-        OrigemDoCongelamento origem = new RetificacaoPeloDocumento(baseDaRetificacao, enviado, ciclos);
+        RetificacaoPeloDocumento origem = PreparacaoDaRetificacao.DoDocumento(processo, baseDaRetificacao, documento, ciclos, comparacao);
         Result<InstanteDoComando> instante = origem.LerOInstante(instantes);
         if (instante.IsFailure)
         {
             return Result<AnaliseDaRetificacaoDto>.ValidationFailure(instante.Errors);
         }
-        return await ConferirTipoAsync(query, processo, origem, instante.Value, alteracoes.PartesAlteradas(), ct).ConfigureAwait(false);
+        return await ConferirTipoAsync(query, processo, origem, instante.Value, origem.Documento.Alteracoes.PartesAlteradas(), ct).ConfigureAwait(false);
     }
 
     private async Task<Result<AnaliseDaRetificacaoDto>> ConferirTipoAsync(AnalisarRetificacaoQuery query, ProcessoSeletivo processo,
