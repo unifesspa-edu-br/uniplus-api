@@ -65,16 +65,22 @@ public sealed class ProcessoSeletivoRetificacaoController : ControllerBase
     }
 
     /// <summary>
-    /// Retifica o processo já publicado pelo envio único do documento da configuração (UNI-REQ-0019, ADR-0101, ADR-0174): registra um
-    /// novo ato, que emenda o ato criador da versão corrente e a sucede; a versão anterior permanece imutável. O corpo traz o
-    /// documento inteiro, o motivo, o ato e o edital de retificação, e o <c>If-Match</c> traz o ETag da versão que a pessoa leu na
-    /// exportação. A retificação aceita mudanças de prazos e inclusão e retirada de exigência de documento em fase não concluída.
+    /// Retifica o processo já publicado. Envie o documento integral da última exportação, com todas as partes existentes,
+    /// junto com o motivo, o ato e o edital de retificação. Uma parte que faltar no envio é tratada como retirada e recusada.
+    /// O <c>If-Match</c> deve trazer o ETag da versão lida na exportação. A retificação cria uma nova versão e preserva a anterior.
     /// </summary>
     /// <remarks>
-    /// As permissões de configurar e de publicar o processo (UNI-REQ-0210) e o <c>If-Match</c> são conferidos antes de o corpo ser lido. Sem <c>If-Match</c> a resposta é 428; se a versão atual do processo já
+    /// São aceitas mudanças de prazos de fases e etapas existentes e a inclusão ou retirada de exigências de documento em fase
+    /// não concluída. Também é possível incluir fases e etapas novas, com seus motivos de decisão, e declarar a manifestação
+    /// de interesse quando o processo ainda não a previa. As fases e etapas novas podem aparecer em qualquer posição do
+    /// documento enviado, mas entram ao fim das existentes. Uma fase nova deve começar depois do momento do envio; uma etapa
+    /// nova só pode entrar em uma fase que ainda não começou ou em uma fase nova.
+    /// Continuam recusadas a retirada de fase ou etapa, a mudança de outros campos de partes existentes, a reserva por número
+    /// da chamada e a inclusão de formulário novo.
+    /// As permissões de configurar e de publicar o processo e o <c>If-Match</c> são conferidos antes de o corpo ser lido. Sem <c>If-Match</c> a resposta é 428; se a versão atual do processo já
     /// não é a lida, 412. A recusa não grava nada, e todas as causas conferíveis voltam juntas em <c>errors[]</c>, com o ponteiro no
     /// documento (por exemplo <c>/cronograma/fases/1/fim</c>) nas que apontam o documento. O alvo da retificação não é informado
-    /// pelo cliente: o servidor o infere do topo da cadeia de versões (ADR-0101). Repetir o envio com a mesma
+    /// pelo cliente: o servidor o identifica pela versão atual. Repetir o envio com a mesma
     /// <c>Idempotency-Key</c> e o mesmo corpo devolve a resposta guardada, sem segunda versão.
     /// </remarks>
     [ExigePermissaoNoProcesso(PermissaoSelecao.ProcessosConfigurar)]
