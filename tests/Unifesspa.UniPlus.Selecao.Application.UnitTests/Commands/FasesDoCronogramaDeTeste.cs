@@ -44,6 +44,9 @@ internal static class FasesDoCronogramaDeTeste
         NoMesmoMomentoDaAnterior = false,
     };
 
+    public static FaseCronogramaInput PublicadaPelasBancas(this FaseCronogramaInput fase, IReadOnlyList<string>? chaves) =>
+        fase with { Produtos = [ProdutoDaClassificacao("DEFINITIVO") with { BancasQuePublicamChaves = chaves is null ? null : [.. chaves] }] };
+
     public static ProdutoDaFaseInput ProdutoDaClassificacao(string? papel) => new(AtoDaClassificacao, papel);
 
     public static ProdutoDaFaseInput ProdutoDoComunicado(string? papel) => new("COMUNICADO", papel);

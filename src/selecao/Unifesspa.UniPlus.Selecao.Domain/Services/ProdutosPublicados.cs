@@ -109,6 +109,7 @@ internal static class ProdutosPublicados
         for (int posicao = 0; posicao < chegados.Length; posicao++)
         {
             casados[posicao]?.AtualizarBanca(chegados[posicao].BancaResponsavelChave);
+            casados[posicao]?.AtualizarBancasQuePublicam(chegados[posicao].ChavesDasBancasQuePublicam);
         }
 
         T[] finais = [.. chegados.Select((chegado, posicao) => casados[posicao] ?? chegado)];

@@ -120,7 +120,7 @@ public sealed class ProcessoSeletivoRepository : IProcessoSeletivoRepository
 
     private static IQueryable<ProcessoSeletivo> ComEtapas(IQueryable<ProcessoSeletivo> query) =>
         query
-            .Include(p => p.Etapas).ThenInclude(e => e.Produtos)
+            .Include(p => p.Etapas).ThenInclude(e => e.Produtos).ThenInclude(pr => pr.BancasQuePublicam)
             .Include(p => p.Etapas).ThenInclude(e => e.Bancas)
             .Include(p => p.Etapas).ThenInclude(e => e.Recursos)
             .Include(p => p.Etapas).ThenInclude(e => e.ItensDeAvaliacao)
@@ -152,7 +152,7 @@ public sealed class ProcessoSeletivoRepository : IProcessoSeletivoRepository
     private static IQueryable<ProcessoSeletivo> ComCronogramaDeFases(IQueryable<ProcessoSeletivo> query) =>
         query
             .Include(p => p.CronogramaFases).ThenInclude(f => f.RegraRecurso)
-            .Include(p => p.CronogramaFases).ThenInclude(f => f.Produtos)
+            .Include(p => p.CronogramaFases).ThenInclude(f => f.Produtos).ThenInclude(pr => pr.BancasQuePublicam)
             .Include(p => p.CronogramaFases).ThenInclude(f => f.BancasRequeridas).ThenInclude(b => b.CandidatosAtendidos);
 
     // RegrasDeComprovacao.DocumentoExigido é preenchido pelo rastreador de alterações a partir da mesma instância

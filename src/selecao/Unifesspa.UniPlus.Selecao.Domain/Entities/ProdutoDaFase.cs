@@ -4,6 +4,7 @@ using Enums;
 
 using Unifesspa.UniPlus.Kernel.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Bancas;
+using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 /// <summary>
 /// Um produto que uma <see cref="FaseCronograma"/> publica (0..*): o código do tipo de ato
@@ -51,6 +52,11 @@ public sealed class ProdutoDaFase : EntityBase, IProdutoPublicado
     /// (<see cref="ResolverBancas"/>): nunca vem do cliente nem sai no documento de troca.
     /// </summary>
     public Guid? BancaResponsavelId { get; private set; }
+
+    private readonly List<BancaDaPublicacaoDaFase> _bancasQuePublicam = [];
+
+    /// <summary>As bancas que publicam esta publicação prevista, na ordem da lista. Lista vazia e lista omitida valem o mesmo.</summary>
+    public IReadOnlyList<BancaDaPublicacaoDaFase> BancasQuePublicam => [.. _bancasQuePublicam.OrderBy(static banca => banca.Posicao)];
 
     private ProdutoDaFase() { }
 
@@ -102,8 +108,33 @@ public sealed class ProdutoDaFase : EntityBase, IProdutoPublicado
         BancaResponsavelId = null;
     }
 
-    internal void ResolverBancas(BancasDoProcessoPorChave bancas) =>
+    /// <summary>
+    /// Troca a lista das bancas que publicam pelas chaves dadas, na ordem dada. A linha de mesma chave continua a mesma e só muda de
+    /// posição; a banca que a chave cita é derivada depois pelo processo.
+    /// </summary>
+    public void DefinirBancasQuePublicam(IReadOnlyList<ChaveLocal> chaves)
+    {
+        ArgumentNullException.ThrowIfNull(chaves);
+        ListaDasBancasQuePublicam.Reconciliar(
+            _bancasQuePublicam,
+            chaves,
+            static linha => linha.Chave,
+            (chave, posicao) => BancaDaPublicacaoDaFase.Criar(Id, chave, posicao),
+            static (linha, posicao) => linha.Reposicionar(posicao));
+    }
+
+    IReadOnlyList<ChaveLocal> IProdutoPublicado.ChavesDasBancasQuePublicam => [.. BancasQuePublicam.Select(static banca => banca.Chave)];
+
+    void IProdutoPublicado.AtualizarBancasQuePublicam(IReadOnlyList<ChaveLocal> chaves) => DefinirBancasQuePublicam(chaves);
+
+    internal void ResolverBancas(BancasDoProcessoPorChave bancas)
+    {
         BancaResponsavelId = bancas.IdDa(BancaResponsavelChave);
+        foreach (BancaDaPublicacaoDaFase banca in _bancasQuePublicam)
+        {
+            banca.ResolverBanca(bancas.IdDa(banca.Chave.Valor));
+        }
+    }
 
     internal void VincularFase(Guid faseCronogramaId) => FaseCronogramaId = faseCronogramaId;
 

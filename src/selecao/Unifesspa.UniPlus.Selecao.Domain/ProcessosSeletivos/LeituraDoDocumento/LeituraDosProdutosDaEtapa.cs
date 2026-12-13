@@ -3,6 +3,7 @@ namespace Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.LeituraDoDocumento
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Errors;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Bancas;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Etapas;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
@@ -19,8 +20,16 @@ internal static class LeituraDosProdutosDaEtapa
         ArgumentNullException.ThrowIfNull(cadastros);
 
         return new(
-            [.. etapa.PublicacoesPrevistas.Where(produto => cadastros.TipoDeAtoVigente(produto.AtoCodigo)).Select(static produto => (ProdutoDaEtapa.Criar(produto.AtoCodigo, produto.Papel, produto.BancaResponsavelChave), produto.PosicaoNoDocumento))],
+            [.. etapa.PublicacoesPrevistas.Where(produto => cadastros.TipoDeAtoVigente(produto.AtoCodigo)).Select(static produto => (Montar(produto), produto.PosicaoNoDocumento))],
             [.. etapa.PublicacoesPrevistas.Where(produto => !cadastros.TipoDeAtoVigente(produto.AtoCodigo)).Select(NaoEncontrado)]);
+    }
+
+    // A chave de forma inválida ou repetida já foi recusada pela forma do documento; aqui ela só não entra na lista.
+    private static ProdutoDaEtapa Montar(ProdutoNoDocumento produto)
+    {
+        ProdutoDaEtapa montado = ProdutoDaEtapa.Criar(produto.AtoCodigo, produto.Papel, produto.BancaResponsavelChave);
+        montado.DefinirBancasQuePublicam(LeituraDasChavesDasBancasQuePublicam.Ler(produto.BancasQuePublicamChaves).Validas);
+        return montado;
     }
 
     private static RecusaDaParte NaoEncontrado(ProdutoNoDocumento produto) => new(

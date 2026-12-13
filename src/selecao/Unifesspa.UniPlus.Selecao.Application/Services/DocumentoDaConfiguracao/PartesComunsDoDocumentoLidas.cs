@@ -66,7 +66,8 @@ internal static class PartesComunsDoDocumentoLidas
         posicao,
         Texto(produto, "atoCodigo")!,
         CodigoDoCatalogo<PapelDaPublicacaoPrevista>(Texto(produto, "papel")),
-        Texto(produto, "bancaResponsavelChave"));
+        Texto(produto, "bancaResponsavelChave"),
+        Textos(produto, "bancasQuePublicamChaves") is { Length: > 0 } chaves ? chaves : null);
 
     internal static string?[]? TiposDeDecisao(JsonObject pai) =>
         pai["tiposDeDecisao"] is JsonArray lista ? [.. lista.Select(static tipo => tipo?.GetValue<string>())] : null;

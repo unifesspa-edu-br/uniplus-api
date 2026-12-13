@@ -32,5 +32,9 @@ public sealed record PublicacoesNoDocumento(
     IReadOnlyList<string?>? TiposDeDecisao,
     RegraDeHomologacaoNoDocumento? RegraDeHomologacao);
 
-/// <summary>Um ato que a fase publica, com a posição dele na lista de produtos enviada; o papel ausente é nulo.</summary>
-public sealed record ProdutoNoDocumento(int PosicaoNoDocumento, string AtoCodigo, PapelDaPublicacaoPrevista? Papel, string? BancaResponsavelChave = null);
+/// <summary>
+/// Um ato que a fase publica, com a posição dele na lista de produtos enviada; o papel ausente é nulo. As bancas que publicam seguem
+/// como foram escritas; a lista ausente e a vazia valem o mesmo.
+/// </summary>
+public sealed record ProdutoNoDocumento(
+    int PosicaoNoDocumento, string AtoCodigo, PapelDaPublicacaoPrevista? Papel, string? BancaResponsavelChave = null, IReadOnlyList<string?>? BancasQuePublicamChaves = null);

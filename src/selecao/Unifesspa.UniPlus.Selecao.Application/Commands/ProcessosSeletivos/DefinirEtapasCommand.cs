@@ -154,7 +154,7 @@ public sealed record RecursoDaEtapaInput(
 
 /// <summary>O que uma etapa publica: o código do tipo de ato e o papel no ciclo recursal.</summary>
 /// <param name="Papel">Código de <see cref="PapelDaPublicacaoPrevista"/>, como o produto da fase o recebe.</param>
-public sealed record ProdutoDaEtapaInput([property: ObrigatorioNoContrato, Description("Obrigatório; ausente ou nulo é recusado (422).")] string? AtoCodigo, [property: AceitaCodigosDe<PapelDaPublicacaoPrevista>] string? Papel = null, [property: Description("Chave local da banca responsável. Na substituição integral, omitir retira a declaração.")] string? BancaResponsavelChave = null);
+public sealed record ProdutoDaEtapaInput([property: ObrigatorioNoContrato, Description("Obrigatório; ausente ou nulo é recusado (422).")] string? AtoCodigo, [property: AceitaCodigosDe<PapelDaPublicacaoPrevista>] string? Papel = null, [property: Description("Chave local da banca responsável. Na substituição integral, omitir retira a declaração.")] string? BancaResponsavelChave = null, [property: Description("Chaves locais das bancas que publicam, na ordem em que a lista é mostrada; cada banca só uma vez. Omitir a lista e enviar lista vazia valem o mesmo; na substituição integral, omitir retira a lista já declarada.")] string[]? BancasQuePublicamChaves = null);
 
 /// <summary>
 /// Substitui integralmente as etapas pontuadas do processo (CA-02).

@@ -14,7 +14,7 @@ internal static class ConferenciaDasChaves
     private const string NomeDaPropriedade = "chave";
 
     public static IReadOnlyList<FieldError> Repetidas(IReadOnlyList<NoDoDocumento> nos) =>
-        [.. ChavesLocaisRepetidas(nos), .. OfertasRepetidas(nos)];
+        [.. ChavesLocaisRepetidas(nos), .. OfertasRepetidas(nos), .. BancasQuePublicamRepetidas(nos)];
 
     private static IEnumerable<FieldError> ChavesLocaisRepetidas(IReadOnlyList<NoDoDocumento> nos) =>
     [
@@ -34,6 +34,19 @@ internal static class ConferenciaDasChaves
             .GroupBy(static oferta => oferta.Codigo, StringComparer.Ordinal)
             .SelectMany(static grupo => grupo.Skip(1))
             .Select(static oferta => CausasDaForma.OfertaCursoRepetida(oferta.Ponteiro));
+
+    // A lista das bancas que publicam não repete banca: a primeira ocorrência na lista é a dona, e cada seguinte é apontada.
+    private static IEnumerable<FieldError> BancasQuePublicamRepetidas(IReadOnlyList<NoDoDocumento> nos) =>
+        nos.Where(static no => EhChaveDaListaDasBancasQuePublicam(PonteiroJson.Segmentos(no.Ponteiro)))
+            .Select(static no => (no.Ponteiro, Lista: string.Join('/', PonteiroJson.Segmentos(no.Ponteiro).SkipLast(1)), Chave: no.Valor is JsonValue valor && valor.TryGetValue(out string? chave) ? chave : null))
+            .Where(static item => item.Chave is not null)
+            .GroupBy(static item => (item.Lista, item.Chave))
+            .SelectMany(static grupo => grupo.Skip(1))
+            .Select(static item => CausasDaForma.ChaveRepetida(item.Ponteiro));
+
+    private static bool EhChaveDaListaDasBancasQuePublicam(IReadOnlyList<string> segmentos) => segmentos is
+        ["cronograma", "fases", _, "publicacoesPrevistas", _, "bancasQuePublicamChaves", _]
+        or ["etapas", _, "publicacoesPrevistas", _, "bancasQuePublicamChaves", _];
 
     private static string? ChaveEscrita(NoDoDocumento parte) =>
         ((JsonObject)parte.Valor)[NomeDaPropriedade] is JsonValue valor && valor.TryGetValue(out string? chave) ? chave : null;

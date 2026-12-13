@@ -9,7 +9,7 @@ internal static class ProjecaoDePublicacoesPrevistas
         if (origem["publicacoesPrevistas"] is JsonArray publicacoes)
         {
             origem["publicacoesPrevistas"] = new JsonArray([.. publicacoes.OfType<JsonObject>()
-                .Select(publicacao => PrepararPublicacao(publicacao, congelado))]);
+                .Select(publicacao => SemListaVazia(PrepararPublicacao(publicacao, congelado)))]);
         }
     }
 
@@ -25,5 +25,16 @@ internal static class ProjecaoDePublicacoesPrevistas
             ProjecaoDeParte.Transferir(copia, "atoNome", ato["nome"]);
         }
         return copia;
+    }
+
+    // A lista vazia e a omitida valem o mesmo: a exportação não mostra o campo vazio.
+    private static JsonObject SemListaVazia(JsonObject publicacao)
+    {
+        if (publicacao["bancasQuePublicamChaves"] is JsonArray { Count: 0 })
+        {
+            publicacao.Remove("bancasQuePublicamChaves");
+        }
+
+        return publicacao;
     }
 }

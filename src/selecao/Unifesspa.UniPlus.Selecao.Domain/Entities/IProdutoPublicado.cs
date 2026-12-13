@@ -2,6 +2,8 @@ namespace Unifesspa.UniPlus.Selecao.Domain.Entities;
 
 using Enums;
 
+using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
+
 /// <summary>
 /// O que a reconciliação dos produtos tem em comum entre a fase e a etapa: a identidade da linha,
 /// o ato publicado e o papel da publicação. É a chave sobre a qual <c>ProdutosPublicados</c>
@@ -19,6 +21,11 @@ internal interface IProdutoPublicado
     string? BancaResponsavelChave { get; }
 
     void AtualizarBanca(string? chave);
+
+    /// <summary>As chaves das bancas que publicam, na ordem da lista.</summary>
+    IReadOnlyList<ChaveLocal> ChavesDasBancasQuePublicam { get; }
+
+    void AtualizarBancasQuePublicam(IReadOnlyList<ChaveLocal> chaves);
 
     /// <summary>
     /// Troca o papel preservando a linha rastreada. A reconciliação casa o produto vivo pelo ato
