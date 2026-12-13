@@ -31,12 +31,14 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 /// de usar qualquer valor lido.
 /// </para>
 /// </remarks>
-internal sealed class LeitorEnvelope
+internal sealed class LeitorEnvelope(string schemaVersion = SnapshotPublicacaoCanonicalizer.SchemaVersionAtual)
 {
     private DomainError? _erro;
     private IReadOnlyList<FieldError>? _erros;
 
     public bool Falhou => _erro is not null;
+
+    internal string SchemaVersion { get; } = schemaVersion;
 
     public DomainError Erro => _erro ?? throw new InvalidOperationException("Leitura sem erro registrado.");
 

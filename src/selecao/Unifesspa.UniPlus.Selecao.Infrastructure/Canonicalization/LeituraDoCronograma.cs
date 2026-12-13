@@ -231,7 +231,7 @@ internal static class LeituraDoCronograma
 
     private static (BancaRequerida, BancaLida)? LerBancaRequerida(LeitorEnvelope leitor, JsonObject item, string path)
     {
-        leitor.ExigirChaves(item, path, [.. TipoDeBancaNoEnvelope.Chaves, "id", "chave", "posicaoNoTipo", "consequenciaDaAusencia", "regraDeDeliberacao", "candidatosAtendidos"]);
+        leitor.ExigirChaves(item, path, ChavesDaBancaNoEnvelope.DaFase(leitor.SchemaVersion));
         BancaLida? lida = BancaLida.Ler(leitor, item, path);
         IReadOnlyList<CategoriaJulgada> atendidos = lida is null ? [] : LeituraDosPrazosDeRecurso.LerCandidatosAtendidos(leitor, item, path);
 

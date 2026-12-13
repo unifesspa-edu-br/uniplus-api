@@ -1,0 +1,69 @@
+namespace Unifesspa.UniPlus.Selecao.Infrastructure.UnitTests.Canonicalization;
+
+using System.Text;
+using System.Text.Json.Nodes;
+
+using AwesomeAssertions;
+
+using Unifesspa.UniPlus.Kernel.Results;
+using Unifesspa.UniPlus.Selecao.Application.Abstractions;
+using Unifesspa.UniPlus.Selecao.Application.Services.ExportacaoDaVersaoPublicada;
+using Unifesspa.UniPlus.Selecao.Domain.Entities;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Publicacao;
+using Unifesspa.UniPlus.Selecao.Infrastructure.Canonicalization;
+using Unifesspa.UniPlus.Selecao.Infrastructure.UnitTests.DocumentoDaConfiguracao;
+using Unifesspa.UniPlus.Selecao.Infrastructure.UnitTests.Conferencias;
+using Unifesspa.UniPlus.Testes.Compartilhado;
+
+public sealed class VersoesDoEnvelopeTests
+{
+    [Theory]
+    [InlineData("0.0.59", true)]
+    [InlineData("0.0.60", true)]
+    [InlineData("0.0.58", false)]
+    [InlineData("0.0.61", false)]
+    public void LeAVersao_VersaoInformada_ReconheceSomenteVersoesAceitas(string versao, bool aceita) =>
+        new EnvelopeCodec().LeAVersao(versao).Should().Be(aceita);
+
+    [Theory]
+    [InlineData("envelope.json", "2d6f3710c59a067f0e9bce2b972e94b68d3f46c68b6ac6ae6064e624370878ed", false)]
+    [InlineData("envelope-rico.json", "3f2fe7228c631c08a741f52939722ec35ac8a50e14d52f1c8f35d4cc511839d7", true)]
+    [InlineData("envelope-cascata.json", "c36245602b2ecaa905fb5868fa55107ad898f6c59198d2837bdbf98badc0de61", false)]
+    public void Reidratar_EnvelopeDeReferencia_PreservaEvidenciaEExportacao(string arquivo, string hash, bool reidratavel)
+    {
+        string historico = EnvelopesDeReferenciaDeTeste.Ler(Path.Join("historicos", arquivo)).Trim();
+        string atual = EnvelopesDeReferenciaDeTeste.Ler(arquivo).Trim();
+        byte[] bytes = Encoding.UTF8.GetBytes(historico);
+        JsonObject objeto = JsonNode.Parse(bytes)!.AsObject();
+        PerfilCanonicoV1.Instancia.HashHex(bytes).Should().Be(hash);
+        PerfilCanonicoV1.Instancia.Serializar(objeto).Should().Equal(bytes);
+        VersaoConfiguracao versao = CriarVersao(bytes, objeto, "0.0.59");
+        ConferirLeitura(versao, reidratavel);
+        JsonNode.DeepEquals(Exportar(historico), Exportar(atual)).Should().BeTrue();
+        ConferirLeitura(CriarVersao(bytes, objeto, "0.0.60"), reidratavel);
+    }
+
+    private static void ConferirLeitura(VersaoConfiguracao versao, bool reidratavel)
+    {
+        Result<EnvelopeReidratado> lido = new EnvelopeCodec().Reidratar(versao);
+        lido.IsSuccess.Should().Be(reidratavel, lido.Error?.Message);
+        if (!reidratavel)
+        {
+            lido.Error!.Message.Should().Contain("dependenciasEntreItens");
+        }
+    }
+
+    [Fact]
+    public void Canonicalizar_Entrada_GravaVersaoAtual() =>
+        new SnapshotPublicacaoCanonicalizer().Canonicalizar(ExemploDeConfiguracao.Entrada()).SchemaVersion.Should().Be("0.0.60");
+
+    private static VersaoConfiguracao CriarVersao(byte[] bytes, JsonObject objeto, string versao)
+    {
+        string hashDoAto = objeto["hashesEdital"]!["hashSha256"]!.GetValue<string>();
+        DocumentoCongelado documento = new(bytes, versao, PerfilCanonicoV1.Instancia.Algoritmo, hashDoAto);
+        return VersaoConfiguracao.Abrir(Guid.NewGuid(), documento, Guid.NewGuid(), "usuario-ficticio", DateTimeOffset.UnixEpoch);
+    }
+
+    private static JsonObject Exportar(string envelope) => ApoioDaProjecaoDaVersaoPublicada.CriarProjecao()
+        .Projetar(new VersaoPublicada(Guid.Empty, 1, DateTimeOffset.UnixEpoch, envelope)).Value!;
+}

@@ -13,10 +13,11 @@ using Unifesspa.UniPlus.Selecao.Domain.Services;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 /// <summary>
-/// Lê o envelope corrente, confere sua forma canônica e reconstrói os blocos publicados.
+/// Lê as versões reconhecidas, confere sua formato padrão e reconstrói os blocos publicados.
 /// </summary>
 public sealed class EnvelopeCodec : IRegistroCodecsEnvelope
 {
+    private static readonly string[] VersoesAceitas = ["0.0.59", "0.0.60"];
     private static readonly string[] BlocosReais =
     [
         "motivosDeDecisao",
@@ -128,7 +129,7 @@ public sealed class EnvelopeCodec : IRegistroCodecsEnvelope
         Result<JsonObject>.Failure(new DomainError(codigo, mensagem));
 
     public bool LeAVersao(string schemaVersion) =>
-        string.Equals(schemaVersion, SnapshotPublicacaoCanonicalizer.SchemaVersionAtual, StringComparison.Ordinal);
+        VersoesAceitas.Contains(schemaVersion, StringComparer.Ordinal);
 
     public Result<EnvelopeReidratado> Reidratar(VersaoConfiguracao versao)
     {
@@ -190,7 +191,7 @@ public sealed class EnvelopeCodec : IRegistroCodecsEnvelope
 
     private static Result<EnvelopeReidratado> LerBlocos(VersaoConfiguracao versao, JsonObject payload)
     {
-        LeitorEnvelope leitor = new();
+        LeitorEnvelope leitor = new(versao.SchemaVersion);
 
         bool temRetificacao = payload.ContainsKey("retificacao");
         leitor.ExigirChaves(payload, "$", temRetificacao ? [.. BlocosReais, "retificacao"] : BlocosReais);
