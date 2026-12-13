@@ -40,6 +40,8 @@ public sealed record DistribuicaoDosCadastrosDaBanca
         }
     }
 
+    private const int LimiteDaCitacao = 60;
+
     private static FormaDeAtribuicaoAosAvaliadores? ConferirForma(string? forma, string banca, List<FieldError> erros)
     {
         if (forma is null)
@@ -52,7 +54,10 @@ public sealed record DistribuicaoDosCadastrosDaBanca
             return valor;
         }
 
-        erros.Add(new("formaDeAtribuicaoAosAvaliadores", new DomainError(BancaErrorCodes.FormaDeAtribuicaoInvalida, $"A forma de atribuição \"{forma}\" informada na banca \"{banca}\" não é aceita. Use automática, manual ou escolha pelo avaliador.")));
+        erros.Add(new("formaDeAtribuicaoAosAvaliadores", new DomainError(BancaErrorCodes.FormaDeAtribuicaoInvalida, $"A forma de atribuição \"{Resumida(forma)}\" informada na banca \"{banca}\" não é aceita. Use automática, manual ou escolha pelo avaliador.")));
         return null;
     }
+
+    private static string Resumida(string valor) =>
+        valor.Length <= LimiteDaCitacao ? valor : string.Concat(valor.AsSpan(0, LimiteDaCitacao), "…");
 }
