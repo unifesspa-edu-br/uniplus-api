@@ -22,7 +22,7 @@ public sealed class ConferenciaDaOperacaoAoCongelar(
     ConferenciaDosDocumentosDaOperacao documentos,
     ConferenciaDasCondicoesDaRetificacao condicoes)
 {
-    internal Task<CondicoesConferidas> ConferirAsCondicoesAsync(
+    private Task<CondicoesConferidas> ConferirAsCondicoesAsync(
         ProcessoSeletivo processo, InstanteDoComando instante, OrigemDoCongelamento origem, CancellationToken cancellationToken) =>
         origem.ConferirCondicoesAsync(condicoes, processo, instante, cancellationToken);
 
@@ -69,7 +69,7 @@ public sealed class ConferenciaDaOperacaoAoCongelar(
         DocumentoConferido documento = await documentos.ConferirODocumentoAsync(processo, referencias, origem, lidos, cancellationToken).ConfigureAwait(false);
         DadosConferidos dados = ConferenciaDosDadosDaVersao.Conferir(processo, lidos);
         condicoesConferidas = await ConferirAsCondicoesAsync(processo, referencias.Instante, origem, cancellationToken).ConfigureAwait(false);
-        DocumentosConferidos reunidos = new(pedido?.Dados, documento.Conformidade, documento.TiposDeAto, documento.Causas, causasDoPedido);
+        DocumentosConferidos reunidos = new(pedido?.Dados, documento.Conformidade, documento.TiposDeAto, documento.Causas);
         return new OperacaoConferida(reunidos, dados, condicoesConferidas, causasDoPedido);
     }
 }

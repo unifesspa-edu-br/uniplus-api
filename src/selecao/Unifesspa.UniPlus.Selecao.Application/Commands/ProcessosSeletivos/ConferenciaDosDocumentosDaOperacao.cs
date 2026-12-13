@@ -15,16 +15,13 @@ using Services;
 /// inscrição, e a conformidade legal. As conferências acumulam; o edital só se monta sem recusa de anexo, de repetição nem de
 /// período. A conformidade legal se avalia sempre que o período foi resolvido, mesmo com anexo, repetição ou início e fim informados
 /// indevidamente recusados, porque o dia de referência sai só do início do período da fase; com o período recusado ou com a fase sem
-/// início ou sem fim, ela não se avalia. As recusas dela saem antes das do pedido. As causas dos anexos e do
-/// período pedidos ficam à parte (<paramref name="CausasDoPedido"/>), na ordem quantidade, cada anexo, repetição e período:
-/// apontam o campo do pedido, e não o documento da configuração; a do período que vem da fase do cronograma não aponta campo.
+/// início ou sem fim, ela não se avalia. As recusas dela saem antes das do pedido.
 /// </summary>
 internal sealed record DocumentosConferidos(
     DadosEdital? Dados,
     ResultadoConformidade? Conformidade,
     IReadOnlyDictionary<string, TipoDeAtoCongelado>? TiposDeAto,
-    IReadOnlyList<FieldError> Causas,
-    IReadOnlyList<FieldError> CausasDoPedido);
+    IReadOnlyList<FieldError> Causas);
 
 public sealed class ConferenciaDosDocumentosDaOperacao(
     ConferenciaDosAnexosDoEdital anexos,

@@ -142,7 +142,10 @@ public static class DimensaoConformidade
 
         foreach ((string campo, string dimensaoDoCampo) in DimensoesDosCampos)
         {
-            if (ponteiro!.StartsWith(campo, StringComparison.Ordinal)) return dimensaoDoCampo;
+            if (ponteiro is not null && ponteiro.StartsWith(campo, StringComparison.Ordinal))
+            {
+                return dimensaoDoCampo;
+            }
         }
 
         return DimensoesDosBlocos.TryGetValue(bloco, out string? dimensao)
