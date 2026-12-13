@@ -70,7 +70,7 @@ internal static class DespejaDadosDoBanco
             .AppendLine("-- Relógio: 2026-12-16T12:00:00Z").AppendLine(CultureInfo.InvariantCulture, $"-- PostgreSQL: {versao}");
         foreach (string arquivo in new[] { "psr-2027.configuracao.json", "medicina-2027.configuracao.json" })
         {
-            await using FileStream fluxo = File.OpenRead(Path.Combine(pasta, arquivo));
+            await using FileStream fluxo = File.OpenRead(CaminhoDoArquivoDoRetrato.Em(pasta, arquivo));
             cabecalho.AppendLine(CultureInfo.InvariantCulture, $"-- SHA-256 {arquivo}: {Convert.ToHexStringLower(await SHA256.HashDataAsync(fluxo))}");
         }
         return cabecalho.AppendLine().ToString();

@@ -33,7 +33,7 @@ internal static class CadastrosDoRetrato
 
     private static async Task<JsonDocument> LerAsync(string pasta, string arquivo)
     {
-        await using FileStream fluxo = File.OpenRead(Path.Combine(pasta, arquivo));
+        await using FileStream fluxo = File.OpenRead(CaminhoDoArquivoDoRetrato.Em(pasta, arquivo));
         return await JsonDocument.ParseAsync(fluxo);
     }
 
@@ -45,6 +45,7 @@ internal static class CadastrosDoRetrato
             .ToDictionary(municipio => Texto(municipio, "nome"), StringComparer.Ordinal);
         await CadastrosComplementaresDoRetrato.SemearAsync(banco, documentos);
         await TermosDoRetrato.SemearAsync(banco, documentos);
+        await CadastrosDaPublicacaoDoRetrato.SemearAsync(banco, documentos);
         string grupo = Texto(documentos[0].GetProperty("classificacao").GetProperty("quadroPesoAreaEnem")[0], "grupoAreaEnemCodigo");
         await SemearOfertasAsync(banco, ofertas, cidades, grupo);
         await SemearReferenciaAsync(banco, ofertas);
@@ -57,12 +58,10 @@ internal static class CadastrosDoRetrato
     {
         HashSet<string> existentes = (await banco.OfertasCurso.Select(oferta => oferta.Codigo).ToListAsync()).ToHashSet(StringComparer.Ordinal);
         Dictionary<string, Unidade> unidades = new(StringComparer.Ordinal);
-        foreach (JsonElement oferta in ofertas.DistinctBy(oferta => Texto(oferta, "ofertaCursoCodigo")))
+        foreach (JsonElement oferta in ofertas.DistinctBy(oferta => Texto(oferta, "ofertaCursoCodigo"))
+                     .Where(oferta => !existentes.Contains(Texto(oferta, "ofertaCursoCodigo"))))
         {
-            if (!existentes.Contains(Texto(oferta, "ofertaCursoCodigo")))
-            {
-                AdicionarOferta(banco, oferta, cidades[Texto(oferta, "cidadeDoLocalDeOferta")], unidades, grupo);
-            }
+            AdicionarOferta(banco, oferta, cidades[Texto(oferta, "cidadeDoLocalDeOferta")], unidades, grupo);
         }
     }
 

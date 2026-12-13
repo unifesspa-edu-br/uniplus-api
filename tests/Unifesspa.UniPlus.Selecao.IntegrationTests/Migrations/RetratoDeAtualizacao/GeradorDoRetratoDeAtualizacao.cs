@@ -22,20 +22,12 @@ public sealed class ColecaoDaGeracaoDoRetrato;
 [Collection("Geracao do retrato")]
 public sealed class GeradorDoRetratoDeAtualizacao
 {
-    private static readonly DateTimeOffset Instante = new(2026, 12, 16, 12, 0, 0, TimeSpan.Zero);
-
-    [Fact]
+    [GeracaoDoRetratoFact]
     public async Task Gerar_QuandoSolicitado_GravaRetratoDosDados()
     {
-        if (string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("UNIPLUS_GERAR_RETRATO_DE_ATUALIZACAO")))
-        {
-            return;
-        }
-
-        string pasta = Environment.GetEnvironmentVariable("UNIPLUS_JSON_DOS_PROCESSOS")
-            ?? throw new InvalidOperationException("Informe UNIPLUS_JSON_DOS_PROCESSOS.");
-        await ConferirPeriodoAsync(Path.Combine(pasta, "psr-2027.configuracao.json"));
-        await ConferirPeriodoAsync(Path.Combine(pasta, "medicina-2027.configuracao.json"));
+        string pasta = DocumentosDosProcessos.Pasta;
+        await ConferirPeriodoAsync(CaminhoDoArquivoDoRetrato.Em(pasta, DocumentosDosProcessos.Psr));
+        await ConferirPeriodoAsync(CaminhoDoArquivoDoRetrato.Em(pasta, DocumentosDosProcessos.Medicina));
         await PrepararProcessosAsync(pasta);
     }
 
@@ -55,7 +47,7 @@ public sealed class GeradorDoRetratoDeAtualizacao
 
     private static async Task PrepararNoHostAsync(CascadingFixture fixture, string pasta)
     {
-        TimeProvider relogio = new RelogioFixo(Instante);
+        TimeProvider relogio = new RelogioFixo(InstanteDoRetrato.Valor);
         FakeConferenciaEnderecoGeo conferenciaDeEndereco = await CriarConferenciaDeEnderecoAsync(pasta);
         await using WebApplicationFactory<HostAssemblyMarker> host = CriarHost(fixture, relogio, conferenciaDeEndereco);
         ClienteDoRascunhoDeTeste cliente = new(fixture) { HostComGeoSubstituido = host };
@@ -86,9 +78,9 @@ public sealed class GeradorDoRetratoDeAtualizacao
     {
         FakeConferenciaEnderecoGeo conferenciaDeEndereco = new FakeConferenciaEnderecoGeo()
             .ComMunicipio("1504208", "PA", "Marabá").ComCep("68500000", "1504208", "PA");
-        foreach (string nome in new[] { "psr-2027.configuracao.json", "medicina-2027.configuracao.json" })
+        foreach (string nome in DocumentosDosProcessos.Nomes)
         {
-            await using FileStream arquivo = File.OpenRead(Path.Combine(pasta, nome));
+            await using FileStream arquivo = File.OpenRead(CaminhoDoArquivoDoRetrato.Em(pasta, nome));
             using JsonDocument documento = await JsonDocument.ParseAsync(arquivo);
             foreach (JsonElement cidade in documento.RootElement.GetProperty("fada").GetProperty("municipios").EnumerateArray())
             {
@@ -106,9 +98,9 @@ public sealed class GeradorDoRetratoDeAtualizacao
             .EnumerateArray().Single(elemento => elemento.GetProperty("tipoFaseCodigo").GetString() == "INSCRICAO");
         DateTimeOffset inicio = fase.GetProperty("inicio").GetDateTimeOffset();
         DateTimeOffset fim = fase.GetProperty("fim").GetDateTimeOffset();
-        if (Instante < inicio || Instante > fim)
+        if (InstanteDoRetrato.Valor < inicio || InstanteDoRetrato.Valor > fim)
         {
-            throw new InvalidOperationException($"{Path.GetFileName(caminho)}: {Instante:O} está fora do período {inicio:O} a {fim:O}.");
+            throw new InvalidOperationException($"{Path.GetFileName(caminho)}: {InstanteDoRetrato.Valor:O} está fora do período {inicio:O} a {fim:O}.");
         }
     }
 }
