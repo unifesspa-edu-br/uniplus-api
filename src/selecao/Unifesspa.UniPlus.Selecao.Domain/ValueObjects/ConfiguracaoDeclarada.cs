@@ -74,7 +74,36 @@ public sealed class ConfiguracaoDeclarada
     {
         ArgumentNullException.ThrowIfNull(origem);
 
-        return new(Identidade, Cronograma, Avaliacao, Vagas, Exigencias, Coleta, DivulgacaoETaxa)
+        return Copiar(Cronograma, Avaliacao, Coleta, origem);
+    }
+
+    /// <summary>A configuração com as opções lidas do documento, preservadas até a conferência.</summary>
+    public ConfiguracaoDeclarada ComOpcoesDoDocumento(IReadOnlyList<OpcoesDoDado> opcoes)
+    {
+        ColetaDeclarada coleta = ColetaDeclarada.ComOpcoesDosDados(opcoes, Coleta.Campos, Coleta.GruposColetados, Coleta.Formularios,
+            Coleta.TermosExigidos, Coleta.RegrasDerivacao, Coleta.ReferenciaTemporalDados);
+        return Copiar(Cronograma, Avaliacao, coleta, Origem);
+    }
+
+    /// <summary>A declaração com as novas fases e etapas ao fim das listas.</summary>
+    public ConfiguracaoDeclarada ComPartesIncluidas(IReadOnlyList<FaseCronograma> fases, IReadOnlyList<EtapaProcesso> etapas)
+    {
+        ArgumentNullException.ThrowIfNull(fases);
+        ArgumentNullException.ThrowIfNull(etapas);
+        CronogramaDeclarado cronograma = new(Cronograma.Localidade, Cronograma.AlgoritmoContagemPrazo, [.. Cronograma.CronogramaFases, .. fases]);
+        AvaliacaoDeclarada avaliacao = new([.. Avaliacao.Etapas, .. etapas], Avaliacao.CriteriosDesempate, Avaliacao.Classificacao);
+        return Copiar(cronograma, avaliacao, Coleta, Origem);
+    }
+
+    internal ConfiguracaoDeclarada Depois(MudancaDaConfiguracao mudanca, GravacaoNoFormulario gravacao)
+    {
+        ArgumentNullException.ThrowIfNull(mudanca);
+        ArgumentNullException.ThrowIfNull(gravacao);
+        return Copiar(Cronograma, Avaliacao, ColetaDepois(mudanca, gravacao), Origem);
+    }
+
+    private ConfiguracaoDeclarada Copiar(CronogramaDeclarado cronograma, AvaliacaoDeclarada avaliacao, ColetaDeclarada coleta, OrigemNoDocumento origem) =>
+        new(Identidade, cronograma, avaliacao, Vagas, Exigencias, coleta, DivulgacaoETaxa)
         {
             ProvaPresencial = ProvaPresencial,
             ImportacaoDoResultado = ImportacaoDoResultado,
@@ -83,39 +112,6 @@ public sealed class ConfiguracaoDeclarada
             MotivosDeDecisao = MotivosDeDecisao,
             Origem = origem,
         };
-    }
-
-    /// <summary>A configuração com as opções lidas do documento, preservadas até a conferência.</summary>
-    public ConfiguracaoDeclarada ComOpcoesDoDocumento(IReadOnlyList<OpcoesDoDado> opcoes)
-    {
-        ColetaDeclarada coleta = ColetaDeclarada.ComOpcoesDosDados(opcoes, Coleta.Campos, Coleta.GruposColetados, Coleta.Formularios,
-            Coleta.TermosExigidos, Coleta.RegrasDerivacao, Coleta.ReferenciaTemporalDados);
-        return new(Identidade, Cronograma, Avaliacao, Vagas, Exigencias, coleta, DivulgacaoETaxa)
-        {
-            ProvaPresencial = ProvaPresencial,
-            ImportacaoDoResultado = ImportacaoDoResultado,
-            CadastroDeReserva = CadastroDeReserva,
-            ManifestacaoDeInteresse = ManifestacaoDeInteresse,
-            MotivosDeDecisao = MotivosDeDecisao,
-            Origem = Origem,
-        };
-    }
-
-    internal ConfiguracaoDeclarada Depois(MudancaDaConfiguracao mudanca, GravacaoNoFormulario gravacao)
-    {
-        ArgumentNullException.ThrowIfNull(mudanca);
-        ArgumentNullException.ThrowIfNull(gravacao);
-        ColetaDeclarada coleta = ColetaDepois(mudanca, gravacao);
-        return new(Identidade, Cronograma, Avaliacao, Vagas, Exigencias, coleta, DivulgacaoETaxa)
-        {
-            ProvaPresencial = ProvaPresencial,
-            ImportacaoDoResultado = ImportacaoDoResultado,
-            CadastroDeReserva = CadastroDeReserva,
-            ManifestacaoDeInteresse = ManifestacaoDeInteresse,
-            MotivosDeDecisao = MotivosDeDecisao,
-            Origem = Origem,
-        };
-    }
 
     private ColetaDeclarada ColetaDepois(MudancaDaConfiguracao mudanca, GravacaoNoFormulario gravacao)
     {

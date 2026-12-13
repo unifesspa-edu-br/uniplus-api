@@ -13,13 +13,14 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 /// </summary>
 internal static class LeituraDasEtapas
 {
-    internal static EtapasLidas Ler(IReadOnlyList<EtapaNoDocumento> etapas, FasesLidas fases, CadastrosCitadosNoDocumento cadastros, int ordemInicial = 1)
+    internal static EtapasLidas Ler(IReadOnlyList<EtapaNoDocumento> etapas, FasesLidas fases, CadastrosCitadosNoDocumento cadastros, int ordemInicial = 1, IReadOnlyList<int>? posicoesExistentes = null)
     {
         ArgumentNullException.ThrowIfNull(etapas);
         ArgumentNullException.ThrowIfNull(fases);
         ArgumentNullException.ThrowIfNull(cadastros);
 
-        return NaOrdemDaConfiguracao([.. etapas.Select(etapa => LerEtapa(etapa, fases, cadastros, ordemInicial))]);
+        return NaOrdemDaConfiguracao([.. etapas.Select((etapa, indice) => LerEtapa(etapa, fases, cadastros,
+            posicoesExistentes is null ? ordemInicial : ordemInicial + indice - etapa.PosicaoNoDocumento))], posicoesExistentes);
     }
 
     private static EtapaLida LerEtapa(EtapaNoDocumento etapa, FasesLidas fases, CadastrosCitadosNoDocumento cadastros, int ordemInicial)
@@ -66,17 +67,18 @@ internal static class LeituraDasEtapas
             ? [new RecusaDaParte(null, "tipoEtapaOrigemId", etapa.PosicaoNoDocumento, etapa.Chave, RecusaDoTipoDeEtapa.NaoEncontradoOuInativo("indicado"))]
             : [];
 
-    private static EtapasLidas NaOrdemDaConfiguracao(IReadOnlyList<EtapaLida> lidas)
+    private static EtapasLidas NaOrdemDaConfiguracao(IReadOnlyList<EtapaLida> lidas, IReadOnlyList<int>? posicoesExistentes)
     {
         (EtapaProcesso Etapa, int Posicao)[] adotadas = [.. lidas.Where(static lida => lida.Etapa is not null).Select(static lida => (lida.Etapa!, lida.PosicaoNoDocumento))];
-        OrigemNoDocumento posicoes = OrigemNoDocumento.DaLista(ListasDasEtapas.ListaDasEtapas, adotadas, OrdemDaConfiguracao.Etapas, []);
-        OrigemNoDocumento partesRecusadas = OrigemNoDocumento.SoComPartesRecusadas(PartesRecusadasDasEtapas.De(lidas, posicoes));
+        int anteriores = posicoesExistentes?.Count ?? 0;
+        OrigemNoDocumento posicoes = PosicoesDasInclusoes.Montar(ListasDasEtapas.ListaDasEtapas, adotadas, OrdemDaConfiguracao.Etapas, posicoesExistentes);
+        OrigemNoDocumento partesRecusadas = OrigemNoDocumento.SoComPartesRecusadas(PartesRecusadasDasEtapas.De(lidas, posicoes, anteriores));
 
         return new(
             [.. OrdemDaConfiguracao.Etapas(adotadas.Select(static par => par.Etapa))],
             ChavesDasPartesLidas.IdPelaChave(adotadas.Select(static par => (par.Etapa.Chave.Valor, par.Etapa.Id))),
             ChavesDasPartesLidas.Recusadas(lidas.Where(static lida => lida.Etapa is null).Select(static lida => lida.Chave)),
             [.. lidas.SelectMany(static lida => lida.Recusas)],
-            [posicoes, partesRecusadas, .. ListasDasEtapas.Origens(lidas, posicoes)]);
+            [posicoes, partesRecusadas, .. ListasDasEtapas.Origens(lidas, posicoes, anteriores)]);
     }
 }

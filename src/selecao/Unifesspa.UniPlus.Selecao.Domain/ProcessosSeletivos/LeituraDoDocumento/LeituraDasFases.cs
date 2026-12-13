@@ -15,11 +15,13 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 /// </summary>
 internal static class LeituraDasFases
 {
-    internal static FasesLidas Ler(IReadOnlyList<FaseNoDocumento> fases, CadastrosCitadosNoDocumento cadastros, int ordemInicial = 1)
+    internal static FasesLidas Ler(IReadOnlyList<FaseNoDocumento> fases, CadastrosCitadosNoDocumento cadastros, int ordemInicial = 1,
+        FasesLidas? existentes = null, IReadOnlyList<int>? posicoesExistentes = null)
     {
-        FaseLida[] lidas = [.. fases.Select(fase => LerFase(fase, cadastros, ordemInicial))];
-        FasesLidas adotadas = NaOrdemDaConfiguracao(lidas);
-        return NaOrdemDaConfiguracao([.. lidas.Select((lida, indice) => LerReferencia(lida, fases[indice], adotadas))]);
+        FaseLida[] lidas = [.. fases.Select((fase, indice) => LerFase(fase, cadastros,
+            posicoesExistentes is null ? ordemInicial : ordemInicial + indice - fase.PosicaoNoDocumento))];
+        FasesLidas adotadas = NaOrdemDaConfiguracao(lidas, existentes, posicoesExistentes);
+        return NaOrdemDaConfiguracao([.. lidas.Select((lida, indice) => LerReferencia(lida, fases[indice], adotadas))], existentes, posicoesExistentes);
     }
 
     private static FaseLida LerReferencia(FaseLida lida, FaseNoDocumento fase, FasesLidas adotadas)
@@ -70,21 +72,32 @@ internal static class LeituraDasFases
             FaseCronogramaErrorCodes.TipoFaseNaoEncontrado,
             "O tipo de fase citado pela fase não existe no catálogo ou foi removido."));
 
-    private static FasesLidas NaOrdemDaConfiguracao(IReadOnlyList<FaseLida> lidas)
+    private static FasesLidas NaOrdemDaConfiguracao(IReadOnlyList<FaseLida> lidas, FasesLidas? existentes, IReadOnlyList<int>? posicoesExistentes)
     {
         (FaseCronograma Fase, int Posicao)[] adotadas = [.. lidas.Where(static lida => lida.Fase is not null).Select(static lida => (lida.Fase!, lida.PosicaoNoDocumento))];
-        OrigemNoDocumento posicoes = OrigemNoDocumento.DaLista(CronogramaDoProcesso.ListaDasFases, adotadas, OrdemDaConfiguracao.Fases, []);
-        OrigemNoDocumento origem = OrigemNoDocumento.Reunir(
-            [posicoes, OrigemNoDocumento.SoComPartesRecusadas(PartesRecusadasDasFases.De(lidas, posicoes)), .. ListasDasFases.Origens(lidas, posicoes)]);
+        int anteriores = existentes?.Fases.Count ?? 0;
+        OrigemNoDocumento posicoes = PosicoesDasInclusoes.Montar(CronogramaDoProcesso.ListaDasFases, adotadas, OrdemDaConfiguracao.Fases, posicoesExistentes);
+        OrigemNoDocumento origem = OrigemDasFases(lidas, posicoes, anteriores);
 
         Dictionary<string, string> codigoPelaChave = CodigoPelaChave(adotadas);
+        AcrescentarCodigosExistentes(codigoPelaChave, existentes);
 
         return new(
-            [.. OrdemDaConfiguracao.Fases(adotadas.Select(static par => par.Fase))],
+            [.. existentes?.Fases ?? [], .. OrdemDaConfiguracao.Fases(adotadas.Select(static par => par.Fase))],
             codigoPelaChave,
-            ChavesDasPartesLidas.IdPelaChave(adotadas.Select(static par => (par.Fase.Chave.Valor, par.Fase.Id))),
+            ChavesDasPartesLidas.IdPelaChave((existentes?.Fases ?? []).Select(static fase => (fase.Chave.Valor, fase.Id)).Concat(adotadas.Select(static par => (par.Fase.Chave.Valor, par.Fase.Id)))),
             ChavesRecusadas(lidas, codigoPelaChave),
             origem);
+    }
+
+    private static OrigemNoDocumento OrigemDasFases(IReadOnlyList<FaseLida> lidas, OrigemNoDocumento posicoes, int anteriores) =>
+        OrigemNoDocumento.Reunir([posicoes, OrigemNoDocumento.SoComPartesRecusadas(PartesRecusadasDasFases.De(lidas, posicoes, anteriores)),
+            .. ListasDasFases.Origens(lidas, posicoes, anteriores)]);
+
+    private static void AcrescentarCodigosExistentes(Dictionary<string, string> codigos, FasesLidas? existentes)
+    {
+        if (existentes is null) return;
+        foreach ((string chave, string codigo) in existentes.CodigoPelaChave) codigos.TryAdd(chave, codigo);
     }
 
     private static Dictionary<string, string> CodigoPelaChave(IEnumerable<(FaseCronograma Fase, int Posicao)> adotadas)
