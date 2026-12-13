@@ -34,13 +34,16 @@ public sealed class ProdutoDaEtapa : EntityBase, IProdutoPublicado
     /// </summary>
     public PapelDaPublicacaoPrevista? Papel { get; private set; }
 
+    /// <summary>Chave local da banca responsável, quando indicada.</summary>
+    public string? BancaResponsavelChave { get; private set; }
+
     private ProdutoDaEtapa() { }
 
     /// <summary>
     /// Cria o produto. Que o tipo de ato exista, esteja vigente e seja resultado no catálogo
     /// é I/O — resolvido em Application (ADR-0042).
     /// </summary>
-    public static ProdutoDaEtapa Criar(string atoCodigo, PapelDaPublicacaoPrevista? papel)
+    public static ProdutoDaEtapa Criar(string atoCodigo, PapelDaPublicacaoPrevista? papel, string? bancaResponsavelChave = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(atoCodigo);
 
@@ -48,6 +51,7 @@ public sealed class ProdutoDaEtapa : EntityBase, IProdutoPublicado
         {
             AtoCodigo = atoCodigo,
             Papel = papel,
+            BancaResponsavelChave = bancaResponsavelChave,
         };
     }
 
@@ -74,6 +78,8 @@ public sealed class ProdutoDaEtapa : EntityBase, IProdutoPublicado
     /// com DELETE e INSERT disputando o mesmo slot do índice único na mesma transação.
     /// </summary>
     void IProdutoPublicado.AtualizarPapel(PapelDaPublicacaoPrevista? papel) => Papel = papel;
+
+    void IProdutoPublicado.AtualizarBanca(string? chave) => BancaResponsavelChave = chave;
 
     internal void VincularEtapa(Guid etapaProcessoId) => EtapaProcessoId = etapaProcessoId;
 }

@@ -102,6 +102,7 @@ internal static class CausasQueImpedemCongelar
     [
         .. DatasDeReferenciaNoCronograma.ConferirConjunto(configuracao.Cronograma.CronogramaFases, configuracao.Exigencias.DocumentosExigidos, CaminhosDasExigencias.NaLista("exigencias", configuracao.Exigencias.DocumentosExigidos.Count)),
         .. estruturaDoCronograma,
+        .. BancaDaPublicacaoPrevista.Conferir(configuracao),
         .. precedencias.FoiLida ? cronograma.ConferirPrecedencia(precedencias.Arestas) : [],
         .. etapas.Conferir(),
         .. EtapasNoCronograma.ConferirFaseDasEtapas(cronograma, etapas),

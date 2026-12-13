@@ -106,6 +106,11 @@ internal static class ProdutosPublicados
     private static ProdutosReconciliados<T> Montar<T>(T[] chegados, T?[] casados)
         where T : class, IProdutoPublicado
     {
+        for (int posicao = 0; posicao < chegados.Length; posicao++)
+        {
+            casados[posicao]?.AtualizarBanca(chegados[posicao].BancaResponsavelChave);
+        }
+
         T[] finais = [.. chegados.Select((chegado, posicao) => casados[posicao] ?? chegado)];
         Dictionary<Guid, Guid> identidadeViva = [];
         for (int posicao = 0; posicao < chegados.Length; posicao++)

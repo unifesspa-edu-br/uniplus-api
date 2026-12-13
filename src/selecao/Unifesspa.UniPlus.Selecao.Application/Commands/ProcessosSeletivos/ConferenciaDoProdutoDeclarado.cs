@@ -46,43 +46,35 @@ internal sealed class ConferenciaDoProdutoDeclarado(AtosConsultadosNaEdicao atos
     /// acumuladas. Os campos das recusas são relativos ao dono, sem o seu prefixo.
     /// </summary>
     public async Task<Result<ProdutosConferidos<TProduto>>> ConferirTodosAsync<TProduto>(
-        IReadOnlyList<(string AtoCodigo, string? Papel)> declarados,
+        IReadOnlyList<(string AtoCodigo, string? Papel, string? BancaResponsavelChave)> declarados,
         RotuloDoDonoDoProduto dono,
         IReadOnlyCollection<(string AtoCodigo, PapelDaPublicacaoPrevista? Papel)> jaDeclarados,
-        Func<string, PapelDaPublicacaoPrevista?, TProduto> criar,
+        Func<string, PapelDaPublicacaoPrevista?, string?, TProduto> criar,
         CancellationToken cancellationToken)
     {
         ProdutosConferidos<TProduto> conferidos = new([], []);
         for (int posicao = 0; posicao < declarados.Count; posicao++)
         {
-            Result<ProdutoConferido> conferido = await ConferirAsync(declarados[posicao], posicao, dono, jaDeclarados, cancellationToken)
+            Result<ProdutoConferido> conferido = await ConferirAsync(declarados[posicao].AtoCodigo, declarados[posicao].Papel, posicao, dono, jaDeclarados, cancellationToken)
                 .ConfigureAwait(false);
             if (conferido.IsFailure)
             {
                 return Result<ProdutosConferidos<TProduto>>.ValidationFailure([.. conferidos.Recusas, .. conferido.Errors]);
             }
 
-            Acumular(conferido.Value!, conferidos, criar);
+            Acumular(conferido.Value!, conferidos, criar, declarados[posicao].BancaResponsavelChave);
         }
 
         return Result<ProdutosConferidos<TProduto>>.Success(conferidos);
     }
 
-    private Task<Result<ProdutoConferido>> ConferirAsync(
-        (string AtoCodigo, string? Papel) declarado,
-        int posicao,
-        RotuloDoDonoDoProduto dono,
-        IReadOnlyCollection<(string AtoCodigo, PapelDaPublicacaoPrevista? Papel)> jaDeclarados,
-        CancellationToken cancellationToken) =>
-        ConferirAsync(declarado.AtoCodigo, declarado.Papel, posicao, dono, jaDeclarados, cancellationToken);
-
     private static void Acumular<TProduto>(
-        ProdutoConferido conferido, ProdutosConferidos<TProduto> conferidos, Func<string, PapelDaPublicacaoPrevista?, TProduto> criar)
+        ProdutoConferido conferido, ProdutosConferidos<TProduto> conferidos, Func<string, PapelDaPublicacaoPrevista?, string?, TProduto> criar, string? bancaResponsavelChave)
     {
         switch (conferido)
         {
             case ProdutoConferido.Aceito aceito:
-                conferidos.Produtos.Add(criar(aceito.AtoCodigo, aceito.Papel));
+                conferidos.Produtos.Add(criar(aceito.AtoCodigo, aceito.Papel, bancaResponsavelChave));
                 break;
             case ProdutoConferido.Recusado recusado:
                 conferidos.Recusas.Add(recusado.Recusa);

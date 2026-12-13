@@ -136,7 +136,7 @@ public sealed record RecursoDaEtapaDto(
 /// Código (<c>PRELIMINAR</c>/<c>DEFINITIVO</c>) e rótulo do papel da publicação, o mesmo que a fase publica;
 /// nulo quando o ato não é resultado.
 /// </param>
-public sealed record ProdutoDaEtapaDto(Guid Id, string AtoCodigo, CodigoComRotulo<PapelDaPublicacaoPrevista>? Papel);
+public sealed record ProdutoDaEtapaDto(Guid Id, string AtoCodigo, CodigoComRotulo<PapelDaPublicacaoPrevista>? Papel, [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] string? BancaResponsavelChave = null);
 
 /// <summary>Cópia por valor do tipo de etapa, projetada para leitura (ADR-0061).</summary>
 /// <param name="NotaDeOrigemNoEnem">

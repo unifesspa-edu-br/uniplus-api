@@ -69,7 +69,7 @@ internal static class ProjecaoDaFaseDoCronograma
 
     private static ProdutoDaFaseDto[] ProjetarProdutosDaFase(FaseCronograma fase) =>
         [.. OrdemDaConfiguracao.ProdutosDaFase(fase.Produtos)
-            .Select(static p => new ProdutoDaFaseDto(p.Id, p.AtoCodigo, ProjecaoDoPapelDaPublicacao.De(p.Papel)))];
+            .Select(static p => new ProdutoDaFaseDto(p.Id, p.AtoCodigo, ProjecaoDoPapelDaPublicacao.De(p.Papel), p.BancaResponsavelChave))];
 
     private static BancaRequeridaDto[] ProjetarBancasRequeridas(FaseCronograma fase) =>
         [.. fase.BancasRequeridas.Select(ProjetarBancaRequerida)];

@@ -17,7 +17,7 @@ internal static class LeituraDosProdutosDaFase
         ProdutoNoDocumento[] citados = [.. fase.Publicacoes.Produtos];
 
         return new(
-            [.. citados.Where(produto => cadastros.TipoDeAtoVigente(produto.AtoCodigo)).Select(static produto => (ProdutoDaFase.Criar(produto.AtoCodigo, produto.Papel), produto.PosicaoNoDocumento))],
+            [.. citados.Where(produto => cadastros.TipoDeAtoVigente(produto.AtoCodigo)).Select(static produto => (ProdutoDaFase.Criar(produto.AtoCodigo, produto.Papel, produto.BancaResponsavelChave), produto.PosicaoNoDocumento))],
             [.. citados.Where(produto => !cadastros.TipoDeAtoVigente(produto.AtoCodigo)).Select(NaoEncontrado)]);
     }
 

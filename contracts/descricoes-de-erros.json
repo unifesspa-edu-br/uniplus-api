@@ -27638,6 +27638,13 @@
       ]
     },
     {
+      "codigo": "uniplus.selecao.publicacao_prevista.banca_fora_do_contexto",
+      "requisitos": ["UNI-REQ-0157", "UNI-REQ-0276"],
+      "oQueAconteceu": ["A banca indicada não pode publicar o resultado neste contexto."],
+      "comoResolver": ["Indique uma banca responsável pela matéria e alcançada pelo item previsto."],
+      "ondeAparece": ["Configuração de publicações previstas da fase ou da etapa."]
+    },
+    {
       "codigo": "uniplus.selecao.recurso_da_etapa.alvo_do_procedimento_de_recurso_inexistente",
       "requisitos": [
         "UNI-REQ-0383"

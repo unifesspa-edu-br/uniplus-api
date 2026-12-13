@@ -7,7 +7,7 @@ using Unifesspa.UniPlus.Regras.Enums;
 
 /// <summary>Projeção de leitura de <c>ProdutoDaFase</c> — o que a fase publica e o papel de cada publicação.</summary>
 /// <param name="Papel">Código (<c>PRELIMINAR</c>/<c>DEFINITIVO</c>) e rótulo do papel, ou nulo quando o ato não é resultado.</param>
-public sealed record ProdutoDaFaseDto(Guid Id, string AtoCodigo, CodigoComRotulo<PapelDaPublicacaoPrevista>? Papel);
+public sealed record ProdutoDaFaseDto(Guid Id, string AtoCodigo, CodigoComRotulo<PapelDaPublicacaoPrevista>? Papel, [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] string? BancaResponsavelChave = null);
 
 /// <summary>Projeção de leitura de <c>CategoriaJulgada</c> — uma categoria de documento dos candidatos atendidos pela banca.</summary>
 public sealed record CategoriaJulgadaDto(Guid Id, Guid CategoriaDocumentoOrigemId, string Codigo);

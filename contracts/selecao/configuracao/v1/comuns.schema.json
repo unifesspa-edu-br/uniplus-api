@@ -87,6 +87,11 @@
             "DEFINITIVO"
           ]
         },
+        "bancaResponsavelChave": {
+          "title": "Banca responsável pela publicação",
+          "description": "Chave local da banca responsável pelo resultado.",
+          "$ref": "comuns.schema.json#/$defs/chave"
+        },
         "papelRotulo": {
           "title": "Rótulo do papel do ato",
           "description": "Rótulo do papel do ato no ciclo de recurso. Campo só de leitura: ignorado na importação; a referência é o código.",
