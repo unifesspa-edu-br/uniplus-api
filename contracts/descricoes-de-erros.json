@@ -15074,6 +15074,57 @@
       ]
     },
     {
+      "codigo": "uniplus.selecao.banca.faixa_de_integrantes_invalida",
+      "requisitos": [
+        "UNI-REQ-0275",
+        "UNI-REQ-0276"
+      ],
+      "oQueAconteceu": [
+        "Os limites da faixa de integrantes são inválidos."
+      ],
+      "comoResolver": [
+        "Informe limites positivos, com o mínimo menor ou igual ao máximo."
+      ],
+      "ondeAparece": [
+        "Definição do cronograma de fases do processo seletivo",
+        "Definição de etapas do processo seletivo"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.banca.integrantes_exatos_com_faixa",
+      "requisitos": [
+        "UNI-REQ-0275",
+        "UNI-REQ-0276"
+      ],
+      "oQueAconteceu": [
+        "A composição declara número exato e faixa de integrantes."
+      ],
+      "comoResolver": [
+        "Declare o número exato de titulares ou a faixa de integrantes."
+      ],
+      "ondeAparece": [
+        "Definição do cronograma de fases do processo seletivo",
+        "Definição de etapas do processo seletivo"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.banca.faixa_exige_ato_individual_sem_votacao",
+      "requisitos": [
+        "UNI-REQ-0275",
+        "UNI-REQ-0276"
+      ],
+      "oQueAconteceu": [
+        "A composição declara faixa para banca que não atua por ato individual sem votação."
+      ],
+      "comoResolver": [
+        "A faixa só é aceita em ato individual sem votação, inclusive no recurso."
+      ],
+      "ondeAparece": [
+        "Definição do cronograma de fases do processo seletivo",
+        "Definição de etapas do processo seletivo"
+      ]
+    },
+    {
       "codigo": "uniplus.selecao.banca.integrantes_invalidos",
       "requisitos": [
         "UNI-REQ-0275",

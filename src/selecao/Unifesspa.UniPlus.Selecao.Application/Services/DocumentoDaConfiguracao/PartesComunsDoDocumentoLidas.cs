@@ -27,13 +27,19 @@ internal static class PartesComunsDoDocumentoLidas
         ? null
         : new(
             Texto(bloco, "modo"),
-            Valor<int>(bloco, "integrantes") ?? 0,
+            Valor<int>(bloco, "integrantes"),
             Valor<int>(bloco, "suplentes") ?? 0,
             new(Valor<int>(bloco, "quorum"),
             Texto(bloco, "criterio"),
             Texto(bloco, "desempate"),
             Texto(bloco, "encerramento"),
-            Texto(bloco, "semUnanimidade")));
+            Texto(bloco, "semUnanimidade")),
+            Faixa(Objeto(bloco, "faixaDeIntegrantes")),
+            Valor<bool>(bloco, "temVicePresidente"));
+
+    private static FaixaDeIntegrantes? Faixa(JsonObject? faixa) => faixa is null
+        ? null
+        : new(Valor<int>(faixa, "minimo") ?? 0, Valor<int>(faixa, "maximo") ?? 0);
 
     // Os códigos seguem como texto até o domínio, que recusa o desconhecido junto das demais causas; o esquema já fecha as opções.
     internal static ParametrosDeclaradosDoRecurso ParametrosDoRecurso(JsonObject regra) => new(

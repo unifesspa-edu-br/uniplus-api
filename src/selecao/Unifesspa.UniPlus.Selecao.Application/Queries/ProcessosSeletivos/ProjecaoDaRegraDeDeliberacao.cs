@@ -16,6 +16,8 @@ internal static class ProjecaoDaRegraDeDeliberacao
             {
                 Modo = CodigoComRotulo<ModoDeDeliberacao>.De(regra.Modo),
                 Integrantes = regra.Integrantes,
+                FaixaDeIntegrantes = regra.FaixaDeIntegrantes,
+                TemVicePresidente = regra.TemVicePresidente,
                 Suplentes = regra.Suplentes,
                 Quorum = regra.Quorum,
                 Criterio = regra.Criterio is { } criterio ? CodigoComRotulo<CriterioDeVotacao>.De(criterio) : null,
