@@ -11200,6 +11200,74 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Unifesspa.UniPlus.Infrastructure.Core.Email.PedidoDeEmail", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id")
+                        .HasComment("Referência opaca do pedido de e-mail.");
+
+                    b.Property<DateTimeOffset?>("AceitoEm")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("aceito_em")
+                        .HasComment("Instante do aceite pelo servidor de e-mail.");
+
+                    b.Property<DateTimeOffset>("AtualizadoEm")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("atualizado_em")
+                        .HasComment("Instante da última alteração do pedido.");
+
+                    b.Property<byte[]>("ConteudoCifrado")
+                        .HasColumnType("bytea")
+                        .HasColumnName("conteudo_cifrado")
+                        .HasComment("Conteúdo cifrado do pedido, removido após o aceite ou o prazo de guarda.");
+
+                    b.Property<DateTimeOffset>("CriadoEm")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("criado_em")
+                        .HasComment("Instante de criação do pedido.");
+
+                    b.Property<DateTimeOffset?>("FalhouEm")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("falhou_em")
+                        .HasComment("Instante da falha definitiva do envio.");
+
+                    b.Property<string>("Finalidade")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)")
+                        .HasColumnName("finalidade")
+                        .HasComment("Finalidade do envio.");
+
+                    b.Property<DateTimeOffset?>("IncertoEm")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("incerto_em")
+                        .HasComment("Instante em que o aceite ficou incerto.");
+
+                    b.Property<DateTimeOffset?>("ReservadoAte")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("reservado_ate")
+                        .HasComment("Limite da reserva para entrega.");
+
+                    b.Property<int>("Situacao")
+                        .HasColumnType("integer")
+                        .HasColumnName("situacao")
+                        .HasComment("Situação do pedido de envio.");
+
+                    b.Property<int>("Tentativas")
+                        .HasColumnType("integer")
+                        .HasColumnName("tentativas")
+                        .HasComment("Quantidade de tentativas de entrega.");
+
+                    b.HasKey("Id")
+                        .HasName("pk_pedidos_de_email");
+
+                    b.HasIndex("Situacao", "AtualizadoEm")
+                        .HasDatabaseName("ix_pedidos_de_email_situacao_atualizado_em");
+
+                    b.ToTable("pedidos_de_email", "plataforma");
+                });
+
             modelBuilder.Entity("Unifesspa.UniPlus.Infrastructure.Core.Idempotency.IdempotencyEntry", b =>
                 {
                     b.Property<Guid>("Id")
