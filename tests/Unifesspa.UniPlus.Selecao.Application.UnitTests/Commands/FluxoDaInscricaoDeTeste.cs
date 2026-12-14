@@ -10,8 +10,8 @@ using Unifesspa.UniPlus.Selecao.Application.Commands.Inscricoes;
 using Unifesspa.UniPlus.Selecao.Application.DTOs;
 using Unifesspa.UniPlus.Selecao.Application.Queries.Inscricoes;
 using Unifesspa.UniPlus.Selecao.Application.Services;
-using Unifesspa.UniPlus.Selecao.Application.Services.Inscricoes;
 using Unifesspa.UniPlus.Selecao.Application.Services.Comprovantes;
+using Unifesspa.UniPlus.Selecao.Application.Services.Inscricoes;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 
 internal sealed class FluxoDaInscricaoDeTeste
@@ -35,7 +35,7 @@ internal sealed class FluxoDaInscricaoDeTeste
     public PermissaoParaAlterarArquivosResolver Permissao => new(Processos, Codecs, Periodo, Fuso);
     private VersaoDaInscricaoResolver Versao => new(Processos, Codecs);
     public LeituraDaInscricao Leitura => new(Versao, new ContextoDaVersaoFixadaResolver(Processos, Codecs),
-        new VisaoDaInscricaoDoCandidato(Correcoes, new DocumentosEnviadosDaInscricao(Documentos, Correcoes, Permissao), Envios), new PreparacaoDaAvaliacaoDaInscricao(Geo), Enderecos, new RelogioDoEnvio(Relogio, Fuso), new AlteracaoNaoEnviadaDaInscricao(new PrazoDaCorrecaoDoComprovante(Processos, Codecs, Fuso, Relogio)));
+        new VisaoDaInscricaoDoCandidato(Correcoes, new DocumentosEnviadosDaInscricao(Documentos, Correcoes, Permissao), Envios), new PreparacaoDaAvaliacaoDaInscricao(Geo), Enderecos, new RelogioDoEnvio(Relogio, Fuso), new PrazoDaCorrecaoDaInscricao(Processos, Codecs, Fuso, Relogio));
 
     public Task<Result<InscricaoDto>> IniciarAsync(IniciarInscricaoCommand command, CancellationToken cancellationToken) =>
         IniciarInscricaoCommandHandler.Handle(command, new InscricaoDoDono(Consultas, Usuario), Usuario,

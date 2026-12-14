@@ -8,6 +8,7 @@ using Abstractions;
 using Domain.Entities;
 using Domain.Enums;
 using Domain.ValueObjects;
+
 using DTOs.Comprovantes;
 
 using Unifesspa.UniPlus.Application.Abstractions.Respostas;
@@ -73,25 +74,26 @@ public sealed record InscricaoDto
     public required IReadOnlyList<EnvioDeFormulario> FormulariosEnviados { get; init; }
     public AlteracaoNaoEnviadaDto? AlteracaoNaoEnviada { get; init; }
 
+    /// <summary>Prazo do período de inscrição. Nulo no rascunho e na cancelada; na enviada, nulo significa que o prazo não foi lido, não que esteja aberto.</summary>
+    public PrazoDaCorrecaoDto? PrazoDaCorrecao { get; init; }
+
     /// <summary>Projeta o agregado e os dados da versão no contrato da inscrição.</summary>
     public static InscricaoDto De(
-        Inscricao inscricao, AvaliacaoDaInscricaoDto avaliacao, EscolhasDeCursoDaInscricaoDto escolhas, IReadOnlyList<EnvioDeFormulario> enviados, AlteracaoNaoEnviadaDto? alteracaoNaoEnviada = null)
-    {
-        ArgumentNullException.ThrowIfNull(inscricao);
-        ArgumentNullException.ThrowIfNull(avaliacao);
-        return new InscricaoDto
+        Inscricao inscricao, AvaliacaoDaInscricaoDto avaliacao, EscolhasDeCursoDaInscricaoDto escolhas, IReadOnlyList<EnvioDeFormulario> enviados, AlteracaoNaoEnviadaDto? alteracaoNaoEnviada = null, PrazoDaCorrecaoDto? prazoDaCorrecao = null)
+        => new()
         {
-            Id = inscricao.Id,
+            Id = (inscricao ?? throw new ArgumentNullException(nameof(inscricao))).Id,
             ProcessoSeletivoId = inscricao.ProcessoSeletivoId,
             Situacao = CodigoComRotulo<SituacaoInscricao>.De(inscricao.Estado.Situacao),
             NumeroInscricao = inscricao.Estado.NumeroInscricao,
             Formulario = FormularioDe(inscricao),
             EscolhasDeCurso = escolhas,
             ETag = inscricao.ETag,
-            Avaliacao = avaliacao,
+            Avaliacao = avaliacao ?? throw new ArgumentNullException(nameof(avaliacao)),
             FormulariosEnviados = enviados,
-        } with { AlteracaoNaoEnviada = alteracaoNaoEnviada };
-    }
+            AlteracaoNaoEnviada = alteracaoNaoEnviada,
+            PrazoDaCorrecao = prazoDaCorrecao,
+        };
 
     private static FormularioDaInscricaoDto FormularioDe(Inscricao inscricao) => new(
         inscricao.Formulario.VersaoFormularioId,
@@ -121,7 +123,7 @@ public sealed record InscricaoDto
     }
 }
 
-public sealed record AlteracaoNaoEnviadaDto(IReadOnlyList<string> FormulariosComArquivoAlterado, PrazoDaCorrecaoDto? PrazoParaEnviar);
+public sealed record AlteracaoNaoEnviadaDto(IReadOnlyList<string> FormulariosComArquivoAlterado);
 
 /// <summary>
 /// Um item de "Minhas inscrições". O titular da conta é o único dono das inscrições que

@@ -1,13 +1,14 @@
 namespace Unifesspa.UniPlus.Selecao.Application.UnitTests.Services;
 
 using AwesomeAssertions;
+
 using NSubstitute;
 
 using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Application.DTOs;
 using Unifesspa.UniPlus.Selecao.Application.Services;
-using Unifesspa.UniPlus.Selecao.Application.Services.Inscricoes;
 using Unifesspa.UniPlus.Selecao.Application.Services.Comprovantes;
+using Unifesspa.UniPlus.Selecao.Application.Services.Inscricoes;
 using Unifesspa.UniPlus.Selecao.Application.UnitTests.Commands;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
@@ -99,42 +100,32 @@ public sealed class ArquivosQueContamNaCorrecaoTests
     }
 
     [Fact]
-    public async Task Ler_AlteracaoDepoisDoPrazo_MantemAvisoSemPermissao()
+    public void Ler_ArquivoAlterado_MostraAlteracao()
     {
         Cenario cenario = Criar();
         cenario.Retirar(cenario.Enviado());
-        AlteracaoNaoEnviadaDto? aviso = await Servico(cenario.Inscricao, new RelogioFixo(DivulgacaoDeTeste.FimDoPeriodo.AddTicks(1))).LerAsync(cenario.Inscricao, cenario.Arquivos(), CancellationToken.None);
+        AlteracaoNaoEnviadaDto? aviso = AlteracaoNaoEnviadaDaInscricao.Ler(cenario.Inscricao, cenario.Arquivos());
         aviso.Should().NotBeNull();
         aviso!.FormulariosComArquivoAlterado.Should().ContainSingle();
-        aviso.PrazoParaEnviar!.Aberto.Should().BeFalse();
     }
 
     [Fact]
-    public async Task Ler_SemArquivoAlterado_NaoMostraAviso()
+    public void Ler_SemArquivoAlterado_NaoMostraAviso()
     {
         Cenario cenario = Criar();
         cenario.Enviado();
-        AlteracaoNaoEnviadaDto? aviso = await Servico(cenario.Inscricao, DivulgacaoDeTeste.Relogio).LerAsync(cenario.Inscricao, cenario.Arquivos(), CancellationToken.None);
+        AlteracaoNaoEnviadaDto? aviso = AlteracaoNaoEnviadaDaInscricao.Ler(cenario.Inscricao, cenario.Arquivos());
         aviso.Should().BeNull();
     }
 
     [Fact]
-    public async Task Ler_RascunhoComArquivoAlterado_NaoMostraAviso()
+    public void Ler_RascunhoComArquivoAlterado_NaoMostraAviso()
     {
         Cenario cenario = Criar();
         cenario.DaCorrecao();
         Inscricao rascunho = _cenario.Rascunho();
-        AlteracaoNaoEnviadaDto? aviso = await Servico(rascunho, DivulgacaoDeTeste.Relogio).LerAsync(rascunho, cenario.Arquivos(), CancellationToken.None);
+        AlteracaoNaoEnviadaDto? aviso = AlteracaoNaoEnviadaDaInscricao.Ler(rascunho, cenario.Arquivos());
         aviso.Should().BeNull();
-    }
-
-    private static AlteracaoNaoEnviadaDaInscricao Servico(Inscricao inscricao, TimeProvider relogio)
-    {
-        IProcessoSeletivoRepository processos = Substitute.For<IProcessoSeletivoRepository>();
-        IRegistroCodecsEnvelope codecs = Substitute.For<IRegistroCodecsEnvelope>();
-        (VersaoConfiguracao versao, ConfiguracaoPublicada configuracao) = DivulgacaoDeTeste.VersaoConforme(inscricao.ProcessoSeletivoId);
-        DivulgacaoDeTeste.ConfigurarDivulgada(processos, codecs, versao, configuracao);
-        return new AlteracaoNaoEnviadaDaInscricao(new PrazoDaCorrecaoDoComprovante(processos, codecs, DivulgacaoDeTeste.Fuso(), relogio));
     }
 
     private sealed class Cenario

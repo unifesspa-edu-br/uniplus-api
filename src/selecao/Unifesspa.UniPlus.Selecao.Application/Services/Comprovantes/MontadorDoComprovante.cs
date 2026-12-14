@@ -3,6 +3,7 @@ namespace Unifesspa.UniPlus.Selecao.Application.Services.Comprovantes;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Application.DTOs.Comprovantes;
+using Unifesspa.UniPlus.Selecao.Application.Services.Inscricoes;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
@@ -16,13 +17,13 @@ public sealed class MontadorDoComprovante
 {
     private readonly IProcessoSeletivoRepository _processoSeletivoRepository;
     private readonly IRegistroCodecsEnvelope _registroCodecs;
-    private readonly PrazoDaCorrecaoDoComprovante _prazoDaCorrecao;
+    private readonly PrazoDaCorrecaoDaInscricao _prazoDaCorrecao;
     private readonly CancelamentoDoComprovante _cancelamento;
 
     public MontadorDoComprovante(
         IProcessoSeletivoRepository processoSeletivoRepository,
         IRegistroCodecsEnvelope registroCodecs,
-        PrazoDaCorrecaoDoComprovante prazoDaCorrecao,
+        PrazoDaCorrecaoDaInscricao prazoDaCorrecao,
         CancelamentoDoComprovante cancelamento)
     {
         ArgumentNullException.ThrowIfNull(processoSeletivoRepository);

@@ -28,7 +28,7 @@ public sealed class RegistroDaAplicacaoTests
         typeof(RascunhoDoCandidato), typeof(SalvamentoDoRascunho), typeof(DocumentoDoArquivoNovo), typeof(RespostaDoRascunho), typeof(LeituraDaInscricao), typeof(ConsultaDaAvaliacaoDaInscricao), typeof(PreparacaoDaAvaliacaoDaInscricao),
         typeof(ProcessosDasInscricoes), typeof(DocumentosEnviadosDaInscricao), typeof(AcessoAoDocumentoDaInscricao), typeof(EmissaoDoAcessoAoArquivo),
         typeof(ClassificacaoDaExigenciaDoArquivo), typeof(InicioDoEnvioDeDocumento), typeof(ConfirmacaoDoEnvioDeDocumento), typeof(RemocaoDoArquivoDaInscricao),
-        typeof(PrazoDaCorrecaoDoComprovante), typeof(CancelamentoDoComprovante), typeof(MontadorDoComprovante),
+        typeof(PrazoDaCorrecaoDaInscricao), typeof(CancelamentoDoComprovante), typeof(MontadorDoComprovante),
         typeof(ProjetorDaInscricaoAdministrativa), typeof(LeituraDaInscricaoAdministrativa),
         typeof(ProjetorDaListagemDeInscricoes), typeof(ResolvedorDoEscopoDeNotasDoEnem),
         typeof(PreparacaoDaImportacaoDeNotas), typeof(ImportacaoDasNotasDoEnem),

@@ -20,6 +20,7 @@ using Unifesspa.UniPlus.Selecao.Application.DTOs.Comprovantes;
 using Unifesspa.UniPlus.Selecao.Application.Services;
 using Unifesspa.UniPlus.Selecao.Application.Services.Comprovantes;
 using Unifesspa.UniPlus.Selecao.Application.Services.InscricaoAdministrativa;
+using Unifesspa.UniPlus.Selecao.Application.Services.Inscricoes;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Errors;
@@ -247,7 +248,7 @@ public sealed class EscolhasDasEdicoesTests
     {
         ProcessoSeletivoRepository processos = ProcessoSeletivoRepositoryDeTeste.Criar(db);
         MontadorDoComprovante montador = new(processos, RegistroCodecs,
-            new PrazoDaCorrecaoDoComprovante(processos, RegistroCodecs, Fuso(), DentroDoPeriodo),
+            new PrazoDaCorrecaoDaInscricao(processos, RegistroCodecs, Fuso(), DentroDoPeriodo),
             new CancelamentoDoComprovante(Fuso()));
         Inscricao inscricao = (await _cenario.NovoRepositorioDeInscricao(db).ObterPorIdAsync(inscricaoId))!;
         ComprovanteNaPosicao comprovante = (await _cenario.NovoRepositorioDeComprovantes(db).ObterComprovanteAsync(inscricaoId, numero))!;

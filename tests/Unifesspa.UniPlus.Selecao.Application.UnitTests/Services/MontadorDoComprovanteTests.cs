@@ -9,6 +9,7 @@ using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Application.DTOs.Comprovantes;
 using Unifesspa.UniPlus.Selecao.Application.Services.Comprovantes;
+using Unifesspa.UniPlus.Selecao.Application.Services.Inscricoes;
 using Unifesspa.UniPlus.Selecao.Application.UnitTests.Commands;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
@@ -23,7 +24,7 @@ public sealed class MontadorDoComprovanteTests
     private static readonly Guid ProcessoId = Guid.CreateVersion7();
 
     private static MontadorDoComprovante NovoMontador(IProcessoSeletivoRepository processos, IRegistroCodecsEnvelope registro) =>
-        new(processos, registro, new PrazoDaCorrecaoDoComprovante(processos, registro, Substitute.For<IResolvedorFusoInstitucional>(), TimeProvider.System),
+        new(processos, registro, new PrazoDaCorrecaoDaInscricao(processos, registro, Substitute.For<IResolvedorFusoInstitucional>(), TimeProvider.System),
             new CancelamentoDoComprovante(DivulgacaoDeTeste.Fuso()));
 
     [Fact(DisplayName = "O comprovante usa o texto da versão em que a inscrição foi enviada, mesmo com uma versão posterior de rótulos diferentes")]

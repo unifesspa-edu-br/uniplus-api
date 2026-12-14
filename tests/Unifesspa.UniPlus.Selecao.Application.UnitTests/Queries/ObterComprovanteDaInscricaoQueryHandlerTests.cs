@@ -15,6 +15,7 @@ using Unifesspa.UniPlus.Selecao.Application.DTOs.Comprovantes;
 using Unifesspa.UniPlus.Selecao.Application.Queries.Inscricoes;
 using Unifesspa.UniPlus.Selecao.Application.Services;
 using Unifesspa.UniPlus.Selecao.Application.Services.Comprovantes;
+using Unifesspa.UniPlus.Selecao.Application.Services.Inscricoes;
 using Unifesspa.UniPlus.Selecao.Application.UnitTests.Commands;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
@@ -48,7 +49,7 @@ public sealed class ObterComprovanteDaInscricaoQueryHandlerTests
             DivulgacaoDeTeste.ConfigurarVersao(processos, registro, versao, configuracao);
         }
 
-        PrazoDaCorrecaoDoComprovante prazo = new(processos, registro, Substitute.For<IResolvedorFusoInstitucional>(), TimeProvider.System);
+        PrazoDaCorrecaoDaInscricao prazo = new(processos, registro, Substitute.For<IResolvedorFusoInstitucional>(), TimeProvider.System);
 
         return new Cenario(inscricoes, Substitute.For<IComprovanteDaInscricaoRepository>(), processos, registro, new MontadorDoComprovante(processos, registro, prazo, new CancelamentoDoComprovante(DivulgacaoDeTeste.Fuso())));
     }

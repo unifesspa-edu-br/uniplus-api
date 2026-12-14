@@ -28,12 +28,12 @@ public sealed class EnvioDaCorrecaoComArquivoRetiradoEndpointTests(Unifesspa.Uni
         using JsonDocument aberta = await ObterAsync(processo);
         JsonElement alteracao = aberta.RootElement.GetProperty("alteracaoNaoEnviada");
         alteracao.GetProperty("formulariosComArquivoAlterado").GetArrayLength().Should().Be(1);
-        DateTimeOffset fim = alteracao.GetProperty("prazoParaEnviar").GetProperty("fim").GetDateTimeOffset();
+        DateTimeOffset fim = aberta.RootElement.GetProperty("prazoDaCorrecao").GetProperty("fim").GetDateTimeOffset();
         fixture.Factory.Relogio.ParaNo(fim.AddSeconds(1));
         using JsonDocument fechada = await ObterAsync(processo);
         JsonElement alteracaoFechada = fechada.RootElement.GetProperty("alteracaoNaoEnviada");
         alteracaoFechada.GetProperty("formulariosComArquivoAlterado").GetArrayLength().Should().Be(1);
-        alteracaoFechada.GetProperty("prazoParaEnviar").GetProperty("aberto").GetBoolean().Should().BeFalse();
+        fechada.RootElement.GetProperty("prazoDaCorrecao").GetProperty("aberto").GetBoolean().Should().BeFalse();
     }
 
     [Fact]
