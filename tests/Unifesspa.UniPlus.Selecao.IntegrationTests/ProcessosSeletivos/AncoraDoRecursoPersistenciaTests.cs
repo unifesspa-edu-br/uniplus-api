@@ -287,6 +287,8 @@ public sealed class AncoraDoRecursoPersistenciaTests : IClassFixture<ProcessoSel
 
     private static async Task<ProcessoSeletivo> CarregarAsync(UniPlusDbContext db, Guid processoId) =>
         await db.ProcessosSeletivos
+            .Include(p => p.IdentidadesDasBancas).ThenInclude(b => b.ModalidadesDaConvocacao)
+            .Include(p => p.IdentidadesDasBancas).ThenInclude(b => b.ItensDeConferencia)
             .Include(p => p.Etapas)
             .Include(p => p.DistribuicaoVagas).ThenInclude(d => d.Modalidades)
             .Include(p => p.Classificacao)

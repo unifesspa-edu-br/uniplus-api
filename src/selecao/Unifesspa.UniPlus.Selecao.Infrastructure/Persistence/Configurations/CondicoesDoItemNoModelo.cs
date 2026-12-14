@@ -21,11 +21,11 @@ internal static class CondicoesDoItemNoModelo
         condicao.ToTable("condicoes_do_item_da_banca", tabela =>
         {
             tabela.HasComment("Comparações que determinam a aplicação do item de conferência.");
-            tabela.HasCheckConstraint("ck_condicoes_item_alternativa", "alternativa >= 1");
-            tabela.HasCheckConstraint("ck_condicoes_item_posicao", "posicao >= 1");
-            tabela.HasCheckConstraint("ck_condicoes_item_valor", "(operador IN ('ALGUM_DE', 'NENHUM_DE') AND num_nonnulls(valor_texto, valor_inteiro, valor_booleano) = 0) OR (operador IN ('IGUAL', 'DIFERENTE', 'MAIOR_IGUAL', 'MENOR_IGUAL') AND num_nonnulls(valor_texto, valor_inteiro, valor_booleano) = 1)");
+            tabela.HasCheckConstraint("ck_condicoes_do_item_da_banca_alternativa", "alternativa >= 1");
+            tabela.HasCheckConstraint("ck_condicoes_do_item_da_banca_posicao", "posicao >= 1");
+            tabela.HasCheckConstraint("ck_condicoes_do_item_da_banca_valor", "(operador IN ('ALGUM_DE', 'NENHUM_DE') AND num_nonnulls(valor_texto, valor_inteiro, valor_booleano) = 0) OR (operador IN ('IGUAL', 'DIFERENTE', 'MAIOR_IGUAL', 'MENOR_IGUAL') AND num_nonnulls(valor_texto, valor_inteiro, valor_booleano) = 1)");
         });
-        condicao.WithOwner().HasForeignKey("item_id").HasConstraintName("fk_condicoes_item_item");
+        condicao.WithOwner().HasForeignKey("item_id").HasConstraintName("fk_condicoes_do_item_da_banca_item");
         condicao.Property<Guid>("item_id").HasComment("Identificador do item de conferência.");
         condicao.HasKey(c => c.Id).HasName("pk_condicoes_do_item_da_banca");
         MapearColunas(condicao);
@@ -51,9 +51,9 @@ internal static class CondicoesDoItemNoModelo
         valor.ToTable("valores_da_condicao_do_item", tabela =>
         {
             tabela.HasComment("Valores de uma comparação com operando de lista.");
-            tabela.HasCheckConstraint("ck_valores_condicao_item_posicao", "posicao >= 1");
+            tabela.HasCheckConstraint("ck_valores_da_condicao_do_item_posicao", "posicao >= 1");
         });
-        valor.WithOwner().HasForeignKey("condicao_id").HasConstraintName("fk_valores_condicao_item_condicao");
+        valor.WithOwner().HasForeignKey("condicao_id").HasConstraintName("fk_valores_da_condicao_do_item_condicao");
         valor.Property<Guid>("condicao_id").HasComment("Identificador da comparação.");
         valor.HasKey(v => v.Id).HasName("pk_valores_da_condicao_do_item");
         valor.Property(v => v.Id).ValueGeneratedNever().HasComment("Identificador do valor da lista.");

@@ -8672,7 +8672,7 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         .HasMaxLength(60)
                         .HasColumnType("character varying(60)")
                         .HasColumnName("codigo")
-                        .HasComment("Códigos: BANCA_ANALISE_DOCUMENTAL, BANCA_ENTREVISTA, BANCA_CORRECAO_REDACOES, BANCA_ANALISE_RECURSOS, BANCA_HETEROIDENTIFICACAO, BANCA_BIOPSICOSSOCIAL, BANCA_HOMOLOGACAO_INSCRICOES, BANCA_IMPORTACAO_NOTAS_INEP, BANCA_IMPORTACAO_CANDIDATOS, BANCA_ANALISE_RECURSOS_SEGUNDA_INSTANCIA.");
+                        .HasComment("Códigos: BANCA_ANALISE_DOCUMENTAL, BANCA_ENTREVISTA, BANCA_CORRECAO_REDACOES, BANCA_ANALISE_RECURSOS, BANCA_HETEROIDENTIFICACAO, BANCA_BIOPSICOSSOCIAL, BANCA_HOMOLOGACAO_INSCRICOES, BANCA_IMPORTACAO_NOTAS_INEP, BANCA_IMPORTACAO_CANDIDATOS, BANCA_ANALISE_RECURSOS_SEGUNDA_INSTANCIA, BANCA_PRE_ANALISE_DOCUMENTAL.");
 
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("timestamp with time zone")
@@ -8737,11 +8737,15 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
 
                     b.ToTable("tipos_de_banca", "configuracao", t =>
                         {
-                            t.HasCheckConstraint("ck_tipos_de_banca_codigo_canonico", "codigo IN ('BANCA_ANALISE_DOCUMENTAL', 'BANCA_ENTREVISTA', 'BANCA_CORRECAO_REDACOES', 'BANCA_ANALISE_RECURSOS', 'BANCA_HETEROIDENTIFICACAO', 'BANCA_BIOPSICOSSOCIAL', 'BANCA_HOMOLOGACAO_INSCRICOES', 'BANCA_IMPORTACAO_NOTAS_INEP', 'BANCA_IMPORTACAO_CANDIDATOS', 'BANCA_ANALISE_RECURSOS_SEGUNDA_INSTANCIA')");
+                            t.HasComment("Tipos de banca disponíveis e suas atribuições no processo seletivo.");
+
+                            t.HasCheckConstraint("ck_tipos_de_banca_codigo_canonico", "codigo IN ('BANCA_ANALISE_DOCUMENTAL', 'BANCA_ENTREVISTA', 'BANCA_CORRECAO_REDACOES', 'BANCA_ANALISE_RECURSOS', 'BANCA_HETEROIDENTIFICACAO', 'BANCA_BIOPSICOSSOCIAL', 'BANCA_HOMOLOGACAO_INSCRICOES', 'BANCA_IMPORTACAO_NOTAS_INEP', 'BANCA_IMPORTACAO_CANDIDATOS', 'BANCA_ANALISE_RECURSOS_SEGUNDA_INSTANCIA', 'BANCA_PRE_ANALISE_DOCUMENTAL')");
+
+                            t.HasCheckConstraint("ck_tipos_de_banca_conferencia_sem_decisoes_e_marcas", "papel <> 'CONFERE_E_PEDE_REENVIO' OR (cardinality(tipos_de_decisao_julgados) = 0 AND NOT exige_duas_ou_mais_bancas AND NOT encerra_recurso_na_primeira_instancia)");
 
                             t.HasCheckConstraint("ck_tipos_de_banca_decisoes", "tipos_de_decisao_julgados <@ ARRAY['ISENCAO_DA_TAXA', 'HOMOLOGACAO_DAS_INSCRICOES', 'ANALISE_DOCUMENTAL', 'HETEROIDENTIFICACAO', 'AVALIACAO_BIOPSICOSSOCIAL', 'CLASSIFICACAO', 'GABARITO_DA_PROVA', 'NOTA_DA_ETAPA']::text[]");
 
-                            t.HasCheckConstraint("ck_tipos_de_banca_papel", "papel IN ('AVALIA_O_MERITO', 'JULGA_A_PRIMEIRA_INSTANCIA', 'IMPORTA_AS_NOTAS_DO_INEP', 'IMPORTA_CANDIDATOS', 'JULGA_A_SEGUNDA_INSTANCIA')");
+                            t.HasCheckConstraint("ck_tipos_de_banca_papel", "papel IN ('AVALIA_O_MERITO', 'JULGA_A_PRIMEIRA_INSTANCIA', 'IMPORTA_AS_NOTAS_DO_INEP', 'IMPORTA_CANDIDATOS', 'JULGA_A_SEGUNDA_INSTANCIA', 'CONFERE_E_PEDE_REENVIO')");
                         });
                 });
 
@@ -10366,6 +10370,11 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("id");
 
+                    b.Property<bool>("AdmiteConferencia")
+                        .HasColumnType("boolean")
+                        .HasColumnName("admite_conferencia")
+                        .HasComment("Indica se o tipo admite etapas de conferência.");
+
                     b.Property<bool>("AdmiteEliminacao")
                         .HasColumnType("boolean")
                         .HasColumnName("admite_eliminacao");
@@ -10445,7 +10454,9 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
 
                     b.ToTable("tipos_etapa", "configuracao", t =>
                         {
-                            t.HasCheckConstraint("ck_tipos_etapa_carater_admitido", "admite_pontuacao OR admite_eliminacao");
+                            t.HasComment("Tipos de etapa disponíveis e as atividades que cada tipo permite.");
+
+                            t.HasCheckConstraint("ck_tipos_etapa_carater_admitido", "admite_pontuacao OR admite_eliminacao OR admite_conferencia");
 
                             t.HasCheckConstraint("ck_tipos_etapa_codigo_formato", "codigo ~ '^[A-Z][A-Z0-9]*(_[A-Z0-9]+)*$'");
 
@@ -13197,6 +13208,17 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         .HasColumnName("processo_seletivo_id")
                         .HasComment("Processo seletivo ao qual a banca pertence.");
 
+                    b.Property<string>("TipoDocumentoDoTermoCodigo")
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("tipo_documento_do_termo_codigo")
+                        .HasComment("Código do tipo de documento do termo da banca.");
+
+                    b.Property<Guid?>("TipoDocumentoDoTermoOrigemId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tipo_documento_do_termo_origem_id")
+                        .HasComment("Identificador de origem do tipo de documento do termo da banca.");
+
                     b.Property<DateTimeOffset?>("UpdatedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("updated_at")
@@ -13205,12 +13227,113 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                     b.HasKey("Id")
                         .HasName("pk_bancas_da_etapa");
 
+                    b.HasIndex("TipoDocumentoDoTermoOrigemId")
+                        .HasDatabaseName("ix_bancas_da_etapa_tipo_documento_do_termo_origem_id");
+
                     b.HasIndex("EtapaProcessoId", "ProcessoSeletivoId")
                         .HasDatabaseName("ix_bancas_da_etapa_etapa_processo_id_processo_seletivo_id");
 
                     b.ToTable("bancas_da_etapa", "selecao", t =>
                         {
+                            t.HasComment("Bancas responsáveis por atividades de uma etapa do processo seletivo.");
+
+                            t.HasCheckConstraint("ck_bancas_da_etapa_composicao_de_integrantes", "regra_deliberacao_modo IS NULL OR ((regra_deliberacao_integrantes IS NOT NULL AND minimo_de_integrantes IS NULL AND maximo_de_integrantes IS NULL) OR (regra_deliberacao_integrantes IS NULL AND minimo_de_integrantes IS NOT NULL AND maximo_de_integrantes IS NOT NULL))");
+
                             t.HasCheckConstraint("ck_bancas_da_etapa_consequencia_da_ausencia", "consequencia_da_ausencia IS NULL OR consequencia_da_ausencia IN ('ELIMINA_DO_PROCESSO', 'RETIRA_A_MODALIDADE', 'RETIRA_O_ACRESCIMO', 'SEM_EFEITO_NO_RESULTADO')");
+
+                            t.HasCheckConstraint("ck_bancas_da_etapa_faixa_sem_votacao", "regra_deliberacao_modo IS NULL OR minimo_de_integrantes IS NULL OR (regra_deliberacao_modo = 'ATO_INDIVIDUAL' AND regra_deliberacao_quorum IS NULL AND regra_deliberacao_criterio IS NULL AND regra_deliberacao_desempate IS NULL AND regra_deliberacao_encerramento IS NULL AND regra_deliberacao_sem_unanimidade IS NULL)");
+
+                            t.HasCheckConstraint("ck_bancas_da_etapa_forma_da_sessao", "((forma_da_sessao IS NULL AND local_da_sessao IS NULL AND endereco_institucional_da_sessao IS NULL) OR (forma_da_sessao = 'PRESENCIAL' AND local_da_sessao IS NOT NULL AND length(btrim(local_da_sessao)) > 0 AND endereco_institucional_da_sessao IS NULL) OR (forma_da_sessao = 'VIDEOCONFERENCIA' AND local_da_sessao IS NULL AND lower(btrim(endereco_institucional_da_sessao)) LIKE 'https://_%')) IS TRUE");
+
+                            t.HasCheckConstraint("ck_bancas_da_etapa_forma_de_atribuicao", "forma_de_atribuicao IS NULL OR forma_de_atribuicao IN ('AUTOMATICA', 'MANUAL', 'ESCOLHA_DO_AVALIADOR')");
+
+                            t.HasCheckConstraint("ck_bancas_da_etapa_limite_de_cadastros_por_avaliador", "limite_de_cadastros_por_avaliador IS NULL OR limite_de_cadastros_por_avaliador > 0");
+
+                            t.HasCheckConstraint("ck_bancas_da_etapa_limites_de_integrantes", "regra_deliberacao_modo IS NULL OR minimo_de_integrantes IS NULL OR (minimo_de_integrantes >= 1 AND maximo_de_integrantes >= minimo_de_integrantes)");
+
+                            t.HasCheckConstraint("ck_bancas_da_etapa_tipo_documento_do_termo", "(tipo_documento_do_termo_codigo IS NULL AND tipo_documento_do_termo_origem_id IS NULL) OR (tipo_documento_do_termo_codigo IS NOT NULL AND tipo_documento_do_termo_origem_id IS NOT NULL)");
+                        });
+                });
+
+            modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.BancaDaPublicacaoDaEtapa", b =>
+                {
+                    b.Property<Guid>("PublicacaoPrevistaId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("publicacao_prevista_id")
+                        .HasComment("Identificador da publicação prevista.");
+
+                    b.Property<string>("Chave")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("banca_chave")
+                        .HasComment("Nome-chave da banca que publica, escrito no documento de configuração; identifica a linha na lista.");
+
+                    b.Property<Guid?>("BancaId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("banca_id")
+                        .HasComment("Banca que publica, quando cadastrada no processo; vazio quando a banca foi retirada.");
+
+                    b.Property<int>("Posicao")
+                        .HasColumnType("integer")
+                        .HasColumnName("posicao")
+                        .HasComment("Posição da banca na lista das que publicam, começando em 1.");
+
+                    b.HasKey("PublicacaoPrevistaId", "Chave")
+                        .HasName("pk_bancas_da_publicacao_da_etapa");
+
+                    b.HasIndex("BancaId")
+                        .HasDatabaseName("ix_bancas_da_publicacao_da_etapa_banca");
+
+                    b.HasIndex("PublicacaoPrevistaId", "BancaId")
+                        .IsUnique()
+                        .HasDatabaseName("ux_bancas_da_publicacao_da_etapa_banca");
+
+                    b.ToTable("bancas_da_publicacao_da_etapa", "selecao", t =>
+                        {
+                            t.HasComment("Bancas que publicam um item previsto da etapa, na ordem da lista.");
+
+                            t.HasCheckConstraint("ck_bancas_da_publicacao_da_etapa_posicao", "posicao >= 1");
+                        });
+                });
+
+            modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.BancaDaPublicacaoDaFase", b =>
+                {
+                    b.Property<Guid>("PublicacaoPrevistaId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("publicacao_prevista_id")
+                        .HasComment("Identificador da publicação prevista.");
+
+                    b.Property<string>("Chave")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("banca_chave")
+                        .HasComment("Nome-chave da banca que publica, escrito no documento de configuração; identifica a linha na lista.");
+
+                    b.Property<Guid?>("BancaId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("banca_id")
+                        .HasComment("Banca que publica, quando cadastrada no processo; vazio quando a banca foi retirada.");
+
+                    b.Property<int>("Posicao")
+                        .HasColumnType("integer")
+                        .HasColumnName("posicao")
+                        .HasComment("Posição da banca na lista das que publicam, começando em 1.");
+
+                    b.HasKey("PublicacaoPrevistaId", "Chave")
+                        .HasName("pk_bancas_da_publicacao_da_fase");
+
+                    b.HasIndex("BancaId")
+                        .HasDatabaseName("ix_bancas_da_publicacao_da_fase_banca");
+
+                    b.HasIndex("PublicacaoPrevistaId", "BancaId")
+                        .IsUnique()
+                        .HasDatabaseName("ux_bancas_da_publicacao_da_fase_banca");
+
+                    b.ToTable("bancas_da_publicacao_da_fase", "selecao", t =>
+                        {
+                            t.HasComment("Bancas que publicam um item previsto da fase, na ordem da lista.");
+
+                            t.HasCheckConstraint("ck_bancas_da_publicacao_da_fase_posicao", "posicao >= 1");
                         });
                 });
 
@@ -13263,6 +13386,17 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         .HasColumnName("processo_seletivo_id")
                         .HasComment("Processo seletivo ao qual a banca pertence.");
 
+                    b.Property<string>("TipoDocumentoDoTermoCodigo")
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("tipo_documento_do_termo_codigo")
+                        .HasComment("Código do tipo de documento do termo da banca.");
+
+                    b.Property<Guid?>("TipoDocumentoDoTermoOrigemId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tipo_documento_do_termo_origem_id")
+                        .HasComment("Identificador de origem do tipo de documento do termo da banca.");
+
                     b.Property<DateTimeOffset?>("UpdatedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("updated_at")
@@ -13271,12 +13405,31 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                     b.HasKey("Id")
                         .HasName("pk_bancas_requeridas");
 
+                    b.HasIndex("TipoDocumentoDoTermoOrigemId")
+                        .HasDatabaseName("ix_bancas_requeridas_tipo_documento_do_termo_origem_id");
+
                     b.HasIndex("FaseCronogramaId", "ProcessoSeletivoId")
                         .HasDatabaseName("ix_bancas_requeridas_fase_cronograma_id_processo_seletivo_id");
 
                     b.ToTable("bancas_requeridas", "selecao", t =>
                         {
+                            t.HasComment("Bancas responsáveis por atividades de uma fase do processo seletivo.");
+
+                            t.HasCheckConstraint("ck_bancas_requeridas_composicao_de_integrantes", "regra_deliberacao_modo IS NULL OR ((regra_deliberacao_integrantes IS NOT NULL AND minimo_de_integrantes IS NULL AND maximo_de_integrantes IS NULL) OR (regra_deliberacao_integrantes IS NULL AND minimo_de_integrantes IS NOT NULL AND maximo_de_integrantes IS NOT NULL))");
+
                             t.HasCheckConstraint("ck_bancas_requeridas_consequencia_da_ausencia", "consequencia_da_ausencia IS NULL OR consequencia_da_ausencia IN ('ELIMINA_DO_PROCESSO', 'RETIRA_A_MODALIDADE', 'RETIRA_O_ACRESCIMO', 'SEM_EFEITO_NO_RESULTADO')");
+
+                            t.HasCheckConstraint("ck_bancas_requeridas_faixa_sem_votacao", "regra_deliberacao_modo IS NULL OR minimo_de_integrantes IS NULL OR (regra_deliberacao_modo = 'ATO_INDIVIDUAL' AND regra_deliberacao_quorum IS NULL AND regra_deliberacao_criterio IS NULL AND regra_deliberacao_desempate IS NULL AND regra_deliberacao_encerramento IS NULL AND regra_deliberacao_sem_unanimidade IS NULL)");
+
+                            t.HasCheckConstraint("ck_bancas_requeridas_forma_da_sessao", "((forma_da_sessao IS NULL AND local_da_sessao IS NULL AND endereco_institucional_da_sessao IS NULL) OR (forma_da_sessao = 'PRESENCIAL' AND local_da_sessao IS NOT NULL AND length(btrim(local_da_sessao)) > 0 AND endereco_institucional_da_sessao IS NULL) OR (forma_da_sessao = 'VIDEOCONFERENCIA' AND local_da_sessao IS NULL AND lower(btrim(endereco_institucional_da_sessao)) LIKE 'https://_%')) IS TRUE");
+
+                            t.HasCheckConstraint("ck_bancas_requeridas_forma_de_atribuicao", "forma_de_atribuicao IS NULL OR forma_de_atribuicao IN ('AUTOMATICA', 'MANUAL', 'ESCOLHA_DO_AVALIADOR')");
+
+                            t.HasCheckConstraint("ck_bancas_requeridas_limite_de_cadastros_por_avaliador", "limite_de_cadastros_por_avaliador IS NULL OR limite_de_cadastros_por_avaliador > 0");
+
+                            t.HasCheckConstraint("ck_bancas_requeridas_limites_de_integrantes", "regra_deliberacao_modo IS NULL OR minimo_de_integrantes IS NULL OR (minimo_de_integrantes >= 1 AND maximo_de_integrantes >= minimo_de_integrantes)");
+
+                            t.HasCheckConstraint("ck_bancas_requeridas_tipo_documento_do_termo", "(tipo_documento_do_termo_codigo IS NULL AND tipo_documento_do_termo_origem_id IS NULL) OR (tipo_documento_do_termo_codigo IS NOT NULL AND tipo_documento_do_termo_origem_id IS NOT NULL)");
                         });
                 });
 
@@ -14908,7 +15061,7 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         .HasMaxLength(40)
                         .HasColumnType("character varying(40)")
                         .HasColumnName("carater")
-                        .HasComment("Finalidade da etapa na avaliação: classificatoria, eliminatoria ou ambas. Códigos: CLASSIFICATORIA, ELIMINATORIA, AMBAS.");
+                        .HasComment("Finalidade da etapa: classificatória, eliminatória, ambas ou conferência. Códigos: CLASSIFICATORIA, ELIMINATORIA, AMBAS, CONFERENCIA.");
 
                     b.Property<string>("Chave")
                         .IsRequired()
@@ -14922,11 +15075,29 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         .HasColumnName("created_at")
                         .HasComment("Data e hora de criação do registro.");
 
+                    b.Property<string>("EtapaDePreAnaliseChave")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("etapa_de_pre_analise_chave")
+                        .HasComment("Nome-chave da etapa de conferência anterior a esta análise documental.");
+
+                    b.Property<string>("EtapaProdutoraChave")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("etapa_produtora_chave")
+                        .HasComment("Nome-chave da etapa de onde vêm os dados conferidos pela etapa; não é usado junto com uma fase de origem.");
+
                     b.Property<string>("FaseCodigo")
                         .HasMaxLength(60)
                         .HasColumnType("character varying(60)")
                         .HasColumnName("fase_codigo")
                         .HasComment("Código da fase do cronograma em que a etapa acontece.");
+
+                    b.Property<string>("FaseProdutoraChave")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("fase_produtora_chave")
+                        .HasComment("Nome-chave da fase de onde vêm os dados conferidos pela etapa; não é usado junto com uma etapa de origem.");
 
                     b.Property<DateTimeOffset?>("Fim")
                         .HasColumnType("timestamp with time zone")
@@ -14985,6 +15156,12 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         .HasColumnName("processo_seletivo_id")
                         .HasComment("Processo seletivo ao qual a etapa pertence.");
 
+                    b.Property<string>("RegraDeDivisaoDeVotos")
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)")
+                        .HasColumnName("regra_de_divisao_de_votos")
+                        .HasComment("Como a etapa resolve a divisão de votos; ausente conserva o comportamento anterior. Código: RESULTADO_FAVORAVEL_A_PESSOA_CANDIDATA.");
+
                     b.Property<DateTimeOffset?>("UpdatedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("updated_at")
@@ -15015,7 +15192,11 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         {
                             t.HasComment("Etapas de avaliação e suas definições em cada processo seletivo.");
 
-                            t.HasCheckConstraint("ck_etapas_processo_carater_valido", "carater IN ('CLASSIFICATORIA', 'ELIMINATORIA', 'AMBAS')");
+                            t.HasCheckConstraint("ck_etapas_processo_carater_valido", "carater IN ('CLASSIFICATORIA', 'ELIMINATORIA', 'AMBAS', 'CONFERENCIA')");
+
+                            t.HasCheckConstraint("ck_etapas_processo_conferencia_admitida_pelo_tipo", "carater <> 'CONFERENCIA' OR tipo_etapa_admite_conferencia = true");
+
+                            t.HasCheckConstraint("ck_etapas_processo_conferencia_sem_peso_nota_e_periodo", "carater <> 'CONFERENCIA' OR (peso IS NULL AND nota_minima IS NULL AND inicio IS NULL AND fim IS NULL)");
 
                             t.HasCheckConstraint("ck_etapas_processo_forma_de_avaliacao_valida", "forma_de_avaliacao IS NULL OR forma_de_avaliacao IN ('OBJETIVA', 'HUMANA')");
 
@@ -15029,7 +15210,11 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
 
                             t.HasCheckConstraint("ck_etapas_processo_peso_positivo", "peso IS NULL OR peso > 0");
 
+                            t.HasCheckConstraint("ck_etapas_processo_regra_de_divisao_de_votos_valida", "regra_de_divisao_de_votos IS NULL OR regra_de_divisao_de_votos IN ('RESULTADO_FAVORAVEL_A_PESSOA_CANDIDATA')");
+
                             t.HasCheckConstraint("ck_etapas_processo_tipo_etapa_codigo_formato", "tipo_etapa_codigo ~ '^[A-Z][A-Z0-9]*(_[A-Z0-9]+)*$'");
+
+                            t.HasCheckConstraint("ck_etapas_processo_uma_so_produtora_de_dados", "fase_produtora_chave IS NULL OR etapa_produtora_chave IS NULL");
                         });
                 });
 
@@ -15201,6 +15386,12 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at")
                         .HasComment("Data e hora de criação do registro.");
+
+                    b.Property<string>("EtapaProdutoraChave")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("etapa_produtora_chave")
+                        .HasComment("Nome-chave da etapa em que são produzidos os dados do formulário.");
 
                     b.Property<Guid?>("FaseId")
                         .HasColumnType("uuid")
@@ -15721,6 +15912,11 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         .HasColumnType("character varying(64)")
                         .HasColumnName("chave_local")
                         .HasComment("Código da banca dentro do processo seletivo, escrito por quem configura.");
+
+                    b.Property<bool>("FiltroDeModalidadesDeclarado")
+                        .HasColumnType("boolean")
+                        .HasColumnName("filtro_de_modalidades_declarado")
+                        .HasComment("Indica se a banca declarou as modalidades da convocação que atende; sem declaração, atende todas, e declarada sem modalidades não atende nenhuma.");
 
                     b.Property<string>("Lugar")
                         .IsRequired()
@@ -16981,6 +17177,17 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         .HasColumnName("ato_codigo")
                         .HasComment("Código do ato previsto para publicação.");
 
+                    b.Property<string>("BancaResponsavelChave")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("banca_responsavel_chave")
+                        .HasComment("Nome-chave da banca responsável, escrito no documento de configuração.");
+
+                    b.Property<Guid?>("BancaResponsavelId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("banca_responsavel_id")
+                        .HasComment("Banca responsável pela publicação, quando cadastrada no processo.");
+
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at")
@@ -17005,6 +17212,9 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                     b.HasKey("Id")
                         .HasName("pk_publicacoes_previstas_da_etapa");
 
+                    b.HasIndex("BancaResponsavelId")
+                        .HasDatabaseName("ix_publicacoes_previstas_da_etapa_banca_responsavel");
+
                     b.HasIndex("EtapaProcessoId", "AtoCodigo", "Papel")
                         .IsUnique()
                         .HasDatabaseName("ux_publicacoes_previstas_da_etapa_ato");
@@ -17014,6 +17224,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                     b.ToTable("publicacoes_previstas_da_etapa", "selecao", t =>
                         {
                             t.HasComment("Publicações previstas para uma etapa de avaliação.");
+
+                            t.HasCheckConstraint("ck_publicacoes_previstas_da_etapa_banca_resolvida", "banca_responsavel_id IS NULL OR banca_responsavel_chave IS NOT NULL");
 
                             t.HasCheckConstraint("ck_publicacoes_previstas_da_etapa_papel", "papel IS NULL OR papel IN ('PRELIMINAR', 'DEFINITIVO')");
                         });
@@ -17032,6 +17244,17 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         .HasColumnType("character varying(60)")
                         .HasColumnName("ato_codigo")
                         .HasComment("Código do ato previsto para publicação.");
+
+                    b.Property<string>("BancaResponsavelChave")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("banca_responsavel_chave")
+                        .HasComment("Nome-chave da banca responsável, escrito no documento de configuração.");
+
+                    b.Property<Guid?>("BancaResponsavelId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("banca_responsavel_id")
+                        .HasComment("Banca responsável pela publicação, quando cadastrada no processo.");
 
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("timestamp with time zone")
@@ -17057,6 +17280,9 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                     b.HasKey("Id")
                         .HasName("pk_publicacoes_previstas_da_fase");
 
+                    b.HasIndex("BancaResponsavelId")
+                        .HasDatabaseName("ix_publicacoes_previstas_da_fase_banca_responsavel");
+
                     b.HasIndex("FaseCronogramaId", "AtoCodigo", "Papel")
                         .IsUnique()
                         .HasDatabaseName("ux_publicacoes_previstas_da_fase_ato");
@@ -17066,6 +17292,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                     b.ToTable("publicacoes_previstas_da_fase", "selecao", t =>
                         {
                             t.HasComment("Publicações previstas para uma fase do cronograma.");
+
+                            t.HasCheckConstraint("ck_publicacoes_previstas_da_fase_banca_resolvida", "banca_responsavel_id IS NULL OR banca_responsavel_chave IS NOT NULL");
 
                             t.HasCheckConstraint("ck_publicacoes_previstas_da_fase_papel", "papel IS NULL OR papel IN ('PRELIMINAR', 'DEFINITIVO')");
                         });
@@ -17167,6 +17395,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                             t.HasComment("Configurações dos recursos de uma etapa de avaliação.");
 
                             t.HasCheckConstraint("ck_recursos_configurados_da_etapa_efeito_suspensivo", "efeito_suspensivo IN ('PARA_TODOS_OS_RECURSOS', 'SEM_EFEITO_SUSPENSIVO', 'UNIDADE_DECIDE_EM_CADA_RECURSO')");
+
+                            t.HasCheckConstraint("ck_recursos_configurados_da_etapa_forma_de_abertura_do_recurso", "forma_de_abertura_do_recurso IS NULL OR forma_de_abertura_do_recurso IN ('RESULTADO_PRELIMINAR_CONSOLIDADO')");
 
                             t.HasCheckConstraint("ck_recursos_configurados_da_etapa_formulario_codigo_formato", "formulario_codigo ~ '^[A-Z][A-Z0-9]*(_[A-Z0-9]+)*$'");
 
@@ -17979,6 +18209,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                             t.HasComment("Configuração dos recursos de uma fase do cronograma.");
 
                             t.HasCheckConstraint("ck_recursos_configurados_da_fase_efeito_suspensivo", "efeito_suspensivo IN ('PARA_TODOS_OS_RECURSOS', 'SEM_EFEITO_SUSPENSIVO', 'UNIDADE_DECIDE_EM_CADA_RECURSO')");
+
+                            t.HasCheckConstraint("ck_recursos_configurados_da_fase_forma_de_abertura_do_recurso", "forma_de_abertura_do_recurso IS NULL OR forma_de_abertura_do_recurso IN ('RESULTADO_PRELIMINAR_CONSOLIDADO')");
 
                             t.HasCheckConstraint("ck_recursos_configurados_da_fase_formulario_codigo_formato", "formulario_codigo ~ '^[A-Z][A-Z0-9]*(_[A-Z0-9]+)*$'");
 
@@ -21181,7 +21413,7 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                                 .HasMaxLength(60)
                                 .HasColumnType("character varying(60)")
                                 .HasColumnName("papel")
-                                .HasComment("Códigos: AVALIA_O_MERITO, JULGA_A_PRIMEIRA_INSTANCIA, IMPORTA_AS_NOTAS_DO_INEP, IMPORTA_CANDIDATOS, JULGA_A_SEGUNDA_INSTANCIA.");
+                                .HasComment("Códigos: AVALIA_O_MERITO, JULGA_A_PRIMEIRA_INSTANCIA, IMPORTA_AS_NOTAS_DO_INEP, IMPORTA_CANDIDATOS, JULGA_A_SEGUNDA_INSTANCIA, CONFERE_E_PEDE_REENVIO.");
 
                             b1.PrimitiveCollection<string[]>("_tiposDeDecisaoJulgados")
                                 .IsRequired()
@@ -22863,6 +23095,51 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         .IsRequired()
                         .HasConstraintName("fk_bancas_da_etapa_etapa");
 
+                    b.OwnsOne("Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Bancas.DistribuicaoDosCadastrosDaBanca", "Distribuicao", b1 =>
+                        {
+                            b1.Property<Guid>("BancaDaEtapaId")
+                                .HasColumnType("uuid")
+                                .HasColumnName("id");
+
+                            b1.Property<string>("FormaDeAtribuicaoAosAvaliadores")
+                                .HasColumnType("text")
+                                .HasColumnName("forma_de_atribuicao")
+                                .HasComment("Forma de atribuição dos cadastros aos avaliadores da banca. Códigos: AUTOMATICA, MANUAL, ESCOLHA_DO_AVALIADOR.");
+
+                            b1.Property<int?>("LimiteDeCadastrosPorAvaliador")
+                                .HasColumnType("integer")
+                                .HasColumnName("limite_de_cadastros_por_avaliador")
+                                .HasComment("Limite de cadastros por avaliador da banca.");
+
+                            b1.HasKey("BancaDaEtapaId");
+
+                            b1.ToTable("bancas_da_etapa", "selecao");
+
+                            b1.WithOwner()
+                                .HasForeignKey("BancaDaEtapaId")
+                                .HasConstraintName("fk_bancas_da_etapa_bancas_da_etapa_id");
+                        });
+
+                    b.OwnsOne("Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Bancas.LiberacaoDaDeclaracaoDeParticipacao", "Liberacao", b1 =>
+                        {
+                            b1.Property<Guid>("BancaDaEtapaId")
+                                .HasColumnType("uuid")
+                                .HasColumnName("id");
+
+                            b1.Property<DateTimeOffset>("Data")
+                                .HasColumnType("timestamp with time zone")
+                                .HasColumnName("data_de_liberacao_da_declaracao")
+                                .HasComment("Data e hora em que a declaração de participação fica disponível.");
+
+                            b1.HasKey("BancaDaEtapaId");
+
+                            b1.ToTable("bancas_da_etapa", "selecao");
+
+                            b1.WithOwner()
+                                .HasForeignKey("BancaDaEtapaId")
+                                .HasConstraintName("fk_bancas_da_etapa_bancas_da_etapa_id");
+                        });
+
                     b.OwnsOne("Unifesspa.UniPlus.Selecao.Domain.ValueObjects.RegraDeDeliberacao", "RegraDeDeliberacao", b1 =>
                         {
                             b1.Property<Guid>("BancaDaEtapaId")
@@ -22884,7 +23161,7 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                                 .HasColumnName("regra_deliberacao_encerramento")
                                 .HasComment("Regra de encerramento da deliberação. Códigos: TODOS_OS_TITULARES, PRESIDENCIA_NO_QUORUM.");
 
-                            b1.Property<int>("Integrantes")
+                            b1.Property<int?>("Integrantes")
                                 .HasColumnType("integer")
                                 .HasColumnName("regra_deliberacao_integrantes")
                                 .HasComment("Quantidade de integrantes da banca.");
@@ -22910,6 +23187,72 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                                 .HasColumnName("regra_deliberacao_suplentes")
                                 .HasComment("Quantidade de suplentes da banca.");
 
+                            b1.Property<bool?>("TemVicePresidente")
+                                .HasColumnType("boolean")
+                                .HasColumnName("tem_vice_presidente")
+                                .HasComment("Indica se a banca tem vice-presidente.");
+
+                            b1.HasKey("BancaDaEtapaId");
+
+                            b1.ToTable("bancas_da_etapa", "selecao");
+
+                            b1.WithOwner()
+                                .HasForeignKey("BancaDaEtapaId")
+                                .HasConstraintName("fk_bancas_da_etapa_bancas_da_etapa_id");
+
+                            b1.OwnsOne("Unifesspa.UniPlus.Selecao.Domain.ValueObjects.FaixaDeIntegrantes", "FaixaDeIntegrantes", b2 =>
+                                {
+                                    b2.Property<Guid>("RegraDeDeliberacaoBancaDaEtapaId")
+                                        .HasColumnType("uuid")
+                                        .HasColumnName("id");
+
+                                    b2.Property<int>("Maximo")
+                                        .HasColumnType("integer")
+                                        .HasColumnName("maximo_de_integrantes")
+                                        .HasComment("Quantidade máxima de integrantes da banca.");
+
+                                    b2.Property<int>("Minimo")
+                                        .HasColumnType("integer")
+                                        .HasColumnName("minimo_de_integrantes")
+                                        .HasComment("Quantidade mínima de integrantes da banca.");
+
+                                    b2.HasKey("RegraDeDeliberacaoBancaDaEtapaId");
+
+                                    b2.ToTable("bancas_da_etapa", "selecao");
+
+                                    b2.WithOwner()
+                                        .HasForeignKey("RegraDeDeliberacaoBancaDaEtapaId")
+                                        .HasConstraintName("fk_bancas_da_etapa_bancas_da_etapa_id");
+                                });
+
+                            b1.Navigation("FaixaDeIntegrantes");
+                        });
+
+                    b.OwnsOne("Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Bancas.SessaoDaBanca", "Sessao", b1 =>
+                        {
+                            b1.Property<Guid>("BancaDaEtapaId")
+                                .HasColumnType("uuid")
+                                .HasColumnName("id");
+
+                            b1.Property<string>("EnderecoInstitucional")
+                                .HasMaxLength(2048)
+                                .HasColumnType("character varying(2048)")
+                                .HasColumnName("endereco_institucional_da_sessao")
+                                .HasComment("Endereço institucional da videoconferência da banca.");
+
+                            b1.Property<string>("Forma")
+                                .IsRequired()
+                                .HasMaxLength(16)
+                                .HasColumnType("character varying(16)")
+                                .HasColumnName("forma_da_sessao")
+                                .HasComment("Forma declarada para a sessão da banca.");
+
+                            b1.Property<string>("Local")
+                                .HasMaxLength(300)
+                                .HasColumnType("character varying(300)")
+                                .HasColumnName("local_da_sessao")
+                                .HasComment("Local da sessão presencial da banca.");
+
                             b1.HasKey("BancaDaEtapaId");
 
                             b1.ToTable("bancas_da_etapa", "selecao");
@@ -22930,7 +23273,7 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                                 .HasMaxLength(60)
                                 .HasColumnType("character varying(60)")
                                 .HasColumnName("codigo")
-                                .HasComment("Código do tipo de banca copiado do cadastro. Códigos: BANCA_ANALISE_DOCUMENTAL, BANCA_ENTREVISTA, BANCA_CORRECAO_REDACOES, BANCA_ANALISE_RECURSOS, BANCA_HETEROIDENTIFICACAO, BANCA_BIOPSICOSSOCIAL, BANCA_HOMOLOGACAO_INSCRICOES, BANCA_IMPORTACAO_NOTAS_INEP, BANCA_IMPORTACAO_CANDIDATOS, BANCA_ANALISE_RECURSOS_SEGUNDA_INSTANCIA.");
+                                .HasComment("Código do tipo de banca copiado do cadastro. Códigos: BANCA_ANALISE_DOCUMENTAL, BANCA_ENTREVISTA, BANCA_CORRECAO_REDACOES, BANCA_ANALISE_RECURSOS, BANCA_HETEROIDENTIFICACAO, BANCA_BIOPSICOSSOCIAL, BANCA_HOMOLOGACAO_INSCRICOES, BANCA_IMPORTACAO_NOTAS_INEP, BANCA_IMPORTACAO_CANDIDATOS, BANCA_ANALISE_RECURSOS_SEGUNDA_INSTANCIA, BANCA_PRE_ANALISE_DOCUMENTAL.");
 
                             b1.Property<bool>("EncerraRecursoNaPrimeiraInstancia")
                                 .HasColumnType("boolean")
@@ -22959,7 +23302,7 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                                 .HasMaxLength(60)
                                 .HasColumnType("character varying(60)")
                                 .HasColumnName("papel")
-                                .HasComment("Papel do tipo de banca copiado do cadastro. Códigos: AVALIA_O_MERITO, JULGA_A_PRIMEIRA_INSTANCIA, IMPORTA_AS_NOTAS_DO_INEP, IMPORTA_CANDIDATOS, JULGA_A_SEGUNDA_INSTANCIA.");
+                                .HasComment("Papel do tipo de banca copiado do cadastro. Códigos: AVALIA_O_MERITO, JULGA_A_PRIMEIRA_INSTANCIA, IMPORTA_AS_NOTAS_DO_INEP, IMPORTA_CANDIDATOS, JULGA_A_SEGUNDA_INSTANCIA, CONFERE_E_PEDE_REENVIO.");
 
                             b1.PrimitiveCollection<string[]>("_tiposDeDecisaoJulgados")
                                 .IsRequired()
@@ -22978,10 +23321,49 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                                 .HasConstraintName("fk_bancas_da_etapa_bancas_da_etapa_id");
                         });
 
+                    b.Navigation("Distribuicao")
+                        .IsRequired();
+
+                    b.Navigation("Liberacao");
+
                     b.Navigation("RegraDeDeliberacao");
+
+                    b.Navigation("Sessao");
 
                     b.Navigation("Tipo")
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.BancaDaPublicacaoDaEtapa", b =>
+                {
+                    b.HasOne("Unifesspa.UniPlus.Selecao.Domain.Entities.IdentidadeDaBanca", null)
+                        .WithMany()
+                        .HasForeignKey("BancaId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_bancas_da_publicacao_da_etapa_banca");
+
+                    b.HasOne("Unifesspa.UniPlus.Selecao.Domain.Entities.ProdutoDaEtapa", null)
+                        .WithMany("BancasQuePublicam")
+                        .HasForeignKey("PublicacaoPrevistaId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_bancas_da_publicacao_da_etapa_publicacao");
+                });
+
+            modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.BancaDaPublicacaoDaFase", b =>
+                {
+                    b.HasOne("Unifesspa.UniPlus.Selecao.Domain.Entities.IdentidadeDaBanca", null)
+                        .WithMany()
+                        .HasForeignKey("BancaId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_bancas_da_publicacao_da_fase_banca");
+
+                    b.HasOne("Unifesspa.UniPlus.Selecao.Domain.Entities.ProdutoDaFase", null)
+                        .WithMany("BancasQuePublicam")
+                        .HasForeignKey("PublicacaoPrevistaId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_bancas_da_publicacao_da_fase_publicacao");
                 });
 
             modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.BancaRequerida", b =>
@@ -22994,6 +23376,51 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         .IsRequired()
                         .HasConstraintName("fk_bancas_requeridas_fase");
 
+                    b.OwnsOne("Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Bancas.DistribuicaoDosCadastrosDaBanca", "Distribuicao", b1 =>
+                        {
+                            b1.Property<Guid>("BancaRequeridaId")
+                                .HasColumnType("uuid")
+                                .HasColumnName("id");
+
+                            b1.Property<string>("FormaDeAtribuicaoAosAvaliadores")
+                                .HasColumnType("text")
+                                .HasColumnName("forma_de_atribuicao")
+                                .HasComment("Forma de atribuição dos cadastros aos avaliadores da banca. Códigos: AUTOMATICA, MANUAL, ESCOLHA_DO_AVALIADOR.");
+
+                            b1.Property<int?>("LimiteDeCadastrosPorAvaliador")
+                                .HasColumnType("integer")
+                                .HasColumnName("limite_de_cadastros_por_avaliador")
+                                .HasComment("Limite de cadastros por avaliador da banca.");
+
+                            b1.HasKey("BancaRequeridaId");
+
+                            b1.ToTable("bancas_requeridas", "selecao");
+
+                            b1.WithOwner()
+                                .HasForeignKey("BancaRequeridaId")
+                                .HasConstraintName("fk_bancas_requeridas_bancas_requeridas_id");
+                        });
+
+                    b.OwnsOne("Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Bancas.LiberacaoDaDeclaracaoDeParticipacao", "Liberacao", b1 =>
+                        {
+                            b1.Property<Guid>("BancaRequeridaId")
+                                .HasColumnType("uuid")
+                                .HasColumnName("id");
+
+                            b1.Property<DateTimeOffset>("Data")
+                                .HasColumnType("timestamp with time zone")
+                                .HasColumnName("data_de_liberacao_da_declaracao")
+                                .HasComment("Data e hora em que a declaração de participação fica disponível.");
+
+                            b1.HasKey("BancaRequeridaId");
+
+                            b1.ToTable("bancas_requeridas", "selecao");
+
+                            b1.WithOwner()
+                                .HasForeignKey("BancaRequeridaId")
+                                .HasConstraintName("fk_bancas_requeridas_bancas_requeridas_id");
+                        });
+
                     b.OwnsOne("Unifesspa.UniPlus.Selecao.Domain.ValueObjects.RegraDeDeliberacao", "RegraDeDeliberacao", b1 =>
                         {
                             b1.Property<Guid>("BancaRequeridaId")
@@ -23015,7 +23442,7 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                                 .HasColumnName("regra_deliberacao_encerramento")
                                 .HasComment("Regra de encerramento da deliberação. Códigos: TODOS_OS_TITULARES, PRESIDENCIA_NO_QUORUM.");
 
-                            b1.Property<int>("Integrantes")
+                            b1.Property<int?>("Integrantes")
                                 .HasColumnType("integer")
                                 .HasColumnName("regra_deliberacao_integrantes")
                                 .HasComment("Quantidade de integrantes da banca.");
@@ -23041,6 +23468,72 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                                 .HasColumnName("regra_deliberacao_suplentes")
                                 .HasComment("Quantidade de suplentes da banca.");
 
+                            b1.Property<bool?>("TemVicePresidente")
+                                .HasColumnType("boolean")
+                                .HasColumnName("tem_vice_presidente")
+                                .HasComment("Indica se a banca tem vice-presidente.");
+
+                            b1.HasKey("BancaRequeridaId");
+
+                            b1.ToTable("bancas_requeridas", "selecao");
+
+                            b1.WithOwner()
+                                .HasForeignKey("BancaRequeridaId")
+                                .HasConstraintName("fk_bancas_requeridas_bancas_requeridas_id");
+
+                            b1.OwnsOne("Unifesspa.UniPlus.Selecao.Domain.ValueObjects.FaixaDeIntegrantes", "FaixaDeIntegrantes", b2 =>
+                                {
+                                    b2.Property<Guid>("RegraDeDeliberacaoBancaRequeridaId")
+                                        .HasColumnType("uuid")
+                                        .HasColumnName("id");
+
+                                    b2.Property<int>("Maximo")
+                                        .HasColumnType("integer")
+                                        .HasColumnName("maximo_de_integrantes")
+                                        .HasComment("Quantidade máxima de integrantes da banca.");
+
+                                    b2.Property<int>("Minimo")
+                                        .HasColumnType("integer")
+                                        .HasColumnName("minimo_de_integrantes")
+                                        .HasComment("Quantidade mínima de integrantes da banca.");
+
+                                    b2.HasKey("RegraDeDeliberacaoBancaRequeridaId");
+
+                                    b2.ToTable("bancas_requeridas", "selecao");
+
+                                    b2.WithOwner()
+                                        .HasForeignKey("RegraDeDeliberacaoBancaRequeridaId")
+                                        .HasConstraintName("fk_bancas_requeridas_bancas_requeridas_id");
+                                });
+
+                            b1.Navigation("FaixaDeIntegrantes");
+                        });
+
+                    b.OwnsOne("Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Bancas.SessaoDaBanca", "Sessao", b1 =>
+                        {
+                            b1.Property<Guid>("BancaRequeridaId")
+                                .HasColumnType("uuid")
+                                .HasColumnName("id");
+
+                            b1.Property<string>("EnderecoInstitucional")
+                                .HasMaxLength(2048)
+                                .HasColumnType("character varying(2048)")
+                                .HasColumnName("endereco_institucional_da_sessao")
+                                .HasComment("Endereço institucional da videoconferência da banca.");
+
+                            b1.Property<string>("Forma")
+                                .IsRequired()
+                                .HasMaxLength(16)
+                                .HasColumnType("character varying(16)")
+                                .HasColumnName("forma_da_sessao")
+                                .HasComment("Forma declarada para a sessão da banca.");
+
+                            b1.Property<string>("Local")
+                                .HasMaxLength(300)
+                                .HasColumnType("character varying(300)")
+                                .HasColumnName("local_da_sessao")
+                                .HasComment("Local da sessão presencial da banca.");
+
                             b1.HasKey("BancaRequeridaId");
 
                             b1.ToTable("bancas_requeridas", "selecao");
@@ -23061,7 +23554,7 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                                 .HasMaxLength(60)
                                 .HasColumnType("character varying(60)")
                                 .HasColumnName("codigo")
-                                .HasComment("Código do tipo de banca copiado do cadastro. Códigos: BANCA_ANALISE_DOCUMENTAL, BANCA_ENTREVISTA, BANCA_CORRECAO_REDACOES, BANCA_ANALISE_RECURSOS, BANCA_HETEROIDENTIFICACAO, BANCA_BIOPSICOSSOCIAL, BANCA_HOMOLOGACAO_INSCRICOES, BANCA_IMPORTACAO_NOTAS_INEP, BANCA_IMPORTACAO_CANDIDATOS, BANCA_ANALISE_RECURSOS_SEGUNDA_INSTANCIA.");
+                                .HasComment("Código do tipo de banca copiado do cadastro. Códigos: BANCA_ANALISE_DOCUMENTAL, BANCA_ENTREVISTA, BANCA_CORRECAO_REDACOES, BANCA_ANALISE_RECURSOS, BANCA_HETEROIDENTIFICACAO, BANCA_BIOPSICOSSOCIAL, BANCA_HOMOLOGACAO_INSCRICOES, BANCA_IMPORTACAO_NOTAS_INEP, BANCA_IMPORTACAO_CANDIDATOS, BANCA_ANALISE_RECURSOS_SEGUNDA_INSTANCIA, BANCA_PRE_ANALISE_DOCUMENTAL.");
 
                             b1.Property<bool>("EncerraRecursoNaPrimeiraInstancia")
                                 .HasColumnType("boolean")
@@ -23090,7 +23583,7 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                                 .HasMaxLength(60)
                                 .HasColumnType("character varying(60)")
                                 .HasColumnName("papel")
-                                .HasComment("Papel do tipo de banca copiado do cadastro. Códigos: AVALIA_O_MERITO, JULGA_A_PRIMEIRA_INSTANCIA, IMPORTA_AS_NOTAS_DO_INEP, IMPORTA_CANDIDATOS, JULGA_A_SEGUNDA_INSTANCIA.");
+                                .HasComment("Papel do tipo de banca copiado do cadastro. Códigos: AVALIA_O_MERITO, JULGA_A_PRIMEIRA_INSTANCIA, IMPORTA_AS_NOTAS_DO_INEP, IMPORTA_CANDIDATOS, JULGA_A_SEGUNDA_INSTANCIA, CONFERE_E_PEDE_REENVIO.");
 
                             b1.PrimitiveCollection<string[]>("_tiposDeDecisaoJulgados")
                                 .IsRequired()
@@ -23109,7 +23602,14 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                                 .HasConstraintName("fk_bancas_requeridas_bancas_requeridas_id");
                         });
 
+                    b.Navigation("Distribuicao")
+                        .IsRequired();
+
+                    b.Navigation("Liberacao");
+
                     b.Navigation("RegraDeDeliberacao");
+
+                    b.Navigation("Sessao");
 
                     b.Navigation("Tipo")
                         .IsRequired();
@@ -24144,6 +24644,11 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                                 .HasColumnType("uuid")
                                 .HasColumnName("id");
 
+                            b1.Property<bool>("AdmiteConferencia")
+                                .HasColumnType("boolean")
+                                .HasColumnName("tipo_etapa_admite_conferencia")
+                                .HasComment("Indica se o tipo copiado admite conferência.");
+
                             b1.Property<bool>("AdmiteEliminacao")
                                 .HasColumnType("boolean")
                                 .HasColumnName("tipo_etapa_admite_eliminacao")
@@ -24435,6 +24940,225 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_bancas_processo");
+
+                    b.OwnsMany("Unifesspa.UniPlus.Selecao.Domain.Entities.ItemDeConferencia", "ItensDeConferencia", b1 =>
+                        {
+                            b1.Property<Guid>("Id")
+                                .HasColumnType("uuid")
+                                .HasColumnName("id")
+                                .HasComment("Identificador do item de conferência.");
+
+                            b1.Property<Guid>("BancaId")
+                                .HasColumnType("uuid")
+                                .HasColumnName("banca_id")
+                                .HasComment("Identificador da banca que declara o item.");
+
+                            b1.Property<string>("Chave")
+                                .IsRequired()
+                                .HasMaxLength(64)
+                                .HasColumnType("character varying(64)")
+                                .HasColumnName("chave_local")
+                                .HasComment("Referência do item dentro da banca, preservada ao editar ou mudar sua ordem.");
+
+                            b1.Property<bool>("CondicoesDeclaradas")
+                                .HasColumnType("boolean")
+                                .HasColumnName("condicoes_declaradas")
+                                .HasComment("Indica se o item declara condições de aplicação.");
+
+                            b1.Property<int>("Posicao")
+                                .HasColumnType("integer")
+                                .HasColumnName("posicao")
+                                .HasComment("Ordem do item na lista da banca, começando em 1; não pode se repetir na mesma banca.");
+
+                            b1.Property<string>("Texto")
+                                .IsRequired()
+                                .HasMaxLength(500)
+                                .HasColumnType("character varying(500)")
+                                .HasColumnName("texto")
+                                .HasComment("Descrição do que a banca deve conferir.");
+
+                            b1.HasKey("Id")
+                                .HasName("pk_itens_de_conferencia_da_banca");
+
+                            b1.HasIndex("BancaId")
+                                .HasDatabaseName("ix_itens_de_conferencia_da_banca_banca_id");
+
+                            b1.ToTable("itens_de_conferencia_da_banca", "selecao", t =>
+                                {
+                                    t.HasComment("Itens que a banca de conferência verifica, na ordem declarada.");
+
+                                    t.HasCheckConstraint("ck_itens_de_conferencia_da_banca_posicao", "posicao >= 1");
+                                });
+
+                            b1.WithOwner()
+                                .HasForeignKey("BancaId")
+                                .HasConstraintName("fk_itens_de_conferencia_da_banca_banca");
+
+                            b1.OwnsMany("Unifesspa.UniPlus.Selecao.Domain.Entities.CondicaoDoItemDaBanca", "Condicoes", b2 =>
+                                {
+                                    b2.Property<Guid>("Id")
+                                        .HasColumnType("uuid")
+                                        .HasColumnName("id")
+                                        .HasComment("Identificador da comparação.");
+
+                                    b2.Property<int>("Alternativa")
+                                        .HasColumnType("integer")
+                                        .HasColumnName("alternativa")
+                                        .HasComment("Ordem da alternativa, começando em 1.");
+
+                                    b2.Property<string>("CodigoDoDado")
+                                        .IsRequired()
+                                        .HasMaxLength(50)
+                                        .HasColumnType("character varying(50)")
+                                        .HasColumnName("codigo_do_dado")
+                                        .HasComment("Código do dado usado na comparação.");
+
+                                    b2.Property<string>("Operador")
+                                        .IsRequired()
+                                        .HasMaxLength(20)
+                                        .HasColumnType("character varying(20)")
+                                        .HasColumnName("operador")
+                                        .HasComment("Operador da comparação. Códigos: IGUAL, ALGUM_DE, MAIOR_IGUAL, MENOR_IGUAL, DIFERENTE, NENHUM_DE.");
+
+                                    b2.Property<int>("Posicao")
+                                        .HasColumnType("integer")
+                                        .HasColumnName("posicao")
+                                        .HasComment("Ordem da comparação na alternativa, começando em 1.");
+
+                                    b2.Property<bool?>("ValorBooleano")
+                                        .HasColumnType("boolean")
+                                        .HasColumnName("valor_booleano")
+                                        .HasComment("Valor escalar booleano da comparação.");
+
+                                    b2.Property<long?>("ValorInteiro")
+                                        .HasColumnType("bigint")
+                                        .HasColumnName("valor_inteiro")
+                                        .HasComment("Valor escalar inteiro da comparação.");
+
+                                    b2.Property<string>("ValorTexto")
+                                        .HasColumnType("text")
+                                        .HasColumnName("valor_texto")
+                                        .HasComment("Valor escalar de texto da comparação.");
+
+                                    b2.Property<Guid>("item_id")
+                                        .HasColumnType("uuid")
+                                        .HasColumnName("item_id")
+                                        .HasComment("Identificador do item de conferência.");
+
+                                    b2.HasKey("Id")
+                                        .HasName("pk_condicoes_do_item_da_banca");
+
+                                    b2.HasIndex("item_id")
+                                        .HasDatabaseName("ix_condicoes_do_item_da_banca_item_id");
+
+                                    b2.ToTable("condicoes_do_item_da_banca", "selecao", t =>
+                                        {
+                                            t.HasComment("Comparações que determinam a aplicação do item de conferência.");
+
+                                            t.HasCheckConstraint("ck_condicoes_do_item_da_banca_alternativa", "alternativa >= 1");
+
+                                            t.HasCheckConstraint("ck_condicoes_do_item_da_banca_posicao", "posicao >= 1");
+
+                                            t.HasCheckConstraint("ck_condicoes_do_item_da_banca_valor", "(operador IN ('ALGUM_DE', 'NENHUM_DE') AND num_nonnulls(valor_texto, valor_inteiro, valor_booleano) = 0) OR (operador IN ('IGUAL', 'DIFERENTE', 'MAIOR_IGUAL', 'MENOR_IGUAL') AND num_nonnulls(valor_texto, valor_inteiro, valor_booleano) = 1)");
+                                        });
+
+                                    b2.WithOwner()
+                                        .HasForeignKey("item_id")
+                                        .HasConstraintName("fk_condicoes_do_item_da_banca_item");
+
+                                    b2.OwnsMany("Unifesspa.UniPlus.Selecao.Domain.Entities.ValorDaCondicaoDoItem", "Valores", b3 =>
+                                        {
+                                            b3.Property<Guid>("Id")
+                                                .HasColumnType("uuid")
+                                                .HasColumnName("id")
+                                                .HasComment("Identificador do valor da lista.");
+
+                                            b3.Property<int>("Posicao")
+                                                .HasColumnType("integer")
+                                                .HasColumnName("posicao")
+                                                .HasComment("Ordem do valor na lista, começando em 1.");
+
+                                            b3.Property<string>("Texto")
+                                                .IsRequired()
+                                                .HasColumnType("text")
+                                                .HasColumnName("texto")
+                                                .HasComment("Texto do valor da lista.");
+
+                                            b3.Property<Guid>("condicao_id")
+                                                .HasColumnType("uuid")
+                                                .HasColumnName("condicao_id")
+                                                .HasComment("Identificador da comparação.");
+
+                                            b3.HasKey("Id")
+                                                .HasName("pk_valores_da_condicao_do_item");
+
+                                            b3.HasIndex("condicao_id")
+                                                .HasDatabaseName("ix_valores_da_condicao_do_item_condicao_id");
+
+                                            b3.ToTable("valores_da_condicao_do_item", "selecao", t =>
+                                                {
+                                                    t.HasComment("Valores de uma comparação com operando de lista.");
+
+                                                    t.HasCheckConstraint("ck_valores_da_condicao_do_item_posicao", "posicao >= 1");
+                                                });
+
+                                            b3.WithOwner()
+                                                .HasForeignKey("condicao_id")
+                                                .HasConstraintName("fk_valores_da_condicao_do_item_condicao");
+                                        });
+
+                                    b2.Navigation("Valores");
+                                });
+
+                            b1.Navigation("Condicoes");
+                        });
+
+                    b.OwnsMany("Unifesspa.UniPlus.Selecao.Domain.ValueObjects.ModalidadeDaConvocacaoCopiada", "ModalidadesDaConvocacao", b1 =>
+                        {
+                            b1.Property<Guid>("BancaId")
+                                .HasColumnType("uuid")
+                                .HasColumnName("banca_id")
+                                .HasComment("Identificador da banca que atende a modalidade.");
+
+                            b1.Property<string>("Codigo")
+                                .HasMaxLength(60)
+                                .HasColumnType("character varying(60)")
+                                .HasColumnName("modalidade_codigo")
+                                .HasComment("Código da modalidade da convocação copiado do cadastro.");
+
+                            b1.Property<Guid>("OrigemId")
+                                .HasColumnType("uuid")
+                                .HasColumnName("modalidade_origem_id")
+                                .HasComment("Modalidade da convocação, no cadastro de onde ela vem; não se repete na mesma banca.");
+
+                            b1.Property<int>("Posicao")
+                                .HasColumnType("integer")
+                                .HasColumnName("posicao")
+                                .HasComment("Ordem da modalidade na lista da banca, começando em 1.");
+
+                            b1.HasKey("BancaId", "Codigo")
+                                .HasName("pk_modalidades_da_banca");
+
+                            b1.HasIndex("OrigemId")
+                                .HasDatabaseName("ix_modalidades_da_banca_origem");
+
+                            b1.ToTable("modalidades_da_banca", "selecao", t =>
+                                {
+                                    t.HasComment("Modalidades da convocação que a banca atende, copiadas do cadastro com o identificador de origem.");
+
+                                    t.HasCheckConstraint("ck_modalidades_da_banca_origem_id", "modalidade_origem_id <> '00000000-0000-0000-0000-000000000000'");
+
+                                    t.HasCheckConstraint("ck_modalidades_da_banca_posicao", "posicao >= 1");
+                                });
+
+                            b1.WithOwner()
+                                .HasForeignKey("BancaId")
+                                .HasConstraintName("fk_modalidades_da_banca_banca");
+                        });
+
+                    b.Navigation("ItensDeConferencia");
+
+                    b.Navigation("ModalidadesDaConvocacao");
                 });
 
             modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.InscritoDoLoteDeNotas", b =>
@@ -25172,6 +25896,12 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
 
             modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.ProdutoDaEtapa", b =>
                 {
+                    b.HasOne("Unifesspa.UniPlus.Selecao.Domain.Entities.IdentidadeDaBanca", null)
+                        .WithMany()
+                        .HasForeignKey("BancaResponsavelId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_publicacoes_previstas_da_etapa_banca");
+
                     b.HasOne("Unifesspa.UniPlus.Selecao.Domain.Entities.EtapaProcesso", null)
                         .WithMany("Produtos")
                         .HasForeignKey("EtapaProcessoId")
@@ -25182,6 +25912,12 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
 
             modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.ProdutoDaFase", b =>
                 {
+                    b.HasOne("Unifesspa.UniPlus.Selecao.Domain.Entities.IdentidadeDaBanca", null)
+                        .WithMany()
+                        .HasForeignKey("BancaResponsavelId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_publicacoes_previstas_da_fase_banca");
+
                     b.HasOne("Unifesspa.UniPlus.Selecao.Domain.Entities.FaseCronograma", null)
                         .WithMany("Produtos")
                         .HasForeignKey("FaseCronogramaId")
@@ -25216,6 +25952,12 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                                 .HasColumnType("character varying(40)")
                                 .HasColumnName("efeito_suspensivo")
                                 .HasComment("Efeito suspensivo do recurso na 1ª instância. Códigos: PARA_TODOS_OS_RECURSOS, SEM_EFEITO_SUSPENSIVO, UNIDADE_DECIDE_EM_CADA_RECURSO.");
+
+                            b1.Property<string>("FormaDeAbertura")
+                                .HasMaxLength(40)
+                                .HasColumnType("character varying(40)")
+                                .HasColumnName("forma_de_abertura_do_recurso")
+                                .HasComment("Como o recurso é aberto em relação aos resultados preliminares; ausente conserva a forma anterior. Código: RESULTADO_PRELIMINAR_CONSOLIDADO.");
 
                             b1.Property<string>("FormularioCodigo")
                                 .HasMaxLength(60)
@@ -25499,6 +26241,12 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                                 .HasColumnType("character varying(40)")
                                 .HasColumnName("efeito_suspensivo")
                                 .HasComment("Efeito suspensivo do recurso na 1ª instância. Códigos: PARA_TODOS_OS_RECURSOS, SEM_EFEITO_SUSPENSIVO, UNIDADE_DECIDE_EM_CADA_RECURSO.");
+
+                            b1.Property<string>("FormaDeAbertura")
+                                .HasMaxLength(40)
+                                .HasColumnType("character varying(40)")
+                                .HasColumnName("forma_de_abertura_do_recurso")
+                                .HasComment("Como o recurso é aberto em relação aos resultados preliminares; ausente conserva a forma anterior. Código: RESULTADO_PRELIMINAR_CONSOLIDADO.");
 
                             b1.Property<string>("FormularioCodigo")
                                 .HasMaxLength(60)
@@ -26063,6 +26811,16 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                     b.Navigation("RegrasDerivacao");
 
                     b.Navigation("TermosExigidos");
+                });
+
+            modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.ProdutoDaEtapa", b =>
+                {
+                    b.Navigation("BancasQuePublicam");
+                });
+
+            modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.ProdutoDaFase", b =>
+                {
+                    b.Navigation("BancasQuePublicam");
                 });
 
             modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.RegraDeComprovacao", b =>

@@ -47,7 +47,7 @@ public sealed class BancasDaPublicacaoNoModeloTests
     public void Indices_NoModelo_IdentidadeConsultavelEParUnico(Type tipo, string tabela)
     {
         ModeloDaSelecao.Indice(tabela, $"ix_{tabela}_banca").Colunas.Should().Equal("banca_id");
-        IndiceDoModelo indice = ModeloDaSelecao.Indice(tabela, $"uq_{tabela}_banca");
+        IndiceDoModelo indice = ModeloDaSelecao.Indice(tabela, $"ux_{tabela}_banca");
         indice.Unico.Should().BeTrue();
         indice.Filtro.Should().BeNull();
         indice.Colunas.Should().Equal("publicacao_prevista_id", "banca_id");

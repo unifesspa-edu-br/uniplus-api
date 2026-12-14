@@ -114,7 +114,7 @@ internal static class SerializacaoDoCronograma
     private static JsonArray SerializarBancasRequeridas(FaseCronograma fase, ConferenciasDasBancasPorChave conferencias)
     {
         IOrderedEnumerable<(BancaRequerida Banca, JsonObject Item)> ordenadas = OrdemDaConfiguracao
-            .BancasDaFase(fase.BancasRequeridas.Select(banca => (Banca: banca, Item: SerializarBancaRequerida(banca, conferencias.Buscar(banca.Chave) ?? throw new InvalidOperationException("Conferência da banca ausente.")))), static par => par.Banca);
+            .BancasDaFase(fase.BancasRequeridas.Select(banca => (Banca: banca, Item: SerializarBancaRequerida(banca, conferencias.Buscar(banca.Chave) ?? new(banca.Chave, null, [])))), static par => par.Banca);
 
         return new JsonArray([.. ordenadas.Select(static par => (JsonNode)par.Item)]);
     }
