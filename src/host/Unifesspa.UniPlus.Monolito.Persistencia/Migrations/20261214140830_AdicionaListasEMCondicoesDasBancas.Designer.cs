@@ -15262,6 +15262,12 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         .HasColumnName("created_at")
                         .HasComment("Data e hora de criação do registro.");
 
+                    b.Property<string>("EtapaDePreAnaliseChave")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("etapa_de_pre_analise_chave")
+                        .HasComment("Chave da etapa de conferência que antecede a fase.");
+
                     b.Property<DateTimeOffset?>("Fim")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("fim")

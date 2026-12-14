@@ -11,6 +11,10 @@ internal static class EnvelopeDaVersaoAtualComDeclaracoesOpcionaisNulas
     internal static byte[] De(byte[] envelope)
     {
         JsonNode raiz = JsonNode.Parse(envelope)!;
+        foreach (JsonObject fase in raiz["cronogramaFases"]!["fases"]!.AsArray().OfType<JsonObject>())
+        {
+            fase["etapaDePreAnaliseChave"] = null;
+        }
         Acrescentar(raiz);
 
         return PerfilCanonicoV1.Instancia.Serializar((JsonObject)raiz);

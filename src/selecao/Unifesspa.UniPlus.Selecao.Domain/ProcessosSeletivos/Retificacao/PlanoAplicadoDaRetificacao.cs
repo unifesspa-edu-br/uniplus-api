@@ -31,6 +31,7 @@ internal sealed record PlanoAplicadoDaRetificacao(
         foreach ((FaseCronograma fase, PeriodosRetificados.Periodo periodo) in Fases)
         {
             fase.RetificarPeriodo(periodo.Inicio, periodo.Fim);
+            if (periodo.IncluiPreAnalise) fase.RetificarPreAnalise(periodo.EtapaDePreAnaliseChave);
         }
 
         foreach ((EtapaProcesso etapa, PeriodosRetificados.Periodo periodo) in Etapas)

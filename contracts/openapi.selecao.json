@@ -20802,6 +20802,11 @@
             "description": "Chave local da fase, \u00FAnica no documento. Outras partes a usam para citar esta fase. \u00C9 obrigat\u00F3ria: \u00E9 escolhida por quem escreve o documento; na grava\u00E7\u00E3o pela tela, o sistema a atribui uma vez ao criar a parte, e ela n\u00E3o muda ao renomear nem ao reordenar.",
             "$ref": "#/components/schemas/DocumentoDaConfiguracaoComunsChave"
           },
+          "etapaDePreAnaliseChave": {
+            "title": "Etapa de pr\u00E9-an\u00E1lise",
+            "description": "Chave da etapa de confer\u00EAncia citada pela fase de an\u00E1lise.",
+            "$ref": "#/components/schemas/DocumentoDaConfiguracaoComunsChave"
+          },
           "tipoFaseCodigo": {
             "title": "Tipo de fase",
             "description": "C\u00F3digo do tipo de fase no cat\u00E1logo de tipos de fase, por exemplo INSCRICAO ou RESULTADO_FINAL.",
@@ -25055,6 +25060,12 @@
                 "$ref": "#/components/schemas/ReferenciaTemporalDaFaseDto"
               }
             ]
+          },
+          "etapaDePreAnaliseChave": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -25160,6 +25171,13 @@
                 "$ref": "#/components/schemas/ReferenciaTemporalDaFaseInput"
               }
             ]
+          },
+          "etapaDePreAnaliseChave": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Chave da etapa de confer\u00EAncia que antecede esta fase. Na substitui\u00E7\u00E3o integral, omitir retira a declara\u00E7\u00E3o."
           }
         }
       },

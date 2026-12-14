@@ -42,6 +42,11 @@
           "description": "Chave local da fase, única no documento. Outras partes a usam para citar esta fase. É obrigatória: é escolhida por quem escreve o documento; na gravação pela tela, o sistema a atribui uma vez ao criar a parte, e ela não muda ao renomear nem ao reordenar.",
           "$ref": "comuns.schema.json#/$defs/chave"
         },
+        "etapaDePreAnaliseChave": {
+          "title": "Etapa de pré-análise",
+          "description": "Chave da etapa de conferência citada pela fase de análise.",
+          "$ref": "comuns.schema.json#/$defs/chave"
+        },
         "tipoFaseCodigo": {
           "title": "Tipo de fase",
           "description": "Código do tipo de fase no catálogo de tipos de fase, por exemplo INSCRICAO ou RESULTADO_FINAL.",

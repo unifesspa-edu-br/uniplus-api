@@ -1746,6 +1746,7 @@ selecao.fases_cronograma.codigo: Interno
 selecao.fases_cronograma.coleta_inscricao: Interno
 selecao.fases_cronograma.coleta_solicitacao_isencao: Interno
 selecao.fases_cronograma.created_at: Interno
+selecao.fases_cronograma.etapa_de_pre_analise_chave: Interno
 selecao.fases_cronograma.fim: Interno
 selecao.fases_cronograma.id: Interno
 selecao.fases_cronograma.inicio: Interno

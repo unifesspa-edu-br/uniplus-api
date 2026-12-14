@@ -273,7 +273,7 @@ internal sealed class FasesEmMontagem
         ChaveLocal chave = ChaveDaFase(insumos.TipoDeFase);
         Result<FaseCronograma> fase = FaseCronograma.Criar(
             chave, OrigemDoTipoDeFaseDoCadastro.De(insumos.TipoDeFase),
-            new(input.Ordem, input.Inicio, input.Fim, insumos.Unidade) { NoMesmoMomentoDaAnterior = input.NoMesmoMomentoDaAnterior.GetValueOrDefault() },
+            new(input.Ordem, input.Inicio, input.Fim, insumos.Unidade) { NoMesmoMomentoDaAnterior = input.NoMesmoMomentoDaAnterior.GetValueOrDefault(), EtapaDePreAnaliseChave = input.EtapaDePreAnaliseChave },
             new(produtos, regraRecurso, input.TiposDeDecisao, regraDeHomologacao),
             [.. insumos.Bancas.Select(static montada => montada.Banca)]);
         Acumular(fase, indice, RecusasDosCamposAusentes(input).Any(), insumos.Bancas);

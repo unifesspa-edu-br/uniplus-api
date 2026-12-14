@@ -57,7 +57,7 @@ internal static class LeituraDasFases
         ValorLido<RegraDeHomologacaoDasInscricoes?> homologacao = LeituraDaRegraDeHomologacaoDaFase.Ler(fase);
 
         return new(
-            new(fase.PosicaoNoDocumento + ordemInicial, fase.Janela.Inicio, fase.Janela.Fim, unidade.Valor) { NoMesmoMomentoDaAnterior = fase.NoMesmoMomentoDaAnterior },
+            new(fase.PosicaoNoDocumento + ordemInicial, fase.Janela.Inicio, fase.Janela.Fim, unidade.Valor) { NoMesmoMomentoDaAnterior = fase.NoMesmoMomentoDaAnterior, EtapaDePreAnaliseChave = fase.EtapaDePreAnaliseChave },
             new([.. produtos.Valor.Select(static par => par.Item)], regra.Valor.Regra, fase.Publicacoes.TiposDeDecisao, homologacao.Valor),
             [.. bancas.Valor.Select(static par => par.Item)],
             new(produtos.Valor, bancas.Valor, regra.Valor.Procedimentos, regra.Valor.Informados),

@@ -65,7 +65,7 @@ internal static class LeituraDoCronograma
 
     private static FaseCronograma? LerFase(LeitorEnvelope leitor, JsonObject item, string path, List<ConferenciaDaBancaDeclarada> conferencias)
     {
-        leitor.ExigirChaves(item, path, ChavesDaFase);
+        leitor.ExigirChaves(item, path, [.. ChavesDaFase, .. VinculosDaPreAnaliseNoEnvelope.DaFase(leitor.SchemaVersion)]);
 
         Guid id = leitor.Identificador(item, "id", path);
         ChaveLocal chave = ChavesNoEnvelope.Ler(leitor, item, path);
@@ -102,6 +102,7 @@ internal static class LeituraDoCronograma
         new(ordem, leitor.InstanteOpcional(item, "inicio", path), leitor.InstanteOpcional(item, "fim", path), null)
         {
             NoMesmoMomentoDaAnterior = leitor.Booleano(item, "noMesmoMomentoDaAnterior", path),
+            EtapaDePreAnaliseChave = VinculosDaPreAnaliseNoEnvelope.LerDaFase(leitor, item, path),
             ReferenciaTemporalDosDados = LeituraDosDados.LerReferenciaTemporalDadosPolitica(leitor, item, path),
         };
 

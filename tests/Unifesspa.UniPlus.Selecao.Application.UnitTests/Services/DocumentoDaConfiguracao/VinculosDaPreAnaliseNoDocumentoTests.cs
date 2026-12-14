@@ -29,6 +29,14 @@ public sealed class VinculosDaPreAnaliseNoDocumentoTests
     }
 
     [Fact]
+    public void Fases_ComESemChave_CopiamADeclaracao()
+    {
+        DeclaracoesDoDocumento lidas = DeclaracoesDoDocumentoLidas.De(JsonNode.Parse(
+            """{ "cronograma": { "fases": [ { "chave": "a", "tipoFaseCodigo": "INSCRICAO", "etapaDePreAnaliseChave": "conferir" }, { "chave": "b", "tipoFaseCodigo": "INSCRICAO" } ] } }""")!.AsObject());
+        lidas.Fases.Select(static f => f.EtapaDePreAnaliseChave).Should().Equal("conferir", null);
+    }
+
+    [Fact]
     public void Formulario_ComEtapaProdutora_CopiaAChave()
     {
         DeclaracoesDoDocumento lidas = DeclaracoesDoDocumentoLidas.De(JsonNode.Parse(

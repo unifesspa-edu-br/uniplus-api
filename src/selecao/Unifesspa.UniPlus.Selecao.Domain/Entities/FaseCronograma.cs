@@ -72,6 +72,8 @@ public sealed class FaseCronograma : EntityBase, IParteDoProcesso, IPeriodoDaFas
 
     public bool PermitePedidoDeReenvio { get; private set; }
 
+    public string? EtapaDePreAnaliseChave { get; private set; }
+
     /// <summary>Se a fase coleta inscrição; decide o piso mínimo quando <see cref="OrigemCandidatos.InscricaoPropria"/>.</summary>
     public bool ColetaInscricao { get; private set; }
 
@@ -275,6 +277,8 @@ public sealed class FaseCronograma : EntityBase, IParteDoProcesso, IPeriodoDaFas
     /// Grava o início e o fim novos da mesma fase, em UTC, sem tocar no resto dela. Quem confere se o período novo é aceito é a
     /// retificação, antes de gravar: o período invertido é julgado pelas regras de prazo, e não aqui.
     /// </summary>
+    internal void RetificarPreAnalise(string? chave) => EtapaDePreAnaliseChave = chave;
+
     internal void RetificarPeriodo(DateTimeOffset? inicio, DateTimeOffset? fim) =>
         DefinirCronograma(DecisoesDeCronograma() with { Inicio = inicio, Fim = fim });
 
@@ -283,7 +287,7 @@ public sealed class FaseCronograma : EntityBase, IParteDoProcesso, IPeriodoDaFas
     { Nome = TipoFaseNome };
 
     private DecisoesDeCronogramaDaFase DecisoesDeCronograma() =>
-        new(Ordem, Inicio, Fim, UnidadeResponsavel) { NoMesmoMomentoDaAnterior = NoMesmoMomentoDaAnterior, ReferenciaTemporalDosDados = ReferenciaTemporalDosDados };
+        new(Ordem, Inicio, Fim, UnidadeResponsavel) { NoMesmoMomentoDaAnterior = NoMesmoMomentoDaAnterior, ReferenciaTemporalDosDados = ReferenciaTemporalDosDados, EtapaDePreAnaliseChave = EtapaDePreAnaliseChave };
 
     private void DefinirOrigemDoTipoDeFase(OrigemDoTipoDeFase origem)
     {
@@ -303,6 +307,7 @@ public sealed class FaseCronograma : EntityBase, IParteDoProcesso, IPeriodoDaFas
 
     private void DefinirCronograma(DecisoesDeCronogramaDaFase cronograma)
     {
+        EtapaDePreAnaliseChave = cronograma.EtapaDePreAnaliseChave;
         Ordem = cronograma.Ordem;
         NoMesmoMomentoDaAnterior = cronograma.NoMesmoMomentoDaAnterior;
         ReferenciaTemporalDosDados = cronograma.ReferenciaTemporalDosDados;

@@ -11,6 +11,15 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
         {
+            migrationBuilder.AddColumn<string>(
+                name: "etapa_de_pre_analise_chave",
+                schema: "selecao",
+                table: "fases_cronograma",
+                type: "character varying(64)",
+                maxLength: 64,
+                nullable: true,
+                comment: "Chave da etapa de conferência que antecede a fase.");
+
             migrationBuilder.DropCheckConstraint(
                 name: "ck_tipos_etapa_carater_admitido",
                 schema: "configuracao",

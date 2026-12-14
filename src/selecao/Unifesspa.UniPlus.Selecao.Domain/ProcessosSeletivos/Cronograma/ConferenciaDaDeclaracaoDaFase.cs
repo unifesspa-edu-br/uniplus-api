@@ -88,6 +88,7 @@ internal static class ConferenciaDaDeclaracaoDaFase
         IReadOnlySet<string> colecoesComParteRecusada) =>
     [
         .. JanelaDaFase.Violacoes(origem.OrigemData, cronograma),
+        .. VinculosDaPreAnalise.RecusaDoFormato(cronograma.EtapaDePreAnaliseChave, VinculosDaPreAnalise.CampoDaEtapaDePreAnalise),
         .. ViolacoesDasPublicacoes(publicacoes, colecoesComParteRecusada.Contains(FaseDeclarada.ListaDosProdutos)),
         .. TiposDeDecisaoDeclarados.Validar(publicacoes.TiposDeDecisao, TiposDeDecisaoDeclarados.Campo),
         .. ResultadoDaRegraDeHomologacao(publicacoes, colecoesComParteRecusada.Contains(FaseDeclarada.ListaDosProdutos)),
