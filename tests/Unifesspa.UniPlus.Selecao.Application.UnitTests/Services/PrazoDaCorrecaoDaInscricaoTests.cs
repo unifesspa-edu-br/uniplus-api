@@ -10,6 +10,7 @@ using Unifesspa.UniPlus.Application.Abstractions.Interfaces;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Application.DTOs.Comprovantes;
+using Unifesspa.UniPlus.Selecao.Application.Services;
 using Unifesspa.UniPlus.Selecao.Application.Services.Comprovantes;
 using Unifesspa.UniPlus.Selecao.Application.Services.Inscricoes;
 using Unifesspa.UniPlus.Selecao.Application.UnitTests.Commands;
@@ -102,6 +103,22 @@ public sealed class PrazoDaCorrecaoDaInscricaoTests
     public async Task Ler_SemVersaoDivulgada_Nulo()
     {
         PrazoDaCorrecaoDto? prazo = await Prazo(DivulgacaoDeTeste.DentroDoPeriodo, comVersaoDivulgada: false).LerAsync(Enviada(), vale: true, CancellationToken.None);
+
+        prazo.Should().BeNull();
+    }
+
+    [Fact(DisplayName = "Com período de inscrição ilegível na versão divulgada, o prazo é nulo")]
+    public async Task Ler_PeriodoDeInscricaoIlegivelNaVersaoDivulgada_Nulo()
+    {
+        (VersaoConfiguracao versao, ConfiguracaoPublicada configuracao) = DivulgacaoDeTeste.VersaoConforme(ProcessoId);
+        IProcessoSeletivoRepository processos = Substitute.For<IProcessoSeletivoRepository>();
+        IRegistroCodecsEnvelope registro = Substitute.For<IRegistroCodecsEnvelope>();
+        DivulgacaoDeTeste.ConfigurarDivulgada(processos, registro, versao, configuracao);
+        registro.Reidratar(versao).Returns(Result<EnvelopeReidratado>.Failure(new DomainError("EnvelopeCodec.Corrompido", "O conteúdo não pôde ser lido.")));
+        PeriodoDaInscricaoResolver.JanelaDa(versao, registro).IsFailure.Should().BeTrue();
+        PrazoDaCorrecaoDaInscricao servico = new(processos, registro, DivulgacaoDeTeste.Fuso(), new RelogioFixo(DivulgacaoDeTeste.DentroDoPeriodo));
+
+        PrazoDaCorrecaoDto? prazo = await servico.LerAsync(Enviada(), vale: true, CancellationToken.None);
 
         prazo.Should().BeNull();
     }
