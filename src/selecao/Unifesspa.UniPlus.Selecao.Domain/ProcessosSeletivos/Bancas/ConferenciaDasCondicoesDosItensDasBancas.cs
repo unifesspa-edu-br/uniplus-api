@@ -2,6 +2,7 @@ namespace Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Bancas;
 
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
+using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Dados;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Coleta;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Formularios;
@@ -89,10 +90,16 @@ public static class ConferenciaDasCondicoesDosItensDasBancas
     {
         ColetaDoFormulario[] produtores = conhecimento.Coletas.Where(coleta => coleta.Produz(dado)
             && AlcanceDasRespostas.Alcanca(ponto, coleta.Formulario, conhecimento.Cronograma)).ToArray();
-        return produtores.Length > 0 && produtores.All(coleta => configuracao.Coleta.Formularios.Any(formulario =>
+        return produtores.Length > 0 && produtores.All(coleta => !DoFormularioDaPreAnalise(coleta, ponto, etapa, configuracao)
+            && configuracao.Coleta.Formularios.Any(formulario =>
             formulario.Codigo == coleta.Formulario.Codigo && formulario.FaseId == ponto.Fase.Id
             && configuracao.Avaliacao.Etapas.Any(produtora => produtora.Chave.Valor == formulario.EtapaProdutoraChave
                 && produtora.FaseCodigo == etapa.FaseCodigo && produtora.Ordem >= etapa.Ordem)));
     }
 
+    private static bool DoFormularioDaPreAnalise(ColetaDoFormulario coleta, PontoDeUso ponto, EtapaProcesso etapa, ConfiguracaoDeclarada configuracao) =>
+        etapa.Carater == CaraterEtapa.Conferencia && ponto.Formulario is not null
+        && coleta.Formulario.Codigo == ponto.Formulario.Codigo && coleta.Formulario.FaseId == ponto.Formulario.FaseId
+        && (configuracao.Cronograma.CronogramaFases.Any(fase => fase.EtapaDePreAnaliseChave == etapa.Chave.Valor)
+            || configuracao.Avaliacao.Etapas.Any(analise => analise.Carater != CaraterEtapa.Conferencia && analise.EtapaDePreAnaliseChave == etapa.Chave.Valor));
 }

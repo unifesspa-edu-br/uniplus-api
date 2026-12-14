@@ -29,9 +29,9 @@ internal static class ConferenciaDosVinculosDePreAnalise
             return [];
         }
         DestinosDoProcesso destinos = DestinosDoProcesso.De(configuracao, etapas);
-        return [.. configuracao.Origem.NaOrdemDeOrigem("formularios", formularios.Length).SelectMany(i => DoFormulario(formularios[i], i, destinos)),
+        return [.. configuracao.Origem.NaOrdemDeOrigem("formularios", formularios.Length).SelectMany(i => DoFormulario(formularios[i], i, destinos, fases)),
             .. configuracao.Origem.NaOrdemDeOrigem("fases", fases.Length).SelectMany(i => DaFase(fases[i], i, destinos)),
-            .. configuracao.Origem.NaOrdemDeOrigem("etapas", etapas.Length).SelectMany(i => DaEtapa(etapas[i], i, destinos))];
+            .. configuracao.Origem.NaOrdemDeOrigem("etapas", etapas.Length).SelectMany(i => DaEtapa(etapas[i], i, destinos, fases, etapas))];
     }
 
     private static bool HaVinculo(FaseCronograma[] fases, EtapaProcesso[] etapas, FormularioProcesso[] formularios) =>
@@ -52,21 +52,23 @@ internal static class ConferenciaDosVinculosDePreAnalise
         return causa is null ? [] : [Recusa($"fases[{indice}].{VinculosDaPreAnalise.CampoDaEtapaDePreAnalise}", chave, lugar, causa)];
     }
 
-    private static IEnumerable<FieldError> DoFormulario(FormularioProcesso formulario, int indice, DestinosDoProcesso destinos)
+    private static IEnumerable<FieldError> DoFormulario(FormularioProcesso formulario, int indice, DestinosDoProcesso destinos, FaseCronograma[] fases)
     {
         string? chave = formulario.EtapaProdutoraChave;
-        if (chave is null || destinos.Indeterminada(DestinosDoProcesso.ListaDasEtapas, chave) || destinos.Etapas.ContainsKey(chave))
+        if (chave is null || destinos.Indeterminada(DestinosDoProcesso.ListaDasEtapas, chave))
         {
             return [];
         }
 
         string lugar = $"no formulário \"{ValorCitadoNaRecusa.De(formulario.Codigo.Valor)}\"";
-        string causa = destinos.Fases.Contains(chave) ? "é de fase, e só etapa produz formulário" : "não é de nenhuma etapa deste processo";
+        string? causa = destinos.Etapas.TryGetValue(chave, out EtapaProcesso? etapa)
+            ? CausaDaFaseDoFormulario(formulario, etapa, fases, destinos)
+            : destinos.Fases.Contains(chave) ? "é de fase, e só etapa produz formulário" : "não é de nenhuma etapa deste processo";
 
-        return [Recusa($"formularios[{indice}].{VinculosDaPreAnalise.CampoDaEtapaProdutora}", chave, lugar, causa)];
+        return causa is null ? [] : [Recusa($"formularios[{indice}].{VinculosDaPreAnalise.CampoDaEtapaProdutora}", chave, lugar, causa)];
     }
 
-    private static IEnumerable<FieldError> DaEtapa(EtapaProcesso etapa, int indice, DestinosDoProcesso destinos)
+    private static IEnumerable<FieldError> DaEtapa(EtapaProcesso etapa, int indice, DestinosDoProcesso destinos, FaseCronograma[] fases, EtapaProcesso[] etapas)
     {
         string lugar = $"na etapa de nome-chave '{ValorCitadoNaRecusa.De(etapa.Chave.Valor)}'";
         string caminho = $"etapas[{indice}]";
@@ -74,9 +76,38 @@ internal static class ConferenciaDosVinculosDePreAnalise
 
         return
         [
+            .. ProdutoraObrigatoria(etapa, caminho, destinos, fases, etapas),
             .. ProdutorasDaEtapa(etapa, conferencia, caminho, lugar, destinos),
             .. PreAnaliseDaEtapa(etapa, conferencia, caminho, lugar, destinos),
         ];
+    }
+
+    private static string? CausaDaFaseDoFormulario(FormularioProcesso formulario, EtapaProcesso etapa, FaseCronograma[] fases, DestinosDoProcesso destinos)
+    {
+        FaseCronograma? fase = fases.FirstOrDefault(f => f.Id == formulario.FaseId);
+        if (fase is null || etapa.FaseCodigo is null || destinos.Indeterminada(DestinosDoProcesso.ListaDasFases, fase.Chave.Valor)
+            || !fases.Any(f => string.Equals(f.Codigo, etapa.FaseCodigo, StringComparison.Ordinal)))
+        {
+            return null;
+        }
+
+        return string.Equals(fase.Codigo, etapa.FaseCodigo, StringComparison.Ordinal) ? null
+            : "pertence a uma etapa de outra fase; o formulário precisa estar na fase dessa etapa";
+    }
+
+    private static IEnumerable<FieldError> ProdutoraObrigatoria(EtapaProcesso etapa, string caminho, DestinosDoProcesso destinos, FaseCronograma[] fases, EtapaProcesso[] etapas)
+    {
+        string chave = etapa.Chave.Valor;
+        if (etapa.Carater != CaraterEtapa.Conferencia || etapa.FaseProdutoraChave is not null || etapa.EtapaProdutoraChave is not null
+            || destinos.Indeterminada(DestinosDoProcesso.ListaDasEtapas, chave))
+        {
+            return [];
+        }
+
+        bool indicada = fases.Any(f => f.EtapaDePreAnaliseChave == chave)
+            || etapas.Any(e => e.Carater != CaraterEtapa.Conferencia && e.EtapaDePreAnaliseChave == chave);
+        return indicada ? [new FieldError(caminho, new DomainError(ProcessoSeletivoErrorCodes.VinculoDePreAnaliseIncoerente,
+            "A etapa de conferência precisa indicar a fase ou a etapa que fornece os dados."))] : [];
     }
 
     private static IEnumerable<FieldError> ProdutorasDaEtapa(EtapaProcesso etapa, bool conferencia, string caminho, string lugar, DestinosDoProcesso destinos)

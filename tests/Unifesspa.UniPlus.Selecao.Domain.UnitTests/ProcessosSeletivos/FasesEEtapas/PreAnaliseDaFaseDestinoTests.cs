@@ -19,12 +19,74 @@ public sealed class PreAnaliseDaFaseDestinoTests
 
     [Theory]
     [InlineData(null)]
-    [InlineData("conferir")]
     [InlineData("Chave Invalida")]
-    public void Conferir_SemChaveOuDestinoValidoOuFormatoRecusado_NaoRecusa(string? chave)
+    public void Conferir_SemChaveOuFormatoRecusado_NaoRecusa(string? chave)
     {
         ConfiguracaoDeclarada configuracao = Lida([Fase("fase", 1, chave)], [Conferencia("conferir", 1)], OrigemNoDocumento.Identidade);
         ConferenciaDosVinculosDePreAnalise.Conferir(configuracao).Should().BeEmpty();
+    }
+
+    [Fact]
+    public void Conferir_FaseIndicaConferenciaSemProdutora_RecusaNaEtapa()
+    {
+        ConfiguracaoDeclarada configuracao = Lida([Fase("fase", 1, "conferir")], [Conferencia("conferir", 1)], OrigemNoDocumento.Identidade);
+        FieldError recusa = ConferenciaDosVinculosDePreAnalise.Conferir(configuracao).Should().ContainSingle().Which;
+        recusa.Field.Should().Be("etapas[0]");
+        recusa.Error.Code.Should().Be(Vinculo);
+        recusa.Error.Message.Should().Contain("precisa indicar a fase ou a etapa que fornece os dados");
+        Campos(PonteiroNoDocumento.Converter([recusa], OrigemNoDocumento.Identidade)).Should().Equal("/etapas/0");
+    }
+
+    [Fact]
+    public void Conferir_EtapaIndicaConferenciaSemProdutora_RecusaNaEtapa()
+    {
+        ConfiguracaoDeclarada configuracao = Lida([], [Conferencia("conferir", 1), Analise("analise", 2, "conferir")], OrigemNoDocumento.Identidade);
+        Campos(ConferenciaDosVinculosDePreAnalise.Conferir(configuracao)).Should().Equal("etapas[0]");
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Conferir_FormularioDaProdutora_ConfereFase(bool outraFase)
+    {
+        ProcessoSeletivo processo = Processo(["producao"], Etapa("producao", CaraterEtapa.Classificatoria, 1));
+        FaseCronograma fase = processo.CronogramaFases.Single();
+        FaseCronograma outra = new ModeloDeFase("OUTRA", 2).Criar();
+        EtapaProcesso produtora = Etapa("producao", CaraterEtapa.Classificatoria, 1, faseCodigo: outraFase ? outra.Codigo : fase.Codigo);
+        ConfiguracaoDeclarada configuracao = Lida([fase, outra], [produtora, Conferencia("conferir", 2, new(null, "producao", null)),
+            Analise("analise", 3, "conferir")], OrigemNoDocumento.Identidade, processo.Declaracao());
+        IReadOnlyList<FieldError> recusas = ConferenciaDosVinculosDePreAnalise.Conferir(configuracao);
+        Campos(recusas).Should().Equal(outraFase ? ["formularios[0].etapaProdutoraChave"] : []);
+        recusas.Select(static r => r.Error.Code).Should().OnlyContain(c => c == Vinculo);
+        Campos(PonteiroNoDocumento.Converter(recusas, OrigemNoDocumento.Identidade)).Should()
+            .Equal(outraFase ? ["/formularios/0/etapaProdutoraChave"] : []);
+    }
+
+    [Fact]
+    public void Conferir_FaseIndicaConferenciaComProdutoraDeFase_NaoRecusa()
+    {
+        ConfiguracaoDeclarada configuracao = Lida([Fase("fase", 1, "conferir")],
+            [Conferencia("conferir", 1, new("fase", null, null))], OrigemNoDocumento.Identidade);
+        ConferenciaDosVinculosDePreAnalise.Conferir(configuracao).Should().BeEmpty();
+    }
+
+    [Fact]
+    public void Conferir_ProdutoraAusenteEOutroDestinoInvalido_AcumulaNaOrdem()
+    {
+        ConfiguracaoDeclarada configuracao = Lida([Fase("a", 1, "ausente"), Fase("b", 2, "conferir")],
+            [Conferencia("conferir", 1)], OrigemNoDocumento.Identidade);
+        IReadOnlyList<FieldError> recusas = ConferenciaDosVinculosDePreAnalise.Conferir(configuracao);
+        Campos(recusas).Should().Equal("fases[0].etapaDePreAnaliseChave", "etapas[0]");
+        recusas.Select(static r => r.Error.Code).Should().Equal(Vinculo, Vinculo);
+    }
+
+    [Fact]
+    public void Conferir_ConferenciaIndicadaComDuasProdutoras_NaoAcrescentaRecusa()
+    {
+        EtapaProcesso conferencia = Hidratada("conferir", CaraterEtapa.Conferencia, 1, new("fase", "producao", null));
+        ConfiguracaoDeclarada configuracao = Lida([Fase("fase", 1, "conferir")], [conferencia], OrigemNoDocumento.Identidade);
+        ConferenciaDosVinculosDePreAnalise.Conferir(configuracao).Should().BeEmpty();
+        conferencia.Vinculos.Recusas().Should().ContainSingle();
     }
 
     [Theory]
@@ -69,7 +131,7 @@ public sealed class PreAnaliseDaFaseDestinoTests
     [Fact]
     public void Conferir_FaseEEtapaComMesmaChave_NaoFormaCircularidade()
     {
-        ConfiguracaoDeclarada configuracao = Lida([Fase("conferir", 1, "conferir")], [Conferencia("conferir", 1)], OrigemNoDocumento.Identidade);
+        ConfiguracaoDeclarada configuracao = Lida([Fase("conferir", 1, "conferir")], [Conferencia("conferir", 1, new("conferir", null, null))], OrigemNoDocumento.Identidade);
         ConferenciaDosVinculosDePreAnalise.Conferir(configuracao).Should().BeEmpty();
     }
     [Fact]

@@ -228,6 +228,66 @@ public sealed class ConferenciaDasCondicoesDosItensDasBancasTests
         return EtapaProcesso.Adotar(ChaveLocal.Criar(chave).Value, modelo.Identificacao(), modelo.Avaliacao(), [], new(null, null), new([], [], null), modelo.Bancas);
     }
 
+    [Theory]
+    [InlineData(true, false, false, 2, false)]
+    [InlineData(true, false, false, 3, false)]
+    [InlineData(true, false, true, 2, false)]
+    [InlineData(false, false, false, 2, true)]
+    [InlineData(true, true, false, 3, true)]
+    public void PreAnalise_OrdemConsideraSomenteFormularioVinculado(bool preAnalise, bool outro, bool faseProdutora, int ordem, bool recusa)
+    {
+        (ConfiguracaoDeclarada configuracao, FormularioDeclarado formulario) = CenarioDaPreAnalise(preAnalise, outro, faseProdutora, ordem);
+        ConhecimentoDosDados conhecimento = new([ColetaDeTeste.Coleta(formulario, "dado")], CatalogoDosDadosCitados.Vazio, configuracao.Cronograma.CronogramaFases);
+        IReadOnlyList<FieldError> recusas = ConferenciaDasCondicoesDosItensDasBancas.Conferir(configuracao, conhecimento, new HashSet<string> { "dado" });
+        if (!recusa) { recusas.Should().BeEmpty(); return; }
+        recusas.Select(static erro => (erro.Field, erro.Error.Code)).Should().Equal(
+            ("etapas[0].bancas[0].itensDeConferencia[0].condicoes[0][0].codigoDoDado", DocumentoExigidoErrorCodes.DadoDeFormularioNaoAlcancado));
+    }
+
+    [Fact]
+    public void PreAnalise_DependenciaDeOutroFormularioPosterior_Recusa()
+    {
+        (ConfiguracaoDeclarada configuracao, FormularioDeclarado vinculado) = CenarioDaPreAnalise(true, false, false, 2);
+        FormularioDeclarado outro = configuracao.Coleta.Formularios.Single(f => f.Codigo.Valor == "OUTRO").Declarado;
+        CatalogoDosDadosCitados catalogo = CatalogoDosDadosCitados.Vazio with
+        { DependenciasDosDerivados = new Dictionary<string, IReadOnlyCollection<string>> { ["dado"] = ["dependencia"] } };
+        ConhecimentoDosDados conhecimento = new([ColetaDeTeste.Coleta(vinculado, "dado"), ColetaDeTeste.Coleta(outro, "dependencia")], catalogo, configuracao.Cronograma.CronogramaFases);
+        IReadOnlyList<FieldError> recusas = ConferenciaDasCondicoesDosItensDasBancas.Conferir(configuracao, conhecimento, new HashSet<string> { "dado" });
+        recusas.Select(static erro => (erro.Field, erro.Error.Code)).Should().Equal(
+            ("etapas[0].bancas[0].itensDeConferencia[0].condicoes[0][0].codigoDoDado", DocumentoExigidoErrorCodes.DadoDeFormularioNaoAlcancado));
+    }
+
+    private static (ConfiguracaoDeclarada, FormularioDeclarado) CenarioDaPreAnalise(bool preAnalise, bool outro, bool faseProdutora, int ordem)
+    {
+        FaseCronograma fase = (new ModeloDeFase("INSCRICAO", 1) { ColetaInscricao = true }).Adotada();
+        EtapaProcesso banca = BancaDaPreAnalise(fase, preAnalise, faseProdutora);
+        EtapaProcesso produtora = EtapaComChave("produtora", fase.Codigo, ordem, false);
+        EtapaProcesso posterior = EtapaComChave("outra", fase.Codigo, 3, false);
+        EtapaProcesso analise = ApoioDosVinculosDePreAnalise.Analise("analise", 4, preAnalise ? banca.Chave.Valor : null);
+        ConfiguracaoDeclarada anterior = DeclaracoesAdotadasDeTeste.Lida([fase], [banca, produtora, posterior, analise], OrigemNoDocumento.Identidade);
+        FormularioProcesso vinculado = FormularioDaEtapa("VINCULADO", fase, produtora);
+        FormularioProcesso diferente = FormularioDaEtapa("OUTRO", fase, posterior);
+        ColetaDeclarada coleta = new([], [], faseProdutora ? [vinculado] : [vinculado, diferente], [], [], [], null);
+        ConfiguracaoDeclarada configuracao = new(anterior.Identidade, anterior.Cronograma, anterior.Avaliacao, anterior.Vagas, anterior.Exigencias, coleta, anterior.DivulgacaoETaxa);
+        return (configuracao.ComConferenciasDasBancas(null, new([new(Chave, null, [Item("item", "dado")])])), outro ? diferente.Declarado : vinculado.Declarado);
+    }
+
+    private static EtapaProcesso BancaDaPreAnalise(FaseCronograma fase, bool preAnalise, bool faseProdutora)
+    {
+        ModeloDeEtapa modelo = EtapaNaFase(fase.Codigo) with { Ordem = 2, Carater = CaraterEtapa.Conferencia,
+            Bancas = [BancaDaEtapa.Criar(Chave, TiposDeBancaCopiadosDeTeste.De(TipoDeBanca.AnaliseDocumental))] };
+        VinculosDaPreAnalise vinculos = new(preAnalise && faseProdutora ? fase.Chave.Valor : null, preAnalise && !faseProdutora ? "produtora" : null, null);
+        return EtapaProcesso.Adotar(ChaveLocal.Criar("conferencia").Value, modelo.Identificacao() with { PreAnalise = vinculos }, modelo.Avaliacao(), [], new(null, null), new([], [], null), modelo.Bancas);
+    }
+
+    private static FormularioProcesso FormularioDaEtapa(string codigo, FaseCronograma fase, EtapaProcesso etapa)
+    {
+        FormularioDeclarado declarado = codigo == "VINCULADO" ? ColetaDeTeste.Facultativo(codigo, fase) : ColetaDeTeste.Obrigatorio(codigo, fase);
+        FormularioProcesso formulario = FormularioProcesso.Proposto(declarado, []);
+        formulario.DeclararEtapaProdutora(etapa.Chave.Valor);
+        return formulario;
+    }
+
     [Fact]
     public void BancaDeFase_NaoConsideraOrdemDaEtapaProdutora()
     {
