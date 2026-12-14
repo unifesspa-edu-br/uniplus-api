@@ -1,6 +1,7 @@
 namespace Unifesspa.UniPlus.Autorizacao.Application.Commands.Providencias;
 
 using Unifesspa.UniPlus.Application.Abstractions.Authentication;
+using Unifesspa.UniPlus.Application.Abstractions.Email;
 using Unifesspa.UniPlus.Autorizacao.Application.Abstractions;
 using Unifesspa.UniPlus.Autorizacao.Application.DTOs;
 using Unifesspa.UniPlus.Kernel.Results;
@@ -13,39 +14,45 @@ using Unifesspa.UniPlus.Kernel.Results;
 public static class ProvidenciaCommandHandler
 {
     public static async Task<(Result<ProvidenciaDto> Resposta, IEnumerable<object> Mensagens)> Handle(
-        SolicitarProvidenciaCommand command, AberturaDaProvidencia abertura, IUserContext userContext, CancellationToken cancellationToken)
+        SolicitarProvidenciaCommand command, AberturaDaProvidencia abertura, IUserContext userContext, IRegistroDePedidosDeEmail registro, CancellationToken cancellationToken)
     {
+        ArgumentNullException.ThrowIfNull(registro);
         ArgumentNullException.ThrowIfNull(command);
         ArgumentNullException.ThrowIfNull(abertura);
         ArgumentNullException.ThrowIfNull(userContext);
 
-        return IdentidadeDoToken.PessoaDe(userContext) is { } solicitante
+        (Result<ProvidenciaDto> resposta, IEnumerable<object> mensagens) = IdentidadeDoToken.PessoaDe(userContext) is { } solicitante
             ? await abertura.AbrirAsync(command, solicitante, cancellationToken).ConfigureAwait(false)
             : AutorNaoIdentificado();
+        return (resposta, await registro.ConverterAsync(mensagens, cancellationToken).ConfigureAwait(false));
     }
 
     public static async Task<(Result<ProvidenciaDto> Resposta, IEnumerable<object> Mensagens)> Handle(
-        ResponderProvidenciaCommand command, RespostaDaProvidencia resposta, IUserContext userContext, CancellationToken cancellationToken)
+        ResponderProvidenciaCommand command, RespostaDaProvidencia servico, IUserContext userContext, IRegistroDePedidosDeEmail registro, CancellationToken cancellationToken)
     {
+        ArgumentNullException.ThrowIfNull(registro);
         ArgumentNullException.ThrowIfNull(command);
-        ArgumentNullException.ThrowIfNull(resposta);
+        ArgumentNullException.ThrowIfNull(servico);
         ArgumentNullException.ThrowIfNull(userContext);
 
-        return IdentidadeDoToken.De(userContext) is { } quemResponde
-            ? await resposta.ResponderAsync(command, quemResponde, cancellationToken).ConfigureAwait(false)
+        (Result<ProvidenciaDto> resposta, IEnumerable<object> mensagens) = IdentidadeDoToken.De(userContext) is { } quemResponde
+            ? await servico.ResponderAsync(command, quemResponde, cancellationToken).ConfigureAwait(false)
             : AutorNaoIdentificado();
+        return (resposta, await registro.ConverterAsync(mensagens, cancellationToken).ConfigureAwait(false));
     }
 
     public static async Task<(Result<ProvidenciaDto> Resposta, IEnumerable<object> Mensagens)> Handle(
-        AtenderProvidenciaCommand command, AtendimentoDaProvidencia atendimento, IUserContext userContext, CancellationToken cancellationToken)
+        AtenderProvidenciaCommand command, AtendimentoDaProvidencia atendimento, IUserContext userContext, IRegistroDePedidosDeEmail registro, CancellationToken cancellationToken)
     {
+        ArgumentNullException.ThrowIfNull(registro);
         ArgumentNullException.ThrowIfNull(command);
         ArgumentNullException.ThrowIfNull(atendimento);
         ArgumentNullException.ThrowIfNull(userContext);
 
-        return IdentidadeDoToken.De(userContext) is { } quemAtende
+        (Result<ProvidenciaDto> resposta, IEnumerable<object> mensagens) = IdentidadeDoToken.De(userContext) is { } quemAtende
             ? await atendimento.AtenderAsync(command, quemAtende, cancellationToken).ConfigureAwait(false)
             : AutorNaoIdentificado();
+        return (resposta, await registro.ConverterAsync(mensagens, cancellationToken).ConfigureAwait(false));
     }
 
     private static (Result<ProvidenciaDto> Resposta, IEnumerable<object> Mensagens) AutorNaoIdentificado() =>

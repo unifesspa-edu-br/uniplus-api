@@ -87,7 +87,7 @@ public sealed class CancelamentoDoPedidoTests
             new CancelarPedidoDeConcessaoCommand(pedido.Id),
             Cancelamento(pedido, new UnidadeDeTrabalho()),
             new DoublesDePerfis.Usuario(null),
-            CancellationToken.None);
+            new RegistroDeEmailDeTeste(), CancellationToken.None);
 
         resposta.Error!.Code.Should().Be(PedidoErrorCodes.AutorNaoIdentificado);
     }

@@ -5,6 +5,7 @@ using AwesomeAssertions;
 using NSubstitute;
 
 using Unifesspa.UniPlus.Application.Abstractions.Authentication;
+using Unifesspa.UniPlus.Application.Abstractions.Email;
 using Unifesspa.UniPlus.Autorizacao.Application.Commands.Providencias;
 using Unifesspa.UniPlus.Autorizacao.Application.DTOs;
 using Unifesspa.UniPlus.Autorizacao.Domain.Entities;
@@ -33,6 +34,7 @@ public sealed class AtendimentoDaProvidenciaTests
 
         (resposta.Value!.Situacao.Codigo, resposta.Value.Concessao.Ativa, resposta.Value.EncerramentoDaConcessao).Should().Be(("ATENDIDA", false, (EncerramentoDaConcessaoDto?)null));
         (mensagens.Count(), _construtor.Concessao.MotivoRevogacao).Should().Be((2, ProvidenciaBuilder.Motivo));
+        mensagens.Should().OnlyContain(static m => m is EntregarEmail);
         Received.InOrder(() =>
         {
             _ = _cenario.Concessoes.ObterParaAlterarAsync(providencia.ConcessaoId, Arg.Any<CancellationToken>());
@@ -113,7 +115,7 @@ public sealed class AtendimentoDaProvidenciaTests
     {
         (Result<ProvidenciaDto> resposta, _) = await ProvidenciaCommandHandler.Handle(
             new AtenderProvidenciaCommand(Guid.CreateVersion7(), new DeclaracaoDoAtendimento(ProvidenciaBuilder.Motivo, null)),
-            _cenario.Atendimento, Substitute.For<IUserContext>(), CancellationToken.None);
+            _cenario.Atendimento, Substitute.For<IUserContext>(), new RegistroDeEmailDeTeste(), CancellationToken.None);
 
         resposta.Error!.Code.Should().Be(ProvidenciaErrorCodes.AutorNaoIdentificado);
     }
@@ -121,5 +123,5 @@ public sealed class AtendimentoDaProvidenciaTests
     private Task<(Result<ProvidenciaDto> Resposta, IEnumerable<object> Mensagens)> AtenderAsync(Guid providenciaId, string? confirmacaoEmail) =>
         ProvidenciaCommandHandler.Handle(
             new AtenderProvidenciaCommand(providenciaId, new DeclaracaoDoAtendimento(ProvidenciaBuilder.Motivo, confirmacaoEmail)),
-            _cenario.Atendimento, Usuarios.De(ProvidenciaBuilder.Diogo), CancellationToken.None);
+            _cenario.Atendimento, Usuarios.De(ProvidenciaBuilder.Diogo), new RegistroDeEmailDeTeste(), CancellationToken.None);
 }
