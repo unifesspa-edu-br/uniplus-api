@@ -10,6 +10,7 @@ using Unifesspa.UniPlus.Authorization.Abstractions;
 using Unifesspa.UniPlus.Configuracao.Application.Commands.ProtecaoDoCatalogo;
 using Unifesspa.UniPlus.Configuracao.Application.DTOs;
 using Unifesspa.UniPlus.Configuracao.Application.Permissoes;
+using Unifesspa.UniPlus.Configuracao.Application.UnitTests.TestSupport;
 using Unifesspa.UniPlus.Configuracao.Domain.Entities;
 using Unifesspa.UniPlus.Configuracao.Domain.Interfaces;
 using Unifesspa.UniPlus.Kernel.Results;
@@ -28,6 +29,7 @@ public sealed class SolicitacaoAvisaQuemSeManifestaTests
     private readonly ITipoDocumentoRepository _tipos = Substitute.For<ITipoDocumentoRepository>();
     private readonly IDadoCandidatoRepository _dados = Substitute.For<IDadoCandidatoRepository>();
     private readonly IUnitOfWork _unitOfWork = Substitute.For<IUnitOfWork>();
+    private readonly RegistroDeEmailsDeTeste _registro = new();
 
     [Fact(DisplayName = "Cada titular da permissão de se manifestar recebe um único e-mail da solicitação, sem nome de pessoa")]
     public async Task Solicitar_AvisaCadaQuemSeManifestaUmaVez()
@@ -35,7 +37,8 @@ public sealed class SolicitacaoAvisaQuemSeManifestaTests
         (Result<SolicitacaoDaProtecaoDto> resposta, IEnumerable<object> mensagens) = await SolicitarAsync([Caroline], [Kevin, Lucia]);
 
         resposta.IsSuccess.Should().BeTrue(resposta.Error?.Message);
-        EnviarEmail[] aQuemSeManifesta = [.. mensagens.OfType<EnviarEmail>().Where(static e => e.Finalidade == "catalogo.protecao.solicitacao.manifestacao")];
+        mensagens.Should().AllBeOfType<EntregarEmail>().And.HaveCount(_registro.Emails.Count);
+        EnviarEmail[] aQuemSeManifesta = [.. _registro.Emails.Where(static e => e.Finalidade == "catalogo.protecao.solicitacao.manifestacao")];
         aQuemSeManifesta.Select(static e => e.Destinatario).Should().BeEquivalentTo(Kevin, Lucia);
         aQuemSeManifesta.Should().OnlyContain(e => e.CorpoTexto.Contains("1 tipo de documento") && !e.CorpoTexto.Contains(Isabella) && !e.CorpoTexto.Contains("Laudo"));
     }
@@ -46,7 +49,8 @@ public sealed class SolicitacaoAvisaQuemSeManifestaTests
         (Result<SolicitacaoDaProtecaoDto> resposta, IEnumerable<object> mensagens) = await SolicitarAsync([Caroline], []);
 
         resposta.IsSuccess.Should().BeTrue(resposta.Error?.Message);
-        mensagens.Should().ContainSingle().Which.Should().BeOfType<EnviarEmail>().Which.Destinatario.Should().Be(Caroline);
+        mensagens.Should().ContainSingle().Which.Should().BeOfType<EntregarEmail>();
+        _registro.Emails.Should().ContainSingle().Which.Destinatario.Should().Be(Caroline);
         await _unitOfWork.Received(1).SalvarAlteracoesAsync(Arg.Any<CancellationToken>());
     }
 
@@ -55,7 +59,8 @@ public sealed class SolicitacaoAvisaQuemSeManifestaTests
     {
         (_, IEnumerable<object> mensagens) = await SolicitarAsync([Caroline], [Caroline.ToUpperInvariant(), Kevin]);
 
-        mensagens.OfType<EnviarEmail>().Select(static e => e.Destinatario).Should().BeEquivalentTo(Caroline, Kevin);
+        mensagens.Should().AllBeOfType<EntregarEmail>().And.HaveCount(_registro.Emails.Count);
+        _registro.Emails.Select(static e => e.Destinatario).Should().BeEquivalentTo(Caroline, Kevin);
     }
 
     [Fact(DisplayName = "A solicitação recusada por falta de quem aprove não avisa quem se manifesta")]
@@ -72,7 +77,8 @@ public sealed class SolicitacaoAvisaQuemSeManifestaTests
     {
         (_, IEnumerable<object> mensagens) = await SolicitarAsync([Caroline], [Kevin]);
 
-        EnviarEmail[] avisos = [.. mensagens.OfType<EnviarEmail>()];
+        mensagens.Should().AllBeOfType<EntregarEmail>().And.HaveCount(_registro.Emails.Count);
+        EnviarEmail[] avisos = [.. _registro.Emails];
         EnviarEmail aQuemDecide = avisos.Single(static e => e.Finalidade == "catalogo.protecao.solicitacao");
         EnviarEmail aQuemSeManifesta = avisos.Single(static e => e.Finalidade == "catalogo.protecao.solicitacao.manifestacao");
         aQuemDecide.Assunto.Should().Contain("aguardam a decisão do Representante do controlador");
@@ -105,6 +111,7 @@ public sealed class SolicitacaoAvisaQuemSeManifestaTests
             solicitacao,
             VerificadorCom(PermissaoConfiguracao.TiposDocumentoManter),
             UsuarioIsabella(),
+            _registro,
             CancellationToken.None);
     }
 }

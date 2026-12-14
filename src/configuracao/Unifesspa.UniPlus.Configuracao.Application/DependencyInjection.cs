@@ -38,6 +38,7 @@ public static class ConfiguracaoApplicationServiceRegistration
 
     private static IServiceCollection AddServicosDoCircuitoDaProtecao(this IServiceCollection services) =>
         services
+            .AddScoped<AceiteDaRecomendacaoDoTipo>()
             .AddScoped<ItensSobAprovacao>()
             .AddScoped<SolicitacaoDaProtecaoDoCatalogo>()
             .AddScoped<DecisaoNaProtecaoDoCatalogo>()

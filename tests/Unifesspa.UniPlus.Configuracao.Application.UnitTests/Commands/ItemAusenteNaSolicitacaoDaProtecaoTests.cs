@@ -9,6 +9,7 @@ using Unifesspa.UniPlus.Authorization.Abstractions;
 using Unifesspa.UniPlus.Configuracao.Application.Commands.ProtecaoDoCatalogo;
 using Unifesspa.UniPlus.Configuracao.Application.DTOs;
 using Unifesspa.UniPlus.Configuracao.Application.Permissoes;
+using Unifesspa.UniPlus.Configuracao.Application.UnitTests.TestSupport;
 using Unifesspa.UniPlus.Configuracao.Domain.Entities;
 using Unifesspa.UniPlus.Configuracao.Domain.Errors;
 using Unifesspa.UniPlus.Configuracao.Domain.Interfaces;
@@ -25,6 +26,7 @@ public sealed class ItemAusenteNaSolicitacaoDaProtecaoTests
     private readonly ITipoDocumentoRepository _tipos = Substitute.For<ITipoDocumentoRepository>();
     private readonly IDadoCandidatoRepository _dados = Substitute.For<IDadoCandidatoRepository>();
     private readonly IUnitOfWork _unitOfWork = Substitute.For<IUnitOfWork>();
+    private readonly RegistroDeEmailsDeTeste _registro = new();
 
     private Task<(Result<SolicitacaoDaProtecaoDto> Resposta, IEnumerable<object> Mensagens)> EnviarAsync(
         IVerificadorDeAcesso verificador, params ItemParaSolicitarDto?[] itens)
@@ -38,6 +40,7 @@ public sealed class ItemAusenteNaSolicitacaoDaProtecaoTests
                 _tipos, _dados, Substitute.For<IAtoDaProtecaoDoCatalogoRepository>(), _unitOfWork, titulares, Relogio()),
             verificador,
             UsuarioIsabella(),
+            _registro,
             CancellationToken.None);
     }
 

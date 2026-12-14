@@ -12,6 +12,7 @@ using Unifesspa.UniPlus.Application.Abstractions.Email;
 using Unifesspa.UniPlus.Application.Abstractions.Interfaces;
 using Unifesspa.UniPlus.Configuracao.Application.Commands.DadosCandidato;
 using Unifesspa.UniPlus.Configuracao.Application.Commands.ProtecaoDoCatalogo;
+using Unifesspa.UniPlus.Configuracao.Application.UnitTests.TestSupport;
 using Unifesspa.UniPlus.Configuracao.Domain.Entities;
 using Unifesspa.UniPlus.Configuracao.Domain.Enums;
 using Unifesspa.UniPlus.Configuracao.Domain.Errors;
@@ -30,6 +31,7 @@ public sealed class AceitarRecomendacaoDaProtecaoCommandHandlerTests
     private readonly IDadoCandidatoRepository _dados = Substitute.For<IDadoCandidatoRepository>();
     private readonly IAtoDaProtecaoDoCatalogoRepository _atos = Substitute.For<IAtoDaProtecaoDoCatalogoRepository>();
     private readonly IUnitOfWork _unitOfWork = Substitute.For<IUnitOfWork>();
+    private readonly RegistroDeEmailsDeTeste _registro = new();
 
     [Fact(DisplayName = "Aceitar a recomendação aprova o tipo como sensível, grava e avisa o Representante do controlador")]
     public async Task Tipo_AceitaARecomendacao()
@@ -42,7 +44,9 @@ public sealed class AceitarRecomendacaoDaProtecaoCommandHandlerTests
         resposta.IsSuccess.Should().BeTrue(resposta.Error?.Message);
         laudo.ClassificacaoProtecao.Should().Be(ClassificacaoDeProtecao.Sensivel);
         laudo.Aprovacao.Situacao.Should().Be(SituacaoDaAprovacao.Aprovada);
-        EnviarEmail email = mensagens.Should().ContainSingle().Which.Should().BeOfType<EnviarEmail>().Subject;
+        EntregarEmail entrega = mensagens.Should().ContainSingle().Which.Should().BeOfType<EntregarEmail>().Subject;
+        EnviarEmail email = _registro.Emails.Should().ContainSingle().Subject;
+        entrega.Should().Be(new EntregarEmail(email.MensagemId, email.Finalidade));
         email.Destinatario.Should().Be(Caroline);
         email.Finalidade.Should().Be("catalogo.protecao.aceite");
         email.CorpoTexto.Should().Contain("Laudo médico complementar").And.Contain("sensível").And.NotContain(Isabella);
@@ -72,7 +76,8 @@ public sealed class AceitarRecomendacaoDaProtecaoCommandHandlerTests
 
         (_, IEnumerable<object> mensagens) = await AceitarTipoAsync(tipo.Id);
 
-        mensagens.Cast<EnviarEmail>().Single().CorpoHtml.Should().Contain(WebUtility.HtmlEncode("Laudo <b>& cia</b>")).And.NotContain("<b>&");
+        mensagens.Should().ContainSingle().Which.Should().BeOfType<EntregarEmail>();
+        _registro.Emails.Single().CorpoHtml.Should().Contain(WebUtility.HtmlEncode("Laudo <b>& cia</b>")).And.NotContain("<b>&");
     }
 
     [Fact(DisplayName = "Aceitar o que não teve ajuste recomendado é recusado, sem gravar nem avisar")]
@@ -100,7 +105,8 @@ public sealed class AceitarRecomendacaoDaProtecaoCommandHandlerTests
         resposta.IsSuccess.Should().BeTrue(resposta.Error?.Message);
         corRaca.Should().BeEquivalentTo(new { ClassificacaoProtecao = ClassificacaoDeProtecao.Sensivel, SemeadoPeloSistema = true, Codigo = "COR_RACA" });
         corRaca.Aprovacao.Situacao.Should().Be(SituacaoDaAprovacao.Aprovada);
-        mensagens.Should().ContainSingle().Which.Should().BeOfType<EnviarEmail>().Which.CorpoTexto.Should().Contain("dado");
+        mensagens.Should().ContainSingle().Which.Should().BeOfType<EntregarEmail>();
+        _registro.Emails.Should().ContainSingle().Which.CorpoTexto.Should().Contain("dado");
         _atos.Received(1).Adicionar(Arg.Is<AtoDaProtecaoDoCatalogo>(ato =>
             ato.Ato == AtoDaProtecao.Aceite && ato.Cadastro == CadastroDoCatalogo.Dado && ato.ItemCodigo == "COR_RACA"
             && ato.ClassificacaoProtecao == ClassificacaoDeProtecao.Sensivel));
@@ -132,7 +138,7 @@ public sealed class AceitarRecomendacaoDaProtecaoCommandHandlerTests
         var alteracoes = new AlteracaoConferidaDoDado(_dados, precedencias, modelos, modalidades, _unitOfWork);
 
         return AceitarRecomendacaoDoDadoCandidatoCommandHandler.Handle(
-            new AceitarRecomendacaoDoDadoCandidatoCommand(dadoId, [Caroline]), alteracoes, _atos, UsuarioIsabella(), Relogio(), CancellationToken.None);
+            new AceitarRecomendacaoDoDadoCandidatoCommand(dadoId, [Caroline]), alteracoes, _atos, UsuarioIsabella(), Relogio(), _registro, CancellationToken.None);
     }
 
     [Fact(DisplayName = "O aceite do tipo registra o ato com a classificação aplicada e quem aceitou")]
@@ -174,6 +180,6 @@ public sealed class AceitarRecomendacaoDaProtecaoCommandHandlerTests
 
     private Task<(Result Resposta, IEnumerable<object> Mensagens)> AceitarTipoAsync(Guid id) =>
         AceitarRecomendacaoDoTipoDocumentoCommandHandler.Handle(
-            new AceitarRecomendacaoDoTipoDocumentoCommand(id, [Caroline]), _tipos, _atos, _unitOfWork,
-            UsuarioIsabella(), Relogio(), CancellationToken.None);
+            new AceitarRecomendacaoDoTipoDocumentoCommand(id, [Caroline]), new AceiteDaRecomendacaoDoTipo(_tipos, _atos, _unitOfWork, Relogio()),
+            UsuarioIsabella(), _registro, CancellationToken.None);
 }
