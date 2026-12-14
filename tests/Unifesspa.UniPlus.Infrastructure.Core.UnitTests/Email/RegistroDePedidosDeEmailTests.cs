@@ -43,6 +43,38 @@ public sealed class RegistroDePedidosDeEmailTests
         conexao.DidNotReceive().CreateCommand();
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task ConverterAsync_SemTransacao_RecusaMesmoVazia(bool vazia)
+    {
+        await using Contexto contexto = new();
+        RegistroDePedidosDeEmail registro = new(contexto, Substitute.For<IUniPlusEncryptionService>(), TimeProvider.System);
+        object[] mensagens = vazia ? [] : [Mensagem()];
+        Func<Task> converter = async () => await registro.ConverterAsync(mensagens, default);
+        await converter.Should().ThrowAsync<InvalidOperationException>();
+    }
+
+    [Fact]
+    public async Task ConverterAsync_MensagensIntercaladas_PreservaOrdemEIgnoraDuplicata()
+    {
+        EnviarEmail primeiro = Mensagem();
+        EnviarEmail segundo = Mensagem();
+        ConexaoDeTeste conexao = new([primeiro.MensagemId, null, segundo.MensagemId]);
+        DbTransaction transacao = Substitute.For<DbTransaction>();
+        transacao.Connection.Returns(conexao);
+        await using Contexto contexto = new(conexao);
+        await contexto.Database.UseTransactionAsync(transacao);
+        IUniPlusEncryptionService cifra = Substitute.For<IUniPlusEncryptionService>();
+        cifra.EncryptAsync(Arg.Any<string>(), Arg.Any<byte[]>(), Arg.Any<CancellationToken>()).Returns(Task.FromResult(new byte[] { 1 }));
+        RegistroDePedidosDeEmail registro = new(contexto, cifra, TimeProvider.System);
+        object outra = new();
+
+        IReadOnlyList<object> resultado = await registro.ConverterAsync([outra, primeiro, primeiro, "outra", segundo], default);
+
+        resultado.Should().Equal(outra, new EntregarEmail(primeiro.MensagemId, primeiro.Finalidade), "outra", new EntregarEmail(segundo.MensagemId, segundo.Finalidade));
+    }
+
     private static (DbConnection, DbTransaction) ConexaoComTransacao()
     {
         DbConnection conexao = Substitute.For<DbConnection>();
@@ -53,6 +85,42 @@ public sealed class RegistroDePedidosDeEmailTests
     }
 
     private static EnviarEmail Mensagem() => new(Guid.NewGuid(), "helena@example.org", "Aviso", "Olá", "<p>Olá</p>", "teste.aviso");
+
+    private sealed class ConexaoDeTeste(object?[] resultados) : DbConnection
+    {
+        private readonly Queue<object?> _resultados = new(resultados);
+        [System.Diagnostics.CodeAnalysis.AllowNull]
+        public override string ConnectionString { get; set; } = string.Empty;
+        public override string Database => "teste";
+        public override string DataSource => "teste";
+        public override string ServerVersion => "1";
+        public override ConnectionState State => ConnectionState.Open;
+        public override void ChangeDatabase(string databaseName) => throw new NotSupportedException();
+        public override void Close() { }
+        public override void Open() { }
+        protected override DbTransaction BeginDbTransaction(IsolationLevel isolationLevel) => throw new NotSupportedException();
+        protected override DbCommand CreateDbCommand() => new ComandoDeTeste(this, _resultados);
+    }
+
+    private sealed class ComandoDeTeste(DbConnection conexao, Queue<object?> resultados) : DbCommand
+    {
+        private readonly Npgsql.NpgsqlCommand _parametros = new();
+        [System.Diagnostics.CodeAnalysis.AllowNull]
+        public override string CommandText { get; set; } = string.Empty;
+        public override int CommandTimeout { get; set; }
+        public override CommandType CommandType { get; set; }
+        public override bool DesignTimeVisible { get; set; }
+        public override UpdateRowSource UpdatedRowSource { get; set; }
+        protected override DbConnection? DbConnection { get; set; } = conexao;
+        protected override DbParameterCollection DbParameterCollection => _parametros.Parameters;
+        protected override DbTransaction? DbTransaction { get; set; }
+        public override void Cancel() { }
+        public override int ExecuteNonQuery() => throw new NotSupportedException();
+        public override object? ExecuteScalar() => resultados.Dequeue();
+        public override void Prepare() { }
+        protected override DbParameter CreateDbParameter() => new Npgsql.NpgsqlParameter();
+        protected override DbDataReader ExecuteDbDataReader(CommandBehavior behavior) => throw new NotSupportedException();
+    }
 
     private sealed class Contexto : UniPlusDbContext
     {

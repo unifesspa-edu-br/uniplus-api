@@ -138,9 +138,9 @@ public sealed class InstalacaoHandlersTests
         unidade.Gravacoes.Should().Be(0);
     }
 
-    private static Task<IEnumerable<EnviarEmail>> RegistrarResultadoAsync(ResultadoDaVerificacaoDeArquivo resultado, RepositorioSemInstalacao instalacoes) =>
+    private static Task<IEnumerable<EntregarEmail>> RegistrarResultadoAsync(ResultadoDaVerificacaoDeArquivo resultado, RepositorioSemInstalacao instalacoes) =>
         RegistrarResultadoDaVerificacaoDoDocumentoDaAutorizacaoHandler.Handle(
-            resultado, DoublesDeAvisos.Receptores(instalacoes, new PedidosComAnexo(null), new UnidadeDeTrabalhoIntocavel()), NullLogger.Instance, CancellationToken.None);
+            resultado, DoublesDeAvisos.Receptores(instalacoes, new PedidosComAnexo(null), new UnidadeDeTrabalhoIntocavel()), NullLogger.Instance, new RegistroDeEmailDeTeste(), CancellationToken.None);
 
     private static Task<Result<InstalacaoIniciadaDto>> IniciarAsync(
         IdentidadeInformada[] gestores, RepositorioComPendencia instalacoes, UnidadeDeTrabalho unidade) =>

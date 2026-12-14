@@ -21,6 +21,7 @@ public sealed class PrimeiroReceptorDoResultadoDaVerificacaoTests
     private const string Sha = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
 
     private readonly List<string> _consultados = [];
+    private readonly RegistroDeEmailDeTeste _registro = new();
 
     [Fact(DisplayName = "O primeiro receptor que reconhece o arquivo devolve as mensagens dele e os seguintes não são consultados")]
     public async Task Handle_PrimeiroQueReconhece_DevolveSuasMensagens()
@@ -33,9 +34,10 @@ public sealed class PrimeiroReceptorDoResultadoDaVerificacaoTests
             new ReceptorDeTeste("terceiro", DesfechoDoRecebimento.Tratado(), _consultados),
         ];
 
-        IEnumerable<EnviarEmail> mensagens = await Despachar(ResultadoVerificado(), receptores);
+        IEnumerable<EntregarEmail> mensagens = await Despachar(ResultadoVerificado(), receptores);
 
-        mensagens.Should().ContainSingle().Which.Should().BeSameAs(mensagem);
+        mensagens.Should().ContainSingle().Which.Should().Be(new EntregarEmail(mensagem.MensagemId, mensagem.Finalidade));
+        _registro.Emails.Should().ContainSingle().Which.Should().BeSameAs(mensagem);
         _consultados.Should().Equal("primeiro", "segundo");
     }
 
@@ -48,7 +50,7 @@ public sealed class PrimeiroReceptorDoResultadoDaVerificacaoTests
             new ReceptorDeTeste("segundo", DesfechoDoRecebimento.Tratado([Mensagem()]), _consultados),
         ];
 
-        IEnumerable<EnviarEmail> mensagens = await Despachar(ResultadoVerificado(), receptores);
+        IEnumerable<EntregarEmail> mensagens = await Despachar(ResultadoVerificado(), receptores);
 
         mensagens.Should().BeEmpty();
         _consultados.Should().Equal("primeiro");
@@ -63,7 +65,7 @@ public sealed class PrimeiroReceptorDoResultadoDaVerificacaoTests
             new ReceptorDeTeste("segundo", DesfechoDoRecebimento.NaoReconhecido, _consultados),
         ];
 
-        IEnumerable<EnviarEmail> mensagens = await Despachar(ResultadoVerificado(), receptores);
+        IEnumerable<EntregarEmail> mensagens = await Despachar(ResultadoVerificado(), receptores);
 
         mensagens.Should().BeEmpty();
         _consultados.Should().Equal("primeiro", "segundo");
@@ -93,8 +95,8 @@ public sealed class PrimeiroReceptorDoResultadoDaVerificacaoTests
         _consultados.Should().BeEmpty();
     }
 
-    private static Task<IEnumerable<EnviarEmail>> Despachar(ResultadoDaVerificacaoDeArquivo resultado, IEnumerable<IReceptorDoResultadoDaVerificacao> receptores) =>
-        RegistrarResultadoDaVerificacaoDoDocumentoDaAutorizacaoHandler.Handle(resultado, receptores, NullLogger.Instance, CancellationToken.None);
+    private Task<IEnumerable<EntregarEmail>> Despachar(ResultadoDaVerificacaoDeArquivo resultado, IEnumerable<IReceptorDoResultadoDaVerificacao> receptores) =>
+        RegistrarResultadoDaVerificacaoDoDocumentoDaAutorizacaoHandler.Handle(resultado, receptores, NullLogger.Instance, _registro, CancellationToken.None);
 
     private static ResultadoDaVerificacaoDeArquivo ResultadoVerificado() =>
         new(Guid.NewGuid(), VeredictoDaVerificacao.Verificado, MotivoDaRecusa.NaoSeAplica, Sha, 1024, FormatoDoArquivo.Pdf);

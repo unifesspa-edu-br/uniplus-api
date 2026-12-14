@@ -100,13 +100,15 @@ public sealed class AvisosDaReclassificacaoTests
         Cenario cenario = new();
         ReclassificacaoDaPermissao dado = cenario.Reclassificar(new MudancaDaPermissao(ClassificacaoDeProtecao.Interno, ClassificacaoDeProtecao.Sensivel, false, false));
         DoublesDePerfis.UnidadeDeTrabalho unidade = new();
+        RegistroDeEmailDeTeste registro = new();
 
         (Result<bool> resposta, IEnumerable<object> mensagens) = await EnviarAvisoDaReclassificacaoCommandHandler.Handle(
             new EnviarAvisoDaReclassificacaoCommand(OrigemDoAviso.Reclassificacao, dado.Id),
-            cenario.Avisos, cenario.Repositorio, unidade, TimeProvider.System, CancellationToken.None);
+            cenario.Avisos, cenario.Repositorio, unidade, TimeProvider.System, registro, CancellationToken.None);
 
         resposta.Value.Should().BeTrue();
-        mensagens.Should().ContainSingle();
+        mensagens.Should().ContainSingle().Which.Should().BeOfType<EntregarEmail>();
+        ConferirAviso(registro);
         cenario.Repositorio.Avisos.Should().ContainSingle(a => a.Origem == OrigemDoAviso.Reclassificacao && a.OrigemId == dado.Id);
         unidade.Gravacoes.Should().Be(1);
     }
@@ -116,15 +118,23 @@ public sealed class AvisosDaReclassificacaoTests
     {
         Cenario cenario = new();
         DoublesDePerfis.UnidadeDeTrabalho unidade = new();
+        RegistroDeEmailDeTeste registro = new();
 
         (Result<bool> resposta, IEnumerable<object> mensagens) = await EnviarAvisoDaReclassificacaoCommandHandler.Handle(
             new EnviarAvisoDaReclassificacaoCommand(OrigemDoAviso.Divergencia, Guid.NewGuid()),
-            cenario.Avisos, cenario.Repositorio, unidade, TimeProvider.System, CancellationToken.None);
+            cenario.Avisos, cenario.Repositorio, unidade, TimeProvider.System, registro, CancellationToken.None);
 
         resposta.Value.Should().BeFalse();
         mensagens.Should().BeEmpty();
         cenario.Repositorio.Avisos.Should().BeEmpty();
         unidade.Gravacoes.Should().Be(0);
+    }
+
+    private static void ConferirAviso(RegistroDeEmailDeTeste registro)
+    {
+        EnviarEmail email = registro.Emails.Should().ContainSingle().Subject;
+        email.Destinatario.Should().Be(EmailProtecao);
+        email.Finalidade.Should().Be(TipoDeAviso.PermissaoReclassificada.Finalidade());
     }
 
     private sealed class Cenario

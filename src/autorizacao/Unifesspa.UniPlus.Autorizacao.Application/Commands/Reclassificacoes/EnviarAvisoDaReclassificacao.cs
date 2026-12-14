@@ -24,8 +24,10 @@ public static class EnviarAvisoDaReclassificacaoCommandHandler
         IReclassificacaoRepository reclassificacoes,
         IUnitOfWork unitOfWork,
         TimeProvider clock,
+        IRegistroDePedidosDeEmail registro,
         CancellationToken cancellationToken)
     {
+        ArgumentNullException.ThrowIfNull(registro);
         ArgumentNullException.ThrowIfNull(command);
         ArgumentNullException.ThrowIfNull(avisos);
         ArgumentNullException.ThrowIfNull(reclassificacoes);
@@ -35,9 +37,10 @@ public static class EnviarAvisoDaReclassificacaoCommandHandler
         IReadOnlyList<EnviarEmail>? emails = await avisos
             .MontarAsync(new DadoSemAviso(command.Origem, command.DadoId), cancellationToken)
             .ConfigureAwait(false);
-        return emails is null
+        (Result<bool> resposta, IEnumerable<object> mensagens) = emails is null
             ? (Result<bool>.Success(false), [])
             : await GravarOAvisoAsync(command, emails, reclassificacoes, unitOfWork, clock, cancellationToken).ConfigureAwait(false);
+        return (resposta, await registro.ConverterAsync(mensagens, cancellationToken).ConfigureAwait(false));
     }
 
     /// <summary>O dado passa a ter aviso: a linha de <c>avisos_da_reclassificacao</c> e os e-mails entram na mesma gravação.</summary>

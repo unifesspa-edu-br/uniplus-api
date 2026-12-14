@@ -47,14 +47,14 @@ public sealed class DespachoDoResultadoDaVerificacaoTests
         PedidosComAnexo pedidos = new(anexo, pedido);
         UnidadeDeTrabalhoQueConta unidade = new();
 
-        IEnumerable<EnviarEmail> mensagens = await Despachar(ResultadoVerificado(anexo.Id), pedidos, unidade);
+        RegistroDeEmailDeTeste registro = new();
+        IEnumerable<EntregarEmail> mensagens = await Despachar(ResultadoVerificado(anexo.Id), pedidos, unidade, registro);
 
         pedido.Andamento.Situacao.Should().Be(SituacaoDoPedido.AguardandoBeneficiario);
         pedidos.Atualizados.Should().ContainSingle().Which.Should().BeSameAs(pedido);
         unidade.Gravacoes.Should().Be(1);
-        EnviarEmail aviso = mensagens.Should().ContainSingle().Subject;
-        aviso.Destinatario.Should().Be("leandro-viana84@uniplus-test.local");
-        aviso.Finalidade.Should().Be("pedido.aceite_pendente");
+        mensagens.Should().ContainSingle();
+        ConferirAvisoDeAceite(registro);
     }
 
     [Fact(DisplayName = "O documento recusado mantém o pedido aguardando a designação")]
@@ -125,14 +125,21 @@ public sealed class DespachoDoResultadoDaVerificacaoTests
         instalacao.ConfirmarDocumento("\"etag\"");
 
         await RegistrarResultadoDaVerificacaoDoDocumentoDaAutorizacaoHandler.Handle(
-            ResultadoVerificado(instalacao.Id), DoublesDeAvisos.Receptores(new InstalacaoNaMemoria(instalacao), new PedidosQueNaoDevemSerConsultados(), new UnidadeDeTrabalhoQueConta()), NullLogger.Instance, CancellationToken.None);
+            ResultadoVerificado(instalacao.Id), DoublesDeAvisos.Receptores(new InstalacaoNaMemoria(instalacao), new PedidosQueNaoDevemSerConsultados(), new UnidadeDeTrabalhoQueConta()), NullLogger.Instance, new RegistroDeEmailDeTeste(), CancellationToken.None);
 
         instalacao.Situacao.Should().Be(SituacaoDaInstalacao.DocumentoVerificado);
     }
 
-    private static Task<IEnumerable<EnviarEmail>> Despachar(ResultadoDaVerificacaoDeArquivo resultado, IPedidoDeConcessaoRepository pedidos, IUnitOfWork unidade) =>
+    private static void ConferirAvisoDeAceite(RegistroDeEmailDeTeste registro)
+    {
+        EnviarEmail aviso = registro.Emails.Should().ContainSingle().Subject;
+        aviso.Destinatario.Should().Be("leandro-viana84@uniplus-test.local");
+        aviso.Finalidade.Should().Be("pedido.aceite_pendente");
+    }
+
+    private static Task<IEnumerable<EntregarEmail>> Despachar(ResultadoDaVerificacaoDeArquivo resultado, IPedidoDeConcessaoRepository pedidos, IUnitOfWork unidade, RegistroDeEmailDeTeste? registro = null) =>
         RegistrarResultadoDaVerificacaoDoDocumentoDaAutorizacaoHandler.Handle(
-            resultado, DoublesDeAvisos.Receptores(new InstalacaoNaMemoria(null), pedidos, unidade), NullLogger.Instance, CancellationToken.None);
+            resultado, DoublesDeAvisos.Receptores(new InstalacaoNaMemoria(null), pedidos, unidade), NullLogger.Instance, registro ?? new RegistroDeEmailDeTeste(), CancellationToken.None);
 
     private static ResultadoDaVerificacaoDeArquivo ResultadoVerificado(Guid id) =>
         new(id, VeredictoDaVerificacao.Verificado, MotivoDaRecusa.NaoSeAplica, Sha, 1024, FormatoDoArquivo.Pdf);
