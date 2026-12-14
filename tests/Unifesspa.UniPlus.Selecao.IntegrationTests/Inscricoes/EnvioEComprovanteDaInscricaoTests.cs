@@ -15,6 +15,7 @@ using Unifesspa.UniPlus.Selecao.Application.DTOs.Comprovantes;
 using Unifesspa.UniPlus.Selecao.Application.Queries.Inscricoes;
 using Unifesspa.UniPlus.Selecao.Application.Services;
 using Unifesspa.UniPlus.Selecao.Application.Services.Comprovantes;
+using Unifesspa.UniPlus.Selecao.Application.Services.Inscricoes;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Errors;
@@ -273,7 +274,7 @@ public sealed class EnvioEComprovanteDaInscricaoTests
     {
         ProcessoSeletivoRepository processos = ProcessoSeletivoRepositoryDeTeste.Criar(leitura);
         return new(
-            processos, RegistroCodecs, new PrazoDaCorrecaoDoComprovante(processos, RegistroCodecs, Fuso(), DentroDoPeriodo),
+            processos, RegistroCodecs, new PrazoDaCorrecaoDaInscricao(processos, RegistroCodecs, Fuso(), DentroDoPeriodo),
             new CancelamentoDoComprovante(Fuso()));
     }
 

@@ -1,4 +1,4 @@
-namespace Unifesspa.UniPlus.Selecao.Application.Services.Comprovantes;
+namespace Unifesspa.UniPlus.Selecao.Application.Services.Inscricoes;
 
 using Unifesspa.UniPlus.Application.Abstractions.Interfaces;
 using Unifesspa.UniPlus.Kernel.Results;
@@ -10,14 +10,14 @@ using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 using Unifesspa.UniPlus.Selecao.Domain.Services;
 
-public sealed class PrazoDaCorrecaoDoComprovante
+public sealed class PrazoDaCorrecaoDaInscricao
 {
     private readonly IProcessoSeletivoRepository _processoSeletivoRepository;
     private readonly IRegistroCodecsEnvelope _registroCodecs;
     private readonly IResolvedorFusoInstitucional _resolvedorFuso;
     private readonly TimeProvider _timeProvider;
 
-    public PrazoDaCorrecaoDoComprovante(
+    public PrazoDaCorrecaoDaInscricao(
         IProcessoSeletivoRepository processoSeletivoRepository,
         IRegistroCodecsEnvelope registroCodecs,
         IResolvedorFusoInstitucional resolvedorFuso,
@@ -34,12 +34,12 @@ public sealed class PrazoDaCorrecaoDoComprovante
         _timeProvider = timeProvider;
     }
 
-    /// <summary>O prazo da correção da inscrição, ou nulo quando o comprovante não é o que vale, a inscrição está cancelada ou a janela não se lê.</summary>
+    /// <summary>O prazo da correção da inscrição, ou nulo quando o comprovante não é o que vale, a inscrição não foi enviada ou o período não se lê.</summary>
     public async Task<PrazoDaCorrecaoDto?> LerAsync(Inscricao inscricao, bool vale, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(inscricao);
 
-        if (!vale || inscricao.Estado.Situacao == SituacaoInscricao.Cancelada)
+        if (!vale || inscricao.Estado.Situacao != SituacaoInscricao.Enviada)
         {
             return null;
         }

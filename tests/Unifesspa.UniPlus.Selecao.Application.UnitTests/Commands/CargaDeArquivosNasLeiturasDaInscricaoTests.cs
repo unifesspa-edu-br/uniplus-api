@@ -28,6 +28,16 @@ public sealed class CargaDeArquivosNasLeiturasDaInscricaoTests
     }
 
     [Fact]
+    public async Task LeituraDaInscricao_EnviadaSemArquivoAlterado_InformaPrazo()
+    {
+        Inscricao inscricao = _cenario.ComFormularioEnviado();
+        Result<InscricaoDto> resultado = await Fluxo().Leitura.LerAsync(inscricao, CancellationToken.None);
+        resultado.IsSuccess.Should().BeTrue(resultado.Error?.Message);
+        resultado.Value!.PrazoDaCorrecao!.Aberto.Should().BeTrue();
+        resultado.Value.AlteracaoNaoEnviada.Should().BeNull();
+    }
+
+    [Fact]
     public async Task ConsultaDaAvaliacao_CarregaArquivosUmaVez()
     {
         Inscricao inscricao = _cenario.Rascunho();

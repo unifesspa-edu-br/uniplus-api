@@ -49,6 +49,7 @@ internal static class ExemplosDoContratoDeInscricao
                  new OfertaDeCursoCertameDto(Guid.Parse("0199e000-0000-7000-8000-000000000003"), "Engenharia da Computação", "Bacharelado", "Campus de Marabá", "Marabá", "REGULAR", ["VESPERTINO"])], null, false),
         ETag = "\"42\"",
         FormulariosEnviados = [],
+        PrazoDaCorrecao = new PrazoDaCorrecaoDto(new DateTimeOffset(2026, 10, 20, 12, 0, 0, TimeSpan.Zero), FusoHorarioDto.Institucional, true),
         Avaliacao = new AvaliacaoDaInscricaoDto(new ModalidadesDaInscricaoDto(
                 Derivada: true, Situacao: CodigoComRotulo<SituacaoDasModalidades>.De(SituacaoDasModalidades.Concorre), [new ModalidadeDaInscricaoDto("AC", "Ampla concorrência", 0)], []),
                 new DocumentosDaInscricaoDto([])),

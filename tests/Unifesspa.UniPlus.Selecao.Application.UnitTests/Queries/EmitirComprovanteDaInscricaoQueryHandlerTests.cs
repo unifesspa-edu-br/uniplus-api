@@ -12,6 +12,7 @@ using Unifesspa.UniPlus.Selecao.Application.DTOs.Comprovantes;
 using Unifesspa.UniPlus.Selecao.Application.Permissoes;
 using Unifesspa.UniPlus.Selecao.Application.Queries.InscricoesDoProcesso;
 using Unifesspa.UniPlus.Selecao.Application.Services.Comprovantes;
+using Unifesspa.UniPlus.Selecao.Application.Services.Inscricoes;
 using Unifesspa.UniPlus.Selecao.Application.UnitTests.Commands;
 using Unifesspa.UniPlus.Selecao.Application.UnitTests.Services;
 using Unifesspa.UniPlus.Selecao.Application.UnitTests.TestSupport;
@@ -49,7 +50,7 @@ public sealed class EmitirComprovanteDaInscricaoQueryHandlerTests
     {
         MontadorDoComprovante montador = new(
             mundo.Processos, mundo.Codecs,
-            new PrazoDaCorrecaoDoComprovante(mundo.Processos, mundo.Codecs, DivulgacaoDeTeste.Fuso(), TimeProvider.System),
+            new PrazoDaCorrecaoDaInscricao(mundo.Processos, mundo.Codecs, DivulgacaoDeTeste.Fuso(), TimeProvider.System),
             new CancelamentoDoComprovante(DivulgacaoDeTeste.Fuso()));
 
         return EmitirComprovanteDaInscricaoQueryHandler.Handle(

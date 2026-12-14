@@ -9,6 +9,7 @@ using Domain.Services;
 using Domain.ValueObjects;
 
 using DTOs;
+using DTOs.Comprovantes;
 
 using Kernel.Results;
 
@@ -25,7 +26,7 @@ public sealed class LeituraDaInscricao(
     PreparacaoDaAvaliacaoDaInscricao preparacao,
     IEnderecoNoAcervoPublico enderecos,
     RelogioDoEnvio relogio,
-    AlteracaoNaoEnviadaDaInscricao alteracaoNaoEnviada)
+    PrazoDaCorrecaoDaInscricao prazoDaCorrecao)
 {
     public async Task<Result<InscricaoDto>> LerAsync(Inscricao inscricao, CancellationToken cancellationToken)
     {
@@ -61,18 +62,20 @@ public sealed class LeituraDaInscricao(
             new Dictionary<string, IReadOnlyList<OcorrenciaRespondida>>(StringComparer.Ordinal), envio, arquivos.DosEnviados(), cancellationToken, original.Formulario.Preenchimento).ConfigureAwait(false);
         return avaliacao.IsFailure
             ? Result<InscricaoDto>.Failure(avaliacao.Error!)
-            : await ProjetarAsync(inscricao, fixado, avaliacao.Value!, arquivos, await alteracaoNaoEnviada.LerAsync(original, arquivos, cancellationToken).ConfigureAwait(false), cancellationToken).ConfigureAwait(false);
+            : await ProjetarAsync(inscricao, fixado, avaliacao.Value!, arquivos, cancellationToken).ConfigureAwait(false);
     }
 
     private async Task<Result<InscricaoDto>> ProjetarAsync(
-        Inscricao inscricao, ContextoDaVersaoFixada fixado, ResultadoDaAvaliacaoDaInscricao avaliacao, ArquivosDaInscricao arquivos, AlteracaoNaoEnviadaDto? alteracao, CancellationToken cancellationToken)
+        Inscricao inscricao, ContextoDaVersaoFixada fixado, ResultadoDaAvaliacaoDaInscricao avaliacao, ArquivosDaInscricao arquivos, CancellationToken cancellationToken)
     {
         Result<AvaliacaoDaInscricaoDto> projetada = ProjecaoDaAvaliacaoDaInscricao.Projetar(avaliacao, fixado, enderecos, arquivos);
         if (projetada.IsFailure)
         {
             return Result<InscricaoDto>.Failure(projetada.Error!);
         }
-        InscricaoDto resposta = await visao.MontarRespostaAsync(inscricao, fixado, projetada.Value!, cancellationToken, alteracao).ConfigureAwait(false);
+        AlteracaoNaoEnviadaDto? alteracao = AlteracaoNaoEnviadaDaInscricao.Ler(inscricao, arquivos);
+        PrazoDaCorrecaoDto? prazo = await prazoDaCorrecao.LerAsync(inscricao, vale: true, cancellationToken).ConfigureAwait(false);
+        InscricaoDto resposta = await visao.MontarRespostaAsync(inscricao, fixado, projetada.Value!, cancellationToken, alteracao, prazo).ConfigureAwait(false);
         return Result<InscricaoDto>.Success(resposta);
     }
 }

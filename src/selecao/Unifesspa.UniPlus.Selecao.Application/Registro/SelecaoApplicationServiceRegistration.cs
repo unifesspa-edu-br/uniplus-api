@@ -134,7 +134,6 @@ public static class SelecaoApplicationServiceRegistration
     {
         services.AddScoped<VisaoDaInscricaoDoCandidato>();
         services.AddScoped<LeituraDaInscricao>();
-        services.AddScoped<AlteracaoNaoEnviadaDaInscricao>();
         services.AddScoped<RelogioDoEnvio>();
         services.AddScoped<ConsultaDaAvaliacaoDaInscricao>();
         services.AddScoped<PreparacaoDaAvaliacaoDaInscricao>();
@@ -153,7 +152,7 @@ public static class SelecaoApplicationServiceRegistration
 
     private static void AddComprovanteDaInscricao(IServiceCollection services)
     {
-        services.AddScoped<PrazoDaCorrecaoDoComprovante>();
+        services.AddScoped<PrazoDaCorrecaoDaInscricao>();
         services.AddScoped<CancelamentoDoComprovante>();
         services.AddScoped<MontadorDoComprovante>();
     }

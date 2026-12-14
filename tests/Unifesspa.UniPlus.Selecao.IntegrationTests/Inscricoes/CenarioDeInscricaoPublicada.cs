@@ -21,8 +21,8 @@ using Unifesspa.UniPlus.Selecao.Application.DTOs;
 using Unifesspa.UniPlus.Selecao.Application.DTOs.Comprovantes;
 using Unifesspa.UniPlus.Selecao.Application.Queries.Inscricoes;
 using Unifesspa.UniPlus.Selecao.Application.Services;
-using Unifesspa.UniPlus.Selecao.Application.Services.Inscricoes;
 using Unifesspa.UniPlus.Selecao.Application.Services.Comprovantes;
+using Unifesspa.UniPlus.Selecao.Application.Services.Inscricoes;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
@@ -105,7 +105,7 @@ internal sealed class CenarioDeInscricaoPublicada
             new ContextoDaVersaoFixadaResolver(ProcessoSeletivoRepositoryDeTeste.Criar(db), RegistroCodecs),
             new VisaoDaInscricaoDoCandidato(CenarioDeInscricaoPublicada.CorrecoesSemPendencia(),
                 new DocumentosEnviadosDaInscricao(Substitute.For<IDocumentoDaInscricaoRepository>(), CenarioDeInscricaoPublicada.CorrecoesSemPendencia(), PermissaoParaAlterarArquivos(ProcessoSeletivoRepositoryDeTeste.Criar(db))), new EnviosDeFormulario(db)),
-            new PreparacaoDaAvaliacaoDaInscricao(geo ?? Substitute.For<IConferenciaEnderecoGeo>()), EnderecosSemCopia(), new RelogioDoEnvio(_relogio, Fuso()), new AlteracaoNaoEnviadaDaInscricao(new PrazoDaCorrecaoDoComprovante(ProcessoSeletivoRepositoryDeTeste.Criar(db), RegistroCodecs, Fuso(), _relogio)));
+            new PreparacaoDaAvaliacaoDaInscricao(geo ?? Substitute.For<IConferenciaEnderecoGeo>()), EnderecosSemCopia(), new RelogioDoEnvio(_relogio, Fuso()), new PrazoDaCorrecaoDaInscricao(ProcessoSeletivoRepositoryDeTeste.Criar(db), RegistroCodecs, Fuso(), _relogio));
 
     public async Task<Result<IReadOnlyList<FormularioApresentadoDoProcessoDto>>> ObterFormulariosAsync(UniPlusDbContext db, Guid processoId, IUserContext usuario) =>
         await ObterFormulariosDaInscricaoQueryHandler.Handle(

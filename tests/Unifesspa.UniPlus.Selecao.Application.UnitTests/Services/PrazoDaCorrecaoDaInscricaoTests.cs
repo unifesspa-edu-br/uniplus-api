@@ -11,6 +11,7 @@ using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Application.DTOs.Comprovantes;
 using Unifesspa.UniPlus.Selecao.Application.Services.Comprovantes;
+using Unifesspa.UniPlus.Selecao.Application.Services.Inscricoes;
 using Unifesspa.UniPlus.Selecao.Application.UnitTests.Commands;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
@@ -22,7 +23,7 @@ using Unifesspa.UniPlus.Testes.Compartilhado;
 /// O prazo que o comprovante que vale mostra: o fim do período divulgado agora e se a correção ainda cabe. É informação acessória,
 /// e a falta dele não derruba o comprovante.
 /// </summary>
-public sealed class PrazoDaCorrecaoDoComprovanteTests
+public sealed class PrazoDaCorrecaoDaInscricaoTests
 {
     private static readonly Guid ProcessoId = Guid.CreateVersion7();
 
@@ -35,17 +36,17 @@ public sealed class PrazoDaCorrecaoDoComprovanteTests
                 new Dictionary<string, JsonElement>(), new Dictionary<string, DefinicaoDaResposta>(), FormulariosDasRespostas.Vazio), 1, new Unifesspa.UniPlus.Selecao.Domain.ValueObjects.DatasDeGravacaoDaInscricao(default, null));
     }
 
-    private static PrazoDaCorrecaoDoComprovante Prazo(DateTimeOffset agora, bool comVersaoDivulgada = true, IResolvedorFusoInstitucional? fuso = null)
+    private static PrazoDaCorrecaoDaInscricao Prazo(DateTimeOffset agora, bool comVersaoDivulgada = true, IResolvedorFusoInstitucional? fuso = null, DateTimeOffset? fim = null)
     {
         (VersaoConfiguracao versao, ConfiguracaoPublicada configuracao) = DivulgacaoDeTeste.VersaoConforme(ProcessoId);
         IProcessoSeletivoRepository processos = Substitute.For<IProcessoSeletivoRepository>();
         IRegistroCodecsEnvelope registro = Substitute.For<IRegistroCodecsEnvelope>();
         if (comVersaoDivulgada)
         {
-            DivulgacaoDeTeste.ConfigurarDivulgada(processos, registro, versao, configuracao);
+            DivulgacaoDeTeste.ConfigurarDivulgada(processos, registro, versao, configuracao, fim);
         }
 
-        return new PrazoDaCorrecaoDoComprovante(processos, registro, fuso ?? DivulgacaoDeTeste.Fuso(), new RelogioFixo(agora));
+        return new PrazoDaCorrecaoDaInscricao(processos, registro, fuso ?? DivulgacaoDeTeste.Fuso(), new RelogioFixo(agora));
     }
 
     [Fact(DisplayName = "O comprovante que não vale não traz prazo")]
@@ -68,6 +69,33 @@ public sealed class PrazoDaCorrecaoDoComprovanteTests
         PrazoDaCorrecaoDto? prazo = await Prazo(DivulgacaoDeTeste.DentroDoPeriodo).LerAsync(cancelada, vale: true, CancellationToken.None);
 
         prazo.Should().BeNull();
+    }
+
+    [Fact]
+    public async Task Ler_Rascunho_Nulo()
+    {
+        Inscricao rascunho = new CenarioDosDocumentosDaInscricaoDeTeste().Rascunho();
+        PrazoDaCorrecaoDto? prazo = await Prazo(DivulgacaoDeTeste.DentroDoPeriodo).LerAsync(rascunho, vale: true, CancellationToken.None);
+        prazo.Should().BeNull();
+    }
+
+    [Fact]
+    public async Task Ler_NoFimEDepoisDoFim_InformaSeEstaAberto()
+    {
+        Inscricao inscricao = Enviada();
+        PrazoDaCorrecaoDto? noFim = await Prazo(DivulgacaoDeTeste.FimDoPeriodo).LerAsync(inscricao, true, CancellationToken.None);
+        PrazoDaCorrecaoDto? depois = await Prazo(DivulgacaoDeTeste.FimDoPeriodo.AddTicks(1)).LerAsync(inscricao, true, CancellationToken.None);
+        noFim!.Aberto.Should().BeTrue();
+        depois!.Aberto.Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task Ler_PeriodoProrrogado_UsaFimDaVersaoDivulgada()
+    {
+        DateTimeOffset novoFim = DivulgacaoDeTeste.FimDoPeriodo.AddDays(10);
+        PrazoDaCorrecaoDto? prazo = await Prazo(DivulgacaoDeTeste.FimDoPeriodo.AddDays(1), fim: novoFim).LerAsync(Enviada(), true, CancellationToken.None);
+        prazo!.Aberto.Should().BeTrue();
+        prazo.Fim.Should().Be(novoFim);
     }
 
     [Fact(DisplayName = "Sem a versão divulgada legível, o prazo some e o comprovante segue")]
