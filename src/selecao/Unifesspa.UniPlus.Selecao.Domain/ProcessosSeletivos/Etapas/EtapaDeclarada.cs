@@ -149,7 +149,7 @@ public sealed record EtapaDeclarada
             avaliacao,
             janela,
             (new AtosDaEtapa(publicacoes), new BancasDaEtapa(bancas)),
-            [.. RecusasDaAvaliacao(identificacao, avaliacao), .. RecusaDoPeriodo(identificacao.Carater, janela), .. RecusasDasPublicacoes(identificacao, janela, publicacoes, suspensas), .. ConsequenciaDaAusenciaNaBanca.Violacoes(bancas.Select(static banca => (banca.Tipo, banca.ConsequenciaDaAusencia)), ListaDasBancas)],
+            [.. RecusasDaAvaliacao(identificacao, avaliacao), .. RecusaDoPeriodo(identificacao.Carater, janela), .. RecusasDasPublicacoes(identificacao, janela, publicacoes, suspensas), .. RecusasDosPapeis(identificacao, avaliacao, bancas), .. ConsequenciaDaAusenciaNaBanca.Violacoes(bancas.Select(static banca => (banca.Tipo, banca.ConsequenciaDaAusencia)), ListaDasBancas)],
             suspensas);
     }
 
@@ -178,6 +178,11 @@ public sealed record EtapaDeclarada
             : Conceito is not null || ComponeNota || NotaMinima.HasValue || citacao.CitaANota ? ModoDeAvaliacaoDaEtapa.NotaNumerica
             : ModoDeAvaliacaoDaEtapa.SemNotaNemConceito;
     }
+
+    private static IEnumerable<FieldError> RecusasDosPapeis(IdentificacaoDaEtapa identificacao, AvaliacaoDeclaradaDaEtapa avaliacao, IReadOnlyList<BancaDaEtapa> bancas) =>
+        RecusasDaAvaliacao(identificacao, avaliacao).Any(static erro => erro.Field == "carater") ? [] :
+        bancas.Select((banca, indice) => ConferenciaDaDeclaracaoDaEtapa.PapelDaBancaNaEtapa(identificacao.Carater, banca.Tipo, $"bancas[{indice}].tipoBancaId"))
+            .OfType<FieldError>();
 
     private static string RaizDoCampo(string? campo) => campo?.Split('[', '.')[0] ?? string.Empty;
 

@@ -14,7 +14,8 @@ using Unifesspa.UniPlus.Publicacoes.Contracts;
 
 /// <summary>
 /// Define as etapas do processo em duas passadas (ADR-0125). A primeira confere o payload inteiro —
-/// forma, caráter, avaliação — sem mutar nada; só se ela vier limpa a segunda reconcilia as etapas, declara
+/// forma, caráter, avaliação — sem mutar nada; em caso de recusa, também confere os papéis das bancas independentes.
+/// Só se a primeira vier limpa a segunda reconcilia as etapas, declara
 /// os filhos de cada uma, entrega a coleção ao agregado e leva junto os motivos das etapas que saem
 /// (<see cref="MotivosDosLugaresQueSaem"/>). A segunda passada muta instâncias rastreadas, e por isso quem chama
 /// descarta as alterações quando ela recusa: sem o descarte o <c>SaveChanges</c> persistiria a mutação parcial mesmo
@@ -33,7 +34,7 @@ public sealed class DefinicaoDasEtapas(
         Result payload = EscritaDasEtapasDoProcesso.Conferir(command.Etapas);
         if (payload.IsFailure)
         {
-            return payload;
+            return await AcrescentarPapeisAsync(NovaEdicao(processo, command, hoje), payload, cancellationToken).ConfigureAwait(false);
         }
 
         LugaresDaDecisao lugaresAntes = LugaresDaDecisao.Das(processo.CronogramaFases, processo.Etapas);
@@ -60,8 +61,15 @@ public sealed class DefinicaoDasEtapas(
             .ConfigureAwait(false);
         Result<List<EtapaConferida>> conferidas = await ConferirContraOsCadastrosAsync(edicao, cancellationToken).ConfigureAwait(false);
         return conferidas.IsFailure
-            ? Result.ValidationFailure(conferidas.Errors)
+            ? await AcrescentarPapeisAsync(edicao, Result.ValidationFailure(conferidas.Errors), cancellationToken).ConfigureAwait(false)
             : await AplicarAsync(edicao, conferidas.Value!, cancellationToken).ConfigureAwait(false);
+    }
+
+    private static async Task<Result> AcrescentarPapeisAsync(EdicaoDasEtapas edicao, Result anterior, CancellationToken cancellationToken)
+    {
+        IReadOnlyList<FieldError> papeis = await new PapeisDasBancasNasEtapas(edicao.Cadastros, edicao.Processo)
+            .ConferirAsync(edicao.Command.Etapas, cancellationToken).ConfigureAwait(false);
+        return Result.ValidationFailure([.. anterior.Errors, .. papeis]);
     }
 
     private static async Task<Result<List<EtapaConferida>>> ConferirContraOsCadastrosAsync(

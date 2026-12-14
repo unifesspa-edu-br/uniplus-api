@@ -1,6 +1,8 @@
 namespace Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Etapas;
 
 using Unifesspa.UniPlus.Kernel.Results;
+using Unifesspa.UniPlus.Regras.Enums;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Bancas;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Services;
@@ -57,6 +59,13 @@ public static class ConferenciaDaDeclaracaoDaEtapa
 
         return erros;
     }
+
+    /// <summary>Confere a função do tipo de banca em uma etapa de conferência.</summary>
+    public static FieldError? PapelDaBancaNaEtapa(CaraterEtapa? carater, TipoDeBancaCopiado? tipo, string campo) =>
+        carater == CaraterEtapa.Conferencia && tipo is not null && tipo.Papel != PapelDaBanca.ConfereEPedeReenvio
+            ? new(campo, new DomainError(BancaErrorCodes.PapelIncompativelComEtapaDeConferencia,
+                $"O tipo de banca '{tipo.Nome}' não pode ficar nesta etapa de conferência. Apenas tipo de banca que confere e pede reenvio pode ficar nela."))
+            : null;
 
     internal static void ExigirIdentidadeCongelada(Guid id, string nome, CaraterEtapa carater, TipoEtapaSnapshot tipoEtapa)
     {
