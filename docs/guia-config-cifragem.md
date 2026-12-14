@@ -75,7 +75,7 @@ A escolha do `IUniPlusEncryptionService` (`LocalAesEncryptionService` vs `VaultT
 
 A trilha Vault Transit em produção depende de:
 
-1. Mount `transit/` + key `uniplus-idempotency-aesgcm` + policy + role K8s auth no Vault (uniplus-infra#219).
+1. Mount `transit/` + chaves `uniplus-idempotency-aesgcm` e `uniplus-email-aesgcm` + policy + role K8s auth no Vault (uniplus-infra#219). A chave de e-mail protege o conteúdo dos pedidos de envio.
 2. Wire-up dos values dos charts `uniplus-api-{portal,selecao,ingresso}` (uniplus-infra#220).
 
 Enquanto o Transit não está disponível em um environment, o provider default `local` permanece adequado para dev/CI desde que a chave esteja presente.
