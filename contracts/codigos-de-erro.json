@@ -5832,11 +5832,6 @@
       "titulo": "O campo de grupo repetível só é citado pela exigência que repete por esse grupo"
     },
     {
-      "codigo": "uniplus.selecao.documento_exigido.dado_resolvido_em_fase_posterior",
-      "status": 422,
-      "titulo": "O documento é exigido por um dado que só se conhece numa fase posterior"
-    },
-    {
       "codigo": "uniplus.selecao.documento_exigido.dados_comprovados_invalidos",
       "status": 422,
       "titulo": "Os dados comprovados pela exigência devem ser códigos de dado não repetidos"
@@ -5865,11 +5860,6 @@
       "codigo": "uniplus.selecao.documento_exigido.geral_com_condicao",
       "status": 422,
       "titulo": "A exigência geral não pode ter condição de aplicação ativa"
-    },
-    {
-      "codigo": "uniplus.selecao.documento_exigido.ponto_resolucao_fora_do_cronograma",
-      "status": 422,
-      "titulo": "A fase em que o dado citado na condição de aplicação é conhecido não pertence ao cronograma deste processo"
     },
     {
       "codigo": "uniplus.selecao.documento_exigido.tamanho_maximo_bytes_invalido",
@@ -7542,6 +7532,11 @@
       "titulo": "Dado citado em condição do processo não encontrado no catálogo de dados do candidato"
     },
     {
+      "codigo": "uniplus.selecao.processo_seletivo.dado_conhecido_em_fase_posterior",
+      "status": 422,
+      "titulo": "A condição cita um dado que só fica conhecido numa fase posterior"
+    },
+    {
       "codigo": "uniplus.selecao.processo_seletivo.dado_de_selecao_sem_origem_de_valores",
       "status": 422,
       "titulo": "Dado de seleção sem origem conhecida de valores selecionáveis"
@@ -7720,6 +7715,11 @@
       "codigo": "uniplus.selecao.processo_seletivo.fase_com_preliminar_sem_definitivo",
       "status": 422,
       "titulo": "A fase publica resultado preliminar sem o definitivo do mesmo tipo de ato"
+    },
+    {
+      "codigo": "uniplus.selecao.processo_seletivo.fase_do_dado_fora_do_cronograma",
+      "status": 422,
+      "titulo": "A fase em que o dado da condição fica conhecido não está no cronograma deste processo"
     },
     {
       "codigo": "uniplus.selecao.processo_seletivo.fase_que_coleta_inscricao_sem_janela",

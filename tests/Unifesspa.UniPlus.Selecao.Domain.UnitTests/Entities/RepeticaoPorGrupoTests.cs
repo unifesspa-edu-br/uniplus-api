@@ -6,6 +6,7 @@ using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Regras.Formularios;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
+using Unifesspa.UniPlus.Selecao.Domain.Errors;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Edicao;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Exigencias;
@@ -54,7 +55,7 @@ public sealed class RepeticaoPorGrupoTests
 
         processo.DefinirDocumentosExigidos(
                 [RegraDeComprovacao.CriarRegraDeDocumento(Documento(inscricao.Id, PapelDoFormularioDeTeste.Inscricao), 0, grupoDoFormularioParaRepeticao: Composicao).Value!])
-            .Error!.Code.Should().Be(DocumentoExigidoErrorCodes.DadoResolvidoEmFasePosterior);
+            .Error!.Code.Should().Be(ProcessoSeletivoErrorCodes.DadoConhecidoEmFasePosterior);
         processo.DefinirDocumentosExigidos(
                 [RegraDeComprovacao.CriarRegraDeDocumento(Documento(habilitacao.Id, PapelDoFormularioDeTeste.Habilitacao), 0, grupoDoFormularioParaRepeticao: Composicao).Value!])
             .IsSuccess.Should().BeTrue();
@@ -80,7 +81,7 @@ public sealed class RepeticaoPorGrupoTests
             [RegraDeComprovacao.CriarRegraDeDocumento(Documento(inscricao.Id, PapelDoFormularioDeTeste.Inscricao), 0, grupoDoFormularioParaRepeticao: Composicao).Value!]);
 
         resultado.Errors.Select(static e => e.Error.Code).Should().Equal(
-            DocumentoExigidoErrorCodes.DadoResolvidoEmFasePosterior, DocumentoExigidoErrorCodes.DadoResolvidoEmFasePosterior);
+            ProcessoSeletivoErrorCodes.DadoConhecidoEmFasePosterior, ProcessoSeletivoErrorCodes.DadoConhecidoEmFasePosterior);
     }
 
     [Theory(DisplayName = "Na fase que divide inscrição e isenção, repetir pelo grupo coletado só na isenção vale só no documento da isenção")]

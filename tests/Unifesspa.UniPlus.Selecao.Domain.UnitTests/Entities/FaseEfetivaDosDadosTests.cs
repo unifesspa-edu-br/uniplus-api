@@ -9,6 +9,7 @@ using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Regras.Errors;
 using Unifesspa.UniPlus.Regras.Formularios;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
+using Unifesspa.UniPlus.Selecao.Domain.Errors;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Dados;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Edicao;
@@ -117,7 +118,7 @@ public sealed class FaseEfetivaDosDadosTests
         (ProcessoSeletivo processo, FaseCronograma inscricao, _, FaseCronograma habilitacao) = Processo();
 
         FaseEfetivaDoDado.RecusaDeFaseDoGatilho(processo.Declaracao(), "COMPROVANTE_RENDA", inscricao.Id, FormularioDeTeste.CodigoDoPapel(PapelDoFormularioDeTeste.Inscricao), TudoNaInscricao, SemAgregados)!.Code
-            .Should().Be(DocumentoExigidoErrorCodes.DadoResolvidoEmFasePosterior);
+            .Should().Be(ProcessoSeletivoErrorCodes.DadoConhecidoEmFasePosterior);
         FaseEfetivaDoDado.RecusaDeFaseDoGatilho(processo.Declaracao(), "COMPROVANTE_RENDA", habilitacao.Id, FormularioDeTeste.CodigoDoPapel(PapelDoFormularioDeTeste.Habilitacao), TudoNaInscricao, SemAgregados).Should().BeNull();
     }
 
@@ -128,7 +129,7 @@ public sealed class FaseEfetivaDosDadosTests
         DefinirDerivado(processo, "RENDA_COMPROVADA", "COMPROVANTE_RENDA");
 
         FaseEfetivaDoDado.RecusaDeFaseDoGatilho(processo.Declaracao(), "RENDA_COMPROVADA", inscricao.Id, FormularioDeTeste.CodigoDoPapel(PapelDoFormularioDeTeste.Inscricao), TudoNaInscricao, SemAgregados)!.Code
-            .Should().Be(DocumentoExigidoErrorCodes.DadoResolvidoEmFasePosterior);
+            .Should().Be(ProcessoSeletivoErrorCodes.DadoConhecidoEmFasePosterior);
     }
 
     [Fact(DisplayName = "O derivado do sistema fica conhecido na fase do formulário que coleta a dependência declarada")]
@@ -139,7 +140,7 @@ public sealed class FaseEfetivaDosDadosTests
         Dictionary<string, string> catalogo = new(TudoNaInscricao, StringComparer.Ordinal) { ["FAIXA_ETARIA"] = "INSCRICAO" };
 
         FaseEfetivaDoDado.RecusaDeFaseDoGatilho(processo.Declaracao(), "FAIXA_ETARIA", inscricao.Id, FormularioDeTeste.CodigoDoPapel(PapelDoFormularioDeTeste.Inscricao), catalogo, SemAgregados)!.Code
-            .Should().Be(DocumentoExigidoErrorCodes.DadoResolvidoEmFasePosterior);
+            .Should().Be(ProcessoSeletivoErrorCodes.DadoConhecidoEmFasePosterior);
         FaseEfetivaDoDado.RecusaDeFaseDoGatilho(processo.Declaracao(), "FAIXA_ETARIA", habilitacao.Id, FormularioDeTeste.CodigoDoPapel(PapelDoFormularioDeTeste.Habilitacao), catalogo, SemAgregados).Should().BeNull();
     }
 
@@ -149,7 +150,7 @@ public sealed class FaseEfetivaDosDadosTests
         (ProcessoSeletivo processo, FaseCronograma inscricao, _, FaseCronograma habilitacao) = Processo();
 
         FaseEfetivaDoDado.RecusaDeFaseDoGatilho(processo.Declaracao(), "RURAL_NA_FAMILIA", inscricao.Id, FormularioDeTeste.CodigoDoPapel(PapelDoFormularioDeTeste.Inscricao), TudoNaInscricao, Agregados)!.Code
-            .Should().Be(DocumentoExigidoErrorCodes.DadoResolvidoEmFasePosterior);
+            .Should().Be(ProcessoSeletivoErrorCodes.DadoConhecidoEmFasePosterior);
         FaseEfetivaDoDado.RecusaDeFaseDoGatilho(processo.Declaracao(), "RURAL_NA_FAMILIA", habilitacao.Id, FormularioDeTeste.CodigoDoPapel(PapelDoFormularioDeTeste.Habilitacao), TudoNaInscricao, Agregados).Should().BeNull();
     }
 
@@ -265,6 +266,6 @@ public sealed class FaseEfetivaDosDadosTests
 
         FaseEfetivaDoDado.RecusaDeFaseDoGatilho(processo.Declaracao(),
                 "MODALIDADE_CONVOCACAO", habilitacao.Id, FormularioDeTeste.CodigoDoPapel(PapelDoFormularioDeTeste.Habilitacao), new Dictionary<string, string>(StringComparer.Ordinal) { ["MODALIDADE_CONVOCACAO"] = "RESULTADO_FINAL" }, SemAgregados)!
-            .Code.Should().Be(DocumentoExigidoErrorCodes.PontoResolucaoForaDoCronograma);
+            .Code.Should().Be(ProcessoSeletivoErrorCodes.FaseDoDadoForaDoCronograma);
     }
 }

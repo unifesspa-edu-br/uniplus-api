@@ -18,6 +18,7 @@ using Unifesspa.UniPlus.Selecao.Application.Queries.ProcessosSeletivos;
 using Unifesspa.UniPlus.Selecao.Application.UnitTests.Queries;
 using Unifesspa.UniPlus.Selecao.Application.UnitTests.TestSupport;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
+using Unifesspa.UniPlus.Selecao.Domain.Errors;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
@@ -58,7 +59,7 @@ public sealed class RepeticaoPorGrupoNaPublicacaoTests
 
         resposta.IsFailure.Should().BeTrue();
         resposta.Errors.Select(static e => (e.Field, e.Error.Code)).Should().Contain(
-            ("/documentosExigidos/regrasDeComprovacao/0/grupoDoFormularioParaRepeticao", DocumentoExigidoErrorCodes.DadoResolvidoEmFasePosterior));
+            ("/documentosExigidos/regrasDeComprovacao/0/grupoDoFormularioParaRepeticao", ProcessoSeletivoErrorCodes.DadoConhecidoEmFasePosterior));
         eventos.Should().BeEmpty();
         painel!.Itens.Should().ContainSingle(item => item.Codigo == Item).Which.Ok.Should().BeFalse();
     }
@@ -75,7 +76,7 @@ public sealed class RepeticaoPorGrupoNaPublicacaoTests
 
         resposta.IsFailure.Should().BeTrue();
         resposta.Errors.Select(static e => (e.Field, e.Error.Code)).Should().Contain(
-            ("/documentosExigidos/regrasDeComprovacao/0/grupoDoFormularioParaRepeticao", DocumentoExigidoErrorCodes.DadoResolvidoEmFasePosterior));
+            ("/documentosExigidos/regrasDeComprovacao/0/grupoDoFormularioParaRepeticao", ProcessoSeletivoErrorCodes.DadoConhecidoEmFasePosterior));
         eventos.Should().BeEmpty();
     }
 

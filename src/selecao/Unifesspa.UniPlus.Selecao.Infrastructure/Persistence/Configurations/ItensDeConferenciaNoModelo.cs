@@ -47,6 +47,7 @@ internal static class ItensDeConferenciaNoModelo
         item.WithOwner().HasForeignKey(donoId).HasConstraintName($"fk_{tabela}_banca");
         item.Property<Guid>(donoId).HasComment("Identificador da banca que declara o item.");
         item.HasKey(donoId, nameof(ItemDeConferencia.Chave)).HasName($"pk_{tabela}");
+        item.Property(i => i.Id).ValueGeneratedNever().HasComment("Identificador do item de conferência.");
         item.Property(i => i.Chave).HasConversion<ChaveLocalValueConverter>().HasColumnName("chave_local").HasMaxLength(ChaveLocal.ComprimentoMaximo)
             .IsRequired().HasComment("Referência do item dentro da banca, preservada ao editar ou mudar sua ordem.");
         item.Property(i => i.Texto).HasColumnName("texto").HasMaxLength(ItemDeConferencia.TextoMaxLength).IsRequired()

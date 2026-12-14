@@ -6,6 +6,9 @@ namespace Unifesspa.UniPlus.Selecao.Domain.Errors;
 /// </summary>
 public static class ProcessoSeletivoErrorCodes
 {
+    public const string FaseDoDadoForaDoCronograma = "ProcessoSeletivo.FaseDoDadoForaDoCronograma";
+    public const string DadoConhecidoEmFasePosterior = "ProcessoSeletivo.DadoConhecidoEmFasePosterior";
+
     /// <summary>A fase, a etapa ou o formulário ligado à pré-análise não existe, não combina com a ligação ou depende de si mesmo.</summary>
     public const string VinculoDePreAnaliseIncoerente = "ProcessoSeletivo.VinculoDePreAnaliseIncoerente";
 

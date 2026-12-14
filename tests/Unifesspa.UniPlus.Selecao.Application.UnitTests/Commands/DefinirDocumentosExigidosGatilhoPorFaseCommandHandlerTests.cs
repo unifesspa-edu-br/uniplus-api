@@ -84,7 +84,7 @@ public sealed class DefinirDocumentosExigidosGatilhoPorFaseCommandHandlerTests
         Result resultado = await DefinirExigenciaPeloSexoAsync(processo, inscricao.Id, "HOMOLOGACAO_INSCRICOES");
 
         resultado.IsFailure.Should().BeTrue();
-        resultado.Error!.Code.Should().Be("DocumentoExigido.DadoResolvidoEmFasePosterior");
+        resultado.Error!.Code.Should().Be("ProcessoSeletivo.DadoConhecidoEmFasePosterior");
     }
 
     [Theory(DisplayName = "Gate de fase: condição sobre dado cujo PontoResolucao é a mesma fase ou uma fase ANTERIOR à da exigência é aceita")]
@@ -112,7 +112,7 @@ public sealed class DefinirDocumentosExigidosGatilhoPorFaseCommandHandlerTests
         Result resultado = await DefinirExigenciaPeloSexoAsync(processo, inscricao.Id, "HOMOLOGACAO_INSCRICOES");
 
         resultado.IsFailure.Should().BeTrue();
-        resultado.Error!.Code.Should().Be("DocumentoExigido.PontoResolucaoForaDoCronograma");
+        resultado.Error!.Code.Should().Be("ProcessoSeletivo.FaseDoDadoForaDoCronograma");
     }
 
     private static ProcessoSeletivo ProcessoComCronograma(params FaseCronograma[] fases)
@@ -159,7 +159,7 @@ public sealed class DefinirDocumentosExigidosGatilhoPorFaseCommandHandlerTests
         Result resultado = await HandleAsync(
             mocks, ExigenciaPeloGrupoDaConvocacao(processo, processo.CronogramaFases.Single().Id, tipoDocumentoId));
 
-        resultado.Error!.Code.Should().Be("DocumentoExigido.PontoResolucaoForaDoCronograma");
+        resultado.Error!.Code.Should().Be("ProcessoSeletivo.FaseDoDadoForaDoCronograma");
     }
 
     private static DadoCandidatoView DadoSexoComPontoResolucao(string pontoResolucao) => new(

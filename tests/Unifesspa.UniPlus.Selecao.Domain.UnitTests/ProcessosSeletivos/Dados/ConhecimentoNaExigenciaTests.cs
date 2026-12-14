@@ -45,7 +45,7 @@ public sealed class ConhecimentoNaExigenciaTests
 
         conhecimento.Conhecido.Should().BeFalse();
         conhecimento.RecusaDaFase.Should().NotBeNull();
-        conhecimento.RecusaDaFase!.Code.Should().Be(DocumentoExigidoErrorCodes.DadoResolvidoEmFasePosterior);
+        conhecimento.RecusaDaFase!.Code.Should().Be(ProcessoSeletivoErrorCodes.DadoConhecidoEmFasePosterior);
         conhecimento.RecusaDaFase.Message.Should().Contain("'Inscrição'").And.NotContain("INSCRICAO").And.Contain("(ordem 2)").And.Contain("(ordem 1)");
     }
 
@@ -63,7 +63,7 @@ public sealed class ConhecimentoNaExigenciaTests
     {
         ConhecimentoNaExigencia conhecimento = Conhecer(Inscricao(marcada: false), Catalogo(new() { [OrigemEscolar] = "FASE_QUE_NAO_EXISTE" }));
 
-        conhecimento.RecusaDaFase!.Code.Should().Be(DocumentoExigidoErrorCodes.PontoResolucaoForaDoCronograma);
+        conhecimento.RecusaDaFase!.Code.Should().Be(ProcessoSeletivoErrorCodes.FaseDoDadoForaDoCronograma);
         conhecimento.Conhecido.Should().BeFalse();
     }
 
@@ -73,7 +73,7 @@ public sealed class ConhecimentoNaExigenciaTests
         CatalogoDosDadosCitados catalogo = Catalogo(new() { ["idade"] = "ISENCAO" }, new() { ["idade"] = ["data_de_nascimento"] });
 
         Conhecer(Inscricao(marcada: false), catalogo, "idade", "data_de_nascimento").RecusaDaFase!.Code
-            .Should().Be(DocumentoExigidoErrorCodes.DadoResolvidoEmFasePosterior);
+            .Should().Be(ProcessoSeletivoErrorCodes.DadoConhecidoEmFasePosterior);
         Conhecer(Inscricao(marcada: true), catalogo, "idade", "data_de_nascimento").Conhecido.Should().BeTrue();
     }
 

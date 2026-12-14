@@ -31,6 +31,8 @@ internal static class ErrosDoProcessoSeletivo
 
     private static IEnumerable<KeyValuePair<string, DomainErrorMapping>> AcessoEConsultaDoProcesso() =>
     [
+        new(ProcessoSeletivoErrorCodes.FaseDoDadoForaDoCronograma, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.processo_seletivo.fase_do_dado_fora_do_cronograma", "A fase em que o dado da condição fica conhecido não está no cronograma deste processo")),
+        new(ProcessoSeletivoErrorCodes.DadoConhecidoEmFasePosterior, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.processo_seletivo.dado_conhecido_em_fase_posterior", "A condição cita um dado que só fica conhecido numa fase posterior")),
         // Acesso às operações do processo, decidido por concessão na unidade dona (ADR-0078, ADR-0151).
         new(ProcessoSeletivoErrorCodes.SemPermissaoNaUnidade, new DomainErrorMapping(StatusCodes.Status403Forbidden, "uniplus.auth.forbidden", "Acesso negado")),
         // Tem a permissão, mas está inscrita no processo (Lei nº 9.784/1999, art. 18, I): atua nele só como candidata.

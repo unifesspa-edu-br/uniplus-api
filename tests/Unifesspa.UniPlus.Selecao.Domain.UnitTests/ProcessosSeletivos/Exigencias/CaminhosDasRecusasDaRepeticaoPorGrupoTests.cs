@@ -4,6 +4,7 @@ using AwesomeAssertions;
 
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
+using Unifesspa.UniPlus.Selecao.Domain.Errors;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Conformidade;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Dados;
@@ -50,7 +51,7 @@ public sealed class CaminhosDasRecusasDaRepeticaoPorGrupoTests
         ]);
 
         Recusas(resultado).Should().Equal(
-            ("regrasDeComprovacao[0]" + Campo, DocumentoExigidoErrorCodes.DadoResolvidoEmFasePosterior),
+            ("regrasDeComprovacao[0]" + Campo, ProcessoSeletivoErrorCodes.DadoConhecidoEmFasePosterior),
             ("regrasDeComprovacao[2]" + Campo, GrupoInexistente));
     }
 
@@ -82,7 +83,7 @@ public sealed class CaminhosDasRecusasDaRepeticaoPorGrupoTests
 
         Result resultado = processo.DefinirDocumentosExigidos([RegraDeDocumento(inscricao.Id, 0), Grupo(1, Composicao, RegraDeDocumento(inscricao.Id, 0))]);
 
-        Recusas(resultado).Should().Equal(("regrasDeComprovacao[1]" + Campo, DocumentoExigidoErrorCodes.DadoResolvidoEmFasePosterior));
+        Recusas(resultado).Should().Equal(("regrasDeComprovacao[1]" + Campo, ProcessoSeletivoErrorCodes.DadoConhecidoEmFasePosterior));
     }
 
     private static (ProcessoSeletivo Processo, FaseCronograma Habilitacao) ProcessoComRegrasNaHabilitacao(params string?[] repeticoes)

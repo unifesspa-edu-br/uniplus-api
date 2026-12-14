@@ -113,7 +113,7 @@ public sealed class BancaResponsavelDosProdutosTests
 
         ProdutoDaFaseDe(processo).BancaResponsavelChave.Should().Be(banca.Chave.Valor);
         ProdutoDaFaseDe(processo).BancaResponsavelId.Should().BeNull();
-        processo.Bancas.Should().BeEmpty();
+        processo.IdentidadesDasBancas.Should().BeEmpty();
     }
 
     [Fact]
@@ -129,7 +129,7 @@ public sealed class BancaResponsavelDosProdutosTests
 
         Guid atual = IdDaBancaDaFase(processo);
         ProdutoDaFaseDe(processo).BancaResponsavelId.Should().Be(atual);
-        processo.Bancas.Should().ContainSingle(identidade => identidade.Id == atual);
+        processo.IdentidadesDasBancas.Should().ContainSingle(identidade => identidade.Id == atual);
         atual.Should().NotBe(antiga);
     }
 
@@ -151,7 +151,7 @@ public sealed class BancaResponsavelDosProdutosTests
     {
         BancaRequerida banca = BancaDaFase();
         ProdutoDaFase produto = ProdutoDaFase.Criar(AtoDaFase, null, banca.Chave.Valor);
-        produto.ResolverBancas(new([IdentidadeDaBanca.Da(banca)]));
+        produto.ResolverBancas(new([IdentidadeDaBanca.DeclaradaEm(banca)]));
         produto.BancaResponsavelId.Should().Be(banca.Id);
 
         ((IProdutoPublicado)produto).AtualizarBanca(banca.Chave.Valor);
@@ -179,7 +179,7 @@ public sealed class BancaResponsavelDosProdutosTests
     [Fact]
     public void BancasDoProcessoPorChave_ChaveExataOuNula()
     {
-        IdentidadeDaBanca identidade = IdentidadeDaBanca.Da(BancaDaFase());
+        IdentidadeDaBanca identidade = IdentidadeDaBanca.DeclaradaEm(BancaDaFase());
         BancasDoProcessoPorChave bancas = new([identidade]);
 
         bancas.IdDa(identidade.Chave.Valor).Should().Be(identidade.Id);

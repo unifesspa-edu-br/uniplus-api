@@ -6,6 +6,4 @@ public static class DocumentoExigidoErrorCodes
     public const string DadoNaoColetadoPeloProcesso = "PredicadoDnf.DadoNaoColetadoPeloProcesso";
     public const string DadoDeFormularioNaoAlcancado = "DocumentoExigido.DadoDeFormularioNaoAlcancado";
     public const string DadoDeMembroForaDaRepeticao = "DocumentoExigido.DadoDeMembroForaDaRepeticao";
-    public const string DadoResolvidoEmFasePosterior = "DocumentoExigido.DadoResolvidoEmFasePosterior";
-    public const string PontoResolucaoForaDoCronograma = "DocumentoExigido.PontoResolucaoForaDoCronograma";
 }

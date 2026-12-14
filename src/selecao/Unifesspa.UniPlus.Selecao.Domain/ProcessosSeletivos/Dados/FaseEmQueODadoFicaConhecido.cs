@@ -21,8 +21,8 @@ internal static class FaseEmQueODadoFicaConhecido
     internal static DomainError? RecusaDeFasePosterior(string dado, FaseConhecida conhecida, FaseCronograma faseDaExigencia, OrdemDoCronograma ordem) =>
         conhecida.Recusa ?? (conhecida.Fase is { } fase && ordem.Posterior(fase, faseDaExigencia)
             ? new DomainError(
-                DocumentoExigidoErrorCodes.DadoResolvidoEmFasePosterior,
-                $"O dado '{dado}' só é conhecido na fase {fase.Citacao} (ordem {fase.Ordem}), posterior à fase em que o documento é exigido (ordem {faseDaExigencia.Ordem}).")
+                ProcessoSeletivoErrorCodes.DadoConhecidoEmFasePosterior,
+                $"O nome-chave '{dado}' identifica um dado conhecido na fase {fase.Citacao} (ordem {fase.Ordem}), posterior à fase de uso (ordem {faseDaExigencia.Ordem}). Escolha um dado conhecido até a fase de uso ou altere a fase de uso.")
             : null);
 
     private static FaseConhecida Resolver(IOrigensDoDado origens, OrdemDoCronograma ordem, string dado, HashSet<string> emAvaliacao)
@@ -50,8 +50,8 @@ internal static class FaseEmQueODadoFicaConhecido
         return FaseDoPontoDeResolucao(codigo, origens.Cronograma) is { } fase
             ? new FaseConhecida(fase, null)
             : new FaseConhecida(null, new DomainError(
-                DocumentoExigidoErrorCodes.PontoResolucaoForaDoCronograma,
-                $"O dado '{dado}' resolve na fase '{codigo}', que não pertence ao cronograma deste processo."));
+                ProcessoSeletivoErrorCodes.FaseDoDadoForaDoCronograma,
+                $"O nome-chave '{dado}' identifica um dado conhecido na fase '{codigo}', que não está no cronograma deste processo. Inclua a fase no cronograma ou escolha outro dado."));
     }
 
     /// <summary>

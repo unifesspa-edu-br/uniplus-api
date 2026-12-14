@@ -80,7 +80,7 @@ public sealed class FaseDoPontoDeResolucaoDaInscricaoTests
         FaseCronograma habilitacao = FaseDeTeste.Criar(1, "HABILITACAO");
         (ConhecimentoDosDados conhecimento, PontoDeUso ponto) = NoFormularioDaFase(habilitacao, habilitacao);
 
-        conhecimento.NaExigencia(Dado, ponto).RecusaDaFase!.Code.Should().Be(DocumentoExigidoErrorCodes.PontoResolucaoForaDoCronograma);
+        conhecimento.NaExigencia(Dado, ponto).RecusaDaFase!.Code.Should().Be(ProcessoSeletivoErrorCodes.FaseDoDadoForaDoCronograma);
     }
 
     [Fact(DisplayName = "Na exigência de documento, com duas fases que coletam inscrição, vale a de menor ordem")]
@@ -95,7 +95,7 @@ public sealed class FaseDoPontoDeResolucaoDaInscricaoTests
         (ConhecimentoDosDados antes, PontoDeUso pontoAntes) = NoFormularioDaFase(antesDasDuas, antesDasDuas, primeira, entreAsDuas, segunda);
 
         depois.NaExigencia(Dado, pontoDepois).RecusaDaFase.Should().BeNull();
-        antes.NaExigencia(Dado, pontoAntes).RecusaDaFase!.Code.Should().Be(DocumentoExigidoErrorCodes.DadoResolvidoEmFasePosterior);
+        antes.NaExigencia(Dado, pontoAntes).RecusaDaFase!.Code.Should().Be(ProcessoSeletivoErrorCodes.DadoConhecidoEmFasePosterior);
     }
     [Fact(DisplayName = "Formulario: fase de outro código coleta antes da inscrição que também coleta")]
     public void Formulario_OutroCodigoAntesDaInscricao_UsaFaseQueColeta()
@@ -138,7 +138,7 @@ public sealed class FaseDoPontoDeResolucaoDaInscricaoTests
         FaseCronograma ultima = FaseDeTeste.Criar(3, "RESULTADO_FINAL", coletaInscricao: true);
         (ConhecimentoDosDados conhecimento, PontoDeUso ponto) = NoFormularioDaFase(meio, primeira, meio, ultima);
 
-        conhecimento.NaExigencia(Dado, ponto).RecusaDaFase!.Code.Should().Be(DocumentoExigidoErrorCodes.DadoResolvidoEmFasePosterior);
+        conhecimento.NaExigencia(Dado, ponto).RecusaDaFase!.Code.Should().Be(ProcessoSeletivoErrorCodes.DadoConhecidoEmFasePosterior);
     }
 
 }
