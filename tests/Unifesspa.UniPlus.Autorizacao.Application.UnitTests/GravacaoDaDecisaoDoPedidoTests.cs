@@ -2,10 +2,15 @@ namespace Unifesspa.UniPlus.Autorizacao.Application.UnitTests;
 
 using AwesomeAssertions;
 
+using Microsoft.Extensions.DependencyInjection;
+
 using NSubstitute;
 
+using Unifesspa.UniPlus.Application.Abstractions.Email;
 using Unifesspa.UniPlus.Application.Abstractions.Interfaces;
+using Unifesspa.UniPlus.Authorization.Catalogo;
 using Unifesspa.UniPlus.Autorizacao.Application.Commands.Pedidos;
+using Unifesspa.UniPlus.Autorizacao.Application.Commands.RevisoesDasConcessoes;
 using Unifesspa.UniPlus.Autorizacao.Application.DTOs;
 using Unifesspa.UniPlus.Autorizacao.Domain.Entities;
 using Unifesspa.UniPlus.Autorizacao.Domain.Enums;
@@ -134,6 +139,49 @@ public sealed class GravacaoDaDecisaoDoPedidoTests
         unidade.Descartou.Should().BeTrue();
         unidade.Gravacoes.Should().Be(0);
         mensagens.Should().BeEmpty();
+    }
+
+    [Fact(DisplayName = "A devolução gravada com resposta de recusa registra o aviso e devolve sua referência")]
+    public async Task Handle_TermoExigido_GravaAvisoMesmoComRecusa()
+    {
+        Perfil perfil = ApoioDoPedido.PerfilComum();
+        PessoaNoToken helena = ApoioDoPedido.Pessoa("helena", "Helena Bianca Sueli Rezende", "helena@example.org");
+        PedidoDeConcessao pedido = PedidoDeHelena(perfil, helena);
+        UnidadeDeTrabalho unidade = new();
+        RegistroDeEmailDeTeste registro = new();
+
+        (Result<PedidoDeConcessaoDto> resposta, IEnumerable<object> mensagens) = await AprovarAsync(pedido, perfil, unidade, registro);
+
+        resposta.Error!.Code.Should().Be(PedidoErrorCodes.TermoExigido);
+        unidade.Gravacoes.Should().Be(1);
+        EnviarEmail email = registro.Emails.Should().ContainSingle().Subject;
+        EntregarEmail referencia = mensagens.Should().ContainSingle().Which.Should().BeOfType<EntregarEmail>().Subject;
+        (referencia.Referencia, referencia.Finalidade).Should().Be((email.MensagemId, email.Finalidade));
+    }
+
+    private static PedidoDeConcessao PedidoDeHelena(Perfil perfil, PessoaNoToken helena)
+    {
+        IDominiosInstitucionais dominios = Substitute.For<IDominiosInstitucionais>();
+        dominios.Contem("example.org").Returns(true);
+        PedidoDeConcessao pedido = CriacaoDoPedido.Criar(new PartesDoPedido(helena, null), perfil,
+            ApoioDoPedido.EscopoDe(perfil), new DeclaracaoDoPedido(ApoioDoPedido.Justificativa), dominios, ApoioDoPedido.Catalogo, ApoioDoPedido.Agora).Value!;
+        pedido.FixarTermo(new TermoNaCriacao(null, null, false), ApoioDoPedido.Agora).IsSuccess.Should().BeTrue();
+        return pedido;
+    }
+
+    private static Task<(Result<PedidoDeConcessaoDto> Resposta, IEnumerable<object> Mensagens)> AprovarAsync(
+        PedidoDeConcessao pedido, Perfil perfil, UnidadeDeTrabalho unidade, RegistroDeEmailDeTeste registro)
+    {
+        IPedidoDeConcessaoRepository pedidos = Substitute.For<IPedidoDeConcessaoRepository>();
+        IConcessaoRepository concessoes = Substitute.For<IConcessaoRepository>();
+        pedidos.ObterPerfilIdAsync(pedido.Id, Arg.Any<CancellationToken>()).Returns(perfil.Id);
+        pedidos.ObterParaAlterarAsync(pedido.Id, Arg.Any<CancellationToken>()).Returns(pedido);
+        concessoes.ObterParaConcederAsync(perfil.Id, Arg.Any<CancellationToken>()).Returns(perfil);
+        TimeProvider relogio = new CenarioDaGovernancaDaVersao.RelogioFixo(ApoioDoPedido.Agora);
+        MaterializacaoPrevia previa = new(Substitute.For<IRevisaoDasConcessoesRepository>(), Substitute.For<IServiceScopeFactory>(), relogio);
+        AprovacaoDoPedido aprovacao = new(pedidos, concessoes, new CatalogoDaAplicacao([]), Substitute.For<IPapelDoRepresentante>(), previa, Gravacao(unidade), relogio);
+        return AprovarPedidoDeConcessaoCommandHandler.Handle(new(pedido.Id), aprovacao,
+            new VerificadorDeTeste("diogo.souza", ["autorizacao:pedidos:aprovar-funcional"]), Usuarios.De(ApoioDoPedido.Diogo), registro, CancellationToken.None);
     }
 
     private static FieldError[] Erros(string codigo) => [new("pedido", new DomainError(codigo, "Recusa de teste."))];

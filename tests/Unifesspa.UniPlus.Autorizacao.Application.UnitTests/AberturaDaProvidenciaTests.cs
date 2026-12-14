@@ -6,6 +6,7 @@ using NSubstitute;
 using NSubstitute.ExceptionExtensions;
 
 using Unifesspa.UniPlus.Application.Abstractions.Authentication;
+using Unifesspa.UniPlus.Application.Abstractions.Email;
 using Unifesspa.UniPlus.Autorizacao.Application.Commands.Providencias;
 using Unifesspa.UniPlus.Autorizacao.Application.DTOs;
 using Unifesspa.UniPlus.Autorizacao.Domain.Entities;
@@ -29,6 +30,7 @@ public sealed class AberturaDaProvidenciaTests
 
         (resposta.Value!.Situacao.Codigo, resposta.Value.Tipo.Codigo, resposta.Value.ImpedidoDeResponder).Should().Be(("ABERTA", "RETIRADA", true));
         mensagens.Should().HaveCount(3);
+        mensagens.Should().OnlyContain(static m => m is EntregarEmail);
         Received.InOrder(() =>
         {
             _ = _cenario.Providencias.ObterConcessaoSobTravaCompartilhadaAsync(_concessao.Id, Arg.Any<CancellationToken>());
@@ -74,7 +76,7 @@ public sealed class AberturaDaProvidenciaTests
         IUserContext semAutor = Substitute.For<IUserContext>();
 
         (Result<ProvidenciaDto> resposta, _) = await ProvidenciaCommandHandler.Handle(
-            new SolicitarProvidenciaCommand(_concessao.Id, Valida()), _cenario.Abertura, semAutor, CancellationToken.None);
+            new SolicitarProvidenciaCommand(_concessao.Id, Valida()), _cenario.Abertura, semAutor, new RegistroDeEmailDeTeste(), CancellationToken.None);
 
         resposta.Error!.Code.Should().Be(ProvidenciaErrorCodes.AutorNaoIdentificado);
         await _cenario.Providencias.DidNotReceiveWithAnyArgs().ObterConcessaoSobTravaCompartilhadaAsync(default);
@@ -87,7 +89,7 @@ public sealed class AberturaDaProvidenciaTests
             new SolicitarProvidenciaCommand(null, new SolicitacaoDaProvidencia(null, "curto")),
             _cenario.Abertura,
             Usuarios.De(ProvidenciaBuilder.Cecilia),
-            CancellationToken.None);
+            new RegistroDeEmailDeTeste(), CancellationToken.None);
 
         resposta.Errors.Select(static e => e.Field).Should().Equal("concessaoId", "tipo", "fundamento");
         resposta.Errors[0].Error.Code.Should().Be(CodigosDeValidacao.Obrigatorio);
@@ -98,7 +100,7 @@ public sealed class AberturaDaProvidenciaTests
 
     private Task<(Result<ProvidenciaDto> Resposta, IEnumerable<object> Mensagens)> AbrirAsync(SolicitacaoDaProvidencia solicitacao, Guid? concessaoId = null) =>
         ProvidenciaCommandHandler.Handle(
-            new SolicitarProvidenciaCommand(concessaoId ?? _concessao.Id, solicitacao), _cenario.Abertura, Usuarios.De(ProvidenciaBuilder.Cecilia), CancellationToken.None);
+            new SolicitarProvidenciaCommand(concessaoId ?? _concessao.Id, solicitacao), _cenario.Abertura, Usuarios.De(ProvidenciaBuilder.Cecilia), new RegistroDeEmailDeTeste(), CancellationToken.None);
 
     private static SolicitacaoDaProvidencia Valida() => new("RETIRADA", ProvidenciaBuilder.Fundamento);
 

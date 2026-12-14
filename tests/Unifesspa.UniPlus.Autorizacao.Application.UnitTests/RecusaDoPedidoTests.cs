@@ -103,7 +103,7 @@ public sealed class RecusaDoPedidoTests
     public async Task Handle_SemIdentidade_AutorNaoIdentificado()
     {
         (Result<PedidoDeConcessaoDto> resposta, _) = await RecusarPedidoDeConcessaoCommandHandler.Handle(
-            Comando, Recusa(new UnidadeDeTrabalho()), new VerificadorDeTeste("diogo.souza", [Funcional]), new DoublesDePerfis.Usuario(null), CancellationToken.None);
+            Comando, Recusa(new UnidadeDeTrabalho()), new VerificadorDeTeste("diogo.souza", [Funcional]), new DoublesDePerfis.Usuario(null), new RegistroDeEmailDeTeste(), CancellationToken.None);
 
         resposta.Error!.Code.Should().Be(PedidoErrorCodes.AutorNaoIdentificado);
     }

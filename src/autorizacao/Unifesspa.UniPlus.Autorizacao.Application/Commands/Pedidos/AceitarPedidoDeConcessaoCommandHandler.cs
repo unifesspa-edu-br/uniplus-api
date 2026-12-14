@@ -1,6 +1,7 @@
 namespace Unifesspa.UniPlus.Autorizacao.Application.Commands.Pedidos;
 
 using Unifesspa.UniPlus.Application.Abstractions.Authentication;
+using Unifesspa.UniPlus.Application.Abstractions.Email;
 using Unifesspa.UniPlus.Autorizacao.Application.Abstractions;
 using Unifesspa.UniPlus.Autorizacao.Application.DTOs;
 using Unifesspa.UniPlus.Kernel.Results;
@@ -12,14 +13,17 @@ public static class AceitarPedidoDeConcessaoCommandHandler
         AceitarPedidoDeConcessaoCommand command,
         AceiteDoPedido aceite,
         IUserContext userContext,
+        IRegistroDePedidosDeEmail registro,
         CancellationToken cancellationToken)
     {
+        ArgumentNullException.ThrowIfNull(registro);
         ArgumentNullException.ThrowIfNull(command);
         ArgumentNullException.ThrowIfNull(aceite);
         ArgumentNullException.ThrowIfNull(userContext);
 
-        return IdentidadeDoToken.PessoaDe(userContext) is { } pessoa
+        (Result<PedidoDeConcessaoDto> resposta, IEnumerable<object> mensagens) = IdentidadeDoToken.PessoaDe(userContext) is { } pessoa
             ? await aceite.AceitarAsync(command.Id, pessoa, command.TermoVersaoApresentadaId, cancellationToken).ConfigureAwait(false)
             : (Result<PedidoDeConcessaoDto>.Failure(PedidoHandlerErros.AutorNaoIdentificado()), []);
+        return (resposta, await registro.ConverterAsync(mensagens, cancellationToken).ConfigureAwait(false));
     }
 }

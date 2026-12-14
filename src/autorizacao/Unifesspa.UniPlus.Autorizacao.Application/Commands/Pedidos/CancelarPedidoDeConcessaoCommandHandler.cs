@@ -1,6 +1,7 @@
 namespace Unifesspa.UniPlus.Autorizacao.Application.Commands.Pedidos;
 
 using Unifesspa.UniPlus.Application.Abstractions.Authentication;
+using Unifesspa.UniPlus.Application.Abstractions.Email;
 using Unifesspa.UniPlus.Autorizacao.Application.Abstractions;
 using Unifesspa.UniPlus.Kernel.Results;
 
@@ -11,14 +12,17 @@ public static class CancelarPedidoDeConcessaoCommandHandler
         CancelarPedidoDeConcessaoCommand command,
         CancelamentoDoPedido cancelamento,
         IUserContext userContext,
+        IRegistroDePedidosDeEmail registro,
         CancellationToken cancellationToken)
     {
+        ArgumentNullException.ThrowIfNull(registro);
         ArgumentNullException.ThrowIfNull(command);
         ArgumentNullException.ThrowIfNull(cancelamento);
         ArgumentNullException.ThrowIfNull(userContext);
 
-        return IdentidadeDoToken.De(userContext) is { } solicitante
+        (Result resposta, IEnumerable<object> mensagens) = IdentidadeDoToken.De(userContext) is { } solicitante
             ? await cancelamento.CancelarAsync(command.Id, solicitante, cancellationToken).ConfigureAwait(false)
             : (Result.Failure(PedidoHandlerErros.AutorNaoIdentificado()), []);
+        return (resposta, await registro.ConverterAsync(mensagens, cancellationToken).ConfigureAwait(false));
     }
 }
