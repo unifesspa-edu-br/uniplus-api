@@ -6,10 +6,10 @@ using AwesomeAssertions;
 
 using Microsoft.EntityFrameworkCore;
 
+using Npgsql;
+
 using NSubstitute;
 using NSubstitute.ExceptionExtensions;
-
-using Npgsql;
 
 using Unifesspa.UniPlus.Application.Abstractions.Interfaces;
 using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
