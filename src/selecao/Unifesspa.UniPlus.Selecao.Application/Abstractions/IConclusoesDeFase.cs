@@ -7,6 +7,8 @@ public sealed record ConclusaoDeFase(Guid VersaoConfiguracaoId, DateTimeOffset C
 
 public interface IConclusoesDeFase
 {
+    public const string NomeDaChavePrimaria = "pk_conclusoes_de_fase";
+
     Task<ConclusaoDeFase?> ObterAsync(Guid inscricaoId, ChaveLocal faseChave, CancellationToken cancellationToken = default);
 
     Task AdicionarSeAusenteAsync(Guid inscricaoId, ChaveLocal faseChave, ConclusaoDeFase conclusao, CancellationToken cancellationToken = default);

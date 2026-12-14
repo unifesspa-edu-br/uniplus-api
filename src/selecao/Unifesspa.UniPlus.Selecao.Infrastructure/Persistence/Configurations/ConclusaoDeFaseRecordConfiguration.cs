@@ -6,6 +6,7 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence.CodigosDeContrato;
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence.Protecao;
 using Unifesspa.UniPlus.Kernel.Domain.Enums;
+using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
@@ -29,7 +30,7 @@ public sealed class ConclusaoDeFaseRecordConfiguration : IEntityTypeConfiguratio
 
     private static void ConfigurarColunas(EntityTypeBuilder<ConclusaoDeFaseRecord> builder)
     {
-        builder.HasKey(x => new { x.InscricaoId, x.FaseChave });
+        builder.HasKey(x => new { x.InscricaoId, x.FaseChave }).HasName(IConclusoesDeFase.NomeDaChavePrimaria);
         builder.Property(x => x.InscricaoId).ClassificaComo(ClassificacaoDeProtecao.Interno).HasComment("Inscrição que concluiu a fase.");
         builder.Property(x => x.FaseChave).HasConversion<ChaveLocalValueConverter>().HasMaxLength(ChaveLocal.ComprimentoMaximo)
             .IsRequired().ClassificaComo(ClassificacaoDeProtecao.Pessoal).HasComment("Nome-chave da fase no documento de configuração.");
