@@ -23,5 +23,5 @@ public abstract record ResultadoDaAvaliacaoDaConclusao
 
     public sealed record NaoAplicavel : ResultadoDaAvaliacaoDaConclusao;
 
-    public sealed record CumpridaSemRegistro : ResultadoDaAvaliacaoDaConclusao;
+    public sealed record CumpridaSemRegistro(Guid VersaoConfiguracaoId, DateTimeOffset ConcluidaEm) : ResultadoDaAvaliacaoDaConclusao;
 }

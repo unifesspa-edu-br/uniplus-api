@@ -63,7 +63,7 @@ public static class SubmeterInscricaoCommandHandler
             await unitOfWork.SalvarAlteracoesAsync(cancellationToken).ConfigureAwait(false);
             return resultado;
         }
-        catch (Exception ex) when (OptimisticConcurrencyViolation.Is(ex) || ConstraintVioladaNaGravacao.NomeDaConstraintViolada(ex) == "pk_conclusoes_de_fase")
+        catch (Exception ex) when (OptimisticConcurrencyViolation.Is(ex) || ConstraintVioladaNaGravacao.NomeDaConstraintViolada(ex) == Unifesspa.UniPlus.Selecao.Application.Abstractions.IConclusoesDeFase.NomeDaChavePrimaria)
         {
             unitOfWork.DescartarAlteracoesNaoSalvas();
             return Result<ReciboDaInscricaoDto>.Failure(new DomainError(

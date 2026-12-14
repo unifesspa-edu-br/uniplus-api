@@ -9,7 +9,7 @@ using Domain.ProcessosSeletivos.Formularios;
 public sealed class ApuracaoDaConclusaoNoEnvio(IEnviosDeFormulario envios, IConclusoesDeFase conclusoes)
 {
     public async Task RegistrarAsync(
-        EnvioConferido envio, IReadOnlyCollection<string> formulariosDoEnvio, CancellationToken cancellationToken)
+        EnvioConferido envio, IReadOnlyCollection<CodigoDoFormulario> formulariosDoEnvio, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(envio);
         EnvioPreparado pedido = envio.Entrada.Pedido;
@@ -18,10 +18,9 @@ public sealed class ApuracaoDaConclusaoNoEnvio(IEnviosDeFormulario envios, IConc
             inscricao.ProcessoSeletivoId, inscricao.Id, cancellationToken).ConfigureAwait(false);
         foreach (FaseCronograma fase in pedido.Contexto.Configuracao.Fases)
         {
-            CodigoDoFormulario[] obrigatorios = [.. pedido.Contexto.Configuracao.FormulariosQueServemAInscricao
-                .Where(f => f.FaseId == fase.Id).Select(f => f.Codigo)];
-            CodigoDoFormulario[] preparados = [.. obrigatorios.Where(c => formulariosDoEnvio.Contains(c.Valor))];
-            if (!CumpridaComNovoEnvio(fase.Chave.Valor, obrigatorios, preparados, anteriores)) continue;
+            CodigoDoFormulario[] obrigatorios = [.. formulariosDoEnvio.Where(c =>
+                envio.Admitidas.Formularios.FaseDoFormulario(c.Valor) == fase.Chave.Valor)];
+            if (!CumpridaComNovoEnvio(fase.Chave.Valor, obrigatorios, obrigatorios, anteriores)) continue;
             await conclusoes.AdicionarSeAusenteAsync(inscricao.Id, fase.Chave,
                 new ConclusaoDeFase(inscricao.Formulario.VersaoFormularioId, pedido.Instante, OrigemDaConclusaoDeFase.Envio), cancellationToken).ConfigureAwait(false);
         }

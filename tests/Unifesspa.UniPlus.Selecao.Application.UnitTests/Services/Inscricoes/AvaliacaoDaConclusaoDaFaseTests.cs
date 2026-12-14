@@ -14,6 +14,7 @@ public sealed class AvaliacaoDaConclusaoDaFaseTests
 {
     private static readonly Guid ProcessoId = Guid.NewGuid();
     private static readonly Guid InscricaoId = Guid.NewGuid();
+    private static readonly Guid Versao = Guid.NewGuid();
     private static readonly ChaveLocal Fase = ChaveLocal.Criar("inscricao").Value;
     private static readonly CodigoDoFormulario Primeiro = CodigoDoFormulario.Criar("PRIMEIRO").Value!;
     private static readonly CodigoDoFormulario Segundo = CodigoDoFormulario.Criar("SEGUNDO").Value!;
@@ -27,6 +28,43 @@ public sealed class AvaliacaoDaConclusaoDaFaseTests
         ResultadoDaAvaliacaoDaConclusao resultado = await Avaliar([Primeiro, Segundo]);
         resultado.Should().BeOfType<ResultadoDaAvaliacaoDaConclusao.Pendente>()
             .Which.CodigosQueFaltam.Should().Equal(Segundo);
+    }
+
+    [Fact]
+    public async Task AvaliarAsync_ObrigatorioAcrescentado_PreservaConclusaoHistorica()
+    {
+        Guid anterior = Guid.NewGuid();
+        DateTimeOffset instante = DateTimeOffset.UnixEpoch.AddDays(1);
+        PrepararEnvios(new EnvioDeFormulario("PRIMEIRO", "inscricao", anterior, instante));
+        Dictionary<Guid, IReadOnlyList<CodigoDoFormulario>> obrigatorios = new Dictionary<Guid, IReadOnlyList<CodigoDoFormulario>>
+        {
+            [anterior] = [Primeiro],
+            [Versao] = [Primeiro, Segundo],
+        };
+        ResultadoDaAvaliacaoDaConclusao resultado = await new AvaliacaoDaConclusaoDaFase(_conclusoes, _envios)
+            .AvaliarAsync(ProcessoId, InscricaoId, Fase, Versao, obrigatorios, CancellationToken.None);
+        ResultadoDaAvaliacaoDaConclusao.CumpridaSemRegistro cumprida = resultado.Should().BeOfType<ResultadoDaAvaliacaoDaConclusao.CumpridaSemRegistro>().Which;
+        cumprida.VersaoConfiguracaoId.Should().Be(anterior);
+        cumprida.ConcluidaEm.Should().Be(instante);
+    }
+
+    [Fact]
+    public async Task AvaliarAsync_VersaoVigenteExigeSoOQueJaFoiEnviado_RetornaCumpridaNaVersaoVigente()
+    {
+        Guid anterior = Guid.NewGuid();
+        DateTimeOffset primeiro = DateTimeOffset.UnixEpoch.AddDays(1);
+        DateTimeOffset segundo = DateTimeOffset.UnixEpoch.AddDays(2);
+        PrepararEnvios(new EnvioDeFormulario("PRIMEIRO", "inscricao", anterior, primeiro), new EnvioDeFormulario("SEGUNDO", "inscricao", anterior, segundo));
+        Dictionary<Guid, IReadOnlyList<CodigoDoFormulario>> obrigatorios = new Dictionary<Guid, IReadOnlyList<CodigoDoFormulario>>
+        {
+            [anterior] = [Primeiro, Segundo, CodigoDoFormulario.Criar("TERCEIRO").Value!],
+            [Versao] = [Primeiro, Segundo],
+        };
+        ResultadoDaAvaliacaoDaConclusao resultado = await new AvaliacaoDaConclusaoDaFase(_conclusoes, _envios)
+            .AvaliarAsync(ProcessoId, InscricaoId, Fase, Versao, obrigatorios, CancellationToken.None);
+        ResultadoDaAvaliacaoDaConclusao.CumpridaSemRegistro cumprida = resultado.Should().BeOfType<ResultadoDaAvaliacaoDaConclusao.CumpridaSemRegistro>().Which;
+        cumprida.VersaoConfiguracaoId.Should().Be(Versao);
+        cumprida.ConcluidaEm.Should().Be(segundo);
     }
 
     [Fact]
@@ -44,7 +82,6 @@ public sealed class AvaliacaoDaConclusaoDaFaseTests
     {
         ResultadoDaAvaliacaoDaConclusao resultado = await Avaliar([]);
         resultado.Should().BeOfType<ResultadoDaAvaliacaoDaConclusao.NaoAplicavel>();
-        await _envios.DidNotReceiveWithAnyArgs().PorInscricaoAsync(default, default, default);
         await _conclusoes.DidNotReceiveWithAnyArgs().AdicionarSeAusenteAsync(default, default, default!, default);
     }
 
@@ -99,10 +136,10 @@ public sealed class AvaliacaoDaConclusaoDaFaseTests
     }
 
     private Task<ResultadoDaAvaliacaoDaConclusao> Avaliar(IReadOnlyList<CodigoDoFormulario> obrigatorios) =>
-        new AvaliacaoDaConclusaoDaFase(_conclusoes, _envios).AvaliarAsync(ProcessoId, InscricaoId, Fase, obrigatorios, CancellationToken.None);
+        new AvaliacaoDaConclusaoDaFase(_conclusoes, _envios).AvaliarAsync(ProcessoId, InscricaoId, Fase, Versao, new Dictionary<Guid, IReadOnlyList<CodigoDoFormulario>> { [Versao] = obrigatorios }, CancellationToken.None);
 
     private void PrepararEnvios(params EnvioDeFormulario[] envios) =>
         _envios.PorInscricaoAsync(ProcessoId, InscricaoId, Arg.Any<CancellationToken>()).Returns(envios);
 
-    private static EnvioDeFormulario Envio(string codigo, string fase) => new(codigo, fase, Guid.NewGuid(), DateTimeOffset.UnixEpoch);
+    private static EnvioDeFormulario Envio(string codigo, string fase) => new(codigo, fase, Versao, DateTimeOffset.UnixEpoch);
 }
