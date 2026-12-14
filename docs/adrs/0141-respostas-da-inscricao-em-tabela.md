@@ -17,11 +17,13 @@ informed:
 >
 > **Emendada em 2026-12-13** (Emenda 3, no fim deste documento) quanto à conclusão da fase pela inscrição.
 >
+> **Emendada em 2026-12-14** (Emenda 4, no fim deste documento) quanto ao novo envio e aos arquivos preparados.
+>
 > **Emendada pela [ADR-0187](0187-cada-convocacao-tem-a-propria-habilitacao.md)** quanto à unicidade e à versão do preenchimento de formulário de fase organizada em chamadas. Os valores e documentos vigentes continuam por inscrição.
 
 ## Contexto e enunciado do problema
 
-A pessoa candidata responde formulários em várias fases: inscrição, habilitação, recurso e outros que o processo configura (ADR-0171). A classificação e as bancas filtram pessoas por dado e valor. Dentro do prazo de cada formulário, a pessoa pode alterar o que enviou numa correção pendente, separada do enviado, que só vale quando ela envia de novo. A alteração pode acrescentar ou retirar pessoa da família e trocar ou retirar documento. Quando o prazo termina, os documentos passam a ser apresentados e seguem a guarda legal. Depois disso, só o pedido de correção, o reenvio pedido e a correção pelo recurso mudam algo. Cada mudança precisa de prova de quem a fez.
+A pessoa candidata responde formulários em várias fases: inscrição, habilitação, recurso e outros que o processo configura (ADR-0171). A classificação e as bancas filtram pessoas por dado e valor. Depois do primeiro envio, a pessoa altera os dados enviando novamente a inscrição. Pode preparar a troca ou a retirada de arquivo por preenchimento; a mudança só vale num novo envio aceito. Quando o prazo termina, os documentos passam a ser apresentados e seguem a guarda legal. Depois disso, só o pedido de correção, o reenvio pedido e a correção pelo recurso mudam algo. Cada mudança precisa de prova de quem a fez.
 
 Hoje a gravação apaga todas as linhas da inscrição que não vieram no envio (`SincronizacaoDasLinhasDaInscricao`), e nada diz de que formulário veio cada valor. As tabelas de respostas ficam vazias até a abertura das inscrições; a estrutura entra na migration `Inicial`, gerada de novo antes de 02/12/2026 (ADR-0170).
 
@@ -32,7 +34,7 @@ Hoje a gravação apaga todas as linhas da inscrição que não vieram no envio 
 - Cada valor diz de que preenchimento veio: formulário, fase, versão, motivo e quem.
 - Prova de toda mudança feita depois do primeiro envio; sem a prova, a mudança não acontece.
 - O enviado e o comprovante nunca ficam inválidos: só um novo envio completo os muda.
-- Menos dado pessoal guardado: o que a pessoa remove dentro do prazo sai de vez.
+- Menos dado pessoal guardado: o que a pessoa retira em envio aceito e nunca foi apresentado sai de vez; o arquivo já apresentado fica guardado.
 - Guarda legal do documento apresentado (UNI-REQ-0131).
 - Número de documento cifrado em repouso (ADR-0121).
 - A tabela de registro não pode afetar o desempenho da aplicação.
@@ -80,7 +82,7 @@ Hoje a gravação apaga todas as linhas da inscrição que não vieram no envio 
 ### Dados calculados
 
 - São gravados como respostas de origem `CALCULADA`, com a data de referência usada (ADR-0181).
-- Só são calculados de novo quando uma resposta de que dependem muda, pelo novo envio da correção pendente ou por correção, e sempre com a data de referência gravada. Para a idade e a maioridade, essa resposta é a data de nascimento (ADR-0181); a retificação da data de referência e a passagem do tempo não recalculam nada.
+- Só são calculados de novo quando uma resposta de que dependem muda, por novo envio ou por correção autorizada, e sempre com a data de referência gravada. Para a idade e a maioridade, essa resposta é a data de nascimento (ADR-0181); a retificação da data de referência e a passagem do tempo não recalculam nada.
 
 ### Histórico das respostas
 
@@ -103,27 +105,26 @@ Hoje a gravação apaga todas as linhas da inscrição que não vieram no envio 
 - A marca `constou_de_envio` sai.
 - O arquivo aponta para o documento enviado ou para o documento de uma correção pendente, exatamente um dos dois; o `SUBSTITUIDO` e o `RETIRADO` não apontam para nenhum. O banco confere.
 
-### Correção pendente
+### Arquivos preparados
 
-- Depois do primeiro envio, o que a pessoa altera fica numa correção pendente, uma por preenchimento enviado.
-- O estado editado fica num conteúdo cifrado único: respostas, pessoas da família, aceites, opções e a lista de arquivos retirados. A alteração nunca é lida por valor nem por outra pessoa, por isso não tem colunas por dado.
-- O arquivo novo fica ligado ao documento da alteração, na mesma tabela de arquivos e com a mesma verificação de hoje. A pessoa da família nova é identificada pela chave do formulário, porque ainda não existe no enviado.
-- A retirada de um arquivo enviado fica só como marca na alteração.
-- O enviado, os documentos e o comprovante não são tocados.
+- Depois do primeiro envio, a API recusa salvar respostas, grupos, escolhas e aceites como rascunho, com `rascunho_so_antes_do_envio` (422). Esses dados só mudam por novo envio aceito, ressalvados os atos de correção autorizada.
+- A correção pendente, uma por preenchimento enviado, guarda somente as marcas de arquivos retirados e arquivos preparados. O conteúdo cifrado antes usado para dados fica sem uso até sua remoção por migration própria.
+- Um arquivo para pessoa da família nova é preparado pela chave da ocorrência na própria inscrição; só é integrado se a ocorrência vier num envio válido. A retirada de arquivo enviado fica como marca pendente.
+- Preparar ou retirar arquivo não altera o envio, os documentos vigentes nem o comprovante.
 
 ### Novo envio
 
-- Passa pelas mesmas conferências do envio (UNI-REQ-0028), sobre o conjunto que resultaria: os arquivos enviados que não foram retirados, mais os arquivos da alteração já verificados.
-- Recusado, nada muda: o envio anterior continua valendo e a alteração continua, para a pessoa corrigir.
+- Passa pelas mesmas conferências do envio (UNI-REQ-0028), sobre o conjunto que resultaria: os arquivos enviados sem marca de retirada, mais os arquivos preparados cuja conferência aceitou.
+- Recusado, nada muda: o envio anterior continua valendo e os arquivos e as marcas preparados continuam, para a pessoa ajustar.
 - Aceito, tudo é aplicado numa transação só:
   - as respostas, os endereços e os aceites que mudaram são gravados como valor vigente, com histórico;
   - pessoa da família retirada: os arquivos dela já apresentados (só em prazo reaberto) ficam `RETIRADO`, soltos e guardados; os outros são apagados de vez, com histórico, e vão para a limpeza. Depois saem os documentos, as respostas e a pessoa;
   - a pessoa da família nova entra no enviado;
-  - o arquivo novo passa ao documento enviado da mesma exigência e da mesma pessoa, com `ENVIADO` no histórico;
+  - o arquivo preparado e aceito na conferência passa ao documento enviado da mesma exigência e da mesma pessoa, com `ENVIADO` no histórico; integração, retirada e substituição são registradas no histórico na mesma transação;
   - arquivo retirado: se ainda não foi apresentado, é apagado, com `REMOVIDO` no histórico, ou `SUBSTITUIDO` se outro entrou no lugar, e vai para a limpeza. Se já foi apresentado, o que só acontece em prazo reaberto por retificação, não é apagado: passa a `SUBSTITUIDO`, se outro entrou no lugar, ou a `RETIRADO`, se não entrou, solto do documento, com cópias da exigência, do recurso, do grupo e do membro, sem chave estrangeira; o histórico registra `SUBSTITUIDO` ou `REMOVIDO`;
   - os dados calculados cuja resposta de origem mudou são calculados de novo, com a data de referência gravada (ADR-0181);
   - sai um comprovante novo;
-  - a alteração é apagada, salvo quando tem arquivo de documento não obrigatório ainda em verificação: nesse caso a alteração continua, só com esses arquivos, e eles contam no envio seguinte (UNI-REQ-0030).
+  - as marcas aplicadas são apagadas; arquivo de documento não obrigatório ainda em verificação continua preparado e só conta em envio seguinte aceito (UNI-REQ-0030).
 - No primeiro envio, o arquivo do rascunho em verificação passa para uma correção pendente criada pelo envio. O documento obrigatório continua esperando a verificação (UNI-REQ-0028).
 - Se o histórico falha, nada muda.
 - A concorrência usa a revisão da inscrição, como hoje (ADR-0119).
@@ -132,7 +133,7 @@ Hoje a gravação apaga todas as linhas da inscrição que não vieram no envio 
 ### Descarte ou fim do prazo sem novo envio
 
 - A pessoa candidata pode descartar a alteração até o encerramento do processo seletivo. No descarte, ela é apagada de vez, como o descarte do rascunho, sem histórico; os documentos e os arquivos dela saem junto, e os arquivos são agendados na limpeza antes de apagar.
-- Por decisão do líder técnico de 01/12/2026, o fim do prazo mantém guardados a correção pendente e seus arquivos. Se o prazo for reaberto por retificação, a correção volta a valer para a pessoa continuar. Ela também é apagada no novo envio aceito, ressalvada a permanência dos arquivos em verificação, ou no encerramento do processo seletivo.
+- O fim do prazo mantém guardados os arquivos preparados e as marcas de retirada, sem efeito sobre o último envio. Se o prazo for reaberto por retificação, eles podem ser usados em novo envio aceito. A pessoa pode descartá-los; eles também são descartados no encerramento ou cancelamento do processo. Arquivos ainda em verificação após envio aceito continuam preparados para possível envio seguinte. Preparar ou retirar arquivo depois do envio só é aceito enquanto o envio que o confirmaria ainda é possível (mesmo prazo do envio daquele formulário); depois disso a API recusa.
 - Vale o último envio.
 
 ### Antes do primeiro envio
@@ -195,9 +196,9 @@ Hoje a gravação apaga todas as linhas da inscrição que não vieram no envio 
 
 - Todas as fases usam a mesma estrutura, sem tabela por fase.
 - As consultas de classificação e das bancas não filtram vigente.
-- Toda mudança depois do primeiro envio tem prova de quem a fez, quando e o quê.
-- O que a pessoa remove dentro do prazo sai de vez do banco e do armazenamento.
-- O comprovante sempre corresponde ao que está gravado.
+- Toda mudança aceita depois do primeiro envio tem prova de quem a fez, quando e o quê.
+- Arquivos preparados sem envio aceito não alteram os documentos vigentes; arquivos apresentados retirados ou substituídos permanecem guardados.
+- O comprovante corresponde ao envio aceito que o emitiu.
 - O documento apresentado fica guardado pelo marco gravado, mesmo depois de retificação ou correção.
 - Motivos, tabelas do recurso e do pedido e fluxos de correção entram depois só com acréscimos.
 
@@ -208,7 +209,7 @@ Hoje a gravação apaga todas as linhas da inscrição que não vieram no envio 
 - O fim do prazo depende de uma rotina de minuto em minuto, e a retificação que muda um prazo vencido espera o encerramento em todas as inscrições.
 - O arquivo solto guarda cópias da exigência e da pessoa, sem chave estrangeira; o caminho único de gravação as garante.
 - Toda operação que muda dado enviado grava também o histórico.
-- A correção pendente é lida e gravada inteira, decifrada a cada abertura.
+- A correção pendente mantém marcas de arquivos preparados e retirados por preenchimento.
 - A tabela de arquivos passa a apontar para o documento enviado ou para o da alteração.
 
 ### Neutras
@@ -219,17 +220,17 @@ Hoje a gravação apaga todas as linhas da inscrição que não vieram no envio 
 
 - Integração: gravar a habilitação não muda nem apaga resposta da inscrição.
 - Integração: dois termos de ordem 1 em formulários diferentes e duas justificativas de recursos diferentes, com o mesmo código, são aceitos.
-- Integração: o documento de pessoa da família não gravada é recusado.
+- Integração: arquivo de pessoa da família nova pode ser preparado pela chave da ocorrência na inscrição, mas só é integrado se a ocorrência vier em envio válido.
 - Integração: o banco recusa apagar pessoa da família com documento.
-- Integração: alterar depois do envio não muda o enviado, os documentos nem o comprovante.
+- Integração: salvar respostas, grupos, escolhas ou aceites como rascunho depois do envio é recusado com `rascunho_so_antes_do_envio` (422); preparar anexo ou retirada não muda o envio, os documentos nem o comprovante.
 - Integração: o novo envio com documento obrigatório faltando é recusado, e o anterior continua valendo.
-- Integração: no prazo reaberto, retirar a pessoa da família com documento apresentado apaga a pessoa e o documento enviado. O arquivo apresentado fica `RETIRADO`, solto e achável pela exigência e pelo membro.
+- Integração: no prazo reaberto, o novo envio aceito que retira a pessoa da família com documento apresentado apaga a pessoa e o documento enviado. O arquivo apresentado fica `RETIRADO`, solto e achável pela exigência e pelo membro.
 - Integração: o novo envio completo, numa transação só, apaga a pessoa da família retirada, com os documentos e os arquivos dela ainda não apresentados (os já apresentados ficam `RETIRADO`), grava o histórico com autoria da pessoa candidata e emite comprovante novo.
 - Integração: se o histórico falha no novo envio, nada muda.
 - Integração: o descarte apaga a alteração e os arquivos dela sem histórico; o fim do prazo os mantém guardados.
 - Banco: o arquivo que aponta para os dois documentos é recusado; o que não aponta para nenhum só é aceito como `SUBSTITUIDO` ou `RETIRADO`, com `apresentado_em` e a exigência preenchidos.
 - Banco: apagar arquivo com `apresentado_em` é recusado enquanto a inscrição existe.
-- Integração: depois do prazo, troca e remoção são recusadas.
+- Integração: sem novo envio aceito, prevalecem os arquivos e o comprovante anteriores. Preparar ou retirar arquivo depois do envio só é aceito enquanto o envio que o confirmaria ainda é possível: o prazo é o mesmo do envio daquele formulário (no formulário da inscrição, o período das inscrições; num formulário com envio próprio, o prazo dele). Depois disso a API recusa, porque o que foi preparado nunca poderia valer; o que já estava preparado antes do fim do prazo fica sem efeito.
 - Integração: o arquivo não obrigatório em verificação no envio fica na correção pendente, não consta do comprovante e só conta no envio seguinte; se o prazo termina antes, continua guardado.
 - Integração: a exigência acrescentada por retificação antes do primeiro envio da habilitação vale para quem envia depois e entra na marcação do fim do prazo.
 - Integração: no fim do prazo, a correção pendente e os arquivos cujo documento não consta do último comprovante permanecem intactos; os arquivos verificados cujos códigos constam dos itens correspondentes recebem `apresentado_em`.
@@ -257,7 +258,7 @@ Hoje a gravação apaga todas as linhas da inscrição que não vieram no envio 
 ## Mais informações
 
 - ADR-0063, 0081, 0119, 0121, 0124, 0136, 0138, 0153, 0170, 0171 e 0181.
-- O código, as telas e as mensagens usam o termo correção pendente do UNI-REQ-0165.
+- A correção pendente do UNI-REQ-0165 guarda somente arquivos preparados e marcas de retirada após o envio.
 - UNI-REQ-0028, 0029, 0084, 0131, 0132, 0144, 0146, 0165, 0168 e 0169; os textos da 0132, 0165, 0168 e 0169 foram ajustados em 29/11/2026.
 
 ## Esboço das tabelas
@@ -282,7 +283,8 @@ apresentacoes_de_documento (parte 1)
   UNIQUE (inscricao_id, recurso_id, exigencia_id, grupo_codigo, membro_id) NULLS NOT DISTINCT
 correcoes_pendentes_inscricao (nova; parte 1)
   id; inscricao_id FK cascata; preenchimento_id FK (o enviado que ela altera); UNIQUE (preenchimento_id)
-  conteudo_cifrado bytea NOT NULL   -- respostas, pessoas da família, aceites, opções, arquivos retirados
+  conteudo_cifrado bytea NOT NULL   -- coluna existente, sem uso para leitura ou envio; remoção em migration própria
+  marcas de arquivos retirados e arquivos preparados   -- modelo futuro; sem dados de formulário
   created_at, updated_at
 apresentacoes_correcao (nova; parte 1)
   id; correcao_pendente_id FK cascata; exigencia_id; membro_id text NULL; nome_do_documento
@@ -313,23 +315,22 @@ gatilhos (parte 1), em arquivos_da_apresentacao:
 gatilhos (parte 2), nos históricos: recusam UPDATE, DELETE e TRUNCATE para todos
 ```
 
-Até a implantação em produção, as duas partes entram na única migration `Inicial`, gerada de novo a cada mudança de modelo (ADR-0170). A data de referência guardada na versão publicada é tratada na ADR-0181.
+Mudanças de modelo entram em migration própria, somada às existentes (ADR-0170). A data de referência guardada na versão publicada é tratada na ADR-0181.
 
 ## Emenda 1 (2026-12-06) — a correção pelo recurso só vale no deferimento, e o arquivo reenviado substitui o da fase
 
 A decisão permanece. Esta emenda **prevalece sobre o texto anterior** onde divergir, em especial sobre o último item de "Documento apresentado". Ela diz como gravar o que a [ADR-0158](0158-recurso-quem-recorre-ciclo-banca-e-decisoes.md), emenda 7, decide. Requisitos: UNI-REQ-0132, 0280 e 0632.
 
-- **Antes do deferimento, a correção fica no recurso.** O dado corrigido no recurso é guardado com a versão do recurso, num conteúdo cifrado único, como a correção pendente, e nunca é lido por valor. Ele não entra na tabela de respostas, para que a consulta por dado e valor continue sem filtro. O arquivo reenviado é documento do recurso, ligado a ele. Recurso indeferido ou ainda não julgado não muda o valor vigente nem o documento da fase.
+- **Antes do deferimento, a correção fica no recurso.** O dado corrigido no recurso é guardado com a versão do recurso, num conteúdo cifrado único e nunca é lido por valor. Ele não entra na tabela de respostas, para que a consulta por dado e valor continue sem filtro. O arquivo reenviado é documento do recurso, ligado a ele. Recurso indeferido ou ainda não julgado não muda o valor vigente nem o documento da fase.
 - **Depois do deferimento, a correção é aplicada como correção autorizada.** Depois da publicação do definitivo que traz o deferimento, em qualquer instância, a correção é aplicada à inscrição numa transação só, que disputa a revisão da inscrição ([ADR-0119](0119-padrao-concorrencia-otimista-handlers-wolverine.md)):
   - cria o preenchimento de motivo `CORRECAO_PELO_RECURSO`, ligado ao recurso, com a pessoa candidata que enviou o recurso como autora e o instante da versão do recurso aplicada;
   - grava o valor corrigido na linha vigente do dado, que passa a apontar esse preenchimento, pela regra de gravação da correção autorizada. O valor e o preenchimento anteriores vão para o histórico. É isso que o requisito chama de correção "gravada à parte": o valor corrigido tem preenchimento próprio, e o valor enviado na inscrição fica no histórico;
-  - grava o mesmo valor na correção pendente da pessoa que contenha o dado, se houver, para que o novo envio num prazo reaberto por retificação não grave de novo o valor anterior;
   - calcula de novo os dados calculados que dependem do dado corrigido, com a data de referência gravada ([ADR-0181](0181-data-de-referencia-por-fase-e-idade-dos-membros.md)), e o valor anterior vai para o histórico;
   - o arquivo reenviado passa a valer no lugar do arquivo apresentado na fase, para a mesma exigência e a mesma pessoa, e o anterior passa a `SUBSTITUIDO`, solto e guardado, como no pedido de correção e no reenvio pedido. Nada é apagado, e o histórico dos documentos guarda o envio feito no recurso.
 - **Aplicação uma vez só.** Cada recurso deferido é aplicado uma única vez, traga ele dado corrigido, arquivo reenviado ou os dois; a forma de reconhecer a aplicação já feita é da implementação. O conflito de revisão leva a nova tentativa.
 - **Proteção.** O dado corrigido tem a classificação e a cifra do dado original, e o histórico segue a proteção já decidida nesta ADR.
 
-**Confirmação.** Integração: antes do deferimento, a tabela de respostas e o documento da fase não mudam; recurso indeferido não muda nada; recurso deferido, depois do definitivo, troca o preenchimento da linha vigente, guarda o valor anterior no histórico, calcula de novo o dado calculado dependente e deixa o arquivo anterior `SUBSTITUIDO` e guardado; repetir a aplicação, mesmo depois de outra alteração do dado, não reaplica a correção nem duplica histórico; a aplicação grava o mesmo valor na correção pendente, e o novo envio no prazo reaberto mantém o valor corrigido; a aplicação concorrente com outra gravação da mesma inscrição resolve pela revisão sem perder a correção.
+**Confirmação.** Integração: antes do deferimento, a tabela de respostas e o documento da fase não mudam; recurso indeferido não muda nada; recurso deferido, depois do definitivo, troca o preenchimento da linha vigente, guarda o valor anterior no histórico, calcula de novo o dado calculado dependente e deixa o arquivo anterior `SUBSTITUIDO` e guardado; repetir a aplicação, mesmo depois de outra alteração do dado, não reaplica a correção nem duplica histórico; a aplicação concorrente com outra gravação da mesma inscrição resolve pela revisão sem perder a correção.
 
 ## Emenda 2 (2026-12-13) — pedido de reenvio e preenchimento próprio
 
@@ -350,3 +351,17 @@ A troca do vínculo, o histórico e a evidência do envio são gravados na mesma
 **Decisão.** A primeira conclusão de cada fase por inscrição fica em `conclusoes_de_fase`, com chave `(inscricao_id, fase_chave)`, versão da configuração, instante e origem (`ENVIO` ou `RETIFICACAO`). A linha só é inserida, na mesma transação do envio ou da retificação que a produziu, e nunca muda nem se apaga. A conclusão gravada prevalece sobre os obrigatórios vigentes. É dado pessoal. Não há evento nem Kafka. As chaves estrangeiras não apagam em cascata, então o expurgo apaga as conclusões antes da inscrição. A fase organizada em chamadas (ADR-0187) continua tratada na api#2212.
 
 **Consequências.** As retificações preservam as conclusões anteriores. A migration não copia conclusões: as anteriores à implantação não têm linha na tabela e são reconhecidas somente pelos envios comprovados, quando a consulta da conclusão da fase as lê.
+
+## Emenda 4 (2026-12-14) — dados enviados e arquivos preparados
+
+**Motivo.** Esclarecer o que pode ser preparado depois do primeiro envio e quando passa a valer. Esta emenda prevalece onde o texto anterior divergir.
+
+**Decisão.** Depois do primeiro envio, a pessoa candidata altera respostas, grupos, escolhas e aceites enviando novamente a inscrição. A API recusa salvá-los como rascunho com `rascunho_so_antes_do_envio` (422). Anexos e retiradas ficam preparados por preenchimento e só passam a valer num envio aceito. O envio integra os arquivos que a conferência aceitou, registra a integração, retirada e substituição e emite novo comprovante na mesma transação. Sem novo envio aceito, valem a versão e o comprovante anteriores. O fim do prazo preserva os arquivos preparados sem efeito.
+
+Prazo de preparar arquivo: preparar ou retirar arquivo depois do envio só é aceito enquanto o envio que o confirmaria ainda é possível. O prazo é o mesmo do envio daquele formulário (no formulário da inscrição, o período das inscrições; num formulário com envio próprio, o prazo dele). Depois disso a API recusa enquanto o prazo permanecer fechado, porque nenhum envio poderia confirmar o que fosse preparado; se a retificação reabrir o prazo, o preparo volta a ser aceito. Os arquivos já preparados antes do fim do prazo ficam guardados e sem efeito.
+
+Correções autorizadas e deferidas em recurso seguem seus atos próprios; recurso e habilitação usam preenchimentos próprios, e a aplicação autorizada avança a revisão da inscrição. Dados de correções pendentes já gravados são ignorados na leitura e no envio e removidos no próximo envio aceito, no descarte voluntário ou no encerramento ou cancelamento do processo. A coluna cifrada existente fica sem uso até sua remoção por migration própria.
+
+Preparar ou retirar arquivo não produz nem altera conclusão de fase; a conclusão vem do envio aceito ou da retificação, como a Emenda 3 define, na mesma transação, e nunca altera nem apaga conclusão já gravada.
+
+**Confirmação.** A recusa de rascunho cobre respostas, grupos, escolhas e aceites; o preparo de anexo ou retirada preserva o envio e o comprovante anteriores. O envio aceito integra somente arquivos aceitos na conferência e registra os movimentos e o comprovante na mesma transação; falha nessa transação preserva o envio anterior. Um arquivo apresentado substituído fica `SUBSTITUIDO` e guardado. Dados antigos de correção pendente são ignorados e removidos nos casos previstos. A aplicação autorizada disputa e avança a revisão da inscrição.
