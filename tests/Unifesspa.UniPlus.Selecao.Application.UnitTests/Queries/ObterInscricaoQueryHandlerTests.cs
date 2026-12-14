@@ -105,7 +105,7 @@ public sealed class ObterInscricaoQueryHandlerTests
     public async Task Handle_InscricaoDoDono_DevolveEnviosDaInscricao()
     {
         (Inscricao inscricao, FluxoDaInscricaoDeTeste fluxo) = MontarLeitura();
-        EnvioDeFormulario envio = new("DADOS", "INSCRICAO", Guid.CreateVersion7(), DateTimeOffset.UtcNow);
+        EnvioDeFormulario envio = new("DADOS", "INSCRICAO", Guid.CreateVersion7(), DivulgacaoDeTeste.Relogio.GetUtcNow());
         fluxo.Envios.PorInscricaoAsync(ProcessoId, inscricao.Id, Arg.Any<CancellationToken>()).Returns(new[] { envio });
         Result<InscricaoDto> resultado = await fluxo.ObterAsync(new ObterInscricaoQuery(ProcessoId), CancellationToken.None);
         resultado.Value!.FormulariosEnviados.Should().Equal(envio);

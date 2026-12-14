@@ -60,8 +60,7 @@ public sealed class RespostaDoRascunho(VisaoDaInscricaoDoCandidato visao, Prepar
         {
             return Result<InscricaoDto>.ValidationFailure(projetada.Errors);
         }
-        IReadOnlyList<EnvioDeFormulario> enviados = await visao.EnviosAsync(pedido.InscricaoDeAvaliacao, cancellationToken).ConfigureAwait(false);
-        EscolhasDeCursoDaInscricaoDto escolhas = InscricaoDto.EscolhasDe(pedido.InscricaoDeAvaliacao, pedido.Contexto.Admitidas.OpcoesDeCurso, pedido.Contexto.OfertasDeCurso);
-        return Result<InscricaoDto>.Success(InscricaoDto.De(pedido.InscricaoDeAvaliacao, projetada.Value!, escolhas, enviados));
+        InscricaoDto resposta = await visao.MontarRespostaAsync(pedido.InscricaoDeAvaliacao, pedido.Contexto, projetada.Value!, cancellationToken).ConfigureAwait(false);
+        return Result<InscricaoDto>.Success(resposta);
     }
 }

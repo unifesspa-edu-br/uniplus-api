@@ -24,10 +24,7 @@ public sealed class AvaliacaoDaConclusaoDaFase(IConclusoesDeFase conclusoes, IEn
     private static ResultadoDaAvaliacaoDaConclusao AvaliarEnvios(ChaveLocal fase,
         IReadOnlyList<CodigoDoFormulario> obrigatoriosQueSeAplicam, IReadOnlyList<EnvioDeFormulario> enviados)
     {
-        HashSet<string> codigosEnviados = enviados.Where(e => e.FaseChave == fase.Valor)
-            .Select(e => e.FormularioCodigo).ToHashSet(StringComparer.Ordinal);
-        HashSet<CodigoDoFormulario> enviadosDaFase = obrigatoriosQueSeAplicam
-            .Where(c => codigosEnviados.Contains(c.Valor)).ToHashSet();
+        HashSet<CodigoDoFormulario> enviadosDaFase = EnviosDaFase.Codigos(fase.Valor, obrigatoriosQueSeAplicam, enviados);
         IReadOnlyList<CodigoDoFormulario> faltantes = ConclusaoDaFase.CodigosQueFaltam(obrigatoriosQueSeAplicam, enviadosDaFase);
         return faltantes.Count == 0 ? new ResultadoDaAvaliacaoDaConclusao.CumpridaSemRegistro() : new ResultadoDaAvaliacaoDaConclusao.Pendente(faltantes);
     }
