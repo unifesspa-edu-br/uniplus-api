@@ -33,6 +33,14 @@ public sealed class LoteDeNotasDoEnemRepository : ILoteDeNotasDoEnemRepository
         await _context.LotesDeNotasDoEnem.AddAsync(lote, cancellationToken).ConfigureAwait(false);
     }
 
+    public async Task<LoteDeNotasDoEnem?> ObterImportacaoDoMesmoArquivoEVersaoAsync(
+        Guid processoSeletivoId, Guid etapaProcessoId, string edicaoCodigo, Guid versaoConfiguracaoId,
+        string arquivoHash, CancellationToken cancellationToken = default) =>
+        await DoEscopo(processoSeletivoId, etapaProcessoId, edicaoCodigo)
+            .Include(l => l.Ocorrencias)
+            .FirstOrDefaultAsync(l => l.VersaoConfiguracaoId == versaoConfiguracaoId && l.ArquivoHash == arquivoHash, cancellationToken)
+            .ConfigureAwait(false);
+
     public async Task<LoteDeNotasDoEnem?> ObterVigenteAsync(
         Guid processoSeletivoId, Guid etapaProcessoId, string edicaoCodigo, CancellationToken cancellationToken = default)
     {

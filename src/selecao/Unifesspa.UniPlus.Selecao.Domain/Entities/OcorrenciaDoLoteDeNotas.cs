@@ -38,19 +38,6 @@ public sealed class OcorrenciaDoLoteDeNotas : IForensicEntity
     {
     }
 
-    public static OcorrenciaDoLoteDeNotas InscritoSemLinha(Guid loteId, Guid inscricaoId)
-    {
-        ArgumentOutOfRangeException.ThrowIfEqual(loteId, Guid.Empty);
-        ArgumentOutOfRangeException.ThrowIfEqual(inscricaoId, Guid.Empty);
-
-        return new OcorrenciaDoLoteDeNotas
-        {
-            LoteId = loteId,
-            Tipo = TipoDeOcorrenciaDoLote.InscritoSemLinha,
-            InscricaoId = inscricaoId,
-        };
-    }
-
     public static OcorrenciaDoLoteDeNotas LinhaSemInscrito(Guid loteId, int numeroDaLinha, string cpfMascarado, string? nome, string? sexo)
     {
         ArgumentOutOfRangeException.ThrowIfEqual(loteId, Guid.Empty);

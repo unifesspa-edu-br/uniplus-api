@@ -18,7 +18,7 @@ using Microsoft.Extensions.Logging;
 using Unifesspa.UniPlus.Application.Abstractions.Authentication;
 using Unifesspa.UniPlus.Application.Abstractions.Interfaces;
 
-/// <summary>Confere de novo a versão divulgada sob o bloqueio e registra o lote que substitui o anterior.</summary>
+/// <summary>Confere de novo a versão divulgada sob o bloqueio e registra a importação.</summary>
 public sealed partial class ImportacaoDasNotasDoEnem(ResolvedorDoEscopoDeNotasDoEnem escopos,
     ILoteDeNotasDoEnemRepository lotes, IInscritosDaEdicaoDoEnem inscritos, IUserContext usuario,
     IResolvedorFusoInstitucional fuso, DetalheDoLoteDeNotasMontador detalhes, ILogger<ImportacaoDasNotasDoEnem> logger)
@@ -42,12 +42,11 @@ public sealed partial class ImportacaoDasNotasDoEnem(ResolvedorDoEscopoDeNotasDo
     private async Task<Result<(LoteDeNotasDoEnem, bool)>> ObterOuRegistrarAsync(EscopoDeNotasDoEnem escopo,
         ImportacaoDeNotasPreparada preparada, DateTimeOffset agora, CancellationToken cancellationToken)
     {
-        LoteDeNotasDoEnem? vigente = await lotes.ObterVigenteAsync(
-            escopo.ProcessoSeletivoId, escopo.EtapaProcessoId, escopo.EdicaoCodigo, cancellationToken).ConfigureAwait(false);
-        if (VigenciaDoLote.ArquivoJaVigente(vigente, preparada.ArquivoHash, escopo.VersaoConfiguracaoId))
+        LoteDeNotasDoEnem? existente = await lotes.ObterImportacaoDoMesmoArquivoEVersaoAsync(
+            escopo.ProcessoSeletivoId, escopo.EtapaProcessoId, escopo.EdicaoCodigo,
+            escopo.VersaoConfiguracaoId, preparada.ArquivoHash, cancellationToken).ConfigureAwait(false);
+        if (existente is not null)
         {
-            LoteDeNotasDoEnem existente = (await lotes.ObterComOcorrenciasAsync(escopo.ProcessoSeletivoId,
-                escopo.EtapaProcessoId, escopo.EdicaoCodigo, vigente!.Id, cancellationToken).ConfigureAwait(false))!;
             return Result<(LoteDeNotasDoEnem, bool)>.Success((existente, false));
         }
         return await RegistrarAsync(escopo, preparada, agora, cancellationToken).ConfigureAwait(false);
@@ -93,27 +92,10 @@ public sealed partial class ImportacaoDasNotasDoEnem(ResolvedorDoEscopoDeNotasDo
         return Result<ImportacaoDeNotasDto>.Success(new(await detalhes.MontarAsync(lote, true, cancellationToken).ConfigureAwait(false), criado));
     }
 
-    private void RegistrarResultadoNoLog(LoteDeNotasDoEnem lote, bool criado)
-    {
-        if (criado)
-        {
-            LogLoteImportado(lote.Id, lote.ProcessoSeletivoId, lote.TotalDeLinhas, lote.TotalDeInscritosComNota,
-                lote.TotalDeInscritosSemLinha, lote.TotalDeLinhasSemInscrito, lote.TotalDeInscritosEmConflito);
-            int apuradas = lote.Avaliacoes.Count(static a => a.Situacao == Domain.Enums.SituacaoDaAvaliacao.Apurada);
-            LogAvaliacoesDoLote(lote.Id, apuradas, lote.Avaliacoes.Count - apuradas);
-        }
-        else
-        {
-            LogLoteJaVigente(lote.Id, lote.ProcessoSeletivoId);
-        }
-    }
+    private void RegistrarResultadoNoLog(LoteDeNotasDoEnem lote, bool criado) =>
+        LogImportacao(lote.Id, lote.ProcessoSeletivoId,
+            criado ? lote.TotalDeInscritosComNota + lote.TotalDeInscritosEmConflito : 0);
 
-    [LoggerMessage(Level = LogLevel.Information, Message = "Lote {LoteId} de notas do ENEM importado no processo {ProcessoId}: {Linhas} linhas, {ComNota} com nota, {SemLinha} inscritos sem linha, {SemInscrito} linhas sem inscrito, {Conflitos} em conflito")]
-    private partial void LogLoteImportado(Guid loteId, Guid processoId, int linhas, int comNota, int semLinha, int semInscrito, int conflitos);
-
-    [LoggerMessage(Level = LogLevel.Information, Message = "Lote {LoteId} de notas do ENEM: {Apuradas} avaliações apuradas e {SemNota} sem nota")]
-    private partial void LogAvaliacoesDoLote(Guid loteId, int apuradas, int semNota);
-
-    [LoggerMessage(Level = LogLevel.Information, Message = "Arquivo já é o do lote vigente {LoteId} no processo {ProcessoId}; nenhum lote novo foi criado")]
-    private partial void LogLoteJaVigente(Guid loteId, Guid processoId);
+    [LoggerMessage(Level = LogLevel.Information, Message = "Importação {LoteId} de notas do ENEM no processo {ProcessoId}: {PessoasAtualizadas} pessoas atualizadas")]
+    private partial void LogImportacao(Guid loteId, Guid processoId, int pessoasAtualizadas);
 }

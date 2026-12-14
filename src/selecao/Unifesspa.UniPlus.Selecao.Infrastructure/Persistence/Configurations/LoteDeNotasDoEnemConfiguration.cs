@@ -138,7 +138,7 @@ public sealed class LoteDeNotasDoEnemConfiguration : IEntityTypeConfiguration<Lo
             .OnDelete(DeleteBehavior.Restrict);
         builder.Navigation(l => l.Ocorrencias).UsePropertyAccessMode(PropertyAccessMode.Field);
 
-        // O lote vigente é o primeiro desta ordem; a listagem do escopo usa o mesmo índice.
+        // A listagem do escopo usa esta ordem.
         builder.HasIndex(
                 nameof(LoteDeNotasDoEnem.ProcessoSeletivoId),
                 nameof(LoteDeNotasDoEnem.EtapaProcessoId),

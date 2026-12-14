@@ -38,7 +38,7 @@ internal sealed class ApoioDaUnidadeDaFaseNaVersaoVigente
         Guid versaoId = await semeadura.VersoesConfiguracao.Where(v => v.ProcessoSeletivoId == processoId).OrderBy(v => v.NumeroVersao).Select(v => v.Id).FirstAsync();
         semeadura.LotesDeNotasDoEnem.Add(LoteDeNotasDoEnem.Registrar(
             processoId, etapaId, "2026", "INEP_ENEM_RETORNO", "v1", new string('b', 64), new string('c', 64), "conta-admin", importadoEm, 0,
-            versaoId, new ResultadoDoCruzamento([], [], [], []), []));
+            versaoId, new ResultadoDoCruzamento([], [], []), []));
         await semeadura.SaveChangesAsync();
     }
 

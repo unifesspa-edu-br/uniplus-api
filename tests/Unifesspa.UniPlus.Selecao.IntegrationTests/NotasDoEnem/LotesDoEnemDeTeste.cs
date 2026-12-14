@@ -48,10 +48,10 @@ internal static class LotesDoEnemDeTeste
         IReadOnlyList<AvaliacaoApurada>? avaliacoes = null) =>
         LoteDeNotasDoEnem.Registrar(
             escopo.ProcessoId, escopo.EtapaId, Edicao, leiaute, "v1", Hash, arquivoHash, "conta-admin", em,
-            cruzamento.ComNota.Count + cruzamento.LinhasSemInscrito.Count, escopo.VersaoId, cruzamento, avaliacoes ?? []);
+            cruzamento.ComNota.Count + cruzamento.LinhasSemInscrito.Count + cruzamento.Conflitos.Sum(c => c.NumerosDasLinhas.Count), escopo.VersaoId, cruzamento, avaliacoes ?? []);
 
     public static ResultadoDoCruzamento ComNota(params (Guid Inscricao, string NumeroEnem, decimal Nota)[] inscritos) =>
-        new([.. inscritos.Select(i => new InscritoComNota(i.Inscricao, i.NumeroEnem, Areas(i.Nota)))], [], [], []);
+        new([.. inscritos.Select(i => new InscritoComNota(i.Inscricao, i.NumeroEnem, Areas(i.Nota)))], [], []);
 
     /// <summary>Grava os lotes um a um, cada um na sua transação, na ordem em que vêm.</summary>
     public static async Task SalvarAsync(InscricaoDbFixture fixture, params LoteDeNotasDoEnem[] lotes)

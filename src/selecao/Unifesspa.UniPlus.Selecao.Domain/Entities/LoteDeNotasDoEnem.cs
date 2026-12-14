@@ -12,8 +12,7 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 /// todos os candidatos.
 /// </summary>
 /// <remarks>
-/// Evidência append-only. A vigência não é gravada: vale o lote mais recente do processo, da etapa
-/// e da edição (<see cref="VigenciaDoLote"/>), então reimportar nunca altera um lote anterior.
+/// Evidência append-only. A vigência é determinada por inscrição e reimportar nunca altera um lote anterior.
 /// </remarks>
 public sealed class LoteDeNotasDoEnem : IForensicEntity
 {
@@ -142,7 +141,7 @@ public sealed class LoteDeNotasDoEnem : IForensicEntity
             TotalDeLinhas = totalDeLinhas,
             TotalDeInscritosComNota = cruzamento.ComNota.Count,
             TotalDeLancamentos = cruzamento.ComNota.Sum(static i => i.Areas.Count),
-            TotalDeInscritosSemLinha = cruzamento.InscritosSemLinha.Count,
+            TotalDeInscritosSemLinha = 0,
             TotalDeLinhasSemInscrito = cruzamento.LinhasSemInscrito.Count,
             TotalDeInscritosEmConflito = cruzamento.Conflitos.Count,
         };
@@ -159,7 +158,6 @@ public sealed class LoteDeNotasDoEnem : IForensicEntity
 
         lote._avaliacoes.AddRange(avaliacoes.Select(a => AvaliacaoDaEtapa.Registrar(lote.Id, etapaProcessoId, a)));
 
-        lote._ocorrencias.AddRange(cruzamento.InscritosSemLinha.Select(id => OcorrenciaDoLoteDeNotas.InscritoSemLinha(lote.Id, id)));
         lote._ocorrencias.AddRange(cruzamento.LinhasSemInscrito.Select(linha => OcorrenciaDoLoteDeNotas.LinhaSemInscrito(lote.Id, linha.NumeroDaLinha, linha.CpfMascarado, linha.Nome, linha.Sexo)));
         lote._ocorrencias.AddRange(cruzamento.Conflitos.Select(c => OcorrenciaDoLoteDeNotas.Conflito(lote.Id, c.InscricaoId, c.NumerosDasLinhas)));
 
@@ -172,11 +170,6 @@ public sealed class LoteDeNotasDoEnem : IForensicEntity
         foreach (InscritoComNota inscrito in cruzamento.ComNota)
         {
             esperada[inscrito.InscricaoId] = SituacaoDaAvaliacao.Apurada;
-        }
-
-        foreach (Guid inscricaoId in cruzamento.InscritosSemLinha)
-        {
-            esperada[inscricaoId] = SituacaoDaAvaliacao.InscritoSemLinha;
         }
 
         foreach (ConflitoDeLinhas conflito in cruzamento.Conflitos)

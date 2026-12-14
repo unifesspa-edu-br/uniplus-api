@@ -11,7 +11,7 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 /// tem linha no arquivo ou tem linhas em conflito: a situação diz o motivo, e a falta nunca vira zero.
 /// </summary>
 /// <remarks>
-/// Evidência append-only, filha do lote: vale com ele, pela vigência do lote mais recente do escopo.
+/// Evidência append-only, filha do lote: vale enquanto o lote for o mais recente que contém a inscrição.
 /// A nota e a situação de cada área ficam nos lançamentos do mesmo lote, não aqui.
 /// </remarks>
 public sealed class AvaliacaoDaEtapa : IForensicEntity

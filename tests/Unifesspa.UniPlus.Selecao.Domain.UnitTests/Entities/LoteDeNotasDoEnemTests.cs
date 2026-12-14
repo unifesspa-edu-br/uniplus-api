@@ -23,7 +23,6 @@ public sealed class LoteDeNotasDoEnemTests
 
     private static ResultadoDoCruzamento Cruzamento() => new(
         [new InscritoComNota(Guid.CreateVersion7(), "240000000001", Areas()), new InscritoComNota(Guid.CreateVersion7(), "240000000002", Areas())],
-        [Guid.CreateVersion7()],
         [new(5, "***.456.789-**", null, null), new(6, "***.456.789-**", null, null), new(7, "***.456.789-**", null, null)],
         [new ConflitoDeLinhas(Guid.CreateVersion7(), [3, 4])]);
 
@@ -40,12 +39,12 @@ public sealed class LoteDeNotasDoEnemTests
 
         lote.TotalDeInscritosComNota.Should().Be(2);
         lote.TotalDeLancamentos.Should().Be(10);
-        lote.TotalDeInscritosSemLinha.Should().Be(1);
+        lote.TotalDeInscritosSemLinha.Should().Be(0);
         lote.TotalDeLinhasSemInscrito.Should().Be(3);
         lote.TotalDeInscritosEmConflito.Should().Be(1);
         lote.Lancamentos.Should().HaveCount(10).And.OnlyContain(l => l.LoteId == lote.Id && l.EtapaProcessoId == lote.EtapaProcessoId);
         lote.Inscritos.Should().HaveCount(2);
-        lote.Ocorrencias.Should().HaveCount(1 + 3 + 1);
+        lote.Ocorrencias.Should().HaveCount(3 + 1);
     }
 
     [Fact(DisplayName = "total de linhas menor que o das linhas explicadas pelo cruzamento é recusado")]
@@ -95,14 +94,13 @@ public sealed class LoteDeNotasDoEnemTests
         IReadOnlyList<AvaliacaoApurada> avaliacoes =
         [
             new(cruzamento.ComNota[0].InscricaoId, oferta, "TECNOLOGICA", SituacaoDaAvaliacao.Apurada, 674.5m),
-            new(cruzamento.InscritosSemLinha[0], oferta, "TECNOLOGICA", SituacaoDaAvaliacao.InscritoSemLinha, null),
             new(cruzamento.Conflitos[0].InscricaoId, oferta, "TECNOLOGICA", SituacaoDaAvaliacao.EmConflito, null),
         ];
 
         LoteDeNotasDoEnem lote = Registrar(cruzamento, avaliacoes: avaliacoes);
 
         lote.VersaoConfiguracaoId.Should().NotBeEmpty();
-        lote.Avaliacoes.Should().HaveCount(3).And.OnlyContain(a => a.LoteId == lote.Id && a.EtapaProcessoId == lote.EtapaProcessoId);
+        lote.Avaliacoes.Should().HaveCount(2).And.OnlyContain(a => a.LoteId == lote.Id && a.EtapaProcessoId == lote.EtapaProcessoId);
     }
 
     [Fact(DisplayName = "avaliação de inscrição fora do cruzamento, ou com situação que o cruzamento não deu, é recusada")]
@@ -111,7 +109,7 @@ public sealed class LoteDeNotasDoEnemTests
         ResultadoDoCruzamento cruzamento = Cruzamento();
         Guid oferta = Guid.CreateVersion7();
         AvaliacaoApurada deQuemNaoEDoCruzamento = new(Guid.CreateVersion7(), oferta, "TECNOLOGICA", SituacaoDaAvaliacao.InscritoSemLinha, null);
-        AvaliacaoApurada comSituacaoErrada = new(cruzamento.InscritosSemLinha[0], oferta, "TECNOLOGICA", SituacaoDaAvaliacao.Apurada, 600m);
+        AvaliacaoApurada comSituacaoErrada = new(cruzamento.Conflitos[0].InscricaoId, oferta, "TECNOLOGICA", SituacaoDaAvaliacao.Apurada, 600m);
 
         Action fora = () => Registrar(cruzamento, avaliacoes: [deQuemNaoEDoCruzamento]);
         Action errada = () => Registrar(cruzamento, avaliacoes: [comSituacaoErrada]);
@@ -134,16 +132,4 @@ public sealed class LoteDeNotasDoEnemTests
         registrar.Should().Throw<ArgumentException>();
     }
 
-    [Fact(DisplayName = "o arquivo do lote vigente é reconhecido só sob a mesma versão do edital; o de um lote substituído não")]
-    public void ArquivoJaVigente_SoReconheceOHashDoVigente()
-    {
-        DateTimeOffset base0 = new(2026, 10, 1, 12, 0, 0, TimeSpan.Zero);
-        LoteDeNotasDoEnem antigo = Registrar(Cruzamento(), em: base0, arquivoHash: new string('b', 64));
-        LoteDeNotasDoEnem vigente = Registrar(Cruzamento(), em: base0.AddHours(1), arquivoHash: new string('c', 64));
-
-        VigenciaDoLote.ArquivoJaVigente(vigente, vigente.ArquivoHash, vigente.VersaoConfiguracaoId).Should().BeTrue();
-        VigenciaDoLote.ArquivoJaVigente(vigente, vigente.ArquivoHash, Guid.CreateVersion7()).Should().BeFalse();
-        VigenciaDoLote.ArquivoJaVigente(vigente, antigo.ArquivoHash, vigente.VersaoConfiguracaoId).Should().BeFalse();
-        VigenciaDoLote.ArquivoJaVigente(null, vigente.ArquivoHash, vigente.VersaoConfiguracaoId).Should().BeFalse();
-    }
 }

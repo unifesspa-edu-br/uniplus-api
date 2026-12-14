@@ -16,10 +16,9 @@ public sealed record LinhaSemInscritoNoCruzamento(int NumeroDaLinha, string CpfM
 
 /// <summary>
 /// O que o cruzamento do arquivo com as inscrições da edição produziu. Cada inscrição da edição
-/// cai em exatamente um destes grupos, e cada linha do arquivo em no máximo um.
+/// presente cai em um destes grupos, e cada linha do arquivo em no máximo um.
 /// </summary>
 public sealed record ResultadoDoCruzamento(
     IReadOnlyList<InscritoComNota> ComNota,
-    IReadOnlyList<Guid> InscritosSemLinha,
     IReadOnlyList<LinhaSemInscritoNoCruzamento> LinhasSemInscrito,
     IReadOnlyList<ConflitoDeLinhas> Conflitos);

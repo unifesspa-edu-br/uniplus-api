@@ -10,7 +10,12 @@ public interface ILoteDeNotasDoEnemRepository
 {
     Task AdicionarAsync(LoteDeNotasDoEnem lote, CancellationToken cancellationToken = default);
 
-    /// <summary>O lote vigente do escopo, sem os filhos, ou nulo se nada foi importado.</summary>
+    /// <summary>Importação anterior do mesmo arquivo e versão, com suas ocorrências.</summary>
+    Task<LoteDeNotasDoEnem?> ObterImportacaoDoMesmoArquivoEVersaoAsync(
+        Guid processoSeletivoId, Guid etapaProcessoId, string edicaoCodigo, Guid versaoConfiguracaoId,
+        string arquivoHash, CancellationToken cancellationToken = default);
+
+    /// <summary>O lote mais recente do escopo, sem os filhos, ou nulo se nada foi importado.</summary>
     Task<LoteDeNotasDoEnem?> ObterVigenteAsync(
         Guid processoSeletivoId, Guid etapaProcessoId, string edicaoCodigo, CancellationToken cancellationToken = default);
 

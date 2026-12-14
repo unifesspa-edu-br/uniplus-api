@@ -6,7 +6,7 @@ using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 
 /// <summary>
-/// Lê as notas vigentes sem expor de onde vieram. A vigência é a do lote mais recente do escopo, e
+/// Lê as notas vigentes sem expor de onde vieram. A vigência é a do lote mais recente que contém a inscrição, e
 /// o lançamento só vale enquanto a inscrição ainda escolhe a edição do lote: quem trocou de edição
 /// depois da importação fica sem nota até a próxima importação.
 /// </summary>
@@ -27,21 +27,22 @@ public sealed class LancamentosDeNotaReader : ILancamentosDeNotaReader
 
         Guid[] ids = [.. inscricaoIds];
 
-        return await (
-            from lancamento in _context.LancamentosDeNota.AsNoTracking()
-            join lote in VigenciaDasNotasDoEnem.LotesVigentes(_context) on lancamento.LoteId equals lote.Id
+        return await ConsultarVigentes(etapaProcessoId, ids).ToListAsync(cancellationToken).ConfigureAwait(false);
+    }
+
+    private IQueryable<LancamentoVigente> ConsultarVigentes(Guid etapaProcessoId, Guid[] ids) =>
+        from lancamento in _context.LancamentosDeNota.AsNoTracking()
+            join presenca in VigenciaDasNotasDoEnem.InscricoesVigentes(_context)
+                on new { lancamento.LoteId, lancamento.InscricaoId } equals new { presenca.LoteId, presenca.InscricaoId }
+            join lote in _context.LotesDeNotasDoEnem on lancamento.LoteId equals lote.Id
             where lancamento.EtapaProcessoId == etapaProcessoId
                 && ids.Contains(lancamento.InscricaoId)
                 && VigenciaDasNotasDoEnem.EdicoesEscolhidas(_context).Any(r => r.InscricaoId == lancamento.InscricaoId
                     && r.ValorCodigo == lote.EdicaoCodigo)
             select new LancamentoVigente(
-                lancamento.InscricaoId,
-                lancamento.EtapaProcessoId,
+                lancamento.InscricaoId, lancamento.EtapaProcessoId,
                 lancamento.ItemCodigo,
                 lancamento.Nota,
                 lancamento.Situacao,
-                lancamento.LoteId))
-            .ToListAsync(cancellationToken)
-            .ConfigureAwait(false);
-    }
+                lancamento.LoteId);
 }

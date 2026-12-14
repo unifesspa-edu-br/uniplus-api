@@ -63,23 +63,13 @@ public sealed class ConsultaDoLoteDeNotasEndpointTests
     {
         raiz.GetProperty("importadoPorNome").GetString().Should().Be("Test User");
         JsonElement[] ocorrencias = [.. raiz.GetProperty("ocorrencias").EnumerateArray()];
-        ConferirInscritoSemLinha(ocorrencias);
+        ocorrencias.Should().NotContain(o => o.GetProperty("tipo").GetProperty("codigo").GetString() == "INSCRITO_SEM_LINHA");
         ConferirConflito(ocorrencias);
         ConferirLinhaSemInscrito(ocorrencias);
     }
 
     private static JsonElement Ocorrencia(JsonElement[] ocorrencias, string codigo) =>
         ocorrencias.Single(o => o.GetProperty("tipo").GetProperty("codigo").GetString() == codigo);
-
-    private static void ConferirInscritoSemLinha(JsonElement[] ocorrencias)
-    {
-        JsonElement semLinha = Ocorrencia(ocorrencias, "INSCRITO_SEM_LINHA");
-        semLinha.GetProperty("nomeDoCandidato").GetString().Should().Be(Pessoas[3].Nome);
-        semLinha.GetProperty("cpfMascarado").GetString().Should().Be(Mascara(Pessoas[3]));
-        OpcoesDe(semLinha).Should().Equal(
-            "1:Medicina (Bacharelado) — Campus Universitário de Marabá — Marabá — Integral (Matutino e Vespertino)",
-            "2:Pedagogia (Licenciatura) — Campus Universitário de Marabá — Marabá — Noturno");
-    }
 
     private static void ConferirConflito(JsonElement[] ocorrencias)
     {

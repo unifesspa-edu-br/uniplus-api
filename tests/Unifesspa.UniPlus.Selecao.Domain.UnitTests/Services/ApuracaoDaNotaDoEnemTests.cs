@@ -57,9 +57,8 @@ public sealed class ApuracaoDaNotaDoEnemTests
 
     private static ResultadoDoCruzamento Cruzamento(
         IReadOnlyList<InscritoComNota>? comNota = null,
-        IReadOnlyList<Guid>? semLinha = null,
         IReadOnlyList<ConflitoDeLinhas>? conflitos = null) =>
-        new(comNota ?? [], semLinha ?? [], [], conflitos ?? []);
+        new(comNota ?? [], [], conflitos ?? []);
 
     [Fact(DisplayName = "a nota é a média das áreas ponderada pelos pesos do grupo: Tecnológica dá 674,5")]
     public void Apurar_MediaPonderada()
@@ -126,6 +125,12 @@ public sealed class ApuracaoDaNotaDoEnemTests
             new Dictionary<Guid, string> { [primeira] = Tecnologica, [segunda] = HumanisticaI },
             Quadro);
 
+        ConferirNotasPorOferta(avaliacoes, primeira, segunda, areas);
+    }
+
+    private static void ConferirNotasPorOferta(IReadOnlyList<AvaliacaoApurada> avaliacoes, Guid primeira, Guid segunda,
+        ResultadoDaAreaNoRetorno[] areas)
+    {
         avaliacoes.Should().HaveCount(2);
         AvaliacaoApurada daPrimeira = avaliacoes.Single(a => a.OfertaCursoId == primeira);
         AvaliacaoApurada daSegunda = avaliacoes.Single(a => a.OfertaCursoId == segunda);
@@ -137,7 +142,7 @@ public sealed class ApuracaoDaNotaDoEnemTests
         daSegunda.Nota.Should().NotBe(daPrimeira.Nota);
     }
 
-    [Fact(DisplayName = "quem não tem linha ou está em conflito fica sem nota, com o motivo, nunca com zero")]
+    [Fact(DisplayName = "quem não tem linha não tem avaliação; conflito fica sem nota")]
     public void ApurarDoLote_SemNota_TemMotivo()
     {
         Guid semLinha = Guid.CreateVersion7();
@@ -145,16 +150,14 @@ public sealed class ApuracaoDaNotaDoEnemTests
         Guid oferta = Guid.CreateVersion7();
 
         IReadOnlyList<AvaliacaoApurada> avaliacoes = ApuracaoDaNotaDoEnem.ApurarDoLote(
-            Cruzamento(semLinha: [semLinha], conflitos: [new ConflitoDeLinhas(emConflito, [2, 3])]),
-            [
-                new InscritoDaEdicao(semLinha, Indice("a"), [oferta]),
-                new InscritoDaEdicao(emConflito, Indice("b"), [oferta]),
-            ],
+            Cruzamento(conflitos: [new ConflitoDeLinhas(emConflito, [2, 3])]),
+            [new InscritoDaEdicao(semLinha, Indice("a"), [oferta]),
+                new InscritoDaEdicao(emConflito, Indice("b"), [oferta])],
             new Dictionary<Guid, string> { [oferta] = Tecnologica },
             Quadro);
 
         avaliacoes.Should().OnlyContain(a => a.Nota == null);
-        avaliacoes.Single(a => a.InscricaoId == semLinha).Situacao.Should().Be(SituacaoDaAvaliacao.InscritoSemLinha);
+        avaliacoes.Should().NotContain(a => a.InscricaoId == semLinha);
         avaliacoes.Single(a => a.InscricaoId == emConflito).Situacao.Should().Be(SituacaoDaAvaliacao.EmConflito);
     }
 }

@@ -44,17 +44,18 @@ public sealed class CruzamentoDasNotasComInscritosTests
         inscrito.InscricaoId.Should().Be(Inscricoes[Pessoas[0].Cpf]);
         inscrito.NumeroDeInscricaoNoEnem.Should().Be(NumeroDeInscricao(1));
         inscrito.Areas.Should().HaveCount(5);
-        resultado.InscritosSemLinha.Should().BeEmpty();
         resultado.LinhasSemInscrito.Should().BeEmpty();
         resultado.Conflitos.Should().BeEmpty();
     }
 
-    [Fact(DisplayName = "inscrito da edição que não está no arquivo fica sem linha")]
-    public void Cruzar_InscritoSemLinha()
+    [Fact(DisplayName = "inscrito ausente do arquivo não gera resultado de ausência")]
+    public void Cruzar_InscritoAusente_NaoGeraAusencia()
     {
         ResultadoDoCruzamento resultado = Cruzar([Linha(Pessoas[0], 1)], 0, 1);
 
-        resultado.InscritosSemLinha.Should().Equal(Inscricoes[Pessoas[1].Cpf]);
+        resultado.ComNota.Select(i => i.InscricaoId).Should().Equal(Inscricoes[Pessoas[0].Cpf]);
+        resultado.Conflitos.Should().BeEmpty();
+        resultado.LinhasSemInscrito.Should().BeEmpty();
     }
 
     [Fact(DisplayName = "CPF sem inscrito vira ocorrência com o número da linha, o CPF mascarado, o nome e o sexo do arquivo")]
@@ -90,7 +91,6 @@ public sealed class CruzamentoDasNotasComInscritosTests
         conflito.InscricaoId.Should().Be(Inscricoes[Pessoas[0].Cpf]);
         conflito.NumerosDasLinhas.Should().Equal(1, 3);
         resultado.ComNota.Select(c => c.InscricaoId).Should().Equal(Inscricoes[Pessoas[1].Cpf]);
-        resultado.InscritosSemLinha.Should().BeEmpty();
     }
 
     [Fact(DisplayName = "CPF repetido com linhas diferentes que não é inscrito vira uma ocorrência por linha, não conflito")]
@@ -103,7 +103,7 @@ public sealed class CruzamentoDasNotasComInscritosTests
         resultado.LinhasSemInscrito.Select(l => l.NumeroDaLinha).Should().Equal(1, 2);
         resultado.LinhasSemInscrito.Should().OnlyContain(l => l.CpfMascarado == MascaraEsperada(Pessoas[2]));
         resultado.Conflitos.Should().BeEmpty();
-        resultado.InscritosSemLinha.Should().Equal(Inscricoes[Pessoas[0].Cpf]);
+        resultado.ComNota.Should().BeEmpty();
     }
 
     [Fact(DisplayName = "linhas do mesmo CPF que só diferem em colunas ignoradas não geram conflito")]

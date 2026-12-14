@@ -21,7 +21,7 @@ public sealed record LancamentoVigente(
 public interface ILancamentosDeNotaReader
 {
     /// <summary>
-    /// Os lançamentos do lote vigente do processo, da etapa e da edição que a inscrição escolhe hoje.
+    /// Os lançamentos do lote mais recente que contém a inscrição, no processo, etapa e edição escolhidos.
     /// Inscrição sem linha, em conflito ou que mudou de edição desde a importação não aparece: a
     /// ausência de lançamento nunca é lida como nota zero. Quem faltou à prova aparece com a
     /// situação ausente.
