@@ -22790,13 +22790,14 @@
         "UNI-REQ-0165"
       ],
       "oQueAconteceu": [
-        "Só a inscrição em rascunho passa para a versão atual do processo. A inscrição enviada continua na versão do envio."
+        "A inscrição já foi enviada. Para alterar as respostas, envie a inscrição de novo."
       ],
       "comoResolver": [
-        "A inscrição enviada permanece na versão que estava em vigor no envio."
+        "Envie a inscrição de novo com todas as respostas."
       ],
       "ondeAparece": [
-        "Adoção da versão atual do processo"
+        "Adoção da versão atual do processo",
+        "Gravação do rascunho da inscrição"
       ]
     },
     {

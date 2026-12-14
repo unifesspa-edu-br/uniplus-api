@@ -40,7 +40,7 @@ internal static class ErrosDaInscricao
         new(InscricaoErrorCodes.CancelamentoSoDeEnviada, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.inscricao.cancelamento_so_de_enviada", "Só a inscrição enviada pode ser cancelada")),
         new(InscricaoErrorCodes.InscricaoCancelada, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.inscricao.inscricao_cancelada", "A inscrição cancelada não pode mais ser alterada")),
         new(InscricaoErrorCodes.MotivoDoCancelamentoLongo, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.inscricao.motivo_do_cancelamento_longo", "O motivo do cancelamento excede o tamanho máximo")),
-        new(InscricaoErrorCodes.RascunhoSoAntesDoEnvio, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.inscricao.rascunho_so_antes_do_envio", "Só o rascunho passa para a versão atual do processo")),
+        new(InscricaoErrorCodes.RascunhoSoAntesDoEnvio, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.inscricao.rascunho_so_antes_do_envio", "A inscrição enviada só muda por novo envio")),
     ];
 
     private static IEnumerable<KeyValuePair<string, DomainErrorMapping>> CondicoesDoProcessoParaReceberInscricao() =>

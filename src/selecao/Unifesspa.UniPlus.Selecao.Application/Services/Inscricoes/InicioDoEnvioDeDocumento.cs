@@ -172,6 +172,7 @@ public sealed class InicioDoEnvioDeDocumento(
             return Result<ExigenciaDaInscricao.Localizada>.Failure(new DomainError(DocumentoDaInscricaoErrorCodes.ExigenciaNaoEncontrada, "A exigência não existe na versão desta inscrição."));
         }
         return contexto.Configuracao.Fases.Any(localizada.Exigencia.ExigidoNaFaseDeInscricao)
+            && (localizada.GrupoRepetido is null || contexto.Admitidas.SubitensPorGrupo.ContainsKey(localizada.GrupoRepetido))
             ? Result<ExigenciaDaInscricao.Localizada>.Success(localizada)
             : Result<ExigenciaDaInscricao.Localizada>.Failure(new DomainError(DocumentoDaInscricaoErrorCodes.ExigenciaNaoEncontrada, "A exigência não é da fase de inscrição desta versão."));
     }

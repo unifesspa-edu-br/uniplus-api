@@ -34,6 +34,7 @@ public sealed class ArquivoDaApresentacao : EntityBase
     public string? GrupoCodigo { get; private set; }
     public string? MembroId { get; private set; }
     public DateTimeOffset? ApresentadoEm { get; private set; }
+    public bool JaFoiApresentado => ApresentadoEm is not null;
 
     /// <summary>A inscrição, repetida aqui para a autorização e a limpeza não dependerem de junção.</summary>
     public Guid InscricaoId { get; private set; }
@@ -226,6 +227,13 @@ public sealed class ArquivoDaApresentacao : EntityBase
         ChaveDefinitiva = ChaveDefinitivaPrevista;
         Situacao = SituacaoDoArquivoDoCandidato.Verificado;
         return true;
+    }
+
+    public void IntegrarAApresentacao(ApresentacaoDeDocumento apresentacao)
+    {
+        ArgumentNullException.ThrowIfNull(apresentacao);
+        ApresentacaoId = apresentacao.Id;
+        ApresentacaoDaCorrecaoPendenteId = null;
     }
 
     public void Retirar(ApresentacaoDeDocumento documento)

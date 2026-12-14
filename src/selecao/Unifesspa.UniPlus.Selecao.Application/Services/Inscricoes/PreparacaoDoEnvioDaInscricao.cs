@@ -3,18 +3,22 @@ namespace Unifesspa.UniPlus.Selecao.Application.Services.Inscricoes;
 using Commands.Inscricoes;
 
 using Domain.Entities;
+using Domain.Interfaces;
 using Domain.Services;
+using Domain.ValueObjects;
 
 using DTOs;
 
 using Kernel.Results;
+
 
 /// <summary>Fixa o instante e a versão do envio antes de ler as declarações do candidato.</summary>
 public sealed class PreparacaoDoEnvioDaInscricao(
     PeriodoDaInscricaoResolver periodo,
     VersaoDaInscricaoResolver versao,
     ContextoDaVersaoFixadaResolver contexto,
-    TimeProvider relogio)
+    TimeProvider relogio,
+    ICorrecaoPendenteRepository correcoes)
 {
     public async Task<Result<EnvioPreparado>> PrepararAsync(
         Inscricao inscricao, SubmeterInscricaoCommand command, CancellationToken cancellationToken)
@@ -33,16 +37,21 @@ public sealed class PreparacaoDoEnvioDaInscricao(
     {
         // O corpo é lido antes de adotar a versão: a recusa dele não deixa a inscrição trocada de formulário nem com a revisão avançada.
         Result<CorpoDoRascunho> corpo = CorpoDoRascunho.De(command.Request);
-        if (corpo.IsFailure)
-        {
-            return Result<EnvioPreparado>.ValidationFailure(corpo.Errors);
-        }
-
+        if (corpo.IsFailure) return Result<EnvioPreparado>.ValidationFailure(corpo.Errors);
+        int revisaoOriginal = inscricao.Revisao;
         Result<ContextoDaVersaoFixada> fixado = await FixarAVersaoAsync(inscricao, command, cancellationToken).ConfigureAwait(false);
-        return fixado.IsFailure
-            ? Result<EnvioPreparado>.Failure(fixado.Error!)
-            : Result<EnvioPreparado>.Success(new EnvioPreparado(inscricao, fixado.Value!, instante, command.Request,
-                corpo.Value! with { Respostas = NumeroDaCinDoTitular.Aplicar(corpo.Value!.Respostas, inscricao.Formulario.Preenchimento.Respostas, fixado.Value!.Admitidas, inscricao.Titular) }));
+        if (fixado.IsFailure) return Result<EnvioPreparado>.Failure(fixado.Error!);
+        string[] formularios = [.. fixado.Value!.Admitidas.Formularios.FasesDosFormularios.Keys];
+        CorrecoesDaInscricao? selecionadas = await SelecionarCorrecoesAsync(inscricao, formularios, cancellationToken).ConfigureAwait(false);
+        CorpoDoRascunho recebido = corpo.Value! with { Respostas = NumeroDaCinDoTitular.Aplicar(corpo.Value!.Respostas, inscricao.Formulario.Preenchimento.Respostas, fixado.Value.Admitidas, inscricao.Titular) };
+        return Result<EnvioPreparado>.Success(new EnvioPreparado(inscricao, fixado.Value, instante, command.Request, recebido, selecionadas) { RevisaoOriginal = revisaoOriginal });
+    }
+
+    private async Task<CorrecoesDaInscricao?> SelecionarCorrecoesAsync(Inscricao inscricao, string[] formularios, CancellationToken cancellationToken)
+    {
+        if (inscricao.EhRascunho) return null;
+        CorrecoesDaInscricao? pendentes = await correcoes.ObterDaInscricaoAsync(inscricao.Id, cancellationToken).ConfigureAwait(false);
+        return pendentes?.SomenteDosFormularios(formularios.Where(pendentes.RecebeCorrecao).ToArray());
     }
 
     private async Task<Result<ContextoDaVersaoFixada>> FixarAVersaoAsync(
@@ -59,4 +68,7 @@ public sealed class PreparacaoDoEnvioDaInscricao(
 
 /// <summary>As declarações recebidas, ligadas à versão fixada e ao instante que conferiu o período.</summary>
 public sealed record EnvioPreparado(
-    Inscricao Inscricao, ContextoDaVersaoFixada Contexto, DateTimeOffset Instante, InscricaoRequest Request, CorpoDoRascunho Recebido);
+    Inscricao Inscricao, ContextoDaVersaoFixada Contexto, DateTimeOffset Instante, InscricaoRequest Request, CorpoDoRascunho Recebido, CorrecoesDaInscricao? Correcoes)
+{
+    public int RevisaoOriginal { get; init; } = Inscricao.Revisao;
+}

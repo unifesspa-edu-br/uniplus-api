@@ -126,7 +126,7 @@ public sealed class Inscricao : EntityBase
         ?? (Estado.Situacao == SituacaoInscricao.Enviada
             ? new DomainError(
                 InscricaoErrorCodes.RascunhoSoAntesDoEnvio,
-                "Só a inscrição em rascunho passa para a versão atual do processo. A inscrição enviada continua na versão do envio.")
+                "A inscrição já foi enviada. Para alterar as respostas, envie a inscrição de novo.")
             : null);
 
     /// <summary>A inscrição cancelada não salva, não envia, não corrige nem adota versão: para se inscrever de novo, inicia-se outra.</summary>
@@ -358,25 +358,4 @@ public sealed class Inscricao : EntityBase
         [.. PreenchimentoDoCandidato.ParaValidacao(Formulario.Preenchimento.Opcoes, Formulario.Preenchimento.RespostasAposMesclar(respostasRecebidas),
             Formulario.Preenchimento.Grupos, Formulario.Preenchimento.Aceites).RecusasDoEndereco(admitidas, envio: true)];
 
-    public Result SalvarNaCorrecao(CorrecoesDaInscricao correcoes, PreenchimentoDoCandidato recebido,
-        RespostasAdmitidas admitidas, PrecondicaoIfMatch precondicao)
-    {
-        ArgumentNullException.ThrowIfNull(correcoes);
-        if (ConferirNaoCancelada() is { } cancelada) return Result.Failure(cancelada);
-        if (EhRascunho) throw new InvalidOperationException("Não é possível salvar uma correção para uma inscrição em rascunho.");
-        if (ConferirPrecondicao(precondicao) is { } recusada) return Result.Failure(recusada);
-        Result<FormularioDaInscricao> resultado = correcoes.Sobre(Formulario).Salvar(recebido, admitidas, Titular);
-        if (resultado.IsFailure) return Result.ValidationFailure(resultado.Errors);
-        correcoes.Distribuir(resultado.Value!, Formulario);
-        Revisao++;
-        return Result.Success();
-    }
-
-    // A avaliação e a resposta precisam da visão editada sem alterar o enviado.
-    public Inscricao ComAsCorrecoes(CorrecoesDaInscricao correcoes)
-    {
-        ArgumentNullException.ThrowIfNull(correcoes);
-        return Reidratar(Id, ProcessoSeletivoId, Titular, Estado, correcoes.Sobre(Formulario), Revisao,
-            new DatasDeGravacaoDaInscricao(CreatedAt, UpdatedAt));
-    }
 }

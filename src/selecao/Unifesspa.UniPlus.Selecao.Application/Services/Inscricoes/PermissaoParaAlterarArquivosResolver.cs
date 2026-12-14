@@ -33,7 +33,6 @@ public sealed class PermissaoParaAlterarArquivos
 {
     private readonly Inscricao _inscricao;
     private readonly CorrecoesDaInscricao _correcoes;
-    private Inscricao? _inscricaoComCorrecoes;
     private readonly DomainError? _cancelada;
     private readonly DomainError? _periodo;
     private readonly DomainError? _prazoIndisponivel;
@@ -52,10 +51,11 @@ public sealed class PermissaoParaAlterarArquivos
 
     public DomainError? RecusaDaAlteracao(string formulario) => _cancelada ?? _periodo ?? RecusaDoPrazo(formulario);
 
-    // A ocorrência só vem da correção quando o formulário recebe correção.
     public DomainError? RecusaDaOcorrencia(string formulario, string? grupoRepetido, string? ocorrenciaId) =>
-        ExigenciaDaInscricao.RecusaDaOcorrencia(_correcoes.RecebeCorrecao(formulario)
-            ? _inscricaoComCorrecoes ??= _inscricao.ComAsCorrecoes(_correcoes) : _inscricao, grupoRepetido, ocorrenciaId);
+        grupoRepetido is not null && _correcoes.RecebeCorrecao(formulario)
+            && _inscricao.Formulario.FormulariosDasRespostas.FormularioDoGrupo(grupoRepetido) is not null
+            && !string.IsNullOrWhiteSpace(ocorrenciaId)
+                ? null : ExigenciaDaInscricao.RecusaDaOcorrencia(_inscricao, grupoRepetido, ocorrenciaId);
 
     public DomainError? RecusaDoPrazo(string formulario) => _prazoIndisponivel ??
         (_recusas!.TryGetValue(formulario, out DomainError? recusa) ? recusa : PrazoDoFormularioResolver.FormularioSemPrazo);

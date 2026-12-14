@@ -54,7 +54,23 @@ public sealed class ArquivosDaInscricao
         new(apresentacoes, arquivos, correcoes, formularios, permissao);
 
     public ArquivosDaInscricao DosEnviados() =>
-        new(this, [.. Arquivos.Where(static arquivo => arquivo.ApresentacaoId.HasValue)]);
+        new(this, [.. ArquivosQueContam()]);
+
+    public ArquivosDaInscricao ParaOEnvio(DocumentosDaInscricao documentos, IReadOnlyDictionary<string, IReadOnlyList<OcorrenciaDeGrupoInscricao>> grupos) => new(this,
+        [.. Arquivos.Where(a => a.ApresentacaoDaCorrecaoPendenteId is null
+            || documentos.DaInscricao.Any(d => d.Documento.Id == ApresentacaoDe(a).ExigenciaId
+                && d.OcorrenciaId == ApresentacaoDe(a).MembroId
+                && (d.OcorrenciaId is null || (d.GrupoCodigo is { } grupo && grupos.TryGetValue(grupo, out IReadOnlyList<OcorrenciaDeGrupoInscricao>? ocorrencias)
+                && ocorrencias.Any(o => o.Id == d.OcorrenciaId)))
+                && d.Situacao is SituacaoDoDocumento.Pendente or SituacaoDoDocumento.Satisfeita))]);
+
+    private IEnumerable<ArquivoDaApresentacao> ArquivosQueContam() => Arquivos.Where(arquivo => !JaSaiuDaInscricao(arquivo));
+
+    private (Guid ExigenciaId, string? MembroId) ChaveDaApresentacao(ArquivoDaApresentacao arquivo)
+    {
+        IDocumentoDaInscricao apresentacao = ApresentacaoDe(arquivo);
+        return (apresentacao.ExigenciaId, apresentacao.MembroId);
+    }
 
     public IDocumentoDaInscricao ApresentacaoDe(ArquivoDaApresentacao arquivo)
     {
@@ -71,6 +87,11 @@ public sealed class ArquivosDaInscricao
             : _preenchimentosDasCorrecoes.TryGetValue(((ApresentacaoDaCorrecaoPendente)apresentacao).CorrecaoPendenteId, out Guid encontrado) ? encontrado : null;
         return preenchimento is { } preenchimentoId ? _formularios.GetValueOrDefault(preenchimentoId) : null;
     }
+
+    public IReadOnlySet<string> FormulariosComArquivoAlterado() => Arquivos
+        .Where(arquivo => _retirados.Contains(arquivo.Id) ||
+            (arquivo.ApresentacaoDaCorrecaoPendenteId.HasValue && arquivo.Situacao != SituacaoDoArquivoDoCandidato.Pendente))
+        .Select(FormularioDe).OfType<string>().ToHashSet(StringComparer.Ordinal);
 
     public DomainError? RecusaDaAlteracao(ArquivoDaApresentacao arquivo) => FormularioDe(arquivo) is { } codigo
         ? Permissao.RecusaDaAlteracao(codigo) : AcessoAoDocumentoDaInscricao.ArquivoNaoEncontrado;
@@ -94,13 +115,13 @@ public sealed class ArquivosDaInscricao
     /// <summary>
     /// As apresentações com ao menos um arquivo verificado, por exigência; uma conta uma vez, qualquer que seja o
     /// número de arquivos (frente e verso). Em verificação, recusado ou a reenviar não atende (UNI-REQ-0027). A
-    /// chave de distinção é a própria apresentação, que distingue as ocorrências da exigência que conta distintas.
+    /// Apresentações da mesma exigência e ocorrência contam uma vez, inclusive quando há correção pendente.
     /// </summary>
     public IReadOnlyDictionary<Guid, IReadOnlyList<ApresentacaoDocumento>> ApresentacoesVerificadas() =>
-        Arquivos
+        ArquivosQueContam()
             .Where(static a => a.Situacao == SituacaoDoArquivoDoCandidato.Verificado)
-            .Select(a => ApresentacaoDe(a))
-            .DistinctBy(static p => p.Id)
+            .DistinctBy(ChaveDaApresentacao)
+            .Select(ApresentacaoDe)
             .GroupBy(static p => p.ExigenciaId)
             .ToDictionary(
                 static g => g.Key,
@@ -109,7 +130,7 @@ public sealed class ArquivosDaInscricao
     /// <summary>Os arquivos verificados, do mais antigo ao mais recente.</summary>
     public IReadOnlyList<ArquivoConfirmado> Verificados() =>
     [
-        .. Arquivos
+        .. ArquivosQueContam()
             .Where(static a => a.Situacao == SituacaoDoArquivoDoCandidato.Verificado)
             .OrderBy(static a => a.ConfirmadoEm)
             .ThenBy(static a => a.Id)
@@ -142,19 +163,19 @@ public sealed class ArquivosDaInscricao
 
     private IEnumerable<(ArquivoDaApresentacao Arquivo, string Rotulo)> ArquivosComRotulo() => Arquivos
         .Where(static a => a.Situacao != SituacaoDoArquivoDoCandidato.Pendente)
-        .GroupBy(a => (ApresentacaoDe(a).ExigenciaId, ApresentacaoDe(a).MembroId))
+        .GroupBy(ChaveDaApresentacao)
         .SelectMany(grupo => grupo.OrderBy(static a => a.ConfirmadoEm).ThenBy(static a => a.Id)
             .Select((a, indice) => (Arquivo: a, Rotulo: $"Arquivo {indice + 1}")));
 
     /// <summary>As exigências com arquivo em verificação e nenhum verificado: o envio espera o resultado (UNI-REQ-0028).</summary>
     public IReadOnlySet<(Guid ExigenciaId, string? OcorrenciaId)> EmVerificacao()
     {
-        HashSet<Guid?> comVerificado = [.. Arquivos
+        HashSet<(Guid ExigenciaId, string? MembroId)> comVerificado = [.. ArquivosQueContam()
             .Where(static a => a.Situacao == SituacaoDoArquivoDoCandidato.Verificado)
-            .Select(static a => a.ApresentacaoId)];
-        return Arquivos
-            .Where(a => a.Situacao == SituacaoDoArquivoDoCandidato.EmVerificacao && !comVerificado.Contains(a.ApresentacaoId))
-            .Select(a => (ApresentacaoDe(a).ExigenciaId, ApresentacaoDe(a).MembroId))
+            .Select(ChaveDaApresentacao)];
+        return ArquivosQueContam()
+            .Where(a => a.Situacao == SituacaoDoArquivoDoCandidato.EmVerificacao && !comVerificado.Contains(ChaveDaApresentacao(a)))
+            .Select(ChaveDaApresentacao)
             .ToHashSet();
     }
 }
