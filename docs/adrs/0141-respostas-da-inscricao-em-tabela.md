@@ -349,4 +349,4 @@ A troca do vínculo, o histórico e a evidência do envio são gravados na mesma
 
 **Decisão.** A primeira conclusão de cada fase por inscrição fica em `conclusoes_de_fase`, com chave `(inscricao_id, fase_chave)`, versão da configuração, instante e origem (`ENVIO` ou `RETIFICACAO`). A linha só é inserida, na mesma transação do envio ou da retificação que a produziu, e nunca muda nem se apaga. A conclusão gravada prevalece sobre os obrigatórios vigentes. É dado pessoal. Não há evento nem Kafka. As chaves estrangeiras não apagam em cascata, então o expurgo apaga as conclusões antes da inscrição. A fase organizada em chamadas (ADR-0187) continua tratada na api#2212.
 
-**Consequências.** As retificações preservam as conclusões anteriores. As conclusões anteriores à implantação são recuperadas somente de envios comprovados.
+**Consequências.** As retificações preservam as conclusões anteriores. A migration não copia conclusões: as anteriores à implantação não têm linha na tabela e são reconhecidas somente pelos envios comprovados, quando a consulta da conclusão da fase as lê.
