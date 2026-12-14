@@ -49,7 +49,7 @@ public sealed class DesempateFadaPersistenciaTests : IClassFixture<ProcessoSelet
     {
         ProcessoSeletivo processo = NovoProcesso("PS Convênios 2026");
         EtapaProcesso etapa = EtapaDeRedacao();
-        processo.DefinirEtapas([etapa]);
+        processo.DefinirEtapas([etapa], new([]));
         Guid baseLegalId = Guid.CreateVersion7();
         processo.DefinirCriteriosDesempate(CriteriosDeTodasAsVariantes(etapa.Id)).IsSuccess.Should().BeTrue();
         processo.DefinirFada(aplica: true, configuracao: FadaMultiplicativo(baseLegalId, 1.20m, null, "PEDE_O_ACRESCIMO", "e")).IsSuccess.Should().BeTrue();
@@ -66,7 +66,7 @@ public sealed class DesempateFadaPersistenciaTests : IClassFixture<ProcessoSelet
     public async Task ReconfigurarDesempateFadaSobreAgregadoTracked_InsereFilhos()
     {
         ProcessoSeletivo processo = NovoProcesso("PSIQ 2026 — Reconfig", TiposDeProcessoDeTeste.IndigenaEQuilombola);
-        processo.DefinirEtapas([EtapaDeRedacao("RESULTADO_FINAL")]);
+        processo.DefinirEtapas([EtapaDeRedacao("RESULTADO_FINAL")], new([]));
         processo.DefinirCriteriosDesempate([CriterioDeMaiorIdade(1, "a")]);
         processo.DefinirFada(aplica: true, configuracao: FadaMultiplicativo(Guid.CreateVersion7(), 1.10m, null, null, "b"));
         await _apoio.GravarAsync(processo);
@@ -84,7 +84,7 @@ public sealed class DesempateFadaPersistenciaTests : IClassFixture<ProcessoSelet
     {
         ProcessoSeletivo processo = NovoProcesso("PS 2026 — PSVR");
         EtapaProcesso etapa = EtapaDeRedacao();
-        processo.DefinirEtapas([etapa]);
+        processo.DefinirEtapas([etapa], new([]));
         processo.DefinirCriteriosDesempate([CriterioDeMaiorNotaEtapa(etapa.Id)]);
         await _apoio.GravarAsync(processo);
 
@@ -187,7 +187,7 @@ public sealed class DesempateFadaPersistenciaTests : IClassFixture<ProcessoSelet
             new IdentificacaoDaEtapa(Nome: "Redação (revisada)", Carater: CaraterEtapa.Classificatoria, TipoEtapa: TipoProvaObjetiva(), Ordem: 1, FaseCodigo: null),
             DeclaracaoComPeso(2m));
 
-        carregado.DefinirEtapas([etapaTracked]).IsSuccess.Should().BeTrue();
+        carregado.DefinirEtapas([etapaTracked], new([])).IsSuccess.Should().BeTrue();
 
         await configureContext.SaveChangesAsync(CancellationToken.None);
     }

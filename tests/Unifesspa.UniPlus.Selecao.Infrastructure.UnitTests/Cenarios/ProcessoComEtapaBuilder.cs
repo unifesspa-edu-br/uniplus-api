@@ -16,7 +16,7 @@ internal static class ProcessoComEtapaBuilder
             UnidadeAdministradoraSnapshot.Criar("CEPS", "CEPS", "ceps", "Centro de seleção", "ADMINISTRATIVA").Value!,
             LocalidadeRegente.Criar("1504208", "Marabá", "PA").Value!,
             IdentificadorLegivel.Criar("processo-exemplo").Value);
-        processo.DefinirEtapas([Etapa()]).IsSuccess.Should().BeTrue();
+        processo.DefinirEtapas([Etapa()], new([])).IsSuccess.Should().BeTrue();
         return processo;
     }
 

@@ -86,7 +86,7 @@ public sealed class CadastrosComDefeitoBuilderTests
     public void ComUmCorretor_EtapaDeCorrecaoIndependente_ConferenciaRecusaOMinimo()
     {
         ProcessoSeletivo processo = ProcessoConformeFactory.Criar();
-        processo.DefinirEtapas([.. processo.Etapas, EtapaDeCorrecaoIndependenteDeTeste.Criar()]).IsSuccess.Should().BeTrue();
+        processo.DefinirEtapas([.. processo.Etapas, EtapaDeCorrecaoIndependenteDeTeste.Criar()], new([])).IsSuccess.Should().BeTrue();
 
         string[] sem = Causas(processo, CadastrosComDefeitoBuilder.Para(processo).Montar());
         string[] acrescentadas = Acrescentadas(processo, static cadastros => cadastros.ComUmCorretor());

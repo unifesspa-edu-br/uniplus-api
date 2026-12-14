@@ -107,7 +107,7 @@ public sealed class DefinirCronogramaFasesUnidadeResponsavelTests
             new DecisoesDeCronogramaDaFase(conforme.Ordem, conforme.Inicio, conforme.Fim, UnidadesDeTeste.Cga),
             new PublicacoesDaFase([.. conforme.Produtos], conforme.RegraRecurso),
             [.. conforme.BancasRequeridas]).Value!;
-        processo.DefinirCronogramaFases([comCga], []).IsSuccess.Should().BeTrue();
+        processo.DefinirCronogramaFases([comCga], [], new([])).IsSuccess.Should().BeTrue();
 
         return processo;
     }

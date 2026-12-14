@@ -82,7 +82,7 @@ public sealed class DefinirCronogramaFasesTiposDeDecisaoTests
         Result resultado = await cenario.DefinirFasesAsync(fase);
 
         resultado.IsSuccess.Should().BeTrue(resultado.Error?.Message);
-        FaseCronogramaDto dto = ProjecaoDaFaseDoCronograma.ProjetarFase(cenario.Processo.CronogramaFases.Single(), QuantidadesDeTeste.Nenhuma);
+        FaseCronogramaDto dto = ApoioDaProjecaoDasBancas.ProjetarFase(cenario.Processo.CronogramaFases.Single(), QuantidadesDeTeste.Nenhuma);
         dto.Publicacoes.TiposDeDecisao.Select(static tipo => tipo.Codigo).Should().Equal(Classificacao, Heteroidentificacao, Isencao);
         await cenario.UnitOfWork.Received(1).SalvarAlteracoesAsync(Arg.Any<CancellationToken>());
     }

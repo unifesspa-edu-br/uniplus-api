@@ -44,7 +44,7 @@ public sealed class LeituraDoProcessoEmOrdemDaConfiguracaoTests
     public void ProjetarEtapas_EtapasForaDeOrdem_SaemNaOrdemDeclarada()
     {
         ProcessoSeletivo processo = NovoProcesso();
-        processo.DefinirEtapas([Etapa("Zeta", 4), Etapa("Beta", 2), Etapa("Alfa", 3), Etapa("Gama", 1)]).IsSuccess.Should().BeTrue();
+        processo.DefinirEtapas([Etapa("Zeta", 4), Etapa("Beta", 2), Etapa("Alfa", 3), Etapa("Gama", 1)], new([])).IsSuccess.Should().BeTrue();
 
         ProjecaoDaEtapaDoProcesso.ProjetarEtapas(processo).Select(static e => e.Identificacao.Nome).Should().Equal("Gama", "Beta", "Alfa", "Zeta");
     }
@@ -59,7 +59,7 @@ public sealed class LeituraDoProcessoEmOrdemDaConfiguracaoTests
         etapa.DefinirBancas([BancaDaEtapa.Criar(ChaveLocal.Criar("banca").Value, TiposDeBancaCopiadosDeTeste.De(TipoDeBanca.Entrevista)), BancaDaEtapa.Criar(ChaveLocal.Criar("banca").Value, TiposDeBancaCopiadosDeTeste.De(TipoDeBanca.AnaliseDocumental))]);
         etapa.DefinirRecursos([AoAto(resultado.Id), AoAto(gabarito.Id)]).IsSuccess.Should().BeTrue();
 
-        EtapaProcessoDto dto = ProjecaoDaEtapaDoProcesso.ProjetarEtapa(etapa);
+        EtapaProcessoDto dto = ApoioDaProjecaoDasBancas.ProjetarEtapa(etapa);
 
         dto.Publicacoes.Produtos.Select(static p => p.AtoCodigo).Should().Equal("GABARITO", "RESULTADO_DA_PROVA");
         dto.Bancas.Select(static b => b.Codigo.Codigo).Should().Equal("BANCA_ANALISE_DOCUMENTAL", "BANCA_ENTREVISTA");

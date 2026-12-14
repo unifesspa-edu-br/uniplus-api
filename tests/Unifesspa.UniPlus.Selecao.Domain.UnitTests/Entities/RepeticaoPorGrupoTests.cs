@@ -28,7 +28,7 @@ public sealed class RepeticaoPorGrupoTests
     {
         FaseCronograma compartilhada = Fase(1, "INSCRICAO", coletaInscricao: true, coletaIsencao: true);
         ProcessoSeletivo processo = ProcessoConformeFactory.Criar(fase: compartilhada);
-        processo.DefinirCronogramaFases([compartilhada], []).IsSuccess.Should().BeTrue();
+        processo.DefinirCronogramaFases([compartilhada], [], new([])).IsSuccess.Should().BeTrue();
         processo.DefinirFormulario(PapelDoFormularioDeTeste.IsencaoTaxa, compartilhada.Id, null, FormularioDeTeste.Paginas())
             .IsSuccess.Should().BeTrue();
         processo.DefinirDadosColetados(PapelDoFormularioDeTeste.IsencaoTaxa, [], [GrupoDaComposicao()])

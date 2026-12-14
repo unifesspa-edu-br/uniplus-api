@@ -2,6 +2,7 @@ namespace Unifesspa.UniPlus.Selecao.Application.Commands.ProcessosSeletivos;
 
 using Domain.Entities;
 using Domain.Enums;
+using Domain.ProcessosSeletivos.Bancas;
 
 using Kernel.Results;
 
@@ -20,7 +21,7 @@ internal sealed class DeclaracaoDosFilhosDasEtapas(
     /// A falha é a interrupção do catálogo ilegível nos produtos, com as recusas já acumuladas. O sucesso traz as
     /// recusas da etapa, e a lista vazia é etapa declarada.
     /// </summary>
-    public async Task<Result<IReadOnlyList<FieldError>>> DeclararAsync(
+    public async Task<Result<FilhosDaEtapaDeclarados>> DeclararAsync(
         EtapaProcesso etapa, EtapaProcessoInput input, CancellationToken cancellationToken)
     {
         // As âncoras que a etapa já tinha antes desta gravação: o cliente devolve o que leu, e uma âncora
@@ -29,12 +30,12 @@ internal sealed class DeclaracaoDosFilhosDasEtapas(
 
         Result<IReadOnlyList<FieldError>> doProduto = await produtos.DeclararAsync(etapa, input, cancellationToken).ConfigureAwait(false);
         return doProduto.IsFailure
-            ? doProduto
-            : Result<IReadOnlyList<FieldError>>.Success(
+            ? Result<FilhosDaEtapaDeclarados>.ValidationFailure(doProduto.Errors)
+            : Result<FilhosDaEtapaDeclarados>.Success(
                 await DeclararOsDemaisAsync(etapa, input, doProduto.Value!, atosJaAncorados, cancellationToken).ConfigureAwait(false));
     }
 
-    private async Task<IReadOnlyList<FieldError>> DeclararOsDemaisAsync(
+    private async Task<FilhosDaEtapaDeclarados> DeclararOsDemaisAsync(
         EtapaProcesso etapa,
         EtapaProcessoInput input,
         IReadOnlyList<FieldError> recusasDosProdutos,
@@ -42,9 +43,12 @@ internal sealed class DeclaracaoDosFilhosDasEtapas(
         CancellationToken cancellationToken)
     {
         List<FieldError> recusas = [.. recusasDosProdutos, .. DeclararPeriodoETiposEDivisaoDeVotos(etapa, input)];
-        recusas.AddRange(Recusas(await bancas.DeclararAsync(etapa, input, cancellationToken).ConfigureAwait(false), "bancas"));
+        Result<List<BancaMontada<BancaDaEtapa>>> bancasDeclaradas = await bancas.DeclararAsync(etapa, input, cancellationToken).ConfigureAwait(false);
+        recusas.AddRange(bancasDeclaradas.Errors
+            .Select(erro => erro.Field is null ? erro with { Field = "bancas" } : erro));
         recusas.AddRange(await RecursosAsync(recusasDosProdutos, etapa, input, atosJaAncorados, cancellationToken).ConfigureAwait(false));
-        return recusas;
+        return new FilhosDaEtapaDeclarados(recusas, bancasDeclaradas.IsSuccess
+            ? [.. bancasDeclaradas.Value!.Select(static banca => banca.Conferencia)] : []);
     }
 
     // O recurso só deixa de ser declarado quando o produto que o ancora foi recusado: a âncora lê os produtos da etapa.
@@ -73,3 +77,5 @@ internal sealed class DeclaracaoDosFilhosDasEtapas(
             .Where(p => p.Id == recurso.ProdutoAncoraId && p.Papel == PapelDaPublicacaoPrevista.Preliminar)
             .Select(static p => p.AtoCodigo))];
 }
+
+internal sealed record FilhosDaEtapaDeclarados(IReadOnlyList<FieldError> Recusas, IReadOnlyList<ConferenciaDaBancaDeclarada> Conferencias);

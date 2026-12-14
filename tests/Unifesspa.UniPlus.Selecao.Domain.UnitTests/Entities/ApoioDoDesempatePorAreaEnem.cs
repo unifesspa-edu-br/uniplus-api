@@ -79,7 +79,7 @@ internal static class ApoioDoDesempatePorAreaEnem
     /// <summary>O processo passa a declarar, pela gravação das etapas, uma etapa cuja nota vem do ENEM, depois das que já tinha.</summary>
     internal static void DeclararEtapaDeNotaDoEnem(ProcessoSeletivo processo)
     {
-        Result gravacao = processo.DefinirEtapas([.. processo.Etapas, EtapaDeNotaDoEnem(processo.Etapas.Count + 1)]);
+        Result gravacao = processo.DefinirEtapas([.. processo.Etapas, EtapaDeNotaDoEnem(processo.Etapas.Count + 1)], new([]));
 
         gravacao.IsSuccess.Should().BeTrue(string.Join("; ", gravacao.Errors.Select(static e => e.Error.Code)));
     }

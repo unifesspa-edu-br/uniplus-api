@@ -15,17 +15,17 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 /// </summary>
 internal static class LeituraDasBancasDaFase
 {
-    internal static ValorLido<IReadOnlyList<(BancaRequerida Item, int PosicaoNoDocumento)>> Ler(IReadOnlyList<BancaNoDocumento> bancas, CadastrosCitadosNoDocumento cadastros)
+    internal static ValorLido<IReadOnlyList<(BancaRequerida Item, int PosicaoNoDocumento, ConferenciaDaBancaDeclarada Conferencia)>> Ler(IReadOnlyList<BancaNoDocumento> bancas, CadastrosCitadosNoDocumento cadastros)
     {
         string[] tipos = [.. bancas.Select(static banca => banca.TipoBancaCodigo)];
-        (BancaNoDocumento Citada, ValorLido<BancaRequerida?> Lida)[] lidas = [.. bancas.Select((banca, indice) => (banca, Banca(banca, cadastros, tipos, indice)))];
+        (BancaNoDocumento Citada, ValorLido<(BancaRequerida Item, ConferenciaDaBancaDeclarada Conferencia)?> Lida)[] lidas = [.. bancas.Select((banca, indice) => (banca, Banca(banca, cadastros, tipos, indice)))];
 
         return new(
-            [.. lidas.Where(static par => par.Lida.Valor is not null).Select(static par => (par.Lida.Valor!, par.Citada.PosicaoNoDocumento))],
+            [.. lidas.Where(static par => par.Lida.Valor is not null).Select(static par => (par.Lida.Valor!.Value.Item, par.Citada.PosicaoNoDocumento, par.Lida.Valor.Value.Conferencia))],
             [.. lidas.SelectMany(static par => par.Lida.Recusas)]);
     }
 
-    private static ValorLido<BancaRequerida?> Banca(BancaNoDocumento banca, CadastrosCitadosNoDocumento cadastros, string[] tipos, int indice)
+    private static ValorLido<(BancaRequerida Item, ConferenciaDaBancaDeclarada Conferencia)?> Banca(BancaNoDocumento banca, CadastrosCitadosNoDocumento cadastros, string[] tipos, int indice)
     {
         TipoDeBancaCopiado? tipo = cadastros.TipoDeBanca(banca.TipoBancaCodigo);
         CategoriaDeDocumentoCitada?[] categorias = [.. banca.CategoriasDocumentoCodigos.Select(cadastros.Categoria)];
@@ -34,7 +34,7 @@ internal static class LeituraDasBancasDaFase
         RecusaDaParte[] recusas = [.. DoTipo(banca, tipo), .. DasCategorias(banca, categorias), .. declaracoes.Recusas];
         return recusas.Length > 0
             ? new(null, recusas)
-            : new(Montada(banca, tipo!, categorias, declaracoes), []);
+            : new((Montada(banca, tipo!, categorias, declaracoes), declaracoes.Competencia), []);
     }
 
     private static BancaRequerida Montada(BancaNoDocumento banca, TipoDeBancaCopiado tipo, CategoriaDeDocumentoCitada?[] categorias, DeclaracoesDaBancaLidas declaracoes)

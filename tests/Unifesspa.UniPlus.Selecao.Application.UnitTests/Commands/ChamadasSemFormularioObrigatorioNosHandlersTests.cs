@@ -28,7 +28,7 @@ public sealed class ChamadasSemFormularioObrigatorioNosHandlersTests
     {
         int proxima = processo.CronogramaFases.Max(static fase => fase.Ordem) + 1;
         processo.DefinirCronogramaFases(
-            [.. processo.CronogramaFases, FaseEmChamadas(proxima, "HABILITACAO", "habilitacao"), FaseEmChamadas(proxima + 1, "AVALIACAO", "avaliacao")], [])
+            [.. processo.CronogramaFases, FaseEmChamadas(proxima, "HABILITACAO", "habilitacao"), FaseEmChamadas(proxima + 1, "AVALIACAO", "avaliacao")], [], new([]))
             .IsSuccess.Should().BeTrue();
         return processo;
     }

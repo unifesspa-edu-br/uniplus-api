@@ -77,7 +77,7 @@ public sealed class ConformidadeDoTipoDeAtoUnicoTests
             RegraCalculo = Regra(RegraDeCalculoDaNota.ClassificacaoImportada.Codigo(), 'b'),
             RegraOrdemAlocacao = Regra(RegraDeOrdemDeAlocacao.PrimeiraOpcaoPrioritaria.Codigo(), 'c'),
         }).Value!);
-        processo.DefinirCronogramaFases([.. fases, HomologacaoDasInscricoesDeTeste.FaseQueHomologaComRecurso(ordem: 99, formularioCodigo: ApoioConformidadePublicabilidadeEstrutural.FormularioDoRecurso)], []).IsSuccess.Should().BeTrue();
+        processo.DefinirCronogramaFases([.. fases, HomologacaoDasInscricoesDeTeste.FaseQueHomologaComRecurso(ordem: 99, formularioCodigo: ApoioConformidadePublicabilidadeEstrutural.FormularioDoRecurso)], [], new([])).IsSuccess.Should().BeTrue();
         ApoioConformidadePublicabilidadeEstrutural.DeclararFormularioDoRecurso(processo, processo.CronogramaFases.Single(f => f.Ordem == 99));
         DeclararNaoCobra(processo);
         ContagemDePrazosDeTeste.DeclararConvencao(processo);
@@ -148,7 +148,7 @@ public sealed class ConformidadeDoTipoDeAtoUnicoTests
             new IdentificacaoDaEtapa(Nome: "Prova Objetiva", Carater: CaraterEtapa.Classificatoria, TipoEtapa: TipoEtapaSnapshot.Criar(Guid.CreateVersion7(), "PROVA_OBJETIVA", "Prova Objetiva", admitePontuacao: true, admiteEliminacao: true, notaDeOrigemNoEnem: false, exigeCorrecaoIndependente: false).Value!, Ordem: 1, FaseCodigo: null),
             new DeclaracaoDaAvaliacaoDaEtapa(Peso: 3m, NotaMinima: null, NotaMaxima: 10m, PassoDoLancamento: null, FormaDeAvaliacao: FormaDeAvaliacao.Objetiva, RegraConsolidacao: null, EscalaDeAtendimento: null)).Value!;
         etapa.DefinirProdutos([ProdutoDaEtapa.Criar("RESULTADO_CLASSIFICACAO", PapelDaPublicacaoPrevista.Definitivo)]).IsSuccess.Should().BeTrue();
-        processo.DefinirEtapas([etapa]).IsSuccess.Should().BeTrue();
+        processo.DefinirEtapas([etapa], new([])).IsSuccess.Should().BeTrue();
 
         DomainError? pendencia = PendenciaDoTipoDeAtoUnico(processo.Declaracao(),
             Unicos("RESULTADO_CLASSIFICACAO", "Resultado da classificação"));
@@ -214,7 +214,7 @@ public sealed class ConformidadeDoTipoDeAtoUnicoTests
     {
         ProcessoSeletivo processo = ProcessoPublicavelComCronograma(
             FaseQuePublica(1, "CLASSIFICACAO"));
-        processo.DefinirEtapas([EtapaDeProvaComResultadoDefinitivo(1), EtapaDeProvaComResultadoDefinitivo(2)]).IsSuccess.Should().BeTrue();
+        processo.DefinirEtapas([EtapaDeProvaComResultadoDefinitivo(1), EtapaDeProvaComResultadoDefinitivo(2)], new([])).IsSuccess.Should().BeTrue();
 
         DomainError? pendencia = PendenciaDoTipoDeAtoUnico(processo.Declaracao(), Unicos("RESULTADO_CLASSIFICACAO", "Resultado da classificação"));
 
@@ -292,7 +292,7 @@ public sealed class ConformidadeDoTipoDeAtoUnicoTests
             new IdentificacaoDaEtapa(Nome: "Prova Objetiva", Carater: CaraterEtapa.Classificatoria, TipoEtapa: TipoEtapaSnapshot.Criar(Guid.CreateVersion7(), "PROVA_OBJETIVA", "Prova Objetiva", admitePontuacao: true, admiteEliminacao: true, notaDeOrigemNoEnem: false, exigeCorrecaoIndependente: false).Value!, Ordem: 1, FaseCodigo: null),
             new DeclaracaoDaAvaliacaoDaEtapa(Peso: 3m, NotaMinima: null, NotaMaxima: 10m, PassoDoLancamento: null, FormaDeAvaliacao: FormaDeAvaliacao.Objetiva, RegraConsolidacao: null, EscalaDeAtendimento: null)).Value!;
         etapa.DefinirProdutos([ProdutoDaEtapa.Criar("RESULTADO_CLASSIFICACAO", PapelDaPublicacaoPrevista.Definitivo)]).IsSuccess.Should().BeTrue();
-        processo.DefinirEtapas([etapa]).IsSuccess.Should().BeTrue();
+        processo.DefinirEtapas([etapa], new([])).IsSuccess.Should().BeTrue();
 
         ChecklistDeConformidade.AvaliarAvisos(processo.Declaracao(), NomesDoResultadoDeClassificacao).Should().ContainSingle().Which.Mensagem
             .Should().Contain("na fase 'Classificação' e na etapa 'Prova Objetiva' (ordem 1)");

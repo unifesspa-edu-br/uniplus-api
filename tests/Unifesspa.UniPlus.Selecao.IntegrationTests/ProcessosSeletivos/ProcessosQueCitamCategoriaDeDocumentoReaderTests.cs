@@ -38,7 +38,7 @@ public sealed class ProcessosQueCitamCategoriaDeDocumentoReaderTests(ProcessoSel
         string identificador = $"ps-{Guid.NewGuid():N}";
         ProcessoSeletivo processo = NovoProcesso(identificador);
         ConferirSucesso(processo.DefinirCronogramaFases(
-            [Fase(id, Guid.NewGuid(), 1), Fase(id, Guid.NewGuid(), 2)], []));
+            [Fase(id, Guid.NewGuid(), 1), Fase(id, Guid.NewGuid(), 2)], [], new([])));
         await PersistirAsync(fixture, processo, publicado: true);
         Conferir(await ConsultarAsync(fixture, CadastroCitadoPorProcesso.CategoriaDeDocumento, id), 1, 0, identificador);
     }
@@ -54,7 +54,7 @@ public sealed class ProcessosQueCitamCategoriaDeDocumentoReaderTests(ProcessoSel
         ProcessoSeletivo salvo = await contexto.ProcessosSeletivos.Include(p => p.IdentidadesDasBancas).Include(p => p.CronogramaFases)
             .ThenInclude(f => f.BancasRequeridas).ThenInclude(b => b.CandidatosAtendidos)
             .AsSplitQuery().SingleAsync(p => p.Id == processo.Id);
-        ConferirSucesso(salvo.DefinirCronogramaFases([Fase(null, salvo.CronogramaFases.Single().TipoFaseOrigemId, 1)], []));
+        ConferirSucesso(salvo.DefinirCronogramaFases([Fase(null, salvo.CronogramaFases.Single().TipoFaseOrigemId, 1)], [], new([])));
         await contexto.SaveChangesAsync();
         Conferir(await ConsultarAsync(fixture, CadastroCitadoPorProcesso.CategoriaDeDocumento, id), 0, 0);
     }
@@ -62,7 +62,7 @@ public sealed class ProcessosQueCitamCategoriaDeDocumentoReaderTests(ProcessoSel
     private static ProcessoSeletivo Criar(Guid id, string identificador)
     {
         ProcessoSeletivo processo = NovoProcesso(identificador);
-        ConferirSucesso(processo.DefinirCronogramaFases([Fase(id, Guid.NewGuid(), 1)], []));
+        ConferirSucesso(processo.DefinirCronogramaFases([Fase(id, Guid.NewGuid(), 1)], [], new([])));
         return processo;
     }
 

@@ -102,7 +102,7 @@ public sealed class TipoDaEtapaQueAdmiteConferenciaNoEnvelopeTests
 
     private static JsonObject Documento(EtapaProcesso etapa)
     {
-        JsonObject bruto = new() { ["etapas"] = SerializacaoDasEtapas.SerializarEtapas(Processo(etapa)) };
+        JsonObject bruto = new() { ["etapas"] = ApoioDasIdentidadesDasBancasNoEnvelope.SerializarEtapas(Processo(etapa)) };
         return JsonNode.Parse(PerfilCanonicoV1.Instancia.Serializar(bruto))!.AsObject();
     }
 
@@ -114,7 +114,7 @@ public sealed class TipoDaEtapaQueAdmiteConferenciaNoEnvelopeTests
             UnidadeAdministradoraSnapshot.Criar("CEPS", "CEPS", "ceps", "Centro de seleção", "ADMINISTRATIVA").Value!,
             LocalidadeRegente.Criar("1504208", "Marabá", "PA").Value!,
             IdentificadorLegivel.Criar("processo-exemplo").Value);
-        Result definido = processo.DefinirEtapas([EtapaQueCompoeANota(), etapa]);
+        Result definido = processo.DefinirEtapas([EtapaQueCompoeANota(), etapa], new([]));
         definido.IsSuccess.Should().BeTrue(string.Join(";", definido.Errors.Select(e => e.Error.Code)));
         return processo;
     }

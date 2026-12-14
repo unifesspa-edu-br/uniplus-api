@@ -111,7 +111,7 @@ public sealed class CandidatosAtendidosPersistenciaTests : IClassFixture<Process
     {
         await using UniPlusDbContext db = _fixture.CreateDbContext();
         ProcessoSeletivo processo = NovoProcesso($"{nome} {Guid.CreateVersion7()}");
-        processo.DefinirCronogramaFases([Fase(tipoFaseOrigemId, bancas)], [])
+        processo.DefinirCronogramaFases([Fase(tipoFaseOrigemId, bancas)], [], new([]))
             .IsSuccess.Should().BeTrue();
         await db.ProcessosSeletivos.AddAsync(processo);
         await db.SaveChangesAsync();
@@ -122,7 +122,7 @@ public sealed class CandidatosAtendidosPersistenciaTests : IClassFixture<Process
     {
         await using UniPlusDbContext db = _fixture.CreateDbContext();
         ProcessoSeletivo processo = await CarregarAsync(db, processoId);
-        Result redefinicao = processo.DefinirCronogramaFases([Fase(tipoFaseOrigemId, bancas)], []);
+        Result redefinicao = processo.DefinirCronogramaFases([Fase(tipoFaseOrigemId, bancas)], [], new([]));
         redefinicao.IsSuccess.Should().BeTrue(redefinicao.Error?.Message);
         await db.SaveChangesAsync();
     }

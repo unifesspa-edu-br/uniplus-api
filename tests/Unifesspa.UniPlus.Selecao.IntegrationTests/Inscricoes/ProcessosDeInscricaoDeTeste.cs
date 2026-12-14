@@ -153,8 +153,8 @@ internal static class ProcessosDeInscricaoDeTeste
 
     private static void DefinirCronogramaEEtapas(ProcessoSeletivo processo, bool comIsencao, int edicaoDoExame)
     {
-        processo.DefinirCronogramaFases(FasesDoCronograma(comIsencao, edicaoDoExame), []).IsSuccess.Should().BeTrue();
-        processo.DefinirEtapas([EtapaDaProvaObjetiva()]).IsSuccess.Should().BeTrue();
+        processo.DefinirCronogramaFases(FasesDoCronograma(comIsencao, edicaoDoExame), [], new([])).IsSuccess.Should().BeTrue();
+        processo.DefinirEtapas([EtapaDaProvaObjetiva()], new([])).IsSuccess.Should().BeTrue();
     }
 
     private static List<FaseCronograma> FasesDoCronograma(bool comIsencao, int edicaoDoExame)

@@ -22,7 +22,7 @@ public sealed class QueSaemComOsLugaresTests
         ProcessoParaMotivos.Escolha(processo, ProcessoParaMotivos.LugarDaEtapa(processo, etapa), Motivo(), versaoDeEntrada: 1);
 
     private static void SaiAEtapa(ProcessoSeletivo processo, string nome) =>
-        processo.DefinirEtapas([.. processo.Etapas.Where(e => e.Nome != nome)]).IsSuccess.Should().BeTrue();
+        processo.DefinirEtapas([.. processo.Etapas.Where(e => e.Nome != nome)], new([])).IsSuccess.Should().BeTrue();
 
     private static IReadOnlyList<MotivoDeDecisaoDoProcesso> QueSaem(LugaresDaDecisao antes, ProcessoSeletivo processo, params MotivoDeDecisaoDoProcesso[] escolha) =>
         EscolhaDosMotivos.QueSaemComOsLugares(antes, processo, escolha);
@@ -58,7 +58,7 @@ public sealed class QueSaemComOsLugaresTests
         MotivoDeDecisaoDoProcesso naFase = ProcessoParaMotivos.Escolha(processo, daFase, Motivo(), 1);
         MotivoDeDecisaoDoProcesso naEtapa = Na(processo, Objetiva);
         LugaresDaDecisao antes = ProcessoParaMotivos.Lugares(processo);
-        processo.DefinirCronogramaFases([processo.CronogramaFases[^1]], []).IsSuccess.Should().BeTrue();
+        processo.DefinirCronogramaFases([processo.CronogramaFases[^1]], [], new([])).IsSuccess.Should().BeTrue();
         SaiAEtapa(processo, Objetiva);
 
         QueSaem(antes, processo, naFase, naEtapa).Should().BeEquivalentTo([naFase, naEtapa]);

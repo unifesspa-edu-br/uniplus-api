@@ -95,7 +95,7 @@ public sealed class ProcessoSeletivoTests
             EtapaDeProva("Prova Objetiva", CaraterEtapa.Classificatoria, 1, 3m, null),
             EtapaDeProva("Redação", CaraterEtapa.Ambas, 2, 2m, 5m),
             EtapaDeProva("Banca de heteroidentificação", CaraterEtapa.Eliminatoria, 3, null, null),
-        ]);
+        ], new([]));
 
         // Só as etapas que pontuam (classificatória/ambas, com peso) entram no divisor: 3 + 2 = 5.
         result.IsSuccess.Should().BeTrue();
@@ -111,7 +111,7 @@ public sealed class ProcessoSeletivoTests
         [
             EtapaDeProva("Prova Objetiva", CaraterEtapa.Classificatoria, 1, 3m, null),
             EtapaDeProva("Redação", CaraterEtapa.Classificatoria, 1, 2m, null),
-        ]);
+        ], new([]));
 
         result.IsFailure.Should().BeTrue();
         result.Error!.Code.Should().Be("ProcessoSeletivo.OrdemEtapaDuplicada");
@@ -125,7 +125,7 @@ public sealed class ProcessoSeletivoTests
         Result result = processo.DefinirEtapas(
         [
             EtapaDeProva("Banca de heteroidentificação", CaraterEtapa.Eliminatoria, 1, null, null),
-        ]);
+        ], new([]));
 
         result.IsFailure.Should().BeTrue();
         result.Error!.Code.Should().Be("ProcessoSeletivo.NenhumaEtapaComponeNota");
@@ -139,7 +139,7 @@ public sealed class ProcessoSeletivoTests
         Result result = processo.DefinirEtapas(
         [
             EtapaDeProva("Análise de histórico", CaraterEtapa.Classificatoria, 1, null, null),
-        ]);
+        ], new([]));
 
         result.IsFailure.Should().BeTrue();
         result.Error!.Code.Should().Be("ProcessoSeletivo.NenhumaEtapaComponeNota");
@@ -149,9 +149,9 @@ public sealed class ProcessoSeletivoTests
     public void DefinirEtapas_Substitui()
     {
         ProcessoSeletivo processo = NovoProcesso();
-        processo.DefinirEtapas([EtapaDeProva("Prova Objetiva", CaraterEtapa.Classificatoria, 1, 3m, null)]);
+        processo.DefinirEtapas([EtapaDeProva("Prova Objetiva", CaraterEtapa.Classificatoria, 1, 3m, null)], new([]));
 
-        processo.DefinirEtapas([EtapaDeProva("Entrevista", CaraterEtapa.Ambas, 1, 1m, null)]);
+        processo.DefinirEtapas([EtapaDeProva("Entrevista", CaraterEtapa.Ambas, 1, 1m, null)], new([]));
 
         processo.Etapas.Should().HaveCount(1);
         processo.Etapas.Single().Nome.Should().Be("Entrevista");

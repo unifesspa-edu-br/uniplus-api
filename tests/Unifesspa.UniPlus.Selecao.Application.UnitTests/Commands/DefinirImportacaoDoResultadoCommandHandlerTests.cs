@@ -25,7 +25,7 @@ public sealed class DefinirImportacaoDoResultadoCommandHandlerTests
             UnidadeAdministradoraSnapshot.Criar("CEPS", "CEPS", "ceps", "Centro de Processos Seletivos", "ADMINISTRATIVA").Value!,
             LocalidadeRegente.Criar("1504208", "Marabá", "PA").Value!, identificadorLegivel: IdentificadoresDeTeste.Novo());
         FaseCronograma fase = HomologacaoDasInscricoesDeTeste.FaseQueHomologaComRecurso(1);
-        processo.DefinirCronogramaFases([fase], []).IsSuccess.Should().BeTrue();
+        processo.DefinirCronogramaFases([fase], [], new([])).IsSuccess.Should().BeTrue();
         faseId = fase.Id;
         return processo;
     }

@@ -23,7 +23,7 @@ public sealed class MontagemDasFases(
     IDadoCandidatoReader dadoCandidatoReader,
     IModalidadeReader modalidadeReader)
 {
-    internal Task<Result<List<FaseCronograma>>> MontarAsync(
+    internal Task<Result<FasesMontadas>> MontarAsync(
         ProcessoSeletivo processo,
         IReadOnlyList<FaseCronogramaInput> fases,
         AtosConsultadosNaEdicao atos,

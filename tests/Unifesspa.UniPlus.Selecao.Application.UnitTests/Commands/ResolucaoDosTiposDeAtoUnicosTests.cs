@@ -153,7 +153,7 @@ public sealed class ResolucaoDosTiposDeAtoUnicosTests
     private static ProcessoSeletivo ProcessoQueProduz(params (string Tipo, PapelDaPublicacaoPrevista? Papel)[] produtos)
     {
         ProcessoSeletivo processo = ProcessosDeTeste.SemConfiguracao("PS", OrigemCandidatos.ImportacaoExterna);
-        processo.DefinirCronogramaFases([FaseDeClassificacaoQuePublica(produtos)], []).IsSuccess.Should().BeTrue();
+        processo.DefinirCronogramaFases([FaseDeClassificacaoQuePublica(produtos)], [], new([])).IsSuccess.Should().BeTrue();
 
         return processo;
     }

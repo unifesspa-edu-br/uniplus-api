@@ -139,7 +139,7 @@ internal static class ApoioDosDocumentosExigidos
         ProcessoSeletivo processo = NovoProcesso("PS Convocação");
         processo.DefinirDistribuicaoVagas([ProcessoSeletivoConformeBuilder.DistribuicaoAmplaConcorrencia()], DadosDeModalidadeDeTeste.DoCatalogo)
             .IsSuccess.Should().BeTrue();
-        processo.DefinirCronogramaFases(fases, []).IsSuccess.Should().BeTrue();
+        processo.DefinirCronogramaFases(fases, [], new([])).IsSuccess.Should().BeTrue();
         DeclararOFormularioDaExigencia(processo, processo.CronogramaFases.OrderBy(static f => f.Ordem).Last().Id);
 
         Mocks mocks = NovosMocks(processo, processo.Id);
@@ -190,7 +190,7 @@ internal static class ApoioDosDocumentosExigidos
     {
         ProcessoSeletivo processo = NovoProcesso("PS Handler");
         FaseCronograma fase = FaseQualquer();
-        processo.DefinirCronogramaFases([fase], []).IsSuccess.Should().BeTrue();
+        processo.DefinirCronogramaFases([fase], [], new([])).IsSuccess.Should().BeTrue();
         DeclararOFormularioDaExigencia(processo, fase.Id);
 
         return new CenarioDaExigencia(processo, fase, NovosMocks(processo, processo.Id), Guid.CreateVersion7());

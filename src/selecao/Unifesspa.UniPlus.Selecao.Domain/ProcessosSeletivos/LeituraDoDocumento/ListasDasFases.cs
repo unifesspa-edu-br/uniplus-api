@@ -34,7 +34,7 @@ internal static class ListasDasFases
         new[]
         {
             Lista(fase, FaseDeclarada.ListaDosProdutos, itens.Produtos, OrdemDaConfiguracao.ProdutosDaFase),
-            Lista(fase, FaseDeclarada.ListaDasBancasRequeridas, itens.Bancas, static bancas => OrdemDaConfiguracao.BancasDaFase(bancas)),
+            Lista(fase, FaseDeclarada.ListaDasBancasRequeridas, [.. itens.Bancas.Select(static banca => (banca.Item, banca.PosicaoNoDocumento))], static bancas => OrdemDaConfiguracao.BancasDaFase(bancas)),
             Lista(fase, FaseDeclarada.ListaDosProcedimentosDeRecurso, itens.Procedimentos, ProcedimentosDeRecurso.NaOrdemDaConfiguracao),
         }.OfType<OrigemNoDocumento>();
 

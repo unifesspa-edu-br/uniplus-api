@@ -214,7 +214,7 @@ internal static class FormularioDeTeste
         if (FaseDe(processo, PapelDoFormularioDeTeste.Inscricao) is null)
         {
             FaseCronograma inscricao = FaseDeInscricao(processo.CronogramaFases.Select(static f => f.Ordem).DefaultIfEmpty(0).Max() + 1);
-            Result cronograma = processo.DefinirCronogramaFases([inscricao, .. processo.CronogramaFases], []);
+            Result cronograma = processo.DefinirCronogramaFases([inscricao, .. processo.CronogramaFases], [], new([]));
             if (cronograma.IsFailure)
             {
                 return cronograma;
@@ -272,7 +272,7 @@ internal static class FormularioDeTeste
     {
         List<EtapaProcesso> etapasAntes = [.. processo.Etapas];
         DeclaracoesObrigatoriasDeTeste.DesfazerImportacaoDaFaseQueSai(processo, fases);
-        Result trocado = processo.DefinirCronogramaFases(fases, []);
+        Result trocado = processo.DefinirCronogramaFases(fases, [], new([]));
         if (trocado.IsSuccess)
         {
             ReporEtapasDeFaseQueContinua(processo, etapasAntes, fases);
@@ -292,7 +292,7 @@ internal static class FormularioDeTeste
             && fases.Any(f => string.Equals(f.Codigo, e.FaseCodigo, StringComparison.Ordinal)))];
         if (podadas.Count > 0)
         {
-            Result reposta = processo.DefinirEtapas([.. processo.Etapas, .. podadas]);
+            Result reposta = processo.DefinirEtapas([.. processo.Etapas, .. podadas], new([]));
             if (reposta.IsFailure)
             {
                 throw new InvalidOperationException($"A etapa podada não voltou ao cronograma de teste: {reposta.Error?.Message}");

@@ -100,7 +100,7 @@ public sealed class AplicacaoDoModeloComModalidadeEndpointTests(CascadingFixture
     private static async Task<(Guid Processo, Guid Unidade)> CriarProcessoSemDistribuicaoAsync(UniPlusDbContext banco)
     {
         ProcessoSeletivo novo = ProcessoSeletivo.Criar($"Processo {Guid.NewGuid()}", TiposDeProcessoDeTeste.Sisu, OrigemCandidatos.InscricaoPropria, Guid.NewGuid(), UnidadeAdministradoraSnapshot.Criar("CEPS", "CEPS", "ceps", "Centro de Processos Seletivos", "ADMINISTRATIVA").Value!, LocalidadeRegente.Criar("1504208", "Marabá", "PA").Value!, IdentificadoresDeTeste.Novo());
-        novo.DefinirCronogramaFases([FormularioDeTeste.FaseDeInscricao(1, comPublicacao: false)], []).IsSuccess.Should().BeTrue();
+        novo.DefinirCronogramaFases([FormularioDeTeste.FaseDeInscricao(1, comPublicacao: false)], [], new([])).IsSuccess.Should().BeTrue();
         FormularioDeTeste.GarantirFormularioDeInscricaoPropria(novo);
         banco.Add(novo);
         await banco.SaveChangesAsync();

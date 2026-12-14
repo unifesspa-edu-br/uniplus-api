@@ -195,7 +195,7 @@ public sealed class SessaoELiberacaoDaBancaNoEnvelopeTests
         OrigemDoTipoDeFase origem = OrigensDoTipoDeFaseDeTeste.Da(Guid.NewGuid(), "SELECAO", OrigemDataFase.NoEdital, false, false, false, false);
         FaseCronograma fase = FaseCronograma.Reidratar(ChaveLocal.Criar("fase").Value, Guid.NewGuid(), origem,
             new DecisoesDeCronogramaDaFase(1, null, null, null), new PublicacoesDaFase([], null), [banca]);
-        return JsonNode.Parse(PerfilCanonicoV1.Instancia.Serializar(SerializacaoDoCronograma.SerializarFase(fase)))!.AsObject();
+        return JsonNode.Parse(PerfilCanonicoV1.Instancia.Serializar(ApoioDasIdentidadesDasBancasNoEnvelope.SerializarFase(fase)))!.AsObject();
     }
 
     private static JsonObject Etapas(SessaoDaBanca? sessao, DateTimeOffset? liberacao)
@@ -204,7 +204,7 @@ public sealed class SessaoELiberacaoDaBancaNoEnvelopeTests
         BancaDaEtapa banca = BancaDaEtapa.Criar(Chave(), Tipo());
         banca.DeclararSessaoELiberacao(sessao, liberacao is { } data ? LiberacaoDaDeclaracaoDeParticipacao.Criar(data, "banca").Value : null);
         processo.Etapas.Single().DefinirBancas([banca]);
-        JsonObject documento = new() { ["etapas"] = SerializacaoDasEtapas.SerializarEtapas(processo) };
+        JsonObject documento = new() { ["etapas"] = ApoioDasIdentidadesDasBancasNoEnvelope.SerializarEtapas(processo) };
         return JsonNode.Parse(PerfilCanonicoV1.Instancia.Serializar(documento))!.AsObject();
     }
 

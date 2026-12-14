@@ -14,57 +14,63 @@ using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Etapas;
 public static class ConferenciaDasCompetenciasDasBancas
 {
     /// <summary>As bancas de um lugar, os grupos que elas formam e como uma causa da banca aponta o campo dela.</summary>
+    private sealed record BancaComFiltro(BancaDeclarada Banca, FiltroDeModalidades Modalidades);
+
     private sealed record Lugar(
-        IReadOnlyList<BancaDeclarada> Bancas, IReadOnlyList<GrupoDeCandidatosAtendidos> Grupos, bool Indeterminado, Func<BancaDeclarada, DomainError, FieldError> Localiza);
+        IReadOnlyList<BancaComFiltro> Bancas, IReadOnlyList<GrupoDeCandidatosAtendidos> Grupos, bool Indeterminado, Func<BancaComFiltro, DomainError, FieldError> Localiza);
 
     /// <summary>A banca que conflita com outra de competência diferente que aparece antes dela, e o que as duas atendem em comum.</summary>
-    private sealed record Conflito(BancaDeclarada Banca, BancaDeclarada Anterior, IReadOnlyList<string> EmComum);
+    private sealed record Conflito(BancaComFiltro Banca, BancaComFiltro Anterior, IReadOnlyList<string> EmComum);
 
     /// <summary>
     /// As causas de sobreposição e de cobertura das competências das bancas das fases e das etapas. A lista das bancas com parte
     /// recusada não tem a cobertura concluída: a banca recusada ainda pode atender a modalidade; as demais comparações seguem.
     /// </summary>
     public static IReadOnlyList<FieldError> Conferir(
-        CronogramaDoProcesso cronograma, EtapasDoProcesso etapas, IReadOnlyList<string> modalidadesOferecidas)
+        CronogramaDoProcesso cronograma, EtapasDoProcesso etapas, ConferenciasDasBancasPorChave conferenciasDasFases,
+        ConferenciasDasBancasPorChave conferenciasDasEtapas, IReadOnlyList<string> modalidadesOferecidas)
     {
         ArgumentNullException.ThrowIfNull(cronograma);
         ArgumentNullException.ThrowIfNull(etapas);
+        ArgumentNullException.ThrowIfNull(conferenciasDasFases);
+        ArgumentNullException.ThrowIfNull(conferenciasDasEtapas);
         ArgumentNullException.ThrowIfNull(modalidadesOferecidas);
 
-        Lugar[] lugares = [.. cronograma.Fases.Select(DaFase), .. etapas.Etapas.Select(DaEtapa)];
+        Lugar[] lugares = [.. cronograma.Fases.Select((fase, posicao) => DaFase(fase, posicao, conferenciasDasFases)),
+            .. etapas.Etapas.Select((etapa, posicao) => DaEtapa(etapa, posicao, conferenciasDasEtapas))];
 
         return [.. lugares.SelectMany(Sobreposicoes), .. lugares.SelectMany(lugar => Coberturas(lugar, modalidadesOferecidas))];
     }
 
-    private static Lugar DaFase(FaseDeclarada fase, int posicao) => new(
-        fase.Bancas.Declaradas,
+    private static Lugar DaFase(FaseDeclarada fase, int posicao, ConferenciasDasBancasPorChave conferencias) => new(
+        [.. fase.Bancas.Declaradas.Select(banca => new BancaComFiltro(banca, conferencias.Da(banca.Chave).Filtro))],
         fase.Bancas.Grupos,
         fase.ParteRecusadaEm(FaseDeclarada.ListaDasBancasRequeridas),
         (banca, erro) => CronogramaDoProcesso.NaFase(posicao, Campo(FaseDeclarada.ListaDasBancasRequeridas, banca), erro));
 
-    private static Lugar DaEtapa(EtapaDeclarada etapa, int posicao) => new(
-        etapa.Bancas.Declaradas,
+    private static Lugar DaEtapa(EtapaDeclarada etapa, int posicao, ConferenciasDasBancasPorChave conferencias) => new(
+        [.. etapa.Bancas.Declaradas.Select(banca => new BancaComFiltro(banca, conferencias.Da(banca.Chave).Filtro))],
         GrupoDeCandidatosAtendidos.Agrupar([.. etapa.Bancas.Declaradas.Select(static banca => (banca.Tipo.Codigo, (IReadOnlyList<string>)[]))]),
         etapa.ParteRecusadaEm(EtapaDeclarada.ListaDasBancas),
         (banca, erro) => EtapasDoProcesso.NaEtapa(posicao, Campo(EtapaDeclarada.ListaDasBancas, banca), erro));
 
     // Quem não declara modalidades não tem o campo no documento: a causa aponta a própria banca.
-    private static string Campo(string lista, BancaDeclarada banca) =>
-        banca.Modalidades.Declarado ? $"{lista}[{banca.Posicao}].modalidadesDaConvocacao" : $"{lista}[{banca.Posicao}]";
+    private static string Campo(string lista, BancaComFiltro banca) =>
+        banca.Modalidades.Declarado ? $"{lista}[{banca.Banca.Posicao}].modalidadesDaConvocacao" : $"{lista}[{banca.Banca.Posicao}]";
 
     private static IEnumerable<FieldError> Sobreposicoes(Lugar lugar) =>
         lugar.Grupos
             .SelectMany(grupo => ConflitosDoGrupo([.. grupo.Posicoes.Select(posicao => lugar.Bancas[posicao])]))
-            .OrderBy(static conflito => conflito.Banca.Posicao)
+            .OrderBy(static conflito => conflito.Banca.Banca.Posicao)
             .Select(conflito => lugar.Localiza(conflito.Banca, RecusaDaSobreposicao(conflito)));
 
     // Cada competência diferente é comparada na primeira banca que a declara; a banca de competência já vista julga em paralelo com ela.
-    private static IEnumerable<Conflito> ConflitosDoGrupo(IReadOnlyList<BancaDeclarada> bancas)
+    private static IEnumerable<Conflito> ConflitosDoGrupo(IReadOnlyList<BancaComFiltro> bancas)
     {
-        List<BancaDeclarada> competencias = [];
-        foreach (BancaDeclarada banca in bancas.Where(banca => !competencias.Exists(vista => vista.Modalidades.MesmaCompetencia(banca.Modalidades))))
+        List<BancaComFiltro> competencias = [];
+        foreach (BancaComFiltro banca in bancas.Where(banca => !competencias.Exists(vista => vista.Modalidades.MesmaCompetencia(banca.Modalidades))))
         {
-            BancaDeclarada? anterior = competencias.Find(vista => vista.Modalidades.EmComumCom(banca.Modalidades).Count > 0);
+            BancaComFiltro? anterior = competencias.Find(vista => vista.Modalidades.EmComumCom(banca.Modalidades).Count > 0);
             if (anterior is not null)
             {
                 yield return new Conflito(banca, anterior, anterior.Modalidades.EmComumCom(banca.Modalidades));
@@ -78,7 +84,7 @@ public static class ConferenciaDasCompetenciasDasBancas
         lugar.Indeterminado
             ? []
             : lugar.Grupos
-                .Select(grupo => (IReadOnlyList<BancaDeclarada>)[.. grupo.Posicoes.Select(posicao => lugar.Bancas[posicao])])
+                .Select(grupo => (IReadOnlyList<BancaComFiltro>)[.. grupo.Posicoes.Select(posicao => lugar.Bancas[posicao])])
                 .Where(static bancas => bancas.Any(static banca => banca.Modalidades.Declarado))
                 .SelectMany(bancas => modalidadesOferecidas
                     .Where(codigo => !bancas.Any(banca => banca.Modalidades.Atende(codigo)))
@@ -86,9 +92,9 @@ public static class ConferenciaDasCompetenciasDasBancas
 
     private static DomainError RecusaDaSobreposicao(Conflito conflito) => new(
         BancaErrorCodes.CompetenciasSobrepostas,
-        $"A banca '{conflito.Banca.Citacao}' atende modalidades da convocação que a banca '{conflito.Anterior.Citacao}' também atende ('{ModalidadesDaBanca.Citada(string.Join(", ", conflito.EmComum))}'), mas as duas listas de modalidades são diferentes. Para bancas do mesmo tipo na mesma fase ou etapa, escolha listas iguais ou sem modalidades em comum.");
+        $"A banca '{conflito.Banca.Banca.Citacao}' atende modalidades da convocação que a banca '{conflito.Anterior.Banca.Citacao}' também atende ('{ModalidadesDaBanca.Citada(string.Join(", ", conflito.EmComum))}'), mas as duas listas de modalidades são diferentes. Para bancas do mesmo tipo na mesma fase ou etapa, escolha listas iguais ou sem modalidades em comum.");
 
-    private static DomainError RecusaDaCobertura(BancaDeclarada banca, string codigo) => new(
+    private static DomainError RecusaDaCobertura(BancaComFiltro banca, string codigo) => new(
         BancaErrorCodes.ModalidadeSemAtendimento,
-        $"A modalidade da convocação '{ModalidadesDaBanca.Citada(codigo)}', oferecida pelo processo, não é atendida por nenhuma banca do grupo da banca '{banca.Citacao}', e as bancas do grupo declaram só outras modalidades. Inclua uma banca para cada modalidade do público sujeito a esta conferência ou análise.");
+        $"A modalidade da convocação '{ModalidadesDaBanca.Citada(codigo)}', oferecida pelo processo, não é atendida por nenhuma banca do grupo da banca '{banca.Banca.Citacao}', e as bancas do grupo declaram só outras modalidades. Inclua uma banca para cada modalidade do público sujeito a esta conferência ou análise.");
 }

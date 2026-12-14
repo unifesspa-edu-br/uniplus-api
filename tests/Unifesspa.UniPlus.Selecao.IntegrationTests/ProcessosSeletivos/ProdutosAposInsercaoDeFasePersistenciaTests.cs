@@ -20,7 +20,7 @@ public sealed class ProdutosAposInsercaoDeFasePersistenciaTests(ProcessoSeletivo
     {
         (ProcessoSeletivo processo, FaseCronograma inscricao) = ApoioDoEnvelopeCodec.ProcessoDeInscricao("PS identidade do produto");
         Guid origem = Guid.CreateVersion7();
-        processo.DefinirCronogramaFases([inscricao, Fase(2, origem, comRecurso)], []).IsSuccess.Should().BeTrue();
+        processo.DefinirCronogramaFases([inscricao, Fase(2, origem, comRecurso)], [], new([])).IsSuccess.Should().BeTrue();
         Guid produto = processo.CronogramaFases.Single(f => f.Ordem == 2).Produtos.Single(p => p.Papel == PapelDaPublicacaoPrevista.Preliminar).Id;
         await PersistirAsync(processo);
         await InserirFaseAsync(processo.Id, origem, comRecurso, produto);
@@ -43,7 +43,7 @@ public sealed class ProdutosAposInsercaoDeFasePersistenciaTests(ProcessoSeletivo
         FaseCronograma inserida = FaseCronograma.Criar(ChaveLocal.Criar("fase_habilitacao").Value!,
             OrigensDoTipoDeFaseDeTeste.Da(Guid.CreateVersion7(), "HABILITACAO", OrigemDataFase.NaExecucao, false, false, false, false) with { OrganizadaEmChamadas = false },
             new DecisoesDeCronogramaDaFase(2, null, null, UnidadesDeTeste.Ceps), new PublicacoesDaFase([], null), []).Value!;
-        processo.DefinirCronogramaFases([processo.CronogramaFases.Single(f => f.Ordem == 1), inserida, nova], []).IsSuccess.Should().BeTrue();
+        processo.DefinirCronogramaFases([processo.CronogramaFases.Single(f => f.Ordem == 1), inserida, nova], [], new([])).IsSuccess.Should().BeTrue();
         await db.SaveChangesAsync();
     }
 

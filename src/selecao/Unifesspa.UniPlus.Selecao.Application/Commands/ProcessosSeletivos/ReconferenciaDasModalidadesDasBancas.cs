@@ -6,6 +6,8 @@ using Domain.ValueObjects;
 
 using Kernel.Results;
 
+using Queries.ProcessosSeletivos;
+
 using Unifesspa.UniPlus.Configuracao.Contracts;
 using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
 using Unifesspa.UniPlus.Regras.Enums;
@@ -25,7 +27,8 @@ internal static class ReconferenciaDasModalidadesDasBancas
         ArgumentNullException.ThrowIfNull(processo);
         ArgumentNullException.ThrowIfNull(modalidades);
 
-        Declaracao[] declaracoes = [.. DasFases(processo), .. DasEtapas(processo)];
+        IdentidadesDasBancasDoProcesso identidades = new(processo.IdentidadesDasBancas);
+        Declaracao[] declaracoes = [.. DasFases(processo, identidades), .. DasEtapas(processo, identidades)];
         string[] codigos = [.. declaracoes.SelectMany(static declaracao => declaracao.Codigos).Distinct(StringComparer.Ordinal)];
         Dictionary<string, ModalidadeDaConvocacaoCopiada> vivas = codigos.Length == 0
             ? []
@@ -37,27 +40,17 @@ internal static class ReconferenciaDasModalidadesDasBancas
             : Result<IReadOnlyDictionary<string, ModalidadeDaConvocacaoCopiada>>.Success(vivas);
     }
 
-    private static IEnumerable<Declaracao> DasFases(ProcessoSeletivo processo) =>
+    private static IEnumerable<Declaracao> DasFases(ProcessoSeletivo processo, IdentidadesDasBancasDoProcesso identidades) =>
         processo.CronogramaFases.SelectMany((fase, indiceDaFase) => fase.BancasRequeridas.SelectMany((banca, indiceDaBanca) =>
-            DaBanca($"fases[{indiceDaFase}].bancasRequeridas[{indiceDaBanca}]", banca.Tipo, banca.PosicaoNoTipo, banca.FiltroDeModalidadesDeclarado, banca.ModalidadesDaConvocacao, banca.ItensDeConferencia)));
+            DaBanca($"fases[{indiceDaFase}].bancasRequeridas[{indiceDaBanca}]", banca.Tipo, banca.PosicaoNoTipo, identidades.Obter(banca.Id))));
 
-    private static IEnumerable<Declaracao> DasEtapas(ProcessoSeletivo processo) =>
+    private static IEnumerable<Declaracao> DasEtapas(ProcessoSeletivo processo, IdentidadesDasBancasDoProcesso identidades) =>
         processo.Etapas.SelectMany((etapa, indiceDaEtapa) => etapa.Bancas.SelectMany((banca, indiceDaBanca) =>
-            DaBanca($"etapas[{indiceDaEtapa}].bancas[{indiceDaBanca}]", banca.Tipo, banca.PosicaoNoTipo, banca.FiltroDeModalidadesDeclarado, banca.ModalidadesDaConvocacao, banca.ItensDeConferencia)));
+            DaBanca($"etapas[{indiceDaEtapa}].bancas[{indiceDaBanca}]", banca.Tipo, banca.PosicaoNoTipo, identidades.Obter(banca.Id))));
 
-    // A lista da banca e a de cada item que declara o filtro, cada uma no campo que a declaração usou.
     private static IEnumerable<Declaracao> DaBanca(
-        string campo, TipoDeBancaCopiado tipo, int posicaoNoTipo, bool declarado, IEnumerable<ModalidadeDaConvocacaoCopiada> modalidades, IEnumerable<ItemDeConferencia> itens)
-    {
-        string citacao = Citacao(tipo, posicaoNoTipo);
-        IEnumerable<Declaracao> daBanca = declarado ? [new Declaracao(campo, citacao, Codigos(modalidades))] : [];
-        IEnumerable<Declaracao> dosItens = itens.OrderBy(static item => item.Posicao)
-            .Select((item, posicao) => (Item: item, Campo: $"{campo}.itensDeConferencia[{posicao}]"))
-            .Where(static par => par.Item.FiltroDeModalidadesDeclarado)
-            .Select(par => new Declaracao(par.Campo, citacao, Codigos(par.Item.ModalidadesDaConvocacao)));
-
-        return [.. daBanca, .. dosItens];
-    }
+        string campo, TipoDeBancaCopiado tipo, int posicaoNoTipo, IdentidadeDaBanca identidade) =>
+        identidade.FiltroDeModalidadesDeclarado ? [new Declaracao(campo, Citacao(tipo, posicaoNoTipo), Codigos(identidade.ModalidadesDaConvocacao))] : [];
 
     private static string[] Codigos(IEnumerable<ModalidadeDaConvocacaoCopiada> modalidades) =>
         [.. modalidades.Select(static modalidade => modalidade.Codigo).Order(StringComparer.Ordinal)];

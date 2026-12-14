@@ -26,9 +26,9 @@ internal static class ProcessoParaMotivos
     internal static ProcessoSeletivo Rascunho(params string[] fundamentos)
     {
         ProcessoSeletivo processo = SemFasesNemEtapas();
-        processo.DefinirCronogramaFases(FasesQueDeclaramOsTiposDeDecisao(), []).IsSuccess.Should().BeTrue();
+        processo.DefinirCronogramaFases(FasesQueDeclaramOsTiposDeDecisao(), [], new([])).IsSuccess.Should().BeTrue();
         processo.DefinirEtapas(
-            [Etapa("Prova objetiva", ordem: 1), Etapa("Prova discursiva", ordem: 2)]).IsSuccess.Should().BeTrue();
+            [Etapa("Prova objetiva", ordem: 1), Etapa("Prova discursiva", ordem: 2)], new([])).IsSuccess.Should().BeTrue();
         if (fundamentos.Length > 0)
         {
             processo.DefinirTaxaInscricao(ConfiguracaoTaxaInscricao.Criar(true, 100m, fundamentos).Value!)
@@ -54,7 +54,7 @@ internal static class ProcessoParaMotivos
             HomologacaoDasInscricoesDeTeste.PublicacoesDaFaseQueHomologa() with { TiposDeDecisao = [] },
             bancasRequeridas: [BancasDeTeste.DaHomologacaoDasInscricoesDaFase()]).Value!;
 
-        processo.DefinirCronogramaFases([processo.CronogramaFases.Single(f => f.Codigo == "INSCRICAO"), homologacao], []).IsSuccess.Should().BeTrue();
+        processo.DefinirCronogramaFases([processo.CronogramaFases.Single(f => f.Codigo == "INSCRICAO"), homologacao], [], new([])).IsSuccess.Should().BeTrue();
     }
 
     /// <summary>O processo recém-criado, sem fase nem etapa declaradas.</summary>
@@ -70,7 +70,7 @@ internal static class ProcessoParaMotivos
         FaseCronograma declarando = FaseReidratadaBuilder
             .De(processo.CronogramaFases.Single(f => f.Codigo == codigoDaFase)).ComTiposDeDecisao(tipos).Montar();
 
-        processo.DefinirCronogramaFases([.. processo.CronogramaFases.Select(f => f.Codigo == codigoDaFase ? declarando : f)], []).IsSuccess.Should().BeTrue();
+        processo.DefinirCronogramaFases([.. processo.CronogramaFases.Select(f => f.Codigo == codigoDaFase ? declarando : f)], [], new([])).IsSuccess.Should().BeTrue();
     }
 
     /// <summary>A etapa declara só os tipos de decisão informados.</summary>
@@ -79,11 +79,11 @@ internal static class ProcessoParaMotivos
 
     /// <summary>O processo sem a fase de código informado, como fica o retrato dos lugares quando a leitura recusa a fase inteira.</summary>
     internal static void SemAFase(ProcessoSeletivo processo, string codigoDaFase) =>
-        processo.DefinirCronogramaFases([.. processo.CronogramaFases.Where(f => f.Codigo != codigoDaFase)], []).IsSuccess.Should().BeTrue();
+        processo.DefinirCronogramaFases([.. processo.CronogramaFases.Where(f => f.Codigo != codigoDaFase)], [], new([])).IsSuccess.Should().BeTrue();
 
     /// <summary>O processo sem a etapa de nome informado, como fica o retrato dos lugares quando a leitura recusa a etapa inteira.</summary>
     internal static void SemAEtapa(ProcessoSeletivo processo, string nomeDaEtapa) =>
-        processo.DefinirEtapas([.. processo.Etapas.Where(e => e.Nome != nomeDaEtapa)]).IsSuccess.Should().BeTrue();
+        processo.DefinirEtapas([.. processo.Etapas.Where(e => e.Nome != nomeDaEtapa)], new([])).IsSuccess.Should().BeTrue();
 
     /// <summary>Os lugares da decisão do processo como ele está.</summary>
     internal static LugaresDaDecisao Lugares(ProcessoSeletivo processo) => LugaresDaDecisao.Das(processo.CronogramaFases, processo.Etapas);

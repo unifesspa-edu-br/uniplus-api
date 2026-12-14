@@ -76,7 +76,7 @@ internal static class IsencaoDaTaxaDeTeste
         int ordem = processo.CronogramaFases.Select(static f => f.Ordem).DefaultIfEmpty(0).Max() + 1;
         (DateTimeOffset inicio, DateTimeOffset fim) = JanelaDaIsencao(processo);
 
-        Result cronograma = processo.DefinirCronogramaFases([.. processo.CronogramaFases, FaseDeIsencaoDaTaxa(ordem, inicio, fim)], []);
+        Result cronograma = processo.DefinirCronogramaFases([.. processo.CronogramaFases, FaseDeIsencaoDaTaxa(ordem, inicio, fim)], [], new([]));
         if (cronograma.IsFailure)
         {
             throw new InvalidOperationException($"A fase de isenção de teste não pôde entrar no cronograma: {cronograma.Error?.Message}");

@@ -146,7 +146,7 @@ public sealed class ResolucaoDoPeriodoDeInscricaoTests
     private static ProcessoSeletivo ProcessoComFaseDeInscricao(DateTimeOffset? inicio, DateTimeOffset? fim)
     {
         ProcessoSeletivo processo = NovoProcesso();
-        processo.DefinirCronogramaFases([FaseDeInscricao(inicio, fim)], []).IsSuccess.Should().BeTrue();
+        processo.DefinirCronogramaFases([FaseDeInscricao(inicio, fim)], [], new([])).IsSuccess.Should().BeTrue();
 
         return processo;
     }

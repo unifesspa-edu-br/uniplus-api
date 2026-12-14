@@ -41,9 +41,9 @@ internal static class ProcessoComFaseQueSaiDeTeste
     private static void AcrescentarAFaseQueSai(ProcessoSeletivo processo)
     {
         FaseCronograma faseDaInscricao = processo.CronogramaFases.Single();
-        Result cronograma = processo.DefinirCronogramaFases([faseDaInscricao, FaseDeAvaliacao()], []);
+        Result cronograma = processo.DefinirCronogramaFases([faseDaInscricao, FaseDeAvaliacao()], [], new([]));
         cronograma.IsSuccess.Should().BeTrue(cronograma.Error?.Message);
-        Result etapas = processo.DefinirEtapas([ProvaObjetivaNaFaseDeAvaliacao()]);
+        Result etapas = processo.DefinirEtapas([ProvaObjetivaNaFaseDeAvaliacao()], new([]));
         etapas.IsSuccess.Should().BeTrue(etapas.Error?.Message);
     }
 

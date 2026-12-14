@@ -14,6 +14,8 @@ public sealed class ModalidadeDaConvocacaoCopiada
 
     public Guid OrigemId { get; private set; }
 
+    public int Posicao { get; private set; }
+
     private ModalidadeDaConvocacaoCopiada() { }
 
     public static ModalidadeDaConvocacaoCopiada Criar(string codigo, Guid origemId)
@@ -35,4 +37,6 @@ public sealed class ModalidadeDaConvocacaoCopiada
 
         OrigemId = declarada.OrigemId;
     }
+
+    internal void Posicionar(int posicao) => Posicao = posicao;
 }

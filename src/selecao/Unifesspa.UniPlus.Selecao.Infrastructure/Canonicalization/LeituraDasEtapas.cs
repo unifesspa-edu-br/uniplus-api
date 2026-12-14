@@ -157,19 +157,19 @@ internal static class LeituraDasEtapas
             : NivelDeAtendimento.Reidratar(chave, rotulo, fracao);
     }
 
-    internal static IReadOnlyList<EtapaProcesso> LerEtapas(LeitorEnvelope leitor, JsonObject payload)
+    internal static IReadOnlyList<EtapaProcesso> LerEtapas(LeitorEnvelope leitor, JsonObject payload, List<ConferenciaDaBancaDeclarada>? conferencias = null)
     {
         JsonArray array = leitor.Array(payload, "etapas", "$");
 
-        return leitor.Falhou ? [] : LerEtapasDoArray(leitor, array);
+        return leitor.Falhou ? [] : LerEtapasDoArray(leitor, array, conferencias ?? []);
     }
 
-    private static List<EtapaProcesso> LerEtapasDoArray(LeitorEnvelope leitor, JsonArray array)
+    private static List<EtapaProcesso> LerEtapasDoArray(LeitorEnvelope leitor, JsonArray array, List<ConferenciaDaBancaDeclarada> conferencias)
     {
         List<EtapaProcesso> etapas = [];
         for (int i = 0; i < array.Count; i++)
         {
-            EtapaProcesso? etapa = LerEtapa(leitor, leitor.ItemObjeto(array, i, "etapas"), $"etapas[{i}]");
+            EtapaProcesso? etapa = LerEtapa(leitor, leitor.ItemObjeto(array, i, "etapas"), $"etapas[{i}]", conferencias);
             if (etapa is null)
             {
                 return [];
@@ -182,7 +182,7 @@ internal static class LeituraDasEtapas
         return leitor.Falhou ? [] : etapas;
     }
 
-    private static EtapaProcesso? LerEtapa(LeitorEnvelope leitor, JsonObject item, string caminho)
+    private static EtapaProcesso? LerEtapa(LeitorEnvelope leitor, JsonObject item, string caminho, List<ConferenciaDaBancaDeclarada> conferencias)
     {
         leitor.ExigirChaves(item, caminho, [.. ChavesDaEtapa(leitor.SchemaVersion), .. VinculosDaPreAnaliseNoEnvelope.DaEtapa(leitor.SchemaVersion)]);
 
@@ -197,7 +197,7 @@ internal static class LeituraDasEtapas
         return DefinirPeriodo(leitor, etapa, item, caminho) is not null
             && DeclararTiposDeDecisao(leitor, etapa, item, caminho) is not null
             && RegraDeDivisaoDeVotosNoEnvelope.Declarar(leitor, etapa, item, caminho) is not null
-            ? DeclararFilhas(leitor, etapa, produtos, item, caminho) : null;
+            ? DeclararFilhas(leitor, etapa, produtos, item, caminho, conferencias) : null;
     }
 
     private static EtapaProcesso? DeclararTiposDeDecisao(LeitorEnvelope leitor, EtapaProcesso etapa, JsonObject item, string caminho)
@@ -214,9 +214,11 @@ internal static class LeituraDasEtapas
     }
 
     private static EtapaProcesso? DeclararFilhas(
-        LeitorEnvelope leitor, EtapaProcesso etapa, List<ProdutoDaEtapa> produtos, JsonObject item, string caminho)
+        LeitorEnvelope leitor, EtapaProcesso etapa, List<ProdutoDaEtapa> produtos, JsonObject item, string caminho, List<ConferenciaDaBancaDeclarada> conferencias)
     {
-        return DefinirBancas(leitor, etapa, LerBancasDaEtapa(leitor, item, caminho)) is not null
+        BancasLidas<BancaDaEtapa> bancas = LerBancasDaEtapa(leitor, item, caminho);
+        conferencias.AddRange(bancas.Conferencias);
+        return DefinirBancas(leitor, etapa, bancas) is not null
             && DefinirProdutos(leitor, etapa, produtos, caminho) is not null
             ? DefinirRecursos(leitor, etapa, item, caminho)
             : null;

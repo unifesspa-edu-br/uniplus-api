@@ -137,12 +137,12 @@ internal static class ApoioDaPoliticaDeOrdenacao
         ProcessoSeletivo processo, IReadOnlyList<FaseCronograma>? cronogramaFases, IReadOnlyList<EtapaProcesso>? etapas)
     {
         processo.DefinirCronogramaFases(
-            cronogramaFases ?? [FaseMinima()], []).IsSuccess.Should().BeTrue();
+            cronogramaFases ?? [FaseMinima()], [], new([])).IsSuccess.Should().BeTrue();
         processo.DefinirEtapas(etapas ?? [
             EtapaProcesso.Criar(Unifesspa.UniPlus.Selecao.Domain.ValueObjects.ChaveLocal.Criar("etapa").Value!,
                 new IdentificacaoDaEtapa(Nome: "Prova Objetiva", Carater: CaraterEtapa.Classificatoria, TipoEtapa: TipoEtapaDeProvaObjetiva(), Ordem: 1, FaseCodigo: (cronogramaFases ?? [FaseMinima()])[0].Codigo),
                 new DeclaracaoDaAvaliacaoDaEtapa(Peso: 1m, NotaMinima: null, NotaMaxima: null, PassoDoLancamento: null, FormaDeAvaliacao: null, RegraConsolidacao: null, EscalaDeAtendimento: null)).Value!,
-        ]).IsSuccess.Should().BeTrue();
+        ], new([])).IsSuccess.Should().BeTrue();
     }
 
     private static void ConfigurarColeta(

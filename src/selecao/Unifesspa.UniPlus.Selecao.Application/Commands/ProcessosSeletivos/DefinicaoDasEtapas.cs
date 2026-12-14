@@ -5,6 +5,7 @@ using Abstractions;
 using Domain.Entities;
 using Domain.Interfaces;
 using Domain.MotivosDeDecisao;
+using Domain.ProcessosSeletivos.Bancas;
 
 using Kernel.Results;
 
@@ -55,7 +56,7 @@ public sealed class DefinicaoDasEtapas(
     private static async Task<Result> SubstituirAsync(EdicaoDasEtapas edicao, CancellationToken cancellationToken)
     {
         await edicao.Cadastros.ModalidadesDaConvocacao
-            .LerAsync(edicao.Command.Etapas.SelectMany(static etapa => etapa.Bancas).SelectMany(static banca => ModalidadesDaConvocacaoLidas.ListasDaBanca(banca.ModalidadesDaConvocacao, banca.ItensDeConferencia)), cancellationToken)
+            .LerAsync(edicao.Command.Etapas.SelectMany(static etapa => etapa.Bancas).Select(static banca => banca.ModalidadesDaConvocacao), cancellationToken)
             .ConfigureAwait(false);
         Result<List<EtapaConferida>> conferidas = await ConferirContraOsCadastrosAsync(edicao, cancellationToken).ConfigureAwait(false);
         return conferidas.IsFailure
@@ -87,33 +88,33 @@ public sealed class DefinicaoDasEtapas(
             return Result.ValidationFailure(etapas.Errors);
         }
 
-        Result declaradas = await DeclararFilhosAsync(edicao, etapas.Value!, cancellationToken).ConfigureAwait(false);
+        Result<ConferenciasDasBancasPorChave> declaradas = await DeclararFilhosAsync(edicao, etapas.Value!, DeclaracaoDosFilhos(edicao, etapas.Value!), cancellationToken).ConfigureAwait(false);
         if (declaradas.IsFailure)
         {
-            return declaradas;
+            return Result.ValidationFailure(declaradas.Errors);
         }
 
-        Result definidas = edicao.Processo.DefinirEtapas(etapas.Value!);
+        Result definidas = edicao.Processo.DefinirEtapas(etapas.Value!, declaradas.Value!);
         return definidas.IsFailure ? Result.ValidationFailure(definidas.Errors) : definidas;
     }
 
-    private static async Task<Result> DeclararFilhosAsync(
-        EdicaoDasEtapas edicao, List<EtapaProcesso> etapas, CancellationToken cancellationToken)
+    private static async Task<Result<ConferenciasDasBancasPorChave>> DeclararFilhosAsync(
+        EdicaoDasEtapas edicao, List<EtapaProcesso> etapas, DeclaracaoDosFilhosDasEtapas declaracao, CancellationToken cancellationToken)
     {
-        DeclaracaoDosFilhosDasEtapas declaracao = DeclaracaoDosFilhos(edicao, etapas);
         List<FieldError> recusas = [];
+        List<ConferenciaDaBancaDeclarada> conferencias = [];
         for (int indice = 0; indice < etapas.Count; indice++)
         {
-            Result<IReadOnlyList<FieldError>> doFilho = await declaracao.DeclararAsync(etapas[indice], edicao.Command.Etapas[indice], cancellationToken).ConfigureAwait(false);
+            Result<FilhosDaEtapaDeclarados> doFilho = await declaracao.DeclararAsync(etapas[indice], edicao.Command.Etapas[indice], cancellationToken).ConfigureAwait(false);
             if (doFilho.IsFailure)
-            {
-                return Result.ValidationFailure([.. recusas, .. EscritaDasEtapasDoProcesso.ComIndice(doFilho.Errors, indice)]);
-            }
+                return Result<ConferenciasDasBancasPorChave>.ValidationFailure([.. recusas, .. EscritaDasEtapasDoProcesso.ComIndice(doFilho.Errors, indice)]);
 
-            recusas.AddRange(EscritaDasEtapasDoProcesso.ComIndice(doFilho.Value!, indice));
+            recusas.AddRange(EscritaDasEtapasDoProcesso.ComIndice(doFilho.Value!.Recusas, indice));
+            conferencias.AddRange(doFilho.Value.Conferencias);
         }
 
-        return recusas.Count > 0 ? Result.ValidationFailure(recusas) : Result.Success();
+        return recusas.Count > 0 ? Result<ConferenciasDasBancasPorChave>.ValidationFailure(recusas)
+            : Result<ConferenciasDasBancasPorChave>.Success(new(conferencias));
     }
 
     private static DeclaracaoDosFilhosDasEtapas DeclaracaoDosFilhos(EdicaoDasEtapas edicao, List<EtapaProcesso> etapas) =>

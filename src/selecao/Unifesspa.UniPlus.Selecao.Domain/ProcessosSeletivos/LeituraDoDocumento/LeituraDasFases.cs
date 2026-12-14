@@ -2,6 +2,7 @@ namespace Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.LeituraDoDocumento
 
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Bancas;
 using Unifesspa.UniPlus.Selecao.Domain.Errors;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Cronograma;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.FasesEEtapas;
@@ -51,7 +52,7 @@ internal static class LeituraDasFases
     {
         ValorLido<UnidadeResponsavelSnapshot?> unidade = LeituraDaUnidadeResponsavel.Ler(fase, cadastros);
         ValorLido<IReadOnlyList<(ProdutoDaFase Item, int PosicaoNoDocumento)>> produtos = LeituraDosProdutosDaFase.Ler(fase, cadastros);
-        ValorLido<IReadOnlyList<(BancaRequerida Item, int PosicaoNoDocumento)>> bancas = LeituraDasBancasDaFase.Ler(fase.Bancas, cadastros);
+        ValorLido<IReadOnlyList<(BancaRequerida Item, int PosicaoNoDocumento, ConferenciaDaBancaDeclarada Conferencia)>> bancas = LeituraDasBancasDaFase.Ler(fase.Bancas, cadastros);
         ValorLido<RegraDeRecursoLida> regra = LeituraDaRegraDeRecursoDaFase.Ler(fase, produtos, cadastros);
         ValorLido<RegraDeHomologacaoDasInscricoes?> homologacao = LeituraDaRegraDeHomologacaoDaFase.Ler(fase);
 
@@ -77,16 +78,17 @@ internal static class LeituraDasFases
         (FaseCronograma Fase, int Posicao)[] adotadas = [.. lidas.Where(static lida => lida.Fase is not null).Select(static lida => (lida.Fase!, lida.PosicaoNoDocumento))];
         IReadOnlyList<FaseCronograma> mantidas = existentes is null ? [] : existentes.Fases;
         OrigemNoDocumento posicoes = PosicoesDasInclusoes.Montar(CronogramaDoProcesso.ListaDasFases, adotadas, OrdemDaConfiguracao.Fases, posicoesExistentes);
-        OrigemNoDocumento origem = OrigemDasFases(lidas, posicoes, mantidas.Count);
 
         Dictionary<string, string> codigoPelaChave = CodigoPelaChave(adotadas, existentes);
-
         return new(
             [.. mantidas, .. OrdemDaConfiguracao.Fases(adotadas.Select(static par => par.Fase))],
             codigoPelaChave,
             ChavesDasPartesLidas.IdPelaChave(mantidas.Select(static fase => (fase.Chave.Valor, fase.Id)).Concat(adotadas.Select(static par => (par.Fase.Chave.Valor, par.Fase.Id)))),
             ChavesRecusadas(lidas, codigoPelaChave),
-            origem);
+            OrigemDasFases(lidas, posicoes, mantidas.Count))
+        {
+            ConferenciasDasBancas = new([.. lidas.Where(static lida => lida.Fase is not null).SelectMany(static lida => lida.Itens.Bancas.Select(static banca => banca.Conferencia))]),
+        };
     }
 
     private static OrigemNoDocumento OrigemDasFases(IReadOnlyList<FaseLida> lidas, OrigemNoDocumento posicoes, int anteriores) =>

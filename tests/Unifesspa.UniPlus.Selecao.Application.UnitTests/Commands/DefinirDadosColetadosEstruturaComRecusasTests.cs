@@ -32,7 +32,7 @@ public sealed class DefinirDadosColetadosEstruturaComRecusasTests
     private static async Task<ProcessoSeletivo> ProcessoComDadoEmOutroFormulario()
     {
         ProcessoSeletivo processo = ProcessoEmRascunho();
-        processo.DefinirCronogramaFases([FaseDeIsencao()], []).IsSuccess.Should().BeTrue();
+        processo.DefinirCronogramaFases([FaseDeIsencao()], [], new([])).IsSuccess.Should().BeTrue();
         FormularioDeTeste.GarantirFormulario(processo, PapelDoFormularioDeTeste.IsencaoTaxa);
         (await Gravar(processo, [Item("BAIXA_RENDA", 0)])).IsSuccess.Should().BeTrue();
         return processo;

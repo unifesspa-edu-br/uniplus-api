@@ -31,7 +31,7 @@ internal sealed class CenarioIdentidadeDasBancas(ProcessoSeletivoDbFixture fixtu
     internal static void SubstituirBancasDaEtapa(ProcessoSeletivo processo, params BancaDaEtapa[] bancas)
     {
         processo.Etapas.Single().DefinirBancas(bancas);
-        processo.DefinirEtapas([.. processo.Etapas]).IsSuccess.Should().BeTrue();
+        processo.DefinirEtapas([.. processo.Etapas], new([])).IsSuccess.Should().BeTrue();
     }
 
     internal static FaseCronograma Fase(params BancaRequerida[] bancas) => FaseComChave("fase", bancas);
@@ -65,8 +65,8 @@ internal sealed class CenarioIdentidadeDasBancas(ProcessoSeletivoDbFixture fixtu
     internal static ProcessoSeletivo Novo()
     {
         ProcessoSeletivo processo = NovoProcesso("Identidades");
-        processo.DefinirCronogramaFases([Fase(BancaFase())], []).IsSuccess.Should().BeTrue();
-        processo.DefinirEtapas([Etapa(Banca())]).IsSuccess.Should().BeTrue();
+        processo.DefinirCronogramaFases([Fase(BancaFase())], [], new([])).IsSuccess.Should().BeTrue();
+        processo.DefinirEtapas([Etapa(Banca())], new([])).IsSuccess.Should().BeTrue();
         return processo;
     }
 

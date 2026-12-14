@@ -10,8 +10,10 @@ internal sealed class ListaDeModalidadesDaBanca : Collection<ModalidadeDaConvoca
         ArgumentNullException.ThrowIfNull(declaradas);
         List<ModalidadeDaConvocacaoCopiada> mantidas = [.. declaradas.Select(Reaproveitar)];
         Clear();
-        foreach (ModalidadeDaConvocacaoCopiada modalidade in mantidas)
+        for (int indice = 0; indice < mantidas.Count; indice++)
         {
+            ModalidadeDaConvocacaoCopiada modalidade = mantidas[indice];
+            modalidade.Posicionar(indice + 1);
             Add(modalidade);
         }
     }
@@ -30,7 +32,7 @@ internal sealed class ListaDeModalidadesDaBanca : Collection<ModalidadeDaConvoca
         ModalidadeDaConvocacaoCopiada? viva = this.FirstOrDefault(candidata => string.Equals(candidata.Codigo, declarada.Codigo, StringComparison.Ordinal));
         if (viva is null)
         {
-            return declarada;
+            return ModalidadeDaConvocacaoCopiada.Criar(declarada.Codigo, declarada.OrigemId);
         }
 
         viva.AssumirOrigem(declarada);

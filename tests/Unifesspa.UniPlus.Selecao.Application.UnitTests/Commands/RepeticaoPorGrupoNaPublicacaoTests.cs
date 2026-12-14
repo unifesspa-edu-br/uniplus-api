@@ -83,7 +83,7 @@ public sealed class RepeticaoPorGrupoNaPublicacaoTests
     private static async Task<CenarioDeRetificacaoPublicada> PublicarParaRetificacaoAsync()
     {
         ProcessoSeletivo processo = ProcessoQueRepeteOGrupoNaInscricao();
-        processo.DefinirCronogramaFases([.. processo.CronogramaFases, FaseDaHabilitacao()], []).IsSuccess.Should().BeTrue();
+        processo.DefinirCronogramaFases([.. processo.CronogramaFases, FaseDaHabilitacao()], [], new([])).IsSuccess.Should().BeTrue();
         FormularioDeTeste.GarantirFormulario(processo, PapelDoFormularioDeTeste.Habilitacao);
         ServicosDoCongelamentoDeTeste servicos = ServicosDoCongelamentoDeTeste.Para(processo).ComCatalogoDeDados(Catalogo()).ComTiposDocumento(Tipos());
         VersaoConfiguracao? versao = null;
@@ -115,7 +115,7 @@ public sealed class RepeticaoPorGrupoNaPublicacaoTests
 
     private static void MoverOGrupoParaAHabilitacao(ProcessoSeletivo processo)
     {
-        processo.DefinirCronogramaFases([.. processo.CronogramaFases, FaseDaHabilitacao()], []).IsSuccess.Should().BeTrue();
+        processo.DefinirCronogramaFases([.. processo.CronogramaFases, FaseDaHabilitacao()], [], new([])).IsSuccess.Should().BeTrue();
         FormularioDeTeste.GarantirFormulario(processo, PapelDoFormularioDeTeste.Habilitacao);
         processo.DefinirDadosColetados(PapelDoFormularioDeTeste.Inscricao, ItensDaInscricao(processo), []).IsSuccess.Should().BeTrue();
         processo.DefinirDadosColetados(PapelDoFormularioDeTeste.Habilitacao, [], [GrupoDaComposicao()]).IsSuccess.Should().BeTrue();

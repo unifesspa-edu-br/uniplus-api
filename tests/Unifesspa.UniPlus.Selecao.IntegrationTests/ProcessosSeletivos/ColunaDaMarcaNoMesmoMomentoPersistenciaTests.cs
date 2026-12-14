@@ -59,7 +59,7 @@ public sealed class ColunaDaMarcaNoMesmoMomentoPersistenciaTests(ProcessoSeletiv
             Guid.CreateVersion7(),
             UnidadeAdministradoraSnapshot.Criar("CEPS", "CEPS", "ceps", "Centro de Processos Seletivos", "ADMINISTRATIVA").Value!,
             LocalidadeRegente.Criar("1504208", "Marabá", "PA").Value!, IdentificadoresDeTeste.Novo());
-        processo.DefinirCronogramaFases(fases, []).IsSuccess.Should().BeTrue();
+        processo.DefinirCronogramaFases(fases, [], new([])).IsSuccess.Should().BeTrue();
         escrita.ProcessosSeletivos.Add(processo);
         await escrita.SaveChangesAsync();
 

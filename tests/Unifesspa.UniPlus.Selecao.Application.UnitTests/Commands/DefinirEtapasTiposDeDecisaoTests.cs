@@ -1,5 +1,7 @@
 namespace Unifesspa.UniPlus.Selecao.Application.UnitTests.Commands;
 
+using Unifesspa.UniPlus.Selecao.Application.UnitTests.TestSupport;
+
 using AwesomeAssertions;
 
 using NSubstitute;
@@ -122,7 +124,7 @@ public sealed class DefinirEtapasTiposDeDecisaoTests
             Comando(processo, Etapa(1, tipos: [Isencao, Classificacao, Heteroidentificacao])), RepositorioDe(processo), unitOfWork);
 
         resultado.IsSuccess.Should().BeTrue(resultado.Error?.Message);
-        EtapaProcessoDto dto = ProjecaoDaEtapaDoProcesso.ProjetarEtapa(processo.Etapas.Single());
+        EtapaProcessoDto dto = ApoioDaProjecaoDasBancas.ProjetarEtapa(processo.Etapas.Single());
         dto.Publicacoes.TiposDeDecisao.Select(static tipo => tipo.Codigo).Should().Equal(Classificacao, Heteroidentificacao, Isencao);
         await unitOfWork.Received(1).SalvarAlteracoesAsync(Arg.Any<CancellationToken>());
     }

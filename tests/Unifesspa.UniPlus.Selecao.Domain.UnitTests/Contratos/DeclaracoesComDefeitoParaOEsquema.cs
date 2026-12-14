@@ -3,6 +3,7 @@ namespace Unifesspa.UniPlus.Selecao.Domain.UnitTests.Contratos;
 using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.ConferenciaDaConfiguracao;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Bancas;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Cronograma;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Etapas;
 using Unifesspa.UniPlus.Selecao.Domain.UnitTests.Entities;
@@ -23,8 +24,27 @@ internal static class DeclaracoesComDefeitoParaOEsquema
     {
         ProcessoSeletivo processo = ProcessoConformeFactory.Criar();
 
-        return new ContextoDaConferencia(processo.Declaracao(), CadastrosDeTeste.Para(processo), new CronogramaDoProcesso(Fases()), new EtapasDoProcesso(Etapas()));
+        CronogramaDoProcesso cronograma = new(Fases());
+        EtapasDoProcesso etapas = new(Etapas());
+        ConfiguracaoDeclarada original = processo.Declaracao();
+        ConfiguracaoDeclarada configuracao = new(original.Identidade, Cronograma(original.Cronograma, cronograma), Avaliacao(original.Avaliacao, etapas),
+            original.Vagas, original.Exigencias, original.Coleta, original.DivulgacaoETaxa);
+        return new ContextoDaConferencia(configuracao, CadastrosDeTeste.Para(processo), cronograma, etapas);
     }
+
+    private static CronogramaDeclarado Cronograma(CronogramaDeclarado original, CronogramaDoProcesso cronograma) =>
+        new(original.Localidade, original.AlgoritmoContagemPrazo, original.CronogramaFases)
+        {
+            ConferenciasDasBancas = new(cronograma.Fases.SelectMany(static fase => fase.Bancas.Declaradas)
+                .Select(static banca => new ConferenciaDaBancaDeclarada(banca.Chave, null, []))),
+        };
+
+    private static AvaliacaoDeclarada Avaliacao(AvaliacaoDeclarada original, EtapasDoProcesso etapas) =>
+        new(original.Etapas, original.CriteriosDesempate, original.Classificacao)
+        {
+            ConferenciasDasBancas = new(etapas.Etapas.SelectMany(static etapa => etapa.Bancas.Declaradas)
+                .Select(static banca => new ConferenciaDaBancaDeclarada(banca.Chave, null, []))),
+        };
 
     private static FaseDeclarada[] Fases()
     {

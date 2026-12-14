@@ -51,7 +51,7 @@ internal static class ProcessoComIsencaoDeTeste
             new PublicacoesDaFase(
                 Produtos: [], RegraRecurso: null, TiposDeDecisao: tiposDeDecisao),
             bancasRequeridas: []).Value!;
-        processo.DefinirCronogramaFases([processo.CronogramaFases.Single(), isencao], [])
+        processo.DefinirCronogramaFases([processo.CronogramaFases.Single(), isencao], [], new([]))
             .IsSuccess.Should().BeTrue();
         ConfiguracaoTaxaInscricao taxa = ConfiguracaoTaxaInscricao.Criar(cobra: true, valor: 100m, fundamentosCodigos: [Fundamento]).Value!;
         processo.DefinirTaxaInscricao(taxa).IsSuccess.Should().BeTrue();

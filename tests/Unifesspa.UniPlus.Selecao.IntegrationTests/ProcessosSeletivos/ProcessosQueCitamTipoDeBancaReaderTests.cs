@@ -47,8 +47,8 @@ public sealed class ProcessosQueCitamTipoDeBancaReaderTests(ProcessoSeletivoDbFi
         await using UniPlusDbContext contexto = fixture.CreateDbContext();
         ProcessoSeletivo salvo = await contexto.ProcessosSeletivos.Include(p => p.IdentidadesDasBancas).Include(p => p.CronogramaFases).ThenInclude(f => f.BancasRequeridas)
             .Include(p => p.Etapas).ThenInclude(e => e.Bancas).AsSplitQuery().SingleAsync(p => p.Id == processo.Id);
-        if (fase) ConferirSucesso(salvo.DefinirCronogramaFases([Fase(null, salvo.CronogramaFases.Single().TipoFaseOrigemId)], []));
-        if (etapa) ConferirSucesso(salvo.DefinirEtapas([]));
+        if (fase) ConferirSucesso(salvo.DefinirCronogramaFases([Fase(null, salvo.CronogramaFases.Single().TipoFaseOrigemId)], [], new([])));
+        if (etapa) ConferirSucesso(salvo.DefinirEtapas([], new([])));
         await contexto.SaveChangesAsync();
         Conferir(await ConsultarAsync(fixture, CadastroCitadoPorProcesso.TipoDeBanca, id), 0, 0);
     }
@@ -56,8 +56,8 @@ public sealed class ProcessosQueCitamTipoDeBancaReaderTests(ProcessoSeletivoDbFi
     private static ProcessoSeletivo Criar(Guid id, string identificador, bool fase, bool etapa)
     {
         ProcessoSeletivo processo = NovoProcesso(identificador);
-        if (fase) ConferirSucesso(processo.DefinirCronogramaFases([Fase(id, Guid.NewGuid())], []));
-        if (etapa) ConferirSucesso(processo.DefinirEtapas([Etapa(id)]));
+        if (fase) ConferirSucesso(processo.DefinirCronogramaFases([Fase(id, Guid.NewGuid())], [], new([])));
+        if (etapa) ConferirSucesso(processo.DefinirEtapas([Etapa(id)], new([])));
         return processo;
     }
 

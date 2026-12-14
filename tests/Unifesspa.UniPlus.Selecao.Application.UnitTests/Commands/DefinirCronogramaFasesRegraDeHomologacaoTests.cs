@@ -34,7 +34,7 @@ using static Unifesspa.UniPlus.Selecao.Application.UnitTests.Commands.FasesDoCro
 public sealed class DefinirCronogramaFasesRegraDeHomologacaoTests
 {
     private static RegraDeHomologacaoDto? RegraGravada(CenarioDoCronogramaDeFases cenario) =>
-        ProjecaoDaFaseDoCronograma.ProjetarFase(cenario.Processo.CronogramaFases.Single(), QuantidadesDeTeste.DeUmValor(DadoDoVocabulario)).Publicacoes.RegraDeHomologacao;
+        ApoioDaProjecaoDasBancas.ProjetarFase(cenario.Processo.CronogramaFases.Single(), QuantidadesDeTeste.DeUmValor(DadoDoVocabulario)).Publicacoes.RegraDeHomologacao;
 
     private static RegraDeHomologacaoInput RegraComDuasAlternativas() => Regra(
         AtoDaClassificacao,

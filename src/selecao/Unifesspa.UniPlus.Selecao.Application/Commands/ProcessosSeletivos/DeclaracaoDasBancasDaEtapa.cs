@@ -19,22 +19,22 @@ using Unifesspa.UniPlus.Regras.Enums;
 internal sealed class DeclaracaoDasBancasDaEtapa(
     LeituraMemoizada<Guid, TipoBancaView> tiposDeBanca, ModalidadesDaConvocacaoLidas modalidadesDaConvocacao, ChavesDasBancasDoProcesso chaves)
 {
-    public async Task<Result> DeclararAsync(EtapaProcesso etapa, EtapaProcessoInput input, CancellationToken cancellationToken)
+    public async Task<Result<List<BancaMontada<BancaDaEtapa>>>> DeclararAsync(EtapaProcesso etapa, EtapaProcessoInput input, CancellationToken cancellationToken)
     {
-        Result<List<BancaDaEtapa>> declaradas = await DeclaradasAsync(etapa, input, cancellationToken).ConfigureAwait(false);
+        Result<List<BancaMontada<BancaDaEtapa>>> declaradas = await DeclaradasAsync(etapa, input, cancellationToken).ConfigureAwait(false);
         if (declaradas.IsFailure)
         {
-            return Result.ValidationFailure(declaradas.Errors);
+            return declaradas;
         }
 
-        etapa.DefinirBancas(declaradas.Value!);
+        etapa.DefinirBancas(declaradas.Value!.Select(static montada => montada.Banca).ToList());
 
-        return Result.Success();
+        return declaradas;
     }
 
-    private async Task<Result<List<BancaDaEtapa>>> DeclaradasAsync(EtapaProcesso etapa, EtapaProcessoInput input, CancellationToken cancellationToken)
+    private async Task<Result<List<BancaMontada<BancaDaEtapa>>>> DeclaradasAsync(EtapaProcesso etapa, EtapaProcessoInput input, CancellationToken cancellationToken)
     {
-        RecusasAcumuladas<BancaDaEtapa> bancas = new();
+        RecusasAcumuladas<BancaMontada<BancaDaEtapa>> bancas = new();
         for (int posicao = 0; posicao < input.Bancas.Count; posicao++)
         {
             bancas.Juntar(await BancaAsync(input.Bancas, etapa.Bancas, posicao, cancellationToken).ConfigureAwait(false));
@@ -45,7 +45,7 @@ internal sealed class DeclaracaoDasBancasDaEtapa(
         return bancas.Resultado();
     }
 
-    private async Task<Result<BancaDaEtapa>> BancaAsync(
+    private async Task<Result<BancaMontada<BancaDaEtapa>>> BancaAsync(
         IReadOnlyList<BancaDaEtapaInput> declaradas, IReadOnlyCollection<BancaDaEtapa> gravadas, int posicao, CancellationToken cancellationToken)
     {
         BancaDaEtapaInput declarada = declaradas[posicao];
@@ -53,11 +53,11 @@ internal sealed class DeclaracaoDasBancasDaEtapa(
         string banca = $"{EtapaDeclarada.ListaDasBancas}[{posicao}]";
         string citacao = CitacaoDaBancaNaLista.De([.. declaradas.Select(static banca => banca.TipoBancaId)], posicao, tipo);
         (Result<RegraDeDeliberacao?> regra, ConsequenciaDoDescumprimento? consequencia, Result<SessaoELiberacaoDaBanca> declaracoes, FieldError[] independentes) = Independentes(declarada, tipo, banca, citacao);
-        CompetenciaDaBancaDeclarada modalidades = modalidadesDaConvocacao.ResolverCompetencia(declarada.ModalidadesDaConvocacao, declarada.ItensDeConferencia, banca, citacao);
+        Result<CompetenciaDaBancaDeclarada> modalidades = modalidadesDaConvocacao.ResolverCompetencia(declarada.ModalidadesDaConvocacao, declarada.ItensDeConferencia, banca, citacao);
         FieldError[] erros = [.. TipoNaoEncontrado(tipo, banca), .. independentes, .. modalidades.Errors];
-        return tipo is null || erros.Length > 0
-            ? Result<BancaDaEtapa>.ValidationFailure(erros)
-            : Result<BancaDaEtapa>.Success(modalidades.AplicarEm(Nova(declarada, tipo, (regra.Value, consequencia, declaracoes.Value!), gravadas, citacao)));
+        if (tipo is null || erros.Length > 0) return Result<BancaMontada<BancaDaEtapa>>.ValidationFailure(erros);
+        BancaDaEtapa bancaMontada = Nova(declarada, tipo, (regra.Value, consequencia, declaracoes.Value!), gravadas, citacao);
+        return Result<BancaMontada<BancaDaEtapa>>.Success(new(bancaMontada, modalidades.Value!.ComChave(bancaMontada.Chave)));
     }
 
     private static (Result<RegraDeDeliberacao?> Regra, ConsequenciaDoDescumprimento? Consequencia, Result<SessaoELiberacaoDaBanca> Declaracoes, FieldError[] Erros) Independentes(

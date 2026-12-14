@@ -40,12 +40,12 @@ public sealed class RecusasAcumuladasNaGravacaoDoCronogramaTests
     public void Definir_OrigemRepetidaSobreCronogramaGravado_RecusaSemLancar()
     {
         ProcessoSeletivo processo = NovoProcesso();
-        processo.DefinirCronogramaFases([new ModeloDeFase("A", 1).Criar()], []).IsSuccess.Should().BeTrue();
+        processo.DefinirCronogramaFases([new ModeloDeFase("A", 1).Criar()], [], new([])).IsSuccess.Should().BeTrue();
         Guid origem = Guid.CreateVersion7();
         FaseCronograma[] fases = [new ModeloDeFase("B", 1) { OrigemId = origem }.Criar(), new ModeloDeFase("C", 2) { OrigemId = origem }.Criar()];
 
         Result? resultado = null;
-        Action definir = () => resultado = processo.DefinirCronogramaFases(fases, []);
+        Action definir = () => resultado = processo.DefinirCronogramaFases(fases, [], new([]));
 
         definir.Should().NotThrow();
         Codigos(resultado!).Should().Equal(OrigemRepetidaCodigo);
@@ -57,7 +57,7 @@ public sealed class RecusasAcumuladasNaGravacaoDoCronogramaTests
         ProcessoSeletivo processo = NovoProcesso();
         FaseCronograma[] fases = [.. FasesDaOrdemRepetida(), .. DuasArestasViolaveis()];
 
-        Result resultado = processo.DefinirCronogramaFases(fases, ArestasDasDuasViolacoes);
+        Result resultado = processo.DefinirCronogramaFases(fases, ArestasDasDuasViolacoes, new([]));
 
         Codigos(resultado).Should().Equal(OrdemRepetida, PrecedenciaViolada, PrecedenciaViolada);
     }
@@ -73,7 +73,7 @@ public sealed class RecusasAcumuladasNaGravacaoDoCronogramaTests
         ];
 
         Result? resultado = null;
-        Action definir = () => resultado = processo.DefinirCronogramaFases(fases, ArestasDasDuasViolacoes);
+        Action definir = () => resultado = processo.DefinirCronogramaFases(fases, ArestasDasDuasViolacoes, new([]));
 
         definir.Should().NotThrow();
         Codigos(resultado!).Should().Equal(OrigemRepetidaCodigo, PrecedenciaViolada, PrecedenciaViolada);
@@ -86,7 +86,7 @@ public sealed class RecusasAcumuladasNaGravacaoDoCronogramaTests
         FaseCronograma[] fases = [new ModeloDeFase("A", 1).Criar(), new ModeloDeFase("A", 2).Criar(), .. DuasArestasViolaveis()];
         ArestaPrecedencia[] arestas = [new("C", "D", false), new("D", "A", false)];
 
-        Result resultado = processo.DefinirCronogramaFases(fases, arestas);
+        Result resultado = processo.DefinirCronogramaFases(fases, arestas, new([]));
 
         Codigos(resultado).Should().Equal(OrigemRepetidaCodigo, FaseDoFormulario, PrecedenciaViolada);
         resultado.Errors[^1].Field.Should().Be("fases[3].ordem");
@@ -97,7 +97,7 @@ public sealed class RecusasAcumuladasNaGravacaoDoCronogramaTests
     {
         ProcessoSeletivo processo = NovoProcesso();
 
-        Result resultado = processo.DefinirCronogramaFases([new ModeloDeFase("A", 1).Criar(), new ModeloDeFase("B", 2).Criar()], []);
+        Result resultado = processo.DefinirCronogramaFases([new ModeloDeFase("A", 1).Criar(), new ModeloDeFase("B", 2).Criar()], [], new([]));
 
         resultado.IsSuccess.Should().BeTrue();
         processo.CronogramaFases.Should().HaveCount(2);

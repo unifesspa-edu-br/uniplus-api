@@ -31,7 +31,7 @@ internal static class PartesComunsDoDocumentoLidas
         DeclaracoesDaBancaLidas.Liberacao(banca));
 
     private static ItemDeConferenciaDeclarado ItemDeConferencia(JsonObject item) => new(
-        Texto(item, "chave"), Texto(item, "texto"), item["modalidadesDaConvocacao"] is JsonArray ? Textos(item, "modalidadesDaConvocacao") : null);
+        Texto(item, "chave"), Texto(item, "texto"));
 
     internal static DeclaracaoDaDeliberacao? Deliberacao(JsonObject? bloco) => bloco is null
         ? null

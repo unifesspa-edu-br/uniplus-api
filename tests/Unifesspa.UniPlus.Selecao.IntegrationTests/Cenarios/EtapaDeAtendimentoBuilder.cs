@@ -16,7 +16,7 @@ internal static class EtapaDeAtendimentoBuilder
             $"Processo {Guid.CreateVersion7()}", TiposDeProcessoDeTeste.Sisu, OrigemCandidatos.InscricaoPropria, Guid.CreateVersion7(),
             UnidadeAdministradoraSnapshot.Criar("CEPS", "CEPS", "ceps", "Centro de Processos Seletivos", "ADMINISTRATIVA").Value!,
             LocalidadeRegente.Criar("1504208", "Marabá", "PA").Value!, IdentificadoresDeTeste.Novo());
-        processo.DefinirEtapas([CriarEtapa(niveis, itens)]).IsSuccess.Should().BeTrue();
+        processo.DefinirEtapas([CriarEtapa(niveis, itens)], new([])).IsSuccess.Should().BeTrue();
         return processo;
     }
 

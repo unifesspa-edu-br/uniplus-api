@@ -44,7 +44,7 @@ internal static class ProcessosDoPainelDeConformidade
                 new DecisoesDeCronogramaDaFase(1, Inicio: null, Fim: null, UnidadeResponsavel: UnidadesDeTeste.Ceps),
                 new PublicacoesDaFase(Produtos: [ProdutoDaFase.Criar("ATO_UNICO", PapelDaPublicacaoPrevista.Definitivo)], RegraRecurso: null),
                 bancasRequeridas: []).Value!],
-            []).IsSuccess.Should().BeTrue();
+            [], new([])).IsSuccess.Should().BeTrue();
 
         return processo;
     }
@@ -54,7 +54,7 @@ internal static class ProcessosDoPainelDeConformidade
         ProcessoSeletivo processo = ProcessosDeTeste.SemConfiguracao("PS 2026 — SiSU", OrigemCandidatos.InscricaoPropria);
         processo.DefinirEtapas([EtapaProcesso.Criar(Unifesspa.UniPlus.Selecao.Domain.ValueObjects.ChaveLocal.Criar("etapa").Value!,
             new IdentificacaoDaEtapa(Nome: "Prova Objetiva", Carater: CaraterEtapa.Classificatoria, TipoEtapa: TipoEtapaSnapshot.Criar(Guid.CreateVersion7(), "PROVA_OBJETIVA", "Prova Objetiva", admitePontuacao: true, admiteEliminacao: true, notaDeOrigemNoEnem: false, exigeCorrecaoIndependente: false).Value!, Ordem: 1, FaseCodigo: null),
-            new DeclaracaoDaAvaliacaoDaEtapa(Peso: 3m, NotaMinima: null, NotaMaxima: 10m, PassoDoLancamento: null, FormaDeAvaliacao: FormaDeAvaliacao.Objetiva, RegraConsolidacao: null, EscalaDeAtendimento: null)).Value!]);
+            new DeclaracaoDaAvaliacaoDaEtapa(Peso: 3m, NotaMinima: null, NotaMaxima: 10m, PassoDoLancamento: null, FormaDeAvaliacao: FormaDeAvaliacao.Objetiva, RegraConsolidacao: null, EscalaDeAtendimento: null)).Value!], new([]));
 
         return processo;
     }
@@ -66,12 +66,12 @@ internal static class ProcessosDoPainelDeConformidade
     public static ProcessoSeletivo DeInscricaoPropriaSemFaseDeColeta()
     {
         ProcessoSeletivo processo = ProcessosDeTeste.SemConfiguracao("PS 2026 — Falso Verde", OrigemCandidatos.InscricaoPropria);
-        processo.DefinirEtapas([]).IsSuccess.Should().BeTrue(
+        processo.DefinirEtapas([], new([])).IsSuccess.Should().BeTrue(
             "Story #851 §3.5: lista vazia é estado válido sob CLASSIFICACAO_IMPORTADA — sem etapa, não precisamos de fase que agrupe etapas");
         processo.DefinirAtendimentoEspecializado(AtendimentoEspecializado.Criar([], [], []).Value!).IsSuccess.Should().BeTrue();
         processo.DefinirDistribuicaoVagas([DistribuicaoComAmpla()], DadosDeModalidadeDeTeste.DoCatalogo).IsSuccess.Should().BeTrue();
         processo.DefinirClassificacao(ClassificacaoImportada()).IsSuccess.Should().BeTrue();
-        processo.DefinirCronogramaFases([FaseQueProduzResultadoSemColetarInscricao()], []).IsSuccess.Should().BeTrue();
+        processo.DefinirCronogramaFases([FaseQueProduzResultadoSemColetarInscricao()], [], new([])).IsSuccess.Should().BeTrue();
         processo.DefinirTaxaInscricao(TaxaSemCobranca()).IsSuccess.Should().BeTrue();
         DeclaracoesObrigatoriasDeTeste.Declarar(processo, regraDeDesempate: RegrasDoCatalogoDeTeste.MaiorIdade.Referencia());
 
@@ -85,8 +85,8 @@ internal static class ProcessosDoPainelDeConformidade
         processo.DefinirAtendimentoEspecializado(AtendimentoEspecializado.Criar([], [], []).Value!);
         processo.DefinirDistribuicaoVagas([DistribuicaoComAmpla()], DadosDeModalidadeDeTeste.DoCatalogo);
         processo.DefinirClassificacao(ClassificacaoPorMediaPonderada());
-        processo.DefinirCronogramaFases([FaseConforme()], []);
-        processo.DefinirEtapas([EtapaDaProvaObjetivaNoResultadoFinal()]);
+        processo.DefinirCronogramaFases([FaseConforme()], [], new([]));
+        processo.DefinirEtapas([EtapaDaProvaObjetivaNoResultadoFinal()], new([]));
         processo.DefinirTaxaInscricao(TaxaSemCobranca());
         DeclaracoesObrigatoriasDeTeste.Declarar(processo, regraDeDesempate: RegrasDoCatalogoDeTeste.MaiorIdade.Referencia());
         FormularioDeTeste.GarantirFormularioDeInscricaoPropria(processo);
@@ -100,7 +100,7 @@ internal static class ProcessosDoPainelDeConformidade
         ProcessoSeletivo processo = ProcessosDeTeste.SemConfiguracao("PS 2026 — Aviso", OrigemCandidatos.ImportacaoExterna);
         processo.DefinirCronogramaFases(
             [FaseDoResultadoDaClassificacao(1, "CLASSIFICACAO"), FaseDoResultadoDaClassificacao(2, "HABILITACAO")],
-            []).IsSuccess.Should().BeTrue();
+            [], new([])).IsSuccess.Should().BeTrue();
 
         return processo;
     }

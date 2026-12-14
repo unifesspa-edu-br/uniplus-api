@@ -84,7 +84,7 @@ internal static class CodigosCitadosNoDocumento
     private static IEnumerable<string> ModalidadesDasBancas(DeclaracoesDoDocumento declaracoes) =>
         declaracoes.Fases.SelectMany(static fase => fase.Bancas)
             .Concat(declaracoes.Etapas.SelectMany(static etapa => etapa.Bancas))
-            .SelectMany(static banca => (banca.ModalidadesDaConvocacao ?? []).Concat((banca.ItensDeConferencia ?? []).SelectMany(static item => item.ModalidadesDaConvocacao ?? [])));
+            .SelectMany(static banca => banca.ModalidadesDaConvocacao ?? []);
 
     internal static CodigosCitadosPorCadastro NasExigencias(DeclaracoesDoDocumento declaracoes) =>
         new([], null, [], [], [], null, [], [])

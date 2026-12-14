@@ -57,7 +57,7 @@ internal static class ApoioDoProcessoConformeSemeado
 
     internal static void DefinirCronogramaEEtapaDaFase(ProcessoSeletivo processo, IReadOnlyList<FaseCronograma> fases)
     {
-        Result cronogramaResult = processo.DefinirCronogramaFases(fases, []);
+        Result cronogramaResult = processo.DefinirCronogramaFases(fases, [], new([]));
         cronogramaResult.IsSuccess.Should().BeTrue(cronogramaResult.Error?.Message);
         DefinirEtapaDaFase(processo);
     }
@@ -68,7 +68,7 @@ internal static class ApoioDoProcessoConformeSemeado
             EtapaProcesso.Criar(Unifesspa.UniPlus.Selecao.Domain.ValueObjects.ChaveLocal.Criar("etapa").Value!,
                 new IdentificacaoDaEtapa(Nome: "Prova Objetiva", Carater: CaraterEtapa.Classificatoria, TipoEtapa: TipoEtapaSnapshot.Criar(Guid.CreateVersion7(), "PROVA_OBJETIVA", "Prova Objetiva", admitePontuacao: true, admiteEliminacao: true, notaDeOrigemNoEnem: false, exigeCorrecaoIndependente: false).Value!, Ordem: 1, FaseCodigo: "RESULTADO_FINAL"),
                 new DeclaracaoDaAvaliacaoDaEtapa(Peso: 1m, NotaMinima: null, NotaMaxima: 10m, PassoDoLancamento: null, FormaDeAvaliacao: FormaDeAvaliacao.Objetiva, RegraConsolidacao: null, EscalaDeAtendimento: null)).Value!,
-        ]);
+        ], new([]));
         etapasResult.IsSuccess.Should().BeTrue(etapasResult.Error?.Message);
     }
 

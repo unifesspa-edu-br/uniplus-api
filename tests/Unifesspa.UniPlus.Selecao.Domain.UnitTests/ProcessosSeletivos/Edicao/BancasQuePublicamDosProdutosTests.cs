@@ -54,7 +54,7 @@ public sealed class BancasQuePublicamDosProdutosTests
         BancaRequerida banca = Banca();
         ProcessoSeletivo processo = ConfiguracaoDeclaradaDeTeste.NovoProcesso();
 
-        processo.DefinirCronogramaFases([Fase(banca, ProdutoDaFaseCom(AtoDaFase, "sem_banca", banca.Chave.Valor))], []).IsSuccess.Should().BeTrue();
+        processo.DefinirCronogramaFases([Fase(banca, ProdutoDaFaseCom(AtoDaFase, "sem_banca", banca.Chave.Valor))], [], new([])).IsSuccess.Should().BeTrue();
 
         IReadOnlyList<BancaDaPublicacaoDaFase> lista = ProdutosDaFase(processo).Single().BancasQuePublicam;
         lista.Select(static linha => (linha.Chave.Valor, linha.Posicao)).Should().Equal(("sem_banca", 1), (banca.Chave.Valor, 2));
@@ -68,9 +68,9 @@ public sealed class BancasQuePublicamDosProdutosTests
     {
         BancaRequerida banca = Banca();
         ProcessoSeletivo processo = ConfiguracaoDeclaradaDeTeste.NovoProcesso();
-        processo.DefinirCronogramaFases([Fase(banca)], []).IsSuccess.Should().BeTrue();
+        processo.DefinirCronogramaFases([Fase(banca)], [], new([])).IsSuccess.Should().BeTrue();
 
-        processo.DefinirEtapas([Etapa(banca.Chave.Valor)]).IsSuccess.Should().BeTrue();
+        processo.DefinirEtapas([Etapa(banca.Chave.Valor)], new([])).IsSuccess.Should().BeTrue();
 
         processo.Etapas.Single().Produtos.Single().BancasQuePublicam.Single().BancaId.Should().Be(IdDaBanca(processo));
     }
@@ -80,7 +80,7 @@ public sealed class BancasQuePublicamDosProdutosTests
     {
         BancaRequerida banca = Banca();
         ProcessoSeletivo original = ConfiguracaoDeclaradaDeTeste.NovoProcesso();
-        original.DefinirCronogramaFases([Fase(banca, ProdutoDaFaseCom(AtoDaFase, banca.Chave.Valor))], []).IsSuccess.Should().BeTrue();
+        original.DefinirCronogramaFases([Fase(banca, ProdutoDaFaseCom(AtoDaFase, banca.Chave.Valor))], [], new([])).IsSuccess.Should().BeTrue();
 
         ProcessoSeletivo processo = ProcessoSeletivo.NascerDoDocumentoDoRascunho(Guid.CreateVersion7(), original.UnidadeAdministradoraOrigemId, original.Declaracao());
 
@@ -92,9 +92,9 @@ public sealed class BancasQuePublicamDosProdutosTests
     {
         BancaRequerida banca = Banca();
         ProcessoSeletivo processo = ConfiguracaoDeclaradaDeTeste.NovoProcesso();
-        processo.DefinirCronogramaFases([Fase(banca, ProdutoDaFaseCom(AtoDaFase, banca.Chave.Valor))], []).IsSuccess.Should().BeTrue();
+        processo.DefinirCronogramaFases([Fase(banca, ProdutoDaFaseCom(AtoDaFase, banca.Chave.Valor))], [], new([])).IsSuccess.Should().BeTrue();
 
-        processo.DefinirCronogramaFases([Fase(null, ProdutoDaFaseCom(AtoDaFase, banca.Chave.Valor))], []).IsSuccess.Should().BeTrue();
+        processo.DefinirCronogramaFases([Fase(null, ProdutoDaFaseCom(AtoDaFase, banca.Chave.Valor))], [], new([])).IsSuccess.Should().BeTrue();
 
         BancaDaPublicacaoDaFase linha = ProdutosDaFase(processo).Single().BancasQuePublicam.Single();
         linha.Chave.Valor.Should().Be(banca.Chave.Valor);
@@ -109,7 +109,7 @@ public sealed class BancasQuePublicamDosProdutosTests
         ProcessoSeletivo processo = ConfiguracaoDeclaradaDeTeste.NovoProcesso();
 
         processo.DefinirCronogramaFases(
-            [Fase(banca, ProdutoDaFaseCom(AtoDaFase, banca.Chave.Valor), ProdutoDaFaseCom(OutroAtoDaFase, banca.Chave.Valor))], []).IsSuccess.Should().BeTrue();
+            [Fase(banca, ProdutoDaFaseCom(AtoDaFase, banca.Chave.Valor), ProdutoDaFaseCom(OutroAtoDaFase, banca.Chave.Valor))], [], new([])).IsSuccess.Should().BeTrue();
 
         ProdutosDaFase(processo).Should().HaveCount(2).And.OnlyContain(
             produto => produto.BancasQuePublicam.Single().BancaId == IdDaBanca(processo));
@@ -119,11 +119,11 @@ public sealed class BancasQuePublicamDosProdutosTests
     public void DefinirCronogramaFases_ReordenarAListaMantemAsLinhasEPersisteSoAPosicao()
     {
         ProcessoSeletivo processo = ConfiguracaoDeclaradaDeTeste.NovoProcesso();
-        processo.DefinirCronogramaFases([Fase(null, ProdutoDaFaseCom(AtoDaFase, "a", "b", "c"))], []).IsSuccess.Should().BeTrue();
+        processo.DefinirCronogramaFases([Fase(null, ProdutoDaFaseCom(AtoDaFase, "a", "b", "c"))], [], new([])).IsSuccess.Should().BeTrue();
         ProdutoDaFase produto = ProdutosDaFase(processo).Single();
         BancaDaPublicacaoDaFase[] antes = [.. produto.BancasQuePublicam];
 
-        processo.DefinirCronogramaFases([Fase(null, ProdutoDaFaseCom(AtoDaFase, "c", "a", "d"))], []).IsSuccess.Should().BeTrue();
+        processo.DefinirCronogramaFases([Fase(null, ProdutoDaFaseCom(AtoDaFase, "c", "a", "d"))], [], new([])).IsSuccess.Should().BeTrue();
 
         BancaDaPublicacaoDaFase[] depois = [.. ProdutosDaFase(processo).Single().BancasQuePublicam];
         ProdutosDaFase(processo).Single().Should().BeSameAs(produto);
@@ -149,10 +149,10 @@ public sealed class BancasQuePublicamDosProdutosTests
     public void ReconciliarProdutos_LinhaDoProdutoRastreadoRecebeAListaDoQueChegou()
     {
         ProcessoSeletivo processo = ConfiguracaoDeclaradaDeTeste.NovoProcesso();
-        processo.DefinirCronogramaFases([Fase(null, ProdutoDaFaseCom(AtoDaFase, "a", "b"))], []).IsSuccess.Should().BeTrue();
+        processo.DefinirCronogramaFases([Fase(null, ProdutoDaFaseCom(AtoDaFase, "a", "b"))], [], new([])).IsSuccess.Should().BeTrue();
         ProdutoDaFase rastreado = ProdutosDaFase(processo).Single();
 
-        processo.DefinirCronogramaFases([Fase(null, ProdutoDaFaseCom(AtoDaFase, "b", "a"))], []).IsSuccess.Should().BeTrue();
+        processo.DefinirCronogramaFases([Fase(null, ProdutoDaFaseCom(AtoDaFase, "b", "a"))], [], new([])).IsSuccess.Should().BeTrue();
 
         ProdutosDaFase(processo).Single().Should().BeSameAs(rastreado);
         rastreado.BancasQuePublicam.Select(static linha => linha.Chave.Valor).Should().Equal("b", "a");
@@ -163,7 +163,7 @@ public sealed class BancasQuePublicamDosProdutosTests
     {
         BancaRequerida banca = Banca();
         ProcessoSeletivo processo = ConfiguracaoDeclaradaDeTeste.NovoProcesso();
-        processo.DefinirCronogramaFases([Fase(banca, ProdutoDaFaseCom(AtoDaFase, banca.Chave.Valor))], []).IsSuccess.Should().BeTrue();
+        processo.DefinirCronogramaFases([Fase(banca, ProdutoDaFaseCom(AtoDaFase, banca.Chave.Valor))], [], new([])).IsSuccess.Should().BeTrue();
 
         processo.RecopiarAoCongelar(new(new Dictionary<string, CopiaDoItemNoCatalogo>(), new HashSet<string>(), new Dictionary<Guid, UnidadeResponsavelSnapshot>(),
             new ProtecaoVigenteDasExigencias(new Dictionary<string, ClassificacaoDeProtecao>(), new Dictionary<Guid, ProtecaoDoDocumento>(), new HashSet<string>(), new HashSet<Guid>()),

@@ -26,18 +26,18 @@ public sealed class DistribuicaoDosCadastrosNasBancasDeclaradasTests
     [Fact]
     public async Task Fase_Declarada_GravaNaBanca()
     {
-        Result<List<BancaRequerida>> resultado = await MontagemDaFase().MontarAsync(Fase(DaFase(4m, "AUTOMATICA")), 0, [], CancellationToken.None);
+        Result<List<BancaMontada<BancaRequerida>>> resultado = await MontagemDaFase().MontarAsync(Fase(DaFase(4m, "AUTOMATICA")), 0, [], CancellationToken.None);
 
-        BancaRequerida banca = resultado.Value!.Single();
+        BancaRequerida banca = resultado.Value!.Single().Banca;
         (banca.Distribuicao.LimiteDeCadastrosPorAvaliador, banca.Distribuicao.FormaDeAtribuicaoAosAvaliadores).Should().Be((4, FormaDeAtribuicaoAosAvaliadores.Automatica));
     }
 
     [Fact]
     public async Task Fase_Ausente_GravaSemDistribuicao()
     {
-        Result<List<BancaRequerida>> resultado = await MontagemDaFase().MontarAsync(Fase(DaFase(null, null)), 0, [], CancellationToken.None);
+        Result<List<BancaMontada<BancaRequerida>>> resultado = await MontagemDaFase().MontarAsync(Fase(DaFase(null, null)), 0, [], CancellationToken.None);
 
-        BancaRequerida banca = resultado.Value!.Single();
+        BancaRequerida banca = resultado.Value!.Single().Banca;
         (banca.Distribuicao.LimiteDeCadastrosPorAvaliador, banca.Distribuicao.FormaDeAtribuicaoAosAvaliadores).Should().Be((null, null));
     }
 
@@ -47,7 +47,7 @@ public sealed class DistribuicaoDosCadastrosNasBancasDeclaradasTests
         BancaRequeridaInput invalida = DaFase(0m, "SORTEIO") with { ConsequenciaDaAusencia = "INVALIDA" };
         BancaRequeridaInput segunda = DaFase(null, "OUTRA");
 
-        Result<List<BancaRequerida>> resultado = await MontagemDaFase().MontarAsync(Fase(invalida, segunda), 3, [], CancellationToken.None);
+        Result<List<BancaMontada<BancaRequerida>>> resultado = await MontagemDaFase().MontarAsync(Fase(invalida, segunda), 3, [], CancellationToken.None);
 
         resultado.Errors.Select(static erro => (erro.Field, erro.Error.Code, erro.Error.Message)).Should().Equal(
             ("fases[3].bancasRequeridas[0].consequenciaDaAusencia", BancaErrorCodes.ConsequenciaDaAusenciaInvalida, "A consequência da ausência não é uma opção conhecida."),
@@ -59,7 +59,7 @@ public sealed class DistribuicaoDosCadastrosNasBancasDeclaradasTests
     [Fact]
     public async Task Fase_LimiteComFracao_RecusaCitandoOValor()
     {
-        Result<List<BancaRequerida>> resultado = await MontagemDaFase().MontarAsync(Fase(DaFase(2.5m, null)), 0, [], CancellationToken.None);
+        Result<List<BancaMontada<BancaRequerida>>> resultado = await MontagemDaFase().MontarAsync(Fase(DaFase(2.5m, null)), 0, [], CancellationToken.None);
 
         resultado.Errors.Should().ContainSingle().Which.Error.Message.Should().Contain("\"2,5\"");
     }
@@ -69,7 +69,7 @@ public sealed class DistribuicaoDosCadastrosNasBancasDeclaradasTests
     {
         EtapaProcesso etapa = NovaEtapa();
 
-        Result resultado = await Declaracao().DeclararAsync(etapa, Entrada(DaEtapa(7m, "ESCOLHA_DO_AVALIADOR")), CancellationToken.None);
+        Result<List<BancaMontada<BancaDaEtapa>>> resultado = await Declaracao().DeclararAsync(etapa, Entrada(DaEtapa(7m, "ESCOLHA_DO_AVALIADOR")), CancellationToken.None);
 
         resultado.IsSuccess.Should().BeTrue();
         BancaDaEtapa banca = etapa.Bancas.Single();
@@ -83,7 +83,7 @@ public sealed class DistribuicaoDosCadastrosNasBancasDeclaradasTests
         await Declaracao().DeclararAsync(etapa, Entrada(DaEtapa(7m, "MANUAL")), CancellationToken.None);
         Guid id = etapa.Bancas.Single().Id;
 
-        Result resultado = await Declaracao().DeclararAsync(etapa, Entrada(DaEtapa(null, null) with { Id = id }), CancellationToken.None);
+        Result<List<BancaMontada<BancaDaEtapa>>> resultado = await Declaracao().DeclararAsync(etapa, Entrada(DaEtapa(null, null) with { Id = id }), CancellationToken.None);
 
         resultado.IsSuccess.Should().BeTrue();
         (etapa.Bancas.Single().Distribuicao.LimiteDeCadastrosPorAvaliador, etapa.Bancas.Single().Distribuicao.FormaDeAtribuicaoAosAvaliadores).Should().Be((null, null));
@@ -94,7 +94,7 @@ public sealed class DistribuicaoDosCadastrosNasBancasDeclaradasTests
     {
         BancaDaEtapaInput invalida = DaEtapa(-1m, "SORTEIO") with { ConsequenciaDaAusencia = "INVALIDA" };
 
-        Result resultado = await Declaracao().DeclararAsync(NovaEtapa(), Entrada(invalida), CancellationToken.None);
+        Result<List<BancaMontada<BancaDaEtapa>>> resultado = await Declaracao().DeclararAsync(NovaEtapa(), Entrada(invalida), CancellationToken.None);
 
         resultado.Errors.Select(static erro => (erro.Field, erro.Error.Code, erro.Error.Message)).Should().Equal(
             ("bancas[0].consequenciaDaAusencia", BancaErrorCodes.ConsequenciaDaAusenciaInvalida, "A consequência da ausência não é uma opção conhecida."),

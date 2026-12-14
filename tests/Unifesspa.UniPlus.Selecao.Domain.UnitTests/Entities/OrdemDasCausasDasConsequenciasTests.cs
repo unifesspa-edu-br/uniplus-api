@@ -104,7 +104,7 @@ public sealed class OrdemDasCausasDasConsequenciasTests
         ProcessoSeletivo processo = NovoProcessoComModalidade(modalidade);
         BancaRequerida banca = BancaRequerida.Criar(ChaveLocal.Criar("banca_merito").Value, TiposDeBancaCopiadosDeTeste.Avaliadora(), [], BancasDeTeste.Regra(), consequenciaDaAusencia: consequencia);
         processo.RemoverFormulario(PapelDoFormularioDeTeste.Inscricao).IsSuccess.Should().BeTrue();
-        Result definido = processo.DefinirCronogramaFases([ProcessoConformeFactory.FaseConforme(bancas: [BancasDeTeste.DaHomologacaoDasInscricoesDaFase(), banca])], []);
+        Result definido = processo.DefinirCronogramaFases([ProcessoConformeFactory.FaseConforme(bancas: [BancasDeTeste.DaHomologacaoDasInscricoesDaFase(), banca])], [], new([]));
         definido.IsSuccess.Should().BeTrue(definido.Error?.Message);
         FormularioDeTeste.GarantirFormularioDeInscricaoPropria(processo);
         return processo;

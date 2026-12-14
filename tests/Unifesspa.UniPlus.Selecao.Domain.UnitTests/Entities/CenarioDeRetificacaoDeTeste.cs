@@ -54,7 +54,7 @@ internal static class CenarioDeRetificacaoDeTeste
     internal static ProcessoSeletivo ProcessoComFases(FaseCronograma inscricao, FaseCronograma habilitacao, FaseCronograma matricula)
     {
         ProcessoSeletivo processo = ProcessoConformeFactory.Criar(fase: inscricao);
-        Result cronograma = processo.DefinirCronogramaFases([inscricao, habilitacao, matricula], []);
+        Result cronograma = processo.DefinirCronogramaFases([inscricao, habilitacao, matricula], [], new([]));
         cronograma.IsSuccess.Should().BeTrue(cronograma.Error?.Message);
         return processo;
     }

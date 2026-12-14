@@ -40,9 +40,9 @@ public sealed class EtapaDeclaraFaseDoCronogramaTests
     {
         ProcessoSeletivo processo = Processo();
         FaseCronograma habilitacao = Fase(1, "HABILITACAO");
-        processo.DefinirCronogramaFases([habilitacao], []).IsSuccess.Should().BeTrue();
+        processo.DefinirCronogramaFases([habilitacao], [], new([])).IsSuccess.Should().BeTrue();
 
-        processo.DefinirEtapas([Etapa("Envio dos documentos pessoais", "HABILITACAO")]).IsSuccess.Should().BeTrue();
+        processo.DefinirEtapas([Etapa("Envio dos documentos pessoais", "HABILITACAO")], new([])).IsSuccess.Should().BeTrue();
 
         // A relação tem uma representação só, o código: a etapa aparece sob a fase que declarou, e não sob nenhuma outra.
         processo.EtapasDaFase("HABILITACAO").Should().ContainSingle()
@@ -54,11 +54,11 @@ public sealed class EtapaDeclaraFaseDoCronogramaTests
     public void EtapaComFaseAusente_Recusada()
     {
         ProcessoSeletivo processo = Processo();
-        processo.DefinirCronogramaFases([Fase(1, "INSCRICAO")], [])
+        processo.DefinirCronogramaFases([Fase(1, "INSCRICAO")], [], new([]))
             .IsSuccess.Should().BeTrue();
 
         Result resultado = processo.DefinirEtapas(
-            [Etapa("Envio dos documentos pessoais", "HABILITACAO")]);
+            [Etapa("Envio dos documentos pessoais", "HABILITACAO")], new([]));
 
         resultado.IsFailure.Should().BeTrue();
         resultado.Error!.Code.Should().Be("ProcessoSeletivo.EtapaSemFaseNoCronograma");
@@ -71,9 +71,9 @@ public sealed class EtapaDeclaraFaseDoCronogramaTests
     public void DefinirEtapas_CodigoDeFaseInexato_Recusa(string codigo)
     {
         ProcessoSeletivo processo = Processo();
-        processo.DefinirCronogramaFases([Fase(1, "INSCRICAO")], []).IsSuccess.Should().BeTrue();
+        processo.DefinirCronogramaFases([Fase(1, "INSCRICAO")], [], new([])).IsSuccess.Should().BeTrue();
 
-        Result resultado = processo.DefinirEtapas([Etapa("Prova", codigo)]);
+        Result resultado = processo.DefinirEtapas([Etapa("Prova", codigo)], new([]));
 
         resultado.Error!.Code.Should().Be("ProcessoSeletivo.EtapaSemFaseNoCronograma");
         resultado.Error.Message.Should().NotContain(codigo);
@@ -83,10 +83,10 @@ public sealed class EtapaDeclaraFaseDoCronogramaTests
     public void FaseNaoAgrupadora_AceitaVariasEtapas()
     {
         ProcessoSeletivo processo = Processo();
-        processo.DefinirCronogramaFases([Fase(1, "HABILITACAO")], []).IsSuccess.Should().BeTrue();
+        processo.DefinirCronogramaFases([Fase(1, "HABILITACAO")], [], new([])).IsSuccess.Should().BeTrue();
 
         Result resultado = processo.DefinirEtapas(
-            [Etapa("Preenchimento do cadastro acadêmico", "HABILITACAO"), Etapa("Envio dos documentos pessoais", "HABILITACAO", 2), Etapa("Envio dos comprovantes da cota de renda", "HABILITACAO", 3)]);
+            [Etapa("Preenchimento do cadastro acadêmico", "HABILITACAO"), Etapa("Envio dos documentos pessoais", "HABILITACAO", 2), Etapa("Envio dos comprovantes da cota de renda", "HABILITACAO", 3)], new([]));
 
         resultado.IsSuccess.Should().BeTrue();
         processo.EtapasDaFase("HABILITACAO").Should().HaveCount(3);
@@ -98,11 +98,11 @@ public sealed class EtapaDeclaraFaseDoCronogramaTests
     {
         ProcessoSeletivo processo = Processo();
         processo.DefinirCronogramaFases(
-            [Fase(1, "AVALIACAO"), Fase(2, "HABILITACAO")], [])
+            [Fase(1, "AVALIACAO"), Fase(2, "HABILITACAO")], [], new([]))
             .IsSuccess.Should().BeTrue();
 
         processo.DefinirEtapas(
-            [Etapa("Prova objetiva", "AVALIACAO"), Etapa("Envio dos documentos pessoais", "HABILITACAO", 2)]).IsSuccess.Should().BeTrue();
+            [Etapa("Prova objetiva", "AVALIACAO"), Etapa("Envio dos documentos pessoais", "HABILITACAO", 2)], new([])).IsSuccess.Should().BeTrue();
 
         processo.EtapasDaFase("AVALIACAO").Single().Nome.Should().Be("Prova objetiva");
         processo.EtapasDaFase("HABILITACAO").Single().Nome.Should().Be("Envio dos documentos pessoais");
@@ -117,11 +117,11 @@ public sealed class EtapaDeclaraFaseDoCronogramaTests
         // A ordem que o vínculo impõe: a fase entra primeiro, e só então a etapa pode
         // declará-la. É por isso que a guarda eager de "agrupadora sem etapa" saiu da
         // gravação do cronograma — ali ela fecharia um ciclo sem ordem possível.
-        processo.DefinirCronogramaFases([avaliacao], [])
+        processo.DefinirCronogramaFases([avaliacao], [], new([]))
             .IsSuccess.Should().BeTrue();
 
         Result resultado = processo.DefinirEtapas(
-            [Etapa("Prova objetiva", "AVALIACAO")]);
+            [Etapa("Prova objetiva", "AVALIACAO")], new([]));
 
         resultado.IsSuccess.Should().BeTrue();
         processo.EtapasDaFase("AVALIACAO").Should().HaveCount(1);
@@ -131,11 +131,11 @@ public sealed class EtapaDeclaraFaseDoCronogramaTests
     public void EtapaSemFaseDeclarada_ContinuaAceita()
     {
         ProcessoSeletivo processo = Processo();
-        processo.DefinirCronogramaFases([Fase(1, "AVALIACAO")], [])
+        processo.DefinirCronogramaFases([Fase(1, "AVALIACAO")], [], new([]))
             .IsSuccess.Should().BeTrue();
 
         Result resultado = processo.DefinirEtapas(
-            [Etapa("Prova objetiva", faseCodigo: null)]);
+            [Etapa("Prova objetiva", faseCodigo: null)], new([]));
 
         resultado.IsSuccess.Should().BeTrue();
 

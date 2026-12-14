@@ -35,7 +35,7 @@ public sealed class ConformidadeEscalaDasEtapasTests
     private static ProcessoSeletivo ProcessoCom(params EtapaProcesso[] etapas)
     {
         ProcessoSeletivo processo = ProcessoConformeFactory.Criar();
-        processo.DefinirEtapas(etapas).IsSuccess.Should().BeTrue();
+        processo.DefinirEtapas(etapas, new([])).IsSuccess.Should().BeTrue();
         return processo;
     }
 
@@ -70,7 +70,7 @@ public sealed class ConformidadeEscalaDasEtapasTests
     {
         ProcessoSeletivo processo = ProcessoConformeFactory.Criar();
         processo.DefinirClassificacao(ClassificacaoDoEnem()).IsSuccess.Should().BeTrue();
-        processo.DefinirEtapas([EtapaDaMedia(), enem]).IsSuccess.Should().BeTrue();
+        processo.DefinirEtapas([EtapaDaMedia(), enem], new([])).IsSuccess.Should().BeTrue();
         return processo;
     }
 
@@ -153,7 +153,7 @@ public sealed class ConformidadeEscalaDasEtapasTests
             new IdentificacaoDaEtapa(Nome: "Prova", Carater: CaraterEtapa.Classificatoria, TipoEtapa: Tipo(), Ordem: 1, FaseCodigo: null),
             new DeclaracaoDaAvaliacaoDaEtapa(Peso: 1m, NotaMinima: null, NotaMaxima: null, PassoDoLancamento: null, FormaDeAvaliacao: FormaDeAvaliacao.Objetiva, RegraConsolidacao: null, EscalaDeAtendimento: null)).Value!;
 
-        processo.DefinirEtapas([etapaSemFaseDeclarada]).IsSuccess.Should().BeTrue();
+        processo.DefinirEtapas([etapaSemFaseDeclarada], new([])).IsSuccess.Should().BeTrue();
     }
 
     [Fact(DisplayName = "Etapa sem nota com nota máxima ou com passo recusa a publicação; sem escala publica")]

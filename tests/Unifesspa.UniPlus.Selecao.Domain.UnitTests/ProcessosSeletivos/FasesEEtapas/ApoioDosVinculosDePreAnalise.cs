@@ -55,7 +55,7 @@ internal static class ApoioDosVinculosDePreAnalise
     internal static ProcessoSeletivo Processo(IReadOnlyList<string?> produtorasDosFormularios, params EtapaProcesso[] etapas)
     {
         ProcessoSeletivo processo = ProcessoConformeFactory.Criar();
-        processo.DefinirEtapas([.. etapas, EtapaQueComponeANota]).IsSuccess.Should().BeTrue();
+        processo.DefinirEtapas([.. etapas, EtapaQueComponeANota], new([])).IsSuccess.Should().BeTrue();
         for (int posicao = 0; posicao < produtorasDosFormularios.Count; posicao++)
         {
             DefinirFormulario(processo, $"FORM_{posicao}", produtorasDosFormularios[posicao]);

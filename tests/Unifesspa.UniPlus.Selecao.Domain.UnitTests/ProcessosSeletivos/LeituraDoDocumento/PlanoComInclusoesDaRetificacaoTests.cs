@@ -5,6 +5,7 @@ using AwesomeAssertions;
 using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Conformidade;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Bancas;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.FasesEEtapas;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.LeituraDoDocumento;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Retificacao;
@@ -61,22 +62,22 @@ public sealed class PlanoComInclusoesDaRetificacaoTests
         BancaDaEtapa existente = Unifesspa.UniPlus.Selecao.Domain.Entities.BancaDaEtapa.Criar(ChaveLocal.Criar("existente").Value, tipo);
         etapa.DefinirBancas([existente]);
         BancaDaEtapa nova = Unifesspa.UniPlus.Selecao.Domain.Entities.BancaDaEtapa.Criar(ChaveLocal.Criar("nova").Value, tipo);
-        BancasIncluidasLidas bancas = new(new Dictionary<string, IReadOnlyList<(BancaRequerida, int)>>(),
-            new Dictionary<string, IReadOnlyList<(BancaDaEtapa, int)>> { [etapa.Chave.Valor] = [(nova, 0)] }, OrigemNoDocumento.Identidade);
+        BancasIncluidasLidas bancas = new(new Dictionary<string, IReadOnlyList<(BancaRequerida, int, ConferenciaDaBancaDeclarada)>>(),
+            new Dictionary<string, IReadOnlyList<(BancaDaEtapa, int, ConferenciaDaBancaDeclarada)>> { [etapa.Chave.Valor] = [(nova, 0, new(nova.Chave, null, []))] }, OrigemNoDocumento.Identidade);
         InclusoesLidas inclusoes = new([], [], OrigemNoDocumento.Identidade) { BancasIncluidas = bancas };
         processo.AplicarDocumentoDaRetificacao(new(new([], []), null, inclusoes)).IsSuccess.Should().BeTrue();
         etapa.Bancas.Select(b => (b.Id, b.PosicaoNoTipo)).Should().Equal((existente.Id, 1), (nova.Id, 2));
     }
 
     private static BancasIncluidasLidas BancasPara(string fase) => new(
-        new Dictionary<string, IReadOnlyList<(BancaRequerida, int)>>
+        new Dictionary<string, IReadOnlyList<(BancaRequerida, int, ConferenciaDaBancaDeclarada)>>
         {
             [fase] =
-            [(Banca("recurso", TipoDeBanca.AnaliseDeRecursos), 4), (Banca("hetero1", TipoDeBanca.Heteroidentificacao), 3),
-             (Banca("hetero2", TipoDeBanca.Heteroidentificacao), 2), (Banca("bio1", TipoDeBanca.AvaliacaoBiopsicossocial), 1),
-             (Banca("bio2", TipoDeBanca.AvaliacaoBiopsicossocial), 0)]
+            [(Banca("recurso", TipoDeBanca.AnaliseDeRecursos), 4, new(ChaveLocal.Criar("recurso").Value, null, [])), (Banca("hetero1", TipoDeBanca.Heteroidentificacao), 3, new(ChaveLocal.Criar("hetero1").Value, null, [])),
+             (Banca("hetero2", TipoDeBanca.Heteroidentificacao), 2, new(ChaveLocal.Criar("hetero2").Value, null, [])), (Banca("bio1", TipoDeBanca.AvaliacaoBiopsicossocial), 1, new(ChaveLocal.Criar("bio1").Value, null, [])),
+             (Banca("bio2", TipoDeBanca.AvaliacaoBiopsicossocial), 0, new(ChaveLocal.Criar("bio2").Value, null, []))]
         },
-        new Dictionary<string, IReadOnlyList<(BancaDaEtapa, int)>>(), OrigemNoDocumento.Identidade);
+        new Dictionary<string, IReadOnlyList<(BancaDaEtapa, int, ConferenciaDaBancaDeclarada)>>(), OrigemNoDocumento.Identidade);
 
     private static BancaRequerida Banca(string chave, TipoDeBanca tipo) => BancaRequerida.Criar(
         ChaveLocal.Criar(chave).Value, TiposDeBancaCopiadosDeTeste.De(tipo), [],

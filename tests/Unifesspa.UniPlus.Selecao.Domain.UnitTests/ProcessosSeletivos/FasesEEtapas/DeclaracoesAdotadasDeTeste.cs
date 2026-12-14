@@ -2,6 +2,7 @@ namespace Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.FasesEEt
 
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Bancas;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Cronograma;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Etapas;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.FasesEEtapas;
@@ -46,8 +47,8 @@ internal static class DeclaracoesAdotadasDeTeste
 
         return new ConfiguracaoDeclarada(
             raiz.Identidade,
-            new CronogramaDeclarado(raiz.Cronograma.Localidade, raiz.Cronograma.AlgoritmoContagemPrazo, fases),
-            new AvaliacaoDeclarada(etapas, raiz.Avaliacao.CriteriosDesempate, raiz.Avaliacao.Classificacao),
+            CronogramaLido(raiz.Cronograma, fases),
+            AvaliacaoLida(raiz.Avaliacao, etapas),
             raiz.Vagas,
             raiz.Exigencias,
             raiz.Coleta,
@@ -56,4 +57,18 @@ internal static class DeclaracoesAdotadasDeTeste
             Origem = origem,
         };
     }
+    private static CronogramaDeclarado CronogramaLido(CronogramaDeclarado anterior, IReadOnlyList<FaseCronograma> fases) =>
+        new(anterior.Localidade, anterior.AlgoritmoContagemPrazo, fases)
+        {
+            ConferenciasDasBancas = new(fases.SelectMany(static parte => parte.BancasRequeridas).Select(static banca => new ConferenciaDaBancaDeclarada(
+            banca.Chave, null, []))),
+        };
+
+    private static AvaliacaoDeclarada AvaliacaoLida(AvaliacaoDeclarada anterior, IReadOnlyList<EtapaProcesso> etapas) =>
+        new(etapas, anterior.CriteriosDesempate, anterior.Classificacao)
+        {
+            ConferenciasDasBancas = new(etapas.SelectMany(static parte => parte.Bancas).Select(static banca => new ConferenciaDaBancaDeclarada(
+            banca.Chave, null, []))),
+        };
+
 }

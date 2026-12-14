@@ -161,7 +161,7 @@ public sealed class CronogramaComRegraDeHomologacaoTests
     // O envelope é lido dos bytes canônicos, nunca da árvore em memória: é o que o codec faz.
     private static JsonObject SacarFase(FaseCronograma fase) => JsonNode.Parse(Bytes(fase))!.AsObject();
 
-    private static byte[] Bytes(FaseCronograma fase) => PerfilCanonicoV1.Instancia.Serializar(SerializacaoDoCronograma.SerializarFase(fase));
+    private static byte[] Bytes(FaseCronograma fase) => PerfilCanonicoV1.Instancia.Serializar(ApoioDasIdentidadesDasBancasNoEnvelope.SerializarFase(fase));
 
     private static FaseCronograma LerFase(JsonObject item)
     {

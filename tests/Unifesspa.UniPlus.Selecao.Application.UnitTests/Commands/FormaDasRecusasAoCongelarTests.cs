@@ -160,20 +160,11 @@ public sealed class FormaDasRecusasAoCongelarTests
     }
 
     // A banca de heteroidentificação chega antes da de análise documental e fica depois dela na ordem canônica; nenhuma declara a regra de deliberação.
-    private static EtapaProcesso EtapaComBancasSemRegra(ProcessoSeletivo processo)
-    {
-        EtapaProcesso etapa = EtapaQuePublicaPreliminarSemDefinitivo(processo);
-        etapa.DefinirBancas(
-        [
-            BancaDaEtapa.Criar(ChaveLocal.Criar("banca").Value, TiposDeBancaCopiadosDeTeste.De(TipoDeBanca.Heteroidentificacao, Guid.CreateVersion7())),
-            BancaDaEtapa.Criar(ChaveLocal.Criar("banca").Value, TiposDeBancaCopiadosDeTeste.De(TipoDeBanca.AnaliseDocumental, Guid.CreateVersion7())),
-        ]);
-
-        return etapa;
-    }
+    private static EtapaProcesso EtapaComBancasSemRegra(ProcessoSeletivo processo) =>
+        EtapaQuePublicaPreliminarSemDefinitivo(processo, comBancas: true);
 
     // O conjunto de etapas recusa o preliminar sem definitivo ao ser gravado; o estado violado chega pelo produto declarado depois.
-    private static EtapaProcesso EtapaQuePublicaPreliminarSemDefinitivo(ProcessoSeletivo processo)
+    private static EtapaProcesso EtapaQuePublicaPreliminarSemDefinitivo(ProcessoSeletivo processo, bool comBancas = false)
     {
         EtapaProcesso etapa = EtapaProcesso.Criar(Unifesspa.UniPlus.Selecao.Domain.ValueObjects.ChaveLocal.Criar("etapa").Value!,
             new IdentificacaoDaEtapa(
@@ -182,7 +173,8 @@ public sealed class FormaDasRecusasAoCongelarTests
                 Ordem: 1, FaseCodigo: null),
             new DeclaracaoDaAvaliacaoDaEtapa(
                 Peso: 3m, NotaMinima: null, NotaMaxima: 10m, PassoDoLancamento: null, FormaDeAvaliacao: FormaDeAvaliacao.Objetiva, RegraConsolidacao: null, EscalaDeAtendimento: null)).Value!;
-        processo.DefinirEtapas([etapa]).IsSuccess.Should().BeTrue();
+        if (comBancas) ApoioDaProjecaoDasBancas.DeclararBancasSemRegra(etapa);
+        processo.DefinirEtapas([etapa], new([])).IsSuccess.Should().BeTrue();
         etapa.DefinirProdutos([ProdutoDaEtapa.Criar("RESULTADO_PROVA", PapelDaPublicacaoPrevista.Preliminar)]).IsSuccess.Should().BeTrue();
 
         return etapa;

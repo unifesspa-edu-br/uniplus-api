@@ -100,7 +100,7 @@ public sealed class NiveisDeAtendimentoPersistenciaTests(ProcessoSeletivoDbFixtu
         await using UniPlusDbContext contexto = fixture.CreateDbContext();
         ProcessoSeletivo processo = EtapaDeAtendimentoBuilder.CriarProcesso([new("Completo", 1m)], [new(null, "Item", 10m)]);
         FaseCronograma fase = FaseCronogramaBuilder.Criar();
-        processo.DefinirCronogramaFases([fase], []).IsSuccess.Should().BeTrue();
+        processo.DefinirCronogramaFases([fase], [], new([])).IsSuccess.Should().BeTrue();
         contexto.Set<ProcessoSeletivo>().Add(processo);
         await contexto.SaveChangesAsync();
         return fase.Id;

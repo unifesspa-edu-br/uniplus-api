@@ -16,8 +16,8 @@ internal static class ConfiguracaoPublicavelBuilder
         ProcessoSeletivo processo = ProcessoSeletivo.Criar(
             nome, identidade.TipoProcesso, identidade.OrigemCandidatos, original.UnidadeAdministradoraOrigemId,
             identidade.UnidadeAdministradora, original.Localidade!, identidade.IdentificadorLegivel);
-        processo.DefinirEtapas([.. original.Etapas]).IsSuccess.Should().BeTrue();
-        processo.DefinirCronogramaFases([.. original.CronogramaFases], []).IsSuccess.Should().BeTrue();
+        processo.DefinirEtapas([.. original.Etapas], new([])).IsSuccess.Should().BeTrue();
+        processo.DefinirCronogramaFases([.. original.CronogramaFases], [], new([])).IsSuccess.Should().BeTrue();
         processo.DefinirAtendimentoEspecializado(original.AtendimentoEspecializado!).IsSuccess.Should().BeTrue();
         processo.DefinirDistribuicaoVagas([.. original.DistribuicaoVagas], DadosDeModalidadeDeTeste.DoCatalogo).IsSuccess.Should().BeTrue();
         processo.DefinirClassificacao(original.Classificacao!).IsSuccess.Should().BeTrue();

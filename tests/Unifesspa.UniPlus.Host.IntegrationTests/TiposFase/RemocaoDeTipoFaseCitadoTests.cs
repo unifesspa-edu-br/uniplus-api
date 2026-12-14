@@ -81,6 +81,6 @@ public sealed class RemocaoDeTipoFaseCitadoTests(MonolitoPostgresFixture fixture
             OrigensDoTipoDeFaseDeTeste.Da(TipoId, "INSCRICAO", OrigemDataFase.NaExecucao, false, false, true, false),
             new DecisoesDeCronogramaDaFase(1, null, null, new UnidadeResponsavelSnapshot(Guid.NewGuid(), "CEPS", "CEPS", "Centro")),
             new PublicacoesDaFase([], null), []).Value!;
-        processo.DefinirCronogramaFases([fase], []).IsSuccess.Should().BeTrue();
+        processo.DefinirCronogramaFases([fase], [], new([])).IsSuccess.Should().BeTrue();
     }
 }

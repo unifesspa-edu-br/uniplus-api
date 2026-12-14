@@ -29,7 +29,7 @@ public sealed class ChamadasSemFormularioObrigatorioNaConferenciaTests
             .. Enumerable.Range(0, quantidade).Select(static indice =>
                 FaseOrganizadaEmChamadasDeTeste.Criar(2 + indice, indice == 0 ? "HABILITACAO" : "AVALIACAO", $"chamadas{indice}")),
         ];
-        processo.DefinirCronogramaFases([.. processo.CronogramaFases, .. novas], []).IsSuccess.Should().BeTrue();
+        processo.DefinirCronogramaFases([.. processo.CronogramaFases, .. novas], [], new([])).IsSuccess.Should().BeTrue();
         return processo;
     }
 
@@ -89,7 +89,7 @@ public sealed class ChamadasSemFormularioObrigatorioNaConferenciaTests
         processo.DefinirTaxaInscricao(ConfiguracaoTaxaInscricao.Criar(cobra: true, valor: 100m, fundamentosCodigos: ["CARENCIA_SOCIOECONOMICA"]).Value!)
             .IsSuccess.Should().BeTrue();
         processo.DefinirCronogramaFases(
-            [.. processo.CronogramaFases, FaseOrganizadaEmChamadasDeTeste.Criar(2, "HABILITACAO", "chamadas0")], []).IsSuccess.Should().BeTrue();
+            [.. processo.CronogramaFases, FaseOrganizadaEmChamadasDeTeste.Criar(2, "HABILITACAO", "chamadas0")], [], new([])).IsSuccess.Should().BeTrue();
 
         return processo;
     }

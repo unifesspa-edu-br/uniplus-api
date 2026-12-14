@@ -1,6 +1,7 @@
 namespace Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.LeituraDoDocumento;
 
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.FasesEEtapas;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Bancas;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 /// <summary>
@@ -20,7 +21,10 @@ public sealed record IdentificacaoECronogramaLidos(IdentidadeDoProcessoDeclarada
 
         return new(
             identificacao.Identidade,
-            new CronogramaDeclarado(identificacao.Localidade, identificacao.AlgoritmoDeContagem, fases.Fases),
+            new CronogramaDeclarado(identificacao.Localidade, identificacao.AlgoritmoDeContagem, fases.Fases)
+            {
+                ConferenciasDasBancas = fases.ConferenciasDasBancas,
+            },
             OrigemNoDocumento.Reunir([OrigemNoDocumento.SoComPartesRecusadas(identificacao.PartesRecusadas), fases.Origem]));
     }
 }

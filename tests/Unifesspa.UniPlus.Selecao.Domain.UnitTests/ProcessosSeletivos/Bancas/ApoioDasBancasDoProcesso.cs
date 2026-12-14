@@ -61,7 +61,7 @@ internal static class ApoioDasBancasDoProcesso
     internal static ProcessoSeletivo ProcessoComEtapas(IReadOnlyList<BancaRequerida>? bancasDaFase, params EtapaProcesso[] etapas)
     {
         ProcessoSeletivo processo = ProcessoConformeFactory.Criar(fase: ProcessoConformeFactory.FaseConforme(bancas: [BancasDeTeste.DaHomologacaoDasInscricoesDaFase(), .. bancasDaFase ?? []]));
-        processo.DefinirEtapas(etapas).IsSuccess.Should().BeTrue();
+        processo.DefinirEtapas(etapas, new([])).IsSuccess.Should().BeTrue();
         ApoioConformidadePublicabilidadeEstrutural.DeclararFormularioDoRecurso(processo, processo.CronogramaFases.Single());
         return processo;
     }
@@ -84,7 +84,9 @@ internal static class ApoioDasBancasDoProcesso
             .FirstOrDefault();
 
     internal static IEnumerable<string> CodigosDaConferencia(ProcessoSeletivo processo, CorretoresDasEtapas corretores) =>
-        ConfiguracaoAptaACongelar.Conferir(processo.Id, processo.Declaracao(), CadastrosDeTeste.Com(corretores: corretores, motivosEscolhidos: MotivosDeDecisaoDoProcessoDeTeste.Cobrindo(processo)).ComRegrasDo(processo)).Errors
+        ConfiguracaoAptaACongelar.Conferir(processo.Id, ProcessoSeletivo.NascerDoDocumentoDoRascunho(
+            processo.Id, processo.UnidadeAdministradoraOrigemId, processo.Declaracao()).Declaracao(),
+            CadastrosDeTeste.Com(corretores: corretores, motivosEscolhidos: MotivosDeDecisaoDoProcessoDeTeste.Cobrindo(processo)).ComRegrasDo(processo)).Errors
             .Where(static causa => causa.Error.Code != "ProcessoSeletivo.ConformidadeInsuficiente"
                 && causa.Field?.StartsWith("identificacao", StringComparison.Ordinal) != true)
             .Select(static causa => causa.Error.Code);

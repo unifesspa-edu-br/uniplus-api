@@ -31,7 +31,7 @@ public sealed class ConformidadeAvaliacaoDasEtapasTests
     private static ProcessoSeletivo ProcessoCom(params EtapaProcesso[] etapas)
     {
         ProcessoSeletivo processo = ProcessoConformeFactory.Criar();
-        processo.DefinirEtapas(etapas).IsSuccess.Should().BeTrue();
+        processo.DefinirEtapas(etapas, new([])).IsSuccess.Should().BeTrue();
         return processo;
     }
 

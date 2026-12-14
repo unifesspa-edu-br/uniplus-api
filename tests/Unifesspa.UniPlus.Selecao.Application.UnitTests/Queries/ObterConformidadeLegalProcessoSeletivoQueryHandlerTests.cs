@@ -213,7 +213,7 @@ public sealed class ObterConformidadeLegalProcessoSeletivoQueryHandlerTests
         // janela é estado válido de cadastro, e a divergência apareceria exatamente aí.
         ProcessoSeletivo processo = ProcessoBase();
         FaseCronograma meiaJanela = FaseDeInscricaoComJanelaParcial(temInicio, temFim);
-        processo.DefinirCronogramaFases([meiaJanela], [])
+        processo.DefinirCronogramaFases([meiaJanela], [], new([]))
             .IsSuccess.Should().BeTrue();
 
         Result<ConformidadeLegalProcessoSeletivoDto> resultadoDaConsulta = await ConsultarAsync(processo);
@@ -238,7 +238,7 @@ public sealed class ObterConformidadeLegalProcessoSeletivoQueryHandlerTests
         // para a tela apontar o cronograma em vez de mandar tentar de novo.
         ProcessoSeletivo processo = ProcessoBase();
         FaseCronograma faseSemJanela = FaseDeInscricaoNaOrdem1();
-        processo.DefinirCronogramaFases([faseSemJanela], [])
+        processo.DefinirCronogramaFases([faseSemJanela], [], new([]))
             .IsSuccess.Should().BeTrue();
 
         Result<ConformidadeLegalProcessoSeletivoDto> resultadoDaConsulta = await ConsultarAsync(processo);

@@ -1,5 +1,7 @@
 namespace Unifesspa.UniPlus.Selecao.Application.UnitTests.Commands;
 
+using Unifesspa.UniPlus.Selecao.Application.UnitTests.TestSupport;
+
 using AwesomeAssertions;
 
 using NSubstitute;
@@ -71,7 +73,7 @@ public sealed class FormaDeAberturaDoRecursoDaEtapaTests
         Result resultado = await Gravar(processo, RepositorioDe(processo), Etapa(Codigo));
 
         resultado.IsSuccess.Should().BeTrue(resultado.Error?.Message);
-        CodigoComRotulo<FormaDeAberturaDoRecurso> forma = ProjecaoDaEtapaDoProcesso.ProjetarEtapa(processo.Etapas.Single()).Publicacoes.Recursos.Single().Parametros.FormaDeAberturaDoRecurso!;
+        CodigoComRotulo<FormaDeAberturaDoRecurso> forma = ApoioDaProjecaoDasBancas.ProjetarEtapa(processo.Etapas.Single()).Publicacoes.Recursos.Single().Parametros.FormaDeAberturaDoRecurso!;
         (forma.Codigo, forma.Rotulo).Should().Be((Codigo, "Resultado preliminar consolidado"));
     }
 
@@ -82,7 +84,7 @@ public sealed class FormaDeAberturaDoRecursoDaEtapaTests
         IProcessoSeletivoRepository repository = RepositorioDe(processo);
         (await Gravar(processo, repository, Etapa(Codigo))).IsSuccess.Should().BeTrue();
         EtapaProcesso etapa = processo.Etapas.Single();
-        string devolvido = ProjecaoDaEtapaDoProcesso.ProjetarEtapa(etapa).Publicacoes.Recursos.Single().Parametros.FormaDeAberturaDoRecurso!.Codigo;
+        string devolvido = ApoioDaProjecaoDasBancas.ProjetarEtapa(etapa).Publicacoes.Recursos.Single().Parametros.FormaDeAberturaDoRecurso!.Codigo;
 
         Result resultado = await Gravar(processo, repository, Etapa(devolvido, id: etapa.Id));
 

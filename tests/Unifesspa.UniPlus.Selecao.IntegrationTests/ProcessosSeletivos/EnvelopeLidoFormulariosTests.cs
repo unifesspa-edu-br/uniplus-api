@@ -115,7 +115,7 @@ public sealed class EnvelopeLidoFormulariosTests
     private static void DefinirHabilitacao(ProcessoSeletivo processo)
     {
         FaseCronograma habilitacao = FaseDeHabilitacao(processo);
-        processo.DefinirCronogramaFases([.. processo.CronogramaFases, habilitacao], [])
+        processo.DefinirCronogramaFases([.. processo.CronogramaFases, habilitacao], [], new([]))
             .IsSuccess.Should().BeTrue();
         CodigoDoFormulario codigo = FormulariosDoProcessoDeTeste.Codigo(FormulariosDoProcessoDeTeste.Habilitacao);
         processo.DefinirFormulario(FormulariosDoProcessoDeTeste.Declarado(FormulariosDoProcessoDeTeste.Habilitacao, habilitacao.Id, obrigatorio: true), "Habilitação", FormulariosDoProcessoDeTeste.PaginasSemConjuntoBasico(), itensDaCriacao: null, new(null, null), FormularioDeTeste.CatalogoDeTeste)

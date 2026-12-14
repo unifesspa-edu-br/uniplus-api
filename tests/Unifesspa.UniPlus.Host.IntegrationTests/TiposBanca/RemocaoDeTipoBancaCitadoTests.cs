@@ -95,7 +95,7 @@ public sealed class RemocaoDeTipoBancaCitadoTests(MonolitoPostgresFixture fixtur
     {
         string identificador = $"ps-{Guid.NewGuid():N}";
         ProcessoSeletivo processo = ProcessoParaRemocaoDeCadastro.Criar(identificador);
-        processo.DefinirCronogramaFases([ProcessoParaRemocaoDeCadastro.FaseComBanca(id, tipo)], []).IsSuccess.Should().BeTrue();
+        processo.DefinirCronogramaFases([ProcessoParaRemocaoDeCadastro.FaseComBanca(id, tipo)], [], new([])).IsSuccess.Should().BeTrue();
         await using AsyncServiceScope escopo = fixture.Factory.Services.CreateAsyncScope();
         UniPlusDbContext banco = escopo.ServiceProvider.GetRequiredService<UniPlusDbContext>();
         banco.Add(processo);

@@ -26,27 +26,21 @@ public sealed class CompetenciasDasBancasPorModalidadeTests
 
     private static ModalidadeDaConvocacaoCopiada Copia(string codigo) => ModalidadeDaConvocacaoCopiada.Criar(codigo, Guid.CreateVersion7());
 
-    private static BancaDaEtapa Sem() => Criada(null);
+    private static (BancaDaEtapa Banca, string[]? Modalidades) Sem() => Criada(null);
 
-    private static BancaDaEtapa DaEtapa(params string[] modalidades) => Criada(modalidades);
+    private static (BancaDaEtapa Banca, string[]? Modalidades) DaEtapa(params string[] modalidades) => Criada(modalidades);
 
-    private static BancaDaEtapa Criada(string[]? modalidades)
-    {
-        BancaDaEtapa banca = BancaDaEtapa.Criar(
-            ChaveLocal.Criar("banca").Value,
+    private static (BancaDaEtapa Banca, string[]? Modalidades) Criada(string[]? modalidades) => (
+        BancaDaEtapa.Criar(
+            ChaveLocal.Criar($"banca_{Guid.NewGuid():N}").Value,
             TiposDeBancaCopiadosDeTeste.Com(TipoDeBanca.Heteroidentificacao, PapelDaBanca.AvaliaOMerito, exigeDuasOuMaisBancas: false),
-            BancasDeTeste.Regra());
-        if (modalidades is not null)
-        {
-            banca.DeclararModalidades([.. modalidades.Select(Copia)]);
-        }
+            BancasDeTeste.Regra()), modalidades);
 
-        return banca;
-    }
-
-    private static IReadOnlyList<FieldError> Conferir(params BancaDaEtapa[] bancas) =>
+    private static IReadOnlyList<FieldError> Conferir(params (BancaDaEtapa Banca, string[]? Modalidades)[] bancas) =>
         ConferenciaDasCompetenciasDasBancas.Conferir(
-            Fases(new ModeloDeFase("AVALIACAO", 1)), Etapas(EtapaNaFase("AVALIACAO") with { Bancas = bancas }), Oferecidas);
+            Fases(new ModeloDeFase("AVALIACAO", 1)), Etapas(EtapaNaFase("AVALIACAO") with { Bancas = [.. bancas.Select(static item => item.Banca)] }),
+            new([]), new(bancas.Select(static item => new ConferenciaDaBancaDeclarada(
+                item.Banca.Chave, item.Modalidades is null ? null : [.. item.Modalidades.Select(Copia)], []))), Oferecidas);
 
     [Fact(DisplayName = "Bancas sem nenhum filtro atendem o público inteiro e não geram causa")]
     public void SemFiltro_SemCausa() => Conferir(Sem(), Sem()).Should().BeEmpty();
@@ -101,4 +95,41 @@ public sealed class CompetenciasDasBancasPorModalidadeTests
 
         causas.Select(static causa => causa.Error.Code).Should().Equal(BancaErrorCodes.CompetenciasSobrepostas, BancaErrorCodes.ModalidadeSemAtendimento);
     }
+    [Fact(DisplayName = "A conferência recusa uma montagem sem a chave da banca")]
+    public void ChaveAusente_LancaExcecao()
+    {
+        BancaDaEtapa banca = Sem().Banca;
+        Action conferir = () => ConferenciaDasCompetenciasDasBancas.Conferir(
+            Fases(new ModeloDeFase("AVALIACAO", 1)), Etapas(EtapaNaFase("AVALIACAO") with { Bancas = [banca] }),
+            new([]), new([]), Oferecidas);
+
+        conferir.Should().Throw<KeyNotFoundException>();
+    }
+
+    [Fact(DisplayName = "A conferência usa as modalidades do índice em vez da declaração da banca")]
+    public void ModalidadesDoIndice_DeterminamCobertura()
+    {
+        BancaDaEtapa banca = DaEtapa("AC", "AC_PCD", "LI_EP").Banca;
+        ConferenciasDasBancasPorChave conferencias = new([new(banca.Chave, [], [])]);
+
+        IReadOnlyList<FieldError> causas = ConferenciaDasCompetenciasDasBancas.Conferir(
+            Fases(new ModeloDeFase("AVALIACAO", 1)), Etapas(EtapaNaFase("AVALIACAO") with { Bancas = [banca] }),
+            new([]), conferencias, Oferecidas);
+
+        causas.Select(static causa => causa.Error.Code).Should().Equal(Enumerable.Repeat(BancaErrorCodes.ModalidadeSemAtendimento, 3));
+    }
+
+    [Fact(DisplayName = "A chave repetida usa a primeira conferência sem recusa extra")]
+    public void ChaveRepetida_UsaPrimeiraConferencia()
+    {
+        BancaDaEtapa banca = Sem().Banca;
+        ConferenciasDasBancasPorChave conferencias = new([new(banca.Chave, null, []), new(banca.Chave, [], [])]);
+
+        IReadOnlyList<FieldError> causas = ConferenciaDasCompetenciasDasBancas.Conferir(
+            Fases(new ModeloDeFase("AVALIACAO", 1)), Etapas(EtapaNaFase("AVALIACAO") with { Bancas = [banca, banca] }),
+            new([]), conferencias, Oferecidas);
+
+        causas.Should().BeEmpty();
+    }
+
 }

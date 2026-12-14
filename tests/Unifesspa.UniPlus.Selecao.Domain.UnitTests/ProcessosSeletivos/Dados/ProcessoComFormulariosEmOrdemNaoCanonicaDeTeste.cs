@@ -33,7 +33,7 @@ internal sealed class ProcessoComFormulariosEmOrdemNaoCanonicaDeTeste
     internal static ProcessoComFormulariosEmOrdemNaoCanonicaDeTeste Criar()
     {
         ProcessoSeletivo processo = ProcessoConformeFactory.Criar(fase: ProcessoConformeFactory.FaseConforme(coletaSolicitacaoIsencao: true));
-        processo.DefinirCronogramaFases([.. processo.CronogramaFases, FaseOrganizadaEmChamadasDeTeste.Criar(2, "HABILITACAO", "chamadas")], [])
+        processo.DefinirCronogramaFases([.. processo.CronogramaFases, FaseOrganizadaEmChamadasDeTeste.Criar(2, "HABILITACAO", "chamadas")], [], new([]))
             .IsSuccess.Should().BeTrue();
         processo.DefinirItens([Item(DadoDaInscricao, 0)]).IsSuccess.Should().BeTrue();
         processo.DefinirItens([Item(DadoDaIsencao, 0)], PapelDoFormularioDeTeste.IsencaoTaxa).IsSuccess.Should().BeTrue();

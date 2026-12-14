@@ -155,7 +155,7 @@ public sealed class EtapaBancaPersistenciaTests(ProcessoSeletivoDbFixture fixtur
         ProcessoSeletivo processo = CenarioIdentidadeDasBancas.NovoProcesso(nome);
         EtapaProcesso etapa = CenarioIdentidadeDasBancas.NovaEtapaDeTitulos();
         etapa.DefinirBancas(bancas);
-        processo.DefinirEtapas([etapa]).IsSuccess.Should().BeTrue();
+        processo.DefinirEtapas([etapa], new([])).IsSuccess.Should().BeTrue();
         escrita.ProcessosSeletivos.Add(processo);
         await escrita.SaveChangesAsync();
         return (processo.Id, etapa.Id);
@@ -170,7 +170,7 @@ public sealed class EtapaBancaPersistenciaTests(ProcessoSeletivoDbFixture fixtur
             .Include(p => p.Etapas).ThenInclude(e => e.Bancas)
             .FirstAsync(p => p.Id == processoId);
         tracked.Etapas.Single(e => e.Id == etapaId).DefinirBancas(bancas);
-        tracked.DefinirEtapas([.. tracked.Etapas]).IsSuccess.Should().BeTrue();
+        tracked.DefinirEtapas([.. tracked.Etapas], new([])).IsSuccess.Should().BeTrue();
 
         Func<Task> gravar = async () => await regravacao.SaveChangesAsync();
 

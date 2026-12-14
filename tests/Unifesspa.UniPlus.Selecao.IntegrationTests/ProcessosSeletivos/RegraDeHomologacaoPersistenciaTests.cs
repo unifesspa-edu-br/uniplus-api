@@ -151,7 +151,7 @@ public sealed class RegraDeHomologacaoPersistenciaTests(ProcessoSeletivoDbFixtur
     {
         await using UniPlusDbContext escrita = fixture.CreateDbContext();
         ProcessoSeletivo processo = NovoProcesso();
-        processo.DefinirCronogramaFases([NovaFase(origemId, regra)], []).IsSuccess.Should().BeTrue();
+        processo.DefinirCronogramaFases([NovaFase(origemId, regra)], [], new([])).IsSuccess.Should().BeTrue();
         escrita.ProcessosSeletivos.Add(processo);
         await escrita.SaveChangesAsync();
         return (processo.Id, processo.CronogramaFases.Single().Id);
@@ -164,7 +164,7 @@ public sealed class RegraDeHomologacaoPersistenciaTests(ProcessoSeletivoDbFixtur
             .Include(p => p.CronogramaFases).ThenInclude(f => f.Produtos)
             .AsSplitQuery()
             .FirstAsync(p => p.Id == processoId);
-        processo.DefinirCronogramaFases([NovaFase(origemId, regra)], []).IsSuccess.Should().BeTrue();
+        processo.DefinirCronogramaFases([NovaFase(origemId, regra)], [], new([])).IsSuccess.Should().BeTrue();
         await db.SaveChangesAsync();
     }
 

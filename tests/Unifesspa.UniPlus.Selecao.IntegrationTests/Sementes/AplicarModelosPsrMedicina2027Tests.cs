@@ -339,7 +339,7 @@ public sealed partial class AplicarModelosPsrMedicina2027Tests
     // aplica ao formulário de habilitação, que o processo declara na fase de habilitação, fora da inscrição.
     private static void DefinirFaseDeInscricaoNoCronograma(ProcessoSeletivo processo)
     {
-        Result cronograma = processo.DefinirCronogramaFases([.. processo.CronogramaFases, FaseDeInscricao(), FaseDeHabilitacao()], []);
+        Result cronograma = processo.DefinirCronogramaFases([.. processo.CronogramaFases, FaseDeInscricao(), FaseDeHabilitacao()], [], new([]));
         cronograma.IsSuccess.Should().BeTrue(string.Join("; ", cronograma.Errors.Select(static e => e.Error.Code)) + cronograma.Error?.Message);
         MoverOFormularioDeInscricaoParaAFaseDeInscricao(processo);
         processo.DefinirFormularioSemConjuntoBasico(

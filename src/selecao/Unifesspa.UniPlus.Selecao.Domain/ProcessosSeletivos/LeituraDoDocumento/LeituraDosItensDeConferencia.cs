@@ -5,13 +5,13 @@ using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Bancas;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 /// <summary>
-/// Os itens de conferência que o documento declara numa banca, com as modalidades copiadas do cadastro que a leitura já trouxe.
-/// Sem itens, o valor é nulo; as recusas da chave, do texto e das modalidades de cada item ficam na parte da banca.
+/// Os itens de conferência que o documento declara numa banca.
+/// Sem itens, o valor é nulo; as recusas da chave, e do texto de cada item ficam na parte da banca.
 /// </summary>
 internal static class LeituraDosItensDeConferencia
 {
     internal static ValorLido<IReadOnlyList<ItemDeConferencia>?> Ler(
-        BancaNoDocumento banca, CadastrosCitadosNoDocumento cadastros, string lista, string citacao)
+        BancaNoDocumento banca, string lista)
     {
         if (banca.ItensDeConferencia is null)
         {
@@ -19,7 +19,7 @@ internal static class LeituraDosItensDeConferencia
         }
 
         Kernel.Results.Result<IReadOnlyList<ItemDeConferencia>> resolvidos = ItensDeConferenciaDaBanca.Resolver(
-            banca.ItensDeConferencia, cadastros.ModalidadeDaConvocacao, $"{lista}[{banca.PosicaoNoDocumento}]", citacao);
+            banca.ItensDeConferencia, $"{lista}[{banca.PosicaoNoDocumento}]");
 
         return new(
             resolvidos.Value,

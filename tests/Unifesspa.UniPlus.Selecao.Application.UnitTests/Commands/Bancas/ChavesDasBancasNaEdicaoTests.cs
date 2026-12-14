@@ -21,7 +21,7 @@ public sealed class ChavesDasBancasNaEdicaoTests
     [Fact]
     public void DasFases_ComBancaDaEtapa_ReservaAChaveDaEtapa()
     {
-        ProcessoSeletivo processo = ProcessoComCorrecaoIndependente.ComBancaDaFase(3);
+        ProcessoSeletivo processo = ProcessoComCorrecaoIndependente.ComBancaDaFase(3, bancaDaEtapaComChaveBanca: true);
         ChavesDasBancasDoProcesso chaves = ChavesDasBancasNaEdicao.DasFases(processo, []);
 
         chaves.Formar("BANCA").Valor.Should().Be("banca_2");

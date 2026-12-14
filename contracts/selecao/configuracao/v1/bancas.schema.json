@@ -182,15 +182,6 @@
           "type": "string",
           "minLength": 1,
           "maxLength": 500
-        },
-        "modalidadesDaConvocacao": {
-          "title": "Modalidades da convocação do item",
-          "description": "Códigos das modalidades da convocação a que o item se aplica, entre as que a própria banca atende. Ausente, o item vale para tudo o que a banca atende; lista vazia declara que não se aplica a nenhuma modalidade (diferente de omitir). Cada código existe uma única vez na lista. Na exportação, só o código aparece.",
-          "type": "array",
-          "items": {
-            "$ref": "comuns.schema.json#/$defs/codigoDeCadastro",
-            "maxLength": 60
-          }
         }
       }
     },

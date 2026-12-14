@@ -21,10 +21,10 @@ using Unifesspa.UniPlus.Regras.Enums;
 /// </summary>
 internal sealed class MontagemDasBancasDaFase(CadastrosDasFases cadastros, ChavesDasBancasDoProcesso chaves)
 {
-    public async Task<Result<List<BancaRequerida>>> MontarAsync(
+    public async Task<Result<List<BancaMontada<BancaRequerida>>>> MontarAsync(
         FaseCronogramaInput fase, int indice, IReadOnlyCollection<BancaRequerida> gravadas, CancellationToken cancellationToken)
     {
-        RecusasAcumuladas<BancaRequerida> bancas = new();
+        RecusasAcumuladas<BancaMontada<BancaRequerida>> bancas = new();
         for (int posicao = 0; posicao < fase.BancasRequeridas.Count; posicao++)
         {
             string campo = $"fases[{indice}].{FaseDeclarada.ListaDasBancasRequeridas}[{posicao}]";
@@ -34,7 +34,7 @@ internal sealed class MontagemDasBancasDaFase(CadastrosDasFases cadastros, Chave
         return bancas.Resultado();
     }
 
-    private async Task<Result<BancaRequerida>> BancaAsync(
+    private async Task<Result<BancaMontada<BancaRequerida>>> BancaAsync(
         IReadOnlyList<BancaRequeridaInput> declaradas, int posicao, IReadOnlyCollection<BancaRequerida> gravadas, string campo, CancellationToken cancellationToken)
     {
         BancaRequeridaInput declarada = declaradas[posicao];
@@ -42,11 +42,11 @@ internal sealed class MontagemDasBancasDaFase(CadastrosDasFases cadastros, Chave
         Result<List<CategoriaJulgada>> atendidos = await CandidatosAtendidosAsync(declarada, campo, cancellationToken).ConfigureAwait(false);
         string citacao = CitacaoDaBancaNaLista.De([.. declaradas.Select(static banca => banca.TipoBancaId)], posicao, tipo);
         (Result<RegraDeDeliberacao?> regra, ConsequenciaDoDescumprimento? consequencia, Result<SessaoELiberacaoDaBanca> declaracoes, FieldError[] independentes) = Independentes(declarada, tipo, campo, citacao);
-        CompetenciaDaBancaDeclarada modalidades = cadastros.ModalidadesDaConvocacao.ResolverCompetencia(declarada.ModalidadesDaConvocacao, declarada.ItensDeConferencia, campo, citacao);
+        Result<CompetenciaDaBancaDeclarada> modalidades = cadastros.ModalidadesDaConvocacao.ResolverCompetencia(declarada.ModalidadesDaConvocacao, declarada.ItensDeConferencia, campo, citacao);
         FieldError[] erros = [.. TipoNaoEncontrado(tipo, campo), .. atendidos.Errors, .. independentes, .. modalidades.Errors];
-        return tipo is null || erros.Length > 0
-            ? Result<BancaRequerida>.ValidationFailure(erros)
-            : Result<BancaRequerida>.Success(modalidades.AplicarEm(Nova(declarada, tipo, atendidos.Value!, (regra.Value, consequencia, declaracoes.Value!), gravadas, citacao)));
+        if (tipo is null || erros.Length > 0) return Result<BancaMontada<BancaRequerida>>.ValidationFailure(erros);
+        BancaRequerida banca = Nova(declarada, tipo, atendidos.Value!, (regra.Value, consequencia, declaracoes.Value!), gravadas, citacao);
+        return Result<BancaMontada<BancaRequerida>>.Success(new(banca, modalidades.Value!.ComChave(banca.Chave)));
     }
 
     private BancaRequerida Nova(

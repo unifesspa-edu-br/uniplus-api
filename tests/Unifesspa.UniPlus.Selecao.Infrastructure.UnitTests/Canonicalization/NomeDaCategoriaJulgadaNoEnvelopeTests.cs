@@ -16,7 +16,7 @@ public sealed class NomeDaCategoriaJulgadaNoEnvelopeTests
     [Fact]
     public void SerializarFase_NomeDecomposto_GravaEmNfcERestaura()
     {
-        JsonObject fase = SerializacaoDoCronograma.SerializarFase(FaseComCategoria());
+        JsonObject fase = ApoioDasIdentidadesDasBancasNoEnvelope.SerializarFase(FaseComCategoria());
         JsonObject banca = JsonNode.Parse(fase["bancasRequeridas"]![0]!.ToJsonString())!.AsObject();
         LeitorEnvelope leitor = new();
         List<CategoriaJulgada> categorias = LeituraDosPrazosDeRecurso.LerCandidatosAtendidos(leitor, banca, "banca");

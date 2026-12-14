@@ -2,6 +2,7 @@ namespace Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.LeituraDoDocumento
 
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Bancas;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.FasesEEtapas;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Recursos;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
@@ -41,7 +42,7 @@ internal sealed record DeclaracaoDaFaseLida(
 /// </summary>
 internal sealed record ItensAdotadosDaFase(
     IReadOnlyList<(ProdutoDaFase Item, int PosicaoNoDocumento)> Produtos,
-    IReadOnlyList<(BancaRequerida Item, int PosicaoNoDocumento)> Bancas,
+    IReadOnlyList<(BancaRequerida Item, int PosicaoNoDocumento, ConferenciaDaBancaDeclarada Conferencia)> Bancas,
     IReadOnlyList<(ProcedimentoDeRecursoDeclarado Item, int PosicaoNoDocumento)> Procedimentos,
     IReadOnlyList<ProcedimentoDeRecursoInformado>? ProcedimentosInformados)
 {
@@ -71,7 +72,10 @@ internal sealed record FasesLidas(
     IReadOnlyDictionary<string, string> CodigoPelaChave,
     IReadOnlyDictionary<string, Guid> IdPelaChave,
     IReadOnlySet<string> ChavesRecusadas,
-    OrigemNoDocumento Origem);
+    OrigemNoDocumento Origem)
+{
+    internal ConferenciasDasBancasPorChave ConferenciasDasBancas { get; init; } = new([]);
+}
 
 /// <summary>A identidade declarada, a localidade e a convenção de contagem, que ficam no cronograma, e as partes recusadas da identificação.</summary>
 internal sealed record IdentificacaoLida(

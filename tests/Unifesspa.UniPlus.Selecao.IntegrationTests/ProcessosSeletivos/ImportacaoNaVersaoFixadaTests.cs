@@ -66,7 +66,7 @@ public sealed class ImportacaoNaVersaoFixadaTests(ProcessoSeletivoDbFixture fixt
     {
         ProcessoSeletivo retificado = ProcessoSeletivoPublicacaoSeeder.NovoProcessoConforme("PS retificado", CenarioDeFasesDoProcessoPublicado.Abertura);
         FaseCronograma segunda = retificado.CronogramaFases.Single();
-        retificado.DefinirEtapas([etapa]).IsSuccess.Should().BeTrue();
+        retificado.DefinirEtapas([etapa], new([])).IsSuccess.Should().BeTrue();
         await using UniPlusDbContext db = fixture.CreateDbContext();
         await PublicacaoDoProcessoDeTeste.PublicarRetificacaoAsync(db, processoId, retificado, dados);
         return segunda.TipoFaseOrigemId;

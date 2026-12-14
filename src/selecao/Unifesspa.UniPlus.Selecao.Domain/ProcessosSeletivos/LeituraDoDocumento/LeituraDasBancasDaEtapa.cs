@@ -17,20 +17,20 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 /// </summary>
 internal static class LeituraDasBancasDaEtapa
 {
-    internal static ValorLido<IReadOnlyList<(BancaDaEtapa Item, int PosicaoNoDocumento)>> Ler(IReadOnlyList<BancaNoDocumento> bancas, CadastrosCitadosNoDocumento cadastros)
+    internal static ValorLido<IReadOnlyList<(BancaDaEtapa Item, int PosicaoNoDocumento, ConferenciaDaBancaDeclarada Conferencia)>> Ler(IReadOnlyList<BancaNoDocumento> bancas, CadastrosCitadosNoDocumento cadastros)
     {
         ArgumentNullException.ThrowIfNull(bancas);
         ArgumentNullException.ThrowIfNull(cadastros);
 
         string[] tipos = [.. bancas.Select(static banca => banca.TipoBancaCodigo)];
-        (BancaNoDocumento Citada, ValorLido<BancaDaEtapa?> Lida)[] lidas = [.. bancas.Select((banca, indice) => (banca, Banca(banca, cadastros, tipos, indice)))];
+        (BancaNoDocumento Citada, ValorLido<(BancaDaEtapa Item, ConferenciaDaBancaDeclarada Conferencia)?> Lida)[] lidas = [.. bancas.Select((banca, indice) => (banca, Banca(banca, cadastros, tipos, indice)))];
 
         return new(
-            [.. lidas.Where(static par => par.Lida.Valor is not null).Select(static par => (par.Lida.Valor!, par.Citada.PosicaoNoDocumento))],
+            [.. lidas.Where(static par => par.Lida.Valor is not null).Select(static par => (par.Lida.Valor!.Value.Item, par.Citada.PosicaoNoDocumento, par.Lida.Valor.Value.Conferencia))],
             [.. lidas.SelectMany(static par => par.Lida.Recusas)]);
     }
 
-    private static ValorLido<BancaDaEtapa?> Banca(BancaNoDocumento banca, CadastrosCitadosNoDocumento cadastros, string[] tipos, int indice)
+    private static ValorLido<(BancaDaEtapa Item, ConferenciaDaBancaDeclarada Conferencia)?> Banca(BancaNoDocumento banca, CadastrosCitadosNoDocumento cadastros, string[] tipos, int indice)
     {
         TipoDeBancaCopiado? tipo = cadastros.TipoDeBanca(banca.TipoBancaCodigo);
         string campo = $"{EtapaDeclarada.ListaDasBancas}[{banca.PosicaoNoDocumento}]";
@@ -39,7 +39,7 @@ internal static class LeituraDasBancasDaEtapa
         RecusaDaParte[] recusas = [.. DoTipo(banca, tipo, campo), .. declaracoes.Recusas];
         return recusas.Length > 0 || tipo is null
             ? new(null, recusas)
-            : new(Montada(banca, tipo, declaracoes), []);
+            : new((Montada(banca, tipo, declaracoes), declaracoes.Competencia), []);
     }
 
     private static BancaDaEtapa Montada(BancaNoDocumento banca, TipoDeBancaCopiado tipo, DeclaracoesDaBancaLidas declaracoes)

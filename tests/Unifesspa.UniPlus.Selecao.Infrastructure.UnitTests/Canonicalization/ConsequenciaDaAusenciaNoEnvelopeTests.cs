@@ -31,7 +31,7 @@ public sealed class ConsequenciaDaAusenciaNoEnvelopeTests
     {
         ProcessoSeletivo processo = ProcessoComEtapaBuilder.Criar();
         processo.Etapas.Single().DefinirBancas([BancaDaEtapa.Criar(Chave(), Tipo(), consequenciaDaAusencia: ConsequenciaDoDescumprimento.EliminaDoProcesso)]);
-        JsonObject documento = new() { ["etapas"] = SerializacaoDasEtapas.SerializarEtapas(processo) };
+        JsonObject documento = new() { ["etapas"] = ApoioDasIdentidadesDasBancasNoEnvelope.SerializarEtapas(processo) };
         JsonObject copia = JsonNode.Parse(PerfilCanonicoV1.Instancia.Serializar(documento))!.AsObject();
         LeitorEnvelope leitor = new();
         IReadOnlyList<EtapaProcesso> lidas = LeituraDasEtapas.LerEtapas(leitor, copia);
@@ -58,7 +58,7 @@ public sealed class ConsequenciaDaAusenciaNoEnvelopeTests
         OrigemDoTipoDeFase origem = OrigensDoTipoDeFaseDeTeste.Da(Guid.NewGuid(), "SELECAO", OrigemDataFase.NoEdital, false, false, false, false);
         FaseCronograma fase = FaseCronograma.Reidratar(ChaveLocal.Criar("fase").Value, Guid.NewGuid(), origem,
             new DecisoesDeCronogramaDaFase(1, null, null, null), new PublicacoesDaFase([], null), [banca]);
-        return JsonNode.Parse(PerfilCanonicoV1.Instancia.Serializar(SerializacaoDoCronograma.SerializarFase(fase)))!.AsObject();
+        return JsonNode.Parse(PerfilCanonicoV1.Instancia.Serializar(ApoioDasIdentidadesDasBancasNoEnvelope.SerializarFase(fase)))!.AsObject();
     }
 
     private static ChaveLocal Chave() => ChaveLocal.Criar("banca").Value;

@@ -57,7 +57,7 @@ public sealed class DadoDeElegibilidadeDoAcrescimoTests
         FaseCronograma isencao = isencaoNaFaseDaInscricao ? inscricao : Fase(2, "SOLICITACAO_ISENCAO", coletaIsencao: true);
         FaseCronograma habilitacao = Fase(3, "HABILITACAO");
         FaseCronograma[] fases = isencaoNaFaseDaInscricao ? [inscricao, habilitacao] : [inscricao, isencao, habilitacao];
-        processo.DefinirCronogramaFases(fases, []).IsSuccess.Should().BeTrue();
+        processo.DefinirCronogramaFases(fases, [], new([])).IsSuccess.Should().BeTrue();
         DefinirFormulariosDoAcrescimo(processo, inscricao, isencao, habilitacao);
 
         return processo;
@@ -70,7 +70,7 @@ public sealed class DadoDeElegibilidadeDoAcrescimoTests
         FaseCronograma inscricao = Fase(2, "INSCRICAO", coletaInscricao: true);
         FaseCronograma habilitacao = Fase(3, "HABILITACAO");
         ProcessoSeletivo processo = ProcessoConformeFactory.Criar(fase: inscricao);
-        processo.DefinirCronogramaFases([isencao, inscricao, habilitacao], []).IsSuccess.Should().BeTrue();
+        processo.DefinirCronogramaFases([isencao, inscricao, habilitacao], [], new([])).IsSuccess.Should().BeTrue();
         DefinirFormulariosDoAcrescimo(processo, inscricao, isencao, habilitacao);
 
         return processo;

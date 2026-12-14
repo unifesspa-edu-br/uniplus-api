@@ -29,7 +29,7 @@ internal static class ConfiguracaoDeclaradaDeTeste
     internal static ConfiguracaoDeclarada ComEtapas(params EtapaProcesso[] etapas)
     {
         ProcessoSeletivo processo = NovoProcesso();
-        processo.DefinirEtapas(etapas).IsSuccess.Should().BeTrue();
+        processo.DefinirEtapas(etapas, new([])).IsSuccess.Should().BeTrue();
 
         return processo.Declaracao();
     }

@@ -31,7 +31,7 @@ public sealed class PrecedenciaNaPublicacaoTests
             { NoMesmoMomentoDaAnterior = marcada },
             new PublicacoesDaFase([], RegraRecurso: null),
             []).Value!;
-        processo.DefinirCronogramaFases([.. processo.CronogramaFases, habilitacao], []).IsSuccess.Should().BeTrue();
+        processo.DefinirCronogramaFases([.. processo.CronogramaFases, habilitacao], [], new([])).IsSuccess.Should().BeTrue();
 
         return processo;
     }

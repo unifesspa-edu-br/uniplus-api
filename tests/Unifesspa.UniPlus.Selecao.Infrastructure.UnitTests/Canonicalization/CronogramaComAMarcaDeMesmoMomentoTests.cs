@@ -31,7 +31,7 @@ public sealed class CronogramaComAMarcaDeMesmoMomentoTests
         new PublicacoesDaFase(Produtos: [], RegraRecurso: null),
         bancasRequeridas: []);
 
-    private static byte[] Bytes(FaseCronograma fase) => PerfilCanonicoV1.Instancia.Serializar(SerializacaoDoCronograma.SerializarFase(fase));
+    private static byte[] Bytes(FaseCronograma fase) => PerfilCanonicoV1.Instancia.Serializar(ApoioDasIdentidadesDasBancasNoEnvelope.SerializarFase(fase));
 
     private static JsonObject SacarFase(FaseCronograma fase) => JsonNode.Parse(Bytes(fase))!.AsObject();
 

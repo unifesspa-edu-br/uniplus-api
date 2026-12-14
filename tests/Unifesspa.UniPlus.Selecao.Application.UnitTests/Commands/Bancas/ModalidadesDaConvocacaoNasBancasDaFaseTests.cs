@@ -41,7 +41,7 @@ public sealed class ModalidadesDaConvocacaoNasBancasDaFaseTests
         return (new MontagemDasBancasDaFase(cadastros, new ChavesDasBancasDoProcesso()), cadastros, leitor);
     }
 
-    private static async Task<Result<List<BancaRequerida>>> MontarAsync(params BancaRequeridaInput[] bancas)
+    private static async Task<Result<List<BancaMontada<BancaRequerida>>>> MontarAsync(params BancaRequeridaInput[] bancas)
     {
         (MontagemDasBancasDaFase montagem, CadastrosDasFases cadastros, _) = Preparar();
         await cadastros.ModalidadesDaConvocacao.LerAsync(bancas.Select(static banca => banca.ModalidadesDaConvocacao), CancellationToken.None);
@@ -58,19 +58,18 @@ public sealed class ModalidadesDaConvocacaoNasBancasDaFaseTests
     [Fact(DisplayName = "As modalidades declaradas são copiadas com o código e o identificador de origem")]
     public async Task Declaradas_CopiamCodigoEOrigem()
     {
-        BancaRequerida banca = (await MontarAsync(Banca(["AC_PCD", "AC"]))).Value!.Single();
+        ConferenciaDaBancaDeclarada banca = (await MontarAsync(Banca(["AC_PCD", "AC"]))).Value!.Single().Conferencia;
 
-        banca.FiltroDeModalidadesDeclarado.Should().BeTrue();
-        banca.ModalidadesDaConvocacao.Select(static m => (m.Codigo, m.OrigemId)).Should().BeEquivalentTo([("AC", Ac.Id), ("AC_PCD", AcPcd.Id)]);
+        banca.Modalidades!.Select(static m => (m.Codigo, m.OrigemId)).Should().BeEquivalentTo([("AC", Ac.Id), ("AC_PCD", AcPcd.Id)]);
     }
 
     [Fact(DisplayName = "Omitir a lista não declara o filtro; a lista vazia declara nenhuma modalidade")]
     public async Task AusenteEVazia_SaoDiferentes()
     {
-        List<BancaRequerida> bancas = (await MontarAsync(Banca(null), Banca([]))).Value!;
+        List<ConferenciaDaBancaDeclarada> bancas = (await MontarAsync(Banca(null), Banca([]))).Value!.Select(static montada => montada.Conferencia).ToList();
 
-        bancas.Select(static banca => banca.FiltroDeModalidadesDeclarado).Should().Equal(false, true);
-        bancas.Should().OnlyContain(static banca => banca.ModalidadesDaConvocacao.Count == 0);
+        bancas[0].Modalidades.Should().BeNull();
+        bancas[1].Modalidades.Should().NotBeNull().And.BeEmpty();
     }
 
     [Fact(DisplayName = "Todas as bancas da gravação usam uma só consulta ao cadastro, com os códigos distintos")]
@@ -99,7 +98,7 @@ public sealed class ModalidadesDaConvocacaoNasBancasDaFaseTests
     [Fact(DisplayName = "Código desconhecido e repetido acumulam sob o caminho de cada banca, na ordem das bancas")]
     public async Task Recusas_AcumulamSobOCaminhoDeCadaBanca()
     {
-        Result<List<BancaRequerida>> resultado = await MontarAsync(Banca(["XX"]), Banca(["AC", "AC"]));
+        Result<List<BancaMontada<BancaRequerida>>> resultado = await MontarAsync(Banca(["XX"]), Banca(["AC", "AC"]));
 
         resultado.Errors.Select(static erro => (erro.Field, erro.Error.Code)).Should().Equal(
             ("fases[0].bancasRequeridas[0].modalidadesDaConvocacao[0]", BancaErrorCodes.ModalidadeDaConvocacaoDesconhecida),

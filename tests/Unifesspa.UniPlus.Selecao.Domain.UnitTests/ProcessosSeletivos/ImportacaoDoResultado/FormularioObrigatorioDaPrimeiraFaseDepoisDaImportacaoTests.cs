@@ -77,7 +77,7 @@ public sealed class FormularioObrigatorioDaPrimeiraFaseDepoisDaImportacaoTests
         processo.RemoverFormulario(PapelDoFormularioDeTeste.Habilitacao).IsSuccess.Should().BeTrue();
 
         ApoioConformidadePublicabilidadeEstrutural.RemoverFormularioDoRecurso(processo);
-        processo.DefinirCronogramaFases([FaseDeTeste.Criar(2, "HABILITACAO")], []).IsSuccess.Should().BeTrue();
+        processo.DefinirCronogramaFases([FaseDeTeste.Criar(2, "HABILITACAO")], [], new([])).IsSuccess.Should().BeTrue();
 
         CodigosDaImportacao(processo).Should().Equal(ImportacaoDoResultadoErrorCodes.PrimeiraFaseForaDoCronograma);
         CodigosDaRecusaDoFormulario(processo).Should().BeEmpty();

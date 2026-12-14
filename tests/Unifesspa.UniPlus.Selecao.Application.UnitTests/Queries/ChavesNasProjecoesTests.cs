@@ -20,7 +20,7 @@ public sealed class ChavesNasProjecoesTests
             new DecisoesDeCronogramaDaFase(1, null, null, null),
             new PublicacoesDaFase([], null), []);
 
-        ProjecaoDaFaseDoCronograma.ProjetarFase(fase, QuantidadesDeTeste.Nenhuma).Chave.Should().Be("fase_avaliacao_2");
+        ApoioDaProjecaoDasBancas.ProjetarFase(fase, QuantidadesDeTeste.Nenhuma).Chave.Should().Be("fase_avaliacao_2");
     }
 
     [Fact]
@@ -32,6 +32,6 @@ public sealed class ChavesNasProjecoesTests
             new IdentificacaoDaEtapa("Prova", CaraterEtapa.Ambas, tipo, 1, null),
             new DeclaracaoDaAvaliacaoDaEtapa(null, null, null, null, null, null, null), null);
 
-        ProjecaoDaEtapaDoProcesso.ProjetarEtapa(etapa).Chave.Should().Be("etapa_prova_2");
+        ApoioDaProjecaoDasBancas.ProjetarEtapa(etapa).Chave.Should().Be("etapa_prova_2");
     }
 }

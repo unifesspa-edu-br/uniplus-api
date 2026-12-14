@@ -3,6 +3,7 @@ namespace Unifesspa.UniPlus.Selecao.Application.Commands.ProcessosSeletivos;
 using Domain.Entities;
 using Domain.Enums;
 using Domain.Errors;
+using Domain.ProcessosSeletivos.Bancas;
 using Domain.ProcessosSeletivos.Chaves;
 using Domain.ProcessosSeletivos.HomologacaoDasInscricoes;
 using Domain.ValueObjects;
@@ -42,6 +43,7 @@ internal sealed class FasesEmMontagem
     private readonly ChavesEmUso _chaves = new();
     private readonly List<FieldError> _recusas = [];
     private readonly List<FaseCronograma> _fases = [];
+    private readonly List<ConferenciaDaBancaDeclarada> _conferenciasDasBancas = [];
 
     public FasesEmMontagem(ProcessoSeletivo processo, CadastrosDasFases cadastros, AtosConsultadosNaEdicao atos)
     {
@@ -54,7 +56,7 @@ internal sealed class FasesEmMontagem
         _regraDeHomologacao = new MontagemDaRegraDeHomologacao(cadastros.Catalogos, processo);
     }
 
-    public async Task<Result<List<FaseCronograma>>> MontarAsync(
+    public async Task<Result<FasesMontadas>> MontarAsync(
         IReadOnlyList<FaseCronogramaInput> fases, CancellationToken cancellationToken)
     {
         await PrepararAsync(fases, cancellationToken).ConfigureAwait(false);
@@ -76,14 +78,14 @@ internal sealed class FasesEmMontagem
     {
         ReservarChaves(fases);
         await _cadastros.ModalidadesDaConvocacao
-            .LerAsync(fases.SelectMany(static fase => fase.BancasRequeridas).SelectMany(static banca => ModalidadesDaConvocacaoLidas.ListasDaBanca(banca.ModalidadesDaConvocacao, banca.ItensDeConferencia)), cancellationToken)
+            .LerAsync(fases.SelectMany(static fase => fase.BancasRequeridas).Select(static banca => banca.ModalidadesDaConvocacao), cancellationToken)
             .ConfigureAwait(false);
         _bancas = new MontagemDasBancasDaFase(_cadastros, ChavesDasBancasNaEdicao.DasFases(_processo, fases));
     }
 
-    private Result<List<FaseCronograma>> ResultadoDaMontagem() => _recusas.Count > 0
-        ? Result<List<FaseCronograma>>.ValidationFailure(_recusas)
-        : Result<List<FaseCronograma>>.Success(_fases);
+    private Result<FasesMontadas> ResultadoDaMontagem() => _recusas.Count > 0
+        ? Result<FasesMontadas>.ValidationFailure(_recusas)
+        : Result<FasesMontadas>.Success(new FasesMontadas(_fases, new ConferenciasDasBancasPorChave(_conferenciasDasBancas)));
 
     private void ResolverReferencias(IReadOnlyList<FaseCronogramaInput> fases)
     {
@@ -113,8 +115,8 @@ internal sealed class FasesEmMontagem
         Field = $"referenciaTemporalDosDados.{(erro.Field == "faseId" ? "tipoFaseId" : erro.Field)}",
     };
 
-    private Result<List<FaseCronograma>> FalhaInterrompida(Result interrupcao, IReadOnlyList<FaseCronogramaInput> fases, int indice) =>
-        Result<List<FaseCronograma>>.ValidationFailure([.. _recusas, .. interrupcao.Errors, .. CamposAusentesDasFasesSeguintes(fases, indice)]);
+    private Result<FasesMontadas> FalhaInterrompida(Result interrupcao, IReadOnlyList<FaseCronogramaInput> fases, int indice) =>
+        Result<FasesMontadas>.ValidationFailure([.. _recusas, .. interrupcao.Errors, .. CamposAusentesDasFasesSeguintes(fases, indice)]);
 
     // A montagem interrompida não examina as fases seguintes, mas a ausência de campo obrigatório nelas independe do que interrompeu.
     private static IEnumerable<FieldError> CamposAusentesDasFasesSeguintes(IReadOnlyList<FaseCronogramaInput> fases, int indiceInterrompido) =>
@@ -232,7 +234,7 @@ internal sealed class FasesEmMontagem
             return Result<InsumosDaFase>.ValidationFailure(unidade.Errors);
         }
 
-        Result<List<BancaRequerida>> bancas = await _bancas
+        Result<List<BancaMontada<BancaRequerida>>> bancas = await _bancas
             .MontarAsync(input, indice, BancasGravadasDaFase(input.TipoFaseId), cancellationToken).ConfigureAwait(false);
         return bancas.IsFailure
             ? Result<InsumosDaFase>.ValidationFailure(bancas.Errors)
@@ -273,8 +275,8 @@ internal sealed class FasesEmMontagem
             chave, OrigemDoTipoDeFaseDoCadastro.De(insumos.TipoDeFase),
             new(input.Ordem, input.Inicio, input.Fim, insumos.Unidade) { NoMesmoMomentoDaAnterior = input.NoMesmoMomentoDaAnterior.GetValueOrDefault() },
             new(produtos, regraRecurso, input.TiposDeDecisao, regraDeHomologacao),
-            insumos.Bancas);
-        Acumular(fase, indice, RecusasDosCamposAusentes(input).Any());
+            [.. insumos.Bancas.Select(static montada => montada.Banca)]);
+        Acumular(fase, indice, RecusasDosCamposAusentes(input).Any(), insumos.Bancas);
     }
 
     private ChaveLocal ChaveDaFase(TipoFaseView tipo)
@@ -298,7 +300,7 @@ internal sealed class FasesEmMontagem
             ? [recusa]
             : [];
 
-    private void Acumular(Result<FaseCronograma> fase, int indice, bool campoAusente)
+    private void Acumular(Result<FaseCronograma> fase, int indice, bool campoAusente, List<BancaMontada<BancaRequerida>> bancas)
     {
         if (fase.IsFailure)
         {
@@ -307,6 +309,7 @@ internal sealed class FasesEmMontagem
         else if (!campoAusente)
         {
             _fases.Add(fase.Value!);
+            _conferenciasDasBancas.AddRange(bancas.Select(static montada => montada.Conferencia));
         }
     }
 
@@ -314,4 +317,4 @@ internal sealed class FasesEmMontagem
 }
 
 /// <summary>O que a fase precisa do cadastro antes de seus produtos: o tipo de fase, a unidade e as bancas.</summary>
-internal sealed record InsumosDaFase(TipoFaseView TipoDeFase, UnidadeResponsavelSnapshot? Unidade, List<BancaRequerida> Bancas);
+internal sealed record InsumosDaFase(TipoFaseView TipoDeFase, UnidadeResponsavelSnapshot? Unidade, List<BancaMontada<BancaRequerida>> Bancas);

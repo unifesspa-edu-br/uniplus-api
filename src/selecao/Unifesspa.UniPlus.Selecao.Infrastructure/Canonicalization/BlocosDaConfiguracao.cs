@@ -6,6 +6,7 @@ using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.MotivosDeDecisao;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.CadastroDeReserva;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Bancas;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.ImportacaoDoResultado;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Manifestacao;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.ProvaPresencial;
@@ -45,4 +46,8 @@ internal sealed record BlocosDaConfiguracao
     public required ConfiguracaoClassificacao? Classificacao { get; init; }
 
     public required IReadOnlyList<FaseCronograma> CronogramaFases { get; init; }
+
+    public IReadOnlyList<ConferenciaDaBancaDeclarada> ConferenciasDasFases { get; init; } = [];
+
+    public IReadOnlyList<ConferenciaDaBancaDeclarada> ConferenciasDasEtapas { get; init; } = [];
 }

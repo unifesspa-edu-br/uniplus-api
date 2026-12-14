@@ -40,7 +40,7 @@ public sealed class OrdemDasFasesNaExportacaoTests
     private static JsonArray FasesExportadas()
     {
         EntradaCanonicalizacao entrada = ExemploDeConfiguracao.Entrada();
-        entrada.Processo.DefinirCronogramaFases([Fase("segunda", "HOMOLOGACAO_INSCRICOES", ordem: 2, inicio: 1), Fase("primeira", "RESULTADO_FINAL", ordem: 1, inicio: 2)], []);
+        entrada.Processo.DefinirCronogramaFases([Fase("segunda", "HOMOLOGACAO_INSCRICOES", ordem: 2, inicio: 1), Fase("primeira", "RESULTADO_FINAL", ordem: 1, inicio: 2)], [], new([]));
         entrada = entrada with { DadosDeCatalogo = new(TiposDeAtoCongelados: new Dictionary<string, TipoDeAtoCongelado> { ["RESULTADO_CLASSIFICACAO"] = new("RESULTADO_CLASSIFICACAO", "Resultado da classificação", true, true, false) }) };
         entrada.Processo.DefinirTaxaInscricao(ConfiguracaoTaxaInscricao.Criar(false, null, null).Value!).IsSuccess.Should().BeTrue();
         SnapshotCanonico congelado = new SnapshotPublicacaoCanonicalizer().Canonicalizar(entrada);

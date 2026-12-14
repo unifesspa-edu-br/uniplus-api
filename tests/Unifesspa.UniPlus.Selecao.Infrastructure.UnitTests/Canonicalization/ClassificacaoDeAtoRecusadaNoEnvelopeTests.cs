@@ -34,7 +34,7 @@ public sealed class ClassificacaoDeAtoRecusadaNoEnvelopeTests
             new DecisoesDeCronogramaDaFase(1, null, null, null), new PublicacoesDaFase([ProdutoDaFase.Criar(valor, null)], null), []);
         return new JsonObject
         {
-            ["cronogramaFases"] = new JsonObject { ["origemCandidatos"] = "IMPORTACAO_EXTERNA", ["fases"] = new JsonArray(JsonNode.Parse(SerializacaoDoCronograma.SerializarFase(fase).ToJsonString())) },
+            ["cronogramaFases"] = new JsonObject { ["origemCandidatos"] = "IMPORTACAO_EXTERNA", ["fases"] = new JsonArray(JsonNode.Parse(ApoioDasIdentidadesDasBancasNoEnvelope.SerializarFase(fase).ToJsonString())) },
             ["tiposDeAto"] = new JsonArray(),
         };
     }

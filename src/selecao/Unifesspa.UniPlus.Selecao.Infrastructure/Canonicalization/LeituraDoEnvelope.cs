@@ -6,6 +6,7 @@ using Unifesspa.UniPlus.Regras.Formularios;
 using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Cronograma;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Bancas;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Dados;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
@@ -65,7 +66,7 @@ internal static class LeituraDoEnvelope
         LeituraDoEdital.LerTipoProcesso(leitor, payload);
 
         DadosEdital? dados = LeituraDoEdital.LerDadosEdital(leitor, payload, out string hashDocumento);
-        BlocosDaConfiguracao configuracao = LerConfiguracaoDoProcesso(leitor, payload, dados, hashDocumento);
+        BlocosDaConfiguracao configuracao = LerConfiguracaoDoProcesso(leitor, payload, dados, hashDocumento, [], []);
         ChavesNoEnvelope.ExigirUnicas(leitor,
             configuracao.Etapas.SelectMany(static etapa => etapa.Bancas.Select(static banca => banca.Chave))
                 .Concat(configuracao.CronogramaFases.SelectMany(static fase => fase.BancasRequeridas.Select(static banca => banca.Chave))),
@@ -75,19 +76,21 @@ internal static class LeituraDoEnvelope
     }
 
     private static BlocosDaConfiguracao LerConfiguracaoDoProcesso(
-        LeitorEnvelope leitor, JsonObject payload, DadosEdital? dados, string hashDocumento) => new()
+        LeitorEnvelope leitor, JsonObject payload, DadosEdital? dados, string hashDocumento, List<ConferenciaDaBancaDeclarada> conferenciasDasFases, List<ConferenciaDaBancaDeclarada> conferenciasDasEtapas) => new()
         {
             Dados = dados,
             HashDocumento = hashDocumento,
             MotivosDeDecisao = LeituraDosMotivosDeDecisao.Ler(leitor, payload),
-            Etapas = LeituraDasEtapas.LerEtapas(leitor, payload),
+            Etapas = LeituraDasEtapas.LerEtapas(leitor, payload, conferenciasDasEtapas),
+            ConferenciasDasEtapas = conferenciasDasEtapas,
             Distribuicao = LeituraDasVagas.LerDistribuicao(leitor, payload),
             Atendimento = LeituraDoAtendimento.LerAtendimento(leitor, payload),
             Fada = LeituraDoFada.LerFada(leitor, payload),
             Cascata = LeituraDaCascata.LerCascataRemanejamento(leitor, payload),
             Desempate = LeituraDoDesempate.LerCriteriosDesempate(leitor, payload),
             Classificacao = LeituraDaClassificacao.LerClassificacao(leitor, payload),
-            CronogramaFases = LeituraDoCronograma.LerCronogramaFases(leitor, payload),
+            CronogramaFases = LeituraDoCronograma.LerCronogramaFases(leitor, payload, conferenciasDasFases),
+            ConferenciasDasFases = conferenciasDasFases,
         };
 
     private static BlocosDosDocumentos LerDocumentos(LeitorEnvelope leitor, JsonObject payload, CronogramaDoProcesso cronograma)

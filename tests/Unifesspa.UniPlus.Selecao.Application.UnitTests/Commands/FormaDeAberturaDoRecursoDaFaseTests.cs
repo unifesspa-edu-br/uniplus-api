@@ -37,7 +37,7 @@ public sealed class FormaDeAberturaDoRecursoDaFaseTests
         Result resultado = await cenario.DefinirFasesAsync(Fase(cenario, RecursoAncoradoNaClassificacao() with { FormaDeAberturaDoRecurso = Codigo }));
 
         resultado.IsSuccess.Should().BeTrue(resultado.Error?.Message);
-        FaseCronogramaDto dto = ProjecaoDaFaseDoCronograma.ProjetarFase(cenario.Processo.CronogramaFases.Single(), QuantidadesDeTeste.Nenhuma);
+        FaseCronogramaDto dto = ApoioDaProjecaoDasBancas.ProjetarFase(cenario.Processo.CronogramaFases.Single(), QuantidadesDeTeste.Nenhuma);
         (dto.Publicacoes.RegraRecurso!.Parametros.FormaDeAberturaDoRecurso!.Codigo, dto.Publicacoes.RegraRecurso.Parametros.FormaDeAberturaDoRecurso.Rotulo)
             .Should().Be((Codigo, "Resultado preliminar consolidado"));
     }
@@ -47,7 +47,7 @@ public sealed class FormaDeAberturaDoRecursoDaFaseTests
     {
         CenarioDoCronogramaDeFases cenario = Cenario();
         (await cenario.DefinirFasesAsync(Fase(cenario, RecursoAncoradoNaClassificacao() with { FormaDeAberturaDoRecurso = Codigo }))).IsSuccess.Should().BeTrue();
-        string devolvido = ProjecaoDaFaseDoCronograma.ProjetarFase(cenario.Processo.CronogramaFases.Single(), QuantidadesDeTeste.Nenhuma)
+        string devolvido = ApoioDaProjecaoDasBancas.ProjetarFase(cenario.Processo.CronogramaFases.Single(), QuantidadesDeTeste.Nenhuma)
             .Publicacoes.RegraRecurso!.Parametros.FormaDeAberturaDoRecurso!.Codigo;
 
         Result resultado = await cenario.DefinirFasesAsync(Fase(cenario, RecursoAncoradoNaClassificacao() with { FormaDeAberturaDoRecurso = devolvido }));

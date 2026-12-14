@@ -45,7 +45,7 @@ public sealed class DefinirCriteriosDesempateCommandHandlerTests
     {
         ProcessoSeletivo processo = NovoProcesso("PSIQ 2026", TiposDeProcessoDeTeste.IndigenaEQuilombola);
         EtapaProcesso etapa = EtapaEntrevista();
-        processo.DefinirEtapas([etapa]);
+        processo.DefinirEtapas([etapa], new([]));
         CenarioDosCriteriosDeDesempate cenario = Com(processo).ComRegra(RegraDeDesempate.MaiorNotaNaEtapa.Codigo());
         CriterioDesempateInput criterio = CriterioDesempateDeTeste.DaRegra(RegraDeDesempate.MaiorNotaNaEtapa.Codigo()).NaEtapa(etapa.Id).Construir();
 

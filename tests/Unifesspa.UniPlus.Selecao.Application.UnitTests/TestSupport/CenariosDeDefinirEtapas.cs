@@ -153,7 +153,7 @@ internal static class CenariosDeDefinirEtapas
     internal static ProcessoSeletivo ProcessoComAsEtapas(params EtapaProcesso[] etapas)
     {
         ProcessoSeletivo processo = ProcessoSemEtapas();
-        processo.DefinirEtapas(etapas).IsSuccess.Should().BeTrue("as etapas da ambienteDeTeste têm de ser aceitas pelo agregado");
+        processo.DefinirEtapas(etapas, new([])).IsSuccess.Should().BeTrue("as etapas da ambienteDeTeste têm de ser aceitas pelo agregado");
 
         return processo;
     }
@@ -166,7 +166,7 @@ internal static class CenariosDeDefinirEtapas
     internal static ProcessoSeletivo ProcessoComAEtapa(EtapaProcesso etapa)
     {
         ProcessoSeletivo processo = ProcessoSemEtapas();
-        processo.DefinirEtapas([etapa]);
+        processo.DefinirEtapas([etapa], new([]));
 
         return processo;
     }

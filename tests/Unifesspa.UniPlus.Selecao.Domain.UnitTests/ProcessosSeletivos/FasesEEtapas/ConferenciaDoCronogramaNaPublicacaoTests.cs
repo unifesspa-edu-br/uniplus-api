@@ -32,7 +32,7 @@ public sealed class ConferenciaDoCronogramaNaPublicacaoTests
             "PS", TiposDeProcessoDeTeste.Sisu, OrigemCandidatos.ImportacaoExterna, Guid.NewGuid(),
             UnidadeAdministradoraSnapshot.Criar("CEPS", "CEPS", "ceps", "Centro de Processos Seletivos", "ADMINISTRATIVA").Value!,
             LocalidadeRegente.Criar("1504208", "Marabá", "PA").Value!, identificadorLegivel: IdentificadoresDeTeste.Novo());
-        Aceitar(processo.DefinirCronogramaFases(fases, []));
+        Aceitar(processo.DefinirCronogramaFases(fases, [], new([])));
 
         return processo;
     }
@@ -40,7 +40,7 @@ public sealed class ConferenciaDoCronogramaNaPublicacaoTests
     private static ProcessoSeletivo ProcessoComEtapas(params EtapaProcesso[] etapas)
     {
         ProcessoSeletivo processo = ProcessoComCronograma(FaseConforme());
-        Aceitar(processo.DefinirEtapas(etapas));
+        Aceitar(processo.DefinirEtapas(etapas, new([])));
 
         return processo;
     }
@@ -124,7 +124,7 @@ public sealed class ConferenciaDoCronogramaNaPublicacaoTests
         ProcessoSeletivo processo = ProcessoComCronograma(FaseConforme());
         FaseCronograma[] fases = [new ModeloDeFase("INSCRICAO", 1).Criar(), new ModeloDeFase("INSCRICAO", 2).Criar()];
 
-        Result resultado = processo.DefinirCronogramaFases(fases, []);
+        Result resultado = processo.DefinirCronogramaFases(fases, [], new([]));
 
         resultado.Errors.Should().ContainSingle().Which.Error.Code.Should().Be("ProcessoSeletivo.TipoFaseDuplicado");
     }

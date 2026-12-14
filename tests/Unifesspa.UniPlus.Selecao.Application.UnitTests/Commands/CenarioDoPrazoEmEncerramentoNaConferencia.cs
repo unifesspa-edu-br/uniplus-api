@@ -71,7 +71,7 @@ internal sealed class CenarioDoPrazoEmEncerramentoNaConferencia
     private static FaseCronograma AcrescentarAFaseDoFormularioAntesDa(ProcessoSeletivo processo, FaseCronograma posterior, DateTimeOffset fim)
     {
         FaseCronograma primeira = FaseDoFormularioComFim(fim);
-        Result definida = processo.DefinirCronogramaFases([primeira, posterior], []);
+        Result definida = processo.DefinirCronogramaFases([primeira, posterior], [], new([]));
         definida.IsSuccess.Should().BeTrue(definida.Error?.Message);
         Result formulario = processo.DefinirFormulario(PapelDoFormularioDeTeste.Habilitacao, primeira.Id, "Habilitação", FormularioDeTeste.Paginas(PapelDoFormularioDeTeste.Habilitacao));
         formulario.IsSuccess.Should().BeTrue(formulario.Error?.Message);

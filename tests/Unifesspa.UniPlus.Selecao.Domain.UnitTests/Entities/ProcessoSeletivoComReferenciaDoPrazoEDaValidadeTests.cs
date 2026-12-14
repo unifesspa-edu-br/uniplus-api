@@ -135,7 +135,7 @@ public sealed class ProcessoSeletivoComReferenciaDoPrazoEDaValidadeTests
         ProcessoSeletivo processo = ProcessoComFases(exigida, referenciada);
         ExigirDocumentos(processo, ExigenciaComPrazoEValidade(exigida.Id, PrazoNoFimDaFase(referenciada.Id), null));
 
-        Result resultado = processo.DefinirCronogramaFases([Fase(1, "INSCRICAO", exigida.TipoFaseOrigemId)], []);
+        Result resultado = processo.DefinirCronogramaFases([Fase(1, "INSCRICAO", exigida.TipoFaseOrigemId)], [], new([]));
 
         resultado.IsFailure.Should().BeTrue();
         resultado.Error!.Code.Should().Be("FaseCronograma.ReferenciadaPorExigenciaViva");
@@ -150,7 +150,7 @@ public sealed class ProcessoSeletivoComReferenciaDoPrazoEDaValidadeTests
         ProcessoSeletivo processo = ProcessoComFases(exigida, referenciada);
         ExigirDocumentos(processo, ExigenciaComPrazoEValidade(exigida.Id, null, ValidadeNoInicioDaFase(referenciada.Id)));
 
-        Result resultado = processo.DefinirCronogramaFases([Fase(1, "INSCRICAO", exigida.TipoFaseOrigemId)], []);
+        Result resultado = processo.DefinirCronogramaFases([Fase(1, "INSCRICAO", exigida.TipoFaseOrigemId)], [], new([]));
 
         resultado.IsFailure.Should().BeTrue();
         resultado.Error!.Code.Should().Be("FaseCronograma.ReferenciadaPorExigenciaViva");
@@ -166,7 +166,7 @@ public sealed class ProcessoSeletivoComReferenciaDoPrazoEDaValidadeTests
         ProcessoSeletivo processo = ProcessoComFases(referenciada, exigida, queFica);
         ExigirDocumentos(processo, ExigenciaComPrazoEValidade(exigida.Id, PrazoNoFimDaFase(referenciada.Id), null));
 
-        Result resultado = processo.DefinirCronogramaFases([Fase(1, "RESULTADO", queFica.TipoFaseOrigemId)], []);
+        Result resultado = processo.DefinirCronogramaFases([Fase(1, "RESULTADO", queFica.TipoFaseOrigemId)], [], new([]));
 
         resultado.IsFailure.Should().BeTrue();
         resultado.Error!.Code.Should().Be(FormularioProcessoErrorCodes.FaseReferenciadaPorFormulario);
@@ -180,7 +180,7 @@ public sealed class ProcessoSeletivoComReferenciaDoPrazoEDaValidadeTests
         ProcessoSeletivo processo = ProcessoComFases(fase);
         ExigirDocumentos(processo, ExigenciaComPrazoEValidade(fase.Id, PrazoNoFimDaFase(fase.Id), null));
 
-        Result resultado = processo.DefinirCronogramaFases([FaseComFim(1, "ANALISE", fim: null, fase.TipoFaseOrigemId)], []);
+        Result resultado = processo.DefinirCronogramaFases([FaseComFim(1, "ANALISE", fim: null, fase.TipoFaseOrigemId)], [], new([]));
 
         resultado.IsSuccess.Should().BeTrue(resultado.Error?.Message);
     }

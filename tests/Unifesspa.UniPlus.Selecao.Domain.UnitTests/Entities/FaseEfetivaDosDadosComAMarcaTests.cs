@@ -42,7 +42,7 @@ public sealed class FaseEfetivaDosDadosComAMarcaTests
         FaseCronograma isencao = Fase(1, "SOLICITACAO_ISENCAO", coletaIsencao: true);
         FaseCronograma inscricao = Fase(2, "INSCRICAO", coletaInscricao: true, marcada: inscricaoMarcada);
         ProcessoSeletivo processo = ProcessoConformeFactory.Criar(fase: isencao);
-        Result cronograma = processo.DefinirCronogramaFases([isencao, inscricao], []);
+        Result cronograma = processo.DefinirCronogramaFases([isencao, inscricao], [], new([]));
         cronograma.IsSuccess.Should().BeTrue(cronograma.Error?.Message);
         DefinirFormularioComUmDado(processo, PapelDoFormularioDeTeste.Inscricao, inscricao, "TEM_RENDA");
         DefinirFormularioComUmDado(processo, PapelDoFormularioDeTeste.IsencaoTaxa, isencao, "BOLSISTA");

@@ -9,21 +9,16 @@ using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Publicacao;
 /// </summary>
 internal static class CopiasVivasDoCronograma
 {
-    internal static void Aplicar(IReadOnlyList<FaseCronograma> fases, IReadOnlyCollection<EtapaProcesso> etapas, CopiasDoCongelamento copias)
+    internal static void Aplicar(IReadOnlyList<FaseCronograma> fases, IReadOnlyCollection<IdentidadeDaBanca> identidades, CopiasDoCongelamento copias)
     {
         ArgumentNullException.ThrowIfNull(fases);
-        ArgumentNullException.ThrowIfNull(etapas);
+        ArgumentNullException.ThrowIfNull(identidades);
         ArgumentNullException.ThrowIfNull(copias);
 
         RegrasDoCronograma.AplicarUnidadesVivas(fases, copias.UnidadesVivas);
-        foreach (BancaRequerida banca in fases.SelectMany(static fase => fase.BancasRequeridas))
+        foreach (IdentidadeDaBanca identidade in identidades)
         {
-            banca.RecopiarModalidades(copias.ModalidadesVivas);
-        }
-
-        foreach (BancaDaEtapa banca in etapas.SelectMany(static etapa => etapa.Bancas))
-        {
-            banca.RecopiarModalidades(copias.ModalidadesVivas);
+            identidade.RecopiarModalidades(copias.ModalidadesVivas);
         }
     }
 }

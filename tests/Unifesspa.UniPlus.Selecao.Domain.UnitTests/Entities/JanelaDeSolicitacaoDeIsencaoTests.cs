@@ -155,7 +155,7 @@ public sealed class JanelaDeSolicitacaoDeIsencaoTests
 
         processo.DefinirCronogramaFases(
             [FaseDeIsencao(AberturaDasInscricoes, InstanteEmBelem.Em(2026, 3, 3, 23, 59, 59))],
-            []).IsSuccess.Should().BeTrue();
+            [], new([])).IsSuccess.Should().BeTrue();
 
         PendenciaDoCronograma(processo.Declaracao(), Belem)!.Code
             .Should().Be("ProcessoSeletivo.JanelaDeIsencaoMenorQueCincoDias");
@@ -224,7 +224,7 @@ public sealed class JanelaDeSolicitacaoDeIsencaoTests
             UnidadeAdministradoraSnapshot.Criar("CEPS", "CEPS", "ceps", "Centro de Processos Seletivos", "ADMINISTRATIVA").Value!,
             LocalidadeRegente.Criar("1504208", "Marabá", "PA").Value!, IdentificadoresDeTeste.Novo());
 
-        processo.DefinirCronogramaFases(fases, []).IsSuccess.Should().BeTrue();
+        processo.DefinirCronogramaFases(fases, [], new([])).IsSuccess.Should().BeTrue();
 
         return processo;
     }

@@ -68,7 +68,7 @@ internal sealed class CenarioDoCicloNovoNaConferencia
         ProcessoSeletivo processo = ProcessoSeletivoConformeBuilder.Criar("PS Ciclo novo", out _);
         (FaseCronograma daBase, FaseCronograma comOTerminoNovo) = DaBaseEDaRetificacao(processo, [preliminar, definitivo], diasAMaisNoTermino);
 
-        Result definida = processo.DefinirCronogramaFases([comOTerminoNovo], []);
+        Result definida = processo.DefinirCronogramaFases([comOTerminoNovo], [], new([]));
         definida.IsSuccess.Should().BeTrue(definida.Error?.Message);
         VersaoConfiguracao vigente = Publicar(processo);
 

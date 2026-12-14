@@ -171,7 +171,7 @@ public sealed class ConformidadePublicabilidadeEstruturalContraprovaEEscalaTests
         ProcessoSeletivo processo = ProcessoConforme();
 
         // O fechamento do ciclo é conferido só na publicação: a gravação do cronograma aceita a fase com preliminar sem definitivo.
-        processo.DefinirCronogramaFases([.. processo.CronogramaFases, FasePreliminarDeGabaritoSemDefinitivo(), FaseFinal(3, "CONCLUSAO_DO_CICLO")], [])
+        processo.DefinirCronogramaFases([.. processo.CronogramaFases, FasePreliminarDeGabaritoSemDefinitivo(), FaseFinal(3, "CONCLUSAO_DO_CICLO")], [], new([]))
             .IsSuccess.Should().BeTrue();
 
         SoEstesItensVermelhos(processo, "cronograma_conclusao_do_ciclo_recursal");
@@ -252,7 +252,7 @@ public sealed class ConformidadePublicabilidadeEstruturalContraprovaEEscalaTests
             [
                 notaDoEnem,
                 EtapaDeProvaObjetiva("Entrevista", CaraterEtapa.Classificatoria, 2, 1m, null, "RESULTADO_FINAL"),
-            ]).IsSuccess.Should().BeTrue();
+            ], new([])).IsSuccess.Should().BeTrue();
 
         SoEstesItensVermelhos(processo);
 

@@ -1,8 +1,10 @@
 namespace Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.LeituraDoDocumento;
 using Unifesspa.UniPlus.Selecao.Domain.MotivosDeDecisao;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.CadastroDeReserva;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Bancas;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Coleta;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Edicao;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.FasesEEtapas;
@@ -86,12 +88,32 @@ public sealed class ConfiguracaoDeclarada
     }
 
     /// <summary>A declaração com as novas fases e etapas ao fim das listas.</summary>
-    public ConfiguracaoDeclarada ComPartesIncluidas(IReadOnlyList<FaseCronograma> fases, IReadOnlyList<EtapaProcesso> etapas)
+    public ConfiguracaoDeclarada ComPartesIncluidas(IReadOnlyList<FaseCronograma> fases, IReadOnlyList<EtapaProcesso> etapas, InclusoesLidas? inclusoes = null)
     {
         ArgumentNullException.ThrowIfNull(fases);
         ArgumentNullException.ThrowIfNull(etapas);
-        CronogramaDeclarado cronograma = new(Cronograma.Localidade, Cronograma.AlgoritmoContagemPrazo, [.. Cronograma.CronogramaFases, .. fases]);
-        AvaliacaoDeclarada avaliacao = new([.. Avaliacao.Etapas, .. etapas], Avaliacao.CriteriosDesempate, Avaliacao.Classificacao);
+        CronogramaDeclarado cronograma = new(Cronograma.Localidade, Cronograma.AlgoritmoContagemPrazo, [.. Cronograma.CronogramaFases, .. fases])
+        {
+            ConferenciasDasBancas = Cronograma.ConferenciasDasBancas.Com(inclusoes?.ConferenciasDasFases ?? new([])),
+        };
+        AvaliacaoDeclarada avaliacao = new([.. Avaliacao.Etapas, .. etapas], Avaliacao.CriteriosDesempate, Avaliacao.Classificacao)
+        {
+            ConferenciasDasBancas = Avaliacao.ConferenciasDasBancas.Com(inclusoes?.ConferenciasDasEtapas ?? new([])),
+        };
+        return Copiar(cronograma, avaliacao, Coleta, Origem);
+    }
+
+    internal ConfiguracaoDeclarada ComConferenciasDasBancas(
+        ConferenciasDasBancasPorChave? dasFases, ConferenciasDasBancasPorChave? dasEtapas)
+    {
+        CronogramaDeclarado cronograma = new(Cronograma.Localidade, Cronograma.AlgoritmoContagemPrazo, Cronograma.CronogramaFases)
+        {
+            ConferenciasDasBancas = dasFases?.Com(Cronograma.ConferenciasDasBancas) ?? Cronograma.ConferenciasDasBancas,
+        };
+        AvaliacaoDeclarada avaliacao = new(Avaliacao.Etapas, Avaliacao.CriteriosDesempate, Avaliacao.Classificacao)
+        {
+            ConferenciasDasBancas = dasEtapas?.Com(Avaliacao.ConferenciasDasBancas) ?? Avaliacao.ConferenciasDasBancas,
+        };
         return Copiar(cronograma, avaliacao, Coleta, Origem);
     }
 
