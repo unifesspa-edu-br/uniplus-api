@@ -130,7 +130,7 @@ sem falhas em nenhuma.
 ### Achado real corrigido — gate de fase exige a fase INSCRICAO no cronograma (issue #934)
 
 O gate de fase introduzido na Story #916 (PR #931) recusava **todas** as
-condições de gatilho existentes com `DocumentoExigido.PontoResolucaoForaDoCronograma`.
+condições de gatilho existentes com `ProcessoSeletivo.FaseDoDadoForaDoCronograma`.
 Causa: o cronograma de fases da coleção sempre teve só a fase `AVALIACAO`, mas
 todo dado do vocabulário (Story #917) tem `PontoResolucao = "INSCRICAO"` — sem
 uma fase `INSCRICAO` no cronograma, o gate (corretamente) recusa qualquer

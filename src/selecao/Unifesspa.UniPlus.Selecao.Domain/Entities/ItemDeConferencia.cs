@@ -13,6 +13,8 @@ public sealed class ItemDeConferencia
     /// <summary>O tamanho máximo do texto do item.</summary>
     public const int TextoMaxLength = 500;
 
+    public Guid Id { get; private init; }
+
     public ChaveLocal Chave { get; private init; }
 
     public string Texto { get; private set; } = string.Empty;
@@ -44,7 +46,7 @@ public sealed class ItemDeConferencia
 
         ArgumentOutOfRangeException.ThrowIfLessThan(posicao, 1);
 
-        ItemDeConferencia item = new() { Chave = chave, Texto = texto, Posicao = posicao };
+        ItemDeConferencia item = new() { Id = Guid.NewGuid(), Chave = chave, Texto = texto, Posicao = posicao };
         item.AssumirModalidades(modalidades);
 
         return item;

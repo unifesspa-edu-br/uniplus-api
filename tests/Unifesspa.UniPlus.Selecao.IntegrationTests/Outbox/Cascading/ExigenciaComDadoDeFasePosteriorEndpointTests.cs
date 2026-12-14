@@ -44,7 +44,7 @@ public sealed class ExigenciaComDadoDeFasePosteriorEndpointTests(CascadingFixtur
 
         resposta.StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity, await resposta.Content.ReadAsStringAsync());
         using JsonDocument problema = JsonDocument.Parse(await resposta.Content.ReadAsStringAsync());
-        problema.RootElement.GetProperty("code").GetString().Should().Be("uniplus.selecao.documento_exigido.dado_resolvido_em_fase_posterior");
+        problema.RootElement.GetProperty("code").GetString().Should().Be("uniplus.selecao.processo_seletivo.dado_conhecido_em_fase_posterior");
     }
 
     [Fact(DisplayName = "O mesmo dado é aceito quando a fase seguinte está marcada para acontecer no mesmo momento da fase de isenção")]

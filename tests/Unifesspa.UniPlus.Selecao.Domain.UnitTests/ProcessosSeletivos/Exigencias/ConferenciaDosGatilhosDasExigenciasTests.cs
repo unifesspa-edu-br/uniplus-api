@@ -7,6 +7,7 @@ using AwesomeAssertions;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
+using Unifesspa.UniPlus.Selecao.Domain.Errors;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Dados;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Exigencias;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.FasesEEtapas;
@@ -84,7 +85,7 @@ public sealed class ConferenciaDosGatilhosDasExigenciasTests
             ColetaDeTeste.Coleta(inscricao, "origem_escolar"));
 
         ConferenciaDosGatilhosDasExigencias.Conferir(conhecimento, [Gatilho(inscricao, _inscricao, "origem_escolar")], NenhumDado)
-            .Should().ContainSingle().Which.Error.Code.Should().Be(DocumentoExigidoErrorCodes.DadoResolvidoEmFasePosterior);
+            .Should().ContainSingle().Which.Error.Code.Should().Be(ProcessoSeletivoErrorCodes.DadoConhecidoEmFasePosterior);
     }
 
     [Fact(DisplayName = "A fase do catálogo fora do cronograma é recusada")]
@@ -96,7 +97,7 @@ public sealed class ConferenciaDosGatilhosDasExigenciasTests
             ColetaDeTeste.Coleta(inscricao, "origem_escolar"));
 
         ConferenciaDosGatilhosDasExigencias.Conferir(conhecimento, [Gatilho(inscricao, _inscricao, "origem_escolar")], NenhumDado)
-            .Should().ContainSingle().Which.Error.Code.Should().Be(DocumentoExigidoErrorCodes.PontoResolucaoForaDoCronograma);
+            .Should().ContainSingle().Which.Error.Code.Should().Be(ProcessoSeletivoErrorCodes.FaseDoDadoForaDoCronograma);
     }
 
     [Fact(DisplayName = "O dado que o processo não coleta nem deriva é recusado")]

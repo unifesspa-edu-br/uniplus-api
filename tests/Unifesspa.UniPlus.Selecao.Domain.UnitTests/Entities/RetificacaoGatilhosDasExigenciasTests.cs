@@ -7,6 +7,7 @@ using AwesomeAssertions;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
+using Unifesspa.UniPlus.Selecao.Domain.Errors;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Dados;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Exigencias;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
@@ -134,6 +135,6 @@ public sealed class RetificacaoGatilhosDasExigenciasTests
         };
 
         Recusas(cenario.Processo, cenario.Publicadas, cenario.Habilitacao, PapelDoFormularioDeTeste.Habilitacao, Novo, catalogo)
-            .Should().ContainSingle().Which.Error.Code.Should().Be(DocumentoExigidoErrorCodes.DadoResolvidoEmFasePosterior);
+            .Should().ContainSingle().Which.Error.Code.Should().Be(ProcessoSeletivoErrorCodes.DadoConhecidoEmFasePosterior);
     }
 }

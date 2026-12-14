@@ -8,6 +8,7 @@ using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Regras.Formularios;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
+using Unifesspa.UniPlus.Selecao.Domain.Errors;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Coleta;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Dados;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Exigencias;
@@ -91,7 +92,7 @@ public sealed class ConferenciaDaRepeticaoPorGrupoTests
         ConhecimentoDosDados conhecimento = Conhecimento(Inscricao(), Habilitacao(Grupo("composicao", 1, "nome_do_membro")));
 
         Causas(ConferenciaDaRepeticaoPorGrupo.Conferir(conhecimento, [NaInscricao(0, "composicao")])).Should().Equal(
-            ("documentosExigidos.regrasDeComprovacao[0]" + Campo, DocumentoExigidoErrorCodes.DadoResolvidoEmFasePosterior));
+            ("documentosExigidos.regrasDeComprovacao[0]" + Campo, ProcessoSeletivoErrorCodes.DadoConhecidoEmFasePosterior));
     }
 
     [Fact(DisplayName = "O campo do grupo que só fica conhecido em fase posterior é recusado, mesmo que nenhuma condição o cite")]
@@ -100,7 +101,7 @@ public sealed class ConferenciaDaRepeticaoPorGrupoTests
         ConhecimentoDosDados conhecimento = Conhecimento(Inscricao(Grupo("avaliados", 1, "nome_do_avaliado", DadoDaBanca)));
 
         Causas(ConferenciaDaRepeticaoPorGrupo.Conferir(conhecimento, [NaInscricao(0, "avaliados")])).Should().Equal(
-            ("documentosExigidos.regrasDeComprovacao[0]" + Campo, DocumentoExigidoErrorCodes.DadoResolvidoEmFasePosterior));
+            ("documentosExigidos.regrasDeComprovacao[0]" + Campo, ProcessoSeletivoErrorCodes.DadoConhecidoEmFasePosterior));
     }
 
     [Fact(DisplayName = "Dois campos recusados dão duas causas, na ordem dos campos, e a mensagem nomeia o campo")]
@@ -127,8 +128,8 @@ public sealed class ConferenciaDaRepeticaoPorGrupoTests
 
         Causas(ConferenciaDaRepeticaoPorGrupo.Conferir(conhecimento, repeticoes)).Should().Equal(
             ("documentosExigidos.regrasDeComprovacao[0]" + Campo, ValidadorRepeticaoPorGrupo.GrupoInexistente),
-            ("documentosExigidos.regrasDeComprovacao[1]" + Campo, DocumentoExigidoErrorCodes.DadoResolvidoEmFasePosterior),
-            ("documentosExigidos.regrasDeComprovacao[2]" + Campo, DocumentoExigidoErrorCodes.DadoResolvidoEmFasePosterior));
+            ("documentosExigidos.regrasDeComprovacao[1]" + Campo, ProcessoSeletivoErrorCodes.DadoConhecidoEmFasePosterior),
+            ("documentosExigidos.regrasDeComprovacao[2]" + Campo, ProcessoSeletivoErrorCodes.DadoConhecidoEmFasePosterior));
     }
 
     [Fact(DisplayName = "A condição da exigência e o grupo que citam o mesmo dado posterior dão duas causas, em campos diferentes")]
@@ -142,8 +143,8 @@ public sealed class ConferenciaDaRepeticaoPorGrupoTests
         IReadOnlyList<FieldError> doGrupo = ConferenciaDaRepeticaoPorGrupo.Conferir(conhecimento, [NaInscricao(0, "avaliados")]);
 
         Causas([.. doGatilho, .. doGrupo]).Should().Equal(
-            ("documentosExigidos.exigencias[0].condicoes[0][0].codigoDoDado", DocumentoExigidoErrorCodes.DadoResolvidoEmFasePosterior),
-            ("documentosExigidos.regrasDeComprovacao[0]" + Campo, DocumentoExigidoErrorCodes.DadoResolvidoEmFasePosterior));
+            ("documentosExigidos.exigencias[0].condicoes[0][0].codigoDoDado", ProcessoSeletivoErrorCodes.DadoConhecidoEmFasePosterior),
+            ("documentosExigidos.regrasDeComprovacao[0]" + Campo, ProcessoSeletivoErrorCodes.DadoConhecidoEmFasePosterior));
     }
 
     [Fact(DisplayName = "A exigência cujo formulário o processo não tem na fase dela só recebe a recusa do grupo inexistente")]

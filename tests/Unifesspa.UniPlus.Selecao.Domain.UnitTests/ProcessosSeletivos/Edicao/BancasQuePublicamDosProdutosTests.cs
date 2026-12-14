@@ -99,7 +99,7 @@ public sealed class BancasQuePublicamDosProdutosTests
         BancaDaPublicacaoDaFase linha = ProdutosDaFase(processo).Single().BancasQuePublicam.Single();
         linha.Chave.Valor.Should().Be(banca.Chave.Valor);
         linha.BancaId.Should().BeNull();
-        processo.Bancas.Should().BeEmpty();
+        processo.IdentidadesDasBancas.Should().BeEmpty();
     }
 
     [Fact]

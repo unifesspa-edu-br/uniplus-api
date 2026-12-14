@@ -36,7 +36,7 @@ public sealed class ConferenciaDasCondicoesDaExigenciaRecusasTests
 
         resultado.Errors.Select(static erro => (erro.Field, erro.Error.Code)).Should().Equal(
             ("regrasDeComprovacao[0].documento.aplicabilidade.condicoes[0].clausula", "CondicaoGatilho.ClausulaInvalida"),
-            ("regrasDeComprovacao[0].documento.aplicabilidade.condicoes[0].dado", "DocumentoExigido.DadoResolvidoEmFasePosterior"));
+            ("regrasDeComprovacao[0].documento.aplicabilidade.condicoes[0].dado", "ProcessoSeletivo.DadoConhecidoEmFasePosterior"));
     }
 
     [Fact]

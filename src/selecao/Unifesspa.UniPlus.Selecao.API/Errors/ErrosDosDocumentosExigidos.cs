@@ -40,12 +40,10 @@ internal static class ErrosDosDocumentosExigidos
         new(ProcessoSeletivoErrorCodes.TipoDocumentoDoVinculoNaoEncontrado, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.documento_exigido.tipo_documento_nao_encontrado", "Tipo de documento não encontrado no cadastro ou removido")),
         new(DocumentoExigidoErrorCodes.DadoDeFormularioNaoAlcancado, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.documento_exigido.dado_de_formulario_nao_alcancado", "O dado citado na condição de aplicação da exigência não é conhecido no formulário que a entrega")),
         new(DocumentoExigidoErrorCodes.DadoDeMembroForaDaRepeticao, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.documento_exigido.dado_de_membro_fora_da_repeticao", "O campo de grupo repetível só é citado pela exigência que repete por esse grupo")),
-        new("DocumentoExigido.PontoResolucaoForaDoCronograma", new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.documento_exigido.ponto_resolucao_fora_do_cronograma", "A fase em que o dado citado na condição de aplicação é conhecido não pertence ao cronograma deste processo")),
     ];
 
     private static IEnumerable<KeyValuePair<string, DomainErrorMapping>> FasesDasExigencias() =>
     [
-        new("DocumentoExigido.DadoResolvidoEmFasePosterior", new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.documento_exigido.dado_resolvido_em_fase_posterior", "O documento é exigido por um dado que só se conhece numa fase posterior")),
         new("FaseCronograma.ReferenciadaPorExigenciaViva", new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.fase_cronograma.referenciada_por_exigencia_viva", "A fase é usada pela referência do prazo ou da validade de uma exigência documental")),
         new("FaseCronograma.EtapaDaFaseReferenciada", new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.fase_cronograma.etapa_da_fase_referenciada", "A etapa que acontece na fase removida é referenciada pela classificação ou por um critério de desempate")),
         new("FaseCronograma.PermutacaoDeOrdemNaoSuportada", new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.fase_cronograma.permutacao_de_ordem_nao_suportada", "A redefinição do cronograma troca a Ordem entre fases já existentes formando um ciclo fechado, que não pode ser persistido em uma única chamada")),

@@ -19624,26 +19624,6 @@
       ]
     },
     {
-      "codigo": "uniplus.selecao.documento_exigido.dado_resolvido_em_fase_posterior",
-      "requisitos": [],
-      "oQueAconteceu": [
-        "Nenhum documento é pedido antes de o dado de que ele depende ser conhecido. A exigência\ndepende de um dado que só passa a ser conhecido numa fase com ordem posterior à da fase em que\no documento é exigido. O dado pode vir da condição do documento ou de um campo do grupo\nrepetível pelo qual a exigência se repete; no segundo caso, a condição do documento não é a\ncausa. A mensagem de detalhe nomeia o dado e a fase dele, com a ordem de cada fase.",
-        "O dado é conhecido na mais tardia entre: a fase em que o catálogo de dados o situa, a fase do\nformulário que o coleta e, para o dado derivado por regra, as fases dos dados de que ele\ndepende. Para o campo de grupo repetível, vale a fase do formulário que coleta o grupo.",
-        "A ordem das fases é a **ordem derivada do cronograma**: a posição de cada fase na\nlista, somada à escolha \"no mesmo momento da anterior\" (UNI-REQ-0485), que faz duas\nfases ocuparem o mesmo momento. Uma fase que acontece no mesmo momento da fase da\nexigência não é posterior a ela, então não causa esta recusa. Por isso, o pedido de\nisenção ordenado antes da inscrição só pode exigir documento por um dado coletado\nna inscrição se o edital deixar as duas no mesmo momento: a inscrição, e cada fase\nque ficar entre ela e a isenção, precisam estar marcadas com \"no mesmo momento da\nanterior\". Sem isso, a inscrição vem depois e a recusa sai. A mensagem da resposta diz: \"O dado '*código do dado*' só é conhecido na fase '*nome da\nfase*' (ordem N), posterior à fase em que o documento é exigido (ordem M).\" Vale na gravação,\nna publicação e na retificação.",
-        "A conferência acontece na definição dos documentos exigidos, na aplicação de um modelo de\nformulário e, com o catálogo de dados, na publicação e na retificação em ato único. Ela vem depois de\n[`ponto_resolucao_fora_do_cronograma`](/erros/uniplus.selecao.documento_exigido.ponto_resolucao_fora_do_cronograma)\ne antes de\n[`dado_de_formulario_nao_alcancado`](/erros/uniplus.selecao.documento_exigido.dado_de_formulario_nao_alcancado)."
-      ],
-      "comoResolver": [
-        "Conforme a origem do dado:",
-        "- se ele está numa condição do documento, passe a exigência para uma fase em que o dado já seja\n  conhecido, ou troque a condição por um dado conhecido até a fase do documento;\n- se é de campo de um grupo repetível, trocar a condição não resolve: passe a exigência para\n  uma fase em que o grupo já seja conhecido, vincule-a a um grupo coletado até a fase dela ou\n  retire a repetição por grupo."
-      ],
-      "ondeAparece": [
-        "Definição de documentos exigidos do processo seletivo",
-        "Aplicação de modelo de formulário",
-        "Publicação inicial do processo seletivo",
-        "Retificação em ato único"
-      ]
-    },
-    {
       "codigo": "uniplus.selecao.documento_exigido.dados_comprovados_invalidos",
       "requisitos": [
         "UNI-REQ-0130"
@@ -19770,27 +19750,6 @@
       ],
       "ondeAparece": [
         "Definição de documentos exigidos do processo seletivo"
-      ]
-    },
-    {
-      "codigo": "uniplus.selecao.documento_exigido.ponto_resolucao_fora_do_cronograma",
-      "requisitos": [],
-      "oQueAconteceu": [
-        "O catálogo de dados situa cada dado numa fase em que ele passa a ser conhecido (o ponto de\nresolução). Há um dado cuja fase não está no cronograma deste\nprocesso, e o sistema não consegue dizer quando o dado é conhecido nem se ele já o é na fase\ndo documento.",
-        "O erro aparece em dois grupos de operações:",
-        "- na definição dos documentos exigidos e na aplicação de um modelo de formulário, a conferência\n  das condições de cada exigência lê o catálogo de dados;\n- na publicação e na retificação em ato único, a\n  conferência dos dados das condições repete essa leitura com o catálogo. Nelas, o mesmo erro\n  também aparece quando o dado que decide quem recebe o acréscimo do Fator de Atenuação das Desigualdades de Acesso (FADA) é conhecido numa fase\n  que o cronograma não tem.",
-        "Quando a fase do dado está no cronograma, a conferência segue para os erros\n[`dado_resolvido_em_fase_posterior`](/erros/uniplus.selecao.documento_exigido.dado_resolvido_em_fase_posterior)\ne\n[`dado_de_formulario_nao_alcancado`](/erros/uniplus.selecao.documento_exigido.dado_de_formulario_nao_alcancado)."
-      ],
-      "comoResolver": [
-        "A mensagem de detalhe diz: \"O dado '*código do dado*' resolve na fase '*código da fase*', que não\npertence ao cronograma deste processo.\" Ela nomeia o dado e a fase em que o catálogo o situa. Em qualquer caso, incluir\nessa fase no cronograma do processo resolve. A outra saída depende da causa:",
-        "- dado citado na condição de um documento exigido: troque a condição por um dado conhecido numa\n  fase que o processo tem;\n- dado que decide quem recebe o acréscimo do Fator de Atenuação das Desigualdades de Acesso (FADA) (só nos congelamentos): trocar a condição de\n  qualquer exigência não resolve; troque o dado de elegibilidade na configuração do Fator de Atenuação das Desigualdades de Acesso (FADA) do processo.",
-        "Depois, repita a operação."
-      ],
-      "ondeAparece": [
-        "Definição de documentos exigidos do processo seletivo",
-        "Aplicação de modelo de formulário",
-        "Publicação inicial do processo seletivo",
-        "Retificação em ato único"
       ]
     },
     {
@@ -25535,6 +25494,25 @@
       ]
     },
     {
+      "codigo": "uniplus.selecao.processo_seletivo.dado_conhecido_em_fase_posterior",
+      "requisitos": [],
+      "oQueAconteceu": [
+        "Um dado necessário à condição ou à repetição por grupo só fica conhecido depois da fase de uso. Isso pode ocorrer em uma exigência de documento ou em um item da lista de conferência da banca. A mensagem identifica o nome-chave do dado e as fases envolvidas.",
+        "A fase em que o dado fica conhecido é a mais tardia entre a fase indicada no catálogo, a fase do formulário que o coleta e as fases dos dados necessários ao seu cálculo. Para um campo de grupo repetível, considera-se a fase do formulário que coleta o grupo.",
+        "A ordem considera a posição no cronograma e a opção de ocorrer no mesmo momento da fase anterior (UNI-REQ-0485). Fases no mesmo momento não são posteriores entre si. Por exemplo, uma fase de isenção anterior à inscrição só pode usar um dado coletado na inscrição quando ambas e as fases intermediárias ocorrerem no mesmo momento.",
+        "A conferência ocorre depois de [fase_do_dado_fora_do_cronograma](/erros/uniplus.selecao.processo_seletivo.fase_do_dado_fora_do_cronograma) e antes de [dado_de_formulario_nao_alcancado](/erros/uniplus.selecao.documento_exigido.dado_de_formulario_nao_alcancado). O dado de elegibilidade ao FADA também é conferido quanto à presença de sua fase no cronograma; a ausência produz o primeiro desses erros."
+      ],
+      "comoResolver": [
+        "Escolha um dado conhecido até a fase de uso ou passe o uso para uma fase em que ele já seja conhecido. Na repetição por grupo, vincule um grupo conhecido até essa fase ou retire a repetição. Depois, repita a operação."
+      ],
+      "ondeAparece": [
+        "Definição de exigências do processo seletivo",
+        "Aplicação de modelo de formulário",
+        "Publicação inicial do processo seletivo",
+        "Retificação em ato único"
+      ]
+    },
+    {
       "codigo": "uniplus.selecao.processo_seletivo.dado_de_selecao_sem_origem_de_valores",
       "requisitos": [],
       "oQueAconteceu": [
@@ -26114,6 +26092,24 @@
         "Acrescente aos produtos da fase o resultado definitivo do mesmo tipo de ato do preliminar, com o papel definitivo. Se o edital não quer ciclo de recurso para aquela matéria, retire o resultado preliminar. O painel de conformidade mostra esta pendência antes da publicação, no item `cronograma_conclusao_do_ciclo_recursal`. Para a etapa, a recusa equivalente é [etapa com preliminar sem definitivo](/erros/uniplus.selecao.processo_seletivo.etapa_com_preliminar_sem_definitivo)."
       ],
       "ondeAparece": [
+        "Publicação inicial do processo seletivo",
+        "Retificação em ato único"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.processo_seletivo.fase_do_dado_fora_do_cronograma",
+      "requisitos": [],
+      "oQueAconteceu": [
+        "O catálogo situa um dado em uma fase que não está no cronograma do processo. Assim, não é possível determinar quando ele fica conhecido. A mensagem identifica o nome-chave do dado e a fase informada.",
+        "A conferência alcança a condição de exigência de documento, a repetição por grupo e a condição de item da lista de conferência da banca. Também alcança o dado que decide a elegibilidade ao Fator de Atenuação das Desigualdades de Acesso (FADA), durante a publicação ou a retificação.",
+        "Quando a fase está no cronograma, a conferência pode apontar [dado_conhecido_em_fase_posterior](/erros/uniplus.selecao.processo_seletivo.dado_conhecido_em_fase_posterior) ou [dado_de_formulario_nao_alcancado](/erros/uniplus.selecao.documento_exigido.dado_de_formulario_nao_alcancado)."
+      ],
+      "comoResolver": [
+        "Inclua a fase indicada no cronograma ou escolha outro dado conhecido em uma fase já presente. Para a repetição por grupo, também é possível usar um grupo coletado em fase presente ou retirar a repetição. Para o FADA, confira o dado de elegibilidade na configuração do processo. Depois, repita a operação."
+      ],
+      "ondeAparece": [
+        "Definição de exigências do processo seletivo",
+        "Aplicação de modelo de formulário",
         "Publicação inicial do processo seletivo",
         "Retificação em ato único"
       ]
