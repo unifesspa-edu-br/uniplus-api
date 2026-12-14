@@ -3,7 +3,7 @@ RETURNS trigger
 LANGUAGE plpgsql
 AS $$
 BEGIN
-    RAISE EXCEPTION 'O histórico da inscrição é protegido contra esta operação.'
+    RAISE EXCEPTION 'A tabela % é protegida contra esta operação.', TG_TABLE_NAME
         USING ERRCODE = 'check_violation', TABLE = TG_TABLE_NAME, SCHEMA = TG_TABLE_SCHEMA;
 END;
 $$;
