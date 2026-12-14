@@ -26,15 +26,9 @@ public sealed class AvaliacaoDaConclusaoDaFase(IConclusoesDeFase conclusoes, IEn
         IReadOnlyList<CodigoDoFormulario> vigentes = obrigatoriosPorVersao[versaoVigente];
         if (vigentes.Count == 0) return new ResultadoDaAvaliacaoDaConclusao.NaoAplicavel();
         IReadOnlyList<CodigoDoFormulario> faltantes = ConclusaoDaFase.CodigosQueFaltam(vigentes, EnviosDaFase.Codigos(fase.Valor, vigentes, enviados));
-        return faltantes.Count == 0 ? CumpridaNaVersaoVigente(fase, versaoVigente, vigentes, enviados) : new ResultadoDaAvaliacaoDaConclusao.Pendente(faltantes);
-    }
-
-    private static ResultadoDaAvaliacaoDaConclusao.CumpridaSemRegistro CumpridaNaVersaoVigente(ChaveLocal fase, Guid versaoVigente,
-        IReadOnlyList<CodigoDoFormulario> vigentes, IReadOnlyList<EnvioDeFormulario> enviados)
-    {
-        HashSet<string> codigos = vigentes.Select(c => c.Valor).ToHashSet(StringComparer.Ordinal);
-        DateTimeOffset ultimo = enviados.Where(e => e.FaseChave == fase.Valor && codigos.Contains(e.FormularioCodigo)).Max(e => e.EnviadoEm);
-        return new ResultadoDaAvaliacaoDaConclusao.CumpridaSemRegistro(versaoVigente, ultimo);
+        return faltantes.Count == 0
+            ? new ResultadoDaAvaliacaoDaConclusao.SatisfeitaSoPelaVersaoVigente()
+            : new ResultadoDaAvaliacaoDaConclusao.Pendente(faltantes);
     }
 
     private static ResultadoDaAvaliacaoDaConclusao.CumpridaSemRegistro? ConclusaoHistorica(ChaveLocal fase,
