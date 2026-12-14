@@ -49,7 +49,7 @@ public sealed class AvaliacaoDaConclusaoDaFaseTests
     }
 
     [Fact]
-    public async Task AvaliarAsync_VersaoVigenteExigeSoOQueJaFoiEnviado_RetornaCumpridaNaVersaoVigente()
+    public async Task AvaliarAsync_VersaoVigenteExigeSoOQueJaFoiEnviado_RetornaSatisfeitaSoPelaVersaoVigenteSemData()
     {
         Guid anterior = Guid.NewGuid();
         DateTimeOffset primeiro = DateTimeOffset.UnixEpoch.AddDays(1);
@@ -62,9 +62,7 @@ public sealed class AvaliacaoDaConclusaoDaFaseTests
         };
         ResultadoDaAvaliacaoDaConclusao resultado = await new AvaliacaoDaConclusaoDaFase(_conclusoes, _envios)
             .AvaliarAsync(ProcessoId, InscricaoId, Fase, Versao, obrigatorios, CancellationToken.None);
-        ResultadoDaAvaliacaoDaConclusao.CumpridaSemRegistro cumprida = resultado.Should().BeOfType<ResultadoDaAvaliacaoDaConclusao.CumpridaSemRegistro>().Which;
-        cumprida.VersaoConfiguracaoId.Should().Be(Versao);
-        cumprida.ConcluidaEm.Should().Be(segundo);
+        resultado.Should().BeOfType<ResultadoDaAvaliacaoDaConclusao.SatisfeitaSoPelaVersaoVigente>();
     }
 
     [Fact]

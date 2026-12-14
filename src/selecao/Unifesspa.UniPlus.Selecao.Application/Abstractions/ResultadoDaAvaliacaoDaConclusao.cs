@@ -23,5 +23,11 @@ public abstract record ResultadoDaAvaliacaoDaConclusao
 
     public sealed record NaoAplicavel : ResultadoDaAvaliacaoDaConclusao;
 
+    /// <summary>
+    /// Os envios já cobrem os obrigatórios da versão vigente, mas nenhum deles comprova a conclusão na versão em que foi feito.
+    /// Sem data de conclusão: quem grava a conclusão é a retificação, no instante em que ela passa a valer.
+    /// </summary>
+    public sealed record SatisfeitaSoPelaVersaoVigente : ResultadoDaAvaliacaoDaConclusao;
+
     public sealed record CumpridaSemRegistro(Guid VersaoConfiguracaoId, DateTimeOffset ConcluidaEm) : ResultadoDaAvaliacaoDaConclusao;
 }
