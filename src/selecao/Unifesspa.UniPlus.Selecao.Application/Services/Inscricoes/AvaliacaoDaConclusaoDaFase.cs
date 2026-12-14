@@ -21,21 +21,22 @@ public sealed class AvaliacaoDaConclusaoDaFase(IConclusoesDeFase conclusoes, IEn
     private static ResultadoDaAvaliacaoDaConclusao AvaliarEnvios(ChaveLocal fase, Guid versaoVigente,
         IReadOnlyDictionary<Guid, IReadOnlyList<CodigoDoFormulario>> obrigatoriosPorVersao, IReadOnlyList<EnvioDeFormulario> enviados)
     {
-        ResultadoDaAvaliacaoDaConclusao.CumpridaSemRegistro? historica = ConclusaoHistorica(fase, obrigatoriosPorVersao, enviados);
+        IReadOnlyList<EnvioDeFormulario> daFase = EnviosDaFase.Da(fase.Valor, enviados);
+        ResultadoDaAvaliacaoDaConclusao.CumpridaSemRegistro? historica = ConclusaoHistorica(obrigatoriosPorVersao, daFase);
         if (historica is not null) return historica;
         IReadOnlyList<CodigoDoFormulario> vigentes = obrigatoriosPorVersao[versaoVigente];
         if (vigentes.Count == 0) return new ResultadoDaAvaliacaoDaConclusao.NaoAplicavel();
-        IReadOnlyList<CodigoDoFormulario> faltantes = ConclusaoDaFase.CodigosQueFaltam(vigentes, EnviosDaFase.Codigos(vigentes, EnviosDaFase.Da(fase.Valor, enviados)));
+        IReadOnlyList<CodigoDoFormulario> faltantes = ConclusaoDaFase.CodigosQueFaltam(vigentes, EnviosDaFase.Codigos(vigentes, daFase));
         return faltantes.Count == 0
             ? new ResultadoDaAvaliacaoDaConclusao.SatisfeitaSoPelaVersaoVigente()
             : new ResultadoDaAvaliacaoDaConclusao.Pendente(faltantes);
     }
 
-    private static ResultadoDaAvaliacaoDaConclusao.CumpridaSemRegistro? ConclusaoHistorica(ChaveLocal fase,
-        IReadOnlyDictionary<Guid, IReadOnlyList<CodigoDoFormulario>> obrigatoriosPorVersao, IReadOnlyList<EnvioDeFormulario> enviados)
+    private static ResultadoDaAvaliacaoDaConclusao.CumpridaSemRegistro? ConclusaoHistorica(
+        IReadOnlyDictionary<Guid, IReadOnlyList<CodigoDoFormulario>> obrigatoriosPorVersao, IReadOnlyList<EnvioDeFormulario> enviadosDaFase)
     {
         List<EnvioDeFormulario> anteriores = [];
-        foreach (EnvioDeFormulario envio in EnviosDaFase.Da(fase.Valor, enviados).OrderBy(e => e.EnviadoEm))
+        foreach (EnvioDeFormulario envio in enviadosDaFase.OrderBy(e => e.EnviadoEm))
         {
             anteriores.Add(envio);
             IReadOnlyList<CodigoDoFormulario> obrigatorios = obrigatoriosPorVersao[envio.VersaoConfiguracaoId];
