@@ -55,3 +55,9 @@ O código é gerado com todas as integrações ligadas, por exemplo o SIGAA. Num
 - A ordem das linhas geradas pode variar entre montagens. Só mudam de lugar linhas independentes entre si, e o programa faz a mesma coisa.
 - Não há conferência na partida. Se uma geração parcial terminar sem erro, um handler sem código gerado falhará ao ser chamado. As defesas são os passos dos Dockerfiles: interromper a montagem se a geração falhar e conferir se o Host gerou ao menos um arquivo.
 - Um defeito que só se manifesta em `Static` aparece no HML, antes da produção.
+
+## Emenda 1 (2026-12-14) — a guarda de service location gera o código de novo
+
+Os testes de integração rodam em `TypeLoadMode.Auto`, e nesse modo o Wolverine carrega o código já gerado e compilado na montagem do executável. Como a política de service location (ADR-0098) só é conferida quando o código é gerado, a guarda `ServiceLocationGuardTests` não via um tipo não público sem opt-in: a suíte passava, e a API que gera o código na execução (desenvolvimento) devolvia erro 500 no envio da inscrição (uniplus-api#3763).
+
+Decisão: só a fábrica da guarda de service location (`ServiceLocationGuardApiFactory`) roda em `TypeLoadMode.Dynamic`, para gerar o código de cada chain de comando e consulta e conferir a política. As demais suítes seguem em `Auto`, e o limite de memória que motivou esta ADR continua valendo para elas. A guarda gera o código uma única vez, na coleção dedicada que não roda em paralelo.
