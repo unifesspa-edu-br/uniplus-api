@@ -299,7 +299,7 @@ public sealed class GovernancaDaVersaoTests
         Guid versaoId = perfil.VersaoPendente!.Id;
 
         (Result<PerfilDto> Resposta, IEnumerable<object> Mensagens) recusa = await GovernarVersaoDoPerfilCommandHandler.Handle(
-            new RecusarVersaoDoPerfilCommand(perfil.Id, versaoId, EtapaGestao, "Sem o protocolo."), cenario.Aprovacoes, cenario.Verificador, CancellationToken.None);
+            new RecusarVersaoDoPerfilCommand(perfil.Id, versaoId, EtapaGestao, "Sem o protocolo."), cenario.Aprovacoes, cenario.Verificador, new RegistroDeEmailDeTeste(), CancellationToken.None);
 
         recusa.Resposta.IsSuccess.Should().BeTrue();
         recusa.Mensagens.Should().BeEmpty();
@@ -310,11 +310,11 @@ public sealed class GovernancaDaVersaoTests
     private static async Task<bool[]> SucessosDepoisDaRecusaAsync(Perfil perfil, Guid versaoId, CenarioDaGovernancaDaVersao cenario) =>
     [
         (await GovernarVersaoDoPerfilCommandHandler.Handle(
-            new CancelarVersaoDoPerfilCommand(perfil.Id, versaoId, "Motivo."), cenario.Cancelamento, cenario.Verificador, CancellationToken.None)).Resposta.IsSuccess,
+            new CancelarVersaoDoPerfilCommand(perfil.Id, versaoId, "Motivo."), cenario.Cancelamento, cenario.Verificador, new RegistroDeEmailDeTeste(), CancellationToken.None)).Resposta.IsSuccess,
         (await GovernarVersaoDoPerfilCommandHandler.Handle(
-            new AprovarVersaoDoPerfilCommand(perfil.Id, versaoId, EtapaGestao), cenario.Aprovacoes, cenario.Verificador, CancellationToken.None)).Resposta.IsSuccess,
+            new AprovarVersaoDoPerfilCommand(perfil.Id, versaoId, EtapaGestao), cenario.Aprovacoes, cenario.Verificador, new RegistroDeEmailDeTeste(), CancellationToken.None)).Resposta.IsSuccess,
         (await GovernarVersaoDoPerfilCommandHandler.Handle(
-            new RemoverPermissoesDoPerfilCommand(perfil.Id, new RemoverPermissoesRequest([A], "Motivo.", null)), cenario.Remocao, SemRevisaoPorMaterializar(), CancellationToken.None)).Resposta.IsSuccess,
+            new RemoverPermissoesDoPerfilCommand(perfil.Id, new RemoverPermissoesRequest([A], "Motivo.", null)), cenario.Remocao, SemRevisaoPorMaterializar(), new RegistroDeEmailDeTeste(), CancellationToken.None)).Resposta.IsSuccess,
     ];
 
     private static TitularDaPermissao Titular(Unifesspa.UniPlus.Autorizacao.Domain.ValueObjects.Identidade pessoa) =>
