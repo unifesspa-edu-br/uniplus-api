@@ -5,26 +5,44 @@ using Microsoft.EntityFrameworkCore;
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
 using Unifesspa.UniPlus.Regras.Services;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
-using Unifesspa.UniPlus.Selecao.Domain.Services;
+using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Configurations;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Records;
 
-/// <summary>
-/// As consultas que decidem o que vale entre as notas do ENEM, compartilhadas pelas leituras de
-/// lançamentos e de avaliações para que as duas concordem sobre a vigência: vale o lote mais recente
-/// do escopo (<see cref="VigenciaDoLote"/>), e o que ele traz só vale enquanto a inscrição ainda
-/// escolhe a edição do lote.
-/// </summary>
+/// <summary>Consulta compartilhada da presença e vigência das inscrições nos lotes.</summary>
 internal static class VigenciaDasNotasDoEnem
 {
-    /// <summary>Os lotes que nenhum lote posterior do mesmo processo, etapa e edição substituiu.</summary>
-    public static IQueryable<LoteDeNotasDoEnem> LotesVigentes(UniPlusDbContext context) =>
-        context.LotesDeNotasDoEnem.Where(lote => !context.Set<LoteDeNotasDoEnem>().Any(mais =>
-            mais.ProcessoSeletivoId == lote.ProcessoSeletivoId
-            && mais.EtapaProcessoId == lote.EtapaProcessoId
-            && mais.EdicaoCodigo == lote.EdicaoCodigo
-            && (mais.ImportadoEm > lote.ImportadoEm
-                || (mais.ImportadoEm == lote.ImportadoEm && EF.Property<long>(mais, LoteDeNotasDoEnemConfiguration.OrdemDeRegistro) > EF.Property<long>(lote, LoteDeNotasDoEnemConfiguration.OrdemDeRegistro)))));
+    public static IQueryable<PresencaNoLote> InscricoesVigentes(UniPlusDbContext context)
+    {
+        IQueryable<PresencaNoLote> presencas = Presencas(context);
+        IQueryable<LoteDeNotasDoEnem> lotes = context.LotesDeNotasDoEnem;
+        return InscricoesVigentes(presencas, lotes);
+    }
+
+    private static IQueryable<PresencaNoLote> InscricoesVigentes(
+        IQueryable<PresencaNoLote> presencas, IQueryable<LoteDeNotasDoEnem> lotes) =>
+        from presenca in presencas
+        join lote in lotes on presenca.LoteId equals lote.Id
+        where !(
+            from posterior in lotes
+            join outra in presencas on posterior.Id equals outra.LoteId
+            where outra.InscricaoId == presenca.InscricaoId
+                && posterior.ProcessoSeletivoId == lote.ProcessoSeletivoId
+                && posterior.EtapaProcessoId == lote.EtapaProcessoId
+                && posterior.EdicaoCodigo == lote.EdicaoCodigo
+                && (posterior.ImportadoEm > lote.ImportadoEm
+                    || (posterior.ImportadoEm == lote.ImportadoEm
+                        && EF.Property<long>(posterior, LoteDeNotasDoEnemConfiguration.OrdemDeRegistro)
+                            > EF.Property<long>(lote, LoteDeNotasDoEnemConfiguration.OrdemDeRegistro)))
+            select posterior.Id).Any()
+        select presenca;
+
+    private static IQueryable<PresencaNoLote> Presencas(UniPlusDbContext context) =>
+        context.Set<InscritoDoLoteDeNotas>()
+            .Select(i => new PresencaNoLote(i.LoteId, i.InscricaoId))
+            .Union(context.Set<OcorrenciaDoLoteDeNotas>()
+                .Where(o => o.Tipo == TipoDeOcorrenciaDoLote.Conflito && o.InscricaoId != null)
+                .Select(o => new PresencaNoLote(o.LoteId, o.InscricaoId!.Value)));
 
     /// <summary>As respostas que guardam as edições do ENEM escolhidas pelas inscrições.</summary>
     public static IQueryable<RespostaDaInscricaoRecord> EdicoesEscolhidas(UniPlusDbContext context) =>
@@ -33,3 +51,5 @@ internal static class VigenciaDasNotasDoEnem
     internal static IQueryable<RespostaDaInscricaoRecord> EdicoesEscolhidas(IQueryable<RespostaDaInscricaoRecord> respostas) =>
         respostas.Where(r => r.OcorrenciaId == null && r.RecursoId == null && r.DadoCodigo == EdicaoDoEnem.Dado);
 }
+
+internal sealed record PresencaNoLote(Guid LoteId, Guid InscricaoId);

@@ -26,7 +26,6 @@ public static class CruzamentoDasNotasComInscritos
         List<InscritoComNota> comNota = [];
         List<ConflitoDeLinhas> conflitos = [];
         List<LinhaSemInscritoNoCruzamento> linhasSemInscrito = [];
-        HashSet<Guid> comLinha = [];
 
         foreach (IGrouping<string, LinhaDeRetorno> grupo in linhas.GroupBy(static l => l.Cpf, StringComparer.Ordinal))
         {
@@ -37,7 +36,6 @@ public static class CruzamentoDasNotasComInscritos
                 continue;
             }
 
-            comLinha.Add(inscricaoId);
             LinhaDeRetorno[] linhasDoInscrito = [.. grupo];
 
             if (linhasDoInscrito.Select(static l => l.ChaveDeIgualdade).Distinct(StringComparer.Ordinal).Count() == 1)
@@ -53,7 +51,6 @@ public static class CruzamentoDasNotasComInscritos
 
         return new ResultadoDoCruzamento(
             comNota,
-            [.. inscritosDaEdicao.Select(static i => i.InscricaoId).Where(id => !comLinha.Contains(id)).Order()],
             [.. linhasSemInscrito.OrderBy(static l => l.NumeroDaLinha)],
             [.. conflitos.OrderBy(static c => c.NumerosDasLinhas[0])]);
     }

@@ -7,7 +7,7 @@ using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Records;
 
 /// <summary>
-/// Lê as avaliações vigentes. Vale o lote mais recente do escopo, e a avaliação só vale enquanto a
+/// Lê as avaliações vigentes. Vale o lote mais recente que contém a inscrição, e a avaliação só vale enquanto a
 /// inscrição ainda escolhe a edição do lote e ainda concorre à oferta avaliada: uma correção da
 /// inscrição depois da importação esconde a avaliação que deixou de bater, até o próximo lote.
 /// </summary>
@@ -28,9 +28,14 @@ public sealed class AvaliacoesDaEtapaReader : IAvaliacoesDaEtapaReader
 
         Guid[] ids = [.. inscricaoIds];
 
-        return await (
-            from avaliacao in _context.AvaliacoesDaEtapa.AsNoTracking()
-            join lote in VigenciaDasNotasDoEnem.LotesVigentes(_context) on avaliacao.LoteId equals lote.Id
+        return await ConsultarVigentes(etapaProcessoId, ids).ToListAsync(cancellationToken).ConfigureAwait(false);
+    }
+
+    private IQueryable<AvaliacaoVigente> ConsultarVigentes(Guid etapaProcessoId, Guid[] ids) =>
+        from avaliacao in _context.AvaliacoesDaEtapa.AsNoTracking()
+            join presenca in VigenciaDasNotasDoEnem.InscricoesVigentes(_context)
+                on new { avaliacao.LoteId, avaliacao.InscricaoId } equals new { presenca.LoteId, presenca.InscricaoId }
+            join lote in _context.LotesDeNotasDoEnem on avaliacao.LoteId equals lote.Id
             where avaliacao.EtapaProcessoId == etapaProcessoId
                 && ids.Contains(avaliacao.InscricaoId)
                 && VigenciaDasNotasDoEnem.EdicoesEscolhidas(_context).Any(r => r.InscricaoId == avaliacao.InscricaoId
@@ -38,14 +43,8 @@ public sealed class AvaliacoesDaEtapaReader : IAvaliacoesDaEtapaReader
                 && _context.Set<InscricaoRecord>().Any(i => i.Id == avaliacao.InscricaoId
                     && (i.OfertaCursoId == avaliacao.OfertaCursoId || i.OfertaCursoSegundaOpcaoId == avaliacao.OfertaCursoId))
             select new AvaliacaoVigente(
-                avaliacao.InscricaoId,
-                avaliacao.EtapaProcessoId,
-                avaliacao.OfertaCursoId,
-                avaliacao.GrupoAreaEnemCodigo,
-                avaliacao.Situacao,
-                avaliacao.Nota,
-                avaliacao.LoteId))
-            .ToListAsync(cancellationToken)
-            .ConfigureAwait(false);
-    }
+                avaliacao.InscricaoId, avaliacao.EtapaProcessoId,
+                avaliacao.OfertaCursoId, avaliacao.GrupoAreaEnemCodigo,
+                avaliacao.Situacao, avaliacao.Nota,
+                avaliacao.LoteId);
 }

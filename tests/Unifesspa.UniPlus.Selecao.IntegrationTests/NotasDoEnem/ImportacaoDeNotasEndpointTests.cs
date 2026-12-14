@@ -24,7 +24,7 @@ using static Unifesspa.UniPlus.Testes.Compartilhado.ArquivoDoInepSintetico;
 
 /// <summary>
 /// A importação do retorno do INEP pela API, sobre um certame publicado de verdade e inscrições
-/// reais gravadas: os lotes, a substituição por inteiro, a recusa do arquivo fora do leiaute sem
+/// reais gravadas: os lotes, a atualização por inscrição, a recusa do arquivo fora do leiaute sem
 /// gravar nada, a recusa sem autorização e os três 413.
 /// </summary>
 [Collection(CascadingCollection.Name)]
@@ -55,7 +55,7 @@ public sealed class ImportacaoDeNotasEndpointTests
         (await client.SendAsync(semConcessao)).StatusCode.Should().Be(HttpStatusCode.NotFound);
     }
 
-    [Fact(DisplayName = "fluxo completo: importa, consulta, reimporta o vigente, substitui por inteiro e volta a um arquivo substituído")]
+    [Fact(DisplayName = "fluxo completo: importa, consulta, reimporta arquivos sem efeito novo")]
     public async Task Importar_FluxoCompleto()
     {
         Cenario cenario = await _apoio.NovoCenarioAsync(0, 1, 2, 3);
@@ -67,8 +67,8 @@ public sealed class ImportacaoDeNotasEndpointTests
         Guid segundoId = await ConferirSubstituicaoAsync(client, cenario, segundo);
         await ConferirListaDeLotesAsync(client, cenario, primeiroId, segundoId);
         HttpResponseMessage volta = await ImportarAsync(client, cenario, primeiro);
-        volta.StatusCode.Should().Be(HttpStatusCode.Created, "o arquivo de um lote já substituído cria lote novo, que volta a valer");
-        (await QuantidadeDeLotesAsync(client, cenario)).Should().Be(3);
+        volta.StatusCode.Should().Be(HttpStatusCode.OK);
+        (await QuantidadeDeLotesAsync(client, cenario)).Should().Be(2);
     }
 
     private static byte[] ArquivoComOcorrencias()
@@ -96,7 +96,7 @@ public sealed class ImportacaoDeNotasEndpointTests
         lote.GetProperty("totalDeLinhas").GetInt32().Should().Be(5);
         lote.GetProperty("totalDeInscritosComNota").GetInt32().Should().Be(2);
         lote.GetProperty("totalDeLancamentos").GetInt32().Should().Be(10);
-        lote.GetProperty("totalDeInscritosSemLinha").GetInt32().Should().Be(1);
+        lote.GetProperty("totalDeInscritosSemLinha").GetInt32().Should().Be(0);
         lote.GetProperty("totalDeLinhasSemInscrito").GetInt32().Should().Be(1);
         lote.GetProperty("totalDeInscritosEmConflito").GetInt32().Should().Be(1);
     }
@@ -104,7 +104,7 @@ public sealed class ImportacaoDeNotasEndpointTests
     private static void ConferirOcorrencias(JsonElement lote)
     {
         JsonElement[] ocorrencias = [.. lote.GetProperty("ocorrencias").EnumerateArray()];
-        ocorrencias.Select(o => o.GetProperty("tipo").GetProperty("codigo").GetString()).Should().BeEquivalentTo(["INSCRITO_SEM_LINHA", "LINHA_SEM_INSCRITO", "CONFLITO"]);
+        ocorrencias.Select(o => o.GetProperty("tipo").GetProperty("codigo").GetString()).Should().BeEquivalentTo(["LINHA_SEM_INSCRITO", "CONFLITO"]);
         ocorrencias.Single(o => o.GetProperty("tipo").GetProperty("codigo").GetString() == "LINHA_SEM_INSCRITO").GetProperty("numerosDasLinhas")
             .EnumerateArray().Select(n => n.GetInt32()).Should().Equal(3);
         ocorrencias.Single(o => o.GetProperty("tipo").GetProperty("codigo").GetString() == "CONFLITO").GetProperty("numerosDasLinhas")
@@ -117,7 +117,7 @@ public sealed class ImportacaoDeNotasEndpointTests
         HttpResponseMessage detalhe = await client.SendAsync(consulta);
         detalhe.StatusCode.Should().Be(HttpStatusCode.OK);
         using JsonDocument detalheDoLote = await LerAsync(detalhe);
-        detalheDoLote.RootElement.GetProperty("ocorrencias").GetArrayLength().Should().Be(3);
+        detalheDoLote.RootElement.GetProperty("ocorrencias").GetArrayLength().Should().Be(2);
         detalheDoLote.RootElement.GetProperty("vigente").GetBoolean().Should().BeTrue();
         HttpResponseMessage repetido = await ImportarAsync(client, cenario, arquivo);
         repetido.StatusCode.Should().Be(HttpStatusCode.OK);
@@ -136,7 +136,10 @@ public sealed class ImportacaoDeNotasEndpointTests
         ILancamentosDeNotaReader leitor = scope.ServiceProvider.GetRequiredService<ILancamentosDeNotaReader>();
         IReadOnlyList<LancamentoVigente> vigentes = await leitor.ListarVigentesAsync(
             cenario.Processo.EtapaDoEnemId, [.. cenario.Inscricoes.Values]);
-        vigentes.Should().HaveCount(5).And.OnlyContain(l => l.LoteId == segundoId && l.InscricaoId == cenario.Inscricoes[0] && l.Nota == 700m);
+        vigentes.Should().HaveCount(10);
+        vigentes.Where(l => l.InscricaoId == cenario.Inscricoes[0]).Should().HaveCount(5)
+            .And.OnlyContain(l => l.LoteId == segundoId && l.Nota == 700m);
+        vigentes.Where(l => l.InscricaoId == cenario.Inscricoes[1]).Should().HaveCount(5);
         return segundoId;
     }
 

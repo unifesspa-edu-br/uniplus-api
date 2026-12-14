@@ -22,7 +22,7 @@ public sealed record AvaliacaoVigente(
 public interface IAvaliacoesDaEtapaReader
 {
     /// <summary>
-    /// As avaliações do lote vigente do processo, da etapa e da edição que a inscrição escolhe hoje,
+    /// As avaliações do lote mais recente que contém a inscrição, no processo, etapa e edição escolhidos,
     /// só das ofertas que a inscrição ainda concorre. Inscrição enviada depois do lote não aparece:
     /// a ausência significa "aguarda importação", nunca nota zero. A falta de nota aparece como situação.
     /// </summary>

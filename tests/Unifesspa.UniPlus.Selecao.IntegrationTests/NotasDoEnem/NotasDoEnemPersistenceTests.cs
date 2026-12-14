@@ -133,23 +133,30 @@ public sealed class NotasDoEnemPersistenceTests : IClassFixture<InscricaoDbFixtu
         (await leitor.ListarCpfsAsync(escopo.ProcessoId, Edicao)).Should().Equal(Fernanda.Cpf);
     }
 
-    [Fact(DisplayName = "o segundo lote da edição substitui o primeiro por inteiro: quem não está nele fica sem nota vigente")]
-    public async Task Vigencia_SegundoLoteSubstituiOPrimeiroPorInteiro()
+    [Fact(DisplayName = "o segundo lote atualiza só a inscrição presente")]
+    public async Task Vigencia_SegundoLoteAtualizaSomenteQuemAparece()
     {
         Escopo escopo = await NovoEscopoAsync(_fixture);
         Guid fernanda = await InscreverAsync(_fixture, escopo, Fernanda);
         Guid kevin = await InscreverAsync(_fixture, escopo, Kevin);
         LoteDeNotasDoEnem primeiro = NovoLote(
-            escopo, ComNota((fernanda, "240000000001", 500m), (kevin, "240000000002", 510m)), new string('b', 64), DateTimeOffset.UtcNow.AddMinutes(-10));
-        LoteDeNotasDoEnem segundo = NovoLote(escopo, ComNota((fernanda, "240000000001", 700m)), new string('c', 64), DateTimeOffset.UtcNow);
+            escopo, ComNota((fernanda, "240000000001", 500m), (kevin, "240000000002", 510m)), new string('b', 64), new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero));
+        LoteDeNotasDoEnem segundo = NovoLote(escopo, ComNota((fernanda, "240000000001", 700m)), new string('c', 64), new DateTimeOffset(2026, 1, 2, 0, 0, 0, TimeSpan.Zero));
         await SalvarAsync(_fixture, primeiro, segundo);
 
         await using UniPlusDbContext leitura = _fixture.CreateDbContext();
+        await ConferirOrdemDosLotesAsync(leitura, escopo, primeiro, segundo);
+        (await new LancamentosDeNotaReader(leitura).ListarVigentesAsync(escopo.EtapaId, [fernanda, kevin])).Should().HaveCount(10)
+            .And.OnlyContain(l => (l.LoteId == segundo.Id && l.InscricaoId == fernanda && l.Nota == 700m)
+                || (l.LoteId == primeiro.Id && l.InscricaoId == kevin && l.Nota == 510m));
+    }
+
+    private async Task ConferirOrdemDosLotesAsync(UniPlusDbContext leitura, Escopo escopo,
+        LoteDeNotasDoEnem primeiro, LoteDeNotasDoEnem segundo)
+    {
         LoteDeNotasDoEnemRepository repositorio = new(leitura, _fixture.Encryption);
         (await repositorio.ObterVigenteAsync(escopo.ProcessoId, escopo.EtapaId, Edicao))!.Id.Should().Be(segundo.Id);
         (await repositorio.ListarAsync(escopo.ProcessoId, escopo.EtapaId, Edicao)).Select(l => l.Id).Should().Equal(segundo.Id, primeiro.Id);
-        (await new LancamentosDeNotaReader(leitura).ListarVigentesAsync(escopo.EtapaId, [fernanda, kevin])).Should().HaveCount(5)
-            .And.OnlyContain(l => l.LoteId == segundo.Id && l.InscricaoId == fernanda && l.Nota == 700m);
     }
 
     [Fact(DisplayName = "quem trocou de edição depois da importação deixa de ter nota vigente, e o leiaute do lote não interfere")]
@@ -175,7 +182,7 @@ public sealed class NotasDoEnemPersistenceTests : IClassFixture<InscricaoDbFixtu
         Guid fernanda = await InscreverAsync(_fixture, escopo, Fernanda);
         Guid kevin = await InscreverAsync(_fixture, escopo, Kevin);
         ResultadoDoCruzamento cruzamento = new(
-            [new InscritoComNota(fernanda, "240000000001", Areas(0m, SituacaoDaProvaNoEnem.Ausente))], [kevin], [], []);
+            [new InscritoComNota(fernanda, "240000000001", Areas(0m, SituacaoDaProvaNoEnem.Ausente))], [], []);
         await SalvarAsync(_fixture, NovoLote(escopo, cruzamento, Hash, DateTimeOffset.UtcNow));
 
         await using UniPlusDbContext leitura = _fixture.CreateDbContext();
@@ -191,11 +198,11 @@ public sealed class NotasDoEnemPersistenceTests : IClassFixture<InscricaoDbFixtu
         Guid fernanda = await InscreverAsync(_fixture, escopo, Fernanda);
         Guid kevin = await InscreverAsync(_fixture, escopo, Kevin);
         LoteDeNotasDoEnem lote = NovoLote(
-            escopo, new([new InscritoComNota(fernanda, "240000000001", Areas(600m))], [kevin], [], []), Hash, DateTimeOffset.UtcNow,
+            escopo, new([new InscritoComNota(fernanda, "240000000001", Areas(600m))], [], [new ConflitoDeLinhas(kevin, [2, 3])]), Hash, DateTimeOffset.UtcNow,
             avaliacoes:
             [
                 new AvaliacaoApurada(fernanda, oferta, "TECNOLOGICA", SituacaoDaAvaliacao.Apurada, Dizima),
-                new AvaliacaoApurada(kevin, oferta, "TECNOLOGICA", SituacaoDaAvaliacao.InscritoSemLinha, null),
+                new AvaliacaoApurada(kevin, oferta, "TECNOLOGICA", SituacaoDaAvaliacao.EmConflito, null),
             ]);
         await SalvarAsync(_fixture, lote);
         return new LoteComAvaliacoes(escopo, lote, fernanda, kevin, oferta);

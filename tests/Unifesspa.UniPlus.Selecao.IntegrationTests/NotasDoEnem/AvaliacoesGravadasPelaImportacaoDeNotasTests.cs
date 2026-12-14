@@ -63,7 +63,7 @@ public sealed class AvaliacoesGravadasPelaImportacaoDeNotasTests
 
     private static void ConferirNotasPorOferta(IReadOnlyList<AvaliacaoDaEtapa> avaliacoes, Cenario cenario)
     {
-        avaliacoes.Should().HaveCount(4);
+        avaliacoes.Should().HaveCount(2);
         AvaliacaoDaEtapa naTecnologica = avaliacoes.Single(a => a.InscricaoId == cenario.Inscricoes[0] && a.OfertaCursoId == cenario.Processo.OfertaTecnologicaId);
         AvaliacaoDaEtapa naHumanistica = avaliacoes.Single(a => a.InscricaoId == cenario.Inscricoes[0] && a.OfertaCursoId == cenario.Processo.OfertaHumanisticaId);
         naTecnologica.Situacao.Should().Be(SituacaoDaAvaliacao.Apurada);
@@ -71,8 +71,7 @@ public sealed class AvaliacoesGravadasPelaImportacaoDeNotasTests
         naTecnologica.Nota.Should().Be(NotaDeFernandaNaTecnologica);
         naHumanistica.GrupoAreaEnemCodigo.Should().Be("HUMANISTICA_I");
         naHumanistica.Nota.Should().Be(NotaDeFernandaNaHumanistica);
-        avaliacoes.Where(a => a.InscricaoId == cenario.Inscricoes[1]).Should().HaveCount(2)
-            .And.OnlyContain(a => a.Situacao == SituacaoDaAvaliacao.InscritoSemLinha && a.Nota == null);
+        avaliacoes.Should().NotContain(a => a.InscricaoId == cenario.Inscricoes[1]);
     }
 
     [Fact(DisplayName = "a leitura das avaliações vigentes traz só o lote vigente e esconde a inscrição que trocou de edição ou de oferta depois da importação")]
@@ -125,7 +124,7 @@ public sealed class AvaliacoesGravadasPelaImportacaoDeNotasTests
         avaliacoes.Should().HaveCount(2).And.OnlyContain(a => a.Situacao == SituacaoDaAvaliacao.EmConflito && a.Nota == null);
     }
 
-    [Fact(DisplayName = "o lote novo traz as avaliações dele: quem não está no arquivo novo fica sem nota nele, e o lote anterior segue intacto")]
+    [Fact(DisplayName = "o lote novo não contém avaliações de quem não aparece e a repetição retorna o lote anterior")]
     public async Task Importar_LoteNovoSemAInscricao_FicaSemNotaNele()
     {
         Cenario cenario = await _apoio.NovoCenarioAsync(0, 1);
@@ -137,14 +136,14 @@ public sealed class AvaliacoesGravadasPelaImportacaoDeNotasTests
         Guid loteB = await IdDoLoteAsync(await ImportarAsync(client, cenario, semFernanda));
         Guid loteDeNovoA = await IdDoLoteAsync(await ImportarAsync(client, cenario, comFernanda));
 
-        loteDeNovoA.Should().NotBe(loteA, "o arquivo de um lote substituído cria lote novo");
+        loteDeNovoA.Should().Be(loteA);
         await ConferirAvaliacoesDosLotesAsync(cenario, loteA, loteB, loteDeNovoA);
     }
 
     private async Task ConferirAvaliacoesDosLotesAsync(Cenario cenario, Guid loteA, Guid loteB, Guid loteDeNovoA)
     {
         (await AvaliacoesDoLoteAsync(loteB)).Where(a => a.InscricaoId == cenario.Inscricoes[0])
-            .Should().HaveCount(2).And.OnlyContain(a => a.Situacao == SituacaoDaAvaliacao.InscritoSemLinha && a.Nota == null);
+            .Should().BeEmpty();
         (await AvaliacoesDoLoteAsync(loteA)).Where(a => a.InscricaoId == cenario.Inscricoes[0])
             .Should().HaveCount(2).And.OnlyContain(a => a.Situacao == SituacaoDaAvaliacao.Apurada && a.Nota != null);
         (await AvaliacoesDoLoteAsync(loteDeNovoA)).Where(a => a.InscricaoId == cenario.Inscricoes[0])

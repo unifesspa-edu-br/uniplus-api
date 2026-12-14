@@ -83,7 +83,7 @@ public sealed class ImportarNotasDoEnemCommandHandlerTests
     private LoteDeNotasDoEnem LoteComHash(string hash, Guid processo, Guid etapa, Guid? versao = null) =>
         LoteDeNotasDoEnem.Registrar(
             processo, etapa, Edicao, "INEP_ENEM_RETORNO", "v1", new string('a', 64), hash, "sub", DateTimeOffset.UtcNow, 0,
-            versao ?? _cenario.VersaoId, new ResultadoDoCruzamento([], [], [], []), []);
+            versao ?? _cenario.VersaoId, new ResultadoDoCruzamento([], [], []), []);
 
     [Fact(DisplayName = "arquivo fora do leiaute é recusado sem calcular índice, sem travar o processo e sem gravar")]
     public async Task Importar_EstruturaInvalida_NaoToca()
@@ -187,7 +187,7 @@ public sealed class ImportarNotasDoEnemCommandHandlerTests
         {
             _ = _indices.CalcularAsync(Arg.Any<IReadOnlyCollection<string>>(), Arg.Any<CancellationToken>());
             _ = _cenario.Processos.TravarAsync(_cenario.ProcessoId, Arg.Any<CancellationToken>());
-            _ = _lotes.ObterVigenteAsync(_cenario.ProcessoId, _cenario.EtapaDoEnem.Id, Edicao, Arg.Any<CancellationToken>());
+            _ = _lotes.ObterImportacaoDoMesmoArquivoEVersaoAsync(_cenario.ProcessoId, _cenario.EtapaDoEnem.Id, Edicao, _cenario.VersaoId, Arg.Any<string>(), Arg.Any<CancellationToken>());
         });
     }
 
@@ -212,7 +212,7 @@ public sealed class ImportarNotasDoEnemCommandHandlerTests
     {
         byte[] arquivo = Arquivo(0, 1);
         LoteDeNotasDoEnem vigente = LoteComHash(Convert.ToHexStringLower(SHA256.HashData(arquivo)), _cenario.ProcessoId, _cenario.EtapaDoEnem.Id);
-        _lotes.ObterVigenteAsync(_cenario.ProcessoId, _cenario.EtapaDoEnem.Id, Edicao, Arg.Any<CancellationToken>()).Returns(vigente);
+        _lotes.ObterImportacaoDoMesmoArquivoEVersaoAsync(_cenario.ProcessoId, _cenario.EtapaDoEnem.Id, Edicao, vigente.VersaoConfiguracaoId, vigente.ArquivoHash, Arg.Any<CancellationToken>()).Returns(vigente);
         _lotes.ObterComOcorrenciasAsync(_cenario.ProcessoId, _cenario.EtapaDoEnem.Id, Edicao, vigente.Id, Arg.Any<CancellationToken>()).Returns(vigente);
 
         Result<ImportacaoDeNotasDto> resultado = await Importar(arquivo);
@@ -222,11 +222,11 @@ public sealed class ImportarNotasDoEnemCommandHandlerTests
         await _lotes.DidNotReceiveWithAnyArgs().AdicionarAsync(default!, default);
     }
 
-    [Fact(DisplayName = "arquivo diferente do vigente, ou o de um lote já substituído, cria lote novo")]
+    [Fact(DisplayName = "arquivo ainda não importado cria lote novo")]
     public async Task Importar_ArquivoDiferenteDoVigente_CriaLoteNovo()
     {
         LoteDeNotasDoEnem vigente = LoteComHash(new string('b', 64), _cenario.ProcessoId, _cenario.EtapaDoEnem.Id);
-        _lotes.ObterVigenteAsync(_cenario.ProcessoId, _cenario.EtapaDoEnem.Id, Edicao, Arg.Any<CancellationToken>()).Returns(vigente);
+        _lotes.ObterImportacaoDoMesmoArquivoEVersaoAsync(_cenario.ProcessoId, _cenario.EtapaDoEnem.Id, Edicao, vigente.VersaoConfiguracaoId, vigente.ArquivoHash, Arg.Any<CancellationToken>()).Returns(vigente);
 
         Result<ImportacaoDeNotasDto> resultado = await Importar(Arquivo(0, 1));
 
@@ -241,7 +241,7 @@ public sealed class ImportarNotasDoEnemCommandHandlerTests
         byte[] arquivo = Arquivo(0, 1);
         LoteDeNotasDoEnem vigente = LoteComHash(
             Convert.ToHexStringLower(SHA256.HashData(arquivo)), _cenario.ProcessoId, _cenario.EtapaDoEnem.Id, versao: Guid.CreateVersion7());
-        _lotes.ObterVigenteAsync(_cenario.ProcessoId, _cenario.EtapaDoEnem.Id, Edicao, Arg.Any<CancellationToken>()).Returns(vigente);
+        _lotes.ObterImportacaoDoMesmoArquivoEVersaoAsync(_cenario.ProcessoId, _cenario.EtapaDoEnem.Id, Edicao, vigente.VersaoConfiguracaoId, vigente.ArquivoHash, Arg.Any<CancellationToken>()).Returns(vigente);
 
         Result<ImportacaoDeNotasDto> resultado = await Importar(arquivo);
 
@@ -260,10 +260,9 @@ public sealed class ImportarNotasDoEnemCommandHandlerTests
         await Importar(Arquivo(0));
 
         gravado.Should().NotBeNull();
-        gravado!.Avaliacoes.Should().HaveCount(4);
+        gravado!.Avaliacoes.Should().HaveCount(2);
         gravado.Avaliacoes.Where(a => a.Situacao == SituacaoDaAvaliacao.Apurada).Should().HaveCount(2);
-        gravado.Avaliacoes.Where(a => a.Situacao == SituacaoDaAvaliacao.InscritoSemLinha).Should().HaveCount(2)
-            .And.OnlyContain(a => a.Nota == null);
+        gravado.Avaliacoes.Should().NotContain(a => a.Situacao == SituacaoDaAvaliacao.InscritoSemLinha);
         gravado.Avaliacoes.Select(a => a.OfertaCursoId).Distinct().Should().BeEquivalentTo([_cenario.OfertaTecnologica, _cenario.OfertaHumanistica]);
     }
 

@@ -50,8 +50,8 @@ public static class ApuracaoDaNotaDoEnem
 
     /// <summary>
     /// Uma avaliação por inscrição da edição e por oferta que ela concorre (1ª e, se houver, 2ª
-    /// opção). Quem tem uma linha no arquivo recebe a nota do grupo de cada oferta; quem não tem,
-    /// ou tem linhas em conflito, recebe a situação que explica a falta, sem nota.
+    /// opção). Quem tem uma linha no arquivo recebe a nota do grupo de cada oferta; linhas em
+    /// conflito geram avaliação sem nota.
     /// </summary>
     /// <param name="cruzamento">O que o arquivo disse de cada inscrição da edição.</param>
     /// <param name="inscritosDaEdicao">As inscrições da edição e as ofertas que cada uma concorre.</param>
@@ -83,7 +83,6 @@ public static class ApuracaoDaNotaDoEnem
             }
         }
 
-        AdicionarSemNota(avaliacoes, cruzamento.InscritosSemLinha, SituacaoDaAvaliacao.InscritoSemLinha, ofertasPorInscricao, grupoPorOferta);
         AdicionarSemNota(avaliacoes, [.. cruzamento.Conflitos.Select(static c => c.InscricaoId)], SituacaoDaAvaliacao.EmConflito, ofertasPorInscricao, grupoPorOferta);
 
         return avaliacoes;
