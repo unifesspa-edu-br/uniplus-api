@@ -1,5 +1,6 @@
 namespace Unifesspa.UniPlus.Autorizacao.Application.Commands.Reclassificacoes;
 
+using Unifesspa.UniPlus.Application.Abstractions.Email;
 using Unifesspa.UniPlus.Authorization.Abstractions;
 using Unifesspa.UniPlus.Autorizacao.Application.Commands.Perfis;
 using Unifesspa.UniPlus.Autorizacao.Application.DTOs;
@@ -12,15 +13,17 @@ public static class DecidirReclassificacaoCommandHandler
         DecidirReclassificacaoCommand command,
         DecisoesDaReclassificacao decisoes,
         IVerificadorDeAcesso verificador,
+        IRegistroDePedidosDeEmail registro,
         CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(command);
+        ArgumentNullException.ThrowIfNull(registro);
         ArgumentNullException.ThrowIfNull(decisoes);
 
         GravacaoDaOperacao<DecisaoDaReclassificacaoDto> gravacao = await decisoes
             .DecidirAsync(command.ReclassificacaoId, command.Dados, verificador, cancellationToken)
             .ConfigureAwait(false);
 
-        return (gravacao.Resultado, gravacao.Avisos);
+        return (gravacao.Resultado, await registro.ConverterAsync(gravacao.Avisos, cancellationToken).ConfigureAwait(false));
     }
 }

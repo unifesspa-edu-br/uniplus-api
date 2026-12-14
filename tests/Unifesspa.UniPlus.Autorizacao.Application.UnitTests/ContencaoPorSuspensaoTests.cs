@@ -2,6 +2,8 @@ namespace Unifesspa.UniPlus.Autorizacao.Application.UnitTests;
 
 using AwesomeAssertions;
 
+using Unifesspa.UniPlus.Application.Abstractions.Email;
+
 using Unifesspa.UniPlus.Authorization.Abstractions;
 using Unifesspa.UniPlus.Autorizacao.Application.Commands.Perfis;
 using Unifesspa.UniPlus.Autorizacao.Application.DTOs;
@@ -133,11 +135,11 @@ public sealed class ContencaoPorSuspensaoTests
         CenarioDaGovernancaDaVersao cenario = new(perfil, PerfisDeTeste.Gestor, [Manter], titulares: [Rebeca]);
         SuspenderPerfilCommand comando = new(perfil.Id, Motivo);
 
-        (Result ok, IEnumerable<object> avisos) = await ContencaoPorSuspensaoCommandHandler.Handle(comando, cenario.Contencao, cenario.Verificador, CancellationToken.None);
-        (Result recusa, IEnumerable<object> semAvisos) = await ContencaoPorSuspensaoCommandHandler.Handle(comando, cenario.Contencao, cenario.Verificador, CancellationToken.None);
+        (Result ok, IEnumerable<object> avisos) = await ContencaoPorSuspensaoCommandHandler.Handle(comando, cenario.Contencao, cenario.Verificador, new RegistroDeEmailDeTeste(), CancellationToken.None);
+        (Result recusa, IEnumerable<object> semAvisos) = await ContencaoPorSuspensaoCommandHandler.Handle(comando, cenario.Contencao, cenario.Verificador, new RegistroDeEmailDeTeste(), CancellationToken.None);
 
         ok.IsSuccess.Should().BeTrue();
-        avisos.Should().ContainSingle();
+        avisos.Should().ContainSingle().Which.Should().BeOfType<EntregarEmail>();
         recusa.Errors.Single().Error.Code.Should().Be(PerfilErrorCodes.JaSuspenso);
         semAvisos.Should().BeEmpty();
     }

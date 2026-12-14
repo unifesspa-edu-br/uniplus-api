@@ -1,5 +1,6 @@
 namespace Unifesspa.UniPlus.Autorizacao.Application.Commands.Perfis;
 
+using Unifesspa.UniPlus.Application.Abstractions.Email;
 using Unifesspa.UniPlus.Authorization.Abstractions;
 using Unifesspa.UniPlus.Autorizacao.Application.DTOs;
 using Unifesspa.UniPlus.Kernel.Results;
@@ -11,16 +12,18 @@ public static class ContencaoPorSuspensaoCommandHandler
         SuspenderPerfilCommand command,
         ContencaoPorSuspensao contencao,
         IVerificadorDeAcesso verificador,
+        IRegistroDePedidosDeEmail registro,
         CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(command);
+        ArgumentNullException.ThrowIfNull(registro);
         ArgumentNullException.ThrowIfNull(contencao);
 
         GravacaoDaOperacao<bool> gravacao = await contencao
             .SuspenderAsync(command.PerfilId, command.Motivo, verificador, cancellationToken)
             .ConfigureAwait(false);
 
-        return (gravacao.Resultado.IsSuccess ? Result.Success() : Result.ValidationFailure(gravacao.Resultado.Errors), gravacao.Avisos);
+        return (gravacao.Resultado.IsSuccess ? Result.Success() : Result.ValidationFailure(gravacao.Resultado.Errors), await registro.ConverterAsync(gravacao.Avisos, cancellationToken).ConfigureAwait(false));
     }
 
     public static Task<Result<RetomadaDaSuspensaoDto>> Handle(
