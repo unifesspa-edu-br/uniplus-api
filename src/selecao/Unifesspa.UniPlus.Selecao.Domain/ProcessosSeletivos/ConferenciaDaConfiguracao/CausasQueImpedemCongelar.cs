@@ -97,14 +97,34 @@ internal static class CausasQueImpedemCongelar
     internal static IEnumerable<FieldError> ConjuntoDoCadastro(ConfiguracaoDeclarada configuracao, CronogramaDoProcesso cronograma, EtapasDoProcesso etapas, PrecedenciasDosCadastros precedencias) =>
         Conjunto(configuracao, cronograma, etapas, precedencias, cronograma.ConferirEstruturaDasFasesDeclaradas(), []);
 
+    internal static IReadOnlyList<FieldError> IndependentesDaLeitura(ConfiguracaoDeclarada configuracao)
+    {
+        CronogramaDoProcesso cronograma = CronogramaDoProcesso.Do(configuracao.Cronograma.CronogramaFases, configuracao.Origem);
+        EtapasDoProcesso etapas = EtapasDoProcesso.Das(configuracao.Avaliacao.Etapas, configuracao.Origem);
+        return [.. etapas.RecusasDasDeclaracoes().Where(static causa => causa.Error.Code == BancaErrorCodes.PapelIncompativelComEtapaDeConferencia),
+            .. Conjunto(configuracao, cronograma, etapas, PrecedenciasDosCadastros.NaoLidas, cronograma.ConferirEstrutura(), BancaDaPublicacaoPrevista.Conferir(configuracao)),
+            .. ConferenciaDasBancas.ConferirMinimoDeBancasPorTipo(cronograma, etapas)];
+    }
+
     private static IEnumerable<FieldError> Conjunto(ConfiguracaoDeclarada configuracao, CronogramaDoProcesso cronograma, EtapasDoProcesso etapas,
         PrecedenciasDosCadastros precedencias, IReadOnlyList<FieldError> estruturaDoCronograma, IEnumerable<FieldError> causasDasBancas) =>
+    [
+        .. AntesDaPrecedencia(configuracao, estruturaDoCronograma, causasDasBancas),
+        .. precedencias.FoiLida ? cronograma.ConferirPrecedencia(precedencias.Arestas) : [],
+        .. DepoisDaPrecedencia(cronograma, etapas),
+    ];
+
+    private static IEnumerable<FieldError> AntesDaPrecedencia(ConfiguracaoDeclarada configuracao,
+        IReadOnlyList<FieldError> estruturaDoCronograma, IEnumerable<FieldError> causasDasBancas) =>
     [
         .. DatasDeReferenciaNoCronograma.ConferirConjunto(configuracao.Cronograma.CronogramaFases, configuracao.Exigencias.DocumentosExigidos, CaminhosDasExigencias.NaLista("exigencias", configuracao.Exigencias.DocumentosExigidos.Count)),
         .. estruturaDoCronograma,
         .. ConferenciaDosVinculosDePreAnalise.Conferir(configuracao),
         .. causasDasBancas,
-        .. precedencias.FoiLida ? cronograma.ConferirPrecedencia(precedencias.Arestas) : [],
+    ];
+
+    private static IEnumerable<FieldError> DepoisDaPrecedencia(CronogramaDoProcesso cronograma, EtapasDoProcesso etapas) =>
+    [
         .. etapas.Conferir(),
         .. EtapasNoCronograma.ConferirFaseDasEtapas(cronograma, etapas),
         .. EtapasNoCronograma.ConferirJanelaDasEtapas(cronograma, etapas),

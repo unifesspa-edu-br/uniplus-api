@@ -17,6 +17,76 @@ using Unifesspa.UniPlus.Testes.Compartilhado;
 public sealed class RecusasIndependentesDaBancaAoCongelarTests
 {
     [Fact]
+    public async Task OpcaoRemovidaEMinimoDeBancas_AcumulamNaPublicacao()
+    {
+        ProcessoSeletivo processo = Processo(exigeDuas: true);
+        IdentidadeDaBanca identidade = processo.IdentidadesDasBancas.Single(i => i.Chave.Valor == "analise");
+        identidade.ConciliarDeclaracao(new(identidade.Chave, null, []));
+        EtapaProcesso etapa = FalhaDeLeituraERecusasEstruturaisTests.AcrescentarEtapa(processo);
+        FalhaDeLeituraERecusasEstruturaisTests.ExigirDuasBancas(etapa);
+        ServicosDoCongelamentoDeTeste servicos = ServicosDoCongelamentoDeTeste.Para(processo).ComCatalogoDeDados(Catalogo());
+        (Result resultado, _) = await servicos.PublicarAsync(processo.Id);
+        resultado.Errors.Select(static erro => (erro.Field, erro.Error.Code)).Should().Equal(
+            ("/formularios/0/itens/36/precondicao/0/0/valor", "PredicadoDnf.ValorForaDoDominio"),
+            ("/cronograma/fases/0/bancasRequeridas/0", "Banca.TipoExigeMaisDeUmaBanca"),
+            ("/etapas/1/bancas/0", "Banca.TipoExigeMaisDeUmaBanca"));
+    }
+
+    [Fact]
+    public async Task OpcaoRemovidaEBancaIncompativel_AcumulamNaPublicacao()
+    {
+        ProcessoSeletivo processo = Processo();
+        IdentidadeDaBanca identidade = processo.IdentidadesDasBancas.Single(i => i.Chave.Valor == "analise");
+        identidade.ConciliarDeclaracao(new(identidade.Chave, null, []));
+        EtapaProcesso etapa = FalhaDeLeituraERecusasEstruturaisTests.AcrescentarEtapa(processo);
+        FalhaDeLeituraERecusasEstruturaisTests.TornarBancaIncompativel(etapa);
+        ServicosDoCongelamentoDeTeste servicos = ServicosDoCongelamentoDeTeste.Para(processo).ComCatalogoDeDados(Catalogo());
+        (Result resultado, _) = await servicos.PublicarAsync(processo.Id);
+        resultado.Errors.Select(static erro => (erro.Field, erro.Error.Code)).Should().Equal(
+            ("/formularios/0/itens/36/precondicao/0/0/valor", "PredicadoDnf.ValorForaDoDominio"),
+            ("/etapas/1/bancas/0/tipoBancaCodigo", "Banca.PapelIncompativelComEtapaDeConferencia"));
+    }
+
+    [Fact]
+    public async Task OpcaoRemovidaSozinha_RecusaSomenteALeitura()
+    {
+        ProcessoSeletivo processo = Processo();
+        IdentidadeDaBanca identidade = processo.IdentidadesDasBancas.Single(i => i.Chave.Valor == "analise");
+        identidade.ConciliarDeclaracao(new(identidade.Chave, null, []));
+        ServicosDoCongelamentoDeTeste servicos = ServicosDoCongelamentoDeTeste.Para(processo).ComCatalogoDeDados(Catalogo());
+        (Result resultado, _) = await servicos.PublicarAsync(processo.Id);
+        resultado.Errors.Select(static erro => (erro.Field, erro.Error.Code)).Should().Equal(
+            ("/formularios/0/itens/36/precondicao/0/0/valor", "PredicadoDnf.ValorForaDoDominio"));
+    }
+
+    [Fact]
+    public async Task OpcaoRemovidaEVinculoInvalido_AcumulamNaPublicacao()
+    {
+        ProcessoSeletivo processo = Processo();
+        processo.CronogramaFases[0].RetificarPreAnalise("ausente");
+        ServicosDoCongelamentoDeTeste servicos = ServicosDoCongelamentoDeTeste.Para(processo).ComCatalogoDeDados(Catalogo());
+        (Result resultado, _) = await servicos.PublicarAsync(processo.Id);
+        resultado.Errors.Select(static erro => (erro.Field, erro.Error.Code)).Should().Equal(
+            ("/formularios/0/itens/36/precondicao/0/0/valor", "PredicadoDnf.ValorForaDoDominio"),
+            ("/cronograma/fases/0/bancasRequeridas/0/itensDeConferencia/0/condicoes/0/0/codigoDoDado", "PredicadoDnf.DadoNaoColetadoPeloProcesso"),
+            ("/cronograma/fases/0/etapaDePreAnaliseChave", "ProcessoSeletivo.VinculoDePreAnaliseIncoerente"));
+    }
+
+    [Fact]
+    public async Task OpcaoRemovidaEVinculoInvalidoSemOutrasRecusas_AcumulamNaPublicacao()
+    {
+        ProcessoSeletivo processo = Processo();
+        IdentidadeDaBanca identidade = processo.IdentidadesDasBancas.Single(i => i.Chave.Valor == "analise");
+        identidade.ConciliarDeclaracao(new(identidade.Chave, null, []));
+        processo.CronogramaFases[0].RetificarPreAnalise("ausente");
+        ServicosDoCongelamentoDeTeste servicos = ServicosDoCongelamentoDeTeste.Para(processo).ComCatalogoDeDados(Catalogo());
+        (Result resultado, _) = await servicos.PublicarAsync(processo.Id);
+        resultado.Errors.Select(static erro => (erro.Field, erro.Error.Code)).Should().Equal(
+            ("/formularios/0/itens/36/precondicao/0/0/valor", "PredicadoDnf.ValorForaDoDominio"),
+            ("/cronograma/fases/0/etapaDePreAnaliseChave", "ProcessoSeletivo.VinculoDePreAnaliseIncoerente"));
+    }
+
+    [Fact]
     public async Task OpcaoRemovidaEDadoIndisponivel_RecusamJuntos()
     {
         ProcessoSeletivo processo = Processo();
@@ -27,10 +97,10 @@ public sealed class RecusasIndependentesDaBancaAoCongelarTests
             ("/cronograma/fases/0/bancasRequeridas/0/itensDeConferencia/0/condicoes/0/0/codigoDoDado", "PredicadoDnf.DadoNaoColetadoPeloProcesso"));
     }
 
-    private static ProcessoSeletivo Processo()
+    private static ProcessoSeletivo Processo(bool exigeDuas = false)
     {
         BancaRequerida banca = BancaRequerida.Criar(ChaveLocal.Criar("analise").Value,
-            TiposDeBancaCopiadosDeTeste.Com(TipoDeBanca.AnaliseDocumental, PapelDaBanca.AvaliaOMerito, exigeDuasOuMaisBancas: false), [], BancasDeTeste.Regra());
+            TiposDeBancaCopiadosDeTeste.Com(TipoDeBanca.AnaliseDocumental, PapelDaBanca.AvaliaOMerito, exigeDuasOuMaisBancas: exigeDuas), [], BancasDeTeste.Regra());
         ProcessoSeletivo processo = ProcessoSeletivoConformeBuilder.Criar("Processo", [banca], out _);
         processo.IdentidadesDasBancas.Single(identidade => identidade.Id == banca.Id).ConciliarDeclaracao(
             new(banca.Chave, null, [ItemDeConferencia.Criar(ChaveLocal.Criar("item").Value, "Verificar", 1, Predicado("DADO_POSTERIOR", true))]));

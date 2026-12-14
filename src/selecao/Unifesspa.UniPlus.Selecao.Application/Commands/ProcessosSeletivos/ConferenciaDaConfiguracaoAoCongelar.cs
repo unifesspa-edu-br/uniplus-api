@@ -94,7 +94,7 @@ public sealed class ConferenciaDaConfiguracaoAoCongelar(
             : null;
         OperacaoConferida operacaoConferida = await operacao.ConferirODocumentoAsync(
             processo, referencias, origem, lidos.Value, edital, ato, cancellationToken).ConfigureAwait(false);
-        IReadOnlyList<FieldError> antes = lidos.IsFailure ? lidos.Errors :
+        IReadOnlyList<FieldError> antes = lidos.IsFailure ? [.. lidos.Errors, .. ConfiguracaoAptaACongelar.CausasIndependentesDaLeitura(origem.DeclaracaoConferida(processo))] :
             [.. lidos.Value!.CausasDaAprovacao, .. lidos.Value.Recopiado.RecusasDosFormatos, .. apta!.Errors, .. operacaoConferida.Documentos!.Causas];
         return Result<ConferenciaDaConfiguracao>.Success(new(antes, operacaoConferida.Dados?.Causas ?? [], operacaoConferida, apta?.Value, lidos.Value));
     }
