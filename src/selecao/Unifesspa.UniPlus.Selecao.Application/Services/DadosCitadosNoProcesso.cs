@@ -2,6 +2,7 @@ namespace Unifesspa.UniPlus.Selecao.Application.Services;
 
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.HomologacaoDasInscricoes;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Referencias;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 /// <summary>
@@ -39,8 +40,7 @@ internal static class DadosCitadosNoProcesso
             .Select(static c => c.Dado);
 
     private static IEnumerable<string> CitadosNasBancas(ProcessoSeletivo processo) =>
-        processo.IdentidadesDasBancas.SelectMany(static banca => banca.ItensDeConferencia)
-            .SelectMany(static item => item.Condicoes).Select(static condicao => condicao.CodigoDoDado);
+        ReferenciasVivas.CondicoesDasBancas(processo.Declaracao()).Select(static condicao => condicao.Dado);
 
     private static IEnumerable<string> CitadosNaClassificacao(ProcessoSeletivo processo) =>
         processo.DistribuicaoVagas.SelectMany(static d => d.Modalidades).SelectMany(static m => m.RegraDeAplicabilidade.DadosCitados)

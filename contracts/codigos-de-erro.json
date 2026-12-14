@@ -4667,11 +4667,6 @@
       "titulo": "Modalidade da convocação repetida"
     },
     {
-      "codigo": "uniplus.selecao.banca.modalidade_do_item_fora_da_competencia",
-      "status": 422,
-      "titulo": "O item de conferência inclui uma modalidade que a banca não atende"
-    },
-    {
       "codigo": "uniplus.selecao.banca.modalidade_sem_atendimento",
       "status": 422,
       "titulo": "Modalidade sem banca responsável"
