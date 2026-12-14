@@ -92,7 +92,7 @@ public sealed class MonitoramentoDaFilaDeEmailNoHostTests : IAsyncLifetime
     [Fact(DisplayName = "A amostra conta só as mortas de e-mail e publica o retrato nos gauges")]
     public async Task Amostra_ContaAsMortasDeEmailEPublicaNosGauges()
     {
-        await InserirMortaAsync(typeof(EnviarEmail).ToMessageTypeName());
+        await InserirMortaAsync(typeof(EntregarEmail).ToMessageTypeName());
         await InserirMortaAsync("Outra.Mensagem");
         await InserirNaFilaAsync(minutosAtras: 20);
         using MetricasDaFilaDeEmail metricas = new(TimeProvider.System);
