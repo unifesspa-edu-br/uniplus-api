@@ -44,7 +44,7 @@ public sealed class VocabulariosEndpointTests
             new GrupoAreaEnemDto("SAUDE_E_BIOLOGICAS", "Saúde e Biológicas"));
     }
 
-    [Fact(DisplayName = "GET /vocabularios/tipos-banca devolve os dez códigos com rótulo, na ordem publicada, sem exigir autenticação")]
+    [Fact(DisplayName = "GET /vocabularios/tipos-banca devolve os onze códigos com rótulo, na ordem publicada, sem exigir autenticação")]
     public async Task ListarCodigosTipoBanca_DevolveVocabularioCompleto()
     {
         using HttpClient client = _fixture.Factory.CreateClient();
@@ -56,10 +56,12 @@ public sealed class VocabulariosEndpointTests
         codigos.Should().AllSatisfy(c => c.Rotulo.Should().NotBeNullOrWhiteSpace());
         codigos.Select(static c => (c.Codigo, c.Rotulo)).Should().Contain(
             ("BANCA_ANALISE_RECURSOS_SEGUNDA_INSTANCIA", "Banca de análise de recursos de 2ª instância"));
+        codigos.Select(static c => (c.Codigo, c.Rotulo)).Should().Contain(
+            ("BANCA_PRE_ANALISE_DOCUMENTAL", "Banca de pré-análise documental"));
     }
 
-    [Fact(DisplayName = "GET /vocabularios/papeis-de-banca devolve os cinco papéis com código e rótulo, na ordem publicada, sem exigir autenticação")]
-    public async Task ListarPapeisDeBanca_DevolveOsCincoPapeis()
+    [Fact(DisplayName = "GET /vocabularios/papeis-de-banca devolve os seis papéis com código e rótulo, na ordem publicada, sem exigir autenticação")]
+    public async Task ListarPapeisDeBanca_DevolveOsSeisPapeis()
     {
         using HttpClient client = _fixture.Factory.CreateClient();
 
@@ -72,7 +74,8 @@ public sealed class VocabulariosEndpointTests
             ("JULGA_A_PRIMEIRA_INSTANCIA", "Julga o recurso em 1ª instância"),
             ("IMPORTA_AS_NOTAS_DO_INEP", "Importa as notas do INEP"),
             ("IMPORTA_CANDIDATOS", "Importa candidatos"),
-            ("JULGA_A_SEGUNDA_INSTANCIA", "Julga o recurso em 2ª instância"));
+            ("JULGA_A_SEGUNDA_INSTANCIA", "Julga o recurso em 2ª instância"),
+            ("CONFERE_E_PEDE_REENVIO", "Confere e pede reenvio"));
     }
 
     [Fact(DisplayName = "GET /vocabularios/tipos-de-decisao devolve os oito tipos de decisão com código e rótulo, na ordem publicada, sem exigir autenticação")]
@@ -109,6 +112,7 @@ public sealed class VocabulariosEndpointTests
         "BANCA_IMPORTACAO_NOTAS_INEP",
         "BANCA_IMPORTACAO_CANDIDATOS",
         "BANCA_ANALISE_RECURSOS_SEGUNDA_INSTANCIA",
+        "BANCA_PRE_ANALISE_DOCUMENTAL",
     ];
 
     private static readonly string[] CodigosDeFaseNaOrdemPublicada =

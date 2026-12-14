@@ -95,6 +95,7 @@ public sealed class TipoBancaTests
     [InlineData("BANCA_IMPORTACAO_NOTAS_INEP", TipoDeBanca.ImportacaoDasNotasDoInep)]
     [InlineData("BANCA_IMPORTACAO_CANDIDATOS", TipoDeBanca.ImportacaoDeCandidatos)]
     [InlineData("BANCA_ANALISE_RECURSOS_SEGUNDA_INSTANCIA", TipoDeBanca.AnaliseDeRecursosDeSegundaInstancia)]
+    [InlineData("BANCA_PRE_ANALISE_DOCUMENTAL", TipoDeBanca.PreAnaliseDocumental)]
     public void Criar_CodigoDoVocabulario_Aceita(string codigo, TipoDeBanca esperado)
     {
         Result<TipoBanca> r = Criar(codigo: codigo);
