@@ -9,6 +9,8 @@ using Microsoft.EntityFrameworkCore;
 using NSubstitute;
 using NSubstitute.ExceptionExtensions;
 
+using Npgsql;
+
 using Unifesspa.UniPlus.Application.Abstractions.Interfaces;
 using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
 using Unifesspa.UniPlus.Kernel.Results;
@@ -180,6 +182,17 @@ public sealed class SubmeterInscricaoVereditoEGravacaoTests
         resultado.Error!.Code.Should().Be("Inscricao.ConflitoDeConcorrencia");
         cenario.UnitOfWork.Received(1).DescartarAlteracoesNaoSalvas();
     }
+    [Fact]
+    public async Task Handle_ConclusaoConcorrente_DescartaEDevolveConflito()
+    {
+        CenarioDoEnvioDeTeste cenario = new(PersonasDeTeste.FernandaDrumond, MontarVersaoComItemObrigatorioETermo());
+        PostgresException violacao = new("chave duplicada", "ERROR", "ERROR", "23505", constraintName: "pk_conclusoes_de_fase");
+        cenario.UnitOfWork.SalvarAlteracoesAsync(Arg.Any<CancellationToken>()).ThrowsAsync(new DbUpdateException("falha", violacao));
+        Result<ReciboDaInscricaoDto> resultado = await cenario.SubmeterAsync(cenario.Pedido);
+        resultado.Error!.Code.Should().Be(InscricaoErrorCodes.ConflitoDeConcorrencia);
+        cenario.UnitOfWork.Received(1).DescartarAlteracoesNaoSalvas();
+    }
+
     private static void ConferirComprovante(CenarioDoEnvioDeTeste cenario, ReciboDaInscricaoDto recibo)
     {
         recibo.NumeroInscricao.Should().Be("00000042");

@@ -12,6 +12,7 @@ using Services;
 using Services.Inscricoes;
 
 using Unifesspa.UniPlus.Application.Abstractions.Interfaces;
+using Unifesspa.UniPlus.Application.Abstractions.Persistence;
 
 /// <summary>
 /// Envia ou corrige a inscrição do titular e confirma todas as evidências na mesma transação. Bloqueia a linha do processo em modo
@@ -62,7 +63,7 @@ public static class SubmeterInscricaoCommandHandler
             await unitOfWork.SalvarAlteracoesAsync(cancellationToken).ConfigureAwait(false);
             return resultado;
         }
-        catch (Exception ex) when (OptimisticConcurrencyViolation.Is(ex))
+        catch (Exception ex) when (OptimisticConcurrencyViolation.Is(ex) || ConstraintVioladaNaGravacao.NomeDaConstraintViolada(ex) == "pk_conclusoes_de_fase")
         {
             unitOfWork.DescartarAlteracoesNaoSalvas();
             return Result<ReciboDaInscricaoDto>.Failure(new DomainError(
