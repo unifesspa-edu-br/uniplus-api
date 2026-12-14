@@ -134,6 +134,8 @@ public static class SelecaoApplicationServiceRegistration
     {
         services.AddScoped<VisaoDaInscricaoDoCandidato>();
         services.AddScoped<LeituraDaInscricao>();
+        services.AddScoped<AlteracaoNaoEnviadaDaInscricao>();
+        services.AddScoped<RelogioDoEnvio>();
         services.AddScoped<ConsultaDaAvaliacaoDaInscricao>();
         services.AddScoped<PreparacaoDaAvaliacaoDaInscricao>();
         services.AddScoped<ProcessosDasInscricoes>();
@@ -220,7 +222,6 @@ public static class SelecaoApplicationServiceRegistration
         services.AddScoped<RascunhoDoCandidato>();
         services.AddScoped<ConferenciaDoPedidoDoRascunho>();
         services.AddScoped<SalvamentoDoRascunho>();
-        services.AddScoped<SalvamentoDaCorrecao>();
         services.AddScoped<RespostaDoRascunho>();
     }
 

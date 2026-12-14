@@ -177,13 +177,16 @@ public sealed class InscricaoRepository : IInscricaoRepository, ILeituraDaInscri
     }
 
     public Task AtualizarAsync(Inscricao entity, CancellationToken cancellationToken = default) =>
-        AtualizarAsync(entity, [], _timeProvider.GetUtcNow(), cancellationToken);
+        AtualizarInternoAsync(entity, [], _timeProvider.GetUtcNow(), null, cancellationToken);
 
-    public async Task AtualizarAsync(Inscricao entity, IReadOnlyList<string> formulariosDaInscricao, DateTimeOffset instante, CancellationToken cancellationToken = default)
+    public Task AtualizarAsync(Inscricao entity, IReadOnlyList<string> formulariosDaInscricao, DateTimeOffset instante, int revisaoOriginal, CancellationToken cancellationToken = default) =>
+        AtualizarInternoAsync(entity, formulariosDaInscricao, instante, revisaoOriginal, cancellationToken);
+
+    private async Task AtualizarInternoAsync(Inscricao entity, IReadOnlyList<string> formulariosDaInscricao, DateTimeOffset instante, int? revisaoOriginal, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(entity);
 
-        InscricaoRecord record = await _dbContext.Inscricoes.FirstAsync(r => r.Id == entity.Id, cancellationToken).ConfigureAwait(false);
+        InscricaoRecord record = await RegistroParaAtualizarAsync(entity.Id, revisaoOriginal, cancellationToken).ConfigureAwait(false);
         LinhasDaInscricao atuais = await CarregarLinhasParaGravarAsync(entity, formulariosDaInscricao, cancellationToken).ConfigureAwait(false);
         DateTimeOffset agora = _timeProvider.GetUtcNow();
         List<PreenchimentoDoFormularioRecord> preenchimentos = PreenchimentosDaInscricao.Preparar(entity, atuais.Preenchimentos, agora);
@@ -195,6 +198,13 @@ public sealed class InscricaoRepository : IInscricaoRepository, ILeituraDaInscri
         TraducaoDaInscricao.PreencherRegistro(record, entity, cpfIndice);
         record.UpdatedAt = agora;
         await RemoverPreenchimentosSemLinhasAsync(entity, atuais, cancellationToken).ConfigureAwait(false);
+    }
+
+    private async Task<InscricaoRecord> RegistroParaAtualizarAsync(Guid id, int? revisaoOriginal, CancellationToken cancellationToken)
+    {
+        InscricaoRecord record = await _dbContext.Inscricoes.FirstAsync(r => r.Id == id, cancellationToken).ConfigureAwait(false);
+        if (revisaoOriginal is int revisao) _dbContext.Entry(record).Property(r => r.Revisao).OriginalValue = revisao;
+        return record;
     }
 
     private async Task<LinhasDaInscricao> CarregarLinhasParaGravarAsync(Inscricao inscricao, IReadOnlyList<string> formulariosDaInscricao, CancellationToken cancellationToken)

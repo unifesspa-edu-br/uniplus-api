@@ -8,6 +8,7 @@ using Abstractions;
 using Domain.Entities;
 using Domain.Enums;
 using Domain.ValueObjects;
+using DTOs.Comprovantes;
 
 using Unifesspa.UniPlus.Application.Abstractions.Respostas;
 using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
@@ -70,10 +71,11 @@ public sealed record InscricaoDto
     public required string ETag { get; init; }
     public required AvaliacaoDaInscricaoDto Avaliacao { get; init; }
     public required IReadOnlyList<EnvioDeFormulario> FormulariosEnviados { get; init; }
+    public AlteracaoNaoEnviadaDto? AlteracaoNaoEnviada { get; init; }
 
     /// <summary>Projeta o agregado e os dados da versão no contrato da inscrição.</summary>
     public static InscricaoDto De(
-        Inscricao inscricao, AvaliacaoDaInscricaoDto avaliacao, EscolhasDeCursoDaInscricaoDto escolhas, IReadOnlyList<EnvioDeFormulario> enviados)
+        Inscricao inscricao, AvaliacaoDaInscricaoDto avaliacao, EscolhasDeCursoDaInscricaoDto escolhas, IReadOnlyList<EnvioDeFormulario> enviados, AlteracaoNaoEnviadaDto? alteracaoNaoEnviada = null)
     {
         ArgumentNullException.ThrowIfNull(inscricao);
         ArgumentNullException.ThrowIfNull(avaliacao);
@@ -88,6 +90,7 @@ public sealed record InscricaoDto
             ETag = inscricao.ETag,
             Avaliacao = avaliacao,
             FormulariosEnviados = enviados,
+            AlteracaoNaoEnviada = alteracaoNaoEnviada,
         };
     }
 
@@ -118,6 +121,9 @@ public sealed record InscricaoDto
             opcoesDoProcesso.IndicaCursoDaListaDeEspera);
     }
 }
+
+public sealed record AlteracaoNaoEnviadaDto(IReadOnlyList<string> FormulariosComArquivoAlterado, PrazoDaCorrecaoDto? PrazoParaEnviar);
+
 
 /// <summary>
 /// Um item de "Minhas inscrições". O titular da conta é o único dono das inscrições que

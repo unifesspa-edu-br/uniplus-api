@@ -34,7 +34,7 @@ public sealed class RespostaDoRascunho(VisaoDaInscricaoDoCandidato visao, Prepar
     {
         ArgumentNullException.ThrowIfNull(pedido);
 
-        ArquivosDaInscricao arquivos = await visao.Documentos.CarregarParaOCandidatoAsync(pedido.Inscricao, pedido.Correcoes, pedido.Envio.Instante, cancellationToken).ConfigureAwait(false);
+        ArquivosDaInscricao arquivos = await visao.Documentos.CarregarParaOCandidatoAsync(pedido.Inscricao, null, pedido.Envio.Instante, cancellationToken).ConfigureAwait(false);
         Result<ResultadoDaAvaliacaoDaInscricao> avaliada = await AvaliarOGravadoAsync(pedido, arquivos.DosEnviados(), cancellationToken).ConfigureAwait(false);
         return avaliada.IsFailure
             ? Result<InscricaoDto>.ValidationFailure(avaliada.Errors)
@@ -44,7 +44,7 @@ public sealed class RespostaDoRascunho(VisaoDaInscricaoDoCandidato visao, Prepar
     private async Task<Result<ResultadoDaAvaliacaoDaInscricao>> AvaliarOGravadoAsync(
         PedidoDoRascunho pedido, ArquivosDaInscricao arquivos, CancellationToken cancellationToken) =>
         await preparacao.AvaliarAsync(
-            pedido.InscricaoDeAvaliacao,
+            pedido.Inscricao,
             pedido.Contexto,
             new Dictionary<string, JsonElement>(StringComparer.Ordinal),
             new Dictionary<string, IReadOnlyList<OcorrenciaRespondida>>(StringComparer.Ordinal),
@@ -60,7 +60,7 @@ public sealed class RespostaDoRascunho(VisaoDaInscricaoDoCandidato visao, Prepar
         {
             return Result<InscricaoDto>.ValidationFailure(projetada.Errors);
         }
-        InscricaoDto resposta = await visao.MontarRespostaAsync(pedido.InscricaoDeAvaliacao, pedido.Contexto, projetada.Value!, cancellationToken).ConfigureAwait(false);
+        InscricaoDto resposta = await visao.MontarRespostaAsync(pedido.Inscricao, pedido.Contexto, projetada.Value!, cancellationToken).ConfigureAwait(false);
         return Result<InscricaoDto>.Success(resposta);
     }
 }

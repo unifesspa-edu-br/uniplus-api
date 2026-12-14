@@ -69,7 +69,7 @@ public sealed class ConferenciaDoEnvioDaInscricao(
     private async Task<Result<EnvioConferido>> AvaliarAsync(
         AvaliacaoDoEnvio entrada, List<FieldError> recusas, HashSet<string> camposRecusados, CancellationToken cancellationToken)
     {
-        ArquivosDaInscricao arquivos = await documentos.CarregarAsync(entrada.Pedido.Inscricao.Id, cancellationToken).ConfigureAwait(false);
+        ArquivosDaInscricao arquivos = await documentos.CarregarAsync(entrada.Pedido.Inscricao.Id, entrada.Pedido.Correcoes, cancellationToken).ConfigureAwait(false);
         Result<ResultadoDaAvaliacaoDaInscricao> avaliacao = AvaliacaoDaInscricaoPorOpcao.Avaliar(entrada.Pedido.Contexto, EntradaDaAvaliacaoDaInscricao.Montar(
             DerivadosDoSistemaInscricao.ComOsDerivados(entrada.Pedido.Contexto.Admitidas.Definicoes), new EntradaDaAvaliacaoDaInscricao(entrada.Mesclado.Respostas,
             CalculosGravadosDaFamilia.Incorporar(InscricaoRequestMapper.ParaAvaliacao(entrada.Mesclado.Grupos), entrada.Pedido.Inscricao.Formulario.Preenchimento), DadosConhecidos(entrada.Derivados),
@@ -77,7 +77,7 @@ public sealed class ConferenciaDoEnvioDaInscricao(
             entrada.Envio, arquivos.ApresentacoesVerificadas(), NaFaseDaInscricao: true)));
         return avaliacao.IsFailure
             ? Result<EnvioConferido>.Failure(avaliacao.Error!)
-            : await ConferirMunicipiosAsync(entrada, arquivos, avaliacao.Value!, recusas, camposRecusados, cancellationToken).ConfigureAwait(false);
+            : await ConferirMunicipiosAsync(entrada, arquivos.ParaOEnvio(avaliacao.Value!.Documentos, entrada.Mesclado.Grupos), avaliacao.Value!, recusas, camposRecusados, cancellationToken).ConfigureAwait(false);
     }
 
     private async Task<Result<EnvioConferido>> ConferirMunicipiosAsync(

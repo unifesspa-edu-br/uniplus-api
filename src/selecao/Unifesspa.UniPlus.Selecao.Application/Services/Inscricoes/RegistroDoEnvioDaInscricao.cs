@@ -16,7 +16,8 @@ public sealed class RegistroDoEnvioDaInscricao(
     IInscricaoRepository inscricoes,
     IComprovanteDaInscricaoRepository comprovantes,
     IGeradorDeNumeroInscricao numeros,
-    ApuracaoDaConclusaoNoEnvio apuracao)
+    ApuracaoDaConclusaoNoEnvio apuracao,
+    IAplicacaoDaCorrecaoNoEnvio aplicacao)
 {
     public async Task<Result<ReciboDaInscricaoDto>> RegistrarAsync(
         EnvioConferido envio, PrecondicaoIfMatch precondicao, CancellationToken cancellationToken)
@@ -25,11 +26,12 @@ public sealed class RegistroDoEnvioDaInscricao(
         IReadOnlyList<ArquivoConfirmado> arquivos = envio.Arquivos.Verificados();
         string numero = await numeros.ProximoAsync(cancellationToken).ConfigureAwait(false);
         Inscricao inscricao = envio.Entrada.Pedido.Inscricao;
+        int revisaoOriginal = envio.Entrada.Pedido.RevisaoOriginal;
         int emitidos = (await comprovantes.ObterEmissoesAsync([inscricao.Id], cancellationToken).ConfigureAwait(false)).Count;
         Result<ComprovanteInscricao> submetido = Submeter(envio, numero, precondicao, arquivos);
         return submetido.IsFailure
             ? Result<ReciboDaInscricaoDto>.ValidationFailure(submetido.Errors)
-            : await RegistrarEvidenciaAsync(envio, submetido.Value!, emitidos + 1, cancellationToken).ConfigureAwait(false);
+            : await RegistrarEvidenciaAsync(envio, submetido.Value!, emitidos + 1, revisaoOriginal, arquivos, cancellationToken).ConfigureAwait(false);
     }
 
     private static Result<ComprovanteInscricao> Submeter(
@@ -52,12 +54,16 @@ public sealed class RegistroDoEnvioDaInscricao(
 
     private async Task<Result<ReciboDaInscricaoDto>> RegistrarEvidenciaAsync(
         EnvioConferido envio, ComprovanteInscricao comprovante,
-        int numeroDoComprovante, CancellationToken cancellationToken)
+        int numeroDoComprovante, int revisaoOriginal, IReadOnlyList<ArquivoConfirmado> arquivos, CancellationToken cancellationToken)
     {
         EnvioPreparado pedido = envio.Entrada.Pedido;
         string[] formularios = [.. envio.Avaliacao.Documentos.CodigosDosFormulariosDaInscricao.Select(static codigo => codigo.Valor)];
         await apuracao.RegistrarAsync(envio, envio.Avaliacao.Documentos.CodigosDosFormulariosDaInscricao, cancellationToken).ConfigureAwait(false);
-        await inscricoes.AtualizarAsync(pedido.Inscricao, formularios, pedido.Instante, cancellationToken).ConfigureAwait(false);
+        await inscricoes.AtualizarAsync(pedido.Inscricao, formularios, pedido.Instante, revisaoOriginal, cancellationToken).ConfigureAwait(false);
+        if (pedido.Correcoes is { Todas.Count: > 0 } correcoes)
+        {
+            await aplicacao.AplicarAsync(pedido.Inscricao.Id, correcoes, arquivos.Select(static a => a.ArquivoId).ToHashSet(), pedido.Instante, cancellationToken).ConfigureAwait(false);
+        }
         await comprovantes.AdicionarComprovanteAsync(comprovante, cancellationToken).ConfigureAwait(false);
         return Result<ReciboDaInscricaoDto>.Success(new ReciboDaInscricaoDto(
             pedido.Inscricao.Id, comprovante.NumeroInscricao, numeroDoComprovante, comprovante.Instante));

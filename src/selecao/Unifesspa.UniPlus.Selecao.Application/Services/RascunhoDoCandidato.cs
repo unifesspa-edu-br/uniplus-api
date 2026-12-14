@@ -31,8 +31,7 @@ public sealed class RascunhoDoCandidato(
     VersaoDaInscricaoResolver versao,
     ContextoDaVersaoFixadaResolver contexto,
     IResolvedorFusoInstitucional fuso,
-    TimeProvider relogio,
-    ICorrecaoPendenteRepository correcoesPendentes)
+    TimeProvider relogio)
 {
     public async Task<Result<PedidoDoRascunho>> PedidoAsync(
         Guid processoSeletivoId, InscricaoRequest request, IUserContext userContext, CancellationToken cancellationToken)
@@ -57,9 +56,7 @@ public sealed class RascunhoDoCandidato(
     {
         Result<ContextoDaVersaoFixada> contexto = await ContextoDaVersaoAsync(processoSeletivoId, request, inscricao.Inscricao, cancellationToken).ConfigureAwait(false);
         if (contexto.IsFailure) return Result<PedidoDoRascunho>.ValidationFailure(contexto.Errors);
-        CorrecoesDaInscricao? correcoes = inscricao.Inscricao.EhRascunho ? null
-            : await correcoesPendentes.ObterDaInscricaoAsync(inscricao.Inscricao.Id, cancellationToken).ConfigureAwait(false);
-        Result<PedidoDoRascunho> pedido = PedidoDoCorpo(corpo, inscricao, contexto.Value!, correcoes);
+        Result<PedidoDoRascunho> pedido = PedidoDoCorpo(corpo, inscricao, contexto.Value!);
         return pedido.IsFailure ? pedido : ComAIdentidadeDasOcorrenciasConferida(pedido.Value!);
     }
 
@@ -71,8 +68,8 @@ public sealed class RascunhoDoCandidato(
             return Result<InscricaoNoPeriodo>.ValidationFailure(inscricao.Errors);
         }
 
-        DomainError? cancelada = inscricao.Value!.ConferirNaoCancelada();
-        if (cancelada is not null) return Result<InscricaoNoPeriodo>.Failure(cancelada);
+        DomainError? recusaDeEstado = inscricao.Value!.ConferirAindaEmRascunho();
+        if (recusaDeEstado is not null) return Result<InscricaoNoPeriodo>.Failure(recusaDeEstado);
         DateTimeOffset instante = relogio.GetUtcNow();
         DomainError? recusa = inscricao.Value!.EhRascunho
             ? (await periodo.ConferirAsync(processoSeletivoId, instante, cancellationToken).ConfigureAwait(false))?.Recusa
@@ -89,7 +86,7 @@ public sealed class RascunhoDoCandidato(
             : await contexto.ResolverAsync(inscricao.Formulario.VersaoFormularioId, processoSeletivoId, request.OfertaCursoId, request.OfertaCursoSegundaOpcaoId, cancellationToken).ConfigureAwait(false);
     }
 
-    private Result<PedidoDoRascunho> PedidoDoCorpo(CorpoDoRascunho corpo, InscricaoNoPeriodo inscricao, ContextoDaVersaoFixada contexto, CorrecoesDaInscricao? correcoes)
+    private Result<PedidoDoRascunho> PedidoDoCorpo(CorpoDoRascunho corpo, InscricaoNoPeriodo inscricao, ContextoDaVersaoFixada contexto)
     {
         Result<TimeZoneInfo> fusoInstitucional = fuso.Resolver();
         if (fusoInstitucional.IsFailure)
@@ -99,8 +96,7 @@ public sealed class RascunhoDoCandidato(
 
         return Result<PedidoDoRascunho>.Success(new PedidoDoRascunho(
             inscricao.Inscricao, contexto, new EnvioDasRespostas(inscricao.Instante, fusoInstitucional.Value!),
-            corpo with { Respostas = NumeroDaCinDoTitular.Aplicar(corpo.Respostas, (correcoes is null ? inscricao.Inscricao : inscricao.Inscricao.ComAsCorrecoes(correcoes)).Formulario.Preenchimento.Respostas, contexto.Admitidas, inscricao.Inscricao.Titular) })
-        { Correcoes = correcoes });
+            corpo with { Respostas = NumeroDaCinDoTitular.Aplicar(corpo.Respostas, inscricao.Inscricao.Formulario.Preenchimento.Respostas, contexto.Admitidas, inscricao.Inscricao.Titular) }));
     }
 
     /// <summary>

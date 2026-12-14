@@ -27,7 +27,7 @@ public sealed class CorrecaoPendente
     public static CorrecaoPendente Reidratar(Guid id, Guid inscricaoId, Guid preenchimentoId, FormularioDaInscricao formulario, IEnumerable<Guid> arquivosRetirados) =>
         new(id, inscricaoId, preenchimentoId, formulario, arquivosRetirados ?? throw new ArgumentNullException(nameof(arquivosRetirados)));
 
-    public void TrocarFormulario(FormularioDaInscricao formulario) => Formulario = formulario ?? throw new ArgumentNullException(nameof(formulario));
-
     public void MarcarRetirada(Guid arquivoId) => _arquivosRetirados.Add(arquivoId);
+
+    public void ConsumirNoEnvio() => _arquivosRetirados.Clear();
 }

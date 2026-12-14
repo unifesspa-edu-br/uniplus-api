@@ -42,7 +42,7 @@ internal sealed class RemocaoDosDocumentosDaPessoa(UniPlusDbContext contexto, ID
     private async Task TratarArquivoAsync(IReadOnlyList<ApresentacaoDeDocumento> documentos, ArquivoDaApresentacao arquivo,
         DateTimeOffset agora, CancellationToken cancellationToken)
     {
-        if (arquivo.ApresentadoEm is not null)
+        if (arquivo.JaFoiApresentado)
         {
             arquivo.Retirar(documentos.Single(d => d.Id == arquivo.ApresentacaoId));
             return;

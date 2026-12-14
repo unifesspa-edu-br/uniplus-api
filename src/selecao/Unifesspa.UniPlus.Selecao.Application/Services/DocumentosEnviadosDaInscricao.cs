@@ -11,11 +11,13 @@ public sealed class DocumentosEnviadosDaInscricao(
     IDocumentoDaInscricaoRepository repositorio, ICorrecaoPendenteRepository correcoes,
     PermissaoParaAlterarArquivosResolver permissoes)
 {
-    public async Task<ArquivosDaInscricao> CarregarAsync(Guid inscricaoId, CancellationToken cancellationToken)
+    public async Task<ArquivosDaInscricao> CarregarAsync(Guid inscricaoId, CorrecoesDaInscricao? pendentes, CancellationToken cancellationToken)
     {
-        CorrecoesDaInscricao? pendentes = await correcoes.ObterDaInscricaoAsync(inscricaoId, cancellationToken).ConfigureAwait(false);
-        IReadOnlyList<ApresentacaoDeDocumento> documentos = await repositorio.ListarApresentacoesDaInscricaoAsync(inscricaoId, cancellationToken).ConfigureAwait(false);
-        return await CarregarArquivosAsync(inscricaoId, documentos, pendentes, null, cancellationToken).ConfigureAwait(false);
+        IReadOnlyList<ApresentacaoDeDocumento> enviados = await repositorio.ListarApresentacoesDaInscricaoAsync(inscricaoId, cancellationToken).ConfigureAwait(false);
+        IReadOnlyList<ApresentacaoDaCorrecaoPendente> documentos = await repositorio.ListarDocumentosDaCorrecaoAsync(inscricaoId, cancellationToken).ConfigureAwait(false);
+        IEnumerable<IDocumentoDaInscricao> abrangidos = enviados.Cast<IDocumentoDaInscricao>()
+            .Concat(documentos.Where(d => pendentes?.Todas.Any(c => c.Id == d.CorrecaoPendenteId) == true));
+        return await CarregarArquivosAsync(inscricaoId, abrangidos, pendentes, null, cancellationToken).ConfigureAwait(false);
     }
 
     public async Task<ArquivosDaInscricao> CarregarParaOCandidatoAsync(

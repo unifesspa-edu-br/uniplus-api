@@ -6729,7 +6729,7 @@
     {
       "codigo": "uniplus.selecao.inscricao.rascunho_so_antes_do_envio",
       "status": 422,
-      "titulo": "Só o rascunho passa para a versão atual do processo"
+      "titulo": "A inscrição enviada só muda por novo envio"
     },
     {
       "codigo": "uniplus.selecao.inscricao.resposta_invalida",

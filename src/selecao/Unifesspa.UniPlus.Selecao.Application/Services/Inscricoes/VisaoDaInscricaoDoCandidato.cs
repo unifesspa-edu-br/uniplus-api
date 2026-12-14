@@ -15,13 +15,13 @@ public sealed class VisaoDaInscricaoDoCandidato(ICorrecaoPendenteRepository repo
     public DocumentosEnviadosDaInscricao Documentos => documentos;
 
     public async Task<InscricaoDto> MontarRespostaAsync(
-        Inscricao inscricao, ContextoDaVersaoFixada contexto, AvaliacaoDaInscricaoDto avaliacao, CancellationToken cancellationToken)
+        Inscricao inscricao, ContextoDaVersaoFixada contexto, AvaliacaoDaInscricaoDto avaliacao, CancellationToken cancellationToken, AlteracaoNaoEnviadaDto? alteracaoNaoEnviada = null)
     {
         ArgumentNullException.ThrowIfNull(inscricao);
         ArgumentNullException.ThrowIfNull(contexto);
         IReadOnlyList<EnvioDeFormulario> enviados = await envios.PorInscricaoAsync(inscricao.ProcessoSeletivoId, inscricao.Id, cancellationToken).ConfigureAwait(false);
         EscolhasDeCursoDaInscricaoDto escolhas = InscricaoDto.EscolhasDe(inscricao, contexto.Admitidas.OpcoesDeCurso, contexto.OfertasDeCurso);
-        return InscricaoDto.De(inscricao, avaliacao, escolhas, enviados);
+        return InscricaoDto.De(inscricao, avaliacao, escolhas, enviados, alteracaoNaoEnviada);
     }
 
     public async Task<(Inscricao Inscricao, CorrecoesDaInscricao? Correcoes)> ObterAsync(Inscricao inscricao, CancellationToken cancellationToken)
@@ -29,6 +29,6 @@ public sealed class VisaoDaInscricaoDoCandidato(ICorrecaoPendenteRepository repo
         ArgumentNullException.ThrowIfNull(inscricao);
         CorrecoesDaInscricao? correcoes = inscricao.EhRascunho ? null
             : await repositorio.ObterDaInscricaoAsync(inscricao.Id, cancellationToken).ConfigureAwait(false);
-        return (correcoes is null ? inscricao : inscricao.ComAsCorrecoes(correcoes), correcoes);
+        return (inscricao, correcoes);
     }
 }
