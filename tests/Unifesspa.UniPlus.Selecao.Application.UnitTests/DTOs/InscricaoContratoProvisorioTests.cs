@@ -55,6 +55,17 @@ public sealed class InscricaoContratoProvisorioTests
             "o RG volta dentro de respostas, decifrado — não existe campo próprio de documento no contrato");
     }
 
+    [Fact(DisplayName = "Inscrição enviada sem prazo de correção conserva a propriedade com valor nulo")]
+    public void InscricaoDto_InscricaoEnviadaSemPrazoDaCorrecao_SerializaPropriedadeNula()
+    {
+        InscricaoDto inscricao = ExemplosDoContratoDeInscricao.Inscricao with { PrazoDaCorrecao = null };
+        JsonNode json = JsonSerializer.SerializeToNode(inscricao, Opcoes)!;
+
+        json["situacao"]!["codigo"]!.GetValue<string>().Should().Be("ENVIADA");
+        json.AsObject().Should().ContainKey("prazoDaCorrecao");
+        json["prazoDaCorrecao"].Should().BeNull();
+    }
+
     [Fact]
     public void InscricaoDto_Exemplo_NaoExpoeCpf()
     {
