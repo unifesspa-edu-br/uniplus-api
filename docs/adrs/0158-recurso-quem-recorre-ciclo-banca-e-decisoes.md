@@ -141,6 +141,8 @@ A Emenda 1, sobre recurso de ciclo substituído, vale também durante a 2ª inst
 
 ## Emenda 3 (2026-11-20) — várias bancas do mesmo tipo, recurso por banca diferente e composição sem pessoa em comum
 
+*A Emenda 9 altera a competência para os atos do INEP e a respectiva confirmação, preservando o histórico abaixo.*
+
 A decisão "B" e as Emendas 1 e 2 permanecem. Esta emenda **prevalece sobre o texto anterior** onde divergir, inclusive sobre a exigência de uma banca à parte para todo recurso.
 
 - **Várias bancas.** A fase ou a etapa informa uma ou mais bancas do mesmo tipo. Cada banca tem identificação própria e permanente, separada da posição, que só ordena a ida do recurso a outra banca do mesmo tipo; mudar a ordem ou retirar banca com designação, atribuição ou recurso já vinculados é recusado, e a retificação segue a regra geral desta ADR. Bancas do mesmo tipo que atendem os mesmos candidatos dividem o trabalho entre si.
@@ -179,6 +181,8 @@ Requisitos afetados: UNI-REQ-0152, 0235 e 0242, 0264, 0330, 0341, 0343 e 0345 (i
 O Ingresso encaminha a convocação à banca da competência da sua modalidade de origem conforme a ADR-0187. A ausência da declaração conserva o comportamento da versão publicada, inclusive a distribuição automática equilibrada pela ordem de inscrição onde aplicável. A escolha da banca julgadora e os impedimentos recursais seguem as regras desta emenda.
 
 ## Emenda 4 (2026-11-21) — o tipo de banca declara o papel, as marcas e os tipos de decisão, e a banca guarda a cópia
+
+*A Emenda 9 ajusta a exigência de banca para os atos do INEP, preservando o histórico abaixo.*
 
 As decisões anteriores permanecem. Esta emenda **prevalece sobre o texto anterior** onde divergir.
 
@@ -235,6 +239,8 @@ O documento indeferido é **opcional** no recurso: o recurso só com argumentos 
 
 ## Emenda 8 (2026-12-12) — bancas da habilitação, publicação e julgamento dos recursos
 
+*A Emenda 9 esclarece a autoridade de publicação do definitivo direto, preservando o histórico abaixo.*
+
 **Contexto.** A habilitação pode reunir várias bancas na mesma fase ou etapa, com composições e competências diferentes. O edital precisa declarar quem publica cada resultado e qual publicação abre o recurso. Os julgamentos registrados no Uni+ passam a fornecer a prova que sustenta o resultado definitivo.
 
 **Decisão.** A configuração é congelada na publicação ou na retificação. Na habilitação, a chamada usa a versão que fixou. As declarações são conferidas em dezembro. A designação efetiva, a publicação nas duas formas de abertura e a composição do definitivo entram na operação das bancas, logo depois da configuração.
@@ -261,3 +267,17 @@ O documento indeferido é **opcional** no recurso: o recurso só com argumentos 
 A existência e o alcance da banca citada são diagnóstico no documento editável e no processo em rascunho, inclusive ao cadastrá-lo a partir da importação. Na publicação e na retificação, são conferidos em conjunto, na ordem de entrada. O formato 1 cita bancas por chave local.
 
 A recusa de código de catálogo inexistente no cadastro segue a regra vigente. A retificação é um envio único, com a mesma conferência em conjunto e a mesma gravação da publicação, sem rascunho de retificação. O alcance da retificação segue a ADR-0175, Emenda 3; quando ela incluir bancas, usa o mesmo plano de identidades das bancas, sob a trava do processo e o `If-Match` vigentes, antes de congelar. A retirada de banca com citações editáveis preserva as chaves declaradas; referências operacionais com FK obrigatória impedem a retirada, conforme a ADR-0170.
+
+## Emenda 9 (2026-12-13) — homologação das inscrições e atos do INEP
+
+**Contexto.** Quando a regra publicada de homologação depende do retorno do INEP, a conferência desse retorno faz parte do trabalho necessário para decidir as inscrições. As Emendas 3 e 4 exigiam uma banca de importação das notas separada da banca de homologação. A Emenda 8 declara a autoridade de publicação, mas não esclarece o resultado definitivo direto.
+
+**Decisão.** Esta emenda prevalece sobre as Emendas 3 e 4 e suas confirmações nesses pontos e esclarece a Emenda 8:
+
+- **Atos do INEP.** Quando a homologação publicada depende do retorno do INEP, a própria banca de homologação pratica os atos necessários à consulta. Sua presidência gera e baixa os arquivos de envio e importa o retorno. Cada integrante designado, com a permissão e no alcance da banca, resolve as divergências do retorno, com autoria e justificativa. A consulta só está completa quando recebidas todas as partes do último envio de cada edição necessária; a publicação é recusada enquanto houver consulta incompleta ou divergência pendente.
+- **Decisão por inscrição.** Cada titular designado decide as inscrições de sua competência com motivo do cadastro único de motivos do processo, do tipo `HOMOLOGACAO_DAS_INSCRICOES` (UNI-REQ-0283). O deferimento, em lote ou individual, leva motivo favorável; em lote, o mesmo motivo vale para todas as inscrições. O indeferimento é individual e leva motivo desfavorável obrigatório, com texto complementar opcional. O deferimento não admite texto. A pessoa candidata vê o motivo e, no indeferimento, o texto complementar quando houver. O ato registra autoria e data, sem votação nem quórum, aplica a regra publicada e considera as evidências disponíveis. O detalhe do deferimento e do indeferimento é decisão do líder técnico de 14/12/2026.
+- **Banca exigida.** Nesse fluxo, a publicação exige banca de homologação com competência para decidir a homologação e não exige uma banca separada para importar as notas do INEP. A conferência e a recusa por falta de banca acompanham essa regra. A importação externa de candidatos continua a cargo da banca de importação de candidatos, inclusive o envio e a confirmação da lista pela presidência e a decisão dos pedidos de inclusão por integrante designado.
+- **Publicação.** Quando o item publicado indica a banca de homologação, sua presidência publica o resultado definitivo direto, depois do fechamento e da assinatura da lista conforme as regras aplicáveis. A autoridade indicada no item também vale para o definitivo direto de outros resultados. Na substituição registrada, vale a regra da Emenda 8. O definitivo composto a partir de preliminares e julgamentos de recursos continua sujeito à regra própria da Emenda 8.
+- **Recurso.** A homologação das inscrições do PSR e da Medicina de 2027 não tem recurso. O resultado da classificação segue sua própria previsão de preliminar, prazo de recurso e definitivo.
+
+**Consequências.** A autorização dos atos do INEP e a conferência da configuração passam a considerar a banca de homologação nesse fluxo, sem alterar a competência da banca de importação de candidatos. A prova deve cobrir a recusa a quem não exerce a presidência para gerar ou importar, o deferimento em lote com um motivo favorável para todas as inscrições, o indeferimento individual com motivo desfavorável do cadastro, com e sem texto complementar, a recusa de deferimento sem motivo, de motivo de sentido ou tipo errado e de texto no deferimento, a consulta incompleta, a divergência pendente e a publicação do definitivo direto com a lista assinada. A classificação aguarda o definitivo da homologação e recebe somente inscrições homologadas.
