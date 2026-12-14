@@ -200,7 +200,7 @@ public sealed class RegrasEPressupostosDoFormularioPublicadoTests
     private static void DefinirHabilitacao(ProcessoSeletivo processo)
     {
         FaseCronograma habilitacao = FaseDeHabilitacaoDepoisDasDemais(processo);
-        processo.DefinirCronogramaFases([.. processo.CronogramaFases, habilitacao], []).IsSuccess.Should().BeTrue();
+        processo.DefinirCronogramaFases([.. processo.CronogramaFases, habilitacao], [], new([])).IsSuccess.Should().BeTrue();
         processo.DefinirFormulario(FormulariosDoProcessoDeTeste.Declarado(FormulariosDoProcessoDeTeste.Habilitacao, habilitacao.Id, obrigatorio: true), "Habilitação", FormulariosDoProcessoDeTeste.PaginasSemConjuntoBasico(), itensDaCriacao: null, new(null, null), FormularioDeTeste.CatalogoDeTeste)
             .IsSuccess.Should().BeTrue();
         processo.DefinirReferenciaTemporalDados(

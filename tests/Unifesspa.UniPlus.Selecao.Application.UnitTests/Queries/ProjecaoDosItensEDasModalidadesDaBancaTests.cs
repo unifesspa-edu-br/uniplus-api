@@ -12,8 +12,8 @@ public sealed class ProjecaoDosItensEDasModalidadesDaBancaTests
 {
     private static ModalidadeDaConvocacaoCopiada Copia(string codigo) => ModalidadeDaConvocacaoCopiada.Criar(codigo, Guid.CreateVersion7());
 
-    private static ItemDeConferencia Item(string chave, int posicao, params string[]? modalidades) =>
-        ItemDeConferencia.Criar(ChaveLocal.Criar(chave).Value, $"Texto {chave}.", posicao, modalidades is null ? null : [.. modalidades.Select(Copia)]);
+    private static ItemDeConferencia Item(string chave, int posicao) =>
+        ItemDeConferencia.Criar(ChaveLocal.Criar(chave).Value, $"Texto {chave}.", posicao);
 
     [Fact(DisplayName = "As modalidades da banca saem ausentes, vazias ou em ordem de código, conforme a declaração")]
     public void ModalidadesDaBanca_AusenteVaziaEOrdenada()
@@ -23,16 +23,13 @@ public sealed class ProjecaoDosItensEDasModalidadesDaBancaTests
         ProjecaoDasModalidadesDaBanca.Codigos(true, [Copia("AC_PCD"), Copia("AC")]).Should().Equal("AC", "AC_PCD");
     }
 
-    [Fact(DisplayName = "Os itens saem na ordem da posição, com as modalidades só nos que declararam o filtro")]
+    [Fact(DisplayName = "Os itens saem na ordem da posição")]
     public void Itens_NaOrdemDaPosicao()
     {
-        IReadOnlyList<ItemDeConferenciaDto> itens = ProjecaoDosItensDeConferencia.De([Item("c", 3, "AC"), Item("a", 1), Item("b", 2, null!)])!;
+        IReadOnlyList<ItemDeConferenciaDto> itens = ProjecaoDosItensDeConferencia.De([Item("c", 3), Item("a", 1), Item("b", 2)])!;
 
         itens.Select(static item => item.Chave).Should().Equal("a", "b", "c");
         itens.Select(static item => item.Texto).Should().Equal("Texto a.", "Texto b.", "Texto c.");
-        itens[0].ModalidadesDaConvocacao.Should().NotBeNull().And.BeEmpty();
-        itens[1].ModalidadesDaConvocacao.Should().BeNull();
-        itens[2].ModalidadesDaConvocacao.Should().Equal("AC");
     }
 
     [Fact(DisplayName = "A banca sem itens não traz a lista")]

@@ -85,7 +85,7 @@ public sealed class ProcessoSeletivoFadaEDesempateTests
     {
         ProcessoSeletivo processo = NovoProcesso();
         EtapaProcesso etapa = EtapaDeProva("Redação", CaraterEtapa.Classificatoria, 1, 1m, null);
-        processo.DefinirEtapas([etapa]);
+        processo.DefinirEtapas([etapa], new([]));
 
         Result result = processo.DefinirCriteriosDesempate([CriterioDeMaiorNotaDaEtapa(etapa.Id)]);
 
@@ -96,7 +96,7 @@ public sealed class ProcessoSeletivoFadaEDesempateTests
     public void DefinirCriteriosDesempate_EtapaRefInexistente_Recusa()
     {
         ProcessoSeletivo processo = NovoProcesso();
-        processo.DefinirEtapas([EtapaDeProva("Redação", CaraterEtapa.Classificatoria, 1, 1m, null)]);
+        processo.DefinirEtapas([EtapaDeProva("Redação", CaraterEtapa.Classificatoria, 1, 1m, null)], new([]));
 
         Result result = processo.DefinirCriteriosDesempate([CriterioDeMaiorNotaDaEtapa(Guid.CreateVersion7())]);
 
@@ -111,7 +111,7 @@ public sealed class ProcessoSeletivoFadaEDesempateTests
 
         // Troca as etapas por uma completamente nova — a antiga, referenciada pelo desempate, desaparece.
         Result result = processo.DefinirEtapas(
-            [EtapaDeProva("Prova Objetiva", CaraterEtapa.Classificatoria, 1, 1m, null)]);
+            [EtapaDeProva("Prova Objetiva", CaraterEtapa.Classificatoria, 1, 1m, null)], new([]));
 
         result.IsFailure.Should().BeTrue();
         result.Error!.Code.Should().Be("ProcessoSeletivo.EtapaReferenciadaPorDesempate");
@@ -130,7 +130,7 @@ public sealed class ProcessoSeletivoFadaEDesempateTests
         [
             redacao,
             EtapaDeProva("Prova Objetiva", CaraterEtapa.Classificatoria, 2, 2m, null),
-        ]);
+        ], new([]));
 
         result.IsSuccess.Should().BeTrue();
     }
@@ -139,7 +139,7 @@ public sealed class ProcessoSeletivoFadaEDesempateTests
     {
         ProcessoSeletivo processo = NovoProcesso();
         redacao = EtapaDeProva("Redação", CaraterEtapa.Classificatoria, 1, 1m, null);
-        processo.DefinirEtapas([redacao]);
+        processo.DefinirEtapas([redacao], new([]));
         processo.DefinirCriteriosDesempate([CriterioDeMaiorNotaDaEtapa(redacao.Id)]);
         return processo;
     }

@@ -59,22 +59,11 @@ internal static class ProjecaoDeBancas
         }
     }
 
-    // Cada item de conferência sai com a chave, o texto e, só quando declarou o filtro, os códigos das modalidades, como na banca.
-    // A banca sem itens sai sem o campo: lista vazia e lista omitida valem o mesmo.
     private static void PrepararItens(JsonObject banca, JsonObject copia)
     {
         if (banca["itensDeConferencia"] is JsonArray { Count: 0 })
         {
             copia.Remove("itensDeConferencia");
-        }
-        else if (banca["itensDeConferencia"] is JsonArray itens)
-        {
-            copia["itensDeConferencia"] = new JsonArray([.. itens.OfType<JsonObject>().Select(static item =>
-            {
-                JsonObject itemCopia = (JsonObject)item.DeepClone();
-                PrepararModalidades(item, itemCopia);
-                return (JsonNode)itemCopia;
-            })]);
         }
     }
 

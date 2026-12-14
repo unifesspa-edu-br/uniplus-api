@@ -144,7 +144,7 @@ public sealed class ConferenciasDoCronogramaNasEtapasTests
             ProdutoDaEtapa.Criar("RESULTADO_PROVA", PapelDaPublicacaoPrevista.Definitivo),
         ]).IsSuccess.Should().BeTrue();
 
-        Result gravar = processo.DefinirEtapas([etapa]);
+        Result gravar = processo.DefinirEtapas([etapa], new([]));
 
         gravar.IsSuccess.Should().BeTrue(gravar.Error?.Message);
     }

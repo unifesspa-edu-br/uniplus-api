@@ -115,7 +115,7 @@ public sealed class ProcessoSeletivoDocumentosExigidosNaEtapaTests
         FormularioDeTeste.GarantirFormulario(processo, PapelDoFormularioDeTeste.Habilitacao);
         ExigirDocumentos(processo, ExigenciaNaEtapa(fase.Id, etapa.Id, PapelDoFormularioDeTeste.Habilitacao));
 
-        Result resultado = processo.DefinirEtapas([Etapa("Entrevista", "HABILITACAO", 1)]);
+        Result resultado = processo.DefinirEtapas([Etapa("Entrevista", "HABILITACAO", 1)], new([]));
 
         resultado.IsFailure.Should().BeTrue();
         resultado.Error!.Code.Should().Be("ProcessoSeletivo.EtapaReferenciadaPorExigenciaDocumental");
@@ -135,7 +135,7 @@ public sealed class ProcessoSeletivoDocumentosExigidosNaEtapaTests
 
         // A MESMA etapa, com o MESMO id, só que com outro nome e em outra fase. A guarda de remoção não vê nada,
         // porque o id continua na lista.
-        Result resultado = processo.DefinirEtapas([EtapaMovidaParaAFase(etapa, "Avaliação de renda", "AVALIACAO")]);
+        Result resultado = processo.DefinirEtapas([EtapaMovidaParaAFase(etapa, "Avaliação de renda", "AVALIACAO")], new([]));
 
         resultado.IsFailure.Should().BeTrue();
         resultado.Error!.Code.Should().Be("DocumentoExigido.EtapaNaoPertenceAFase");

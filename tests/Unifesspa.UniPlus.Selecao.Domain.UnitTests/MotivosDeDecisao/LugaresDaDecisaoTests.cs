@@ -52,7 +52,7 @@ public sealed class LugaresDaDecisaoTests
         LugarDaDecisao discursiva = ProcessoParaMotivos.LugarDaEtapa(processo, "Prova discursiva");
         LugaresDaDecisao antes = ProcessoParaMotivos.Lugares(processo);
         EtapaProcesso mantida = processo.Etapas[0];
-        processo.DefinirEtapas([mantida]).IsSuccess.Should().BeTrue();
+        processo.DefinirEtapas([mantida], new([])).IsSuccess.Should().BeTrue();
 
         antes.AusentesEm(ProcessoParaMotivos.Lugares(processo)).Should().Equal(discursiva);
     }

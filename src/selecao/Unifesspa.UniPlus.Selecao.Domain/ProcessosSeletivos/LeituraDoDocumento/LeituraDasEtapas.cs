@@ -1,6 +1,7 @@
 namespace Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.LeituraDoDocumento;
 
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Bancas;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Etapas;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.FasesEEtapas;
@@ -41,7 +42,7 @@ internal static class LeituraDasEtapas
         ValorLido<string?> fase = LeituraDaFaseDaEtapa.Ler(etapa, fases);
         AvaliacaoLidaDaEtapa avaliacao = LeituraDaAvaliacaoDaEtapa.Ler(etapa, cadastros);
         PublicacoesLidasDaEtapa publicacoes = LeituraDasPublicacoesDaEtapa.Ler(etapa, tipo, avaliacao, cadastros);
-        ValorLido<IReadOnlyList<(BancaDaEtapa Item, int PosicaoNoDocumento)>> bancas = LeituraDasBancasDaEtapa.Ler(etapa.Bancas, cadastros);
+        ValorLido<IReadOnlyList<(BancaDaEtapa Item, int PosicaoNoDocumento, ConferenciaDaBancaDeclarada Conferencia)>> bancas = LeituraDasBancasDaEtapa.Ler(etapa.Bancas, cadastros);
 
         return new(
             fase.Valor, avaliacao, publicacoes.Publicacoes,
@@ -76,6 +77,9 @@ internal static class LeituraDasEtapas
             ChavesDasPartesLidas.IdPelaChave(adotadas.Select(static par => (par.Etapa.Chave.Valor, par.Etapa.Id))),
             ChavesDasPartesLidas.Recusadas(lidas.Where(static lida => lida.Etapa is null).Select(static lida => lida.Chave)),
             [.. lidas.SelectMany(static lida => lida.Recusas)],
-            [posicoes, partesRecusadas, .. ListasDasEtapas.Origens(lidas, posicoes, anteriores)]);
+            [posicoes, partesRecusadas, .. ListasDasEtapas.Origens(lidas, posicoes, anteriores)])
+        {
+            ConferenciasDasBancas = new([.. lidas.Where(static lida => lida.Etapa is not null).SelectMany(static lida => lida.Itens.Bancas.Select(static banca => banca.Conferencia))]),
+        };
     }
 }

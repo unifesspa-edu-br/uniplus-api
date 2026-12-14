@@ -35,7 +35,6 @@ internal static class ErrosDaBanca
         new(BancaErrorCodes.ModalidadeDaConvocacaoDesconhecida, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.banca.modalidade_da_convocacao_desconhecida", "Modalidade da convocação desconhecida")),
         new(BancaErrorCodes.ModalidadeDaConvocacaoRepetida, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.banca.modalidade_da_convocacao_repetida", "Modalidade da convocação repetida")),
         new(BancaErrorCodes.CompetenciasSobrepostas, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.banca.competencias_sobrepostas", "Duas bancas atendem a mesma modalidade")),
-        new(BancaErrorCodes.ModalidadeDoItemForaDaCompetencia, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.banca.modalidade_do_item_fora_da_competencia", "O item de conferência inclui uma modalidade que a banca não atende")),
         new(BancaErrorCodes.ModalidadeSemAtendimento, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.banca.modalidade_sem_atendimento", "Modalidade sem banca responsável")),
     ];
 

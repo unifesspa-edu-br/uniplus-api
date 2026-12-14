@@ -149,7 +149,7 @@ public sealed class ComposicaoDaRegraNoEnvelopeTests
         OrigemDoTipoDeFase origem = OrigensDoTipoDeFaseDeTeste.Da(Guid.NewGuid(), "SELECAO", OrigemDataFase.NoEdital, false, false, false, false);
         FaseCronograma fase = FaseCronograma.Reidratar(ChaveLocal.Criar("fase").Value, Guid.NewGuid(), origem,
             new DecisoesDeCronogramaDaFase(1, null, null, null), new PublicacoesDaFase([], null), [banca]);
-        JsonObject envelope = JsonNode.Parse(PerfilCanonicoV1.Instancia.Serializar(SerializacaoDoCronograma.SerializarFase(fase)))!.AsObject();
+        JsonObject envelope = JsonNode.Parse(PerfilCanonicoV1.Instancia.Serializar(ApoioDasIdentidadesDasBancasNoEnvelope.SerializarFase(fase)))!.AsObject();
         LeitorEnvelope leitor = new();
         BancaRequerida lida = LeituraDoCronograma.LerBancasRequeridas(leitor, envelope, "fase").Bancas.Single();
         leitor.Falhou.Should().BeFalse();
@@ -162,7 +162,7 @@ public sealed class ComposicaoDaRegraNoEnvelopeTests
         RegraDeDeliberacao regra = Regra(new FaixaDeIntegrantes(2, 5), true);
         ProcessoSeletivo processo = ProcessoComEtapaBuilder.Criar();
         processo.Etapas.Single().DefinirBancas([BancaDaEtapa.Criar(Chave(), Tipo(), regra)]);
-        JsonObject documento = new() { ["etapas"] = SerializacaoDasEtapas.SerializarEtapas(processo) };
+        JsonObject documento = new() { ["etapas"] = ApoioDasIdentidadesDasBancasNoEnvelope.SerializarEtapas(processo) };
         JsonObject envelope = JsonNode.Parse(PerfilCanonicoV1.Instancia.Serializar(documento))!.AsObject();
         LeitorEnvelope leitor = new();
         BancaDaEtapa lida = LeituraDasEtapas.LerEtapas(leitor, envelope).Single().Bancas.Single();

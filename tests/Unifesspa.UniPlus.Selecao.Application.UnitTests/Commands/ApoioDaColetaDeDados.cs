@@ -132,7 +132,7 @@ internal static class ApoioDaColetaDeDados
     internal static ProcessoSeletivo ProcessoComInscricao()
     {
         ProcessoSeletivo processo = ProcessoEmRascunho();
-        processo.DefinirCronogramaFases([FaseQueColetaInscricao()], []).IsSuccess.Should().BeTrue();
+        processo.DefinirCronogramaFases([FaseQueColetaInscricao()], [], new([])).IsSuccess.Should().BeTrue();
         FormularioDeTeste.GarantirFormulario(processo, PapelDoFormularioDeTeste.Inscricao);
         return processo;
     }

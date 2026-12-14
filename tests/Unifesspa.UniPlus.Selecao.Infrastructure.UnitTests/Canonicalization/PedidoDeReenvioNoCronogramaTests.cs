@@ -18,7 +18,7 @@ public sealed class PedidoDeReenvioNoCronogramaTests
     [InlineData(false)]
     public void SerializarELerFase_PedidoDeReenvio_PreservaOValor(bool permite)
     {
-        JsonObject fase = JsonNode.Parse(PerfilCanonicoV1.Instancia.Serializar(SerializacaoDoCronograma.SerializarFase(CriarFase(permite))))!.AsObject();
+        JsonObject fase = JsonNode.Parse(PerfilCanonicoV1.Instancia.Serializar(ApoioDasIdentidadesDasBancasNoEnvelope.SerializarFase(CriarFase(permite))))!.AsObject();
         JsonObject documento = Documento(fase);
         LeitorEnvelope leitor = new();
 

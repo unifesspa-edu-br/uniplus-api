@@ -112,7 +112,7 @@ public sealed class ProdutosDaFaseReconciliacaoPersistenciaTests : IClassFixture
     {
         await using UniPlusDbContext db = _fixture.CreateDbContext();
         ProcessoSeletivo processo = NovoProcesso(nome);
-        processo.DefinirCronogramaFases([Fase(tipoFaseOrigemId, produtos)], []).IsSuccess.Should().BeTrue();
+        processo.DefinirCronogramaFases([Fase(tipoFaseOrigemId, produtos)], [], new([])).IsSuccess.Should().BeTrue();
 
         await db.ProcessosSeletivos.AddAsync(processo);
         await db.SaveChangesAsync();
@@ -125,7 +125,7 @@ public sealed class ProdutosDaFaseReconciliacaoPersistenciaTests : IClassFixture
         await using UniPlusDbContext db = _fixture.CreateDbContext();
         ProcessoSeletivo processo = await CarregarAsync(db, processoId);
 
-        Result redefinicao = processo.DefinirCronogramaFases([Fase(tipoFaseOrigemId, produtos)], []);
+        Result redefinicao = processo.DefinirCronogramaFases([Fase(tipoFaseOrigemId, produtos)], [], new([]));
 
         redefinicao.IsSuccess.Should().BeTrue(redefinicao.Error?.Message);
         await db.SaveChangesAsync();

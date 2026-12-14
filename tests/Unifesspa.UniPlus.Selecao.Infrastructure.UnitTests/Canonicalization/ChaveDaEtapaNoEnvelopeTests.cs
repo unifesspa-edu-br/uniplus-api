@@ -13,7 +13,7 @@ public sealed class ChaveDaEtapaNoEnvelopeTests
 {
     private static JsonObject EtapaGravada()
     {
-        JsonObject documento = new() { ["etapas"] = SerializacaoDasEtapas.SerializarEtapas(ProcessoComEtapaBuilder.Criar()) };
+        JsonObject documento = new() { ["etapas"] = ApoioDasIdentidadesDasBancasNoEnvelope.SerializarEtapas(ProcessoComEtapaBuilder.Criar()) };
         byte[] bytes = PerfilCanonicoV1.Instancia.Serializar(documento);
         return JsonNode.Parse(bytes)!["etapas"]![0]!.DeepClone().AsObject();
     }

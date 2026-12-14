@@ -75,8 +75,8 @@ public sealed class AlcanceDaBancaDaPublicacaoTests
         if (propria) etapa.DefinirBancas([BancaDaEtapa.Criar(ChaveLocal.Criar("propria").Value, TiposDeBancaCopiadosDeTeste.De(TipoDeBanca.CorrecaoDeRedacoes))]);
         FaseCronograma fase = Fase(chaveDaFase);
         ProcessoSeletivo processo = ConfiguracaoDeclaradaDeTeste.NovoProcesso();
-        processo.DefinirCronogramaFases([fase], []).IsSuccess.Should().BeTrue();
-        processo.DefinirEtapas([etapa]).IsSuccess.Should().BeTrue();
+        processo.DefinirCronogramaFases([fase], [], new([])).IsSuccess.Should().BeTrue();
+        processo.DefinirEtapas([etapa], new([])).IsSuccess.Should().BeTrue();
         return processo.Declaracao();
     }
 

@@ -20,7 +20,7 @@ public sealed class ResumoDoFormularioDoRecursoTests
     {
         EntradaCanonicalizacao entrada = ExemploDeConfiguracao.Entrada();
         EtapaProcesso etapa = CronogramaComPreliminaresDeTeste.Etapa();
-        entrada.Processo.DefinirEtapas([etapa]).IsSuccess.Should().BeTrue();
+        entrada.Processo.DefinirEtapas([etapa], new([])).IsSuccess.Should().BeTrue();
         Guid produto = etapa.Produtos.Single(p => p.Papel == PapelDaPublicacaoPrevista.Preliminar).Id;
         etapa.DefinirRecursos([Recurso(produto, "RECURSO_A")]).IsSuccess.Should().BeTrue();
         byte[] anterior = new SnapshotPublicacaoCanonicalizer().Canonicalizar(entrada).Bytes;

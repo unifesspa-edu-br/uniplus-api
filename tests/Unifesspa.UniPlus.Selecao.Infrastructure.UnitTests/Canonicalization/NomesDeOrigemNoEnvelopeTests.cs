@@ -159,7 +159,7 @@ public sealed class NomesDeOrigemNoEnvelopeTests
         OrigemDoTipoDeFase origem = OrigensDoTipoDeFaseDeTeste.Da(Guid.NewGuid(), "SELECAO", OrigemDataFase.NoEdital, false, false, false, false) with { Nome = nome };
         FaseCronograma fase = FaseCronograma.Reidratar(ChaveLocal.Criar("fase_selecao").Value!, Guid.NewGuid(), origem,
             new DecisoesDeCronogramaDaFase(1, null, null, null), new PublicacoesDaFase([], null), []);
-        return JsonNode.Parse(SerializacaoDoCronograma.SerializarFase(fase).ToJsonString())!.AsObject();
+        return JsonNode.Parse(ApoioDasIdentidadesDasBancasNoEnvelope.SerializarFase(fase).ToJsonString())!.AsObject();
     }
 
     private static JsonObject DocumentoDaFase(JsonObject fase) => new()

@@ -48,7 +48,7 @@ public sealed class ProcessoSeletivoRegraDeComprovacaoConferenciasTests
     {
         ProcessoSeletivo processo = NovoProcesso();
         FaseCronograma fase = NovaFase(Guid.CreateVersion7(), permitePedidoDeReenvio: true);
-        processo.DefinirCronogramaFases([fase], []).IsSuccess.Should().BeTrue();
+        processo.DefinirCronogramaFases([fase], [], new([])).IsSuccess.Should().BeTrue();
 
         RegraDeComprovacao regraDeDocumento = RegraDeComprovacao.CriarRegraDeDocumento(DocumentoQualquer(fase.Id), 0).Value!;
         RegraDeComprovacao grupo = RegraDeComprovacao.CriarGrupo(
@@ -67,7 +67,7 @@ public sealed class ProcessoSeletivoRegraDeComprovacaoConferenciasTests
     {
         ProcessoSeletivo processo = NovoProcesso();
         FaseCronograma fase = NovaFase(Guid.CreateVersion7(), permitePedidoDeReenvio: true);
-        processo.DefinirCronogramaFases([fase], []).IsSuccess.Should().BeTrue();
+        processo.DefinirCronogramaFases([fase], [], new([])).IsSuccess.Should().BeTrue();
 
         RegraDeComprovacao regraDeDocumento = RegraDeComprovacao.CriarRegraDeDocumento(DocumentoQualquer(fase.Id), 0).Value!;
         RegraDeComprovacao grupo = RegraDeComprovacao.CriarGrupo(
@@ -84,7 +84,7 @@ public sealed class ProcessoSeletivoRegraDeComprovacaoConferenciasTests
     {
         ProcessoSeletivo processo = NovoProcesso();
         FaseCronograma fase = NovaFase(Guid.CreateVersion7(), permitePedidoDeReenvio: true);
-        processo.DefinirCronogramaFases([fase], []).IsSuccess.Should().BeTrue();
+        processo.DefinirCronogramaFases([fase], [], new([])).IsSuccess.Should().BeTrue();
 
         RegraDeComprovacao regraDeDocumento = RegraDeComprovacao.CriarRegraDeDocumento(DocumentoQualquer(fase.Id), 0).Value!;
         RegraDeComprovacao grupo = RegraDeComprovacao.CriarGrupo(
@@ -101,7 +101,7 @@ public sealed class ProcessoSeletivoRegraDeComprovacaoConferenciasTests
     {
         ProcessoSeletivo processo = NovoProcesso();
         FaseCronograma fase = NovaFase(Guid.CreateVersion7(), permitePedidoDeReenvio: false);
-        processo.DefinirCronogramaFases([fase], []).IsSuccess.Should().BeTrue();
+        processo.DefinirCronogramaFases([fase], [], new([])).IsSuccess.Should().BeTrue();
 
         RegraDeComprovacao regraDeDocumento = RegraDeComprovacao.CriarRegraDeDocumento(DocumentoQualquer(fase.Id), 0).Value!;
         RegraDeComprovacao grupo = RegraDeComprovacao.CriarGrupo(new(FormaDeComprovacao.QuantidadeMinimaDeItens, 1, null), 0, [], [regraDeDocumento]).Value!;
@@ -115,12 +115,12 @@ public sealed class ProcessoSeletivoRegraDeComprovacaoConferenciasTests
         ProcessoSeletivo processo = NovoProcesso();
         Guid tipoFaseOrigemId = Guid.CreateVersion7();
         FaseCronograma faseComComplementacao = NovaFase(tipoFaseOrigemId, permitePedidoDeReenvio: true);
-        processo.DefinirCronogramaFases([faseComComplementacao], []).IsSuccess.Should().BeTrue();
+        processo.DefinirCronogramaFases([faseComComplementacao], [], new([])).IsSuccess.Should().BeTrue();
         RegraDeComprovacao regraDeDocumento = RegraDeComprovacao.CriarRegraDeDocumento(DocumentoQualquer(faseComComplementacao.Id), 0).Value!;
         RegraDeComprovacao grupo = RegraDeComprovacao.CriarGrupo(new(FormaDeComprovacao.QuantidadeMinimaDeItens, 1, null), 0, [], [regraDeDocumento]).Value!;
         processo.DefinirDocumentosExigidosNosFormulariosMinimos([grupo]).IsSuccess.Should().BeTrue();
 
-        Result resultado = processo.DefinirCronogramaFases([NovaFase(tipoFaseOrigemId, permitePedidoDeReenvio: false)], []);
+        Result resultado = processo.DefinirCronogramaFases([NovaFase(tipoFaseOrigemId, permitePedidoDeReenvio: false)], [], new([]));
 
         resultado.IsSuccess.Should().BeTrue();
         processo.DocumentosExigidos.Should().ContainSingle();
@@ -131,7 +131,7 @@ public sealed class ProcessoSeletivoRegraDeComprovacaoConferenciasTests
     {
         ProcessoSeletivo processo = NovoProcesso();
         FaseCronograma fase = NovaFase(Guid.CreateVersion7(), permitePedidoDeReenvio: true);
-        processo.DefinirCronogramaFases([fase], []).IsSuccess.Should().BeTrue();
+        processo.DefinirCronogramaFases([fase], [], new([])).IsSuccess.Should().BeTrue();
 
         RegraDeComprovacao regraDeDocumento = RegraDeComprovacao.CriarRegraDeDocumento(DocumentoQualquer(fase.Id), 0, quantidadeMinima: 2).Value!;
         processo.DefinirDocumentosExigidosNosFormulariosMinimos([regraDeDocumento]).IsSuccess.Should().BeTrue();
@@ -146,7 +146,7 @@ public sealed class ProcessoSeletivoRegraDeComprovacaoConferenciasTests
     {
         ProcessoSeletivo processo = NovoProcesso();
         FaseCronograma fase = NovaFase(Guid.CreateVersion7(), permitePedidoDeReenvio: true);
-        processo.DefinirCronogramaFases([fase], []).IsSuccess.Should().BeTrue();
+        processo.DefinirCronogramaFases([fase], [], new([])).IsSuccess.Should().BeTrue();
 
         RegraDeComprovacao regraDeDocumento = RegraDeComprovacao.CriarRegraDeDocumento(
             DocumentoQualquer(fase.Id), 0, quantidadeMinima: 1,
@@ -163,7 +163,7 @@ public sealed class ProcessoSeletivoRegraDeComprovacaoConferenciasTests
     {
         ProcessoSeletivo processo = NovoProcesso();
         FaseCronograma fase = NovaFase(Guid.CreateVersion7(), permitePedidoDeReenvio: true);
-        processo.DefinirCronogramaFases([fase], []).IsSuccess.Should().BeTrue();
+        processo.DefinirCronogramaFases([fase], [], new([])).IsSuccess.Should().BeTrue();
 
         RegraDeComprovacao regraDeDocumento = RegraDeComprovacao.CriarRegraDeDocumento(DocumentoQualquer(fase.Id), 0).Value!;
         processo.DefinirDocumentosExigidosNosFormulariosMinimos([regraDeDocumento]).IsSuccess.Should().BeTrue();
@@ -198,7 +198,7 @@ public sealed class ProcessoSeletivoRegraDeComprovacaoConferenciasTests
     {
         ProcessoSeletivo processo = NovoProcesso(OrigemCandidatos.InscricaoPropria);
         FaseCronograma fase = FaseDeInscricao();
-        processo.DefinirCronogramaFases([fase], []).IsSuccess.Should().BeTrue();
+        processo.DefinirCronogramaFases([fase], [], new([])).IsSuccess.Should().BeTrue();
         DefinirComposicaoFamiliarNaInscricao(processo, fase);
         RegraDeComprovacao regraDeDocumento = RegraDeComprovacao.CriarRegraDeDocumento(
             DocumentoQualquer(fase.Id, PapelDoFormularioDeTeste.Inscricao), 0, grupoDoFormularioParaRepeticao: "COMPOSICAO_FAMILIAR").Value!;
@@ -214,7 +214,7 @@ public sealed class ProcessoSeletivoRegraDeComprovacaoConferenciasTests
     {
         ProcessoSeletivo processo = NovoProcesso();
         FaseCronograma fase = NovaFase(Guid.CreateVersion7(), permitePedidoDeReenvio: true);
-        processo.DefinirCronogramaFases([fase], []).IsSuccess.Should().BeTrue();
+        processo.DefinirCronogramaFases([fase], [], new([])).IsSuccess.Should().BeTrue();
 
         RegraDeComprovacao regraDeDocumento = RegraDeComprovacao.CriarRegraDeDocumento(DocumentoQualquer(fase.Id), 0).Value!;
         RegraDeComprovacao grupo = RegraDeComprovacao.CriarGrupo(

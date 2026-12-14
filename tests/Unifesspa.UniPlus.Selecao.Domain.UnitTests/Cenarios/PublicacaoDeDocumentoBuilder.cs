@@ -23,7 +23,7 @@ internal sealed class PublicacaoDeDocumentoBuilder
             new(fase.TipoFaseOrigemId, fase.Codigo, fase.OrigemData, fase.AgrupaEtapas, fase.PermitePedidoDeReenvio, fase.ColetaInscricao, fase.ColetaSolicitacaoIsencao, fase.OrganizadaEmChamadas) { Nome = fase.TipoFaseNome },
             new(fase.Ordem, null, null, fase.UnidadeResponsavel),
             new([.. fase.Produtos], fase.RegraRecurso, null, fase.RegraDeHomologacao), [.. fase.BancasRequeridas]);
-        _processo.DefinirCronogramaFases([semDatas], []).IsSuccess.Should().BeTrue();
+        _processo.DefinirCronogramaFases([semDatas], [], new([])).IsSuccess.Should().BeTrue();
         return this;
     }
 

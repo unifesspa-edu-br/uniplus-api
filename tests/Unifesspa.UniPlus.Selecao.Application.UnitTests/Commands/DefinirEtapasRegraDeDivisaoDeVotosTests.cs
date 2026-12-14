@@ -1,5 +1,7 @@
 namespace Unifesspa.UniPlus.Selecao.Application.UnitTests.Commands;
 
+using Unifesspa.UniPlus.Selecao.Application.UnitTests.TestSupport;
+
 using AwesomeAssertions;
 
 using NSubstitute;
@@ -54,7 +56,7 @@ public sealed class DefinirEtapasRegraDeDivisaoDeVotosTests
         Result resultado = await Gravar(processo, unitOfWork, Etapa(1, Codigo));
 
         resultado.IsSuccess.Should().BeTrue(resultado.Error?.Message);
-        EtapaProcessoDto dto = ProjecaoDaEtapaDoProcesso.ProjetarEtapa(processo.Etapas.Single());
+        EtapaProcessoDto dto = ApoioDaProjecaoDasBancas.ProjetarEtapa(processo.Etapas.Single());
         (dto.RegraDeDivisaoDeVotos!.Codigo, dto.RegraDeDivisaoDeVotos.Rotulo).Should().Be((Codigo, "Resultado favorável à pessoa candidata"));
         await unitOfWork.Received(1).SalvarAlteracoesAsync(Arg.Any<CancellationToken>());
     }
@@ -66,7 +68,7 @@ public sealed class DefinirEtapasRegraDeDivisaoDeVotosTests
         IProcessoSeletivoRepository repository = RepositorioDe(processo);
         (await Executar(new DefinirEtapasCommand(processo.Id, [Etapa(1, Codigo)]), repository, Substitute.For<IUnitOfWork>())).IsSuccess.Should().BeTrue();
         EtapaProcesso etapa = processo.Etapas.Single();
-        string devolvido = ProjecaoDaEtapaDoProcesso.ProjetarEtapa(etapa).RegraDeDivisaoDeVotos!.Codigo;
+        string devolvido = ApoioDaProjecaoDasBancas.ProjetarEtapa(etapa).RegraDeDivisaoDeVotos!.Codigo;
 
         Result resultado = await Executar(new DefinirEtapasCommand(processo.Id, [Etapa(1, devolvido, etapa.Id)]), repository, Substitute.For<IUnitOfWork>());
 
@@ -83,7 +85,7 @@ public sealed class DefinirEtapasRegraDeDivisaoDeVotosTests
         Result resultado = await Gravar(processo, Substitute.For<IUnitOfWork>(), Etapa(1));
 
         resultado.IsSuccess.Should().BeTrue(resultado.Error?.Message);
-        ProjecaoDaEtapaDoProcesso.ProjetarEtapa(processo.Etapas.Single()).RegraDeDivisaoDeVotos.Should().BeNull();
+        ApoioDaProjecaoDasBancas.ProjetarEtapa(processo.Etapas.Single()).RegraDeDivisaoDeVotos.Should().BeNull();
     }
 
     [Fact(DisplayName = "A gravação seguinte sem a regra retira a declaração da mesma etapa")]

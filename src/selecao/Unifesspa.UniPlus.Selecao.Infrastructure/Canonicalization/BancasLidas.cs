@@ -2,6 +2,8 @@ namespace Unifesspa.UniPlus.Selecao.Infrastructure.Canonicalization;
 
 using System.Text.Json.Nodes;
 
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Bancas;
+
 /// <summary>
 /// As bancas de uma fase ou de uma etapa lidas do envelope, na ordem do array, com o id e a posição no tipo que cada uma trazia.
 /// A posição lida só vale se for a que a fase ou a etapa atribui quando as recebe.
@@ -13,6 +15,8 @@ internal sealed class BancasLidas<TBanca>(string path)
     private readonly HashSet<Guid> _ids = [];
 
     internal List<TBanca> Bancas { get; } = [];
+
+    internal List<ConferenciaDaBancaDeclarada> Conferencias { get; } = [];
 
     /// <summary>Lê cada item do array com <paramref name="lerUma"/>; duas bancas do mesmo lugar com o mesmo id são recusadas.</summary>
     internal static BancasLidas<TBanca> Ler(
@@ -54,6 +58,8 @@ internal sealed class BancasLidas<TBanca>(string path)
         }
 
         Bancas.Add(banca);
+        ConferenciaDaBancaLida conferencia = lida.DeclaracoesOpcionais.Conferencia;
+        Conferencias.Add(new(lida.Chave, conferencia.Modalidades.Declaradas, conferencia.Itens));
         _lidas.Add((lida.Id, lida.PosicaoNoTipo));
     }
 }

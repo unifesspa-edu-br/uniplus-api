@@ -128,7 +128,7 @@ public sealed class ParidadeDoDocumentoComATelaTests
 
     private static ProcessoDeParidade Montar(string cenario) => cenario switch
     {
-        "sem etapas" => ComOEfeito(ProcessoConformeFactory.Criar(), static processo => processo.DefinirEtapas([])),
+        "sem etapas" => ComOEfeito(ProcessoConformeFactory.Criar(), static processo => processo.DefinirEtapas([], new([]))),
         "sem taxa declarada" => ComOMotivoDaHomologacao(ProcessoConformeFactory.Criar(declararTaxa: false)),
         "motivo desativado depois de escolhido" => ComOMotivoDesativado(),
         "prova presencial sem município" => ComOEfeito(ProcessoConformeFactory.Criar(), static processo => processo.DefinirProvaPresencial(true, [], LimiteDeMunicipios)),

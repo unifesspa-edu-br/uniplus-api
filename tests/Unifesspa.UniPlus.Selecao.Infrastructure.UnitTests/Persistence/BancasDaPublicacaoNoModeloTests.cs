@@ -44,10 +44,14 @@ public sealed class BancasDaPublicacaoNoModeloTests
     [Theory]
     [InlineData(typeof(BancaDaPublicacaoDaFase), "bancas_da_publicacao_da_fase")]
     [InlineData(typeof(BancaDaPublicacaoDaEtapa), "bancas_da_publicacao_da_etapa")]
-    public void Indice_NoModelo_SoDaIdentidadeDaBancaEPosicaoUnicaForaDoModelo(Type tipo, string tabela)
+    public void Indices_NoModelo_IdentidadeConsultavelEParUnico(Type tipo, string tabela)
     {
         ModeloDaSelecao.Indice(tabela, $"ix_{tabela}_banca").Colunas.Should().Equal("banca_id");
-        ModeloDaSelecao.Entidade(tipo).GetIndexes().Should().ContainSingle();
+        IndiceDoModelo indice = ModeloDaSelecao.Indice(tabela, $"uq_{tabela}_banca");
+        indice.Unico.Should().BeTrue();
+        indice.Filtro.Should().BeNull();
+        indice.Colunas.Should().Equal("publicacao_prevista_id", "banca_id");
+        ModeloDaSelecao.Entidade(tipo).GetIndexes().Should().HaveCount(2);
         ModeloDaSelecao.Entidade(tipo).GetKeys().Should().ContainSingle("só a chave primária; a posição única é restrição adiada de script");
         ModeloDaSelecao.SqlDaRestricao(tipo, $"ck_{tabela}_posicao").Should().Be("posicao >= 1");
     }

@@ -48,7 +48,7 @@ internal sealed record ViolacaoDeRegra(
             OpcoesDoDadoErrorCodes.QuantidadeMaximaInvalida,
             static p => [.. p.OpcoesDeclaradas, .. p.LimitesDeEscolhas]),
         [nameof(ProcessoSeletivo.DefinirEtapas)] = new(
-            p => p.DefinirEtapas([EtapaSoEliminatoria()]),
+            p => p.DefinirEtapas([EtapaSoEliminatoria()], new([])),
             "ProcessoSeletivo.NenhumaEtapaComponeNota",
             static p => [.. p.Etapas]),
         [nameof(ProcessoSeletivo.DefinirAtendimentoEspecializado)] = new(
@@ -89,7 +89,7 @@ internal sealed record ViolacaoDeRegra(
             FormularioProcessoErrorCodes.NaoEncontrado,
             static p => [.. p.TermosExigidos]),
         [nameof(ProcessoSeletivo.DefinirCronogramaFases)] = new(
-            p => p.DefinirCronogramaFases([ProcessoConformeFactory.FaseConforme(), ProcessoConformeFactory.FaseConforme()], []),
+            p => p.DefinirCronogramaFases([ProcessoConformeFactory.FaseConforme(), ProcessoConformeFactory.FaseConforme()], [], new([])),
             "ProcessoSeletivo.OrdemFaseDuplicada",
             static p => [.. p.CronogramaFases]),
         [nameof(ProcessoSeletivo.DefinirDocumentosExigidos)] = new(

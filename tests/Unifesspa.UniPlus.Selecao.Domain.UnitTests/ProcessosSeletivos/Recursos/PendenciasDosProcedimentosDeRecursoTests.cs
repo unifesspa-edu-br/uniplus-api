@@ -53,7 +53,7 @@ public sealed class PendenciasDosProcedimentosDeRecursoTests
     private static IReadOnlyList<FieldError> Causas(EtapaProcesso etapa)
     {
         ProcessoSeletivo processo = ProcessoConformeFactory.Criar();
-        processo.DefinirEtapas([etapa]).IsSuccess.Should().BeTrue();
+        processo.DefinirEtapas([etapa], new([])).IsSuccess.Should().BeTrue();
         return PendenciasDosProcedimentosDeRecurso.CausasDosProcedimentosDeRecurso(processo.Declaracao());
     }
 
@@ -92,7 +92,7 @@ public sealed class PendenciasDosProcedimentosDeRecursoTests
     public void Conferencia_RecusaDoProcedimento_ApontaORecursoDaEtapa()
     {
         ProcessoSeletivo processo = ProcessoConformeFactory.Criar();
-        processo.DefinirEtapas([EtapaComJanela(ProcedimentosDeRecurso.Nenhum, TipoMotivoDeDecisao.Classificacao.Codigo())]).IsSuccess.Should().BeTrue();
+        processo.DefinirEtapas([EtapaComJanela(ProcedimentosDeRecurso.Nenhum, TipoMotivoDeDecisao.Classificacao.Codigo())], new([])).IsSuccess.Should().BeTrue();
 
         FieldError causa = ConfiguracaoAptaACongelar.Conferir(processo.Id, processo.Declaracao(), CadastrosDeTeste.Para(processo)).Errors
             .Single(static causa => causa.Error.Code == CodigosDoProcedimentoDeRecurso.DaEtapa.Ausente);
@@ -107,7 +107,7 @@ public sealed class PendenciasDosProcedimentosDeRecursoTests
     {
         ProcedimentosDeRecurso procedimentos = declaraProcedimento ? ProcedimentosDeRecurso.De([Procedimento()]) : ProcedimentosDeRecurso.Nenhum;
         ProcessoSeletivo processo = ProcessoConformeFactory.Criar();
-        processo.DefinirEtapas([EtapaComJanela(procedimentos, TipoMotivoDeDecisao.Classificacao.Codigo())]).IsSuccess.Should().BeTrue();
+        processo.DefinirEtapas([EtapaComJanela(procedimentos, TipoMotivoDeDecisao.Classificacao.Codigo())], new([])).IsSuccess.Should().BeTrue();
 
         IReadOnlyList<ItemConformidade> itens = ChecklistDeConformidade.AvaliarConformidade(processo.Declaracao(), CadastrosDeTeste.Para(processo));
 

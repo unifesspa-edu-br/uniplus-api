@@ -103,8 +103,8 @@ internal static class ProcessoSeletivoPublicacaoSeeder
 
     private static void DefinirFaseDeResultadoFinalComProvaObjetiva(ProcessoSeletivo processo, DateTimeOffset? inicioDaFase = null, FaseCronograma? fase = null)
     {
-        processo.DefinirCronogramaFases([fase ?? FaseDeResultadoFinal(inicioDaFase)], []).IsSuccess.Should().BeTrue();
-        processo.DefinirEtapas([ProvaObjetivaDoResultadoFinal()]).IsSuccess.Should().BeTrue();
+        processo.DefinirCronogramaFases([fase ?? FaseDeResultadoFinal(inicioDaFase)], [], new([])).IsSuccess.Should().BeTrue();
+        processo.DefinirEtapas([ProvaObjetivaDoResultadoFinal()], new([])).IsSuccess.Should().BeTrue();
     }
 
     private static FaseCronograma FaseDeResultadoFinal(DateTimeOffset? inicioDaFase) => FaseCronograma.Criar(Unifesspa.UniPlus.Selecao.Domain.ValueObjects.ChaveLocal.Criar("fase").Value!,

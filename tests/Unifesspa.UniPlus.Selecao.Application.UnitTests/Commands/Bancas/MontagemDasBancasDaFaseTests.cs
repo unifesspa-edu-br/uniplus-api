@@ -29,10 +29,10 @@ public sealed class MontagemDasBancasDaFaseTests
         MontagemDasBancasDaFase montagem = Montagem();
         BancaRequeridaInput declarada = new(TipoDocumental.Id, [CategoriaRenda.Id], RegrasDeDeliberacaoDeTeste.Valida());
 
-        Result<List<BancaRequerida>> resultado = await montagem.MontarAsync(Fase(declarada), 0, [], CancellationToken.None);
+        Result<List<BancaMontada<BancaRequerida>>> resultado = await montagem.MontarAsync(Fase(declarada), 0, [], CancellationToken.None);
 
         resultado.IsSuccess.Should().BeTrue();
-        BancaRequerida banca = resultado.Value!.Should().ContainSingle().Subject;
+        BancaRequerida banca = resultado.Value!.Should().ContainSingle().Subject.Banca;
         banca.Tipo.Should().Be(new TipoDeBancaCopiado(
             TipoDocumental.Id, TipoDeBanca.AnaliseDocumental, "Banca de análise documental", PapelDaBanca.AvaliaOMerito, false, false,
             [TipoMotivoDeDecisao.AnaliseDocumental, TipoMotivoDeDecisao.IsencaoDaTaxa]));
@@ -45,10 +45,10 @@ public sealed class MontagemDasBancasDaFaseTests
     {
         BancaRequeridaInput declarada = new(TipoDeRecursos.Id, [CategoriaRenda.Id], RegrasDeDeliberacaoDeTeste.Valida());
 
-        Result<List<BancaRequerida>> resultado = await Montagem().MontarAsync(Fase(declarada), 2, [], CancellationToken.None);
+        Result<List<BancaMontada<BancaRequerida>>> resultado = await Montagem().MontarAsync(Fase(declarada), 2, [], CancellationToken.None);
 
         resultado.IsSuccess.Should().BeTrue();
-        resultado.Value!.Single().CandidatosAtendidos.Select(static categoria => categoria.Codigo).Should().Equal("RENDA");
+        resultado.Value!.Single().Banca.CandidatosAtendidos.Select(static categoria => categoria.Codigo).Should().Equal("RENDA");
     }
 
     [Fact(DisplayName = "As violações da regra de deliberação das bancas da fase acumulam sob o caminho de cada uma")]
@@ -58,7 +58,7 @@ public sealed class MontagemDasBancasDaFaseTests
             new BancaRequeridaInput(TipoDocumental.Id, [], RegrasDeDeliberacaoDeTeste.ComTresViolacoes()),
             new BancaRequeridaInput(TipoDocumental.Id, [CategoriaRenda.Id], RegrasDeDeliberacaoDeTeste.Valida()));
 
-        Result<List<BancaRequerida>> resultado = await Montagem().MontarAsync(fase, 0, [], CancellationToken.None);
+        Result<List<BancaMontada<BancaRequerida>>> resultado = await Montagem().MontarAsync(fase, 0, [], CancellationToken.None);
 
         resultado.Errors.Select(static erro => erro.Field).Should().BeEquivalentTo(
         [
@@ -75,7 +75,7 @@ public sealed class MontagemDasBancasDaFaseTests
     {
         FaseCronogramaInput fase = FaseComUmaBancaSemOModoEOutraComTresViolacoes(nulo);
 
-        Result<List<BancaRequerida>> resultado = await Montagem().MontarAsync(fase, 0, [], CancellationToken.None);
+        Result<List<BancaMontada<BancaRequerida>>> resultado = await Montagem().MontarAsync(fase, 0, [], CancellationToken.None);
 
         resultado.Errors.Select(static erro => erro.Field).Should().BeEquivalentTo(
         [
@@ -92,7 +92,7 @@ public sealed class MontagemDasBancasDaFaseTests
     {
         BancaRequeridaInput desconhecida = new(Guid.CreateVersion7(), [], null);
 
-        Result<List<BancaRequerida>> resultado = await Montagem().MontarAsync(Fase(desconhecida), 1, [], CancellationToken.None);
+        Result<List<BancaMontada<BancaRequerida>>> resultado = await Montagem().MontarAsync(Fase(desconhecida), 1, [], CancellationToken.None);
 
         FieldError recusa = resultado.Errors.Should().ContainSingle().Subject;
         recusa.Field.Should().Be("fases[1].bancasRequeridas[0].tipoBancaId");
@@ -104,7 +104,7 @@ public sealed class MontagemDasBancasDaFaseTests
     {
         BancaRequeridaInput desconhecida = new(Guid.CreateVersion7(), [Guid.CreateVersion7()], RegrasDeDeliberacaoDeTeste.ComTresViolacoes(), ConsequenciaDaAusencia: "INVALIDA");
 
-        Result<List<BancaRequerida>> resultado = await Montagem().MontarAsync(Fase(desconhecida), 0, [], CancellationToken.None);
+        Result<List<BancaMontada<BancaRequerida>>> resultado = await Montagem().MontarAsync(Fase(desconhecida), 0, [], CancellationToken.None);
 
         resultado.Errors.Select(static erro => erro.Field).Should().BeEquivalentTo(
             "fases[0].bancasRequeridas[0].tipoBancaId", "fases[0].bancasRequeridas[0].categoriasDocumentoIds[0]",
@@ -117,7 +117,7 @@ public sealed class MontagemDasBancasDaFaseTests
     {
         BancaRequeridaInput declarada = new(TipoDocumental.Id, [Guid.CreateVersion7()], null);
 
-        Result<List<BancaRequerida>> resultado = await Montagem().MontarAsync(Fase(declarada), 0, [], CancellationToken.None);
+        Result<List<BancaMontada<BancaRequerida>>> resultado = await Montagem().MontarAsync(Fase(declarada), 0, [], CancellationToken.None);
 
         FieldError recusa = resultado.Errors.Should().ContainSingle().Subject;
         recusa.Field.Should().Be("fases[0].bancasRequeridas[0].categoriasDocumentoIds[0]");
@@ -129,7 +129,7 @@ public sealed class MontagemDasBancasDaFaseTests
     {
         BancaRequeridaInput declarada = new(TipoDocumental.Id, [Guid.CreateVersion7()], null, ConsequenciaDaAusencia: "CONSEQUENCIA_INEXISTENTE");
 
-        Result<List<BancaRequerida>> resultado = await Montagem().MontarAsync(Fase(declarada), 0, [], CancellationToken.None);
+        Result<List<BancaMontada<BancaRequerida>>> resultado = await Montagem().MontarAsync(Fase(declarada), 0, [], CancellationToken.None);
 
         resultado.Errors.Select(recusa => recusa.Field).Should().BeEquivalentTo(
             "fases[0].bancasRequeridas[0].categoriasDocumentoIds[0]",
@@ -141,7 +141,7 @@ public sealed class MontagemDasBancasDaFaseTests
     {
         BancaRequeridaInput declarada = new(TipoDocumental.Id, [CategoriaRenda.Id, Guid.CreateVersion7()], null);
 
-        Result<List<BancaRequerida>> resultado = await Montagem().MontarAsync(Fase(declarada), 0, [], CancellationToken.None);
+        Result<List<BancaMontada<BancaRequerida>>> resultado = await Montagem().MontarAsync(Fase(declarada), 0, [], CancellationToken.None);
 
         FieldError recusa = resultado.Errors.Should().ContainSingle().Subject;
         recusa.Field.Should().Be("fases[0].bancasRequeridas[0].categoriasDocumentoIds[1]");
@@ -152,10 +152,10 @@ public sealed class MontagemDasBancasDaFaseTests
     {
         BancaRequeridaInput declarada = new(TipoDocumental.Id, [CategoriaRenda.Id], null);
 
-        Result<List<BancaRequerida>> resultado = await Montagem().MontarAsync(Fase(declarada), 0, [], CancellationToken.None);
+        Result<List<BancaMontada<BancaRequerida>>> resultado = await Montagem().MontarAsync(Fase(declarada), 0, [], CancellationToken.None);
 
         resultado.IsSuccess.Should().BeTrue();
-        resultado.Value!.Single().RegraDeDeliberacao.Should().BeNull();
+        resultado.Value!.Single().Banca.RegraDeDeliberacao.Should().BeNull();
     }
 
     [Fact(DisplayName = "A banca de homologação que decide só a homologação, em ato individual sem votação, é montada")]
@@ -163,10 +163,10 @@ public sealed class MontagemDasBancasDaFaseTests
     {
         BancaRequeridaInput declarada = new(TipoDeHomologacao.Id, [], RegrasDeDeliberacaoDeTeste.AtoIndividual());
 
-        Result<List<BancaRequerida>> resultado = await Montagem().MontarAsync(Fase(declarada), 0, [], CancellationToken.None);
+        Result<List<BancaMontada<BancaRequerida>>> resultado = await Montagem().MontarAsync(Fase(declarada), 0, [], CancellationToken.None);
 
         resultado.IsSuccess.Should().BeTrue();
-        resultado.Value!.Single().RegraDeDeliberacao!.Quorum.Should().BeNull();
+        resultado.Value!.Single().Banca.RegraDeDeliberacao!.Quorum.Should().BeNull();
     }
 
     [Fact(DisplayName = "A banca de homologação em ato individual com a votação do recurso inteira é montada com o quórum")]
@@ -174,10 +174,10 @@ public sealed class MontagemDasBancasDaFaseTests
     {
         BancaRequeridaInput declarada = new(TipoDeHomologacao.Id, [], RegrasDeDeliberacaoDeTeste.AtoIndividualComVotacaoDoRecurso());
 
-        Result<List<BancaRequerida>> resultado = await Montagem().MontarAsync(Fase(declarada), 0, [], CancellationToken.None);
+        Result<List<BancaMontada<BancaRequerida>>> resultado = await Montagem().MontarAsync(Fase(declarada), 0, [], CancellationToken.None);
 
         resultado.IsSuccess.Should().BeTrue();
-        resultado.Value!.Single().RegraDeDeliberacao!.QuorumExigido.Should().Be(2);
+        resultado.Value!.Single().Banca.RegraDeDeliberacao!.QuorumExigido.Should().Be(2);
     }
 
     [Fact(DisplayName = "A banca de homologação com a votação do recurso pela metade recusa o campo que falta, no caminho da banca")]
@@ -185,7 +185,7 @@ public sealed class MontagemDasBancasDaFaseTests
     {
         BancaRequeridaInput declarada = new(TipoDeHomologacao.Id, [], RegrasDeDeliberacaoDeTeste.AtoIndividualSoComOQuorum());
 
-        Result<List<BancaRequerida>> resultado = await Montagem().MontarAsync(Fase(declarada), 0, [], CancellationToken.None);
+        Result<List<BancaMontada<BancaRequerida>>> resultado = await Montagem().MontarAsync(Fase(declarada), 0, [], CancellationToken.None);
 
         resultado.Errors.Select(static erro => erro.Field).Should().BeEquivalentTo(
         [
@@ -200,7 +200,7 @@ public sealed class MontagemDasBancasDaFaseTests
     {
         BancaRequeridaInput declarada = new(TipoDeRecursos.Id, [], RegrasDeDeliberacaoDeTeste.AtoIndividualComVotacaoDoRecurso());
 
-        Result<List<BancaRequerida>> resultado = await Montagem().MontarAsync(Fase(declarada), 0, [], CancellationToken.None);
+        Result<List<BancaMontada<BancaRequerida>>> resultado = await Montagem().MontarAsync(Fase(declarada), 0, [], CancellationToken.None);
 
         resultado.IsSuccess.Should().BeTrue();
     }
@@ -210,10 +210,10 @@ public sealed class MontagemDasBancasDaFaseTests
     {
         BancaRequeridaInput declarada = new(TipoDeSegundaInstancia.Id, [], RegrasDeDeliberacaoDeTeste.AtoIndividualComVotacaoDoRecurso());
 
-        Result<List<BancaRequerida>> resultado = await Montagem().MontarAsync(Fase(declarada), 0, [], CancellationToken.None);
+        Result<List<BancaMontada<BancaRequerida>>> resultado = await Montagem().MontarAsync(Fase(declarada), 0, [], CancellationToken.None);
 
         resultado.IsSuccess.Should().BeTrue();
-        resultado.Value!.Single().Tipo.Should().Be(new TipoDeBancaCopiado(
+        resultado.Value!.Single().Banca.Tipo.Should().Be(new TipoDeBancaCopiado(
             TipoDeSegundaInstancia.Id, TipoDeBanca.AnaliseDeRecursosDeSegundaInstancia, "Banca de análise de recursos de 2ª instância",
             PapelDaBanca.JulgaASegundaInstancia, false, false, []));
     }
@@ -223,7 +223,7 @@ public sealed class MontagemDasBancasDaFaseTests
     {
         BancaRequeridaInput declarada = new(TipoDeSegundaInstancia.Id, [], RegrasDeDeliberacaoDeTeste.AtoIndividualSoComOQuorum());
 
-        Result<List<BancaRequerida>> resultado = await Montagem().MontarAsync(Fase(declarada), 0, [], CancellationToken.None);
+        Result<List<BancaMontada<BancaRequerida>>> resultado = await Montagem().MontarAsync(Fase(declarada), 0, [], CancellationToken.None);
 
         resultado.Errors.Select(static erro => erro.Field).Should().BeEquivalentTo(
         [
@@ -240,10 +240,10 @@ public sealed class MontagemDasBancasDaFaseTests
             new TipoDeBancaCopiado(TipoDocumental.Id, TipoDeBanca.AnaliseDocumental, "Nome de quando a banca nasceu", PapelDaBanca.ImportaCandidatos, true, true, []), []);
         BancaRequeridaInput declarada = new(TipoDocumental.Id, [], null, gravada.Id);
 
-        Result<List<BancaRequerida>> resultado = await Montagem().MontarAsync(Fase(declarada), 0, [gravada], CancellationToken.None);
+        Result<List<BancaMontada<BancaRequerida>>> resultado = await Montagem().MontarAsync(Fase(declarada), 0, [gravada], CancellationToken.None);
 
         resultado.IsSuccess.Should().BeTrue();
-        resultado.Value!.Single().Tipo.Should().BeSameAs(gravada.Tipo);
+        resultado.Value!.Single().Banca.Tipo.Should().BeSameAs(gravada.Tipo);
     }
 
     [Fact(DisplayName = "O tipo que saiu do cadastro não afeta a banca gravada que o mantém")]
@@ -253,11 +253,11 @@ public sealed class MontagemDasBancasDaFaseTests
         BancaRequerida gravada = BancaRequerida.Criar(ChaveLocal.Criar("banca").Value,
             new TipoDeBancaCopiado(tipoDesativado, TipoDeBanca.Entrevista, "Banca de entrevista", PapelDaBanca.AvaliaOMerito, false, false, [TipoMotivoDeDecisao.NotaDaEtapa]), []);
 
-        Result<List<BancaRequerida>> resultado = await Montagem().MontarAsync(
+        Result<List<BancaMontada<BancaRequerida>>> resultado = await Montagem().MontarAsync(
             Fase(new BancaRequeridaInput(tipoDesativado, [], null, gravada.Id)), 0, [gravada], CancellationToken.None);
 
         resultado.IsSuccess.Should().BeTrue();
-        resultado.Value!.Single().Tipo.Should().BeSameAs(gravada.Tipo);
+        resultado.Value!.Single().Banca.Tipo.Should().BeSameAs(gravada.Tipo);
     }
 
     [Fact(DisplayName = "A banca gravada que troca de tipo copia o cadastro atual do tipo novo")]
@@ -265,12 +265,12 @@ public sealed class MontagemDasBancasDaFaseTests
     {
         BancaRequerida gravada = BancaRequerida.Criar(ChaveLocal.Criar("banca").Value, TiposDeBancaCopiadosDeTeste.De(TipoDeBanca.Entrevista), []);
 
-        Result<List<BancaRequerida>> resultado = await Montagem().MontarAsync(
+        Result<List<BancaMontada<BancaRequerida>>> resultado = await Montagem().MontarAsync(
             Fase(new BancaRequeridaInput(TipoDeRecursos.Id, [], null, gravada.Id)), 0, [gravada], CancellationToken.None);
 
         resultado.IsSuccess.Should().BeTrue();
-        resultado.Value!.Single().Tipo.OrigemId.Should().Be(TipoDeRecursos.Id);
-        resultado.Value!.Single().Tipo.Papel.Should().Be(PapelDaBanca.JulgaAPrimeiraInstancia);
+        resultado.Value!.Single().Banca.Tipo.OrigemId.Should().Be(TipoDeRecursos.Id);
+        resultado.Value!.Single().Banca.Tipo.Papel.Should().Be(PapelDaBanca.JulgaAPrimeiraInstancia);
     }
 
     [Fact(DisplayName = "A banca nova com tipo que o cadastro não tem é recusada sem citar o id recebido")]
@@ -278,7 +278,7 @@ public sealed class MontagemDasBancasDaFaseTests
     {
         Guid desativado = Guid.CreateVersion7();
 
-        Result<List<BancaRequerida>> resultado = await Montagem().MontarAsync(Fase(new BancaRequeridaInput(desativado, [], null)), 0, [], CancellationToken.None);
+        Result<List<BancaMontada<BancaRequerida>>> resultado = await Montagem().MontarAsync(Fase(new BancaRequeridaInput(desativado, [], null)), 0, [], CancellationToken.None);
 
         resultado.Errors.Should().ContainSingle().Which.Error.Message
             .Should().Be("O tipo de banca indicado não existe ou está desativado no cadastro.");

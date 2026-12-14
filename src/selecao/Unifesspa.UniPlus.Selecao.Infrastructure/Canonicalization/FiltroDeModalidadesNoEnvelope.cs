@@ -4,7 +4,7 @@ using System.Text.Json.Nodes;
 
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
-/// <summary>As modalidades da convocação que uma banca ou um item atende como o envelope as guarda, e se o filtro foi declarado.</summary>
+/// <summary>As modalidades da convocação que uma banca atende como o envelope as guarda, e se o filtro foi declarado.</summary>
 internal readonly record struct FiltroDeModalidadesLido(bool Declarado, IReadOnlyList<ModalidadeDaConvocacaoCopiada> Modalidades)
 {
     internal static FiltroDeModalidadesLido Ausente => new(false, []);
@@ -14,7 +14,7 @@ internal readonly record struct FiltroDeModalidadesLido(bool Declarado, IReadOnl
 }
 
 /// <summary>
-/// O filtro de modalidades da convocação, igual na banca e no item de conferência: a marca <c>filtroDeModalidadesDeclarado</c> e a lista
+/// O filtro de modalidades da convocação da banca: a marca <c>filtroDeModalidadesDeclarado</c> e a lista
 /// <c>modalidadesDaConvocacao</c> com o código e a origem de cada modalidade, em ordem de código e sem repetição. Sem a marca, a lista é vazia.
 /// </summary>
 internal static class FiltroDeModalidadesNoEnvelope

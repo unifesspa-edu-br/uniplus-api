@@ -19,7 +19,7 @@ public sealed class ConfiguracaoDeclaradaTests
     public void Declaracao_TrazAConfiguracaoDoProcesso()
     {
         ProcessoSeletivo processo = ConfiguracaoDeclaradaDeTeste.NovoProcesso();
-        processo.DefinirEtapas([Etapa(peso: 1m)]).IsSuccess.Should().BeTrue();
+        processo.DefinirEtapas([Etapa(peso: 1m)], new([])).IsSuccess.Should().BeTrue();
 
         ConfiguracaoDeclarada declarada = processo.Declaracao();
 
@@ -33,7 +33,7 @@ public sealed class ConfiguracaoDeclaradaTests
         ProcessoSeletivo processo = ConfiguracaoDeclaradaDeTeste.NovoProcesso();
         ConfiguracaoDeclarada antes = processo.Declaracao();
 
-        processo.DefinirEtapas([Etapa(peso: 1m)]).IsSuccess.Should().BeTrue();
+        processo.DefinirEtapas([Etapa(peso: 1m)], new([])).IsSuccess.Should().BeTrue();
 
         antes.Avaliacao.Etapas.Should().BeEmpty();
         processo.Declaracao().Avaliacao.Etapas.Should().HaveCount(1);
@@ -58,7 +58,7 @@ public sealed class ConfiguracaoDeclaradaTests
     public void Declaracao_EntregaCopiasDasListas()
     {
         ProcessoSeletivo processo = ConfiguracaoDeclaradaDeTeste.NovoProcesso();
-        processo.DefinirEtapas([Etapa(peso: 1m)]).IsSuccess.Should().BeTrue();
+        processo.DefinirEtapas([Etapa(peso: 1m)], new([])).IsSuccess.Should().BeTrue();
 
         IReadOnlyList<EtapaProcesso> declaradas = processo.Declaracao().Avaliacao.Etapas;
 

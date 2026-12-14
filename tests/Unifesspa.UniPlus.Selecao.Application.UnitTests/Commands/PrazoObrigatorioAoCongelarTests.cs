@@ -48,7 +48,7 @@ public sealed class PrazoObrigatorioAoCongelarTests
                 agrupaEtapas: false, permitePedidoDeReenvio: false, coletaInscricao: false, coletaSolicitacaoIsencao: false),
             new DecisoesDeCronogramaDaFase(2, inscricao.Inicio, inscricao.Fim, UnidadesDeTeste.Ceps),
             new PublicacoesDaFase([ProdutoDaFase.Criar("HABILITACAO", PapelDaPublicacaoPrevista.Definitivo)], null), []).Value!;
-        processo.DefinirCronogramaFases([inscricao, fase], []).IsSuccess.Should().BeTrue();
+        processo.DefinirCronogramaFases([inscricao, fase], [], new([])).IsSuccess.Should().BeTrue();
         processo.DefinirFormulario(PapelDoFormularioDeTeste.Habilitacao, fase.Id, null, FormularioDeTeste.Paginas(PapelDoFormularioDeTeste.Habilitacao)).IsSuccess.Should().BeTrue();
         processo.FormularioDe(PapelDoFormularioDeTeste.Habilitacao)!.DeclararPrazoDeEnvio(new(fase.Inicio!.Value.AddHours(1), fase.Fim!.Value.AddHours(-1)));
 

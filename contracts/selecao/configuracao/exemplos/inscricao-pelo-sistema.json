@@ -257,7 +257,7 @@
           "modalidadesDaConvocacao": ["AC", "AC_PCD"],
           "itensDeConferencia": [
             {"chave": "legibilidade_da_redacao", "texto": "Verificar se a redação enviada está legível."},
-            {"chave": "laudo_da_redacao", "texto": "Verificar o laudo que acompanha a redação.", "modalidadesDaConvocacao": ["AC_PCD"]}
+            {"chave": "laudo_da_redacao", "texto": "Verificar o laudo que acompanha a redação."}
           ],
           "formaDaSessao": {"forma": "PRESENCIAL", "local": "Sala 3 do Campus de Marabá"},
           "tipoBancaCodigo": "BANCA_CORRECAO_REDACOES",

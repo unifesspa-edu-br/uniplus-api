@@ -2,7 +2,6 @@ namespace Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Bancas;
 
 using System.Collections.ObjectModel;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
-using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 internal sealed class ListaDeItensDeConferenciaDaBanca : Collection<ItemDeConferencia>
 {
@@ -14,14 +13,6 @@ internal sealed class ListaDeItensDeConferenciaDaBanca : Collection<ItemDeConfer
         foreach (ItemDeConferencia item in mantidos)
         {
             Add(item);
-        }
-    }
-
-    internal void RecopiarModalidades(IReadOnlyDictionary<string, ModalidadeDaConvocacaoCopiada> vivas)
-    {
-        foreach (ItemDeConferencia item in this)
-        {
-            item.RecopiarModalidades(vivas);
         }
     }
 

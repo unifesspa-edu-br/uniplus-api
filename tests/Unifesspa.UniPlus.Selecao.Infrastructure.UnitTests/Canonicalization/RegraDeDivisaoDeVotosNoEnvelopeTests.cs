@@ -114,7 +114,7 @@ public sealed class RegraDeDivisaoDeVotosNoEnvelopeTests
     {
         ProcessoSeletivo processo = ProcessoComEtapaBuilder.Criar();
         processo.Etapas.Single().AdotarRegraDeDivisaoDeVotos(regra);
-        JsonObject documento = new() { ["etapas"] = SerializacaoDasEtapas.SerializarEtapas(processo) };
+        JsonObject documento = new() { ["etapas"] = ApoioDasIdentidadesDasBancasNoEnvelope.SerializarEtapas(processo) };
         return JsonNode.Parse(PerfilCanonicoV1.Instancia.Serializar(documento))!.AsObject();
     }
 }

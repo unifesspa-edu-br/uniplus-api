@@ -1,6 +1,7 @@
 namespace Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.LeituraDoDocumento;
 
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Bancas;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.FasesEEtapas;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Recursos;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
@@ -15,7 +16,10 @@ internal sealed record EtapasLidas(
     IReadOnlyDictionary<string, Guid> IdPelaChave,
     IReadOnlySet<string> ChavesRecusadas,
     IReadOnlyList<RecusaDaParte> Recusas,
-    IReadOnlyList<OrigemNoDocumento> Origens);
+    IReadOnlyList<OrigemNoDocumento> Origens)
+{
+    internal ConferenciasDasBancasPorChave ConferenciasDasBancas { get; init; } = new([]);
+}
 
 /// <summary>
 /// A etapa que a leitura adotou, ou <see langword="null"/> quando a recusou, com a posição dela no documento, a chave, as recusas das
@@ -34,7 +38,7 @@ internal sealed record EtapaLida(
 /// </summary>
 internal sealed record ItensAdotadosDaEtapa(
     IReadOnlyList<(ProdutoDaEtapa Item, int PosicaoNoDocumento)> Produtos,
-    IReadOnlyList<(BancaDaEtapa Item, int PosicaoNoDocumento)> Bancas,
+    IReadOnlyList<(BancaDaEtapa Item, int PosicaoNoDocumento, ConferenciaDaBancaDeclarada Conferencia)> Bancas,
     IReadOnlyList<RecursoLido> Recursos,
     IReadOnlyList<ProcedimentosInformadosDoRecurso> ProcedimentosInformados)
 {

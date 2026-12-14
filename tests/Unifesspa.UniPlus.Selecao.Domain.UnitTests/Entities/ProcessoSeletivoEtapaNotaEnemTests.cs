@@ -94,7 +94,7 @@ public sealed class ProcessoSeletivoEtapaNotaEnemTests
     {
         ProcessoSeletivo processo = NovoProcesso();
 
-        Result result = processo.DefinirEtapas([EtapaNotaEnem()]);
+        Result result = processo.DefinirEtapas([EtapaNotaEnem()], new([]));
 
         result.IsSuccess.Should().BeTrue(result.Error?.Message);
     }
@@ -105,7 +105,7 @@ public sealed class ProcessoSeletivoEtapaNotaEnemTests
         ProcessoSeletivo processo = NovoProcesso();
         processo.DefinirClassificacao(ClassificacaoMediaPonderada(baseadoEmEnem: true)).IsSuccess.Should().BeTrue();
 
-        Result result = processo.DefinirEtapas([EtapaNotaEnem(peso: 6m), EtapaRedacao(peso: 4m)]);
+        Result result = processo.DefinirEtapas([EtapaNotaEnem(peso: 6m), EtapaRedacao(peso: 4m)], new([]));
 
         result.IsSuccess.Should().BeTrue(result.Error?.Message);
         processo.Declaracao().Avaliacao.CalcularDivisorMedia().Should().Be(10m);
@@ -116,7 +116,7 @@ public sealed class ProcessoSeletivoEtapaNotaEnemTests
     {
         ProcessoSeletivo processo = NovoProcesso();
 
-        Result result = processo.DefinirEtapas([EtapaNotaEnem(ordem: 1), EtapaNotaEnem(ordem: 2)]);
+        Result result = processo.DefinirEtapas([EtapaNotaEnem(ordem: 1), EtapaNotaEnem(ordem: 2)], new([]));
 
         result.IsFailure.Should().BeTrue();
         result.Error!.Code.Should().Be("ProcessoSeletivo.EtapaNotaEnemDuplicada");
@@ -131,7 +131,7 @@ public sealed class ProcessoSeletivoEtapaNotaEnemTests
         ProcessoSeletivo processo = NovoProcesso();
         EtapaProcesso redacao = EtapaRedacao();
 
-        Result result = processo.DefinirEtapas([EtapaNotaEnemForaDaMedia(carater), redacao]);
+        Result result = processo.DefinirEtapas([EtapaNotaEnemForaDaMedia(carater), redacao], new([]));
 
         result.IsFailure.Should().BeTrue();
         result.Error!.Code.Should().Be("ProcessoSeletivo.EtapaNotaEnemNaoCompoeNota");
@@ -143,7 +143,7 @@ public sealed class ProcessoSeletivoEtapaNotaEnemTests
     {
         ProcessoSeletivo processo = NovoProcesso();
 
-        Result result = processo.DefinirEtapas([EtapaNotaEnemForaDaMedia(CaraterEtapa.Eliminatoria)]);
+        Result result = processo.DefinirEtapas([EtapaNotaEnemForaDaMedia(CaraterEtapa.Eliminatoria)], new([]));
 
         result.Error!.Code.Should().Be("ProcessoSeletivo.EtapaNotaEnemNaoCompoeNota");
     }
@@ -155,7 +155,7 @@ public sealed class ProcessoSeletivoEtapaNotaEnemTests
         EtapaProcesso etapa = EtapaNotaEnem();
         etapa.DefinirBancas([BancaDaEtapa.Criar(ChaveLocal.Criar("banca").Value, TiposDeBancaCopiadosDeTeste.De(TipoDeBanca.CorrecaoDeRedacoes, Guid.CreateVersion7()))]);
 
-        Result result = processo.DefinirEtapas([etapa]);
+        Result result = processo.DefinirEtapas([etapa], new([]));
 
         result.IsFailure.Should().BeTrue();
         result.Error!.Code.Should().Be("ProcessoSeletivo.EtapaNotaEnemComBanca");
@@ -166,7 +166,7 @@ public sealed class ProcessoSeletivoEtapaNotaEnemTests
     {
         ProcessoSeletivo processo = NovoProcesso();
 
-        Result result = processo.DefinirEtapas([EtapaNotaEnem()]);
+        Result result = processo.DefinirEtapas([EtapaNotaEnem()], new([]));
 
         result.IsSuccess.Should().BeTrue(result.Error?.Message);
     }
@@ -181,7 +181,7 @@ public sealed class ProcessoSeletivoEtapaNotaEnemTests
         EtapaProcesso etapa = EtapaNotaEnem();
         etapa.DefinirProdutos([ProdutoDaEtapa.Criar("RESULTADO_CLASSIFICACAO", papel)]).IsSuccess.Should().BeTrue();
 
-        Result result = processo.DefinirEtapas([etapa]);
+        Result result = processo.DefinirEtapas([etapa], new([]));
 
         result.Error!.Code.Should().Be("ProcessoSeletivo.EtapaNotaEnemComProdutoOuRecursoEmAto");
         result.Error.Message.Should().Contain("regra de recurso da fase");
@@ -194,7 +194,7 @@ public sealed class ProcessoSeletivoEtapaNotaEnemTests
         EtapaProcesso etapa = EtapaNotaEnem();
         etapa.DefinirRecursos([RecursoEmAto()]).IsSuccess.Should().BeTrue();
 
-        Result result = processo.DefinirEtapas([etapa]);
+        Result result = processo.DefinirEtapas([etapa], new([]));
 
         result.Error!.Code.Should().Be("ProcessoSeletivo.EtapaNotaEnemComProdutoOuRecursoEmAto");
     }
@@ -206,15 +206,15 @@ public sealed class ProcessoSeletivoEtapaNotaEnemTests
         comTudo.DefinirBancas([BancaDaEtapa.Criar(ChaveLocal.Criar("banca").Value, TiposDeBancaCopiadosDeTeste.De(TipoDeBanca.CorrecaoDeRedacoes, Guid.CreateVersion7()))]);
         comTudo.DefinirProdutos([ProdutoDaEtapa.Criar("RESULTADO_CLASSIFICACAO", PapelDaPublicacaoPrevista.Preliminar)]).IsSuccess.Should().BeTrue();
 
-        NovoProcesso().DefinirEtapas([comTudo, EtapaNotaEnem(ordem: 2)])
+        NovoProcesso().DefinirEtapas([comTudo, EtapaNotaEnem(ordem: 2)], new([]))
             .Error!.Code.Should().Be("ProcessoSeletivo.EtapaNotaEnemDuplicada");
-        NovoProcesso().DefinirEtapas([comTudo])
+        NovoProcesso().DefinirEtapas([comTudo], new([]))
             .Error!.Code.Should().Be("ProcessoSeletivo.EtapaNotaEnemNaoCompoeNota");
 
         EtapaProcesso comBancaEProduto = EtapaNotaEnem();
         comBancaEProduto.DefinirBancas([BancaDaEtapa.Criar(ChaveLocal.Criar("banca").Value, TiposDeBancaCopiadosDeTeste.De(TipoDeBanca.CorrecaoDeRedacoes, Guid.CreateVersion7()))]);
         comBancaEProduto.DefinirProdutos([ProdutoDaEtapa.Criar("RESULTADO_CLASSIFICACAO", PapelDaPublicacaoPrevista.Preliminar)]).IsSuccess.Should().BeTrue();
-        NovoProcesso().DefinirEtapas([comBancaEProduto])
+        NovoProcesso().DefinirEtapas([comBancaEProduto], new([]))
             .Error!.Code.Should().Be("ProcessoSeletivo.EtapaNotaEnemComBanca");
     }
 
@@ -226,7 +226,7 @@ public sealed class ProcessoSeletivoEtapaNotaEnemTests
         EtapaProcesso etapa = EtapaNotaEnemForaDaMedia(CaraterEtapa.Eliminatoria);
         etapa.DefinirBancas([BancaDaEtapa.Criar(ChaveLocal.Criar("banca").Value, TiposDeBancaCopiadosDeTeste.De(TipoDeBanca.CorrecaoDeRedacoes, Guid.CreateVersion7()))]);
 
-        processo.DefinirEtapas([etapa, EtapaNotaEnem(ordem: 2)])
+        processo.DefinirEtapas([etapa, EtapaNotaEnem(ordem: 2)], new([]))
             .Error!.Code.Should().Be("ProcessoSeletivo.EtapaNotaEnemDuplicada");
     }
 
@@ -237,7 +237,7 @@ public sealed class ProcessoSeletivoEtapaNotaEnemTests
         EtapaProcesso redacao = EtapaRedacao();
         redacao.DefinirBancas([BancaDaEtapa.Criar(ChaveLocal.Criar("banca").Value, TiposDeBancaCopiadosDeTeste.De(TipoDeBanca.CorrecaoDeRedacoes, Guid.CreateVersion7()))]);
 
-        Result result = processo.DefinirEtapas([EtapaNotaEnem(), redacao]);
+        Result result = processo.DefinirEtapas([EtapaNotaEnem(), redacao], new([]));
 
         result.IsSuccess.Should().BeTrue(result.Error?.Message);
     }
@@ -248,7 +248,7 @@ public sealed class ProcessoSeletivoEtapaNotaEnemTests
         ProcessoSeletivo processo = NovoProcesso();
         processo.DefinirClassificacao(ClassificacaoMediaPonderada(baseadoEmEnem: false)).IsSuccess.Should().BeTrue();
 
-        Result result = processo.DefinirEtapas([EtapaNotaEnem()]);
+        Result result = processo.DefinirEtapas([EtapaNotaEnem()], new([]));
 
         result.IsFailure.Should().BeTrue();
         result.Error!.Code.Should().Be("ProcessoSeletivo.EtapaNotaEnemSemClassificacaoEnem");
@@ -263,7 +263,7 @@ public sealed class ProcessoSeletivoEtapaNotaEnemTests
         EtapaProcesso etapa = EtapaNotaEnem();
         etapa.DefinirBancas([BancaDaEtapa.Criar(ChaveLocal.Criar("banca").Value, TiposDeBancaCopiadosDeTeste.De(TipoDeBanca.CorrecaoDeRedacoes, Guid.CreateVersion7()))]);
 
-        Result result = processo.DefinirEtapas([etapa]);
+        Result result = processo.DefinirEtapas([etapa], new([]));
 
         result.IsFailure.Should().BeTrue();
         result.Error!.Code.Should().Be("ProcessoSeletivo.EtapaNotaEnemComBanca");
@@ -275,7 +275,7 @@ public sealed class ProcessoSeletivoEtapaNotaEnemTests
         ProcessoSeletivo processo = NovoProcesso();
         processo.DefinirClassificacao(ClassificacaoMediaPonderada(baseadoEmEnem: false)).IsSuccess.Should().BeTrue();
 
-        Result result = processo.DefinirEtapas([EtapaNotaEnem()]);
+        Result result = processo.DefinirEtapas([EtapaNotaEnem()], new([]));
 
         result.Error!.Code.Should().Be("ProcessoSeletivo.EtapaNotaEnemSemClassificacaoEnem");
     }
@@ -291,7 +291,7 @@ public sealed class ProcessoSeletivoEtapaNotaEnemTests
             new IdentificacaoDaEtapa(Nome: "ENEM 2025", Carater: CaraterEtapa.Classificatoria, TipoEtapa: TipoEtapaSnapshot.Criar(Guid.CreateVersion7(), "NOTA_ENEM", "Nota do ENEM", admitePontuacao: true, admiteEliminacao: true, notaDeOrigemNoEnem: true, exigeCorrecaoIndependente: false).Value!, Ordem: 2, FaseCodigo: null),
             new DeclaracaoDaAvaliacaoDaEtapa(Peso: 1m, NotaMinima: null, NotaMaxima: null, PassoDoLancamento: null, FormaDeAvaliacao: null, RegraConsolidacao: null, EscalaDeAtendimento: null)).Value!;
 
-        Result result = processo.DefinirEtapas([primeira, segunda]);
+        Result result = processo.DefinirEtapas([primeira, segunda], new([]));
 
         result.IsFailure.Should().BeTrue();
         result.Error!.Message.Should().Contain("mais de uma").And.NotContain("ENEM 2024").And.NotContain("ENEM 2025");
@@ -303,7 +303,7 @@ public sealed class ProcessoSeletivoEtapaNotaEnemTests
         ProcessoSeletivo processo = NovoProcesso();
         processo.DefinirClassificacao(ClassificacaoImportadaDoEnem()).IsSuccess.Should().BeTrue();
 
-        Result result = processo.DefinirEtapas([EtapaNotaEnem()]);
+        Result result = processo.DefinirEtapas([EtapaNotaEnem()], new([]));
 
         result.IsFailure.Should().BeTrue();
         result.Error!.Code.Should().Be("ProcessoSeletivo.EtapaNotaEnemSemClassificacaoEnem");
@@ -313,7 +313,7 @@ public sealed class ProcessoSeletivoEtapaNotaEnemTests
     public void DefinirClassificacao_NaoEnemComEtapaNotaEnem_Recusa()
     {
         ProcessoSeletivo processo = NovoProcesso();
-        processo.DefinirEtapas([EtapaNotaEnem()]).IsSuccess.Should().BeTrue();
+        processo.DefinirEtapas([EtapaNotaEnem()], new([])).IsSuccess.Should().BeTrue();
 
         Result result = processo.DefinirClassificacao(ClassificacaoMediaPonderada(baseadoEmEnem: false));
 
@@ -326,7 +326,7 @@ public sealed class ProcessoSeletivoEtapaNotaEnemTests
     public void DefinirClassificacao_EnemImportadaComEtapaNotaEnem_Recusa()
     {
         ProcessoSeletivo processo = NovoProcesso();
-        processo.DefinirEtapas([EtapaNotaEnem()]).IsSuccess.Should().BeTrue();
+        processo.DefinirEtapas([EtapaNotaEnem()], new([])).IsSuccess.Should().BeTrue();
 
         Result result = processo.DefinirClassificacao(ClassificacaoImportadaDoEnem());
 
@@ -338,7 +338,7 @@ public sealed class ProcessoSeletivoEtapaNotaEnemTests
     public void DefinirClassificacao_EnemMediaPonderada_Aceita()
     {
         ProcessoSeletivo processo = NovoProcesso();
-        processo.DefinirEtapas([EtapaNotaEnem()]).IsSuccess.Should().BeTrue();
+        processo.DefinirEtapas([EtapaNotaEnem()], new([])).IsSuccess.Should().BeTrue();
 
         Result result = processo.DefinirClassificacao(ClassificacaoMediaPonderada(baseadoEmEnem: true));
 
@@ -354,14 +354,14 @@ public sealed class ProcessoSeletivoEtapaNotaEnemTests
         RegrasDasEtapas.ConferirEtapaDeNotaDoEnem([etapa], ClassificacaoMediaPonderada(baseadoEmEnem: true)).Should().BeNull();
         RegrasDasEtapas.ConferirEtapaDeNotaDoEnem([etapa], ClassificacaoMediaPonderada(baseadoEmEnem: false))!
             .Code.Should().Be("ProcessoSeletivo.EtapaNotaEnemSemClassificacaoEnem");
-        NovoProcesso().DefinirEtapas([etapa]).Error!.Code.Should().Be("ProcessoSeletivo.EtapaNotaEnemComBanca");
+        NovoProcesso().DefinirEtapas([etapa], new([])).Error!.Code.Should().Be("ProcessoSeletivo.EtapaNotaEnemComBanca");
     }
 
     [Fact(DisplayName = "Processo sem etapa de nota do ENEM não é afetado pela classificação não ENEM")]
     public void DefinirClassificacao_SemEtapaNotaEnem_NaoEnem_Aceita()
     {
         ProcessoSeletivo processo = NovoProcesso();
-        processo.DefinirEtapas([EtapaRedacao()]).IsSuccess.Should().BeTrue();
+        processo.DefinirEtapas([EtapaRedacao()], new([])).IsSuccess.Should().BeTrue();
 
         Result result = processo.DefinirClassificacao(ClassificacaoMediaPonderada(baseadoEmEnem: false));
 

@@ -15,6 +15,7 @@ using Unifesspa.UniPlus.Regras.Services;
 using Unifesspa.UniPlus.Regras.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Bancas;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Ordenacao;
 using Unifesspa.UniPlus.Selecao.Domain.Services;
@@ -25,10 +26,10 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 /// </summary>
 internal static class SerializacaoDasEtapas
 {
-    internal static JsonArray SerializarEtapas(ProcessoSeletivo processo)
+    internal static JsonArray SerializarEtapas(ProcessoSeletivo processo, ConferenciasDasBancasPorChave conferencias)
     {
         IOrderedEnumerable<(EtapaProcesso Etapa, JsonObject SemId)> ordenadas = processo.Etapas
-            .Select(static e => (Etapa: e, SemId: SerializarEtapaSemIdentidade(e)))
+            .Select(etapa => (Etapa: etapa, SemId: SerializarEtapaSemIdentidade(etapa, conferencias)))
             .OrderBy(static par => OrdemDaConfiguracao.ChaveDaEtapa(par.Etapa))
             .ThenBy(
                 static par => EscritaCanonica.PerfilAtual.Serializar(par.SemId),
@@ -43,9 +44,9 @@ internal static class SerializacaoDasEtapas
         })]);
     }
 
-    private static JsonObject SerializarEtapaSemIdentidade(EtapaProcesso etapa)
+    private static JsonObject SerializarEtapaSemIdentidade(EtapaProcesso etapa, ConferenciasDasBancasPorChave conferencias)
     {
-        JsonObject item = new() { ["bancas"] = SerializarBancas(etapa) };
+        JsonObject item = new() { ["bancas"] = SerializarBancas(etapa, conferencias) };
         AcrescentarIdentificacao(item, etapa);
         AcrescentarAvaliacao(item, etapa);
         AcrescentarPeriodo(item, etapa);
@@ -118,10 +119,10 @@ internal static class SerializacaoDasEtapas
             })])
             : null;
 
-    private static JsonArray SerializarBancas(EtapaProcesso etapa) =>
-        new([.. OrdemDaConfiguracao.BancasDaEtapa(etapa.Bancas).Select(static b => (JsonNode)SerializarBanca(b))]);
+    private static JsonArray SerializarBancas(EtapaProcesso etapa, ConferenciasDasBancasPorChave conferencias) =>
+        new([.. OrdemDaConfiguracao.BancasDaEtapa(etapa.Bancas).Select(banca => (JsonNode)SerializarBanca(banca, conferencias.Buscar(banca.Chave) ?? throw new InvalidOperationException("Conferência da banca ausente.")))]);
 
-    private static JsonObject SerializarBanca(BancaDaEtapa banca)
+    private static JsonObject SerializarBanca(BancaDaEtapa banca, ConferenciaDaBancaDeclarada conferencia)
     {
         JsonObject item = new()
         {
@@ -132,7 +133,7 @@ internal static class SerializacaoDasEtapas
         };
         item["consequenciaDaAusencia"] = banca.ConsequenciaDaAusencia?.Codigo();
         ContextoDosRotulos.Acrescentar(item, "consequenciaDaAusencia", banca.ConsequenciaDaAusencia);
-        DeclaracoesOpcionaisDaBancaNoEnvelope.Escrever(item, banca);
+        DeclaracoesOpcionaisDaBancaNoEnvelope.Escrever(item, banca, conferencia);
         TipoDeBancaNoEnvelope.Serializar(item, banca.Tipo);
 
         return item;

@@ -127,6 +127,6 @@ public sealed class MinimoDeIntegrantesNaPublicacaoEndpointTests
                 FormaDeAvaliacao: FormaDeAvaliacao.Humana, RegraConsolidacao: consolidacao, EscalaDeAtendimento: null)).Value!;
         etapa.DefinirBancas([BancasDeTeste.DeRecursosDaEtapa(BancasDeTeste.Regra(integrantes, quorum: 2))]);
 
-        processo.DefinirEtapas([etapa]).IsSuccess.Should().BeTrue();
+        processo.DefinirEtapas([etapa], new([])).IsSuccess.Should().BeTrue();
     }
 }

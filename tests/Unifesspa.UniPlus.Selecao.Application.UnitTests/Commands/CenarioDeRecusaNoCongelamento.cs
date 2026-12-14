@@ -58,7 +58,7 @@ internal sealed class CenarioDeRecusaNoCongelamento
         [DefeitoDoCongelamento.ProtecaoPendente] = static c => c.Servicos.ComTiposDocumento(TiposDeDocumentoComExigenciaPendente()),
         [DefeitoDoCongelamento.VersoesPublicadasIlegiveis] = static c => c.Servicos.Codecs.LeAVersao(Arg.Any<string>()).Returns(false),
         [DefeitoDoCongelamento.UnidadeExcluida] = static c => c.Servicos.ComUnidades(ResolvedorDeUnidadeDeTeste.Com()),
-        [DefeitoDoCongelamento.Cronograma] = static c => c.Processo.DefinirEtapas([]).IsSuccess.Should().BeTrue(),
+        [DefeitoDoCongelamento.Cronograma] = static c => c.Processo.DefinirEtapas([], new([])).IsSuccess.Should().BeTrue(),
         [DefeitoDoCongelamento.TiposDeAtoCongelados] = static c => c.CatalogoSemOsTiposDeclarados(),
         [DefeitoDoCongelamento.Anexos] = static c => c.PedirUmAnexoQueNaoExiste(),
         [DefeitoDoCongelamento.ConformidadeLegal] = static c => c.Servicos.ComObrigatoriedadesLegais(RepositorioCom(RegraQueReprova())),

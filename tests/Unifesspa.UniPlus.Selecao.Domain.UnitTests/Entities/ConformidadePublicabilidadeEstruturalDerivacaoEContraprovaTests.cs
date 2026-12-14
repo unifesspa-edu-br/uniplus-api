@@ -212,7 +212,7 @@ public sealed class ConformidadePublicabilidadeEstruturalDerivacaoEContraprovaTe
             LocalidadeRegente.Criar("1504208", "Marabá", "PA").Value!, identificadorLegivel: IdentificadoresDeTeste.Novo());
         processo.DefinirDistribuicaoVagas([DistribuicaoAmpla(10)], DadosDeModalidadeDeTeste.DoCatalogo).IsSuccess.Should().BeTrue();
         processo.DefinirClassificacao(ClassificacaoImportada()).IsSuccess.Should().BeTrue();
-        processo.DefinirCronogramaFases([FaseBase(coletaInscricao: false)], []).IsSuccess.Should().BeTrue();
+        processo.DefinirCronogramaFases([FaseBase(coletaInscricao: false)], [], new([])).IsSuccess.Should().BeTrue();
 
         return processo;
     }

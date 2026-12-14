@@ -89,12 +89,12 @@ internal static class ApoioDosDocumentosExigidosDoProcessoSeletivo
     internal static ProcessoSeletivo ProcessoComFases(params FaseCronograma[] fases)
     {
         ProcessoSeletivo processo = NovoProcesso();
-        processo.DefinirCronogramaFases(fases, []).IsSuccess.Should().BeTrue();
+        processo.DefinirCronogramaFases(fases, [], new([])).IsSuccess.Should().BeTrue();
         return processo;
     }
 
     internal static void AdicionarEtapas(ProcessoSeletivo processo, params EtapaProcesso[] etapas) =>
-        processo.DefinirEtapas(etapas).IsSuccess.Should().BeTrue();
+        processo.DefinirEtapas(etapas, new([])).IsSuccess.Should().BeTrue();
 
     internal static Result DefinirRegrasDeDocumento(ProcessoSeletivo processo, params DocumentoExigido[] exigencias) =>
         processo.DefinirDocumentosExigidos(

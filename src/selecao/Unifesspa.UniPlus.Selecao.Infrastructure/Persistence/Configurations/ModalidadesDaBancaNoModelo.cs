@@ -46,6 +46,7 @@ internal static class ModalidadesDaBancaNoModelo
         {
             restricoes.HasComment("Modalidades da convocação que a banca atende, copiadas do cadastro com o identificador de origem.");
             restricoes.HasCheckConstraint($"ck_{tabela}_origem_id", $"modalidade_origem_id <> '{UuidVazio}'");
+            restricoes.HasCheckConstraint($"ck_{tabela}_posicao", "posicao >= 1");
         });
         modalidade.WithOwner().HasForeignKey(donoId).HasConstraintName($"fk_{tabela}_banca");
         modalidade.Property<Guid>(donoId).HasComment("Identificador da banca que atende a modalidade.");
@@ -54,6 +55,7 @@ internal static class ModalidadesDaBancaNoModelo
             .HasComment("Código da modalidade da convocação copiado do cadastro.");
         modalidade.Property(m => m.OrigemId).HasColumnName("modalidade_origem_id").IsRequired()
             .HasComment("Modalidade da convocação, no cadastro de onde ela vem; não se repete na mesma banca.");
+        modalidade.Property(m => m.Posicao).HasColumnName("posicao").HasComment("Ordem da modalidade na lista da banca, começando em 1.");
         modalidade.HasIndex(m => m.OrigemId).HasDatabaseName($"ix_{tabela}_origem");
     }
 }

@@ -76,7 +76,7 @@ public sealed class FaseEfetivaDosDadosTests
         ProcessoSeletivo processo = ProcessoConformeFactory.Criar(fase: inscricao);
         FaseCronograma isencao = Fase(2, "SOLICITACAO_ISENCAO", coletaIsencao: true);
         FaseCronograma habilitacao = Fase(3, "HABILITACAO");
-        Result cronograma = processo.DefinirCronogramaFases([inscricao, isencao, habilitacao], []);
+        Result cronograma = processo.DefinirCronogramaFases([inscricao, isencao, habilitacao], [], new([]));
         cronograma.IsSuccess.Should().BeTrue(cronograma.Error?.Message);
         DefinirFormularioComUmDado(processo, PapelDoFormularioDeTeste.Inscricao, inscricao, "TEM_RENDA", []);
         DefinirFormularioComUmDado(processo, PapelDoFormularioDeTeste.IsencaoTaxa, isencao, "BOLSISTA", [Grupo("MEMBRO_BOLSISTA")]);
@@ -98,7 +98,7 @@ public sealed class FaseEfetivaDosDadosTests
     {
         FaseCronograma compartilhada = Fase(1, "INSCRICAO", coletaInscricao: true, coletaIsencao: true);
         ProcessoSeletivo processo = ProcessoConformeFactory.Criar(fase: compartilhada);
-        processo.DefinirCronogramaFases([compartilhada], []).IsSuccess.Should().BeTrue();
+        processo.DefinirCronogramaFases([compartilhada], [], new([])).IsSuccess.Should().BeTrue();
         foreach ((PapelDoFormularioDeTeste papel, string dado) in new[]
         {
             (PapelDoFormularioDeTeste.Inscricao, "TEM_RENDA"),

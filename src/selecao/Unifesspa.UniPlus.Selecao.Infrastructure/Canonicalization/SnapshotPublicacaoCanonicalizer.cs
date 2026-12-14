@@ -65,7 +65,7 @@ public sealed class SnapshotPublicacaoCanonicalizer : ISnapshotPublicacaoCanonic
         ProjetarEdital(payload, entrada);
         ProjetarRetificacao(payload, entrada.Retificacao);
         ProjetarVagas(payload, entrada.Processo);
-        ProjetarClassificacao(payload, entrada.Processo);
+        ProjetarClassificacao(payload, entrada);
         ProjetarExigenciasEFormularios(payload, entrada);
         ProjetarDeclaracoesDoProcesso(payload, entrada);
         ProjetarDados(payload, entrada);
@@ -122,12 +122,14 @@ public sealed class SnapshotPublicacaoCanonicalizer : ISnapshotPublicacaoCanonic
         payload["modalidadesOfertadas"] = SerializacaoDosDados.SerializarModalidadesOfertadas(processo.DistribuicaoVagas);
     }
 
-    private static void ProjetarClassificacao(JsonObject payload, ProcessoSeletivo processo)
+    private static void ProjetarClassificacao(JsonObject payload, EntradaCanonicalizacao entrada)
     {
-        payload["etapas"] = SerializacaoDasEtapas.SerializarEtapas(processo);
+        ProcessoSeletivo processo = entrada.Processo;
+        ConfiguracaoDeclarada declaracao = processo.Declaracao();
+        payload["etapas"] = SerializacaoDasEtapas.SerializarEtapas(processo, entrada.ConfiguracaoPublicada?.Avaliacao.ConferenciasDasBancas ?? declaracao.Avaliacao.ConferenciasDasBancas);
         payload["criteriosDesempate"] = SerializacaoDaClassificacao.SerializarCriteriosDesempate(processo);
         payload["classificacao"] = SerializacaoDaClassificacao.SerializarClassificacao(processo);
-        payload["cronogramaFases"] = SerializacaoDoCronograma.SerializarCronogramaFases(processo);
+        payload["cronogramaFases"] = SerializacaoDoCronograma.SerializarCronogramaFases(processo, entrada.ConfiguracaoPublicada?.Cronograma.ConferenciasDasBancas ?? declaracao.Cronograma.ConferenciasDasBancas);
     }
 
     private static void ProjetarExigenciasEFormularios(JsonObject payload, EntradaCanonicalizacao entrada)

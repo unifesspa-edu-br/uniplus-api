@@ -228,7 +228,7 @@ public sealed partial class IdentificadoresDasBancasNasRecusasDaPublicacaoTests
 
         etapa.DefinirBancas([.. etapa.Bancas.Where(banca => banca.Id != bancaRetiradaId).Select(static banca =>
             BancaDaEtapa.Criar(banca.Chave, banca.Tipo, banca.RegraDeDeliberacao, idDaBancaQueSubstitui: banca.Id))]);
-        processo.DefinirEtapas([.. processo.Etapas]).IsSuccess.Should().BeTrue();
+        processo.DefinirEtapas([.. processo.Etapas], new([])).IsSuccess.Should().BeTrue();
         await db.SaveChangesAsync();
     }
 

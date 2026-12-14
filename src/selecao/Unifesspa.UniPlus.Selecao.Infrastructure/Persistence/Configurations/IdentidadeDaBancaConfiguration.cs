@@ -17,6 +17,13 @@ public sealed class IdentidadeDaBancaConfiguration : IEntityTypeConfiguration<Id
     {
         ArgumentNullException.ThrowIfNull(builder);
         builder.ClassificaPorPadrao(ClassificacaoDeProtecao.Interno);
+        ConfigurarIdentidade(builder);
+        ModalidadesDaBancaNoModelo.Configurar(builder, b => b.FiltroDeModalidadesDeclarado, b => b.ModalidadesDaConvocacao, "modalidades_da_banca", "BancaId");
+        ItensDeConferenciaNoModelo.Configurar(builder, b => b.ItensDeConferencia, "itens_de_conferencia_da_banca", "BancaId");
+    }
+
+    private static void ConfigurarIdentidade(EntityTypeBuilder<IdentidadeDaBanca> builder)
+    {
         builder.ToTable("bancas", tabela =>
         {
             tabela.HasComment("Identifica as bancas do processo seletivo, declaradas numa fase ou numa etapa.");

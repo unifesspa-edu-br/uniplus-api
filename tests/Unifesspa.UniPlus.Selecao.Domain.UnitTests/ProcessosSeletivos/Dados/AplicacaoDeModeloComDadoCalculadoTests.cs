@@ -127,7 +127,7 @@ public sealed class AplicacaoDeModeloComDadoCalculadoTests
         FaseCronograma inscricao = FormularioDeTeste.FaseDeInscricao(1);
         FaseCronograma resultado = FaseResultado();
         FaseCronograma habilitacao = FaseOrganizadaEmChamadasDeTeste.Criar(3, "HABILITACAO", "chamadas");
-        processo.DefinirCronogramaFases(comResultado ? [inscricao, resultado, habilitacao] : [inscricao, habilitacao], []).IsSuccess.Should().BeTrue();
+        processo.DefinirCronogramaFases(comResultado ? [inscricao, resultado, habilitacao] : [inscricao, habilitacao], [], new([])).IsSuccess.Should().BeTrue();
         FormularioDeTeste.GarantirFormulario(processo, PapelDoFormularioDeTeste.Inscricao);
         FormularioDeTeste.GarantirFormulario(processo, PapelDoFormularioDeTeste.Habilitacao);
         return processo;

@@ -126,10 +126,10 @@ internal static class ApoioDaPublicacaoDoProcessoSeletivo
 
     private static void DefinirCronogramaEEtapas(ProcessoSeletivo processo)
     {
-        processo.DefinirCronogramaFases([FaseConforme()], []).IsSuccess.Should().BeTrue();
+        processo.DefinirCronogramaFases([FaseConforme()], [], new([])).IsSuccess.Should().BeTrue();
         processo.DefinirEtapas([
             EtapaDaProvaObjetiva("Prova Objetiva", CaraterEtapa.Classificatoria, 1m, faseCodigo: "RESULTADO_FINAL"),
-        ]).IsSuccess.Should().BeTrue();
+        ], new([])).IsSuccess.Should().BeTrue();
     }
 
 }

@@ -44,28 +44,22 @@ internal static class ProcessoComCorrecaoIndependente
     /// </summary>
     public static ProcessoSeletivo ComBancaDaEtapa(int integrantes, int quorum = 2, ReferenciaRegra? consolidacao = null)
     {
-        ProcessoSeletivo processo = ComEtapas(
-            ProcessoSeletivoConformeBuilder.Criar("PS banca da etapa"), Entrevista("Redação", 1, consolidacao ?? CorrecaoIndependente));
-        DeclararBancaDaEtapa(processo.Etapas.Single(), integrantes, quorum);
-
-        return processo;
+        EtapaProcesso etapa = Entrevista("Redação", 1, consolidacao ?? CorrecaoIndependente);
+        DeclararBancaDaEtapa(etapa, integrantes, quorum);
+        return ComEtapas(ProcessoSeletivoConformeBuilder.Criar("PS banca da etapa"), etapa);
     }
 
     /// <summary>Uma etapa de correção independente e outra de avaliação única, julgadas pela banca de recursos da fase.</summary>
-    public static ProcessoSeletivo ComBancaDaFase(int integrantes, int quorum = 2)
+    public static ProcessoSeletivo ComBancaDaFase(int integrantes, int quorum = 2, bool bancaDaEtapaComChaveBanca = false)
     {
-        BancaRequerida banca = BancaRequerida.Criar(ChaveLocal.Criar("banca").Value,
+        BancaRequerida banca = BancaRequerida.Criar(ChaveLocal.Criar(bancaDaEtapaComChaveBanca ? "banca_fase" : "banca").Value,
             TiposDeBancaCopiadosDeTeste.DeRecursos(Guid.CreateVersion7()), [], BancasDeTeste.Regra(integrantes, quorum));
 
-        ProcessoSeletivo processo = ComEtapas(
-            ProcessoSeletivoConformeBuilder.Criar("PS banca da fase", [banca], out _),
-            Entrevista("Redação", 1, CorrecaoIndependente), Entrevista("Entrevista", 2, AvaliacaoUnica));
-        foreach (EtapaProcesso etapa in processo.Etapas)
-        {
-            etapa.DefinirBancas([BancaDaEtapa.Criar(ChaveLocal.Criar("banca").Value, TiposDeBancaCopiadosDeTeste.De(TipoDeBanca.CorrecaoDeRedacoes, Guid.CreateVersion7()), BancasDeTeste.Regra())]);
-        }
-
-        return processo;
+        EtapaProcesso primeira = Entrevista("Redação", 1, CorrecaoIndependente);
+        EtapaProcesso segunda = Entrevista("Entrevista", 2, AvaliacaoUnica);
+        primeira.DefinirBancas([BancaDeCorrecao(bancaDaEtapaComChaveBanca ? "banca" : "correcao_primeira")]);
+        segunda.DefinirBancas([BancaDeCorrecao("correcao_segunda")]);
+        return ComEtapas(ProcessoSeletivoConformeBuilder.Criar("PS banca da fase", [banca], out _), primeira, segunda);
     }
 
     /// <summary>
@@ -122,6 +116,9 @@ internal static class ProcessoComCorrecaoIndependente
     public static CorretoresDasEtapas ComOsNumerosDoSeed() =>
         new(new Dictionary<ReferenciaRegra, CorretoresDaRegra> { [CorrecaoIndependente] = CorretoresDaRegra.SemNovoCorretor(3), [AvaliacaoUnica] = CorretoresDaRegra.SemNovoCorretor(1) });
 
+    private static BancaDaEtapa BancaDeCorrecao(string chave) =>
+        BancaDaEtapa.Criar(ChaveLocal.Criar(chave).Value, TiposDeBancaCopiadosDeTeste.De(TipoDeBanca.CorrecaoDeRedacoes, Guid.CreateVersion7()), BancasDeTeste.Regra());
+
     private static void DeclararBancaDaEtapa(EtapaProcesso etapa, int integrantes, int quorum) =>
         etapa.DefinirBancas([BancasDeTeste.DeRecursosDaEtapa(BancasDeTeste.Regra(integrantes, quorum))]);
 
@@ -129,7 +126,7 @@ internal static class ProcessoComCorrecaoIndependente
     {
         processo.DefinirFormulario(new FormularioDeclarado(CodigoDoFormulario.Criar("RECURSO").Value!,
             processo.CronogramaFases.Single().Id, false), null, FormularioDeTeste.Paginas(), itensDaCriacao: null, new(null, null), Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Dados.CatalogoDosDadosCitados.Vazio).IsSuccess.Should().BeTrue();
-        processo.DefinirEtapas(etapas).IsSuccess.Should().BeTrue();
+        processo.DefinirEtapas(etapas, new([])).IsSuccess.Should().BeTrue();
         processo.DefinirAlgoritmoContagemPrazo(
             RegrasDoCatalogoDeTeste.AvancaDataUtil.Referencia()).IsSuccess.Should().BeTrue();
         foreach (EtapaProcesso etapa in processo.Etapas)
@@ -140,7 +137,7 @@ internal static class ProcessoComCorrecaoIndependente
         return processo;
     }
 
-    private static EtapaProcesso Entrevista(string nome, int ordem, ReferenciaRegra consolidacao) => EtapaProcesso.Criar(Unifesspa.UniPlus.Selecao.Domain.ValueObjects.ChaveLocal.Criar("etapa").Value!,
+    private static EtapaProcesso Entrevista(string nome, int ordem, ReferenciaRegra consolidacao) => EtapaProcesso.Criar(Unifesspa.UniPlus.Selecao.Domain.ValueObjects.ChaveLocal.Criar(ordem == 1 ? "etapa" : $"etapa_{ordem}").Value!,
         new IdentificacaoDaEtapa(
             Nome: nome, Carater: CaraterEtapa.Classificatoria,
             TipoEtapa: TipoEtapaSnapshot.Criar(CadastrosVivos.IdentidadeDe("ENTREVISTA"), "ENTREVISTA", "Entrevista", admitePontuacao: true, admiteEliminacao: true, notaDeOrigemNoEnem: false, exigeCorrecaoIndependente: false).Value!,

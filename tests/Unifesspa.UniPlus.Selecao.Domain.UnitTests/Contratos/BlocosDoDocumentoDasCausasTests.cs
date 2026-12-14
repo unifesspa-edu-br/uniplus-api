@@ -110,7 +110,7 @@ public sealed class BlocosDoDocumentoDasCausasTests
     public void CampoDaCausaDoRecursoDaEtapa_ExisteNoEsquema()
     {
         ProcessoSeletivo processo = ProcessoConformeFactory.Criar();
-        processo.DefinirEtapas([PendenciasDosProcedimentosDeRecursoTests.EtapaComJanela(ProcedimentosDeRecurso.Nenhum, TipoMotivoDeDecisao.Classificacao.Codigo())])
+        processo.DefinirEtapas([PendenciasDosProcedimentosDeRecursoTests.EtapaComJanela(ProcedimentosDeRecurso.Nenhum, TipoMotivoDeDecisao.Classificacao.Codigo())], new([]))
             .IsSuccess.Should().BeTrue();
 
         IReadOnlyList<FieldError> causas = PonteiroNoDocumento.Converter(

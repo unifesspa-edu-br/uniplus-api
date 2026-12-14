@@ -8,41 +8,21 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 /// <summary>Um item de conferência como a declaração o traz, antes da conferência; a chave e o texto seguem como foram escritos.</summary>
 /// <param name="Chave">A chave do item na banca.</param>
 /// <param name="Texto">O texto do item.</param>
-/// <param name="ModalidadesDaConvocacao">Os códigos das modalidades a que o item se aplica; nula quando o item não declara o filtro.</param>
-public sealed record ItemDeConferenciaDeclarado(string? Chave, string? Texto, IReadOnlyList<string>? ModalidadesDaConvocacao = null);
+public sealed record ItemDeConferenciaDeclarado(string? Chave, string? Texto);
 
-/// <summary>
-/// Os itens de conferência de uma banca: confere a forma de cada item (chave, repetição e texto) e as modalidades dele, recusa
-/// tudo junto, e mantém a linha de mesma chave quando a declaração substitui a lista. O domínio não consulta o cadastro: quem chama
-/// traz a busca já resolvida.
-/// </summary>
+/// <summary>Confere os itens de conferência declarados pela banca.</summary>
 public static class ItensDeConferenciaDaBanca
 {
-    /// <summary>
-    /// Os itens declarados, na ordem, ou as recusas: primeiro as da forma de cada item, na posição dele, e depois as das modalidades
-    /// de cada item. O item recusado fica de fora, e as demais conferências dele seguem.
-    /// </summary>
-    /// <param name="declarados">Os itens como foram declarados.</param>
-    /// <param name="buscar">A cópia do cadastro vivo para o código da modalidade, ou nula quando o cadastro não a tem.</param>
-    /// <param name="campoDaBanca">O campo da banca na declaração, sem o nome da lista.</param>
-    /// <param name="citacao">Como as mensagens citam a banca.</param>
-    public static Result<IReadOnlyList<ItemDeConferencia>> Resolver(
-        IReadOnlyList<ItemDeConferenciaDeclarado> declarados, Func<string, ModalidadeDaConvocacaoCopiada?> buscar, string campoDaBanca, string citacao)
+    /// <summary>Resolve os itens na ordem declarada ou devolve as recusas de forma.</summary>
+    public static Result<IReadOnlyList<ItemDeConferencia>> Resolver(IReadOnlyList<ItemDeConferenciaDeclarado> declarados, string campoDaBanca)
     {
         ArgumentNullException.ThrowIfNull(declarados);
-        ArgumentNullException.ThrowIfNull(buscar);
-
         HashSet<string> vistas = new(StringComparer.Ordinal);
-        Result<IReadOnlyList<ModalidadeDaConvocacaoCopiada>>?[] modalidades = [.. declarados.Select((item, posicao) => item.ModalidadesDaConvocacao is null
-            ? null
-            : ModalidadesDaBanca.Resolver(item.ModalidadesDaConvocacao, buscar, $"{campoDaBanca}.itensDeConferencia[{posicao}]", citacao))];
-        FieldError[] recusas = [.. declarados.SelectMany((item, posicao) => DaForma(item, $"{campoDaBanca}.itensDeConferencia[{posicao}]", vistas)),
-            .. modalidades.SelectMany(static resolvidas => resolvidas?.Errors ?? [])];
-
+        FieldError[] recusas = [.. declarados.SelectMany((item, posicao) => DaForma(item, $"{campoDaBanca}.itensDeConferencia[{posicao}]", vistas))];
         return recusas.Length > 0
             ? Result<IReadOnlyList<ItemDeConferencia>>.ValidationFailure(recusas)
             : Result<IReadOnlyList<ItemDeConferencia>>.Success([.. declarados.Select((item, posicao) =>
-                ItemDeConferencia.Criar(ChaveLocal.Criar(item.Chave).Value, item.Texto!, posicao + 1, modalidades[posicao]?.Value))]);
+                ItemDeConferencia.Criar(ChaveLocal.Criar(item.Chave).Value, item.Texto!, posicao + 1))]);
     }
 
     private static IEnumerable<FieldError> DaForma(ItemDeConferenciaDeclarado item, string campo, HashSet<string> vistas) =>

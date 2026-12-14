@@ -1,5 +1,7 @@
 namespace Unifesspa.UniPlus.Selecao.Application.UnitTests.Queries;
 
+using Unifesspa.UniPlus.Selecao.Application.UnitTests.TestSupport;
+
 using AwesomeAssertions;
 
 using Unifesspa.UniPlus.Application.Abstractions.Respostas;
@@ -94,7 +96,7 @@ public sealed class ProjecaoDaEtapaDoProcessoTests
     {
         EtapaProcesso etapa = EtapaCompleta();
 
-        EtapaProcessoDto dto = ProjecaoDaEtapaDoProcesso.ProjetarEtapa(etapa);
+        EtapaProcessoDto dto = ApoioDaProjecaoDasBancas.ProjetarEtapa(etapa);
 
         dto.Id.Should().Be(EtapaId);
         dto.Bancas.Should().BeEquivalentTo([BancaGeralEsperada(etapa.Bancas.Single().Id)]);
@@ -103,7 +105,7 @@ public sealed class ProjecaoDaEtapaDoProcessoTests
     [Fact(DisplayName = "A identificação projeta o nome, o caráter, o tipo, a ordem e o código da fase")]
     public void ProjetarEtapa_Identificacao_ProjetaCadaCampo()
     {
-        IdentificacaoDaEtapaDto grupo = ProjecaoDaEtapaDoProcesso.ProjetarEtapa(EtapaCompleta()).Identificacao;
+        IdentificacaoDaEtapaDto grupo = ApoioDaProjecaoDasBancas.ProjetarEtapa(EtapaCompleta()).Identificacao;
 
         grupo.Should().BeEquivalentTo(new IdentificacaoDaEtapaDto(
             Nome: "Prova discursiva",
@@ -116,7 +118,7 @@ public sealed class ProjecaoDaEtapaDoProcessoTests
     [Fact(DisplayName = "A nota projeta o peso, a nota mínima, a nota máxima e o passo, cada um no seu campo")]
     public void ProjetarEtapa_Nota_ProjetaCadaDecimalNoSeuCampo()
     {
-        NotaDaEtapaDto grupo = ProjecaoDaEtapaDoProcesso.ProjetarEtapa(EtapaCompleta()).Nota;
+        NotaDaEtapaDto grupo = ApoioDaProjecaoDasBancas.ProjetarEtapa(EtapaCompleta()).Nota;
 
         grupo.Should().BeEquivalentTo(new NotaDaEtapaDto(Peso: 2m, NotaMinima: 3m, NotaMaxima: 100m, PassoDoLancamento: 0.5m));
     }
@@ -124,7 +126,7 @@ public sealed class ProjecaoDaEtapaDoProcessoTests
     [Fact(DisplayName = "A avaliação projeta a forma, a regra de consolidação, os itens e a escala de atendimento")]
     public void ProjetarEtapa_Avaliacao_ProjetaCadaCampo()
     {
-        AvaliacaoDaEtapaDto grupo = ProjecaoDaEtapaDoProcesso.ProjetarEtapa(EtapaCompleta()).Avaliacao;
+        AvaliacaoDaEtapaDto grupo = ApoioDaProjecaoDasBancas.ProjetarEtapa(EtapaCompleta()).Avaliacao;
 
         grupo.Should().BeEquivalentTo(new AvaliacaoDaEtapaDto(
             FormaDeAvaliacao: CodigoComRotulo<FormaDeAvaliacao>.De(FormaDeAvaliacao.Humana),
@@ -140,7 +142,7 @@ public sealed class ProjecaoDaEtapaDoProcessoTests
     [Fact(DisplayName = "A janela projeta o início e o fim, cada um no seu campo")]
     public void ProjetarEtapa_Janela_ProjetaInicioEFim()
     {
-        JanelaDaEtapaDto grupo = ProjecaoDaEtapaDoProcesso.ProjetarEtapa(EtapaCompleta()).Janela;
+        JanelaDaEtapaDto grupo = ApoioDaProjecaoDasBancas.ProjetarEtapa(EtapaCompleta()).Janela;
 
         grupo.Should().BeEquivalentTo(new JanelaDaEtapaDto(Inicio: Inicio, Fim: Fim));
     }
@@ -150,7 +152,7 @@ public sealed class ProjecaoDaEtapaDoProcessoTests
     {
         EtapaProcesso etapa = EtapaCompleta();
 
-        PublicacoesDaEtapaDto grupo = ProjecaoDaEtapaDoProcesso.ProjetarEtapa(etapa).Publicacoes;
+        PublicacoesDaEtapaDto grupo = ApoioDaProjecaoDasBancas.ProjetarEtapa(etapa).Publicacoes;
 
         grupo.Should().BeEquivalentTo(PublicacoesEsperadas(etapa.Recursos.Single()));
     }
@@ -158,7 +160,7 @@ public sealed class ProjecaoDaEtapaDoProcessoTests
     [Fact(DisplayName = "Os tipos de decisão da etapa saem com código e rótulo, em ordem alfabética do código")]
     public void ProjetarEtapa_TiposDeDecisao_SaemComCodigoERotulo()
     {
-        IReadOnlyList<CodigoComRotulo<TipoMotivoDeDecisao>> tipos = ProjecaoDaEtapaDoProcesso.ProjetarEtapa(EtapaCompleta()).Publicacoes.TiposDeDecisao;
+        IReadOnlyList<CodigoComRotulo<TipoMotivoDeDecisao>> tipos = ApoioDaProjecaoDasBancas.ProjetarEtapa(EtapaCompleta()).Publicacoes.TiposDeDecisao;
 
         tipos.Select(static t => t.Codigo).Should().Equal(
             TipoMotivoDeDecisao.Classificacao.Codigo(), TipoMotivoDeDecisao.IsencaoDaTaxa.Codigo());
@@ -169,7 +171,7 @@ public sealed class ProjecaoDaEtapaDoProcessoTests
     [Fact(DisplayName = "A etapa sem janela, sem avaliação e sem escala mantém os grupos e anula só o que é ausente")]
     public void ProjetarEtapa_SemJanelaNemEscala_GruposNuncaNulos()
     {
-        EtapaProcessoDto dto = ProjecaoDaEtapaDoProcesso.ProjetarEtapa(EtapaSemJanelaNemEscala());
+        EtapaProcessoDto dto = ApoioDaProjecaoDasBancas.ProjetarEtapa(EtapaSemJanelaNemEscala());
 
         dto.Janela.Should().BeEquivalentTo(new JanelaDaEtapaDto(Inicio: null, Fim: null));
         dto.Nota.Should().BeEquivalentTo(new NotaDaEtapaDto(null, null, null, null));

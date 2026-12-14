@@ -105,14 +105,14 @@ internal static class ProcessoComDuasExigenciasDeTeste
             new DecisoesDeCronogramaDaFase(1, Inicio: InicioDaFase, Fim: FimDaFase, UnidadeResponsavel: UnidadesDeTeste.Ceps),
             HomologacaoDasInscricoesDeTeste.PublicacoesDaFaseQueHomologa(resultado: "INSCRICAO"),
             bancasRequeridas: [BancasDeTeste.DaHomologacaoDasInscricoesDaFase()]).Value!;
-        processo.DefinirCronogramaFases([fase], []).IsSuccess.Should().BeTrue();
+        processo.DefinirCronogramaFases([fase], [], new([])).IsSuccess.Should().BeTrue();
 
         return fase;
     }
 
     private static void DefinirEtapasFormularioETaxa(ProcessoSeletivo processo)
     {
-        processo.DefinirEtapas([ProvaObjetiva()]).IsSuccess.Should().BeTrue();
+        processo.DefinirEtapas([ProvaObjetiva()], new([])).IsSuccess.Should().BeTrue();
         FormularioDeTeste.GarantirFormularioDeInscricaoPropria(processo);
 
         // Publicar sem declarar cobrança de taxa é recusado.

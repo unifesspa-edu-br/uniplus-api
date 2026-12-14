@@ -107,14 +107,14 @@ internal static class ExemploDeProcessoSeletivoProcessoRico
         RegraDeHomologacaoDasInscricoes? regraDeHomologacao = null, bool comBancasExigidasNaPublicacao = false)
     {
         processo.DefinirCronogramaFases(
-            Ordem([FaseInscricao(variante), FaseResultadoPreliminarComRecurso(variante, permutar, regraDeHomologacao, comBancasExigidasNaPublicacao), FaseResultadoFinal(variante, tiposDeDecisaoDaFaseFinal)], permutar), [])
+            Ordem([FaseInscricao(variante), FaseResultadoPreliminarComRecurso(variante, permutar, regraDeHomologacao, comBancasExigidasNaPublicacao), FaseResultadoFinal(variante, tiposDeDecisaoDaFaseFinal)], permutar), [], new([]))
             .IsSuccess.Should().BeTrue();
         processo.DefinirEtapas(Ordem([
             EtapaObjetiva(variante, permutar),
             EtapaRedacao(variante),
             EtapaEntrevista(variante, permutar),
             EtapaDefesa(variante, permutar),
-        ], permutar)).IsSuccess.Should().BeTrue();
+        ], permutar), new([])).IsSuccess.Should().BeTrue();
     }
 
     internal static void DefinirOfertaEClassificacao(ProcessoSeletivo processo, int variante, bool permutar, int vagasOfertadasBase)

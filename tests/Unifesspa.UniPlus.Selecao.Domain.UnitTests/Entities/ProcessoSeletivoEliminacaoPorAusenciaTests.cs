@@ -58,7 +58,7 @@ public sealed class ProcessoSeletivoEliminacaoPorAusenciaTests
     {
         ProcessoSeletivo processo = NovoProcesso();
         EtapaProcesso entrevista = EtapaSemNota();
-        processo.DefinirEtapas([EtapaComNota(), entrevista]).IsSuccess.Should().BeTrue();
+        processo.DefinirEtapas([EtapaComNota(), entrevista], new([])).IsSuccess.Should().BeTrue();
 
         Result resultado = processo.DefinirClassificacao(ClassificacaoComAusenciaEm(entrevista.Id));
 
@@ -70,7 +70,7 @@ public sealed class ProcessoSeletivoEliminacaoPorAusenciaTests
     {
         ProcessoSeletivo processo = NovoProcesso();
         EtapaProcesso objetiva = EtapaComNota();
-        processo.DefinirEtapas([objetiva]).IsSuccess.Should().BeTrue();
+        processo.DefinirEtapas([objetiva], new([])).IsSuccess.Should().BeTrue();
 
         Result resultado = processo.DefinirClassificacao(ClassificacaoComAusenciaEm(objetiva.Id));
 
@@ -81,7 +81,7 @@ public sealed class ProcessoSeletivoEliminacaoPorAusenciaTests
     public void DefinirClassificacao_AusenciaEmEtapaInexistente_Recusa()
     {
         ProcessoSeletivo processo = NovoProcesso();
-        processo.DefinirEtapas([EtapaComNota()]).IsSuccess.Should().BeTrue();
+        processo.DefinirEtapas([EtapaComNota()], new([])).IsSuccess.Should().BeTrue();
 
         Result resultado = processo.DefinirClassificacao(ClassificacaoComAusenciaEm(Guid.CreateVersion7()));
 
@@ -94,7 +94,7 @@ public sealed class ProcessoSeletivoEliminacaoPorAusenciaTests
     {
         ProcessoSeletivo processo = NovoProcesso();
         EtapaProcesso enem = EtapaNotaEnem();
-        processo.DefinirEtapas([enem]).IsSuccess.Should().BeTrue();
+        processo.DefinirEtapas([enem], new([])).IsSuccess.Should().BeTrue();
 
         Result resultado = processo.DefinirClassificacao(ClassificacaoComAusenciaEm(enem.Id, baseadoEmEnem: true));
 
@@ -107,10 +107,10 @@ public sealed class ProcessoSeletivoEliminacaoPorAusenciaTests
     {
         ProcessoSeletivo processo = NovoProcesso();
         EtapaProcesso entrevista = EtapaSemNota();
-        processo.DefinirEtapas([EtapaComNota(), entrevista]).IsSuccess.Should().BeTrue();
+        processo.DefinirEtapas([EtapaComNota(), entrevista], new([])).IsSuccess.Should().BeTrue();
         processo.DefinirClassificacao(ClassificacaoComAusenciaEm(entrevista.Id)).IsSuccess.Should().BeTrue();
 
-        Result resultado = processo.DefinirEtapas([EtapaComNota()]);
+        Result resultado = processo.DefinirEtapas([EtapaComNota()], new([]));
 
         resultado.Error!.Code.Should().Be("ProcessoSeletivo.EtapaReferenciadaPorClassificacao");
     }
@@ -120,10 +120,10 @@ public sealed class ProcessoSeletivoEliminacaoPorAusenciaTests
     {
         ProcessoSeletivo processo = NovoProcesso();
         Guid etapaId = Guid.CreateVersion7();
-        processo.DefinirEtapas([EtapaComNota(etapaId)]).IsSuccess.Should().BeTrue();
+        processo.DefinirEtapas([EtapaComNota(etapaId)], new([])).IsSuccess.Should().BeTrue();
         processo.DefinirClassificacao(ClassificacaoComAusenciaEm(etapaId, baseadoEmEnem: true)).IsSuccess.Should().BeTrue();
 
-        Result resultado = processo.DefinirEtapas([EtapaNotaEnem(etapaId)]);
+        Result resultado = processo.DefinirEtapas([EtapaNotaEnem(etapaId)], new([]));
 
         resultado.Error!.Code.Should().Be("ProcessoSeletivo.AusenciaNaEtapaDoEnem");
     }

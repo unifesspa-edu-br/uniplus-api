@@ -92,7 +92,7 @@ public sealed class RemocaoDeTipoDocumentoCitadoTests(MonolitoPostgresFixture fi
             OrigensDoTipoDeFaseDeTeste.Da(Guid.NewGuid(), "ANALISE_DOCUMENTAL", OrigemDataFase.NaExecucao, false, false, true, false),
             new DecisoesDeCronogramaDaFase(1, null, null, new UnidadeResponsavelSnapshot(Guid.NewGuid(), "CEPS", "CEPS", "Centro")),
             new PublicacoesDaFase([], null), []).Value!;
-        processo.DefinirCronogramaFases([fase], []).IsSuccess.Should().BeTrue();
+        processo.DefinirCronogramaFases([fase], [], new([])).IsSuccess.Should().BeTrue();
         DocumentoExigido documento = DocumentoExigido.Criar(ChaveLocal.Criar("identidade").Value!,
             new DocumentoExigidoDeclarado(new CopiaDoTipoDeDocumento(tipo.Id, tipo.Codigo.Valor, tipo.Nome, "PESSOAL", ProtecaoDoDocumentoDeTeste.Pessoal),
                 new MomentoDaExigencia(fase.Id, null, CodigoDoFormulario.Criar("INSCRICAO").Value!),

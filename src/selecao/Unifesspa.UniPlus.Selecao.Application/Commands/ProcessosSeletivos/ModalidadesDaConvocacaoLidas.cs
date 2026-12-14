@@ -39,23 +39,20 @@ internal sealed class ModalidadesDaConvocacaoLidas(IModalidadeReader modalidades
             ? null
             : ModalidadesDaBanca.Resolver(declaradas, codigo => _vivas.GetValueOrDefault(codigo), campoDaBanca, citacao);
 
-    /// <summary>As listas de códigos que uma banca declara: a da própria banca e a de cada item de conferência.</summary>
-    public static IEnumerable<IReadOnlyList<string>?> ListasDaBanca(IReadOnlyList<string>? daBanca, IReadOnlyList<ItemDeConferenciaInput>? itens) =>
-        [daBanca, .. (itens ?? []).Select(static item => item.ModalidadesDaConvocacao)];
-
-    /// <summary>
-    /// Os itens de conferência declarados pela banca, com as modalidades copiadas do cadastro, ou as recusas da chave, do texto e
-    /// das modalidades de cada item. A banca que omite os itens fica sem nenhum.
-    /// </summary>
-    public Result<IReadOnlyList<ItemDeConferencia>> ResolverItens(IReadOnlyList<ItemDeConferenciaInput>? itens, string campoDaBanca, string citacao) =>
+    /// <summary>Resolve os itens de conferência declarados pela banca.</summary>
+    public static Result<IReadOnlyList<ItemDeConferencia>> ResolverItens(IReadOnlyList<ItemDeConferenciaInput>? itens, string campoDaBanca) =>
         ItensDeConferenciaDaBanca.Resolver(
-            [.. (itens ?? []).Select(static item => new ItemDeConferenciaDeclarado(item.Chave, item.Texto, item.ModalidadesDaConvocacao))],
-            codigo => _vivas.GetValueOrDefault(codigo),
-            campoDaBanca,
-            citacao);
+            [.. (itens ?? []).Select(static item => new ItemDeConferenciaDeclarado(item.Chave, item.Texto))], campoDaBanca);
 
     /// <summary>As modalidades da própria banca e os itens de conferência dela, resolvidos no cadastro lido, com as recusas de cada um.</summary>
-    public CompetenciaDaBancaDeclarada ResolverCompetencia(
-        IReadOnlyList<string>? daBanca, IReadOnlyList<ItemDeConferenciaInput>? itens, string campoDaBanca, string citacao) =>
-        new(Resolver(daBanca, campoDaBanca, citacao), ResolverItens(itens, campoDaBanca, citacao));
+    public Result<CompetenciaDaBancaDeclarada> ResolverCompetencia(
+        IReadOnlyList<string>? daBanca, IReadOnlyList<ItemDeConferenciaInput>? itens, string campoDaBanca, string citacao)
+    {
+        Result<IReadOnlyList<ModalidadeDaConvocacaoCopiada>>? modalidades = Resolver(daBanca, campoDaBanca, citacao);
+        Result<IReadOnlyList<ItemDeConferencia>> itensResolvidos = ResolverItens(itens, campoDaBanca);
+        FieldError[] erros = [.. modalidades?.Errors ?? [], .. itensResolvidos.Errors];
+        return erros.Length > 0
+            ? Result<CompetenciaDaBancaDeclarada>.ValidationFailure(erros)
+            : Result<CompetenciaDaBancaDeclarada>.Success(new(modalidades?.Value, itensResolvidos.Value!));
+    }
 }

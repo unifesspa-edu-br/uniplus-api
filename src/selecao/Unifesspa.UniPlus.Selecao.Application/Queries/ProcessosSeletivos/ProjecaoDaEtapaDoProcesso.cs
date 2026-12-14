@@ -20,16 +20,16 @@ using Unifesspa.UniPlus.Regras.Enums;
 internal static class ProjecaoDaEtapaDoProcesso
 {
     internal static IReadOnlyList<EtapaProcessoDto> ProjetarEtapas(ProcessoSeletivo processo) =>
-        [.. processo.Etapas.Select(ProjetarEtapa)];
+        [.. processo.Etapas.Select(etapa => ProjetarEtapa(etapa, new IdentidadesDasBancasDoProcesso(processo.IdentidadesDasBancas)))];
 
-    internal static EtapaProcessoDto ProjetarEtapa(EtapaProcesso etapa) => new(
+    internal static EtapaProcessoDto ProjetarEtapa(EtapaProcesso etapa, IdentidadesDasBancasDoProcesso identidades) => new(
         etapa.Id,
         ProjetarIdentificacao(etapa),
         ProjetarNota(etapa),
         ProjetarAvaliacao(etapa),
         new JanelaDaEtapaDto(Inicio: etapa.Inicio, Fim: etapa.Fim),
         ProjetarPublicacoes(etapa),
-        [.. etapa.Bancas.Select(ProjetarBancaDaEtapa)])
+        [.. etapa.Bancas.Select(banca => ProjetarBancaDaEtapa(banca, identidades.Obter(banca.Id)))])
     {
         Chave = etapa.Chave.Valor,
         RegraDeDivisaoDeVotos = etapa.RegraDeDivisaoDeVotos is { } regra ? CodigoComRotulo<RegraDeDivisaoDeVotos>.De(regra) : null,
@@ -65,12 +65,12 @@ internal static class ProjecaoDaEtapaDoProcesso
         [.. etapa.Recursos.Select(r => ProjetarRecursoDaEtapa(etapa, r))],
         [.. etapa.TiposDeDecisao.Select(CodigoComRotulo<TipoMotivoDeDecisao>.De)]);
 
-    private static BancaDaEtapaDto ProjetarBancaDaEtapa(BancaDaEtapa banca) => ProjetarTipoEDeliberacaoDaBanca(banca) with
+    private static BancaDaEtapaDto ProjetarBancaDaEtapa(BancaDaEtapa banca, IdentidadeDaBanca identidade) => ProjetarTipoEDeliberacaoDaBanca(banca) with
     {
         LimiteDeCadastrosPorAvaliador = banca.Distribuicao.LimiteDeCadastrosPorAvaliador,
         FormaDeAtribuicaoAosAvaliadores = ProjecaoDasDeclaracoesDaBanca.FormaDeAtribuicao(banca.Distribuicao),
-        ModalidadesDaConvocacao = ProjecaoDasModalidadesDaBanca.Codigos(banca.FiltroDeModalidadesDeclarado, banca.ModalidadesDaConvocacao),
-        ItensDeConferencia = ProjecaoDosItensDeConferencia.De(banca.ItensDeConferencia),
+        ModalidadesDaConvocacao = ProjecaoDasModalidadesDaBanca.Codigos(identidade.FiltroDeModalidadesDeclarado, identidade.ModalidadesDaConvocacao),
+        ItensDeConferencia = ProjecaoDosItensDeConferencia.De(identidade.ItensDeConferencia),
         FormaDaSessao = ProjecaoDasDeclaracoesDaBanca.Sessao(banca.Sessao),
         DeclaracaoDeParticipacao = ProjecaoDasDeclaracoesDaBanca.Declaracao(banca.Liberacao),
     };

@@ -46,7 +46,7 @@ public sealed class ConformidadeCronogramaTests
         processo.DefinirDistribuicaoVagas([Distribuicao(40)], DadosDeModalidadeDeTeste.DoCatalogo);
         processo.DefinirClassificacao(ClassificacaoImportada());
         processo.DefinirCronogramaFases(
-            [Fase(1, "RESULTADO_FINAL", produzResultado: true).Value!], []);
+            [Fase(1, "RESULTADO_FINAL", produzResultado: true).Value!], [], new([]));
         DeclararNaoCobra(processo);
 
         Result<VersaoConfiguracao> resultado = Publicar(processo);
@@ -69,7 +69,7 @@ public sealed class ConformidadeCronogramaTests
         processo.DefinirAtendimentoEspecializado(AtendimentoEspecializado.Criar([], [], []).Value!);
         processo.DefinirDistribuicaoVagas([Distribuicao(40)], DadosDeModalidadeDeTeste.DoCatalogo);
         processo.DefinirClassificacao(ClassificacaoImportada());
-        processo.DefinirCronogramaFases([HomologacaoDasInscricoesDeTeste.FaseQueHomologaComRecurso(1, "RESULTADO_FINAL", formularioCodigo: ApoioConformidadePublicabilidadeEstrutural.FormularioDoRecurso)], []);
+        processo.DefinirCronogramaFases([HomologacaoDasInscricoesDeTeste.FaseQueHomologaComRecurso(1, "RESULTADO_FINAL", formularioCodigo: ApoioConformidadePublicabilidadeEstrutural.FormularioDoRecurso)], [], new([]));
         ApoioConformidadePublicabilidadeEstrutural.DeclararFormularioDoRecurso(processo, processo.CronogramaFases.Single());
         DeclararNaoCobra(processo);
         ContagemDePrazosDeTeste.DeclararConvencao(processo);
@@ -87,7 +87,7 @@ public sealed class ConformidadeCronogramaTests
         processo.DefinirDistribuicaoVagas([Distribuicao(40)], DadosDeModalidadeDeTeste.DoCatalogo);
         processo.DefinirClassificacao(ClassificacaoImportada());
         // Só a fase de matrícula — nenhuma produz resultado.
-        processo.DefinirCronogramaFases([Fase(1, "MATRICULA").Value!], []);
+        processo.DefinirCronogramaFases([Fase(1, "MATRICULA").Value!], [], new([]));
         DeclararNaoCobra(processo);
 
         Result<VersaoConfiguracao> resultado = Publicar(processo);
@@ -109,9 +109,9 @@ public sealed class ConformidadeCronogramaTests
     private static ProcessoSeletivo ProcessoComEtapaPontuadaSemFaseDeclarada()
     {
         ProcessoSeletivo processo = ProcessoSeletivo.Criar("PS", TiposDeProcessoDeTeste.Sisu, OrigemCandidatos.ImportacaoExterna, Guid.NewGuid(), Unifesspa.UniPlus.Selecao.Domain.ValueObjects.UnidadeAdministradoraSnapshot.Criar("CEPS", "CEPS", "ceps", "Centro de Processos Seletivos", "ADMINISTRATIVA").Value!, LocalidadeRegente.Criar("1504208", "Marabá", "PA").Value!, identificadorLegivel: IdentificadoresDeTeste.Novo());
-        processo.DefinirCronogramaFases([Fase(1, "RESULTADO_FINAL", produzResultado: true).Value!], []);
+        processo.DefinirCronogramaFases([Fase(1, "RESULTADO_FINAL", produzResultado: true).Value!], [], new([]));
         processo.DefinirEtapas(
-            [ApoioDaPublicacaoDoProcessoSeletivo.EtapaDaProvaObjetiva("Prova", CaraterEtapa.Classificatoria, 1m)]);
+            [ApoioDaPublicacaoDoProcessoSeletivo.EtapaDaProvaObjetiva("Prova", CaraterEtapa.Classificatoria, 1m)], new([]));
         processo.DefinirAtendimentoEspecializado(AtendimentoEspecializado.Criar([], [], []).Value!);
         processo.DefinirDistribuicaoVagas([Distribuicao(40)], DadosDeModalidadeDeTeste.DoCatalogo);
         processo.DefinirClassificacao(ClassificacaoMediaPonderada());
@@ -124,12 +124,12 @@ public sealed class ConformidadeCronogramaTests
     public void SemEtapa_ClassificacaoImportada_Publica()
     {
         ProcessoSeletivo processo = ProcessoSeletivo.Criar("PS SiSU", TiposDeProcessoDeTeste.Sisu, OrigemCandidatos.ImportacaoExterna, Guid.NewGuid(), Unifesspa.UniPlus.Selecao.Domain.ValueObjects.UnidadeAdministradoraSnapshot.Criar("CEPS", "CEPS", "ceps", "Centro de Processos Seletivos", "ADMINISTRATIVA").Value!, LocalidadeRegente.Criar("1504208", "Marabá", "PA").Value!, identificadorLegivel: IdentificadoresDeTeste.Novo());
-        processo.DefinirEtapas([]).IsSuccess.Should().BeTrue(
+        processo.DefinirEtapas([], new([])).IsSuccess.Should().BeTrue(
             "Story #851 §3.5: lista vazia é estado válido — um processo sem prova (SiSU) não tem etapa");
         processo.DefinirAtendimentoEspecializado(AtendimentoEspecializado.Criar([], [], []).Value!);
         processo.DefinirDistribuicaoVagas([Distribuicao(40)], DadosDeModalidadeDeTeste.DoCatalogo);
         processo.DefinirClassificacao(ClassificacaoImportada());
-        processo.DefinirCronogramaFases([HomologacaoDasInscricoesDeTeste.FaseQueHomologaComRecurso(1, "RESULTADO_FINAL", formularioCodigo: ApoioConformidadePublicabilidadeEstrutural.FormularioDoRecurso)], []);
+        processo.DefinirCronogramaFases([HomologacaoDasInscricoesDeTeste.FaseQueHomologaComRecurso(1, "RESULTADO_FINAL", formularioCodigo: ApoioConformidadePublicabilidadeEstrutural.FormularioDoRecurso)], [], new([]));
         ApoioConformidadePublicabilidadeEstrutural.DeclararFormularioDoRecurso(processo, processo.CronogramaFases.Single());
         DeclararNaoCobra(processo);
         ContagemDePrazosDeTeste.DeclararConvencao(processo);
@@ -146,7 +146,7 @@ public sealed class ConformidadeCronogramaTests
         // Etapa eliminatória pura não compõe a nota (compor exige classificatória ou ambas, com peso):
         // o domínio recusa a lista já em DefinirEtapas, antes de a publicação chegar ao divisor zero.
         Result definirEtapas = processo.DefinirEtapas(
-            [ApoioDaPublicacaoDoProcessoSeletivo.EtapaDaProvaObjetiva("Entrevista", CaraterEtapa.Eliminatoria, null, notaMinima: 5m)]);
+            [ApoioDaPublicacaoDoProcessoSeletivo.EtapaDaProvaObjetiva("Entrevista", CaraterEtapa.Eliminatoria, null, notaMinima: 5m)], new([]));
         definirEtapas.IsFailure.Should().BeTrue(
             "pré-condição: DefinirEtapas já recusa uma lista sem NENHUMA etapa que componha a nota — " +
             "prova que o guard estrutural do domínio intercepta o divisor zero antes mesmo do gate de publicação");

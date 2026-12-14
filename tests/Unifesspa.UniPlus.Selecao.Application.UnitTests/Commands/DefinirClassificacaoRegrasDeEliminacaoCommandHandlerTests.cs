@@ -26,7 +26,7 @@ public sealed class DefinirClassificacaoRegrasDeEliminacaoCommandHandlerTests
     {
         ProcessoSeletivo processo = NovoProcesso("PS Convênios 2026", TiposDeProcessoDeTeste.IndigenaEQuilombola);
         EtapaProcesso etapa = EtapaObjetiva();
-        processo.DefinirEtapas([etapa]);
+        processo.DefinirEtapas([etapa], new([]));
         CenarioDaClassificacao cenario = CenarioComEliminacao(processo, RegraDeEliminacaoPorCalculo.NotaMinimaNaEtapa.Codigo());
 
         Result result = await cenario.DefinirAsync(ComandoComEliminacao(
@@ -56,7 +56,7 @@ public sealed class DefinirClassificacaoRegrasDeEliminacaoCommandHandlerTests
     {
         ProcessoSeletivo processo = NovoProcesso("PS Convênios 2026", TiposDeProcessoDeTeste.IndigenaEQuilombola);
         EtapaProcesso etapa = EtapaObjetiva();
-        processo.DefinirEtapas([etapa]);
+        processo.DefinirEtapas([etapa], new([]));
         CenarioDaClassificacao cenario = CenarioComEliminacao(processo, RegraDeEliminacaoPorCalculo.AusenciaNaEtapa.Codigo());
 
         Result result = await cenario.DefinirAsync(ComandoComEliminacao(

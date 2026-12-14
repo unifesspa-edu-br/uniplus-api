@@ -50,7 +50,7 @@ public sealed class ProcessoSeletivoPersistenciaTests : IClassFixture<ProcessoSe
         Guid recursoOrigemId = Guid.CreateVersion7();
         Guid tipoDeficienciaOrigemId = Guid.CreateVersion7();
         ProcessoSeletivo processo = NovoProcesso("PS 2026 — SiSU");
-        processo.DefinirEtapas([ProvaObjetivaComEscalaCompleta(), NovaEtapa("Redação", CaraterEtapa.Ambas, 2, DeclaracaoComPeso(2m, notaMinima: 5m))]).IsSuccess.Should().BeTrue();
+        processo.DefinirEtapas([ProvaObjetivaComEscalaCompleta(), NovaEtapa("Redação", CaraterEtapa.Ambas, 2, DeclaracaoComPeso(2m, notaMinima: 5m))], new([])).IsSuccess.Should().BeTrue();
         processo.DefinirAtendimentoEspecializado(AtendimentoDaFundacao(condicaoOrigemId, recursoOrigemId, tipoDeficienciaOrigemId)).IsSuccess.Should().BeTrue();
         await _apoio.GravarAsync(processo);
 
@@ -137,7 +137,7 @@ public sealed class ProcessoSeletivoPersistenciaTests : IClassFixture<ProcessoSe
     public async Task ChecksDaEscalaDaEtapa_RejeitamValorNaoPositivo(bool notaMaxima)
     {
         ProcessoSeletivo processo = NovoProcesso("PS 2026 — Escala");
-        processo.DefinirEtapas([NovaEtapa("Prova Objetiva", CaraterEtapa.Classificatoria, 1, DeclaracaoComPeso(1m, notaMaxima: 10m, passo: 0.5m))]).IsSuccess.Should().BeTrue();
+        processo.DefinirEtapas([NovaEtapa("Prova Objetiva", CaraterEtapa.Classificatoria, 1, DeclaracaoComPeso(1m, notaMaxima: 10m, passo: 0.5m))], new([])).IsSuccess.Should().BeTrue();
         await _apoio.GravarAsync(processo);
 
         Func<Task> act = () => ZerarANotaMaximaOuOPassoAsync(notaMaxima, processo.Id);
@@ -185,7 +185,7 @@ public sealed class ProcessoSeletivoPersistenciaTests : IClassFixture<ProcessoSe
     public async Task ReconfigurarEtapasSobreAgregadoTracked_InsereFilhos()
     {
         ProcessoSeletivo processo = NovoProcesso("PS 2026 — PSIQ", TiposDeProcessoDeTeste.IndigenaEQuilombola);
-        processo.DefinirEtapas([NovaEtapa("Prova Objetiva", CaraterEtapa.Classificatoria, 1, DeclaracaoComPeso(1m))]);
+        processo.DefinirEtapas([NovaEtapa("Prova Objetiva", CaraterEtapa.Classificatoria, 1, DeclaracaoComPeso(1m))], new([]));
         await _apoio.GravarAsync(processo);
 
         await SubstituirAsEtapasPorProvaEEntrevistaAsync(processo.Id);
@@ -396,7 +396,7 @@ public sealed class ProcessoSeletivoPersistenciaTests : IClassFixture<ProcessoSe
         [
             NovaEtapa("Prova Objetiva", CaraterEtapa.Classificatoria, 1, DeclaracaoComPeso(3m)),
             NovaEtapa("Entrevista", CaraterEtapa.Ambas, 2, DeclaracaoComPeso(2m)),
-        ]).IsSuccess.Should().BeTrue();
+        ], new([])).IsSuccess.Should().BeTrue();
 
         await configureContext.SaveChangesAsync(CancellationToken.None);
     }

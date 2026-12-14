@@ -149,7 +149,7 @@ public sealed class FormulariosDoProcessoTests
 
     [Fact(DisplayName = "O cronograma recusa remover a fase em que um formulário é respondido")]
     public void Cronograma_RecusaRemoverFaseDoFormulario() =>
-        ProcessoConformeFactory.Criar().DefinirCronogramaFases([ProcessoConformeFactory.FaseConforme()], [])
+        ProcessoConformeFactory.Criar().DefinirCronogramaFases([ProcessoConformeFactory.FaseConforme()], [], new([]))
             .Error!.Code.Should().Be(FormularioProcessoErrorCodes.FaseReferenciadaPorFormulario);
 
     [Fact(DisplayName = "Processo com inscrição própria sem formulário de inscrição: item vermelho e publicação recusada")]

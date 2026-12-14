@@ -62,7 +62,7 @@ public sealed class TiposDeDecisaoPersistenciaTests(ProcessoSeletivoDbFixture fi
         await using (UniPlusDbContext db = fixture.CreateDbContext())
         {
             ProcessoSeletivo processo = await CarregarAsync(db, processoId);
-            processo.DefinirCronogramaFases([NovaFase(origemId, [Classificacao, Heteroidentificacao])], [])
+            processo.DefinirCronogramaFases([NovaFase(origemId, [Classificacao, Heteroidentificacao])], [], new([]))
                 .IsSuccess.Should().BeTrue();
             await db.SaveChangesAsync();
         }
@@ -79,7 +79,7 @@ public sealed class TiposDeDecisaoPersistenciaTests(ProcessoSeletivoDbFixture fi
         await using (UniPlusDbContext db = fixture.CreateDbContext())
         {
             ProcessoSeletivo processo = await CarregarAsync(db, processoId);
-            processo.DefinirCronogramaFases([NovaFase(origemId, [])], []).IsSuccess.Should().BeTrue();
+            processo.DefinirCronogramaFases([NovaFase(origemId, [])], [], new([])).IsSuccess.Should().BeTrue();
             await db.SaveChangesAsync();
         }
 
@@ -158,8 +158,8 @@ public sealed class TiposDeDecisaoPersistenciaTests(ProcessoSeletivoDbFixture fi
     {
         await using UniPlusDbContext escrita = fixture.CreateDbContext();
         ProcessoSeletivo processo = NovoProcesso();
-        processo.DefinirCronogramaFases([NovaFase(origemId, fase)], []).IsSuccess.Should().BeTrue();
-        processo.DefinirEtapas([NovaEtapa(etapa)]).IsSuccess.Should().BeTrue();
+        processo.DefinirCronogramaFases([NovaFase(origemId, fase)], [], new([])).IsSuccess.Should().BeTrue();
+        processo.DefinirEtapas([NovaEtapa(etapa)], new([])).IsSuccess.Should().BeTrue();
         escrita.ProcessosSeletivos.Add(processo);
         await escrita.SaveChangesAsync();
         return (processo.Id, processo.CronogramaFases.Single().Id, processo.Etapas.Single().Id);

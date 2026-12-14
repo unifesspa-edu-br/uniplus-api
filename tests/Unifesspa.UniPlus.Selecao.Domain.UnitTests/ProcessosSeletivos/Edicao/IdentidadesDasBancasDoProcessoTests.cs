@@ -16,7 +16,7 @@ public sealed class IdentidadesDasBancasDoProcessoTests
     {
         ProcessoSeletivo processo = ProcessoComFaseEEtapa();
         FaseCronograma nova = Fase("OUTRA", 2);
-        processo.DefinirCronogramaFases([.. processo.CronogramaFases, nova], []).IsSuccess.Should().BeTrue();
+        processo.DefinirCronogramaFases([.. processo.CronogramaFases, nova], [], new([])).IsSuccess.Should().BeTrue();
         ConferirIdentidades(processo);
         processo.IdentidadesDasBancas.Should().Contain(banca => banca.Id == nova.BancasRequeridas.Single().Id);
     }
@@ -26,7 +26,7 @@ public sealed class IdentidadesDasBancasDoProcessoTests
     {
         ProcessoSeletivo processo = ProcessoComFaseEEtapa();
         EtapaProcesso nova = Etapa("AVALIACAO");
-        processo.DefinirEtapas([nova]).IsSuccess.Should().BeTrue();
+        processo.DefinirEtapas([nova], new([])).IsSuccess.Should().BeTrue();
         ConferirIdentidades(processo);
         processo.IdentidadesDasBancas.Should().Contain(banca => banca.Id == nova.Bancas.Single().Id);
     }
@@ -46,7 +46,7 @@ public sealed class IdentidadesDasBancasDoProcessoTests
     {
         ProcessoSeletivo processo = ProcessoComFaseEEtapa();
         IdentidadeDaBanca[] anteriores = [.. processo.IdentidadesDasBancas];
-        processo.DefinirEtapas([Etapa("INEXISTENTE")]).IsFailure.Should().BeTrue();
+        processo.DefinirEtapas([Etapa("INEXISTENTE")], new([])).IsFailure.Should().BeTrue();
         processo.IdentidadesDasBancas.Should().Equal(anteriores);
         ConferirIdentidades(processo);
     }
@@ -57,8 +57,8 @@ public sealed class IdentidadesDasBancasDoProcessoTests
         ProcessoSeletivo processo = ProcessoComFaseEEtapa();
         Guid[] removidas = [.. processo.IdentidadesDasBancas.Select(static banca => banca.Id)];
         FaseCronograma mantida = Fase("OUTRA", 2);
-        processo.DefinirCronogramaFases([.. processo.CronogramaFases, mantida], []).IsSuccess.Should().BeTrue();
-        processo.DefinirCronogramaFases([mantida], []).IsSuccess.Should().BeTrue();
+        processo.DefinirCronogramaFases([.. processo.CronogramaFases, mantida], [], new([])).IsSuccess.Should().BeTrue();
+        processo.DefinirCronogramaFases([mantida], [], new([])).IsSuccess.Should().BeTrue();
         processo.IdentidadesDasBancas.Should().NotContain(banca => removidas.Contains(banca.Id));
         processo.Etapas.Should().BeEmpty();
         ConferirIdentidades(processo);
@@ -67,8 +67,8 @@ public sealed class IdentidadesDasBancasDoProcessoTests
     private static ProcessoSeletivo ProcessoComFaseEEtapa()
     {
         ProcessoSeletivo processo = ConfiguracaoDeclaradaDeTeste.NovoProcesso();
-        processo.DefinirCronogramaFases([Fase("AVALIACAO", 1)], []).IsSuccess.Should().BeTrue();
-        processo.DefinirEtapas([Etapa("AVALIACAO")]).IsSuccess.Should().BeTrue();
+        processo.DefinirCronogramaFases([Fase("AVALIACAO", 1)], [], new([])).IsSuccess.Should().BeTrue();
+        processo.DefinirEtapas([Etapa("AVALIACAO")], new([])).IsSuccess.Should().BeTrue();
         return processo;
     }
 

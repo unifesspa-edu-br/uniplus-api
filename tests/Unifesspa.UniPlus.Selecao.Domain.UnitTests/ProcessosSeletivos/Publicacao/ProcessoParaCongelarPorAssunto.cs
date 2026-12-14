@@ -38,7 +38,7 @@ internal static class ProcessoParaCongelarPorAssunto
         FormularioDeTeste.TrocarCronograma(processo, Cronograma()).IsSuccess.Should().BeTrue();
         DeclararFormularioDoRecurso(processo);
         processo.DefinirAlgoritmoContagemPrazo(Regra(ConvencaoDeContagemDoPrazo.AvancaDataUtil.Codigo(), 'e')).IsSuccess.Should().BeTrue();
-        Gravar(processo.DefinirEtapas([.. processo.Etapas, EtapaDeCorrecaoIndependenteDeTeste.Criar()]));
+        Gravar(processo.DefinirEtapas([.. processo.Etapas, EtapaDeCorrecaoIndependenteDeTeste.Criar()], new([])));
         ExigirDocumento(processo, Aplicabilidade.Geral, consequencia: null);
 
         return processo;
@@ -66,7 +66,7 @@ internal static class ProcessoParaCongelarPorAssunto
     {
         FaseCronograma regravada = diferenca(FaseReidratadaBuilder.De(processo.CronogramaFases.Single(static f => f.Codigo == CodigoDaFaseDoRecurso))).Montar();
 
-        Gravar(processo.DefinirCronogramaFases([.. processo.CronogramaFases.Select(f => f.Codigo == CodigoDaFaseDoRecurso ? regravada : f)], []));
+        Gravar(processo.DefinirCronogramaFases([.. processo.CronogramaFases.Select(f => f.Codigo == CodigoDaFaseDoRecurso ? regravada : f)], [], new([])));
     }
 
     internal static void ComModalidadeQueSegueACascataSemCascata(ProcessoSeletivo processo)

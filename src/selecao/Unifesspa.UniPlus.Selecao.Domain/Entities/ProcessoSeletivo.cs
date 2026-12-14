@@ -8,6 +8,7 @@ using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Regras.Formularios;
 using Unifesspa.UniPlus.Selecao.Domain.Leiautes;
 using Unifesspa.UniPlus.Selecao.Domain.MotivosDeDecisao;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Bancas;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.CadastroDeReserva;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Classificacao;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Coleta;
@@ -139,7 +140,7 @@ public sealed class ProcessoSeletivo : SoftDeletableEntity
         OpcoesDoDado proposta = new(dadoCodigo, lidas.Adotadas, quantidadeMinimaDeEscolhas, quantidadeMaximaDeEscolhas);
         return Editar(
             () => ConfiguracaoDasOpcoes.Planejar(Declaracao(), proposta, dadoNoCatalogo, leiautes, _opcoesDeclaradas, _limitesDeEscolhas, lidas.Recusadas),
-            AplicarMudanca);
+            mudanca => AplicarMudanca(mudanca));
     }
 
     private readonly List<ConfiguracaoDerivacaoDado> _regrasDerivacao = [];
@@ -215,8 +216,8 @@ public sealed class ProcessoSeletivo : SoftDeletableEntity
 
     public ConfiguracaoDeclarada Declaracao(IReadOnlyList<MotivoDeDecisaoDeclarado> motivos) => new(
         Identidade,
-        new CronogramaDeclarado(Localidade, AlgoritmoContagemPrazo, CronogramaFases),
-        new AvaliacaoDeclarada(Etapas, CriteriosDesempate, Classificacao),
+        CronogramaDeclarado.DasIdentidades(Localidade, AlgoritmoContagemPrazo, CronogramaFases, _identidadesDasBancas),
+        AvaliacaoDeclarada.DasIdentidades(Etapas, CriteriosDesempate, Classificacao, _identidadesDasBancas),
         new VagasDeclaradas([.. _distribuicaoVagas], OpcoesDeCurso, AplicaFada, Fada, Cascata, AtendimentoEspecializado),
         new ExigenciasDeclaradas([.. _documentosExigidos], RegrasDeComprovacao),
         ColetaDeclarada.ComOpcoesDosDados(OpcoesDosDados, Campos, GruposColetados, Formularios, TermosExigidos, [.. _regrasDerivacao], ReferenciaTemporalDados),
@@ -265,7 +266,7 @@ public sealed class ProcessoSeletivo : SoftDeletableEntity
             Situacao = SituacaoDoProcessoSeletivo.Rascunho,
         };
         processo.AdotarDeclaracoesUnicas(configuracao);
-        processo.AplicarMudanca(MudancaDaConfiguracao.Adotando(configuracao));
+        processo.AplicarMudanca(MudancaDaConfiguracao.Adotando(configuracao), configuracao.Cronograma.ConferenciasDasBancas.Com(configuracao.Avaliacao.ConferenciasDasBancas));
 
         return processo;
     }
@@ -287,20 +288,22 @@ public sealed class ProcessoSeletivo : SoftDeletableEntity
         ArgumentNullException.ThrowIfNull(copias);
         Result<PlanoDosItensDoCongelamento> plano = PlanoDosItensDoCongelamento.Planejar(Declaracao(), copias);
         if (plano.IsFailure) return Result.ValidationFailure(plano.Errors);
-        plano.Value!.Aplicar(AplicarMudanca);
-        CopiasVivasDoCronograma.Aplicar(CronogramaFases, Etapas, copias);
+        plano.Value!.Aplicar(mudanca => AplicarMudanca(mudanca));
+        CopiasVivasDoCronograma.Aplicar(CronogramaFases, IdentidadesDasBancas, copias);
         ProtecaoDasExigencias.Planejar(Declaracao(), copias.ProtecaoVigente).Aplicar();
         ProvaPresencial = ProvaPresencial?.ComNomesDoGeo(copias.MunicipiosDoGeo);
         return Result.Success();
     }
     /// <summary>Substitui as etapas pontuadas. O caráter e o peso definem o divisor da média; a <c>Ordem</c> é só apresentação.</summary>
-    public Result DefinirEtapas(IReadOnlyList<EtapaProcesso> etapas)
+    public Result DefinirEtapas(IReadOnlyList<EtapaProcesso> etapas, ConferenciasDasBancasPorChave conferencias)
     {
         ArgumentNullException.ThrowIfNull(etapas);
+        ArgumentNullException.ThrowIfNull(conferencias);
 
         return Editar(
-            () => RegrasDasEtapas.ConferirSubstituicao(Declaracao(), etapas).Com(etapas),
-            novas => AplicarMudanca(new MudancaDaConfiguracao { Etapas = Troca.Substituindo(_etapas, novas) }));
+            () => RegrasDasEtapas.ConferirSubstituicao(Declaracao().ComConferenciasDasBancas(null, conferencias), etapas).Com(etapas),
+            novas => AplicarMudanca(new MudancaDaConfiguracao { Etapas = Troca.Substituindo(_etapas, novas) },
+                conferencias, LugarDaBanca.Etapa));
     }
 
     /// <summary>Define o atendimento especializado, sem deixar de fora um código que uma condição viva ainda cita.</summary>
@@ -409,14 +412,14 @@ public sealed class ProcessoSeletivo : SoftDeletableEntity
         ArgumentNullException.ThrowIfNull(catalogo);
         ArgumentNullException.ThrowIfNull(codigo);
 
-        return Editar(() => RegrasDosFormularios.PlanejarRemocao(Declaracao(), codigo, catalogo), AplicarMudanca);
+        return Editar(() => RegrasDosFormularios.PlanejarRemocao(Declaracao(), codigo, catalogo), mudanca => AplicarMudanca(mudanca));
     }
 
     public Result AplicarModeloDeFormulario(CopiaDeModeloDeFormulario copia)
     {
         ArgumentNullException.ThrowIfNull(copia);
 
-        return Editar(() => AplicacaoDeModeloDeFormulario.Planejar(Declaracao(), copia), Aplicar);
+        return Editar(() => AplicacaoDeModeloDeFormulario.Planejar(Declaracao(), copia), plano => Aplicar(plano));
     }
 
     /// <summary>Substitui os termos exigidos pelo formulário do código.</summary>
@@ -427,7 +430,7 @@ public sealed class ProcessoSeletivo : SoftDeletableEntity
         ArgumentNullException.ThrowIfNull(termos);
         ArgumentNullException.ThrowIfNull(catalogo);
 
-        return Editar(() => RegrasDosFormularios.PlanejarTermos(Declaracao(), codigo, termos, catalogo, posicoes), AplicarMudanca);
+        return Editar(() => RegrasDosFormularios.PlanejarTermos(Declaracao(), codigo, termos, catalogo, posicoes), mudanca => AplicarMudanca(mudanca));
     }
 
     /// <summary>O formulário do código, quando o processo o tem.</summary>
@@ -437,14 +440,16 @@ public sealed class ProcessoSeletivo : SoftDeletableEntity
     /// <summary>Substitui o cronograma. O grafo de precedências é parâmetro: o domínio não consulta a Configuração.</summary>
     public Result DefinirCronogramaFases(
         IReadOnlyList<FaseCronograma> fases,
-        IReadOnlyList<ArestaPrecedencia> precedencias)
+        IReadOnlyList<ArestaPrecedencia> precedencias,
+        ConferenciasDasBancasPorChave conferencias)
     {
         ArgumentNullException.ThrowIfNull(fases);
         ArgumentNullException.ThrowIfNull(precedencias);
+        ArgumentNullException.ThrowIfNull(conferencias);
 
         return Editar(
-            () => RegrasDoCronograma.Planejar(Declaracao(), fases, precedencias),
-            Aplicar);
+            () => RegrasDoCronograma.Planejar(Declaracao().ComConferenciasDasBancas(conferencias, null), fases, precedencias),
+            plano => Aplicar(plano, conferencias, LugarDaBanca.Fase));
     }
 
     /// <summary>Substitui as regras de comprovação, conferindo a fase dos documentos no cronograma.</summary>
@@ -454,7 +459,7 @@ public sealed class ProcessoSeletivo : SoftDeletableEntity
 
         return Editar(
             () => RegrasDasExigencias.Planejar(Declaracao(), regrasSemGrupo),
-            AplicarMudanca);
+            mudanca => AplicarMudanca(mudanca));
     }
 
     /// <summary>
@@ -469,7 +474,7 @@ public sealed class ProcessoSeletivo : SoftDeletableEntity
         ArgumentNullException.ThrowIfNull(codigo);
         ArgumentNullException.ThrowIfNull(dadosColetados);
 
-        return Editar(() => RegrasDaColeta.Planejar(Declaracao(), codigo, dadosColetados, grupos, catalogo, enviadas), AplicarMudanca);
+        return Editar(() => RegrasDaColeta.Planejar(Declaracao(), codigo, dadosColetados, grupos, catalogo, enviadas), mudanca => AplicarMudanca(mudanca));
     }
 
     public Result DefinirRegrasDerivacao(IReadOnlyList<ConfiguracaoDerivacaoDado> regrasDerivacao)
@@ -549,7 +554,7 @@ public sealed class ProcessoSeletivo : SoftDeletableEntity
         return ExecucaoDaEdicao.PlanejarEAplicar(
             Situacao.RecusaDeRetificacaoForaDoPublicado(),
             () => plano.Planejar(Declaracao()),
-            planejado => { Aplicar(planejado); ManifestacaoDeInteresse = plano.Manifestacao ?? ManifestacaoDeInteresse; });
+            planejado => { Aplicar(planejado, plano.Inclusoes?.ConferenciasDasFases.Com(plano.Inclusoes.ConferenciasDasEtapas)); ManifestacaoDeInteresse = plano.Manifestacao ?? ManifestacaoDeInteresse; });
     }
 
     /// <summary>
@@ -566,13 +571,13 @@ public sealed class ProcessoSeletivo : SoftDeletableEntity
     private Result Editar<TPlano>(Func<Result<TPlano>> planejar, Action<TPlano> aplicar) =>
         ExecucaoDaEdicao.PlanejarEAplicar(MutacaoBloqueada(), planejar, aplicar);
 
-    private void Aplicar(IPlanoDaEdicao plano)
+    private void Aplicar(IPlanoDaEdicao plano, ConferenciasDasBancasPorChave? conferencias = null, LugarDaBanca? lugar = null)
     {
         plano.AtualizarPartes();
-        AplicarMudanca(plano.Mudanca);
+        AplicarMudanca(plano.Mudanca, conferencias, lugar);
     }
 
-    private void AplicarMudanca(MudancaDaConfiguracao mudanca)
+    private void AplicarMudanca(MudancaDaConfiguracao mudanca, ConferenciasDasBancasPorChave? conferencias = null, LugarDaBanca? lugar = null)
     {
         Trocar(_etapas, mudanca.Etapas);
         Trocar(_cronogramaFases, mudanca.CronogramaFases);
@@ -581,7 +586,7 @@ public sealed class ProcessoSeletivo : SoftDeletableEntity
         TrocarColeta(mudanca);
         Trocar(_distribuicaoVagas, mudanca.DistribuicaoVagas);
         Trocar(_criteriosDesempate, mudanca.CriteriosDesempate);
-        Trocar(_identidadesDasBancas, PlanoDasIdentidadesDasBancas.Conciliar(_identidadesDasBancas, _cronogramaFases, _etapas));
+        Trocar(_identidadesDasBancas, PlanoDasIdentidadesDasBancas.Conciliar(_identidadesDasBancas, _cronogramaFases, _etapas, (conferencias ?? new([])).Com(new(_identidadesDasBancas.Select(static banca => banca.ComoDeclarada()))), lugar));
     }
 
     private void TrocarColeta(MudancaDaConfiguracao mudanca)

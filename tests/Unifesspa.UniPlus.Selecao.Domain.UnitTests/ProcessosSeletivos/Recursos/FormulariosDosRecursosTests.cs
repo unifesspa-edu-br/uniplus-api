@@ -148,7 +148,7 @@ internal static class ApoioDosFormulariosDosRecursos
             ParametrosDoRecursoDeTeste.Declarados(48m, UnidadePrazo.Horas) with { FormularioCodigo = codigo }, original.ProdutoAncoraId).Value!;
         etapa.DefinirRecursos([recurso]).IsSuccess.Should().BeTrue();
         ProcessoSeletivo processo = ProcessoConformeFactory.Criar();
-        processo.DefinirEtapas([etapa]).IsSuccess.Should().BeTrue();
+        processo.DefinirEtapas([etapa], new([])).IsSuccess.Should().BeTrue();
         return new(configuracao.Identidade, SemRecursoDaFase(configuracao), processo.Declaracao().Avaliacao,
             configuracao.Vagas, configuracao.Exigencias, configuracao.Coleta, configuracao.DivulgacaoETaxa);
     }

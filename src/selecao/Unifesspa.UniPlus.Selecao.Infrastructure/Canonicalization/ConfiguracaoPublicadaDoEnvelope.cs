@@ -21,10 +21,12 @@ internal static class ConfiguracaoPublicadaDoEnvelope
         };
 
     private static CronogramaDeclarado Cronograma(BlocosDoEnvelope blocos) => new(
-        blocos.Publicacao.Localidade!, blocos.Publicacao.AlgoritmoContagemPrazo, blocos.Configuracao.CronogramaFases);
+        blocos.Publicacao.Localidade!, blocos.Publicacao.AlgoritmoContagemPrazo, blocos.Configuracao.CronogramaFases,
+        new(blocos.Configuracao.ConferenciasDasFases));
 
     private static AvaliacaoDeclarada Avaliacao(BlocosDoEnvelope blocos) => new(
-        blocos.Configuracao.Etapas, blocos.Configuracao.Desempate, blocos.Configuracao.Classificacao);
+        blocos.Configuracao.Etapas, blocos.Configuracao.Desempate, blocos.Configuracao.Classificacao,
+        new(blocos.Configuracao.ConferenciasDasEtapas));
 
     private static VagasDeclaradas Vagas(BlocosDoEnvelope blocos) => new(
         blocos.Configuracao.Distribuicao, blocos.Publicacao.OpcoesDeCurso,

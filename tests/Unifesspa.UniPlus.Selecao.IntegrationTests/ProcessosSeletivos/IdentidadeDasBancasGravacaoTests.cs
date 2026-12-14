@@ -28,8 +28,8 @@ public sealed class IdentidadeDasBancasGravacaoTests(ProcessoSeletivoDbFixture f
         Guid id = await new CenarioIdentidadeDasBancas(fixture).GravarAsync();
         await using UniPlusDbContext db = fixture.CreateDbContext();
         ProcessoSeletivo processo = await CenarioIdentidadeDasBancas.CarregarAsync(db, id);
-        processo.DefinirCronogramaFases([CenarioIdentidadeDasBancas.FaseComChave("fase_substituta")], []).IsSuccess.Should().BeTrue();
-        processo.DefinirEtapas([]).IsSuccess.Should().BeTrue();
+        processo.DefinirCronogramaFases([CenarioIdentidadeDasBancas.FaseComChave("fase_substituta")], [], new([])).IsSuccess.Should().BeTrue();
+        processo.DefinirEtapas([], new([])).IsSuccess.Should().BeTrue();
         await db.SaveChangesAsync();
         db.ChangeTracker.Clear();
         (await db.Set<IdentidadeDaBanca>().CountAsync(b => b.ProcessoSeletivoId == id)).Should().Be(0);
@@ -66,5 +66,5 @@ public sealed class IdentidadeDasBancasGravacaoTests(ProcessoSeletivoDbFixture f
     [Fact]
     public async Task ReaplicarEtapas_Iguais_NaoInsereNemRemoveIdentidades() =>
         await new CenarioIdentidadeDasBancas(fixture).ConferirSemAlteracaoDasIdentidadesAsync(
-            "contagem_reaplicacao_bancas", processo => processo.DefinirEtapas([.. processo.Etapas]).IsSuccess.Should().BeTrue());
+            "contagem_reaplicacao_bancas", processo => processo.DefinirEtapas([.. processo.Etapas], new([])).IsSuccess.Should().BeTrue());
 }

@@ -66,7 +66,7 @@ public sealed class GravacaoDiretaComDadoCalculadoTests
             OrigensDoTipoDeFaseDeTeste.Da(Guid.CreateVersion7(), "RESULTADO_FINAL", OrigemDataFase.NaExecucao, false, false, false, false),
             new DecisoesDeCronogramaDaFase(2, null, null, UnidadesDeTeste.Ceps), new PublicacoesDaFase([], null), []).Value!;
         FaseCronograma habilitacao = FaseOrganizadaEmChamadasDeTeste.Criar(3, "HABILITACAO", "chamadas");
-        processo.DefinirCronogramaFases([inscricao, resultado, habilitacao], []).IsSuccess.Should().BeTrue();
+        processo.DefinirCronogramaFases([inscricao, resultado, habilitacao], [], new([])).IsSuccess.Should().BeTrue();
         FormularioDeTeste.GarantirFormulario(processo, PapelDoFormularioDeTeste.Inscricao);
         return (processo, habilitacao);
     }

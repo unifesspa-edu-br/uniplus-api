@@ -44,7 +44,7 @@ public sealed class CausasDasEtapasNoEnvelopeTests
     [Fact]
     public void LerEtapas_TipoDeDecisaoDesconhecido_RecusaNaLeituraDaLista()
     {
-        JsonObject documentoOriginal = new() { ["etapas"] = SerializacaoDasEtapas.SerializarEtapas(ProcessoComEtapaBuilder.Criar()) };
+        JsonObject documentoOriginal = new() { ["etapas"] = ApoioDasIdentidadesDasBancasNoEnvelope.SerializarEtapas(ProcessoComEtapaBuilder.Criar()) };
         byte[] bytes = PerfilCanonicoV1.Instancia.Serializar(documentoOriginal);
         JsonObject documento = JsonNode.Parse(bytes)!.AsObject();
         documento["etapas"]![0]!["tiposDeDecisao"] = new JsonArray("VALOR_FICTICIO_X");

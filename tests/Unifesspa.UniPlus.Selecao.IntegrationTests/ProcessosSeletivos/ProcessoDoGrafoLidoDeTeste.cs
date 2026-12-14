@@ -33,8 +33,8 @@ internal static class ProcessoDoGrafoLidoDeTeste
 
     private static void DefinirCronogramaEOferta(ProcessoSeletivo processo, ConfiguracaoPublicada grafo)
     {
-        Aceita(processo.DefinirCronogramaFases(grafo.Cronograma.CronogramaFases, []));
-        Aceita(processo.DefinirEtapas(grafo.Avaliacao.Etapas));
+        Aceita(processo.DefinirCronogramaFases(grafo.Cronograma.CronogramaFases, [], new([])));
+        Aceita(processo.DefinirEtapas(grafo.Avaliacao.Etapas, new([])));
         Aceita(processo.DefinirAtendimentoEspecializado(grafo.Vagas.AtendimentoEspecializado!));
         Aceita(processo.DefinirDistribuicaoVagas(grafo.Vagas.DistribuicaoVagas, DadosDeModalidadeDeTeste.DoCatalogo));
         if (grafo.Vagas.OpcoesDeCurso.Numero is not null)

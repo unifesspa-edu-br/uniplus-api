@@ -15,6 +15,7 @@ using Unifesspa.UniPlus.Regras.Services;
 using Unifesspa.UniPlus.Regras.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Bancas;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Ordenacao;
 using Unifesspa.UniPlus.Selecao.Domain.Services;
@@ -25,21 +26,21 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 /// </summary>
 internal static class SerializacaoDoCronograma
 {
-    internal static JsonObject SerializarCronogramaFases(ProcessoSeletivo processo)
+    internal static JsonObject SerializarCronogramaFases(ProcessoSeletivo processo, ConferenciasDasBancasPorChave conferencias)
     {
         OrigemCandidatos origem = processo.Identidade.Conferida().OrigemCandidatos;
-        JsonObject objeto = new() { ["origemCandidatos"] = origem.Codigo(), ["fases"] = SerializarFasesCronograma(processo) };
+        JsonObject objeto = new() { ["origemCandidatos"] = origem.Codigo(), ["fases"] = SerializarFasesCronograma(processo, conferencias) };
         ContextoDosRotulos.Acrescentar(objeto, "origemCandidatos", origem);
         return objeto;
     }
 
-    private static JsonArray SerializarFasesCronograma(ProcessoSeletivo processo) =>
+    private static JsonArray SerializarFasesCronograma(ProcessoSeletivo processo, ConferenciasDasBancasPorChave conferencias) =>
         new([.. processo.CronogramaFases
-            .Select(static fase => (JsonNode)SerializarFase(fase))]);
+            .Select(fase => (JsonNode)SerializarFase(fase, conferencias))]);
 
-    internal static JsonObject SerializarFase(FaseCronograma fase)
+    internal static JsonObject SerializarFase(FaseCronograma fase, ConferenciasDasBancasPorChave conferencias)
     {
-        JsonObject item = new() { ["id"] = fase.Id, ["chave"] = fase.Chave.Valor, ["bancasRequeridas"] = SerializarBancasRequeridas(fase) };
+        JsonObject item = new() { ["id"] = fase.Id, ["chave"] = fase.Chave.Valor, ["bancasRequeridas"] = SerializarBancasRequeridas(fase, conferencias) };
         AcrescentarOrigemDoTipoDeFase(item, fase);
         AcrescentarDecisoesDeCronograma(item, fase);
         AcrescentarPublicacoes(item, fase);
@@ -110,15 +111,15 @@ internal static class SerializacaoDoCronograma
         return objeto;
     }
 
-    private static JsonArray SerializarBancasRequeridas(FaseCronograma fase)
+    private static JsonArray SerializarBancasRequeridas(FaseCronograma fase, ConferenciasDasBancasPorChave conferencias)
     {
         IOrderedEnumerable<(BancaRequerida Banca, JsonObject Item)> ordenadas = OrdemDaConfiguracao
-            .BancasDaFase(fase.BancasRequeridas.Select(static b => (Banca: b, Item: SerializarBancaRequerida(b))), static par => par.Banca);
+            .BancasDaFase(fase.BancasRequeridas.Select(banca => (Banca: banca, Item: SerializarBancaRequerida(banca, conferencias.Buscar(banca.Chave) ?? throw new InvalidOperationException("Conferência da banca ausente.")))), static par => par.Banca);
 
         return new JsonArray([.. ordenadas.Select(static par => (JsonNode)par.Item)]);
     }
 
-    private static JsonObject SerializarBancaRequerida(BancaRequerida banca)
+    private static JsonObject SerializarBancaRequerida(BancaRequerida banca, ConferenciaDaBancaDeclarada conferencia)
     {
         JsonObject item = new()
         {
@@ -130,7 +131,7 @@ internal static class SerializacaoDoCronograma
         };
         item["consequenciaDaAusencia"] = banca.ConsequenciaDaAusencia?.Codigo();
         ContextoDosRotulos.Acrescentar(item, "consequenciaDaAusencia", banca.ConsequenciaDaAusencia);
-        DeclaracoesOpcionaisDaBancaNoEnvelope.Escrever(item, banca);
+        DeclaracoesOpcionaisDaBancaNoEnvelope.Escrever(item, banca, conferencia);
         TipoDeBancaNoEnvelope.Serializar(item, banca.Tipo);
 
         return item;

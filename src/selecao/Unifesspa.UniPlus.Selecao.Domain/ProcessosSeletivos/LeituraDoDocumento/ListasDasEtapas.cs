@@ -40,7 +40,7 @@ internal static class ListasDasEtapas
         new[]
         {
             Lista(etapa, EtapaDeclarada.ListaDosProdutos, itens.Produtos, OrdemDaConfiguracao.ProdutosDaEtapa),
-            Lista(etapa, EtapaDeclarada.ListaDasBancas, itens.Bancas, OrdemDaConfiguracao.BancasDaEtapa),
+            Lista(etapa, EtapaDeclarada.ListaDasBancas, [.. itens.Bancas.Select(static banca => (banca.Item, banca.PosicaoNoDocumento))], OrdemDaConfiguracao.BancasDaEtapa),
             Lista(etapa, EtapaDeclarada.ListaDosRecursos, [.. itens.Recursos.Select(static recurso => (recurso.Recurso, recurso.PosicaoNoDocumento))], OrdemDosRecursos(adotada)),
         }.Concat(Procedimentos(etapa, adotada, itens.Recursos)).OfType<OrigemNoDocumento>();
 

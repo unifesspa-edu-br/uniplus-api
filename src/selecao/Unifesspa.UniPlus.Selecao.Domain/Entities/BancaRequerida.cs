@@ -60,41 +60,12 @@ public sealed class BancaRequerida : EntityBase, IBancaDoLugar<BancaRequerida>
     /// </summary>
     public IReadOnlyCollection<CategoriaJulgada> CandidatosAtendidos => _candidatosAtendidos.AsReadOnly();
 
-    /// <summary>Se a banca declarou as modalidades da convocação que atende; sem a declaração, atende o público inteiro.</summary>
-    public bool FiltroDeModalidadesDeclarado { get; private set; }
-
-    private readonly ListaDeModalidadesDaBanca _modalidadesDaConvocacao = [];
-
-    /// <summary>As modalidades da convocação que a banca atende, quando declaradas; declarado e vazio, nenhuma.</summary>
-    public IReadOnlyCollection<ModalidadeDaConvocacaoCopiada> ModalidadesDaConvocacao => new System.Collections.ObjectModel.ReadOnlyCollection<ModalidadeDaConvocacaoCopiada>(_modalidadesDaConvocacao);
-
-    internal FiltroDeModalidades Filtro => FiltroDeModalidades.De(FiltroDeModalidadesDeclarado, _modalidadesDaConvocacao);
-
-    private readonly ListaDeItensDeConferenciaDaBanca _itensDeConferencia = [];
-
-    /// <summary>Os itens que a banca de conferência verifica, na ordem declarada.</summary>
-    public IReadOnlyCollection<ItemDeConferencia> ItensDeConferencia => new System.Collections.ObjectModel.ReadOnlyCollection<ItemDeConferencia>(_itensDeConferencia);
-
     /// <summary>Restaura as declarações opcionais guardadas para a banca.</summary>
     public void RestaurarDeclaracoes(DeclaracoesOpcionaisDaBanca declaracoes)
     {
         ArgumentNullException.ThrowIfNull(declaracoes);
         DeclararDistribuicaoDosCadastros(declaracoes.Distribuicao);
         DeclararSessaoELiberacao(declaracoes.SessaoELiberacao.Sessao, declaracoes.SessaoELiberacao.Liberacao);
-        if (declaracoes.Modalidades is { } modalidades)
-        {
-            DeclararModalidades(modalidades);
-        }
-
-        DeclararItensDeConferencia(declaracoes.Itens);
-    }
-
-    /// <summary>Declara os itens de conferência da banca, substituindo os que ela já tem; o item de mesma chave continua sendo a mesma linha.</summary>
-    public void DeclararItensDeConferencia(IReadOnlyList<ItemDeConferencia> itens)
-    {
-        ArgumentNullException.ThrowIfNull(itens);
-
-        _itensDeConferencia.Reconciliar(itens);
     }
 
     /// <summary>Consequência própria da ausência do candidato, quando declarada.</summary>
@@ -183,21 +154,6 @@ public sealed class BancaRequerida : EntityBase, IBancaDoLugar<BancaRequerida>
 
     void IBancaDoLugar<BancaRequerida>.PosicionarNoTipo(int posicaoNoTipo) => PosicaoNoTipo = posicaoNoTipo;
 
-    /// <summary>Declara as modalidades da convocação que a banca atende; lista vazia declara nenhuma. Sem esta chamada, a banca atende todas.</summary>
-    public void DeclararModalidades(IReadOnlyList<ModalidadeDaConvocacaoCopiada> modalidades)
-    {
-        ArgumentNullException.ThrowIfNull(modalidades);
-
-        FiltroDeModalidadesDeclarado = true;
-        _modalidadesDaConvocacao.Reconciliar(modalidades);
-    }
-
-    internal void RecopiarModalidades(IReadOnlyDictionary<string, ModalidadeDaConvocacaoCopiada> vivas)
-    {
-        _modalidadesDaConvocacao.RecopiarOrigens(vivas);
-        _itensDeConferencia.RecopiarModalidades(vivas);
-    }
-
     public Result DeclararDistribuicaoDosCadastros(decimal? limite, string? forma, string banca)
     {
         Result<DistribuicaoDosCadastrosDaBanca> resultado = DistribuicaoDosCadastrosDaBanca.Criar(limite, forma, banca);
@@ -226,9 +182,6 @@ public sealed class BancaRequerida : EntityBase, IBancaDoLugar<BancaRequerida>
         Sessao = declarada.Sessao;
         Liberacao = declarada.Liberacao;
         PosicaoNoTipo = declarada.PosicaoNoTipo;
-        FiltroDeModalidadesDeclarado = declarada.FiltroDeModalidadesDeclarado;
-        _modalidadesDaConvocacao.Reconciliar(declarada._modalidadesDaConvocacao);
-        _itensDeConferencia.Reconciliar([.. declarada._itensDeConferencia]);
         ReconciliarCandidatosAtendidos(declarada._candidatosAtendidos);
     }
 

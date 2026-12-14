@@ -63,7 +63,7 @@ public sealed class RegraDeComprovacaoPersistenciaTests : IClassFixture<Processo
     {
         ProcessoSeletivo processo = ProcessoSeletivo.Criar("Processo com grupos de regras", TiposDeProcessoDeTeste.Sisu, OrigemCandidatos.ImportacaoExterna, Guid.NewGuid(), Unifesspa.UniPlus.Selecao.Domain.ValueObjects.UnidadeAdministradoraSnapshot.Criar("CEPS", "CEPS", "ceps", "Centro de Processos Seletivos", "ADMINISTRATIVA").Value!, LocalidadeRegente.Criar("1504208", "Marabá", "PA").Value!, IdentificadoresDeTeste.Novo());
         FaseCronograma fase = FaseDeInscricao();
-        processo.DefinirCronogramaFases([fase], []).IsSuccess.Should().BeTrue();
+        processo.DefinirCronogramaFases([fase], [], new([])).IsSuccess.Should().BeTrue();
 
         Result definirResult = processo.DefinirDocumentosExigidosNosFormulariosMinimos([RegraSemGrupoComQuantidadeMinimaETodosOsItens(fase.Id)]);
         definirResult.IsSuccess.Should().BeTrue(definirResult.Error?.Message);
@@ -119,7 +119,7 @@ public sealed class RegraDeComprovacaoPersistenciaTests : IClassFixture<Processo
     {
         ProcessoSeletivo processo = ProcessoSeletivo.Criar("Processo com substituição de regras", TiposDeProcessoDeTeste.Sisu, OrigemCandidatos.ImportacaoExterna, Guid.NewGuid(), Unifesspa.UniPlus.Selecao.Domain.ValueObjects.UnidadeAdministradoraSnapshot.Criar("CEPS", "CEPS", "ceps", "Centro de Processos Seletivos", "ADMINISTRATIVA").Value!, LocalidadeRegente.Criar("1504208", "Marabá", "PA").Value!, IdentificadoresDeTeste.Novo());
         FaseCronograma fase = FaseDeInscricao();
-        processo.DefinirCronogramaFases([fase], []).IsSuccess.Should().BeTrue();
+        processo.DefinirCronogramaFases([fase], [], new([])).IsSuccess.Should().BeTrue();
 
         await using UniPlusDbContext context = _fixture.CreateDbContext();
         ProcessoSeletivoRepository repository = ProcessoSeletivoRepositoryDeTeste.Criar(context);

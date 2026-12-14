@@ -27,28 +27,25 @@ public sealed class LeituraDasModalidadesDasBancasTests
     [Fact(DisplayName = "O campo ausente não declara modalidades")]
     public void Ausente_NaoDeclara()
     {
-        BancaRequerida banca = Ler(null).Cronograma.CronogramaFases.Single().BancasRequeridas.Single();
+        ConferenciaDaBancaDeclarada banca = Ler(null).Cronograma.ConferenciasDasBancas.Da(ChaveLocal.Criar("banca_0").Value);
 
-        banca.FiltroDeModalidadesDeclarado.Should().BeFalse();
-        banca.ModalidadesDaConvocacao.Should().BeEmpty();
+        banca.Modalidades.Should().BeNull();
     }
 
     [Fact(DisplayName = "A lista lida declara essas modalidades")]
     public void Lista_Declara()
     {
-        BancaRequerida banca = Ler(["AC_PCD", "AC"]).Cronograma.CronogramaFases.Single().BancasRequeridas.Single();
+        ConferenciaDaBancaDeclarada banca = Ler(["AC_PCD", "AC"]).Cronograma.ConferenciasDasBancas.Da(ChaveLocal.Criar("banca_0").Value);
 
-        banca.FiltroDeModalidadesDeclarado.Should().BeTrue();
-        banca.ModalidadesDaConvocacao.Select(static m => m.Codigo).Should().BeEquivalentTo("AC", "AC_PCD");
+        banca.Modalidades!.Select(static m => m.Codigo).Should().BeEquivalentTo("AC", "AC_PCD");
     }
 
     [Fact(DisplayName = "A lista vazia declara nenhuma modalidade, diferente de ausente")]
     public void Vazia_DeclaraNenhuma()
     {
-        BancaRequerida banca = Ler([]).Cronograma.CronogramaFases.Single().BancasRequeridas.Single();
+        ConferenciaDaBancaDeclarada banca = Ler([]).Cronograma.ConferenciasDasBancas.Da(ChaveLocal.Criar("banca_0").Value);
 
-        banca.FiltroDeModalidadesDeclarado.Should().BeTrue();
-        banca.ModalidadesDaConvocacao.Should().BeEmpty();
+        banca.Modalidades!.Should().BeEmpty();
     }
 
     [Fact(DisplayName = "Código desconhecido e repetido deixam a banca de fora e acumulam na ordem do documento")]

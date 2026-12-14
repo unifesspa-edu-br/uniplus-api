@@ -54,7 +54,7 @@ public sealed class PutDaCorrecaoEndpointTests(CascadingFixture fixture)
     {
         ProcessoSeletivo processo = ProcessoComFormulariosObrigatorios(nameof(Put_EnviadaComCorrecaoDeArquivo_RecusaEPreservaRetirada), ("COMPLEMENTO_DA_INSCRICAO", Campo));
         FaseCronograma fase = FaseComplementar();
-        processo.DefinirCronogramaFases([.. processo.CronogramaFases, fase], []).IsSuccess.Should().BeTrue();
+        processo.DefinirCronogramaFases([.. processo.CronogramaFases, fase], [], new([])).IsSuccess.Should().BeTrue();
         processo.DefinirFormularioSemConjuntoBasico("COMPLEMENTO_DA_INSCRICAO", fase.Id, obrigatorio: true);
         processo.FormularioDoCodigo("INSCRICAO")!.DeclararPrazoDeEnvio(new JanelaDeTempo(null, new DateTimeOffset(2026, 1, 31, 0, 0, 0, TimeSpan.Zero)));
         return processo;

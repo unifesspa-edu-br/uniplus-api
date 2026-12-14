@@ -50,8 +50,8 @@ public sealed class EnvelopeLidoOrdemEIdentidadeTests
         IdentidadeDoProcessoConferida identidade = processo.Identidade.Conferida();
         ProcessoSeletivo candidato = ProcessoSeletivo.Criar(identidade.Nome, identidade.TipoProcesso, identidade.OrigemCandidatos,
             processo.UnidadeAdministradoraOrigemId, identidade.UnidadeAdministradora, processo.Localidade!, identidade.IdentificadorLegivel);
-        candidato.DefinirCronogramaFases(resultado.Value!.Configuracao.Cronograma.CronogramaFases, []).IsSuccess.Should().BeTrue();
-        candidato.DefinirEtapas(resultado.Value.Configuracao.Avaliacao.Etapas).IsSuccess.Should().BeTrue();
+        candidato.DefinirCronogramaFases(resultado.Value!.Configuracao.Cronograma.CronogramaFases, [], new([])).IsSuccess.Should().BeTrue();
+        candidato.DefinirEtapas(resultado.Value.Configuracao.Avaliacao.Etapas, new([])).IsSuccess.Should().BeTrue();
         Result recusa = candidato.DefinirCriteriosDesempate(resultado.Value.Configuracao.Avaliacao.CriteriosDesempate);
         recusa.IsFailure.Should().BeTrue();
         recusa.Error!.Code.Should().Be("ProcessoSeletivo.EtapaRefDesempateInexistente");

@@ -51,7 +51,7 @@ public sealed class IdentidadeDasBancasEdicaoTests(ProcessoSeletivoDbFixture fix
         if (fase)
         {
             Guid daFase = processo.CronogramaFases.Single().BancasRequeridas.Single().Id;
-            processo.DefinirCronogramaFases([CenarioIdentidadeDasBancas.Fase()], []).IsSuccess.Should().BeTrue();
+            processo.DefinirCronogramaFases([CenarioIdentidadeDasBancas.Fase()], [], new([])).IsSuccess.Should().BeTrue();
             return daFase;
         }
 
@@ -67,7 +67,7 @@ public sealed class IdentidadeDasBancasEdicaoTests(ProcessoSeletivoDbFixture fix
         await using UniPlusDbContext db = fixture.CreateDbContext();
         ProcessoSeletivo processo = await CenarioIdentidadeDasBancas.CarregarAsync(db, id);
         Guid antiga = processo.CronogramaFases.Single().BancasRequeridas.Single().Id;
-        processo.DefinirCronogramaFases([CenarioIdentidadeDasBancas.Fase()], []).IsSuccess.Should().BeTrue();
+        processo.DefinirCronogramaFases([CenarioIdentidadeDasBancas.Fase()], [], new([])).IsSuccess.Should().BeTrue();
         CenarioIdentidadeDasBancas.SubstituirBancasDaEtapa(processo, CenarioIdentidadeDasBancas.Banca("banca_fase"));
         await db.SaveChangesAsync();
         db.ChangeTracker.Clear();

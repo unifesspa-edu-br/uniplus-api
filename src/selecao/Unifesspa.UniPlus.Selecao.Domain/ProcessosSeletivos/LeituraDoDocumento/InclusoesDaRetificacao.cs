@@ -1,6 +1,7 @@
 namespace Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.LeituraDoDocumento;
 
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Bancas;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Cronograma;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.FasesEEtapas;
@@ -13,6 +14,14 @@ public sealed record InclusoesLidas(
 {
     public BancasIncluidasLidas? BancasIncluidas { get; init; }
 
+    internal ConferenciasDasBancasPorChave ConferenciasDasFasesLidas { get; init; } = new([]);
+
+    internal ConferenciasDasBancasPorChave ConferenciasDasEtapasLidas { get; init; } = new([]);
+
+    internal ConferenciasDasBancasPorChave ConferenciasDasFases => BancasIncluidas is null ? ConferenciasDasFasesLidas : ConferenciasDasFasesLidas.Com(BancasIncluidas.ConferenciasDasFases);
+
+    internal ConferenciasDasBancasPorChave ConferenciasDasEtapas => BancasIncluidas is null ? ConferenciasDasEtapasLidas : ConferenciasDasEtapasLidas.Com(BancasIncluidas.ConferenciasDasEtapas);
+
     public IReadOnlyList<MotivoEscolhidoComOrigem> Motivos { get; init; } = [];
 
     public IReadOnlyList<int> PosicoesDosMotivosAdotados { get; init; } = [];
@@ -23,6 +32,8 @@ public sealed record InclusoesLidas(
         new([.. fases.Fases.Skip(fasesQueOProcessoJaTem)], etapas.Etapas,
             OrigemNoDocumento.Reunir([fases.Origem, .. etapas.Origens, OrigemNoDocumento.SoComPartesRecusadas(motivos.Origem.PartesRecusadas)]))
         {
+            ConferenciasDasFasesLidas = fases.ConferenciasDasBancas,
+            ConferenciasDasEtapasLidas = etapas.ConferenciasDasBancas,
             Motivos = motivos.Escolhidos,
             PosicoesDosMotivosAdotados = [.. Enumerable.Range(0, motivos.Escolhidos.Count)
                 .Select(i => motivos.Origem.PosicaoDeOrigem(LeituraDosMotivosDoDocumento.Lista, i))],

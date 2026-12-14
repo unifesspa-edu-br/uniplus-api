@@ -216,7 +216,7 @@ public sealed class SalvarCorrecaoFormaTests
     private static void AcrescentarFormularioPosterior(ProcessoSeletivo processo)
     {
         FaseCronograma fase = FasePosterior();
-        processo.DefinirCronogramaFases([.. processo.CronogramaFases, fase], []).IsSuccess.Should().BeTrue();
+        processo.DefinirCronogramaFases([.. processo.CronogramaFases, fase], [], new([])).IsSuccess.Should().BeTrue();
         CodigoDoFormulario codigo = CodigoDoFormulario.Criar("DOCUMENTOS_POSTERIORES").Value!;
         processo.DefinirFormulario(new FormularioDeclarado(codigo, fase.Id, false), null, FormularioDeTeste.Paginas(PapelDoFormularioDeTeste.Inscricao), itensDaCriacao: null, new(null, null), Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Dados.CatalogoDosDadosCitados.Vazio).IsSuccess.Should().BeTrue();
         DadoColetado item = DadoColetadoDeTeste.Coletando("OUTRO", 0).ComRotulo("Outro").DeTexto("LIVRE").NaSecao(FormularioDeTeste.Secao).Construir();

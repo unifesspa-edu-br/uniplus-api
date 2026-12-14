@@ -46,7 +46,7 @@ public sealed class RegraDeComprovacaoPersistenciaDaDistincaoTests(ProcessoSelet
             UnidadeAdministradoraSnapshot.Criar("CEPS", "CEPS", "ceps", "Centro de Processos Seletivos", "ADMINISTRATIVA").Value!,
             LocalidadeRegente.Criar("1504208", "Marabá", "PA").Value!, IdentificadoresDeTeste.Novo());
         FaseCronograma fase = Fase();
-        processo.DefinirCronogramaFases([fase], []).IsSuccess.Should().BeTrue();
+        processo.DefinirCronogramaFases([fase], [], new([])).IsSuccess.Should().BeTrue();
         DateOnly? referencia = criterio is CriterioDeDistincaoDasApresentacoes.CompetenciaMensal or CriterioDeDistincaoDasApresentacoes.ExercicioAnual ? new(2026, 2, 1) : null;
         string[]? ocorrencias = criterio == CriterioDeDistincaoDasApresentacoes.Ocorrencia ? ["a", "b"] : null;
         RegraDeComprovacao regraDeDocumento = RegraDeComprovacao.CriarRegraDeDocumento(Documento(fase.Id), 0, 2, criterio, referencia, ocorrencias).Value!;

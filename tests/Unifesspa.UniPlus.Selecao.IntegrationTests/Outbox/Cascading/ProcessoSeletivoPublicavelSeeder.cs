@@ -239,7 +239,7 @@ internal static partial class ProcessoSeletivoPublicavelSeeder
 
     private static void DefinirCronograma(ProcessoSeletivo processo, OpcoesDoProcessoSeletivoPublicavel opcoes, Dictionary<string, ReferenciaRegra> regras)
     {
-        Result cronogramaResult = processo.DefinirCronogramaFases(FasesDoCronograma(opcoes, regras), []);
+        Result cronogramaResult = processo.DefinirCronogramaFases(FasesDoCronograma(opcoes, regras), [], new([]));
         DefinirEtapas(processo, opcoes);
         cronogramaResult.IsSuccess.Should().BeTrue(cronogramaResult.Error?.Message);
         FormularioDeTeste.GarantirFormularioDeInscricaoPropria(processo, !opcoes.SemDadosBasicosNoFormularioDeInscricao);
@@ -256,7 +256,7 @@ internal static partial class ProcessoSeletivoPublicavelSeeder
                 new IdentificacaoDaEtapa(Nome: "Prova Objetiva", Carater: CaraterEtapa.Classificatoria, TipoEtapa: TipoEtapaSnapshot.Criar(Guid.CreateVersion7(), "PROVA_OBJETIVA", "Prova Objetiva", admitePontuacao: true, admiteEliminacao: true, notaDeOrigemNoEnem: false, exigeCorrecaoIndependente: false).Value!, Ordem: 1, FaseCodigo: "RESULTADO_FINAL"),
                 new DeclaracaoDaAvaliacaoDaEtapa(Peso: 1m, NotaMinima: null, NotaMaxima: 10m, PassoDoLancamento: null, FormaDeAvaliacao: FormaDeAvaliacao.Objetiva, RegraConsolidacao: null, EscalaDeAtendimento: null)).Value!,
             .. opcoes.EtapasAdicionais,
-        ]);
+        ], new([]));
         etapasResult.IsSuccess.Should().BeTrue(etapasResult.Error?.Message);
     }
 

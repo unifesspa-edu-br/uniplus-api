@@ -98,7 +98,7 @@ internal static class ProcessoDoEnemPublicadoDeTeste
             new DeclaracaoDaAvaliacaoDaEtapa(Peso: 1m, NotaMinima: null, NotaMaxima: null, PassoDoLancamento: null, FormaDeAvaliacao: null, RegraConsolidacao: null, EscalaDeAtendimento: null)).Value!;
         DefinirClassificacao(processo, regras);
 
-        Exigir(processo.DefinirEtapas([etapa]));
+        Exigir(processo.DefinirEtapas([etapa], new([])));
 
         DefinirDistribuicao(processo, ofertaTecnologica, ofertaHumanistica, regras);
 

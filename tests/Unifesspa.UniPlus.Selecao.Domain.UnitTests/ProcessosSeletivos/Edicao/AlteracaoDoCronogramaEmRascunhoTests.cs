@@ -17,9 +17,9 @@ public sealed class AlteracaoDoCronogramaEmRascunhoTests
         ProcessoSeletivo processo = ProcessoConformeFactory.Criar();
         FaseCronograma mantida = processo.CronogramaFases.Single();
         FaseCronograma removida = Fase(2, "CLASSIFICACAO");
-        processo.DefinirCronogramaFases([mantida, removida], []).IsSuccess.Should().BeTrue();
+        processo.DefinirCronogramaFases([mantida, removida], [], new([])).IsSuccess.Should().BeTrue();
 
-        Result resultado = processo.DefinirCronogramaFases([mantida], []);
+        Result resultado = processo.DefinirCronogramaFases([mantida], [], new([]));
 
         resultado.IsSuccess.Should().BeTrue(resultado.Error?.Message);
         processo.CronogramaFases.Should().ContainSingle().Which.Codigo.Should().Be(mantida.Codigo);
@@ -33,7 +33,7 @@ public sealed class AlteracaoDoCronogramaEmRascunhoTests
         original.UnidadeResponsavel!.OrigemId.Should().Be(UnidadesDeTeste.Ceps.OrigemId);
         FaseCronograma trocada = ComUnidade(original, UnidadesDeTeste.Cga);
 
-        Result resultado = processo.DefinirCronogramaFases([trocada], []);
+        Result resultado = processo.DefinirCronogramaFases([trocada], [], new([]));
 
         resultado.IsSuccess.Should().BeTrue(resultado.Error?.Message);
         processo.CronogramaFases.Should().ContainSingle().Which.UnidadeResponsavel!.OrigemId.Should().Be(UnidadesDeTeste.Cga.OrigemId);

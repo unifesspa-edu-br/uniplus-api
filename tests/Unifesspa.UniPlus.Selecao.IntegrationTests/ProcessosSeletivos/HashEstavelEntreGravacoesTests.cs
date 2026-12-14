@@ -59,12 +59,12 @@ public sealed class HashEstavelEntreGravacoesTests
         ProcessoSeletivo processo = ProcessoComEtapaCompleta();
         byte[] comCeps = Canonicalizar(processo);
 
-        processo.DefinirCronogramaFases([FaseDoCertame(UnidadesDeTeste.Ceps)], [])
+        processo.DefinirCronogramaFases([FaseDoCertame(UnidadesDeTeste.Ceps)], [], new([]))
             .IsSuccess.Should().BeTrue();
         Canonicalizar(processo).Should().Equal(comCeps,
             "regravar a fase com a mesma unidade não muda o documento");
 
-        processo.DefinirCronogramaFases([FaseDoCertame(UnidadesDeTeste.Cga)], [])
+        processo.DefinirCronogramaFases([FaseDoCertame(UnidadesDeTeste.Cga)], [], new([]))
             .IsSuccess.Should().BeTrue();
         byte[] comCga = Canonicalizar(processo);
 
@@ -194,12 +194,12 @@ public sealed class HashEstavelEntreGravacoesTests
 
     private static void DefinirCronogramaEEtapas(ProcessoSeletivo processo)
     {
-        processo.DefinirCronogramaFases([FaseDoCertame(UnidadesDeTeste.Ceps)], []).IsSuccess.Should().BeTrue();
+        processo.DefinirCronogramaFases([FaseDoCertame(UnidadesDeTeste.Ceps)], [], new([])).IsSuccess.Should().BeTrue();
         processo.DefinirEtapas([
             EtapaProcesso.Criar(Unifesspa.UniPlus.Selecao.Domain.ValueObjects.ChaveLocal.Criar("etapa").Value!,
                 new IdentificacaoDaEtapa(Nome: "Prova Objetiva", Carater: CaraterEtapa.Classificatoria, TipoEtapa: TipoEtapaSnapshot.Criar(TipoEtapaOrigem, "PROVA_OBJETIVA", "Prova Objetiva", admitePontuacao: true, admiteEliminacao: true, notaDeOrigemNoEnem: false, exigeCorrecaoIndependente: false).Value!, Ordem: 1, FaseCodigo: "RESULTADO_FINAL"),
                 new DeclaracaoDaAvaliacaoDaEtapa(Peso: 1m, NotaMinima: null, NotaMaxima: null, PassoDoLancamento: null, FormaDeAvaliacao: null, RegraConsolidacao: null, EscalaDeAtendimento: null)).Value!,
-        ]).IsSuccess.Should().BeTrue();
+        ], new([])).IsSuccess.Should().BeTrue();
     }
 
 

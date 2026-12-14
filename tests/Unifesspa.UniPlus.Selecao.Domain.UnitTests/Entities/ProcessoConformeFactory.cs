@@ -154,8 +154,8 @@ internal static class ProcessoConformeFactory
     private static void DefinirFaseEtapaEAtendimento(ProcessoSeletivo processo, FaseCronograma? fase)
     {
         FaseCronograma faseDoProcesso = fase ?? FaseConforme();
-        processo.DefinirCronogramaFases([faseDoProcesso], []).IsSuccess.Should().BeTrue();
-        processo.DefinirEtapas([EtapaDaProvaObjetiva(faseDoProcesso.Codigo)]).IsSuccess.Should().BeTrue();
+        processo.DefinirCronogramaFases([faseDoProcesso], [], new([])).IsSuccess.Should().BeTrue();
+        processo.DefinirEtapas([EtapaDaProvaObjetiva(faseDoProcesso.Codigo)], new([])).IsSuccess.Should().BeTrue();
 
         processo.DefinirAtendimentoEspecializado(
             AtendimentoEspecializado.Criar([], [], []).Value!).IsSuccess.Should().BeTrue();

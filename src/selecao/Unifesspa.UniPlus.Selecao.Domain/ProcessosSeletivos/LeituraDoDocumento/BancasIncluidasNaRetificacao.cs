@@ -2,15 +2,21 @@ namespace Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.LeituraDoDocumento
 
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Bancas;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.FasesEEtapas;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Retificacao;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 /// <summary>Bancas incluídas por chave da fase ou da etapa, com suas posições e recusas no documento.</summary>
 public sealed record BancasIncluidasLidas(
-    IReadOnlyDictionary<string, IReadOnlyList<(BancaRequerida Item, int PosicaoNoDocumento)>> DasFases,
-    IReadOnlyDictionary<string, IReadOnlyList<(BancaDaEtapa Item, int PosicaoNoDocumento)>> DasEtapas,
-    OrigemNoDocumento Origem);
+    IReadOnlyDictionary<string, IReadOnlyList<(BancaRequerida Item, int PosicaoNoDocumento, ConferenciaDaBancaDeclarada Conferencia)>> DasFases,
+    IReadOnlyDictionary<string, IReadOnlyList<(BancaDaEtapa Item, int PosicaoNoDocumento, ConferenciaDaBancaDeclarada Conferencia)>> DasEtapas,
+    OrigemNoDocumento Origem)
+{
+    internal ConferenciasDasBancasPorChave ConferenciasDasFases => new(DasFases.Values.SelectMany(static bancas => bancas.Select(static banca => banca.Conferencia)));
+
+    internal ConferenciasDasBancasPorChave ConferenciasDasEtapas => new(DasEtapas.Values.SelectMany(static bancas => bancas.Select(static banca => banca.Conferencia)));
+}
 
 /// <summary>Lê as bancas acrescentadas a fases e etapas que já pertencem ao processo.</summary>
 public static class BancasIncluidasNaRetificacao
@@ -21,8 +27,8 @@ public static class BancasIncluidasNaRetificacao
         ArgumentNullException.ThrowIfNull(cadastros);
         ArgumentNullException.ThrowIfNull(configuracao);
         PartesNovasDaRetificacao novas = PartesNovasDaRetificacao.De(declaracoes, configuracao);
-        Dictionary<string, IReadOnlyList<(BancaRequerida, int)>> fases = new(StringComparer.Ordinal);
-        Dictionary<string, IReadOnlyList<(BancaDaEtapa, int)>> etapas = new(StringComparer.Ordinal);
+        Dictionary<string, IReadOnlyList<(BancaRequerida, int, ConferenciaDaBancaDeclarada)>> fases = new(StringComparer.Ordinal);
+        Dictionary<string, IReadOnlyList<(BancaDaEtapa, int, ConferenciaDaBancaDeclarada)>> etapas = new(StringComparer.Ordinal);
         List<ParteRecusada> recusas = [];
         LerFases(novas.FasesComBancasNovas, cadastros, configuracao, fases, recusas);
         LerEtapas(novas.EtapasComBancasNovas, cadastros, configuracao, etapas, recusas);
@@ -65,11 +71,11 @@ public static class BancasIncluidasNaRetificacao
     }
 
     private static void LerFases(IReadOnlyList<FaseNoDocumento> fases, CadastrosCitadosNoDocumento cadastros, ConfiguracaoDeclarada configuracao,
-        Dictionary<string, IReadOnlyList<(BancaRequerida, int)>> lidas, List<ParteRecusada> recusas)
+        Dictionary<string, IReadOnlyList<(BancaRequerida, int, ConferenciaDaBancaDeclarada)>> lidas, List<ParteRecusada> recusas)
     {
         foreach (FaseNoDocumento fase in fases)
         {
-            ValorLido<IReadOnlyList<(BancaRequerida Item, int PosicaoNoDocumento)>> leitura = LeituraDasBancasDaFase.Ler(fase.Bancas, cadastros);
+            ValorLido<IReadOnlyList<(BancaRequerida Item, int PosicaoNoDocumento, ConferenciaDaBancaDeclarada Conferencia)>> leitura = LeituraDasBancasDaFase.Ler(fase.Bancas, cadastros);
             lidas.Add(fase.Chave, leitura.Valor);
             int posicao = configuracao.Cronograma.CronogramaFases.ToList().FindIndex(f => f.Chave.Valor == fase.Chave);
             recusas.AddRange(Recusas(leitura.Recusas, "fases", posicao, fase.PosicaoNoDocumento));
@@ -77,11 +83,11 @@ public static class BancasIncluidasNaRetificacao
     }
 
     private static void LerEtapas(IReadOnlyList<EtapaNoDocumento> etapas, CadastrosCitadosNoDocumento cadastros, ConfiguracaoDeclarada configuracao,
-        Dictionary<string, IReadOnlyList<(BancaDaEtapa, int)>> lidas, List<ParteRecusada> recusas)
+        Dictionary<string, IReadOnlyList<(BancaDaEtapa, int, ConferenciaDaBancaDeclarada)>> lidas, List<ParteRecusada> recusas)
     {
         foreach (EtapaNoDocumento etapa in etapas)
         {
-            ValorLido<IReadOnlyList<(BancaDaEtapa Item, int PosicaoNoDocumento)>> leitura = LeituraDasBancasDaEtapa.Ler(etapa.Bancas, cadastros);
+            ValorLido<IReadOnlyList<(BancaDaEtapa Item, int PosicaoNoDocumento, ConferenciaDaBancaDeclarada Conferencia)>> leitura = LeituraDasBancasDaEtapa.Ler(etapa.Bancas, cadastros);
             lidas.Add(etapa.Chave, leitura.Valor);
             int posicao = configuracao.Avaliacao.Etapas.ToList().FindIndex(e => e.Chave.Valor == etapa.Chave);
             recusas.AddRange(Recusas(leitura.Recusas, "etapas", posicao, etapa.PosicaoNoDocumento));

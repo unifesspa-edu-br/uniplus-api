@@ -32,7 +32,7 @@ internal sealed class ApoioDosIdentificadoresDoFormulario(OperacaoQueCongela ope
         ProcessoSeletivo processo = ProcessoSeletivo.Criar("Processo importado", TiposDeProcessoDeTeste.Sisu,
             OrigemCandidatos.ImportacaoExterna, Guid.CreateVersion7(), original.Identidade.UnidadeAdministradora!,
             original.Localidade!, IdentificadoresDeTeste.Novo());
-        processo.DefinirCronogramaFases(original.CronogramaFases, []).IsSuccess.Should().BeTrue();
+        processo.DefinirCronogramaFases(original.CronogramaFases, [], new([])).IsSuccess.Should().BeTrue();
         processo.DefinirFormulario(PapelDoFormularioDeTeste.Inscricao, processo.CronogramaFases.Single().Id, null,
             FormularioDeTeste.Paginas()).IsSuccess.Should().BeTrue();
         DependenciasDosHandlersQueCongelam dependencias = DependenciasDosHandlersQueCongelam.Para(processo);
@@ -80,7 +80,7 @@ internal sealed class ApoioDosIdentificadoresDoFormulario(OperacaoQueCongela ope
             new DecisoesDeCronogramaDaFase(2, Inicio: new(2026, 2, 1, 0, 0, 0, TimeSpan.Zero),
                 Fim: new(2026, 2, 10, 0, 0, 0, TimeSpan.Zero), UnidadeResponsavel: UnidadesDeTeste.Ceps),
             new PublicacoesDaFase(Produtos: [], RegraRecurso: null), bancasRequeridas: []).Value!;
-        _cenario.Processo.DefinirCronogramaFases([fase, .. _cenario.Processo.CronogramaFases], []).IsSuccess.Should().BeTrue();
+        _cenario.Processo.DefinirCronogramaFases([fase, .. _cenario.Processo.CronogramaFases], [], new([])).IsSuccess.Should().BeTrue();
         return fase;
     }
 

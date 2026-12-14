@@ -28,7 +28,7 @@ internal static class ApoioDasBancasCitadasNoEnvelope
         FaseCronograma fase = FaseCronograma.Reidratar(ChaveLocal.Criar("fase").Value, Guid.NewGuid(), origem,
             new DecisoesDeCronogramaDaFase(1, null, null, null), new PublicacoesDaFase(produtos, null), bancas);
 
-        return JsonNode.Parse(Bytes(SerializacaoDoCronograma.SerializarFase(fase)))!.AsObject();
+        return JsonNode.Parse(Bytes(ApoioDasIdentidadesDasBancasNoEnvelope.SerializarFase(fase)))!.AsObject();
     }
 
     internal static JsonObject Etapas(ProdutoDaEtapa[] produtos, params BancaDaEtapa[] bancas)
@@ -37,7 +37,7 @@ internal static class ApoioDasBancasCitadasNoEnvelope
         EtapaProcesso etapa = processo.Etapas.Single();
         etapa.DefinirBancas(bancas);
         etapa.DefinirProdutos(produtos);
-        JsonObject documento = new() { ["etapas"] = SerializacaoDasEtapas.SerializarEtapas(processo) };
+        JsonObject documento = new() { ["etapas"] = ApoioDasIdentidadesDasBancasNoEnvelope.SerializarEtapas(processo) };
 
         return JsonNode.Parse(Bytes(documento))!.AsObject();
     }

@@ -44,7 +44,7 @@ public sealed class ProcessoSeletivoClassificacaoTests
     {
         ProcessoSeletivo processo = NovoProcesso();
         EtapaProcesso etapa = EtapaDeProva("Objetiva", CaraterEtapa.Classificatoria, 1, 1m, null);
-        processo.DefinirEtapas([etapa]);
+        processo.DefinirEtapas([etapa], new([]));
 
         Result result = processo.DefinirClassificacao(NovaClassificacao([EliminacaoPorNotaMinimaNaEtapa(etapa.Id)]));
 
@@ -57,7 +57,7 @@ public sealed class ProcessoSeletivoClassificacaoTests
         ProcessoSeletivo processo = ProcessoComEliminacaoNaEtapa(out EtapaProcesso objetiva);
 
         Result result = processo.DefinirEtapas(
-            [EtapaDeProva("Entrevista", CaraterEtapa.Classificatoria, 1, 1m, null)]);
+            [EtapaDeProva("Entrevista", CaraterEtapa.Classificatoria, 1, 1m, null)], new([]));
 
         result.IsFailure.Should().BeTrue();
         result.Error!.Code.Should().Be("ProcessoSeletivo.EtapaReferenciadaPorClassificacao");
@@ -70,7 +70,7 @@ public sealed class ProcessoSeletivoClassificacaoTests
     {
         ProcessoSeletivo processo = ProcessoComEliminacaoNaEtapa(out EtapaProcesso etapa);
 
-        Result result = processo.DefinirEtapas([etapa]);
+        Result result = processo.DefinirEtapas([etapa], new([]));
 
         result.IsSuccess.Should().BeTrue();
     }
@@ -79,7 +79,7 @@ public sealed class ProcessoSeletivoClassificacaoTests
     public void DefinirClassificacao_EtapaRefEliminacaoInexistente_Recusa()
     {
         ProcessoSeletivo processo = NovoProcesso();
-        processo.DefinirEtapas([EtapaDeProva("Objetiva", CaraterEtapa.Classificatoria, 1, 1m, null)]);
+        processo.DefinirEtapas([EtapaDeProva("Objetiva", CaraterEtapa.Classificatoria, 1, 1m, null)], new([]));
 
         Result result = processo.DefinirClassificacao(
             NovaClassificacao([EliminacaoPorNotaMinimaNaEtapa(Guid.CreateVersion7())]));
@@ -106,7 +106,7 @@ public sealed class ProcessoSeletivoClassificacaoTests
     {
         ProcessoSeletivo processo = NovoProcesso();
         etapa = EtapaDeProva("Objetiva", CaraterEtapa.Classificatoria, 1, 1m, null);
-        processo.DefinirEtapas([etapa]);
+        processo.DefinirEtapas([etapa], new([]));
         processo.DefinirClassificacao(NovaClassificacao([EliminacaoPorNotaMinimaNaEtapa(etapa.Id)]))
             .IsSuccess.Should().BeTrue();
         return processo;

@@ -42,20 +42,19 @@ public sealed class ProjecaoDeBancasModalidadesEItensTests
         banca.ContainsKey("itensDeConferencia").Should().BeFalse();
     }
 
-    [Fact(DisplayName = "Cada item exporta chave, texto e, só quando declarou o filtro, os códigos das modalidades")]
-    public void Itens_ChaveTextoECodigos()
+    [Fact(DisplayName = "Cada item exporta chave e texto")]
+    public void Itens_ChaveETexto()
     {
         JsonObject banca = Exportar("""
             { "itensDeConferencia": [
-              { "chave": "a", "texto": "Primeiro.", "filtroDeModalidadesDeclarado": false, "modalidadesDaConvocacao": [] },
-              { "chave": "b", "texto": "Segundo.", "filtroDeModalidadesDeclarado": true, "modalidadesDaConvocacao": [ { "codigo": "AC", "origemId": "7c1a4b0e-0000-7000-8000-000000000001" } ] }
+              { "chave": "a", "texto": "Primeiro." },
+              { "chave": "b", "texto": "Segundo." }
             ] }
             """);
 
         JsonArray itens = banca["itensDeConferencia"]!.AsArray();
         itens[0]!.AsObject().Select(static par => par.Key).Should().BeEquivalentTo("chave", "texto");
-        itens[1]!["modalidadesDaConvocacao"]!.AsArray().Select(static codigo => codigo!.GetValue<string>()).Should().Equal("AC");
-        itens[1]!.AsObject().ContainsKey("filtroDeModalidadesDeclarado").Should().BeFalse();
+        itens[1]!.AsObject().Select(static par => par.Key).Should().BeEquivalentTo("chave", "texto");
         itens[1]!["texto"]!.GetValue<string>().Should().Be("Segundo.");
     }
 }

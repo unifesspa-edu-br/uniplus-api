@@ -29,7 +29,7 @@ public sealed class ConformidadeDasVersoesPublicadasTests
     {
         ProcessoSeletivo processo = ProcessosDoPainelDeConformidade.ComTodosOsItensObrigatorios();
         FaseCronograma habilitacao = FaseDeHabilitacao();
-        processo.DefinirCronogramaFases([.. processo.CronogramaFases, habilitacao], []).IsSuccess.Should().BeTrue();
+        processo.DefinirCronogramaFases([.. processo.CronogramaFases, habilitacao], [], new([])).IsSuccess.Should().BeTrue();
         ConfiguracaoPublicada publicada = ConfiguracaoPublicadaDeTeste.DoProcesso(processo);
         processo.DefinirItens([Item("DADO_NOVO", 0)]).IsSuccess.Should().BeTrue();
         processo.DefinirFormulario(PapelDoFormularioDeTeste.Habilitacao, habilitacao.Id, null, FormularioDeTeste.Paginas(PapelDoFormularioDeTeste.Habilitacao))
@@ -128,7 +128,7 @@ public sealed class ConformidadeDasVersoesPublicadasTests
     {
         ProcessoSeletivo processo = ProcessosDoPainelDeConformidade.ComTodosOsItensObrigatorios();
         habilitacao = FaseDeHabilitacao();
-        processo.DefinirCronogramaFases([.. processo.CronogramaFases, habilitacao], []).IsSuccess.Should().BeTrue();
+        processo.DefinirCronogramaFases([.. processo.CronogramaFases, habilitacao], [], new([])).IsSuccess.Should().BeTrue();
         processo.DefinirItens([Item("DADO_NOVO", 0)]).IsSuccess.Should().BeTrue();
         processo.DefinirFormulario(PapelDoFormularioDeTeste.Habilitacao, habilitacao.Id, null, FormularioDeTeste.Paginas(PapelDoFormularioDeTeste.Habilitacao))
             .IsSuccess.Should().BeTrue();

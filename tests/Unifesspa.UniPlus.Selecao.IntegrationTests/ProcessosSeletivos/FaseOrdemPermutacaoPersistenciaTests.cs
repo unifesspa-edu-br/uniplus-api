@@ -105,7 +105,7 @@ public sealed class FaseOrdemPermutacaoPersistenciaTests(ProcessoSeletivoDbFixtu
         ProcessoSeletivo processo = NovoProcesso();
 
         processo.DefinirCronogramaFases(
-            [Fase(1, "INSCRICAO"), Fase(2, "AVALIACAO")], [])
+            [Fase(1, "INSCRICAO"), Fase(2, "AVALIACAO")], [], new([]))
             .IsSuccess.Should().BeTrue();
 
         escrita.ProcessosSeletivos.Add(processo);

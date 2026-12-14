@@ -33,7 +33,7 @@ public sealed class ProcessoSeletivoCronogramaTests
     {
         ProcessoSeletivo processo = NovoProcesso();
 
-        Result resultado = processo.DefinirCronogramaFases([], []);
+        Result resultado = processo.DefinirCronogramaFases([], [], new([]));
 
         resultado.IsFailure.Should().BeTrue();
         resultado.Error!.Code.Should().Be("ProcessoSeletivo.CronogramaFasesVazio");
@@ -46,7 +46,7 @@ public sealed class ProcessoSeletivoCronogramaTests
         FaseCronograma fase1 = new ModeloDeFase("INSCRICAO", 1).Criar();
         FaseCronograma fase2 = new ModeloDeFase("HOMOLOGACAO_INSCRICOES", 1).Criar();
 
-        Result resultado = processo.DefinirCronogramaFases([fase1, fase2], []);
+        Result resultado = processo.DefinirCronogramaFases([fase1, fase2], [], new([]));
 
         resultado.IsFailure.Should().BeTrue();
         resultado.Error!.Code.Should().Be("ProcessoSeletivo.OrdemFaseDuplicada");
@@ -60,7 +60,7 @@ public sealed class ProcessoSeletivoCronogramaTests
         FaseCronograma fase1 = new ModeloDeFase("INSCRICAO", 1) { OrigemId = origemComum }.Criar();
         FaseCronograma fase2 = new ModeloDeFase("INSCRICAO", 2) { OrigemId = origemComum }.Criar();
 
-        Result resultado = processo.DefinirCronogramaFases([fase1, fase2], []);
+        Result resultado = processo.DefinirCronogramaFases([fase1, fase2], [], new([]));
 
         resultado.IsFailure.Should().BeTrue();
         resultado.Error!.Code.Should().Be("ProcessoSeletivo.TipoFaseDuplicado");
@@ -80,7 +80,7 @@ public sealed class ProcessoSeletivoCronogramaTests
         ProcessoSeletivo processo = NovoProcesso();
         FaseCronograma fase = new ModeloDeFase("AVALIACAO", 1) { AgrupaEtapas = true }.Criar();
 
-        Result resultado = processo.DefinirCronogramaFases([fase], []);
+        Result resultado = processo.DefinirCronogramaFases([fase], [], new([]));
 
         resultado.IsSuccess.Should().BeTrue();
         ChecklistDeConformidade.AvaliarConformidade(processo.Declaracao(), CadastrosDeTeste.Para(processo))
@@ -95,10 +95,10 @@ public sealed class ProcessoSeletivoCronogramaTests
         processo.DefinirEtapas(
             [EtapaProcesso.Criar(Unifesspa.UniPlus.Selecao.Domain.ValueObjects.ChaveLocal.Criar("etapa").Value!,
                 new IdentificacaoDaEtapa(Nome: "Prova", Carater: CaraterEtapa.Classificatoria, TipoEtapa: TipoEtapaSnapshot.Criar(Guid.CreateVersion7(), "PROVA_OBJETIVA", "Prova Objetiva", admitePontuacao: true, admiteEliminacao: true, notaDeOrigemNoEnem: false, exigeCorrecaoIndependente: false).Value!, Ordem: 1, FaseCodigo: null),
-                new DeclaracaoDaAvaliacaoDaEtapa(Peso: 1m, NotaMinima: null, NotaMaxima: null, PassoDoLancamento: null, FormaDeAvaliacao: null, RegraConsolidacao: null, EscalaDeAtendimento: null)).Value!]);
+                new DeclaracaoDaAvaliacaoDaEtapa(Peso: 1m, NotaMinima: null, NotaMaxima: null, PassoDoLancamento: null, FormaDeAvaliacao: null, RegraConsolidacao: null, EscalaDeAtendimento: null)).Value!], new([]));
         FaseCronograma fase = new ModeloDeFase("AVALIACAO", 1) { AgrupaEtapas = true }.Criar();
 
-        Result resultado = processo.DefinirCronogramaFases([fase], []);
+        Result resultado = processo.DefinirCronogramaFases([fase], [], new([]));
 
         resultado.IsSuccess.Should().BeTrue(resultado.Error?.Message);
     }
@@ -113,7 +113,7 @@ public sealed class ProcessoSeletivoCronogramaTests
         FaseCronograma inscricao = new ModeloDeFase("INSCRICAO", 2) { ColetaInscricao = true }.Criar();
         List<ArestaPrecedencia> precedencias = [Aresta("INSCRICAO", "HOMOLOGACAO_INSCRICOES")];
 
-        Result resultado = processo.DefinirCronogramaFases([homologacao, inscricao], precedencias);
+        Result resultado = processo.DefinirCronogramaFases([homologacao, inscricao], precedencias, new([]));
 
         resultado.IsFailure.Should().BeTrue();
         resultado.Error!.Code.Should().Be("ProcessoSeletivo.PrecedenciaFaseViolada");
@@ -137,7 +137,7 @@ public sealed class ProcessoSeletivoCronogramaTests
         FaseCronograma classificacao = new ModeloDeFase("CLASSIFICACAO", 1) { Produtos = [ProdutoDaFase.Criar("CLASSIFICACAO", PapelDaPublicacaoPrevista.Definitivo)] }.Criar();
         FaseCronograma habilitacao = new ModeloDeFase("HABILITACAO", 2).Criar();
 
-        Result resultado = processo.DefinirCronogramaFases([classificacao, habilitacao], ArestasEstruturaisDoCiclo());
+        Result resultado = processo.DefinirCronogramaFases([classificacao, habilitacao], ArestasEstruturaisDoCiclo(), new([]));
 
         resultado.IsSuccess.Should().BeTrue(resultado.Error?.Message);
     }
@@ -151,7 +151,7 @@ public sealed class ProcessoSeletivoCronogramaTests
         (FaseCronograma inscricao, FaseCronograma homologacao) = InscricaoEHomologacaoComPeriodosSobrepostos();
         List<ArestaPrecedencia> precedencias = [Aresta("INSCRICAO", "HOMOLOGACAO_INSCRICOES", permiteSobreposicao: false)];
 
-        Result resultado = processo.DefinirCronogramaFases([inscricao, homologacao], precedencias);
+        Result resultado = processo.DefinirCronogramaFases([inscricao, homologacao], precedencias, new([]));
 
         resultado.IsFailure.Should().BeTrue();
         resultado.Error!.Code.Should().Be("ProcessoSeletivo.SobreposicaoDeJanelasNaoPermitida");
@@ -164,7 +164,7 @@ public sealed class ProcessoSeletivoCronogramaTests
         (FaseCronograma inscricao, FaseCronograma homologacao) = InscricaoEHomologacaoComPeriodosSobrepostos();
         List<ArestaPrecedencia> precedencias = [Aresta("INSCRICAO", "HOMOLOGACAO_INSCRICOES", permiteSobreposicao: true)];
 
-        Result resultado = processo.DefinirCronogramaFases([inscricao, homologacao], precedencias);
+        Result resultado = processo.DefinirCronogramaFases([inscricao, homologacao], precedencias, new([]));
 
         resultado.IsSuccess.Should().BeTrue(resultado.Error?.Message);
     }
@@ -175,9 +175,9 @@ public sealed class ProcessoSeletivoCronogramaTests
         ProcessoSeletivo processo = NovoProcesso();
         BancaRequerida banca = BancaRequerida.Criar(ChaveLocal.Criar("banca").Value, TiposDeBancaCopiadosDeTeste.De(TipoDeBanca.AnaliseDocumental, Guid.CreateVersion7()), []);
         FaseCronograma heteroidentificacao = new ModeloDeFase("HETEROIDENTIFICACAO", 1) { Bancas = [banca] }.Criar();
-        processo.DefinirCronogramaFases([heteroidentificacao], []).IsSuccess.Should().BeTrue();
+        processo.DefinirCronogramaFases([heteroidentificacao], [], new([])).IsSuccess.Should().BeTrue();
 
-        Result resultado = processo.DefinirCronogramaFases([.. processo.CronogramaFases], []);
+        Result resultado = processo.DefinirCronogramaFases([.. processo.CronogramaFases], [], new([]));
 
         resultado.IsSuccess.Should().BeTrue(resultado.Error?.Message);
         processo.CronogramaFases.Single().BancasRequeridas.Select(b => b.Tipo.Codigo)
@@ -195,7 +195,7 @@ public sealed class ProcessoSeletivoCronogramaTests
         List<ArestaPrecedencia> precedencias = [Aresta("HETEROIDENTIFICACAO", "HOMOLOGACAO_RESULTADO_FINAL")];
 
         Result resultado = processo.DefinirCronogramaFases(
-            [homologacaoResultadoFinal, heteroidentificacao], precedencias);
+            [homologacaoResultadoFinal, heteroidentificacao], precedencias, new([]));
 
         resultado.IsFailure.Should().BeTrue();
         resultado.Error!.Code.Should().Be("ProcessoSeletivo.PrecedenciaFaseViolada");
@@ -209,7 +209,7 @@ public sealed class ProcessoSeletivoCronogramaTests
         ProcessoSeletivo processo = NovoProcesso();
         FaseCronograma fase = new ModeloDeFase("RESULTADO_FINAL", 1) { Produtos = Definitiva() }.Criar();
 
-        Result resultado = processo.DefinirCronogramaFases([fase], []);
+        Result resultado = processo.DefinirCronogramaFases([fase], [], new([]));
 
         resultado.IsSuccess.Should().BeTrue(resultado.Error?.Message);
     }
@@ -226,7 +226,7 @@ public sealed class ProcessoSeletivoCronogramaTests
             ]
         }.Criar();
 
-        Result resultado = processo.DefinirCronogramaFases([fase], []);
+        Result resultado = processo.DefinirCronogramaFases([fase], [], new([]));
 
         resultado.IsSuccess.Should().BeTrue(resultado.Error?.Message);
     }
@@ -237,7 +237,7 @@ public sealed class ProcessoSeletivoCronogramaTests
         ProcessoSeletivo processo = NovoProcesso();
         FaseCronograma fase = new ModeloDeFase("RESULTADO_FINAL", 1) { Produtos = Preliminar() }.Criar();
 
-        Result resultado = processo.DefinirCronogramaFases([fase], []);
+        Result resultado = processo.DefinirCronogramaFases([fase], [], new([]));
 
         resultado.IsSuccess.Should().BeTrue(resultado.Error?.Message);
     }

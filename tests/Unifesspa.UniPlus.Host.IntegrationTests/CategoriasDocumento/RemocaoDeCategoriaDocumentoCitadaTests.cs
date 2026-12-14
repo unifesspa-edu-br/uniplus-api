@@ -94,7 +94,7 @@ public sealed class RemocaoDeCategoriaDocumentoCitadaTests(MonolitoPostgresFixtu
     {
         string identificador = $"ps-{Guid.NewGuid():N}";
         ProcessoSeletivo processo = ProcessoParaRemocaoDeCadastro.Criar(identificador);
-        processo.DefinirCronogramaFases([ProcessoParaRemocaoDeCadastro.FaseComCategoria(id, codigo, nome)], []).IsSuccess.Should().BeTrue();
+        processo.DefinirCronogramaFases([ProcessoParaRemocaoDeCadastro.FaseComCategoria(id, codigo, nome)], [], new([])).IsSuccess.Should().BeTrue();
         await using AsyncServiceScope escopo = fixture.Factory.Services.CreateAsyncScope();
         UniPlusDbContext banco = escopo.ServiceProvider.GetRequiredService<UniPlusDbContext>();
         banco.Add(processo);

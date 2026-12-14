@@ -15269,26 +15269,6 @@
       ]
     },
     {
-      "codigo": "uniplus.selecao.banca.modalidade_do_item_fora_da_competencia",
-      "requisitos": [
-        "UNI-REQ-0470",
-        "UNI-REQ-0474"
-      ],
-      "oQueAconteceu": [
-        "Um item de conferência declara uma modalidade da convocação que a própria banca não atende. O item só pode se aplicar a modalidades que a banca atende; a banca sem lista de modalidades atende todas. A recusa aponta a posição da modalidade dentro do item."
-      ],
-      "comoResolver": [
-        "Selecione modalidades atendidas pela própria banca."
-      ],
-      "ondeAparece": [
-        "Definição do cronograma de fases do processo seletivo",
-        "Definição de etapas do processo seletivo",
-        "Importação do documento da configuração",
-        "Publicação inicial do processo seletivo",
-        "Retificação em ato único"
-      ]
-    },
-    {
       "codigo": "uniplus.selecao.banca.modalidade_sem_atendimento",
       "requisitos": [
         "UNI-REQ-0470",

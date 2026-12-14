@@ -121,7 +121,7 @@ public sealed class PessoaComAceitePendenteConduzAPropriaInscricaoNoHostTests : 
         UniPlusDbContext banco = escopo.ServiceProvider.GetRequiredService<UniPlusDbContext>();
         ProcessoSeletivo processo = ProcessoParaRemocaoDeCadastro.Criar($"teste-{Guid.NewGuid():N}");
         ConfigurarProcesso(processo);
-        processo.DefinirCronogramaFases([FormularioDeTeste.FaseDeInscricao(1, Inicio, Fim)], []).IsSuccess.Should().BeTrue();
+        processo.DefinirCronogramaFases([FormularioDeTeste.FaseDeInscricao(1, Inicio, Fim)], [], new([])).IsSuccess.Should().BeTrue();
         FormularioDeTeste.GarantirFormularioDeInscricaoPropria(processo);
         DeclaracoesObrigatoriasDeTeste.Declarar(processo);
         DadosEdital dados = DadosEdital.Criar("001/2027", Inicio, Fim, Guid.NewGuid()).Value!;

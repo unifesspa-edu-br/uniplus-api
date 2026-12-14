@@ -23,7 +23,7 @@ internal static class ProjecaoDaFaseDoCronograma
 {
     internal static IReadOnlyList<FaseCronogramaDto> ProjetarCronograma(
         ProcessoSeletivo processo, QuantidadesDosDadosCitados quantidades) =>
-        [.. processo.CronogramaFases.Select(f => ProjetarFase(f, quantidades) with
+        [.. processo.CronogramaFases.Select(f => ProjetarFase(f, quantidades, new IdentidadesDasBancasDoProcesso(processo.IdentidadesDasBancas)) with
         {
             ReferenciaTemporalDosDados = ProjetarReferencia(f.ReferenciaTemporalDosDados, processo.CronogramaFases),
         })];
@@ -32,14 +32,14 @@ internal static class ProjecaoDaFaseDoCronograma
         referencia is null ? null : new(CodigoComRotulo<ReferenciaTipo>.De(referencia.Tipo), referencia.Data,
             fases.FirstOrDefault(f => f.Id == referencia.FaseId)?.TipoFaseOrigemId);
 
-    internal static FaseCronogramaDto ProjetarFase(FaseCronograma fase, QuantidadesDosDadosCitados quantidades) => new(
+    internal static FaseCronogramaDto ProjetarFase(FaseCronograma fase, QuantidadesDosDadosCitados quantidades, IdentidadesDasBancasDoProcesso identidades) => new(
         fase.Id,
         fase.Chave.Valor,
         fase.Codigo,
         ProjetarTipoFase(fase),
         ProjetarCronogramaDaFase(fase),
         ProjetarPublicacoes(fase, quantidades),
-        ProjetarBancasRequeridas(fase));
+        ProjetarBancasRequeridas(fase, identidades));
 
     private static TipoFaseCongeladaDto ProjetarTipoFase(FaseCronograma fase) => new(
         OrigemId: fase.TipoFaseOrigemId,
@@ -71,15 +71,15 @@ internal static class ProjecaoDaFaseDoCronograma
         [.. OrdemDaConfiguracao.ProdutosDaFase(fase.Produtos)
             .Select(static p => new ProdutoDaFaseDto(p.Id, p.AtoCodigo, ProjecaoDoPapelDaPublicacao.De(p.Papel), p.BancaResponsavelChave, ProjecaoDasBancasQuePublicam.Chaves(p.BancasQuePublicam.Select(static b => b.Chave))))];
 
-    private static BancaRequeridaDto[] ProjetarBancasRequeridas(FaseCronograma fase) =>
-        [.. fase.BancasRequeridas.Select(ProjetarBancaRequerida)];
+    private static BancaRequeridaDto[] ProjetarBancasRequeridas(FaseCronograma fase, IdentidadesDasBancasDoProcesso identidades) =>
+        [.. fase.BancasRequeridas.Select(banca => ProjetarBancaRequerida(banca, identidades.Obter(banca.Id)))];
 
-    private static BancaRequeridaDto ProjetarBancaRequerida(BancaRequerida banca) => ProjetarTipoEDeliberacaoDaBanca(banca) with
+    private static BancaRequeridaDto ProjetarBancaRequerida(BancaRequerida banca, IdentidadeDaBanca identidade) => ProjetarTipoEDeliberacaoDaBanca(banca) with
     {
         LimiteDeCadastrosPorAvaliador = banca.Distribuicao.LimiteDeCadastrosPorAvaliador,
         FormaDeAtribuicaoAosAvaliadores = ProjecaoDasDeclaracoesDaBanca.FormaDeAtribuicao(banca.Distribuicao),
-        ModalidadesDaConvocacao = ProjecaoDasModalidadesDaBanca.Codigos(banca.FiltroDeModalidadesDeclarado, banca.ModalidadesDaConvocacao),
-        ItensDeConferencia = ProjecaoDosItensDeConferencia.De(banca.ItensDeConferencia),
+        ModalidadesDaConvocacao = ProjecaoDasModalidadesDaBanca.Codigos(identidade.FiltroDeModalidadesDeclarado, identidade.ModalidadesDaConvocacao),
+        ItensDeConferencia = ProjecaoDosItensDeConferencia.De(identidade.ItensDeConferencia),
         FormaDaSessao = ProjecaoDasDeclaracoesDaBanca.Sessao(banca.Sessao),
         DeclaracaoDeParticipacao = ProjecaoDasDeclaracoesDaBanca.Declaracao(banca.Liberacao),
     };

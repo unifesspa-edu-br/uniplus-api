@@ -1,6 +1,7 @@
 namespace Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.LeituraDoDocumento;
 
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Bancas;
 using Unifesspa.UniPlus.Selecao.Domain.MotivosDeDecisao;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.CadastroDeReserva;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.FasesEEtapas;
@@ -45,8 +46,8 @@ public sealed record ConfiguracaoLida(
     private static ConfiguracaoDeclarada Montar(
         CronogramaEAvaliacaoLidos estrutura, CorpoDaConfiguracaoLido corpo, ComplementosDaConfiguracaoLidos complementos, OrigemNoDocumento origem) => new(
         estrutura.Identificacao.Identidade,
-        new CronogramaDeclarado(estrutura.Identificacao.Localidade, estrutura.Identificacao.AlgoritmoDeContagem, estrutura.Fases.Fases),
-        new AvaliacaoDeclarada(estrutura.Etapas.Etapas, estrutura.Classificacao.Criterios, estrutura.Classificacao.Classificacao),
+        Cronograma(estrutura),
+        Avaliacao(estrutura),
         corpo.Vagas.Vagas,
         corpo.Exigencias.Exigencias,
         corpo.Coleta.Coleta,
@@ -59,4 +60,16 @@ public sealed record ConfiguracaoLida(
             MotivosDeDecisao = [.. complementos.Motivos.Escolhidos.Select(static motivo => MotivoDeDecisaoDeclarado.DaEscolha(motivo.Escolhido))],
             Origem = origem,
         };
+    private static CronogramaDeclarado Cronograma(CronogramaEAvaliacaoLidos estrutura) =>
+        new(estrutura.Identificacao.Localidade, estrutura.Identificacao.AlgoritmoDeContagem, estrutura.Fases.Fases)
+        {
+            ConferenciasDasBancas = estrutura.Fases.ConferenciasDasBancas,
+        };
+
+    private static AvaliacaoDeclarada Avaliacao(CronogramaEAvaliacaoLidos estrutura) =>
+        new(estrutura.Etapas.Etapas, estrutura.Classificacao.Criterios, estrutura.Classificacao.Classificacao)
+        {
+            ConferenciasDasBancas = estrutura.Etapas.ConferenciasDasBancas,
+        };
+
 }

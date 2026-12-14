@@ -1,5 +1,7 @@
 namespace Unifesspa.UniPlus.Selecao.Application.UnitTests.Commands;
 
+using Unifesspa.UniPlus.Selecao.Application.UnitTests.TestSupport;
+
 using AwesomeAssertions;
 
 using NSubstitute;
@@ -32,7 +34,7 @@ public sealed class DefinirEtapasComVinculosDePreAnaliseTests
 
         resultado.IsSuccess.Should().BeTrue(resultado.Error?.Message);
         processo.Etapas.Single().EtapaDePreAnaliseChave.Should().Be("conferir");
-        IdentificacaoDaEtapaDto identificacao = ProjecaoDaEtapaDoProcesso.ProjetarEtapa(processo.Etapas.Single()).Identificacao;
+        IdentificacaoDaEtapaDto identificacao = ApoioDaProjecaoDasBancas.ProjetarEtapa(processo.Etapas.Single()).Identificacao;
         identificacao.EtapaDePreAnaliseChave.Should().Be("conferir");
         identificacao.FaseProdutoraChave.Should().BeNull();
         identificacao.EtapaProdutoraChave.Should().BeNull();
@@ -111,7 +113,7 @@ public sealed class DefinirEtapasComVinculosDePreAnaliseTests
     {
         EtapaProcesso etapa = EtapaDeProvaObjetiva("Prova");
 
-        IdentificacaoDaEtapaDto identificacao = ProjecaoDaEtapaDoProcesso.ProjetarEtapa(etapa).Identificacao;
+        IdentificacaoDaEtapaDto identificacao = ApoioDaProjecaoDasBancas.ProjetarEtapa(etapa).Identificacao;
 
         (identificacao.FaseProdutoraChave, identificacao.EtapaProdutoraChave, identificacao.EtapaDePreAnaliseChave).Should().Be((null, null, null));
     }

@@ -166,7 +166,7 @@ public sealed class ConfiguracaoDeClassificacaoPersistenciaTests
     {
         ProcessoSeletivo processo = NovoProcesso(nome, tipo);
         EtapaProcesso etapa = EtapaProcesso.Criar(Unifesspa.UniPlus.Selecao.Domain.ValueObjects.ChaveLocal.Criar("etapa").Value!, IdentificacaoDaProva("Prova Objetiva", faseCodigo), AvaliacaoDaProva(1m)).Value!;
-        processo.DefinirEtapas([etapa]).IsSuccess.Should().BeTrue();
+        processo.DefinirEtapas([etapa], new([])).IsSuccess.Should().BeTrue();
         return processo;
     }
 
@@ -237,7 +237,7 @@ public sealed class ConfiguracaoDeClassificacaoPersistenciaTests
         ProcessoSeletivo processo = (await repositorio.ObterComConfiguracaoAsync(processoId, CancellationToken.None))!;
         EtapaProcesso etapa = processo.Etapas.Single();
         etapa.AtualizarDados(IdentificacaoDaProva("Prova Objetiva (revisada)"), AvaliacaoDaProva(2m));
-        processo.DefinirEtapas([etapa]).IsSuccess.Should().BeTrue();
+        processo.DefinirEtapas([etapa], new([])).IsSuccess.Should().BeTrue();
         await contexto.SaveChangesAsync(CancellationToken.None);
     }
 

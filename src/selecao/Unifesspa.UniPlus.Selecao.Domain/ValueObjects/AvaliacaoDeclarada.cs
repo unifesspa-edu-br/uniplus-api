@@ -1,20 +1,33 @@
 namespace Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
+using Unifesspa.UniPlus.Selecao.Domain.Enums;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Bancas;
 
 /// <summary>O eixo de pontuação do processo: as etapas, os critérios de desempate e a classificação.</summary>
 public sealed class AvaliacaoDeclarada
 {
-    public AvaliacaoDeclarada(IReadOnlyList<EtapaProcesso> etapas, IReadOnlyList<CriterioDesempate> criteriosDesempate, ConfiguracaoClassificacao? classificacao)
+    public AvaliacaoDeclarada(IReadOnlyList<EtapaProcesso> etapas, IReadOnlyList<CriterioDesempate> criteriosDesempate, ConfiguracaoClassificacao? classificacao,
+        ConferenciasDasBancasPorChave? conferenciasDasBancas = null)
     {
         ArgumentNullException.ThrowIfNull(etapas);
         ArgumentNullException.ThrowIfNull(criteriosDesempate);
         Etapas = [.. etapas];
         CriteriosDesempate = [.. criteriosDesempate];
         Classificacao = classificacao;
+        ConferenciasDasBancas = conferenciasDasBancas ?? new([]);
     }
 
+    internal static AvaliacaoDeclarada DasIdentidades(
+        IReadOnlyList<EtapaProcesso> etapas, IReadOnlyList<CriterioDesempate> criterios, ConfiguracaoClassificacao? classificacao,
+        IEnumerable<IdentidadeDaBanca> identidades) => new(etapas, criterios, classificacao)
+    {
+        ConferenciasDasBancas = ConferenciasDasBancasPorChave.DasIdentidades(identidades, LugarDaBanca.Etapa),
+    };
+
     public IReadOnlyList<EtapaProcesso> Etapas { get; }
+
+    public ConferenciasDasBancasPorChave ConferenciasDasBancas { get; internal init; } = new([]);
 
     public IReadOnlyList<CriterioDesempate> CriteriosDesempate { get; }
 

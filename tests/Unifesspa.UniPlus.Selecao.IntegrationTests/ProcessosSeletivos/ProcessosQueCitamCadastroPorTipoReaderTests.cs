@@ -70,7 +70,7 @@ public sealed class ProcessosQueCitamCadastroPorTipoReaderTests(ProcessoSeletivo
     private static MotivoDeDecisaoDoProcesso EscolhaDaFase(Guid tipo)
     {
         ProcessoSeletivo processo = NovoProcesso($"ps-{Guid.NewGuid():N}");
-        processo.DefinirCronogramaFases([Fase(tipo, Guid.NewGuid())], []).IsSuccess.Should().BeTrue();
+        processo.DefinirCronogramaFases([Fase(tipo, Guid.NewGuid())], [], new([])).IsSuccess.Should().BeTrue();
         MotivoDeDecisao motivo = MotivoDeDecisao.Criar(new CamposDoMotivo(
             TipoMotivoDeDecisao.HomologacaoDasInscricoes.Codigo(), "MOTIVO_TESTE", "Motivo de teste", null,
             SentidoDoMotivo.Desfavoravel)).Value!;
@@ -83,7 +83,7 @@ public sealed class ProcessosQueCitamCadastroPorTipoReaderTests(ProcessoSeletivo
         Guid unidade = Guid.NewGuid();
         string nome = $"ps-{Guid.NewGuid():N}";
         ProcessoSeletivo processo = NovoProcesso(nome);
-        processo.DefinirCronogramaFases([Fase(Guid.NewGuid(), unidade)], []).IsSuccess.Should().BeTrue();
+        processo.DefinirCronogramaFases([Fase(Guid.NewGuid(), unidade)], [], new([])).IsSuccess.Should().BeTrue();
         await PersistirAsync(processo, publicado: true);
         Conferir(await ConsultarAsync(CadastroCitadoPorProcesso.Unidade, unidade), 1, 0, nome);
     }
@@ -116,7 +116,7 @@ public sealed class ProcessosQueCitamCadastroPorTipoReaderTests(ProcessoSeletivo
             case CadastroCitadoPorProcesso.ReferenciaDemografica:
                 p.DefinirDistribuicaoVagas([Oferta(cadastro == CadastroCitadoPorProcesso.Modalidade ? id : Guid.NewGuid(), cadastro == CadastroCitadoPorProcesso.ReferenciaDemografica ? id : Guid.NewGuid())], DadosDeModalidadeDeTeste.DoCatalogo).IsSuccess.Should().BeTrue(); break;
             case CadastroCitadoPorProcesso.TipoDeDocumento: DefinirDocumento(p, id); break;
-            case CadastroCitadoPorProcesso.TipoDeFase: p.DefinirCronogramaFases([Fase(id, Guid.NewGuid())], []).IsSuccess.Should().BeTrue(); break;
+            case CadastroCitadoPorProcesso.TipoDeFase: p.DefinirCronogramaFases([Fase(id, Guid.NewGuid())], [], new([])).IsSuccess.Should().BeTrue(); break;
             case CadastroCitadoPorProcesso.BaseLegalDoFada: DefinirFada(p, id); break;
             case CadastroCitadoPorProcesso.CondicaoDeAtendimento: case CadastroCitadoPorProcesso.RecursoDeAtendimento: DefinirAtendimento(p, cadastro, id); break;
         }
@@ -142,7 +142,7 @@ public sealed class ProcessosQueCitamCadastroPorTipoReaderTests(ProcessoSeletivo
     private static void DefinirDocumento(ProcessoSeletivo processo, Guid id)
     {
         FaseCronograma fase = Fase(Guid.NewGuid(), Guid.NewGuid());
-        processo.DefinirCronogramaFases([fase], []).IsSuccess.Should().BeTrue();
+        processo.DefinirCronogramaFases([fase], [], new([])).IsSuccess.Should().BeTrue();
         DocumentoExigido documento = DocumentoExigido.Criar(ChaveLocal.Criar("identidade").Value!,
             new DocumentoExigidoDeclarado(new CopiaDoTipoDeDocumento(id, "IDENTIDADE", "Identidade", "PESSOAL", ProtecaoDoDocumentoDeTeste.Pessoal),
                 new MomentoDaExigencia(fase.Id, null, FormulariosDoProcessoDeTeste.Codigo(FormulariosDoProcessoDeTeste.Inscricao)),

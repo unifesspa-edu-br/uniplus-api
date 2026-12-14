@@ -101,7 +101,7 @@ internal sealed class ProcessoComListasReordenaveis
         FaseCronograma deResultado = ProcessoSeletivoPublicavelSeeder.FaseDeResultadoFinal(
             new OpcoesDoProcessoSeletivoPublicavel { Nome = "reordenação", OrdemDaFaseDeResultado = 3, OrigemDaFaseDeResultado = _origemDaFaseDeResultado });
 
-        processo.DefinirCronogramaFases([deResultado, FaseComRecursoDivergente(ordem: 1)], []).IsSuccess.Should().BeTrue();
+        processo.DefinirCronogramaFases([deResultado, FaseComRecursoDivergente(ordem: 1)], [], new([])).IsSuccess.Should().BeTrue();
     }
 
     private static void ReordenarAsEtapas(ProcessoSeletivo processo)

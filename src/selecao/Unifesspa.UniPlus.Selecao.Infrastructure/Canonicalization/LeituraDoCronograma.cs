@@ -34,7 +34,7 @@ internal static class LeituraDoCronograma
     /// (<c>ProcessoSeletivo.Identidade.OrigemCandidatos</c>), imutável após a criação (nenhum
     /// <c>Definir*</c> o altera), e por isso nada aqui precisa repô-lo.
     /// </summary>
-    internal static IReadOnlyList<FaseCronograma> LerCronogramaFases(LeitorEnvelope leitor, JsonObject payload)
+    internal static IReadOnlyList<FaseCronograma> LerCronogramaFases(LeitorEnvelope leitor, JsonObject payload, List<ConferenciaDaBancaDeclarada>? conferencias = null)
     {
         JsonObject bloco = leitor.Objeto(payload, "cronogramaFases", "$");
         leitor.ExigirChaves(bloco, "cronogramaFases", "origemCandidatos", "fases");
@@ -42,15 +42,15 @@ internal static class LeituraDoCronograma
         leitor.CodigoDeContrato<OrigemCandidatos>(bloco, "origemCandidatos", "cronogramaFases");
 
         JsonArray array = leitor.Array(bloco, "fases", "cronogramaFases");
-        return leitor.Falhou ? [] : LerFases(leitor, array);
+        return leitor.Falhou ? [] : LerFases(leitor, array, conferencias ?? []);
     }
 
-    private static List<FaseCronograma> LerFases(LeitorEnvelope leitor, JsonArray array)
+    private static List<FaseCronograma> LerFases(LeitorEnvelope leitor, JsonArray array, List<ConferenciaDaBancaDeclarada> conferencias)
     {
         List<FaseCronograma> fases = [];
         for (int i = 0; i < array.Count; i++)
         {
-            FaseCronograma? fase = LerFase(leitor, leitor.ItemObjeto(array, i, "cronogramaFases.fases"), $"cronogramaFases.fases[{i}]");
+            FaseCronograma? fase = LerFase(leitor, leitor.ItemObjeto(array, i, "cronogramaFases.fases"), $"cronogramaFases.fases[{i}]", conferencias);
             if (fase is null)
             {
                 return [];
@@ -63,7 +63,7 @@ internal static class LeituraDoCronograma
         return leitor.Falhou ? [] : fases;
     }
 
-    private static FaseCronograma? LerFase(LeitorEnvelope leitor, JsonObject item, string path)
+    private static FaseCronograma? LerFase(LeitorEnvelope leitor, JsonObject item, string path, List<ConferenciaDaBancaDeclarada> conferencias)
     {
         leitor.ExigirChaves(item, path, ChavesDaFase);
 
@@ -75,7 +75,7 @@ internal static class LeituraDoCronograma
 
         return leitor.Falhou || origem is null
             ? null
-            : LerFilhasEMontar(leitor, item, path, (id, chave), origem, decisoes);
+            : LerFilhasEMontar(leitor, item, path, (id, chave), origem, decisoes, conferencias);
     }
 
     // O nome ausente já falhou a leitura; sem ele a origem não existe, e quem chamou não monta a fase.
@@ -111,10 +111,12 @@ internal static class LeituraDoCronograma
         string path,
         (Guid Id, ChaveLocal Chave) identidade,
         OrigemDoTipoDeFase origem,
-        DecisoesDeCronogramaDaFase decisoes)
+        DecisoesDeCronogramaDaFase decisoes,
+        List<ConferenciaDaBancaDeclarada> conferencias)
     {
         IReadOnlyList<ProdutoDaFase> produtos = LerProdutosDaFase(leitor, item, path);
         BancasLidas<BancaRequerida> bancas = leitor.Falhou ? new(path) : LerBancasRequeridas(leitor, item, path);
+        conferencias.AddRange(bancas.Conferencias);
         RegraRecursoFase? regraRecurso = leitor.Falhou ? null : LeituraDosPrazosDeRecurso.LerRegraRecursoFase(leitor, item, path);
         UnidadeResponsavelSnapshot? unidade = leitor.Falhou ? null : LerUnidadeResponsavel(leitor, item, path);
         IReadOnlyList<string> tipos = leitor.Falhou ? [] : TiposDeDecisaoNoEnvelope.Ler(leitor, item, path);

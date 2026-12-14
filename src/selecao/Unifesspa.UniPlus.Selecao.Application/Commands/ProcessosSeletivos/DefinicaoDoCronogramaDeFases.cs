@@ -46,7 +46,7 @@ public sealed class DefinicaoDoCronogramaDeFases(
         ProcessoSeletivo processo, DefinirCronogramaFasesCommand command, DateOnly hoje, CancellationToken cancellationToken)
     {
         AtosConsultadosNaEdicao atos = new(tipoAtoPublicadoReader, processoSeletivoRepository, registroCodecs, command.ProcessoSeletivoId, hoje);
-        Result<List<FaseCronograma>> fases = await montagem.MontarAsync(processo, command.Fases, atos, cancellationToken).ConfigureAwait(false);
+        Result<FasesMontadas> fases = await montagem.MontarAsync(processo, command.Fases, atos, cancellationToken).ConfigureAwait(false);
         if (fases.IsFailure)
         {
             return Result.ValidationFailure(fases.Errors);
@@ -54,6 +54,6 @@ public sealed class DefinicaoDoCronogramaDeFases(
 
         IReadOnlyList<ArestaPrecedencia> vivas = await precedencias.ListarVivasAsync(cancellationToken).ConfigureAwait(false);
 
-        return processo.DefinirCronogramaFases(fases.Value!, vivas);
+        return processo.DefinirCronogramaFases(fases.Value!.Fases, vivas, fases.Value.Conferencias);
     }
 }

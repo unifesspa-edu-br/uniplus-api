@@ -226,7 +226,7 @@ public sealed class RecusasDaGravacaoDePaginasECamposTests
         ProcessoComFormulariosEmOrdemNaoCanonicaDeTeste cenario = ProcessoComFormulariosEmOrdemNaoCanonicaDeTeste.Criar();
         ProcessoSeletivo processo = cenario.Processo;
         FaseCronograma posterior = FaseDeTeste.Criar(3, "POSTERIOR");
-        processo.DefinirCronogramaFases([.. processo.CronogramaFases, posterior], []).IsSuccess.Should().BeTrue();
+        processo.DefinirCronogramaFases([.. processo.CronogramaFases, posterior], [], new([])).IsSuccess.Should().BeTrue();
         DadoColetado citante = Opcional("CITANTE", 1, ExibicaoDeTeste.Quando("TEM_RENDA", Operador.Igual, "AC"));
         processo.DefinirDadosColetados(FormularioDeTeste.CodigoDoPapel(PapelDoFormularioDeTeste.Habilitacao), [citante], Catalogo()).IsSuccess.Should().BeTrue();
         FormularioProcesso inscricao = processo.FormularioDe(PapelDoFormularioDeTeste.Inscricao)!;

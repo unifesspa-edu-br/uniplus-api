@@ -36,7 +36,7 @@ public sealed class EtapaVinculadaAFaseTests
         ProcessoSeletivo processo = ProcessoComFaseDeMarco();
 
         Result resultado = processo.DefinirEtapas(
-            [EtapaComJanela("Prova objetiva", "AVALIACAO", Instante(inicio), Instante(fim))]);
+            [EtapaComJanela("Prova objetiva", "AVALIACAO", Instante(inicio), Instante(fim))], new([]));
 
         resultado.IsSuccess.Should().BeTrue(resultado.Error?.Message);
     }
@@ -48,7 +48,7 @@ public sealed class EtapaVinculadaAFaseTests
 
         Result resultado = processo.DefinirEtapas(
             [EtapaComJanela("Prova objetiva", "AVALIACAO",
-                Instante("2027-02-28T08:00:00Z"), Instante("2027-03-09T18:00:00Z"))]);
+                Instante("2027-02-28T08:00:00Z"), Instante("2027-03-09T18:00:00Z"))], new([]));
 
         resultado.IsFailure.Should().BeTrue();
         resultado.Error!.Code.Should().Be("ProcessoSeletivo.EtapaComecaAntesDaFase");
@@ -62,7 +62,7 @@ public sealed class EtapaVinculadaAFaseTests
 
         Result resultado = processo.DefinirEtapas(
             [EtapaComJanela("Prova objetiva", "AVALIACAO",
-                Instante("2027-03-02T08:00:00Z"), Instante("2027-03-11T18:00:00Z"))]);
+                Instante("2027-03-02T08:00:00Z"), Instante("2027-03-11T18:00:00Z"))], new([]));
 
         resultado.IsFailure.Should().BeTrue();
         resultado.Error!.Code.Should().Be("ProcessoSeletivo.EtapaTerminaDepoisDaFase");
@@ -76,7 +76,7 @@ public sealed class EtapaVinculadaAFaseTests
 
         Result resultado = processo.DefinirEtapas(
             [EtapaComJanela("Prova objetiva", "AVALIACAO",
-                Instante("2027-02-28T08:00:00Z"), Instante("2027-03-11T18:00:00Z"))]);
+                Instante("2027-02-28T08:00:00Z"), Instante("2027-03-11T18:00:00Z"))], new([]));
 
         resultado.IsFailure.Should().BeTrue();
         resultado.Error!.Code.Should().Be("ProcessoSeletivo.EtapaComecaAntesDaFase");
@@ -88,7 +88,7 @@ public sealed class EtapaVinculadaAFaseTests
         ProcessoSeletivo processo = ProcessoComFaseDeMarco();
 
         Result resultado = processo.DefinirEtapas(
-            [Etapa("Prova objetiva", "AVALIACAO")]);
+            [Etapa("Prova objetiva", "AVALIACAO")], new([]));
 
         resultado.IsSuccess.Should().BeTrue(resultado.Error?.Message);
     }
@@ -97,12 +97,12 @@ public sealed class EtapaVinculadaAFaseTests
     public void FaseSemJanela_NaoEhConferida()
     {
         ProcessoSeletivo processo = Processo();
-        processo.DefinirCronogramaFases([Fase(1, "AVALIACAO")], [])
+        processo.DefinirCronogramaFases([Fase(1, "AVALIACAO")], [], new([]))
             .IsSuccess.Should().BeTrue();
 
         Result resultado = processo.DefinirEtapas(
             [EtapaComJanela("Prova objetiva", "AVALIACAO",
-                Instante("2027-03-02T08:00:00Z"), Instante("2027-03-09T18:00:00Z"))]);
+                Instante("2027-03-02T08:00:00Z"), Instante("2027-03-09T18:00:00Z"))], new([]));
 
         resultado.IsSuccess.Should().BeTrue(
             "exigir data da fase por causa da etapa inventaria obrigação que o cadastro não faz");
@@ -115,7 +115,7 @@ public sealed class EtapaVinculadaAFaseTests
 
         Result resultado = processo.DefinirEtapas(
             [EtapaComJanela("Prova objetiva", faseCodigo: null,
-                Instante("2020-01-01T08:00:00Z"), Instante("2020-01-02T18:00:00Z"))]);
+                Instante("2020-01-01T08:00:00Z"), Instante("2020-01-02T18:00:00Z"))], new([]));
 
         resultado.IsSuccess.Should().BeTrue(resultado.Error?.Message);
     }
@@ -135,7 +135,7 @@ public sealed class EtapaVinculadaAFaseTests
         ProcessoSeletivo processo = ProcessoComFaseDeMarco();
 
         Result resultado = processo.DefinirEtapas(
-            [EtapaComJanela("Prova objetiva", "AVALIACAO", InstanteOpcional(inicio), InstanteOpcional(fim))]);
+            [EtapaComJanela("Prova objetiva", "AVALIACAO", InstanteOpcional(inicio), InstanteOpcional(fim))], new([]));
 
         resultado.IsSuccess.Should().BeTrue(resultado.Error?.Message);
     }
@@ -148,7 +148,7 @@ public sealed class EtapaVinculadaAFaseTests
         ProcessoSeletivo processo = ProcessoComFaseDeMarco();
 
         Result resultado = processo.DefinirEtapas(
-            [EtapaComJanela("Prova objetiva", "AVALIACAO", InstanteOpcional(inicio), InstanteOpcional(fim))]);
+            [EtapaComJanela("Prova objetiva", "AVALIACAO", InstanteOpcional(inicio), InstanteOpcional(fim))], new([]));
 
         resultado.IsFailure.Should().BeTrue(
             "a etapa herda da fase o extremo que não declarou, e herdá-lo aqui produziria uma "
@@ -163,10 +163,10 @@ public sealed class EtapaVinculadaAFaseTests
         ProcessoSeletivo processo = Processo();
         processo.DefinirCronogramaFases(
             [Fase(1, "AVALIACAO", inicio: null, fim: Instante("2027-03-10T00:00:00Z"))],
-            []).IsSuccess.Should().BeTrue();
+            [], new([])).IsSuccess.Should().BeTrue();
 
         Result resultado = processo.DefinirEtapas(
-            [EtapaComJanela("Prova objetiva", "AVALIACAO", Instante("2027-03-20T08:00:00Z"), fim: null)]);
+            [EtapaComJanela("Prova objetiva", "AVALIACAO", Instante("2027-03-20T08:00:00Z"), fim: null)], new([]));
 
         resultado.IsFailure.Should().BeTrue();
         resultado.Error!.Code.Should().Be("ProcessoSeletivo.EtapaForaDaJanelaDaFase");
@@ -179,12 +179,12 @@ public sealed class EtapaVinculadaAFaseTests
         processo.DefinirCronogramaFases([
             Fase(1, "HABILITACAO", Instante("2027-03-01T00:00:00Z"), Instante("2027-03-10T00:00:00Z")),
             Fase(2, "AVALIACAO", Instante("2027-04-01T00:00:00Z"), Instante("2027-04-10T00:00:00Z")),
-        ], []).IsSuccess.Should().BeTrue();
+        ], [], new([])).IsSuccess.Should().BeTrue();
 
         Result resultado = processo.DefinirEtapas([
             EtapaComJanela("Análise documental", "HABILITACAO", Instante("2027-03-02T08:00:00Z"), Instante("2027-03-09T18:00:00Z")),
             EtapaComJanela("Prova objetiva", "AVALIACAO", Instante("2027-03-05T08:00:00Z"), Instante("2027-03-06T18:00:00Z"), 2),
-        ]);
+        ], new([]));
 
         resultado.IsFailure.Should().BeTrue();
         resultado.Error!.Code.Should().Be("ProcessoSeletivo.EtapaComecaAntesDaFase");
@@ -203,11 +203,11 @@ public sealed class EtapaVinculadaAFaseTests
         ProcessoSeletivo processo = ProcessoComFaseDeMarco();
         processo.DefinirEtapas(
             [EtapaComJanela("Prova objetiva", "AVALIACAO",
-                Instante("2027-03-02T08:00:00Z"), Instante("2027-03-09T18:00:00Z"))]).IsSuccess.Should().BeTrue();
+                Instante("2027-03-02T08:00:00Z"), Instante("2027-03-09T18:00:00Z"))], new([])).IsSuccess.Should().BeTrue();
 
         Result resultado = processo.DefinirCronogramaFases(
             [Fase(1, "AVALIACAO", Instante("2027-03-05T00:00:00Z"), Instante("2027-03-10T00:00:00Z"))],
-            []);
+            [], new([]));
 
         resultado.IsFailure.Should().BeTrue(
             "sem esta metade o certame volta a ser publicável com a prova pendurada fora da fase");
@@ -220,11 +220,11 @@ public sealed class EtapaVinculadaAFaseTests
         ProcessoSeletivo processo = ProcessoComFaseDeMarco();
         processo.DefinirEtapas(
             [EtapaComJanela("Prova objetiva", "AVALIACAO",
-                Instante("2027-03-02T08:00:00Z"), Instante("2027-03-09T18:00:00Z"))]).IsSuccess.Should().BeTrue();
+                Instante("2027-03-02T08:00:00Z"), Instante("2027-03-09T18:00:00Z"))], new([])).IsSuccess.Should().BeTrue();
 
         Result resultado = processo.DefinirCronogramaFases(
             [Fase(1, "HABILITACAO", Instante("2027-05-01T00:00:00Z"), Instante("2027-05-10T00:00:00Z"))],
-            []);
+            [], new([]));
 
         resultado.IsSuccess.Should().BeTrue(resultado.Error?.Message);
         processo.Etapas.Should().BeEmpty("a etapa da fase removida sai junto com ela");

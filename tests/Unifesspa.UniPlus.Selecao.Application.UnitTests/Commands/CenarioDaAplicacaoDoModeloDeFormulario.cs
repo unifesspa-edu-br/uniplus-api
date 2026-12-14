@@ -50,7 +50,7 @@ internal sealed class CenarioDaAplicacaoDoModeloDeFormulario
                 "SIM").Value!],
         });
         Termos.ListarVersoesAsync(Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>()).Returns([]);
-        Processo.DefinirCronogramaFases([FaseDoCronograma("INSCRICAO", 1, coletaInscricao: true), FaseDoCronograma("HABILITACAO", 2, coletaInscricao: false)], [])
+        Processo.DefinirCronogramaFases([FaseDoCronograma("INSCRICAO", 1, coletaInscricao: true), FaseDoCronograma("HABILITACAO", 2, coletaInscricao: false)], [], new([]))
             .IsSuccess.Should().BeTrue();
     }
 
@@ -185,7 +185,7 @@ internal sealed class CenarioDaAplicacaoDoModeloDeFormulario
                 new PublicacoesDaFase(Produtos: [], RegraRecurso: null),
                 bancasRequeridas: []).Value!),
         ];
-        Processo.DefinirCronogramaFases(fases, []).IsSuccess.Should().BeTrue();
+        Processo.DefinirCronogramaFases(fases, [], new([])).IsSuccess.Should().BeTrue();
         return fases[0];
     }
 

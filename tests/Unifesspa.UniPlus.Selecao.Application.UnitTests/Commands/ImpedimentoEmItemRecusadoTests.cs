@@ -21,7 +21,7 @@ public sealed class ImpedimentoEmItemRecusadoTests
     public async Task Handle_TipoInvalidoEImpedimentoForaDaInscricao_DevolveAmbasAsRecusas()
     {
         ProcessoSeletivo processo = ProcessoEmRascunho();
-        processo.DefinirCronogramaFases([FaseDeIsencao()], []).IsSuccess.Should().BeTrue();
+        processo.DefinirCronogramaFases([FaseDeIsencao()], [], new([])).IsSuccess.Should().BeTrue();
         FormularioDeTeste.GarantirFormulario(processo, PapelDoFormularioDeTeste.IsencaoTaxa);
         Mocks mocks = NovosMocks(processo, processo.Id);
         ImpedimentoInput impedimento = new([[Condicao("BAIXA_RENDA", "IGUAL", true)]], "Mensagem");

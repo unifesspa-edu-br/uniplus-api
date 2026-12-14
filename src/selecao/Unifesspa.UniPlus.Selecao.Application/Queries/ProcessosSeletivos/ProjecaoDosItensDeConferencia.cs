@@ -11,5 +11,5 @@ internal static class ProjecaoDosItensDeConferencia
 {
     internal static IReadOnlyList<ItemDeConferenciaDto>? De(IEnumerable<ItemDeConferencia> itens) =>
         itens.Any() ? [.. itens.OrderBy(static item => item.Posicao).Select(static item => new ItemDeConferenciaDto(
-            item.Chave.Valor, item.Texto, ProjecaoDasModalidadesDaBanca.Codigos(item.FiltroDeModalidadesDeclarado, item.ModalidadesDaConvocacao)))] : null;
+            item.Chave.Valor, item.Texto))] : null;
 }

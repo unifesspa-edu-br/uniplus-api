@@ -71,7 +71,7 @@ internal static class ApoioDaProjecaoDosDocumentosExigidos
     {
         ProcessoSeletivo processo = NovoProcesso();
         FaseCronograma fase = ApoioDosDocumentosExigidos.FaseQualquer();
-        processo.DefinirCronogramaFases([fase], []).IsSuccess.Should().BeTrue();
+        processo.DefinirCronogramaFases([fase], [], new([])).IsSuccess.Should().BeTrue();
 
         return (processo, fase);
     }

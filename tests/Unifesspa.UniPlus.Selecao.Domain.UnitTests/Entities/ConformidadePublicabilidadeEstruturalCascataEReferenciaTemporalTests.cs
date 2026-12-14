@@ -144,7 +144,7 @@ public sealed class ConformidadePublicabilidadeEstruturalCascataEReferenciaTempo
         ProcessoSeletivo processo = ProcessoConforme();
         Guid origem = processo.CronogramaFases.Single().TipoFaseOrigemId;
         processo.DefinirCronogramaFases(
-            [FaseBase(coletaSolicitacaoIsencao: true, tipoFaseOrigemId: origem), FaseQueResponde(2, "SOLICITACAO_ISENCAO_COMPLEMENTAR", inscricao: false, isencao: true)], [])
+            [FaseBase(coletaSolicitacaoIsencao: true, tipoFaseOrigemId: origem), FaseQueResponde(2, "SOLICITACAO_ISENCAO_COMPLEMENTAR", inscricao: false, isencao: true)], [], new([]))
             .IsSuccess.Should().BeTrue();
         return processo;
     }

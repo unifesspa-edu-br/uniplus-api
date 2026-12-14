@@ -1,6 +1,7 @@
 namespace Unifesspa.UniPlus.Selecao.Domain.UnitTests.Cenarios;
 
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Bancas;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.FasesEEtapas;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
@@ -111,8 +112,8 @@ internal sealed class ConfiguracaoLidaBuilder
 
     internal ConfiguracaoDeclarada Montar() => new(
         _identidade,
-        new CronogramaDeclarado(_localidade, _algoritmoDeContagem, _fases),
-        new AvaliacaoDeclarada(_etapas, _base.Avaliacao.CriteriosDesempate, _base.Avaliacao.Classificacao),
+        CronogramaLido(),
+        AvaliacaoLida(),
         _base.Vagas,
         _base.Exigencias,
         _base.Coleta,
@@ -125,4 +126,16 @@ internal sealed class ConfiguracaoLidaBuilder
         MotivosDeDecisao = _base.MotivosDeDecisao,
         Origem = _origem,
     };
+    private CronogramaDeclarado CronogramaLido() => new(_localidade, _algoritmoDeContagem, _fases)
+    {
+        ConferenciasDasBancas = new(_fases.SelectMany(static parte => parte.BancasRequeridas).Select(static banca => new ConferenciaDaBancaDeclarada(
+            banca.Chave, null, []))),
+    };
+
+    private AvaliacaoDeclarada AvaliacaoLida() => new(_etapas, _base.Avaliacao.CriteriosDesempate, _base.Avaliacao.Classificacao)
+    {
+        ConferenciasDasBancas = new(_etapas.SelectMany(static parte => parte.Bancas).Select(static banca => new ConferenciaDaBancaDeclarada(
+            banca.Chave, null, []))),
+    };
+
 }

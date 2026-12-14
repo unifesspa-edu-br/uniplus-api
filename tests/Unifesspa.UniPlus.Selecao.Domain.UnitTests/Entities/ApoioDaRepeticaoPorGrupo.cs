@@ -50,7 +50,7 @@ internal static class ApoioDaRepeticaoPorGrupo
         FaseCronograma inscricao = Fase(1, "INSCRICAO", coletaInscricao: true);
         ProcessoSeletivo processo = ProcessoConformeFactory.Criar(fase: inscricao);
         FaseCronograma habilitacao = Fase(2, "HABILITACAO");
-        processo.DefinirCronogramaFases([inscricao, habilitacao], []).IsSuccess.Should().BeTrue();
+        processo.DefinirCronogramaFases([inscricao, habilitacao], [], new([])).IsSuccess.Should().BeTrue();
         processo.DefinirFormulario(PapelDoFormularioDeTeste.Habilitacao, habilitacao.Id, null, FormularioDeTeste.Paginas())
             .IsSuccess.Should().BeTrue();
         processo.DefinirDadosColetados(PapelDoFormularioDeTeste.Habilitacao, [], [GrupoDaComposicao()])

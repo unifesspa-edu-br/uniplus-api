@@ -160,13 +160,13 @@ public sealed class ProcessoSeletivoPublicarTests
     private static Result MutacaoDaDimensao(ProcessoSeletivo processo, string dimensao) =>
         dimensao switch
         {
-            "etapas" => processo.DefinirEtapas([EtapaDaProvaObjetiva("Nova Etapa", CaraterEtapa.Classificatoria, 1m)]),
+            "etapas" => processo.DefinirEtapas([EtapaDaProvaObjetiva("Nova Etapa", CaraterEtapa.Classificatoria, 1m)], new([])),
             "atendimentoEspecializado" => processo.DefinirAtendimentoEspecializado(AtendimentoEspecializado.Criar([], [], []).Value!),
             "distribuicaoVagas" => processo.DefinirDistribuicaoVagas([], DadosDeModalidadeDeTeste.DoCatalogo),
             "fada" => processo.DefinirFada(aplica: false, configuracao: null),
             "criteriosDesempate" => processo.DefinirCriteriosDesempate([]),
             "classificacao" => processo.DefinirClassificacao(ClassificacaoImportada()),
-            "cronogramaFases" => processo.DefinirCronogramaFases([FaseConforme()], []),
+            "cronogramaFases" => processo.DefinirCronogramaFases([FaseConforme()], [], new([])),
             "documentosExigidos" => processo.DefinirDocumentosExigidos([]),
             _ => throw new InvalidOperationException("Dimensão desconhecida."),
         };

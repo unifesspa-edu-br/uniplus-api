@@ -208,7 +208,7 @@ internal static class ApoioConformidadePublicabilidadeEstrutural
         processo.DefinirDistribuicaoVagas(distribuicao ?? [DistribuicaoAmpla(10)], DadosDeModalidadeDeTeste.DoCatalogo)
             .IsSuccess.Should().BeTrue();
         processo.DefinirClassificacao(ClassificacaoImportada()).IsSuccess.Should().BeTrue();
-        processo.DefinirCronogramaFases([FaseBaseDaImportacao()], []).IsSuccess.Should().BeTrue();
+        processo.DefinirCronogramaFases([FaseBaseDaImportacao()], [], new([])).IsSuccess.Should().BeTrue();
         DeclararFormularioDoRecurso(processo, processo.CronogramaFases.Single());
         DeclararTaxaSemCobranca(processo);
         ContagemDePrazosDeTeste.DeclararConvencao(processo);

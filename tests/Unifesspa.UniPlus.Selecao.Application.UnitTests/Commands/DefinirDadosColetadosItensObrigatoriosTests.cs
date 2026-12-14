@@ -132,7 +132,7 @@ public sealed class DefinirDadosColetadosItensObrigatoriosTests
     public async Task Handle_ItensAusentesEGrupoCitaDadoDeFasePosterior_RecusaAmbos()
     {
         ProcessoSeletivo processo = ProcessoComInscricao();
-        processo.DefinirCronogramaFases([.. processo.CronogramaFases, FasePosterior()], []).IsSuccess.Should().BeTrue();
+        processo.DefinirCronogramaFases([.. processo.CronogramaFases, FasePosterior()], [], new([])).IsSuccess.Should().BeTrue();
         Mocks mocks = NovosMocks(processo, processo.Id);
         mocks.DadoCandidatoReader.ListarAsync(Arg.Any<CancellationToken>()).Returns(
             CatalogoDoConjuntoBasico.Com([.. VocabularioSeed().Select(d => d.Codigo == "BAIXA_RENDA"

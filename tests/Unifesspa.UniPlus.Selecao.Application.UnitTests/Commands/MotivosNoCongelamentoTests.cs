@@ -63,7 +63,7 @@ public sealed class MotivosNoCongelamentoTests
         ProcessoSeletivo processo = cenario.Processo;
         FaseCronograma primeira = processo.CronogramaFases[0];
         FaseCronograma alterada = FaseComTiposDeDecisaoBuilder.Reconstituir(primeira, [.. primeira.TiposDeDecisao.Select(static tipo => tipo.Codigo()), TipoMotivoDeDecisao.IsencaoDaTaxa.Codigo()]);
-        processo.DefinirCronogramaFases([alterada, .. processo.CronogramaFases.Skip(1)], []).IsSuccess.Should().BeTrue();
+        processo.DefinirCronogramaFases([alterada, .. processo.CronogramaFases.Skip(1)], [], new([])).IsSuccess.Should().BeTrue();
         MotivoDeDecisao origem = Motivo();
 
         return (origem, Escolhido(processo, LugarDaPrimeiraFase(processo), origem));
