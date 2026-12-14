@@ -9,6 +9,7 @@ using Unifesspa.UniPlus.Infrastructure.Core.Pagination;
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
 using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
 using Unifesspa.UniPlus.Kernel.Pagination;
+using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
@@ -28,7 +29,7 @@ using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Records;
 /// sincroniza as linhas pela chave natural — ocorrência, dado e posição —, então uma linha que não
 /// mudou continua a mesma e nenhuma colide com o índice único dentro da mesma gravação.
 /// </remarks>
-public sealed class InscricaoRepository : IInscricaoRepository
+public sealed class InscricaoRepository : IInscricaoRepository, ILeituraDaInscricaoComEnvios
 {
     private readonly UniPlusDbContext _dbContext;
     private readonly IUniPlusEncryptionService _encryption;
@@ -75,13 +76,22 @@ public sealed class InscricaoRepository : IInscricaoRepository
         ArgumentNullException.ThrowIfNull(cifrasLidas);
     }
 
-    public async Task<Inscricao?> ObterPorIdAsync(Guid id, CancellationToken cancellationToken = default)
-    {
-        InscricaoRecord? record = await _dbContext.Inscricoes
-            .FirstOrDefaultAsync(r => r.Id == id, cancellationToken)
-            .ConfigureAwait(false);
+    public async Task<Inscricao?> ObterPorIdAsync(Guid id, CancellationToken cancellationToken = default) =>
+        (await LerAsync(id, cancellationToken).ConfigureAwait(false))?.Inscricao;
 
-        return record is null ? null : (await _montagem.MontarAsync([record], cancellationToken).ConfigureAwait(false))[0];
+    public async Task<(Inscricao Inscricao, IReadOnlyList<EnvioDeFormulario> FormulariosEnviados)?> ObterComEnviosAsync(
+        Guid inscricaoId, CancellationToken cancellationToken = default)
+    {
+        (Inscricao Inscricao, IReadOnlyList<PreenchimentoDoFormularioRecord> Preenchimentos)? leitura = await LerAsync(inscricaoId, cancellationToken).ConfigureAwait(false);
+        return leitura is null ? null : (leitura.Value.Inscricao,
+            EnviosDeFormulario.ProjetarEnvios(leitura.Value.Preenchimentos.AsQueryable()).ToList());
+    }
+
+    private async Task<(Inscricao Inscricao, IReadOnlyList<PreenchimentoDoFormularioRecord> Preenchimentos)?> LerAsync(
+        Guid id, CancellationToken cancellationToken)
+    {
+        InscricaoRecord? record = await _dbContext.Inscricoes.FirstOrDefaultAsync(r => r.Id == id, cancellationToken).ConfigureAwait(false);
+        return record is null ? null : await _montagem.MontarAsync(record, cancellationToken).ConfigureAwait(false);
     }
 
     public Task<VinculoDaInscricao?> ObterVinculoAsync(Guid id, CancellationToken cancellationToken = default) =>

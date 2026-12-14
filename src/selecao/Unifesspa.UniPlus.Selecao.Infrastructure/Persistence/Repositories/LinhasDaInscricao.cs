@@ -80,10 +80,4 @@ internal sealed record LinhasDaInscricao(
         IQueryable<AceiteDaInscricaoRecord> aceites, Guid inscricaoId, Guid[] preenchimentos) =>
         aceites.Where(a => a.InscricaoId == inscricaoId && preenchimentos.Contains(a.PreenchimentoId));
 
-    public LinhasDaInscricao Da(Guid inscricaoId) => new(
-        [.. Respostas.Where(r => r.InscricaoId == inscricaoId)],
-        [.. Enderecos.Where(e => e.InscricaoId == inscricaoId)],
-        [.. Ocorrencias.Where(o => o.InscricaoId == inscricaoId)],
-        [.. Aceites.Where(a => a.InscricaoId == inscricaoId)],
-        [.. Preenchimentos.Where(p => p.InscricaoId == inscricaoId)]);
 }

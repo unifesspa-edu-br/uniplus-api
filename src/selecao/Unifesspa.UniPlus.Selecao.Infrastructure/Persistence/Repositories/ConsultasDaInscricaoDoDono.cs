@@ -72,7 +72,7 @@ public sealed class ConsultasDaInscricaoDoDono : IConsultasDaInscricaoDoDono
         InscricaoRecord? record = await _dbContext.Inscricoes
             .FirstOrDefaultAsync(r => r.Id == id && r.CpfIndice.SequenceEqual(indice) && r.ContaId == contaId, cancellationToken)
             .ConfigureAwait(false);
-        return record is null ? null : (await _montagem.MontarAsync([record], cancellationToken).ConfigureAwait(false))[0];
+        return record is null ? null : (await _montagem.MontarAsync(record, cancellationToken).ConfigureAwait(false)).Inscricao;
     }
 
     public async Task<IReadOnlyList<InscricaoNaListaDoDono>> ObterTodasPorCpfEContaAsync(Cpf cpf, string contaId, CancellationToken cancellationToken = default)

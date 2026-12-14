@@ -29,7 +29,7 @@ public static class MontadorDaInscricaoAdministrativa
             conteudo.Inscricao.Id, processo, campos.Situacao is { } situacao ? CodigoComRotulo<SituacaoInscricao>.De(situacao) : null, campos.Ofertas, campos.NumeroInscricao, campos.EnviadaEm, campos.CanceladaEm, campos.MotivoDoCancelamento,
             itens.Secoes, itens.Derivados, itens.Arquivos, podeEmitirComprovante, conteudo.NumeroDoUltimoComprovante)
         {
-            FormulariosEnviados = conteudo.FormulariosEnviados,
+            FormulariosEnviados = projecao.Permite(nameof(InscricaoAdministrativaDto.FormulariosEnviados)) ? conteudo.FormulariosEnviados : null,
         };
     }
 
@@ -49,7 +49,7 @@ public static class MontadorDaInscricaoAdministrativa
                 projecao.Fixo<SituacaoInscricao>(nameof(InscricaoAdministrativaDto.Situacao), inscricao.Estado.Situacao),
                 projecao.Permite(nameof(InscricaoAdministrativaDto.Ofertas)) ? OfertasDaInscricao(inscricao, conteudo.Envelope) : null,
                 projecao.Fixo(nameof(InscricaoAdministrativaDto.NumeroInscricao), inscricao.Estado.NumeroInscricao),
-                conteudo.PrimeiroEnvio,
+                projecao.Fixo<DateTimeOffset>(nameof(InscricaoAdministrativaDto.EnviadaEm), conteudo.PrimeiroEnvio),
                 projecao.Fixo<DateTimeOffset>(nameof(InscricaoAdministrativaDto.CanceladaEm), inscricao.Estado.Cancelamento?.CanceladaEm),
                 projecao.Fixo(nameof(InscricaoAdministrativaDto.MotivoDoCancelamento), inscricao.Estado.Cancelamento?.MotivoDoCancelamento));
         }

@@ -182,7 +182,12 @@ internal sealed class InscricaoAdministrativaDeTeste
             Guid.CreateVersion7(), "sub", DateTimeOffset.UnixEpoch);
         VersaoId = versao.Id;
 
-        return new Mundo(ProcessosCom(versao), InscricoesCom(versao), DocumentosDoCenario(), CodecsQueLem(versao, envelope));
+        Mundo mundo = new(ProcessosCom(versao), InscricoesCom(versao), DocumentosDoCenario(), CodecsQueLem(versao, envelope));
+        mundo.Leitura.ObterComEnviosAsync(InscricaoId, Arg.Any<CancellationToken>())
+            .Returns((InscricaoReidratada(versao), (IReadOnlyList<EnvioDeFormulario>)[]));
+        mundo.Comprovantes.ObterEmissoesAsync(Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>())
+            .Returns(_envios.Order().Select(instante => new EmissaoDoComprovante(InscricaoId, instante)).ToArray());
+        return mundo;
     }
 
     private EnvelopeReidratado EnvelopeDoCenario()
@@ -267,7 +272,7 @@ internal sealed class InscricaoAdministrativaDeTeste
     public sealed record Mundo(
         IProcessoSeletivoRepository Processos, IInscricaoRepository Inscricoes, IDocumentoDaInscricaoRepository Documentos, IRegistroCodecsEnvelope Codecs)
     {
-        public IEnviosDeFormulario Envios { get; } = Substitute.For<IEnviosDeFormulario>();
+        public ILeituraDaInscricaoComEnvios Leitura { get; } = Substitute.For<ILeituraDaInscricaoComEnvios>();
         public IComprovanteDaInscricaoRepository Comprovantes => SubmeterDeTeste.ComprovantesDe(Inscricoes);
     }
 }

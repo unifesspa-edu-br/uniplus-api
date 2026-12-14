@@ -87,23 +87,22 @@ public sealed class ObterInscricaoAdministrativaCamposEArquivosTests
         JsonSerializer.Serialize(dto).Should().NotContain("ofertas");
     }
 
-    [Fact(DisplayName = "A data do envio sai só com a decisão Interno, e o primeiro envio só é consultado quando ela é permitida")]
+    [Fact(DisplayName = "A data do envio sai só com a decisão Interno")]
     public async Task DataDoEnvio_SaiSoComADecisaoInterna()
     {
         DateTimeOffset primeiro = new(2027, 1, 10, 9, 0, 0, TimeSpan.Zero);
-        InscricaoAdministrativaDeTeste cenario = DeFernanda().EnviadaEm(primeiro);
+        InscricaoAdministrativaDeTeste cenario = DeFernanda().EnviadaEm(primeiro, primeiro.AddDays(1));
         InscricaoAdministrativaDeTeste.Mundo mundoDeDiogo = cenario.Montar();
         InscricaoAdministrativaDeTeste.Mundo mundoDeKevin = cenario.Montar();
-
         InscricaoAdministrativaDto comInterno = await ConsultarComo("diogo.souza", PermissaoSelecao.DadosInternosConsultar, cenario, mundoDeDiogo);
         InscricaoAdministrativaDto semInterno = await ConsultarComo("kevin.carvalho", PermissaoSelecao.DadosPessoaisConsultar, cenario, mundoDeKevin);
-
         comInterno.EnviadaEm.Should().Be(primeiro);
         semInterno.EnviadaEm.Should().BeNull();
         JsonSerializer.Serialize(semInterno).Should().NotContain("enviadaEm");
-        await mundoDeDiogo.Comprovantes.Received(1).ObterPrimeirosEnviosAsync(
+        await mundoDeDiogo.Comprovantes.Received(1).ObterEmissoesAsync(
             Arg.Is<IReadOnlyCollection<Guid>>(ids => ids.Single() == cenario.InscricaoId), Arg.Any<CancellationToken>());
-        await mundoDeKevin.Comprovantes.DidNotReceiveWithAnyArgs().ObterPrimeirosEnviosAsync(default!, default);
+        await mundoDeKevin.Comprovantes.Received(1).ObterEmissoesAsync(
+            Arg.Is<IReadOnlyCollection<Guid>>(ids => ids.Single() == cenario.InscricaoId), Arg.Any<CancellationToken>());
     }
 
     [Theory(DisplayName = "A leitura diz se quem consulta pode emitir o comprovante, pela mesma permissão que a emissão exige e sem depender das de dado")]
