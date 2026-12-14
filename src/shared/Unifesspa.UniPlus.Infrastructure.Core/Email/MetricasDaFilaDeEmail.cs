@@ -24,6 +24,7 @@ public sealed class MetricasDaFilaDeEmail : IDisposable
     private readonly Meter _medidor = new(NomeDoMedidor);
     private readonly Counter<long> _enviados;
     private readonly Counter<long> _falhas;
+    private readonly Counter<long> _limpeza;
     private readonly Histogram<double> _atraso;
     private readonly TimeProvider _relogio;
     private long _ultimoEnvioEmMs;
@@ -41,6 +42,7 @@ public sealed class MetricasDaFilaDeEmail : IDisposable
         _relogio = relogio;
         _ultimaAmostraEmTicks = relogio.GetUtcNow().UtcTicks;
         _enviados = _medidor.CreateCounter<long>("uniplus.email.enviados", description: "E-mails aceitos pelo relay");
+        _limpeza = _medidor.CreateCounter<long>("uniplus.email.limpeza", description: "Pedidos tratados pela limpeza, por regra");
         _falhas = _medidor.CreateCounter<long>("uniplus.email.falhas", description: "Falhas de envio, por tipo (transitória ou permanente)");
         _atraso = _medidor.CreateHistogram<double>(
             "uniplus.email.atraso", UnidadeSegundos, "Tempo entre a publicação do pedido de e-mail e o aceite do relay, novas tentativas incluídas");
@@ -85,6 +87,9 @@ public sealed class MetricasDaFilaDeEmail : IDisposable
         _enviados.Add(1);
         _atraso.Record(Math.Max(0, atraso.TotalSeconds));
     }
+
+    internal void RegistrarLimpeza(string regra, int quantidade) =>
+        _limpeza.Add(quantidade, new KeyValuePair<string, object?>("regra", regra));
 
     public void RegistrarFalha(bool permanente, DateTimeOffset instante)
     {

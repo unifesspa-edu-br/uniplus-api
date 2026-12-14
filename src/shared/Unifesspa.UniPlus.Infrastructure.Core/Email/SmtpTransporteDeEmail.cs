@@ -43,7 +43,7 @@ public sealed partial class SmtpTransporteDeEmail : ITransporteDeEmail
         _remetente = new MailboxAddress(_opcoes.NomeRemetente, _opcoes.Remetente);
     }
 
-    public async Task EnviarAsync(EnviarEmail mensagem, Action aoIniciarEnvio, Action aoAceitar, CancellationToken cancellationToken)
+    public async Task EnviarAsync(EnviarEmail mensagem, Action aoIniciarEnvio, Func<Task> aoAceitar, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(mensagem);
         ArgumentNullException.ThrowIfNull(aoIniciarEnvio);
@@ -55,7 +55,7 @@ public sealed partial class SmtpTransporteDeEmail : ITransporteDeEmail
 
         await ComPrazoAsync(prazo => ConectarAsync(cliente, prazo), _opcoes.TempoLimiteDeConexao, cancellationToken).ConfigureAwait(false);
         await ComPrazoAsync(prazo => EntregarAsync(cliente, mime, aoIniciarEnvio, prazo), _opcoes.TempoLimiteDeEnvio, cancellationToken).ConfigureAwait(false);
-        aoAceitar();
+        await aoAceitar().ConfigureAwait(false);
         await EncerrarAsync(cliente, cancellationToken).ConfigureAwait(false);
     }
 

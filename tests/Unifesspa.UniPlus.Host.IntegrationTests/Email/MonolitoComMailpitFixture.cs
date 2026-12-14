@@ -111,14 +111,14 @@ public sealed class MonolitoComMailpitApiFactory : MonolitoApiFactory
 
     private sealed class TransporteQueFalhaAntes(ITransporteDeEmail real, MonolitoComMailpitApiFactory fabrica) : ITransporteDeEmail
     {
-        public Task EnviarAsync(EnviarEmail mensagem, Action aoAceitar, CancellationToken cancellationToken)
+        public Task EnviarAsync(EnviarEmail mensagem, Action aoIniciarEnvio, Func<Task> aoAceitar, CancellationToken cancellationToken)
         {
             if (ConsumirFalha(ref fabrica._falhas))
             {
                 throw new InvalidOperationException("Relay indisponível (simulado).");
             }
 
-            return real.EnviarAsync(mensagem, aoAceitar, cancellationToken);
+            return real.EnviarAsync(mensagem, aoIniciarEnvio, aoAceitar, cancellationToken);
         }
     }
 }

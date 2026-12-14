@@ -5,6 +5,7 @@ using Microsoft.Extensions.Options;
 public sealed class EmailEntregaOptions
 {
     public const string SectionName = "Email:Entrega";
+    public TimeSpan IntervaloDaLimpeza { get; set; } = TimeSpan.FromMinutes(10);
     public TimeSpan PrazoMaximoPendente { get; set; } = TimeSpan.FromHours(2);
     public TimeSpan RetencaoDoConteudoFalho { get; set; } = TimeSpan.FromDays(7);
     public TimeSpan RetencaoDoConteudoComAceiteIncerto { get; set; } = TimeSpan.FromDays(3);
@@ -17,6 +18,7 @@ internal sealed class EmailEntregaOptionsValidator : IValidateOptions<EmailEntre
     {
         ArgumentNullException.ThrowIfNull(options);
         List<string> falhas = [];
+        Validar(nameof(options.IntervaloDaLimpeza), options.IntervaloDaLimpeza, falhas);
         Validar(nameof(options.PrazoMaximoPendente), options.PrazoMaximoPendente, falhas);
         Validar(nameof(options.RetencaoDoConteudoFalho), options.RetencaoDoConteudoFalho, falhas);
         Validar(nameof(options.RetencaoDoConteudoComAceiteIncerto), options.RetencaoDoConteudoComAceiteIncerto, falhas);

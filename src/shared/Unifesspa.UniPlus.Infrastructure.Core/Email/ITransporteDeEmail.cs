@@ -11,5 +11,5 @@ public interface ITransporteDeEmail
     /// Entrega e chama <paramref name="aoAceitar"/> no instante em que o relay aceita a mensagem, antes do encerramento
     /// da sessão: quem mede o atraso até o aceite não conta o QUIT.
     /// </summary>
-    Task EnviarAsync(EnviarEmail mensagem, Action aoIniciarEnvio, Action aoAceitar, CancellationToken cancellationToken);
+    Task EnviarAsync(EnviarEmail mensagem, Action aoIniciarEnvio, Func<Task> aoAceitar, CancellationToken cancellationToken);
 }

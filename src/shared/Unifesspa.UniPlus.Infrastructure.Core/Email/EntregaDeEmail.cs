@@ -105,17 +105,26 @@ public sealed partial class EntregaDeEmail(
     {
         bool iniciou = false;
         DateTimeOffset? aceite = null;
+        bool relayAceitou = false;
         try
         {
-            await transporte.EnviarAsync(email, () => iniciou = true, () => aceite = GravarAceite(email.MensagemId), ct)
+            await transporte.EnviarAsync(email, () => iniciou = true, async () => { relayAceitou = true; aceite = await GravarAceiteAsync(email.MensagemId).ConfigureAwait(false); }, ct)
                 .ConfigureAwait(false);
         }
         catch (Exception ex)
         {
-            if (await TratarInterrupcaoAsync(email, envelope.Attempts, ex, iniciou, ct).ConfigureAwait(false)) throw;
+            if (await TratarErroDeEnvioAsync(email, envelope.Attempts, ex, iniciou, relayAceitou, ct).ConfigureAwait(false)) throw;
             return;
         }
         RegistrarEnvio(email, envelope, aceite);
+    }
+
+    private async Task<bool> TratarErroDeEnvioAsync(EnviarEmail email, int tentativa, Exception ex, bool iniciou, bool relayAceitou, CancellationToken ct)
+    {
+        if (!relayAceitou) return await TratarInterrupcaoAsync(email, tentativa, ex, iniciou, ct).ConfigureAwait(false);
+        metricas.RegistrarFalha(false, relogio.GetUtcNow());
+        await RegistrarAceiteIncertoAsync(email, tentativa).ConfigureAwait(false);
+        return false;
     }
 
     private async Task<bool> TratarInterrupcaoAsync(EnviarEmail email, int tentativa, Exception ex, bool iniciou, CancellationToken ct)
@@ -129,10 +138,10 @@ public sealed partial class EntregaDeEmail(
         return false;
     }
 
-    private DateTimeOffset GravarAceite(Guid id)
+    private async Task<DateTimeOffset> GravarAceiteAsync(Guid id)
     {
         DateTimeOffset instante = relogio.GetUtcNow();
-        repositorio.RegistrarAceiteAsync(id, CancellationToken.None).GetAwaiter().GetResult();
+        await repositorio.RegistrarAceiteAsync(id, CancellationToken.None).ConfigureAwait(false);
         return instante;
     }
 
@@ -149,11 +158,16 @@ public sealed partial class EntregaDeEmail(
         metricas.RegistrarFalha(classe == ResultadoDaFalhaDeEnvio.Permanente, relogio.GetUtcNow());
         if (classe == ResultadoDaFalhaDeEnvio.AceiteIncerto)
         {
-            await repositorio.MarcarIncertoAsync(email.MensagemId, CancellationToken.None).ConfigureAwait(false);
-            LogFalha(logger, email.Finalidade, email.MensagemId, tentativa, "AceiteIncerto");
+            await RegistrarAceiteIncertoAsync(email, tentativa).ConfigureAwait(false);
             return;
         }
         await TratarFalhaConfirmadaAsync(email, tentativa, classe, ct).ConfigureAwait(false);
+    }
+
+    private async Task RegistrarAceiteIncertoAsync(EnviarEmail email, int tentativa)
+    {
+        await repositorio.MarcarIncertoAsync(email.MensagemId, CancellationToken.None).ConfigureAwait(false);
+        LogFalha(logger, email.Finalidade, email.MensagemId, tentativa, "AceiteIncerto");
     }
 
     private async Task TratarFalhaConfirmadaAsync(EnviarEmail email, int tentativa, ResultadoDaFalhaDeEnvio classe, CancellationToken ct)
