@@ -7,11 +7,15 @@ using System.Text.Json;
 using AwesomeAssertions;
 
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage;
 
 using Unifesspa.UniPlus.Application.Abstractions.Email;
 using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
+using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
 
 using Wolverine;
+using Wolverine.EntityFrameworkCore;
 
 /// <summary>
 /// O pedido de e-mail atravessa o outbox e a fila durável do host real e chega ao relay —
@@ -70,16 +74,21 @@ public sealed class EnvioDeEmailTests
         using IServiceScope scope = _fixture.Factory.Services.CreateScope();
         IMessageBus bus = scope.ServiceProvider.GetRequiredService<IMessageBus>();
 
-        bus.PreviewSubscriptions(NovaMensagem(assunto)).Select(e => e.Destination?.ToString())
+        bus.PreviewSubscriptions(new EntregarEmail(Guid.NewGuid(), "instalacao.codigo")).Select(e => e.Destination?.ToString())
             .Should().ContainSingle().Which.Should().Be("postgresql://email_envio/");
     }
 
     private async Task PublicarAsync(string assunto)
     {
         using IServiceScope scope = _fixture.Factory.Services.CreateScope();
-        IMessageBus bus = scope.ServiceProvider.GetRequiredService<IMessageBus>();
-
-        await bus.PublishAsync(NovaMensagem(assunto));
+        UniPlusDbContext contexto = scope.ServiceProvider.GetRequiredService<UniPlusDbContext>();
+        await using IDbContextTransaction transacao = await contexto.Database.BeginTransactionAsync();
+        IReadOnlyList<EntregarEmail> pedidos = await scope.ServiceProvider.GetRequiredService<IRegistroDePedidosDeEmail>()
+            .RegistrarAsync([NovaMensagem(assunto)], CancellationToken.None);
+        IDbContextOutbox<UniPlusDbContext> outbox = scope.ServiceProvider.GetRequiredService<IDbContextOutbox<UniPlusDbContext>>();
+        await outbox.PublishAsync(pedidos.Single());
+        await transacao.CommitAsync();
+        await outbox.FlushOutgoingMessagesAsync();
     }
 
     private static EnviarEmail NovaMensagem(string assunto) => EnviarEmail.Para(

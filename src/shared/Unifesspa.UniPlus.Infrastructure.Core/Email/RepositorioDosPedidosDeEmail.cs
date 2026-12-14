@@ -7,6 +7,7 @@ public sealed record MetadadosDoPedidoDeEmail(SituacaoDoPedidoDeEmail Situacao, 
 
 public interface IRepositorioDosPedidosDeEmail
 {
+    Task<int> MarcarReservasVencidasComoIncertoAsync(DateTimeOffset agora, CancellationToken ct);
     Task<int> ExpirarPendentesAsync(DateTimeOffset limite, DateTimeOffset agora, CancellationToken ct);
     Task<int> LimparFalhosAsync(DateTimeOffset limite, DateTimeOffset agora, CancellationToken ct);
     Task<int> LimparIncertoAsync(DateTimeOffset limite, DateTimeOffset agora, CancellationToken ct);
@@ -70,8 +71,11 @@ public sealed class RepositorioDosPedidosDeEmail(string conexao, IOptions<EmailS
     }
     public Task MarcarFalhoAsync(Guid id, CancellationToken ct) => AtualizarAsync(id, "situacao = 2, falhou_em = @agora, reservado_ate = NULL", ct);
 
+    public Task<int> MarcarReservasVencidasComoIncertoAsync(DateTimeOffset agora, CancellationToken ct) =>
+        LimparAsync("UPDATE plataforma.pedidos_de_email SET situacao = 3, incerto_em = @agora, atualizado_em = @agora, reservado_ate = NULL WHERE situacao = 0 AND tentativas > 0 AND reservado_ate <= @agora", agora, agora, ct);
+
     public Task<int> ExpirarPendentesAsync(DateTimeOffset limite, DateTimeOffset agora, CancellationToken ct) =>
-        LimparAsync("UPDATE plataforma.pedidos_de_email SET situacao = 2, falhou_em = @agora, atualizado_em = @agora, reservado_ate = NULL WHERE situacao = 0 AND criado_em < @limite AND (reservado_ate IS NULL OR reservado_ate <= @agora)", limite, agora, ct);
+        LimparAsync("UPDATE plataforma.pedidos_de_email SET situacao = 2, falhou_em = @agora, atualizado_em = @agora WHERE situacao = 0 AND criado_em < @limite AND reservado_ate IS NULL", limite, agora, ct);
 
     public Task<int> LimparFalhosAsync(DateTimeOffset limite, DateTimeOffset agora, CancellationToken ct) =>
         LimparAsync("UPDATE plataforma.pedidos_de_email SET conteudo_cifrado = NULL, atualizado_em = @agora WHERE situacao = 2 AND falhou_em < @limite AND conteudo_cifrado IS NOT NULL", limite, agora, ct);

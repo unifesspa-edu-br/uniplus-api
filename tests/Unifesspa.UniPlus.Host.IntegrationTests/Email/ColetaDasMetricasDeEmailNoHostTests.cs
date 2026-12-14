@@ -44,7 +44,7 @@ public sealed class ColetaDasMetricasDeEmailNoHostTests : IClassFixture<HostComC
         TransporteFalso transporte = new();
         EntregaDeEmail entrega = ActivatorUtilities.CreateInstance<EntregaDeEmail>(_host.Obter(_fixture).Services, transporte);
 
-        await EntregarUmAceiteEDuasFalhasAsync(entrega, transporte);
+        await EntregarUmAceiteEDuasFalhasAsync(entrega, transporte, _host.Obter(_fixture).Services);
 
         IReadOnlyList<MedidaExportada> medidas = _host.Exportar(_fixture);
 
@@ -57,17 +57,20 @@ public sealed class ColetaDasMetricasDeEmailNoHostTests : IClassFixture<HostComC
             medidas.Single(m => m.Instrumento == "uniplus.email.ultimo_envio").Valor);
     }
 
-    private static async Task EntregarUmAceiteEDuasFalhasAsync(EntregaDeEmail entrega, TransporteFalso transporte)
+    private static async Task EntregarUmAceiteEDuasFalhasAsync(EntregaDeEmail entrega, TransporteFalso transporte, IServiceProvider servicos)
     {
-        await entrega.Handle(NovaMensagem(), new Envelope(), CancellationToken.None);
+        EntregarEmail aceite = await PedidosDeEmailDeTeste.RegistrarAsync(servicos, NovaMensagem());
+        await entrega.Handle(aceite, new Envelope(), CancellationToken.None);
         transporte.Falha = new InvalidOperationException();
-        await ((Func<Task>)(() => entrega.Handle(NovaMensagem(), new Envelope(), CancellationToken.None))).Should().ThrowAsync<FalhaNoEnvioDeEmailException>();
+        EntregarEmail transitoria = await PedidosDeEmailDeTeste.RegistrarAsync(servicos, NovaMensagem());
+        await ((Func<Task>)(() => entrega.Handle(transitoria, new Envelope(), CancellationToken.None))).Should().ThrowAsync<FalhaNoEnvioDeEmailException>();
         transporte.Falha = new SmtpCommandException(SmtpErrorCode.RecipientNotAccepted, SmtpStatusCode.MailboxUnavailable, "550");
-        await ((Func<Task>)(() => entrega.Handle(NovaMensagem(), new Envelope(), CancellationToken.None))).Should().ThrowAsync<EnvioDeEmailRecusadoException>();
+        EntregarEmail permanente = await PedidosDeEmailDeTeste.RegistrarAsync(servicos, NovaMensagem());
+        await ((Func<Task>)(() => entrega.Handle(permanente, new Envelope(), CancellationToken.None))).Should().ThrowAsync<EnvioDeEmailRecusadoException>();
     }
 
     private static EnviarEmail NovaMensagem() => EnviarEmail.Para(
-        Email.Criar("candidato@unifesspa.edu.br").Value!, "Teste", "Corpo em texto.", "<p>Corpo em HTML.</p>", "teste.metricas");
+        Email.Criar("helena@example.org").Value!, "Teste", "Corpo em texto.", "<p>Corpo em HTML.</p>", "instalacao.codigo");
 
     private sealed class TransporteFalso : ITransporteDeEmail
     {

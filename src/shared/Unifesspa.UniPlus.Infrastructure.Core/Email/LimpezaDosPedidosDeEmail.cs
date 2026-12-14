@@ -21,6 +21,7 @@ internal sealed partial class LimpezaDosPedidosDeEmail(
     {
         DateTimeOffset agora = relogio.GetUtcNow();
         EmailEntregaOptions prazos = options.Value;
+        await ExecutarRegraAsync("reservas_vencidas", () => repositorio.MarcarReservasVencidasComoIncertoAsync(agora, ct), ct).ConfigureAwait(false);
         await ExecutarRegraAsync("pendentes", () => repositorio.ExpirarPendentesAsync(agora - prazos.PrazoMaximoPendente, agora, ct), ct).ConfigureAwait(false);
         await ExecutarRegraAsync("falhos", () => repositorio.LimparFalhosAsync(agora - prazos.RetencaoDoConteudoFalho, agora, ct), ct).ConfigureAwait(false);
         await ExecutarRegraAsync("incertos", () => repositorio.LimparIncertoAsync(agora - prazos.RetencaoDoConteudoComAceiteIncerto, agora, ct), ct).ConfigureAwait(false);

@@ -23,10 +23,22 @@ public sealed class LimpezaDosPedidosDeEmailTests : IDisposable
     public async Task ExecutarAsync_PrazosPadrao_ConsultaCadaRegraComLimiteExato()
     {
         await Criar().ExecutarAsync(default);
+        await _repositorio.Received(1).MarcarReservasVencidasComoIncertoAsync(Agora, default);
         await _repositorio.Received(1).ExpirarPendentesAsync(Agora.AddHours(-2), Agora, default);
         await _repositorio.Received(1).LimparFalhosAsync(Agora.AddDays(-7), Agora, default);
         await _repositorio.Received(1).LimparIncertoAsync(Agora.AddHours(-72), Agora, default);
         await _repositorio.Received(1).ExcluirAceitosAsync(Agora.AddDays(-30), Agora, default);
+    }
+
+    [Fact]
+    public async Task ExecutarAsync_ReservasVencidas_MarcaIncertoAntesDeExpirarPendentes()
+    {
+        await Criar().ExecutarAsync(default);
+        Received.InOrder(() =>
+        {
+            _ = _repositorio.MarcarReservasVencidasComoIncertoAsync(Agora, default);
+            _ = _repositorio.ExpirarPendentesAsync(Agora.AddHours(-2), Agora, default);
+        });
     }
 
     [Theory]

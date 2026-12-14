@@ -44,8 +44,8 @@ public sealed class AvisosDaTrocaDeVersaoNoHostTests : AprovacaoDaVersaoNoHostTe
         await EntregarPelaFilaAsync(versao2.DocumentoId);
         ITrackedSession sessao = await RastrearAsync(() => AprovarAteAVigenciaAsync(gestor, versao2));
 
-        sessao.Sent.MessagesOf<EnviarEmail>().Where(m => m.Finalidade == "perfil.pedido_devolvido_pela_revisao").Should().HaveCount(2, "o solicitante e o beneficiário");
-        sessao.Sent.MessagesOf<EnviarEmail>().Should().ContainSingle(m => m.Finalidade == "perfil.versao_encerrada", "a versão anterior saiu sem concessão a migrar");
+        sessao.Sent.MessagesOf<EntregarEmail>().Where(m => m.Finalidade == "perfil.pedido_devolvido_pela_revisao").Should().HaveCount(2, "o solicitante e o beneficiário");
+        sessao.Sent.MessagesOf<EntregarEmail>().Should().ContainSingle(m => m.Finalidade == "perfil.versao_encerrada", "a versão anterior saiu sem concessão a migrar");
         await AguardarAvisoAsync(Betina, pedido, Devolvido);
         await AguardarAvisoAsync(Leandro, pedido, Devolvido);
         await ConferirDesfechoAsync(gestor, pedido, "DEVOLVIDO", "DEVOLVIDO");
@@ -63,7 +63,7 @@ public sealed class AvisosDaTrocaDeVersaoNoHostTests : AprovacaoDaVersaoNoHostTe
         await EntregarPelaFilaAsync(versao2.DocumentoId);
         ITrackedSession sessao = await RastrearAsync(() => AprovarAteAVigenciaAsync(gestor, versao2));
 
-        sessao.Sent.MessagesOf<EnviarEmail>().Should().NotBeEmpty("o retorno ao gestor avisa a fila dele");
+        sessao.Sent.MessagesOf<EntregarEmail>().Should().NotBeEmpty("o retorno ao gestor avisa a fila dele");
         await AguardarAsync(
             async () => (await MensagensAsync(Diogo, pedido)).Count(EhDaFilaDoGestor) > avisosAntes,
             "a fila do gestor não foi avisada do retorno do pedido");

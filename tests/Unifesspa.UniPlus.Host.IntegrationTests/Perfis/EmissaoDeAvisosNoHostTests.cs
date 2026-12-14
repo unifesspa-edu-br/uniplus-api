@@ -175,7 +175,9 @@ public sealed class EmissaoDeAvisosNoHostTests
     {
         IReadOnlyList<EnviarEmail> emitidos = await EmitirAsync(transacao, dado, destinatarios);
         IDbContextOutbox<UniPlusDbContext> outbox = transacao.Servicos.GetRequiredService<IDbContextOutbox<UniPlusDbContext>>();
-        foreach (EnviarEmail email in emitidos)
+        IReadOnlyList<EntregarEmail> referencias = await transacao.Servicos.GetRequiredService<IRegistroDePedidosDeEmail>()
+            .RegistrarAsync(emitidos, CancellationToken.None);
+        foreach (EntregarEmail email in referencias)
         {
             await outbox.PublishAsync(email);
         }
