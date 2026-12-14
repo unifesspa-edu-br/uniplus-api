@@ -10,43 +10,35 @@ using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Application.DTOs.Administrativos;
 using Unifesspa.UniPlus.Selecao.Application.Permissoes;
 using Unifesspa.UniPlus.Selecao.Application.UnitTests.TestSupport;
-using Unifesspa.UniPlus.Selecao.Application.UnitTests.Commands;
 
 using static Unifesspa.UniPlus.Selecao.Application.UnitTests.TestSupport.ConsultaAdministrativaDeTeste;
 
 public sealed class ObterInscricaoAdministrativaEnviosTests
 {
-    [Fact]
-    public async Task Consulta_SemDadosPessoais_OmitePropriedadeESemLerEnvios()
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Consulta_ComEnvios_RespeitaPermissaoPessoal(bool permite)
     {
         InscricaoAdministrativaDeTeste cenario = DeFernanda();
         InscricaoAdministrativaDeTeste.Mundo mundo = cenario.Montar();
-        DecisoesDeAcessoDeTeste pessoa = new("operador", PermissaoSelecao.InscricoesConsultar);
-        InscricaoAdministrativaDto dto = (await Executar(mundo, pessoa, cenario.ProcessoId, cenario.InscricaoId)).Value!;
-        dto.FormulariosEnviados.Should().BeNull();
-        JsonSerializer.Serialize(dto).Should().NotContain("FormulariosEnviados");
-        await mundo.Envios.DidNotReceiveWithAnyArgs().PorInscricaoAsync(default, default, default);
+        EnvioDeFormulario envio = new("DADOS", "INSCRICAO", Guid.CreateVersion7(), DateTimeOffset.UnixEpoch);
+        (Unifesspa.UniPlus.Selecao.Domain.Entities.Inscricao Inscricao, IReadOnlyList<EnvioDeFormulario> FormulariosEnviados) leitura = (await mundo.Leitura.ObterComEnviosAsync(cenario.InscricaoId))!.Value;
+        mundo.Leitura.ObterComEnviosAsync(cenario.InscricaoId, Arg.Any<CancellationToken>()).Returns((leitura.Inscricao, (IReadOnlyList<EnvioDeFormulario>)[envio]));
+        PermissaoSelecao[] permissoes = permite ? [PermissaoSelecao.InscricoesConsultar, PermissaoSelecao.DadosPessoaisConsultar] : [PermissaoSelecao.InscricoesConsultar];
+        InscricaoAdministrativaDto dto = (await Executar(mundo, new("operador", permissoes), cenario.ProcessoId, cenario.InscricaoId)).Value!;
+        if (permite) dto.FormulariosEnviados.Should().Equal(envio);
+        else JsonSerializer.Serialize(dto, JsonSerializerOptions.Web).Should().NotContain("formulariosEnviados");
     }
 
     [Fact]
-    public async Task Consulta_ComDadosPessoais_DevolveEnviosDaInscricao()
-    {
-        InscricaoAdministrativaDeTeste cenario = DeFernanda();
-        InscricaoAdministrativaDeTeste.Mundo mundo = cenario.Montar();
-        EnvioDeFormulario envio = new("DADOS", "INSCRICAO", Guid.CreateVersion7(), DivulgacaoDeTeste.Relogio.GetUtcNow());
-        mundo.Envios.PorInscricaoAsync(cenario.ProcessoId, cenario.InscricaoId, Arg.Any<CancellationToken>()).Returns(new[] { envio });
-        DecisoesDeAcessoDeTeste pessoa = new("operador", PermissaoSelecao.InscricoesConsultar, PermissaoSelecao.DadosPessoaisConsultar);
-        InscricaoAdministrativaDto dto = (await Executar(mundo, pessoa, cenario.ProcessoId, cenario.InscricaoId)).Value!;
-        dto.FormulariosEnviados.Should().Equal(envio);
-    }
-
-    [Fact]
-    public async Task Consulta_InscricaoDeOutroProcesso_NaoLeEnvios()
+    public async Task Consulta_ComPermissaoESemEnvios_DevolveListaVazia()
     {
         InscricaoAdministrativaDeTeste cenario = DeFernanda();
         InscricaoAdministrativaDeTeste.Mundo mundo = cenario.Montar();
         DecisoesDeAcessoDeTeste pessoa = new("operador", PermissaoSelecao.InscricoesConsultar, PermissaoSelecao.DadosPessoaisConsultar);
-        await Executar(mundo, pessoa, Guid.CreateVersion7(), cenario.InscricaoId);
-        await mundo.Envios.DidNotReceiveWithAnyArgs().PorInscricaoAsync(default, default, default);
+        InscricaoAdministrativaDto dto = (await Executar(mundo, pessoa, cenario.ProcessoId, cenario.InscricaoId)).Value!;
+        dto.FormulariosEnviados.Should().BeEmpty();
+        JsonSerializer.Serialize(dto, JsonSerializerOptions.Web).Should().Contain("formulariosEnviados\":[]");
     }
 }

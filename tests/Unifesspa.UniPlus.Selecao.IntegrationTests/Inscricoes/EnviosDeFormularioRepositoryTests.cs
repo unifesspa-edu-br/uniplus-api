@@ -5,6 +5,7 @@ using AwesomeAssertions;
 using Microsoft.EntityFrameworkCore;
 
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
+using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Application.DTOs;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
@@ -45,11 +46,35 @@ public sealed class EnviosDeFormularioRepositoryTests(InscricaoDbFixture fixture
     {
         Inscricao inscricao = await InscricaoComDocumentoSemFormularioRetiradoAsync();
         await using UniPlusDbContext db = _cenario.CriarDbContext();
-        db.PreenchimentosDoFormulario.AddRange(LinhasHistoricas(inscricao));
+        Guid versaoDoEnvioRetirado = await CriarOutraVersaoAsync(db, inscricao);
+        db.PreenchimentosDoFormulario.AddRange(LinhasHistoricas(inscricao, versaoDoEnvioRetirado));
         await db.SaveChangesAsync();
         EnviosDeFormulario repositorio = new(db);
-        (await repositorio.PorInscricaoAsync(inscricao.ProcessoSeletivoId, inscricao.Id))
-            .Select(e => e.FormularioCodigo).Should().Equal("RETIRADO");
+        IReadOnlyList<EnvioDeFormulario> envios = await repositorio.PorInscricaoAsync(inscricao.ProcessoSeletivoId, inscricao.Id);
+        (Inscricao Inscricao, IReadOnlyList<EnvioDeFormulario> FormulariosEnviados)? leitura = await _cenario.Repositorio(db).ObterComEnviosAsync(inscricao.Id);
+        leitura.Should().NotBeNull();
+        (Inscricao lida, IReadOnlyList<EnvioDeFormulario> enviadosDaLeitura) = leitura
+            ?? throw new InvalidOperationException("A leitura da inscrição com envios devolveu nulo.");
+        lida.Id.Should().Be(inscricao.Id);
+        enviadosDaLeitura.Should().Equal(envios);
+        enviadosDaLeitura.Should().ContainSingle().Which.Should().Be(
+            new EnvioDeFormulario("RETIRADO", "inscricao", versaoDoEnvioRetirado, DateTimeOffset.UnixEpoch));
+        versaoDoEnvioRetirado.Should().NotBe(inscricao.Formulario.VersaoFormularioId);
+    }
+
+    private static async Task<Guid> CriarOutraVersaoAsync(UniPlusDbContext db, Inscricao inscricao)
+    {
+        Guid nova = Guid.CreateVersion7();
+        await db.Database.ExecuteSqlInterpolatedAsync($"""
+            INSERT INTO selecao.versoes_configuracao (id, processo_seletivo_id, numero_versao, vigente_a_partir_de, versao_do_formato,
+                algoritmo_hash, bytes_da_configuracao, conteudo_da_configuracao, hash_configuracao, ato_criador_id, ato_criador_hash,
+                ato_criador_retifica_id, ator_usuario_conta_id)
+            SELECT {nova}, processo_seletivo_id, numero_versao + 1, vigente_a_partir_de, versao_do_formato, algoritmo_hash,
+                bytes_da_configuracao, conteudo_da_configuracao, md5({nova}::text) || md5({nova}::text || 'a'), {nova},
+                md5({nova}::text || 'b') || md5({nova}::text || 'c'), ato_criador_id, ator_usuario_conta_id
+            FROM selecao.versoes_configuracao WHERE id = {inscricao.Formulario.VersaoFormularioId}
+            """);
+        return nova;
     }
 
     private async Task<Inscricao> InscricaoComDocumentoSemFormularioRetiradoAsync()
@@ -62,22 +87,22 @@ public sealed class EnviosDeFormularioRepositoryTests(InscricaoDbFixture fixture
         return await _cenario.LerAsync(dto.Id);
     }
 
-    private static PreenchimentoDoFormularioRecord[] LinhasHistoricas(Inscricao inscricao) =>
+    private static PreenchimentoDoFormularioRecord[] LinhasHistoricas(Inscricao inscricao, Guid versaoDoEnvioRetirado) =>
     [
-        Enviado(inscricao, "RETIRADO", MotivoDoPreenchimento.Formulario),
+        Enviado(inscricao, "RETIRADO", MotivoDoPreenchimento.Formulario, versaoDoEnvioRetirado),
         Enviado(inscricao, "IMPORTADO", MotivoDoPreenchimento.Importacao),
         Enviado(inscricao, "CORRIGIDO", MotivoDoPreenchimento.CorrecaoPedida),
-        Enviado(inscricao, "RECURSO", MotivoDoPreenchimento.Formulario, Guid.CreateVersion7()),
+        Enviado(inscricao, "RECURSO", MotivoDoPreenchimento.Formulario, recursoId: Guid.CreateVersion7()),
         Rascunho(inscricao),
     ];
 
-    private static PreenchimentoDoFormularioRecord Enviado(Inscricao inscricao, string codigo, MotivoDoPreenchimento motivo, Guid? recursoId = null) => new()
+    private static PreenchimentoDoFormularioRecord Enviado(Inscricao inscricao, string codigo, MotivoDoPreenchimento motivo, Guid? versao = null, Guid? recursoId = null) => new()
     {
         Id = Guid.CreateVersion7(),
         InscricaoId = inscricao.Id,
         FormularioCodigo = codigo,
         FaseChave = "inscricao",
-        VersaoConfiguracaoId = inscricao.Formulario.VersaoFormularioId,
+        VersaoConfiguracaoId = versao ?? inscricao.Formulario.VersaoFormularioId,
         Motivo = motivo,
         RecursoId = recursoId,
         Situacao = SituacaoDoPreenchimento.Enviado,

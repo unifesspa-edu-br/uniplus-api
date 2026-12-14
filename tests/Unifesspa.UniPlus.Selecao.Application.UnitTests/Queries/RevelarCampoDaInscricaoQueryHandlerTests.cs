@@ -216,7 +216,7 @@ public sealed class RevelarCampoDaInscricaoQueryHandlerTests
     private static Task<Result<CampoReveladoDto>> Revelar(
         InscricaoAdministrativaDeTeste cenario, InscricaoAdministrativaDeTeste.Mundo mundo, IVerificadorDeAcesso verificador, Guid? inscricaoId = null)
     {
-        LeituraDaInscricaoAdministrativa leitura = new(mundo.Processos, mundo.Inscricoes, mundo.Codecs, new LeituraDosRegistrosDaInscricao(mundo.Comprovantes, mundo.Documentos, mundo.Envios));
+        LeituraDaInscricaoAdministrativa leitura = new(mundo.Processos, mundo.Inscricoes, mundo.Codecs, new LeituraDosRegistrosDaInscricao(mundo.Comprovantes, mundo.Documentos), mundo.Leitura);
 
         return RevelarCampoDaInscricaoQueryHandler.Handle(
             new RevelarCampoDaInscricaoQuery(cenario.ProcessoId, inscricaoId ?? cenario.InscricaoId, "CPF", null),

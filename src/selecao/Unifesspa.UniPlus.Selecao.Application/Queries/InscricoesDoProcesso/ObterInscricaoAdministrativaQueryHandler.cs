@@ -72,7 +72,7 @@ public static class ObterInscricaoAdministrativaQueryHandler
         }
 
         ProjecaoDaInscricao projecao = await projetor.ProjetarAsync(alcancada.Resource, cancellationToken).ConfigureAwait(false);
-        ConteudoDaInscricao? conteudo = await leitura.LerAsync(inscricaoId, envelope.Value!, projecao, cancellationToken).ConfigureAwait(false);
+        ConteudoDaInscricao? conteudo = await leitura.LerAsync(inscricaoId, envelope.Value!, cancellationToken).ConfigureAwait(false);
 
         return conteudo is null
             ? Result<InscricaoAdministrativaDto>.Failure(AcessoAInscricao.NaoEncontradaNoProcesso)

@@ -1,6 +1,5 @@
 namespace Unifesspa.UniPlus.Selecao.Application.Services.InscricaoAdministrativa;
 
-using Unifesspa.UniPlus.Authorization.Projecao;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Application.DTOs.Administrativos;
@@ -16,15 +15,17 @@ public sealed class LeituraDaInscricaoAdministrativa
 {
     private readonly IProcessoSeletivoRepository _processos;
     private readonly IInscricaoRepository _inscricoes;
+    private readonly ILeituraDaInscricaoComEnvios _leitura;
     private readonly IRegistroCodecsEnvelope _registroCodecs;
     private readonly LeituraDosRegistrosDaInscricao _registros;
 
     public LeituraDaInscricaoAdministrativa(
         IProcessoSeletivoRepository processos, IInscricaoRepository inscricoes,
-        IRegistroCodecsEnvelope registroCodecs, LeituraDosRegistrosDaInscricao registros)
+        IRegistroCodecsEnvelope registroCodecs, LeituraDosRegistrosDaInscricao registros, ILeituraDaInscricaoComEnvios leitura)
     {
         _processos = processos ?? throw new ArgumentNullException(nameof(processos));
         _inscricoes = inscricoes ?? throw new ArgumentNullException(nameof(inscricoes));
+        _leitura = leitura ?? throw new ArgumentNullException(nameof(leitura));
         _registroCodecs = registroCodecs ?? throw new ArgumentNullException(nameof(registroCodecs));
         _registros = registros ?? throw new ArgumentNullException(nameof(registros));
     }
@@ -48,20 +49,18 @@ public sealed class LeituraDaInscricaoAdministrativa
     }
 
     /// <summary>
-    /// O conteúdo da inscrição; nulo quando ela deixou de existir entre a conferência do vínculo e a leitura. O primeiro envio
-    /// só é lido quando a pessoa pode ver a propriedade.
+    /// O conteúdo da inscrição; nulo quando ela deixou de existir entre a conferência do vínculo e a leitura.
     /// </summary>
     public async Task<ConteudoDaInscricao?> LerAsync(
-        Guid inscricaoId, EnvelopeReidratado envelope, ProjecaoDaInscricao projecao, CancellationToken cancellationToken)
+        Guid inscricaoId, EnvelopeReidratado envelope, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(envelope);
-        ArgumentNullException.ThrowIfNull(projecao);
 
-        Inscricao? inscricao = await _inscricoes.ObterPorIdAsync(inscricaoId, cancellationToken).ConfigureAwait(false);
+        (Inscricao Inscricao, IReadOnlyList<EnvioDeFormulario> FormulariosEnviados)? leitura = await _leitura.ObterComEnviosAsync(inscricaoId, cancellationToken).ConfigureAwait(false);
 
-        return inscricao is null
+        return leitura is null
             ? null
-            : await _registros.LerAsync(inscricao, envelope, projecao, cancellationToken).ConfigureAwait(false);
+            : await _registros.LerAsync(leitura.Value.Inscricao, envelope, leitura.Value.FormulariosEnviados, cancellationToken).ConfigureAwait(false);
     }
 
 }
@@ -70,7 +69,7 @@ public sealed class LeituraDaInscricaoAdministrativa
 /// <param name="Inscricao">A inscrição com as respostas já decifradas.</param>
 /// <param name="Envelope">O envelope da versão fixada pela inscrição, com que as respostas e os arquivos se leem.</param>
 /// <param name="Arquivos">Os metadados dos arquivos confirmados, sem o conteúdo.</param>
-/// <param name="PrimeiroEnvio">O instante do primeiro envio; nulo quando a pessoa não pode ver a propriedade ou não houve envio.</param>
+/// <param name="PrimeiroEnvio">O instante do primeiro envio; nulo quando não houve envio.</param>
 /// <param name="NumeroDoUltimoComprovante">O número do último comprovante emitido; nulo quando não há nenhum.</param>
 public sealed record ConteudoDaInscricao(
     Inscricao Inscricao,
@@ -79,5 +78,5 @@ public sealed record ConteudoDaInscricao(
     DateTimeOffset? PrimeiroEnvio,
     int? NumeroDoUltimoComprovante)
 {
-    public IReadOnlyList<EnvioDeFormulario>? FormulariosEnviados { get; init; }
+    public IReadOnlyList<EnvioDeFormulario> FormulariosEnviados { get; init; } = [];
 }

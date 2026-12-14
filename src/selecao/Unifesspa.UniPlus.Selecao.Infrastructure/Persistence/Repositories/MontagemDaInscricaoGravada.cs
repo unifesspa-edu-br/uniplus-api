@@ -6,18 +6,12 @@ using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Records;
 
 internal sealed class MontagemDaInscricaoGravada(UniPlusDbContext dbContext, TraducaoDaInscricao traducao)
 {
-    public async Task<List<Inscricao>> MontarAsync(List<InscricaoRecord> records, CancellationToken cancellationToken)
+    public async Task<(Inscricao Inscricao, IReadOnlyList<PreenchimentoDoFormularioRecord> Preenchimentos)> MontarAsync(
+        InscricaoRecord record, CancellationToken cancellationToken)
     {
         LinhasDaInscricao linhas = await LinhasDaInscricao
-            .LerInscricoesAsync(dbContext, [.. records.Select(static r => r.Id)], cancellationToken)
-            .ConfigureAwait(false);
-
-        List<Inscricao> inscricoes = new(records.Count);
-        foreach (InscricaoRecord record in records)
-        {
-            inscricoes.Add(await traducao.InscricaoAsync(record, linhas.Da(record.Id), cancellationToken).ConfigureAwait(false));
-        }
-
-        return inscricoes;
+            .LerInscricoesAsync(dbContext, [record.Id], cancellationToken).ConfigureAwait(false);
+        Inscricao inscricao = await traducao.InscricaoAsync(record, linhas, cancellationToken).ConfigureAwait(false);
+        return (inscricao, linhas.Preenchimentos);
     }
 }
