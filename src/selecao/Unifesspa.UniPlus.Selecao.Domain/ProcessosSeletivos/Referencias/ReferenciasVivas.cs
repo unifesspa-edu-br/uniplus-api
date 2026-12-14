@@ -5,6 +5,7 @@ using System.Text.Json;
 using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Regras.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Bancas;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 public static class ReferenciasVivas
@@ -29,7 +30,7 @@ public static class ReferenciasVivas
     /// <summary>
     /// Todo predicado vivo que cita dado por valor: gatilhos de exigência, regras dos itens,
     /// condições das regras de derivação, critérios de desempate por dado, condições dos termos e
-    /// exibição das seções do formulário.
+    /// exibição das seções do formulário e condições dos itens de conferência das bancas.
     /// </summary>
     internal static IEnumerable<(string Dado, JsonElement Valor)> CondicoesVivas(ConfiguracaoDeclarada configuracao) =>
         CondicoesVivasComOperador(configuracao).Select(static c => (c.Dado, c.Valor));
@@ -49,7 +50,17 @@ public static class ReferenciasVivas
             .Concat(configuracao.Avaliacao.CriteriosDesempate.Select(static c => c.Parametros).OfType<ParametrosDesempatePredicadoDado>()
                 .Select(static a => (a.Condicao.Dado, a.Condicao.Operador, a.Condicao.Valor)))
             .Concat(configuracao.Coleta.TermosExigidos.SelectMany(static t => t.Condicoes).Select(static c => (c.Dado, c.Operador, c.Valor)))
-            .Concat(configuracao.Coleta.Formularios.SelectMany(static f => f.Paginas).SelectMany(static e => e.Condicoes).Select(static c => (c.Dado, c.Operador, c.Valor)));
+            .Concat(configuracao.Coleta.Formularios.SelectMany(static f => f.Paginas).SelectMany(static e => e.Condicoes).Select(static c => (c.Dado, c.Operador, c.Valor)))
+            .Concat(CondicoesDasBancas(configuracao));
+
+    internal static IEnumerable<(string Dado, Operador Operador, JsonElement Valor)> CondicoesDasBancas(ConfiguracaoDeclarada configuracao) =>
+        configuracao.Cronograma.CronogramaFases.SelectMany(static fase => fase.BancasRequeridas)
+            .Select(banca => configuracao.Cronograma.ConferenciasDasBancas.Buscar(banca.Chave))
+            .Concat(configuracao.Avaliacao.Etapas.SelectMany(static etapa => etapa.Bancas)
+                .Select(banca => configuracao.Avaliacao.ConferenciasDasBancas.Buscar(banca.Chave)))
+            .OfType<ConferenciaDaBancaDeclarada>().SelectMany(static banca => banca.Itens)
+            .SelectMany(static item => item.Condicoes).Select(static condicao => condicao.ParaCondicaoDnf())
+            .Select(static condicao => (condicao.Dado, condicao.Operador, condicao.Valor));
 
     /// <summary>
     /// Um gatilho DNF sobre um

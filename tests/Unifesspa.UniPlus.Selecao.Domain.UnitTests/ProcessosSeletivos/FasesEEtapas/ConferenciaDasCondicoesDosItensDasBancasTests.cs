@@ -62,6 +62,19 @@ public sealed class ConferenciaDasCondicoesDosItensDasBancasTests
         recusa.Error.Code.Should().Be(ProcessoSeletivoErrorCodes.DadoConhecidoEmFasePosterior);
     }
 
+    [Theory]
+    [InlineData("HABILITACAO", ProcessoSeletivoErrorCodes.DadoConhecidoEmFasePosterior)]
+    [InlineData("INEXISTENTE", ProcessoSeletivoErrorCodes.FaseDoDadoForaDoCronograma)]
+    [InlineData("INSCRICAO", DocumentoExigidoErrorCodes.DadoNaoColetadoPeloProcesso)]
+    public void DadoForaDoProcesso_ConfereFaseAntesDaOrigem(string fase, string codigo)
+    {
+        ConfiguracaoDeclarada configuracao = Configuracao(false, Item("item", "dado"));
+        CatalogoDosDadosCitados catalogo = new(new Dictionary<string, string> { ["dado"] = fase }, ["dado"], new Dictionary<string, IReadOnlyCollection<string>>());
+        ConhecimentoDosDados conhecimento = new([], catalogo, configuracao.Cronograma.CronogramaFases);
+        ConferenciaDasCondicoesDosItensDasBancas.Conferir(configuracao, conhecimento, new HashSet<string> { "dado" })
+            .Should().ContainSingle().Which.Error.Code.Should().Be(codigo);
+    }
+
     [Fact]
     public void DesconhecidoEOmissaoDeCondicoes_NaoRecusam()
     {
@@ -92,7 +105,7 @@ public sealed class ConferenciaDasCondicoesDosItensDasBancasTests
         FormularioDeclarado formulario = ColetaDeTeste.Obrigatorio("HABILITACAO", posterior);
         ConhecimentoDosDados conhecimento = new([ColetaDeTeste.Coleta(formulario, "dado")], CatalogoDosDadosCitados.Vazio, configuracao.Cronograma.CronogramaFases);
         ConferenciaDasCondicoesDosItensDasBancas.Conferir(configuracao, conhecimento, new HashSet<string> { "dado" })
-            .Should().ContainSingle().Which.Error.Code.Should().Be(DocumentoExigidoErrorCodes.DadoDeFormularioNaoAlcancado);
+            .Should().ContainSingle().Which.Error.Code.Should().Be(ProcessoSeletivoErrorCodes.DadoConhecidoEmFasePosterior);
     }
 
     private static (ConfiguracaoDeclarada Configuracao, FormularioDeclarado Formulario) PreAnalise(bool vinculada)
@@ -137,7 +150,99 @@ public sealed class ConferenciaDasCondicoesDosItensDasBancasTests
         if (!vinculada) { recusas.Should().BeEmpty(); return; }
         FieldError recusa = recusas.Should().ContainSingle().Which;
         recusa.Field.Should().Be("etapas[0].bancas[0].itensDeConferencia[0].condicoes[0][0].codigoDoDado");
-        recusa.Error.Code.Should().Be(DocumentoExigidoErrorCodes.DadoDeFormularioNaoAlcancado);
+        recusa.Error.Code.Should().Be(ProcessoSeletivoErrorCodes.DadoConhecidoEmFasePosterior);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void FormularioNaMesmaFase_RespeitaAlcance(bool obrigatorio)
+    {
+        ConfiguracaoDeclarada configuracao = Configuracao(false, Item("item", "dado"));
+        FaseCronograma fase = configuracao.Cronograma.CronogramaFases[0];
+        FormularioDeclarado formulario = obrigatorio ? ColetaDeTeste.Obrigatorio("FORMULARIO", fase) : ColetaDeTeste.Facultativo("FORMULARIO", fase);
+        ConhecimentoDosDados conhecimento = new([ColetaDeTeste.Coleta(formulario, "dado")], CatalogoDosDadosCitados.Vazio, configuracao.Cronograma.CronogramaFases);
+        IReadOnlyList<FieldError> recusas = ConferenciaDasCondicoesDosItensDasBancas.Conferir(configuracao, conhecimento, new HashSet<string> { "dado" });
+        if (obrigatorio) recusas.Should().BeEmpty();
+        else recusas.Should().ContainSingle().Which.Error.Code.Should().Be(DocumentoExigidoErrorCodes.DadoDeFormularioNaoAlcancado);
+    }
+
+    [Theory]
+    [InlineData(1, false, false, false, false)]
+    [InlineData(3, false, false, true, false)]
+    [InlineData(3, false, false, true, true)]
+    [InlineData(2, true, false, true, false)]
+    [InlineData(3, false, true, false, false)]
+    public void EtapaProdutora_RespeitaOrdem(int ordemProdutora, bool mesmaEtapa, bool faseAnterior, bool recusada, bool derivado)
+    {
+        (ConfiguracaoDeclarada configuracao, FormularioDeclarado declarado) = CenarioDeOrdem(ordemProdutora, mesmaEtapa, faseAnterior);
+        CatalogoDosDadosCitados catalogo = derivado ? CatalogoDosDadosCitados.Vazio with
+        { DependenciasDosDerivados = new Dictionary<string, IReadOnlyCollection<string>> { ["dado"] = ["dependencia"] } } : CatalogoDosDadosCitados.Vazio;
+        ConhecimentoDosDados conhecimento = new([ColetaDeTeste.Coleta(declarado, derivado ? "dependencia" : "dado", "outro")], catalogo, configuracao.Cronograma.CronogramaFases);
+        IReadOnlyList<FieldError> recusas = ConferenciaDasCondicoesDosItensDasBancas.Conferir(configuracao, conhecimento, new HashSet<string> { "dado", "outro" });
+        if (!recusada) { recusas.Should().BeEmpty(); return; }
+        ConferirRecusaDaEtapa(recusas);
+    }
+
+    [Fact]
+    public void EtapaProdutoraPosterior_AcumulaRecusasNoMesmoItem()
+    {
+        (ConfiguracaoDeclarada configuracao, FormularioDeclarado declarado) = CenarioDeOrdem(3, false, false);
+        configuracao = configuracao.ComConferenciasDasBancas(null, new([new(Chave, null, [Item("item", "dado", "outro")])]));
+        ConhecimentoDosDados conhecimento = new([ColetaDeTeste.Coleta(declarado, "dado", "outro")], CatalogoDosDadosCitados.Vazio, configuracao.Cronograma.CronogramaFases);
+        IReadOnlyList<FieldError> recusas = ConferenciaDasCondicoesDosItensDasBancas.Conferir(configuracao, conhecimento, new HashSet<string> { "dado", "outro" });
+        recusas.Select(static recusa => recusa.Origem).Should().Equal("dado", "outro");
+        recusas.Select(static recusa => recusa.Field).Should().Equal(
+            "etapas[0].bancas[0].itensDeConferencia[0].condicoes[0][0].codigoDoDado",
+            "etapas[0].bancas[0].itensDeConferencia[0].condicoes[0][1].codigoDoDado");
+        recusas.Select(static recusa => recusa.Error.Code).Should().Equal(DocumentoExigidoErrorCodes.DadoDeFormularioNaoAlcancado, DocumentoExigidoErrorCodes.DadoDeFormularioNaoAlcancado);
+    }
+
+    private static (ConfiguracaoDeclarada Configuracao, FormularioDeclarado Formulario) CenarioDeOrdem(int ordemProdutora, bool mesmaEtapa, bool faseAnterior)
+    {
+        FaseCronograma anterior = (new ModeloDeFase("INSCRICAO", 1) { ColetaInscricao = true }).Adotada();
+        FaseCronograma fase = new ModeloDeFase("HABILITACAO", 2).Adotada();
+        EtapaProcesso banca = EtapaComChave("banca_etapa", "HABILITACAO", 2, true);
+        EtapaProcesso produtora = mesmaEtapa ? banca : EtapaComChave("produtora", faseAnterior ? "INSCRICAO" : "HABILITACAO", ordemProdutora, false);
+        ConfiguracaoDeclarada anteriorConfiguracao = DeclaracoesAdotadasDeTeste.Lida([anterior, fase], mesmaEtapa ? [banca] : [banca, produtora], OrigemNoDocumento.Identidade);
+        FormularioDeclarado declarado = ColetaDeTeste.Obrigatorio("FORMULARIO", faseAnterior ? anterior : fase);
+        FormularioProcesso formulario = FormularioProcesso.Proposto(declarado, []);
+        formulario.DeclararEtapaProdutora(produtora.Chave.Valor);
+        ConfiguracaoDeclarada configuracao = ComFormularioECondicao(anteriorConfiguracao, formulario)
+            .ComConferenciasDasBancas(null, new([new(Chave, null, [Item("primeiro", "dado"), Item("segundo", "outro")])]));
+        return (configuracao, declarado);
+    }
+
+    private static void ConferirRecusaDaEtapa(IReadOnlyList<FieldError> recusas)
+    {
+        recusas.Select(static recusa => recusa.Origem).Should().Equal("dado", "outro");
+        recusas.Select(static recusa => recusa.Field).Should().Equal(
+            "etapas[0].bancas[0].itensDeConferencia[0].condicoes[0][0].codigoDoDado",
+            "etapas[0].bancas[0].itensDeConferencia[1].condicoes[0][0].codigoDoDado");
+        recusas.Select(static recusa => recusa.Error.Code).Should().Equal(DocumentoExigidoErrorCodes.DadoDeFormularioNaoAlcancado, DocumentoExigidoErrorCodes.DadoDeFormularioNaoAlcancado);
+    }
+
+    private static EtapaProcesso EtapaComChave(string chave, string fase, int ordem, bool temBanca)
+    {
+        ModeloDeEtapa modelo = EtapaNaFase(fase) with { Ordem = ordem, Bancas = temBanca ? [BancaDaEtapa.Criar(Chave, TiposDeBancaCopiadosDeTeste.De(TipoDeBanca.AnaliseDocumental))] : [] };
+        return EtapaProcesso.Adotar(ChaveLocal.Criar(chave).Value, modelo.Identificacao(), modelo.Avaliacao(), [], new(null, null), new([], [], null), modelo.Bancas);
+    }
+
+    [Fact]
+    public void BancaDeFase_NaoConsideraOrdemDaEtapaProdutora()
+    {
+        ConfiguracaoDeclarada anterior = Configuracao(false, Item("item", "dado"));
+        FaseCronograma fase = anterior.Cronograma.CronogramaFases[0];
+        EtapaProcesso produtora = EtapaComChave("produtora", fase.Codigo, 2, false);
+        ConfiguracaoDeclarada comEtapa = DeclaracoesAdotadasDeTeste.Lida(anterior.Cronograma.CronogramaFases, [produtora], OrigemNoDocumento.Identidade);
+        FormularioDeclarado declarado = ColetaDeTeste.Obrigatorio("FORMULARIO", fase);
+        FormularioProcesso formulario = FormularioProcesso.Proposto(declarado, []);
+        formulario.DeclararEtapaProdutora(produtora.Chave.Valor);
+        ColetaDeclarada coleta = new([], [], [formulario], [], [], [], null);
+        ConfiguracaoDeclarada configuracao = new(comEtapa.Identidade, comEtapa.Cronograma, comEtapa.Avaliacao, comEtapa.Vagas, comEtapa.Exigencias, coleta, comEtapa.DivulgacaoETaxa);
+        configuracao = configuracao.ComConferenciasDasBancas(new([new(Chave, null, [Item("item", "dado")])]), null);
+        ConhecimentoDosDados conhecimento = new([ColetaDeTeste.Coleta(declarado, "dado")], CatalogoDosDadosCitados.Vazio, configuracao.Cronograma.CronogramaFases);
+        ConferenciaDasCondicoesDosItensDasBancas.Conferir(configuracao, conhecimento, new HashSet<string> { "dado" }).Should().BeEmpty();
     }
 
 }
