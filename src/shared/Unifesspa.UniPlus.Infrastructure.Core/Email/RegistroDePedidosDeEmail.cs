@@ -31,6 +31,38 @@ public sealed class RegistroDePedidosDeEmail(UniPlusDbContext contexto, IUniPlus
         return await GravarAsync(pedidos, transacao, ct).ConfigureAwait(false);
     }
 
+    public async Task<IReadOnlyList<object>> ConverterAsync(IEnumerable<object> mensagens, CancellationToken ct)
+    {
+        ArgumentNullException.ThrowIfNull(mensagens);
+        List<object> entrada = mensagens.ToList();
+        IReadOnlyList<EntregarEmail> registrados = await RegistrarAsync(entrada.OfType<EnviarEmail>().ToList(), ct).ConfigureAwait(false);
+        return ReunirMensagens(entrada, registrados);
+    }
+
+    private static List<object> ReunirMensagens(List<object> entrada, IReadOnlyList<EntregarEmail> registrados)
+    {
+        Dictionary<Guid, EntregarEmail> referencias = registrados.ToDictionary(static email => email.Referencia);
+        List<object> saida = [];
+        foreach (object mensagem in entrada)
+        {
+            AdicionarMensagem(saida, referencias, mensagem);
+        }
+
+        return saida;
+    }
+
+    private static void AdicionarMensagem(List<object> saida, Dictionary<Guid, EntregarEmail> referencias, object mensagem)
+    {
+        if (mensagem is not EnviarEmail email)
+        {
+            saida.Add(mensagem);
+        }
+        else if (referencias.Remove(email.MensagemId, out EntregarEmail? referencia))
+        {
+            saida.Add(referencia);
+        }
+    }
+
     private async Task<IReadOnlyList<EntregarEmail>> GravarAsync(List<PedidoDeEmail> pedidos, IDbContextTransaction transacao, CancellationToken ct)
     {
         List<EntregarEmail> novos = [];

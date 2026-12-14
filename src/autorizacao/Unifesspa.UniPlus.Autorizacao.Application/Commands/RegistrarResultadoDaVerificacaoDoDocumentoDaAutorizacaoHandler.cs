@@ -22,19 +22,22 @@ using Unifesspa.UniPlus.Verificador.Contratos;
 /// </remarks>
 public static partial class RegistrarResultadoDaVerificacaoDoDocumentoDaAutorizacaoHandler
 {
-    public static async Task<IEnumerable<EnviarEmail>> Handle(
+    public static async Task<IEnumerable<EntregarEmail>> Handle(
         ResultadoDaVerificacaoDeArquivo resultado,
         IEnumerable<IReceptorDoResultadoDaVerificacao> receptores,
         ILogger logger,
+        IRegistroDePedidosDeEmail registro,
         CancellationToken cancellationToken)
     {
+        ArgumentNullException.ThrowIfNull(registro);
         ArgumentNullException.ThrowIfNull(resultado);
         ArgumentNullException.ThrowIfNull(receptores);
         ArgumentNullException.ThrowIfNull(logger);
 
         ConferenciaDoResultadoDaVerificacao.Validar(resultado);
 
-        return await ReceberPeloQueReconheceAsync(resultado, receptores, logger, cancellationToken).ConfigureAwait(false);
+        IEnumerable<EnviarEmail> mensagens = await ReceberPeloQueReconheceAsync(resultado, receptores, logger, cancellationToken).ConfigureAwait(false);
+        return await registro.RegistrarAsync(mensagens.ToList(), cancellationToken).ConfigureAwait(false);
     }
 
     private static async Task<IEnumerable<EnviarEmail>> ReceberPeloQueReconheceAsync(

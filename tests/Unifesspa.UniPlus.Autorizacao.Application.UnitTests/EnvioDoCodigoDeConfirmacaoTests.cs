@@ -2,6 +2,10 @@ namespace Unifesspa.UniPlus.Autorizacao.Application.UnitTests;
 
 using AwesomeAssertions;
 
+using NSubstitute;
+
+using Unifesspa.UniPlus.Application.Abstractions.Authentication;
+
 using Unifesspa.UniPlus.Application.Abstractions.Email;
 using Unifesspa.UniPlus.Autorizacao.Application.Commands.Instalacoes;
 using Unifesspa.UniPlus.Autorizacao.Application.DTOs;
@@ -32,6 +36,25 @@ public sealed class EnvioDoCodigoDeConfirmacaoTests
         instalacao.Situacao.Should().Be(SituacaoDaInstalacao.AguardandoCodigo);
         unidade.Gravacoes.Should().Be(1);
         instalacoes.Tentativa.Should().BeNull();
+    }
+
+    [Fact]
+    public async Task Handle_EnvioDoCodigo_RegistraEmailEDevolveReferencia()
+    {
+        RegistroDeEmailDeTeste registro = new();
+        IUserContext usuario = Substitute.For<IUserContext>();
+        usuario.Issuer.Returns(Executor.Emissor);
+        usuario.UserId.Returns(Executor.ContaId);
+        usuario.Email.Returns(EmailInstitucional);
+        usuario.EmailVerificado.Returns(true);
+        EnvioDoCodigoDeConfirmacao envio = new(new RepositorioDoEnvio(Verificada()), new ResumoFixo(), new UnidadeDeTrabalho(), new DominiosDeTeste(), TimeProvider.System);
+
+        (_, IEnumerable<object> mensagens) = await EnviarCodigoDaInstalacaoCommandHandler.Handle(new EnviarCodigoDaInstalacaoCommand(Guid.NewGuid()), envio, usuario, registro, CancellationToken.None);
+
+        mensagens.Should().ContainSingle().Which.Should().BeOfType<EntregarEmail>();
+        EnviarEmail email = registro.Emails.Should().ContainSingle().Subject;
+        email.Destinatario.Should().Be(EmailInstitucional);
+        email.Finalidade.Should().Be("instalacao.codigo");
     }
 
     [Fact(DisplayName = "O reenvio registra a tentativa de reenvio na mesma gravação")]

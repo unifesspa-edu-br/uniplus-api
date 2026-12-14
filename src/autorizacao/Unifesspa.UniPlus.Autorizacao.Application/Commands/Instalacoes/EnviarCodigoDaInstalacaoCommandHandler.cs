@@ -1,6 +1,7 @@
 namespace Unifesspa.UniPlus.Autorizacao.Application.Commands.Instalacoes;
 
 using Unifesspa.UniPlus.Application.Abstractions.Authentication;
+using Unifesspa.UniPlus.Application.Abstractions.Email;
 using Unifesspa.UniPlus.Autorizacao.Application.Abstractions;
 using Unifesspa.UniPlus.Autorizacao.Application.DTOs;
 using Unifesspa.UniPlus.Kernel.Results;
@@ -15,14 +16,17 @@ public static class EnviarCodigoDaInstalacaoCommandHandler
         EnviarCodigoDaInstalacaoCommand command,
         EnvioDoCodigoDeConfirmacao envio,
         IUserContext userContext,
+        IRegistroDePedidosDeEmail registro,
         CancellationToken cancellationToken)
     {
+        ArgumentNullException.ThrowIfNull(registro);
         ArgumentNullException.ThrowIfNull(command);
         ArgumentNullException.ThrowIfNull(envio);
         ArgumentNullException.ThrowIfNull(userContext);
 
-        return IdentidadeDoToken.PessoaDe(userContext) is { } executor
+        (Result<InstalacaoDto> resposta, IEnumerable<object> mensagens) = IdentidadeDoToken.PessoaDe(userContext) is { } executor
             ? await envio.EnviarAsync(command.Id, executor, cancellationToken).ConfigureAwait(false)
             : (Result<InstalacaoDto>.Failure(InstalacaoHandlerErros.AutorNaoIdentificado()), []);
+        return (resposta, await registro.ConverterAsync(mensagens, cancellationToken).ConfigureAwait(false));
     }
 }
