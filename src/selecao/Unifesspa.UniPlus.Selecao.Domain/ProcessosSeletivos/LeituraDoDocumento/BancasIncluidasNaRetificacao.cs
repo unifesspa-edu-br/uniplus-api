@@ -2,6 +2,8 @@ namespace Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.LeituraDoDocumento
 
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
+using Unifesspa.UniPlus.Selecao.Domain.Enums;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Etapas;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Bancas;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.FasesEEtapas;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Retificacao;
@@ -87,12 +89,18 @@ public static class BancasIncluidasNaRetificacao
     {
         foreach (EtapaNoDocumento etapa in etapas)
         {
-            ValorLido<IReadOnlyList<(BancaDaEtapa Item, int PosicaoNoDocumento, ConferenciaDaBancaDeclarada Conferencia)>> leitura = LeituraDasBancasDaEtapa.Ler(etapa.Bancas, cadastros);
-            lidas.Add(etapa.Chave, leitura.Valor);
             int posicao = configuracao.Avaliacao.Etapas.ToList().FindIndex(e => e.Chave.Valor == etapa.Chave);
+            EtapaProcesso existente = configuracao.Avaliacao.Etapas[posicao];
+            ValorLido<IReadOnlyList<(BancaDaEtapa Item, int PosicaoNoDocumento, ConferenciaDaBancaDeclarada Conferencia)>> leitura = LeituraDasBancasDaEtapa.Ler(etapa.Bancas, cadastros, CaraterAceito(existente));
+            lidas.Add(etapa.Chave, leitura.Valor);
             recusas.AddRange(Recusas(leitura.Recusas, "etapas", posicao, etapa.PosicaoNoDocumento));
         }
     }
+
+    private static CaraterEtapa? CaraterAceito(EtapaProcesso etapa) =>
+        Enum.IsDefined(etapa.Carater) && CaraterDaEtapa.ValidarAdmitido(etapa.Carater, etapa.TipoEtapa.AdmitePontuacao,
+            etapa.TipoEtapa.AdmiteEliminacao, etapa.TipoEtapa.Nome, etapa.TipoEtapa.AdmiteConferencia).Count == 0
+            ? etapa.Carater : null;
 
     private static IEnumerable<ParteRecusada> Recusas(IReadOnlyList<RecusaDaParte> recusas, string lista, int posicao, int posicaoNoDocumento) =>
         recusas.Select(recusa => new ParteRecusada(

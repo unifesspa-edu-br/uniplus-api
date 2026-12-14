@@ -42,7 +42,7 @@ internal static class LeituraDasEtapas
         ValorLido<string?> fase = LeituraDaFaseDaEtapa.Ler(etapa, fases);
         AvaliacaoLidaDaEtapa avaliacao = LeituraDaAvaliacaoDaEtapa.Ler(etapa, cadastros);
         PublicacoesLidasDaEtapa publicacoes = LeituraDasPublicacoesDaEtapa.Ler(etapa, tipo, avaliacao, cadastros);
-        ValorLido<IReadOnlyList<(BancaDaEtapa Item, int PosicaoNoDocumento, ConferenciaDaBancaDeclarada Conferencia)>> bancas = LeituraDasBancasDaEtapa.Ler(etapa.Bancas, cadastros);
+        ValorLido<IReadOnlyList<(BancaDaEtapa Item, int PosicaoNoDocumento, ConferenciaDaBancaDeclarada Conferencia)>> bancas = LeituraDasBancasDaEtapa.Ler(etapa.Bancas, cadastros, CaraterAceito(etapa, tipo));
 
         return new(
             fase.Valor, avaliacao, publicacoes.Publicacoes,
@@ -50,6 +50,11 @@ internal static class LeituraDasEtapas
             new(publicacoes.Produtos, bancas.Valor, publicacoes.Recursos.Adotados, publicacoes.Recursos.ProcedimentosInformados),
             [.. fase.Recusas, .. avaliacao.Recusas, .. publicacoes.RecusasAntesDasBancas, .. bancas.Recusas, .. publicacoes.RecusasDepoisDasBancas]);
     }
+
+    private static CaraterEtapa? CaraterAceito(EtapaNoDocumento etapa, TipoEtapaSnapshot? tipo) =>
+        etapa.Identificacao.Carater is { } carater && tipo is not null && Enum.IsDefined(carater)
+        && CaraterDaEtapa.ValidarAdmitido(carater, tipo.AdmitePontuacao, tipo.AdmiteEliminacao, tipo.Nome, tipo.AdmiteConferencia).Count == 0
+            ? carater : null;
 
     private static EtapaProcesso Adotar(EtapaNoDocumento etapa, TipoEtapaSnapshot tipo, DeclaracaoDaEtapaLida declaracao, int ordemInicial) => EtapaProcesso.Adotar(
         ChaveLocal.Criar(etapa.Chave).Value,

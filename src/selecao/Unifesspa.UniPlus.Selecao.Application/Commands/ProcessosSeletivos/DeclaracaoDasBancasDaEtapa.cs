@@ -1,6 +1,7 @@
 namespace Unifesspa.UniPlus.Selecao.Application.Commands.ProcessosSeletivos;
 
 using Domain.Entities;
+using Domain.Enums;
 using Domain.Errors;
 using Domain.ProcessosSeletivos.Bancas;
 using Domain.ProcessosSeletivos.Etapas;
@@ -38,7 +39,7 @@ internal sealed class DeclaracaoDasBancasDaEtapa(
         RecusasAcumuladas<BancaMontada<BancaDaEtapa>> bancas = new();
         for (int posicao = 0; posicao < input.Bancas.Count; posicao++)
         {
-            bancas.Juntar(await BancaAsync(input.Bancas, etapa.Bancas, posicao, cancellationToken).ConfigureAwait(false));
+            bancas.Juntar(await BancaAsync(input.Bancas, etapa.Bancas, etapa.Carater, posicao, cancellationToken).ConfigureAwait(false));
         }
 
         bancas.Acrescentar(IdentificadorDasBancas.Repetidos(input.Bancas.Select(static banca => banca.Id), EtapaDeclarada.ListaDasBancas, IdentificadorDasBancas.DaEtapa));
@@ -47,7 +48,7 @@ internal sealed class DeclaracaoDasBancasDaEtapa(
     }
 
     private async Task<Result<BancaMontada<BancaDaEtapa>>> BancaAsync(
-        IReadOnlyList<BancaDaEtapaInput> declaradas, IReadOnlyCollection<BancaDaEtapa> gravadas, int posicao, CancellationToken cancellationToken)
+        IReadOnlyList<BancaDaEtapaInput> declaradas, IReadOnlyCollection<BancaDaEtapa> gravadas, CaraterEtapa carater, int posicao, CancellationToken cancellationToken)
     {
         BancaDaEtapaInput declarada = declaradas[posicao];
         TipoDeBancaCopiado? tipo = await TipoAsync(declarada, gravadas, cancellationToken).ConfigureAwait(false);
@@ -56,7 +57,7 @@ internal sealed class DeclaracaoDasBancasDaEtapa(
         (Result<RegraDeDeliberacao?> regra, ConsequenciaDoDescumprimento? consequencia, Result<SessaoELiberacaoDaBanca> declaracoes, FieldError[] independentes) = Independentes(declarada, tipo, banca, citacao);
         Result<CompetenciaDaBancaDeclarada> modalidades = modalidadesDaConvocacao.ResolverCompetencia(declarada.ModalidadesDaConvocacao, declarada.ItensDeConferencia, banca, citacao);
         FieldError[] semantica = await ConferenciaDasCondicoesDosItensDaBanca.ConferirAsync(declarada.ItensDeConferencia, banca, catalogos, processo, cancellationToken).ConfigureAwait(false);
-        FieldError[] erros = [.. TipoNaoEncontrado(tipo, banca), .. independentes, .. modalidades.Errors, .. semantica];
+        FieldError[] erros = [.. TipoNaoEncontrado(tipo, banca), .. RecusaDoPapel(carater, tipo, banca), .. independentes, .. modalidades.Errors, .. semantica];
         if (tipo is null || erros.Length > 0) return Result<BancaMontada<BancaDaEtapa>>.ValidationFailure(erros);
         BancaDaEtapa bancaMontada = Nova(declarada, tipo, (regra.Value, consequencia, declaracoes.Value!), gravadas, citacao);
         return Result<BancaMontada<BancaDaEtapa>>.Success(new(bancaMontada, modalidades.Value!.ComChave(bancaMontada.Chave)));
@@ -83,6 +84,9 @@ internal sealed class DeclaracaoDasBancasDaEtapa(
 
         return nova;
     }
+
+    private static FieldError[] RecusaDoPapel(CaraterEtapa carater, TipoDeBancaCopiado? tipo, string banca) =>
+        ConferenciaDaDeclaracaoDaEtapa.PapelDaBancaNaEtapa(carater, tipo, $"{banca}.tipoBancaId") is { } recusa ? [recusa] : [];
 
     private static FieldError[] TipoNaoEncontrado(TipoDeBancaCopiado? tipo, string banca) => tipo is not null ? [] :
     [

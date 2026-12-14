@@ -15,6 +15,7 @@ internal static class ErrosDaBanca
 
     private static IEnumerable<KeyValuePair<string, DomainErrorMapping>> DaIdentificacaoDaBanca() =>
     [
+        new(BancaErrorCodes.PapelIncompativelComEtapaDeConferencia, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.banca.papel_incompativel_com_etapa_de_conferencia", "O tipo de banca não pode ficar na etapa de conferência")),
         new(BancaErrorCodes.FormaDaSessaoIncoerente, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.banca.forma_da_sessao_incoerente", "O local ou endereço da sessão não corresponde à forma escolhida")),
         new(BancaErrorCodes.LiberacaoDaDeclaracaoIncoerente, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.banca.liberacao_da_declaracao_incoerente", "Não foi possível definir quando liberar a declaração")),
         new(BancaErrorCodes.ConsequenciaDaAusenciaInvalida, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.banca.consequencia_da_ausencia_invalida", "A consequência da ausência não é uma opção conhecida")),
