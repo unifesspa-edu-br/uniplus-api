@@ -344,10 +344,10 @@ public sealed class DeclaracaoDasBancasDaEtapaTests
     }
 
     private static DeclaracaoDasBancasDaEtapa DeclaracaoSemOCadastro() => new(new LeituraMemoizada<Guid, TipoBancaView>(
-        (_, _) => Task.FromResult<TipoBancaView?>(null)), new ModalidadesDaConvocacaoLidas(Substitute.For<IModalidadeReader>()), new ChavesDasBancasDoProcesso());
+        (_, _) => Task.FromResult<TipoBancaView?>(null)), new ModalidadesDaConvocacaoLidas(Substitute.For<IModalidadeReader>()), new ChavesDasBancasDoProcesso(), CatalogoDasBancasDeTeste.Catalogos(), CatalogoDasBancasDeTeste.Processo());
 
     private static DeclaracaoDasBancasDaEtapa Declaracao() => new(new LeituraMemoizada<Guid, TipoBancaView>(
-        (tipoId, _) => Task.FromResult<TipoBancaView?>(new[] { TipoDeEntrevista, TipoDeRecursos, TipoDeSegundaInstancia }.FirstOrDefault(tipo => tipo.Id == tipoId))), new ModalidadesDaConvocacaoLidas(Substitute.For<IModalidadeReader>()), new ChavesDasBancasDoProcesso());
+        (tipoId, _) => Task.FromResult<TipoBancaView?>(new[] { TipoDeEntrevista, TipoDeRecursos, TipoDeSegundaInstancia }.FirstOrDefault(tipo => tipo.Id == tipoId))), new ModalidadesDaConvocacaoLidas(Substitute.For<IModalidadeReader>()), new ChavesDasBancasDoProcesso(), CatalogoDasBancasDeTeste.Catalogos(), CatalogoDasBancasDeTeste.Processo());
 
     private static BancaDaEtapaInput Banca(TipoBancaView tipo, RegraDeDeliberacaoInput? regra, Guid? id = null) => new(tipo.Id, regra, id);
 

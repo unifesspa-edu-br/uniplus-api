@@ -48,6 +48,21 @@ public sealed class BancasCitadasNaExportacaoTests
         exportada.ContainsKey("filtroDeModalidadesDeclarado").Should().BeFalse();
     }
 
+    [Fact]
+    public void Projetar_CondicoesDosItens_ConservaEstadosNoDocumento()
+    {
+        const string banca = """
+            {"chave":"banca","codigo":"BANCA","itensDeConferencia":[
+              {"chave":"a","texto":"A","condicoes":null},
+              {"chave":"b","texto":"B","condicoes":[]},
+              {"chave":"c","texto":"C","condicoes":[[{"codigoDoDado":"X","operador":"IGUAL","valor":true}]]}]}
+            """;
+        JsonArray itens = ExportadaDaBanca(banca)["itensDeConferencia"]!.AsArray();
+        itens[0]!.AsObject().ContainsKey("condicoes").Should().BeFalse();
+        itens[1]!["condicoes"]!.AsArray().Should().BeEmpty();
+        itens[2]!["condicoes"]![0]![0]!["valor"]!.GetValue<bool>().Should().BeTrue();
+    }
+
     private static JsonNode ExportadaDaBanca(string banca)
     {
         string congelado = "{\"cronogramaFases\":{\"fases\":[{\"chave\":\"parte\",\"bancasRequeridas\":[" + banca + "]}]}}";

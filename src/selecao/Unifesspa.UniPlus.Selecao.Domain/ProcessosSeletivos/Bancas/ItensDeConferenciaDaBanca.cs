@@ -1,14 +1,16 @@
 namespace Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Bancas;
 
 using Unifesspa.UniPlus.Kernel.Results;
+using Unifesspa.UniPlus.Regras.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Errors;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.LeituraDoDocumento;
 
 /// <summary>Um item de conferência como a declaração o traz, antes da conferência; a chave e o texto seguem como foram escritos.</summary>
 /// <param name="Chave">A chave do item na banca.</param>
 /// <param name="Texto">O texto do item.</param>
-public sealed record ItemDeConferenciaDeclarado(string? Chave, string? Texto);
+public sealed record ItemDeConferenciaDeclarado(string? Chave, string? Texto, IReadOnlyList<IReadOnlyList<CondicaoSobreDadoNoDocumento>>? Condicoes = null);
 
 /// <summary>Confere os itens de conferência declarados pela banca.</summary>
 public static class ItensDeConferenciaDaBanca
@@ -18,11 +20,14 @@ public static class ItensDeConferenciaDaBanca
     {
         ArgumentNullException.ThrowIfNull(declarados);
         HashSet<string> vistas = new(StringComparer.Ordinal);
-        FieldError[] recusas = [.. declarados.SelectMany((item, posicao) => DaForma(item, $"{campoDaBanca}.itensDeConferencia[{posicao}]", vistas))];
+        FieldError[] recusasDaForma = [.. declarados.SelectMany((item, posicao) => DaForma(item, $"{campoDaBanca}.itensDeConferencia[{posicao}]", vistas))];
+        ParteLida<PredicadoDnf>[] condicoes = [.. declarados.Select((item, posicao) =>
+            LeituraDasCondicoesDoItem.Ler(item.Condicoes, $"{campoDaBanca}.itensDeConferencia[{posicao}].condicoes"))];
+        FieldError[] recusas = [.. recusasDaForma, .. condicoes.SelectMany(static condicao => condicao.Recusas)];
         return recusas.Length > 0
             ? Result<IReadOnlyList<ItemDeConferencia>>.ValidationFailure(recusas)
             : Result<IReadOnlyList<ItemDeConferencia>>.Success([.. declarados.Select((item, posicao) =>
-                ItemDeConferencia.Criar(ChaveLocal.Criar(item.Chave).Value, item.Texto!, posicao + 1))]);
+                ItemDeConferencia.Criar(ChaveLocal.Criar(item.Chave).Value, item.Texto!, posicao + 1, condicoes[posicao].Valor))]);
     }
 
     private static IEnumerable<FieldError> DaForma(ItemDeConferenciaDeclarado item, string campo, HashSet<string> vistas) =>

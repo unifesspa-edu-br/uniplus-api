@@ -91,6 +91,18 @@ public sealed class CodigosCitadosNoDocumentoTests
         codigos.CategoriasDeDocumento.Should().Equal("RENDA", "IDENTIDADE", "ESCOLARIDADE");
     }
 
+    [Fact(DisplayName = "As condições dos itens de banca citam dados sem repetição")]
+    public void Bancas_CitamDadosDasCondicoes()
+    {
+        BancaNoDocumento banca = Banca(0, "BANCA") with
+        {
+            ItensDeConferencia = [new("item", "Texto", [[new("RENDA", "IGUAL", null), new("RENDA", "IGUAL", null)]])],
+        };
+        CodigosCitadosPorCadastro codigos = Codigos(Identificacao, ComBancas(Fase(0, "ANALISE"), banca));
+
+        codigos.DadosDoCandidato.Should().Equal("RENDA");
+    }
+
     [Fact(DisplayName = "O tipo de ato publicado em várias fases vale uma vez")]
     public void TipoDeAtoRepetido_ValeUmaVez()
     {

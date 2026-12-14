@@ -57,4 +57,20 @@ public sealed class ProjecaoDeBancasModalidadesEItensTests
         itens[1]!.AsObject().Select(static par => par.Key).Should().BeEquivalentTo("chave", "texto");
         itens[1]!["texto"]!.GetValue<string>().Should().Be("Segundo.");
     }
+
+    [Fact]
+    public void Itens_CondicoesNulasEVazias_ExportaOmissaoEListaVazia()
+    {
+        JsonObject banca = Exportar("""
+            { "itensDeConferencia": [
+              { "chave": "a", "texto": "A", "condicoes": null },
+              { "chave": "b", "texto": "B", "condicoes": [] },
+              { "chave": "c", "texto": "C" }
+            ] }
+            """);
+        JsonArray itens = banca["itensDeConferencia"]!.AsArray();
+        itens[0]!.AsObject().ContainsKey("condicoes").Should().BeFalse();
+        itens[1]!["condicoes"]!.AsArray().Should().BeEmpty();
+        itens[2]!.AsObject().ContainsKey("condicoes").Should().BeFalse();
+    }
 }

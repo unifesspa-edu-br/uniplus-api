@@ -5,6 +5,7 @@ using Domain.Entities;
 using Kernel.Results;
 
 using Unifesspa.UniPlus.Configuracao.Contracts;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Bancas;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Dados;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Exigencias;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
@@ -32,6 +33,7 @@ internal static class ConferenciaDosDadosDosGatilhos
         return
         [
             .. ConferenciaDosGatilhosDasExigencias.Conferir(conhecimento, GatilhoDaExigencia.DaConfiguracao(declaracao), semConferir),
+            .. ConferenciaDasCondicoesDosItensDasBancas.Conferir(declaracao, conhecimento, catalogo.Keys.ToHashSet(StringComparer.Ordinal)),
             .. PendenciaDoGrupo(declaracao, catalogo),
         ];
     }

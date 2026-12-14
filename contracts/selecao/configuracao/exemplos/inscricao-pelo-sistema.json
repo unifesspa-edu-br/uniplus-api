@@ -257,7 +257,7 @@
           "modalidadesDaConvocacao": ["AC", "AC_PCD"],
           "itensDeConferencia": [
             {"chave": "legibilidade_da_redacao", "texto": "Verificar se a redação enviada está legível."},
-            {"chave": "laudo_da_redacao", "texto": "Verificar o laudo que acompanha a redação."}
+            {"chave": "redacao_da_edicao", "texto": "Verificar a redação enviada para a edição de 2024.", "condicoes": [[{"codigoDoDado": "EDICOES_DO_ENEM", "operador": "ALGUM_DE", "valor": ["2024"]}]]}
           ],
           "formaDaSessao": {"forma": "PRESENCIAL", "local": "Sala 3 do Campus de Marabá"},
           "tipoBancaCodigo": "BANCA_CORRECAO_REDACOES",

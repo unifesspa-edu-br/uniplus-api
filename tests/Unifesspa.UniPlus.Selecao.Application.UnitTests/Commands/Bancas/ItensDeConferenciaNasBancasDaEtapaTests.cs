@@ -39,7 +39,7 @@ public sealed class ItensDeConferenciaNasBancasDaEtapaTests
         ModalidadesDaConvocacaoLidas lidas = new(leitor);
         await lidas.LerAsync(bancas.Select(static banca => banca.ModalidadesDaConvocacao), CancellationToken.None);
         DeclaracaoDasBancasDaEtapa declaracao = new(
-            new LeituraMemoizada<Guid, TipoBancaView>((_, _) => Task.FromResult<TipoBancaView?>(TipoDeEntrevista)), lidas, new ChavesDasBancasDoProcesso());
+            new LeituraMemoizada<Guid, TipoBancaView>((_, _) => Task.FromResult<TipoBancaView?>(TipoDeEntrevista)), lidas, new ChavesDasBancasDoProcesso(), CatalogoDasBancasDeTeste.Catalogos(), CatalogoDasBancasDeTeste.Processo());
         EtapaProcessoInput entrada = new("Prova oral", CaraterEtapa.Classificatoria.Codigo(), TipoDaProva, 1, 1m, null, Produtos: [], Bancas: bancas, Recursos: []);
 
         return await declaracao.DeclararAsync(etapa, entrada, CancellationToken.None);

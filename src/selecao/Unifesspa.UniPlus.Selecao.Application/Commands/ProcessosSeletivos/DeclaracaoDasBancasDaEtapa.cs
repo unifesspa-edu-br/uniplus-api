@@ -17,7 +17,8 @@ using Unifesspa.UniPlus.Regras.Enums;
 /// tipo copia o tipo de banca do cadastro; a que continua com o mesmo tipo mantém a cópia que já tem, sem ler o cadastro.
 /// </summary>
 internal sealed class DeclaracaoDasBancasDaEtapa(
-    LeituraMemoizada<Guid, TipoBancaView> tiposDeBanca, ModalidadesDaConvocacaoLidas modalidadesDaConvocacao, ChavesDasBancasDoProcesso chaves)
+    LeituraMemoizada<Guid, TipoBancaView> tiposDeBanca, ModalidadesDaConvocacaoLidas modalidadesDaConvocacao, ChavesDasBancasDoProcesso chaves,
+    LeituraMemoizada<ProcessoSeletivo, ContextoDoCatalogo> catalogos, ProcessoSeletivo processo)
 {
     public async Task<Result<List<BancaMontada<BancaDaEtapa>>>> DeclararAsync(EtapaProcesso etapa, EtapaProcessoInput input, CancellationToken cancellationToken)
     {
@@ -54,7 +55,8 @@ internal sealed class DeclaracaoDasBancasDaEtapa(
         string citacao = CitacaoDaBancaNaLista.De([.. declaradas.Select(static banca => banca.TipoBancaId)], posicao, tipo);
         (Result<RegraDeDeliberacao?> regra, ConsequenciaDoDescumprimento? consequencia, Result<SessaoELiberacaoDaBanca> declaracoes, FieldError[] independentes) = Independentes(declarada, tipo, banca, citacao);
         Result<CompetenciaDaBancaDeclarada> modalidades = modalidadesDaConvocacao.ResolverCompetencia(declarada.ModalidadesDaConvocacao, declarada.ItensDeConferencia, banca, citacao);
-        FieldError[] erros = [.. TipoNaoEncontrado(tipo, banca), .. independentes, .. modalidades.Errors];
+        FieldError[] semantica = await ConferenciaDasCondicoesDosItensDaBanca.ConferirAsync(declarada.ItensDeConferencia, banca, catalogos, processo, cancellationToken).ConfigureAwait(false);
+        FieldError[] erros = [.. TipoNaoEncontrado(tipo, banca), .. independentes, .. modalidades.Errors, .. semantica];
         if (tipo is null || erros.Length > 0) return Result<BancaMontada<BancaDaEtapa>>.ValidationFailure(erros);
         BancaDaEtapa bancaMontada = Nova(declarada, tipo, (regra.Value, consequencia, declaracoes.Value!), gravadas, citacao);
         return Result<BancaMontada<BancaDaEtapa>>.Success(new(bancaMontada, modalidades.Value!.ComChave(bancaMontada.Chave)));

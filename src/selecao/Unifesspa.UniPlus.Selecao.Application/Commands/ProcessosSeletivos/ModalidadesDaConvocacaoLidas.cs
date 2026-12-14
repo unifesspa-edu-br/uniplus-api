@@ -1,6 +1,9 @@
 namespace Unifesspa.UniPlus.Selecao.Application.Commands.ProcessosSeletivos;
 
+using System.Text.Json;
+
 using Domain.Entities;
+using Domain.ProcessosSeletivos.LeituraDoDocumento;
 using Domain.ProcessosSeletivos.Bancas;
 using Domain.ValueObjects;
 
@@ -40,9 +43,16 @@ internal sealed class ModalidadesDaConvocacaoLidas(IModalidadeReader modalidades
             : ModalidadesDaBanca.Resolver(declaradas, codigo => _vivas.GetValueOrDefault(codigo), campoDaBanca, citacao);
 
     /// <summary>Resolve os itens de conferência declarados pela banca.</summary>
-    public static Result<IReadOnlyList<ItemDeConferencia>> ResolverItens(IReadOnlyList<ItemDeConferenciaInput>? itens, string campoDaBanca) =>
-        ItensDeConferenciaDaBanca.Resolver(
-            [.. (itens ?? []).Select(static item => new ItemDeConferenciaDeclarado(item.Chave, item.Texto))], campoDaBanca);
+    public static Result<IReadOnlyList<ItemDeConferencia>> ResolverItens(IReadOnlyList<ItemDeConferenciaInput>? itens, string campoDaBanca)
+    {
+        Result<IReadOnlyList<ItemDeConferencia>> resultado = ItensDeConferenciaDaBanca.Resolver(
+            [.. (itens ?? []).Select(static item => new ItemDeConferenciaDeclarado(item.Chave, item.Texto,
+                item.Condicoes?.Select(alternativa => (IReadOnlyList<CondicaoSobreDadoNoDocumento>)[.. (alternativa ?? []).Select(condicao =>
+                    new CondicaoSobreDadoNoDocumento(condicao?.Dado, condicao?.Operador,
+                        condicao is null || condicao.Valor.ValueKind == JsonValueKind.Undefined ? null : condicao.Valor))]).ToArray()))], campoDaBanca);
+        return resultado.IsSuccess ? resultado : Result<IReadOnlyList<ItemDeConferencia>>.ValidationFailure(
+            [.. resultado.Errors.Select(static erro => erro with { Field = erro.Field?.Replace(".codigoDoDado", ".dado", StringComparison.Ordinal) })]);
+    }
 
     /// <summary>As modalidades da própria banca e os itens de conferência dela, resolvidos no cadastro lido, com as recusas de cada um.</summary>
     public Result<CompetenciaDaBancaDeclarada> ResolverCompetencia(

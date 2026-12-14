@@ -19,6 +19,7 @@ internal static class DadosCitadosNoProcesso
         [
             .. CitadosNoFormulario(processo)
                 .Concat(CitadosNaExigencia(processo))
+                .Concat(CitadosNasBancas(processo))
                 .Concat(CitadosNaClassificacao(processo))
                 .Distinct(StringComparer.Ordinal),
         ];
@@ -36,6 +37,10 @@ internal static class DadosCitadosNoProcesso
             .Concat(processo.RegrasDeComprovacao.SelectMany(static r => r.EnumerarRegraEItens()).Select(static r => r.DocumentoExigido).OfType<DocumentoExigido>())
             .SelectMany(static d => d.Condicoes)
             .Select(static c => c.Dado);
+
+    private static IEnumerable<string> CitadosNasBancas(ProcessoSeletivo processo) =>
+        processo.IdentidadesDasBancas.SelectMany(static banca => banca.ItensDeConferencia)
+            .SelectMany(static item => item.Condicoes).Select(static condicao => condicao.CodigoDoDado);
 
     private static IEnumerable<string> CitadosNaClassificacao(ProcessoSeletivo processo) =>
         processo.DistribuicaoVagas.SelectMany(static d => d.Modalidades).SelectMany(static m => m.RegraDeAplicabilidade.DadosCitados)

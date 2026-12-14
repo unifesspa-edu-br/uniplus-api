@@ -41,15 +41,20 @@ internal static class SerializacaoDosPredicados
     }
 
     private static JsonArray SerializarClausula(IGrouping<int, LinhaDoPredicado> clausula) =>
-        EscritaCanonica.OrdenarPorConteudo(clausula.Select(SerializarCondicao));
+        EscritaCanonica.OrdenarPorConteudo(clausula.Select(static condicao => SerializarCondicao(condicao, preservarOrdem: false)));
 
-    private static JsonObject SerializarCondicao(LinhaDoPredicado condicao)
+    internal static JsonArray SerializarNaOrdem(PredicadoDnf predicado) => new(
+        [.. predicado.Clausulas.Select(static clausula => (JsonNode)new JsonArray(
+            [.. clausula.Condicoes.Select(static condicao => (JsonNode)SerializarCondicao(
+                (0, condicao.Dado, condicao.Operador, condicao.Valor), preservarOrdem: true))]))]);
+
+    private static JsonObject SerializarCondicao(LinhaDoPredicado condicao, bool preservarOrdem)
     {
         JsonObject objeto = new()
         {
             ["codigoDoDado"] = HashCanonicalComputer.NormalizeNfc(condicao.Dado),
             ["operador"] = condicao.Operador.Codigo(),
-            ["valor"] = SerializarValorDeAtomo(condicao.Operador, condicao.Valor),
+            ["valor"] = preservarOrdem ? JsonNode.Parse(condicao.Valor.GetRawText()) : SerializarValorDeAtomo(condicao.Operador, condicao.Valor),
         };
         ContextoDosRotulos.Acrescentar(objeto, "operador", condicao.Operador);
         return objeto;

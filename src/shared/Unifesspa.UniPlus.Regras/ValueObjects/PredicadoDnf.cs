@@ -30,7 +30,7 @@ public sealed record PredicadoDnf
             : [.. posicoes]);
     }
 
-    /// <summary>O predicado sem cláusula: a regra de derivação incondicional, a âncora.</summary>
+    /// <summary>O predicado sem cláusula, que não vale para nenhum candidato.</summary>
     public static PredicadoDnf SemClausula { get; } = new([]);
 
     public IReadOnlyList<ClausulaDnf> Clausulas { get; }

@@ -32,10 +32,12 @@ internal sealed record CadastrosDeApoioDeDefinirEtapas(
     LeituraDoInstanteDoComando? Instantes = null,
     IModalidadeReader? Modalidades = null)
 {
+    internal IDadoCandidatoReader? Dados { get; init; }
+
     /// <summary>A definição das etapas sobre o repositório dado, com dublê inerte no que o cenário não informou.</summary>
     internal DefinicaoDasEtapas Definicao(ITipoEtapaReader tipoEtapa, IProcessoSeletivoRepository repository) => new(
         new CadastrosDasEtapas(tipoEtapa, TiposDeBanca ?? Substitute.For<ITipoBancaReader>(),
-            Modalidades ?? Substitute.For<IModalidadeReader>(), Regras ?? Substitute.For<IRegraCatalogoReader>()),
+            Modalidades ?? Substitute.For<IModalidadeReader>(), Regras ?? Substitute.For<IRegraCatalogoReader>(), Dados ?? Substitute.For<IDadoCandidatoReader>()),
         Atos ?? Substitute.For<ITipoAtoPublicadoReader>(),
         repository,
         Codecs ?? Substitute.For<IRegistroCodecsEnvelope>(),
@@ -98,7 +100,7 @@ internal static class CenariosDeDefinirEtapas
     /// <summary>A definição das etapas sobre o repositório e a escolha de motivos dados, com os cadastros que resolvem os dois tipos de etapa.</summary>
     internal static DefinicaoDasEtapas DefinicaoDasEtapasComMotivos(IProcessoSeletivoRepository repository, IMotivoDeDecisaoDoProcessoRepository motivos) => new(
         new CadastrosDasEtapas(ReaderPadrao(), Substitute.For<ITipoBancaReader>(),
-            Substitute.For<IModalidadeReader>(), Substitute.For<IRegraCatalogoReader>()),
+            Substitute.For<IModalidadeReader>(), Substitute.For<IRegraCatalogoReader>(), Substitute.For<IDadoCandidatoReader>()),
         Substitute.For<ITipoAtoPublicadoReader>(),
         repository,
         Substitute.For<IRegistroCodecsEnvelope>(),

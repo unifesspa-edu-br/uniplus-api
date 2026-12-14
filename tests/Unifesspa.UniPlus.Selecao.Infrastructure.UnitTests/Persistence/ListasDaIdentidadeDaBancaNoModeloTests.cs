@@ -35,7 +35,7 @@ public sealed class ListasDaIdentidadeDaBancaNoModeloTests
         entidade.GetKeys().Should().ContainSingle();
         entidade.GetIndexes().Should().ContainSingle().Which.Properties.Select(p => p.Name).Should().Equal("BancaId");
         entidade.GetCheckConstraints().Should().ContainSingle().Which.Sql.Should().Be("posicao >= 1");
-        ConferirColunas(tabela, "banca_id", "id", "chave_local", "texto", "posicao");
+        ConferirColunas(tabela, "banca_id", "id", "chave_local", "texto", "posicao", "condicoes_declaradas");
         ModeloDaSelecao.Colunas(tabela).Single(c => c.Nome == "texto").LarguraMaxima.Should().Be(500);
         ModeloDaSelecao.Colunas(tabela).Single(c => c.Nome == "chave_local").LarguraMaxima.Should().Be(ChaveLocal.ComprimentoMaximo);
     }

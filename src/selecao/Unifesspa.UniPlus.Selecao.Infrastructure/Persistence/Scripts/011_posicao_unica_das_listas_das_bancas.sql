@@ -53,3 +53,16 @@ ALTER TABLE selecao.itens_de_conferencia_da_banca
 ALTER TABLE selecao.itens_de_conferencia_da_banca
     ADD CONSTRAINT uq_itens_de_conferencia_da_banca_chave
     UNIQUE (banca_id, chave_local) DEFERRABLE INITIALLY DEFERRED;
+
+-- As posições das comparações e dos valores são únicas no estado final da transação.
+ALTER TABLE selecao.condicoes_do_item_da_banca
+    DROP CONSTRAINT IF EXISTS uq_condicoes_item_posicao;
+ALTER TABLE selecao.condicoes_do_item_da_banca
+    ADD CONSTRAINT uq_condicoes_item_posicao
+    UNIQUE (item_id, alternativa, posicao) DEFERRABLE INITIALLY DEFERRED;
+
+ALTER TABLE selecao.valores_da_condicao_do_item
+    DROP CONSTRAINT IF EXISTS uq_valores_condicao_item_posicao;
+ALTER TABLE selecao.valores_da_condicao_do_item
+    ADD CONSTRAINT uq_valores_condicao_item_posicao
+    UNIQUE (condicao_id, posicao) DEFERRABLE INITIALLY DEFERRED;

@@ -30,7 +30,7 @@ internal sealed record DeclaracoesDaBancaLidas(
     private static ValorLido<ConferenciaDaBancaDeclarada> LerCompetencia(BancaNoDocumento banca, CadastrosCitadosNoDocumento cadastros, string lista, string citacao)
     {
         ValorLido<IReadOnlyList<ModalidadeDaConvocacaoCopiada>?> modalidades = LeituraDasModalidadesDaBanca.Ler(banca, cadastros, lista, citacao);
-        ValorLido<IReadOnlyList<ItemDeConferencia>?> itens = LeituraDosItensDeConferencia.Ler(banca, lista);
+        ValorLido<IReadOnlyList<ItemDeConferencia>?> itens = LeituraDosItensDeConferencia.Ler(banca, cadastros, lista);
         return new(new(ChaveLocal.Criar(banca.Chave).Value, modalidades.Valor, itens.Valor ?? []), [.. modalidades.Recusas, .. itens.Recusas]);
     }
 

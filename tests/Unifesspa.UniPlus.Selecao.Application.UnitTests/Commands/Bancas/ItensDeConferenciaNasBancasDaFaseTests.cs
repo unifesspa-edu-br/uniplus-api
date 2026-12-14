@@ -41,7 +41,7 @@ public sealed class ItensDeConferenciaNasBancasDaFaseTests
             Substitute.For<ITipoFaseReader>(), Substitute.For<IResolvedorDaUnidadeResponsavel>(), tipos,
             Substitute.For<ICategoriaDocumentoReader>(), Substitute.For<IRegraCatalogoReader>(), Substitute.For<IDadoCandidatoReader>(), leitor);
 
-        return (new MontagemDasBancasDaFase(cadastros, new ChavesDasBancasDoProcesso()), cadastros, leitor);
+        return (new MontagemDasBancasDaFase(cadastros, new ChavesDasBancasDoProcesso(), CenarioDoCronogramaDeFases.NovoProcessoEmRascunho()), cadastros, leitor);
     }
 
     private static BancaRequeridaInput Banca(IReadOnlyList<ItemDeConferenciaInput>? itens, IReadOnlyList<string>? modalidades = null) =>

@@ -19,7 +19,7 @@ internal static class CondicoesDoDocumento
     private static readonly JsonElement SemValor = JsonSerializer.SerializeToElement<string?>(null);
 
     internal static readonly DomainError AlternativasVazias = new(
-        "ClausulaDnf.ClausulaVazia", "A condição precisa de ao menos uma alternativa; omita-a para valer sempre.");
+        "ClausulaDnf.ClausulaVazia", "Neste campo, a condição precisa de ao menos uma alternativa; omita-a para valer sempre.");
 
     /// <summary>As alternativas na forma que as regras do formulário leem; a lista vazia é a ausência de condição.</summary>
     internal static IReadOnlyList<IReadOnlyList<CondicaoPrecondicaoInput>> Entrada(IReadOnlyList<IReadOnlyList<CondicaoSobreDadoNoDocumento>>? alternativas) =>
@@ -29,9 +29,8 @@ internal static class CondicoesDoDocumento
         new(condicao.CodigoDoDado ?? string.Empty, condicao.Operador, condicao.Valor ?? SemValor);
 
     /// <summary>
-    /// O predicado das alternativas e as recusas dele no campo dado. A condição ausente (nula) vale sempre e fica sem predicado. A lista
-    /// vazia seria a condição que nunca é verdadeira, e a declaração guarda as condições por linha: sem linha, o item valeria sempre.
-    /// Por isso é recusada no campo, e o predicado recusado fica nulo.
+    /// O predicado das alternativas e as recusas dele no campo dado. A condição ausente (nula) vale sempre e fica sem predicado. Nestes campos a lista
+    /// vazia é recusada, e o predicado recusado fica nulo.
     /// </summary>
     internal static ParteLida<PredicadoDnf> Predicado(IReadOnlyList<IReadOnlyList<CondicaoSobreDadoNoDocumento>>? alternativas, string campo) => alternativas switch
     {

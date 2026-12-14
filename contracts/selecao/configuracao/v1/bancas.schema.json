@@ -182,6 +182,11 @@
           "type": "string",
           "minLength": 1,
           "maxLength": 500
+        },
+        "condicoes": {
+          "title": "Condições do item",
+          "description": "Omitidas, o item vale para toda a competência da banca; uma lista vazia não vale para ninguém. Cada alternativa deve conter ao menos uma comparação.",
+          "$ref": "condicoes.schema.json#/$defs/condicoesAlternativas"
         }
       }
     },

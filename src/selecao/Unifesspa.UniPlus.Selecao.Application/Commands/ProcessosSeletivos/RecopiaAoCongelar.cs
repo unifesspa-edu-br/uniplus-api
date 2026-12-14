@@ -61,7 +61,8 @@ public sealed class RecopiaAoCongelar(
         CopiasVivas vivas = await LerCopiasVivasAsync(processo, cancellationToken).ConfigureAwait(false);
         IReadOnlyDictionary<Guid, PadraoDeArquivoDoTipo> padroes = PadroesDosTipos(catalogo.TiposVivos);
         IReadOnlyList<FieldError> formatos = ConferenciaDosFormatosHerdados.Conferir(conferida.Exigencias.DocumentosExigidos, padroes, origem.OrigemDasCausas(conferida));
-        if (copias.IsFailure || vivas.Recusado) return Result<RecopiadoAoCongelar>.ValidationFailure([.. copias.Errors, .. vivas.Recusas, .. formatos]);
+        FieldError[] condicoes = ReconferenciaDasCondicoesDosItensDasBancas.Conferir(processo, ReconferenciaDasCondicoesDosItensDasBancas.Catalogo(processo, catalogo));
+        if (copias.IsFailure || vivas.Recusado || condicoes.Length > 0) return Result<RecopiadoAoCongelar>.ValidationFailure([.. copias.Errors, .. vivas.Recusas, .. condicoes, .. formatos]);
         ProtecaoVigenteDoProcesso protecao = ProtecaoVigenteDasExigenciasDoProcesso.Montar(processo, catalogo.TiposVivos, catalogo.Dados, origem.CongeladoNaVersaoVigente);
         Result recopia = Recopiar(processo, copias.Value!, vivas, protecao, municipios, padroes);
         return recopia.IsFailure ? Result<RecopiadoAoCongelar>.ValidationFailure([.. recopia.Errors, .. formatos])
