@@ -20,27 +20,30 @@ public sealed class ColecaoDaAtualizacaoDosProcessosPublicados;
 [Collection("Atualizacao dos processos publicados")]
 public sealed class AtualizacaoDosProcessosPublicadosTests : IAsyncLifetime, IDisposable
 {
-    private const string MigrationDeDestino = "UnificaIdentidadeDasBancas";
+    private const string MigrationDasBancas = "UnificaIdentidadeDasBancas";
+    private const string MigrationDaConclusaoDaFase = "RegistraAConclusaoDaFaseDoEnvio";
     private const string MigrationDeOrigem = "20261210185401_DesativaOpcaoNaoInformadoDeCorOuRaca";
-    private readonly BancoParadoNaMigrationAnterior _banco = new(MigrationDeDestino, UniPlusDbContext.EsquemaDaPlataforma);
+    private readonly BancoParadoNaMigrationAnterior _banco = new(MigrationDasBancas, UniPlusDbContext.EsquemaDaPlataforma);
 
     public async Task InitializeAsync()
     {
         await _banco.InitializeAsync(false);
         string[] migracoes = [.. _banco.Contexto.Database.GetMigrations()];
-        migracoes.Should().Contain(m => m.EndsWith("_" + MigrationDeDestino, StringComparison.Ordinal),
-            $"a migration {MigrationDeDestino} deve existir");
         await _banco.MigrarParaAnteriorAsync();
         _banco.Anterior.Should().Be(MigrationDeOrigem, "o retrato exige a migration de origem");
-        (await _banco.Contexto.Database.GetAppliedMigrationsAsync()).Should().Equal(migracoes.SkipLast(1));
-        (await _banco.Contexto.Database.GetPendingMigrationsAsync()).Should().Equal(_banco.Atual);
+        string[] pendentes = [.. migracoes.SkipWhile(migration => migration != _banco.Atual)];
+        pendentes.Should().HaveCount(2);
+        pendentes[0].Should().EndWith("_" + MigrationDasBancas);
+        pendentes[1].Should().EndWith("_" + MigrationDaConclusaoDaFase);
+        (await _banco.Contexto.Database.GetAppliedMigrationsAsync()).Should().Equal(migracoes.SkipLast(2));
+        (await _banco.Contexto.Database.GetPendingMigrationsAsync()).Should().Equal(pendentes);
     }
 
     public Task DisposeAsync() => _banco.DisposeAsync();
     public void Dispose() => _banco.Dispose();
 
     [Fact]
-    public async Task Atualizar_ProcessosPublicados_PreservaDadosEIdentidadesDasBancas()
+    public async Task Atualizar_ProcessosPublicados_PreservaDadosEBancasECriaTabelaDeConclusoesDeFase()
     {
         string retrato = await RetratoRestaurado.LerAsync();
         retrato.Should().Contain($"-- Relógio: {InstanteDoRetrato.Valor:yyyy-MM-dd'T'HH:mm:ss'Z'}");
@@ -53,6 +56,7 @@ public sealed class AtualizacaoDosProcessosPublicadosTests : IAsyncLifetime, IDi
         (await _banco.Contexto.Database.GetPendingMigrationsAsync()).Should().BeEmpty();
         await anterior.ConferirAsync(_banco);
         await ConferenciaDasBancas.ConferirAsync(_banco);
+        await ConferenciaDaConclusaoDaFase.ConferirEstruturaEVazioAsync(_banco);
     }
 
     [Fact]
@@ -80,7 +84,11 @@ public sealed class AtualizacaoDosProcessosPublicadosTests : IAsyncLifetime, IDi
         (HostDaAtualizacao hostIniciado, HttpClient clienteCriado, string[] processos) = await PrepararProcessosAsync();
         await using HostDaAtualizacao host = hostIniciado;
         using HttpClient cliente = clienteCriado;
-        foreach (string processo in processos) await EnviarInscricaoAsync(cliente, host.Servicos, Guid.Parse(processo));
+        foreach (string processo in processos)
+        {
+            Guid inscricao = await EnviarInscricaoAsync(cliente, host.Servicos, Guid.Parse(processo));
+            await ConferenciaDaConclusaoDaFase.ConferirEnvioAsync(_banco, inscricao);
+        }
     }
 
     [Fact]
@@ -149,7 +157,7 @@ public sealed class AtualizacaoDosProcessosPublicadosTests : IAsyncLifetime, IDi
             await RetificacaoAposAtualizacao.ConferirEnvioAsync(cliente, host.Servicos, Guid.Parse(identificador));
     }
 
-    private static async Task EnviarInscricaoAsync(HttpClient cliente, IServiceProvider servicos, Guid processo)
+    private static async Task<Guid> EnviarInscricaoAsync(HttpClient cliente, IServiceProvider servicos, Guid processo)
     {
         string rota = $"/api/selecao/processos-seletivos/{processo}/inscricao";
         using HttpRequestMessage inicio = PedidoDeKevin(HttpMethod.Post, rota, "inscricao");
@@ -159,6 +167,7 @@ public sealed class AtualizacaoDosProcessosPublicadosTests : IAsyncLifetime, IDi
         FormularioApresentadoDoProcessoDto[] formularios = await CriaInscricoesDoRetrato.LerFormulariosAsync(cliente, rota);
         InscricaoRequest conteudo = await CriaInscricoesDoRetrato.ConteudoAsync(servicos, processo, formularios);
         await EnviarEConferirComprovanteAsync(cliente, rota, rascunho.RootElement, conteudo);
+        return rascunho.RootElement.GetProperty("id").GetGuid();
     }
 
     private static async Task EnviarEConferirComprovanteAsync(HttpClient cliente, string rota, JsonElement rascunho, InscricaoRequest conteudo)
@@ -201,6 +210,7 @@ public sealed class AtualizacaoDosProcessosPublicadosTests : IAsyncLifetime, IDi
         using HttpResponseMessage resposta = await LerAsync(cliente, $"/api/selecao/processos-seletivos/{processo}/inscricao", "inscricao");
         using JsonDocument corpo = JsonDocument.Parse(await resposta.Content.ReadAsStringAsync());
         corpo.RootElement.GetProperty("id").GetGuid().Should().Be(identificador);
+        ConferenciaDaConclusaoDaFase.ConferirFormularioEnviado(inscricao, corpo.RootElement);
         JsonElement formulario = corpo.RootElement.GetProperty("formulario");
         formulario.GetProperty("respostas").GetProperty("NOME").GetString().Should().Be(PersonasDeTeste.NomeFernandaDrumond);
         ConferenciaDoPreenchimento.Conferir(inscricao, formulario);

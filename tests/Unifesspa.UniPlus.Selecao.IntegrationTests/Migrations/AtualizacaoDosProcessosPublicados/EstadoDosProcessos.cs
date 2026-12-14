@@ -17,7 +17,7 @@ internal sealed class EstadoDosProcessos(Dictionary<string, string[]> tabelas)
     [
         "processos_seletivos", "versoes_configuracao", "certames_divulgados", "inscricoes",
         "comprovantes_inscricao", "preenchimentos_do_formulario", "respostas_da_inscricao",
-        "aceites_da_inscricao", "configuracoes_de_vagas", "vagas_ofertadas", "bancas_requeridas", "bancas_da_etapa"
+        "aceites_da_inscricao", "enderecos_da_inscricao", "configuracoes_de_vagas", "vagas_ofertadas", "bancas_requeridas", "bancas_da_etapa"
     ];
 
     internal static async Task<EstadoDosProcessos> RegistrarAsync(BancoParadoNaMigrationAnterior banco)
@@ -31,7 +31,7 @@ internal sealed class EstadoDosProcessos(Dictionary<string, string[]> tabelas)
     }
 
     private const string ConsultaDasInscricoes = """
-            SELECT jsonb_build_object('id', i.id, 'processo', i.processo_seletivo_id,
+            SELECT jsonb_build_object('id', i.id, 'processo', i.processo_seletivo_id, 'preenchimento', to_jsonb(p),
                 'respostas', (SELECT jsonb_agg(to_jsonb(r) ORDER BY r.codigo_do_dado, r.posicao)
                     FROM selecao.respostas_da_inscricao r WHERE r.preenchimento_id = p.id AND r.ocorrencia_id IS NULL),
                 'enderecos', (SELECT jsonb_agg(to_jsonb(e)) FROM selecao.enderecos_da_inscricao e
