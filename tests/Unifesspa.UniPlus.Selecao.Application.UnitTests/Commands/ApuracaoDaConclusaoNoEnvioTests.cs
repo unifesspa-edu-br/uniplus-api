@@ -13,20 +13,20 @@ public sealed class ApuracaoDaConclusaoNoEnvioTests
     private static readonly DateTimeOffset Instante = DateTimeOffset.UnixEpoch;
 
     [Fact]
-    public void CumpridaComNovoEnvio_ObrigatorioFaltante_NaoConclui() =>
-        ApuracaoDaConclusaoNoEnvio.CumpridaComNovoEnvio("inscricao", [Primeiro, Segundo], [Primeiro], []).Should().BeFalse();
+    public void CumpreAFaseComEsteEnvio_NenhumEnvioAnterior_Conclui() =>
+        ApuracaoDaConclusaoNoEnvio.CumpreAFaseComEsteEnvio([Primeiro, Segundo], []).Should().BeTrue();
 
     [Fact]
-    public void CumpridaComNovoEnvio_EnvioAnteriorEPreparado_Conclui() =>
-        ApuracaoDaConclusaoNoEnvio.CumpridaComNovoEnvio("inscricao", [Primeiro, Segundo], [Segundo],
+    public void CumpreAFaseComEsteEnvio_UmDosFormulariosJaEnviado_Conclui() =>
+        ApuracaoDaConclusaoNoEnvio.CumpreAFaseComEsteEnvio([Primeiro, Segundo],
             [new EnvioDeFormulario("PRIMEIRO", "inscricao", Guid.NewGuid(), Instante)]).Should().BeTrue();
 
     [Fact]
-    public void CumpridaComNovoEnvio_SemObrigatorios_NaoConclui() =>
-        ApuracaoDaConclusaoNoEnvio.CumpridaComNovoEnvio("inscricao", [], [], []).Should().BeFalse();
+    public void CumpreAFaseComEsteEnvio_SemObrigatorios_NaoConclui() =>
+        ApuracaoDaConclusaoNoEnvio.CumpreAFaseComEsteEnvio([], []).Should().BeFalse();
 
     [Fact]
-    public void CumpridaComNovoEnvio_SegundaTentativa_NaoConcluiNovamente() =>
-        ApuracaoDaConclusaoNoEnvio.CumpridaComNovoEnvio("inscricao", [Primeiro], [Primeiro],
+    public void CumpreAFaseComEsteEnvio_TudoJaEnviado_NaoConcluiNovamente() =>
+        ApuracaoDaConclusaoNoEnvio.CumpreAFaseComEsteEnvio([Primeiro],
             [new EnvioDeFormulario("PRIMEIRO", "inscricao", Guid.NewGuid(), Instante)]).Should().BeFalse();
 }

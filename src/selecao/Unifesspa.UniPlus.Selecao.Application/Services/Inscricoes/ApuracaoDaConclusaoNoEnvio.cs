@@ -20,20 +20,12 @@ public sealed class ApuracaoDaConclusaoNoEnvio(IEnviosDeFormulario envios, IConc
         {
             CodigoDoFormulario[] obrigatorios = [.. formulariosDoEnvio.Where(c =>
                 envio.Admitidas.Formularios.FaseDoFormulario(c.Valor) == fase.Chave.Valor)];
-            if (!CumpridaComNovoEnvio(fase.Chave.Valor, obrigatorios, obrigatorios, anteriores)) continue;
+            if (!CumpreAFaseComEsteEnvio(obrigatorios, EnviosDaFase.Da(fase.Chave.Valor, anteriores))) continue;
             await conclusoes.AdicionarSeAusenteAsync(inscricao.Id, fase.Chave,
                 new ConclusaoDeFase(inscricao.Formulario.VersaoFormularioId, pedido.Instante, OrigemDaConclusaoDeFase.Envio), cancellationToken).ConfigureAwait(false);
         }
     }
 
-    internal static bool CumpridaComNovoEnvio(string fase, IEnumerable<CodigoDoFormulario> obrigatorios,
-        IEnumerable<CodigoDoFormulario> preparados, IReadOnlyList<EnvioDeFormulario> anteriores)
-    {
-        HashSet<string> codigosAnteriores = anteriores.Select(e => e.FormularioCodigo).ToHashSet(StringComparer.Ordinal);
-        CodigoDoFormulario[] novos = [.. preparados.Where(c => !codigosAnteriores.Contains(c.Valor))];
-        if (novos.Length == 0) return false;
-        HashSet<CodigoDoFormulario> enviados = EnviosDaFase.Codigos(fase, obrigatorios, anteriores);
-        enviados.UnionWith(novos);
-        return obrigatorios.Any() && ConclusaoDaFase.Cumprida(obrigatorios, enviados);
-    }
+    internal static bool CumpreAFaseComEsteEnvio(IReadOnlyCollection<CodigoDoFormulario> obrigatoriosEnviados, IReadOnlyList<EnvioDeFormulario> anterioresDaFase) =>
+        obrigatoriosEnviados.Count > 0 && EnviosDaFase.Codigos(obrigatoriosEnviados, anterioresDaFase).Count < obrigatoriosEnviados.Count;
 }
