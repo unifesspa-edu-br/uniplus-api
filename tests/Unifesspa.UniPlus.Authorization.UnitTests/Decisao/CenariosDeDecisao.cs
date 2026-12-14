@@ -178,26 +178,36 @@ internal static class CenariosDeDecisao
     /// <summary>Porta das designações com as bancas, no lugar que a designação vale, combinadas pelo teste; a resposta muda quando o teste a altera.</summary>
     public sealed class DesignacoesEmMemoria : IDesignacaoDeBanca
     {
-        private readonly HashSet<(Guid Processo, VinculosDaBanca Banca)> _designacoes = [];
+        private readonly Dictionary<(Guid Processo, VinculosDaBanca Banca), (DateTimeOffset Inicio, DateTimeOffset Fim)> _designacoes = [];
 
         public int Consultas { get; private set; }
 
-        public DesignacoesEmMemoria Designar(Guid processoId, VinculosDaBanca banca)
+        public DesignacoesEmMemoria Designar(Guid processoId, VinculosDaBanca banca, DateTimeOffset? inicio = null, DateTimeOffset? fim = null)
         {
-            _designacoes.Add((processoId, banca));
+            _designacoes[(processoId, banca)] = (inicio ?? DateTimeOffset.MinValue, fim ?? DateTimeOffset.MaxValue);
             return this;
         }
 
         public void Revogar(Guid processoId, VinculosDaBanca banca) => _designacoes.Remove((processoId, banca));
 
         public Task<bool> TemDesignacaoVigenteAsync(
-            string emissor, string contaId, Guid processoId, VinculosDaBanca banca, CancellationToken cancellationToken)
+            string emissor, string contaId, Guid processoId, VinculosDaBanca banca, DateTimeOffset instante, CancellationToken cancellationToken)
         {
             Consultas++;
-            return Task.FromResult(_designacoes.Contains((processoId, banca)));
+            return Task.FromResult(Vigente(processoId, banca, instante));
         }
 
-        public Task<bool> ExisteDesignacaoVigenteAsync(Guid bancaId, CancellationToken cancellationToken) =>
-            Task.FromResult(_designacoes.Any(designacao => designacao.Banca.BancaId == bancaId));
+        public Task<bool> ExisteDesignacaoVigenteAsync(Guid bancaId, DateTimeOffset instante, CancellationToken cancellationToken) =>
+            Task.FromResult(_designacoes.Any(designacao => designacao.Key.Banca.BancaId == bancaId && designacao.Value.Inicio <= instante && instante < designacao.Value.Fim));
+
+        public Task<FuncaoDaPessoaNaBanca> ObterFuncaoAsync(string emissor, string contaId, Guid processoId,
+            VinculosDaBanca banca, DateTimeOffset instante, CancellationToken cancellationToken) =>
+            Task.FromResult(Vigente(processoId, banca, instante) ? FuncaoDaPessoaNaBanca.Integrante : FuncaoDaPessoaNaBanca.Nenhuma);
+
+        public Task<bool> ExercePresidenciaAsync(string emissor, string contaId, Guid processoId,
+            VinculosDaBanca banca, DateTimeOffset instante, CancellationToken cancellationToken) => Task.FromResult(false);
+
+        private bool Vigente(Guid processoId, VinculosDaBanca banca, DateTimeOffset instante) =>
+            _designacoes.TryGetValue((processoId, banca), out (DateTimeOffset Inicio, DateTimeOffset Fim) periodo) && periodo.Inicio <= instante && instante < periodo.Fim;
     }
 }

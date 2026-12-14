@@ -44,6 +44,28 @@ public sealed class ResourcesDaBancaNoAcessoAoProcessoTests
         resource.ProcessoId.Should().Be(Processo);
     }
 
+    [Fact(DisplayName = "A banca da etapa leva fase, etapa e banca sem inscrição")]
+    public void BancaDaEtapa_SemInscricao_LevaOsVinculos()
+    {
+        ResourceContext resource = AcessoAoProcesso.BancaDaEtapa(Fase, Processo, Etapa, Banca).Value!;
+        resource.ResourceTipo.Should().Be(ResourceTiposSelecao.BancaDaFase);
+        resource.Sensibilidade.Should().Be(ClassificacaoDeProtecao.Interno);
+        resource.UnidadeProprietariaId.Should().Be(Fase.UnidadeId);
+        resource.ProcessoId.Should().Be(Processo);
+        resource.InscricaoId.Should().BeNull();
+        resource.Banca!.FaseId.Should().Be(Fase.FaseId);
+        resource.Banca.EtapaId.Should().Be(Etapa);
+        resource.Banca.BancaId.Should().Be(Banca);
+    }
+
+    [Fact(DisplayName = "A banca da etapa recusa identificadores vazios")]
+    public void BancaDaEtapa_IdentificadorVazio_Recusa()
+    {
+        AcessoAoProcesso.BancaDaEtapa(Fase, Guid.Empty, Etapa, Banca).IsFailure.Should().BeTrue();
+        AcessoAoProcesso.BancaDaEtapa(Fase, Processo, Guid.Empty, Banca).IsFailure.Should().BeTrue();
+        AcessoAoProcesso.BancaDaEtapa(Fase, Processo, Etapa, Guid.Empty).IsFailure.Should().BeTrue();
+    }
+
     [Fact(DisplayName = "A banca da fase por inscrição leva a inscrição e é dado pessoal")]
     public void BancaDaFaseNaInscricao_LevaAInscricao()
     {

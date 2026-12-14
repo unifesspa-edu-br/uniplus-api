@@ -82,6 +82,16 @@ public static class AcessoAoProcesso
             VinculosDaBanca.From(fase.FaseId, bancaId));
     }
 
+    /// <summary>Os atos da banca de uma etapa, sem inscrição alvo.</summary>
+    public static Result<ResourceContext> BancaDaEtapa(UnidadeDaFase fase, Guid processoId, Guid etapaId, Guid bancaId)
+    {
+        ArgumentNullException.ThrowIfNull(fase);
+
+        return Montar(
+            ResourceTiposSelecao.BancaDaFase, ClassificacaoDeProtecao.Interno, fase, processoId, inscricaoId: null,
+            VinculosDaBanca.From(fase.FaseId, bancaId, etapaId));
+    }
+
     /// <summary>Os atos da banca sobre a fase quando o alvo é uma inscrição: o mesmo tipo, com a inscrição e sensibilidade pessoal.</summary>
     public static Result<ResourceContext> BancaDaFaseNaInscricao(UnidadeDaFase fase, Guid processoId, Guid bancaId, Guid inscricaoId)
     {

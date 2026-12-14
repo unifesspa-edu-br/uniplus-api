@@ -92,7 +92,7 @@ public static class AutorizacaoServiceCollectionExtensions
         services.TryAddSingleton<GrantEfetivoAplicavelCheck>();
         services.TryAddSingleton<IInscricaoDoSujeitoNoProcesso, SemInscricaoNoProcesso>();
         services.TryAddScoped<ImpedimentoPorInscricaoCheck>();
-        services.TryAddSingleton<IDesignacaoDeBanca, SemDesignacaoDeBanca>();
+        services.TryAddSingleton<IDesignacaoDeBanca, DesignacoesSemSelecao>();
         services.TryAddEnumerable(ServiceDescriptor.Scoped<IPermissaoCheck, DesignacaoNaBancaCheck>());
         services.TryAddScoped<IAuthorizationDecisionService, AuthorizationDecisionService>();
         services.TryAddScoped<IVerificadorDeAcesso, VerificadorDeAcessoHttp>();
