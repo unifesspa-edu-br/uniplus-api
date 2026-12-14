@@ -14419,8 +14419,7 @@
       },
       "AlteracaoNaoEnviadaDto": {
         "required": [
-          "formulariosComArquivoAlterado",
-          "prazoParaEnviar"
+          "formulariosComArquivoAlterado"
         ],
         "type": "object",
         "properties": {
@@ -14429,16 +14428,6 @@
             "items": {
               "type": "string"
             }
-          },
-          "prazoParaEnviar": {
-            "oneOf": [
-              {
-                "type": "null"
-              },
-              {
-                "$ref": "#/components/schemas/PrazoDaCorrecaoDto"
-              }
-            ]
           }
         }
       },
@@ -26367,6 +26356,16 @@
               },
               {
                 "$ref": "#/components/schemas/AlteracaoNaoEnviadaDto"
+              }
+            ]
+          },
+          "prazoDaCorrecao": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/PrazoDaCorrecaoDto"
               }
             ]
           }
