@@ -221,6 +221,7 @@ npx markdownlint-cli2 'docs/adrs/**/*.md'
 | [0190](0190-o-processo-em-rascunho-nasce-do-rascunho-importado.md) | O processo em rascunho nasce do rascunho importado | accepted | 2026-12-10 |
 
 | [0191](0191-uniplus-emite-e-valida-declaracoes-de-participacao-em-banca.md) | O Uni+ emite e valida declarações de participação em banca | proposed | 2026-12-12 |
+| [0192](0192-o-pedido-duravel-de-email-contem-so-referencia-e-finalidade.md) | O pedido durável de e-mail contém só referência e finalidade; o conteúdo fica cifrado em tabela própria, gravado na transação do produtor e apagado no aceite | proposed | 2026-12-14 |
 
 > **Nota de numeração:** a sequência de `0001` a `0167` está completa. O número `0168` (migration inicial por módulo) foi usado e não se reaproveita; ao adicionar uma ADR nova, use o próximo número livre depois da maior da tabela.
 
