@@ -13,6 +13,13 @@ public sealed record ConfiguracaoAptaACongelar
 
     public Guid ProcessoId { get; }
 
+    /// <summary>Confere o conjunto declarado quando não foi possível ler os cadastros.</summary>
+    public static IReadOnlyList<FieldError> CausasIndependentesDaLeitura(ConfiguracaoDeclarada configuracao)
+    {
+        ArgumentNullException.ThrowIfNull(configuracao);
+        return CausasQueImpedemCongelar.IndependentesDaLeitura(configuracao);
+    }
+
     /// <summary>
     /// Julga a configuração por todos os assuntos de regra, numa ordem única, contra os cadastros lidos. Só há configuração
     /// apta quando nenhuma causa se acumula; senão a falha traz todas, e a primeira é a que orienta.
