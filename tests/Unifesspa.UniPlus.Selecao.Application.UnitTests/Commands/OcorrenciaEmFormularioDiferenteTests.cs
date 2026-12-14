@@ -20,9 +20,9 @@ public sealed class OcorrenciaEmFormularioDiferenteTests
     private const string Ocorrencia = "membro-1";
 
     [Theory]
-    [InlineData(true, false, true)]
     [InlineData(false, false, false)]
     [InlineData(false, true, true)]
+    [InlineData(true, false, true)]
     public async Task RecusaDaOcorrencia_FormulariosComEnviosDiferentes_UsaInscricaoAdequada(bool documentoEnviado, bool ocorrenciaOriginal, bool permitida)
     {
         CenarioDosDocumentosDaInscricaoDeTeste cenario = new();
@@ -32,6 +32,19 @@ public sealed class OcorrenciaEmFormularioDiferenteTests
         DomainError? recusa = permissao.RecusaDaOcorrencia(FormularioDoDocumento, Grupo, Ocorrencia);
         if (permitida) recusa.Should().BeNull();
         else recusa!.Code.Should().Be(DocumentoDaInscricaoErrorCodes.OcorrenciaInvalida);
+    }
+
+    [Theory]
+    [InlineData(null, Grupo)]
+    [InlineData(" ", Grupo)]
+    [InlineData(Ocorrencia, "GRUPO_INEXISTENTE")]
+    public async Task RecusaDaOcorrencia_CorrecaoComChaveOuGrupoInvalido_Recusa(string? ocorrencia, string grupo)
+    {
+        CenarioDosDocumentosDaInscricaoDeTeste cenario = new();
+        Inscricao inscricao = InscricaoOriginal(cenario, false);
+        PermissaoParaAlterarArquivos permissao = await cenario.ResolverPermissao().ResolverAsync(
+            inscricao, Correcoes(inscricao, true), DivulgacaoDeTeste.DentroDoPeriodo, CancellationToken.None);
+        permissao.RecusaDaOcorrencia(FormularioDoDocumento, grupo, ocorrencia)!.Code.Should().Be(DocumentoDaInscricaoErrorCodes.OcorrenciaInvalida);
     }
 
     private static Inscricao InscricaoOriginal(CenarioDosDocumentosDaInscricaoDeTeste cenario, bool comOcorrencia)
@@ -47,7 +60,6 @@ public sealed class OcorrenciaEmFormularioDiferenteTests
         Dictionary<string, Guid> preenchimentos = new() { [FormularioDoGrupo] = Guid.NewGuid() };
         if (documentoEnviado) preenchimentos.Add(FormularioDoDocumento, Guid.NewGuid());
         CorrecoesDaInscricao correcoes = new(inscricao.Id, preenchimentos, []);
-        correcoes.Distribuir(ComOcorrencia(inscricao.Formulario, true), inscricao.Formulario);
         return correcoes;
     }
 

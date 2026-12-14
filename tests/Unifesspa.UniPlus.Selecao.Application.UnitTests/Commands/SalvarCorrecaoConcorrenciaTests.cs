@@ -23,57 +23,14 @@ using static SalvarDeTeste;
 public sealed class SalvarCorrecaoConcorrenciaTests
 {
     [Fact]
-    public async Task Handle_DisputaPerdida_RecusaPrecondicaoSemGravarCorrecao()
-    {
-        Cenario cenario = CriarCenario();
-        int revisao = cenario.Inscricao.Revisao;
-        Result<InscricaoDto> resultado = await SalvarAsync(cenario, cenario.Inscricao.ETag);
-        resultado.Error!.Code.Should().Be(InscricaoErrorCodes.PrecondicaoFalhou);
-        TextoSemTermosTecnicosDeTeste.Conferir(resultado.Error.Message, "Recarregue a inscrição para ver a versão atual e refaça a alteração.");
-        await cenario.Inscricoes.Received(1).TentarAvancarRevisaoAsync(cenario.Inscricao.Id, revisao, false, Arg.Any<CancellationToken>());
-        await cenario.Correcoes.DidNotReceiveWithAnyArgs().GravarAsync(default!, default);
-        await cenario.UnidadeDeTrabalho.DidNotReceiveWithAnyArgs().SalvarAlteracoesAsync(default);
-        cenario.UnidadeDeTrabalho.Received(1).DescartarAlteracoesNaoSalvas();
-    }
-
-    [Fact]
     public async Task Handle_PrecondicaoObsoleta_RecusaAntesDaDisputa()
     {
-        Cenario cenario = CriarCenario();
+        Cenario cenario = CriarCenario(rascunho: true);
         Result<InscricaoDto> resultado = await SalvarAsync(cenario, "\"obsoleta\"");
         resultado.Error!.Code.Should().Be(InscricaoErrorCodes.PrecondicaoFalhou);
         TextoSemTermosTecnicosDeTeste.Conferir(resultado.Error.Message, "Recarregue a inscrição para ver a versão atual e refaça a alteração.");
         await cenario.Inscricoes.DidNotReceiveWithAnyArgs().TentarAvancarRevisaoAsync(default, default, default, default);
         await cenario.Correcoes.DidNotReceiveWithAnyArgs().GravarAsync(default!, default);
-    }
-
-    [Fact]
-    public async Task Handle_EnviadaComRespostaValida_GravaCorrecaoEDevolveVisao()
-    {
-        Cenario cenario = CriarCenario();
-        cenario.Inscricoes.TentarAvancarRevisaoAsync(cenario.Inscricao.Id, cenario.Inscricao.Revisao, false, Arg.Any<CancellationToken>()).Returns(true);
-        string etagAnterior = cenario.Inscricao.ETag;
-        InscricaoRequest request = new(null, new Dictionary<string, JsonElement> { ["APELIDO"] = JsonSerializer.SerializeToElement("Teste") }, null, null);
-        Result<InscricaoDto> resultado = await SalvarAsync(cenario, etagAnterior, request);
-        resultado.IsSuccess.Should().BeTrue(resultado.Error?.Message);
-        resultado.Value!.Formulario.Respostas["APELIDO"].GetString().Should().Be("Teste");
-        resultado.Value.ETag.Should().NotBe(etagAnterior);
-        cenario.Inscricao.Formulario.Preenchimento.Respostas.Should().NotContainKey("APELIDO");
-        await cenario.Correcoes.Received(1).GravarAsync(Arg.Any<CorrecoesDaInscricao>(), Arg.Any<CancellationToken>());
-    }
-
-    [Fact]
-    public async Task Handle_EnviadaComNovaVersaoDivulgada_PreservaVersaoFixada()
-    {
-        Cenario cenario = CriarCenario();
-        VersaoConfiguracao divulgada = DivulgacaoDeTeste.VersaoSemReferenciaTemporal(ProcessoId);
-        DivulgacaoDeTeste.ConfigurarFixadaEDivulgada(cenario.Processos, cenario.Codecs, cenario.Publicacao.Configuracao,
-            (cenario.Publicacao.Versao, DivulgacaoDeTeste.FimDoPeriodo), (divulgada, DivulgacaoDeTeste.FimDoPeriodo));
-        cenario.Inscricoes.TentarAvancarRevisaoAsync(cenario.Inscricao.Id, cenario.Inscricao.Revisao, false, Arg.Any<CancellationToken>()).Returns(true);
-        Result<InscricaoDto> resultado = await SalvarAsync(cenario, cenario.Inscricao.ETag);
-        resultado.IsSuccess.Should().BeTrue(resultado.Error?.Message);
-        resultado.Value!.Formulario.VersaoFormularioId.Should().Be(cenario.Publicacao.Versao.Id);
-        cenario.Inscricao.Formulario.VersaoFormularioId.Should().NotBe(divulgada.Id);
     }
 
     [Fact]
@@ -117,11 +74,11 @@ public sealed class SalvarCorrecaoConcorrenciaTests
             cenario.Inscricoes, cenario.UnidadeDeTrabalho, UsuarioComCpf(PersonasDeTeste.KevinCarvalho), null,
             (cenario.Correcoes, new PrazoDoFormularioResolver(cenario.Processos, cenario.Codecs)));
 
-    private static Cenario CriarCenario()
+    private static Cenario CriarCenario(bool rascunho = false)
     {
         (VersaoConfiguracao versao, ConfiguracaoPublicada configuracao) = MontarVersaoComItem(
             DadoColetadoDeTeste.Coletando("APELIDO", 0).ComRotulo("Apelido").DeTexto("LIVRE").Construir());
-        Inscricao inscricao = InscricaoEnviada(versao, configuracao);
+        Inscricao inscricao = InscricaoEnviada(versao, configuracao, rascunho);
         IInscricaoRepository inscricoes = Substitute.For<IInscricaoRepository>();
         IConsultasDaInscricaoDoDono consultas = Substitute.For<IConsultasDaInscricaoDoDono>();
         consultas.ConfigurarLeituraDoDono(inscricao);
@@ -135,9 +92,10 @@ public sealed class SalvarCorrecaoConcorrenciaTests
         return new Cenario(inscricao, inscricoes, processos, codecs, correcoes, Substitute.For<IUnitOfWork>(), (versao, configuracao)) { Consultas = consultas };
     }
 
-    private static Inscricao InscricaoEnviada(VersaoConfiguracao versao, ConfiguracaoPublicada configuracao)
+    private static Inscricao InscricaoEnviada(VersaoConfiguracao versao, ConfiguracaoPublicada configuracao, bool rascunho)
     {
-        Inscricao inscricao = InscricaoEnviadaDeTeste.Enviar(Inscricao.Iniciar(ProcessoId, PersonasDeTeste.KevinCarvalho, "conta-1", "https://issuer", versao.Id, ContextoDaVersaoFixadaResolver.Admitidas(configuracao)).Value!);
+        Inscricao inscricao = Inscricao.Iniciar(ProcessoId, PersonasDeTeste.KevinCarvalho, "conta-1", "https://issuer", versao.Id, ContextoDaVersaoFixadaResolver.Admitidas(configuracao)).Value!;
+        if (!rascunho) inscricao = InscricaoEnviadaDeTeste.Enviar(inscricao);
         RespostasAdmitidas admitidas = ContextoDaVersaoFixadaResolver.Admitidas(configuracao);
         FormularioDaInscricao formulario = FormularioDaInscricao.Reidratar(versao.Id, inscricao.Formulario.Preenchimento,
             inscricao.Formulario.Derivados, admitidas.Definicoes, admitidas.Formularios);

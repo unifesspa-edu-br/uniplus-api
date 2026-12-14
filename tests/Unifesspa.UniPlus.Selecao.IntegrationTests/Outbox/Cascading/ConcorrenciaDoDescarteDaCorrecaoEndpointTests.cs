@@ -1,7 +1,6 @@
 namespace Unifesspa.UniPlus.Selecao.IntegrationTests.Outbox.Cascading;
 
 using System.Net;
-using System.Text.Json;
 
 using AwesomeAssertions;
 
@@ -15,17 +14,15 @@ public sealed class ConcorrenciaDoDescarteDaCorrecaoEndpointTests(Unifesspa.UniP
     private readonly ApoioDaInscricaoEnviadaNoEndpoint _apoio = new(fixture);
 
     [Fact]
-    public async Task Descartar_SalvamentoConcorrenteComMesmaRevisao_RecusaDescarte()
+    public async Task Descartar_RetiradaConcorrenteComMesmaRevisao_RecusaDescarte()
     {
         (Guid processo, Guid exigencia) = await _apoio.PrepararInscricaoEnviadaAsync();
         await _apoio.IniciarEConfirmarCorrecaoAsync(processo, exigencia);
-        using HttpResponseMessage leitura = await _apoio.Processo.EnviarComoCandidatoAsync(HttpMethod.Get, processo, null, true);
-        using JsonDocument json = JsonDocument.Parse(await leitura.Content.ReadAsStringAsync());
-        object pedido = InscricaoPelaBordaDeTeste.PedidoDeEnvio(json.RootElement);
-        await ConferirDisputaAsync(processo, pedido, leitura.Headers.ETag!.Tag);
+        Guid arquivoEnviado = _apoio.ArquivoEnviado(processo);
+        await ConferirDisputaAsync(processo, arquivoEnviado);
     }
 
-    private async Task ConferirDisputaAsync(Guid processo, object pedido, string etag)
+    private async Task ConferirDisputaAsync(Guid processo, Guid arquivoEnviado)
     {
         PausaNoAvancoDaRevisao pausa = new();
         await using WebApplicationFactory<HostAssemblyMarker> host = _apoio.HostComPausa(pausa);
@@ -33,7 +30,8 @@ public sealed class ConcorrenciaDoDescarteDaCorrecaoEndpointTests(Unifesspa.UniP
         try
         {
             await pausa.Aguardando.WaitAsync(ApoioDaInscricaoEnviadaNoEndpoint.PrazoDaConcorrencia);
-            await ConferirSalvamentoAsync(processo, pedido, etag);
+            using HttpResponseMessage retirada = await _apoio.RetirarAsync(processo, arquivoEnviado).WaitAsync(ApoioDaInscricaoEnviadaNoEndpoint.PrazoDaConcorrencia);
+            retirada.StatusCode.Should().Be(HttpStatusCode.NoContent, await retirada.Content.ReadAsStringAsync());
             pausa.Liberar();
             using HttpResponseMessage recusado = await descarte.WaitAsync(ApoioDaInscricaoEnviadaNoEndpoint.PrazoDaConcorrencia);
             recusado.StatusCode.Should().Be(HttpStatusCode.Conflict, await recusado.Content.ReadAsStringAsync());
@@ -42,11 +40,4 @@ public sealed class ConcorrenciaDoDescarteDaCorrecaoEndpointTests(Unifesspa.UniP
         finally { pausa.Liberar(); }
     }
 
-    private async Task ConferirSalvamentoAsync(Guid processo, object pedido, string etag)
-    {
-        await using WebApplicationFactory<HostAssemblyMarker> host = _apoio.HostComGeoQueConfirma();
-        using HttpResponseMessage salvo = await _apoio.Processo.EnviarComoCandidatoAsync(HttpMethod.Put, processo, pedido, true, etag, host: host)
-            .WaitAsync(ApoioDaInscricaoEnviadaNoEndpoint.PrazoDaConcorrencia);
-        salvo.StatusCode.Should().Be(HttpStatusCode.OK, await salvo.Content.ReadAsStringAsync());
-    }
 }

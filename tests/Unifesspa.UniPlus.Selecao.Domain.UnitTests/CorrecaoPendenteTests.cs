@@ -14,9 +14,8 @@ public sealed class CorrecaoPendenteTests
     {
         FormularioDaInscricao enviado = Formulario("Pessoa fictícia");
         CorrecaoPendente correcao = CorrecaoPendente.Criar(Guid.NewGuid(), Guid.NewGuid(), enviado);
-        correcao.TrocarFormulario(Formulario("Outra pessoa fictícia"));
         enviado.Preenchimento.Respostas["NOME"].GetString().Should().Be("Pessoa fictícia");
-        correcao.Formulario.Preenchimento.Respostas["NOME"].GetString().Should().Be("Outra pessoa fictícia");
+        correcao.Formulario.Should().BeEquivalentTo(enviado);
         CorrecaoPendente.Criar(Guid.NewGuid(), Guid.NewGuid(), enviado).Formulario.Should().BeEquivalentTo(enviado);
     }
 
@@ -28,6 +27,17 @@ public sealed class CorrecaoPendenteTests
         correcao.MarcarRetirada(arquivo);
         correcao.MarcarRetirada(arquivo);
         correcao.ArquivosRetirados.Should().Equal(arquivo);
+    }
+
+    [Fact]
+    public void ConsumirNoEnvio_LimpaRetiradasEMantemOConteudo()
+    {
+        CorrecaoPendente correcao = CorrecaoPendente.Criar(Guid.NewGuid(), Guid.NewGuid(), Formulario("Pessoa fictícia"));
+        correcao.MarcarRetirada(Guid.NewGuid());
+        FormularioDaInscricao antes = correcao.Formulario;
+        correcao.ConsumirNoEnvio();
+        correcao.Formulario.Should().BeSameAs(antes);
+        correcao.ArquivosRetirados.Should().BeEmpty();
     }
 
     private static FormularioDaInscricao Formulario(string nome) => FormularioDaInscricao.Reidratar(Guid.NewGuid(),

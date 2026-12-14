@@ -46,7 +46,7 @@ public sealed class RespostaDoRascunhoComCorrecaoTests
         EnvioDeFormulario envio = new("DADOS", "INSCRICAO", Guid.CreateVersion7(), DivulgacaoDeTeste.DentroDoPeriodo);
         envios.PorInscricaoAsync(inscricao.ProcessoSeletivoId, inscricao.Id, Arg.Any<CancellationToken>()).Returns(temEnvio ? [envio] : []);
         PedidoDoRascunho pedido = await PedidoAsync(cenario, inscricao);
-        Result<InscricaoDto> resultado = await Resposta(cenario, envios).ResponderAsync(correcao ? pedido : pedido with { Correcoes = null }, CancellationToken.None);
+        Result<InscricaoDto> resultado = await Resposta(cenario, envios).ResponderAsync(pedido, CancellationToken.None);
         resultado.IsSuccess.Should().BeTrue(resultado.Error?.Message);
         resultado.Value!.FormulariosEnviados.Should().Equal(temEnvio ? [envio] : []);
         await envios.Received(1).PorInscricaoAsync(inscricao.ProcessoSeletivoId, inscricao.Id, Arg.Any<CancellationToken>());
@@ -85,9 +85,7 @@ public sealed class RespostaDoRascunhoComCorrecaoTests
         Result<ContextoDaVersaoFixada> contexto = await new ContextoDaVersaoFixadaResolver(cenario.Processos, cenario.Codecs)
             .ResolverAsync(cenario.VersaoId, cenario.ProcessoId, null, null, CancellationToken.None);
         contexto.IsSuccess.Should().BeTrue();
-        CorrecoesDaInscricao correcoes = await cenario.Correcoes.ObterDaInscricaoAsync(inscricao.Id);
         return new PedidoDoRascunho(inscricao, contexto.Value!, new EnvioDasRespostas(DivulgacaoDeTeste.DentroDoPeriodo, TimeZoneInfo.Utc),
-            CorpoDoRascunho.De(new InscricaoRequest(null, null, null, null)).Value!)
-        { Correcoes = correcoes };
+            CorpoDoRascunho.De(new InscricaoRequest(null, null, null, null)).Value!);
     }
 }

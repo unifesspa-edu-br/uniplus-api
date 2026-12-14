@@ -28,7 +28,7 @@ public sealed class ArquivosVerificadosNoMesmoInstanteTests
         ApresentacaoDeDocumento apresentacao = ApresentacaoDeDocumento.Criar(InscricaoId, Guid.NewGuid(), laudo, null, null).Value!;
         ArquivoDaApresentacao[] verificados = [Verificado(apresentacao, laudo, relogio), Verificado(apresentacao, laudo, relogio)];
 
-        ArquivosDaInscricao arquivos = await new DocumentosEnviadosDaInscricao(Repositorio(apresentacao, [.. verificados.OrderByDescending(a => a.Id)]), NSubstitute.Substitute.For<Unifesspa.UniPlus.Selecao.Domain.Interfaces.ICorrecaoPendenteRepository>(), new CenarioDosDocumentosDaInscricaoDeTeste().ResolverPermissao()).CarregarAsync(InscricaoId, CancellationToken.None);
+        ArquivosDaInscricao arquivos = await new DocumentosEnviadosDaInscricao(Repositorio(apresentacao, [.. verificados.OrderByDescending(a => a.Id)]), NSubstitute.Substitute.For<Unifesspa.UniPlus.Selecao.Domain.Interfaces.ICorrecaoPendenteRepository>(), new CenarioDosDocumentosDaInscricaoDeTeste().ResolverPermissao()).CarregarAsync(InscricaoId, null, CancellationToken.None);
 
         arquivos.Verificados().Select(a => a.ArquivoId).Should().Equal(verificados.Select(a => a.Id).Order());
     }

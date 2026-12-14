@@ -61,6 +61,6 @@ public sealed class PrazoDaListaDeEsperaTests(InscricaoDbFixture fixture)
         InscricaoDoDono dono = new(RepositoriosDaInscricaoDeTeste.Consultas(db, fixture), usuario);
         return new RascunhoDoCandidato(new InscricaoAtivaDoCandidato(dono), new PeriodoDaInscricaoResolver(processos, RegistroCodecs, fuso),
             new VersaoDaInscricaoResolver(processos, RegistroCodecs), new ContextoDaVersaoFixadaResolver(processos, RegistroCodecs),
-            fuso, DepoisDoPrazo, CenarioDeInscricaoPublicada.CorrecoesSemPendencia());
+            fuso, DepoisDoPrazo);
     }
 }

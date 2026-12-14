@@ -52,6 +52,28 @@ public sealed class ArquivoDaApresentacaoTests
     }
 
     [Fact]
+    public void IntegrarAApresentacao_ArquivoDaCorrecao_TrocaOVinculo()
+    {
+        DocumentoExigido exigencia = Exigencia();
+        ApresentacaoDeDocumento apresentacao = ApresentacaoDeDocumento.Criar(Guid.NewGuid(), Guid.NewGuid(), exigencia, null, null).Value!;
+        ArquivoDaApresentacao arquivo = ArquivoDaApresentacao.IniciarPendente(
+            DocumentoDoArquivo.DaCorrecaoPendente(Guid.NewGuid()), apresentacao.InscricaoId, exigencia, "application/pdf", 1024, TimeProvider.System, TimeSpan.FromMinutes(15)).Value!;
+        arquivo.IntegrarAApresentacao(apresentacao);
+        arquivo.ApresentacaoId.Should().Be(apresentacao.Id);
+        arquivo.ApresentacaoDaCorrecaoPendenteId.Should().BeNull();
+    }
+
+    [Fact]
+    public void JaFoiApresentado_ArquivoVerificadoNoFimDoPrazo_IndicaApresentacao()
+    {
+        ArquivoDaApresentacao arquivo = EmVerificacao();
+        arquivo.JaFoiApresentado.Should().BeFalse();
+        arquivo.RegistrarVerificado(1024, new string('a', 64), FormatoPermitido.Pdf);
+        arquivo.ApresentarNoFimDoPrazo(DateTimeOffset.UnixEpoch);
+        arquivo.JaFoiApresentado.Should().BeTrue();
+    }
+
+    [Fact]
     public void Retirar_DocumentoDaPessoa_CopiaIdentidadeEDesvincula()
     {
         DocumentoExigido exigencia = Exigencia();

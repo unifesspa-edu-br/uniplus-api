@@ -112,12 +112,15 @@ public sealed class ListaDeEsperaNaVersaoPublicadaTests(InscricaoDbFixture fixtu
     }
 
     [Fact]
-    public async Task CorrecaoPendente_RetiraIndicacao_SalvaMasRecusaReenvio()
+    public async Task Reenvio_SemIndicacaoObrigatoria_RecusaEPreservaEnvioAnterior()
     {
         ProcessoSeletivo processo = Processo(true);
         (Guid id, _, InscricaoDto salva) = await SalvarComIndicacaoAsync(processo);
         await EnviarAsync(id, processo, salva.ETag);
-        Result<ReciboDaInscricaoDto> envio = await CorrigirSemIndicacaoAsync(id, processo);
+        (Inscricao enviada, _) = await _cenario.RelerAsync(id);
+        await using UniPlusDbContext db = _cenario.CriarDbContext();
+        InscricaoRequest pedido = PedidoDeEnvio(processo, new Dictionary<string, JsonElement>());
+        Result<ReciboDaInscricaoDto> envio = await _cenario.EnviarAsync(db, id, pedido, enviada.ETag, "00000912");
 
         envio.Errors.Should().Contain(e => e.Field == "ofertaCursoListaDeEsperaId" && e.Error.Code == InscricaoErrorCodes.ListaDeEsperaObrigatoria);
         (Inscricao atual, IReadOnlyList<ComprovanteInscricao> comprovantes) = await _cenario.RelerAsync(id);
@@ -170,16 +173,6 @@ public sealed class ListaDeEsperaNaVersaoPublicadaTests(InscricaoDbFixture fixtu
             }, new DadosDaOfertaNoCadastro { OfertaCurso = OfertaCursoDeTeste.Pedagogia }).Value!;
         processo.DefinirDistribuicaoVagas([primeira, segunda], DadosDeModalidadeDeTeste.DoCatalogo).IsSuccess.Should().BeTrue();
         processo.DefinirOpcoesDeCurso(new(2, true)).IsSuccess.Should().BeTrue();
-    }
-
-    private async Task<Result<ReciboDaInscricaoDto>> CorrigirSemIndicacaoAsync(Guid id, ProcessoSeletivo processo)
-    {
-        (Inscricao enviada, _) = await _cenario.RelerAsync(id);
-        InscricaoRequest pedido = PedidoDeEnvio(processo, new Dictionary<string, JsonElement>());
-        await using UniPlusDbContext db = _cenario.CriarDbContext();
-        Result<InscricaoDto> correcao = await _cenario.SalvarAsync(db, id, pedido, enviada.ETag);
-        correcao.IsSuccess.Should().BeTrue(correcao.Error?.Message);
-        return await _cenario.EnviarAsync(db, id, pedido, correcao.Value!.ETag, "00000912");
     }
 
     private async Task EnviarAsync(Guid id, ProcessoSeletivo processo, string etag)

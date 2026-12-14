@@ -70,9 +70,11 @@ internal sealed class ApoioDaInscricaoEnviadaNoEndpoint(Unifesspa.UniPlus.Seleca
         UniPlusDbContext dbArquivo = escopoArquivo.ServiceProvider.GetRequiredService<UniPlusDbContext>();
         ArquivoDaApresentacao arquivo = await dbArquivo.ArquivosDaApresentacao.SingleAsync(a => a.Id == arquivoId);
         arquivo.Confirmar("\"etag\"", fixture.Factory.Relogio).IsSuccess.Should().BeTrue();
-        arquivo.RegistrarVerificado(1024, new string('a', 64), FormatoPermitido.Pdf).Should().BeTrue();
+        arquivo.RegistrarVerificado(1024, HashDoArquivo(arquivoId), FormatoPermitido.Pdf).Should().BeTrue();
         await dbArquivo.SaveChangesAsync();
     }
+
+    internal static string HashDoArquivo(Guid arquivoId) => "aaaaaaaa" + arquivoId.ToString("N") + new string('a', 24);
 
     internal async Task<Guid> IniciarEConfirmarCorrecaoAsync(Guid processo, Guid exigencia)
     {
@@ -92,7 +94,7 @@ internal sealed class ApoioDaInscricaoEnviadaNoEndpoint(Unifesspa.UniPlus.Seleca
         using IServiceScope escopo = fixture.Factory.Services.CreateScope();
         UniPlusDbContext db = escopo.ServiceProvider.GetRequiredService<UniPlusDbContext>();
         ArquivoDaApresentacao arquivo = db.ArquivosDaApresentacao.Single(a => a.Id == arquivoId);
-        arquivo.RegistrarVerificado(1024, new string('a', 64), FormatoPermitido.Pdf).Should().BeTrue();
+        arquivo.RegistrarVerificado(1024, HashDoArquivo(arquivoId), FormatoPermitido.Pdf).Should().BeTrue();
         await db.SaveChangesAsync();
     }
 
@@ -108,11 +110,12 @@ internal sealed class ApoioDaInscricaoEnviadaNoEndpoint(Unifesspa.UniPlus.Seleca
         return await client.SendAsync(pedido);
     }
 
-    internal async Task<(Guid Processo, Guid Exigencia)> PrepararInscricaoEnviadaAsync()
+    internal async Task<(Guid Processo, Guid Exigencia)> PrepararInscricaoEnviadaAsync(int arquivos = 1)
     {
         (Guid processo, _, Guid exigencia) = await Processo.PrepararAsync(new DateTimeOffset(2027, 3, 20, 23, 59, 0, TimeSpan.Zero));
         fixture.Factory.Relogio.ParaNo(new DateTimeOffset(2027, 3, 5, 12, 0, 0, TimeSpan.Zero));
-        await PrepararDocumentoObrigatorioAsync(processo);
+        for (int i = 0; i < arquivos; i++)
+            await PrepararDocumentoObrigatorioAsync(processo);
         using HttpResponseMessage leitura = await Processo.EnviarComoCandidatoAsync(HttpMethod.Get, processo, null, true);
         using JsonDocument json = JsonDocument.Parse(await leitura.Content.ReadAsStringAsync());
         object pedido = InscricaoPelaBordaDeTeste.PedidoDeEnvio(json.RootElement);
@@ -158,6 +161,14 @@ internal sealed class ApoioDaInscricaoEnviadaNoEndpoint(Unifesspa.UniPlus.Seleca
         UniPlusDbContext db = escopo.ServiceProvider.GetRequiredService<UniPlusDbContext>();
         Guid inscricao = db.Inscricoes.Single(i => i.ProcessoSeletivoId == processo).Id;
         return db.ArquivosDaApresentacao.Single(a => a.InscricaoId == inscricao && a.ApresentacaoId != null).Id;
+    }
+
+    internal IReadOnlyList<Guid> ArquivosEnviados(Guid processo)
+    {
+        using IServiceScope escopo = fixture.Factory.Services.CreateScope();
+        UniPlusDbContext db = escopo.ServiceProvider.GetRequiredService<UniPlusDbContext>();
+        Guid inscricao = db.Inscricoes.Single(i => i.ProcessoSeletivoId == processo).Id;
+        return db.ArquivosDaApresentacao.Where(a => a.InscricaoId == inscricao && a.ApresentacaoId != null).Select(a => a.Id).ToList();
     }
 
     internal string EstadoDoArquivo(Guid arquivo)

@@ -102,32 +102,6 @@ public sealed class SubmeterInscricaoConsultaDepoisDoEnvioTests
             .Should().Equal(Ternario.Verdadeiro, Ternario.Verdadeiro);
     }
 
-    [Theory]
-    [InlineData("2010-01-01", 17, false)]
-    [InlineData("2000-01-01", 42, false)]
-    public async Task AvaliarFormulario_CorrecaoNaRaiz_ComparaComNascimentoDoEnvio(string nascimento, int idade, bool maior)
-    {
-        Cenario cenario = await CenarioComMembroEnviadoAsync();
-        PedidoDoRascunho pedido = await cenario.PedidoComCorrecaoAsync(nascimento);
-        AvaliacaoOcorrencia pessoa = ConferenciaDoPedidoDoRascunho.AvaliarFormulario(pedido).Value!.Formulario.Grupos.Single().Ocorrencias.Single(static p => p.Id == "candidato");
-        pessoa.Calculadas[IdadeDoMembro.Idade].Resposta.GetInt32().Should().Be(idade);
-        pessoa.Calculadas[IdadeDoMembro.Maioridade].Resposta.GetBoolean().Should().Be(maior);
-    }
-
-    [Theory]
-    [InlineData("2010-01-01", 17, false)]
-    [InlineData("2000-01-01", 42, false)]
-    public async Task AvaliarFormulario_CorrecaoDeMembro_ComparaComNascimentoDoEnvio(string nascimento, int idade, bool maior)
-    {
-        Cenario cenario = await CenarioComMembroEnviadoAsync();
-        PedidoDoRascunho pedido = await cenario.PedidoComCorrecaoAsync("2000-01-01", nascimento);
-        pedido.Correcoes!.Todas.Should().NotBeEmpty();
-        AvaliacaoOcorrencia membro = ConferenciaDoPedidoDoRascunho.AvaliarFormulario(pedido).Value!.Formulario.Grupos.Single().Ocorrencias.Single(static p => p.Id == "membro");
-        membro.Calculadas[IdadeDoMembro.Idade].Resposta.GetInt32().Should().Be(idade);
-        membro.Calculadas[IdadeDoMembro.Maioridade].Resposta.GetBoolean().Should().Be(maior);
-        membro.Calculadas.Values.Should().OnlyContain(c => c.Referencia == new DateOnly(2027, 1, 29));
-    }
-
     internal static async Task<Cenario> CenarioComMembroEnviadoAsync(
         Func<ProcessoSeletivo, (IReadOnlyList<DocumentoExigido>, IReadOnlyList<RegraDeComprovacao>)>? exigencias = null,
         DatasDeReferenciaDosDados.DataDoDado[]? referencias = null)
@@ -278,50 +252,10 @@ public sealed class SubmeterInscricaoConsultaDepoisDoEnvioTests
                 Inscricao.Formulario.Preenchimento.Opcoes.Segunda, CancellationToken.None);
             ContextoDaVersaoFixada alterado = contexto.Value! with { DatasDeReferenciaDosDados = [new(IdadeDoMembro.Maioridade, new DateOnly(2025, 1, 29), null)] };
             InscricaoRequest request = new(null, null, new Dictionary<string, IReadOnlyList<OcorrenciaDeGrupoInscricaoInput>> { ["FAMILIA"] = pessoas }, null);
-            PedidoDoRascunho pedido = new(Inscricao, alterado, new EnvioDasRespostas(DivulgacaoDeTeste.DentroDoPeriodo, TimeZoneInfo.Utc), CorpoDoRascunho.De(request).Value!)
-            { Correcoes = new CorrecoesDaInscricao(Inscricao.Id, new Dictionary<string, Guid>(), []) };
+            PedidoDoRascunho pedido = new(Inscricao, alterado, new EnvioDasRespostas(DivulgacaoDeTeste.DentroDoPeriodo, TimeZoneInfo.Utc), CorpoDoRascunho.De(request).Value!);
             Result<ResultadoDaAvaliacaoDaInscricao> resultado = ConferenciaDoPedidoDoRascunho.AvaliarFormulario(pedido);
             resultado.IsSuccess.Should().BeTrue(resultado.Error?.Message);
             return resultado.Value!;
-        }
-
-        public async Task<PedidoDoRascunho> PedidoComCorrecaoAsync(string nascimento, string? nascimentoDoMembro = null)
-        {
-            Result<ContextoDaVersaoFixada> contexto = await new ContextoDaVersaoFixadaResolver(_processos, _codecs).ResolverAsync(
-                Inscricao.Formulario.VersaoFormularioId, ProcessoId, Inscricao.Formulario.Preenchimento.Opcoes.Primeira,
-                Inscricao.Formulario.Preenchimento.Opcoes.Segunda, CancellationToken.None);
-            CorrecoesDaInscricao correcoes = PrepararCorrecoes(nascimento, nascimentoDoMembro);
-            ContextoDaVersaoFixada alterado = contexto.Value! with { DatasDeReferenciaDosDados = [new(IdadeDoMembro.Idade, new DateOnly(2025, 1, 29), null), new(IdadeDoMembro.Maioridade, new DateOnly(2025, 1, 29), null)] };
-            return new(Inscricao, alterado, new EnvioDasRespostas(DivulgacaoDeTeste.DentroDoPeriodo, TimeZoneInfo.Utc),
-                CorpoDoRascunho.De(new InscricaoRequest(null, null, null, null)).Value!)
-            { Correcoes = correcoes };
-        }
-
-        private CorrecoesDaInscricao PrepararCorrecoes(string nascimento, string? nascimentoDoMembro)
-        {
-            FormularioDaInscricao anterior = Inscricao.Formulario;
-            PreenchimentoDoCandidato preenchimento = ComRespostasCorrigidas(anterior.Preenchimento, nascimento, nascimentoDoMembro);
-            FormularioDaInscricao editado = FormularioDaInscricao.Reidratar(anterior.VersaoFormularioId, preenchimento,
-                anterior.Derivados, anterior.DefinicoesDasRespostas, anterior.FormulariosDasRespostas);
-            CorrecoesDaInscricao correcoes = new(Inscricao.Id, anterior.FormulariosDasRespostas.FasesDosFormularios.Keys
-                .ToDictionary(static codigo => codigo, static _ => Guid.NewGuid(), StringComparer.Ordinal), []);
-            correcoes.Distribuir(editado, anterior);
-            return correcoes;
-        }
-
-        private static PreenchimentoDoCandidato ComRespostasCorrigidas(PreenchimentoDoCandidato original, string nascimento, string? nascimentoDoMembro)
-        {
-            Dictionary<string, JsonElement> respostas = new(original.Respostas) { ["DATA_NASCIMENTO"] = JsonSerializer.SerializeToElement(nascimento), ["APELIDO"] = JsonSerializer.SerializeToElement("Corrigido") };
-            PreenchimentoDoCandidato preenchimento = original.ComRespostas(respostas);
-            return nascimentoDoMembro is null ? preenchimento : ComNascimentoDoMembro(preenchimento, nascimentoDoMembro);
-        }
-
-        private static PreenchimentoDoCandidato ComNascimentoDoMembro(PreenchimentoDoCandidato preenchimento, string nascimento)
-        {
-            OcorrenciaDeGrupoInscricao[] pessoas = preenchimento.Grupos["FAMILIA"].Select(p => p.Id == "membro"
-                ? p with { Respostas = new Dictionary<string, JsonElement>(p.Respostas) { [IdadeDoMembro.Nascimento] = JsonSerializer.SerializeToElement(nascimento) } }
-                : p).ToArray();
-            return preenchimento.ComGrupos(new Dictionary<string, IReadOnlyList<OcorrenciaDeGrupoInscricao>>(preenchimento.Grupos) { ["FAMILIA"] = pessoas });
         }
 
         public async Task<ResultadoDaAvaliacaoDaInscricao> ConsultarAsync(IReadOnlyDictionary<string, JsonElement>? respostas = null)
@@ -329,7 +263,7 @@ public sealed class SubmeterInscricaoConsultaDepoisDoEnvioTests
             Result<ContextoDaVersaoFixada> contexto = await new ContextoDaVersaoFixadaResolver(_processos, _codecs).ResolverAsync(
                 Inscricao.Formulario.VersaoFormularioId, ProcessoId, Inscricao.Formulario.Preenchimento.Opcoes.Primeira,
                 Inscricao.Formulario.Preenchimento.Opcoes.Segunda, CancellationToken.None);
-            ArquivosDaInscricao arquivos = await new DocumentosEnviadosDaInscricao(Substitute.For<IDocumentoDaInscricaoRepository>(), NSubstitute.Substitute.For<Unifesspa.UniPlus.Selecao.Domain.Interfaces.ICorrecaoPendenteRepository>(), new CenarioDosDocumentosDaInscricaoDeTeste().ResolverPermissao()).CarregarAsync(Inscricao.Id, CancellationToken.None);
+            ArquivosDaInscricao arquivos = await new DocumentosEnviadosDaInscricao(Substitute.For<IDocumentoDaInscricaoRepository>(), NSubstitute.Substitute.For<Unifesspa.UniPlus.Selecao.Domain.Interfaces.ICorrecaoPendenteRepository>(), new CenarioDosDocumentosDaInscricaoDeTeste().ResolverPermissao()).CarregarAsync(Inscricao.Id, null, CancellationToken.None);
             Result<ResultadoDaAvaliacaoDaInscricao> consulta = await new PreparacaoDaAvaliacaoDaInscricao(GeoQueConhece().Indisponivel()).AvaliarAsync(
                 Inscricao, contexto.Value!, respostas ?? new Dictionary<string, JsonElement>(StringComparer.Ordinal),
                 new Dictionary<string, IReadOnlyList<OcorrenciaRespondida>>(StringComparer.Ordinal),
