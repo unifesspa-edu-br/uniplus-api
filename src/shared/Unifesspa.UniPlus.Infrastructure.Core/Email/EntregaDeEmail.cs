@@ -1,145 +1,179 @@
 namespace Unifesspa.UniPlus.Infrastructure.Core.Email;
 
-using MailKit.Net.Smtp;
-using MailKit.Security;
-
 using Microsoft.Extensions.Logging;
-
-using MimeKit;
-
 using Unifesspa.UniPlus.Application.Abstractions.Email;
+using Unifesspa.UniPlus.Infrastructure.Core.Cryptography;
 using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
-
 using Wolverine;
+using Wolverine.Attributes;
 using Wolverine.ErrorHandling;
 using Wolverine.Runtime.Handlers;
 
-/// <summary>
-/// Consome <see cref="EnviarEmail"/> da fila durável e entrega pelo <see cref="ITransporteDeEmail"/>.
-/// </summary>
-/// <remarks>
-/// O nome não termina em "Handler" de propósito: a descoberta por convenção varre este assembly
-/// compartilhado em todo host, e o Portal não registra o transporte. Quem chama
-/// <c>AddEnvioDeEmail</c> inclui o tipo explicitamente (<c>Discovery.IncludeType</c>).
-/// </remarks>
-/// <remarks>
-/// O log, emitido pela própria classe, registra só a finalidade, o id, a tentativa e o destinatário mascarado — nunca assunto
-/// nem corpo, que podem carregar código de confirmação. Falha LANÇA: um retorno de erro seria lido
-/// pelo Wolverine como sucesso e a mensagem sairia da fila sem ter sido enviada.
-/// </remarks>
 public sealed partial class EntregaDeEmail(
-    ITransporteDeEmail transporte, MetricasDaFilaDeEmail metricas, TimeProvider relogio, ILogger<EntregaDeEmail> logger)
+    ITransporteDeEmail transporte, IRepositorioDosPedidosDeEmail repositorio, IUniPlusEncryptionService cifra,
+    MetricasDaFilaDeEmail metricas, TimeProvider relogio, ILogger<EntregaDeEmail> logger)
 {
-    /// <summary>
-    /// Política de falha DESTA mensagem, escopada à chain: uma política global atrasaria toda
-    /// falha de validação dos commands HTTP, que também passam por retry inline.
-    /// </summary>
     public static void Configure(HandlerChain chain)
     {
         ArgumentNullException.ThrowIfNull(chain);
-
-        // Recusa permanente não melhora com o tempo — endereço inválido, rejeição 5xx, credencial
-        // recusada, mensagem que não monta: vai direto para a fila de mensagens mortas.
         chain.OnException<DestinatarioInvalidoException>().MoveToErrorQueue();
         chain.OnException<EnvioDeEmailRecusadoException>().MoveToErrorQueue();
-        TentarDeNovoAsFalhasTransitorias(chain);
+        chain.OnException<Exception>().RetryWithCooldown(TimeSpan.FromSeconds(1), TimeSpan.FromSeconds(5))
+            .Then.ScheduleRetry(TimeSpan.FromMinutes(1), TimeSpan.FromMinutes(10), TimeSpan.FromMinutes(30), TimeSpan.FromHours(1))
+            .Then.MoveToErrorQueue();
     }
 
-    // Retry em linha só cobre o soluço; queda de relay dura mais, e segurar a fila durante ela
-    // atrasaria os demais e-mails. Depois do curto, reagenda em intervalos crescentes e só então
-    // manda para a fila de mensagens mortas. Relay lento chega aqui como prazo vencido do transporte.
-    private static void TentarDeNovoAsFalhasTransitorias(HandlerChain chain) =>
-        chain.OnException<Exception>()
-            .RetryWithCooldown(TimeSpan.FromSeconds(1), TimeSpan.FromSeconds(5))
-            .Then.ScheduleRetry(
-                TimeSpan.FromMinutes(1), TimeSpan.FromMinutes(10), TimeSpan.FromMinutes(30), TimeSpan.FromHours(1))
-            .Then.MoveToErrorQueue();
-
-    public async Task Handle(EnviarEmail mensagem, Envelope envelope, CancellationToken cancellationToken)
+    [NonTransactional]
+    public async Task Handle(EntregarEmail mensagem, Envelope envelope, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(mensagem);
         ArgumentNullException.ThrowIfNull(envelope);
-
-        string mascarado = DestinatarioValido(mensagem).Mascarado;
-
-        DateTimeOffset aceite = await EnviarAsync(mensagem, mascarado, envelope.Attempts, cancellationToken).ConfigureAwait(false);
-
-        metricas.RegistrarEnvio(aceite, aceite - envelope.SentAt);
-        LogEnviado(logger, mensagem.Finalidade, mensagem.MensagemId, envelope.Attempts, mascarado);
+        ValidarReferencia(mensagem);
+        MetadadosDoPedidoDeEmail dados = await MetadadosAsync(mensagem, cancellationToken).ConfigureAwait(false);
+        if (!await PrepararAsync(mensagem.Referencia, dados, cancellationToken).ConfigureAwait(false)) return;
+        EnviarEmail email = await LerAsync(mensagem, cancellationToken).ConfigureAwait(false);
+        await ValidarDestinatarioAsync(email, cancellationToken).ConfigureAwait(false);
+        await EnviarAsync(email, envelope, cancellationToken).ConfigureAwait(false);
     }
 
-    // Mesmo parser do transporte: o que passa aqui é o que o MailboxAddress aceita lá.
-    private Email DestinatarioValido(EnviarEmail mensagem)
+    private static void ValidarReferencia(EntregarEmail mensagem)
     {
-        if (!EnderecoSmtp.EhAddrSpecComDominio(mensagem.Destinatario)
-            || Email.Criar(mensagem.Destinatario) is not { IsSuccess: true } destinatario)
+        List<string> recusas = [];
+        if (mensagem.Referencia == Guid.Empty) recusas.Add("Referência vazia.");
+        if (!FinalidadesDeEmail.Reconhece(mensagem.Finalidade)) recusas.Add("Finalidade desconhecida.");
+        if (recusas.Count > 0) throw new EnvioDeEmailRecusadoException(string.Join(" ", recusas));
+    }
+
+    private async Task<MetadadosDoPedidoDeEmail> MetadadosAsync(EntregarEmail mensagem, CancellationToken ct)
+    {
+        MetadadosDoPedidoDeEmail? dados = await repositorio.LerMetadadosAsync(mensagem.Referencia, ct).ConfigureAwait(false);
+        if (dados is null || !string.Equals(dados.Finalidade, mensagem.Finalidade, StringComparison.Ordinal))
+            throw new FalhaNoEnvioDeEmailException(mensagem.Referencia, "PedidoIndisponivel");
+        return dados;
+    }
+
+    private async Task<bool> PrepararAsync(Guid id, MetadadosDoPedidoDeEmail dados, CancellationToken ct)
+    {
+        if (dados.Situacao != SituacaoDoPedidoDeEmail.Pendente) return false;
+        if (dados.ReservadoAte is { } ate && ate <= relogio.GetUtcNow() && dados.Tentativas > 0)
         {
-            LogDestinatarioInvalido(logger, mensagem.Finalidade, mensagem.MensagemId);
-            throw new DestinatarioInvalidoException(mensagem.MensagemId);
+            await repositorio.MarcarIncertoSeReservaVencidaAsync(id, ct).ConfigureAwait(false);
+            return false;
         }
-
-        return destinatario.Value!;
+        return await repositorio.ReservarAsync(id, ct).ConfigureAwait(false);
     }
 
-    // Devolve o instante do aceite do relay, que é onde o atraso termina; o encerramento da sessão fica de fora.
-    private async Task<DateTimeOffset> EnviarAsync(EnviarEmail mensagem, string mascarado, int tentativa, CancellationToken cancellationToken)
+    private async Task<EnviarEmail> LerAsync(EntregarEmail mensagem, CancellationToken ct)
     {
+        try
+        {
+            return await DecifrarAsync(mensagem, ct).ConfigureAwait(false);
+        }
+        catch (Exception ex)
+        {
+            await TratarFalhaDeLeituraAsync(mensagem.Referencia, ex).ConfigureAwait(false);
+            throw;
+        }
+    }
+
+    private async Task TratarFalhaDeLeituraAsync(Guid id, Exception ex)
+    {
+        if (ex is VinculoDoPedidoDeEmailInvalidoException)
+        {
+            await repositorio.MarcarFalhoAsync(id, CancellationToken.None).ConfigureAwait(false);
+            throw new EnvioDeEmailRecusadoException(id, "VinculoInvalido");
+        }
+        await repositorio.LiberarReservaAsync(id, CancellationToken.None).ConfigureAwait(false);
+        if (ex is not OperationCanceledException) throw new FalhaNoEnvioDeEmailException(id, "LeituraIndisponivel");
+    }
+
+    private async Task<EnviarEmail> DecifrarAsync(EntregarEmail mensagem, CancellationToken ct)
+    {
+        byte[]? conteudo = await repositorio.LerConteudoAsync(mensagem.Referencia, ct).ConfigureAwait(false);
+        PedidoDeEmail pedido = new() { Id = mensagem.Referencia, Finalidade = mensagem.Finalidade, ConteudoCifrado = conteudo };
+        return await pedido.LerConteudoAsync(cifra, ct).ConfigureAwait(false);
+    }
+
+    private async Task ValidarDestinatarioAsync(EnviarEmail email, CancellationToken ct)
+    {
+        if (EnderecoSmtp.EhAddrSpecComDominio(email.Destinatario) && Email.Criar(email.Destinatario).IsSuccess) return;
+        await repositorio.MarcarFalhoAsync(email.MensagemId, ct).ConfigureAwait(false);
+        throw new DestinatarioInvalidoException(email.MensagemId);
+    }
+
+    private async Task EnviarAsync(EnviarEmail email, Envelope envelope, CancellationToken ct)
+    {
+        bool iniciou = false;
         DateTimeOffset? aceite = null;
         try
         {
-            await transporte.EnviarAsync(mensagem, () => aceite = relogio.GetUtcNow(), cancellationToken).ConfigureAwait(false);
-            return aceite ?? relogio.GetUtcNow();
+            await transporte.EnviarAsync(email, () => iniciou = true, () => aceite = GravarAceite(email.MensagemId), ct)
+                .ConfigureAwait(false);
         }
-        catch (Exception ex) when (ex is not OperationCanceledException)
+        catch (Exception ex)
         {
-            throw FalhaDoEnvio(ex, mensagem, mascarado, tentativa);
+            if (await TratarInterrupcaoAsync(email, envelope.Attempts, ex, iniciou, ct).ConfigureAwait(false)) throw;
+            return;
         }
+        RegistrarEnvio(email, envelope, aceite);
     }
 
-    // A exceção original some de propósito: a mensagem do SMTP costuma repetir o endereço, e o Wolverine a grava no log
-    // e na tabela de mensagens mortas.
-    private Exception FalhaDoEnvio(Exception ex, EnviarEmail mensagem, string mascarado, int tentativa)
+    private async Task<bool> TratarInterrupcaoAsync(EnviarEmail email, int tentativa, Exception ex, bool iniciou, CancellationToken ct)
     {
-        string tipoDoErro = ex.GetType().Name;
-        bool permanente = EhPermanente(ex);
-        metricas.RegistrarFalha(permanente, relogio.GetUtcNow());
-        if (permanente)
+        if (ex is OperationCanceledException && !iniciou)
         {
-            LogEnvioRecusado(logger, mensagem.Finalidade, mensagem.MensagemId, tipoDoErro);
-            return new EnvioDeEmailRecusadoException(mensagem.MensagemId, tipoDoErro);
+            await repositorio.LiberarReservaAsync(email.MensagemId, CancellationToken.None).ConfigureAwait(false);
+            return true;
         }
-
-        LogFalhaNoEnvio(logger, mensagem.Finalidade, mensagem.MensagemId, tentativa, mascarado, tipoDoErro);
-        return new FalhaNoEnvioDeEmailException(mensagem.MensagemId, tipoDoErro);
+        await TratarFalhaAsync(email, tentativa, ex, iniciou, ct).ConfigureAwait(false);
+        return false;
     }
 
-    // Falha de autenticação fica com as novas tentativas: o MailKit não expõe se o relay
-    // respondeu 4xx (indisponível) ou 5xx (credencial errada), e credencial errada esgota as
-    // tentativas e cai na fila de mensagens mortas do mesmo jeito.
-    private static bool EhPermanente(Exception ex) => ex is
-        SmtpCommandException { StatusCode: >= (SmtpStatusCode)500 } or ParseException;
+    private DateTimeOffset GravarAceite(Guid id)
+    {
+        DateTimeOffset instante = relogio.GetUtcNow();
+        repositorio.RegistrarAceiteAsync(id, CancellationToken.None).GetAwaiter().GetResult();
+        return instante;
+    }
 
-    [LoggerMessage(
-        Level = LogLevel.Error,
-        Message = "Relay recusou o e-mail em definitivo: finalidade {Finalidade}, mensagem {MensagemId}, erro {TipoDoErro}")]
-    private static partial void LogEnvioRecusado(ILogger logger, string finalidade, Guid mensagemId, string tipoDoErro);
+    private void RegistrarEnvio(EnviarEmail email, Envelope envelope, DateTimeOffset? aceite)
+    {
+        if (aceite is null) throw new FalhaNoEnvioDeEmailException(email.MensagemId, "AceiteNaoInformado");
+        metricas.RegistrarEnvio(aceite.Value, aceite.Value - envelope.SentAt);
+        LogEnviado(logger, email.Finalidade, email.MensagemId, envelope.Attempts);
+    }
 
-    [LoggerMessage(
-        Level = LogLevel.Information,
-        Message = "E-mail enviado: finalidade {Finalidade}, mensagem {MensagemId}, tentativa {Tentativa}, destinatário {Destinatario}")]
-    private static partial void LogEnviado(ILogger logger, string finalidade, Guid mensagemId, int tentativa, string destinatario);
+    private async Task TratarFalhaAsync(EnviarEmail email, int tentativa, Exception ex, bool iniciou, CancellationToken ct)
+    {
+        ResultadoDaFalhaDeEnvio classe = ClassificacaoDaFalhaDeEnvio.Classificar(ex, iniciou);
+        metricas.RegistrarFalha(classe == ResultadoDaFalhaDeEnvio.Permanente, relogio.GetUtcNow());
+        if (classe == ResultadoDaFalhaDeEnvio.AceiteIncerto)
+        {
+            await repositorio.MarcarIncertoAsync(email.MensagemId, CancellationToken.None).ConfigureAwait(false);
+            LogFalha(logger, email.Finalidade, email.MensagemId, tentativa, "AceiteIncerto");
+            return;
+        }
+        await TratarFalhaConfirmadaAsync(email, tentativa, classe, ct).ConfigureAwait(false);
+    }
 
-    [LoggerMessage(
-        Level = LogLevel.Error,
-        Message = "Pedido de e-mail recusado por destinatário inválido: finalidade {Finalidade}, mensagem {MensagemId}")]
-    private static partial void LogDestinatarioInvalido(ILogger logger, string finalidade, Guid mensagemId);
+    private async Task TratarFalhaConfirmadaAsync(EnviarEmail email, int tentativa, ResultadoDaFalhaDeEnvio classe, CancellationToken ct)
+    {
+        if (classe == ResultadoDaFalhaDeEnvio.Permanente)
+        {
+            await repositorio.MarcarFalhoAsync(email.MensagemId, ct).ConfigureAwait(false);
+            LogFalha(logger, email.Finalidade, email.MensagemId, tentativa, "Permanente");
+            throw new EnvioDeEmailRecusadoException(email.MensagemId, "Permanente");
+        }
+        await repositorio.LiberarReservaAsync(email.MensagemId, ct).ConfigureAwait(false);
+        LogFalha(logger, email.Finalidade, email.MensagemId, tentativa, "Transitoria");
+        throw new FalhaNoEnvioDeEmailException(email.MensagemId, "Transitoria");
+    }
 
-    // Só o tipo da exceção: a mensagem de erro do SMTP costuma repetir o endereço sem máscara.
-    [LoggerMessage(
-        Level = LogLevel.Warning,
-        Message = "Falha ao enviar e-mail: finalidade {Finalidade}, mensagem {MensagemId}, tentativa {Tentativa}, destinatário {Destinatario}, erro {TipoDoErro}")]
-    private static partial void LogFalhaNoEnvio(
-        ILogger logger, string finalidade, Guid mensagemId, int tentativa, string destinatario, string tipoDoErro);
+    [LoggerMessage(Level = LogLevel.Information, Message = "E-mail enviado: finalidade {Finalidade}, mensagem {MensagemId}, tentativa {Tentativa}")]
+    private static partial void LogEnviado(ILogger logger, string finalidade, Guid mensagemId, int tentativa);
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Falha ao enviar e-mail: finalidade {Finalidade}, mensagem {MensagemId}, tentativa {Tentativa}, categoria {Categoria}")]
+    private static partial void LogFalha(ILogger logger, string finalidade, Guid mensagemId, int tentativa, string categoria);
 }
 
 /// <summary>O pedido de envio chegou com um destinatário que não é e-mail válido.</summary>

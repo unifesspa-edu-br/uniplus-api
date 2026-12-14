@@ -1,0 +1,93 @@
+namespace Unifesspa.UniPlus.Infrastructure.Core.Email;
+
+using Microsoft.Extensions.Options;
+using Npgsql;
+
+public sealed record MetadadosDoPedidoDeEmail(SituacaoDoPedidoDeEmail Situacao, string Finalidade, int Tentativas, DateTimeOffset? ReservadoAte, DateTimeOffset CriadoEm);
+
+public interface IRepositorioDosPedidosDeEmail
+{
+    Task<MetadadosDoPedidoDeEmail?> LerMetadadosAsync(Guid id, CancellationToken ct);
+    Task<bool> ReservarAsync(Guid id, CancellationToken ct);
+    Task<byte[]?> LerConteudoAsync(Guid id, CancellationToken ct);
+    Task RegistrarAceiteAsync(Guid id, CancellationToken ct);
+    Task LiberarReservaAsync(Guid id, CancellationToken ct);
+    Task MarcarIncertoAsync(Guid id, CancellationToken ct);
+    Task MarcarIncertoSeReservaVencidaAsync(Guid id, CancellationToken ct);
+    Task MarcarFalhoAsync(Guid id, CancellationToken ct);
+}
+
+public sealed class RepositorioDosPedidosDeEmail(string conexao, IOptions<EmailSmtpOptions> opcoes, TimeProvider relogio) : IRepositorioDosPedidosDeEmail
+{
+    private static readonly TimeSpan Folga = TimeSpan.FromMinutes(1);
+
+    public async Task<MetadadosDoPedidoDeEmail?> LerMetadadosAsync(Guid id, CancellationToken ct)
+    {
+        using NpgsqlConnection db = await AbrirAsync(ct).ConfigureAwait(false);
+        using NpgsqlCommand cmd = Criar(db, "SELECT situacao, finalidade, tentativas, reservado_ate, criado_em FROM plataforma.pedidos_de_email WHERE id = @id", id);
+        using NpgsqlDataReader leitor = await cmd.ExecuteReaderAsync(ct).ConfigureAwait(false);
+        if (!await leitor.ReadAsync(ct).ConfigureAwait(false))
+        {
+            return null;
+        }
+
+        return new MetadadosDoPedidoDeEmail((SituacaoDoPedidoDeEmail)leitor.GetInt32(0), leitor.GetString(1), leitor.GetInt32(2),
+            leitor.IsDBNull(3) ? null : leitor.GetFieldValue<DateTimeOffset>(3), leitor.GetFieldValue<DateTimeOffset>(4));
+    }
+
+    public async Task<bool> ReservarAsync(Guid id, CancellationToken ct)
+    {
+        const string sql = "UPDATE plataforma.pedidos_de_email SET reservado_ate = @ate, tentativas = tentativas + 1, atualizado_em = @agora WHERE id = @id AND situacao = 0 AND (reservado_ate IS NULL OR (reservado_ate <= @agora AND tentativas = 0))";
+        using NpgsqlConnection db = await AbrirAsync(ct).ConfigureAwait(false);
+        using NpgsqlCommand cmd = Criar(db, sql, id);
+        DateTimeOffset agora = relogio.GetUtcNow();
+        cmd.Parameters.AddWithValue("agora", agora);
+        cmd.Parameters.AddWithValue("ate", agora + opcoes.Value.TempoLimiteDeConexao + opcoes.Value.TempoLimiteDeEnvio + Folga);
+        return await cmd.ExecuteNonQueryAsync(ct).ConfigureAwait(false) == 1;
+    }
+
+    public async Task<byte[]?> LerConteudoAsync(Guid id, CancellationToken ct)
+    {
+        using NpgsqlConnection db = await AbrirAsync(ct).ConfigureAwait(false);
+        using NpgsqlCommand cmd = Criar(db, "SELECT conteudo_cifrado FROM plataforma.pedidos_de_email WHERE id = @id", id);
+        return await cmd.ExecuteScalarAsync(ct).ConfigureAwait(false) as byte[];
+    }
+
+    public Task RegistrarAceiteAsync(Guid id, CancellationToken ct) => AtualizarAsync(id, "situacao = 1, aceito_em = @agora, conteudo_cifrado = NULL, reservado_ate = NULL", ct);
+    public Task LiberarReservaAsync(Guid id, CancellationToken ct) => AtualizarAsync(id, "reservado_ate = NULL", ct);
+    public Task MarcarIncertoAsync(Guid id, CancellationToken ct) => AtualizarAsync(id, "situacao = 3, incerto_em = @agora, reservado_ate = NULL", ct);
+    public async Task MarcarIncertoSeReservaVencidaAsync(Guid id, CancellationToken ct)
+    {
+        const string sql = "UPDATE plataforma.pedidos_de_email SET situacao = 3, incerto_em = @agora, atualizado_em = @agora, reservado_ate = NULL WHERE id = @id AND situacao = 0 AND tentativas > 0 AND reservado_ate <= @agora";
+        using NpgsqlConnection db = await AbrirAsync(ct).ConfigureAwait(false);
+        using NpgsqlCommand cmd = Criar(db, sql, id);
+        cmd.Parameters.AddWithValue("agora", relogio.GetUtcNow());
+        await cmd.ExecuteNonQueryAsync(ct).ConfigureAwait(false);
+    }
+    public Task MarcarFalhoAsync(Guid id, CancellationToken ct) => AtualizarAsync(id, "situacao = 2, falhou_em = @agora, reservado_ate = NULL", ct);
+
+    private async Task AtualizarAsync(Guid id, string alteracao, CancellationToken ct)
+    {
+        using NpgsqlConnection db = await AbrirAsync(ct).ConfigureAwait(false);
+        using NpgsqlCommand cmd = Criar(db, $"UPDATE plataforma.pedidos_de_email SET {alteracao}, atualizado_em = @agora WHERE id = @id AND situacao = 0", id);
+        cmd.Parameters.AddWithValue("agora", relogio.GetUtcNow());
+        if (await cmd.ExecuteNonQueryAsync(ct).ConfigureAwait(false) != 1)
+        {
+            throw new InvalidOperationException("Não foi possível atualizar o pedido de e-mail.");
+        }
+    }
+
+    private async Task<NpgsqlConnection> AbrirAsync(CancellationToken ct)
+    {
+        NpgsqlConnection db = new(conexao);
+        try { await db.OpenAsync(ct).ConfigureAwait(false); return db; }
+        catch { await db.DisposeAsync().ConfigureAwait(false); throw; }
+    }
+
+    private static NpgsqlCommand Criar(NpgsqlConnection db, string sql, Guid id)
+    {
+        NpgsqlCommand cmd = new(sql, db);
+        cmd.Parameters.AddWithValue("id", id);
+        return cmd;
+    }
+}
