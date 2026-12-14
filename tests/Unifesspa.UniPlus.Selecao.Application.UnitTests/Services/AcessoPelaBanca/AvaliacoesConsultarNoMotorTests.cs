@@ -88,11 +88,11 @@ public sealed class AvaliacoesConsultarNoMotorTests
     private static AuthorizationDecisionService Motor(bool designada)
     {
         IDesignacaoDeBanca designacoes = Substitute.For<IDesignacaoDeBanca>();
-        designacoes.TemDesignacaoVigenteAsync(default!, default!, default, default!, default).ReturnsForAnyArgs(designada);
+        designacoes.TemDesignacaoVigenteAsync(default!, default!, default, default!, default, default).ReturnsForAnyArgs(designada);
 
         return new AuthorizationDecisionService(
             new GrantEfetivoAplicavelCheck(),
             new ImpedimentoPorInscricaoCheck(Substitute.For<IInscricaoDoSujeitoNoProcesso>()),
-            [new DesignacaoNaBancaCheck(designacoes)]);
+            [new DesignacaoNaBancaCheck(designacoes, TimeProvider.System)]);
     }
 }

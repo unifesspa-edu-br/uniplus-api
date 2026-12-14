@@ -21,13 +21,16 @@ public sealed class DesignacaoNaBancaCheck : IPermissaoCheck
     public const string NomeCanonico = "designacao-na-banca";
 
     private readonly IDesignacaoDeBanca _designacoes;
+    private readonly TimeProvider _relogio;
 
     /// <summary>Cria a verificação sobre a porta das designações.</summary>
-    public DesignacaoNaBancaCheck(IDesignacaoDeBanca designacoes)
+    public DesignacaoNaBancaCheck(IDesignacaoDeBanca designacoes, TimeProvider relogio)
     {
         ArgumentNullException.ThrowIfNull(designacoes);
 
+        ArgumentNullException.ThrowIfNull(relogio);
         _designacoes = designacoes;
+        _relogio = relogio;
     }
 
     /// <inheritdoc />
@@ -49,12 +52,14 @@ public sealed class DesignacaoNaBancaCheck : IPermissaoCheck
             return CheckResult.Reprovado(MotivoNegativa.ContextoObrigatorioAusente);
         }
 
+        return await ConferirDesignacaoAsync(subject, processoId, banca, cancellationToken).ConfigureAwait(false);
+    }
+    private async Task<CheckResult> ConferirDesignacaoAsync(
+        AuthorizationSubject subject, Guid processoId, VinculosDaBanca banca, CancellationToken cancellationToken)
+    {
         bool designado = await _designacoes
-            .TemDesignacaoVigenteAsync(subject.Usuario.Emissor, subject.Usuario.ContaId, processoId, banca, cancellationToken)
+            .TemDesignacaoVigenteAsync(subject.Usuario.Emissor, subject.Usuario.ContaId, processoId, banca, _relogio.GetUtcNow(), cancellationToken)
             .ConfigureAwait(false);
-
-        return designado
-            ? CheckResult.Aprovado()
-            : CheckResult.Reprovado(MotivoNegativa.ForaDaDesignacao);
+        return designado ? CheckResult.Aprovado() : CheckResult.Reprovado(MotivoNegativa.ForaDaDesignacao);
     }
 }

@@ -16,9 +16,11 @@ using Unifesspa.UniPlus.Configuracao.Application.Queries.ProtecaoDoCatalogo;
 using Unifesspa.UniPlus.Infrastructure.Core.Authorization;
 using Unifesspa.UniPlus.Selecao.API.Authorization;
 using Unifesspa.UniPlus.Selecao.API.Controllers;
+using Unifesspa.UniPlus.Selecao.Application.Commands.ComposicaoDasBancas;
 using Unifesspa.UniPlus.Selecao.Application.Commands.ProcessosSeletivos;
 using Unifesspa.UniPlus.Selecao.Application.Commands.Rascunhos;
 using Unifesspa.UniPlus.Selecao.Application.Queries.CampoDaInscricao;
+using Unifesspa.UniPlus.Selecao.Application.Queries.ComposicaoDasBancas;
 using Unifesspa.UniPlus.Selecao.Application.Queries.DocumentosDaInscricao;
 using Unifesspa.UniPlus.Selecao.Application.Queries.InscricoesDoProcesso;
 using Unifesspa.UniPlus.Selecao.Application.Queries.ProcessosSeletivos;
@@ -47,6 +49,19 @@ internal static class ExcecoesDeAcessoDasAcoes
         // A emissão do comprovante decide no handler, que confere o vínculo antes das duas permissões: consultar responde o 404 do que
         // não existe, e emitir responde 403 a quem já alcança a inscrição.
         [Acao(typeof(InscricoesDoProcessoController), nameof(InscricoesDoProcessoController.EmitirComprovante))] = typeof(EmitirComprovanteDaInscricaoQuery),
+        // A consulta e a alteração conferem a unidade da fase antes de carregar a composição, e a recusa responde o mesmo 404 do que não existe.
+        [Acao(typeof(DesignacoesDaBancaController), nameof(DesignacoesDaBancaController.ObterNaFase))] = typeof(ObterComposicaoDaBancaQuery),
+        [Acao(typeof(DesignacoesDaBancaController), nameof(DesignacoesDaBancaController.ObterNaEtapa))] = typeof(ObterComposicaoDaBancaQuery),
+        [Acao(typeof(SubstituicoesDaBancaController), nameof(SubstituicoesDaBancaController.RegistrarNaFase))] = typeof(RegistrarSubstituicaoDaPresidenciaCommand),
+        [Acao(typeof(SubstituicoesDaBancaController), nameof(SubstituicoesDaBancaController.RegistrarNaEtapa))] = typeof(RegistrarSubstituicaoDaPresidenciaCommand),
+        [Acao(typeof(SubstituicoesDaBancaController), nameof(SubstituicoesDaBancaController.AnteciparNaFase))] = typeof(AnteciparFimDaSubstituicaoCommand),
+        [Acao(typeof(SubstituicoesDaBancaController), nameof(SubstituicoesDaBancaController.AnteciparNaEtapa))] = typeof(AnteciparFimDaSubstituicaoCommand),
+        [Acao(typeof(DesignacoesDaBancaController), nameof(DesignacoesDaBancaController.IncluirNaFase))] = typeof(IncluirIntegranteNaComposicaoCommand),
+        [Acao(typeof(DesignacoesDaBancaController), nameof(DesignacoesDaBancaController.IncluirNaEtapa))] = typeof(IncluirIntegranteNaComposicaoCommand),
+        [Acao(typeof(DesignacoesDaBancaController), nameof(DesignacoesDaBancaController.RetirarNaFase))] = typeof(RetirarIntegranteDaComposicaoCommand),
+        [Acao(typeof(DesignacoesDaBancaController), nameof(DesignacoesDaBancaController.RetirarNaEtapa))] = typeof(RetirarIntegranteDaComposicaoCommand),
+        [Acao(typeof(DesignacoesDaBancaController), nameof(DesignacoesDaBancaController.RevogarNaFase))] = typeof(RevogarDesignacaoNaBancaCommand),
+        [Acao(typeof(DesignacoesDaBancaController), nameof(DesignacoesDaBancaController.RevogarNaEtapa))] = typeof(RevogarDesignacaoNaBancaCommand),
         // A autorização dos indicadores depende do estado e da unidade do processo carregado no handler.
         [Acao(typeof(IndicadoresDoProcessoController), nameof(IndicadoresDoProcessoController.Obter))] = typeof(ObterIndicadoresDoProcessoQuery),
         // O pedido de concessão: a etapa que se decide vem da situação do pedido, a fila pedida vem da query, e quem

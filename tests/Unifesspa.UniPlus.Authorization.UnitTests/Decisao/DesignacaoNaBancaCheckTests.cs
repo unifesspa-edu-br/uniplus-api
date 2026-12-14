@@ -62,7 +62,7 @@ public sealed class DesignacaoNaBancaCheckTests
     public async Task RespostaDaPortaMuda_CadaChamadaConsultaDeNovo()
     {
         DesignacoesEmMemoria porta = new DesignacoesEmMemoria().Designar(Processo, Vinculos);
-        DesignacaoNaBancaCheck check = new(porta);
+        DesignacaoNaBancaCheck check = new(porta, TimeProvider.System);
         ResourceContext resource = ResourceDaBanca();
 
         CheckResult antes = await Chamar(check, resource);
@@ -150,7 +150,7 @@ public sealed class DesignacaoNaBancaCheckTests
         Resource(processoId: processo ?? Processo).ComVinculosDaBanca(VinculosDaBanca.From(fase ?? Fase, Banca, etapa ?? Etapa).Value!);
 
     private static Task<CheckResult> Verificar(IDesignacaoDeBanca porta, ResourceContext resource) =>
-        Chamar(new DesignacaoNaBancaCheck(porta), resource);
+        Chamar(new DesignacaoNaBancaCheck(porta, TimeProvider.System), resource);
 
     private static Task<CheckResult> Chamar(DesignacaoNaBancaCheck check, ResourceContext resource) =>
         check.CheckAsync(Sujeito(), Requisito(), resource, Requisicao(), CancellationToken.None);
@@ -164,7 +164,7 @@ public sealed class DesignacaoNaBancaCheckTests
         new AuthorizationDecisionService(
             new GrantEfetivoAplicavelCheck(),
             new ImpedimentoPorInscricaoCheck(inscricoes ?? new InscricoesEmMemoria()),
-            [new DesignacaoNaBancaCheck(porta)])
+            [new DesignacaoNaBancaCheck(porta, TimeProvider.System)])
         .DecidirAsync(
             sujeito,
             requisito ?? Requisito(verificacoesDeContexto: [DesignacaoNaBancaCheck.NomeCanonico]),
