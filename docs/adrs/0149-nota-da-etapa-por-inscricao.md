@@ -51,7 +51,7 @@ A **avaliação** é a nota da etapa para a inscrição: uma por inscrição e e
 
 O **lote de importação** registra o processo, a etapa, a edição do ENEM quando o lote é do INEP, o leiaute usado (ADR-0148), o hash do arquivo, quem importou e quando. O que não virou nota fica como ocorrência do lote, com o número da linha e sem o CPF de quem não é inscrito: inscrito sem linha no arquivo, linha de CPF sem inscrito e conflito.
 
-Na etapa do ENEM, vale o lote mais recente de cada processo, etapa e edição, por inteiro, porque o retorno do INEP é o retrato completo da edição: o inscrito que não aparece no lote novo fica sem nota, mesmo que tivesse no anterior. Reimportar o arquivo do lote vigente (mesmo hash, no mesmo processo, etapa e edição) não cria outro lote. Reimportar o arquivo de um lote que já foi substituído cria um lote novo, que volta a valer.
+Na etapa do ENEM, vale o lote mais recente de cada processo, etapa e edição, por inteiro, porque o retorno do INEP é o retrato completo da edição: o inscrito que não aparece no lote novo fica sem nota, mesmo que tivesse no anterior. Reimportar o arquivo do lote vigente (mesmo hash, no mesmo processo, etapa e edição) não cria outro lote. Reimportar o arquivo de um lote que já foi substituído cria um lote novo, que volta a valer. **As regras de lote vigente por inteiro e de reimportação deste parágrafo foram substituídas pela Emenda 2.**
 
 O arquivo importado não é guardado, só o hash dele, porque traz nome e CPF de todos os candidatos. Do retorno do INEP, entram as notas, a situação de cada prova e o nº de inscrição no ENEM, este para conferência com o INEP num recurso.
 
@@ -109,3 +109,18 @@ A decisão permanece: a nota é apurada por inscrição, a partir de lançamento
 - **Escala e casas decimais** seguem a UNI-REQ-0175 e são da implementação.
 
 Nenhum outro trecho desta ADR muda: a regra do lote vigente do ENEM continua valendo para os lançamentos que vêm de lote.
+
+## Emenda 2 (2026-12-14) — o retorno do INEP acumula por pessoa
+
+A decisão permanece: a nota é apurada por inscrição, a partir de lançamentos acrescentados e nunca apagados. Muda a regra do retorno do INEP, que o texto original tratava como retrato completo da edição.
+
+O envio ao INEP é feito em partes de até 1000 CPFs, e cada parte volta em um arquivo próprio, com só os CPFs dela. Um arquivo com só parte da edição, ou com uma só pessoa, não pode apagar o resultado de quem ficou de fora. Por isso:
+
+- **Acumula por pessoa e por edição.** Cada arquivo importado atualiza só as pessoas que ele traz. Para cada pessoa vale a linha do último arquivo novo aceito, no mesmo processo, etapa e edição. Quem não está no arquivo novo mantém a nota que já tinha.
+- **O lote é o registro de uma importação.** Cada importação fica guardada, sem alteração. A nota que vale para cada inscrição é a da última linha aceita para ela, por processo, etapa, edição e inscrição. Não há uma tabela de nota atual: a leitura deriva a nota dos registros existentes. A precedência da decisão de recurso, da Emenda 1, não muda.
+- **Repetir o arquivo não cria efeito novo.** Reimportar um arquivo já importado (mesmo conteúdo, no mesmo processo, etapa, edição e versão divulgada do edital) devolve a importação existente e não altera nenhuma nota. O arquivo repetido não conta como recebido de novo: se o arquivo A foi importado, depois o B, e A é importado outra vez, continua valendo o B para quem o B atualizou.
+- **Linhas diferentes para a mesma pessoa.** Se um arquivo novo traz linhas divergentes para uma pessoa, só ela fica pendente de decisão; a decisão anterior continua no histórico. As demais pessoas do arquivo seguem normalmente.
+- **«Sem linha» só depois da consulta completa.** Uma parte isolada atualiza as notas de quem veio nela, mas não conclui a consulta da edição e não faz de ninguém um ausente do retorno. A consulta só é concluída quando todas as partes do último envio foram recebidas; só então se pode dizer que uma pessoa não consta no retorno. A pessoa que tem nota anterior e não veio na consulta completa mais recente passa a constar como sem linha: a nota anterior continua registrada, com a sua origem, mas não habilita a pessoa, porque vale a presença na última consulta válida (UNI-REQ-0231).
+- **Nenhum dado pessoal no registro do sistema.** A resposta da importação e o registro do sistema informam só quantas pessoas o arquivo atualizou, sem CPF, nome nem nota.
+
+A forma de provar de qual parte do envio veio cada arquivo, já que o leiaute v1 não traz essa informação (ADR-0148), é decidida à parte e não faz parte desta emenda.
