@@ -100,6 +100,7 @@ internal static class DeclaracoesDoDocumentoLidas
         Objeto(fase, "regraRecurso") is { } regraDeRecurso ? RegraDeRecurso(regraDeRecurso) : null)
     {
         NoMesmoMomentoDaAnterior = Valor<bool>(fase, "noMesmoMomentoDaAnterior") ?? false,
+        EtapaDePreAnaliseChave = Texto(fase, "etapaDePreAnaliseChave"),
         ReferenciaTemporalDosDados = ColetaDoDocumentoLida.ReferenciaDaParte(fase),
     };
 

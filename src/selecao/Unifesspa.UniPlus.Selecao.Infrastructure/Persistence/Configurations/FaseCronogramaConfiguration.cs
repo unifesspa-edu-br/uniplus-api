@@ -46,6 +46,8 @@ public sealed class FaseCronogramaConfiguration : IEntityTypeConfiguration<FaseC
         // ao reconfigurar o agregado tracked). Convenção do repo.
         builder.Property(f => f.Id).ValueGeneratedNever().HasComment("Identificador da fase no cronograma.");
 
+        builder.Property(f => f.EtapaDePreAnaliseChave).HasColumnName("etapa_de_pre_analise_chave").HasMaxLength(ChaveLocal.ComprimentoMaximo)
+            .HasComment("Chave da etapa de conferência que antecede a fase.");
         builder.Property(f => f.Ordem).HasComment("Posição da fase no cronograma.").IsRequired();
         builder.Property(f => f.NoMesmoMomentoDaAnterior).HasComment("Indica se a fase ocorre no mesmo momento da fase anterior.").HasColumnName("no_mesmo_momento_da_anterior").HasDefaultValue(false).IsRequired();
         builder.Property(f => f.TipoFaseOrigemId).HasColumnName("tipo_fase_origem_id").HasComment("Identificador da fase de origem copiado ao definir o cronograma.").IsRequired();

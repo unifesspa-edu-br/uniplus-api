@@ -26,6 +26,7 @@ public static class AlteracoesAceitasNaRetificacao
 
     private static bool Aceita(AlteracoesDoDocumento.Alteracao alteracao, ManifestacaoDeInteresse? manifestacaoPublicada) =>
         PrazoDaParte(alteracao)
+        || ChaveDePreAnaliseDaFase(alteracao)
         || alteracao.Bloco == "/motivosDeDecisao"
         || (manifestacaoPublicada is null && alteracao.Ponteiro == "/manifestacaoDeInteresse")
         || ParteIncluida(alteracao)
@@ -37,6 +38,9 @@ public static class AlteracoesAceitasNaRetificacao
     private static bool PrazoDaParte(AlteracoesDoDocumento.Alteracao alteracao) =>
         alteracao.Chave is not null && alteracao.Bloco is BlocoDasFases or BlocoDasEtapas
         && alteracao.Campo is Inicio or Fim;
+
+    private static bool ChaveDePreAnaliseDaFase(AlteracoesDoDocumento.Alteracao alteracao) =>
+        alteracao.Bloco == BlocoDasFases && alteracao.Chave is not null && alteracao.Campo == "etapaDePreAnaliseChave";
 
     internal static bool ParteIncluida(AlteracoesDoDocumento.Alteracao alteracao) =>
         alteracao.Bloco is BlocoDasFases or BlocoDasEtapas && alteracao.Chave is not null
@@ -62,6 +66,6 @@ public static class AlteracoesAceitasNaRetificacao
     private static DomainError Recusa(AlteracoesDoDocumento.Alteracao alteracao) => new(
         RetificacaoErrorCodes.AlteracaoAindaNaoAceita,
         alteracao.Campo is null
-            ? "A retificação aceita mudanças no início e no fim de fases e etapas, inclusão e retirada de exigências de documento, inclusão de novas fases e etapas ao fim com seus motivos, inclusão de bancas novas e declaração de manifestação de interesse quando não prevista."
-            : "A retificação ainda não aceita mudar este valor. São aceitas mudanças no início e no fim de fases e etapas, inclusão e retirada de exigências de documento, inclusão de novas fases e etapas ao fim com seus motivos, inclusão de bancas novas e declaração de manifestação de interesse quando não prevista.");
+            ? "A retificação aceita mudanças no início e no fim de fases e etapas, pré-análise de fase não iniciada, inclusão e retirada de exigências de documento, inclusão de novas fases e etapas ao fim com seus motivos, inclusão de bancas novas e declaração de manifestação de interesse quando não prevista."
+            : "A retificação ainda não aceita mudar este valor. São aceitas mudanças no início e no fim de fases e etapas, pré-análise de fase não iniciada, inclusão e retirada de exigências de documento, inclusão de novas fases e etapas ao fim com seus motivos, inclusão de bancas novas e declaração de manifestação de interesse quando não prevista.");
 }

@@ -15,6 +15,11 @@ internal static class VinculosDaPreAnaliseNoEnvelope
 
     internal static string[] DaEtapa(string versao) => Guarda(versao) ? ChavesDaEtapa : [];
 
+    internal static string[] DaFase(string versao) => Guarda(versao) ? [VinculosDaPreAnalise.CampoDaEtapaDePreAnalise] : [];
+
+    internal static string? LerDaFase(LeitorEnvelope leitor, JsonObject fase, string caminho) =>
+        leitor.Falhou || !Guarda(leitor.SchemaVersion) ? null : LerChave(leitor, fase, VinculosDaPreAnalise.CampoDaEtapaDePreAnalise, caminho);
+
     internal static string[] DoFormulario(string versao) => Guarda(versao) ? [VinculosDaPreAnalise.CampoDaEtapaProdutora] : [];
 
     /// <summary>Se o envelope da versão guarda os vínculos da pré-análise; nas versões que não os guardam, as chaves são recusadas.</summary>

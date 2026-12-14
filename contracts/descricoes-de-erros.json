@@ -15310,6 +15310,23 @@
       ]
     },
     {
+      "codigo": "uniplus.selecao.banca.papel_incompativel_com_etapa_de_conferencia",
+      "requisitos": [
+        "UNI-REQ-0139"
+      ],
+      "oQueAconteceu": [
+        "A etapa é de conferência ou pré-análise, mas uma banca informada nela tem um tipo destinado a outra função."
+      ],
+      "comoResolver": [
+        "Na etapa de conferência, use somente um tipo de banca que confira os documentos e peça o reenvio quando necessário. Se essa não for a função da banca, mude o caráter da etapa ou coloque a banca na etapa adequada."
+      ],
+      "ondeAparece": [
+        "Definição de etapas do processo seletivo",
+        "Importação do documento da configuração",
+        "Retificação em ato único"
+      ]
+    },
+    {
       "codigo": "uniplus.selecao.banca.quorum_fora_do_intervalo",
       "requisitos": [
         "UNI-REQ-0399"
@@ -29078,7 +29095,7 @@
         "UNI-REQ-0211"
       ],
       "oQueAconteceu": [
-        "O documento enviado contém uma alteração que a retificação ainda não aceita. São aceitas mudanças no início e no fim de fases e etapas, inclusão e retirada de exigência de documento em fase não concluída, inclusão de fases e etapas novas ao fim com seus motivos de decisão, inclusão de bancas novas em fases não concluídas e a declaração da manifestação de interesse quando o processo ainda não a previa.",
+        "O documento enviado contém uma alteração que a retificação ainda não aceita. São aceitas mudanças no início e no fim de fases e etapas, na pré-análise de fase não iniciada, inclusão e retirada de exigência de documento em fase não concluída, inclusão de fases e etapas novas ao fim com seus motivos de decisão, inclusão de bancas novas em fases não concluídas e a declaração da manifestação de interesse quando o processo ainda não a previa.",
         "A recusa é **422** e aponta, no campo, o lugar do documento que foi alterado. Se houver mais de uma alteração recusada, as causas são devolvidas juntas."
       ],
       "comoResolver": [
@@ -29211,11 +29228,11 @@
         "UNI-REQ-0211"
       ],
       "oQueAconteceu": [
-        "O documento enviado muda o prazo ou inclui, retira ou altera uma exigência de documento de uma fase concluída.",
-        "A recusa é **422** e aponta o prazo ou a exigência no documento."
+        "O documento enviado muda o prazo ou a pré-análise, ou inclui, retira ou altera uma exigência de documento de uma fase concluída.",
+        "A recusa é **422** e aponta o prazo, a pré-análise ou a exigência no documento."
       ],
       "comoResolver": [
-        "Mantenha o prazo e as exigências de documento da fase concluída como estão na versão publicada."
+        "Mantenha o prazo, a pré-análise e as exigências de documento da fase concluída como estão na versão publicada."
       ]
     },
     {

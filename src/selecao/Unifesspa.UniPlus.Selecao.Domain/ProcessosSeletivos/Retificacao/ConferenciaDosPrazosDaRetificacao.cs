@@ -44,7 +44,8 @@ public static class ConferenciaDosPrazosDaRetificacao
         Dictionary<Guid, (FaseCronograma Fase, int Posicao)> novasPorOrigem = FasesNoDocumentoPorOrigem(fasesNovas, andamento.FasesDaBase);
         return andamento.FasesDaBase
             .Where(basePublicada => novasPorOrigem.ContainsKey(basePublicada.TipoFaseOrigemId))
-            .SelectMany(basePublicada => RecusasDaFase(basePublicada, novasPorOrigem[basePublicada.TipoFaseOrigemId], andamento));
+            .SelectMany(basePublicada => RecusasDaFase(basePublicada, novasPorOrigem[basePublicada.TipoFaseOrigemId], andamento))
+            .Concat(ConferenciaDaPreAnaliseNaRetificacao.Conferir(fasesNovas, andamento));
     }
 
     private static Dictionary<Guid, (FaseCronograma Fase, int Posicao)> FasesNoDocumentoPorOrigem(

@@ -21,19 +21,35 @@ internal static class ConferenciaDosVinculosDePreAnalise
     internal static IReadOnlyList<FieldError> Conferir(ConfiguracaoDeclarada configuracao)
     {
         ArgumentNullException.ThrowIfNull(configuracao);
-
+        FaseCronograma[] fases = [.. configuracao.Cronograma.CronogramaFases];
         EtapaProcesso[] etapas = [.. configuracao.Avaliacao.Etapas];
         FormularioProcesso[] formularios = [.. OrdemDaConfiguracao.Formularios(configuracao.Coleta.Formularios)];
-        if (!etapas.Any(static e => e.Vinculos.Declara) && !formularios.Any(static f => f.EtapaProdutoraChave is not null))
+        if (!HaVinculo(fases, etapas, formularios))
+        {
+            return [];
+        }
+        DestinosDoProcesso destinos = DestinosDoProcesso.De(configuracao, etapas);
+        return [.. configuracao.Origem.NaOrdemDeOrigem("formularios", formularios.Length).SelectMany(i => DoFormulario(formularios[i], i, destinos)),
+            .. configuracao.Origem.NaOrdemDeOrigem("fases", fases.Length).SelectMany(i => DaFase(fases[i], i, destinos)),
+            .. configuracao.Origem.NaOrdemDeOrigem("etapas", etapas.Length).SelectMany(i => DaEtapa(etapas[i], i, destinos))];
+    }
+
+    private static bool HaVinculo(FaseCronograma[] fases, EtapaProcesso[] etapas, FormularioProcesso[] formularios) =>
+        fases.Any(static f => f.EtapaDePreAnaliseChave is not null) || etapas.Any(static e => e.Vinculos.Declara)
+        || formularios.Any(static f => f.EtapaProdutoraChave is not null);
+
+    private static IEnumerable<FieldError> DaFase(FaseCronograma fase, int indice, DestinosDoProcesso destinos)
+    {
+        string? chave = fase.EtapaDePreAnaliseChave;
+        if (chave is null || destinos.Indeterminada(DestinosDoProcesso.ListaDasEtapas, chave))
         {
             return [];
         }
 
-        DestinosDoProcesso destinos = DestinosDoProcesso.De(configuracao, etapas);
-        OrigemNoDocumento origem = configuracao.Origem;
-
-        return [.. origem.NaOrdemDeOrigem("formularios", formularios.Length).SelectMany(i => DoFormulario(formularios[i], i, destinos)),
-            .. origem.NaOrdemDeOrigem("etapas", etapas.Length).SelectMany(i => DaEtapa(etapas[i], i, destinos))];
+        string? causa = !destinos.Etapas.TryGetValue(chave, out EtapaProcesso? destino) ? "não é de nenhuma etapa deste processo"
+            : destino.Carater != CaraterEtapa.Conferencia ? "não é de uma etapa de conferência" : null;
+        string lugar = $"na fase de nome-chave '{ValorCitadoNaRecusa.De(fase.Chave.Valor)}'";
+        return causa is null ? [] : [Recusa($"fases[{indice}].{VinculosDaPreAnalise.CampoDaEtapaDePreAnalise}", chave, lugar, causa)];
     }
 
     private static IEnumerable<FieldError> DoFormulario(FormularioProcesso formulario, int indice, DestinosDoProcesso destinos)

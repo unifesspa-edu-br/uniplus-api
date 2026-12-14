@@ -181,6 +181,10 @@ public sealed record FaseCronogramaInput(
     /// <summary>Referência temporal própria; ausente apaga a referência. Devolva a referência lida na consulta.</summary>
     [Description("Referência temporal própria da fase. Ausente ou nula apaga a referência; devolva a referência lida na consulta.")]
     public ReferenciaTemporalDaFaseInput? ReferenciaTemporalDosDados { get; init; }
+
+    /// <summary>Chave da etapa de conferência; omitir retira a declaração.</summary>
+    [Description("Chave da etapa de conferência que antecede esta fase. Na substituição integral, omitir retira a declaração.")]
+    public string? EtapaDePreAnaliseChave { get; init; }
 }
 
 /// <summary>Referência temporal da fase, com a fase citada pela identidade do tipo de fase.</summary>

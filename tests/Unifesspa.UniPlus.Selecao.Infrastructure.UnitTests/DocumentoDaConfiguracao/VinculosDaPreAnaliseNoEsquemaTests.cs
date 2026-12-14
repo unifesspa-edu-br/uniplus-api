@@ -33,6 +33,15 @@ public sealed class VinculosDaPreAnaliseNoEsquemaTests
     public void EtapaComChaveForaDoFormato_RecusaNoCampo(string etapa, string caminho) =>
         Avaliar($"\"etapas\": [ {etapa} ]").Select(static causa => causa.Field).Should().Contain(caminho);
 
+    [Theory]
+    [InlineData("conferir", true)]
+    [InlineData("ETAPA", false)]
+    public void Fase_ConfereFormatoDaChave(string chave, bool valida)
+    {
+        IReadOnlyList<FieldError> erros = Avaliar($"\"cronograma\": {{ \"fases\": [ {{ \"chave\": \"fase\", \"tipoFaseCodigo\": \"INSCRICAO\", \"etapaDePreAnaliseChave\": \"{chave}\" }} ] }}");
+        erros.Any(e => e.Field == "/cronograma/fases/0/etapaDePreAnaliseChave").Should().Be(!valida);
+    }
+
     [Fact]
     public void FormularioComEtapaProdutoraForaDoFormato_RecusaNoCampo() =>
         Avaliar("""

@@ -4677,6 +4677,11 @@
       "titulo": "O modo de deliberação deve ser colegiada com votação ou ato individual"
     },
     {
+      "codigo": "uniplus.selecao.banca.papel_incompativel_com_etapa_de_conferencia",
+      "status": 422,
+      "titulo": "O tipo de banca não pode ficar na etapa de conferência"
+    },
+    {
       "codigo": "uniplus.selecao.banca.quorum_fora_do_intervalo",
       "status": 422,
       "titulo": "O quórum deve ficar entre um e o número de integrantes da banca"
@@ -8594,7 +8599,7 @@
     {
       "codigo": "uniplus.selecao.retificacao.alteracao_ainda_nao_aceita",
       "status": 422,
-      "titulo": "A retificação aceita mudanças no início e no fim de fases e etapas, exigências de documento, fases e etapas novas com seus motivos, bancas novas e manifestação de interesse"
+      "titulo": "A retificação aceita mudanças no início e no fim de fases e etapas, pré-análise de fase não iniciada, exigências de documento, fases e etapas novas com seus motivos, bancas novas e manifestação de interesse"
     },
     {
       "codigo": "uniplus.selecao.retificacao.banca_nova_em_fase_concluida",
@@ -8634,7 +8639,7 @@
     {
       "codigo": "uniplus.selecao.retificacao.fase_concluida_alterada",
       "status": 422,
-      "titulo": "A fase concluída não pode ter o prazo ou as exigências de documento alterados"
+      "titulo": "A fase concluída não pode ter o prazo, a pré-análise ou as exigências de documento alterados"
     },
     {
       "codigo": "uniplus.selecao.retificacao.fase_nova_ja_iniciada",

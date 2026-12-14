@@ -96,7 +96,11 @@ public sealed record FaseCronogramaDto(
     CronogramaDaFaseDto Cronograma,
     PublicacoesDaFaseDto Publicacoes,
     IReadOnlyList<BancaRequeridaDto> BancasRequeridas,
-    ReferenciaTemporalDaFaseDto? ReferenciaTemporalDosDados = null);
+    ReferenciaTemporalDaFaseDto? ReferenciaTemporalDosDados = null)
+{
+    /// <summary>Chave da etapa de conferência que antecede a fase, quando declarada.</summary>
+    public string? EtapaDePreAnaliseChave { get; init; }
+}
 
 /// <summary>Referência temporal própria da fase, com a fase citada pela identidade do tipo de fase.</summary>
 public sealed record ReferenciaTemporalDaFaseDto(CodigoComRotulo<ReferenciaTipo> Tipo, DateOnly? Data, Guid? TipoFaseId);

@@ -53,6 +53,35 @@ public sealed class EnvelopesPublicadosEmProducaoTests
         diferencas.Should().BeEmpty();
     }
 
+    [Theory]
+    [InlineData("psr-publicado-em-producao")]
+    [InlineData("medicina-publicado-em-producao")]
+    public void Exportar_Envelope0059_PreservaConteudoEHash(string assunto)
+    {
+        byte[] bytes = LerBytes(assunto + ".envelope.json");
+        JsonNode original = JsonNode.Parse(LerBytes(assunto + ".exportacao.json"))!;
+        VersaoConfiguracao versao = CriarVersao(bytes, "0.0.59", original["id"]!.GetValue<Guid>(), original["publicadoEm"]!.GetValue<DateTimeOffset>());
+        Result<EnvelopeReidratado> lido = new EnvelopeCodec().Reidratar(versao);
+        lido.IsSuccess.Should().BeTrue();
+        lido.Value!.Configuracao.Cronograma.CronogramaFases.Should().OnlyContain(f => f.EtapaDePreAnaliseChave == null);
+        List<string> diferencas = [];
+        Comparar("$", original, Exportar(versao), diferencas);
+        diferencas.Should().BeEmpty();
+        PerfilCanonicoV1.Instancia.HashHex(bytes).Should().Be(versao.HashConfiguracao);
+    }
+
+    [Fact]
+    public void Exportar_Envelope0060_ComChaveNaFase_PreservaChaveNoDocumento()
+    {
+        byte[] convertido = EnvelopeDaVersaoAtualComDeclaracoesOpcionaisNulas.De(LerBytes("psr-publicado-em-producao.envelope.json"));
+        JsonObject envelope = JsonNode.Parse(convertido)!.AsObject();
+        envelope["cronogramaFases"]!["fases"]![0]!["etapaDePreAnaliseChave"] = "conferir";
+        VersaoConfiguracao versao = CriarVersao(PerfilCanonicoV1.Instancia.Serializar(envelope), "0.0.60");
+        JsonObject documento = Exportar(versao);
+        documento["cronograma"]!["fases"]![0]!["etapaDePreAnaliseChave"]!.GetValue<string>().Should().Be("conferir");
+        new Unifesspa.UniPlus.Selecao.Infrastructure.DocumentoDaConfiguracao.EsquemaDoDocumentoDaConfiguracao().Avaliar(documento).Should().BeEmpty();
+    }
+
     private static JsonObject Exportar(VersaoConfiguracao versao)
     {
         Result<EnvelopeReidratado> lido = new EnvelopeCodec().Reidratar(versao);

@@ -7,16 +7,20 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 /// <summary>
 /// Os períodos que a retificação grava nas fases e nas etapas que o processo já tem, cada parte achada pela chave que ela tem no
-/// documento. O início e o fim são tudo o que a retificação aceita mudar hoje.
+/// documento. A chave de pré-análise da fase também acompanha a declaração recebida.
 /// </summary>
-/// <param name="Fases">O início e o fim de cada fase do cronograma, na ordem do documento.</param>
+/// <param name="Fases">O início, o fim e a pré-análise de cada fase do cronograma, na ordem do documento.</param>
 /// <param name="Etapas">O início e o fim de cada etapa, na ordem do documento.</param>
 public sealed record PeriodosRetificados(
     IReadOnlyList<PeriodosRetificados.Periodo> Fases,
     IReadOnlyList<PeriodosRetificados.Periodo> Etapas)
 {
     /// <summary>O início e o fim, em UTC, da parte que tem a chave, e a posição em que ela veio na lista do documento.</summary>
-    public sealed record Periodo(string Chave, int PosicaoNoDocumento, DateTimeOffset? Inicio, DateTimeOffset? Fim);
+    public sealed record Periodo(string Chave, int PosicaoNoDocumento, DateTimeOffset? Inicio, DateTimeOffset? Fim)
+    {
+        public bool IncluiPreAnalise { get; init; }
+        public string? EtapaDePreAnaliseChave { get; init; }
+    }
 
     /// <summary>Os períodos que o documento declara, parte por parte, como foram escritos.</summary>
     public static PeriodosRetificados Das(DeclaracoesDoDocumento declaracoes)
@@ -24,7 +28,8 @@ public sealed record PeriodosRetificados(
         ArgumentNullException.ThrowIfNull(declaracoes);
 
         return new(
-            [.. declaracoes.Fases.Select(static fase => new Periodo(fase.Chave, fase.PosicaoNoDocumento, fase.Janela.Inicio, fase.Janela.Fim))],
+            [.. declaracoes.Fases.Select(static fase => new Periodo(fase.Chave, fase.PosicaoNoDocumento, fase.Janela.Inicio, fase.Janela.Fim)
+                { IncluiPreAnalise = true, EtapaDePreAnaliseChave = fase.EtapaDePreAnaliseChave })],
             [.. declaracoes.Etapas.Select(static etapa => new Periodo(etapa.Chave, etapa.PosicaoNoDocumento, etapa.Janela.Inicio, etapa.Janela.Fim))]);
     }
 

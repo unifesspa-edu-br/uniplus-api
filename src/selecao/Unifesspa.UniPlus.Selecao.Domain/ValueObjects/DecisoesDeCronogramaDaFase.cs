@@ -13,6 +13,9 @@ public sealed record DecisoesDeCronogramaDaFase(
     /// <summary>A fase acontece no mesmo momento da fase que a antecede na lista; sem a marca, acontece depois dela.</summary>
     public bool NoMesmoMomentoDaAnterior { get; init; }
 
+    /// <summary>Chave da etapa de conferência que antecede esta fase, quando declarada.</summary>
+    public string? EtapaDePreAnaliseChave { get; init; }
+
     /// <summary>Referência temporal própria da fase, quando declarada.</summary>
     public ReferenciaTemporalDados? ReferenciaTemporalDosDados { get; init; }
 }
