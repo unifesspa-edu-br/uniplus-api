@@ -14417,6 +14417,31 @@
           }
         }
       },
+      "AlteracaoNaoEnviadaDto": {
+        "required": [
+          "formulariosComArquivoAlterado",
+          "prazoParaEnviar"
+        ],
+        "type": "object",
+        "properties": {
+          "formulariosComArquivoAlterado": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "prazoParaEnviar": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/PrazoDaCorrecaoDto"
+              }
+            ]
+          }
+        }
+      },
       "AlternativaDeCondicoesDto": {
         "required": [
           "condicoes"
@@ -26334,6 +26359,16 @@
             "items": {
               "$ref": "#/components/schemas/EnvioDeFormulario"
             }
+          },
+          "alteracaoNaoEnviada": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/AlteracaoNaoEnviadaDto"
+              }
+            ]
           }
         }
       },
