@@ -10,7 +10,7 @@ using Unifesspa.UniPlus.Configuracao.IntegrationTests.Infrastructure;
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
 
 /// <summary>
-/// Os dez tipos de banca existem ao subir o sistema, cada um com o papel, as marcas e os tipos de decisão que julga,
+/// Os onze tipos de banca existem ao subir o sistema, cada um com o papel, as marcas e os tipos de decisão que julga,
 /// gravados pelo script de sementes do módulo. O banco da coleção é compartilhado com testes que cadastram tipos, então cada
 /// teste parte de uma tabela vazia dentro de uma transação desfeita ao fim.
 /// </summary>
@@ -32,6 +32,7 @@ public sealed class SementeTiposDeBancaTests
         "BANCA_IMPORTACAO_NOTAS_INEP|IMPORTA_AS_NOTAS_DO_INEP|false|false|",
         "BANCA_IMPORTACAO_CANDIDATOS|IMPORTA_CANDIDATOS|false|false|",
         "BANCA_ANALISE_RECURSOS_SEGUNDA_INSTANCIA|JULGA_A_SEGUNDA_INSTANCIA|false|false|",
+        "BANCA_PRE_ANALISE_DOCUMENTAL|CONFERE_E_PEDE_REENVIO|false|false|",
     ];
 
     private readonly ConfiguracaoDbFixture _fixture;
@@ -41,8 +42,8 @@ public sealed class SementeTiposDeBancaTests
         _fixture = fixture;
     }
 
-    [Fact(DisplayName = "O script de sementes grava os dez tipos de banca com o papel, as marcas e os tipos de decisão do cadastro inicial")]
-    public async Task Script_GravaOsDezTiposComAAtuacao()
+    [Fact(DisplayName = "O script de sementes grava os onze tipos de banca com o papel, as marcas e os tipos de decisão do cadastro inicial")]
+    public async Task Script_GravaOsOnzeTiposComAAtuacao()
     {
         await using UniPlusDbContext ctx = _fixture.CreateDbContext(userId: null);
         await using IDbContextTransaction transacao = await ctx.Database.BeginTransactionAsync();
@@ -67,8 +68,8 @@ public sealed class SementeTiposDeBancaTests
 
         (await LerAsync<string>(ctx, "SELECT nome || '|' || exige_duas_ou_mais_bancas::text AS \"Value\" FROM configuracao.tipos_de_banca WHERE codigo = 'BANCA_ENTREVISTA'"))
             .Should().Equal(["Entrevista da unidade|true"], "a edição da administração não é sobrescrita");
-        (await LerAsync<string>(ctx, TodosOsTipos)).Should().HaveCount(9, "o tipo removido não volta");
-        (await LerAsync<int>(ctx, "SELECT count(*)::int AS \"Value\" FROM configuracao.tipos_de_banca")).Should().Equal([10], "nenhuma linha é duplicada");
+        (await LerAsync<string>(ctx, TodosOsTipos)).Should().HaveCount(10, "o tipo removido não volta");
+        (await LerAsync<int>(ctx, "SELECT count(*)::int AS \"Value\" FROM configuracao.tipos_de_banca")).Should().Equal([11], "nenhuma linha é duplicada");
         await transacao.RollbackAsync();
     }
 
