@@ -90,8 +90,7 @@ public sealed record InscricaoDto
             ETag = inscricao.ETag,
             Avaliacao = avaliacao,
             FormulariosEnviados = enviados,
-            AlteracaoNaoEnviada = alteracaoNaoEnviada,
-        };
+        } with { AlteracaoNaoEnviada = alteracaoNaoEnviada };
     }
 
     private static FormularioDaInscricaoDto FormularioDe(Inscricao inscricao) => new(
@@ -123,7 +122,6 @@ public sealed record InscricaoDto
 }
 
 public sealed record AlteracaoNaoEnviadaDto(IReadOnlyList<string> FormulariosComArquivoAlterado, PrazoDaCorrecaoDto? PrazoParaEnviar);
-
 
 /// <summary>
 /// Um item de "Minhas inscrições". O titular da conta é o único dono das inscrições que
