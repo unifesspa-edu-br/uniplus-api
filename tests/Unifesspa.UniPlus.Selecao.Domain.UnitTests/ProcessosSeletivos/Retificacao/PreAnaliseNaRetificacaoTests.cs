@@ -30,7 +30,7 @@ public sealed class PreAnaliseNaRetificacaoTests
     }
 
     [Theory]
-    [InlineData(1, RetificacaoErrorCodes.AlteracaoAindaNaoAceita)]
+    [InlineData(1, RetificacaoErrorCodes.FaseEmAndamentoAlterada)]
     [InlineData(-10, RetificacaoErrorCodes.FaseConcluidaAlterada)]
     public void FaseIniciada_ChaveAlterada_Recusa(int fim, string codigo)
     {
@@ -60,7 +60,7 @@ public sealed class PreAnaliseNaRetificacaoTests
         Conferir(fase, ComChave(fase, "conferir", Instante.AddDays(-1)), true)
             .Select(static e => (e.Field, e.Error.Code)).Should().Equal(
                 ("fases[0].inicio", RetificacaoErrorCodes.InicioDeFaseIniciadaAlterado),
-                ("fases[0].etapaDePreAnaliseChave", RetificacaoErrorCodes.AlteracaoAindaNaoAceita));
+                ("fases[0].etapaDePreAnaliseChave", RetificacaoErrorCodes.FaseEmAndamentoAlterada));
     }
 
     [Fact]

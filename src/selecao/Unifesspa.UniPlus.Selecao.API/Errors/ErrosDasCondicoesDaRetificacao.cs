@@ -12,9 +12,9 @@ internal static class ErrosDasCondicoesDaRetificacao
 {
     internal static IEnumerable<KeyValuePair<string, DomainErrorMapping>> Mapeamentos() =>
     [
-        new(RetificacaoErrorCodes.AlteracaoAindaNaoAceita, Recusa("alteracao_ainda_nao_aceita", "A retificação aceita mudanças no início e no fim de fases e etapas, pré-análise de fase não iniciada, exigências de documento, fases e etapas novas com seus motivos, bancas novas e manifestação de interesse")),
+        new(RetificacaoErrorCodes.AlteracaoAindaNaoAceita, Recusa("alteracao_ainda_nao_aceita", "A retificação aceita mudanças no início e no fim de fases e etapas, exigências de documento, fases e etapas novas com seus motivos, bancas novas e manifestação de interesse")),
         new(RetificacaoErrorCodes.PrazoVencidoAindaEmEncerramento, Recusa("prazo_vencido_ainda_em_encerramento", "O prazo vencido de um formulário só muda depois de encerrado em todas as inscrições")),
-        new(RetificacaoErrorCodes.FaseConcluidaAlterada, Recusa("fase_concluida_alterada", "A fase concluída não pode ter o prazo, a pré-análise ou as exigências de documento alterados")),
+        .. MapeamentosDeFase(),
         new(RetificacaoErrorCodes.InicioDeFaseIniciadaAlterado, Recusa("inicio_de_fase_iniciada_alterado", "O início de uma fase que já começou não muda")),
         new(RetificacaoErrorCodes.InicioDeEtapaIniciadaAlterado, Recusa("inicio_de_etapa_iniciada_alterado", "O início de uma etapa que já começou não muda")),
         new(RetificacaoErrorCodes.TerminoDaInscricaoAntecipado, Recusa("termino_da_inscricao_antecipado", "O término das inscrições não é antecipado")),
@@ -25,6 +25,12 @@ internal static class ErrosDasCondicoesDaRetificacao
         new(RetificacaoErrorCodes.EtapaNovaEmFaseIniciada, Recusa("etapa_nova_em_fase_iniciada", "A etapa nova não pode entrar numa fase que já começou")),
         new(RetificacaoErrorCodes.BancaNovaEmFaseConcluida, Recusa("banca_nova_em_fase_concluida", "Banca nova em fase já concluída")),
         new(RetificacaoErrorCodes.PeriodoDeIsencaoEncerradoReaberto, Recusa("periodo_de_isencao_encerrado_reaberto", "O período de isenção da taxa já encerrado não reabre")),
+    ];
+
+    private static IEnumerable<KeyValuePair<string, DomainErrorMapping>> MapeamentosDeFase() =>
+    [
+        new(RetificacaoErrorCodes.FaseEmAndamentoAlterada, Recusa("fase_em_andamento_alterada", "Esta configuração não muda numa fase que já começou")),
+        new(RetificacaoErrorCodes.FaseConcluidaAlterada, Recusa("fase_concluida_alterada", "Esta alteração não é aceita numa fase concluída")),
     ];
 
     private static DomainErrorMapping Recusa(string codigo, string titulo) =>

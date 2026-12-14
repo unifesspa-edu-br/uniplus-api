@@ -19589,11 +19589,10 @@
         "UNI-REQ-0144"
       ],
       "oQueAconteceu": [
-        "A condição de aplicação de um documento exigido só pode citar dado que o candidato já informou no formulário que entrega o documento, ou num formulário obrigatório respondido antes dele. A condição da exigência apontada cita um dado que esse formulário não conhece: o dado é coletado por outro formulário que o candidato não responde antes, ou pela mesma fase mas por formulário que não alcança este. O mesmo vale para o dado calculado a partir de outros que o processo não coleta e para o dado que reúne as respostas de um grupo cujo campo não é campo de grupo do processo.",
-        "Na publicação e na retificação, a recusa aponta a exigência, a alternativa e a condição pelo campo `/documentosExigidos/exigencias/e/condicoes/c/k/codigoDoDado`, uma por ocorrência do dado, sem repetir o dado nem o valor de nenhuma resposta. A conferência vem depois da que verifica se o processo coleta ou calcula o dado."
+        "A condição cita um dado que o formulário, a fase ou a etapa em que ela é usada ainda não conhece."
       ],
       "comoResolver": [
-        "Troque a condição por um dado conhecido no formulário da exigência, ou passe o documento para o formulário que coleta o dado, ou faça o formulário que coleta o dado ser obrigatório e respondido antes. Depois repita a operação."
+        "Cite um dado conhecido nesse ponto, ou mova a condição para uma fase ou etapa posterior à que fornece o dado."
       ],
       "ondeAparece": [
         "Definição de documentos exigidos do processo seletivo",
@@ -29095,7 +29094,7 @@
         "UNI-REQ-0211"
       ],
       "oQueAconteceu": [
-        "O documento enviado contém uma alteração que a retificação ainda não aceita. São aceitas mudanças no início e no fim de fases e etapas, na pré-análise de fase não iniciada, inclusão e retirada de exigência de documento em fase não concluída, inclusão de fases e etapas novas ao fim com seus motivos de decisão, inclusão de bancas novas em fases não concluídas e a declaração da manifestação de interesse quando o processo ainda não a previa.",
+        "O documento enviado contém uma alteração que a retificação ainda não aceita. São aceitas mudanças no início e no fim de fases e etapas, inclusão e retirada de exigência de documento em fase não concluída, inclusão de fases e etapas novas ao fim com seus motivos de decisão, inclusão de bancas novas em fases não concluídas e a declaração da manifestação de interesse quando o processo ainda não a previa.",
         "A recusa é **422** e aponta, no campo, o lugar do documento que foi alterado. Se houver mais de uma alteração recusada, as causas são devolvidas juntas."
       ],
       "comoResolver": [
@@ -29228,11 +29227,24 @@
         "UNI-REQ-0211"
       ],
       "oQueAconteceu": [
-        "O documento enviado muda o prazo ou a pré-análise, ou inclui, retira ou altera uma exigência de documento de uma fase concluída.",
-        "A recusa é **422** e aponta o prazo, a pré-análise ou a exigência no documento."
+        "A fase já foi concluída e a alteração indicada não é aceita nela."
       ],
       "comoResolver": [
-        "Mantenha o prazo, a pré-análise e as exigências de documento da fase concluída como estão na versão publicada."
+        "Mantenha o valor atual da fase."
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.retificacao.fase_em_andamento_alterada",
+      "requisitos": [
+        "UNI-REQ-0106",
+        "UNI-REQ-0211"
+      ],
+      "oQueAconteceu": [
+        "O documento enviado altera uma configuração que não pode mudar em uma fase que já começou.",
+        "A recusa é **422** e aponta a configuração alterada no documento da retificação."
+      ],
+      "comoResolver": [
+        "Mantenha a configuração apontada como está na versão publicada."
       ]
     },
     {

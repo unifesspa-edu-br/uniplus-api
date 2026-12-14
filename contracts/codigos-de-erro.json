@@ -5824,7 +5824,7 @@
     {
       "codigo": "uniplus.selecao.documento_exigido.dado_de_formulario_nao_alcancado",
       "status": 422,
-      "titulo": "O dado citado na condição de aplicação da exigência não é conhecido no formulário que a entrega"
+      "titulo": "O dado citado na condição não é conhecido no ponto em que ela é usada"
     },
     {
       "codigo": "uniplus.selecao.documento_exigido.dado_de_membro_fora_da_repeticao",
@@ -8599,7 +8599,7 @@
     {
       "codigo": "uniplus.selecao.retificacao.alteracao_ainda_nao_aceita",
       "status": 422,
-      "titulo": "A retificação aceita mudanças no início e no fim de fases e etapas, pré-análise de fase não iniciada, exigências de documento, fases e etapas novas com seus motivos, bancas novas e manifestação de interesse"
+      "titulo": "A retificação aceita mudanças no início e no fim de fases e etapas, exigências de documento, fases e etapas novas com seus motivos, bancas novas e manifestação de interesse"
     },
     {
       "codigo": "uniplus.selecao.retificacao.banca_nova_em_fase_concluida",
@@ -8639,7 +8639,12 @@
     {
       "codigo": "uniplus.selecao.retificacao.fase_concluida_alterada",
       "status": 422,
-      "titulo": "A fase concluída não pode ter o prazo, a pré-análise ou as exigências de documento alterados"
+      "titulo": "Esta alteração não é aceita numa fase concluída"
+    },
+    {
+      "codigo": "uniplus.selecao.retificacao.fase_em_andamento_alterada",
+      "status": 422,
+      "titulo": "Esta configuração não muda numa fase que já começou"
     },
     {
       "codigo": "uniplus.selecao.retificacao.fase_nova_ja_iniciada",
