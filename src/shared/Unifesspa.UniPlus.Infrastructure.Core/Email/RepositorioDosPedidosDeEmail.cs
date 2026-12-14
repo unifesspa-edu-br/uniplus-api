@@ -7,6 +7,10 @@ public sealed record MetadadosDoPedidoDeEmail(SituacaoDoPedidoDeEmail Situacao, 
 
 public interface IRepositorioDosPedidosDeEmail
 {
+    Task<int> ExpirarPendentesAsync(DateTimeOffset limite, DateTimeOffset agora, CancellationToken ct);
+    Task<int> LimparFalhosAsync(DateTimeOffset limite, DateTimeOffset agora, CancellationToken ct);
+    Task<int> LimparIncertoAsync(DateTimeOffset limite, DateTimeOffset agora, CancellationToken ct);
+    Task<int> ExcluirAceitosAsync(DateTimeOffset limite, DateTimeOffset agora, CancellationToken ct);
     Task<MetadadosDoPedidoDeEmail?> LerMetadadosAsync(Guid id, CancellationToken ct);
     Task<bool> ReservarAsync(Guid id, CancellationToken ct);
     Task<byte[]?> LerConteudoAsync(Guid id, CancellationToken ct);
@@ -65,6 +69,27 @@ public sealed class RepositorioDosPedidosDeEmail(string conexao, IOptions<EmailS
         await cmd.ExecuteNonQueryAsync(ct).ConfigureAwait(false);
     }
     public Task MarcarFalhoAsync(Guid id, CancellationToken ct) => AtualizarAsync(id, "situacao = 2, falhou_em = @agora, reservado_ate = NULL", ct);
+
+    public Task<int> ExpirarPendentesAsync(DateTimeOffset limite, DateTimeOffset agora, CancellationToken ct) =>
+        LimparAsync("UPDATE plataforma.pedidos_de_email SET situacao = 2, falhou_em = @agora, atualizado_em = @agora, reservado_ate = NULL WHERE situacao = 0 AND criado_em < @limite AND (reservado_ate IS NULL OR reservado_ate <= @agora)", limite, agora, ct);
+
+    public Task<int> LimparFalhosAsync(DateTimeOffset limite, DateTimeOffset agora, CancellationToken ct) =>
+        LimparAsync("UPDATE plataforma.pedidos_de_email SET conteudo_cifrado = NULL, atualizado_em = @agora WHERE situacao = 2 AND falhou_em < @limite AND conteudo_cifrado IS NOT NULL", limite, agora, ct);
+
+    public Task<int> LimparIncertoAsync(DateTimeOffset limite, DateTimeOffset agora, CancellationToken ct) =>
+        LimparAsync("UPDATE plataforma.pedidos_de_email SET conteudo_cifrado = NULL, atualizado_em = @agora WHERE situacao = 3 AND incerto_em < @limite AND conteudo_cifrado IS NOT NULL", limite, agora, ct);
+
+    public Task<int> ExcluirAceitosAsync(DateTimeOffset limite, DateTimeOffset agora, CancellationToken ct) =>
+        LimparAsync("DELETE FROM plataforma.pedidos_de_email WHERE situacao = 1 AND aceito_em < @limite", limite, agora, ct);
+
+    private async Task<int> LimparAsync(string sql, DateTimeOffset limite, DateTimeOffset agora, CancellationToken ct)
+    {
+        using NpgsqlConnection db = await AbrirAsync(ct).ConfigureAwait(false);
+        using NpgsqlCommand cmd = new(sql, db);
+        cmd.Parameters.AddWithValue("limite", limite);
+        cmd.Parameters.AddWithValue("agora", agora);
+        return await cmd.ExecuteNonQueryAsync(ct).ConfigureAwait(false);
+    }
 
     private async Task AtualizarAsync(Guid id, string alteracao, CancellationToken ct)
     {

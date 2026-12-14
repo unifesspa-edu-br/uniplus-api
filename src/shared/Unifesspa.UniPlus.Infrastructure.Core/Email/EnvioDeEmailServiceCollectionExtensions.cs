@@ -42,14 +42,15 @@ public static class EnvioDeEmailServiceCollectionExtensions
         services.TryAddSingleton<IRepositorioDosPedidosDeEmail>(sp => new RepositorioDosPedidosDeEmail(
             configuration.GetConnectionString(ConexaoDoOutbox) ?? throw new InvalidOperationException("Connection string do banco não configurada."),
             sp.GetRequiredService<IOptions<EmailSmtpOptions>>(), sp.GetRequiredService<TimeProvider>()));
-        AddMonitoramento(services);
+        AddServicosDeFundo(services);
 
         return services;
     }
 
     // A fila e as mortas vivem no banco do outbox: o retrato lê dele, e o medidor entra no pipeline de métricas.
-    private static void AddMonitoramento(IServiceCollection services)
+    private static void AddServicosDeFundo(IServiceCollection services)
     {
+        services.AddHostedService<LimpezaDosPedidosDeEmail>();
         services.AddSingleton<MetricasDaFilaDeEmail>();
         services.AddSingleton(sp => new LeituraDaFilaDeEmail(
             sp.GetRequiredService<IConfiguration>().GetConnectionString(ConexaoDoOutbox)
