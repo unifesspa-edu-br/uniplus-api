@@ -30,10 +30,8 @@ internal static class VigenciaDasNotasDoEnem
                 && posterior.ProcessoSeletivoId == lote.ProcessoSeletivoId
                 && posterior.EtapaProcessoId == lote.EtapaProcessoId
                 && posterior.EdicaoCodigo == lote.EdicaoCodigo
-                && (posterior.ImportadoEm > lote.ImportadoEm
-                    || (posterior.ImportadoEm == lote.ImportadoEm
-                        && EF.Property<long>(posterior, LoteDeNotasDoEnemConfiguration.OrdemDeRegistro)
-                            > EF.Property<long>(lote, LoteDeNotasDoEnemConfiguration.OrdemDeRegistro)))
+                && EF.Property<long>(posterior, LoteDeNotasDoEnemConfiguration.OrdemDeRegistro)
+                    > EF.Property<long>(lote, LoteDeNotasDoEnemConfiguration.OrdemDeRegistro)
             select posterior.Id).Any()
         select presenca;
 

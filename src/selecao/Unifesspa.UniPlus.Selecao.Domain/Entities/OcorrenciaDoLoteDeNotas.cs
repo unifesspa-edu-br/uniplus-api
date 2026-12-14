@@ -42,11 +42,7 @@ public sealed class OcorrenciaDoLoteDeNotas : IForensicEntity
     {
         ArgumentOutOfRangeException.ThrowIfEqual(loteId, Guid.Empty);
         ArgumentOutOfRangeException.ThrowIfLessThan(numeroDaLinha, 1);
-        ArgumentException.ThrowIfNullOrWhiteSpace(cpfMascarado);
-        if (!EstaMascarado(cpfMascarado))
-        {
-            throw new ArgumentException("O CPF da linha deve chegar mascarado (***.999.999-**).", nameof(cpfMascarado));
-        }
+        ConferirCpfMascarado(cpfMascarado);
 
         return new OcorrenciaDoLoteDeNotas
         {
@@ -63,12 +59,7 @@ public sealed class OcorrenciaDoLoteDeNotas : IForensicEntity
     {
         ArgumentOutOfRangeException.ThrowIfEqual(loteId, Guid.Empty);
         ArgumentOutOfRangeException.ThrowIfEqual(inscricaoId, Guid.Empty);
-        ArgumentNullException.ThrowIfNull(numerosDasLinhas);
-
-        if (numerosDasLinhas.Count < 2)
-        {
-            throw new ArgumentException("Um conflito envolve ao menos duas linhas.", nameof(numerosDasLinhas));
-        }
+        ConferirLinhasEmConflito(numerosDasLinhas);
 
         return new OcorrenciaDoLoteDeNotas
         {
@@ -77,6 +68,24 @@ public sealed class OcorrenciaDoLoteDeNotas : IForensicEntity
             InscricaoId = inscricaoId,
             NumerosDasLinhas = [.. numerosDasLinhas],
         };
+    }
+
+    private static void ConferirCpfMascarado(string cpfMascarado)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(cpfMascarado);
+        if (!EstaMascarado(cpfMascarado))
+        {
+            throw new ArgumentException("O CPF da linha deve chegar mascarado (***.999.999-**).", nameof(cpfMascarado));
+        }
+    }
+
+    private static void ConferirLinhasEmConflito(IReadOnlyList<int> numerosDasLinhas)
+    {
+        ArgumentNullException.ThrowIfNull(numerosDasLinhas);
+        if (numerosDasLinhas.Count < 2)
+        {
+            throw new ArgumentException("Um conflito envolve ao menos duas linhas.", nameof(numerosDasLinhas));
+        }
     }
 
     private static bool EstaMascarado(string cpf) =>

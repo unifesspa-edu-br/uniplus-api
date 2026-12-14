@@ -21,37 +21,51 @@ public static class CruzamentoDasNotasComInscritos
         ArgumentNullException.ThrowIfNull(indicePorCpf);
         ArgumentNullException.ThrowIfNull(inscritosDaEdicao);
 
-        Dictionary<IndiceCegoDoCpf, Guid> inscricaoPorIndice = inscritosDaEdicao.ToDictionary(static i => i.Indice, static i => i.InscricaoId);
+        return new ApuracaoDoCruzamento(inscritosDaEdicao, indicePorCpf).Cruzar(linhas);
+    }
 
-        List<InscritoComNota> comNota = [];
-        List<ConflitoDeLinhas> conflitos = [];
-        List<LinhaSemInscritoNoCruzamento> linhasSemInscrito = [];
+    private sealed class ApuracaoDoCruzamento
+    {
+        private readonly Dictionary<IndiceCegoDoCpf, Guid> _inscricaoPorIndice;
+        private readonly IReadOnlyDictionary<string, IndiceCegoDoCpf> _indicePorCpf;
+        private readonly List<InscritoComNota> _comNota = [];
+        private readonly List<ConflitoDeLinhas> _conflitos = [];
+        private readonly List<LinhaSemInscritoNoCruzamento> _linhasSemInscrito = [];
 
-        foreach (IGrouping<string, LinhaDeRetorno> grupo in linhas.GroupBy(static l => l.Cpf, StringComparer.Ordinal))
+        public ApuracaoDoCruzamento(IReadOnlyList<InscritoDaEdicao> inscritos, IReadOnlyDictionary<string, IndiceCegoDoCpf> indicePorCpf)
         {
-            if (!inscricaoPorIndice.TryGetValue(indicePorCpf[grupo.Key], out Guid inscricaoId))
-            {
-                string mascarado = Cpf.Mascarar(grupo.Key);
-                linhasSemInscrito.AddRange(grupo.Select(l => new LinhaSemInscritoNoCruzamento(l.NumeroDaLinha, mascarado, l.Nome, l.Sexo)));
-                continue;
-            }
-
-            LinhaDeRetorno[] linhasDoInscrito = [.. grupo];
-
-            if (linhasDoInscrito.Select(static l => l.ChaveDeIgualdade).Distinct(StringComparer.Ordinal).Count() == 1)
-            {
-                LinhaDeRetorno linha = linhasDoInscrito[0];
-                comNota.Add(new InscritoComNota(inscricaoId, linha.NumeroDeInscricaoNoEnem, linha.Areas));
-            }
-            else
-            {
-                conflitos.Add(new ConflitoDeLinhas(inscricaoId, [.. linhasDoInscrito.Select(static l => l.NumeroDaLinha).Order()]));
-            }
+            _inscricaoPorIndice = inscritos.ToDictionary(static i => i.Indice, static i => i.InscricaoId);
+            _indicePorCpf = indicePorCpf;
         }
 
-        return new ResultadoDoCruzamento(
-            comNota,
-            [.. linhasSemInscrito.OrderBy(static l => l.NumeroDaLinha)],
-            [.. conflitos.OrderBy(static c => c.NumerosDasLinhas[0])]);
+        public ResultadoDoCruzamento Cruzar(IReadOnlyList<LinhaDeRetorno> linhas)
+        {
+            foreach (IGrouping<string, LinhaDeRetorno> grupo in linhas.GroupBy(static l => l.Cpf, StringComparer.Ordinal))
+            {
+                ConferirLinhasDaPessoa(grupo);
+            }
+            return new ResultadoDoCruzamento(_comNota,
+                [.. _linhasSemInscrito.OrderBy(static l => l.NumeroDaLinha)],
+                [.. _conflitos.OrderBy(static c => c.NumerosDasLinhas[0])]);
+        }
+
+        private void ConferirLinhasDaPessoa(IGrouping<string, LinhaDeRetorno> grupo)
+        {
+            if (!_inscricaoPorIndice.TryGetValue(_indicePorCpf[grupo.Key], out Guid inscricaoId))
+            {
+                string mascarado = Cpf.Mascarar(grupo.Key);
+                _linhasSemInscrito.AddRange(grupo.Select(l => new LinhaSemInscritoNoCruzamento(l.NumeroDaLinha, mascarado, l.Nome, l.Sexo)));
+                return;
+            }
+            LinhaDeRetorno[] linhas = [.. grupo];
+            if (linhas.Select(static l => l.ChaveDeIgualdade).Distinct(StringComparer.Ordinal).Count() == 1)
+            {
+                LinhaDeRetorno linha = linhas[0];
+                _comNota.Add(new InscritoComNota(inscricaoId, linha.NumeroDeInscricaoNoEnem, linha.Areas));
+                return;
+            }
+            _conflitos.Add(new ConflitoDeLinhas(inscricaoId, [.. linhas.Select(static l => l.NumeroDaLinha).Order()]));
+        }
     }
+
 }
