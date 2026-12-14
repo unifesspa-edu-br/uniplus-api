@@ -1,5 +1,7 @@
 namespace Unifesspa.UniPlus.Host.IntegrationTests.Infrastructure;
 
+using JasperFx.CodeGeneration;
+
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
@@ -7,6 +9,8 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 
 using Unifesspa.UniPlus.Infrastructure.Core.Caching;
 using Unifesspa.UniPlus.IntegrationTests.Fixtures.Hosting;
+
+using Wolverine;
 
 /// <summary>
 /// Factory do monólito para a guarda de service location (ADR-0098). Diferente da
@@ -50,6 +54,11 @@ public sealed class ServiceLocationGuardApiFactory : MonolitoApiFactory
         {
             // Desfaz o swap do fake (base) e devolve o RedisCacheService de produção.
             services.TrocarServicoDeTeste(ServiceDescriptor.Singleton<ICacheService, RedisCacheService>());
+
+            // O host de teste carrega os handlers que a montagem já gerou e compilou, e nesse caminho a política
+            // de service location não é conferida. Gerar de novo em cada chain reproduz o que a API faz em
+            // desenvolvimento e é o que o aviso da guarda precisa enxergar.
+            services.ConfigureWolverine(static opcoes => opcoes.CodeGeneration.TypeLoadMode = TypeLoadMode.Dynamic);
         });
     }
 }
