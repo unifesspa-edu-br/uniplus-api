@@ -57,10 +57,17 @@ internal sealed class EstadoDosProcessos(Dictionary<string, string[]> tabelas)
             atual._tabelas[tabela].Should().Equal(_tabelas[tabela], $"os dados de {tabela} devem permanecer iguais");
     }
 
+    private const string ColunasNovasDasBancas = """
+        ARRAY['lugar', 'data_de_liberacao_da_declaracao', 'endereco_institucional_da_sessao',
+            'forma_da_sessao', 'forma_de_atribuicao', 'limite_de_cadastros_por_avaliador', 'local_da_sessao',
+            'maximo_de_integrantes', 'minimo_de_integrantes', 'tem_vice_presidente',
+            'tipo_documento_do_termo_codigo', 'tipo_documento_do_termo_origem_id']
+        """;
+
     private static Task<string[]> LerTabelaAsync(BancoParadoNaMigrationAnterior banco, string tabela)
     {
         string linha = tabela is "bancas_requeridas" or "bancas_da_etapa"
-            ? "to_jsonb(linha) - 'lugar'" : "to_jsonb(linha)";
+            ? $"to_jsonb(linha) - {ColunasNovasDasBancas}" : "to_jsonb(linha)";
         return banco.LerStringsAsync($"SELECT ({linha})::text FROM selecao.{tabela} linha ORDER BY 1");
     }
 

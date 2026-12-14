@@ -42,7 +42,7 @@ public sealed class BancaDaPublicacaoDaFaseConfiguration : IEntityTypeConfigurat
             .OnDelete(DeleteBehavior.Restrict).HasConstraintName("fk_bancas_da_publicacao_da_fase_banca");
         // A restrição única adiada correspondente é criada pelo script 011.
         builder.HasIndex(v => new { v.PublicacaoPrevistaId, v.BancaId })
-            .IsUnique().HasDatabaseName("uq_bancas_da_publicacao_da_fase_banca");
+            .IsUnique().HasDatabaseName("ux_bancas_da_publicacao_da_fase_banca");
         builder.HasIndex(v => v.BancaId).HasDatabaseName("ix_bancas_da_publicacao_da_fase_banca");
     }
 }

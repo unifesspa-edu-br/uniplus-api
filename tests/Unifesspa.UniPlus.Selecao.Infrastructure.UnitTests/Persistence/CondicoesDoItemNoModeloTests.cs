@@ -16,7 +16,7 @@ public sealed class CondicoesDoItemNoModeloTests
         condicao.GetTableName().Should().Be("condicoes_do_item_da_banca");
         condicao.GetForeignKeys().Single().DeleteBehavior.Should().Be(DeleteBehavior.Cascade);
         condicao.GetCheckConstraints().Select(c => c.Name).Should().BeEquivalentTo(
-            "ck_condicoes_item_alternativa", "ck_condicoes_item_posicao", "ck_condicoes_item_valor");
+            "ck_condicoes_do_item_da_banca_alternativa", "ck_condicoes_do_item_da_banca_posicao", "ck_condicoes_do_item_da_banca_valor");
         ModeloDaSelecao.Colunas("condicoes_do_item_da_banca").Select(c => c.Nome).Should().BeEquivalentTo(
             "id", "item_id", "alternativa", "posicao", "codigo_do_dado", "operador", "valor_texto", "valor_inteiro", "valor_booleano");
         ModeloDaSelecao.Colunas("itens_de_conferencia_da_banca").Single(c => c.Nome == "condicoes_declaradas").Anulavel.Should().BeFalse();

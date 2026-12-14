@@ -117,8 +117,8 @@ public sealed class EnvelopeCodecIdentidadeDasBancasTests
             ExemploDeProcessoSeletivoEntrada.Entrada(ExemploDeProcessoSeletivoProcessoRico.ProcessoRico(variante: variante, permutar: permutar))).Bytes;
 
     private static BancaDaEtapa ComOMesmoId(BancaDaEtapa banca) =>
-        BancaDaEtapa.Criar(ChaveLocal.Criar("banca").Value, banca.Tipo, banca.RegraDeDeliberacao, idDaBancaQueSubstitui: banca.Id);
+        BancaDaEtapa.Criar(banca.Chave, banca.Tipo, banca.RegraDeDeliberacao, idDaBancaQueSubstitui: banca.Id);
 
     private static BancaDaEtapa OutraDoMesmoTipo(BancaDaEtapa banca) =>
-        BancaDaEtapa.Criar(ChaveLocal.Criar("banca").Value, banca.Tipo, banca.RegraDeDeliberacao);
+        BancaDaEtapa.Criar(ChaveLocal.Criar("outra_banca").Value, banca.Tipo, banca.RegraDeDeliberacao);
 }

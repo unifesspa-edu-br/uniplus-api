@@ -28,7 +28,10 @@ public sealed class EnvelopeCodecFidelidadePorBlocoTests
     {
         (ConfiguracaoDeclarada d, ConfiguracaoPublicada g) = Ler();
 
-        Conferir(d.Cronograma, new { g.Cronograma.Localidade, g.Cronograma.AlgoritmoContagemPrazo, g.Cronograma.CronogramaFases });
+        Conferir(new { d.Cronograma.Localidade, d.Cronograma.AlgoritmoContagemPrazo, d.Cronograma.CronogramaFases },
+            new { g.Cronograma.Localidade, g.Cronograma.AlgoritmoContagemPrazo, g.Cronograma.CronogramaFases });
+        foreach (BancaRequerida banca in d.Cronograma.CronogramaFases.SelectMany(static fase => fase.BancasRequeridas))
+            Conferir(d.Cronograma.ConferenciasDasBancas.Buscar(banca.Chave)!, g.Cronograma.ConferenciasDasBancas.Buscar(banca.Chave)!);
         g.Cronograma.CronogramaFases.Select(static f => f.Codigo).Should().Equal(d.Cronograma.CronogramaFases.OrderBy(static f => f.Ordem).Select(static f => f.Codigo));
         g.IdentificadorLegivel.Should().Be(d.Identidade.IdentificadorLegivel);
     }
@@ -38,7 +41,10 @@ public sealed class EnvelopeCodecFidelidadePorBlocoTests
     {
         (ConfiguracaoDeclarada d, ConfiguracaoPublicada g) = Ler();
 
-        Conferir(d.Avaliacao, new { g.Avaliacao.Etapas, g.Avaliacao.CriteriosDesempate, g.Avaliacao.Classificacao });
+        Conferir(new { d.Avaliacao.Etapas, d.Avaliacao.CriteriosDesempate, d.Avaliacao.Classificacao },
+            new { g.Avaliacao.Etapas, g.Avaliacao.CriteriosDesempate, g.Avaliacao.Classificacao });
+        foreach (BancaDaEtapa banca in d.Avaliacao.Etapas.SelectMany(static etapa => etapa.Bancas))
+            Conferir(d.Avaliacao.ConferenciasDasBancas.Buscar(banca.Chave)!, g.Avaliacao.ConferenciasDasBancas.Buscar(banca.Chave)!);
         g.Avaliacao.Etapas.Select(static e => e.Ordem).Should().Equal(d.Avaliacao.Etapas.OrderBy(static e => e.Ordem).Select(static e => e.Ordem));
     }
 

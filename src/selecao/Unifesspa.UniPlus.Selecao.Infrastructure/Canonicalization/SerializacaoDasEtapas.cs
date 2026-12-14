@@ -120,7 +120,7 @@ internal static class SerializacaoDasEtapas
             : null;
 
     private static JsonArray SerializarBancas(EtapaProcesso etapa, ConferenciasDasBancasPorChave conferencias) =>
-        new([.. OrdemDaConfiguracao.BancasDaEtapa(etapa.Bancas).Select(banca => (JsonNode)SerializarBanca(banca, conferencias.Buscar(banca.Chave) ?? throw new InvalidOperationException("Conferência da banca ausente.")))]);
+        new([.. OrdemDaConfiguracao.BancasDaEtapa(etapa.Bancas).Select(banca => (JsonNode)SerializarBanca(banca, conferencias.Buscar(banca.Chave) ?? new(banca.Chave, null, [])))]);
 
     private static JsonObject SerializarBanca(BancaDaEtapa banca, ConferenciaDaBancaDeclarada conferencia)
     {

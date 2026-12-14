@@ -15,15 +15,15 @@ ALTER TABLE selecao.bancas_da_publicacao_da_etapa
 -- A mesma banca não pode aparecer duas vezes na publicação. Pendentes com banca_id nulo são permitidos,
 -- pois o PostgreSQL não considera nulos iguais; a conferência ocorre no fim da transação.
 ALTER TABLE selecao.bancas_da_publicacao_da_fase
-    DROP CONSTRAINT IF EXISTS uq_bancas_da_publicacao_da_fase_banca;
+    DROP CONSTRAINT IF EXISTS ux_bancas_da_publicacao_da_fase_banca;
 ALTER TABLE selecao.bancas_da_publicacao_da_fase
-    ADD CONSTRAINT uq_bancas_da_publicacao_da_fase_banca
+    ADD CONSTRAINT ux_bancas_da_publicacao_da_fase_banca
     UNIQUE (publicacao_prevista_id, banca_id) DEFERRABLE INITIALLY DEFERRED;
 
 ALTER TABLE selecao.bancas_da_publicacao_da_etapa
-    DROP CONSTRAINT IF EXISTS uq_bancas_da_publicacao_da_etapa_banca;
+    DROP CONSTRAINT IF EXISTS ux_bancas_da_publicacao_da_etapa_banca;
 ALTER TABLE selecao.bancas_da_publicacao_da_etapa
-    ADD CONSTRAINT uq_bancas_da_publicacao_da_etapa_banca
+    ADD CONSTRAINT ux_bancas_da_publicacao_da_etapa_banca
     UNIQUE (publicacao_prevista_id, banca_id) DEFERRABLE INITIALLY DEFERRED;
 
 -- A mesma modalidade do cadastro não pode ser declarada duas vezes na mesma banca, mesmo sob outro código. A restrição é adiada
@@ -56,13 +56,13 @@ ALTER TABLE selecao.itens_de_conferencia_da_banca
 
 -- As posições das comparações e dos valores são únicas no estado final da transação.
 ALTER TABLE selecao.condicoes_do_item_da_banca
-    DROP CONSTRAINT IF EXISTS uq_condicoes_item_posicao;
+    DROP CONSTRAINT IF EXISTS uq_condicoes_do_item_da_banca_posicao;
 ALTER TABLE selecao.condicoes_do_item_da_banca
-    ADD CONSTRAINT uq_condicoes_item_posicao
+    ADD CONSTRAINT uq_condicoes_do_item_da_banca_posicao
     UNIQUE (item_id, alternativa, posicao) DEFERRABLE INITIALLY DEFERRED;
 
 ALTER TABLE selecao.valores_da_condicao_do_item
-    DROP CONSTRAINT IF EXISTS uq_valores_condicao_item_posicao;
+    DROP CONSTRAINT IF EXISTS uq_valores_da_condicao_do_item_posicao;
 ALTER TABLE selecao.valores_da_condicao_do_item
-    ADD CONSTRAINT uq_valores_condicao_item_posicao
+    ADD CONSTRAINT uq_valores_da_condicao_do_item_posicao
     UNIQUE (condicao_id, posicao) DEFERRABLE INITIALLY DEFERRED;
