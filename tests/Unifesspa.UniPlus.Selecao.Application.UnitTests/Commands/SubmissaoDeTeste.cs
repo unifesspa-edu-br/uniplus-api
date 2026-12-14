@@ -37,6 +37,7 @@ internal sealed class SubmissaoDeTeste(
     public IConclusoesDeFase Conclusoes { get; init; } = Substitute.For<IConclusoesDeFase>();
     public TimeProvider Relogio { get; init; } = DivulgacaoDeTeste.Relogio;
     public IDocumentoDaInscricaoRepository Documentos { get; init; } = Substitute.For<IDocumentoDaInscricaoRepository>();
+    public ICorrecaoPendenteRepository Correcoes { get; init; } = Substitute.For<ICorrecaoPendenteRepository>();
 
     public Task<Result<ReciboDaInscricaoDto>> SubmeterAsync(SubmeterInscricaoCommand command) =>
         SubmeterInscricaoCommandHandler.Handle(command, processos, new InscricaoDoDono(Consultas, usuario), CriarSubmissao(), unitOfWork, CancellationToken.None);
@@ -45,13 +46,13 @@ internal sealed class SubmissaoDeTeste(
     {
         ICertameDivulgadoRepository certames = DivulgacaoDeTeste.Certame(ProcessoId);
         IResolvedorFusoInstitucional fuso = DivulgacaoDeTeste.Fuso();
-        DocumentosEnviadosDaInscricao enviados = new(Documentos, Substitute.For<ICorrecaoPendenteRepository>(),
+        DocumentosEnviadosDaInscricao enviados = new(Documentos, Correcoes,
             new PermissaoParaAlterarArquivosResolver(processos, codecs, new PeriodoDaInscricaoResolver(processos, codecs, fuso), fuso));
         return new SubmissaoDaInscricao(
             new PreparacaoDoEnvioDaInscricao(new PeriodoDaInscricaoResolver(processos, codecs, fuso),
-                new VersaoDaInscricaoResolver(processos, codecs), new ContextoDaVersaoFixadaResolver(processos, codecs), Relogio),
+                new VersaoDaInscricaoResolver(processos, codecs), new ContextoDaVersaoFixadaResolver(processos, codecs), Relogio, Correcoes),
             new ConferenciaDoEnvioDaInscricao(new ConferenciaDoEnderecoDaInscricao(Geo), new ConferenciaDosMunicipiosDaInscricao(Geo), enviados, fuso, usuario),
             new RegistroDoEnvioDaInscricao(inscricoes, SubmeterDeTeste.ComprovantesDe(inscricoes), Numeros,
-                new ApuracaoDaConclusaoNoEnvio(Envios, Conclusoes)));
+                new ApuracaoDaConclusaoNoEnvio(Envios, Conclusoes), Substitute.For<IAplicacaoDaCorrecaoNoEnvio>()));
     }
 }

@@ -56,9 +56,10 @@ internal sealed class CenarioDoEncerramentoDoPrazo(InscricaoDbFixture fixture)
 
     private async Task EnviarAsync(Inscricao inscricao)
     {
+        int revisaoOriginal = inscricao.Revisao;
         CenarioDaInscricaoGravada.Enviar(inscricao, "12345678", new ConteudoDoEnvio { Instante = Fim.AddDays(-1) }).IsSuccess.Should().BeTrue();
         await using UniPlusDbContext db = fixture.CreateDbContext();
-        await _inscricoes.Repositorio(db).AtualizarAsync(inscricao, [FormularioDeTeste.CodigoDaInscricao], Fim.AddDays(-1));
+        await _inscricoes.Repositorio(db).AtualizarAsync(inscricao, [FormularioDeTeste.CodigoDaInscricao], Fim.AddDays(-1), revisaoOriginal);
         await db.SaveChangesAsync();
     }
 

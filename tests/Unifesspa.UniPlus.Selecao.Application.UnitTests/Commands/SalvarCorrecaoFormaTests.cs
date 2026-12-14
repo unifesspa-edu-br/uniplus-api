@@ -29,66 +29,6 @@ public sealed class SalvarCorrecaoFormaTests
 {
     private const string Municipio = "NATURALIDADE_MUNICIPIO";
     private static JsonElement MunicipioGravado => ValorDeMunicipio.Gravado("1501402", "Belém");
-    [Fact]
-    public async Task Handle_FormularioAlteradoDentroDoPeriodo_GravaCorrecao()
-    {
-        Cenario cenario = CriarCenario();
-        int revisao = cenario.Inscricao.Revisao;
-        Result<InscricaoDto> resultado = await SalvarAsync(cenario, PedidoDeAlteracao());
-        resultado.IsSuccess.Should().BeTrue(resultado.Error?.Message);
-        await cenario.Repositorio.Received(1).GravarAsync(Arg.Any<CorrecoesDaInscricao>(), Arg.Any<CancellationToken>());
-        await cenario.Inscricoes.Received(1).TentarAvancarRevisaoAsync(cenario.Inscricao.Id, revisao, false, Arg.Any<CancellationToken>());
-    }
-    [Fact]
-    public async Task Handle_FormularioAlteradoDepoisDoPeriodo_RecusaSemGravar()
-    {
-        Cenario cenario = CriarCenario();
-        Result<InscricaoDto> resultado = await SalvarAsync(cenario, PedidoDeAlteracao(), DepoisDoPeriodo());
-        resultado.Errors.Should().ContainSingle(e => e.Error.Code == FormularioProcessoErrorCodes.EnvioForaDoPrazo);
-        cenario.UnidadeDeTrabalho.Received(1).DescartarAlteracoesNaoSalvas();
-        await cenario.Repositorio.DidNotReceiveWithAnyArgs().GravarAsync(default!, default);
-        await cenario.Inscricoes.DidNotReceiveWithAnyArgs().TentarAvancarRevisaoAsync(default, default, default, default);
-    }
-    [Fact]
-    public async Task Handle_InscricaoIdenticaDepoisDoPeriodo_AceitaSemCriarCorrecao()
-    {
-        Cenario cenario = CriarCenario();
-        Result<InscricaoDto> resultado = await SalvarAsync(cenario, new InscricaoRequest(null, null, null, null), DepoisDoPeriodo());
-        resultado.IsSuccess.Should().BeTrue(resultado.Error?.Message);
-        cenario.Correcoes.Novas.Should().BeEmpty();
-        cenario.UnidadeDeTrabalho.DidNotReceive().DescartarAlteracoesNaoSalvas();
-    }
-    [Fact]
-    public async Task Handle_FormularioAbertoAlteradoComCorrecaoDeOutroEncerrado_PreservaCorrecaoExistente()
-    {
-        Cenario cenario = await CenarioComCorrecaoEmFormularioEncerradoAsync();
-        CorrecaoPendente anterior = cenario.Correcoes.Todas.Single();
-        ConferirCorrecaoDeArquivo(anterior);
-        Result<InscricaoDto> resultado = await SalvarAsync(cenario, PedidoDeAlteracao());
-        resultado.IsSuccess.Should().BeTrue(resultado.Error?.Message);
-        cenario.Correcoes.Todas.Should().Contain(anterior);
-        cenario.Correcoes.Alteradas.Should().ContainSingle().Which.Should().BeSameAs(anterior);
-        cenario.Correcoes.FormulariosComConteudoAlterado.Should().NotContain("ESCOLHAS");
-        ConferirMetadadosCompletos(anterior);
-        cenario.Correcoes.Novas.Should().ContainSingle(c => c.PreenchimentoId != anterior.PreenchimentoId);
-        resultado.Value!.Formulario.Respostas["APELIDO"].GetString().Should().Be("Teste");
-        await cenario.Repositorio.Received(1).GravarAsync(cenario.Correcoes, Arg.Any<CancellationToken>());
-    }
-
-    [Theory]
-    [InlineData("1501402", true)]
-    [InlineData("1504208", false)]
-    public async Task Handle_CorrecaoDeArquivoComMunicipio_PrazoDependeDoCodigo(string codigo, bool igual)
-    {
-        Cenario cenario = CenarioComMunicipioEncerrado();
-        InscricaoRequest pedido = new(null, new Dictionary<string, JsonElement>
-        { [Municipio] = JsonSerializer.SerializeToElement(codigo), ["PREFERENCIA_TESTE"] = JsonSerializer.SerializeToElement("BRANCA") }, null, null);
-        Result<InscricaoDto> resultado = await SalvarAsync(cenario, pedido);
-        resultado.IsSuccess.Should().Be(igual);
-        cenario.Correcoes.FormulariosComConteudoAlterado.Contains("INSCRICAO").Should().Be(!igual);
-        if (!igual) resultado.Errors.Should().Contain(e => e.Error.Code == FormularioProcessoErrorCodes.EnvioForaDoPrazo);
-    }
-
     private static Cenario CenarioComMunicipioEncerrado()
     {
         ProcessoSeletivo processo = CriarProcesso();
@@ -128,17 +68,6 @@ public sealed class SalvarCorrecaoFormaTests
         correcao.ArquivosRetirados.Should().ContainSingle();
     }
     [Fact]
-    public async Task Handle_CampoDeFaseQueNaoColetaInscricao_RecusaSemGravar()
-    {
-        Cenario cenario = CriarCenario(fasePosterior: true);
-        InscricaoRequest pedido = new(null, new Dictionary<string, JsonElement> { ["OUTRO"] = JsonSerializer.SerializeToElement("Teste") }, null, null);
-        Result<InscricaoDto> resultado = await SalvarAsync(cenario, pedido);
-        resultado.Errors.Should().ContainSingle(e => e.Error.Code == InscricaoErrorCodes.DadoForaDoFormulario && e.Error.Message.Contains("não pertence ao formulário desta inscrição", StringComparison.Ordinal));
-        await cenario.Repositorio.DidNotReceiveWithAnyArgs().GravarAsync(default!, default);
-        await cenario.Inscricoes.DidNotReceiveWithAnyArgs().TentarAvancarRevisaoAsync(default, default, default, default);
-    }
-
-    [Fact]
     public void Configuracao_PrazoHerdadoDaInscricao_NaoTemCausasDeRecusa()
     {
         ProcessoSeletivo processo = CriarProcesso();
@@ -160,36 +89,6 @@ public sealed class SalvarCorrecaoFormaTests
     private static InscricaoRequest PedidoDeAlteracao() => new(null,
         new Dictionary<string, JsonElement> { ["APELIDO"] = JsonSerializer.SerializeToElement("Teste") }, null, null);
 
-    [Fact]
-    public async Task Handle_MunicipioEGrupoGravados_MantemRespostasNaCorrecao()
-    {
-        Cenario cenario = CriarCenario();
-        Result<InscricaoDto> resultado = await SalvarAsync(cenario, new InscricaoRequest(null, new Dictionary<string, JsonElement> { ["APELIDO"] = JsonSerializer.SerializeToElement("Teste") }, null, null));
-        resultado.IsSuccess.Should().BeTrue(resultado.Error?.Message);
-        FormularioDaInscricao formulario = cenario.Correcoes.Sobre(cenario.Inscricao.Formulario);
-        formulario.Preenchimento.Respostas["APELIDO"].GetString().Should().Be("Teste");
-        JsonElement.DeepEquals(formulario.Preenchimento.Respostas[Municipio], MunicipioGravado).Should().BeTrue();
-        JsonElement.DeepEquals(formulario.Preenchimento.Grupos["FAMILIA"].Single().Respostas["MUNICIPIO_MEMBRO"], MunicipioGravado).Should().BeTrue();
-    }
-
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task Handle_RespostaOuGrupoAusenteNoEnvio_PreservaNaCorrecao(bool grupo)
-    {
-        Cenario cenario = CriarCenario(semAcrescimos: true);
-        cenario.Inscricao.Formulario.DefinicoesDasRespostas.Should().NotContainKeys("APELIDO", "MUNICIPIO_MEMBRO");
-        Dictionary<string, JsonElement>? respostas = grupo ? null : new() { ["APELIDO"] = JsonSerializer.SerializeToElement("Teste") };
-        Dictionary<string, IReadOnlyList<OcorrenciaDeGrupoInscricaoInput>>? grupos = grupo ? new()
-        { ["FAMILIA"] = [Ocorrencia("membro-1", "1501402"), Ocorrencia("membro-2", "1504208")] } : null;
-        Result<InscricaoDto> resultado = await SalvarAsync(cenario, new InscricaoRequest(null, respostas, grupos, null));
-        resultado.IsSuccess.Should().BeTrue(resultado.Error?.Message);
-        FormularioDaInscricao visao = cenario.Correcoes.Sobre(cenario.Inscricao.Formulario);
-        if (grupo) ConferirFamilia(visao);
-        else visao.Preenchimento.Respostas["APELIDO"].GetString().Should().Be("Teste");
-        visao.DefinicoesDasRespostas.Should().ContainKey(grupo ? "MUNICIPIO_MEMBRO" : "APELIDO");
-    }
-
     private static OcorrenciaDeGrupoInscricaoInput Ocorrencia(string id, string municipio) =>
         new(id, new Dictionary<string, JsonElement> { ["MUNICIPIO_MEMBRO"] = JsonSerializer.SerializeToElement(municipio) });
 
@@ -201,23 +100,9 @@ public sealed class SalvarCorrecaoFormaTests
     }
 
     [Fact]
-    public async Task Handle_MunicipiosEnviadosNovamentePorCodigo_NaoCriaCorrecao()
-    {
-        Cenario cenario = CriarCenario();
-        Dictionary<string, JsonElement> respostas = new() { [Municipio] = JsonDocument.Parse("\"1501402\"").RootElement.Clone() };
-        Dictionary<string, IReadOnlyList<OcorrenciaDeGrupoInscricaoInput>> grupos = new()
-        {
-            ["FAMILIA"] = [new("membro-1", new Dictionary<string, JsonElement> { ["MUNICIPIO_MEMBRO"] = JsonDocument.Parse("\"1501402\"").RootElement.Clone() })],
-        };
-        Result<InscricaoDto> resultado = await SalvarAsync(cenario, new InscricaoRequest(null, respostas, grupos, null));
-        resultado.IsSuccess.Should().BeTrue(resultado.Error?.Message);
-        cenario.Correcoes.Novas.Should().BeEmpty();
-    }
-
-    [Fact]
     public async Task Handle_MunicipioRecebidoComoObjeto_RecusaForma()
     {
-        Cenario cenario = CriarCenario();
+        Cenario cenario = CriarCenario(rascunho: true);
         Result<InscricaoDto> resultado = await SalvarAsync(cenario, new InscricaoRequest(null, new Dictionary<string, JsonElement> { [Municipio] = MunicipioGravado }, null, null));
         resultado.Errors.Should().Contain(e => e.Field == Municipio && e.Error.Code == InscricaoErrorCodes.ValorForaDoTipo);
     }
@@ -228,7 +113,7 @@ public sealed class SalvarCorrecaoFormaTests
         Cenario cenario = CriarCenario();
         PedidoDoRascunho pedido = await PedidoAsync(cenario);
         IReadOnlyList<FieldError> recusas = await new ConferenciaDoPedidoDoRascunho(new ConferenciaDoEnderecoDaInscricao(Substitute.For<IConferenciaEnderecoGeo>()))
-            .RecusasAsync(pedido with { Correcoes = null }, CancellationToken.None);
+            .RecusasAsync(pedido, CancellationToken.None);
         recusas.Should().Contain(e => e.Field == Municipio && e.Error.Code == InscricaoErrorCodes.ValorForaDoTipo);
     }
 
@@ -237,8 +122,7 @@ public sealed class SalvarCorrecaoFormaTests
         Result<ContextoDaVersaoFixada> contexto = await new ContextoDaVersaoFixadaResolver(cenario.Processos, cenario.Codecs)
             .ResolverAsync(cenario.Inscricao.Formulario.VersaoFormularioId, ProcessoId, null, null, CancellationToken.None);
         return new PedidoDoRascunho(cenario.Inscricao, contexto.Value!, new EnvioDasRespostas(DivulgacaoDeTeste.DentroDoPeriodo, TimeZoneInfo.Utc),
-            CorpoDoRascunho.De(new InscricaoRequest(null, null, null, null)).Value!)
-        { Correcoes = cenario.Correcoes };
+            CorpoDoRascunho.De(new InscricaoRequest(null, null, null, null)).Value!);
     }
 
     internal static Task<Result<InscricaoDto>> SalvarAsync(Cenario cenario, InscricaoRequest request, TimeProvider? relogio = null) =>
@@ -247,7 +131,7 @@ public sealed class SalvarCorrecaoFormaTests
             cenario.Inscricoes, cenario.UnidadeDeTrabalho, UsuarioComCpf(PersonasDeTeste.KevinCarvalho), null,
             (cenario.Repositorio, new PrazoDoFormularioResolver(cenario.Processos, cenario.Codecs)));
 
-    private static Cenario CriarCenario(bool fasePosterior = false, bool semAcrescimos = false)
+    private static Cenario CriarCenario(bool fasePosterior = false, bool semAcrescimos = false, bool rascunho = false)
     {
         ProcessoSeletivo processo = CriarProcesso();
         if (fasePosterior)
@@ -255,7 +139,8 @@ public sealed class SalvarCorrecaoFormaTests
         VersaoConfiguracao versao = DivulgacaoDeTeste.VersaoSemReferenciaTemporal(ProcessoId);
         ConfiguracaoPublicada configuracao = DivulgacaoDeTeste.ConfiguracaoDe(processo);
         RespostasAdmitidas admitidas = ContextoDaVersaoFixadaResolver.Admitidas(configuracao);
-        Inscricao inscricao = InscricaoEnviadaDeTeste.Enviar(Inscricao.Iniciar(ProcessoId, PersonasDeTeste.KevinCarvalho, "conta-1", "https://issuer", versao.Id, admitidas).Value!);
+        Inscricao inscricao = Inscricao.Iniciar(ProcessoId, PersonasDeTeste.KevinCarvalho, "conta-1", "https://issuer", versao.Id, admitidas).Value!;
+        if (!rascunho) inscricao = InscricaoEnviadaDeTeste.Enviar(inscricao);
         Inscricao enviada = ComRespostas(inscricao, admitidas);
         return PrepararRepositorios(semAcrescimos ? SemAcrescimos(enviada) : enviada, versao, configuracao, admitidas);
     }

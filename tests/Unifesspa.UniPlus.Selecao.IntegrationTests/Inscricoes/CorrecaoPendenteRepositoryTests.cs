@@ -34,7 +34,7 @@ public sealed class CorrecaoPendenteRepositoryTests(InscricaoDbFixture fixture)
         await using UniPlusDbContext contexto = cenario.CriarDbContext();
         await PrepararPreenchimentosAsync(contexto, inscricao.Id);
         CorrecaoPendenteRepository correcoes = new(contexto, cenario.Encryption, TimeProvider.System);
-        await GravarAlteracaoAsync(contexto, correcoes, inscricao.Id, Formulario(inscricao, "inicial"), "alterada");
+        await GravarRetiradaAsync(contexto, correcoes, inscricao.Id, Formulario(inscricao, "inicial"));
         ArquivoDaApresentacao arquivo = await CriarArquivoDaCorrecaoAsync(contexto, inscricao.Id);
         await DescartarEPreservarEnviadoAsync(cenario, contexto, correcoes, inscricao, arquivo);
     }
@@ -88,7 +88,7 @@ public sealed class CorrecaoPendenteRepositoryTests(InscricaoDbFixture fixture)
         await using UniPlusDbContext contexto = cenario.CriarDbContext();
         await PrepararPreenchimentosAsync(contexto, inscricao.Id);
         CorrecaoPendenteRepository correcoes = new(contexto, cenario.Encryption, TimeProvider.System);
-        await GravarAlteracaoAsync(contexto, correcoes, inscricao.Id, Formulario(inscricao, "inicial"), "alterada");
+        await GravarRetiradaAsync(contexto, correcoes, inscricao.Id, Formulario(inscricao, "inicial"));
         await ConferirDocumentosAsync(contexto, inscricao.Id);
     }
 
@@ -108,7 +108,7 @@ public sealed class CorrecaoPendenteRepositoryTests(InscricaoDbFixture fixture)
     }
 
     [Fact]
-    public async Task GravarAsync_DoisFormulariosEnviados_GravaSomenteAlteradoEPreservaEnviados()
+    public async Task GravarAsync_DoisFormulariosEnviados_GravaMarcasEPreservaEnviados()
     {
         CenarioDaInscricaoGravada cenario = new(fixture);
         Inscricao inscricao = NovaInscricao(PersonasDeTeste.FernandaDrumond, Guid.CreateVersion7());
@@ -152,7 +152,7 @@ public sealed class CorrecaoPendenteRepositoryTests(InscricaoDbFixture fixture)
         await using UniPlusDbContext contexto = cenario.CriarDbContext();
         await PrepararPreenchimentosAsync(contexto, inscricao.Id);
         CorrecaoPendenteRepository correcoes = new(contexto, cenario.Encryption, TimeProvider.System);
-        await GravarAlteracaoAsync(contexto, correcoes, inscricao.Id, Formulario(inscricao, "inicial"), "alterada");
+        await GravarRetiradaAsync(contexto, correcoes, inscricao.Id, Formulario(inscricao, "inicial"));
         await ConferirRemocaoDoDocumentoAsync(contexto, inscricao.Id, vencido);
     }
 
@@ -175,13 +175,13 @@ public sealed class CorrecaoPendenteRepositoryTests(InscricaoDbFixture fixture)
     private static async Task ConferirGravacaoAsync(UniPlusDbContext contexto, CorrecaoPendenteRepository repositorio, Inscricao inscricao, List<PreenchimentoDoFormularioRecord> enviados)
     {
         FormularioDaInscricao original = Formulario(inscricao, "inicial");
-        await GravarAlteracaoAsync(contexto, repositorio, inscricao.Id, original, "primeira");
+        await GravarRetiradaAsync(contexto, repositorio, inscricao.Id, original);
         CorrecaoPendenteRecord primeira = await contexto.CorrecoesPendentes.AsNoTracking().SingleAsync(x => x.InscricaoId == inscricao.Id);
         primeira.PreenchimentoId.Should().Be(enviados.Single(x => x.FormularioCodigo == "OUTRO").Id);
-        await GravarAlteracaoAsync(contexto, repositorio, inscricao.Id, original, "segunda");
+        await GravarRetiradaAsync(contexto, repositorio, inscricao.Id, original);
         CorrecaoPendenteRecord segunda = await contexto.CorrecoesPendentes.AsNoTracking().SingleAsync(x => x.InscricaoId == inscricao.Id);
         segunda.Id.Should().Be(primeira.Id);
-        (await repositorio.ObterDaInscricaoAsync(segunda.InscricaoId)).Todas.Single().Formulario.Preenchimento.Respostas["B"].GetString().Should().Be("segunda");
+        (await repositorio.ObterDaInscricaoAsync(segunda.InscricaoId)).Todas.Single().ArquivosRetirados.Should().HaveCount(2);
         await VerificarUnicidadeERemocaoAsync(contexto, repositorio, segunda);
     }
 
@@ -230,13 +230,10 @@ public sealed class CorrecaoPendenteRepositoryTests(InscricaoDbFixture fixture)
             inscricao.Formulario.Derivados, inscricao.Formulario.DefinicoesDasRespostas, mapa);
     }
 
-    private static async Task GravarAlteracaoAsync(UniPlusDbContext contexto, CorrecaoPendenteRepository repositorio, Guid id, FormularioDaInscricao original, string valor)
+    private static async Task GravarRetiradaAsync(UniPlusDbContext contexto, CorrecaoPendenteRepository repositorio, Guid id, FormularioDaInscricao enviado)
     {
         CorrecoesDaInscricao correcoes = await repositorio.ObterDaInscricaoAsync(id);
-        Dictionary<string, JsonElement> respostas = new(original.Preenchimento.Respostas) { ["B"] = JsonSerializer.SerializeToElement(valor) };
-        FormularioDaInscricao editado = FormularioDaInscricao.Reidratar(original.VersaoFormularioId, original.Preenchimento.ComRespostas(respostas),
-            original.Derivados, original.DefinicoesDasRespostas, original.FormulariosDasRespostas);
-        correcoes.Distribuir(editado, original);
+        correcoes.MarcarRetirada("OUTRO", Guid.NewGuid(), enviado);
         await repositorio.GravarAsync(correcoes);
         await contexto.SaveChangesAsync();
         contexto.ChangeTracker.Clear();

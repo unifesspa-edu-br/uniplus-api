@@ -4,7 +4,10 @@ using System.Text;
 
 using AwesomeAssertions;
 
+using Microsoft.EntityFrameworkCore;
+
 using NSubstitute;
+using NSubstitute.ExceptionExtensions;
 
 using Unifesspa.UniPlus.Application.Abstractions.Authentication;
 using Unifesspa.UniPlus.Application.Abstractions.Interfaces;
@@ -127,9 +130,27 @@ public sealed class SubmeterInscricaoAcessoEPeriodoTests
         (VersaoConfiguracao fixada, ConfiguracaoPublicada configuracao, VersaoTermoEscolhida termo) = MontarVersaoComItemObrigatorioETermo();
         VersaoConfiguracao divulgada = VersaoDivulgadaQueProrroga();
 
-        Result<ReciboDaInscricaoDto> resultado = await SubmeterNoPeriodoProrrogadoAsync(cpf, NovaInscricao(cpf, "conta-1", fixada.Id), (fixada, divulgada, configuracao, termo));
+        Inscricao inscricao = NovaInscricao(cpf, "conta-1", fixada.Id);
+        int revisaoLida = inscricao.Revisao;
+        Result<ReciboDaInscricaoDto> resultado = await SubmeterNoPeriodoProrrogadoAsync(cpf, inscricao, (fixada, divulgada, configuracao, termo), out IInscricaoRepository repositorio);
 
         resultado.IsSuccess.Should().BeTrue(resultado.Error?.Message);
+        inscricao.Revisao.Should().BeGreaterThan(revisaoLida);
+        await repositorio.Received(1).AtualizarAsync(inscricao, Arg.Any<IReadOnlyList<string>>(), Arg.Any<DateTimeOffset>(), revisaoLida, Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task Handle_VersaoAdotadaEConcorrenciaNaGravacao_DevolveConflito()
+    {
+        Cpf cpf = PersonasDeTeste.FernandaDrumond;
+        (VersaoConfiguracao fixada, ConfiguracaoPublicada configuracao, VersaoTermoEscolhida termo) = MontarVersaoComItemObrigatorioETermo();
+        Inscricao inscricao = NovaInscricao(cpf, "conta-1", fixada.Id);
+        IUnitOfWork unidade = Substitute.For<IUnitOfWork>();
+        unidade.SalvarAlteracoesAsync(Arg.Any<CancellationToken>()).ThrowsAsync(new DbUpdateConcurrencyException());
+        Result<ReciboDaInscricaoDto> resultado = await SubmeterNoPeriodoProrrogadoAsync(cpf, inscricao,
+            (fixada, VersaoDivulgadaQueProrroga(), configuracao, termo), out _, unidade);
+        resultado.Error!.Code.Should().Be(InscricaoErrorCodes.ConflitoDeConcorrencia);
+        unidade.Received(1).DescartarAlteracoesNaoSalvas();
     }
 
     private static (IProcessoSeletivoRepository, IRegistroCodecsEnvelope) DivulgadaSemVersoes()
@@ -150,16 +171,18 @@ public sealed class SubmeterInscricaoAcessoEPeriodoTests
         Guid.CreateVersion7(), "user-conta-1", new DateTimeOffset(2026, 10, 11, 12, 0, 0, TimeSpan.Zero));
 
     private static Task<Result<ReciboDaInscricaoDto>> SubmeterNoPeriodoProrrogadoAsync(
-        Cpf cpf, Inscricao existente, (VersaoConfiguracao Fixada, VersaoConfiguracao Divulgada, ConfiguracaoPublicada Configuracao, VersaoTermoEscolhida Termo) versoes)
+        Cpf cpf, Inscricao existente, (VersaoConfiguracao Fixada, VersaoConfiguracao Divulgada, ConfiguracaoPublicada Configuracao, VersaoTermoEscolhida Termo) versoes,
+        out IInscricaoRepository repositorio, IUnitOfWork? unidade = null)
     {
         (IInscricaoRepository inscricaoRepository, IConsultasDaInscricaoDoDono consultas) = PortasComAtiva(existente);
+        repositorio = inscricaoRepository;
         (IProcessoSeletivoRepository processoRepository, IRegistroCodecsEnvelope registroCodecs) = VersoesDoPeriodoProrrogado(versoes.Fixada, versoes.Divulgada, versoes.Configuracao);
         SubmeterInscricaoCommand command = new(
             ProcessoId,
             RequestComApelidoETermoAceito(cpf, versoes.Termo, versoes.Configuracao),
             PrecondicaoIfMatch.DeTags([DivulgacaoDeTeste.ETagDepoisDeAdotar(existente, versoes.Divulgada)]));
 
-        return new SubmissaoDeTeste(inscricaoRepository, processoRepository, registroCodecs, Substitute.For<IUnitOfWork>(), UsuarioComCpf(cpf))
+        return new SubmissaoDeTeste(inscricaoRepository, processoRepository, registroCodecs, unidade ?? Substitute.For<IUnitOfWork>(), UsuarioComCpf(cpf))
         {
             Consultas = consultas,
             Numeros = GeradorQueDevolve("00000007"),

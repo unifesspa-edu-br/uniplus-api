@@ -40,11 +40,10 @@ public sealed class RegravacaoDoPreenchimentoTests(InscricaoDbFixture fixture)
         Inscricao inscricao = NovaInscricao(PersonasDeTeste.FernandaDrumond, Guid.CreateVersion7());
         await _cenario.GravarAsync(inscricao);
         Guid preenchimentoId = await AcrescentarFormularioDeDocumentosAsync(inscricao);
-        inscricao.Submeter("00000123", PreenchimentoDoCandidato.Criar(OpcoesDeCursoDaInscricao.Reidratar(OfertaDoProcesso, null),
-            Respostas(), SemGrupos(), []), Admitidas, new ApuracaoDoEnvio(FormularioDeTeste.AvaliacaoSemOcultos,
-            Respostas(), DefinicoesDosDerivados, [], null), PrecondicaoDe(inscricao), DateTimeOffset.UnixEpoch).IsSuccess.Should().BeTrue();
+        int revisaoOriginal = inscricao.Revisao;
+        Submeter(inscricao);
         await using UniPlusDbContext db = _cenario.CriarDbContext();
-        await _cenario.Repositorio(db).AtualizarAsync(inscricao, [FormularioDeTeste.CodigoDaInscricao, "DOCUMENTOS"], DateTimeOffset.UnixEpoch);
+        await _cenario.Repositorio(db).AtualizarAsync(inscricao, [FormularioDeTeste.CodigoDaInscricao, "DOCUMENTOS"], DateTimeOffset.UnixEpoch, revisaoOriginal);
         await db.SaveChangesAsync();
         db.ChangeTracker.Clear();
         PreenchimentoDoFormularioRecord gravado = await db.PreenchimentosDoFormulario.SingleAsync(p => p.Id == preenchimentoId);
@@ -52,6 +51,11 @@ public sealed class RegravacaoDoPreenchimentoTests(InscricaoDbFixture fixture)
         gravado.EnviadoPor.Should().Be(inscricao.Titular.ContaId);
         gravado.EnviadoEm.Should().NotBeNull();
     }
+
+    private static void Submeter(Inscricao inscricao) =>
+        inscricao.Submeter("00000123", PreenchimentoDoCandidato.Criar(OpcoesDeCursoDaInscricao.Reidratar(OfertaDoProcesso, null),
+            Respostas(), SemGrupos(), []), Admitidas, new ApuracaoDoEnvio(FormularioDeTeste.AvaliacaoSemOcultos,
+            Respostas(), DefinicoesDosDerivados, [], null), PrecondicaoDe(inscricao), DateTimeOffset.UnixEpoch).IsSuccess.Should().BeTrue();
 
     private async Task<Guid> AcrescentarFormularioDeDocumentosAsync(Inscricao inscricao)
     {

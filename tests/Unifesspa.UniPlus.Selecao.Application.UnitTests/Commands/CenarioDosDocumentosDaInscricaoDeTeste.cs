@@ -211,15 +211,24 @@ internal sealed class CenarioDosDocumentosDaInscricaoDeTeste
         RegraDeComprovacao regraDeLaudo = RegraDeComprovacao.CriarRegraDeDocumento(Laudo, 0).Value!;
         RegraDeComprovacao regraDeCertidao = RegraDeComprovacao.CriarRegraDeDocumento(Certidao, 1, grupoDoFormularioParaRepeticao: Grupo).Value!;
         RegraDeComprovacao regraDeOutraFase = RegraDeComprovacao.CriarRegraDeDocumento(DeOutraFase, 2).Value!;
+        GrupoColetado[] grupos = GruposDaInscricao(conforme);
         return new ConfiguracaoPublicada(
             new CronogramaDeclarado(ConfiguracaoPublicadaDeTeste.Localidade, null, [faseDaInscricao, outraFase]),
             new AvaliacaoDeclarada(conforme.Avaliacao.Etapas, conforme.Avaliacao.CriteriosDesempate, conforme.Avaliacao.Classificacao),
             new VagasDeclaradas(conforme.Vagas.DistribuicaoVagas, new(1, false), conforme.Vagas.Fada is not null,
                 conforme.Vagas.Fada, null, conforme.Vagas.AtendimentoEspecializado),
             new ExigenciasDeclaradas([Laudo, Certidao, DeOutraFase], [regraDeLaudo, regraDeCertidao, regraDeOutraFase]),
-            new ColetaDeclarada(ConfiguracaoPublicadaDeTeste.CamposDaColeta(conforme.Coleta.Itens, conforme.Coleta.GruposColetados), conforme.Coleta.GruposColetados, conforme.Coleta.Formularios, [],
+            new ColetaDeclarada(ConfiguracaoPublicadaDeTeste.CamposDaColeta(conforme.Coleta.Itens, grupos), grupos, conforme.Coleta.Formularios, [],
                 [], [], null),
             new DivulgacaoETaxaDeclaradas(null, null), null);
+    }
+
+    private GrupoColetado[] GruposDaInscricao(ConfiguracaoPublicada conforme)
+    {
+        FormularioProcesso formulario = conforme.Coleta.Formularios.Single(f => f.Codigo == Certidao.FormularioCodigo);
+        DadoColetado campo = DadoColetadoDeTeste.Coletando("DADO_DEPENDENTE", 0).NoFormulario(formulario).Construir();
+        GrupoColetado grupo = GrupoColetadoDeTeste.Agrupando(Grupo, 100).ComCampos(campo).Construir();
+        return [.. conforme.Coleta.GruposColetados, grupo];
     }
 
     private void ConfigurarRepositorios()

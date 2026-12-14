@@ -33,11 +33,11 @@ internal sealed class ApoioDoProcessoParaEnvioDeDocumento(Unifesspa.UniPlus.Sele
 {
     private static readonly TipoDocumentoSeedItem TipoDeDocumento = TipoDocumentoSeed.Itens[0];
 
-    internal async Task<(Guid ProcessoId, Guid ExigenciaComPrazo, Guid ExigenciaSemPrazo)> PrepararAsync(DateTimeOffset fim, bool faseAdicional = false)
+    internal async Task<(Guid ProcessoId, Guid ExigenciaComPrazo, Guid ExigenciaSemPrazo)> PrepararAsync(DateTimeOffset fim, bool faseAdicional = false, Action<ProcessoSeletivo>? complementar = null)
     {
         fixture.Factory.Relogio.ParaNo(new DateTimeOffset(2027, 3, 1, 12, 0, 0, TimeSpan.Zero));
         await TiposDeAtoSeeder.SemearAsync(fixture.Factory.Services);
-        (Guid processoId, Guid documentoId, Guid comPrazo, Guid semPrazo) = await SemearAsync(fim, faseAdicional);
+        (Guid processoId, Guid documentoId, Guid comPrazo, Guid semPrazo) = await SemearAsync(fim, faseAdicional, complementar);
         using HttpClient client = fixture.Factory.CreateClient();
         using HttpResponseMessage publicacao = await PublicacaoPeloEndpointDeTeste.PublicarAsync(client, processoId, documentoId, dataDoAto: new DateOnly(2027, 3, 1));
         publicacao.StatusCode.Should().Be(HttpStatusCode.NoContent, await publicacao.Content.ReadAsStringAsync());
@@ -47,7 +47,7 @@ internal sealed class ApoioDoProcessoParaEnvioDeDocumento(Unifesspa.UniPlus.Sele
         return (processoId, comPrazo, semPrazo);
     }
 
-    private async Task<(Guid ProcessoId, Guid DocumentoId, Guid ComPrazo, Guid SemPrazo)> SemearAsync(DateTimeOffset fim, bool faseAdicional)
+    private async Task<(Guid ProcessoId, Guid DocumentoId, Guid ComPrazo, Guid SemPrazo)> SemearAsync(DateTimeOffset fim, bool faseAdicional, Action<ProcessoSeletivo>? complementar)
     {
         Guid comPrazo = Guid.Empty;
         Guid semPrazo = Guid.Empty;
@@ -59,7 +59,7 @@ internal sealed class ApoioDoProcessoParaEnvioDeDocumento(Unifesspa.UniPlus.Sele
             Nome = $"Prazos do envio {Guid.CreateVersion7()}",
             FimDasInscricoes = fim,
             FasesAdicionais = faseAdicional ? [FaseDoFormulario()] : [],
-            Complementar = p => (comPrazo, semPrazo) = ConfigurarFormularios(p, faseAdicional),
+            Complementar = p => { (comPrazo, semPrazo) = ConfigurarFormularios(p, faseAdicional); complementar?.Invoke(p); },
         }, fixture.Factory.Relogio);
         return (processo.Id, documento.Id, comPrazo, semPrazo);
     }

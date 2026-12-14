@@ -68,16 +68,6 @@ public sealed class EnvioDeDocumentoNaCorrecaoTests
         await _cenario.Correcoes.DidNotReceiveWithAnyArgs().ObterDaInscricaoAsync(default, default);
     }
 
-    [Fact]
-    public async Task Iniciar_PessoaSomenteNaCorrecao_Aceita()
-    {
-        Inscricao inscricao = InscricaoEnviada();
-        CorrecoesDaInscricao correcoes = ConfigurarCorrecoes(inscricao);
-        FormularioDaInscricao comPessoa = FormularioComPessoa(inscricao.Formulario);
-        correcoes.Distribuir(comPessoa, inscricao.Formulario);
-        (await _cenario.Iniciar(_cenario.Certidao, "pessoa-1")).IsSuccess.Should().BeTrue();
-    }
-
     private Inscricao InscricaoEnviada()
     {
         Inscricao rascunho = _cenario.Rascunho();

@@ -84,7 +84,8 @@ public sealed class InscricaoContratoProvisorioTests
         };
         JsonNode json = JsonSerializer.SerializeToNode(dto, Opcoes)!;
         json.AsObject().Select(static p => p.Key).Should().BeEquivalentTo(
-            ["id", "processoSeletivoId", "situacao", "numeroInscricao", "formulario", "escolhasDeCurso", "eTag", "avaliacao", "formulariosEnviados"]);
+            ["id", "processoSeletivoId", "situacao", "numeroInscricao", "formulario", "escolhasDeCurso", "eTag", "avaliacao", "formulariosEnviados", "alteracaoNaoEnviada"]);
+        json["alteracaoNaoEnviada"].Should().BeNull();
         json["formulario"]!["grupos"]!.AsObject().Should().BeEmpty();
         json["formulario"]!["aceites"]!.AsArray().Should().BeEmpty();
         json["escolhasDeCurso"]!["ofertaCursoSegundaOpcaoId"].Should().BeNull();
