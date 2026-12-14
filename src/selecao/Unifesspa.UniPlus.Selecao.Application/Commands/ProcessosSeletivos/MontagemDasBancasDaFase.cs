@@ -19,7 +19,7 @@ using Unifesspa.UniPlus.Regras.Enums;
 /// não pode entrar no edital, porque os candidatos atendidos congelados respondem por parecer e recurso do certame inteiro. As
 /// violações da banca de uma mesma fase acumulam: o que falta numa não esconde o que falta nas outras.
 /// </summary>
-internal sealed class MontagemDasBancasDaFase(CadastrosDasFases cadastros, ChavesDasBancasDoProcesso chaves)
+internal sealed class MontagemDasBancasDaFase(CadastrosDasFases cadastros, ChavesDasBancasDoProcesso chaves, ProcessoSeletivo processo)
 {
     public async Task<Result<List<BancaMontada<BancaRequerida>>>> MontarAsync(
         FaseCronogramaInput fase, int indice, IReadOnlyCollection<BancaRequerida> gravadas, CancellationToken cancellationToken)
@@ -43,7 +43,8 @@ internal sealed class MontagemDasBancasDaFase(CadastrosDasFases cadastros, Chave
         string citacao = CitacaoDaBancaNaLista.De([.. declaradas.Select(static banca => banca.TipoBancaId)], posicao, tipo);
         (Result<RegraDeDeliberacao?> regra, ConsequenciaDoDescumprimento? consequencia, Result<SessaoELiberacaoDaBanca> declaracoes, FieldError[] independentes) = Independentes(declarada, tipo, campo, citacao);
         Result<CompetenciaDaBancaDeclarada> modalidades = cadastros.ModalidadesDaConvocacao.ResolverCompetencia(declarada.ModalidadesDaConvocacao, declarada.ItensDeConferencia, campo, citacao);
-        FieldError[] erros = [.. TipoNaoEncontrado(tipo, campo), .. atendidos.Errors, .. independentes, .. modalidades.Errors];
+        FieldError[] semantica = await ConferenciaDasCondicoesDosItensDaBanca.ConferirAsync(declarada.ItensDeConferencia, campo, cadastros.Catalogos, processo, cancellationToken).ConfigureAwait(false);
+        FieldError[] erros = [.. TipoNaoEncontrado(tipo, campo), .. atendidos.Errors, .. independentes, .. modalidades.Errors, .. semantica];
         if (tipo is null || erros.Length > 0) return Result<BancaMontada<BancaRequerida>>.ValidationFailure(erros);
         BancaRequerida banca = Nova(declarada, tipo, atendidos.Value!, (regra.Value, consequencia, declaracoes.Value!), gravadas, citacao);
         return Result<BancaMontada<BancaRequerida>>.Success(new(banca, modalidades.Value!.ComChave(banca.Chave)));

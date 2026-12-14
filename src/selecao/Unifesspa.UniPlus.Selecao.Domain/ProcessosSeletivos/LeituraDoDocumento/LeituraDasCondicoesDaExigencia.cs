@@ -33,10 +33,15 @@ internal static class LeituraDasCondicoesDaExigencia
 
     private static (CondicaoGatilho? Condicao, FieldError[] Recusas) Condicao(int clausula, int posicao, CondicaoSobreDadoNoDocumento citada)
     {
-        Result<CondicaoDnf> lida = CondicaoDnf.CriarInformada(citada.CodigoDoDado, citada.Operador, citada.Valor ?? SemValor);
-        FieldError[] recusas = [.. RecusasDaCondicao(lida, citada.Valor is null).Select(recusa => NoCampoDoDocumento(recusa).NoCaminhoDe($"{CampoDasCondicoes}[{clausula}][{posicao}]"))];
+        (CondicaoDnf? lida, FieldError[] recusas) = LerComparacao(citada, $"{CampoDasCondicoes}[{clausula}][{posicao}]");
+        return recusas.Length > 0 ? (null, recusas) : (CondicaoGatilho.Criar(clausula, lida!.Dado, lida.Operador, lida.Valor).Value, []);
+    }
 
-        return recusas.Length > 0 ? (null, recusas) : (CondicaoGatilho.Criar(clausula, lida.Value!.Dado, lida.Value.Operador, lida.Value.Valor).Value, []);
+    internal static (CondicaoDnf? Condicao, FieldError[] Recusas) LerComparacao(CondicaoSobreDadoNoDocumento citada, string campo)
+    {
+        Result<CondicaoDnf> lida = CondicaoDnf.CriarInformada(citada.CodigoDoDado, citada.Operador, citada.Valor ?? SemValor);
+        FieldError[] recusas = [.. RecusasDaCondicao(lida, citada.Valor is null).Select(recusa => NoCampoDoDocumento(recusa).NoCaminhoDe(campo))];
+        return (lida.Value, recusas);
     }
 
     // O valor ausente é recusa do valor, com o operador ou sem ele; a recusa da forma do valor que a fábrica devolveria para o nulo não se repete.

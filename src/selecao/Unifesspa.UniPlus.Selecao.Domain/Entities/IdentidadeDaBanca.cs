@@ -31,7 +31,7 @@ public sealed class IdentidadeDaBanca : IParteDoProcesso
     {
         ArgumentNullException.ThrowIfNull(declaracao);
         _itensDeConferencia.Reconciliar([.. declaracao.Itens.Select(static (item, indice) =>
-            ItemDeConferencia.Criar(item.Chave, item.Texto, indice + 1))]);
+            ItemDeConferencia.Criar(item.Chave, item.Texto, indice + 1, item.Predicado))]);
         FiltroDeModalidadesDeclarado = declaracao.Modalidades is not null;
         _modalidadesDaConvocacao.Reconciliar(declaracao.Modalidades ?? []);
     }

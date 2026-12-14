@@ -14,12 +14,18 @@ public sealed class CadastrosDasEtapas(
     ITipoEtapaReader tipoEtapaReader,
     ITipoBancaReader tipoBancaReader,
     IModalidadeReader modalidadeReader,
-    IRegraCatalogoReader regraCatalogoReader)
+    IRegraCatalogoReader regraCatalogoReader,
+    IDadoCandidatoReader dadoCandidatoReader)
 {
     public ITipoEtapaReader TiposDeEtapa { get; } = tipoEtapaReader;
 
     /// <summary>As modalidades da convocação das bancas, lidas uma vez por gravação antes de declarar as bancas das etapas.</summary>
     internal ModalidadesDaConvocacaoLidas ModalidadesDaConvocacao { get; } = new(modalidadeReader);
+
+    internal LeituraMemoizada<ProcessoSeletivo, ContextoDoCatalogo> Catalogos { get; } =
+        new(async (processo, cancellationToken) => ContextoDoCatalogo.De(
+            processo, await dadoCandidatoReader.ListarAsync(cancellationToken).ConfigureAwait(false),
+            await DescricoesDasModalidades.LerAsync(modalidadeReader, cancellationToken).ConfigureAwait(false)));
 
     internal LeituraMemoizada<Guid, TipoBancaView> TiposDeBanca { get; } =
         new((tipoBancaId, cancellationToken) => tipoBancaReader.ObterPorIdAsync(tipoBancaId, cancellationToken));

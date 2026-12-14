@@ -2,8 +2,11 @@ namespace Unifesspa.UniPlus.Selecao.Infrastructure.UnitTests.Canonicalization;
 
 using AwesomeAssertions;
 
+using System.Text.Json;
+
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Regras.Enums;
+using Unifesspa.UniPlus.Regras.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
@@ -87,6 +90,7 @@ public sealed class ConferenciasPublicadasNoEnvelopeTests
             conferencia!.Modalidades.Should().BeNull();
         conferencia.Itens.Select(static item => (item.Chave.Valor, item.Texto, item.Posicao))
             .Should().Equal(temItens ? [("segundo", "Segundo item", 1), ("primeiro", "Primeiro item", 2), ("terceiro", "Terceiro item", 3)] : []);
+        if (temItens) conferencia.Itens.Select(static item => item.CondicoesDeclaradas).Should().Equal(false, true, true);
     }
 
     private static EntradaCanonicalizacao Entrada(bool filtro, bool temItens)
@@ -111,9 +115,15 @@ public sealed class ConferenciasPublicadasNoEnvelopeTests
     private static ItemDeConferencia[] Itens() =>
     [
         ItemDeConferencia.Criar(Chave("segundo"), "Segundo item", 1),
-        ItemDeConferencia.Criar(Chave("primeiro"), "Primeiro item", 2),
-        ItemDeConferencia.Criar(Chave("terceiro"), "Terceiro item", 3),
+        ItemDeConferencia.Criar(Chave("primeiro"), "Primeiro item", 2, PredicadoDnf.SemClausula),
+        ItemDeConferencia.Criar(Chave("terceiro"), "Terceiro item", 3, Predicado()),
     ];
+
+    private static PredicadoDnf Predicado()
+    {
+        CondicaoDnf condicao = CondicaoDnf.Criar("DADO", Operador.AlgumDe, JsonSerializer.SerializeToElement(new[] { "z", "a" })).Value!;
+        return PredicadoDnf.CriarDeCondicoesAgrupadas([(1, condicao)]).Value!;
+    }
 
     private static FaseCronograma Fase() => FaseCronograma.Reidratar(Chave("fase_banca"), Guid.NewGuid(),
         OrigensDoTipoDeFaseDeTeste.Da(Guid.NewGuid(), "BANCA", OrigemDataFase.NoEdital, false, false, false, false),

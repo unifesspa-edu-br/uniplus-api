@@ -2,6 +2,10 @@ namespace Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.LeituraD
 
 using AwesomeAssertions;
 
+using System.Text.Json;
+
+using Unifesspa.UniPlus.Regras.Enums;
+using Unifesspa.UniPlus.Regras.Errors;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Errors;
@@ -23,7 +27,17 @@ public sealed class LeituraDosItensDeConferenciaNasBancasTests
 
     private static IdentificacaoECronogramaLidos Ler(IReadOnlyList<ItemDeConferenciaDeclarado>? itens) =>
         IdentificacaoECronogramaLidos.Ler(
-            new(Identificacao(), [FaseCom(Banca(0, "banca_0", "ANALISE_RECURSOS", [], null) with { ItensDeConferencia = itens })]), Cadastros("AC", "AC_PCD"));
+            new(Identificacao(), [FaseCom(Banca(0, "banca_0", "ANALISE_RECURSOS", [], null) with { ItensDeConferencia = itens })]), CadastrosComDados());
+
+    internal static CadastrosCitadosNoDocumento CadastrosComDados()
+    {
+        CadastrosCitadosNoDocumento origem = Cadastros("AC", "AC_PCD");
+        string[] codigos = ["DADO", "PRIMEIRO", "SEGUNDO", "TERCEIRO"];
+        return new(origem.LidoEm) { Unidades = origem.Unidades, TiposDeProcesso = origem.TiposDeProcesso, TiposFase = origem.TiposFase,
+            TiposDeBanca = origem.TiposDeBanca, CategoriasDeDocumento = origem.CategoriasDeDocumento, Localidades = origem.Localidades,
+            VagasEExigencias = origem.VagasEExigencias, Catalogo = origem.Catalogo with { DadosDoCandidato = codigos.ToDictionary(
+                static codigo => codigo, static codigo => ColetaLidaDeTeste.Dado(codigo, TipoDoDado.SimOuNao)) } };
+    }
 
     [Fact(DisplayName = "O campo ausente não declara itens")]
     public void Ausente_SemItens() =>
@@ -47,4 +61,70 @@ public sealed class LeituraDosItensDeConferenciaNasBancasTests
             ("/cronograma/fases/0/bancasRequeridas/0/itensDeConferencia/0/texto", DocumentoDaConfiguracaoErrorCodes.AcimaDoLimite),
             ("/cronograma/fases/0/bancasRequeridas/0/itensDeConferencia/1/chave", DocumentoDaConfiguracaoErrorCodes.ChaveRepetida));
     }
+
+    [Fact(DisplayName = "Condições omitidas, vazias e preenchidas conservam os três estados")]
+    public void Condicoes_TresEstados()
+    {
+        ItemDeConferenciaDeclarado geral = Item("geral");
+        ItemDeConferenciaDeclarado nenhum = Item("nenhum") with { Condicoes = [] };
+        ItemDeConferenciaDeclarado alguns = Item("alguns") with { Condicoes = [[Comparacao("DADO", "IGUAL", true)]] };
+        ItemDeConferencia[] itens = Ler([geral, nenhum, alguns]).Cronograma.ConferenciasDasBancas.Da(ChaveLocal.Criar("banca_0").Value).Itens.ToArray();
+        itens.Select(static item => item.CondicoesDeclaradas).Should().Equal(false, true, true);
+        itens.Select(static item => item.Condicoes.Count).Should().Equal(0, 0, 1);
+        itens[1].Predicado!.Clausulas.Should().BeEmpty();
+    }
+
+    [Fact(DisplayName = "Alternativa vazia acumula com recusas de outros itens")]
+    public void AlternativaVazia_AcumulaComChaveEOperador()
+    {
+        IdentificacaoECronogramaLidos lidos = Ler([Item(null) with { Condicoes = [[]] }, Item("outro") with { Condicoes = [[Comparacao("DADO", "INVALIDO", true)]] }]);
+        PartesRecusadas(lidos).Select(static recusa => recusa.Item1).Should().Equal(
+            "/cronograma/fases/0/bancasRequeridas/0/itensDeConferencia/0/chave",
+            "/cronograma/fases/0/bancasRequeridas/0/itensDeConferencia/0/condicoes/0",
+            "/cronograma/fases/0/bancasRequeridas/0/itensDeConferencia/1/condicoes/0/0/operador");
+    }
+
+    [Theory(DisplayName = "Operandos de lista e alternativas preservam a ordem")]
+    [InlineData(0)]
+    [InlineData(1)]
+    [InlineData(3)]
+    public void Lista_ConservaValoresEOrdem(int quantidade)
+    {
+        string[] valores = new[] { "primeiro", "segundo", "terceiro" }[..quantidade];
+        ItemDeConferenciaDeclarado item = Item("item") with { Condicoes = [[Comparacao("PRIMEIRO", "ALGUM_DE", valores), Comparacao("SEGUNDO", "IGUAL", true)], [Comparacao("TERCEIRO", "NENHUM_DE", valores)]] };
+        CondicaoDoItemDaBanca[] condicoes = Ler([item]).Cronograma.ConferenciasDasBancas.Da(ChaveLocal.Criar("banca_0").Value).Itens.Single().Condicoes.ToArray();
+        condicoes.Select(static condicao => condicao.CodigoDoDado).Should().Equal("PRIMEIRO", "SEGUNDO", "TERCEIRO");
+        condicoes[0].Valores.Select(static valor => valor.Texto).Should().Equal(valores);
+        condicoes[2].Valores.Select(static valor => valor.Texto).Should().Equal(valores);
+    }
+
+    [Fact(DisplayName = "Dado desconhecido aponta a condição e acumula com outra recusa")]
+    public void DadoDesconhecido_AcumulaNoCaminhoDoDocumento()
+    {
+        IdentificacaoECronogramaLidos lidos = Ler([Item(null) with { Condicoes = [[Comparacao("INEXISTENTE", "IGUAL", true)]] }]);
+        PartesRecusadas(lidos).Should().Equal(
+            ("/cronograma/fases/0/bancasRequeridas/0/itensDeConferencia/0/chave", DocumentoDaConfiguracaoErrorCodes.ValorInvalido),
+            ("/cronograma/fases/0/bancasRequeridas/0/itensDeConferencia/0/condicoes/0/0/codigoDoDado", PredicadoDnfErrorCodes.DadoDesconhecido));
+    }
+
+    [Fact(DisplayName = "Dados existentes e condições ausentes ou vazias não são recusados")]
+    public void DadosExistentesECondicoesVazias_SemRecusa()
+    {
+        IdentificacaoECronogramaLidos lidos = Ler([Item("ausente"), Item("vazia") with { Condicoes = [] },
+            Item("existente") with { Condicoes = [[Comparacao("DADO", "IGUAL", true)]] }]);
+        PartesRecusadas(lidos).Should().BeEmpty();
+    }
+
+    [Fact(DisplayName = "Dado desconhecido em banca de etapa aponta a posição da condição")]
+    public void DadoDesconhecido_NaEtapa_ApontaOCaminho()
+    {
+        ItemDeConferenciaDeclarado item = Item("item") with { Condicoes = [[Comparacao("INEXISTENTE", "IGUAL", true)]] };
+        BancaNoDocumento banca = EtapasLidasDeTeste.BancaDaEtapa(0, "banca") with { ItensDeConferencia = [item] };
+        EtapasLidas lidas = EtapasLidasDeTeste.Ler(EtapasLidasDeTeste.ComBancas(EtapasLidasDeTeste.Etapa(0, "etapa"), banca));
+        EtapasLidasDeTeste.PartesRecusadas(lidas).Should().ContainSingle().Which.Should().Be(
+            ("/etapas/0/bancas/0/itensDeConferencia/0/condicoes/0/0/codigoDoDado", PredicadoDnfErrorCodes.DadoDesconhecido));
+    }
+
+    private static CondicaoSobreDadoNoDocumento Comparacao(string dado, string operador, object valor) =>
+        new(dado, operador, JsonSerializer.SerializeToElement(valor));
 }

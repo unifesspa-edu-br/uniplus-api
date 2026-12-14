@@ -34,6 +34,6 @@ public sealed class ObrigatoriedadeComDuasCondicoesRecusadasTests
         (Obrigatoriedade? Obrigatoriedade, IReadOnlyList<FieldError> Recusas, PredicadoDnf? Predicado) resultado = CondicoesDoDocumento.Obrigatoriedade(new(tipo, []), "obrigatoriedade", "DadoColetado.ObrigatoriedadeInvalida");
 
         resultado.Recusas.Select(static r => (r.Field, r.Error.Code, r.Error.Message)).Should().Equal(
-            ("obrigatoriedade.quando", "ClausulaDnf.ClausulaVazia", "A condição precisa de ao menos uma alternativa; omita-a para valer sempre."));
+            ("obrigatoriedade.quando", "ClausulaDnf.ClausulaVazia", "Neste campo, a condição precisa de ao menos uma alternativa; omita-a para valer sempre."));
     }
 }

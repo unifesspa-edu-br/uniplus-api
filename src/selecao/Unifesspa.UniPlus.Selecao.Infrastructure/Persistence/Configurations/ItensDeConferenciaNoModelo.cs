@@ -48,6 +48,9 @@ internal static class ItensDeConferenciaNoModelo
             .IsRequired().HasComment("Referência do item dentro da banca, preservada ao editar ou mudar sua ordem.");
         item.Property(i => i.Texto).HasColumnName("texto").HasMaxLength(ItemDeConferencia.TextoMaxLength).IsRequired()
             .HasComment("Descrição do que a banca deve conferir.");
+        item.Property(i => i.CondicoesDeclaradas).IsRequired().HasComment("Indica se o item declara condições de aplicação.");
+        item.Ignore(i => i.Predicado);
+        CondicoesDoItemNoModelo.Configurar(item);
         item.Property(i => i.Posicao).HasColumnName("posicao")
             .HasComment("Ordem do item na lista da banca, começando em 1; não pode se repetir na mesma banca.");
     }

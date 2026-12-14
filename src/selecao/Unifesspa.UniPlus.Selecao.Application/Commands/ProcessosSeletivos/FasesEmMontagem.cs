@@ -80,7 +80,7 @@ internal sealed class FasesEmMontagem
         await _cadastros.ModalidadesDaConvocacao
             .LerAsync(fases.SelectMany(static fase => fase.BancasRequeridas).Select(static banca => banca.ModalidadesDaConvocacao), cancellationToken)
             .ConfigureAwait(false);
-        _bancas = new MontagemDasBancasDaFase(_cadastros, ChavesDasBancasNaEdicao.DasFases(_processo, fases));
+        _bancas = new MontagemDasBancasDaFase(_cadastros, ChavesDasBancasNaEdicao.DasFases(_processo, fases), _processo);
     }
 
     private Result<FasesMontadas> ResultadoDaMontagem() => _recusas.Count > 0

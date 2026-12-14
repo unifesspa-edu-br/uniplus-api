@@ -122,11 +122,11 @@ public sealed class DistribuicaoDosCadastrosNasBancasDeclaradasTests
 
         return new(new CadastrosDasFases(
             Substitute.For<ITipoFaseReader>(), Substitute.For<IResolvedorDaUnidadeResponsavel>(), tipos, Substitute.For<ICategoriaDocumentoReader>(),
-            Substitute.For<IRegraCatalogoReader>(), Substitute.For<IDadoCandidatoReader>(), Substitute.For<IModalidadeReader>()), new ChavesDasBancasDoProcesso());
+            Substitute.For<IRegraCatalogoReader>(), Substitute.For<IDadoCandidatoReader>(), Substitute.For<IModalidadeReader>()), new ChavesDasBancasDoProcesso(), CatalogoDasBancasDeTeste.Processo());
     }
 
     private static DeclaracaoDasBancasDaEtapa Declaracao() => new(new LeituraMemoizada<Guid, TipoBancaView>(
-        (tipoId, _) => Task.FromResult<TipoBancaView?>(tipoId == TipoDocumental.Id ? TipoDocumental : null)), new ModalidadesDaConvocacaoLidas(Substitute.For<IModalidadeReader>()), new ChavesDasBancasDoProcesso());
+        (tipoId, _) => Task.FromResult<TipoBancaView?>(tipoId == TipoDocumental.Id ? TipoDocumental : null)), new ModalidadesDaConvocacaoLidas(Substitute.For<IModalidadeReader>()), new ChavesDasBancasDoProcesso(), CatalogoDasBancasDeTeste.Catalogos(), CatalogoDasBancasDeTeste.Processo());
 
     private static EtapaProcessoInput Entrada(params BancaDaEtapaInput[] bancas) => new(
         "Prova oral", CaraterEtapa.Classificatoria.Codigo(), Guid.CreateVersion7(), 1, 1m, null, Produtos: [], Bancas: bancas, Recursos: []);

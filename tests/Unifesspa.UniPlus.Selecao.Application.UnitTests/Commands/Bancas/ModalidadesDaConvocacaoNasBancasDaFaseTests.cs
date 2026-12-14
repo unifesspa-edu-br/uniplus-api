@@ -38,7 +38,7 @@ public sealed class ModalidadesDaConvocacaoNasBancasDaFaseTests
             Substitute.For<ITipoFaseReader>(), Substitute.For<IResolvedorDaUnidadeResponsavel>(), tipos,
             Substitute.For<ICategoriaDocumentoReader>(), Substitute.For<IRegraCatalogoReader>(), Substitute.For<IDadoCandidatoReader>(), leitor);
 
-        return (new MontagemDasBancasDaFase(cadastros, new ChavesDasBancasDoProcesso()), cadastros, leitor);
+        return (new MontagemDasBancasDaFase(cadastros, new ChavesDasBancasDoProcesso(), CenarioDoCronogramaDeFases.NovoProcessoEmRascunho()), cadastros, leitor);
     }
 
     private static async Task<Result<List<BancaMontada<BancaRequerida>>>> MontarAsync(params BancaRequeridaInput[] bancas)

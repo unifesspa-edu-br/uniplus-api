@@ -28,7 +28,7 @@ public sealed class NomeDaCategoriaNaBancaDaFaseTests
         CadastrosDasFases cadastros = new(cenario.TipoFaseReader, cenario.UnidadeResponsavel, cenario.TipoBancaReader,
             cenario.CategoriaDocumentoReader, cenario.RegraCatalogoReader, cenario.DadoCandidatoReader, Substitute.For<IModalidadeReader>());
 
-        Result<List<BancaMontada<BancaRequerida>>> resultado = await new MontagemDasBancasDaFase(cadastros, new()).MontarAsync(fase, 0, [], CancellationToken.None);
+        Result<List<BancaMontada<BancaRequerida>>> resultado = await new MontagemDasBancasDaFase(cadastros, new(), cenario.Processo).MontarAsync(fase, 0, [], CancellationToken.None);
 
         resultado.IsSuccess.Should().BeTrue();
         resultado.Value!.Single().Banca.CandidatosAtendidos.Should().ContainSingle().Which.Nome.Should().Be("Renda");

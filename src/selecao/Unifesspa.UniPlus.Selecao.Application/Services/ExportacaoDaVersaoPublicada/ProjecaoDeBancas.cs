@@ -65,6 +65,13 @@ internal static class ProjecaoDeBancas
         {
             copia.Remove("itensDeConferencia");
         }
+        else if (copia["itensDeConferencia"] is JsonArray itens)
+        {
+            foreach (JsonObject item in itens.OfType<JsonObject>())
+            {
+                if (item["condicoes"] is null) item.Remove("condicoes");
+            }
+        }
     }
 
     private static JsonArray Valores(JsonArray candidatos, string campo) =>
