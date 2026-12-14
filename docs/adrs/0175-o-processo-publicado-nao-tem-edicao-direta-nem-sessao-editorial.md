@@ -153,3 +153,18 @@ O alcance da retificação segue a Emenda 3. Quando ela incluir bancas, usa o me
 **Consequências.** A coleta da inscrição passa a ser corrigível depois da publicação, sem perder o que já foi enviado. Para o formulário de inscrição, a proteção do dado coletado, no item 5, deixa de proibir a retirada e passa a proibir só a mudança de lugar e a saída de dado do conjunto básico. A configuração resultante é conferida em memória, com a mesma preparação na análise e no envio da retificação. Nenhuma mudança de modelo é necessária.
 
 **Referências.** [api#2233](https://github.com/unifesspa-edu-br/uniplus-api/issues/2233) · UNI-REQ-0212, UNI-REQ-0144, UNI-REQ-0084, UNI-REQ-0580 · ADR-0171, Emenda 7 · ADR-0174 · ADR-0175, Emenda 3.
+
+## Emenda 7 (2026-12-13) — alteração de fase futura e de suas bancas e publicações
+
+**Contexto.** A unidade pode precisar ajustar uma fase já publicada antes de seu início, inclusive a composição de uma banca existente e a autoridade de suas publicações. As Emendas 3 a 6 estabelecem o envio único, as proteções e a preservação das identidades, mas não explicitam todas essas alterações.
+
+**Decisão.** Sobre a versão publicada vigente, a retificação de uma fase que ainda não começou aceita, no mesmo documento integral:
+
+- antecipar ou adiar as datas de início e de fim da fase, respeitadas as demais condições de prazo e de início aplicáveis;
+- mudar a composição e o modo de decidir de uma banca mantida, preservando sua chave, seu identificador e sua posição;
+- retirar uma banca que não tenha designação, atribuição, ato ou outro vínculo operacional que impeça a retirada; a existência de vínculo impeditivo causa a recusa;
+- incluir assinantes e indicar a banca publicadora em itens previstos ainda sem execução.
+
+As demais partes mantidas conservam suas chaves, identificadores e posições. A configuração resultante, inclusive as referências e a competência da banca indicada, é conferida em conjunto. Permanecem as proteções de fases concluídas e partes em execução, as regras para chamadas que já fixaram uma versão e as demais condições das Emendas 3 a 6. A inclusão de banca em fase ou etapa existente continua regida pela Emenda 5.
+
+**Consequências.** A retificação permite ajustar o trabalho futuro sem substituir a identidade da banca mantida nem apagar vínculos operacionais. A situação da fase e os vínculos são conferidos sobre a versão vigente sob a trava do processo, com a verificação de `If-Match` e a gravação conjunta previstas na Emenda 3. A prova cobre antecipação e adiamento, mudança da banca com identidade preservada, retirada aceita e recusada por vínculo impeditivo e inclusão de assinantes e publicadora em itens sem execução.
