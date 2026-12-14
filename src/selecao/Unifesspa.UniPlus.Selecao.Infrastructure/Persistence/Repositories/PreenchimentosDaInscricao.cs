@@ -51,7 +51,7 @@ internal static class PreenchimentosDaInscricao
         UpdatedAt = agora,
     };
 
-    public static void Atualizar(Inscricao inscricao, IEnumerable<PreenchimentoDoFormularioRecord> preenchimentos, DateTimeOffset agora, IReadOnlyCollection<string> formulariosDaInscricao)
+    public static void Atualizar(Inscricao inscricao, IEnumerable<PreenchimentoDoFormularioRecord> preenchimentos, DateTimeOffset agora, DateTimeOffset instante, IReadOnlyCollection<string> formulariosDaInscricao)
     {
         foreach (PreenchimentoDoFormularioRecord preenchimento in preenchimentos)
         {
@@ -59,12 +59,12 @@ internal static class PreenchimentosDaInscricao
             bool enviar = inscricao.Estado.Situacao == SituacaoInscricao.Enviada && formulariosDaInscricao.Contains(preenchimento.FormularioCodigo!);
             if (fase is not null || enviar)
             {
-                Atualizar(preenchimento, inscricao, fase ?? preenchimento.FaseChave, agora, enviar);
+                Atualizar(preenchimento, inscricao, fase ?? preenchimento.FaseChave, agora, instante, enviar);
             }
         }
     }
 
-    private static void Atualizar(PreenchimentoDoFormularioRecord preenchimento, Inscricao inscricao, string fase, DateTimeOffset agora, bool enviar)
+    private static void Atualizar(PreenchimentoDoFormularioRecord preenchimento, Inscricao inscricao, string fase, DateTimeOffset agora, DateTimeOffset instante, bool enviar)
     {
         if (preenchimento.Situacao != SituacaoDoPreenchimento.Rascunho)
         {
@@ -77,7 +77,7 @@ internal static class PreenchimentosDaInscricao
         if (enviar)
         {
             preenchimento.Situacao = SituacaoDoPreenchimento.Enviado;
-            preenchimento.EnviadoEm = agora;
+            preenchimento.EnviadoEm = instante;
             preenchimento.EnviadoPor = inscricao.Titular.ContaId;
         }
     }
