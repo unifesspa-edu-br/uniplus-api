@@ -22,7 +22,7 @@ internal static class ApoioDosVinculosDePreAnalise
     /// <summary>A etapa que o processo precisa para compor a nota, depois das que o teste declara, sem alterar a posição delas.</summary>
     private static EtapaProcesso EtapaQueComponeANota => Etapa("base_da_nota", CaraterEtapa.Classificatoria, 99);
 
-    internal static EtapaProcesso Etapa(string chave, CaraterEtapa carater, int ordem, VinculosDaPreAnalise? vinculos = null)
+    internal static EtapaProcesso Etapa(string chave, CaraterEtapa carater, int ordem, VinculosDaPreAnalise? vinculos = null, string? faseCodigo = "RESULTADO_FINAL")
     {
         bool conferencia = carater == CaraterEtapa.Conferencia;
         TipoEtapaSnapshot tipo = TipoEtapaSnapshot.CriarComCaracteristicas(
@@ -33,7 +33,7 @@ internal static class ApoioDosVinculosDePreAnalise
 
         return EtapaProcesso.Criar(
             ChaveLocal.Criar(chave).Value,
-            new IdentificacaoDaEtapa($"Etapa {chave}", carater, tipo, ordem, "RESULTADO_FINAL", vinculos),
+            new IdentificacaoDaEtapa($"Etapa {chave}", carater, tipo, ordem, faseCodigo, vinculos),
             avaliacao).Value!;
     }
 

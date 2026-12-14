@@ -13,7 +13,7 @@ using static Unifesspa.UniPlus.Selecao.Application.UnitTests.Commands.Publicacao
 public sealed class PreAnaliseComInclusaoNaRetificacaoTests
 {
     private const string Base = """{"cronograma":{"fases":[{"chave":"fase","inicio":"2026-01-01T00:00:00Z","fim":"2026-01-31T00:00:00Z"}]},"etapas":[{"chave":"etapa"}]}""";
-    private const string Enviado = """{"cronograma":{"fases":[{"chave":"fase","inicio":"2026-01-01T00:00:00Z","fim":"2026-01-31T00:00:00Z"},{"chave":"nova","tipoFaseCodigo":"NOVA","unidadeResponsavelCodigo":"CEPS","inicio":"2027-01-01T00:00:00Z","fim":"2027-01-10T00:00:00Z","etapaDePreAnaliseChave":"conferir"}]},"etapas":[{"chave":"etapa"},{"chave":"conferir","nome":"Conferência","tipoEtapaCodigo":"CONFERENCIA","faseChave":"nova","carater":"CONFERENCIA"}]}""";
+    private const string Enviado = """{"cronograma":{"fases":[{"chave":"fase","inicio":"2026-01-01T00:00:00Z","fim":"2026-01-31T00:00:00Z"},{"chave":"nova","tipoFaseCodigo":"NOVA","unidadeResponsavelCodigo":"CEPS","inicio":"2027-01-01T00:00:00Z","fim":"2027-01-10T00:00:00Z","etapaDePreAnaliseChave":"conferir"}]},"etapas":[{"chave":"etapa"},{"chave":"conferir","nome":"Conferência","tipoEtapaCodigo":"CONFERENCIA","faseChave":"nova","carater":"CONFERENCIA","faseProdutoraChave":"fase"}]}""";
 
     [Theory]
     [InlineData(false)]
