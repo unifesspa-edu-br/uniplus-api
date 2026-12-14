@@ -1,6 +1,7 @@
 namespace Unifesspa.UniPlus.Configuracao.Application.Commands.ProtecaoDoCatalogo;
 
 using Unifesspa.UniPlus.Application.Abstractions.Authentication;
+using Unifesspa.UniPlus.Application.Abstractions.Email;
 using Unifesspa.UniPlus.Authorization.Abstractions;
 using Unifesspa.UniPlus.Configuracao.Application.Abstractions;
 using Unifesspa.UniPlus.Configuracao.Application.DTOs;
@@ -13,15 +14,19 @@ using Unifesspa.UniPlus.Kernel.Results;
 /// </summary>
 public static class SolicitarAprovacaoDaProtecaoCommandHandler
 {
-    public static Task<(Result<SolicitacaoDaProtecaoDto> Resposta, IEnumerable<object> Mensagens)> Handle(
+    public static async Task<(Result<SolicitacaoDaProtecaoDto> Resposta, IEnumerable<object> Mensagens)> Handle(
         SolicitarAprovacaoDaProtecaoCommand command,
         SolicitacaoDaProtecaoDoCatalogo solicitacao,
         IVerificadorDeAcesso verificador,
         IUserContext userContext,
+        IRegistroDePedidosDeEmail registro,
         CancellationToken cancellationToken)
     {
+        ArgumentNullException.ThrowIfNull(registro);
         ArgumentNullException.ThrowIfNull(solicitacao);
 
-        return solicitacao.SolicitarAsync(command, verificador, AtorDoToken.De(userContext), cancellationToken);
+        (Result<SolicitacaoDaProtecaoDto> resposta, IEnumerable<object> mensagens) =
+            await solicitacao.SolicitarAsync(command, verificador, AtorDoToken.De(userContext), cancellationToken).ConfigureAwait(false);
+        return (resposta, await registro.ConverterAsync(mensagens, cancellationToken).ConfigureAwait(false));
     }
 }

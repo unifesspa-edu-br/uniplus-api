@@ -11,6 +11,7 @@ using Unifesspa.UniPlus.Authorization.Contracts;
 using Unifesspa.UniPlus.Configuracao.Application.Commands.ProtecaoDoCatalogo;
 using Unifesspa.UniPlus.Configuracao.Application.DTOs;
 using Unifesspa.UniPlus.Configuracao.Application.Permissoes;
+using Unifesspa.UniPlus.Configuracao.Application.UnitTests.TestSupport;
 using Unifesspa.UniPlus.Configuracao.Domain.Entities;
 using Unifesspa.UniPlus.Configuracao.Domain.Enums;
 using Unifesspa.UniPlus.Configuracao.Domain.Errors;
@@ -29,6 +30,7 @@ public sealed class SolicitarAprovacaoDaProtecaoCommandHandlerTests
     private readonly IDadoCandidatoRepository _dados = Substitute.For<IDadoCandidatoRepository>();
     private readonly IAtoDaProtecaoDoCatalogoRepository _atos = Substitute.For<IAtoDaProtecaoDoCatalogoRepository>();
     private readonly IUnitOfWork _unitOfWork = Substitute.For<IUnitOfWork>();
+    private readonly RegistroDeEmailsDeTeste _registro = new();
     private readonly List<AtoDaProtecaoDoCatalogo> _registrados = [];
 
     public SolicitarAprovacaoDaProtecaoCommandHandlerTests() =>
@@ -62,7 +64,8 @@ public sealed class SolicitarAprovacaoDaProtecaoCommandHandlerTests
 
         resposta.Value.Should().Be(new SolicitacaoDaProtecaoDto(2, 1));
         DevemEstarSolicitadas(laudo.Aprovacao, comprovante.Aprovacao, dado.Aprovacao);
-        mensagens.Should().AllBeOfType<EnviarEmail>().Which.Select(m => m.Destinatario).Should().BeEquivalentTo(Caroline, "leandro.viana@unifesspa.edu.br");
+        mensagens.Should().AllBeOfType<EntregarEmail>().And.HaveCount(2);
+        _registro.Emails.Select(m => m.Destinatario).Should().BeEquivalentTo(Caroline, "leandro.viana@unifesspa.edu.br");
         await _unitOfWork.Received(1).SalvarAlteracoesAsync(Arg.Any<CancellationToken>());
     }
 
@@ -78,7 +81,9 @@ public sealed class SolicitarAprovacaoDaProtecaoCommandHandlerTests
 
         (_, IEnumerable<object> mensagens) = await EnviarAsync(VerificadorCom(PermissaoConfiguracao.TiposDocumentoManter), new[] { Caroline }, Tipo(laudo));
 
-        EnviarEmail email = mensagens.Should().ContainSingle().Which.Should().BeOfType<EnviarEmail>().Subject;
+        EntregarEmail entrega = mensagens.Should().ContainSingle().Which.Should().BeOfType<EntregarEmail>().Subject;
+        EnviarEmail email = _registro.Emails.Should().ContainSingle().Subject;
+        entrega.Should().Be(new EntregarEmail(email.MensagemId, email.Finalidade));
         email.CorpoTexto.Should().Contain("1 tipo de documento").And.NotContain(Isabella).And.NotContain("Laudo");
         email.Finalidade.Should().Be("catalogo.protecao.solicitacao");
     }
@@ -352,6 +357,7 @@ public sealed class SolicitarAprovacaoDaProtecaoCommandHandlerTests
             new SolicitacaoDaProtecaoDoCatalogo(_tipos, _dados, _atos, _unitOfWork, titulares, Relogio()),
             verificador,
             UsuarioIsabella(),
+            _registro,
             CancellationToken.None);
     }
 }
