@@ -147,7 +147,12 @@ public sealed class ConferenciaDasCondicoesDosItensDasBancasTests
         FormularioDeclarado posterior = ColetaDeTeste.Obrigatorio("POSTERIOR", configuracao.Cronograma.CronogramaFases[^1]);
         ConhecimentoDosDados conhecimento = new([ColetaDeTeste.Coleta(posterior, "dado")], CatalogoDosDadosCitados.Vazio, configuracao.Cronograma.CronogramaFases);
         IReadOnlyList<FieldError> recusas = ConferenciaDasCondicoesDosItensDasBancas.Conferir(configuracao, conhecimento, new HashSet<string> { "dado" });
-        if (!vinculada) { recusas.Should().BeEmpty(); return; }
+        if (!vinculada)
+        {
+            recusas.Should().BeEmpty();
+            return;
+        }
+
         FieldError recusa = recusas.Should().ContainSingle().Which;
         recusa.Field.Should().Be("etapas[0].bancas[0].itensDeConferencia[0].condicoes[0][0].codigoDoDado");
         recusa.Error.Code.Should().Be(ProcessoSeletivoErrorCodes.DadoConhecidoEmFasePosterior);
@@ -180,7 +185,12 @@ public sealed class ConferenciaDasCondicoesDosItensDasBancasTests
         { DependenciasDosDerivados = new Dictionary<string, IReadOnlyCollection<string>> { ["dado"] = ["dependencia"] } } : CatalogoDosDadosCitados.Vazio;
         ConhecimentoDosDados conhecimento = new([ColetaDeTeste.Coleta(declarado, derivado ? "dependencia" : "dado", "outro")], catalogo, configuracao.Cronograma.CronogramaFases);
         IReadOnlyList<FieldError> recusas = ConferenciaDasCondicoesDosItensDasBancas.Conferir(configuracao, conhecimento, new HashSet<string> { "dado", "outro" });
-        if (!recusada) { recusas.Should().BeEmpty(); return; }
+        if (!recusada)
+        {
+            recusas.Should().BeEmpty();
+            return;
+        }
+
         ConferirRecusaDaEtapa(recusas);
     }
 
@@ -239,7 +249,12 @@ public sealed class ConferenciaDasCondicoesDosItensDasBancasTests
         (ConfiguracaoDeclarada configuracao, FormularioDeclarado formulario) = CenarioDaPreAnalise(preAnalise, outro, faseProdutora, ordem);
         ConhecimentoDosDados conhecimento = new([ColetaDeTeste.Coleta(formulario, "dado")], CatalogoDosDadosCitados.Vazio, configuracao.Cronograma.CronogramaFases);
         IReadOnlyList<FieldError> recusas = ConferenciaDasCondicoesDosItensDasBancas.Conferir(configuracao, conhecimento, new HashSet<string> { "dado" });
-        if (!recusa) { recusas.Should().BeEmpty(); return; }
+        if (!recusa)
+        {
+            recusas.Should().BeEmpty();
+            return;
+        }
+
         recusas.Select(static erro => (erro.Field, erro.Error.Code)).Should().Equal(
             ("etapas[0].bancas[0].itensDeConferencia[0].condicoes[0][0].codigoDoDado", DocumentoExigidoErrorCodes.DadoDeFormularioNaoAlcancado));
     }

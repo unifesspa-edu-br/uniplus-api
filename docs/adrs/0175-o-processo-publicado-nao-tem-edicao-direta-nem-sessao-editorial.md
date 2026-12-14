@@ -162,6 +162,7 @@ O alcance da retificação segue a Emenda 3. Quando ela incluir bancas, usa o me
 **Decisão.** Sobre a versão publicada vigente, a retificação de uma fase que ainda não começou aceita, no mesmo documento integral:
 
 - antecipar ou adiar as datas de início e de fim da fase, respeitadas as demais condições de prazo e de início aplicáveis;
+- indicar, trocar ou retirar a etapa de conferência que serve à análise da fase (`etapaDePreAnaliseChave`);
 - mudar a composição e o modo de decidir de uma banca mantida, preservando sua chave, seu identificador e sua posição;
 - mudar a lista de conferência de uma banca mantida, inclusive trocá-la por uma nova cópia do cadastro de listas de conferência (ADR-0172, emenda de 14/12/2026), preservando a chave, o identificador e a posição da banca;
 - retirar uma banca que não tenha designação, atribuição, ato ou outro vínculo operacional que impeça a retirada; a existência de vínculo impeditivo causa a recusa;
@@ -169,4 +170,4 @@ O alcance da retificação segue a Emenda 3. Quando ela incluir bancas, usa o me
 
 As demais partes mantidas conservam suas chaves, identificadores e posições. A configuração resultante, inclusive as referências e a competência da banca indicada, é conferida em conjunto. Permanecem as proteções de fases concluídas e partes em execução, as regras para chamadas que já fixaram uma versão e as demais condições das Emendas 3 a 6. A inclusão de banca em fase ou etapa existente continua regida pela Emenda 5.
 
-**Consequências.** A retificação permite ajustar o trabalho futuro sem substituir a identidade da banca mantida nem apagar vínculos operacionais. A situação da fase e os vínculos são conferidos sobre a versão vigente sob a trava do processo, com a verificação de `If-Match` e a gravação conjunta previstas na Emenda 3. A prova cobre antecipação e adiamento, mudança da banca com identidade preservada, retirada aceita e recusada por vínculo impeditivo e inclusão de assinantes e publicadora em itens sem execução.
+**Consequências.** Mudar essa indicação numa fase que já começou é recusado com `fase_em_andamento_alterada`, e numa fase concluída com `fase_concluida_alterada`. A retificação permite ajustar o trabalho futuro sem substituir a identidade da banca mantida nem apagar vínculos operacionais. A situação da fase e os vínculos são conferidos sobre a versão vigente sob a trava do processo, com a verificação de `If-Match` e a gravação conjunta previstas na Emenda 3. A prova cobre antecipação e adiamento, mudança da banca com identidade preservada, retirada aceita e recusada por vínculo impeditivo e inclusão de assinantes e publicadora em itens sem execução.

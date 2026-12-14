@@ -18,7 +18,7 @@ internal static class ConferenciaDaPreAnaliseNaRetificacao
         AndamentoDaFase situacao = andamento.Da(anterior);
         if (situacao == AndamentoDaFase.PorComecar) return [];
         string codigo = situacao == AndamentoDaFase.Concluida
-            ? RetificacaoErrorCodes.FaseConcluidaAlterada : RetificacaoErrorCodes.AlteracaoAindaNaoAceita;
+            ? RetificacaoErrorCodes.FaseConcluidaAlterada : RetificacaoErrorCodes.FaseEmAndamentoAlterada;
         return [new FieldError($"fases[{posicao}].etapaDePreAnaliseChave", new DomainError(codigo,
             $"A fase {anterior.Citacao} já começou, e sua etapa de pré-análise não muda."))];
     }

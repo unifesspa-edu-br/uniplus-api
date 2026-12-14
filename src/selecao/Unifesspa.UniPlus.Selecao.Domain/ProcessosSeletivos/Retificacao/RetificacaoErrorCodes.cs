@@ -5,6 +5,9 @@ public static class RetificacaoErrorCodes
 {
     public const string PrazoVencidoAindaEmEncerramento = "Retificacao.PrazoVencidoAindaEmEncerramento";
 
+    /// <summary>Uma configuração de fase em andamento que não pode mudar foi alterada.</summary>
+    public const string FaseEmAndamentoAlterada = "Retificacao.FaseEmAndamentoAlterada";
+
     /// <summary>A fase concluída mudou: o que ela declara fica integral.</summary>
     public const string FaseConcluidaAlterada = "Retificacao.FaseConcluidaAlterada";
 
