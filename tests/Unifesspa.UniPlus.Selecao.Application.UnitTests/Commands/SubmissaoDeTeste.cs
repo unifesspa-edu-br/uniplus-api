@@ -52,6 +52,6 @@ internal sealed class SubmissaoDeTeste(
                 new VersaoDaInscricaoResolver(processos, codecs), new ContextoDaVersaoFixadaResolver(processos, codecs), Relogio),
             new ConferenciaDoEnvioDaInscricao(new ConferenciaDoEnderecoDaInscricao(Geo), new ConferenciaDosMunicipiosDaInscricao(Geo), enviados, fuso, usuario),
             new RegistroDoEnvioDaInscricao(inscricoes, SubmeterDeTeste.ComprovantesDe(inscricoes), Numeros,
-                Envios, Conclusoes));
+                new ApuracaoDaConclusaoNoEnvio(Envios, Conclusoes)));
     }
 }

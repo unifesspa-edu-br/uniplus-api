@@ -10,6 +10,7 @@ using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Application.DTOs.Administrativos;
 using Unifesspa.UniPlus.Selecao.Application.Permissoes;
 using Unifesspa.UniPlus.Selecao.Application.UnitTests.TestSupport;
+using Unifesspa.UniPlus.Selecao.Application.UnitTests.Commands;
 
 using static Unifesspa.UniPlus.Selecao.Application.UnitTests.TestSupport.ConsultaAdministrativaDeTeste;
 
@@ -32,7 +33,7 @@ public sealed class ObterInscricaoAdministrativaEnviosTests
     {
         InscricaoAdministrativaDeTeste cenario = DeFernanda();
         InscricaoAdministrativaDeTeste.Mundo mundo = cenario.Montar();
-        EnvioDeFormulario envio = new("DADOS", "INSCRICAO", Guid.CreateVersion7(), DateTimeOffset.UtcNow);
+        EnvioDeFormulario envio = new("DADOS", "INSCRICAO", Guid.CreateVersion7(), DivulgacaoDeTeste.Relogio.GetUtcNow());
         mundo.Envios.PorInscricaoAsync(cenario.ProcessoId, cenario.InscricaoId, Arg.Any<CancellationToken>()).Returns(new[] { envio });
         DecisoesDeAcessoDeTeste pessoa = new("operador", PermissaoSelecao.InscricoesConsultar, PermissaoSelecao.DadosPessoaisConsultar);
         InscricaoAdministrativaDto dto = (await Executar(mundo, pessoa, cenario.ProcessoId, cenario.InscricaoId)).Value!;

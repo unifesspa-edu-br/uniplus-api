@@ -6,14 +6,22 @@ using Domain.Entities;
 using Domain.Interfaces;
 using Domain.ValueObjects;
 
+using DTOs;
+
+using Services;
+
 public sealed class VisaoDaInscricaoDoCandidato(ICorrecaoPendenteRepository repositorio, DocumentosEnviadosDaInscricao documentos, IEnviosDeFormulario envios)
 {
     public DocumentosEnviadosDaInscricao Documentos => documentos;
 
-    public Task<IReadOnlyList<EnvioDeFormulario>> EnviosAsync(Inscricao inscricao, CancellationToken cancellationToken)
+    public async Task<InscricaoDto> MontarRespostaAsync(
+        Inscricao inscricao, ContextoDaVersaoFixada contexto, AvaliacaoDaInscricaoDto avaliacao, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(inscricao);
-        return envios.PorInscricaoAsync(inscricao.ProcessoSeletivoId, inscricao.Id, cancellationToken);
+        ArgumentNullException.ThrowIfNull(contexto);
+        IReadOnlyList<EnvioDeFormulario> enviados = await envios.PorInscricaoAsync(inscricao.ProcessoSeletivoId, inscricao.Id, cancellationToken).ConfigureAwait(false);
+        EscolhasDeCursoDaInscricaoDto escolhas = InscricaoDto.EscolhasDe(inscricao, contexto.Admitidas.OpcoesDeCurso, contexto.OfertasDeCurso);
+        return InscricaoDto.De(inscricao, avaliacao, escolhas, enviados);
     }
 
     public async Task<(Inscricao Inscricao, CorrecoesDaInscricao? Correcoes)> ObterAsync(Inscricao inscricao, CancellationToken cancellationToken)
