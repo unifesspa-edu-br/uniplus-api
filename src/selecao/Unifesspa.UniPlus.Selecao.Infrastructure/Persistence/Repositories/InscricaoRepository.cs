@@ -160,7 +160,7 @@ public sealed class InscricaoRepository : IInscricaoRepository
         LinhasDaInscricao desejadas = await _traducao.LinhasAsync(entity, preenchimentos, cancellationToken).ConfigureAwait(false);
         byte[] cpfIndice = await ComputarIndiceAsync(entity.Titular.Cpf, cancellationToken).ConfigureAwait(false);
         TraducaoDaInscricao.PreencherRegistro(record, entity, cpfIndice);
-        PreenchimentosDaInscricao.Atualizar(entity, preenchimentos, agora, []);
+        PreenchimentosDaInscricao.Atualizar(entity, preenchimentos, agora, agora, []);
         _dbContext.Inscricoes.Add(record);
         _dbContext.PreenchimentosDoFormulario.AddRange(preenchimentos);
         _sincronizacao.Sincronizar(LinhasDaInscricao.Vazias, desejadas);
@@ -179,7 +179,7 @@ public sealed class InscricaoRepository : IInscricaoRepository
         List<PreenchimentoDoFormularioRecord> preenchimentos = PreenchimentosDaInscricao.Preparar(entity, atuais.Preenchimentos, agora);
         LinhasDaInscricao desejadas = await _traducao.LinhasAsync(entity, preenchimentos, cancellationToken).ConfigureAwait(false);
         byte[] cpfIndice = await ComputarIndiceAsync(entity.Titular.Cpf, cancellationToken).ConfigureAwait(false);
-        PreenchimentosDaInscricao.Atualizar(entity, preenchimentos, instante, formulariosDaInscricao);
+        PreenchimentosDaInscricao.Atualizar(entity, preenchimentos, agora, instante, formulariosDaInscricao);
         _dbContext.PreenchimentosDoFormulario.AddRange(preenchimentos.Except(atuais.Preenchimentos));
         await _sincronizacao.SincronizarAsync(atuais, desejadas, agora, cancellationToken).ConfigureAwait(false);
         TraducaoDaInscricao.PreencherRegistro(record, entity, cpfIndice);
