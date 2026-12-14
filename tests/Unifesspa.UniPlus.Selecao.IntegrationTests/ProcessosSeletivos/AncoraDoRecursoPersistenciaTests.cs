@@ -286,7 +286,12 @@ public sealed class AncoraDoRecursoPersistenciaTests : IClassFixture<ProcessoSel
     }
 
     private static async Task<ProcessoSeletivo> CarregarAsync(UniPlusDbContext db, Guid processoId) =>
-        await db.ProcessosSeletivos
+        await ComCronogramaEConfiguracoes(ComBancasEFormularios(db.ProcessosSeletivos))
+            .AsSplitQuery()
+            .FirstAsync(p => p.Id == processoId);
+
+    private static IQueryable<ProcessoSeletivo> ComBancasEFormularios(IQueryable<ProcessoSeletivo> consulta) =>
+        consulta
             .Include(p => p.IdentidadesDasBancas).ThenInclude(b => b.ModalidadesDaConvocacao)
             .Include(p => p.IdentidadesDasBancas).ThenInclude(b => b.ItensDeConferencia)
             .Include(p => p.Etapas)
@@ -294,14 +299,15 @@ public sealed class AncoraDoRecursoPersistenciaTests : IClassFixture<ProcessoSel
             .Include(p => p.Classificacao)
             .Include(p => p.Formularios).ThenInclude(f => f.Paginas)
             .Include(p => p.Campos).ThenInclude(f => f.Precondicoes)
-            .Include(p => p.AtendimentoEspecializado)
+            .Include(p => p.AtendimentoEspecializado);
+
+    private static IQueryable<ProcessoSeletivo> ComCronogramaEConfiguracoes(IQueryable<ProcessoSeletivo> consulta) =>
+        consulta
             .Include(p => p.CronogramaFases).ThenInclude(f => f.Produtos)
             .Include(p => p.CronogramaFases).ThenInclude(f => f.RegraRecurso)
             .Include(p => p.CronogramaFases).ThenInclude(f => f.BancasRequeridas).ThenInclude(b => b.CandidatosAtendidos)
             .Include(p => p.ConfiguracaoTaxaInscricao)
-            .Include(p => p.CriteriosDesempate)
-            .AsSplitQuery()
-            .FirstAsync(p => p.Id == processoId);
+            .Include(p => p.CriteriosDesempate);
 
     private static ReferenciaRegra Regra(string codigo, char semente) =>
         ReferenciaRegra.De(codigo, "v1", new string(semente, 64));
