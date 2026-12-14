@@ -152,8 +152,7 @@ public sealed class LoteDeNotasDoEnemRepository : ILoteDeNotasDoEnemRepository
             .Where(l => l.ProcessoSeletivoId == processoSeletivoId
                 && l.EtapaProcessoId == etapaProcessoId
                 && l.EdicaoCodigo == edicaoCodigo)
-            .OrderByDescending(l => l.ImportadoEm)
-            .ThenByDescending(l => EF.Property<long>(l, LoteDeNotasDoEnemConfiguration.OrdemDeRegistro));
+            .OrderByDescending(l => EF.Property<long>(l, LoteDeNotasDoEnemConfiguration.OrdemDeRegistro));
 
     private sealed record InscricaoDoLote(
         Guid Id, string? NumeroInscricao, Guid VersaoFormularioId, Guid? OfertaCursoId, Guid? OfertaCursoSegundaOpcaoId)

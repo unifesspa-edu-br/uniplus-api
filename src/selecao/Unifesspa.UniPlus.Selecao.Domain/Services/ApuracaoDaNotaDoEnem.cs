@@ -25,6 +25,17 @@ public static class ApuracaoDaNotaDoEnem
         ArgumentNullException.ThrowIfNull(areas);
         ArgumentNullException.ThrowIfNull(pesosDoGrupo);
 
+        (decimal somaDosPesos, decimal somaPonderada) = SomarNotasEPesos(areas, pesosDoGrupo);
+        if (somaDosPesos <= 0m)
+        {
+            throw new InvalidOperationException("Os pesos do grupo de área somam zero: o quadro de pesos não pode chegar à apuração assim.");
+        }
+        return somaPonderada / somaDosPesos;
+    }
+
+    private static (decimal Pesos, decimal Ponderada) SomarNotasEPesos(
+        IReadOnlyList<ResultadoDaAreaNoRetorno> areas, IReadOnlyList<PesoDaArea> pesosDoGrupo)
+    {
         decimal somaDosPesos = 0m;
         decimal somaPonderada = 0m;
         foreach (string area in AreaDoEnem.Todas)
@@ -35,17 +46,10 @@ public static class ApuracaoDaNotaDoEnem
             {
                 throw new InvalidOperationException($"A apuração exige o peso e a nota das cinco áreas do ENEM; falta a área {area}.");
             }
-
             somaDosPesos += peso.Peso;
             somaPonderada += lancamento.Nota * peso.Peso;
         }
-
-        if (somaDosPesos <= 0m)
-        {
-            throw new InvalidOperationException("Os pesos do grupo de área somam zero: o quadro de pesos não pode chegar à apuração assim.");
-        }
-
-        return somaPonderada / somaDosPesos;
+        return (somaDosPesos, somaPonderada);
     }
 
     /// <summary>
@@ -73,7 +77,18 @@ public static class ApuracaoDaNotaDoEnem
 
         List<AvaliacaoApurada> avaliacoes = [];
 
-        foreach (InscritoComNota inscrito in cruzamento.ComNota)
+        AdicionarComNota(avaliacoes, cruzamento.ComNota, ofertasPorInscricao, grupoPorOferta, quadro);
+        AdicionarSemNota(avaliacoes, [.. cruzamento.Conflitos.Select(static c => c.InscricaoId)], SituacaoDaAvaliacao.EmConflito, ofertasPorInscricao, grupoPorOferta);
+        return avaliacoes;
+    }
+
+    private static void AdicionarComNota(
+        List<AvaliacaoApurada> avaliacoes, IReadOnlyList<InscritoComNota> inscritos,
+        Dictionary<Guid, IReadOnlyList<Guid>> ofertasPorInscricao,
+        IReadOnlyDictionary<Guid, string> grupoPorOferta,
+        IReadOnlyDictionary<string, IReadOnlyList<PesoDaArea>> quadro)
+    {
+        foreach (InscritoComNota inscrito in inscritos)
         {
             foreach (Guid oferta in OfertasDe(ofertasPorInscricao, inscrito.InscricaoId))
             {
@@ -82,10 +97,6 @@ public static class ApuracaoDaNotaDoEnem
                 avaliacoes.Add(new AvaliacaoApurada(inscrito.InscricaoId, oferta, grupo, SituacaoDaAvaliacao.Apurada, nota));
             }
         }
-
-        AdicionarSemNota(avaliacoes, [.. cruzamento.Conflitos.Select(static c => c.InscricaoId)], SituacaoDaAvaliacao.EmConflito, ofertasPorInscricao, grupoPorOferta);
-
-        return avaliacoes;
     }
 
     private static void AdicionarSemNota(

@@ -20,23 +20,25 @@ public sealed class LoteDeNotasDoEnemDtoTests
             new string('b', 64), "conta-admin", DateTimeOffset.UtcNow, 0, Guid.CreateVersion7(),
             new ResultadoDoCruzamento([], [], []), [], "Operador de Teste");
 
+    private static DetalheDoLoteDeNotas DetalheDosAusentes(Guid parcial, Guid total) => new(
+        new Dictionary<Guid, InscritoDoLote>
+        {
+            [parcial] = new("UNI-0002", "Pessoa Parcial", "***.111.222-**", Guid.CreateVersion7(), null, null),
+            [total] = new("UNI-0001", "Pessoa Total", "***.333.444-**", Guid.CreateVersion7(), null, null),
+        },
+        new Dictionary<Guid, IReadOnlyList<string>>
+        {
+            [parcial] = [AreaDoEnem.Matematica],
+            [total] = AreaDoEnem.Todas,
+        },
+        new Dictionary<Guid, IReadOnlyList<OfertaEscolhidaDto>>());
+
     [Fact(DisplayName = "ausente parcial traz só a área em que faltou e ausente total traz as cinco, em ordem de inscrição")]
     public void De_Ausentes_TrazAsAreasDeCadaUm()
     {
         Guid parcial = Guid.CreateVersion7();
         Guid total = Guid.CreateVersion7();
-        DetalheDoLoteDeNotas detalhe = new(
-            new Dictionary<Guid, InscritoDoLote>
-            {
-                [parcial] = new("UNI-0002", "Pessoa Parcial", "***.111.222-**", Guid.CreateVersion7(), null, null),
-                [total] = new("UNI-0001", "Pessoa Total", "***.333.444-**", Guid.CreateVersion7(), null, null),
-            },
-            new Dictionary<Guid, IReadOnlyList<string>>
-            {
-                [parcial] = [AreaDoEnem.Matematica],
-                [total] = AreaDoEnem.Todas,
-            },
-            new Dictionary<Guid, IReadOnlyList<OfertaEscolhidaDto>>());
+        DetalheDoLoteDeNotas detalhe = DetalheDosAusentes(parcial, total);
 
         LoteDeNotasDoEnemDto dto = LoteDeNotasDoEnemDto.De(LoteVazio(), vigente: true, detalhe, totalDeInscritosAusentes: 2);
 

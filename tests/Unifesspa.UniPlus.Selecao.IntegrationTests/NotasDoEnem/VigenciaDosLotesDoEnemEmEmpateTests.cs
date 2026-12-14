@@ -54,7 +54,22 @@ public sealed class VigenciaDosLotesDoEnemEmEmpateTests : IClassFixture<Inscrica
         avaliacoes.Should().ContainSingle().Which.LoteId.Should().Be(cenario.RegistradoDepois.Id);
     }
 
-    private async Task<Cenario> RegistrarEmEmpateAsync()
+    [Fact(DisplayName = "O último lote gravado prevalece mesmo com data de importação anterior")]
+    public async Task DataAnteriorNoUltimoLote_VigenciaSegueOrdemDeGravacao()
+    {
+        Cenario cenario = await RegistrarEmEmpateAsync(dataAnteriorNoUltimo: true);
+        await using UniPlusDbContext leitura = _fixture.CreateDbContext();
+        LoteDeNotasDoEnemRepository repositorio = new(leitura, _fixture.Encryption);
+        (await repositorio.ObterVigenteAsync(cenario.Escopo.ProcessoId, cenario.Escopo.EtapaId, Edicao))!.Id.Should().Be(cenario.RegistradoDepois.Id);
+        (await repositorio.ListarAsync(cenario.Escopo.ProcessoId, cenario.Escopo.EtapaId, Edicao)).Select(l => l.Id)
+            .Should().Equal(cenario.RegistradoDepois.Id, cenario.RegistradoAntes.Id);
+        (await new LancamentosDeNotaReader(leitura).ListarVigentesAsync(cenario.Escopo.EtapaId, [cenario.InscricaoId]))
+            .Should().NotBeEmpty().And.OnlyContain(l => l.LoteId == cenario.RegistradoDepois.Id);
+        (await new AvaliacoesDaEtapaReader(leitura).ListarVigentesAsync(cenario.Escopo.EtapaId, [cenario.InscricaoId]))
+            .Should().ContainSingle().Which.LoteId.Should().Be(cenario.RegistradoDepois.Id);
+    }
+
+    private async Task<Cenario> RegistrarEmEmpateAsync(bool dataAnteriorNoUltimo = false)
     {
         Escopo escopo = await NovoEscopoAsync(_fixture);
         Guid oferta = Guid.CreateVersion7();
@@ -63,10 +78,11 @@ public sealed class VigenciaDosLotesDoEnemEmEmpateTests : IClassFixture<Inscrica
             {
                 OfertaCursoId = oferta,
             });
-
         (LoteDeNotasDoEnem deIdMenor, LoteDeNotasDoEnem deIdMaior) = PorIdentificador(
             LoteCom(escopo, inscricao, oferta, 500m, new string('b', 64)),
             LoteCom(escopo, inscricao, oferta, 700m, new string('c', 64)));
+        deIdMaior = dataAnteriorNoUltimo
+            ? LoteCom(escopo, inscricao, oferta, 500m, new string('d', 64), MesmoInstante.AddDays(1)) : deIdMaior;
         await SalvarAsync(_fixture, deIdMaior, deIdMenor);
         return new Cenario(escopo, inscricao, RegistradoAntes: deIdMaior, RegistradoDepois: deIdMenor);
     }
@@ -75,8 +91,8 @@ public sealed class VigenciaDosLotesDoEnemEmEmpateTests : IClassFixture<Inscrica
     private static (LoteDeNotasDoEnem Menor, LoteDeNotasDoEnem Maior) PorIdentificador(LoteDeNotasDoEnem um, LoteDeNotasDoEnem outro) =>
         string.CompareOrdinal(um.Id.ToString(), outro.Id.ToString()) < 0 ? (um, outro) : (outro, um);
 
-    private static LoteDeNotasDoEnem LoteCom(Escopo escopo, Guid inscricaoId, Guid ofertaId, decimal nota, string arquivoHash) =>
+    private static LoteDeNotasDoEnem LoteCom(Escopo escopo, Guid inscricaoId, Guid ofertaId, decimal nota, string arquivoHash, DateTimeOffset? instante = null) =>
         NovoLote(
-            escopo, ComNota((inscricaoId, "240000000001", nota)), arquivoHash, MesmoInstante,
+            escopo, ComNota((inscricaoId, "240000000001", nota)), arquivoHash, instante ?? MesmoInstante,
             avaliacoes: [new AvaliacaoApurada(inscricaoId, ofertaId, "TECNOLOGICA", SituacaoDaAvaliacao.Apurada, nota)]);
 }
