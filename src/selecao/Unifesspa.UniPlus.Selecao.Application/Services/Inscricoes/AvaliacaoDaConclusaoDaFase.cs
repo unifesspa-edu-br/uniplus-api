@@ -25,7 +25,7 @@ public sealed class AvaliacaoDaConclusaoDaFase(IConclusoesDeFase conclusoes, IEn
         if (historica is not null) return historica;
         IReadOnlyList<CodigoDoFormulario> vigentes = obrigatoriosPorVersao[versaoVigente];
         if (vigentes.Count == 0) return new ResultadoDaAvaliacaoDaConclusao.NaoAplicavel();
-        IReadOnlyList<CodigoDoFormulario> faltantes = ConclusaoDaFase.CodigosQueFaltam(vigentes, EnviosDaFase.Codigos(fase.Valor, vigentes, enviados));
+        IReadOnlyList<CodigoDoFormulario> faltantes = ConclusaoDaFase.CodigosQueFaltam(vigentes, EnviosDaFase.Codigos(vigentes, EnviosDaFase.Da(fase.Valor, enviados)));
         return faltantes.Count == 0
             ? new ResultadoDaAvaliacaoDaConclusao.SatisfeitaSoPelaVersaoVigente()
             : new ResultadoDaAvaliacaoDaConclusao.Pendente(faltantes);
@@ -35,11 +35,11 @@ public sealed class AvaliacaoDaConclusaoDaFase(IConclusoesDeFase conclusoes, IEn
         IReadOnlyDictionary<Guid, IReadOnlyList<CodigoDoFormulario>> obrigatoriosPorVersao, IReadOnlyList<EnvioDeFormulario> enviados)
     {
         List<EnvioDeFormulario> anteriores = [];
-        foreach (EnvioDeFormulario envio in enviados.Where(e => e.FaseChave == fase.Valor).OrderBy(e => e.EnviadoEm))
+        foreach (EnvioDeFormulario envio in EnviosDaFase.Da(fase.Valor, enviados).OrderBy(e => e.EnviadoEm))
         {
             anteriores.Add(envio);
             IReadOnlyList<CodigoDoFormulario> obrigatorios = obrigatoriosPorVersao[envio.VersaoConfiguracaoId];
-            if (obrigatorios.Count > 0 && ConclusaoDaFase.Cumprida(obrigatorios, EnviosDaFase.Codigos(fase.Valor, obrigatorios, anteriores)))
+            if (obrigatorios.Count > 0 && ConclusaoDaFase.Cumprida(obrigatorios, EnviosDaFase.Codigos(obrigatorios, anteriores)))
                 return new ResultadoDaAvaliacaoDaConclusao.CumpridaSemRegistro(envio.VersaoConfiguracaoId, envio.EnviadoEm);
         }
         return null;
