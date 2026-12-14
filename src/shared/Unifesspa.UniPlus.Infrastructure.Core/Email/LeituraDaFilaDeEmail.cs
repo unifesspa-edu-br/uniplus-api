@@ -98,7 +98,7 @@ public sealed class LeituraDaFilaDeEmail
         NpgsqlCommand comando = new($"SELECT count(*) FROM {_tabelas.Mortas} WHERE message_type = @tipo", conexao);
         await using (comando.ConfigureAwait(false))
         {
-            comando.Parameters.AddWithValue("tipo", typeof(EnviarEmail).ToMessageTypeName());
+            comando.Parameters.AddWithValue("tipo", typeof(EntregarEmail).ToMessageTypeName());
 
             return (long)(await comando.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false))!;
         }

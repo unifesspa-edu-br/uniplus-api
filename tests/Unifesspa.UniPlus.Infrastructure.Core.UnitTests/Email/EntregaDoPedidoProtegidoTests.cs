@@ -1,0 +1,138 @@
+namespace Unifesspa.UniPlus.Infrastructure.Core.UnitTests.Email;
+
+using System.Text.Json;
+using AwesomeAssertions;
+using MailKit.Net.Smtp;
+using Microsoft.Extensions.Logging.Abstractions;
+using NSubstitute;
+using Unifesspa.UniPlus.Application.Abstractions.Email;
+using Unifesspa.UniPlus.Infrastructure.Core.Cryptography;
+using Unifesspa.UniPlus.Infrastructure.Core.Email;
+using Wolverine;
+
+public sealed class EntregaDoPedidoProtegidoTests : IDisposable
+{
+    private readonly IRepositorioDosPedidosDeEmail _repositorio = Substitute.For<IRepositorioDosPedidosDeEmail>();
+    private readonly IUniPlusEncryptionService _cifra = Substitute.For<IUniPlusEncryptionService>();
+    private readonly ITransporteDeEmail _transporte = Substitute.For<ITransporteDeEmail>();
+    private readonly MetricasDaFilaDeEmail _metricas = new(TimeProvider.System);
+    private readonly EnviarEmail _email = new(Guid.NewGuid(), "pessoa@example.invalid", "Assunto", "Texto", "<p>Texto</p>", "instalacao.codigo");
+    private EntregarEmail Mensagem => new(_email.MensagemId, _email.Finalidade);
+    public void Dispose() => _metricas.Dispose();
+
+    [Fact]
+    public async Task Handle_ReferenciaEFinalidadeInvalidas_AcumulaRecusasAntesDaLeitura()
+    {
+        Func<Task> acao = () => Entrega().Handle(new EntregarEmail(Guid.Empty, "desconhecida"), new Envelope(), default);
+        string erro = (await acao.Should().ThrowAsync<EnvioDeEmailRecusadoException>()).Which.Message;
+        erro.Should().Be("Referência vazia. Finalidade desconhecida.");
+        await _repositorio.DidNotReceiveWithAnyArgs().LerMetadadosAsync(default, default);
+    }
+
+    [Theory]
+    [InlineData(SituacaoDoPedidoDeEmail.Aceito)]
+    [InlineData(SituacaoDoPedidoDeEmail.AceiteIncerto)]
+    public async Task Handle_PedidoConcluido_NaoLeConteudoNemEnvia(SituacaoDoPedidoDeEmail situacao)
+    {
+        Metadados(situacao);
+        await Entrega().Handle(Mensagem, new Envelope(), default);
+        await _repositorio.DidNotReceiveWithAnyArgs().LerConteudoAsync(default, default);
+        await _transporte.DidNotReceiveWithAnyArgs().EnviarAsync(default!, default!, default!, default);
+    }
+
+    [Fact]
+    public async Task Handle_ReservaDeOutraExecucao_NaoEnvia()
+    {
+        Metadados();
+        _repositorio.ReservarAsync(_email.MensagemId, default).Returns(false);
+        await Entrega().Handle(Mensagem, new Envelope(), default);
+        await _repositorio.DidNotReceiveWithAnyArgs().LerConteudoAsync(default, default);
+    }
+
+    [Fact]
+    public async Task Handle_ReservaVencida_MarcaIncertoSemEnviar()
+    {
+        _repositorio.LerMetadadosAsync(_email.MensagemId, default).Returns(new MetadadosDoPedidoDeEmail(
+            SituacaoDoPedidoDeEmail.Pendente, _email.Finalidade, 1, DateTimeOffset.UtcNow.AddMinutes(-1), DateTimeOffset.UtcNow));
+        await Entrega().Handle(Mensagem, new Envelope(), default);
+        await _repositorio.Received(1).MarcarIncertoSeReservaVencidaAsync(_email.MensagemId, default);
+        await _repositorio.DidNotReceiveWithAnyArgs().LerConteudoAsync(default, default);
+    }
+
+    [Fact]
+    public async Task Handle_Aceite_GravaAntesDoRetornoDoTransporte()
+    {
+        Preparar();
+        _transporte.EnviarAsync(Arg.Any<EnviarEmail>(), Arg.Any<Action>(), Arg.Any<Action>(), Arg.Any<CancellationToken>()).Returns(c =>
+        {
+            c.ArgAt<Action>(1)();
+            c.ArgAt<Action>(2)();
+            _repositorio.Received(1).RegistrarAceiteAsync(_email.MensagemId, CancellationToken.None).GetAwaiter().GetResult();
+            return Task.CompletedTask;
+        });
+        await Entrega().Handle(Mensagem, new Envelope(), default);
+    }
+
+    [Fact]
+    public async Task Handle_FalhaAposInicio_MarcaIncertoEConclui()
+    {
+        Preparar();
+        _transporte.EnviarAsync(Arg.Any<EnviarEmail>(), Arg.Any<Action>(), Arg.Any<Action>(), Arg.Any<CancellationToken>()).Returns<Task>(c =>
+        {
+            c.ArgAt<Action>(1)();
+            throw new TimeoutException("pessoa@example.invalid Texto");
+        });
+        await Entrega().Handle(Mensagem, new Envelope(), default);
+        await _repositorio.Received(1).MarcarIncertoAsync(_email.MensagemId, CancellationToken.None);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Handle_MetadadosAusentesOuDivergentes_FalhaSemConsultarConteudo(bool divergente)
+    {
+        if (divergente)
+            _repositorio.LerMetadadosAsync(_email.MensagemId, default).Returns(new MetadadosDoPedidoDeEmail(
+                SituacaoDoPedidoDeEmail.Pendente, "pedido.aprovado", 0, null, DateTimeOffset.UtcNow));
+        Func<Task> acao = () => Entrega().Handle(Mensagem, new Envelope(), default);
+        await acao.Should().ThrowAsync<FalhaNoEnvioDeEmailException>();
+        await _repositorio.DidNotReceiveWithAnyArgs().LerConteudoAsync(default, default);
+    }
+
+    [Fact]
+    public async Task Handle_CifraIndisponivel_LiberaReservaParaNovaTentativa()
+    {
+        Preparar();
+        _cifra.DecryptAsync(Arg.Any<string>(), Arg.Any<byte[]>(), Arg.Any<CancellationToken>())
+            .Returns<Task<byte[]>>(_ => throw new InvalidOperationException("pessoa@example.invalid Texto"));
+        Func<Task> acao = () => Entrega().Handle(Mensagem, new Envelope(), default);
+        string erro = (await acao.Should().ThrowAsync<FalhaNoEnvioDeEmailException>()).Which.ToString();
+        erro.Should().NotContain("pessoa@example.invalid").And.NotContain("Texto");
+        await _repositorio.Received(1).LiberarReservaAsync(_email.MensagemId, CancellationToken.None);
+    }
+
+    [Fact]
+    public async Task Handle_ConteudoComOutroVinculo_MarcaFalho()
+    {
+        Preparar();
+        byte[] trocado = JsonSerializer.SerializeToUtf8Bytes(_email with { MensagemId = Guid.NewGuid() });
+        _cifra.DecryptAsync(Arg.Any<string>(), Arg.Any<byte[]>(), Arg.Any<CancellationToken>()).Returns(trocado);
+        Func<Task> acao = () => Entrega().Handle(Mensagem, new Envelope(), default);
+        await acao.Should().ThrowAsync<EnvioDeEmailRecusadoException>();
+        await _repositorio.Received(1).MarcarFalhoAsync(_email.MensagemId, default);
+    }
+
+    private void Metadados(SituacaoDoPedidoDeEmail situacao = SituacaoDoPedidoDeEmail.Pendente) =>
+        _repositorio.LerMetadadosAsync(_email.MensagemId, default).Returns(new MetadadosDoPedidoDeEmail(situacao, _email.Finalidade, 0, null, DateTimeOffset.UtcNow));
+
+    private void Preparar()
+    {
+        Metadados();
+        byte[] json = JsonSerializer.SerializeToUtf8Bytes(_email);
+        _repositorio.ReservarAsync(_email.MensagemId, default).Returns(true);
+        _repositorio.LerConteudoAsync(_email.MensagemId, default).Returns(json);
+        _cifra.DecryptAsync(Arg.Any<string>(), Arg.Any<byte[]>(), Arg.Any<CancellationToken>()).Returns(json);
+    }
+
+    private EntregaDeEmail Entrega() => new(_transporte, _repositorio, _cifra, _metricas, TimeProvider.System, NullLogger<EntregaDeEmail>.Instance);
+}

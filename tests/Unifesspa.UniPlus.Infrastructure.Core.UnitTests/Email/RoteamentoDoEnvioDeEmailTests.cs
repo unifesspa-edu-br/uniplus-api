@@ -8,6 +8,8 @@ using Microsoft.Extensions.Options;
 using NSubstitute;
 
 using Unifesspa.UniPlus.Infrastructure.Core.Email;
+using Unifesspa.UniPlus.Application.Abstractions.Email;
+using Wolverine.Util;
 
 using Wolverine;
 using Wolverine.Configuration;
@@ -40,6 +42,14 @@ public sealed class RoteamentoDoEnvioDeEmailTests
         Action configuracao = () => ListenerDaFila(Configuracao(teto));
 
         configuracao.Should().Throw<OptionsValidationException>().Which.Message.Should().Contain("EnviosSimultaneos");
+    }
+
+    [Fact]
+    public void ConfigurarRouting_TipoDeMensagem_RoteiaSomenteReferencia()
+    {
+        Endpoint fila = ListenerDaFila(Configuracao(null));
+        fila.Subscriptions.Select(s => s.Match).Should().Contain(typeof(EntregarEmail).ToMessageTypeName())
+            .And.NotContain(typeof(EnviarEmail).ToMessageTypeName());
     }
 
     private static Endpoint ListenerDaFila(IConfiguration configuracao)

@@ -11,6 +11,8 @@ using NSubstitute;
 
 using Unifesspa.UniPlus.Application.Abstractions.Email;
 using Unifesspa.UniPlus.Infrastructure.Core.Email;
+using Unifesspa.UniPlus.Infrastructure.Core.Cryptography;
+using System.Text.Json;
 using Unifesspa.UniPlus.IntegrationTests.Fixtures.Observability;
 using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
 
@@ -46,7 +48,8 @@ public sealed class AtrasoAteOAceiteTests : IDisposable
         cliente.DisconnectAsync(Arg.Any<bool>(), Arg.Any<CancellationToken>())
             .Returns(_ => Avancar(TimeSpan.FromSeconds(8), string.Empty));
 
-        await Entrega(cliente).Handle(NovaMensagem(), new Envelope { SentAt = Publicacao }, CancellationToken.None);
+        EnviarEmail mensagem = NovaMensagem();
+        await Entrega(cliente, mensagem).Handle(new EntregarEmail(mensagem.MensagemId, mensagem.Finalidade), new Envelope { SentAt = Publicacao }, CancellationToken.None);
 
         _coletor.Registradas("uniplus.email.atraso").Should().ContainSingle().Which.Valor.Should().Be(2);
     }
@@ -57,7 +60,7 @@ public sealed class AtrasoAteOAceiteTests : IDisposable
         return Task.FromResult(resposta);
     }
 
-    private EntregaDeEmail Entrega(ISmtpClient cliente)
+    private EntregaDeEmail Entrega(ISmtpClient cliente, EnviarEmail mensagem)
     {
         SmtpTransporteDeEmail transporte = new(
             Options.Create(new EmailSmtpOptions
@@ -69,12 +72,20 @@ public sealed class AtrasoAteOAceiteTests : IDisposable
             NullLogger<SmtpTransporteDeEmail>.Instance,
             () => cliente);
 
-        return new EntregaDeEmail(transporte, _metricas, _relogio, NullLogger<EntregaDeEmail>.Instance);
+        IRepositorioDosPedidosDeEmail repositorio = Substitute.For<IRepositorioDosPedidosDeEmail>();
+        IUniPlusEncryptionService cifra = Substitute.For<IUniPlusEncryptionService>();
+        byte[] json = JsonSerializer.SerializeToUtf8Bytes(mensagem);
+        repositorio.LerMetadadosAsync(mensagem.MensagemId, Arg.Any<CancellationToken>()).Returns(
+            new MetadadosDoPedidoDeEmail(SituacaoDoPedidoDeEmail.Pendente, mensagem.Finalidade, 0, null, Publicacao));
+        repositorio.ReservarAsync(mensagem.MensagemId, Arg.Any<CancellationToken>()).Returns(true);
+        repositorio.LerConteudoAsync(mensagem.MensagemId, Arg.Any<CancellationToken>()).Returns(json);
+        cifra.DecryptAsync(Arg.Any<string>(), Arg.Any<byte[]>(), Arg.Any<CancellationToken>()).Returns(json);
+        return new EntregaDeEmail(transporte, repositorio, cifra, _metricas, _relogio, NullLogger<EntregaDeEmail>.Instance);
     }
 
     private static EnviarEmail NovaMensagem() => EnviarEmail.Para(
         Email.Criar("candidato@unifesspa.edu.br").Value!, "Aviso de pedido", "Há um pedido aguardando sua análise.",
-        "<p>Há um pedido aguardando sua análise.</p>", "governanca.pedido");
+        "<p>Há um pedido aguardando sua análise.</p>", "pedido.aprovado");
 
     private sealed class RelogioManual(DateTimeOffset inicio) : TimeProvider
     {

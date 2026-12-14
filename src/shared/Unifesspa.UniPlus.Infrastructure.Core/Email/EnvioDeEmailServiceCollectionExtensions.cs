@@ -39,6 +39,9 @@ public static class EnvioDeEmailServiceCollectionExtensions
             .ValidateOnStart();
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IValidateOptions<EmailSmtpOptions>, EmailSmtpOptionsValidator>());
         services.TryAddSingleton<ITransporteDeEmail, SmtpTransporteDeEmail>();
+        services.TryAddSingleton<IRepositorioDosPedidosDeEmail>(sp => new RepositorioDosPedidosDeEmail(
+            configuration.GetConnectionString(ConexaoDoOutbox) ?? throw new InvalidOperationException("Connection string do banco não configurada."),
+            sp.GetRequiredService<IOptions<EmailSmtpOptions>>(), sp.GetRequiredService<TimeProvider>()));
         AddMonitoramento(services);
 
         return services;
@@ -61,7 +64,7 @@ public static class EnvioDeEmailServiceCollectionExtensions
     }
 
     /// <summary>
-    /// Roteia <see cref="EnviarEmail"/> para a fila durável e a consome neste processo, com o teto de envios simultâneos
+    /// Roteia <see cref="EntregarEmail"/> para a fila durável e a consome neste processo, com o teto de envios simultâneos
     /// de <c>Email:Smtp:EnviosSimultaneos</c>. O roteamento roda antes da validação das opções; por isso o teto é
     /// validado aqui também, e um valor inválido impede a subida em vez de chegar ao Wolverine.
     /// </summary>
@@ -73,7 +76,7 @@ public static class EnvioDeEmailServiceCollectionExtensions
         // Explícito, e não pela varredura do assembly compartilhado: o handler só pode existir nos
         // hosts que registram o transporte (AddEnvioDeEmail).
         opts.Discovery.IncludeType<EntregaDeEmail>();
-        opts.PublishMessage<EnviarEmail>().ToPostgresqlQueue(FilaDeEnvio);
+        opts.PublishMessage<EntregarEmail>().ToPostgresqlQueue(FilaDeEnvio);
         opts.ListenToPostgresqlQueue(FilaDeEnvio).MaximumParallelMessages(EnviosSimultaneos(configuration));
     }
 
