@@ -347,3 +347,13 @@ A recusa de código de catálogo inexistente no cadastro segue a regra vigente. 
 **Consequências.** Na conferência das bancas paralelas, só é recusada a designação que faria a pessoa titular, presidência ou vice-presidência nas duas bancas; na substituição, confere-se se a pessoa já atua em outra banca paralela, como titular ou substituta. Na conferência da vedação entre a 1ª e a 2ª instância do mesmo item, a designação desfeita nas condições da exceção deixa de contar, e o histórico da designação continua guardado. A exceção do par avaliadora e dedicada de recurso (Emenda 10) e o impedimento de quem avaliou declarado na banca de recurso não mudam.
 
 **Referências.** UNI-REQ-0477. [api#3698](https://github.com/unifesspa-edu-br/uniplus-api/issues/3698)
+
+## Emenda 14 (2026-12-15) — cobertura das bancas pelo público declarado
+
+**Contexto.** A cobertura do público sujeito à análise, prevista na Emenda 8, depende do público de cada etapa. A abrangência por omissão da banca recursal deixa de valer (UNI-REQ-0651, UNI-REQ-0470 e UNI-REQ-0398).
+
+**Decisão.** Cada banca, inclusive a recursal, declara explicitamente ao menos uma modalidade que atende. Na etapa, cada grupo de bancas é conferido contra as modalidades oferecidas pelo processo que a condição de público da própria etapa pode alcançar. Para cada modalidade oferecida, ela é alcançada se ao menos uma alternativa inteira puder ser verdadeira com os valores admitidos para os demais dados; as comparações de um mesmo dado na alternativa usam o mesmo valor. Antes da convocação, a conferência usa a modalidade da inscrição; depois, a modalidade da convocação. Na fase, cada grupo é conferido contra as modalidades oferecidas pelo processo, na ordem da configuração, mantendo as categorias de documentos aplicáveis.
+
+É recusada a modalidade do público sem banca que a atenda e a modalidade declarada por banca fora do público correspondente. A recusa identifica a modalidade e a etapa ou a banca, conforme o caso. As regras existentes de competência igual ou disjunta, de existência e quantidade de bancas e de modalidade de origem no remanejamento permanecem. A cobertura não passa a exigir banca avaliadora para etapa automática.
+
+**Consequências.** A condição completa decide quem passa pela etapa; a conferência de cobertura usa os valores admitidos em catálogo, sem consultar inscrições. As declarações, a gravação e a leitura histórica seguem a [ADR-0172](0172-esquema-json-versionado-do-documento-de-configuracao.md), e a proteção de fases iniciadas ou concluídas segue a [ADR-0175](0175-o-processo-publicado-nao-tem-edicao-direta-nem-sessao-editorial.md), Emenda 10.

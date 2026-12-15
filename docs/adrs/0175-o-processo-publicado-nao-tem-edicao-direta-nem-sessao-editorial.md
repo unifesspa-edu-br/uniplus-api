@@ -195,3 +195,13 @@ As demais partes mantidas conservam suas chaves, identificadores e posições. A
 **Decisão.** A retificação de fase que ainda não começou aceita mudar a declaração de impedimento de banca mantida, incluindo passar a ausente. Aceita também indicar, trocar e retirar a `bancaResponsavelChave` de item previsto que ainda não foi publicado, porque o documento é de substituição integral e omitir o campo retira a declaração (ADR-0172). Em fase em andamento ou concluída, as duas mudanças recebem `fase_em_andamento_alterada` ou `fase_concluida_alterada`. Mudar a banca responsável de item já publicado recebe `alteracao_ainda_nao_aceita`, com texto que cita só o código do ato.
 
 **Consequências.** A banca citada continua conferida junto com a configuração resultante (existência e alcance), e a lista `bancasQuePublicamChaves` segue recusada. Nenhum código de erro novo.
+
+## Emenda 11 (2026-12-15) — público da etapa e modalidades da banca na retificação
+
+**Contexto.** A retificação precisa permitir que uma fase ainda não iniciada passe a declarar o público das etapas e as modalidades das bancas, sem alterar a identidade das partes mantidas.
+
+**Decisão.** Na fase ainda não iniciada, a retificação pode incluir ou alterar a condição de público de etapa mantida e as modalidades de banca mantida, preservando a chave, o identificador e a posição de cada uma. As declarações são obrigatórias e a configuração resultante é conferida conforme as ADRs [0172](0172-esquema-json-versionado-do-documento-de-configuracao.md) e [0158](0158-recurso-quem-recorre-ciclo-banca-e-decisoes.md), com os controles da Emenda 3.
+
+Em fase iniciada ou concluída, a proteção da fase prevalece: quando uma dessas declarações estiver ausente na versão vigente, a ausência é mantida como está, sem recusa por ela e sem exigir a declaração nova para retificar outro assunto. Quando a declaração já existir, sua alteração é recusada pelas regras existentes: `fase_em_andamento_alterada` para fase iniciada e `fase_concluida_alterada` para fase concluída.
+
+**Consequências.** A retificação de outro assunto não fica impedida pela declaração histórica ausente de uma fase protegida. As demais proteções da fase e as conferências aplicáveis continuam valendo.
