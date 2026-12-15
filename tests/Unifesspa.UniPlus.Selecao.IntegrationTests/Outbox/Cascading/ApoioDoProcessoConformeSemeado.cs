@@ -32,7 +32,7 @@ internal static class ApoioDoProcessoConformeSemeado
         bool definirAtendimentoEspecializado = true,
         IReadOnlyList<ConfiguracaoDistribuicaoVagas>? distribuicao = null)
     {
-        ProcessoSeletivo processo = ProcessoComAtendimento(nome, definirAtendimentoEspecializado);
+        ProcessoSeletivo processo = ProcessoComAtendimento(db, nome, definirAtendimentoEspecializado);
 
         IReadOnlyList<ConfiguracaoDistribuicaoVagas> distribuicaoEfetiva = distribuicao ?? [DistribuicaoAmplaPadrao(db)];
         Result distribuicaoDefinirResult = processo.DefinirDistribuicaoVagas(distribuicaoEfetiva, DadosDeModalidadeDeTeste.DoCatalogo);
@@ -142,23 +142,23 @@ internal static class ApoioDoProcessoConformeSemeado
         DeclaracoesObrigatoriasDeTeste.Declarar(processo);
     }
 
-    private static ProcessoSeletivo ProcessoComAtendimento(string nome, bool definirAtendimentoEspecializado)
+    private static ProcessoSeletivo ProcessoComAtendimento(UniPlusDbContext db, string nome, bool definirAtendimentoEspecializado)
     {
         ProcessoSeletivo processo = ProcessoSeletivo.Criar(
             nome, TiposDeProcessoDeTeste.Sisu, OrigemCandidatos.InscricaoPropria, Guid.NewGuid(),
             UnidadeAdministradoraSnapshot.Criar("CEPS", "CEPS", "ceps", "Centro de Processos Seletivos", "ADMINISTRATIVA").Value!, LocalidadeRegente.Criar("1504208", "Marabá", "PA").Value!, identificadorLegivel: IdentificadoresDeTeste.Novo());
 
-        DefinirAtendimento(processo, definirAtendimentoEspecializado);
+        DefinirAtendimento(db, processo, definirAtendimentoEspecializado);
 
         return processo;
     }
 
-    private static void DefinirAtendimento(ProcessoSeletivo processo, bool definirAtendimentoEspecializado)
+    private static void DefinirAtendimento(UniPlusDbContext db, ProcessoSeletivo processo, bool definirAtendimentoEspecializado)
     {
         if (definirAtendimentoEspecializado)
         {
             Result atendimentoResult = processo.DefinirAtendimentoEspecializado(
-                AtendimentoEspecializado.Criar([], [], []).Value!);
+                RecursoDeAtendimentoDeTeste.Criar(db));
             atendimentoResult.IsSuccess.Should().BeTrue(atendimentoResult.Error?.Message);
         }
     }

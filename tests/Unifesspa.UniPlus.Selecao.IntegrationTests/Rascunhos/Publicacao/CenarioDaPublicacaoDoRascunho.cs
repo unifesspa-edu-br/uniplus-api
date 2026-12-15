@@ -113,7 +113,7 @@ internal sealed class CenarioDaPublicacaoDoRascunho(CascadingFixture fixture, Cl
     private async Task<JsonObject> ExportarDeUmProcessoCompletoAsync(string contaId)
     {
         await TiposDeAtoSeeder.SemearAsync(fixture.Factory.Services);
-        (Guid processoId, Guid documentoId) = await SemearProcessoCompletoAsync();
+        (Guid processoId, Guid documentoId, string recursoCodigo) = await SemearProcessoCompletoAsync();
         using HttpClient cliente = fixture.Factory.CreateClient();
         using HttpResponseMessage publicada = await ApoioDaPublicacaoDoProcessoSeletivo.PostPublicarAsync(
             cliente, processoId, documentoId, ApoioDaPublicacaoDoProcessoSeletivo.MakeIdempotencyKey());
@@ -123,10 +123,22 @@ internal sealed class CenarioDaPublicacaoDoRascunho(CascadingFixture fixture, Cl
         exportada.StatusCode.Should().Be(HttpStatusCode.OK);
 
         JsonObject documento = SemOsCamposDaPublicacao(JsonNode.Parse(await exportada.Content.ReadAsStringAsync())!.AsObject());
-        await VincularOfertaDoCadastroAsync(documento);
+        await PrepararCadastrosDoDocumentoAsync(documento, recursoCodigo);
 
         return documento;
     }
+
+    private async Task PrepararCadastrosDoDocumentoAsync(JsonObject documento, string codigo)
+    {
+        DeclararRecursoDeAtendimento(documento, codigo);
+        await VincularOfertaDoCadastroAsync(documento);
+    }
+
+    private static void DeclararRecursoDeAtendimento(JsonObject documento, string codigo) =>
+        documento["atendimento"] = new JsonObject
+        {
+            ["recursos"] = new JsonArray(new JsonObject { ["recursoCodigo"] = codigo }),
+        };
 
     private async Task VincularOfertaDoCadastroAsync(JsonObject documento)
     {
@@ -138,14 +150,14 @@ internal sealed class CenarioDaPublicacaoDoRascunho(CascadingFixture fixture, Cl
 
     }
 
-    private async Task<(Guid ProcessoId, Guid DocumentoId)> SemearProcessoCompletoAsync()
+    private async Task<(Guid ProcessoId, Guid DocumentoId, string RecursoCodigo)> SemearProcessoCompletoAsync()
     {
         await using AsyncServiceScope escopo = fixture.Factory.Services.CreateAsyncScope();
         UniPlusDbContext banco = escopo.ServiceProvider.GetRequiredService<UniPlusDbContext>();
         (ProcessoSeletivo processo, DocumentoAPublicar documento) = await ProcessoSeletivoPublicavelSeeder.SemearAsync(
             banco, new OpcoesDoProcessoSeletivoPublicavel { Nome = $"Origem do documento {Guid.CreateVersion7()}", UnidadeAdministradoraOrigemId = UnidadesDeTeste.Ceps.OrigemId, ComDadosDaInscricao = true, ComCicloDeRecurso = comCicloDeRecurso });
 
-        return (processo.Id, documento.Id);
+        return (processo.Id, documento.Id, processo.AtendimentoEspecializado!.Recursos.Single().RecursoCodigo);
     }
 
     private static JsonObject SemOsCamposDaPublicacao(JsonObject documento)

@@ -136,7 +136,7 @@ internal static partial class ProcessoSeletivoPublicavelSeeder
 
     private static async Task ConfigurarAsync(UniPlusDbContext db, ProcessoSeletivo processo, OpcoesDoProcessoSeletivoPublicavel opcoes)
     {
-        DefinirAtendimentoEspecializado(processo);
+        DefinirAtendimentoEspecializado(db, processo);
         Dictionary<string, ReferenciaRegra> regras = await RegrasAsync(db);
         DefinirDistribuicaoEClassificacao(processo, opcoes, regras);
         DefinirCronogramaEDeclaracoes(processo, opcoes, regras);
@@ -202,10 +202,10 @@ internal static partial class ProcessoSeletivoPublicavelSeeder
         return processo;
     }
 
-    private static void DefinirAtendimentoEspecializado(ProcessoSeletivo processo)
+    private static void DefinirAtendimentoEspecializado(UniPlusDbContext db, ProcessoSeletivo processo)
     {
         Result atendimentoResult = processo.DefinirAtendimentoEspecializado(
-            AtendimentoEspecializado.Criar([], [], []).Value!);
+            RecursoDeAtendimentoDeTeste.Criar(db));
         atendimentoResult.IsSuccess.Should().BeTrue(atendimentoResult.Error?.Message);
     }
 

@@ -32,13 +32,30 @@ public sealed class LeituraDoAtendimentoTests
         lido.Atendimento.TiposDeficiencia.Should().ContainSingle();
     }
 
-    [Fact(DisplayName = "As listas vazias formam o atendimento sem nenhum item")]
-    public void ListasVazias_FormamOAtendimentoSemItens()
+    [Fact(DisplayName = "As listas vazias não configuram atendimento")]
+    public void ListasVazias_NaoConfiguramAtendimento()
     {
         AtendimentoLido lido = Ler(new([], [], []));
 
         lido.Recusadas.Should().BeEmpty();
-        lido.Atendimento!.Condicoes.Should().BeEmpty();
+        lido.Atendimento.Should().BeNull();
+    }
+
+    [Theory(DisplayName = "Cada espécie de oferta configura o atendimento")]
+    [InlineData("condicao")]
+    [InlineData("recurso")]
+    [InlineData("deficiencia")]
+    public void ItemOfertado_AtendimentoEstaConfigurado(string especie)
+    {
+        AtendimentoNoDocumento atendimento = especie switch
+        {
+            "condicao" => new([new(0, CondicaoDeLactante)], [], []),
+            "recurso" => new([], [new(0, RecursoDeSala)], []),
+            _ => new([new(0, CondicaoPcd)], [], [new(0, TipoVisual)]),
+        };
+        AtendimentoLido lido = Ler(atendimento);
+        lido.Recusadas.Should().BeEmpty();
+        lido.Atendimento!.TemItemOfertado().Should().BeTrue();
     }
 
     [Fact(DisplayName = "A origem guarda a posição enviada de cada item das três listas")]

@@ -25,6 +25,7 @@ using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Vagas;
 using Unifesspa.UniPlus.Selecao.Domain.Services;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Canonicalization;
+using Unifesspa.UniPlus.Selecao.IntegrationTests.Outbox.Cascading;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.TestSupport;
 using Unifesspa.UniPlus.Testes.Compartilhado;
 
@@ -173,7 +174,7 @@ public sealed class EnvelopeCodecEnemEOpcoesTests
         DefinirCronogramaEEtapa(processo, etapaDeNotaDoEnem);
 
         processo.DefinirAtendimentoEspecializado(
-            AtendimentoEspecializado.Criar([], [], []).Value!).IsSuccess.Should().BeTrue();
+            RecursoDeAtendimentoDeTeste.Criar()).IsSuccess.Should().BeTrue();
 
         processo.DefinirDistribuicaoVagas([OfertaDaAreaTecnologica()], DadosDeModalidadeDeTeste.DoCatalogo).IsSuccess.Should().BeTrue();
 

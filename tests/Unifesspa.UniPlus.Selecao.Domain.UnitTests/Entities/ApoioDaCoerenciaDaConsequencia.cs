@@ -72,7 +72,7 @@ internal static class ApoioDaCoerenciaDaConsequencia
         processo.DefinirEtapas([
             ApoioDaPublicacaoDoProcessoSeletivo.EtapaDaProvaObjetiva("Prova Objetiva", CaraterEtapa.Classificatoria, 1m, faseCodigo: "RESULTADO_FINAL"),
         ], new([])).IsSuccess.Should().BeTrue();
-        processo.DefinirAtendimentoEspecializado(AtendimentoEspecializado.Criar([], [], []).Value!).IsSuccess.Should().BeTrue();
+        processo.DefinirAtendimentoEspecializado(AtendimentoEspecializado.Criar([], [RecursoOfertado.Criar(Guid.CreateVersion7(), "LEDOR", "Ledor")], []).Value!).IsSuccess.Should().BeTrue();
 
         DefinirDistribuicaoDaModalidade(processo, modalidade);
         DefinirOQueFaltaParaPublicar(processo);

@@ -204,7 +204,7 @@ internal static class ApoioConformidadePublicabilidadeEstrutural
     {
         ProcessoSeletivo processo = ProcessoVazioDaMatrizEstrutural(origem);
 
-        processo.DefinirAtendimentoEspecializado(AtendimentoEspecializado.Criar([], [], []).Value!)
+        processo.DefinirAtendimentoEspecializado(AtendimentoEspecializado.Criar([], [RecursoOfertado.Criar(Guid.CreateVersion7(), "LEDOR", "Ledor")], []).Value!)
             .IsSuccess.Should().BeTrue();
         processo.DefinirDistribuicaoVagas(distribuicao ?? [DistribuicaoAmpla(10)], DadosDeModalidadeDeTeste.DoCatalogo)
             .IsSuccess.Should().BeTrue();

@@ -64,7 +64,7 @@ internal static class ApoioDaPublicacaoDoProcessoSeletivo
         DefinirCronogramaEEtapas(processo);
 
         processo.DefinirAtendimentoEspecializado(
-            AtendimentoEspecializado.Criar([], [], []).Value!).IsSuccess.Should().BeTrue();
+            AtendimentoEspecializado.Criar([], [RecursoOfertado.Criar(Guid.CreateVersion7(), "LEDOR", "Ledor")], []).Value!).IsSuccess.Should().BeTrue();
         DefinirOfertaDeAmplaConcorrencia(processo);
         DefinirClassificacaoImportada(processo);
         processo.DefinirTaxaInscricao(

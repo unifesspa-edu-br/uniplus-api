@@ -122,7 +122,7 @@ internal static class ApoioDaCascataDeRemanejamento
     }
 
     private static void DefinirOAtendimento(ProcessoSeletivo processo) =>
-        processo.DefinirAtendimentoEspecializado(AtendimentoEspecializado.Criar([], [], []).Value!).IsSuccess.Should().BeTrue();
+        processo.DefinirAtendimentoEspecializado(AtendimentoEspecializado.Criar([], [RecursoOfertado.Criar(Guid.CreateVersion7(), "LEDOR", "Ledor")], []).Value!).IsSuccess.Should().BeTrue();
 
     private static void DefinirAsVagasDeAmpla(ProcessoSeletivo processo)
     {

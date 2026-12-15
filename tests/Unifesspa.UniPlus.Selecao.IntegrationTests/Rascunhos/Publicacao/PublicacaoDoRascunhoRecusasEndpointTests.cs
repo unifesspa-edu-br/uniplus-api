@@ -93,12 +93,12 @@ public sealed class PublicacaoDoRascunhoRecusasEndpointTests : IAsyncLifetime, I
         await RascunhoDeveContinuarNaRevisao1Async(rascunho);
     }
 
-    private static void ComMaximaAcimaDasOpcoes(JsonObject documento) => documento["coleta"]!["opcoesDosDados"] = JsonNode.Parse("""
+    private static void ComMaximaAcimaDasOpcoes(JsonObject documento) => documento.ObterOuCriarObjeto("coleta")["opcoesDosDados"] = JsonNode.Parse("""
         [{"dadoCodigo":"EDICOES_DO_ENEM","opcoes":[{"codigo":"2024","rotulo":"2024"},
           {"codigo":"2024","rotulo":"2024"}],"quantidadeMaximaDeEscolhas":2}]
         """);
 
-    private static void ComOpcoesInvalidas(JsonObject documento) => documento["coleta"]!["opcoesDosDados"] = JsonNode.Parse("""
+    private static void ComOpcoesInvalidas(JsonObject documento) => documento.ObterOuCriarObjeto("coleta")["opcoesDosDados"] = JsonNode.Parse("""
         [{"dadoCodigo":"EDICOES_DO_ENEM","opcoes":[{"codigo":"24","rotulo":"24"},
           {"codigo":"2023","rotulo":"2023"},{"codigo":"2023","rotulo":"2023"}],"quantidadeMaximaDeEscolhas":3}]
         """);

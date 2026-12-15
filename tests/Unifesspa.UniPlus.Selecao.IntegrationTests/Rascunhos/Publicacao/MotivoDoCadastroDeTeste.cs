@@ -35,13 +35,13 @@ internal static class MotivoDoCadastroDeTeste
     {
         Incluir(documento, codigo);
         JsonObject fase = documento["cronograma"]!["fases"]![0]!.AsObject();
-        JsonArray tipos = fase["tiposDeDecisao"]!.AsArray();
+        JsonArray tipos = fase.ObterOuCriarLista("tiposDeDecisao");
         tipos.Add("ANALISE_DOCUMENTAL");
     }
 
     public static void Incluir(JsonObject documento, string codigo)
     {
-        JsonArray motivos = documento["motivosDeDecisao"]!.AsArray();
+        JsonArray motivos = documento.ObterOuCriarLista("motivosDeDecisao");
         motivos.Insert(0, new JsonObject
         {
             ["faseChave"] = documento["cronograma"]!["fases"]![0]!["chave"]!.GetValue<string>(),

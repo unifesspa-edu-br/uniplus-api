@@ -64,9 +64,11 @@ internal static class LeituraDoAtendimento
 
         Result<AtendimentoEspecializado> criado = AtendimentoEspecializado.Criar([.. condicoes.Itens], [.. recursos.Itens], [.. tipos.Itens]);
 
-        return criado.IsSuccess
-            ? new(criado.Value, condicoes.Posicoes, recursos.Posicoes, tipos.Posicoes, [])
-            : Recusado(RecusasDasVagas.Partes(Caminho, 0, Caminho, criado.Errors));
+        return criado.IsFailure
+            ? Recusado(RecusasDasVagas.Partes(Caminho, 0, Caminho, criado.Errors))
+            : criado.Value!.TemItemOfertado()
+                ? new(criado.Value, condicoes.Posicoes, recursos.Posicoes, tipos.Posicoes, [])
+                : AtendimentoLido.Ausente;
     }
 
     // A repetição e a falta da condição PcD se leem sobre os itens que o cadastro achou e vêm antes da recusa do cadastro; a falta da

@@ -192,7 +192,7 @@ public sealed class ConformidadePublicabilidadeEstruturalPreCanonicalizacaoTests
     public void PreCanon_DadoColetadoRecursoAcessibilidadeSemValoresOfertados()
     {
         ProcessoSeletivo processo = ProcessoConforme();
-        // ProcessoConforme já oferta atendimento vazio (sem recursos) — só falta o dado coletável.
+        processo.DefinirAtendimentoEspecializado(OfertaComCondicaoPcd()).IsSuccess.Should().BeTrue();
         processo.DefinirItensNaFaseDaImportacao([CampoRecursoAcessibilidade()]).IsSuccess.Should().BeTrue();
 
         VermelhosForaDoFormulario(processo).Should().ContainSingle()

@@ -50,6 +50,12 @@ internal static class CadastrosCitadosDoProcessoDeTeste
 
     private static CadastrosDasVagasEDasExigenciasCitados Vagas(ConfiguracaoDeclarada declarada) => new()
     {
+        CondicoesDeAtendimento = (declarada.Vagas.AtendimentoEspecializado?.Condicoes ?? []).ToDictionary(
+            static condicao => condicao.CondicaoCodigo, static condicao => new OpcaoDeAtendimentoCitada(condicao.CondicaoOrigemId, condicao.CondicaoCodigo, condicao.CondicaoNome)),
+        TiposDeDeficiencia = (declarada.Vagas.AtendimentoEspecializado?.TiposDeficiencia ?? []).ToDictionary(
+            static tipo => tipo.TipoDeficienciaCodigo, static tipo => new OpcaoDeAtendimentoCitada(tipo.TipoDeficienciaOrigemId, tipo.TipoDeficienciaCodigo, tipo.TipoDeficienciaNome)),
+        RecursosDeAcessibilidade = (declarada.Vagas.AtendimentoEspecializado?.Recursos ?? []).ToDictionary(
+            static recurso => recurso.RecursoCodigo, static recurso => new OpcaoDeAtendimentoCitada(recurso.RecursoOrigemId, recurso.RecursoCodigo, recurso.RecursoNome)),
         OfertasDeCurso = declarada.Vagas.DistribuicaoVagas.ToDictionary(static oferta => oferta.OfertaCurso!.Codigo, OfertaDeCurso),
         Modalidades = declarada.Vagas.DistribuicaoVagas.SelectMany(static oferta => oferta.Modalidades).DistinctBy(static m => m.Codigo)
             .ToDictionary(static m => m.Codigo, ModalidadeNoCadastro),

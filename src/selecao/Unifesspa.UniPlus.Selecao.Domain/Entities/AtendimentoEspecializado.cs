@@ -82,6 +82,9 @@ public sealed class AtendimentoEspecializado : EntityBase, IParteDoProcesso
     private readonly List<DeficienciaAtendida> _tiposDeficiencia = [];
     public IReadOnlyCollection<DeficienciaAtendida> TiposDeficiencia => _tiposDeficiencia.AsReadOnly();
 
+    /// <summary>Indica se há alguma condição, recurso ou tipo de deficiência ofertado.</summary>
+    public bool TemItemOfertado() => _condicoes.Count > 0 || _recursos.Count > 0 || _tiposDeficiencia.Count > 0;
+
     private AtendimentoEspecializado() { }
 
     private AtendimentoEspecializado(

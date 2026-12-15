@@ -77,6 +77,47 @@ public sealed class ParidadeDoDocumentoComATelaTests
         doDocumento.Select(static causa => (causa.Codigo, causa.Mensagem)).Should().Equal(daTela.Select(static causa => (causa.Codigo, causa.Mensagem)));
     }
 
+    [Theory(DisplayName = "Atendimento vazio ou ausente fica pendente na tela e no documento")]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void AtendimentoSemItens_TelaEDocumento_PendemIgualmente(bool incluirBlocoVazio)
+    {
+        ProcessoDeParidade processo = Montar("conforme");
+        processo.Processo.DefinirAtendimentoEspecializado(AtendimentoEspecializado.Criar([], [], []).Value!).IsSuccess.Should().BeTrue();
+        ConfiguracaoLida lida = Ler(processo, documento =>
+        {
+            if (incluirBlocoVazio) documento["atendimento"] = new JsonObject();
+            return documento;
+        });
+        IReadOnlyList<ItemConformidade> tela = ChecklistDeConformidade.AvaliarConformidade(processo.Processo.Declaracao(), CadastrosDaTela(processo));
+        IReadOnlyList<ItemConformidade> documento = ChecklistDeConformidade.AvaliarConformidade(lida.Configuracao, CadastrosDoDocumento(processo, lida));
+        documento.Should().Equal(tela);
+        documento.Should().ContainSingle(item => item.Codigo == "atendimento_especializado_ausente" && !item.Ok);
+    }
+
+    [Theory(DisplayName = "Cada espécie de item ofertado deixa o atendimento conforme na tela e no documento")]
+    [InlineData("condicao")]
+    [InlineData("recurso")]
+    [InlineData("deficiencia")]
+    public void AtendimentoComOferta_TelaEDocumento_Conformes(string especie)
+    {
+        ProcessoDeParidade processo = Montar("conforme");
+        processo.Processo.DefinirAtendimentoEspecializado(AtendimentoComOferta(especie)).IsSuccess.Should().BeTrue();
+        ConfiguracaoLida lida = Ler(processo, static documento => documento);
+        IReadOnlyList<ItemConformidade> tela = ChecklistDeConformidade.AvaliarConformidade(processo.Processo.Declaracao(), CadastrosDaTela(processo));
+        IReadOnlyList<ItemConformidade> documento = ChecklistDeConformidade.AvaliarConformidade(lida.Configuracao, CadastrosDoDocumento(processo, lida));
+        documento.Should().Equal(tela);
+        documento.Should().ContainSingle(item => item.Codigo == "atendimento_especializado_ausente" && item.Ok);
+    }
+
+    private static AtendimentoEspecializado AtendimentoComOferta(string especie) => especie switch
+    {
+        "condicao" => AtendimentoEspecializado.Criar([CondicaoOfertada.Criar(Guid.CreateVersion7(), "LACTANTE", "Lactante")], [], []).Value!,
+        "recurso" => AtendimentoEspecializado.Criar([], [RecursoOfertado.Criar(Guid.CreateVersion7(), "LEDOR", "Ledor")], []).Value!,
+        _ => AtendimentoEspecializado.Criar([CondicaoOfertada.Criar(Guid.CreateVersion7(), "PCD", "PcD")], [],
+            [DeficienciaAtendida.Criar(Guid.CreateVersion7(), "VISUAL", "Visual")]).Value!,
+    };
+
     private static CausaDoCampo[] CausasDaTela(ProcessoDeParidade processo)
     {
         ConfiguracaoDeclarada declarada = processo.Processo.Declaracao();
