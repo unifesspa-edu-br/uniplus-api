@@ -45,6 +45,15 @@ public sealed class LeituraDaFormaDeAberturaDoRecursoTests
         lidos.Origem.PartesRecusadas.Should().BeEmpty();
     }
 
+    [Fact(DisplayName = "O recurso da fase com o código oficial entra com a forma")]
+    public void Fase_Valida_EntraComAForma_PorBanca()
+    {
+        IdentificacaoECronogramaLidos lidos = Ler(Documento(FaseComForma("RESULTADO_POR_BANCA")));
+
+        lidos.Cronograma.CronogramaFases.Single().RegraRecurso!.Parametros.FormaDeAbertura.Should().Be(FormaDeAberturaDoRecurso.ResultadoPorBanca);
+        lidos.Origem.PartesRecusadas.Should().BeEmpty();
+    }
+
     [Fact(DisplayName = "O recurso da fase sem a forma entra sem ela e sem recusa")]
     public void Fase_Ausente_EntraSemForma()
     {
@@ -54,8 +63,7 @@ public sealed class LeituraDaFormaDeAberturaDoRecursoTests
         lidos.Origem.PartesRecusadas.Should().BeEmpty();
     }
 
-    [Theory(DisplayName = "A forma desconhecida da fase, inclusive o resultado por banca, é recusada no campo da forma, citando o valor, e deixa o recurso de fora")]
-    [InlineData("RESULTADO_POR_BANCA")]
+    [Theory(DisplayName = "A forma desconhecida da fase é recusada no campo da forma, citando o valor, e deixa o recurso de fora")]
     [InlineData("OUTRA_FORMA")]
     public void Fase_Desconhecida_RecusaCitandoOValor(string forma)
     {
@@ -86,6 +94,15 @@ public sealed class LeituraDaFormaDeAberturaDoRecursoTests
         PartesRecusadas(lidas).Should().BeEmpty();
     }
 
+    [Fact(DisplayName = "O recurso da etapa com o código oficial entra com a forma")]
+    public void Etapa_Valida_EntraComAForma_PorBanca()
+    {
+        EtapasLidas lidas = EtapaComForma("RESULTADO_POR_BANCA");
+
+        lidas.Etapas.Single().Recursos.Single().Parametros.FormaDeAbertura.Should().Be(FormaDeAberturaDoRecurso.ResultadoPorBanca);
+        PartesRecusadas(lidas).Should().BeEmpty();
+    }
+
     [Fact(DisplayName = "O recurso da etapa sem a forma entra sem ela e sem recusa")]
     public void Etapa_Ausente_EntraSemForma()
     {
@@ -95,8 +112,7 @@ public sealed class LeituraDaFormaDeAberturaDoRecursoTests
         PartesRecusadas(lidas).Should().BeEmpty();
     }
 
-    [Theory(DisplayName = "A forma desconhecida da etapa, inclusive o resultado por banca, é recusada no campo do recurso, citando o valor")]
-    [InlineData("RESULTADO_POR_BANCA")]
+    [Theory(DisplayName = "A forma desconhecida da etapa é recusada no campo do recurso, citando o valor")]
     [InlineData("OUTRA_FORMA")]
     public void Etapa_Desconhecida_RecusaCitandoOValor(string forma)
     {

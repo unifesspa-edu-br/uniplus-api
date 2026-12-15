@@ -29,8 +29,8 @@ public sealed class FormaDeAberturaDoRecursoDoDocumentoLidaTests
         DaEtapa(""", "formaDeAberturaDoRecurso": "RESULTADO_PRELIMINAR_CONSOLIDADO" """).Should().Be("RESULTADO_PRELIMINAR_CONSOLIDADO");
     }
 
-    [Fact(DisplayName = "O código que o domínio não reconhece, como o resultado por banca, é copiado sem exceção, para o domínio recusar")]
-    public void CodigoDesconhecido_CopiadoParaODominioRecusar()
+    [Fact(DisplayName = "A forma por banca é copiada para o domínio")]
+    public void FormaPorBanca_CopiadaParaODominio()
     {
         DaFase(""", "formaDeAberturaDoRecurso": "RESULTADO_POR_BANCA" """).Should().Be("RESULTADO_POR_BANCA");
         DaEtapa(""", "formaDeAberturaDoRecurso": "RESULTADO_POR_BANCA" """).Should().Be("RESULTADO_POR_BANCA");

@@ -28014,7 +28014,7 @@
         "A forma de abertura declarada no recurso da fase ou da etapa é desconhecida."
       ],
       "comoResolver": [
-        "Selecione uma forma de abertura reconhecida: Resultado preliminar consolidado. Para o recurso seguir a forma anterior, retire a declaração."
+        "Selecione uma forma de abertura reconhecida: Resultado preliminar consolidado ou Resultado por banca. Para o recurso seguir a forma anterior, retire a declaração."
       ],
       "ondeAparece": [
         "Definição do cronograma (`PUT /api/selecao/processos-seletivos/{id}/cronograma-fases`)",

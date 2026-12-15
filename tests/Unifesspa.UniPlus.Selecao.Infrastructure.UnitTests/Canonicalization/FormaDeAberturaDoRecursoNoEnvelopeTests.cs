@@ -59,6 +59,21 @@ public sealed class FormaDeAberturaDoRecursoNoEnvelopeTests
         lida!.Parametros.FormaDeAbertura.Should().Be(FormaDeAberturaDoRecurso.ResultadoPreliminarConsolidado);
     }
 
+    [Fact(DisplayName = "A fase com a forma escreve código e rótulo e volta igual")]
+    public void Fase_ComForma_EscreveCodigoERotuloEVoltaIgual_PorBanca()
+    {
+        JsonObject regra = DaFase("RESULTADO_POR_BANCA");
+        JsonObject parametros = regra["parametros"]!.AsObject();
+        parametros[Chave]!.GetValue<string>().Should().Be("RESULTADO_POR_BANCA");
+        parametros["contexto"]![$"{Chave}Rotulo"]!.GetValue<string>().Should().Be("Resultado por banca");
+        LeitorEnvelope leitor = new();
+
+        RegraRecursoFase? lida = LerFase(leitor, regra);
+
+        leitor.Falhou.Should().BeFalse();
+        lida!.Parametros.FormaDeAbertura.Should().Be(FormaDeAberturaDoRecurso.ResultadoPorBanca);
+    }
+
     [Fact(DisplayName = "A etapa com a forma escreve código e rótulo e volta igual")]
     public void Etapa_ComForma_EscreveCodigoERotuloEVoltaIgual()
     {
@@ -72,6 +87,21 @@ public sealed class FormaDeAberturaDoRecursoNoEnvelopeTests
 
         leitor.Falhou.Should().BeFalse();
         lidos!.Single().Parametros.FormaDeAbertura.Should().Be(FormaDeAberturaDoRecurso.ResultadoPreliminarConsolidado);
+    }
+
+    [Fact(DisplayName = "A etapa com a forma escreve código e rótulo e volta igual")]
+    public void Etapa_ComForma_EscreveCodigoERotuloEVoltaIgual_PorBanca()
+    {
+        JsonObject recurso = DaEtapa("RESULTADO_POR_BANCA");
+        JsonObject parametros = recurso["parametros"]!.AsObject();
+        parametros[Chave]!.GetValue<string>().Should().Be("RESULTADO_POR_BANCA");
+        parametros["contexto"]![$"{Chave}Rotulo"]!.GetValue<string>().Should().Be("Resultado por banca");
+        LeitorEnvelope leitor = new();
+
+        List<RecursoDaEtapa>? lidos = LerEtapa(leitor, recurso);
+
+        leitor.Falhou.Should().BeFalse();
+        lidos!.Single().Parametros.FormaDeAbertura.Should().Be(FormaDeAberturaDoRecurso.ResultadoPorBanca);
     }
 
     [Fact(DisplayName = "Sem a forma, os dois recursos escrevem null explícito, sem rótulo, e leem como ausente")]
@@ -151,7 +181,6 @@ public sealed class FormaDeAberturaDoRecursoNoEnvelopeTests
     }
 
     [Theory(DisplayName = "O código desconhecido no envelope é recusado na leitura, na fase e na etapa")]
-    [InlineData("RESULTADO_POR_BANCA")]
     [InlineData("resultado_preliminar_consolidado")]
     [InlineData("")]
     public void CodigoDesconhecidoNoEnvelope_EhRecusado(string codigo)
