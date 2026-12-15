@@ -33,11 +33,11 @@ internal sealed class ApoioDaExigenciaDePublicacao(CascadingFixture fixture)
 
     internal void AcrescentarExigencia(JsonObject documento, bool comRegra)
     {
-        JsonObject bloco = documento["documentosExigidos"]!.AsObject();
-        bloco["exigencias"]!.AsArray().Add(ExigenciaNoPrimeiroFormulario(documento));
+        JsonObject bloco = documento.ObterOuCriarObjeto("documentosExigidos");
+        bloco.ObterOuCriarLista("exigencias").Add(ExigenciaNoPrimeiroFormulario(documento));
         if (comRegra)
         {
-            bloco["regrasDeComprovacao"]!.AsArray().Add(new JsonObject { ["forma"] = "DOCUMENTO", ["exigenciaChave"] = "comprovante" });
+            bloco.ObterOuCriarLista("regrasDeComprovacao").Add(new JsonObject { ["forma"] = "DOCUMENTO", ["exigenciaChave"] = "comprovante" });
         }
     }
 

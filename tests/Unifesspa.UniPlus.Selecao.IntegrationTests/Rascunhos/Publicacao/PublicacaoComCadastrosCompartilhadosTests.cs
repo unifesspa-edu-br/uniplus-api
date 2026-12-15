@@ -68,7 +68,7 @@ public sealed class PublicacaoComCadastrosCompartilhadosTests(CascadingFixture f
             itens.Add(ItemDaReserva(dado, proximaOrdem + ordem));
         }
 
-        documento["coleta"]!["calculosDosDados"] = JsonNode.Parse("""
+        documento.ObterOuCriarObjeto("coleta")["calculosDosDados"] = JsonNode.Parse("""
             [{"codigoDoDado":"EGRESSO_ESCOLA_PUBLICA","regras":[{"quando":[[{"codigoDoDado":"COR_RACA","operador":"IGUAL","valor":"PRETA"}]]}]}]
             """);
     }

@@ -108,7 +108,7 @@ public sealed class CopiaDaListaNaBancaIncluidaPelaRetificacaoTests(CascadingFix
     private static void AcrescentarBanca(JsonObject documento, JsonArray itens)
     {
         JsonNode fase = documento["cronograma"]!["fases"]!.AsArray().Single(f => f!["chave"]!.GetValue<string>() == Fase)!;
-        fase["bancasRequeridas"]!.AsArray().Add(BancaDaFase(itens));
+        fase.AsObject().ObterOuCriarLista("bancasRequeridas").Add(BancaDaFase(itens));
     }
 
     private static JsonObject BancaDaFase(JsonArray itens) => new()

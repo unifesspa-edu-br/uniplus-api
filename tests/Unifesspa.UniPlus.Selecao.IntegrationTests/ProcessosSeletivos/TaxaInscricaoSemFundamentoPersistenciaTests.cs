@@ -169,7 +169,7 @@ AtualizacaoDosFundamentos,
             .Include(p => p.Classificacao)
             .Include(p => p.Formularios).ThenInclude(f => f.Paginas)
             .Include(p => p.Campos).ThenInclude(f => f.Precondicoes)
-            .Include(p => p.AtendimentoEspecializado)
+            .Include(p => p.AtendimentoEspecializado).ThenInclude(a => a!.Recursos)
             .Include(p => p.CronogramaFases).ThenInclude(f => f.Produtos)
             .Include(p => p.CronogramaFases).ThenInclude(f => f.BancasRequeridas).ThenInclude(b => b.CandidatosAtendidos)
             .Include(p => p.ConfiguracaoTaxaInscricao)

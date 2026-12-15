@@ -78,7 +78,7 @@ internal static class ProcessoSeletivoPublicacaoSeeder
 
     private static void DefinirAtendimentoEspecializadoVazio(ProcessoSeletivo processo) =>
         processo.DefinirAtendimentoEspecializado(
-            AtendimentoEspecializado.Criar([], [], []).Value!).IsSuccess.Should().BeTrue();
+            AtendimentoEspecializado.Criar([], [RecursoOfertado.Criar(Guid.NewGuid(), "LEDOR", "Ledor")], []).Value!).IsSuccess.Should().BeTrue();
 
     private static ModalidadeSelecionada ModalidadeAmplaDeTeste() => ModalidadeSelecionada.Criar(ModalidadesNoCadastroDeTeste.Da("AC", NaturezaLegalModalidade.Ampla, ComposicaoVagasModalidade.RestanteDasVagasOfertadas) with { RegraRemanejamento = null, BaseLegal = "Res. Unifesspa 532/2021" }, 40).Value!;
 

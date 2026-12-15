@@ -10,11 +10,12 @@ using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Vagas;
 using Unifesspa.UniPlus.Selecao.Domain.Services;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
+using Unifesspa.UniPlus.Selecao.IntegrationTests.Outbox.Cascading;
 using Unifesspa.UniPlus.Testes.Compartilhado;
 
 /// <summary>
 /// O processo mínimo que as provas de fidelidade do envelope compartilham: atendimento especializado
-/// vazia, uma distribuição de vagas, a classificação importada, uma fase única com uma etapa, o
+/// com um recurso, uma distribuição de vagas, a classificação importada, uma fase única com uma etapa, o
 /// formulário, a cobrança de taxa declarada e as declarações obrigatórias.
 /// </summary>
 internal static class ProcessoBaseDeEnvelope
@@ -23,7 +24,7 @@ internal static class ProcessoBaseDeEnvelope
     {
         ProcessoSeletivo processo = ProcessoSemConfiguracao(titulo);
         processo.DefinirAtendimentoEspecializado(
-            AtendimentoEspecializado.Criar([], [], []).Value!).IsSuccess.Should().BeTrue();
+            RecursoDeAtendimentoDeTeste.Criar()).IsSuccess.Should().BeTrue();
         DefinirDistribuicaoDaModalidadeAmpla(processo);
         DefinirClassificacaoImportada(processo);
         processo.DefinirCronogramaFases([fase], [], new([])).IsSuccess.Should().BeTrue();

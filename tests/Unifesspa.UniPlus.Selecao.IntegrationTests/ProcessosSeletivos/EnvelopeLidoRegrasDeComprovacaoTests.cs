@@ -22,7 +22,7 @@ public sealed class EnvelopeLidoRegrasDeComprovacaoTests
     [Fact(DisplayName = "Round-trip 1.3 — reidratar e recanonicalizar o processo de referência (exigência documental rica + definicoesDosDados) reproduz os bytes")]
     public void Reidratar_ProcessoDeReferencia_ReproduzOsBytes()
     {
-        ProcessoSeletivo processo = EnvelopeDeReferencia.ProcessoDeReferencia(comBancasExigidasNaPublicacao: true);
+        ProcessoSeletivo processo = EnvelopeDeReferencia.ProcessoDeReferencia(comRequisitosDaPublicacao: true);
         EntradaCanonicalizacao entrada = EntradaDeReferencia(processo);
         SnapshotCanonico congelado = new SnapshotPublicacaoCanonicalizer().Canonicalizar(entrada);
         ConferirSchemaCorrente(congelado);

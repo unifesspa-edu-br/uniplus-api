@@ -21,6 +21,7 @@ using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Publicacao;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Vagas;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence;
+using Unifesspa.UniPlus.Selecao.IntegrationTests.Outbox.Cascading;
 using Unifesspa.UniPlus.Testes.Compartilhado;
 
 /// <summary>
@@ -176,6 +177,7 @@ public sealed class AncoraDoRecursoPersistenciaTests : IClassFixture<ProcessoSel
         DefinirVagas(processo);
         DefinirClassificacao(processo);
         DefinirDemaisDeclaracoes(processo);
+        processo.DefinirAtendimentoEspecializado(RecursoDeAtendimentoDeTeste.Criar(db)).IsSuccess.Should().BeTrue();
         await db.ProcessosSeletivos.AddAsync(processo);
         await db.SaveChangesAsync();
 
@@ -198,9 +200,6 @@ public sealed class AncoraDoRecursoPersistenciaTests : IClassFixture<ProcessoSel
                 new DeclaracaoDaAvaliacaoDaEtapa(Peso: 1m, NotaMinima: null, NotaMaxima: 10m, PassoDoLancamento: null, FormaDeAvaliacao: FormaDeAvaliacao.Objetiva, RegraConsolidacao: null, EscalaDeAtendimento: null)).Value!,
         ], new([])).IsSuccess.Should().BeTrue();
 
-        processo.DefinirAtendimentoEspecializado(
-            AtendimentoEspecializado.Criar([], [], []).Value!)
-            .IsSuccess.Should().BeTrue();
     }
 
     private static void DefinirVagas(ProcessoSeletivo processo)
@@ -300,7 +299,7 @@ public sealed class AncoraDoRecursoPersistenciaTests : IClassFixture<ProcessoSel
             .Include(p => p.Classificacao)
             .Include(p => p.Formularios).ThenInclude(f => f.Paginas)
             .Include(p => p.Campos).ThenInclude(f => f.Precondicoes)
-            .Include(p => p.AtendimentoEspecializado);
+            .Include(p => p.AtendimentoEspecializado).ThenInclude(a => a!.Recursos);
 
     private static IQueryable<ProcessoSeletivo> ComCronogramaEConfiguracoes(IQueryable<ProcessoSeletivo> consulta) =>
         consulta

@@ -43,7 +43,7 @@ public sealed class ConformidadeCronogramaTests
     public void InscricaoPropria_SemFaseDeColeta_Reprova()
     {
         ProcessoSeletivo processo = ProcessoSeletivo.Criar("PS", TiposDeProcessoDeTeste.Sisu, OrigemCandidatos.InscricaoPropria, Guid.NewGuid(), Unifesspa.UniPlus.Selecao.Domain.ValueObjects.UnidadeAdministradoraSnapshot.Criar("CEPS", "CEPS", "ceps", "Centro de Processos Seletivos", "ADMINISTRATIVA").Value!, LocalidadeRegente.Criar("1504208", "Marabá", "PA").Value!, identificadorLegivel: IdentificadoresDeTeste.Novo());
-        processo.DefinirAtendimentoEspecializado(AtendimentoEspecializado.Criar([], [], []).Value!);
+        processo.DefinirAtendimentoEspecializado(AtendimentoEspecializado.Criar([], [RecursoOfertado.Criar(Guid.CreateVersion7(), "LEDOR", "Ledor")], []).Value!);
         processo.DefinirDistribuicaoVagas([Distribuicao(40)], DadosDeModalidadeDeTeste.DoCatalogo);
         processo.DefinirClassificacao(ClassificacaoImportada());
         processo.DefinirCronogramaFases(
@@ -67,7 +67,7 @@ public sealed class ConformidadeCronogramaTests
     public void ImportacaoExterna_MesmaConfiguracao_TiposDiferentes_MesmoVeredicto(TipoProcessoSnapshot tipo)
     {
         ProcessoSeletivo processo = ProcessoSeletivo.Criar("PS", tipo, OrigemCandidatos.ImportacaoExterna, Guid.NewGuid(), Unifesspa.UniPlus.Selecao.Domain.ValueObjects.UnidadeAdministradoraSnapshot.Criar("CEPS", "CEPS", "ceps", "Centro de Processos Seletivos", "ADMINISTRATIVA").Value!, LocalidadeRegente.Criar("1504208", "Marabá", "PA").Value!, identificadorLegivel: IdentificadoresDeTeste.Novo());
-        processo.DefinirAtendimentoEspecializado(AtendimentoEspecializado.Criar([], [], []).Value!);
+        processo.DefinirAtendimentoEspecializado(AtendimentoEspecializado.Criar([], [RecursoOfertado.Criar(Guid.CreateVersion7(), "LEDOR", "Ledor")], []).Value!);
         processo.DefinirDistribuicaoVagas([Distribuicao(40)], DadosDeModalidadeDeTeste.DoCatalogo);
         processo.DefinirClassificacao(ClassificacaoImportada());
         processo.DefinirCronogramaFases([HomologacaoDasInscricoesDeTeste.FaseQueHomologaComRecurso(1, "RESULTADO_FINAL", formularioCodigo: ApoioConformidadePublicabilidadeEstrutural.FormularioDoRecurso)], [], new([]));
@@ -84,7 +84,7 @@ public sealed class ConformidadeCronogramaTests
     public void ComVagas_SemFaseQueProduzResultado_Reprova()
     {
         ProcessoSeletivo processo = ProcessoSeletivo.Criar("PS", TiposDeProcessoDeTeste.Sisu, OrigemCandidatos.ImportacaoExterna, Guid.NewGuid(), Unifesspa.UniPlus.Selecao.Domain.ValueObjects.UnidadeAdministradoraSnapshot.Criar("CEPS", "CEPS", "ceps", "Centro de Processos Seletivos", "ADMINISTRATIVA").Value!, LocalidadeRegente.Criar("1504208", "Marabá", "PA").Value!, identificadorLegivel: IdentificadoresDeTeste.Novo());
-        processo.DefinirAtendimentoEspecializado(AtendimentoEspecializado.Criar([], [], []).Value!);
+        processo.DefinirAtendimentoEspecializado(AtendimentoEspecializado.Criar([], [RecursoOfertado.Criar(Guid.CreateVersion7(), "LEDOR", "Ledor")], []).Value!);
         processo.DefinirDistribuicaoVagas([Distribuicao(40)], DadosDeModalidadeDeTeste.DoCatalogo);
         processo.DefinirClassificacao(ClassificacaoImportada());
         // Só a fase de matrícula — nenhuma produz resultado.
@@ -113,7 +113,7 @@ public sealed class ConformidadeCronogramaTests
         processo.DefinirCronogramaFases([Fase(1, "RESULTADO_FINAL", produzResultado: true).Value!], [], new([]));
         processo.DefinirEtapas(
             [ApoioDaPublicacaoDoProcessoSeletivo.EtapaDaProvaObjetiva("Prova", CaraterEtapa.Classificatoria, 1m)], new([]));
-        processo.DefinirAtendimentoEspecializado(AtendimentoEspecializado.Criar([], [], []).Value!);
+        processo.DefinirAtendimentoEspecializado(AtendimentoEspecializado.Criar([], [RecursoOfertado.Criar(Guid.CreateVersion7(), "LEDOR", "Ledor")], []).Value!);
         processo.DefinirDistribuicaoVagas([Distribuicao(40)], DadosDeModalidadeDeTeste.DoCatalogo);
         processo.DefinirClassificacao(ClassificacaoMediaPonderada());
         DeclararNaoCobra(processo);
@@ -127,7 +127,7 @@ public sealed class ConformidadeCronogramaTests
         ProcessoSeletivo processo = ProcessoSeletivo.Criar("PS SiSU", TiposDeProcessoDeTeste.Sisu, OrigemCandidatos.ImportacaoExterna, Guid.NewGuid(), Unifesspa.UniPlus.Selecao.Domain.ValueObjects.UnidadeAdministradoraSnapshot.Criar("CEPS", "CEPS", "ceps", "Centro de Processos Seletivos", "ADMINISTRATIVA").Value!, LocalidadeRegente.Criar("1504208", "Marabá", "PA").Value!, identificadorLegivel: IdentificadoresDeTeste.Novo());
         processo.DefinirEtapas([], new([])).IsSuccess.Should().BeTrue(
             "Story #851 §3.5: lista vazia é estado válido — um processo sem prova (SiSU) não tem etapa");
-        processo.DefinirAtendimentoEspecializado(AtendimentoEspecializado.Criar([], [], []).Value!);
+        processo.DefinirAtendimentoEspecializado(AtendimentoEspecializado.Criar([], [RecursoOfertado.Criar(Guid.CreateVersion7(), "LEDOR", "Ledor")], []).Value!);
         processo.DefinirDistribuicaoVagas([Distribuicao(40)], DadosDeModalidadeDeTeste.DoCatalogo);
         processo.DefinirClassificacao(ClassificacaoImportada());
         processo.DefinirCronogramaFases([HomologacaoDasInscricoesDeTeste.FaseQueHomologaComRecurso(1, "RESULTADO_FINAL", formularioCodigo: ApoioConformidadePublicabilidadeEstrutural.FormularioDoRecurso)], [], new([]));

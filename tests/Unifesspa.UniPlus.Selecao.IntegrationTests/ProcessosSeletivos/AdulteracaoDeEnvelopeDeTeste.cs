@@ -41,7 +41,7 @@ internal static class AdulteracaoDeEnvelopeDeTeste
     /// </summary>
     public static Result<EnvelopeReidratado> ReidratarComEnvelopeDeReferenciaAdulterado(Action<JsonObject> adulterar)
     {
-        ProcessoSeletivo processo = EnvelopeDeReferencia.ProcessoDeReferencia(comBancasExigidasNaPublicacao: true);
+        ProcessoSeletivo processo = EnvelopeDeReferencia.ProcessoDeReferencia(comRequisitosDaPublicacao: true);
         DadosEdital dados = EnvelopeDeReferencia.DadosDeReferencia();
         SnapshotCanonico congelado = CongelarReferencia(processo, dados);
 

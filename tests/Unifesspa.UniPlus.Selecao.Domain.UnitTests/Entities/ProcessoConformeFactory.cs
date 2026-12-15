@@ -159,7 +159,7 @@ internal static class ProcessoConformeFactory
         processo.DefinirEtapas([EtapaDaProvaObjetiva(faseDoProcesso.Codigo)], new([])).IsSuccess.Should().BeTrue();
 
         processo.DefinirAtendimentoEspecializado(
-            AtendimentoEspecializado.Criar([], [], []).Value!).IsSuccess.Should().BeTrue();
+            AtendimentoEspecializado.Criar([], [RecursoOfertado.Criar(Guid.CreateVersion7(), "LEDOR", "Ledor")], []).Value!).IsSuccess.Should().BeTrue();
     }
 
 }

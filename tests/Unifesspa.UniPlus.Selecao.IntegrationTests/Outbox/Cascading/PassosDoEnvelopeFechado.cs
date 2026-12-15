@@ -9,6 +9,7 @@ using AwesomeAssertions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
+using Unifesspa.UniPlus.Configuracao.Domain.Entities;
 using Unifesspa.UniPlus.Configuracao.Domain.Enums;
 using Unifesspa.UniPlus.Configuracao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Configuracao.Infrastructure.Persistence;
@@ -138,12 +139,10 @@ internal static class PassosDoEnvelopeFechado
         await ExecutarPassoAsync(() => c.Ctx.PutMotivoNaFaseAsync(faseId, favoravelId), HttpStatusCode.NoContent, "PUT motivo favorável na fase", "/fases/{fase}/motivos-de-decisao/{motivo}");
     }
 
-    // Passos 3, 4 e 4b — atendimento especializado (listas vazias: o lista de conferência só exige AtendimentoEspecializado
-    // não nulo), distribuição de vagas (uma oferta Lei 12.711, as 8 modalidades federais + AC) e
-    // número de opções de curso, conferido contra a única oferta da distribuição.
     internal static async Task DeclararAtendimentoEVagasAsync(Cenario c)
     {
-        await ExecutarPassoAsync(() => c.Ctx.PutAtendimentoEspecializadoAsync([], [], []), HttpStatusCode.NoContent, "PUT atendimento-especializado", "/atendimento-especializado");
+        Guid recursoId = await SemearRecursoAsync(c);
+        await ExecutarPassoAsync(() => c.Ctx.PutAtendimentoEspecializadoAsync([], [recursoId], []), HttpStatusCode.NoContent, "PUT atendimento-especializado", "/atendimento-especializado");
         HttpResponseMessage resposta = await ExecutarPassoAsync(
             () => c.Ctx.PutDistribuicaoVagasAsync(), HttpStatusCode.OK, "PUT distribuicao-vagas", "/distribuicao-vagas");
         IReadOnlyList<ConfiguracaoDistribuicaoVagasDto> persistida =
@@ -151,6 +150,16 @@ internal static class PassosDoEnvelopeFechado
         persistida.Should().ContainSingle();
         persistida.Single().Quadro.Should().NotBeEmpty("o quadro é calculado pela Lei 12.711 na mesma operação que persiste (issue #848/#1283)");
         await ExecutarPassoAsync(() => c.Ctx.PutOpcoesDeCursoAsync(), HttpStatusCode.NoContent, "PUT opcoes-de-curso", "/opcoes-de-curso");
+    }
+
+    private static async Task<Guid> SemearRecursoAsync(Cenario c)
+    {
+        await using AsyncServiceScope scope = c.Api.Services.CreateAsyncScope();
+        UniPlusDbContext db = scope.ServiceProvider.GetRequiredService<UniPlusDbContext>();
+        RecursoAcessibilidade recurso = RecursoAcessibilidade.Criar($"LEDOR_{c.Sufixo}".ToUpperInvariant(), $"Ledor {c.Sufixo}", null).Value!;
+        db.Add(recurso);
+        await db.SaveChangesAsync();
+        return recurso.Id;
     }
 
     // Passos 5 e 5b — FADA e taxa de inscrição: publicar sem declarar cobrança é

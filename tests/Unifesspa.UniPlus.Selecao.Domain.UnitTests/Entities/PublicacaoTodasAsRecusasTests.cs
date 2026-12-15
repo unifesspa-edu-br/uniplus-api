@@ -73,6 +73,7 @@ public sealed class PublicacaoTodasAsRecusasTests
     public void Publicacao_DoisDadosSemOpcoes_DevolveAmbasAsRecusas()
     {
         ProcessoSeletivo processo = ProcessoConformeFactory.Criar();
+        processo.DefinirAtendimentoEspecializado(AtendimentoEspecializado.Criar([], [], []).Value!).IsSuccess.Should().BeTrue();
         processo.DefinirItensComFaseDeInscricao([DadoDeEscolha("CONDICAO_ATENDIMENTO", 0),
             DadoDeEscolha("RECURSO_ACESSIBILIDADE", 1)]).IsSuccess.Should().BeTrue();
         CondicoesParaRegistrarConfiguracao.Causas(processo.Declaracao(), CadastrosDeTeste.Para(processo))

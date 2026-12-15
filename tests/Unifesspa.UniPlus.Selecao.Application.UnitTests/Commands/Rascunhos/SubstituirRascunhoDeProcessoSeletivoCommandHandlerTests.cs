@@ -51,6 +51,19 @@ public sealed class SubstituirRascunhoDeProcessoSeletivoCommandHandlerTests
         await _cenario.UnitOfWork.Received(1).SalvarAlteracoesAsync(Arg.Any<CancellationToken>());
     }
 
+    [Fact(DisplayName = "O rascunho sem atendimento continua sendo salvo")]
+    public async Task SemAtendimento_SalvaORascunho()
+    {
+        RascunhoDeProcessoSeletivo rascunho = _cenario.ExisteUmRascunhoNaRevisao1(CenarioDoRascunho.Ceps);
+        string documento = CenarioDoRascunho.DocumentoValido();
+        JsonNode.Parse(documento)!["atendimento"].Should().BeNull();
+
+        Result<RascunhoSalvoDto> resultado = await Substituir(rascunho.Id, documento, CenarioDoRascunho.Precondicao(rascunho));
+
+        resultado.IsSuccess.Should().BeTrue();
+        await _cenario.UnitOfWork.Received(1).SalvarAlteracoesAsync(Arg.Any<CancellationToken>());
+    }
+
     [Fact(DisplayName = "Sem If-Match recusa com 428 antes de ler o documento, a unidade ou bloquear a linha")]
     public async Task SemIfMatch_428AntesDeTudo()
     {

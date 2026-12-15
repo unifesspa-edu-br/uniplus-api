@@ -19,6 +19,7 @@ using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Vagas;
 using Unifesspa.UniPlus.Selecao.Domain.UnitTests.Cenarios;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Canonicalization;
+using Unifesspa.UniPlus.Selecao.IntegrationTests.Outbox.Cascading;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.TestSupport;
 using Unifesspa.UniPlus.Testes.Compartilhado;
 
@@ -48,13 +49,13 @@ internal static class EnvelopeDeReferencia
     internal static ReferenciaRegra Regra(string codigo, string hashSeed) =>
         ReferenciaRegra.De(codigo, "v1", new string(hashSeed[0], 64));
 
-    /// <param name="comBancasExigidasNaPublicacao">Opt-in: acrescenta a banca de homologação das inscrições que a publicação exige; a golden fixture não a tem.</param>
-    internal static ProcessoSeletivo ProcessoDeReferencia(bool comBancasExigidasNaPublicacao = false)
+    /// <param name="comRequisitosDaPublicacao">Acrescenta a banca e o atendimento exigidos para publicar, ausentes da golden fixture.</param>
+    internal static ProcessoSeletivo ProcessoDeReferencia(bool comRequisitosDaPublicacao = false)
     {
         ProcessoSeletivo processo = ProcessoSeletivo.Criar("PS Referencia 2026", TiposDeProcessoDeTeste.Sisu, OrigemCandidatos.InscricaoPropria, Guid.NewGuid(), Unifesspa.UniPlus.Selecao.Domain.ValueObjects.UnidadeAdministradoraSnapshot.Criar("CEPS", "CEPS", "ceps", "Centro de Processos Seletivos", "PRO_REITORIA").Value!, LocalidadeRegente.Criar("1504208", "Marabá", "PA").Value!, identificadorLegivel: IdentificadoresDeTeste.Novo());
 
-        DefinirVagasEClassificacao(processo);
-        FaseCronograma fase = DefinirCronogramaEEtapas(processo, comBancasExigidasNaPublicacao);
+        DefinirVagasEClassificacao(processo, comRequisitosDaPublicacao);
+        FaseCronograma fase = DefinirCronogramaEEtapas(processo, comRequisitosDaPublicacao);
         DefinirDocumentosEDados(processo, fase);
         DefinirFormularioEDerivacao(processo);
         DefinirTaxaDeInscricao(processo);
@@ -147,10 +148,10 @@ internal static class EnvelopeDeReferencia
             Regra(CriterioDeRemanejamento.OrdemDaLei12711.Codigo(), "1"), ModalidadesFederaisLei12711.Ac, destinos).Value!;
     }
 
-    private static void DefinirVagasEClassificacao(ProcessoSeletivo processo)
+    private static void DefinirVagasEClassificacao(ProcessoSeletivo processo, bool comRequisitosDaPublicacao)
     {
         processo.DefinirAtendimentoEspecializado(
-            AtendimentoEspecializado.Criar([], [], []).Value!).IsSuccess.Should().BeTrue();
+            comRequisitosDaPublicacao ? RecursoDeAtendimentoDeTeste.Criar() : AtendimentoEspecializado.Criar([], [], []).Value!).IsSuccess.Should().BeTrue();
 
         processo.DefinirDistribuicaoVagas([DistribuicaoDeReferencia()], DadosDeModalidadeDeTeste.DoCatalogo).IsSuccess.Should().BeTrue();
 

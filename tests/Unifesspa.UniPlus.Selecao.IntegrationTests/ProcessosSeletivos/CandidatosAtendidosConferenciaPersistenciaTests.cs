@@ -21,6 +21,7 @@ using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Publicacao;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Vagas;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence;
+using Unifesspa.UniPlus.Selecao.IntegrationTests.Outbox.Cascading;
 using Unifesspa.UniPlus.Testes.Compartilhado;
 
 /// <summary>
@@ -192,6 +193,7 @@ public sealed class CandidatosAtendidosConferenciaPersistenciaTests : IClassFixt
         DefinirAsDeclaracoesObrigatorias(processo);
         FormularioDeTeste.GarantirFormularioDeInscricaoPropria(processo);
         FormularioDoRecursoDeTeste.Definir(processo, processo.CronogramaFases.Single().Id);
+        processo.DefinirAtendimentoEspecializado(RecursoDeAtendimentoDeTeste.Criar(db)).IsSuccess.Should().BeTrue();
         await db.ProcessosSeletivos.AddAsync(processo);
         await db.SaveChangesAsync();
 
@@ -239,7 +241,6 @@ public sealed class CandidatosAtendidosConferenciaPersistenciaTests : IClassFixt
 
     private static void DefinirAsDeclaracoesObrigatorias(ProcessoSeletivo processo)
     {
-        processo.DefinirAtendimentoEspecializado(AtendimentoEspecializado.Criar([], [], []).Value!).IsSuccess.Should().BeTrue();
         processo.DefinirAlgoritmoContagemPrazo(
             Regra(ConvencaoDeContagemDoPrazo.ExcluiDiaInicial.Codigo(), 'd'))
             .IsSuccess.Should().BeTrue();
@@ -275,7 +276,7 @@ public sealed class CandidatosAtendidosConferenciaPersistenciaTests : IClassFixt
             .Include(p => p.Classificacao)
             .Include(p => p.Formularios).ThenInclude(f => f.Paginas)
             .Include(p => p.Campos).ThenInclude(f => f.Precondicoes)
-            .Include(p => p.AtendimentoEspecializado);
+            .Include(p => p.AtendimentoEspecializado).ThenInclude(a => a!.Recursos);
 
     private static IQueryable<ProcessoSeletivo> ComCronogramaEConfiguracoes(IQueryable<ProcessoSeletivo> consulta) =>
         consulta

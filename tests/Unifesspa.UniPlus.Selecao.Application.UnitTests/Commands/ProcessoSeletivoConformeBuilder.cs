@@ -69,7 +69,7 @@ internal static class ProcessoSeletivoConformeBuilder
             UnidadeAdministradoraSnapshot.Criar("CEPS", "CEPS", "ceps", "Centro de Processos Seletivos", "ADMINISTRATIVA").Value!, LocalidadeRegente.Criar("1504208", "Marabá", "PA").Value!, identificadorLegivel: IdentificadoresDeTeste.Novo());
 
         processo.DefinirAtendimentoEspecializado(
-            AtendimentoEspecializado.Criar([], [], []).Value!)
+            AtendimentoEspecializado.Criar([], [RecursoOfertado.Criar(Guid.CreateVersion7(), "LEDOR", "Ledor")], []).Value!)
             .IsSuccess.Should().BeTrue();
 
         processo.DefinirDistribuicaoVagas([DistribuicaoAmplaConcorrencia()], DadosDeModalidadeDeTeste.DoCatalogo)

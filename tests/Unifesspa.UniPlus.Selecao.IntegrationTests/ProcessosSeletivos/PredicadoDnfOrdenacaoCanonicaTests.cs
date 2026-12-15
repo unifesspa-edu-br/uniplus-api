@@ -19,6 +19,7 @@ using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Vagas;
 using Unifesspa.UniPlus.Selecao.Domain.UnitTests.Cenarios;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Canonicalization;
+using Unifesspa.UniPlus.Selecao.IntegrationTests.Outbox.Cascading;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.TestSupport;
 using Unifesspa.UniPlus.Testes.Compartilhado;
 
@@ -104,7 +105,7 @@ public sealed class PredicadoDnfOrdenacaoCanonicaTests
     private static void DefinirAtendimentoEDistribuicaoDeVagas(ProcessoSeletivo processo)
     {
         processo.DefinirAtendimentoEspecializado(
-            AtendimentoEspecializado.Criar([], [], []).Value!).IsSuccess.Should().BeTrue();
+            RecursoDeAtendimentoDeTeste.Criar()).IsSuccess.Should().BeTrue();
         DefinirDistribuicaoDeVagas(processo);
     }
 
@@ -151,7 +152,7 @@ public sealed class PredicadoDnfOrdenacaoCanonicaTests
             .NaFase(fase.Id)
             .ComAplicabilidade(new AplicabilidadeDaExigencia(Aplicabilidade.Condicional, condicoes))
             .ComIndeferimento(new IndeferimentoDoDocumento(false, null, []))
-            .Construir();
+            .Reidratar();
 
         processo.DefinirDocumentosExigidosNosFormulariosMinimos(
             [RegraDeComprovacao.CriarRegraDeDocumento(documento, 0).Value!]).IsSuccess.Should().BeTrue();

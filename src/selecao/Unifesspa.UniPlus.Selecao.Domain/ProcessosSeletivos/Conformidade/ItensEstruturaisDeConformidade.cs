@@ -55,7 +55,7 @@ internal static class ItensEstruturaisDeConformidade
     // depende da distribuição: com mais opções que cursos o candidato não teria a 2ª para escolher.
     private static List<ItemConformidade> ItensDoAtendimentoEDasVagas(ConfiguracaoDeclarada configuracao) =>
     [
-        new ItemConformidade("atendimento_especializado_ausente", DimensaoConformidade.AtendimentoEspecializado, "Atendimento especializado", configuracao.Vagas.AtendimentoEspecializado is not null),
+        new ItemConformidade("atendimento_especializado_ausente", DimensaoConformidade.AtendimentoEspecializado, "Atendimento especializado", configuracao.Vagas.AtendimentoEspecializado?.TemItemOfertado() == true),
         new ItemConformidade("distribuicao_vagas_ausente", DimensaoConformidade.DistribuicaoVagas, "Distribuição de vagas", configuracao.Vagas.DistribuicaoVagas.Count > 0),
         ItemDasOfertas(
             "distribuicao_vagas_oferta_sem_nome",
