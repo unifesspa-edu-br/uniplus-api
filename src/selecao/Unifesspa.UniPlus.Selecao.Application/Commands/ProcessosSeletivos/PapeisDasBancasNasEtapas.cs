@@ -5,7 +5,9 @@ using Domain.Enums;
 using Domain.ProcessosSeletivos.Bancas;
 using Domain.ProcessosSeletivos.Etapas;
 using Domain.ValueObjects;
+
 using Kernel.Results;
+
 using Unifesspa.UniPlus.Configuracao.Contracts;
 
 internal sealed class PapeisDasBancasNasEtapas(CadastrosDasEtapas cadastros, ProcessoSeletivo processo)

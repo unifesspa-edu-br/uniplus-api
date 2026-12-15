@@ -1,8 +1,11 @@
 namespace Unifesspa.UniPlus.Selecao.Application.UnitTests.Commands.Bancas;
 
 using System.Text.Json;
+
 using AwesomeAssertions;
+
 using NSubstitute;
+
 using Unifesspa.UniPlus.Configuracao.Contracts;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Regras.Entradas;
@@ -11,6 +14,7 @@ using Unifesspa.UniPlus.Selecao.Application.Commands.ProcessosSeletivos;
 using Unifesspa.UniPlus.Selecao.Application.UnitTests.TestSupport;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
+
 using static Unifesspa.UniPlus.Selecao.Application.UnitTests.TestSupport.CenariosDeDefinirEtapas;
 
 public sealed class AtualizacaoDasCondicoesDaBancaDaEtapaTests

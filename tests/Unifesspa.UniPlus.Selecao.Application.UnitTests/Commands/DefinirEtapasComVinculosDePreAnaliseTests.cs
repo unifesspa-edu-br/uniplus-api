@@ -23,7 +23,8 @@ public sealed class DefinirEtapasComVinculosDePreAnaliseTests
     private static EtapaProcessoInput Etapa(
         string? fase = null, string? etapa = null, string? preAnalise = null, string? nome = "Prova Objetiva", Guid? id = null) =>
         EtapaInput(nome!, CaraterEtapa.Classificatoria, TipoProvaObjetivaOrigemId, 1m, null, 1, id)
-            with { FaseProdutoraChave = fase, EtapaProdutoraChave = etapa, EtapaDePreAnaliseChave = preAnalise };
+            with
+        { FaseProdutoraChave = fase, EtapaProdutoraChave = etapa, EtapaDePreAnaliseChave = preAnalise };
 
     [Fact]
     public async Task Handle_EtapaComAsTresChaves_GravaEProjetaNaIdentificacao()

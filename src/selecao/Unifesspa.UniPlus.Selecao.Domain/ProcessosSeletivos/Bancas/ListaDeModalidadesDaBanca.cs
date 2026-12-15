@@ -1,6 +1,7 @@
 namespace Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Bancas;
 
 using System.Collections.ObjectModel;
+
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 internal sealed class ListaDeModalidadesDaBanca : Collection<ModalidadeDaConvocacaoCopiada>

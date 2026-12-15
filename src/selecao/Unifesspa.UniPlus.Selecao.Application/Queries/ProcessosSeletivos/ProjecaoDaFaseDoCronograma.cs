@@ -39,7 +39,8 @@ internal static class ProjecaoDaFaseDoCronograma
         ProjetarTipoFase(fase),
         ProjetarCronogramaDaFase(fase),
         ProjetarPublicacoes(fase, quantidades),
-        ProjetarBancasRequeridas(fase, identidades)) { EtapaDePreAnaliseChave = fase.EtapaDePreAnaliseChave };
+        ProjetarBancasRequeridas(fase, identidades))
+    { EtapaDePreAnaliseChave = fase.EtapaDePreAnaliseChave };
 
     private static TipoFaseCongeladaDto ProjetarTipoFase(FaseCronograma fase) => new(
         OrigemId: fase.TipoFaseOrigemId,

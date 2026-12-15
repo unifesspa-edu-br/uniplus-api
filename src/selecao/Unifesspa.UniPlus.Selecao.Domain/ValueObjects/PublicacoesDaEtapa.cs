@@ -1,6 +1,7 @@
 namespace Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 using Entities;
+
 using Enums;
 
 /// <summary>

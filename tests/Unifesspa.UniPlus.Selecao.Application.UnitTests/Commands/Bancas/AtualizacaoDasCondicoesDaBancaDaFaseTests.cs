@@ -1,15 +1,20 @@
 namespace Unifesspa.UniPlus.Selecao.Application.UnitTests.Commands.Bancas;
 
 using System.Text.Json;
+
 using AwesomeAssertions;
+
 using Microsoft.Extensions.Time.Testing;
+
 using NSubstitute;
+
 using Unifesspa.UniPlus.Configuracao.Contracts;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Regras.Entradas;
 using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Selecao.Application.Commands.ProcessosSeletivos;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
+
 using static Unifesspa.UniPlus.Selecao.Application.UnitTests.Commands.FasesDoCronogramaDeTeste;
 
 public sealed class AtualizacaoDasCondicoesDaBancaDaFaseTests

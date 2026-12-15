@@ -21,9 +21,9 @@ public sealed class AvaliacaoDeclarada
     internal static AvaliacaoDeclarada DasIdentidades(
         IReadOnlyList<EtapaProcesso> etapas, IReadOnlyList<CriterioDesempate> criterios, ConfiguracaoClassificacao? classificacao,
         IEnumerable<IdentidadeDaBanca> identidades) => new(etapas, criterios, classificacao)
-    {
-        ConferenciasDasBancas = ConferenciasDasBancasPorChave.DasIdentidades(identidades, LugarDaBanca.Etapa),
-    };
+        {
+            ConferenciasDasBancas = ConferenciasDasBancasPorChave.DasIdentidades(identidades, LugarDaBanca.Etapa),
+        };
 
     public IReadOnlyList<EtapaProcesso> Etapas { get; }
 

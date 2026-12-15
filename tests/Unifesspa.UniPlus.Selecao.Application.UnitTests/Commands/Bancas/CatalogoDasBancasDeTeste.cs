@@ -17,7 +17,8 @@ internal static class CatalogoDasBancasDeTeste
         null, "INSCRICAO", "CAMPO_FORMULARIO:renda", null, null, true,
         CodigoComRotulo<ClassificacaoDeProtecao>.De(CatalogoDe<ClassificacaoDeProtecao>.Obter("PESSOAL")),
         CodigoComRotulo<HipoteseLegalTratamento>.De(CatalogoDe<HipoteseLegalTratamento>.Obter(ProtecaoDoDadoDeTeste.HipoteseLegal)),
-        ProtecaoDoDadoDeTeste.Finalidade, true) { Dependencias = [] };
+        ProtecaoDoDadoDeTeste.Finalidade, true)
+    { Dependencias = [] };
 
     internal static ProcessoSeletivo Processo() => CenarioDoCronogramaDeFases.NovoProcessoEmRascunho();
 

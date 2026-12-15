@@ -116,8 +116,11 @@ public sealed class LeituraDaSessaoEDaLiberacaoDasBancasTests
         DeclaracaoDaDeliberacao regra = new(ModoDeDeliberacao.ColegiadaComVotacao.Codigo(), 0, 0, new(0, CriterioDeVotacao.MaioriaSimples.Codigo(), null, EncerramentoDaVotacao.PresidenciaNoQuorum.Codigo(), null));
         BancaNoDocumento banca = Banca(0, "banca_0", "TIPO-DIGITADO", ["CATEGORIA-DIGITADA"], regra) with
         {
-            ConsequenciaDaAusencia = "CONSEQUENCIA-DIGITADA", LimiteDeCadastrosPorAvaliador = 0m, FormaDeAtribuicaoAosAvaliadores = "SORTEIO",
-            FormaDaSessao = new("OUTRA"), LiberacaoDaDeclaracao = new(null, "MARCO"),
+            ConsequenciaDaAusencia = "CONSEQUENCIA-DIGITADA",
+            LimiteDeCadastrosPorAvaliador = 0m,
+            FormaDeAtribuicaoAosAvaliadores = "SORTEIO",
+            FormaDaSessao = new("OUTRA"),
+            LiberacaoDaDeclaracao = new(null, "MARCO"),
         };
 
         IdentificacaoECronogramaLidos lidos = Ler(Documento(FaseCom(banca)));
@@ -131,8 +134,13 @@ public sealed class LeituraDaSessaoEDaLiberacaoDasBancasTests
         DeclaracaoDaDeliberacao regra = new(ModoDeDeliberacao.ColegiadaComVotacao.Codigo(), 0, 0, new(0, CriterioDeVotacao.MaioriaSimples.Codigo(), null, EncerramentoDaVotacao.PresidenciaNoQuorum.Codigo(), null));
         BancaNoDocumento banca = BancaDaEtapa(0, "banca_0") with
         {
-            TipoBancaCodigo = "TIPO-DIGITADO", RegraDeDeliberacao = regra, ConsequenciaDaAusencia = "CONSEQUENCIA-DIGITADA", LimiteDeCadastrosPorAvaliador = 0m,
-            FormaDeAtribuicaoAosAvaliadores = "SORTEIO", FormaDaSessao = new("OUTRA"), LiberacaoDaDeclaracao = new(null, "MARCO"),
+            TipoBancaCodigo = "TIPO-DIGITADO",
+            RegraDeDeliberacao = regra,
+            ConsequenciaDaAusencia = "CONSEQUENCIA-DIGITADA",
+            LimiteDeCadastrosPorAvaliador = 0m,
+            FormaDeAtribuicaoAosAvaliadores = "SORTEIO",
+            FormaDaSessao = new("OUTRA"),
+            LiberacaoDaDeclaracao = new(null, "MARCO"),
         };
 
         EtapasLidas lidas = Ler(Etapa(0, "etapa_a").ComBancas(banca));

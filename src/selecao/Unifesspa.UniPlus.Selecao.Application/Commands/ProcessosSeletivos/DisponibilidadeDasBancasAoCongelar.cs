@@ -4,6 +4,7 @@ using Domain.Entities;
 using Domain.ProcessosSeletivos.Bancas;
 using Domain.ProcessosSeletivos.Dados;
 using Domain.ValueObjects;
+
 using Kernel.Results;
 
 internal static class DisponibilidadeDasBancasAoCongelar
