@@ -26,7 +26,7 @@ public sealed class BancaRequeridaConfiguration : IEntityTypeConfiguration<Banca
         builder.ClassificaPorPadrao(ClassificacaoDeProtecao.Interno);
 
         ConfigurarTipoDocumentoDoTermo(builder);
-        DeclaracoesDaBancaNoModelo.Configurar(builder, b => b.Distribuicao, b => b.Sessao, b => b.Liberacao, "bancas_requeridas");
+        DeclaracoesDaBancaNoModelo.Configurar(builder, b => b.Distribuicao, b => b.Sessao, b => b.Liberacao, b => b.ImpedeQuemAvaliouDeJulgarORecurso, "bancas_requeridas");
         RestricoesDaFaixaDeIntegrantes.Configurar(builder, "bancas_requeridas");
 
         builder.ToTable("bancas_requeridas", tabela => tabela.HasComment("Bancas responsáveis por atividades de uma fase do processo seletivo.").HasCheckConstraint("ck_bancas_requeridas_consequencia_da_ausencia",

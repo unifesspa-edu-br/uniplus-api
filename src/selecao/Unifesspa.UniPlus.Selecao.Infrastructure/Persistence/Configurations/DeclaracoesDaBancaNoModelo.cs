@@ -18,8 +18,13 @@ internal static class DeclaracoesDaBancaNoModelo
         Expression<Func<TBanca, DistribuicaoDosCadastrosDaBanca?>> distribuicao,
         Expression<Func<TBanca, SessaoDaBanca?>> sessao,
         Expression<Func<TBanca, LiberacaoDaDeclaracaoDeParticipacao?>> liberacao,
+        Expression<Func<TBanca, bool>> impedeQuemAvaliouDeJulgarORecurso,
         string tabela) where TBanca : class
     {
+        banca.Property(impedeQuemAvaliouDeJulgarORecurso)
+            .HasColumnName("impede_quem_avaliou_de_julgar_o_recurso").IsRequired()
+            .ClassificaComo(ClassificacaoDeProtecao.Interno)
+            .HasComment("Indica se quem avaliou fica impedido de julgar o recurso.");
         banca.ToTable(tabela, restricoes =>
         {
             restricoes.HasCheckConstraint($"ck_{tabela}_limite_de_cadastros_por_avaliador", "limite_de_cadastros_por_avaliador IS NULL OR limite_de_cadastros_por_avaliador > 0");

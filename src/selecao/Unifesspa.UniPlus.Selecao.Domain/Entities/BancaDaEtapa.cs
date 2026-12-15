@@ -49,6 +49,7 @@ public sealed class BancaDaEtapa : EntityBase, IBancaDoLugar<BancaDaEtapa>
         ArgumentNullException.ThrowIfNull(declaracoes);
         DeclararDistribuicaoDosCadastros(declaracoes.Distribuicao);
         DeclararSessaoELiberacao(declaracoes.SessaoELiberacao.Sessao, declaracoes.SessaoELiberacao.Liberacao);
+        DeclararImpedimentoDeQuemAvaliou(declaracoes.ImpedeQuemAvaliouDeJulgarORecurso);
     }
 
     /// <summary>Consequência própria da ausência do candidato, quando declarada.</summary>
@@ -59,6 +60,11 @@ public sealed class BancaDaEtapa : EntityBase, IBancaDoLugar<BancaDaEtapa>
     public SessaoDaBanca? Sessao { get; private set; }
 
     public LiberacaoDaDeclaracaoDeParticipacao? Liberacao { get; private set; }
+
+    public bool ImpedeQuemAvaliouDeJulgarORecurso { get; private set; }
+
+    public void DeclararImpedimentoDeQuemAvaliou(bool impedeQuemAvaliouDeJulgarORecurso) =>
+        ImpedeQuemAvaliouDeJulgarORecurso = impedeQuemAvaliouDeJulgarORecurso;
 
     public string? TipoDocumentoDoTermoCodigo { get; private set; }
 
@@ -133,6 +139,7 @@ public sealed class BancaDaEtapa : EntityBase, IBancaDoLugar<BancaDaEtapa>
         Distribuicao = declarada.Distribuicao;
         Sessao = declarada.Sessao;
         Liberacao = declarada.Liberacao;
+        ImpedeQuemAvaliouDeJulgarORecurso = declarada.ImpedeQuemAvaliouDeJulgarORecurso;
         PosicaoNoTipo = declarada.PosicaoNoTipo;
     }
 

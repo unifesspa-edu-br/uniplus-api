@@ -11,7 +11,8 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 internal sealed record DeclaracoesDaBancaLidas(
     RegraDeDeliberacao? Regra, ConsequenciaDoDescumprimento? Consequencia,
     DistribuicaoDosCadastrosDaBanca? Distribuicao, SessaoELiberacaoDaBanca? SessaoELiberacao,
-    ConferenciaDaBancaDeclarada Competencia, IReadOnlyList<RecusaDaParte> Recusas)
+    ConferenciaDaBancaDeclarada Competencia, IReadOnlyList<RecusaDaParte> Recusas,
+    bool ImpedeQuemAvaliouDeJulgarORecurso)
 {
     internal static DeclaracoesDaBancaLidas Ler(BancaNoDocumento banca, CadastrosCitadosNoDocumento cadastros, string lista, string citacao)
     {
@@ -26,7 +27,7 @@ internal sealed record DeclaracoesDaBancaLidas(
             .. consequencia.Errors.Select(e => Recusa(e.Field!, e.Error)),
             .. distribuicao.Errors.Concat(sessao.Errors).Select(e => Recusa($"{campo}.{e.Field}", e.Error)),
             .. competencia.Recusas];
-        return new(regra, consequencia.Value, distribuicao.Value, sessao.Value, competencia.Valor, recusas);
+        return new(regra, consequencia.Value, distribuicao.Value, sessao.Value, competencia.Valor, recusas, banca.ImpedeQuemAvaliouDeJulgarORecurso);
     }
 
     private static ValorLido<ConferenciaDaBancaDeclarada> LerCompetencia(BancaNoDocumento banca, CadastrosCitadosNoDocumento cadastros, string lista, string citacao)
@@ -47,11 +48,13 @@ internal sealed record DeclaracoesDaBancaLidas(
     {
         banca.DeclararDistribuicaoDosCadastros(Distribuicao!);
         banca.DeclararSessaoELiberacao(SessaoELiberacao!.Sessao, SessaoELiberacao.Liberacao);
+        banca.DeclararImpedimentoDeQuemAvaliou(ImpedeQuemAvaliouDeJulgarORecurso);
     }
 
     internal void AplicarEm(BancaDaEtapa banca)
     {
         banca.DeclararDistribuicaoDosCadastros(Distribuicao!);
         banca.DeclararSessaoELiberacao(SessaoELiberacao!.Sessao, SessaoELiberacao.Liberacao);
+        banca.DeclararImpedimentoDeQuemAvaliou(ImpedeQuemAvaliouDeJulgarORecurso);
     }
 }

@@ -19,4 +19,5 @@ public sealed record BancaNoDocumento(
     IReadOnlyList<string>? ModalidadesDaConvocacao = null,
     IReadOnlyList<ItemDeConferenciaDeclarado>? ItensDeConferencia = null,
     SessaoDeclarada? FormaDaSessao = null,
-    LiberacaoDeclarada? LiberacaoDaDeclaracao = null);
+    LiberacaoDeclarada? LiberacaoDaDeclaracao = null,
+    bool ImpedeQuemAvaliouDeJulgarORecurso = false);
