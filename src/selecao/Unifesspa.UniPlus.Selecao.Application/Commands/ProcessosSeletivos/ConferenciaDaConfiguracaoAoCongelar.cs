@@ -9,6 +9,7 @@ using Domain.ProcessosSeletivos.ConferenciaDaConfiguracao;
 using Domain.ProcessosSeletivos.Edicao;
 using Domain.ProcessosSeletivos.FasesEEtapas;
 using Domain.ProcessosSeletivos.ProvaPresencial;
+using Domain.ProcessosSeletivos.Retificacao;
 using Domain.ValueObjects;
 
 using Kernel.Results;
@@ -22,7 +23,7 @@ using Unifesspa.UniPlus.Application.Abstractions.Interfaces;
 /// canonicalizador e os cadastros com que ela foi julgada.
 /// </summary>
 internal sealed record ConfiguracaoConferida(
-    EntradaCanonicalizacao Entrada, ConfiguracaoAptaACongelar ConfiguracaoApta, CadastrosDaConfiguracao Cadastros);
+    EntradaCanonicalizacao Entrada, ConfiguracaoAptaACongelar ConfiguracaoApta, CadastrosDaConfiguracao Cadastros, IReadOnlyList<MotivoComLugar>? MotivosQueSaem = null);
 
 /// <summary>O que a conferência leu dos cadastros vivos, uma vez, para julgar a configuração e canonicalizá-la.</summary>
 internal sealed record LeiturasDoCongelamento(
@@ -76,7 +77,7 @@ public sealed class ConferenciaDaConfiguracaoAoCongelar(
         return causas.Count > 0
             ? Result<ConfiguracaoConferida>.ValidationFailure(causas)
             : Result<ConfiguracaoConferida>.Success(new ConfiguracaoConferida(
-                Entrada(processo, ato, origem, conferida.Leituras!, conferida.Operacao), conferida.ConfiguracaoApta!, conferida.Leituras!.Cadastros));
+                Entrada(processo, ato, origem, conferida.Leituras!, conferida.Operacao), conferida.ConfiguracaoApta!, conferida.Leituras!.Cadastros, conferida.Operacao.Condicoes.MotivosQueSaem));
     }
 
     internal async Task<Result<ConferenciaDaConfiguracao>> ConferirODocumentoAsync(

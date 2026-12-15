@@ -98,6 +98,9 @@ public sealed class MotivoDeDecisaoDoProcesso : EntityBase, IAuditableEntity
     /// </summary>
     public bool PendenteNa(int numeroDaVersaoEmPreparo) => Vigencia.VersaoDoEditalDeEntrada >= numeroDaVersaoEmPreparo;
 
+    /// <summary>Registra a versão em que a escolha deixa de valer.</summary>
+    public void SairNaVersao(int numeroDaVersao) => Vigencia = Vigencia.ComSaidaNaVersao(numeroDaVersao);
+
     /// <summary>As escolhas que valem na versão do edital: a que entrou nela ou antes, e que não saiu até ela.</summary>
     public static Expression<Func<MotivoDeDecisaoDoProcesso, bool>> ValeNaVersao(int numeroDaVersao) =>
         m => m.Vigencia.VersaoDoEditalDeEntrada <= numeroDaVersao

@@ -5,10 +5,21 @@ using Unifesspa.UniPlus.Selecao.Domain.MotivosDeDecisao;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.LeituraDoDocumento;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
-internal sealed record MotivoComLugar(MotivoNoDocumento Motivo, LugarDaDecisao Lugar);
+internal sealed record MotivoComLugar(MotivoNoDocumento Motivo, LugarDaDecisao Lugar)
+{
+    internal bool Corresponde(MotivoDeDecisaoDoProcesso escolhido) =>
+        escolhido.Lugar == Lugar && escolhido.Codigo.Valor == Motivo.Codigo
+        && TipoDoMotivoInformado.Converter(Motivo.TipoDeDecisaoCodigo).Value == escolhido.Tipo;
+}
 
 internal sealed record MudancaNosMotivos(IReadOnlyList<MotivoComLugar> Incluidos, IReadOnlyList<MotivoComLugar> Retirados, IReadOnlyList<MotivoNoDocumento> SemLugar)
 {
+    internal IReadOnlyList<MotivoComLugar> RetiradosAceitos(FasesIniciadas fasesIniciadas) =>
+        [.. Retirados.Where(m => AceitaRetirada(m, fasesIniciadas))];
+
+    internal static bool AceitaRetirada(MotivoComLugar motivo, FasesIniciadas fasesIniciadas) =>
+        !fasesIniciadas.AvaliacaoComecou(motivo.Lugar);
+
     internal static MudancaNosMotivos Apurar(IReadOnlyList<MotivoNoDocumento> publicados,
         IReadOnlyList<MotivoNoDocumento> enviados, ConfiguracaoDeclarada configuracao, ConfiguracaoPublicada basePublicada)
     {

@@ -19,6 +19,8 @@ using Services.Retificacao;
 /// </summary>
 internal sealed record CondicoesConferidas(IReadOnlyList<FieldError> Alteracoes, IReadOnlyList<FieldError> Prazos, IReadOnlyList<FieldError> CiclosNovos)
 {
+    internal IReadOnlyList<MotivoComLugar> MotivosQueSaem { get; init; } = [];
+
     /// <summary>Nada a conferir: a operação não é uma retificação.</summary>
     public static CondicoesConferidas Nenhuma { get; } = new([], [], []);
 }
@@ -44,7 +46,10 @@ public sealed class ConferenciaDasCondicoesDaRetificacao(LeituraDosDadosDaExecuc
         IReadOnlyList<FieldError> ciclosNovos = ConferirCiclosNovos(processo, origem, daBase, lidos);
 
         DeclaracoesDoDocumento? declaracoesDaBase = DeclaracoesDaBase(origem);
-        return new CondicoesConferidas([.. AlteracoesAceitasNaRetificacao.Conferir(origem.Documento.Alteracoes, daBase.ManifestacaoDeInteresse), .. ConferirComprovacao(origem, processo, daBase, andamento, declaracoesDaBase), .. ConferirMotivos(origem, declaracoesDaBase, processo, daBase, andamento)], [.. prazos, .. ciclos, .. ConferenciaDosPrazosEmEncerramento.Conferir(processo.Formularios, processo.CronogramaFases, lidos)], ciclosNovos);
+        MudancaNosMotivos? mudanca = declaracoesDaBase is null || !origem.Documento.Alteracoes.MudamOsMotivos ? null : MudancaNosMotivos.Apurar(
+            declaracoesDaBase.MotivosDeDecisao, origem.Documento.Declaracoes.MotivosDeDecisao, processo.Declaracao(), daBase);
+        return new CondicoesConferidas([.. AlteracoesAceitasNaRetificacao.Conferir(origem.Documento.Alteracoes, daBase.ManifestacaoDeInteresse), .. ConferirComprovacao(origem, processo, daBase, andamento, declaracoesDaBase), .. (mudanca is null ? [] : ConferenciaDosMotivosDaRetificacao.Conferir(mudanca, andamento))], [.. prazos, .. ciclos, .. ConferenciaDosPrazosEmEncerramento.Conferir(processo.Formularios, processo.CronogramaFases, lidos)], ciclosNovos)
+        { MotivosQueSaem = mudanca?.RetiradosAceitos(lidos.FasesIniciadas) ?? [] };
     }
 
     private static IReadOnlyList<FieldError> ConferirCiclosNovos(ProcessoSeletivo processo, RetificacaoPeloDocumento origem,
@@ -55,13 +60,9 @@ public sealed class ConferenciaDasCondicoesDaRetificacao(LeituraDosDadosDaExecuc
     private DeclaracoesDoDocumento? DeclaracoesDaBase(RetificacaoPeloDocumento origem)
     {
         AlteracoesDoDocumento alteracoes = origem.Documento.Alteracoes;
-        return alteracoes.MudamAsExigencias || alteracoes.Itens.Any(static item => item.Bloco == "/motivosDeDecisao")
+        return alteracoes.MudamAsExigencias || alteracoes.MudamOsMotivos
             ? DeclaracoesDoDocumentoLidas.De(comparacao.Projetar(origem.Base.VersaoVigente)) : null;
     }
-
-    private static IReadOnlyList<FieldError> ConferirMotivos(RetificacaoPeloDocumento origem, DeclaracoesDoDocumento? daBase, ProcessoSeletivo processo, ConfiguracaoPublicada basePublicada, AndamentoDasFases andamento) =>
-        daBase is null || !origem.Documento.Alteracoes.Itens.Any(static item => item.Bloco == "/motivosDeDecisao")
-            ? [] : ConferenciaDosMotivosDaRetificacao.Conferir(MudancaNosMotivos.Apurar(daBase.MotivosDeDecisao, origem.Documento.Declaracoes.MotivosDeDecisao, processo.Declaracao(), basePublicada), andamento);
 
     private static IReadOnlyList<FieldError> ConferirComprovacao(RetificacaoPeloDocumento origem, ProcessoSeletivo processo,
         ConfiguracaoPublicada daBase, AndamentoDasFases andamento, DeclaracoesDoDocumento? declaracoesDaBase)
