@@ -110,9 +110,9 @@ composition root compõe: o host do monólito chama os 3 `ConfigurarCodegenWolve
 `WolverineOutboxConfiguration` permanece **agnóstico** dos tipos de cada módulo —
 adicionar um novo módulo/UoW no futuro não exige editá-lo.
 
-O **Portal** e o **Ingresso** não têm handler que injete a sua UoW (Portal tem 0
-handlers; Ingresso idem), então não precisam de opt-in — e a guarda passa a quebrar
-automaticamente se um handler futuro injetar a UoW sem o opt-in correspondente.
+O **Portal** declara dois opt-ins no `Program.cs`: `IContratoPublicoDoCertame` e
+`IRegistroDeAtosDoCertame`. O **Ingresso** não tem handler que injete sua UoW;
+a guarda identifica uma dependência que exija opt-in sem a declaração correspondente.
 
 ## Consequências
 
@@ -141,14 +141,12 @@ automaticamente se um handler futuro injetar a UoW sem o opt-in correspondente.
 
 ## Confirmação
 
-- Guarda de regressão `ServiceLocationGuardTests` (host monólito em
-  `Unifesspa.UniPlus.Host.IntegrationTests`; host Geo em
-  `Unifesspa.UniPlus.Geo.IntegrationTests`), apoiada no helper compartilhado
-  `ServiceLocationCodegenGuard`: assere que (a) a política está travada em `NotAllowed`
-  e (b) nenhuma chain CQRS do host dispara `InvalidServiceLocationException` — falha
-  nomeando o tipo ofensor.
-- `dotnet test UniPlus.slnx` exercita as chains de escrita/leitura dos 3 hosts sob
-  `NotAllowed`; uma dependência opaca nova quebra a suíte.
+A mecânica compartilhada `ConferenciaDaPoliticaDeServiceLocation`, em Infrastructure.Core,
+gera o código sem compilá-lo e aplica a verificação da biblioteca. O comando
+`conferir-service-location` a usa na montagem das imagens do Host e do Portal;
+a guarda `ServiceLocationGuardTests` usa a mesma mecânica e confere também que a
+política está em `NotAllowed`. A falha identifica a mensagem que exige service location
+sem opt-in, incluindo chains de eventos.
 
 ### Nota empírica: lambdas de lifetime _Singleton_ não disparam
 
