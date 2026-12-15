@@ -36,10 +36,22 @@ public sealed class EncryptionOptions
     public string? VaultToken { get; set; }
 
     /// <summary>
-    /// Versão fixa da chave HMAC do índice cego (ADR-0121) — nunca acompanha automaticamente
-    /// a versão mais recente da chave no Vault. Trocar é um procedimento deliberado (nova
-    /// versão, recálculo de todos os índices pela decifra do valor original, só então trocar
-    /// este número), nunca um efeito colateral de rotacionar a chave.
+    /// Versão fixa da chave HMAC do índice cego (ADR-0121) para toda chave que não conste em
+    /// <see cref="BlindIndexKeyVersions"/> — nunca acompanha automaticamente a versão mais
+    /// recente da chave no Vault. Trocar é um procedimento deliberado (nova versão, recálculo de
+    /// todos os índices pela decifra do valor original, só então trocar este número), nunca um
+    /// efeito colateral de rotacionar a chave.
     /// </summary>
     public int BlindIndexKeyVersion { get; set; } = 1;
+
+    /// <summary>
+    /// Versão fixa da chave HMAC do índice cego por nome de chave (nome no Vault → versão). A chave
+    /// listada usa a versão daqui; a não listada usa <see cref="BlindIndexKeyVersion"/>. Cada módulo
+    /// gira a própria chave sem alterar o índice dos demais.
+    /// </summary>
+    public Dictionary<string, int> BlindIndexKeyVersions { get; } = new(StringComparer.Ordinal);
+
+    /// <summary>Versão fixa da chave HMAC do índice cego com o nome informado.</summary>
+    public int ResolveBlindIndexKeyVersion(string keyName) =>
+        BlindIndexKeyVersions.TryGetValue(keyName, out int version) ? version : BlindIndexKeyVersion;
 }
