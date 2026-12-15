@@ -41,10 +41,11 @@ internal static class VigenciaDasNotasDoEnem
 
     private static IQueryable<PresencaNoLote> Presencas(UniPlusDbContext context) =>
         context.Set<InscritoDoLoteDeNotas>()
-            .Select(i => new PresencaNoLote(i.LoteId, i.InscricaoId))
+            .Select(i => new { i.LoteId, i.InscricaoId })
             .Union(context.Set<OcorrenciaDoLoteDeNotas>()
                 .Where(o => o.Tipo == TipoDeOcorrenciaDoLote.Conflito && o.InscricaoId != null)
-                .Select(o => new PresencaNoLote(o.LoteId, o.InscricaoId!.Value)));
+                .Select(o => new { o.LoteId, InscricaoId = o.InscricaoId!.Value }))
+            .Select(presenca => new PresencaNoLote { LoteId = presenca.LoteId, InscricaoId = presenca.InscricaoId });
 
     /// <summary>As respostas que guardam as edições do ENEM escolhidas pelas inscrições.</summary>
     public static IQueryable<RespostaDaInscricaoRecord> EdicoesEscolhidas(UniPlusDbContext context) =>
@@ -54,4 +55,9 @@ internal static class VigenciaDasNotasDoEnem
         respostas.Where(r => r.OcorrenciaId == null && r.RecursoId == null && r.DadoCodigo == EdicaoDoEnem.Dado);
 }
 
-internal sealed record PresencaNoLote(Guid LoteId, Guid InscricaoId);
+internal sealed record PresencaNoLote
+{
+    public Guid LoteId { get; init; }
+
+    public Guid InscricaoId { get; init; }
+}
