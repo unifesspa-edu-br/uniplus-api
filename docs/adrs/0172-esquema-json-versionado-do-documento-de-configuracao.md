@@ -422,3 +422,15 @@ As colunas de forma de atribuição, faixa, vice, limite, sessão e liberação 
 - **Publicação e retificação.** O documento de configuração e a versão publicada guardam só a cópia, sem campo novo. A cópia é congelada em cada versão publicada e só muda por retificação. Trocar a lista de uma banca mantida segue o alcance da alteração de banca de fase futura da [ADR-0175](0175-o-processo-publicado-nao-tem-edicao-direta-nem-sessao-editorial.md), Emenda 7. Chamadas e marcações anteriores continuam regidas pela versão que as identificou.
 
 **Consequências.** O formato `versaoFormato: 1` da banca não muda, e a composição da banca em andamento não muda. Um documento importado continua trazendo a lista completa e não depende do cadastro do ambiente que o recebe. Uma lista revisada no cadastro só chega a um processo se alguém a copiar de novo no rascunho ou numa retificação. O cadastro e a tela entram em issues próprias da API e da web. A emenda anterior continua valendo para a lista da banca e para a forma dos itens.
+
+## Emenda (2026-12-15) — impedimento declarado na banca de recurso e envio com o cadastro em análise
+
+**Contexto.** Duas decisões do líder técnico de 15/12/2026 acrescentam declarações ao documento de configuração: a banca que julga recurso de primeira instância pode impedir quem avaliou a pessoa candidata de julgar o recurso dela (ADR-0158, Emenda 10), e o formulário pode bloquear o envio comum enquanto o cadastro estiver em análise (ADR-0171, Emenda 10).
+
+**Decisão.**
+
+- **Banca.** A banca de fase ou de etapa aceita `impedeQuemAvaliouDeJulgarORecurso`, booleano opcional, gravado na própria banca em `bancas_requeridas` e `bancas_da_etapa` por migration nova, somada às existentes. Ausente, a banca não exige o impedimento. A declaração só tem efeito na banca que julga recurso de primeira instância.
+- **Formulário.** O formulário aceita `permiteEnviarComOCadastroEmAnalise`, booleano opcional. Ausente, vale «Sim».
+- **Formato.** As duas chaves são opcionais no formato 1 e não mudam `versaoFormato`. A exportação devolve a declaração explícita e preserva a omissão. No `PUT` integral, omitir a chave retira a declaração do rascunho. A retificação usa o documento integral, e a tela de retificação mostra a alteração antes do envio.
+
+**Consequências.** O documento congelado recebe as duas chaves na forma coordenada `0.0.60` (ADR-0109, Emenda 16). As telas de bancas da fase e da etapa e a tela do formulário oferecem as opções com rótulo e recusas acessíveis (WCAG 2.1 AA e e-MAG 3.1).

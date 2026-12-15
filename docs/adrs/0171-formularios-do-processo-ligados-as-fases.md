@@ -178,3 +178,15 @@ O início e o fim próprios podem ser declarados separadamente. O limite omitido
 **Consequências.** Formulários da mesma fase podem ter origens e fins distintos. A exportação devolve os limites declarados, preservando a diferença entre prazo próprio e herdado. A conferência de vínculo entra na família de referências do formulário. A conferência do prazo usa os limites resolvidos e a ordem da Emenda 4.
 
 **Referências e alcance.** Rege o vínculo de formulário da [api#3701](https://github.com/unifesspa-edu-br/uniplus-api/issues/3701) e a fonte do prazo na [api#3713](https://github.com/unifesspa-edu-br/uniplus-api/issues/3713). UNI-REQ-0144, 0344, 0642 e 0643. ADRs-0172, 0175 e 0187. [Identidade e fase no esquema do formulário](/home/jeferson/Projects/workspaces/uniplus/repositories/uniplus-api/contracts/selecao/configuracao/v1/formulario.schema.json:12)
+
+## Emenda 10 (2026-12-15) — envio com o cadastro em análise
+
+**Contexto.** Com a pré-análise dentro do período de envio, a pessoa candidata pode alterar dados e reenviar enquanto o prazo estiver aberto, mesmo com um avaliador já trabalhando no cadastro. Algumas unidades preferem que, a partir desse momento, só se envie o que o avaliador pedir. Decisão do líder técnico de 15/12/2026: a regra continua a mesma, e o bloqueio só existe por opção de configuração.
+
+**Decisão.** O formulário que recebe os dados declara `permiteEnviarComOCadastroEmAnalise`, com o rótulo «Permite enviar com o cadastro em análise». Ausente, vale «Sim». A declaração fica no formulário porque formulários da mesma fase podem ter prazos e regras de envio diferentes.
+
+Com o prazo efetivo aberto, a pessoa candidata pode alterar e enviar de novo. Com «Não», o envio comum é recusado enquanto houver trabalho ativo, assumido por avaliador, na pré-análise ou na análise daquele preenchimento. Cadastro livre, só reservado ou com o trabalho concluído fica fora dessa condição. O pedido de reenvio vigente libera somente os campos ou as exigências pedidos, dentro do prazo aplicável; na pré-análise vale o fim efetivo do formulário. Os pedidos feitos na análise com prazo próprio seguem o seu procedimento. A alteração aceita volta à análise conforme o UNI-REQ-0625. A API informa à própria pessoa o motivo e os itens liberados, sem identificar quem analisa.
+
+**Consequências.** A opção entra no esquema do formulário (ADR-0172), na entidade do formulário do processo e na tela do formulário, e é congelada com a versão, na forma coordenada `0.0.60` (ADR-0109, Emenda 16). A operação lê a opção na versão aplicável ao preenchimento, inclusive a fixada pela chamada (ADR-0187). No `PUT` integral, o cliente devolve a opção que quer conservar. Os processos publicados na `0.0.59` mantêm o comportamento «Sim».
+
+**Referências.** UNI-REQ-0023, 0625, 0642 a 0645 e 0666. [api#3701](https://github.com/unifesspa-edu-br/uniplus-api/issues/3701) · [api#3700](https://github.com/unifesspa-edu-br/uniplus-api/issues/3700) · [api#3713](https://github.com/unifesspa-edu-br/uniplus-api/issues/3713) · [api#2212](https://github.com/unifesspa-edu-br/uniplus-api/issues/2212)
