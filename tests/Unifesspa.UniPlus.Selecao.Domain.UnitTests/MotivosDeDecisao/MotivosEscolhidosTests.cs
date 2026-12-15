@@ -165,7 +165,7 @@ public sealed class MotivosEscolhidosTests
         FieldError recusa = OsMotivos(publicado).DeTipoNaoDeclarado(ProcessoParaMotivos.Lugares(processo)).Should().ContainSingle().Subject;
 
         recusa.Error.Message.Should().Be(
-            "A fase 'Inscrição' não declara o tipo de decisão ISENCAO_DA_TAXA do motivo RENDA_ACIMA_DO_LIMITE, que já consta do edital publicado e não pode ser retirado; declare o tipo de novo.");
+            "A fase 'Inscrição' não declara o tipo de decisão ISENCAO_DA_TAXA do motivo RENDA_ACIMA_DO_LIMITE, que já consta do edital publicado; declare o tipo de novo.");
     }
 
     [Fact(DisplayName = "A recusa do motivo desativado aponta a posição dele na ordem da exportação, não a da escolha lida")]

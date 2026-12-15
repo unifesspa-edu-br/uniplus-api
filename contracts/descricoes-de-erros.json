@@ -23447,7 +23447,7 @@
         "UNI-REQ-0285"
       ],
       "oQueAconteceu": [
-        "Depois da publicação, o motivo novo só entra antes do início da avaliação daquela decisão (UNI-REQ-0124 e UNI-REQ-0285). A avaliação começa no que vier primeiro: o início do período da fase em que a decisão é avaliada, ou de uma etapa dela, no cronograma, ou o primeiro registro de decisão daquele tipo. É a mesma regra de fase iniciada do UNI-REQ-0333. O pedido de `PUT /api/selecao/processos-seletivos/{id}/motivos-de-decisao/{motivoId}` chegou depois desse instante, que conta como já começado. A recusa sai com **422**, e o `detail` diz o tipo da decisão."
+        "Depois da publicação, o motivo novo só entra antes do início da avaliação daquela decisão (UNI-REQ-0124 e UNI-REQ-0285). A avaliação começa no que vier primeiro: o início do período da fase em que a decisão é avaliada, ou de uma etapa dela, no cronograma, ou o primeiro registro de decisão daquele tipo. É a mesma regra de fase iniciada do UNI-REQ-0333. O pedido de `PUT /api/selecao/processos-seletivos/{id}/motivos-de-decisao/{motivoId}`, ou a retificação que inclui ou retira o motivo, chegou depois desse instante, que conta como já começado. A recusa sai com **422**, e o `detail` diz o tipo da decisão."
       ],
       "comoResolver": [
         "A avaliação já em curso usa só os motivos publicados. Se falta motivo para um caso, a decisão usa o motivo mais próximo da lista, com a justificativa explicando o caso (UNI-REQ-0286)."
@@ -23777,22 +23777,6 @@
       ],
       "ondeAparece": [
         "Retirada de motivo do processo"
-      ]
-    },
-    {
-      "codigo": "uniplus.selecao.motivo_de_decisao.retirada_apos_publicacao",
-      "requisitos": [
-        "UNI-REQ-0124"
-      ],
-      "oQueAconteceu": [
-        "Em processo publicado, o conjunto de motivos só cresce (UNI-REQ-0124). A\nconferência recusa o documento novo que deixa de trazer, em `motivos`, um motivo\nque já consta do edital publicado. A recusa sai com **422**, e a mensagem diz o\ncódigo do motivo.",
-        "A regra que a conferência aplica: em processo publicado o conjunto de motivos só\ncresce, e cada inclusão exige justificativa. A retirada de motivo, pelas rotas de\nretirada do processo, só vale enquanto o processo está em rascunho."
-      ],
-      "comoResolver": [
-        "Hoje não há o que corrigir, porque nenhuma operação chega a esta recusa. Pela\nregra, o motivo publicado permanece no processo. Se ele não deve mais ser usado\nem processos novos, peça a desativação no cadastro: o processo publicado\ncontinua com ele (UNI-REQ-0122)."
-      ],
-      "ondeAparece": [
-        "Retificação em ato único"
       ]
     },
     {
@@ -29091,11 +29075,11 @@
         "UNI-REQ-0211"
       ],
       "oQueAconteceu": [
-        "O documento enviado contém uma alteração que a retificação ainda não aceita. São aceitas mudanças no início e no fim de fases e etapas, inclusão e retirada de exigência de documento em fase não concluída, inclusão de fases e etapas novas ao fim com seus motivos de decisão, inclusão de bancas novas em fases não concluídas e a declaração da manifestação de interesse quando o processo ainda não a previa.",
+        "O documento enviado contém uma alteração que a retificação ainda não aceita. São aceitas mudanças no início e no fim de fases e etapas, inclusão e retirada de exigência de documento em fase não concluída, inclusão de fases e etapas novas ao fim com seus motivos de decisão, inclusão e retirada de motivos de decisão em fase ou etapa cuja avaliação ainda não começou, inclusão de bancas novas em fases não concluídas e a declaração da manifestação de interesse quando o processo ainda não a previa.",
         "A recusa é **422** e aponta, no campo, o lugar do documento que foi alterado. Se houver mais de uma alteração recusada, as causas são devolvidas juntas."
       ],
       "comoResolver": [
-        "Devolva ao documento os valores da versão publicada nos lugares apontados. Exigências mantidas devem permanecer idênticas, e as regras de comprovação só podem mudar conforme a inclusão ou retirada de exigências. A reserva por número da chamada e a retirada de fases, etapas ou motivos já publicados ainda não são aceitas."
+        "Devolva ao documento os valores da versão publicada nos lugares apontados. Exigências mantidas devem permanecer idênticas, e as regras de comprovação só podem mudar conforme a inclusão ou retirada de exigências. A reserva por número da chamada e a retirada de fases ou etapas já publicadas ainda não são aceitas."
       ]
     },
     {

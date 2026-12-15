@@ -35,7 +35,6 @@ public static class MotivoDeDecisaoErrorCodes
     public const string JustificativaTamanho = "MotivoDeDecisao.JustificativaTamanho";
     public const string JustificativaCaractereInvalido = "MotivoDeDecisao.JustificativaCaractereInvalido";
     public const string AvaliacaoIniciada = "MotivoDeDecisao.AvaliacaoIniciada";
-    public const string RetiradaAposPublicacao = "MotivoDeDecisao.RetiradaAposPublicacao";
     public const string MotivoDesativado = "MotivoDeDecisao.MotivoDesativado";
     public const string CoberturaInsuficiente = "MotivoDeDecisao.CoberturaInsuficiente";
     public const string FaseOuEtapaNaoEncontrada = "MotivoDeDecisao.FaseOuEtapaNaoEncontrada";

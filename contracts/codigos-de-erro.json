@@ -7032,11 +7032,6 @@
       "titulo": "O processo não escolheu este motivo nesta fase ou etapa"
     },
     {
-      "codigo": "uniplus.selecao.motivo_de_decisao.retirada_apos_publicacao",
-      "status": 422,
-      "titulo": "Motivo publicado não é retirado do processo"
-    },
-    {
       "codigo": "uniplus.selecao.motivo_de_decisao.sentido_nao_admitido",
       "status": 422,
       "titulo": "O tipo não admite motivo neste sentido"
@@ -8599,7 +8594,7 @@
     {
       "codigo": "uniplus.selecao.retificacao.alteracao_ainda_nao_aceita",
       "status": 422,
-      "titulo": "A retificação aceita mudanças no início e no fim de fases e etapas, exigências de documento, fases e etapas novas com seus motivos, bancas novas e manifestação de interesse"
+      "titulo": "A retificação aceita mudanças no início e no fim de fases e etapas, exigências de documento, fases e etapas novas com seus motivos, motivos em fase ou etapa cuja avaliação não começou, bancas novas e manifestação de interesse"
     },
     {
       "codigo": "uniplus.selecao.retificacao.banca_nova_em_fase_concluida",
