@@ -103,6 +103,11 @@
         "$ref": "#/$defs/itemDeConferencia"
       }
     },
+    "impedeQuemAvaliouDeJulgarORecurso": {
+      "title": "Impedir quem avaliou de julgar o recurso",
+      "description": "Opcional. Ausente, a banca não exige o impedimento. Só true ativa o impedimento; false equivale a omitir e a exportação omite a chave. A declaração só tem efeito na banca que julga recurso de primeira instância. No PUT integral, omitir retira a declaração.",
+      "type": "boolean"
+    },
     "formaDaSessao": {
       "title": "Forma da sessão",
       "description": "Como a banca faz a sessão; ausente quando não declarada. Na sessão presencial informe só o local; na videoconferência, só o endereço institucional HTTPS. Omitir o bloco retira a declaração.",
