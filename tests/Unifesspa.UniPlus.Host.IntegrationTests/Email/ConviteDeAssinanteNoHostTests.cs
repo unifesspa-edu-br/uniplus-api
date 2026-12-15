@@ -17,6 +17,8 @@ using Unifesspa.UniPlus.Configuracao.Application.Commands.Assinantes;
 [Collection(MonolitoComMailpitCollection.Name)]
 public sealed partial class ConviteDeAssinanteNoHostTests(MonolitoComMailpitFixture fixture)
 {
+    private const string CpfDoPrimeiroCadastro = "52998224725";
+    private const string CpfDoSegundoCadastro = "11144477735";
     private const int Pendente = 0;
     private const int Aceito = 1;
     private const int Cancelado = 4;
@@ -27,53 +29,70 @@ public sealed partial class ConviteDeAssinanteNoHostTests(MonolitoComMailpitFixt
     [Fact(DisplayName = "O cadastro entrega um convite ao e-mail da pessoa, com o nome da unidade e a referência no fragmento do endereço, sem CPF, telefone nem o nome da pessoa")]
     public async Task Cadastrar_EntregaOConviteSemDadoPessoal()
     {
-        const string cpf = "52998224725";
         (Guid unidadeId, string nomeDaUnidade) = await _apoio.PrepararGestorNaUnidadeAsync();
         string email = EmailUnico();
 
-        (Guid id, _) = await _apoio.CadastrarAsync(unidadeId, cpf, email);
+        (Guid id, _) = await _apoio.CadastrarAsync(unidadeId, CpfDoPrimeiroCadastro, email);
         JsonElement mensagem = await _apoio.AguardarMensagemParaAsync(email, Limite);
 
-        mensagem.GetProperty("Subject").GetString().Should().Be("Convite para assinar documentos no Uni+");
-        string texto = mensagem.GetProperty("Text").GetString()!;
-        string html = mensagem.GetProperty("HTML").GetString()!;
-        texto.Should().Contain(nomeDaUnidade);
-        ConferirLink(texto, await _apoio.ReferenciaDoConviteAsync(id));
-        foreach (string corpo in new[] { texto, html, mensagem.GetProperty("Subject").GetString()! })
-        {
-            corpo.Should().NotContainAny(cpf, "529.982.247-25", ApoioDoConviteDeAssinanteNoHost.Telefone, ApoioDoConviteDeAssinanteNoHost.TelefoneNormalizado, ApoioDoConviteDeAssinanteNoHost.NomeDaPessoa);
-        }
-
+        mensagem.GetProperty("Text").GetString().Should().Contain(nomeDaUnidade);
+        ConferirLink(mensagem.GetProperty("Text").GetString()!, await _apoio.ReferenciaDoConviteAsync(id));
+        ConferirSemDadoPessoal(mensagem);
         (await _apoio.MensagensParaAsync(email)).Should().ContainSingle();
     }
 
     [Fact(DisplayName = "Alterar o e-mail e reenviar o convite enquanto o aceite está pendente cancelam o aviso anterior, e só o último é entregue")]
     public async Task AlterarEReenviar_CancelamOAvisoAnterior_SoUmEntregue()
     {
-        (Guid unidadeId, _) = await _apoio.PrepararGestorNaUnidadeAsync();
         string primeiroEmail = EmailUnico();
         string segundoEmail = EmailUnico();
         fixture.Factory.FalhasPendentes = 1000;
         try
         {
-            (Guid id, string selo) = await _apoio.CadastrarAsync(unidadeId, "11144477735", primeiroEmail);
-            Guid avisoDoCadastro = await _apoio.PedidoDoAvisoAsync(id);
-            selo = await _apoio.AlterarEmailAsync(unidadeId, id, selo, segundoEmail);
-            Guid avisoDaAlteracao = await _apoio.PedidoDoAvisoAsync(id);
-            await _apoio.ReenviarConviteAsync(unidadeId, id, selo);
-            Guid avisoDoReenvio = await _apoio.PedidoDoAvisoAsync(id);
-            fixture.Factory.FalhasPendentes = 0;
-
-            await _apoio.AguardarMensagemParaAsync(segundoEmail, Limite);
-            await ConferirSituacaoAsync(avisoDoCadastro, Cancelado);
-            await ConferirSituacaoAsync(avisoDaAlteracao, Cancelado);
-            await ConferirSituacaoAsync(avisoDoReenvio, Aceito);
-            (await _apoio.MensagensParaAsync(primeiroEmail)).Should().BeEmpty("o aviso do cadastro foi cancelado antes de sair");
-            (await _apoio.MensagensParaAsync(segundoEmail)).Should().ContainSingle("só o aviso da revisão ativa é entregue");
+            await CadastrarAlterarReenviarEConferirAsync(primeiroEmail, segundoEmail);
         }
         finally
         {
             fixture.Factory.FalhasPendentes = 0;
+        }
+    }
+
+    private async Task CadastrarAlterarReenviarEConferirAsync(string primeiroEmail, string segundoEmail)
+    {
+        (Guid cadastro, Guid alteracao, Guid reenvio) = await CadastrarAlterarEReenviarAsync(primeiroEmail, segundoEmail);
+        fixture.Factory.FalhasPendentes = 0;
+
+        await _apoio.AguardarMensagemParaAsync(segundoEmail, Limite);
+        await ConferirAvisosAsync(cadastro, alteracao, reenvio);
+        (await _apoio.MensagensParaAsync(primeiroEmail)).Should().BeEmpty("o aviso do cadastro foi cancelado antes de sair");
+        (await _apoio.MensagensParaAsync(segundoEmail)).Should().ContainSingle("só o aviso da revisão ativa é entregue");
+    }
+
+    // Os três avisos, na ordem em que foram pedidos: cadastro, troca do e-mail e reenvio.
+    private async Task<(Guid Cadastro, Guid Alteracao, Guid Reenvio)> CadastrarAlterarEReenviarAsync(string primeiroEmail, string segundoEmail)
+    {
+        (Guid unidadeId, _) = await _apoio.PrepararGestorNaUnidadeAsync();
+        (Guid id, string selo) = await _apoio.CadastrarAsync(unidadeId, CpfDoSegundoCadastro, primeiroEmail);
+        Guid cadastro = await _apoio.PedidoDoAvisoAsync(id);
+        selo = await _apoio.AlterarEmailAsync(unidadeId, id, selo, segundoEmail);
+        Guid alteracao = await _apoio.PedidoDoAvisoAsync(id);
+        await _apoio.ReenviarConviteAsync(unidadeId, id, selo);
+        return (cadastro, alteracao, await _apoio.PedidoDoAvisoAsync(id));
+    }
+
+    private async Task ConferirAvisosAsync(Guid cadastro, Guid alteracao, Guid reenvio)
+    {
+        await ConferirSituacaoAsync(cadastro, Cancelado);
+        await ConferirSituacaoAsync(alteracao, Cancelado);
+        await ConferirSituacaoAsync(reenvio, Aceito);
+    }
+
+    private static void ConferirSemDadoPessoal(JsonElement mensagem)
+    {
+        mensagem.GetProperty("Subject").GetString().Should().Be("Convite para assinar documentos no Uni+");
+        foreach (string corpo in new[] { mensagem.GetProperty("Text").GetString()!, mensagem.GetProperty("HTML").GetString()!, mensagem.GetProperty("Subject").GetString()! })
+        {
+            corpo.Should().NotContainAny(CpfDoPrimeiroCadastro, "529.982.247-25", ApoioDoConviteDeAssinanteNoHost.Telefone, ApoioDoConviteDeAssinanteNoHost.TelefoneNormalizado, ApoioDoConviteDeAssinanteNoHost.NomeDaPessoa);
         }
     }
 
