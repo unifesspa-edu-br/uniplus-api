@@ -58,7 +58,7 @@ O esquema `cronograma.schema.json` já aceita a lista de assinantes como texto, 
 
 **Unicidade da lista.** Hoje a repetição é barrada por `uniqueItems` no esquema editável (`contracts/selecao/configuracao/v1/cronograma.schema.json`). A unicidade passa para a regra de domínio (`RegrasDosAssinantes`), para que a recusa «repetida» seja posicional, alcance a conferência da lista no fluxo normal e seja a primeira família da ordem acima.
 
-**Decisão pendente do líder técnico: um código ou dois para «inativo» e «sem aceite».** Códigos distintos revelam o estado a quem já tem acesso de configuração e conhece o código; reuni-los num só esconde a diferença. A proteção de dados deve confirmar o alcance. Reunir os dois **altera o contrato de erros** (códigos, descrições e páginas em `uniplus-developers/docs/erros/`). Qualquer que seja a escolha, ela fica num único ponto: a conferência da lista em `RegrasDosAssinantes`.
+**Decisão do líder técnico (15/12/2026): códigos distintos para «inativo» e «sem aceite».** Quem configura o processo vê códigos separados, o que revela o estado a quem já tem acesso de configuração e conhece o código. Unir os dois mudaria o contrato de erros (códigos, descrições e páginas em `uniplus-developers/docs/erros/`). A escolha fica num único ponto: a conferência da lista em `RegrasDosAssinantes`.
 
 **Troca de assinante depois da publicação.** Segue a ADR-0175, Emenda 7: só se inclui assinante em item previsto ainda sem execução de fase futura. Substituir, retirar ou reordenar uma lista já publicada exige confirmar o alcance antes de ampliar aquela emenda. A decisão da retificação sobre a lista é coordenada, sob a trava do processo, com o registro da emissão, para que emissão e retificação concorrentes não aprovem autoridades diferentes para o mesmo item.
 
@@ -76,7 +76,7 @@ O esquema `cronograma.schema.json` já aceita a lista de assinantes como texto, 
 
 - Transferência e reativação exigem novo aceite; alterações do cadastro podem impedir nova emissão.
 - Quem configura só consegue citar quem já tem conta e aceitou o papel.
-- Código de «inativo» e de «sem aceite» distintos revelam estado enquanto a decisão pendente não for tomada.
+- Os códigos distintos de «inativo» e de «sem aceite» revelam o estado a quem configura o processo e conhece o código; o líder técnico aceitou esse alcance.
 - A forma congelada preserva o identificador sem a normalização de texto do perfil atual, exceção que precisa de teste próprio.
 
 ### Neutras
