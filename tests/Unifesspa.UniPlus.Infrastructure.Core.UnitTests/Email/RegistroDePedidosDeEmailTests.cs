@@ -56,6 +56,44 @@ public sealed class RegistroDePedidosDeEmailTests
     }
 
     [Fact]
+    public async Task CancelarNaoIniciadosAsync_SemTransacao_RecusaMesmoVazio()
+    {
+        await using Contexto contexto = new();
+        RegistroDePedidosDeEmail registro = new(contexto, Substitute.For<IUniPlusEncryptionService>(), TimeProvider.System, FinalidadesDeEmailDeTeste.Catalogo);
+        Func<Task> cancelar = async () => await registro.CancelarNaoIniciadosAsync([], default);
+        await cancelar.Should().ThrowAsync<InvalidOperationException>();
+    }
+
+    [Fact]
+    public async Task CancelarNaoIniciadosAsync_SemPedidos_NaoConsultaOBanco()
+    {
+        (DbConnection conexao, DbTransaction transacao) = ConexaoComTransacao();
+        await using Contexto contexto = new(conexao);
+        await contexto.Database.UseTransactionAsync(transacao);
+        RegistroDePedidosDeEmail registro = new(contexto, Substitute.For<IUniPlusEncryptionService>(), TimeProvider.System, FinalidadesDeEmailDeTeste.Catalogo);
+
+        int cancelados = await registro.CancelarNaoIniciadosAsync([], default);
+
+        cancelados.Should().Be(0);
+        conexao.DidNotReceive().CreateCommand();
+    }
+
+    [Fact]
+    public async Task CancelarNaoIniciadosAsync_ComPedidos_DevolveQuantosForamCancelados()
+    {
+        ConexaoDeTeste conexao = new([2]);
+        DbTransaction transacao = Substitute.For<DbTransaction>();
+        transacao.Connection.Returns(conexao);
+        await using Contexto contexto = new(conexao);
+        await contexto.Database.UseTransactionAsync(transacao);
+        RegistroDePedidosDeEmail registro = RegistroParaConversao(contexto);
+
+        int cancelados = await registro.CancelarNaoIniciadosAsync([Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid()], default);
+
+        cancelados.Should().Be(2);
+    }
+
+    [Fact]
     public async Task ConverterAsync_MensagensIntercaladas_PreservaOrdemEIgnoraDuplicata()
     {
         EnviarEmail primeiro = Mensagem();
@@ -145,7 +183,7 @@ public sealed class RegistroDePedidosDeEmailTests
         protected override DbParameterCollection DbParameterCollection => _parametros.Parameters;
         protected override DbTransaction? DbTransaction { get; set; }
         public override void Cancel() { }
-        public override int ExecuteNonQuery() => throw new NotSupportedException();
+        public override int ExecuteNonQuery() => Convert.ToInt32(resultados.Dequeue(), System.Globalization.CultureInfo.InvariantCulture);
         public override object? ExecuteScalar() => resultados.Dequeue();
         public override void Prepare() { }
         protected override DbParameter CreateDbParameter() => new Npgsql.NpgsqlParameter();

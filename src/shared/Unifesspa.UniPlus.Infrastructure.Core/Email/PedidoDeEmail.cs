@@ -14,6 +14,7 @@ public enum SituacaoDoPedidoDeEmail
     Aceito,
     Falho,
     AceiteIncerto,
+    Cancelado,
 }
 
 public sealed class PedidoDeEmail

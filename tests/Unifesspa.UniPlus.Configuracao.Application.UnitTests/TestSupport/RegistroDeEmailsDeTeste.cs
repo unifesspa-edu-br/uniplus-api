@@ -6,6 +6,8 @@ internal sealed class RegistroDeEmailsDeTeste : IRegistroDePedidosDeEmail
 {
     public List<EnviarEmail> Emails { get; } = [];
 
+    public List<Guid> Cancelados { get; } = [];
+
     public Task<IReadOnlyList<object>> ConverterAsync(IEnumerable<object> mensagens, CancellationToken ct) =>
         Task.FromResult<IReadOnlyList<object>>([.. mensagens.Select(Converter)]);
 
@@ -22,4 +24,10 @@ internal sealed class RegistroDeEmailsDeTeste : IRegistroDePedidosDeEmail
 
     public Task<IReadOnlyList<EntregarEmail>> RegistrarAsync(IReadOnlyList<EnviarEmail> emails, CancellationToken ct) =>
         throw new NotSupportedException();
+
+    public Task<int> CancelarNaoIniciadosAsync(IReadOnlyCollection<Guid> pedidos, CancellationToken ct)
+    {
+        Cancelados.AddRange(pedidos);
+        return Task.FromResult(pedidos.Count);
+    }
 }

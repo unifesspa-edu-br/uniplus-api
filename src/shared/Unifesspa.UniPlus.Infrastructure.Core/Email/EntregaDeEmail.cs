@@ -79,17 +79,23 @@ public sealed partial class EntregaDeEmail(
             await EnviarAsync(email, envelope, execucao, cancellationToken).ConfigureAwait(false);
         }
         catch (PrazoVencidoException) { return []; }
-        catch (PossePerdidaException) { return TratarPossePerdida(execucao, envelope); }
+        catch (PossePerdidaException) { return await TratarPossePerdidaAsync(execucao, envelope, cancellationToken).ConfigureAwait(false); }
         catch (OperationCanceledException) when (!execucao.Iniciou && cancellationToken.IsCancellationRequested)
         { return await RetomarAposCancelamentoAsync(execucao).ConfigureAwait(false); }
         return [];
     }
 
-    private IReadOnlyList<DeliveryMessage<EntregarEmail>> TratarPossePerdida(Execucao execucao, Envelope envelope)
+    private async Task<IReadOnlyList<DeliveryMessage<EntregarEmail>>> TratarPossePerdidaAsync(Execucao execucao, Envelope envelope, CancellationToken ct)
     {
-        if (!execucao.Iniciou) return AgendarRetomada(execucao.Mensagem);
+        if (!execucao.Iniciou) return await AgendarRetomadaSeNaoCanceladoAsync(execucao.Mensagem, ct).ConfigureAwait(false);
         LogFalha(logger, execucao.Mensagem.Finalidade, execucao.Mensagem.Referencia, envelope.Attempts, "posse perdida");
         return [];
+    }
+
+    private async Task<IReadOnlyList<DeliveryMessage<EntregarEmail>>> AgendarRetomadaSeNaoCanceladoAsync(EntregarEmail mensagem, CancellationToken ct)
+    {
+        MetadadosDoPedidoDeEmail? dados = await repositorio.LerMetadadosAsync(mensagem.Referencia, ct).ConfigureAwait(false);
+        return dados?.Situacao == SituacaoDoPedidoDeEmail.Cancelado ? [] : AgendarRetomada(mensagem);
     }
 
     private async Task<IReadOnlyList<DeliveryMessage<EntregarEmail>>> RetomarAposCancelamentoAsync(Execucao execucao)

@@ -38,4 +38,6 @@ internal sealed class RegistroDeEmailsDeTeste(IRegistroDePedidosDeEmail original
         return saida;
     }
 
+    public Task<int> CancelarNaoIniciadosAsync(IReadOnlyCollection<Guid> pedidos, CancellationToken ct) =>
+        original.CancelarNaoIniciadosAsync(pedidos, ct);
 }
