@@ -19,7 +19,7 @@ using Unifesspa.UniPlus.Monolito.Persistencia;
 
 /// <summary>
 /// Monólito com Postgres e um Mailpit efêmeros: o relay de e-mail do host aponta para o contêiner de
-/// captura, e a API HTTP dele é o que os testes consultam para ver a mensagem entregue.
+/// captura, e a API HTTP dele é o que os testes consultam para ver a mensagem aceita pelo servidor de teste.
 /// </summary>
 public sealed class MonolitoComMailpitFixture : MonolitoPostgresFixtureBase<MonolitoComMailpitApiFactory>
 {
@@ -50,6 +50,7 @@ public sealed class MonolitoComMailpitApiFactory : MonolitoApiFactory
     private readonly string _hostSmtp;
     private readonly int _portaSmtp;
     private int _falhas;
+    private FalhaConfigurada? _proximaFalha;
 
     public MonolitoComMailpitApiFactory(string connectionString, string hostSmtp, int portaSmtp)
         : base(connectionString, wolverineEnabled: true)
@@ -63,6 +64,11 @@ public sealed class MonolitoComMailpitApiFactory : MonolitoApiFactory
     {
         set => Volatile.Write(ref _falhas, value);
     }
+
+    public void ConfigurarFalha(Exception excecao, bool depoisDoInicio) =>
+        Interlocked.Exchange(ref _proximaFalha, new FalhaConfigurada(excecao, depoisDoInicio));
+
+    public void LimparFalhaConfigurada() => Interlocked.Exchange(ref _proximaFalha, null);
 
     /// <summary>Falha no commit da transação do <c>UniPlusDbContext</c> que alterou uma entidade, depois do outbox.</summary>
     public FalhaNoCommitDaSolicitacao FalhaNoCommit { get; } = new();
@@ -109,16 +115,24 @@ public sealed class MonolitoComMailpitApiFactory : MonolitoApiFactory
         return true;
     }
 
+    private sealed record FalhaConfigurada(Exception Excecao, bool DepoisDoInicio);
+
     private sealed class TransporteQueFalhaAntes(ITransporteDeEmail real, MonolitoComMailpitApiFactory fabrica) : ITransporteDeEmail
     {
-        public Task EnviarAsync(EnviarEmail mensagem, Func<Task> aoIniciarEnvio, Func<Task> aoAceitar, CancellationToken cancellationToken)
+        public async Task EnviarAsync(EnviarEmail mensagem, Func<Task> aoIniciarEnvio, Func<Task> aoAceitar, CancellationToken cancellationToken)
         {
+            FalhaConfigurada? falha = Interlocked.Exchange(ref fabrica._proximaFalha, null);
+            if (falha is not null)
+            {
+                if (falha.DepoisDoInicio) await aoIniciarEnvio();
+                throw falha.Excecao;
+            }
             if (ConsumirFalha(ref fabrica._falhas))
             {
                 throw new InvalidOperationException("Relay indisponível (simulado).");
             }
 
-            return real.EnviarAsync(mensagem, aoIniciarEnvio, aoAceitar, cancellationToken);
+            await real.EnviarAsync(mensagem, aoIniciarEnvio, aoAceitar, cancellationToken);
         }
     }
 }

@@ -48,8 +48,8 @@ public sealed class EntregaDeEmailTests : IDisposable
         _metricas.Dispose();
     }
 
-    [Fact(DisplayName = "O log do envio traz a finalidade, sem endereço, assunto nem corpo")]
-    public async Task Handle_Enviado_LogSemConteudoNemEmail()
+    [Fact(DisplayName = "O log do aceite pelo servidor traz a finalidade, sem endereço, assunto nem corpo")]
+    public async Task Handle_Aceito_LogSemConteudoNemEmail()
     {
         EnviarEmail mensagem = NovaMensagem();
 
@@ -57,7 +57,7 @@ public sealed class EntregaDeEmailTests : IDisposable
 
         await _transporte.Received(1).EnviarAsync(mensagem, Arg.Any<Func<Task>>(), Arg.Any<Func<Task>>(), Arg.Any<CancellationToken>());
         string log = _logger.Texto;
-        log.Should().Contain("instalacao.codigo").And.NotContain("c***@unifesspa.edu.br");
+        log.Should().Contain("E-mail aceito pelo servidor de e-mail da universidade").And.Contain("instalacao.codigo").And.NotContain("c***@unifesspa.edu.br");
         log.Should().NotContain("candidato@unifesspa.edu.br")
             .And.NotContain("481516")
             .And.NotContain(Assunto)
@@ -111,13 +111,13 @@ public sealed class EntregaDeEmailTests : IDisposable
             .And.NotContain("candidato@unifesspa.edu.br");
     }
 
-    [Fact(DisplayName = "O aceite do relay soma em enviados e guarda o instante do último envio")]
+    [Fact(DisplayName = "O aceite pelo servidor soma em aceitos e guarda o instante do último aceite")]
     public async Task Handle_Enviado_SomaEmEnviadosEGuardaOInstante()
     {
         await Handle(NovaMensagem(), new Envelope(), CancellationToken.None);
 
-        _coletor.Soma("uniplus.email.enviados").Should().Be(1);
-        _coletor.Ultima("uniplus.email.ultimo_envio").Should().Be(_relogio.GetUtcNow().ToUnixTimeSeconds());
+        _coletor.Soma("uniplus.email.aceitos").Should().Be(1);
+        _coletor.Ultima("uniplus.email.ultimo_aceite").Should().Be(_relogio.GetUtcNow().ToUnixTimeSeconds());
         _coletor.Ultima("uniplus.email.ultima_falha").Should().Be(0, "nenhuma falha aconteceu");
     }
 
@@ -132,7 +132,7 @@ public sealed class EntregaDeEmailTests : IDisposable
         _coletor.Soma("uniplus.email.falhas", "tipo", "transitoria").Should().Be(1);
         _coletor.Soma("uniplus.email.falhas", "tipo", "permanente").Should().Be(0);
         _coletor.Ultima("uniplus.email.ultima_falha").Should().Be(_relogio.GetUtcNow().ToUnixTimeSeconds());
-        _coletor.Ultima("uniplus.email.ultimo_envio").Should().Be(0, "nenhum aceite aconteceu");
+        _coletor.Ultima("uniplus.email.ultimo_aceite").Should().Be(0, "nenhum aceite aconteceu");
     }
 
     [Fact(DisplayName = "A recusa permanente do relay soma em falhas como permanente")]
@@ -190,7 +190,12 @@ public sealed class EntregaDeEmailTests : IDisposable
         byte[] json = JsonSerializer.SerializeToUtf8Bytes(email);
         _repositorio.LerMetadadosAsync(email.MensagemId, ct).Returns(new MetadadosDoPedidoDeEmail(
             SituacaoDoPedidoDeEmail.Pendente, email.Finalidade, 0, null, _relogio.GetUtcNow()));
-        _repositorio.ReservarAsync(email.MensagemId, ct).Returns(true);
+        _repositorio.ReservarAsync(email.MensagemId, ct).Returns((int?)1);
+        _repositorio.RegistrarInicioDoEnvioAsync(Arg.Any<Guid>(), Arg.Any<int>(), Arg.Any<CancellationToken>()).Returns(true);
+        _repositorio.RegistrarAceiteAsync(Arg.Any<Guid>(), Arg.Any<int>(), Arg.Any<CancellationToken>()).Returns(true);
+        _repositorio.LiberarReservaAsync(Arg.Any<Guid>(), Arg.Any<int>(), Arg.Any<CancellationToken>()).Returns(true);
+        _repositorio.MarcarIncertoAsync(Arg.Any<Guid>(), Arg.Any<int>(), Arg.Any<CancellationToken>()).Returns(true);
+        _repositorio.MarcarFalhoAsync(Arg.Any<Guid>(), Arg.Any<int>(), Arg.Any<CancellationToken>()).Returns(true);
         _repositorio.LerConteudoAsync(email.MensagemId, ct).Returns(json);
         _cifra.DecryptAsync(Arg.Any<string>(), Arg.Any<byte[]>(), Arg.Any<CancellationToken>()).Returns(json);
         return Entrega().Handle(new EntregarEmail(email.MensagemId, email.Finalidade), envelope, ct);

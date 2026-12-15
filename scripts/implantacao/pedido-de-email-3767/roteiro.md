@@ -9,10 +9,10 @@ Pré-requisitos: chave `uniplus-email-aesgcm` e política no Vault (uniplus-infr
 ## Passos
 
 1. **Conferir (somente leitura).** Rode `01-conferir-antes.sql`. Anote o `message_type` do pedido antigo (nome termina em `EnviarEmail`), as contagens por tabela e as situações dos recebidos. Confirme que as colunas existem com os nomes usados (resultado 3).
-2. **Fechar a entrada.** Impedir novos pedidos de e-mail: colocar o sistema em manutenção para as operações que enviam aviso (meio escolhido pela DEVOPS: rota da API, interface ou rotinas em segundo plano). A versão antiga continua ligada só para entregar o que já está na fila. Sem prova de que todos os emissores pararam (inclusive rotinas em segundo plano e todas as réplicas), **pare**.
+2. **Fechar a entrada.** Impedir novos pedidos de e-mail: colocar o sistema em manutenção para as operações que enviam aviso (meio escolhido pela DEVOPS: rota da API, interface ou rotinas em segundo plano). A versão antiga continua ligada só para processar o que já está na fila até o aceite pelo servidor. Sem prova de que todos os emissores pararam (inclusive rotinas em segundo plano e todas as réplicas), **pare**.
 3. **Esvaziar a fila com a versão antiga.** Repita o passo 1 até `saida`, `fila`, `fila_agendada` e recebidos não tratados zerarem. Espere os envios em curso terminarem.
 4. **Condições de parada** (qualquer uma impede a limpeza; use a conversão retomável dos pedidos antigos):
-   - sobrou pedido a entregar depois do prazo combinado;
+   - sobrou pedido a processar depois do prazo combinado;
    - houve falha de entrega com aceite incerto na versão antiga;
    - existe mensagem morta que precisa ser reapresentada;
    - não se comprovou a pausa de todos os emissores;

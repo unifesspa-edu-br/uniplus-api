@@ -29,12 +29,12 @@ public sealed class ColetaDasMetricasDeEmailNoHostTests : IClassFixture<HostComC
         _host = host;
     }
 
-    [Fact(DisplayName = "Com o host iniciado e antes de qualquer envio, a coleta traz o último envio e a última falha em zero")]
+    [Fact(DisplayName = "Com o host iniciado e antes de qualquer envio, a coleta traz o último aceite e a última falha em zero")]
     public void AntesDeQualquerEnvio_OsInstantesVemEmZero()
     {
         IReadOnlyList<MedidaExportada> medidas = _host.Exportar(_fixture);
 
-        medidas.Should().Contain(m => m.Instrumento == "uniplus.email.ultimo_envio" && m.Valor == 0);
+        medidas.Should().Contain(m => m.Instrumento == "uniplus.email.ultimo_aceite" && m.Valor == 0);
         medidas.Should().Contain(m => m.Instrumento == "uniplus.email.ultima_falha" && m.Valor == 0);
     }
 
@@ -48,13 +48,13 @@ public sealed class ColetaDasMetricasDeEmailNoHostTests : IClassFixture<HostComC
 
         IReadOnlyList<MedidaExportada> medidas = _host.Exportar(_fixture);
 
-        medidas.Single(m => m.Instrumento == "uniplus.email.enviados").Valor.Should().Be(1);
+        medidas.Single(m => m.Instrumento == "uniplus.email.aceitos").Valor.Should().Be(1);
         medidas.Single(m => m.Instrumento == "uniplus.email.atraso").Valor.Should().Be(1, "só o aceite mede o atraso");
         medidas.Single(m => m.Instrumento == "uniplus.email.falhas" && (string?)m.Etiquetas["tipo"] == "transitoria").Valor.Should().Be(1);
         medidas.Single(m => m.Instrumento == "uniplus.email.falhas" && (string?)m.Etiquetas["tipo"] == "permanente").Valor.Should().Be(1);
-        medidas.Single(m => m.Instrumento == "uniplus.email.ultimo_envio").Valor.Should().BeGreaterThan(0);
+        medidas.Single(m => m.Instrumento == "uniplus.email.ultimo_aceite").Valor.Should().BeGreaterThan(0);
         medidas.Single(m => m.Instrumento == "uniplus.email.ultima_falha").Valor.Should().BeGreaterThanOrEqualTo(
-            medidas.Single(m => m.Instrumento == "uniplus.email.ultimo_envio").Valor);
+            medidas.Single(m => m.Instrumento == "uniplus.email.ultimo_aceite").Valor);
     }
 
     private static async Task EntregarUmAceiteEDuasFalhasAsync(EntregaDeEmail entrega, TransporteFalso transporte, IServiceProvider servicos)

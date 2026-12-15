@@ -27,7 +27,7 @@ public static class EnvioDeEmailServiceCollectionExtensions
 
     /// <summary>
     /// Registra o transporte SMTP e valida <c>Email:Smtp</c> na subida: sem relay configurado a
-    /// API não sobe, em vez de aceitar pedidos que nunca serão entregues.
+    /// API não sobe, em vez de aceitar pedidos que nunca chegarão ao servidor de e-mail da universidade.
     /// </summary>
     public static IServiceCollection AddEnvioDeEmail(this IServiceCollection services, IConfiguration configuration)
     {

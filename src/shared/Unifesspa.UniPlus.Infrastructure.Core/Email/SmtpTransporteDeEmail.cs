@@ -106,7 +106,7 @@ public sealed partial class SmtpTransporteDeEmail : ITransporteDeEmail
         }
     }
 
-    [LoggerMessage(Level = LogLevel.Debug, Message = "Relay SMTP falhou ao encerrar a sessão após a entrega: {TipoDoErro}")]
+    [LoggerMessage(Level = LogLevel.Debug, Message = "Relay SMTP falhou ao encerrar a sessão após o aceite pelo servidor de e-mail da universidade: {TipoDoErro}")]
     private static partial void LogFalhaAoDesconectar(ILogger logger, string tipoDoErro);
 
     private MimeMessage Montar(EnviarEmail mensagem)

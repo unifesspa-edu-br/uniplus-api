@@ -37,7 +37,7 @@ public sealed class SmtpTransporteDeEmailTests
         await lento.DidNotReceiveWithAnyArgs().SendAsync(default!, default, default);
     }
 
-    [Fact(DisplayName = "Relay que não confirma a entrega estoura o prazo de envio")]
+    [Fact(DisplayName = "Servidor que não confirma o aceite estoura o prazo de envio")]
     public async Task EnviarAsync_EnvioLento_LancaTimeout()
     {
         ISmtpClient cliente = NovoCliente();
@@ -79,7 +79,7 @@ public sealed class SmtpTransporteDeEmailTests
         await primeira.Awaiting(t => t).Should().ThrowAsync<TimeoutException>();
     }
 
-    [Fact(DisplayName = "Depois de um prazo vencido, a nova tentativa abre outra conexão e entrega")]
+    [Fact(DisplayName = "Depois de um prazo vencido, a nova tentativa abre outra conexão e é aceita pelo servidor")]
     public async Task EnviarAsync_NovaTentativaDepoisDoPrazo_Entrega()
     {
         ClienteQueNaoConecta();
