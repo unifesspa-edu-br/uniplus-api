@@ -33,19 +33,21 @@ public sealed class RepositorioDosPedidosDeEmail(string conexao, IOptions<EmailS
 {
     // O prazo ainda vale no instante do limite; o vencimento ocorre depois.
     private const string ReservaVencida = "reservado_ate < @agora";
+    private const string PendenteComReservaVencida = "situacao = @pendente AND " + ReservaVencida;
+    private const string PosseDoPedido = "id = @id AND finalidade = @finalidade AND tentativas = @tentativa AND situacao = @pendente";
     private const string PedidoExpirado = "criado_em < @limite";
     private const string ReservaValida = "NOT (" + ReservaVencida + ")";
     private const string PedidoValido = "NOT (" + PedidoExpirado + ")";
-    private const string SetFalha = "situacao = 2, falhou_em = @agora, reservado_ate = NULL";
-    private const string SetIncerto = "situacao = 3, incerto_em = @agora, reservado_ate = NULL";
+    private const string SetFalha = "situacao = @falho, falhou_em = @agora, reservado_ate = NULL";
+    private const string SetIncerto = "situacao = @incerto, incerto_em = @agora, reservado_ate = NULL";
     private const string SetReservaVencida = SetIncerto + ", atualizado_em = @agora";
-    private const string SetReservaSemEnvio = "situacao = 0, incerto_em = NULL, reservado_ate = NULL, atualizado_em = @agora";
+    private const string SetReservaSemEnvio = "situacao = @pendente, incerto_em = NULL, reservado_ate = NULL, atualizado_em = @agora";
     private const string AtualizarReservaVencida = "MERGE INTO plataforma.pedidos_de_email AS pedido USING (SELECT @agora AS instante) AS fonte ON ";
     private const string RamosDaReservaVencida = " WHEN MATCHED AND envio_iniciado_em IS NULL THEN UPDATE SET " + SetReservaSemEnvio + " WHEN MATCHED THEN UPDATE SET " + SetReservaVencida;
-    internal const string SqlMarcarFalhoSeVencido = "UPDATE plataforma.pedidos_de_email SET " + SetFalha + ", atualizado_em = @agora WHERE id = @id AND situacao = 0 AND envio_iniciado_em IS NULL AND " + PedidoExpirado;
-    internal const string SqlMarcarIncertoSeReservaVencida = AtualizarReservaVencida + "(id = @id AND situacao = 0 AND " + ReservaVencida + ")" + RamosDaReservaVencida;
-    internal const string SqlMarcarReservasVencidasComoIncerto = AtualizarReservaVencida + "(situacao = 0 AND " + ReservaVencida + ")" + RamosDaReservaVencida;
-    internal const string SqlExpirarPendentes = "UPDATE plataforma.pedidos_de_email SET " + SetFalha + ", atualizado_em = @agora WHERE situacao = 0 AND " + PedidoExpirado + " AND reservado_ate IS NULL";
+    internal const string SqlMarcarFalhoSeVencido = "UPDATE plataforma.pedidos_de_email SET " + SetFalha + ", atualizado_em = @agora WHERE id = @id AND situacao = @pendente AND envio_iniciado_em IS NULL AND " + PedidoExpirado;
+    internal const string SqlMarcarIncertoSeReservaVencida = AtualizarReservaVencida + "(id = @id AND " + PendenteComReservaVencida + ")" + RamosDaReservaVencida;
+    internal const string SqlMarcarReservasVencidasComoIncerto = AtualizarReservaVencida + "(" + PendenteComReservaVencida + ")" + RamosDaReservaVencida;
+    internal const string SqlExpirarPendentes = "UPDATE plataforma.pedidos_de_email SET " + SetFalha + ", atualizado_em = @agora WHERE situacao = @pendente AND " + PedidoExpirado + " AND reservado_ate IS NULL";
     internal static readonly TimeSpan PrazoDeLeitura = TimeSpan.FromSeconds(30);
     private static readonly TimeSpan Folga = TimeSpan.FromMinutes(1);
 
@@ -65,7 +67,7 @@ public sealed class RepositorioDosPedidosDeEmail(string conexao, IOptions<EmailS
 
     public async Task<int?> ReservarAsync(Guid id, string finalidade, TimeSpan prazoMaximoPendente, CancellationToken ct)
     {
-        const string sql = "UPDATE plataforma.pedidos_de_email SET reservado_ate = @ate, tentativas = tentativas + 1, atualizado_em = @agora WHERE id = @id AND finalidade = @finalidade AND situacao = 0 AND " + PedidoValido + " AND (reservado_ate IS NULL OR (" + ReservaVencida + " AND tentativas = 0)) RETURNING tentativas";
+        const string sql = "UPDATE plataforma.pedidos_de_email SET reservado_ate = @ate, tentativas = tentativas + 1, atualizado_em = @agora WHERE id = @id AND finalidade = @finalidade AND situacao = @pendente AND " + PedidoValido + " AND (reservado_ate IS NULL OR (" + ReservaVencida + " AND tentativas = 0)) RETURNING tentativas";
         using NpgsqlConnection db = await AbrirAsync(ct).ConfigureAwait(false);
         using NpgsqlCommand cmd = Criar(db, sql, id);
         cmd.Parameters.AddWithValue("finalidade", finalidade);
@@ -88,7 +90,7 @@ public sealed class RepositorioDosPedidosDeEmail(string conexao, IOptions<EmailS
     public async Task<byte[]?> LerConteudoAsync(Guid id, string finalidade, int tentativa, CancellationToken ct)
     {
         using NpgsqlConnection db = await AbrirAsync(ct).ConfigureAwait(false);
-        using NpgsqlCommand cmd = Criar(db, "SELECT conteudo_cifrado FROM plataforma.pedidos_de_email WHERE id = @id AND finalidade = @finalidade AND tentativas = @tentativa AND situacao = 0 AND " + ReservaValida, id);
+        using NpgsqlCommand cmd = Criar(db, "SELECT conteudo_cifrado FROM plataforma.pedidos_de_email WHERE " + PosseDoPedido + " AND " + ReservaValida, id);
         cmd.Parameters.AddWithValue("finalidade", finalidade);
         cmd.Parameters.AddWithValue("tentativa", tentativa);
         cmd.Parameters.AddWithValue("agora", relogio.GetUtcNow());
@@ -97,7 +99,7 @@ public sealed class RepositorioDosPedidosDeEmail(string conexao, IOptions<EmailS
 
     public async Task<bool> RegistrarInicioDoEnvioAsync(Guid id, string finalidade, int tentativa, TimeSpan prazoMaximoPendente, CancellationToken ct)
     {
-        const string sql = "UPDATE plataforma.pedidos_de_email SET envio_iniciado_em = @agora, atualizado_em = @agora WHERE id = @id AND finalidade = @finalidade AND tentativas = @tentativa AND situacao = 0 AND " + ReservaValida + " AND envio_iniciado_em IS NULL AND " + PedidoValido;
+        const string sql = "UPDATE plataforma.pedidos_de_email SET envio_iniciado_em = @agora, atualizado_em = @agora WHERE " + PosseDoPedido + " AND " + ReservaValida + " AND envio_iniciado_em IS NULL AND " + PedidoValido;
         using NpgsqlConnection db = await AbrirAsync(ct).ConfigureAwait(false);
         using NpgsqlCommand cmd = Criar(db, sql, id);
         cmd.Parameters.AddWithValue("finalidade", finalidade);
@@ -108,7 +110,7 @@ public sealed class RepositorioDosPedidosDeEmail(string conexao, IOptions<EmailS
         return await cmd.ExecuteNonQueryAsync(ct).ConfigureAwait(false) == 1;
     }
 
-    public Task<bool> RegistrarAceiteAsync(Guid id, string finalidade, int tentativa, CancellationToken ct) => AtualizarAsync(id, finalidade, tentativa, "situacao = 1, aceito_em = @agora, conteudo_cifrado = NULL, reservado_ate = NULL", ct);
+    public Task<bool> RegistrarAceiteAsync(Guid id, string finalidade, int tentativa, CancellationToken ct) => AtualizarAsync(id, finalidade, tentativa, "situacao = @aceito, aceito_em = @agora, conteudo_cifrado = NULL, reservado_ate = NULL", ct);
     public Task<bool> LiberarReservaAsync(Guid id, string finalidade, int tentativa, CancellationToken ct) => AtualizarAsync(id, finalidade, tentativa, "reservado_ate = NULL, envio_iniciado_em = NULL", ct);
     public Task<bool> MarcarIncertoAsync(Guid id, string finalidade, int tentativa, CancellationToken ct) => AtualizarAsync(id, finalidade, tentativa, SetIncerto, ct);
     public async Task MarcarIncertoSeReservaVencidaAsync(Guid id, CancellationToken ct)
@@ -122,7 +124,7 @@ public sealed class RepositorioDosPedidosDeEmail(string conexao, IOptions<EmailS
 
     public async Task<bool> MarcarFalhoPendenteAsync(Guid id, CancellationToken ct)
     {
-        const string sql = "UPDATE plataforma.pedidos_de_email SET " + SetFalha + ", atualizado_em = @agora WHERE id = @id AND situacao = 0 AND reservado_ate IS NULL AND envio_iniciado_em IS NULL";
+        const string sql = "UPDATE plataforma.pedidos_de_email SET " + SetFalha + ", atualizado_em = @agora WHERE id = @id AND situacao = @pendente AND reservado_ate IS NULL AND envio_iniciado_em IS NULL";
         using NpgsqlConnection db = await AbrirAsync(ct).ConfigureAwait(false);
         using NpgsqlCommand cmd = Criar(db, sql, id);
         cmd.Parameters.AddWithValue("agora", relogio.GetUtcNow());
@@ -136,18 +138,18 @@ public sealed class RepositorioDosPedidosDeEmail(string conexao, IOptions<EmailS
         LimparAsync(SqlExpirarPendentes, limite, agora, ct);
 
     public Task<int> LimparFalhosAsync(DateTimeOffset limite, DateTimeOffset agora, CancellationToken ct) =>
-        LimparAsync("UPDATE plataforma.pedidos_de_email SET conteudo_cifrado = NULL, atualizado_em = @agora WHERE situacao = 2 AND falhou_em < @limite AND conteudo_cifrado IS NOT NULL", limite, agora, ct);
+        LimparAsync("UPDATE plataforma.pedidos_de_email SET conteudo_cifrado = NULL, atualizado_em = @agora WHERE situacao = @falho AND falhou_em < @limite AND conteudo_cifrado IS NOT NULL", limite, agora, ct);
 
     public Task<int> LimparIncertoAsync(DateTimeOffset limite, DateTimeOffset agora, CancellationToken ct) =>
-        LimparAsync("UPDATE plataforma.pedidos_de_email SET conteudo_cifrado = NULL, atualizado_em = @agora WHERE situacao = 3 AND incerto_em < @limite AND conteudo_cifrado IS NOT NULL", limite, agora, ct);
+        LimparAsync("UPDATE plataforma.pedidos_de_email SET conteudo_cifrado = NULL, atualizado_em = @agora WHERE situacao = @incerto AND incerto_em < @limite AND conteudo_cifrado IS NOT NULL", limite, agora, ct);
 
     public Task<int> ExcluirAceitosAsync(DateTimeOffset limite, DateTimeOffset agora, CancellationToken ct) =>
-        LimparAsync("DELETE FROM plataforma.pedidos_de_email WHERE situacao = 1 AND aceito_em < @limite", limite, agora, ct);
+        LimparAsync("DELETE FROM plataforma.pedidos_de_email WHERE situacao = @aceito AND aceito_em < @limite", limite, agora, ct);
 
     private async Task<int> LimparAsync(string sql, DateTimeOffset limite, DateTimeOffset agora, CancellationToken ct)
     {
         using NpgsqlConnection db = await AbrirAsync(ct).ConfigureAwait(false);
-        using NpgsqlCommand cmd = new(sql, db);
+        using NpgsqlCommand cmd = CriarComSituacoes(db, sql);
         cmd.Parameters.AddWithValue("limite", limite);
         cmd.Parameters.AddWithValue("agora", agora);
         return await cmd.ExecuteNonQueryAsync(ct).ConfigureAwait(false);
@@ -156,7 +158,7 @@ public sealed class RepositorioDosPedidosDeEmail(string conexao, IOptions<EmailS
     private async Task<bool> AtualizarAsync(Guid id, string finalidade, int tentativa, string alteracao, CancellationToken ct)
     {
         using NpgsqlConnection db = await AbrirAsync(ct).ConfigureAwait(false);
-        using NpgsqlCommand cmd = Criar(db, $"UPDATE plataforma.pedidos_de_email SET {alteracao}, atualizado_em = @agora WHERE id = @id AND finalidade = @finalidade AND tentativas = @tentativa AND situacao = 0", id);
+        using NpgsqlCommand cmd = Criar(db, $"UPDATE plataforma.pedidos_de_email SET {alteracao}, atualizado_em = @agora WHERE {PosseDoPedido}", id);
         cmd.Parameters.AddWithValue("finalidade", finalidade);
         cmd.Parameters.AddWithValue("agora", relogio.GetUtcNow());
         cmd.Parameters.AddWithValue("tentativa", tentativa);
@@ -170,9 +172,19 @@ public sealed class RepositorioDosPedidosDeEmail(string conexao, IOptions<EmailS
         catch { await db.DisposeAsync().ConfigureAwait(false); throw; }
     }
 
-    private static NpgsqlCommand Criar(NpgsqlConnection db, string sql, Guid id)
+    internal static NpgsqlCommand CriarComSituacoes(NpgsqlConnection db, string sql)
     {
         NpgsqlCommand cmd = new(sql, db);
+        cmd.Parameters.AddWithValue("pendente", (int)SituacaoDoPedidoDeEmail.Pendente);
+        cmd.Parameters.AddWithValue("aceito", (int)SituacaoDoPedidoDeEmail.Aceito);
+        cmd.Parameters.AddWithValue("falho", (int)SituacaoDoPedidoDeEmail.Falho);
+        cmd.Parameters.AddWithValue("incerto", (int)SituacaoDoPedidoDeEmail.AceiteIncerto);
+        return cmd;
+    }
+
+    private static NpgsqlCommand Criar(NpgsqlConnection db, string sql, Guid id)
+    {
+        NpgsqlCommand cmd = CriarComSituacoes(db, sql);
         cmd.Parameters.AddWithValue("id", id);
         return cmd;
     }

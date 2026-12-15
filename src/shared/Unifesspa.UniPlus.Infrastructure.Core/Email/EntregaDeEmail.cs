@@ -53,7 +53,7 @@ public sealed partial class EntregaDeEmail(
             int? reserva = await PrepararAsync(mensagem, dados, ct).ConfigureAwait(false);
             return reserva is null ? (null, await ReagendarAsync(mensagem, ct).ConfigureAwait(false)) : (reserva, []);
         }
-        catch (Exception ex) when (ex is not (OperationCanceledException or EnvioDeEmailRecusadoException) && tentativa >= TentativasMaximasDaEntrega)
+        catch (Exception ex) when (ex is not (OperationCanceledException or EnvioDeEmailRecusadoException) && Esgotou(tentativa))
         {
             await repositorio.MarcarFalhoPendenteAsync(mensagem.Referencia, CancellationToken.None).ConfigureAwait(false);
             throw;
@@ -151,7 +151,7 @@ public sealed partial class EntregaDeEmail(
     {
         Guid id = execucao.Mensagem.Referencia;
         bool falho = ex is VinculoDoPedidoDeEmailInvalidoException ||
-            (ex is not OperationCanceledException && execucao.TentativaEntrega >= TentativasMaximasDaEntrega);
+            (ex is not OperationCanceledException && Esgotou(execucao.TentativaEntrega));
         bool atualizado = falho
             ? await repositorio.MarcarFalhoAsync(id, execucao.Mensagem.Finalidade, execucao.Reserva, CancellationToken.None).ConfigureAwait(false)
             : await repositorio.LiberarReservaAsync(id, execucao.Mensagem.Finalidade, execucao.Reserva, CancellationToken.None).ConfigureAwait(false);
@@ -275,7 +275,7 @@ public sealed partial class EntregaDeEmail(
     private async Task TratarFalhaConfirmadaAsync(EnviarEmail email, Execucao execucao, ResultadoDaFalhaDeEnvio classe, CancellationToken ct)
     {
         bool permanente = classe == ResultadoDaFalhaDeEnvio.Permanente;
-        bool falho = permanente || execucao.TentativaEntrega >= TentativasMaximasDaEntrega;
+        bool falho = permanente || Esgotou(execucao.TentativaEntrega);
         bool atualizado = falho
             ? await repositorio.MarcarFalhoAsync(email.MensagemId, execucao.Mensagem.Finalidade, execucao.Reserva, ct).ConfigureAwait(false)
             : await repositorio.LiberarReservaAsync(email.MensagemId, execucao.Mensagem.Finalidade, execucao.Reserva, ct).ConfigureAwait(false);
@@ -285,6 +285,8 @@ public sealed partial class EntregaDeEmail(
         if (permanente) throw new EnvioDeEmailRecusadoException(email.MensagemId, categoria);
         throw new FalhaNoEnvioDeEmailException(email.MensagemId, categoria);
     }
+
+    private static bool Esgotou(int tentativa) => tentativa >= TentativasMaximasDaEntrega;
 
     private static void ExigirPosse(bool atualizou)
     {
