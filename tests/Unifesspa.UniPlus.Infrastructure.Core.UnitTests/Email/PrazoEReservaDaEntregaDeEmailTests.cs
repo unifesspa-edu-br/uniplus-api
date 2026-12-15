@@ -49,6 +49,23 @@ public sealed class PrazoEReservaDaEntregaDeEmailTests : IDisposable
     }
 
     [Fact]
+    public async Task Handle_ReagendadoComNovaTentativa_LiberaReservaAposFalhaDeDecifra()
+    {
+        ConfigurarMetadados(SituacaoDoPedidoDeEmail.Pendente, Agora, Agora.AddMinutes(1));
+        IReadOnlyList<DeliveryMessage<EntregarEmail>> agendadas = await Entrega().Handle(_mensagem, new Envelope { Attempts = EntregaDeEmail.TentativasMaximasDaEntrega }, default);
+        ConfigurarMetadados(SituacaoDoPedidoDeEmail.Pendente, Agora);
+        ConfigurarEnvio();
+        int reserva = EntregaDeEmail.TentativasMaximasDaEntrega;
+        _repositorio.ReservarAsync(_mensagem.Referencia, _opcoes.PrazoMaximoPendente, default).Returns((int?)reserva);
+        _repositorio.LiberarReservaAsync(_mensagem.Referencia, reserva, default).Returns(true);
+        _cifra.DecryptAsync(Arg.Any<string>(), Arg.Any<byte[]>(), Arg.Any<CancellationToken>()).Returns<Task<byte[]>>(_ => throw new InvalidOperationException());
+        Func<Task> acao = () => Entrega().Handle(agendadas[0].Message, new Envelope { Attempts = 1 }, default);
+        await acao.Should().ThrowAsync<FalhaNoEnvioDeEmailException>();
+        await _repositorio.Received(1).LiberarReservaAsync(_mensagem.Referencia, reserva, default);
+        await _repositorio.DidNotReceiveWithAnyArgs().MarcarFalhoAsync(default, default, default);
+    }
+
+    [Fact]
     public async Task Handle_PedidoVencido_MarcaFalhoSemEnviar()
     {
         DateTimeOffset criado = Agora - _opcoes.PrazoMaximoPendente - TimeSpan.FromSeconds(1);

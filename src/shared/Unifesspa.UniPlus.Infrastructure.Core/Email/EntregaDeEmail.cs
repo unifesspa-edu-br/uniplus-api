@@ -34,11 +34,25 @@ public sealed partial class EntregaDeEmail(
         ArgumentNullException.ThrowIfNull(mensagem);
         ArgumentNullException.ThrowIfNull(envelope);
         ValidarReferencia(mensagem);
-        MetadadosDoPedidoDeEmail dados = await MetadadosAsync(mensagem, cancellationToken).ConfigureAwait(false);
-        int? reserva = await PrepararAsync(mensagem.Referencia, dados, cancellationToken).ConfigureAwait(false);
-        if (reserva is null) return await ReagendarAsync(mensagem, cancellationToken).ConfigureAwait(false);
+        (int? reserva, IReadOnlyList<DeliveryMessage<EntregarEmail>> saida) = await PrepararEntregaAsync(mensagem, envelope.Attempts, cancellationToken).ConfigureAwait(false);
+        if (reserva is null) return saida;
         await EntregarReservadoAsync(new Execucao(mensagem, envelope.Attempts, reserva.Value), envelope, cancellationToken).ConfigureAwait(false);
         return [];
+    }
+
+    private async Task<(int? Reserva, IReadOnlyList<DeliveryMessage<EntregarEmail>> Saida)> PrepararEntregaAsync(EntregarEmail mensagem, int tentativa, CancellationToken ct)
+    {
+        try
+        {
+            MetadadosDoPedidoDeEmail dados = await MetadadosAsync(mensagem, ct).ConfigureAwait(false);
+            int? reserva = await PrepararAsync(mensagem.Referencia, dados, ct).ConfigureAwait(false);
+            return reserva is null ? (null, await ReagendarAsync(mensagem, ct).ConfigureAwait(false)) : (reserva, []);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException && tentativa >= TentativasMaximasDaEntrega)
+        {
+            await repositorio.MarcarFalhoPendenteAsync(mensagem.Referencia, CancellationToken.None).ConfigureAwait(false);
+            throw;
+        }
     }
 
     private async Task<IReadOnlyList<DeliveryMessage<EntregarEmail>>> ReagendarAsync(EntregarEmail mensagem, CancellationToken ct)
@@ -112,7 +126,7 @@ public sealed partial class EntregaDeEmail(
     {
         Guid id = execucao.Mensagem.Referencia;
         bool falho = ex is VinculoDoPedidoDeEmailInvalidoException ||
-            (ex is not OperationCanceledException && execucao.Reserva >= TentativasMaximasDaEntrega);
+            (ex is not OperationCanceledException && execucao.TentativaEntrega >= TentativasMaximasDaEntrega);
         bool atualizado = falho
             ? await repositorio.MarcarFalhoAsync(id, execucao.Reserva, CancellationToken.None).ConfigureAwait(false)
             : await repositorio.LiberarReservaAsync(id, execucao.Reserva, CancellationToken.None).ConfigureAwait(false);
@@ -212,7 +226,7 @@ public sealed partial class EntregaDeEmail(
     private async Task TratarFalhaConfirmadaAsync(EnviarEmail email, Execucao execucao, ResultadoDaFalhaDeEnvio classe, CancellationToken ct)
     {
         bool permanente = classe == ResultadoDaFalhaDeEnvio.Permanente;
-        bool falho = permanente || execucao.Reserva >= TentativasMaximasDaEntrega;
+        bool falho = permanente || execucao.TentativaEntrega >= TentativasMaximasDaEntrega;
         bool atualizado = falho
             ? await repositorio.MarcarFalhoAsync(email.MensagemId, execucao.Reserva, ct).ConfigureAwait(false)
             : await repositorio.LiberarReservaAsync(email.MensagemId, execucao.Reserva, ct).ConfigureAwait(false);
