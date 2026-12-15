@@ -44,7 +44,7 @@ public sealed class RepositorioDosAssinantesComCifraRealTests : IAsyncLifetime
         pelaReferencia.Should().NotBeNull();
         pelaReferencia!.Id.Should().Be(cadastrada.Id);
         pelaReferencia.Email.Valor.Should().Be(BancoDeAssinantes.EmailDeTeste);
-        pelaReferencia.Telefone.Valor.Should().Be(BancoDeAssinantes.TelefoneDeTeste);
+        pelaReferencia.Telefone.Valor.Should().Be(BancoDeAssinantes.TelefoneNormalizado);
         (await ConferirSemTextoEmClaroAsync(cadastrada.Id, BancoDeAssinantes.CpfDeTeste, BancoDeAssinantes.EmailDeTeste, BancoDeAssinantes.TelefoneDeTeste)).Should().BeTrue();
     }
 
@@ -89,7 +89,7 @@ public sealed class RepositorioDosAssinantesComCifraRealTests : IAsyncLifetime
 
         PessoaCadastradaParaAssinar lida = await _banco.LerAsync(cadastrada.Id);
         lida.Email.Valor.Should().Be(NovoEmail);
-        lida.Telefone.Valor.Should().Be(BancoDeAssinantes.TelefoneDeTeste);
+        lida.Telefone.Valor.Should().Be(BancoDeAssinantes.TelefoneNormalizado);
         (await _banco.ColunasCifradasAsync(cadastrada.Id))[2].Should().NotEqual(emailAntes);
         (await ConferirSemTextoEmClaroAsync(cadastrada.Id, BancoDeAssinantes.CpfDeTeste, NovoEmail, BancoDeAssinantes.EmailDeTeste, BancoDeAssinantes.TelefoneDeTeste)).Should().BeTrue();
     }
