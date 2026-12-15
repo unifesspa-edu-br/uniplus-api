@@ -20,7 +20,9 @@ public sealed record VinculosDaPreAnalise(string? FaseProdutoraChave, string? Et
     public static VinculosDaPreAnalise Nenhum { get; } = new(null, null, null);
 
     /// <summary>Se a etapa declara alguma das chaves.</summary>
-    public bool Declara => FaseProdutoraChave is not null || EtapaProdutoraChave is not null || EtapaDePreAnaliseChave is not null;
+    public bool Declara => TemProdutora || EtapaDePreAnaliseChave is not null;
+
+    internal bool TemProdutora => FaseProdutoraChave is not null || EtapaProdutoraChave is not null;
 
     /// <summary>
     /// As recusas da própria declaração: a etapa que declara a fase produtora e a etapa produtora ao mesmo tempo não tem uma origem

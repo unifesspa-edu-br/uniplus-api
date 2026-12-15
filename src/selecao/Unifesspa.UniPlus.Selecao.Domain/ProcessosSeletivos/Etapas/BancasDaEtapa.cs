@@ -17,6 +17,9 @@ public sealed record BancasDaEtapa
 
     public IReadOnlyList<BancaDeclarada> Declaradas { get; }
 
+    internal IReadOnlyList<GrupoDeCandidatosAtendidos> Grupos =>
+        GrupoDeCandidatosAtendidos.Agrupar([.. Declaradas.Select(static banca => (banca.Tipo.Codigo, (IReadOnlyList<string>)[]))]);
+
     /// <summary>As bancas da etapa cuja cópia do tipo tem o papel de julgar o recurso em 2ª instância, na posição declarada.</summary>
     public IReadOnlyList<BancaDeclarada> BancasDaSegundaInstancia => [.. Declaradas.Where(static banca => banca.Tipo.JulgaASegundaInstancia)];
 }

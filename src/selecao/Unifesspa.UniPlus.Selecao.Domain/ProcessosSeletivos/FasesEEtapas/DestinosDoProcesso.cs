@@ -1,6 +1,7 @@
 namespace Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.FasesEEtapas;
 
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
+using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 /// <summary>
@@ -29,6 +30,10 @@ internal sealed record DestinosDoProcesso
         configuracao.Cronograma.CronogramaFases.Select(static fase => fase.Chave.Valor).ToHashSet(StringComparer.Ordinal),
         etapas.GroupBy(static etapa => etapa.Chave.Valor, StringComparer.Ordinal).ToDictionary(static grupo => grupo.Key, static grupo => grupo.First(), StringComparer.Ordinal),
         configuracao.Origem);
+
+    internal static bool IndicadaParaPreAnalise(string chave, IEnumerable<FaseCronograma> fases, IEnumerable<EtapaProcesso> etapas) =>
+        fases.Any(f => f.EtapaDePreAnaliseChave == chave)
+        || etapas.Any(e => e.Carater != CaraterEtapa.Conferencia && e.EtapaDePreAnaliseChave == chave);
 
     /// <summary>
     /// Se o destino não se sabe qual era: a chave não tem a forma de uma chave local, e a causa é a do formato, ou a leitura do

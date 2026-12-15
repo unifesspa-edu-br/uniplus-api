@@ -98,14 +98,13 @@ internal static class ConferenciaDosVinculosDePreAnalise
     private static IEnumerable<FieldError> ProdutoraObrigatoria(EtapaProcesso etapa, string caminho, DestinosDoProcesso destinos, FaseCronograma[] fases, EtapaProcesso[] etapas)
     {
         string chave = etapa.Chave.Valor;
-        if (etapa.Carater != CaraterEtapa.Conferencia || etapa.FaseProdutoraChave is not null || etapa.EtapaProdutoraChave is not null
+        if (etapa.Carater != CaraterEtapa.Conferencia || etapa.Vinculos.TemProdutora
             || destinos.Indeterminada(DestinosDoProcesso.ListaDasEtapas, chave))
         {
             return [];
         }
 
-        bool indicada = fases.Any(f => f.EtapaDePreAnaliseChave == chave)
-            || etapas.Any(e => e.Carater != CaraterEtapa.Conferencia && e.EtapaDePreAnaliseChave == chave);
+        bool indicada = DestinosDoProcesso.IndicadaParaPreAnalise(chave, fases, etapas);
         return indicada ? [new FieldError(caminho, new DomainError(ProcessoSeletivoErrorCodes.VinculoDePreAnaliseIncoerente,
             "A etapa de conferência precisa indicar a fase ou a etapa que fornece os dados."))] : [];
     }
