@@ -82,7 +82,7 @@ public sealed class ImportarNotasDoEnemCommandHandlerTests
 
     private LoteDeNotasDoEnem LoteComHash(string hash, Guid processo, Guid etapa, Guid? versao = null) =>
         LoteDeNotasDoEnem.Registrar(
-            processo, etapa, Edicao, "INEP_ENEM_RETORNO", "v1", new string('a', 64), hash, "sub", DateTimeOffset.UtcNow, 0,
+            new(processo, etapa, Edicao), new("INEP_ENEM_RETORNO", "v1", new string('a', 64), hash), new("sub", null, DateTimeOffset.UtcNow), 0,
             versao ?? _cenario.VersaoId, new ResultadoDoCruzamento([], [], []), []);
 
     [Fact(DisplayName = "arquivo fora do leiaute é recusado sem calcular índice, sem travar o processo e sem gravar")]

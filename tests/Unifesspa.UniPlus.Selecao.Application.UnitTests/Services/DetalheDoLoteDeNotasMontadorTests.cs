@@ -64,6 +64,6 @@ public sealed class DetalheDoLoteDeNotasMontadorTests
     }
 
     private static LoteDeNotasDoEnem Lote(Guid processo, Guid versao) => LoteDeNotasDoEnem.Registrar(
-        processo, Guid.CreateVersion7(), "2025", "INEP_ENEM_RETORNO", "v1", new string('a', 64), new string('b', 64),
-        "conta", new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero), 0, versao, new ResultadoDoCruzamento([], [], []), []);
+        new(processo, Guid.CreateVersion7(), "2025"), new("INEP_ENEM_RETORNO", "v1", new string('a', 64), new string('b', 64)),
+        new("conta", null, new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero)), 0, versao, new ResultadoDoCruzamento([], [], []), []);
 }

@@ -79,10 +79,10 @@ public sealed partial class ImportacaoDasNotasDoEnem(ResolvedorDoEscopoDeNotasDo
     {
         ResultadoDoCruzamento cruzamento = CruzamentoDasNotasComInscritos.Cruzar(preparada.Linhas, preparada.IndicePorCpf, daEdicao);
         IReadOnlyList<AvaliacaoApurada> avaliacoes = ApuracaoDaNotaDoEnem.ApurarDoLote(cruzamento, daEdicao, edital.GrupoPorOferta, edital.Quadro);
-        return LoteDeNotasDoEnem.Registrar(escopo.ProcessoSeletivoId, escopo.EtapaProcessoId, escopo.EdicaoCodigo,
-            preparada.LeiauteCodigo, preparada.LeiauteVersao, preparada.LeiauteHash, preparada.ArquivoHash,
-            usuario.UserId ?? string.Empty, agora, preparada.Linhas.Length, escopo.VersaoConfiguracaoId,
-            cruzamento, avaliacoes, usuario.NomeCompleto);
+        return LoteDeNotasDoEnem.Registrar(new(escopo.ProcessoSeletivoId, escopo.EtapaProcessoId, escopo.EdicaoCodigo),
+            new(preparada.LeiauteCodigo, preparada.LeiauteVersao, preparada.LeiauteHash, preparada.ArquivoHash),
+            new(usuario.UserId ?? string.Empty, usuario.NomeCompleto, agora), preparada.Linhas.Length,
+            escopo.VersaoConfiguracaoId, cruzamento, avaliacoes);
     }
 
     public async Task<Result<ImportacaoDeNotasDto>> ResponderAsync(LoteDeNotasDoEnem lote, bool criado, CancellationToken cancellationToken)

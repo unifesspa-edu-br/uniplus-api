@@ -16,9 +16,10 @@ public sealed class LoteDeNotasDoEnemDtoTests
 {
     private static LoteDeNotasDoEnem LoteVazio() =>
         LoteDeNotasDoEnem.Registrar(
-            Guid.CreateVersion7(), Guid.CreateVersion7(), "2025", "INEP_ENEM_RETORNO", "v1", new string('a', 64),
-            new string('b', 64), "conta-admin", DateTimeOffset.UtcNow, 0, Guid.CreateVersion7(),
-            new ResultadoDoCruzamento([], [], []), [], "Operador de Teste");
+            new(Guid.CreateVersion7(), Guid.CreateVersion7(), "2025"),
+            new("INEP_ENEM_RETORNO", "v1", new string('a', 64), new string('b', 64)),
+            new("conta-admin", "Operador de Teste", DateTimeOffset.UtcNow), 0, Guid.CreateVersion7(),
+            new ResultadoDoCruzamento([], [], []), []);
 
     private static DetalheDoLoteDeNotas DetalheDosAusentes(Guid parcial, Guid total) => new(
         new Dictionary<Guid, InscritoDoLote>
