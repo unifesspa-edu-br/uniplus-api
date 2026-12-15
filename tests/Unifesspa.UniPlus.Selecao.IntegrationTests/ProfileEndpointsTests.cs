@@ -177,6 +177,9 @@ public sealed class ProfileEndpointsTests : IClassFixture<SelecaoApiFactory>
         public Task<UnidadeView?> ObterPorIdAsync(Guid id, CancellationToken cancellationToken = default) =>
             Task.FromResult(unidades.FirstOrDefault(u => u.Id == id));
 
+        public Task<UnidadeView?> ObterPorIdSemCacheAsync(Guid id, CancellationToken cancellationToken = default) =>
+            ObterPorIdAsync(id, cancellationToken);
+
         public Task<UnidadeView?> ObterPorCodigoAsync(string codigo, CancellationToken cancellationToken = default) =>
             Task.FromResult(unidades.FirstOrDefault(u => u.Codigo == codigo));
 
