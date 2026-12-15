@@ -20,6 +20,7 @@ public sealed class AnaliseDaRetificacaoSemGravacaoTests(CascadingFixture fixtur
     public async Task Analisar_ComOuSemRecusas_NaoGrava(bool comRecusas)
     {
         (HttpClient client, Guid id, _) = await PublicadoAsync(fixture, nameof(Analisar_ComOuSemRecusas_NaoGrava));
+        await AguardarAPublicacaoAssentadaAsync(fixture, id);
         (JsonObject documento, string etag) = await EnvioUnicoDaRetificacaoDeTeste.LerAVersaoVigenteAsync(client, id);
         using HttpRequestMessage pedido = Pedido(id, documento, etag);
         if (comRecusas) pedido.Content = JsonContent.Create(new { configuracao = documento, periodoInscricaoInicio = "2026-03-01T23:45:00-03:00", periodoInscricaoFim = "2026-03-30T23:45:00-03:00" });
@@ -35,6 +36,7 @@ public sealed class AnaliseDaRetificacaoSemGravacaoTests(CascadingFixture fixtur
     public async Task Analisar_BaseAntiga_NaoGrava()
     {
         (HttpClient client, Guid id, Guid edital) = await PublicadoAsync(fixture, nameof(Analisar_BaseAntiga_NaoGrava));
+        await AguardarAPublicacaoAssentadaAsync(fixture, id);
         (JsonObject documento, string etag) = await EnvioUnicoDaRetificacaoDeTeste.LerAVersaoVigenteAsync(client, id);
         using HttpResponseMessage envio = await EnviarComAConfiguracaoAsync(client, id, edital, documento.DeepClone().AsObject());
         envio.StatusCode.Should().Be(HttpStatusCode.NoContent, await envio.Content.ReadAsStringAsync());
