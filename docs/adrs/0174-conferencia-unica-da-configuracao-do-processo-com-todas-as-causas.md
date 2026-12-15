@@ -137,3 +137,15 @@ Pela [ADR-0179](0179-consequencia-do-descumprimento-declarada-na-parte-do-proces
 A existência e o alcance da banca citada são diagnóstico no documento editável e no processo em rascunho, inclusive ao cadastrá-lo a partir da importação. Na publicação e na retificação, são conferidos em conjunto, na ordem de entrada. O formato 1 cita bancas por chave local.
 
 A recusa de código de catálogo inexistente no cadastro segue a regra vigente. A retificação é um envio único, com a mesma conferência em conjunto e a mesma gravação da publicação, sem rascunho de retificação. O alcance da retificação segue a ADR-0175, Emenda 3; quando ela incluir bancas, usa o mesmo plano de identidades das bancas, sob a trava do processo e o `If-Match` vigentes, antes de congelar. A conferência lê a chave declarada e reutiliza `documento_da_configuracao.chave_inexistente` para existência e `publicacao_prevista.banca_fora_do_contexto` para alcance. Se uma declaração recusada puder conter a banca, a existência fica indeterminada; só as verificações dependentes param. O primeiro erro dá o código da resposta 422 e as causas independentes seguem em `errors[]`, conforme a ADR-0023. Qualquer recusa impede o congelamento.
+
+## Emenda (2026-12-15) — ordem das causas dentro de «Alterações» na retificação
+
+**Contexto.** A conferência da retificação passa a avaliar a inclusão, a retirada e a mudança de obrigatoriedade dos formulários, além da opção de envio em fase já concluída. A [ADR-0175](0175-o-processo-publicado-nao-tem-edicao-direta-nem-sessao-editorial.md), Emenda 3, define o que a retificação aceita; esta emenda fixa a sequência única das causas.
+
+**Decisão.** Dentro de «Alterações», as causas saem nesta ordem: (1) alterações fora do alcance; (2) alterações de formulário em fase concluída; (3) exigências de fase concluída e regras de comprovação; (4) motivos de decisão; (5) passagem de formulário obrigatório com envio a facultativo. Em cada família, as causas dos itens enviados seguem a posição do pedido; as retiradas vêm depois desses itens, na ordem da versão base, e apontam para a lista correspondente. A falta de um dado suspende somente a conferência que depende dele. A exigência que aponta para formulário retirado e a falta de formulário obrigatório pertencem à conferência da configuração resultante, e não a «Alterações».
+
+**Consequências.**
+
+- A análise e o envio da retificação usam a mesma sequência; o envio reconfere sob a trava do processo e, no 422, a primeira causa define o código principal.
+- A causa de fase concluída e a de obrigatório com envio podem coexistir para o mesmo formulário.
+- A prova compara a lista completa de `(campo, código)` na análise e no envio.
