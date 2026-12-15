@@ -2,8 +2,8 @@ namespace Unifesspa.UniPlus.Configuracao.Application;
 
 using FluentValidation;
 
-using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Options;
 
