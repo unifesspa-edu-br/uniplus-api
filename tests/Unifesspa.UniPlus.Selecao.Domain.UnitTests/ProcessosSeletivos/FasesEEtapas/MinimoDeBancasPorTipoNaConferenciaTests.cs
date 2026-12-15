@@ -46,10 +46,10 @@ public sealed class MinimoDeBancasPorTipoNaConferenciaTests
     private static ModeloDeEtapa Etapa(params BancaDaEtapa[] bancas) => EtapaNaFase("AVALIACAO") with { Bancas = bancas };
 
     private static IReadOnlyList<FieldError> Faltas(ModeloDeFase fase) =>
-        ConferenciaDasBancas.ConferirMinimoDeBancasPorTipo(Fases(fase), Etapas());
+        ConferenciaDasBancas.ConferirMinimoDeBancasPorTipo(Fases(fase), Etapas(), DasFases(Fases(fase)));
 
     private static IReadOnlyList<FieldError> Faltas(ModeloDeEtapa etapa) =>
-        ConferenciaDasBancas.ConferirMinimoDeBancasPorTipo(Fases(new ModeloDeFase("AVALIACAO", 1)), Etapas(etapa));
+        ConferenciaDasBancas.ConferirMinimoDeBancasPorTipo(Fases(new ModeloDeFase("AVALIACAO", 1)), Etapas(etapa), null, DasEtapas(Etapas(etapa)));
 
     [Fact(DisplayName = "A fase com uma só banca do tipo que exige duas ou mais é recusada, citando a banca pelo rótulo e pela posição")]
     public void Fase_UmaSoBancaDoTipoQueExige_Recusa()
@@ -138,7 +138,7 @@ public sealed class MinimoDeBancasPorTipoNaConferenciaTests
         CronogramaDoProcesso cronograma = Fases(Fase(Heteroidentificacao(), DaFase(true, TipoDeBanca.AvaliacaoBiopsicossocial)));
         EtapasDoProcesso etapas = Etapas(Etapa(DaEtapa(true, TipoDeBanca.Heteroidentificacao)));
 
-        Causas(ConferenciaDasBancas.ConferirMinimoDeBancasPorTipo(cronograma, etapas)).Should().Equal(
+        Causas(ConferenciaDasBancas.ConferirMinimoDeBancasPorTipo(cronograma, etapas, DasFases(cronograma), DasEtapas(etapas))).Should().Equal(
             ("fases[0].bancasRequeridas[0]", Codigo),
             ("fases[0].bancasRequeridas[1]", Codigo),
             ("etapas[0].bancas[0]", Codigo));
@@ -152,7 +152,7 @@ public sealed class MinimoDeBancasPorTipoNaConferenciaTests
         EtapasDoProcesso etapas = EtapasDoProcesso.Das(
             [Etapa(DaEtapa(true, TipoDeBanca.Heteroidentificacao)).Adotada()], ComPartesRecusadas("etapas[0].bancas"));
 
-        ConferenciaDasBancas.ConferirMinimoDeBancasPorTipo(cronograma, etapas).Should().BeEmpty();
+        ConferenciaDasBancas.ConferirMinimoDeBancasPorTipo(cronograma, etapas, DasFases(cronograma), DasEtapas(etapas)).Should().BeEmpty();
         ItemAprovado(cronograma, etapas).Should().BeFalse();
     }
 
@@ -164,7 +164,7 @@ public sealed class MinimoDeBancasPorTipoNaConferenciaTests
             Heteroidentificacao(),
             DaFase(true, TipoDeBanca.AvaliacaoBiopsicossocial)));
 
-        Causas(ConferenciaDasBancas.ConferirMinimoDeBancasPorTipo(cronograma, Etapas()))
+        Causas(ConferenciaDasBancas.ConferirMinimoDeBancasPorTipo(cronograma, Etapas(), DasFases(cronograma)))
             .Should().Equal(("fases[0].bancasRequeridas[2]", Codigo));
         ItemAprovado(cronograma, Etapas()).Should().BeFalse();
     }
@@ -174,7 +174,7 @@ public sealed class MinimoDeBancasPorTipoNaConferenciaTests
     {
         CronogramaDoProcesso cronograma = Fases(Fase(Heteroidentificacao(Renda, Renda)));
 
-        IReadOnlyList<FieldError> faltas = ConferenciaDasBancas.ConferirMinimoDeBancasPorTipo(cronograma, Etapas());
+        IReadOnlyList<FieldError> faltas = ConferenciaDasBancas.ConferirMinimoDeBancasPorTipo(cronograma, Etapas(), DasFases(cronograma));
 
         Causas(faltas).Should().Equal(("fases[0].bancasRequeridas[0]", Codigo));
         faltas.Single().Error.Message.Should().StartWith("A fase 'Fase de avaliação' prevê só a banca");
@@ -187,7 +187,7 @@ public sealed class MinimoDeBancasPorTipoNaConferenciaTests
         ModeloDeFase segunda = new ModeloDeFase("SEGUNDA_FASE", 2) with { Nome = "Segunda Fase", Bancas = [Heteroidentificacao()] };
         CronogramaDoProcesso cronograma = Fases(Fase(Heteroidentificacao(Renda), Heteroidentificacao()), segunda);
 
-        IReadOnlyList<FieldError> faltas = ConferenciaDasBancas.ConferirMinimoDeBancasPorTipo(cronograma, Etapas());
+        IReadOnlyList<FieldError> faltas = ConferenciaDasBancas.ConferirMinimoDeBancasPorTipo(cronograma, Etapas(), DasFases(cronograma));
 
         Causas(faltas).Should().Equal(("fases[1].bancasRequeridas[0]", Codigo));
         faltas.Single().Error.Message.Should().StartWith("A fase 'Segunda Fase' prevê só a banca");
@@ -202,7 +202,7 @@ public sealed class MinimoDeBancasPorTipoNaConferenciaTests
         Causas(cronograma.RecusasDasDeclaracoes(CandidatosAtendidosPelasBancas.Codigos)).Should().Equal(
             ("fases[0].bancasRequeridas[0].categoriasDocumentoIds", "BancaRequerida.CandidatosAtendidosObrigatorios"),
             ("fases[0].bancasRequeridas[2].categoriasDocumentoIds", "BancaRequerida.CandidatosAtendidosObrigatorios"));
-        ConferenciaDasBancas.ConferirMinimoDeBancasPorTipo(cronograma, Etapas()).Should().BeEmpty();
+        ConferenciaDasBancas.ConferirMinimoDeBancasPorTipo(cronograma, Etapas(), DasFases(cronograma)).Should().BeEmpty();
     }
 
     [Fact(DisplayName = "Banca sem categoria de um tipo ao lado de banca com categoria de outro tipo não é recusada")]
@@ -215,7 +215,7 @@ public sealed class MinimoDeBancasPorTipoNaConferenciaTests
             DaFase(true, TipoDeBanca.AvaliacaoBiopsicossocial, Renda)));
 
         cronograma.RecusasDasDeclaracoes(CandidatosAtendidosPelasBancas.Codigos).Should().BeEmpty();
-        ConferenciaDasBancas.ConferirMinimoDeBancasPorTipo(cronograma, Etapas()).Should().BeEmpty();
+        ConferenciaDasBancas.ConferirMinimoDeBancasPorTipo(cronograma, Etapas(), DasFases(cronograma)).Should().BeEmpty();
     }
 
     [Fact(DisplayName = "Todas as bancas sem categoria num tipo que exige duas ou mais publicam: sem recusa e com o item aprovado")]

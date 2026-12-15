@@ -24,6 +24,7 @@ using Unifesspa.UniPlus.Testes.Compartilhado;
 using Xunit;
 
 using static Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.FasesEEtapas.ApoioDaSegundaInstancia;
+using static Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.FasesEEtapas.ApoioDoMinimoDeBancas;
 using static Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.FasesEEtapas.CenarioDeProcesso;
 using static Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.FasesEEtapas.DeclaracoesAdotadasDeTeste;
 using static Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.FasesEEtapas.RecursosParaQuemJulga;
@@ -93,7 +94,7 @@ public sealed class OrdemDasCausasDasBancasTests
     private static TipoDeBancaCopiado QueExigeDuasOuMais() => AvaliadoraComMarcas(TipoDeBanca.Entrevista, true, false, TipoMotivoDeDecisao.NotaDaEtapa);
 
     private static ConfiguracaoDeclarada Montar(ModeloDeFase[] fases, ModeloDeEtapa[] etapas, ConfiguracaoDeclarada raiz) =>
-        DeclaracoesAdotadasDeTeste.Lida([.. fases.Select(static fase => fase.Adotada())], [.. etapas.Select(static etapa => etapa.Adotada())], OrigemNoDocumento.Identidade, raiz);
+        ConfiguracaoComCompetenciasConhecidas([.. fases.Select(static fase => fase.Adotada())], [.. etapas.Select(static etapa => etapa.Adotada())], raiz);
 
     // A importação externa com um defeito em cada causa, na ordem inversa da posição: as causas das etapas vêm antes das das fases
     // em algumas e depois em outras, e a fase que homologa vem depois da que tem a banca sem regra.
@@ -162,7 +163,7 @@ public sealed class OrdemDasCausasDasBancasTests
     private static (string[] Todos, string[] Vermelhos) ItensDe(ConfiguracaoDeclarada configuracao)
     {
         ContextoDaConferencia contexto = ContextoDaConferencia.De(configuracao, CadastrosDeTeste.Com(corretores: TresCorretores));
-        IReadOnlyList<ItemConformidade> itens = ConferenciaDasBancas.Itens(configuracao.Identidade.OrigemCandidatos, contexto.Cronograma, contexto.Etapas, TresCorretores);
+        IReadOnlyList<ItemConformidade> itens = ConferenciaDasBancas.Itens(configuracao.Identidade.OrigemCandidatos, contexto.Cronograma, contexto.Etapas, TresCorretores, configuracao.Cronograma.ConferenciasDasBancas, configuracao.Avaliacao.ConferenciasDasBancas);
 
         return ([.. itens.Select(static item => item.Codigo)], [.. itens.Where(static item => !item.Ok).Select(static item => item.Codigo)]);
     }

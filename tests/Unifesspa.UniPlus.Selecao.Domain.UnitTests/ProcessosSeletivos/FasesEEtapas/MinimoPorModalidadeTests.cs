@@ -42,7 +42,13 @@ public sealed class MinimoPorModalidadeTests
         Faltas(["AC", "PCD"], ["PCD", "AC"], false).Should().BeEmpty();
 
     [Fact]
-    public void DuasOmissoes_CumpremOMinimo() => Faltas(null, null).Should().BeEmpty();
+    public void DuasOmissoes_NaoComprovamFalta() => Faltas(null, null).Should().BeEmpty();
+
+    [Fact]
+    public void CompetenciaConhecidaEIndeterminada_NaoComprovamFalta() => Faltas(["AC"], null).Should().BeEmpty();
+
+    [Fact]
+    public void Fase_CompetenciaConhecidaEIndeterminada_NaoComprovamFalta() => FaltasDaFase(["AC"], null).Should().BeEmpty();
 
     [Fact]
     public void ListaVazia_NaoCompletaOMinimo() =>
@@ -71,8 +77,8 @@ public sealed class MinimoPorModalidadeTests
         FaltasDaFase(["AC", "PCD"], ["PCD", "AC"], false).Should().BeEmpty();
 
     [Fact]
-    public void Fase_OmissaoEListaVazia() => FaltasDaFase(null, []).Should().ContainSingle();
+    public void Fase_OmissaoEListaVazia_NaoComprovaFalta() => FaltasDaFase(null, []).Should().BeEmpty();
 
     [Fact]
-    public void Fase_DuasOmissoes_CumpremOMinimo() => FaltasDaFase(null, null).Should().BeEmpty();
+    public void Fase_DuasOmissoes_NaoComprovamFalta() => FaltasDaFase(null, null).Should().BeEmpty();
 }

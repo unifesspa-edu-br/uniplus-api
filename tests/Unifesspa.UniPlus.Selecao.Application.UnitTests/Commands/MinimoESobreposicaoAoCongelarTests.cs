@@ -31,6 +31,7 @@ public sealed class MinimoESobreposicaoAoCongelarTests
         Declarar(processo, "primeira", "LB_PPI", "LB_Q");
         Declarar(processo, "segunda", "LB_PPI");
         FalhaDeLeituraERecusasEstruturaisTests.ExigirDuasBancas(etapa);
+        Declarar(processo, "banca", "AC", "LB_PPI", "LB_Q");
     }
 
     private static void Declarar(ProcessoSeletivo processo, string chave, params string[] codigos)
@@ -44,7 +45,7 @@ public sealed class MinimoESobreposicaoAoCongelarTests
     {
         IModalidadeReader leitor = CadastrosVivos.Modalidades();
         leitor.ListarVivosPorCodigosAsync(Arg.Any<IReadOnlyCollection<string>>(), Arg.Any<CancellationToken>())
-            .Returns([CadastrosVivos.Modalidade("LB_PPI"), CadastrosVivos.Modalidade("LB_Q")]);
+            .Returns([CadastrosVivos.Modalidade("AC"), CadastrosVivos.Modalidade("LB_PPI"), CadastrosVivos.Modalidade("LB_Q")]);
         servicos.ComModalidades(leitor);
     }
 

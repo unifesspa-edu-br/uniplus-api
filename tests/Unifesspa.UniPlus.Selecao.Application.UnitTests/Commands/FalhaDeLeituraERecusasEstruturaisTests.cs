@@ -2,9 +2,12 @@ namespace Unifesspa.UniPlus.Selecao.Application.UnitTests.Commands;
 
 using AwesomeAssertions;
 
+using NSubstitute;
+
 using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Regras.Enums;
+using Unifesspa.UniPlus.Selecao.Application.UnitTests.TestSupport;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
@@ -51,15 +54,25 @@ public sealed class FalhaDeLeituraERecusasEstruturaisTests
     {
         ProcessoSeletivo processo = DadoCitadoDeTeste.ProcessoQueColetaODado(false);
         EtapaProcesso etapa = AcrescentarEtapa(processo);
+        processo.CronogramaFases[0].IncluirBancas([BancaDaFaseQueExigeDuas()]);
+        processo.DefinirEtapas([.. processo.Etapas], new([])).IsSuccess.Should().BeTrue();
         CenarioDeRetificacaoPublicada cenario = CenarioDeRetificacaoPublicada.DaVersaoPublicada(processo, PublicacaoDeTeste.Publicar(processo));
         cenario.ComUnidadesVivas();
-        processo.CronogramaFases[0].IncluirBancas([BancaDaFaseQueExigeDuas()]);
         ExigirDuasBancas(etapa);
+        DeclararModalidadeNasBancas(processo, cenario.Servicos);
         (Result resultado, _) = await cenario.RetificarAsync();
         resultado.Errors.Select(static e => (e.Field, e.Error.Code)).Should().Equal(
             ("/cronograma/fases/0/unidadeResponsavelCodigo", "FaseCronograma.UnidadeResponsavelNaoEncontrada"),
             ("/cronograma/fases/0/bancasRequeridas/0", "Banca.TipoExigeMaisDeUmaBanca"),
             ("/etapas/1/bancas/0", "Banca.TipoExigeMaisDeUmaBanca"));
+    }
+
+    private static void DeclararModalidadeNasBancas(ProcessoSeletivo processo, ServicosDoCongelamentoDeTeste servicos)
+    {
+        foreach (IdentidadeDaBanca identidade in processo.IdentidadesDasBancas)
+            identidade.ConciliarDeclaracao(new(identidade.Chave, [ModalidadeDaConvocacaoCopiada.Criar("LB_PPI", Guid.CreateVersion7())], []));
+        servicos.Modalidades.ListarVivosPorCodigosAsync(Arg.Any<IReadOnlyCollection<string>>(), Arg.Any<CancellationToken>())
+            .Returns([CadastrosVivos.Modalidade("LB_PPI")]);
     }
 
     internal static BancaRequerida BancaDaFaseQueExigeDuas() => BancaRequerida.Criar(

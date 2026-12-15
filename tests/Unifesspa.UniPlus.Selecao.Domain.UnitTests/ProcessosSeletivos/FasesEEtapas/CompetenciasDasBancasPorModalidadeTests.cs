@@ -20,12 +20,12 @@ using Xunit;
 
 using static Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.FasesEEtapas.CenarioDeProcesso;
 
-/// <summary>Bancas do mesmo tipo e lugar usam conjuntos iguais ou sem modalidades em comum, e cada modalidade oferecida tem banca onde há filtro.</summary>
+/// <summary>Bancas do mesmo tipo e lugar usam conjuntos iguais ou sem modalidades em comum, e a cobertura é conferida quando as competências são conhecidas.</summary>
 public sealed class CompetenciasDasBancasPorModalidadeTests
 {
     private static readonly string[] Oferecidas = ["AC", "AC_PCD", "LI_EP"];
 
-    private static ModalidadeDaConvocacaoCopiada Copia(string codigo) => ModalidadeDaConvocacaoCopiada.Criar(codigo, Guid.CreateVersion7());
+    private static ModalidadeDaConvocacaoCopiada Copia(string codigo) => ModalidadeDaConvocacaoCopiada.Criar(codigo, Guid.NewGuid());
 
     private static (BancaDaEtapa Banca, string[]? Modalidades) Sem() => Criada(null);
 
@@ -43,7 +43,7 @@ public sealed class CompetenciasDasBancasPorModalidadeTests
             new([]), new(bancas.Select(static item => new ConferenciaDaBancaDeclarada(
                 item.Banca.Chave, item.Modalidades is null ? null : [.. item.Modalidades.Select(Copia)], []))), Oferecidas);
 
-    [Fact(DisplayName = "Bancas sem nenhum filtro atendem o público inteiro e não geram causa")]
+    [Fact(DisplayName = "Bancas sem declaração têm competência indeterminada e não geram causa")]
     public void SemFiltro_SemCausa() => Conferir(Sem(), Sem()).Should().BeEmpty();
 
     [Fact(DisplayName = "Bancas com o mesmo conjunto, em qualquer ordem, julgam em paralelo e cobrem as modalidades")]
@@ -64,12 +64,13 @@ public sealed class CompetenciasDasBancasPorModalidadeTests
         causa.Error.Message.Should().Contain("AC_PCD");
     }
 
-    [Fact(DisplayName = "A banca sem filtro e outra com modalidades se sobrepõem, e a recusa aponta a própria banca sem filtro")]
-    public void AusenteEDeclarado_Sobrepoem()
-    {
-        FieldError causa = Conferir(DaEtapa("AC"), Sem()).Should().ContainSingle().Subject;
+    [Fact(DisplayName = "A banca sem declaração não prova sobreposição nem falta de cobertura")]
+    public void AusenteEDeclarado_SemCausa() => Conferir(DaEtapa("AC"), Sem()).Should().BeEmpty();
 
-        causa.Field.Should().Be("etapas[0].bancas[1]");
+    [Fact(DisplayName = "A banca indeterminada não esconde a sobreposição entre bancas conhecidas")]
+    public void IndeterminadaEntreConhecidas_SobreposicaoRecusada()
+    {
+        FieldError causa = Conferir(DaEtapa("AC", "AC_PCD"), Sem(), DaEtapa("AC_PCD", "LI_EP")).Should().ContainSingle().Subject;
         causa.Error.Code.Should().Be(BancaErrorCodes.CompetenciasSobrepostas);
     }
 

@@ -59,13 +59,13 @@ public sealed class ConferenciasNaIdentidadeDaBancaTests
     }
 
     [Fact]
-    public void DefinirCronogramaFases_SemFiltroDeModalidades_AbrangeTodas()
+    public void DefinirCronogramaFases_SemFiltroDeModalidades_CompetenciaIndeterminada()
     {
         Cenario cenario = new();
         cenario.Definir([], [Modalidade()]);
         cenario.Definir([], null);
-        cenario.Identidade.Filtro.Atende("AC").Should().BeTrue();
-        cenario.Identidade.Filtro.Atende("PCD").Should().BeTrue();
+        cenario.Identidade.Filtro.Atende("AC").Should().BeFalse();
+        cenario.Identidade.Filtro.Atende("PCD").Should().BeFalse();
     }
 
     [Fact]

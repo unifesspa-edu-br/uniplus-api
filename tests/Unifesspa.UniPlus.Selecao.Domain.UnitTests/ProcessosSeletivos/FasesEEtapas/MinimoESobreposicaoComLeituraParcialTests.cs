@@ -44,7 +44,7 @@ public sealed class MinimoESobreposicaoComLeituraParcialTests
         EtapasDoProcesso etapas = EtapaComBancaUnica();
         ConferenciasDasBancasPorChave filtros = new([Filtro(primeira.Chave, "AC", "PCD"), Filtro(segunda.Chave, "PCD")]);
         ItemAprovado(cronograma, Etapas()).Should().BeFalse();
-        ConferenciaDasBancas.ConferirMinimoDeBancasPorTipo(cronograma, etapas, filtros).Select(static e => (e.Field, e.Error.Code))
+        ConferenciaDasBancas.ConferirMinimoDeBancasPorTipo(cronograma, etapas, filtros, new([Filtro(ChaveLocal.Criar("etapa_banca").Value, "AC")])).Select(static e => (e.Field, e.Error.Code))
             .Should().Equal(("etapas[0].bancas[0]", "Banca.TipoExigeMaisDeUmaBanca"));
         ConferenciaDasCompetenciasDasBancas.Conferir(cronograma, etapas, filtros, new([new(ChaveLocal.Criar("etapa_banca").Value, null, [])]), ["AC", "PCD", "OUTRA"])
             .Select(static e => (e.Field, e.Error.Code)).Should().Equal(("fases[0].bancasRequeridas[1].modalidadesDaConvocacao", BancaErrorCodes.CompetenciasSobrepostas));

@@ -61,13 +61,14 @@ internal static class MinimoDeBancasPorTipo
 
     private static IEnumerable<Falta> FaltasDoGrupo(IReadOnlyList<BancaDeclarada> grupo, ConferenciasDasBancasPorChave? conferencias) =>
         grupo.Where(banca => banca.Tipo.ExigeDuasOuMaisBancas && TemCompetencia(banca, conferencias)
+            && grupo.All(outra => Filtro(outra, conferencias).Declarado)
             && grupo.Count(outra => Filtro(banca, conferencias).MesmaCompetencia(Filtro(outra, conferencias))) == 1)
             .Select(static banca => new Falta(banca, EscopoDaFalta.Grupo));
 
     private static bool TemCompetencia(BancaDeclarada banca, ConferenciasDasBancasPorChave? conferencias)
     {
         FiltroDeModalidades filtro = Filtro(banca, conferencias);
-        return !filtro.Declarado || filtro.Codigos.Count > 0;
+        return filtro.Declarado && filtro.Codigos.Count > 0;
     }
 
     private static FiltroDeModalidades Filtro(BancaDeclarada banca, ConferenciasDasBancasPorChave? conferencias) =>

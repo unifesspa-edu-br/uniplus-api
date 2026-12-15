@@ -8,8 +8,8 @@ using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Etapas;
 /// <summary>
 /// A competência das bancas, dada pelas modalidades da convocação que cada uma atende. No mesmo lugar (a fase ou a etapa) e no
 /// mesmo tipo, e na fase também no mesmo grupo de candidatos atendidos, as competências são iguais, e então as bancas julgam em
-/// paralelo, ou não têm modalidade em comum; e toda modalidade oferecida pelo processo tem banca que a atenda, quando alguma banca
-/// do grupo declara modalidades. As recusas de sobreposição saem antes das de cobertura, as das fases antes das das etapas.
+/// paralelo, ou não têm modalidade em comum; e toda modalidade oferecida pelo processo tem banca que a atenda, quando todas as bancas
+/// do grupo têm competência conhecida. As recusas de sobreposição saem antes das de cobertura, as das fases antes das das etapas.
 /// </summary>
 public static class ConferenciaDasCompetenciasDasBancas
 {
@@ -68,7 +68,7 @@ public static class ConferenciaDasCompetenciasDasBancas
     private static IEnumerable<Conflito> ConflitosDoGrupo(IReadOnlyList<BancaComFiltro> bancas)
     {
         List<BancaComFiltro> competencias = [];
-        foreach (BancaComFiltro banca in bancas.Where(banca => !competencias.Exists(vista => vista.Modalidades.MesmaCompetencia(banca.Modalidades))))
+        foreach (BancaComFiltro banca in bancas.Where(banca => banca.Modalidades.Declarado && !competencias.Exists(vista => vista.Modalidades.MesmaCompetencia(banca.Modalidades))))
         {
             BancaComFiltro? anterior = competencias.Find(vista => vista.Modalidades.EmComumCom(banca.Modalidades).Count > 0);
             if (anterior is not null)
@@ -85,7 +85,7 @@ public static class ConferenciaDasCompetenciasDasBancas
             ? []
             : lugar.Grupos
                 .Select(grupo => (IReadOnlyList<BancaComFiltro>)[.. grupo.Posicoes.Select(posicao => lugar.Bancas[posicao])])
-                .Where(static bancas => bancas.Any(static banca => banca.Modalidades.Declarado))
+                .Where(static bancas => bancas.All(static banca => banca.Modalidades.Declarado))
                 .SelectMany(bancas => modalidadesOferecidas
                     .Where(codigo => !bancas.Any(banca => banca.Modalidades.Atende(codigo)))
                     .Select(codigo => lugar.Localiza(bancas[0], RecusaDaCobertura(bancas[0], codigo))));
@@ -96,5 +96,5 @@ public static class ConferenciaDasCompetenciasDasBancas
 
     private static DomainError RecusaDaCobertura(BancaComFiltro banca, string codigo) => new(
         BancaErrorCodes.ModalidadeSemAtendimento,
-        $"A modalidade da convocação '{ModalidadesDaBanca.Citada(codigo)}', oferecida pelo processo, não é atendida por nenhuma banca do grupo da banca '{banca.Banca.Citacao}', e as bancas do grupo declaram só outras modalidades. Inclua uma banca para cada modalidade do público sujeito a esta conferência ou análise.");
+        $"A modalidade da convocação '{ModalidadesDaBanca.Citada(codigo)}', oferecida pelo processo, não é atendida por nenhuma banca do grupo da banca '{banca.Banca.Citacao}'. Inclua uma banca para cada modalidade do público sujeito a esta conferência ou análise.");
 }
