@@ -52,18 +52,6 @@ public static class ObterLoteDeNotasQueryHandler
                 "O lote informado não pertence a esta edição do processo."));
         }
 
-        return await MontarAsync(query, lote, lotes, detalhes, cancellationToken).ConfigureAwait(false);
-    }
-
-    private static async Task<Result<LoteDeNotasDoEnemDto>> MontarAsync(ObterLoteDeNotasQuery query,
-        LoteDeNotasDoEnem lote, ILoteDeNotasDoEnemRepository lotes, DetalheDoLoteDeNotasMontador detalhes, CancellationToken cancellationToken)
-    {
-        LoteDeNotasDoEnem? vigente = await lotes
-            .ObterVigenteAsync(query.ProcessoSeletivoId, query.EtapaProcessoId, query.Edicao, cancellationToken)
-            .ConfigureAwait(false);
-
-        return Result<LoteDeNotasDoEnemDto>.Success(await detalhes
-            .MontarAsync(lote, vigente?.Id == lote.Id, cancellationToken)
-            .ConfigureAwait(false));
+        return Result<LoteDeNotasDoEnemDto>.Success(await detalhes.MontarAsync(lote, cancellationToken).ConfigureAwait(false));
     }
 }

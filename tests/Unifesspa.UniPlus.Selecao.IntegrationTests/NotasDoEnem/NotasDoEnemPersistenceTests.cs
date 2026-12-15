@@ -47,7 +47,7 @@ public sealed class NotasDoEnemPersistenceTests : IClassFixture<InscricaoDbFixtu
         Guid dentro = await InscreverAsync(_fixture, escopo, Fernanda);
         Guid fora = await InscreverAsync(_fixture, escopo, Kevin);
         Guid semLancamento = await InscreverAsync(_fixture, escopo, Helena);
-        LoteDeNotasDoEnem lote = NovoLote(escopo, ComNota((dentro, "240000000001", 600m)), Hash, DateTimeOffset.UtcNow);
+        LoteDeNotasDoEnem lote = NovoLote(escopo, ComNota((dentro, "240000000001", 600m)), Hash, new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero));
         await SalvarAsync(_fixture, lote);
         await ExecutarAsync(InsereInscritoSemLancamento(lote.Id, semLancamento));
 
@@ -65,6 +65,7 @@ public sealed class NotasDoEnemPersistenceTests : IClassFixture<InscricaoDbFixtu
 
         await using UniPlusDbContext leitura = _fixture.CreateDbContext();
         LoteDeNotasDoEnem gravado = await leitura.LotesDeNotasDoEnem.Include(l => l.Avaliacoes).SingleAsync(l => l.Id == cenario.Lote.Id);
+        leitura.Entry(gravado).Property<int?>("TotalDeInscritosSemLinha").CurrentValue.Should().BeNull();
         gravado.VersaoConfiguracaoId.Should().Be(cenario.Escopo.VersaoId);
         gravado.Avaliacoes.Single(a => a.InscricaoId == cenario.Fernanda).Nota.Should().Be(Dizima);
         gravado.Avaliacoes.Single(a => a.InscricaoId == cenario.Kevin).Nota.Should().BeNull();
@@ -90,7 +91,7 @@ public sealed class NotasDoEnemPersistenceTests : IClassFixture<InscricaoDbFixtu
     public async Task Lote_VersaoInexistente_BancoRecusa()
     {
         Escopo escopo = await NovoEscopoAsync(_fixture);
-        LoteDeNotasDoEnem semVersao = NovoLote(escopo with { VersaoId = Guid.CreateVersion7() }, ComNota(), Hash, DateTimeOffset.UtcNow);
+        LoteDeNotasDoEnem semVersao = NovoLote(escopo with { VersaoId = Guid.CreateVersion7() }, ComNota(), Hash, new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero));
 
         Func<Task> salvar = () => SalvarAsync(_fixture, semVersao);
 
@@ -102,7 +103,7 @@ public sealed class NotasDoEnemPersistenceTests : IClassFixture<InscricaoDbFixtu
     {
         Escopo escopo = await NovoEscopoAsync(_fixture);
         string inscricao = $"'{await InscreverAsync(_fixture, escopo, Fernanda)}'";
-        LoteDeNotasDoEnem lote = NovoLote(escopo, ComNota(), Hash, DateTimeOffset.UtcNow);
+        LoteDeNotasDoEnem lote = NovoLote(escopo, ComNota(), Hash, new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero));
         await SalvarAsync(_fixture, lote);
 
         await Recusa(InsereOcorrencia(lote.Id, "LINHA_SEM_INSCRITO", "NULL", "NULL"), PostgresErrorCodes.CheckViolation);
@@ -155,7 +156,7 @@ public sealed class NotasDoEnemPersistenceTests : IClassFixture<InscricaoDbFixtu
         LoteDeNotasDoEnem primeiro, LoteDeNotasDoEnem segundo)
     {
         LoteDeNotasDoEnemRepository repositorio = new(leitura, _fixture.Encryption);
-        (await repositorio.ObterVigenteAsync(escopo.ProcessoId, escopo.EtapaId, Edicao))!.Id.Should().Be(segundo.Id);
+        (await repositorio.ListarAsync(escopo.ProcessoId, escopo.EtapaId, Edicao))[0].Id.Should().Be(segundo.Id);
         (await repositorio.ListarAsync(escopo.ProcessoId, escopo.EtapaId, Edicao)).Select(l => l.Id).Should().Equal(segundo.Id, primeiro.Id);
     }
 
@@ -166,7 +167,7 @@ public sealed class NotasDoEnemPersistenceTests : IClassFixture<InscricaoDbFixtu
         Guid fernanda = await InscreverAsync(_fixture, escopo, Fernanda);
         Guid kevin = await InscreverAsync(_fixture, escopo, Kevin);
         await SalvarAsync(_fixture, NovoLote(
-            escopo, ComNota((fernanda, "240000000001", 500m), (kevin, "240000000002", 510m)), Hash, DateTimeOffset.UtcNow, leiaute: "OUTRO_LEIAUTE"));
+            escopo, ComNota((fernanda, "240000000001", 500m), (kevin, "240000000002", 510m)), Hash, new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero), leiaute: "OUTRO_LEIAUTE"));
 
         await InscricoesDoEnemDeTeste.TrocarEdicaoAsync(_fixture, kevin, "2024");
 
@@ -183,7 +184,7 @@ public sealed class NotasDoEnemPersistenceTests : IClassFixture<InscricaoDbFixtu
         Guid kevin = await InscreverAsync(_fixture, escopo, Kevin);
         ResultadoDoCruzamento cruzamento = new(
             [new InscritoComNota(fernanda, "240000000001", Areas(0m, SituacaoDaProvaNoEnem.Ausente))], [], []);
-        await SalvarAsync(_fixture, NovoLote(escopo, cruzamento, Hash, DateTimeOffset.UtcNow));
+        await SalvarAsync(_fixture, NovoLote(escopo, cruzamento, Hash, new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero)));
 
         await using UniPlusDbContext leitura = _fixture.CreateDbContext();
         IReadOnlyList<LancamentoVigente> vigentes = await new LancamentosDeNotaReader(leitura).ListarVigentesAsync(escopo.EtapaId, [fernanda, kevin]);
@@ -198,7 +199,7 @@ public sealed class NotasDoEnemPersistenceTests : IClassFixture<InscricaoDbFixtu
         Guid fernanda = await InscreverAsync(_fixture, escopo, Fernanda);
         Guid kevin = await InscreverAsync(_fixture, escopo, Kevin);
         LoteDeNotasDoEnem lote = NovoLote(
-            escopo, new([new InscritoComNota(fernanda, "240000000001", Areas(600m))], [], [new ConflitoDeLinhas(kevin, [2, 3])]), Hash, DateTimeOffset.UtcNow,
+            escopo, new([new InscritoComNota(fernanda, "240000000001", Areas(600m))], [], [new ConflitoDeLinhas(kevin, [2, 3])]), Hash, new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero),
             avaliacoes:
             [
                 new AvaliacaoApurada(fernanda, oferta, "TECNOLOGICA", SituacaoDaAvaliacao.Apurada, Dizima),

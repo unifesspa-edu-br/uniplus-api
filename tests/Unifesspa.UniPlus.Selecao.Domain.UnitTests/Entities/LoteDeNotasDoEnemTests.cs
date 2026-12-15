@@ -30,7 +30,7 @@ public sealed class LoteDeNotasDoEnemTests
         LoteDeNotasDoEnem.Registrar(
             new(Guid.CreateVersion7(), Guid.CreateVersion7(), "2025"),
             new("INEP_ENEM_RETORNO", "v1", Hash, arquivoHash.Length == 0 ? Hash : arquivoHash),
-            new("conta-admin", null, em ?? DateTimeOffset.UtcNow), totalDeLinhas,
+            new("conta-admin", null, em ?? new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero)), totalDeLinhas,
             Guid.CreateVersion7(), cruzamento, avaliacoes ?? []);
 
     [Fact(DisplayName = "os totais saem do cruzamento e cada inscrito com nota gera cinco lançamentos")]
@@ -40,7 +40,7 @@ public sealed class LoteDeNotasDoEnemTests
 
         lote.TotalDeInscritosComNota.Should().Be(2);
         lote.TotalDeLancamentos.Should().Be(10);
-        lote.TotalDeInscritosSemLinha.Should().Be(0);
+        lote.TotalDeInscritosAtualizados.Should().Be(3);
         lote.TotalDeLinhasSemInscrito.Should().Be(3);
         lote.TotalDeInscritosEmConflito.Should().Be(1);
         lote.Lancamentos.Should().HaveCount(10).And.OnlyContain(l => l.LoteId == lote.Id && l.EtapaProcessoId == lote.EtapaProcessoId);

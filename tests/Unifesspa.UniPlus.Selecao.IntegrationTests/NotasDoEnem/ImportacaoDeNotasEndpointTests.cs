@@ -68,6 +68,9 @@ public sealed class ImportacaoDeNotasEndpointTests
         await ConferirListaDeLotesAsync(client, cenario, primeiroId, segundoId);
         HttpResponseMessage volta = await ImportarAsync(client, cenario, primeiro);
         volta.StatusCode.Should().Be(HttpStatusCode.OK);
+        using JsonDocument importacaoOriginal = await LerAsync(volta);
+        importacaoOriginal.RootElement.GetProperty("id").GetGuid().Should().Be(primeiroId);
+        ConferirTotaisDaImportacao(importacaoOriginal.RootElement);
         (await QuantidadeDeLotesAsync(client, cenario)).Should().Be(2);
     }
 
@@ -87,18 +90,13 @@ public sealed class ImportacaoDeNotasEndpointTests
         corpo.Should().NotContain(Pessoas[0].Cpf).And.NotContain(Pessoas[5].Cpf).And.NotContain(Pessoas[3].Cpf);
         using JsonDocument lote = JsonDocument.Parse(corpo);
         ConferirTotaisDaImportacao(lote.RootElement);
-        ConferirOcorrencias(lote.RootElement);
         return lote.RootElement.GetProperty("id").GetGuid();
     }
 
     private static void ConferirTotaisDaImportacao(JsonElement lote)
     {
-        lote.GetProperty("totalDeLinhas").GetInt32().Should().Be(5);
-        lote.GetProperty("totalDeInscritosComNota").GetInt32().Should().Be(2);
-        lote.GetProperty("totalDeLancamentos").GetInt32().Should().Be(10);
-        lote.GetProperty("totalDeInscritosSemLinha").GetInt32().Should().Be(0);
-        lote.GetProperty("totalDeLinhasSemInscrito").GetInt32().Should().Be(1);
-        lote.GetProperty("totalDeInscritosEmConflito").GetInt32().Should().Be(1);
+        lote.GetProperty("totalDeInscritosAtualizados").GetInt32().Should().Be(3);
+        lote.EnumerateObject().Select(p => p.Name).Should().BeEquivalentTo(["id", "totalDeInscritosAtualizados"]);
     }
 
     private static void ConferirOcorrencias(JsonElement lote)
@@ -118,11 +116,14 @@ public sealed class ImportacaoDeNotasEndpointTests
         detalhe.StatusCode.Should().Be(HttpStatusCode.OK);
         using JsonDocument detalheDoLote = await LerAsync(detalhe);
         detalheDoLote.RootElement.GetProperty("ocorrencias").GetArrayLength().Should().Be(2);
-        detalheDoLote.RootElement.GetProperty("vigente").GetBoolean().Should().BeTrue();
+        detalheDoLote.RootElement.TryGetProperty("vigente", out _).Should().BeFalse();
+        detalheDoLote.RootElement.GetProperty("totalDeInscritosAtualizados").GetInt32().Should().Be(3);
+        ConferirOcorrencias(detalheDoLote.RootElement);
         HttpResponseMessage repetido = await ImportarAsync(client, cenario, arquivo);
         repetido.StatusCode.Should().Be(HttpStatusCode.OK);
         using JsonDocument loteRepetido = await LerAsync(repetido);
         loteRepetido.RootElement.GetProperty("id").GetGuid().Should().Be(primeiroId);
+        ConferirTotaisDaImportacao(loteRepetido.RootElement);
         (await QuantidadeDeLotesAsync(client, cenario)).Should().Be(1);
     }
 
@@ -149,7 +150,12 @@ public sealed class ImportacaoDeNotasEndpointTests
         using JsonDocument lista = await LerAsync(await client.SendAsync(requisicao));
         JsonElement[] lotes = [.. lista.RootElement.EnumerateArray()];
         lotes.Select(l => l.GetProperty("id").GetGuid()).Should().Equal(segundoId, primeiroId);
-        lotes.Select(l => l.GetProperty("vigente").GetBoolean()).Should().Equal(true, false);
+        foreach (JsonElement lote in lotes)
+        {
+            lote.TryGetProperty("vigente", out _).Should().BeFalse();
+            lote.TryGetProperty("totalDeInscritosSemLinha", out _).Should().BeFalse();
+        }
+        lotes.Select(l => l.GetProperty("totalDeInscritosAtualizados").GetInt32()).Should().Equal(1, 3);
         lotes[0].TryGetProperty("ocorrencias", out JsonElement semOcorrencias).Should().BeTrue();
         semOcorrencias.ValueKind.Should().Be(JsonValueKind.Null);
     }

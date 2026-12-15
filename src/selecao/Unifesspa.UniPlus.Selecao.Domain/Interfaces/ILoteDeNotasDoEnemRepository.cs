@@ -15,10 +15,6 @@ public interface ILoteDeNotasDoEnemRepository
         Guid processoSeletivoId, Guid etapaProcessoId, string edicaoCodigo, Guid versaoConfiguracaoId,
         string arquivoHash, CancellationToken cancellationToken = default);
 
-    /// <summary>O lote mais recente do escopo, sem os filhos, ou nulo se nada foi importado.</summary>
-    Task<LoteDeNotasDoEnem?> ObterVigenteAsync(
-        Guid processoSeletivoId, Guid etapaProcessoId, string edicaoCodigo, CancellationToken cancellationToken = default);
-
     /// <summary>O lote do escopo com as ocorrências, sem rastreamento, ou nulo.</summary>
     Task<LoteDeNotasDoEnem?> ObterComOcorrenciasAsync(
         Guid processoSeletivoId,

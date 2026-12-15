@@ -33,7 +33,7 @@ public sealed class LoteDeNotasDoEnemConfiguration : IEntityTypeConfiguration<Lo
 
         builder.ToTable("importacoes_de_notas_do_enem", t =>
         {
-            t.HasComment("Uma importação do retorno do INEP para um processo, uma etapa e uma edição do ENEM. Os registros não são alterados ou excluídos; vale por inteiro o lote mais recente para esses dados. Do arquivo, guarda-se apenas o resumo do conteúdo.");
+            t.HasComment("Uma importação do retorno do INEP para um processo, uma etapa e uma edição do ENEM. Os registros não são alterados ou excluídos; vale a última importação de cada inscrição. Do arquivo, guarda-se apenas o resumo do conteúdo.");
             t.HasCheckConstraint("ck_importacoes_de_notas_do_enem_hashes", "arquivo_hash ~ '^[0-9a-f]{64}$' AND leiaute_hash ~ '^[0-9a-f]{64}$'");
             t.HasCheckConstraint("ck_importacoes_de_notas_do_enem_totais", "total_de_linhas >= 0 AND total_de_inscritos_com_nota >= 0 AND total_de_lancamentos >= 0 AND total_de_inscritos_sem_linha >= 0 AND total_de_linhas_sem_inscrito >= 0 AND total_de_inscritos_em_conflito >= 0");
             t.HasCheckConstraint("ck_importacoes_de_notas_do_enem_edicao", "edicao_codigo <> ''");
@@ -92,7 +92,8 @@ public sealed class LoteDeNotasDoEnemConfiguration : IEntityTypeConfiguration<Lo
         builder.Property(l => l.TotalDeLinhas).IsRequired().HasComment("Quantidade de linhas lidas no arquivo.");
         builder.Property(l => l.TotalDeInscritosComNota).IsRequired().HasComment("Quantidade de inscritos com nota importada.");
         builder.Property(l => l.TotalDeLancamentos).IsRequired().HasComment("Quantidade de notas individuais lançadas.");
-        builder.Property(l => l.TotalDeInscritosSemLinha).IsRequired().HasComment("Quantidade de inscritos sem linha correspondente no arquivo.");
+        builder.Ignore(l => l.TotalDeInscritosAtualizados);
+        builder.Property<int?>("TotalDeInscritosSemLinha").HasComment("Quantidade histórica de inscritos sem linha no arquivo; não é calculada nas novas importações.");
         builder.Property(l => l.TotalDeLinhasSemInscrito).IsRequired().HasComment("Quantidade de linhas sem inscrição correspondente.");
         builder.Property(l => l.TotalDeInscritosEmConflito).IsRequired().HasComment("Quantidade de inscritos com linhas conflitantes.");
 

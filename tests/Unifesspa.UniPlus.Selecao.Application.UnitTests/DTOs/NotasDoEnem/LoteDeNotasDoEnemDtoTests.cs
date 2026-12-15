@@ -18,7 +18,7 @@ public sealed class LoteDeNotasDoEnemDtoTests
         LoteDeNotasDoEnem.Registrar(
             new(Guid.CreateVersion7(), Guid.CreateVersion7(), "2025"),
             new("INEP_ENEM_RETORNO", "v1", new string('a', 64), new string('b', 64)),
-            new("conta-admin", "Operador de Teste", DateTimeOffset.UtcNow), 0, Guid.CreateVersion7(),
+            new("conta-admin", "Operador de Teste", new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero)), 0, Guid.CreateVersion7(),
             new ResultadoDoCruzamento([], [], []), []);
 
     private static DetalheDoLoteDeNotas DetalheDosAusentes(Guid parcial, Guid total) => new(
@@ -41,7 +41,7 @@ public sealed class LoteDeNotasDoEnemDtoTests
         Guid total = Guid.CreateVersion7();
         DetalheDoLoteDeNotas detalhe = DetalheDosAusentes(parcial, total);
 
-        LoteDeNotasDoEnemDto dto = LoteDeNotasDoEnemDto.De(LoteVazio(), vigente: true, detalhe, totalDeInscritosAusentes: 2);
+        LoteDeNotasDoEnemDto dto = LoteDeNotasDoEnemDto.De(LoteVazio(), detalhe, totalDeInscritosAusentes: 2);
 
         dto.TotalDeInscritosAusentes.Should().Be(2);
         dto.ImportadoPorNome.Should().Be("Operador de Teste");
@@ -62,7 +62,7 @@ public sealed class LoteDeNotasDoEnemDtoTests
             new Dictionary<Guid, IReadOnlyList<string>> { [semNumero] = [AreaDoEnem.Redacao], [comNumero] = [AreaDoEnem.Redacao] },
             new Dictionary<Guid, IReadOnlyList<OfertaEscolhidaDto>>());
 
-        LoteDeNotasDoEnemDto dto = LoteDeNotasDoEnemDto.De(LoteVazio(), vigente: true, detalhe, totalDeInscritosAusentes: 2);
+        LoteDeNotasDoEnemDto dto = LoteDeNotasDoEnemDto.De(LoteVazio(), detalhe, totalDeInscritosAusentes: 2);
 
         dto.Ausentes!.Select(a => a.InscricaoId).Should().Equal(comNumero, semNumero);
     }

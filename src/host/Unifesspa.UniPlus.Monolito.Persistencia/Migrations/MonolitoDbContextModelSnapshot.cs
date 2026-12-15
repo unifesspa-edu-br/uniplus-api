@@ -16272,10 +16272,10 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         .HasColumnName("total_de_inscritos_em_conflito")
                         .HasComment("Quantidade de inscritos com linhas conflitantes.");
 
-                    b.Property<int>("TotalDeInscritosSemLinha")
+                    b.Property<int?>("TotalDeInscritosSemLinha")
                         .HasColumnType("integer")
                         .HasColumnName("total_de_inscritos_sem_linha")
-                        .HasComment("Quantidade de inscritos sem linha correspondente no arquivo.");
+                        .HasComment("Quantidade histórica de inscritos sem linha no arquivo; não é calculada nas novas importações.");
 
                     b.Property<int>("TotalDeLancamentos")
                         .HasColumnType("integer")
@@ -16316,7 +16316,7 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
 
                     b.ToTable("importacoes_de_notas_do_enem", "selecao", t =>
                         {
-                            t.HasComment("Uma importação do retorno do INEP para um processo, uma etapa e uma edição do ENEM. Os registros não são alterados ou excluídos; vale por inteiro o lote mais recente para esses dados. Do arquivo, guarda-se apenas o resumo do conteúdo.");
+                            t.HasComment("Uma importação do retorno do INEP para um processo, uma etapa e uma edição do ENEM. Os registros não são alterados ou excluídos; vale a última importação de cada inscrição. Do arquivo, guarda-se apenas o resumo do conteúdo.");
 
                             t.HasCheckConstraint("ck_importacoes_de_notas_do_enem_edicao", "edicao_codigo <> ''");
 

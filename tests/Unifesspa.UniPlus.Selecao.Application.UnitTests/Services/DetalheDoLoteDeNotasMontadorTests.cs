@@ -29,7 +29,7 @@ public sealed class DetalheDoLoteDeNotasMontadorTests
         ConfigurarVersoes(processos, codecs, versaoA, versaoB, ofertaId);
         ILoteDeNotasDoEnemRepository lotes = Lotes(inscricaoA, inscricaoB, versaoA.Id, versaoB.Id, ofertaId);
         LoteDeNotasDoEnemDto resultado = await new DetalheDoLoteDeNotasMontador(lotes, new ContextoDaVersaoFixadaResolver(processos, codecs))
-            .MontarAsync(Lote(processoId, versaoA.Id), true, CancellationToken.None);
+            .MontarAsync(Lote(processoId, versaoA.Id), CancellationToken.None);
         ConferirOfertas(resultado, inscricaoA, inscricaoB, ofertaId);
         codecs.Received(1).Reidratar(versaoA);
         codecs.Received(1).Reidratar(versaoB);

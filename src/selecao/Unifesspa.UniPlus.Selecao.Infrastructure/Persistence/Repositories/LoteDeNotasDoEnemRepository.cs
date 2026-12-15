@@ -41,14 +41,6 @@ public sealed class LoteDeNotasDoEnemRepository : ILoteDeNotasDoEnemRepository
             .FirstOrDefaultAsync(l => l.VersaoConfiguracaoId == versaoConfiguracaoId && l.ArquivoHash == arquivoHash, cancellationToken)
             .ConfigureAwait(false);
 
-    public async Task<LoteDeNotasDoEnem?> ObterVigenteAsync(
-        Guid processoSeletivoId, Guid etapaProcessoId, string edicaoCodigo, CancellationToken cancellationToken = default)
-    {
-        return await DoEscopo(processoSeletivoId, etapaProcessoId, edicaoCodigo)
-            .FirstOrDefaultAsync(cancellationToken)
-            .ConfigureAwait(false);
-    }
-
     public async Task<LoteDeNotasDoEnem?> ObterComOcorrenciasAsync(
         Guid processoSeletivoId,
         Guid etapaProcessoId,

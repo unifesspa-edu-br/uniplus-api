@@ -156,11 +156,11 @@ public sealed class NotasDoEnemController : ControllerBase
 
     /// <summary>
     /// Importa o arquivo de retorno do INEP da edição, no leiaute escolhido: confere o arquivo contra a
-    /// estrutura do leiaute e, se confere, grava um lote novo que passa a valer por inteiro no lugar do
-    /// anterior. Um arquivo que não confere é recusado inteiro, sem nenhuma nota gravada.
+    /// estrutura do leiaute e, se confere, registra as pessoas presentes. Um arquivo que não confere
+    /// é recusado inteiro, sem nenhuma nota gravada.
     /// </summary>
     /// <remarks>
-    /// Responde 201 com o lote criado, ou 200 com o lote existente quando o arquivo é o do lote vigente.
+    /// Responde 201 com a importação criada, ou 200 com a importação original quando o arquivo já foi importado na mesma versão.
     /// O arquivo tem no máximo 10 MiB e a requisição inteira, com os campos do formulário, 64 KiB a mais: acima disso a recusa é
     /// do limite de corpo da operação (413, <c>uniplus.requisicao.corpo_acima_do_limite</c>). Com o tamanho declarado acima do limite, ela vem antes de
     /// verificar o acesso e de ler o conteúdo; sem tamanho declarado (conteúdo em partes), a leitura é interrompida ao passar do
@@ -177,8 +177,8 @@ public sealed class NotasDoEnemController : ControllerBase
     [RequestSizeLimit(LimitesDoArquivoDoInep.TamanhoMaximoDaRequisicaoEmBytes)]
     [RequestFormLimits(MultipartBodyLengthLimit = LimitesDoArquivoDoInep.TamanhoMaximoDaRequisicaoEmBytes)]
     [VendorMediaType(Resource = "lote-de-notas-do-enem", Versions = [1])]
-    [ProducesResponseType(typeof(LoteDeNotasDoEnemDto), StatusCodes.Status201Created)]
-    [ProducesResponseType(typeof(LoteDeNotasDoEnemDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ImportacaoDeNotasDto), StatusCodes.Status201Created)]
+    [ProducesResponseType(typeof(ImportacaoDeNotasDto), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status406NotAcceptable)]
@@ -269,10 +269,10 @@ public sealed class NotasDoEnemController : ControllerBase
 
     private IActionResult RespostaDaImportacao(Guid processoSeletivoId, Guid etapaId, string edicao, ImportacaoDeNotasDto importacao) =>
         importacao.Criado
-            ? CreatedAtAction(nameof(ObterLote), new { processoSeletivoId, etapaId, edicao, loteId = importacao.Lote.Id }, importacao.Lote)
-            : Ok(importacao.Lote);
+            ? CreatedAtAction(nameof(ObterLote), new { processoSeletivoId, etapaId, edicao, loteId = importacao.Id }, importacao)
+            : Ok(importacao);
 
-    /// <summary>Lista os lotes de notas da edição, do mais recente para o mais antigo, marcando o vigente. Sem as ocorrências.</summary>
+    /// <summary>Lista os lotes de notas da edição, do mais recente para o mais antigo, sem as ocorrências.</summary>
     [HttpGet(BaseDaEdicao + "/lotes-de-notas")]
     [EndpointName("ListarImportacoesDeNotasDoEnem")]
     [ExigePermissaoNoProcesso(PermissaoSelecao.NotasEnemImportar, ParametroDaRota = RotaDoProcesso.ParametroAninhado)]
