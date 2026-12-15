@@ -47,7 +47,7 @@ public sealed class EnvioDaCorrecaoDeDadoEndpointTests(CascadingFixture fixture)
         JsonElement enviada = await InscricaoPelaBordaDeTeste.LerAsync(cliente, processo.Id);
         await ConferirPutRecusadoAsync(cliente, processo, enviada);
         JsonElement depois = await InscricaoPelaBordaDeTeste.LerAsync(cliente, processo.Id);
-        depois.GetRawText().Should().Be(enviada.GetRawText());
+        JsonElement.DeepEquals(depois, enviada).Should().BeTrue();
         await ConferirBancoAsync(host, inicio.GetProperty("id").GetGuid(), null);
     }
 
