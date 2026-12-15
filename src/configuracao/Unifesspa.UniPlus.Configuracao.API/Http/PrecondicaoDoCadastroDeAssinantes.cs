@@ -12,7 +12,7 @@ using Unifesspa.UniPlus.Kernel.Results;
 /// <c>n</c> inteiro. Cabeçalho ausente não é erro de formato: a comparação e a recusa <c>428</c> são do comando. Marca
 /// fraca, lista, curinga e valor que não seja inteiro são recusados como <c>400</c>.
 /// </summary>
-internal static class PrecondicaoDoCadastroDeAssinantes
+public static class PrecondicaoDoCadastroDeAssinantes
 {
     /// <summary>
     /// A revisão esperada (nula quando o cabeçalho está ausente) ou a recusa de formato. Recebe o cabeçalho bruto da
