@@ -1,0 +1,27 @@
+namespace Unifesspa.UniPlus.Selecao.Domain.ComposicaoDasBancas;
+
+public static class ComposicaoDaBancaErrorCodes
+{
+    public const string MotivoInvalido = "Banca.MotivoInvalido";
+    public const string FuncaoIncompativel = "Banca.FuncaoIncompativel";
+    public const string IdentificacaoDaPessoaInvalida = "Banca.IdentificacaoDaPessoaInvalida";
+    public const string InicioDaVigenciaObrigatorio = "Banca.InicioDaVigenciaObrigatorio";
+    public const string ComposicaoNaoEncontrada = "Banca.NaoEncontrada";
+    public const string TitularidadeDesconhecida = "Banca.TitularidadeDesconhecida";
+    public const string FuncaoDesconhecida = "Banca.FuncaoDesconhecida";
+    public const string VigenciaInvalida = "Banca.VigenciaInvalida";
+    public const string PessoaRepetidaNaComposicao = "Banca.PessoaRepetidaNaComposicao";
+    public const string ImpedidaPorInscricaoNoProcesso = "Banca.ImpedidaPorInscricaoNoProcesso";
+    public const string DesignacaoJaRegistrada = "Banca.DesignacaoJaRegistrada";
+    public const string PeriodoSobreposto = "Banca.PeriodoSobreposto";
+    public const string PeriodoForaDaVigencia = "Banca.PeriodoForaDaVigencia";
+    public const string PeriodoDaSubstituicaoInvalido = "Banca.PeriodoDaSubstituicaoInvalido";
+    public const string SubstituidaNaoEPresidencia = "Banca.SubstituidaNaoEPresidencia";
+    public const string SubstitutaNaoEVice = "Banca.SubstitutaNaoEVice";
+    public const string DesignacaoEmMontagem = "Banca.DesignacaoEmMontagem";
+    public const string DesignacaoJaRevogada = "Banca.DesignacaoJaRevogada";
+    public const string SubstituicaoSemEfeito = "Banca.SubstituicaoSemEfeito";
+    public const string DesignacaoNaoEncontrada = "Banca.DesignacaoNaoEncontrada";
+    public const string SubstituicaoNaoEncontrada = "Banca.SubstituicaoNaoEncontrada";
+    public const string ConflitoDeConcorrencia = "Banca.ConflitoDeConcorrencia";
+}

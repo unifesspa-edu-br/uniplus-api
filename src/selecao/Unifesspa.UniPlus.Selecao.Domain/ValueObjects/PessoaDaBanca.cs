@@ -9,12 +9,13 @@ public sealed record PessoaDaBanca
 
     private PessoaDaBanca() { }
 
+    public static bool IdentificadorValido(string? identificador) =>
+        !string.IsNullOrWhiteSpace(identificador) && identificador.Length <= MaximoDeCaracteres &&
+        !identificador.Contains('\0', StringComparison.Ordinal);
+
     public PessoaDaBanca(string emissor, string contaId, string? nome = null)
     {
-        ArgumentException.ThrowIfNullOrWhiteSpace(emissor);
-        ArgumentException.ThrowIfNullOrWhiteSpace(contaId);
-        if (emissor.Length > MaximoDeCaracteres || contaId.Length > MaximoDeCaracteres ||
-            emissor.Contains('\0', StringComparison.Ordinal) || contaId.Contains('\0', StringComparison.Ordinal))
+        if (!IdentificadorValido(emissor) || !IdentificadorValido(contaId))
         {
             throw new ArgumentException("A identificação da pessoa é inválida.", nameof(emissor));
         }

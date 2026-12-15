@@ -10,6 +10,8 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 public sealed class DesignacaoNaBanca : EntityBase
 {
+    private static readonly Func<DesignacaoNaBanca, bool> AvaliarEmMontagem = EmMontagem.Compile();
+
     public Guid BancaId { get; private set; }
     public Guid? PortariaId { get; private set; }
     public PessoaDaBanca Pessoa { get; private set; } = null!;
@@ -33,15 +35,15 @@ public sealed class DesignacaoNaBanca : EntityBase
         ArgumentOutOfRangeException.ThrowIfEqual(bancaId, Guid.Empty);
         ArgumentNullException.ThrowIfNull(pessoa);
         ValidarFuncao(funcaoNaBanca, titularidade, nameof(funcaoNaBanca));
-        ValidarVigencia(vigenteDe, vigenteAte);
+        ValidarVigencia(JanelaDeTempo.EmUtc(vigenteDe)!.Value, JanelaDeTempo.EmUtc(vigenteAte));
         return new DesignacaoNaBanca
         {
             BancaId = bancaId,
             Pessoa = pessoa,
             Titularidade = titularidade,
             FuncaoNaBanca = funcaoNaBanca,
-            VigenteDe = vigenteDe,
-            VigenteAte = vigenteAte
+            VigenteDe = JanelaDeTempo.EmUtc(vigenteDe)!.Value,
+            VigenteAte = JanelaDeTempo.EmUtc(vigenteAte)
         };
     }
 
@@ -50,19 +52,20 @@ public sealed class DesignacaoNaBanca : EntityBase
         ArgumentOutOfRangeException.ThrowIfEqual(portariaId, Guid.Empty);
         ArgumentOutOfRangeException.ThrowIfEqual(versaoConfiguracaoId, Guid.Empty);
         ArgumentNullException.ThrowIfNull(autora);
-        if (DesignadaEm is not null) { throw new InvalidOperationException("A designação já foi registrada."); }
+        if (FoiDesignada) { throw new InvalidOperationException("A designação já foi registrada."); }
         PortariaId = portariaId;
         VersaoConfiguracaoId = versaoConfiguracaoId;
         DesignadaPorEmissor = autora.Emissor;
         DesignadaPorContaId = autora.ContaId;
-        DesignadaEm = instanteDoAto;
+        DesignadaEm = JanelaDeTempo.EmUtc(instanteDoAto);
     }
 
     public Result Revogar(PessoaDaBanca autora, DateTimeOffset instanteDaOperacao)
     {
         ArgumentNullException.ThrowIfNull(autora);
-        if (DesignadaEm is null) { return Result.Failure(ComposicaoDaBancaErrors.DesignacaoEmMontagem(Id)); }
-        if (RevogadaEm is not null) { return Result.Failure(ComposicaoDaBancaErrors.DesignacaoJaRevogada(Id)); }
+        if (!FoiDesignada) { return Result.Failure(ComposicaoDaBancaErrors.DesignacaoEmMontagem(Id)); }
+        if (Estado == EstadoDaDesignacaoNaBanca.Revogada) { return Result.Failure(ComposicaoDaBancaErrors.DesignacaoJaRevogada(Id)); }
+        instanteDaOperacao = JanelaDeTempo.EmUtc(instanteDaOperacao)!.Value;
         if (instanteDaOperacao < DesignadaEm) { throw new InvalidOperationException("O instante é anterior à designação."); }
 
         RevogadaEm = instanteDaOperacao;
@@ -73,29 +76,48 @@ public sealed class DesignacaoNaBanca : EntityBase
 
     public void AlterarFuncao(FuncaoNaBanca nova)
     {
-        if (DesignadaEm is not null) { throw new InvalidOperationException("A designação já foi registrada."); }
+        if (FoiDesignada) { throw new InvalidOperationException("A designação já foi registrada."); }
         ValidarFuncao(nova, Titularidade, nameof(nova));
         FuncaoNaBanca = nova;
     }
+
+    public static Expression<Func<DesignacaoNaBanca, bool>> EmMontagem =>
+        designacao => designacao.DesignadaEm == null && designacao.RevogadaEm == null;
+
+    public EstadoDaDesignacaoNaBanca Estado => RevogadaEm is not null ? EstadoDaDesignacaoNaBanca.Revogada :
+        AvaliarEmMontagem(this) ? EstadoDaDesignacaoNaBanca.EmMontagem : EstadoDaDesignacaoNaBanca.Designada;
+
+    public bool FoiDesignada => Estado != EstadoDaDesignacaoNaBanca.EmMontagem;
 
     public static Expression<Func<DesignacaoNaBanca, bool>> VigenteNoInstante(DateTimeOffset instante) =>
         designacao => designacao.DesignadaEm != null && designacao.DesignadaEm <= instante &&
             (designacao.RevogadaEm == null || instante < designacao.RevogadaEm) &&
             designacao.VigenteDe <= instante && (designacao.VigenteAte == null || instante < designacao.VigenteAte);
 
+    public static Expression<Func<DesignacaoNaBanca, bool>> RegistradaVigenteOuFutura(DateTimeOffset instante) =>
+        designacao => designacao.DesignadaEm != null && designacao.DesignadaEm <= instante &&
+            (designacao.RevogadaEm == null || instante < designacao.RevogadaEm) &&
+            (designacao.VigenteAte == null || instante < designacao.VigenteAte);
+
     public bool VigenteEm(DateTimeOffset instante) => VigenteNoInstante(instante).Compile()(this);
 
     private static void ValidarFuncao(FuncaoNaBanca funcao, TitularidadeNaBanca titularidade, string parametro)
     {
-        if (!Enum.IsDefined(titularidade) || !Enum.IsDefined(funcao) ||
-            (funcao != Enums.FuncaoNaBanca.Integrante && titularidade != TitularidadeNaBanca.Titular))
+        if (!FuncaoCompativel(titularidade, funcao))
         {
             throw new ArgumentException("A função da banca exige titularidade válida.", parametro);
         }
     }
 
+    internal static bool FuncaoCompativel(TitularidadeNaBanca titularidade, FuncaoNaBanca funcao) =>
+        Enum.IsDefined(titularidade) && Enum.IsDefined(funcao) &&
+        (funcao == Enums.FuncaoNaBanca.Integrante || titularidade == TitularidadeNaBanca.Titular);
+
+    internal static bool VigenciaValida(DateTimeOffset inicio, DateTimeOffset? fim) =>
+        fim is null || JanelaDeTempo.EmUtc(fim) > JanelaDeTempo.EmUtc(inicio);
+
     private static void ValidarVigencia(DateTimeOffset inicio, DateTimeOffset? fim)
     {
-        if (fim <= inicio) { throw new ArgumentException("O fim da vigência deve ser posterior ao início.", nameof(fim)); }
+        if (!VigenciaValida(inicio, fim)) { throw new ArgumentException("O fim da vigência deve ser posterior ao início.", nameof(fim)); }
     }
 }

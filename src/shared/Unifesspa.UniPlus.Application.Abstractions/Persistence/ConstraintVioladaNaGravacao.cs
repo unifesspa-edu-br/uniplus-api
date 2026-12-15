@@ -1,7 +1,7 @@
 namespace Unifesspa.UniPlus.Application.Abstractions.Persistence;
 
 /// <summary>
-/// Extrai o nome da constraint de banco que uma gravação violou (índice UNIQUE ou CHECK), para que quem grava a traduza
+/// Extrai o nome da constraint de banco que uma gravação violou (UNIQUE, CHECK ou EXCLUDE), para que quem grava a traduza
 /// em recusa nomeada.
 /// </summary>
 /// <remarks>
@@ -13,11 +13,12 @@ public static class ConstraintVioladaNaGravacao
 {
     private const string ViolacaoDeUnicidade = "23505";
     private const string ViolacaoDeCheck = "23514";
+    private const string ViolacaoDeExclusao = "23P01";
     private const string TipoDaExcecaoDeGravacao = "Microsoft.EntityFrameworkCore.DbUpdateException";
 
     /// <summary>
     /// O nome da constraint violada quando a exceção é uma <c>DbUpdateException</c> sobre uma violação de unicidade
-    /// (23505) ou de CHECK (23514); <see langword="null"/> caso contrário, e então quem chama deve propagá-la.
+    /// (23505), CHECK (23514) ou exclusão (23P01); <see langword="null"/> caso contrário, e então quem chama deve propagá-la.
     /// </summary>
     public static string? NomeDaConstraintViolada(Exception excecao)
     {
@@ -32,7 +33,7 @@ public static class ConstraintVioladaNaGravacao
         Type tipoInterno = interna.GetType();
         string? estado = tipoInterno.GetProperty("SqlState")?.GetValue(interna) as string;
 
-        return estado is ViolacaoDeUnicidade or ViolacaoDeCheck
+        return estado is ViolacaoDeUnicidade or ViolacaoDeCheck or ViolacaoDeExclusao
             ? tipoInterno.GetProperty("ConstraintName")?.GetValue(interna) as string
             : null;
     }

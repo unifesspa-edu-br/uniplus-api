@@ -200,13 +200,6 @@ internal static class CenariosDeDecisao
         public Task<bool> ExisteDesignacaoVigenteAsync(Guid bancaId, DateTimeOffset instante, CancellationToken cancellationToken) =>
             Task.FromResult(_designacoes.Any(designacao => designacao.Key.Banca.BancaId == bancaId && designacao.Value.Inicio <= instante && instante < designacao.Value.Fim));
 
-        public Task<FuncaoDaPessoaNaBanca> ObterFuncaoAsync(string emissor, string contaId, Guid processoId,
-            VinculosDaBanca banca, DateTimeOffset instante, CancellationToken cancellationToken) =>
-            Task.FromResult(Vigente(processoId, banca, instante) ? FuncaoDaPessoaNaBanca.Integrante : FuncaoDaPessoaNaBanca.Nenhuma);
-
-        public Task<bool> ExercePresidenciaAsync(string emissor, string contaId, Guid processoId,
-            VinculosDaBanca banca, DateTimeOffset instante, CancellationToken cancellationToken) => Task.FromResult(false);
-
         private bool Vigente(Guid processoId, VinculosDaBanca banca, DateTimeOffset instante) =>
             _designacoes.TryGetValue((processoId, banca), out (DateTimeOffset Inicio, DateTimeOffset Fim) periodo) && periodo.Inicio <= instante && instante < periodo.Fim;
     }

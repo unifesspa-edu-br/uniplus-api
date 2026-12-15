@@ -25,19 +25,6 @@ public sealed class PeriodoDaSubstituicaoTests
         FluentActions.Invoking(() => PeriodoDaSubstituicao.Criar(Inicio, Inicio.AddDays(dias))).Should().Throw<ArgumentException>();
 
     [Fact]
-    public void Contem_NosLimites_ConcordaComComparacaoDasColunas()
-    {
-        PeriodoDaSubstituicao periodo = PeriodoDaSubstituicao.Criar(Inicio, Fim);
-        foreach (DateTimeOffset instante in new[] { Inicio.AddTicks(-1), Inicio, Fim.AddTicks(-1), Fim })
-        {
-            periodo.Contem(instante).Should().Be(periodo.Inicio <= instante && instante < periodo.Fim);
-        }
-        periodo.Contem(Inicio).Should().BeTrue();
-        periodo.Contem(Fim.AddTicks(-1)).Should().BeTrue();
-        periodo.Contem(Fim).Should().BeFalse();
-    }
-
-    [Fact]
     public void AnteciparFim_DentroDoPeriodo_DevolveNovoPeriodo()
     {
         PeriodoDaSubstituicao original = PeriodoDaSubstituicao.Criar(Inicio, Fim);
@@ -52,7 +39,6 @@ public sealed class PeriodoDaSubstituicaoTests
         PeriodoDaSubstituicao periodo = PeriodoDaSubstituicao.Criar(Inicio, Fim).AnteciparFim(Inicio.AddDays(-1));
         periodo.EstaVazio.Should().BeTrue();
         periodo.Fim.Should().Be(Inicio);
-        periodo.Contem(Inicio).Should().Be(periodo.Inicio <= Inicio && Inicio < periodo.Fim).And.BeFalse();
         FluentActions.Invoking(() => periodo.AnteciparFim(Inicio)).Should().Throw<ArgumentException>();
     }
 

@@ -1,0 +1,113 @@
+namespace Unifesspa.UniPlus.Selecao.IntegrationTests.ProcessosSeletivos;
+
+using AwesomeAssertions;
+
+using Microsoft.EntityFrameworkCore;
+
+using Unifesspa.UniPlus.Authorization.Contracts;
+using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
+using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
+using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
+using Unifesspa.UniPlus.Kernel.Results;
+using Unifesspa.UniPlus.Regras.Enums;
+using Unifesspa.UniPlus.Selecao.Domain.Entities;
+using Unifesspa.UniPlus.Selecao.Domain.Enums;
+using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
+using Unifesspa.UniPlus.Selecao.Infrastructure.Authorization;
+using Unifesspa.UniPlus.Testes.Compartilhado;
+
+internal sealed class CenarioDeDesignacaoParaAutorizacao(UniPlusDbContext contexto) : IAsyncDisposable
+{
+    internal static readonly DateTimeOffset Inicio = new(2026, 1, 1, 0, 0, 0, TimeSpan.Zero);
+    internal static readonly PessoaDaBanca Presidente = new("emissor", "presidente");
+    internal static readonly PessoaDaBanca Vice = new("emissor", "vice");
+    internal UniPlusDbContext Contexto { get; } = contexto;
+    internal ConsultaDasDesignacoesNaBanca Consulta => new(Contexto);
+    internal Guid ProcessoId { get; private set; }
+    internal Guid VersaoId { get; private set; }
+    internal VinculosDaBanca Banca { get; private set; } = null!;
+    internal DesignacaoNaBanca Presidencia { get; private set; } = null!;
+    internal DesignacaoNaBanca VicePresidencia { get; private set; } = null!;
+
+    internal static async Task<CenarioDeDesignacaoParaAutorizacao> CriarAsync(ProcessoSeletivoDbFixture fixture, int diasDeVigencia = 10)
+    {
+        return await CriarAsync(fixture.CreateDbContext, diasDeVigencia);
+    }
+
+    internal static async Task<CenarioDeDesignacaoParaAutorizacao> CriarAsync(Func<UniPlusDbContext> criarContexto, int diasDeVigencia = 10)
+    {
+        ProcessoSeletivo processo = ProcessoSeletivoPublicacaoSeeder.NovoProcessoConforme("Designações");
+        processo.Etapas.Single().DefinirBancas([BancaDaEtapaDeAtoIndividual()]);
+        Result resultado = processo.DefinirEtapas([.. processo.Etapas], new([]));
+        resultado.IsSuccess.Should().BeTrue(resultado.Error?.Message);
+        ProcessoSeletivoPublicacaoSeeder.Resultado publicado = await ProcessoSeletivoPublicacaoSeeder.PublicarAsync(criarContexto, processo);
+        CenarioDeDesignacaoParaAutorizacao cenario = new(criarContexto()) { ProcessoId = publicado.ProcessoId, VersaoId = publicado.VersaoId };
+        await cenario.PrepararAsync(diasDeVigencia);
+        return cenario;
+    }
+
+    private static BancaDaEtapa BancaDaEtapaDeAtoIndividual() =>
+        BancaDaEtapa.Criar(ChaveLocal.Criar("banca_etapa").Value!,
+            TiposDeBancaCopiadosDeTeste.De(TipoDeBanca.Entrevista, Guid.CreateVersion7()),
+            RegraDeDeliberacao.Criar(new DeclaracaoDaDeliberacao(
+                ModoDeDeliberacao.AtoIndividual.Codigo(), 1, 0, new(null, null, null, null, null))).Value!);
+
+    private async Task PrepararAsync(int diasDeVigencia)
+    {
+        FaseCronograma fase = await Contexto.Set<FaseCronograma>().Include(item => item.BancasRequeridas)
+            .SingleAsync(item => item.ProcessoSeletivoId == ProcessoId);
+        Banca = VinculosDaBanca.From(fase.Id, fase.BancasRequeridas.Single().Id).Value!;
+        PortariaDeDesignacao portaria = PortariaDeDesignacao.Criar(ProcessoId, "1");
+        Contexto.Set<PortariaDeDesignacao>().Add(portaria);
+        Presidencia = CriarDesignacao(Presidente, FuncaoNaBanca.Presidencia, portaria.Id, diasDeVigencia);
+        VicePresidencia = CriarDesignacao(Vice, FuncaoNaBanca.VicePresidencia, portaria.Id, diasDeVigencia);
+        Contexto.AddRange(Presidencia, VicePresidencia);
+        await Contexto.SaveChangesAsync();
+    }
+
+    private DesignacaoNaBanca CriarDesignacao(PessoaDaBanca pessoa, FuncaoNaBanca funcao, Guid portariaId, int diasDeVigencia)
+    {
+        DesignacaoNaBanca designacao = DesignacaoNaBanca.Criar(Banca.BancaId, pessoa, TitularidadeNaBanca.Titular, funcao, Inicio, Inicio.AddDays(diasDeVigencia));
+        designacao.Designar(portariaId, VersaoId, Presidente, Inicio.AddDays(-1));
+        return designacao;
+    }
+
+    internal async Task<VinculosDaBanca> BancaDaEtapaAsync()
+    {
+        ProcessoSeletivo processo = await CenarioIdentidadeDasBancas.CarregarAsync(Contexto, ProcessoId);
+        EtapaProcesso etapa = processo.Etapas.Single();
+        VinculosDaBanca banca = VinculosDaBanca.From(Banca.FaseId, etapa.Bancas.Single().Id, etapa.Id).Value!;
+        (await Contexto.Set<IdentidadeDaBanca>().AnyAsync(item => item.Id == banca.BancaId && item.ProcessoSeletivoId == ProcessoId)).Should().BeTrue();
+        return banca;
+    }
+
+    internal async Task<VinculosDaBanca> DesignarNaEtapaAsync()
+    {
+        VinculosDaBanca banca = await BancaDaEtapaAsync();
+        DesignacaoNaBanca designacao = DesignacaoNaBanca.Criar(banca.BancaId, new PessoaDaBanca(Presidente.Emissor, Presidente.ContaId),
+            TitularidadeNaBanca.Titular, FuncaoNaBanca.Integrante, Inicio, Inicio.AddDays(10));
+        designacao.Designar(Presidencia.PortariaId!.Value, VersaoId, Presidente, Inicio.AddDays(-1));
+        Contexto.Add(designacao);
+        await Contexto.SaveChangesAsync();
+        return banca;
+    }
+
+    internal async Task SubstituirAsync(DateTimeOffset instanteDoRegistro, bool periodoVazio = false, PeriodoDaSubstituicao? periodo = null)
+    {
+        SubstituicaoNaBanca substituicao = SubstituicaoNaBanca.Criar(Banca.BancaId, Presidencia.Id, VicePresidencia.Id,
+            periodo ?? PeriodoDaSubstituicao.Criar(Inicio.AddDays(2), Inicio.AddDays(4)),
+            Presidente, TextoSensivelCifrado.Reidratar([1, 2, 3]), instanteDoRegistro);
+        Contexto.Add(substituicao);
+        await Contexto.SaveChangesAsync();
+        if (periodoVazio)
+        {
+            substituicao.AnteciparFim(Inicio.AddDays(2));
+            await Contexto.SaveChangesAsync();
+        }
+    }
+
+    internal Task<bool> TemDesignacaoAsync(PessoaDaBanca pessoa, DateTimeOffset instante) =>
+        Consulta.TemDesignacaoVigenteAsync(pessoa.Emissor, pessoa.ContaId, ProcessoId, Banca, instante, CancellationToken.None);
+
+    public ValueTask DisposeAsync() => Contexto.DisposeAsync();
+}

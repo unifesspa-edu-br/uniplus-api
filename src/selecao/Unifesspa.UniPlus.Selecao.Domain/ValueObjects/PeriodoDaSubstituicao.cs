@@ -10,6 +10,8 @@ public sealed class PeriodoDaSubstituicao
 
     public static PeriodoDaSubstituicao Criar(DateTimeOffset inicio, DateTimeOffset fim)
     {
+        inicio = JanelaDeTempo.EmUtc(inicio)!.Value;
+        fim = JanelaDeTempo.EmUtc(fim)!.Value;
         if (!EhValido(inicio, fim))
         {
             throw new ArgumentException("O fim deve ser posterior ao início.", nameof(fim));
@@ -17,11 +19,10 @@ public sealed class PeriodoDaSubstituicao
         return new PeriodoDaSubstituicao(inicio, fim);
     }
 
-    internal static bool EhValido(DateTimeOffset inicio, DateTimeOffset fim) => fim > inicio;
+    internal static bool EhValido(DateTimeOffset inicio, DateTimeOffset fim) =>
+        JanelaDeTempo.EmUtc(fim) > JanelaDeTempo.EmUtc(inicio);
 
     internal static PeriodoDaSubstituicao Reconstituir(DateTimeOffset inicio, DateTimeOffset fim) => new(inicio, fim);
-
-    public bool Contem(DateTimeOffset instante) => PertencimentoAoPeriodo.Contem(Inicio, Fim, instante);
 
     public bool Sobrepoe(PeriodoDaSubstituicao outro)
     {
@@ -36,6 +37,7 @@ public sealed class PeriodoDaSubstituicao
 
     public PeriodoDaSubstituicao AnteciparFim(DateTimeOffset instanteDaOperacao)
     {
+        instanteDaOperacao = JanelaDeTempo.EmUtc(instanteDaOperacao)!.Value;
         DateTimeOffset novoFim = instanteDaOperacao < Inicio ? Inicio : instanteDaOperacao;
         if (!TemEfeitoApos(instanteDaOperacao))
         {
