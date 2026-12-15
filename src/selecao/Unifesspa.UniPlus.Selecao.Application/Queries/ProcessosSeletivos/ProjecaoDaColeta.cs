@@ -77,6 +77,7 @@ internal static class ProjecaoDaColeta
             InicioDoEnvio = formulario.PrazoDeEnvio?.Inicio,
             FimDoEnvio = formulario.PrazoDeEnvio?.Fim,
             EtapaProdutoraChave = formulario.EtapaProdutoraChave,
+            PermiteEnviarComOCadastroEmAnalise = formulario.PermiteEnviarComOCadastroEmAnalise,
         };
 
     private static PaginaDoFormularioDto ProjetarPagina(PaginaDoFormulario pagina, QuantidadesDosDadosCitados quantidades) => new(

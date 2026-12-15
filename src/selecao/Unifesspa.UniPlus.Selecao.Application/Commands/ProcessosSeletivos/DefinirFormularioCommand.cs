@@ -24,6 +24,8 @@ public sealed record DefinirFormularioCommand(
     string? EtapaProdutoraChave = null) : ICommand<Result>
 {
     public JanelaDeTempo? PrazoDeEnvio { get; init; }
+
+    public bool? PermiteEnviarComOCadastroEmAnalise { get; init; }
 }
 
 /// <summary>Remove o formulário do código informado, com os itens e os termos dele. Só em rascunho.</summary>

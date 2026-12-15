@@ -47,7 +47,8 @@ public sealed class RascunhosDeProcessosSeletivosController : ControllerBase
         + "produtos) usam a chave; essa parte, sem a chave, recusa o salvamento (422). A distribuição de vagas é identificada por "
         + "ofertaCursoCodigo e não tem chave. O id da raiz e os campos somente de leitura enviados são ignorados: vale o rascunho da "
         + "rota. Exige o If-Match da revisão lida. Se outra operação no mesmo rascunho ainda não tiver terminado e a espera passar do "
-        + "limite, a resposta é 503, nada é gravado e o envio pode ser repetido.";
+        + "limite, a resposta é 503, nada é gravado e o envio pode ser repetido. "
+        + "Devolva permiteEnviarComOCadastroEmAnalise em cada formulário para preservá-la; a omissão a retira.";
 
     private readonly ICommandBus _commandBus;
     private readonly IDomainErrorMapper _mapper;

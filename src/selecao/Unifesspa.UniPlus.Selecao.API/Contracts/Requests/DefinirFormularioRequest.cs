@@ -25,7 +25,11 @@ public sealed record DefinirFormularioRequest(
     [property: AceitaCodigosDe<ConsequenciaDoDescumprimento>] string? ConsequenciaDaFaltaDeEnvio = null,
     [property: Description("Opcional; a ausência retira o prazo próprio. Para mantê-lo, devolva os valores.")] DateTimeOffset? InicioDoEnvio = null,
     [property: Description("Opcional; a ausência retira o prazo próprio. Para mantê-lo, devolva os valores.")] DateTimeOffset? FimDoEnvio = null,
-    [property: Description("Opcional; chave local da etapa que produz os dados do formulário. Só etapa produz formulário. A ausência retira a declaração.")] string? EtapaProdutoraChave = null);
+    [property: Description("Opcional; chave local da etapa que produz os dados do formulário. Só etapa produz formulário. A ausência retira a declaração.")] string? EtapaProdutoraChave = null)
+{
+    [Description("Permite enviar com o cadastro em análise. Omitir retira a declaração; ausente vale Sim.")]
+    public bool? PermiteEnviarComOCadastroEmAnalise { get; init; }
+}
 
 /// <summary>
 /// Corpo de <see cref="FormulariosController.DefinirItens"/>. A lista de itens é obrigatória: só a
