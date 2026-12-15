@@ -1,8 +1,8 @@
 namespace Unifesspa.UniPlus.Selecao.Infrastructure.UnitTests.Canonicalization;
 
-using AwesomeAssertions;
-
 using System.Text.Json;
+
+using AwesomeAssertions;
 
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Regras.Enums;

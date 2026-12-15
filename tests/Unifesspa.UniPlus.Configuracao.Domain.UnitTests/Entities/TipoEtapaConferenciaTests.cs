@@ -2,8 +2,8 @@ namespace Unifesspa.UniPlus.Configuracao.Domain.UnitTests.Entities;
 
 using AwesomeAssertions;
 
-using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Configuracao.Domain.Entities;
+using Unifesspa.UniPlus.Kernel.Results;
 
 public sealed class TipoEtapaConferenciaTests
 {
