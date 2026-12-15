@@ -11,8 +11,8 @@ using Unifesspa.UniPlus.Selecao.Application.Services.ExportacaoDaVersaoPublicada
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Publicacao;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Canonicalization;
-using Unifesspa.UniPlus.Selecao.Infrastructure.UnitTests.DocumentoDaConfiguracao;
 using Unifesspa.UniPlus.Selecao.Infrastructure.UnitTests.Conferencias;
+using Unifesspa.UniPlus.Selecao.Infrastructure.UnitTests.DocumentoDaConfiguracao;
 using Unifesspa.UniPlus.Testes.Compartilhado;
 
 public sealed class VersoesDoEnvelopeTests

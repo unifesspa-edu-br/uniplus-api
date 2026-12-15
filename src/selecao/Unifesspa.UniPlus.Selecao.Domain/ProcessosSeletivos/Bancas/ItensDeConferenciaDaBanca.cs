@@ -4,8 +4,8 @@ using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Regras.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Errors;
-using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.LeituraDoDocumento;
+using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 /// <summary>Um item de conferência como a declaração o traz, antes da conferência; a chave e o texto seguem como foram escritos.</summary>
 /// <param name="Chave">A chave do item na banca.</param>

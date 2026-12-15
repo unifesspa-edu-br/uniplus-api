@@ -1,7 +1,5 @@
 namespace Unifesspa.UniPlus.Selecao.Application.UnitTests.Queries;
 
-using Unifesspa.UniPlus.Selecao.Application.UnitTests.TestSupport;
-
 using AwesomeAssertions;
 
 using Unifesspa.UniPlus.Application.Abstractions.Respostas;
@@ -9,6 +7,7 @@ using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
 using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Selecao.Application.DTOs;
 using Unifesspa.UniPlus.Selecao.Application.Queries.ProcessosSeletivos;
+using Unifesspa.UniPlus.Selecao.Application.UnitTests.TestSupport;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;

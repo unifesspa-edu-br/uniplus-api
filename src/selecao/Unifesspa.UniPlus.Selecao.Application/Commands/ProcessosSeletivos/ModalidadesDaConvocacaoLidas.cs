@@ -3,8 +3,8 @@ namespace Unifesspa.UniPlus.Selecao.Application.Commands.ProcessosSeletivos;
 using System.Text.Json;
 
 using Domain.Entities;
-using Domain.ProcessosSeletivos.LeituraDoDocumento;
 using Domain.ProcessosSeletivos.Bancas;
+using Domain.ProcessosSeletivos.LeituraDoDocumento;
 using Domain.ValueObjects;
 
 using Kernel.Results;
