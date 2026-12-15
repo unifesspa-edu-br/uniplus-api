@@ -86,6 +86,37 @@ public sealed class InscricoesAindaSemLinhaEndpointTests(CascadingFixture fixtur
         volta.Should().Equal(ida.AsEnumerable().Reverse().Skip(1));
     }
 
+    [Fact]
+    public async Task Listar_PendentesImportadosEntrePaginas_NaoOfereceLinksParaPaginasVazias()
+    {
+        Cenario cenario = await _apoio.NovoCenarioAsync(0, 1);
+        using HttpClient cliente = fixture.Factory.CreateClient();
+        using HttpResponseMessage primeira = await ConsultarAsync(cliente, Rota(cenario) + "?limit=1");
+        Guid primeiroId = (await InscricoesAsync(primeira)).Should().ContainSingle().Which;
+        string cursor = LinkDePaginacao.Proximo(primeira)!;
+        cursor.Should().NotBeNullOrEmpty();
+        int primeiroIndice = cenario.Inscricoes.Single(par => par.Value == primeiroId).Key;
+        int ultimoIndice = cenario.Inscricoes.Keys.Single(indice => indice != primeiroIndice);
+        await ImportarIndiceAsync(cliente, cenario, primeiroIndice);
+        await ConferirPaginaAsync(cliente, cursor, [cenario.Inscricoes[ultimoIndice]]);
+        await ImportarIndiceAsync(cliente, cenario, ultimoIndice);
+        await ConferirPaginaAsync(cliente, cursor, []);
+    }
+
+    private static async Task ConferirPaginaAsync(HttpClient cliente, string cursor, Guid[] esperados)
+    {
+        using HttpResponseMessage resposta = await ConsultarAsync(cliente, cursor);
+        (await InscricoesAsync(resposta)).Should().Equal(esperados);
+        LinkDePaginacao.Anterior(resposta).Should().BeNull();
+        LinkDePaginacao.Proximo(resposta).Should().BeNull();
+    }
+
+    private static async Task ImportarIndiceAsync(HttpClient cliente, Cenario cenario, int indice)
+    {
+        using HttpResponseMessage resposta = await ImportarAsync(cliente, cenario, Arquivo(indice));
+        resposta.StatusCode.Should().Be(HttpStatusCode.Created);
+    }
+
     private static async Task<(List<Guid>, string?)> PercorrerAsync(HttpClient cliente, string? endereco, bool avancar, int limite)
     {
         List<Guid> itens = [];
@@ -93,7 +124,9 @@ public sealed class InscricoesAindaSemLinhaEndpointTests(CascadingFixture fixtur
         while (endereco is not null && itens.Count <= limite)
         {
             using HttpResponseMessage resposta = await ConsultarAsync(cliente, endereco);
-            itens.AddRange(await InscricoesAsync(resposta));
+            Guid[] pagina = await InscricoesAsync(resposta);
+            pagina.Should().ContainSingle();
+            itens.AddRange(pagina);
             anterior = LinkDePaginacao.Anterior(resposta);
             endereco = avancar ? LinkDePaginacao.Proximo(resposta) : anterior;
         }

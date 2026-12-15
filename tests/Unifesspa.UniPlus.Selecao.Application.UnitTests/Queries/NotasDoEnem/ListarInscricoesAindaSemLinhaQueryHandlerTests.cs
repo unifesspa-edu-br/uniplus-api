@@ -39,6 +39,21 @@ public sealed class ListarInscricoesAindaSemLinhaQueryHandlerTests
             && p.EdicaoCodigo == "2025" && !p.IncluirTotal), Arg.Any<CancellationToken>());
     }
 
+    [Fact]
+    public async Task Listar_ComCursor_RepassaChaveEContinuacoesDoLeitor()
+    {
+        Guid id = Guid.NewGuid();
+        Guid cursorId = Guid.NewGuid();
+        PrepararPagina([id], null);
+        _leitor.ListarAsync(Arg.Any<PedidoDeInscricoesAindaSemLinha>(), Arg.Any<CancellationToken>())
+            .Returns(new PaginaDeInscricoesAindaSemLinha([id], ("anterior", id), ("proximo", id), null));
+        Result<ListarInscricoesAindaSemLinhaResult> resultado = await ListarAsync(Persona(), chave: "chave", cursorId: cursorId);
+        resultado.Value!.Anterior.Should().Be(("anterior", id));
+        resultado.Value.Proximo.Should().Be(("proximo", id));
+        await _leitor.Received(1).ListarAsync(Arg.Is<PedidoDeInscricoesAindaSemLinha>(p =>
+            p.AfterSortKey == "chave" && p.DepoisDoId == cursorId), Arg.Any<CancellationToken>());
+    }
+
     [Theory]
     [InlineData(true, 2)]
     [InlineData(false, null)]
@@ -122,7 +137,7 @@ public sealed class ListarInscricoesAindaSemLinhaQueryHandlerTests
     private void PrepararPagina(Guid[] ids, int? total)
     {
         _leitor.ListarAsync(Arg.Any<PedidoDeInscricoesAindaSemLinha>(), Arg.Any<CancellationToken>())
-            .Returns(new PaginaDeInscricoesAindaSemLinha(ids, false, false, total));
+            .Returns(new PaginaDeInscricoesAindaSemLinha(ids, null, null, total));
         _inscricoes.ObterResumosAsync(Arg.Any<Guid>(), Arg.Any<IReadOnlyList<Guid>>(), Arg.Any<DadosPessoaisLidosNaListagem>(), Arg.Any<CancellationToken>())
             .Returns(chamada => (IReadOnlyList<ResumoDaInscricaoDoProcesso>)[.. ids.Select(id => new ResumoDaInscricaoDoProcesso(
                 id, "000001", SituacaoInscricao.Enviada, Guid.NewGuid(), Guid.NewGuid(), null,
@@ -140,7 +155,7 @@ public sealed class ListarInscricoesAindaSemLinhaQueryHandlerTests
 
     private ResolvedorDoEscopoDeNotasDoEnem Escopos() => new(_cenario.Processos, _cenario.Codecs);
 
-    private Task<Result<ListarInscricoesAindaSemLinhaResult>> ListarAsync(DecisoesDeAcessoDeTeste persona, bool incluirTotal = false, Guid? etapa = null)
+    private Task<Result<ListarInscricoesAindaSemLinhaResult>> ListarAsync(DecisoesDeAcessoDeTeste persona, bool incluirTotal = false, Guid? etapa = null, string? chave = null, Guid? cursorId = null)
     {
         InscricaoAdministrativaDeTeste.Mundo mundo = new InscricaoAdministrativaDeTeste(PersonasDeTeste.FernandaDrumond, processoId: _cenario.ProcessoId)
             .Dado("NOME", "PESSOAL", TipoDeCampo.Texto, null).Montar();
@@ -148,7 +163,7 @@ public sealed class ListarInscricoesAindaSemLinhaQueryHandlerTests
         ProjetorDaListagemDeInscricoes projetor = new(persona.Verificador, new ProjetorDeItens(persona.Verificador, requisicao),
             new PortaDePermissaoPorPar<PermissaoSelecao>(), mundo.Processos, mundo.Codecs);
         return ListarInscricoesAindaSemLinhaQueryHandler.Handle(
-            new(_cenario.ProcessoId, etapa ?? _cenario.EtapaDoEnem.Id, "2025", null, 100, PaginationDirection.Next, incluirTotal),
+            new(_cenario.ProcessoId, etapa ?? _cenario.EtapaDoEnem.Id, "2025", chave, cursorId, 100, PaginationDirection.Next, incluirTotal),
             Escopos(), _leitor, _inscricoes, mundo.Processos, projetor, CancellationToken.None);
     }
 }

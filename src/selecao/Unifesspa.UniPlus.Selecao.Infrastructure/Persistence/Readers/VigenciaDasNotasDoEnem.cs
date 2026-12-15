@@ -3,11 +3,9 @@ namespace Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Readers;
 using Microsoft.EntityFrameworkCore;
 
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
-using Unifesspa.UniPlus.Regras.Services;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Configurations;
-using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Records;
 
 /// <summary>Consulta compartilhada da presença e vigência das inscrições nos lotes.</summary>
 internal static class VigenciaDasNotasDoEnem
@@ -47,12 +45,7 @@ internal static class VigenciaDasNotasDoEnem
                 .Select(o => new { o.LoteId, InscricaoId = o.InscricaoId!.Value }))
             .Select(presenca => new PresencaNoLote { LoteId = presenca.LoteId, InscricaoId = presenca.InscricaoId });
 
-    /// <summary>As respostas que guardam as edições do ENEM escolhidas pelas inscrições.</summary>
-    public static IQueryable<RespostaDaInscricaoRecord> EdicoesEscolhidas(UniPlusDbContext context) =>
-        EdicoesEscolhidas(context.RespostasDaInscricao);
 
-    public static IQueryable<RespostaDaInscricaoRecord> EdicoesEscolhidas(IQueryable<RespostaDaInscricaoRecord> respostas) =>
-        respostas.Where(r => r.OcorrenciaId == null && r.RecursoId == null && r.DadoCodigo == EdicaoDoEnem.Dado);
 }
 
 internal sealed record PresencaNoLote

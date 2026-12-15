@@ -336,7 +336,7 @@ public sealed class NotasDoEnemController : ControllerBase
         Response.Headers.CacheControl = "no-store";
         Result<ListarInscricoesAindaSemLinhaResult> resultado = await _queryBus.Send(
             new ListarInscricoesAindaSemLinhaQuery(processoSeletivoId, etapaId, edicao,
-                page.AfterId, page.Limit, page.Direction, includeTotal), cancellationToken).ConfigureAwait(false);
+                page.AfterSortKey, page.AfterId, page.Limit, page.Direction, includeTotal), cancellationToken).ConfigureAwait(false);
         if (resultado.IsFailure)
         {
             return resultado.ToActionResult(_mapper);

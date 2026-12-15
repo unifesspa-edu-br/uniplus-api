@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore;
 
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
+using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Records;
 
 /// <summary>
 /// Lê as notas vigentes sem expor de onde vieram. A vigência é a do lote mais recente que contém a inscrição, e
@@ -27,17 +28,19 @@ public sealed class LancamentosDeNotaReader : ILancamentosDeNotaReader
 
         Guid[] ids = [.. inscricaoIds];
 
-        return await ConsultarVigentes(etapaProcessoId, ids).ToListAsync(cancellationToken).ConfigureAwait(false);
+        IQueryable<RespostaDaInscricaoRecord> edicoes = InscritosDaEdicaoDoEnem.EdicoesEscolhidas(_context.RespostasDaInscricao);
+        return await ConsultarVigentes(etapaProcessoId, ids, edicoes).ToListAsync(cancellationToken).ConfigureAwait(false);
     }
 
-    private IQueryable<LancamentoVigente> ConsultarVigentes(Guid etapaProcessoId, Guid[] ids) =>
+    private IQueryable<LancamentoVigente> ConsultarVigentes(
+        Guid etapaProcessoId, Guid[] ids, IQueryable<RespostaDaInscricaoRecord> edicoes) =>
         from lancamento in _context.LancamentosDeNota.AsNoTracking()
             join presenca in VigenciaDasNotasDoEnem.InscricoesVigentes(_context)
                 on new { lancamento.LoteId, lancamento.InscricaoId } equals new { presenca.LoteId, presenca.InscricaoId }
             join lote in _context.LotesDeNotasDoEnem on lancamento.LoteId equals lote.Id
             where lancamento.EtapaProcessoId == etapaProcessoId
                 && ids.Contains(lancamento.InscricaoId)
-                && VigenciaDasNotasDoEnem.EdicoesEscolhidas(_context).Any(r => r.InscricaoId == lancamento.InscricaoId
+                && edicoes.Any(r => r.InscricaoId == lancamento.InscricaoId
                     && r.ValorCodigo == lote.EdicaoCodigo)
             select new LancamentoVigente(
                 lancamento.InscricaoId, lancamento.EtapaProcessoId,
