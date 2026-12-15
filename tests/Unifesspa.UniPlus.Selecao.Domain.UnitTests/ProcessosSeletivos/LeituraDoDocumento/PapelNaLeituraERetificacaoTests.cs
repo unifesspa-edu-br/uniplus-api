@@ -1,12 +1,14 @@
 namespace Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.LeituraDoDocumento;
 
 using AwesomeAssertions;
+
 using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Bancas;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.LeituraDoDocumento;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
+
 using static Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.LeituraDoDocumento.ConfiguracaoLidaDeTeste;
 using static Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.LeituraDoDocumento.EtapasLidasDeTeste;
 
@@ -49,8 +51,12 @@ public sealed class PapelNaLeituraERetificacaoTests
         CadastrosCitadosNoDocumento baseDados = CadastrosDaConfiguracaoLida();
         return new(baseDados.LidoEm)
         {
-            Unidades = baseDados.Unidades, TiposDeProcesso = baseDados.TiposDeProcesso, TiposFase = baseDados.TiposFase,
-            CategoriasDeDocumento = baseDados.CategoriasDeDocumento, Localidades = baseDados.Localidades, Catalogo = baseDados.Catalogo,
+            Unidades = baseDados.Unidades,
+            TiposDeProcesso = baseDados.TiposDeProcesso,
+            TiposFase = baseDados.TiposFase,
+            CategoriasDeDocumento = baseDados.CategoriasDeDocumento,
+            Localidades = baseDados.Localidades,
+            Catalogo = baseDados.Catalogo,
             TiposDeEtapa = new Dictionary<string, TipoEtapaSnapshot> { ["CONF"] = TipoEtapaSnapshot.CriarComCaracteristicas(Guid.NewGuid(), "CONF", "Conferência", new(false, false, false, false, true)).Value! },
             TiposDeBanca = new Dictionary<string, TipoDeBancaCopiado> { ["ERRADA"] = Tipo(PapelDaBanca.AvaliaOMerito), ["CERTA"] = Tipo(PapelDaBanca.ConfereEPedeReenvio) },
         };

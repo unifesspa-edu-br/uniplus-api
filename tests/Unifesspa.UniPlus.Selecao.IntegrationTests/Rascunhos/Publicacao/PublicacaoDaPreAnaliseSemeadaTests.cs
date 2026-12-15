@@ -2,15 +2,19 @@ namespace Unifesspa.UniPlus.Selecao.IntegrationTests.Rascunhos.Publicacao;
 
 using System.Net;
 using System.Text.Json.Nodes;
+
 using AwesomeAssertions;
+
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+
 using Unifesspa.UniPlus.Configuracao.Domain.Entities;
 using Unifesspa.UniPlus.Configuracao.Infrastructure.Persistence;
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.Outbox.Cascading;
 using Unifesspa.UniPlus.Testes.Compartilhado;
+
 using static CenarioDaPublicacaoDoRascunho;
 
 [Collection(CascadingCollection.Name)]
@@ -69,16 +73,28 @@ public sealed class PublicacaoDaPreAnaliseSemeadaTests(CascadingFixture fixture)
 
     private static JsonObject EtapaDeConferencia(string tipo, string banca, string fase, string produtora) => new()
     {
-        ["chave"] = "conferir", ["nome"] = "Conferência documental", ["tipoEtapaCodigo"] = tipo,
-        ["carater"] = "CONFERENCIA", ["faseChave"] = fase, ["faseProdutoraChave"] = produtora,
-        ["bancas"] = new JsonArray(new JsonObject { ["chave"] = "banca_conferencia", ["tipoBancaCodigo"] = banca,
-            ["regraDeDeliberacao"] = new JsonObject { ["modo"] = "ATO_INDIVIDUAL", ["integrantes"] = 1, ["suplentes"] = 0 } }),
+        ["chave"] = "conferir",
+        ["nome"] = "Conferência documental",
+        ["tipoEtapaCodigo"] = tipo,
+        ["carater"] = "CONFERENCIA",
+        ["faseChave"] = fase,
+        ["faseProdutoraChave"] = produtora,
+        ["bancas"] = new JsonArray(new JsonObject
+        {
+            ["chave"] = "banca_conferencia",
+            ["tipoBancaCodigo"] = banca,
+            ["regraDeDeliberacao"] = new JsonObject { ["modo"] = "ATO_INDIVIDUAL", ["integrantes"] = 1, ["suplentes"] = 0 }
+        }),
     };
 
     private static JsonObject EtapaDeAnalise(string fase) => new()
     {
-        ["chave"] = "analise_documental", ["nome"] = "Análise documental", ["tipoEtapaCodigo"] = "ANALISE_DOCUMENTAL",
-        ["carater"] = "ELIMINATORIA", ["faseChave"] = fase, ["etapaDePreAnaliseChave"] = "conferir",
+        ["chave"] = "analise_documental",
+        ["nome"] = "Análise documental",
+        ["tipoEtapaCodigo"] = "ANALISE_DOCUMENTAL",
+        ["carater"] = "ELIMINATORIA",
+        ["faseChave"] = fase,
+        ["etapaDePreAnaliseChave"] = "conferir",
     };
 
     private async Task<JsonObject> LerEnvelopeAsync(Guid processo)

@@ -1,7 +1,9 @@
 namespace Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.FasesEEtapas;
 
 using System.Text.Json;
+
 using AwesomeAssertions;
+
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Regras.ValueObjects;
@@ -17,7 +19,9 @@ using Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.Cronograma;
 using Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.Etapas;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Testes.Compartilhado;
+
 using Xunit;
+
 using static Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.FasesEEtapas.CenarioDeProcesso;
 
 public sealed class ConferenciaDasCondicoesDosItensDasBancasTests
@@ -289,8 +293,12 @@ public sealed class ConferenciaDasCondicoesDosItensDasBancasTests
 
     private static EtapaProcesso BancaDaPreAnalise(FaseCronograma fase, bool preAnalise, bool faseProdutora)
     {
-        ModeloDeEtapa modelo = EtapaNaFase(fase.Codigo) with { Ordem = 2, Carater = CaraterEtapa.Conferencia,
-            Bancas = [BancaDaEtapa.Criar(Chave, TiposDeBancaCopiadosDeTeste.De(TipoDeBanca.AnaliseDocumental))] };
+        ModeloDeEtapa modelo = EtapaNaFase(fase.Codigo) with
+        {
+            Ordem = 2,
+            Carater = CaraterEtapa.Conferencia,
+            Bancas = [BancaDaEtapa.Criar(Chave, TiposDeBancaCopiadosDeTeste.De(TipoDeBanca.AnaliseDocumental))]
+        };
         VinculosDaPreAnalise vinculos = new(preAnalise && faseProdutora ? fase.Chave.Valor : null, preAnalise && !faseProdutora ? "produtora" : null, null);
         return EtapaProcesso.Adotar(ChaveLocal.Criar("conferencia").Value, modelo.Identificacao() with { PreAnalise = vinculos }, modelo.Avaliacao(), [], new(null, null), new([], [], null), modelo.Bancas);
     }

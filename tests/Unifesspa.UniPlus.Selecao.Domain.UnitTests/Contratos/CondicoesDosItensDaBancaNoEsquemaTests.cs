@@ -1,7 +1,9 @@
 namespace Unifesspa.UniPlus.Selecao.Domain.UnitTests.Contratos;
 
 using System.Text.Json.Nodes;
+
 using AwesomeAssertions;
+
 using Unifesspa.UniPlus.Selecao.Infrastructure.DocumentoDaConfiguracao;
 
 public sealed class CondicoesDosItensDaBancaNoEsquemaTests

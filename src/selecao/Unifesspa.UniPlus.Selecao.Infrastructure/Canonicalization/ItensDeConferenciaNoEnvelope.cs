@@ -41,8 +41,12 @@ internal static class ItensDeConferenciaNoEnvelope
     }
 
     private static JsonObject EscreverItem(ItemDeConferencia item) =>
-        new() { ["chave"] = item.Chave.Valor, ["texto"] = HashCanonicalComputer.NormalizeNfc(item.Texto),
-            ["condicoes"] = item.Predicado is { } predicado ? SerializacaoDosPredicados.SerializarNaOrdem(predicado) : null };
+        new()
+        {
+            ["chave"] = item.Chave.Valor,
+            ["texto"] = HashCanonicalComputer.NormalizeNfc(item.Texto),
+            ["condicoes"] = item.Predicado is { } predicado ? SerializacaoDosPredicados.SerializarNaOrdem(predicado) : null
+        };
 
     private static ItemDeConferencia LerItem(LeitorEnvelope leitor, JsonObject objeto, string path, int posicao)
     {

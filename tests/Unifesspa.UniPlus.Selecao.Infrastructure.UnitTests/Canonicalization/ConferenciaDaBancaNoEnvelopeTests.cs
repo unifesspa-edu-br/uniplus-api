@@ -201,6 +201,8 @@ public sealed class ConferenciaDaBancaNoEnvelopeTests
 
     private static JsonObject Item(string chave, string texto) => new()
     {
-        ["chave"] = chave, ["texto"] = texto, ["condicoes"] = null,
+        ["chave"] = chave,
+        ["texto"] = texto,
+        ["condicoes"] = null,
     };
 }

@@ -1,6 +1,7 @@
 namespace Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.Bancas;
 
 using AwesomeAssertions;
+
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
@@ -11,7 +12,9 @@ using Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.Cronograma;
 using Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.Edicao;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Testes.Compartilhado;
+
 using Xunit;
+
 using static ApoioDasBancasDoProcesso;
 
 public sealed class AlcanceDaBancaDaPublicacaoTests
@@ -82,7 +85,8 @@ public sealed class AlcanceDaBancaDaPublicacaoTests
 
     private static FaseCronograma Fase(string? chave) => new ModeloDeFase("RESULTADO_FINAL", 1)
     {
-        AgrupaEtapas = true, TiposDeDecisao = ["NOTA_DA_ETAPA"],
+        AgrupaEtapas = true,
+        TiposDeDecisao = ["NOTA_DA_ETAPA"],
         Bancas = [Banca("fase", TipoDeBanca.CorrecaoDeRedacoes), Banca("outra", TipoDeBanca.AnaliseDocumental)],
         Produtos = chave is null ? [] : [ProdutoDaFase.Criar("RESULTADO_FASE", PapelDaPublicacaoPrevista.Preliminar, chave)],
     }.Criar();

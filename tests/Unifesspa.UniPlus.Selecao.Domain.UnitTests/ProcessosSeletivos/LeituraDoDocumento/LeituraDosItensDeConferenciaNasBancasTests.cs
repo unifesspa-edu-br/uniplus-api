@@ -33,10 +33,21 @@ public sealed class LeituraDosItensDeConferenciaNasBancasTests
     {
         CadastrosCitadosNoDocumento origem = Cadastros("AC", "AC_PCD");
         string[] codigos = ["DADO", "PRIMEIRO", "SEGUNDO", "TERCEIRO"];
-        return new(origem.LidoEm) { Unidades = origem.Unidades, TiposDeProcesso = origem.TiposDeProcesso, TiposFase = origem.TiposFase,
-            TiposDeBanca = origem.TiposDeBanca, CategoriasDeDocumento = origem.CategoriasDeDocumento, Localidades = origem.Localidades,
-            VagasEExigencias = origem.VagasEExigencias, Catalogo = origem.Catalogo with { DadosDoCandidato = codigos.ToDictionary(
-                static codigo => codigo, static codigo => ColetaLidaDeTeste.Dado(codigo, TipoDoDado.SimOuNao)) } };
+        return new(origem.LidoEm)
+        {
+            Unidades = origem.Unidades,
+            TiposDeProcesso = origem.TiposDeProcesso,
+            TiposFase = origem.TiposFase,
+            TiposDeBanca = origem.TiposDeBanca,
+            CategoriasDeDocumento = origem.CategoriasDeDocumento,
+            Localidades = origem.Localidades,
+            VagasEExigencias = origem.VagasEExigencias,
+            Catalogo = origem.Catalogo with
+            {
+                DadosDoCandidato = codigos.ToDictionary(
+                static codigo => codigo, static codigo => ColetaLidaDeTeste.Dado(codigo, TipoDoDado.SimOuNao))
+            }
+        };
     }
 
     [Fact(DisplayName = "O campo ausente não declara itens")]

@@ -62,7 +62,7 @@ public sealed class RecopiaDasModalidadesDaBancaTests
         new Dictionary<string, CopiaDoItemNoCatalogo>(), new HashSet<string>(), new Dictionary<Guid, UnidadeResponsavelSnapshot>(),
         new ProtecaoVigenteDasExigencias(new Dictionary<string, ClassificacaoDeProtecao>(), new Dictionary<Guid, ProtecaoDoDocumento>(),
             new HashSet<string>(), new HashSet<Guid>()), MunicipiosConferidosNoGeo.Nenhum, new Dictionary<Guid, PadraoDeArquivoDoTipo>())
-        { ModalidadesVivas = new Dictionary<string, ModalidadeDaConvocacaoCopiada> { [viva.Codigo] = viva } };
+    { ModalidadesVivas = new Dictionary<string, ModalidadeDaConvocacaoCopiada> { [viva.Codigo] = viva } };
 
     [Fact(DisplayName = "A modalidade renomeada no cadastro, com outra origem, traz a origem atual para a banca da etapa")]
     public void Renomeada_TrazAOrigemAtual()

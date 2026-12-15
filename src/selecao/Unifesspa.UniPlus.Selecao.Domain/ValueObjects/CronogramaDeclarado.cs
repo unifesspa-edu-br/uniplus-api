@@ -23,9 +23,9 @@ public sealed class CronogramaDeclarado
     internal static CronogramaDeclarado DasIdentidades(
         LocalidadeRegente? localidade, ReferenciaRegra? algoritmo, IReadOnlyList<FaseCronograma> fases,
         IEnumerable<IdentidadeDaBanca> identidades) => new(localidade, algoritmo, fases)
-    {
-        ConferenciasDasBancas = ConferenciasDasBancasPorChave.DasIdentidades(identidades, LugarDaBanca.Fase),
-    };
+        {
+            ConferenciasDasBancas = ConferenciasDasBancasPorChave.DasIdentidades(identidades, LugarDaBanca.Fase),
+        };
 
     public LocalidadeRegente? Localidade { get; }
 
