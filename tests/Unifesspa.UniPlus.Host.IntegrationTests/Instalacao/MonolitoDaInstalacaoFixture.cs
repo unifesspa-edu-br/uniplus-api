@@ -6,6 +6,9 @@ using DotNet.Testcontainers.Builders;
 using DotNet.Testcontainers.Containers;
 
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.TestHost;
+using Unifesspa.UniPlus.Application.Abstractions.Email;
 
 using Unifesspa.UniPlus.Host.IntegrationTests.Email;
 
@@ -109,6 +112,8 @@ public sealed class MonolitoDaInstalacaoFixture : MonolitoPostgresFixtureBase<Mo
     Justification = "WebApplicationFactory<T> derivative usado como estado de fixture.")]
 public sealed class MonolitoDaInstalacaoApiFactory : MonolitoApiFactory
 {
+    internal EmailsRegistradosDeTeste EmailsRegistrados { get; } = new();
+
     /// <summary>O domínio das personas do portal, tratado como institucional nesta suíte.</summary>
     public const string DominioInstitucional = "uniplus-test.local";
 
@@ -123,6 +128,14 @@ public sealed class MonolitoDaInstalacaoApiFactory : MonolitoApiFactory
         _hostSmtp = hostSmtp;
         _portaSmtp = portaSmtp;
         _endpointDoMinio = endpointDoMinio;
+    }
+
+    protected override void ConfigureWebHost(IWebHostBuilder builder)
+    {
+        base.ConfigureWebHost(builder);
+        builder.ConfigureTestServices(services => services.TrocarServicoDeTeste(
+            ServiceDescriptor.Scoped<IRegistroDePedidosDeEmail>(sp =>
+                new RegistroDeEmailsDeTeste(ActivatorUtilities.CreateInstance<Unifesspa.UniPlus.Infrastructure.Core.Email.RegistroDePedidosDeEmail>(sp), EmailsRegistrados))));
     }
 
     protected override IEnumerable<KeyValuePair<string, string?>> OverridesAdicionais() =>

@@ -29,7 +29,7 @@ public sealed class SinalDoEnvioSmtpTests
         SmtpTransporteDeEmail transporte = CriarTransporte(cliente);
         EnviarEmail mensagem = EnviarEmail.Para(Email.Criar("helena@example.org").Value!, "Aviso", "Olá, Helena Bianca Sueli Rezende", "<p>Olá</p>", "instalacao.codigo");
 
-        await transporte.EnviarAsync(mensagem, () => iniciou = true, () => { aceitou = true; return Task.CompletedTask; }, CancellationToken.None);
+        await transporte.EnviarAsync(mensagem, () => { iniciou = true; return Task.CompletedTask; }, () => { aceitou = true; return Task.CompletedTask; }, CancellationToken.None);
 
         aceitou.Should().BeTrue();
     }
@@ -40,7 +40,7 @@ public sealed class SinalDoEnvioSmtpTests
         ISmtpClient cliente = Substitute.For<ISmtpClient>();
         TaskCompletionSource aceite = new(TaskCreationOptions.RunContinuationsAsynchronously);
         EnviarEmail mensagem = EnviarEmail.Para(Email.Criar("helena@example.org").Value!, "Aviso", "Olá", "<p>Olá</p>", "instalacao.codigo");
-        Task envio = CriarTransporte(cliente).EnviarAsync(mensagem, () => { }, () => aceite.Task, default);
+        Task envio = CriarTransporte(cliente).EnviarAsync(mensagem, () => Task.CompletedTask, () => aceite.Task, default);
         envio.IsCompleted.Should().BeFalse();
         await cliente.DidNotReceiveWithAnyArgs().DisconnectAsync(default, default);
         aceite.SetResult();
@@ -57,7 +57,7 @@ public sealed class SinalDoEnvioSmtpTests
         bool iniciou = false;
         EnviarEmail mensagem = EnviarEmail.Para(Email.Criar("helena@example.org").Value!, "Aviso", "Olá", "<p>Olá</p>", "instalacao.codigo");
 
-        Func<Task> envio = () => CriarTransporte(cliente).EnviarAsync(mensagem, () => iniciou = true, () => Task.CompletedTask, CancellationToken.None);
+        Func<Task> envio = () => CriarTransporte(cliente).EnviarAsync(mensagem, () => { iniciou = true; return Task.CompletedTask; }, () => Task.CompletedTask, CancellationToken.None);
 
         await envio.Should().ThrowAsync<IOException>();
         iniciou.Should().BeFalse();

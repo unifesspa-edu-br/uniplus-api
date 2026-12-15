@@ -34,10 +34,10 @@ public sealed class EntregaDeEmailTests : IDisposable
     public EntregaDeEmailTests()
     {
         _metricas = new MetricasDaFilaDeEmail(_relogio);
-        _transporte.EnviarAsync(Arg.Any<EnviarEmail>(), Arg.Any<Action>(), Arg.Any<Func<Task>>(), Arg.Any<CancellationToken>()).Returns(c =>
+        _transporte.EnviarAsync(Arg.Any<EnviarEmail>(), Arg.Any<Func<Task>>(), Arg.Any<Func<Task>>(), Arg.Any<CancellationToken>()).Returns(async c =>
         {
-            c.ArgAt<Action>(1)();
-            return c.ArgAt<Func<Task>>(2)();
+            await c.ArgAt<Func<Task>>(1)();
+            await c.ArgAt<Func<Task>>(2)();
         });
         _coletor = new ColetorDeMedidas(_metricas.Medidor);
     }
@@ -55,7 +55,7 @@ public sealed class EntregaDeEmailTests : IDisposable
 
         await Handle(mensagem, new Envelope { Attempts = 1 }, CancellationToken.None);
 
-        await _transporte.Received(1).EnviarAsync(mensagem, Arg.Any<Action>(), Arg.Any<Func<Task>>(), Arg.Any<CancellationToken>());
+        await _transporte.Received(1).EnviarAsync(mensagem, Arg.Any<Func<Task>>(), Arg.Any<Func<Task>>(), Arg.Any<CancellationToken>());
         string log = _logger.Texto;
         log.Should().Contain("instalacao.codigo").And.NotContain("c***@unifesspa.edu.br");
         log.Should().NotContain("candidato@unifesspa.edu.br")
@@ -68,7 +68,7 @@ public sealed class EntregaDeEmailTests : IDisposable
     public async Task Handle_FalhaDoTransporte_RelancaESemEmailNoLog()
     {
         EnviarEmail mensagem = NovaMensagem();
-        _transporte.EnviarAsync(Arg.Any<EnviarEmail>(), Arg.Any<Action>(), Arg.Any<Func<Task>>(), Arg.Any<CancellationToken>())
+        _transporte.EnviarAsync(Arg.Any<EnviarEmail>(), Arg.Any<Func<Task>>(), Arg.Any<Func<Task>>(), Arg.Any<CancellationToken>())
             .Returns<Task>(_ => throw new InvalidOperationException("550 rejeitado para candidato@unifesspa.edu.br"));
 
         Func<Task> envio = () => Handle(mensagem, new Envelope { Attempts = 3 }, CancellationToken.None);
@@ -98,7 +98,7 @@ public sealed class EntregaDeEmailTests : IDisposable
     public async Task Handle_Rejeicao5xx_LancaRecusaPermanenteSaneada()
     {
         EnviarEmail mensagem = NovaMensagem();
-        _transporte.EnviarAsync(Arg.Any<EnviarEmail>(), Arg.Any<Action>(), Arg.Any<Func<Task>>(), Arg.Any<CancellationToken>())
+        _transporte.EnviarAsync(Arg.Any<EnviarEmail>(), Arg.Any<Func<Task>>(), Arg.Any<Func<Task>>(), Arg.Any<CancellationToken>())
             .Returns<Task>(_ => throw new SmtpCommandException(
                 SmtpErrorCode.RecipientNotAccepted, SmtpStatusCode.MailboxUnavailable, "550 candidato@unifesspa.edu.br inexistente"));
 
@@ -124,7 +124,7 @@ public sealed class EntregaDeEmailTests : IDisposable
     [Fact(DisplayName = "A falha transitória soma em falhas por tipo e guarda o instante da última falha")]
     public async Task Handle_FalhaTransitoria_SomaEmFalhasTransitoria()
     {
-        _transporte.EnviarAsync(Arg.Any<EnviarEmail>(), Arg.Any<Action>(), Arg.Any<Func<Task>>(), Arg.Any<CancellationToken>()).Returns<Task>(_ => throw new InvalidOperationException());
+        _transporte.EnviarAsync(Arg.Any<EnviarEmail>(), Arg.Any<Func<Task>>(), Arg.Any<Func<Task>>(), Arg.Any<CancellationToken>()).Returns<Task>(_ => throw new InvalidOperationException());
 
         Func<Task> envio = () => Handle(NovaMensagem(), new Envelope(), CancellationToken.None);
 
@@ -138,7 +138,7 @@ public sealed class EntregaDeEmailTests : IDisposable
     [Fact(DisplayName = "A recusa permanente do relay soma em falhas como permanente")]
     public async Task Handle_Rejeicao5xx_SomaEmFalhasPermanente()
     {
-        _transporte.EnviarAsync(Arg.Any<EnviarEmail>(), Arg.Any<Action>(), Arg.Any<Func<Task>>(), Arg.Any<CancellationToken>())
+        _transporte.EnviarAsync(Arg.Any<EnviarEmail>(), Arg.Any<Func<Task>>(), Arg.Any<Func<Task>>(), Arg.Any<CancellationToken>())
             .Returns<Task>(_ => throw new SmtpCommandException(SmtpErrorCode.RecipientNotAccepted, SmtpStatusCode.MailboxUnavailable, "550"));
 
         Func<Task> envio = () => Handle(NovaMensagem(), new Envelope(), CancellationToken.None);
@@ -175,7 +175,7 @@ public sealed class EntregaDeEmailTests : IDisposable
     [Fact(DisplayName = "Prazo vencido no relay é classificado como falha transitória, não como recusa permanente")]
     public async Task Handle_PrazoVencido_ClassificadoComoTransitorio()
     {
-        _transporte.EnviarAsync(Arg.Any<EnviarEmail>(), Arg.Any<Action>(), Arg.Any<Func<Task>>(), Arg.Any<CancellationToken>()).Returns<Task>(_ => throw new TimeoutException());
+        _transporte.EnviarAsync(Arg.Any<EnviarEmail>(), Arg.Any<Func<Task>>(), Arg.Any<Func<Task>>(), Arg.Any<CancellationToken>()).Returns<Task>(_ => throw new TimeoutException());
 
         Func<Task> envio = () => Handle(NovaMensagem(), new Envelope { Attempts = 1 }, CancellationToken.None);
 

@@ -5,6 +5,7 @@ using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Migrations;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
+using Unifesspa.UniPlus.Kernel.Domain.Enums;
 using Unifesspa.UniPlus.Monolito.Persistencia;
 
 #nullable disable
@@ -12,7 +13,7 @@ using Unifesspa.UniPlus.Monolito.Persistencia;
 namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
 {
     [DbContext(typeof(MonolitoDbContext))]
-    [Migration("20261214224238_AdicionaPedidosDeEmail")]
+    [Migration("20261214233804_AdicionaPedidosDeEmail")]
     partial class AdicionaPedidosDeEmail
     {
         /// <inheritdoc />
@@ -103,6 +104,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         {
                             t.HasCheckConstraint("ck_aceites_do_termo_origem", "(pedido_id IS NULL) = (cardinality(concessoes_cobertas) > 0)");
                         });
+
+                    b.HasAnnotation("UniPlus:ClassificacaoPadrao", ClassificacaoDeProtecao.Pessoal);
                 });
 
             modelBuilder.Entity("Unifesspa.UniPlus.Autorizacao.Domain.Entities.AnexoDoPedido", b =>
@@ -172,6 +175,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         .HasDatabaseName("ix_anexos_do_pedido_pedido");
 
                     b.ToTable("anexos_do_pedido", "autorizacao");
+
+                    b.HasAnnotation("UniPlus:ClassificacaoPadrao", ClassificacaoDeProtecao.Interno);
                 });
 
             modelBuilder.Entity("Unifesspa.UniPlus.Autorizacao.Domain.Entities.AvisoDaReclassificacao", b =>
@@ -203,6 +208,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         .HasDatabaseName("ux_avisos_da_reclassificacao_dado");
 
                     b.ToTable("avisos_da_reclassificacao", "autorizacao");
+
+                    b.HasAnnotation("UniPlus:ClassificacaoPadrao", ClassificacaoDeProtecao.Interno);
                 });
 
             modelBuilder.Entity("Unifesspa.UniPlus.Autorizacao.Domain.Entities.BaseDaPermissaoNaConcessao", b =>
@@ -270,6 +277,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
 
                             t.HasCheckConstraint("ck_bases_da_permissao_concedida_saida", "(origem = 'SAIDA') = (classificacao IS NULL AND de_unidade IS NULL)");
                         });
+
+                    b.HasAnnotation("UniPlus:ClassificacaoPadrao", ClassificacaoDeProtecao.Interno);
                 });
 
             modelBuilder.Entity("Unifesspa.UniPlus.Autorizacao.Domain.Entities.Concessao", b =>
@@ -438,6 +447,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
 
                             t.HasCheckConstraint("ck_concessoes_validade_posterior", "valida_ate IS NULL OR valida_ate > concedida_em");
                         });
+
+                    b.HasAnnotation("UniPlus:ClassificacaoPadrao", ClassificacaoDeProtecao.Pessoal);
                 });
 
             modelBuilder.Entity("Unifesspa.UniPlus.Autorizacao.Domain.Entities.DecisaoDaMigracao", b =>
@@ -577,6 +588,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
 
                             t.HasCheckConstraint("ck_decisoes_da_migracao_ramo", "(ator = 'HUMANO' AND etapa IN ('GESTAO_DE_ACESSOS', 'PROTECAO_DE_DADOS') AND decisao IN ('MIGRAR', 'RECUSAR') AND decisor_emissor IS NOT NULL AND decisor_conta_id IS NOT NULL AND decisor_tem_concessao IS NOT NULL AND envio_de_origem_id IS NOT NULL AND (envio_etapa IS NULL OR envio_etapa = etapa) AND (etapa <> 'PROTECAO_DE_DADOS' OR envio_id IS NOT NULL) AND (etapa <> 'GESTAO_DE_ACESSOS' OR envio_id IS NULL OR envio_id = envio_de_origem_id)) OR (ator = 'SISTEMA' AND decisor_emissor IS NULL AND decisor_conta_id IS NULL AND decisor_nome IS NULL AND decisor_tem_concessao IS NULL AND envio_id IS NULL AND ((etapa = 'GESTAO_DE_ACESSOS' AND decisao = 'RETER' AND envio_de_origem_id IS NOT NULL) OR (etapa = 'SISTEMA' AND decisao IN ('NAO_MIGRADA', 'FORA_DA_LISTA'))))");
                         });
+
+                    b.HasAnnotation("UniPlus:ClassificacaoPadrao", ClassificacaoDeProtecao.Pessoal);
                 });
 
             modelBuilder.Entity("Unifesspa.UniPlus.Autorizacao.Domain.Entities.DecisaoDaRetomada", b =>
@@ -650,6 +663,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         {
                             t.HasCheckConstraint("ck_decisoes_da_retomada_etapa", "etapa IN ('GESTAO_DE_ACESSOS', 'PROTECAO_DE_DADOS')");
                         });
+
+                    b.HasAnnotation("UniPlus:ClassificacaoPadrao", ClassificacaoDeProtecao.Pessoal);
                 });
 
             modelBuilder.Entity("Unifesspa.UniPlus.Autorizacao.Domain.Entities.DecisaoDaVersao", b =>
@@ -739,6 +754,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
 
                             t.HasCheckConstraint("ck_decisoes_da_versao_resultado", "resultado IN ('APROVADO', 'RECUSADO')");
                         });
+
+                    b.HasAnnotation("UniPlus:ClassificacaoPadrao", ClassificacaoDeProtecao.Pessoal);
                 });
 
             modelBuilder.Entity("Unifesspa.UniPlus.Autorizacao.Domain.Entities.DecisaoDoPedido", b =>
@@ -828,6 +845,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         {
                             t.HasCheckConstraint("ck_decisoes_do_pedido_motivo_na_recusa", "resultado <> 'RECUSADO' OR motivo IS NOT NULL");
                         });
+
+                    b.HasAnnotation("UniPlus:ClassificacaoPadrao", ClassificacaoDeProtecao.Pessoal);
                 });
 
             modelBuilder.Entity("Unifesspa.UniPlus.Autorizacao.Domain.Entities.DesativacaoDoPerfil", b =>
@@ -921,6 +940,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         {
                             t.HasCheckConstraint("ck_desativacoes_do_perfil_reativacao", "(reativada_em IS NULL AND reativada_por_emissor IS NULL AND reativada_por_conta_id IS NULL AND reativada_por_nome IS NULL AND motivo_da_reativacao IS NULL) OR (reativada_em IS NOT NULL AND reativada_por_emissor IS NOT NULL AND reativada_por_conta_id IS NOT NULL AND motivo_da_reativacao IS NOT NULL)");
                         });
+
+                    b.HasAnnotation("UniPlus:ClassificacaoPadrao", ClassificacaoDeProtecao.Pessoal);
                 });
 
             modelBuilder.Entity("Unifesspa.UniPlus.Autorizacao.Domain.Entities.DivergenciaDaGovernanca", b =>
@@ -977,6 +998,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
 
                             t.HasCheckConstraint("ck_divergencias_da_governanca_valores", "(tipo IN ('COMPOSICAO_FALTANTE', 'COMPOSICAO_EXCEDENTE') AND classificacao_anterior IS NULL AND classificacao_nova IS NULL AND de_unidade_anterior IS NULL AND de_unidade_novo IS NULL) OR (tipo = 'CLASSIFICACAO' AND classificacao_anterior IS NOT NULL AND classificacao_nova IS NOT NULL AND classificacao_anterior <> classificacao_nova AND de_unidade_anterior IS NULL AND de_unidade_novo IS NULL) OR (tipo = 'ESCOPO' AND de_unidade_anterior IS NOT NULL AND de_unidade_novo IS NOT NULL AND de_unidade_anterior <> de_unidade_novo AND classificacao_anterior IS NULL AND classificacao_nova IS NULL)");
                         });
+
+                    b.HasAnnotation("UniPlus:ClassificacaoPadrao", ClassificacaoDeProtecao.Interno);
                 });
 
             modelBuilder.Entity("Unifesspa.UniPlus.Autorizacao.Domain.Entities.DocumentoDaVersao", b =>
@@ -1055,6 +1078,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         .HasDatabaseName("ix_documentos_da_versao_perfil_id_versao_id");
 
                     b.ToTable("documentos_da_versao", "autorizacao");
+
+                    b.HasAnnotation("UniPlus:ClassificacaoPadrao", ClassificacaoDeProtecao.Interno);
                 });
 
             modelBuilder.Entity("Unifesspa.UniPlus.Autorizacao.Domain.Entities.EnvioDeDecisoesDaRevisao", b =>
@@ -1129,6 +1154,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         {
                             t.HasCheckConstraint("ck_envios_de_decisoes_etapa", "etapa IN ('GESTAO_DE_ACESSOS', 'PROTECAO_DE_DADOS')");
                         });
+
+                    b.HasAnnotation("UniPlus:ClassificacaoPadrao", ClassificacaoDeProtecao.Pessoal);
                 });
 
             modelBuilder.Entity("Unifesspa.UniPlus.Autorizacao.Domain.Entities.EventoDaContencao", b =>
@@ -1261,6 +1288,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
 
                             t.HasCheckConstraint("ck_eventos_de_bloqueio_do_perfil_tipo", "tipo IN ('SUSPENSAO', 'RETOMADA', 'DESATIVACAO', 'REATIVACAO')");
                         });
+
+                    b.HasAnnotation("UniPlus:ClassificacaoPadrao", ClassificacaoDeProtecao.Pessoal);
                 });
 
             modelBuilder.Entity("Unifesspa.UniPlus.Autorizacao.Domain.Entities.ImplantacaoDasPermissoes", b =>
@@ -1296,6 +1325,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         {
                             t.HasCheckConstraint("ck_implantacoes_das_permissoes_impressao", "impressao ~ '^[0-9a-f]{64}$'");
                         });
+
+                    b.HasAnnotation("UniPlus:ClassificacaoPadrao", ClassificacaoDeProtecao.Interno);
                 });
 
             modelBuilder.Entity("Unifesspa.UniPlus.Autorizacao.Domain.Entities.Instalacao", b =>
@@ -1319,7 +1350,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
 
                     b.Property<byte[]>("CodigoResumo")
                         .HasColumnType("bytea")
-                        .HasColumnName("codigo_resumo");
+                        .HasColumnName("codigo_resumo")
+                        .HasAnnotation("UniPlus:Classificacao", ClassificacaoDeProtecao.Sensivel);
 
                     b.Property<DateTimeOffset?>("ConfirmadaEm")
                         .HasColumnType("timestamp with time zone")
@@ -1352,18 +1384,21 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         .IsRequired()
                         .HasMaxLength(255)
                         .HasColumnType("character varying(255)")
-                        .HasColumnName("executor_conta_id");
+                        .HasColumnName("executor_conta_id")
+                        .HasAnnotation("UniPlus:Classificacao", ClassificacaoDeProtecao.Pessoal);
 
                     b.Property<string>("ExecutorEmissor")
                         .IsRequired()
                         .HasMaxLength(255)
                         .HasColumnType("character varying(255)")
-                        .HasColumnName("executor_emissor");
+                        .HasColumnName("executor_emissor")
+                        .HasAnnotation("UniPlus:Classificacao", ClassificacaoDeProtecao.Pessoal);
 
                     b.Property<string>("ExecutorNome")
                         .HasMaxLength(255)
                         .HasColumnType("character varying(255)")
-                        .HasColumnName("executor_nome");
+                        .HasColumnName("executor_nome")
+                        .HasAnnotation("UniPlus:Classificacao", ClassificacaoDeProtecao.Pessoal);
 
                     b.Property<DateTimeOffset>("IniciadaEm")
                         .HasColumnType("timestamp with time zone")
@@ -1416,6 +1451,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
 
                             t.HasCheckConstraint("ck_instalacoes_tentativas", "tentativas >= 0 AND tentativas <= 5");
                         });
+
+                    b.HasAnnotation("UniPlus:ClassificacaoPadrao", ClassificacaoDeProtecao.Interno);
                 });
 
             modelBuilder.Entity("Unifesspa.UniPlus.Autorizacao.Domain.Entities.ItemDaRevisao", b =>
@@ -1494,6 +1531,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         {
                             t.HasCheckConstraint("ck_itens_da_revisao_decisao_completa", "(resultado IS NULL AND decidido_como IS NULL AND decidido_por_emissor IS NULL AND decidido_por_conta_id IS NULL AND decidido_em IS NULL) OR (resultado IS NOT NULL AND decidido_como IS NOT NULL AND decidido_por_emissor IS NOT NULL AND decidido_por_conta_id IS NOT NULL AND decidido_em IS NOT NULL)");
                         });
+
+                    b.HasAnnotation("UniPlus:ClassificacaoPadrao", ClassificacaoDeProtecao.Pessoal);
                 });
 
             modelBuilder.Entity("Unifesspa.UniPlus.Autorizacao.Domain.Entities.LeituraDoAnexoDoPedido", b =>
@@ -1541,6 +1580,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         .HasDatabaseName("ix_leituras_do_anexo_do_pedido_pedido");
 
                     b.ToTable("leituras_do_anexo_do_pedido", "autorizacao");
+
+                    b.HasAnnotation("UniPlus:ClassificacaoPadrao", ClassificacaoDeProtecao.Pessoal);
                 });
 
             modelBuilder.Entity("Unifesspa.UniPlus.Autorizacao.Domain.Entities.LeituraDoDocumentoDaVersao", b =>
@@ -1581,6 +1622,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         .HasDatabaseName("ix_acessos_ao_documento_da_versao_documento");
 
                     b.ToTable("acessos_ao_documento_da_versao", "autorizacao");
+
+                    b.HasAnnotation("UniPlus:ClassificacaoPadrao", ClassificacaoDeProtecao.Pessoal);
                 });
 
             modelBuilder.Entity("Unifesspa.UniPlus.Autorizacao.Domain.Entities.LiberacaoDaReclassificacao", b =>
@@ -1673,6 +1716,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
 
                             t.HasCheckConstraint("ck_liberacoes_da_reclassificacao_motivo", "(resultado = 'MANTIDA') = (motivo IS NOT NULL) AND resultado IN ('LIBERADA', 'MANTIDA')");
                         });
+
+                    b.HasAnnotation("UniPlus:ClassificacaoPadrao", ClassificacaoDeProtecao.Pessoal);
                 });
 
             modelBuilder.Entity("Unifesspa.UniPlus.Autorizacao.Domain.Entities.MigracaoDaConcessao", b =>
@@ -1742,6 +1787,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         {
                             t.HasCheckConstraint("ck_migracoes_da_concessao_situacao", "situacao IN ('RETIDA', 'AGUARDANDO_PROTECAO_DE_DADOS', 'MIGRADA', 'RECUSADA', 'NAO_MIGRADA', 'FORA_DA_LISTA')");
                         });
+
+                    b.HasAnnotation("UniPlus:ClassificacaoPadrao", ClassificacaoDeProtecao.Pessoal);
                 });
 
             modelBuilder.Entity("Unifesspa.UniPlus.Autorizacao.Domain.Entities.PedidoDeConcessao", b =>
@@ -1818,6 +1865,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
 
                             t.HasCheckConstraint("ck_pedidos_de_concessao_termo_completo", "(termo_versao_id IS NULL) = (termo_numero IS NULL) AND (termo_versao_id IS NULL) = (termo_resumo IS NULL)");
                         });
+
+                    b.HasAnnotation("UniPlus:ClassificacaoPadrao", ClassificacaoDeProtecao.Pessoal);
                 });
 
             modelBuilder.Entity("Unifesspa.UniPlus.Autorizacao.Domain.Entities.Perfil", b =>
@@ -1886,6 +1935,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
 
                     b.ToTable("perfis", "autorizacao");
 
+                    b.HasAnnotation("UniPlus:ClassificacaoPadrao", ClassificacaoDeProtecao.Interno);
+
                     b.HasData(
                         new
                         {
@@ -1946,6 +1997,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         .HasName("pk_permissoes_implantadas");
 
                     b.ToTable("permissoes_implantadas", "autorizacao");
+
+                    b.HasAnnotation("UniPlus:ClassificacaoPadrao", ClassificacaoDeProtecao.Interno);
                 });
 
             modelBuilder.Entity("Unifesspa.UniPlus.Autorizacao.Domain.Entities.Providencia", b =>
@@ -2069,6 +2122,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
 
                             t.HasCheckConstraint("ck_providencias_tipo", "tipo IN ('RETIRADA', 'REVISAO')");
                         });
+
+                    b.HasAnnotation("UniPlus:ClassificacaoPadrao", ClassificacaoDeProtecao.Pessoal);
                 });
 
             modelBuilder.Entity("Unifesspa.UniPlus.Autorizacao.Domain.Entities.RecalculoDaAprovacao", b =>
@@ -2104,6 +2159,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         .HasDatabaseName("ix_recalculos_da_aprovacao_versao_id");
 
                     b.ToTable("recalculos_da_aprovacao", "autorizacao");
+
+                    b.HasAnnotation("UniPlus:ClassificacaoPadrao", ClassificacaoDeProtecao.Interno);
                 });
 
             modelBuilder.Entity("Unifesspa.UniPlus.Autorizacao.Domain.Entities.ReclassificacaoDaPermissao", b =>
@@ -2175,6 +2232,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         {
                             t.HasCheckConstraint("ck_reclassificacoes_da_permissao_mudanca", "classificacao_anterior <> classificacao_nova OR de_unidade_anterior <> de_unidade_novo");
                         });
+
+                    b.HasAnnotation("UniPlus:ClassificacaoPadrao", ClassificacaoDeProtecao.Interno);
                 });
 
             modelBuilder.Entity("Unifesspa.UniPlus.Autorizacao.Domain.Entities.RevisaoDasConcessoesDoPerfil", b =>
@@ -2300,6 +2359,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
 
                             t.HasCheckConstraint("ck_revisoes_das_concessoes_termino", "termina_em = aberta_em + interval '72 hours'");
                         });
+
+                    b.HasAnnotation("UniPlus:ClassificacaoPadrao", ClassificacaoDeProtecao.Pessoal);
                 });
 
             modelBuilder.Entity("Unifesspa.UniPlus.Autorizacao.Domain.Entities.RevisaoDeAcessos", b =>
@@ -2350,6 +2411,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         .HasName("pk_revisoes_de_acessos");
 
                     b.ToTable("revisoes_de_acessos", "autorizacao");
+
+                    b.HasAnnotation("UniPlus:ClassificacaoPadrao", ClassificacaoDeProtecao.Pessoal);
                 });
 
             modelBuilder.Entity("Unifesspa.UniPlus.Autorizacao.Domain.Entities.SuspensaoDoPerfil", b =>
@@ -2437,6 +2500,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         {
                             t.HasCheckConstraint("ck_suspensoes_do_perfil_papel", "papel_de_quem_suspendeu IN ('GESTAO_DE_ACESSOS', 'PROTECAO_DE_DADOS')");
                         });
+
+                    b.HasAnnotation("UniPlus:ClassificacaoPadrao", ClassificacaoDeProtecao.Pessoal);
                 });
 
             modelBuilder.Entity("Unifesspa.UniPlus.Autorizacao.Domain.Entities.TentativaDeInstalacao", b =>
@@ -2480,6 +2545,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         .HasDatabaseName("ix_tentativas_de_instalacao_instalacao");
 
                     b.ToTable("tentativas_de_instalacao", "autorizacao");
+
+                    b.HasAnnotation("UniPlus:ClassificacaoPadrao", ClassificacaoDeProtecao.Pessoal);
                 });
 
             modelBuilder.Entity("Unifesspa.UniPlus.Autorizacao.Domain.Entities.TermoDeConfidencialidade", b =>
@@ -2530,6 +2597,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                             t.HasCheckConstraint("ck_termos_de_responsabilidade_vigente", "(versao_vigente_id IS NULL) = (ultimo_numero = 0)");
                         });
 
+                    b.HasAnnotation("UniPlus:ClassificacaoPadrao", ClassificacaoDeProtecao.Interno);
+
                     b.HasData(
                         new
                         {
@@ -2576,6 +2645,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         .HasDatabaseName("ix_trocas_de_versao_do_pedido_pedido");
 
                     b.ToTable("trocas_de_versao_do_pedido", "autorizacao");
+
+                    b.HasAnnotation("UniPlus:ClassificacaoPadrao", ClassificacaoDeProtecao.Interno);
                 });
 
             modelBuilder.Entity("Unifesspa.UniPlus.Autorizacao.Domain.Entities.VersaoDoPerfil", b =>
@@ -2638,7 +2709,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                     b.Property<string>("CriadaPorEmail")
                         .HasMaxLength(254)
                         .HasColumnType("character varying(254)")
-                        .HasColumnName("criada_por_email");
+                        .HasColumnName("criada_por_email")
+                        .HasAnnotation("UniPlus:Classificacao", ClassificacaoDeProtecao.Pessoal);
 
                     b.Property<string>("CriadaPorEmissor")
                         .IsRequired()
@@ -2767,6 +2839,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
 
                             t.HasCheckConstraint("ck_versoes_do_perfil_origem", "(origem = 'REMOCAO' AND motivo_da_remocao IS NOT NULL AND versao_do_documento IS NOT NULL AND expira_em IS NULL) OR (origem = 'PROPOSTA' AND expira_em IS NOT NULL AND motivo_da_remocao IS NULL AND versao_do_documento IS NULL)");
                         });
+
+                    b.HasAnnotation("UniPlus:ClassificacaoPadrao", ClassificacaoDeProtecao.Interno);
                 });
 
             modelBuilder.Entity("Unifesspa.UniPlus.Autorizacao.Domain.Entities.VersaoDoTermoDeConfidencialidade", b =>
@@ -2785,18 +2859,21 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         .IsRequired()
                         .HasMaxLength(255)
                         .HasColumnType("character varying(255)")
-                        .HasColumnName("autor_conta_id");
+                        .HasColumnName("autor_conta_id")
+                        .HasAnnotation("UniPlus:Classificacao", ClassificacaoDeProtecao.Pessoal);
 
                     b.Property<string>("AutorEmissor")
                         .IsRequired()
                         .HasMaxLength(255)
                         .HasColumnType("character varying(255)")
-                        .HasColumnName("autor_emissor");
+                        .HasColumnName("autor_emissor")
+                        .HasAnnotation("UniPlus:Classificacao", ClassificacaoDeProtecao.Pessoal);
 
                     b.Property<string>("AutorNome")
                         .HasMaxLength(255)
                         .HasColumnType("character varying(255)")
-                        .HasColumnName("autor_nome");
+                        .HasColumnName("autor_nome")
+                        .HasAnnotation("UniPlus:Classificacao", ClassificacaoDeProtecao.Pessoal);
 
                     b.Property<bool>("ExigeNovoAceite")
                         .HasColumnType("boolean")
@@ -2849,6 +2926,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
 
                             t.HasCheckConstraint("ck_versoes_do_termo_texto", "char_length(texto) BETWEEN 200 AND 20000");
                         });
+
+                    b.HasAnnotation("UniPlus:ClassificacaoPadrao", ClassificacaoDeProtecao.Interno);
                 });
 
             modelBuilder.Entity("Unifesspa.UniPlus.Autorizacao.Domain.Entities.VigenciaDoPerfil", b =>
@@ -2902,6 +2981,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         .HasDatabaseName("ix_vigencias_do_perfil_perfil_id_versao_id");
 
                     b.ToTable("vigencias_do_perfil", "autorizacao");
+
+                    b.HasAnnotation("UniPlus:ClassificacaoPadrao", ClassificacaoDeProtecao.Interno);
                 });
 
             modelBuilder.Entity("Unifesspa.UniPlus.Autorizacao.Infrastructure.Persistence.AvisoEmitido", b =>
@@ -2931,6 +3012,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         .HasDatabaseName("ix_avisos_emitidos_tipo_dado");
 
                     b.ToTable("avisos_emitidos", "autorizacao");
+
+                    b.HasAnnotation("UniPlus:ClassificacaoPadrao", ClassificacaoDeProtecao.Pessoal);
                 });
 
             modelBuilder.Entity("Unifesspa.UniPlus.Configuracao.Domain.Entities.AtoDaProtecaoDoCatalogo", b =>
@@ -2949,18 +3032,21 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         .IsRequired()
                         .HasMaxLength(255)
                         .HasColumnType("character varying(255)")
-                        .HasColumnName("ator_conta_id");
+                        .HasColumnName("ator_conta_id")
+                        .HasAnnotation("UniPlus:Classificacao", ClassificacaoDeProtecao.Pessoal);
 
                     b.Property<string>("AtorEmissor")
                         .IsRequired()
                         .HasMaxLength(255)
                         .HasColumnType("character varying(255)")
-                        .HasColumnName("ator_emissor");
+                        .HasColumnName("ator_emissor")
+                        .HasAnnotation("UniPlus:Classificacao", ClassificacaoDeProtecao.Pessoal);
 
                     b.Property<string>("AtorNome")
                         .HasMaxLength(255)
                         .HasColumnType("character varying(255)")
-                        .HasColumnName("ator_nome");
+                        .HasColumnName("ator_nome")
+                        .HasAnnotation("UniPlus:Classificacao", ClassificacaoDeProtecao.Pessoal);
 
                     b.Property<string>("Cadastro")
                         .IsRequired()
@@ -3066,6 +3152,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
 
                             t.HasCheckConstraint("ck_atos_da_protecao_do_catalogo_justificativa_se_desfavoravel", "ato NOT IN ('APROVACAO', 'AJUSTE_RECOMENDADO') OR NOT diante_de_manifestacao_desfavoravel OR justificativa IS NOT NULL");
                         });
+
+                    b.HasAnnotation("UniPlus:ClassificacaoPadrao", ClassificacaoDeProtecao.Interno);
                 });
 
             modelBuilder.Entity("Unifesspa.UniPlus.Configuracao.Domain.Entities.BaseLegalDoFada", b =>
@@ -3158,6 +3246,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
 
                             t.HasCheckConstraint("ck_bases_legais_do_fada_tipo_instrumento", "tipo_instrumento IN ('LEI', 'DECRETO', 'PORTARIA', 'RESOLUCAO', 'INSTRUCAO_NORMATIVA', 'PARECER', 'EDITAL')");
                         });
+
+                    b.HasAnnotation("UniPlus:ClassificacaoPadrao", ClassificacaoDeProtecao.Interno);
                 });
 
             modelBuilder.Entity("Unifesspa.UniPlus.Configuracao.Domain.Entities.CalendarioDiasUteis", b =>
@@ -3229,6 +3319,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         .HasFilter("is_deleted = false");
 
                     b.ToTable("calendarios_de_dias_uteis", "configuracao");
+
+                    b.HasAnnotation("UniPlus:ClassificacaoPadrao", ClassificacaoDeProtecao.Interno);
                 });
 
             modelBuilder.Entity("Unifesspa.UniPlus.Configuracao.Domain.Entities.Campus", b =>
@@ -3338,6 +3430,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
 
                             t.HasCheckConstraint("ck_campus_endereco_completo", "(endereco_cep IS NULL AND endereco_cidade_codigo_ibge IS NULL AND endereco_cidade_nome IS NULL AND endereco_cidade_uf IS NULL AND endereco_nivel_resolucao IS NULL AND endereco_origem IS NULL AND endereco_logradouro IS NULL AND endereco_numero IS NULL AND endereco_complemento IS NULL AND endereco_bairro IS NULL AND endereco_distrito IS NULL AND endereco_latitude IS NULL AND endereco_longitude IS NULL) OR (endereco_cep IS NOT NULL AND endereco_cidade_codigo_ibge IS NOT NULL AND endereco_cidade_nome IS NOT NULL AND endereco_cidade_uf IS NOT NULL AND endereco_nivel_resolucao IS NOT NULL AND endereco_origem IS NOT NULL)");
                         });
+
+                    b.HasAnnotation("UniPlus:ClassificacaoPadrao", ClassificacaoDeProtecao.Interno);
                 });
 
             modelBuilder.Entity("Unifesspa.UniPlus.Configuracao.Domain.Entities.CategoriaDocumento", b =>
@@ -3422,6 +3516,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
 
                             t.HasCheckConstraint("ck_categorias_de_documento_ordem_nao_negativa", "ordem >= 0");
                         });
+
+                    b.HasAnnotation("UniPlus:ClassificacaoPadrao", ClassificacaoDeProtecao.Interno);
 
                     b.HasData(
                         new
@@ -3589,6 +3685,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         {
                             t.HasCheckConstraint("ck_condicoes_de_atendimento_codigo_formato", "codigo ~ '^[A-Z][A-Z0-9]*(_[A-Z0-9]+)*$'");
                         });
+
+                    b.HasAnnotation("UniPlus:ClassificacaoPadrao", ClassificacaoDeProtecao.Interno);
                 });
 
             modelBuilder.Entity("Unifesspa.UniPlus.Configuracao.Domain.Entities.Curso", b =>
@@ -3698,6 +3796,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
 
                             t.HasCheckConstraint("ck_cursos_grupo_area_enem", "grupo_area_enem IS NULL OR grupo_area_enem IN ('TECNOLOGICA', 'HUMANISTICA_I', 'HUMANISTICA_II', 'SAUDE_E_BIOLOGICAS')");
                         });
+
+                    b.HasAnnotation("UniPlus:ClassificacaoPadrao", ClassificacaoDeProtecao.Interno);
                 });
 
             modelBuilder.Entity("Unifesspa.UniPlus.Configuracao.Domain.Entities.DadoCandidato", b =>
@@ -3903,6 +4003,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
 
                             t.HasCheckConstraint("ck_dados_do_candidato_tipo", "tipo IN ('SIM_OU_NAO', 'OPCAO', 'NUMERICO', 'TEXTO', 'DATA', 'ENDERECO')");
                         });
+
+                    b.HasAnnotation("UniPlus:ClassificacaoPadrao", ClassificacaoDeProtecao.Interno);
 
                     b.HasData(
                         new
@@ -5684,6 +5786,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                             t.HasCheckConstraint("ck_opcoes_dos_dados_codigo_formato", "codigo ~ '^[A-Z][A-Z0-9]*(_[A-Z0-9]+)*$'");
                         });
 
+                    b.HasAnnotation("UniPlus:ClassificacaoPadrao", ClassificacaoDeProtecao.Interno);
+
                     b.HasData(
                         new
                         {
@@ -7347,6 +7451,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
 
                             t.HasCheckConstraint("ck_dias_nao_uteis_uf_coerente", "(abrangencia = 'ESTADUAL') = (uf IS NOT NULL)");
                         });
+
+                    b.HasAnnotation("UniPlus:ClassificacaoPadrao", ClassificacaoDeProtecao.Interno);
                 });
 
             modelBuilder.Entity("Unifesspa.UniPlus.Configuracao.Domain.Entities.LocalOferta", b =>
@@ -7455,6 +7561,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
 
                             t.HasCheckConstraint("ck_locais_de_oferta_tipo", "tipo IN ('CAMPUS_SEDE', 'CAMPUS_FORA_DE_SEDE', 'CURSO_FORA_DE_SEDE', 'POLO_DE_EDUCACAO_A_DISTANCIA', 'CONVENIO_DE_INTERIORIZACAO', 'OUTRO')");
                         });
+
+                    b.HasAnnotation("UniPlus:ClassificacaoPadrao", ClassificacaoDeProtecao.Interno);
                 });
 
             modelBuilder.Entity("Unifesspa.UniPlus.Configuracao.Domain.Entities.ManifestacaoDaProtecaoDoCatalogo", b =>
@@ -7497,18 +7605,21 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         .IsRequired()
                         .HasMaxLength(255)
                         .HasColumnType("character varying(255)")
-                        .HasColumnName("autor_conta_id");
+                        .HasColumnName("autor_conta_id")
+                        .HasAnnotation("UniPlus:Classificacao", ClassificacaoDeProtecao.Pessoal);
 
                     b.Property<string>("_autorEmissor")
                         .IsRequired()
                         .HasMaxLength(255)
                         .HasColumnType("character varying(255)")
-                        .HasColumnName("autor_emissor");
+                        .HasColumnName("autor_emissor")
+                        .HasAnnotation("UniPlus:Classificacao", ClassificacaoDeProtecao.Pessoal);
 
                     b.Property<string>("_autorNome")
                         .HasMaxLength(255)
                         .HasColumnType("character varying(255)")
-                        .HasColumnName("autor_nome");
+                        .HasColumnName("autor_nome")
+                        .HasAnnotation("UniPlus:Classificacao", ClassificacaoDeProtecao.Pessoal);
 
                     b.Property<string>("_cadastro")
                         .IsRequired()
@@ -7551,6 +7662,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
 
                             t.HasCheckConstraint("ck_manifestacoes_da_protecao_texto_no_desfavoravel", "parecer = 'RECOMENDA_APROVACAO' OR texto IS NOT NULL");
                         });
+
+                    b.HasAnnotation("UniPlus:ClassificacaoPadrao", ClassificacaoDeProtecao.Interno);
                 });
 
             modelBuilder.Entity("Unifesspa.UniPlus.Configuracao.Domain.Entities.Modalidade", b =>
@@ -7697,6 +7810,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
 
                             t.HasCheckConstraint("ck_modalidades_retirada_de_outra_modalidade_origem", "(composicao_vagas = 'RETIRADA_DE_OUTRA_MODALIDADE') = (composicao_origem IS NOT NULL)");
                         });
+
+                    b.HasAnnotation("UniPlus:ClassificacaoPadrao", ClassificacaoDeProtecao.Interno);
 
                     b.HasData(
                         new
@@ -7970,6 +8085,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
 
                             t.HasCheckConstraint("ck_modelos_formulario_tipo_processo_codigo_formato", "tipo_processo_codigo IS NULL OR tipo_processo_codigo ~ '^[A-Z][A-Z0-9]*(_[A-Z0-9]+)*$'");
                         });
+
+                    b.HasAnnotation("UniPlus:ClassificacaoPadrao", ClassificacaoDeProtecao.Interno);
                 });
 
             modelBuilder.Entity("Unifesspa.UniPlus.Configuracao.Domain.Entities.OfertaCurso", b =>
@@ -8124,6 +8241,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
 
                             t.HasCheckConstraint("ck_ofertas_de_curso_vagas_anuais_autorizadas", "vagas_anuais_autorizadas IS NULL OR vagas_anuais_autorizadas >= 0");
                         });
+
+                    b.HasAnnotation("UniPlus:ClassificacaoPadrao", ClassificacaoDeProtecao.Interno);
                 });
 
             modelBuilder.Entity("Unifesspa.UniPlus.Configuracao.Domain.Entities.PesoAreaEnem", b =>
@@ -8208,6 +8327,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         {
                             t.HasCheckConstraint("ck_pesos_por_area_do_enem_grupo_curso", "grupo_curso IN ('TECNOLOGICA', 'HUMANISTICA_I', 'HUMANISTICA_II', 'SAUDE_E_BIOLOGICAS')");
                         });
+
+                    b.HasAnnotation("UniPlus:ClassificacaoPadrao", ClassificacaoDeProtecao.Interno);
                 });
 
             modelBuilder.Entity("Unifesspa.UniPlus.Configuracao.Domain.Entities.PrecedenciaFase", b =>
@@ -8292,6 +8413,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
 
                             t.HasCheckConstraint("ck_precedencias_entre_fases_sucessora_formato", "sucessora_codigo ~ '^[A-Z][A-Z0-9]*(_[A-Z0-9]+)*$'");
                         });
+
+                    b.HasAnnotation("UniPlus:ClassificacaoPadrao", ClassificacaoDeProtecao.Interno);
 
                     b.HasData(
                         new
@@ -8410,6 +8533,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         {
                             t.HasCheckConstraint("ck_recursos_de_acessibilidade_codigo_formato", "codigo ~ '^[A-Z][A-Z0-9]*(_[A-Z0-9]+)*$'");
                         });
+
+                    b.HasAnnotation("UniPlus:ClassificacaoPadrao", ClassificacaoDeProtecao.Interno);
                 });
 
             modelBuilder.Entity("Unifesspa.UniPlus.Configuracao.Domain.Entities.ReferenciaReservaDemografica", b =>
@@ -8499,6 +8624,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
 
                             t.HasCheckConstraint("ck_referencias_demograficas_quilombola_percentual", "quilombola_percentual >= 0 AND quilombola_percentual <= 100");
                         });
+
+                    b.HasAnnotation("UniPlus:ClassificacaoPadrao", ClassificacaoDeProtecao.Interno);
                 });
 
             modelBuilder.Entity("Unifesspa.UniPlus.Configuracao.Domain.Entities.TermoConsentimento", b =>
@@ -8562,7 +8689,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                     b.Property<string>("RevisadoPor")
                         .HasMaxLength(255)
                         .HasColumnType("character varying(255)")
-                        .HasColumnName("revisado_por");
+                        .HasColumnName("revisado_por")
+                        .HasAnnotation("UniPlus:Classificacao", ClassificacaoDeProtecao.Pessoal);
 
                     b.Property<string>("TextoRascunho")
                         .HasMaxLength(20000)
@@ -8603,6 +8731,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         {
                             t.HasCheckConstraint("ck_termos_de_consentimento_codigo_formato", "codigo ~ '^[A-Z][A-Z0-9]*(_[A-Z0-9]+)*$'");
                         });
+
+                    b.HasAnnotation("UniPlus:ClassificacaoPadrao", ClassificacaoDeProtecao.Interno);
                 });
 
             modelBuilder.Entity("Unifesspa.UniPlus.Configuracao.Domain.Entities.TermoConsentimentoVersao", b =>
@@ -8636,7 +8766,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         .IsRequired()
                         .HasMaxLength(255)
                         .HasColumnType("character varying(255)")
-                        .HasColumnName("promovida_por");
+                        .HasColumnName("promovida_por")
+                        .HasAnnotation("UniPlus:Classificacao", ClassificacaoDeProtecao.Pessoal);
 
                     b.Property<Guid>("TermoConsentimentoId")
                         .HasColumnType("uuid")
@@ -8661,6 +8792,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         {
                             t.HasCheckConstraint("ck_versoes_do_termo_consentimento_numero", "numero >= 1");
                         });
+
+                    b.HasAnnotation("UniPlus:ClassificacaoPadrao", ClassificacaoDeProtecao.Interno);
                 });
 
             modelBuilder.Entity("Unifesspa.UniPlus.Configuracao.Domain.Entities.TipoBanca", b =>
@@ -8746,6 +8879,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
 
                             t.HasCheckConstraint("ck_tipos_de_banca_papel", "papel IN ('AVALIA_O_MERITO', 'JULGA_A_PRIMEIRA_INSTANCIA', 'IMPORTA_AS_NOTAS_DO_INEP', 'IMPORTA_CANDIDATOS', 'JULGA_A_SEGUNDA_INSTANCIA')");
                         });
+
+                    b.HasAnnotation("UniPlus:ClassificacaoPadrao", ClassificacaoDeProtecao.Interno);
                 });
 
             modelBuilder.Entity("Unifesspa.UniPlus.Configuracao.Domain.Entities.TipoConceito", b =>
@@ -8849,6 +8984,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
 
                             t.HasCheckConstraint("ck_tipos_conceito_parametros_da_forma", "(forma = 'NUMERICO' AND escala_minima IS NOT NULL AND escala_maxima IS NOT NULL AND casas_decimais IS NOT NULL AND escala_minima < escala_maxima AND casas_decimais BETWEEN 0 AND 4) OR (forma = 'POR_OPCOES' AND escala_minima IS NULL AND escala_maxima IS NULL AND casas_decimais IS NULL)");
                         });
+
+                    b.HasAnnotation("UniPlus:ClassificacaoPadrao", ClassificacaoDeProtecao.Interno);
                 });
 
             modelBuilder.Entity("Unifesspa.UniPlus.Configuracao.Domain.Entities.TipoDeficiencia", b =>
@@ -8934,6 +9071,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         {
                             t.HasCheckConstraint("ck_tipos_de_deficiencia_codigo_formato", "codigo ~ '^[A-Z][A-Z0-9]*(_[A-Z0-9]+)*$'");
                         });
+
+                    b.HasAnnotation("UniPlus:ClassificacaoPadrao", ClassificacaoDeProtecao.Interno);
                 });
 
             modelBuilder.Entity("Unifesspa.UniPlus.Configuracao.Domain.Entities.TipoDocumento", b =>
@@ -9071,6 +9210,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
 
                             t.HasCheckConstraint("ck_tipos_de_documento_tamanho_maximo_bytes_positivo", "tamanho_maximo_bytes > 0");
                         });
+
+                    b.HasAnnotation("UniPlus:ClassificacaoPadrao", ClassificacaoDeProtecao.Interno);
 
                     b.HasData(
                         new
@@ -10456,6 +10597,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
 
                             t.HasCheckConstraint("ck_tipos_etapa_nota_de_origem_no_enem_admite_pontuacao", "NOT nota_de_origem_no_enem OR admite_pontuacao");
                         });
+
+                    b.HasAnnotation("UniPlus:ClassificacaoPadrao", ClassificacaoDeProtecao.Interno);
                 });
 
             modelBuilder.Entity("Unifesspa.UniPlus.Configuracao.Domain.Entities.TipoFase", b =>
@@ -10577,6 +10720,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
 
                             t.HasCheckConstraint("ck_tipos_de_fase_solicitacao_isencao", "coleta_solicitacao_isencao = (codigo = 'SOLICITACAO_ISENCAO')");
                         });
+
+                    b.HasAnnotation("UniPlus:ClassificacaoPadrao", ClassificacaoDeProtecao.Interno);
 
                     b.HasData(
                         new
@@ -10796,6 +10941,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
 
                             t.HasCheckConstraint("ck_tipos_processo_codigo_reservado", "codigo <> 'TODOS_OS_TIPOS'");
                         });
+
+                    b.HasAnnotation("UniPlus:ClassificacaoPadrao", ClassificacaoDeProtecao.Interno);
                 });
 
             modelBuilder.Entity("Unifesspa.UniPlus.Configuracao.Domain.ModelosDeDocumento.ArquivoDoModeloDeDocumento", b =>
@@ -10920,6 +11067,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
 
                             t.HasCheckConstraint("ck_arquivos_modelo_documento_situacao", "situacao IN ('PENDENTE', 'CONFIRMADO', 'RETIRADO', 'EM_VERIFICACAO', 'RECUSADO', 'REENVIO_NECESSARIO')");
                         });
+
+                    b.HasAnnotation("UniPlus:ClassificacaoPadrao", ClassificacaoDeProtecao.Interno);
                 });
 
             modelBuilder.Entity("Unifesspa.UniPlus.Configuracao.Domain.ModelosDeDocumento.ModeloDeDocumento", b =>
@@ -10944,14 +11093,16 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         .HasMaxLength(1000)
                         .HasColumnType("character varying(1000)")
                         .HasColumnName("descricao")
-                        .HasComment("Descrição do modelo.");
+                        .HasComment("Descrição do modelo.")
+                        .HasAnnotation("UniPlus:Classificacao", ClassificacaoDeProtecao.Publico);
 
                     b.Property<string>("Nome")
                         .IsRequired()
                         .HasMaxLength(200)
                         .HasColumnType("character varying(200)")
                         .HasColumnName("nome")
-                        .HasComment("Nome do modelo.");
+                        .HasComment("Nome do modelo.")
+                        .HasAnnotation("UniPlus:Classificacao", ClassificacaoDeProtecao.Publico);
 
                     b.Property<string>("Situacao")
                         .IsRequired()
@@ -10995,6 +11146,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
 
                             t.HasCheckConstraint("ck_modelos_documento_situacao", "situacao IN ('ATIVO', 'INATIVO')");
                         });
+
+                    b.HasAnnotation("UniPlus:ClassificacaoPadrao", ClassificacaoDeProtecao.Interno);
                 });
 
             modelBuilder.Entity("Unifesspa.UniPlus.Discentes.Domain.Entities.SyncRun", b =>
@@ -11072,6 +11225,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
 
                             t.HasCheckConstraint("ck_sincronizacoes_com_o_sigaa_status", "status IN ('EM_ANDAMENTO', 'CONCLUIDA', 'PARCIAL', 'FALHOU')");
                         });
+
+                    b.HasAnnotation("UniPlus:ClassificacaoPadrao", ClassificacaoDeProtecao.Interno);
                 });
 
             modelBuilder.Entity("Unifesspa.UniPlus.Discentes.Infrastructure.Persistence.Records.VinculoDiscenteRecord", b =>
@@ -11091,7 +11246,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         .IsRequired()
                         .HasColumnType("bytea")
                         .HasColumnName("cpf_ciphertext")
-                        .HasComment("CPF cifrado em repouso (AES-GCM, ADR-0121) — envelope autenticado (nonce + tag + dado); nunca texto claro.");
+                        .HasComment("CPF cifrado em repouso (AES-GCM, ADR-0121) — envelope autenticado (nonce + tag + dado); nunca texto claro.")
+                        .HasAnnotation("UniPlus:Classificacao", ClassificacaoDeProtecao.Identificador);
 
                     b.Property<string>("CursoCodigoEmec")
                         .HasMaxLength(20)
@@ -11126,14 +11282,16 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                     b.Property<long>("IdDiscenteSigaa")
                         .HasColumnType("bigint")
                         .HasColumnName("id_discente_sigaa")
-                        .HasComment("Identificador do discente no SIGAA (chave natural do módulo) — usado para localizar e fazer upsert durante a sincronização.");
+                        .HasComment("Identificador do discente no SIGAA (chave natural do módulo) — usado para localizar e fazer upsert durante a sincronização.")
+                        .HasAnnotation("UniPlus:Classificacao", ClassificacaoDeProtecao.Identificador);
 
                     b.Property<string>("Matricula")
                         .IsRequired()
                         .HasMaxLength(20)
                         .HasColumnType("character varying(20)")
                         .HasColumnName("matricula")
-                        .HasComment("Matrícula do discente na instituição.");
+                        .HasComment("Matrícula do discente na instituição.")
+                        .HasAnnotation("UniPlus:Classificacao", ClassificacaoDeProtecao.Identificador);
 
                     b.Property<string>("Nivel")
                         .IsRequired()
@@ -11190,6 +11348,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         {
                             t.HasComment("Réplica local dos vínculos de discentes sincronizados do SIGAA (ADR-0121) — dados copiados, sem consulta automática a outras tabelas.");
                         });
+
+                    b.HasAnnotation("UniPlus:ClassificacaoPadrao", ClassificacaoDeProtecao.Pessoal);
                 });
 
             modelBuilder.Entity("Unifesspa.UniPlus.Infrastructure.Core.Email.PedidoDeEmail", b =>
@@ -11212,12 +11372,18 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                     b.Property<byte[]>("ConteudoCifrado")
                         .HasColumnType("bytea")
                         .HasColumnName("conteudo_cifrado")
-                        .HasComment("Conteúdo cifrado do pedido, removido após o aceite ou o prazo de guarda.");
+                        .HasComment("Conteúdo cifrado do pedido, removido após o aceite ou o prazo de guarda.")
+                        .HasAnnotation("UniPlus:Classificacao", ClassificacaoDeProtecao.Sensivel);
 
                     b.Property<DateTimeOffset>("CriadoEm")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("criado_em")
                         .HasComment("Instante de criação do pedido.");
+
+                    b.Property<DateTimeOffset?>("EnvioIniciadoEm")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("envio_iniciado_em")
+                        .HasComment("Instante em que o envio ao relay foi iniciado.");
 
                     b.Property<DateTimeOffset?>("FalhouEm")
                         .HasColumnType("timestamp with time zone")
@@ -11258,6 +11424,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         .HasDatabaseName("ix_pedidos_de_email_situacao_atualizado_em");
 
                     b.ToTable("pedidos_de_email", "plataforma");
+
+                    b.HasAnnotation("UniPlus:ClassificacaoPadrao", ClassificacaoDeProtecao.Interno);
                 });
 
             modelBuilder.Entity("Unifesspa.UniPlus.Infrastructure.Core.Idempotency.IdempotencyEntry", b =>
@@ -11274,7 +11442,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         .HasColumnType("character(64)")
                         .HasColumnName("resumo_do_corpo")
                         .IsFixedLength()
-                        .HasComment("Resumo SHA-256 do corpo do pedido, em hexadecimal; serve para detectar a mesma chave usada com outro corpo.");
+                        .HasComment("Resumo SHA-256 do corpo do pedido, em hexadecimal; serve para detectar a mesma chave usada com outro corpo.")
+                        .HasAnnotation("UniPlus:Classificacao", ClassificacaoDeProtecao.Sensivel);
 
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("timestamp with time zone")
@@ -11284,7 +11453,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                     b.Property<byte[]>("EncryptedResponseBody")
                         .HasColumnType("bytea")
                         .HasColumnName("corpo_da_resposta_cifrado")
-                        .HasComment("Corpo da resposta guardado cifrado, devolvido igual quando o pedido se repete; vazio enquanto a operação executa.");
+                        .HasComment("Corpo da resposta guardado cifrado, devolvido igual quando o pedido se repete; vazio enquanto a operação executa.")
+                        .HasAnnotation("UniPlus:Classificacao", ClassificacaoDeProtecao.Sensivel);
 
                     b.Property<string>("Endpoint")
                         .IsRequired()
@@ -11308,7 +11478,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                     b.Property<string>("ResponseHeadersJson")
                         .HasColumnType("jsonb")
                         .HasColumnName("cabecalhos_da_resposta")
-                        .HasComment("Cabeçalhos da resposta guardada (Content-Type e Location), em JSON; vazio enquanto a operação executa.");
+                        .HasComment("Cabeçalhos da resposta guardada (Content-Type e Location), em JSON; vazio enquanto a operação executa.")
+                        .HasAnnotation("UniPlus:Classificacao", ClassificacaoDeProtecao.Sensivel);
 
                     b.Property<int?>("ResponseStatus")
                         .HasColumnType("integer")
@@ -11320,7 +11491,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         .HasMaxLength(255)
                         .HasColumnType("character varying(255)")
                         .HasColumnName("escopo")
-                        .HasComment("Quem agiu: a conta autenticada, no formato user:{conta}. A chave só vale dentro desse escopo.");
+                        .HasComment("Quem agiu: a conta autenticada, no formato user:{conta}. A chave só vale dentro desse escopo.")
+                        .HasAnnotation("UniPlus:Classificacao", ClassificacaoDeProtecao.Pessoal);
 
                     b.Property<string>("Status")
                         .IsRequired()
@@ -11343,6 +11515,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         {
                             t.HasCheckConstraint("ck_chaves_de_idempotencia_status", "status IN ('EM_PROCESSAMENTO', 'CONCLUIDA')");
                         });
+
+                    b.HasAnnotation("UniPlus:ClassificacaoPadrao", ClassificacaoDeProtecao.Interno);
                 });
 
             modelBuilder.Entity("Unifesspa.UniPlus.Ingresso.Domain.Entities.Chamada", b =>
@@ -11411,6 +11585,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         {
                             t.HasCheckConstraint("ck_chamadas_status", "status IN ('AGENDADA', 'EM_ANDAMENTO', 'CONCLUIDA', 'CANCELADA')");
                         });
+
+                    b.HasAnnotation("UniPlus:ClassificacaoPadrao", ClassificacaoDeProtecao.Interno);
                 });
 
             modelBuilder.Entity("Unifesspa.UniPlus.Ingresso.Domain.Entities.Convocacao", b =>
@@ -11494,6 +11670,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
 
                             t.HasCheckConstraint("ck_convocacoes_status", "status IN ('PENDENTE', 'ACEITA', 'RECUSADA', 'NAO_COMPARECEU', 'EXPIRADA')");
                         });
+
+                    b.HasAnnotation("UniPlus:ClassificacaoPadrao", ClassificacaoDeProtecao.Pessoal);
                 });
 
             modelBuilder.Entity("Unifesspa.UniPlus.Ingresso.Domain.Entities.DocumentoMatricula", b =>
@@ -11570,6 +11748,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         .HasDatabaseName("ix_documentos_matricula_matricula_id");
 
                     b.ToTable("documentos_matricula", "ingresso");
+
+                    b.HasAnnotation("UniPlus:ClassificacaoPadrao", ClassificacaoDeProtecao.Pessoal);
                 });
 
             modelBuilder.Entity("Unifesspa.UniPlus.Ingresso.Domain.Entities.Matricula", b =>
@@ -11639,6 +11819,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
 
                             t.HasCheckConstraint("ck_matriculas_status", "status IN ('PENDENTE', 'DOCUMENTACAO_ENVIADA', 'EM_ANALISE', 'DEFERIDA', 'INDEFERIDA', 'EFETIVADA', 'CANCELADA')");
                         });
+
+                    b.HasAnnotation("UniPlus:ClassificacaoPadrao", ClassificacaoDeProtecao.Pessoal);
                 });
 
             modelBuilder.Entity("Unifesspa.UniPlus.OrganizacaoInstitucional.Domain.Entities.Instituicao", b =>
@@ -11824,6 +12006,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
 
                             t.HasCheckConstraint("ck_instituicoes_instituicao_unica", "instituicao_unica = true");
                         });
+
+                    b.HasAnnotation("UniPlus:ClassificacaoPadrao", ClassificacaoDeProtecao.Interno);
                 });
 
             modelBuilder.Entity("Unifesspa.UniPlus.OrganizacaoInstitucional.Domain.Entities.Unidade", b =>
@@ -12053,6 +12237,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
 
                             t.HasCheckConstraint("ck_unidades_tipo", "tipo IN ('REITORIA', 'PRO_REITORIA', 'CENTRO', 'INSTITUTO', 'FACULDADE', 'DEPARTAMENTO', 'COORDENACAO', 'DIRETORIA', 'DIVISAO', 'NUCLEO', 'OUTRO')");
                         });
+
+                    b.HasAnnotation("UniPlus:ClassificacaoPadrao", ClassificacaoDeProtecao.Interno);
                 });
 
             modelBuilder.Entity("Unifesspa.UniPlus.OrganizacaoInstitucional.Domain.Entities.UnidadeIdentificadorHistorico", b =>
@@ -12111,6 +12297,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         {
                             t.HasCheckConstraint("ck_identificadores_da_unidade_tipo", "tipo IN ('IDENTIFICADOR_NO_ENDERECO_WEB', 'SIGLA', 'CODIGO', 'APELIDO')");
                         });
+
+                    b.HasAnnotation("UniPlus:ClassificacaoPadrao", ClassificacaoDeProtecao.Interno);
                 });
 
             modelBuilder.Entity("Unifesspa.UniPlus.Publicacoes.Domain.Entities.AnexoDoAto", b =>
@@ -12168,6 +12356,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
 
                             t.HasCheckConstraint("ck_anexos_do_ato_tipo_midia", "tipo_midia ~ '^[a-z0-9][a-z0-9.+_-]*/[a-z0-9][a-z0-9.+_-]*$'");
                         });
+
+                    b.HasAnnotation("UniPlus:ClassificacaoPadrao", ClassificacaoDeProtecao.Interno);
                 });
 
             modelBuilder.Entity("Unifesspa.UniPlus.Publicacoes.Domain.Entities.AtoNormativo", b =>
@@ -12185,7 +12375,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         .IsRequired()
                         .HasMaxLength(200)
                         .HasColumnType("character varying(200)")
-                        .HasColumnName("assinante");
+                        .HasColumnName("assinante")
+                        .HasAnnotation("UniPlus:Classificacao", ClassificacaoDeProtecao.Pessoal);
 
                     b.Property<Guid?>("AtoRetificadoId")
                         .HasColumnType("uuid")
@@ -12283,6 +12474,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
 
                             t.HasCheckConstraint("ck_atos_normativos_versao_do_objeto_id_nao_zero", "versao_do_objeto_id IS NULL OR versao_do_objeto_id <> '00000000-0000-0000-0000-000000000000'");
                         });
+
+                    b.HasAnnotation("UniPlus:ClassificacaoPadrao", ClassificacaoDeProtecao.Interno);
                 });
 
             modelBuilder.Entity("Unifesspa.UniPlus.Publicacoes.Domain.Entities.TipoAtoPublicado", b =>
@@ -12392,6 +12585,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
 
                             t.HasCheckConstraint("ck_tipos_de_ato_publicado_vigencia", "vigencia_fim IS NULL OR vigencia_fim > vigencia_inicio");
                         });
+
+                    b.HasAnnotation("UniPlus:ClassificacaoPadrao", ClassificacaoDeProtecao.Interno);
                 });
 
             modelBuilder.Entity("Unifesspa.UniPlus.Publicacoes.Domain.Entities.VagaDeLinhagem", b =>
@@ -12456,6 +12651,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
 
                             t.HasCheckConstraint("ck_exclusividades_de_atos_tipo_codigo_formato", "tipo_codigo ~ '^[A-Z][A-Z0-9]*(_[A-Z0-9]+)*$'");
                         });
+
+                    b.HasAnnotation("UniPlus:ClassificacaoPadrao", ClassificacaoDeProtecao.Interno);
                 });
 
             modelBuilder.Entity("Unifesspa.UniPlus.Publicacoes.Domain.Entities.VinculoAtoEntidade", b =>
@@ -12495,6 +12692,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
 
                             t.HasCheckConstraint("ck_vinculos_do_ato_com_entidade_tipo_formato", "entidade_tipo ~ '^[A-Z][A-Z0-9]*(_[A-Z0-9]+)*$'");
                         });
+
+                    b.HasAnnotation("UniPlus:ClassificacaoPadrao", ClassificacaoDeProtecao.Interno);
                 });
 
             modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.AnexoDoAtoDoProcesso", b =>
@@ -12546,6 +12745,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         .HasDatabaseName("ux_anexos_do_ato_do_processo_ordem");
 
                     b.ToTable("anexos_do_ato_do_processo", "selecao");
+
+                    b.HasAnnotation("UniPlus:ClassificacaoPadrao", ClassificacaoDeProtecao.Interno);
                 });
 
             modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.ApresentacaoDaCorrecaoPendente", b =>
@@ -12580,7 +12781,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         .HasMaxLength(200)
                         .HasColumnType("character varying(200)")
                         .HasColumnName("nome_do_documento")
-                        .HasComment("Nome do tipo de documento copiado da exigência ao incluí-lo na correção, preservado mesmo se a configuração mudar.");
+                        .HasComment("Nome do tipo de documento copiado da exigência ao incluí-lo na correção, preservado mesmo se a configuração mudar.")
+                        .HasAnnotation("UniPlus:Classificacao", ClassificacaoDeProtecao.Pessoal);
 
                     b.Property<DateTimeOffset?>("UpdatedAt")
                         .HasColumnType("timestamp with time zone")
@@ -12602,6 +12804,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
 
                             t.HasCheckConstraint("ck_apresentacoes_correcao_nome_do_documento_preenchido", "btrim(nome_do_documento) <> ''");
                         });
+
+                    b.HasAnnotation("UniPlus:ClassificacaoPadrao", ClassificacaoDeProtecao.Interno);
                 });
 
             modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.ApresentacaoDeDocumento", b =>
@@ -12624,7 +12828,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         .HasMaxLength(60)
                         .HasColumnType("character varying(60)")
                         .HasColumnName("grupo_codigo")
-                        .HasComment("Código do grupo da pessoa, quando houver.");
+                        .HasComment("Código do grupo da pessoa, quando houver.")
+                        .HasAnnotation("UniPlus:Classificacao", ClassificacaoDeProtecao.Interno);
 
                     b.Property<Guid>("InscricaoId")
                         .HasColumnType("uuid")
@@ -12633,7 +12838,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                     b.Property<string>("MembroId")
                         .HasColumnType("text")
                         .HasColumnName("membro_id")
-                        .HasComment("Identificador da pessoa, quando houver.");
+                        .HasComment("Identificador da pessoa, quando houver.")
+                        .HasAnnotation("UniPlus:Classificacao", ClassificacaoDeProtecao.Interno);
 
                     b.Property<string>("NomeDoDocumento")
                         .IsRequired()
@@ -12645,12 +12851,14 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                     b.Property<Guid>("PreenchimentoId")
                         .HasColumnType("uuid")
                         .HasColumnName("preenchimento_id")
-                        .HasComment("Identificador do preenchimento.");
+                        .HasComment("Identificador do preenchimento.")
+                        .HasAnnotation("UniPlus:Classificacao", ClassificacaoDeProtecao.Interno);
 
                     b.Property<Guid?>("RecursoId")
                         .HasColumnType("uuid")
                         .HasColumnName("recurso_id")
-                        .HasComment("Identificador do recurso, quando houver.");
+                        .HasComment("Identificador do recurso, quando houver.")
+                        .HasAnnotation("UniPlus:Classificacao", ClassificacaoDeProtecao.Interno);
 
                     b.Property<string>("TipoDocumentoCodigo")
                         .IsRequired()
@@ -12687,6 +12895,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
 
                             t.HasCheckConstraint("ck_apresentacoes_de_documento_pessoa_completa", "num_nulls(grupo_codigo, membro_id) IN (0, 2)");
                         });
+
+                    b.HasAnnotation("UniPlus:ClassificacaoPadrao", ClassificacaoDeProtecao.Pessoal);
                 });
 
             modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.AreaPesoAreaEnemCongelada", b =>
@@ -12752,6 +12962,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
 
                             t.HasCheckConstraint("ck_areas_do_quadro_de_pesos_peso", "peso >= 0");
                         });
+
+                    b.HasAnnotation("UniPlus:ClassificacaoPadrao", ClassificacaoDeProtecao.Interno);
                 });
 
             modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.ArquivoAApagar", b =>
@@ -12792,6 +13004,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         {
                             t.HasComment("Arquivos do armazenamento a apagar depois de uma hora: a URL de envio recria o objeto em claro até vencer.");
                         });
+
+                    b.HasAnnotation("UniPlus:ClassificacaoPadrao", ClassificacaoDeProtecao.Interno);
                 });
 
             modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.ArquivoDaApresentacao", b =>
@@ -12813,7 +13027,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                     b.Property<DateTimeOffset?>("ApresentadoEm")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("apresentado_em")
-                        .HasComment("Recebe o fim do prazo e permanece se ele for reaberto.");
+                        .HasComment("Recebe o fim do prazo e permanece se ele for reaberto.")
+                        .HasAnnotation("UniPlus:Classificacao", ClassificacaoDeProtecao.Pessoal);
 
                     b.Property<string>("ChaveDefinitiva")
                         .HasMaxLength(500)
@@ -12877,7 +13092,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         .HasMaxLength(38)
                         .HasColumnType("character varying(38)")
                         .HasColumnName("motivo_da_recusa")
-                        .HasComment("Por que a verificação recusou o arquivo; nulo fora da recusa. Códigos: TAMANHO_EXCEDIDO, FORMATO_NAO_CORRESPONDE, PDF_COM_SENHA, NAO_PASSOU_NA_VERIFICACAO_DE_SEGURANCA.");
+                        .HasComment("Por que a verificação recusou o arquivo; nulo fora da recusa. Códigos: TAMANHO_EXCEDIDO, FORMATO_NAO_CORRESPONDE, PDF_COM_SENHA, NAO_PASSOU_NA_VERIFICACAO_DE_SEGURANCA.")
+                        .HasAnnotation("UniPlus:Classificacao", ClassificacaoDeProtecao.Pessoal);
 
                     b.Property<string>("ObjectKey")
                         .IsRequired()
@@ -12958,6 +13174,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
 
                             t.HasCheckConstraint("ck_arquivos_da_apresentacao_situacao", "situacao IN ('PENDENTE', 'EM_VERIFICACAO', 'VERIFICADO', 'RECUSADO', 'REENVIO_NECESSARIO', 'SUBSTITUIDO', 'RETIRADO')");
                         });
+
+                    b.HasAnnotation("UniPlus:ClassificacaoPadrao", ClassificacaoDeProtecao.Interno);
                 });
 
             modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.AtendimentoEspecializado", b =>
@@ -12988,6 +13206,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         .HasDatabaseName("ux_atendimentos_especializados_processo_seletivo_id");
 
                     b.ToTable("atendimentos_especializados", "selecao");
+
+                    b.HasAnnotation("UniPlus:ClassificacaoPadrao", ClassificacaoDeProtecao.Interno);
                 });
 
             modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.AtoDoProcesso", b =>
@@ -13002,7 +13222,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         .HasMaxLength(200)
                         .HasColumnType("character varying(200)")
                         .HasColumnName("assinante")
-                        .HasComment("Quem assina o ato.");
+                        .HasComment("Quem assina o ato.")
+                        .HasAnnotation("UniPlus:Classificacao", ClassificacaoDeProtecao.Pessoal);
 
                     b.Property<Guid?>("AtoCorrigidoId")
                         .HasColumnType("uuid")
@@ -13078,7 +13299,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         .HasMaxLength(255)
                         .HasColumnType("character varying(255)")
                         .HasColumnName("politica_de_divulgacao_confirmada_por_conta_id")
-                        .HasComment("Conta do usuário que confirmou a política de divulgação; vazio quando a confirmação não foi pedida.");
+                        .HasComment("Conta do usuário que confirmou a política de divulgação; vazio quando a confirmação não foi pedida.")
+                        .HasAnnotation("UniPlus:Classificacao", ClassificacaoDeProtecao.Pessoal);
 
                     b.Property<Guid>("ProcessoSeletivoId")
                         .HasColumnType("uuid")
@@ -13148,6 +13370,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
 
                             t.HasCheckConstraint("ck_atos_do_processo_substituida", "(publicacao_substituida_id IS NOT NULL) = (COALESCE(ciclo_do_item, 0) > 1)");
                         });
+
+                    b.HasAnnotation("UniPlus:ClassificacaoPadrao", ClassificacaoDeProtecao.Interno);
                 });
 
             modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.AvaliacaoDaEtapa", b =>
@@ -13217,6 +13441,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
 
                             t.HasCheckConstraint("ck_avaliacoes_da_etapa_situacao", "situacao IN ('APURADA', 'INSCRITO_SEM_LINHA', 'EM_CONFLITO')");
                         });
+
+                    b.HasAnnotation("UniPlus:ClassificacaoPadrao", ClassificacaoDeProtecao.Pessoal);
                 });
 
             modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.BancaDaEtapa", b =>
@@ -13237,7 +13463,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         .HasMaxLength(30)
                         .HasColumnType("character varying(30)")
                         .HasColumnName("consequencia_da_ausencia")
-                        .HasComment("Consequência própria da ausência do candidato à banca. Códigos: ELIMINA_DO_PROCESSO, RETIRA_A_MODALIDADE, RETIRA_O_ACRESCIMO, SEM_EFEITO_NO_RESULTADO.");
+                        .HasComment("Consequência própria da ausência do candidato à banca. Códigos: ELIMINA_DO_PROCESSO, RETIRA_A_MODALIDADE, RETIRA_O_ACRESCIMO, SEM_EFEITO_NO_RESULTADO.")
+                        .HasAnnotation("UniPlus:Classificacao", ClassificacaoDeProtecao.Publico);
 
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("timestamp with time zone")
@@ -13283,6 +13510,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         {
                             t.HasCheckConstraint("ck_bancas_da_etapa_consequencia_da_ausencia", "consequencia_da_ausencia IS NULL OR consequencia_da_ausencia IN ('ELIMINA_DO_PROCESSO', 'RETIRA_A_MODALIDADE', 'RETIRA_O_ACRESCIMO', 'SEM_EFEITO_NO_RESULTADO')");
                         });
+
+                    b.HasAnnotation("UniPlus:ClassificacaoPadrao", ClassificacaoDeProtecao.Interno);
                 });
 
             modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.BancaRequerida", b =>
@@ -13303,7 +13532,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         .HasMaxLength(30)
                         .HasColumnType("character varying(30)")
                         .HasColumnName("consequencia_da_ausencia")
-                        .HasComment("Consequência própria da ausência do candidato à banca. Códigos: ELIMINA_DO_PROCESSO, RETIRA_A_MODALIDADE, RETIRA_O_ACRESCIMO, SEM_EFEITO_NO_RESULTADO.");
+                        .HasComment("Consequência própria da ausência do candidato à banca. Códigos: ELIMINA_DO_PROCESSO, RETIRA_A_MODALIDADE, RETIRA_O_ACRESCIMO, SEM_EFEITO_NO_RESULTADO.")
+                        .HasAnnotation("UniPlus:Classificacao", ClassificacaoDeProtecao.Publico);
 
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("timestamp with time zone")
@@ -13349,6 +13579,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         {
                             t.HasCheckConstraint("ck_bancas_requeridas_consequencia_da_ausencia", "consequencia_da_ausencia IS NULL OR consequencia_da_ausencia IN ('ELIMINA_DO_PROCESSO', 'RETIRA_A_MODALIDADE', 'RETIRA_O_ACRESCIMO', 'SEM_EFEITO_NO_RESULTADO')");
                         });
+
+                    b.HasAnnotation("UniPlus:ClassificacaoPadrao", ClassificacaoDeProtecao.Interno);
                 });
 
             modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.BaseLegalDaComprovacao", b =>
@@ -13408,6 +13640,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
 
                             t.HasCheckConstraint("ck_bases_legais_da_comprovacao_situacao", "situacao IN ('PENDENTE', 'RESOLVIDO')");
                         });
+
+                    b.HasAnnotation("UniPlus:ClassificacaoPadrao", ClassificacaoDeProtecao.Interno);
                 });
 
             modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.CategoriaJulgada", b =>
@@ -13462,6 +13696,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         {
                             t.HasComment("Categorias de documento julgadas por uma banca.");
                         });
+
+                    b.HasAnnotation("UniPlus:ClassificacaoPadrao", ClassificacaoDeProtecao.Interno);
                 });
 
             modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.CertameDivulgado", b =>
@@ -13580,6 +13816,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         .HasDatabaseName("ix_certames_divulgados_nome_ordenacao");
 
                     b.ToTable("certames_divulgados", "selecao");
+
+                    b.HasAnnotation("UniPlus:ClassificacaoPadrao", ClassificacaoDeProtecao.Interno);
                 });
 
             modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.ComprovanteInscricao", b =>
@@ -13597,18 +13835,21 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         .IsRequired()
                         .HasColumnType("jsonb")
                         .HasColumnName("derivados")
-                        .HasComment("O que o sistema derivou das respostas nesta submissão, como a UF a partir do endereço.");
+                        .HasComment("O que o sistema derivou das respostas nesta submissão, como a UF a partir do endereço.")
+                        .HasAnnotation("UniPlus:Classificacao", ClassificacaoDeProtecao.Sensivel);
 
                     b.Property<string>("Documentos")
                         .IsRequired()
                         .HasColumnType("jsonb")
                         .HasColumnName("documentos")
-                        .HasComment("As exigências documentais da inscrição neste envio, com a situação, a consequência escrita e, de cada arquivo, SHA-256, tamanho e formato — nunca nome nem local de armazenamento.");
+                        .HasComment("As exigências documentais da inscrição neste envio, com a situação, a consequência escrita e, de cada arquivo, SHA-256, tamanho e formato — nunca nome nem local de armazenamento.")
+                        .HasAnnotation("UniPlus:Classificacao", ClassificacaoDeProtecao.Sensivel);
 
                     b.Property<string>("Grupos")
                         .IsRequired()
                         .HasColumnType("jsonb")
-                        .HasColumnName("grupos");
+                        .HasColumnName("grupos")
+                        .HasAnnotation("UniPlus:Classificacao", ClassificacaoDeProtecao.Sensivel);
 
                     b.Property<string>("HashIntegridade")
                         .IsRequired()
@@ -13628,12 +13869,14 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                     b.Property<string>("Modalidades")
                         .HasColumnType("jsonb")
                         .HasColumnName("modalidades")
-                        .HasComment("As modalidades em que o candidato concorre nesta submissão, com o nome congelado e a ordem das ofertadas; nulo quando a versão não deriva a modalidade.");
+                        .HasComment("As modalidades em que o candidato concorre nesta submissão, com o nome congelado e a ordem das ofertadas; nulo quando a versão não deriva a modalidade.")
+                        .HasAnnotation("UniPlus:Classificacao", ClassificacaoDeProtecao.Sensivel);
 
                     b.Property<string>("ModalidadesSegundaOpcao")
                         .HasColumnType("jsonb")
                         .HasColumnName("modalidades_segunda_opcao")
-                        .HasComment("As modalidades em que o candidato concorre na 2ª opção, sobre a distribuição de vagas da oferta dela; nulo quando não há 2ª opção ou a versão não deriva a modalidade.");
+                        .HasComment("As modalidades em que o candidato concorre na 2ª opção, sobre a distribuição de vagas da oferta dela; nulo quando não há 2ª opção ou a versão não deriva a modalidade.")
+                        .HasAnnotation("UniPlus:Classificacao", ClassificacaoDeProtecao.Sensivel);
 
                     b.Property<string>("NumeroInscricao")
                         .IsRequired()
@@ -13658,17 +13901,20 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                     b.Property<string>("Respostas")
                         .IsRequired()
                         .HasColumnType("jsonb")
-                        .HasColumnName("respostas");
+                        .HasColumnName("respostas")
+                        .HasAnnotation("UniPlus:Classificacao", ClassificacaoDeProtecao.Sensivel);
 
                     b.Property<byte[]>("SensiveisCifrados")
                         .HasColumnType("bytea")
                         .HasColumnName("sensiveis_cifrados")
-                        .HasComment("Respostas de dado pessoal sensível com cifra individual (identidade de gênero, orientação sexual), cifradas (AES-GCM, ADR-0121, chave dos sensíveis) — nunca texto claro.");
+                        .HasComment("Respostas de dado pessoal sensível com cifra individual (identidade de gênero, orientação sexual), cifradas (AES-GCM, ADR-0121, chave dos sensíveis) — nunca texto claro.")
+                        .HasAnnotation("UniPlus:Classificacao", ClassificacaoDeProtecao.Sensivel);
 
                     b.Property<byte[]>("SensiveisHmac")
                         .HasColumnType("bytea")
                         .HasColumnName("sensiveis_hmac")
-                        .HasComment("HMAC do id do comprovante e das respostas sensíveis, que prende o envelope cifrado a este comprovante.");
+                        .HasComment("HMAC do id do comprovante e das respostas sensíveis, que prende o envelope cifrado a este comprovante.")
+                        .HasAnnotation("UniPlus:Classificacao", ClassificacaoDeProtecao.Sensivel);
 
                     b.HasKey("Id")
                         .HasName("pk_comprovantes_inscricao");
@@ -13680,6 +13926,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         {
                             t.HasComment("Comprovante de uma submissão da inscrição — append-only, sem nenhum número de documento; uma correção soma uma linha nova, nunca muda a anterior.");
                         });
+
+                    b.HasAnnotation("UniPlus:ClassificacaoPadrao", ClassificacaoDeProtecao.Interno);
                 });
 
             modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.CondicaoGatilho", b =>
@@ -13744,6 +13992,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         {
                             t.HasComment("Condições que determinam a exigência de um documento.");
                         });
+
+                    b.HasAnnotation("UniPlus:ClassificacaoPadrao", ClassificacaoDeProtecao.Interno);
                 });
 
             modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.CondicaoOfertada", b =>
@@ -13790,6 +14040,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         .HasDatabaseName("ux_condicoes_ofertadas_por_atendimento_origem");
 
                     b.ToTable("condicoes_ofertadas", "selecao");
+
+                    b.HasAnnotation("UniPlus:ClassificacaoPadrao", ClassificacaoDeProtecao.Interno);
                 });
 
             modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.CondicaoPrecondicaoDado", b =>
@@ -13848,6 +14100,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         {
                             t.HasComment("Condições que determinam a exibição de um dado no formulário.");
                         });
+
+                    b.HasAnnotation("UniPlus:ClassificacaoPadrao", ClassificacaoDeProtecao.Interno);
                 });
 
             modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.CondicaoRegraDerivacao", b =>
@@ -13906,6 +14160,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         {
                             t.HasComment("Condições que determinam a aplicação de uma regra de cálculo.");
                         });
+
+                    b.HasAnnotation("UniPlus:ClassificacaoPadrao", ClassificacaoDeProtecao.Interno);
                 });
 
             modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.ConfiguracaoCascataRemanejamento", b =>
@@ -13948,6 +14204,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         {
                             t.HasComment("Regra e destino final do remanejamento de vagas do processo.");
                         });
+
+                    b.HasAnnotation("UniPlus:ClassificacaoPadrao", ClassificacaoDeProtecao.Interno);
                 });
 
             modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.ConfiguracaoClassificacao", b =>
@@ -13999,6 +14257,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         .HasDatabaseName("ux_configuracoes_classificacao_processo_seletivo_id");
 
                     b.ToTable("configuracoes_classificacao", "selecao");
+
+                    b.HasAnnotation("UniPlus:ClassificacaoPadrao", ClassificacaoDeProtecao.Interno);
                 });
 
             modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.ConfiguracaoDerivacaoDado", b =>
@@ -14040,6 +14300,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         {
                             t.HasComment("Configurações dos cálculos dos dados de candidatos em um processo.");
                         });
+
+                    b.HasAnnotation("UniPlus:ClassificacaoPadrao", ClassificacaoDeProtecao.Interno);
                 });
 
             modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.ConfiguracaoDistribuicaoVagas", b =>
@@ -14136,6 +14398,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
 
                             t.HasCheckConstraint("ck_configuracoes_de_vagas_reserva_legal_completa", "(percentual_da_reserva_legal IS NULL AND reserva_legal_nominal IS NULL AND reserva_legal_efetiva IS NULL AND excedente_sobre_reserva_legal IS NULL AND vagas_cortadas_por_escassez IS NULL) OR (percentual_da_reserva_legal IS NOT NULL AND reserva_legal_nominal IS NOT NULL AND reserva_legal_efetiva IS NOT NULL AND excedente_sobre_reserva_legal IS NOT NULL AND vagas_cortadas_por_escassez IS NOT NULL)");
                         });
+
+                    b.HasAnnotation("UniPlus:ClassificacaoPadrao", ClassificacaoDeProtecao.Interno);
                 });
 
             modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.ConfiguracaoDivulgacao", b =>
@@ -14176,6 +14440,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         .HasDatabaseName("ux_configuracoes_divulgacao_processo_seletivo_id");
 
                     b.ToTable("configuracoes_divulgacao", "selecao");
+
+                    b.HasAnnotation("UniPlus:ClassificacaoPadrao", ClassificacaoDeProtecao.Interno);
                 });
 
             modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.ConfiguracaoDoFada", b =>
@@ -14262,6 +14528,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         {
                             t.HasComment("Configurações do Fator de Atenuação das Desigualdades de Acesso (FADA) nos processos seletivos.");
                         });
+
+                    b.HasAnnotation("UniPlus:ClassificacaoPadrao", ClassificacaoDeProtecao.Interno);
                 });
 
             modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.ConfiguracaoTaxaInscricao", b =>
@@ -14314,6 +14582,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         {
                             t.HasComment("Configuração de taxa de inscrição e fundamentos de isenção do processo seletivo — entidade dependente 1:1 de processos_seletivos.");
                         });
+
+                    b.HasAnnotation("UniPlus:ClassificacaoPadrao", ClassificacaoDeProtecao.Interno);
                 });
 
             modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.CriterioDesempate", b =>
@@ -14353,6 +14623,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         .HasDatabaseName("ux_criterios_desempate_processo_ordem");
 
                     b.ToTable("criterios_desempate", "selecao");
+
+                    b.HasAnnotation("UniPlus:ClassificacaoPadrao", ClassificacaoDeProtecao.Interno);
                 });
 
             modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.DadoColetado", b =>
@@ -14517,6 +14789,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
 
                             t.HasCheckConstraint("ck_dados_dos_formularios_pagina_codigo_formato", "pagina_codigo ~ '^[A-Z][A-Z0-9]*(_[A-Z0-9]+)*$'");
                         });
+
+                    b.HasAnnotation("UniPlus:ClassificacaoPadrao", ClassificacaoDeProtecao.Interno);
                 });
 
             modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.DeficienciaAtendida", b =>
@@ -14563,6 +14837,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         .HasDatabaseName("ux_deficiencias_atendidas_por_atendimento_origem");
 
                     b.ToTable("deficiencias_atendidas", "selecao");
+
+                    b.HasAnnotation("UniPlus:ClassificacaoPadrao", ClassificacaoDeProtecao.Interno);
                 });
 
             modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.DestinoRemanejamento", b =>
@@ -14625,6 +14901,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
 
                             t.HasCheckConstraint("ck_destinos_remanejamento_origem_diferente_destino", "modalidade_origem_codigo <> modalidade_destino_codigo");
                         });
+
+                    b.HasAnnotation("UniPlus:ClassificacaoPadrao", ClassificacaoDeProtecao.Interno);
                 });
 
             modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.DocumentoAPublicar", b =>
@@ -14742,6 +15020,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
 
                             t.HasCheckConstraint("ck_documentos_a_publicar_situacao", "situacao IN ('PENDENTE', 'CONFIRMADO', 'EM_VERIFICACAO', 'RECUSADO', 'REENVIO_NECESSARIO')");
                         });
+
+                    b.HasAnnotation("UniPlus:ClassificacaoPadrao", ClassificacaoDeProtecao.Interno);
                 });
 
             modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.DocumentoExigido", b =>
@@ -14900,6 +15180,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
 
                             t.HasCheckConstraint("ck_documentos_exigidos_validade_referencia_tipo", "validade_referencia_tipo IS NULL OR validade_referencia_tipo IN ('FIM_DAS_INSCRICOES', 'INICIO_DA_FASE', 'FIM_DA_FASE', 'DATA_ESPECIFICA', 'DATA_DA_APRESENTACAO')");
                         });
+
+                    b.HasAnnotation("UniPlus:ClassificacaoPadrao", ClassificacaoDeProtecao.Interno);
                 });
 
             modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.DocumentoExigidoBaseLegal", b =>
@@ -14965,6 +15247,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
 
                             t.HasCheckConstraint("ck_documentos_exigidos_base_legal_situacao", "situacao IN ('PENDENTE', 'RESOLVIDO')");
                         });
+
+                    b.HasAnnotation("UniPlus:ClassificacaoPadrao", ClassificacaoDeProtecao.Interno);
                 });
 
             modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.EtapaProcesso", b =>
@@ -15102,6 +15386,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
 
                             t.HasCheckConstraint("ck_etapas_processo_tipo_etapa_codigo_formato", "tipo_etapa_codigo ~ '^[A-Z][A-Z0-9]*(_[A-Z0-9]+)*$'");
                         });
+
+                    b.HasAnnotation("UniPlus:ClassificacaoPadrao", ClassificacaoDeProtecao.Interno);
                 });
 
             modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.FaseCronograma", b =>
@@ -15247,6 +15533,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
 
                             t.HasCheckConstraint("ck_fases_cronograma_unidade_completa", "(unidade_responsavel_origem_id IS NULL AND unidade_responsavel_codigo IS NULL AND unidade_responsavel_sigla IS NULL AND unidade_responsavel_nome IS NULL) OR (unidade_responsavel_origem_id IS NOT NULL AND unidade_responsavel_codigo IS NOT NULL AND unidade_responsavel_sigla IS NOT NULL AND unidade_responsavel_nome IS NOT NULL)");
                         });
+
+                    b.HasAnnotation("UniPlus:ClassificacaoPadrao", ClassificacaoDeProtecao.Interno);
                 });
 
             modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.FormularioProcesso", b =>
@@ -15266,7 +15554,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         .HasMaxLength(30)
                         .HasColumnType("character varying(30)")
                         .HasColumnName("consequencia_da_falta_de_envio")
-                        .HasComment("Consequência própria da falta de envio do formulário pelo candidato, nula quando o edital não a declara. Códigos: ELIMINA_DO_PROCESSO, RETIRA_A_MODALIDADE, RETIRA_O_ACRESCIMO, SEM_EFEITO_NO_RESULTADO.");
+                        .HasComment("Consequência própria da falta de envio do formulário pelo candidato, nula quando o edital não a declara. Códigos: ELIMINA_DO_PROCESSO, RETIRA_A_MODALIDADE, RETIRA_O_ACRESCIMO, SEM_EFEITO_NO_RESULTADO.")
+                        .HasAnnotation("UniPlus:Classificacao", ClassificacaoDeProtecao.Publico);
 
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("timestamp with time zone")
@@ -15310,6 +15599,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
 
                             t.HasCheckConstraint("ck_formularios_processo_modelo_origem_completo", "(modelo_origem_id IS NULL AND modelo_origem_codigo IS NULL AND modelo_origem_nome IS NULL) OR (modelo_origem_id IS NOT NULL AND modelo_origem_codigo IS NOT NULL AND modelo_origem_nome IS NOT NULL)");
                         });
+
+                    b.HasAnnotation("UniPlus:ClassificacaoPadrao", ClassificacaoDeProtecao.Interno);
                 });
 
             modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.GeracaoDeEnvioAoInep", b =>
@@ -15337,13 +15628,15 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         .HasMaxLength(255)
                         .HasColumnType("character varying(255)")
                         .HasColumnName("gerado_por")
-                        .HasComment("A conta do token de quem gerou.");
+                        .HasComment("A conta do token de quem gerou.")
+                        .HasAnnotation("UniPlus:Classificacao", ClassificacaoDeProtecao.Pessoal);
 
                     b.Property<string>("GeradoPorNome")
                         .HasMaxLength(255)
                         .HasColumnType("character varying(255)")
                         .HasColumnName("gerado_por_nome")
-                        .HasComment("O nome de quem gerou, gravado no momento da ação.");
+                        .HasComment("O nome de quem gerou, gravado no momento da ação.")
+                        .HasAnnotation("UniPlus:Classificacao", ClassificacaoDeProtecao.Pessoal);
 
                     b.Property<string>("LeiauteCodigo")
                         .IsRequired()
@@ -15387,6 +15680,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
 
                             t.HasCheckConstraint("ck_geracoes_de_envio_ao_inep_total", "total_de_cpfs >= 0");
                         });
+
+                    b.HasAnnotation("UniPlus:ClassificacaoPadrao", ClassificacaoDeProtecao.Interno);
                 });
 
             modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.GrupoColetado", b =>
@@ -15484,6 +15779,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
 
                             t.HasCheckConstraint("ck_grupos_dos_formularios_pagina_codigo_formato", "pagina_codigo ~ '^[A-Z][A-Z0-9]*(_[A-Z0-9]+)*$'");
                         });
+
+                    b.HasAnnotation("UniPlus:ClassificacaoPadrao", ClassificacaoDeProtecao.Interno);
                 });
 
             modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.GrupoPesoAreaEnemCongelado", b =>
@@ -15525,6 +15822,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         {
                             t.HasComment("Quadro de pesos por área do ENEM copiado da resolução quando a classificação é definida e substituído quando ela muda; uma linha por grupo de área.");
                         });
+
+                    b.HasAnnotation("UniPlus:ClassificacaoPadrao", ClassificacaoDeProtecao.Interno);
                 });
 
             modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.HistoricoDaResposta", b =>
@@ -15646,6 +15945,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
 
                             t.HasCheckConstraint("ck_historicos_das_respostas_valor", "(operacao = 'GRAVADO' AND num_nonnulls(valor_json, valor_cifrado) = 1) OR (operacao = 'REMOVIDO' AND num_nonnulls(valor_json, valor_cifrado) = 0)");
                         });
+
+                    b.HasAnnotation("UniPlus:ClassificacaoPadrao", ClassificacaoDeProtecao.Sensivel);
                 });
 
             modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.HistoricoDoDocumento", b =>
@@ -15777,6 +16078,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
 
                             t.HasCheckConstraint("ck_historicos_dos_documentos_operacao", "operacao IN ('ENVIADO', 'SUBSTITUIDO', 'REMOVIDO', 'ARQUIVO_ELIMINADO')");
                         });
+
+                    b.HasAnnotation("UniPlus:ClassificacaoPadrao", ClassificacaoDeProtecao.Sensivel);
                 });
 
             modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.IdentidadeDaBanca", b =>
@@ -15821,6 +16124,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
 
                             t.HasCheckConstraint("ck_bancas_lugar", "lugar IN ('FASE', 'ETAPA')");
                         });
+
+                    b.HasAnnotation("UniPlus:ClassificacaoPadrao", ClassificacaoDeProtecao.Interno);
                 });
 
             modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.InscritoDoLoteDeNotas", b =>
@@ -15845,7 +16150,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         .HasMaxLength(12)
                         .HasColumnType("character varying(12)")
                         .HasColumnName("numero_de_inscricao_no_enem")
-                        .HasComment("O número de inscrição do INEP, guardado para a conferência de um recurso.");
+                        .HasComment("O número de inscrição do INEP, guardado para a conferência de um recurso.")
+                        .HasAnnotation("UniPlus:Classificacao", ClassificacaoDeProtecao.Identificador);
 
                     b.HasKey("Id")
                         .HasName("pk_inscritos_da_importacao");
@@ -15862,6 +16168,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
 
                             t.HasCheckConstraint("ck_inscritos_da_importacao_numero_enem", "numero_de_inscricao_no_enem ~ '^[0-9]{12}$'");
                         });
+
+                    b.HasAnnotation("UniPlus:ClassificacaoPadrao", ClassificacaoDeProtecao.Pessoal);
                 });
 
             modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.ItemDeAvaliacao", b =>
@@ -15927,6 +16235,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
 
                             t.HasCheckConstraint("ck_itens_de_avaliacao_da_etapa_pontuacao_positiva", "pontuacao_maxima > 0");
                         });
+
+                    b.HasAnnotation("UniPlus:ClassificacaoPadrao", ClassificacaoDeProtecao.Interno);
                 });
 
             modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.LancamentoDeNota", b =>
@@ -15992,6 +16302,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
 
                             t.HasCheckConstraint("ck_lancamentos_de_nota_situacao", "situacao IN ('PRESENTE', 'AUSENTE')");
                         });
+
+                    b.HasAnnotation("UniPlus:ClassificacaoPadrao", ClassificacaoDeProtecao.Pessoal);
                 });
 
             modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.LimitesDeEscolhasDoDado", b =>
@@ -16049,6 +16361,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
 
                             t.HasCheckConstraint("ck_limites_de_escolhas_do_dado_minima", "quantidade_minima_de_escolhas >= 0");
                         });
+
+                    b.HasAnnotation("UniPlus:ClassificacaoPadrao", ClassificacaoDeProtecao.Interno);
                 });
 
             modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.LoteDeNotasDoEnem", b =>
@@ -16088,13 +16402,15 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         .HasMaxLength(255)
                         .HasColumnType("character varying(255)")
                         .HasColumnName("importado_por")
-                        .HasComment("A conta do token de quem importou.");
+                        .HasComment("A conta do token de quem importou.")
+                        .HasAnnotation("UniPlus:Classificacao", ClassificacaoDeProtecao.Pessoal);
 
                     b.Property<string>("ImportadoPorNome")
                         .HasMaxLength(255)
                         .HasColumnType("character varying(255)")
                         .HasColumnName("importado_por_nome")
-                        .HasComment("O nome de quem importou, gravado no momento da ação.");
+                        .HasComment("O nome de quem importou, gravado no momento da ação.")
+                        .HasAnnotation("UniPlus:Classificacao", ClassificacaoDeProtecao.Pessoal);
 
                     b.Property<string>("LeiauteCodigo")
                         .IsRequired()
@@ -16193,6 +16509,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
 
                             t.HasCheckConstraint("ck_importacoes_de_notas_do_enem_totais", "total_de_linhas >= 0 AND total_de_inscritos_com_nota >= 0 AND total_de_lancamentos >= 0 AND total_de_inscritos_sem_linha >= 0 AND total_de_linhas_sem_inscrito >= 0 AND total_de_inscritos_em_conflito >= 0");
                         });
+
+                    b.HasAnnotation("UniPlus:ClassificacaoPadrao", ClassificacaoDeProtecao.Interno);
                 });
 
             modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.ModalidadeSelecionada", b =>
@@ -16326,6 +16644,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
 
                             t.HasCheckConstraint("ck_modalidades_selecionadas_regra_remanejamento", "regra_remanejamento IN ('SEGUE_ORDEM_DE_REMANEJAMENTO', 'DESTINO_UNICO', 'CRUZADO')");
                         });
+
+                    b.HasAnnotation("UniPlus:ClassificacaoPadrao", ClassificacaoDeProtecao.Interno);
                 });
 
             modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.MotivoDeDecisao", b =>
@@ -16410,6 +16730,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         .HasDatabaseName("ix_motivos_de_decisao_tipo_subclassificacao_ativo");
 
                     b.ToTable("motivos_de_decisao", "selecao");
+
+                    b.HasAnnotation("UniPlus:ClassificacaoPadrao", ClassificacaoDeProtecao.Interno);
                 });
 
             modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.MotivoDeDecisaoDoProcesso", b =>
@@ -16513,6 +16835,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
 
                             t.HasCheckConstraint("ck_motivos_de_decisao_do_processo_vigencia", "versao_do_edital_de_entrada >= 1 AND (versao_do_edital_de_saida IS NULL OR versao_do_edital_de_saida > versao_do_edital_de_entrada)");
                         });
+
+                    b.HasAnnotation("UniPlus:ClassificacaoPadrao", ClassificacaoDeProtecao.Interno);
                 });
 
             modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.MunicipioDoFada", b =>
@@ -16568,6 +16892,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         {
                             t.HasComment("Municípios da configuração do Fator de Atenuação das Desigualdades de Acesso (FADA), copiados da base legal.");
                         });
+
+                    b.HasAnnotation("UniPlus:ClassificacaoPadrao", ClassificacaoDeProtecao.Interno);
                 });
 
             modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.ObrigatoriedadeLegal", b =>
@@ -16709,6 +17035,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
 
                             t.HasCheckConstraint("ck_obrigatoriedades_legais_tipo_processo_codigo_formato", "tipo_processo_codigo ~ '^[A-Z][A-Z0-9]*(_[A-Z0-9]+)*$'");
                         });
+
+                    b.HasAnnotation("UniPlus:ClassificacaoPadrao", ClassificacaoDeProtecao.Interno);
                 });
 
             modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.ObrigatoriedadeLegalHistorico", b =>
@@ -16742,7 +17070,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         .IsRequired()
                         .HasMaxLength(255)
                         .HasColumnType("character varying(255)")
-                        .HasColumnName("snapshot_by");
+                        .HasColumnName("snapshot_by")
+                        .HasAnnotation("UniPlus:Classificacao", ClassificacaoDeProtecao.Pessoal);
 
                     b.HasKey("Id")
                         .HasName("pk_historicos_da_obrigatoriedade");
@@ -16752,6 +17081,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         .HasDatabaseName("ix_historicos_da_obrigatoriedade_regra_snapshot_at");
 
                     b.ToTable("historicos_da_obrigatoriedade", "selecao");
+
+                    b.HasAnnotation("UniPlus:ClassificacaoPadrao", ClassificacaoDeProtecao.Interno);
                 });
 
             modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.OcorrenciaDoLoteDeNotas", b =>
@@ -16816,6 +17147,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
 
                             t.HasCheckConstraint("ck_ocorrencias_da_importacao_forma", "(tipo = 'INSCRITO_SEM_LINHA' AND inscricao_id IS NOT NULL AND numeros_das_linhas IS NULL) OR (tipo = 'LINHA_SEM_INSCRITO' AND inscricao_id IS NULL AND numeros_das_linhas IS NOT NULL AND cardinality(numeros_das_linhas) = 1) OR (tipo = 'CONFLITO' AND inscricao_id IS NOT NULL AND numeros_das_linhas IS NOT NULL AND cardinality(numeros_das_linhas) >= 2)");
                         });
+
+                    b.HasAnnotation("UniPlus:ClassificacaoPadrao", ClassificacaoDeProtecao.Pessoal);
                 });
 
             modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.OpcaoDoDado", b =>
@@ -16876,6 +17209,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         {
                             t.HasComment("Opções de resposta declaradas pelo processo para um dado.");
                         });
+
+                    b.HasAnnotation("UniPlus:ClassificacaoPadrao", ClassificacaoDeProtecao.Interno);
                 });
 
             modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.PaginaDoFormulario", b =>
@@ -16960,6 +17295,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
 
                             t.HasCheckConstraint("ck_paginas_do_formulario_tipo", "tipo IN ('SECAO', 'BLOCO')");
                         });
+
+                    b.HasAnnotation("UniPlus:ClassificacaoPadrao", ClassificacaoDeProtecao.Interno);
                 });
 
             modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.ProcessoSeletivo", b =>
@@ -16998,7 +17335,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         .HasMaxLength(40)
                         .HasColumnType("character varying(40)")
                         .HasColumnName("manifestacao_de_interesse")
-                        .HasComment("Manifestação de interesse declarada pelo edital. Nulo = não prevista. Códigos: UMA_VEZ, CONFIRMA_A_CADA_CHAMADA.");
+                        .HasComment("Manifestação de interesse declarada pelo edital. Nulo = não prevista. Códigos: UMA_VEZ, CONFIRMA_A_CADA_CHAMADA.")
+                        .HasAnnotation("UniPlus:Classificacao", ClassificacaoDeProtecao.Publico);
 
                     b.Property<string>("Situacao")
                         .IsRequired()
@@ -17036,6 +17374,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
 
                             t.HasCheckConstraint("ck_processos_seletivos_unidade_administradora_cidade_completa", "(unidade_administradora_cidade_codigo_ibge IS NULL AND unidade_administradora_cidade_nome IS NULL AND unidade_administradora_cidade_uf IS NULL) OR (unidade_administradora_cidade_codigo_ibge IS NOT NULL AND unidade_administradora_cidade_nome IS NOT NULL AND unidade_administradora_cidade_uf IS NOT NULL)");
                         });
+
+                    b.HasAnnotation("UniPlus:ClassificacaoPadrao", ClassificacaoDeProtecao.Interno);
                 });
 
             modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.ProdutoDaEtapa", b =>
@@ -17088,6 +17428,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
 
                             t.HasCheckConstraint("ck_publicacoes_previstas_da_etapa_papel", "papel IS NULL OR papel IN ('PRELIMINAR', 'DEFINITIVO')");
                         });
+
+                    b.HasAnnotation("UniPlus:ClassificacaoPadrao", ClassificacaoDeProtecao.Interno);
                 });
 
             modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.ProdutoDaFase", b =>
@@ -17140,6 +17482,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
 
                             t.HasCheckConstraint("ck_publicacoes_previstas_da_fase_papel", "papel IS NULL OR papel IN ('PRELIMINAR', 'DEFINITIVO')");
                         });
+
+                    b.HasAnnotation("UniPlus:ClassificacaoPadrao", ClassificacaoDeProtecao.Interno);
                 });
 
             modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.RascunhoDeProcessoSeletivo", b =>
@@ -17157,7 +17501,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         .IsRequired()
                         .HasColumnType("jsonb")
                         .HasColumnName("documento")
-                        .HasComment("Documento da configuração. Traz o identificador da conta de quem assina (dado pessoal pseudonimizado); o formato não prevê nome, CPF nem e-mail, mas o texto livre de campos como o dos assinantes é guardado como veio.");
+                        .HasComment("Documento da configuração. Traz o identificador da conta de quem assina (dado pessoal pseudonimizado); o formato não prevê nome, CPF nem e-mail, mas o texto livre de campos como o dos assinantes é guardado como veio.")
+                        .HasAnnotation("UniPlus:Classificacao", ClassificacaoDeProtecao.Pessoal);
 
                     b.Property<string>("Nome")
                         .HasMaxLength(300)
@@ -17190,6 +17535,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
 
                             t.HasCheckConstraint("ck_rascunhos_processos_seletivos_revisao", "revisao >= 1");
                         });
+
+                    b.HasAnnotation("UniPlus:ClassificacaoPadrao", ClassificacaoDeProtecao.Interno);
                 });
 
             modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.RecursoDaEtapa", b =>
@@ -17249,6 +17596,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
 
                             t.HasCheckConstraint("ck_recursos_configurados_da_etapa_unidade_da_segunda_instancia", "prazo_segunda_instancia_unidade IN ('HORAS', 'DIAS', 'DIAS_UTEIS')");
                         });
+
+                    b.HasAnnotation("UniPlus:ClassificacaoPadrao", ClassificacaoDeProtecao.Interno);
                 });
 
             modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.RecursoOfertado", b =>
@@ -17295,6 +17644,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         .HasDatabaseName("ux_recursos_ofertados_por_atendimento_origem");
 
                     b.ToTable("recursos_ofertados", "selecao");
+
+                    b.HasAnnotation("UniPlus:ClassificacaoPadrao", ClassificacaoDeProtecao.Interno);
                 });
 
             modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.RegraCatalogo", b =>
@@ -17369,6 +17720,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         {
                             t.HasCheckConstraint("ck_regras_do_catalogo_tipo", "tipo IN ('REGRA_CALCULO', 'REGRA_ARREDONDAMENTO', 'REGRA_ELIMINACAO', 'REGRA_FADA', 'CRITERIO_DESEMPATE', 'CRITERIO_REMANEJAMENTO', 'REGRA_ORDEM_ALOCACAO', 'REGRA_ELEGIBILIDADE', 'REGRA_DISTRIBUICAO_VAGAS', 'REGRA_AJUSTE_DISTRIBUICAO_VAGAS', 'REGRA_PRAZO_RECURSO', 'CONVENCAO_CONTAGEM_PRAZO', 'REGRA_APURACAO_AVALIACAO', 'REGRA_PROCEDIMENTO_RECURSO')");
                         });
+
+                    b.HasAnnotation("UniPlus:ClassificacaoPadrao", ClassificacaoDeProtecao.Interno);
 
                     b.HasData(
                         new
@@ -17922,6 +18275,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
 
                             t.HasCheckConstraint("ck_regras_de_comprovacao_quantidade_minima_positiva", "quantidade_minima IS NULL OR quantidade_minima >= 1");
                         });
+
+                    b.HasAnnotation("UniPlus:ClassificacaoPadrao", ClassificacaoDeProtecao.Interno);
                 });
 
             modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.RegraDerivacaoConfigurada", b =>
@@ -17967,6 +18322,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         {
                             t.HasComment("Regras ordenadas que compõem o cálculo de um dado.");
                         });
+
+                    b.HasAnnotation("UniPlus:ClassificacaoPadrao", ClassificacaoDeProtecao.Interno);
                 });
 
             modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.RegraEliminacao", b =>
@@ -18001,6 +18358,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         .HasDatabaseName("ix_regras_eliminacao_configuracao_classificacao_id");
 
                     b.ToTable("regras_eliminacao", "selecao");
+
+                    b.HasAnnotation("UniPlus:ClassificacaoPadrao", ClassificacaoDeProtecao.Interno);
                 });
 
             modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.RegraRecursoFase", b =>
@@ -18061,6 +18420,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
 
                             t.HasCheckConstraint("ck_recursos_configurados_da_fase_unidade_da_segunda_instancia", "prazo_segunda_instancia_unidade IN ('HORAS', 'DIAS', 'DIAS_UTEIS')");
                         });
+
+                    b.HasAnnotation("UniPlus:ClassificacaoPadrao", ClassificacaoDeProtecao.Interno);
                 });
 
             modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.TermoExigidoFormulario", b =>
@@ -18167,6 +18528,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         {
                             t.HasCheckConstraint("ck_termos_exigidos_formulario_codigo_formato", "codigo ~ '^[A-Z][A-Z0-9]*(_[A-Z0-9]+)*$'");
                         });
+
+                    b.HasAnnotation("UniPlus:ClassificacaoPadrao", ClassificacaoDeProtecao.Interno);
                 });
 
             modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.VagaOfertada", b =>
@@ -18211,6 +18574,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         .HasDatabaseName("ux_vagas_ofertadas_configuracao_modalidade");
 
                     b.ToTable("vagas_ofertadas", "selecao");
+
+                    b.HasAnnotation("UniPlus:ClassificacaoPadrao", ClassificacaoDeProtecao.Interno);
                 });
 
             modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.VersaoConfiguracao", b =>
@@ -18251,7 +18616,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         .HasMaxLength(255)
                         .HasColumnType("character varying(255)")
                         .HasColumnName("ator_usuario_conta_id")
-                        .HasComment("Identificador da conta responsável pela publicação.");
+                        .HasComment("Identificador da conta responsável pela publicação.")
+                        .HasAnnotation("UniPlus:Classificacao", ClassificacaoDeProtecao.Pessoal);
 
                     b.Property<string>("ConfiguracaoCongelada")
                         .IsRequired()
@@ -18326,6 +18692,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
 
                             t.HasCheckConstraint("ck_versoes_configuracao_numero_positivo", "numero_versao > 0");
                         });
+
+                    b.HasAnnotation("UniPlus:ClassificacaoPadrao", ClassificacaoDeProtecao.Interno);
                 });
 
             modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Records.AceiteDaInscricaoRecord", b =>
@@ -18350,7 +18718,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                     b.Property<Guid>("PreenchimentoId")
                         .HasColumnType("uuid")
                         .HasColumnName("preenchimento_id")
-                        .HasComment("Identificador do preenchimento ao qual pertence.");
+                        .HasComment("Identificador do preenchimento ao qual pertence.")
+                        .HasAnnotation("UniPlus:Classificacao", ClassificacaoDeProtecao.Interno);
 
                     b.Property<string>("TermoCodigo")
                         .IsRequired()
@@ -18378,6 +18747,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         {
                             t.HasComment("O aceite de um termo na inscrição, com a versão e o hash da versão fixada.");
                         });
+
+                    b.HasAnnotation("UniPlus:ClassificacaoPadrao", ClassificacaoDeProtecao.Interno);
                 });
 
             modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Records.ConclusaoDeFaseRecord", b =>
@@ -18385,13 +18756,15 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                     b.Property<Guid>("InscricaoId")
                         .HasColumnType("uuid")
                         .HasColumnName("inscricao_id")
-                        .HasComment("Inscrição que concluiu a fase.");
+                        .HasComment("Inscrição que concluiu a fase.")
+                        .HasAnnotation("UniPlus:Classificacao", ClassificacaoDeProtecao.Interno);
 
                     b.Property<string>("FaseChave")
                         .HasMaxLength(64)
                         .HasColumnType("character varying(64)")
                         .HasColumnName("fase_chave")
-                        .HasComment("Nome-chave da fase no documento de configuração.");
+                        .HasComment("Nome-chave da fase no documento de configuração.")
+                        .HasAnnotation("UniPlus:Classificacao", ClassificacaoDeProtecao.Pessoal);
 
                     b.Property<DateTimeOffset>("ConcluidaEm")
                         .HasColumnType("timestamp with time zone")
@@ -18408,7 +18781,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                     b.Property<Guid>("VersaoConfiguracaoId")
                         .HasColumnType("uuid")
                         .HasColumnName("versao_configuracao_id")
-                        .HasComment("Versão da configuração do processo que valia quando a fase foi concluída.");
+                        .HasComment("Versão da configuração do processo que valia quando a fase foi concluída.")
+                        .HasAnnotation("UniPlus:Classificacao", ClassificacaoDeProtecao.Pessoal);
 
                     b.HasKey("InscricaoId", "FaseChave")
                         .HasName("pk_conclusoes_de_fase");
@@ -18422,6 +18796,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
 
                             t.HasCheckConstraint("ck_conclusoes_de_fase_origem", "origem IN ('ENVIO', 'RETIFICACAO')");
                         });
+
+                    b.HasAnnotation("UniPlus:ClassificacaoPadrao", ClassificacaoDeProtecao.Pessoal);
                 });
 
             modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Records.CorrecaoPendenteRecord", b =>
@@ -18435,7 +18811,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         .IsRequired()
                         .HasColumnType("bytea")
                         .HasColumnName("conteudo_cifrado")
-                        .HasComment("Alterações ainda não enviadas, cifradas por inteiro para proteger as respostas.");
+                        .HasComment("Alterações ainda não enviadas, cifradas por inteiro para proteger as respostas.")
+                        .HasAnnotation("UniPlus:Classificacao", ClassificacaoDeProtecao.Sensivel);
 
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("timestamp with time zone")
@@ -18471,13 +18848,16 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         {
                             t.HasComment("O que a pessoa candidata mudou depois do envio e ainda não enviou de novo, cifrado; não vale até o novo envio. Há uma por formulário enviado; é apagada no novo envio aceito, no descarte pela pessoa candidata ou no encerramento do processo seletivo; continua guardada depois do fim do prazo e volta a valer se o prazo for reaberto.");
                         });
+
+                    b.HasAnnotation("UniPlus:ClassificacaoPadrao", ClassificacaoDeProtecao.Interno);
                 });
 
             modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Records.EnderecoDaInscricaoRecord", b =>
                 {
                     b.Property<Guid>("Id")
                         .HasColumnType("uuid")
-                        .HasColumnName("id");
+                        .HasColumnName("id")
+                        .HasAnnotation("UniPlus:Classificacao", ClassificacaoDeProtecao.Interno);
 
                     b.Property<string>("Bairro")
                         .HasColumnType("text")
@@ -18504,7 +18884,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         .HasMaxLength(50)
                         .HasColumnType("character varying(50)")
                         .HasColumnName("codigo_do_dado")
-                        .HasComment("Código do dado do candidato. Exemplos: RENDA_PER_CAPITA, CONCORRER_RENDA.");
+                        .HasComment("Código do dado do candidato. Exemplos: RENDA_PER_CAPITA, CONCORRER_RENDA.")
+                        .HasAnnotation("UniPlus:Classificacao", ClassificacaoDeProtecao.Interno);
 
                     b.Property<string>("Distrito")
                         .HasColumnType("text")
@@ -18514,7 +18895,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                     b.Property<Guid>("InscricaoId")
                         .HasColumnType("uuid")
                         .HasColumnName("inscricao_id")
-                        .HasComment("Identificador da inscrição à qual pertence.");
+                        .HasComment("Identificador da inscrição à qual pertence.")
+                        .HasAnnotation("UniPlus:Classificacao", ClassificacaoDeProtecao.Interno);
 
                     b.Property<string>("Latitude")
                         .HasColumnType("text")
@@ -18554,19 +18936,22 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                     b.Property<Guid?>("OcorrenciaId")
                         .HasColumnType("uuid")
                         .HasColumnName("ocorrencia_id")
-                        .HasComment("Identificador da ocorrência de grupo, quando a resposta pertence a um grupo repetível.");
+                        .HasComment("Identificador da ocorrência de grupo, quando a resposta pertence a um grupo repetível.")
+                        .HasAnnotation("UniPlus:Classificacao", ClassificacaoDeProtecao.Interno);
 
                     b.Property<string>("Origem")
                         .IsRequired()
                         .HasMaxLength(9)
                         .HasColumnType("character varying(9)")
                         .HasColumnName("origem")
-                        .HasComment("Origem da resposta. Códigos: INFORMADA, CALCULADA.");
+                        .HasComment("Origem da resposta. Códigos: INFORMADA, CALCULADA.")
+                        .HasAnnotation("UniPlus:Classificacao", ClassificacaoDeProtecao.Interno);
 
                     b.Property<Guid>("PreenchimentoId")
                         .HasColumnType("uuid")
                         .HasColumnName("preenchimento_id")
-                        .HasComment("Identificador do preenchimento ao qual pertence.");
+                        .HasComment("Identificador do preenchimento ao qual pertence.")
+                        .HasAnnotation("UniPlus:Classificacao", ClassificacaoDeProtecao.Interno);
 
                     b.Property<string>("Procedencia")
                         .HasColumnType("text")
@@ -18576,7 +18961,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                     b.Property<Guid?>("RecursoId")
                         .HasColumnType("uuid")
                         .HasColumnName("recurso_id")
-                        .HasComment("Identificador do recurso, quando houver.");
+                        .HasComment("Identificador do recurso, quando houver.")
+                        .HasAnnotation("UniPlus:Classificacao", ClassificacaoDeProtecao.Interno);
 
                     b.Property<string>("Uf")
                         .HasColumnType("text")
@@ -18604,13 +18990,16 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
 
                             t.HasCheckConstraint("ck_enderecos_da_inscricao_origem", "origem IN ('INFORMADA', 'CALCULADA')");
                         });
+
+                    b.HasAnnotation("UniPlus:ClassificacaoPadrao", ClassificacaoDeProtecao.Sensivel);
                 });
 
             modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Records.InscricaoRecord", b =>
                 {
                     b.Property<Guid>("Id")
                         .HasColumnType("uuid")
-                        .HasColumnName("id");
+                        .HasColumnName("id")
+                        .HasAnnotation("UniPlus:Classificacao", ClassificacaoDeProtecao.Publico);
 
                     b.Property<DateTimeOffset?>("CanceladaEm")
                         .HasColumnType("timestamp with time zone")
@@ -18621,20 +19010,23 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         .HasMaxLength(255)
                         .HasColumnType("character varying(255)")
                         .HasColumnName("cancelada_por")
-                        .HasComment("A conta do token de quem cancelou; nulo se não foi cancelada.");
+                        .HasComment("A conta do token de quem cancelou; nulo se não foi cancelada.")
+                        .HasAnnotation("UniPlus:Classificacao", ClassificacaoDeProtecao.Pessoal);
 
                     b.Property<string>("ContaId")
                         .IsRequired()
                         .HasMaxLength(255)
                         .HasColumnType("character varying(255)")
                         .HasColumnName("conta_id")
-                        .HasComment("A conta do token de quem iniciou a inscrição — nunca troca de dono.");
+                        .HasComment("A conta do token de quem iniciou a inscrição — nunca troca de dono.")
+                        .HasAnnotation("UniPlus:Classificacao", ClassificacaoDeProtecao.Pessoal);
 
                     b.Property<byte[]>("CpfIndice")
                         .IsRequired()
                         .HasColumnType("bytea")
                         .HasColumnName("cpf_indice")
-                        .HasComment("Índice cego (HMAC-SHA256) do CPF — sustenta a busca pelo dono e o índice único por processo, sem decifrar a tabela.");
+                        .HasComment("Índice cego (HMAC-SHA256) do CPF — sustenta a busca pelo dono e o índice único por processo, sem decifrar a tabela.")
+                        .HasAnnotation("UniPlus:Classificacao", ClassificacaoDeProtecao.Identificador);
 
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("timestamp with time zone")
@@ -18646,13 +19038,15 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         .HasMaxLength(500)
                         .HasColumnType("character varying(500)")
                         .HasColumnName("emissor_token")
-                        .HasComment("O emissor (issuer) do token de quem iniciou a inscrição.");
+                        .HasComment("O emissor (issuer) do token de quem iniciou a inscrição.")
+                        .HasAnnotation("UniPlus:Classificacao", ClassificacaoDeProtecao.Pessoal);
 
                     b.Property<string>("MotivoDoCancelamento")
                         .HasMaxLength(500)
                         .HasColumnType("character varying(500)")
                         .HasColumnName("motivo_do_cancelamento")
-                        .HasComment("O motivo do cancelamento; 'a pedido do candidato' quando o candidato não o disse. Nulo se não foi cancelada.");
+                        .HasComment("O motivo do cancelamento; 'a pedido do candidato' quando o candidato não o disse. Nulo se não foi cancelada.")
+                        .HasAnnotation("UniPlus:Classificacao", ClassificacaoDeProtecao.Pessoal);
 
                     b.Property<string>("NumeroInscricao")
                         .HasMaxLength(20)
@@ -18662,16 +19056,19 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
 
                     b.Property<Guid?>("OfertaCursoId")
                         .HasColumnType("uuid")
-                        .HasColumnName("oferta_curso_id");
+                        .HasColumnName("oferta_curso_id")
+                        .HasAnnotation("UniPlus:Classificacao", ClassificacaoDeProtecao.Publico);
 
                     b.Property<Guid?>("OfertaCursoListaDeEsperaId")
                         .HasColumnType("uuid")
                         .HasColumnName("oferta_curso_lista_de_espera_id")
-                        .HasComment("Oferta escolhida para a lista de espera; nulo indica que a pessoa não participa.");
+                        .HasComment("Oferta escolhida para a lista de espera; nulo indica que a pessoa não participa.")
+                        .HasAnnotation("UniPlus:Classificacao", ClassificacaoDeProtecao.Publico);
 
                     b.Property<Guid?>("OfertaCursoSegundaOpcaoId")
                         .HasColumnType("uuid")
-                        .HasColumnName("oferta_curso_segunda_opcao_id");
+                        .HasColumnName("oferta_curso_segunda_opcao_id")
+                        .HasAnnotation("UniPlus:Classificacao", ClassificacaoDeProtecao.Publico);
 
                     b.Property<Guid>("ProcessoSeletivoId")
                         .HasColumnType("uuid")
@@ -18688,7 +19085,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         .HasMaxLength(9)
                         .HasColumnType("character varying(9)")
                         .HasColumnName("situacao")
-                        .HasComment("Situação da inscrição. Códigos: RASCUNHO, ENVIADA, CANCELADA.");
+                        .HasComment("Situação da inscrição. Códigos: RASCUNHO, ENVIADA, CANCELADA.")
+                        .HasAnnotation("UniPlus:Classificacao", ClassificacaoDeProtecao.Publico);
 
                     b.Property<DateTimeOffset?>("UpdatedAt")
                         .HasColumnType("timestamp with time zone")
@@ -18720,6 +19118,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
 
                             t.HasCheckConstraint("ck_inscricoes_situacao", "situacao IN ('RASCUNHO', 'ENVIADA', 'CANCELADA')");
                         });
+
+                    b.HasAnnotation("UniPlus:ClassificacaoPadrao", ClassificacaoDeProtecao.Interno);
                 });
 
             modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Records.OcorrenciaDeGrupoDaInscricaoRecord", b =>
@@ -18751,7 +19151,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                     b.Property<Guid>("PreenchimentoId")
                         .HasColumnType("uuid")
                         .HasColumnName("preenchimento_id")
-                        .HasComment("Identificador do preenchimento ao qual pertence.");
+                        .HasComment("Identificador do preenchimento ao qual pertence.")
+                        .HasAnnotation("UniPlus:Classificacao", ClassificacaoDeProtecao.Interno);
 
                     b.HasKey("Id")
                         .HasName("pk_grupos_da_inscricao");
@@ -18766,6 +19167,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         {
                             t.HasComment("Uma ocorrência de grupo repetível da inscrição, como cada dependente de um grupo de dependentes.");
                         });
+
+                    b.HasAnnotation("UniPlus:ClassificacaoPadrao", ClassificacaoDeProtecao.Interno);
                 });
 
             modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Records.PreenchimentoDoFormularioRecord", b =>
@@ -18773,12 +19176,14 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                     b.Property<Guid>("Id")
                         .HasColumnType("uuid")
                         .HasColumnName("id")
-                        .HasComment("Permite distinguir este preenchimento dos demais e associar suas respostas e documentos a ele.");
+                        .HasComment("Permite distinguir este preenchimento dos demais e associar suas respostas e documentos a ele.")
+                        .HasAnnotation("UniPlus:Classificacao", ClassificacaoDeProtecao.Interno);
 
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at")
-                        .HasComment("Data e hora de criação do registro.");
+                        .HasComment("Data e hora de criação do registro.")
+                        .HasAnnotation("UniPlus:Classificacao", ClassificacaoDeProtecao.Interno);
 
                     b.Property<DateTimeOffset?>("EnviadoEm")
                         .HasColumnType("timestamp with time zone")
@@ -18807,41 +19212,48 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                     b.Property<Guid>("InscricaoId")
                         .HasColumnType("uuid")
                         .HasColumnName("inscricao_id")
-                        .HasComment("Inscrição à qual pertencem as informações preenchidas.");
+                        .HasComment("Inscrição à qual pertencem as informações preenchidas.")
+                        .HasAnnotation("UniPlus:Classificacao", ClassificacaoDeProtecao.Interno);
 
                     b.Property<string>("Motivo")
                         .IsRequired()
                         .HasMaxLength(21)
                         .HasColumnType("character varying(21)")
                         .HasColumnName("motivo")
-                        .HasComment("Indica por que as informações foram preenchidas, como formulário, correção ou importação. Códigos: FORMULARIO, CORRECAO_PEDIDA, CORRECAO_PELO_RECURSO, REENVIO_PEDIDO, IMPORTACAO.");
+                        .HasComment("Indica por que as informações foram preenchidas, como formulário, correção ou importação. Códigos: FORMULARIO, CORRECAO_PEDIDA, CORRECAO_PELO_RECURSO, REENVIO_PEDIDO, IMPORTACAO.")
+                        .HasAnnotation("UniPlus:Classificacao", ClassificacaoDeProtecao.Interno);
 
                     b.Property<Guid?>("PedidoId")
                         .HasColumnType("uuid")
                         .HasColumnName("pedido_id")
-                        .HasComment("Pedido ao qual o preenchimento está ligado, quando houver.");
+                        .HasComment("Pedido ao qual o preenchimento está ligado, quando houver.")
+                        .HasAnnotation("UniPlus:Classificacao", ClassificacaoDeProtecao.Interno);
 
                     b.Property<DateTimeOffset?>("PrazoEncerradoNoFim")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("prazo_encerrado_no_fim")
-                        .HasComment("Fim do prazo já considerado no encerramento dos documentos deste preenchimento; vazio antes desse tratamento.");
+                        .HasComment("Fim do prazo já considerado no encerramento dos documentos deste preenchimento; vazio antes desse tratamento.")
+                        .HasAnnotation("UniPlus:Classificacao", ClassificacaoDeProtecao.Interno);
 
                     b.Property<Guid?>("RecursoId")
                         .HasColumnType("uuid")
                         .HasColumnName("recurso_id")
-                        .HasComment("Recurso ao qual o preenchimento está ligado, quando houver.");
+                        .HasComment("Recurso ao qual o preenchimento está ligado, quando houver.")
+                        .HasAnnotation("UniPlus:Classificacao", ClassificacaoDeProtecao.Interno);
 
                     b.Property<string>("Situacao")
                         .IsRequired()
                         .HasMaxLength(8)
                         .HasColumnType("character varying(8)")
                         .HasColumnName("situacao")
-                        .HasComment("Indica se o preenchimento ainda é um rascunho ou já foi enviado. Códigos: RASCUNHO, ENVIADO.");
+                        .HasComment("Indica se o preenchimento ainda é um rascunho ou já foi enviado. Códigos: RASCUNHO, ENVIADO.")
+                        .HasAnnotation("UniPlus:Classificacao", ClassificacaoDeProtecao.Interno);
 
                     b.Property<DateTimeOffset?>("UpdatedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("updated_at")
-                        .HasComment("Data e hora da última alteração, quando houver.");
+                        .HasComment("Data e hora da última alteração, quando houver.")
+                        .HasAnnotation("UniPlus:Classificacao", ClassificacaoDeProtecao.Interno);
 
                     b.Property<Guid>("VersaoConfiguracaoId")
                         .HasColumnType("uuid")
@@ -18875,64 +19287,76 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
 
                             t.HasCheckConstraint("ck_preenchimentos_do_formulario_situacao", "situacao IN ('RASCUNHO', 'ENVIADO')");
                         });
+
+                    b.HasAnnotation("UniPlus:ClassificacaoPadrao", ClassificacaoDeProtecao.Pessoal);
                 });
 
             modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Records.RespostaDaInscricaoRecord", b =>
                 {
                     b.Property<Guid>("Id")
                         .HasColumnType("uuid")
-                        .HasColumnName("id");
+                        .HasColumnName("id")
+                        .HasAnnotation("UniPlus:Classificacao", ClassificacaoDeProtecao.Interno);
 
                     b.Property<string>("DadoCodigo")
                         .IsRequired()
                         .HasMaxLength(50)
                         .HasColumnType("character varying(50)")
                         .HasColumnName("codigo_do_dado")
-                        .HasComment("Código do dado do candidato. Exemplos: RENDA_PER_CAPITA, CONCORRER_RENDA.");
+                        .HasComment("Código do dado do candidato. Exemplos: RENDA_PER_CAPITA, CONCORRER_RENDA.")
+                        .HasAnnotation("UniPlus:Classificacao", ClassificacaoDeProtecao.Interno);
 
                     b.Property<DateOnly?>("DataDeReferencia")
                         .HasColumnType("date")
                         .HasColumnName("data_de_referencia")
-                        .HasComment("Data usada para calcular a resposta.");
+                        .HasComment("Data usada para calcular a resposta.")
+                        .HasAnnotation("UniPlus:Classificacao", ClassificacaoDeProtecao.Pessoal);
 
                     b.Property<Guid>("InscricaoId")
                         .HasColumnType("uuid")
                         .HasColumnName("inscricao_id")
-                        .HasComment("Identificador da inscrição à qual pertence.");
+                        .HasComment("Identificador da inscrição à qual pertence.")
+                        .HasAnnotation("UniPlus:Classificacao", ClassificacaoDeProtecao.Interno);
 
                     b.Property<Guid?>("OcorrenciaId")
                         .HasColumnType("uuid")
                         .HasColumnName("ocorrencia_id")
-                        .HasComment("Identificador da ocorrência de grupo, quando a resposta pertence a um grupo repetível.");
+                        .HasComment("Identificador da ocorrência de grupo, quando a resposta pertence a um grupo repetível.")
+                        .HasAnnotation("UniPlus:Classificacao", ClassificacaoDeProtecao.Interno);
 
                     b.Property<string>("Origem")
                         .IsRequired()
                         .HasMaxLength(9)
                         .HasColumnType("character varying(9)")
                         .HasColumnName("origem")
-                        .HasComment("Origem da resposta. Códigos: INFORMADA, CALCULADA.");
+                        .HasComment("Origem da resposta. Códigos: INFORMADA, CALCULADA.")
+                        .HasAnnotation("UniPlus:Classificacao", ClassificacaoDeProtecao.Interno);
 
                     b.Property<int?>("Posicao")
                         .HasColumnType("integer")
                         .HasColumnName("posicao")
-                        .HasComment("Posição do valor em uma resposta com vários valores; nula para valor único.");
+                        .HasComment("Posição do valor em uma resposta com vários valores; nula para valor único.")
+                        .HasAnnotation("UniPlus:Classificacao", ClassificacaoDeProtecao.Interno);
 
                     b.Property<Guid>("PreenchimentoId")
                         .HasColumnType("uuid")
                         .HasColumnName("preenchimento_id")
-                        .HasComment("Identificador do preenchimento ao qual pertence.");
+                        .HasComment("Identificador do preenchimento ao qual pertence.")
+                        .HasAnnotation("UniPlus:Classificacao", ClassificacaoDeProtecao.Interno);
 
                     b.Property<Guid?>("RecursoId")
                         .HasColumnType("uuid")
                         .HasColumnName("recurso_id")
-                        .HasComment("Identificador do recurso, quando houver.");
+                        .HasComment("Identificador do recurso, quando houver.")
+                        .HasAnnotation("UniPlus:Classificacao", ClassificacaoDeProtecao.Interno);
 
                     b.Property<string>("Tipo")
                         .IsRequired()
                         .HasMaxLength(10)
                         .HasColumnType("character varying(10)")
                         .HasColumnName("tipo")
-                        .HasComment("Tipo do valor da resposta. O tipo ENDERECO não é gravado aqui, porque o endereço tem registro próprio. Códigos: SIM_OU_NAO, NUMERO, OPCAO, TEXTO, DATA, ENDERECO, MUNICIPIO.");
+                        .HasComment("Tipo do valor da resposta. O tipo ENDERECO não é gravado aqui, porque o endereço tem registro próprio. Códigos: SIM_OU_NAO, NUMERO, OPCAO, TEXTO, DATA, ENDERECO, MUNICIPIO.")
+                        .HasAnnotation("UniPlus:Classificacao", ClassificacaoDeProtecao.Interno);
 
                     b.Property<byte[]>("ValorCifrado")
                         .HasColumnType("bytea")
@@ -19011,6 +19435,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
 
                             t.HasCheckConstraint("ck_respostas_da_inscricao_valor_do_tipo", "num_nonnulls(valor_sim_ou_nao, valor_numero, valor_codigo, valor_texto, valor_data, valor_cifrado) = 1 AND tipo IN ('SIM_OU_NAO', 'NUMERO', 'OPCAO', 'TEXTO', 'DATA', 'MUNICIPIO') AND (valor_cifrado IS NOT NULL OR (tipo = 'SIM_OU_NAO' AND valor_sim_ou_nao IS NOT NULL) OR (tipo = 'NUMERO' AND valor_numero IS NOT NULL) OR (tipo = 'OPCAO' AND valor_codigo IS NOT NULL) OR (tipo = 'TEXTO' AND valor_texto IS NOT NULL) OR (tipo = 'DATA' AND valor_data IS NOT NULL) OR (tipo = 'MUNICIPIO' AND valor_codigo IS NOT NULL)) AND (valor_rotulo IS NULL OR (tipo = 'MUNICIPIO' AND valor_codigo IS NOT NULL))");
                         });
+
+                    b.HasAnnotation("UniPlus:ClassificacaoPadrao", ClassificacaoDeProtecao.Sensivel);
                 });
 
             modelBuilder.Entity("conceitos_do_tipo_de_etapa", b =>
@@ -19035,6 +19461,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         {
                             t.HasComment("Tipos de conceito com que as etapas de um tipo de etapa podem ser avaliadas.");
                         });
+
+                    b.HasAnnotation("UniPlus:ClassificacaoPadrao", ClassificacaoDeProtecao.Interno);
                 });
 
             modelBuilder.Entity("Unifesspa.UniPlus.Autorizacao.Domain.Entities.AceiteDoTermoDeConfidencialidade", b =>
@@ -19219,6 +19647,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
 
                             b1.ToTable("divergencias_da_governanca", "autorizacao");
 
+                            b1.HasAnnotation("UniPlus:ClassificacaoPadrao", ClassificacaoDeProtecao.Interno);
+
                             b1.WithOwner()
                                 .HasForeignKey("DivergenciaDaGovernancaId")
                                 .HasConstraintName("fk_divergencias_da_governanca_divergencias_da_governanca_id");
@@ -19243,6 +19673,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                             b1.HasKey("DivergenciaDaGovernancaId");
 
                             b1.ToTable("divergencias_da_governanca", "autorizacao");
+
+                            b1.HasAnnotation("UniPlus:ClassificacaoPadrao", ClassificacaoDeProtecao.Interno);
 
                             b1.WithOwner()
                                 .HasForeignKey("DivergenciaDaGovernancaId")
@@ -19349,6 +19781,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                                 .HasName("pk_gestores_da_instalacao");
 
                             b1.ToTable("gestores_da_instalacao", "autorizacao");
+
+                            b1.HasAnnotation("UniPlus:ClassificacaoPadrao", ClassificacaoDeProtecao.Pessoal);
 
                             b1.WithOwner()
                                 .HasForeignKey("InstalacaoId")
@@ -19483,6 +19917,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
 
                             b1.ToTable("pedidos_de_concessao", "autorizacao");
 
+                            b1.HasAnnotation("UniPlus:ClassificacaoPadrao", ClassificacaoDeProtecao.Pessoal);
+
                             b1.WithOwner()
                                 .HasForeignKey("PedidoDeConcessaoId")
                                 .HasConstraintName("fk_pedidos_de_concessao_pedidos_de_concessao_id");
@@ -19517,6 +19953,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
 
                             b1.ToTable("pedidos_de_concessao", "autorizacao");
 
+                            b1.HasAnnotation("UniPlus:ClassificacaoPadrao", ClassificacaoDeProtecao.Pessoal);
+
                             b1.WithOwner()
                                 .HasForeignKey("PedidoDeConcessaoId")
                                 .HasConstraintName("fk_pedidos_de_concessao_pedidos_de_concessao_id");
@@ -19545,6 +19983,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                             b1.HasKey("PedidoDeConcessaoId");
 
                             b1.ToTable("pedidos_de_concessao", "autorizacao");
+
+                            b1.HasAnnotation("UniPlus:ClassificacaoPadrao", ClassificacaoDeProtecao.Pessoal);
 
                             b1.WithOwner()
                                 .HasForeignKey("PedidoDeConcessaoId")
@@ -19587,6 +20027,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
 
                             b1.ToTable("pedidos_de_concessao", "autorizacao");
 
+                            b1.HasAnnotation("UniPlus:ClassificacaoPadrao", ClassificacaoDeProtecao.Pessoal);
+
                             b1.WithOwner()
                                 .HasForeignKey("PedidoDeConcessaoId")
                                 .HasConstraintName("fk_pedidos_de_concessao_pedidos_de_concessao_id");
@@ -19619,6 +20061,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                                 .HasDatabaseName("ix_pedidos_de_concessao_termo_versao_id");
 
                             b1.ToTable("pedidos_de_concessao", "autorizacao");
+
+                            b1.HasAnnotation("UniPlus:ClassificacaoPadrao", ClassificacaoDeProtecao.Pessoal);
 
                             b1.WithOwner()
                                 .HasForeignKey("PedidoDeConcessaoId")
@@ -19664,6 +20108,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                                 .HasName("pk_permissoes_do_perfil");
 
                             b1.ToTable("permissoes_do_perfil", "autorizacao");
+
+                            b1.HasAnnotation("UniPlus:ClassificacaoPadrao", ClassificacaoDeProtecao.Interno);
 
                             b1.WithOwner()
                                 .HasForeignKey("PerfilId")
@@ -19934,6 +20380,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
 
                             b1.ToTable("permissoes_da_versao_do_perfil", "autorizacao");
 
+                            b1.HasAnnotation("UniPlus:ClassificacaoPadrao", ClassificacaoDeProtecao.Interno);
+
                             b1.WithOwner()
                                 .HasForeignKey("VersaoId")
                                 .HasConstraintName("fk_permissoes_da_versao_do_perfil_versoes_do_perfil_versao_id");
@@ -20017,6 +20465,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
 
                                     t.HasCheckConstraint("ck_municipios_da_base_legal_fada_codigo_ibge", "codigo_ibge ~ '^[0-9]{7}$'");
                                 });
+
+                            b1.HasAnnotation("UniPlus:ClassificacaoPadrao", ClassificacaoDeProtecao.Interno);
 
                             b1.WithOwner()
                                 .HasForeignKey("BaseLegalDoFadaId")
@@ -20116,6 +20566,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
 
                             b1.ToTable("campus", "configuracao");
 
+                            b1.HasAnnotation("UniPlus:ClassificacaoPadrao", ClassificacaoDeProtecao.Interno);
+
                             b1.WithOwner()
                                 .HasForeignKey("CampusId")
                                 .HasConstraintName("fk_campus_campus_id");
@@ -20141,7 +20593,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                                 .HasMaxLength(255)
                                 .HasColumnType("character varying(255)")
                                 .HasColumnName("protecao_aceita_por")
-                                .HasComment("Identificador de quem aceitou, quando houver.");
+                                .HasComment("Identificador de quem aceitou, quando houver.")
+                                .HasAnnotation("UniPlus:Classificacao", ClassificacaoDeProtecao.Pessoal);
 
                             b1.Property<int>("Ciclo")
                                 .HasColumnType("integer")
@@ -20163,7 +20616,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                                 .HasMaxLength(255)
                                 .HasColumnType("character varying(255)")
                                 .HasColumnName("protecao_decidida_por")
-                                .HasComment("Identificador de quem decidiu, quando houver.");
+                                .HasComment("Identificador de quem decidiu, quando houver.")
+                                .HasAnnotation("UniPlus:Classificacao", ClassificacaoDeProtecao.Pessoal);
 
                             b1.Property<string>("Justificativa")
                                 .HasMaxLength(2000)
@@ -20202,11 +20656,14 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                                 .HasMaxLength(255)
                                 .HasColumnType("character varying(255)")
                                 .HasColumnName("protecao_solicitada_por")
-                                .HasComment("Identificador de quem solicitou a análise, quando houver.");
+                                .HasComment("Identificador de quem solicitou a análise, quando houver.")
+                                .HasAnnotation("UniPlus:Classificacao", ClassificacaoDeProtecao.Pessoal);
 
                             b1.HasKey("DadoCandidatoId");
 
                             b1.ToTable("dados_do_candidato", "configuracao");
+
+                            b1.HasAnnotation("UniPlus:ClassificacaoPadrao", ClassificacaoDeProtecao.Interno);
 
                             b1.WithOwner()
                                 .HasForeignKey("DadoCandidatoId")
@@ -20999,6 +21456,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
 
                             b1.ToTable("locais_de_oferta", "configuracao");
 
+                            b1.HasAnnotation("UniPlus:ClassificacaoPadrao", ClassificacaoDeProtecao.Interno);
+
                             b1.WithOwner()
                                 .HasForeignKey("LocalOfertaId")
                                 .HasConstraintName("fk_locais_de_oferta_locais_de_oferta_id");
@@ -21045,6 +21504,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                             b1.HasKey("ModalidadeId");
 
                             b1.ToTable("modalidades", "configuracao");
+
+                            b1.HasAnnotation("UniPlus:ClassificacaoPadrao", ClassificacaoDeProtecao.Interno);
 
                             b1.WithOwner()
                                 .HasForeignKey("ModalidadeId")
@@ -21156,6 +21617,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
 
                             b1.ToTable("ofertas_de_curso", "configuracao");
 
+                            b1.HasAnnotation("UniPlus:ClassificacaoPadrao", ClassificacaoDeProtecao.Interno);
+
                             b1.WithOwner()
                                 .HasForeignKey("OfertaCursoId")
                                 .HasConstraintName("fk_ofertas_de_curso_ofertas_de_curso_id");
@@ -21213,6 +21676,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                                     t.HasCheckConstraint("ck_areas_dos_pesos_do_enem_peso", "peso >= 0");
                                 });
 
+                            b1.HasAnnotation("UniPlus:ClassificacaoPadrao", ClassificacaoDeProtecao.Interno);
+
                             b1.WithOwner()
                                 .HasForeignKey("PesoAreaEnemId")
                                 .HasConstraintName("fk_areas_dos_pesos_do_enem_peso_por_area_do_enem");
@@ -21265,6 +21730,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                             b1.HasKey("TipoBancaId");
 
                             b1.ToTable("tipos_de_banca", "configuracao");
+
+                            b1.HasAnnotation("UniPlus:ClassificacaoPadrao", ClassificacaoDeProtecao.Interno);
 
                             b1.WithOwner()
                                 .HasForeignKey("TipoBancaId")
@@ -21340,6 +21807,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                                     t.HasCheckConstraint("ck_opcoes_do_tipo_de_conceito_posicao", "posicao >= 1");
                                 });
 
+                            b1.HasAnnotation("UniPlus:ClassificacaoPadrao", ClassificacaoDeProtecao.Interno);
+
                             b1.WithOwner()
                                 .HasForeignKey("TipoConceitoId")
                                 .HasConstraintName("fk_opcoes_do_tipo_de_conceito_tipos_conceito");
@@ -21363,7 +21832,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                             b1.Property<string>("AceitaPor")
                                 .HasMaxLength(255)
                                 .HasColumnType("character varying(255)")
-                                .HasColumnName("protecao_aceita_por");
+                                .HasColumnName("protecao_aceita_por")
+                                .HasAnnotation("UniPlus:Classificacao", ClassificacaoDeProtecao.Pessoal);
 
                             b1.Property<int>("Ciclo")
                                 .HasColumnType("integer")
@@ -21382,7 +21852,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                             b1.Property<string>("DecididaPor")
                                 .HasMaxLength(255)
                                 .HasColumnType("character varying(255)")
-                                .HasColumnName("protecao_decidida_por");
+                                .HasColumnName("protecao_decidida_por")
+                                .HasAnnotation("UniPlus:Classificacao", ClassificacaoDeProtecao.Pessoal);
 
                             b1.Property<string>("Justificativa")
                                 .HasMaxLength(2000)
@@ -21415,11 +21886,14 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                             b1.Property<string>("SolicitadaPor")
                                 .HasMaxLength(255)
                                 .HasColumnType("character varying(255)")
-                                .HasColumnName("protecao_solicitada_por");
+                                .HasColumnName("protecao_solicitada_por")
+                                .HasAnnotation("UniPlus:Classificacao", ClassificacaoDeProtecao.Pessoal);
 
                             b1.HasKey("TipoDocumentoId");
 
                             b1.ToTable("tipos_de_documento", "configuracao");
+
+                            b1.HasAnnotation("UniPlus:ClassificacaoPadrao", ClassificacaoDeProtecao.Interno);
 
                             b1.WithOwner()
                                 .HasForeignKey("TipoDocumentoId")
@@ -22215,6 +22689,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
 
                             b1.ToTable("tipos_de_fase", "configuracao");
 
+                            b1.HasAnnotation("UniPlus:ClassificacaoPadrao", ClassificacaoDeProtecao.Interno);
+
                             b1.WithOwner()
                                 .HasForeignKey("TipoFaseId")
                                 .HasConstraintName("fk_tipos_de_fase_tipos_de_fase_id");
@@ -22391,6 +22867,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
 
                             b1.ToTable("convocacoes", "ingresso");
 
+                            b1.HasAnnotation("UniPlus:ClassificacaoPadrao", ClassificacaoDeProtecao.Pessoal);
+
                             b1.WithOwner()
                                 .HasForeignKey("ConvocacaoId")
                                 .HasConstraintName("fk_convocacoes_convocacoes_id");
@@ -22453,6 +22931,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
 
                                     b2.ToTable("convocacoes", "ingresso");
 
+                                    b2.HasAnnotation("UniPlus:ClassificacaoPadrao", ClassificacaoDeProtecao.Pessoal);
+
                                     b2.WithOwner()
                                         .HasForeignKey("GrupoDeVagasDeOrigemConvocacaoId")
                                         .HasConstraintName("fk_convocacoes_convocacoes_id");
@@ -22481,6 +22961,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                                     b2.HasKey("GrupoDeVagasDeOrigemConvocacaoId");
 
                                     b2.ToTable("convocacoes", "ingresso");
+
+                                    b2.HasAnnotation("UniPlus:ClassificacaoPadrao", ClassificacaoDeProtecao.Interno);
 
                                     b2.WithOwner()
                                         .HasForeignKey("GrupoDeVagasDeOrigemConvocacaoId")
@@ -22514,6 +22996,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                                 .HasDatabaseName("ux_convocacoes_protocolo");
 
                             b1.ToTable("convocacoes", "ingresso");
+
+                            b1.HasAnnotation("UniPlus:ClassificacaoPadrao", ClassificacaoDeProtecao.Pessoal);
 
                             b1.WithOwner()
                                 .HasForeignKey("ConvocacaoId")
@@ -22596,6 +23080,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                             b1.HasKey("MatriculaId");
 
                             b1.ToTable("matriculas", "ingresso");
+
+                            b1.HasAnnotation("UniPlus:ClassificacaoPadrao", ClassificacaoDeProtecao.Pessoal);
 
                             b1.WithOwner()
                                 .HasForeignKey("MatriculaId")
@@ -22702,6 +23188,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
 
                             b1.ToTable("instituicoes", "organizacao");
 
+                            b1.HasAnnotation("UniPlus:ClassificacaoPadrao", ClassificacaoDeProtecao.Interno);
+
                             b1.WithOwner()
                                 .HasForeignKey("InstituicaoId")
                                 .HasConstraintName("fk_instituicoes_instituicoes_id");
@@ -22767,6 +23255,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                             b1.HasKey("AtoNormativoId");
 
                             b1.ToTable("atos_normativos", "publicacoes");
+
+                            b1.HasAnnotation("UniPlus:ClassificacaoPadrao", ClassificacaoDeProtecao.Interno);
 
                             b1.WithOwner()
                                 .HasForeignKey("AtoNormativoId")
@@ -22985,6 +23475,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
 
                             b1.ToTable("bancas_da_etapa", "selecao");
 
+                            b1.HasAnnotation("UniPlus:ClassificacaoPadrao", ClassificacaoDeProtecao.Interno);
+
                             b1.WithOwner()
                                 .HasForeignKey("BancaDaEtapaId")
                                 .HasConstraintName("fk_bancas_da_etapa_bancas_da_etapa_id");
@@ -23043,6 +23535,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                             b1.HasKey("BancaDaEtapaId");
 
                             b1.ToTable("bancas_da_etapa", "selecao");
+
+                            b1.HasAnnotation("UniPlus:ClassificacaoPadrao", ClassificacaoDeProtecao.Interno);
 
                             b1.WithOwner()
                                 .HasForeignKey("BancaDaEtapaId")
@@ -23116,6 +23610,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
 
                             b1.ToTable("bancas_requeridas", "selecao");
 
+                            b1.HasAnnotation("UniPlus:ClassificacaoPadrao", ClassificacaoDeProtecao.Interno);
+
                             b1.WithOwner()
                                 .HasForeignKey("BancaRequeridaId")
                                 .HasConstraintName("fk_bancas_requeridas_bancas_requeridas_id");
@@ -23174,6 +23670,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                             b1.HasKey("BancaRequeridaId");
 
                             b1.ToTable("bancas_requeridas", "selecao");
+
+                            b1.HasAnnotation("UniPlus:ClassificacaoPadrao", ClassificacaoDeProtecao.Interno);
 
                             b1.WithOwner()
                                 .HasForeignKey("BancaRequeridaId")
@@ -23297,6 +23795,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
 
                             b1.ToTable("configuracoes_de_remanejamento", "selecao");
 
+                            b1.HasAnnotation("UniPlus:ClassificacaoPadrao", ClassificacaoDeProtecao.Interno);
+
                             b1.WithOwner()
                                 .HasForeignKey("ConfiguracaoCascataRemanejamentoId")
                                 .HasConstraintName("fk_configuracoes_de_remanejamento_configuracoes_de_remanejamen");
@@ -23344,6 +23844,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
 
                             b1.ToTable("configuracoes_classificacao", "selecao");
 
+                            b1.HasAnnotation("UniPlus:ClassificacaoPadrao", ClassificacaoDeProtecao.Interno);
+
                             b1.WithOwner()
                                 .HasForeignKey("ConfiguracaoClassificacaoId")
                                 .HasConstraintName("fk_configuracoes_classificacao_configuracoes_classificacao_id");
@@ -23378,6 +23880,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
 
                             b1.ToTable("configuracoes_classificacao", "selecao");
 
+                            b1.HasAnnotation("UniPlus:ClassificacaoPadrao", ClassificacaoDeProtecao.Interno);
+
                             b1.WithOwner()
                                 .HasForeignKey("ConfiguracaoClassificacaoId")
                                 .HasConstraintName("fk_configuracoes_classificacao_configuracoes_classificacao_id");
@@ -23411,6 +23915,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                             b1.HasKey("ConfiguracaoClassificacaoId");
 
                             b1.ToTable("configuracoes_classificacao", "selecao");
+
+                            b1.HasAnnotation("UniPlus:ClassificacaoPadrao", ClassificacaoDeProtecao.Interno);
 
                             b1.WithOwner()
                                 .HasForeignKey("ConfiguracaoClassificacaoId")
@@ -23468,6 +23974,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                             b1.HasKey("ConfiguracaoDistribuicaoVagasId");
 
                             b1.ToTable("configuracoes_de_vagas", "selecao");
+
+                            b1.HasAnnotation("UniPlus:ClassificacaoPadrao", ClassificacaoDeProtecao.Interno);
 
                             b1.WithOwner()
                                 .HasForeignKey("ConfiguracaoDistribuicaoVagasId")
@@ -23532,6 +24040,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
 
                             b1.ToTable("configuracoes_de_vagas", "selecao");
 
+                            b1.HasAnnotation("UniPlus:ClassificacaoPadrao", ClassificacaoDeProtecao.Interno);
+
                             b1.WithOwner()
                                 .HasForeignKey("ConfiguracaoDistribuicaoVagasId")
                                 .HasConstraintName("fk_configuracoes_de_vagas_configuracoes_de_vagas_id");
@@ -23569,6 +24079,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
 
                             b1.ToTable("configuracoes_de_vagas", "selecao");
 
+                            b1.HasAnnotation("UniPlus:ClassificacaoPadrao", ClassificacaoDeProtecao.Interno);
+
                             b1.WithOwner()
                                 .HasForeignKey("ConfiguracaoDistribuicaoVagasId")
                                 .HasConstraintName("fk_configuracoes_de_vagas_configuracoes_de_vagas_id");
@@ -23605,6 +24117,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                             b1.HasKey("ConfiguracaoDistribuicaoVagasId");
 
                             b1.ToTable("configuracoes_de_vagas", "selecao");
+
+                            b1.HasAnnotation("UniPlus:ClassificacaoPadrao", ClassificacaoDeProtecao.Interno);
 
                             b1.WithOwner()
                                 .HasForeignKey("ConfiguracaoDistribuicaoVagasId")
@@ -23657,6 +24171,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                             b1.HasKey("ConfiguracaoDistribuicaoVagasId");
 
                             b1.ToTable("configuracoes_de_vagas", "selecao");
+
+                            b1.HasAnnotation("UniPlus:ClassificacaoPadrao", ClassificacaoDeProtecao.Interno);
 
                             b1.WithOwner()
                                 .HasForeignKey("ConfiguracaoDistribuicaoVagasId")
@@ -23726,6 +24242,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
 
                             b1.ToTable("configuracoes_do_fada", "selecao");
 
+                            b1.HasAnnotation("UniPlus:ClassificacaoPadrao", ClassificacaoDeProtecao.Interno);
+
                             b1.WithOwner()
                                 .HasForeignKey("ConfiguracaoDoFadaId")
                                 .HasConstraintName("fk_configuracoes_do_fada_configuracoes_do_fada_id");
@@ -23782,6 +24300,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                             b1.HasKey("CriterioDesempateId");
 
                             b1.ToTable("criterios_desempate", "selecao");
+
+                            b1.HasAnnotation("UniPlus:ClassificacaoPadrao", ClassificacaoDeProtecao.Interno);
 
                             b1.WithOwner()
                                 .HasForeignKey("CriterioDesempateId")
@@ -23857,6 +24377,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
 
                             b1.ToTable("documentos_a_publicar", "selecao");
 
+                            b1.HasAnnotation("UniPlus:ClassificacaoPadrao", ClassificacaoDeProtecao.Interno);
+
                             b1.WithOwner()
                                 .HasForeignKey("DocumentoAPublicarId")
                                 .HasConstraintName("fk_documentos_a_publicar_documentos_a_publicar_id");
@@ -23916,6 +24438,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
 
                             b1.ToTable("documentos_exigidos", "selecao");
 
+                            b1.HasAnnotation("UniPlus:ClassificacaoPadrao", ClassificacaoDeProtecao.Interno);
+
                             b1.WithOwner()
                                 .HasForeignKey("DocumentoExigidoId")
                                 .HasConstraintName("fk_documentos_exigidos_documentos_exigidos_id");
@@ -23939,6 +24463,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                                     b2.HasKey("RequisitosDoDocumentoDocumentoExigidoId");
 
                                     b2.ToTable("documentos_exigidos", "selecao");
+
+                                    b2.HasAnnotation("UniPlus:ClassificacaoPadrao", ClassificacaoDeProtecao.Interno);
 
                                     b2.WithOwner()
                                         .HasForeignKey("RequisitosDoDocumentoDocumentoExigidoId")
@@ -23979,6 +24505,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
 
                                     b2.ToTable("documentos_exigidos", "selecao");
 
+                                    b2.HasAnnotation("UniPlus:ClassificacaoPadrao", ClassificacaoDeProtecao.Interno);
+
                                     b2.WithOwner()
                                         .HasForeignKey("RequisitosDoDocumentoDocumentoExigidoId")
                                         .HasConstraintName("fk_documentos_exigidos_documentos_exigidos_id");
@@ -24009,6 +24537,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                                             b3.HasKey("PrazoDeEmissaoRequisitosDoDocumentoDocumentoExigidoId");
 
                                             b3.ToTable("documentos_exigidos", "selecao");
+
+                                            b3.HasAnnotation("UniPlus:ClassificacaoPadrao", ClassificacaoDeProtecao.Interno);
 
                                             b3.WithOwner()
                                                 .HasForeignKey("PrazoDeEmissaoRequisitosDoDocumentoDocumentoExigidoId")
@@ -24041,6 +24571,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
 
                                     b2.ToTable("documentos_exigidos", "selecao");
 
+                                    b2.HasAnnotation("UniPlus:ClassificacaoPadrao", ClassificacaoDeProtecao.Interno);
+
                                     b2.WithOwner()
                                         .HasForeignKey("RequisitosDoDocumentoDocumentoExigidoId")
                                         .HasConstraintName("fk_documentos_exigidos_documentos_exigidos_id");
@@ -24071,6 +24603,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                                             b3.HasKey("ValidadeDoDocumentoRequisitosDoDocumentoDocumentoExigidoId");
 
                                             b3.ToTable("documentos_exigidos", "selecao");
+
+                                            b3.HasAnnotation("UniPlus:ClassificacaoPadrao", ClassificacaoDeProtecao.Interno);
 
                                             b3.WithOwner()
                                                 .HasForeignKey("ValidadeDoDocumentoRequisitosDoDocumentoDocumentoExigidoId")
@@ -24143,6 +24677,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
 
                             b1.ToTable("etapas_processo", "selecao");
 
+                            b1.HasAnnotation("UniPlus:ClassificacaoPadrao", ClassificacaoDeProtecao.Interno);
+
                             b1.WithOwner()
                                 .HasForeignKey("EtapaProcessoId")
                                 .HasConstraintName("fk_etapas_processo_etapas_processo_id");
@@ -24204,6 +24740,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                                     t.HasCheckConstraint("ck_niveis_de_atendimento_da_etapa_rotulo_preenchido", "char_length(btrim(rotulo)) > 0");
                                 });
 
+                            b1.HasAnnotation("UniPlus:ClassificacaoPadrao", ClassificacaoDeProtecao.Interno);
+
                             b1.WithOwner()
                                 .HasForeignKey("EtapaProcessoId")
                                 .HasConstraintName("fk_niveis_de_atendimento_da_etapa_etapa");
@@ -24258,6 +24796,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
 
                             b1.ToTable("etapas_processo", "selecao");
 
+                            b1.HasAnnotation("UniPlus:ClassificacaoPadrao", ClassificacaoDeProtecao.Interno);
+
                             b1.WithOwner()
                                 .HasForeignKey("EtapaProcessoId")
                                 .HasConstraintName("fk_etapas_processo_etapas_processo_id");
@@ -24305,6 +24845,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
 
                             b1.ToTable("fases_cronograma", "selecao");
 
+                            b1.HasAnnotation("UniPlus:ClassificacaoPadrao", ClassificacaoDeProtecao.Interno);
+
                             b1.WithOwner()
                                 .HasForeignKey("FaseCronogramaId")
                                 .HasConstraintName("fk_fases_cronograma_fases_cronograma_id");
@@ -24346,6 +24888,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
 
                             b1.ToTable("fases_cronograma", "selecao");
 
+                            b1.HasAnnotation("UniPlus:ClassificacaoPadrao", ClassificacaoDeProtecao.Interno);
+
                             b1.WithOwner()
                                 .HasForeignKey("FaseCronogramaId")
                                 .HasConstraintName("fk_fases_cronograma_fases_cronograma_id");
@@ -24385,6 +24929,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
 
                             b1.ToTable("formularios_processo", "selecao");
 
+                            b1.HasAnnotation("UniPlus:ClassificacaoPadrao", ClassificacaoDeProtecao.Publico);
+
                             b1.WithOwner()
                                 .HasForeignKey("FormularioProcessoId")
                                 .HasConstraintName("fk_formularios_processo_formularios_processo_id");
@@ -24418,6 +24964,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                             b1.HasKey("FormularioProcessoId");
 
                             b1.ToTable("formularios_processo", "selecao");
+
+                            b1.HasAnnotation("UniPlus:ClassificacaoPadrao", ClassificacaoDeProtecao.Interno);
 
                             b1.WithOwner()
                                 .HasForeignKey("FormularioProcessoId")
@@ -24488,6 +25036,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                             b1.HasKey("GrupoPesoAreaEnemCongeladoId");
 
                             b1.ToTable("grupos_do_quadro_de_pesos", "selecao");
+
+                            b1.HasAnnotation("UniPlus:ClassificacaoPadrao", ClassificacaoDeProtecao.Interno);
 
                             b1.WithOwner()
                                 .HasForeignKey("GrupoPesoAreaEnemCongeladoId")
@@ -24613,6 +25163,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
 
                             b1.ToTable("motivos_de_decisao_do_processo", "selecao");
 
+                            b1.HasAnnotation("UniPlus:ClassificacaoPadrao", ClassificacaoDeProtecao.Interno);
+
                             b1.WithOwner()
                                 .HasForeignKey("MotivoDeDecisaoDoProcessoId")
                                 .HasConstraintName("fk_motivos_de_decisao_do_processo_motivos_de_decisao_do_proces");
@@ -24637,6 +25189,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                             b1.HasKey("MotivoDeDecisaoDoProcessoId");
 
                             b1.ToTable("motivos_de_decisao_do_processo", "selecao");
+
+                            b1.HasAnnotation("UniPlus:ClassificacaoPadrao", ClassificacaoDeProtecao.Interno);
 
                             b1.WithOwner()
                                 .HasForeignKey("MotivoDeDecisaoDoProcessoId")
@@ -24740,6 +25294,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
 
                             b1.ToTable("processos_seletivos", "selecao");
 
+                            b1.HasAnnotation("UniPlus:ClassificacaoPadrao", ClassificacaoDeProtecao.Interno);
+
                             b1.WithOwner()
                                 .HasForeignKey("ProcessoSeletivoId")
                                 .HasConstraintName("fk_processos_seletivos_processos_seletivos_id");
@@ -24771,6 +25327,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                             b1.HasKey("ProcessoSeletivoId");
 
                             b1.ToTable("processos_seletivos", "selecao");
+
+                            b1.HasAnnotation("UniPlus:ClassificacaoPadrao", ClassificacaoDeProtecao.Interno);
 
                             b1.WithOwner()
                                 .HasForeignKey("ProcessoSeletivoId")
@@ -24828,6 +25386,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                                     t.HasCheckConstraint("ck_cadastros_de_reserva_pessoas_da_reserva_por_vaga", "pessoas_da_reserva_por_vaga >= 0");
                                 });
 
+                            b1.HasAnnotation("UniPlus:ClassificacaoPadrao", ClassificacaoDeProtecao.Publico);
+
                             b1.WithOwner()
                                 .HasForeignKey("ProcessoSeletivoId")
                                 .HasConstraintName("fk_cadastros_de_reserva_processo_seletivo");
@@ -24852,6 +25412,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                             b1.HasKey("ProcessoSeletivoId");
 
                             b1.ToTable("processos_seletivos", "selecao");
+
+                            b1.HasAnnotation("UniPlus:ClassificacaoPadrao", ClassificacaoDeProtecao.Publico);
 
                             b1.WithOwner()
                                 .HasForeignKey("ProcessoSeletivoId")
@@ -24909,6 +25471,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                                             t.HasCheckConstraint("ck_relatorios_da_importacao_posicao", "posicao >= 1");
                                         });
 
+                                    b2.HasAnnotation("UniPlus:ClassificacaoPadrao", ClassificacaoDeProtecao.Publico);
+
                                     b2.WithOwner()
                                         .HasForeignKey("ProcessoSeletivoId")
                                         .HasConstraintName("fk_relatorios_da_importacao_processo_seletivo");
@@ -24931,6 +25495,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                             b1.HasKey("ProcessoSeletivoId");
 
                             b1.ToTable("processos_seletivos", "selecao");
+
+                            b1.HasAnnotation("UniPlus:ClassificacaoPadrao", ClassificacaoDeProtecao.Publico);
 
                             b1.WithOwner()
                                 .HasForeignKey("ProcessoSeletivoId")
@@ -24998,6 +25564,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                                             t.HasCheckConstraint("ck_municipios_de_prova_posicao", "posicao >= 1");
                                         });
 
+                                    b2.HasAnnotation("UniPlus:ClassificacaoPadrao", ClassificacaoDeProtecao.Publico);
+
                                     b2.WithOwner()
                                         .HasForeignKey("ProcessoSeletivoId")
                                         .HasConstraintName("fk_municipios_de_prova_processo_seletivo");
@@ -25041,6 +25609,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
 
                             b1.ToTable("processos_seletivos", "selecao");
 
+                            b1.HasAnnotation("UniPlus:ClassificacaoPadrao", ClassificacaoDeProtecao.Interno);
+
                             b1.WithOwner()
                                 .HasForeignKey("ProcessoSeletivoId")
                                 .HasConstraintName("fk_processos_seletivos_processos_seletivos_id");
@@ -25073,6 +25643,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                                     b2.HasKey("IdentidadeDoProcessoDeclaradaProcessoSeletivoId");
 
                                     b2.ToTable("processos_seletivos", "selecao");
+
+                                    b2.HasAnnotation("UniPlus:ClassificacaoPadrao", ClassificacaoDeProtecao.Interno);
 
                                     b2.WithOwner()
                                         .HasForeignKey("IdentidadeDoProcessoDeclaradaProcessoSeletivoId")
@@ -25144,6 +25716,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
 
                                     b2.ToTable("processos_seletivos", "selecao");
 
+                                    b2.HasAnnotation("UniPlus:ClassificacaoPadrao", ClassificacaoDeProtecao.Interno);
+
                                     b2.WithOwner()
                                         .HasForeignKey("IdentidadeDoProcessoDeclaradaProcessoSeletivoId")
                                         .HasConstraintName("fk_processos_seletivos_processos_seletivos_id");
@@ -25189,6 +25763,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
 
                             b1.ToTable("processos_seletivos", "selecao");
 
+                            b1.HasAnnotation("UniPlus:ClassificacaoPadrao", ClassificacaoDeProtecao.Interno);
+
                             b1.WithOwner()
                                 .HasForeignKey("ProcessoSeletivoId")
                                 .HasConstraintName("fk_processos_seletivos_processos_seletivos_id");
@@ -25215,6 +25791,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                             b1.HasKey("ProcessoSeletivoId");
 
                             b1.ToTable("processos_seletivos", "selecao");
+
+                            b1.HasAnnotation("UniPlus:ClassificacaoPadrao", ClassificacaoDeProtecao.Interno);
 
                             b1.WithOwner()
                                 .HasForeignKey("ProcessoSeletivoId")
@@ -25312,6 +25890,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
 
                             b1.ToTable("recursos_configurados_da_etapa", "selecao");
 
+                            b1.HasAnnotation("UniPlus:ClassificacaoPadrao", ClassificacaoDeProtecao.Interno);
+
                             b1.WithOwner()
                                 .HasForeignKey("RecursoDaEtapaId")
                                 .HasConstraintName("fk_recursos_configurados_da_etapa_recursos_configurados_da_eta");
@@ -25338,6 +25918,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                                     b2.HasKey("ParametrosRegraPrazoRecursoRecursoDaEtapaId");
 
                                     b2.ToTable("recursos_configurados_da_etapa", "selecao");
+
+                                    b2.HasAnnotation("UniPlus:ClassificacaoPadrao", ClassificacaoDeProtecao.Interno);
 
                                     b2.WithOwner()
                                         .HasForeignKey("ParametrosRegraPrazoRecursoRecursoDaEtapaId")
@@ -25366,6 +25948,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                                     b2.HasKey("ParametrosRegraPrazoRecursoRecursoDaEtapaId");
 
                                     b2.ToTable("recursos_configurados_da_etapa", "selecao");
+
+                                    b2.HasAnnotation("UniPlus:ClassificacaoPadrao", ClassificacaoDeProtecao.Interno);
 
                                     b2.WithOwner()
                                         .HasForeignKey("ParametrosRegraPrazoRecursoRecursoDaEtapaId")
@@ -25409,6 +25993,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                             b1.HasKey("RecursoDaEtapaId");
 
                             b1.ToTable("recursos_configurados_da_etapa", "selecao");
+
+                            b1.HasAnnotation("UniPlus:ClassificacaoPadrao", ClassificacaoDeProtecao.Interno);
 
                             b1.WithOwner()
                                 .HasForeignKey("RecursoDaEtapaId")
@@ -25477,6 +26063,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
 
                             b1.ToTable("regras_de_comprovacao", "selecao");
 
+                            b1.HasAnnotation("UniPlus:ClassificacaoPadrao", ClassificacaoDeProtecao.Interno);
+
                             b1.WithOwner()
                                 .HasForeignKey("RegraDeComprovacaoId")
                                 .HasConstraintName("fk_regras_de_comprovacao_regras_de_comprovacao_id");
@@ -25534,6 +26122,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                             b1.HasKey("RegraEliminacaoId");
 
                             b1.ToTable("regras_eliminacao", "selecao");
+
+                            b1.HasAnnotation("UniPlus:ClassificacaoPadrao", ClassificacaoDeProtecao.Interno);
 
                             b1.WithOwner()
                                 .HasForeignKey("RegraEliminacaoId")
@@ -25595,6 +26185,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
 
                             b1.ToTable("recursos_configurados_da_fase", "selecao");
 
+                            b1.HasAnnotation("UniPlus:ClassificacaoPadrao", ClassificacaoDeProtecao.Interno);
+
                             b1.WithOwner()
                                 .HasForeignKey("RegraRecursoFaseId")
                                 .HasConstraintName("fk_recursos_configurados_da_fase_recursos_configurados_da_fase");
@@ -25621,6 +26213,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                                     b2.HasKey("ParametrosRegraPrazoRecursoRegraRecursoFaseId");
 
                                     b2.ToTable("recursos_configurados_da_fase", "selecao");
+
+                                    b2.HasAnnotation("UniPlus:ClassificacaoPadrao", ClassificacaoDeProtecao.Interno);
 
                                     b2.WithOwner()
                                         .HasForeignKey("ParametrosRegraPrazoRecursoRegraRecursoFaseId")
@@ -25649,6 +26243,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                                     b2.HasKey("ParametrosRegraPrazoRecursoRegraRecursoFaseId");
 
                                     b2.ToTable("recursos_configurados_da_fase", "selecao");
+
+                                    b2.HasAnnotation("UniPlus:ClassificacaoPadrao", ClassificacaoDeProtecao.Interno);
 
                                     b2.WithOwner()
                                         .HasForeignKey("ParametrosRegraPrazoRecursoRegraRecursoFaseId")
@@ -25692,6 +26288,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                             b1.HasKey("RegraRecursoFaseId");
 
                             b1.ToTable("recursos_configurados_da_fase", "selecao");
+
+                            b1.HasAnnotation("UniPlus:ClassificacaoPadrao", ClassificacaoDeProtecao.Interno);
 
                             b1.WithOwner()
                                 .HasForeignKey("RegraRecursoFaseId")

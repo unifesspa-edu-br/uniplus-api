@@ -22,6 +22,7 @@ internal sealed class PedidoDeEmailConfiguration : IEntityTypeConfiguration<Pedi
         builder.Property(p => p.AceitoEm).HasComment("Instante do aceite pelo servidor de e-mail.");
         builder.Property(p => p.FalhouEm).HasComment("Instante da falha definitiva do envio.");
         builder.Property(p => p.IncertoEm).HasComment("Instante em que o aceite ficou incerto.");
+        builder.Property(p => p.EnvioIniciadoEm).HasComment("Instante em que o envio ao relay foi iniciado.");
         builder.Property(p => p.ReservadoAte).HasComment("Limite da reserva para entrega.");
         builder.Property(p => p.Tentativas).HasComment("Quantidade de tentativas de entrega.");
         builder.Property(p => p.ConteudoCifrado).HasComment("Conteúdo cifrado do pedido, removido após o aceite ou o prazo de guarda.")

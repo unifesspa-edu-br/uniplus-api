@@ -76,16 +76,16 @@ public sealed class ColetaDasMetricasDeEmailNoHostTests : IClassFixture<HostComC
     {
         public Exception? Falha { get; set; }
 
-        public Task EnviarAsync(EnviarEmail mensagem, Action aoIniciarEnvio, Func<Task> aoAceitar, CancellationToken cancellationToken)
+        public async Task EnviarAsync(EnviarEmail mensagem, Func<Task> aoIniciarEnvio, Func<Task> aoAceitar, CancellationToken cancellationToken)
         {
             ArgumentNullException.ThrowIfNull(aoAceitar);
             if (Falha is not null)
             {
-                return Task.FromException(Falha);
+                throw Falha;
             }
 
-            aoIniciarEnvio();
-            return aoAceitar();
+            await aoIniciarEnvio();
+            await aoAceitar();
         }
     }
 }

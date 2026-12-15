@@ -1,6 +1,7 @@
 namespace Unifesspa.UniPlus.Monolito.Persistencia;
 
 using Unifesspa.UniPlus.Application.Abstractions.Interfaces;
+using Unifesspa.UniPlus.Application.Abstractions.Email;
 using Unifesspa.UniPlus.Application.Abstractions.Messaging;
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
 using Unifesspa.UniPlus.OrganizacaoInstitucional.Domain.Interfaces;
@@ -26,6 +27,7 @@ public static class MonolitoCodegenRegistration
         ArgumentNullException.ThrowIfNull(opts);
 
         opts.CodeGeneration.AlwaysUseServiceLocationFor<IUnitOfWork>();
+        opts.CodeGeneration.AlwaysUseServiceLocationFor<IRegistroDePedidosDeEmail>();
         opts.CodeGeneration.AlwaysUseServiceLocationFor<IProcessosQueCitamCadastroReader>();
 
         // Trocados em teste; o código gerado deve buscá-los no contêiner (ADR-0180).

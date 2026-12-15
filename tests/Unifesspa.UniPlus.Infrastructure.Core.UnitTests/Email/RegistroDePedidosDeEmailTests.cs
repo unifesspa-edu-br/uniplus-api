@@ -60,19 +60,30 @@ public sealed class RegistroDePedidosDeEmailTests
     {
         EnviarEmail primeiro = Mensagem();
         EnviarEmail segundo = Mensagem();
-        ConexaoDeTeste conexao = new([primeiro.MensagemId, null, segundo.MensagemId]);
-        DbTransaction transacao = Substitute.For<DbTransaction>();
-        transacao.Connection.Returns(conexao);
-        await using Contexto contexto = new(conexao);
-        await contexto.Database.UseTransactionAsync(transacao);
-        IUniPlusEncryptionService cifra = Substitute.For<IUniPlusEncryptionService>();
-        cifra.EncryptAsync(Arg.Any<string>(), Arg.Any<byte[]>(), Arg.Any<CancellationToken>()).Returns(Task.FromResult(new byte[] { 1 }));
-        RegistroDePedidosDeEmail registro = new(contexto, cifra, TimeProvider.System);
+        await using Contexto contexto = await ContextoParaConversaoAsync(primeiro.MensagemId, segundo.MensagemId);
+        RegistroDePedidosDeEmail registro = RegistroParaConversao(contexto);
         object outra = new();
 
         IReadOnlyList<object> resultado = await registro.ConverterAsync([outra, primeiro, primeiro, "outra", segundo], default);
 
         resultado.Should().Equal(outra, new EntregarEmail(primeiro.MensagemId, primeiro.Finalidade), "outra", new EntregarEmail(segundo.MensagemId, segundo.Finalidade));
+    }
+
+    private static async Task<Contexto> ContextoParaConversaoAsync(Guid primeiro, Guid segundo)
+    {
+        ConexaoDeTeste conexao = new([primeiro, null, segundo]);
+        DbTransaction transacao = Substitute.For<DbTransaction>();
+        transacao.Connection.Returns(conexao);
+        Contexto contexto = new(conexao);
+        await contexto.Database.UseTransactionAsync(transacao);
+        return contexto;
+    }
+
+    private static RegistroDePedidosDeEmail RegistroParaConversao(Contexto contexto)
+    {
+        IUniPlusEncryptionService cifra = Substitute.For<IUniPlusEncryptionService>();
+        cifra.EncryptAsync(Arg.Any<string>(), Arg.Any<byte[]>(), Arg.Any<CancellationToken>()).Returns(Task.FromResult(new byte[] { 1 }));
+        return new RegistroDePedidosDeEmail(contexto, cifra, TimeProvider.System);
     }
 
     private static (DbConnection, DbTransaction) ConexaoComTransacao()

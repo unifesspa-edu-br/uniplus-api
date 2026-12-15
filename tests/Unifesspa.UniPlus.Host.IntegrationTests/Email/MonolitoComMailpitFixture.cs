@@ -111,7 +111,7 @@ public sealed class MonolitoComMailpitApiFactory : MonolitoApiFactory
 
     private sealed class TransporteQueFalhaAntes(ITransporteDeEmail real, MonolitoComMailpitApiFactory fabrica) : ITransporteDeEmail
     {
-        public Task EnviarAsync(EnviarEmail mensagem, Action aoIniciarEnvio, Func<Task> aoAceitar, CancellationToken cancellationToken)
+        public Task EnviarAsync(EnviarEmail mensagem, Func<Task> aoIniciarEnvio, Func<Task> aoAceitar, CancellationToken cancellationToken)
         {
             if (ConsumirFalha(ref fabrica._falhas))
             {

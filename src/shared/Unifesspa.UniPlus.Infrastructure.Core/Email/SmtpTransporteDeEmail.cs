@@ -43,7 +43,7 @@ public sealed partial class SmtpTransporteDeEmail : ITransporteDeEmail
         _remetente = new MailboxAddress(_opcoes.NomeRemetente, _opcoes.Remetente);
     }
 
-    public async Task EnviarAsync(EnviarEmail mensagem, Action aoIniciarEnvio, Func<Task> aoAceitar, CancellationToken cancellationToken)
+    public async Task EnviarAsync(EnviarEmail mensagem, Func<Task> aoIniciarEnvio, Func<Task> aoAceitar, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(mensagem);
         ArgumentNullException.ThrowIfNull(aoIniciarEnvio);
@@ -78,14 +78,14 @@ public sealed partial class SmtpTransporteDeEmail : ITransporteDeEmail
     private Task ConectarAsync(ISmtpClient cliente, CancellationToken cancellationToken) =>
         cliente.ConnectAsync(_opcoes.Host, _opcoes.Porta, Seguranca(_opcoes.Seguranca), cancellationToken);
 
-    private async Task EntregarAsync(ISmtpClient cliente, MimeMessage mime, Action aoIniciarEnvio, CancellationToken cancellationToken)
+    private async Task EntregarAsync(ISmtpClient cliente, MimeMessage mime, Func<Task> aoIniciarEnvio, CancellationToken cancellationToken)
     {
         if (!string.IsNullOrEmpty(_opcoes.Usuario))
         {
             await cliente.AuthenticateAsync(_opcoes.Usuario, _opcoes.Senha ?? string.Empty, cancellationToken).ConfigureAwait(false);
         }
 
-        aoIniciarEnvio();
+        await aoIniciarEnvio().ConfigureAwait(false);
         await cliente.SendAsync(mime, cancellationToken).ConfigureAwait(false);
     }
 
