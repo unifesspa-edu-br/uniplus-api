@@ -46,13 +46,46 @@ public sealed class CatalogoDeFinalidadesDeEmailTests
         FinalidadesDeEmailDeTeste.Catalogo.Reconhece(null).Should().BeFalse();
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task StartAsync_ModuloEsperadoAusente_FalhaInformandoSomenteONome(bool registradoSemFinalidades)
+    {
+        IFinalidadesDeEmailDoModulo[] modulos = registradoSemFinalidades ? [new ModuloA(["a"]), new ModuloB([])] : [new ModuloA(["a"])];
+        ConferenciaDasFinalidadesDeEmailNaSubida conferencia = new(new(modulos), modulos, new(["ModuloA", "ModuloB"]));
+
+        Func<Task> iniciar = () => conferencia.StartAsync(CancellationToken.None);
+        (await iniciar.Should().ThrowAsync<InvalidOperationException>()).Which.Message
+            .Should().Be("Módulos sem contribuição de finalidades de e-mail: ModuloB.");
+    }
+
+    [Fact]
+    public async Task StartAsync_TodosOsModulosEsperadosPresentes_Conclui()
+    {
+        IFinalidadesDeEmailDoModulo[] modulos = [new ModuloA(["a"]), new ModuloB(["b"])];
+        ConferenciaDasFinalidadesDeEmailNaSubida conferencia = new(new(modulos), modulos, new(["ModuloA", "ModuloB"]));
+
+        await conferencia.StartAsync(CancellationToken.None);
+    }
+
+    [Fact]
+    public async Task StartAsync_SemListaDeModulosEsperados_Conclui()
+    {
+        IFinalidadesDeEmailDoModulo[] modulos = [new ModuloA(["a"])];
+        ConferenciaDasFinalidadesDeEmailNaSubida conferencia = new(new(modulos), modulos);
+
+        await conferencia.StartAsync(CancellationToken.None);
+    }
+
     private sealed class ModuloA(IReadOnlyCollection<string> finalidades) : IFinalidadesDeEmailDoModulo
     {
+        public string Modulo => "ModuloA";
         public IReadOnlyCollection<string> Finalidades => finalidades;
     }
 
     private sealed class ModuloB(IReadOnlyCollection<string> finalidades) : IFinalidadesDeEmailDoModulo
     {
+        public string Modulo => "ModuloB";
         public IReadOnlyCollection<string> Finalidades => finalidades;
     }
 }

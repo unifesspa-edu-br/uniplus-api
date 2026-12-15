@@ -68,8 +68,11 @@ public sealed class CatalogoDeFinalidadesDeEmailNoHostTests(MonolitoComMailpitFi
     public void Modulos_NoHost_ContribuemUmaVezCada()
     {
         IEnumerable<IFinalidadesDeEmailDoModulo> modulos = fixture.Factory.Services.GetServices<IFinalidadesDeEmailDoModulo>();
+        ModulosEmissoresDeEmailEsperados esperados = fixture.Factory.Services.GetRequiredService<ModulosEmissoresDeEmailEsperados>();
 
         modulos.Should().HaveCount(2);
+        esperados.Modulos.Should().BeEquivalentTo("Autorizacao", "Configuracao");
+        modulos.Where(m => m.Finalidades.Count > 0).Select(m => m.Modulo).Should().BeEquivalentTo(esperados.Modulos);
         modulos.Select(m => m.GetType().Assembly).Should().BeEquivalentTo(new[]
         {
             typeof(AutorizacaoApplicationServiceRegistration).Assembly,

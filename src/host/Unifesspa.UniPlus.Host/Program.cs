@@ -89,6 +89,7 @@ builder.Services.AddUniPlusStorage(builder.Configuration, builder.Environment);
 // Acervo público (ADR-0132): só o host, que hospeda Seleção, publica documento de ato nele.
 builder.Services.AddUniPlusAcervoPublico(builder.Configuration, builder.Environment);
 builder.Services.AddUniPlusCache(builder.Configuration, builder.Environment);
+builder.Services.AddSingleton(new ModulosEmissoresDeEmailEsperados(["Autorizacao", "Configuracao"]));
 builder.Services.AddEnvioDeEmail(builder.Configuration);
 
 // Contexto único dos módulos e migration única na subida. Registrado antes dos módulos e do
