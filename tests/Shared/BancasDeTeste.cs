@@ -49,5 +49,11 @@ internal static class BancasDeTeste
     /// <summary>Uma banca da etapa com chave local explícita.</summary>
     public static BancaDaEtapa DaEtapa(TipoDeBanca tipo, ChaveLocal chave) => BancaDaEtapa.Criar(chave, TiposDeBancaCopiadosDeTeste.De(tipo), Regra());
 
+    public static BancaRequerida DaFase(TipoDeBanca tipo, ChaveLocal chave, bool exige, IReadOnlyList<CategoriaJulgada> categorias) =>
+        BancaRequerida.Criar(chave, TiposDeBancaCopiadosDeTeste.Com(tipo, PapelDaBanca.AvaliaOMerito, exigeDuasOuMaisBancas: exige), categorias, Regra());
+
+    public static BancaDaEtapa DaEtapa(TipoDeBanca tipo, ChaveLocal chave, bool exige) =>
+        BancaDaEtapa.Criar(chave, TiposDeBancaCopiadosDeTeste.Com(tipo, PapelDaBanca.AvaliaOMerito, exigeDuasOuMaisBancas: exige), Regra());
+
     private static ChaveLocal Chave(TipoDeBanca tipo) => FormacaoDeChaveLocal.Formar("banca", tipo.Codigo(), new ChavesEmUso());
 }

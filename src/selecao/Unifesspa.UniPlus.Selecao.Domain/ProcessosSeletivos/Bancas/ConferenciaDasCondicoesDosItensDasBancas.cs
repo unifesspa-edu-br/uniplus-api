@@ -30,7 +30,7 @@ public static class ConferenciaDasCondicoesDosItensDasBancas
     private static IEnumerable<FieldError> DaEtapa(ConfiguracaoDeclarada configuracao, EtapaProcesso etapa, int indice, ConhecimentoDosDados conhecimento, IReadOnlySet<string> catalogo)
     {
         bool preAnalise = etapa.Vinculos.TemProdutora
-            || configuracao.Avaliacao.Etapas.Any(e => string.Equals(e.EtapaDePreAnaliseChave, etapa.Chave.Valor, StringComparison.Ordinal));
+            || DestinosDoProcesso.IndicadaParaPreAnalisePorQualquerEtapa(etapa.Chave.Valor, configuracao.Avaliacao.Etapas);
         IEnumerable<PontoDeUso> pontos = preAnalise ? PontosDaPreAnalise(configuracao, etapa) : PontoDaEtapa(configuracao, etapa);
         return etapa.Bancas.SelectMany((banca, posicao) => pontos.SelectMany(ponto => DaBanca(
             configuracao.Avaliacao.ConferenciasDasBancas.Buscar(banca.Chave), ponto, $"etapas[{indice}].bancas[{posicao}]", conhecimento, catalogo, configuracao, etapa)));

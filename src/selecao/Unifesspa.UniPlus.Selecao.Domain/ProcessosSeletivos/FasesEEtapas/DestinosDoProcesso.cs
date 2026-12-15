@@ -35,6 +35,9 @@ internal sealed record DestinosDoProcesso
         fases.Any(f => f.EtapaDePreAnaliseChave == chave)
         || etapas.Any(e => e.Carater != CaraterEtapa.Conferencia && e.EtapaDePreAnaliseChave == chave);
 
+    internal static bool IndicadaParaPreAnalisePorQualquerEtapa(string chave, IEnumerable<EtapaProcesso> etapas) =>
+        etapas.Any(e => string.Equals(e.EtapaDePreAnaliseChave, chave, StringComparison.Ordinal));
+
     /// <summary>
     /// Se o destino não se sabe qual era: a chave não tem a forma de uma chave local, e a causa é a do formato, ou a leitura do
     /// documento recusou a fase ou a etapa da chave, ou a lista inteira.
