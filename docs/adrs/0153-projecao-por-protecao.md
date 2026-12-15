@@ -306,3 +306,11 @@ A validação pública da declaração é uma projeção específica, com a fina
 **Consequências.** O termo assinado, o parecer interno e a declaração completa não ficam disponíveis pela consulta pública. A validação usa resposta própria, sem pesquisa nominal, sem cache público e sem incorporar dados de outras consultas. Os testes cobrem a recusa antes da leitura protegida, a omissão por campo, a ausência de autoria no texto e nos metadados da fundamentação e a resposta pública restrita aos quatro campos.
 
 **Referências e alcance.** Rege proteção nas issues [#3710](https://github.com/unifesspa-edu-br/uniplus-api/issues/3710), [#3698](https://github.com/unifesspa-edu-br/uniplus-api/issues/3698), [#3715](https://github.com/unifesspa-edu-br/uniplus-api/issues/3715), [#3716](https://github.com/unifesspa-edu-br/uniplus-api/issues/3716) e [#3717](https://github.com/unifesspa-edu-br/uniplus-api/issues/3717). UNI-REQ-0650, 0652, 0653, 0657 e 0664. ADRs-0078, 0081, 0121, 0146, 0159, 0162, 0183 e 0188. [Atribuições da governança](/home/jeferson/Projects/workspaces/uniplus/repositories/uniplus-api/docs/adrs/0162-separacao-das-atribuicoes-de-governanca.md:45)
+
+## Emenda (2026-12-15) — projeção administrativa do cadastro de assinantes
+
+**Contexto.** O cadastro de assinantes de Configuração (ADR-0193) guarda CPF e contatos cifrados.
+
+**Decisão.** A gestão do cadastro recebe nome, unidade, situação, estado do aceite, **CPF mascarado** (`***.999.999-**`, UNI-REQ-0576) e contatos pela projeção administrativa, depois da decisão de acesso e da permissão `configuracao:assinantes:manter` na unidade. A mesma permissão cobre as classes de contato e de CPF mascarado; o CPF completo não sai nessa projeção. A leitura dos contatos e do CPF mascarado fica registrada no registro de acesso, com a identidade de quem leu, antes de a resposta ser liberada. O leitor entre módulos e a consulta de oferta da Seleção não devolvem CPF nem contato.
+
+**Consequências.** Teste negativo de exposição para a gestão sem permissão, para a unidade errada e para o leitor entre módulos.
