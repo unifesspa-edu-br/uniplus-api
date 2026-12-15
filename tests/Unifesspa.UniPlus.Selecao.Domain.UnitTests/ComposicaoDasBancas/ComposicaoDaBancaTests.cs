@@ -11,6 +11,7 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 public sealed class ComposicaoDaBancaTests
 {
     private static readonly DateTimeOffset Inicio = new(2026, 1, 1, 0, 0, 0, TimeSpan.Zero);
+    private const string MotivoDoAfastamento = "Afastamento da pessoa titular por licença.";
     private readonly Guid _banca = Guid.NewGuid();
     private static PessoaDaBanca Autora => new("emissor", "conta");
     private static TextoSensivelCifrado Motivo => TextoSensivelCifrado.Reidratar([1, 2]);
@@ -46,7 +47,7 @@ public sealed class ComposicaoDaBancaTests
         DesignacaoNaBanca vice = Designacao(FuncaoNaBanca.VicePresidencia, 3);
         SubstituicaoNaBanca anterior = Substituicao(presidencia.Id, vice.Id, 1, 5);
         ComposicaoDaBanca composicao = new(_banca, [presidencia, vice], [anterior]);
-        Result<PeriodoDaSubstituicao> resultado = composicao.ConferirSubstituicao(presidencia.Id, vice.Id, Inicio.AddDays(2), Inicio.AddDays(6), "válido");
+        Result<PeriodoDaSubstituicao> resultado = composicao.ConferirSubstituicao(presidencia.Id, vice.Id, Inicio.AddDays(2), Inicio.AddDays(6), MotivoDoAfastamento, null);
         resultado.Errors.Select(e => e.Error.Code).Should().Equal(ComposicaoDaBancaErrorCodes.PeriodoForaDaVigencia,
             ComposicaoDaBancaErrorCodes.PeriodoForaDaVigencia, ComposicaoDaBancaErrorCodes.PeriodoSobreposto, ComposicaoDaBancaErrorCodes.PeriodoSobreposto);
         composicao.Substituicoes.Should().ContainSingle();
@@ -59,9 +60,9 @@ public sealed class ComposicaoDaBancaTests
         DesignacaoNaBanca vice = Designacao(FuncaoNaBanca.VicePresidencia);
         SubstituicaoNaBanca anterior = Substituicao(vice.Id, presidencia.Id, 1, 5);
         ComposicaoDaBanca composicao = new(_banca, [presidencia, vice], [anterior]);
-        Result<PeriodoDaSubstituicao> resultado = composicao.ConferirSubstituicao(vice.Id, presidencia.Id, Inicio.AddDays(2), Inicio.AddDays(6), "válido");
-        resultado.Errors.Select(e => e.Error.Code).Should().Equal(ComposicaoDaBancaErrorCodes.SubstituidaNaoEPresidencia,
-            ComposicaoDaBancaErrorCodes.SubstitutaNaoEVice, ComposicaoDaBancaErrorCodes.PeriodoSobreposto, ComposicaoDaBancaErrorCodes.PeriodoSobreposto);
+        Result<PeriodoDaSubstituicao> resultado = composicao.ConferirSubstituicao(vice.Id, presidencia.Id, Inicio.AddDays(2), Inicio.AddDays(6), MotivoDoAfastamento, null);
+        resultado.Errors.Select(e => e.Error.Code).Should().Equal(ComposicaoDaBancaErrorCodes.SubstitutaNaoESuplente,
+            ComposicaoDaBancaErrorCodes.PeriodoSobreposto, ComposicaoDaBancaErrorCodes.PeriodoSobreposto);
     }
 
     [Theory]
@@ -74,10 +75,10 @@ public sealed class ComposicaoDaBancaTests
         SubstituicaoNaBanca anterior = Substituicao(vice.Id, presidencia.Id, 1, 5);
         ComposicaoDaBanca composicao = new(_banca, [presidencia, vice], [anterior]);
 
-        Result<PeriodoDaSubstituicao> resultado = composicao.ConferirSubstituicao(vice.Id, presidencia.Id, Inicio.AddDays(2), Inicio.AddDays(fim), "válido");
+        Result<PeriodoDaSubstituicao> resultado = composicao.ConferirSubstituicao(vice.Id, presidencia.Id, Inicio.AddDays(2), Inicio.AddDays(fim), MotivoDoAfastamento, null);
 
-        resultado.Errors.Select(e => e.Error.Code).Should().Equal(ComposicaoDaBancaErrorCodes.SubstituidaNaoEPresidencia,
-            ComposicaoDaBancaErrorCodes.SubstitutaNaoEVice, ComposicaoDaBancaErrorCodes.PeriodoDaSubstituicaoInvalido);
+        resultado.Errors.Select(e => e.Error.Code).Should().Equal(ComposicaoDaBancaErrorCodes.SubstitutaNaoESuplente,
+            ComposicaoDaBancaErrorCodes.PeriodoDaSubstituicaoInvalido);
         composicao.Substituicoes.Should().ContainSingle();
     }
 
@@ -95,7 +96,7 @@ public sealed class ComposicaoDaBancaTests
         DesignacaoNaBanca integrante = Designacao(FuncaoNaBanca.Integrante);
         SubstituicaoNaBanca anterior = Substituicao(presidencia.Id, integrante.Id, 1, 5);
         ComposicaoDaBanca composicao = new(_banca, [presidencia, integrante], [anterior]);
-        Result<PeriodoDaSubstituicao> resultado = composicao.ConferirSubstituicao(presidencia.Id, integrante.Id, Inicio.AddDays(2), Inicio.AddDays(6), "válido");
+        Result<PeriodoDaSubstituicao> resultado = composicao.ConferirSubstituicao(presidencia.Id, integrante.Id, Inicio.AddDays(2), Inicio.AddDays(6), MotivoDoAfastamento, null);
         resultado.Errors.Select(e => e.Error.Code).Should().Equal(ComposicaoDaBancaErrorCodes.SubstitutaNaoEVice,
             ComposicaoDaBancaErrorCodes.PeriodoForaDaVigencia, ComposicaoDaBancaErrorCodes.PeriodoSobreposto,
             ComposicaoDaBancaErrorCodes.PeriodoSobreposto);

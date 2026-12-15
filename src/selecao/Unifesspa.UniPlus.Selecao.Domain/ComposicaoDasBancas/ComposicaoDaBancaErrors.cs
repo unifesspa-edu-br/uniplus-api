@@ -18,8 +18,10 @@ public static class ComposicaoDaBancaErrors
     public static DomainError PeriodoSobreposto(Guid id) => new(ComposicaoDaBancaErrorCodes.PeriodoSobreposto, $"O período se sobrepõe ao de outra substituição da designação {id}.");
     public static DomainError PeriodoForaDaVigencia(Guid id) => new(ComposicaoDaBancaErrorCodes.PeriodoForaDaVigencia, $"O período está fora da vigência da designação {id}.");
     public static DomainError PeriodoDaSubstituicaoInvalido() => new(ComposicaoDaBancaErrorCodes.PeriodoDaSubstituicaoInvalido, "O período da substituição deve ter fim posterior ao início.");
-    public static DomainError SubstituidaNaoEPresidencia(Guid id) => new(ComposicaoDaBancaErrorCodes.SubstituidaNaoEPresidencia, $"A designação {id} não é a presidência vigente.");
+    public static DomainError SubstituidaNaoETitular(Guid id) => new(ComposicaoDaBancaErrorCodes.SubstituidaNaoETitular, $"A designação {id} não é de titular registrada da banca.");
     public static DomainError SubstitutaNaoEVice(Guid id) => new(ComposicaoDaBancaErrorCodes.SubstitutaNaoEVice, $"A designação {id} não é a vice-presidência vigente.");
+    public static DomainError SubstitutaNaoESuplente(Guid id) => new(ComposicaoDaBancaErrorCodes.SubstitutaNaoESuplente, $"A designação {id} não é de suplente registrada da banca.");
+    public static DomainError AtuaEmBancaParalelaNoPeriodo() => new(ComposicaoDaBancaErrorCodes.AtuaEmBancaParalelaNoPeriodo, "A pessoa substituta atua em outra banca paralela no período da substituição.");
     public static DomainError DesignacaoEmMontagem(Guid id) => new(ComposicaoDaBancaErrorCodes.DesignacaoEmMontagem, $"A designação {id} está em montagem. Para removê-la, faça a retirada.");
     public static DomainError DesignacaoJaRevogada(Guid id) => new(ComposicaoDaBancaErrorCodes.DesignacaoJaRevogada, $"A designação {id} já foi revogada.");
     public static DomainError SubstituicaoSemEfeito(Guid id) => new(ComposicaoDaBancaErrorCodes.SubstituicaoSemEfeito, $"A substituição {id} não tem efeito a encurtar.");

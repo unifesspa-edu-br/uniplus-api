@@ -15,7 +15,7 @@ using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 public sealed record ObterComposicaoDaBancaQuery(Guid ProcessoId, Guid FaseId, Guid? EtapaId, Guid BancaId) : IQuery<Result<ComposicaoDaBancaDto>>;
 
 public sealed record ComposicaoDaBancaDto(DateTimeOffset ConsultadaEm, IReadOnlyList<DesignacaoDaComposicaoDto> Designacoes,
-    IReadOnlyList<SubstituicaoDaPresidenciaDto> Substituicoes);
+    IReadOnlyList<SubstituicaoNaBancaDto> Substituicoes);
 
 /// <param name="Nome">Nome informado pela unidade para exibição na lista; não é conferido contra a conta e não entra em nenhuma decisão. A pessoa é identificada por emissor e conta.</param>
 public sealed record DesignacaoDaComposicaoDto(Guid DesignacaoId, string? Nome,
@@ -25,7 +25,7 @@ public sealed record DesignacaoDaComposicaoDto(Guid DesignacaoId, string? Nome,
     CodigoComRotulo<EstadoDaDesignacaoNaBanca> Estado, bool Vigente, string? Portaria,
     DateTimeOffset? DesignadaEm, DateTimeOffset? RevogadaEm);
 
-public sealed record SubstituicaoDaPresidenciaDto(Guid Id, Guid DesignacaoSubstituidaId, Guid DesignacaoSubstitutaId,
+public sealed record SubstituicaoNaBancaDto(Guid Id, Guid DesignacaoSubstituidaId, Guid DesignacaoSubstitutaId,
     DateTimeOffset IniciadaEm, DateTimeOffset EncerradaEm, DateTimeOffset RegistradaEm);
 
 public static class ObterComposicaoDaBancaQueryHandler
@@ -52,7 +52,7 @@ public static class ObterComposicaoDaBancaQueryHandler
         Guid[] ids = [.. composicao.Designacoes.Where(d => d.PortariaId.HasValue).Select(d => d.PortariaId!.Value).Distinct()];
         IReadOnlyDictionary<Guid, string> portarias = await repositorio.ObterNumerosDasPortariasAsync(processoId, ids, cancellationToken).ConfigureAwait(false);
         DesignacaoDaComposicaoDto[] designacoes = [.. composicao.Designacoes.Select(d => Projetar(d, portarias, agora))];
-        SubstituicaoDaPresidenciaDto[] substituicoes = [.. composicao.Substituicoes.Select(s => new SubstituicaoDaPresidenciaDto(
+        SubstituicaoNaBancaDto[] substituicoes = [.. composicao.Substituicoes.Select(s => new SubstituicaoNaBancaDto(
             s.Id, s.DesignacaoSubstituidaId, s.DesignacaoSubstitutaId, s.IniciadaEm, s.EncerradaEm, s.RegistradaEm))];
         return new(agora, designacoes, substituicoes);
     }

@@ -9,7 +9,7 @@ using Unifesspa.UniPlus.Infrastructure.Core.Idempotency;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Application.Commands.ComposicaoDasBancas;
 
-/// <summary>Substituições da presidência das bancas.</summary>
+/// <summary>Substituições nas bancas.</summary>
 [ApiController]
 [Authorize]
 [Route("processos-seletivos/{processoId:guid}/fases/{faseId:guid}")]
@@ -59,7 +59,7 @@ public sealed class SubstituicoesDaBancaController(ICommandBus comandos, IDomain
         PedidoDeSubstituicao pedido, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(pedido);
-        Result<Guid> resultado = await comandos.Send(new RegistrarSubstituicaoDaPresidenciaCommand(processoId, faseId, etapaId,
+        Result<Guid> resultado = await comandos.Send(new RegistrarSubstituicaoNaBancaCommand(processoId, faseId, etapaId,
             bancaId, pedido.DesignacaoSubstituidaId, pedido.DesignacaoSubstitutaId, pedido.Inicio, pedido.Fim, pedido.Motivo), cancellationToken).ConfigureAwait(false);
         return resultado.IsSuccess ? StatusCode(StatusCodes.Status201Created, resultado.Value) : resultado.ToActionResult(mapper);
     }
@@ -71,7 +71,7 @@ public sealed class SubstituicoesDaBancaController(ICommandBus comandos, IDomain
     }
 }
 
-/// <summary>Dados da substituição da presidência.</summary>
+/// <summary>Dados da substituição na banca.</summary>
 public sealed record PedidoDeSubstituicao(Guid DesignacaoSubstituidaId, Guid DesignacaoSubstitutaId,
     DateTimeOffset Inicio, DateTimeOffset Fim, string? Motivo)
 {

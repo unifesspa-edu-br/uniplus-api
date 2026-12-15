@@ -8,7 +8,7 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 public sealed class ComposicaoDaBanca
 {
     private readonly DesignacoesDaBanca _designacoes;
-    private readonly SubstituicoesDaPresidencia _substituicoes;
+    private readonly SubstituicoesDaBanca _substituicoes;
 
     public Guid BancaId { get; }
     public IReadOnlyList<DesignacaoNaBanca> Designacoes => _designacoes.Itens;
@@ -45,21 +45,14 @@ public sealed class ComposicaoDaBanca
         return Result.Success();
     }
 
-    public Result AnteciparFimDaSubstituicao(Guid substituicaoId, DateTimeOffset instante) =>
-        _substituicoes.AnteciparFimDaSubstituicao(substituicaoId, instante);
-
-    public Result<PeriodoDaSubstituicao> ConferirSubstituicao(Guid substituidaId, Guid substitutaId,
-        DateTimeOffset inicio, DateTimeOffset fim, string? motivo) =>
-        _substituicoes.Conferir(substituidaId, substitutaId, inicio, fim, motivo);
+    internal Result<PeriodoDaSubstituicao> ConferirSubstituicao(Guid substituidaId, Guid substitutaId,
+        DateTimeOffset inicio, DateTimeOffset fim, string? motivo, AtuacaoEmBancaParalela.Contexto? atuacoes) =>
+        _substituicoes.Conferir(substituidaId, substitutaId, inicio, fim, motivo, atuacoes);
 
     public Result<SubstituicaoNaBanca> RegistrarSubstituicao(Guid substituidaId, Guid substitutaId,
-        PeriodoDaSubstituicao periodo, PessoaDaBanca autora, TextoSensivelCifrado motivoCifrado, DateTimeOffset instanteDoAto)
-    {
-        ArgumentNullException.ThrowIfNull(periodo);
-        ArgumentNullException.ThrowIfNull(autora);
-        ArgumentNullException.ThrowIfNull(motivoCifrado);
-        Result<PeriodoDaSubstituicao> conferencia = _substituicoes.ConferirDesignacoesEPeriodo(substituidaId, substitutaId, periodo.Inicio, periodo.Fim);
-        return conferencia.IsFailure ? Result<SubstituicaoNaBanca>.ValidationFailure(conferencia.Errors) :
-            _substituicoes.RegistrarSubstituicao(substituidaId, substitutaId, periodo, autora, motivoCifrado, instanteDoAto);
-    }
+        PeriodoDaSubstituicao periodo, PessoaDaBanca autora, TextoSensivelCifrado motivoCifrado, DateTimeOffset instanteDoAto) =>
+        _substituicoes.Registrar(substituidaId, substitutaId, periodo, autora, motivoCifrado, instanteDoAto);
+
+    public Result AnteciparFimDaSubstituicao(Guid substituicaoId, DateTimeOffset instante) =>
+        _substituicoes.AnteciparFimDaSubstituicao(substituicaoId, instante);
 }

@@ -14971,6 +14971,19 @@
       ]
     },
     {
+      "codigo": "uniplus.selecao.banca.atua_em_banca_paralela_no_periodo",
+      "requisitos": [],
+      "oQueAconteceu": [
+        "A pessoa que entraria como substituta é titular, ou já substitui, em outra banca paralela no período informado. Bancas paralelas são as do mesmo tipo e da mesma competência, na mesma fase ou na mesma etapa."
+      ],
+      "comoResolver": [
+        "Escolha outra pessoa para substituir, ou outro período em que ela não atue em banca paralela."
+      ],
+      "ondeAparece": [
+        "Ao registrar a substituição na banca"
+      ]
+    },
+    {
       "codigo": "uniplus.selecao.banca.candidatos_atendidos_em_banca_de_recursos",
       "requisitos": [
         "UNI-REQ-0274",
@@ -15607,7 +15620,7 @@
         "Informe um motivo válido."
       ],
       "ondeAparece": [
-        "Ao registrar a substituição da presidência"
+        "Ao registrar a substituição na banca"
       ]
     },
     {
@@ -15622,7 +15635,7 @@
       "ondeAparece": [
         "Ao consultar a composição da banca",
         "Ao incluir uma pessoa na composição da banca",
-        "Ao registrar a substituição da presidência"
+        "Ao registrar a substituição na banca"
       ]
     },
     {
@@ -15652,7 +15665,7 @@
         "Informe um período válido."
       ],
       "ondeAparece": [
-        "Ao registrar a substituição da presidência"
+        "Ao registrar a substituição na banca"
       ]
     },
     {
@@ -15665,20 +15678,20 @@
         "Ajuste as datas da substituição."
       ],
       "ondeAparece": [
-        "Ao registrar a substituição da presidência"
+        "Ao registrar a substituição na banca"
       ]
     },
     {
       "codigo": "uniplus.selecao.banca.periodo_sobreposto",
       "requisitos": [],
       "oQueAconteceu": [
-        "O período informado se sobrepõe ao de outra substituição da mesma presidência ou do mesmo vice."
+        "O período informado se sobrepõe ao de outra substituição da mesma pessoa substituída ou da mesma pessoa substituta."
       ],
       "comoResolver": [
         "Escolha um período que não coincida com o de outra substituição já registrada."
       ],
       "ondeAparece": [
-        "Ao registrar a substituição da presidência por um vice"
+        "Ao registrar a substituição na banca"
       ]
     },
     {
@@ -15797,7 +15810,7 @@
         "Confira a substituição e o acesso à banca."
       ],
       "ondeAparece": [
-        "Ao encerrar antes do prazo a substituição da presidência"
+        "Ao encerrar antes do prazo a substituição na banca"
       ]
     },
     {
@@ -15810,33 +15823,46 @@
         "Confira o período da substituição."
       ],
       "ondeAparece": [
-        "Ao encerrar antes do prazo a substituição da presidência"
+        "Ao encerrar antes do prazo a substituição na banca"
       ]
     },
     {
-      "codigo": "uniplus.selecao.banca.substituida_nao_e_presidencia",
+      "codigo": "uniplus.selecao.banca.substituida_nao_e_titular",
       "requisitos": [],
       "oQueAconteceu": [
-        "A designação substituída deve ser da presidência vigente."
+        "A designação substituída deve ser de titular da banca, registrada e não revogada. A presidência e a vice-presidência também são titulares."
       ],
       "comoResolver": [
-        "Escolha a designação vigente da presidência."
+        "Escolha a designação de uma pessoa titular da banca que esteja registrada e vigente."
       ],
       "ondeAparece": [
-        "Ao registrar a substituição da presidência"
+        "Ao registrar a substituição na banca"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.banca.substituta_nao_e_suplente",
+      "requisitos": [],
+      "oQueAconteceu": [
+        "Quando a pessoa substituída é titular e não é a presidência, a designação substituta deve ser a de um suplente da mesma banca, registrada e não revogada."
+      ],
+      "comoResolver": [
+        "Escolha a designação de um suplente registrado e vigente da banca."
+      ],
+      "ondeAparece": [
+        "Ao registrar a substituição na banca"
       ]
     },
     {
       "codigo": "uniplus.selecao.banca.substituta_nao_e_vice",
       "requisitos": [],
       "oQueAconteceu": [
-        "A designação substituta deve ser da vice-presidência vigente."
+        "Quando a pessoa substituída é a presidência, a designação substituta deve ser a da vice-presidência registrada e vigente."
       ],
       "comoResolver": [
-        "Escolha a designação vigente da vice-presidência."
+        "Escolha a designação da vice-presidência registrada e vigente."
       ],
       "ondeAparece": [
-        "Ao registrar a substituição da presidência"
+        "Ao registrar a substituição na banca"
       ]
     },
     {

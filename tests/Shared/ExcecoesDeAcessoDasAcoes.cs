@@ -52,8 +52,8 @@ internal static class ExcecoesDeAcessoDasAcoes
         // A consulta e a alteração conferem a unidade da fase antes de carregar a composição, e a recusa responde o mesmo 404 do que não existe.
         [Acao(typeof(DesignacoesDaBancaController), nameof(DesignacoesDaBancaController.ObterNaFase))] = typeof(ObterComposicaoDaBancaQuery),
         [Acao(typeof(DesignacoesDaBancaController), nameof(DesignacoesDaBancaController.ObterNaEtapa))] = typeof(ObterComposicaoDaBancaQuery),
-        [Acao(typeof(SubstituicoesDaBancaController), nameof(SubstituicoesDaBancaController.RegistrarNaFase))] = typeof(RegistrarSubstituicaoDaPresidenciaCommand),
-        [Acao(typeof(SubstituicoesDaBancaController), nameof(SubstituicoesDaBancaController.RegistrarNaEtapa))] = typeof(RegistrarSubstituicaoDaPresidenciaCommand),
+        [Acao(typeof(SubstituicoesDaBancaController), nameof(SubstituicoesDaBancaController.RegistrarNaFase))] = typeof(RegistrarSubstituicaoNaBancaCommand),
+        [Acao(typeof(SubstituicoesDaBancaController), nameof(SubstituicoesDaBancaController.RegistrarNaEtapa))] = typeof(RegistrarSubstituicaoNaBancaCommand),
         [Acao(typeof(SubstituicoesDaBancaController), nameof(SubstituicoesDaBancaController.AnteciparNaFase))] = typeof(AnteciparFimDaSubstituicaoCommand),
         [Acao(typeof(SubstituicoesDaBancaController), nameof(SubstituicoesDaBancaController.AnteciparNaEtapa))] = typeof(AnteciparFimDaSubstituicaoCommand),
         [Acao(typeof(DesignacoesDaBancaController), nameof(DesignacoesDaBancaController.IncluirNaFase))] = typeof(IncluirIntegranteNaComposicaoCommand),

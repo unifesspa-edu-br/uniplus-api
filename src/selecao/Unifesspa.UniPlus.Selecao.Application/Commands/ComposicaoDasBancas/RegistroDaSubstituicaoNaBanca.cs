@@ -13,19 +13,20 @@ using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
-public sealed record RegistrarSubstituicaoDaPresidenciaCommand(Guid ProcessoId, Guid FaseId, Guid? EtapaId,
+public sealed record RegistrarSubstituicaoNaBancaCommand(Guid ProcessoId, Guid FaseId, Guid? EtapaId,
     Guid BancaId, Guid SubstituidaId, Guid SubstitutaId, DateTimeOffset Inicio, DateTimeOffset Fim, string? Motivo) : ICommand<Result<Guid>>
 {
-    public override string ToString() => nameof(RegistrarSubstituicaoDaPresidenciaCommand);
+    public override string ToString() => nameof(RegistrarSubstituicaoNaBancaCommand);
 }
 
-public sealed class SubstituicaoDaPresidenciaHandler(IVerificadorDeAcesso acesso, IUnidadeDaFaseNaVersaoVigente fases,
-    IComposicaoDaBancaRepository repositorio, IUserContext usuario, TimeProvider relogio, IUnitOfWork unidade)
+public sealed class RegistroDaSubstituicaoNaBancaHandler(IVerificadorDeAcesso acesso, IUnidadeDaFaseNaVersaoVigente fases,
+    IComposicaoDaBancaRepository repositorio, AtuacoesDaSubstitutaNasBancas atuacoes, IUserContext usuario, TimeProvider relogio,
+    IUnitOfWork unidade)
 {
     private const string RestricaoDaSubstituida = "ex_substituicoes_na_banca_periodo";
     private const string RestricaoDaSubstituta = "ex_substituicoes_na_banca_substituta_periodo";
 
-    public async Task<Result<Guid>> Handle(RegistrarSubstituicaoDaPresidenciaCommand comando, CancellationToken cancellationToken)
+    public async Task<Result<Guid>> Handle(RegistrarSubstituicaoNaBancaCommand comando, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(comando);
         Result resultadoDoAcesso = await AcessoAoProcesso.ExigirNaBancaAsync(
@@ -38,12 +39,14 @@ public sealed class SubstituicaoDaPresidenciaHandler(IVerificadorDeAcesso acesso
         return await RegistrarAposAcessoAsync(comando, composicao, cancellationToken).ConfigureAwait(false);
     }
 
-    private async Task<Result<Guid>> RegistrarAposAcessoAsync(RegistrarSubstituicaoDaPresidenciaCommand comando,
+    private async Task<Result<Guid>> RegistrarAposAcessoAsync(RegistrarSubstituicaoNaBancaCommand comando,
         ComposicaoDaBanca composicao, CancellationToken cancellationToken)
     {
         DateTimeOffset instante = relogio.GetUtcNow();
-        Result<PeriodoDaSubstituicao> conferencia = composicao.ConferirSubstituicao(comando.SubstituidaId, comando.SubstitutaId,
-            comando.Inicio, comando.Fim, comando.Motivo);
+        Result<AtuacaoEmBancaParalela.Contexto?> paralelas = await atuacoes.LerAsync(comando, composicao, cancellationToken).ConfigureAwait(false);
+        if (paralelas.IsFailure) { return Result<Guid>.Failure(paralelas.Error!); }
+        Result<PeriodoDaSubstituicao> conferencia = composicao.ConferirSubstituicao(comando.SubstituidaId,
+            comando.SubstitutaId, comando.Inicio, comando.Fim, comando.Motivo, paralelas.Value);
         if (conferencia.IsFailure) { return Result<Guid>.ValidationFailure(conferencia.Errors); }
         TextoSensivelCifrado cifrado = await repositorio.CifrarMotivoAsync(TextoSensivel.Criar(comando.Motivo), cancellationToken).ConfigureAwait(false);
         Result<SubstituicaoNaBanca> resultado = composicao.RegistrarSubstituicao(comando.SubstituidaId, comando.SubstitutaId,
@@ -54,7 +57,7 @@ public sealed class SubstituicaoDaPresidenciaHandler(IVerificadorDeAcesso acesso
     }
 
 
-    private async Task<Result<Guid>> SalvarAsync(RegistrarSubstituicaoDaPresidenciaCommand comando, Guid id, CancellationToken cancellationToken)
+    private async Task<Result<Guid>> SalvarAsync(RegistrarSubstituicaoNaBancaCommand comando, Guid id, CancellationToken cancellationToken)
     {
         try
         {
@@ -70,7 +73,7 @@ public sealed class SubstituicaoDaPresidenciaHandler(IVerificadorDeAcesso acesso
     private static bool EhSobreposicao(Exception excecao) =>
         ConstraintVioladaNaGravacao.NomeDaConstraintViolada(excecao) is RestricaoDaSubstituida or RestricaoDaSubstituta;
 
-    private Result<Guid> RecusarSobreposicao(RegistrarSubstituicaoDaPresidenciaCommand comando, Exception excecao)
+    private Result<Guid> RecusarSobreposicao(RegistrarSubstituicaoNaBancaCommand comando, Exception excecao)
     {
         unidade.DescartarAlteracoesNaoSalvas();
         Guid designacao = ConstraintVioladaNaGravacao.NomeDaConstraintViolada(excecao) == RestricaoDaSubstituida ? comando.SubstituidaId : comando.SubstitutaId;

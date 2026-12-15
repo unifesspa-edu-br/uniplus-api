@@ -4,7 +4,7 @@ public sealed class PeriodoDaSubstituicao
 {
     public DateTimeOffset Inicio { get; }
     public DateTimeOffset Fim { get; }
-    public bool EstaVazio => Inicio == Fim;
+    public bool EstaVazio => Inicio >= Fim;
 
     private PeriodoDaSubstituicao(DateTimeOffset inicio, DateTimeOffset fim) => (Inicio, Fim) = (inicio, fim);
 
