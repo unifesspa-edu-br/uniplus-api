@@ -2,13 +2,11 @@ namespace Unifesspa.UniPlus.Configuracao.Application.Queries.Assinantes;
 
 using Unifesspa.UniPlus.Authorization.Abstractions;
 using Unifesspa.UniPlus.Authorization.Contracts;
-using Unifesspa.UniPlus.Configuracao.Application.Commands.Assinantes;
 using Unifesspa.UniPlus.Configuracao.Application.DTOs;
 using Unifesspa.UniPlus.Configuracao.Application.Mappings;
 using Unifesspa.UniPlus.Configuracao.Application.Permissoes;
 using Unifesspa.UniPlus.Configuracao.Application.Persistence;
 using Unifesspa.UniPlus.Configuracao.Domain.Assinantes;
-using Unifesspa.UniPlus.Kernel.Domain.Enums;
 using Unifesspa.UniPlus.Kernel.Results;
 
 /// <summary>
@@ -24,22 +22,10 @@ public static class LerContatosDoAssinanteQueryHandler
         ArgumentNullException.ThrowIfNull(query);
         ArgumentNullException.ThrowIfNull(repositorio);
         ArgumentNullException.ThrowIfNull(verificador);
-        DecisaoDeAcesso decisao = await DecidirAsync(query.UnidadeId, verificador, cancellationToken).ConfigureAwait(false);
-        if (decisao is not DecisaoPermitida permitida)
-        {
-            await verificador.RegistrarDesfechoAsync([decisao], IntencaoDoRegistro.Pedido, cancellationToken).ConfigureAwait(false);
-            return Result<ContatosDoAssinanteDto>.Failure(RecusasDoCadastroDeAssinantes.NaoEncontrado);
-        }
-
-        return await LerAsync(query, permitida, repositorio, verificador, cancellationToken).ConfigureAwait(false);
-    }
-
-    private static Task<DecisaoDeAcesso> DecidirAsync(Guid unidadeId, IVerificadorDeAcesso verificador, CancellationToken cancellationToken)
-    {
-        PermissionRequirement requisito = PermissaoConfiguracao.AssinantesManter.Requisito;
-        ResourceContext resource = ResourceContext.From(
-            ResourceTiposConfiguracao.ContatosDeAssinante, ClassificacaoDeProtecao.Pessoal, unidadeId).Value!;
-        return verificador.AvaliarAsync(requisito, resource, cancellationToken);
+        DecisaoPermitida? permitida = await LeituraRegistradaDeAssinantes.PermitirAsync(query.UnidadeId, ResourceTiposConfiguracao.ContatosDeAssinante, verificador, cancellationToken).ConfigureAwait(false);
+        return permitida is null
+            ? LeituraRegistradaDeAssinantes.NaoEncontrado<ContatosDoAssinanteDto>()
+            : await LerAsync(query, permitida, repositorio, verificador, cancellationToken).ConfigureAwait(false);
     }
 
     private static async Task<Result<ContatosDoAssinanteDto>> LerAsync(
@@ -47,13 +33,8 @@ public static class LerContatosDoAssinanteQueryHandler
         IVerificadorDeAcesso verificador, CancellationToken cancellationToken)
     {
         PessoaCadastradaParaAssinar? pessoa = await repositorio.ObterPorIdNaUnidadeAsync(query.Id, query.UnidadeId, cancellationToken).ConfigureAwait(false);
-        if (pessoa is null)
-        {
-            await verificador.RegistrarDesfechoAsync([permitida], IntencaoDoRegistro.Pedido, cancellationToken).ConfigureAwait(false);
-            return Result<ContatosDoAssinanteDto>.Failure(RecusasDoCadastroDeAssinantes.NaoEncontrado);
-        }
-
-        await verificador.RegistrarParaCadaAsync(permitida, ResourceTiposConfiguracao.ContatosDeAssinante, [pessoa.Id], cancellationToken: cancellationToken).ConfigureAwait(false);
-        return Result<ContatosDoAssinanteDto>.Success(pessoa.ToContatosDto());
+        await LeituraRegistradaDeAssinantes.RegistrarAsync(
+            permitida, ResourceTiposConfiguracao.ContatosDeAssinante, pessoa is null ? [] : [pessoa.Id], verificador, cancellationToken).ConfigureAwait(false);
+        return pessoa is null ? LeituraRegistradaDeAssinantes.NaoEncontrado<ContatosDoAssinanteDto>() : Result<ContatosDoAssinanteDto>.Success(pessoa.ToContatosDto());
     }
 }

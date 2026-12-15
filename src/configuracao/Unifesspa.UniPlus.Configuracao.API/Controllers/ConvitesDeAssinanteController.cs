@@ -51,7 +51,8 @@ public sealed class ConvitesDeAssinanteController(ICommandBus commands, IQueryBu
     /// <summary>
     /// Confirma o aceite da revisão que a pessoa viu (<c>If-Match</c>). Referência desconhecida, CPF diferente, cadastro
     /// inativo, aceite sem pendência, repetição e conta diferente da vinculada recebem a mesma resposta; a revisão
-    /// divergente (412) só chega a quem passou por todas elas.
+    /// divergente (412) só chega a quem passou por todas elas. O cabeçalho ausente (428) ou malformado (400) também só é
+    /// recusado depois dessa conferência.
     /// </summary>
     [HttpPost("aceite")]
     [EndpointName("ConfirmarAceiteDeAssinante")]
@@ -63,13 +64,9 @@ public sealed class ConvitesDeAssinanteController(ICommandBus commands, IQueryBu
     {
         Response.Headers.CacheControl = "no-store";
         Result<int?> precondicao = PrecondicaoDoCadastroDeAssinantes.Ler(ifMatch);
-        if (precondicao.IsFailure)
-        {
-            return precondicao.ToActionResult(mapper);
-        }
-
+        FormaDoIfMatch forma = precondicao.IsFailure ? FormaDoIfMatch.Malformada : FormaDoIfMatch.Conforme;
         Result resultado = await commands.Send(
-            new ConfirmarAceiteDeAssinanteCommand(ReferenciaDe(request), usuario.Cpf, usuario.Issuer, usuario.UserId, precondicao.Value), cancellationToken).ConfigureAwait(false);
+            new ConfirmarAceiteDeAssinanteCommand(ReferenciaDe(request), usuario.Cpf, usuario.Issuer, usuario.UserId, precondicao.Value, forma), cancellationToken).ConfigureAwait(false);
         return resultado.IsSuccess ? NoContent() : resultado.ToActionResult(mapper);
     }
 

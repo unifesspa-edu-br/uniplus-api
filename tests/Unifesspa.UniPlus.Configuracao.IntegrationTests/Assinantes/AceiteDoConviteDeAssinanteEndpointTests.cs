@@ -25,7 +25,6 @@ public sealed class AceiteDoConviteDeAssinanteEndpointTests
     private const string Rota = "/api/configuracao/convites-de-assinante";
     private const string CpfInvalido = "11111111111";
     private const string CpfDeOutraPessoa = "29537995593";
-    private const string Prefixo = "uniplus.configuracao.cadastro_de_assinantes.";
 
     private readonly ConfiguracaoEndpointFixture _fixture;
 
@@ -53,25 +52,19 @@ public sealed class AceiteDoConviteDeAssinanteEndpointTests
         await ConferirRecusaIndistinguivelAsync(resposta, referencia);
     }
 
-    [Fact(DisplayName = "O aceite sem If-Match responde 428, qualquer que seja a referência")]
-    public async Task Aceite_SemIfMatch_428()
-    {
-        using HttpResponseMessage resposta = await EnviarAsync("/aceite", Corpo(Desconhecida), null, Desconhecida);
-
-        resposta.StatusCode.Should().Be(HttpStatusCode.PreconditionRequired);
-        (await ProblemaAsync(resposta)).GetProperty("code").GetString().Should().Be(Prefixo + "precondicao_requerida");
-    }
-
-    [Theory(DisplayName = "O aceite com If-Match fora do formato responde 400")]
+    [Theory(DisplayName = "O aceite com If-Match ausente, malformado ou lista dá a mesma resposta de convite indisponível, antes de qualquer recusa de precondição")]
+    [InlineData(null)]
     [InlineData("W/\"1\"")]
     [InlineData("*")]
     [InlineData("1")]
-    public async Task Aceite_IfMatchMalformado_400(string ifMatch)
+    [InlineData("\"1\",")]
+    [InlineData(",\"1\"")]
+    public async Task Aceite_CabecalhoInvalido_ConviteIndisponivel(string? ifMatch)
     {
+        using HttpResponseMessage referencia = await EnviarAsync("/aceite", Corpo(Desconhecida), RevisaoValida, Desconhecida);
         using HttpResponseMessage resposta = await EnviarAsync("/aceite", Corpo(Desconhecida), ifMatch, Desconhecida);
 
-        resposta.StatusCode.Should().Be(HttpStatusCode.BadRequest);
-        (await ProblemaAsync(resposta)).GetProperty("code").GetString().Should().Be(Prefixo + "precondicao_malformada");
+        await ConferirRecusaIndistinguivelAsync(resposta, referencia);
     }
 
     [Fact(DisplayName = "A recusa não traz a referência nem o CPF informados")]
