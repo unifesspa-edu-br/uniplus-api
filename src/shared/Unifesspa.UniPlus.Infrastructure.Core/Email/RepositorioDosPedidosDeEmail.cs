@@ -36,12 +36,12 @@ public sealed class RepositorioDosPedidosDeEmail(string conexao, IOptions<EmailS
     private const string PedidoExpirado = "criado_em < @limite";
     private const string ReservaValida = "NOT (" + ReservaVencida + ")";
     private const string PedidoValido = "NOT (" + PedidoExpirado + ")";
-    private const string SetFalhaPorExpiracao = "situacao = 2, falhou_em = @agora, atualizado_em = @agora, reservado_ate = NULL";
+    private const string SetFalha = "situacao = 2, falhou_em = @agora, reservado_ate = NULL";
     private const string SetReservaVencida = "situacao = CASE WHEN envio_iniciado_em IS NULL THEN 0 ELSE 3 END, incerto_em = CASE WHEN envio_iniciado_em IS NULL THEN NULL ELSE @agora END, atualizado_em = @agora, reservado_ate = NULL";
-    internal const string SqlMarcarFalhoSeVencido = "UPDATE plataforma.pedidos_de_email SET " + SetFalhaPorExpiracao + " WHERE id = @id AND situacao = 0 AND envio_iniciado_em IS NULL AND " + PedidoExpirado;
+    internal const string SqlMarcarFalhoSeVencido = "UPDATE plataforma.pedidos_de_email SET " + SetFalha + ", atualizado_em = @agora WHERE id = @id AND situacao = 0 AND envio_iniciado_em IS NULL AND " + PedidoExpirado;
     internal const string SqlMarcarIncertoSeReservaVencida = "UPDATE plataforma.pedidos_de_email SET " + SetReservaVencida + " WHERE id = @id AND situacao = 0 AND " + ReservaVencida;
     internal const string SqlMarcarReservasVencidasComoIncerto = "UPDATE plataforma.pedidos_de_email SET " + SetReservaVencida + " WHERE situacao = 0 AND " + ReservaVencida;
-    internal const string SqlExpirarPendentes = "UPDATE plataforma.pedidos_de_email SET " + SetFalhaPorExpiracao + " WHERE situacao = 0 AND " + PedidoExpirado + " AND reservado_ate IS NULL";
+    internal const string SqlExpirarPendentes = "UPDATE plataforma.pedidos_de_email SET " + SetFalha + ", atualizado_em = @agora WHERE situacao = 0 AND " + PedidoExpirado + " AND reservado_ate IS NULL";
     internal static readonly TimeSpan PrazoDeLeitura = TimeSpan.FromSeconds(30);
     private static readonly TimeSpan Folga = TimeSpan.FromMinutes(1);
 
@@ -114,11 +114,11 @@ public sealed class RepositorioDosPedidosDeEmail(string conexao, IOptions<EmailS
         cmd.Parameters.AddWithValue("agora", relogio.GetUtcNow());
         await cmd.ExecuteNonQueryAsync(ct).ConfigureAwait(false);
     }
-    public Task<bool> MarcarFalhoAsync(Guid id, string finalidade, int tentativa, CancellationToken ct) => AtualizarAsync(id, finalidade, tentativa, "situacao = 2, falhou_em = @agora, reservado_ate = NULL", ct);
+    public Task<bool> MarcarFalhoAsync(Guid id, string finalidade, int tentativa, CancellationToken ct) => AtualizarAsync(id, finalidade, tentativa, SetFalha, ct);
 
     public async Task<bool> MarcarFalhoPendenteAsync(Guid id, CancellationToken ct)
     {
-        const string sql = "UPDATE plataforma.pedidos_de_email SET situacao = 2, falhou_em = @agora, atualizado_em = @agora, reservado_ate = NULL WHERE id = @id AND situacao = 0 AND reservado_ate IS NULL AND envio_iniciado_em IS NULL";
+        const string sql = "UPDATE plataforma.pedidos_de_email SET " + SetFalha + ", atualizado_em = @agora WHERE id = @id AND situacao = 0 AND reservado_ate IS NULL AND envio_iniciado_em IS NULL";
         using NpgsqlConnection db = await AbrirAsync(ct).ConfigureAwait(false);
         using NpgsqlCommand cmd = Criar(db, sql, id);
         cmd.Parameters.AddWithValue("agora", relogio.GetUtcNow());
