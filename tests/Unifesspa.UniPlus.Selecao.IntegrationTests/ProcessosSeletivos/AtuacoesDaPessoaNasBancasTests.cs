@@ -1,0 +1,76 @@
+namespace Unifesspa.UniPlus.Selecao.IntegrationTests.ProcessosSeletivos;
+
+using AwesomeAssertions;
+
+using Unifesspa.UniPlus.Authorization.Contracts;
+using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
+using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
+using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Repositories;
+using Unifesspa.UniPlus.Testes.Compartilhado;
+
+public sealed class AtuacoesDaPessoaNasBancasTests(ProcessoSeletivoDbFixture fixture) : IClassFixture<ProcessoSeletivoDbFixture>
+{
+    private static readonly DateTimeOffset Inicio = CenarioDeDesignacaoParaAutorizacao.Inicio;
+
+    private static PeriodoDaSubstituicao Periodo => PeriodoDaSubstituicao.Criar(Inicio.AddDays(2), Inicio.AddDays(4));
+
+    [Fact]
+    public async Task ObterEmOutrasBancas_TitularEmOutraBanca_DevolveAVigenciaDaDesignacao()
+    {
+        await using CenarioDeDesignacaoParaAutorizacao cenario = await CenarioDeDesignacaoParaAutorizacao.CriarAsync(fixture);
+        VinculosDaBanca outra = await cenario.DesignarNaEtapaAsync();
+        AtuacoesDaPessoaNasBancas leitor = new(cenario.Contexto);
+
+        IReadOnlyList<AtuacaoDaPessoaEmBanca> atuacoes = await leitor.ObterEmOutrasBancasAsync(cenario.ProcessoId, cenario.Banca.BancaId,
+            CenarioDeDesignacaoParaAutorizacao.Presidente, Periodo, CancellationToken.None);
+
+        AtuacaoDaPessoaEmBanca atuacao = atuacoes.Should().ContainSingle().Subject;
+        atuacao.BancaId.Should().Be(outra.BancaId);
+        atuacao.Inicio.Should().Be(Inicio);
+        atuacao.Fim.Should().Be(Inicio.AddDays(10));
+    }
+
+    [Fact]
+    public async Task ObterEmOutrasBancas_SubstituicaoEmOutraBanca_DevolveOPeriodoDaSubstituicao()
+    {
+        await using CenarioDeDesignacaoParaAutorizacao cenario = await CenarioDeDesignacaoParaAutorizacao.CriarAsync(fixture);
+        VinculosDaBanca etapa = await cenario.BancaDaEtapaAsync();
+        await cenario.SubstituirAsync(Inicio);
+        AtuacoesDaPessoaNasBancas leitor = new(cenario.Contexto);
+
+        IReadOnlyList<AtuacaoDaPessoaEmBanca> atuacoes = await leitor.ObterEmOutrasBancasAsync(cenario.ProcessoId, etapa.BancaId,
+            CenarioDeDesignacaoParaAutorizacao.Vice, Periodo, CancellationToken.None);
+
+        atuacoes.Should().OnlyContain(a => a.BancaId == cenario.Banca.BancaId);
+        atuacoes.Select(a => a.Inicio).Should().BeEquivalentTo([Inicio, Inicio.AddDays(2)]);
+    }
+
+    [Fact]
+    public async Task Consultas_SubstituicaoFuturaCancelada_NaoDevolvemSubstituicao()
+    {
+        await using CenarioDeDesignacaoParaAutorizacao cenario = await CenarioDeDesignacaoParaAutorizacao.CriarAsync(fixture);
+        VinculosDaBanca etapa = await cenario.BancaDaEtapaAsync();
+        await cenario.SubstituirAsync(Inicio, periodoVazio: true, periodo: PeriodoDaSubstituicao.Criar(Inicio.AddDays(3), Inicio.AddDays(4)));
+        AtuacoesDaPessoaNasBancas leitor = new(cenario.Contexto);
+        IReadOnlyList<AtuacaoDaPessoaEmBanca> atuacoes = await leitor.ObterEmOutrasBancasAsync(cenario.ProcessoId, etapa.BancaId,
+            CenarioDeDesignacaoParaAutorizacao.Vice, Periodo, CancellationToken.None);
+        IReadOnlyList<AtuacaoDeTitularEmBanca> titulares = await leitor.ObterTitularesEmOutrasBancasAsync(cenario.ProcessoId, etapa.BancaId,
+            [CenarioDeDesignacaoParaAutorizacao.Vice], CancellationToken.None);
+        AtuacaoDaPessoaEmBanca esperada = new(cenario.Banca.BancaId, Inicio, cenario.VicePresidencia.VigenteAte);
+        atuacoes.Should().Equal(esperada);
+        titulares.Should().Equal(new AtuacaoDeTitularEmBanca(CenarioDeDesignacaoParaAutorizacao.Vice, esperada));
+    }
+
+    [Fact]
+    public async Task ObterEmOutrasBancas_PeriodoSemSobreposicao_NaoDevolveAtuacao()
+    {
+        await using CenarioDeDesignacaoParaAutorizacao cenario = await CenarioDeDesignacaoParaAutorizacao.CriarAsync(fixture);
+        await cenario.DesignarNaEtapaAsync();
+        AtuacoesDaPessoaNasBancas leitor = new(cenario.Contexto);
+
+        IReadOnlyList<AtuacaoDaPessoaEmBanca> atuacoes = await leitor.ObterEmOutrasBancasAsync(cenario.ProcessoId, cenario.Banca.BancaId,
+            CenarioDeDesignacaoParaAutorizacao.Presidente, PeriodoDaSubstituicao.Criar(Inicio.AddDays(20), Inicio.AddDays(21)), CancellationToken.None);
+
+        atuacoes.Should().BeEmpty();
+    }
+}

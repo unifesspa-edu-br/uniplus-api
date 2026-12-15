@@ -27,8 +27,10 @@ internal static class ErrosDaComposicaoDaBanca
     [
         new(ComposicaoDaBancaErrorCodes.PeriodoForaDaVigencia, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.banca.periodo_fora_da_vigencia", "O período está fora da vigência da designação")),
         new(ComposicaoDaBancaErrorCodes.PeriodoDaSubstituicaoInvalido, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.banca.periodo_da_substituicao_invalido", "O período da substituição é inválido")),
-        new(ComposicaoDaBancaErrorCodes.SubstituidaNaoEPresidencia, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.banca.substituida_nao_e_presidencia", "A designação substituída não é da presidência")),
+        new(ComposicaoDaBancaErrorCodes.SubstituidaNaoETitular, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.banca.substituida_nao_e_titular", "A designação substituída não é de titular da banca")),
         new(ComposicaoDaBancaErrorCodes.SubstitutaNaoEVice, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.banca.substituta_nao_e_vice", "A designação substituta não é da vice-presidência")),
+        new(ComposicaoDaBancaErrorCodes.SubstitutaNaoESuplente, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.banca.substituta_nao_e_suplente", "A designação substituta não é de suplente da banca")),
+        new(ComposicaoDaBancaErrorCodes.AtuaEmBancaParalelaNoPeriodo, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.banca.atua_em_banca_paralela_no_periodo", "A pessoa substituta atua em outra banca paralela no período")),
         new(ComposicaoDaBancaErrorCodes.MotivoInvalido, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.banca.motivo_invalido", "O motivo é inválido")),
         new(ComposicaoDaBancaErrorCodes.SubstituicaoNaoEncontrada, new DomainErrorMapping(StatusCodes.Status404NotFound, "uniplus.selecao.banca.substituicao_nao_encontrada", "A substituição não foi encontrada")),
         new(ComposicaoDaBancaErrorCodes.SubstituicaoSemEfeito, new DomainErrorMapping(StatusCodes.Status409Conflict, "uniplus.selecao.banca.substituicao_sem_efeito", "A substituição não pode ser encerrada")),

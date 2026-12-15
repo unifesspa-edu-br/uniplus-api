@@ -43,6 +43,7 @@ public static class SelecaoInfrastructureRegistration
         services.Replace(ServiceDescriptor.Scoped<IDesignacaoDeBanca, ConsultaDasDesignacoesNaBanca>());
         services.AddScoped<IProcessoSeletivoRepository, ProcessoSeletivoRepository>();
         services.AddScoped<IComposicaoDaBancaRepository, ComposicaoDaBancaRepository>();
+        services.AddScoped<IAtuacoesDaPessoaNasBancas, AtuacoesDaPessoaNasBancas>();
         services.AddScoped<IConsultaDaComposicaoDasBancas, ConsultaDaComposicaoDasBancas>();
         services.AddScoped<IUnidadeDaFaseNaVersaoVigente, UnidadeDaFaseNaVersaoVigente>();
         services.AddScoped<IUnidadeDonaDoProcesso, UnidadeDonaDoProcesso>();

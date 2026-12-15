@@ -119,9 +119,12 @@ internal static class ApoioDoFormularioApresentado
     /// </summary>
     internal static EnvelopeReidratado EnvelopeCom(params FormularioProcesso[] formularios) => EnvelopeComDatas([], formularios);
 
-    internal static EnvelopeReidratado EnvelopeComDatas(IReadOnlyList<Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Dados.DatasDeReferenciaDosDados.DataDoDado> datas, params FormularioProcesso[] formularios)
+    internal static EnvelopeReidratado EnvelopeComDatas(IReadOnlyList<Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Dados.DatasDeReferenciaDosDados.DataDoDado> datas, params FormularioProcesso[] formularios) =>
+        EnvelopeDoProcesso(ProcessoSeletivoConformeBuilder.Criar("PS 2026 — SiSU"), datas, formularios);
+
+    internal static EnvelopeReidratado EnvelopeDoProcesso(ProcessoSeletivo processo,
+        IReadOnlyList<Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Dados.DatasDeReferenciaDosDados.DataDoDado> datas, params FormularioProcesso[] formularios)
     {
-        ProcessoSeletivo processo = ProcessoSeletivoConformeBuilder.Criar("PS 2026 — SiSU");
         return new EnvelopeReidratado(
             new ConfiguracaoPublicada(
             new CronogramaDeclarado(ConfiguracaoPublicadaDeTeste.Localidade, null, [.. processo.CronogramaFases]),
