@@ -44,7 +44,7 @@ public static class ConferenciaDasBancas
             static (_, cronograma, etapas, _) => ConferenciaDaSegundaInstancia.Excessos(cronograma, etapas).Causas,
             static (_, cronograma, etapas) => ConferenciaDaSegundaInstancia.Excessos(cronograma, etapas).Indeterminado),
         new("cronograma_tipo_de_banca_com_o_minimo_de_bancas",
-            "Cronograma: o tipo de banca que exige duas ou mais bancas tem ao menos duas, na fase ou na etapa e em cada grupo de candidatos atendidos",
+            "Cronograma: o tipo de banca que exige duas ou mais bancas tem ao menos duas para as mesmas modalidades, na fase ou na etapa e, na fase, para as mesmas categorias de documento",
             static (_, cronograma, etapas, _) => ConferirMinimoDeBancasPorTipo(cronograma, etapas),
             static (_, cronograma, etapas) => MinimoDeBancasIndeterminado(cronograma, etapas)),
         new("cronograma_homologacao_das_inscricoes_com_banca",
@@ -73,12 +73,14 @@ public static class ConferenciaDasBancas
     /// O tipo que exige duas ou mais bancas e tem só uma no lugar, e, na fase, só uma no grupo de candidatos atendidos. As das
     /// fases saem antes das das etapas, cada uma na posição da banca que ficou sozinha.
     /// </summary>
-    public static IReadOnlyList<FieldError> ConferirMinimoDeBancasPorTipo(CronogramaDoProcesso cronograma, EtapasDoProcesso etapas)
+    public static IReadOnlyList<FieldError> ConferirMinimoDeBancasPorTipo(CronogramaDoProcesso cronograma, EtapasDoProcesso etapas,
+        ConferenciasDasBancasPorChave? conferenciasDasFases = null, ConferenciasDasBancasPorChave? conferenciasDasEtapas = null)
     {
         ArgumentNullException.ThrowIfNull(cronograma);
         ArgumentNullException.ThrowIfNull(etapas);
 
-        return [.. cronograma.Fases.SelectMany(FaltasDaFase), .. etapas.Etapas.SelectMany(FaltasDaEtapa)];
+        return [.. cronograma.Fases.SelectMany((fase, posicao) => FaltasDaFase(fase, posicao, conferenciasDasFases)),
+            .. etapas.Etapas.SelectMany((etapa, posicao) => FaltasDaEtapa(etapa, posicao, conferenciasDasEtapas))];
     }
 
     public static IReadOnlyList<FieldError> ConferirRegrasDeDeliberacao(CronogramaDoProcesso cronograma, EtapasDoProcesso etapas)
@@ -110,9 +112,13 @@ public static class ConferenciaDasBancas
     }
 
     public static IReadOnlyList<ItemConformidade> Itens(
-        OrigemCandidatos? origem, CronogramaDoProcesso cronograma, EtapasDoProcesso etapas, CorretoresDasEtapas corretores) =>
+        OrigemCandidatos? origem, CronogramaDoProcesso cronograma, EtapasDoProcesso etapas, CorretoresDasEtapas corretores,
+        ConferenciasDasBancasPorChave? conferenciasDasFases = null, ConferenciasDasBancasPorChave? conferenciasDasEtapas = null) =>
         [.. ItensDaBanca.Select(item => new ItemConformidade(
-            item.Codigo, DimensaoConformidade.Cronograma, item.Mensagem, item.Causas(origem, cronograma, etapas, corretores).Count == 0 && !item.SemJulgar(origem, cronograma, etapas)))];
+            item.Codigo, DimensaoConformidade.Cronograma, item.Mensagem,
+            (item.Codigo == "cronograma_tipo_de_banca_com_o_minimo_de_bancas"
+                ? ConferirMinimoDeBancasPorTipo(cronograma, etapas, conferenciasDasFases, conferenciasDasEtapas)
+                : item.Causas(origem, cronograma, etapas, corretores)).Count == 0 && !item.SemJulgar(origem, cronograma, etapas)))];
 
     internal static DomainError RegraDeDeliberacaoAusente(string citacaoDaBanca, string onde) =>
         new(BancaErrorCodes.RegraDeDeliberacaoObrigatoria, $"A banca '{citacaoDaBanca}' da {onde} não declara a regra de deliberação.");
@@ -154,26 +160,27 @@ public static class ConferenciaDasBancas
         BancasIndeterminadas(cronograma, etapas)
         || cronograma.RecusasDasDeclaracoes(CandidatosAtendidosPelasBancas.Codigos).Count > 0;
 
-    private static IEnumerable<FieldError> FaltasDaFase(FaseDeclarada fase, int posicao)
+    private static IEnumerable<FieldError> FaltasDaFase(FaseDeclarada fase, int posicao, ConferenciasDasBancasPorChave? conferencias)
     {
         if (fase.ParteRecusadaEm(FaseDeclarada.ListaDasBancasRequeridas))
         {
             return [];
         }
 
-        return MinimoDeBancasPorTipo.Faltas(fase.Bancas.Declaradas, fase.Bancas.Grupos).Select(falta => CronogramaDoProcesso.NaFase(
-            posicao, $"{FaseDeclarada.ListaDasBancasRequeridas}[{falta.Banca.Posicao}]", MinimoDeBancasPorTipo.Recusa(falta, $"fase {fase.Citacao}")));
+        return MinimoDeBancasPorTipo.Faltas(fase.Bancas.Declaradas, fase.Bancas.Grupos, conferencias).Select(falta => CronogramaDoProcesso.NaFase(
+            posicao, $"{FaseDeclarada.ListaDasBancasRequeridas}[{falta.Banca.Posicao}]", MinimoDeBancasPorTipo.Recusa(falta, $"fase {fase.Citacao}", true)));
     }
 
-    private static IEnumerable<FieldError> FaltasDaEtapa(EtapaDeclarada etapa, int posicao)
+    private static IEnumerable<FieldError> FaltasDaEtapa(EtapaDeclarada etapa, int posicao, ConferenciasDasBancasPorChave? conferencias)
     {
         if (etapa.ParteRecusadaEm(EtapaDeclarada.ListaDasBancas))
         {
             return [];
         }
 
-        return MinimoDeBancasPorTipo.Faltas(etapa.Bancas.Declaradas, []).Select(falta => EtapasDoProcesso.NaEtapa(
-            posicao, $"{EtapaDeclarada.ListaDasBancas}[{falta.Banca.Posicao}]", MinimoDeBancasPorTipo.Recusa(falta, EtapaNaPosicao(posicao))));
+        return MinimoDeBancasPorTipo.Faltas(etapa.Bancas.Declaradas, GrupoDeCandidatosAtendidos.Agrupar(
+            [.. etapa.Bancas.Declaradas.Select(static banca => (banca.Tipo.Codigo, (IReadOnlyList<string>)[]))]), conferencias).Select(falta => EtapasDoProcesso.NaEtapa(
+            posicao, $"{EtapaDeclarada.ListaDasBancas}[{falta.Banca.Posicao}]", MinimoDeBancasPorTipo.Recusa(falta, EtapaNaPosicao(posicao), false)));
     }
 
     internal static bool FaseOuEtapaRecusadaNaLeitura(CronogramaDoProcesso cronograma, EtapasDoProcesso etapas) =>

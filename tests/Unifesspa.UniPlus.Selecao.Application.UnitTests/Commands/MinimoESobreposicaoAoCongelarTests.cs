@@ -1,0 +1,83 @@
+namespace Unifesspa.UniPlus.Selecao.Application.UnitTests.Commands;
+
+using AwesomeAssertions;
+
+using NSubstitute;
+
+using Unifesspa.UniPlus.Configuracao.Contracts;
+using Unifesspa.UniPlus.Kernel.Results;
+using Unifesspa.UniPlus.Regras.Enums;
+using Unifesspa.UniPlus.Selecao.Application.UnitTests.TestSupport;
+using Unifesspa.UniPlus.Selecao.Domain.Entities;
+using Unifesspa.UniPlus.Selecao.Domain.Enums;
+using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
+using Unifesspa.UniPlus.Testes.Compartilhado;
+
+public sealed class MinimoESobreposicaoAoCongelarTests
+{
+    private static BancaRequerida Banca(string chave) => BancaRequerida.Criar(ChaveLocal.Criar(chave).Value,
+        TiposDeBancaCopiadosDeTeste.Com(TipoDeBanca.AnaliseDocumental, PapelDaBanca.AvaliaOMerito, exigeDuasOuMaisBancas: true), [], BancasDeTeste.Regra());
+
+    private static ProcessoSeletivo Processo(out EtapaProcesso etapa)
+    {
+        ProcessoSeletivo processo = ProcessoSeletivoConformeBuilder.Criar("Processo", [Banca("primeira"), Banca("segunda")], out _);
+        etapa = FalhaDeLeituraERecusasEstruturaisTests.AcrescentarEtapa(processo);
+        return processo;
+    }
+
+    private static void DefinirCompetencias(ProcessoSeletivo processo, EtapaProcesso etapa)
+    {
+        Declarar(processo, "primeira", "LB_PPI", "LB_Q");
+        Declarar(processo, "segunda", "LB_PPI");
+        FalhaDeLeituraERecusasEstruturaisTests.ExigirDuasBancas(etapa);
+    }
+
+    private static void Declarar(ProcessoSeletivo processo, string chave, params string[] codigos)
+    {
+        IdentidadeDaBanca identidade = processo.IdentidadesDasBancas.Single(banca => banca.Chave.Valor == chave);
+        identidade.ConciliarDeclaracao(new(identidade.Chave,
+            [.. codigos.Select(static codigo => ModalidadeDaConvocacaoCopiada.Criar(codigo, Guid.CreateVersion7()))], []));
+    }
+
+    private static void ConfigurarModalidades(ServicosDoCongelamentoDeTeste servicos)
+    {
+        IModalidadeReader leitor = CadastrosVivos.Modalidades();
+        leitor.ListarVivosPorCodigosAsync(Arg.Any<IReadOnlyCollection<string>>(), Arg.Any<CancellationToken>())
+            .Returns([CadastrosVivos.Modalidade("LB_PPI"), CadastrosVivos.Modalidade("LB_Q")]);
+        servicos.ComModalidades(leitor);
+    }
+
+    private static void ConferirRecusas(Result resultado)
+    {
+        resultado.IsFailure.Should().BeTrue();
+        resultado.Error!.Code.Should().Be("Banca.TipoExigeMaisDeUmaBanca");
+        resultado.Errors.Select(static erro => (erro.Field, erro.Error.Code)).Should().Equal(
+            ("/cronograma/fases/0/bancasRequeridas/0", "Banca.TipoExigeMaisDeUmaBanca"),
+            ("/cronograma/fases/0/bancasRequeridas/1", "Banca.TipoExigeMaisDeUmaBanca"),
+            ("/etapas/1/bancas/0", "Banca.TipoExigeMaisDeUmaBanca"),
+            ("/cronograma/fases/0/bancasRequeridas/1/modalidadesDaConvocacao", "Banca.CompetenciasSobrepostas"),
+            ("/cronograma/fases/0/bancasRequeridas/0/modalidadesDaConvocacao", "Banca.ModalidadeSemAtendimento"));
+    }
+
+    [Fact]
+    public async Task Publicacao_MinimoSobreposicaoECobertura_AcumulamNaOrdem()
+    {
+        ProcessoSeletivo processo = Processo(out EtapaProcesso etapa);
+        DefinirCompetencias(processo, etapa);
+        ServicosDoCongelamentoDeTeste servicos = ServicosDoCongelamentoDeTeste.Para(processo);
+        ConfigurarModalidades(servicos);
+        (Result resultado, _) = await servicos.PublicarAsync(processo.Id);
+        ConferirRecusas(resultado);
+    }
+
+    [Fact]
+    public async Task Retificacao_MinimoSobreposicaoECobertura_AcumulamNaOrdem()
+    {
+        ProcessoSeletivo processo = Processo(out EtapaProcesso etapa);
+        CenarioDeRetificacaoPublicada cenario = CenarioDeRetificacaoPublicada.DaVersaoPublicada(processo, PublicacaoDeTeste.Publicar(processo));
+        DefinirCompetencias(processo, etapa);
+        ConfigurarModalidades(cenario.Servicos);
+        (Result resultado, _) = await cenario.RetificarAsync();
+        ConferirRecusas(resultado);
+    }
+}

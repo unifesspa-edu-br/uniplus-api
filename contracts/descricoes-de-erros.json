@@ -15443,16 +15443,13 @@
         "UNI-REQ-0476"
       ],
       "oQueAconteceu": [
-        "O cadastro de tipos de banca diz, para alguns tipos, que o tipo exige duas ou\nmais bancas na fase ou na etapa em que é usado (UNI-REQ-0476). O edital usa um\ndesses tipos e prevê só uma banca dele. A publicação é recusada.",
-        "Há dois casos:",
-        "- **Falta no lugar.** A fase ou a etapa tem uma única banca do tipo. A mensagem\n  cita a fase pelo nome, ou a etapa pela posição, e a banca pelo nome do tipo\n  e pelo número dela, por exemplo \"Banca de heteroidentificação 1\".\n- **Falta no grupo (só na fase).** As bancas do tipo atendem candidatos\n  diferentes, isto é, cada uma declara as suas categorias de documento\n  (UNI-REQ-0470), e um dos grupos de candidatos atendidos fica com uma banca só.\n  Nesse caso a exigência vale para cada grupo, e não para a fase inteira.",
-        "A característica \"exige duas ou mais bancas\" é do cadastro do tipo e fica\nregistrada no processo quando a banca é criada. Mudar o cadastro depois não\naltera uma banca que já está configurada: a regra olha o que foi registrado em\ncada banca, e a recusa cita a primeira banca que traz a exigência. A conferência\nconta todas as bancas do mesmo tipo.",
-        "A conferência é de completude: o rascunho é salvo com uma banca só, e a recusa\nvem na publicação e na retificação em ato único. A recusa vem como o código\ndesta página no corpo da resposta, e não na lista `errors[]`. O campo apontado é\n`fases[i].bancasRequeridas[p]` na fase e `etapas[i].bancas[p]` na etapa, com a\nidentificação da banca para a tela ligar a recusa à banca certa."
+        "O tipo da banca exige duas ou mais bancas na mesma fase ou etapa para cada competência. Na fase, a competência também depende das categorias de documento atendidas; na fase e na etapa, depende do conjunto de modalidades da convocação.",
+        "A exigência é a registrada na cópia do tipo de cada banca. Outra banca da mesma competência conta mesmo que sua cópia não traga a exigência. Uma lista de modalidades omitida atende todas; uma lista vazia não atende nenhuma.",
+        "O rascunho pode permanecer incompleto. Na publicação ou na retificação, a resposta informa a banca e seu campo em `errors[]`, inclusive quando essa é a única causa com campo."
       ],
       "comoResolver": [
-        "Acrescente outra banca do mesmo tipo ao lugar. Quando a falta é no grupo,\nacrescente a banca com as mesmas categorias de documento do grupo, para que as\nduas atendam os mesmos candidatos e julguem em paralelo.",
-        "Exemplo: o edital do \"PSR 2027\" prevê só a \"Banca de heteroidentificação 1\". A\npublicação é aceita depois que a \"Banca de heteroidentificação 2\" é acrescentada.",
-        "O painel de conformidade aponta a pendência antes da publicação, no item\n`cronograma_tipo_de_banca_com_o_minimo_de_bancas`."
+        "Acrescente outra banca do mesmo tipo que atenda as mesmas modalidades e, na fase, as mesmas categorias de documento.",
+        "Consulte o item `cronograma_tipo_de_banca_com_o_minimo_de_bancas` no painel de conformidade."
       ],
       "ondeAparece": [
         "- Publicação inicial do processo seletivo\n- Retificação em ato único"

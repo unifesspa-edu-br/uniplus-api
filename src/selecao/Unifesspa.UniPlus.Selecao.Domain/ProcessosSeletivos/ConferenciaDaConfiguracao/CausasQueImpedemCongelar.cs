@@ -103,7 +103,7 @@ internal static class CausasQueImpedemCongelar
         EtapasDoProcesso etapas = EtapasDoProcesso.Das(configuracao.Avaliacao.Etapas, configuracao.Origem);
         return [.. etapas.RecusasDasDeclaracoes().Where(static causa => causa.Error.Code == BancaErrorCodes.PapelIncompativelComEtapaDeConferencia),
             .. Conjunto(configuracao, cronograma, etapas, PrecedenciasDosCadastros.NaoLidas, cronograma.ConferirEstrutura(), BancaDaPublicacaoPrevista.Conferir(configuracao)),
-            .. ConferenciaDasBancas.ConferirMinimoDeBancasPorTipo(cronograma, etapas)];
+            .. ConferenciaDasBancas.ConferirMinimoDeBancasPorTipo(cronograma, etapas, configuracao.Cronograma.ConferenciasDasBancas, configuracao.Avaliacao.ConferenciasDasBancas)];
     }
 
     private static IEnumerable<FieldError> Conjunto(ConfiguracaoDeclarada configuracao, CronogramaDoProcesso cronograma, EtapasDoProcesso etapas,
@@ -157,7 +157,7 @@ internal static class CausasQueImpedemCongelar
         .. QuemJulgaORecurso.SemBanca(cronograma, etapas),
         .. QuemJulgaORecurso.InstanciaSuperiorNaoAdmitida(cronograma, etapas),
         .. ConferenciaDaSegundaInstancia.Conferir(cronograma, etapas),
-        .. ConferenciaDasBancas.ConferirMinimoDeBancasPorTipo(cronograma, etapas),
+        .. ConferenciaDasBancas.ConferirMinimoDeBancasPorTipo(cronograma, etapas, configuracao.Cronograma.ConferenciasDasBancas, configuracao.Avaliacao.ConferenciasDasBancas),
         .. ExigenciaDasBancasDaHomologacao.Causas(configuracao.Identidade.OrigemCandidatos, cronograma, etapas),
         .. ConferenciaDasBancas.ConferirRegrasDeDeliberacao(cronograma, etapas),
         .. ConferenciaDasBancas.ConferirMinimoDeIntegrantes(cronograma, etapas, corretores),
