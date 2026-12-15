@@ -6148,7 +6148,7 @@
                 "schema": {
                   "type": "array",
                   "items": {
-                    "$ref": "#/components/schemas/InscricaoAindaSemLinhaDoEnemDto"
+                    "$ref": "#/components/schemas/InscricaoDoProcessoDto"
                   }
                 }
               }
@@ -27057,49 +27057,6 @@
             ],
             "items": {
               "$ref": "#/components/schemas/EnvioDeFormulario"
-            }
-          }
-        }
-      },
-      "InscricaoAindaSemLinhaDoEnemDto": {
-        "required": [
-          "inscricaoId",
-          "numeroDeInscricao",
-          "nomeDoCandidato",
-          "cpfMascarado",
-          "ofertas"
-        ],
-        "type": "object",
-        "properties": {
-          "inscricaoId": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "numeroDeInscricao": {
-            "type": [
-              "null",
-              "string"
-            ]
-          },
-          "nomeDoCandidato": {
-            "type": [
-              "null",
-              "string"
-            ]
-          },
-          "cpfMascarado": {
-            "type": [
-              "null",
-              "string"
-            ]
-          },
-          "ofertas": {
-            "type": [
-              "null",
-              "array"
-            ],
-            "items": {
-              "$ref": "#/components/schemas/OfertaEscolhidaDto"
             }
           }
         }
