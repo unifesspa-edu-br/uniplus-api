@@ -15,17 +15,17 @@ internal static class VigenciaDasNotasDoEnem
         IQueryable<PresencaNoLote> presencas = Presencas(context);
         IQueryable<LoteDeNotasDoEnem> lotes = context.LotesDeNotasDoEnem;
         return from presenca in presencas
-            join lote in lotes on presenca.LoteId equals lote.Id
-            where !(
-                from posterior in lotes
-                join outra in presencas on posterior.Id equals outra.LoteId
-                where outra.InscricaoId == presenca.InscricaoId && posterior.ProcessoSeletivoId == lote.ProcessoSeletivoId
-                    && posterior.EtapaProcessoId == lote.EtapaProcessoId
-                    && posterior.EdicaoCodigo == lote.EdicaoCodigo
-                    && EF.Property<long>(posterior, LoteDeNotasDoEnemConfiguration.OrdemDeRegistro)
-                        > EF.Property<long>(lote, LoteDeNotasDoEnemConfiguration.OrdemDeRegistro)
-                select posterior.Id).Any()
-            select presenca;
+               join lote in lotes on presenca.LoteId equals lote.Id
+               where !(
+                   from posterior in lotes
+                   join outra in presencas on posterior.Id equals outra.LoteId
+                   where outra.InscricaoId == presenca.InscricaoId && posterior.ProcessoSeletivoId == lote.ProcessoSeletivoId
+                       && posterior.EtapaProcessoId == lote.EtapaProcessoId
+                       && posterior.EdicaoCodigo == lote.EdicaoCodigo
+                       && EF.Property<long>(posterior, LoteDeNotasDoEnemConfiguration.OrdemDeRegistro)
+                           > EF.Property<long>(lote, LoteDeNotasDoEnemConfiguration.OrdemDeRegistro)
+                   select posterior.Id).Any()
+               select presenca;
     }
 
     public static IQueryable<PresencaNoLote> PresencasDoEscopo(

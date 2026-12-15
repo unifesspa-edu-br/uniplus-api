@@ -35,18 +35,18 @@ public sealed class AvaliacoesDaEtapaReader : IAvaliacoesDaEtapaReader
     private IQueryable<AvaliacaoVigente> ConsultarVigentes(
         Guid etapaProcessoId, Guid[] ids, IQueryable<RespostaDaInscricaoRecord> edicoes) =>
         from avaliacao in _context.AvaliacoesDaEtapa.AsNoTracking()
-            join presenca in VigenciaDasNotasDoEnem.InscricoesVigentes(_context)
-                on new { avaliacao.LoteId, avaliacao.InscricaoId } equals new { presenca.LoteId, presenca.InscricaoId }
-            join lote in _context.LotesDeNotasDoEnem on avaliacao.LoteId equals lote.Id
-            where avaliacao.EtapaProcessoId == etapaProcessoId
-                && ids.Contains(avaliacao.InscricaoId)
-                && edicoes.Any(r => r.InscricaoId == avaliacao.InscricaoId
-                    && r.ValorCodigo == lote.EdicaoCodigo)
-                && _context.Set<InscricaoRecord>().Any(i => i.Id == avaliacao.InscricaoId
-                    && (i.OfertaCursoId == avaliacao.OfertaCursoId || i.OfertaCursoSegundaOpcaoId == avaliacao.OfertaCursoId))
-            select new AvaliacaoVigente(
-                avaliacao.InscricaoId, avaliacao.EtapaProcessoId,
-                avaliacao.OfertaCursoId, avaliacao.GrupoAreaEnemCodigo,
-                avaliacao.Situacao, avaliacao.Nota,
-                avaliacao.LoteId);
+        join presenca in VigenciaDasNotasDoEnem.InscricoesVigentes(_context)
+            on new { avaliacao.LoteId, avaliacao.InscricaoId } equals new { presenca.LoteId, presenca.InscricaoId }
+        join lote in _context.LotesDeNotasDoEnem on avaliacao.LoteId equals lote.Id
+        where avaliacao.EtapaProcessoId == etapaProcessoId
+            && ids.Contains(avaliacao.InscricaoId)
+            && edicoes.Any(r => r.InscricaoId == avaliacao.InscricaoId
+                && r.ValorCodigo == lote.EdicaoCodigo)
+            && _context.Set<InscricaoRecord>().Any(i => i.Id == avaliacao.InscricaoId
+                && (i.OfertaCursoId == avaliacao.OfertaCursoId || i.OfertaCursoSegundaOpcaoId == avaliacao.OfertaCursoId))
+        select new AvaliacaoVigente(
+            avaliacao.InscricaoId, avaliacao.EtapaProcessoId,
+            avaliacao.OfertaCursoId, avaliacao.GrupoAreaEnemCodigo,
+            avaliacao.Situacao, avaliacao.Nota,
+            avaliacao.LoteId);
 }

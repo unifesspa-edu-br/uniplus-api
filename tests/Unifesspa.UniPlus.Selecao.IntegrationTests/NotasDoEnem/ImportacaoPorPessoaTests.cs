@@ -3,8 +3,11 @@ namespace Unifesspa.UniPlus.Selecao.IntegrationTests.NotasDoEnem;
 using System.Net;
 
 using AwesomeAssertions;
+
 using Microsoft.Extensions.DependencyInjection;
+
 using Outbox.Cascading;
+
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 
