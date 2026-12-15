@@ -58,6 +58,8 @@ public static class ConfiguracaoDbSets
 
         public DbSet<ModeloDeDocumento> ModelosDeDocumentoDoCadastro => contexto.Set<ModeloDeDocumento>();
 
+        public DbSet<ListaDeConferencia> ListasDeConferencia => contexto.Set<ListaDeConferencia>();
+
         public DbSet<ModeloFormulario> ModelosFormulario => contexto.Set<ModeloFormulario>();
 
         public DbSet<DadoValorDominio> DadosValorDominio => contexto.Set<DadoValorDominio>();
