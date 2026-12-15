@@ -20,7 +20,7 @@ internal static class ManifestoDeEtapasVagasEClassificacao
         [typeof(OpcoesDeCursoDoProcesso)] = (["Numero", "IndicaCursoDaListaDeEspera"], []),
 
         [typeof(BancaDaEtapa)] = (
-            ["Chave", "Tipo", "PosicaoNoTipo", "ConsequenciaDaAusencia", "RegraDeDeliberacao", "Distribuicao", "Sessao", "Liberacao"],
+            ["Chave", "Tipo", "PosicaoNoTipo", "ConsequenciaDaAusencia", "RegraDeDeliberacao", "Distribuicao", "Sessao", "Liberacao", "ImpedeQuemAvaliouDeJulgarORecurso"],
             [("EtapaProcessoId", "FK interna — reconstruída junto com o grafo."),
              ("TipoDocumentoDoTermoCodigo", "Coluna de preparação, fora da escrita atual."),
              ("TipoDocumentoDoTermoOrigemId", "Coluna de preparação, fora da escrita atual.")]),

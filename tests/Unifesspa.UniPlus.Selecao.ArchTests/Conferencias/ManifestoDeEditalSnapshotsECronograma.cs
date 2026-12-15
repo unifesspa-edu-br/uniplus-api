@@ -145,7 +145,7 @@ internal static class ManifestoDeEditalSnapshotsECronograma
             [("PublicacaoPrevistaId", "Vínculo interno."), ("Posicao", "Representada pela ordem da lista.")]),
 
         [typeof(BancaRequerida)] = (
-            ["Chave", "Tipo", "PosicaoNoTipo", "CandidatosAtendidos", "ConsequenciaDaAusencia", "RegraDeDeliberacao", "Distribuicao", "Sessao", "Liberacao"],
+            ["Chave", "Tipo", "PosicaoNoTipo", "CandidatosAtendidos", "ConsequenciaDaAusencia", "RegraDeDeliberacao", "Distribuicao", "Sessao", "Liberacao", "ImpedeQuemAvaliouDeJulgarORecurso"],
             [("FaseCronogramaId", "FK interna."),
              ("TipoDocumentoDoTermoCodigo", "Coluna de preparação, fora da escrita atual."),
              ("TipoDocumentoDoTermoOrigemId", "Coluna de preparação, fora da escrita atual.")]),

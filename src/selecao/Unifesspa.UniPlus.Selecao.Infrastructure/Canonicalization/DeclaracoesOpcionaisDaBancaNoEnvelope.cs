@@ -13,6 +13,7 @@ internal static class DeclaracoesOpcionaisDaBancaNoEnvelope
         DistribuicaoDaBancaNoEnvelope.Escrever(item, banca.Distribuicao.LimiteDeCadastrosPorAvaliador, banca.Distribuicao.FormaDeAtribuicaoAosAvaliadores);
         SessaoELiberacaoDaBancaNoEnvelope.Escrever(item, banca.Sessao?.Forma, banca.Sessao?.Local, banca.Sessao?.EnderecoInstitucional, banca.Liberacao?.Data);
         ConferenciaDaBancaNoEnvelope.Escrever(item, conferencia.Modalidades is not null, conferencia.Modalidades ?? [], conferencia.Itens);
+        ImpedimentoDeQuemAvaliouNoEnvelope.Escrever(item, banca.ImpedeQuemAvaliouDeJulgarORecurso);
     }
 
     internal static void Escrever(JsonObject item, BancaDaEtapa banca, ConferenciaDaBancaDeclarada conferencia)
@@ -20,6 +21,6 @@ internal static class DeclaracoesOpcionaisDaBancaNoEnvelope
         DistribuicaoDaBancaNoEnvelope.Escrever(item, banca.Distribuicao.LimiteDeCadastrosPorAvaliador, banca.Distribuicao.FormaDeAtribuicaoAosAvaliadores);
         SessaoELiberacaoDaBancaNoEnvelope.Escrever(item, banca.Sessao?.Forma, banca.Sessao?.Local, banca.Sessao?.EnderecoInstitucional, banca.Liberacao?.Data);
         ConferenciaDaBancaNoEnvelope.Escrever(item, conferencia.Modalidades is not null, conferencia.Modalidades ?? [], conferencia.Itens);
+        ImpedimentoDeQuemAvaliouNoEnvelope.Escrever(item, banca.ImpedeQuemAvaliouDeJulgarORecurso);
     }
-
 }
