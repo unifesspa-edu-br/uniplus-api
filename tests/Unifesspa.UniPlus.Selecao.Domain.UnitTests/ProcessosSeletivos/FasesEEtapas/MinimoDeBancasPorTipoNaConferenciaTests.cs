@@ -66,7 +66,7 @@ public sealed class MinimoDeBancasPorTipoNaConferenciaTests
         falta.Field.Should().Be("fases[0].bancasRequeridas[0]");
         falta.Error.Code.Should().Be(Codigo);
         falta.Error.Message.Should().Be(
-            "A fase 'Fase de avaliação' prevê só a banca 'Banca de heteroidentificação 1' desse tipo, e este tipo de banca exige duas ou mais bancas. Acrescente outra banca do mesmo tipo.");
+            "A fase 'Fase de avaliação' prevê só a banca 'Banca de heteroidentificação 1' desse tipo, e este tipo de banca exige duas ou mais bancas. Acrescente outra banca do mesmo tipo que atenda as mesmas modalidades e as mesmas categorias de documento.");
     }
 
     [Fact(DisplayName = "A etapa com uma só banca do tipo que exige duas ou mais é recusada, citando a etapa pela posição")]
@@ -77,7 +77,7 @@ public sealed class MinimoDeBancasPorTipoNaConferenciaTests
         FieldError falta = faltas.Should().ContainSingle().Subject;
         falta.Field.Should().Be("etapas[0].bancas[0]");
         falta.Error.Message.Should().Be(
-            "A etapa na posição 1 prevê só a banca 'Banca de avaliação biopsicossocial 1' desse tipo, e este tipo de banca exige duas ou mais bancas. Acrescente outra banca do mesmo tipo.");
+            "A etapa na posição 1 prevê só a banca 'Banca de avaliação biopsicossocial 1' desse tipo, e este tipo de banca exige duas ou mais bancas. Acrescente outra banca do mesmo tipo que atenda as mesmas modalidades.");
     }
 
     [Fact(DisplayName = "Duas bancas do tipo, na fase (as duas sem candidatos atendidos, num grupo só) ou na etapa, cumprem o mínimo")]
@@ -120,7 +120,7 @@ public sealed class MinimoDeBancasPorTipoNaConferenciaTests
 
         Causas(faltas).Should().Equal(("fases[0].bancasRequeridas[0]", Codigo), ("fases[0].bancasRequeridas[1]", Codigo));
         faltas[1].Error.Message.Should().Be(
-            "Na fase 'Fase de avaliação', a banca 'Banca de heteroidentificação 2' é a única do tipo no seu grupo de candidatos atendidos, e este tipo de banca exige duas ou mais bancas em cada grupo. Acrescente outra banca do mesmo tipo com as mesmas categorias de documento.");
+            "Na fase 'Fase de avaliação', a banca 'Banca de heteroidentificação 2' é a única do tipo que atende essa competência, e este tipo de banca exige duas ou mais bancas. Acrescente outra banca do mesmo tipo que atenda as mesmas modalidades e as mesmas categorias de documento.");
     }
 
     [Fact(DisplayName = "O grupo com duas bancas cumpre o mínimo, e o grupo que ficou com uma só é recusado")]
