@@ -50,7 +50,7 @@ public sealed class CopiaDaListaDeConferenciaNaPublicacaoTests(CascadingFixture 
         await using CenarioDaPublicacaoDoRascunho cenario = new(fixture);
         await ConcederAsync(cenario);
         (Guid lista, JsonArray itens) = await CadastrarELerAsync(cenario, ItensValidos());
-        RascunhoPronto rascunho = await cenario.CriarRascunhoCompletoAsync(Conta, d => Banca(d)["itensDeConferencia"] = itens.DeepClone());
+        RascunhoPronto rascunho = await cenario.CriarRascunhoCompletoAsync(Conta, d => Banca(d)["itensDeConferencia"] = CondicoesNoDocumento.ParaItens(itens));
         using HttpResponseMessage publicada = await cenario.PublicarAsync(Conta, rascunho);
         publicada.StatusCode.Should().Be(HttpStatusCode.Created, await publicada.Content.ReadAsStringAsync());
         (string banca, string congelada) = await EstadoAsync(rascunho.Id);
@@ -68,7 +68,7 @@ public sealed class CopiaDaListaDeConferenciaNaPublicacaoTests(CascadingFixture 
     }
 
     private static JsonArray ItensCondicionais() => JsonNode.Parse("""
-        [{"chave":"documento","texto":"Conferir documento","condicoes":[[{"codigoDoDado":"QUILOMBOLA","operador":"IGUAL","valor":true}]]}]
+        [{"chave":"documento","texto":"Conferir documento","condicoes":[[{"dado":"QUILOMBOLA","operador":"IGUAL","valor":true}]]}]
         """)!.AsArray();
 
     private static JsonArray ItensValidos() => JsonNode.Parse("""
@@ -90,7 +90,7 @@ public sealed class CopiaDaListaDeConferenciaNaPublicacaoTests(CascadingFixture 
         JsonObject banca = Banca(documento).DeepClone().AsObject();
         banca.Remove("id");
         banca["chave"] = "banca_copia";
-        banca["itensDeConferencia"] = itens.DeepClone();
+        banca["itensDeConferencia"] = CondicoesNoDocumento.ParaItens(itens);
         fase["bancasRequeridas"] = new JsonArray(banca);
         AcrescentarFormularioFacultativo(documento, fase);
     }
@@ -115,7 +115,7 @@ public sealed class CopiaDaListaDeConferenciaNaPublicacaoTests(CascadingFixture 
         foreach ((string chave, JsonNode? valor) in origem) destino[chave] = valor?.DeepClone();
         destino["identificacao"]!["identificadorLegivel"] = identificador;
         JsonNode fase = destino["cronograma"]!["fases"]!.AsArray().Single(f => f!["tipoFaseCodigo"]!.GetValue<string>() == "INSCRICAO")!;
-        fase["bancasRequeridas"]![0]!["itensDeConferencia"] = ItensCondicionais();
+        fase["bancasRequeridas"]![0]!["itensDeConferencia"] = CondicoesNoDocumento.ParaItens(ItensCondicionais());
     }
 
     private static async Task ConferirRecusasAsync(HttpResponseMessage primeira, HttpResponseMessage segunda)

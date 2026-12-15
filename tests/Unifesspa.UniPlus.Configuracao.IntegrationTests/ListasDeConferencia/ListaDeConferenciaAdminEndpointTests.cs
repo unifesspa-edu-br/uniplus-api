@@ -79,7 +79,7 @@ public sealed class ListaDeConferenciaAdminEndpointTests(ConfiguracaoEndpointFix
         corpo.Should().NotContain("FICTICIO_DESCONHECIDO");
         using JsonDocument json = JsonDocument.Parse(corpo);
         string[] campos = [.. json.RootElement.GetProperty("errors").EnumerateArray().Select(e => e.GetProperty("field").GetString()!)];
-        campos.Should().Equal("itens[0].condicoes[0]", "itens[1].chave", "itens[1].condicoes[0][0].codigoDoDado", "codigo");
+        campos.Should().Equal("itens[0].condicoes[0]", "itens[1].chave", "itens[1].condicoes[0][0].dado", "codigo");
     }
 
     private static object CorpoInvalido(string codigo) => new
@@ -88,7 +88,7 @@ public sealed class ListaDeConferenciaAdminEndpointTests(ConfiguracaoEndpointFix
         nome = "Lista",
         itens = new object[] {
             new { chave = "a", texto = "A", condicoes = new object[] { Array.Empty<object>() } },
-            new { chave = "a", texto = "B", condicoes = new[] { new[] { new { codigoDoDado = "FICTICIO_DESCONHECIDO", operador = "IGUAL", valor = true } } } } }
+            new { chave = "a", texto = "B", condicoes = new[] { new[] { new { dado = "FICTICIO_DESCONHECIDO", operador = "IGUAL", valor = true } } } } }
     };
 
     private static async Task ConferirLeituraAsync(HttpClient client, Guid id, string texto, bool ativo)
@@ -98,7 +98,7 @@ public sealed class ListaDeConferenciaAdminEndpointTests(ConfiguracaoEndpointFix
         using JsonDocument json = JsonDocument.Parse(await leitura.Content.ReadAsStringAsync());
         json.RootElement.GetProperty("ativo").GetBoolean().Should().Be(ativo);
         json.RootElement.GetProperty("itens")[0].GetProperty("texto").GetString().Should().Be(texto);
-        json.RootElement.GetProperty("itens")[0].GetProperty("condicoes")[0][0].GetProperty("codigoDoDado").GetString().Should().Be("QUILOMBOLA");
+        json.RootElement.GetProperty("itens")[0].GetProperty("condicoes")[0][0].GetProperty("dado").GetString().Should().Be("QUILOMBOLA");
     }
 
     private static async Task AlternarSituacaoAsync(HttpClient client, Guid id)
@@ -116,7 +116,7 @@ public sealed class ListaDeConferenciaAdminEndpointTests(ConfiguracaoEndpointFix
         codigo,
         nome = "Lista",
         itens = new[] {
-        new { chave = "a", texto, condicoes = new[] { new[] { new { codigoDoDado = "QUILOMBOLA", operador = "IGUAL", valor = true } } } } }
+        new { chave = "a", texto, condicoes = new[] { new[] { new { dado = "QUILOMBOLA", operador = "IGUAL", valor = true } } } } }
     };
     private static async Task<HttpResponseMessage> EnviarAsync(HttpClient client, HttpMethod metodo, string url, object? corpo, bool admin)
     {

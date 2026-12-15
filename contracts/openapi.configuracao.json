@@ -20179,42 +20179,6 @@
           }
         }
       },
-      "CondicaoSobreDadoNoDocumento": {
-        "required": [
-          "codigoDoDado",
-          "operador",
-          "valor"
-        ],
-        "type": "object",
-        "properties": {
-          "codigoDoDado": {
-            "type": [
-              "null",
-              "string"
-            ]
-          },
-          "operador": {
-            "oneOf": [
-              {
-                "type": "null"
-              },
-              {
-                "$ref": "#/components/schemas/OperadorCodigo"
-              }
-            ]
-          },
-          "valor": {
-            "oneOf": [
-              {
-                "type": "null"
-              },
-              {
-                "$ref": "#/components/schemas/JsonElement"
-              }
-            ]
-          }
-        }
-      },
       "ConfirmacaoDeArquivoDoModelo": {
         "required": [
           "etag"
@@ -24214,7 +24178,7 @@
             "items": {
               "type": "array",
               "items": {
-                "$ref": "#/components/schemas/CondicaoSobreDadoNoDocumento"
+                "$ref": "#/components/schemas/CondicaoPrecondicaoInput"
               }
             }
           }
@@ -24241,7 +24205,7 @@
             "items": {
               "type": "array",
               "items": {
-                "$ref": "#/components/schemas/CondicaoSobreDadoNoDocumento"
+                "$ref": "#/components/schemas/CondicaoPrecondicaoInput"
               }
             }
           }

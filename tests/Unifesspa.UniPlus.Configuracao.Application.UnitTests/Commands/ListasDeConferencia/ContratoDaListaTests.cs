@@ -24,7 +24,7 @@ public sealed class ContratoDaListaTests
     public void Conferir_DadoComTextoPessoal_NaoExpoeTextoNaRecusa()
     {
         const string texto = "valor-sigiloso-de-teste";
-        IReadOnlyList<IReadOnlyList<CondicaoSobreDadoNoDocumento>> condicoes = [[new(texto, "IGUAL", JsonSerializer.SerializeToElement(true))]];
+        IReadOnlyList<IReadOnlyList<CondicaoPrecondicaoInput>> condicoes = [[new(texto, "IGUAL", JsonSerializer.SerializeToElement(true))]];
         List<FieldError> erros = ConferenciaDaLista.Conferir("LISTA", "Lista", null, [new("a", "A", condicoes)], [], (true, false));
         JsonSerializer.Serialize(erros).Should().NotContain(texto);
         erros.Should().ContainSingle();
@@ -42,7 +42,7 @@ public sealed class ContratoDaListaTests
         using JsonDocument json = JsonDocument.Parse(JsonSerializer.Serialize(itens, options));
         json.RootElement[0].TryGetProperty("condicoes", out _).Should().BeFalse();
         json.RootElement[1].GetProperty("condicoes").GetArrayLength().Should().Be(0);
-        json.RootElement[2].GetProperty("condicoes")[0][0].GetProperty("codigoDoDado").GetString().Should().Be("DADO");
+        json.RootElement[2].GetProperty("condicoes")[0][0].GetProperty("dado").GetString().Should().Be("DADO");
     }
     [Theory]
     [InlineData(FonteValoresDado.UnidadesFederativas, "XX", false)]
@@ -52,7 +52,7 @@ public sealed class ContratoDaListaTests
     {
         DadoCandidato dado = DadosCandidatoDeTeste.Declarado(TipoDoDado.Opcao, QuantidadeDeValores.ValorUnico, fonte);
         ConteudosDeModeloParaTeste.Aprovar(dado);
-        IReadOnlyList<IReadOnlyList<CondicaoSobreDadoNoDocumento>> condicoes = [[new(dado.Codigo, "IGUAL", JsonSerializer.SerializeToElement(valor))]];
+        IReadOnlyList<IReadOnlyList<CondicaoPrecondicaoInput>> condicoes = [[new(dado.Codigo, "IGUAL", JsonSerializer.SerializeToElement(valor))]];
         List<FieldError> erros = ConferenciaDaLista.Conferir("LISTA", "Lista", null, [new("a", "A", condicoes)], [dado], (true, false));
         if (valido) erros.Should().BeEmpty();
         else erros.Should().ContainSingle(e => e.Error.Code == "PredicadoDnf.ValorForaDoDominio");

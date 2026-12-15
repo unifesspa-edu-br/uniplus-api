@@ -52,7 +52,7 @@ public sealed class ListaDeConferenciaFormaTests
     public void Criar_TextosNaoGravaveis_RecusaCadaCampo()
     {
         JsonElement valor = JsonSerializer.SerializeToElement("ficcao\0valor");
-        Result<ListaDeConferencia> resultado = ListaDeConferencia.Criar("LISTA", "nome\0", "descricao\0", [new("a", "texto\0", [[new CondicaoSobreDadoNoDocumento("DADO", "IGUAL", valor)]])]);
+        Result<ListaDeConferencia> resultado = ListaDeConferencia.Criar("LISTA", "nome\0", "descricao\0", [new("a", "texto\0", [[new CondicaoPrecondicaoInput("DADO", "IGUAL", valor)]])]);
         resultado.Errors.Where(e => e.Error.Code == ListaDeConferenciaErrorCodes.TextoNaoGravavel).Select(e => e.Field)
             .Should().Equal("nome", "descricao", "itens[0].texto", "itens[0].condicoes[0][0].valor");
     }

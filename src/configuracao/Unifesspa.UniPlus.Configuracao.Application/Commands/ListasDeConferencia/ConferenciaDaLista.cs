@@ -30,14 +30,14 @@ internal static class ConferenciaDaLista
     private static IEnumerable<FieldError> ConferirItem(ItemDaListaDeclarado? item, int indice,
         IReadOnlyDictionary<string, DescritorDadoCandidato> vocabulario, IReadOnlyDictionary<string, DominioDeValores> dominios) =>
         (item?.Condicoes ?? []).SelectMany((alternativa, clausula) => (alternativa ?? []).SelectMany((entrada, posicao) =>
-            entrada is null ? [] : ConferirCondicao(LeituraDasCondicoesDoItem.ParaEntrada([[entrada]])[0][0], $"itens[{indice}].condicoes[{clausula}][{posicao}]", vocabulario, dominios)));
+            entrada is null ? [] : ConferirCondicao(entrada, $"itens[{indice}].condicoes[{clausula}][{posicao}]", vocabulario, dominios)));
 
     private static IEnumerable<FieldError> ConferirCondicao(CondicaoPrecondicaoInput entrada, string caminho,
         IReadOnlyDictionary<string, DescritorDadoCandidato> vocabulario, IReadOnlyDictionary<string, DominioDeValores> dominios)
     {
         RecusaDaCondicao? recusa = PredicadoDnfValidador.ConferirPartes(entrada, 0, 0, vocabulario, dominios, cadastro: true);
         if (recusa is null) return [];
-        FieldError erro = recusa.NaCondicao with { Field = LeituraDasCondicoesDoItem.NomeDoCampo(recusa.NaCondicao.Field), Origem = null };
+        FieldError erro = recusa.NaCondicao with { Origem = null };
         erro = erro with { Error = new DomainError(erro.Error.Code, MensagemDaCondicao(erro.Error.Code)) };
         return [erro.NoCaminhoDoItem(caminho)];
     }
@@ -86,13 +86,13 @@ internal static class ConferenciaDaLista
 
     private static IEnumerable<VinculosDoCampo> Campos(ItemDaListaDeclarado? item, int indice) =>
         (item?.Condicoes ?? []).SelectMany((alternativa, a) => (alternativa ?? []).SelectMany((condicao, c) =>
-            condicao is null ? [] : Vinculo(condicao, $"itens[{indice}].condicoes[{a}][{c}].codigoDoDado")));
+            condicao is null ? [] : Vinculo(condicao, $"itens[{indice}].condicoes[{a}][{c}].dado")));
 
-    private static IEnumerable<VinculosDoCampo> Vinculo(CondicaoSobreDadoNoDocumento condicao, string caminho)
+    private static IEnumerable<VinculosDoCampo> Vinculo(CondicaoPrecondicaoInput condicao, string caminho)
     {
-        if (string.IsNullOrWhiteSpace(condicao.CodigoDoDado)) return [];
-        string dado = condicao.CodigoDoDado.Trim();
-        IEnumerable<(string, JsonElement)> valores = condicao.Valor is { } valor ? [(dado, valor)] : [];
+        if (string.IsNullOrWhiteSpace(condicao.Dado)) return [];
+        string dado = condicao.Dado.Trim();
+        IEnumerable<(string, JsonElement)> valores = condicao.Valor.ValueKind != JsonValueKind.Undefined ? [(dado, condicao.Valor)] : [];
         return [new VinculosDoCampo(caminho, VinculosDeDados.De([dado], valores))];
     }
 

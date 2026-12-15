@@ -13,7 +13,7 @@ using Unifesspa.UniPlus.Regras.Entradas;
 using Unifesspa.UniPlus.Regras.Formularios;
 using Unifesspa.UniPlus.Regras.ValueObjects;
 
-public sealed record ItemDaListaDeclarado(string? Chave, string? Texto, IReadOnlyList<IReadOnlyList<CondicaoSobreDadoNoDocumento>>? Condicoes = null);
+public sealed record ItemDaListaDeclarado(string? Chave, string? Texto, IReadOnlyList<IReadOnlyList<CondicaoPrecondicaoInput?>?>? Condicoes = null);
 
 public sealed class ListaDeConferencia : EntityBase, IAuditableEntity
 {
@@ -98,7 +98,7 @@ public sealed class ListaDeConferencia : EntityBase, IAuditableEntity
         IEnumerable<FieldError> valores = ConferirValores(item, indice);
         FieldError[] recusas = [.. valores];
         string[] invalidos = [.. CaminhosDeUnicodeInvalido(item, indice)];
-        IEnumerable<FieldError> erros = LeituraDasCondicoesDoItem.Ler(item.Condicoes, caminho).Recusas
+        IEnumerable<FieldError> erros = LeituraDasCondicoesDoItem.LerEntrada(item.Condicoes, caminho).Recusas
             .Where(erro => !(erro.Field is not null && invalidos.Contains(erro.Field, StringComparer.Ordinal) && erro.Error.Code == "CondicaoDnf.FormaIncoerenteComOperador"))
             .Concat(recusas);
         return erros.OrderBy(erro => PosicaoDaCondicao(erro.Field!, caminho));
@@ -122,11 +122,11 @@ public sealed class ListaDeConferencia : EntityBase, IAuditableEntity
 
     private static IEnumerable<FieldError> ConferirValores(ItemDaListaDeclarado item, int indice) =>
         (item.Condicoes ?? []).SelectMany((alternativa, a) => (alternativa ?? []).SelectMany((condicao, c) =>
-            RecusarValor(condicao?.Valor, $"itens[{indice}].condicoes[{a}][{c}].valor")));
+            RecusarValor(condicao?.Valor ?? default, $"itens[{indice}].condicoes[{a}][{c}].valor")));
 
     private static IEnumerable<string> CaminhosDeUnicodeInvalido(ItemDaListaDeclarado item, int indice) =>
         (item.Condicoes ?? []).SelectMany((alternativa, a) => (alternativa ?? []).SelectMany((condicao, c) =>
-            condicao?.Valor is { } valor && TemUnicodeInvalido(valor) ? new[] { $"itens[{indice}].condicoes[{a}][{c}].valor" } : []));
+            condicao is not null && TemUnicodeInvalido(condicao.Valor) ? new[] { $"itens[{indice}].condicoes[{a}][{c}].valor" } : []));
 
     private static bool TemUnicodeInvalido(JsonElement valor) => valor.ValueKind switch
     {
@@ -135,13 +135,12 @@ public sealed class ListaDeConferencia : EntityBase, IAuditableEntity
         _ => false,
     };
 
-    private static IEnumerable<FieldError> RecusarValor(JsonElement? valor, string caminho)
+    private static IEnumerable<FieldError> RecusarValor(JsonElement valor, string caminho)
     {
-        if (valor is not { } elemento) return [];
-        IEnumerable<JsonElement> textos = elemento.ValueKind switch
+        IEnumerable<JsonElement> textos = valor.ValueKind switch
         {
-            JsonValueKind.String => [elemento],
-            JsonValueKind.Array => elemento.EnumerateArray().Where(static e => e.ValueKind == JsonValueKind.String),
+            JsonValueKind.String => [valor],
+            JsonValueKind.Array => valor.EnumerateArray().Where(static e => e.ValueKind == JsonValueKind.String),
             _ => [],
         };
         return textos.SelectMany(texto => TextoGravavel.Recusar(caminho,
@@ -159,7 +158,7 @@ public sealed class ListaDeConferencia : EntityBase, IAuditableEntity
 
     private ItemDaListaDeConferencia Reaproveitar(ItemDaListaDeclarado item, int indice)
     {
-        PredicadoDnf? condicoes = LeituraDasCondicoesDoItem.Ler(item.Condicoes, $"itens[{indice}].condicoes").Valor;
+        PredicadoDnf? condicoes = LeituraDasCondicoesDoItem.LerEntrada(item.Condicoes, $"itens[{indice}].condicoes").Valor;
         ItemDaListaDeConferencia declarado = ItemDaListaDeConferencia.Criar(ChaveLocal.Criar(item.Chave).Value, item.Texto!, indice + 1, condicoes);
         ItemDaListaDeConferencia? existente = _itens.Find(i => i.Chave.Equals(declarado.Chave));
         if (existente is null) return declarado;

@@ -59,9 +59,9 @@ public sealed class ListaDeConferenciaVarreduraTests
         { "alternativa", null, "itens[0].condicoes[0]", "ClausulaDnf.ClausulaVazia" },
         { "alternativa", "vazio", "itens[0].condicoes[0]", "ClausulaDnf.ClausulaVazia" },
         { "comparacao", null, "itens[0].condicoes[0][0]", "CondicaoDnf.DadoObrigatorio" },
-        { "dado", null, "itens[0].condicoes[0][0].codigoDoDado", "CondicaoDnf.DadoObrigatorio" },
-        { "dado", "", "itens[0].condicoes[0][0].codigoDoDado", "CondicaoDnf.DadoObrigatorio" },
-        { "dado", " ", "itens[0].condicoes[0][0].codigoDoDado", "CondicaoDnf.DadoObrigatorio" },
+        { "dado", null, "itens[0].condicoes[0][0].dado", "CondicaoDnf.DadoObrigatorio" },
+        { "dado", "", "itens[0].condicoes[0][0].dado", "CondicaoDnf.DadoObrigatorio" },
+        { "dado", " ", "itens[0].condicoes[0][0].dado", "CondicaoDnf.DadoObrigatorio" },
         { "dado", "A\nB", null, null },
         { "dado", "A\0", null, null },
         { "dado", "SURROGATE", null, null },
@@ -109,7 +109,7 @@ public sealed class ListaDeConferenciaVarreduraTests
     [Theory]
     [InlineData("valor", "null", "valor", "uniplus.validacao.obrigatorio")]
     [InlineData("operador", "INVALIDO", "operador", "CondicaoDnf.OperadorInvalido")]
-    [InlineData("dado", "", "codigoDoDado", "CondicaoDnf.DadoObrigatorio")]
+    [InlineData("dado", "", "dado", "CondicaoDnf.DadoObrigatorio")]
     public void Conferir_RecusasEmDoisItens_PreservaOrdem(string parte, string entrada, string campo, string codigo)
     {
         ItemDaListaDeclarado primeiro = new("", "", Condicoes(parte, entrada));
@@ -142,7 +142,7 @@ public sealed class ListaDeConferenciaVarreduraTests
         return new(chave, texto, Condicoes(parte, entrada));
     }
 
-    private static IReadOnlyList<IReadOnlyList<CondicaoSobreDadoNoDocumento>>? Condicoes(string parte, string? entrada)
+    private static IReadOnlyList<IReadOnlyList<CondicaoPrecondicaoInput>>? Condicoes(string parte, string? entrada)
     {
         if (parte == "condicoes") return entrada is null ? null : [];
         if (parte == "alternativa") return entrada is null ? [null!] : [[]];
@@ -151,6 +151,6 @@ public sealed class ListaDeConferenciaVarreduraTests
         string? dado = parte == "dado" ? entrada : "DADO";
         string? operador = parte == "operador" ? entrada : parte == "lista" ? "ALGUM_DE" : "IGUAL";
         JsonElement valor = JsonDocument.Parse(parte is "valor" or "lista" ? entrada! : "\"A\"").RootElement.Clone();
-        return [[new(dado, operador, valor)]];
+        return [[new(dado!, operador, valor)]];
     }
 }

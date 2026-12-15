@@ -67,7 +67,7 @@ public sealed class CopiaDaListaNaBancaIncluidaPelaRetificacaoTests(CascadingFix
     }
 
     private static JsonNode ItensDaLista() => JsonNode.Parse("""
-        [{"chave":"documento","texto":"Conferir documento"},{"chave":"declaracao","texto":"Conferir declaração","condicoes":[[{"codigoDoDado":"DESEJA_NOME_SOCIAL","operador":"IGUAL","valor":true}]]}]
+        [{"chave":"documento","texto":"Conferir documento"},{"chave":"declaracao","texto":"Conferir declaração","condicoes":[[{"dado":"DESEJA_NOME_SOCIAL","operador":"IGUAL","valor":true}]]}]
         """)!;
 
     private static async Task<HttpResponseMessage> EnviarAsync(CenarioDaPublicacaoDoRascunho cenario, HttpMethod metodo, string rota, JsonNode? corpo = null)
@@ -113,9 +113,10 @@ public sealed class CopiaDaListaNaBancaIncluidaPelaRetificacaoTests(CascadingFix
 
     private static JsonObject BancaDaFase(JsonArray itens) => new()
     {
-        ["chave"] = Banca, ["tipoBancaCodigo"] = "BANCA_ANALISE_DOCUMENTAL",
+        ["chave"] = Banca,
+        ["tipoBancaCodigo"] = "BANCA_ANALISE_DOCUMENTAL",
         ["regraDeDeliberacao"] = JsonSerializer.SerializeToNode(PayloadsDoEnvelopeFechado.RegraDeDeliberacaoDaBanca()),
-        ["itensDeConferencia"] = itens.DeepClone(),
+        ["itensDeConferencia"] = CondicoesNoDocumento.ParaItens(itens),
     };
 
     private async Task ConferirBancoAsync(Guid processo)

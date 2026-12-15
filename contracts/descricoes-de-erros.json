@@ -2666,7 +2666,7 @@
         "Na leitura de forma que preserva as recusas, as cláusulas e condições são conferidas na ordem em que foram enviadas e suas recusas são acumuladas. Em grupos de opções, todos os grupos são lidos e as recusas de todos voltam juntas, na ordem dos grupos, salvo na leitura do documento de configuração do processo seletivo, que para no primeiro grupo recusado, e na avaliação de formulário sem cadastro quando há defeito de estrutura nas regras enviadas, caso em que voltam só as recusas de estrutura. Quando o pedido traz mais de um predicado, a criação e a atualização de modelo de formulário, a gravação dos termos, das páginas e dos itens do formulário e a definição das regras padrão de um dado derivado conferem todos e devolvem as recusas juntas em `errors`. Nos modelos de formulário, o `field` começa por `conteudo.`. A parte do modelo (item, grupo, página, termo ou documento) com recusa de forma não segue para as conferências contra o catálogo de dados, e na atualização um `{id}` que não existe é recusado antes, como [modelo de formulário não encontrado](/erros/uniplus.configuracao.modelo_formulario.nao_encontrado). Nada é gravado."
       ],
       "comoResolver": [
-        "Na lista de conferência, confira a alternativa indicada por `itens[i].condicoes[c]` e inclua ao menos uma condição com `codigoDoDado`, `operador` e `valor`.",
+        "Na lista de conferência, confira a alternativa indicada por `itens[i].condicoes[c]` e inclua ao menos uma condição com `dado`, `operador` e `valor`.",
         "Retire a cláusula vazia da lista ou coloque nela ao menos uma condição, no formato de exemplo, com um dado fictício:",
         "```json\n[[{ \"dado\": \"CURSOU_SUPLETIVO\", \"operador\": \"IGUAL\", \"valor\": true }]]\n```"
       ],
@@ -2746,7 +2746,7 @@
         "Nas demais operações que recebem condições, a falta do dado tem outra resposta: a pré-condição do item e a condição das regras de derivação têm recusas próprias, o gatilho dos documentos exigidos é recusado antes pela validação do corpo, e o critério de desempate sobre dado devolve a recusa de predicado incompleto."
       ],
       "comoResolver": [
-        "Na lista de conferência, preencha `codigoDoDado` em `itens[i].condicoes[c][k].codigoDoDado`; uma condição nula é recusada na própria posição `itens[i].condicoes[c][k]`. A mensagem é `Informe o dado da condição.`.",
+        "Na lista de conferência, preencha `dado` em `itens[i].condicoes[c][k].dado`. Se `dado` estiver ausente, a resposta é 400 com [campo obrigatório ausente](/erros/uniplus.requisicao.campo_obrigatorio_ausente). Se `valor` estiver ausente, a resposta é 422 com [valor obrigatório](/erros/uniplus.condicao_dnf.forma_incoerente_com_operador), código `uniplus.condicao_dnf.forma_incoerente_com_operador`. Se `dado` estiver em branco, a resposta é 422 com a recusa de dado obrigatório e a mensagem `Informe o dado da condição.`. Uma condição nula é recusada na própria posição `itens[i].condicoes[c][k]`.",
         "Informe em `dado` o código de um dado do catálogo de dados do candidato, como em `{ \"dado\": \"CURSOU_SUPLETIVO\", \"operador\": \"IGUAL\", \"valor\": true }`."
       ],
       "ondeAparece": [
@@ -13045,7 +13045,7 @@
         "Na conferência de cada predicado aceito quanto à forma, todas as condições são examinadas, na ordem em que foram enviadas. Cada condição pode produzir uma recusa: nela, a conferência segue a ordem de dado conhecido, dado coletado pelo processo (onde essa conferência existe), operador e valor. As recusas das condições conferidas vêm juntas em `errors`. Nos modelos de formulário, o dado recusado nesta conferência não recebe também a recusa de [dado não conhecido no formulário](/erros/uniplus.grafo_formulario.cita_dado_nao_conhecido). Uma recusa de forma pode impedir a conferência do predicado inteiro; ela não é apresentada como se o predicado tivesse sido conferido. Nada é gravado. Nos modelos de formulário, o `field` começa por `conteudo.`; na atualização, um `{id}` inexistente é recusado antes, como [modelo de formulário não encontrado](/erros/uniplus.configuracao.modelo_formulario.nao_encontrado)."
       ],
       "comoResolver": [
-        "Na lista de conferência, confira `itens[i].condicoes[c][k].codigoDoDado`; a mensagem é `O dado informado não existe no catálogo de dados da pessoa candidata.`.",
+        "Na lista de conferência, confira `itens[i].condicoes[c][k].dado`; a mensagem é `O dado informado não existe no catálogo de dados da pessoa candidata.`.",
         "Cite um dado que exista no catálogo de dados do candidato e que seja booleano, numérico ou categórico com lista de valores. Se o dado necessário não existe, a pessoa que administra o catálogo de dados o cadastra antes."
       ],
       "ondeAparece": [
@@ -30146,7 +30146,7 @@
         "Nos usos descritos abaixo, a mensagem da resposta nomeia o dado do candidato pendente, como aparece no catálogo. Quando mais de um dado está pendente, a resposta traz uma causa por dado em `errors[]`, sem `field`, na ordem ordinal dos códigos do catálogo. Na definição dos documentos exigidos, a resposta traz uma causa por campo que cita o dado: `regrasDeComprovacao[a].documento.aplicabilidade.condicoes[j].dado` ou `regrasDeComprovacao[a].documento.dadosComprovados[m]` (com `itens[b]` no documento de um item de grupo), com a posição no corpo enviado; o mesmo dado citado em dois campos gera duas causas. Na aplicação de modelo de formulário, a causa aponta o documento do modelo."
       ],
       "comoResolver": [
-        "Na lista de conferência, confira `itens[i].condicoes[c][k].codigoDoDado`; a mensagem é `O dado informado aguarda aprovação de proteção no catálogo.`.",
+        "Na lista de conferência, confira `itens[i].condicoes[c][k].dado`; a mensagem é `O dado informado aguarda aprovação de proteção no catálogo.`.",
         "Retire o dado do formulário, da regra, da condição ou da exigência de documento em que ele foi incluído, ou peça ao administrador do catálogo que envie a solicitação de aprovação ao Representante do controlador, se ainda não a enviou."
       ],
       "ondeAparece": [
@@ -30164,7 +30164,7 @@
         "Nos usos descritos abaixo, a mensagem da resposta nomeia o dado como aparece no catálogo, sem repetir o código. Nas recusas de vínculo, quando mais de um dado está desativado, a resposta traz uma causa por dado em `errors[]`, sem `field`, na ordem ordinal dos códigos do catálogo. Na definição dos documentos exigidos, a resposta traz uma causa por campo que cita o dado: `regrasDeComprovacao[a].documento.aplicabilidade.condicoes[j].dado` ou `regrasDeComprovacao[a].documento.dadosComprovados[m]` (com `itens[b]` no documento de um item de grupo), com a posição no corpo enviado; o mesmo dado citado em dois campos gera duas causas, e na aplicação de modelo de formulário a causa aponta o documento do modelo. Na criação de um dado que resume o que os membros de um grupo responderam (`POST /api/configuracao/admin/dados-candidato/agregados`), a recusa do dado de membro desativado traz `field` igual a `dadoDeMembro`."
       ],
       "comoResolver": [
-        "Na lista de conferência, confira `itens[i].condicoes[c][k].codigoDoDado`; a mensagem é `O dado informado está desativado no catálogo.`.",
+        "Na lista de conferência, confira `itens[i].condicoes[c][k].dado`; a mensagem é `O dado informado está desativado no catálogo.`.",
         "Use um dado do candidato ativo ou peça ao administrador do catálogo que reative o dado."
       ],
       "ondeAparece": [
@@ -30190,7 +30190,7 @@
         "Nos usos descritos abaixo, a mensagem da resposta nomeia o dado do candidato a que o valor pertence, como aparece no catálogo, sem repetir o código. Quando mais de um valor está desativado, a resposta pode trazer uma causa por valor em `errors[]`. Na gravação dos termos, o vínculo novo é apontado por `termos[i].regras`. Na aplicação de modelo, o valor citado em termo pode ser apontado em `modelo`. Na definição dos documentos exigidos, a causa aponta o campo `regrasDeComprovacao[a].documento.aplicabilidade.condicoes[j].valor` (com `itens[b]` no documento de um item de grupo), com a posição da condição no corpo enviado, e o mesmo valor citado em duas condições gera duas causas; na aplicação de modelo de formulário, a recusa do documento aponta o documento do modelo."
       ],
       "comoResolver": [
-        "Na lista de conferência, confira `itens[i].condicoes[c][k].codigoDoDado`; a mensagem é `O valor informado está desativado no catálogo.`.",
+        "Na lista de conferência, confira `itens[i].condicoes[c][k].dado`; a mensagem é `O valor informado está desativado no catálogo.`.",
         "Use um valor ativo ou peça ao administrador do catálogo que reative o valor."
       ],
       "ondeAparece": [
