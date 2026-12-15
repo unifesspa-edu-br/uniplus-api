@@ -135,8 +135,17 @@ public sealed class RegistroDePedidosDeEmailTests
 
     private sealed class Contexto : UniPlusDbContext
     {
+        private readonly DbConnection _conexao;
+
         public Contexto() : this(new Npgsql.NpgsqlConnection("Host=localhost;Database=teste")) { }
-        public Contexto(DbConnection conexao) : base(new DbContextOptionsBuilder<Contexto>().UseNpgsql(conexao).Options) { }
+        public Contexto(DbConnection conexao) : base(new DbContextOptionsBuilder<Contexto>().UseNpgsql(conexao).Options) => _conexao = conexao;
+
+        public override void Dispose()
+        {
+            base.Dispose();
+            _conexao.Dispose();
+        }
+
         protected override IReadOnlyList<IContribuicaoDoModulo> Contribuicoes => [];
     }
 }
