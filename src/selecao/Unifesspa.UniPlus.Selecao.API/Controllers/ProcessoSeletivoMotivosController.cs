@@ -92,7 +92,7 @@ public sealed class ProcessoSeletivoMotivosController : ControllerBase
     public Task<IActionResult> IncluirNaEtapa(Guid id, Guid etapaId, Guid motivoDeDecisaoId, CancellationToken cancellationToken) =>
         IncluirAsync(id, LugarDaEtapa(etapaId), motivoDeDecisaoId, cancellationToken);
 
-    /// <summary>Retira da fase o motivo escolhido, só em rascunho; o publicado não sai (UNI-REQ-0124).</summary>
+    /// <summary>Retira da fase o motivo escolhido, só em rascunho; o motivo já publicado só sai pela retificação, se nenhuma decisão o usou e antes da avaliação iniciar (UNI-REQ-0124).</summary>
     [ExigePermissaoNoProcesso(PermissaoSelecao.ProcessosConfigurar)]
     [HttpDelete("{id:guid}/fases/{tipoFaseOrigemId:guid}/motivos-de-decisao/{motivoDeDecisaoId:guid}")]
     [EndpointName("RetirarMotivoDeDecisaoDaFase")]
@@ -104,7 +104,7 @@ public sealed class ProcessoSeletivoMotivosController : ControllerBase
     public Task<IActionResult> RetirarDaFase(Guid id, Guid tipoFaseOrigemId, Guid motivoDeDecisaoId, CancellationToken cancellationToken) =>
         RetirarAsync(id, LugarDaFase(tipoFaseOrigemId), motivoDeDecisaoId, cancellationToken);
 
-    /// <summary>Retira da etapa o motivo escolhido, só em rascunho; o publicado não sai (UNI-REQ-0124).</summary>
+    /// <summary>Retira da etapa o motivo escolhido, só em rascunho; o motivo já publicado só sai pela retificação, se nenhuma decisão o usou e antes da avaliação iniciar (UNI-REQ-0124).</summary>
     [ExigePermissaoNoProcesso(PermissaoSelecao.ProcessosConfigurar)]
     [HttpDelete("{id:guid}/etapas/{etapaId:guid}/motivos-de-decisao/{motivoDeDecisaoId:guid}")]
     [EndpointName("RetirarMotivoDeDecisaoDaEtapa")]
