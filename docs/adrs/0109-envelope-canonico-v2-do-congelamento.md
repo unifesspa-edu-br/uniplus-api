@@ -450,7 +450,7 @@ Esta é a mesma e única `0.0.60` coordenada desta emenda. A exportação projet
 
 ### Complemento (2026-12-15)
 
-A mesma `0.0.60` coordenada recebe duas declarações decididas pelo líder técnico em 15/12/2026: `impedeQuemAvaliouDeJulgarORecurso` em cada banca ([ADR-0158](0158-recurso-quem-recorre-ciclo-banca-e-decisoes.md), Emenda 10) e `permiteEnviarComOCadastroEmAnalise` em cada formulário ([ADR-0171](0171-formularios-do-processo-ligados-as-fases.md), Emenda 10). Nessa forma, as duas chaves são obrigatórias, com `null` explícito para ausência; `null` significa que a banca não exige o impedimento e que o formulário permite o envio com o cadastro em análise. A `0.0.59` não as traz e mantém a sua leitura. Não se cria outra versão por essas declarações.
+A mesma `0.0.60` coordenada recebe duas declarações decididas pelo líder técnico em 15/12/2026: `impedeQuemAvaliouDeJulgarORecurso` em cada banca ([ADR-0158](0158-recurso-quem-recorre-ciclo-banca-e-decisoes.md), Emenda 10) e `permiteEnviarComOCadastroEmAnalise` em cada formulário ([ADR-0171](0171-formularios-do-processo-ligados-as-fases.md), Emenda 10). Nessa forma, as duas chaves são obrigatórias, com `null` explícito para ausência; `null` significa que a banca não exige o impedimento e que o formulário permite o envio com o cadastro em análise. A `0.0.59` não as traz e mantém a sua leitura. Não se cria outra versão por essas declarações. A mesma regra vale para `criterioDeAtribuicaoDoRecurso` em cada banca ([ADR-0158](0158-recurso-quem-recorre-ciclo-banca-e-decisoes.md), Emenda 12): chave obrigatória na `0.0.60`, com `null` explícito para ausência, que significa atribuição sem preferência.
 
 ## Emenda 17 (2026-12-13) — ordem dos formulários na versão publicada
 

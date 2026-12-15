@@ -433,4 +433,6 @@ As colunas de forma de atribuição, faixa, vice, limite, sessão e liberação 
 - **Formulário.** O formulário aceita `permiteEnviarComOCadastroEmAnalise`, booleano opcional. Ausente, vale «Sim».
 - **Formato.** As duas chaves são opcionais no formato 1 e não mudam `versaoFormato`. A exportação devolve a declaração explícita e preserva a omissão. No `PUT` integral, omitir a chave retira a declaração do rascunho. A retificação usa o documento integral, e a tela de retificação mostra a alteração antes do envio.
 
-**Consequências.** O documento congelado recebe as duas chaves na forma coordenada `0.0.60` (ADR-0109, Emenda 16). As telas de bancas da fase e da etapa e a tela do formulário oferecem as opções com rótulo e recusas acessíveis (WCAG 2.1 AA e e-MAG 3.1).
+- **Critério de atribuição do recurso.** A banca que julga a primeira instância aceita `criterioDeAtribuicaoDoRecurso`, opcional, com os valores `PREFERIR_QUEM_AVALIOU`, `SOMENTE_OUTRO_AVALIADOR`, `SEM_PREFERENCIA` e `EXIGIR_MESMA_COMPOSICAO` ([ADR-0158](0158-recurso-quem-recorre-ciclo-banca-e-decisoes.md), Emenda 12). Ausente, aplica a forma de atribuição sem preferência. Fica gravado na distribuição dos cadastros da banca, em coluna anulável com restrição de valores, por migration nova.
+
+**Consequências.** O documento congelado recebe as três chaves na forma coordenada `0.0.60` (ADR-0109, Emenda 16). As telas de bancas da fase e da etapa e a tela do formulário oferecem as opções com rótulo e recusas acessíveis (WCAG 2.1 AA e e-MAG 3.1).
