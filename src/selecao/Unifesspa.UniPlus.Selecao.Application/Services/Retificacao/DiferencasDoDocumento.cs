@@ -77,23 +77,29 @@ internal sealed class DiferencasDoDocumento(PartesJaPublicadas publicadas)
         Dictionary<string, JsonNode?> basePorIdentidade = PartesPorIdentidade(daBase, itens.PropriedadeIdentificadora!);
         List<(int Posicao, string Identidade, JsonNode? Parte)> enviadas = [.. PartesNaOrdem(enviada, itens.PropriedadeIdentificadora!)];
         HashSet<string> identidadesEnviadas = [.. enviadas.Select(static parte => parte.Identidade)];
+        int ultimaMantida = enviadas.Where(parte => basePorIdentidade.ContainsKey(parte.Identidade))
+            .Select(static parte => parte.Posicao).DefaultIfEmpty(-1).Max();
 
         return
         [
-            .. enviadas.SelectMany(parte => DaParteEnviada(parte.Posicao, parte.Identidade, parte.Parte, basePorIdentidade, itens, lugar)),
+            .. enviadas.SelectMany(parte => DaParteEnviada(parte.Posicao, parte.Identidade, parte.Parte, basePorIdentidade, itens, lugar, ultimaMantida)),
             .. basePorIdentidade.Keys.Where(identidade => !identidadesEnviadas.Contains(identidade)).Select(identidade => lugar.ParteAlterada(lugar.Ponteiro, identidade, TipoDaAlteracao.ParteRetirada)),
             .. ReordenacaoDasPartesMantidas(basePorIdentidade.Keys, enviadas.Select(static parte => parte.Identidade), lugar),
         ];
     }
 
     private IEnumerable<AlteracoesDoDocumento.Alteracao> DaParteEnviada(
-        int posicao, string identidade, JsonNode? parte, Dictionary<string, JsonNode?> basePorIdentidade, FormaDoNo itens, LugarNoDocumento lugar)
+        int posicao, string identidade, JsonNode? parte, Dictionary<string, JsonNode?> basePorIdentidade, FormaDoNo itens, LugarNoDocumento lugar, int ultimaMantida)
     {
         LugarNoDocumento naParte = lugar.NaParte(posicao, identidade);
 
+        TipoDaAlteracao tipoInclusao = lugar.Ponteiro == AlteracoesDoDocumento.PonteiroDosFormularios && posicao < ultimaMantida
+            ? TipoDaAlteracao.ParteIncluidaForaDoFim
+            : TipoDaAlteracao.ParteIncluida;
+
         return basePorIdentidade.TryGetValue(identidade, out JsonNode? existente)
             ? Comparar(existente, parte, itens, naParte)
-            : [lugar.ParteAlterada(naParte.Ponteiro, identidade, TipoDaAlteracao.ParteIncluida),
+            : [lugar.ParteAlterada(naParte.Ponteiro, identidade, tipoInclusao),
                 .. (publicadas.Obter(lugar.Ponteiro, identidade) is JsonNode anterior ? Comparar(anterior, parte, itens, naParte) : [])];
     }
 

@@ -7,6 +7,7 @@ using AwesomeAssertions;
 using Unifesspa.UniPlus.Selecao.Application.Services.DocumentoDaConfiguracao;
 using Unifesspa.UniPlus.Selecao.Application.Services.Retificacao;
 using Unifesspa.UniPlus.Selecao.Application.UnitTests.TestSupport;
+using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Retificacao;
 using Unifesspa.UniPlus.Selecao.Infrastructure.DocumentoDaConfiguracao;
 
@@ -146,12 +147,78 @@ public sealed class DiferencasDoDocumentoTests
     }
 
     [Theory]
-    [InlineData("""[{"codigo":"A"},{"codigo":"B"}]""", """[{"codigo":"A"},{"codigo":"B"},{"codigo":"C"}]""", "C", "/formularios/2")]
-    [InlineData("""[{"codigo":"A"},{"codigo":"B"}]""", """[{"codigo":"A"},{"codigo":"C"},{"codigo":"B"}]""", "C", "/formularios/1")]
-    public void FormularioIncluido_IdentificaCodigoEPosicao(string anterior, string enviado, string codigo, string ponteiro)
+    [InlineData("""[{"codigo":"A"},{"codigo":"B"}]""", """[{"codigo":"A"},{"codigo":"B"},{"codigo":"C"}]""", "C", "/formularios/2", TipoDaAlteracao.ParteIncluida)]
+    [InlineData("""[{"codigo":"A"},{"codigo":"B"}]""", """[{"codigo":"A"},{"codigo":"C"},{"codigo":"B"}]""", "C", "/formularios/1", TipoDaAlteracao.ParteIncluidaForaDoFim)]
+    [InlineData("""[{"codigo":"A"},{"codigo":"B"}]""", """[{"codigo":"C"},{"codigo":"A"},{"codigo":"B"}]""", "C", "/formularios/0", TipoDaAlteracao.ParteIncluidaForaDoFim)]
+    public void FormularioIncluido_IdentificaCodigoEPosicao(string anterior, string enviado, string codigo, string ponteiro, TipoDaAlteracao tipo)
     {
         CompararFormularios(anterior, enviado).Itens.Should().ContainSingle().Which.Should().Be(
-            new AlteracoesDoDocumento.Alteracao("/formularios", codigo, null, ponteiro, TipoDaAlteracao.ParteIncluida));
+            new AlteracoesDoDocumento.Alteracao("/formularios", codigo, null, ponteiro, tipo));
+    }
+
+    [Fact]
+    public void FormulariosComRetiradaEInclusoes_ClassificaPelaUltimaParteMantida()
+    {
+        CompararFormularios("""[{"codigo":"A"},{"codigo":"B"},{"codigo":"C"}]""", """[{"codigo":"NOVO"},{"codigo":"C"},{"codigo":"OUTRO"}]""")
+            .Itens.Should().Equal(
+                new AlteracoesDoDocumento.Alteracao("/formularios", "NOVO", null, "/formularios/0", TipoDaAlteracao.ParteIncluidaForaDoFim),
+                new AlteracoesDoDocumento.Alteracao("/formularios", "OUTRO", null, "/formularios/2", TipoDaAlteracao.ParteIncluida),
+                new AlteracoesDoDocumento.Alteracao("/formularios", "A", null, "/formularios", TipoDaAlteracao.ParteRetirada),
+                new AlteracoesDoDocumento.Alteracao("/formularios", "B", null, "/formularios", TipoDaAlteracao.ParteRetirada));
+    }
+
+    [Fact]
+    public void FormulariosTotalmenteSubstituidos_ClassificaInclusoesERetiradas()
+    {
+        CompararFormularios("""[{"codigo":"A"},{"codigo":"B"}]""", """[{"codigo":"C"},{"codigo":"D"}]""")
+            .Itens.Should().BeEquivalentTo(new[] {
+                new AlteracoesDoDocumento.Alteracao("/formularios", "C", null, "/formularios/0", TipoDaAlteracao.ParteIncluida),
+                new AlteracoesDoDocumento.Alteracao("/formularios", "D", null, "/formularios/1", TipoDaAlteracao.ParteIncluida),
+                new AlteracoesDoDocumento.Alteracao("/formularios", "A", null, "/formularios", TipoDaAlteracao.ParteRetirada),
+                new AlteracoesDoDocumento.Alteracao("/formularios", "B", null, "/formularios", TipoDaAlteracao.ParteRetirada) });
+    }
+
+    [Fact]
+    public void FormulariosNaBaseVazia_ClassificaTodasAsInclusoes()
+    {
+        CompararFormularios("""[]""", """[{"codigo":"A"},{"codigo":"B"},{"codigo":"C"}]""")
+            .Itens.Should().BeEquivalentTo(new[] {
+                new AlteracoesDoDocumento.Alteracao("/formularios", "A", null, "/formularios/0", TipoDaAlteracao.ParteIncluida),
+                new AlteracoesDoDocumento.Alteracao("/formularios", "B", null, "/formularios/1", TipoDaAlteracao.ParteIncluida),
+                new AlteracoesDoDocumento.Alteracao("/formularios", "C", null, "/formularios/2", TipoDaAlteracao.ParteIncluida) });
+    }
+
+    [Fact]
+    public void FormularioIncluidoForaDoFimEFormulariosReordenados_RecusaAmbasAsAlteracoes()
+    {
+        AlteracoesDoDocumento alteracoes = CompararFormularios(
+            """[{"codigo":"A"},{"codigo":"B"}]""", """[{"codigo":"B"},{"codigo":"C"},{"codigo":"A"}]""");
+
+        alteracoes.Itens.Should().BeEquivalentTo(new[] {
+            new AlteracoesDoDocumento.Alteracao("/formularios", "C", null, "/formularios/1", TipoDaAlteracao.ParteIncluidaForaDoFim),
+            new AlteracoesDoDocumento.Alteracao("/formularios", null, null, "/formularios", TipoDaAlteracao.OrdemAlterada) });
+
+        IReadOnlyList<FieldError> recusas = AlteracoesAceitasNaRetificacao.Conferir(alteracoes);
+        recusas.Should().HaveCount(2);
+        recusas.Select(static recusa => recusa.Field).Should().BeEquivalentTo(new[] { "/formularios/1", "/formularios" });
+        recusas.Should().OnlyContain(static recusa => recusa.Error.Code == RetificacaoErrorCodes.AlteracaoAindaNaoAceita);
+    }
+
+    [Theory]
+    [InlineData("{}", "{\"formularios\":null}")]
+    [InlineData("{}", "{\"formularios\":[]}")]
+    [InlineData("{\"formularios\":null}", "{\"formularios\":[]}")]
+    [InlineData("{\"formularios\":[]}", "{}")]
+    public void FormulariosAusentesNulosOuVazios_SaoEquivalentes(string anterior, string enviado) =>
+        Entre(anterior, enviado).Itens.Should().BeEmpty();
+
+    [Fact]
+    public void FormulariosAusentesEPreenchidos_IdentificaInclusaoERetirada()
+    {
+        Entre("{}", """{"formularios":[{"codigo":"A"}]}""").Itens.Should().ContainSingle().Which.Should().Be(
+            new AlteracoesDoDocumento.Alteracao("/formularios", "A", null, "/formularios/0", TipoDaAlteracao.ParteIncluida));
+        Entre("""{"formularios":[{"codigo":"A"}]}""", "{\"formularios\":null}").Itens.Should().ContainSingle().Which.Should().Be(
+            new AlteracoesDoDocumento.Alteracao("/formularios", "A", null, "/formularios", TipoDaAlteracao.ParteRetirada));
     }
 
     [Fact]
@@ -199,7 +266,7 @@ public sealed class DiferencasDoDocumentoTests
         JsonObject enviado = JsonNode.Parse("""{"formularios":[{"codigo":"A"},{"codigo":"NOVO"},{"codigo":"B","obrigatorio":false},{"codigo":"D"}]}""")!.AsObject();
         AlteracoesDoDocumento alteracoes = DiferencasDoDocumento.Entre(anterior, enviado, new EsquemaDoDocumentoDaConfiguracao().Forma, PartesJaPublicadas.Nenhuma);
         alteracoes.Itens.Should().Equal(
-            new AlteracoesDoDocumento.Alteracao("/formularios", "NOVO", null, "/formularios/1", TipoDaAlteracao.ParteIncluida),
+            new AlteracoesDoDocumento.Alteracao("/formularios", "NOVO", null, "/formularios/1", TipoDaAlteracao.ParteIncluidaForaDoFim),
             new AlteracoesDoDocumento.Alteracao("/formularios", "B", "obrigatorio", "/formularios/2/obrigatorio", TipoDaAlteracao.CampoAlterado),
             new AlteracoesDoDocumento.Alteracao("/formularios", "C", null, "/formularios", TipoDaAlteracao.ParteRetirada));
     }

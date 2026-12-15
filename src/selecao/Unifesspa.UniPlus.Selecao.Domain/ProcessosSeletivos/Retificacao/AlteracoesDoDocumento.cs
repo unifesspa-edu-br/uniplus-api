@@ -13,6 +13,7 @@ public sealed record AlteracoesDoDocumento(IReadOnlyList<AlteracoesDoDocumento.A
     internal const string BlocoDasFases = "/cronograma/fases";
     internal const string BlocoDasEtapas = "/etapas";
     internal const string BlocoDosDocumentosExigidos = "/documentosExigidos";
+    internal const string PonteiroDosFormularios = "/formularios";
     internal const string PonteiroDasExigencias = BlocoDosDocumentosExigidos + "/exigencias";
     internal const string PonteiroDasRegrasDeComprovacao = BlocoDosDocumentosExigidos + "/regrasDeComprovacao";
 
@@ -69,6 +70,7 @@ public sealed record AlteracoesDoDocumento(IReadOnlyList<AlteracoesDoDocumento.A
 public enum TipoDaAlteracao
 {
     ParteIncluida,
+    ParteIncluidaForaDoFim,
     ParteRetirada,
     OrdemAlterada,
     CampoAlterado,
