@@ -20,6 +20,9 @@ public interface IRepositorioDosAssinantes
 
     Task AdicionarAsync(PessoaCadastradaParaAssinar pessoa, CancellationToken cancellationToken);
 
+    /// <summary>Grava no cadastro rastreado o estado atual de uma pessoa obtida por esta porta, antes de salvar.</summary>
+    Task AtualizarAsync(PessoaCadastradaParaAssinar pessoa, CancellationToken cancellationToken);
+
     /// <summary>Marca a pessoa para remoção lógica, depois de <see cref="PessoaCadastradaParaAssinar.Remover"/> aceitar.</summary>
     void Remover(PessoaCadastradaParaAssinar pessoa);
 

@@ -45,6 +45,7 @@ public sealed class AlterarNomeEContatosDoAssinanteTests
         _cenario.Registro.Cancelados.Should().Equal(anterior);
         _cenario.Registro.Emails.Should().ContainSingle().Which.Destinatario.Should().Be(NovoEmail);
         mensagens.Should().ContainSingle();
+        await _cenario.Repositorio.Received(1).AtualizarAsync(pessoa, Arg.Any<CancellationToken>());
     }
 
     [Fact(DisplayName = "Trocar o e-mail de quem já tem o aceite vigente não envia aviso")]
@@ -69,6 +70,7 @@ public sealed class AlterarNomeEContatosDoAssinanteTests
         resposta.Errors.Select(erro => erro.Field).Should().Equal("nome", "email", "telefone");
         pessoa.Nome.Should().Be(NomeDaPessoa);
         await _cenario.UnitOfWork.DidNotReceiveWithAnyArgs().SalvarAlteracoesAsync(default);
+        await _cenario.Repositorio.DidNotReceiveWithAnyArgs().AtualizarAsync(default!, default);
     }
 
     private Task<(Result<AssinanteDto> Resposta, IEnumerable<object> Mensagens)> AlterarAsync(

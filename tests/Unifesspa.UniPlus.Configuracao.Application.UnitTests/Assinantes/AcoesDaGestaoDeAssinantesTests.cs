@@ -41,6 +41,7 @@ public sealed class AcoesDaGestaoDeAssinantesTests
         resposta.Error!.Code.Should().Be(CadastroDeAssinantesErrorCodes.PrecondicaoFalhou);
         pessoa.Ativa.Should().BeTrue();
         await _cenario.UnitOfWork.DidNotReceiveWithAnyArgs().SalvarAlteracoesAsync(default);
+        await _cenario.Repositorio.DidNotReceiveWithAnyArgs().AtualizarAsync(default!, default);
     }
 
     [Fact(DisplayName = "Cadastro de outra unidade responde o mesmo «não existe» de quem não existe")]
@@ -64,6 +65,7 @@ public sealed class AcoesDaGestaoDeAssinantesTests
         pessoa.Ativa.Should().BeFalse();
         pessoa.Aceite.JaAceitou.Should().BeTrue();
         mensagens.Should().BeEmpty();
+        await _cenario.Repositorio.Received(1).AtualizarAsync(pessoa, Arg.Any<CancellationToken>());
     }
 
     [Fact(DisplayName = "Desativar não captura o conflito de concorrência: a exceção segue para a resposta 409 global")]
@@ -90,6 +92,7 @@ public sealed class AcoesDaGestaoDeAssinantesTests
         _cenario.Registro.Cancelados.Should().Equal(anterior);
         pessoa.AvisoDeAceiteEmAberto.Should().NotBe(anterior);
         mensagens.Should().ContainSingle().Which.Should().BeOfType<EntregarEmail>().Which.Referencia.Should().Be(pessoa.AvisoDeAceiteEmAberto!.Value);
+        await _cenario.Repositorio.Received(1).AtualizarAsync(pessoa, Arg.Any<CancellationToken>());
     }
 
     [Fact(DisplayName = "Reenviar o convite de quem já tem o aceite vigente é recusado sem aviso")]
@@ -102,6 +105,7 @@ public sealed class AcoesDaGestaoDeAssinantesTests
         resposta.Error!.Code.Should().Be(CadastroDeAssinantesErrorCodes.ConviteSemPendencia);
         mensagens.Should().BeEmpty();
         _cenario.Registro.Cancelados.Should().BeEmpty();
+        await _cenario.Repositorio.DidNotReceiveWithAnyArgs().AtualizarAsync(default!, default);
     }
 
     [Fact(DisplayName = "Transferir pessoa ativa com o aceite vigente envia o convite da unidade de destino")]
@@ -117,6 +121,7 @@ public sealed class AcoesDaGestaoDeAssinantesTests
         pessoa.AceitePendente.Should().BeTrue();
         mensagens.Should().ContainSingle();
         _cenario.Registro.Emails.Should().ContainSingle().Which.CorpoTexto.Should().Contain(_cenario.UnidadeDeDestino.Nome);
+        await _cenario.Repositorio.Received(1).AtualizarAsync(pessoa, Arg.Any<CancellationToken>());
     }
 
     [Fact(DisplayName = "Transferir para unidade que não está ativa recusa e deixa o cadastro onde estava")]
@@ -130,6 +135,7 @@ public sealed class AcoesDaGestaoDeAssinantesTests
         resposta.Error!.Code.Should().Be(CadastroDeAssinantesErrorCodes.UnidadeNaoAtiva);
         pessoa.UnidadeId.Should().Be(_cenario.UnidadeDeOrigem.Id);
         mensagens.Should().BeEmpty();
+        await _cenario.Repositorio.DidNotReceiveWithAnyArgs().AtualizarAsync(default!, default);
     }
 
     [Fact(DisplayName = "Reativar abre um aceite novo e envia o convite")]
@@ -143,6 +149,7 @@ public sealed class AcoesDaGestaoDeAssinantesTests
         resposta.IsSuccess.Should().BeTrue(resposta.Error?.Message);
         pessoa.AceitePendente.Should().BeTrue();
         mensagens.Should().ContainSingle();
+        await _cenario.Repositorio.Received(1).AtualizarAsync(pessoa, Arg.Any<CancellationToken>());
     }
 
     [Fact(DisplayName = "Reativar quem já está ativo é recusado sem aviso")]
@@ -154,6 +161,7 @@ public sealed class AcoesDaGestaoDeAssinantesTests
 
         resposta.Error!.Code.Should().Be(CadastroDeAssinantesErrorCodes.PessoaJaAtiva);
         mensagens.Should().BeEmpty();
+        await _cenario.Repositorio.DidNotReceiveWithAnyArgs().AtualizarAsync(default!, default);
     }
 
     [Fact(DisplayName = "Remover quem nunca aceitou remove o cadastro e cancela o aviso em aberto")]
@@ -166,6 +174,7 @@ public sealed class AcoesDaGestaoDeAssinantesTests
 
         resultado.IsSuccess.Should().BeTrue(resultado.Error?.Message);
         _cenario.Repositorio.Received(1).Remover(pessoa);
+        await _cenario.Repositorio.DidNotReceiveWithAnyArgs().AtualizarAsync(default!, default);
         _cenario.Registro.Cancelados.Should().Equal(aviso);
     }
 

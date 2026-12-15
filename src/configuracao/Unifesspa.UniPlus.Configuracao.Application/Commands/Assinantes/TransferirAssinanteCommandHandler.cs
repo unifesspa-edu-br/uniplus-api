@@ -24,21 +24,22 @@ public static class TransferirAssinanteCommandHandler
         ArgumentNullException.ThrowIfNull(command);
         return AcaoSobreAssinante.ExecutarAsync(
             repositorio, command.UnidadeId, command.Id, command.VersaoEsperada,
-            pessoa => TransferirAsync(pessoa, command, convite, unitOfWork, cancellationToken), cancellationToken);
+            pessoa => TransferirAsync(pessoa, command, repositorio, convite, unitOfWork, cancellationToken), cancellationToken);
     }
 
     private static async Task<(Result<AssinanteDto>, IEnumerable<object>)> TransferirAsync(
-        PessoaCadastradaParaAssinar pessoa, TransferirAssinanteCommand command, ConviteDeAceiteDoAssinante convite,
-        IUnitOfWork unitOfWork, CancellationToken cancellationToken)
+        PessoaCadastradaParaAssinar pessoa, TransferirAssinanteCommand command, IRepositorioDosAssinantes repositorio,
+        ConviteDeAceiteDoAssinante convite, IUnitOfWork unitOfWork, CancellationToken cancellationToken)
     {
         UnidadeView? destino = await convite.UnidadeAtivaAsync(command.UnidadeDeDestinoId, cancellationToken).ConfigureAwait(false);
         return destino is null
             ? AcaoSobreAssinante.Recusada([RecusasDoCadastroDeAssinantes.UnidadeNaoAtiva("unidadeDeDestinoId")])
-            : await AplicarAsync(pessoa, destino, convite, unitOfWork, cancellationToken).ConfigureAwait(false);
+            : await AplicarAsync(pessoa, destino, repositorio, convite, unitOfWork, cancellationToken).ConfigureAwait(false);
     }
 
     private static async Task<(Result<AssinanteDto>, IEnumerable<object>)> AplicarAsync(
-        PessoaCadastradaParaAssinar pessoa, UnidadeView destino, ConviteDeAceiteDoAssinante convite, IUnitOfWork unitOfWork, CancellationToken cancellationToken)
+        PessoaCadastradaParaAssinar pessoa, UnidadeView destino, IRepositorioDosAssinantes repositorio, ConviteDeAceiteDoAssinante convite,
+        IUnitOfWork unitOfWork, CancellationToken cancellationToken)
     {
         Result transferencia = pessoa.Transferir(destino.Id);
         if (transferencia.IsFailure)
@@ -47,6 +48,6 @@ public static class TransferirAssinanteCommandHandler
         }
 
         EnviarEmail? aviso = pessoa.Ativa ? await convite.PrepararAsync(pessoa, destino, cancellationToken).ConfigureAwait(false) : null;
-        return await AcaoSobreAssinante.ConcluirAsync(pessoa, aviso, convite, unitOfWork, cancellationToken).ConfigureAwait(false);
+        return await AcaoSobreAssinante.ConcluirAsync(pessoa, aviso, repositorio, convite, unitOfWork, cancellationToken).ConfigureAwait(false);
     }
 }

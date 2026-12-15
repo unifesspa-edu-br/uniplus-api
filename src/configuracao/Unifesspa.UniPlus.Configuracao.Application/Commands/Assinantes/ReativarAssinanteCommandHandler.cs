@@ -21,20 +21,22 @@ public static class ReativarAssinanteCommandHandler
         ArgumentNullException.ThrowIfNull(command);
         return AcaoSobreAssinante.ExecutarAsync(
             repositorio, command.UnidadeId, command.Id, command.VersaoEsperada,
-            pessoa => ReativarAsync(pessoa, convite, unitOfWork, cancellationToken), cancellationToken);
+            pessoa => ReativarAsync(pessoa, repositorio, convite, unitOfWork, cancellationToken), cancellationToken);
     }
 
     private static async Task<(Result<AssinanteDto>, IEnumerable<object>)> ReativarAsync(
-        PessoaCadastradaParaAssinar pessoa, ConviteDeAceiteDoAssinante convite, IUnitOfWork unitOfWork, CancellationToken cancellationToken)
+        PessoaCadastradaParaAssinar pessoa, IRepositorioDosAssinantes repositorio, ConviteDeAceiteDoAssinante convite,
+        IUnitOfWork unitOfWork, CancellationToken cancellationToken)
     {
         UnidadeView? unidade = await convite.UnidadeAtivaAsync(pessoa.UnidadeId, cancellationToken).ConfigureAwait(false);
         return unidade is null
             ? AcaoSobreAssinante.Recusada([RecusasDoCadastroDeAssinantes.UnidadeNaoAtiva("unidadeId")])
-            : await AplicarAsync(pessoa, unidade, convite, unitOfWork, cancellationToken).ConfigureAwait(false);
+            : await AplicarAsync(pessoa, unidade, repositorio, convite, unitOfWork, cancellationToken).ConfigureAwait(false);
     }
 
     private static async Task<(Result<AssinanteDto>, IEnumerable<object>)> AplicarAsync(
-        PessoaCadastradaParaAssinar pessoa, UnidadeView unidade, ConviteDeAceiteDoAssinante convite, IUnitOfWork unitOfWork, CancellationToken cancellationToken)
+        PessoaCadastradaParaAssinar pessoa, UnidadeView unidade, IRepositorioDosAssinantes repositorio, ConviteDeAceiteDoAssinante convite,
+        IUnitOfWork unitOfWork, CancellationToken cancellationToken)
     {
         Result reativacao = pessoa.Reativar();
         if (reativacao.IsFailure)
@@ -43,6 +45,6 @@ public static class ReativarAssinanteCommandHandler
         }
 
         EnviarEmail aviso = await convite.PrepararAsync(pessoa, unidade, cancellationToken).ConfigureAwait(false);
-        return await AcaoSobreAssinante.ConcluirAsync(pessoa, aviso, convite, unitOfWork, cancellationToken).ConfigureAwait(false);
+        return await AcaoSobreAssinante.ConcluirAsync(pessoa, aviso, repositorio, convite, unitOfWork, cancellationToken).ConfigureAwait(false);
     }
 }

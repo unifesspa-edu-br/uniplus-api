@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore;
 
 using Unifesspa.UniPlus.Configuracao.Domain.Entities;
 using Unifesspa.UniPlus.Configuracao.Domain.ModelosDeDocumento;
+using Unifesspa.UniPlus.Configuracao.Infrastructure.Persistence.Records;
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
 
 /// <summary>As coleções das entidades do módulo, expostas no contexto único para consultas, repositórios e testes.</summary>
@@ -69,5 +70,7 @@ public static class ConfiguracaoDbSets
         public DbSet<AtoDaProtecaoDoCatalogo> AtosDaProtecaoDoCatalogo => contexto.Set<AtoDaProtecaoDoCatalogo>();
 
         public DbSet<ManifestacaoDaProtecaoDoCatalogo> ManifestacoesDaProtecaoDoCatalogo => contexto.Set<ManifestacaoDaProtecaoDoCatalogo>();
+
+        public DbSet<CadastroDeAssinanteRecord> CadastroDeAssinantes => contexto.Set<CadastroDeAssinanteRecord>();
     }
 }

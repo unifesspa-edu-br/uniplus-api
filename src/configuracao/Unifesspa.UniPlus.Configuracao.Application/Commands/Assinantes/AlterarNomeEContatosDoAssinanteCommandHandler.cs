@@ -25,12 +25,13 @@ public static class AlterarNomeEContatosDoAssinanteCommandHandler
         DeclaracaoDoCadastroDeAssinante declaracao = DeclaracaoDoCadastroDeAssinante.ConferirAlteracao(command.Nome, command.Email, command.Telefone);
         return AcaoSobreAssinante.ExecutarAsync(
             repositorio, command.UnidadeId, command.Id, command.VersaoEsperada,
-            pessoa => AlterarAsync(pessoa, command, declaracao, convite, unitOfWork, cancellationToken), cancellationToken);
+            pessoa => AlterarAsync(pessoa, command, declaracao, repositorio, convite, unitOfWork, cancellationToken), cancellationToken);
     }
 
     private static async Task<(Result<AssinanteDto>, IEnumerable<object>)> AlterarAsync(
         PessoaCadastradaParaAssinar pessoa, AlterarNomeEContatosDoAssinanteCommand command, DeclaracaoDoCadastroDeAssinante declaracao,
-        ConviteDeAceiteDoAssinante convite, IUnitOfWork unitOfWork, CancellationToken cancellationToken)
+        IRepositorioDosAssinantes repositorio, ConviteDeAceiteDoAssinante convite,
+        IUnitOfWork unitOfWork, CancellationToken cancellationToken)
     {
         if (declaracao.Recusas.Count > 0)
         {
@@ -41,20 +42,19 @@ public static class AlterarNomeEContatosDoAssinanteCommandHandler
         UnidadeView? unidade = refazAviso ? await convite.UnidadeAtivaAsync(pessoa.UnidadeId, cancellationToken).ConfigureAwait(false) : null;
         return refazAviso && unidade is null
             ? AcaoSobreAssinante.Recusada([RecusasDoCadastroDeAssinantes.UnidadeNaoAtiva("unidadeId")])
-            : await AplicarAsync(pessoa, command, declaracao, unidade, convite, unitOfWork, cancellationToken).ConfigureAwait(false);
+            : await AplicarAsync(pessoa, pessoa.AlterarNomeOuContatos(command.Nome, declaracao.Email, declaracao.Telefone), unidade, repositorio, convite, unitOfWork, cancellationToken).ConfigureAwait(false);
     }
 
     private static async Task<(Result<AssinanteDto>, IEnumerable<object>)> AplicarAsync(
-        PessoaCadastradaParaAssinar pessoa, AlterarNomeEContatosDoAssinanteCommand command, DeclaracaoDoCadastroDeAssinante declaracao,
-        UnidadeView? unidade, ConviteDeAceiteDoAssinante convite, IUnitOfWork unitOfWork, CancellationToken cancellationToken)
+        PessoaCadastradaParaAssinar pessoa, Result alteracao, UnidadeView? unidade, IRepositorioDosAssinantes repositorio, ConviteDeAceiteDoAssinante convite,
+        IUnitOfWork unitOfWork, CancellationToken cancellationToken)
     {
-        Result alteracao = pessoa.AlterarNomeOuContatos(command.Nome, declaracao.Email, declaracao.Telefone);
         if (alteracao.IsFailure)
         {
             return AcaoSobreAssinante.Recusada(alteracao.Errors);
         }
 
         EnviarEmail? aviso = unidade is null ? null : await convite.PrepararAsync(pessoa, unidade, cancellationToken).ConfigureAwait(false);
-        return await AcaoSobreAssinante.ConcluirAsync(pessoa, aviso, convite, unitOfWork, cancellationToken).ConfigureAwait(false);
+        return await AcaoSobreAssinante.ConcluirAsync(pessoa, aviso, repositorio, convite, unitOfWork, cancellationToken).ConfigureAwait(false);
     }
 }

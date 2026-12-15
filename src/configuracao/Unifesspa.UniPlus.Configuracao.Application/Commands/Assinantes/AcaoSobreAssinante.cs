@@ -49,10 +49,13 @@ internal static class AcaoSobreAssinante
     /// levam chave de idempotência (ADR-0119).
     /// </summary>
     public static async Task<(Result<AssinanteDto>, IEnumerable<object>)> ConcluirAsync(
-        PessoaCadastradaParaAssinar pessoa, EnviarEmail? aviso, ConviteDeAceiteDoAssinante convite, IUnitOfWork unitOfWork, CancellationToken cancellationToken)
+        PessoaCadastradaParaAssinar pessoa, EnviarEmail? aviso, IRepositorioDosAssinantes repositorio, ConviteDeAceiteDoAssinante convite,
+        IUnitOfWork unitOfWork, CancellationToken cancellationToken)
     {
+        ArgumentNullException.ThrowIfNull(repositorio);
         ArgumentNullException.ThrowIfNull(convite);
         ArgumentNullException.ThrowIfNull(unitOfWork);
+        await repositorio.AtualizarAsync(pessoa, cancellationToken).ConfigureAwait(false);
         await unitOfWork.SalvarAlteracoesAsync(cancellationToken).ConfigureAwait(false);
         IReadOnlyList<object> mensagens = aviso is null ? [] : await convite.EntregarAsync(aviso, cancellationToken).ConfigureAwait(false);
         return (Result<AssinanteDto>.Success(pessoa.ToDto()), mensagens);

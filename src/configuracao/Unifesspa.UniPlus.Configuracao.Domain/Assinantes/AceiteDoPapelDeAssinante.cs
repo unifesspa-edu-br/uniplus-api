@@ -28,6 +28,20 @@ public sealed record AceiteDoPapelDeAssinante
 
     public static AceiteDoPapelDeAssinante Inicial() => new() { RevisaoAtual = 1 };
 
+    /// <summary>Reconstrói o aceite gravado, sem conferir de novo as regras de transição.</summary>
+    public static AceiteDoPapelDeAssinante Reidratar(
+        int revisaoAtual, int revisaoConfirmada, DateTimeOffset? primeiroAceiteEm, DateTimeOffset? ultimoAceiteEm,
+        string? contaEmissor, string? contaCodigo) =>
+        new()
+        {
+            RevisaoAtual = revisaoAtual,
+            RevisaoConfirmada = revisaoConfirmada,
+            PrimeiroAceiteEm = primeiroAceiteEm,
+            UltimoAceiteEm = ultimoAceiteEm,
+            ContaEmissor = contaEmissor,
+            ContaCodigo = contaCodigo,
+        };
+
     public AceiteDoPapelDeAssinante ComNovaRevisao() => this with { RevisaoAtual = RevisaoAtual + 1 };
 
     public bool VinculadoA(string emissor, string codigoDaConta) =>

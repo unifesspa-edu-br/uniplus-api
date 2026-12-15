@@ -85,6 +85,7 @@ public sealed class AceiteDoConviteDeAssinanteTests
         cpfDiferente.Error!.Code.Should().Be(CadastroDeAssinantesErrorCodes.ConviteIndisponivel);
         outraConta.Error!.Code.Should().Be(CadastroDeAssinantesErrorCodes.ConviteIndisponivel);
         pessoa.Aceite.JaAceitou.Should().BeFalse();
+        await _cenario.Repositorio.DidNotReceiveWithAnyArgs().AtualizarAsync(default!, default);
     }
 
     [Fact(DisplayName = "Sem a revisão informada a confirmação responde precondição requerida antes de buscar o convite")]
@@ -110,6 +111,7 @@ public sealed class AceiteDoConviteDeAssinanteTests
         pessoa.AvisoDeAceiteEmAberto.Should().BeNull();
         _cenario.Registro.Cancelados.Should().Equal(aviso);
         await _cenario.UnitOfWork.Received(1).SalvarAlteracoesAsync(Arg.Any<CancellationToken>());
+        await _cenario.Repositorio.Received(1).AtualizarAsync(pessoa, Arg.Any<CancellationToken>());
     }
 
     [Fact(DisplayName = "Repetir a confirmação já feita dá a resposta de convite indisponível")]
