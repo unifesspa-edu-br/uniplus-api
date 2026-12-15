@@ -1,0 +1,164 @@
+namespace Unifesspa.UniPlus.Selecao.IntegrationTests.NotasDoEnem;
+
+using System.Net;
+using System.Text.Json;
+using AwesomeAssertions;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using Outbox.Cascading;
+using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
+using Unifesspa.UniPlus.IntegrationTests.Fixtures.Authentication;
+using Unifesspa.UniPlus.IntegrationTests.Fixtures.Paginacao;
+using Unifesspa.UniPlus.Selecao.Domain.Enums;
+using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence;
+using static Unifesspa.UniPlus.Selecao.IntegrationTests.NotasDoEnem.ApoioDaImportacaoDeNotasDeTeste;
+using static Unifesspa.UniPlus.Testes.Compartilhado.ArquivoDoInepSintetico;
+
+[Collection(CascadingCollection.Name)]
+public sealed class InscricoesAindaSemLinhaEndpointTests(CascadingFixture fixture)
+{
+    private readonly ApoioDaImportacaoDeNotasDeTeste _apoio = new(fixture);
+
+    [Fact]
+    public async Task Listar_SemImportacao_RetornaSomenteInscricoesEnviadas()
+    {
+        Cenario cenario = await _apoio.NovoCenarioAsync(0, 1, 2);
+        await MarcarComoRascunhoAsync(cenario.Inscricoes[2]);
+        using HttpClient cliente = fixture.Factory.CreateClient();
+        using HttpResponseMessage resposta = await ConsultarAsync(cliente, Rota(cenario));
+
+        (await InscricoesAsync(resposta)).Should().BeEquivalentTo([cenario.Inscricoes[0], cenario.Inscricoes[1]]);
+    }
+
+    [Fact]
+    public async Task Listar_AposImportacaoParcial_RetornaRestantesETotalSomenteQuandoPedido()
+    {
+        Cenario cenario = await _apoio.NovoCenarioAsync(0, 1, 2);
+        using HttpClient cliente = fixture.Factory.CreateClient();
+        using HttpResponseMessage importacao = await ImportarAsync(cliente, cenario, Arquivo(0));
+        importacao.StatusCode.Should().Be(HttpStatusCode.Created);
+        using HttpResponseMessage comTotal = await ConsultarAsync(cliente, Rota(cenario) + "?include_total=true");
+        using HttpResponseMessage semTotal = await ConsultarAsync(cliente, Rota(cenario));
+
+        (await InscricoesAsync(comTotal)).Should().BeEquivalentTo([cenario.Inscricoes[1], cenario.Inscricoes[2]]);
+        comTotal.Headers.GetValues("X-Total-Count").Should().Equal("2");
+        semTotal.Headers.Contains("X-Total-Count").Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task Listar_LinhasEmConflito_ContaInscritoComoPresente()
+    {
+        Cenario cenario = await _apoio.NovoCenarioAsync(0, 1);
+        using HttpClient cliente = fixture.Factory.CreateClient();
+        using HttpResponseMessage importacao = await ImportarAsync(cliente, cenario,
+            Bytes([Linha(Pessoas[0], 1), Linha(Pessoas[0], 1, ["700", "700", "700", "700", "700"])]));
+        importacao.StatusCode.Should().Be(HttpStatusCode.Created);
+        using HttpResponseMessage resposta = await ConsultarAsync(cliente, Rota(cenario));
+
+        (await InscricoesAsync(resposta)).Should().Equal(cenario.Inscricoes[1]);
+    }
+
+    [Fact]
+    public async Task Listar_SemPendentes_RetornaListaVaziaETotalZero()
+    {
+        Cenario cenario = await _apoio.NovoCenarioAsync(0);
+        using HttpClient cliente = fixture.Factory.CreateClient();
+        using HttpResponseMessage importacao = await ImportarAsync(cliente, cenario, Arquivo(0));
+        importacao.StatusCode.Should().Be(HttpStatusCode.Created);
+        using HttpResponseMessage resposta = await ConsultarAsync(cliente, Rota(cenario) + "?include_total=true");
+
+        (await InscricoesAsync(resposta)).Should().BeEmpty();
+        resposta.Headers.GetValues("X-Total-Count").Should().Equal("0");
+    }
+
+    [Fact]
+    public async Task Listar_ComLimiteUm_PercorreTodosNosDoisSentidosSemRepeticao()
+    {
+        Cenario cenario = await _apoio.NovoCenarioAsync(0, 1, 2, 3);
+        using HttpClient cliente = fixture.Factory.CreateClient();
+        (List<Guid> ida, string? anterior) = await PercorrerAsync(cliente, Rota(cenario) + "?limit=1", true, cenario.Inscricoes.Count);
+        ida.Should().OnlyHaveUniqueItems().And.BeEquivalentTo(cenario.Inscricoes.Values);
+        (List<Guid> volta, _) = await PercorrerAsync(cliente, anterior, false, cenario.Inscricoes.Count);
+        volta.Should().Equal(ida.AsEnumerable().Reverse().Skip(1));
+    }
+
+    private static async Task<(List<Guid>, string?)> PercorrerAsync(HttpClient cliente, string? endereco, bool avancar, int limite)
+    {
+        List<Guid> itens = [];
+        string? anterior = null;
+        while (endereco is not null && itens.Count <= limite)
+        {
+            using HttpResponseMessage resposta = await ConsultarAsync(cliente, endereco);
+            itens.AddRange(await InscricoesAsync(resposta));
+            anterior = LinkDePaginacao.Anterior(resposta);
+            endereco = avancar ? LinkDePaginacao.Proximo(resposta) : anterior;
+        }
+        endereco.Should().BeNull();
+        return (itens, anterior);
+    }
+
+    [Fact]
+    public async Task Listar_SemPermissao_RecusaAConsulta()
+    {
+        Cenario cenario = await _apoio.NovoCenarioAsync(0);
+        using HttpClient cliente = fixture.Factory.CreateClient();
+        using HttpRequestMessage pedido = Requisicao(HttpMethod.Get, Rota(cenario));
+        pedido.Headers.TryAddWithoutValidation(TestAuthHandler.UserIdHeader, "diogo.souza");
+        using HttpResponseMessage resposta = await cliente.SendAsync(pedido);
+
+        resposta.StatusCode.Should().Be(HttpStatusCode.NotFound);
+    }
+
+    [Fact]
+    public async Task Listar_EtapaDeOutroProcesso_RecusaEscopo()
+    {
+        Cenario primeiro = await _apoio.NovoCenarioAsync(0);
+        Cenario outro = await _apoio.NovoCenarioAsync(1);
+        using HttpClient cliente = fixture.Factory.CreateClient();
+        string rota = Rota(primeiro).Replace(primeiro.Processo.EtapaDoEnemId.ToString(), outro.Processo.EtapaDoEnemId.ToString(), StringComparison.Ordinal);
+        using HttpResponseMessage resposta = await ConsultarAsync(cliente, rota);
+
+        resposta.StatusCode.Should().Be(HttpStatusCode.NotFound);
+        (await CodigoAsync(resposta)).Should().Be("uniplus.selecao.notas_do_enem.etapa_nao_encontrada");
+    }
+
+    [Fact]
+    public async Task Listar_InscritoPendente_NaoExpoeCpfCompletoNemNotaEImpedeCache()
+    {
+        Cenario cenario = await _apoio.NovoCenarioAsync(0);
+        using HttpClient cliente = fixture.Factory.CreateClient();
+        using HttpResponseMessage resposta = await ConsultarAsync(cliente, Rota(cenario));
+        string corpo = await resposta.Content.ReadAsStringAsync();
+        using JsonDocument documento = JsonDocument.Parse(corpo);
+        JsonElement inscrito = documento.RootElement.EnumerateArray().Single();
+
+        inscrito.GetProperty("cpfMascarado").GetString().Should().Be($"***.{Pessoas[0].Cpf[3..6]}.{Pessoas[0].Cpf[6..9]}-**");
+        corpo.Should().NotContain(Pessoas[0].Cpf);
+        inscrito.TryGetProperty("nota", out _).Should().BeFalse();
+        resposta.Headers.CacheControl!.NoStore.Should().BeTrue();
+    }
+
+    private async Task MarcarComoRascunhoAsync(Guid inscricao)
+    {
+        await using AsyncServiceScope escopo = fixture.Factory.Services.CreateAsyncScope();
+        UniPlusDbContext banco = escopo.ServiceProvider.GetRequiredService<UniPlusDbContext>();
+        await banco.Inscricoes.Where(i => i.Id == inscricao)
+            .ExecuteUpdateAsync(s => s.SetProperty(i => i.Situacao, SituacaoInscricao.Rascunho));
+    }
+
+    private static string Rota(Cenario cenario) => cenario.Base.Replace("/lotes-de-notas", "/inscricoes-ainda-sem-linha", StringComparison.Ordinal);
+
+    private static async Task<HttpResponseMessage> ConsultarAsync(HttpClient cliente, string endereco)
+    {
+        string caminho = Uri.TryCreate(endereco, UriKind.Absolute, out Uri? uri) ? uri.PathAndQuery : endereco;
+        using HttpRequestMessage pedido = Requisicao(HttpMethod.Get, caminho);
+        return await cliente.SendAsync(pedido);
+    }
+
+    private static async Task<Guid[]> InscricoesAsync(HttpResponseMessage resposta)
+    {
+        resposta.StatusCode.Should().Be(HttpStatusCode.OK, await resposta.Content.ReadAsStringAsync());
+        using JsonDocument documento = await LerAsync(resposta);
+        return [.. documento.RootElement.EnumerateArray().Select(i => i.GetProperty("inscricaoId").GetGuid())];
+    }
+}
