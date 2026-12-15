@@ -1,5 +1,7 @@
 namespace Unifesspa.UniPlus.Configuracao.Application.Commands.Assinantes;
 
+using System.Security.Cryptography;
+
 using Unifesspa.UniPlus.Application.Abstractions.Email;
 using Unifesspa.UniPlus.Application.Abstractions.Interfaces;
 using Unifesspa.UniPlus.Application.Abstractions.Persistence;
@@ -33,6 +35,9 @@ public static class CadastrarAssinanteCommandHandler
             : await CadastrarAsync(command, unidade!, repositorio, convite, unitOfWork, cancellationToken).ConfigureAwait(false);
     }
 
+    // A referência é a credencial do convite: 16 bytes do gerador criptográfico, sem relação com o instante.
+    private static Guid ReferenciaAleatoria() => new(RandomNumberGenerator.GetBytes(16));
+
     private static IEnumerable<FieldError> RecusaDaUnidade(UnidadeView? unidade) =>
         unidade is null ? [RecusasDoCadastroDeAssinantes.UnidadeNaoAtiva("unidadeId")] : [];
 
@@ -47,7 +52,7 @@ public static class CadastrarAssinanteCommandHandler
         }
 
         Result<PessoaCadastradaParaAssinar> cadastro = PessoaCadastradaParaAssinar.Cadastrar(
-            command.Nome, declaracao.Cpf!, declaracao.Email!, declaracao.Telefone!, unidade.Id);
+            command.Nome, declaracao.Cpf!, declaracao.Email!, declaracao.Telefone!, unidade.Id, ReferenciaAleatoria());
         return cadastro.IsFailure
             ? AcaoSobreAssinante.Recusada(cadastro.Errors)
             : await GravarAsync(cadastro.Value!, unidade, repositorio, convite, unitOfWork, cancellationToken).ConfigureAwait(false);

@@ -46,15 +46,16 @@ public sealed partial class PessoaCadastradaParaAssinar : SoftDeletableEntity, I
 
     public bool PodeSerEscolhida => AceiteVigente && Aceite.ContaVinculada;
 
-    public static Result<PessoaCadastradaParaAssinar> Cadastrar(string? nome, Cpf cpf, Email email, Telefone telefone, Guid unidadeId)
+    public static Result<PessoaCadastradaParaAssinar> Cadastrar(string? nome, Cpf cpf, Email email, Telefone telefone, Guid unidadeId, Guid referenciaDoConvite)
     {
         ArgumentNullException.ThrowIfNull(cpf);
+        ArgumentOutOfRangeException.ThrowIfEqual(referenciaDoConvite, Guid.Empty);
         ArgumentNullException.ThrowIfNull(email);
         ArgumentNullException.ThrowIfNull(telefone);
         List<FieldError> recusas = RecusasDoCadastro(nome, unidadeId);
         return recusas.Count > 0
             ? Result<PessoaCadastradaParaAssinar>.ValidationFailure(recusas)
-            : Result<PessoaCadastradaParaAssinar>.Success(Novo(nome?.Trim() ?? string.Empty, cpf, email, telefone, unidadeId));
+            : Result<PessoaCadastradaParaAssinar>.Success(Novo(nome?.Trim() ?? string.Empty, cpf, email, telefone, unidadeId, referenciaDoConvite));
     }
 
     public static FieldError? RecusaDoNomeInformado(string? nome) => RecusaDoNome(nome);
@@ -131,7 +132,7 @@ public sealed partial class PessoaCadastradaParaAssinar : SoftDeletableEntity, I
         return Result.Success();
     }
 
-    private static PessoaCadastradaParaAssinar Novo(string nome, Cpf cpf, Email email, Telefone telefone, Guid unidadeId) =>
+    private static PessoaCadastradaParaAssinar Novo(string nome, Cpf cpf, Email email, Telefone telefone, Guid unidadeId, Guid referenciaDoConvite) =>
         new()
         {
             Nome = nome,
@@ -140,7 +141,7 @@ public sealed partial class PessoaCadastradaParaAssinar : SoftDeletableEntity, I
             Telefone = telefone,
             UnidadeId = unidadeId,
             Situacao = SituacaoDoCadastroDeAssinante.Ativa,
-            ReferenciaDoConvite = Guid.NewGuid(),
+            ReferenciaDoConvite = referenciaDoConvite,
             Aceite = AceiteDoPapelDeAssinante.Inicial(),
             VersaoDoCadastro = 1,
         };
