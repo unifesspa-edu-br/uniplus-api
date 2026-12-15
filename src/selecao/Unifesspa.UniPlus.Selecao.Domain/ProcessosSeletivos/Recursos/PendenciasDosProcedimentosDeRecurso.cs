@@ -23,7 +23,7 @@ internal static class PendenciasDosProcedimentosDeRecurso
         bool processoTemNotaDoEnem = configuracao.Avaliacao.Etapas.Any(static etapa => etapa.DeclaraNotaDoEnem);
         // Sem saber se o processo usa a nota do ENEM, a área do ENEM como alvo não se recusa; a ausência continua com o valor real.
         bool enemDasFaltas = processoTemNotaDoEnem
-            || EtapasDoProcesso.Das(configuracao.Avaliacao.Etapas, configuracao.Origem, configuracao.Avaliacao.CondicoesDoPublico).UsoDaNotaDoEnemIndeterminado;
+            || EtapasDoProcesso.Das(configuracao.Avaliacao.Etapas, configuracao.Origem).UsoDaNotaDoEnemIndeterminado;
         Conferencia conferencia = new(configuracao, processoTemNotaDoEnem, enemDasFaltas);
 
         return [.. DasEtapas(conferencia), .. DasFases(conferencia)];

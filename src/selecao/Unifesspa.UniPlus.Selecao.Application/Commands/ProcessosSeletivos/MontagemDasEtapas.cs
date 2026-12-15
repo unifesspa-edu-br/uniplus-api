@@ -7,6 +7,8 @@ using Domain.ValueObjects;
 using Kernel.Results;
 
 using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
+using Unifesspa.UniPlus.Regras.Entradas;
+using Unifesspa.UniPlus.Regras.ValueObjects;
 
 /// <summary>
 /// Monta a coleção de etapas do processo a partir das etapas conferidas, reconciliando por <c>Id</c> em vez
@@ -61,9 +63,21 @@ internal static class MontagemDasEtapas
         }
 
         Result<EtapaProcesso> montada = conferida.Existente is null ? Criar(conferida, tipo.Value!, chaves) : Atualizar(conferida, tipo.Value!);
-        return montada.IsSuccess
-            ? montada
-            : Result<EtapaProcesso>.ValidationFailure(EscritaDasEtapasDoProcesso.ComIndice(montada.Errors, indice));
+        if (montada.IsSuccess) return DeclararPublico(montada.Value!, conferida, indice);
+        return Result<EtapaProcesso>.ValidationFailure(EscritaDasEtapasDoProcesso.ComIndice(montada.Errors, indice));
+    }
+
+    private static Result<EtapaProcesso> DeclararPublico(EtapaProcesso etapa, EtapaConferida conferida, int indice)
+    {
+        Result<PredicadoDnf?> condicao = EntradaDeRegras.Predicado(conferida.Declarada.CondicaoDoPublico);
+        if (condicao.IsFailure)
+        {
+            return Result<EtapaProcesso>.ValidationFailure(EscritaDasEtapasDoProcesso.ComIndice(
+                condicao.Errors.Select(static erro => erro.NoCaminhoDoItem("condicaoDoPublico")).ToArray(), indice));
+        }
+
+        etapa.DefinirCondicaoDoPublico(condicao.Value);
+        return Result<EtapaProcesso>.Success(etapa);
     }
 
     private static Result<EtapaProcesso> Criar(EtapaConferida conferida, TipoEtapaSnapshot tipo, ChavesEmUso chaves)

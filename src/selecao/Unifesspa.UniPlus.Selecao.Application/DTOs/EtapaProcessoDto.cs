@@ -6,6 +6,7 @@ using Domain.Enums;
 
 using Unifesspa.UniPlus.Application.Abstractions.Respostas;
 using Unifesspa.UniPlus.Regras.Enums;
+using Unifesspa.UniPlus.Regras.Entradas;
 
 /// <summary>
 /// Projeção de leitura de <c>EtapaProcesso</c>.
@@ -26,6 +27,10 @@ public sealed record EtapaProcessoDto(
 {
     /// <summary>Chave local permanente da etapa no processo.</summary>
     public required string Chave { get; init; }
+
+    /// <summary>Condição que define o público da etapa.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public IReadOnlyList<IReadOnlyList<CondicaoPrecondicaoInput>>? CondicaoDoPublico { get; init; }
 
     /// <summary>Como a etapa resolve a divisão de votos, com código e rótulo; nulo quando não declara.</summary>
     public CodigoComRotulo<RegraDeDivisaoDeVotos>? RegraDeDivisaoDeVotos { get; init; }

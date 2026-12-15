@@ -62,6 +62,9 @@ public sealed class EtapaProcessoConfiguration : IEntityTypeConfiguration<EtapaP
         builder.HasIndex(e => new { e.ProcessoSeletivoId, e.Chave })
             .IsUnique().HasDatabaseName("ux_etapas_processo_processo_chave_local");
         builder.Property(e => e.ProcessoSeletivoId).HasComment("Processo seletivo ao qual a etapa pertence.");
+        builder.Property(e => e.CondicaoDoPublico).HasColumnName("condicao_do_publico")
+            .HasConversion(ConversoresDeRegras.Predicado, ConversoresDeRegras.ComparadorDePredicado)
+            .HasColumnType("jsonb").HasComment("Condição que define o público da etapa.");
         builder.Property(e => e.Ordem).IsRequired().HasComment("Posição da etapa no processo, a partir de um.");
 
         builder.Property(e => e.Nome).HasMaxLength(EtapaProcesso.NomeMaxLength).IsRequired().HasComment("Nome da etapa no processo seletivo.");

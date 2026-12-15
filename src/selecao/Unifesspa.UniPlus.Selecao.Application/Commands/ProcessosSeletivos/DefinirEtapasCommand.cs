@@ -10,6 +10,7 @@ using Kernel.Results;
 
 using Unifesspa.UniPlus.Application.Abstractions.Messaging;
 using Unifesspa.UniPlus.Regras.Enums;
+using Unifesspa.UniPlus.Regras.Entradas;
 using Unifesspa.UniPlus.Selecao.Application.DTOs;
 
 /// <summary>
@@ -106,7 +107,8 @@ public sealed record EtapaProcessoInput(
     [property: AceitaCodigosDe<RegraDeDivisaoDeVotos>] string? RegraDeDivisaoDeVotos = null,
     [property: Description("Chave local da fase que produz os dados conferidos; só na etapa de conferência e exclusiva com etapaProdutoraChave. Na substituição integral, omitir retira a declaração.")] string? FaseProdutoraChave = null,
     [property: Description("Chave local da etapa que produz os dados conferidos; só na etapa de conferência e exclusiva com faseProdutoraChave. Na substituição integral, omitir retira a declaração.")] string? EtapaProdutoraChave = null,
-    [property: Description("Chave local da etapa de conferência que antecede esta etapa de análise documental. Na substituição integral, omitir retira a declaração.")] string? EtapaDePreAnaliseChave = null);
+    [property: Description("Chave local da etapa de conferência que antecede esta etapa de análise documental. Na substituição integral, omitir retira a declaração.")] string? EtapaDePreAnaliseChave = null,
+    IReadOnlyList<IReadOnlyList<CondicaoPrecondicaoInput>>? CondicaoDoPublico = null);
 
 /// <summary>Um item de avaliação (critério ou bloco) da etapa e a pontuação máxima que ele vale.</summary>
 public sealed record ItemDeAvaliacaoInput([property: ObrigatorioNoContrato, Description("Obrigatório; ausente ou nulo é recusado (422).")] string? Rotulo, decimal PontuacaoMaxima, Guid? Id = null);

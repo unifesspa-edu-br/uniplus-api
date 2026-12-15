@@ -18,7 +18,7 @@ internal static class EtapaComoDeclarada
         new JanelaDeTempo(etapa.Inicio, etapa.Fim),
         Publicacoes(etapa),
         [.. etapa.Bancas],
-        colecoesComParteRecusada);
+        colecoesComParteRecusada) with { CondicaoDoPublico = etapa.CondicaoDoPublico };
 
     private static DeclaracaoDaAvaliacaoDaEtapa Avaliacao(EtapaProcesso etapa) => new(
         etapa.Peso, etapa.NotaMinima, etapa.NotaMaxima, etapa.PassoDoLancamento, etapa.FormaDeAvaliacao, etapa.RegraConsolidacao, EscalaDeAtendimento(etapa));

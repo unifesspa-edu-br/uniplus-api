@@ -104,7 +104,7 @@ internal static class ItensEstruturaisDeConformidade
     /// </summary>
     private static List<ItemConformidade> ItensDasEtapas(ConfiguracaoDeclarada configuracao)
     {
-        EtapasDoProcesso etapas = EtapasDoProcesso.Das(configuracao.Avaliacao.Etapas, configuracao.Origem, configuracao.Avaliacao.CondicoesDoPublico);
+        EtapasDoProcesso etapas = EtapasDoProcesso.Das(configuracao.Avaliacao.Etapas, configuracao.Origem);
         CitacoesDeNota citacoes = RegrasDasEtapas.CitacoesDeNotaDaConfiguracao(configuracao);
 
         return [.. etapas.ItensDaEscala(citacoes), .. etapas.ItensDaAvaliacao(citacoes)];

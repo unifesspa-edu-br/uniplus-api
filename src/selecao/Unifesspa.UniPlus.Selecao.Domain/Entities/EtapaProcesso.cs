@@ -12,6 +12,7 @@ using Unifesspa.UniPlus.Kernel.Domain.Entities;
 using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Regras.Enums;
+using Unifesspa.UniPlus.Regras.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Domain.MotivosDeDecisao;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Ordenacao;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
@@ -87,6 +88,8 @@ public sealed class EtapaProcesso : EntityBase, IParteDoProcesso
     public IReadOnlyList<NivelDeAtendimento>? EscalaDeAtendimento => _escalaDeAtendimento.Count == 0 ? null : [.. _escalaDeAtendimento.OrderBy(static nivel => nivel.Ordem)];
 
     private readonly List<NivelDeAtendimento> _escalaDeAtendimento = [];
+
+    public PredicadoDnf? CondicaoDoPublico { get; private set; }
 
     public int Ordem { get; private set; }
 
@@ -299,6 +302,15 @@ public sealed class EtapaProcesso : EntityBase, IParteDoProcesso
 
     void IParteDoProcesso.VincularProcesso(Guid processoSeletivoId) =>
         ProcessoSeletivoId = processoSeletivoId;
+
+    /// <summary>Substitui a condição que define o público da etapa.</summary>
+    public void DefinirCondicaoDoPublico(PredicadoDnf? condicao)
+    {
+        if (CondicaoDoPublico is null || condicao is null || !CondicaoDoPublico.MesmoConteudo(condicao))
+        {
+            CondicaoDoPublico = condicao;
+        }
+    }
 
     /// <summary>Declara o período próprio da etapa, normalizado para UTC.</summary>
     public Result DefinirPeriodo(DateTimeOffset? inicio, DateTimeOffset? fim)
