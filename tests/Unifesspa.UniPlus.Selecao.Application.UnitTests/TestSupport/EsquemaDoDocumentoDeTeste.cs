@@ -29,6 +29,8 @@ internal static class EsquemaDoDocumentoDeTeste
         {
             ["cronograma"] = cronograma,
             ["etapas"] = ListaDePartesComChave("etapa"),
+            ["formularios"] = new FormaDoNo([], [], false, null, () => new Dictionary<string, FormaDoNo>(),
+                () => new FormaDoNo([], [], false, null, () => new Dictionary<string, FormaDoNo>(), () => null, "codigo")),
             ["documentosExigidos"] = Objeto(new() { ["exigencias"] = ListaDePartesComChave("exigencia") })
         });
     }

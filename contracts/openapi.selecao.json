@@ -19502,6 +19502,7 @@
             "title": "Formul\u00E1rios",
             "description": "Os formul\u00E1rios do processo, cada um identificado pelo c\u00F3digo, \u00FAnico no processo. Lista vazia ou ausente \u00E9 v\u00E1lida no rascunho.",
             "type": "array",
+            "x-propriedadeIdentificadora": "codigo",
             "items": {
               "$ref": "#/components/schemas/DocumentoDaConfiguracaoFormulario"
             }

@@ -4,6 +4,7 @@ using System.Text.Json.Nodes;
 
 using AwesomeAssertions;
 
+using Unifesspa.UniPlus.Selecao.Application.Services.DocumentoDaConfiguracao;
 using Unifesspa.UniPlus.Selecao.Application.Services.Retificacao;
 using Unifesspa.UniPlus.Selecao.Application.UnitTests.TestSupport;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Retificacao;
@@ -105,6 +106,19 @@ public sealed class DiferencasDoDocumentoTests
         Entre("""{"x":[1,2]}""", """{"x":[1,9]}""").Itens.Should().ContainSingle().Which.Ponteiro.Should().Be("/x/1");
     }
 
+    [Fact]
+    public void ListaSemIdentificadora_ComparaObjetosPorPosicao()
+    {
+        FormaDoNo item = new([], [], false, null, () => new Dictionary<string, FormaDoNo>(), () => null);
+        FormaDoNo lista = new([], [], false, null, () => new Dictionary<string, FormaDoNo>(), () => item);
+        FormaDoNo raiz = new([], [], false, null, () => new Dictionary<string, FormaDoNo> { ["lista"] = lista }, () => null);
+        JsonObject anterior = JsonNode.Parse("""{"lista":[{"codigo":"A"},{"codigo":"B"}]}""")!.AsObject();
+        JsonObject enviado = JsonNode.Parse("""{"lista":[{"codigo":"B"},{"codigo":"A"}]}""")!.AsObject();
+
+        DiferencasDoDocumento.Entre(anterior, enviado, raiz, PartesJaPublicadas.Nenhuma).Itens
+            .Select(static alteracao => alteracao.Ponteiro).Should().Equal("/lista/0/codigo", "/lista/1/codigo");
+    }
+
     [Fact(DisplayName = "A diferença dentro de uma lista com chave aninhada em parte fica na parte de fora, com o caminho que passa pela chave de dentro")]
     public void ListaComChaveAninhada_FicaNaParteDeFora()
     {
@@ -114,4 +128,63 @@ public sealed class DiferencasDoDocumentoTests
 
         alteracoes.Itens.Should().ContainSingle().Which.Chave.Should().Be("e");
     }
+    [Theory]
+    [InlineData("""[{"codigo":"A"},{"codigo":"B"}]""", """[{"codigo":"A"},{"codigo":"B"},{"codigo":"C"}]""", "C", "/formularios/2")]
+    [InlineData("""[{"codigo":"A"},{"codigo":"B"}]""", """[{"codigo":"A"},{"codigo":"C"},{"codigo":"B"}]""", "C", "/formularios/1")]
+    public void FormularioIncluido_IdentificaCodigoEPosicao(string anterior, string enviado, string codigo, string ponteiro)
+    {
+        CompararFormularios(anterior, enviado).Itens.Should().ContainSingle().Which.Should().Be(
+            new AlteracoesDoDocumento.Alteracao("/formularios", codigo, null, ponteiro, TipoDaAlteracao.ParteIncluida));
+    }
+
+    [Fact]
+    public void FormularioRetiradoNoMeio_IdentificaCodigo()
+    {
+        CompararFormularios("""[{"codigo":"A"},{"codigo":"B"},{"codigo":"C"}]""", """[{"codigo":"A"},{"codigo":"C"}]""")
+            .Itens.Should().ContainSingle().Which.Should().Be(
+                new AlteracoesDoDocumento.Alteracao("/formularios", "B", null, "/formularios", TipoDaAlteracao.ParteRetirada));
+    }
+
+    [Fact]
+    public void FormularioAlteradoEmOutraPosicao_ApontaPosicaoEnviada()
+    {
+        CompararFormularios("""[{"codigo":"A"},{"codigo":"B","obrigatorio":true}]""", """[{"codigo":"B","obrigatorio":false}]""")
+            .Itens.Should().Contain(new AlteracoesDoDocumento.Alteracao("/formularios", "B", "obrigatorio", "/formularios/0/obrigatorio", TipoDaAlteracao.CampoAlterado));
+    }
+
+    [Fact]
+    public void FormulariosReordenados_IdentificaOrdemAlterada()
+    {
+        CompararFormularios("""[{"codigo":"A"},{"codigo":"B"}]""", """[{"codigo":"B"},{"codigo":"A"}]""")
+            .Itens.Should().ContainSingle().Which.Should().Be(
+                new AlteracoesDoDocumento.Alteracao("/formularios", null, null, "/formularios", TipoDaAlteracao.OrdemAlterada));
+    }
+
+    [Fact]
+    public void FormulariosIguais_NaoApontaDiferenca() =>
+        CompararFormularios("""[{"codigo":"A"},{"codigo":"B"}]""", """[{"codigo":"A"},{"codigo":"B"}]""").Itens.Should().BeEmpty();
+
+    [Theory]
+    [InlineData("""[]""", """[{"codigo":"A"}]""")]
+    [InlineData("""[{"codigo":"A"}]""", """[]""")]
+    [InlineData("""[{"codigo":"A","obrigatorio":true}]""", """[{"codigo":"A","obrigatorio":false}]""")]
+    public void FormularioAlterado_RetificacaoContinuaRecusada(string anterior, string enviado) =>
+        AlteracoesAceitasNaRetificacao.Conferir(CompararFormularios(anterior, enviado))
+            .Should().ContainSingle().Which.Error.Code.Should().Be(RetificacaoErrorCodes.AlteracaoAindaNaoAceita);
+
+    private static AlteracoesDoDocumento CompararFormularios(string anterior, string enviado) =>
+        Entre($$"""{"formularios":{{anterior}}}""", $$"""{"formularios":{{enviado}}}""");
+
+    [Fact]
+    public void FormulariosComEsquemaReal_ComparaPorCodigoEPosicaoEnviada()
+    {
+        JsonObject anterior = JsonNode.Parse("""{"formularios":[{"codigo":"A"},{"codigo":"B","obrigatorio":true},{"codigo":"C"},{"codigo":"D"}]}""")!.AsObject();
+        JsonObject enviado = JsonNode.Parse("""{"formularios":[{"codigo":"A"},{"codigo":"NOVO"},{"codigo":"B","obrigatorio":false},{"codigo":"D"}]}""")!.AsObject();
+        AlteracoesDoDocumento alteracoes = DiferencasDoDocumento.Entre(anterior, enviado, new EsquemaDoDocumentoDaConfiguracao().Forma, PartesJaPublicadas.Nenhuma);
+        alteracoes.Itens.Should().Equal(
+            new AlteracoesDoDocumento.Alteracao("/formularios", "NOVO", null, "/formularios/1", TipoDaAlteracao.ParteIncluida),
+            new AlteracoesDoDocumento.Alteracao("/formularios", "B", "obrigatorio", "/formularios/2/obrigatorio", TipoDaAlteracao.CampoAlterado),
+            new AlteracoesDoDocumento.Alteracao("/formularios", "C", null, "/formularios", TipoDaAlteracao.ParteRetirada));
+    }
+
 }
