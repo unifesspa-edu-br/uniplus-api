@@ -1,6 +1,7 @@
 namespace Unifesspa.UniPlus.Selecao.Domain.UnitTests.Entities;
 
 using AwesomeAssertions;
+
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 public sealed class IdentificacaoDaImportacaoDeNotasTests

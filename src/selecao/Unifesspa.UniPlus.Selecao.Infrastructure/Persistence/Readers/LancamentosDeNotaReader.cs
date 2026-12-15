@@ -35,17 +35,17 @@ public sealed class LancamentosDeNotaReader : ILancamentosDeNotaReader
     private IQueryable<LancamentoVigente> ConsultarVigentes(
         Guid etapaProcessoId, Guid[] ids, IQueryable<RespostaDaInscricaoRecord> edicoes) =>
         from lancamento in _context.LancamentosDeNota.AsNoTracking()
-            join presenca in VigenciaDasNotasDoEnem.InscricoesVigentes(_context)
-                on new { lancamento.LoteId, lancamento.InscricaoId } equals new { presenca.LoteId, presenca.InscricaoId }
-            join lote in _context.LotesDeNotasDoEnem on lancamento.LoteId equals lote.Id
-            where lancamento.EtapaProcessoId == etapaProcessoId
-                && ids.Contains(lancamento.InscricaoId)
-                && edicoes.Any(r => r.InscricaoId == lancamento.InscricaoId
-                    && r.ValorCodigo == lote.EdicaoCodigo)
-            select new LancamentoVigente(
-                lancamento.InscricaoId, lancamento.EtapaProcessoId,
-                lancamento.ItemCodigo,
-                lancamento.Nota,
-                lancamento.Situacao,
-                lancamento.LoteId);
+        join presenca in VigenciaDasNotasDoEnem.InscricoesVigentes(_context)
+            on new { lancamento.LoteId, lancamento.InscricaoId } equals new { presenca.LoteId, presenca.InscricaoId }
+        join lote in _context.LotesDeNotasDoEnem on lancamento.LoteId equals lote.Id
+        where lancamento.EtapaProcessoId == etapaProcessoId
+            && ids.Contains(lancamento.InscricaoId)
+            && edicoes.Any(r => r.InscricaoId == lancamento.InscricaoId
+                && r.ValorCodigo == lote.EdicaoCodigo)
+        select new LancamentoVigente(
+            lancamento.InscricaoId, lancamento.EtapaProcessoId,
+            lancamento.ItemCodigo,
+            lancamento.Nota,
+            lancamento.Situacao,
+            lancamento.LoteId);
 }
