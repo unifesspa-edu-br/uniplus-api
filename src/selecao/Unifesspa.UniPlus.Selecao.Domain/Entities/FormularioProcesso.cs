@@ -53,6 +53,12 @@ public sealed class FormularioProcesso : EntityBase, IParteDoProcesso
     /// </summary>
     public string? EtapaProdutoraChave { get; private set; }
 
+    /// <summary>Se permite o envio com o cadastro em análise; ausente, o envio é permitido.</summary>
+    public bool? PermiteEnviarComOCadastroEmAnalise { get; private set; }
+
+    /// <summary>Declara, ou retira com <see langword="null"/>, a permissão de envio com o cadastro em análise.</summary>
+    public void DeclararEnvioComOCadastroEmAnalise(bool? permite) => PermiteEnviarComOCadastroEmAnalise = permite;
+
     /// <summary>Declara, ou retira com <see langword="null"/>, a etapa produtora do formulário.</summary>
     public void DeclararEtapaProdutora(string? chave) => EtapaProdutoraChave = chave;
 
@@ -179,6 +185,7 @@ public sealed class FormularioProcesso : EntityBase, IParteDoProcesso
         ConsequenciaDaFaltaDeEnvio = outro.ConsequenciaDaFaltaDeEnvio;
         PrazoDeEnvio = outro.PrazoDeEnvio;
         EtapaProdutoraChave = outro.EtapaProdutoraChave;
+        PermiteEnviarComOCadastroEmAnalise = outro.PermiteEnviarComOCadastroEmAnalise;
     }
 
     internal void AjustarSecaoDosDadosBasicos(PaginaDoFormulario secao, IReadOnlyDictionary<string, int> ordens)

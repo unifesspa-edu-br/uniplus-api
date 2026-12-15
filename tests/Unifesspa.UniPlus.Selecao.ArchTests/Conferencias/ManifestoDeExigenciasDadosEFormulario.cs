@@ -138,7 +138,7 @@ internal static class ManifestoDeExigenciasDadosEFormulario
             [("ProcessoSeletivoId", "FK interna — reconstruída junto com o grafo, nunca congelada (ADR-0110 D2).")]),
 
         [typeof(FormularioProcesso)] = (
-            ["Codigo", "FaseId", "Obrigatorio", "Titulo", "ConsequenciaDaFaltaDeEnvio", "PrazoDeEnvio", "ModeloDeOrigem", "Paginas", "EtapaProdutoraChave"],
+            ["Codigo", "FaseId", "Obrigatorio", "Titulo", "ConsequenciaDaFaltaDeEnvio", "PrazoDeEnvio", "ModeloDeOrigem", "Paginas", "EtapaProdutoraChave", "PermiteEnviarComOCadastroEmAnalise"],
             [
                 ("ProcessoSeletivoId", "FK interna — reconstruída junto com o grafo, nunca congelada (ADR-0110 D2)."),
                 ("Declarado", "Agrupa Codigo, FaseId e Obrigatorio — recomputado, nunca persistido."),

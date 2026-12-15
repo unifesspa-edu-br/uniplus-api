@@ -240,6 +240,22 @@ public sealed class ProcessoSeletivoAplicarModeloTests
         processo.FormularioDe(PapelDoFormularioDeTeste.Habilitacao)!.ConsequenciaDaFaltaDeEnvio.Should().Be(ConsequenciaDoDescumprimento.EliminaDoProcesso);
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    [InlineData(null)]
+    public void AplicarModeloDeFormulario_EnvioComCadastroEmAnalise_ConservaDeclaracao(bool? permite)
+    {
+        ProcessoSeletivo processo = Processo();
+        FormularioDeTeste.GarantirFormulario(processo, PapelDoFormularioDeTeste.Habilitacao);
+        processo.FormularioDe(PapelDoFormularioDeTeste.Habilitacao)!.DeclararEnvioComOCadastroEmAnalise(permite);
+
+        Result resultado = processo.AplicarModeloDeFormulario(Copia(PapelDoFormularioDeTeste.Habilitacao, Item("COR_RACA", 0)));
+
+        resultado.IsSuccess.Should().BeTrue(resultado.Error?.Message);
+        processo.FormularioDe(PapelDoFormularioDeTeste.Habilitacao)!.PermiteEnviarComOCadastroEmAnalise.Should().Be(permite);
+    }
+
     [Fact(DisplayName = "As derivações da cópia somam-se às do processo, que continuam")]
     public void AplicarModeloDeFormulario_DerivacoesNovas_SomamSeAsExistentes()
     {
