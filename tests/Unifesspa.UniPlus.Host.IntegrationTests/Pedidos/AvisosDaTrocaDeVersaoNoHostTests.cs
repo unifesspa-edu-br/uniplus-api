@@ -126,7 +126,8 @@ public sealed class AvisosDaTrocaDeVersaoNoHostTests : AprovacaoDaVersaoNoHostTe
         (await VigenciasAsync(perfil)).Should().ContainSingle(v => v.Aberta && v.VersaoId != versao2.VersaoId);
         (await SituacaoAsync(gestor, pedido)).Should().Be("AGUARDANDO_BENEFICIARIO");
         (await LerAsync(gestor, $"{Rota}/{pedido}")).GetProperty("trocasDeVersao").GetArrayLength().Should().Be(0);
-        (await MensagensAsync(Betina, pedido)).Select(m => m.GetProperty("Subject").GetString()).Should().NotContain(a => a!.Contains(Devolvido, StringComparison.Ordinal));
+        (!(await MensagensAsync(Betina, pedido)).Any(m => m.GetProperty("Subject").GetString()!.Contains(Devolvido, StringComparison.Ordinal)))
+            .Should().BeTrue("não deve haver aviso de devolução");
         (await EnvelopesDeEmailNoOutboxAsync()).Should().Be(0, "os avisos entram no outbox na transação da troca e ela foi desfeita");
     }
 

@@ -79,7 +79,8 @@ public sealed class ConteudoDoPedidoEmRecebidosEMortasNoHostTests(MonolitoComMai
         EnviarEmail email = EnviarEmail.Para(Email.Criar(_endereco).Value!, _assunto,
             $"{_frase}: {_codigo}", $"<p>{_frase}: {_codigo}</p>", "instalacao.codigo");
         EntregarEmail referencia = await PedidosDeEmailDeTeste.RegistrarAsync(fixture.Factory.Services, email);
-        await fixture.Factory.Services.GetRequiredService<IMessageBus>().PublishAsync(referencia);
+        await using AsyncServiceScope escopo = fixture.Factory.Services.CreateAsyncScope();
+        await escopo.ServiceProvider.GetRequiredService<IMessageBus>().PublishAsync(referencia);
         return referencia;
     }
 

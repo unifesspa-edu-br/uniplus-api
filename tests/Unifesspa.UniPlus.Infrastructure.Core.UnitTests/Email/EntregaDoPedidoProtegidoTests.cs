@@ -4,6 +4,8 @@ using System.Text.Json;
 using AwesomeAssertions;
 using MailKit.Net.Smtp;
 using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Options;
+
 using NSubstitute;
 using Unifesspa.UniPlus.Application.Abstractions.Email;
 using Unifesspa.UniPlus.Infrastructure.Core.Cryptography;
@@ -44,7 +46,7 @@ public sealed class EntregaDoPedidoProtegidoTests : IDisposable
     public async Task Handle_ReservaDeOutraExecucao_NaoEnvia()
     {
         Metadados();
-        _repositorio.ReservarAsync(_email.MensagemId, default).Returns((int?)null);
+        _repositorio.ReservarAsync(_email.MensagemId, Arg.Any<TimeSpan>(), default).Returns((int?)null);
         await Entrega().Handle(Mensagem, new Envelope(), default);
         await _repositorio.DidNotReceiveWithAnyArgs().LerConteudoAsync(default, default);
     }
@@ -146,10 +148,10 @@ public sealed class EntregaDoPedidoProtegidoTests : IDisposable
         _repositorio.MarcarIncertoAsync(Arg.Any<Guid>(), Arg.Any<int>(), Arg.Any<CancellationToken>()).Returns(true);
         _repositorio.MarcarFalhoAsync(Arg.Any<Guid>(), Arg.Any<int>(), Arg.Any<CancellationToken>()).Returns(true);
         byte[] json = JsonSerializer.SerializeToUtf8Bytes(_email);
-        _repositorio.ReservarAsync(_email.MensagemId, default).Returns((int?)1);
+        _repositorio.ReservarAsync(_email.MensagemId, Arg.Any<TimeSpan>(), default).Returns((int?)1);
         _repositorio.LerConteudoAsync(_email.MensagemId, default).Returns(json);
         _cifra.DecryptAsync(Arg.Any<string>(), Arg.Any<byte[]>(), Arg.Any<CancellationToken>()).Returns(json);
     }
 
-    private EntregaDeEmail Entrega() => new(_transporte, _repositorio, _cifra, _metricas, TimeProvider.System, NullLogger<EntregaDeEmail>.Instance);
+    private EntregaDeEmail Entrega() => new(_transporte, _repositorio, _cifra, _metricas, TimeProvider.System, NullLogger<EntregaDeEmail>.Instance, Options.Create(new EmailEntregaOptions()));
 }

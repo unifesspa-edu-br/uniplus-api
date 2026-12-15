@@ -26,8 +26,8 @@ using Unifesspa.UniPlus.Kernel.Results;
 public sealed class AvisosDaReclassificacaoTests
 {
     private const string Emissor = "https://idp.test/realms/unifesspa";
-    private const string EmailProtecao = "marlenemarciamartins@uniplus-test.local";
-    private const string EmailManutencao = "diogo.bruno.souza@uniplus-test.local";
+    private const string EmailProtecao = "protecao@example.org";
+    private const string EmailManutencao = "manutencao@example.org";
     private const string Codigo = "selecao:processos:consultar";
 
     private static readonly string CodigoProtecao = CatalogoDePermissoes<PermissaoAutorizacao>.Obter(PermissaoAutorizacao.PerfisAprovarProtecaoDeDados).Codigo;
@@ -42,7 +42,7 @@ public sealed class AvisosDaReclassificacaoTests
 
         IReadOnlyList<EnviarEmail>? emails = await cenario.Avisos.MontarAsync(new DadoSemAviso(OrigemDoAviso.Reclassificacao, subida.Id), CancellationToken.None);
 
-        emails!.Select(e => e.Destinatario).Should().BeEquivalentTo([EmailProtecao]);
+        emails!.Select(e => e.Destinatario).SequenceEqual([EmailProtecao]).Should().BeTrue("o destinatário esperado foi registrado");
     }
 
     [Fact(DisplayName = "A mudança de escopo e a subida juntas avisam a proteção de dados e quem mantém perfis")]
@@ -53,8 +53,9 @@ public sealed class AvisosDaReclassificacaoTests
 
         IReadOnlyList<EnviarEmail>? emails = await cenario.Avisos.MontarAsync(new DadoSemAviso(OrigemDoAviso.Reclassificacao, dado.Id), CancellationToken.None);
 
-        emails!.Select(e => e.Destinatario).Should().BeEquivalentTo([EmailProtecao, EmailManutencao]);
-        emails![0].CorpoTexto.Should().Contain("classificação de INTERNO para SENSIVEL").And.Contain("escopo de institucional para de unidade");
+        emails!.Select(e => e.Destinatario).OrderBy(static x => x, StringComparer.Ordinal).SequenceEqual(new[] { EmailProtecao, EmailManutencao }.OrderBy(static x => x, StringComparer.Ordinal)).Should().BeTrue("os destinatários esperados foram registrados");
+        (emails![0].CorpoTexto.Contains("classificação de INTERNO para SENSIVEL") && emails[0].CorpoTexto.Contains("escopo de institucional para de unidade"))
+            .Should().BeTrue("o texto esperado foi registrado");
     }
 
     [Fact(DisplayName = "A divergência da governança avisa os dois grupos")]
@@ -67,7 +68,7 @@ public sealed class AvisosDaReclassificacaoTests
 
         IReadOnlyList<EnviarEmail>? emails = await cenario.Avisos.MontarAsync(new DadoSemAviso(OrigemDoAviso.Divergencia, divergencia.Id), CancellationToken.None);
 
-        emails!.Select(e => e.Destinatario).Should().BeEquivalentTo([EmailProtecao, EmailManutencao]);
+        emails!.Select(e => e.Destinatario).OrderBy(static x => x, StringComparer.Ordinal).SequenceEqual(new[] { EmailProtecao, EmailManutencao }.OrderBy(static x => x, StringComparer.Ordinal)).Should().BeTrue("os destinatários esperados foram registrados");
     }
 
     [Fact(DisplayName = "A descida de classe não avisa")]
@@ -90,8 +91,10 @@ public sealed class AvisosDaReclassificacaoTests
         IReadOnlyList<EnviarEmail>? emails = await cenario.Avisos.MontarAsync(new DadoSemAviso(OrigemDoAviso.Reclassificacao, dado.Id), CancellationToken.None);
 
         string texto = emails![0].CorpoTexto;
-        texto.Should().Contain("Perfil de teste").And.Contain(Codigo).And.Contain($"https://uniplus.test/configuracao/perfis/{cenario.PerfilId}");
-        texto.Should().NotContain(EmailProtecao).And.NotContain(EmailManutencao).And.NotContain("marlene");
+        (texto.Contains("Perfil de teste") && texto.Contains(Codigo) && texto.Contains($"https://uniplus.test/configuracao/perfis/{cenario.PerfilId}"))
+            .Should().BeTrue("o texto esperado foi registrado");
+        (!texto.Contains(EmailProtecao) && !texto.Contains(EmailManutencao) && !texto.Contains("marlene"))
+            .Should().BeTrue("o texto não deve conter dados pessoais");
     }
 
     [Fact(DisplayName = "O comando grava uma linha de aviso por dado e devolve os e-mails para o outbox")]
@@ -133,7 +136,7 @@ public sealed class AvisosDaReclassificacaoTests
     private static void ConferirAviso(RegistroDeEmailDeTeste registro)
     {
         EnviarEmail email = registro.Emails.Should().ContainSingle().Subject;
-        email.Destinatario.Should().Be(EmailProtecao);
+        string.Equals(email.Destinatario, EmailProtecao, StringComparison.Ordinal).Should().BeTrue("o destinatário esperado foi registrado");
         email.Finalidade.Should().Be(TipoDeAviso.PermissaoReclassificada.Finalidade());
     }
 

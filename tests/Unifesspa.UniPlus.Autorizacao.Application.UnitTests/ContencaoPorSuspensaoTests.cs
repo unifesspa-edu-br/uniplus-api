@@ -37,8 +37,9 @@ public sealed class ContencaoPorSuspensaoTests
 
         gravacao.Resultado.IsSuccess.Should().BeTrue();
         perfil.SuspensaoAberta!.Papel.Should().Be(EtapaDaVersao.GestaoDeAcessos);
-        gravacao.Avisos.Select(a => a.Destinatario).Should().Equal(Rebeca.Email);
-        gravacao.Avisos.Single().CorpoTexto.Should().NotContain(Motivo).And.NotContain("Betina");
+        gravacao.Avisos.Select(a => a.Destinatario).SequenceEqual([Rebeca.Email]).Should().BeTrue("o destinatário esperado foi registrado");
+        (!gravacao.Avisos.Single().CorpoTexto.Contains(Motivo) && !gravacao.Avisos.Single().CorpoTexto.Contains("Betina"))
+            .Should().BeTrue("o texto não deve conter dados pessoais nem o motivo");
         cenario.Unidade.Gravacoes.Should().Be(1);
         cenario.Verificador.Gravados.Should().ContainSingle();
     }

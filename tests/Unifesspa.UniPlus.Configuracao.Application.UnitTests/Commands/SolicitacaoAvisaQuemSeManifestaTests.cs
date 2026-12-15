@@ -23,8 +23,8 @@ using static Unifesspa.UniPlus.Configuracao.Application.UnitTests.TestSupport.Ca
 /// </summary>
 public sealed class SolicitacaoAvisaQuemSeManifestaTests
 {
-    private const string Kevin = "kevinandersoncarvalho@unifesspa.edu.br";
-    private const string Lucia = "luciabrunaalmeida@unifesspa.edu.br";
+    private const string Kevin = "kevin@example.org";
+    private const string Lucia = "lucia@example.org";
 
     private readonly ITipoDocumentoRepository _tipos = Substitute.For<ITipoDocumentoRepository>();
     private readonly IDadoCandidatoRepository _dados = Substitute.For<IDadoCandidatoRepository>();
@@ -39,8 +39,9 @@ public sealed class SolicitacaoAvisaQuemSeManifestaTests
         resposta.IsSuccess.Should().BeTrue(resposta.Error?.Message);
         mensagens.Should().AllBeOfType<EntregarEmail>().And.HaveCount(_registro.Emails.Count);
         EnviarEmail[] aQuemSeManifesta = [.. _registro.Emails.Where(static e => e.Finalidade == "catalogo.protecao.solicitacao.manifestacao")];
-        aQuemSeManifesta.Select(static e => e.Destinatario).Should().BeEquivalentTo(Kevin, Lucia);
-        aQuemSeManifesta.Should().OnlyContain(e => e.CorpoTexto.Contains("1 tipo de documento") && !e.CorpoTexto.Contains(Isabella) && !e.CorpoTexto.Contains("Laudo"));
+        aQuemSeManifesta.Select(static e => e.Destinatario).OrderBy(static x => x, StringComparer.Ordinal).SequenceEqual(new[] { Kevin, Lucia }.OrderBy(static x => x, StringComparer.Ordinal)).Should().BeTrue("os destinatários esperados foram registrados");
+        aQuemSeManifesta.All(e => e.CorpoTexto.Contains("1 tipo de documento") && !e.CorpoTexto.Contains(Isabella) && !e.CorpoTexto.Contains("Laudo"))
+            .Should().BeTrue("os textos esperados não contêm dados pessoais nem nomes de itens");
     }
 
     [Fact(DisplayName = "Sem ninguém com a permissão de se manifestar a solicitação segue, com o aviso só a quem aprova")]
@@ -50,7 +51,7 @@ public sealed class SolicitacaoAvisaQuemSeManifestaTests
 
         resposta.IsSuccess.Should().BeTrue(resposta.Error?.Message);
         mensagens.Should().ContainSingle().Which.Should().BeOfType<EntregarEmail>();
-        _registro.Emails.Should().ContainSingle().Which.Destinatario.Should().Be(Caroline);
+        _registro.Emails.Select(static e => e.Destinatario).SequenceEqual([Caroline]).Should().BeTrue("o destinatário esperado foi registrado");
         await _unitOfWork.Received(1).SalvarAlteracoesAsync(Arg.Any<CancellationToken>());
     }
 
@@ -60,7 +61,7 @@ public sealed class SolicitacaoAvisaQuemSeManifestaTests
         (_, IEnumerable<object> mensagens) = await SolicitarAsync([Caroline], [Caroline.ToUpperInvariant(), Kevin]);
 
         mensagens.Should().AllBeOfType<EntregarEmail>().And.HaveCount(_registro.Emails.Count);
-        _registro.Emails.Select(static e => e.Destinatario).Should().BeEquivalentTo(Caroline, Kevin);
+        _registro.Emails.Select(static e => e.Destinatario).OrderBy(static x => x, StringComparer.Ordinal).SequenceEqual(new[] { Caroline, Kevin }.OrderBy(static x => x, StringComparer.Ordinal)).Should().BeTrue("os destinatários esperados foram registrados");
     }
 
     [Fact(DisplayName = "A solicitação recusada por falta de quem aprove não avisa quem se manifesta")]
@@ -81,10 +82,11 @@ public sealed class SolicitacaoAvisaQuemSeManifestaTests
         EnviarEmail[] avisos = [.. _registro.Emails];
         EnviarEmail aQuemDecide = avisos.Single(static e => e.Finalidade == "catalogo.protecao.solicitacao");
         EnviarEmail aQuemSeManifesta = avisos.Single(static e => e.Finalidade == "catalogo.protecao.solicitacao.manifestacao");
-        aQuemDecide.Assunto.Should().Contain("aguardam a decisão do Representante do controlador");
-        aQuemSeManifesta.Assunto.Should().Contain("manifestação do Gestor de proteção de dados");
-        aQuemSeManifesta.CorpoTexto.Should().Contain("a decisão cabe ao Representante do controlador");
-        avisos.Should().OnlyContain(static e => CatalogoQualificado(e.Assunto) && CatalogoQualificado(e.CorpoTexto) && CatalogoQualificado(e.CorpoHtml));
+        aQuemDecide.Assunto.Contains("aguardam a decisão do Representante do controlador").Should().BeTrue("o assunto esperado foi registrado");
+        aQuemSeManifesta.Assunto.Contains("manifestação do Gestor de proteção de dados").Should().BeTrue("o assunto esperado foi registrado");
+        aQuemSeManifesta.CorpoTexto.Contains("a decisão cabe ao Representante do controlador").Should().BeTrue("o texto esperado foi registrado");
+        avisos.All(static e => CatalogoQualificado(e.Assunto) && CatalogoQualificado(e.CorpoTexto) && CatalogoQualificado(e.CorpoHtml))
+            .Should().BeTrue("os avisos devem qualificar o catálogo");
     }
 
     // O texto fala do catálogo ao menos uma vez, e cada "catálogo" vem seguido do que ele cataloga.

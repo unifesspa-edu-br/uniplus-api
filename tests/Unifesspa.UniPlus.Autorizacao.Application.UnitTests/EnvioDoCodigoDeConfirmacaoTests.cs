@@ -53,7 +53,7 @@ public sealed class EnvioDoCodigoDeConfirmacaoTests
 
         mensagens.Should().ContainSingle().Which.Should().BeOfType<EntregarEmail>();
         EnviarEmail email = registro.Emails.Should().ContainSingle().Subject;
-        email.Destinatario.Should().Be(EmailInstitucional);
+        string.Equals(email.Destinatario, EmailInstitucional, StringComparison.Ordinal).Should().BeTrue("o destinatário esperado foi registrado");
         email.Finalidade.Should().Be("instalacao.codigo");
     }
 

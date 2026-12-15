@@ -44,14 +44,21 @@ public sealed class AceitarRecomendacaoDaProtecaoCommandHandlerTests
         resposta.IsSuccess.Should().BeTrue(resposta.Error?.Message);
         laudo.ClassificacaoProtecao.Should().Be(ClassificacaoDeProtecao.Sensivel);
         laudo.Aprovacao.Situacao.Should().Be(SituacaoDaAprovacao.Aprovada);
+        ConferirAviso(mensagens);
+        await _unitOfWork.Received(1).SalvarAlteracoesAsync(Arg.Any<CancellationToken>());
+    }
+
+    private void ConferirAviso(IEnumerable<object> mensagens)
+    {
         EntregarEmail entrega = mensagens.Should().ContainSingle().Which.Should().BeOfType<EntregarEmail>().Subject;
         EnviarEmail email = _registro.Emails.Should().ContainSingle().Subject;
         entrega.Should().Be(new EntregarEmail(email.MensagemId, email.Finalidade));
-        email.Destinatario.Should().Be(Caroline);
+        string.Equals(email.Destinatario, Caroline, StringComparison.Ordinal).Should().BeTrue("o destinatário esperado foi registrado");
         email.Finalidade.Should().Be("catalogo.protecao.aceite");
-        email.CorpoTexto.Should().Contain("Laudo médico complementar").And.Contain("sensível").And.NotContain(Isabella);
-        email.Assunto.Should().Be("Recomendação do Representante do controlador aceita no catálogo de tipos de documento e de dados do candidato");
-        await _unitOfWork.Received(1).SalvarAlteracoesAsync(Arg.Any<CancellationToken>());
+        (email.CorpoTexto.Contains("Laudo médico complementar") && email.CorpoTexto.Contains("sensível") && !email.CorpoTexto.Contains(Isabella))
+            .Should().BeTrue("o texto esperado não contém dados pessoais");
+        string.Equals(email.Assunto, "Recomendação do Representante do controlador aceita no catálogo de tipos de documento e de dados do candidato", StringComparison.Ordinal)
+            .Should().BeTrue("o assunto esperado foi registrado");
     }
 
     [Fact(DisplayName = "O aceite sobre o tipo alterado concorrentemente devolve conflito, descarta e não avisa ninguém")]
@@ -77,7 +84,8 @@ public sealed class AceitarRecomendacaoDaProtecaoCommandHandlerTests
         (_, IEnumerable<object> mensagens) = await AceitarTipoAsync(tipo.Id);
 
         mensagens.Should().ContainSingle().Which.Should().BeOfType<EntregarEmail>();
-        _registro.Emails.Single().CorpoHtml.Should().Contain(WebUtility.HtmlEncode("Laudo <b>& cia</b>")).And.NotContain("<b>&");
+        (_registro.Emails.Single().CorpoHtml.Contains(WebUtility.HtmlEncode("Laudo <b>& cia</b>")) && !_registro.Emails.Single().CorpoHtml.Contains("<b>&"))
+            .Should().BeTrue("o corpo HTML deve codificar o nome do item");
     }
 
     [Fact(DisplayName = "Aceitar o que não teve ajuste recomendado é recusado, sem gravar nem avisar")]
@@ -106,7 +114,7 @@ public sealed class AceitarRecomendacaoDaProtecaoCommandHandlerTests
         corRaca.Should().BeEquivalentTo(new { ClassificacaoProtecao = ClassificacaoDeProtecao.Sensivel, SemeadoPeloSistema = true, Codigo = "COR_RACA" });
         corRaca.Aprovacao.Situacao.Should().Be(SituacaoDaAprovacao.Aprovada);
         mensagens.Should().ContainSingle().Which.Should().BeOfType<EntregarEmail>();
-        _registro.Emails.Should().ContainSingle().Which.CorpoTexto.Should().Contain("dado");
+        (_registro.Emails.Count == 1 && _registro.Emails[0].CorpoTexto.Contains("dado")).Should().BeTrue("o texto esperado foi registrado uma vez");
         _atos.Received(1).Adicionar(Arg.Is<AtoDaProtecaoDoCatalogo>(ato =>
             ato.Ato == AtoDaProtecao.Aceite && ato.Cadastro == CadastroDoCatalogo.Dado && ato.ItemCodigo == "COR_RACA"
             && ato.ClassificacaoProtecao == ClassificacaoDeProtecao.Sensivel));

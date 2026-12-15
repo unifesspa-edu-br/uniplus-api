@@ -239,7 +239,8 @@ public sealed class GovernancaDaVersaoTests
 
         gravacao.Resultado.IsSuccess.Should().BeTrue();
         perfil.ComposicaoEmVigor.Should().BeEquivalentTo([A]);
-        gravacao.Avisos.Should().NotBeEmpty().And.OnlyContain(a => a.Destinatario.StartsWith("rebeca", StringComparison.Ordinal));
+        (gravacao.Avisos.Any() && gravacao.Avisos.All(a => a.Destinatario.StartsWith("rebeca", StringComparison.Ordinal)))
+            .Should().BeTrue("os avisos devem ter a destinatária esperada");
     }
 
     [Fact(DisplayName = "A remoção com a pendente em andamento cancela a pendente e avisa quem a criou")]
