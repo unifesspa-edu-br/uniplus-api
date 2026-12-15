@@ -63,7 +63,7 @@ public sealed class ConvitesDeAssinanteController(ICommandBus commands, IQueryBu
         [FromBody] ReferenciaDoConviteRequest request, [FromHeader(Name = "If-Match")] string? ifMatch, CancellationToken cancellationToken)
     {
         Response.Headers.CacheControl = "no-store";
-        Result<int?> precondicao = PrecondicaoDoCadastroDeAssinantes.Ler(ifMatch);
+        Result<int?> precondicao = PrecondicaoDoCadastroDeAssinantes.Ler(Request.Headers.IfMatch);
         FormaDoIfMatch forma = precondicao.IsFailure ? FormaDoIfMatch.Malformada : FormaDoIfMatch.Conforme;
         Result resultado = await commands.Send(
             new ConfirmarAceiteDeAssinanteCommand(ReferenciaDe(request), usuario.Cpf, usuario.Issuer, usuario.UserId, precondicao.Value, forma), cancellationToken).ConfigureAwait(false);

@@ -25,6 +25,7 @@ internal sealed class BancoDeAssinantes(BancoDeAssinantesComCifraReal fixture)
     public const string CpfDeTeste = "52998224725";
     public const string EmailDeTeste = "fulana.de.tal@exemplo.test";
     public const string TelefoneDeTeste = "(94) 99999-0000";
+    public const string TelefoneNormalizado = "94999990000";
     public const string Emissor = "https://identidade.exemplo.test/realms/uniplus";
     public const string Conta = "conta-0001";
     public const string FinalidadeDoConvite = "assinantes.convite-de-aceite";

@@ -112,7 +112,7 @@ public sealed class AssinantesController(ICommandBus commands, IQueryBus queries
         Guid unidadeId, Guid id, [FromHeader(Name = "If-Match")] string? ifMatch, [FromBody] AlterarAssinanteRequest request, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(request);
-        Result<int?> precondicao = PrecondicaoDoCadastroDeAssinantes.Ler(ifMatch);
+        Result<int?> precondicao = PrecondicaoDoCadastroDeAssinantes.Ler(Request.Headers.IfMatch);
         if (precondicao.IsFailure)
         {
             return precondicao.ToActionResult(mapper);
@@ -135,7 +135,7 @@ public sealed class AssinantesController(ICommandBus commands, IQueryBus queries
         Guid unidadeId, Guid id, [FromHeader(Name = "If-Match")] string? ifMatch, [FromBody] TransferirAssinanteRequest request, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(request);
-        return EscreverAsync(ifMatch, versao => new TransferirAssinanteCommand(unidadeId, id, versao, request.UnidadeDeDestinoId ?? Guid.Empty), cancellationToken);
+        return EscreverAsync(versao => new TransferirAssinanteCommand(unidadeId, id, versao, request.UnidadeDeDestinoId ?? Guid.Empty), cancellationToken);
     }
 
     /// <summary>Desativa o cadastro, conservando o aceite já dado.</summary>
@@ -146,7 +146,7 @@ public sealed class AssinantesController(ICommandBus commands, IQueryBus queries
     [EmiteETag(Descricao = DescricaoDoSelo)]
     [ProducesResponseType(typeof(AssinanteDto), StatusCodes.Status200OK)]
     public Task<IActionResult> Desativar(Guid unidadeId, Guid id, [FromHeader(Name = "If-Match")] string? ifMatch, CancellationToken cancellationToken) =>
-        EscreverAsync(ifMatch, versao => new DesativarAssinanteCommand(unidadeId, id, versao), cancellationToken);
+        EscreverAsync(versao => new DesativarAssinanteCommand(unidadeId, id, versao), cancellationToken);
 
     /// <summary>Reativa o cadastro e abre um aceite novo.</summary>
     [HttpPost(Item + "/reativacao")]
@@ -156,7 +156,7 @@ public sealed class AssinantesController(ICommandBus commands, IQueryBus queries
     [EmiteETag(Descricao = DescricaoDoSelo)]
     [ProducesResponseType(typeof(AssinanteDto), StatusCodes.Status200OK)]
     public Task<IActionResult> Reativar(Guid unidadeId, Guid id, [FromHeader(Name = "If-Match")] string? ifMatch, CancellationToken cancellationToken) =>
-        EscreverAsync(ifMatch, versao => new ReativarAssinanteCommand(unidadeId, id, versao), cancellationToken);
+        EscreverAsync(versao => new ReativarAssinanteCommand(unidadeId, id, versao), cancellationToken);
 
     /// <summary>Reenvia o convite de aceite, só a quem está ativo e com o aceite pendente.</summary>
     [HttpPost(Item + "/reenvio-do-convite")]
@@ -166,7 +166,7 @@ public sealed class AssinantesController(ICommandBus commands, IQueryBus queries
     [EmiteETag(Descricao = DescricaoDoSelo)]
     [ProducesResponseType(typeof(AssinanteDto), StatusCodes.Status200OK)]
     public Task<IActionResult> ReenviarConvite(Guid unidadeId, Guid id, [FromHeader(Name = "If-Match")] string? ifMatch, CancellationToken cancellationToken) =>
-        EscreverAsync(ifMatch, versao => new ReenviarConviteDoAssinanteCommand(unidadeId, id, versao), cancellationToken);
+        EscreverAsync(versao => new ReenviarConviteDoAssinanteCommand(unidadeId, id, versao), cancellationToken);
 
     /// <summary>Remove o cadastro de quem nunca aceitou o papel; quem já aceitou apenas se desativa.</summary>
     [HttpDelete(Item)]
@@ -176,7 +176,7 @@ public sealed class AssinantesController(ICommandBus commands, IQueryBus queries
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     public async Task<IActionResult> Remover(Guid unidadeId, Guid id, [FromHeader(Name = "If-Match")] string? ifMatch, CancellationToken cancellationToken)
     {
-        Result<int?> precondicao = PrecondicaoDoCadastroDeAssinantes.Ler(ifMatch);
+        Result<int?> precondicao = PrecondicaoDoCadastroDeAssinantes.Ler(Request.Headers.IfMatch);
         if (precondicao.IsFailure)
         {
             return precondicao.ToActionResult(mapper);
@@ -187,9 +187,9 @@ public sealed class AssinantesController(ICommandBus commands, IQueryBus queries
     }
 
     private async Task<IActionResult> EscreverAsync(
-        string? ifMatch, Func<int?, ICommand<Result<AssinanteDto>>> comando, CancellationToken cancellationToken)
+        Func<int?, ICommand<Result<AssinanteDto>>> comando, CancellationToken cancellationToken)
     {
-        Result<int?> precondicao = PrecondicaoDoCadastroDeAssinantes.Ler(ifMatch);
+        Result<int?> precondicao = PrecondicaoDoCadastroDeAssinantes.Ler(Request.Headers.IfMatch);
         return precondicao.IsFailure
             ? precondicao.ToActionResult(mapper)
             : ComSelo(await commands.Send(comando(precondicao.Value), cancellationToken).ConfigureAwait(false));

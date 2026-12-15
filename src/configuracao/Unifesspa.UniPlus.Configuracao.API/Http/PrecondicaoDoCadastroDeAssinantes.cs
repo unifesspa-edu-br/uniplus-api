@@ -2,6 +2,8 @@ namespace Unifesspa.UniPlus.Configuracao.API.Http;
 
 using System.Globalization;
 
+using Microsoft.Extensions.Primitives;
+
 using Unifesspa.UniPlus.Configuracao.Application.Commands.Assinantes;
 using Unifesspa.UniPlus.Kernel.Results;
 
@@ -12,11 +14,15 @@ using Unifesspa.UniPlus.Kernel.Results;
 /// </summary>
 internal static class PrecondicaoDoCadastroDeAssinantes
 {
-    /// <summary>A revisão esperada (nula quando o cabeçalho está ausente) ou a recusa de formato.</summary>
-    public static Result<int?> Ler(string? ifMatch) =>
-        ifMatch is null
+    /// <summary>
+    /// A revisão esperada (nula quando o cabeçalho está ausente) ou a recusa de formato. Recebe o cabeçalho bruto da
+    /// requisição: o vínculo de parâmetro do MVC separa o valor por vírgula e descarta os elementos vazios, o que faria
+    /// <c>"1",</c> passar por <c>"1"</c>. Os valores são juntados por vírgula, e qualquer vírgula recusa o formato.
+    /// </summary>
+    public static Result<int?> Ler(StringValues cabecalho) =>
+        cabecalho.Count == 0
             ? Result<int?>.Success(null)
-            : TentarLerRevisao(ifMatch.Trim(), out int revisao)
+            : TentarLerRevisao(cabecalho.ToString().Trim(), out int revisao)
                 ? Result<int?>.Success(revisao)
                 : Result<int?>.Failure(RecusasDoCadastroDeAssinantes.PrecondicaoMalformada);
 
