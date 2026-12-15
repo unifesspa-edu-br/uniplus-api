@@ -3,7 +3,9 @@ namespace Unifesspa.UniPlus.Configuracao.API.Controllers;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Routing;
+
 using Unifesspa.UniPlus.Application.Abstractions.Messaging;
+using Unifesspa.UniPlus.Configuracao.API.Authorization;
 using Unifesspa.UniPlus.Configuracao.Application.Commands.ListasDeConferencia;
 using Unifesspa.UniPlus.Configuracao.Application.DTOs;
 using Unifesspa.UniPlus.Configuracao.Application.Permissoes;
@@ -20,6 +22,7 @@ using Unifesspa.UniPlus.Kernel.Results;
 public sealed class ListasDeConferenciaController(ICommandBus commandBus, IQueryBus queryBus, IDomainErrorMapper mapper) : ControllerBase
 {
     private const string ResourceTag = "admin-listas-de-conferencia";
+    private const string ResourceTagParaBanca = "listas-de-conferencia-para-banca";
 
     [HttpGet("admin/listas-de-conferencia")]
     [EndpointName("ListarListasDeConferencia")]
@@ -41,6 +44,31 @@ public sealed class ListasDeConferenciaController(ICommandBus commandBus, IQuery
     public async Task<IActionResult> Obter(Guid id, CancellationToken cancellationToken)
     {
         Result<ListaDeConferenciaDto> resultado = await queryBus.Send(new ObterListaDeConferenciaQuery(id), cancellationToken).ConfigureAwait(false);
+        return resultado.IsSuccess ? Ok(resultado.Value) : resultado.ToActionResult(mapper);
+    }
+
+    [HttpGet("admin/processos-seletivos/{processoSeletivoId:guid}/listas-de-conferencia-para-banca")]
+    [EndpointName("ListarListasDeConferenciaParaBanca")]
+    [ExigePermissao<PermissaoConfiguracao>(PermissaoConfiguracao.ListasDeConferenciaConsultar, OuEmAlgumaUnidade = PermissaoConfiguracao.ListasDeConferenciaConsultarNaUnidade, ResourceTipo = ResourceTiposConfiguracao.ListaDeConferencia)]
+    [ExigeConfigurarOProcessoDaRota]
+    [VendorMediaType(Resource = "lista-de-conferencia", Versions = [1])]
+    [ProducesResponseType(typeof(IEnumerable<ListaDeConferenciaDto>), StatusCodes.Status200OK)]
+    public async Task<IActionResult> ListarParaBanca([FromCursor(ResourceTagParaBanca)] PageRequest page, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(page);
+        ListarListasDeConferenciaResult resultado = await queryBus.Send(new ListarListasDeConferenciaAtivasQuery(page.AfterSortKey, page.AfterId, page.Limit, page.Direction), cancellationToken).ConfigureAwait(false);
+        return await this.OkPaginatedAsync(resultado.Items, resultado.Anterior, resultado.Proximo, page, cancellationToken: cancellationToken).ConfigureAwait(false);
+    }
+
+    [HttpGet("admin/processos-seletivos/{processoSeletivoId:guid}/listas-de-conferencia-para-banca/{id:guid}")]
+    [EndpointName("ObterListaDeConferenciaParaBanca")]
+    [ExigePermissao<PermissaoConfiguracao>(PermissaoConfiguracao.ListasDeConferenciaConsultar, OuEmAlgumaUnidade = PermissaoConfiguracao.ListasDeConferenciaConsultarNaUnidade, ResourceTipo = ResourceTiposConfiguracao.ListaDeConferencia)]
+    [ExigeConfigurarOProcessoDaRota]
+    [VendorMediaType(Resource = "lista-de-conferencia", Versions = [1])]
+    [ProducesResponseType(typeof(ListaDeConferenciaDto), StatusCodes.Status200OK)]
+    public async Task<IActionResult> ObterParaBanca(Guid id, CancellationToken cancellationToken)
+    {
+        Result<ListaDeConferenciaDto> resultado = await queryBus.Send(new ObterListaDeConferenciaAtivaQuery(id), cancellationToken).ConfigureAwait(false);
         return resultado.IsSuccess ? Ok(resultado.Value) : resultado.ToActionResult(mapper);
     }
 
