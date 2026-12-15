@@ -41,7 +41,7 @@ internal sealed partial class LimpezaDosPedidosDeEmail(
             LogLimpeza(_logger, regra, quantidade);
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
-        catch (Exception ex) { LogErro(_logger, ex.GetType().Name); }
+        catch (Exception ex) when (FalhasEsperadasDoBancoDoPedidoDeEmail.Eh(ex)) { LogErro(_logger, ex.GetType().Name); }
     }
 
     [LoggerMessage(Level = LogLevel.Information, Message = "Limpeza de pedidos de e-mail: regra {Regra}, quantidade {Quantidade}")]

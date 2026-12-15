@@ -64,11 +64,20 @@ public sealed class LimpezaDosPedidosDeEmailTests : IDisposable
     public async Task ExecutarAsync_FalhaEmUmaRegra_ExecutaAsDemais()
     {
         _repositorio.ExpirarPendentesAsync(Arg.Any<DateTimeOffset>(), Arg.Any<DateTimeOffset>(), default)
-            .Returns<Task<int>>(_ => throw new InvalidOperationException("conteúdo privado"));
+            .Returns<Task<int>>(_ => throw new TimeoutException("conteúdo privado"));
         await Criar().ExecutarAsync(default);
         await _repositorio.Received(1).LimparFalhosAsync(Agora.AddDays(-7), Agora, default);
         await _repositorio.Received(1).LimparIncertoAsync(Agora.AddHours(-72), Agora, default);
         await _repositorio.Received(1).ExcluirAceitosAsync(Agora.AddDays(-30), Agora, default);
+    }
+
+    [Fact]
+    public async Task ExecutarAsync_FalhaInesperada_Propaga()
+    {
+        _repositorio.ExpirarPendentesAsync(Arg.Any<DateTimeOffset>(), Arg.Any<DateTimeOffset>(), default)
+            .Returns<Task<int>>(_ => throw new InvalidOperationException("defeito"));
+        Func<Task> acao = () => Criar().ExecutarAsync(default);
+        await acao.Should().ThrowAsync<InvalidOperationException>();
     }
 
     [Theory]
