@@ -14,7 +14,8 @@ internal sealed class PedidoDeEmailConfiguration : IEntityTypeConfiguration<Pedi
         builder.ClassificaPorPadrao(ClassificacaoDeProtecao.Interno);
         builder.ToTable("pedidos_de_email");
         builder.HasKey(p => p.Id);
-        builder.Property(p => p.Id).ValueGeneratedNever().HasComment("Referência opaca do pedido de e-mail.");
+        builder.Property(p => p.Id).ValueGeneratedNever().HasComment("Referência opaca do pedido de e-mail.")
+            .ClassificaComo(ClassificacaoDeProtecao.Pessoal);
         builder.Property(p => p.Finalidade).HasMaxLength(120).IsRequired().HasComment("Finalidade do envio.");
         builder.Property(p => p.Situacao).HasComment("Situação do pedido de envio.");
         builder.Property(p => p.CriadoEm).HasComment("Instante de criação do pedido.");

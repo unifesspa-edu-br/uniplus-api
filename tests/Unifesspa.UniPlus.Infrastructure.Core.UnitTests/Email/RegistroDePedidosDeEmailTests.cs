@@ -22,7 +22,7 @@ public sealed class RegistroDePedidosDeEmailTests
         await using Contexto contexto = new();
         IUniPlusEncryptionService cifra = Substitute.For<IUniPlusEncryptionService>();
         RegistroDePedidosDeEmail registro = new(contexto, cifra, TimeProvider.System);
-        EnviarEmail email = new(Guid.NewGuid(), "helena@example.org", "Aviso", "Olá", "<p>Olá</p>", "teste.aviso");
+        EnviarEmail email = new(Guid.NewGuid(), "helena@example.org", "Aviso", "Olá", "<p>Olá</p>", "perfil.perfil_suspenso");
         Func<Task> registrar = async () => await registro.RegistrarAsync([email], default);
         await registrar.Should().ThrowAsync<InvalidOperationException>();
         await cifra.DidNotReceive().EncryptAsync(Arg.Any<string>(), Arg.Any<byte[]>(), Arg.Any<CancellationToken>());
@@ -95,7 +95,7 @@ public sealed class RegistroDePedidosDeEmailTests
         return (conexao, transacao);
     }
 
-    private static EnviarEmail Mensagem() => new(Guid.NewGuid(), "helena@example.org", "Aviso", "Olá", "<p>Olá</p>", "teste.aviso");
+    private static EnviarEmail Mensagem() => new(Guid.NewGuid(), "helena@example.org", "Aviso", "Olá", "<p>Olá</p>", "perfil.perfil_suspenso");
 
     private sealed class ConexaoDeTeste(object?[] resultados) : DbConnection
     {
