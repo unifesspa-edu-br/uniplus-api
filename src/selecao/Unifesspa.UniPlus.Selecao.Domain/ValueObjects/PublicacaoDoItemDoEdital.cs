@@ -20,14 +20,17 @@ public sealed record PublicacaoDoItemDoEdital
 {
     public const int PrimeiroCiclo = 1;
 
-    private PublicacaoDoItemDoEdital(IdentidadeDoItemDoEdital item, int? ciclo, Guid? publicacaoSubstituidaId)
+    private PublicacaoDoItemDoEdital(IdentidadeDoItemDoEdital item, int? ciclo, Guid? publicacaoSubstituidaId, ContextoDaPublicacao? contexto)
     {
         Item = item;
         Ciclo = ciclo;
         PublicacaoSubstituidaId = publicacaoSubstituidaId;
+        Contexto = contexto;
     }
 
     public IdentidadeDoItemDoEdital Item { get; }
+
+    public ContextoDaPublicacao? Contexto { get; }
 
     /// <summary>O ciclo que a publicação original abre; nulo na correção.</summary>
     public int? Ciclo { get; }
@@ -36,11 +39,18 @@ public sealed record PublicacaoDoItemDoEdital
     public Guid? PublicacaoSubstituidaId { get; }
 
     /// <summary>A publicação original do item no <paramref name="ciclo"/>; do ciclo 2 em diante, informa a que substitui.</summary>
-    public static PublicacaoDoItemDoEdital Original(IdentidadeDoItemDoEdital item, int ciclo, Guid? publicacaoSubstituidaId = null)
+    public static PublicacaoDoItemDoEdital Original(IdentidadeDoItemDoEdital item, int ciclo, Guid? publicacaoSubstituidaId = null, ContextoDaPublicacao? contexto = null)
     {
         ArgumentNullException.ThrowIfNull(item);
         ArgumentOutOfRangeException.ThrowIfLessThan(ciclo, PrimeiroCiclo);
 
+        ConferirPublicacaoSubstituida(ciclo, publicacaoSubstituidaId);
+
+        return new(item, ciclo, publicacaoSubstituidaId, contexto);
+    }
+
+    private static void ConferirPublicacaoSubstituida(int ciclo, Guid? publicacaoSubstituidaId)
+    {
         if (ciclo == PrimeiroCiclo && publicacaoSubstituidaId is not null)
         {
             throw new ArgumentException("A publicação do primeiro ciclo não substitui outra.", nameof(publicacaoSubstituidaId));
@@ -50,8 +60,6 @@ public sealed record PublicacaoDoItemDoEdital
         {
             throw new ArgumentException("A publicação de um ciclo seguinte deve informar a publicação que substitui.", nameof(publicacaoSubstituidaId));
         }
-
-        return new(item, ciclo, publicacaoSubstituidaId);
     }
 
     /// <summary>A correção de uma publicação do item: segue a cadeia do ato corrigido e não tem ciclo próprio.</summary>
@@ -59,6 +67,6 @@ public sealed record PublicacaoDoItemDoEdital
     {
         ArgumentNullException.ThrowIfNull(item);
 
-        return new(item, null, null);
+        return new(item, null, null, null);
     }
 }
