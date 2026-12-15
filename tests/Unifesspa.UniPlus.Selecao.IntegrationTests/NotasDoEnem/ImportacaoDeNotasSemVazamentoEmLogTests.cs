@@ -56,7 +56,7 @@ public sealed class ImportacaoDeNotasSemVazamentoEmLogTests
 
     private static void ConferirLogsSemDadoDaImportacao(string todos)
     {
-        todos.Should().Contain("de notas do ENEM importado", "a captura precisa ter alcançado o log da importação");
+        todos.Should().Contain("de notas do ENEM no processo", "a captura precisa ter alcançado o log da importação");
         todos.Should().NotContain("***.999.999-**");
         ConferirSemCpfNemInscricao(todos);
         NotasPadrao.Should().AllSatisfy(nota => NotaEmLog.Aparece(todos, nota).Should().BeFalse($"a nota {nota} não pode estar num log"));

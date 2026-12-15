@@ -6,12 +6,14 @@ using AwesomeAssertions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Outbox.Cascading;
+using Unifesspa.UniPlus.Autorizacao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
 using Unifesspa.UniPlus.IntegrationTests.Fixtures.Authentication;
 using Unifesspa.UniPlus.IntegrationTests.Fixtures.Paginacao;
 using Unifesspa.UniPlus.IntegrationTests.Fixtures.Hosting;
 using Unifesspa.UniPlus.Selecao.Application.Permissoes;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
+using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence;
 using static Unifesspa.UniPlus.Selecao.IntegrationTests.NotasDoEnem.ApoioDaImportacaoDeNotasDeTeste;
 using static Unifesspa.UniPlus.Testes.Compartilhado.ArquivoDoInepSintetico;
@@ -129,8 +131,11 @@ public sealed class InscricoesAindaSemLinhaEndpointTests(CascadingFixture fixtur
     {
         Cenario cenario = await _apoio.NovoCenarioAsync(0);
         using HttpClient cliente = fixture.Factory.CreateClient();
-        using HttpResponseMessage resposta = await ConsultarAsync(cliente, Rota(cenario));
-        string corpo = await resposta.Content.ReadAsStringAsync();
+        string pessoa = $"consulta.enem.{Guid.NewGuid():N}";
+        await ConcederPermissoesAsync(cenario, pessoa, true, true);
+        using HttpRequestMessage pedido = RequisicaoDaPessoa(Rota(cenario), pessoa);
+        using HttpResponseMessage resposta = await cliente.SendAsync(pedido);
+        string corpo = await CorpoComSucessoAsync(resposta);
         using JsonDocument documento = JsonDocument.Parse(corpo);
         JsonElement inscrito = documento.RootElement.EnumerateArray().Single();
 
@@ -147,22 +152,39 @@ public sealed class InscricoesAindaSemLinhaEndpointTests(CascadingFixture fixtur
     {
         Cenario cenario = await _apoio.NovoCenarioAsync(0);
         string pessoa = $"consulta.enem.{Guid.NewGuid():N}";
-        await ConcederPermissoesAsync(pessoa, pessoal, identificador);
+        await ConcederPermissoesAsync(cenario, pessoa, pessoal, identificador);
         using HttpClient cliente = fixture.Factory.CreateClient();
-        using HttpRequestMessage pedido = Requisicao(HttpMethod.Get, Rota(cenario), papel: null);
-        pedido.Headers.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue(TestAuthHandler.AuthorizationScheme, TestAuthHandler.TokenValue);
-        pedido.Headers.TryAddWithoutValidation(TestAuthHandler.UserIdHeader, pessoa);
+        using HttpRequestMessage pedido = RequisicaoDaPessoa(Rota(cenario), pessoa);
         using HttpResponseMessage resposta = await cliente.SendAsync(pedido);
         await ConferirProjecaoAsync(resposta, cenario, pessoal, identificador);
     }
 
-    private async Task ConcederPermissoesAsync(string pessoa, bool pessoal, bool identificador)
+    private async Task ConcederPermissoesAsync(Cenario cenario, string pessoa, bool pessoal, bool identificador)
     {
         List<string> permissoes = [PermissaoSelecao.NotasEnemImportar.Codigo,
             PermissaoSelecao.DadosPublicosConsultar.Codigo, PermissaoSelecao.DadosInternosConsultar.Codigo];
         if (pessoal) permissoes.Add(PermissaoSelecao.DadosPessoaisConsultar.Codigo);
         if (identificador) permissoes.Add(PermissaoSelecao.DadosIdentificadoresConsultar.Codigo);
-        await ConcessoesDeTeste.ConcederPermissoesAsync(fixture.Factory.Services, pessoa, [.. permissoes]);
+        await using AsyncServiceScope escopo = fixture.Factory.Services.CreateAsyncScope();
+        IProcessoSeletivoRepository processos = escopo.ServiceProvider.GetRequiredService<IProcessoSeletivoRepository>();
+        UnidadeENomeDoProcesso? processo = await processos.ObterUnidadeENomeAsync(cenario.Processo.ProcessoId, CancellationToken.None);
+        Guid perfil = await ConcessoesDeTeste.CriarPerfilAsync(fixture.Factory.Services, [.. permissoes]);
+        await ConcessoesDeTeste.ConcederAsync(fixture.Factory.Services, pessoa, perfil, EscopoDaConcessao.DaUnidade(processo!.UnidadeId));
+    }
+
+    private static async Task<string> CorpoComSucessoAsync(HttpResponseMessage resposta)
+    {
+        string corpo = await resposta.Content.ReadAsStringAsync();
+        resposta.StatusCode.Should().Be(HttpStatusCode.OK, corpo);
+        return corpo;
+    }
+
+    private static HttpRequestMessage RequisicaoDaPessoa(string caminho, string pessoa)
+    {
+        HttpRequestMessage pedido = Requisicao(HttpMethod.Get, caminho, papel: null);
+        pedido.Headers.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue(TestAuthHandler.AuthorizationScheme, TestAuthHandler.TokenValue);
+        pedido.Headers.TryAddWithoutValidation(TestAuthHandler.UserIdHeader, pessoa);
+        return pedido;
     }
 
     private static async Task ConferirProjecaoAsync(HttpResponseMessage resposta, Cenario cenario, bool pessoal, bool identificador)
@@ -200,7 +222,8 @@ public sealed class InscricoesAindaSemLinhaEndpointTests(CascadingFixture fixtur
 
     private static async Task<HttpResponseMessage> ConsultarAsync(HttpClient cliente, string endereco)
     {
-        string caminho = Uri.TryCreate(endereco, UriKind.Absolute, out Uri? uri) ? uri.PathAndQuery : endereco;
+        string caminho = Uri.TryCreate(endereco, UriKind.Absolute, out Uri? uri) && (uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps)
+            ? uri.PathAndQuery : endereco;
         using HttpRequestMessage pedido = Requisicao(HttpMethod.Get, caminho);
         return await cliente.SendAsync(pedido);
     }
