@@ -23,7 +23,8 @@ public static class ContencaoPorSuspensaoCommandHandler
             .SuspenderAsync(command.PerfilId, command.Motivo, verificador, cancellationToken)
             .ConfigureAwait(false);
 
-        return (gravacao.Resultado.IsSuccess ? Result.Success() : Result.ValidationFailure(gravacao.Resultado.Errors), await registro.ConverterAsync(gravacao.Avisos, cancellationToken).ConfigureAwait(false));
+        (Result<bool> resultado, IEnumerable<object> mensagens) = await gravacao.CascataAsync(registro, cancellationToken).ConfigureAwait(false);
+        return (resultado.IsSuccess ? Result.Success() : Result.ValidationFailure(resultado.Errors), mensagens);
     }
 
     public static Task<Result<RetomadaDaSuspensaoDto>> Handle(

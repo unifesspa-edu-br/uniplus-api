@@ -27,6 +27,6 @@ public static class CriarVersaoDoPerfilCommandHandler
             .ProporAsync(command.PerfilId, command.Dados, cancellationToken)
             .ConfigureAwait(false);
 
-        return (gravacao.Resultado, await registro.ConverterAsync(gravacao.Avisos, cancellationToken).ConfigureAwait(false));
+        return await gravacao.CascataAsync(registro, cancellationToken).ConfigureAwait(false);
     }
 }

@@ -16,6 +16,6 @@ public static class MaterializarRevisaoVencidaCommandHandler
 
         GravacaoDaOperacao<bool> gravacao = await processamento.ProcessarAsync(command.PerfilId, cancellationToken).ConfigureAwait(false);
 
-        return (gravacao.Resultado, await registro.ConverterAsync(gravacao.Avisos, cancellationToken).ConfigureAwait(false));
+        return await gravacao.CascataAsync(registro, cancellationToken).ConfigureAwait(false);
     }
 }
