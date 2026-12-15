@@ -145,7 +145,7 @@ internal static class ProjecaoDosProdutosPrevistos
         Func<AtoDoProcesso, AtoDoProcessoDto> projetarAto,
         IReadOnlySet<IdentidadeDoItemDoEdital> preliminaresComCicloAberto)
     {
-        CicloVigenteDoItem ciclo = ciclos.CicloVigenteDe(produto.Item);
+        CicloVigenteDoItem ciclo = ciclos.CicloVigenteDe(OcorrenciaDaPublicacao.DoItem(produto.Item.Chave));
         string? nomeDoTipo = vigente.TiposDeAto.GetValueOrDefault(produto.AtoCodigo)?.Nome ?? (ciclo.Publicacao ?? ciclo.PublicacaoSubstituida)?.TipoNome;
         ImpedimentoDoProdutoDto? impedimento = ImpedimentoParaPublicar(produto, ciclo, vigente, ciclos, tiposVigentes, nomeDoTipo);
         PublicacoesDoProduto publicacoes = PublicacoesDoItem(produto, ciclo, ciclos, projetarAto);
@@ -165,7 +165,7 @@ internal static class ProjecaoDosProdutosPrevistos
         Declarado produto, CicloVigenteDoItem ciclo, CiclosDosItensDoEdital ciclos, Func<AtoDoProcesso, AtoDoProcessoDto> projetarAto) =>
         new(
             ciclo.Publicacao is null ? null : projetarAto(ciclo.Publicacao),
-            [.. ciclos.PublicacoesSubstituidasDe(produto.Item).Select(projetarAto)],
+            [.. ciclos.PublicacoesSubstituidasDe(OcorrenciaDaPublicacao.DoItem(produto.Item.Chave)).Select(projetarAto)],
             ciclo.Publicacao is null ? [] : [.. ciclos.Cadeias.CorrecoesDe(ciclo.Publicacao).Select(projetarAto)]);
 
     private sealed record PublicacoesDoProduto(
@@ -229,7 +229,7 @@ internal static class ProjecaoDosProdutosPrevistos
         Dictionary<Guid, IdentidadeDoItemDoEdital> itens = IdentidadeDoItemDoEdital.Dos(configuracaoPublicada.Cronograma.CronogramaFases, configuracaoPublicada.Avaliacao.Etapas);
         foreach (Guid preliminarId in PreliminaresDaMateria.Esperados(configuracaoPublicada, definitivo.Id))
         {
-            CicloVigenteDoItem doPreliminar = ciclos.CicloVigenteDe(itens[preliminarId]);
+            CicloVigenteDoItem doPreliminar = ciclos.CicloVigenteDe(OcorrenciaDaPublicacao.DoItem(itens[preliminarId].Chave));
             if (!doPreliminar.EstaPublicado)
             {
                 return new(ImpedimentoDoProduto.PreliminarNaoPublicado, MensagemDoPreliminarNaoPublicado(doPreliminar.Numero));

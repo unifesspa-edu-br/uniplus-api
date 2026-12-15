@@ -162,7 +162,7 @@ public sealed class ConferenciaDoProdutoDoEdital(
             return PublicacaoDoItemDoEdital.Correcao(identidade);
         }
 
-        CicloVigenteDoItem ciclo = item.Ciclos.CicloVigenteDe(identidade);
+        CicloVigenteDoItem ciclo = item.Ciclos.CicloVigenteDe(OcorrenciaDaPublicacao.DoItem(identidade.Chave));
 
         return PublicacaoDoItemDoEdital.Original(identidade, ciclo.Numero, ciclo.PublicacaoSubstituida?.Id);
     }
@@ -234,7 +234,7 @@ public sealed class ConferenciaDoProdutoDoEdital(
         ArgumentNullException.ThrowIfNull(ciclos);
 
         ImpedimentoDoProdutoDto? impedimento = ProjecaoDosProdutosPrevistos
-            .ImpedimentoDe(produto, ciclos.CicloVigenteDe(produto.Item), configuracaoPublicada, ciclos);
+            .ImpedimentoDe(produto, ciclos.CicloVigenteDe(OcorrenciaDaPublicacao.DoItem(produto.Item.Chave)), configuracaoPublicada, ciclos);
 
         return impedimento is null
             ? []
@@ -271,7 +271,7 @@ public sealed class ConferenciaDoProdutoDoEdital(
     {
         Dictionary<Guid, IdentidadeDoItemDoEdital> itens = IdentidadeDoItemDoEdital.Dos(grafo.Cronograma.CronogramaFases, grafo.Avaliacao.Etapas);
         return produto.Papel == PapelDaPublicacaoPrevista.Preliminar
-            && PreliminaresDaMateria.DefinitivosQueFecham(grafo, produto.Id).Any(d => ciclos.CicloVigenteDe(itens[d]).EstaPublicado);
+            && PreliminaresDaMateria.DefinitivosQueFecham(grafo, produto.Id).Any(d => ciclos.CicloVigenteDe(OcorrenciaDaPublicacao.DoItem(itens[d].Chave)).EstaPublicado);
     }
 
     private static FieldError RecusaDoAtoCorrigido(string codigo, string mensagem) =>

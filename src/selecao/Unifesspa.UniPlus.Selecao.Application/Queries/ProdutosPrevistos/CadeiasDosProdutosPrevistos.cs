@@ -16,10 +16,10 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 /// </remarks>
 internal sealed class CadeiasDosProdutosPrevistos
 {
-    private readonly Dictionary<string, IReadOnlyList<AtoDoProcesso>> _publicacoesOriginais;
+    private readonly Dictionary<OcorrenciaDaPublicacao, IReadOnlyList<AtoDoProcesso>> _publicacoesOriginais;
     private readonly ILookup<Guid, AtoDoProcesso> _corrigidosPor;
 
-    private CadeiasDosProdutosPrevistos(Dictionary<string, IReadOnlyList<AtoDoProcesso>> publicacoesOriginais, ILookup<Guid, AtoDoProcesso> corrigidosPor)
+    private CadeiasDosProdutosPrevistos(Dictionary<OcorrenciaDaPublicacao, IReadOnlyList<AtoDoProcesso>> publicacoesOriginais, ILookup<Guid, AtoDoProcesso> corrigidosPor)
     {
         _publicacoesOriginais = publicacoesOriginais;
         _corrigidosPor = corrigidosPor;
@@ -30,9 +30,9 @@ internal sealed class CadeiasDosProdutosPrevistos
         ArgumentNullException.ThrowIfNull(atos);
 
         AtoDoProcesso[] doProcesso = [.. atos];
-        Dictionary<string, IReadOnlyList<AtoDoProcesso>> originais = doProcesso
-            .Where(static a => a.ItemDoEdital is not null && a.AtoCorrigidoId is null)
-            .GroupBy(static a => a.ItemDoEdital!)
+        Dictionary<OcorrenciaDaPublicacao, IReadOnlyList<AtoDoProcesso>> originais = doProcesso
+            .Where(static a => a.OcorrenciaDaPublicacao is not null && a.AtoCorrigidoId is null)
+            .GroupBy(static a => a.OcorrenciaDaPublicacao!)
             .ToDictionary(static g => g.Key, static g => UmaPorCiclo(g));
         ILookup<Guid, AtoDoProcesso> corrigidosPor = doProcesso
             .Where(static a => a.AtoCorrigidoId is not null)
@@ -49,20 +49,20 @@ internal sealed class CadeiasDosProdutosPrevistos
             .Select(static g => g.OrderBy(static a => a.PublicadoEm).ThenBy(static a => a.OrdemDeRegistro).First())];
 
     /// <summary>O ato que publicou o item no primeiro ciclo; nulo enquanto ele nunca foi publicado.</summary>
-    public AtoDoProcesso? PrimeiraPublicacaoDe(IdentidadeDoItemDoEdital item) =>
-        PublicacoesOriginaisDe(item).FirstOrDefault(static a => a.CicloDoItem == PublicacaoDoItemDoEdital.PrimeiroCiclo);
+    public AtoDoProcesso? PrimeiraPublicacaoDe(OcorrenciaDaPublicacao ocorrencia) =>
+        PublicacoesOriginaisDe(ocorrencia).FirstOrDefault(static a => a.CicloDoItem == PublicacaoDoItemDoEdital.PrimeiroCiclo);
 
     // O registro local inclui o ato ainda pendente de confirmação pelo registro central.
     public HashSet<IdentidadeDoItemDoEdital> ItensPublicados(ConfiguracaoPublicada configuracao) =>
         [.. IdentidadeDoItemDoEdital.Dos(configuracao.Cronograma.CronogramaFases, configuracao.Avaliacao.Etapas).Values
-            .Where(item => PrimeiraPublicacaoDe(item) is not null)];
+            .Where(item => PrimeiraPublicacaoDe(OcorrenciaDaPublicacao.DoItem(item.Chave)) is not null)];
 
     /// <summary>A publicação original do item em cada ciclo em que saiu, do mais antigo para o mais recente.</summary>
-    public IReadOnlyList<AtoDoProcesso> PublicacoesOriginaisDe(IdentidadeDoItemDoEdital item)
+    public IReadOnlyList<AtoDoProcesso> PublicacoesOriginaisDe(OcorrenciaDaPublicacao ocorrencia)
     {
-        ArgumentNullException.ThrowIfNull(item);
+        ArgumentNullException.ThrowIfNull(ocorrencia);
 
-        return _publicacoesOriginais.GetValueOrDefault(item.Chave) ?? [];
+        return _publicacoesOriginais.GetValueOrDefault(ocorrencia) ?? [];
     }
 
     /// <summary>Os atos que corrigem a publicação original dada, do mais antigo para o mais recente.</summary>
@@ -98,5 +98,5 @@ internal sealed class CadeiasDosProdutosPrevistos
             .FirstOrDefault();
 
     private IEnumerable<AtoDoProcesso> CadeiaDoItem(IdentidadeDoItemDoEdital item) =>
-        PublicacoesOriginaisDe(item).SelectMany(original => (IEnumerable<AtoDoProcesso>)[original, .. CorrecoesDe(original)]);
+        PublicacoesOriginaisDe(OcorrenciaDaPublicacao.DoItem(item.Chave)).SelectMany(original => (IEnumerable<AtoDoProcesso>)[original, .. CorrecoesDe(original)]);
 }

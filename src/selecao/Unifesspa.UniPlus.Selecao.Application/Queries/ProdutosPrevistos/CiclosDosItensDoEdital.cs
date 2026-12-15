@@ -20,7 +20,7 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 /// </remarks>
 internal sealed class CiclosDosItensDoEdital
 {
-    private readonly ILookup<string, long> _ordensDasDeclaracoes;
+    private readonly ILookup<OcorrenciaDaPublicacao, long> _ordensDasDeclaracoes;
 
     public CiclosDosItensDoEdital(CadeiasDosProdutosPrevistos cadeias, IEnumerable<CicloNovoDeclaradoNaVersao> declaracoes)
     {
@@ -28,17 +28,17 @@ internal sealed class CiclosDosItensDoEdital
         ArgumentNullException.ThrowIfNull(declaracoes);
 
         Cadeias = cadeias;
-        _ordensDasDeclaracoes = declaracoes.ToLookup(static d => d.Item.Chave, static d => d.OrdemDeRegistroDoAtoDaRetificacao);
+        _ordensDasDeclaracoes = declaracoes.ToLookup(static d => OcorrenciaDaPublicacao.DoItem(d.Item.Chave), static d => d.OrdemDeRegistroDoAtoDaRetificacao);
     }
 
     /// <summary>Os atos do processo agrupados por item e ciclo, de onde os ciclos saem.</summary>
     public CadeiasDosProdutosPrevistos Cadeias { get; }
 
-    public CicloVigenteDoItem CicloVigenteDe(IdentidadeDoItemDoEdital item)
+    public CicloVigenteDoItem CicloVigenteDe(OcorrenciaDaPublicacao ocorrencia)
     {
-        ArgumentNullException.ThrowIfNull(item);
+        ArgumentNullException.ThrowIfNull(ocorrencia);
 
-        IReadOnlyList<AtoDoProcesso> publicacoes = Cadeias.PublicacoesOriginaisDe(item);
+        IReadOnlyList<AtoDoProcesso> publicacoes = Cadeias.PublicacoesOriginaisDe(ocorrencia);
         if (publicacoes.Count == 0)
         {
             return new(PublicacaoDoItemDoEdital.PrimeiroCiclo, null, null);
@@ -46,21 +46,21 @@ internal sealed class CiclosDosItensDoEdital
 
         AtoDoProcesso ultima = publicacoes[^1];
 
-        return DeclaradoDepoisDe(item, ultima)
+        return DeclaradoDepoisDe(ocorrencia, ultima)
             ? new(ultima.CicloDoItem!.Value + 1, null, ultima)
             : new(ultima.CicloDoItem!.Value, ultima, SubstituidaPor(publicacoes, ultima));
     }
 
     /// <summary>As publicações originais dos ciclos que o ciclo vigente do item substituiu, da mais antiga à mais nova.</summary>
-    public IReadOnlyList<AtoDoProcesso> PublicacoesSubstituidasDe(IdentidadeDoItemDoEdital item)
+    public IReadOnlyList<AtoDoProcesso> PublicacoesSubstituidasDe(OcorrenciaDaPublicacao ocorrencia)
     {
-        int vigente = CicloVigenteDe(item).Numero;
+        int vigente = CicloVigenteDe(ocorrencia).Numero;
 
-        return [.. Cadeias.PublicacoesOriginaisDe(item).Where(a => a.CicloDoItem < vigente)];
+        return [.. Cadeias.PublicacoesOriginaisDe(ocorrencia).Where(a => a.CicloDoItem < vigente)];
     }
 
-    private bool DeclaradoDepoisDe(IdentidadeDoItemDoEdital item, AtoDoProcesso publicacao) =>
-        _ordensDasDeclaracoes[item.Chave].Any(ordem => ordem > publicacao.OrdemDeRegistro);
+    private bool DeclaradoDepoisDe(OcorrenciaDaPublicacao ocorrencia, AtoDoProcesso publicacao) =>
+        _ordensDasDeclaracoes[ocorrencia].Any(ordem => ordem > publicacao.OrdemDeRegistro);
 
     private static AtoDoProcesso? SubstituidaPor(IReadOnlyList<AtoDoProcesso> publicacoes, AtoDoProcesso publicacao) =>
         publicacoes.FirstOrDefault(a => a.CicloDoItem == publicacao.CicloDoItem - 1);
