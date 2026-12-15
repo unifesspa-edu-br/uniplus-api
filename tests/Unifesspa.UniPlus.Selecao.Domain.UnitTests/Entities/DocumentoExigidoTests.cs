@@ -16,8 +16,8 @@ using Unifesspa.UniPlus.Testes.Compartilhado;
 using static Unifesspa.UniPlus.Selecao.Domain.UnitTests.Entities.DocumentoExigidoTestSupport;
 
 /// <summary>
-/// Cobertura de <see cref="DocumentoExigido"/>: fábrica, guard de
-/// coerência de aplicabilidade (CA-01) e <see cref="DocumentoExigido.DeterminaResultado"/>.
+/// Cobertura de <see cref="DocumentoExigido"/>: fábrica, coerência de
+/// aplicabilidade (CA-01) e <see cref="DocumentoExigido.DeterminaResultado"/>.
 /// </summary>
 public sealed class DocumentoExigidoTests
 {
@@ -51,7 +51,7 @@ public sealed class DocumentoExigidoTests
         Result<DocumentoExigido> resultado = Exigencia(null);
 
         resultado.IsFailure.Should().BeTrue();
-        resultado.Error!.Code.Should().Be("DocumentoExigido.AplicabilidadeObrigatoria");
+        resultado.Error!.Code.Should().Be(DocumentoExigido.AplicabilidadeObrigatoria);
     }
     [Fact]
     public void Criar_AplicabilidadeNaoDeclarada_Recusa()
@@ -59,14 +59,22 @@ public sealed class DocumentoExigidoTests
         Result<DocumentoExigido> resultado = Exigencia(default(Aplicabilidade));
 
         resultado.IsFailure.Should().BeTrue();
-        resultado.Error!.Code.Should().Be("DocumentoExigido.AplicabilidadeObrigatoria");
+        resultado.Error!.Code.Should().Be(DocumentoExigido.AplicabilidadeObrigatoria);
     }
     [Fact(DisplayName = "GERAL/CONDICIONAL válidos são aceitos")]
     public void Criar_ValoresValidos_Aceita()
     {
         Exigencia(Aplicabilidade.Geral).Value!.Chave.Valor.Should().Be("exigencia_teste");
-        Exigencia(Aplicabilidade.Condicional).IsSuccess.Should().BeTrue();
+        Exigencia(Aplicabilidade.Condicional, condicoes: [CondicaoQualquer()]).IsSuccess.Should().BeTrue();
     }
+    [Fact]
+    public void Criar_CondicionalSemCondicao_RecusaNoCampo()
+    {
+        Result<DocumentoExigido> resultado = Exigencia(Aplicabilidade.Condicional);
+
+        resultado.Errors.Select(e => (e.Field, e.Error.Code)).Should().Equal(("condicoes", DocumentoExigido.CondicionalSemCondicao));
+    }
+
     [Fact(DisplayName = "Consequência do descumprimento fora do vocabulário é recusada")]
     public void Criar_ConsequenciaInvalida_Recusa()
     {
@@ -90,24 +98,13 @@ public sealed class DocumentoExigidoTests
     public void Criar_ConsequenciaValida_Aceita(string consequencia) =>
         Exigencia(consequenciaDoDescumprimento: consequencia).IsSuccess.Should().BeTrue();
 
-    [Fact(DisplayName = "CA-01: GERAL com condição viva é recusada")]
-    public void GarantirCoerenciaAplicabilidade_GeralComCondicaoViva_Recusa()
-    {
-        DocumentoExigido exigencia = Exigencia(Aplicabilidade.Geral).Value!;
-
-        DomainError? erro = exigencia.GarantirCoerenciaAplicabilidade(possuiCondicaoViva: true);
-
-        erro.Should().NotBeNull();
-        erro!.Code.Should().Be("DocumentoExigido.GeralComCondicao");
-    }
-
     [Fact(DisplayName = "Criar recusa GERAL com condição real (e não parâmetro sintético)")]
     public void Criar_GeralComCondicaoReal_Recusa()
     {
         Result<DocumentoExigido> resultado = Exigencia(Aplicabilidade.Geral, condicoes: [CondicaoQualquer()]);
 
         resultado.IsFailure.Should().BeTrue();
-        resultado.Error!.Code.Should().Be("DocumentoExigido.GeralComCondicao");
+        resultado.Error!.Code.Should().Be(DocumentoExigido.GeralComCondicao);
     }
 
     [Fact(DisplayName = "Criar aceita CONDICIONAL com condição real e a anexa à coleção")]
@@ -118,22 +115,6 @@ public sealed class DocumentoExigidoTests
 
         exigencia.Condicoes.Should().ContainSingle(c => c.Id == condicao.Id);
         condicao.DocumentoExigidoId.Should().Be(exigencia.Id);
-    }
-
-    [Fact(DisplayName = "CA-01: GERAL sem condição viva é coerente (contraprova)")]
-    public void GarantirCoerenciaAplicabilidade_GeralSemCondicaoViva_Aceita()
-    {
-        DocumentoExigido exigencia = Exigencia(Aplicabilidade.Geral).Value!;
-
-        exigencia.GarantirCoerenciaAplicabilidade(possuiCondicaoViva: false).Should().BeNull();
-    }
-
-    [Fact(DisplayName = "CA-01: CONDICIONAL com condição viva é coerente (contraprova)")]
-    public void GarantirCoerenciaAplicabilidade_CondicionalComCondicaoViva_Aceita()
-    {
-        DocumentoExigido exigencia = Exigencia(Aplicabilidade.Condicional).Value!;
-
-        exigencia.GarantirCoerenciaAplicabilidade(possuiCondicaoViva: true).Should().BeNull();
     }
 
     [Theory]
@@ -189,7 +170,7 @@ public sealed class DocumentoExigidoTests
         resultado.IsFailure.Should().BeTrue();
         resultado.Errors.Select(e => e.Error.Code).Should().BeEquivalentTo(
         [
-            "DocumentoExigido.AplicabilidadeObrigatoria",
+            DocumentoExigido.AplicabilidadeObrigatoria,
             "DocumentoExigido.ConsequenciaDoDescumprimentoInvalida",
             "DocumentoExigido.TamanhoMaximoBytesInvalido",
         ]);
@@ -232,7 +213,7 @@ public sealed class DocumentoExigidoTests
         List<FieldError> erros = DocumentoExigido.ValidarFormaBasica(
             Aplicabilidade.Geral, consequenciaDoDescumprimento: null, quantidadeCondicoes: 1, dadosComprovados: null, obrigatorio: true);
 
-        erros.Select(e => e.Error.Code).Should().BeEquivalentTo(["DocumentoExigido.GeralComCondicao"]);
+        erros.Select(e => e.Error.Code).Should().BeEquivalentTo([DocumentoExigido.GeralComCondicao]);
     }
 
     // ── Base legal 1:N ──

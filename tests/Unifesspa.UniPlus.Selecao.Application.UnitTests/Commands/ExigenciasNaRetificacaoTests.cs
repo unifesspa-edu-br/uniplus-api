@@ -8,12 +8,42 @@ using NSubstitute;
 
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
+using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Errors;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Retificacao;
 using Unifesspa.UniPlus.Testes.Compartilhado;
 
 public sealed class ExigenciasNaRetificacaoTests
 {
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Retificar_AplicabilidadeDeExigenciaMantidaParaCondicional_RecusaSemGravar(bool comCondicao)
+    {
+        CenarioDasExigenciasNaRetificacao cenario = CenarioDasExigenciasNaRetificacao.Criar();
+        DocumentoExigido original = cenario.Processo.DocumentosExigidos.Single();
+        JsonObject enviado = Copia(cenario);
+        Exigencias(enviado)[0]!["aplicabilidade"] = "CONDICIONAL";
+        if (comCondicao)
+            Exigencias(enviado)[0]!["condicoes"] = JsonNode.Parse("""[[{"codigoDoDado":"DESEJA_NOME_SOCIAL","operador":"IGUAL","valor":true}]]""");
+        Result resultado = await cenario.RetificarAsync(enviado);
+        resultado.Errors.Should().Contain(e => e.Field == "/documentosExigidos/exigencias/0/aplicabilidade" && e.Error.Code == RetificacaoErrorCodes.AlteracaoAindaNaoAceita);
+        cenario.Processo.DocumentosExigidos.Should().ContainSingle().Which.Should().BeSameAs(original);
+        original.Aplicabilidade.Should().Be(Aplicabilidade.Geral);
+        original.Condicoes.Should().BeEmpty();
+        await cenario.Servicos.UnitOfWork.DidNotReceiveWithAnyArgs().SalvarAlteracoesAsync(default);
+    }
+
+    [Fact]
+    public async Task Retificar_ExigenciaMantidaSemAlteracao_Aceita()
+    {
+        CenarioDasExigenciasNaRetificacao cenario = CenarioDasExigenciasNaRetificacao.Criar();
+        DocumentoExigido original = cenario.Processo.DocumentosExigidos.Single();
+        Result resultado = await cenario.RetificarAsync(Copia(cenario));
+        resultado.IsSuccess.Should().BeTrue(Erros(resultado));
+        cenario.Processo.DocumentosExigidos.Should().ContainSingle().Which.Should().BeSameAs(original);
+    }
+
     [Fact]
     public async Task Retificar_IncluirExigenciaComDadoNaoColetado_RecusaNoDocumento()
     {

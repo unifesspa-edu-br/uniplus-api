@@ -195,6 +195,17 @@ public sealed class DefinirDocumentosExigidosValidacaoDoDocumentoCommandHandlerT
         ]);
     }
 
+    [Fact]
+    public async Task Handle_CondicionalSemCondicao_RecusaUmaVezNoCampo()
+    {
+        CenarioDaExigencia cenario = ProcessoComUmaFase();
+
+        Result resultado = await cenario.DefinirAsync(cenario.ItemGeral().ComAplicabilidade("CONDICIONAL"));
+
+        resultado.Errors.Select(e => (e.Field, e.Error.Code)).Should().Equal(
+            ("regrasDeComprovacao[0].documento.aplicabilidade.condicoes", DocumentoExigido.CondicionalSemCondicao));
+    }
+
     [Fact(DisplayName = "A exigência geral com condição é recusada no campo aplicabilidade.condicoes")]
     public async Task Handle_GeralComCondicao_RecusaNoCampoDasCondicoes()
     {

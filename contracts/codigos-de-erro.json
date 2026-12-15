@@ -5877,6 +5877,11 @@
       "titulo": "A aplicabilidade da exigência documental é obrigatória"
     },
     {
+      "codigo": "uniplus.selecao.documento_exigido.condicional_sem_condicao",
+      "status": 422,
+      "titulo": "A exigência condicional precisa de ao menos uma condição de aplicação"
+    },
+    {
       "codigo": "uniplus.selecao.documento_exigido.condicional_vazia_determina_resultado",
       "status": 422,
       "titulo": "Exigência CONDICIONAL sem condição ativa que determina resultado nunca seria cobrada de ninguém"

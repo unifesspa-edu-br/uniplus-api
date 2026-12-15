@@ -51,14 +51,14 @@ internal static class ProcessoParaCongelarPorAssunto
 
     internal static void ExigirDocumento(ProcessoSeletivo processo, Aplicabilidade aplicabilidade, string? consequencia)
     {
-        DocumentoExigido exigencia = new DocumentoExigidoBuilder()
+        DocumentoExigidoBuilder construtor = new DocumentoExigidoBuilder()
             .ComTipo(new CopiaDoTipoDeDocumento(Guid.CreateVersion7(), "IDENTIDADE", "Documento de identidade", "PESSOAL", ProtecaoDoDocumentoDeTeste.Pessoal))
             .ComMomento(new MomentoDaExigencia(processo.CronogramaFases[0].Id, null, FormularioDeTeste.CodigoDoPapel(PapelDoFormularioDeTeste.Inscricao)))
             .ComAplicabilidade(new AplicabilidadeDaExigencia(aplicabilidade, []))
             .ComIndeferimento(new IndeferimentoDoDocumento(true, consequencia, [DocumentoExigidoBaseLegal.Criar("Lei 12.711/2012, art. 3º", TipoAbrangencia.InternaEdital, StatusBaseLegal.Resolvido, null).Value!]))
             .ComRequisitos(new RequisitosDoDocumento(FormatosPermitidos.Criar(true, null).Value!, null, new PrazoDeEmissaoBuilder().SemPrazo().Construir(), new ValidadeDoDocumentoBuilder().NaoExige().Construir()))
-            .ComDados(null)
-            .Criar().Value!;
+            .ComDados(null);
+        DocumentoExigido exigencia = aplicabilidade == Aplicabilidade.Condicional ? construtor.Reidratar() : construtor.Criar().Value!;
 
         Gravar(processo.DefinirDocumentosExigidos([RegraDeComprovacao.CriarRegraDeDocumento(exigencia, 0).Value!]));
     }

@@ -3,6 +3,7 @@ namespace Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.LeituraD
 using AwesomeAssertions;
 
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
+using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.LeituraDoDocumento;
 
 using Xunit;
@@ -13,6 +14,17 @@ using static Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.Leitu
 
 public sealed class IdentidadeDasExigenciasPublicadasTests
 {
+    [Fact]
+    public void Ler_ExigenciaRetiradaReenviadaCondicionalSemCondicao_RecusaNoCampo()
+    {
+        DocumentoExigido publicada = Ler(Exigencia(0, "identidade")).Exigencias.DocumentosExigidos.Single();
+        ExigenciaNoDocumento reenviada = Exigencia(0, "identidade") with { Aplicabilidade = Aplicabilidade.Condicional };
+        ExigenciasLidas lidas = LerComPublicada(reenviada, publicada);
+
+        Causas(lidas).Should().Equal(("/documentosExigidos/exigencias/0/condicoes", DocumentoExigido.CondicionalSemCondicao));
+        lidas.Exigencias.DocumentosExigidos.Should().BeEmpty();
+    }
+
     [Theory]
     [InlineData("identidade", true)]
     [InlineData("outra", false)]
