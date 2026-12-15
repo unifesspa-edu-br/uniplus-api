@@ -2,6 +2,7 @@ namespace Unifesspa.UniPlus.Discentes.API;
 
 using System.Diagnostics.CodeAnalysis;
 
+using Unifesspa.UniPlus.Discentes.Infrastructure.Sigaa;
 using Unifesspa.UniPlus.Discentes.Infrastructure.Sincronizacao;
 
 using Wolverine;
@@ -11,9 +12,10 @@ using Wolverine;
 /// em vez de construídas pelo código gerado (ADR-0098).
 /// </summary>
 /// <remarks>
-/// O registro de execuções é resolvido por fábrica, opaca ao gerador, porque abre escopo
-/// próprio para cada marco que grava. Sem esta declaração a montagem do pipeline falha na
-/// subida — que é onde se quer descobrir isso.
+/// O cliente SIGAA depende da interface Refit interna <c>ISigaaVinculoDiscenteApi</c>,
+/// cujo cliente tipado é registrado por fábrica; tornar a implementação pública não resolve.
+/// O gravador de vínculos e o registro de execuções têm implementações internas que o teste
+/// da sincronização troca por instância única (ADR-0098, item 3 da ordem de preferência).
 /// </remarks>
 [SuppressMessage(
     "Design",
@@ -26,5 +28,7 @@ public static class DiscentesCodegenRegistration
         ArgumentNullException.ThrowIfNull(opts);
 
         opts.CodeGeneration.AlwaysUseServiceLocationFor<IRegistroDeExecucoes>();
+        opts.CodeGeneration.AlwaysUseServiceLocationFor<ISigaaVinculoDiscenteClient>();
+        opts.CodeGeneration.AlwaysUseServiceLocationFor<IGravadorDeVinculos>();
     }
 }
