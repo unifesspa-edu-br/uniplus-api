@@ -26,6 +26,7 @@ internal static class SituacaoParaAnaliseDeTeste
         }
 
         (HttpClient client, Guid processo, _) = await RetificacaoDeProcessoPublicadoDeTeste.PublicadoAsync(fixture, nameof(SituacaoParaAnaliseDeTeste));
+        await RetificacaoDeProcessoPublicadoDeTeste.AguardarAPublicacaoAssentadaAsync(fixture, processo);
         await using AsyncServiceScope escopo = fixture.Factory.Services.CreateAsyncScope();
         UniPlusDbContext db = escopo.ServiceProvider.GetRequiredService<UniPlusDbContext>();
         await db.Database.ExecuteSqlAsync($"UPDATE selecao.processos_seletivos SET situacao = {situacao} WHERE id = {processo}");
