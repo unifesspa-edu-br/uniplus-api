@@ -1,25 +1,29 @@
 namespace Unifesspa.UniPlus.Infrastructure.Core.Email;
 
-using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
+using Unifesspa.UniPlus.Infrastructure.Core.Hosting;
+
 internal sealed partial class LimpezaDosPedidosDeEmail(
     IRepositorioDosPedidosDeEmail repositorio, IOptions<EmailEntregaOptions> options,
-    TimeProvider relogio, MetricasDaFilaDeEmail metricas, ILogger<LimpezaDosPedidosDeEmail> logger) : BackgroundService
+    TimeProvider relogio, MetricasDaFilaDeEmail metricas, ILogger<LimpezaDosPedidosDeEmail> logger,
+    IServiceScopeFactory scopeFactory) : PeriodicJobHostedService(scopeFactory, relogio, logger)
 {
-    protected override async Task ExecuteAsync(CancellationToken stoppingToken)
-    {
-        using PeriodicTimer timer = new(options.Value.IntervaloDaLimpeza, relogio);
-        while (await timer.WaitForNextTickAsync(stoppingToken).ConfigureAwait(false))
-        {
-            await ExecutarAsync(stoppingToken).ConfigureAwait(false);
-        }
-    }
+    private readonly TimeProvider _relogio = relogio;
+    private readonly ILogger<LimpezaDosPedidosDeEmail> _logger = logger;
+
+    protected override string JobName => "limpeza dos pedidos de e-mail";
+
+    protected override TimeSpan Interval => options.Value.IntervaloDaLimpeza;
+
+    protected override Task RunOnceAsync(IServiceProvider services, CancellationToken cancellationToken) =>
+        ExecutarAsync(cancellationToken);
 
     internal async Task ExecutarAsync(CancellationToken ct)
     {
-        DateTimeOffset agora = relogio.GetUtcNow();
+        DateTimeOffset agora = _relogio.GetUtcNow();
         EmailEntregaOptions prazos = options.Value;
         await ExecutarRegraAsync("reservas_vencidas", () => repositorio.MarcarReservasVencidasComoIncertoAsync(agora, ct), ct).ConfigureAwait(false);
         await ExecutarRegraAsync("pendentes", () => repositorio.ExpirarPendentesAsync(agora - prazos.PrazoMaximoPendente, agora, ct), ct).ConfigureAwait(false);
@@ -34,10 +38,10 @@ internal sealed partial class LimpezaDosPedidosDeEmail(
         {
             int quantidade = await executar().ConfigureAwait(false);
             metricas.RegistrarLimpeza(regra, quantidade);
-            LogLimpeza(logger, regra, quantidade);
+            LogLimpeza(_logger, regra, quantidade);
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
-        catch (Exception ex) { LogErro(logger, ex.GetType().Name); }
+        catch (Exception ex) { LogErro(_logger, ex.GetType().Name); }
     }
 
     [LoggerMessage(Level = LogLevel.Information, Message = "Limpeza de pedidos de e-mail: regra {Regra}, quantidade {Quantidade}")]
