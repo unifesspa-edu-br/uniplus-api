@@ -24,6 +24,7 @@ public sealed class RepositorioDosAssinantesComCifraRealTests : IAsyncLifetime
 
     public RepositorioDosAssinantesComCifraRealTests(BancoDeAssinantesComCifraReal fixture)
     {
+        ArgumentNullException.ThrowIfNull(fixture);
         _fixture = fixture;
         _banco = new BancoDeAssinantes(fixture);
     }
