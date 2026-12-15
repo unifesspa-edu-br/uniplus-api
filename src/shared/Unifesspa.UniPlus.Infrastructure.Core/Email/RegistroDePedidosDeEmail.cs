@@ -4,12 +4,13 @@ using System.Data.Common;
 
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;
+using Microsoft.Extensions.Logging;
 
 using Unifesspa.UniPlus.Application.Abstractions.Email;
 using Unifesspa.UniPlus.Infrastructure.Core.Cryptography;
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
 
-public sealed class RegistroDePedidosDeEmail(UniPlusDbContext contexto, IUniPlusEncryptionService cifra, TimeProvider relogio) : IRegistroDePedidosDeEmail
+public sealed class RegistroDePedidosDeEmail(UniPlusDbContext contexto, IUniPlusEncryptionService cifra, TimeProvider relogio, ILogger<RegistroDePedidosDeEmail>? logger = null) : IRegistroDePedidosDeEmail
 {
     private const string Comando = """
         INSERT INTO plataforma.pedidos_de_email (id, finalidade, situacao, criado_em, atualizado_em, tentativas, conteudo_cifrado)
@@ -25,7 +26,7 @@ public sealed class RegistroDePedidosDeEmail(UniPlusDbContext contexto, IUniPlus
         List<PedidoDeEmail> pedidos = [];
         foreach (EnviarEmail email in emails)
         {
-            pedidos.Add(await PedidoDeEmail.CriarAsync(email, cifra, relogio.GetUtcNow(), ct).ConfigureAwait(false));
+            pedidos.Add(await PedidoDeEmail.CriarAsync(email, cifra, relogio.GetUtcNow(), logger, ct).ConfigureAwait(false));
         }
 
         return await GravarAsync(pedidos, transacao, ct).ConfigureAwait(false);

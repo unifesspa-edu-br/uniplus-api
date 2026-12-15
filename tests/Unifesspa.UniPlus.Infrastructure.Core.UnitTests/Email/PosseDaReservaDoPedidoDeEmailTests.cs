@@ -27,16 +27,21 @@ public sealed class PosseDaReservaDoPedidoDeEmailTests : IDisposable
     public void Dispose() => _metricas.Dispose();
 
     [Fact]
-    public async Task Handle_PossePerdidaAntesDoInicio_NaoEnvia()
+    public async Task Handle_PossePerdidaAntesDoInicio_ReagendaENaoEnvia()
     {
         Preparar();
         bool enviou = false;
         _transporte.EnviarAsync(Arg.Any<EnviarEmail>(), Arg.Any<Func<Task>>(), Arg.Any<Func<Task>>(), Arg.Any<CancellationToken>())
             .Returns(async chamada => { await chamada.ArgAt<Func<Task>>(1)(); enviou = true; });
-        await EntregarAsync();
+        DateTimeOffset antes = DateTimeOffset.UtcNow;
+        IReadOnlyList<DeliveryMessage<EntregarEmail>> saida = await EntregarAsync();
+        saida.Should().ContainSingle();
+        saida[0].Message.Should().Be(new EntregarEmail(_email.MensagemId, _email.Finalidade));
+        saida[0].Options.ScheduledTime.Should().BeOnOrAfter(antes.AddSeconds(5));
+        saida[0].Options.ScheduledTime.Should().BeOnOrBefore(DateTimeOffset.UtcNow.AddSeconds(5));
         enviou.Should().BeFalse();
-        await _repositorio.DidNotReceiveWithAnyArgs().RegistrarAceiteAsync(default, default, default);
-        await _repositorio.DidNotReceiveWithAnyArgs().LiberarReservaAsync(default, default, default);
+        await _repositorio.DidNotReceiveWithAnyArgs().RegistrarAceiteAsync(default, default!, default, default);
+        await _repositorio.DidNotReceiveWithAnyArgs().LiberarReservaAsync(default, default!, default, default);
     }
 
     [Fact]
@@ -44,17 +49,23 @@ public sealed class PosseDaReservaDoPedidoDeEmailTests : IDisposable
     {
         Preparar();
         _logger.IsEnabled(LogLevel.Warning).Returns(true);
-        _repositorio.RegistrarInicioDoEnvioAsync(_email.MensagemId, 1, default).Returns(true);
+        _repositorio.RegistrarInicioDoEnvioAsync(_email.MensagemId, _email.Finalidade, 1, Arg.Any<TimeSpan>(), default).Returns(true);
         _transporte.EnviarAsync(Arg.Any<EnviarEmail>(), Arg.Any<Func<Task>>(), Arg.Any<Func<Task>>(), Arg.Any<CancellationToken>())
             .Returns(async chamada => { await chamada.ArgAt<Func<Task>>(1)(); await chamada.ArgAt<Func<Task>>(2)(); });
-        await EntregarAsync();
-        await _repositorio.Received(1).RegistrarAceiteAsync(_email.MensagemId, 1, CancellationToken.None);
-        await _repositorio.DidNotReceiveWithAnyArgs().MarcarIncertoAsync(default, default, default);
+        IReadOnlyList<DeliveryMessage<EntregarEmail>> saida = await EntregarAsync();
+        saida.Should().BeEmpty();
+        await _repositorio.Received(1).RegistrarAceiteAsync(_email.MensagemId, _email.Finalidade, 1, CancellationToken.None);
+        await _repositorio.DidNotReceiveWithAnyArgs().MarcarIncertoAsync(default, default!, default, default);
+        await _repositorio.DidNotReceiveWithAnyArgs().LiberarReservaAsync(default, default!, default, default);
+        await _repositorio.DidNotReceiveWithAnyArgs().MarcarFalhoAsync(default, default!, default, default);
+        VerificarLogDePossePerdida();
+    }
+
+    private void VerificarLogDePossePerdida() =>
         _logger.Received().Log(LogLevel.Warning, Arg.Any<EventId>(), Arg.Is<object>(x =>
             x.ToString()!.Contains("posse perdida", StringComparison.Ordinal) &&
             x.ToString()!.Contains(_email.MensagemId.ToString(), StringComparison.Ordinal) &&
             x.ToString()!.Contains(_email.Finalidade, StringComparison.Ordinal)), null, Arg.Any<Func<object, Exception?, string>>());
-    }
 
     [Fact]
     public async Task Handle_FalhaDaExecucaoAtrasada_NaoLiberaReservaNova()
@@ -63,8 +74,8 @@ public sealed class PosseDaReservaDoPedidoDeEmailTests : IDisposable
         _transporte.EnviarAsync(Arg.Any<EnviarEmail>(), Arg.Any<Func<Task>>(), Arg.Any<Func<Task>>(), Arg.Any<CancellationToken>())
             .Returns<Task>(_ => throw new TimeoutException());
         await EntregarAsync();
-        await _repositorio.Received(1).LiberarReservaAsync(_email.MensagemId, 1, default);
-        await _repositorio.DidNotReceive().LiberarReservaAsync(_email.MensagemId, 2, default);
+        await _repositorio.Received(1).LiberarReservaAsync(_email.MensagemId, _email.Finalidade, 1, default);
+        await _repositorio.DidNotReceive().LiberarReservaAsync(_email.MensagemId, _email.Finalidade, 2, default);
     }
 
     private void Preparar()
@@ -72,8 +83,8 @@ public sealed class PosseDaReservaDoPedidoDeEmailTests : IDisposable
         byte[] json = JsonSerializer.SerializeToUtf8Bytes(_email);
         _repositorio.LerMetadadosAsync(_email.MensagemId, default).Returns(new MetadadosDoPedidoDeEmail(
             SituacaoDoPedidoDeEmail.Pendente, _email.Finalidade, 0, null, DateTimeOffset.UtcNow));
-        _repositorio.ReservarAsync(_email.MensagemId, Arg.Any<TimeSpan>(), default).Returns((int?)1);
-        _repositorio.LerConteudoAsync(_email.MensagemId, Arg.Any<CancellationToken>()).Returns(json);
+        _repositorio.ReservarAsync(_email.MensagemId, _email.Finalidade, Arg.Any<TimeSpan>(), default).Returns((int?)1);
+        _repositorio.LerConteudoAsync(_email.MensagemId, _email.Finalidade, 1, Arg.Any<CancellationToken>()).Returns(json);
         _cifra.DecryptAsync(Arg.Any<string>(), Arg.Any<byte[]>(), Arg.Any<CancellationToken>()).Returns(json);
     }
 

@@ -61,7 +61,7 @@ public sealed class PedidoDeEmailTests
         cifra.EncryptAsync(Arg.Any<string>(), Arg.Any<byte[]>(), Arg.Any<CancellationToken>())
             .Returns<Task<byte[]>>(_ => throw new InvalidOperationException());
         Func<Task> criar = async () => await PedidoDeEmail.CriarAsync(Mensagem(), cifra, DateTimeOffset.UtcNow, default);
-        await criar.Should().ThrowAsync<InvalidOperationException>();
+        await criar.Should().ThrowAsync<FalhaNaCifraDoPedidoDeEmailException>();
     }
 
     private static EnviarEmail Mensagem() => new(Guid.NewGuid(), "helena@example.org", "Aviso", "Helena Bianca Sueli Rezende", "<p>Olá</p>", "perfil.perfil_suspenso");

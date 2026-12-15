@@ -18,8 +18,7 @@ internal static class ClassificacaoDaFalhaDeEnvio
         ArgumentNullException.ThrowIfNull(falha);
         if (falha is SmtpCommandException resposta)
         {
-            return resposta.StatusCode >= (SmtpStatusCode)500
-                ? ResultadoDaFalhaDeEnvio.Permanente : ResultadoDaFalhaDeEnvio.Transitoria;
+            return ClassificarResposta((int)resposta.StatusCode);
         }
 
         if (iniciouEnvio)
@@ -29,4 +28,10 @@ internal static class ClassificacaoDaFalhaDeEnvio
 
         return falha is ParseException ? ResultadoDaFalhaDeEnvio.Permanente : ResultadoDaFalhaDeEnvio.Transitoria;
     }
+    private static ResultadoDaFalhaDeEnvio ClassificarResposta(int status) => status switch
+    {
+        >= 400 and <= 499 => ResultadoDaFalhaDeEnvio.Transitoria,
+        >= 500 and <= 599 => ResultadoDaFalhaDeEnvio.Permanente,
+        _ => ResultadoDaFalhaDeEnvio.AceiteIncerto,
+    };
 }

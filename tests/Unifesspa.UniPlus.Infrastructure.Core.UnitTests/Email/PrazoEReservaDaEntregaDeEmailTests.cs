@@ -49,7 +49,7 @@ public sealed class PrazoEReservaDaEntregaDeEmailTests : IDisposable
         ConfigurarMetadados(SituacaoDoPedidoDeEmail.Aceito, Agora);
         IReadOnlyList<DeliveryMessage<EntregarEmail>> saida = await Entrega().Handle(agendadas[0].Message, new Envelope(), default);
         saida.Count.Should().Be(0);
-        await _repositorio.Received(1).ReservarAsync(_mensagem.Referencia, _opcoes.PrazoMaximoPendente, default);
+        await _repositorio.Received(1).ReservarAsync(_mensagem.Referencia, _mensagem.Finalidade, _opcoes.PrazoMaximoPendente, default);
         await _transporte.DidNotReceiveWithAnyArgs().EnviarAsync(default!, default!, default!, default);
     }
 
@@ -61,13 +61,13 @@ public sealed class PrazoEReservaDaEntregaDeEmailTests : IDisposable
         ConfigurarMetadados(SituacaoDoPedidoDeEmail.Pendente, Agora);
         ConfigurarEnvio();
         int reserva = EntregaDeEmail.TentativasMaximasDaEntrega;
-        _repositorio.ReservarAsync(_mensagem.Referencia, _opcoes.PrazoMaximoPendente, default).Returns((int?)reserva);
-        _repositorio.LiberarReservaAsync(_mensagem.Referencia, reserva, default).Returns(true);
+        _repositorio.ReservarAsync(_mensagem.Referencia, _mensagem.Finalidade, _opcoes.PrazoMaximoPendente, default).Returns((int?)reserva);
+        _repositorio.LiberarReservaAsync(_mensagem.Referencia, _mensagem.Finalidade, reserva, default).Returns(true);
         _cifra.DecryptAsync(Arg.Any<string>(), Arg.Any<byte[]>(), Arg.Any<CancellationToken>()).Returns<Task<byte[]>>(_ => throw new InvalidOperationException());
         Func<Task> acao = () => Entrega().Handle(agendadas[0].Message, new Envelope { Attempts = 1 }, default);
         await acao.Should().ThrowAsync<FalhaNoEnvioDeEmailException>();
-        await _repositorio.Received(1).LiberarReservaAsync(_mensagem.Referencia, reserva, default);
-        await _repositorio.DidNotReceiveWithAnyArgs().MarcarFalhoAsync(default, default, default);
+        await _repositorio.Received(1).LiberarReservaAsync(_mensagem.Referencia, _mensagem.Finalidade, reserva, default);
+        await _repositorio.DidNotReceiveWithAnyArgs().MarcarFalhoAsync(default, default!, default, default);
     }
 
     [Fact]
@@ -91,8 +91,49 @@ public sealed class PrazoEReservaDaEntregaDeEmailTests : IDisposable
         ConfigurarEnvio();
         IReadOnlyList<DeliveryMessage<EntregarEmail>> saida = await EntregarAsync();
         saida.Count.Should().Be(0);
-        await _repositorio.Received(1).ReservarAsync(_mensagem.Referencia, _opcoes.PrazoMaximoPendente, default);
+        await _repositorio.Received(1).ReservarAsync(_mensagem.Referencia, _mensagem.Finalidade, _opcoes.PrazoMaximoPendente, default);
         await _transporte.Received(1).EnviarAsync(Arg.Any<EnviarEmail>(), Arg.Any<Func<Task>>(), Arg.Any<Func<Task>>(), default);
+    }
+
+    [Fact]
+    public async Task Handle_InicioRecusadoPorPrazo_MarcaFalhoSemEnviar()
+    {
+        ConfigurarMetadados(SituacaoDoPedidoDeEmail.Pendente, Agora);
+        ConfigurarEnvio();
+        _repositorio.RegistrarInicioDoEnvioAsync(_mensagem.Referencia, _mensagem.Finalidade, 1, _opcoes.PrazoMaximoPendente, default).Returns(false);
+        _repositorio.MarcarFalhoSeVencidoAsync(_mensagem.Referencia, Agora - _opcoes.PrazoMaximoPendente, default).Returns(true);
+        bool enviou = false;
+        _transporte.EnviarAsync(Arg.Any<EnviarEmail>(), Arg.Any<Func<Task>>(), Arg.Any<Func<Task>>(), default)
+            .Returns(async chamada => { await chamada.ArgAt<Func<Task>>(1)(); enviou = true; });
+        IReadOnlyList<DeliveryMessage<EntregarEmail>> saida = await EntregarAsync();
+        saida.Should().BeEmpty();
+        enviou.Should().BeFalse();
+        await _repositorio.Received(1).MarcarFalhoSeVencidoAsync(_mensagem.Referencia, Agora - _opcoes.PrazoMaximoPendente, default);
+    }
+
+    [Fact]
+    public async Task Handle_CancelamentoAntesDoInicio_LiberaReservaEReagenda()
+    {
+        ConfigurarMetadados(SituacaoDoPedidoDeEmail.Pendente, Agora);
+        ConfigurarEnvio();
+        using CancellationTokenSource parada = new();
+        ConfigurarReservaComCancelamento(parada.Token);
+        _repositorio.LiberarReservaAsync(_mensagem.Referencia, _mensagem.Finalidade, 1, CancellationToken.None).Returns(true);
+        _transporte.EnviarAsync(Arg.Any<EnviarEmail>(), Arg.Any<Func<Task>>(), Arg.Any<Func<Task>>(), Arg.Any<CancellationToken>())
+            .Returns<Task>(_ => { parada.Cancel(); throw new OperationCanceledException(parada.Token); });
+        IReadOnlyList<DeliveryMessage<EntregarEmail>> saida = await Entrega().Handle(_mensagem, new Envelope { Attempts = EntregaDeEmail.TentativasMaximasDaEntrega }, parada.Token);
+        saida.Should().ContainSingle();
+        saida[0].Message.Should().Be(_mensagem);
+        saida[0].Options.ScheduledTime.Should().Be(Agora.AddSeconds(5));
+        await _repositorio.Received(1).LiberarReservaAsync(_mensagem.Referencia, _mensagem.Finalidade, 1, CancellationToken.None);
+    }
+
+    private void ConfigurarReservaComCancelamento(CancellationToken ct)
+    {
+        _repositorio.LerMetadadosAsync(_mensagem.Referencia, ct).Returns(new MetadadosDoPedidoDeEmail(SituacaoDoPedidoDeEmail.Pendente, _mensagem.Finalidade, 0, null, Agora));
+        _repositorio.ReservarAsync(_mensagem.Referencia, _mensagem.Finalidade, _opcoes.PrazoMaximoPendente, ct).Returns((int?)1);
+        _repositorio.LerConteudoAsync(_mensagem.Referencia, _mensagem.Finalidade, 1, Arg.Any<CancellationToken>()).Returns(JsonSerializer.SerializeToUtf8Bytes(
+            new EnviarEmail(_mensagem.Referencia, "helena@example.org", "Aviso", "Texto", "<p>Texto</p>", _mensagem.Finalidade)));
     }
 
     private void ConfigurarMetadados(SituacaoDoPedidoDeEmail situacao, DateTimeOffset criado, DateTimeOffset? reservadoAte = null) =>
@@ -102,11 +143,11 @@ public sealed class PrazoEReservaDaEntregaDeEmailTests : IDisposable
     {
         EnviarEmail email = new(_mensagem.Referencia, "helena@example.org", "Aviso", "Texto", "<p>Texto</p>", _mensagem.Finalidade);
         byte[] json = JsonSerializer.SerializeToUtf8Bytes(email);
-        _repositorio.ReservarAsync(_mensagem.Referencia, _opcoes.PrazoMaximoPendente, default).Returns((int?)1);
-        _repositorio.LerConteudoAsync(_mensagem.Referencia, default).Returns(json);
+        _repositorio.ReservarAsync(_mensagem.Referencia, _mensagem.Finalidade, _opcoes.PrazoMaximoPendente, default).Returns((int?)1);
+        _repositorio.LerConteudoAsync(_mensagem.Referencia, _mensagem.Finalidade, 1, default).Returns(json);
         _cifra.DecryptAsync(Arg.Any<string>(), Arg.Any<byte[]>(), Arg.Any<CancellationToken>()).Returns(json);
-        _repositorio.RegistrarInicioDoEnvioAsync(_mensagem.Referencia, 1, default).Returns(true);
-        _repositorio.RegistrarAceiteAsync(_mensagem.Referencia, 1, default).Returns(true);
+        _repositorio.RegistrarInicioDoEnvioAsync(_mensagem.Referencia, _mensagem.Finalidade, 1, _opcoes.PrazoMaximoPendente, default).Returns(true);
+        _repositorio.RegistrarAceiteAsync(_mensagem.Referencia, _mensagem.Finalidade, 1, default).Returns(true);
         _transporte.EnviarAsync(Arg.Any<EnviarEmail>(), Arg.Any<Func<Task>>(), Arg.Any<Func<Task>>(), default)
             .Returns(async chamada => { await chamada.ArgAt<Func<Task>>(1)(); await chamada.ArgAt<Func<Task>>(2)(); });
     }
