@@ -52,13 +52,15 @@ public sealed class ListaDeConferenciaPersistenceTests(ConfiguracaoDbFixture fix
     public async Task Gravar_FalhaNaTransacao_NaoPersisteListaParcial()
     {
         ListaDeConferencia lista = Nova();
-        await using UniPlusDbContext contexto = fixture.CreateDbContext("admin-a");
+        FalhaNaInsercaoDasCondicoes falha = new();
+        await using UniPlusDbContext contexto = falha.CriarContexto(fixture);
         ListaDeConferenciaRepository repositorio = new(contexto);
         await repositorio.AdicionarAsync(lista, CancellationToken.None);
-        ItemDaListaDeConferencia item = lista.Itens.First(i => i.Condicoes.Count > 0);
-        contexto.Entry(item.Condicoes.Single()).Property("ValorBooleano").CurrentValue = true;
         Func<Task> gravar = async () => await contexto.SalvarAlteracoesAsync(CancellationToken.None);
-        await gravar.Should().ThrowAsync<DbUpdateException>();
+        (await gravar.Should().ThrowAsync<DbUpdateException>()).Which.InnerException.Should()
+            .BeOfType<InvalidOperationException>().Which.Message.Should().Be(FalhaNaInsercaoDasCondicoes.Mensagem);
+        falha.ListaInserida.Should().BeTrue();
+        falha.ItemInserido.Should().BeTrue();
         await using UniPlusDbContext leitura = fixture.CreateDbContext(null);
         (await leitura.ListasDeConferencia.AnyAsync(l => l.Id == lista.Id)).Should().BeFalse();
         int quantidade = await leitura.Database.SqlQuery<int>($"SELECT count(*)::int AS \"Value\" FROM configuracao.itens_da_lista_de_conferencia WHERE lista_id = {lista.Id}").SingleAsync();
