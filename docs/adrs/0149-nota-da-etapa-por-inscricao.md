@@ -124,3 +124,21 @@ O envio ao INEP é feito em partes de até 1000 CPFs, e cada parte volta em um a
 - **Nenhum dado pessoal no registro do sistema.** A resposta da importação e o registro do sistema informam só quantas pessoas o arquivo atualizou, sem CPF, nome nem nota.
 
 A forma de provar de qual parte do envio veio cada arquivo, já que o leiaute v1 não traz essa informação (ADR-0148), é decidida à parte e não faz parte desta emenda.
+
+## Emenda 3 (2026-12-15) — repetição do arquivo sem a versão do edital, recebimento por parte e envio superado
+
+A Emenda 2 permanece, com três ajustes decididos pelo líder técnico em 14/12/2026:
+
+- **A repetição é identificada pelo conteúdo, não pela versão do edital.** Importar de novo um arquivo já importado, no mesmo processo, etapa e edição, não cria efeito novo e não altera nenhuma nota, qualquer que seja a versão divulgada do edital, inclusive depois de uma retificação. Isso substitui o trecho da Emenda 2 que incluía a versão divulgada na identificação da repetição. Na sequência A, B, A, continua valendo o B para quem o B atualizou. Arquivo de conteúdo diferente segue como importação nova. A versão do edital sob a qual o arquivo foi aceito continua registrada na importação e não muda.
+- **O recebimento de cada parte é um registro próprio, separado da nota.** Cada envio guarda as inscrições de cada parte (até 1000), e cada importação declara o envio e a parte a que responde. O retorno sem vínculo comprovado com uma parte do envio é recusado antes do cruzamento, sem gravar nota nem recebimento. O recebimento nunca altera nota nem decisão e é a evidência de que a parte foi recebida. A Emenda 2, ao dizer que o arquivo repetido não conta como recebido de novo, trata da nota: o recebimento da parte é registro separado. O arquivo de conteúdo idêntico a um anterior, recebido como resposta de uma parte do envio atual, registra só o recebimento. A ausência de uma pessoa só é apurada quando todas as partes do último envio têm recebimento. O último envio é o de maior ordem de registro (ADR-0165).
+- **Retorno de envio superado.** O retorno novo de uma parte de um envio que já foi superado por outro mais novo é recusado, com erro nomeado e mensagem que pede o retorno do envio atual. Se o mesmo arquivo já estava registrado, o sistema devolve o mesmo resultado, sem efeito novo.
+
+Ainda não decidido, e a cargo da operação: a evidência verificável da consulta ao INEP que ligue o arquivo de retorno à parte enviada, e o que o INEP devolve quando ninguém da parte consta.
+
+## Emenda 4 (2026-12-15) — a edição de cada opção de curso é escolhida no cálculo, sem recálculo automático
+
+Quem declara várias edições do ENEM tem, em cada opção de curso, a nota da edição de maior nota ponderada entre as edições válidas. Decisão do líder técnico de 14/12/2026:
+
+- **A escolha acontece no cálculo da nota, com o edital vigente.** A edição escolhida não fica gravada na importação do arquivo. Em empate, valem, na ordem, os critérios de desempate de nota do edital vigente, a favor da pessoa candidata; persistindo o empate, vale a edição mais recente.
+- **Não há recálculo automático por retificação.** As notas só chegam depois do fim das inscrições, e a retificação dos pesos e dos critérios de desempate de nota só vale enquanto as inscrições estão abertas (UNI-REQ-0212). Depois disso, a mudança é recusada com erro nomeado, e não há novo prazo de recurso por ela.
+- **O arquivo do INEP de uma edição não muda.** A nota de cada pessoa continua vindo da última linha aceita para ela, por processo, etapa e edição (Emenda 2).
