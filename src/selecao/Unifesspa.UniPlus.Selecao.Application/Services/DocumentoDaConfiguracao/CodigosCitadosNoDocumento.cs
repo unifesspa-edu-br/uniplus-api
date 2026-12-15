@@ -100,7 +100,7 @@ internal static class CodigosCitadosNoDocumento
                 .SelectMany(static exigencia => CodigosCitadosNaColeta.DasCondicoes(exigencia.Condicoes))),
         };
 
-    internal static CodigosCitadosPorCadastro NasInclusoes(DeclaracoesDoDocumento declaracoes, ConfiguracaoDeclarada configuracao, bool mudamAsExigencias = true)
+    internal static CodigosCitadosPorCadastro NasInclusoes(DeclaracoesDoDocumento declaracoes, ConfiguracaoDeclarada configuracao, bool mudamAsExigencias = true, IReadOnlyList<MotivoNoDocumento>? publicados = null)
     {
         PartesNovasDaRetificacao novas = PartesNovasDaRetificacao.De(declaracoes, configuracao);
         DeclaracoesDoDocumento partes = new(new(null, null, null, null, null, null, null), novas.Fases) { Etapas = novas.Etapas };
@@ -108,7 +108,7 @@ internal static class CodigosCitadosNoDocumento
         citados = CitadosPelasBancasDasInclusoes(novas, citados);
         return (mudamAsExigencias ? Unir(citados, NasExigencias(declaracoes)) : citados) with
         {
-            Motivos = MotivosEm(declaracoes with { MotivosDeDecisao = novas.MotivosDe(declaracoes) }),
+            Motivos = MotivosEm(declaracoes with { MotivosDeDecisao = PartesNovasDaRetificacao.MotivosDe(declaracoes, publicados ?? []) }),
         };
     }
 

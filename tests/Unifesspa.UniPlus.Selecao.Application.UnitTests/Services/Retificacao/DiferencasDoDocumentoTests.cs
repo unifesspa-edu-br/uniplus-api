@@ -14,6 +14,16 @@ public sealed class DiferencasDoDocumentoTests
     private const string Fases = "/cronograma/fases";
 
     [Fact]
+    public void MotivoIncluido_IdentificaInclusaoDeMotivo()
+    {
+        JsonObject anterior = JsonNode.Parse("""{"motivosDeDecisao":[{"faseChave":"fase","tipoDeDecisaoCodigo":"TIPO","codigo":"ANTERIOR"}]}""")!.AsObject();
+        JsonObject enviado = JsonNode.Parse("""{"motivosDeDecisao":[{"faseChave":"fase","tipoDeDecisaoCodigo":"TIPO","codigo":"ANTERIOR"},{"faseChave":"fase","tipoDeDecisaoCodigo":"TIPO","codigo":"NOVO","justificativaDaInclusao":"Justificativa"}]}""")!.AsObject();
+        AlteracoesDoDocumento diferencas = DiferencasDoDocumento.Entre(anterior, enviado, new EsquemaDoDocumentoDaConfiguracao().Forma, PartesJaPublicadas.Nenhuma);
+        diferencas.IncluemMotivos.Should().BeTrue();
+        AlteracoesAceitasNaRetificacao.Conferir(diferencas).Should().BeEmpty();
+    }
+
+    [Fact]
     public void BaseLegalIncluidaEmExigenciaMantida_NaoIdentificaExigenciaIncluida()
     {
         JsonObject anterior = (JsonObject)JsonNode.Parse("""{"documentosExigidos":{"exigencias":[{"chave":"documento","basesLegais":[]}]}}""")!;

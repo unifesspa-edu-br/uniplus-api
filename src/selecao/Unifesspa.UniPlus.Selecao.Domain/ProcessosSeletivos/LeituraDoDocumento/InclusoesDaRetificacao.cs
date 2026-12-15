@@ -43,15 +43,15 @@ public sealed record InclusoesLidas(
 /// <summary>Lê somente as fases e etapas que o processo ainda não tem.</summary>
 public static class InclusoesDaRetificacao
 {
-    public static InclusoesLidas Ler(DeclaracoesDoDocumento declaracoes, CadastrosCitadosNoDocumento cadastros, ConfiguracaoDeclarada configuracao, int numeroDaVersaoQueNasce = 0)
+    public static InclusoesLidas Ler(DeclaracoesDoDocumento declaracoes, CadastrosCitadosNoDocumento cadastros, ConfiguracaoDeclarada configuracao, int numeroDaVersaoQueNasce = 0, IReadOnlyList<MotivoNoDocumento>? publicados = null)
     {
         ArgumentNullException.ThrowIfNull(declaracoes);
         ArgumentNullException.ThrowIfNull(cadastros);
         ArgumentNullException.ThrowIfNull(configuracao);
-        return LerPartes(declaracoes, cadastros, configuracao, numeroDaVersaoQueNasce);
+        return LerPartes(declaracoes, cadastros, configuracao, numeroDaVersaoQueNasce, publicados ?? []);
     }
 
-    private static InclusoesLidas LerPartes(DeclaracoesDoDocumento declaracoes, CadastrosCitadosNoDocumento cadastros, ConfiguracaoDeclarada configuracao, int numeroDaVersaoQueNasce)
+    private static InclusoesLidas LerPartes(DeclaracoesDoDocumento declaracoes, CadastrosCitadosNoDocumento cadastros, ConfiguracaoDeclarada configuracao, int numeroDaVersaoQueNasce, IReadOnlyList<MotivoNoDocumento> publicados)
     {
         IReadOnlyList<FaseCronograma> fases = configuracao.Cronograma.CronogramaFases;
         IReadOnlyList<EtapaProcesso> etapas = configuracao.Avaliacao.Etapas;
@@ -64,7 +64,7 @@ public static class InclusoesDaRetificacao
         IReadOnlyList<EtapaNoDocumento> novasEtapas = novas.Etapas;
         EtapasLidas etapasLidas = LeituraDasEtapas.Ler(novasEtapas, lidas, cadastros, etapas.Select(e => e.Ordem).DefaultIfEmpty(0).Max() + 1,
             Posicoes(origemAnterior, ListasDasEtapas.ListaDasEtapas, etapas.Count));
-        MotivosLidos motivos = LerMotivos(declaracoes with { MotivosDeDecisao = novas.MotivosDe(declaracoes) }, cadastros, lidas, etapasLidas, numeroDaVersaoQueNasce);
+        MotivosLidos motivos = LerMotivos(declaracoes with { MotivosDeDecisao = PartesNovasDaRetificacao.MotivosDe(declaracoes, publicados) }, cadastros, lidas, etapasLidas with { Etapas = [.. etapas, .. etapasLidas.Etapas] }, numeroDaVersaoQueNasce);
         return InclusoesLidas.Reunir(fases.Count, lidas, etapasLidas, motivos);
     }
 

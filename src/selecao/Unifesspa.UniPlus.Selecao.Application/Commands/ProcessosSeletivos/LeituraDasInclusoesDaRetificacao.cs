@@ -10,13 +10,13 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 public sealed class LeituraDasInclusoesDaRetificacao(LeituraDosCadastrosCitados cadastros)
 {
     internal async Task<Result<InclusoesDaRetificacaoLidas>> LerAsync(
-        DeclaracoesDoDocumento declaracoes, ConfiguracaoDeclarada configuracao, InstanteDoComando instante, CancellationToken cancellationToken, int numeroDaVersaoQueNasce = 0, bool mudamAsExigencias = true)
+        DeclaracoesDoDocumento declaracoes, ConfiguracaoDeclarada configuracao, InstanteDoComando instante, CancellationToken cancellationToken, int numeroDaVersaoQueNasce = 0, bool mudamAsExigencias = true, IReadOnlyList<MotivoNoDocumento>? publicados = null)
     {
         Result<CadastrosCitadosNoDocumento> lidos = await cadastros.LerAsync(
-            CodigosCitadosNoDocumento.NasInclusoes(declaracoes, configuracao, mudamAsExigencias), instante, cancellationToken).ConfigureAwait(false);
+            CodigosCitadosNoDocumento.NasInclusoes(declaracoes, configuracao, mudamAsExigencias, publicados), instante, cancellationToken).ConfigureAwait(false);
         return lidos.IsFailure
             ? Result<InclusoesDaRetificacaoLidas>.Failure(lidos.Error!)
-            : Result<InclusoesDaRetificacaoLidas>.Success(new(lidos.Value!, InclusoesDaRetificacao.Ler(declaracoes, lidos.Value!, configuracao, numeroDaVersaoQueNasce) with
+            : Result<InclusoesDaRetificacaoLidas>.Success(new(lidos.Value!, InclusoesDaRetificacao.Ler(declaracoes, lidos.Value!, configuracao, numeroDaVersaoQueNasce, publicados) with
             { BancasIncluidas = BancasIncluidasNaRetificacao.Ler(declaracoes, lidos.Value!, configuracao) }));
     }
 }

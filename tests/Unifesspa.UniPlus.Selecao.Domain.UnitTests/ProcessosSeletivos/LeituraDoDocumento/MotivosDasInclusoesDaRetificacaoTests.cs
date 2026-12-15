@@ -13,6 +13,26 @@ using static Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.Leitu
 public sealed class MotivosDasInclusoesDaRetificacaoTests
 {
     [Fact]
+    public void Ler_MotivoNovoEmFaseExistente_AdotaNaVersaoInformada()
+    {
+        ConfiguracaoDeclarada configuracao = Configuracao(Ler(Documento(Fase(0, "inscricao"))));
+        DeclaracoesDoDocumento documento = Documento(Fase(0, "inscricao")) with { MotivosDeDecisao = [NaFase(0)] };
+        InclusoesLidas lidas = InclusoesDaRetificacao.Ler(documento, CadastrosDaConfiguracaoLida(), configuracao, 2);
+        lidas.Motivos.Should().ContainSingle().Which.Escolhido.Vigencia.VersaoDoEditalDeEntrada.Should().Be(2);
+    }
+
+    [Fact]
+    public void Ler_MotivoNovoEmEtapaExistente_ResolveLugar()
+    {
+        DeclaracoesDoDocumento anterior = DocumentoComMotivos();
+        ConfiguracaoDeclarada configuracao = LerConfiguracao(anterior).Configuracao;
+        DeclaracoesDoDocumento documento = anterior with { MotivosDeDecisao = [NaEtapa(0)] };
+        InclusoesLidas lidas = InclusoesDaRetificacao.Ler(documento, CadastrosDaConfiguracaoLida(), configuracao, 2);
+        lidas.Recusas.Should().BeEmpty();
+        lidas.Motivos.Should().ContainSingle().Which.Escolhido.Lugar.EtapaProcessoId.Should().Be(configuracao.Avaliacao.Etapas.Single().Id);
+    }
+
+    [Fact]
     public void Ler_MotivoEmFaseNova_AdotaNaVersaoInformadaSemJustificativa()
     {
         ConfiguracaoDeclarada configuracao = Configuracao(Ler(Documento(Fase(0, "inscricao"))));
@@ -25,11 +45,11 @@ public sealed class MotivosDasInclusoesDaRetificacaoTests
     }
 
     [Fact]
-    public void Ler_MotivoEmFaseExistente_NaoAdotaComoInclusao()
+    public void Ler_MotivoPublicadoEmFaseExistente_NaoAdotaComoInclusao()
     {
         ConfiguracaoDeclarada configuracao = Configuracao(Ler(Documento(Fase(0, "inscricao"))));
         DeclaracoesDoDocumento documento = Documento(Fase(0, "inscricao")) with { MotivosDeDecisao = [NaFase(0)] };
-        InclusoesDaRetificacao.Ler(documento, CadastrosDaConfiguracaoLida(), configuracao, 2).Motivos.Should().BeEmpty();
+        InclusoesDaRetificacao.Ler(documento, CadastrosDaConfiguracaoLida(), configuracao, 2, documento.MotivosDeDecisao).Motivos.Should().BeEmpty();
     }
 
     [Fact]
