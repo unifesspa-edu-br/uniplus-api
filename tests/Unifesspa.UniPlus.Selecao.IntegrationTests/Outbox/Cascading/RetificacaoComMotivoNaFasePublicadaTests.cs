@@ -70,10 +70,7 @@ public sealed class RetificacaoComMotivoNaFasePublicadaTests(CascadingFixture fi
         int antes = await ContarMotivosAsync(processo);
         using HttpResponseMessage retirada = await EnviarComAConfiguracaoAsync(cliente, processo, documento, SemMotivo(original));
         retirada.StatusCode.Should().Be(HttpStatusCode.NoContent, await retirada.Content.ReadAsStringAsync());
-        (JsonObject atual, _) = await EnvioUnicoDaRetificacaoDeTeste.LerAVersaoVigenteAsync(cliente, processo);
-        Guid novoDocumento = await SemearDocumentoConfirmadoAsync(fixture.Factory, processo);
-        using HttpResponseMessage reinclusao = await EnviarComAConfiguracaoAsync(cliente, processo, novoDocumento, ComMotivo(atual, Justificativa));
-        reinclusao.StatusCode.Should().Be(HttpStatusCode.NoContent, await reinclusao.Content.ReadAsStringAsync());
+        await ReincluirMotivoAsync(cliente, processo);
         (await ContarMotivosAsync(processo)).Should().Be(antes + 1);
         await using AsyncServiceScope escopo = fixture.Factory.Services.CreateAsyncScope();
         UniPlusDbContext db = escopo.ServiceProvider.GetRequiredService<UniPlusDbContext>();
@@ -81,6 +78,14 @@ public sealed class RetificacaoComMotivoNaFasePublicadaTests(CascadingFixture fi
         linhas.Should().HaveCount(2);
         linhas.Should().Contain(m => m.Vigencia.VersaoDoEditalDeSaida == 2);
         linhas.Should().Contain(m => m.Vigencia.VersaoDoEditalDeEntrada == 3 && m.Vigencia.VersaoDoEditalDeSaida == null);
+    }
+
+    private async Task ReincluirMotivoAsync(HttpClient cliente, Guid processo)
+    {
+        (JsonObject atual, _) = await EnvioUnicoDaRetificacaoDeTeste.LerAVersaoVigenteAsync(cliente, processo);
+        Guid novoDocumento = await SemearDocumentoConfirmadoAsync(fixture.Factory, processo);
+        using HttpResponseMessage reinclusao = await EnviarComAConfiguracaoAsync(cliente, processo, novoDocumento, ComMotivo(atual, Justificativa));
+        reinclusao.StatusCode.Should().Be(HttpStatusCode.NoContent, await reinclusao.Content.ReadAsStringAsync());
     }
 
     [Fact]
@@ -153,18 +158,20 @@ public sealed class RetificacaoComMotivoNaFasePublicadaTests(CascadingFixture fi
         UniPlusDbContext db = escopo.ServiceProvider.GetRequiredService<UniPlusDbContext>();
         (ProcessoSeletivo processo, DocumentoAPublicar abertura) = await ProcessoSeletivoPublicavelSeeder.SemearAsync(db,
             new OpcoesDoProcessoSeletivoPublicavel { Nome = $"Processo {Guid.CreateVersion7()}", InicioDaFaseDeResultado = inicio, FimDasInscricoes = inicio.AddDays(5) });
-        if (comMotivo)
-        {
-            MotivoDeDecisao origem = (await db.MotivosDeDecisao.ToListAsync()).Single(m => m.Codigo.Valor == Codigo);
-            LugarDaDecisao lugar = LugarDaDecisao.DaFase(processo.CronogramaFases.Single(f => f.Chave.Valor == "fase_resultado_final").TipoFaseOrigemId);
-            MotivoDeDecisaoDoProcesso escolha = EscolhaDosMotivos.Incluir(new(processo, lugar, [], origem)).Value!;
-            db.MotivosDeDecisaoDoProcesso.Add(escolha);
-            await db.SaveChangesAsync();
-        }
+        if (comMotivo) await IncluirMotivoPublicadoAsync(db, processo);
         HttpClient cliente = api.CreateClient();
         using HttpResponseMessage resposta = await PublicacaoPeloEndpointDeTeste.PublicarAsync(cliente, processo.Id, abertura.Id);
         resposta.StatusCode.Should().Be(HttpStatusCode.NoContent, await resposta.Content.ReadAsStringAsync());
         return (cliente, processo.Id, await SemearDocumentoConfirmadoAsync(api, processo.Id));
+    }
+
+    private static async Task IncluirMotivoPublicadoAsync(UniPlusDbContext db, ProcessoSeletivo processo)
+    {
+        MotivoDeDecisao origem = (await db.MotivosDeDecisao.ToListAsync()).Single(m => m.Codigo.Valor == Codigo);
+        LugarDaDecisao lugar = LugarDaDecisao.DaFase(processo.CronogramaFases.Single(f => f.Chave.Valor == "fase_resultado_final").TipoFaseOrigemId);
+        MotivoDeDecisaoDoProcesso escolha = EscolhaDosMotivos.Incluir(new(processo, lugar, [], origem)).Value!;
+        db.MotivosDeDecisaoDoProcesso.Add(escolha);
+        await db.SaveChangesAsync();
     }
 
     private static async Task GarantirMotivoAtivoAsync(CascadingApiFactory api)

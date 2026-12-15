@@ -56,10 +56,7 @@ public sealed class MotivosNaConferenciaDaRetificacaoTests
     public async Task Aplicar_RetiradaDeMotivo_LevaIdentidadeNoDocumentoAplicado()
     {
         CenarioDoCicloNovoNaConferencia cenario = CenarioDoCicloNovoNaConferencia.ComPreliminarAberto();
-        IProjecaoDaVersaoPublicada projecao = Substitute.For<IProjecaoDaVersaoPublicada>();
-        JsonObject publicado = JsonNode.Parse("""{"motivosDeDecisao":[{"faseChave":"fase","tipoDeDecisaoCodigo":"HOMOLOGACAO_DAS_INSCRICOES","codigo":"A"}]}""")!.AsObject();
-        projecao.Projetar(Arg.Any<VersaoPublicada>()).Returns(Result<JsonObject>.Success(publicado));
-        cenario.Servicos.Comparacao = new(projecao, ServicosDoCongelamentoDeTeste.EsquemaVazio());
+        PrepararComparacaoComMotivoPublicado(cenario);
         RetificacaoPeloDocumento origem = OrigemComMotivos(cenario.OrigemCom());
         DocumentoDaRetificacao documento = origem.Documento with { Declaracoes = origem.Documento.Declaracoes with { MotivosDeDecisao = [] } };
         Result<DocumentoAplicado> resultado = await cenario.Servicos.Aplicacao().AplicarAsync(documento, origem.Base.VersaoVigente,
@@ -70,6 +67,14 @@ public sealed class MotivosNaConferenciaDaRetificacaoTests
         retirado.Motivo.Codigo.Should().Be("A");
         retirado.Lugar.TipoFaseOrigemId.Should().Be(cenario.FaseDaBase.TipoFaseOrigemId);
         retirado.Motivo.TipoDeDecisaoCodigo.Should().Be("HOMOLOGACAO_DAS_INSCRICOES");
+    }
+
+    private static void PrepararComparacaoComMotivoPublicado(CenarioDoCicloNovoNaConferencia cenario)
+    {
+        IProjecaoDaVersaoPublicada projecao = Substitute.For<IProjecaoDaVersaoPublicada>();
+        JsonObject publicado = JsonNode.Parse("""{"motivosDeDecisao":[{"faseChave":"fase","tipoDeDecisaoCodigo":"HOMOLOGACAO_DAS_INSCRICOES","codigo":"A"}]}""")!.AsObject();
+        projecao.Projetar(Arg.Any<VersaoPublicada>()).Returns(Result<JsonObject>.Success(publicado));
+        cenario.Servicos.Comparacao = new(projecao, ServicosDoCongelamentoDeTeste.EsquemaVazio());
     }
 
     private static ConferenciaDasCondicoesDaRetificacao Conferencia(CenarioDoCicloNovoNaConferencia cenario)

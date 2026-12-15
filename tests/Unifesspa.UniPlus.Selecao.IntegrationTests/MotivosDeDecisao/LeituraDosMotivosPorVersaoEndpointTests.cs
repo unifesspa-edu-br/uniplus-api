@@ -86,12 +86,30 @@ public sealed class LeituraDosMotivosPorVersaoEndpointTests : IAsyncLifetime
     public async Task Leitura_InclusaoERetiradaPorRetificacoes_PreservaCadaVersao()
     {
         (Guid processo, Guid documento) = await _chamadas.SemearProcessoAsync(nameof(Leitura_InclusaoERetiradaPorRetificacoes_PreservaCadaVersao));
-        await _chamadas.AdiarAsFasesAsync(processo);
-        MotivoDeDecisao motivo = await _chamadas.SemearMotivoAsync();
-        await _chamadas.PublicarAsync(processo, documento);
+        MotivoDeDecisao motivo = await PublicarComFasesAdiadasAsync(processo, documento);
         using HttpClient cliente = _fixture.Factory.CreateClient();
         (JsonObject inicial, _) = await EnvioUnicoDaRetificacaoDeTeste.LerAVersaoVigenteAsync(cliente, processo);
         Codigos(await _chamadas.LerAsync(processo, 1)).Should().BeEmpty();
+        await IncluirMotivoNaRetificacaoAsync(cliente, processo, inicial, motivo);
+        JsonElement naVersao2 = (await _chamadas.LerAsync(processo, 2)).Should().ContainSingle().Subject;
+        naVersao2.GetProperty("vigencia").GetProperty("versaoDoEditalDeEntrada").GetInt32().Should().Be(2);
+        Codigos(await _chamadas.LerAsync(processo, 1)).Should().BeEmpty();
+        await RetirarMotivoNaRetificacaoAsync(cliente, processo, motivo);
+        Codigos(await _chamadas.LerAsync(processo, 3)).Should().BeEmpty();
+        Codigos(await _chamadas.LerAsync(processo, 2)).Should().Equal(motivo.Codigo.Valor);
+        await ConferirVersaoDeSaidaAsync(processo, motivo);
+    }
+
+    private async Task<MotivoDeDecisao> PublicarComFasesAdiadasAsync(Guid processo, Guid documento)
+    {
+        await _chamadas.AdiarAsFasesAsync(processo);
+        MotivoDeDecisao motivo = await _chamadas.SemearMotivoAsync();
+        await _chamadas.PublicarAsync(processo, documento);
+        return motivo;
+    }
+
+    private async Task IncluirMotivoNaRetificacaoAsync(HttpClient cliente, Guid processo, JsonObject inicial, MotivoDeDecisao motivo)
+    {
         JsonObject incluida = inicial.DeepClone().AsObject();
         incluida["motivosDeDecisao"]!.AsArray().Add(new JsonObject
         {
@@ -101,17 +119,20 @@ public sealed class LeituraDosMotivosPorVersaoEndpointTests : IAsyncLifetime
         Guid documentoDaInclusao = await PublicacaoPeloEndpointDeTeste.SemearDocumentoConfirmadoAsync(_fixture.Factory, processo);
         using HttpResponseMessage inclusao = await RetificacaoDeProcessoPublicadoDeTeste.EnviarComAConfiguracaoAsync(cliente, processo, documentoDaInclusao, incluida);
         inclusao.StatusCode.Should().Be(HttpStatusCode.NoContent, await inclusao.Content.ReadAsStringAsync());
-        JsonElement naVersao2 = (await _chamadas.LerAsync(processo, 2)).Should().ContainSingle().Subject;
-        naVersao2.GetProperty("vigencia").GetProperty("versaoDoEditalDeEntrada").GetInt32().Should().Be(2);
-        Codigos(await _chamadas.LerAsync(processo, 1)).Should().BeEmpty();
+    }
+
+    private async Task RetirarMotivoNaRetificacaoAsync(HttpClient cliente, Guid processo, MotivoDeDecisao motivo)
+    {
         (JsonObject vigente, _) = await EnvioUnicoDaRetificacaoDeTeste.LerAVersaoVigenteAsync(cliente, processo);
         JsonArray motivos = vigente["motivosDeDecisao"]!.AsArray();
         motivos.Remove(motivos.Single(m => m!["codigo"]!.GetValue<string>() == motivo.Codigo.Valor));
         Guid documentoDaRetirada = await PublicacaoPeloEndpointDeTeste.SemearDocumentoConfirmadoAsync(_fixture.Factory, processo);
         using HttpResponseMessage retirada = await RetificacaoDeProcessoPublicadoDeTeste.EnviarComAConfiguracaoAsync(cliente, processo, documentoDaRetirada, vigente);
         retirada.StatusCode.Should().Be(HttpStatusCode.NoContent, await retirada.Content.ReadAsStringAsync());
-        Codigos(await _chamadas.LerAsync(processo, 3)).Should().BeEmpty();
-        Codigos(await _chamadas.LerAsync(processo, 2)).Should().Equal(motivo.Codigo.Valor);
+    }
+
+    private async Task ConferirVersaoDeSaidaAsync(Guid processo, MotivoDeDecisao motivo)
+    {
         await using AsyncServiceScope escopo = _fixture.Factory.Services.CreateAsyncScope();
         UniPlusDbContext db = escopo.ServiceProvider.GetRequiredService<UniPlusDbContext>();
         (await db.MotivosDeDecisaoDoProcesso.AsNoTracking().SingleAsync(m => m.ProcessoSeletivoId == processo && m.MotivoDeDecisaoOrigemId == motivo.Id)).Vigencia.VersaoDoEditalDeSaida.Should().Be(3);
