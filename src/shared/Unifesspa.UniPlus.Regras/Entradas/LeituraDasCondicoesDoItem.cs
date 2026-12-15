@@ -10,6 +10,7 @@ using Unifesspa.UniPlus.Regras.ValueObjects;
 /// <summary>Lê a forma das condições do item, preservando alternativas e posições.</summary>
 public static class LeituraDasCondicoesDoItem
 {
+    private static readonly DomainError AlternativaVazia = new("ClausulaDnf.ClausulaVazia", "Uma alternativa deve ter ao menos uma condição.");
     public static readonly DomainError AlternativasVazias = new(
         "ClausulaDnf.ClausulaVazia", "Neste campo, a condição precisa de ao menos uma alternativa; omita-a para valer sempre.");
 
@@ -18,7 +19,6 @@ public static class LeituraDasCondicoesDoItem
     public static (PredicadoDnf? Valor, IReadOnlyList<FieldError> Recusas) Ler(IReadOnlyList<IReadOnlyList<CondicaoSobreDadoNoDocumento>>? alternativas, string campo)
     {
         if (alternativas is null) return (null, []);
-        if (alternativas.Count == 0) return (null, [RecusaDasAlternativasVazias(campo)]);
         (PredicadoDnf? valor, IReadOnlyList<FieldError> recusas) = LerEntrada(ParaEntradaDaLeitura(alternativas), campo);
         return (valor, [.. recusas.Select(NomeDoCampo)]);
     }
@@ -27,6 +27,7 @@ public static class LeituraDasCondicoesDoItem
         IReadOnlyList<IReadOnlyList<CondicaoPrecondicaoInput?>?>? alternativas, string campo)
     {
         if (alternativas is null) return (null, []);
+        if (alternativas.Count == 0) return (null, [RecusaDasAlternativasVazias(campo)]);
         List<(int Clausula, CondicaoDnf Condicao)> linhas = [];
         List<FieldError> recusas = [];
         for (int indice = 0; indice < alternativas.Count; indice++)
@@ -57,11 +58,11 @@ public static class LeituraDasCondicoesDoItem
         string caminho = $"{campo}[{indice}]";
         if (alternativa is null)
         {
-            recusas.Add(new FieldError(caminho, new DomainError("ClausulaDnf.ClausulaVazia", "Uma alternativa deve ter ao menos uma condição.")));
+            recusas.Add(new FieldError(caminho, AlternativaVazia));
             return;
         }
         if (alternativa.Count == 0)
-            recusas.Add(new FieldError(caminho, new DomainError("ClausulaDnf.ClausulaVazia", "Uma alternativa deve ter ao menos uma condição.")));
+            recusas.Add(new FieldError(caminho, AlternativaVazia));
         for (int posicao = 0; posicao < alternativa.Count; posicao++)
             LerLinha(alternativa[posicao], indice, $"{caminho}[{posicao}]", linhas, recusas);
     }

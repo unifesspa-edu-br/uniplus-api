@@ -11,6 +11,30 @@ using Unifesspa.UniPlus.Regras.Entradas;
 
 public sealed class ListaDeConferenciaFormaTests
 {
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void Criar_CondicoesVaziasOuOmitidas_RecusaSomenteListaVazia(bool vazias)
+    {
+        ItemDaListaDeclarado item = new("a", "A", vazias ? [] : null);
+        Result<ListaDeConferencia> resultado = ListaDeConferencia.Criar("LISTA", "Lista", null, [item]);
+        resultado.IsSuccess.Should().Be(!vazias);
+        if (vazias) resultado.Errors.Should().ContainSingle(e => e.Field == "itens[0].condicoes" && e.Error == LeituraDasCondicoesDoItem.AlternativasVazias);
+        else resultado.Value!.Itens.Single().Predicado.Should().BeNull();
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void Atualizar_CondicoesVaziasOuOmitidas_RecusaSomenteListaVazia(bool vazias)
+    {
+        ListaDeConferencia lista = ListaDeConferencia.Criar("LISTA", "Original", null, [new("a", "A")]).Value!;
+        Result resultado = lista.Atualizar("Alterada", null, [new("a", "A", vazias ? [] : null)]);
+        resultado.IsSuccess.Should().Be(!vazias);
+        if (vazias) resultado.Errors.Should().ContainSingle(e => e.Field == "itens[0].condicoes" && e.Error == LeituraDasCondicoesDoItem.AlternativasVazias);
+        lista.Nome.Should().Be(vazias ? "Original" : "Alterada");
+    }
+
     [Fact]
     public void Criar_ItemNulo_RecusaEContinua()
     {

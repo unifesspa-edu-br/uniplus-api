@@ -55,7 +55,7 @@ public sealed class ListaDeConferenciaVarreduraTests
         { "texto", "SURROGATE", "itens[0].texto", Texto },
         { "texto", new string('A', 501), "itens[0].texto", ListaDeConferenciaErrorCodes.TextoTamanho },
         { "condicoes", null, null, null },
-        { "condicoes", "vazio", null, null },
+        { "condicoes", "vazio", "itens[0].condicoes", "ClausulaDnf.ClausulaVazia" },
         { "alternativa", null, "itens[0].condicoes[0]", "ClausulaDnf.ClausulaVazia" },
         { "alternativa", "vazio", "itens[0].condicoes[0]", "ClausulaDnf.ClausulaVazia" },
         { "comparacao", null, "itens[0].condicoes[0][0]", "CondicaoDnf.DadoObrigatorio" },

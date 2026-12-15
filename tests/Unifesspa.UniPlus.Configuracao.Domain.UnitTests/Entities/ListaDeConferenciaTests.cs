@@ -21,14 +21,13 @@ public sealed class ListaDeConferenciaTests
     }
 
     [Fact]
-    public void Criar_TresEstadosDeCondicao_PreservaDeclaracao()
+    public void Criar_CondicaoOmitidaOuPreenchida_PreservaDeclaracao()
     {
         ListaDeConferencia lista = ListaDeConferencia.Criar("LISTA", "Lista", null,
-            [new("geral", "Geral"), new("nunca", "Nunca", []), new("condicional", "Condicional", Condicoes())]).Value!;
+            [new("geral", "Geral"), new("condicional", "Condicional", Condicoes())]).Value!;
         ItemDaListaDeConferencia[] itens = [.. lista.Itens];
         itens[0].Predicado.Should().BeNull();
-        itens[1].Predicado!.Clausulas.Should().BeEmpty();
-        itens[2].Predicado!.Clausulas.Should().ContainSingle();
+        itens[1].Predicado!.Clausulas.Should().ContainSingle();
         lista.Ativo.Should().BeTrue();
     }
 
