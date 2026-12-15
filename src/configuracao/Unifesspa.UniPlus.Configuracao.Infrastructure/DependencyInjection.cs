@@ -80,6 +80,7 @@ public static class ConfiguracaoInfrastructureRegistration
         services.AddScoped<IDadoCandidatoRepository, DadoCandidatoRepository>();
         services.AddScoped<IAtoDaProtecaoDoCatalogoRepository, AtoDaProtecaoDoCatalogoRepository>();
         services.AddScoped<IManifestacaoDaProtecaoRepository, ManifestacaoDaProtecaoRepository>();
+        services.AddScoped<IRepositorioDosAssinantes, RepositorioDosAssinantes>();
     }
 
     // Leitores cross-módulo (ADR-0056) dos cadastros da oferta, dos documentos e do atendimento.
@@ -111,5 +112,6 @@ public static class ConfiguracaoInfrastructureRegistration
         services.AddScoped<IModeloFormularioReader, ModeloFormularioReader>();
         services.AddScoped<IDadoCandidatoReader, DadoCandidatoReader>();
         services.AddScoped<IDadoCandidatoDoCatalogoReader, DadoCandidatoReader>();
+        services.AddScoped<IAssinanteReader, AssinanteReader>();
     }
 }

@@ -35,12 +35,12 @@ public static class ConfirmarAceiteDeAssinanteCommandHandler
             repositorio, command.Referencia, command.CpfDaConta, command.Emissor, command.CodigoDaConta, cancellationToken).ConfigureAwait(false);
         return pessoa is null
             ? Result.Failure(RecusasDoCadastroDeAssinantes.ConviteIndisponivel)
-            : await ConfirmarAsync(pessoa, command, convite, unitOfWork, relogio, cancellationToken).ConfigureAwait(false);
+            : await ConfirmarAsync(pessoa, command, repositorio, convite, unitOfWork, relogio, cancellationToken).ConfigureAwait(false);
     }
 
     private static async Task<Result> ConfirmarAsync(
-        PessoaCadastradaParaAssinar pessoa, ConfirmarAceiteDeAssinanteCommand command, ConviteDeAceiteDoAssinante convite,
-        IUnitOfWork unitOfWork, TimeProvider relogio, CancellationToken cancellationToken)
+        PessoaCadastradaParaAssinar pessoa, ConfirmarAceiteDeAssinanteCommand command, IRepositorioDosAssinantes repositorio,
+        ConviteDeAceiteDoAssinante convite, IUnitOfWork unitOfWork, TimeProvider relogio, CancellationToken cancellationToken)
     {
         Result confirmacao = pessoa.ConfirmarAceite(command.Emissor!, command.CodigoDaConta!, command.RevisaoInformada!.Value, relogio.GetUtcNow());
         if (confirmacao.IsFailure)
@@ -50,6 +50,7 @@ public static class ConfirmarAceiteDeAssinanteCommandHandler
 
         await convite.CancelarEmAbertoAsync(pessoa, cancellationToken).ConfigureAwait(false);
         pessoa.EncerrarAvisoDeAceite();
+        await repositorio.AtualizarAsync(pessoa, cancellationToken).ConfigureAwait(false);
         return await GravarAsync(unitOfWork, cancellationToken).ConfigureAwait(false);
     }
 

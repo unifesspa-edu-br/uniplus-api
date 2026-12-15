@@ -21,11 +21,12 @@ public static class ReenviarConviteDoAssinanteCommandHandler
         ArgumentNullException.ThrowIfNull(command);
         return AcaoSobreAssinante.ExecutarAsync(
             repositorio, command.UnidadeId, command.Id, command.VersaoEsperada,
-            pessoa => ReenviarAsync(pessoa, convite, unitOfWork, cancellationToken), cancellationToken);
+            pessoa => ReenviarAsync(pessoa, repositorio, convite, unitOfWork, cancellationToken), cancellationToken);
     }
 
     private static async Task<(Result<AssinanteDto>, IEnumerable<object>)> ReenviarAsync(
-        PessoaCadastradaParaAssinar pessoa, ConviteDeAceiteDoAssinante convite, IUnitOfWork unitOfWork, CancellationToken cancellationToken)
+        PessoaCadastradaParaAssinar pessoa, IRepositorioDosAssinantes repositorio, ConviteDeAceiteDoAssinante convite,
+        IUnitOfWork unitOfWork, CancellationToken cancellationToken)
     {
         if (!pessoa.AceitePendente)
         {
@@ -35,13 +36,14 @@ public static class ReenviarConviteDoAssinanteCommandHandler
         UnidadeView? unidade = await convite.UnidadeAtivaAsync(pessoa.UnidadeId, cancellationToken).ConfigureAwait(false);
         return unidade is null
             ? AcaoSobreAssinante.Recusada([RecusasDoCadastroDeAssinantes.UnidadeNaoAtiva("unidadeId")])
-            : await AvisarAsync(pessoa, unidade, convite, unitOfWork, cancellationToken).ConfigureAwait(false);
+            : await AvisarAsync(pessoa, unidade, repositorio, convite, unitOfWork, cancellationToken).ConfigureAwait(false);
     }
 
     private static async Task<(Result<AssinanteDto>, IEnumerable<object>)> AvisarAsync(
-        PessoaCadastradaParaAssinar pessoa, UnidadeView unidade, ConviteDeAceiteDoAssinante convite, IUnitOfWork unitOfWork, CancellationToken cancellationToken)
+        PessoaCadastradaParaAssinar pessoa, UnidadeView unidade, IRepositorioDosAssinantes repositorio, ConviteDeAceiteDoAssinante convite,
+        IUnitOfWork unitOfWork, CancellationToken cancellationToken)
     {
         EnviarEmail aviso = await convite.PrepararAsync(pessoa, unidade, cancellationToken).ConfigureAwait(false);
-        return await AcaoSobreAssinante.ConcluirAsync(pessoa, aviso, convite, unitOfWork, cancellationToken).ConfigureAwait(false);
+        return await AcaoSobreAssinante.ConcluirAsync(pessoa, aviso, repositorio, convite, unitOfWork, cancellationToken).ConfigureAwait(false);
     }
 }
