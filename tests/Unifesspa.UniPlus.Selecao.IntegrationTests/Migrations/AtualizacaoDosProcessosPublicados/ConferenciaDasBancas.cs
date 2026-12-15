@@ -12,6 +12,7 @@ internal static class ConferenciaDasBancas
     {
         (await banco.ContarAsync("SELECT count(*) FROM selecao.bancas_requeridas")).Should().Be(6);
         (await banco.ContarAsync("SELECT count(*) FROM selecao.bancas_da_etapa")).Should().Be(0);
+        (await banco.ContarAsync("SELECT count(*) FROM selecao.bancas_requeridas WHERE impede_quem_avaliou_de_julgar_o_recurso IS NULL")).Should().Be(6);
         (await banco.ContarAsync("SELECT count(*) FROM selecao.bancas")).Should().Be(6);
         await using NpgsqlConnection conexao = new(banco.ConnectionString);
         await conexao.OpenAsync();
