@@ -31,19 +31,47 @@ internal sealed class SubstituicoesDaBanca(IEnumerable<SubstituicaoNaBanca> subs
     public Result<PeriodoDaSubstituicao> Conferir(Guid substituidaId, Guid substitutaId, DateTimeOffset inicio,
         DateTimeOffset fim, string? motivo, AtuacaoEmBancaParalela.Contexto? atuacoes)
     {
-        Result<PeriodoDaSubstituicao> conferencia = ConferirDesignacoesEPeriodo(substituidaId, substitutaId, inicio, fim, atuacoes);
+        return ConferirMotivo(ConferirDesignacoesEPeriodo(substituidaId, substitutaId, inicio, fim, atuacoes), motivo);
+    }
+
+    /// <summary>As mesmas conferências, para uma substituta que ainda não faz parte da composição (inclusão recusada).</summary>
+    internal Result<PeriodoDaSubstituicao> ConferirSubstitutaAvulsa(Guid substituidaId, DesignacaoNaBanca substituta,
+        (DateTimeOffset Inicio, DateTimeOffset Fim, string? Motivo) pedido, AtuacaoEmBancaParalela.Contexto? atuacoes) =>
+        ConferirMotivo(ConferirPapeisEPeriodo(substituidaId, substituta.Id, substituta, (pedido.Inicio, pedido.Fim), atuacoes), pedido.Motivo);
+
+    private static Result<PeriodoDaSubstituicao> ConferirMotivo(Result<PeriodoDaSubstituicao> conferencia, string? motivo)
+    {
         if (TextoSensivel.EhValido(motivo)) { return conferencia; }
         List<FieldError> erros = [.. conferencia.Errors, new(null, ComposicaoDaBancaErrors.MotivoInvalido())];
         return Result<PeriodoDaSubstituicao>.ValidationFailure(erros);
     }
 
+    /// <summary>As recusas do período e do motivo, que não dependem de quem substitui.</summary>
+    internal static List<FieldError> ConferirPeriodoEMotivo(DateTimeOffset inicio, DateTimeOffset fim, string? motivo)
+    {
+        List<FieldError> erros = [];
+        CriarPeriodo(erros, inicio, fim);
+        if (!TextoSensivel.EhValido(motivo)) { erros.Add(new(null, ComposicaoDaBancaErrors.MotivoInvalido())); }
+        return erros;
+    }
+
+    /// <summary>A recusa de a substituída não ser titular registrada da banca, que não depende de quem substitui.</summary>
+    internal List<FieldError> ConferirSubstituida(Guid substituidaId) =>
+        EhTitularRegistrada(designacoes.FirstOrDefault(d => d.Id == substituidaId))
+            ? [] : [new(null, ComposicaoDaBancaErrors.SubstituidaNaoETitular(substituidaId))];
+
     public Result<PeriodoDaSubstituicao> ConferirDesignacoesEPeriodo(Guid substituidaId, Guid substitutaId,
         DateTimeOffset inicio, DateTimeOffset fim, AtuacaoEmBancaParalela.Contexto? atuacoes)
     {
+        return ConferirPapeisEPeriodo(substituidaId, substitutaId, designacoes.FirstOrDefault(d => d.Id == substitutaId), (inicio, fim), atuacoes);
+    }
+
+    private Result<PeriodoDaSubstituicao> ConferirPapeisEPeriodo(Guid substituidaId, Guid substitutaId, DesignacaoNaBanca? substituta,
+        (DateTimeOffset Inicio, DateTimeOffset Fim) datas, AtuacaoEmBancaParalela.Contexto? atuacoes)
+    {
         DesignacaoNaBanca? substituida = designacoes.FirstOrDefault(d => d.Id == substituidaId);
-        DesignacaoNaBanca? substituta = designacoes.FirstOrDefault(d => d.Id == substitutaId);
         List<FieldError> erros = ConferirPapeis(substituidaId, substitutaId, substituida, substituta);
-        PeriodoDaSubstituicao? periodo = CriarPeriodo(erros, inicio, fim);
+        PeriodoDaSubstituicao? periodo = CriarPeriodo(erros, datas.Inicio, datas.Fim);
         if (periodo is not null) { ConferirPeriodo(erros, periodo, (substituida, substituta), atuacoes); }
         return erros.Count > 0 ? Result<PeriodoDaSubstituicao>.ValidationFailure(erros) : Result<PeriodoDaSubstituicao>.Success(periodo!);
     }

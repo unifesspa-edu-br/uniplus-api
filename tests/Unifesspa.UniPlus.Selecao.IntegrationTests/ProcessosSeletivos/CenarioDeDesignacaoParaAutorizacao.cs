@@ -57,7 +57,7 @@ internal sealed class CenarioDeDesignacaoParaAutorizacao(UniPlusDbContext contex
         FaseCronograma fase = await Contexto.Set<FaseCronograma>().Include(item => item.BancasRequeridas)
             .SingleAsync(item => item.ProcessoSeletivoId == ProcessoId);
         Banca = VinculosDaBanca.From(fase.Id, fase.BancasRequeridas.Single().Id).Value!;
-        PortariaDeDesignacao portaria = PortariaDeDesignacao.Criar(ProcessoId, "1");
+        PortariaDeDesignacao portaria = PortariaDeDesignacao.Criar(ProcessoId, "1").Value!;
         Contexto.Set<PortariaDeDesignacao>().Add(portaria);
         Presidencia = CriarDesignacao(Presidente, FuncaoNaBanca.Presidencia, portaria.Id, diasDeVigencia);
         VicePresidencia = CriarDesignacao(Vice, FuncaoNaBanca.VicePresidencia, portaria.Id, diasDeVigencia);
@@ -90,6 +90,32 @@ internal sealed class CenarioDeDesignacaoParaAutorizacao(UniPlusDbContext contex
         Contexto.Add(designacao);
         await Contexto.SaveChangesAsync();
         return banca;
+    }
+
+    internal async Task<DesignacaoNaBanca> IncluirEmMontagemAsync(VinculosDaBanca banca, PessoaDaBanca pessoa, FuncaoNaBanca funcao)
+    {
+        DesignacaoNaBanca linha = DesignacaoNaBanca.Criar(banca.BancaId, pessoa, TitularidadeNaBanca.Titular, funcao, Inicio, null);
+        Contexto.Add(linha);
+        await Contexto.SaveChangesAsync();
+        return linha;
+    }
+
+    internal async Task<DesignacaoNaBanca[]> DesignacoesDaBancaAsync(Guid bancaId)
+    {
+        Contexto.ChangeTracker.Clear();
+        return await Contexto.Set<DesignacaoNaBanca>().Where(d => d.BancaId == bancaId).OrderBy(d => d.Id).ToArrayAsync();
+    }
+
+    internal async Task<int> PortariasComNumeroAsync(string numeroNormalizado)
+    {
+        Contexto.ChangeTracker.Clear();
+        return await Contexto.Set<PortariaDeDesignacao>().CountAsync(p => p.ProcessoSeletivoId == ProcessoId && p.Numero == numeroNormalizado);
+    }
+
+    internal async Task<int> SubstituicoesDaBancaAsync(Guid bancaId)
+    {
+        Contexto.ChangeTracker.Clear();
+        return await Contexto.Set<SubstituicaoNaBanca>().CountAsync(s => s.BancaId == bancaId);
     }
 
     internal async Task SubstituirAsync(DateTimeOffset instanteDoRegistro, bool periodoVazio = false, PeriodoDaSubstituicao? periodo = null)

@@ -49,9 +49,38 @@ public sealed class ComposicaoDaBanca
         DateTimeOffset inicio, DateTimeOffset fim, string? motivo, AtuacaoEmBancaParalela.Contexto? atuacoes) =>
         _substituicoes.Conferir(substituidaId, substitutaId, inicio, fim, motivo, atuacoes);
 
+    internal List<FieldError> ConferirSubstituida(Guid id) => _substituicoes.ConferirSubstituida(id);
+
+    internal Result<PeriodoDaSubstituicao> ConferirSubstitutaAvulsa(Guid id, DesignacaoNaBanca substituta,
+        (DateTimeOffset Inicio, DateTimeOffset Fim, string? Motivo) pedido, AtuacaoEmBancaParalela.Contexto? atuacoes) =>
+        _substituicoes.ConferirSubstitutaAvulsa(id, substituta, pedido, atuacoes);
+
     public Result<SubstituicaoNaBanca> RegistrarSubstituicao(Guid substituidaId, Guid substitutaId,
         PeriodoDaSubstituicao periodo, PessoaDaBanca autora, TextoSensivelCifrado motivoCifrado, DateTimeOffset instanteDoAto) =>
         _substituicoes.Registrar(substituidaId, substitutaId, periodo, autora, motivoCifrado, instanteDoAto);
+
+    internal IReadOnlyList<DesignacaoNaBanca> EmMontagem => _designacoes.EmMontagem;
+
+    internal IReadOnlyList<DesignacaoNaBanca> ConjuntoEm(DateTimeOffset instante) => _designacoes.Conjunto(instante);
+
+    internal IReadOnlyList<FieldError> ConferirConfirmacao(FatosDaConfirmacao fatos, DateTimeOffset instante) =>
+        ConferenciaDaConfirmacao.Erros(_designacoes, fatos, instante);
+
+    /// <summary>Designa, no mesmo instante e pela mesma portaria e versão, todas as linhas em montagem.</summary>
+    internal void Confirmar(Guid portariaId, Guid versaoConfiguracaoId, PessoaDaBanca autora, DateTimeOffset instante)
+    {
+        foreach (DesignacaoNaBanca linha in _designacoes.EmMontagem) { linha.Designar(portariaId, versaoConfiguracaoId, autora, instante); }
+    }
+
+    /// <summary>Inclui como suplente, já designada, a pessoa que só constava na portaria geral, pelo período da substituição.</summary>
+    internal Result<DesignacaoNaBanca> IncluirSuplenteDaPortaria(PessoaDaBanca pessoa, PeriodoDaSubstituicao periodo,
+        (Guid PortariaId, Guid VersaoConfiguracaoId) ato, (PessoaDaBanca Autora, DateTimeOffset Instante) autoria)
+    {
+        ArgumentNullException.ThrowIfNull(periodo);
+        Result<DesignacaoNaBanca> incluida = _designacoes.Incluir(BancaId, pessoa, TitularidadeNaBanca.Suplente, FuncaoNaBanca.Integrante, periodo.Inicio, periodo.Fim);
+        incluida.Value?.Designar(ato.PortariaId, ato.VersaoConfiguracaoId, autoria.Autora, autoria.Instante);
+        return incluida;
+    }
 
     public Result AnteciparFimDaSubstituicao(Guid substituicaoId, DateTimeOffset instante) =>
         _substituicoes.AnteciparFimDaSubstituicao(substituicaoId, instante);

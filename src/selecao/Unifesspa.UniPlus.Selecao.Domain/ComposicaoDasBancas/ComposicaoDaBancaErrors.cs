@@ -19,6 +19,8 @@ public static class ComposicaoDaBancaErrors
     public static DomainError PeriodoForaDaVigencia(Guid id) => new(ComposicaoDaBancaErrorCodes.PeriodoForaDaVigencia, $"O período está fora da vigência da designação {id}.");
     public static DomainError PeriodoDaSubstituicaoInvalido() => new(ComposicaoDaBancaErrorCodes.PeriodoDaSubstituicaoInvalido, "O período da substituição deve ter fim posterior ao início.");
     public static DomainError SubstituidaNaoETitular(Guid id) => new(ComposicaoDaBancaErrorCodes.SubstituidaNaoETitular, $"A designação {id} não é de titular registrada da banca.");
+    public static DomainError FormaDaSubstitutaInvalida() => new(ComposicaoDaBancaErrorCodes.FormaDaSubstitutaInvalida, "Informe exatamente uma forma de substituta: designação existente ou suplente da portaria.");
+    public static DomainError SubstitutaNaoEVice() => new(ComposicaoDaBancaErrorCodes.SubstitutaNaoEVice, "A substituta indicada não é a vice-presidência vigente.");
     public static DomainError SubstitutaNaoEVice(Guid id) => new(ComposicaoDaBancaErrorCodes.SubstitutaNaoEVice, $"A designação {id} não é a vice-presidência vigente.");
     public static DomainError SubstitutaNaoESuplente(Guid id) => new(ComposicaoDaBancaErrorCodes.SubstitutaNaoESuplente, $"A designação {id} não é de suplente registrada da banca.");
     public static DomainError AtuaEmBancaParalelaNoPeriodo() => new(ComposicaoDaBancaErrorCodes.AtuaEmBancaParalelaNoPeriodo, "A pessoa substituta atua em outra banca paralela no período da substituição.");
@@ -28,4 +30,16 @@ public static class ComposicaoDaBancaErrors
     public static DomainError DesignacaoNaoEncontrada(Guid id) => new(ComposicaoDaBancaErrorCodes.DesignacaoNaoEncontrada, $"A designação {id} não foi encontrada.");
     public static DomainError ConflitoDeConcorrencia() => new(ComposicaoDaBancaErrorCodes.ConflitoDeConcorrencia, "A banca foi alterada por outra pessoa. Tente novamente.");
     public static DomainError SubstituicaoNaoEncontrada(Guid id) => new(ComposicaoDaBancaErrorCodes.SubstituicaoNaoEncontrada, $"A substituição {id} não foi encontrada.");
+    public static DomainError PessoaRepetidaNaComposicao() => new(ComposicaoDaBancaErrorCodes.PessoaRepetidaNaComposicao, "A pessoa já consta na composição em período sobreposto.");
+    public static DomainError ConfiguracaoNaoPublicada() => new(ComposicaoDaBancaErrorCodes.ConfiguracaoNaoPublicada, "A banca não consta na configuração publicada do processo.");
+    public static DomainError PortariaInvalida() => new(ComposicaoDaBancaErrorCodes.PortariaInvalida, "Informe o número da portaria com 1 a 60 caracteres válidos.");
+    public static DomainError SemDesignacaoEmMontagem() => new(ComposicaoDaBancaErrorCodes.SemDesignacaoEmMontagem, "A banca não tem designação em montagem para confirmar.");
+    public static DomainError TitularesForaDoDeclarado(int titulares, int minimo, int maximo) =>
+        new(ComposicaoDaBancaErrorCodes.TitularesForaDoDeclarado, $"A composição tem {titulares} titulares, e a banca declara {Declarado(minimo, maximo)}.");
+    public static DomainError SuplentesAcimaDoDeclarado(int suplentes, int maximo) => new(ComposicaoDaBancaErrorCodes.SuplentesAcimaDoDeclarado, $"A composição tem {suplentes} suplentes, e a banca declara no máximo {maximo}.");
+    public static DomainError PresidenciaForaDoDeclarado() => new(ComposicaoDaBancaErrorCodes.PresidenciaForaDoDeclarado, "A composição deve ter uma presidência titular quando a banca a exige, e no máximo uma em qualquer caso.");
+    public static DomainError ViceForaDoDeclarado() => new(ComposicaoDaBancaErrorCodes.ViceForaDoDeclarado, "A composição só pode ter vice-presidência titular quando a banca a declara, e no máximo uma.");
+    public static DomainError TitularEmBancaParalela(Guid id) => new(ComposicaoDaBancaErrorCodes.TitularEmBancaParalela, $"A designação {id} é de pessoa que já é titular de outra banca paralela do mesmo tipo e da mesma competência.");
+
+    private static string Declarado(int minimo, int maximo) => minimo == maximo ? $"{minimo}" : $"de {minimo} a {maximo}";
 }

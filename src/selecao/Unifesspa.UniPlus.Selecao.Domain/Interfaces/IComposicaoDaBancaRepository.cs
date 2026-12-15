@@ -7,6 +7,8 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 public interface IComposicaoDaBancaRepository
 {
     Task<IReadOnlyDictionary<Guid, string>> ObterNumerosDasPortariasAsync(Guid processoId, IReadOnlyCollection<Guid> ids, CancellationToken cancellationToken);
+    Task<PortariaDeDesignacao?> ObterPortariaAsync(Guid processoId, string numeroNormalizado, CancellationToken cancellationToken);
+    Task<Guid> GarantirPortariaAsync(PortariaDeDesignacao candidata, DateTimeOffset instante, CancellationToken cancellationToken);
     void Adicionar(DesignacaoNaBanca designacao);
     void AdicionarSubstituicao(SubstituicaoNaBanca substituicao);
     Task<TextoSensivelCifrado> CifrarMotivoAsync(TextoSensivel motivo, CancellationToken cancellationToken);

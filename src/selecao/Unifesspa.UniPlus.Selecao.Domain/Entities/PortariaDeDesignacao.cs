@@ -1,6 +1,8 @@
 namespace Unifesspa.UniPlus.Selecao.Domain.Entities;
 
 using Unifesspa.UniPlus.Kernel.Domain.Entities;
+using Unifesspa.UniPlus.Kernel.Results;
+using Unifesspa.UniPlus.Selecao.Domain.ComposicaoDasBancas;
 
 public sealed class PortariaDeDesignacao : EntityBase
 {
@@ -10,19 +12,20 @@ public sealed class PortariaDeDesignacao : EntityBase
 
     private PortariaDeDesignacao() { }
 
-    public static PortariaDeDesignacao Criar(Guid processoSeletivoId, string? numero)
+    public static Result<PortariaDeDesignacao> Criar(Guid processoSeletivoId, string? numero)
     {
         ArgumentOutOfRangeException.ThrowIfEqual(processoSeletivoId, Guid.Empty);
-        return new PortariaDeDesignacao { ProcessoSeletivoId = processoSeletivoId, Numero = NormalizarNumero(numero) };
+        Result<string> normalizado = NormalizarNumero(numero);
+        return normalizado.IsFailure
+            ? Result<PortariaDeDesignacao>.Failure(normalizado.Error!)
+            : Result<PortariaDeDesignacao>.Success(new PortariaDeDesignacao { ProcessoSeletivoId = processoSeletivoId, Numero = normalizado.Value! });
     }
 
-    public static string NormalizarNumero(string? numero)
+    public static Result<string> NormalizarNumero(string? numero)
     {
         string normalizado = string.Join(' ', (numero ?? string.Empty).Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries)).ToUpperInvariant();
-        if (normalizado.Length is 0 or > NumeroMaximoDeCaracteres || normalizado.Contains('\0', StringComparison.Ordinal))
-        {
-            throw new ArgumentException("O número da portaria deve ter de 1 a 60 caracteres válidos.", nameof(numero));
-        }
-        return normalizado;
+        return normalizado.Length is 0 or > NumeroMaximoDeCaracteres || normalizado.Contains('\0', StringComparison.Ordinal)
+            ? Result<string>.Failure(ComposicaoDaBancaErrors.PortariaInvalida())
+            : Result<string>.Success(normalizado);
     }
 }

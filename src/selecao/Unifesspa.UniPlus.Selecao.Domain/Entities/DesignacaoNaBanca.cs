@@ -99,6 +99,9 @@ public sealed class DesignacaoNaBanca : EntityBase
             (designacao.RevogadaEm == null || instante < designacao.RevogadaEm) &&
             (designacao.VigenteAte == null || instante < designacao.VigenteAte);
 
+    public bool CompoeAComposicaoEm(DateTimeOffset instante) =>
+        !FoiDesignada || (Estado == EstadoDaDesignacaoNaBanca.Designada && (VigenteAte is null || instante < VigenteAte));
+
     public bool VigenteEm(DateTimeOffset instante) => VigenteNoInstante(instante).Compile()(this);
 
     private static void ValidarFuncao(FuncaoNaBanca funcao, TitularidadeNaBanca titularidade, string parametro)

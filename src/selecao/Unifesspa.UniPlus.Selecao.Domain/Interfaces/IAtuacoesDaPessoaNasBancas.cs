@@ -8,6 +8,9 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 /// </summary>
 public sealed record AtuacaoDaPessoaEmBanca(Guid BancaId, DateTimeOffset Inicio, DateTimeOffset? Fim);
 
+/// <summary>Uma pessoa e o período em que ela é titular ou substituta de uma banca.</summary>
+public sealed record AtuacaoDeTitularEmBanca(PessoaDaBanca Pessoa, AtuacaoDaPessoaEmBanca Atuacao);
+
 /// <summary>Lê o que uma pessoa faz nas bancas de um processo seletivo.</summary>
 public interface IAtuacoesDaPessoaNasBancas
 {
@@ -17,4 +20,11 @@ public interface IAtuacoesDaPessoaNasBancas
     /// </summary>
     Task<IReadOnlyList<AtuacaoDaPessoaEmBanca>> ObterEmOutrasBancasAsync(Guid processoId, Guid bancaAtualId,
         PessoaDaBanca pessoa, PeriodoDaSubstituicao periodo, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// As atuações, como titular de designação registrada e não revogada ou como substituta, que as pessoas informadas têm
+    /// nas bancas do processo diferentes da informada, de qualquer período. Uma única consulta para todas as pessoas.
+    /// </summary>
+    Task<IReadOnlyList<AtuacaoDeTitularEmBanca>> ObterTitularesEmOutrasBancasAsync(Guid processoId, Guid bancaAtualId,
+        IReadOnlyCollection<PessoaDaBanca> pessoas, CancellationToken cancellationToken);
 }

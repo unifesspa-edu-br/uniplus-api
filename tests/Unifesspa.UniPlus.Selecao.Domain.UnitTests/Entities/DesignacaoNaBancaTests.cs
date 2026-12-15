@@ -101,7 +101,7 @@ public sealed class DesignacaoNaBancaTests
     [Fact]
     public void Criar_NumeroDaPortaria_NormalizaEspacosECaixa()
     {
-        PortariaDeDesignacao portaria = PortariaDeDesignacao.Criar(Guid.NewGuid(), "  portaria\t 01  ");
+        PortariaDeDesignacao portaria = PortariaDeDesignacao.Criar(Guid.NewGuid(), "  portaria\t 01  ").Value!;
         portaria.Numero.Should().Be("PORTARIA 01");
     }
 
@@ -109,14 +109,14 @@ public sealed class DesignacaoNaBancaTests
     [InlineData(null)]
     [InlineData("   ")]
     [InlineData("12\0")]
-    public void Criar_NumeroDaPortariaVazioOuComCaractereNulo_Recusa(string? numero) =>
-        FluentActions.Invoking(() => PortariaDeDesignacao.Criar(Guid.NewGuid(), numero)).Should().Throw<ArgumentException>();
+    public void Criar_NumeroDaPortariaVazioOuComCaractereNulo_RecusaComCodigoPublico(string? numero) =>
+        PortariaDeDesignacao.Criar(Guid.NewGuid(), numero).Error!.Code.Should().Be(ComposicaoDaBancaErrorCodes.PortariaInvalida);
 
     [Fact]
-    public void Criar_NumeroDaPortariaComMaisDeSessentaCaracteres_Recusa() =>
-        FluentActions.Invoking(() => PortariaDeDesignacao.Criar(Guid.NewGuid(), new string('1', 61))).Should().Throw<ArgumentException>();
+    public void Criar_NumeroDaPortariaComMaisDeSessentaCaracteres_RecusaComCodigoPublico() =>
+        PortariaDeDesignacao.Criar(Guid.NewGuid(), new string('1', 61)).Error!.Code.Should().Be(ComposicaoDaBancaErrorCodes.PortariaInvalida);
 
     [Fact]
     public void Criar_NumeroDaPortariaComSessentaCaracteres_Aceita() =>
-        PortariaDeDesignacao.Criar(Guid.NewGuid(), new string('1', 60)).Numero.Should().HaveLength(60);
+        PortariaDeDesignacao.Criar(Guid.NewGuid(), new string('1', 60)).Value!.Numero.Should().HaveLength(60);
 }

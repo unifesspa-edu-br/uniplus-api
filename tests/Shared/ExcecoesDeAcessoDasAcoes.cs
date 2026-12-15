@@ -60,6 +60,8 @@ internal static class ExcecoesDeAcessoDasAcoes
         [Acao(typeof(DesignacoesDaBancaController), nameof(DesignacoesDaBancaController.IncluirNaEtapa))] = typeof(IncluirIntegranteNaComposicaoCommand),
         [Acao(typeof(DesignacoesDaBancaController), nameof(DesignacoesDaBancaController.RetirarNaFase))] = typeof(RetirarIntegranteDaComposicaoCommand),
         [Acao(typeof(DesignacoesDaBancaController), nameof(DesignacoesDaBancaController.RetirarNaEtapa))] = typeof(RetirarIntegranteDaComposicaoCommand),
+        [Acao(typeof(DesignacoesDaBancaController), nameof(DesignacoesDaBancaController.ConfirmarNaFase))] = typeof(ConfirmarComposicaoDaBancaCommand),
+        [Acao(typeof(DesignacoesDaBancaController), nameof(DesignacoesDaBancaController.ConfirmarNaEtapa))] = typeof(ConfirmarComposicaoDaBancaCommand),
         [Acao(typeof(DesignacoesDaBancaController), nameof(DesignacoesDaBancaController.RevogarNaFase))] = typeof(RevogarDesignacaoNaBancaCommand),
         [Acao(typeof(DesignacoesDaBancaController), nameof(DesignacoesDaBancaController.RevogarNaEtapa))] = typeof(RevogarDesignacaoNaBancaCommand),
         // A autorização dos indicadores depende do estado e da unidade do processo carregado no handler.
