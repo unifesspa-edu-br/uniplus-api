@@ -37,11 +37,12 @@ COPY src/host/ src/host/
 RUN dotnet restore src/host/Unifesspa.UniPlus.Host/Unifesspa.UniPlus.Host.csproj
 
 # O código dos handlers é gerado e compilado no assembly publicado (ADR-0180). Fora de Development,
-# ele é carregado sem compilar handlers durante a execução. A configuração fictícia vale só neste RUN.
+# ele é carregado sem compilar handlers durante a execução; a montagem também confere a política de service location.
 RUN dotnet build src/host/Unifesspa.UniPlus.Host/Unifesspa.UniPlus.Host.csproj -c Release --no-restore
 RUN set -eu; \
     set -a; . ./.config/codegen.env; set +a; \
     dotnet run --project src/host/Unifesspa.UniPlus.Host -c Release --no-build --no-launch-profile -- codegen write; \
+    dotnet run --project src/host/Unifesspa.UniPlus.Host -c Release --no-build --no-launch-profile -- conferir-service-location; \
     [ -n "$(find src/host/Unifesspa.UniPlus.Host/Internal/Generated -name '*.cs' -print -quit 2>/dev/null)" ] \
       || { echo "A geração terminou sem gravar o código dos handlers em Internal/Generated." >&2; exit 1; }
 
