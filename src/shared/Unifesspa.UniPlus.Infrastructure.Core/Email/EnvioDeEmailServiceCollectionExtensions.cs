@@ -34,11 +34,7 @@ public static class EnvioDeEmailServiceCollectionExtensions
         ArgumentNullException.ThrowIfNull(services);
         ArgumentNullException.ThrowIfNull(configuration);
 
-        services.AddOptions<EmailSmtpOptions>()
-            .Bind(configuration.GetSection(EmailSmtpOptions.SectionName))
-            .ValidateOnStart();
-        services.TryAddEnumerable(ServiceDescriptor.Singleton<IValidateOptions<EmailSmtpOptions>, EmailSmtpOptionsValidator>());
-        services.TryAddSingleton<ITransporteDeEmail, SmtpTransporteDeEmail>();
+        AddTransporteSmtp(services, configuration);
         services.TryAddSingleton<IRepositorioDosPedidosDeEmail>(sp => new RepositorioDosPedidosDeEmail(
             configuration.GetConnectionString(ConexaoDoOutbox) ?? throw new InvalidOperationException("Connection string do banco não configurada."),
             sp.GetRequiredService<IOptions<EmailSmtpOptions>>(), sp.GetRequiredService<TimeProvider>()));
@@ -46,6 +42,15 @@ public static class EnvioDeEmailServiceCollectionExtensions
         AddServicosDeFundo(services);
 
         return services;
+    }
+
+    private static void AddTransporteSmtp(IServiceCollection services, IConfiguration configuration)
+    {
+        services.AddOptions<EmailSmtpOptions>()
+            .Bind(configuration.GetSection(EmailSmtpOptions.SectionName))
+            .ValidateOnStart();
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<IValidateOptions<EmailSmtpOptions>, EmailSmtpOptionsValidator>());
+        services.TryAddSingleton<ITransporteDeEmail, SmtpTransporteDeEmail>();
     }
 
     private static void AddRegistroDePedidosDeEmail(IServiceCollection services, IConfiguration configuration)
