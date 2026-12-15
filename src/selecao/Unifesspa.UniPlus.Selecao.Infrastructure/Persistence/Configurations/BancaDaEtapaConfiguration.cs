@@ -25,7 +25,7 @@ public sealed class BancaDaEtapaConfiguration : IEntityTypeConfiguration<BancaDa
         builder.ClassificaPorPadrao(ClassificacaoDeProtecao.Interno);
 
         ConfigurarTipoDocumentoDoTermo(builder);
-        DeclaracoesDaBancaNoModelo.Configurar(builder, b => b.Distribuicao, b => b.Sessao, b => b.Liberacao, "bancas_da_etapa");
+        DeclaracoesDaBancaNoModelo.Configurar(builder, b => b.Distribuicao, b => b.Sessao, b => b.Liberacao, b => b.ImpedeQuemAvaliouDeJulgarORecurso, "bancas_da_etapa");
         RestricoesDaFaixaDeIntegrantes.Configurar(builder, "bancas_da_etapa");
 
         builder.ToTable("bancas_da_etapa", tabela => tabela.HasComment("Bancas responsáveis por atividades de uma etapa do processo seletivo.").HasCheckConstraint("ck_bancas_da_etapa_consequencia_da_ausencia",

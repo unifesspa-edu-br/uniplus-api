@@ -57,6 +57,19 @@ public sealed class ReconciliacaoDasBancasTests
         viva.ConsequenciaDaAusencia.Should().BeNull();
     }
 
+    [Fact]
+    public void Reconciliar_ImpedimentoDaBancaDaFase_AssumeEDepoisRetira()
+    {
+        BancaRequerida gravada = BancaDaFase(TipoDeBanca.Entrevista);
+        BancaRequerida declarada = BancaDaFase(TipoDeBanca.Entrevista, gravada.Id);
+        declarada.DeclararImpedimentoDeQuemAvaliou(true);
+
+        ReconciliacaoDasBancas.Reconciliar([gravada], [declarada]);
+        gravada.ImpedeQuemAvaliouDeJulgarORecurso.Should().BeTrue();
+        ReconciliacaoDasBancas.Reconciliar([gravada], [BancaDaFase(TipoDeBanca.Entrevista, gravada.Id)]);
+        gravada.ImpedeQuemAvaliouDeJulgarORecurso.Should().BeFalse();
+    }
+
     [Fact(DisplayName = "A banca declarada sem id é banca nova, ainda que haja banca gravada do mesmo tipo")]
     public void Reconciliar_SemId_CriaABancaNova()
     {

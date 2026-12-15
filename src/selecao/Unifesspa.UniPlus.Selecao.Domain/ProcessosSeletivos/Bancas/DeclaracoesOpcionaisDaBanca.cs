@@ -8,4 +8,5 @@ public sealed record DeclaracoesOpcionaisDaBanca(
     DistribuicaoDosCadastrosDaBanca Distribuicao,
     SessaoELiberacaoDaBanca SessaoELiberacao,
     IReadOnlyList<ModalidadeDaConvocacaoCopiada>? Modalidades,
-    IReadOnlyList<ItemDeConferencia> Itens);
+    IReadOnlyList<ItemDeConferencia> Itens,
+    bool ImpedeQuemAvaliouDeJulgarORecurso = false);

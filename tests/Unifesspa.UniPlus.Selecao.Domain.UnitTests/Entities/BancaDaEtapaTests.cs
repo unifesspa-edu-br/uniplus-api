@@ -75,6 +75,19 @@ public sealed class BancaDaEtapaTests
         viva.ConsequenciaDaAusencia.Should().BeNull();
     }
 
+    [Fact]
+    public void AssumirDeclaracao_ImpedimentoDaBancaDaEtapa_AssumeEDepoisRetira()
+    {
+        BancaDaEtapa gravada = Banca();
+        BancaDaEtapa declarada = Banca(substitui: gravada.Id);
+        declarada.DeclararImpedimentoDeQuemAvaliou(true);
+
+        Substituir(gravada, declarada);
+        gravada.ImpedeQuemAvaliouDeJulgarORecurso.Should().BeTrue();
+        Substituir(gravada, Banca(substitui: gravada.Id));
+        gravada.ImpedeQuemAvaliouDeJulgarORecurso.Should().BeFalse();
+    }
+
     [Fact(DisplayName = "A banca reconstruída dos dados salvos guarda o Id congelado e a cópia do tipo")]
     public void ReconstruirDosDadosSalvos_GuardaOIdCongeladoEACopia()
     {
