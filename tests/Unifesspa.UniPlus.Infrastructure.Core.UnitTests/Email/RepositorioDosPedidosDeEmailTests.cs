@@ -2,10 +2,24 @@ namespace Unifesspa.UniPlus.Infrastructure.Core.UnitTests.Email;
 
 using AwesomeAssertions;
 
+using Npgsql;
+
 using Unifesspa.UniPlus.Infrastructure.Core.Email;
 
 public sealed class RepositorioDosPedidosDeEmailTests
 {
+    [Theory]
+    [InlineData("pendente", SituacaoDoPedidoDeEmail.Pendente)]
+    [InlineData("aceito", SituacaoDoPedidoDeEmail.Aceito)]
+    [InlineData("falho", SituacaoDoPedidoDeEmail.Falho)]
+    [InlineData("incerto", SituacaoDoPedidoDeEmail.AceiteIncerto)]
+    public void CriarComSituacoes_ParaCadaSituacao_UsaOValorDoEnum(string parametro, SituacaoDoPedidoDeEmail situacao)
+    {
+        using NpgsqlConnection conexao = new();
+        using NpgsqlCommand comando = RepositorioDosPedidosDeEmail.CriarComSituacoes(conexao, "SELECT @" + parametro);
+        comando.Parameters[parametro].Value.Should().Be((int)situacao);
+    }
+
     [Theory]
     [InlineData(RepositorioDosPedidosDeEmail.SqlMarcarIncertoSeReservaVencida)]
     [InlineData(RepositorioDosPedidosDeEmail.SqlMarcarReservasVencidasComoIncerto)]
