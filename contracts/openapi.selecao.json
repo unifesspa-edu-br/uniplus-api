@@ -15933,7 +15933,10 @@
             ]
           },
           "impedeQuemAvaliouDeJulgarORecurso": {
-            "type": "boolean"
+            "type": [
+              "null",
+              "boolean"
+            ]
           }
         }
       },
@@ -16022,8 +16025,11 @@
             "description": "C\u00F3digos das modalidades da convoca\u00E7\u00E3o que a banca atende. Omitir retira a declara\u00E7\u00E3o e a banca atende todas; lista vazia declara nenhuma modalidade (diferente de omitir)."
           },
           "impedeQuemAvaliouDeJulgarORecurso": {
-            "type": "boolean",
-            "description": "Impede quem avaliou de julgar o recurso. Omitir retira a exig\u00EAncia."
+            "type": [
+              "null",
+              "boolean"
+            ],
+            "description": "Declara se quem avaliou fica impedido de julgar o recurso. true e false s\u00E3o declara\u00E7\u00F5es do autor; omitir retira a declara\u00E7\u00E3o. S\u00F3 true impede."
           },
           "itensDeConferencia": {
             "type": [
@@ -16172,7 +16178,10 @@
             ]
           },
           "impedeQuemAvaliouDeJulgarORecurso": {
-            "type": "boolean"
+            "type": [
+              "null",
+              "boolean"
+            ]
           }
         }
       },
@@ -16269,8 +16278,11 @@
             "description": "C\u00F3digos das modalidades da convoca\u00E7\u00E3o que a banca atende. Omitir retira a declara\u00E7\u00E3o e a banca atende todas; lista vazia declara nenhuma modalidade (diferente de omitir)."
           },
           "impedeQuemAvaliouDeJulgarORecurso": {
-            "type": "boolean",
-            "description": "Impede quem avaliou de julgar o recurso. Omitir retira a exig\u00EAncia."
+            "type": [
+              "null",
+              "boolean"
+            ],
+            "description": "Declara se quem avaliou fica impedido de julgar o recurso. true e false s\u00E3o declara\u00E7\u00F5es do autor; omitir retira a declara\u00E7\u00E3o. S\u00F3 true impede."
           },
           "itensDeConferencia": {
             "type": [
@@ -19871,7 +19883,7 @@
           },
           "impedeQuemAvaliouDeJulgarORecurso": {
             "title": "Impedir quem avaliou de julgar o recurso",
-            "description": "Opcional. Ausente, a banca n\u00E3o exige o impedimento. S\u00F3 true ativa o impedimento; false equivale a omitir e a exporta\u00E7\u00E3o omite a chave. A declara\u00E7\u00E3o s\u00F3 tem efeito na banca que julga recurso de primeira inst\u00E2ncia. No PUT integral, omitir retira a declara\u00E7\u00E3o.",
+            "description": "Opcional. Ausente, o autor n\u00E3o declarou. True e false s\u00E3o declara\u00E7\u00F5es do autor e a exporta\u00E7\u00E3o as devolve. S\u00F3 true ativa o impedimento. A declara\u00E7\u00E3o s\u00F3 tem efeito na banca que julga recurso de primeira inst\u00E2ncia. No PUT integral, omitir retira a declara\u00E7\u00E3o.",
             "type": "boolean"
           },
           "formaDaSessao": {
