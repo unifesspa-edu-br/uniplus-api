@@ -98,7 +98,7 @@ public sealed class MotivosEscolhidos
 
         return escolhido.PendenteNa(_numeroDaVersaoQueNasce)
             ? $"{recusa}; declare o tipo ou retire o motivo."
-            : $"{recusa}, que já consta do edital publicado e não pode ser retirado; declare o tipo de novo.";
+            : $"{recusa}, que já consta do edital publicado; declare o tipo de novo.";
     }
 
     // A posição é a do item na configuração conferida, na ordem da exportação, contada sobre todos os motivos escolhidos: havendo recusa, a versão que nasce não existe, e por isso não se conta sobre os que a compõem.

@@ -68,12 +68,12 @@ public sealed class ProcessoSeletivoRetificacaoController : ControllerBase
 
     /// <summary>
     /// Retifica o processo já publicado. Envie o documento integral da última exportação, com todas as partes existentes,
-    /// junto com o motivo, o ato e o edital de retificação. Uma parte que faltar no envio é tratada como retirada e recusada.
+    /// junto com o motivo, o ato e o edital de retificação. Uma fase ou etapa que faltar no envio é tratada como retirada e recusada; um motivo de decisão que faltar é retirado, quando a avaliação do lugar dele ainda não começou.
     /// O <c>If-Match</c> deve trazer o ETag da versão lida na exportação. A retificação cria uma nova versão e preserva a anterior.
     /// </summary>
     /// <remarks>
     /// São aceitas mudanças de prazos de fases e etapas existentes e a inclusão ou retirada de exigências de documento em fase
-    /// não concluída. Também é possível incluir fases e etapas novas, com seus motivos de decisão, e declarar a manifestação
+    /// não concluída. Também é possível incluir fases e etapas novas, com seus motivos de decisão, incluir motivo de decisão ativo, com justificativa, em fase ou etapa já publicada cuja avaliação ainda não começou, e declarar a manifestação
     /// de interesse quando o processo ainda não a previa. As fases e etapas novas podem aparecer em qualquer posição do
     /// documento enviado, mas entram ao fim das existentes. Uma fase nova deve começar depois do momento do envio; uma etapa
     /// nova só pode entrar em uma fase que ainda não começou ou em uma fase nova.
