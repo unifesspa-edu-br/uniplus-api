@@ -2,32 +2,38 @@ namespace Unifesspa.UniPlus.Selecao.Application.UnitTests.Queries.NotasDoEnem;
 
 using System.Text.Json;
 using AwesomeAssertions;
-using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
+using Unifesspa.UniPlus.Authorization.Abstractions;
+using Unifesspa.UniPlus.Authorization.Contracts;
+using Unifesspa.UniPlus.Authorization.Projecao;
 using Unifesspa.UniPlus.Kernel.Pagination;
 using Unifesspa.UniPlus.Kernel.Results;
+using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Selecao.Application.Commands.NotasDoEnem;
+using Unifesspa.UniPlus.Selecao.Application.DTOs.Administrativos;
+using Unifesspa.UniPlus.Selecao.Application.Permissoes;
 using Unifesspa.UniPlus.Selecao.Application.Queries.NotasDoEnem;
-using Unifesspa.UniPlus.Selecao.Application.Services;
+using Unifesspa.UniPlus.Selecao.Application.Services.ListagemDeInscricoes;
 using Unifesspa.UniPlus.Selecao.Application.UnitTests.Commands.NotasDoEnem;
+using Unifesspa.UniPlus.Selecao.Application.UnitTests.TestSupport;
+using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
+using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Testes.Compartilhado;
 
 public sealed class ListarInscricoesAindaSemLinhaQueryHandlerTests
 {
     private readonly CenarioDoEnemDeTeste _cenario = new("2025");
     private readonly IInscricoesAindaSemLinhaDoEnemReader _leitor = Substitute.For<IInscricoesAindaSemLinhaDoEnemReader>();
-    private readonly ILoteDeNotasDoEnemRepository _lotes = Substitute.For<ILoteDeNotasDoEnemRepository>();
+    private readonly IInscricaoRepository _inscricoes = Substitute.For<IInscricaoRepository>();
 
     [Fact]
     public async Task Listar_EdicaoSemImportacao_RepassaTodasAsInscricoesEnviadas()
     {
-        Guid[] inscricoes = [Guid.NewGuid(), Guid.NewGuid()];
-        PrepararPagina(inscricoes, null);
-
-        Result<ListarInscricoesAindaSemLinhaResult> resultado = await ListarAsync();
-
-        resultado.Value!.Items.Select(i => i.InscricaoId).Should().Equal(inscricoes);
+        Guid[] ids = [Guid.NewGuid(), Guid.NewGuid()];
+        PrepararPagina(ids, null);
+        Result<ListarInscricoesAindaSemLinhaResult> resultado = await ListarAsync(Persona());
+        resultado.Value!.Items.Select(i => i.Id).Should().Equal(ids);
         await _leitor.Received(1).ListarAsync(Arg.Is<PedidoDeInscricoesAindaSemLinha>(p =>
             p.ProcessoSeletivoId == _cenario.ProcessoId && p.EtapaProcessoId == _cenario.EtapaDoEnem.Id
             && p.EdicaoCodigo == "2025" && !p.IncluirTotal), Arg.Any<CancellationToken>());
@@ -39,9 +45,7 @@ public sealed class ListarInscricoesAindaSemLinhaQueryHandlerTests
     public async Task Listar_TotalSomenteQuandoPedido_RepassaTotal(bool incluirTotal, int? total)
     {
         PrepararPagina([], total);
-
-        Result<ListarInscricoesAindaSemLinhaResult> resultado = await ListarAsync(incluirTotal);
-
+        Result<ListarInscricoesAindaSemLinhaResult> resultado = await ListarAsync(Persona(), incluirTotal);
         resultado.Value!.Total.Should().Be(total);
         await _leitor.Received(1).ListarAsync(Arg.Is<PedidoDeInscricoesAindaSemLinha>(p => p.IncluirTotal == incluirTotal), Arg.Any<CancellationToken>());
     }
@@ -51,42 +55,100 @@ public sealed class ListarInscricoesAindaSemLinhaQueryHandlerTests
     {
         Guid etapa = Guid.NewGuid();
         Result<EscopoDeNotasDoEnem> esperado = await Escopos().ResolverAsync(_cenario.ProcessoId, etapa, "2025", false, CancellationToken.None);
-
-        Result<ListarInscricoesAindaSemLinhaResult> resultado = await ListarAsync(etapa: etapa);
-
+        Result<ListarInscricoesAindaSemLinhaResult> resultado = await ListarAsync(Persona(), etapa: etapa);
         resultado.Error.Should().Be(esperado.Error);
-        resultado.IsFailure.Should().BeTrue();
         await _leitor.DidNotReceiveWithAnyArgs().ListarAsync(default!, default);
     }
 
-    [Fact]
-    public async Task Listar_InscritoIdentificado_TrazCpfMascaradoSemCpfCompleto()
+    [Theory]
+    [InlineData(true, true)]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    [InlineData(false, false)]
+    public async Task Listar_PermissoesDeDados_ProjetaSomenteCamposPermitidos(bool pessoal, bool identificador)
     {
-        Guid inscricao = Guid.NewGuid();
-        PrepararPagina([inscricao], null);
-        _lotes.ObterInscritosAsync(Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>())
-            .Returns(new Dictionary<Guid, InscritoDoLote> { [inscricao] = new("1", PersonasDeTeste.NomeFernandaDrumond,
-                PersonasDeTeste.FernandaDrumond.Mascarado, Guid.NewGuid(), null, null) });
-
-        Result<ListarInscricoesAindaSemLinhaResult> resultado = await ListarAsync();
-
-        resultado.Value!.Items.Single().CpfMascarado.Should().Be(PersonasDeTeste.FernandaDrumond.Mascarado);
-        JsonSerializer.Serialize(resultado.Value).Should().NotContain(PersonasDeTeste.FernandaDrumond.Valor);
+        PrepararPagina([Guid.NewGuid()], null);
+        DecisoesDeAcessoDeTeste persona = Persona(pessoal, identificador);
+        InscricaoDoProcessoDto item = (await ListarAsync(persona)).Value!.Items.Single();
+        item.Nome?.Valor.Should().Be(pessoal ? PersonasDeTeste.NomeFernandaDrumond : null);
+        item.Cpf?.Valor.Should().Be(identificador ? PersonasDeTeste.FernandaDrumond.Mascarado : null);
+        item.NumeroInscricao.Should().Be("000001");
+        item.Situacao.Should().NotBeNull();
+        item.Ofertas.Should().NotBeNull();
+        JsonSerializer.Serialize(item).Should().NotContain(PersonasDeTeste.FernandaDrumond.Valor);
+        await _inscricoes.Received(1).ObterResumosAsync(_cenario.ProcessoId, Arg.Any<IReadOnlyList<Guid>>(),
+            new DadosPessoaisLidosNaListagem(pessoal, identificador), Arg.Any<CancellationToken>());
     }
 
-    private void PrepararPagina(Guid[] inscricoes, int? total)
+    [Fact]
+    public async Task Listar_SemClassesDeDados_OmiteCamposClassificados()
+    {
+        PrepararPagina([Guid.NewGuid()], null);
+        DecisoesDeAcessoDeTeste persona = new("diogo.souza", PermissaoSelecao.NotasEnemImportar);
+        InscricaoDoProcessoDto item = (await ListarAsync(persona)).Value!.Items.Single();
+        (item.Nome, item.Cpf, item.NumeroInscricao, item.Situacao, item.Ofertas, item.EnviadaEm)
+            .Should().Be((null, null, null, null, null, null));
+        string codigo = PermissaoSelecao.NotasEnemImportar.Codigo;
+        await persona.Verificador.Received(1).RegistrarParaCadaAsync(
+            Arg.Is<DecisaoPermitida>(decisao => decisao.Registro.Permissao == codigo),
+            ResourceTiposSelecao.Inscricao, Arg.Any<IReadOnlyCollection<Guid>>(), true, Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task Listar_InscricoesExibidas_AguardaRegistroDeTodas()
+    {
+        Guid[] ids = [Guid.NewGuid(), Guid.NewGuid()];
+        PrepararPagina(ids, null);
+        DecisoesDeAcessoDeTeste persona = Persona(true, true);
+        TaskCompletionSource conclusao = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        persona.Verificador.RegistrarParaCadaAsync(default!, default!, default!, default, default).ReturnsForAnyArgs(_ => conclusao.Task);
+        Task<Result<ListarInscricoesAindaSemLinhaResult>> pendente = ListarAsync(persona);
+        pendente.IsCompleted.Should().BeFalse();
+        await persona.Verificador.Received(1).RegistrarParaCadaAsync(Arg.Any<DecisaoPermitida>(), ResourceTiposSelecao.Inscricao,
+            Arg.Is<IReadOnlyCollection<Guid>>(itens => itens.SequenceEqual(ids)), true, Arg.Any<CancellationToken>());
+        conclusao.SetResult();
+        (await pendente).Value!.Items.Should().HaveCount(2);
+    }
+
+    [Fact]
+    public async Task Listar_PaginaVazia_NaoRegistraAcesso()
+    {
+        PrepararPagina([], 0);
+        DecisoesDeAcessoDeTeste persona = Persona();
+        (await ListarAsync(persona)).Value!.Items.Should().BeEmpty();
+        await persona.Verificador.DidNotReceiveWithAnyArgs().RegistrarParaCadaAsync(default!, default!, default!, default, default);
+    }
+
+    private void PrepararPagina(Guid[] ids, int? total)
     {
         _leitor.ListarAsync(Arg.Any<PedidoDeInscricoesAindaSemLinha>(), Arg.Any<CancellationToken>())
-            .Returns(new PaginaDeInscricoesAindaSemLinha(inscricoes, false, false, total));
-        _lotes.ObterInscritosAsync(Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>())
-            .Returns(new Dictionary<Guid, InscritoDoLote>());
+            .Returns(new PaginaDeInscricoesAindaSemLinha(ids, false, false, total));
+        _inscricoes.ObterResumosAsync(Arg.Any<Guid>(), Arg.Any<IReadOnlyList<Guid>>(), Arg.Any<DadosPessoaisLidosNaListagem>(), Arg.Any<CancellationToken>())
+            .Returns(chamada => (IReadOnlyList<ResumoDaInscricaoDoProcesso>)[.. ids.Select(id => new ResumoDaInscricaoDoProcesso(
+                id, "000001", SituacaoInscricao.Enviada, Guid.NewGuid(), Guid.NewGuid(), null,
+                PersonasDeTeste.NomeFernandaDrumond, PersonasDeTeste.FernandaDrumond, DateTimeOffset.UtcNow))]);
+    }
+
+    private static DecisoesDeAcessoDeTeste Persona(bool pessoal = false, bool identificador = false)
+    {
+        List<PermissaoSelecao> permissoes = [PermissaoSelecao.NotasEnemImportar, PermissaoSelecao.DadosPublicosConsultar, PermissaoSelecao.DadosInternosConsultar];
+        if (pessoal) permissoes.Add(PermissaoSelecao.DadosPessoaisConsultar);
+        if (identificador) permissoes.Add(PermissaoSelecao.DadosIdentificadoresConsultar);
+        if (pessoal && identificador) permissoes.Add(PermissaoSelecao.DadosSensiveisConsultar);
+        return new("diogo.souza", [.. permissoes]);
     }
 
     private ResolvedorDoEscopoDeNotasDoEnem Escopos() => new(_cenario.Processos, _cenario.Codecs);
 
-    private Task<Result<ListarInscricoesAindaSemLinhaResult>> ListarAsync(bool incluirTotal = false, Guid? etapa = null) =>
-        ListarInscricoesAindaSemLinhaQueryHandler.Handle(
+    private Task<Result<ListarInscricoesAindaSemLinhaResult>> ListarAsync(DecisoesDeAcessoDeTeste persona, bool incluirTotal = false, Guid? etapa = null)
+    {
+        InscricaoAdministrativaDeTeste.Mundo mundo = new InscricaoAdministrativaDeTeste(PersonasDeTeste.FernandaDrumond, processoId: _cenario.ProcessoId)
+            .Dado("NOME", "PESSOAL", TipoDeCampo.Texto, null).Montar();
+        IDecisoesDaRequisicao requisicao = Substitute.For<IDecisoesDaRequisicao>();
+        ProjetorDaListagemDeInscricoes projetor = new(persona.Verificador, new ProjetorDeItens(persona.Verificador, requisicao),
+            new PortaDePermissaoPorPar<PermissaoSelecao>(), mundo.Processos, mundo.Codecs);
+        return ListarInscricoesAindaSemLinhaQueryHandler.Handle(
             new(_cenario.ProcessoId, etapa ?? _cenario.EtapaDoEnem.Id, "2025", null, 100, PaginationDirection.Next, incluirTotal),
-            Escopos(), _leitor, _lotes, new ContextoDaVersaoFixadaResolver(_cenario.Processos, _cenario.Codecs),
-            NullLogger<ListarInscricoesAindaSemLinhaQuery>.Instance, CancellationToken.None);
+            Escopos(), _leitor, _inscricoes, mundo.Processos, projetor, CancellationToken.None);
+    }
 }

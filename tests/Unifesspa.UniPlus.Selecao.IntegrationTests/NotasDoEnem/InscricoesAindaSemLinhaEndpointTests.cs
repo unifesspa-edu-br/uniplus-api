@@ -9,6 +9,8 @@ using Outbox.Cascading;
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
 using Unifesspa.UniPlus.IntegrationTests.Fixtures.Authentication;
 using Unifesspa.UniPlus.IntegrationTests.Fixtures.Paginacao;
+using Unifesspa.UniPlus.IntegrationTests.Fixtures.Hosting;
+using Unifesspa.UniPlus.Selecao.Application.Permissoes;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence;
 using static Unifesspa.UniPlus.Selecao.IntegrationTests.NotasDoEnem.ApoioDaImportacaoDeNotasDeTeste;
@@ -132,10 +134,58 @@ public sealed class InscricoesAindaSemLinhaEndpointTests(CascadingFixture fixtur
         using JsonDocument documento = JsonDocument.Parse(corpo);
         JsonElement inscrito = documento.RootElement.EnumerateArray().Single();
 
-        inscrito.GetProperty("cpfMascarado").GetString().Should().Be($"***.{Pessoas[0].Cpf[3..6]}.{Pessoas[0].Cpf[6..9]}-**");
+        inscrito.GetProperty("cpf").GetProperty("valor").GetString().Should().Be($"***.{Pessoas[0].Cpf[3..6]}.{Pessoas[0].Cpf[6..9]}-**");
         corpo.Should().NotContain(Pessoas[0].Cpf);
         inscrito.TryGetProperty("nota", out _).Should().BeFalse();
         resposta.Headers.CacheControl!.NoStore.Should().BeTrue();
+    }
+
+    [Theory]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    public async Task Listar_SemPermissaoDaClasse_OmiteCampo(bool pessoal, bool identificador)
+    {
+        Cenario cenario = await _apoio.NovoCenarioAsync(0);
+        string pessoa = $"consulta.enem.{Guid.NewGuid():N}";
+        await ConcederPermissoesAsync(pessoa, pessoal, identificador);
+        using HttpClient cliente = fixture.Factory.CreateClient();
+        using HttpRequestMessage pedido = Requisicao(HttpMethod.Get, Rota(cenario), papel: null);
+        pedido.Headers.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue(TestAuthHandler.AuthorizationScheme, TestAuthHandler.TokenValue);
+        pedido.Headers.TryAddWithoutValidation(TestAuthHandler.UserIdHeader, pessoa);
+        using HttpResponseMessage resposta = await cliente.SendAsync(pedido);
+        await ConferirProjecaoAsync(resposta, cenario, pessoal, identificador);
+    }
+
+    private async Task ConcederPermissoesAsync(string pessoa, bool pessoal, bool identificador)
+    {
+        List<string> permissoes = [PermissaoSelecao.NotasEnemImportar.Codigo,
+            PermissaoSelecao.DadosPublicosConsultar.Codigo, PermissaoSelecao.DadosInternosConsultar.Codigo];
+        if (pessoal) permissoes.Add(PermissaoSelecao.DadosPessoaisConsultar.Codigo);
+        if (identificador) permissoes.Add(PermissaoSelecao.DadosIdentificadoresConsultar.Codigo);
+        await ConcessoesDeTeste.ConcederPermissoesAsync(fixture.Factory.Services, pessoa, [.. permissoes]);
+    }
+
+    private static async Task ConferirProjecaoAsync(HttpResponseMessage resposta, Cenario cenario, bool pessoal, bool identificador)
+    {
+        string corpo = await resposta.Content.ReadAsStringAsync();
+        resposta.StatusCode.Should().Be(HttpStatusCode.OK, corpo);
+        using JsonDocument documento = JsonDocument.Parse(corpo);
+        JsonElement inscrito = documento.RootElement.EnumerateArray().Single();
+        ConferirDadosPessoais(inscrito, pessoal, identificador);
+        inscrito.GetProperty("id").GetGuid().Should().Be(cenario.Inscricoes[0]);
+        inscrito.TryGetProperty("numeroInscricao", out _).Should().BeTrue();
+        inscrito.TryGetProperty("situacao", out _).Should().BeTrue();
+        inscrito.TryGetProperty("ofertas", out _).Should().BeTrue();
+        inscrito.TryGetProperty("nota", out _).Should().BeFalse();
+        corpo.Should().NotContain(Pessoas[0].Cpf);
+    }
+
+    private static void ConferirDadosPessoais(JsonElement inscrito, bool pessoal, bool identificador)
+    {
+        inscrito.TryGetProperty("nome", out JsonElement nome).Should().Be(pessoal);
+        inscrito.TryGetProperty("cpf", out JsonElement cpf).Should().Be(identificador);
+        if (pessoal) nome.GetProperty("valor").GetString().Should().Be(Pessoas[0].Nome);
+        if (identificador) cpf.GetProperty("valor").GetString().Should().Be($"***.{Pessoas[0].Cpf[3..6]}.{Pessoas[0].Cpf[6..9]}-**");
     }
 
     private async Task MarcarComoRascunhoAsync(Guid inscricao)
@@ -159,6 +209,6 @@ public sealed class InscricoesAindaSemLinhaEndpointTests(CascadingFixture fixtur
     {
         resposta.StatusCode.Should().Be(HttpStatusCode.OK, await resposta.Content.ReadAsStringAsync());
         using JsonDocument documento = await LerAsync(resposta);
-        return [.. documento.RootElement.EnumerateArray().Select(i => i.GetProperty("inscricaoId").GetGuid())];
+        return [.. documento.RootElement.EnumerateArray().Select(i => i.GetProperty("id").GetGuid())];
     }
 }

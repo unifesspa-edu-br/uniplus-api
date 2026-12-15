@@ -46,6 +46,11 @@ public interface IInscricaoRepository
         DadosPessoaisLidosNaListagem dadosPessoais,
         CancellationToken cancellationToken = default);
 
+    /// <summary>Obtém os resumos das inscrições indicadas, na ordem dos identificadores, lendo dados pessoais conforme a projeção.</summary>
+    Task<IReadOnlyList<ResumoDaInscricaoDoProcesso>> ObterResumosAsync(
+        Guid processoSeletivoId, IReadOnlyList<Guid> inscricaoIds, DadosPessoaisLidosNaListagem dadosPessoais,
+        CancellationToken cancellationToken = default);
+
     Task AdicionarAsync(Inscricao entity, CancellationToken cancellationToken = default);
 
     /// <summary>

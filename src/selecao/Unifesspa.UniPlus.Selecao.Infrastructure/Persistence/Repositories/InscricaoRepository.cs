@@ -160,6 +160,24 @@ public sealed class InscricaoRepository : IInscricaoRepository, ILeituraDaInscri
         return (resumos, pagina.Previous, pagina.Next);
     }
 
+    public async Task<IReadOnlyList<ResumoDaInscricaoDoProcesso>> ObterResumosAsync(
+        Guid processoSeletivoId, IReadOnlyList<Guid> inscricaoIds, DadosPessoaisLidosNaListagem dadosPessoais,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(inscricaoIds);
+        ArgumentNullException.ThrowIfNull(dadosPessoais);
+        if (inscricaoIds.Count == 0)
+        {
+            return [];
+        }
+        List<InscricaoRecord> registros = await _dbContext.Inscricoes.AsNoTracking()
+            .Where(r => r.ProcessoSeletivoId == processoSeletivoId && inscricaoIds.Contains(r.Id))
+            .ToListAsync(cancellationToken).ConfigureAwait(false);
+        List<ResumoDaInscricaoDoProcesso> resumos = await ResumosAsync(registros, dadosPessoais, cancellationToken).ConfigureAwait(false);
+        Dictionary<Guid, ResumoDaInscricaoDoProcesso> porId = resumos.ToDictionary(static resumo => resumo.Id);
+        return [.. inscricaoIds.Where(porId.ContainsKey).Select(id => porId[id])];
+    }
+
     public async Task AdicionarAsync(Inscricao entity, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(entity);
