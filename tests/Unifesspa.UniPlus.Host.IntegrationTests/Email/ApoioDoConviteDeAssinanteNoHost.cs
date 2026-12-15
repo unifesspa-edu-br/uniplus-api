@@ -34,8 +34,14 @@ internal sealed class ApoioDoConviteDeAssinanteNoHost(MonolitoComMailpitFixture 
 
     public async Task<(Guid UnidadeId, string NomeDaUnidade)> PrepararGestorNaUnidadeAsync()
     {
-        string sufixo = Guid.NewGuid().ToString("N")[..8];
-        Unidade unidade = Unidade.Criar(
+        Unidade unidade = NovaUnidade(Guid.NewGuid().ToString("N")[..8]);
+        await GravarUnidadeAsync(unidade);
+        await ConcederGestorNaUnidadeAsync(unidade.Id);
+        return (unidade.Id, unidade.Nome);
+    }
+
+    private static Unidade NovaUnidade(string sufixo) =>
+        Unidade.Criar(
             $"Centro de Estudos {sufixo}",
             new IdentificadoresDaUnidade($"ceps-{sufixo}", $"C{sufixo}".ToUpperInvariant(), $"PD{sufixo}".ToUpperInvariant(), null),
             CidadeDaUnidade.Nenhuma,
@@ -43,17 +49,20 @@ internal sealed class ApoioDoConviteDeAssinanteNoHost(MonolitoComMailpitFixture 
             null,
             TipoUnidade.Centro,
             true).Value!;
-        await using (AsyncServiceScope escopo = Servicos.CreateAsyncScope())
-        {
-            UniPlusDbContext db = escopo.ServiceProvider.GetRequiredService<UniPlusDbContext>();
-            db.Unidades.Add(unidade);
-            await db.SaveChangesAsync();
-        }
 
+    private async Task GravarUnidadeAsync(Unidade unidade)
+    {
+        await using AsyncServiceScope escopo = Servicos.CreateAsyncScope();
+        UniPlusDbContext db = escopo.ServiceProvider.GetRequiredService<UniPlusDbContext>();
+        db.Unidades.Add(unidade);
+        await db.SaveChangesAsync();
+    }
+
+    private async Task ConcederGestorNaUnidadeAsync(Guid unidadeId)
+    {
         await ConcessoesDeTeste.RemoverDaPessoaAsync(Servicos, Gestor);
         Guid perfil = await ConcessoesDeTeste.CriarPerfilAsync(Servicos, PermissaoConfiguracao.AssinantesManter.Codigo);
-        await ConcessoesDeTeste.ConcederAsync(Servicos, Gestor, perfil, EscopoDaConcessao.DaUnidade(unidade.Id));
-        return (unidade.Id, unidade.Nome);
+        await ConcessoesDeTeste.ConcederAsync(Servicos, Gestor, perfil, EscopoDaConcessao.DaUnidade(unidadeId));
     }
 
     public async Task<(Guid Id, string Selo)> CadastrarAsync(Guid unidadeId, string cpf, string email)
@@ -117,16 +126,21 @@ internal sealed class ApoioDoConviteDeAssinanteNoHost(MonolitoComMailpitFixture 
         DateTime fim = DateTime.UtcNow + limite;
         while (DateTime.UtcNow < fim)
         {
-            IReadOnlyList<JsonElement> mensagens = await MensagensParaAsync(destinatario);
-            if (mensagens.Count > 0)
+            if (await PrimeiraMensagemParaAsync(destinatario) is { } mensagem)
             {
-                return await LerMensagemAsync(mensagens[0].GetProperty("ID").GetString()!);
+                return mensagem;
             }
 
             await Task.Delay(TimeSpan.FromMilliseconds(500));
         }
 
         throw new TimeoutException($"O convite para '{destinatario}' não chegou ao Mailpit em {limite}.");
+    }
+
+    private async Task<JsonElement?> PrimeiraMensagemParaAsync(string destinatario)
+    {
+        IReadOnlyList<JsonElement> mensagens = await MensagensParaAsync(destinatario);
+        return mensagens.Count == 0 ? null : await LerMensagemAsync(mensagens[0].GetProperty("ID").GetString()!);
     }
 
     private async Task<JsonElement> LerMensagemAsync(string id)
@@ -138,7 +152,13 @@ internal sealed class ApoioDoConviteDeAssinanteNoHost(MonolitoComMailpitFixture 
     private async Task<HttpResponseMessage> EnviarAsync(HttpMethod metodo, string url, object? corpo, string? ifMatch)
     {
         using HttpClient client = fixture.Factory.CreateClient();
-        using HttpRequestMessage request = new(metodo, new Uri(url, UriKind.Relative));
+        using HttpRequestMessage request = NovoPedido(metodo, url, corpo, ifMatch);
+        return await client.SendAsync(request);
+    }
+
+    private static HttpRequestMessage NovoPedido(HttpMethod metodo, string url, object? corpo, string? ifMatch)
+    {
+        HttpRequestMessage request = new(metodo, new Uri(url, UriKind.Relative)) { Content = corpo is null ? null : JsonContent.Create(corpo) };
         request.Headers.Add("Authorization", $"{TestAuthHandler.AuthorizationScheme} {TestAuthHandler.TokenValue}");
         request.Headers.Add(TestAuthHandler.UserIdHeader, Gestor);
         if (metodo == HttpMethod.Post && corpo is not null)
@@ -146,13 +166,13 @@ internal sealed class ApoioDoConviteDeAssinanteNoHost(MonolitoComMailpitFixture 
             request.Headers.Add("Idempotency-Key", Guid.NewGuid().ToString());
         }
 
-        if (ifMatch is not null)
-        {
-            request.Headers.TryAddWithoutValidation("If-Match", ifMatch);
-        }
+        return ifMatch is null ? request : ComIfMatch(request, ifMatch);
+    }
 
-        request.Content = corpo is null ? null : JsonContent.Create(corpo);
-        return await client.SendAsync(request);
+    private static HttpRequestMessage ComIfMatch(HttpRequestMessage request, string ifMatch)
+    {
+        request.Headers.TryAddWithoutValidation("If-Match", ifMatch);
+        return request;
     }
 
     private static Guid IdDa(JsonElement corpo) => corpo.GetProperty("id").GetGuid();
