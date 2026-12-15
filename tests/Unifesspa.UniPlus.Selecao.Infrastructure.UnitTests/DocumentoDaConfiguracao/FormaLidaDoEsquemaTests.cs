@@ -53,6 +53,13 @@ public sealed class FormaLidaDoEsquemaTests
         forma.AceitaNulo.Should().Be(aceitaNulo);
     }
 
+    [Theory]
+    [InlineData("publicadoEm", true)]
+    [InlineData("identificacao/nome", false)]
+    [InlineData("taxaDeInscricao/valor", false)]
+    public void FormatoDoCampo_IndicaInstante(string caminho, bool instante) =>
+        Em(caminho).Instante.Should().Be(instante);
+
     [Fact]
     public void TiposEmLista_SaoReconhecidos()
     {

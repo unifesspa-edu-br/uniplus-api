@@ -43,8 +43,12 @@ internal sealed class FormaLidaDoEsquema
                 ParteDe(trechos),
                 () => PropriedadesDe(trechos),
                 () => ItensDe(trechos, Expandir(origem, somenteSempre: true)),
-                propriedadeIdentificadora));
+                propriedadeIdentificadora)
+            { Instante = DeclaraInstante(trechos) });
     }
+
+    private static bool DeclaraInstante(IEnumerable<TrechoDoEsquema> trechos) =>
+        trechos.Any(static trecho => trecho.PalavraChave("format") is JsonValue valor && valor.TryGetValue(out string? formato) && formato == "date-time");
 
     private static IEnumerable<string> TiposDe(TrechoDoEsquema trecho) => trecho.PalavraChave("type") switch
     {

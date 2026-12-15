@@ -9,7 +9,8 @@ using Domain.ProcessosSeletivos.Retificacao;
 /// <summary>
 /// As diferenças entre o documento da versão base e o enviado, ambos já sem os campos só de leitura. As partes de lista com
 /// identidade se casam por ela, nunca pela posição; as demais listas se comparam posição a posição, e o valor que difere em
-/// qualquer ponto é uma diferença. A forma de cada ponto vem do esquema do documento, e nenhum campo é citado aqui.
+/// qualquer ponto é uma diferença. A lista ausente vale como lista vazia, e o objeto ausente como objeto vazio quando só traz partes de lista, já que o vazio é ausência.
+/// A forma de cada ponto vem do esquema do documento, e nenhum campo é citado aqui.
 /// </summary>
 internal sealed class DiferencasDoDocumento(PartesJaPublicadas publicadas)
 {
@@ -21,8 +22,28 @@ internal sealed class DiferencasDoDocumento(PartesJaPublicadas publicadas)
         {
             (JsonObject objetoDaBase, JsonObject objetoEnviado) => Objetos(objetoDaBase, objetoEnviado, forma, lugar),
             (JsonArray listaDaBase, JsonArray listaEnviada) => Listas(listaDaBase, listaEnviada, forma?.Itens, lugar),
+            (null, JsonObject or JsonArray) or (JsonObject or JsonArray, null) => ContraAusente(daBase, enviado, forma, lugar),
             _ => JsonNode.DeepEquals(daBase, enviado) ? [] : [lugar.ValorAlterado()],
         };
+
+    // O vazio é ausência: a lista ou o objeto que falta de um lado se compara como vazio.
+    private List<AlteracoesDoDocumento.Alteracao> ContraAusente(JsonNode? daBase, JsonNode? enviado, FormaDoNo? forma, LugarNoDocumento lugar)
+    {
+        List<AlteracoesDoDocumento.Alteracao> alteracoes = [.. Comparar(daBase ?? VazioComo(enviado), enviado ?? VazioComo(daBase), forma, lugar)];
+        return daBase is JsonArray || enviado is JsonArray ? alteracoes : SoPartes(alteracoes, lugar);
+    }
+
+    private static JsonNode? VazioComo(JsonNode? outro) => outro is JsonArray ? new JsonArray() : new JsonObject();
+
+    // O objeto que só carrega partes de lista (incluídas ou retiradas) e desapareceu por ficar vazio é a mesma coisa que o objeto com a lista vazia; com outro
+    // conteúdo, o objeto inteiro é o que mudou.
+    private static List<AlteracoesDoDocumento.Alteracao> SoPartes(IEnumerable<AlteracoesDoDocumento.Alteracao> alteracoes, LugarNoDocumento lugar)
+    {
+        List<AlteracoesDoDocumento.Alteracao> lidas = [.. alteracoes];
+        return lidas.TrueForAll(static alteracao => alteracao.Chave is not null || alteracao.Tipo is TipoDaAlteracao.ParteIncluida or TipoDaAlteracao.ParteRetirada)
+            ? lidas
+            : [lugar.ValorAlterado()];
+    }
 
     private IEnumerable<AlteracoesDoDocumento.Alteracao> Objetos(JsonObject daBase, JsonObject enviado, FormaDoNo? forma, LugarNoDocumento lugar) =>
         enviado.Select(static propriedade => propriedade.Key)
