@@ -26,17 +26,20 @@ public static class ConfirmarAceiteDeAssinanteCommandHandler
         ArgumentNullException.ThrowIfNull(convite);
         ArgumentNullException.ThrowIfNull(unitOfWork);
         ArgumentNullException.ThrowIfNull(relogio);
-        if (command.RevisaoInformada is null)
-        {
-            return Result.Failure(RecusasDoCadastroDeAssinantes.PrecondicaoRequerida);
-        }
-
         PessoaCadastradaParaAssinar? pessoa = await LocalizacaoDoConviteDeAssinante.LocalizarAsync(
             repositorio, command.Referencia, command.CpfDaConta, command.Emissor, command.CodigoDaConta, cancellationToken).ConfigureAwait(false);
         return pessoa is null
             ? Result.Failure(RecusasDoCadastroDeAssinantes.ConviteIndisponivel)
-            : await ConfirmarAsync(pessoa, command, repositorio, convite, unitOfWork, relogio, cancellationToken).ConfigureAwait(false);
+            : RecusaDaPrecondicao(command) is { } recusa
+                ? Result.Failure(recusa)
+                : await ConfirmarAsync(pessoa, command, repositorio, convite, unitOfWork, relogio, cancellationToken).ConfigureAwait(false);
     }
+
+    // Só chega aqui quem passou pela busca do convite e pela conferência da conta: a precondição não revela se o convite existe.
+    private static DomainError? RecusaDaPrecondicao(ConfirmarAceiteDeAssinanteCommand command) =>
+        command.FormaDoIfMatch == FormaDoIfMatch.Malformada ? RecusasDoCadastroDeAssinantes.PrecondicaoMalformada
+        : command.RevisaoInformada is null ? RecusasDoCadastroDeAssinantes.PrecondicaoRequerida
+        : null;
 
     private static async Task<Result> ConfirmarAsync(
         PessoaCadastradaParaAssinar pessoa, ConfirmarAceiteDeAssinanteCommand command, IRepositorioDosAssinantes repositorio,

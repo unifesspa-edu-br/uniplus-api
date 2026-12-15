@@ -31,10 +31,13 @@ public sealed class AssinantesController(ICommandBus commands, IQueryBus queries
     private const string Item = Colecao + "/{id:guid}";
     private const string DescricaoDoSelo = "A versão do cadastro que a resposta descreve, para o If-Match da próxima escrita.";
 
-    /// <summary>Lista as pessoas cadastradas na unidade, com o CPF mascarado e sem contatos.</summary>
+    /// <summary>Lista as pessoas cadastradas na unidade, com o CPF mascarado e sem contatos; a leitura de cada pessoa fica registrada.</summary>
     [HttpGet(Colecao)]
     [EndpointName("ListarAssinantesDaUnidade")]
-    [ExigePermissaoNaUnidade(PermissaoConfiguracao.AssinantesManter, ResourceTipo = ResourceTiposConfiguracao.CadastroDeAssinantes)]
+    [ExigePermissaoNaUnidade(
+        PermissaoConfiguracao.AssinantesManter,
+        ResourceTipo = ResourceTiposConfiguracao.CadastroDeAssinantes,
+        RegistroDaPermitida = RegistroDaDecisaoPermitida.Acao)]
     [VendorMediaType(Resource = "assinante", Versions = [1])]
     [ProducesResponseType(typeof(IReadOnlyList<AssinanteDto>), StatusCodes.Status200OK)]
     public async Task<IActionResult> Listar(Guid unidadeId, CancellationToken cancellationToken)
@@ -46,7 +49,10 @@ public sealed class AssinantesController(ICommandBus commands, IQueryBus queries
     /// <summary>Mostra uma pessoa da unidade, com o CPF mascarado e sem contatos; o <c>ETag</c> é a versão do cadastro.</summary>
     [HttpGet(Item)]
     [EndpointName("ObterAssinanteDaUnidade")]
-    [ExigePermissaoNaUnidade(PermissaoConfiguracao.AssinantesManter, ResourceTipo = ResourceTiposConfiguracao.CadastroDeAssinantes)]
+    [ExigePermissaoNaUnidade(
+        PermissaoConfiguracao.AssinantesManter,
+        ResourceTipo = ResourceTiposConfiguracao.CadastroDeAssinantes,
+        RegistroDaPermitida = RegistroDaDecisaoPermitida.Acao)]
     [VendorMediaType(Resource = "assinante", Versions = [1])]
     [EmiteETag(Descricao = DescricaoDoSelo)]
     [ProducesResponseType(typeof(AssinanteDto), StatusCodes.Status200OK)]

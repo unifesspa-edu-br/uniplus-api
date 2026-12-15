@@ -88,13 +88,42 @@ public sealed class AceiteDoConviteDeAssinanteTests
         await _cenario.Repositorio.DidNotReceiveWithAnyArgs().AtualizarAsync(default!, default);
     }
 
-    [Fact(DisplayName = "Sem a revisão informada a confirmação responde precondição requerida antes de buscar o convite")]
-    public async Task Confirmar_SemRevisao_NaoBuscaOConvite()
+    [Fact(DisplayName = "Sem a revisão informada, quem passou pela busca do convite recebe precondição requerida e nada é gravado")]
+    public async Task Confirmar_SemRevisao_DepoisDaBusca()
     {
-        Result resposta = await ConfirmarAsync(Tentativa(Pendente()) with { RevisaoInformada = null });
+        PessoaCadastradaParaAssinar pessoa = Pendente();
+
+        Result resposta = await ConfirmarAsync(Tentativa(pessoa) with { RevisaoInformada = null });
 
         resposta.Error!.Code.Should().Be(CadastroDeAssinantesErrorCodes.PrecondicaoRequerida);
-        await _cenario.Repositorio.DidNotReceiveWithAnyArgs().ObterPorReferenciaDoConviteECpfAsync(default, default!, default);
+        await _cenario.Repositorio.Received(1).ObterPorReferenciaDoConviteECpfAsync(pessoa.ReferenciaDoConvite, Arg.Any<Cpf>(), Arg.Any<CancellationToken>());
+        await _cenario.Repositorio.DidNotReceiveWithAnyArgs().AtualizarAsync(default!, default);
+    }
+
+    [Fact(DisplayName = "If-Match fora do formato, para quem passou pela busca do convite, responde precondição malformada e nada é gravado")]
+    public async Task Confirmar_IfMatchMalformado_DepoisDaBusca()
+    {
+        PessoaCadastradaParaAssinar pessoa = Pendente();
+
+        Result resposta = await ConfirmarAsync(Tentativa(pessoa) with { RevisaoInformada = null, FormaDoIfMatch = FormaDoIfMatch.Malformada });
+
+        resposta.Error!.Code.Should().Be(CadastroDeAssinantesErrorCodes.PrecondicaoMalformada);
+        await _cenario.Repositorio.DidNotReceiveWithAnyArgs().AtualizarAsync(default!, default);
+    }
+
+    [Theory(DisplayName = "Cabeçalho ausente ou malformado não muda a resposta de quem não passa pela busca: convite indisponível")]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Confirmar_CausasDeIndisponibilidade_ComCabecalhoInvalido_MesmaResposta(bool malformado)
+    {
+        FormaDoIfMatch forma = malformado ? FormaDoIfMatch.Malformada : FormaDoIfMatch.Conforme;
+        ConfirmarAceiteDeAssinanteCommand[] tentativas =
+            [.. TentativasDeConviteIndisponivel().Select(t => t with { RevisaoInformada = null, FormaDoIfMatch = forma })];
+
+        Result[] respostas = [.. await Task.WhenAll(tentativas.Select(ConfirmarAsync))];
+
+        respostas.Should().OnlyContain(resposta => resposta.Error!.Code == CadastroDeAssinantesErrorCodes.ConviteIndisponivel);
+        respostas.Select(resposta => resposta.Errors).Should().AllBeEquivalentTo(respostas[0].Errors);
     }
 
     [Fact(DisplayName = "Confirmar vincula a conta, encerra o aviso em aberto e grava")]
