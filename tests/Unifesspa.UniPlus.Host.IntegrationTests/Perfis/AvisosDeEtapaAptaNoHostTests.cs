@@ -6,6 +6,7 @@ using AwesomeAssertions;
 
 using Unifesspa.UniPlus.Application.Abstractions.Email;
 using Unifesspa.UniPlus.Autorizacao.Application.Avisos;
+using Unifesspa.UniPlus.Host.IntegrationTests.Email;
 using Unifesspa.UniPlus.Host.IntegrationTests.Instalacao;
 
 using Wolverine.Tracking;
@@ -59,6 +60,14 @@ public sealed class AvisosDeEtapaAptaNoHostTests : AprovacaoDaVersaoNoHostTestBa
         Destinatarios(sessao).Should().BeEquivalentTo([Marlene.Email]);
     }
 
-    private static string[] Destinatarios(ITrackedSession sessao) =>
-        [.. sessao.Sent.MessagesOf<EnviarEmail>().Where(m => m.Finalidade == Apta).Select(m => m.Destinatario)];
+    private string[] Destinatarios(ITrackedSession sessao)
+    {
+        List<string> destinatarios = [];
+        foreach (EntregarEmail referencia in sessao.Sent.MessagesOf<EntregarEmail>().Where(m => m.Finalidade == Apta))
+        {
+            EnviarEmail email = Fixture.Factory.EmailsRegistrados.Do(referencia);
+            destinatarios.Add(email.Destinatario);
+        }
+        return [.. destinatarios];
+    }
 }

@@ -63,9 +63,9 @@ public sealed class EntregaDoPedidoProtegidoTests : IDisposable
     public async Task Handle_Aceite_GravaAntesDoRetornoDoTransporte()
     {
         Preparar();
-        _transporte.EnviarAsync(Arg.Any<EnviarEmail>(), Arg.Any<Action>(), Arg.Any<Func<Task>>(), Arg.Any<CancellationToken>()).Returns(async c =>
+        _transporte.EnviarAsync(Arg.Any<EnviarEmail>(), Arg.Any<Func<Task>>(), Arg.Any<Func<Task>>(), Arg.Any<CancellationToken>()).Returns(async c =>
         {
-            c.ArgAt<Action>(1)();
+            await c.ArgAt<Func<Task>>(1)();
             await c.ArgAt<Func<Task>>(2)();
             await _repositorio.Received(1).RegistrarAceiteAsync(_email.MensagemId, CancellationToken.None);
         });
@@ -78,8 +78,8 @@ public sealed class EntregaDoPedidoProtegidoTests : IDisposable
         Preparar();
         _repositorio.RegistrarAceiteAsync(_email.MensagemId, CancellationToken.None)
             .Returns<Task>(_ => throw new SmtpCommandException(SmtpErrorCode.MessageNotAccepted, SmtpStatusCode.MailboxUnavailable, "falha"));
-        _transporte.EnviarAsync(Arg.Any<EnviarEmail>(), Arg.Any<Action>(), Arg.Any<Func<Task>>(), Arg.Any<CancellationToken>())
-            .Returns(c => { c.ArgAt<Action>(1)(); return c.ArgAt<Func<Task>>(2)(); });
+        _transporte.EnviarAsync(Arg.Any<EnviarEmail>(), Arg.Any<Func<Task>>(), Arg.Any<Func<Task>>(), Arg.Any<CancellationToken>())
+            .Returns(async c => { await c.ArgAt<Func<Task>>(1)(); await c.ArgAt<Func<Task>>(2)(); });
         await Entrega().Handle(Mensagem, new Envelope(), default);
         await _repositorio.Received(1).MarcarIncertoAsync(_email.MensagemId, CancellationToken.None);
         await _repositorio.DidNotReceiveWithAnyArgs().LiberarReservaAsync(default, default);
@@ -89,9 +89,9 @@ public sealed class EntregaDoPedidoProtegidoTests : IDisposable
     public async Task Handle_FalhaAposInicio_MarcaIncertoEConclui()
     {
         Preparar();
-        _transporte.EnviarAsync(Arg.Any<EnviarEmail>(), Arg.Any<Action>(), Arg.Any<Func<Task>>(), Arg.Any<CancellationToken>()).Returns<Task>(c =>
+        _transporte.EnviarAsync(Arg.Any<EnviarEmail>(), Arg.Any<Func<Task>>(), Arg.Any<Func<Task>>(), Arg.Any<CancellationToken>()).Returns<Task>(async c =>
         {
-            c.ArgAt<Action>(1)();
+            await c.ArgAt<Func<Task>>(1)();
             throw new TimeoutException("pessoa@example.invalid Texto");
         });
         await Entrega().Handle(Mensagem, new Envelope(), default);

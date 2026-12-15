@@ -26,6 +26,7 @@ public sealed class PedidoDeEmail
     public DateTimeOffset? FalhouEm { get; set; }
     public DateTimeOffset? IncertoEm { get; set; }
     public DateTimeOffset? ReservadoAte { get; set; }
+    public DateTimeOffset? EnvioIniciadoEm { get; set; }
     public int Tentativas { get; set; }
     public byte[]? ConteudoCifrado { get; set; }
 

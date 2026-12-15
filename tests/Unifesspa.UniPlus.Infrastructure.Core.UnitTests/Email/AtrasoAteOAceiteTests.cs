@@ -72,15 +72,21 @@ public sealed class AtrasoAteOAceiteTests : IDisposable
             NullLogger<SmtpTransporteDeEmail>.Instance,
             () => cliente);
 
-        IRepositorioDosPedidosDeEmail repositorio = Substitute.For<IRepositorioDosPedidosDeEmail>();
         IUniPlusEncryptionService cifra = Substitute.For<IUniPlusEncryptionService>();
+        IRepositorioDosPedidosDeEmail repositorio = Repositorio(mensagem, cifra);
+        return new EntregaDeEmail(transporte, repositorio, cifra, _metricas, _relogio, NullLogger<EntregaDeEmail>.Instance);
+    }
+
+    private static IRepositorioDosPedidosDeEmail Repositorio(EnviarEmail mensagem, IUniPlusEncryptionService cifra)
+    {
+        IRepositorioDosPedidosDeEmail repositorio = Substitute.For<IRepositorioDosPedidosDeEmail>();
         byte[] json = JsonSerializer.SerializeToUtf8Bytes(mensagem);
         repositorio.LerMetadadosAsync(mensagem.MensagemId, Arg.Any<CancellationToken>()).Returns(
             new MetadadosDoPedidoDeEmail(SituacaoDoPedidoDeEmail.Pendente, mensagem.Finalidade, 0, null, Publicacao));
         repositorio.ReservarAsync(mensagem.MensagemId, Arg.Any<CancellationToken>()).Returns(true);
         repositorio.LerConteudoAsync(mensagem.MensagemId, Arg.Any<CancellationToken>()).Returns(json);
         cifra.DecryptAsync(Arg.Any<string>(), Arg.Any<byte[]>(), Arg.Any<CancellationToken>()).Returns(json);
-        return new EntregaDeEmail(transporte, repositorio, cifra, _metricas, _relogio, NullLogger<EntregaDeEmail>.Instance);
+        return repositorio;
     }
 
     private static EnviarEmail NovaMensagem() => EnviarEmail.Para(

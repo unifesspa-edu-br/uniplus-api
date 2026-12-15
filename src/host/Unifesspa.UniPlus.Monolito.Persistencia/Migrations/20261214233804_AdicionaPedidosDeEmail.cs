@@ -25,6 +25,7 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                     falhou_em = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: true, comment: "Instante da falha definitiva do envio."),
                     incerto_em = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: true, comment: "Instante em que o aceite ficou incerto."),
                     reservado_ate = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: true, comment: "Limite da reserva para entrega."),
+                    envio_iniciado_em = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: true, comment: "Instante em que o envio ao relay foi iniciado."),
                     tentativas = table.Column<int>(type: "integer", nullable: false, comment: "Quantidade de tentativas de entrega."),
                     conteudo_cifrado = table.Column<byte[]>(type: "bytea", nullable: true, comment: "Conteúdo cifrado do pedido, removido após o aceite ou o prazo de guarda.")
                 },

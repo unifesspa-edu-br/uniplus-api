@@ -21,7 +21,7 @@ public sealed class SmtpTransporteDeEmailTests
 {
     private static readonly TimeSpan Prazo = TimeSpan.FromMilliseconds(200);
 
-    private static readonly Action Nada = static () => { };
+    private static readonly Func<Task> Nada = static () => Task.CompletedTask;
 
     private readonly Queue<ISmtpClient> _clientes = new();
 

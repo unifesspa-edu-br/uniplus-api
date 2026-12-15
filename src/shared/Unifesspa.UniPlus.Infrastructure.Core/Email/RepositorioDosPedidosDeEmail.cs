@@ -15,6 +15,7 @@ public interface IRepositorioDosPedidosDeEmail
     Task<MetadadosDoPedidoDeEmail?> LerMetadadosAsync(Guid id, CancellationToken ct);
     Task<bool> ReservarAsync(Guid id, CancellationToken ct);
     Task<byte[]?> LerConteudoAsync(Guid id, CancellationToken ct);
+    Task RegistrarInicioDoEnvioAsync(Guid id, CancellationToken ct);
     Task RegistrarAceiteAsync(Guid id, CancellationToken ct);
     Task LiberarReservaAsync(Guid id, CancellationToken ct);
     Task MarcarIncertoAsync(Guid id, CancellationToken ct);
@@ -24,6 +25,7 @@ public interface IRepositorioDosPedidosDeEmail
 
 public sealed class RepositorioDosPedidosDeEmail(string conexao, IOptions<EmailSmtpOptions> opcoes, TimeProvider relogio) : IRepositorioDosPedidosDeEmail
 {
+    internal static readonly TimeSpan PrazoDeLeitura = TimeSpan.FromSeconds(30);
     private static readonly TimeSpan Folga = TimeSpan.FromMinutes(1);
 
     public async Task<MetadadosDoPedidoDeEmail?> LerMetadadosAsync(Guid id, CancellationToken ct)
@@ -47,7 +49,7 @@ public sealed class RepositorioDosPedidosDeEmail(string conexao, IOptions<EmailS
         using NpgsqlCommand cmd = Criar(db, sql, id);
         DateTimeOffset agora = relogio.GetUtcNow();
         cmd.Parameters.AddWithValue("agora", agora);
-        cmd.Parameters.AddWithValue("ate", agora + opcoes.Value.TempoLimiteDeConexao + opcoes.Value.TempoLimiteDeEnvio + Folga);
+        cmd.Parameters.AddWithValue("ate", agora + opcoes.Value.TempoLimiteDeConexao + opcoes.Value.TempoLimiteDeEnvio + PrazoDeLeitura + Folga);
         return await cmd.ExecuteNonQueryAsync(ct).ConfigureAwait(false) == 1;
     }
 
@@ -58,12 +60,22 @@ public sealed class RepositorioDosPedidosDeEmail(string conexao, IOptions<EmailS
         return await cmd.ExecuteScalarAsync(ct).ConfigureAwait(false) as byte[];
     }
 
+    public async Task RegistrarInicioDoEnvioAsync(Guid id, CancellationToken ct)
+    {
+        const string sql = "UPDATE plataforma.pedidos_de_email SET envio_iniciado_em = @agora, atualizado_em = @agora WHERE id = @id AND situacao = 0 AND reservado_ate > @agora AND envio_iniciado_em IS NULL";
+        using NpgsqlConnection db = await AbrirAsync(ct).ConfigureAwait(false);
+        using NpgsqlCommand cmd = Criar(db, sql, id);
+        cmd.Parameters.AddWithValue("agora", relogio.GetUtcNow());
+        if (await cmd.ExecuteNonQueryAsync(ct).ConfigureAwait(false) != 1)
+            throw new InvalidOperationException("A reserva do pedido de e-mail não está disponível.");
+    }
+
     public Task RegistrarAceiteAsync(Guid id, CancellationToken ct) => AtualizarAsync(id, "situacao = 1, aceito_em = @agora, conteudo_cifrado = NULL, reservado_ate = NULL", ct);
-    public Task LiberarReservaAsync(Guid id, CancellationToken ct) => AtualizarAsync(id, "reservado_ate = NULL", ct);
+    public Task LiberarReservaAsync(Guid id, CancellationToken ct) => AtualizarAsync(id, "reservado_ate = NULL, envio_iniciado_em = NULL", ct);
     public Task MarcarIncertoAsync(Guid id, CancellationToken ct) => AtualizarAsync(id, "situacao = 3, incerto_em = @agora, reservado_ate = NULL", ct);
     public async Task MarcarIncertoSeReservaVencidaAsync(Guid id, CancellationToken ct)
     {
-        const string sql = "UPDATE plataforma.pedidos_de_email SET situacao = 3, incerto_em = @agora, atualizado_em = @agora, reservado_ate = NULL WHERE id = @id AND situacao = 0 AND tentativas > 0 AND reservado_ate <= @agora";
+        const string sql = "UPDATE plataforma.pedidos_de_email SET situacao = CASE WHEN envio_iniciado_em IS NULL THEN 0 ELSE 3 END, incerto_em = CASE WHEN envio_iniciado_em IS NULL THEN NULL ELSE @agora END, atualizado_em = @agora, reservado_ate = NULL WHERE id = @id AND situacao = 0 AND reservado_ate <= @agora";
         using NpgsqlConnection db = await AbrirAsync(ct).ConfigureAwait(false);
         using NpgsqlCommand cmd = Criar(db, sql, id);
         cmd.Parameters.AddWithValue("agora", relogio.GetUtcNow());
@@ -72,7 +84,7 @@ public sealed class RepositorioDosPedidosDeEmail(string conexao, IOptions<EmailS
     public Task MarcarFalhoAsync(Guid id, CancellationToken ct) => AtualizarAsync(id, "situacao = 2, falhou_em = @agora, reservado_ate = NULL", ct);
 
     public Task<int> MarcarReservasVencidasComoIncertoAsync(DateTimeOffset agora, CancellationToken ct) =>
-        LimparAsync("UPDATE plataforma.pedidos_de_email SET situacao = 3, incerto_em = @agora, atualizado_em = @agora, reservado_ate = NULL WHERE situacao = 0 AND tentativas > 0 AND reservado_ate <= @agora", agora, agora, ct);
+        LimparAsync("UPDATE plataforma.pedidos_de_email SET situacao = CASE WHEN envio_iniciado_em IS NULL THEN 0 ELSE 3 END, incerto_em = CASE WHEN envio_iniciado_em IS NULL THEN NULL ELSE @agora END, atualizado_em = @agora, reservado_ate = NULL WHERE situacao = 0 AND reservado_ate <= @agora", agora, agora, ct);
 
     public Task<int> ExpirarPendentesAsync(DateTimeOffset limite, DateTimeOffset agora, CancellationToken ct) =>
         LimparAsync("UPDATE plataforma.pedidos_de_email SET situacao = 2, falhou_em = @agora, atualizado_em = @agora WHERE situacao = 0 AND criado_em < @limite AND reservado_ate IS NULL", limite, agora, ct);

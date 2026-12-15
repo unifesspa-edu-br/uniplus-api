@@ -16,7 +16,7 @@ using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
 /// </summary>
 public sealed class EnvioComRelayLentoIntegrationTests
 {
-    private static readonly Action Nada = static () => { };
+    private static readonly Func<Task> Nada = static () => Task.CompletedTask;
 
     private static readonly TimeSpan PrazoExterno = TimeSpan.FromSeconds(60);
 
