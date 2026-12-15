@@ -13,6 +13,7 @@ using Unifesspa.UniPlus.Selecao.Application.Services.ExportacaoDaVersaoPublicada
 using Unifesspa.UniPlus.Selecao.Application.Services.Retificacao;
 using Unifesspa.UniPlus.Selecao.Application.UnitTests.TestSupport;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.LeituraDoDocumento;
+using Unifesspa.UniPlus.Selecao.Domain.Errors;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Retificacao;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
@@ -26,8 +27,8 @@ public sealed class MotivosNaConferenciaDaRetificacaoTests
         RetificacaoPeloDocumento origem = OrigemComMotivos(cenario.OrigemCom());
         CondicoesConferidas resultado = await conferencia.ConferirAsync(cenario.Processo, origem,
             new InstanteDoComando(DateTimeOffset.UtcNow, DateOnly.FromDateTime(DateTime.UtcNow)), CancellationToken.None);
-        resultado.Alteracoes.Select(static erro => erro.Field).Should().Equal("/outro", "/motivosDeDecisao/3", "/motivosDeDecisao");
-        resultado.Alteracoes.Select(static erro => erro.Error.Code).Should().OnlyContain(codigo => codigo == RetificacaoErrorCodes.AlteracaoAindaNaoAceita);
+        resultado.Alteracoes.Select(static erro => erro.Field).Should().Equal("/outro", "/motivosDeDecisao", "/motivosDeDecisao/3/faseChave");
+        resultado.Alteracoes.Select(static erro => erro.Error.Code).Should().Equal(RetificacaoErrorCodes.AlteracaoAindaNaoAceita, MotivoDeDecisaoErrorCodes.RetiradaAposPublicacao, MotivoDeDecisaoErrorCodes.FaseOuEtapaNaoEncontrada);
     }
 
     private static ConferenciaDasCondicoesDaRetificacao Conferencia(CenarioDoCicloNovoNaConferencia cenario)

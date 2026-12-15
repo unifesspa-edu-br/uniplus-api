@@ -37,10 +37,31 @@ public sealed class MotivosDasFasesNovasNaRetificacaoTests
     }
 
     [Fact]
+    public async Task Retificar_FaseNovaComMotivoSemJustificativa_RecusaSemGravar()
+    {
+        CenarioDeRetificacaoPublicada cenario = Cenario();
+        (Result resposta, IEnumerable<object> eventos) = await Retificar(cenario, Motivo);
+        resposta.Errors.Should().Contain(e => e.Field == "/motivosDeDecisao/0/justificativaDaInclusao"
+            && e.Error.Code == MotivoDeDecisaoErrorCodes.JustificativaObrigatoria);
+        eventos.Should().BeEmpty();
+        await NadaGravado(cenario);
+    }
+
+    [Fact]
+    public async Task Retificar_MotivoNovoEmFaseNovaSemJustificativa_RecusaNaPosicaoDoDocumento()
+    {
+        CenarioDeRetificacaoPublicada cenario = Cenario();
+        string ausente = Motivo.Replace("SEM_NOTA", "AUSENTE");
+        (Result resposta, _) = await Retificar(cenario, ausente + "," + Motivo);
+        resposta.Errors.Should().Contain(e => e.Field == "/motivosDeDecisao/1/justificativaDaInclusao"
+            && e.Error.Code == MotivoDeDecisaoErrorCodes.JustificativaObrigatoria);
+    }
+
+    [Fact]
     public async Task Retificar_FaseNovaComMotivo_GravaNaVersaoNova()
     {
         CenarioDeRetificacaoPublicada cenario = Cenario();
-        (Result resposta, _) = await Retificar(cenario, Motivo);
+        (Result resposta, _) = await Retificar(cenario, Motivo[..^1] + ",\"justificativaDaInclusao\":\"Inclusão necessária\"}");
         resposta.IsSuccess.Should().BeTrue(string.Join(", ", resposta.Errors.Select(e => $"{e.Field}: {e.Error.Code}: {e.Error.Message}")));
         Guid faseId = cenario.Processo.CronogramaFases.Single(f => f.Chave.Valor == "nova").TipoFaseOrigemId;
         await cenario.Servicos.MotivosEscolhidos.Received(1).AdicionarAsync(
@@ -63,20 +84,20 @@ public sealed class MotivosDasFasesNovasNaRetificacaoTests
         CenarioDeRetificacaoPublicada cenario = Cenario(true);
         string recusado = Motivo.Replace("nova", "fase").Replace("SEM_NOTA", "AUSENTE");
         (Result resposta, _) = await Retificar(cenario, recusado + "," + Motivo);
-        resposta.Errors.Should().Contain(e => e.Field == "/motivosDeDecisao/0" && e.Error.Code == RetificacaoErrorCodes.AlteracaoAindaNaoAceita);
+        resposta.Errors.Should().Contain(e => e.Field == "/motivosDeDecisao/0/justificativaDaInclusao" && e.Error.Code == MotivoDeDecisaoErrorCodes.JustificativaObrigatoria);
         resposta.Errors.Should().Contain(e => e.Field == "/motivosDeDecisao/1" && e.Error.Code == MotivoDeDecisaoErrorCodes.MotivoDesativado);
     }
 
     [Theory]
     [InlineData("desativado", 0, MotivoDeDecisaoErrorCodes.MotivoDesativado)]
     [InlineData("repetido", 1, MotivoDeDecisaoErrorCodes.JaEscolhido)]
-    [InlineData("desconhecido", 0, RetificacaoErrorCodes.AlteracaoAindaNaoAceita)]
+    [InlineData("desconhecido", 0, MotivoDeDecisaoErrorCodes.FaseOuEtapaNaoEncontrada)]
     public async Task Retificar_MotivoInvalido_RecusaNaPosicaoEnviada(string caso, int posicao, string codigo)
     {
         CenarioDeRetificacaoPublicada cenario = Cenario(caso == "desativado");
         string motivos = caso == "repetido" ? Motivo + "," + Motivo : caso == "desconhecido" ? Motivo.Replace("nova", "ausente") : Motivo;
         (Result resposta, IEnumerable<object> eventos) = await Retificar(cenario, motivos);
-        resposta.Errors.Should().Contain(e => e.Field == $"/motivosDeDecisao/{posicao}" && e.Error.Code == codigo);
+        resposta.Errors.Should().Contain(e => e.Field == $"/motivosDeDecisao/{posicao}" + (caso == "desconhecido" ? "/faseChave" : "") && e.Error.Code == codigo);
         eventos.Should().BeEmpty();
         await NadaGravado(cenario);
     }

@@ -39,7 +39,7 @@ public sealed class MotivoOmitidoEDesativadoNaRetificacaoTests
             EsquemaDoDocumentoDeTeste.ComFasesEEtapasPorChave(), JsonNode.Parse(Base)!.AsObject());
 
         resposta.IsSuccess.Should().BeFalse();
-        resposta.Errors.Should().Contain(e => e.Field == "/motivosDeDecisao" && e.Error.Code == RetificacaoErrorCodes.AlteracaoAindaNaoAceita);
+        resposta.Errors.Should().Contain(e => e.Field == "/motivosDeDecisao" && e.Error.Code == MotivoDeDecisaoErrorCodes.RetiradaAposPublicacao);
         resposta.Errors.Should().Contain(e => e.Error.Code == MotivoDeDecisaoErrorCodes.CoberturaInsuficiente);
         eventos.Should().BeEmpty();
     }
@@ -99,7 +99,7 @@ public sealed class MotivoOmitidoEDesativadoNaRetificacaoTests
         (Result resposta, IEnumerable<object> eventos) = await cenario.Servicos.RetificarAsync(comando,
             EsquemaDoDocumentoDeTeste.ComFasesEEtapasPorChave(), JsonNode.Parse(Base)!.AsObject());
 
-        resposta.Errors.Should().Contain(e => e.Field == "/motivosDeDecisao" && e.Error.Code == RetificacaoErrorCodes.AlteracaoAindaNaoAceita);
+        resposta.Errors.Should().Contain(e => e.Field == "/motivosDeDecisao" && e.Error.Code == MotivoDeDecisaoErrorCodes.RetiradaAposPublicacao);
         resposta.Errors.Should().Contain(e => e.Field == "/motivosDeDecisao/0" && e.Error.Code == MotivoDeDecisaoErrorCodes.MotivoDesativado);
         eventos.Should().BeEmpty();
     }
