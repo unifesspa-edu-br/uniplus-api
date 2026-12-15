@@ -59,14 +59,15 @@ public sealed class ColetaDasMetricasDeEmailNoHostTests : IClassFixture<HostComC
 
     private static async Task EntregarUmAceiteEDuasFalhasAsync(EntregaDeEmail entrega, TransporteFalso transporte, IServiceProvider servicos)
     {
+        CatalogoDeFinalidadesDeEmail catalogo = servicos.GetRequiredService<CatalogoDeFinalidadesDeEmail>();
         EntregarEmail aceite = await PedidosDeEmailDeTeste.RegistrarAsync(servicos, NovaMensagem());
-        await entrega.Handle(aceite, new Envelope(), CancellationToken.None);
+        await entrega.Handle(aceite, new Envelope(), catalogo, CancellationToken.None);
         transporte.Falha = new InvalidOperationException();
         EntregarEmail transitoria = await PedidosDeEmailDeTeste.RegistrarAsync(servicos, NovaMensagem());
-        await ((Func<Task>)(() => entrega.Handle(transitoria, new Envelope(), CancellationToken.None))).Should().ThrowAsync<FalhaNoEnvioDeEmailException>();
+        await ((Func<Task>)(() => entrega.Handle(transitoria, new Envelope(), catalogo, CancellationToken.None))).Should().ThrowAsync<FalhaNoEnvioDeEmailException>();
         transporte.Falha = new SmtpCommandException(SmtpErrorCode.RecipientNotAccepted, SmtpStatusCode.MailboxUnavailable, "550");
         EntregarEmail permanente = await PedidosDeEmailDeTeste.RegistrarAsync(servicos, NovaMensagem());
-        await ((Func<Task>)(() => entrega.Handle(permanente, new Envelope(), CancellationToken.None))).Should().ThrowAsync<EnvioDeEmailRecusadoException>();
+        await ((Func<Task>)(() => entrega.Handle(permanente, new Envelope(), catalogo, CancellationToken.None))).Should().ThrowAsync<EnvioDeEmailRecusadoException>();
     }
 
     private static EnviarEmail NovaMensagem() => EnviarEmail.Para(

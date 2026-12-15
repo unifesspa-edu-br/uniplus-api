@@ -47,7 +47,7 @@ public sealed class PrazoEReservaDaEntregaDeEmailTests : IDisposable
         IReadOnlyList<DeliveryMessage<EntregarEmail>> agendadas = await EntregarAsync();
         agendadas.Count.Should().Be(1);
         ConfigurarMetadados(SituacaoDoPedidoDeEmail.Aceito, Agora);
-        IReadOnlyList<DeliveryMessage<EntregarEmail>> saida = await Entrega().Handle(agendadas[0].Message, new Envelope(), default);
+        IReadOnlyList<DeliveryMessage<EntregarEmail>> saida = await Entrega().Handle(agendadas[0].Message, new Envelope(), FinalidadesDeEmailDeTeste.Catalogo, default);
         saida.Count.Should().Be(0);
         await _repositorio.Received(1).ReservarAsync(_mensagem.Referencia, _mensagem.Finalidade, _opcoes.PrazoMaximoPendente, default);
         await _transporte.DidNotReceiveWithAnyArgs().EnviarAsync(default!, default!, default!, default);
@@ -57,14 +57,14 @@ public sealed class PrazoEReservaDaEntregaDeEmailTests : IDisposable
     public async Task Handle_ReagendadoComNovaTentativa_LiberaReservaAposFalhaDeDecifra()
     {
         ConfigurarMetadados(SituacaoDoPedidoDeEmail.Pendente, Agora, Agora.AddMinutes(1));
-        IReadOnlyList<DeliveryMessage<EntregarEmail>> agendadas = await Entrega().Handle(_mensagem, new Envelope { Attempts = EntregaDeEmail.TentativasMaximasDaEntrega }, default);
+        IReadOnlyList<DeliveryMessage<EntregarEmail>> agendadas = await Entrega().Handle(_mensagem, new Envelope { Attempts = EntregaDeEmail.TentativasMaximasDaEntrega }, FinalidadesDeEmailDeTeste.Catalogo, default);
         ConfigurarMetadados(SituacaoDoPedidoDeEmail.Pendente, Agora);
         ConfigurarEnvio();
         int reserva = EntregaDeEmail.TentativasMaximasDaEntrega;
         _repositorio.ReservarAsync(_mensagem.Referencia, _mensagem.Finalidade, _opcoes.PrazoMaximoPendente, default).Returns((int?)reserva);
         _repositorio.LiberarReservaAsync(_mensagem.Referencia, _mensagem.Finalidade, reserva, default).Returns(true);
         _cifra.DecryptAsync(Arg.Any<string>(), Arg.Any<byte[]>(), Arg.Any<CancellationToken>()).Returns<Task<byte[]>>(_ => throw new InvalidOperationException());
-        Func<Task> acao = () => Entrega().Handle(agendadas[0].Message, new Envelope { Attempts = 1 }, default);
+        Func<Task> acao = () => Entrega().Handle(agendadas[0].Message, new Envelope { Attempts = 1 }, FinalidadesDeEmailDeTeste.Catalogo, default);
         await acao.Should().ThrowAsync<FalhaNoEnvioDeEmailException>();
         await _repositorio.Received(1).LiberarReservaAsync(_mensagem.Referencia, _mensagem.Finalidade, reserva, default);
         await _repositorio.DidNotReceiveWithAnyArgs().MarcarFalhoAsync(default, default!, default, default);
@@ -121,7 +121,7 @@ public sealed class PrazoEReservaDaEntregaDeEmailTests : IDisposable
         _repositorio.LiberarReservaAsync(_mensagem.Referencia, _mensagem.Finalidade, 1, CancellationToken.None).Returns(true);
         _transporte.EnviarAsync(Arg.Any<EnviarEmail>(), Arg.Any<Func<Task>>(), Arg.Any<Func<Task>>(), Arg.Any<CancellationToken>())
             .Returns<Task>(_ => { parada.Cancel(); throw new OperationCanceledException(parada.Token); });
-        IReadOnlyList<DeliveryMessage<EntregarEmail>> saida = await Entrega().Handle(_mensagem, new Envelope { Attempts = EntregaDeEmail.TentativasMaximasDaEntrega }, parada.Token);
+        IReadOnlyList<DeliveryMessage<EntregarEmail>> saida = await Entrega().Handle(_mensagem, new Envelope { Attempts = EntregaDeEmail.TentativasMaximasDaEntrega }, FinalidadesDeEmailDeTeste.Catalogo, parada.Token);
         saida.Should().ContainSingle();
         saida[0].Message.Should().Be(_mensagem);
         saida[0].Options.ScheduledTime.Should().Be(Agora.AddSeconds(5));
@@ -152,7 +152,7 @@ public sealed class PrazoEReservaDaEntregaDeEmailTests : IDisposable
             .Returns(async chamada => { await chamada.ArgAt<Func<Task>>(1)(); await chamada.ArgAt<Func<Task>>(2)(); });
     }
 
-    private Task<IReadOnlyList<DeliveryMessage<EntregarEmail>>> EntregarAsync() => Entrega().Handle(_mensagem, new Envelope(), default);
+    private Task<IReadOnlyList<DeliveryMessage<EntregarEmail>>> EntregarAsync() => Entrega().Handle(_mensagem, new Envelope(), FinalidadesDeEmailDeTeste.Catalogo, default);
 
     private EntregaDeEmail Entrega() => new(_transporte, _repositorio, _cifra, _metricas, _relogio,
         NullLogger<EntregaDeEmail>.Instance, Options.Create(_opcoes));

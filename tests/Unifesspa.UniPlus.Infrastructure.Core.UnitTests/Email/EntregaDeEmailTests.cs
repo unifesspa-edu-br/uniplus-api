@@ -199,7 +199,7 @@ public sealed class EntregaDeEmailTests : IDisposable
         _repositorio.MarcarFalhoAsync(Arg.Any<Guid>(), Arg.Any<string>(), Arg.Any<int>(), Arg.Any<CancellationToken>()).Returns(true);
         _repositorio.LerConteudoAsync(email.MensagemId, email.Finalidade, 1, ct).Returns(json);
         _cifra.DecryptAsync(Arg.Any<string>(), Arg.Any<byte[]>(), Arg.Any<CancellationToken>()).Returns(json);
-        return Entrega().Handle(new EntregarEmail(email.MensagemId, email.Finalidade), envelope, ct);
+        return Entrega().Handle(new EntregarEmail(email.MensagemId, email.Finalidade), envelope, FinalidadesDeEmailDeTeste.Catalogo, ct);
     }
 
     private EntregaDeEmail Entrega() => new(_transporte, _repositorio, _cifra, _metricas, _relogio, _logger, Options.Create(new EmailEntregaOptions()));

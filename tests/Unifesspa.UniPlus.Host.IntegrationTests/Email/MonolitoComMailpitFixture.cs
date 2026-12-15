@@ -47,6 +47,8 @@ public sealed class MonolitoComMailpitFixture : MonolitoPostgresFixtureBase<Mono
 
 public sealed class MonolitoComMailpitApiFactory : MonolitoApiFactory
 {
+    internal EmailsRegistradosDeTeste EmailsRegistrados { get; } = new();
+
     private readonly string _hostSmtp;
     private readonly int _portaSmtp;
     private int _falhas;
@@ -81,6 +83,11 @@ public sealed class MonolitoComMailpitApiFactory : MonolitoApiFactory
         new("Email:Smtp:Remetente", "nao-responda@uniplus.local"),
     ];
 
+    private void RegistrarDecoradorDeEmail(IServiceCollection services) =>
+        services.TrocarServicoDeTeste(ServiceDescriptor.Scoped<IRegistroDePedidosDeEmail>(sp =>
+            new RegistroDeEmailsDeTeste(ActivatorUtilities.CreateInstance<RegistroDePedidosDeEmail>(sp),
+                EmailsRegistrados, sp.GetRequiredService<CatalogoDeFinalidadesDeEmail>())));
+
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         ArgumentNullException.ThrowIfNull(builder);
@@ -89,6 +96,7 @@ public sealed class MonolitoComMailpitApiFactory : MonolitoApiFactory
 
         builder.ConfigureTestServices(services =>
         {
+            RegistrarDecoradorDeEmail(services);
             services.ConfigureDbContext<MonolitoDbContext>(opcoes => opcoes.AddInterceptors(FalhaNoCommit));
             services.TrocarServicoDeTeste(ServiceDescriptor.Singleton<ITransporteDeEmail>(sp => new TransporteQueFalhaAntes(
                 new SmtpTransporteDeEmail(

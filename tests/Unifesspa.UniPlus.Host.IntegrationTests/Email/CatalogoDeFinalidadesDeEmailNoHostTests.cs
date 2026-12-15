@@ -1,0 +1,108 @@
+namespace Unifesspa.UniPlus.Host.IntegrationTests.Email;
+
+using AwesomeAssertions;
+
+using Microsoft.Extensions.DependencyInjection;
+
+using Unifesspa.UniPlus.Application.Abstractions.Email;
+using Unifesspa.UniPlus.Autorizacao.Application;
+using Unifesspa.UniPlus.Configuracao.Application;
+using Unifesspa.UniPlus.Infrastructure.Core.Email;
+
+internal static class FinalidadesEsperadas
+{
+    public static readonly string[] Todas =
+    [
+        "perfil.permissoes_removidas",
+        "perfil.versao_cancelada_pela_remocao",
+        "perfil.aprovacoes_descartadas",
+        "perfil.revisao_das_concessoes_aberta",
+        "perfil.revisao_das_concessoes_faltam_48_horas",
+        "perfil.revisao_das_concessoes_faltam_24_horas",
+        "perfil.concessao_retida_na_migracao",
+        "perfil.perfil_suspenso",
+        "perfil.permissao_reclassificada",
+        "perfil.escopo_da_permissao_alterado",
+        "perfil.divergencia_da_governanca",
+        "perfil.versao_pendente_apta",
+        "perfil.migracoes_aguardando_protecao_de_dados",
+        "perfil.decisoes_enviadas_com_recusas",
+        "perfil.concessao_migrada",
+        "perfil.concessao_revogada",
+        "perfil.revogacoes_na_migracao",
+        "perfil.versao_encerrada",
+        "perfil.advertencia_de_fim_da_migracao",
+        "perfil.pedido_devolvido_pela_revisao",
+        "perfil.pedido_devolvido_por_termo_exigido",
+        "perfil.providencia_solicitada",
+        "perfil.providencia_respondida",
+        "perfil.providencia_atendida",
+        "perfil.concessao_revogada_no_atendimento",
+        "pedido.aceite_pendente",
+        "pedido.fila_do_gestor",
+        "pedido.fila_da_protecao_de_dados",
+        "pedido.aprovado",
+        "pedido.recusado",
+        "pedido.cancelado",
+        "pedido.aceite_do_termo_pendente",
+        "catalogo.protecao.solicitacao",
+        "catalogo.protecao.solicitacao.manifestacao",
+        "catalogo.protecao.aceite",
+        "instalacao.codigo",
+    ];
+}
+
+[Collection(MonolitoComMailpitCollection.Name)]
+public sealed class CatalogoDeFinalidadesDeEmailNoHostTests(MonolitoComMailpitFixture fixture)
+{
+    [Fact]
+    public void Catalogo_NoHost_ContemAsFinalidadesEsperadas()
+    {
+        CatalogoDeFinalidadesDeEmail catalogo = fixture.Factory.Services.GetRequiredService<CatalogoDeFinalidadesDeEmail>();
+
+        catalogo.Todas.Should().BeEquivalentTo(FinalidadesEsperadas.Todas);
+        catalogo.Todas.Should().HaveCount(36);
+    }
+
+    [Fact]
+    public void Modulos_NoHost_ContribuemUmaVezCada()
+    {
+        IEnumerable<IFinalidadesDeEmailDoModulo> modulos = fixture.Factory.Services.GetServices<IFinalidadesDeEmailDoModulo>();
+
+        modulos.Should().HaveCount(2);
+        modulos.Select(m => m.GetType().Assembly).Should().BeEquivalentTo(new[]
+        {
+            typeof(AutorizacaoApplicationServiceRegistration).Assembly,
+            typeof(ConfiguracaoApplicationServiceRegistration).Assembly,
+        });
+    }
+}
+
+public sealed class CatalogoSemContribuicaoDeModuloTests
+{
+    [Fact]
+    public void Catalogo_SemAutorizacao_NaoReconheceSuasFinalidades()
+    {
+        ServiceCollection servicos = new();
+        servicos.AddConfiguracaoApplication();
+        using ServiceProvider provedor = servicos.BuildServiceProvider();
+        CatalogoDeFinalidadesDeEmail catalogo = new(provedor.GetServices<IFinalidadesDeEmailDoModulo>());
+
+        catalogo.Todas.Should().BeEquivalentTo(FinalidadesEsperadas.Todas.Where(e => e.StartsWith("catalogo.", StringComparison.Ordinal)));
+        FinalidadesEsperadas.Todas.Where(e => !e.StartsWith("catalogo.", StringComparison.Ordinal))
+            .Should().OnlyContain(e => !catalogo.Reconhece(e));
+    }
+
+    [Fact]
+    public void Catalogo_SemConfiguracao_NaoReconheceSuasFinalidades()
+    {
+        ServiceCollection servicos = new();
+        servicos.AddAutorizacaoApplication();
+        using ServiceProvider provedor = servicos.BuildServiceProvider();
+        CatalogoDeFinalidadesDeEmail catalogo = new(provedor.GetServices<IFinalidadesDeEmailDoModulo>());
+
+        catalogo.Todas.Should().BeEquivalentTo(FinalidadesEsperadas.Todas.Where(e => !e.StartsWith("catalogo.", StringComparison.Ordinal)));
+        FinalidadesEsperadas.Todas.Where(e => e.StartsWith("catalogo.", StringComparison.Ordinal))
+            .Should().OnlyContain(e => !catalogo.Reconhece(e));
+    }
+}

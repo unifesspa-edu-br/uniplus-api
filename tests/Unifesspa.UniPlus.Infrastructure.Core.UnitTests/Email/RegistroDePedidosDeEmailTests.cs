@@ -21,7 +21,7 @@ public sealed class RegistroDePedidosDeEmailTests
     {
         await using Contexto contexto = new();
         IUniPlusEncryptionService cifra = Substitute.For<IUniPlusEncryptionService>();
-        RegistroDePedidosDeEmail registro = new(contexto, cifra, TimeProvider.System);
+        RegistroDePedidosDeEmail registro = new(contexto, cifra, TimeProvider.System, FinalidadesDeEmailDeTeste.Catalogo);
         EnviarEmail email = new(Guid.NewGuid(), "helena@example.org", "Aviso", "Olá", "<p>Olá</p>", "perfil.perfil_suspenso");
         Func<Task> registrar = async () => await registro.RegistrarAsync([email], default);
         await registrar.Should().ThrowAsync<InvalidOperationException>();
@@ -37,7 +37,7 @@ public sealed class RegistroDePedidosDeEmailTests
         IUniPlusEncryptionService cifra = Substitute.For<IUniPlusEncryptionService>();
         cifra.EncryptAsync(Arg.Any<string>(), Arg.Any<byte[]>(), Arg.Any<CancellationToken>())
             .Returns(_ => Task.FromResult(new byte[] { 1 }), _ => throw new InvalidOperationException("Falha de cifra."));
-        RegistroDePedidosDeEmail registro = new(contexto, cifra, TimeProvider.System);
+        RegistroDePedidosDeEmail registro = new(contexto, cifra, TimeProvider.System, FinalidadesDeEmailDeTeste.Catalogo);
         Func<Task> registrar = async () => await registro.RegistrarAsync([Mensagem(), Mensagem()], default);
         await registrar.Should().ThrowAsync<FalhaNaCifraDoPedidoDeEmailException>();
         conexao.DidNotReceive().CreateCommand();
@@ -49,7 +49,7 @@ public sealed class RegistroDePedidosDeEmailTests
     public async Task ConverterAsync_SemTransacao_RecusaMesmoVazia(bool vazia)
     {
         await using Contexto contexto = new();
-        RegistroDePedidosDeEmail registro = new(contexto, Substitute.For<IUniPlusEncryptionService>(), TimeProvider.System);
+        RegistroDePedidosDeEmail registro = new(contexto, Substitute.For<IUniPlusEncryptionService>(), TimeProvider.System, FinalidadesDeEmailDeTeste.Catalogo);
         object[] mensagens = vazia ? [] : [Mensagem()];
         Func<Task> converter = async () => await registro.ConverterAsync(mensagens, default);
         await converter.Should().ThrowAsync<InvalidOperationException>();
@@ -69,6 +69,25 @@ public sealed class RegistroDePedidosDeEmailTests
         resultado.Should().Equal(outra, new EntregarEmail(primeiro.MensagemId, primeiro.Finalidade), "outra", new EntregarEmail(segundo.MensagemId, segundo.Finalidade));
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Registro_FinalidadeDesconhecida_RecusaLoteAntesDeCifrarOuGravar(bool converter)
+    {
+        (DbConnection conexao, DbTransaction transacao) = ConexaoComTransacao();
+        await using Contexto contexto = new(conexao);
+        await contexto.Database.UseTransactionAsync(transacao);
+        IUniPlusEncryptionService cifra = Substitute.For<IUniPlusEncryptionService>();
+        RegistroDePedidosDeEmail registro = new(contexto, cifra, TimeProvider.System, FinalidadesDeEmailDeTeste.Catalogo);
+        EnviarEmail invalido = Mensagem() with { Finalidade = "texto.livre" };
+        Func<Task> acao = converter
+            ? async () => await registro.ConverterAsync([Mensagem(), invalido, Mensagem()], default)
+            : async () => await registro.RegistrarAsync([Mensagem(), invalido, Mensagem()], default);
+        (await acao.Should().ThrowAsync<ArgumentException>()).Which.Message.Should().StartWith("Há finalidades de e-mail fora do catálogo.");
+        await cifra.DidNotReceive().EncryptAsync(Arg.Any<string>(), Arg.Any<byte[]>(), Arg.Any<CancellationToken>());
+        conexao.DidNotReceive().CreateCommand();
+    }
+
     private static async Task<Contexto> ContextoParaConversaoAsync(Guid primeiro, Guid segundo)
     {
         ConexaoDeTeste conexao = new([primeiro, null, segundo]);
@@ -83,7 +102,7 @@ public sealed class RegistroDePedidosDeEmailTests
     {
         IUniPlusEncryptionService cifra = Substitute.For<IUniPlusEncryptionService>();
         cifra.EncryptAsync(Arg.Any<string>(), Arg.Any<byte[]>(), Arg.Any<CancellationToken>()).Returns(Task.FromResult(new byte[] { 1 }));
-        return new RegistroDePedidosDeEmail(contexto, cifra, TimeProvider.System);
+        return new RegistroDePedidosDeEmail(contexto, cifra, TimeProvider.System, FinalidadesDeEmailDeTeste.Catalogo);
     }
 
     private static (DbConnection, DbTransaction) ConexaoComTransacao()

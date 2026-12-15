@@ -10,7 +10,7 @@ using Unifesspa.UniPlus.Application.Abstractions.Email;
 using Unifesspa.UniPlus.Infrastructure.Core.Cryptography;
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
 
-public sealed class RegistroDePedidosDeEmail(UniPlusDbContext contexto, IUniPlusEncryptionService cifra, TimeProvider relogio, ILogger<RegistroDePedidosDeEmail>? logger = null) : IRegistroDePedidosDeEmail
+public sealed class RegistroDePedidosDeEmail(UniPlusDbContext contexto, IUniPlusEncryptionService cifra, TimeProvider relogio, CatalogoDeFinalidadesDeEmail catalogo, ILogger<RegistroDePedidosDeEmail>? logger = null) : IRegistroDePedidosDeEmail
 {
     private const string Comando = """
         INSERT INTO plataforma.pedidos_de_email (id, finalidade, situacao, criado_em, atualizado_em, tentativas, conteudo_cifrado)
@@ -23,6 +23,7 @@ public sealed class RegistroDePedidosDeEmail(UniPlusDbContext contexto, IUniPlus
         ArgumentNullException.ThrowIfNull(emails);
         IDbContextTransaction transacao = contexto.Database.CurrentTransaction
             ?? throw new InvalidOperationException("O registro de pedidos de e-mail exige a transação da operação.");
+        ValidarFinalidades(emails);
         List<PedidoDeEmail> pedidos = [];
         foreach (EnviarEmail email in emails)
         {
@@ -38,6 +39,17 @@ public sealed class RegistroDePedidosDeEmail(UniPlusDbContext contexto, IUniPlus
         List<object> entrada = mensagens.ToList();
         IReadOnlyList<EntregarEmail> registrados = await RegistrarAsync(entrada.OfType<EnviarEmail>().ToList(), ct).ConfigureAwait(false);
         return ReunirMensagens(entrada, registrados);
+    }
+
+    private void ValidarFinalidades(IReadOnlyList<EnviarEmail> emails)
+    {
+        int recusas = 0;
+        foreach (EnviarEmail email in emails)
+        {
+            if (!catalogo.Reconhece(email.Finalidade)) recusas++;
+        }
+
+        if (recusas > 0) throw new ArgumentException("Há finalidades de e-mail fora do catálogo.", nameof(emails));
     }
 
     private static List<object> ReunirMensagens(List<object> entrada, IReadOnlyList<EntregarEmail> registrados)

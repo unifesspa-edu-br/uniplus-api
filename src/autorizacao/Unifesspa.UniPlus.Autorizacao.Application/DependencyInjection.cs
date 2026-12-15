@@ -3,7 +3,9 @@ namespace Unifesspa.UniPlus.Autorizacao.Application;
 using FluentValidation;
 
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 
+using Unifesspa.UniPlus.Application.Abstractions.Email;
 using Unifesspa.UniPlus.Autorizacao.Application.Abstractions;
 using Unifesspa.UniPlus.Autorizacao.Application.Avisos;
 using Unifesspa.UniPlus.Autorizacao.Application.Commands;
@@ -176,6 +178,7 @@ public static class AutorizacaoApplicationServiceRegistration
 
     private static void AdicionarEmissaoDeAvisos(IServiceCollection services)
     {
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<IFinalidadesDeEmailDoModulo, FinalidadesDeEmailDaAutorizacao>());
         services.AddScoped<EmissorDeAvisos>();
         services.AddScoped<AvisosDosEfeitosDaRevisao>();
         services.AddScoped<GruposDaGovernanca>();

@@ -34,11 +34,12 @@ public sealed partial class EntregaDeEmail(
     }
 
     [NonTransactional]
-    public async Task<IReadOnlyList<DeliveryMessage<EntregarEmail>>> Handle(EntregarEmail mensagem, Envelope envelope, CancellationToken cancellationToken)
+    public async Task<IReadOnlyList<DeliveryMessage<EntregarEmail>>> Handle(EntregarEmail mensagem, Envelope envelope, CatalogoDeFinalidadesDeEmail catalogo, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(mensagem);
         ArgumentNullException.ThrowIfNull(envelope);
-        ValidarReferencia(mensagem);
+        ArgumentNullException.ThrowIfNull(catalogo);
+        ValidarReferencia(mensagem, catalogo);
         (int? reserva, IReadOnlyList<DeliveryMessage<EntregarEmail>> saida) = await PrepararEntregaAsync(mensagem, envelope.Attempts, cancellationToken).ConfigureAwait(false);
         if (reserva is null) return saida;
         return await EntregarReservadoAsync(new Execucao(mensagem, envelope.Attempts, reserva.Value), envelope, cancellationToken).ConfigureAwait(false);
@@ -101,11 +102,11 @@ public sealed partial class EntregaDeEmail(
     private IReadOnlyList<DeliveryMessage<EntregarEmail>> AgendarRetomada(EntregarEmail mensagem) =>
         [mensagem.ScheduledAt(relogio.GetUtcNow().AddSeconds(5))];
 
-    private static void ValidarReferencia(EntregarEmail mensagem)
+    private static void ValidarReferencia(EntregarEmail mensagem, CatalogoDeFinalidadesDeEmail catalogo)
     {
         List<string> recusas = [];
         if (mensagem.Referencia == Guid.Empty) recusas.Add("Referência vazia.");
-        if (!FinalidadesDeEmail.Reconhece(mensagem.Finalidade)) recusas.Add("Finalidade desconhecida.");
+        if (!catalogo.Reconhece(mensagem.Finalidade)) recusas.Add("Finalidade desconhecida.");
         if (recusas.Count > 0) throw new EnvioDeEmailRecusadoException(string.Join(" ", recusas));
     }
 

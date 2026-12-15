@@ -29,14 +29,6 @@ public sealed class PedidoDeEmailTests
     }
 
     [Fact]
-    public async Task CriarAsync_FinalidadeForaDoCatalogo_Recusa()
-    {
-        EnviarEmail email = Mensagem() with { Finalidade = "texto.livre" };
-        Func<Task> acao = () => PedidoDeEmail.CriarAsync(email, _cifra, DateTimeOffset.UtcNow, default);
-        await acao.Should().ThrowAsync<ArgumentException>();
-    }
-
-    [Fact]
     public async Task CriarAsync_ConteudoPessoal_NaoGravaTextoClaro()
     {
         PedidoDeEmail pedido = await PedidoDeEmail.CriarAsync(Mensagem(), _cifra, DateTimeOffset.UtcNow, default);

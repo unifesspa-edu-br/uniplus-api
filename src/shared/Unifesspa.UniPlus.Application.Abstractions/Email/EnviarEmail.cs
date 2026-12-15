@@ -3,15 +3,13 @@ namespace Unifesspa.UniPlus.Application.Abstractions.Email;
 using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
 
 /// <summary>
-/// Pedido de envio de e-mail institucional. É a única porta de saída de e-mail dos módulos: quem
-/// precisa avisar alguém devolve esta mensagem como cascading message do handler (ADR-0005) ou a
-/// publica pelo <c>IMessageBus</c> dentro da transação — o envelope entra no outbox junto da
-/// gravação que o motivou (ADR-0004) e o módulo nunca conhece o relay.
+/// Conteúdo de um e-mail institucional montado em memória pelo produtor. A fila recebe apenas
+/// <see cref="EntregarEmail"/>, com a referência e a finalidade do pedido.
 /// </summary>
 /// <remarks>
 /// O <see cref="Destinatario"/> vem sempre de dado confiável — o e-mail verificado do token ou o
 /// cadastro —, nunca de texto livre da requisição. Não existe endpoint de envio; a garantia está em
-/// cada chamador. Trafega como texto porque o envelope é serializado; use <see cref="Para"/> para
+/// cada chamador. Use <see cref="Para"/> para
 /// montar a partir do <see cref="Email"/> já validado.
 /// </remarks>
 /// <param name="MensagemId">Identifica o pedido no log e na reentrega.</param>
