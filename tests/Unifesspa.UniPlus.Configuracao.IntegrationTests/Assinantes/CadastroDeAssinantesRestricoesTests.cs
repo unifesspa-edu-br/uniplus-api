@@ -131,13 +131,13 @@ public sealed class CadastroDeAssinantesRestricoesTests : IAsyncLifetime
     }
 
     [Theory(DisplayName = "A tabela recusa linha que descumpre uma restrição de aceite ou de situação")]
-    [InlineData("conta_emissor_sem_codigo", "ck_cadastro_de_assinantes_conta_completa")]
-    [InlineData("primeiro_aceite_sem_conta", "ck_cadastro_de_assinantes_primeiro_aceite_com_conta")]
-    [InlineData("ultimo_aceite_sem_primeiro", "ck_cadastro_de_assinantes_ultimo_aceite_com_primeiro")]
-    [InlineData("confirmada_maior_que_a_atual", "ck_cadastro_de_assinantes_revisao_confirmada")]
-    [InlineData("confirmada_sem_primeiro_aceite", "ck_cadastro_de_assinantes_revisao_confirmada")]
-    [InlineData("situacao_fora_do_vocabulario", "ck_cadastro_de_assinantes_situacao")]
-    [InlineData("removido_depois_de_aceitar", "ck_cadastro_de_assinantes_remocao_sem_aceite")]
+    [InlineData("conta_emissor_sem_codigo", "ck_cadastros_de_assinantes_conta_completa")]
+    [InlineData("primeiro_aceite_sem_conta", "ck_cadastros_de_assinantes_primeiro_aceite_com_conta")]
+    [InlineData("ultimo_aceite_sem_primeiro", "ck_cadastros_de_assinantes_ultimo_aceite_com_primeiro")]
+    [InlineData("confirmada_maior_que_a_atual", "ck_cadastros_de_assinantes_revisao_confirmada")]
+    [InlineData("confirmada_sem_primeiro_aceite", "ck_cadastros_de_assinantes_revisao_confirmada")]
+    [InlineData("situacao_fora_do_vocabulario", "ck_cadastros_de_assinantes_situacao")]
+    [InlineData("removido_depois_de_aceitar", "ck_cadastros_de_assinantes_remocao_sem_aceite")]
     public async Task Restricoes_LinhaInvalida_ViolaOCheck(string caso, string restricao)
     {
         CadastroDeAssinanteRecord invalido = LinhaInvalida(caso);

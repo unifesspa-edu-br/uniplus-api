@@ -922,6 +922,91 @@
       "titulo": "Tipo de instrumento normativo inválido ou não informado"
     },
     {
+      "codigo": "uniplus.configuracao.cadastro_de_assinantes.campo_nao_aceita_nulo",
+      "status": 422,
+      "titulo": "O campo informado como nulo não pode ser apagado"
+    },
+    {
+      "codigo": "uniplus.configuracao.cadastro_de_assinantes.conflito_de_concorrencia",
+      "status": 409,
+      "titulo": "O cadastro foi alterado ao mesmo tempo por outra operação"
+    },
+    {
+      "codigo": "uniplus.configuracao.cadastro_de_assinantes.convite_indisponivel",
+      "status": 404,
+      "titulo": "O convite não está disponível"
+    },
+    {
+      "codigo": "uniplus.configuracao.cadastro_de_assinantes.convite_sem_pendencia",
+      "status": 409,
+      "titulo": "Só se reenvia o convite de quem está ativo e com o aceite pendente"
+    },
+    {
+      "codigo": "uniplus.configuracao.cadastro_de_assinantes.cpf_ja_cadastrado",
+      "status": 409,
+      "titulo": "Já existe um cadastro de assinante com o CPF informado"
+    },
+    {
+      "codigo": "uniplus.configuracao.cadastro_de_assinantes.nao_encontrado",
+      "status": 404,
+      "titulo": "O cadastro de assinante informado não existe"
+    },
+    {
+      "codigo": "uniplus.configuracao.cadastro_de_assinantes.nome_obrigatorio",
+      "status": 422,
+      "titulo": "O nome do assinante é obrigatório"
+    },
+    {
+      "codigo": "uniplus.configuracao.cadastro_de_assinantes.nome_tamanho",
+      "status": 422,
+      "titulo": "O tamanho do nome do assinante é inválido"
+    },
+    {
+      "codigo": "uniplus.configuracao.cadastro_de_assinantes.pessoa_ja_ativa",
+      "status": 409,
+      "titulo": "O cadastro já está ativo"
+    },
+    {
+      "codigo": "uniplus.configuracao.cadastro_de_assinantes.pessoa_ja_inativa",
+      "status": 409,
+      "titulo": "O cadastro já está inativo"
+    },
+    {
+      "codigo": "uniplus.configuracao.cadastro_de_assinantes.precondicao_falhou",
+      "status": 412,
+      "titulo": "O cadastro mudou desde que foi lido"
+    },
+    {
+      "codigo": "uniplus.configuracao.cadastro_de_assinantes.precondicao_malformada",
+      "status": 400,
+      "titulo": "O If-Match não traz uma única versão forte do cadastro"
+    },
+    {
+      "codigo": "uniplus.configuracao.cadastro_de_assinantes.precondicao_requerida",
+      "status": 428,
+      "titulo": "A versão do cadastro precisa ser informada no If-Match"
+    },
+    {
+      "codigo": "uniplus.configuracao.cadastro_de_assinantes.remocao_de_quem_ja_aceitou",
+      "status": 409,
+      "titulo": "Só se remove o cadastro de quem nunca aceitou o papel"
+    },
+    {
+      "codigo": "uniplus.configuracao.cadastro_de_assinantes.unidade_de_destino_igual_atual",
+      "status": 422,
+      "titulo": "A unidade de destino é a unidade atual do cadastro"
+    },
+    {
+      "codigo": "uniplus.configuracao.cadastro_de_assinantes.unidade_nao_ativa",
+      "status": 422,
+      "titulo": "A unidade informada não existe ou não está ativa"
+    },
+    {
+      "codigo": "uniplus.configuracao.cadastro_de_assinantes.unidade_obrigatoria",
+      "status": 422,
+      "titulo": "A unidade é obrigatória"
+    },
+    {
       "codigo": "uniplus.configuracao.calendario_dias_uteis.abrangencia_invalida",
       "status": 422,
       "titulo": "Abrangência do dia não útil não é um dos códigos aceitos"

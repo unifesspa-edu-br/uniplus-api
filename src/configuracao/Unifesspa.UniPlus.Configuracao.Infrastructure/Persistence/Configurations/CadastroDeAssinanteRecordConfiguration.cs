@@ -9,7 +9,7 @@ using Unifesspa.UniPlus.Infrastructure.Core.Persistence.Protecao;
 using Unifesspa.UniPlus.Kernel.Domain.Enums;
 
 /// <summary>
-/// Tabela <c>configuracao.cadastro_de_assinantes</c>: quem pode assinar documentos pela unidade (ADR-0193). A unidade é
+/// Tabela <c>configuracao.cadastros_de_assinantes</c>: quem pode assinar documentos pela unidade (ADR-0193). A unidade é
 /// guardada por valor, sem chave estrangeira (ADR-0170). Os dados pessoais ficam cifrados (ADR-0121).
 /// </summary>
 internal sealed class CadastroDeAssinanteRecordConfiguration : IEntityTypeConfiguration<CadastroDeAssinanteRecord>
@@ -17,13 +17,13 @@ internal sealed class CadastroDeAssinanteRecordConfiguration : IEntityTypeConfig
     internal const string IndiceUnicoDoCpf = RestricoesDoBanco.CadastroDeAssinantesCpfAtivos;
     internal const string IndiceUnicoDaReferenciaDoConvite = RestricoesDoBanco.CadastroDeAssinantesReferenciaDoConvite;
     internal const string IndiceUnicoDaConta = RestricoesDoBanco.CadastroDeAssinantesConta;
-    internal const string IndiceDaUnidade = "ix_cadastro_de_assinantes_unidade_id";
-    internal const string CheckDaConta = "ck_cadastro_de_assinantes_conta_completa";
-    internal const string CheckDoPrimeiroAceite = "ck_cadastro_de_assinantes_primeiro_aceite_com_conta";
-    internal const string CheckDoUltimoAceite = "ck_cadastro_de_assinantes_ultimo_aceite_com_primeiro";
-    internal const string CheckDaRevisaoConfirmada = "ck_cadastro_de_assinantes_revisao_confirmada";
-    internal const string CheckDaSituacao = "ck_cadastro_de_assinantes_situacao";
-    internal const string CheckDaRemocao = "ck_cadastro_de_assinantes_remocao_sem_aceite";
+    internal const string IndiceDaUnidade = "ix_cadastros_de_assinantes_unidade_id";
+    internal const string CheckDaConta = "ck_cadastros_de_assinantes_conta_completa";
+    internal const string CheckDoPrimeiroAceite = "ck_cadastros_de_assinantes_primeiro_aceite_com_conta";
+    internal const string CheckDoUltimoAceite = "ck_cadastros_de_assinantes_ultimo_aceite_com_primeiro";
+    internal const string CheckDaRevisaoConfirmada = "ck_cadastros_de_assinantes_revisao_confirmada";
+    internal const string CheckDaSituacao = "ck_cadastros_de_assinantes_situacao";
+    internal const string CheckDaRemocao = "ck_cadastros_de_assinantes_remocao_sem_aceite";
 
     private const int NomeMaxLength = 200;
     private const int ContaMaxLength = 255;
@@ -34,7 +34,7 @@ internal sealed class CadastroDeAssinanteRecordConfiguration : IEntityTypeConfig
         ArgumentNullException.ThrowIfNull(builder);
 
         builder.ClassificaPorPadrao(ClassificacaoDeProtecao.Pessoal);
-        builder.ToTable("cadastro_de_assinantes", ConfigurarChecks);
+        builder.ToTable("cadastros_de_assinantes", ConfigurarChecks);
         builder.HasKey(c => c.Id);
 
         MapearIdentidadeEContatos(builder);
