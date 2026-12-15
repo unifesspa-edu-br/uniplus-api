@@ -1,5 +1,6 @@
 namespace Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.LeituraDoDocumento;
 
+using Unifesspa.UniPlus.Regras.Entradas;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
@@ -16,6 +17,9 @@ public sealed record EtapaNoDocumento(
     JanelaDeTempo Janela,
     IReadOnlyList<BancaNoDocumento> Bancas)
 {
+    /// <summary>Condição que decide quem passa pela etapa; ausente quando não declarada.</summary>
+    public IReadOnlyList<IReadOnlyList<CondicaoSobreDadoNoDocumento>>? CondicaoDoPublico { get; init; }
+
     /// <summary>Os atos que a etapa publica, cada um com o papel; o campo ausente é a lista vazia.</summary>
     public IReadOnlyList<ProdutoNoDocumento> PublicacoesPrevistas { get; init; } = [];
 

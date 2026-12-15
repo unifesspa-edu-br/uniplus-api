@@ -25,6 +25,7 @@ internal static class EtapasDoDocumentoLidas
         new(Valor<DateTimeOffset>(etapa, "inicio"), Valor<DateTimeOffset>(etapa, "fim")),
         [.. Itens(etapa, "bancas").Select(static item => Banca(item.Posicao, item.Item))])
     {
+        CondicaoDoPublico = ExigenciasDoDocumentoLidas.CondicoesOuNulas(etapa["condicaoDoPublico"]),
         PublicacoesPrevistas = [.. Itens(etapa, "publicacoesPrevistas").Select(static item => Produto(item.Posicao, item.Item))],
         TiposDeDecisao = TiposDeDecisao(etapa),
         RegraDeDivisaoDeVotos = Texto(etapa, "regraDeDivisaoDeVotos"),

@@ -21,6 +21,11 @@
       "description": "Chave local da etapa, única no documento. Desempate, eliminação e exigências a usam para citar esta etapa. É obrigatória: é escolhida por quem escreve o documento; na gravação pela tela, o sistema a atribui uma vez ao criar a parte, e ela não muda ao renomear nem ao reordenar.",
       "$ref": "comuns.schema.json#/$defs/chave"
     },
+    "condicaoDoPublico": {
+      "title": "Condição do público da etapa",
+      "description": "Condição sobre os dados da inscrição que decide quem passa pela etapa. Quando ausente, a declaração está ausente; isso não significa que a etapa vale para todos. A lista vazia é recusada. Uma etapa que vale para todos declara explicitamente todas as modalidades oferecidas.",
+      "$ref": "condicoes.schema.json#/$defs/condicoesAlternativas"
+    },
     "nome": {
       "title": "Nome da etapa",
       "description": "Nome da etapa como aparece para as pessoas.",

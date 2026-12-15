@@ -26,7 +26,7 @@ internal static class ItensDasConsequenciasDoDescumprimento
     private static IReadOnlyList<ItemConformidade> ItensDasBancas(ConfiguracaoDeclarada configuracao, DadosDeModalidade dados)
     {
         CronogramaDoProcesso cronograma = CronogramaDoProcesso.Do(configuracao.Cronograma.CronogramaFases, configuracao.Origem);
-        EtapasDoProcesso etapas = EtapasDoProcesso.Das(configuracao.Avaliacao.Etapas, configuracao.Origem);
+        EtapasDoProcesso etapas = EtapasDoProcesso.Das(configuracao.Avaliacao.Etapas, configuracao.Origem, configuracao.Avaliacao.CondicoesDoPublico);
         return [
             new ItemConformidade("banca_acrescimo_nao_oferecido", DimensaoConformidade.ExigenciasDocumentais, "Descumprimento: retirada de acréscimo somente quando oferecido (banca)", PodeAvaliarAcrescimoDasBancas(configuracao) && !ConsequenciasDasBancas.Acrescimo(configuracao, cronograma, etapas).Any()),
             new ItemConformidade("banca_sem_modalidade_em_questao", DimensaoConformidade.ExigenciasDocumentais, "Descumprimento: retirada da modalidade apenas quando há modalidade em questão (banca)", PodeAvaliarCoerenciaDasBancas(configuracao) && !ConsequenciasDasBancas.SemModalidade(configuracao, dados, cronograma, etapas).Any()),

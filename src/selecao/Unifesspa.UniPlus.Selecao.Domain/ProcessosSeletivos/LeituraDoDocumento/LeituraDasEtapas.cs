@@ -1,6 +1,9 @@
 namespace Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.LeituraDoDocumento;
 
 using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
+using Unifesspa.UniPlus.Kernel.Results;
+using Unifesspa.UniPlus.Regras.Entradas;
+using Unifesspa.UniPlus.Regras.ValueObjects;
 
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
@@ -31,11 +34,14 @@ internal static class LeituraDasEtapas
     {
         TipoEtapaSnapshot? tipo = cadastros.TipoDeEtapa(etapa.Identificacao.TipoEtapaCodigo);
         DeclaracaoDaEtapaLida declaracao = LerDeclaracao(etapa, tipo, fases, cadastros);
-        RecusaDaParte[] recusas = [.. RecusaDoTipo(etapa, tipo), .. declaracao.Recusas];
+        ParteLida<PredicadoDnf> condicao = CondicoesDoDocumento.Predicado(etapa.CondicaoDoPublico, "condicaoDoPublico");
+        FieldError[] erros = [.. condicao.Recusas.Select(RecusaDaCondicaoDoPublico), .. CondicoesDoDocumento.DadosInexistentes(CondicoesDoDocumento.DadosCitados(etapa.CondicaoDoPublico, "condicaoDoPublico"), cadastros)];
+        RecusaDaParte[] recusas = [.. RecusaDoTipo(etapa, tipo), .. declaracao.Recusas, .. erros.Select(erro => new RecusaDaParte("condicaoDoPublico", erro.Field!, etapa.PosicaoNoDocumento, etapa.Chave, erro.Error))];
 
         return tipo is null
             ? new(null, etapa.PosicaoNoDocumento, etapa.Chave, recusas, ItensAdotadosDaEtapa.Nenhum)
-            : new(Adotar(etapa, tipo, declaracao, ordemInicial), etapa.PosicaoNoDocumento, etapa.Chave, recusas, declaracao.Itens);
+            : new(Adotar(etapa, tipo, declaracao, ordemInicial), etapa.PosicaoNoDocumento, etapa.Chave, recusas, declaracao.Itens)
+            { CondicaoDoPublico = erros.Length == 0 ? condicao.Valor : null };
     }
 
     private static DeclaracaoDaEtapaLida LerDeclaracao(
@@ -77,16 +83,25 @@ internal static class LeituraDasEtapas
         (EtapaProcesso Etapa, int Posicao)[] adotadas = [.. lidas.Where(static lida => lida.Etapa is not null).Select(static lida => (lida.Etapa!, lida.PosicaoNoDocumento))];
         int anteriores = posicoesExistentes?.Count ?? 0;
         OrigemNoDocumento posicoes = PosicoesDasInclusoes.Montar(ListasDasEtapas.ListaDasEtapas, adotadas, OrdemDaConfiguracao.Etapas, posicoesExistentes);
-        OrigemNoDocumento partesRecusadas = OrigemNoDocumento.SoComPartesRecusadas(PartesRecusadasDasEtapas.De(lidas, posicoes, anteriores));
 
         return new(
             [.. OrdemDaConfiguracao.Etapas(adotadas.Select(static par => par.Etapa))],
             ChavesDasPartesLidas.IdPelaChave(adotadas.Select(static par => (par.Etapa.Chave.Valor, par.Etapa.Id))),
             ChavesDasPartesLidas.Recusadas(lidas.Where(static lida => lida.Etapa is null).Select(static lida => lida.Chave)),
             [.. lidas.SelectMany(static lida => lida.Recusas)],
-            [posicoes, partesRecusadas, .. ListasDasEtapas.Origens(lidas, posicoes, anteriores)])
+            [posicoes, OrigemNoDocumento.SoComPartesRecusadas(PartesRecusadasDasEtapas.De(lidas, posicoes, anteriores)), .. ListasDasEtapas.Origens(lidas, posicoes, anteriores)])
         {
+            CondicoesDoPublico = CondicoesDasEtapas(lidas),
             ConferenciasDasBancas = new([.. lidas.Where(static lida => lida.Etapa is not null).SelectMany(static lida => lida.Itens.Bancas.Select(static banca => banca.Conferencia))]),
         };
     }
+    private static Dictionary<Guid, PredicadoDnf> CondicoesDasEtapas(IEnumerable<EtapaLida> etapas) =>
+        etapas.Where(static etapa => etapa.Etapa is not null && etapa.CondicaoDoPublico is not null)
+            .ToDictionary(static etapa => etapa.Etapa!.Id, static etapa => etapa.CondicaoDoPublico!);
+
+    private static FieldError RecusaDaCondicaoDoPublico(FieldError recusa) =>
+        recusa.Error.Equals(LeituraDasCondicoesDoItem.AlternativasVazias)
+            ? recusa with { Error = new DomainError(recusa.Error.Code, "A condição do público precisa de ao menos uma alternativa.") }
+            : recusa;
+
 }
