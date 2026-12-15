@@ -3,6 +3,7 @@ namespace Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.LeituraD
 using AwesomeAssertions;
 
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
+using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.LeituraDoDocumento;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
@@ -30,6 +31,27 @@ public sealed class RecusasDasExigenciasDaRetificacaoTests
         ExigenciasNoDocumento bloco = new([Exigencia(0, "identidade") with { Condicoes = [] }], []);
         ExigenciasLidas lidas = Ler(bloco, Fases(), [], new(LidoEm), gravadas);
         Causas(lidas).Should().Contain(("/documentosExigidos/exigencias/0/condicoes", "ClausulaDnf.ClausulaVazia"));
+    }
+
+    [Fact]
+    public void Ler_CondicionalNovaSemCondicao_RecusaNoCampo()
+    {
+        ExigenciasLidas lidas = Ler(Exigencia(0, "nova") with { Aplicabilidade = Aplicabilidade.Condicional });
+
+        Causas(lidas).Should().Equal(("/documentosExigidos/exigencias/0/condicoes", DocumentoExigido.CondicionalSemCondicao));
+    }
+
+    [Fact]
+    public void Ler_ExigenciaGravadaAlteradaParaCondicionalSemCondicao_MantemGravadaSemRecusa()
+    {
+        DocumentoExigido gravada = Ler(Exigencia(0, "identidade")).Exigencias.DocumentosExigidos.Single();
+        var gravadas = new Dictionary<string, DocumentoExigido> { ["identidade"] = gravada };
+        ExigenciasNoDocumento bloco = new([Exigencia(0, "identidade") with { Aplicabilidade = Aplicabilidade.Condicional }], []);
+
+        ExigenciasLidas lidas = Ler(bloco, Fases(), [], new(LidoEm), gravadas);
+
+        Causas(lidas).Should().BeEmpty();
+        lidas.Exigencias.DocumentosExigidos.Should().ContainSingle().Which.Should().BeSameAs(gravada);
     }
 
     [Fact]

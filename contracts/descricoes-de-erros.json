@@ -19670,6 +19670,22 @@
       ]
     },
     {
+      "codigo": "uniplus.selecao.documento_exigido.condicional_sem_condicao",
+      "requisitos": [
+        "UNI-REQ-0674"
+      ],
+      "oQueAconteceu": [
+        "A exigência foi declarada como CONDICIONAL sem nenhuma condição de aplicação."
+      ],
+      "comoResolver": [
+        "Inclua ao menos uma condição de aplicação ou torne a exigência GERAL."
+      ],
+      "ondeAparece": [
+        "Definição de documentos exigidos do processo seletivo",
+        "Importação e retificação do processo seletivo"
+      ]
+    },
+    {
       "codigo": "uniplus.selecao.documento_exigido.condicional_vazia_determina_resultado",
       "requisitos": [
         "UNI-REQ-0057"
@@ -19897,7 +19913,7 @@
       ],
       "comoResolver": [
         "Se o documento é exigido de todos, retire as condições dele. Se é exigido só de quem satisfaz\nas condições, troque a aplicabilidade para `CONDICIONAL`.",
-        "Cuidado ao trocar para `CONDICIONAL` sem manter condição alguma: uma exigência condicional sem\ncondições não é exigida de ninguém, e a publicação a recusa quando ela é obrigatória ou tem\nconsequência de indeferimento (ver\n[`condicional_vazia_determina_resultado`](/erros/uniplus.selecao.documento_exigido.condicional_vazia_determina_resultado))."
+        "Ao trocar para `CONDICIONAL`, inclua ao menos uma condição de aplicação (ver\n[`condicional_sem_condicao`](/erros/uniplus.selecao.documento_exigido.condicional_sem_condicao))."
       ],
       "ondeAparece": [
         "Definição de documentos exigidos do processo seletivo"

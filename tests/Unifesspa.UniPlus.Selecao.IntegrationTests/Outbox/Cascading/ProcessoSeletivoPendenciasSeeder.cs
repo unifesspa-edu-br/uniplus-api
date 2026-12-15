@@ -152,19 +152,24 @@ internal static class ProcessoSeletivoPendenciasSeeder
 
     private static void ExigirCertidaoComCondicionalVazia(ProcessoSeletivo processo)
     {
-        Guid faseId = processo.CronogramaFases.Single().Id;
+        DocumentoExigido exigencia = CertidaoComCondicionalVazia(processo.CronogramaFases.Single().Id);
+        Result exigenciaResult = processo.DefinirDocumentosExigidosNosFormulariosMinimos(
+            [RegraDeComprovacao.CriarRegraDeDocumento(exigencia, 0).Value!]);
+        exigenciaResult.IsSuccess.Should().BeTrue(exigenciaResult.Error?.Message);
+    }
+
+    private static DocumentoExigido CertidaoComCondicionalVazia(Guid faseId)
+    {
         DocumentoExigidoBaseLegal baseLegal = DocumentoExigidoBaseLegal.Criar(
             "Lei 12.711/2012, art. 3º", TipoAbrangencia.InternaEdital, StatusBaseLegal.Resolvido, null).Value!;
-        DocumentoExigido exigencia = DocumentoExigido.Criar(
+        return DocumentoExigido.Reidratar(
             Unifesspa.UniPlus.Kernel.Domain.ValueObjects.ChaveLocal.Criar("exigencia_certidao_reservista").Value!,
+            Guid.CreateVersion7(),
             new DocumentoExigidoDeclarado(new CopiaDoTipoDeDocumento(TipoDocumentoSeed.Itens[0].Id, "CERTIDAO_RESERVISTA", "Certidão de reservista", "MILITAR", ProtecaoDoDocumentoDeTeste.Pessoal),
                 new MomentoDaExigencia(faseId, null, FormulariosDoProcessoDeTeste.Codigo(FormulariosDoProcessoDeTeste.Inscricao)),
                 new AplicabilidadeDaExigencia(Aplicabilidade.Condicional, []),
                 new IndeferimentoDoDocumento(true, null, [baseLegal]),
                 RequisitosDoDocumentoDeTeste.Com(FormatosPermitidos.Criar(true, null).Value!),
-                null)).Value!;
-        Result exigenciaResult = processo.DefinirDocumentosExigidosNosFormulariosMinimos(
-            [RegraDeComprovacao.CriarRegraDeDocumento(exigencia, 0).Value!]);
-        exigenciaResult.IsSuccess.Should().BeTrue(exigenciaResult.Error?.Message);
+                null));
     }
 }

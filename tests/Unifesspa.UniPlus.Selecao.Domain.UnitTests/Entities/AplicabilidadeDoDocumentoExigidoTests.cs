@@ -33,7 +33,8 @@ public sealed class AplicabilidadeDoDocumentoExigidoTests
     [Fact(DisplayName = "AplicavelPara: CONDICIONAL sem condição viva (zero cláusulas) é Falso — estrutural, não ausência de dado")]
     public void AplicavelPara_CondicionalSemCondicoes_Falso()
     {
-        DocumentoExigido exigencia = Exigencia(Aplicabilidade.Condicional).Value!;
+        DocumentoExigido exigencia = new Unifesspa.UniPlus.Selecao.Domain.UnitTests.Cenarios.DocumentoExigidoBuilder()
+            .ComAplicabilidade(new AplicabilidadeDaExigencia(Aplicabilidade.Condicional, [])).Reidratar();
 
         exigencia.AplicavelPara(new Dictionary<string, DadoResolvido>()).Should().Be(Ternario.Falso);
     }

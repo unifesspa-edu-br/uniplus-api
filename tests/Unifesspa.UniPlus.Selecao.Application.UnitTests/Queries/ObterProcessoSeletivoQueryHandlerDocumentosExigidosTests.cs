@@ -31,7 +31,12 @@ public sealed class ObterProcessoSeletivoQueryHandlerDocumentosExigidosTests
         Guid tipoDocumentoOrigemId = Guid.CreateVersion7();
 
         DocumentoExigidoDto projetado = await ProjetarAUnicaExigenciaAsync(
-            new ExigenciaParaProjetar { TipoDocumentoOrigemId = tipoDocumentoOrigemId, Aplicabilidade = aplicabilidade });
+            new ExigenciaParaProjetar
+            {
+                TipoDocumentoOrigemId = tipoDocumentoOrigemId,
+                Aplicabilidade = aplicabilidade,
+                Condicoes = aplicabilidade == Aplicabilidade.Condicional ? [CondicaoGatilho.Criar(0, "SEXO", Operador.Igual, JsonSerializer.SerializeToElement("X")).Value!] : []
+            });
 
         projetado.Aplicabilidade.Tipo.Codigo.Should().Be(tokenEsperado);
         projetado.TipoDocumento.Id.Should().Be(tipoDocumentoOrigemId);

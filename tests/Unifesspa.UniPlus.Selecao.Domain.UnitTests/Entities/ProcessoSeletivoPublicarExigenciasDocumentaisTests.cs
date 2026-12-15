@@ -51,7 +51,7 @@ public sealed class ProcessoSeletivoPublicarExigenciasDocumentaisTests
             .ComAplicabilidade(new AplicabilidadeDaExigencia(Aplicabilidade.Condicional, []))
             .ComIndeferimento(new IndeferimentoDoDocumento(true, "SEM_EFEITO_NO_RESULTADO", []))
             .ComPrazoDeEmissao(new PrazoDeEmissaoBuilder().SemPrazo().Construir())
-            .ComValidade(new ValidadeDoDocumentoBuilder().NaoExige().Construir()).Construir();
+            .ComValidade(new ValidadeDoDocumentoBuilder().NaoExige().Construir()).Reidratar();
         processo.DefinirDocumentosExigidos([RegraDeComprovacao.CriarRegraDeDocumento(exigencia, 0).Value!]).IsSuccess.Should().BeTrue();
         PendenciasDasExigencias.PendenciasDasExigenciasDocumentais(processo.Declaracao()).Should().BeEmpty();
         exigencia.DeterminaResultado().Should().BeFalse();
@@ -201,7 +201,7 @@ public sealed class ProcessoSeletivoPublicarExigenciasDocumentaisTests
             .ComIndeferimento(new IndeferimentoDoDocumento(true, null, [BaseLegalResolvidaQualquer()]))
             .ComRequisitos(new RequisitosDoDocumento(FormatosPermitidos.Criar(true, null).Value!, null, new PrazoDeEmissaoBuilder().SemPrazo().Construir(), new ValidadeDoDocumentoBuilder().NaoExige().Construir()))
             .ComDados(null)
-            .Criar().Value!;
+            .Reidratar();
 
     private static DocumentoExigido ExigenciaGeral(Guid exigidoNaFaseId) => new Unifesspa.UniPlus.Selecao.Domain.UnitTests.Cenarios.DocumentoExigidoBuilder()
             .ComTipo(new CopiaDoTipoDeDocumento(Guid.CreateVersion7(), "IDENTIDADE", "Documento de identidade", "PESSOAL", ProtecaoDoDocumentoDeTeste.Pessoal))

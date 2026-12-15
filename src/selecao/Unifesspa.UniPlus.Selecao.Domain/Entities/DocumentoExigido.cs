@@ -32,6 +32,10 @@ public sealed class DocumentoExigido : EntityBase, IParteDoProcesso
     /// <summary>O tamanho de um código de dado (o mesmo do dado citado por uma condição de gatilho).</summary>
     public const int DadoComprovadoMaxLength = DadoDoCatalogo.CodigoMaxLength;
 
+    public const string AplicabilidadeObrigatoria = "DocumentoExigido.AplicabilidadeObrigatoria";
+    public const string GeralComCondicao = "DocumentoExigido.GeralComCondicao";
+    public const string CondicionalSemCondicao = "DocumentoExigido.CondicionalSemCondicao";
+
     public const string DadosComprovadosInvalidos = "DocumentoExigido.DadosComprovadosInvalidos";
     /// <summary>A exigência comprova um dado que nenhum formulário do processo coleta.</summary>
     public const string DadoComprovadoForaDoProcesso = "DocumentoExigido.DadoComprovadoForaDoProcesso";
@@ -133,11 +137,11 @@ public sealed class DocumentoExigido : EntityBase, IParteDoProcesso
     /// formulários do processo, e não aqui.
     /// </summary>
     public static List<FieldError> ValidarFormaBasica(
-        Aplicabilidade? aplicabilidade, string? consequenciaDoDescumprimento, int quantidadeCondicoes, IReadOnlyList<string>? dadosComprovados,
+        Aplicabilidade? aplicabilidade, string? consequenciaDoDescumprimento, int? quantidadeCondicoes, IReadOnlyList<string>? dadosComprovados,
         bool? obrigatorio)
     {
         List<FieldError> erros = [];
-        ValidarAplicabilidade(aplicabilidade, quantidadeCondicoes, erros);
+        erros.AddRange(FormaDaAplicabilidadeDaExigencia.Validar(aplicabilidade, quantidadeCondicoes));
         ValidarConsequencia(consequenciaDoDescumprimento, erros);
         ValidarDados(dadosComprovados, erros);
         ValidarObrigatoriedade(obrigatorio, erros);
@@ -149,21 +153,6 @@ public sealed class DocumentoExigido : EntityBase, IParteDoProcesso
         if (obrigatorio is null)
         {
             erros.Add(new("obrigatorio", new DomainError(CodigosDeValidacao.Obrigatorio, "Informe se o documento é obrigatório.")));
-        }
-    }
-
-    private static void ValidarAplicabilidade(Aplicabilidade? aplicabilidade, int quantidadeCondicoes, List<FieldError> erros)
-    {
-        if (aplicabilidade is null || !Enum.IsDefined(aplicabilidade.Value))
-        {
-            erros.Add(new("aplicabilidade", new DomainError("DocumentoExigido.AplicabilidadeObrigatoria",
-                "A aplicabilidade da exigência documental é obrigatória e deve ser GERAL ou CONDICIONAL.")));
-        }
-
-        if (aplicabilidade == Aplicabilidade.Geral && quantidadeCondicoes > 0)
-        {
-            erros.Add(new("condicoes", new DomainError("DocumentoExigido.GeralComCondicao",
-                "A exigência é geral e não pode ter condição de aplicação ativa.")));
         }
     }
 
@@ -384,21 +373,4 @@ public sealed class DocumentoExigido : EntityBase, IParteDoProcesso
 
     public bool PodeAlcancarModalidade(string modalidadeCodigo, DadosDeModalidade dadosDeModalidade) =>
         AlcanceDaExigenciaPorModalidade.PodeAlcancar(Aplicabilidade, Condicoes, modalidadeCodigo, dadosDeModalidade);
-
-    /// <summary>
-    /// Coerência entre <see cref="Aplicabilidade"/> e a existência de condição de gatilho
-    /// viva (CA-01, ADR-0071): <c>GERAL</c> nunca convive com condição viva.
-    /// Chamado por <see cref="Criar"/> contra a coleção real de <see cref="Condicoes"/>.
-    /// </summary>
-    public DomainError? GarantirCoerenciaAplicabilidade(bool possuiCondicaoViva)
-    {
-        if (Aplicabilidade == Aplicabilidade.Geral && possuiCondicaoViva)
-        {
-            return new DomainError(
-                "DocumentoExigido.GeralComCondicao",
-                $"A exigência '{TipoDocumentoCodigo}' é geral e não pode ter condição de aplicação ativa.");
-        }
-
-        return null;
-    }
 }

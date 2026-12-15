@@ -7,6 +7,7 @@ using AwesomeAssertions;
 using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
+using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Errors;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.LeituraDoDocumento;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
@@ -32,6 +33,30 @@ public sealed class LeituraDosDocumentosExigidosTests
         Causas(lidas).Select(static causa => causa.Ponteiro).Should().Equal(
             "/documentosExigidos/exigencias/0/tipoDocumentoCodigo", "/documentosExigidos/exigencias/0/condicoes");
         Causas(lidas).Last().Codigo.Should().Be("ClausulaDnf.ClausulaVazia");
+    }
+
+    [Fact]
+    public void CondicionalSemCondicao_RecusaUmaVezNoCampo()
+    {
+        ExigenciasLidas lidas = Ler(Exigencia(0, "a") with { Aplicabilidade = Aplicabilidade.Condicional });
+
+        Causas(lidas).Should().Equal(("/documentosExigidos/exigencias/0/condicoes", DocumentoExigido.CondicionalSemCondicao));
+    }
+
+    [Fact]
+    public void CondicionalComListaVazia_RecusaUmaVezNoCampo()
+    {
+        ExigenciasLidas lidas = Ler(Exigencia(0, "a") with { Aplicabilidade = Aplicabilidade.Condicional, Condicoes = [] });
+
+        Causas(lidas).Should().Equal(("/documentosExigidos/exigencias/0/condicoes", "ClausulaDnf.ClausulaVazia"));
+    }
+
+    [Fact]
+    public void CondicionalComAlternativaVazia_RecusaFaltaDeCondicao()
+    {
+        ExigenciasLidas lidas = Ler(Exigencia(0, "a") with { Aplicabilidade = Aplicabilidade.Condicional, Condicoes = [[]] });
+
+        Causas(lidas).Should().Equal(("/documentosExigidos/exigencias/0/condicoes", DocumentoExigido.CondicionalSemCondicao));
     }
 
     [Fact(DisplayName = "A exigência adotada traz a chave, o tipo copiado do cadastro, a fase, o formulário e a obrigatoriedade do documento")]
@@ -198,7 +223,7 @@ public sealed class LeituraDosDocumentosExigidosTests
         Causas(lidas).Should().Equal(
             ("/documentosExigidos/exigencias/0/tipoDocumentoCodigo", "DocumentoExigido.TipoDocumentoNaoEncontrado"),
             ("/documentosExigidos/exigencias/0/formularioCodigo", "FormularioProcesso.CodigoObrigatorio"),
-            ("/documentosExigidos/exigencias/0/aplicabilidade", "DocumentoExigido.AplicabilidadeObrigatoria"),
+            ("/documentosExigidos/exigencias/0/aplicabilidade", DocumentoExigido.AplicabilidadeObrigatoria),
             ("/documentosExigidos/exigencias/0/tamanhoMaximoBytes", "DocumentoExigido.TamanhoMaximoBytesInvalido"));
     }
 
@@ -235,7 +260,7 @@ public sealed class LeituraDosDocumentosExigidosTests
             ("/documentosExigidos/exigencias/0/faseChave", CodigosDeValidacao.Obrigatorio),
             ("/documentosExigidos/exigencias/0/tipoDocumentoCodigo", CodigosDeValidacao.Obrigatorio),
             ("/documentosExigidos/exigencias/0/formularioCodigo", "FormularioProcesso.CodigoObrigatorio"),
-            ("/documentosExigidos/exigencias/0/aplicabilidade", "DocumentoExigido.AplicabilidadeObrigatoria"),
+            ("/documentosExigidos/exigencias/0/aplicabilidade", DocumentoExigido.AplicabilidadeObrigatoria),
             ("/documentosExigidos/exigencias/0/obrigatorio", CodigosDeValidacao.Obrigatorio));
     }
 

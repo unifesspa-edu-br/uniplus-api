@@ -50,5 +50,17 @@ internal sealed class DocumentoExigidoBuilder
         return DocumentoExigido.Criar(chave, new(_tipo, _momento, _aplicabilidade, _indeferimento, requisitos, _dados));
     }
 
+    public DocumentoExigido Reidratar()
+    {
+        ChaveLocal chave;
+        lock (Chaves)
+        {
+            chave = _chave ?? FormacaoDeChaveLocal.Formar("exigencia", _tipo.Codigo, Chaves);
+            Chaves.Adicionar(chave);
+        }
+        RequisitosDoDocumento requisitos = _requisitos ?? new(FormatosPermitidos.Criar(true, null).Value!, null, _prazoDeEmissao, _validade);
+        return DocumentoExigido.Reidratar(chave, Guid.CreateVersion7(), new(_tipo, _momento, _aplicabilidade, _indeferimento, requisitos, _dados));
+    }
+
     public DocumentoExigido Construir() => Criar().Value!;
 }
