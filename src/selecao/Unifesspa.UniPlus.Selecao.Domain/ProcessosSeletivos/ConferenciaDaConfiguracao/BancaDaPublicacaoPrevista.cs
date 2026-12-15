@@ -6,7 +6,6 @@ using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Errors;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.FasesEEtapas;
-using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Ordenacao;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 /// <summary>Confere a banca indicada em cada publicação prevista.</summary>
@@ -28,24 +27,20 @@ internal static class BancaDaPublicacaoPrevista
     private static IEnumerable<FieldError> DaFase(FaseCronograma fase, int indice, HashSet<string> chaves, OrigemNoDocumento origem)
     {
         Alcance alcance = new(fase.TiposDeDecisao, [.. fase.BancasRequeridas.Select(static b => (b.Chave.Valor, b.Tipo))], chaves, origem);
-        return OrdemDaConfiguracao.ProdutosDaFase(fase.Produtos).Select((produto, posicao) => (produto, posicao))
-            .OrderBy(par => origem.TemPosicaoDeOrigem($"fases[{indice}].produtos", par.posicao) ? 0 : 1)
-            .ThenBy(par => origem.TemPosicaoDeOrigem($"fases[{indice}].produtos", par.posicao) ? origem.PosicaoDeOrigem($"fases[{indice}].produtos", par.posicao) : par.posicao)
-            .SelectMany(par => DoProduto(par.produto.BancaResponsavelChave, [.. par.produto.BancasQuePublicam.Select(static b => b.Chave.Valor)], par.produto.Papel, alcance, $"fases[{indice}].produtos[{par.posicao}]"));
+        return ProdutosPrevistosNoLugar.DaFase(fase, indice, origem)
+            .SelectMany(produto => DoProduto(produto.BancaResponsavelChave, produto.BancasQuePublicamChaves, produto.Papel, alcance, produto.Caminho));
     }
 
     private static IEnumerable<FieldError> DaEtapa(EtapaProcesso etapa, int indice, FaseCronograma[] fases, HashSet<string> chaves, OrigemNoDocumento origem)
     {
         Alcance alcance = new(etapa.TiposDeDecisao, [.. BancasAlcancadas(etapa, fases)], chaves, origem);
-        return OrdemDaConfiguracao.ProdutosDaEtapa(etapa.Produtos).Select((produto, posicao) => (produto, posicao))
-            .OrderBy(par => origem.TemPosicaoDeOrigem($"etapas[{indice}].produtos", par.posicao) ? 0 : 1)
-            .ThenBy(par => origem.TemPosicaoDeOrigem($"etapas[{indice}].produtos", par.posicao) ? origem.PosicaoDeOrigem($"etapas[{indice}].produtos", par.posicao) : par.posicao)
-            .SelectMany(par => DoProduto(par.produto.BancaResponsavelChave, [.. par.produto.BancasQuePublicam.Select(static b => b.Chave.Valor)], par.produto.Papel, alcance, $"etapas[{indice}].produtos[{par.posicao}]"));
+        return ProdutosPrevistosNoLugar.DaEtapa(etapa, indice, origem)
+            .SelectMany(produto => DoProduto(produto.BancaResponsavelChave, produto.BancasQuePublicamChaves, produto.Papel, alcance, produto.Caminho));
     }
 
     /// <summary>A banca responsável e, depois, cada banca da lista na posição dela: todas pela mesma recusa.</summary>
     private static IEnumerable<FieldError> DoProduto(
-        string? responsavel, string[] publicam, PapelDaPublicacaoPrevista? papel, Alcance alcance, string produto) =>
+        string? responsavel, IReadOnlyList<string> publicam, PapelDaPublicacaoPrevista? papel, Alcance alcance, string produto) =>
         new[] { Recusa(responsavel, papel, alcance, $"{produto}.bancaResponsavelChave") }
             .Concat(publicam.Select((chave, posicao) => Recusa(chave, papel, alcance, $"{produto}.bancasQuePublicamChaves[{posicao}]")))
             .OfType<FieldError>();
