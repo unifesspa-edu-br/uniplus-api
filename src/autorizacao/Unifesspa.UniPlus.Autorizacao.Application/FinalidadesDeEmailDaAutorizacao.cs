@@ -7,6 +7,8 @@ using Unifesspa.UniPlus.Autorizacao.Application.Commands.Pedidos;
 
 internal sealed class FinalidadesDeEmailDaAutorizacao : IFinalidadesDeEmailDoModulo
 {
+    public string Modulo => "Autorizacao";
+
     public IReadOnlyCollection<string> Finalidades { get; } = Array.AsReadOnly(
         Enum.GetValues<TipoDeAviso>().Select(tipo => tipo.Finalidade())
             .Concat(TextosDoAvisoDoPedido.Finalidades)

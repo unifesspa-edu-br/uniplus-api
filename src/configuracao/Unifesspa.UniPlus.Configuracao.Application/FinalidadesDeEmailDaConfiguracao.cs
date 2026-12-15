@@ -5,6 +5,8 @@ using Unifesspa.UniPlus.Configuracao.Application.Commands.ProtecaoDoCatalogo;
 
 internal sealed class FinalidadesDeEmailDaConfiguracao : IFinalidadesDeEmailDoModulo
 {
+    public string Modulo => "Configuracao";
+
     public IReadOnlyCollection<string> Finalidades { get; } = Array.AsReadOnly<string>(
     [
         AvisosDaProtecaoDoCatalogo.FinalidadeDaSolicitacao,
