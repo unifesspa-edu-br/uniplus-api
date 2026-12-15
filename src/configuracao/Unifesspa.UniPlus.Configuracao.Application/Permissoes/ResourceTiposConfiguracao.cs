@@ -81,4 +81,6 @@ public static class ResourceTiposConfiguracao
 
     /// <summary>Tipo <c>protecao-do-catalogo</c>.</summary>
     public const string ProtecaoDoCatalogo = "protecao-do-catalogo";
+    /// <summary>Tipo de lista de conferência.</summary>
+    public const string ListaDeConferencia = "lista-de-conferencia";
 }

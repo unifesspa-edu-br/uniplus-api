@@ -54,7 +54,8 @@ PERMISSOES_INSTITUCIONAIS='[
     "configuracao:tipos-deficiencia:manter", "configuracao:base-legal-do-fada:manter",
     "configuracao:calendarios-dias-uteis:manter", "configuracao:pesos-area-enem:manter",
     "configuracao:dados-candidato:manter", "configuracao:tipos-documento:manter",
-    "configuracao:modelos-formulario:consultar"
+    "configuracao:modelos-formulario:consultar",
+    "configuracao:listas-de-conferencia:manter", "configuracao:listas-de-conferencia:consultar"
 ]'
 PERFIL_DA_UNIDADE="Roteiro de teste — processo seletivo da unidade"
 PERMISSOES_DA_UNIDADE='["configuracao:modelos-formulario:consultar-na-unidade", "selecao:processos:configurar", "selecao:processos:publicar"]'
