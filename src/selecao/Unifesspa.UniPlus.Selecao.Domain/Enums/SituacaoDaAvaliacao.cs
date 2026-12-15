@@ -10,7 +10,7 @@ public enum SituacaoDaAvaliacao
     Apurada = 1,
 
     /// <summary>Valor apenas histórico, não é mais gravado: sem nota porque a inscrição não aparece no arquivo do lote.</summary>
-    [CodigoDeContrato("INSCRITO_SEM_LINHA", "Inscrito sem linha", Descricao = "A inscrição não aparece no arquivo.")]
+    [CodigoDeContrato("INSCRITO_SEM_LINHA", "Inscrito sem linha", Descricao = "Valor histórico: não é mais gravado nem devolvido.")]
     InscritoSemLinha = 2,
 
     /// <summary>Sem nota: a inscrição tem mais de uma linha diferente no arquivo do lote.</summary>
