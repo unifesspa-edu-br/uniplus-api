@@ -42,7 +42,7 @@ public sealed class RespostasDaInscricaoSemRecursoTests
     public void EdicoesEscolhidas_RespostaDoRecurso_DevolveSomenteADaInscricao()
     {
         List<RespostaDaInscricaoRecord> respostas = Respostas(Guid.NewGuid(), EdicaoDoEnem.Dado);
-        VigenciaDasNotasDoEnem.EdicoesEscolhidas(respostas.AsQueryable()).Should().ContainSingle().Which.Should().BeSameAs(respostas[0]);
+        InscritosDaEdicaoDoEnem.EdicoesEscolhidas(respostas.AsQueryable()).Should().ContainSingle().Which.Should().BeSameAs(respostas[0]);
     }
 
     [Fact]

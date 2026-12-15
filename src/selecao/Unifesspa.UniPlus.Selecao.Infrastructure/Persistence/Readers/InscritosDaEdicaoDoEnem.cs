@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore;
 
 using Unifesspa.UniPlus.Infrastructure.Core.Cryptography;
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
+using Unifesspa.UniPlus.Regras.Services;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
@@ -55,11 +56,17 @@ public sealed class InscritosDaEdicaoDoEnem : IInscritosDaEdicaoDoEnem
         return [.. cpfs.Values];
     }
 
-    internal static IQueryable<InscricaoRecord> DaEdicao(UniPlusDbContext context, Guid processoSeletivoId, string edicaoCodigo) =>
-        context.Inscricoes
+    internal static IQueryable<InscricaoRecord> DaEdicao(UniPlusDbContext context, Guid processoSeletivoId, string edicaoCodigo)
+    {
+        IQueryable<RespostaDaInscricaoRecord> edicoes = EdicoesEscolhidas(context.RespostasDaInscricao);
+        return context.Inscricoes
             .AsNoTracking()
             .Where(i => i.ProcessoSeletivoId == processoSeletivoId
                 && i.Situacao == SituacaoInscricao.Enviada
-                && VigenciaDasNotasDoEnem.EdicoesEscolhidas(context).Any(r => r.InscricaoId == i.Id
+                && edicoes.Any(r => r.InscricaoId == i.Id
                     && r.ValorCodigo == edicaoCodigo));
+    }
+
+    internal static IQueryable<RespostaDaInscricaoRecord> EdicoesEscolhidas(IQueryable<RespostaDaInscricaoRecord> respostas) =>
+        respostas.Where(r => r.OcorrenciaId == null && r.RecursoId == null && r.DadoCodigo == EdicaoDoEnem.Dado);
 }
