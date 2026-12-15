@@ -47,13 +47,16 @@ internal sealed class CenarioDeAssinantes
 
     internal ConviteDeAceiteDoAssinante Convite { get; }
 
+    internal static Guid AvisoEmAberto(PessoaCadastradaParaAssinar pessoa) =>
+        pessoa.AvisoDeAceiteEmAberto ?? throw new InvalidOperationException("O cadastro de teste deveria ter aviso em aberto.");
+
     internal static PessoaCadastradaParaAssinar NovaPessoa(Guid unidadeId) =>
         PessoaCadastradaParaAssinar.Cadastrar(
             NomeDaPessoa,
             Cpf.Criar(CpfDaPessoa).ValorEsperado(),
             Email.Criar(EmailDaPessoa).ValorEsperado(),
             Telefone.Criar(TelefoneDaPessoa).ValorEsperado(),
-            unidadeId).ValorEsperado();
+            unidadeId, Guid.CreateVersion7()).ValorEsperado();
 
     /// <summary>Pessoa cadastrada na unidade de origem e localizável por identificador, com o aviso de cadastro em aberto.</summary>
     internal PessoaCadastradaParaAssinar PessoaExistente(bool comAceiteConfirmado = false)

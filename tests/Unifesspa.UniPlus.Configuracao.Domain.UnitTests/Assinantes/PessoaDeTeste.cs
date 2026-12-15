@@ -23,7 +23,7 @@ internal static class PessoaDeTeste
             Cpf.Criar(CpfDaPessoa).ValorEsperado(),
             Email.Criar(EmailDaPessoa).ValorEsperado(),
             Telefone.Criar(TelefoneDaPessoa).ValorEsperado(),
-            UnidadeA).ValorEsperado();
+            UnidadeA, Guid.CreateVersion7()).ValorEsperado();
 
     internal static PessoaCadastradaParaAssinar ComAceiteConfirmado()
     {

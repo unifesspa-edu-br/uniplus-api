@@ -83,7 +83,7 @@ public sealed class CadastroDaPessoaParaAssinarTests
             Cpf.Criar(PessoaDeTeste.CpfDaPessoa).ValorEsperado(),
             Email.Criar(PessoaDeTeste.EmailDaPessoa).ValorEsperado(),
             Telefone.Criar(PessoaDeTeste.TelefoneDaPessoa).ValorEsperado(),
-            unidadeId);
+            unidadeId, Guid.CreateVersion7());
 
     private static string TextoDasRecusas(Result<PessoaCadastradaParaAssinar> resultado) =>
         string.Join(" ", resultado.Errors.Select(e => e.Error.Message));
