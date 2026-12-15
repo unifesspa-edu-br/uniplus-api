@@ -101,6 +101,19 @@ public sealed class AcessoAoCadastroDeAssinantesEndpointTests : IAsyncLifetime
         await RespostaDeNaoEncontrado.ConferirAsync(resposta, CodigoNaoEncontrado);
     }
 
+    [Theory(DisplayName = "Sem login, a rota de cada unidade responde 401, e não 404")]
+    [MemberData(nameof(Operacoes))]
+    public async Task SemLogin_401(string operacao)
+    {
+        PedidoDeAssinantes pedido = PedidoDa(operacao, Guid.NewGuid(), Guid.NewGuid());
+        using HttpClient client = _fixture.Factory.CreateClient();
+        using HttpRequestMessage request = new(pedido.Metodo, new Uri(pedido.Url, UriKind.Relative));
+
+        using HttpResponseMessage resposta = await client.SendAsync(request);
+
+        resposta.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+    }
+
     [Fact(DisplayName = "A leitura de contatos permitida nunca é guardada em cache, ainda que o cadastro não exista")]
     public async Task Contatos_ComPermissao_NaoGuardaEmCache()
     {

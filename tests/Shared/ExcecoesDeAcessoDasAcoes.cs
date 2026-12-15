@@ -144,6 +144,10 @@ internal static class ExcecoesDeAcessoDasAcoes
     /// </summary>
     internal static readonly HashSet<string> DoTitular = new(StringComparer.Ordinal)
     {
+        // O convite é da pessoa convidada: a referência e o CPF da conta casam na mesma busca, e toda recusa responde igual,
+        // sem revelar se a referência existe.
+        Acao(typeof(ConvitesDeAssinanteController), nameof(ConvitesDeAssinanteController.Consultar)),
+        Acao(typeof(ConvitesDeAssinanteController), nameof(ConvitesDeAssinanteController.Confirmar)),
         Acao(typeof(InscricoesController), nameof(InscricoesController.Obter)),
         Acao(typeof(InscricoesController), nameof(InscricoesController.ObterFormularios)),
         Acao(typeof(InscricoesController), nameof(InscricoesController.Avaliar)),

@@ -113,7 +113,7 @@ public sealed class AcessoPorPermissaoNoModuloEndpointTests : IAsyncLifetime
     }
 
     [Theory(DisplayName = "O administrador da plataforma sem concessão e a permissão de outro cadastro respondem 403")]
-    [MemberData(nameof(Permissoes))]
+    [MemberData(nameof(PermissoesInstitucionais))]
     public async Task SemPermissao_403(PermissaoConfiguracao permissao)
     {
         PermissaoConfiguracao outra = permissao == PermissaoConfiguracao.CampiManter
@@ -133,7 +133,7 @@ public sealed class AcessoPorPermissaoNoModuloEndpointTests : IAsyncLifetime
     }
 
     [Theory(DisplayName = "Sem login a resposta é 401")]
-    [MemberData(nameof(Permissoes))]
+    [MemberData(nameof(PermissoesInstitucionais))]
     public async Task SemLogin_401(PermissaoConfiguracao permissao)
     {
         using HttpResponseMessage resposta = await EnviarAsync(null, permissao);

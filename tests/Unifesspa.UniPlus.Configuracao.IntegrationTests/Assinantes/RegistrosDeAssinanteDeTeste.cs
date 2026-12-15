@@ -41,7 +41,7 @@ internal static class RegistrosDeAssinanteDeTeste
     {
         await using NpgsqlConnection conexao = new(cadeiaDeConexao);
         await conexao.OpenAsync();
-        await using NpgsqlCommand comando = new("DELETE FROM configuracao.cadastro_de_assinantes", conexao);
+        await using NpgsqlCommand comando = new("DELETE FROM configuracao.cadastros_de_assinantes", conexao);
         await comando.ExecuteNonQueryAsync();
     }
 }
