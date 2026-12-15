@@ -35,7 +35,7 @@ internal static class VigenciaDasNotasDoEnem
             select posterior.Id).Any()
         select presenca;
 
-    private static IQueryable<PresencaNoLote> Presencas(UniPlusDbContext context) =>
+    internal static IQueryable<PresencaNoLote> Presencas(UniPlusDbContext context) =>
         context.Set<InscritoDoLoteDeNotas>()
             .Select(i => new PresencaNoLote(i.LoteId, i.InscricaoId))
             .Union(context.Set<OcorrenciaDoLoteDeNotas>()
