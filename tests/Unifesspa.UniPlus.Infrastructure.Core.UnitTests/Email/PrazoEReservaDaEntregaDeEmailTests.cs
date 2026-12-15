@@ -28,6 +28,23 @@ public sealed class PrazoEReservaDaEntregaDeEmailTests : IDisposable
 
     public void Dispose() => _metricas.Dispose();
 
+    [Theory]
+    [InlineData(0, false)]
+    [InlineData(-1, true)]
+    public async Task Handle_ReservaNoLimiteOuVencida_ConfereVencimentoEstrito(int ticksAte, bool vencida)
+    {
+        ConfigurarMetadados(SituacaoDoPedidoDeEmail.Pendente, Agora, Agora.AddTicks(ticksAte));
+        await EntregarAsync();
+        await _repositorio.Received(vencida ? 1 : 0).MarcarIncertoSeReservaVencidaAsync(_mensagem.Referencia, default);
+    }
+
+    [Fact]
+    public void LimiteDeExpiracaoDoPedido_PrazoInformado_SubtraiPrazoDoInstante()
+    {
+        TimeSpan prazo = TimeSpan.FromMinutes(37);
+        LimitesDoPedidoDeEmail.LimiteDeExpiracaoDoPedido(Agora, prazo).Should().Be(Agora - prazo);
+    }
+
     [Fact]
     public async Task Handle_ReservaOcupada_ReagendaDepoisDoVencimentoSemEnviar()
     {
