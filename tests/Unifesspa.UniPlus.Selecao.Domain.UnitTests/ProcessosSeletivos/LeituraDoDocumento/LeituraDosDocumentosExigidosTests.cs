@@ -25,6 +25,15 @@ public sealed class LeituraDosDocumentosExigidosTests
 {
     private const string Lista = "documentosExigidos.exigencias";
 
+    [Fact]
+    public void CondicoesVazias_RecusaEAcumulaComCitacaoInvalida()
+    {
+        ExigenciasLidas lidas = Ler(Exigencia(0, "a", tipo: "INEXISTENTE") with { Condicoes = [] });
+        Causas(lidas).Select(static causa => causa.Ponteiro).Should().Equal(
+            "/documentosExigidos/exigencias/0/tipoDocumentoCodigo", "/documentosExigidos/exigencias/0/condicoes");
+        Causas(lidas).Last().Codigo.Should().Be("ClausulaDnf.ClausulaVazia");
+    }
+
     [Fact(DisplayName = "A exigência adotada traz a chave, o tipo copiado do cadastro, a fase, o formulário e a obrigatoriedade do documento")]
     public void Exigencia_Adotada_TrazOQueODocumentoDeclarou()
     {

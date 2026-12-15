@@ -17,7 +17,6 @@ public sealed class CondicoesDosItensDaBancaTests
     [Theory]
     [InlineData("{\"chave\":\"a\",\"texto\":\"Texto\"}", null)]
     [InlineData("{\"chave\":\"a\",\"texto\":\"Texto\",\"condicoes\":null}", null)]
-    [InlineData("{\"chave\":\"a\",\"texto\":\"Texto\",\"condicoes\":[]}", 0)]
     [InlineData("{\"chave\":\"a\",\"texto\":\"Texto\",\"condicoes\":[[{\"dado\":\"renda\",\"operador\":\"IGUAL\",\"valor\":1}]]}", 1)]
     public void EntradaELeitura_PreservamCondicoes(string json, int? quantidade)
     {
@@ -29,6 +28,16 @@ public sealed class CondicoesDosItensDaBancaTests
         string resposta = JsonSerializer.Serialize(leitura, Opcoes);
         ItemDeConferenciaInput reenviada = JsonSerializer.Deserialize<ItemDeConferenciaInput>(resposta, Opcoes)!;
         (reenviada.Condicoes?.Count).Should().Be(quantidade);
+    }
+
+    [Fact]
+    public void Entrada_CondicoesVazias_RecusaNoCampo()
+    {
+        const string json = "{\"chave\":\"a\",\"texto\":\"Texto\",\"condicoes\":[]}";
+        ItemDeConferenciaInput entrada = JsonSerializer.Deserialize<ItemDeConferenciaInput>(json, Opcoes)!;
+        FieldError recusa = ModalidadesDaConvocacaoLidas.ResolverItens([entrada], "banca").Errors.Should().ContainSingle().Which;
+        recusa.Field.Should().Be("banca.itensDeConferencia[0].condicoes");
+        recusa.Error.Code.Should().Be("ClausulaDnf.ClausulaVazia");
     }
 
     [Fact]

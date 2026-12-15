@@ -52,5 +52,5 @@ internal static class LeituraDasRestricoesDoItem
         restricao.Entradas
             .Select(static (entrada, posicao) => (entrada, posicao))
             .Where(static par => par.entrada.Quando is { Count: 0 })
-            .Select(static par => new FieldError($"entradas[{par.posicao}].quando", CondicoesDoDocumento.AlternativasVazias));
+            .Select(static par => new FieldError($"entradas[{par.posicao}].quando", LeituraDasCondicoesDoItem.AlternativasVazias));
 }

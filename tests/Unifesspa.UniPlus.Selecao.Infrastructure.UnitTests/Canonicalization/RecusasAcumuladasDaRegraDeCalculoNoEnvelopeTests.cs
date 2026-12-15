@@ -13,7 +13,7 @@ public sealed class RecusasAcumuladasDaRegraDeCalculoNoEnvelopeTests
     private const string Regra = "calculosDosDados[0].regras[0]";
     private const string Quando = Regra + ".quando";
     private static readonly DomainError ValorEscalarExigido = new("CondicaoDnf.FormaIncoerenteComOperador", "Os operadores IGUAL, DIFERENTE, MAIOR_IGUAL e MENOR_IGUAL exigem um valor JSON escalar não branco.");
-    private static readonly DomainError ListaExigida = new("CondicaoDnf.FormaIncoerenteComOperador", "Os operadores ALGUM_DE e NENHUM_DE exigem um array JSON, sem itens de texto em branco (array vazio é aceito).");
+    private static readonly DomainError ListaExigida = new("CondicaoDnf.FormaIncoerenteComOperador", "Os operadores ALGUM_DE e NENHUM_DE exigem uma lista de textos, sem textos em branco.");
     private static readonly DomainError OrdemNegativa = new("RegraDerivacaoConfigurada.OrdemInvalida", "A ordem da regra não pode ser negativa.");
     private static readonly DomainError ContribuiEmBranco = new("RegraDerivacaoConfigurada.ContribuiEmBranco", "O código contribuído pela regra não pode ficar em branco; omita-o só no derivado booleano.");
 

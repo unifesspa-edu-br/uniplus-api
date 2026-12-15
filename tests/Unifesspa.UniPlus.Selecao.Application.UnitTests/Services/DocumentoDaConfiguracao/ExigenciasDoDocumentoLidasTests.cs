@@ -94,7 +94,7 @@ public sealed class ExigenciasDoDocumentoLidasTests
                 { "codigoDoDado": "UF", "operador": "IGUAL" } ] ] } ] }
             """).Exigencias[0];
 
-        CondicaoSobreDadoNoDocumento[] condicoes = [.. exigencia.Condicoes.Single()];
+        CondicaoSobreDadoNoDocumento[] condicoes = [.. (exigencia.Condicoes ?? throw new InvalidOperationException()).Single()];
         condicoes[0].Valor.Should().NotBeNull();
         condicoes[0].Valor!.Value.ValueKind.Should().Be(JsonValueKind.Null);
         condicoes[1].Valor.Should().BeNull();
@@ -134,7 +134,7 @@ public sealed class ExigenciasDoDocumentoLidasTests
         renda.TipoDocumentoCodigo.Should().BeNull();
         renda.Aplicabilidade.Should().BeNull();
         renda.Obrigatorio.Should().BeNull();
-        renda.Condicoes.Should().BeEmpty();
+        renda.Condicoes.Should().BeNull();
         renda.BasesLegais.Should().BeEmpty();
         renda.FormatosPermitidos.Should().BeNull();
         renda.PrazoDeEmissao.Should().BeNull();

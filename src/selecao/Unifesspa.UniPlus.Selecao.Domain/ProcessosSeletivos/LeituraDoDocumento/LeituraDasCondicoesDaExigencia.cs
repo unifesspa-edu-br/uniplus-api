@@ -18,8 +18,10 @@ internal static class LeituraDasCondicoesDaExigencia
     internal const string CampoDoDado = "codigoDoDado";
 
 
-    internal static ParteLida<IReadOnlyList<CondicaoGatilho>> Ler(IReadOnlyList<IReadOnlyList<CondicaoSobreDadoNoDocumento>> alternativas)
+    internal static ParteLida<IReadOnlyList<CondicaoGatilho>> Ler(IReadOnlyList<IReadOnlyList<CondicaoSobreDadoNoDocumento>>? alternativas)
     {
+        if (alternativas is null) return ParteLida<IReadOnlyList<CondicaoGatilho>>.Montada([]);
+        if (alternativas.Count == 0) return ParteLida<IReadOnlyList<CondicaoGatilho>>.Recusada([LeituraDasCondicoesDoItem.RecusaDasAlternativasVazias(CampoDasCondicoes)]);
         (CondicaoGatilho? Condicao, FieldError[] Recusas)[] lidas =
         [
             .. alternativas.SelectMany((alternativa, clausula) => alternativa.Select((condicao, posicao) => Condicao(clausula, posicao, condicao))),

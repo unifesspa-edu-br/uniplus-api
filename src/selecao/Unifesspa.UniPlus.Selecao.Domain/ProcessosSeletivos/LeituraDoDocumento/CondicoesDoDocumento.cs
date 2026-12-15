@@ -16,9 +16,6 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 /// </summary>
 internal static class CondicoesDoDocumento
 {
-    internal static readonly DomainError AlternativasVazias = new(
-        "ClausulaDnf.ClausulaVazia", "Neste campo, a condição precisa de ao menos uma alternativa; omita-a para valer sempre.");
-
     /// <summary>As alternativas na forma que as regras do formulário leem; a lista vazia é a ausência de condição.</summary>
     internal static IReadOnlyList<IReadOnlyList<CondicaoPrecondicaoInput>> Entrada(IReadOnlyList<IReadOnlyList<CondicaoSobreDadoNoDocumento>>? alternativas) =>
         LeituraDasCondicoesDoItem.ParaEntrada(alternativas);
@@ -30,7 +27,7 @@ internal static class CondicoesDoDocumento
     internal static ParteLida<PredicadoDnf> Predicado(IReadOnlyList<IReadOnlyList<CondicaoSobreDadoNoDocumento>>? alternativas, string campo) => alternativas switch
     {
         null => ParteLida<PredicadoDnf>.Ausente,
-        { Count: 0 } => ParteLida<PredicadoDnf>.Recusada([new FieldError(campo, AlternativasVazias)]),
+        { Count: 0 } => ParteLida<PredicadoDnf>.Recusada([LeituraDasCondicoesDoItem.RecusaDasAlternativasVazias(campo)]),
         _ => PredicadoDasAlternativas(alternativas, campo),
     };
 

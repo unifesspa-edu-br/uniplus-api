@@ -55,7 +55,7 @@ public sealed class AtualizacaoDasCondicoesDaBancaDaFaseTests
     }
 
     private static IReadOnlyList<IReadOnlyList<IReadOnlyList<CondicaoPrecondicaoInput?>?>?> Sequencia() =>
-        [[], [[new("renda", "IGUAL", JsonSerializer.SerializeToElement(1))]], null];
+        [[[new("renda", "IGUAL", JsonSerializer.SerializeToElement(1))]], null];
 
     private static BancaRequeridaInput Banca(Guid? id, IReadOnlyList<IReadOnlyList<CondicaoPrecondicaoInput?>?>? condicoes) =>
         new(Tipo.Id, [], null, id) { ItensDeConferencia = [new("a", "Texto", condicoes)] };

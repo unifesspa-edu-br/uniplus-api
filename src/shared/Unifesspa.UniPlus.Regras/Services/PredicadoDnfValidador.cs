@@ -294,6 +294,9 @@ public static class PredicadoDnfValidador
 
     private static Result ValidarValorDeAlgumDe(CondicaoDnf condicao, Func<string, bool> pertence, string foraDoDominio, Func<string, string> descrever)
     {
+        if (condicao.Valor.GetArrayLength() == 0)
+            return Result.Failure(new DomainError(PredicadoDnfErrorCodes.ValorIncompativelComTipo, "Informe ao menos um valor."));
+
         bool possuiItemNaoString = condicao.Valor.EnumerateArray()
             .Any(static item => item.ValueKind != JsonValueKind.String);
 

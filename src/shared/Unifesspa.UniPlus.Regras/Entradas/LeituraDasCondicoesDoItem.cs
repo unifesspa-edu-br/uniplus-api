@@ -10,9 +10,15 @@ using Unifesspa.UniPlus.Regras.ValueObjects;
 /// <summary>Lê a forma das condições do item, preservando alternativas e posições.</summary>
 public static class LeituraDasCondicoesDoItem
 {
+    public static readonly DomainError AlternativasVazias = new(
+        "ClausulaDnf.ClausulaVazia", "Neste campo, a condição precisa de ao menos uma alternativa; omita-a para valer sempre.");
+
+    public static FieldError RecusaDasAlternativasVazias(string campo) => new(campo, AlternativasVazias);
+
     public static (PredicadoDnf? Valor, IReadOnlyList<FieldError> Recusas) Ler(IReadOnlyList<IReadOnlyList<CondicaoSobreDadoNoDocumento>>? alternativas, string campo)
     {
         if (alternativas is null) return (null, []);
+        if (alternativas.Count == 0) return (null, [RecusaDasAlternativasVazias(campo)]);
         (PredicadoDnf? valor, IReadOnlyList<FieldError> recusas) = LerEntrada(ParaEntradaDaLeitura(alternativas), campo);
         return (valor, [.. recusas.Select(NomeDoCampo)]);
     }

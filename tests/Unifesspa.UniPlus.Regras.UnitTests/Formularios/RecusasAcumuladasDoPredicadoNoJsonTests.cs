@@ -12,7 +12,7 @@ using Unifesspa.UniPlus.Regras.ValueObjects;
 public sealed class RecusasAcumuladasDoPredicadoNoJsonTests
 {
     private const string CodigoDaForma = "CondicaoDnf.FormaIncoerenteComOperador";
-    private const string MensagemDaForma = "Os operadores ALGUM_DE e NENHUM_DE exigem um array JSON, sem itens de texto em branco (array vazio é aceito).";
+    private const string MensagemDaForma = "Os operadores ALGUM_DE e NENHUM_DE exigem uma lista de textos, sem textos em branco.";
     private const string CondicaoInvalida = """{"codigoDoDado":"DADO_FICTICIO","operador":"ALGUM_DE","valor":"texto fictício"}""";
 
     [Fact]

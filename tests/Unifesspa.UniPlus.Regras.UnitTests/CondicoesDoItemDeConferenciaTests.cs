@@ -13,10 +13,12 @@ using Unifesspa.UniPlus.Regras.ValueObjects;
 public sealed class CondicoesDoItemDeConferenciaTests
 {
     [Fact]
-    public void Ler_OmissaoVazioEAlternativas_PreservaOsTresEstados()
+    public void Ler_OmissaoVazioEAlternativas_AceitaOmissaoERecusaAListaVazia()
     {
         LeituraDasCondicoesDoItem.Ler(null, "condicoes").Valor.Should().BeNull();
-        LeituraDasCondicoesDoItem.Ler([], "condicoes").Valor!.Clausulas.Should().BeEmpty();
+        (PredicadoDnf? Valor, IReadOnlyList<Unifesspa.UniPlus.Kernel.Results.FieldError> Recusas) vazia = LeituraDasCondicoesDoItem.Ler([], "condicoes");
+        vazia.Valor.Should().BeNull();
+        vazia.Recusas.Should().ContainSingle().Which.Field.Should().Be("condicoes");
         (PredicadoDnf? Valor, IReadOnlyList<Unifesspa.UniPlus.Kernel.Results.FieldError> Recusas) lido = LeituraDasCondicoesDoItem.Ler([[new("DADO", "IGUAL", JsonSerializer.SerializeToElement("valor"))]], "condicoes");
         lido.Recusas.Should().BeEmpty();
         lido.Valor!.Clausulas.Should().ContainSingle();
