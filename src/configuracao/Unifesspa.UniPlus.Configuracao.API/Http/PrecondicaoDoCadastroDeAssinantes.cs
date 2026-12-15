@@ -19,15 +19,23 @@ public static class PrecondicaoDoCadastroDeAssinantes
     /// requisição: o vínculo de parâmetro do MVC separa o valor por vírgula e descarta os elementos vazios, o que faria
     /// <c>"1",</c> passar por <c>"1"</c>. Os valores são juntados por vírgula, e qualquer vírgula recusa o formato.
     /// </summary>
-    public static Result<int?> Ler(StringValues cabecalho) =>
-        cabecalho.Count == 0
-            ? Result<int?>.Success(null)
-            : TentarLerRevisao(cabecalho.ToString().Trim(), out int revisao)
-                ? Result<int?>.Success(revisao)
-                : Result<int?>.Failure(RecusasDoCadastroDeAssinantes.PrecondicaoMalformada);
+    public static Result<int?> Ler(StringValues cabecalho)
+    {
+        if (cabecalho.Count == 0)
+        {
+            return Result<int?>.Success(null);
+        }
+
+        return !TemElementoVazio(cabecalho) && TentarLerRevisao(cabecalho.ToString().Trim(), out int revisao)
+            ? Result<int?>.Success(revisao)
+            : Result<int?>.Failure(RecusasDoCadastroDeAssinantes.PrecondicaoMalformada);
+    }
 
     /// <summary>O valor do <c>ETag</c> da revisão, na mesma forma que o <c>If-Match</c> aceita.</summary>
     public static string Selo(int revisao) => $"\"{revisao.ToString(CultureInfo.InvariantCulture)}\"";
+
+    // StringValues.ToString() pula os elementos vazios ao juntar; por isso eles são recusados antes.
+    private static bool TemElementoVazio(StringValues cabecalho) => cabecalho.Any(string.IsNullOrWhiteSpace);
 
     // O cabeçalho inteiro é uma única marca forte, entre aspas, só de dígitos: lista, elemento vazio, W/ e * não casam.
     private static bool TentarLerRevisao(string valor, out int revisao)
