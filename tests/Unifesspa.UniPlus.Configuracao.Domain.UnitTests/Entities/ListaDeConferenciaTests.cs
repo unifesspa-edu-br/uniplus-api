@@ -55,6 +55,6 @@ public sealed class ListaDeConferenciaTests
         lista.Itens.Single().Texto.Should().Be("A");
     }
 
-    private static IReadOnlyList<IReadOnlyList<CondicaoSobreDadoNoDocumento>> Condicoes() =>
+    private static IReadOnlyList<IReadOnlyList<CondicaoPrecondicaoInput>> Condicoes() =>
         [[new("DADO", "IGUAL", JsonSerializer.SerializeToElement("VALOR"))]];
 }

@@ -28,8 +28,16 @@ public sealed class CopiaDaListaIndisponivelOuMudadaTests(MonolitoPostgresFixtur
     private const string Conta = "teste.lista.mudada.banca";
     private const string Admin = "/api/configuracao/admin/listas-de-conferencia";
 
+    private Guid _processo;
+
     public Task InitializeAsync() => ConcessoesDeTeste.RemoverDaPessoaAsync(fixture.Factory.Services, Conta);
-    public Task DisposeAsync() => ConcessoesDeTeste.RemoverDaPessoaAsync(fixture.Factory.Services, Conta);
+    public async Task DisposeAsync()
+    {
+        await using AsyncServiceScope escopo = fixture.Factory.Services.CreateAsyncScope();
+        UniPlusDbContext banco = escopo.ServiceProvider.GetRequiredService<UniPlusDbContext>();
+        await banco.Database.ExecuteSqlInterpolatedAsync($"DELETE FROM selecao.processos_seletivos WHERE id = {_processo}");
+        await ConcessoesDeTeste.RemoverDaPessoaAsync(fixture.Factory.Services, Conta);
+    }
 
     [Fact]
     public async Task AlterarEDesativar_ListaCopiada_ConservaItensDaBancaNoBanco()
@@ -53,6 +61,7 @@ public sealed class CopiaDaListaIndisponivelOuMudadaTests(MonolitoPostgresFixtur
         Guid fase = (await banco.TiposFase.AsNoTracking().ToListAsync()).Single(f => f.Codigo.Valor == "RESULTADO_FINAL").Id;
         Guid tipo = (await banco.TiposBanca.AsNoTracking().ToListAsync()).Single(b => b.Codigo == TipoDeBanca.Entrevista).Id;
         ProcessoSeletivo processo = ProcessoParaRemocaoDeCadastro.Criar($"ps-{Guid.NewGuid():N}");
+        _processo = processo.Id;
         banco.Add(processo);
         await banco.SaveChangesAsync();
         await ConcederAsync(processo.UnidadeAdministradoraOrigemId);
@@ -72,7 +81,8 @@ public sealed class CopiaDaListaIndisponivelOuMudadaTests(MonolitoPostgresFixtur
     {
         using HttpResponseMessage resposta = await EnviarAsync(cliente, HttpMethod.Post, Admin, new
         {
-            codigo = $"LISTA_{Guid.NewGuid():N}".ToUpperInvariant(), nome = "Lista fictícia",
+            codigo = $"LISTA_{Guid.NewGuid():N}".ToUpperInvariant(),
+            nome = "Lista fictícia",
             itens = new[] { new { chave = "documento", texto = "Conferir documento" } }
         });
         resposta.StatusCode.Should().Be(HttpStatusCode.Created, await resposta.Content.ReadAsStringAsync());
@@ -89,24 +99,34 @@ public sealed class CopiaDaListaIndisponivelOuMudadaTests(MonolitoPostgresFixtur
 
     private static async Task GravarAsync(HttpClient cliente, Guid processo, Guid fase, Guid tipo, JsonArray itens)
     {
-        JsonArray fases = new(new JsonObject
-        {
-            ["ordem"] = 1, ["tipoFaseId"] = fase, ["noMesmoMomentoDaAnterior"] = false,
-            ["inicio"] = "2027-03-01T00:00:00Z", ["fim"] = "2027-03-02T00:00:00Z",
-            ["produtos"] = new JsonArray(), ["bancasRequeridas"] = new JsonArray(new JsonObject
-            {
-                ["tipoBancaId"] = tipo, ["categoriasDocumentoIds"] = new JsonArray(), ["itensDeConferencia"] = itens.DeepClone()
-            })
-        });
+        JsonArray fases = CriarCronograma(fase, tipo, itens);
         using HttpResponseMessage resposta = await EnviarAsync(cliente, HttpMethod.Put, $"/api/selecao/processos-seletivos/{processo}/cronograma-fases", fases);
         resposta.StatusCode.Should().Be(HttpStatusCode.NoContent, await resposta.Content.ReadAsStringAsync());
     }
+
+    private static JsonArray CriarCronograma(Guid fase, Guid tipo, JsonArray itens) =>
+        new(new JsonObject
+        {
+            ["ordem"] = 1,
+            ["tipoFaseId"] = fase,
+            ["noMesmoMomentoDaAnterior"] = false,
+            ["inicio"] = "2027-03-01T00:00:00Z",
+            ["fim"] = "2027-03-02T00:00:00Z",
+            ["produtos"] = new JsonArray(),
+            ["bancasRequeridas"] = new JsonArray(new JsonObject
+            {
+                ["tipoBancaId"] = tipo,
+                ["categoriasDocumentoIds"] = new JsonArray(),
+                ["itensDeConferencia"] = itens.DeepClone()
+            })
+        });
 
     private static async Task AlterarAsync(HttpClient cliente, Guid lista)
     {
         using HttpResponseMessage resposta = await EnviarAsync(cliente, HttpMethod.Put, $"{Admin}/{lista}", new
         {
-            nome = "Lista alterada", itens = new[] { new { chave = "outro", texto = "Outro item" } }
+            nome = "Lista alterada",
+            itens = new[] { new { chave = "outro", texto = "Outro item" } }
         });
         resposta.StatusCode.Should().Be(HttpStatusCode.NoContent, await resposta.Content.ReadAsStringAsync());
         JsonArray itens = await LerListaAsync(cliente, lista);

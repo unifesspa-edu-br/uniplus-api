@@ -83,6 +83,11 @@ public sealed class ListasDeConferenciaController(ICommandBus commandBus, IQuery
         return resultado.IsSuccess ? CreatedAtAction(nameof(Obter), new { id = resultado.Value }, resultado.Value) : resultado.ToActionResult(mapper);
     }
 
+    /// <summary>
+    /// Atualiza a lista. Em cada item, <c>condicoes</c> ausente apaga a condição e o item vale para todos;
+    /// <c>[]</c> significa que não vale para ninguém. Cada condição usa <c>dado</c>, <c>operador</c> e
+    /// <c>valor</c>, no mesmo formato das condições da banca na Seleção.
+    /// </summary>
     [HttpPut("admin/listas-de-conferencia/{id:guid}")]
     [EndpointName("AlterarListaDeConferencia")]
     [ExigePermissao<PermissaoConfiguracao>(PermissaoConfiguracao.ListasDeConferenciaManter, ResourceTipo = ResourceTiposConfiguracao.ListaDeConferencia)]

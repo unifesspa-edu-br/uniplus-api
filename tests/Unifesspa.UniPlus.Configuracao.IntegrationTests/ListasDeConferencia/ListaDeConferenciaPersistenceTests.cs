@@ -80,7 +80,7 @@ public sealed class ListaDeConferenciaPersistenceTests(ConfiguracaoDbFixture fix
         [new("UF", "ALGUM_DE", JsonSerializer.SerializeToElement(new[] { "PA", "SP" }))],
         [new("QUILOMBOLA", "IGUAL", JsonSerializer.SerializeToElement(true))]]);
     private static ItemDaListaDeclarado Condicionado(string chave, string uf) =>
-        new(chave, "Texto", [[new CondicaoSobreDadoNoDocumento("UF", "ALGUM_DE", JsonSerializer.SerializeToElement(new[] { uf, "SP" }))]]);
+        new(chave, "Texto", [[new CondicaoPrecondicaoInput("UF", "ALGUM_DE", JsonSerializer.SerializeToElement(new[] { uf, "SP" }))]]);
     private async Task GravarAsync(ListaDeConferencia lista)
     {
         await using UniPlusDbContext contexto = fixture.CreateDbContext("admin-a");

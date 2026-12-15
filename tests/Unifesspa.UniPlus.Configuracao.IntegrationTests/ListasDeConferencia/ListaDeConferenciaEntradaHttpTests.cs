@@ -16,7 +16,7 @@ public sealed class ListaDeConferenciaEntradaHttpTests(ConfiguracaoEndpointFixtu
     [Theory]
     [InlineData("{\"codigo\":\"LISTA\",\"nome\":\"Lista\",\"itens\":\"texto\"}", HttpStatusCode.BadRequest)]
     [InlineData("{\"codigo\":\"LISTA\",\"nome\":\"Lista\",\"itens\":[{\"chave\":\"a\",\"texto\":\"A\",\"condicoes\":{}}]}", HttpStatusCode.BadRequest)]
-    [InlineData("{\"codigo\":\"LISTA\",\"nome\":\"Lista\",\"itens\":[{\"chave\":\"a\",\"texto\":\"A\",\"condicoes\":[[{\"codigoDoDado\":\"QUILOMBOLA\",\"operador\":\"IGUAL\",\"valor\":{}}]]}]}", HttpStatusCode.UnprocessableEntity)]
+    [InlineData("{\"codigo\":\"LISTA\",\"nome\":\"Lista\",\"itens\":[{\"chave\":\"a\",\"texto\":\"A\",\"condicoes\":[[{\"dado\":\"QUILOMBOLA\",\"operador\":\"IGUAL\",\"valor\":{}}]]}]}", HttpStatusCode.UnprocessableEntity)]
     [InlineData("", HttpStatusCode.BadRequest)]
     public async Task Criar_CorpoInvalido_RecusaComStatusEsperado(string corpo, HttpStatusCode status)
     {
@@ -24,12 +24,43 @@ public sealed class ListaDeConferenciaEntradaHttpTests(ConfiguracaoEndpointFixtu
         resposta.StatusCode.Should().Be(status);
     }
 
+    [Fact]
+    public async Task Criar_DadoDaCondicaoAusente_RecusaComoCampoObrigatorio()
+    {
+        const string corpo = """{"codigo":"LISTA","nome":"Lista","itens":[{"chave":"a","texto":"A","condicoes":[[{"operador":"IGUAL","valor":true}]]}]}""";
+        using HttpResponseMessage resposta = await EnviarAsync(corpo);
+        resposta.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        using JsonDocument json = JsonDocument.Parse(await resposta.Content.ReadAsStringAsync());
+        json.RootElement.GetProperty("code").GetString().Should().Be("uniplus.requisicao.campo_obrigatorio_ausente");
+    }
+
+    [Fact]
+    public async Task Criar_ValorDaCondicaoAusente_RecusaNoDominio()
+    {
+        const string corpo = """{"codigo":"LISTA","nome":"Lista","itens":[{"chave":"a","texto":"A","condicoes":[[{"dado":"QUILOMBOLA","operador":"IGUAL"}]]}]}""";
+        using HttpResponseMessage resposta = await EnviarAsync(corpo);
+        resposta.StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity);
+        using JsonDocument json = JsonDocument.Parse(await resposta.Content.ReadAsStringAsync());
+        JsonElement[] erros = [.. json.RootElement.GetProperty("errors").EnumerateArray()];
+        erros.Should().Contain(e => e.GetProperty("field").GetString() == "itens[0].condicoes[0][0].valor" && e.GetProperty("code").GetString() == "uniplus.condicao_dnf.forma_incoerente_com_operador");
+    }
+
+    [Theory]
+    [InlineData("{\"dado\":\" \",\"operador\":\"IGUAL\",\"valor\":true}")]
+    [InlineData("{\"dado\":\"QUILOMBOLA\",\"operador\":\"IGUAL\",\"valor\":null}")]
+    public async Task Criar_CondicaoComDadoEmBrancoOuValorNulo_RecusaNoDominio(string condicao)
+    {
+        string corpo = $$"""{"codigo":"LISTA","nome":"Lista","itens":[{"chave":"a","texto":"A","condicoes":[[{{condicao}}]]}]}""";
+        using HttpResponseMessage resposta = await EnviarAsync(corpo);
+        resposta.StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity);
+    }
+
     [Theory]
     [InlineData("IGUAL", "\"\\ud800\"")]
     [InlineData("ALGUM_DE", "[\"\\udc00\"]")]
     public async Task Criar_ValorComUnicodeInvalido_AcumulaRecusas(string operador, string valor)
     {
-        string corpo = $$"""{"codigo":"LISTA","nome":"Lista","itens":[{"chave":"a","texto":"A","condicoes":[[{"codigoDoDado":"QUILOMBOLA","operador":"{{operador}}","valor":{{valor}}}]]},{"chave":"b","texto":""}]}""";
+        string corpo = $$"""{"codigo":"LISTA","nome":"Lista","itens":[{"chave":"a","texto":"A","condicoes":[[{"dado":"QUILOMBOLA","operador":"{{operador}}","valor":{{valor}}}]]},{"chave":"b","texto":""}]}""";
         using HttpResponseMessage resposta = await EnviarAsync(corpo);
         resposta.StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity);
         using JsonDocument json = JsonDocument.Parse(await resposta.Content.ReadAsStringAsync());

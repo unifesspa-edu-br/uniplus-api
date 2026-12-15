@@ -50,7 +50,7 @@ public sealed class ListaDeConferenciaVinculosTests
         repositorio.ObterPorIdAsync(lista.Id, Arg.Any<CancellationToken>()).Returns(lista);
         Result<Guid> criacao = await CriarListaDeConferenciaCommandHandler.Handle(new("NOVA", "Lista", null, itens), repositorio, dados, Substitute.For<IUnitOfWork>(), CancellationToken.None);
         Result alteracao = await AtualizarListaDeConferenciaCommandHandler.Handle(new(lista.Id, "Alterada", null, itens), repositorio, dados, Substitute.For<IUnitOfWork>(), CancellationToken.None);
-        criacao.Errors.Should().Contain(e => e.Error.Code == codigo && e.Field == "itens[0].condicoes[0][0].codigoDoDado");
+        criacao.Errors.Should().Contain(e => e.Error.Code == codigo && e.Field == "itens[0].condicoes[0][0].dado");
         alteracao.IsSuccess.Should().BeTrue(alteracao.Error?.Message);
     }
 
