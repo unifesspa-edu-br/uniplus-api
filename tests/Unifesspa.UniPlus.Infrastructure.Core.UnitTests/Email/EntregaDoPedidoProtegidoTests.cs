@@ -44,7 +44,7 @@ public sealed class EntregaDoPedidoProtegidoTests : IDisposable
     public async Task Handle_ReservaDeOutraExecucao_NaoEnvia()
     {
         Metadados();
-        _repositorio.ReservarAsync(_email.MensagemId, default).Returns(false);
+        _repositorio.ReservarAsync(_email.MensagemId, default).Returns((int?)null);
         await Entrega().Handle(Mensagem, new Envelope(), default);
         await _repositorio.DidNotReceiveWithAnyArgs().LerConteudoAsync(default, default);
     }
@@ -67,7 +67,7 @@ public sealed class EntregaDoPedidoProtegidoTests : IDisposable
         {
             await c.ArgAt<Func<Task>>(1)();
             await c.ArgAt<Func<Task>>(2)();
-            await _repositorio.Received(1).RegistrarAceiteAsync(_email.MensagemId, CancellationToken.None);
+            await _repositorio.Received(1).RegistrarAceiteAsync(_email.MensagemId, 1, CancellationToken.None);
         });
         await Entrega().Handle(Mensagem, new Envelope(), default);
     }
@@ -76,13 +76,13 @@ public sealed class EntregaDoPedidoProtegidoTests : IDisposable
     public async Task Handle_FalhaAoGravarAceite_MarcaIncertoSemReenvio()
     {
         Preparar();
-        _repositorio.RegistrarAceiteAsync(_email.MensagemId, CancellationToken.None)
-            .Returns<Task>(_ => throw new SmtpCommandException(SmtpErrorCode.MessageNotAccepted, SmtpStatusCode.MailboxUnavailable, "falha"));
+        _repositorio.RegistrarAceiteAsync(_email.MensagemId, 1, CancellationToken.None)
+            .Returns<Task<bool>>(_ => throw new SmtpCommandException(SmtpErrorCode.MessageNotAccepted, SmtpStatusCode.MailboxUnavailable, "falha"));
         _transporte.EnviarAsync(Arg.Any<EnviarEmail>(), Arg.Any<Func<Task>>(), Arg.Any<Func<Task>>(), Arg.Any<CancellationToken>())
             .Returns(async c => { await c.ArgAt<Func<Task>>(1)(); await c.ArgAt<Func<Task>>(2)(); });
         await Entrega().Handle(Mensagem, new Envelope(), default);
-        await _repositorio.Received(1).MarcarIncertoAsync(_email.MensagemId, CancellationToken.None);
-        await _repositorio.DidNotReceiveWithAnyArgs().LiberarReservaAsync(default, default);
+        await _repositorio.Received(1).MarcarIncertoAsync(_email.MensagemId, 1, CancellationToken.None);
+        await _repositorio.DidNotReceiveWithAnyArgs().LiberarReservaAsync(default, default, default);
     }
 
     [Fact]
@@ -95,7 +95,7 @@ public sealed class EntregaDoPedidoProtegidoTests : IDisposable
             throw new TimeoutException("pessoa@example.invalid Texto");
         });
         await Entrega().Handle(Mensagem, new Envelope(), default);
-        await _repositorio.Received(1).MarcarIncertoAsync(_email.MensagemId, CancellationToken.None);
+        await _repositorio.Received(1).MarcarIncertoAsync(_email.MensagemId, 1, CancellationToken.None);
     }
 
     [Theory]
@@ -120,7 +120,7 @@ public sealed class EntregaDoPedidoProtegidoTests : IDisposable
         Func<Task> acao = () => Entrega().Handle(Mensagem, new Envelope(), default);
         string erro = (await acao.Should().ThrowAsync<FalhaNoEnvioDeEmailException>()).Which.ToString();
         erro.Should().NotContain("pessoa@example.invalid").And.NotContain("Texto");
-        await _repositorio.Received(1).LiberarReservaAsync(_email.MensagemId, CancellationToken.None);
+        await _repositorio.Received(1).LiberarReservaAsync(_email.MensagemId, 1, CancellationToken.None);
     }
 
     [Fact]
@@ -131,7 +131,7 @@ public sealed class EntregaDoPedidoProtegidoTests : IDisposable
         _cifra.DecryptAsync(Arg.Any<string>(), Arg.Any<byte[]>(), Arg.Any<CancellationToken>()).Returns(trocado);
         Func<Task> acao = () => Entrega().Handle(Mensagem, new Envelope(), default);
         await acao.Should().ThrowAsync<EnvioDeEmailRecusadoException>();
-        await _repositorio.Received(1).MarcarFalhoAsync(_email.MensagemId, default);
+        await _repositorio.Received(1).MarcarFalhoAsync(_email.MensagemId, 1, default);
     }
 
     private void Metadados(SituacaoDoPedidoDeEmail situacao = SituacaoDoPedidoDeEmail.Pendente) =>
@@ -140,8 +140,13 @@ public sealed class EntregaDoPedidoProtegidoTests : IDisposable
     private void Preparar()
     {
         Metadados();
+        _repositorio.RegistrarInicioDoEnvioAsync(Arg.Any<Guid>(), Arg.Any<int>(), Arg.Any<CancellationToken>()).Returns(true);
+        _repositorio.RegistrarAceiteAsync(Arg.Any<Guid>(), Arg.Any<int>(), Arg.Any<CancellationToken>()).Returns(true);
+        _repositorio.LiberarReservaAsync(Arg.Any<Guid>(), Arg.Any<int>(), Arg.Any<CancellationToken>()).Returns(true);
+        _repositorio.MarcarIncertoAsync(Arg.Any<Guid>(), Arg.Any<int>(), Arg.Any<CancellationToken>()).Returns(true);
+        _repositorio.MarcarFalhoAsync(Arg.Any<Guid>(), Arg.Any<int>(), Arg.Any<CancellationToken>()).Returns(true);
         byte[] json = JsonSerializer.SerializeToUtf8Bytes(_email);
-        _repositorio.ReservarAsync(_email.MensagemId, default).Returns(true);
+        _repositorio.ReservarAsync(_email.MensagemId, default).Returns((int?)1);
         _repositorio.LerConteudoAsync(_email.MensagemId, default).Returns(json);
         _cifra.DecryptAsync(Arg.Any<string>(), Arg.Any<byte[]>(), Arg.Any<CancellationToken>()).Returns(json);
     }

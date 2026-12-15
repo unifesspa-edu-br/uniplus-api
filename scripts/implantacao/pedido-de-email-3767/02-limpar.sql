@@ -9,15 +9,15 @@
 
 BEGIN;
 
--- Condição de parada: ainda há pedido de e-mail a entregar (saída, fila ou fila agendada) ou recebido ainda não tratado.
+-- Condição de parada: ainda há pedido de e-mail a processar (saída, fila ou fila agendada) ou recebido ainda não tratado.
 SELECT (
     (SELECT count(*) FROM wolverine.wolverine_outgoing_envelopes WHERE message_type = :'tipo')
   + (SELECT count(*) FROM wolverine_queues.wolverine_queue_email_envio WHERE message_type = :'tipo')
   + (SELECT count(*) FROM wolverine_queues.wolverine_queue_email_envio_scheduled WHERE message_type = :'tipo')
   + (SELECT count(*) FROM wolverine.wolverine_incoming_envelopes WHERE message_type = :'tipo' AND status <> 'Handled')
-) > 0 AS ha_pedido_a_entregar \gset
-\if :ha_pedido_a_entregar
-  \echo 'PARE: ainda há pedido antigo de e-mail a entregar. Use a conversão retomável. Nada foi alterado.'
+) > 0 AS ha_pedido_a_processar \gset
+\if :ha_pedido_a_processar
+  \echo 'PARE: ainda há pedido antigo de e-mail a processar. Use a conversão retomável. Nada foi alterado.'
   ROLLBACK;
   \quit 1
 \endif

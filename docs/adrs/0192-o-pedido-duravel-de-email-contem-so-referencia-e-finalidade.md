@@ -14,7 +14,9 @@ informed:
 
 ## Contexto e enunciado do problema
 
-Todo e-mail do Uni+ passa por um único pedido de envio, guardado na fila mantida no banco até a entrega ([ADR-0004](0004-outbox-transacional-via-wolverine.md)). Hoje esse pedido leva o endereço de quem recebe, o assunto e os dois textos da mensagem. O conteúdo fica gravado em claro nas tabelas do Wolverine (saída, fila, fila agendada, recebidos e mensagens mortas), e a entrega registra o destinatário mascarado no log. No e-mail de confirmação da instalação, o texto traz o código em claro.
+Todo e-mail do Uni+ passa por um único pedido de envio, guardado na fila mantida no banco até o aceite pelo servidor de e-mail da universidade ([ADR-0004](0004-outbox-transacional-via-wolverine.md)). Hoje esse pedido leva o endereço de quem recebe, o assunto e os dois textos da mensagem. O conteúdo fica gravado em claro nas tabelas do Wolverine (saída, fila, fila agendada, recebidos e mensagens mortas), e o processamento do pedido registra o destinatário mascarado no log. No e-mail de confirmação da instalação, o texto traz o código em claro.
+
+O aceite pelo servidor de e-mail da universidade não prova a saída da mensagem ao destinatário. Confirmar essa saída depende da CTIC e fica na api#3771 (registro de entrega do servidor pelo identificador da mensagem, ou aviso de entrega pedido no envio).
 
 Isso contraria a regra de que dado pessoal não aparece em registro técnico e fica restrito à guarda protegida ([ADR-0081](0081-lgpd-by-design-dto-por-permissao.md), [ADR-0121](0121-criptografia-de-dados-sensiveis-em-repouso.md)). Os e-mails à pessoa candidata (api#3766 e api#3681) herdariam o defeito por inteiro.
 
@@ -30,18 +32,18 @@ Isso contraria a regra de que dado pessoal não aparece em registro técnico e f
 
 - Tabela de conteúdo cifrado no banco, com a fila levando só a referência.
 - Cifrar o próprio corpo da mensagem na fila.
-- Reconstituir endereço e texto na hora da entrega a partir da origem.
+- Reconstituir endereço e texto na hora do envio ao servidor a partir da origem.
 - Reaproveitar a tabela de avisos emitidos de Autorizações para guardar o conteúdo.
 
 ## Resultado da decisão
 
 **Escolhida:** "Tabela de conteúdo cifrado no banco, com a fila levando só a referência", porque é a única que tira o conteúdo da fila e das mensagens mortas sem perder a gravação na mesma transação.
 
-- A tabela `plataforma.pedidos_de_email` guarda, por pedido e por destinatário, a referência opaca, a finalidade (catálogo fechado), a situação, os instantes e o conteúdo cifrado (destinatário, assunto, texto e HTML). A referência e a finalidade entram na parte autenticada pela cifra; a entrega confere o vínculo antes de usar o conteúdo. A cifra é individual por pedido, pelo serviço de cifra da [ADR-0121](0121-criptografia-de-dados-sensiveis-em-repouso.md), com chave dedicada ao envio de e-mail.
+- A tabela `plataforma.pedidos_de_email` guarda, por pedido e por destinatário, a referência opaca, a finalidade (catálogo fechado), a situação, os instantes e o conteúdo cifrado (destinatário, assunto, texto e HTML). A referência e a finalidade entram na parte autenticada pela cifra; o processamento confere o vínculo antes de usar o conteúdo. A cifra é individual por pedido, pelo serviço de cifra da [ADR-0121](0121-criptografia-de-dados-sensiveis-em-repouso.md), com chave dedicada ao envio de e-mail.
 - `EnviarEmail.Para(...)` segue como montagem em memória. Uma porta de escrita grava o pedido na transação do chamador e devolve a referência. A fila carrega só `EntregarEmail(Referencia, Finalidade)`. O objeto com conteúdo não tem rota nem se serializa como mensagem.
-- A entrega reserva o pedido por atualização condicional, decifra, envia e grava o aceite antes de concluir a mensagem. No registro do aceite o conteúdo cifrado é apagado. Reentrega do mesmo pedido depois do aceite não lê nem envia de novo.
+- O processamento reserva o pedido por atualização condicional, decifra, envia ao servidor e grava o aceite antes de concluir a mensagem. No registro do aceite o conteúdo cifrado é apagado. Reentrega do mesmo pedido depois do aceite não lê nem envia de novo.
 - Log, traces, métricas e exceções trazem só a referência, a finalidade, a tentativa e uma categoria fixa de falha: nunca endereço, nem mascarado, nem texto.
-- Aceite incerto (o processo caiu depois de o servidor poder ter aceitado, ou a confirmação se perdeu): o pedido fica em situação de resultado incerto e **não é reenviado automaticamente**; segue para conciliação. A decisão está num único ponto da entrega, de fácil troca, caso o relay passe a permitir consulta do aceite pelo identificador. Só falha comprovadamente sem aceite é repetida automaticamente. O líder técnico decidiu em 14/12/2026 seguir assim, sem reenvio, e aguardar a resposta da CTIC sobre o registro do servidor de e-mail para melhorar depois (issue de melhoria filha da api#3767).
+- Aceite incerto (o processo caiu depois de o servidor poder ter aceitado, ou a confirmação se perdeu): o pedido fica em situação de resultado incerto e **não é reenviado automaticamente**; segue para conciliação. A decisão está num único ponto do processamento, de fácil troca, caso o relay passe a permitir consulta do aceite pelo identificador. Só falha comprovadamente sem aceite é repetida automaticamente. O líder técnico decidiu em 14/12/2026 seguir assim, sem reenvio, e aguardar a resposta da CTIC sobre o registro do servidor de e-mail para melhorar depois (issue de melhoria filha da api#3767).
 - Os prazos ficam em configuração da entrega (`Email:Entrega`), com estes valores padrão, validados pelo líder técnico em 14/12/2026:
 
   | Opção | Padrão | Significado |
@@ -76,8 +78,8 @@ Isso contraria a regra de que dado pessoal não aparece em registro técnico e f
 ## Confirmação
 
 - Testes de integração inspecionam os envelopes reais (saída, fila, agendada, recebidos, mortas) e a tabela nova: só referência e finalidade na mensageria, só cifra na tabela.
-- Teste da entrega: nenhum registro técnico traz o endereço, nem mascarado; falha transitória e permanente com o dado na exceção do transporte não vaza.
-- Teste de reentrega em paralelo e depois do aceite: um único e-mail.
+- Teste do processamento: nenhum registro técnico traz o endereço, nem mascarado; falha transitória e permanente com o dado na exceção do transporte não vaza.
+- Teste de reprocessamento em paralelo e depois do aceite: um único e-mail.
 
 ## Prós e contras das opções
 
@@ -91,7 +93,7 @@ Isso contraria a regra de que dado pessoal não aparece em registro técnico e f
 - Bom, porque não cria tabela.
 - Ruim, porque o conteúdo cifrado continua na fila e nas mensagens mortas, e o contrato da api#3767 pede só a referência.
 
-### Reconstituir na entrega
+### Reconstituir no envio ao servidor
 
 - Bom, porque a fila fica enxuta.
 - Ruim, porque o e-mail muda se a origem mudar, e o código de confirmação não se recupera a partir do resumo gravado.

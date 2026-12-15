@@ -22,12 +22,12 @@ public sealed class MetricasDaFilaDeEmail : IDisposable
     private const double MilissegundosPorSegundo = 1000.0;
 
     private readonly Meter _medidor = new(NomeDoMedidor);
-    private readonly Counter<long> _enviados;
+    private readonly Counter<long> _aceitos;
     private readonly Counter<long> _falhas;
     private readonly Counter<long> _limpeza;
     private readonly Histogram<double> _atraso;
     private readonly TimeProvider _relogio;
-    private long _ultimoEnvioEmMs;
+    private long _ultimoAceiteEmMs;
     private long _ultimaFalhaEmMs;
     private long _prontas;
     private long _idadeDaMaisAntigaEmMs;
@@ -41,7 +41,7 @@ public sealed class MetricasDaFilaDeEmail : IDisposable
 
         _relogio = relogio;
         _ultimaAmostraEmTicks = relogio.GetUtcNow().UtcTicks;
-        _enviados = _medidor.CreateCounter<long>("uniplus.email.enviados", description: "E-mails aceitos pelo relay");
+        _aceitos = _medidor.CreateCounter<long>("uniplus.email.aceitos", description: "E-mails aceitos pelo servidor de e-mail da universidade");
         _limpeza = _medidor.CreateCounter<long>("uniplus.email.limpeza", description: "Pedidos tratados pela limpeza, por regra");
         _falhas = _medidor.CreateCounter<long>("uniplus.email.falhas", description: "Falhas de envio, por tipo (transitória ou permanente)");
         _atraso = _medidor.CreateHistogram<double>(
@@ -53,10 +53,10 @@ public sealed class MetricasDaFilaDeEmail : IDisposable
     private void CriarGaugesDosInstantes()
     {
         _medidor.CreateObservableGauge(
-            "uniplus.email.ultimo_envio",
-            () => Interlocked.Read(ref _ultimoEnvioEmMs) / MilissegundosPorSegundo,
+            "uniplus.email.ultimo_aceite",
+            () => Interlocked.Read(ref _ultimoAceiteEmMs) / MilissegundosPorSegundo,
             UnidadeSegundos,
-            "Instante do último aceite do relay, em segundos desde a época Unix; 0 se nunca");
+            "Instante do último aceite pelo servidor de e-mail da universidade, em segundos desde a época Unix; 0 se nunca");
         _medidor.CreateObservableGauge(
             "uniplus.email.ultima_falha",
             () => Interlocked.Read(ref _ultimaFalhaEmMs) / MilissegundosPorSegundo,
@@ -83,8 +83,8 @@ public sealed class MetricasDaFilaDeEmail : IDisposable
     /// <summary>Registra o aceite do relay; atraso negativo, de relógios divergentes entre quem publicou e quem enviou, conta como zero.</summary>
     public void RegistrarEnvio(DateTimeOffset instante, TimeSpan atraso)
     {
-        GuardarOMaisRecente(ref _ultimoEnvioEmMs, instante);
-        _enviados.Add(1);
+        GuardarOMaisRecente(ref _ultimoAceiteEmMs, instante);
+        _aceitos.Add(1);
         _atraso.Record(Math.Max(0, atraso.TotalSeconds));
     }
 

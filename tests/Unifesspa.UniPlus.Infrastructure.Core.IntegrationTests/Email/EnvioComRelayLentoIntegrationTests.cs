@@ -11,7 +11,7 @@ using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
 
 /// <summary>
 /// O transporte real, com o MailKit sobre TCP, contra um relay que prende uma conexão sem saudar: a mensagem seguinte
-/// sai enquanto a primeira espera, a primeira estoura o prazo de conexão e a nova tentativa dela é entregue. Cada espera
+/// sai enquanto a primeira espera, a primeira estoura o prazo de conexão e a nova tentativa dela é aceita pelo servidor. Cada espera
 /// tem um prazo externo próprio: se o tempo limite do transporte regredir, o teste falha em vez de ficar preso.
 /// </summary>
 public sealed class EnvioComRelayLentoIntegrationTests
@@ -29,7 +29,7 @@ public sealed class EnvioComRelayLentoIntegrationTests
 
         Task presa = await PrenderUmaConexaoAsync(relay, transporte, NovaMensagem());
         await DentroDoPrazoExterno(transporte.EnviarAsync(seguinte, Nada, CancellationToken.None), "o envio da seguinte");
-        await DentroDoPrazoExterno(relay.PrimeiraEntregue, "a entrega da seguinte no relay");
+        await DentroDoPrazoExterno(relay.PrimeiraEntregue, "o aceite da seguinte pelo servidor");
 
         presa.IsCompleted.Should().BeFalse("a conexão presa ainda está dentro do prazo de 10 s");
         relay.Recebidas.Should().ContainSingle().Which.Should().Contain(seguinte.MensagemId.ToString("N"));
@@ -37,7 +37,7 @@ public sealed class EnvioComRelayLentoIntegrationTests
         await presa.Awaiting(t => t).Should().ThrowAsync<TimeoutException>();
     }
 
-    [Fact(DisplayName = "Depois do prazo vencido no relay lento, a nova tentativa da mesma mensagem é entregue")]
+    [Fact(DisplayName = "Depois do prazo vencido no relay lento, a nova tentativa da mesma mensagem é aceita pelo servidor")]
     public async Task EnviarAsync_NovaTentativaDepoisDoPrazo_Entrega()
     {
         await using RelaySmtpLento relay = RelaySmtpLento.Iniciar(conexoesLentas: 1);

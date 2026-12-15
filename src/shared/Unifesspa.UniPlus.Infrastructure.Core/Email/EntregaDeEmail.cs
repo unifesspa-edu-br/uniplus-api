@@ -34,10 +34,23 @@ public sealed partial class EntregaDeEmail(
         ArgumentNullException.ThrowIfNull(envelope);
         ValidarReferencia(mensagem);
         MetadadosDoPedidoDeEmail dados = await MetadadosAsync(mensagem, cancellationToken).ConfigureAwait(false);
-        if (!await PrepararAsync(mensagem.Referencia, dados, cancellationToken).ConfigureAwait(false)) return;
-        EnviarEmail email = await LerAsync(mensagem, envelope.Attempts, cancellationToken).ConfigureAwait(false);
-        await ValidarDestinatarioAsync(email, cancellationToken).ConfigureAwait(false);
-        await EnviarAsync(email, envelope, cancellationToken).ConfigureAwait(false);
+        int? reserva = await PrepararAsync(mensagem.Referencia, dados, cancellationToken).ConfigureAwait(false);
+        if (reserva is null) return;
+        await EntregarReservadoAsync(new Execucao(mensagem, envelope.Attempts, reserva.Value), envelope, cancellationToken).ConfigureAwait(false);
+    }
+
+    private async Task EntregarReservadoAsync(Execucao execucao, Envelope envelope, CancellationToken cancellationToken)
+    {
+        try
+        {
+            EnviarEmail email = await LerAsync(execucao, cancellationToken).ConfigureAwait(false);
+            await ValidarDestinatarioAsync(email, execucao, cancellationToken).ConfigureAwait(false);
+            await EnviarAsync(email, envelope, execucao, cancellationToken).ConfigureAwait(false);
+        }
+        catch (PossePerdidaException)
+        {
+            if (execucao.Iniciou) LogFalha(logger, execucao.Mensagem.Finalidade, execucao.Mensagem.Referencia, envelope.Attempts, "posse perdida");
+        }
     }
 
     private static void ValidarReferencia(EntregarEmail mensagem)
@@ -56,9 +69,9 @@ public sealed partial class EntregaDeEmail(
         return dados;
     }
 
-    private async Task<bool> PrepararAsync(Guid id, MetadadosDoPedidoDeEmail dados, CancellationToken ct)
+    private async Task<int?> PrepararAsync(Guid id, MetadadosDoPedidoDeEmail dados, CancellationToken ct)
     {
-        if (dados.Situacao != SituacaoDoPedidoDeEmail.Pendente) return false;
+        if (dados.Situacao != SituacaoDoPedidoDeEmail.Pendente) return null;
         if (dados.ReservadoAte is { } ate && ate <= relogio.GetUtcNow() && dados.Tentativas > 0)
         {
             await repositorio.MarcarIncertoSeReservaVencidaAsync(id, ct).ConfigureAwait(false);
@@ -66,33 +79,32 @@ public sealed partial class EntregaDeEmail(
         return await repositorio.ReservarAsync(id, ct).ConfigureAwait(false);
     }
 
-    private async Task<EnviarEmail> LerAsync(EntregarEmail mensagem, int tentativa, CancellationToken ct)
+    private async Task<EnviarEmail> LerAsync(Execucao execucao, CancellationToken ct)
     {
         try
         {
             using CancellationTokenSource prazo = CancellationTokenSource.CreateLinkedTokenSource(ct);
             prazo.CancelAfter(RepositorioDosPedidosDeEmail.PrazoDeLeitura);
-            return await DecifrarAsync(mensagem, prazo.Token).WaitAsync(prazo.Token).ConfigureAwait(false);
+            return await DecifrarAsync(execucao.Mensagem, prazo.Token).WaitAsync(prazo.Token).ConfigureAwait(false);
         }
         catch (Exception ex)
         {
             Exception falha = ex is OperationCanceledException && !ct.IsCancellationRequested ? new TimeoutException() : ex;
-            await TratarFalhaDeLeituraAsync(mensagem.Referencia, tentativa, falha).ConfigureAwait(false);
+            await TratarFalhaDeLeituraAsync(execucao, falha).ConfigureAwait(false);
             throw;
         }
     }
 
-    private async Task TratarFalhaDeLeituraAsync(Guid id, int tentativa, Exception ex)
+    private async Task TratarFalhaDeLeituraAsync(Execucao execucao, Exception ex)
     {
-        if (ex is VinculoDoPedidoDeEmailInvalidoException)
-        {
-            await repositorio.MarcarFalhoAsync(id, CancellationToken.None).ConfigureAwait(false);
-            throw new EnvioDeEmailRecusadoException(id, "VinculoInvalido");
-        }
-        if (ex is not OperationCanceledException && tentativa >= TentativasMaximasDaEntrega)
-            await repositorio.MarcarFalhoAsync(id, CancellationToken.None).ConfigureAwait(false);
-        else
-            await repositorio.LiberarReservaAsync(id, CancellationToken.None).ConfigureAwait(false);
+        Guid id = execucao.Mensagem.Referencia;
+        bool falho = ex is VinculoDoPedidoDeEmailInvalidoException ||
+            (ex is not OperationCanceledException && execucao.TentativaEntrega >= TentativasMaximasDaEntrega);
+        bool atualizado = falho
+            ? await repositorio.MarcarFalhoAsync(id, execucao.Reserva, CancellationToken.None).ConfigureAwait(false)
+            : await repositorio.LiberarReservaAsync(id, execucao.Reserva, CancellationToken.None).ConfigureAwait(false);
+        ExigirPosse(atualizado);
+        if (ex is VinculoDoPedidoDeEmailInvalidoException) throw new EnvioDeEmailRecusadoException(id, "VinculoInvalido");
         if (ex is not OperationCanceledException) throw new FalhaNoEnvioDeEmailException(id, "LeituraIndisponivel");
     }
 
@@ -103,100 +115,120 @@ public sealed partial class EntregaDeEmail(
         return await pedido.LerConteudoAsync(cifra, ct).ConfigureAwait(false);
     }
 
-    private async Task ValidarDestinatarioAsync(EnviarEmail email, CancellationToken ct)
+    private async Task ValidarDestinatarioAsync(EnviarEmail email, Execucao execucao, CancellationToken ct)
     {
         if (EnderecoSmtp.EhAddrSpecComDominio(email.Destinatario) && Email.Criar(email.Destinatario).IsSuccess) return;
-        await repositorio.MarcarFalhoAsync(email.MensagemId, ct).ConfigureAwait(false);
+        ExigirPosse(await repositorio.MarcarFalhoAsync(email.MensagemId, execucao.Reserva, ct).ConfigureAwait(false));
         throw new DestinatarioInvalidoException(email.MensagemId);
     }
 
-    private async Task EnviarAsync(EnviarEmail email, Envelope envelope, CancellationToken ct)
+    private async Task EnviarAsync(EnviarEmail email, Envelope envelope, Execucao execucao, CancellationToken ct)
     {
-        bool iniciou = false;
-        DateTimeOffset? aceite = null;
-        bool relayAceitou = false;
         try
         {
-            await transporte.EnviarAsync(email, async () => { await repositorio.RegistrarInicioDoEnvioAsync(email.MensagemId, ct).ConfigureAwait(false); iniciou = true; }, async () => { relayAceitou = true; aceite = await GravarAceiteAsync(email.MensagemId).ConfigureAwait(false); }, ct)
-                .ConfigureAwait(false);
+            await transporte.EnviarAsync(email, () => IniciarAsync(execucao, ct), () => AceitarAsync(execucao), ct).ConfigureAwait(false);
         }
+        catch (PossePerdidaException) { throw; }
         catch (Exception ex)
         {
-            if (await TratarErroDeEnvioAsync(email, envelope.Attempts, ex, iniciou, relayAceitou, ct).ConfigureAwait(false)) throw;
+            if (await TratarErroDeEnvioAsync(email, execucao, ex, execucao.RelayAceitou, ct).ConfigureAwait(false)) throw;
             return;
         }
-        RegistrarEnvio(email, envelope, aceite);
+        RegistrarAceite(email, envelope, execucao.Aceite);
     }
 
-    private async Task<bool> TratarErroDeEnvioAsync(EnviarEmail email, int tentativa, Exception ex, bool iniciou, bool relayAceitou, CancellationToken ct)
+    private async Task IniciarAsync(Execucao execucao, CancellationToken ct)
     {
-        if (!relayAceitou) return await TratarInterrupcaoAsync(email, tentativa, ex, iniciou, ct).ConfigureAwait(false);
+        bool iniciou = await repositorio.RegistrarInicioDoEnvioAsync(execucao.Mensagem.Referencia, execucao.Reserva, ct).ConfigureAwait(false);
+        ExigirPosse(iniciou);
+        execucao.Iniciou = true;
+    }
+
+    private async Task<bool> TratarErroDeEnvioAsync(EnviarEmail email, Execucao execucao, Exception ex, bool relayAceitou, CancellationToken ct)
+    {
+        if (!relayAceitou) return await TratarInterrupcaoAsync(email, execucao, ex, ct).ConfigureAwait(false);
         metricas.RegistrarFalha(false, relogio.GetUtcNow());
-        await RegistrarAceiteIncertoAsync(email, tentativa).ConfigureAwait(false);
+        await RegistrarAceiteIncertoAsync(email, execucao).ConfigureAwait(false);
         return false;
     }
 
-    private async Task<bool> TratarInterrupcaoAsync(EnviarEmail email, int tentativa, Exception ex, bool iniciou, CancellationToken ct)
+    private async Task<bool> TratarInterrupcaoAsync(EnviarEmail email, Execucao execucao, Exception ex, CancellationToken ct)
     {
-        if (ex is OperationCanceledException && !iniciou)
+        if (ex is OperationCanceledException && !execucao.Iniciou)
         {
-            await repositorio.LiberarReservaAsync(email.MensagemId, CancellationToken.None).ConfigureAwait(false);
+            ExigirPosse(await repositorio.LiberarReservaAsync(email.MensagemId, execucao.Reserva, CancellationToken.None).ConfigureAwait(false));
             return true;
         }
-        await TratarFalhaAsync(email, tentativa, ex, iniciou, ct).ConfigureAwait(false);
+        await TratarFalhaAsync(email, execucao, ex, ct).ConfigureAwait(false);
         return false;
     }
 
-    private async Task<DateTimeOffset> GravarAceiteAsync(Guid id)
+    private async Task AceitarAsync(Execucao execucao)
     {
+        execucao.RelayAceitou = true;
         DateTimeOffset instante = relogio.GetUtcNow();
-        await repositorio.RegistrarAceiteAsync(id, CancellationToken.None).ConfigureAwait(false);
-        return instante;
+        ExigirPosse(await repositorio.RegistrarAceiteAsync(execucao.Mensagem.Referencia, execucao.Reserva, CancellationToken.None).ConfigureAwait(false));
+        execucao.Aceite = instante;
     }
 
-    private void RegistrarEnvio(EnviarEmail email, Envelope envelope, DateTimeOffset? aceite)
+    private void RegistrarAceite(EnviarEmail email, Envelope envelope, DateTimeOffset? aceite)
     {
         if (aceite is null) throw new FalhaNoEnvioDeEmailException(email.MensagemId, "AceiteNaoInformado");
         metricas.RegistrarEnvio(aceite.Value, aceite.Value - envelope.SentAt);
-        LogEnviado(logger, email.Finalidade, email.MensagemId, envelope.Attempts);
+        LogAceite(logger, email.Finalidade, email.MensagemId, envelope.Attempts);
     }
 
-    private async Task TratarFalhaAsync(EnviarEmail email, int tentativa, Exception ex, bool iniciou, CancellationToken ct)
+    private async Task TratarFalhaAsync(EnviarEmail email, Execucao execucao, Exception ex, CancellationToken ct)
     {
-        ResultadoDaFalhaDeEnvio classe = ClassificacaoDaFalhaDeEnvio.Classificar(ex, iniciou);
+        ResultadoDaFalhaDeEnvio classe = ClassificacaoDaFalhaDeEnvio.Classificar(ex, execucao.Iniciou);
         metricas.RegistrarFalha(classe == ResultadoDaFalhaDeEnvio.Permanente, relogio.GetUtcNow());
         if (classe == ResultadoDaFalhaDeEnvio.AceiteIncerto)
         {
-            await RegistrarAceiteIncertoAsync(email, tentativa).ConfigureAwait(false);
+            await RegistrarAceiteIncertoAsync(email, execucao).ConfigureAwait(false);
             return;
         }
-        await TratarFalhaConfirmadaAsync(email, tentativa, classe, ct).ConfigureAwait(false);
+        await TratarFalhaConfirmadaAsync(email, execucao, classe, ct).ConfigureAwait(false);
     }
 
-    private async Task RegistrarAceiteIncertoAsync(EnviarEmail email, int tentativa)
+    private async Task RegistrarAceiteIncertoAsync(EnviarEmail email, Execucao execucao)
     {
-        await repositorio.MarcarIncertoAsync(email.MensagemId, CancellationToken.None).ConfigureAwait(false);
-        LogFalha(logger, email.Finalidade, email.MensagemId, tentativa, "AceiteIncerto");
+        ExigirPosse(await repositorio.MarcarIncertoAsync(email.MensagemId, execucao.Reserva, CancellationToken.None).ConfigureAwait(false));
+        LogFalha(logger, email.Finalidade, email.MensagemId, execucao.TentativaEntrega, "AceiteIncerto");
     }
 
-    private async Task TratarFalhaConfirmadaAsync(EnviarEmail email, int tentativa, ResultadoDaFalhaDeEnvio classe, CancellationToken ct)
+    private async Task TratarFalhaConfirmadaAsync(EnviarEmail email, Execucao execucao, ResultadoDaFalhaDeEnvio classe, CancellationToken ct)
     {
-        if (classe == ResultadoDaFalhaDeEnvio.Permanente)
-        {
-            await repositorio.MarcarFalhoAsync(email.MensagemId, ct).ConfigureAwait(false);
-            LogFalha(logger, email.Finalidade, email.MensagemId, tentativa, "Permanente");
-            throw new EnvioDeEmailRecusadoException(email.MensagemId, "Permanente");
-        }
-        if (tentativa >= TentativasMaximasDaEntrega)
-            await repositorio.MarcarFalhoAsync(email.MensagemId, ct).ConfigureAwait(false);
-        else
-            await repositorio.LiberarReservaAsync(email.MensagemId, ct).ConfigureAwait(false);
-        LogFalha(logger, email.Finalidade, email.MensagemId, tentativa, "Transitoria");
-        throw new FalhaNoEnvioDeEmailException(email.MensagemId, "Transitoria");
+        bool permanente = classe == ResultadoDaFalhaDeEnvio.Permanente;
+        bool falho = permanente || execucao.TentativaEntrega >= TentativasMaximasDaEntrega;
+        bool atualizado = falho
+            ? await repositorio.MarcarFalhoAsync(email.MensagemId, execucao.Reserva, ct).ConfigureAwait(false)
+            : await repositorio.LiberarReservaAsync(email.MensagemId, execucao.Reserva, ct).ConfigureAwait(false);
+        ExigirPosse(atualizado);
+        string categoria = permanente ? "Permanente" : "Transitoria";
+        LogFalha(logger, email.Finalidade, email.MensagemId, execucao.TentativaEntrega, categoria);
+        if (permanente) throw new EnvioDeEmailRecusadoException(email.MensagemId, categoria);
+        throw new FalhaNoEnvioDeEmailException(email.MensagemId, categoria);
     }
 
-    [LoggerMessage(Level = LogLevel.Information, Message = "E-mail enviado: finalidade {Finalidade}, mensagem {MensagemId}, tentativa {Tentativa}")]
-    private static partial void LogEnviado(ILogger logger, string finalidade, Guid mensagemId, int tentativa);
+    private static void ExigirPosse(bool atualizou)
+    {
+        if (!atualizou) throw new PossePerdidaException();
+    }
+
+    private sealed class PossePerdidaException : Exception;
+
+    private sealed class Execucao(EntregarEmail mensagem, int tentativaEntrega, int reserva)
+    {
+        public EntregarEmail Mensagem { get; } = mensagem;
+        public int TentativaEntrega { get; } = tentativaEntrega;
+        public int Reserva { get; } = reserva;
+        public bool Iniciou { get; set; }
+        public bool RelayAceitou { get; set; }
+        public DateTimeOffset? Aceite { get; set; }
+    }
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "E-mail aceito pelo servidor de e-mail da universidade: finalidade {Finalidade}, mensagem {MensagemId}, tentativa {Tentativa}")]
+    private static partial void LogAceite(ILogger logger, string finalidade, Guid mensagemId, int tentativa);
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "Falha ao enviar e-mail: finalidade {Finalidade}, mensagem {MensagemId}, tentativa {Tentativa}, categoria {Categoria}")]
     private static partial void LogFalha(ILogger logger, string finalidade, Guid mensagemId, int tentativa, string categoria);
