@@ -110,6 +110,21 @@ public sealed class EsquemaDoDocumentoDaConfiguracaoTests
         AvaliarComCabecalho("\"etapas\":[{\"chave\":\"etapa\",\"bancas\":[{\"chave\":\"banca\",\"tipoBancaCodigo\":\"BANCA\",\"impedeQuemAvaliouDeJulgarORecurso\":\"sim\"}]}]")
             .Select(Resumo).Should().Contain(("/etapas/0/bancas/0/impedeQuemAvaliouDeJulgarORecurso", DocumentoDaConfiguracaoErrorCodes.TipoInvalido));
 
+    [Theory]
+    [InlineData("true")]
+    [InlineData("false")]
+    [InlineData(null)]
+    public void EnvioComOCadastroEmAnalise_BooleanoOuAusente_EValido(string? valor)
+    {
+        string declaracao = valor is null ? "" : $",\"permiteEnviarComOCadastroEmAnalise\":{valor}";
+        AvaliarComCabecalho($"\"formularios\":[{{\"codigo\":\"INSCRICAO\"{declaracao}}}]").Should().BeEmpty();
+    }
+
+    [Fact]
+    public void EnvioComOCadastroEmAnalise_Texto_RecusadoNoCampo() =>
+        AvaliarComCabecalho("\"formularios\":[{\"codigo\":\"INSCRICAO\",\"permiteEnviarComOCadastroEmAnalise\":\"sim\"}]")
+            .Select(Resumo).Should().Contain(("/formularios/0/permiteEnviarComOCadastroEmAnalise", DocumentoDaConfiguracaoErrorCodes.TipoInvalido));
+
     [Fact(DisplayName = "A consequência da falta de envio desconhecida é recusada no campo do formulário")]
     public void ConsequenciaDaFaltaDeEnvio_ValorDesconhecido_RecusadoNoCaminho() =>
         AvaliarComCabecalho("""

@@ -19,6 +19,11 @@
       "description": "Se o formulário é obrigatório para o candidato. O formulário obrigatório ligado a uma fase que coleta inscrição é o que a inscrição responde.",
       "type": "boolean"
     },
+    "permiteEnviarComOCadastroEmAnalise": {
+      "title": "Permite enviar com o cadastro em análise",
+      "description": "Opcional. Ausente, vale Sim. Os valores true e false são declarações explícitas e a exportação os preserva. No PUT integral, omitir retira a declaração.",
+      "type": "boolean"
+    },
     "faseChave": {
       "title": "Fase do formulário",
       "description": "Chave local da fase do cronograma a que o formulário pertence.",
