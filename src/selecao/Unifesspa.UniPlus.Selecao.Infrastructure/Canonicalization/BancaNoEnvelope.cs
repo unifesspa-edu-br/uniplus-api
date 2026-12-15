@@ -35,7 +35,7 @@ internal sealed record BancaLida(ChaveLocal Chave, Guid Id, int PosicaoNoTipo, T
 
     private static DeclaracoesOpcionaisDaBancaLidas LerDeclaracoesOpcionais(LeitorEnvelope leitor, JsonObject item, string path) =>
         ChavesDaBancaNoEnvelope.GuardaAsDeclaracoesOpcionais(leitor.SchemaVersion) && !leitor.Falhou
-            ? new(LerDistribuicao(leitor, item, path), SessaoELiberacaoDaBancaNoEnvelope.Ler(leitor, item, path), ConferenciaDaBancaNoEnvelope.Ler(leitor, item, path))
+            ? new(LerDistribuicao(leitor, item, path), SessaoELiberacaoDaBancaNoEnvelope.Ler(leitor, item, path), ConferenciaDaBancaNoEnvelope.Ler(leitor, item, path), ImpedimentoDeQuemAvaliouNoEnvelope.Ler(leitor, item, path))
             : DeclaracoesOpcionaisDaBancaLidas.Ausentes;
 
     private static DistribuicaoDosCadastrosDaBanca LerDistribuicao(LeitorEnvelope leitor, JsonObject item, string path)
@@ -60,10 +60,10 @@ internal sealed record BancaLida(ChaveLocal Chave, Guid Id, int PosicaoNoTipo, T
 }
 
 /// <summary>As declarações opcionais da banca como o envelope as guarda: a distribuição dos cadastros, a sessão, a liberação da declaração de participação, as modalidades atendidas e os itens de conferência.</summary>
-internal readonly record struct DeclaracoesOpcionaisDaBancaLidas(DistribuicaoDosCadastrosDaBanca Distribuicao, SessaoELiberacaoDaBanca SessaoELiberacao, ConferenciaDaBancaLida Conferencia)
+internal readonly record struct DeclaracoesOpcionaisDaBancaLidas(DistribuicaoDosCadastrosDaBanca Distribuicao, SessaoELiberacaoDaBanca SessaoELiberacao, ConferenciaDaBancaLida Conferencia, bool ImpedeQuemAvaliouDeJulgarORecurso)
 {
-    internal static DeclaracoesOpcionaisDaBancaLidas Ausentes => new(DistribuicaoDosCadastrosDaBanca.NaoDeclarada, new(null, null), ConferenciaDaBancaLida.Ausente);
+    internal static DeclaracoesOpcionaisDaBancaLidas Ausentes => new(DistribuicaoDosCadastrosDaBanca.NaoDeclarada, new(null, null), ConferenciaDaBancaLida.Ausente, false);
 
     internal DeclaracoesOpcionaisDaBanca ParaBanca() => new(
-        Distribuicao, SessaoELiberacao, Conferencia.Modalidades.Declaradas, Conferencia.Itens);
+        Distribuicao, SessaoELiberacao, Conferencia.Modalidades.Declaradas, Conferencia.Itens, ImpedeQuemAvaliouDeJulgarORecurso);
 }

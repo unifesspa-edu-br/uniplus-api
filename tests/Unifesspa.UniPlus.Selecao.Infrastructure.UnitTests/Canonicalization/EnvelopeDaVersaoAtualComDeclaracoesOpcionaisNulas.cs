@@ -45,7 +45,7 @@ internal static class EnvelopeDaVersaoAtualComDeclaracoesOpcionaisNulas
 
         foreach (JsonObject banca in etapa["bancas"]!.AsArray().OfType<JsonObject>())
         {
-            RetirarChaves(banca, ConferenciaDaBancaNoEnvelope.Chaves);
+            RetirarChaves(banca, ConferenciaDaBancaNoEnvelope.Chaves.Append(ImpedimentoDeQuemAvaliouNoEnvelope.Chave));
         }
     }
 
@@ -171,6 +171,7 @@ internal static class EnvelopeDaVersaoAtualComDeclaracoesOpcionaisNulas
             banca[chave] = null;
         }
 
+        banca[ImpedimentoDeQuemAvaliouNoEnvelope.Chave] = null;
         FiltroDeModalidadesNoEnvelope.Escrever(banca, false, []);
         ItensDeConferenciaNoEnvelope.Escrever(banca, []);
     }

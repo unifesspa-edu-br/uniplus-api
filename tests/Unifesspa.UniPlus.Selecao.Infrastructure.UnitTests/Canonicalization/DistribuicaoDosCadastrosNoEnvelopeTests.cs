@@ -210,7 +210,7 @@ public sealed class DistribuicaoDosCadastrosNoEnvelopeTests
 
     private static void SemAsChavesDasOutrasDeclaracoes(JsonObject banca)
     {
-        foreach (string chave in SessaoELiberacaoDaBancaNoEnvelope.Chaves.Concat(ConferenciaDaBancaNoEnvelope.Chaves))
+        foreach (string chave in SessaoELiberacaoDaBancaNoEnvelope.Chaves.Concat(ConferenciaDaBancaNoEnvelope.Chaves).Append(ImpedimentoDeQuemAvaliouNoEnvelope.Chave))
         {
             banca.Remove(chave);
         }
