@@ -42,6 +42,19 @@ public sealed class FormaDeAberturaDoRecursoDaFaseTests
             .Should().Be((Codigo, "Resultado preliminar consolidado"));
     }
 
+    [Fact(DisplayName = "O código oficial grava a forma e a leitura a devolve com código e rótulo")]
+    public async Task Handle_CodigoOficial_GravaEDevolve_PorBanca()
+    {
+        CenarioDoCronogramaDeFases cenario = Cenario();
+
+        Result resultado = await cenario.DefinirFasesAsync(Fase(cenario, RecursoAncoradoNaClassificacao() with { FormaDeAberturaDoRecurso = "RESULTADO_POR_BANCA" }));
+
+        resultado.IsSuccess.Should().BeTrue(resultado.Error?.Message);
+        FaseCronogramaDto dto = ApoioDaProjecaoDasBancas.ProjetarFase(cenario.Processo.CronogramaFases.Single(), QuantidadesDeTeste.Nenhuma);
+        (dto.Publicacoes.RegraRecurso!.Parametros.FormaDeAberturaDoRecurso!.Codigo, dto.Publicacoes.RegraRecurso.Parametros.FormaDeAberturaDoRecurso.Rotulo)
+            .Should().Be(("RESULTADO_POR_BANCA", "Resultado por banca"));
+    }
+
     [Fact(DisplayName = "O código devolvido pela leitura, reenviado na gravação seguinte, mantém a mesma forma")]
     public async Task Handle_IdaEVolta_MantemAForma()
     {
@@ -54,6 +67,20 @@ public sealed class FormaDeAberturaDoRecursoDaFaseTests
 
         resultado.IsSuccess.Should().BeTrue(resultado.Error?.Message);
         cenario.Processo.CronogramaFases.Single().RegraRecurso!.Parametros.FormaDeAbertura.Should().Be(FormaDeAberturaDoRecurso.ResultadoPreliminarConsolidado);
+    }
+
+    [Fact(DisplayName = "O código devolvido pela leitura, reenviado na gravação seguinte, mantém a mesma forma")]
+    public async Task Handle_IdaEVolta_MantemAForma_PorBanca()
+    {
+        CenarioDoCronogramaDeFases cenario = Cenario();
+        (await cenario.DefinirFasesAsync(Fase(cenario, RecursoAncoradoNaClassificacao() with { FormaDeAberturaDoRecurso = "RESULTADO_POR_BANCA" }))).IsSuccess.Should().BeTrue();
+        string devolvido = ApoioDaProjecaoDasBancas.ProjetarFase(cenario.Processo.CronogramaFases.Single(), QuantidadesDeTeste.Nenhuma)
+            .Publicacoes.RegraRecurso!.Parametros.FormaDeAberturaDoRecurso!.Codigo;
+
+        Result resultado = await cenario.DefinirFasesAsync(Fase(cenario, RecursoAncoradoNaClassificacao() with { FormaDeAberturaDoRecurso = devolvido }));
+
+        resultado.IsSuccess.Should().BeTrue(resultado.Error?.Message);
+        cenario.Processo.CronogramaFases.Single().RegraRecurso!.Parametros.FormaDeAbertura.Should().Be(FormaDeAberturaDoRecurso.ResultadoPorBanca);
     }
 
     [Fact(DisplayName = "A fase sem a forma grava sem ela, e a gravação seguinte sem a forma retira a declaração")]
@@ -70,8 +97,7 @@ public sealed class FormaDeAberturaDoRecursoDaFaseTests
         cenario.Processo.CronogramaFases.Single().RegraRecurso!.Parametros.FormaDeAbertura.Should().BeNull();
     }
 
-    [Theory(DisplayName = "O código desconhecido, inclusive o resultado por banca, é recusado no campo do recurso, citando o valor")]
-    [InlineData("RESULTADO_POR_BANCA")]
+    [Theory(DisplayName = "O código desconhecido é recusado no campo do recurso, citando o valor")]
     [InlineData("OUTRA_FORMA")]
     public async Task Handle_Desconhecido_Recusa(string forma)
     {

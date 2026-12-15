@@ -32,6 +32,16 @@ public sealed class FormaDeAberturaNosRecursosTests
         etapa.Parametros.FormaDeAbertura.Should().Be(FormaDeAberturaDoRecurso.ResultadoPreliminarConsolidado);
     }
 
+    [Fact(DisplayName = "O recurso da fase e o da etapa guardam a forma declarada")]
+    public void Valida_GuardadaNasDuasEntidades_PorBanca()
+    {
+        RegraRecursoFase fase = RegraRecursoFase.Criar(Regra, Declarados("RESULTADO_POR_BANCA"), Ancora).Value!;
+        RecursoDaEtapa etapa = RecursoDaEtapa.Criar(Regra, Declarados("RESULTADO_POR_BANCA"), Ancora).Value!;
+
+        fase.Parametros.FormaDeAbertura.Should().Be(FormaDeAberturaDoRecurso.ResultadoPorBanca);
+        etapa.Parametros.FormaDeAbertura.Should().Be(FormaDeAberturaDoRecurso.ResultadoPorBanca);
+    }
+
     [Fact(DisplayName = "O recurso legado sem a forma é criado sem ela")]
     public void Ausente_CriadoSemForma()
     {
@@ -40,7 +50,6 @@ public sealed class FormaDeAberturaNosRecursosTests
     }
 
     [Theory(DisplayName = "A forma desconhecida é recusada com o mesmo código e o mesmo campo nos dois recursos")]
-    [InlineData("RESULTADO_POR_BANCA")]
     [InlineData("OUTRA_FORMA")]
     public void Desconhecida_RecusadaComOMesmoCodigo(string forma)
     {
@@ -73,5 +82,17 @@ public sealed class FormaDeAberturaNosRecursosTests
         fase.Parametros.FormaDeAbertura.Should().Be(FormaDeAberturaDoRecurso.ResultadoPreliminarConsolidado);
         etapa.Id.Should().Be(id);
         etapa.Parametros.FormaDeAbertura.Should().Be(FormaDeAberturaDoRecurso.ResultadoPreliminarConsolidado);
+    }
+
+    [Fact(DisplayName = "A reidratação mantém a forma, e o recurso da etapa reidratado conserva a mesma forma e o mesmo id")]
+    public void Reidratar_MantemAForma_PorBanca()
+    {
+        RegraRecursoFase fase = RegraRecursoFase.Reidratar(Regra, Declarados("RESULTADO_POR_BANCA"), Ancora, ProcedimentosDeRecurso.Nenhum).Value!;
+        Guid id = Guid.CreateVersion7();
+        RecursoDaEtapa etapa = RecursoDaEtapa.Reidratar(id, Regra, Declarados("RESULTADO_POR_BANCA"), Ancora, ProcedimentosDeRecurso.Nenhum).Value!;
+
+        fase.Parametros.FormaDeAbertura.Should().Be(FormaDeAberturaDoRecurso.ResultadoPorBanca);
+        etapa.Id.Should().Be(id);
+        etapa.Parametros.FormaDeAbertura.Should().Be(FormaDeAberturaDoRecurso.ResultadoPorBanca);
     }
 }

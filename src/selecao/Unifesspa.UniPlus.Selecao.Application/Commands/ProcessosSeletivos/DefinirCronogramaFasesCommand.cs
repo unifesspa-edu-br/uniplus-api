@@ -67,7 +67,7 @@ public sealed record RegraRecursoFaseInput(
     [property: AceitaCodigosDe<GuardaDaVaga>] string? GuardaDaVaga = null,
     [property: Description("Código do formulário do processo que o candidato preenche para recorrer. Na substituição integral, omitir apaga o formulário já indicado; a publicação recusa recurso sem formulário.")] string? FormularioCodigo = null,
     IReadOnlyList<ProcedimentoDeRecursoInput>? Procedimentos = null,
-    [property: Description("Como o recurso é aberto; hoje só RESULTADO_PRELIMINAR_CONSOLIDADO. Na substituição integral, omitir retira a declaração e o recurso volta à forma anterior; o código desconhecido é recusado (422).")]
+    [property: Description("Como o recurso é aberto: RESULTADO_PRELIMINAR_CONSOLIDADO ou RESULTADO_POR_BANCA. Na substituição integral, omitir retira a declaração e o recurso volta à forma anterior; o código desconhecido é recusado (422).")]
     [property: AceitaCodigosDe<FormaDeAberturaDoRecurso>] string? FormaDeAberturaDoRecurso = null);
 
 /// <summary>

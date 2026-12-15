@@ -27,6 +27,17 @@ public sealed class FormaDeAberturaDoRecursoDeclaradaTests
         FormaDeAberturaDoRecurso.ResultadoPreliminarConsolidado.Rotulo().Should().Be("Resultado preliminar consolidado");
     }
 
+    [Fact(DisplayName = "O código oficial é conferido, com o rótulo congelado")]
+    public void CodigoOficial_Conferido_PorBanca()
+    {
+        (ParametrosRegraPrazoRecurso? conferidos, IReadOnlyList<RecusaDosParametrosDoRecurso> recusas) = (Valido with { FormaDeAberturaDoRecurso = "RESULTADO_POR_BANCA" }).Conferir();
+
+        recusas.Should().BeEmpty();
+        conferidos!.FormaDeAbertura.Should().Be(FormaDeAberturaDoRecurso.ResultadoPorBanca);
+        FormaDeAberturaDoRecurso.ResultadoPorBanca.Codigo().Should().Be("RESULTADO_POR_BANCA");
+        FormaDeAberturaDoRecurso.ResultadoPorBanca.Rotulo().Should().Be("Resultado por banca");
+    }
+
     [Fact(DisplayName = "A forma ausente mantém a forma anterior, sem recusa")]
     public void Ausente_SemFormaESemRecusa()
     {
@@ -36,8 +47,7 @@ public sealed class FormaDeAberturaDoRecursoDeclaradaTests
         conferidos!.FormaDeAbertura.Should().BeNull();
     }
 
-    [Theory(DisplayName = "O código desconhecido, inclusive o resultado por banca, é recusado no campo da forma e nenhum parâmetro é conferido")]
-    [InlineData("RESULTADO_POR_BANCA")]
+    [Theory(DisplayName = "O código desconhecido é recusado no campo da forma e nenhum parâmetro é conferido")]
     [InlineData("resultado_preliminar_consolidado")]
     [InlineData("")]
     public void Desconhecido_Recusado(string codigo)
@@ -47,7 +57,8 @@ public sealed class FormaDeAberturaDoRecursoDeclaradaTests
         conferidos.Should().BeNull();
         RecusaDosParametrosDoRecurso recusa = recusas.Should().ContainSingle().Subject;
         (recusa.Motivo, recusa.Campo).Should().Be((MotivoDaRecusaDosParametros.FormaDeAberturaDesconhecida, "formaDeAberturaDoRecurso"));
-        recusa.Mensagem.Should().Contain($"\"{codigo}\"");
+        recusa.Mensagem.Should().Contain($"\"{codigo}\"").And.Contain(
+            "Escolha uma das formas \"Resultado preliminar consolidado\" ou \"Resultado por banca\", ou retire a declaração.");
     }
 
     [Fact(DisplayName = "O valor citado na recusa tem no máximo 60 caracteres, contando a reticência")]

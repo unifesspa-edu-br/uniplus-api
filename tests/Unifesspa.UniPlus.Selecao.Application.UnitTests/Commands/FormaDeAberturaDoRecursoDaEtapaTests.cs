@@ -76,6 +76,18 @@ public sealed class FormaDeAberturaDoRecursoDaEtapaTests
         (forma.Codigo, forma.Rotulo).Should().Be((Codigo, "Resultado preliminar consolidado"));
     }
 
+    [Fact(DisplayName = "O código oficial grava a forma e a leitura a devolve com código e rótulo")]
+    public async Task Handle_CodigoOficial_GravaEDevolve_PorBanca()
+    {
+        ProcessoSeletivo processo = ProcessoSemEtapas();
+
+        Result resultado = await Gravar(processo, RepositorioDe(processo), Etapa("RESULTADO_POR_BANCA"));
+
+        resultado.IsSuccess.Should().BeTrue(resultado.Error?.Message);
+        CodigoComRotulo<FormaDeAberturaDoRecurso> forma = ApoioDaProjecaoDasBancas.ProjetarEtapa(processo.Etapas.Single()).Publicacoes.Recursos.Single().Parametros.FormaDeAberturaDoRecurso!;
+        (forma.Codigo, forma.Rotulo).Should().Be(("RESULTADO_POR_BANCA", "Resultado por banca"));
+    }
+
     [Fact(DisplayName = "O código devolvido pela leitura, reenviado na gravação seguinte, mantém a mesma forma na mesma etapa")]
     public async Task Handle_IdaEVolta_MantemAForma()
     {
@@ -89,6 +101,21 @@ public sealed class FormaDeAberturaDoRecursoDaEtapaTests
 
         resultado.IsSuccess.Should().BeTrue(resultado.Error?.Message);
         processo.Etapas.Single().Recursos.Single().Parametros.FormaDeAbertura.Should().Be(FormaDeAberturaDoRecurso.ResultadoPreliminarConsolidado);
+    }
+
+    [Fact(DisplayName = "O código devolvido pela leitura, reenviado na gravação seguinte, mantém a mesma forma na mesma etapa")]
+    public async Task Handle_IdaEVolta_MantemAForma_PorBanca()
+    {
+        ProcessoSeletivo processo = ProcessoSemEtapas();
+        IProcessoSeletivoRepository repository = RepositorioDe(processo);
+        (await Gravar(processo, repository, Etapa("RESULTADO_POR_BANCA"))).IsSuccess.Should().BeTrue();
+        EtapaProcesso etapa = processo.Etapas.Single();
+        string devolvido = ApoioDaProjecaoDasBancas.ProjetarEtapa(etapa).Publicacoes.Recursos.Single().Parametros.FormaDeAberturaDoRecurso!.Codigo;
+
+        Result resultado = await Gravar(processo, repository, Etapa(devolvido, id: etapa.Id));
+
+        resultado.IsSuccess.Should().BeTrue(resultado.Error?.Message);
+        processo.Etapas.Single().Recursos.Single().Parametros.FormaDeAbertura.Should().Be(FormaDeAberturaDoRecurso.ResultadoPorBanca);
     }
 
     [Fact(DisplayName = "A etapa sem a forma grava sem ela, e a gravação seguinte sem a forma retira a declaração")]
@@ -107,8 +134,7 @@ public sealed class FormaDeAberturaDoRecursoDaEtapaTests
         processo.Etapas.Single().Recursos.Single().Parametros.FormaDeAbertura.Should().BeNull();
     }
 
-    [Theory(DisplayName = "O código desconhecido, inclusive o resultado por banca, é recusado no campo do recurso, citando o valor")]
-    [InlineData("RESULTADO_POR_BANCA")]
+    [Theory(DisplayName = "O código desconhecido é recusado no campo do recurso, citando o valor")]
     [InlineData("OUTRA_FORMA")]
     public async Task Handle_Desconhecido_Recusa(string forma)
     {

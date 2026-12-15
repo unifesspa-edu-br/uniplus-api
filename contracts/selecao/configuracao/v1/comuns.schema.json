@@ -236,9 +236,10 @@
         },
         "formaDeAberturaDoRecurso": {
           "title": "Forma de abertura do recurso",
-          "description": "Como o recurso é aberto em relação aos resultados preliminares: a partir do resultado preliminar consolidado (RESULTADO_PRELIMINAR_CONSOLIDADO). Opcional: ausente, o recurso conserva a forma anterior. Na importação, omitir retira a declaração.",
+          "description": "Como o recurso é aberto em relação aos resultados preliminares: a partir do resultado preliminar consolidado (RESULTADO_PRELIMINAR_CONSOLIDADO) ou do resultado por banca (RESULTADO_POR_BANCA). Opcional: ausente, o recurso conserva a forma anterior. Na importação, omitir retira a declaração.",
           "enum": [
-            "RESULTADO_PRELIMINAR_CONSOLIDADO"
+            "RESULTADO_PRELIMINAR_CONSOLIDADO",
+            "RESULTADO_POR_BANCA"
           ]
         },
         "formaDeAberturaDoRecursoRotulo": {

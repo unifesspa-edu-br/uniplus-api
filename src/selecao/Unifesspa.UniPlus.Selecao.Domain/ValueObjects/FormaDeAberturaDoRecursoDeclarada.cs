@@ -20,5 +20,5 @@ internal static class FormaDeAberturaDoRecursoDeclarada
                 MotivoDaRecusaDosParametros.FormaDeAberturaDesconhecida,
                 Campo,
                 $"A forma de abertura do recurso \"{RegraDeDivisaoDeVotosDaEtapa.Resumida(codigo)}\" não é aceita. "
-                + "Escolha a forma \"Resultado preliminar consolidado\" ou retire a declaração.");
+                + $"Escolha uma das formas {string.Join(" ou ", CatalogoDe<FormaDeAberturaDoRecurso>.Todos().Select(static forma => $"\"{forma.Rotulo}\""))}, ou retire a declaração.");
 }

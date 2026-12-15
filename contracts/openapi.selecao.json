@@ -20632,9 +20632,10 @@
           },
           "formaDeAberturaDoRecurso": {
             "title": "Forma de abertura do recurso",
-            "description": "Como o recurso \u00E9 aberto em rela\u00E7\u00E3o aos resultados preliminares: a partir do resultado preliminar consolidado (RESULTADO_PRELIMINAR_CONSOLIDADO). Opcional: ausente, o recurso conserva a forma anterior. Na importa\u00E7\u00E3o, omitir retira a declara\u00E7\u00E3o.",
+            "description": "Como o recurso \u00E9 aberto em rela\u00E7\u00E3o aos resultados preliminares: a partir do resultado preliminar consolidado (RESULTADO_PRELIMINAR_CONSOLIDADO) ou do resultado por banca (RESULTADO_POR_BANCA). Opcional: ausente, o recurso conserva a forma anterior. Na importa\u00E7\u00E3o, omitir retira a declara\u00E7\u00E3o.",
             "enum": [
-              "RESULTADO_PRELIMINAR_CONSOLIDADO"
+              "RESULTADO_PRELIMINAR_CONSOLIDADO",
+              "RESULTADO_POR_BANCA"
             ]
           },
           "formaDeAberturaDoRecursoRotulo": {
@@ -25500,10 +25501,11 @@
       },
       "FormaDeAberturaDoRecursoCodigo": {
         "enum": [
-          "RESULTADO_PRELIMINAR_CONSOLIDADO"
+          "RESULTADO_PRELIMINAR_CONSOLIDADO",
+          "RESULTADO_POR_BANCA"
         ],
         "type": "string",
-        "description": "- \u0060RESULTADO_PRELIMINAR_CONSOLIDADO\u0060: Resultado preliminar consolidado \u2014 O recurso se abre a partir do resultado preliminar consolidado, publicado em um \u00FAnico ato."
+        "description": "- \u0060RESULTADO_PRELIMINAR_CONSOLIDADO\u0060: Resultado preliminar consolidado \u2014 O recurso se abre a partir do resultado preliminar consolidado, publicado em um \u00FAnico ato.\n- \u0060RESULTADO_POR_BANCA\u0060: Resultado por banca \u2014 Cada banca publica o seu resultado preliminar, e cada um abre o seu pr\u00F3prio prazo de recurso."
       },
       "FormaDeAtribuicaoAosAvaliadores": {
         "required": [
@@ -32123,7 +32125,7 @@
                 "$ref": "#/components/schemas/FormaDeAberturaDoRecursoCodigo"
               }
             ],
-            "description": "Como o recurso \u00E9 aberto; hoje s\u00F3 RESULTADO_PRELIMINAR_CONSOLIDADO. Na substitui\u00E7\u00E3o integral, omitir retira a declara\u00E7\u00E3o e o recurso volta \u00E0 forma anterior; o c\u00F3digo desconhecido \u00E9 recusado (422)."
+            "description": "Como o recurso \u00E9 aberto: RESULTADO_PRELIMINAR_CONSOLIDADO ou RESULTADO_POR_BANCA. Na substitui\u00E7\u00E3o integral, omitir retira a declara\u00E7\u00E3o e o recurso volta \u00E0 forma anterior; o c\u00F3digo desconhecido \u00E9 recusado (422)."
           }
         }
       },
@@ -33163,7 +33165,7 @@
                 "$ref": "#/components/schemas/FormaDeAberturaDoRecursoCodigo"
               }
             ],
-            "description": "Como o recurso \u00E9 aberto; hoje s\u00F3 RESULTADO_PRELIMINAR_CONSOLIDADO. Na substitui\u00E7\u00E3o integral, omitir retira a declara\u00E7\u00E3o e o recurso volta \u00E0 forma anterior; o c\u00F3digo desconhecido \u00E9 recusado (422)."
+            "description": "Como o recurso \u00E9 aberto: RESULTADO_PRELIMINAR_CONSOLIDADO ou RESULTADO_POR_BANCA. Na substitui\u00E7\u00E3o integral, omitir retira a declara\u00E7\u00E3o e o recurso volta \u00E0 forma anterior; o c\u00F3digo desconhecido \u00E9 recusado (422)."
           }
         }
       },
