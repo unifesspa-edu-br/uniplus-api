@@ -36,7 +36,7 @@ public sealed class MontagemDasBancasDaFaseTests
 
         gravada.ImpedeQuemAvaliouDeJulgarORecurso.Should().BeTrue();
         conservada.ImpedeQuemAvaliouDeJulgarORecurso.Should().BeTrue();
-        nova.ImpedeQuemAvaliouDeJulgarORecurso.Should().BeFalse();
+        nova.ImpedeQuemAvaliouDeJulgarORecurso.Should().BeNull();
     }
 
     [Fact(DisplayName = "A banca requerida congela o tipo, os candidatos atendidos e a regra declarada")]

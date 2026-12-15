@@ -12,7 +12,7 @@ internal sealed record DeclaracoesDaBancaLidas(
     RegraDeDeliberacao? Regra, ConsequenciaDoDescumprimento? Consequencia,
     DistribuicaoDosCadastrosDaBanca? Distribuicao, SessaoELiberacaoDaBanca? SessaoELiberacao,
     ConferenciaDaBancaDeclarada Competencia, IReadOnlyList<RecusaDaParte> Recusas,
-    bool ImpedeQuemAvaliouDeJulgarORecurso)
+    bool? ImpedeQuemAvaliouDeJulgarORecurso)
 {
     internal static DeclaracoesDaBancaLidas Ler(BancaNoDocumento banca, CadastrosCitadosNoDocumento cadastros, string lista, string citacao)
     {

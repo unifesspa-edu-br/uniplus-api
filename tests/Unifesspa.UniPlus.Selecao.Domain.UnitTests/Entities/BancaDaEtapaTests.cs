@@ -85,7 +85,7 @@ public sealed class BancaDaEtapaTests
         Substituir(gravada, declarada);
         gravada.ImpedeQuemAvaliouDeJulgarORecurso.Should().BeTrue();
         Substituir(gravada, Banca(substitui: gravada.Id));
-        gravada.ImpedeQuemAvaliouDeJulgarORecurso.Should().BeFalse();
+        gravada.ImpedeQuemAvaliouDeJulgarORecurso.Should().BeNull();
     }
 
     [Fact(DisplayName = "A banca reconstruída dos dados salvos guarda o Id congelado e a cópia do tipo")]

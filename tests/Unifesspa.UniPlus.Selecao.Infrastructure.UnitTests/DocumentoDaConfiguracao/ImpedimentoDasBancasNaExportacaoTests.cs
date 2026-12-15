@@ -7,13 +7,15 @@ using AwesomeAssertions;
 public sealed class ImpedimentoDasBancasNaExportacaoTests
 {
     [Theory]
-    [InlineData(true)]
-    [InlineData(false)]
-    public void Projetar_ImpedimentoDeclarado_ExportaTrue(bool fase)
+    [InlineData(true, true)]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    [InlineData(false, false)]
+    public void Projetar_ImpedimentoDeclarado_ExportaOValor(bool fase, bool valor)
     {
-        JsonObject banca = Projetar(fase, ",\"impedeQuemAvaliouDeJulgarORecurso\":true");
+        JsonObject banca = Projetar(fase, $",\"impedeQuemAvaliouDeJulgarORecurso\":{valor.ToString().ToLowerInvariant()}");
 
-        banca["impedeQuemAvaliouDeJulgarORecurso"]!.GetValue<bool>().Should().BeTrue();
+        banca["impedeQuemAvaliouDeJulgarORecurso"]!.GetValue<bool>().Should().Be(valor);
     }
 
     [Theory]

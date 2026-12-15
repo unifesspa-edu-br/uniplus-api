@@ -137,8 +137,8 @@ public sealed record BancaDaEtapaDto(
     IReadOnlyList<ItemDeConferenciaDto>? ItensDeConferencia = null,
     SessaoDaBancaDto? FormaDaSessao = null, DeclaracaoDeParticipacaoDto? DeclaracaoDeParticipacao = null)
 {
-    /// <summary>Indica se quem avaliou fica impedido de julgar o recurso.</summary>
-    public bool ImpedeQuemAvaliouDeJulgarORecurso { get; init; }
+    /// <summary>Indica se quem avaliou fica impedido de julgar o recurso; ausente significa que o autor não declarou.</summary>
+    public bool? ImpedeQuemAvaliouDeJulgarORecurso { get; init; }
 }
 
 /// <summary>Projeção de leitura de <c>RecursoDaEtapa</c>.</summary>

@@ -61,9 +61,9 @@ public sealed class BancaDaEtapa : EntityBase, IBancaDoLugar<BancaDaEtapa>
 
     public LiberacaoDaDeclaracaoDeParticipacao? Liberacao { get; private set; }
 
-    public bool ImpedeQuemAvaliouDeJulgarORecurso { get; private set; }
+    public bool? ImpedeQuemAvaliouDeJulgarORecurso { get; private set; }
 
-    public void DeclararImpedimentoDeQuemAvaliou(bool impedeQuemAvaliouDeJulgarORecurso) =>
+    public void DeclararImpedimentoDeQuemAvaliou(bool? impedeQuemAvaliouDeJulgarORecurso) =>
         ImpedeQuemAvaliouDeJulgarORecurso = impedeQuemAvaliouDeJulgarORecurso;
 
     public string? TipoDocumentoDoTermoCodigo { get; private set; }

@@ -20,32 +20,36 @@ public sealed class SubstituicaoDoImpedimentoDasBancasTests
     private static readonly TipoBancaView Tipo = new(TipoDeBancaId, TipoDeBanca.Entrevista, "Entrevista", null, null, PapelDaBanca.AvaliaOMerito, false, false, []);
     private static readonly DateOnly DataDeReferencia = new(2026, 1, 1);
 
-    [Fact]
-    public async Task DefinirFases_DocumentoSemOImpedimento_RetiraADeclaracaoDaBancaExistente()
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task DefinirFases_DocumentoSemOImpedimento_RetiraADeclaracaoDaBancaExistente(bool declaracao)
     {
         CenarioDoCronogramaDeFases cenario = CenarioDaFase();
-        FaseCronogramaInput fase = cenario.CadastrarFase(TipoFaseDoResultadoFinal()) with { BancasRequeridas = [new BancaRequeridaInput(Tipo.Id, [], null) { ImpedeQuemAvaliouDeJulgarORecurso = true }] };
+        FaseCronogramaInput fase = cenario.CadastrarFase(TipoFaseDoResultadoFinal()) with { BancasRequeridas = [new BancaRequeridaInput(Tipo.Id, [], null) { ImpedeQuemAvaliouDeJulgarORecurso = declaracao }] };
         (await cenario.DefinirFasesAsync(fase)).IsSuccess.Should().BeTrue();
         BancaRequerida gravada = cenario.Processo.CronogramaFases.Single().BancasRequeridas.Single();
-        gravada.ImpedeQuemAvaliouDeJulgarORecurso.Should().BeTrue();
+        gravada.ImpedeQuemAvaliouDeJulgarORecurso.Should().Be(declaracao);
 
         (await cenario.DefinirFasesAsync(fase with { BancasRequeridas = [new BancaRequeridaInput(Tipo.Id, [], null, gravada.Id)] })).IsSuccess.Should().BeTrue();
 
         FaseCronograma resultante = cenario.Processo.CronogramaFases.Single();
         resultante.BancasRequeridas.Single().Id.Should().Be(gravada.Id);
-        resultante.BancasRequeridas.Single().ImpedeQuemAvaliouDeJulgarORecurso.Should().BeFalse();
-        ApoioDaProjecaoDasBancas.ProjetarFase(resultante, QuantidadesDeTeste.Nenhuma).BancasRequeridas.Single().ImpedeQuemAvaliouDeJulgarORecurso.Should().BeFalse();
+        resultante.BancasRequeridas.Single().ImpedeQuemAvaliouDeJulgarORecurso.Should().BeNull();
+        ApoioDaProjecaoDasBancas.ProjetarFase(resultante, QuantidadesDeTeste.Nenhuma).BancasRequeridas.Single().ImpedeQuemAvaliouDeJulgarORecurso.Should().BeNull();
     }
 
-    [Fact]
-    public async Task DefinirEtapas_DocumentoSemOImpedimento_RetiraADeclaracaoDaBancaExistente()
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task DefinirEtapas_DocumentoSemOImpedimento_RetiraADeclaracaoDaBancaExistente(bool declaracao)
     {
         EtapaProcesso etapa = EtapaDeProvaObjetiva("Prova");
         ProcessoSeletivo processo = ProcessoComAEtapa(etapa);
-        EtapaProcessoInput entrada = EtapaInput("Prova", CaraterEtapa.Classificatoria, TipoProvaObjetivaOrigemId, 1m, null, 1, etapa.Id) with { Bancas = [new BancaDaEtapaInput(Tipo.Id) { ImpedeQuemAvaliouDeJulgarORecurso = true }] };
+        EtapaProcessoInput entrada = EtapaInput("Prova", CaraterEtapa.Classificatoria, TipoProvaObjetivaOrigemId, 1m, null, 1, etapa.Id) with { Bancas = [new BancaDaEtapaInput(Tipo.Id) { ImpedeQuemAvaliouDeJulgarORecurso = declaracao }] };
         (await DefinirEtapasAsync(processo, entrada)).IsSuccess.Should().BeTrue();
         BancaDaEtapa gravada = processo.Etapas.Single().Bancas.Single();
-        gravada.ImpedeQuemAvaliouDeJulgarORecurso.Should().BeTrue();
+        gravada.ImpedeQuemAvaliouDeJulgarORecurso.Should().Be(declaracao);
 
         (await DefinirEtapasAsync(processo, entrada with { Bancas = [new BancaDaEtapaInput(Tipo.Id, Id: gravada.Id)] })).IsSuccess.Should().BeTrue();
 
@@ -70,7 +74,7 @@ public sealed class SubstituicaoDoImpedimentoDasBancasTests
     private static void ConferirEtapaSemImpedimento(EtapaProcesso etapa, Guid id)
     {
         etapa.Bancas.Single().Id.Should().Be(id);
-        etapa.Bancas.Single().ImpedeQuemAvaliouDeJulgarORecurso.Should().BeFalse();
-        ApoioDaProjecaoDasBancas.ProjetarEtapa(etapa).Bancas.Single().ImpedeQuemAvaliouDeJulgarORecurso.Should().BeFalse();
+        etapa.Bancas.Single().ImpedeQuemAvaliouDeJulgarORecurso.Should().BeNull();
+        ApoioDaProjecaoDasBancas.ProjetarEtapa(etapa).Bancas.Single().ImpedeQuemAvaliouDeJulgarORecurso.Should().BeNull();
     }
 }
