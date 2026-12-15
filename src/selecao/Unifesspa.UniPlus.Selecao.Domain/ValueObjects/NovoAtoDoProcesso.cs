@@ -46,4 +46,5 @@ public sealed record NovoAtoDoProcesso(
     PublicacaoDoItemDoEdital? PublicacaoDoItem = null,
     Guid? AtoCorrigidoId = null,
     string? MotivoDaCorrecao = null,
-    string? PoliticaDeDivulgacaoConfirmadaPorContaId = null);
+    string? PoliticaDeDivulgacaoConfirmadaPorContaId = null,
+    IReadOnlyList<Guid>? PreliminaresDoDefinitivo = null);

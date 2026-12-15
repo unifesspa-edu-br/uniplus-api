@@ -3,6 +3,7 @@ namespace Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Kernel.Domain.Entities;
 using Unifesspa.UniPlus.Kernel.Extensions;
 using Unifesspa.UniPlus.Kernel.Results;
+using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Errors;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
@@ -87,8 +88,13 @@ public sealed class AtoDoProcesso : EntityBase
     /// </summary>
     public string? ItemDoEdital { get; private set; }
 
-    public OcorrenciaDaPublicacao? OcorrenciaDaPublicacao =>
-        ItemDoEdital is { } item ? ValueObjects.OcorrenciaDaPublicacao.DoItem(item) : null;
+    public PublicacaoDoItemDoEdital? PublicacaoComContexto { get; private set; }
+
+    public IReadOnlyList<Guid> PreliminaresDoDefinitivo { get; private set; } = [];
+
+    public OcorrenciaDaPublicacao? OcorrenciaDaPublicacao => PublicacaoComContexto is { Contexto: { } contexto } publicacao
+        ? new(publicacao.Item.Chave, contexto.ChamadaId, contexto.BancaId)
+        : ItemDoEdital is { } item ? ValueObjects.OcorrenciaDaPublicacao.DoItem(item) : null;
 
     /// <summary>
     /// O ciclo do item do edital que esta publicação original abre, a partir de 1. Só a publicação original do
@@ -192,6 +198,7 @@ public sealed class AtoDoProcesso : EntityBase
         GuardarTextosOpcionais(declarado);
         GuardarAutocorrecao(declarado);
         GuardarCicloDoItem(declarado);
+        GuardarPreliminares(declarado);
         GuardarDocumentos(declarado);
 
         return declarado;
@@ -208,6 +215,7 @@ public sealed class AtoDoProcesso : EntityBase
     private static AtoDoProcesso AtoDe(NovoAtoDoProcesso declarado, DateTimeOffset publicadoEm)
     {
         AtoDoProcesso ato = Declarar(declarado, publicadoEm);
+        ato.VincularPublicacao(declarado.PublicacaoDoItem);
         ato.VincularDocumentos(declarado);
         ato.VincularCorrecao(declarado);
         ato.ConfirmarPoliticaDeDivulgacao(declarado.PoliticaDeDivulgacaoConfirmadaPorContaId, publicadoEm);
@@ -227,10 +235,21 @@ public sealed class AtoDoProcesso : EntityBase
         Assinante = declarado.Assinante,
         IdentificadorNoEnderecoWebDaUnidadeAdministradora = declarado.IdentificadorNoEnderecoWebDaUnidadeAdministradora,
         IdentificadorLegivelDoProcesso = declarado.IdentificadorLegivelDoProcesso,
-        ItemDoEdital = declarado.PublicacaoDoItem?.Item.Chave,
-        CicloDoItem = declarado.PublicacaoDoItem?.Ciclo,
-        PublicacaoSubstituidaId = declarado.PublicacaoDoItem?.PublicacaoSubstituidaId,
+        PreliminaresDoDefinitivo = Array.AsReadOnly((declarado.PreliminaresDoDefinitivo ?? []).ToArray()),
     };
+
+    private void VincularPublicacao(PublicacaoDoItemDoEdital? publicacao)
+    {
+        if (publicacao?.Contexto is not null)
+        {
+            PublicacaoComContexto = publicacao;
+            return;
+        }
+
+        ItemDoEdital = publicacao?.Item.Chave;
+        CicloDoItem = publicacao?.Ciclo;
+        PublicacaoSubstituidaId = publicacao?.PublicacaoSubstituidaId;
+    }
 
     private void VincularDocumentos(NovoAtoDoProcesso declarado)
     {
@@ -305,6 +324,27 @@ public sealed class AtoDoProcesso : EntityBase
         if (temCiclo == corrigeAto)
         {
             throw new ArgumentException("O ciclo do item existe na publicação original e não existe na correção.", nameof(novo));
+        }
+
+        if (publicacao.PublicacaoSubstituidaId == novo.AtoId)
+        {
+            throw new ArgumentException("A publicação não pode substituir a si mesma.", nameof(novo));
+        }
+    }
+
+    private static void GuardarPreliminares(NovoAtoDoProcesso novo)
+    {
+        IReadOnlyList<Guid> preliminares = novo.PreliminaresDoDefinitivo ?? [];
+        if (preliminares.Count == 0)
+        {
+            return;
+        }
+
+        if (novo.PublicacaoDoItem is not { Contexto: not null, Item.Papel: PapelDaPublicacaoPrevista.Definitivo }
+            || preliminares.Contains(novo.AtoId) || preliminares.Contains(Guid.Empty)
+            || preliminares.Distinct().Count() != preliminares.Count)
+        {
+            throw new ArgumentException("Os preliminares devem ser atos distintos de um definitivo com contexto.", nameof(novo));
         }
     }
 
