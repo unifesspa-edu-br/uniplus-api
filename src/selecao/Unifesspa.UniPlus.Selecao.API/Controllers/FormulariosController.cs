@@ -121,6 +121,7 @@ public sealed class FormulariosController : ControllerBase
     /// </summary>
     [HttpPut(RaizDosFormulariosDoProcesso + "{codigo}")]
     [EndpointName("DefinirFormularioDoProcesso")]
+    [EndpointDescription("Devolva permiteEnviarComOCadastroEmAnalise em cada formulário para preservá-la; a omissão a retira.")]
     [Authorize]
     [ExigePermissaoNoProcesso(PermissaoSelecao.ProcessosConfigurar)]
     [RequiresIdempotencyKey]
@@ -140,7 +141,7 @@ public sealed class FormulariosController : ControllerBase
         return EnviarMutacao(
             new DefinirFormularioCommand(
                 id, codigo, request.FaseId, request.Titulo, request.Obrigatorio, request.Paginas, request.ConsequenciaDaFaltaDeEnvio, request.EtapaProdutoraChave)
-            { PrazoDeEnvio = new(request.InicioDoEnvio, request.FimDoEnvio) },
+            { PrazoDeEnvio = new(request.InicioDoEnvio, request.FimDoEnvio), PermiteEnviarComOCadastroEmAnalise = request.PermiteEnviarComOCadastroEmAnalise },
             cancellationToken);
     }
 

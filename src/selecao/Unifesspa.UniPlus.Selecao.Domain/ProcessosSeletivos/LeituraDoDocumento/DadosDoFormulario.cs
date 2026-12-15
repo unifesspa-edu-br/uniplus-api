@@ -56,6 +56,7 @@ internal sealed record DadosDoFormulario(
         criado.Value?.DeclararConsequenciaDaFaltaDeEnvio(formulario.ConsequenciaDaFaltaDeEnvio);
         criado.Value?.DeclararPrazoDeEnvio(formulario.PrazoDeEnvio);
         criado.Value?.DeclararEtapaProdutora(formulario.EtapaProdutoraChave);
+        criado.Value?.DeclararEnvioComOCadastroEmAnalise(formulario.PermiteEnviarComOCadastroEmAnalise);
 
         return criado.Value;
     }

@@ -27,6 +27,8 @@ public sealed record FormularioNoDocumento(
     /// <summary>A chave da etapa que produz os dados do formulário, como foi escrita; ausente é nulo.</summary>
     public string? EtapaProdutoraChave { get; init; }
 
+    public bool? PermiteEnviarComOCadastroEmAnalise { get; init; }
+
     /// <summary>As páginas na ordem do documento: a posição na lista é a ordem.</summary>
     public IReadOnlyList<PaginaNoDocumento> Paginas { get; init; } = [];
 

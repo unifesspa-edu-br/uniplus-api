@@ -51,4 +51,7 @@ public sealed record FormularioDto(
 
     /// <summary>Chave local da etapa que produz os dados do formulário; nula quando o formulário não é de pré-análise.</summary>
     public string? EtapaProdutoraChave { get; init; }
+
+    /// <summary>Declara se permite enviar com o cadastro em análise; ausente vale Sim.</summary>
+    public bool? PermiteEnviarComOCadastroEmAnalise { get; init; }
 }
