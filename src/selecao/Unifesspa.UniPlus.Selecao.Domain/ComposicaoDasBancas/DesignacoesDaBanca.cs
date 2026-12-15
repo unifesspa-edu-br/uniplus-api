@@ -11,6 +11,14 @@ internal sealed class DesignacoesDaBanca(IEnumerable<DesignacaoNaBanca> designac
 
     public IReadOnlyList<DesignacaoNaBanca> Itens => _designacoes.AsReadOnly();
 
+    /// <summary>As linhas ainda sem designação, na ordem em que foram incluídas.</summary>
+    public IReadOnlyList<DesignacaoNaBanca> EmMontagem =>
+        [.. _designacoes.Where(d => !d.FoiDesignada).OrderBy(d => d.CreatedAt).ThenBy(d => d.Id)];
+
+    /// <summary>As linhas em montagem mais as registradas que ainda compõem a banca no instante.</summary>
+    public IReadOnlyList<DesignacaoNaBanca> Conjunto(DateTimeOffset instante) =>
+        [.. _designacoes.Where(d => d.CompoeAComposicaoEm(instante)).OrderBy(d => d.CreatedAt).ThenBy(d => d.Id)];
+
     public Result<DesignacaoNaBanca> Incluir(Guid bancaId, PessoaDaBanca pessoa, TitularidadeNaBanca titularidade,
         FuncaoNaBanca funcao, DateTimeOffset inicio, DateTimeOffset? fim)
     {

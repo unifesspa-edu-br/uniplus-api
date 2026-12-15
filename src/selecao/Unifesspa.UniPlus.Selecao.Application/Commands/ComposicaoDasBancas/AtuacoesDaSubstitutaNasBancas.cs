@@ -21,10 +21,10 @@ public sealed class AtuacoesDaSubstitutaNasBancas(IProcessoSeletivoRepository pr
     internal async Task<Result<Contexto?>> LerAsync(RegistrarSubstituicaoNaBancaCommand comando, ComposicaoDaBanca composicao,
         CancellationToken cancellationToken)
     {
-        DesignacaoNaBanca? substituta = composicao.Designacoes.FirstOrDefault(d => d.Id == comando.SubstitutaId);
-        if (substituta is null || !PeriodoDaSubstituicao.EhValido(comando.Inicio, comando.Fim)) { return Result<Contexto?>.Success(null); }
+        DesignacaoNaBanca? substituta = composicao.Designacoes.FirstOrDefault(d => d.Id == comando.Substituta.DesignacaoId);
+        if (substituta is null || !PeriodoDaSubstituicao.EhValido(comando.Dados.Inicio, comando.Dados.Fim)) { return Result<Contexto?>.Success(null); }
         IReadOnlyList<AtuacaoDaPessoaEmBanca> lidas = await atuacoes.ObterEmOutrasBancasAsync(comando.ProcessoId, comando.BancaId,
-            substituta.Pessoa, PeriodoDaSubstituicao.Criar(comando.Inicio, comando.Fim), cancellationToken).ConfigureAwait(false);
+            substituta.Pessoa, PeriodoDaSubstituicao.Criar(comando.Dados.Inicio, comando.Dados.Fim), cancellationToken).ConfigureAwait(false);
         return lidas.Count == 0 ? Result<Contexto?>.Success(null) :
             await ResolverAsync(comando, lidas, cancellationToken).ConfigureAwait(false);
     }
@@ -32,16 +32,9 @@ public sealed class AtuacoesDaSubstitutaNasBancas(IProcessoSeletivoRepository pr
     private async Task<Result<Contexto?>> ResolverAsync(RegistrarSubstituicaoNaBancaCommand comando,
         IReadOnlyList<AtuacaoDaPessoaEmBanca> lidas, CancellationToken cancellationToken)
     {
-        VersaoConfiguracao? versao = await processos.ObterVersaoAtualAsync(comando.ProcessoId, cancellationToken).ConfigureAwait(false);
-        if (versao is null) { return Result<Contexto?>.Success(null); }
-        Result<EnvelopeReidratado> envelope = codecs.Reidratar(versao);
-        if (envelope.IsFailure) { return Result<Contexto?>.Failure(envelope.Error!); }
-        IReadOnlyDictionary<Guid, BancaResolvida> bancas = BancasResolvidasDaConfiguracao.Das(envelope.Value!.Configuracao);
-        return Result<Contexto?>.Success(bancas.TryGetValue(comando.BancaId, out BancaResolvida? atual) ? new Contexto(atual, Atuacoes(lidas, bancas)) : null);
+        Result<BancasPublicadas?> publicadas = await BancasPublicadasDoProcesso.LerAsync(processos, codecs, comando.ProcessoId, cancellationToken).ConfigureAwait(false);
+        if (publicadas.IsFailure) { return Result<Contexto?>.Failure(publicadas.Error!); }
+        BancaResolvida? atual = publicadas.Value?.Da(comando.BancaId);
+        return Result<Contexto?>.Success(atual is null ? null : new Contexto(atual, BancasResolvidasDaConfiguracao.AtuacoesDas(lidas, publicadas.Value!.Bancas)));
     }
-
-    private static List<AtuacaoEmBancaParalela.Atuacao> Atuacoes(IReadOnlyList<AtuacaoDaPessoaEmBanca> lidas,
-        IReadOnlyDictionary<Guid, BancaResolvida> bancas) =>
-        [.. lidas.Where(atuacao => bancas.ContainsKey(atuacao.BancaId))
-            .Select(atuacao => new AtuacaoEmBancaParalela.Atuacao(bancas[atuacao.BancaId], atuacao.Inicio, atuacao.Fim))];
 }

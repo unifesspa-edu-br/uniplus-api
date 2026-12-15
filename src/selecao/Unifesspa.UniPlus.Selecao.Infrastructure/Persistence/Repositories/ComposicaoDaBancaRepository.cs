@@ -19,6 +19,25 @@ internal sealed class ComposicaoDaBancaRepository(UniPlusDbContext contexto, IUn
         await contexto.Set<PortariaDeDesignacao>().AsNoTracking().Where(p => p.ProcessoSeletivoId == processoId && ids.Contains(p.Id))
             .ToDictionaryAsync(p => p.Id, p => p.Numero, cancellationToken).ConfigureAwait(false);
 
+    public async Task<PortariaDeDesignacao?> ObterPortariaAsync(Guid processoId, string numeroNormalizado, CancellationToken cancellationToken) =>
+        await contexto.Set<PortariaDeDesignacao>().AsNoTracking()
+            .FirstOrDefaultAsync(p => p.ProcessoSeletivoId == processoId && p.Numero == numeroNormalizado, cancellationToken).ConfigureAwait(false);
+
+    // O banco recusa a segunda portaria de mesmo número no processo; ON CONFLICT evita o erro de unicidade, que abortaria a
+    // transação em andamento, e a leitura seguinte devolve a portaria que venceu.
+    public async Task<Guid> GarantirPortariaAsync(PortariaDeDesignacao candidata, DateTimeOffset instante, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(candidata);
+        await contexto.Database.ExecuteSqlRawAsync(
+            $"INSERT INTO {SelecaoContribuicao.NomeDoEsquema}.portarias_de_designacao (id, processo_seletivo_id, numero, created_at) " +
+            "VALUES ({0}, {1}, {2}, {3}) ON CONFLICT (processo_seletivo_id, numero) DO NOTHING",
+            [candidata.Id, candidata.ProcessoSeletivoId, candidata.Numero, JanelaDeTempo.EmUtc(instante)!.Value],
+            cancellationToken).ConfigureAwait(false);
+        return await contexto.Set<PortariaDeDesignacao>().AsNoTracking()
+            .Where(p => p.ProcessoSeletivoId == candidata.ProcessoSeletivoId && p.Numero == candidata.Numero)
+            .Select(p => p.Id).SingleAsync(cancellationToken).ConfigureAwait(false);
+    }
+
     public void Adicionar(DesignacaoNaBanca designacao) => contexto.Set<DesignacaoNaBanca>().Add(designacao);
 
     public void AdicionarSubstituicao(SubstituicaoNaBanca substituicao) => contexto.Set<SubstituicaoNaBanca>().Add(substituicao);

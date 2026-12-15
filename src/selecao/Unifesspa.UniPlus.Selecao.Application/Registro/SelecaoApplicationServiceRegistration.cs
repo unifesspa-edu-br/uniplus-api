@@ -47,9 +47,17 @@ public static class SelecaoApplicationServiceRegistration
         AddNotasDoEnem(services);
         AddRemocaoDeArquivosPendentesVencidos(services);
         AddPortaDePermissao(services);
-        services.AddScoped<AtuacoesDaSubstitutaNasBancas>();
+        AddComposicaoDasBancas(services);
 
         return services;
+    }
+
+    private static void AddComposicaoDasBancas(IServiceCollection services)
+    {
+        services.AddScoped<AtuacoesDaSubstitutaNasBancas>();
+        services.AddScoped<LeituraDaDesignacao>();
+        services.AddScoped<AutoriaDoAto>();
+        services.AddScoped<SubstituicaoComSuplenteDaPortaria>();
     }
 
     // A descrição dos rascunhos recebe só as portas por construtor, e a consulta dos indicadores a recebe pronta.

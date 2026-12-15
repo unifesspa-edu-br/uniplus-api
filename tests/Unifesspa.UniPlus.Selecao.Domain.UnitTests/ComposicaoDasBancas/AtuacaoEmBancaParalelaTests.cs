@@ -7,8 +7,8 @@ using Unifesspa.UniPlus.Selecao.Domain.ComposicaoDasBancas;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Bancas;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
-using Banca = Unifesspa.UniPlus.Selecao.Domain.ComposicaoDasBancas.AtuacaoEmBancaParalela.BancaResolvida;
 using Atuacao = Unifesspa.UniPlus.Selecao.Domain.ComposicaoDasBancas.AtuacaoEmBancaParalela.Atuacao;
+using Banca = Unifesspa.UniPlus.Selecao.Domain.ComposicaoDasBancas.AtuacaoEmBancaParalela.BancaResolvida;
 using Contexto = Unifesspa.UniPlus.Selecao.Domain.ComposicaoDasBancas.AtuacaoEmBancaParalela.Contexto;
 
 public sealed class AtuacaoEmBancaParalelaTests
@@ -29,6 +29,12 @@ public sealed class AtuacaoEmBancaParalelaTests
 
     [Fact]
     public void EstaNoPeriodo_SubstituicaoEmBancaParalelaNoPeriodo_RecusaAPessoa() => EstaNoPeriodo(Em(Paralela, 3, 4)).Should().BeTrue();
+
+    [Theory]
+    [InlineData(3, 3, false)]
+    [InlineData(3, 4, true)]
+    public void EstaNoPeriodo_AtuacaoNoPeriodo_ConsideraSomenteNaoVazia(int inicio, int fim, bool esperada) =>
+        EstaNoPeriodo(Em(Paralela, inicio, fim)).Should().Be(esperada);
 
     [Fact]
     public void EstaNoPeriodo_SemAtuacaoEmOutraBanca_Aceita() => EstaNoPeriodo().Should().BeFalse();
@@ -62,4 +68,48 @@ public sealed class AtuacaoEmBancaParalelaTests
         Banca outra = atual with { BancaId = Guid.NewGuid(), Filtro = new(true, ["AC", "PPI"]) };
         AtuacaoEmBancaParalela.EstaNoPeriodo(new Contexto(atual, [Em(outra)]), Periodo).Should().BeTrue();
     }
+
+    private static readonly PessoaDaBanca Pessoa = new("emissor", "conta-1");
+
+    private static bool TitularEmOutra(PessoaDaBanca pessoa, params AtuacaoEmBancaParalela.AtuacaoDeTitular[] titulares) =>
+        AtuacaoEmBancaParalela.TitularEmOutraParalela(new AtuacaoEmBancaParalela.ContextoDosTitulares(Atual, titulares), pessoa, Inicio.AddDays(2), Inicio.AddDays(6));
+
+    private static AtuacaoEmBancaParalela.AtuacaoDeTitular Titular(PessoaDaBanca pessoa, Banca banca, int inicio = 0, int? fim = null) =>
+        new(pessoa, Em(banca, inicio, fim));
+
+    [Fact]
+    public void TitularEmOutraParalela_MesmaPessoaTitularNoPeriodo_Recusa() => TitularEmOutra(Pessoa, Titular(Pessoa, Paralela)).Should().BeTrue();
+
+    [Fact]
+    public void TitularEmOutraParalela_OutraPessoa_Aceita() => TitularEmOutra(Pessoa, Titular(new("emissor", "conta-2"), Paralela)).Should().BeFalse();
+
+    [Fact]
+    public void TitularEmOutraParalela_MesmaContaDeOutroEmissor_Aceita() => TitularEmOutra(Pessoa, Titular(new("outro", "conta-1"), Paralela)).Should().BeFalse();
+
+    [Fact]
+    public void TitularEmOutraParalela_BancaNaoParalela_Aceita() =>
+        TitularEmOutra(Pessoa, Titular(Pessoa, Paralela with { Tipo = TipoDeBanca.Heteroidentificacao })).Should().BeFalse();
+
+    [Fact]
+    public void TitularEmOutraParalela_PropriaBanca_Aceita() => TitularEmOutra(Pessoa, Titular(Pessoa, Atual)).Should().BeFalse();
+
+    [Theory]
+    [InlineData(0, 2)]
+    [InlineData(6, 9)]
+    public void TitularEmOutraParalela_AtuacaoQueApenasToca_Aceita(int inicio, int fim) =>
+        TitularEmOutra(Pessoa, Titular(Pessoa, Paralela, inicio, fim)).Should().BeFalse();
+
+    [Fact]
+    public void TitularEmOutraParalela_AtuacaoNoMeioDoPeriodo_Recusa() => TitularEmOutra(Pessoa, Titular(Pessoa, Paralela, 3, 4)).Should().BeTrue();
+
+    [Theory]
+    [InlineData(3, 3, false)]
+    [InlineData(3, 4, true)]
+    public void TitularEmOutraParalela_AtuacaoNoPeriodo_ConsideraSomenteNaoVazia(int inicio, int fim, bool esperada) =>
+        TitularEmOutra(Pessoa, Titular(Pessoa, Paralela, inicio, fim)).Should().Be(esperada);
+
+    [Fact]
+    public void TitularEmOutraParalela_PeriodoSemFim_SobrepoeAtuacaoFutura() =>
+        AtuacaoEmBancaParalela.TitularEmOutraParalela(new AtuacaoEmBancaParalela.ContextoDosTitulares(Atual, [Titular(Pessoa, Paralela, 30)]), Pessoa, Inicio, null)
+            .Should().BeTrue();
 }

@@ -15026,6 +15026,20 @@
       ]
     },
     {
+      "codigo": "uniplus.selecao.banca.configuracao_nao_publicada",
+      "requisitos": [],
+      "oQueAconteceu": [
+        "A banca não consta na versão publicada vigente do processo seletivo, ou a versão publicada não declara a composição dela. Sem essa declaração não há como conferir quantos titulares e suplentes a banca admite, e nada é gravado."
+      ],
+      "comoResolver": [
+        "Publique o processo seletivo com a banca declarada, ou aguarde a retificação que a inclui, e confirme a composição de novo."
+      ],
+      "ondeAparece": [
+        "Ao confirmar a composição da banca",
+        "Ao registrar a substituição na banca"
+      ]
+    },
+    {
       "codigo": "uniplus.selecao.banca.conflito_de_concorrencia",
       "requisitos": [],
       "oQueAconteceu": [
@@ -15035,7 +15049,8 @@
         "Consulte a banca de novo e repita a operação se ela ainda for necessária."
       ],
       "ondeAparece": [
-        "Ao incluir ou revogar uma designação da banca"
+        "Ao incluir, confirmar ou revogar uma designação da banca",
+        "Ao registrar a substituição na banca"
       ]
     },
     {
@@ -15418,7 +15433,8 @@
         "Informe o emissor e a conta da pessoa com até 255 caracteres, sem caracteres de controle."
       ],
       "ondeAparece": [
-        "Ao incluir uma pessoa na composição da banca"
+        "Ao incluir uma pessoa na composição da banca",
+        "Ao registrar a substituição na banca"
       ]
     },
     {
@@ -15431,7 +15447,9 @@
         "Escolha outra pessoa para compor a banca."
       ],
       "ondeAparece": [
-        "Ao incluir uma pessoa na composição da banca"
+        "Ao incluir uma pessoa na composição da banca",
+        "Ao confirmar a composição da banca",
+        "Ao registrar a substituição na banca"
       ]
     },
     {
@@ -15635,7 +15653,8 @@
       "ondeAparece": [
         "Ao consultar a composição da banca",
         "Ao incluir uma pessoa na composição da banca",
-        "Ao registrar a substituição na banca"
+        "Ao registrar a substituição na banca",
+        "Ao confirmar a composição da banca"
       ]
     },
     {
@@ -15704,7 +15723,38 @@
         "Confira a composição e ajuste o período ou escolha outra pessoa."
       ],
       "ondeAparece": [
-        "Ao incluir uma pessoa na composição da banca"
+        "Ao incluir uma pessoa na composição da banca",
+        "Ao confirmar a composição da banca"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.banca.portaria_invalida",
+      "requisitos": [],
+      "oQueAconteceu": [
+        "O número da portaria está vazio, tem mais de 60 caracteres ou contém caractere inválido. O número é conferido sem diferenciar maiúsculas de minúsculas e sem espaços repetidos, e a mesma portaria vale para as bancas do mesmo processo seletivo."
+      ],
+      "comoResolver": [
+        "Informe o número completo da portaria, com 1 a 60 caracteres."
+      ],
+      "ondeAparece": [
+        "Ao confirmar a composição da banca",
+        "Ao registrar a substituição na banca"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.banca.presidencia_fora_do_declarado",
+      "requisitos": [
+        "UNI-REQ-0276"
+      ],
+      "oQueAconteceu": [
+        "A composição não confere com a presidência que a banca declara. Quando a função da banca exige presidência, a composição precisa ter exatamente uma pessoa titular na presidência; quando a função dispensa, pode ter no máximo uma. A presidência é sempre titular."
+      ],
+      "comoResolver": [
+        "Inclua ou retire a presidência até que reste uma só, titular, e confirme de novo. Se a recusa vier de uma confirmação simultânea, consulte a composição e tente novamente."
+      ],
+      "ondeAparece": [
+        "Ao confirmar a composição da banca",
+        "Ao registrar a substituição na banca"
       ]
     },
     {
@@ -15762,6 +15812,19 @@
       ],
       "ondeAparece": [
         "- Publicação inicial do processo seletivo\n- Retificação em ato único"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.banca.sem_designacao_em_montagem",
+      "requisitos": [],
+      "oQueAconteceu": [
+        "A banca não tem nenhuma pessoa em montagem para confirmar. A confirmação designa as pessoas incluídas e ainda não designadas; se todas já foram confirmadas, não há o que fazer."
+      ],
+      "comoResolver": [
+        "Inclua as pessoas que faltam na composição e confirme de novo. Para conferir o resultado de uma confirmação anterior, consulte a composição da banca."
+      ],
+      "ondeAparece": [
+        "Ao confirmar a composição da banca"
       ]
     },
     {
@@ -15843,10 +15906,12 @@
       "codigo": "uniplus.selecao.banca.substituta_nao_e_suplente",
       "requisitos": [],
       "oQueAconteceu": [
-        "Quando a pessoa substituída é titular e não é a presidência, a designação substituta deve ser a de um suplente da mesma banca, registrada e não revogada."
+        "Quando a pessoa substituída é titular e não é a presidência, a designação substituta deve ser a de um suplente da mesma banca, registrada e não revogada.",
+        "Também sai quando o pedido não informa a designação substituta nem os dados do suplente da portaria, ou informa os dois: informe só um deles."
       ],
       "comoResolver": [
-        "Escolha a designação de um suplente registrado e vigente da banca."
+        "Escolha a designação de um suplente registrado e vigente da banca.",
+        "Informe a designação substituta, ou então os dados do suplente que só consta na portaria geral."
       ],
       "ondeAparece": [
         "Ao registrar a substituição na banca"
@@ -15862,6 +15927,23 @@
         "Escolha a designação da vice-presidência registrada e vigente."
       ],
       "ondeAparece": [
+        "Ao registrar a substituição na banca"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.banca.suplentes_acima_do_declarado",
+      "requisitos": [
+        "UNI-REQ-0276",
+        "UNI-REQ-0477"
+      ],
+      "oQueAconteceu": [
+        "A composição tem mais suplentes do que o máximo que a banca declara. O máximo vale mesmo quando os suplentes ficam só na portaria geral: a banca pode ter menos suplentes designados, inclusive nenhum, mas não mais do que o declarado."
+      ],
+      "comoResolver": [
+        "Retire os suplentes que passam do máximo e confirme de novo, ou peça a retificação do processo seletivo para ampliar o máximo de suplentes da banca."
+      ],
+      "ondeAparece": [
+        "Ao confirmar a composição da banca",
         "Ao registrar a substituição na banca"
       ]
     },
@@ -15922,6 +16004,36 @@
       ]
     },
     {
+      "codigo": "uniplus.selecao.banca.titular_em_banca_paralela",
+      "requisitos": [
+        "UNI-REQ-0477"
+      ],
+      "oQueAconteceu": [
+        "A pessoa já é titular, inclusive na presidência ou na vice-presidência, de outra banca do mesmo tipo e da mesma competência, na mesma fase ou na mesma etapa. A mesma pessoa não pode ser titular de duas bancas paralelas. A pessoa pode ser suplente em várias, e pode ser titular em bancas de tipo ou competência diferentes."
+      ],
+      "comoResolver": [
+        "Escolha outra pessoa como titular, ou retire a designação da pessoa na outra banca antes de confirmar."
+      ],
+      "ondeAparece": [
+        "Ao confirmar a composição da banca"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.banca.titulares_fora_do_declarado",
+      "requisitos": [
+        "UNI-REQ-0276"
+      ],
+      "oQueAconteceu": [
+        "O número de titulares da composição, contando a presidência e a vice-presidência, não confere com o que a banca declara: o número exato ou o intervalo que o processo seletivo publicou. O mínimo de integrantes que o quórum e os corretores pedem já foi conferido na publicação sobre o limite inferior declarado."
+      ],
+      "comoResolver": [
+        "Inclua ou retire titulares até o número declarado, e confirme de novo."
+      ],
+      "ondeAparece": [
+        "Ao confirmar a composição da banca"
+      ]
+    },
+    {
       "codigo": "uniplus.selecao.banca.titularidade_desconhecida",
       "requisitos": [],
       "oQueAconteceu": [
@@ -15932,6 +16044,22 @@
       ],
       "ondeAparece": [
         "Ao incluir uma pessoa na composição da banca"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.banca.vice_fora_do_declarado",
+      "requisitos": [
+        "UNI-REQ-0276"
+      ],
+      "oQueAconteceu": [
+        "A composição não confere com a vice-presidência que a banca declara. Só pode haver vice-presidência quando a banca a declara, no máximo uma, e sempre titular."
+      ],
+      "comoResolver": [
+        "Retire a vice-presidência que a banca não declara ou que passa de uma e confirme de novo. Se a recusa vier de uma confirmação simultânea, consulte a composição e tente novamente."
+      ],
+      "ondeAparece": [
+        "Ao confirmar a composição da banca",
+        "Ao registrar a substituição na banca"
       ]
     },
     {

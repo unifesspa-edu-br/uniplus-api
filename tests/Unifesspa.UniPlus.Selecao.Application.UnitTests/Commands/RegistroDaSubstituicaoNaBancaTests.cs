@@ -1,25 +1,29 @@
 namespace Unifesspa.UniPlus.Selecao.Application.UnitTests.Commands;
 
 using AwesomeAssertions;
-using Unifesspa.UniPlus.Kernel.Results;
+
 using Microsoft.EntityFrameworkCore;
+
 using Npgsql;
+
 using NSubstitute;
+
 using Unifesspa.UniPlus.Application.Abstractions.Authentication;
 using Unifesspa.UniPlus.Application.Abstractions.Interfaces;
 using Unifesspa.UniPlus.Authorization.Abstractions;
 using Unifesspa.UniPlus.Authorization.Contracts;
 using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
+using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Application.Commands.ComposicaoDasBancas;
 using Unifesspa.UniPlus.Selecao.Application.UnitTests.Queries;
-using Unifesspa.UniPlus.Testes.Compartilhado;
 using Unifesspa.UniPlus.Selecao.Domain.ComposicaoDasBancas;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
+using Unifesspa.UniPlus.Testes.Compartilhado;
 
 public sealed class RegistroDaSubstituicaoNaBancaTests
 {
@@ -48,11 +52,11 @@ public sealed class RegistroDaSubstituicaoNaBancaTests
     public async Task Registrar_MotivoInvalido_NaoExpoeTexto()
     {
         Cenario c = new();
-        RegistrarSubstituicaoNaBancaCommand comando = c.Comando with { Motivo = "motivo\0sigiloso" };
-        comando.ToString().Should().NotContain(comando.Motivo);
+        RegistrarSubstituicaoNaBancaCommand comando = c.Comando with { Dados = c.Comando.Dados with { Motivo = "motivo\0sigiloso" } };
+        comando.ToString().Should().NotContain(comando.Dados.Motivo);
         Result<Guid> resultado = await c.Servico.Handle(comando, CancellationToken.None);
         resultado.Error!.Code.Should().Be(ComposicaoDaBancaErrorCodes.MotivoInvalido);
-        resultado.Error.ToString().Should().NotContain(comando.Motivo);
+        resultado.Error.ToString().Should().NotContain(comando.Dados.Motivo);
         await c.Repositorio.DidNotReceiveWithAnyArgs().CifrarMotivoAsync(default!, default);
     }
 
@@ -65,7 +69,7 @@ public sealed class RegistroDaSubstituicaoNaBancaTests
         c.FalharAoSalvar(restricao);
         Result<Guid> resultado = await c.Registrar();
         resultado.Error!.Code.Should().Be(ComposicaoDaBancaErrorCodes.PeriodoSobreposto);
-        resultado.Error.Message.Should().Contain((substituida ? c.Comando.SubstituidaId : c.Comando.SubstitutaId).ToString());
+        resultado.Error.Message.Should().Contain((substituida ? c.Comando.SubstituidaId : c.Comando.Substituta.DesignacaoId).ToString());
         c.Unidade.Received(1).DescartarAlteracoesNaoSalvas();
     }
 
@@ -94,7 +98,7 @@ public sealed class RegistroDaSubstituicaoNaBancaTests
         Result<Guid> resultado = await c.Registrar();
         resultado.IsSuccess.Should().BeTrue();
         c.Repositorio.Received(1).AdicionarSubstituicao(Arg.Is<SubstituicaoNaBanca>(s =>
-            s.DesignacaoSubstituidaId == c.Comando.SubstituidaId && s.DesignacaoSubstitutaId == c.Comando.SubstitutaId));
+            s.DesignacaoSubstituidaId == c.Comando.SubstituidaId && s.DesignacaoSubstitutaId == c.Comando.Substituta.DesignacaoId));
     }
 
     [Fact]
@@ -123,11 +127,132 @@ public sealed class RegistroDaSubstituicaoNaBancaTests
         DesignacaoNaBanca suplente = c.Criar(TitularidadeNaBanca.Suplente, FuncaoNaBanca.Integrante);
         DesignacaoNaBanca titular = c.Criar(TitularidadeNaBanca.Titular, FuncaoNaBanca.Integrante);
         c.Compor(suplente, titular);
-        c.Comando = c.Comando with { SubstituidaId = suplente.Id, SubstitutaId = titular.Id, Motivo = "motivo\0sigiloso" };
+        c.Comando = c.Comando with { SubstituidaId = suplente.Id, Substituta = new(titular.Id, null), Dados = c.Comando.Dados with { Motivo = "motivo\0sigiloso" } };
         Result<Guid> resultado = await c.Registrar();
         resultado.Errors.Select(e => e.Error.Code).Should().Equal(ComposicaoDaBancaErrorCodes.SubstituidaNaoETitular,
             ComposicaoDaBancaErrorCodes.SubstitutaNaoESuplente, ComposicaoDaBancaErrorCodes.AtuaEmBancaParalelaNoPeriodo,
             ComposicaoDaBancaErrorCodes.MotivoInvalido);
+    }
+
+    [Fact]
+    public async Task Registrar_BancaInexistenteComPedidoMalformado_DevolveOMesmoNaoEncontradoDoPedidoBemFormado()
+    {
+        Cenario c = new(comSuplente: true);
+        c.Repositorio.ObterParaMutacaoAsync(default, default, default, default, default).ReturnsForAnyArgs((ComposicaoDaBanca?)null);
+        Result<Guid> bemFormado = await c.Registrar();
+        c.Comando = c.Comando with { Substituta = new(null, null) };
+        Result<Guid> malformado = await c.Registrar();
+        malformado.Errors.Select(e => e.Error.Code).Should().Equal(bemFormado.Errors.Select(e => e.Error.Code))
+            .And.Equal(ComposicaoDaBancaErrorCodes.ComposicaoNaoEncontrada);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Registrar_FormasAmbiguas_ComunicaEscolhaSemIdInexistente(bool ambas)
+    {
+        Cenario c = new(comSuplente: true);
+        SubstitutaIndicada forma = ambas ? new(c.Comando.Substituta.DesignacaoId, new("emissor", "outra", null, "portaria")) : new(null, null);
+        c.Comando = c.Comando with { Substituta = forma, Dados = c.Comando.Dados with { Fim = c.Comando.Dados.Inicio } };
+        Result<Guid> resultado = await c.Registrar();
+        resultado.Errors.Select(e => e.Error.Code).Should().Equal(ComposicaoDaBancaErrorCodes.FormaDaSubstitutaInvalida,
+            ComposicaoDaBancaErrorCodes.PeriodoDaSubstituicaoInvalido);
+        resultado.Errors[0].Error.Message.Should().Be("Informe exatamente uma forma de substituta: designação existente ou suplente da portaria.");
+    }
+
+    [Fact]
+    public async Task Registrar_PedidoSemFormaDeSubstituta_AcumulaComOMotivoInvalido()
+    {
+        Cenario c = new(comSuplente: true);
+        c.Comando = c.Comando with { Substituta = new(null, null), Dados = c.Comando.Dados with { Motivo = "motivo\0reservado" } };
+        Result<Guid> resultado = await c.Registrar();
+        resultado.Errors.Select(e => e.Error.Code).Should().Equal(ComposicaoDaBancaErrorCodes.FormaDaSubstitutaInvalida, ComposicaoDaBancaErrorCodes.MotivoInvalido);
+        resultado.Errors[0].Error.Message.Should().NotContain(Guid.Empty.ToString()).And.Contain("exatamente uma");
+        resultado.Errors[0].Field.Should().Be("designacaoSubstitutaId");
+    }
+
+    [Fact]
+    public async Task Registrar_PedidoComAsDuasFormasDeSubstituta_Recusa()
+    {
+        Cenario c = new(comSuplente: true);
+        c.Comando = c.Comando with { Substituta = c.Comando.Substituta with { SuplenteDaPortaria = new("emissor", "outra", "Nome", "portaria 1") } };
+        Result<Guid> resultado = await c.Registrar();
+        resultado.Errors.Select(e => e.Error.Code).Should().Equal(ComposicaoDaBancaErrorCodes.FormaDaSubstitutaInvalida);
+        resultado.Errors[0].Error.Message.Should().NotContain(Guid.Empty.ToString()).And.Contain("exatamente uma");
+    }
+
+    [Fact]
+    public async Task Registrar_SuplenteDaPortariaComPortariaInvalidaESubstituidaQueNaoETitular_SaiemJuntasComOExcessoEAParalela()
+    {
+        Cenario c = await Cenario.ComBancaParaleraAsync(comSuplente: true);
+        DesignacaoNaBanca naoTitular = c.Criar(TitularidadeNaBanca.Suplente, FuncaoNaBanca.Integrante);
+        c.Compor(naoTitular);
+        c.Comando = c.ComSuplenteDaPortaria(naoTitular.Id, "outra", "   ");
+        (await c.Registrar()).Errors.Select(e => e.Error.Code).Should().Equal(ComposicaoDaBancaErrorCodes.PortariaInvalida,
+            ComposicaoDaBancaErrorCodes.SuplentesAcimaDoDeclarado, ComposicaoDaBancaErrorCodes.SubstituidaNaoETitular,
+            ComposicaoDaBancaErrorCodes.AtuaEmBancaParalelaNoPeriodo);
+        await c.Unidade.DidNotReceiveWithAnyArgs().SalvarAlteracoesAsync(default);
+    }
+
+    [Fact]
+    public async Task Registrar_SuplenteDaPortariaQueJaEstaNaComposicao_AindaSaemAsRecusasIndependentes()
+    {
+        Cenario c = await Cenario.ComBancaParaleraAsync(comSuplente: true);
+        DesignacaoNaBanca naoTitular = c.Criar(TitularidadeNaBanca.Suplente, FuncaoNaBanca.Integrante);
+        c.Compor(naoTitular);
+        c.Comando = c.ComSuplenteDaPortaria(naoTitular.Id, "conta", "   ");
+        (await c.Registrar()).Errors.Select(e => e.Error.Code).Should().Equal(ComposicaoDaBancaErrorCodes.PortariaInvalida,
+            ComposicaoDaBancaErrorCodes.PessoaRepetidaNaComposicao, ComposicaoDaBancaErrorCodes.SuplentesAcimaDoDeclarado,
+            ComposicaoDaBancaErrorCodes.SubstituidaNaoETitular, ComposicaoDaBancaErrorCodes.AtuaEmBancaParalelaNoPeriodo);
+    }
+
+    [Fact]
+    public async Task Registrar_SuplenteJaNaComposicaoComPresidenciaSubstituidaEPeriodoForaDaVigencia_SaemAsTresRecusasJuntas()
+    {
+        Cenario c = await Cenario.ComBancaParaleraAsync(comSuplente: false);
+        DesignacaoNaBanca presidencia = c.Criar(TitularidadeNaBanca.Titular, FuncaoNaBanca.Presidencia);
+        c.Compor(presidencia);
+        c.Comando = c.ComSuplenteDaPortaria(presidencia.Id, "conta", "portaria 1") with { Dados = c.Comando.Dados with { Fim = DateTimeOffset.UtcNow.AddDays(30) } };
+        Result<Guid> resultado = await c.Registrar();
+        resultado.Errors.Select(e => e.Error.Code).Should().Equal(ComposicaoDaBancaErrorCodes.PessoaRepetidaNaComposicao,
+            ComposicaoDaBancaErrorCodes.SuplentesAcimaDoDeclarado, ComposicaoDaBancaErrorCodes.SubstitutaNaoEVice,
+            ComposicaoDaBancaErrorCodes.PeriodoForaDaVigencia, ComposicaoDaBancaErrorCodes.AtuaEmBancaParalelaNoPeriodo);
+        resultado.Errors.Single(e => e.Error.Code == ComposicaoDaBancaErrorCodes.SubstitutaNaoEVice).Error.Message.Should().Be("A substituta indicada não é a vice-presidência vigente.");
+    }
+
+    [Fact]
+    public async Task Registrar_PresidenciaComNovoSuplente_RecusaViceSemIdProvisorio()
+    {
+        Cenario c = new();
+        c.Comando = c.ComSuplenteDaPortaria(c.Comando.SubstituidaId, "outra", "portaria 1");
+        Result<Guid> resultado = await c.Registrar();
+        resultado.Errors.Select(e => e.Error.Code).Should().Equal(ComposicaoDaBancaErrorCodes.ConfiguracaoNaoPublicada,
+            ComposicaoDaBancaErrorCodes.SubstitutaNaoEVice);
+        resultado.Errors[1].Error.Message.Should().Be("A substituta indicada não é a vice-presidência vigente.");
+    }
+
+    [Fact]
+    public async Task Registrar_PresidenciaComSuplenteExistente_RecusaViceComIdDaSubstituta()
+    {
+        Cenario c = new();
+        DesignacaoNaBanca presidencia = c.Criar(TitularidadeNaBanca.Titular, FuncaoNaBanca.Presidencia);
+        DesignacaoNaBanca suplente = c.Criar(TitularidadeNaBanca.Suplente, FuncaoNaBanca.Integrante);
+        c.Compor(presidencia, suplente);
+        c.Comando = c.Comando with { SubstituidaId = presidencia.Id, Substituta = new(suplente.Id, null) };
+        Result<Guid> resultado = await c.Registrar();
+        resultado.Errors.Select(e => e.Error.Code).Should().Equal(ComposicaoDaBancaErrorCodes.SubstitutaNaoEVice);
+        resultado.Errors[0].Error.Message.Should().Contain(suplente.Id.ToString()).And.NotContain(presidencia.Id.ToString());
+    }
+
+    [Fact]
+    public async Task Registrar_SuplenteDaPortariaSemConfiguracaoPublicada_NaoConfereDeclaradoNemParalelasMasConfereASubstituida()
+    {
+        Cenario c = new(comSuplente: true);
+        DesignacaoNaBanca naoTitular = c.Criar(TitularidadeNaBanca.Suplente, FuncaoNaBanca.Integrante);
+        c.Compor(naoTitular);
+        c.Comando = c.ComSuplenteDaPortaria(naoTitular.Id, "outra", "portaria 1");
+        (await c.Registrar()).Errors.Select(e => e.Error.Code).Should().Equal(ComposicaoDaBancaErrorCodes.ConfiguracaoNaoPublicada,
+            ComposicaoDaBancaErrorCodes.SubstituidaNaoETitular);
     }
 
     private sealed class Cenario
@@ -146,6 +271,7 @@ public sealed class RegistroDaSubstituicaoNaBancaTests
         public IRegistroCodecsEnvelope Codecs { get; } = Substitute.For<IRegistroCodecsEnvelope>();
         public Guid OutraBanca { get; private set; }
         public RegistrarSubstituicaoNaBancaCommand Comando { get; set; }
+        public IInscricaoDoSujeitoNoProcesso Inscricoes { get; } = Substitute.For<IInscricaoDoSujeitoNoProcesso>();
         public RegistroDaSubstituicaoNaBancaHandler Servico { get; }
 
         public Cenario(Guid? banca = null, bool comSuplente = false)
@@ -154,15 +280,22 @@ public sealed class RegistroDaSubstituicaoNaBancaTests
             DesignacaoNaBanca substituida = Criar(TitularidadeNaBanca.Titular, comSuplente ? FuncaoNaBanca.Integrante : FuncaoNaBanca.Presidencia);
             DesignacaoNaBanca substituta = comSuplente ? Criar(TitularidadeNaBanca.Suplente, FuncaoNaBanca.Integrante) :
                 Criar(TitularidadeNaBanca.Titular, FuncaoNaBanca.VicePresidencia);
-            Comando = new(_processo, _fase, null, _banca, substituida.Id, substituta.Id, _agora, _agora.AddDays(1), "motivo reservado");
+            Comando = new(_processo, _fase, null, _banca, substituida.Id, new(substituta.Id, null), new(_agora, _agora.AddDays(1), "motivo reservado"));
             _fases.DaFaseAsync(_processo, _fase, Arg.Any<CancellationToken>()).Returns(new UnidadeDaFase(_fase, Guid.NewGuid()));
             Acesso.ExigirAsync(default!, default, default).ReturnsForAnyArgs(ResultadoDoAcesso.Permitido);
             Compor(substituida, substituta);
             Repositorio.CifrarMotivoAsync(Arg.Any<TextoSensivel>(), Arg.Any<CancellationToken>()).Returns(TextoSensivelCifrado.Reidratar([1]));
             Atuacoes.ObterEmOutrasBancasAsync(default, default, default!, default!, default).ReturnsForAnyArgs([]);
+            Servico = MontarServico();
+        }
+
+        private RegistroDaSubstituicaoNaBancaHandler MontarServico()
+        {
             _usuario.Issuer.Returns("emissor");
             _usuario.UserId.Returns("conta");
-            Servico = new(Acesso, _fases, Repositorio, new AtuacoesDaSubstitutaNasBancas(Processos, Codecs, Atuacoes), _usuario, TimeProvider.System, Unidade);
+            AutoriaDoAto autoria = new(_usuario, TimeProvider.System);
+            return new(Acesso, _fases, Repositorio, new AtuacoesDaSubstitutaNasBancas(Processos, Codecs, Atuacoes), autoria,
+                new SubstituicaoComSuplenteDaPortaria(Repositorio, new LeituraDaDesignacao(Processos, Codecs, Inscricoes, Atuacoes), autoria), Unidade);
         }
 
         public static async Task<Cenario> ComBancaParaleraAsync(bool comSuplente)
@@ -191,6 +324,9 @@ public sealed class RegistroDaSubstituicaoNaBancaTests
             designacao.Designar(Guid.NewGuid(), Guid.NewGuid(), autora, _agora.AddDays(-1));
             return designacao;
         }
+
+        public RegistrarSubstituicaoNaBancaCommand ComSuplenteDaPortaria(Guid substituida, string conta, string portaria) =>
+            Comando with { SubstituidaId = substituida, Substituta = new(null, new("emissor", conta, "Nome", portaria)) };
 
         public Task<Result<Guid>> Registrar() => Servico.Handle(Comando, CancellationToken.None);
         public void FalharAoSalvar(string restricao) => Unidade.SalvarAlteracoesAsync(Arg.Any<CancellationToken>())

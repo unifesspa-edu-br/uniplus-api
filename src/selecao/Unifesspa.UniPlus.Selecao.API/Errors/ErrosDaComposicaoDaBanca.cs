@@ -20,7 +20,20 @@ internal static class ErrosDaComposicaoDaBanca
         new(ComposicaoDaBancaErrorCodes.ConflitoDeConcorrencia, new DomainErrorMapping(StatusCodes.Status409Conflict, "uniplus.selecao.banca.conflito_de_concorrencia", "A banca foi alterada por outra pessoa; tente novamente", RetryableConflict: true)),
         new(ComposicaoDaBancaErrorCodes.PeriodoSobreposto, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.banca.periodo_sobreposto", "O período se sobrepõe ao de outra substituição")),
         .. MapeamentosDaSubstituicao(),
+        .. MapeamentosDaConfirmacao(),
         .. MapeamentosDoPedido(),
+    ];
+
+    private static IEnumerable<KeyValuePair<string, DomainErrorMapping>> MapeamentosDaConfirmacao() =>
+    [
+        new(ComposicaoDaBancaErrorCodes.ConfiguracaoNaoPublicada, new DomainErrorMapping(StatusCodes.Status409Conflict, "uniplus.selecao.banca.configuracao_nao_publicada", "A banca não consta na configuração publicada")),
+        new(ComposicaoDaBancaErrorCodes.PortariaInvalida, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.banca.portaria_invalida", "O número da portaria é inválido")),
+        new(ComposicaoDaBancaErrorCodes.SemDesignacaoEmMontagem, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.banca.sem_designacao_em_montagem", "Não há designação em montagem para confirmar")),
+        new(ComposicaoDaBancaErrorCodes.TitularesForaDoDeclarado, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.banca.titulares_fora_do_declarado", "Os titulares não conferem com o declarado pela banca")),
+        new(ComposicaoDaBancaErrorCodes.SuplentesAcimaDoDeclarado, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.banca.suplentes_acima_do_declarado", "Os suplentes passam do máximo declarado pela banca")),
+        new(ComposicaoDaBancaErrorCodes.PresidenciaForaDoDeclarado, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.banca.presidencia_fora_do_declarado", "A presidência não confere com o declarado pela banca")),
+        new(ComposicaoDaBancaErrorCodes.ViceForaDoDeclarado, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.banca.vice_fora_do_declarado", "A vice-presidência não confere com o declarado pela banca")),
+        new(ComposicaoDaBancaErrorCodes.TitularEmBancaParalela, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.banca.titular_em_banca_paralela", "A pessoa já é titular de outra banca paralela")),
     ];
 
     private static IEnumerable<KeyValuePair<string, DomainErrorMapping>> MapeamentosDaSubstituicao() =>
@@ -28,6 +41,7 @@ internal static class ErrosDaComposicaoDaBanca
         new(ComposicaoDaBancaErrorCodes.PeriodoForaDaVigencia, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.banca.periodo_fora_da_vigencia", "O período está fora da vigência da designação")),
         new(ComposicaoDaBancaErrorCodes.PeriodoDaSubstituicaoInvalido, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.banca.periodo_da_substituicao_invalido", "O período da substituição é inválido")),
         new(ComposicaoDaBancaErrorCodes.SubstituidaNaoETitular, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.banca.substituida_nao_e_titular", "A designação substituída não é de titular da banca")),
+        new(ComposicaoDaBancaErrorCodes.FormaDaSubstitutaInvalida, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.banca.forma_da_substituta_invalida", "Informe uma forma de substituta")),
         new(ComposicaoDaBancaErrorCodes.SubstitutaNaoEVice, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.banca.substituta_nao_e_vice", "A designação substituta não é da vice-presidência")),
         new(ComposicaoDaBancaErrorCodes.SubstitutaNaoESuplente, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.banca.substituta_nao_e_suplente", "A designação substituta não é de suplente da banca")),
         new(ComposicaoDaBancaErrorCodes.AtuaEmBancaParalelaNoPeriodo, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.banca.atua_em_banca_paralela_no_periodo", "A pessoa substituta atua em outra banca paralela no período")),
