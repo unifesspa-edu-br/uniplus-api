@@ -171,3 +171,11 @@ O alcance da retificação segue a Emenda 3. Quando ela incluir bancas, usa o me
 As demais partes mantidas conservam suas chaves, identificadores e posições. A configuração resultante, inclusive as referências e a competência da banca indicada, é conferida em conjunto. Permanecem as proteções de fases concluídas e partes em execução, as regras para chamadas que já fixaram uma versão e as demais condições das Emendas 3 a 6. A inclusão de banca em fase ou etapa existente continua regida pela Emenda 5.
 
 **Consequências.** Mudar essa indicação numa fase que já começou é recusado com `fase_em_andamento_alterada`, e numa fase concluída com `fase_concluida_alterada`. A retificação permite ajustar o trabalho futuro sem substituir a identidade da banca mantida nem apagar vínculos operacionais. A situação da fase e os vínculos são conferidos sobre a versão vigente sob a trava do processo, com a verificação de `If-Match` e a gravação conjunta previstas na Emenda 3. A prova cobre antecipação e adiamento, mudança da banca com identidade preservada, retirada aceita e recusada por vínculo impeditivo e inclusão de assinantes e publicadora em itens sem execução.
+
+## Emenda 8 (2026-12-15) — lista de assinantes na retificação
+
+**Contexto.** Um item previsto pode precisar de outra composição de assinantes após o início ou a conclusão da fase.
+
+**Decisão.** A retificação da versão publicada vigente pode incluir, substituir ou reordenar assinantes de item previsto ainda sem emissão registrada nem publicação, mesmo em fase iniciada ou concluída. A lista continua declarada na fase. A conferência alcança todos os itens atingidos, inclusive os de etapas que usam a fase. A retificação confere o `If-Match` e a execução dos itens sob a mesma trava do processo usada para registrar a emissão.
+
+**Consequências.** Cada emissão já registrada conserva a versão e a lista que a regeram. As condições da Emenda 7 para a banca publicadora continuam valendo.
