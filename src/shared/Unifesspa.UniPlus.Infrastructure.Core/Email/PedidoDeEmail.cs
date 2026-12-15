@@ -34,6 +34,11 @@ public sealed class PedidoDeEmail
     {
         ArgumentNullException.ThrowIfNull(email);
         ArgumentNullException.ThrowIfNull(cifra);
+        if (!FinalidadesDeEmail.Reconhece(email.Finalidade))
+        {
+            throw new ArgumentException("A finalidade do pedido de e-mail não consta do catálogo.", nameof(email));
+        }
+
         byte[] json = JsonSerializer.SerializeToUtf8Bytes(email);
         byte[] conteudo = await cifra.EncryptAsync(NomeDaChaveDeCifra, json, ct).ConfigureAwait(false);
         return new PedidoDeEmail { Id = email.MensagemId, Finalidade = email.Finalidade, CriadoEm = instante, AtualizadoEm = instante, ConteudoCifrado = conteudo };

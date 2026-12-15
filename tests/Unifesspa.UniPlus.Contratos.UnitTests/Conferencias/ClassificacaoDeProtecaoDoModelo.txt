@@ -1150,7 +1150,7 @@ plataforma.pedidos_de_email.criado_em: Interno
 plataforma.pedidos_de_email.envio_iniciado_em: Interno
 plataforma.pedidos_de_email.falhou_em: Interno
 plataforma.pedidos_de_email.finalidade: Interno
-plataforma.pedidos_de_email.id: Interno
+plataforma.pedidos_de_email.id: Pessoal
 plataforma.pedidos_de_email.incerto_em: Interno
 plataforma.pedidos_de_email.reservado_ate: Interno
 plataforma.pedidos_de_email.situacao: Interno

@@ -29,6 +29,14 @@ public sealed class PedidoDeEmailTests
     }
 
     [Fact]
+    public async Task CriarAsync_FinalidadeForaDoCatalogo_Recusa()
+    {
+        EnviarEmail email = Mensagem() with { Finalidade = "texto.livre" };
+        Func<Task> acao = () => PedidoDeEmail.CriarAsync(email, _cifra, DateTimeOffset.UtcNow, default);
+        await acao.Should().ThrowAsync<ArgumentException>();
+    }
+
+    [Fact]
     public async Task CriarAsync_ConteudoPessoal_NaoGravaTextoClaro()
     {
         PedidoDeEmail pedido = await PedidoDeEmail.CriarAsync(Mensagem(), _cifra, DateTimeOffset.UtcNow, default);
@@ -56,5 +64,5 @@ public sealed class PedidoDeEmailTests
         await criar.Should().ThrowAsync<InvalidOperationException>();
     }
 
-    private static EnviarEmail Mensagem() => new(Guid.NewGuid(), "helena@example.org", "Aviso", "Helena Bianca Sueli Rezende", "<p>Olá</p>", "teste.aviso");
+    private static EnviarEmail Mensagem() => new(Guid.NewGuid(), "helena@example.org", "Aviso", "Helena Bianca Sueli Rezende", "<p>Olá</p>", "perfil.perfil_suspenso");
 }
