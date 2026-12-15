@@ -44,6 +44,14 @@ public sealed class EtapasDoDocumentoLidasTests
 
     private static EtapaNoDocumento Completa() => Lidas(EtapaCompleta).Should().ContainSingle().Subject;
 
+    [Fact]
+    public void De_ImpedimentoDeclaradoOuAusenteNaBanca_LeOValor()
+    {
+        EtapaNoDocumento etapa = Lidas("""[{"bancas":[{"impedeQuemAvaliouDeJulgarORecurso":true},{}]}]""").Single();
+
+        etapa.Bancas.Select(static banca => banca.ImpedeQuemAvaliouDeJulgarORecurso).Should().Equal(true, false);
+    }
+
     [Fact(DisplayName = "O documento sem a lista de etapas não tem etapa")]
     public void ListaAusente_NaoTemEtapa()
     {

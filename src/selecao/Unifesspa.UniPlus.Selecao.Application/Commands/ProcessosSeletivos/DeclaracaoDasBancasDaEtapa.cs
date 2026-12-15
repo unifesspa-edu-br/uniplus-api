@@ -81,6 +81,7 @@ internal sealed class DeclaracaoDasBancasDaEtapa(
         BancaDaEtapa nova = BancaDaEtapa.Criar(gravadas.FirstOrDefault(gravada => gravada.Id == declarada.Id)?.Chave ?? chaves.Formar(tipo.Codigo.Codigo()), tipo, conferidas.Regra, declarada.Id, conferidas.Consequencia);
         nova.DeclararDistribuicaoDosCadastros(declarada.LimiteDeCadastrosPorAvaliador, declarada.FormaDeAtribuicaoAosAvaliadores, citacao);
         nova.DeclararSessaoELiberacao(conferidas.Declaracoes.Sessao, conferidas.Declaracoes.Liberacao);
+        nova.DeclararImpedimentoDeQuemAvaliou(declarada.ImpedeQuemAvaliouDeJulgarORecurso);
 
         return nova;
     }

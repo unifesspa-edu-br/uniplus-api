@@ -83,6 +83,7 @@ internal static class ProjecaoDaFaseDoCronograma
         ItensDeConferencia = ProjecaoDosItensDeConferencia.De(identidade.ItensDeConferencia),
         FormaDaSessao = ProjecaoDasDeclaracoesDaBanca.Sessao(banca.Sessao),
         DeclaracaoDeParticipacao = ProjecaoDasDeclaracoesDaBanca.Declaracao(banca.Liberacao),
+        ImpedeQuemAvaliouDeJulgarORecurso = banca.ImpedeQuemAvaliouDeJulgarORecurso,
     };
 
     private static BancaRequeridaDto ProjetarTipoEDeliberacaoDaBanca(BancaRequerida banca) => new(

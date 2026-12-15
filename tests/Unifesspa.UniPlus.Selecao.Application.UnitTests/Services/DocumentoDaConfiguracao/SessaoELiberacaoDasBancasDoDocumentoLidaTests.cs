@@ -13,6 +13,22 @@ public sealed class SessaoELiberacaoDasBancasDoDocumentoLidaTests
     private static BancaNoDocumento DaFase(string banca) => DeclaracoesDoDocumentoLidas.De(JsonNode.Parse(
         $$$"""{"cronograma":{"fases":[{"chave":"fase","tipoFaseCodigo":"FASE","bancasRequeridas":[{{{banca}}}]}]}}""")!.AsObject()).Fases.Single().Bancas.Single();
 
+    [Theory]
+    [InlineData("true", true)]
+    [InlineData("false", false)]
+    public void De_ImpedimentoNaBancaDaFase_CopiaOValor(string valor, bool esperado)
+    {
+        BancaNoDocumento banca = DaFase($$$"""{"chave":"b","tipoBancaCodigo":"BANCA","impedeQuemAvaliouDeJulgarORecurso":{{{valor}}}}""");
+
+        banca.ImpedeQuemAvaliouDeJulgarORecurso.Should().Be(esperado);
+    }
+
+    [Fact]
+    public void De_ImpedimentoAusenteNaBancaDaFase_LeFalso()
+    {
+        DaFase("""{"chave":"b","tipoBancaCodigo":"BANCA"}""").ImpedeQuemAvaliouDeJulgarORecurso.Should().BeFalse();
+    }
+
     [Fact]
     public void De_SessaoPresencialELiberacaoUtc_CopiaOsValores()
     {

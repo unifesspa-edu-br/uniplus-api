@@ -24,6 +24,21 @@ public sealed class MontagemDasBancasDaFaseTests
     private static readonly TipoBancaView TipoDeHomologacao = new(Guid.CreateVersion7(), TipoDeBanca.HomologacaoDasInscricoes, "Banca de homologação das inscrições", null, null, PapelDaBanca.AvaliaOMerito, false, false, [TipoMotivoDeDecisao.HomologacaoDasInscricoes]);
     private static readonly CategoriaDocumentoView CategoriaRenda = new(Guid.CreateVersion7(), "RENDA", "Renda", null, 1);
 
+    [Fact]
+    public async Task Montar_ImpedimentoDeclaradoOuOmitido_GravaOValorInformado()
+    {
+        BancaRequeridaInput declarada = new(TipoDocumental.Id, [], null) { ImpedeQuemAvaliouDeJulgarORecurso = true };
+        BancaRequerida gravada = (await Montagem().MontarAsync(Fase(declarada), 0, [], CancellationToken.None)).Value!.Single().Banca;
+        BancaRequeridaInput mantida = new(TipoDocumental.Id, [], null, gravada.Id) { ImpedeQuemAvaliouDeJulgarORecurso = true };
+        BancaRequerida conservada = (await Montagem().MontarAsync(Fase(mantida), 0, [gravada], CancellationToken.None)).Value!.Single().Banca;
+        BancaRequeridaInput omitida = new(TipoDocumental.Id, [], null, gravada.Id);
+        BancaRequerida nova = (await Montagem().MontarAsync(Fase(omitida), 0, [gravada], CancellationToken.None)).Value!.Single().Banca;
+
+        gravada.ImpedeQuemAvaliouDeJulgarORecurso.Should().BeTrue();
+        conservada.ImpedeQuemAvaliouDeJulgarORecurso.Should().BeTrue();
+        nova.ImpedeQuemAvaliouDeJulgarORecurso.Should().BeFalse();
+    }
+
     [Fact(DisplayName = "A banca requerida congela o tipo, os candidatos atendidos e a regra declarada")]
     public async Task Montar_ComCandidatosAtendidosERegra_CongelaOTipoEOsCandidatosAtendidosEARegra()
     {
