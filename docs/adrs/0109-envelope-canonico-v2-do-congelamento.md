@@ -462,6 +462,8 @@ A lista guarda os identificadores das contas, na ordem declarada, e a ordem entr
 
 **Consequência.** Os dois editais publicados na `0.0.59` preservam bytes, SHA-256, ETag e exportação. Os envelopes de referência da `0.0.60` são gerados de novo, e a mudança da lista, inclusive só da ordem, muda o resumo da versão. Quem pode fazer essa mudança numa versão publicada é regido pela [ADR-0175](0175-o-processo-publicado-nao-tem-edicao-direta-nem-sessao-editorial.md), Emendas 7 e 8, que limitam a mudança a item sem emissão registrada nem publicação; este complemento não amplia essa autorização.
 
+O envelope guarda `permiteEnviarComOCadastroEmAnalise` do formulário como `true`, `false` ou `null`, sem reduzir os valores: `null` significa que a opção não foi declarada e vale «Sim»; `true` e `false` são declarações explícitas, e a exportação as preserva. O leitor da `0.0.60` exige a chave em cada formulário, e a `0.0.59` a recusa.
+
 ## Emenda 17 (2026-12-13) — ordem dos formulários na versão publicada
 
 **Contexto.** Hoje a gravação ordena os formulários por código. Na retificação, a [ADR-0175](0175-o-processo-publicado-nao-tem-edicao-direta-nem-sessao-editorial.md), Emenda 3, exige que as inclusões fiquem ao fim da lista e que as partes mantidas conservem sua ordem.

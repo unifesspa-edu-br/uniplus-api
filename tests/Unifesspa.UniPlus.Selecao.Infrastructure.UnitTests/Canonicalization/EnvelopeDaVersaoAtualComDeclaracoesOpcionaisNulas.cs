@@ -77,6 +77,7 @@ internal static class EnvelopeDaVersaoAtualComDeclaracoesOpcionaisNulas
         foreach (JsonObject formulario in formularios.OfType<JsonObject>())
         {
             formulario[VinculosDaPreAnalise.CampoDaEtapaProdutora] = null;
+            formulario[EnvioComCadastroEmAnaliseNoEnvelope.Chave] = null;
         }
     }
 

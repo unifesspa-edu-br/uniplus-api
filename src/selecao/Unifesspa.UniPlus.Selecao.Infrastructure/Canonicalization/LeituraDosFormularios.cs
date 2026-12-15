@@ -69,7 +69,7 @@ internal static class LeituraDosFormularios
     private static FormularioComTermosExigidos? LerFormulario(
         LeitorEnvelope leitor, JsonObject bloco, string path, CodigoDoFormulario? codigoAnterior, CronogramaDoProcesso cronograma)
     {
-        leitor.ExigirChaves(bloco, path, [.. ChavesDoFormulario, .. VinculosDaPreAnaliseNoEnvelope.DoFormulario(leitor.SchemaVersion)]);
+        leitor.ExigirChaves(bloco, path, [.. ChavesDoFormulario, .. VinculosDaPreAnaliseNoEnvelope.DoFormulario(leitor.SchemaVersion), .. EnvioComCadastroEmAnaliseNoEnvelope.Chaves(leitor.SchemaVersion)]);
         DeclaracaoFormulario declaracao = LerDeclaracaoDoFormulario(leitor, bloco, path);
         if (leitor.Falhou)
         {
@@ -104,6 +104,7 @@ internal static class LeituraDosFormularios
         return new DeclaracaoFormulario(codigo, faseId, obrigatorio, titulo, modeloDeOrigem, paginas, itensDeTermo, consequencia)
         {
             EtapaProdutoraChave = VinculosDaPreAnaliseNoEnvelope.LerDoFormulario(leitor, bloco, path),
+            PermiteEnviarComOCadastroEmAnalise = EnvioComCadastroEmAnaliseNoEnvelope.Ler(leitor, bloco, path),
         };
     }
 
@@ -112,6 +113,7 @@ internal static class LeituraDosFormularios
         IReadOnlyList<PaginaDoFormulario> Paginas, JsonArray Termos, ConsequenciaDoDescumprimento? Consequencia)
     {
         public string? EtapaProdutoraChave { get; init; }
+        public bool? PermiteEnviarComOCadastroEmAnalise { get; init; }
     }
 
     private static FormularioComTermosExigidos? CriarFormulario(
@@ -128,9 +130,15 @@ internal static class LeituraDosFormularios
             return leitor.Propagar<FormularioComTermosExigidos?>(formulario.Errors, path);
         }
         formulario.Value!.DeclararConsequenciaDaFaltaDeEnvio(declaracao.Consequencia);
-        formulario.Value!.DeclararEtapaProdutora(declaracao.EtapaProdutoraChave);
+        DeclararEnvio(formulario.Value!, declaracao);
         List<TermoExigidoFormulario> termos = LerTermos(leitor, declaracao.Termos, path, formulario.Value!);
         return leitor.Falhou ? null : new FormularioComTermosExigidos(formulario.Value!, termos);
+    }
+
+    private static void DeclararEnvio(FormularioProcesso formulario, DeclaracaoFormulario declaracao)
+    {
+        formulario.DeclararEtapaProdutora(declaracao.EtapaProdutoraChave);
+        formulario.DeclararEnvioComOCadastroEmAnalise(declaracao.PermiteEnviarComOCadastroEmAnalise);
     }
 
     private static bool EmOrdemCrescente(CodigoDoFormulario codigo, CodigoDoFormulario? anterior) =>
