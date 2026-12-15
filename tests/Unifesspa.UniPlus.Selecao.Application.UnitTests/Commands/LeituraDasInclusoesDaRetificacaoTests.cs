@@ -18,6 +18,18 @@ public sealed class LeituraDasInclusoesDaRetificacaoTests
     private static readonly InstanteDoComando Instante = new(new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero), new DateOnly(2026, 1, 1));
 
     [Fact]
+    public void NasInclusoes_MotivoNovoEmFaseExistente_ConsultaSomenteONovo()
+    {
+        ConfiguracaoDeclarada configuracao = Configuracao();
+        string chave = configuracao.Cronograma.CronogramaFases.Single().Chave.Valor;
+        MotivoNoDocumento anterior = new(0, chave, null, "TIPO", "ANTERIOR", null);
+        MotivoNoDocumento novo = new(1, chave, null, "TIPO", "NOVO", "Justificativa");
+        DeclaracoesDoDocumento documento = Documento() with { MotivosDeDecisao = [anterior, novo] };
+        CodigosCitadosNoDocumento.NasInclusoes(documento, configuracao, publicados: [anterior]).Motivos
+            .Should().Equal(("NOVO", "TIPO"));
+    }
+
+    [Fact]
     public async Task LerAsync_SemPartesNovas_NaoConsultaSeusCadastros()
     {
         CenarioDoRascunho cenario = new();
