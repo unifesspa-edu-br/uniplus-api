@@ -20,14 +20,10 @@ public sealed class InscricoesAindaSemLinhaDoEnemReader(UniPlusDbContext context
 
     private IQueryable<Guid> InscricoesSemPresenca(PedidoDeInscricoesAindaSemLinha pedido)
     {
-        IQueryable<Guid> presencas = from presenca in VigenciaDasNotasDoEnem.Presencas(context)
-                                     join lote in context.LotesDeNotasDoEnem on presenca.LoteId equals lote.Id
-                                     where lote.ProcessoSeletivoId == pedido.ProcessoSeletivoId
-                                         && lote.EtapaProcessoId == pedido.EtapaProcessoId
-                                         && lote.EdicaoCodigo == pedido.EdicaoCodigo
-                                     select presenca.InscricaoId;
+        IQueryable<PresencaNoLote> presencas = VigenciaDasNotasDoEnem.PresencasDoEscopo(
+            context, pedido.ProcessoSeletivoId, pedido.EtapaProcessoId, pedido.EdicaoCodigo);
         return InscritosDaEdicaoDoEnem.DaEdicao(context, pedido.ProcessoSeletivoId, pedido.EdicaoCodigo)
-            .Where(inscricao => !presencas.Contains(inscricao.Id)).Select(inscricao => inscricao.Id);
+            .Where(inscricao => !presencas.Any(presenca => presenca.InscricaoId == inscricao.Id)).Select(inscricao => inscricao.Id);
     }
 
     private static async Task<List<Guid>> BuscarPaginaAsync(IQueryable<Guid> inscricoes,

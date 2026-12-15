@@ -9,7 +9,7 @@ public enum SituacaoDaAvaliacao
     [CodigoDeContrato("APURADA", "Apurada", Descricao = "A nota foi calculada pelos pesos do grupo do curso.")]
     Apurada = 1,
 
-    /// <summary>Sem nota: a inscrição não aparece no arquivo do lote.</summary>
+    /// <summary>Valor apenas histórico, não é mais gravado: sem nota porque a inscrição não aparece no arquivo do lote.</summary>
     [CodigoDeContrato("INSCRITO_SEM_LINHA", "Inscrito sem linha", Descricao = "A inscrição não aparece no arquivo.")]
     InscritoSemLinha = 2,
 

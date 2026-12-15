@@ -5,7 +5,7 @@ using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
 /// <summary>O que, no arquivo ou nas inscrições, não virou nota ao importar um lote.</summary>
 public enum TipoDeOcorrenciaDoLote
 {
-    /// <summary>Inscrição da edição cujo CPF não aparece no arquivo.</summary>
+    /// <summary>Valor apenas histórico, não é mais gravado: inscrição da edição cujo CPF não aparece no arquivo.</summary>
     [CodigoDeContrato("INSCRITO_SEM_LINHA", "Inscrito sem linha", Descricao = "A inscrição não aparece no arquivo.")]
     InscritoSemLinha = 1,
 

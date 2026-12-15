@@ -293,7 +293,7 @@ public sealed class NotasDoEnemController : ControllerBase
         return resultado.IsSuccess ? Ok(resultado.Value) : resultado.ToActionResult(_mapper);
     }
 
-    /// <summary>Obtém um lote de notas com tudo o que não virou nota: inscritos sem linha, linhas sem inscrito e conflitos.</summary>
+    /// <summary>Obtém um lote de notas com tudo o que não virou nota: linhas sem inscrito, conflitos e ausentes.</summary>
     [HttpGet(BaseDaEdicao + "/lotes-de-notas/{loteId:guid}")]
     [EndpointName("ObterImportacaoDeNotasDoEnem")]
     [ExigePermissaoNoProcesso(PermissaoSelecao.NotasEnemImportar, ParametroDaRota = RotaDoProcesso.ParametroAninhado)]
@@ -327,9 +327,8 @@ public sealed class NotasDoEnemController : ControllerBase
         [FromCursor("inscricoes-ainda-sem-linha-do-enem", "processoSeletivoId", "etapaId", "edicao", RequireUserBinding = true)] PageRequest page,
         [FromQuery(Name = "include_total")]
         [Description(
-            "Inclui o total de registros no header X-Total-Count. O total é contado sobre a mesma "
-            + "consulta que produziu a página — filtros e busca inclusive —, nunca sobre a tabela "
-            + "inteira. Ausente ou false, nenhum header de total é emitido.")]
+            "Inclui em X-Total-Count o total exato das inscrições ainda sem linha da edição. "
+            + "Ausente ou false, nenhum total é emitido.")]
         bool includeTotal = false, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(page);
