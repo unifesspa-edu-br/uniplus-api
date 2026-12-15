@@ -6,7 +6,7 @@ using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
 public enum TipoDeOcorrenciaDoLote
 {
     /// <summary>Valor apenas histórico, não é mais gravado: inscrição da edição cujo CPF não aparece no arquivo.</summary>
-    [CodigoDeContrato("INSCRITO_SEM_LINHA", "Inscrito sem linha", Descricao = "A inscrição não aparece no arquivo.")]
+    [CodigoDeContrato("INSCRITO_SEM_LINHA", "Inscrito sem linha", Descricao = "Valor histórico: não é mais gravado nem devolvido.")]
     InscritoSemLinha = 1,
 
     /// <summary>Linha do arquivo cujo CPF não é de nenhuma inscrição da edição.</summary>

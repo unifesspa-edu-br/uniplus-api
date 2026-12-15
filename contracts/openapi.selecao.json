@@ -34455,7 +34455,7 @@
           "CONFLITO"
         ],
         "type": "string",
-        "description": "- \u0060INSCRITO_SEM_LINHA\u0060: Inscrito sem linha \u2014 A inscri\u00E7\u00E3o n\u00E3o aparece no arquivo.\n- \u0060LINHA_SEM_INSCRITO\u0060: Linha sem inscrito \u2014 A linha n\u00E3o corresponde a uma inscri\u00E7\u00E3o.\n- \u0060CONFLITO\u0060: Conflito \u2014 A inscri\u00E7\u00E3o tem linhas diferentes no arquivo."
+        "description": "- \u0060INSCRITO_SEM_LINHA\u0060: Inscrito sem linha \u2014 Valor hist\u00F3rico: n\u00E3o \u00E9 mais gravado nem devolvido.\n- \u0060LINHA_SEM_INSCRITO\u0060: Linha sem inscrito \u2014 A linha n\u00E3o corresponde a uma inscri\u00E7\u00E3o.\n- \u0060CONFLITO\u0060: Conflito \u2014 A inscri\u00E7\u00E3o tem linhas diferentes no arquivo."
       },
       "TipoDocumentoDaExigenciaDto": {
         "required": [
