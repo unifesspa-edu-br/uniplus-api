@@ -80,109 +80,63 @@ public sealed class LoteDeNotasDoEnem : IForensicEntity
     /// situação que o cruzamento deu a ela.
     /// </summary>
     public static LoteDeNotasDoEnem Registrar(
-        Guid processoSeletivoId,
-        Guid etapaProcessoId,
-        string edicaoCodigo,
-        string leiauteCodigo,
-        string leiauteVersao,
-        string leiauteHash,
-        string arquivoHash,
-        string importadoPor,
-        DateTimeOffset importadoEm,
-        int totalDeLinhas,
-        Guid versaoConfiguracaoId,
-        ResultadoDoCruzamento cruzamento,
-        IReadOnlyList<AvaliacaoApurada> avaliacoes,
-        string? importadoPorNome = null)
+        EscopoDaImportacaoDeNotas escopo, ArquivoDeRetornoImportado arquivo, AutoriaDaImportacao autoria,
+        int totalDeLinhas, Guid versaoConfiguracaoId, ResultadoDoCruzamento cruzamento, IReadOnlyList<AvaliacaoApurada> avaliacoes)
     {
-        ArgumentOutOfRangeException.ThrowIfEqual(processoSeletivoId, Guid.Empty);
-        ArgumentOutOfRangeException.ThrowIfEqual(etapaProcessoId, Guid.Empty);
+        ArgumentNullException.ThrowIfNull(escopo);
+        ArgumentNullException.ThrowIfNull(arquivo);
+        ArgumentNullException.ThrowIfNull(autoria);
         ArgumentOutOfRangeException.ThrowIfEqual(versaoConfiguracaoId, Guid.Empty);
-        ArgumentException.ThrowIfNullOrWhiteSpace(edicaoCodigo);
-        ArgumentException.ThrowIfNullOrWhiteSpace(leiauteCodigo);
-        ArgumentException.ThrowIfNullOrWhiteSpace(leiauteVersao);
-        ArgumentException.ThrowIfNullOrWhiteSpace(importadoPor);
         ArgumentNullException.ThrowIfNull(cruzamento);
         ArgumentNullException.ThrowIfNull(avaliacoes);
-
-        if (!HashCanonicalComputer.IsValidHashShape(leiauteHash))
-        {
-            throw new ArgumentException("O hash do leiaute deve ser um SHA-256 em hexadecimal minúsculo.", nameof(leiauteHash));
-        }
-
-        if (!HashCanonicalComputer.IsValidHashShape(arquivoHash))
-        {
-            throw new ArgumentException("O hash do arquivo deve ser um SHA-256 em hexadecimal minúsculo.", nameof(arquivoHash));
-        }
-
-        int linhasExplicadas = cruzamento.ComNota.Count
-            + cruzamento.LinhasSemInscrito.Count
-            + cruzamento.Conflitos.Sum(static c => c.NumerosDasLinhas.Count);
-        if (totalDeLinhas < linhasExplicadas)
-        {
-            throw new ArgumentException("O total de linhas é menor que o das linhas que o cruzamento explica.", nameof(totalDeLinhas));
-        }
-
-        GuardarAvaliacoes(cruzamento, avaliacoes);
-
-        LoteDeNotasDoEnem lote = new()
-        {
-            ProcessoSeletivoId = processoSeletivoId,
-            EtapaProcessoId = etapaProcessoId,
-            EdicaoCodigo = edicaoCodigo,
-            LeiauteCodigo = leiauteCodigo,
-            LeiauteVersao = leiauteVersao,
-            LeiauteHash = leiauteHash,
-            ArquivoHash = arquivoHash,
-            ImportadoPor = importadoPor,
-            ImportadoPorNome = string.IsNullOrWhiteSpace(importadoPorNome) ? null : importadoPorNome.Trim(),
-            ImportadoEm = importadoEm,
-            VersaoConfiguracaoId = versaoConfiguracaoId,
-            TotalDeLinhas = totalDeLinhas,
-            TotalDeInscritosComNota = cruzamento.ComNota.Count,
-            TotalDeLancamentos = cruzamento.ComNota.Sum(static i => i.Areas.Count),
-            TotalDeInscritosSemLinha = 0,
-            TotalDeLinhasSemInscrito = cruzamento.LinhasSemInscrito.Count,
-            TotalDeInscritosEmConflito = cruzamento.Conflitos.Count,
-        };
-
-        foreach (InscritoComNota inscrito in cruzamento.ComNota)
-        {
-            lote._inscritos.Add(InscritoDoLoteDeNotas.Registrar(lote.Id, inscrito.InscricaoId, inscrito.NumeroDeInscricaoNoEnem));
-            foreach (ResultadoDaAreaNoRetorno area in inscrito.Areas)
-            {
-                lote._lancamentos.Add(LancamentoDeNota.Registrar(
-                    lote.Id, inscrito.InscricaoId, etapaProcessoId, area.Area, area.Nota, area.Situacao));
-            }
-        }
-
-        lote._avaliacoes.AddRange(avaliacoes.Select(a => AvaliacaoDaEtapa.Registrar(lote.Id, etapaProcessoId, a)));
-
-        lote._ocorrencias.AddRange(cruzamento.LinhasSemInscrito.Select(linha => OcorrenciaDoLoteDeNotas.LinhaSemInscrito(lote.Id, linha.NumeroDaLinha, linha.CpfMascarado, linha.Nome, linha.Sexo)));
-        lote._ocorrencias.AddRange(cruzamento.Conflitos.Select(c => OcorrenciaDoLoteDeNotas.Conflito(lote.Id, c.InscricaoId, c.NumerosDasLinhas)));
-
+        cruzamento.ConferirLinhas(totalDeLinhas);
+        cruzamento.ConferirAvaliacoes(avaliacoes);
+        LoteDeNotasDoEnem lote = new(escopo, arquivo, autoria, totalDeLinhas, versaoConfiguracaoId, cruzamento);
+        lote.RegistrarInscritosELancamentos(cruzamento.ComNota);
+        lote.RegistrarAvaliacoesEOcorrencias(cruzamento, avaliacoes);
         return lote;
     }
 
-    private static void GuardarAvaliacoes(ResultadoDoCruzamento cruzamento, IReadOnlyList<AvaliacaoApurada> avaliacoes)
+    private LoteDeNotasDoEnem(EscopoDaImportacaoDeNotas escopo, ArquivoDeRetornoImportado arquivo,
+        AutoriaDaImportacao autoria, int totalDeLinhas, Guid versaoConfiguracaoId, ResultadoDoCruzamento cruzamento)
+        : this(escopo, arquivo, autoria)
     {
-        Dictionary<Guid, SituacaoDaAvaliacao> esperada = [];
-        foreach (InscritoComNota inscrito in cruzamento.ComNota)
-        {
-            esperada[inscrito.InscricaoId] = SituacaoDaAvaliacao.Apurada;
-        }
+        VersaoConfiguracaoId = versaoConfiguracaoId;
+        TotalDeLinhas = totalDeLinhas;
+        TotalDeInscritosComNota = cruzamento.ComNota.Count;
+        TotalDeLancamentos = cruzamento.ComNota.Sum(static i => i.Areas.Count);
+        TotalDeLinhasSemInscrito = cruzamento.LinhasSemInscrito.Count;
+        TotalDeInscritosEmConflito = cruzamento.Conflitos.Count;
+    }
 
-        foreach (ConflitoDeLinhas conflito in cruzamento.Conflitos)
-        {
-            esperada[conflito.InscricaoId] = SituacaoDaAvaliacao.EmConflito;
-        }
+    private LoteDeNotasDoEnem(EscopoDaImportacaoDeNotas escopo, ArquivoDeRetornoImportado arquivo, AutoriaDaImportacao autoria)
+    {
+        ProcessoSeletivoId = escopo.ProcessoSeletivoId;
+        EtapaProcessoId = escopo.EtapaProcessoId;
+        EdicaoCodigo = escopo.EdicaoCodigo;
+        LeiauteCodigo = arquivo.LeiauteCodigo;
+        LeiauteVersao = arquivo.LeiauteVersao;
+        LeiauteHash = arquivo.LeiauteHash;
+        ArquivoHash = arquivo.ArquivoHash;
+        ImportadoPor = autoria.ImportadoPor;
+        ImportadoPorNome = string.IsNullOrWhiteSpace(autoria.ImportadoPorNome) ? null : autoria.ImportadoPorNome.Trim();
+        ImportadoEm = autoria.ImportadoEm;
+    }
 
-        foreach (AvaliacaoApurada avaliacao in avaliacoes)
+    private void RegistrarInscritosELancamentos(IReadOnlyList<InscritoComNota> inscritos)
+    {
+        foreach (InscritoComNota inscrito in inscritos)
         {
-            if (!esperada.TryGetValue(avaliacao.InscricaoId, out SituacaoDaAvaliacao situacao) || situacao != avaliacao.Situacao)
-            {
-                throw new ArgumentException("Toda avaliação deve ser de uma inscrição do cruzamento, com a situação que ele deu a ela.", nameof(avaliacoes));
-            }
+            _inscritos.Add(InscritoDoLoteDeNotas.Registrar(Id, inscrito.InscricaoId, inscrito.NumeroDeInscricaoNoEnem));
+            _lancamentos.AddRange(inscrito.Areas.Select(area => LancamentoDeNota.Registrar(
+                Id, inscrito.InscricaoId, EtapaProcessoId, area.Area, area.Nota, area.Situacao)));
         }
+    }
+
+    private void RegistrarAvaliacoesEOcorrencias(ResultadoDoCruzamento cruzamento, IReadOnlyList<AvaliacaoApurada> avaliacoes)
+    {
+        _avaliacoes.AddRange(avaliacoes.Select(a => AvaliacaoDaEtapa.Registrar(Id, EtapaProcessoId, a)));
+        _ocorrencias.AddRange(cruzamento.LinhasSemInscrito.Select(linha => OcorrenciaDoLoteDeNotas.LinhaSemInscrito(Id, linha.NumeroDaLinha, linha.CpfMascarado, linha.Nome, linha.Sexo)));
+        _ocorrencias.AddRange(cruzamento.Conflitos.Select(c => OcorrenciaDoLoteDeNotas.Conflito(Id, c.InscricaoId, c.NumerosDasLinhas)));
     }
 }
