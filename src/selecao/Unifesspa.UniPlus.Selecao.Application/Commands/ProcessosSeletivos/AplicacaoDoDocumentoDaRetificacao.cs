@@ -22,9 +22,9 @@ public sealed class AplicacaoDoDocumentoDaRetificacao(LeituraDasExigenciasDaReti
         ConfiguracaoDeclarada configuracao = processo.Declaracao();
         PeriodosRetificados periodos = documento.Periodos.SomenteDasPartesDe(configuracao);
         PlanoDaRetificacao plano = PlanoDaRetificacao.DosPeriodos(periodos) with { MotivosQueSaem = motivosQueSaem };
-        if (!documento.Alteracoes.IncluemPartes && !documento.Alteracoes.IncluemMotivos)
-            return await AplicarSemInclusoesAsync(documento, versaoBase, processo, configuracao, plano, instante, cancellationToken).ConfigureAwait(false);
         IReadOnlyList<MotivoNoDocumento> publicados = DeclaracoesDoDocumentoLidas.De(leitura.Comparacao.Projetar(versaoBase)).MotivosDeDecisao;
+        if (!documento.Alteracoes.IncluemPartes && PartesNovasDaRetificacao.MotivosDe(documento.Declaracoes, publicados).Count == 0)
+            return await AplicarSemInclusoesAsync(documento, versaoBase, processo, configuracao, plano, instante, cancellationToken).ConfigureAwait(false);
         Result<InclusoesDaRetificacaoLidas> lidas = await leituraDasInclusoes.LerAsync(documento.Declaracoes, configuracao, instante, cancellationToken, VersaoConfiguracao.NumeroDaSucessora(versaoBase.NumeroVersao), documento.Alteracoes.MudamAsExigencias, publicados).ConfigureAwait(false);
         if (lidas.IsFailure) return Result<DocumentoAplicado>.Failure(lidas.Error!);
         return await AplicarComInclusoesAsync(documento, versaoBase, processo, plano, lidas.Value!, instante, cancellationToken).ConfigureAwait(false);
