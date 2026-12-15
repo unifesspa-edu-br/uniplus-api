@@ -58,6 +58,7 @@ internal sealed class MontagemDasBancasDaFase(CadastrosDasFases cadastros, Chave
         BancaRequerida banca = BancaRequerida.Criar(ChaveDa(declarada, tipo, gravadas), tipo, atendidos, conferidas.Regra, declarada.Id, conferidas.Consequencia);
         banca.DeclararDistribuicaoDosCadastros(declarada.LimiteDeCadastrosPorAvaliador, declarada.FormaDeAtribuicaoAosAvaliadores, citacao);
         banca.DeclararSessaoELiberacao(conferidas.Declaracoes.Sessao, conferidas.Declaracoes.Liberacao);
+        banca.DeclararImpedimentoDeQuemAvaliou(declarada.ImpedeQuemAvaliouDeJulgarORecurso);
 
         return banca;
     }

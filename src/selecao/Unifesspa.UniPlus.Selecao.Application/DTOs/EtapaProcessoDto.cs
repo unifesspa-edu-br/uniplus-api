@@ -135,7 +135,11 @@ public sealed record BancaDaEtapaDto(
     int? LimiteDeCadastrosPorAvaliador = null, CodigoComRotulo<FormaDeAtribuicaoAosAvaliadores>? FormaDeAtribuicaoAosAvaliadores = null,
     IReadOnlyList<string>? ModalidadesDaConvocacao = null,
     IReadOnlyList<ItemDeConferenciaDto>? ItensDeConferencia = null,
-    SessaoDaBancaDto? FormaDaSessao = null, DeclaracaoDeParticipacaoDto? DeclaracaoDeParticipacao = null);
+    SessaoDaBancaDto? FormaDaSessao = null, DeclaracaoDeParticipacaoDto? DeclaracaoDeParticipacao = null)
+{
+    /// <summary>Indica se quem avaliou fica impedido de julgar o recurso.</summary>
+    public bool ImpedeQuemAvaliouDeJulgarORecurso { get; init; }
+}
 
 /// <summary>Projeção de leitura de <c>RecursoDaEtapa</c>.</summary>
 public sealed record RecursoDaEtapaDto(

@@ -33,6 +33,21 @@ public sealed class DeclaracaoDasBancasDaEtapaTests
         "bancas[2].regraDeDeliberacao.encerramento",
     ];
 
+    [Fact]
+    public async Task Declarar_ImpedimentoDeclaradoOuOmitido_GravaOValorInformado()
+    {
+        EtapaProcesso etapa = NovaEtapa();
+        BancaDaEtapaInput declarada = new(TipoDeEntrevista.Id) { ImpedeQuemAvaliouDeJulgarORecurso = true };
+        await Declaracao().DeclararAsync(etapa, Entrada(declarada), CancellationToken.None);
+        BancaDaEtapa gravada = etapa.Bancas.Single();
+        gravada.ImpedeQuemAvaliouDeJulgarORecurso.Should().BeTrue();
+        await Declaracao().DeclararAsync(etapa, Entrada(new BancaDaEtapaInput(TipoDeEntrevista.Id, Id: gravada.Id) { ImpedeQuemAvaliouDeJulgarORecurso = true }), CancellationToken.None);
+        etapa.Bancas.Single().ImpedeQuemAvaliouDeJulgarORecurso.Should().BeTrue();
+        await Declaracao().DeclararAsync(etapa, Entrada(new BancaDaEtapaInput(TipoDeEntrevista.Id, Id: gravada.Id)), CancellationToken.None);
+
+        etapa.Bancas.Single().ImpedeQuemAvaliouDeJulgarORecurso.Should().BeFalse();
+    }
+
     [Fact(DisplayName = "A banca da etapa copia do cadastro o tipo, o nome, o papel, as marcas e os tipos de decisão julgados, com a regra declarada")]
     public async Task Declarar_ComRegra_CongelaOTipoEARegra()
     {

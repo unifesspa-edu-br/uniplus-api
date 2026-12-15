@@ -60,6 +60,22 @@ public sealed class ProjecaoDasIdentidadesDasBancasTests
         resultado.ModalidadesDaConvocacao.Should().NotBeNull().And.BeEmpty();
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void ProjetarBancas_ImpedimentoDeclarado_DevolveOValor(bool impedimento)
+    {
+        BancaDaEtapa bancaDaEtapa = BancaDaEtapa.Criar(ChaveLocal.Criar("etapa_banca").Value, TiposDeBancaCopiadosDeTeste.De(TipoDeBanca.Entrevista));
+        BancaRequerida bancaDaFase = BancaRequerida.Criar(ChaveLocal.Criar("fase_banca").Value, TiposDeBancaCopiadosDeTeste.DeRecursos(Guid.NewGuid()), []);
+        bancaDaEtapa.DeclararImpedimentoDeQuemAvaliou(impedimento);
+        bancaDaFase.DeclararImpedimentoDeQuemAvaliou(impedimento);
+        EtapaProcesso etapa = CriarEtapa();
+        etapa.DefinirBancas([bancaDaEtapa]);
+
+        ProjecaoDaEtapaDoProcesso.ProjetarEtapa(etapa, new([IdentidadesDasBancasDeTeste.Da(bancaDaEtapa)])).Bancas.Single().ImpedeQuemAvaliouDeJulgarORecurso.Should().Be(impedimento);
+        ProjecaoDaFaseDoCronograma.ProjetarFase(CriarFase(bancaDaFase), QuantidadesDeTeste.Nenhuma, new([IdentidadesDasBancasDeTeste.Da(bancaDaFase)])).BancasRequeridas.Single().ImpedeQuemAvaliouDeJulgarORecurso.Should().Be(impedimento);
+    }
+
     private static ItemDeConferencia Item() => ItemDeConferencia.Criar(ChaveLocal.Criar("identidade").Value, "Texto da identidade", 1);
 
     private static ModalidadeDaConvocacaoCopiada Modalidade() => ModalidadeDaConvocacaoCopiada.Criar("AC", Guid.NewGuid());
