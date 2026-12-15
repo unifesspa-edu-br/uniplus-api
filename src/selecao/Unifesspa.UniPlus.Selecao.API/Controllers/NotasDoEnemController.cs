@@ -1,5 +1,6 @@
 namespace Unifesspa.UniPlus.Selecao.API.Controllers;
 
+using System.ComponentModel;
 using System.Diagnostics.CodeAnalysis;
 
 using Application.Commands.NotasDoEnem;
@@ -19,6 +20,7 @@ using Unifesspa.UniPlus.Infrastructure.Core.Authorization;
 using Unifesspa.UniPlus.Infrastructure.Core.Errors;
 using Unifesspa.UniPlus.Infrastructure.Core.Formatting;
 using Unifesspa.UniPlus.Infrastructure.Core.OpenApi;
+using Unifesspa.UniPlus.Infrastructure.Core.Pagination;
 using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.API.Authorization;
@@ -308,6 +310,40 @@ public sealed class NotasDoEnemController : ControllerBase
             .ConfigureAwait(false);
 
         return resultado.IsSuccess ? Ok(resultado.Value) : resultado.ToActionResult(_mapper);
+    }
+
+    /// <summary>Lista as inscrições que ainda não apareceram em nenhum arquivo da edição.</summary>
+    [HttpGet(BaseDaEdicao + "/inscricoes-ainda-sem-linha")]
+    [EndpointName("ListarInscricoesAindaSemLinhaDoEnem")]
+    [ExigePermissaoNoProcesso(PermissaoSelecao.NotasEnemImportar, ParametroDaRota = RotaDoProcesso.ParametroAninhado)]
+    [VendorMediaType(Resource = "inscricao-ainda-sem-linha-do-enem", Versions = [1])]
+    [ProducesResponseType(typeof(IEnumerable<InscricaoAindaSemLinhaDoEnemDto>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status406NotAcceptable)]
+    public async Task<IActionResult> ListarInscricoesAindaSemLinha(
+        Guid processoSeletivoId, Guid etapaId, string edicao,
+        [FromCursor("inscricoes-ainda-sem-linha-do-enem", "processoSeletivoId", "etapaId", "edicao", RequireUserBinding = true)] PageRequest page,
+        [FromQuery(Name = "include_total")]
+        [Description(
+            "Inclui o total de registros no header X-Total-Count. O total é contado sobre a mesma "
+            + "consulta que produziu a página — filtros e busca inclusive —, nunca sobre a tabela "
+            + "inteira. Ausente ou false, nenhum header de total é emitido.")]
+        bool includeTotal = false, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(page);
+        Response.Headers.CacheControl = "no-store";
+        Result<ListarInscricoesAindaSemLinhaResult> resultado = await _queryBus.Send(
+            new ListarInscricoesAindaSemLinhaQuery(processoSeletivoId, etapaId, edicao,
+                page.AfterId, page.Limit, page.Direction, includeTotal), cancellationToken).ConfigureAwait(false);
+        if (resultado.IsFailure)
+        {
+            return resultado.ToActionResult(_mapper);
+        }
+        ListarInscricoesAindaSemLinhaResult pagina = resultado.Value!;
+        return await this.OkPaginatedAsync(pagina.Items, pagina.Anterior, pagina.Proximo, page,
+            total: pagina.Total, cancellationToken: cancellationToken).ConfigureAwait(false);
     }
 
     private IActionResult Recusa(Result recusa) => recusa.ToActionResult(_mapper);

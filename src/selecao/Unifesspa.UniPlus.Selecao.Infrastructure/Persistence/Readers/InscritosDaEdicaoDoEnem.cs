@@ -31,7 +31,7 @@ public sealed class InscritosDaEdicaoDoEnem : IInscritosDaEdicaoDoEnem
     public async Task<IReadOnlyList<InscritoDaEdicao>> ListarAsync(
         Guid processoSeletivoId, string edicaoCodigo, CancellationToken cancellationToken = default)
     {
-        var inscritos = await DaEdicao(processoSeletivoId, edicaoCodigo)
+        var inscritos = await DaEdicao(_context, processoSeletivoId, edicaoCodigo)
             .Select(i => new { i.Id, i.CpfIndice, i.OfertaCursoId, i.OfertaCursoSegundaOpcaoId })
             .ToListAsync(cancellationToken)
             .ConfigureAwait(false);
@@ -47,7 +47,7 @@ public sealed class InscritosDaEdicaoDoEnem : IInscritosDaEdicaoDoEnem
     {
         Dictionary<Guid, string> cpfs = await CpfDaInscricao
             .LerAsync(
-                _context.RespostasDaInscricao.Where(r => DaEdicao(processoSeletivoId, edicaoCodigo).Any(i => i.Id == r.InscricaoId)),
+                _context.RespostasDaInscricao.Where(r => DaEdicao(_context, processoSeletivoId, edicaoCodigo).Any(i => i.Id == r.InscricaoId)),
                 _encryption,
                 cancellationToken)
             .ConfigureAwait(false);
@@ -55,11 +55,11 @@ public sealed class InscritosDaEdicaoDoEnem : IInscritosDaEdicaoDoEnem
         return [.. cpfs.Values];
     }
 
-    private IQueryable<InscricaoRecord> DaEdicao(Guid processoSeletivoId, string edicaoCodigo) =>
-        _context.Inscricoes
+    internal static IQueryable<InscricaoRecord> DaEdicao(UniPlusDbContext context, Guid processoSeletivoId, string edicaoCodigo) =>
+        context.Inscricoes
             .AsNoTracking()
             .Where(i => i.ProcessoSeletivoId == processoSeletivoId
                 && i.Situacao == SituacaoInscricao.Enviada
-                && VigenciaDasNotasDoEnem.EdicoesEscolhidas(_context).Any(r => r.InscricaoId == i.Id
+                && VigenciaDasNotasDoEnem.EdicoesEscolhidas(context).Any(r => r.InscricaoId == i.Id
                     && r.ValorCodigo == edicaoCodigo));
 }
