@@ -14,9 +14,11 @@ using Unifesspa.UniPlus.Selecao.Application.UnitTests.TestSupport;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Errors;
+using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 using Unifesspa.UniPlus.Selecao.Domain.MotivosDeDecisao;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Retificacao;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
+using Unifesspa.UniPlus.Testes.Compartilhado;
 
 using static Unifesspa.UniPlus.Selecao.Application.UnitTests.Commands.PublicacaoDeTeste;
 
@@ -25,6 +27,7 @@ public sealed class MotivosDasFasesNovasNaRetificacaoTests
     private const string Base = """{"cronograma":{"fases":[{"chave":"fase","inicio":"2026-01-01T00:00:00Z","fim":"2026-01-31T00:00:00Z"}]},"etapas":[{"chave":"etapa"}]}""";
     private const string Fases = """{"cronograma":{"fases":[{"chave":"nova","tipoFaseCodigo":"NOVA","unidadeResponsavelCodigo":"CEPS","inicio":"2027-01-01T00:00:00Z","fim":"2027-01-10T00:00:00Z","tiposDeDecisao":["HOMOLOGACAO_DAS_INSCRICOES"],"publicacoesPrevistas":[{"atoCodigo":"RESULTADO_HOMOLOGACAO","papel":"DEFINITIVO"}],"bancasRequeridas":[{"chave":"banca","tipoBancaCodigo":"BANCA_HOMOLOGACAO_INSCRICOES","regraDeDeliberacao":{"modo":"COLEGIADA_COM_VOTACAO","integrantes":3,"suplentes":1,"quorum":2,"criterio":"MAIORIA_ABSOLUTA","desempate":"VOTO_DA_PRESIDENCIA","encerramento":"PRESIDENCIA_NO_QUORUM"}}],"regraDeHomologacao":{"resultadoAtoCodigo":"RESULTADO_HOMOLOGACAO","alternativas":[{"condicoes":[{"tipo":"RESULTADO_NO_RETORNO_DO_INEP","edicaoDoExame":2025,"motivoDesfavoravelCodigo":"SEM_NOTA"}]}]}},{"chave":"fase","inicio":"2026-01-01T00:00:00Z","fim":"2026-01-31T00:00:00Z"}]},"etapas":[{"chave":"etapa"}]}""";
     private const string Motivo = """{"faseChave":"nova","tipoDeDecisaoCodigo":"HOMOLOGACAO_DAS_INSCRICOES","codigo":"SEM_NOTA"}""";
+    private const string MotivoFavoravel = """{"faseChave":"nova","tipoDeDecisaoCodigo":"HOMOLOGACAO_DAS_INSCRICOES","codigo":"HOMOLOGACAO_DEFERIDA","justificativaDaInclusao":"Inclusão necessária"}""";
 
     [Fact]
     public async Task Retificar_FaseNovaSemMotivo_RecusaCoberturaSemGravar()
@@ -61,11 +64,13 @@ public sealed class MotivosDasFasesNovasNaRetificacaoTests
     public async Task Retificar_FaseNovaComMotivo_GravaNaVersaoNova()
     {
         CenarioDeRetificacaoPublicada cenario = Cenario();
-        (Result resposta, _) = await Retificar(cenario, Motivo[..^1] + ",\"justificativaDaInclusao\":\"Inclusão necessária\"}");
+        IReadOnlyList<MotivoEscolhidoComOrigem> escolhasPublicadas = MotivosDeDecisaoDoProcessoDeTeste.Escolha(cenario.Processo);
+        cenario.Servicos.MotivosEscolhidos.ListarEscolhaAtualComOrigemAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(escolhasPublicadas);
+        (Result resposta, _) = await Retificar(cenario, Motivo[..^1] + ",\"justificativaDaInclusao\":\"Inclusão necessária\"}," + MotivoFavoravel);
         resposta.IsSuccess.Should().BeTrue(string.Join(", ", resposta.Errors.Select(e => $"{e.Field}: {e.Error.Code}: {e.Error.Message}")));
         Guid faseId = cenario.Processo.CronogramaFases.Single(f => f.Chave.Valor == "nova").TipoFaseOrigemId;
         await cenario.Servicos.MotivosEscolhidos.Received(1).AdicionarAsync(
-            Arg.Is<MotivoDeDecisaoDoProcesso>(m => m.ProcessoSeletivoId == cenario.Processo.Id && m.Lugar.Equals(LugarDaDecisao.DaFase(faseId)) && m.Vigencia.VersaoDoEditalDeEntrada == 2), Arg.Any<CancellationToken>());
+            Arg.Is<MotivoDeDecisaoDoProcesso>(m => m.Codigo.Valor == "SEM_NOTA" && m.ProcessoSeletivoId == cenario.Processo.Id && m.Lugar.Equals(LugarDaDecisao.DaFase(faseId)) && m.Vigencia.VersaoDoEditalDeEntrada == 2), Arg.Any<CancellationToken>());
     }
 
     [Fact]
@@ -105,6 +110,9 @@ public sealed class MotivosDasFasesNovasNaRetificacaoTests
     private static CenarioDeRetificacaoPublicada Cenario(bool desativado = false)
     {
         CenarioDeRetificacaoPublicada cenario = CenarioDeRetificacaoPublicada.Publicado();
+        IReadOnlyList<MotivoEscolhidoComOrigem> escolhasPublicadas = [];
+        cenario.Servicos.MotivosEscolhidos.ListarEscolhaAtualComOrigemAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(escolhasPublicadas);
+        cenario.Servicos.MotivosEscolhidos.ListarEscolhaAtualAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns([.. escolhasPublicadas.Select(static escolha => escolha.Escolhido)]);
         cenario.ComCronogramaPublicadoIgualAoDoProcesso();
         cenario.Servicos.TiposDeAto.ComQualquerTipoDeclarado();
         cenario.ComUnidadesVivas(cenario.Processo.CronogramaFases.Single().UnidadeResponsavel!,
@@ -121,7 +129,8 @@ public sealed class MotivosDasFasesNovasNaRetificacaoTests
             [new TipoBancaView(Guid.CreateVersion7(), TipoDeBanca.HomologacaoDasInscricoes, "Banca", null, null, PapelDaBanca.AvaliaOMerito, false, false, [TipoMotivoDeDecisao.HomologacaoDasInscricoes])]);
         MotivoDeDecisao motivo = MotivoDeDecisao.Criar(new CamposDoMotivo("HOMOLOGACAO_DAS_INSCRICOES", "SEM_NOTA", "Sem resultado", null, SentidoDoMotivo.Desfavoravel)).Value!;
         if (desativado) motivo.Desativar();
-        cenario.Servicos.CadastrosDaRetificacao.Motivos.ListarPorCodigosAsync(default!, default).ReturnsForAnyArgs([motivo]);
+        MotivoDeDecisao favoravel = MotivosDaHomologacaoDeTeste.NovaOrigemFavoravel();
+        cenario.Servicos.CadastrosDaRetificacao.Motivos.ListarPorCodigosAsync(default!, default).ReturnsForAnyArgs([motivo, favoravel]);
     }
 
     private static async Task NadaGravado(CenarioDeRetificacaoPublicada cenario)

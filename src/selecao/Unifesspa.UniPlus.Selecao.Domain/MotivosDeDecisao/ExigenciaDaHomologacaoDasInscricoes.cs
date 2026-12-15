@@ -10,7 +10,7 @@ using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.HomologacaoDasInscrico
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 /// <summary>
-/// Confere o tipo de decisão e o motivo desfavorável de cada condição da homologação. A regra que a leitura recusou inteira
+/// Confere o tipo de decisão, o motivo favorável e o motivo desfavorável de cada condição da homologação. A regra que a leitura recusou inteira
 /// fica sem julgar, e o painel continua pendente enquanto houver parte recusada (<see cref="LeituraIncompleta"/>).
 /// </summary>
 public sealed class ExigenciaDaHomologacaoDasInscricoes : IExigenciaDeMotivos
@@ -36,7 +36,23 @@ public sealed class ExigenciaDaHomologacaoDasInscricoes : IExigenciaDeMotivos
 
         return FasesComRegra(configuracao, lugares)
             .Where(static fase => fase.DeclaraOTipo)
-            .SelectMany(fase => FaltasDasCondicoes(fase.Fase, fase.Posicao, fase.Regra, escolhidos));
+            .SelectMany(fase => FaltasDaFase(fase.Fase, fase.Posicao, fase.Regra, escolhidos));
+    }
+
+    private static IEnumerable<FieldError> FaltasDaFase(FaseDeclarada fase, int posicao, RegraDeHomologacaoDasInscricoes regra, IReadOnlyCollection<MotivoDeDecisaoDoProcesso> escolhidos)
+    {
+        LugarDaDecisao lugar = LugarDaDecisao.DaFase(fase.OrigemId);
+        if (!escolhidos.Any(m => m.Lugar == lugar && m.Tipo == Tipo && m.Sentido == SentidoDoMotivo.Favoravel))
+        {
+            yield return CronogramaDoProcesso.NaFase(posicao, CampoDaRegra, new DomainError(
+                MotivoDeDecisaoErrorCodes.CoberturaInsuficiente,
+                $"O deferimento da homologação das inscrições na fase {fase.Citacao} exige ao menos um motivo favorável declarado na própria fase."));
+        }
+
+        foreach (FieldError falta in FaltasDasCondicoes(fase, posicao, regra, escolhidos))
+        {
+            yield return falta;
+        }
     }
 
     internal static bool LeituraIncompleta(ConfiguracaoDeclarada configuracao)

@@ -362,6 +362,14 @@
   "manifestacaoDeInteresse": "UMA_VEZ",
   "motivosDeDecisao": [
     {
+      "faseChave": "fase_resultado_final",
+      "tipoDeDecisaoCodigo": "HOMOLOGACAO_DAS_INSCRICOES",
+      "codigo": "HOMOLOGACAO_DEFERIDA",
+      "descricao": "Homologação deferida",
+      "sentido": "FAVORAVEL",
+      "versaoDoEditalDeEntrada": 1
+    },
+    {
       "faseChave": "fase_inscricao",
       "tipoDeDecisaoCodigo": "HOMOLOGACAO_DAS_INSCRICOES",
       "codigo": "INSCRICAO_INCOMPLETA",

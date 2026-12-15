@@ -120,7 +120,7 @@ public sealed class RetificacaoComMotivoNaFasePublicadaTests(CascadingFixture fi
         await using AsyncServiceScope escopo = fixture.Factory.Services.CreateAsyncScope();
         UniPlusDbContext db = escopo.ServiceProvider.GetRequiredService<UniPlusDbContext>();
         List<MotivoDeDecisaoDoProcesso> motivos = await db.MotivosDeDecisaoDoProcesso.AsNoTracking().Where(m => m.ProcessoSeletivoId == processo).ToListAsync();
-        motivos.Should().HaveCount(2);
+        motivos.Where(m => m.Vigencia.VersaoDoEditalDeEntrada == 2).Should().ContainSingle();
         MotivoDeDecisaoDoProcesso novo = motivos.Single(m => m.Codigo.Valor == Codigo);
         novo.Vigencia.VersaoDoEditalDeEntrada.Should().Be(2);
         novo.Descricao.Should().Be("Resultado confirmado");

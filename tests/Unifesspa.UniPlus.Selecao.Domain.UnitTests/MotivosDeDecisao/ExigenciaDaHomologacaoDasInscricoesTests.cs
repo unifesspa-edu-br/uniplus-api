@@ -25,10 +25,37 @@ public sealed class ExigenciaDaHomologacaoDasInscricoesTests
     private const string Campo = "fases[0].regraDeHomologacao.alternativas[0].condicoes[0].motivoDesfavoravelCodigo";
 
     [Fact]
+    public void Faltas_SomenteMotivoDesfavoravel_RecusaPorFaltaDeFavoravel()
+    {
+        ConfiguracaoDeclarada configuracao = Configuracao(Codigo);
+        MotivoDeDecisaoDoProcesso desfavoravel = Escolha(configuracao, TipoMotivoDeDecisao.HomologacaoDasInscricoes, SentidoDoMotivo.Desfavoravel);
+
+        FieldError falta = Faltas(configuracao, desfavoravel).Should().ContainSingle().Which;
+        falta.Error.Code.Should().Be(MotivoDeDecisaoErrorCodes.CoberturaInsuficiente);
+        falta.Field.Should().Be("fases[0].regraDeHomologacao");
+        falta.Error.Message.Should().Contain("favorável");
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void Faltas_FavoravelDeOutroTipoOuFase_Recusa(bool outroTipo)
+    {
+        ConfiguracaoDeclarada configuracao = Configuracao(Codigo);
+        MotivoDeDecisaoDoProcesso desfavoravel = Escolha(configuracao, TipoMotivoDeDecisao.HomologacaoDasInscricoes, SentidoDoMotivo.Desfavoravel);
+        TipoMotivoDeDecisao tipo = outroTipo ? TipoMotivoDeDecisao.IsencaoDaTaxa : TipoMotivoDeDecisao.HomologacaoDasInscricoes;
+        MotivoDeDecisao origem = ProcessoParaMotivos.Motivo(tipo, "OUTRO_FAVORAVEL", SentidoDoMotivo.Favoravel, outroTipo ? "CADASTRO_UNICO" : null);
+        LugarDaDecisao lugar = LugarDaDecisao.DaFase(outroTipo ? configuracao.Cronograma.CronogramaFases[0].TipoFaseOrigemId : Guid.NewGuid());
+        MotivoDeDecisaoDoProcesso favoravel = MotivoDeDecisaoDoProcesso.Copiar(Guid.NewGuid(), lugar, origem, 1, null);
+
+        Faltas(configuracao, desfavoravel, favoravel).Should().ContainSingle().Which.Error.Code.Should().Be(MotivoDeDecisaoErrorCodes.CoberturaInsuficiente);
+    }
+
+    [Fact]
     public void Faltas_TipoNaoDeclarado_RecusaNaRegra()
     {
         ConfiguracaoDeclarada configuracao = Configuracao(Codigo, declaraTipo: false);
-        FieldError falta = Faltas(configuracao).Should().ContainSingle().Which;
+        FieldError falta = FaltasComFavoravel(configuracao).Should().ContainSingle().Which;
         falta.Field.Should().Be("fases[0].regraDeHomologacao");
         falta.Error.Code.Should().Be(MotivoDeDecisaoErrorCodes.TipoDeDecisaoNaoDeclarado);
     }
@@ -36,7 +63,7 @@ public sealed class ExigenciaDaHomologacaoDasInscricoesTests
     [Fact]
     public void Faltas_CondicaoSemMotivo_RecusaNoCampo()
     {
-        FieldError falta = Faltas(Configuracao((string?)null)).Should().ContainSingle().Which;
+        FieldError falta = FaltasComFavoravel(Configuracao((string?)null)).Should().ContainSingle().Which;
         falta.Field.Should().Be(Campo);
         falta.Error.Code.Should().Be(MotivoDeDecisaoErrorCodes.CoberturaInsuficiente);
         falta.Error.Message.Should().Contain("não informa");
@@ -48,7 +75,7 @@ public sealed class ExigenciaDaHomologacaoDasInscricoesTests
     public void Faltas_MotivoInadequado_Explica(TipoMotivoDeDecisao tipo, SentidoDoMotivo sentido, string mensagem)
     {
         ConfiguracaoDeclarada configuracao = Configuracao(Codigo);
-        string detalhe = Faltas(configuracao, Escolha(configuracao, tipo, sentido)).Should().ContainSingle().Which.Error.Message;
+        string detalhe = FaltasComFavoravel(configuracao, Escolha(configuracao, tipo, sentido)).Should().ContainSingle().Which.Error.Message;
         detalhe.Should().Contain(mensagem).And.NotContain(Codigo);
     }
 
@@ -59,21 +86,22 @@ public sealed class ExigenciaDaHomologacaoDasInscricoesTests
         MotivoDeDecisaoDoProcesso escolha = Escolha(configuracao, TipoMotivoDeDecisao.HomologacaoDasInscricoes, SentidoDoMotivo.Desfavoravel);
         MotivosEscolhidos motivos = new([new MotivoEscolhidoComOrigem(escolha, null)], 1);
         LugaresDaDecisao lugares = LugaresDaDecisao.Da(configuracao);
-        string detalhe = Faltas(configuracao).Should().ContainSingle().Which.Error.Message;
+        string detalhe = FaltasComFavoravel(configuracao).Should().ContainSingle().Which.Error.Message;
         detalhe.Should().Contain("não foi escolhido").And.NotContain(Codigo);
         motivos.Desativados(lugares).Should().ContainSingle();
-        Faltas(configuracao, [.. motivos.QueCompoemAVersao(lugares)]).Should().ContainSingle();
+        FaltasComFavoravel(configuracao, [.. motivos.QueCompoemAVersao(lugares)]).Should().ContainSingle();
     }
 
     [Fact]
-    public void Faltas_MotivoDesfavoravelEscolhido_Aceita()
+    public void Faltas_MotivosDeAmbosOsSentidosEscolhidos_Aceita()
     {
         ConfiguracaoDeclarada configuracao = Configuracao(Codigo);
         MotivoDeDecisao origem = ProcessoParaMotivos.Motivo(TipoMotivoDeDecisao.HomologacaoDasInscricoes, Codigo, SentidoDoMotivo.Desfavoravel);
         LugarDaDecisao lugar = LugarDaDecisao.DaFase(configuracao.Cronograma.CronogramaFases[0].TipoFaseOrigemId);
         MotivoDeDecisaoDoProcesso escolhido = MotivoDeDecisaoDoProcesso.Copiar(Guid.NewGuid(), lugar, origem, 1, null);
-        MotivosEscolhidos motivos = new([new MotivoEscolhidoComOrigem(escolhido, origem)], 1);
-        Faltas(configuracao, escolhido).Should().BeEmpty();
+        MotivoDeDecisao favoravel = ProcessoParaMotivos.Motivo(TipoMotivoDeDecisao.HomologacaoDasInscricoes, "RESULTADO_CONFIRMADO", SentidoDoMotivo.Favoravel);
+        MotivosEscolhidos motivos = new([new MotivoEscolhidoComOrigem(escolhido, origem), new MotivoEscolhidoComOrigem(MotivoDeDecisaoDoProcesso.Copiar(Guid.NewGuid(), lugar, favoravel, 1, null), favoravel)], 1);
+        FaltasComFavoravel(configuracao, escolhido).Should().BeEmpty();
         ItensDosMotivosDeDecisao.Avaliar(configuracao, motivos)[2].Ok.Should().BeTrue();
     }
 
@@ -81,7 +109,7 @@ public sealed class ExigenciaDaHomologacaoDasInscricoesTests
     public void Faltas_TiposDeDecisaoRecusados_SemJulgarEPainelPendente()
     {
         ConfiguracaoDeclarada configuracao = Configuracao(Codigo, declaraTipo: false, ComPartesRecusadas("fases[0].tiposDeDecisao"));
-        Faltas(configuracao).Should().BeEmpty();
+        FaltasComFavoravel(configuracao).Should().BeEmpty();
         ItensDosMotivosDeDecisao.Avaliar(configuracao, new MotivosEscolhidos([], 1))[2].Ok.Should().BeFalse();
     }
 
@@ -92,7 +120,7 @@ public sealed class ExigenciaDaHomologacaoDasInscricoesTests
     {
         ConfiguracaoDeclarada configuracao = Configuracao(Codigo, declaraTipo, ComPartesRecusadas("fases[0].regraDeHomologacao"));
 
-        Faltas(configuracao).Should().BeEmpty();
+        FaltasComFavoravel(configuracao).Should().BeEmpty();
         ItensDosMotivosDeDecisao.Avaliar(configuracao, new MotivosEscolhidos([], 1))[2].Ok.Should().BeFalse();
     }
 
@@ -107,11 +135,11 @@ public sealed class ExigenciaDaHomologacaoDasInscricoesTests
     }
 
     [Fact]
-    public void Faltas_RegraSemAlternativas_NaoExigeMotivo()
+    public void Faltas_RegraSemAlternativas_ComFavoravelNaoRecusa()
     {
         ConfiguracaoDeclarada configuracao = Configuracao(RegraDeHomologacaoDasInscricoes.Declarar("RESULTADO", []));
-        Faltas(configuracao).Should().BeEmpty();
-        ItensDosMotivosDeDecisao.Avaliar(configuracao, new MotivosEscolhidos([], 1))[2].Ok.Should().BeTrue();
+        FaltasComFavoravel(configuracao).Should().BeEmpty();
+        ItensDosMotivosDeDecisao.Avaliar(configuracao, new MotivosEscolhidos([Favoravel(configuracao)], 1))[2].Ok.Should().BeTrue();
     }
 
     [Fact]
@@ -119,7 +147,7 @@ public sealed class ExigenciaDaHomologacaoDasInscricoesTests
     {
         RegraDeHomologacaoDasInscricoes regra = RegraDeHomologacaoDasInscricoes.Declarar("RESULTADO", [Alternativa(Condicao(null), Condicao(null)), Alternativa(Condicao(null))]);
         ConfiguracaoDeclarada configuracao = Configuracao(regra);
-        Faltas(configuracao).Select(static falta => falta.Field).Should().Equal(Campo,
+        FaltasComFavoravel(configuracao).Select(static falta => falta.Field).Should().Equal(Campo,
             "fases[0].regraDeHomologacao.alternativas[0].condicoes[1].motivoDesfavoravelCodigo",
             "fases[0].regraDeHomologacao.alternativas[1].condicoes[0].motivoDesfavoravelCodigo");
     }
@@ -131,7 +159,7 @@ public sealed class ExigenciaDaHomologacaoDasInscricoesTests
     {
         ConfiguracaoDeclarada configuracao = ConfiguracaoDeFasesDeMesmaOrigem(ordemDaQueDeclara, OrigemNoDocumento.Identidade);
 
-        FieldError[] faltas = Faltas(configuracao);
+        FieldError[] faltas = FaltasComFavoravel(configuracao);
 
         int posicaoDaQueDeclara = 1 - posicaoDaQueNaoDeclara;
         faltas.Select(static falta => (falta.Field, falta.Error.Code)).Should().BeEquivalentTo(
@@ -146,7 +174,7 @@ public sealed class ExigenciaDaHomologacaoDasInscricoesTests
     {
         ConfiguracaoDeclarada configuracao = ConfiguracaoDeFasesDeMesmaOrigem(ordemDaQueDeclara: null, ComPartesRecusadas("fases[0].tiposDeDecisao"));
 
-        FieldError falta = Faltas(configuracao).Should().ContainSingle().Which;
+        FieldError falta = FaltasComFavoravel(configuracao).Should().ContainSingle().Which;
 
         falta.Field.Should().Be("fases[1].regraDeHomologacao");
         falta.Error.Code.Should().Be(MotivoDeDecisaoErrorCodes.TipoDeDecisaoNaoDeclarado);
@@ -190,6 +218,16 @@ public sealed class ExigenciaDaHomologacaoDasInscricoesTests
         MotivoDeDecisao motivo = ProcessoParaMotivos.Motivo(tipo, Codigo, sentido, tipo == TipoMotivoDeDecisao.IsencaoDaTaxa ? "CADASTRO_UNICO" : null);
         return MotivoDeDecisaoDoProcesso.Copiar(Guid.NewGuid(), lugar, motivo, 1, null);
     }
+
+    private static MotivoEscolhidoComOrigem Favoravel(ConfiguracaoDeclarada configuracao)
+    {
+        MotivoDeDecisao origem = ProcessoParaMotivos.Motivo(TipoMotivoDeDecisao.HomologacaoDasInscricoes, "RESULTADO_CONFIRMADO", SentidoDoMotivo.Favoravel);
+        LugarDaDecisao lugar = LugarDaDecisao.DaFase(configuracao.Cronograma.CronogramaFases[0].TipoFaseOrigemId);
+        return new MotivoEscolhidoComOrigem(MotivoDeDecisaoDoProcesso.Copiar(Guid.NewGuid(), lugar, origem, 1, null), origem);
+    }
+
+    private static FieldError[] FaltasComFavoravel(ConfiguracaoDeclarada configuracao, params MotivoDeDecisaoDoProcesso[] escolhidos) =>
+        Faltas(configuracao, [.. escolhidos, Favoravel(configuracao).Escolhido]);
 
     private static FieldError[] Faltas(ConfiguracaoDeclarada configuracao, params MotivoDeDecisaoDoProcesso[] escolhidos)
     {

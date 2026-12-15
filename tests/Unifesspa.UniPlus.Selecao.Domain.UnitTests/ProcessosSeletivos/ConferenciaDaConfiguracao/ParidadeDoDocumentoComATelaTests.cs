@@ -9,6 +9,7 @@ using Unifesspa.UniPlus.Selecao.Application.Services.DocumentoDaConfiguracao;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 using Unifesspa.UniPlus.Selecao.Domain.MotivosDeDecisao;
+using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.ConferenciaDaConfiguracao;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Conformidade;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.FasesEEtapas;
@@ -116,7 +117,8 @@ public sealed class ParidadeDoDocumentoComATelaTests
     private static JsonObject InvertendoOsMotivos(JsonObject documento)
     {
         JsonArray motivos = documento["motivosDeDecisao"]!.AsArray();
-        JsonNode[] invertidos = [.. motivos.Select(static motivo => motivo!.DeepClone()).Reverse()];
+        JsonNode[] invertidos = [.. motivos.Select(static motivo => motivo!.DeepClone())];
+        (invertidos[0], invertidos[1]) = (invertidos[1], invertidos[0]);
         motivos.Clear();
         foreach (JsonNode motivo in invertidos)
         {
@@ -154,7 +156,7 @@ public sealed class ParidadeDoDocumentoComATelaTests
     private static ProcessoDeParidade ComOMotivoDesativado()
     {
         ProcessoDeParidade processo = ComOMotivoDaHomologacao(ProcessoConformeFactory.Criar());
-        processo.Motivos.Single().Origem!.Desativar().IsSuccess.Should().BeTrue();
+        processo.Motivos.Single(m => m.Escolhido.Sentido == SentidoDoMotivo.Desfavoravel).Origem!.Desativar().IsSuccess.Should().BeTrue();
 
         return processo;
     }
@@ -163,7 +165,7 @@ public sealed class ParidadeDoDocumentoComATelaTests
     {
         ProcessoSeletivo processo = ProcessoConformeFactory.Criar();
         FaseCronograma fase = processo.CronogramaFases.Single();
-        MotivoDeDecisao outraOrigem = MotivosDaHomologacaoDeTeste.NovaOrigem("ZZ_OUTRO_MOTIVO");
+        MotivoDeDecisao outraOrigem = MotivosDaHomologacaoDeTeste.NovaOrigem("P_OUTRO_MOTIVO");
         MotivoEscolhidoComOrigem outro = new(MotivosDaHomologacaoDeTeste.Escolher(processo, fase, outraOrigem), outraOrigem);
         IReadOnlyList<MotivoEscolhidoComOrigem> motivos = [.. MotivosDeDecisaoDoProcessoDeTeste.Escolha(processo), outro];
         outraOrigem.Desativar().IsSuccess.Should().BeTrue();

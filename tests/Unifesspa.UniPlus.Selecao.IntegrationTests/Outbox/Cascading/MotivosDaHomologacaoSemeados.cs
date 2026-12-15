@@ -10,7 +10,7 @@ using Unifesspa.UniPlus.Testes.Compartilhado;
 
 /// <summary>
 /// A escolha dos motivos da homologação das inscrições que o processo semeado traz gravada: o motivo desfavorável de cada
-/// condição da regra, no cadastro (um só por código, reaproveitado entre os processos) e escolhido na fase que homologa.
+/// condição da regra e um favorável, no cadastro (um só por código, reaproveitado entre os processos) e escolhidos na fase que homologa.
 /// </summary>
 internal static class MotivosDaHomologacaoSemeados
 {
@@ -19,6 +19,12 @@ internal static class MotivosDaHomologacaoSemeados
         foreach ((FaseCronograma fase, string codigo) in MotivosDaHomologacaoDeTeste.MotivosExigidos(processo))
         {
             MotivoDeDecisao origem = await OrigemNoCadastroAsync(db, codigo);
+            await db.MotivosDeDecisaoDoProcesso.AddAsync(MotivosDaHomologacaoDeTeste.Escolher(processo, fase, origem));
+        }
+
+        foreach (FaseCronograma fase in MotivosDaHomologacaoDeTeste.FasesQueHomologam(processo))
+        {
+            MotivoDeDecisao origem = await OrigemNoCadastroAsync(db, MotivosDaHomologacaoDeTeste.CodigoFavoravel);
             await db.MotivosDeDecisaoDoProcesso.AddAsync(MotivosDaHomologacaoDeTeste.Escolher(processo, fase, origem));
         }
     }
@@ -34,7 +40,9 @@ internal static class MotivosDaHomologacaoSemeados
 
     private static async Task<MotivoDeDecisao> OrigemNoCadastroAsync(UniPlusDbContext db, string codigo)
     {
-        MotivoDeDecisao nova = MotivosDaHomologacaoDeTeste.NovaOrigem(codigo);
+        MotivoDeDecisao nova = codigo == MotivosDaHomologacaoDeTeste.CodigoFavoravel
+            ? MotivosDaHomologacaoDeTeste.NovaOrigemFavoravel()
+            : MotivosDaHomologacaoDeTeste.NovaOrigem(codigo);
         MotivoDeDecisao? existente = await db.MotivosDeDecisao.FirstOrDefaultAsync(m => m.Tipo == nova.Tipo && m.Codigo == nova.Codigo);
         if (existente is not null)
         {
