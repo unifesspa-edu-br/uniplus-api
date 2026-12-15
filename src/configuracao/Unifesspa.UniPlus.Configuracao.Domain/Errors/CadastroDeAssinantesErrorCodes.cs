@@ -18,4 +18,12 @@ public static class CadastroDeAssinantesErrorCodes
     public const string ContaDoAceiteInvalida = "CadastroDeAssinantes.ContaDoAceiteInvalida";
     public const string ContaDiferenteDaVinculada = "CadastroDeAssinantes.ContaDiferenteDaVinculada";
     public const string RevisaoDoAceiteDivergente = "CadastroDeAssinantes.RevisaoDoAceiteDivergente";
+    public const string NaoEncontrado = "CadastroDeAssinantes.NaoEncontrado";
+    public const string CpfJaCadastrado = "CadastroDeAssinantes.CpfJaCadastrado";
+    public const string UnidadeNaoAtiva = "CadastroDeAssinantes.UnidadeNaoAtiva";
+    public const string ConviteSemPendencia = "CadastroDeAssinantes.ConviteSemPendencia";
+    public const string PrecondicaoRequerida = "CadastroDeAssinantes.PrecondicaoRequerida";
+    public const string PrecondicaoFalhou = "CadastroDeAssinantes.PrecondicaoFalhou";
+    public const string ConviteIndisponivel = "CadastroDeAssinantes.ConviteIndisponivel";
+    public const string ConflitoDeConcorrencia = "CadastroDeAssinantes.ConflitoDeConcorrencia";
 }

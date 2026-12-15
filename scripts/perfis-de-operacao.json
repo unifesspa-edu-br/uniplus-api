@@ -73,6 +73,14 @@
     ]
   },
   {
+    "nome": "Gestão de assinantes da unidade",
+    "descricao": "Cadastra e mantém as pessoas da unidade que podem assinar documentos, com o CPF mascarado e os contatos.",
+    "alcance": "UNIDADE",
+    "permissoes": [
+      "configuracao:assinantes:manter"
+    ]
+  },
+  {
     "nome": "Intercâmbio de dados com o INEP",
     "descricao": "Gera o envio de CPFs ao INEP e revela o CPF da inscrição quando necessário.",
     "alcance": "UNIDADE",

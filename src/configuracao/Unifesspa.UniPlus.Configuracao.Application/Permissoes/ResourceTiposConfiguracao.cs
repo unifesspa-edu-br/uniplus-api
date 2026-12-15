@@ -83,4 +83,10 @@ public static class ResourceTiposConfiguracao
     public const string ProtecaoDoCatalogo = "protecao-do-catalogo";
     /// <summary>Tipo de lista de conferência.</summary>
     public const string ListaDeConferencia = "lista-de-conferencia";
+
+    /// <summary>Tipo <c>cadastro-de-assinantes</c>.</summary>
+    public const string CadastroDeAssinantes = "cadastro-de-assinantes";
+
+    /// <summary>Tipo <c>contatos-de-assinante</c>: a leitura do e-mail e do telefone, registrada como acesso a dado pessoal.</summary>
+    public const string ContatosDeAssinante = "contatos-de-assinante";
 }

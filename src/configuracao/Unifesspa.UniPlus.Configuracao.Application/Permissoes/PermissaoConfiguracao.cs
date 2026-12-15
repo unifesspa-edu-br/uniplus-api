@@ -284,4 +284,14 @@ public enum PermissaoConfiguracao
         "Consulta as listas de conferência para escolher a lista da banca do processo da unidade da concessão, sem alterar lista.",
         ClassificacaoDeProtecao.Interno, EscopoContextoObrigatorio = [CamposDeContexto.UnidadeProprietariaId])]
     ListasDeConferenciaConsultarNaUnidade = 34,
+
+    /// <summary>Manter o cadastro de quem pode assinar documentos, na unidade.</summary>
+    [Permissao(
+        "configuracao:assinantes:manter",
+        "Manter o cadastro de quem pode assinar documentos da unidade",
+        "Cadastra, altera, transfere, desativa, reativa, remove e consulta as pessoas da unidade que podem assinar documentos, com o CPF mascarado e os contatos, e reenvia o convite de aceite do papel.",
+        ClassificacaoDeProtecao.Pessoal,
+        BaseLegal = "Lei nº 13.709/2018 (LGPD), art. 7º, III, combinado com o art. 23",
+        EscopoContextoObrigatorio = [CamposDeContexto.UnidadeProprietariaId])]
+    AssinantesManter = 35,
 }
