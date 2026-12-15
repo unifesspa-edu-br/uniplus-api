@@ -125,6 +125,8 @@ public sealed class BancaDaEtapa : EntityBase, IBancaDoLugar<BancaDaEtapa>
     internal void DeclararDistribuicaoDosCadastros(DistribuicaoDosCadastrosDaBanca distribuicao) =>
         Distribuicao = distribuicao;
 
+    internal void RetificarRegraDeDeliberacao(RegraDeDeliberacao? regra) => RegraDeDeliberacao = regra;
+
     /// <summary>
     /// Assume a declaração que substitui esta banca, preservando o <see cref="EntityBase.Id"/>: a banca que continua
     /// declarada continua sendo a mesma linha, a cópia do tipo só é trocada quando o tipo muda, e é a posição no tipo que a ordena.

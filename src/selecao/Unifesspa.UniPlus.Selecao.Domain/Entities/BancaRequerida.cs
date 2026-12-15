@@ -173,6 +173,8 @@ public sealed class BancaRequerida : EntityBase, IBancaDoLugar<BancaRequerida>
     internal void DeclararDistribuicaoDosCadastros(DistribuicaoDosCadastrosDaBanca distribuicao) =>
         Distribuicao = distribuicao;
 
+    internal void RetificarRegraDeDeliberacao(RegraDeDeliberacao? regra) => RegraDeDeliberacao = regra;
+
     /// <summary>
     /// Assume a declaração que substitui esta banca, preservando o <see cref="EntityBase.Id"/>. A cópia do tipo só é trocada
     /// quando o tipo muda. A categoria de mesmo código continua sendo a mesma linha, porque o par banca e código é único e
