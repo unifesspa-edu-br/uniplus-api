@@ -4,8 +4,6 @@ using System.Text.Json;
 
 using AwesomeAssertions;
 
-using MailKit.Net.Smtp;
-
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 
@@ -43,7 +41,7 @@ public sealed class EntregaDoPedidoProtegidoTests : IDisposable
     {
         Metadados(situacao);
         await Entrega().Handle(Mensagem, new Envelope(), default);
-        await _repositorio.DidNotReceiveWithAnyArgs().LerConteudoAsync(default, default);
+        await _repositorio.DidNotReceiveWithAnyArgs().LerConteudoAsync(default, default!, default, default);
         await _transporte.DidNotReceiveWithAnyArgs().EnviarAsync(default!, default!, default!, default);
     }
 
@@ -51,9 +49,9 @@ public sealed class EntregaDoPedidoProtegidoTests : IDisposable
     public async Task Handle_ReservaDeOutraExecucao_NaoEnvia()
     {
         Metadados();
-        _repositorio.ReservarAsync(_email.MensagemId, Arg.Any<TimeSpan>(), default).Returns((int?)null);
+        _repositorio.ReservarAsync(_email.MensagemId, _email.Finalidade, Arg.Any<TimeSpan>(), default).Returns((int?)null);
         await Entrega().Handle(Mensagem, new Envelope(), default);
-        await _repositorio.DidNotReceiveWithAnyArgs().LerConteudoAsync(default, default);
+        await _repositorio.DidNotReceiveWithAnyArgs().LerConteudoAsync(default, default!, default, default);
     }
 
     [Fact]
@@ -63,7 +61,7 @@ public sealed class EntregaDoPedidoProtegidoTests : IDisposable
             SituacaoDoPedidoDeEmail.Pendente, _email.Finalidade, 1, DateTimeOffset.UtcNow.AddMinutes(-1), DateTimeOffset.UtcNow));
         await Entrega().Handle(Mensagem, new Envelope(), default);
         await _repositorio.Received(1).MarcarIncertoSeReservaVencidaAsync(_email.MensagemId, default);
-        await _repositorio.DidNotReceiveWithAnyArgs().LerConteudoAsync(default, default);
+        await _repositorio.DidNotReceiveWithAnyArgs().LerConteudoAsync(default, default!, default, default);
     }
 
     [Fact]
@@ -74,22 +72,27 @@ public sealed class EntregaDoPedidoProtegidoTests : IDisposable
         {
             await c.ArgAt<Func<Task>>(1)();
             await c.ArgAt<Func<Task>>(2)();
-            await _repositorio.Received(1).RegistrarAceiteAsync(_email.MensagemId, 1, CancellationToken.None);
+            await _repositorio.Received(1).RegistrarAceiteAsync(_email.MensagemId, _email.Finalidade, 1, CancellationToken.None);
         });
         await Entrega().Handle(Mensagem, new Envelope(), default);
     }
 
-    [Fact]
-    public async Task Handle_FalhaAoGravarAceite_MarcaIncertoSemReenvio()
+    [Theory]
+    [InlineData(1)]
+    [InlineData(3)]
+    public async Task Handle_FalhaAoGravarAceite_TentaNovamenteSemReenvio(int falhas)
     {
         Preparar();
-        _repositorio.RegistrarAceiteAsync(_email.MensagemId, 1, CancellationToken.None)
-            .Returns<Task<bool>>(_ => throw new SmtpCommandException(SmtpErrorCode.MessageNotAccepted, SmtpStatusCode.MailboxUnavailable, "falha"));
+        int tentativas = 0;
+        _repositorio.RegistrarAceiteAsync(_email.MensagemId, _email.Finalidade, 1, CancellationToken.None)
+            .Returns<Task<bool>>(_ => ++tentativas <= falhas ? throw new Npgsql.NpgsqlException("falha") : Task.FromResult(true));
         _transporte.EnviarAsync(Arg.Any<EnviarEmail>(), Arg.Any<Func<Task>>(), Arg.Any<Func<Task>>(), Arg.Any<CancellationToken>())
             .Returns(async c => { await c.ArgAt<Func<Task>>(1)(); await c.ArgAt<Func<Task>>(2)(); });
         await Entrega().Handle(Mensagem, new Envelope(), default);
-        await _repositorio.Received(1).MarcarIncertoAsync(_email.MensagemId, 1, CancellationToken.None);
-        await _repositorio.DidNotReceiveWithAnyArgs().LiberarReservaAsync(default, default, default);
+        await _repositorio.Received(falhas == 1 ? 2 : 3).RegistrarAceiteAsync(_email.MensagemId, _email.Finalidade, 1, CancellationToken.None);
+        await _repositorio.Received(falhas == 3 ? 1 : 0).MarcarIncertoAsync(_email.MensagemId, _email.Finalidade, 1, CancellationToken.None);
+        await _transporte.Received(1).EnviarAsync(Arg.Any<EnviarEmail>(), Arg.Any<Func<Task>>(), Arg.Any<Func<Task>>(), Arg.Any<CancellationToken>());
+        await _repositorio.DidNotReceiveWithAnyArgs().LiberarReservaAsync(default, default!, default, default);
     }
 
     [Fact]
@@ -102,7 +105,7 @@ public sealed class EntregaDoPedidoProtegidoTests : IDisposable
             throw new TimeoutException("pessoa@example.invalid Texto");
         });
         await Entrega().Handle(Mensagem, new Envelope(), default);
-        await _repositorio.Received(1).MarcarIncertoAsync(_email.MensagemId, 1, CancellationToken.None);
+        await _repositorio.Received(1).MarcarIncertoAsync(_email.MensagemId, _email.Finalidade, 1, CancellationToken.None);
     }
 
     [Theory]
@@ -114,8 +117,22 @@ public sealed class EntregaDoPedidoProtegidoTests : IDisposable
             _repositorio.LerMetadadosAsync(_email.MensagemId, default).Returns(new MetadadosDoPedidoDeEmail(
                 SituacaoDoPedidoDeEmail.Pendente, "pedido.aprovado", 0, null, DateTimeOffset.UtcNow));
         Func<Task> acao = () => Entrega().Handle(Mensagem, new Envelope(), default);
-        await acao.Should().ThrowAsync<FalhaNoEnvioDeEmailException>();
-        await _repositorio.DidNotReceiveWithAnyArgs().LerConteudoAsync(default, default);
+        if (divergente)
+            (await acao.Should().ThrowAsync<EnvioDeEmailRecusadoException>()).Which.Message.Should().Contain("FinalidadeDivergente");
+        else
+            await acao.Should().ThrowAsync<FalhaNoEnvioDeEmailException>();
+        await _repositorio.DidNotReceiveWithAnyArgs().LerConteudoAsync(default, default!, default, default);
+    }
+
+    [Fact]
+    public async Task Handle_FinalidadeDivergenteNaUltimaTentativa_RecusaSemAlterarPedido()
+    {
+        _repositorio.LerMetadadosAsync(_email.MensagemId, default).Returns(new MetadadosDoPedidoDeEmail(
+            SituacaoDoPedidoDeEmail.Pendente, "pedido.aprovado", 0, null, DateTimeOffset.UtcNow));
+        Func<Task> acao = () => Entrega().Handle(Mensagem, new Envelope { Attempts = EntregaDeEmail.TentativasMaximasDaEntrega }, default);
+        (await acao.Should().ThrowAsync<EnvioDeEmailRecusadoException>()).Which.Message.Should().Contain("FinalidadeDivergente");
+        await _repositorio.DidNotReceiveWithAnyArgs().MarcarFalhoPendenteAsync(default, default);
+        await _repositorio.DidNotReceiveWithAnyArgs().ReservarAsync(default, default!, default, default);
     }
 
     [Fact]
@@ -127,7 +144,7 @@ public sealed class EntregaDoPedidoProtegidoTests : IDisposable
         Func<Task> acao = () => Entrega().Handle(Mensagem, new Envelope(), default);
         string erro = (await acao.Should().ThrowAsync<FalhaNoEnvioDeEmailException>()).Which.ToString();
         erro.Should().NotContain("pessoa@example.invalid").And.NotContain("Texto");
-        await _repositorio.Received(1).LiberarReservaAsync(_email.MensagemId, 1, CancellationToken.None);
+        await _repositorio.Received(1).LiberarReservaAsync(_email.MensagemId, _email.Finalidade, 1, CancellationToken.None);
     }
 
     [Fact]
@@ -142,8 +159,8 @@ public sealed class EntregaDoPedidoProtegidoTests : IDisposable
         _cifra.DecryptAsync(Arg.Any<string>(), Arg.Any<byte[]>(), Arg.Any<CancellationToken>()).Returns<Task<byte[]>>(_ => throw new InvalidOperationException());
         Func<Task> ultima = () => Entrega().Handle(Mensagem, new Envelope { Attempts = EntregaDeEmail.TentativasMaximasDaEntrega }, default);
         await ultima.Should().ThrowAsync<FalhaNoEnvioDeEmailException>();
-        await _repositorio.Received(1).MarcarFalhoAsync(_email.MensagemId, 1, CancellationToken.None);
-        await _repositorio.DidNotReceiveWithAnyArgs().LiberarReservaAsync(default, default, default);
+        await _repositorio.Received(1).MarcarFalhoAsync(_email.MensagemId, _email.Finalidade, 1, CancellationToken.None);
+        await _repositorio.DidNotReceiveWithAnyArgs().LiberarReservaAsync(default, default!, default, default);
     }
 
     private async Task FalharAsTentativasAnterioresAsync()
@@ -156,12 +173,12 @@ public sealed class EntregaDoPedidoProtegidoTests : IDisposable
     }
 
     [Fact]
-    public async Task Handle_FalhaAntesDaReservaNaUltimaTentativa_MarcaPendenteFalho()
+    public async Task Handle_FalhaAntesDaReservaNaUltimaTentativa_NaoMarcaOPedido()
     {
         _repositorio.LerMetadadosAsync(_email.MensagemId, default).Returns<Task<MetadadosDoPedidoDeEmail?>>(_ => throw new InvalidOperationException());
         Func<Task> acao = () => Entrega().Handle(Mensagem, new Envelope { Attempts = EntregaDeEmail.TentativasMaximasDaEntrega }, default);
         await acao.Should().ThrowAsync<InvalidOperationException>();
-        await _repositorio.Received(1).MarcarFalhoPendenteAsync(_email.MensagemId, CancellationToken.None);
+        await _repositorio.DidNotReceiveWithAnyArgs().MarcarFalhoPendenteAsync(default, default);
     }
 
     [Fact]
@@ -172,7 +189,7 @@ public sealed class EntregaDoPedidoProtegidoTests : IDisposable
             .Returns<Task>(_ => throw new InvalidOperationException());
         Func<Task> acao = () => Entrega().Handle(Mensagem, new Envelope { Attempts = EntregaDeEmail.TentativasMaximasDaEntrega }, default);
         await acao.Should().ThrowAsync<FalhaNoEnvioDeEmailException>();
-        await _repositorio.Received(1).MarcarFalhoAsync(_email.MensagemId, 1, default);
+        await _repositorio.Received(1).MarcarFalhoAsync(_email.MensagemId, _email.Finalidade, 1, default);
     }
 
     [Fact]
@@ -183,7 +200,7 @@ public sealed class EntregaDoPedidoProtegidoTests : IDisposable
         _cifra.DecryptAsync(Arg.Any<string>(), Arg.Any<byte[]>(), Arg.Any<CancellationToken>()).Returns(trocado);
         Func<Task> acao = () => Entrega().Handle(Mensagem, new Envelope(), default);
         await acao.Should().ThrowAsync<EnvioDeEmailRecusadoException>();
-        await _repositorio.Received(1).MarcarFalhoAsync(_email.MensagemId, 1, default);
+        await _repositorio.Received(1).MarcarFalhoAsync(_email.MensagemId, _email.Finalidade, 1, default);
     }
 
     private void Metadados(SituacaoDoPedidoDeEmail situacao = SituacaoDoPedidoDeEmail.Pendente) =>
@@ -192,14 +209,14 @@ public sealed class EntregaDoPedidoProtegidoTests : IDisposable
     private void Preparar()
     {
         Metadados();
-        _repositorio.RegistrarInicioDoEnvioAsync(Arg.Any<Guid>(), Arg.Any<int>(), Arg.Any<CancellationToken>()).Returns(true);
-        _repositorio.RegistrarAceiteAsync(Arg.Any<Guid>(), Arg.Any<int>(), Arg.Any<CancellationToken>()).Returns(true);
-        _repositorio.LiberarReservaAsync(Arg.Any<Guid>(), Arg.Any<int>(), Arg.Any<CancellationToken>()).Returns(true);
-        _repositorio.MarcarIncertoAsync(Arg.Any<Guid>(), Arg.Any<int>(), Arg.Any<CancellationToken>()).Returns(true);
-        _repositorio.MarcarFalhoAsync(Arg.Any<Guid>(), Arg.Any<int>(), Arg.Any<CancellationToken>()).Returns(true);
+        _repositorio.RegistrarInicioDoEnvioAsync(Arg.Any<Guid>(), Arg.Any<string>(), Arg.Any<int>(), Arg.Any<TimeSpan>(), Arg.Any<CancellationToken>()).Returns(true);
+        _repositorio.RegistrarAceiteAsync(Arg.Any<Guid>(), Arg.Any<string>(), Arg.Any<int>(), Arg.Any<CancellationToken>()).Returns(true);
+        _repositorio.LiberarReservaAsync(Arg.Any<Guid>(), Arg.Any<string>(), Arg.Any<int>(), Arg.Any<CancellationToken>()).Returns(true);
+        _repositorio.MarcarIncertoAsync(Arg.Any<Guid>(), Arg.Any<string>(), Arg.Any<int>(), Arg.Any<CancellationToken>()).Returns(true);
+        _repositorio.MarcarFalhoAsync(Arg.Any<Guid>(), Arg.Any<string>(), Arg.Any<int>(), Arg.Any<CancellationToken>()).Returns(true);
         byte[] json = JsonSerializer.SerializeToUtf8Bytes(_email);
-        _repositorio.ReservarAsync(_email.MensagemId, Arg.Any<TimeSpan>(), default).Returns((int?)1);
-        _repositorio.LerConteudoAsync(_email.MensagemId, default).Returns(json);
+        _repositorio.ReservarAsync(_email.MensagemId, _email.Finalidade, Arg.Any<TimeSpan>(), default).Returns((int?)1);
+        _repositorio.LerConteudoAsync(_email.MensagemId, _email.Finalidade, 1, default).Returns(json);
         _cifra.DecryptAsync(Arg.Any<string>(), Arg.Any<byte[]>(), Arg.Any<CancellationToken>()).Returns(json);
     }
 

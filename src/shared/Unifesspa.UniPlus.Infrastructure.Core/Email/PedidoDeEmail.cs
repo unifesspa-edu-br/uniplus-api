@@ -2,6 +2,9 @@ namespace Unifesspa.UniPlus.Infrastructure.Core.Email;
 
 using System.Text.Json;
 
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
+
 using Unifesspa.UniPlus.Application.Abstractions.Email;
 using Unifesspa.UniPlus.Infrastructure.Core.Cryptography;
 
@@ -30,7 +33,10 @@ public sealed class PedidoDeEmail
     public int Tentativas { get; set; }
     public byte[]? ConteudoCifrado { get; set; }
 
-    public static async Task<PedidoDeEmail> CriarAsync(EnviarEmail email, IUniPlusEncryptionService cifra, DateTimeOffset instante, CancellationToken ct)
+    public static Task<PedidoDeEmail> CriarAsync(EnviarEmail email, IUniPlusEncryptionService cifra, DateTimeOffset instante, CancellationToken ct) =>
+        CriarAsync(email, cifra, instante, NullLogger.Instance, ct);
+
+    public static async Task<PedidoDeEmail> CriarAsync(EnviarEmail email, IUniPlusEncryptionService cifra, DateTimeOffset instante, ILogger? logger, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(email);
         ArgumentNullException.ThrowIfNull(cifra);
@@ -40,15 +46,18 @@ public sealed class PedidoDeEmail
         }
 
         byte[] json = JsonSerializer.SerializeToUtf8Bytes(email);
-        byte[] conteudo = await cifra.EncryptAsync(NomeDaChaveDeCifra, json, ct).ConfigureAwait(false);
+        byte[] conteudo = await CifraDoPedidoDeEmail.CifrarAsync(cifra, json, logger ?? NullLogger.Instance, ct).ConfigureAwait(false);
         return new PedidoDeEmail { Id = email.MensagemId, Finalidade = email.Finalidade, CriadoEm = instante, AtualizadoEm = instante, ConteudoCifrado = conteudo };
     }
 
-    public async Task<EnviarEmail> LerConteudoAsync(IUniPlusEncryptionService cifra, CancellationToken ct = default)
+    public Task<EnviarEmail> LerConteudoAsync(IUniPlusEncryptionService cifra, CancellationToken ct = default) =>
+        LerConteudoAsync(cifra, NullLogger.Instance, ct);
+
+    public async Task<EnviarEmail> LerConteudoAsync(IUniPlusEncryptionService cifra, ILogger? logger, CancellationToken ct = default)
     {
         ArgumentNullException.ThrowIfNull(cifra);
         byte[] conteudo = ConteudoCifrado ?? throw new InvalidOperationException("O conteúdo do pedido de e-mail não está disponível.");
-        byte[] json = await cifra.DecryptAsync(NomeDaChaveDeCifra, conteudo, ct).ConfigureAwait(false);
+        byte[] json = await CifraDoPedidoDeEmail.DecifrarAsync(cifra, conteudo, logger ?? NullLogger.Instance, ct).ConfigureAwait(false);
         EnviarEmail? email = JsonSerializer.Deserialize<EnviarEmail>(json);
         if (email is null || email.MensagemId != Id || !string.Equals(email.Finalidade, Finalidade, StringComparison.Ordinal))
         {

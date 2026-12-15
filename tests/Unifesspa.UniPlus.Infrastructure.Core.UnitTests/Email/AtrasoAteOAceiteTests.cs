@@ -84,10 +84,10 @@ public sealed class AtrasoAteOAceiteTests : IDisposable
         byte[] json = JsonSerializer.SerializeToUtf8Bytes(mensagem);
         repositorio.LerMetadadosAsync(mensagem.MensagemId, Arg.Any<CancellationToken>()).Returns(
             new MetadadosDoPedidoDeEmail(SituacaoDoPedidoDeEmail.Pendente, mensagem.Finalidade, 0, null, Publicacao));
-        repositorio.ReservarAsync(mensagem.MensagemId, Arg.Any<TimeSpan>(), Arg.Any<CancellationToken>()).Returns((int?)1);
-        repositorio.RegistrarInicioDoEnvioAsync(mensagem.MensagemId, 1, Arg.Any<CancellationToken>()).Returns(true);
-        repositorio.RegistrarAceiteAsync(mensagem.MensagemId, 1, Arg.Any<CancellationToken>()).Returns(true);
-        repositorio.LerConteudoAsync(mensagem.MensagemId, Arg.Any<CancellationToken>()).Returns(json);
+        repositorio.ReservarAsync(mensagem.MensagemId, mensagem.Finalidade, Arg.Any<TimeSpan>(), Arg.Any<CancellationToken>()).Returns((int?)1);
+        repositorio.RegistrarInicioDoEnvioAsync(mensagem.MensagemId, mensagem.Finalidade, 1, Arg.Any<TimeSpan>(), Arg.Any<CancellationToken>()).Returns(true);
+        repositorio.RegistrarAceiteAsync(mensagem.MensagemId, mensagem.Finalidade, 1, Arg.Any<CancellationToken>()).Returns(true);
+        repositorio.LerConteudoAsync(mensagem.MensagemId, mensagem.Finalidade, 1, Arg.Any<CancellationToken>()).Returns(json);
         cifra.DecryptAsync(Arg.Any<string>(), Arg.Any<byte[]>(), Arg.Any<CancellationToken>()).Returns(json);
         return repositorio;
     }

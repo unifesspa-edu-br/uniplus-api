@@ -39,7 +39,7 @@ public sealed class RegistroDePedidosDeEmailTests
             .Returns(_ => Task.FromResult(new byte[] { 1 }), _ => throw new InvalidOperationException("Falha de cifra."));
         RegistroDePedidosDeEmail registro = new(contexto, cifra, TimeProvider.System);
         Func<Task> registrar = async () => await registro.RegistrarAsync([Mensagem(), Mensagem()], default);
-        await registrar.Should().ThrowAsync<InvalidOperationException>().WithMessage("Falha de cifra.");
+        await registrar.Should().ThrowAsync<FalhaNaCifraDoPedidoDeEmailException>();
         conexao.DidNotReceive().CreateCommand();
     }
 

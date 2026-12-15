@@ -25,8 +25,9 @@ internal static class PedidosDeEmailDeTeste
     public static async Task<EnviarEmail> LerAsync(IServiceProvider servicos, EntregarEmail referencia)
     {
         await using AsyncServiceScope escopo = servicos.CreateAsyncScope();
-        IRepositorioDosPedidosDeEmail repositorio = escopo.ServiceProvider.GetRequiredService<IRepositorioDosPedidosDeEmail>();
-        byte[]? conteudo = await repositorio.LerConteudoAsync(referencia.Referencia, CancellationToken.None);
+        UniPlusDbContext contexto = escopo.ServiceProvider.GetRequiredService<UniPlusDbContext>();
+        byte[]? conteudo = await contexto.Set<PedidoDeEmail>().Where(p => p.Id == referencia.Referencia && p.Finalidade == referencia.Finalidade)
+            .Select(p => p.ConteudoCifrado).SingleAsync();
         PedidoDeEmail pedido = new() { Id = referencia.Referencia, Finalidade = referencia.Finalidade, ConteudoCifrado = conteudo };
         return await pedido.LerConteudoAsync(escopo.ServiceProvider.GetRequiredService<IUniPlusEncryptionService>());
     }

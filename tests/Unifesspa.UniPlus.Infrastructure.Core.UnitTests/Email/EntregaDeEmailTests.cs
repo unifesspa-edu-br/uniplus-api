@@ -191,13 +191,13 @@ public sealed class EntregaDeEmailTests : IDisposable
         byte[] json = JsonSerializer.SerializeToUtf8Bytes(email);
         _repositorio.LerMetadadosAsync(email.MensagemId, ct).Returns(new MetadadosDoPedidoDeEmail(
             SituacaoDoPedidoDeEmail.Pendente, email.Finalidade, 0, null, _relogio.GetUtcNow()));
-        _repositorio.ReservarAsync(email.MensagemId, Arg.Any<TimeSpan>(), ct).Returns((int?)1);
-        _repositorio.RegistrarInicioDoEnvioAsync(Arg.Any<Guid>(), Arg.Any<int>(), Arg.Any<CancellationToken>()).Returns(true);
-        _repositorio.RegistrarAceiteAsync(Arg.Any<Guid>(), Arg.Any<int>(), Arg.Any<CancellationToken>()).Returns(true);
-        _repositorio.LiberarReservaAsync(Arg.Any<Guid>(), Arg.Any<int>(), Arg.Any<CancellationToken>()).Returns(true);
-        _repositorio.MarcarIncertoAsync(Arg.Any<Guid>(), Arg.Any<int>(), Arg.Any<CancellationToken>()).Returns(true);
-        _repositorio.MarcarFalhoAsync(Arg.Any<Guid>(), Arg.Any<int>(), Arg.Any<CancellationToken>()).Returns(true);
-        _repositorio.LerConteudoAsync(email.MensagemId, ct).Returns(json);
+        _repositorio.ReservarAsync(email.MensagemId, email.Finalidade, Arg.Any<TimeSpan>(), ct).Returns((int?)1);
+        _repositorio.RegistrarInicioDoEnvioAsync(Arg.Any<Guid>(), Arg.Any<string>(), Arg.Any<int>(), Arg.Any<TimeSpan>(), Arg.Any<CancellationToken>()).Returns(true);
+        _repositorio.RegistrarAceiteAsync(Arg.Any<Guid>(), Arg.Any<string>(), Arg.Any<int>(), Arg.Any<CancellationToken>()).Returns(true);
+        _repositorio.LiberarReservaAsync(Arg.Any<Guid>(), Arg.Any<string>(), Arg.Any<int>(), Arg.Any<CancellationToken>()).Returns(true);
+        _repositorio.MarcarIncertoAsync(Arg.Any<Guid>(), Arg.Any<string>(), Arg.Any<int>(), Arg.Any<CancellationToken>()).Returns(true);
+        _repositorio.MarcarFalhoAsync(Arg.Any<Guid>(), Arg.Any<string>(), Arg.Any<int>(), Arg.Any<CancellationToken>()).Returns(true);
+        _repositorio.LerConteudoAsync(email.MensagemId, email.Finalidade, 1, ct).Returns(json);
         _cifra.DecryptAsync(Arg.Any<string>(), Arg.Any<byte[]>(), Arg.Any<CancellationToken>()).Returns(json);
         return Entrega().Handle(new EntregarEmail(email.MensagemId, email.Finalidade), envelope, ct);
     }

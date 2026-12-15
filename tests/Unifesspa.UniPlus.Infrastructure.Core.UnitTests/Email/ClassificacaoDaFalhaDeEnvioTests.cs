@@ -25,4 +25,12 @@ public sealed class ClassificacaoDaFalhaDeEnvioTests
     public void Classificar_RespostaSmtpPermanente_Permanente() =>
         ClassificacaoDaFalhaDeEnvio.Classificar(new SmtpCommandException(SmtpErrorCode.RecipientNotAccepted, SmtpStatusCode.MailboxUnavailable, "recusado"), true)
             .Should().Be(ResultadoDaFalhaDeEnvio.Permanente);
+    [Theory]
+    [InlineData(100)]
+    [InlineData(250)]
+    [InlineData(354)]
+    [InlineData(600)]
+    public void Classificar_RespostaSmtpSemRecusaComprovada_AceiteIncerto(int status) =>
+        ClassificacaoDaFalhaDeEnvio.Classificar(new SmtpCommandException(SmtpErrorCode.RecipientNotAccepted, (SmtpStatusCode)status, "resposta"), true)
+            .Should().Be(ResultadoDaFalhaDeEnvio.AceiteIncerto);
 }
