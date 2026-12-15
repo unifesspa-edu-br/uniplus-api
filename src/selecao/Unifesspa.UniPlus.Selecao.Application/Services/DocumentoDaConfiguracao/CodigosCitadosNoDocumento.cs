@@ -68,24 +68,25 @@ internal static class CodigosCitadosNoDocumento
     internal static CodigosCitadosPorCadastro Em(DeclaracoesDoDocumento declaracoes)
     {
         CodigosDaColetaCitados coleta = CodigosCitadosNaColeta.Em(declaracoes);
+        BancaNoDocumento[] bancas = [.. Bancas(declaracoes.Fases, declaracoes.Etapas)];
 
         CodigosCitadosPorCadastro unidos = Unir(DaIdentificacaoEDasFases(declaracoes), CodigosCitadosNaAvaliacao.Em(declaracoes), CodigosCitadosNasVagasENasExigencias.Em(declaracoes));
 
         return unidos with
         {
-            Modalidades = CodigosDistintos.De([.. unidos.Modalidades, .. ModalidadesDasBancas(declaracoes)]),
+            Modalidades = CodigosDistintos.De([.. unidos.Modalidades, .. ModalidadesDasBancas(bancas)]),
             Motivos = MotivosEm(declaracoes),
-            DadosDoCandidato = CodigosDistintos.De([.. coleta.DadosDoCandidato, .. DadosDasBancas(Bancas(declaracoes))]),
+            DadosDoCandidato = CodigosDistintos.De([.. coleta.DadosDoCandidato, .. DadosDasBancas(bancas)]),
             VersoesDeTermo = coleta.VersoesDeTermo,
         };
     }
 
     // As bancas das fases e das etapas citam modalidades da convocação no mesmo cadastro das vagas, e cada código vale uma vez.
-    private static IEnumerable<string> ModalidadesDasBancas(DeclaracoesDoDocumento declaracoes) =>
-        Bancas(declaracoes).SelectMany(static banca => banca.ModalidadesDaConvocacao ?? []);
+    private static IEnumerable<string> ModalidadesDasBancas(IEnumerable<BancaNoDocumento> bancas) =>
+        bancas.SelectMany(static banca => banca.ModalidadesDaConvocacao ?? []);
 
-    private static IEnumerable<BancaNoDocumento> Bancas(DeclaracoesDoDocumento declaracoes) =>
-        declaracoes.Fases.SelectMany(static fase => fase.Bancas).Concat(declaracoes.Etapas.SelectMany(static etapa => etapa.Bancas));
+    private static IEnumerable<BancaNoDocumento> Bancas(IEnumerable<FaseNoDocumento> fases, IEnumerable<EtapaNoDocumento> etapas) =>
+        fases.SelectMany(static fase => fase.Bancas).Concat(etapas.SelectMany(static etapa => etapa.Bancas));
 
     private static IEnumerable<string?> DadosDasBancas(IEnumerable<BancaNoDocumento> bancas) =>
         bancas.SelectMany(static banca => banca.ItensDeConferencia ?? [])
@@ -104,14 +105,23 @@ internal static class CodigosCitadosNoDocumento
         PartesNovasDaRetificacao novas = PartesNovasDaRetificacao.De(declaracoes, configuracao);
         DeclaracoesDoDocumento partes = new(new(null, null, null, null, null, null, null), novas.Fases) { Etapas = novas.Etapas };
         CodigosCitadosPorCadastro citados = Unir(DaIdentificacaoEDasFases(partes), CodigosCitadosNaAvaliacao.Em(partes), CodigosCitadosNasVagasENasExigencias.Em(partes));
-        BancaNoDocumento[] bancas = [.. novas.FasesComBancasNovas.SelectMany(f => f.Bancas), .. novas.EtapasComBancasNovas.SelectMany(e => e.Bancas)];
+        citados = CitadosPelasBancasDasInclusoes(novas, citados);
         return (mudamAsExigencias ? Unir(citados, NasExigencias(declaracoes)) : citados) with
         {
             Motivos = MotivosEm(declaracoes with { MotivosDeDecisao = novas.MotivosDe(declaracoes) }),
-            TiposDeBanca = CodigosDistintos.De([.. citados.TiposDeBanca, .. bancas.Select(b => b.TipoBancaCodigo)]),
-            CategoriasDeDocumento = CodigosDistintos.De([.. citados.CategoriasDeDocumento, .. bancas.SelectMany(b => b.CategoriasDocumentoCodigos)]),
-            DadosDoCandidato = CodigosDistintos.De([.. citados.DadosDoCandidato, .. DadosDasBancas(bancas),
-                .. (mudamAsExigencias ? NasExigencias(declaracoes).DadosDoCandidato : [])]),
+        };
+    }
+
+    private static CodigosCitadosPorCadastro CitadosPelasBancasDasInclusoes(PartesNovasDaRetificacao novas, CodigosCitadosPorCadastro citados)
+    {
+        BancaNoDocumento[] todas = [.. Bancas([.. novas.Fases, .. novas.FasesComBancasNovas], [.. novas.Etapas, .. novas.EtapasComBancasNovas])];
+        BancaNoDocumento[] acrescentadas = [.. Bancas(novas.FasesComBancasNovas, novas.EtapasComBancasNovas)];
+        return citados with
+        {
+            TiposDeBanca = CodigosDistintos.De([.. citados.TiposDeBanca, .. acrescentadas.Select(static banca => banca.TipoBancaCodigo)]),
+            CategoriasDeDocumento = CodigosDistintos.De([.. citados.CategoriasDeDocumento, .. acrescentadas.SelectMany(static banca => banca.CategoriasDocumentoCodigos)]),
+            DadosDoCandidato = CodigosDistintos.De([.. citados.DadosDoCandidato, .. DadosDasBancas(todas)]),
+            Modalidades = CodigosDistintos.De([.. citados.Modalidades, .. ModalidadesDasBancas(todas)]),
         };
     }
 
