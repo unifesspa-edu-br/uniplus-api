@@ -16,21 +16,12 @@ public static class PonteiroJson
         return $"{ponteiro}/{PonteiroNoDocumento.Escapado(segmento)}";
     }
 
-    public static IReadOnlyList<string> Segmentos(string ponteiro)
-    {
-        ArgumentNullException.ThrowIfNull(ponteiro);
-
-        return ponteiro.Length == 0
-            ? []
-            : [.. ponteiro[1..].Split('/').Select(PonteiroNoDocumento.Desescapado)];
-    }
-
     /// <summary>O valor que o ponteiro designa no documento, ou <see langword="null"/> quando o documento não o contém.</summary>
     public static JsonNode? Resolver(JsonNode documento, string ponteiro)
     {
         ArgumentNullException.ThrowIfNull(documento);
 
-        return Segmentos(ponteiro).Aggregate((JsonNode?)documento, Descer);
+        return PonteiroNoDocumento.SegmentosDoPonteiro(ponteiro).Aggregate((JsonNode?)documento, Descer);
     }
 
     private static JsonNode? Descer(JsonNode? pai, string segmento) => pai switch

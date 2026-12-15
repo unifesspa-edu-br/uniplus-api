@@ -4,6 +4,8 @@ using System.Text.Json.Nodes;
 
 using Kernel.Results;
 
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.FasesEEtapas;
+
 /// <summary>
 /// Aponta as chaves que se repetem dentro de um mesmo <see cref="ConjuntoDaChaveUnica"/>. A primeira parte com a chave, na
 /// ordem do documento enviado, é a dona dela; cada parte seguinte com a mesma chave é apontada no ponteiro da própria chave.
@@ -28,7 +30,7 @@ internal static class ConferenciaDasChaves
     ];
 
     private static IEnumerable<FieldError> OfertasRepetidas(IReadOnlyList<NoDoDocumento> nos) =>
-        nos.Where(static no => PonteiroJson.Segmentos(no.Ponteiro) is ["distribuicaoVagas", _, "ofertaCursoCodigo"])
+        nos.Where(static no => PonteiroNoDocumento.SegmentosDoPonteiro(no.Ponteiro) is ["distribuicaoVagas", _, "ofertaCursoCodigo"])
             .Select(static no => (no.Ponteiro, Codigo: no.Valor is JsonValue valor && valor.TryGetValue(out string? codigo) ? codigo : null))
             .Where(static oferta => oferta.Codigo is not null)
             .GroupBy(static oferta => oferta.Codigo, StringComparer.Ordinal)
@@ -37,8 +39,8 @@ internal static class ConferenciaDasChaves
 
     // A lista das bancas que publicam não repete banca: a primeira ocorrência na lista é a dona, e cada seguinte é apontada.
     private static IEnumerable<FieldError> BancasQuePublicamRepetidas(IReadOnlyList<NoDoDocumento> nos) =>
-        nos.Where(static no => EhChaveDaListaDasBancasQuePublicam(PonteiroJson.Segmentos(no.Ponteiro)))
-            .Select(static no => (no.Ponteiro, Lista: string.Join('/', PonteiroJson.Segmentos(no.Ponteiro).SkipLast(1)), Chave: no.Valor is JsonValue valor && valor.TryGetValue(out string? chave) ? chave : null))
+        nos.Where(static no => EhChaveDaListaDasBancasQuePublicam(PonteiroNoDocumento.SegmentosDoPonteiro(no.Ponteiro)))
+            .Select(static no => (no.Ponteiro, Lista: string.Join('/', PonteiroNoDocumento.SegmentosDoPonteiro(no.Ponteiro).SkipLast(1)), Chave: no.Valor is JsonValue valor && valor.TryGetValue(out string? chave) ? chave : null))
             .Where(static item => item.Chave is not null)
             .GroupBy(static item => (item.Lista, item.Chave))
             .SelectMany(static grupo => grupo.Skip(1))

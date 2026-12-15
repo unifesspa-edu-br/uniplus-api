@@ -6,6 +6,7 @@ using System.Text.Json.Nodes;
 using Json.Schema;
 
 using Unifesspa.UniPlus.Selecao.Application.Services.DocumentoDaConfiguracao;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.FasesEEtapas;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 /// <summary>
@@ -54,7 +55,7 @@ internal sealed class ClassificacaoDaViolacao(ArquivosDoEsquema arquivos, JsonOb
         "required" => Ausentes(violacao, ponteiro),
         "" => SemPalavraDeErro(violacao, ponteiro),
         "maximum" or "multipleOf" or "maxLength" => [new(3, CausasDaForma.ValorInvalidoComMensagem(ponteiro, MensagemDoLimite(violacao, palavra)))],
-        "const" when PonteiroJson.Segmentos(ponteiro).Count == 1 => [new(2, CausasDaForma.VersaoDoFormatoNaoSuportada(ponteiro))],
+        "const" when PonteiroNoDocumento.SegmentosDoPonteiro(ponteiro).Count == 1 => [new(2, CausasDaForma.VersaoDoFormatoNaoSuportada(ponteiro))],
         _ => [new(3, CausasDaForma.ValorInvalido(ponteiro, RegrasDosValores.GetValueOrDefault(palavra, "não atende a uma regra do formato")))],
     };
 

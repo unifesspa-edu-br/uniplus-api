@@ -13,6 +13,19 @@ using Xunit;
 /// </summary>
 public sealed class PonteiroNoDocumentoTests
 {
+    [Theory(DisplayName = "Os segmentos voltam ao nome original")]
+    [InlineData("", new string[0])]
+    [InlineData("/etapas/0/chave", new[] { "etapas", "0", "chave" })]
+    [InlineData("/a~1b/~01", new[] { "a/b", "~1" })]
+    public void Segmentos_DesfazOEscape(string ponteiro, string[] esperados) =>
+        PonteiroNoDocumento.SegmentosDoPonteiro(ponteiro).Should().Equal(esperados);
+
+    [Fact(DisplayName = "O ponteiro é obrigatório")]
+    public void SegmentosDoPonteiro_PonteiroNulo_Lanca()
+    {
+        Assert.Throws<ArgumentNullException>(() => PonteiroNoDocumento.SegmentosDoPonteiro(null!));
+    }
+
     [Theory(DisplayName = "O campo do corpo do pedido que o documento nomeia diferente vira o ponteiro com o nome do documento e o índice de cada colchete")]
     [InlineData("fases[3].tipoFaseId", "/cronograma/fases/3/tipoFaseCodigo")]
     [InlineData("fases[12].unidadeResponsavel", "/cronograma/fases/12/unidadeResponsavelCodigo")]

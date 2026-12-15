@@ -48,7 +48,9 @@ public sealed class ConferenciaDasCondicoesDaRetificacao(LeituraDosDadosDaExecuc
         DeclaracoesDoDocumento? declaracoesDaBase = DeclaracoesDaBase(origem);
         MudancaNosMotivos? mudanca = declaracoesDaBase is null || !origem.Documento.Alteracoes.MudamOsMotivos ? null : MudancaNosMotivos.Apurar(
             declaracoesDaBase.MotivosDeDecisao, origem.Documento.Declaracoes.MotivosDeDecisao, processo.Declaracao(), daBase);
-        return new CondicoesConferidas([.. AlteracoesAceitasNaRetificacao.Conferir(origem.Documento.Alteracoes, daBase.ManifestacaoDeInteresse), .. ConferirComprovacao(origem, processo, daBase, andamento, declaracoesDaBase), .. (mudanca is null ? [] : ConferenciaDosMotivosDaRetificacao.Conferir(mudanca, andamento))], [.. prazos, .. ciclos, .. ConferenciaDosPrazosEmEncerramento.Conferir(processo.Formularios, processo.CronogramaFases, lidos)], ciclosNovos)
+        IReadOnlyList<FieldError> formulariosDeFaseConcluida = ConferenciaDosFormulariosDeFaseConcluida.Conferir(
+            origem.Documento.Alteracoes, origem.Documento.Declaracoes.Formularios, andamento);
+        return new CondicoesConferidas([.. AlteracoesAceitasNaRetificacao.Conferir(origem.Documento.Alteracoes, daBase.ManifestacaoDeInteresse), .. formulariosDeFaseConcluida, .. ConferirComprovacao(origem, processo, daBase, andamento, declaracoesDaBase), .. (mudanca is null ? [] : ConferenciaDosMotivosDaRetificacao.Conferir(mudanca, andamento))], [.. prazos, .. ciclos, .. ConferenciaDosPrazosEmEncerramento.Conferir(processo.Formularios, processo.CronogramaFases, lidos)], ciclosNovos)
         { MotivosQueSaem = mudanca?.RetiradosAceitos(lidos.FasesIniciadas) ?? [] };
     }
 

@@ -17,13 +17,6 @@ public sealed class PonteiroJsonTests
     public void Acrescentar_EscapaOSegmento(string ponteiro, string segmento, string esperado) =>
         PonteiroJson.Acrescentar(ponteiro, segmento).Should().Be(esperado);
 
-    [Theory(DisplayName = "Os segmentos voltam ao nome original")]
-    [InlineData("", new string[0])]
-    [InlineData("/etapas/0/chave", new[] { "etapas", "0", "chave" })]
-    [InlineData("/a~1b/~01", new[] { "a/b", "~1" })]
-    public void Segmentos_DesfazOEscape(string ponteiro, string[] esperados) =>
-        PonteiroJson.Segmentos(ponteiro).Should().Equal(esperados);
-
     [Fact(DisplayName = "O ponteiro resolve o valor no documento, ou nulo quando o documento não o tem")]
     public void Resolver_AchaOValorOuNulo()
     {
@@ -42,7 +35,6 @@ public sealed class PonteiroJsonTests
     {
         Assert.Throws<ArgumentNullException>(() => PonteiroJson.Acrescentar(null!, "a"));
         Assert.Throws<ArgumentNullException>(() => PonteiroJson.Acrescentar(string.Empty, null!));
-        Assert.Throws<ArgumentNullException>(() => PonteiroJson.Segmentos(null!));
         Assert.Throws<ArgumentNullException>(() => PonteiroJson.Resolver(null!, string.Empty));
     }
 }
