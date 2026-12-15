@@ -19,11 +19,12 @@ COPY src/verificador/Unifesspa.UniPlus.Verificador.Contratos/ src/verificador/Un
 RUN dotnet restore src/portal/Unifesspa.UniPlus.Portal.API/Unifesspa.UniPlus.Portal.API.csproj
 
 # O código dos handlers é gerado e compilado no assembly publicado (ADR-0180). Fora de Development,
-# ele é carregado sem compilar handlers durante a execução. A configuração fictícia vale só neste RUN.
+# ele é carregado sem compilar handlers durante a execução; a montagem também confere a política de service location.
 RUN dotnet build src/portal/Unifesspa.UniPlus.Portal.API/Unifesspa.UniPlus.Portal.API.csproj -c Release --no-restore
 RUN set -eu; \
     set -a; . ./.config/codegen.env; set +a; \
-    dotnet run --project src/portal/Unifesspa.UniPlus.Portal.API -c Release --no-build --no-launch-profile -- codegen write
+    dotnet run --project src/portal/Unifesspa.UniPlus.Portal.API -c Release --no-build --no-launch-profile -- codegen write; \
+    dotnet run --project src/portal/Unifesspa.UniPlus.Portal.API -c Release --no-build --no-launch-profile -- conferir-service-location
 
 RUN dotnet publish src/portal/Unifesspa.UniPlus.Portal.API/Unifesspa.UniPlus.Portal.API.csproj \
     -c Release --no-restore \
