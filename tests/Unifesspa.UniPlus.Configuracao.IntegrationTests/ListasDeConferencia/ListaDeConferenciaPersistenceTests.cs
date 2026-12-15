@@ -29,7 +29,7 @@ public sealed class ListaDeConferenciaPersistenceTests(ConfiguracaoDbFixture fix
         lista.Atualizar("Editada", null, [new("b", "B", []), Condicionado("a", "SP")]).IsSuccess.Should().BeTrue();
         await contexto.SaveChangesAsync();
         ListaDeConferencia lida = await LerAsync(criada.Id);
-        lida.Itens.OrderBy(i => i.Posicao).Select(i => i.Chave.Valor).Should().Equal("b", "a");
+        lida.Itens.Select(i => i.Chave.Valor).Should().Equal("b", "a");
         ConferirIdentidade(lida, itemId, comparacaoId);
     }
 
@@ -40,12 +40,27 @@ public sealed class ListaDeConferenciaPersistenceTests(ConfiguracaoDbFixture fix
             [new("a", "A"), new("b", "B", []), ComAlternativas()]).Value!;
         await GravarAsync(lista);
         ListaDeConferencia lida = await LerAsync(lista.Id);
-        ItemDaListaDeConferencia[] itens = [.. lida.Itens.OrderBy(i => i.Posicao)];
+        ItemDaListaDeConferencia[] itens = [.. lida.Itens];
         itens.Select(i => i.Chave.Valor).Should().Equal("a", "b", "c");
         itens[0].Predicado.Should().BeNull();
         itens[1].Predicado!.Clausulas.Should().BeEmpty();
         itens[2].Predicado!.Clausulas.Should().HaveCount(2);
         itens[2].Predicado!.Clausulas[0].Condicoes[0].Valor[0].GetString().Should().Be("PA");
+    }
+
+    [Fact]
+    public async Task Gravar_EntradaReordenada_RecarregaColecoesNaOrdemDeclarada()
+    {
+        ListaDeConferencia lista = ListaDeConferencia.Criar(Codigo(), "Lista", null,
+            [new("b", "B"), ComAlternativas()]).Value!;
+        lista.Atualizar("Lista", null, [ComAlternativas(), new("b", "B")]).IsSuccess.Should().BeTrue();
+        await GravarAsync(lista);
+        ListaDeConferencia lida = await LerAsync(lista.Id);
+        lida.Itens.Select(static item => item.Chave.Valor).Should().Equal("c", "b");
+        ItemDaListaDeConferencia item = lida.Itens.First();
+        item.Condicoes.Select(static condicao => (condicao.Alternativa, condicao.Posicao)).Should().Equal((1, 1), (1, 2), (2, 1));
+        item.Condicoes.First().Valores.Select(static valor => valor.Texto).Should().Equal("PA", "SP");
+        item.Condicoes.First().Valores.Select(static valor => valor.Posicao).Should().Equal(1, 2);
     }
 
     [Fact]
@@ -79,7 +94,8 @@ public sealed class ListaDeConferenciaPersistenceTests(ConfiguracaoDbFixture fix
         [Condicionado("a", "PA"), new("b", "B", [])]).Value!;
     private static string Codigo() => $"LISTA_{Guid.NewGuid():N}".ToUpperInvariant();
     private static ItemDaListaDeclarado ComAlternativas() => new("c", "C", [
-        [new("UF", "ALGUM_DE", JsonSerializer.SerializeToElement(new[] { "PA", "SP" }))],
+        [new("UF", "ALGUM_DE", JsonSerializer.SerializeToElement(new[] { "PA", "SP" })),
+         new("IDADE", "IGUAL", JsonSerializer.SerializeToElement(18))],
         [new("QUILOMBOLA", "IGUAL", JsonSerializer.SerializeToElement(true))]]);
     private static ItemDaListaDeclarado Condicionado(string chave, string uf) =>
         new(chave, "Texto", [[new CondicaoPrecondicaoInput("UF", "ALGUM_DE", JsonSerializer.SerializeToElement(new[] { uf, "SP" }))]]);

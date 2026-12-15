@@ -28,7 +28,7 @@ public sealed class ListaDeConferencia : EntityBase, IAuditableEntity
     public bool Ativo { get; private set; }
     public string? CreatedBy { get; private set; }
     public string? UpdatedBy { get; private set; }
-    public IReadOnlyCollection<ItemDaListaDeConferencia> Itens => _itens.AsReadOnly();
+    public IReadOnlyCollection<ItemDaListaDeConferencia> Itens => [.. _itens.OrderBy(static item => item.Posicao)];
     private ListaDeConferencia() { }
 
     public static Result<ListaDeConferencia> Criar(string? codigo, string? nome, string? descricao, IReadOnlyList<ItemDaListaDeclarado> itens)

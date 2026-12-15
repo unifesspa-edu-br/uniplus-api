@@ -19,7 +19,7 @@ public sealed class ComparacaoDoItemDeConferencia
     public string? ValorTexto { get; private set; }
     public long? ValorInteiro { get; private set; }
     public bool? ValorBooleano { get; private set; }
-    public IReadOnlyCollection<ValorDaCondicaoDoItem> Valores => _valores.AsReadOnly();
+    public IReadOnlyCollection<ValorDaCondicaoDoItem> Valores => [.. _valores.OrderBy(static valor => valor.Posicao)];
 
     private ComparacaoDoItemDeConferencia() { }
 
@@ -73,7 +73,7 @@ public sealed class ComparacaoDoItemDeConferencia
     public CondicaoDnf ParaCondicaoDnf()
     {
         object valor = Operador is Operador.AlgumDe or Operador.NenhumDe
-            ? _valores.OrderBy(static item => item.Posicao).Select(static item => item.Texto).ToArray()
+            ? Valores.Select(static item => item.Texto).ToArray()
             : (object?)ValorTexto ?? ValorInteiro ?? (object?)ValorBooleano
                 ?? throw new InvalidOperationException("A condição não possui valor escalar.");
         Result<CondicaoDnf> resultado = CondicaoDnf.Criar(CodigoDoDado, Operador, JsonSerializer.SerializeToElement(valor));
