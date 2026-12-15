@@ -133,11 +133,30 @@ internal sealed class EncryptionOptionsValidator : IValidateOptions<EncryptionOp
                 $"{GuideHint}");
         }
 
+        ValidateBlindIndexKeyVersions(options, failures);
+    }
+
+    private static void ValidateBlindIndexKeyVersions(EncryptionOptions options, List<string> failures)
+    {
+        ValidateDefaultBlindIndexKeyVersion(options, failures);
+        foreach ((string keyName, int version) in options.BlindIndexKeyVersions)
+        {
+            if (string.IsNullOrWhiteSpace(keyName) || version < 1)
+            {
+                failures.Add(
+                    "UniPlus:Encryption:BlindIndexKeyVersions exige nome de chave preenchido e versão >= 1 " +
+                    $"quando Provider = 'vault'. Recebido: chave '{keyName}', versão {version}. {GuideHint}");
+            }
+        }
+    }
+
+    private static void ValidateDefaultBlindIndexKeyVersion(EncryptionOptions options, List<string> failures)
+    {
+        // key_version=0 no Transit significa "versão mais recente" — exatamente o
+        // comportamento que a versão fixa existe para evitar (ADR-0121, emenda 1.2):
+        // girar a chave passaria a trocar os índices já gravados em silêncio.
         if (options.BlindIndexKeyVersion < 1)
         {
-            // key_version=0 no Transit significa "versão mais recente" — exatamente o
-            // comportamento que a versão fixa existe para evitar (ADR-0121, emenda 1.2):
-            // girar a chave passaria a trocar os índices já gravados em silêncio.
             failures.Add(
                 $"UniPlus:Encryption:BlindIndexKeyVersion deve ser >= 1 quando Provider = 'vault'. " +
                 $"Recebido: {options.BlindIndexKeyVersion}. {GuideHint}");

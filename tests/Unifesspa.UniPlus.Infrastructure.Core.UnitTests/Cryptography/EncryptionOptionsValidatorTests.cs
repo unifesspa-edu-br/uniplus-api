@@ -319,6 +319,62 @@ public sealed class EncryptionOptionsValidatorTests
         resultado.Succeeded.Should().BeTrue();
     }
 
+    [Theory]
+    [InlineData("uniplus-modulo-a-hmac", 0)]
+    [InlineData("uniplus-modulo-a-hmac", -2)]
+    [InlineData(" ", 1)]
+    public void Validate_VaultComVersaoPorChaveInvalida_DeveFalhar(string chave, int versao)
+    {
+        EncryptionOptions opts = new()
+        {
+            Provider = "vault",
+            VaultAddress = "http://vault.vault.svc:8200",
+            KubernetesRole = "uniplus-api",
+        };
+        opts.BlindIndexKeyVersions[chave] = versao;
+
+        ValidateOptionsResult resultado = Sut.Validate(Options.DefaultName, opts);
+
+        resultado.Failed.Should().BeTrue();
+        resultado.Failures.Should().ContainSingle()
+            .Which.Should().Contain("BlindIndexKeyVersions");
+    }
+
+    [Fact]
+    public void Validate_VaultComVersoesPorChaveValidas_DeveSerSuccess()
+    {
+        EncryptionOptions opts = new()
+        {
+            Provider = "vault",
+            VaultAddress = "http://vault.vault.svc:8200",
+            KubernetesRole = "uniplus-api",
+        };
+        opts.BlindIndexKeyVersions["uniplus-modulo-a-hmac"] = 2;
+        opts.BlindIndexKeyVersions["uniplus-modulo-b-hmac"] = 1;
+
+        ValidateOptionsResult resultado = Sut.Validate(Options.DefaultName, opts);
+
+        resultado.Succeeded.Should().BeTrue();
+    }
+
+    [Fact]
+    public void ResolveBlindIndexKeyVersion_ChaveNoMapa_UsaAVersaoDoMapa()
+    {
+        EncryptionOptions opts = new() { BlindIndexKeyVersion = 3 };
+        opts.BlindIndexKeyVersions["uniplus-modulo-a-hmac"] = 5;
+
+        opts.ResolveBlindIndexKeyVersion("uniplus-modulo-a-hmac").Should().Be(5);
+    }
+
+    [Fact]
+    public void ResolveBlindIndexKeyVersion_ChaveForaDoMapa_UsaAVersaoPadrao()
+    {
+        EncryptionOptions opts = new() { BlindIndexKeyVersion = 3 };
+        opts.BlindIndexKeyVersions["uniplus-modulo-a-hmac"] = 5;
+
+        opts.ResolveBlindIndexKeyVersion("uniplus-modulo-b-hmac").Should().Be(3);
+    }
+
     // ─── Named options ────────────────────────────────────────────────────────
 
     [Fact]

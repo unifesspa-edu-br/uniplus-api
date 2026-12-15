@@ -15,7 +15,8 @@ A combinação de provider + campos dependentes é validada **no boot**. Configu
 | `VaultToken` | ignorado | obrigatório (dev/CI) | Token estático para testes de integração — **nunca usar em produção**. **Mutuamente exclusivo** com `KubernetesRole`. |
 | `VaultTransitMount` | ignorado | opcional | Mount do engine `transit`. Default: `"transit"`. |
 | `KubernetesJwtPath` | ignorado | opcional | Path do JWT do Service Account. Default: `/var/run/secrets/kubernetes.io/serviceaccount/token`. |
-| `BlindIndexKeyVersion` | ignorado | opcional | Versão **fixa** da chave HMAC do índice cego (`transit/hmac/<keyName>/sha2-256`). Default: `1`. Não tem efeito no provider `local` — a derivação por HKDF não versiona. |
+| `BlindIndexKeyVersion` | ignorado | opcional | Versão **fixa** da chave HMAC do índice cego (`transit/hmac/<keyName>/sha2-256`) para a chave que não consta em `BlindIndexKeyVersions`. Default: `1`. Não tem efeito no provider `local` — a derivação por HKDF não versiona. |
+| `BlindIndexKeyVersions` | ignorado | opcional | Mapa `nome da chave no Vault → versão fixa` (ex.: `UniPlus:Encryption:BlindIndexKeyVersions:<keyName>=2`). A chave listada usa a versão do mapa; a não listada usa `BlindIndexKeyVersion`. Cada nome e cada versão (>= 1) são validados na inicialização. |
 
 Quando `Provider=vault`, exatamente um entre `KubernetesRole` e `VaultToken` precisa estar definido. A exclusividade é deliberada: o auth method de `VaultTransitEncryptionService` é determinado pela configuração — `KubernetesRole` ativa Kubernetes auth (lê o JWT do Service Account em `KubernetesJwtPath`); `VaultToken` ativa token auth. Não há heurística silenciosa de fallback. Se a configuração disser "K8s" mas o JWT não estiver disponível em disco (ou estiver vazio), o serviço falha no primeiro resolve com mensagem específica citando o path esperado, em vez de cair para outro auth method.
 
@@ -104,15 +105,14 @@ Rotacionar a chave HMAC no Vault, ou trocar `Provider` de `local` para `vault` (
 
 Sem um consumidor com volume de dados em produção ainda, este procedimento continua sendo plano, não ferramenta — a primeira aplicação real (unicidade de CPF na inscrição) é o gatilho para detalhá-lo e automatizá-lo.
 
-### Limitação conhecida — `BlindIndexKeyVersion` é único por processo, não por `keyName`
+### Versão da chave por nome (`BlindIndexKeyVersions`)
 
-A ADR-0121 decide uma chave HMAC por módulo, nunca compartilhada. `BlindIndexKeyVersion`, porém, é
-uma única configuração para todo o processo, aplicada a qualquer `keyName` que `ComputarAsync`
-receba. Hoje isso não é problema: há um único consumidor (a unicidade de CPF da inscrição) e uma
-única `keyName` em uso. Se um segundo módulo adotar o índice cego com chave própria, girar a chave
-de um módulo sem girar a do outro deixaria a versão fixa certa para um e errada para o outro — nesse
-momento, `BlindIndexKeyVersion` precisa virar configuração por `keyName` (ex.: mapa `keyName →
-versão`), antes de o segundo consumidor entrar em produção, não depois.
+A ADR-0121 decide uma chave HMAC por módulo, nunca compartilhada. Por isso a versão fixa é resolvida por
+`keyName`: `BlindIndexKeyVersions` é um mapa `keyName → versão`, e a chave que não consta nele usa
+`BlindIndexKeyVersion`. Assim cada módulo gira a própria chave sem alterar o índice dos demais, e a
+Seleção continua com a versão que já usa (nenhum índice gravado muda de valor). Nome vazio ou versão
+menor que 1 em qualquer entrada do mapa recusa a inicialização com `Provider=vault`. O procedimento de
+rotação acima vale para cada entrada do mapa, isoladamente.
 
 ## Referência cruzada
 

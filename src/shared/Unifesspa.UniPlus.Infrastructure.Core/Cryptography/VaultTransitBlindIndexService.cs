@@ -13,7 +13,7 @@ using VaultSharp.V1.SecretsEngines.Transit;
 internal sealed partial class VaultTransitBlindIndexService : VaultConnectedCryptographyServiceBase, IUniPlusBlindIndexService
 {
     private readonly string _transitMount;
-    private readonly int _keyVersion;
+    private readonly EncryptionOptions _options;
     private readonly ILogger<VaultTransitBlindIndexService> _logger;
 
     public VaultTransitBlindIndexService(IOptions<EncryptionOptions> options, ILogger<VaultTransitBlindIndexService> logger)
@@ -23,7 +23,7 @@ internal sealed partial class VaultTransitBlindIndexService : VaultConnectedCryp
 
         _logger = logger;
         _transitMount = options.Value.VaultTransitMount;
-        _keyVersion = options.Value.BlindIndexKeyVersion;
+        _options = options.Value;
     }
 
     public async Task<byte[]> ComputarAsync(string keyName, ReadOnlyMemory<byte> valor, CancellationToken cancellationToken = default)
@@ -41,7 +41,7 @@ internal sealed partial class VaultTransitBlindIndexService : VaultConnectedCryp
                     // Versão fixa (ADR-0121): nunca acompanha a versão mais recente da chave —
                     // trocar exige o procedimento de rotação (recálculo de todos os índices),
                     // nunca um efeito colateral de rotacionar a chave no Vault.
-                    KeyVersion = _keyVersion,
+                    KeyVersion = _options.ResolveBlindIndexKeyVersion(keyName),
                 };
 
                 Secret<HmacResponse> response = await vault.V1.Secrets.Transit

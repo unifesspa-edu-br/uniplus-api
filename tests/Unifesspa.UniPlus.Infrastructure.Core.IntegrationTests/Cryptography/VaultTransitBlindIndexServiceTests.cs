@@ -14,7 +14,7 @@ public sealed class VaultTransitBlindIndexServiceTests(VaultContainerFixture vau
 {
     private const string KeyName = "uniplus-test-hmac";
 
-    private IUniPlusBlindIndexService CriarServico(int blindIndexKeyVersion = 1) =>
+    private IUniPlusBlindIndexService CriarServico(int blindIndexKeyVersion = 1, IReadOnlyDictionary<string, int>? versoesPorChave = null) =>
         new ServiceCollection()
             .AddLogging()
             .AddUniPlusEncryption(configure: opts =>
@@ -24,9 +24,18 @@ public sealed class VaultTransitBlindIndexServiceTests(VaultContainerFixture vau
                 opts.VaultToken = VaultContainerFixture.RootToken;
                 opts.VaultTransitMount = VaultContainerFixture.TransitMount;
                 opts.BlindIndexKeyVersion = blindIndexKeyVersion;
+                DefinirVersoesPorChave(opts, versoesPorChave);
             })
             .BuildServiceProvider()
             .GetRequiredService<IUniPlusBlindIndexService>();
+
+    private static void DefinirVersoesPorChave(EncryptionOptions opcoes, IReadOnlyDictionary<string, int>? versoesPorChave)
+    {
+        foreach ((string chave, int versao) in versoesPorChave ?? new Dictionary<string, int>())
+        {
+            opcoes.BlindIndexKeyVersions[chave] = versao;
+        }
+    }
 
     // ─── Determinismo (CA-01) ──────────────────────────────────────────────────
 
@@ -87,5 +96,18 @@ public sealed class VaultTransitBlindIndexServiceTests(VaultContainerFixture vau
         byte[] indiceV2 = await CriarServico(blindIndexKeyVersion: 2).ComputarAsync(KeyName, valor);
 
         indiceV1.Should().NotEqual(indiceV2);
+    }
+
+    [Fact]
+    public async Task ComputarAsync_VersaoDaChaveNoMapa_PrevaleceSobreAVersaoPadrao()
+    {
+        await vault.EnsureKeyExistsAsync(KeyName, keyType: "hmac");
+        await vault.RotateKeyAsync(KeyName);
+        byte[] valor = "valor-opaco-um"u8.ToArray();
+
+        byte[] indicePeloMapa = await CriarServico(1, new Dictionary<string, int> { [KeyName] = 2 }).ComputarAsync(KeyName, valor);
+        byte[] indiceDaVersao2 = await CriarServico(blindIndexKeyVersion: 2).ComputarAsync(KeyName, valor);
+
+        indicePeloMapa.Should().Equal(indiceDaVersao2);
     }
 }
