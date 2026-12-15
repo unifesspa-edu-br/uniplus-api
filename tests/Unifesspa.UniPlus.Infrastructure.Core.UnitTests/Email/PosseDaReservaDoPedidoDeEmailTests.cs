@@ -27,6 +27,23 @@ public sealed class PosseDaReservaDoPedidoDeEmailTests : IDisposable
     public void Dispose() => _metricas.Dispose();
 
     [Fact]
+    public async Task Handle_ConteudoSemPosseNaUltimaTentativa_ReagendaSemMarcarFalhoOuEnviar()
+    {
+        Preparar();
+        _repositorio.LerConteudoAsync(_email.MensagemId, _email.Finalidade, 1, Arg.Any<CancellationToken>()).Returns((byte[]?)null);
+        DateTimeOffset antes = DateTimeOffset.UtcNow;
+        EntregarEmail mensagem = new(_email.MensagemId, _email.Finalidade);
+        EntregaDeEmail entrega = new(_transporte, _repositorio, _cifra, _metricas, TimeProvider.System, _logger, Options.Create(new EmailEntregaOptions()));
+        IReadOnlyList<DeliveryMessage<EntregarEmail>> saida = await entrega.Handle(mensagem, new Envelope { Attempts = EntregaDeEmail.TentativasMaximasDaEntrega }, default);
+        saida.Should().ContainSingle();
+        saida[0].Message.Should().Be(mensagem);
+        saida[0].Options.ScheduledTime.Should().BeOnOrAfter(antes.AddSeconds(5)).And.BeOnOrBefore(DateTimeOffset.UtcNow.AddSeconds(5));
+        await _repositorio.DidNotReceiveWithAnyArgs().MarcarFalhoAsync(default, default!, default, default);
+        await _repositorio.DidNotReceiveWithAnyArgs().MarcarFalhoPendenteAsync(default, default);
+        await _transporte.DidNotReceiveWithAnyArgs().EnviarAsync(default!, default!, default!, default);
+    }
+
+    [Fact]
     public async Task Handle_PossePerdidaAntesDoInicio_ReagendaENaoEnvia()
     {
         Preparar();

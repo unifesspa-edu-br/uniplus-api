@@ -137,6 +137,7 @@ public sealed partial class EntregaDeEmail(
             return await DecifrarAsync(execucao, prazo.Token).WaitAsync(prazo.Token).ConfigureAwait(false);
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
+        catch (PossePerdidaException) { throw; }
         catch (Exception ex)
         {
             Exception falha = ex is OperationCanceledException && !ct.IsCancellationRequested ? new TimeoutException() : ex;
@@ -162,6 +163,7 @@ public sealed partial class EntregaDeEmail(
     {
         EntregarEmail mensagem = execucao.Mensagem;
         byte[]? conteudo = await repositorio.LerConteudoAsync(mensagem.Referencia, mensagem.Finalidade, execucao.Reserva, ct).ConfigureAwait(false);
+        if (conteudo is null) throw new PossePerdidaException();
         PedidoDeEmail pedido = new() { Id = mensagem.Referencia, Finalidade = mensagem.Finalidade, ConteudoCifrado = conteudo };
         return await pedido.LerConteudoAsync(cifra, logger, ct).ConfigureAwait(false);
     }
