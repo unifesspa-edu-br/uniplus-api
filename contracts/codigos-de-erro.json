@@ -4612,6 +4612,11 @@
       "titulo": "Uma regra de documento não indica a exigência documental"
     },
     {
+      "codigo": "uniplus.selecao.banca.atua_em_banca_paralela_no_periodo",
+      "status": 422,
+      "titulo": "A pessoa substituta atua em outra banca paralela no período"
+    },
+    {
       "codigo": "uniplus.selecao.banca.candidatos_atendidos_em_banca_de_recursos",
       "status": 422,
       "titulo": "A banca que julga recurso não define candidatos atendidos"
@@ -4620,6 +4625,11 @@
       "codigo": "uniplus.selecao.banca.competencias_sobrepostas",
       "status": 422,
       "titulo": "Duas bancas atendem a mesma modalidade"
+    },
+    {
+      "codigo": "uniplus.selecao.banca.configuracao_nao_publicada",
+      "status": 409,
+      "titulo": "A banca não consta na configuração publicada"
     },
     {
       "codigo": "uniplus.selecao.banca.conflito_de_concorrencia",
@@ -4837,6 +4847,16 @@
       "titulo": "A pessoa já consta na composição"
     },
     {
+      "codigo": "uniplus.selecao.banca.portaria_invalida",
+      "status": 422,
+      "titulo": "O número da portaria é inválido"
+    },
+    {
+      "codigo": "uniplus.selecao.banca.presidencia_fora_do_declarado",
+      "status": 422,
+      "titulo": "A presidência não confere com o declarado pela banca"
+    },
+    {
       "codigo": "uniplus.selecao.banca.quorum_fora_do_intervalo",
       "status": 422,
       "titulo": "O quórum deve ficar entre um e o número de integrantes da banca"
@@ -4850,6 +4870,11 @@
       "codigo": "uniplus.selecao.banca.regra_de_deliberacao_obrigatoria",
       "status": 422,
       "titulo": "A banca não declara a regra de deliberação, ou a votação do recurso que julga por ato individual"
+    },
+    {
+      "codigo": "uniplus.selecao.banca.sem_designacao_em_montagem",
+      "status": 422,
+      "titulo": "Não há designação em montagem para confirmar"
     },
     {
       "codigo": "uniplus.selecao.banca.sem_unanimidade_nao_se_aplica",
@@ -4872,14 +4897,24 @@
       "titulo": "A substituição não pode ser encerrada"
     },
     {
-      "codigo": "uniplus.selecao.banca.substituida_nao_e_presidencia",
+      "codigo": "uniplus.selecao.banca.substituida_nao_e_titular",
       "status": 422,
-      "titulo": "A designação substituída não é da presidência"
+      "titulo": "A designação substituída não é de titular da banca"
+    },
+    {
+      "codigo": "uniplus.selecao.banca.substituta_nao_e_suplente",
+      "status": 422,
+      "titulo": "A designação substituta não é de suplente da banca"
     },
     {
       "codigo": "uniplus.selecao.banca.substituta_nao_e_vice",
       "status": 422,
       "titulo": "A designação substituta não é da vice-presidência"
+    },
+    {
+      "codigo": "uniplus.selecao.banca.suplentes_acima_do_declarado",
+      "status": 422,
+      "titulo": "Os suplentes passam do máximo declarado pela banca"
     },
     {
       "codigo": "uniplus.selecao.banca.suplentes_invalidos",
@@ -4897,9 +4932,24 @@
       "titulo": "O recurso admite instância superior, mas o item avaliado se encerra na 1ª instância"
     },
     {
+      "codigo": "uniplus.selecao.banca.titular_em_banca_paralela",
+      "status": 422,
+      "titulo": "A pessoa já é titular de outra banca paralela"
+    },
+    {
+      "codigo": "uniplus.selecao.banca.titulares_fora_do_declarado",
+      "status": 422,
+      "titulo": "Os titulares não conferem com o declarado pela banca"
+    },
+    {
       "codigo": "uniplus.selecao.banca.titularidade_desconhecida",
       "status": 422,
       "titulo": "A titularidade informada não existe"
+    },
+    {
+      "codigo": "uniplus.selecao.banca.vice_fora_do_declarado",
+      "status": 422,
+      "titulo": "A vice-presidência não confere com o declarado pela banca"
     },
     {
       "codigo": "uniplus.selecao.banca.vigencia_invalida",
