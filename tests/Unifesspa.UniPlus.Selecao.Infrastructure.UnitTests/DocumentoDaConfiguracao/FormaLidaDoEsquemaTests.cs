@@ -1,5 +1,7 @@
 namespace Unifesspa.UniPlus.Selecao.Infrastructure.UnitTests.DocumentoDaConfiguracao;
 
+using System.Text.Json.Nodes;
+
 using AwesomeAssertions;
 
 using Unifesspa.UniPlus.Selecao.Application.Services.DocumentoDaConfiguracao;
@@ -90,4 +92,208 @@ public sealed class FormaLidaDoEsquemaTests
         IEnumerable<FormaDoNo> filhos = no.Propriedades.Values.Concat(no.Itens is null ? [] : [no.Itens]);
         return filhos.SelectMany(filho => Descendentes(filho, profundidade - 1)).Prepend(no);
     }
+    [Theory]
+    [InlineData("formularios/[]", "codigo")]
+    [InlineData("etapas/[]", "chave")]
+    [InlineData("formularios", null)]
+    public void IdentidadeDoItem_RefleteEsquema(string caminho, string? identidade) =>
+        Em(caminho).PropriedadeIdentificadora.Should().Be(identidade);
+
+    [Theory]
+    [InlineData("ausente")]
+    [InlineData("naoTextual")]
+    [InlineData("naoObrigatoria")]
+    [InlineData("semTipoObjeto")]
+    public void IdentificadoraInvalida_Recusada(string defeito)
+    {
+        ArquivosDoEsquema arquivos = ArquivosDoEsquema.DoAssembly();
+        InvalidarIdentificadora(arquivos.PorNome["formulario.schema.json"].AsObject(), defeito);
+        Action ler = () => _ = new FormaLidaDoEsquema(arquivos).Raiz.Propriedades["formularios"].Itens;
+        ler.Should().Throw<InvalidOperationException>().WithMessage("*identificadora*codigo*");
+    }
+
+    private static void InvalidarIdentificadora(JsonObject formulario, string defeito)
+    {
+        if (defeito == "ausente")
+        {
+            formulario["properties"]!.AsObject().Remove("codigo");
+        }
+        else if (defeito == "naoTextual")
+        {
+            formulario["properties"]!["codigo"] = JsonNode.Parse("""{"type":"integer"}""");
+        }
+        else
+        {
+            InvalidarItem(formulario, defeito);
+        }
+    }
+
+    private static void InvalidarItem(JsonObject formulario, string defeito)
+    {
+        if (defeito == "naoObrigatoria")
+        {
+            RemoverObrigatoriedade(formulario);
+        }
+        else
+        {
+            formulario.Remove("type");
+        }
+    }
+
+    private static void RemoverObrigatoriedade(JsonObject formulario)
+    {
+        JsonArray obrigatorias = formulario["required"]!.AsArray();
+        obrigatorias.RemoveAt(obrigatorias.ToList().FindIndex(no => no?.GetValue<string>() == "codigo"));
+    }
+
+    [Theory]
+    [InlineData("anyOf", "required")]
+    [InlineData("oneOf", "required")]
+    [InlineData("anyOf", "type")]
+    [InlineData("oneOf", "type")]
+    [InlineData("then", "required")]
+    [InlineData("else", "type")]
+    public void IdentificadoraApenasEmAlternativa_Recusada(string alternativa, string restricao)
+    {
+        string geral = restricao == "required" ? "\"properties\":{\"codigo\":{\"type\":\"string\"}}" : "\"required\":[\"codigo\"]";
+        string condicional = restricao == "required" ? "\"required\":[\"codigo\"]" : "\"properties\":{\"codigo\":{\"type\":\"string\"}}";
+        string ramo = alternativa is "then" or "else" ? $"{{{condicional}}}" : $"[{{{condicional}}}]";
+        FormaDoNo lista = ListaDe("{\"x-propriedadeIdentificadora\":\"codigo\",\"items\":{\"type\":\"object\"," + geral + ",\"" + alternativa + "\":" + ramo + "}}");
+
+        Action ler = () => _ = lista.Itens;
+        ler.Should().Throw<InvalidOperationException>().WithMessage("*identificadora*codigo*");
+    }
+
+    [Fact]
+    public void AnotacaoEmAllOfSeparadoDeItems_EReconhecida()
+    {
+        FormaDoNo lista = ListaDe("""{"allOf":[{"x-propriedadeIdentificadora":"codigo"},{"items":{"type":"object","required":["codigo"],"properties":{"codigo":{"type":"string"}}}}]}""");
+        lista.Itens!.PropriedadeIdentificadora.Should().Be("codigo");
+    }
+
+    [Theory]
+    [InlineData("""{"properties":{"codigo":{"$ref":"#/$defs/texto"}}}""", """{"type":"string"}""", """{"required":["codigo"]}""", true)]
+    [InlineData("""{"anyOf":[{"properties":{"codigo":{"$ref":"#/$defs/texto"}}}]}""", """{"type":"string"}""", """{"required":["codigo"]}""", false)]
+    [InlineData("""{"properties":{"codigo":{"$ref":"#/$defs/texto"}}}""", """{"type":"integer"}""", """{"required":["codigo"]}""", false)]
+    [InlineData("""{"properties":{"codigo":{"$ref":"#/$defs/texto"}}}""", """{"type":"string"}""", """{}""", false)]
+    public void IdentificadoraCompostaPorReferenciaEAllOf_ValidaTrechosSempreAplicaveis(string declaracao, string tipo, string obrigatorias, bool valida)
+    {
+        FormaDoNo lista = ListaComIdentificadoraComposta(declaracao, tipo, obrigatorias);
+
+        if (valida)
+        {
+            lista.Itens!.PropriedadeIdentificadora.Should().Be("codigo");
+        }
+        else
+        {
+            Action ler = () => _ = lista.Itens;
+            ler.Should().Throw<InvalidOperationException>().WithMessage("*identificadora*codigo*");
+        }
+    }
+
+    private static FormaDoNo ListaComIdentificadoraComposta(string declaracao, string tipo, string obrigatorias)
+    {
+        ArquivosDoEsquema arquivos = ArquivosDoEsquema.DoAssembly();
+        JsonObject raiz = arquivos.PorNome["documento.schema.json"].AsObject();
+        raiz["properties"] = JsonNode.Parse("""{"lista":{"x-propriedadeIdentificadora":"codigo","items":{"$ref":"#/$defs/item"}}}""");
+        raiz["$defs"] = new JsonObject
+        {
+            ["item"] = JsonNode.Parse("""{"type":"object","allOf":[{"$ref":"#/$defs/declaracao"},{"$ref":"#/$defs/obrigatorias"}]}"""),
+            ["declaracao"] = JsonNode.Parse(declaracao),
+            ["texto"] = JsonNode.Parse(tipo),
+            ["obrigatorias"] = JsonNode.Parse(obrigatorias),
+        };
+        return new FormaLidaDoEsquema(arquivos).Raiz.Propriedades["lista"];
+    }
+
+    [Fact]
+    public void AnotacaoNula_EquivaleAAusente()
+    {
+        FormaDoNo lista = ListaDe("""{"x-propriedadeIdentificadora":null,"items":{"type":"object","required":["codigo"],"properties":{"codigo":{"type":"string"}}}}""");
+
+        lista.Itens!.PropriedadeIdentificadora.Should().BeNull();
+    }
+
+    [Fact]
+    public void ItensApenasEmThen_SemAnotacao_SaoColetados()
+    {
+        FormaDoNo lista = ListaDe("""{"then":{"items":{"type":"string"}}}""");
+
+        lista.Itens.Should().NotBeNull();
+        lista.Itens!.TiposDeclarados.Should().Contain("string");
+    }
+
+    [Theory]
+    [InlineData("""{"x-propriedadeIdentificadora":"codigo"}""")]
+    [InlineData("""{"x-propriedadeIdentificadora":"codigo","then":{"items":{"type":"object"}}}""")]
+    public void AnotacaoSemItensSempreAplicaveis_Recusada(string esquema)
+    {
+        FormaDoNo lista = ListaDe(esquema);
+
+        Action ler = () => _ = lista.Itens;
+        ler.Should().Throw<InvalidOperationException>().WithMessage("*identificadora*codigo*items sempre aplicável*");
+    }
+
+    [Theory]
+    [InlineData("anyOf")]
+    [InlineData("oneOf")]
+    [InlineData("then")]
+    [InlineData("else")]
+    public void AnotacaoEmAlternativa_EIgnoradaEItensCondicionaisContinuamColetados(string alternativa)
+    {
+        string condicional = "\"x-propriedadeIdentificadora\":\"codigo\",\"items\":{\"type\":\"string\"}";
+        string ramo = alternativa is "then" or "else" ? $"{{{condicional}}}" : $"[{{{condicional}}}]";
+        FormaDoNo lista = ListaDe("{\"items\":{\"type\":\"integer\"},\"" + alternativa + "\":" + ramo + "}");
+        lista.Itens!.TiposDeclarados.Should().Contain("integer");
+        lista.Itens.TiposDeclarados.Should().Contain("string");
+        lista.Itens.PropriedadeIdentificadora.Should().BeNull();
+    }
+
+    [Fact]
+    public void TipoObjetoApenasEmAlternativa_IdentificadoraRecusada()
+    {
+        FormaDoNo lista = ListaDe("""{"x-propriedadeIdentificadora":"codigo","items":{"required":["codigo"],"properties":{"codigo":{"type":"string"}},"anyOf":[{"type":"object"}]}}""");
+        Action ler = () => _ = lista.Itens;
+        ler.Should().Throw<InvalidOperationException>().WithMessage("*identificadora*codigo*");
+    }
+
+    [Fact]
+    public void AnotacoesDiferentes_Recusadas()
+    {
+        FormaDoNo lista = ListaDe("""{"allOf":[{"x-propriedadeIdentificadora":"codigo"},{"x-propriedadeIdentificadora":"outro","items":{}}]}""");
+        Action ler = () => _ = lista.Itens;
+        ler.Should().Throw<InvalidOperationException>().WithMessage("*identificadoras diferentes*codigo*outro*");
+    }
+
+    [Fact]
+    public void ItemComParteEAnotacao_PrefereAnotacao()
+    {
+        FormaDoNo lista = ListaDe("""{"x-propriedadeIdentificadora":"codigo","items":{"type":"object","required":["codigo","chave"],"properties":{"codigo":{"type":"string"},"chave":{"type":"string","title":"Chave da etapa"}}}}""");
+        lista.Itens!.Parte.Should().NotBeNull();
+        lista.Itens.PropriedadeIdentificadora.Should().Be("codigo");
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void ItemCompartilhado_IdentidadeNaoVazaEntreListas(bool identificadaPrimeiro)
+    {
+        ArquivosDoEsquema arquivos = ArquivosDoEsquema.DoAssembly();
+        JsonObject raiz = arquivos.PorNome["documento.schema.json"].AsObject();
+        raiz["properties"] = JsonNode.Parse("""{"com":{"x-propriedadeIdentificadora":"codigo","$ref":"#/$defs/lista"},"sem":{"$ref":"#/$defs/lista"}}""");
+        raiz["$defs"] = JsonNode.Parse("""{"lista":{"items":{"$ref":"#/$defs/item"}},"item":{"type":"object","required":["codigo"],"properties":{"codigo":{"type":"string"}}}}""");
+        FormaDoNo forma = new FormaLidaDoEsquema(arquivos).Raiz;
+        FormaDoNo primeiro = forma.Propriedades[identificadaPrimeiro ? "com" : "sem"].Itens!;
+        FormaDoNo segundo = forma.Propriedades[identificadaPrimeiro ? "sem" : "com"].Itens!;
+        primeiro.PropriedadeIdentificadora.Should().Be(identificadaPrimeiro ? "codigo" : null);
+        segundo.PropriedadeIdentificadora.Should().Be(identificadaPrimeiro ? null : "codigo");
+    }
+
+    private static FormaDoNo ListaDe(string esquema)
+    {
+        ArquivosDoEsquema arquivos = ArquivosDoEsquema.DoAssembly();
+        arquivos.PorNome["documento.schema.json"]["properties"] = new JsonObject { ["lista"] = JsonNode.Parse(esquema) };
+        return new FormaLidaDoEsquema(arquivos).Raiz.Propriedades["lista"];
+    }
+
 }

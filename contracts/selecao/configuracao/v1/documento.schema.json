@@ -51,6 +51,7 @@
       "title": "Formulários",
       "description": "Os formulários do processo, cada um identificado pelo código, único no processo. Lista vazia ou ausente é válida no rascunho.",
       "type": "array",
+      "x-propriedadeIdentificadora": "codigo",
       "items": {
         "$ref": "formulario.schema.json"
       }

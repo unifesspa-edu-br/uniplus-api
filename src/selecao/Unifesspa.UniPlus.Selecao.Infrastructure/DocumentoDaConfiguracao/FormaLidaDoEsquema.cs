@@ -29,19 +29,21 @@ internal sealed class FormaLidaDoEsquema
 
     public FormaDoNo Raiz { get; }
 
-    private FormaDoNo Montar(IEnumerable<TrechoDoEsquema> partida)
+    private FormaDoNo Montar(IEnumerable<TrechoDoEsquema> partida, string? propriedadeIdentificadora = null)
     {
-        IReadOnlyList<TrechoDoEsquema> trechos = Expandir(partida);
+        TrechoDoEsquema[] origem = [.. partida];
+        IReadOnlyList<TrechoDoEsquema> trechos = Expandir(origem);
         string[] localizacoes = [.. trechos.Select(static trecho => trecho.Localizacao)];
         return _montados.GetOrAdd(
-            string.Join('|', localizacoes),
+            string.Join('|', localizacoes) + "|identidade:" + propriedadeIdentificadora,
             _ => new FormaDoNo(
                 localizacoes,
                 [.. trechos.SelectMany(TiposDe).Distinct(StringComparer.Ordinal)],
                 trechos.Any(static trecho => trecho.DeclaraVerdadeiro("readOnly")),
                 ParteDe(trechos),
                 () => PropriedadesDe(trechos),
-                () => ItensDe(trechos)));
+                () => ItensDe(trechos, Expandir(origem, somenteSempre: true)),
+                propriedadeIdentificadora));
     }
 
     private static IEnumerable<string> TiposDe(TrechoDoEsquema trecho) => trecho.PalavraChave("type") switch
@@ -56,11 +58,67 @@ internal sealed class FormaLidaDoEsquema
             .GroupBy(static propriedade => propriedade.Nome, StringComparer.Ordinal)
             .ToDictionary(static grupo => grupo.Key, grupo => Montar(grupo.Select(static propriedade => propriedade.Trecho)), StringComparer.Ordinal);
 
-    private FormaDoNo? ItensDe(IReadOnlyList<TrechoDoEsquema> trechos)
+    private FormaDoNo? ItensDe(IReadOnlyList<TrechoDoEsquema> trechos, IReadOnlyList<TrechoDoEsquema> sempre)
     {
         TrechoDoEsquema[] itens = [.. trechos.Select(static trecho => trecho.PalavraChave("items") is { } no ? trecho.Filho("items", no) : null).OfType<TrechoDoEsquema>()];
-        return itens.Length == 0 ? null : Montar(itens);
+        string? identificadora = IdentificadoraDe(sempre);
+        if (identificadora is not null)
+        {
+            ValidarItensIdentificados(sempre, identificadora);
+        }
+
+        return itens.Length == 0 ? null : Montar(itens, identificadora);
     }
+
+    private static string? IdentificadoraDe(IReadOnlyList<TrechoDoEsquema> trechos)
+    {
+        string[] identificadoras = [.. trechos.Select(static trecho => trecho.PalavraChave("x-propriedadeIdentificadora")?.GetValue<string>())
+            .OfType<string>().Distinct(StringComparer.Ordinal)];
+        if (identificadoras.Length > 1)
+        {
+            throw new InvalidOperationException($"A lista em {trechos[0].Localizacao} declara propriedades identificadoras diferentes: {string.Join(", ", identificadoras)}.");
+        }
+
+        return identificadoras.FirstOrDefault();
+    }
+
+    private void ValidarItensIdentificados(IReadOnlyList<TrechoDoEsquema> trechos, string identificadora)
+    {
+        TrechoDoEsquema[] itens = [.. trechos.Select(static trecho => trecho.PalavraChave("items") is { } no ? trecho.Filho("items", no) : null).OfType<TrechoDoEsquema>()];
+        if (itens.Length == 0)
+        {
+            throw new InvalidOperationException($"A lista em {trechos[0].Localizacao} declara a propriedade identificadora '{identificadora}', mas não possui items sempre aplicável.");
+        }
+
+        ValidarIdentificadora(Expandir(itens, somenteSempre: true), identificadora);
+    }
+
+    private void ValidarIdentificadora(List<TrechoDoEsquema> trechos, string? nome)
+    {
+        if (nome is null)
+        {
+            return;
+        }
+
+        TrechoDoEsquema[] propriedades = [.. trechos.SelectMany(PropriedadesDeclaradas)
+            .Where(propriedade => propriedade.Nome == nome).Select(static propriedade => propriedade.Trecho)];
+        bool obrigatoria = trechos.Any(trecho => trecho.PalavraChave("required") is JsonArray nomes
+            && nomes.Any(no => no is JsonValue valor && valor.TryGetValue(out string? texto) && texto == nome));
+        bool textual = Expandir(propriedades, somenteSempre: true).Any(DeclaraTipoTextual);
+        if (!trechos.Any(static trecho => trecho.PalavraChave("type") is JsonValue valor && valor.TryGetValue(out string? tipo) && tipo == "object") || !obrigatoria || !textual)
+        {
+            throw new InvalidOperationException($"A propriedade identificadora '{nome}' em {trechos[0].Localizacao} deve existir, ser textual e obrigatória.");
+        }
+    }
+
+    private static bool DeclaraTipoTextual(TrechoDoEsquema trecho) => trecho.PalavraChave("type") switch
+    {
+        JsonValue valor => EhString(valor),
+        JsonArray tipos => tipos.Count > 0 && tipos.All(static tipo => tipo is JsonValue valor && EhString(valor)),
+        _ => false,
+    };
+
+    private static bool EhString(JsonValue valor) => valor.TryGetValue(out string? texto) && texto == "string";
 
     private static IEnumerable<(string Nome, TrechoDoEsquema Trecho)> PropriedadesDeclaradas(TrechoDoEsquema trecho) =>
         trecho.PalavraChave("properties") is JsonObject propriedades
@@ -68,18 +126,18 @@ internal sealed class FormaLidaDoEsquema
                 .Select(propriedade => (propriedade.Key, trecho.Filho($"properties/{propriedade.Key}", propriedade.Value!)))
             : [];
 
-    private List<TrechoDoEsquema> Expandir(IEnumerable<TrechoDoEsquema> partida)
+    private List<TrechoDoEsquema> Expandir(IEnumerable<TrechoDoEsquema> partida, bool somenteSempre = false)
     {
         List<TrechoDoEsquema> todos = [];
         foreach (TrechoDoEsquema trecho in partida)
         {
-            Acrescentar(trecho, todos);
+            Acrescentar(trecho, todos, somenteSempre);
         }
 
         return todos;
     }
 
-    private void Acrescentar(TrechoDoEsquema trecho, List<TrechoDoEsquema> todos)
+    private void Acrescentar(TrechoDoEsquema trecho, List<TrechoDoEsquema> todos, bool somenteSempre)
     {
         if (todos.Exists(existente => existente.Localizacao == trecho.Localizacao))
         {
@@ -87,25 +145,25 @@ internal sealed class FormaLidaDoEsquema
         }
 
         todos.Add(trecho);
-        foreach (TrechoDoEsquema relacionada in Relacionadas(trecho))
+        foreach (TrechoDoEsquema relacionada in Relacionadas(trecho, somenteSempre))
         {
-            Acrescentar(relacionada, todos);
+            Acrescentar(relacionada, todos, somenteSempre);
         }
     }
 
-    private IEnumerable<TrechoDoEsquema> Relacionadas(TrechoDoEsquema trecho)
+    private IEnumerable<TrechoDoEsquema> Relacionadas(TrechoDoEsquema trecho, bool somenteSempre)
     {
         if (trecho.PalavraChave("$ref") is JsonValue referencia && referencia.TryGetValue(out string? destino))
         {
             yield return _arquivos.Resolver(trecho, destino);
         }
 
-        foreach (TrechoDoEsquema subesquema in PalavrasComSubesquemas.SelectMany(palavra => Subesquemas(trecho, palavra)))
+        foreach (TrechoDoEsquema subesquema in (somenteSempre ? ["allOf"] : PalavrasComSubesquemas).SelectMany(palavra => Subesquemas(trecho, palavra)))
         {
             yield return subesquema;
         }
 
-        foreach (string palavra in PalavrasComRamo.Where(palavra => trecho.PalavraChave(palavra) is JsonObject))
+        foreach (string palavra in (somenteSempre ? [] : PalavrasComRamo).Where(palavra => trecho.PalavraChave(palavra) is JsonObject))
         {
             yield return trecho.Filho(palavra, trecho.PalavraChave(palavra)!);
         }

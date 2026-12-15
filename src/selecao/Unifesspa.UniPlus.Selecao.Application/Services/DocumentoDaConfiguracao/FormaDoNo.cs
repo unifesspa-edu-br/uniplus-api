@@ -16,7 +16,8 @@ public sealed class FormaDoNo
         bool somenteLeitura,
         ParteComChave? parte,
         Func<IReadOnlyDictionary<string, FormaDoNo>> propriedades,
-        Func<FormaDoNo?> itens)
+        Func<FormaDoNo?> itens,
+        string? propriedadeIdentificadora = null)
     {
         ArgumentNullException.ThrowIfNull(localizacoes);
         ArgumentNullException.ThrowIfNull(tiposDeclarados);
@@ -27,6 +28,7 @@ public sealed class FormaDoNo
         TiposDeclarados = tiposDeclarados;
         SomenteLeitura = somenteLeitura;
         Parte = parte;
+        PropriedadeIdentificadora = propriedadeIdentificadora ?? (parte is null ? null : "chave");
         _propriedades = new Lazy<IReadOnlyDictionary<string, FormaDoNo>>(propriedades);
         _itens = new Lazy<FormaDoNo?>(itens);
     }
@@ -51,6 +53,9 @@ public sealed class FormaDoNo
 
     /// <summary>Preenchido quando o ponto é uma parte que exige chave local.</summary>
     public ParteComChave? Parte { get; }
+
+    /// <summary>A propriedade identificadora declarada na lista ou, na falta dela, <c>chave</c> para partes com chave.</summary>
+    public string? PropriedadeIdentificadora { get; }
 
     /// <summary>Os pontos que o esquema declara para cada propriedade de um objeto, por nome.</summary>
     public IReadOnlyDictionary<string, FormaDoNo> Propriedades => _propriedades.Value;
