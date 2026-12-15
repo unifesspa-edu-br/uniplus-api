@@ -29,7 +29,7 @@ public static class OrigemDosMotivosDaRetificacao
         List<MotivoNoDocumento> restantes = [.. enviados];
         foreach (MotivoNoDocumento motivo in publicados)
         {
-            int indice = restantes.FindIndex(e => MotivosDaRetificacao.MesmaIdentidade(motivo, e));
+            int indice = restantes.FindIndex(e => MudancaNosMotivos.MesmaIdentidade(motivo, e));
             int posicao = indice >= 0 ? restantes[indice].PosicaoNoDocumento : OrigemNoDocumento.SemOrigem;
             if (indice >= 0) restantes.RemoveAt(indice);
             yield return motivo with { PosicaoNoDocumento = posicao };

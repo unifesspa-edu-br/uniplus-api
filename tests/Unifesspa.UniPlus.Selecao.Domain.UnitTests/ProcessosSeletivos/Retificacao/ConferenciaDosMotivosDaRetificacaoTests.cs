@@ -3,6 +3,8 @@ namespace Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.Retifica
 using AwesomeAssertions;
 
 using Unifesspa.UniPlus.Kernel.Results;
+using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.LeituraDoDocumento;
 using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Errors;
@@ -42,6 +44,16 @@ public sealed class ConferenciaDosMotivosDaRetificacaoTests
     private static IEnumerable<(string? Campo, string Codigo)> Recusas(IReadOnlyList<FieldError> recusas) =>
         recusas.Select(static r => (r.Field, r.Error.Code));
 
+    private static IReadOnlyList<FieldError> Conferir(IReadOnlyList<MotivoDoDocumento> publicados, IReadOnlyList<MotivoDoDocumento> enviados, AndamentoDasFases andamento)
+    {
+        static bool MesmaIdentidade(MotivoDoDocumento a, MotivoDoDocumento b) => a.Lugar == b.Lugar && a.Tipo == b.Tipo && a.Codigo == b.Codigo;
+        static MotivoComLugar Resolver(MotivoDoDocumento m, int posicao) => new(new MotivoNoDocumento(posicao, null, null, m.Tipo.Codigo(), m.Codigo, m.Justificativa), m.Lugar);
+        MudancaNosMotivos mudanca = new(
+            [.. enviados.Select((m, i) => (Motivo: m, Posicao: i)).Where(p => !publicados.Any(a => MesmaIdentidade(a, p.Motivo))).Select(p => Resolver(p.Motivo, p.Posicao))],
+            [.. publicados.Where(a => !enviados.Any(m => MesmaIdentidade(a, m))).Select((m, i) => Resolver(m, i))], []);
+        return ConferenciaDosMotivosDaRetificacao.Conferir(mudanca, andamento);
+    }
+
     [Theory(DisplayName = "O motivo novo com justificativa nula ou só de espaços é recusado")]
     [InlineData(null)]
     [InlineData("   ")]
@@ -49,7 +61,7 @@ public sealed class ConferenciaDosMotivosDaRetificacaoTests
     {
         MotivoDoDocumento novo = Motivo("NOVO", justificativa: justificativa);
 
-        ConferenciaDosMotivosDaRetificacao.Conferir([], [novo], Andamento()).Should().ContainSingle()
+        Conferir([], [novo], Andamento()).Should().ContainSingle()
             .Which.Error.Code.Should().Be(MotivoDeDecisaoErrorCodes.JustificativaObrigatoria);
     }
 
@@ -58,8 +70,8 @@ public sealed class ConferenciaDosMotivosDaRetificacaoTests
     {
         MotivoDoDocumento publicado = Motivo("ISENCAO_NAO_COMPROVOU");
 
-        Recusas(ConferenciaDosMotivosDaRetificacao.Conferir([publicado], [], Andamento())).Should().Equal(
-            ("motivosDeDecisao", MotivoDeDecisaoErrorCodes.RetiradaAposPublicacao));
+        Recusas(Conferir([publicado], [], Andamento())).Should().Equal(
+            ("/motivosDeDecisao", MotivoDeDecisaoErrorCodes.RetiradaAposPublicacao));
     }
 
     [Fact(DisplayName = "O motivo ainda não publicado pode sair do documento antes do envio")]
@@ -68,11 +80,11 @@ public sealed class ConferenciaDosMotivosDaRetificacaoTests
         MotivoDoDocumento publicado = Motivo("PUBLICADO");
         MotivoDoDocumento novo = Motivo("NOVO", justificativa: Justificativa);
         List<MotivoDoDocumento> documento = [publicado, novo];
-        ConferenciaDosMotivosDaRetificacao.Conferir([publicado], documento, Andamento()).Should().BeEmpty();
+        Conferir([publicado], documento, Andamento()).Should().BeEmpty();
 
         documento.Remove(novo).Should().BeTrue();
 
-        ConferenciaDosMotivosDaRetificacao.Conferir([publicado], documento, Andamento()).Should().BeEmpty();
+        Conferir([publicado], documento, Andamento()).Should().BeEmpty();
         documento.Should().Equal(publicado);
     }
 
@@ -81,23 +93,25 @@ public sealed class ConferenciaDosMotivosDaRetificacaoTests
     {
         MotivoDoDocumento publicado = Motivo("ISENCAO_NAO_COMPROVOU");
 
-        ConferenciaDosMotivosDaRetificacao.Conferir([publicado], [publicado], Andamento(ComAAvaliacaoIniciadaNaFase(FaseDeIsencao))).Should().BeEmpty();
+        Conferir([publicado], [publicado], Andamento(ComAAvaliacaoIniciadaNaFase(FaseDeIsencao))).Should().BeEmpty();
     }
 
     [Fact(DisplayName = "O motivo novo com justificativa, antes de começar a avaliação no lugar, entra")]
     public void MotivoNovo_AntesDaAvaliacao_Entra()
     {
-        ConferenciaDosMotivosDaRetificacao.Conferir([], [Motivo("NOVO", justificativa: Justificativa)], Andamento()).Should().BeEmpty();
+        Conferir([], [Motivo("NOVO", justificativa: Justificativa)], Andamento()).Should().BeEmpty();
     }
 
-    [Fact(DisplayName = "O motivo novo sem justificativa é recusado, e a justificativa precede o início da avaliação")]
+    [Fact(DisplayName = "O motivo novo sem justificativa é recusado, e a justificativa e o início da avaliação são recusados")]
     public void MotivoNovo_SemJustificativa_Recusa()
     {
         FasesIniciadas iniciadas = ComAAvaliacaoIniciadaNaFase(FaseDeIsencao);
 
-        Recusas(ConferenciaDosMotivosDaRetificacao.Conferir([], [Motivo("NOVO"), Motivo("OUTRO")], Andamento(iniciadas))).Should().Equal(
-            ("motivosDeDecisao[0].justificativaDaInclusao", MotivoDeDecisaoErrorCodes.JustificativaObrigatoria),
-            ("motivosDeDecisao[1].justificativaDaInclusao", MotivoDeDecisaoErrorCodes.JustificativaObrigatoria));
+        Recusas(Conferir([], [Motivo("NOVO"), Motivo("OUTRO")], Andamento(iniciadas))).Should().Equal(
+            ("/motivosDeDecisao/0/justificativaDaInclusao", MotivoDeDecisaoErrorCodes.JustificativaObrigatoria),
+            ("/motivosDeDecisao/0", MotivoDeDecisaoErrorCodes.AvaliacaoIniciada),
+            ("/motivosDeDecisao/1/justificativaDaInclusao", MotivoDeDecisaoErrorCodes.JustificativaObrigatoria),
+            ("/motivosDeDecisao/1", MotivoDeDecisaoErrorCodes.AvaliacaoIniciada));
     }
 
     [Fact(DisplayName = "A justificativa com caractere nulo ou acima do tamanho é recusada pelo domínio")]
@@ -105,12 +119,12 @@ public sealed class ConferenciaDosMotivosDaRetificacaoTests
     {
         AndamentoDasFases andamento = Andamento();
 
-        Recusas(ConferenciaDosMotivosDaRetificacao.Conferir([], [Motivo("NULO", justificativa: "Norma\0nova")], andamento)).Should().Equal(
-            ("motivosDeDecisao[0].justificativaDaInclusao", MotivoDeDecisaoErrorCodes.JustificativaCaractereInvalido));
-        Recusas(ConferenciaDosMotivosDaRetificacao.Conferir(
+        Recusas(Conferir([], [Motivo("NULO", justificativa: "Norma\0nova")], andamento)).Should().Equal(
+            ("/motivosDeDecisao/0/justificativaDaInclusao", MotivoDeDecisaoErrorCodes.JustificativaCaractereInvalido));
+        Recusas(Conferir(
             [], [Motivo("LONGO", justificativa: new string('j', ConferenciaDosMotivosDaRetificacao.JustificativaMaxLength + 1))], andamento)).Should().Equal(
-            ("motivosDeDecisao[0].justificativaDaInclusao", MotivoDeDecisaoErrorCodes.JustificativaTamanho));
-        ConferenciaDosMotivosDaRetificacao.Conferir(
+            ("/motivosDeDecisao/0/justificativaDaInclusao", MotivoDeDecisaoErrorCodes.JustificativaTamanho));
+        Conferir(
             [], [Motivo("NO_LIMITE", justificativa: new string('j', ConferenciaDosMotivosDaRetificacao.JustificativaMaxLength))], andamento).Should().BeEmpty();
     }
 
@@ -121,9 +135,9 @@ public sealed class ConferenciaDosMotivosDaRetificacaoTests
         MotivoDoDocumento emOutraFase = Motivo("NOVO", LugarDaDecisao.DaFase(OutraFase), Justificativa);
         AndamentoDasFases andamento = Andamento(ComAAvaliacaoIniciadaNaFase(FaseDeIsencao));
 
-        Recusas(ConferenciaDosMotivosDaRetificacao.Conferir([], [naFaseIniciada], andamento)).Should().Equal(
-            ("motivosDeDecisao[0]", MotivoDeDecisaoErrorCodes.AvaliacaoIniciada));
-        ConferenciaDosMotivosDaRetificacao.Conferir([], [emOutraFase], andamento).Should().BeEmpty();
+        Recusas(Conferir([], [naFaseIniciada], andamento)).Should().Equal(
+            ("/motivosDeDecisao/0", MotivoDeDecisaoErrorCodes.AvaliacaoIniciada));
+        Conferir([], [emOutraFase], andamento).Should().BeEmpty();
     }
 
     [Fact(DisplayName = "O motivo novo na etapa que já começou é recusado; na etapa irmã que ainda não começou, entra")]
@@ -133,9 +147,9 @@ public sealed class ConferenciaDosMotivosDaRetificacaoTests
         MotivoDoDocumento naEtapaIrma = Motivo("NOVO", LugarDaDecisao.DaEtapa(EtapaIrma), Justificativa);
         AndamentoDasFases andamento = Andamento(ComAEtapaIniciada(EtapaDeAnalise));
 
-        Recusas(ConferenciaDosMotivosDaRetificacao.Conferir([], [naEtapaIniciada], andamento)).Should().Equal(
-            ("motivosDeDecisao[0]", MotivoDeDecisaoErrorCodes.AvaliacaoIniciada));
-        ConferenciaDosMotivosDaRetificacao.Conferir([], [naEtapaIrma], andamento).Should().BeEmpty();
+        Recusas(Conferir([], [naEtapaIniciada], andamento)).Should().Equal(
+            ("/motivosDeDecisao/0", MotivoDeDecisaoErrorCodes.AvaliacaoIniciada));
+        Conferir([], [naEtapaIrma], andamento).Should().BeEmpty();
     }
 
     [Fact(DisplayName = "As retiradas vêm antes das inclusões, cada grupo em ordem de código, e acumulam")]
@@ -144,19 +158,20 @@ public sealed class ConferenciaDosMotivosDaRetificacaoTests
         MotivoDoDocumento b = Motivo("B_PUBLICADO");
         MotivoDoDocumento a = Motivo("A_PUBLICADO");
 
-        Recusas(ConferenciaDosMotivosDaRetificacao.Conferir([b, a], [Motivo("Z_NOVO"), ComoNovo(Motivo("M_NOVO"), null)], Andamento())).Should().Equal(
-            ("motivosDeDecisao", MotivoDeDecisaoErrorCodes.RetiradaAposPublicacao),
-            ("motivosDeDecisao", MotivoDeDecisaoErrorCodes.RetiradaAposPublicacao),
-            ("motivosDeDecisao[1].justificativaDaInclusao", MotivoDeDecisaoErrorCodes.JustificativaObrigatoria),
-            ("motivosDeDecisao[0].justificativaDaInclusao", MotivoDeDecisaoErrorCodes.JustificativaObrigatoria));
+        Recusas(Conferir([b, a], [Motivo("Z_NOVO"), ComoNovo(Motivo("M_NOVO"), null)], Andamento())).Should().Equal(
+            ("/motivosDeDecisao", MotivoDeDecisaoErrorCodes.RetiradaAposPublicacao),
+            ("/motivosDeDecisao", MotivoDeDecisaoErrorCodes.RetiradaAposPublicacao),
+            ("/motivosDeDecisao/1/justificativaDaInclusao", MotivoDeDecisaoErrorCodes.JustificativaObrigatoria),
+            ("/motivosDeDecisao/0/justificativaDaInclusao", MotivoDeDecisaoErrorCodes.JustificativaObrigatoria));
     }
 
-    [Fact(DisplayName = "O motivo se identifica pelo lugar e pela origem: a mesma origem no mesmo lugar com outro código e outra justificativa é o mesmo motivo")]
+    [Fact(DisplayName = "O motivo se identifica pelo lugar, tipo e código: outro código é outro motivo")]
     public void Identidade_MesmaOrigemNoMesmoLugar_OutrosDados()
     {
         MotivoDoDocumento publicado = Motivo("ISENCAO_NAO_COMPROVOU");
 
-        ConferenciaDosMotivosDaRetificacao.Conferir([publicado], [publicado with { Codigo = "RENOMEADO", Justificativa = Justificativa }], Andamento()).Should().BeEmpty();
+        Recusas(Conferir([publicado], [publicado with { Codigo = "RENOMEADO", Justificativa = Justificativa }], Andamento())).Should().Equal(
+            ("/motivosDeDecisao", MotivoDeDecisaoErrorCodes.RetiradaAposPublicacao));
     }
 
     [Fact(DisplayName = "A mesma origem em outro lugar é outro motivo: sai do lugar da base e entra no novo")]
@@ -165,14 +180,23 @@ public sealed class ConferenciaDosMotivosDaRetificacaoTests
         MotivoDoDocumento publicado = Motivo("ISENCAO_NAO_COMPROVOU");
         MotivoDoDocumento movido = publicado with { Lugar = LugarDaDecisao.DaFase(OutraFase), Justificativa = Justificativa };
 
-        Recusas(ConferenciaDosMotivosDaRetificacao.Conferir([publicado], [movido], Andamento())).Should().Equal(
-            ("motivosDeDecisao", MotivoDeDecisaoErrorCodes.RetiradaAposPublicacao));
+        Recusas(Conferir([publicado], [movido], Andamento())).Should().Equal(
+            ("/motivosDeDecisao", MotivoDeDecisaoErrorCodes.RetiradaAposPublicacao));
     }
 
-    [Fact(DisplayName = "Origens distintas com o mesmo código são motivos distintos: um sai e outro entra")]
+    [Fact]
+    public void MesmaIdentidade_CamposDoDocumento_ComparaLugarTipoECodigo()
+    {
+        MotivoNoDocumento publicado = new(0, "fase", null, "TIPO", "CODIGO", "anterior");
+        MudancaNosMotivos.MesmaIdentidade(publicado, publicado with { PosicaoNoDocumento = 9, JustificativaDaInclusao = "outra" }).Should().BeTrue();
+        MudancaNosMotivos.MesmaIdentidade(publicado, publicado with { FaseChave = "outra" }).Should().BeFalse();
+        MudancaNosMotivos.MesmaIdentidade(publicado, publicado with { TipoDeDecisaoCodigo = "OUTRO" }).Should().BeFalse();
+        MudancaNosMotivos.MesmaIdentidade(publicado, publicado with { Codigo = "OUTRO" }).Should().BeFalse();
+    }
+
+    [Fact(DisplayName = "Origens distintas com o mesmo código e lugar representam o mesmo motivo")]
     public void Identidade_MesmoCodigoOrigensDistintas()
     {
-        Recusas(ConferenciaDosMotivosDaRetificacao.Conferir([Motivo("MESMO")], [Motivo("MESMO", justificativa: Justificativa)], Andamento())).Should().Equal(
-            ("motivosDeDecisao", MotivoDeDecisaoErrorCodes.RetiradaAposPublicacao));
+        Conferir([Motivo("MESMO")], [Motivo("MESMO", justificativa: Justificativa)], Andamento()).Should().BeEmpty();
     }
 }

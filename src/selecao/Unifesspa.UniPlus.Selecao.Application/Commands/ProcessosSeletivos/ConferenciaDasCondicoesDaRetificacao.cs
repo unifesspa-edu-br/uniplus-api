@@ -44,7 +44,7 @@ public sealed class ConferenciaDasCondicoesDaRetificacao(LeituraDosDadosDaExecuc
         IReadOnlyList<FieldError> ciclosNovos = ConferirCiclosNovos(processo, origem, daBase, lidos);
 
         DeclaracoesDoDocumento? declaracoesDaBase = DeclaracoesDaBase(origem);
-        return new CondicoesConferidas([.. AlteracoesAceitasNaRetificacao.Conferir(origem.Documento.Alteracoes, daBase.ManifestacaoDeInteresse), .. ConferirComprovacao(origem, processo, daBase, andamento, declaracoesDaBase), .. ConferirMotivos(origem, declaracoesDaBase)], [.. prazos, .. ciclos, .. ConferenciaDosPrazosEmEncerramento.Conferir(processo.Formularios, processo.CronogramaFases, lidos)], ciclosNovos);
+        return new CondicoesConferidas([.. AlteracoesAceitasNaRetificacao.Conferir(origem.Documento.Alteracoes, daBase.ManifestacaoDeInteresse), .. ConferirComprovacao(origem, processo, daBase, andamento, declaracoesDaBase), .. ConferirMotivos(origem, declaracoesDaBase, processo, daBase, andamento)], [.. prazos, .. ciclos, .. ConferenciaDosPrazosEmEncerramento.Conferir(processo.Formularios, processo.CronogramaFases, lidos)], ciclosNovos);
     }
 
     private static IReadOnlyList<FieldError> ConferirCiclosNovos(ProcessoSeletivo processo, RetificacaoPeloDocumento origem,
@@ -59,9 +59,9 @@ public sealed class ConferenciaDasCondicoesDaRetificacao(LeituraDosDadosDaExecuc
             ? DeclaracoesDoDocumentoLidas.De(comparacao.Projetar(origem.Base.VersaoVigente)) : null;
     }
 
-    private static IReadOnlyList<FieldError> ConferirMotivos(RetificacaoPeloDocumento origem, DeclaracoesDoDocumento? daBase) =>
+    private static IReadOnlyList<FieldError> ConferirMotivos(RetificacaoPeloDocumento origem, DeclaracoesDoDocumento? daBase, ProcessoSeletivo processo, ConfiguracaoPublicada basePublicada, AndamentoDasFases andamento) =>
         daBase is null || !origem.Documento.Alteracoes.Itens.Any(static item => item.Bloco == "/motivosDeDecisao")
-            ? [] : MotivosDaRetificacao.Conferir(daBase.MotivosDeDecisao, origem.Documento.Declaracoes.MotivosDeDecisao, origem.Documento.Alteracoes);
+            ? [] : ConferenciaDosMotivosDaRetificacao.Conferir(MudancaNosMotivos.Apurar(daBase.MotivosDeDecisao, origem.Documento.Declaracoes.MotivosDeDecisao, processo.Declaracao(), basePublicada), andamento);
 
     private static IReadOnlyList<FieldError> ConferirComprovacao(RetificacaoPeloDocumento origem, ProcessoSeletivo processo,
         ConfiguracaoPublicada daBase, AndamentoDasFases andamento, DeclaracoesDoDocumento? declaracoesDaBase)
