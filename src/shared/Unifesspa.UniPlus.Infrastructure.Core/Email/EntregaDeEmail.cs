@@ -2,9 +2,11 @@ namespace Unifesspa.UniPlus.Infrastructure.Core.Email;
 
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
+
 using Unifesspa.UniPlus.Application.Abstractions.Email;
 using Unifesspa.UniPlus.Infrastructure.Core.Cryptography;
 using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
+
 using Wolverine;
 using Wolverine.Attributes;
 using Wolverine.ErrorHandling;

@@ -1,12 +1,15 @@
 namespace Unifesspa.UniPlus.Host.IntegrationTests.Email;
 
 using AwesomeAssertions;
+
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;
 using Microsoft.Extensions.DependencyInjection;
+
 using Unifesspa.UniPlus.Application.Abstractions.Email;
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
 using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
+
 using Wolverine.EntityFrameworkCore;
 
 [Collection(MonolitoComMailpitCollection.Name)]

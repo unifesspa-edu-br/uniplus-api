@@ -4,13 +4,16 @@ using System.Globalization;
 using System.Security.Cryptography;
 
 using AwesomeAssertions;
+
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;
 using Microsoft.Extensions.DependencyInjection;
+
 using Unifesspa.UniPlus.Application.Abstractions.Email;
 using Unifesspa.UniPlus.Host.IntegrationTests.Perfis;
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
 using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
+
 using Wolverine;
 using Wolverine.EntityFrameworkCore;
 using Wolverine.Runtime;

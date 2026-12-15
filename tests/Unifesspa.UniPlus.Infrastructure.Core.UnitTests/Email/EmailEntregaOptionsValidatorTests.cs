@@ -20,8 +20,13 @@ public sealed class EmailEntregaOptionsValidatorTests
     [Fact]
     public void Validate_PrazosNaoPositivos_RecusaTodos()
     {
-        EmailEntregaOptions opcoes = new() { PrazoMaximoPendente = TimeSpan.Zero, RetencaoDoConteudoFalho = TimeSpan.FromTicks(-1),
-            RetencaoDoConteudoComAceiteIncerto = TimeSpan.Zero, GuardaDoRegistroAposAceite = TimeSpan.Zero };
+        EmailEntregaOptions opcoes = new()
+        {
+            PrazoMaximoPendente = TimeSpan.Zero,
+            RetencaoDoConteudoFalho = TimeSpan.FromTicks(-1),
+            RetencaoDoConteudoComAceiteIncerto = TimeSpan.Zero,
+            GuardaDoRegistroAposAceite = TimeSpan.Zero
+        };
         new EmailEntregaOptionsValidator().Validate(null, opcoes).Failures.Should().HaveCount(4);
     }
 }

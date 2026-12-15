@@ -1,6 +1,7 @@
 namespace Unifesspa.UniPlus.Host.IntegrationTests.Email;
 
 using System.Collections.Concurrent;
+
 using Unifesspa.UniPlus.Application.Abstractions.Email;
 
 internal sealed class EmailsRegistradosDeTeste
