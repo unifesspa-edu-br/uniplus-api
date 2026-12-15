@@ -37,7 +37,7 @@ public sealed class PrimeiroReceptorDoResultadoDaVerificacaoTests
         IEnumerable<EntregarEmail> mensagens = await Despachar(ResultadoVerificado(), receptores);
 
         mensagens.Should().ContainSingle().Which.Should().Be(new EntregarEmail(mensagem.MensagemId, mensagem.Finalidade));
-        _registro.Emails.Should().ContainSingle().Which.Should().BeSameAs(mensagem);
+        (_registro.Emails.Count == 1 && ReferenceEquals(_registro.Emails[0], mensagem)).Should().BeTrue("a mensagem esperada foi registrada");
         _consultados.Should().Equal("primeiro", "segundo");
     }
 

@@ -13,7 +13,8 @@ public interface IRepositorioDosPedidosDeEmail
     Task<int> LimparIncertoAsync(DateTimeOffset limite, DateTimeOffset agora, CancellationToken ct);
     Task<int> ExcluirAceitosAsync(DateTimeOffset limite, DateTimeOffset agora, CancellationToken ct);
     Task<MetadadosDoPedidoDeEmail?> LerMetadadosAsync(Guid id, CancellationToken ct);
-    Task<int?> ReservarAsync(Guid id, CancellationToken ct);
+    Task<int?> ReservarAsync(Guid id, TimeSpan prazoMaximoPendente, CancellationToken ct);
+    Task<bool> MarcarFalhoSeVencidoAsync(Guid id, DateTimeOffset limite, CancellationToken ct);
     Task<byte[]?> LerConteudoAsync(Guid id, CancellationToken ct);
     Task<bool> RegistrarInicioDoEnvioAsync(Guid id, int tentativa, CancellationToken ct);
     Task<bool> RegistrarAceiteAsync(Guid id, int tentativa, CancellationToken ct);
@@ -42,15 +43,26 @@ public sealed class RepositorioDosPedidosDeEmail(string conexao, IOptions<EmailS
             leitor.IsDBNull(3) ? null : leitor.GetFieldValue<DateTimeOffset>(3), leitor.GetFieldValue<DateTimeOffset>(4));
     }
 
-    public async Task<int?> ReservarAsync(Guid id, CancellationToken ct)
+    public async Task<int?> ReservarAsync(Guid id, TimeSpan prazoMaximoPendente, CancellationToken ct)
     {
-        const string sql = "UPDATE plataforma.pedidos_de_email SET reservado_ate = @ate, tentativas = tentativas + 1, atualizado_em = @agora WHERE id = @id AND situacao = 0 AND (reservado_ate IS NULL OR (reservado_ate <= @agora AND tentativas = 0)) RETURNING tentativas";
+        const string sql = "UPDATE plataforma.pedidos_de_email SET reservado_ate = @ate, tentativas = tentativas + 1, atualizado_em = @agora WHERE id = @id AND situacao = 0 AND criado_em > @limite AND (reservado_ate IS NULL OR (reservado_ate <= @agora AND tentativas = 0)) RETURNING tentativas";
         using NpgsqlConnection db = await AbrirAsync(ct).ConfigureAwait(false);
         using NpgsqlCommand cmd = Criar(db, sql, id);
         DateTimeOffset agora = relogio.GetUtcNow();
         cmd.Parameters.AddWithValue("agora", agora);
+        cmd.Parameters.AddWithValue("limite", agora - prazoMaximoPendente);
         cmd.Parameters.AddWithValue("ate", agora + opcoes.Value.TempoLimiteDeConexao + opcoes.Value.TempoLimiteDeEnvio + PrazoDeLeitura + Folga);
         return (int?)await cmd.ExecuteScalarAsync(ct).ConfigureAwait(false);
+    }
+
+    public async Task<bool> MarcarFalhoSeVencidoAsync(Guid id, DateTimeOffset limite, CancellationToken ct)
+    {
+        const string sql = "UPDATE plataforma.pedidos_de_email SET situacao = 2, falhou_em = @agora, atualizado_em = @agora, reservado_ate = NULL WHERE id = @id AND situacao = 0 AND envio_iniciado_em IS NULL AND criado_em <= @limite";
+        using NpgsqlConnection db = await AbrirAsync(ct).ConfigureAwait(false);
+        using NpgsqlCommand cmd = Criar(db, sql, id);
+        cmd.Parameters.AddWithValue("agora", relogio.GetUtcNow());
+        cmd.Parameters.AddWithValue("limite", limite);
+        return await cmd.ExecuteNonQueryAsync(ct).ConfigureAwait(false) == 1;
     }
 
     public async Task<byte[]?> LerConteudoAsync(Guid id, CancellationToken ct)

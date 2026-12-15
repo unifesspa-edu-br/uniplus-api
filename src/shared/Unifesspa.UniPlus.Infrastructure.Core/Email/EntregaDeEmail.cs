@@ -1,6 +1,7 @@
 namespace Unifesspa.UniPlus.Infrastructure.Core.Email;
 
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 using Unifesspa.UniPlus.Application.Abstractions.Email;
 using Unifesspa.UniPlus.Infrastructure.Core.Cryptography;
 using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
@@ -11,7 +12,7 @@ using Wolverine.Runtime.Handlers;
 
 public sealed partial class EntregaDeEmail(
     ITransporteDeEmail transporte, IRepositorioDosPedidosDeEmail repositorio, IUniPlusEncryptionService cifra,
-    MetricasDaFilaDeEmail metricas, TimeProvider relogio, ILogger<EntregaDeEmail> logger)
+    MetricasDaFilaDeEmail metricas, TimeProvider relogio, ILogger<EntregaDeEmail> logger, IOptions<EmailEntregaOptions> opcoes)
 {
     internal static readonly TimeSpan[] EsperasEmLinha = [TimeSpan.FromSeconds(1), TimeSpan.FromSeconds(5)];
     internal static readonly TimeSpan[] EsperasDeReagendamento = [TimeSpan.FromMinutes(1), TimeSpan.FromMinutes(10), TimeSpan.FromMinutes(30), TimeSpan.FromHours(1)];
@@ -28,15 +29,27 @@ public sealed partial class EntregaDeEmail(
     }
 
     [NonTransactional]
-    public async Task Handle(EntregarEmail mensagem, Envelope envelope, CancellationToken cancellationToken)
+    public async Task<IReadOnlyList<DeliveryMessage<EntregarEmail>>> Handle(EntregarEmail mensagem, Envelope envelope, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(mensagem);
         ArgumentNullException.ThrowIfNull(envelope);
         ValidarReferencia(mensagem);
         MetadadosDoPedidoDeEmail dados = await MetadadosAsync(mensagem, cancellationToken).ConfigureAwait(false);
         int? reserva = await PrepararAsync(mensagem.Referencia, dados, cancellationToken).ConfigureAwait(false);
-        if (reserva is null) return;
+        if (reserva is null) return await ReagendarAsync(mensagem, cancellationToken).ConfigureAwait(false);
         await EntregarReservadoAsync(new Execucao(mensagem, envelope.Attempts, reserva.Value), envelope, cancellationToken).ConfigureAwait(false);
+        return [];
+    }
+
+    private async Task<IReadOnlyList<DeliveryMessage<EntregarEmail>>> ReagendarAsync(EntregarEmail mensagem, CancellationToken ct)
+    {
+        MetadadosDoPedidoDeEmail dados = await MetadadosAsync(mensagem, ct).ConfigureAwait(false);
+        if (dados.Situacao != SituacaoDoPedidoDeEmail.Pendente) return [];
+        DateTimeOffset limite = relogio.GetUtcNow() - opcoes.Value.PrazoMaximoPendente;
+        if (await repositorio.MarcarFalhoSeVencidoAsync(mensagem.Referencia, limite, ct).ConfigureAwait(false)) return [];
+        DateTimeOffset quando = dados.ReservadoAte ?? relogio.GetUtcNow();
+        if (quando < relogio.GetUtcNow()) quando = relogio.GetUtcNow();
+        return [mensagem.ScheduledAt(quando.AddSeconds(5))];
     }
 
     private async Task EntregarReservadoAsync(Execucao execucao, Envelope envelope, CancellationToken cancellationToken)
@@ -76,7 +89,7 @@ public sealed partial class EntregaDeEmail(
         {
             await repositorio.MarcarIncertoSeReservaVencidaAsync(id, ct).ConfigureAwait(false);
         }
-        return await repositorio.ReservarAsync(id, ct).ConfigureAwait(false);
+        return await repositorio.ReservarAsync(id, opcoes.Value.PrazoMaximoPendente, ct).ConfigureAwait(false);
     }
 
     private async Task<EnviarEmail> LerAsync(Execucao execucao, CancellationToken ct)
@@ -99,7 +112,7 @@ public sealed partial class EntregaDeEmail(
     {
         Guid id = execucao.Mensagem.Referencia;
         bool falho = ex is VinculoDoPedidoDeEmailInvalidoException ||
-            (ex is not OperationCanceledException && execucao.TentativaEntrega >= TentativasMaximasDaEntrega);
+            (ex is not OperationCanceledException && execucao.Reserva >= TentativasMaximasDaEntrega);
         bool atualizado = falho
             ? await repositorio.MarcarFalhoAsync(id, execucao.Reserva, CancellationToken.None).ConfigureAwait(false)
             : await repositorio.LiberarReservaAsync(id, execucao.Reserva, CancellationToken.None).ConfigureAwait(false);
@@ -199,7 +212,7 @@ public sealed partial class EntregaDeEmail(
     private async Task TratarFalhaConfirmadaAsync(EnviarEmail email, Execucao execucao, ResultadoDaFalhaDeEnvio classe, CancellationToken ct)
     {
         bool permanente = classe == ResultadoDaFalhaDeEnvio.Permanente;
-        bool falho = permanente || execucao.TentativaEntrega >= TentativasMaximasDaEntrega;
+        bool falho = permanente || execucao.Reserva >= TentativasMaximasDaEntrega;
         bool atualizado = falho
             ? await repositorio.MarcarFalhoAsync(email.MensagemId, execucao.Reserva, ct).ConfigureAwait(false)
             : await repositorio.LiberarReservaAsync(email.MensagemId, execucao.Reserva, ct).ConfigureAwait(false);

@@ -41,7 +41,7 @@ public sealed class AvisosDeEtapaAptaNoHostTests : AprovacaoDaVersaoNoHostTestBa
         ITrackedSession primeira = await EntregarPelaFilaAsync(nova.DocumentoId);
         ITrackedSession reentrega = await EntregarPelaFilaAsync(nova.DocumentoId);
 
-        Destinatarios(primeira).Should().BeEquivalentTo([Isabella.Email]);
+        Destinatarios(primeira).SequenceEqual([Isabella.Email]).Should().BeTrue("o destinatário esperado foi registrado");
         Destinatarios(reentrega).Should().BeEmpty();
     }
 
@@ -57,7 +57,7 @@ public sealed class AvisosDeEtapaAptaNoHostTests : AprovacaoDaVersaoNoHostTestBa
 
         ITrackedSession sessao = await RastrearAsync(() => AprovarAsync(gestao, nova, EtapaGestao));
 
-        Destinatarios(sessao).Should().BeEquivalentTo([Marlene.Email]);
+        Destinatarios(sessao).SequenceEqual([Marlene.Email]).Should().BeTrue("o destinatário esperado foi registrado");
     }
 
     private string[] Destinatarios(ITrackedSession sessao)

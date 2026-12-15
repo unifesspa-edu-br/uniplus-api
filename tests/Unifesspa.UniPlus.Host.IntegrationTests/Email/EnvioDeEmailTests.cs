@@ -28,7 +28,7 @@ using Wolverine.EntityFrameworkCore;
     Justification = "xUnit exige tipo de teste público.")]
 public sealed class EnvioDeEmailTests
 {
-    private const string Destinatario = "candidato@unifesspa.edu.br";
+    private const string Destinatario = "helena@example.org";
 
     private readonly MonolitoComMailpitFixture _fixture;
 
@@ -45,9 +45,10 @@ public sealed class EnvioDeEmailTests
         await PublicarAsync(assunto);
 
         JsonElement mensagem = await AguardarMensagemAsync(assunto, TimeSpan.FromSeconds(30));
-        mensagem.GetProperty("To")[0].GetProperty("Address").GetString().Should().Be(Destinatario);
-        mensagem.GetProperty("Text").GetString().Should().Contain("Seu código é 481516");
-        mensagem.GetProperty("HTML").GetString().Should().Contain("<b>481516</b>");
+        string.Equals(mensagem.GetProperty("To")[0].GetProperty("Address").GetString(), Destinatario, StringComparison.Ordinal)
+            .Should().BeTrue("o destinatário esperado foi registrado");
+        (mensagem.GetProperty("Text").GetString()?.Contains("Seu código é 481516") == true).Should().BeTrue("o texto esperado foi registrado");
+        (mensagem.GetProperty("HTML").GetString()?.Contains("<b>481516</b>") == true).Should().BeTrue("o HTML esperado foi registrado");
     }
 
     [Fact(DisplayName = "Falha transitória do relay não perde a mensagem: ela chega na nova tentativa")]
@@ -62,7 +63,8 @@ public sealed class EnvioDeEmailTests
 
         // A primeira tentativa falha; o Wolverine retoma após o primeiro intervalo da política (1 s).
         JsonElement mensagem = await AguardarMensagemAsync(assunto, TimeSpan.FromSeconds(60));
-        mensagem.GetProperty("To")[0].GetProperty("Address").GetString().Should().Be(Destinatario);
+        string.Equals(mensagem.GetProperty("To")[0].GetProperty("Address").GetString(), Destinatario, StringComparison.Ordinal)
+            .Should().BeTrue("o destinatário esperado foi registrado");
     }
 
     /// <summary>

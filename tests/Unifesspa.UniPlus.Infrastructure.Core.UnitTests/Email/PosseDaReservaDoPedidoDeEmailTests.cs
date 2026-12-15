@@ -3,6 +3,8 @@ namespace Unifesspa.UniPlus.Infrastructure.Core.UnitTests.Email;
 using System.Text.Json;
 using AwesomeAssertions;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
+
 using NSubstitute;
 using Unifesspa.UniPlus.Application.Abstractions.Email;
 using Unifesspa.UniPlus.Infrastructure.Core.Cryptography;
@@ -66,11 +68,11 @@ public sealed class PosseDaReservaDoPedidoDeEmailTests : IDisposable
         byte[] json = JsonSerializer.SerializeToUtf8Bytes(_email);
         _repositorio.LerMetadadosAsync(_email.MensagemId, default).Returns(new MetadadosDoPedidoDeEmail(
             SituacaoDoPedidoDeEmail.Pendente, _email.Finalidade, 0, null, DateTimeOffset.UtcNow));
-        _repositorio.ReservarAsync(_email.MensagemId, default).Returns((int?)1);
+        _repositorio.ReservarAsync(_email.MensagemId, Arg.Any<TimeSpan>(), default).Returns((int?)1);
         _repositorio.LerConteudoAsync(_email.MensagemId, Arg.Any<CancellationToken>()).Returns(json);
         _cifra.DecryptAsync(Arg.Any<string>(), Arg.Any<byte[]>(), Arg.Any<CancellationToken>()).Returns(json);
     }
 
-    private Task EntregarAsync() => new EntregaDeEmail(_transporte, _repositorio, _cifra, _metricas, TimeProvider.System, _logger)
+    private Task<IReadOnlyList<DeliveryMessage<EntregarEmail>>> EntregarAsync() => new EntregaDeEmail(_transporte, _repositorio, _cifra, _metricas, TimeProvider.System, _logger, Options.Create(new EmailEntregaOptions()))
         .Handle(new EntregarEmail(_email.MensagemId, _email.Finalidade), new Envelope(), default);
 }

@@ -60,13 +60,18 @@ public sealed class SolicitarAprovacaoDaProtecaoCommandHandlerTests
 
         (Result<SolicitacaoDaProtecaoDto> resposta, IEnumerable<object> mensagens) = await EnviarAsync(
             VerificadorCom(PermissaoConfiguracao.TiposDocumentoManter, PermissaoConfiguracao.DadosCandidatoManter),
-            new[] { Caroline, "leandro.viana@unifesspa.edu.br" }, Tipo(laudo), Tipo(comprovante), Dado(dado));
+            new[] { Caroline, "helena@example.org" }, Tipo(laudo), Tipo(comprovante), Dado(dado));
 
         resposta.Value.Should().Be(new SolicitacaoDaProtecaoDto(2, 1));
         DevemEstarSolicitadas(laudo.Aprovacao, comprovante.Aprovacao, dado.Aprovacao);
-        mensagens.Should().AllBeOfType<EntregarEmail>().And.HaveCount(2);
-        _registro.Emails.Select(m => m.Destinatario).Should().BeEquivalentTo(Caroline, "leandro.viana@unifesspa.edu.br");
+        ConferirDestinatarios(mensagens);
         await _unitOfWork.Received(1).SalvarAlteracoesAsync(Arg.Any<CancellationToken>());
+    }
+
+    private void ConferirDestinatarios(IEnumerable<object> mensagens)
+    {
+        mensagens.Should().AllBeOfType<EntregarEmail>().And.HaveCount(2);
+        _registro.Emails.Select(m => m.Destinatario).OrderBy(static x => x, StringComparer.Ordinal).SequenceEqual(new[] { Caroline, "helena@example.org" }.OrderBy(static x => x, StringComparer.Ordinal)).Should().BeTrue("os destinatários esperados foram registrados");
     }
 
     private static void DevemEstarSolicitadas(params AprovacaoDaProtecao[] aprovacoes) =>
@@ -84,7 +89,8 @@ public sealed class SolicitarAprovacaoDaProtecaoCommandHandlerTests
         EntregarEmail entrega = mensagens.Should().ContainSingle().Which.Should().BeOfType<EntregarEmail>().Subject;
         EnviarEmail email = _registro.Emails.Should().ContainSingle().Subject;
         entrega.Should().Be(new EntregarEmail(email.MensagemId, email.Finalidade));
-        email.CorpoTexto.Should().Contain("1 tipo de documento").And.NotContain(Isabella).And.NotContain("Laudo");
+        (email.CorpoTexto.Contains("1 tipo de documento") && !email.CorpoTexto.Contains(Isabella) && !email.CorpoTexto.Contains("Laudo"))
+            .Should().BeTrue("o texto esperado não contém dados pessoais nem nomes de itens");
         email.Finalidade.Should().Be("catalogo.protecao.solicitacao");
     }
 

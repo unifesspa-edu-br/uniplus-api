@@ -6,6 +6,8 @@ using MailKit.Net.Smtp;
 
 using Microsoft.Extensions.Logging;
 
+using Microsoft.Extensions.Options;
+
 using NSubstitute;
 
 using Unifesspa.UniPlus.Application.Abstractions.Email;
@@ -57,11 +59,10 @@ public sealed class EntregaDeEmailTests : IDisposable
 
         await _transporte.Received(1).EnviarAsync(mensagem, Arg.Any<Func<Task>>(), Arg.Any<Func<Task>>(), Arg.Any<CancellationToken>());
         string log = _logger.Texto;
-        log.Should().Contain("E-mail aceito pelo servidor de e-mail da universidade").And.Contain("instalacao.codigo").And.NotContain("c***@unifesspa.edu.br");
-        log.Should().NotContain("candidato@unifesspa.edu.br")
-            .And.NotContain("481516")
-            .And.NotContain(Assunto)
-            .And.NotContain(CorpoTexto);
+        (log.Contains("E-mail aceito pelo servidor de e-mail da universidade") && log.Contains("instalacao.codigo")
+            && !log.Contains("c***@unifesspa.edu.br") && !log.Contains("helena@example.org")
+            && !log.Contains("481516") && !log.Contains(Assunto) && !log.Contains(CorpoTexto))
+            .Should().BeTrue("o log deve informar o aceite sem incluir conteúdo pessoal");
     }
 
     [Fact(DisplayName = "A falha do transporte sobe saneada para o Wolverine reenviar, sem o endereço na exceção nem no log")]
@@ -69,17 +70,17 @@ public sealed class EntregaDeEmailTests : IDisposable
     {
         EnviarEmail mensagem = NovaMensagem();
         _transporte.EnviarAsync(Arg.Any<EnviarEmail>(), Arg.Any<Func<Task>>(), Arg.Any<Func<Task>>(), Arg.Any<CancellationToken>())
-            .Returns<Task>(_ => throw new InvalidOperationException("550 rejeitado para candidato@unifesspa.edu.br"));
+            .Returns<Task>(_ => throw new InvalidOperationException("550 rejeitado para helena@example.org"));
 
         Func<Task> envio = () => Handle(mensagem, new Envelope { Attempts = 3 }, CancellationToken.None);
 
         FalhaNoEnvioDeEmailException falha = (await envio.Should().ThrowAsync<FalhaNoEnvioDeEmailException>()).Which;
         falha.InnerException.Should().BeNull();
-        falha.ToString().Should().NotContain("candidato@unifesspa.edu.br")
-            .And.Contain(mensagem.MensagemId.ToString()).And.Contain("Transitoria");
+        (!falha.ToString().Contains("helena@example.org") && falha.ToString().Contains(mensagem.MensagemId.ToString())
+            && falha.ToString().Contains("Transitoria")).Should().BeTrue("a exceção deve identificar a falha sem incluir o destinatário");
         string log = _logger.Texto;
-        log.Should().Contain("tentativa 3").And.NotContain("c***@unifesspa.edu.br");
-        log.Should().NotContain("candidato@unifesspa.edu.br").And.NotContain("481516");
+        (log.Contains("tentativa 3") && !log.Contains("c***@unifesspa.edu.br") && !log.Contains("helena@example.org") && !log.Contains("481516"))
+            .Should().BeTrue("o log deve informar a tentativa sem incluir conteúdo pessoal");
     }
 
     [Fact(DisplayName = "Destinatário que não é e-mail é logado e recusado sem tentar o transporte")]
@@ -90,7 +91,7 @@ public sealed class EntregaDeEmailTests : IDisposable
         Func<Task> envio = () => Handle(invalida, new Envelope(), CancellationToken.None);
 
         await envio.Should().ThrowAsync<DestinatarioInvalidoException>();
-        _logger.Texto.Should().NotContain(invalida.Destinatario);
+        (!_logger.Texto.Contains(invalida.Destinatario)).Should().BeTrue("o destinatário não deve aparecer no log");
         await _transporte.DidNotReceiveWithAnyArgs().EnviarAsync(default!, default!, default!, default);
     }
 
@@ -100,15 +101,15 @@ public sealed class EntregaDeEmailTests : IDisposable
         EnviarEmail mensagem = NovaMensagem();
         _transporte.EnviarAsync(Arg.Any<EnviarEmail>(), Arg.Any<Func<Task>>(), Arg.Any<Func<Task>>(), Arg.Any<CancellationToken>())
             .Returns<Task>(_ => throw new SmtpCommandException(
-                SmtpErrorCode.RecipientNotAccepted, SmtpStatusCode.MailboxUnavailable, "550 candidato@unifesspa.edu.br inexistente"));
+                SmtpErrorCode.RecipientNotAccepted, SmtpStatusCode.MailboxUnavailable, "550 helena@example.org inexistente"));
 
         Func<Task> envio = () => Handle(mensagem, new Envelope(), CancellationToken.None);
 
         EnvioDeEmailRecusadoException recusa = (await envio.Should().ThrowAsync<EnvioDeEmailRecusadoException>()).Which;
         recusa.InnerException.Should().BeNull();
-        recusa.ToString().Should().NotContain("candidato@unifesspa.edu.br");
-        _logger.Texto.Should().Contain("instalacao.codigo").And.Contain(mensagem.MensagemId.ToString())
-            .And.NotContain("candidato@unifesspa.edu.br");
+        (!recusa.ToString().Contains("helena@example.org")).Should().BeTrue("o destinatário não deve aparecer na exceção");
+        (_logger.Texto.Contains("instalacao.codigo") && _logger.Texto.Contains(mensagem.MensagemId.ToString())
+            && !_logger.Texto.Contains("helena@example.org")).Should().BeTrue("o log deve identificar o pedido sem incluir o destinatário");
     }
 
     [Fact(DisplayName = "O aceite pelo servidor soma em aceitos e guarda o instante do último aceite")]
@@ -185,12 +186,12 @@ public sealed class EntregaDeEmailTests : IDisposable
         _coletor.Registradas("uniplus.email.atraso").Should().BeEmpty("nada foi aceito");
     }
 
-    private Task Handle(EnviarEmail email, Envelope envelope, CancellationToken ct)
+    private Task<IReadOnlyList<DeliveryMessage<EntregarEmail>>> Handle(EnviarEmail email, Envelope envelope, CancellationToken ct)
     {
         byte[] json = JsonSerializer.SerializeToUtf8Bytes(email);
         _repositorio.LerMetadadosAsync(email.MensagemId, ct).Returns(new MetadadosDoPedidoDeEmail(
             SituacaoDoPedidoDeEmail.Pendente, email.Finalidade, 0, null, _relogio.GetUtcNow()));
-        _repositorio.ReservarAsync(email.MensagemId, ct).Returns((int?)1);
+        _repositorio.ReservarAsync(email.MensagemId, Arg.Any<TimeSpan>(), ct).Returns((int?)1);
         _repositorio.RegistrarInicioDoEnvioAsync(Arg.Any<Guid>(), Arg.Any<int>(), Arg.Any<CancellationToken>()).Returns(true);
         _repositorio.RegistrarAceiteAsync(Arg.Any<Guid>(), Arg.Any<int>(), Arg.Any<CancellationToken>()).Returns(true);
         _repositorio.LiberarReservaAsync(Arg.Any<Guid>(), Arg.Any<int>(), Arg.Any<CancellationToken>()).Returns(true);
@@ -201,10 +202,10 @@ public sealed class EntregaDeEmailTests : IDisposable
         return Entrega().Handle(new EntregarEmail(email.MensagemId, email.Finalidade), envelope, ct);
     }
 
-    private EntregaDeEmail Entrega() => new(_transporte, _repositorio, _cifra, _metricas, _relogio, _logger);
+    private EntregaDeEmail Entrega() => new(_transporte, _repositorio, _cifra, _metricas, _relogio, _logger, Options.Create(new EmailEntregaOptions()));
 
     private static EnviarEmail NovaMensagem() => EnviarEmail.Para(
-        Email.Criar("candidato@unifesspa.edu.br").Value!, Assunto, CorpoTexto, CorpoHtml, "instalacao.codigo");
+        Email.Criar("helena@example.org").Value!, Assunto, CorpoTexto, CorpoHtml, "instalacao.codigo");
 
     private sealed class RelogioFixo(DateTimeOffset agora) : TimeProvider
     {

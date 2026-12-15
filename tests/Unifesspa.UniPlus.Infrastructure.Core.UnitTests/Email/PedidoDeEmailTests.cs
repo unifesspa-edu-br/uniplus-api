@@ -25,15 +25,15 @@ public sealed class PedidoDeEmailTests
         EnviarEmail email = Mensagem();
         PedidoDeEmail pedido = await PedidoDeEmail.CriarAsync(email, _cifra, DateTimeOffset.UtcNow, default);
         EnviarEmail obtido = await pedido.LerConteudoAsync(_cifra);
-        obtido.Should().Be(email);
+        obtido.Equals(email).Should().BeTrue("o conteúdo original deve ser preservado");
     }
 
     [Fact]
     public async Task CriarAsync_ConteudoPessoal_NaoGravaTextoClaro()
     {
         PedidoDeEmail pedido = await PedidoDeEmail.CriarAsync(Mensagem(), _cifra, DateTimeOffset.UtcNow, default);
-        Encoding.UTF8.GetString(pedido.ConteudoCifrado!).Should().NotContain("helena@example.org");
-        Encoding.UTF8.GetString(pedido.ConteudoCifrado!).Should().NotContain("Helena Bianca Sueli Rezende");
+        (!Encoding.UTF8.GetString(pedido.ConteudoCifrado!).Contains("helena@example.org")).Should().BeTrue("o endereço não deve aparecer em claro");
+        (!Encoding.UTF8.GetString(pedido.ConteudoCifrado!).Contains("Helena Bianca Sueli Rezende")).Should().BeTrue("o nome não deve aparecer em claro");
     }
 
     [Fact]
