@@ -6,7 +6,7 @@ namespace Unifesspa.UniPlus.Governance.Contracts;
 /// sem acesso direto ao banco de Organização (ADR-0054).
 /// </summary>
 /// <remarks>
-/// A implementação canônica é respaldada por cache Redis (TTL ~5 min) com
+/// A implementação é respaldada por cache Redis (TTL ~5 min) com
 /// stampede protection (ADR-0057 Pattern 4). Cada API que precisa de Unidade
 /// hospeda sua própria instância via
 /// <c>AddOrganizacaoInstitucionalInfrastructure()</c>.
@@ -25,6 +25,15 @@ public interface IUnidadeReader
     /// <see langword="null"/> se inexistente / soft-deleted.
     /// </summary>
     Task<UnidadeView?> ObterPorIdAsync(
+        Guid id,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Obtém a Unidade viva com o <paramref name="id"/>, ou <see langword="null"/> se não existe ou foi excluída. Lê direto do
+    /// banco, sem o cache de <see cref="ListarAtivasAsync"/>, para a decisão tomada na hora da operação (por exemplo, conferir
+    /// se uma Unidade de destino ainda está ativa) não depender de um cache que pode estar desatualizado por minutos.
+    /// </summary>
+    Task<UnidadeView?> ObterPorIdSemCacheAsync(
         Guid id,
         CancellationToken cancellationToken = default);
 

@@ -143,6 +143,15 @@ public sealed partial class UnidadeReader : IUnidadeReader
         return todas.FirstOrDefault(u => u.Id == id);
     }
 
+    public async Task<UnidadeView?> ObterPorIdSemCacheAsync(Guid id, CancellationToken cancellationToken = default)
+    {
+        Unidade? unidade = await UnidadesDaFonte()
+            .FirstOrDefaultAsync(u => u.Id == id, cancellationToken)
+            .ConfigureAwait(false);
+
+        return unidade?.ToView();
+    }
+
     public async Task<UnidadeView?> ObterPorCodigoAsync(string codigo, CancellationToken cancellationToken = default)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(codigo);
@@ -189,6 +198,8 @@ public sealed partial class UnidadeReader : IUnidadeReader
         }
     }
 
+    private IQueryable<Unidade> UnidadesDaFonte() => _dbContext.Unidades.AsNoTracking();
+
     private async Task<IReadOnlyList<UnidadeView>> CarregarDoSourceAsync(CancellationToken cancellationToken)
     {
         if (DelayAntesDoSourceParaTeste > TimeSpan.Zero)
@@ -196,8 +207,7 @@ public sealed partial class UnidadeReader : IUnidadeReader
             await Task.Delay(DelayAntesDoSourceParaTeste, cancellationToken).ConfigureAwait(false);
         }
 
-        List<Unidade> entidades = await _dbContext.Unidades
-            .AsNoTracking()
+        List<Unidade> entidades = await UnidadesDaFonte()
             .OrderBy(u => u.Sigla)
             .ToListAsync(cancellationToken)
             .ConfigureAwait(false);
