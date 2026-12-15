@@ -23,6 +23,7 @@
 
   <ItemGroup>
     <Compile Include="../Shared/CondicaoDeHomologacaoComDefeitoDeTeste.cs" Link="CondicaoDeHomologacaoComDefeitoDeTeste.cs" />
+    <Compile Include="../Shared/ComparacaoDaExportacaoHistorica.cs" Link="ComparacaoDaExportacaoHistorica.cs" />
     <Compile Include="../Shared/OrigensDoTipoDeFaseDeTeste.cs" Link="OrigensDoTipoDeFaseDeTeste.cs" />
     <Compile Include="../Shared/EnvelopesDeReferenciaDeTeste.cs" Link="EnvelopesDeReferenciaDeTeste.cs" />
     <Compile Include="../Shared/PersonasDeTeste.cs" Link="PersonasDeTeste.cs" />
