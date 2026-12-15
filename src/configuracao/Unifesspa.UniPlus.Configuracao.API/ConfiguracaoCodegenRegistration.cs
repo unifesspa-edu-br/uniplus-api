@@ -41,6 +41,7 @@ public static class ConfiguracaoCodegenRegistration
         ArgumentNullException.ThrowIfNull(opts);
         UsarServiceLocationNosLeitores(opts);
         UsarServiceLocationNaAutorizacao(opts);
+        UsarServiceLocationNasListasDeConferencia(opts);
         ConfigurarVerificacaoDosArquivos(opts);
         opts.PublishMessage<ConferirVerificacaoDoArquivoDoModelo>()
             .ToPostgresqlQueue(FilaDeReconferenciaDoModelo)
@@ -67,7 +68,6 @@ public static class ConfiguracaoCodegenRegistration
         // diretamente, então o service location é o opt-in sancionado (ADR-0098),
         // mesmo mecanismo dos readers cross-módulo consumidos pela Seleção.
         opts.CodeGeneration.AlwaysUseServiceLocationFor<IModeloDeDocumentoRepository>();
-        opts.CodeGeneration.AlwaysUseServiceLocationFor<IListaDeConferenciaRepository>();
         // O consumidor da cópia e a consulta pública usam a porta implementada pelo acervo interno.
         opts.CodeGeneration.AlwaysUseServiceLocationFor<IAcervoDosModelos>();
         opts.CodeGeneration.AlwaysUseServiceLocationFor<IDadoCandidatoDoCatalogoReader>();
@@ -85,6 +85,11 @@ public static class ConfiguracaoCodegenRegistration
         // consegue construir de outro assembly (ADR-0098).
         opts.CodeGeneration.AlwaysUseServiceLocationFor<IVerificadorDeAcesso>();
         opts.CodeGeneration.AlwaysUseServiceLocationFor<ITitularesDaPermissao>();
+    }
+
+    private static void UsarServiceLocationNasListasDeConferencia(WolverineOptions opts)
+    {
+        opts.CodeGeneration.AlwaysUseServiceLocationFor<IListaDeConferenciaRepository>();
         opts.CodeGeneration.AlwaysUseServiceLocationFor<IAcessoParaConfigurarOProcesso>();
     }
 }
