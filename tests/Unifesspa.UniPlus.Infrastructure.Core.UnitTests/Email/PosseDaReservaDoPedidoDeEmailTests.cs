@@ -62,6 +62,25 @@ public sealed class PosseDaReservaDoPedidoDeEmailTests : IDisposable
     }
 
     [Fact]
+    public async Task Handle_PedidoCanceladoAntesDoInicio_EncerraSemReagendarNemEnviar()
+    {
+        Preparar();
+        _repositorio.LerMetadadosAsync(_email.MensagemId, default).Returns(
+            new MetadadosDoPedidoDeEmail(SituacaoDoPedidoDeEmail.Pendente, _email.Finalidade, 0, null, DateTimeOffset.UtcNow),
+            new MetadadosDoPedidoDeEmail(SituacaoDoPedidoDeEmail.Cancelado, _email.Finalidade, 1, null, DateTimeOffset.UtcNow));
+        bool enviou = false;
+        _transporte.EnviarAsync(Arg.Any<EnviarEmail>(), Arg.Any<Func<Task>>(), Arg.Any<Func<Task>>(), Arg.Any<CancellationToken>())
+            .Returns(async chamada => { await chamada.ArgAt<Func<Task>>(1)(); enviou = true; });
+
+        IReadOnlyList<DeliveryMessage<EntregarEmail>> saida = await EntregarAsync();
+
+        saida.Should().BeEmpty();
+        enviou.Should().BeFalse();
+        await _repositorio.DidNotReceiveWithAnyArgs().MarcarFalhoAsync(default, default!, default, default);
+        await _repositorio.DidNotReceiveWithAnyArgs().LiberarReservaAsync(default, default!, default, default);
+    }
+
+    [Fact]
     public async Task Handle_AceiteDeOutraTentativa_NaoSobrescreveERegistraPossePerdida()
     {
         Preparar();

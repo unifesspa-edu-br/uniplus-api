@@ -18,11 +18,16 @@ public sealed class RegistroDePedidosDeEmail(UniPlusDbContext contexto, IUniPlus
         ON CONFLICT (id) DO NOTHING RETURNING id
         """;
 
+    private const string ComandoDeCancelamento = """
+        UPDATE plataforma.pedidos_de_email
+        SET situacao = @cancelado, conteudo_cifrado = NULL, reservado_ate = NULL, atualizado_em = @agora
+        WHERE id = ANY(@ids) AND situacao = @pendente AND envio_iniciado_em IS NULL
+        """;
+
     public async Task<IReadOnlyList<EntregarEmail>> RegistrarAsync(IReadOnlyList<EnviarEmail> emails, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(emails);
-        IDbContextTransaction transacao = contexto.Database.CurrentTransaction
-            ?? throw new InvalidOperationException("O registro de pedidos de e-mail exige a transação da operação.");
+        IDbContextTransaction transacao = ExigirTransacao();
         ValidarFinalidades(emails);
         List<PedidoDeEmail> pedidos = [];
         foreach (EnviarEmail email in emails)
@@ -33,12 +38,44 @@ public sealed class RegistroDePedidosDeEmail(UniPlusDbContext contexto, IUniPlus
         return await GravarAsync(pedidos, transacao, ct).ConfigureAwait(false);
     }
 
+    public async Task<int> CancelarNaoIniciadosAsync(IReadOnlyCollection<Guid> pedidos, CancellationToken ct)
+    {
+        ArgumentNullException.ThrowIfNull(pedidos);
+        IDbContextTransaction transacao = ExigirTransacao();
+        if (pedidos.Count == 0)
+        {
+            return 0;
+        }
+
+        DbCommand comando = CriarComandoDeCancelamento(pedidos, transacao);
+        await using (comando.ConfigureAwait(false))
+        {
+            return await comando.ExecuteNonQueryAsync(ct).ConfigureAwait(false);
+        }
+    }
+
     public async Task<IReadOnlyList<object>> ConverterAsync(IEnumerable<object> mensagens, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(mensagens);
         List<object> entrada = mensagens.ToList();
         IReadOnlyList<EntregarEmail> registrados = await RegistrarAsync(entrada.OfType<EnviarEmail>().ToList(), ct).ConfigureAwait(false);
         return ReunirMensagens(entrada, registrados);
+    }
+
+    private IDbContextTransaction ExigirTransacao() =>
+        contexto.Database.CurrentTransaction
+            ?? throw new InvalidOperationException("O registro de pedidos de e-mail exige a transação da operação.");
+
+    private DbCommand CriarComandoDeCancelamento(IReadOnlyCollection<Guid> pedidos, IDbContextTransaction transacao)
+    {
+        DbCommand comando = contexto.Database.GetDbConnection().CreateCommand();
+        comando.Transaction = transacao.GetDbTransaction();
+        comando.CommandText = ComandoDeCancelamento;
+        Adicionar(comando, "ids", pedidos.ToArray());
+        Adicionar(comando, "pendente", (int)SituacaoDoPedidoDeEmail.Pendente);
+        Adicionar(comando, "cancelado", (int)SituacaoDoPedidoDeEmail.Cancelado);
+        Adicionar(comando, "agora", relogio.GetUtcNow());
+        return comando;
     }
 
     private void ValidarFinalidades(IReadOnlyList<EnviarEmail> emails)

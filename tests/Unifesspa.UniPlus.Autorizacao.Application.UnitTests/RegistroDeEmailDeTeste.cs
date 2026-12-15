@@ -19,4 +19,6 @@ internal sealed class RegistroDeEmailDeTeste : IRegistroDePedidosDeEmail
         Dictionary<Guid, EntregarEmail> porId = referencias.ToDictionary(static e => e.Referencia);
         return entrada.Select(m => m is EnviarEmail email ? porId[email.MensagemId] : m).ToList();
     }
+
+    public Task<int> CancelarNaoIniciadosAsync(IReadOnlyCollection<Guid> pedidos, CancellationToken ct) => throw new NotSupportedException();
 }
