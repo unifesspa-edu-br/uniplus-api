@@ -5,6 +5,7 @@ using System.Text.Json;
 using AwesomeAssertions;
 
 using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
+using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Kernel.Tempo;
 using Unifesspa.UniPlus.Regras.Enums;
@@ -106,7 +107,7 @@ public sealed class ConformidadePublicabilidadeEstruturalContraprovaEEscalaTests
     // Conferências que a raiz aplica antes do agregador — localidade e convenção de contagem
     // ══════════════════════════════════════════════════════════════════════════════════════
 
-    private static FaseCronograma FaseFinal(int ordem, string codigo = "RESULTADO_FINAL") => FaseCronograma.Criar(Unifesspa.UniPlus.Selecao.Domain.ValueObjects.ChaveLocal.Criar("fase").Value!,
+    private static FaseCronograma FaseFinal(int ordem, string codigo = "RESULTADO_FINAL") => FaseCronograma.Criar(Unifesspa.UniPlus.Kernel.Domain.ValueObjects.ChaveLocal.Criar("fase").Value!,
         OrigensDoTipoDeFaseDeTeste.Da(
             Guid.CreateVersion7(), codigo, OrigemDataFase.NaExecucao, agrupaEtapas: false, permitePedidoDeReenvio: false,
             coletaInscricao: false, coletaSolicitacaoIsencao: false),
@@ -155,7 +156,7 @@ public sealed class ConformidadePublicabilidadeEstruturalContraprovaEEscalaTests
         resultado.Error!.Code.Should().Be(codigoDaRecusa);
     }
 
-    private static FaseCronograma FasePreliminarDeGabaritoSemDefinitivo() => FaseCronograma.Criar(Unifesspa.UniPlus.Selecao.Domain.ValueObjects.ChaveLocal.Criar("fase").Value!,
+    private static FaseCronograma FasePreliminarDeGabaritoSemDefinitivo() => FaseCronograma.Criar(Unifesspa.UniPlus.Kernel.Domain.ValueObjects.ChaveLocal.Criar("fase").Value!,
         OrigensDoTipoDeFaseDeTeste.Da(
             Guid.CreateVersion7(), "RESULTADO_PRELIMINAR", OrigemDataFase.NaExecucao, agrupaEtapas: false, permitePedidoDeReenvio: false,
             coletaInscricao: false, coletaSolicitacaoIsencao: false),
@@ -266,7 +267,7 @@ public sealed class ConformidadePublicabilidadeEstruturalContraprovaEEscalaTests
     /// </summary>
     private static EtapaProcesso EtapaDaNotaDoEnemComBancaDeImportacao()
     {
-        EtapaProcesso notaDoEnem = EtapaProcesso.Criar(Unifesspa.UniPlus.Selecao.Domain.ValueObjects.ChaveLocal.Criar("etapa").Value!,
+        EtapaProcesso notaDoEnem = EtapaProcesso.Criar(Unifesspa.UniPlus.Kernel.Domain.ValueObjects.ChaveLocal.Criar("etapa").Value!,
             new IdentificacaoDaEtapa(Nome: "Nota do ENEM", Carater: CaraterEtapa.Classificatoria, TipoEtapa: TipoEtapaSnapshot.Criar(Guid.CreateVersion7(), "NOTA_ENEM", "Nota do ENEM", admitePontuacao: true, admiteEliminacao: true, notaDeOrigemNoEnem: true, exigeCorrecaoIndependente: false).Value!, Ordem: 1, FaseCodigo: "RESULTADO_FINAL"),
             new DeclaracaoDaAvaliacaoDaEtapa(Peso: 2m, NotaMinima: null, NotaMaxima: null, PassoDoLancamento: null, FormaDeAvaliacao: null, RegraConsolidacao: null, EscalaDeAtendimento: null)).Value!;
         notaDoEnem.DefinirBancas([BancasDeTeste.DaEtapa(TipoDeBanca.ImportacaoDasNotasDoInep)]);

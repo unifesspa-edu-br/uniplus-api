@@ -1,9 +1,8 @@
-namespace Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Converters;
+namespace Unifesspa.UniPlus.Infrastructure.Core.Persistence.Converters;
 
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 
-using Unifesspa.UniPlus.Infrastructure.Core.Persistence.Converters;
-using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
+using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
 
 public sealed class ChaveLocalValueConverter : ValueConverter<ChaveLocal, string>
 {

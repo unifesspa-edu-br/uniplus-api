@@ -2,6 +2,7 @@ namespace Unifesspa.UniPlus.Selecao.Domain.UnitTests.Entities;
 
 using AwesomeAssertions;
 
+using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
@@ -29,11 +30,11 @@ public sealed class FaseCronogramaTiposDeDecisaoTests
     private static DecisoesDeCronogramaDaFase Cronograma() => new(1, null, null, UnidadesDeTeste.Ceps);
 
     private static Result<FaseCronograma> Criar(IReadOnlyList<string?>? tipos, OrigemDataFase origemData = OrigemDataFase.NaExecucao) =>
-        FaseCronograma.Criar(Unifesspa.UniPlus.Selecao.Domain.ValueObjects.ChaveLocal.Criar("fase").Value!, Origem(origemData), Cronograma(), new PublicacoesDaFase([], null, tipos), []);
+        FaseCronograma.Criar(Unifesspa.UniPlus.Kernel.Domain.ValueObjects.ChaveLocal.Criar("fase").Value!, Origem(origemData), Cronograma(), new PublicacoesDaFase([], null, tipos), []);
 
     private static FaseCronograma FaseCom(params string?[] tipos) => Criar(tipos).Value!;
 
-    private static FaseCronograma Congelada() => FaseCronograma.Reidratar(Unifesspa.UniPlus.Selecao.Domain.ValueObjects.ChaveLocal.Criar("fase").Value!,
+    private static FaseCronograma Congelada() => FaseCronograma.Reidratar(Unifesspa.UniPlus.Kernel.Domain.ValueObjects.ChaveLocal.Criar("fase").Value!,
         Guid.CreateVersion7(), Origem(), Cronograma(), new PublicacoesDaFase([], null), []);
 
     private static (string? Campo, string Codigo)[] Recusas(Result<FaseCronograma> resultado) =>

@@ -161,9 +161,9 @@ public sealed record CondicaoDnf
     /// representação "em branco".
     /// </summary>
     private static bool EscalarEmBranco(JsonElement valor) =>
-        valor.ValueKind == JsonValueKind.String && string.IsNullOrWhiteSpace(valor.GetString());
+        valor.ValueKind == JsonValueKind.String && (!TextoJson.TentarLer(valor, out string? texto) || string.IsNullOrWhiteSpace(texto));
 
     private static bool NenhumItemEmBranco(JsonElement valorArray) =>
         !valorArray.EnumerateArray().Any(item =>
-            item.ValueKind == JsonValueKind.String && string.IsNullOrWhiteSpace(item.GetString()));
+            item.ValueKind == JsonValueKind.String && (!TextoJson.TentarLer(item, out string? texto) || string.IsNullOrWhiteSpace(texto)));
 }

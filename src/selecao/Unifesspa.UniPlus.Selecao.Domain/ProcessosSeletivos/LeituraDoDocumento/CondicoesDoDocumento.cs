@@ -16,17 +16,12 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 /// </summary>
 internal static class CondicoesDoDocumento
 {
-    private static readonly JsonElement SemValor = JsonSerializer.SerializeToElement<string?>(null);
-
     internal static readonly DomainError AlternativasVazias = new(
         "ClausulaDnf.ClausulaVazia", "Neste campo, a condição precisa de ao menos uma alternativa; omita-a para valer sempre.");
 
     /// <summary>As alternativas na forma que as regras do formulário leem; a lista vazia é a ausência de condição.</summary>
     internal static IReadOnlyList<IReadOnlyList<CondicaoPrecondicaoInput>> Entrada(IReadOnlyList<IReadOnlyList<CondicaoSobreDadoNoDocumento>>? alternativas) =>
-        [.. (alternativas ?? []).Select(static alternativa => (IReadOnlyList<CondicaoPrecondicaoInput>)[.. alternativa.Select(Condicao)])];
-
-    private static CondicaoPrecondicaoInput Condicao(CondicaoSobreDadoNoDocumento condicao) =>
-        new(condicao.CodigoDoDado ?? string.Empty, condicao.Operador, condicao.Valor ?? SemValor);
+        LeituraDasCondicoesDoItem.ParaEntrada(alternativas);
 
     /// <summary>
     /// O predicado das alternativas e as recusas dele no campo dado. A condição ausente (nula) vale sempre e fica sem predicado. Nestes campos a lista

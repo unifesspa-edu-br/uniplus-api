@@ -1,5 +1,7 @@
 namespace Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.Formularios;
 
+using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
+
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
@@ -15,7 +17,7 @@ internal static class FaseDeTeste
         bool comDatas = true,
         bool noMesmoMomentoDaAnterior = false,
         bool? organizadaEmChamadas = null) =>
-        FaseCronograma.Criar(Unifesspa.UniPlus.Selecao.Domain.ValueObjects.ChaveLocal.Criar("fase").Value!,
+        FaseCronograma.Criar(Unifesspa.UniPlus.Kernel.Domain.ValueObjects.ChaveLocal.Criar("fase").Value!,
             OrigensDoTipoDeFaseDeTeste.Da(
                 Guid.CreateVersion7(), codigo, comDatas ? OrigemDataFase.NoEdital : OrigemDataFase.NaExecucao, agrupaEtapas: false,
                 permitePedidoDeReenvio: false, coletaInscricao, coletaSolicitacaoIsencao).ComChamadas(organizadaEmChamadas),

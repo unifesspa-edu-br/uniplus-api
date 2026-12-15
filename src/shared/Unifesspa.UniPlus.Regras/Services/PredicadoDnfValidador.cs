@@ -4,6 +4,7 @@ using System.Text.Json;
 
 using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
 using Unifesspa.UniPlus.Kernel.Results;
+using Unifesspa.UniPlus.Regras.Entradas;
 using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Regras.Errors;
 using Unifesspa.UniPlus.Regras.ValueObjects;
@@ -53,6 +54,60 @@ public static class PredicadoDnfValidador
         return [.. predicado.NasPosicoes
             .Select(posicao => ConferirCondicao(posicao.Condicao, posicao.Clausula, posicao.Posicao, vocabularioFechado, dadosColetadosPeloProcesso, dominiosDinamicos))
             .OfType<RecusaDaCondicao>()];
+    }
+
+    /// <summary>Confere partes identificáveis, preservando a posição original da comparação.</summary>
+    public static RecusaDaCondicao? ConferirPartes(CondicaoPrecondicaoInput entrada, int clausula, int posicao,
+        IReadOnlyDictionary<string, DescritorDadoCandidato> vocabulario,
+        IReadOnlyDictionary<string, DominioDeValores>? dominios = null, bool cadastro = false)
+    {
+        ArgumentNullException.ThrowIfNull(entrada);
+        ArgumentNullException.ThrowIfNull(vocabulario);
+        if (string.IsNullOrWhiteSpace(entrada.Dado)) return null;
+        string dado = entrada.Dado.Trim();
+        if (!vocabulario.TryGetValue(dado, out DescritorDadoCandidato? descritor))
+        {
+            DomainError erro = new(PredicadoDnfErrorCodes.DadoDesconhecido, $"O dado '{dado}' não pertence ao vocabulário fechado.");
+            return new(clausula, posicao, new FieldError(CondicaoDnf.CampoDado, erro, dado), null);
+        }
+        return ConferirPartesConhecidas(entrada, (clausula, posicao), vocabulario, dominios, cadastro, dado, descritor);
+    }
+
+    private static RecusaDaCondicao? ConferirPartesConhecidas(CondicaoPrecondicaoInput entrada, (int Clausula, int Posicao) indices,
+        IReadOnlyDictionary<string, DescritorDadoCandidato> vocabulario, IReadOnlyDictionary<string, DominioDeValores>? dominios,
+        bool cadastro, string dado, DescritorDadoCandidato descritor)
+    {
+        if (!CatalogoDe<Operador>.TentarObter(entrada.Operador, out Operador operador)) return null;
+        if (!OperadoresDoDado.Admite(descritor.TipoDominio, operador))
+            return RecusaDoOperador(dado, operador, descritor, indices.Clausula, indices.Posicao);
+        Result<CondicaoDnf> lida = CondicaoDnf.CriarInformada(dado, entrada.Operador, entrada.Valor);
+        if (lida.IsFailure) return null;
+        CondicaoDnf condicao = lida.Value!;
+        if (!cadastro || descritor.TipoDominio != TipoDominioDado.CategoricoDinamico || dominios?.ContainsKey(dado) == true)
+            return ConferirCondicao(condicao, indices.Clausula, indices.Posicao, vocabulario, null, dominios);
+        (Result resultado, TipoDeValorEsperado? tipo) = ComTipoEsperado(
+            ValidarValorCategorico(condicao, static _ => true, ForaDoDominioDeclarado, static valor => valor), TipoCategorico(condicao));
+        return resultado.Error is { } erroValor
+            ? new(indices.Clausula, indices.Posicao, new FieldError(CampoDaRecusa(erroValor.Code), erroValor, CausaDaRecusa(condicao, erroValor.Code)), tipo)
+            : null;
+    }
+
+    private static RecusaDaCondicao RecusaDoOperador(string dado, Operador operador, DescritorDadoCandidato descritor, int clausula, int posicao)
+    {
+        string admitidos = string.Join(", ", OperadoresDoDado.Admitidos(descritor.TipoDominio).Select(static o => o.Codigo()));
+        DomainError erro = new(PredicadoDnfErrorCodes.OperadorIncompativelComDominio,
+            $"O operador {operador.Codigo()} não é compatível com o dado '{dado}', de domínio {DominioPorExtenso(descritor.TipoDominio)}. Os operadores admitidos são {admitidos}.");
+        return new(clausula, posicao, new FieldError(CondicaoDnf.CampoOperador, erro, dado), null);
+    }
+
+    /// <summary>Confere as condições do cadastro sem exigir a oferta de um processo.</summary>
+    public static IReadOnlyList<RecusaDaCondicao> ConferirCadastro(PredicadoDnf predicado,
+        IReadOnlyDictionary<string, DescritorDadoCandidato> vocabulario, IReadOnlyDictionary<string, DominioDeValores>? dominios = null)
+    {
+        ArgumentNullException.ThrowIfNull(predicado);
+        ArgumentNullException.ThrowIfNull(vocabulario);
+        return [.. predicado.NasPosicoes.Select(p => ConferirPartes(new(p.Condicao.Dado, p.Condicao.Operador.Codigo(), p.Condicao.Valor),
+            p.Clausula, p.Posicao, vocabulario, dominios, cadastro: true)).OfType<RecusaDaCondicao>()];
     }
 
     private static Result ResultadoDasRecusas(IReadOnlyList<RecusaDaCondicao> recusas) => recusas.Count == 0

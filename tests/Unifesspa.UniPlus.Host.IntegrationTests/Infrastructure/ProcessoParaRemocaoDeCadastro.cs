@@ -1,5 +1,7 @@
 namespace Unifesspa.UniPlus.Host.IntegrationTests.Infrastructure;
 
+using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
+
 using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Regras.Formularios;
 using Unifesspa.UniPlus.Regras.ValueObjects;

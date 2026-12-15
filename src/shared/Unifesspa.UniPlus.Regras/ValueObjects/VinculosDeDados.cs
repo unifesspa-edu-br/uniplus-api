@@ -48,6 +48,7 @@ public sealed record VinculosDeDados(IReadOnlySet<string> Dados, IReadOnlySet<(s
     {
         IEnumerable<JsonElement> citados = valor.ValueKind == JsonValueKind.Array ? valor.EnumerateArray() : [valor];
 
-        return citados.Where(static v => v.ValueKind == JsonValueKind.String).Select(v => (dado, v.GetString()!));
+        return citados.Where(static v => v.ValueKind == JsonValueKind.String && TextoJson.TentarLer(v, out _))
+            .Select(v => (dado, v.GetString()!));
     }
 }

@@ -1,5 +1,7 @@
 namespace Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
+using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
+
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Chaves;
 
 /// <summary>Reserva as chaves das bancas das fases e etapas de um processo.</summary>

@@ -5,6 +5,7 @@ using System.Text.Json.Nodes;
 using AwesomeAssertions;
 
 using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
+using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
@@ -20,7 +21,7 @@ public sealed class CronogramaComAMarcaDeMesmoMomentoTests
 {
     private const string Chave = "noMesmoMomentoDaAnterior";
 
-    private static FaseCronograma Fase(bool marcada, string codigo = "CEPS") => FaseCronograma.Reidratar(Unifesspa.UniPlus.Selecao.Domain.ValueObjects.ChaveLocal.Criar("fase").Value!,
+    private static FaseCronograma Fase(bool marcada, string codigo = "CEPS") => FaseCronograma.Reidratar(Unifesspa.UniPlus.Kernel.Domain.ValueObjects.ChaveLocal.Criar("fase").Value!,
         new Guid("6666aaaa-0000-4000-8000-000000000002"),
         OrigensDoTipoDeFaseDeTeste.Da(
             origemId: new Guid("4444dddd-0000-4000-8000-000000000002"), codigo: "INSCRICAO", origemData: OrigemDataFase.NoEdital,

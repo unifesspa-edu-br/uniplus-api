@@ -1,5 +1,7 @@
 namespace Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Bancas;
 
+using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
+
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 /// <summary>Uma banca que publica, como a versão congelada a guardou: a chave declarada e a identidade que ela citava, ausente quando a banca já tinha sido retirada.</summary>

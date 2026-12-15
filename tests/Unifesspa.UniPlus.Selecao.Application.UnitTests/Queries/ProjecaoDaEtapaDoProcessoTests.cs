@@ -4,6 +4,7 @@ using AwesomeAssertions;
 
 using Unifesspa.UniPlus.Application.Abstractions.Respostas;
 using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
+using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
 using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Selecao.Application.DTOs;
 using Unifesspa.UniPlus.Selecao.Application.Queries.ProcessosSeletivos;
@@ -49,7 +50,7 @@ public sealed class ProjecaoDaEtapaDoProcessoTests
 
     private static EtapaProcesso EtapaCompleta()
     {
-        EtapaProcesso etapa = EtapaProcesso.Reidratar(Unifesspa.UniPlus.Selecao.Domain.ValueObjects.ChaveLocal.Criar("etapa").Value!, EtapaId, Identificacao("AVALIACAO"), AvaliacaoHumana(), Itens());
+        EtapaProcesso etapa = EtapaProcesso.Reidratar(Unifesspa.UniPlus.Kernel.Domain.ValueObjects.ChaveLocal.Criar("etapa").Value!, EtapaId, Identificacao("AVALIACAO"), AvaliacaoHumana(), Itens());
         etapa.DefinirPeriodo(Inicio, Fim).IsSuccess.Should().BeTrue();
         etapa.DefinirTiposDeDecisao([TipoMotivoDeDecisao.IsencaoDaTaxa.Codigo(), TipoMotivoDeDecisao.Classificacao.Codigo()]).IsSuccess.Should().BeTrue();
         etapa.DefinirProdutos([ProdutoDaEtapa.Reidratar(ProdutoDoResultadoId, "RESULTADO_PRELIMINAR", PapelDaPublicacaoPrevista.Preliminar)]).IsSuccess.Should().BeTrue();
@@ -70,7 +71,7 @@ public sealed class ProjecaoDaEtapaDoProcessoTests
             RegraConsolidacao: null,
             EscalaDeAtendimento: null);
 
-        return EtapaProcesso.Reidratar(Unifesspa.UniPlus.Selecao.Domain.ValueObjects.ChaveLocal.Criar("etapa").Value!, EtapaId, Identificacao(faseCodigo: null), semAvaliacao, itens: null);
+        return EtapaProcesso.Reidratar(Unifesspa.UniPlus.Kernel.Domain.ValueObjects.ChaveLocal.Criar("etapa").Value!, EtapaId, Identificacao(faseCodigo: null), semAvaliacao, itens: null);
     }
 
     private static ReferenciaRegra RegraDoPrazo() => ReferenciaRegra.De(RegraDePrazoDoRecurso.ContadoDaPublicacaoDoAto.Codigo(), "1", HashDaRegra);

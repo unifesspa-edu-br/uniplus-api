@@ -79,7 +79,7 @@ internal sealed class RecusasDaLeituraDoModelo
 
     /// <summary>As recusas, uma por campo, dos textos da parte que o banco não grava, sem repetir o texto enviado.</summary>
     public static IEnumerable<FieldError> TextosNaoGravaveis(IEnumerable<(string Campo, string? Texto)> textos) =>
-        textos.SelectMany(static t => TextoGravavel.Recusar(t.Campo, t.Texto)).DistinctBy(static e => e.Field);
+        textos.SelectMany(static t => TextoGravavel.Recusar(t.Campo, t.Texto, ModeloFormularioErrorCodes.TextoNaoGravavel)).DistinctBy(static e => e.Field);
 
     public void RecusarEntradaMalformada(string campo, string mensagem) =>
         Recusar(campo, new DomainError(ModeloFormularioErrorCodes.EntradaMalformada, mensagem));

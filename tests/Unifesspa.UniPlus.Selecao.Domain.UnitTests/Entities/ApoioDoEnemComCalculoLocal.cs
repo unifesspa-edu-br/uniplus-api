@@ -3,6 +3,7 @@ namespace Unifesspa.UniPlus.Selecao.Domain.UnitTests.Entities;
 using AwesomeAssertions;
 
 using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
+using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
 using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Regras.Formularios;
 using Unifesspa.UniPlus.Regras.Services;
@@ -75,7 +76,7 @@ internal static class ApoioDoEnemComCalculoLocal
     {
         ProcessoSeletivo processo = ProcessoConforme([OfertaAmpla(10, GrupoTecnologica)], OrigemCandidatos.InscricaoPropria);
         RemoverFormularioDoRecurso(processo);
-        FormularioDeTeste.TrocarCronograma(processo, [FaseCronograma.Criar(Unifesspa.UniPlus.Selecao.Domain.ValueObjects.ChaveLocal.Criar("fase").Value!,
+        FormularioDeTeste.TrocarCronograma(processo, [FaseCronograma.Criar(Unifesspa.UniPlus.Kernel.Domain.ValueObjects.ChaveLocal.Criar("fase").Value!,
                 OrigensDoTipoDeFaseDeTeste.Da(
                     Guid.CreateVersion7(), "RESULTADO_FINAL", OrigemDataFase.NoEdital, agrupaEtapas: true, permitePedidoDeReenvio: false, coletaInscricao: true, coletaSolicitacaoIsencao: false),
                 new DecisoesDeCronogramaDaFase(1, Inicio: InicioDasInscricoes, Fim: FimDasInscricoes, UnidadeResponsavel: UnidadesDeTeste.Ceps),

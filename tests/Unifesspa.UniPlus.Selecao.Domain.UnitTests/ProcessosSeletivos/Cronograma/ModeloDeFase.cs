@@ -1,7 +1,7 @@
 namespace Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.Cronograma;
 
 using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
-
+using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Cronograma;
@@ -60,7 +60,7 @@ internal sealed record ModeloDeFase(string Codigo, int Ordem)
 
     internal FaseDeclarada Declarar() => FaseDeclarada.Declarar(Guid.CreateVersion7(), Origem(), Decisoes(), Publicacoes(), Bancas);
 
-    internal FaseCronograma Criar() => FaseCronograma.Criar(Unifesspa.UniPlus.Selecao.Domain.ValueObjects.ChaveLocal.Criar("fase").Value!, Origem(), Decisoes(), Publicacoes(), Bancas).Value!;
+    internal FaseCronograma Criar() => FaseCronograma.Criar(Unifesspa.UniPlus.Kernel.Domain.ValueObjects.ChaveLocal.Criar("fase").Value!, Origem(), Decisoes(), Publicacoes(), Bancas).Value!;
 
     internal OrigemDoTipoDeFase Origem() => OrigensDoTipoDeFaseDeTeste.Da(
         OrigemId, Codigo, OrigemData, AgrupaEtapas, permitePedidoDeReenvio: false, ColetaInscricao, ColetaSolicitacaoIsencao).ComNome(Nome);

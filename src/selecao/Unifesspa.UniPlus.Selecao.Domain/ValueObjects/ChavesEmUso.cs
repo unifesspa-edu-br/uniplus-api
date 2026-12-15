@@ -1,5 +1,7 @@
 namespace Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
+using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
+
 public sealed class ChavesEmUso
 {
     private readonly HashSet<ChaveLocal> _chaves = [];

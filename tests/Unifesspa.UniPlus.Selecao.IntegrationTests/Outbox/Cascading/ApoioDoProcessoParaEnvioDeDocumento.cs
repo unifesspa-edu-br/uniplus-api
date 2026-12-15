@@ -17,6 +17,7 @@ using Unifesspa.UniPlus.Configuracao.Infrastructure.Persistence.Seed;
 using Unifesspa.UniPlus.Host;
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
 using Unifesspa.UniPlus.Kernel.Domain.Enums;
+using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
 using Unifesspa.UniPlus.Monolito.Persistencia;
 using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Regras.Formularios;
@@ -134,7 +135,7 @@ internal sealed class ApoioDoProcessoParaEnvioDeDocumento(Unifesspa.UniPlus.Sele
 
     private static Unifesspa.UniPlus.Selecao.Domain.Entities.DocumentoExigido Exigencia(Guid faseId, string formulario, string chave) =>
         Unifesspa.UniPlus.Selecao.Domain.Entities.DocumentoExigido.Criar(
-            Unifesspa.UniPlus.Selecao.Domain.ValueObjects.ChaveLocal.Criar(chave).Value!,
+            Unifesspa.UniPlus.Kernel.Domain.ValueObjects.ChaveLocal.Criar(chave).Value!,
             new DocumentoExigidoDeclarado(
                 new CopiaDoTipoDeDocumento(TipoDeDocumento.Id, TipoDeDocumento.Codigo, TipoDeDocumento.Nome, TipoDeDocumento.Categoria, ProtecaoDoDocumentoDeTeste.De(TipoDeDocumento.ClassificacaoProtecao)),
                 new MomentoDaExigencia(faseId, null, FormulariosDoProcessoDeTeste.Codigo(formulario)),

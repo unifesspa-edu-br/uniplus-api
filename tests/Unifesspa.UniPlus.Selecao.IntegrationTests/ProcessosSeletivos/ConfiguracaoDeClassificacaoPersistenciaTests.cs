@@ -6,6 +6,7 @@ using Microsoft.EntityFrameworkCore;
 
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
 using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
+using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Regras.Services;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
@@ -165,7 +166,7 @@ public sealed class ConfiguracaoDeClassificacaoPersistenciaTests
     private static ProcessoSeletivo ProcessoComEtapa(string nome, TipoProcessoSnapshot tipo, string? faseCodigo = null)
     {
         ProcessoSeletivo processo = NovoProcesso(nome, tipo);
-        EtapaProcesso etapa = EtapaProcesso.Criar(Unifesspa.UniPlus.Selecao.Domain.ValueObjects.ChaveLocal.Criar("etapa").Value!, IdentificacaoDaProva("Prova Objetiva", faseCodigo), AvaliacaoDaProva(1m)).Value!;
+        EtapaProcesso etapa = EtapaProcesso.Criar(Unifesspa.UniPlus.Kernel.Domain.ValueObjects.ChaveLocal.Criar("etapa").Value!, IdentificacaoDaProva("Prova Objetiva", faseCodigo), AvaliacaoDaProva(1m)).Value!;
         processo.DefinirEtapas([etapa], new([])).IsSuccess.Should().BeTrue();
         return processo;
     }

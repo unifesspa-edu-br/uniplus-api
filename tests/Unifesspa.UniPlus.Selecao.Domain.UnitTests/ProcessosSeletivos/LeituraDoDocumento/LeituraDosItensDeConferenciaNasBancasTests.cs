@@ -4,6 +4,9 @@ using System.Text.Json;
 
 using AwesomeAssertions;
 
+using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
+using Unifesspa.UniPlus.Regras.Conferencia;
+using Unifesspa.UniPlus.Regras.Entradas;
 using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Regras.Errors;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
@@ -29,10 +32,10 @@ public sealed class LeituraDosItensDeConferenciaNasBancasTests
         IdentificacaoECronogramaLidos.Ler(
             new(Identificacao(), [FaseCom(Banca(0, "banca_0", "ANALISE_RECURSOS", [], null) with { ItensDeConferencia = itens })]), CadastrosComDados());
 
-    internal static CadastrosCitadosNoDocumento CadastrosComDados()
+    internal static CadastrosCitadosNoDocumento CadastrosComDados() => ComDados(Cadastros("AC", "AC_PCD"));
+
+    private static CadastrosCitadosNoDocumento ComDados(CadastrosCitadosNoDocumento origem)
     {
-        CadastrosCitadosNoDocumento origem = Cadastros("AC", "AC_PCD");
-        string[] codigos = ["DADO", "PRIMEIRO", "SEGUNDO", "TERCEIRO"];
         return new(origem.LidoEm)
         {
             Unidades = origem.Unidades,
@@ -44,10 +47,16 @@ public sealed class LeituraDosItensDeConferenciaNasBancasTests
             VagasEExigencias = origem.VagasEExigencias,
             Catalogo = origem.Catalogo with
             {
-                DadosDoCandidato = codigos.ToDictionary(
-                static codigo => codigo, static codigo => ColetaLidaDeTeste.Dado(codigo, TipoDoDado.SimOuNao))
+                DadosDoCandidato = DadosDoCatalogo()
             }
         };
+    }
+
+    private static Dictionary<string, DadoDoCandidatoCitado> DadosDoCatalogo()
+    {
+        string[] codigos = ["DADO", "PRIMEIRO", "SEGUNDO", "TERCEIRO"];
+        return codigos.ToDictionary(
+            static codigo => codigo, static codigo => ColetaLidaDeTeste.Dado(codigo, TipoDoDado.SimOuNao));
     }
 
     [Fact(DisplayName = "O campo ausente não declara itens")]
@@ -103,7 +112,7 @@ public sealed class LeituraDosItensDeConferenciaNasBancasTests
     {
         string[] valores = new[] { "primeiro", "segundo", "terceiro" }[..quantidade];
         ItemDeConferenciaDeclarado item = Item("item") with { Condicoes = [[Comparacao("PRIMEIRO", "ALGUM_DE", valores), Comparacao("SEGUNDO", "IGUAL", true)], [Comparacao("TERCEIRO", "NENHUM_DE", valores)]] };
-        CondicaoDoItemDaBanca[] condicoes = Ler([item]).Cronograma.ConferenciasDasBancas.Da(ChaveLocal.Criar("banca_0").Value).Itens.Single().Condicoes.ToArray();
+        ComparacaoDoItemDeConferencia[] condicoes = Ler([item]).Cronograma.ConferenciasDasBancas.Da(ChaveLocal.Criar("banca_0").Value).Itens.Single().Condicoes.ToArray();
         condicoes.Select(static condicao => condicao.CodigoDoDado).Should().Equal("PRIMEIRO", "SEGUNDO", "TERCEIRO");
         condicoes[0].Valores.Select(static valor => valor.Texto).Should().Equal(valores);
         condicoes[2].Valores.Select(static valor => valor.Texto).Should().Equal(valores);

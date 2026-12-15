@@ -1,5 +1,7 @@
 namespace Unifesspa.UniPlus.Selecao.Application.Queries.ProcessosSeletivos;
 
+using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
+
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 /// <summary>As bancas que publicam saem só pela chave que o processo declara; a identidade da banca nunca sai.</summary>

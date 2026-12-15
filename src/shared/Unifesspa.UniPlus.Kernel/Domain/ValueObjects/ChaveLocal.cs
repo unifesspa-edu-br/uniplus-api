@@ -1,4 +1,4 @@
-namespace Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
+namespace Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
 
 using System.Text.RegularExpressions;
 

@@ -1,6 +1,7 @@
 namespace Unifesspa.UniPlus.Testes.Compartilhado;
 
 using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
+using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Regras.Entradas;
 using Unifesspa.UniPlus.Regras.Enums;
@@ -370,7 +371,7 @@ internal static class FormularioDeTeste
     }
 
     /// <summary>A fase de inscrição do cronograma de teste, no período dado ou no padrão de março de 2026, com ou sem a publicação prevista dela.</summary>
-    public static FaseCronograma FaseDeInscricao(int ordem, DateTimeOffset? inicio = null, DateTimeOffset? fim = null, bool comPublicacao = true) => FaseCronograma.Criar(Unifesspa.UniPlus.Selecao.Domain.ValueObjects.ChaveLocal.Criar("fase").Value!,
+    public static FaseCronograma FaseDeInscricao(int ordem, DateTimeOffset? inicio = null, DateTimeOffset? fim = null, bool comPublicacao = true) => FaseCronograma.Criar(Unifesspa.UniPlus.Kernel.Domain.ValueObjects.ChaveLocal.Criar("fase").Value!,
         OrigensDoTipoDeFaseDeTeste.Da(
             Guid.CreateVersion7(), "INSCRICAO", Unifesspa.UniPlus.Selecao.Domain.Enums.OrigemDataFase.NoEdital, agrupaEtapas: false, permitePedidoDeReenvio: false, coletaInscricao: true,
             coletaSolicitacaoIsencao: false),

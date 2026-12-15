@@ -1,7 +1,7 @@
 namespace Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.Etapas;
 
 using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
-
+using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
@@ -111,7 +111,7 @@ internal sealed record ModeloDeEtapa(string Nome)
     /// <summary>A etapa criada pela fábrica e preenchida pelos mesmos comandos da raiz; o conceito não faz parte da entidade.</summary>
     internal EtapaProcesso Criar()
     {
-        Result<EtapaProcesso> criada = EtapaProcesso.Criar(Unifesspa.UniPlus.Selecao.Domain.ValueObjects.ChaveLocal.Criar("etapa").Value!, Identificacao(), Avaliacao(), Itens);
+        Result<EtapaProcesso> criada = EtapaProcesso.Criar(Unifesspa.UniPlus.Kernel.Domain.ValueObjects.ChaveLocal.Criar("etapa").Value!, Identificacao(), Avaliacao(), Itens);
         EtapaProcesso etapa = criada.IsSuccess
             ? criada.Value!
             : throw new InvalidOperationException($"O modelo de etapa declara o que a etapa recusa: {string.Join(", ", criada.Errors.Select(static e => e.Error.Code))}.");

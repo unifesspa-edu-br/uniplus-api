@@ -1,6 +1,7 @@
 namespace Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Bancas;
 
 using Unifesspa.UniPlus.Kernel.Results;
+using Unifesspa.UniPlus.Regras.Conferencia;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Coleta;
@@ -58,7 +59,7 @@ public static class ConferenciaDasCondicoesDosItensDasBancas
             .Select(condicao => DaCondicao(condicao, ponto, $"{campo}.itensDeConferencia[{indice}].condicoes[{condicao.Alternativa - 1}][{condicao.Posicao - 1}].codigoDoDado", conhecimento, catalogo, configuracao, etapa))
             .OfType<FieldError>()) ?? [];
 
-    private static FieldError? DaCondicao(CondicaoDoItemDaBanca condicao, PontoDeUso ponto, string campo, ConhecimentoDosDados conhecimento, IReadOnlySet<string> catalogo, ConfiguracaoDeclarada configuracao, EtapaProcesso? etapa)
+    private static FieldError? DaCondicao(ComparacaoDoItemDeConferencia condicao, PontoDeUso ponto, string campo, ConhecimentoDosDados conhecimento, IReadOnlySet<string> catalogo, ConfiguracaoDeclarada configuracao, EtapaProcesso? etapa)
     {
         string dado = condicao.CodigoDoDado;
         if (!catalogo.Contains(dado)) return null;

@@ -1,6 +1,9 @@
 namespace Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Bancas;
 
+using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
 using Unifesspa.UniPlus.Kernel.Results;
+using Unifesspa.UniPlus.Regras.Conferencia;
+using Unifesspa.UniPlus.Regras.Entradas;
 using Unifesspa.UniPlus.Regras.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Errors;
@@ -21,7 +24,7 @@ public static class ItensDeConferenciaDaBanca
         ArgumentNullException.ThrowIfNull(declarados);
         HashSet<string> vistas = new(StringComparer.Ordinal);
         FieldError[] recusasDaForma = [.. declarados.SelectMany((item, posicao) => DaForma(item, $"{campoDaBanca}.itensDeConferencia[{posicao}]", vistas))];
-        ParteLida<PredicadoDnf>[] condicoes = [.. declarados.Select((item, posicao) =>
+        (PredicadoDnf? Valor, IReadOnlyList<FieldError> Recusas)[] condicoes = [.. declarados.Select((item, posicao) =>
             LeituraDasCondicoesDoItem.Ler(item.Condicoes, $"{campoDaBanca}.itensDeConferencia[{posicao}].condicoes"))];
         FieldError[] recusas = [.. recusasDaForma, .. condicoes.SelectMany(static condicao => condicao.Recusas)];
         return recusas.Length > 0
@@ -49,12 +52,12 @@ public static class ItensDeConferenciaDaBanca
 
     private static IEnumerable<FieldError> DoTexto(string? texto, string campo)
     {
-        if (string.IsNullOrWhiteSpace(texto))
+        if (!TextoDoItemDeConferencia.Informado(texto))
         {
             return [new FieldError($"{campo}.texto", new DomainError(DocumentoDaConfiguracaoErrorCodes.ValorInvalido, "Informe o texto do item de conferência."))];
         }
 
-        return texto.Length <= ItemDeConferencia.TextoMaxLength
+        return TextoDoItemDeConferencia.DentroDoLimite(texto!)
             ? []
             : [new FieldError($"{campo}.texto", new DomainError(
                 DocumentoDaConfiguracaoErrorCodes.AcimaDoLimite, $"O texto do item de conferência tem até {ItemDeConferencia.TextoMaxLength} caracteres."))];

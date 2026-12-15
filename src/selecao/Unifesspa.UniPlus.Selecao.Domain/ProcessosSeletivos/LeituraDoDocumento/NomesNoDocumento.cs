@@ -1,6 +1,7 @@
 namespace Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.LeituraDoDocumento;
 
 using Unifesspa.UniPlus.Kernel.Results;
+using Unifesspa.UniPlus.Regras.Entradas;
 
 /// <summary>
 /// O campo de uma recusa de fábrica do domínio com o nome que o documento dá a ele: o item não tem <c>apresentacao</c> nem
@@ -18,7 +19,6 @@ internal static class NomesNoDocumento
     ];
 
     private const string CampoDoDadoNoDominio = "dadoCodigo";
-    private const string CampoDaCondicaoNoDominio = ".dado";
     private const string CampoDoDado = "codigoDoDado";
 
     /// <summary>A recusa com o campo no nome do documento; a que não tem campo continua sem campo.</summary>
@@ -35,8 +35,6 @@ internal static class NomesNoDocumento
             nome = nome.Replace(trecho, novo, StringComparison.Ordinal);
         }
 
-        return nome.EndsWith(CampoDaCondicaoNoDominio, StringComparison.Ordinal)
-            ? string.Concat(nome.AsSpan(0, nome.Length - CampoDaCondicaoNoDominio.Length), ".", CampoDoDado)
-            : nome;
+        return LeituraDasCondicoesDoItem.NomeDoCampo(nome)!;
     }
 }

@@ -7,6 +7,7 @@ using Microsoft.Extensions.Time.Testing;
 using NSubstitute;
 
 using Unifesspa.UniPlus.Configuracao.Contracts;
+using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Selecao.Application.Commands.ProcessosSeletivos;
@@ -43,7 +44,7 @@ public sealed class ChavesRepetidasNosPedidosTests
         ProcessoSeletivo processo = ProcessoComAEtapa(etapa);
         Unifesspa.UniPlus.Selecao.Domain.Interfaces.IProcessoSeletivoRepository repositorio = RepositorioCom(processo);
         DefinicaoDasEtapas definicao = new CadastrosDeApoioDeDefinirEtapas().Definicao(ReaderPadrao(), repositorio);
-        etapa.DefinirBancas([BancaDaEtapa.Criar(Unifesspa.UniPlus.Selecao.Domain.ValueObjects.ChaveLocal.Criar("banca").Value, new(Tipo.Id, TipoDeBanca.Entrevista, "Entrevista", PapelDaBanca.AvaliaOMerito, false, false, []), null)]);
+        etapa.DefinirBancas([BancaDaEtapa.Criar(Unifesspa.UniPlus.Kernel.Domain.ValueObjects.ChaveLocal.Criar("banca").Value, new(Tipo.Id, TipoDeBanca.Entrevista, "Entrevista", PapelDaBanca.AvaliaOMerito, false, false, []), null)]);
         BancaDaEtapa gravada = etapa.Bancas.Single();
         BancaDaEtapaInput mantida = new(Tipo.Id, Id: gravada.Id);
         EtapaProcessoInput entrada = EtapaInput("Prova", CaraterEtapa.Classificatoria, TipoProvaObjetivaOrigemId, 1m, null, 1, etapa.Id) with { Bancas = [mantida, mantida] };

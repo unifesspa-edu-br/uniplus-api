@@ -6,6 +6,8 @@ using Domain.ValueObjects;
 
 using Kernel.Results;
 
+using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
+
 /// <summary>
 /// Monta a coleção de etapas do processo a partir das etapas conferidas, reconciliando por <c>Id</c> em vez
 /// de recriá-la: a etapa cujo <c>Id</c>, ecoado pelo cliente a partir da leitura anterior, ainda existe no

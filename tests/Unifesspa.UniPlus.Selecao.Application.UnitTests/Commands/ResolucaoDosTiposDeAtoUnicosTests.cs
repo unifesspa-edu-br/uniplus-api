@@ -4,6 +4,7 @@ using AwesomeAssertions;
 
 using NSubstitute;
 
+using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Publicacoes.Contracts;
 using Unifesspa.UniPlus.Selecao.Application.Commands.ProcessosSeletivos;
@@ -141,7 +142,7 @@ public sealed class ResolucaoDosTiposDeAtoUnicosTests
             new Dictionary<string, string>(StringComparer.Ordinal) { ["RESULTADO_X"] = "Nome do ato", ["AVISO_UNICO"] = "Aviso único" });
     }
 
-    private static FaseCronograma FaseDeClassificacaoQuePublica(params (string Tipo, PapelDaPublicacaoPrevista? Papel)[] produtos) => FaseCronograma.Criar(Unifesspa.UniPlus.Selecao.Domain.ValueObjects.ChaveLocal.Criar("fase").Value!,
+    private static FaseCronograma FaseDeClassificacaoQuePublica(params (string Tipo, PapelDaPublicacaoPrevista? Papel)[] produtos) => FaseCronograma.Criar(Unifesspa.UniPlus.Kernel.Domain.ValueObjects.ChaveLocal.Criar("fase").Value!,
         OrigensDoTipoDeFaseDeTeste.Da(
             Guid.CreateVersion7(), "CLASSIFICACAO", OrigemDataFase.NaExecucao, agrupaEtapas: false, permitePedidoDeReenvio: false,
             coletaInscricao: false, coletaSolicitacaoIsencao: false),

@@ -32,26 +32,7 @@ internal static class ConferenciaDasCondicoesDosItensDaBanca
     private static IEnumerable<FieldError> ConferirCondicao(CondicaoPrecondicaoInput? entrada, string campo, ContextoDoCatalogo catalogo)
     {
         if (entrada is null) return [];
-        Result<CondicaoDnf> condicao = CondicaoDnf.CriarInformada(entrada.Dado, entrada.Operador, entrada.Valor);
-        if (condicao.IsFailure) return ConferirPartesIdentificaveis(entrada, campo, catalogo);
-        PredicadoDnf predicado = PredicadoDnf.CriarDeCondicoesAgrupadas([(0, condicao.Value!)]).Value!;
-        return PredicadoDnfValidador.ConferirCondicoes(predicado, catalogo.Vocabulario, null, catalogo.DominiosDinamicos)
-            .Select(recusa => recusa.NaCondicao.NoCaminhoDoItem(campo));
-    }
-
-    private static IEnumerable<FieldError> ConferirPartesIdentificaveis(CondicaoPrecondicaoInput entrada, string campo, ContextoDoCatalogo catalogo)
-    {
-        if (string.IsNullOrWhiteSpace(entrada.Dado)) return [];
-        bool operadorConhecido = CatalogoDe<Operador>.TentarObter(entrada.Operador, out Operador operador);
-        if (!operadorConhecido) operador = Operador.Igual;
-        JsonElement valor = operador is Operador.AlgumDe or Operador.NenhumDe
-            ? JsonSerializer.SerializeToElement(Array.Empty<string>()) : JsonSerializer.SerializeToElement(0);
-        Result<CondicaoDnf> condicao = CondicaoDnf.Criar(entrada.Dado, operador, valor);
-        if (condicao.IsFailure) return [];
-        PredicadoDnf predicado = PredicadoDnf.CriarDeCondicoesAgrupadas([(0, condicao.Value!)]).Value!;
-        return PredicadoDnfValidador.ConferirCondicoes(predicado, catalogo.Vocabulario, null, catalogo.DominiosDinamicos)
-            .Select(static recusa => recusa.NaCondicao)
-            .Where(recusa => recusa.Field == CondicaoDnf.CampoDado || (operadorConhecido && recusa.Field == CondicaoDnf.CampoOperador))
-            .Select(recusa => recusa.NoCaminhoDoItem(campo));
+        RecusaDaCondicao? recusa = PredicadoDnfValidador.ConferirPartes(entrada, 0, 0, catalogo.Vocabulario, catalogo.DominiosDinamicos);
+        return recusa is null ? [] : [recusa.NaCondicao.NoCaminhoDoItem(campo)];
     }
 }

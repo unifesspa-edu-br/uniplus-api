@@ -6,6 +6,7 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence.CodigosDeContrato;
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence.Protecao;
 using Unifesspa.UniPlus.Kernel.Domain.Enums;
+using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 
@@ -34,7 +35,7 @@ public sealed class ProdutoDaEtapaConfiguration : IEntityTypeConfiguration<Produ
         builder.Property(p => p.Id).HasComment("Identificador do registro.").ValueGeneratedNever();
 
         builder.Property(p => p.AtoCodigo).HasComment("Código do ato previsto para publicação.").HasMaxLength(AtoCodigoMaxLength).IsRequired();
-        builder.Property(p => p.BancaResponsavelChave).HasMaxLength(Unifesspa.UniPlus.Selecao.Domain.ValueObjects.ChaveLocal.ComprimentoMaximo).HasComment("Nome-chave da banca responsável, escrito no documento de configuração.");
+        builder.Property(p => p.BancaResponsavelChave).HasMaxLength(Unifesspa.UniPlus.Kernel.Domain.ValueObjects.ChaveLocal.ComprimentoMaximo).HasComment("Nome-chave da banca responsável, escrito no documento de configuração.");
         builder.Property(p => p.BancaResponsavelId).HasComment("Banca responsável pela publicação, quando cadastrada no processo.");
         builder.Property(p => p.Papel).HasMaxLength(TamanhoDoCodigoDeContrato.Maximo).HasComment("Papel da publicação no resultado, quando aplicável.");
 

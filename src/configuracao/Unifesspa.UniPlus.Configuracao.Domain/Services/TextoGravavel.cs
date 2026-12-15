@@ -19,11 +19,14 @@ public static class TextoGravavel
 
     /// <summary>A recusa do campo cujo texto o banco não grava; sem recusa quando o texto é gravável ou ausente.</summary>
     public static IEnumerable<FieldError> Recusar(string campo, string? texto)
+        => Recusar(campo, texto, ModeloFormularioErrorCodes.TextoNaoGravavel);
+
+    public static IEnumerable<FieldError> Recusar(string campo, string? texto, string codigoDeErro)
     {
         if (texto is not null && !EhGravavel(texto))
         {
             yield return new(campo, new DomainError(
-                ModeloFormularioErrorCodes.TextoNaoGravavel, "O texto contém o caractere nulo (U+0000) ou não é Unicode válido."));
+                codigoDeErro, "O texto contém o caractere nulo (U+0000) ou não é Unicode válido."));
         }
     }
 

@@ -1,4 +1,4 @@
-namespace Unifesspa.UniPlus.Selecao.Domain.Entities;
+namespace Unifesspa.UniPlus.Regras.Conferencia;
 
 /// <summary>Um operando de lista, na ordem declarada para a comparação.</summary>
 public sealed class ValorDaCondicaoDoItem

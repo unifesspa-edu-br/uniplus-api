@@ -1,5 +1,7 @@
 namespace Unifesspa.UniPlus.Selecao.Application.Services.DocumentoDaConfiguracao;
 
+using Unifesspa.UniPlus.Regras.Entradas;
+
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.LeituraDoDocumento;
 
 /// <summary>Os dados do candidato e as versões de termo que a coleta cita, sem repetição e na ordem em que aparecem.</summary>

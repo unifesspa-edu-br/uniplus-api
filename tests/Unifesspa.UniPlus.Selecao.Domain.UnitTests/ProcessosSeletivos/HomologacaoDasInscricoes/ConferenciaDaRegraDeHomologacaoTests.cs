@@ -4,6 +4,7 @@ using System.Collections.Frozen;
 
 using AwesomeAssertions;
 
+using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
@@ -166,7 +167,7 @@ public sealed class ConferenciaDaRegraDeHomologacaoTests
 
     private static Result<FaseCronograma> FaseComRegra(
         RegraDeHomologacaoDasInscricoes regra, ProdutoDaFase[] produtos, params string?[] tiposDeDecisao) =>
-        FaseCronograma.Criar(Unifesspa.UniPlus.Selecao.Domain.ValueObjects.ChaveLocal.Criar("fase").Value!, Origem(), Decisoes(), new PublicacoesDaFase(produtos, null, tiposDeDecisao, regra), []);
+        FaseCronograma.Criar(Unifesspa.UniPlus.Kernel.Domain.ValueObjects.ChaveLocal.Criar("fase").Value!, Origem(), Decisoes(), new PublicacoesDaFase(produtos, null, tiposDeDecisao, regra), []);
 
     private static FaseDeclarada Declarar(RegraDeHomologacaoDasInscricoes regra, ProdutoDaFase[] produtos, IReadOnlySet<string> colecoesRecusadas) =>
         FaseDeclarada.Declarar(Guid.CreateVersion7(), Origem(), Decisoes(), Publicando(regra, produtos), [], colecoesRecusadas);

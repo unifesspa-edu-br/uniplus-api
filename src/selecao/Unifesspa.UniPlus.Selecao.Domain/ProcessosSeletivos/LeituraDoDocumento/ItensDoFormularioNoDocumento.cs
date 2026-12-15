@@ -1,5 +1,7 @@
 namespace Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.LeituraDoDocumento;
 
+using Unifesspa.UniPlus.Regras.Entradas;
+
 /// <summary>
 /// Um item (dado coletado) do formulário como o documento o traz, com o código do dado como foi escrito. O tipo de campo, a
 /// classificação e a finalidade vêm do cadastro de dados do candidato e não entram. Itens e grupos de um formulário dividem a mesma

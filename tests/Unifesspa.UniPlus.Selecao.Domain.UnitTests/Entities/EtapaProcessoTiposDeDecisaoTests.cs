@@ -2,6 +2,7 @@ namespace Unifesspa.UniPlus.Selecao.Domain.UnitTests.Entities;
 
 using AwesomeAssertions;
 
+using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
@@ -36,7 +37,7 @@ public sealed class EtapaProcessoTiposDeDecisaoTests
         Peso: 1m, NotaMinima: null, NotaMaxima: null, PassoDoLancamento: null,
         FormaDeAvaliacao: null, RegraConsolidacao: null, EscalaDeAtendimento: null);
 
-    private static EtapaProcesso Etapa() => EtapaProcesso.Criar(Unifesspa.UniPlus.Selecao.Domain.ValueObjects.ChaveLocal.Criar("etapa").Value!, Identificacao(), Avaliacao()).Value!;
+    private static EtapaProcesso Etapa() => EtapaProcesso.Criar(Unifesspa.UniPlus.Kernel.Domain.ValueObjects.ChaveLocal.Criar("etapa").Value!, Identificacao(), Avaliacao()).Value!;
 
     private static EtapaProcesso EtapaCom(params string?[] tipos)
     {
@@ -46,7 +47,7 @@ public sealed class EtapaProcessoTiposDeDecisaoTests
     }
 
     private static EtapaProcesso Congelada() =>
-        EtapaProcesso.Reidratar(Unifesspa.UniPlus.Selecao.Domain.ValueObjects.ChaveLocal.Criar("etapa").Value!, Guid.CreateVersion7(), Identificacao(), Avaliacao(), itens: null);
+        EtapaProcesso.Reidratar(Unifesspa.UniPlus.Kernel.Domain.ValueObjects.ChaveLocal.Criar("etapa").Value!, Guid.CreateVersion7(), Identificacao(), Avaliacao(), itens: null);
 
     private static (string? Campo, string Codigo)[] Recusas(Result resultado) =>
         [.. resultado.Errors.Select(static e => (e.Field, e.Error.Code))];
@@ -128,7 +129,7 @@ public sealed class EtapaProcessoTiposDeDecisaoTests
     [Fact(DisplayName = "Fase e etapa podem declarar o mesmo tipo, cada uma com o que é seu")]
     public void MesmoTipoNaFaseENaEtapa_EAceito()
     {
-        FaseCronograma fase = FaseCronograma.Criar(Unifesspa.UniPlus.Selecao.Domain.ValueObjects.ChaveLocal.Criar("fase").Value!,
+        FaseCronograma fase = FaseCronograma.Criar(Unifesspa.UniPlus.Kernel.Domain.ValueObjects.ChaveLocal.Criar("fase").Value!,
             OrigensDoTipoDeFaseDeTeste.Da(
                 Guid.CreateVersion7(), "RESULTADO_PRELIMINAR", OrigemDataFase.NaExecucao,
                 agrupaEtapas: true, permitePedidoDeReenvio: false, coletaInscricao: false, coletaSolicitacaoIsencao: false),
