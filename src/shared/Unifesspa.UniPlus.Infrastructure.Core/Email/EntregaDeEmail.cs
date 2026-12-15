@@ -1,6 +1,5 @@
 namespace Unifesspa.UniPlus.Infrastructure.Core.Email;
 
-using System.Data.Common;
 
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
@@ -238,7 +237,7 @@ public sealed partial class EntregaDeEmail(
         {
             await Task.Delay(EsperasParaGravarAceite[tentativa]).ConfigureAwait(false);
             try { return await repositorio.RegistrarAceiteAsync(execucao.Mensagem.Referencia, execucao.Mensagem.Finalidade, execucao.Reserva, CancellationToken.None).ConfigureAwait(false); }
-            catch (Exception ex) when (ex is DbException or TimeoutException or IOException)
+            catch (Exception ex) when (FalhasEsperadasDoBancoDoPedidoDeEmail.Eh(ex))
             {
                 LogGravacaoDoAceiteFalhou(logger, execucao.Mensagem.Referencia, tentativa + 1, ex.GetType().Name);
             }

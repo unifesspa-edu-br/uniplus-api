@@ -43,13 +43,10 @@ public sealed class RegistroDePedidosDeEmail(UniPlusDbContext contexto, IUniPlus
 
     private void ValidarFinalidades(IReadOnlyList<EnviarEmail> emails)
     {
-        int recusas = 0;
-        foreach (EnviarEmail email in emails)
+        if (emails.Any(email => !catalogo.Reconhece(email.Finalidade)))
         {
-            if (!catalogo.Reconhece(email.Finalidade)) recusas++;
+            throw new ArgumentException("Há finalidades de e-mail fora do catálogo.", nameof(emails));
         }
-
-        if (recusas > 0) throw new ArgumentException("Há finalidades de e-mail fora do catálogo.", nameof(emails));
     }
 
     private static List<object> ReunirMensagens(List<object> entrada, IReadOnlyList<EntregarEmail> registrados)
