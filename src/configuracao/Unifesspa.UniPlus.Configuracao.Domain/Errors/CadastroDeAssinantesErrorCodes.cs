@@ -24,6 +24,8 @@ public static class CadastroDeAssinantesErrorCodes
     public const string ConviteSemPendencia = "CadastroDeAssinantes.ConviteSemPendencia";
     public const string PrecondicaoRequerida = "CadastroDeAssinantes.PrecondicaoRequerida";
     public const string PrecondicaoFalhou = "CadastroDeAssinantes.PrecondicaoFalhou";
+    public const string PrecondicaoMalformada = "CadastroDeAssinantes.PrecondicaoMalformada";
+    public const string CampoNaoAceitaNulo = "CadastroDeAssinantes.CampoNaoAceitaNulo";
     public const string ConviteIndisponivel = "CadastroDeAssinantes.ConviteIndisponivel";
     public const string ConflitoDeConcorrencia = "CadastroDeAssinantes.ConflitoDeConcorrencia";
 }
