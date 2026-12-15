@@ -17,6 +17,7 @@ using Unifesspa.UniPlus.Configuracao.Infrastructure.Persistence;
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
 using Unifesspa.UniPlus.IntegrationTests.Fixtures.Authentication;
 using Unifesspa.UniPlus.Kernel.Results;
+using Unifesspa.UniPlus.Regras.Conferencia;
 using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence;
@@ -210,7 +211,7 @@ public sealed class RetificacaoComCondicoesNasBancasIncluidasTests(CascadingFixt
         ItemDeConferencia item = identidade.ItensDeConferencia.Should().ContainSingle().Subject;
         item.Chave.Valor.Should().Be("verificacao");
         item.Texto.Should().Be("Verificar condição.");
-        CondicaoDoItemDaBanca condicao = item.Condicoes.Should().ContainSingle().Subject;
+        ComparacaoDoItemDeConferencia condicao = item.Condicoes.Should().ContainSingle().Subject;
         condicao.CodigoDoDado.Should().Be(DadoExistente);
         condicao.Operador.Should().Be(Operador.Igual);
         condicao.ValorBooleano.Should().BeTrue();
