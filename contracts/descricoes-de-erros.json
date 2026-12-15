@@ -15013,6 +15013,19 @@
       ]
     },
     {
+      "codigo": "uniplus.selecao.banca.conflito_de_concorrencia",
+      "requisitos": [],
+      "oQueAconteceu": [
+        "Outra pessoa alterou a mesma banca ao mesmo tempo, e a sua operação não foi gravada."
+      ],
+      "comoResolver": [
+        "Consulte a banca de novo e repita a operação se ela ainda for necessária."
+      ],
+      "ondeAparece": [
+        "Ao incluir ou revogar uma designação da banca"
+      ]
+    },
+    {
       "codigo": "uniplus.selecao.banca.consequencia_da_ausencia_invalida",
       "requisitos": [],
       "oQueAconteceu": [
@@ -15091,6 +15104,58 @@
       "ondeAparece": [
         "Definição do cronograma de fases do processo seletivo",
         "Definição de etapas do processo seletivo"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.banca.designacao_em_montagem",
+      "requisitos": [],
+      "oQueAconteceu": [
+        "A designação ainda está em montagem e por isso não pode ser revogada."
+      ],
+      "comoResolver": [
+        "Faça a retirada da designação, em vez de revogá-la."
+      ],
+      "ondeAparece": [
+        "Ao revogar uma designação da banca"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.banca.designacao_ja_registrada",
+      "requisitos": [],
+      "oQueAconteceu": [
+        "A designação já foi registrada e não pode ser retirada da composição."
+      ],
+      "comoResolver": [
+        "Para encerrá-la, faça a revogação da designação."
+      ],
+      "ondeAparece": [
+        "Ao retirar uma designação da banca"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.banca.designacao_ja_revogada",
+      "requisitos": [],
+      "oQueAconteceu": [
+        "A designação já foi revogada antes, e uma revogação não se repete."
+      ],
+      "comoResolver": [
+        "Consulte a banca para conferir a situação atual da designação."
+      ],
+      "ondeAparece": [
+        "Ao revogar uma designação da banca"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.banca.designacao_nao_encontrada",
+      "requisitos": [],
+      "oQueAconteceu": [
+        "A designação não foi encontrada nesta banca."
+      ],
+      "comoResolver": [
+        "Confira o endereço da banca e o identificador da designação e tente de novo."
+      ],
+      "ondeAparece": [
+        "Ao incluir, retirar ou revogar uma designação da banca"
       ]
     },
     {
@@ -15289,6 +15354,32 @@
       ]
     },
     {
+      "codigo": "uniplus.selecao.banca.funcao_desconhecida",
+      "requisitos": [],
+      "oQueAconteceu": [
+        "O código de função informado não existe."
+      ],
+      "comoResolver": [
+        "Use PRESIDENCIA, VICE_PRESIDENCIA ou INTEGRANTE."
+      ],
+      "ondeAparece": [
+        "Ao incluir uma pessoa na composição da banca"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.banca.funcao_incompativel",
+      "requisitos": [],
+      "oQueAconteceu": [
+        "A função ou a titularidade informada não é válida, ou a presidência ou vice-presidência foi atribuída a uma pessoa suplente."
+      ],
+      "comoResolver": [
+        "Confira a função e a titularidade. A presidência e a vice-presidência devem ser atribuídas a uma pessoa titular."
+      ],
+      "ondeAparece": [
+        "Ao incluir uma pessoa na composição da banca"
+      ]
+    },
+    {
       "codigo": "uniplus.selecao.banca.id_duplicado",
       "requisitos": [
         "UNI-REQ-0470"
@@ -15302,6 +15393,45 @@
       ],
       "ondeAparece": [
         "- Definição do cronograma de fases do processo seletivo\n- Gravação das bancas da fase e da etapa"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.banca.identificacao_da_pessoa_invalida",
+      "requisitos": [],
+      "oQueAconteceu": [
+        "O emissor ou a conta da pessoa está em branco, passa de 255 caracteres ou tem caractere inválido."
+      ],
+      "comoResolver": [
+        "Informe o emissor e a conta da pessoa com até 255 caracteres, sem caracteres de controle."
+      ],
+      "ondeAparece": [
+        "Ao incluir uma pessoa na composição da banca"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.banca.impedida_por_inscricao_no_processo",
+      "requisitos": [],
+      "oQueAconteceu": [
+        "A pessoa tem uma inscrição enviada no processo seletivo e não pode ser incluída na banca desse processo."
+      ],
+      "comoResolver": [
+        "Escolha outra pessoa para compor a banca."
+      ],
+      "ondeAparece": [
+        "Ao incluir uma pessoa na composição da banca"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.banca.inicio_da_vigencia_obrigatorio",
+      "requisitos": [],
+      "oQueAconteceu": [
+        "O início da vigência da designação não foi informado."
+      ],
+      "comoResolver": [
+        "Informe a data e a hora em que a designação começa a valer."
+      ],
+      "ondeAparece": [
+        "Ao incluir uma pessoa na composição da banca"
       ]
     },
     {
@@ -15468,6 +15598,34 @@
       ]
     },
     {
+      "codigo": "uniplus.selecao.banca.motivo_invalido",
+      "requisitos": [],
+      "oQueAconteceu": [
+        "O motivo deve ser preenchido e ter até 500 caracteres."
+      ],
+      "comoResolver": [
+        "Informe um motivo válido."
+      ],
+      "ondeAparece": [
+        "Ao registrar a substituição da presidência"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.banca.nao_encontrada",
+      "requisitos": [],
+      "oQueAconteceu": [
+        "A banca informada não existe neste processo, fase ou etapa, ou você não tem acesso a ela."
+      ],
+      "comoResolver": [
+        "Confira os identificadores do processo, da fase, da etapa e da banca."
+      ],
+      "ondeAparece": [
+        "Ao consultar a composição da banca",
+        "Ao incluir uma pessoa na composição da banca",
+        "Ao registrar a substituição da presidência"
+      ]
+    },
+    {
       "codigo": "uniplus.selecao.banca.papel_incompativel_com_etapa_de_conferencia",
       "requisitos": [
         "UNI-REQ-0139"
@@ -15482,6 +15640,58 @@
         "Definição de etapas do processo seletivo",
         "Importação do documento da configuração",
         "Retificação em ato único"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.banca.periodo_da_substituicao_invalido",
+      "requisitos": [],
+      "oQueAconteceu": [
+        "O fim da substituição deve ser posterior ao início."
+      ],
+      "comoResolver": [
+        "Informe um período válido."
+      ],
+      "ondeAparece": [
+        "Ao registrar a substituição da presidência"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.banca.periodo_fora_da_vigencia",
+      "requisitos": [],
+      "oQueAconteceu": [
+        "O período da substituição deve estar dentro da vigência das designações."
+      ],
+      "comoResolver": [
+        "Ajuste as datas da substituição."
+      ],
+      "ondeAparece": [
+        "Ao registrar a substituição da presidência"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.banca.periodo_sobreposto",
+      "requisitos": [],
+      "oQueAconteceu": [
+        "O período informado se sobrepõe ao de outra substituição da mesma presidência ou do mesmo vice."
+      ],
+      "comoResolver": [
+        "Escolha um período que não coincida com o de outra substituição já registrada."
+      ],
+      "ondeAparece": [
+        "Ao registrar a substituição da presidência por um vice"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.banca.pessoa_repetida_na_composicao",
+      "requisitos": [],
+      "oQueAconteceu": [
+        "A pessoa já faz parte da composição desta banca em datas que coincidem com as informadas."
+      ],
+      "comoResolver": [
+        "Confira a composição e ajuste o período ou escolha outra pessoa."
+      ],
+      "ondeAparece": [
+        "Ao incluir uma pessoa na composição da banca"
       ]
     },
     {
@@ -15578,6 +15788,58 @@
       ]
     },
     {
+      "codigo": "uniplus.selecao.banca.substituicao_nao_encontrada",
+      "requisitos": [],
+      "oQueAconteceu": [
+        "A substituição informada não foi encontrada."
+      ],
+      "comoResolver": [
+        "Confira a substituição e o acesso à banca."
+      ],
+      "ondeAparece": [
+        "Ao encerrar antes do prazo a substituição da presidência"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.banca.substituicao_sem_efeito",
+      "requisitos": [],
+      "oQueAconteceu": [
+        "A substituição não tem período restante para encerrar."
+      ],
+      "comoResolver": [
+        "Confira o período da substituição."
+      ],
+      "ondeAparece": [
+        "Ao encerrar antes do prazo a substituição da presidência"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.banca.substituida_nao_e_presidencia",
+      "requisitos": [],
+      "oQueAconteceu": [
+        "A designação substituída deve ser da presidência vigente."
+      ],
+      "comoResolver": [
+        "Escolha a designação vigente da presidência."
+      ],
+      "ondeAparece": [
+        "Ao registrar a substituição da presidência"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.banca.substituta_nao_e_vice",
+      "requisitos": [],
+      "oQueAconteceu": [
+        "A designação substituta deve ser da vice-presidência vigente."
+      ],
+      "comoResolver": [
+        "Escolha a designação vigente da vice-presidência."
+      ],
+      "ondeAparece": [
+        "Ao registrar a substituição da presidência"
+      ]
+    },
+    {
       "codigo": "uniplus.selecao.banca.suplentes_invalidos",
       "requisitos": [
         "UNI-REQ-0275"
@@ -15631,6 +15893,32 @@
       ],
       "ondeAparece": [
         "- Publicação inicial do processo seletivo\n- Retificação em ato único"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.banca.titularidade_desconhecida",
+      "requisitos": [],
+      "oQueAconteceu": [
+        "O código de titularidade informado não existe."
+      ],
+      "comoResolver": [
+        "Use TITULAR ou SUPLENTE."
+      ],
+      "ondeAparece": [
+        "Ao incluir uma pessoa na composição da banca"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.banca.vigencia_invalida",
+      "requisitos": [],
+      "oQueAconteceu": [
+        "A data de fim informada não é posterior à data de início."
+      ],
+      "comoResolver": [
+        "Informe uma data de fim posterior ao início ou deixe o fim em aberto."
+      ],
+      "ondeAparece": [
+        "Ao incluir uma pessoa na composição da banca"
       ]
     },
     {

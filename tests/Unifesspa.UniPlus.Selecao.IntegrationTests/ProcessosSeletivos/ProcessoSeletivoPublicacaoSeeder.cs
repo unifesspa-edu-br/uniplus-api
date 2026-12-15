@@ -223,15 +223,21 @@ internal static class ProcessoSeletivoPublicacaoSeeder
     /// Publica o processo pelo agregado e persiste raiz, documento e versão 1
     /// da configuração — o mesmo caminho do handler, sem a pipeline HTTP.
     /// </summary>
-    public static async Task<Resultado> PublicarAsync(ProcessoSeletivoDbFixture fixture, string nome, DateTimeOffset? inicioDaFase = null)
+    public static Task<Resultado> PublicarAsync(ProcessoSeletivoDbFixture fixture, string nome, DateTimeOffset? inicioDaFase = null) =>
+        PublicarAsync(fixture, NovoProcessoConforme(nome, inicioDaFase));
+
+    internal static async Task<Resultado> PublicarAsync(ProcessoSeletivoDbFixture fixture, ProcessoSeletivo processo)
     {
         ArgumentNullException.ThrowIfNull(fixture);
+        return await PublicarAsync(fixture.CreateDbContext, processo);
+    }
 
-        ProcessoSeletivo processo = NovoProcessoConforme(nome, inicioDaFase);
+    internal static async Task<Resultado> PublicarAsync(Func<UniPlusDbContext> criarContexto, ProcessoSeletivo processo)
+    {
         DocumentoAPublicar documento = DocumentoDoEditalConfirmado(processo);
         VersaoConfiguracao versao = PublicarProcesso(processo, documento);
 
-        await PersistirAsync(fixture, processo, documento, versao);
+        await PersistirAsync(criarContexto, processo, documento, versao);
 
         return new Resultado(processo.Id, versao.AtoCriadorId, versao.Id);
     }
@@ -267,9 +273,9 @@ internal static class ProcessoSeletivoPublicacaoSeeder
         documentoEditalId: documento.Id).Value!;
 
     private static async Task PersistirAsync(
-        ProcessoSeletivoDbFixture fixture, ProcessoSeletivo processo, DocumentoAPublicar documento, VersaoConfiguracao versao)
+        Func<UniPlusDbContext> criarContexto, ProcessoSeletivo processo, DocumentoAPublicar documento, VersaoConfiguracao versao)
     {
-        await using UniPlusDbContext context = fixture.CreateDbContext();
+        await using UniPlusDbContext context = criarContexto();
         ProcessoSeletivoRepository repository = ProcessoSeletivoRepositoryDeTeste.Criar(context);
         await repository.AdicionarAsync(processo, CancellationToken.None);
         await context.DocumentosAPublicar.AddAsync(documento, CancellationToken.None);

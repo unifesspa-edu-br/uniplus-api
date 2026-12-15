@@ -34,10 +34,18 @@ public static class SelecaoCodegenRegistration
         OptInDasPortasDePublicacoes(opts);
         OptInDasPortasInternasDaSelecao(opts);
         OptInDasPortasRegistradasPorFabrica(opts);
+        OptInDaConsultaDaComposicao(opts);
         opts.CodeGeneration.AlwaysUseServiceLocationFor<IUnidadeReader>();
         opts.CodeGeneration.AlwaysUseServiceLocationFor<IConcessoesAtivasDoSujeito>();
         // A leitura e a gravação compartilham a memória do escopo com as demais dependências.
         opts.CodeGeneration.AlwaysUseServiceLocationFor<RespostasCifradasLidas>();
+    }
+
+    private static void OptInDaConsultaDaComposicao(WolverineOptions opts)
+    {
+        opts.CodeGeneration.AlwaysUseServiceLocationFor<IComposicaoDaBancaRepository>();
+        opts.CodeGeneration.AlwaysUseServiceLocationFor<IUnidadeDaFaseNaVersaoVigente>();
+        opts.CodeGeneration.AlwaysUseServiceLocationFor<IVerificadorDeAcesso>();
     }
 
     // Leituras de catálogos da Configuração consumidas pelos handlers do processo (ADR-0056): o contrato é
@@ -114,13 +122,12 @@ public static class SelecaoCodegenRegistration
     }
 
     // Portas registradas por fábrica, opacas ao codegen (ADR-0098): o acervo público adia a resolução do storage
-    // até o uso, o armazenamento do candidato deriva credencial própria das opções, e as portas de impedimento e
-    // de designação de banca nascem de uma implementação do host que o módulo dono substitui.
+    // até o uso, o armazenamento do candidato deriva credencial própria das opções, e a porta de impedimento
+    // nasce de uma implementação do host que o módulo dono substitui.
     private static void OptInDasPortasRegistradasPorFabrica(WolverineOptions opts)
     {
         opts.CodeGeneration.AlwaysUseServiceLocationFor<IAcervoPublico>();
         opts.CodeGeneration.AlwaysUseServiceLocationFor<ArmazenamentoDoCandidato>();
         opts.CodeGeneration.AlwaysUseServiceLocationFor<IInscricaoDoSujeitoNoProcesso>();
-        opts.CodeGeneration.AlwaysUseServiceLocationFor<IDesignacaoDeBanca>();
     }
 }

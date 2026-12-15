@@ -47,3 +47,7 @@ $$;
 DROP TRIGGER IF EXISTS proteger_designacao_na_banca ON selecao.designacoes_na_banca;
 CREATE TRIGGER proteger_designacao_na_banca BEFORE UPDATE OR DELETE ON selecao.designacoes_na_banca
     FOR EACH ROW EXECUTE FUNCTION selecao.proteger_designacao_na_banca();
+
+DROP TRIGGER IF EXISTS trg_designacoes_na_banca_truncate ON selecao.designacoes_na_banca;
+CREATE TRIGGER trg_designacoes_na_banca_truncate BEFORE TRUNCATE ON selecao.designacoes_na_banca
+    FOR EACH STATEMENT EXECUTE FUNCTION selecao.fn_proteger_historico_da_inscricao();

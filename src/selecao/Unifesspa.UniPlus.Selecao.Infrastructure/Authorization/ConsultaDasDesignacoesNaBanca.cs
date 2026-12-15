@@ -5,9 +5,7 @@ using Microsoft.EntityFrameworkCore;
 using Unifesspa.UniPlus.Authorization.Abstractions;
 using Unifesspa.UniPlus.Authorization.Contracts;
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
-using Unifesspa.UniPlus.Selecao.Domain.ComposicaoDasBancas;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
-using Unifesspa.UniPlus.Selecao.Domain.Enums;
 
 /// <summary>Consulta as designações e substituições registradas nas bancas.</summary>
 public sealed class ConsultaDasDesignacoesNaBanca(UniPlusDbContext contexto) : IDesignacaoDeBanca
@@ -18,26 +16,6 @@ public sealed class ConsultaDasDesignacoesNaBanca(UniPlusDbContext contexto) : I
 
     public Task<bool> ExisteDesignacaoVigenteAsync(Guid bancaId, DateTimeOffset instante, CancellationToken cancellationToken) =>
         DesignacoesVigentes(instante).AnyAsync(designacao => designacao.BancaId == bancaId, cancellationToken);
-
-    public async Task<FuncaoDaPessoaNaBanca> ObterFuncaoAsync(string emissor, string contaId, Guid processoId,
-        VinculosDaBanca banca, DateTimeOffset instante, CancellationToken cancellationToken)
-    {
-        FuncaoNaBanca? funcao = await DesignacoesDaPessoa(emissor, contaId, processoId, banca, instante)
-            .Select(designacao => (FuncaoNaBanca?)designacao.FuncaoNaBanca).FirstOrDefaultAsync(cancellationToken).ConfigureAwait(false);
-        return funcao switch
-        {
-            FuncaoNaBanca.Presidencia => FuncaoDaPessoaNaBanca.Presidencia,
-            FuncaoNaBanca.VicePresidencia => FuncaoDaPessoaNaBanca.VicePresidencia,
-            FuncaoNaBanca.Integrante => FuncaoDaPessoaNaBanca.Integrante,
-            _ => FuncaoDaPessoaNaBanca.Nenhuma,
-        };
-    }
-
-    public Task<bool> ExercePresidenciaAsync(string emissor, string contaId, Guid processoId,
-        VinculosDaBanca banca, DateTimeOffset instante, CancellationToken cancellationToken) =>
-        ComposicaoDaBanca.PresidenciasEmExercicio(
-            DesignacoesDaPessoa(emissor, contaId, processoId, banca, instante), contexto.Set<DesignacaoNaBanca>(),
-            contexto.Set<SubstituicaoNaBanca>(), instante).AnyAsync(cancellationToken);
 
     private IQueryable<DesignacaoNaBanca> DesignacoesVigentes(DateTimeOffset instante) =>
         contexto.Set<DesignacaoNaBanca>().AsNoTracking().Where(DesignacaoNaBanca.VigenteNoInstante(instante));

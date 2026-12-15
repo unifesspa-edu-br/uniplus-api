@@ -4622,6 +4622,11 @@
       "titulo": "Duas bancas atendem a mesma modalidade"
     },
     {
+      "codigo": "uniplus.selecao.banca.conflito_de_concorrencia",
+      "status": 409,
+      "titulo": "A banca foi alterada por outra pessoa; tente novamente"
+    },
+    {
       "codigo": "uniplus.selecao.banca.consequencia_da_ausencia_invalida",
       "status": 422,
       "titulo": "A consequência da ausência não é uma opção conhecida"
@@ -4645,6 +4650,26 @@
       "codigo": "uniplus.selecao.banca.desempate_obrigatorio",
       "status": 422,
       "titulo": "O critério de maioria, em banca com mais de um integrante, declara o desempate"
+    },
+    {
+      "codigo": "uniplus.selecao.banca.designacao_em_montagem",
+      "status": 422,
+      "titulo": "A designação ainda está em montagem"
+    },
+    {
+      "codigo": "uniplus.selecao.banca.designacao_ja_registrada",
+      "status": 422,
+      "titulo": "A designação já foi registrada"
+    },
+    {
+      "codigo": "uniplus.selecao.banca.designacao_ja_revogada",
+      "status": 409,
+      "titulo": "A designação já foi revogada"
+    },
+    {
+      "codigo": "uniplus.selecao.banca.designacao_nao_encontrada",
+      "status": 404,
+      "titulo": "A designação não foi encontrada"
     },
     {
       "codigo": "uniplus.selecao.banca.encerramento_obrigatorio",
@@ -4702,9 +4727,34 @@
       "titulo": "A forma de distribuir os cadastros não é reconhecida"
     },
     {
+      "codigo": "uniplus.selecao.banca.funcao_desconhecida",
+      "status": 422,
+      "titulo": "A função informada não existe"
+    },
+    {
+      "codigo": "uniplus.selecao.banca.funcao_incompativel",
+      "status": 422,
+      "titulo": "A função exige titularidade válida"
+    },
+    {
       "codigo": "uniplus.selecao.banca.id_duplicado",
       "status": 422,
       "titulo": "Duas bancas da mesma fase ou etapa têm o mesmo identificador"
+    },
+    {
+      "codigo": "uniplus.selecao.banca.identificacao_da_pessoa_invalida",
+      "status": 422,
+      "titulo": "A identificação da pessoa é inválida"
+    },
+    {
+      "codigo": "uniplus.selecao.banca.impedida_por_inscricao_no_processo",
+      "status": 422,
+      "titulo": "A pessoa tem inscrição enviada no processo"
+    },
+    {
+      "codigo": "uniplus.selecao.banca.inicio_da_vigencia_obrigatorio",
+      "status": 422,
+      "titulo": "O início da vigência é obrigatório"
     },
     {
       "codigo": "uniplus.selecao.banca.integrantes_abaixo_do_minimo",
@@ -4752,9 +4802,39 @@
       "titulo": "O modo de deliberação deve ser colegiada com votação ou ato individual"
     },
     {
+      "codigo": "uniplus.selecao.banca.motivo_invalido",
+      "status": 422,
+      "titulo": "O motivo é inválido"
+    },
+    {
+      "codigo": "uniplus.selecao.banca.nao_encontrada",
+      "status": 404,
+      "titulo": "A banca não foi encontrada"
+    },
+    {
       "codigo": "uniplus.selecao.banca.papel_incompativel_com_etapa_de_conferencia",
       "status": 422,
       "titulo": "O tipo de banca não pode ficar na etapa de conferência"
+    },
+    {
+      "codigo": "uniplus.selecao.banca.periodo_da_substituicao_invalido",
+      "status": 422,
+      "titulo": "O período da substituição é inválido"
+    },
+    {
+      "codigo": "uniplus.selecao.banca.periodo_fora_da_vigencia",
+      "status": 422,
+      "titulo": "O período está fora da vigência da designação"
+    },
+    {
+      "codigo": "uniplus.selecao.banca.periodo_sobreposto",
+      "status": 422,
+      "titulo": "O período se sobrepõe ao de outra substituição"
+    },
+    {
+      "codigo": "uniplus.selecao.banca.pessoa_repetida_na_composicao",
+      "status": 422,
+      "titulo": "A pessoa já consta na composição"
     },
     {
       "codigo": "uniplus.selecao.banca.quorum_fora_do_intervalo",
@@ -4782,6 +4862,26 @@
       "titulo": "O critério de unanimidade, em banca com mais de um integrante, declara o resultado sem unanimidade"
     },
     {
+      "codigo": "uniplus.selecao.banca.substituicao_nao_encontrada",
+      "status": 404,
+      "titulo": "A substituição não foi encontrada"
+    },
+    {
+      "codigo": "uniplus.selecao.banca.substituicao_sem_efeito",
+      "status": 409,
+      "titulo": "A substituição não pode ser encerrada"
+    },
+    {
+      "codigo": "uniplus.selecao.banca.substituida_nao_e_presidencia",
+      "status": 422,
+      "titulo": "A designação substituída não é da presidência"
+    },
+    {
+      "codigo": "uniplus.selecao.banca.substituta_nao_e_vice",
+      "status": 422,
+      "titulo": "A designação substituta não é da vice-presidência"
+    },
+    {
       "codigo": "uniplus.selecao.banca.suplentes_invalidos",
       "status": 422,
       "titulo": "O número de suplentes da banca não pode ser negativo"
@@ -4795,6 +4895,16 @@
       "codigo": "uniplus.selecao.banca.tipo_nao_admite_instancia_superior",
       "status": 422,
       "titulo": "O recurso admite instância superior, mas o item avaliado se encerra na 1ª instância"
+    },
+    {
+      "codigo": "uniplus.selecao.banca.titularidade_desconhecida",
+      "status": 422,
+      "titulo": "A titularidade informada não existe"
+    },
+    {
+      "codigo": "uniplus.selecao.banca.vigencia_invalida",
+      "status": 422,
+      "titulo": "A vigência é inválida"
     },
     {
       "codigo": "uniplus.selecao.banca.votacao_do_recurso_incompleta",

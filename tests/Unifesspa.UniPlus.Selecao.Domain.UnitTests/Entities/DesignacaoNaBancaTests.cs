@@ -2,6 +2,8 @@ namespace Unifesspa.UniPlus.Selecao.Domain.UnitTests.Entities;
 
 using AwesomeAssertions;
 
+using Unifesspa.UniPlus.Kernel.Results;
+using Unifesspa.UniPlus.Selecao.Domain.ComposicaoDasBancas;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
@@ -102,4 +104,19 @@ public sealed class DesignacaoNaBancaTests
         PortariaDeDesignacao portaria = PortariaDeDesignacao.Criar(Guid.NewGuid(), "  portaria\t 01  ");
         portaria.Numero.Should().Be("PORTARIA 01");
     }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("   ")]
+    [InlineData("12\0")]
+    public void Criar_NumeroDaPortariaVazioOuComCaractereNulo_Recusa(string? numero) =>
+        FluentActions.Invoking(() => PortariaDeDesignacao.Criar(Guid.NewGuid(), numero)).Should().Throw<ArgumentException>();
+
+    [Fact]
+    public void Criar_NumeroDaPortariaComMaisDeSessentaCaracteres_Recusa() =>
+        FluentActions.Invoking(() => PortariaDeDesignacao.Criar(Guid.NewGuid(), new string('1', 61))).Should().Throw<ArgumentException>();
+
+    [Fact]
+    public void Criar_NumeroDaPortariaComSessentaCaracteres_Aceita() =>
+        PortariaDeDesignacao.Criar(Guid.NewGuid(), new string('1', 60)).Numero.Should().HaveLength(60);
 }

@@ -289,44 +289,4 @@ public enum PermissaoSelecao
         BaseLegal = "Lei nº 13.709/2018 (LGPD), art. 7º, III",
         EscopoContextoObrigatorio = [CamposDeContexto.UnidadeProprietariaId])]
     BancasConsultar = 27,
-
-    /// <summary>Abrir o PDF do termo assinado de quem foi designado à banca.</summary>
-    [Permissao(
-        "selecao:termos-da-banca:consultar",
-        "Abrir o termo assinado da banca",
-        "Abre o PDF do termo assinado por quem foi designado às bancas da unidade responsável pela fase.",
-        ClassificacaoDeProtecao.Pessoal,
-        BaseLegal = "Lei nº 13.709/2018 (LGPD), art. 7º, III",
-        EscopoContextoObrigatorio = [CamposDeContexto.UnidadeProprietariaId])]
-    TermosDaBancaConsultar = 28,
-
-    /// <summary>Agendar e alterar sessões das bancas.</summary>
-    [Permissao(
-        "selecao:sessoes-da-banca:agendar",
-        "Agendar sessões da banca",
-        "Agenda e altera sessões e inclui ou retira participantes nas bancas da unidade responsável pela fase.",
-        ClassificacaoDeProtecao.Pessoal,
-        BaseLegal = "Lei nº 13.709/2018 (LGPD), art. 7º, III",
-        EscopoContextoObrigatorio = [CamposDeContexto.UnidadeProprietariaId])]
-    SessoesDaBancaAgendar = 29,
-
-    /// <summary>Consultar as sessões das bancas.</summary>
-    [Permissao(
-        "selecao:sessoes-da-banca:consultar",
-        "Consultar sessões da banca",
-        "Consulta as sessões e seus endereços de acesso nas bancas da unidade responsável pela fase.",
-        ClassificacaoDeProtecao.Pessoal,
-        BaseLegal = "Lei nº 13.709/2018 (LGPD), art. 7º, III",
-        EscopoContextoObrigatorio = [CamposDeContexto.UnidadeProprietariaId])]
-    SessoesDaBancaConsultar = 30,
-
-    /// <summary>Registrar a presença nas sessões das bancas.</summary>
-    [Permissao(
-        "selecao:sessoes-da-banca:registrar-presenca",
-        "Registrar presença nas sessões da banca",
-        "Registra a presença ou ausência de participantes nas sessões das bancas da unidade responsável pela fase.",
-        ClassificacaoDeProtecao.Pessoal,
-        BaseLegal = "Lei nº 13.709/2018 (LGPD), art. 7º, III",
-        EscopoContextoObrigatorio = [CamposDeContexto.UnidadeProprietariaId])]
-    SessoesDaBancaRegistrarPresenca = 31,
 }

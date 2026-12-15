@@ -1,5 +1,7 @@
 namespace Unifesspa.UniPlus.Selecao.Infrastructure;
 
+using Authorization;
+
 using Canonicalization;
 
 using DocumentoDaConfiguracao;
@@ -31,13 +33,17 @@ using Unifesspa.UniPlus.Infrastructure.Core.Storage;
 using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Application.Queries.ProcessosSeletivos;
 using Unifesspa.UniPlus.Selecao.Application.Services;
+using Unifesspa.UniPlus.Selecao.Application.Services.ComposicaoDasBancas;
 using Unifesspa.UniPlus.Selecao.Contracts;
 
 public static class SelecaoInfrastructureRegistration
 {
     private static void AddProcessoSeletivoEAsLeiturasDaVersaoPublicada(this IServiceCollection services)
     {
+        services.Replace(ServiceDescriptor.Scoped<IDesignacaoDeBanca, ConsultaDasDesignacoesNaBanca>());
         services.AddScoped<IProcessoSeletivoRepository, ProcessoSeletivoRepository>();
+        services.AddScoped<IComposicaoDaBancaRepository, ComposicaoDaBancaRepository>();
+        services.AddScoped<IConsultaDaComposicaoDasBancas, ConsultaDaComposicaoDasBancas>();
         services.AddScoped<IUnidadeDaFaseNaVersaoVigente, UnidadeDaFaseNaVersaoVigente>();
         services.AddScoped<IUnidadeDonaDoProcesso, UnidadeDonaDoProcesso>();
         services.AddScoped<IFasesIniciadasDoProcesso, FasesIniciadasDoProcesso>();

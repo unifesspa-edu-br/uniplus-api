@@ -10,21 +10,19 @@ public sealed class PortariaDeDesignacao : EntityBase
 
     private PortariaDeDesignacao() { }
 
-    public static PortariaDeDesignacao Criar(Guid processoSeletivoId, string numero)
+    public static PortariaDeDesignacao Criar(Guid processoSeletivoId, string? numero)
     {
         ArgumentOutOfRangeException.ThrowIfEqual(processoSeletivoId, Guid.Empty);
         return new PortariaDeDesignacao { ProcessoSeletivoId = processoSeletivoId, Numero = NormalizarNumero(numero) };
     }
 
-    public static string NormalizarNumero(string numero)
+    public static string NormalizarNumero(string? numero)
     {
-        ArgumentException.ThrowIfNullOrWhiteSpace(numero);
-        string normalizado = string.Join(' ', numero.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries)).ToUpperInvariant();
-        if (normalizado.Length > NumeroMaximoDeCaracteres || normalizado.Contains('\0', StringComparison.Ordinal))
+        string normalizado = string.Join(' ', (numero ?? string.Empty).Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries)).ToUpperInvariant();
+        if (normalizado.Length is 0 or > NumeroMaximoDeCaracteres || normalizado.Contains('\0', StringComparison.Ordinal))
         {
-            throw new ArgumentException("O número da portaria deve ter até 60 caracteres válidos.", nameof(numero));
+            throw new ArgumentException("O número da portaria deve ter de 1 a 60 caracteres válidos.", nameof(numero));
         }
-
         return normalizado;
     }
 }

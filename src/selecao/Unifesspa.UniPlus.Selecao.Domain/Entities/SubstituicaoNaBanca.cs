@@ -1,7 +1,5 @@
 namespace Unifesspa.UniPlus.Selecao.Domain.Entities;
 
-using System.Linq.Expressions;
-
 using Unifesspa.UniPlus.Kernel.Domain.Entities;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Domain.ComposicaoDasBancas;
@@ -32,7 +30,7 @@ public sealed class SubstituicaoNaBanca : EntityBase
         DesignacaoSubstitutaId = designacaoSubstitutaId;
         IniciadaEm = periodo.Inicio;
         EncerradaEm = periodo.Fim;
-        RegistradaEm = instanteDoAto;
+        RegistradaEm = JanelaDeTempo.EmUtc(instanteDoAto)!.Value;
         RegistradaPorEmissor = autora.Emissor;
         RegistradaPorContaId = autora.ContaId;
         _motivoCifrado = motivo.ParaBytes();
@@ -64,11 +62,9 @@ public sealed class SubstituicaoNaBanca : EntityBase
         }
     }
 
-    public static Expression<Func<SubstituicaoNaBanca, bool>> EmEfeitoNoInstante(DateTimeOffset instante) =>
-        PertencimentoAoPeriodo.SubstituicaoRegistrada(instante);
-
     public Result AnteciparFim(DateTimeOffset instanteDaOperacao)
     {
+        instanteDaOperacao = JanelaDeTempo.EmUtc(instanteDaOperacao)!.Value;
         if (!Periodo.TemEfeitoApos(instanteDaOperacao))
         {
             return Result.Failure(ComposicaoDaBancaErrors.SubstituicaoSemEfeito(Id));
