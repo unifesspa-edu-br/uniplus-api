@@ -87,6 +87,9 @@ public sealed class AtoDoProcesso : EntityBase
     /// </summary>
     public string? ItemDoEdital { get; private set; }
 
+    public OcorrenciaDaPublicacao? OcorrenciaDaPublicacao =>
+        ItemDoEdital is { } item ? ValueObjects.OcorrenciaDaPublicacao.DoItem(item) : null;
+
     /// <summary>
     /// O ciclo do item do edital que esta publicação original abre, a partir de 1. Só a publicação original do
     /// item tem ciclo; a correção não tem.

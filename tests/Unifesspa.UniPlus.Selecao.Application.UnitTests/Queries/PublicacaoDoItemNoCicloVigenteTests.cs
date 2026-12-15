@@ -173,7 +173,7 @@ public sealed class PublicacaoDoItemNoCicloVigenteTests
         Result<CiclosDosItensDoEdital> leitura = await new LeituraDosCiclosDosItens(_cenario.Atos, new DeclaracoesDeCicloNovoDasVersoes(_cenario.Processos, _cenario.Codecs))
             .LerAsync(_cenario.ProcessoId, 1, CancellationToken.None);
 
-        leitura.Value!.CicloVigenteDe(_cenario.ItensDoCronograma[preliminar.Id]).Publicacao.Should().BeSameAs(publicado);
+        leitura.Value!.CicloVigenteDe(OcorrenciaDaPublicacao.DoItem(_cenario.ItensDoCronograma[preliminar.Id].Chave)).Publicacao.Should().BeSameAs(publicado);
     }
 
     [Fact(DisplayName = "O ato do ciclo 2 mostra o ciclo e a publicação que substitui; a correção não mostra nenhum")]

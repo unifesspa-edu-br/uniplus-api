@@ -75,7 +75,7 @@ public sealed class DeclaracoesDeCicloNovoDasVersoesTests
 
         leitura.Value.Should().ContainSingle().Which.Item.Should().Be(_preliminar);
         CiclosDosItensDoEdital ciclos = new(CadeiasDosProdutosPrevistos.De([publicacao]), [.. leitura.Value!.Select(static d => d with { OrdemDeRegistroDoAtoDaRetificacao = 1 })]);
-        ciclos.CicloVigenteDe(_preliminar).Should().Be(new CicloVigenteDoItem(2, null, publicacao));
+        ciclos.CicloVigenteDe(OcorrenciaDaPublicacao.DoItem(_preliminar.Chave)).Should().Be(new CicloVigenteDoItem(2, null, publicacao));
     }
 
     [Fact(DisplayName = "Ato da retificação ausente do registro de atos falha em vez de virar nenhum ciclo")]
