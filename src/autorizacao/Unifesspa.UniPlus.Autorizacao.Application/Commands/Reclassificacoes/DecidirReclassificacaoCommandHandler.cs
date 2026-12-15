@@ -24,6 +24,6 @@ public static class DecidirReclassificacaoCommandHandler
             .DecidirAsync(command.ReclassificacaoId, command.Dados, verificador, cancellationToken)
             .ConfigureAwait(false);
 
-        return (gravacao.Resultado, await registro.ConverterAsync(gravacao.Avisos, cancellationToken).ConfigureAwait(false));
+        return await gravacao.CascataAsync(registro, cancellationToken).ConfigureAwait(false);
     }
 }

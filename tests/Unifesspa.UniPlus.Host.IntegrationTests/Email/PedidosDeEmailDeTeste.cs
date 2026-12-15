@@ -20,9 +20,14 @@ internal static class PedidosDeEmailDeTeste
     public static async Task<int> ContarMensagensAsync(Uri apiDoMailpit, string assunto)
     {
         using HttpClient mailpit = new() { BaseAddress = apiDoMailpit };
+        return (await BuscarPorAssuntoAsync(mailpit, assunto)).Count;
+    }
+
+    public static async Task<IReadOnlyList<JsonElement>> BuscarPorAssuntoAsync(HttpClient mailpit, string assunto)
+    {
         JsonElement lista = await mailpit.GetFromJsonAsync<JsonElement>("/api/v1/messages");
         return lista.GetProperty("messages").EnumerateArray()
-            .Count(m => string.Equals(m.GetProperty("Subject").GetString(), assunto, StringComparison.Ordinal));
+            .Where(m => string.Equals(m.GetProperty("Subject").GetString(), assunto, StringComparison.Ordinal)).ToArray();
     }
 
     public static async Task<EntregarEmail> RegistrarAsync(IServiceProvider servicos, EnviarEmail email)

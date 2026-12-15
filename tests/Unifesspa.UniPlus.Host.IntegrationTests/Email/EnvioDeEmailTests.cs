@@ -120,17 +120,13 @@ public sealed class EnvioDeEmailTests
 
     private static async Task<JsonElement?> ProcurarMensagemAsync(HttpClient mailpit, string assunto)
     {
-        JsonElement lista = await mailpit.GetFromJsonAsync<JsonElement>("/api/v1/messages");
-
-        foreach (JsonElement resumo in lista.GetProperty("messages").EnumerateArray())
+        IReadOnlyList<JsonElement> mensagens = await PedidosDeEmailDeTeste.BuscarPorAssuntoAsync(mailpit, assunto);
+        if (mensagens.Count == 0)
         {
-            if (resumo.GetProperty("Subject").GetString() == assunto)
-            {
-                string id = resumo.GetProperty("ID").GetString()!;
-                return await mailpit.GetFromJsonAsync<JsonElement>($"/api/v1/message/{id}");
-            }
+            return null;
         }
 
-        return null;
+        string id = mensagens[0].GetProperty("ID").GetString()!;
+        return await mailpit.GetFromJsonAsync<JsonElement>($"/api/v1/message/{id}");
     }
 }
