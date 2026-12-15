@@ -41,6 +41,7 @@ internal sealed class ConfiguracaoDomainErrorRegistration : IDomainErrorRegistra
         .. TipoBancaErrorMappings.Todos,
         .. TipoProcessoErrorMappings.Todos,
         .. ModeloFormularioErrorMappings.Todos,
+        .. ListaDeConferenciaErrorMappings.Todos,
         .. TipoEtapaErrorMappings.Todos,
         .. TipoConceitoErrorMappings.Todos,
     ];

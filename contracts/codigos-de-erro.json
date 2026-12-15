@@ -1597,6 +1597,81 @@
       "titulo": "Tamanho da orientação do valor de domínio inválido"
     },
     {
+      "codigo": "uniplus.configuracao.lista_de_conferencia.chave_repetida",
+      "status": 422,
+      "titulo": "Chave de item da lista de conferência repetida"
+    },
+    {
+      "codigo": "uniplus.configuracao.lista_de_conferencia.codigo_formato_invalido",
+      "status": 422,
+      "titulo": "Formato do código da lista de conferência inválido"
+    },
+    {
+      "codigo": "uniplus.configuracao.lista_de_conferencia.codigo_ja_existe",
+      "status": 409,
+      "titulo": "Código da lista de conferência já existe"
+    },
+    {
+      "codigo": "uniplus.configuracao.lista_de_conferencia.codigo_obrigatorio",
+      "status": 422,
+      "titulo": "Código da lista de conferência é obrigatório"
+    },
+    {
+      "codigo": "uniplus.configuracao.lista_de_conferencia.descricao_tamanho",
+      "status": 422,
+      "titulo": "Tamanho da descrição da lista de conferência inválido"
+    },
+    {
+      "codigo": "uniplus.configuracao.lista_de_conferencia.item_vazio",
+      "status": 422,
+      "titulo": "Item da lista de conferência vazio"
+    },
+    {
+      "codigo": "uniplus.configuracao.lista_de_conferencia.ja_ativa",
+      "status": 422,
+      "titulo": "Lista de conferência já está ativa"
+    },
+    {
+      "codigo": "uniplus.configuracao.lista_de_conferencia.ja_desativada",
+      "status": 422,
+      "titulo": "Lista de conferência já está desativada"
+    },
+    {
+      "codigo": "uniplus.configuracao.lista_de_conferencia.nao_encontrada",
+      "status": 404,
+      "titulo": "Lista de conferência não encontrada"
+    },
+    {
+      "codigo": "uniplus.configuracao.lista_de_conferencia.nome_obrigatorio",
+      "status": 422,
+      "titulo": "Nome da lista de conferência é obrigatório"
+    },
+    {
+      "codigo": "uniplus.configuracao.lista_de_conferencia.nome_tamanho",
+      "status": 422,
+      "titulo": "Tamanho do nome da lista de conferência inválido"
+    },
+    {
+      "codigo": "uniplus.configuracao.lista_de_conferencia.processo_nao_encontrado",
+      "status": 404,
+      "titulo": "Processo seletivo não encontrado"
+    },
+    {
+      "codigo": "uniplus.configuracao.lista_de_conferencia.texto_nao_gravavel",
+      "status": 422,
+      "titulo": "Texto da lista de conferência não pode ser gravado"
+    },
+    {
+      "codigo": "uniplus.configuracao.lista_de_conferencia.texto_obrigatorio",
+      "status": 422,
+      "titulo": "Texto do item da lista de conferência é obrigatório"
+    },
+    {
+      "codigo": "uniplus.configuracao.lista_de_conferencia.texto_tamanho",
+      "status": 422,
+      "titulo": "Tamanho do texto do item da lista de conferência inválido"
+    },
+    {
       "codigo": "uniplus.configuracao.local_oferta.campus_responsavel_nao_encontrado",
       "status": 422,
       "titulo": "Campus responsável informado não encontrado"

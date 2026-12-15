@@ -269,4 +269,19 @@ public enum PermissaoConfiguracao
         "Cria, altera, ativa, inativa e consulta os modelos, e envia e retira os arquivos.",
         ClassificacaoDeProtecao.Interno)]
     ModelosDocumentoManter = 31,
+    /// <summary>Manter as listas de conferência.</summary>
+    [Permissao("configuracao:listas-de-conferencia:manter", "Manter cadastro das listas de conferência",
+        "Cria, altera e remove as listas de conferência e os seus itens.", ClassificacaoDeProtecao.Interno)]
+    ListasDeConferenciaManter = 32,
+
+    /// <summary>Consultar as listas de conferência.</summary>
+    [Permissao("configuracao:listas-de-conferencia:consultar", "Consultar cadastro das listas de conferência",
+        "Consulta na área administrativa as listas de conferência e os seus itens, inclusive o que não está ativo.", ClassificacaoDeProtecao.Interno)]
+    ListasDeConferenciaConsultar = 33,
+
+    /// <summary>Consultar listas para processos da unidade.</summary>
+    [Permissao("configuracao:listas-de-conferencia:consultar-na-unidade", "Consultar listas de conferência para os processos da unidade",
+        "Consulta as listas de conferência para escolher a lista da banca do processo da unidade da concessão, sem alterar lista.",
+        ClassificacaoDeProtecao.Interno, EscopoContextoObrigatorio = [CamposDeContexto.UnidadeProprietariaId])]
+    ListasDeConferenciaConsultarNaUnidade = 34,
 }

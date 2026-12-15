@@ -13,6 +13,8 @@
       "configuracao:tipos-de-fase:manter",
       "configuracao:dados-candidato:consultar",
       "configuracao:dados-candidato:manter",
+      "configuracao:listas-de-conferencia:consultar",
+      "configuracao:listas-de-conferencia:manter",
       "configuracao:locais-oferta:manter",
       "configuracao:modalidades:manter",
       "configuracao:modelos-documento:manter",
@@ -54,6 +56,7 @@
     "descricao": "Configura, publica e acompanha os processos seletivos da unidade proprietária, sem acesso aos dados dos candidatos.",
     "alcance": "UNIDADE",
     "permissoes": [
+      "configuracao:listas-de-conferencia:consultar-na-unidade",
       "configuracao:modelos-formulario:consultar-na-unidade",
       "selecao:processos:acompanhar",
       "selecao:processos:configurar",
