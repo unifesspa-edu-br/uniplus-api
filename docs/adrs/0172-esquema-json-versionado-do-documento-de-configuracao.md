@@ -444,3 +444,11 @@ As colunas de forma de atribuição, faixa, vice, limite, sessão e liberação 
 **Decisão.** No documento da retificação, a `justificativaDaInclusao` é entrada apenas na inclusão do motivo. Para o motivo mantido, o texto enviado, inclusive omitido ou diferente, não conta como mudança e não altera a justificativa gravada na inclusão, que a exportação devolve como está. A conferência da justificativa (obrigatória, sem caractere nulo, até 1.000 caracteres) vale só para o motivo incluído.
 
 **Consequências.** Não muda o formato 1 nem a `versaoFormato`. A retificação deixa de recusar o motivo mantido por diferença de justificativa; a recusa dos motivos incluídos sem justificativa continua (ADR-0174, item 3).
+
+## Emenda (2026-12-15) — referência de conta de assinante no rascunho
+
+**Contexto.** O item 7 admite salvar o rascunho com código de cadastro inexistente, apontado como diagnóstico. Em `assinantes` (ADR-0193), o código é o identificador opaco de uma conta, que pela forma não se distingue de um CPF, e-mail ou nome digitado por engano. Guardá-lo ou repeti-lo no diagnóstico gravaria ou devolveria dado pessoal.
+
+**Decisão.** Para `assinantes`, a referência de conta desconhecida é recusada pela posição ao gravar o rascunho (422), sem guardar nem repetir o texto, e o rascunho não é salvo com ela. Os problemas de negócio de referências já verificadas (repetida, inativa, sem aceite, sem autoridade) seguem como diagnóstico, e um rascunho incompleto continua salvo. A mensagem informa a posição humana da pessoa na lista, nunca a conta, o nome, o CPF ou o contato; a extensão `identificadores` identifica a fase. O item 7 vale para os demais códigos de cadastro.
+
+**Consequências.** O teste de rascunho prova que o texto enviado numa posição desconhecida não aparece na resposta, na base, em log nem em métrica.
