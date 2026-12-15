@@ -436,3 +436,11 @@ As colunas de forma de atribuição, faixa, vice, limite, sessão e liberação 
 - **Critério de atribuição do recurso.** A banca que julga a primeira instância aceita `criterioDeAtribuicaoDoRecurso`, opcional, com os valores `PREFERIR_QUEM_AVALIOU`, `SOMENTE_OUTRO_AVALIADOR`, `SEM_PREFERENCIA` e `EXIGIR_MESMA_COMPOSICAO` ([ADR-0158](0158-recurso-quem-recorre-ciclo-banca-e-decisoes.md), Emenda 12). Ausente, aplica a forma de atribuição sem preferência. Fica gravado na distribuição dos cadastros da banca, em coluna anulável com restrição de valores, por migration nova.
 
 **Consequências.** O documento congelado recebe as três chaves na forma coordenada `0.0.60` (ADR-0109, Emenda 16). As telas de bancas da fase e da etapa e a tela do formulário oferecem as opções com rótulo e recusas acessíveis (WCAG 2.1 AA e e-MAG 3.1).
+
+## Emenda (2026-12-15) — referência de conta de assinante no rascunho
+
+**Contexto.** O item 7 admite salvar o rascunho com código de cadastro inexistente, apontado como diagnóstico. Em `assinantes` (ADR-0193), o código é o identificador opaco de uma conta, que pela forma não se distingue de um CPF, e-mail ou nome digitado por engano. Guardá-lo ou repeti-lo no diagnóstico gravaria ou devolveria dado pessoal.
+
+**Decisão.** Para `assinantes`, a referência de conta desconhecida é recusada pela posição ao gravar o rascunho (422), sem guardar nem repetir o texto, e o rascunho não é salvo com ela. Os problemas de negócio de referências já verificadas (repetida, inativa, sem aceite, sem autoridade) seguem como diagnóstico, e um rascunho incompleto continua salvo. A mensagem informa a posição humana da pessoa na lista, nunca a conta, o nome, o CPF ou o contato; a extensão `identificadores` identifica a fase. O item 7 vale para os demais códigos de cadastro.
+
+**Consequências.** O teste de rascunho prova que o texto enviado numa posição desconhecida não aparece na resposta, na base, em log nem em métrica.

@@ -452,6 +452,14 @@ Esta é a mesma e única `0.0.60` coordenada desta emenda. A exportação projet
 
 A mesma `0.0.60` coordenada recebe duas declarações decididas pelo líder técnico em 15/12/2026: `impedeQuemAvaliouDeJulgarORecurso` em cada banca ([ADR-0158](0158-recurso-quem-recorre-ciclo-banca-e-decisoes.md), Emenda 10) e `permiteEnviarComOCadastroEmAnalise` em cada formulário ([ADR-0171](0171-formularios-do-processo-ligados-as-fases.md), Emenda 10). Nessa forma, as duas chaves são obrigatórias, com `null` explícito para ausência; `null` significa que a banca não exige o impedimento e que o formulário permite o envio com o cadastro em análise. A `0.0.59` não as traz e mantém a sua leitura. Não se cria outra versão por essas declarações. A mesma regra vale para `criterioDeAtribuicaoDoRecurso` em cada banca ([ADR-0158](0158-recurso-quem-recorre-ciclo-banca-e-decisoes.md), Emenda 12): chave obrigatória na `0.0.60`, com `null` explícito para ausência, que significa atribuição sem preferência.
 
+### Complemento (2026-12-15) — assinantes da fase
+
+A mesma `0.0.60` coordenada recebe a lista de assinantes de cada fase ([ADR-0193](0193-o-codigo-do-assinante-e-a-conta-autenticada-vinculada-no-primeiro-aceite.md), decisão do líder técnico de 15/12/2026; o número da forma não muda, e a `0.0.61` segue só com a ordem dos formulários da Emenda 17). Em cada fase, `assinantes` é chave obrigatória: `null` significa ausência de lista e `[]`, lista vazia declarada. A chave é proibida na `0.0.59`, que mantém a sua leitura.
+
+A lista guarda os identificadores das contas, na ordem declarada, e a ordem entra nos bytes e no resumo (hash) da versão. **Exceção à normalização de texto:** o perfil aplica NFC aos textos de valor, mas o identificador da conta é preservado literalmente e comparado em ordem ordinal, porque dois identificadores opacos distintos não podem virar o mesmo texto. A leitura da `0.0.60` confere esse campo sem normalizar. O nome de quem assina não entra na versão: é lido do cadastro na emissão.
+
+**Consequência.** Os dois editais publicados na `0.0.59` preservam bytes, SHA-256, ETag e exportação. Os envelopes de referência da `0.0.60` são gerados de novo, e a mudança da lista, inclusive só da ordem, muda o resumo da versão. Quem pode fazer essa mudança numa versão publicada é regido pela [ADR-0175](0175-o-processo-publicado-nao-tem-edicao-direta-nem-sessao-editorial.md), Emenda 7, que hoje só autoriza incluir assinantes em item sem execução; este complemento não amplia essa autorização.
+
 ## Emenda 17 (2026-12-13) — ordem dos formulários na versão publicada
 
 **Contexto.** Hoje a gravação ordena os formulários por código. Na retificação, a [ADR-0175](0175-o-processo-publicado-nao-tem-edicao-direta-nem-sessao-editorial.md), Emenda 3, exige que as inclusões fiquem ao fim da lista e que as partes mantidas conservem sua ordem.
