@@ -179,3 +179,11 @@ As demais partes mantidas conservam suas chaves, identificadores e posições. A
 **Decisão.** A retificação da versão publicada vigente pode incluir, substituir ou reordenar assinantes de item previsto ainda sem emissão registrada nem publicação, mesmo em fase iniciada ou concluída. A lista continua declarada na fase. A conferência alcança todos os itens atingidos, inclusive os de etapas que usam a fase. A retificação confere o `If-Match` e a execução dos itens sob a mesma trava do processo usada para registrar a emissão.
 
 **Consequências.** Cada emissão já registrada conserva a versão e a lista que a regeram. As condições da Emenda 7 para a banca publicadora continuam valendo.
+
+## Emenda 9 (2026-12-15) — entrega faseada da regra de formulários da Emenda 3
+
+**Contexto.** A Emenda 3 define o alcance dos formulários na retificação. A retirada de formulário obrigatório e a passagem a facultativo geram conclusões decorrentes e dependem da consulta dos envios sob a trava do processo, entregues pela api#3159.
+
+**Decisão.** A regra da Emenda 3 não muda. Na entrega da api#3708, a retificação aceita acrescentar formulário, retirar formulário facultativo e passar formulário de facultativo a obrigatório. Retirar formulário obrigatório e passá-lo a facultativo recebem `AlteracaoAindaNaoAceita`, com ou sem envio anterior, até a api#3159 entregar, na mesma operação, a consulta dos envios sob a trava, a recusa específica de obrigatório com envio e as conclusões decorrentes.
+
+**Consequências.** O erro específico de formulário obrigatório com envio, seu registro no contrato e sua página no portal entram com a api#3159. A ADR-0171 não muda, porque define só os dois estados do formulário.
