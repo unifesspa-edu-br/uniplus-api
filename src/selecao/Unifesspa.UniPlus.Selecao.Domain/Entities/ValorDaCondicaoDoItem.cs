@@ -13,7 +13,7 @@ public sealed class ValorDaCondicaoDoItem
     {
         ArgumentOutOfRangeException.ThrowIfLessThan(posicao, 1);
         ArgumentException.ThrowIfNullOrWhiteSpace(texto);
-        return new() { Id = Guid.NewGuid(), Posicao = posicao, Texto = texto };
+        return new() { Id = Guid.CreateVersion7(), Posicao = posicao, Texto = texto };
     }
 
     internal void Assumir(ValorDaCondicaoDoItem declarado) => Texto = declarado.Texto;

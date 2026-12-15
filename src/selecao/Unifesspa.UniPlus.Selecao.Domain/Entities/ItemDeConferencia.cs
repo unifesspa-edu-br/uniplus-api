@@ -42,7 +42,7 @@ public sealed class ItemDeConferencia
 
         ArgumentOutOfRangeException.ThrowIfLessThan(posicao, 1);
 
-        ItemDeConferencia item = new() { Id = Guid.NewGuid(), Chave = chave, Texto = texto, Posicao = posicao, CondicoesDeclaradas = condicoes is not null };
+        ItemDeConferencia item = new() { Id = Guid.CreateVersion7(), Chave = chave, Texto = texto, Posicao = posicao, CondicoesDeclaradas = condicoes is not null };
         if (condicoes is not null) item.AdicionarCondicoes(condicoes);
         return item;
     }

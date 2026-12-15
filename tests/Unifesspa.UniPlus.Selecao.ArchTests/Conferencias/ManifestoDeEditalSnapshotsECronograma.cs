@@ -5,6 +5,7 @@ using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Regras.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.MotivosDeDecisao;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Bancas;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.CadastroDeReserva;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.HomologacaoDasInscricoes;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.ImportacaoDoResultado;
@@ -17,7 +18,8 @@ internal static class ManifestoDeEditalSnapshotsECronograma
 {
     internal static readonly Dictionary<Type, (string[] Congeladas, (string Propriedade, string Motivo)[] Excluidas)> Entradas = new()
     {
-        [typeof(CronogramaDeclarado)] = (["Localidade", "AlgoritmoContagemPrazo", "CronogramaFases"], []),
+        [typeof(CronogramaDeclarado)] = (["Localidade", "AlgoritmoContagemPrazo", "CronogramaFases", "ConferenciasDasBancas"], []),
+        [typeof(ConferenciasDasBancasPorChave)] = ([], []),
         [typeof(DivulgacaoETaxaDeclaradas)] = (["ConfiguracaoDivulgacao", "ConfiguracaoTaxaInscricao"], []),
 
         // Prova presencial: a declaração do processo e os municípios de prova, com o nome copiado do Geo na publicação.
@@ -56,7 +58,7 @@ internal static class ManifestoDeEditalSnapshotsECronograma
         // Snapshot de tipo de etapa, mesmo padrão de cópia por valor de
         // ReferenciaRegra acima.
         [typeof(TipoEtapaSnapshot)] = (
-            ["OrigemId", "Codigo", "Nome", "AdmitePontuacao", "AdmiteEliminacao", "NotaDeOrigemNoEnem", "ExigeCorrecaoIndependente"],
+            ["OrigemId", "Codigo", "Nome", "AdmitePontuacao", "AdmiteEliminacao", "NotaDeOrigemNoEnem", "ExigeCorrecaoIndependente", "AdmiteConferencia"],
             []),
 
         [typeof(ReferenciaReservaDemograficaSnapshot)] = (
@@ -100,7 +102,7 @@ internal static class ManifestoDeEditalSnapshotsECronograma
         [typeof(FaseCronograma)] = (
             [
                 "Chave", "Ordem", "NoMesmoMomentoDaAnterior", "TipoFaseOrigemId", "Codigo", "OrigemData",
-                "AgrupaEtapas", "PermitePedidoDeReenvio",
+                "AgrupaEtapas", "PermitePedidoDeReenvio", "EtapaDePreAnaliseChave",
                 "ColetaInscricao", "ColetaSolicitacaoIsencao", "OrganizadaEmChamadas", "Inicio", "Fim", "ReferenciaTemporalDosDados",
                 "Produtos",
                 "BancasRequeridas", "RegraRecurso", "UnidadeResponsavel", "TiposDeDecisao",
@@ -134,12 +136,18 @@ internal static class ManifestoDeEditalSnapshotsECronograma
         // filhas do cronograma: é por ele que o ato publicado resolverá, de volta, a
         // configuração de recurso que lhe corresponde.
         [typeof(ProdutoDaFase)] = (
-            ["AtoCodigo", "Papel"],
+            ["AtoCodigo", "Papel", "BancaResponsavelChave", "BancaResponsavelId", "BancasQuePublicam"],
             [("FaseCronogramaId", "FK interna.")]),
 
+        [typeof(BancaDaPublicacaoDaFase)] = (
+            ["Chave", "BancaId"],
+            [("PublicacaoPrevistaId", "Vínculo interno."), ("Posicao", "Representada pela ordem da lista.")]),
+
         [typeof(BancaRequerida)] = (
-            ["Chave", "Tipo", "PosicaoNoTipo", "CandidatosAtendidos", "ConsequenciaDaAusencia", "RegraDeDeliberacao"],
-            [("FaseCronogramaId", "FK interna.")]),
+            ["Chave", "Tipo", "PosicaoNoTipo", "CandidatosAtendidos", "ConsequenciaDaAusencia", "RegraDeDeliberacao", "Distribuicao", "Sessao", "Liberacao"],
+            [("FaseCronogramaId", "FK interna."),
+             ("TipoDocumentoDoTermoCodigo", "Coluna de preparação, fora da escrita atual."),
+             ("TipoDocumentoDoTermoOrigemId", "Coluna de preparação, fora da escrita atual.")]),
 
         // A cópia do tipo de banca que a banca da fase e a da etapa guardam, congelada na publicação. Sem Id no
         // envelope: é valor da banca que a carrega, e a origem do tipo identifica de onde a cópia saiu.
@@ -153,9 +161,14 @@ internal static class ManifestoDeEditalSnapshotsECronograma
         // A regra de deliberação da banca, igual na banca da fase e na da etapa. Sem Id no
         // envelope: é valor da banca que a carrega.
         [typeof(RegraDeDeliberacao)] = (
-            ["Modo", "Integrantes", "Suplentes", "Quorum", "Criterio", "Desempate", "Encerramento", "SemUnanimidade"],
+            ["Modo", "Integrantes", "FaixaDeIntegrantes", "TemVicePresidente", "Suplentes", "Quorum", "Criterio", "Desempate", "Encerramento", "SemUnanimidade"],
             [("QuorumExigido", "Derivada de Quorum — sem votação exige um titular; congelá-la duplicaria a fonte de verdade."),
              ("AtoIndividualSemVotacao", "Derivada do modo e da votação declarados; congelá-la duplicaria a fonte de verdade.")]),
+
+        [typeof(FaixaDeIntegrantes)] = (["Minimo", "Maximo"], []),
+        [typeof(DistribuicaoDosCadastrosDaBanca)] = (["LimiteDeCadastrosPorAvaliador", "FormaDeAtribuicaoAosAvaliadores"], []),
+        [typeof(SessaoDaBanca)] = (["Forma", "Local", "EnderecoInstitucional"], []),
+        [typeof(LiberacaoDaDeclaracaoDeParticipacao)] = (["Data"], []),
 
         // Os candidatos atendidos de cada banca. Sem Id no envelope: nada aponta para a linha de
         // fora da banca que a carrega.
@@ -171,7 +184,7 @@ internal static class ManifestoDeEditalSnapshotsECronograma
             [("FaseCronogramaId", "FK interna.")]),
 
         [typeof(ParametrosRegraPrazoRecurso)] = (
-            ["PrazoDeInterposicao", "AdmiteInstanciaSuperior", "PrazoDaSegundaInstancia", "EfeitoSuspensivo", "QuemPodeRecorrer", "GuardaDaVaga", "FormularioCodigo"],
+            ["PrazoDeInterposicao", "AdmiteInstanciaSuperior", "PrazoDaSegundaInstancia", "EfeitoSuspensivo", "QuemPodeRecorrer", "GuardaDaVaga", "FormularioCodigo", "FormaDeAbertura"],
             []),
 
         [typeof(PrazoDoRecurso)] = (["Valor", "Unidade"], []),

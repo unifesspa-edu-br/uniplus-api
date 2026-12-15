@@ -11,16 +11,19 @@ internal static class ManifestoDeEtapasVagasEClassificacao
 {
     internal static readonly Dictionary<Type, (string[] Congeladas, (string Propriedade, string Motivo)[] Excluidas)> Entradas = new()
     {
-        [typeof(AvaliacaoDeclarada)] = (["Etapas", "CriteriosDesempate", "Classificacao"], []),
+        [typeof(AvaliacaoDeclarada)] = (["Etapas", "CriteriosDesempate", "Classificacao", "ConferenciasDasBancas"], []),
         [typeof(VagasDeclaradas)] = (
             ["DistribuicaoVagas", "OpcoesDeCurso", "Fada", "Cascata", "AtendimentoEspecializado"],
             [("AplicaFada", "A configuração publicada deriva o sinalizador da presença do FADA congelado."),
-             ("HaVagasOfertadas", "Derivada das quantidades de vagas declaradas nas ofertas.")]),
+             ("HaVagasOfertadas", "Derivada das quantidades de vagas declaradas nas ofertas."),
+             ("ModalidadesOferecidas", "Derivada das modalidades das vagas declaradas.")]),
         [typeof(OpcoesDeCursoDoProcesso)] = (["Numero", "IndicaCursoDaListaDeEspera"], []),
 
         [typeof(BancaDaEtapa)] = (
-            ["Chave", "Tipo", "PosicaoNoTipo", "ConsequenciaDaAusencia", "RegraDeDeliberacao"],
-            [("EtapaProcessoId", "FK interna — reconstruída junto com o grafo.")]),
+            ["Chave", "Tipo", "PosicaoNoTipo", "ConsequenciaDaAusencia", "RegraDeDeliberacao", "Distribuicao", "Sessao", "Liberacao"],
+            [("EtapaProcessoId", "FK interna — reconstruída junto com o grafo."),
+             ("TipoDocumentoDoTermoCodigo", "Coluna de preparação, fora da escrita atual."),
+             ("TipoDocumentoDoTermoOrigemId", "Coluna de preparação, fora da escrita atual.")]),
 
         [typeof(RecursoDaEtapa)] = (
             ["Regra", "Parametros", "ProdutoAncoraId", "Procedimentos"],
@@ -41,19 +44,28 @@ internal static class ManifestoDeEtapasVagasEClassificacao
             []),
 
         [typeof(ProdutoDaEtapa)] = (
-            ["AtoCodigo", "Papel"],
+            ["AtoCodigo", "Papel", "BancaResponsavelChave", "BancaResponsavelId", "BancasQuePublicam"],
             [("EtapaProcessoId", "FK interna — reconstruída junto com o grafo.")]),
+
+        [typeof(BancaDaPublicacaoDaEtapa)] = (
+            ["Chave", "BancaId"],
+            [("PublicacaoPrevistaId", "Vínculo interno."), ("Posicao", "Representada pela ordem da lista.")]),
 
         [typeof(EtapaProcesso)] = (
             ["Chave", "Nome", "Carater", "TipoEtapa", "Peso", "NotaMinima", "NotaMaxima", "PassoDoLancamento", "FormaDeAvaliacao", "RegraConsolidacao", "ItensDeAvaliacao", "EscalaDeAtendimento", "Ordem", "FaseCodigo", "Produtos",
-             "Inicio", "Fim", "Bancas", "Recursos", "TiposDeDecisao"],
+             "Inicio", "Fim", "Bancas", "Recursos", "TiposDeDecisao", "FaseProdutoraChave", "EtapaProdutoraChave", "EtapaDePreAnaliseChave", "RegraDeDivisaoDeVotos"],
             [
                 ("ProcessoSeletivoId", "FK interna — reconstruída junto com o grafo, nunca congelada (ADR-0110 D2)."),
+                ("Vinculos", "Composição calculada das três chaves de pré-análise."),
                 ("ProduzResultado", "Derivada de Produtos — congelá-la duplicaria a fonte de verdade."),
                 ("ComponeNota", "Derivada de Carater + Peso — congelá-la duplicaria a fonte de verdade."),
                 ("DeclaraNotaDoEnem", "Derivada de TipoEtapa.NotaDeOrigemNoEnem — o atributo congelado já é a declaração."),
                 ("TipoEtapaOrigemId", "Derivada de TipoEtapa.OrigemId (issue #1071) — congelá-la duplicaria a fonte de verdade."),
             ]),
+
+        [typeof(VinculosDaPreAnalise)] = (
+            ["FaseProdutoraChave", "EtapaProdutoraChave", "EtapaDePreAnaliseChave"],
+            [("Declara", "Derivada das três chaves.")]),
 
         // O id do item ENTRA no envelope, como o da etapa: o lançamento e o recurso apontam para ele.
         [typeof(ItemDeAvaliacao)] = (

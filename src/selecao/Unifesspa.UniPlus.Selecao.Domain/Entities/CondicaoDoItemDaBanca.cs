@@ -28,7 +28,7 @@ public sealed class CondicaoDoItemDaBanca
         ArgumentOutOfRangeException.ThrowIfLessThan(alternativa, 1);
         ArgumentOutOfRangeException.ThrowIfLessThan(posicao, 1);
         ArgumentNullException.ThrowIfNull(condicao);
-        CondicaoDoItemDaBanca linha = new() { Id = Guid.NewGuid(), Alternativa = alternativa, Posicao = posicao };
+        CondicaoDoItemDaBanca linha = new() { Id = Guid.CreateVersion7(), Alternativa = alternativa, Posicao = posicao };
         linha.Atribuir(condicao);
         return linha;
     }
