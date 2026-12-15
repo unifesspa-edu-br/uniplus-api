@@ -1355,6 +1355,7 @@ selecao.bancas_da_etapa.exige_duas_ou_mais_bancas: Interno
 selecao.bancas_da_etapa.forma_da_sessao: Interno
 selecao.bancas_da_etapa.forma_de_atribuicao: Interno
 selecao.bancas_da_etapa.id: Interno
+selecao.bancas_da_etapa.impede_quem_avaliou_de_julgar_o_recurso: Interno
 selecao.bancas_da_etapa.limite_de_cadastros_por_avaliador: Interno
 selecao.bancas_da_etapa.local_da_sessao: Interno
 selecao.bancas_da_etapa.lugar: Interno
@@ -1398,6 +1399,7 @@ selecao.bancas_requeridas.fase_cronograma_id: Interno
 selecao.bancas_requeridas.forma_da_sessao: Interno
 selecao.bancas_requeridas.forma_de_atribuicao: Interno
 selecao.bancas_requeridas.id: Interno
+selecao.bancas_requeridas.impede_quem_avaliou_de_julgar_o_recurso: Interno
 selecao.bancas_requeridas.limite_de_cadastros_por_avaliador: Interno
 selecao.bancas_requeridas.local_da_sessao: Interno
 selecao.bancas_requeridas.lugar: Interno
