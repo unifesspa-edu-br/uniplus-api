@@ -63,4 +63,17 @@ public sealed class AlteracoesAceitasNaRetificacaoTests
 
         causas.Select(causa => causa.Field).Should().Equal("/etapas/1/peso", "/distribuicaoVagas/3");
     }
+    [Fact]
+    public void Conferir_OpcaoDeEnvioAlterada_Aceita() =>
+        Conferir(new AlteracoesDoDocumento.Alteracao("/formularios", null, "formularios/0/permiteEnviarComOCadastroEmAnalise",
+            "/formularios/0/permiteEnviarComOCadastroEmAnalise", TipoDaAlteracao.CampoAlterado)).Should().BeEmpty();
+
+    [Theory]
+    [InlineData("/formularios/0/titulo", TipoDaAlteracao.CampoAlterado)]
+    [InlineData("/formularios/0", TipoDaAlteracao.ParteIncluida)]
+    [InlineData("/formularios", TipoDaAlteracao.ParteRetirada)]
+    public void Conferir_OutraAlteracaoDoFormulario_Recusa(string ponteiro, TipoDaAlteracao tipo) =>
+        Conferir(new AlteracoesDoDocumento.Alteracao("/formularios", null, null, ponteiro, tipo)).Should().ContainSingle()
+            .Which.Error.Code.Should().Be(RetificacaoErrorCodes.AlteracaoAindaNaoAceita);
+
 }

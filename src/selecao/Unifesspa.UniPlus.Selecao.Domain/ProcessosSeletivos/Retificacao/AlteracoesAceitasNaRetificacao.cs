@@ -1,6 +1,9 @@
 namespace Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Retificacao;
 
+using System.Globalization;
+
 using Unifesspa.UniPlus.Kernel.Results;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.FasesEEtapas;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Manifestacao;
 
 /// <summary>Confere as diferenças aceitas na retificação.</summary>
@@ -8,6 +11,7 @@ public static class AlteracoesAceitasNaRetificacao
 {
     private const string BlocoDasFases = "/cronograma/fases";
     private const string BlocoDasEtapas = "/etapas";
+    private const string ListaDasAlteracoesAceitas = "mudanças no início e no fim de fases e etapas, pré-análise de fase não iniciada, inclusão e retirada de exigências de documento, inclusão de novas fases e etapas ao fim com seus motivos, inclusão de bancas novas, mudança da opção de enviar com o cadastro em análise em formulário de fase não concluída e declaração de manifestação de interesse quando não prevista";
     private const string Inicio = "inicio";
     private const string Fim = "fim";
 
@@ -31,9 +35,18 @@ public static class AlteracoesAceitasNaRetificacao
         || (manifestacaoPublicada is null && alteracao.Ponteiro == "/manifestacaoDeInteresse")
         || ParteIncluida(alteracao)
         || BancaIncluida(alteracao)
-        || ParteDaExigencia(alteracao)
+        || DocumentosExigidos(alteracao)
+        || EnvioComOCadastroEmAnalise(alteracao);
+
+    private static bool DocumentosExigidos(AlteracoesDoDocumento.Alteracao alteracao) =>
+        ParteDaExigencia(alteracao)
         || alteracao.Ponteiro.StartsWith(AlteracoesDoDocumento.PonteiroDasRegrasDeComprovacao + "/", StringComparison.Ordinal)
         || alteracao.Ponteiro == AlteracoesDoDocumento.PonteiroDasRegrasDeComprovacao;
+
+    internal static bool EnvioComOCadastroEmAnalise(AlteracoesDoDocumento.Alteracao alteracao) =>
+        alteracao.Tipo == TipoDaAlteracao.CampoAlterado
+        && PonteiroNoDocumento.SegmentosDoPonteiro(alteracao.Ponteiro) is ["formularios", var posicao, "permiteEnviarComOCadastroEmAnalise"]
+        && int.TryParse(posicao, NumberStyles.None, CultureInfo.InvariantCulture, out _);
 
     private static bool PrazoDaParte(AlteracoesDoDocumento.Alteracao alteracao) =>
         alteracao.Chave is not null && alteracao.Bloco is BlocoDasFases or BlocoDasEtapas
@@ -66,6 +79,6 @@ public static class AlteracoesAceitasNaRetificacao
     private static DomainError Recusa(AlteracoesDoDocumento.Alteracao alteracao) => new(
         RetificacaoErrorCodes.AlteracaoAindaNaoAceita,
         alteracao.Campo is null
-            ? "A retificação aceita mudanças no início e no fim de fases e etapas, pré-análise de fase não iniciada, inclusão e retirada de exigências de documento, inclusão de novas fases e etapas ao fim com seus motivos, inclusão de bancas novas e declaração de manifestação de interesse quando não prevista."
-            : "A retificação ainda não aceita mudar este valor. São aceitas mudanças no início e no fim de fases e etapas, pré-análise de fase não iniciada, inclusão e retirada de exigências de documento, inclusão de novas fases e etapas ao fim com seus motivos, inclusão de bancas novas e declaração de manifestação de interesse quando não prevista.");
+            ? $"A retificação aceita {ListaDasAlteracoesAceitas}."
+            : $"A retificação ainda não aceita mudar este valor. São aceitas {ListaDasAlteracoesAceitas}.");
 }

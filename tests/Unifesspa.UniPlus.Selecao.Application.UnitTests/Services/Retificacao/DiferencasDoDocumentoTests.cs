@@ -129,6 +129,23 @@ public sealed class DiferencasDoDocumentoTests
         alteracoes.Itens.Should().ContainSingle().Which.Chave.Should().Be("e");
     }
     [Theory]
+    [InlineData("", ",\"permiteEnviarComOCadastroEmAnalise\":false")]
+    [InlineData("", ",\"permiteEnviarComOCadastroEmAnalise\":true")]
+    [InlineData(",\"permiteEnviarComOCadastroEmAnalise\":false", "")]
+    [InlineData(",\"permiteEnviarComOCadastroEmAnalise\":true", ",\"permiteEnviarComOCadastroEmAnalise\":false")]
+    public void Entre_OpcaoDeEnvioAlterada_IdentificaEAceita(string anterior, string enviado)
+    {
+        JsonObject documentoAnterior = (JsonObject)JsonNode.Parse($$"""{"formularios":[{"codigo":"INSCRICAO"{{anterior}}}]}""")!;
+        JsonObject documentoEnviado = (JsonObject)JsonNode.Parse($$"""{"formularios":[{"codigo":"INSCRICAO"{{enviado}}}]}""")!;
+        AlteracoesDoDocumento diferencas = DiferencasDoDocumento.Entre(documentoAnterior, documentoEnviado,
+            new EsquemaDoDocumentoDaConfiguracao().Forma, PartesJaPublicadas.Nenhuma);
+        diferencas.Itens.Should().ContainSingle().Which.Should().Be(new AlteracoesDoDocumento.Alteracao(
+            "/formularios", "INSCRICAO", "permiteEnviarComOCadastroEmAnalise",
+            "/formularios/0/permiteEnviarComOCadastroEmAnalise", TipoDaAlteracao.CampoAlterado));
+        AlteracoesAceitasNaRetificacao.Conferir(diferencas).Should().BeEmpty();
+    }
+
+    [Theory]
     [InlineData("""[{"codigo":"A"},{"codigo":"B"}]""", """[{"codigo":"A"},{"codigo":"B"},{"codigo":"C"}]""", "C", "/formularios/2")]
     [InlineData("""[{"codigo":"A"},{"codigo":"B"}]""", """[{"codigo":"A"},{"codigo":"C"},{"codigo":"B"}]""", "C", "/formularios/1")]
     public void FormularioIncluido_IdentificaCodigoEPosicao(string anterior, string enviado, string codigo, string ponteiro)
@@ -186,5 +203,4 @@ public sealed class DiferencasDoDocumentoTests
             new AlteracoesDoDocumento.Alteracao("/formularios", "B", "obrigatorio", "/formularios/2/obrigatorio", TipoDaAlteracao.CampoAlterado),
             new AlteracoesDoDocumento.Alteracao("/formularios", "C", null, "/formularios", TipoDaAlteracao.ParteRetirada));
     }
-
 }

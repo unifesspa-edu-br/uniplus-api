@@ -239,6 +239,13 @@ public static class PonteiroNoDocumento
     private static string[] Segmentos(string nomeNoDocumento) =>
         nomeNoDocumento.Split(['.', '[', ']'], StringSplitOptions.RemoveEmptyEntries);
 
+    /// <summary>Separa e desescapa os segmentos de um ponteiro do documento.</summary>
+    public static IReadOnlyList<string> SegmentosDoPonteiro(string ponteiro)
+    {
+        ArgumentNullException.ThrowIfNull(ponteiro);
+        return ponteiro.Length == 0 ? [] : [.. ponteiro[1..].Split('/').Select(Desescapado)];
+    }
+
     /// <summary>O segmento de ponteiro JSON (RFC 6901) com o til escrito <c>~0</c> e a barra <c>~1</c>.</summary>
     public static string Escapado(string segmento)
     {

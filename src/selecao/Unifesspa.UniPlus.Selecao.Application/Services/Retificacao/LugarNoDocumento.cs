@@ -6,6 +6,8 @@ using DocumentoDaConfiguracao;
 
 using Domain.ProcessosSeletivos.Retificacao;
 
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.FasesEEtapas;
+
 /// <summary>
 /// Onde a comparação está no documento enviado: o ponteiro do ponto, a lista de partes com chave e a chave da parte que o
 /// contêm (nulos fora delas) e o caminho do valor dentro da parte, ou desde a raiz quando nenhuma parte o contém.
@@ -51,5 +53,5 @@ internal sealed record LugarNoDocumento(string Ponteiro, string? Bloco, string? 
 
     // O bloco de quem não está numa lista com chave é o primeiro nível do documento que o contém.
     private string BlocoDoTopo() =>
-        PonteiroJson.Segmentos(Ponteiro) is [var primeiro, ..] ? PonteiroJson.Acrescentar(string.Empty, primeiro) : string.Empty;
+        PonteiroNoDocumento.SegmentosDoPonteiro(Ponteiro) is [var primeiro, ..] ? PonteiroJson.Acrescentar(string.Empty, primeiro) : string.Empty;
 }

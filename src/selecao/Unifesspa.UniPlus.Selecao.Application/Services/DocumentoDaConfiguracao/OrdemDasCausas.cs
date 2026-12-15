@@ -5,6 +5,8 @@ using System.Text.Json.Nodes;
 
 using Kernel.Results;
 
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.FasesEEtapas;
+
 /// <summary>
 /// Põe as causas na ordem única do diagnóstico: a posição do ponto no documento, o ponto que contém antes dos que ele contém,
 /// e, por padrão, uma causa só por ponteiro (a primeira recebida). Quando solicitado, conserva todas as causas. Só entram causas
@@ -35,7 +37,7 @@ public static class OrdemDasCausas
     {
         string prefixo = string.Empty;
         List<int> posicao = [];
-        foreach (string segmento in PonteiroJson.Segmentos(ponteiro))
+        foreach (string segmento in PonteiroNoDocumento.SegmentosDoPonteiro(ponteiro))
         {
             posicao.Add(PosicaoDoSegmento(PonteiroJson.Resolver(documento, prefixo), segmento));
             prefixo = PonteiroJson.Acrescentar(prefixo, segmento);
