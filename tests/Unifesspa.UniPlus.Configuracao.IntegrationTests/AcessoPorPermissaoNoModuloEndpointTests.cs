@@ -143,7 +143,7 @@ public sealed class AcessoPorPermissaoNoModuloEndpointTests : IAsyncLifetime
 
     private async Task<HttpResponseMessage> EnviarAsync(string? contaId, PermissaoConfiguracao permissao, string? papel = null)
     {
-        bool consulta = permissao.Acao == "consultar";
+        bool consulta = permissao.Acao == "consultar" || permissao == PermissaoConfiguracao.ListasDeConferenciaConsultarNaUnidade;
         using HttpClient client = _fixture.Factory.CreateClient();
         using HttpRequestMessage request = new(consulta ? HttpMethod.Get : HttpMethod.Post, Rota(permissao))
         {

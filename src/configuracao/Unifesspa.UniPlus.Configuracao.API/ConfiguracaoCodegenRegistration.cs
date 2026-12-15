@@ -7,9 +7,11 @@ using Unifesspa.UniPlus.Application.Abstractions.Storage;
 using Unifesspa.UniPlus.Authorization.Abstractions;
 using Unifesspa.UniPlus.Configuracao.Application.Commands.ModelosDeDocumento;
 using Unifesspa.UniPlus.Configuracao.Application.ModelosDeDocumento;
+using Unifesspa.UniPlus.Configuracao.Application.Permissoes;
 using Unifesspa.UniPlus.Configuracao.Application.Persistence;
 using Unifesspa.UniPlus.Configuracao.Application.Queries.DadosCandidato;
 using Unifesspa.UniPlus.Configuracao.Contracts;
+using Unifesspa.UniPlus.Configuracao.Domain.Interfaces;
 using Unifesspa.UniPlus.Selecao.Contracts;
 
 using Wolverine;
@@ -65,6 +67,7 @@ public static class ConfiguracaoCodegenRegistration
         // diretamente, então o service location é o opt-in sancionado (ADR-0098),
         // mesmo mecanismo dos readers cross-módulo consumidos pela Seleção.
         opts.CodeGeneration.AlwaysUseServiceLocationFor<IModeloDeDocumentoRepository>();
+        opts.CodeGeneration.AlwaysUseServiceLocationFor<IListaDeConferenciaRepository>();
         // O consumidor da cópia e a consulta pública usam a porta implementada pelo acervo interno.
         opts.CodeGeneration.AlwaysUseServiceLocationFor<IAcervoDosModelos>();
         opts.CodeGeneration.AlwaysUseServiceLocationFor<IDadoCandidatoDoCatalogoReader>();
@@ -82,5 +85,6 @@ public static class ConfiguracaoCodegenRegistration
         // consegue construir de outro assembly (ADR-0098).
         opts.CodeGeneration.AlwaysUseServiceLocationFor<IVerificadorDeAcesso>();
         opts.CodeGeneration.AlwaysUseServiceLocationFor<ITitularesDaPermissao>();
+        opts.CodeGeneration.AlwaysUseServiceLocationFor<IAcessoParaConfigurarOProcesso>();
     }
 }
