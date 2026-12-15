@@ -1,13 +1,18 @@
 namespace Unifesspa.UniPlus.Infrastructure.Core.UnitTests.Email;
 
 using System.Text.Json;
+
 using AwesomeAssertions;
+
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
+
 using NSubstitute;
+
 using Unifesspa.UniPlus.Application.Abstractions.Email;
 using Unifesspa.UniPlus.Infrastructure.Core.Cryptography;
 using Unifesspa.UniPlus.Infrastructure.Core.Email;
+
 using Wolverine;
 
 public sealed class PrazoEReservaDaEntregaDeEmailTests : IDisposable

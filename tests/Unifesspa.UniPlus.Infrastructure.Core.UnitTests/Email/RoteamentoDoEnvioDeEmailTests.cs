@@ -7,14 +7,14 @@ using Microsoft.Extensions.Options;
 
 using NSubstitute;
 
-using Unifesspa.UniPlus.Infrastructure.Core.Email;
 using Unifesspa.UniPlus.Application.Abstractions.Email;
-using Wolverine.Util;
+using Unifesspa.UniPlus.Infrastructure.Core.Email;
 
 using Wolverine;
 using Wolverine.Configuration;
 using Wolverine.Postgresql.Transport;
 using Wolverine.Runtime;
+using Wolverine.Util;
 
 public sealed class RoteamentoDoEnvioDeEmailTests
 {

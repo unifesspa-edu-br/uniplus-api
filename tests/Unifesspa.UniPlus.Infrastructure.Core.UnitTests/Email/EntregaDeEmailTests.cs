@@ -1,19 +1,19 @@
 namespace Unifesspa.UniPlus.Infrastructure.Core.UnitTests.Email;
 
+using System.Text.Json;
+
 using AwesomeAssertions;
 
 using MailKit.Net.Smtp;
 
 using Microsoft.Extensions.Logging;
-
 using Microsoft.Extensions.Options;
 
 using NSubstitute;
 
 using Unifesspa.UniPlus.Application.Abstractions.Email;
-using Unifesspa.UniPlus.Infrastructure.Core.Email;
 using Unifesspa.UniPlus.Infrastructure.Core.Cryptography;
-using System.Text.Json;
+using Unifesspa.UniPlus.Infrastructure.Core.Email;
 using Unifesspa.UniPlus.IntegrationTests.Fixtures.Observability;
 using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
 

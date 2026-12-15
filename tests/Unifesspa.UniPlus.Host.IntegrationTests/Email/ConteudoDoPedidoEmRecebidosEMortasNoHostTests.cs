@@ -6,12 +6,16 @@ using System.Security.Cryptography;
 using System.Text.Json;
 
 using AwesomeAssertions;
+
 using MailKit.Net.Smtp;
+
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+
 using Unifesspa.UniPlus.Application.Abstractions.Email;
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
 using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
+
 using Wolverine;
 
 [Collection(MonolitoComMailpitCollection.Name)]

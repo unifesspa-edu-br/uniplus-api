@@ -1,6 +1,7 @@
 namespace Unifesspa.UniPlus.Infrastructure.Core.Email;
 
 using Microsoft.Extensions.Options;
+
 using Npgsql;
 
 public sealed record MetadadosDoPedidoDeEmail(SituacaoDoPedidoDeEmail Situacao, string Finalidade, int Tentativas, DateTimeOffset? ReservadoAte, DateTimeOffset CriadoEm);

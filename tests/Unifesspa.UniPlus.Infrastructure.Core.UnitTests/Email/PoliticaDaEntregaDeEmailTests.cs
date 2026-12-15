@@ -1,8 +1,10 @@
 namespace Unifesspa.UniPlus.Infrastructure.Core.UnitTests.Email;
 
 using AwesomeAssertions;
+
 using Unifesspa.UniPlus.Application.Abstractions.Email;
 using Unifesspa.UniPlus.Infrastructure.Core.Email;
+
 using Wolverine.ErrorHandling;
 using Wolverine.Runtime.Handlers;
 

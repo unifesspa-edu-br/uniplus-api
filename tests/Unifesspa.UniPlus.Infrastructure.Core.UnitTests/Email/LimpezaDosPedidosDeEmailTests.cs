@@ -1,10 +1,13 @@
 namespace Unifesspa.UniPlus.Infrastructure.Core.UnitTests.Email;
 
 using AwesomeAssertions;
+
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using Microsoft.Extensions.Time.Testing;
+
 using NSubstitute;
+
 using Unifesspa.UniPlus.Infrastructure.Core.Email;
 
 public sealed class LimpezaDosPedidosDeEmailTests : IDisposable
