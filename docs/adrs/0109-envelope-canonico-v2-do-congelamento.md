@@ -458,7 +458,7 @@ A mesma `0.0.60` coordenada recebe a lista de assinantes de cada fase ([ADR-0193
 
 A lista guarda os identificadores das contas, na ordem declarada, e a ordem entra nos bytes e no resumo (hash) da versão. **Exceção à normalização de texto:** o perfil aplica NFC aos textos de valor, mas o identificador da conta é preservado literalmente e comparado em ordem ordinal, porque dois identificadores opacos distintos não podem virar o mesmo texto. A leitura da `0.0.60` confere esse campo sem normalizar. O nome de quem assina não entra na versão: é lido do cadastro na emissão.
 
-**Consequência.** Os dois editais publicados na `0.0.59` preservam bytes, SHA-256, ETag e exportação. Os envelopes de referência da `0.0.60` são gerados de novo, e a mudança da lista, inclusive só da ordem, muda o resumo da versão. Quem pode fazer essa mudança numa versão publicada é regido pela [ADR-0175](0175-o-processo-publicado-nao-tem-edicao-direta-nem-sessao-editorial.md), Emenda 7, que hoje só autoriza incluir assinantes em item sem execução; este complemento não amplia essa autorização.
+**Consequência.** Os dois editais publicados na `0.0.59` preservam bytes, SHA-256, ETag e exportação. Os envelopes de referência da `0.0.60` são gerados de novo, e a mudança da lista, inclusive só da ordem, muda o resumo da versão. Quem pode fazer essa mudança numa versão publicada é regido pela [ADR-0175](0175-o-processo-publicado-nao-tem-edicao-direta-nem-sessao-editorial.md), Emendas 7 e 8, que limitam a mudança a item sem emissão registrada nem publicação; este complemento não amplia essa autorização.
 
 ## Emenda 17 (2026-12-13) — ordem dos formulários na versão publicada
 
