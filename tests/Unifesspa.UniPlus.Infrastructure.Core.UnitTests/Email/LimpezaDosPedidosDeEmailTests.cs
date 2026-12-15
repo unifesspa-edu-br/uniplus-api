@@ -2,6 +2,7 @@ namespace Unifesspa.UniPlus.Infrastructure.Core.UnitTests.Email;
 
 using AwesomeAssertions;
 
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using Microsoft.Extensions.Time.Testing;
@@ -85,5 +86,5 @@ public sealed class LimpezaDosPedidosDeEmailTests : IDisposable
         _opcoes.IntervaloDaLimpeza.Should().Be(TimeSpan.FromMinutes(10));
 
     private LimpezaDosPedidosDeEmail Criar(TimeProvider? relogio = null) => new(_repositorio, Options.Create(_opcoes), relogio ?? _relogio,
-        _metricas, NullLogger<LimpezaDosPedidosDeEmail>.Instance);
+        _metricas, NullLogger<LimpezaDosPedidosDeEmail>.Instance, Substitute.For<IServiceScopeFactory>());
 }
