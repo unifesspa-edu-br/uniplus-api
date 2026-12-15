@@ -54,8 +54,10 @@ public sealed class RetificacaoDaHomologacaoComMotivoFavoravelEndpointTests(Casc
         (JsonObject enviado, _) = await EnvioUnicoDaRetificacaoDeTeste.LerAVersaoVigenteAsync(cliente, processo);
         enviado["motivosDeDecisao"]!.AsArray().Add(new JsonObject
         {
-            ["faseChave"] = "fase_resultado_final", ["tipoDeDecisaoCodigo"] = "HOMOLOGACAO_DAS_INSCRICOES",
-            ["codigo"] = MotivosDaHomologacaoDeTeste.CodigoFavoravel, ["justificativaDaInclusao"] = "Inclusão prevista na retificação.",
+            ["faseChave"] = "fase_resultado_final",
+            ["tipoDeDecisaoCodigo"] = "HOMOLOGACAO_DAS_INSCRICOES",
+            ["codigo"] = MotivosDaHomologacaoDeTeste.CodigoFavoravel,
+            ["justificativaDaInclusao"] = "Inclusão prevista na retificação.",
         });
         using HttpResponseMessage resposta = await EnviarComAConfiguracaoAsync(cliente, processo, documento, enviado);
         resposta.StatusCode.Should().Be(HttpStatusCode.NoContent, await resposta.Content.ReadAsStringAsync());

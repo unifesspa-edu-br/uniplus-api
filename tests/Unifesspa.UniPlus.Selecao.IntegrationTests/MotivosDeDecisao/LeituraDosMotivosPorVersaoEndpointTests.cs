@@ -113,8 +113,10 @@ public sealed class LeituraDosMotivosPorVersaoEndpointTests : IAsyncLifetime
         JsonObject incluida = inicial.DeepClone().AsObject();
         incluida["motivosDeDecisao"]!.AsArray().Add(new JsonObject
         {
-            ["faseChave"] = "fase_resultado_final", ["tipoDeDecisaoCodigo"] = "HOMOLOGACAO_DAS_INSCRICOES",
-            ["codigo"] = motivo.Codigo.Valor, ["justificativaDaInclusao"] = "Inclusão necessária.",
+            ["faseChave"] = "fase_resultado_final",
+            ["tipoDeDecisaoCodigo"] = "HOMOLOGACAO_DAS_INSCRICOES",
+            ["codigo"] = motivo.Codigo.Valor,
+            ["justificativaDaInclusao"] = "Inclusão necessária.",
         });
         Guid documentoDaInclusao = await PublicacaoPeloEndpointDeTeste.SemearDocumentoConfirmadoAsync(_fixture.Factory, processo);
         using HttpResponseMessage inclusao = await RetificacaoDeProcessoPublicadoDeTeste.EnviarComAConfiguracaoAsync(cliente, processo, documentoDaInclusao, incluida);

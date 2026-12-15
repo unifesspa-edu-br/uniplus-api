@@ -70,8 +70,11 @@ public sealed class AplicacaoDasInclusoesDaRetificacaoTests
 
     private static AplicacaoDoDocumentoDaRetificacao ServicoComMotivoPublicado(CenarioDoRascunho cadastros, string fase)
     {
-        JsonObject baseDoDocumento = new() { ["motivosDeDecisao"] = new JsonArray(new JsonObject
-            { ["faseChave"] = fase, ["tipoDeDecisaoCodigo"] = "HOMOLOGACAO_DAS_INSCRICOES", ["codigo"] = "A" }) };
+        JsonObject baseDoDocumento = new()
+        {
+            ["motivosDeDecisao"] = new JsonArray(new JsonObject
+            { ["faseChave"] = fase, ["tipoDeDecisaoCodigo"] = "HOMOLOGACAO_DAS_INSCRICOES", ["codigo"] = "A" })
+        };
         IProjecaoDaVersaoPublicada projecao = Substitute.For<IProjecaoDaVersaoPublicada>();
         projecao.Projetar(Arg.Any<VersaoPublicada>()).Returns(_ => Result<JsonObject>.Success((JsonObject)baseDoDocumento.DeepClone()));
         LeituraDasExigenciasDaRetificacao leitura = new(cadastros.CadastrosCitados,

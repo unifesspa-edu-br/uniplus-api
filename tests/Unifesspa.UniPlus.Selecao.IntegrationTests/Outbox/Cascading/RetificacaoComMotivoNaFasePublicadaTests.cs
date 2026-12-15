@@ -191,7 +191,8 @@ public sealed class RetificacaoComMotivoNaFasePublicadaTests(CascadingFixture fi
         JsonObject enviado = original.DeepClone().AsObject();
         JsonObject motivo = new()
         {
-            ["faseChave"] = "fase_resultado_final", ["tipoDeDecisaoCodigo"] = "HOMOLOGACAO_DAS_INSCRICOES",
+            ["faseChave"] = "fase_resultado_final",
+            ["tipoDeDecisaoCodigo"] = "HOMOLOGACAO_DAS_INSCRICOES",
             ["codigo"] = Codigo,
         };
         if (justificativa is not null) motivo["justificativaDaInclusao"] = justificativa;
