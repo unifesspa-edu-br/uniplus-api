@@ -1,0 +1,202 @@
+namespace Unifesspa.UniPlus.Configuracao.Application.UnitTests.Assinantes;
+
+using AwesomeAssertions;
+
+using Microsoft.EntityFrameworkCore;
+
+using NSubstitute;
+
+using Unifesspa.UniPlus.Application.Abstractions.Email;
+using Unifesspa.UniPlus.Configuracao.Application.Commands.Assinantes;
+using Unifesspa.UniPlus.Configuracao.Application.DTOs;
+using Unifesspa.UniPlus.Configuracao.Domain.Assinantes;
+using Unifesspa.UniPlus.Configuracao.Domain.Errors;
+using Unifesspa.UniPlus.Kernel.Results;
+
+using static Unifesspa.UniPlus.Configuracao.Application.UnitTests.Assinantes.CenarioDeAssinantes;
+
+/// <summary>As ações da gestão sobre um cadastro existente: precondição, unidade da rota, aviso do convite e recusas de situação.</summary>
+public sealed class AcoesDaGestaoDeAssinantesTests
+{
+    private readonly CenarioDeAssinantes _cenario = new();
+
+    [Fact(DisplayName = "Sem a versão esperada a ação responde precondição requerida antes de ler o cadastro")]
+    public async Task Desativar_SemVersaoEsperada_NaoLeOCadastro()
+    {
+        PessoaCadastradaParaAssinar pessoa = _cenario.PessoaExistente();
+
+        (Result<AssinanteDto> resposta, _) = await DesativarAsync(pessoa, versaoEsperada: null);
+
+        resposta.Error!.Code.Should().Be(CadastroDeAssinantesErrorCodes.PrecondicaoRequerida);
+        await _cenario.Repositorio.DidNotReceiveWithAnyArgs().ObterPorIdNaUnidadeAsync(default, default, default);
+    }
+
+    [Fact(DisplayName = "Versão esperada diferente da gravada responde precondição falhou e não altera o cadastro")]
+    public async Task Desativar_VersaoDivergente_PrecondicaoFalhou()
+    {
+        PessoaCadastradaParaAssinar pessoa = _cenario.PessoaExistente();
+
+        (Result<AssinanteDto> resposta, _) = await DesativarAsync(pessoa, pessoa.VersaoDoCadastro + 1);
+
+        resposta.Error!.Code.Should().Be(CadastroDeAssinantesErrorCodes.PrecondicaoFalhou);
+        pessoa.Ativa.Should().BeTrue();
+        await _cenario.UnitOfWork.DidNotReceiveWithAnyArgs().SalvarAlteracoesAsync(default);
+    }
+
+    [Fact(DisplayName = "Cadastro de outra unidade responde o mesmo «não existe» de quem não existe")]
+    public async Task Desativar_CadastroDeOutraUnidade_NaoEncontrado()
+    {
+        PessoaCadastradaParaAssinar pessoa = NovaPessoa(Guid.CreateVersion7());
+
+        (Result<AssinanteDto> resposta, _) = await DesativarAsync(pessoa, pessoa.VersaoDoCadastro);
+
+        resposta.Error!.Code.Should().Be(CadastroDeAssinantesErrorCodes.NaoEncontrado);
+    }
+
+    [Fact(DisplayName = "Desativar conserva o aceite, soma a versão e não envia aviso")]
+    public async Task Desativar_PessoaAtiva_DesativaSemAviso()
+    {
+        PessoaCadastradaParaAssinar pessoa = _cenario.PessoaExistente(comAceiteConfirmado: true);
+
+        (Result<AssinanteDto> resposta, IEnumerable<object> mensagens) = await DesativarAsync(pessoa, pessoa.VersaoDoCadastro);
+
+        resposta.IsSuccess.Should().BeTrue(resposta.Error?.Message);
+        pessoa.Ativa.Should().BeFalse();
+        pessoa.Aceite.JaAceitou.Should().BeTrue();
+        mensagens.Should().BeEmpty();
+    }
+
+    [Fact(DisplayName = "Desativar não captura o conflito de concorrência: a exceção segue para a resposta 409 global")]
+    public async Task Desativar_ConflitoDeConcorrencia_Propaga()
+    {
+        PessoaCadastradaParaAssinar pessoa = _cenario.PessoaExistente();
+        _cenario.UnitOfWork.SalvarAlteracoesAsync(Arg.Any<CancellationToken>()).Returns(Task.FromException<int>(new DbUpdateConcurrencyException()));
+
+        Func<Task> acao = () => DesativarAsync(pessoa, pessoa.VersaoDoCadastro);
+
+        await acao.Should().ThrowAsync<DbUpdateConcurrencyException>();
+        _cenario.UnitOfWork.DidNotReceive().DescartarAlteracoesNaoSalvas();
+    }
+
+    [Fact(DisplayName = "Reenviar o convite cancela o pedido anterior e envia um novo")]
+    public async Task Reenviar_AceitePendente_CancelaOAnteriorEEnviaONovo()
+    {
+        PessoaCadastradaParaAssinar pessoa = _cenario.PessoaExistente();
+        Guid anterior = pessoa.AvisoDeAceiteEmAberto!.Value;
+
+        (Result<AssinanteDto> resposta, IEnumerable<object> mensagens) = await ReenviarAsync(pessoa);
+
+        resposta.IsSuccess.Should().BeTrue(resposta.Error?.Message);
+        _cenario.Registro.Cancelados.Should().Equal(anterior);
+        pessoa.AvisoDeAceiteEmAberto.Should().NotBe(anterior);
+        mensagens.Should().ContainSingle().Which.Should().BeOfType<EntregarEmail>().Which.Referencia.Should().Be(pessoa.AvisoDeAceiteEmAberto!.Value);
+    }
+
+    [Fact(DisplayName = "Reenviar o convite de quem já tem o aceite vigente é recusado sem aviso")]
+    public async Task Reenviar_AceiteVigente_Recusa()
+    {
+        PessoaCadastradaParaAssinar pessoa = _cenario.PessoaExistente(comAceiteConfirmado: true);
+
+        (Result<AssinanteDto> resposta, IEnumerable<object> mensagens) = await ReenviarAsync(pessoa);
+
+        resposta.Error!.Code.Should().Be(CadastroDeAssinantesErrorCodes.ConviteSemPendencia);
+        mensagens.Should().BeEmpty();
+        _cenario.Registro.Cancelados.Should().BeEmpty();
+    }
+
+    [Fact(DisplayName = "Transferir pessoa ativa com o aceite vigente envia o convite da unidade de destino")]
+    public async Task Transferir_AtivaComAceiteVigente_AvisaMesmoAssim()
+    {
+        PessoaCadastradaParaAssinar pessoa = _cenario.PessoaExistente(comAceiteConfirmado: true);
+        _cenario.AtivarUnidadeDeDestino();
+
+        (Result<AssinanteDto> resposta, IEnumerable<object> mensagens) = await TransferirAsync(pessoa, _cenario.UnidadeDeDestino.Id);
+
+        resposta.IsSuccess.Should().BeTrue(resposta.Error?.Message);
+        pessoa.UnidadeId.Should().Be(_cenario.UnidadeDeDestino.Id);
+        pessoa.AceitePendente.Should().BeTrue();
+        mensagens.Should().ContainSingle();
+        _cenario.Registro.Emails.Should().ContainSingle().Which.CorpoTexto.Should().Contain(_cenario.UnidadeDeDestino.Nome);
+    }
+
+    [Fact(DisplayName = "Transferir para unidade que não está ativa recusa e deixa o cadastro onde estava")]
+    public async Task Transferir_DestinoNaoAtivo_Recusa()
+    {
+        PessoaCadastradaParaAssinar pessoa = _cenario.PessoaExistente();
+
+        (Result<AssinanteDto> resposta, IEnumerable<object> mensagens) = await TransferirAsync(pessoa, Guid.CreateVersion7());
+
+        resposta.Errors.Should().ContainSingle().Which.Field.Should().Be("unidadeDeDestinoId");
+        resposta.Error!.Code.Should().Be(CadastroDeAssinantesErrorCodes.UnidadeNaoAtiva);
+        pessoa.UnidadeId.Should().Be(_cenario.UnidadeDeOrigem.Id);
+        mensagens.Should().BeEmpty();
+    }
+
+    [Fact(DisplayName = "Reativar abre um aceite novo e envia o convite")]
+    public async Task Reativar_PessoaInativa_AvisaEAbreAceiteNovo()
+    {
+        PessoaCadastradaParaAssinar pessoa = _cenario.PessoaExistente(comAceiteConfirmado: true);
+        pessoa.Desativar();
+
+        (Result<AssinanteDto> resposta, IEnumerable<object> mensagens) = await ReativarAsync(pessoa);
+
+        resposta.IsSuccess.Should().BeTrue(resposta.Error?.Message);
+        pessoa.AceitePendente.Should().BeTrue();
+        mensagens.Should().ContainSingle();
+    }
+
+    [Fact(DisplayName = "Reativar quem já está ativo é recusado sem aviso")]
+    public async Task Reativar_PessoaAtiva_Recusa()
+    {
+        PessoaCadastradaParaAssinar pessoa = _cenario.PessoaExistente();
+
+        (Result<AssinanteDto> resposta, IEnumerable<object> mensagens) = await ReativarAsync(pessoa);
+
+        resposta.Error!.Code.Should().Be(CadastroDeAssinantesErrorCodes.PessoaJaAtiva);
+        mensagens.Should().BeEmpty();
+    }
+
+    [Fact(DisplayName = "Remover quem nunca aceitou remove o cadastro e cancela o aviso em aberto")]
+    public async Task Remover_QuemNuncaAceitou_RemoveECancelaOAviso()
+    {
+        PessoaCadastradaParaAssinar pessoa = _cenario.PessoaExistente();
+        Guid aviso = pessoa.AvisoDeAceiteEmAberto!.Value;
+
+        Result resultado = await RemoverAsync(pessoa);
+
+        resultado.IsSuccess.Should().BeTrue(resultado.Error?.Message);
+        _cenario.Repositorio.Received(1).Remover(pessoa);
+        _cenario.Registro.Cancelados.Should().Equal(aviso);
+    }
+
+    [Fact(DisplayName = "Remover quem já aceitou é recusado e o cadastro fica")]
+    public async Task Remover_QuemJaAceitou_Recusa()
+    {
+        PessoaCadastradaParaAssinar pessoa = _cenario.PessoaExistente(comAceiteConfirmado: true);
+
+        Result resultado = await RemoverAsync(pessoa);
+
+        resultado.Error!.Code.Should().Be(CadastroDeAssinantesErrorCodes.RemocaoDeQuemJaAceitou);
+        _cenario.Repositorio.DidNotReceiveWithAnyArgs().Remover(default!);
+    }
+
+    private Task<(Result<AssinanteDto> Resposta, IEnumerable<object> Mensagens)> DesativarAsync(PessoaCadastradaParaAssinar pessoa, int? versaoEsperada) =>
+        DesativarAssinanteCommandHandler.Handle(
+            new(_cenario.UnidadeDeOrigem.Id, pessoa.Id, versaoEsperada), _cenario.Repositorio, _cenario.Convite, _cenario.UnitOfWork, CancellationToken.None);
+
+    private Task<(Result<AssinanteDto> Resposta, IEnumerable<object> Mensagens)> ReenviarAsync(PessoaCadastradaParaAssinar pessoa) =>
+        ReenviarConviteDoAssinanteCommandHandler.Handle(
+            new(_cenario.UnidadeDeOrigem.Id, pessoa.Id, pessoa.VersaoDoCadastro), _cenario.Repositorio, _cenario.Convite, _cenario.UnitOfWork, CancellationToken.None);
+
+    private Task<(Result<AssinanteDto> Resposta, IEnumerable<object> Mensagens)> ReativarAsync(PessoaCadastradaParaAssinar pessoa) =>
+        ReativarAssinanteCommandHandler.Handle(
+            new(_cenario.UnidadeDeOrigem.Id, pessoa.Id, pessoa.VersaoDoCadastro), _cenario.Repositorio, _cenario.Convite, _cenario.UnitOfWork, CancellationToken.None);
+
+    private Task<(Result<AssinanteDto> Resposta, IEnumerable<object> Mensagens)> TransferirAsync(PessoaCadastradaParaAssinar pessoa, Guid destino) =>
+        TransferirAssinanteCommandHandler.Handle(
+            new(_cenario.UnidadeDeOrigem.Id, pessoa.Id, pessoa.VersaoDoCadastro, destino), _cenario.Repositorio, _cenario.Convite, _cenario.UnitOfWork, CancellationToken.None);
+
+    private Task<Result> RemoverAsync(PessoaCadastradaParaAssinar pessoa) =>
+        RemoverAssinanteCommandHandler.Handle(
+            new(_cenario.UnidadeDeOrigem.Id, pessoa.Id, pessoa.VersaoDoCadastro), _cenario.Repositorio, _cenario.Convite, _cenario.UnitOfWork, CancellationToken.None);
+}

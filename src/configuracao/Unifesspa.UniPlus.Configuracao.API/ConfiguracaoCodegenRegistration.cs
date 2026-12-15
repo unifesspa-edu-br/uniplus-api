@@ -12,6 +12,7 @@ using Unifesspa.UniPlus.Configuracao.Application.Persistence;
 using Unifesspa.UniPlus.Configuracao.Application.Queries.DadosCandidato;
 using Unifesspa.UniPlus.Configuracao.Contracts;
 using Unifesspa.UniPlus.Configuracao.Domain.Interfaces;
+using Unifesspa.UniPlus.Governance.Contracts;
 using Unifesspa.UniPlus.Selecao.Contracts;
 
 using Wolverine;
@@ -42,6 +43,7 @@ public static class ConfiguracaoCodegenRegistration
         UsarServiceLocationNosLeitores(opts);
         UsarServiceLocationNaAutorizacao(opts);
         UsarServiceLocationNasListasDeConferencia(opts);
+        UsarServiceLocationNoCadastroDeAssinantes(opts);
         ConfigurarVerificacaoDosArquivos(opts);
         opts.PublishMessage<ConferirVerificacaoDoArquivoDoModelo>()
             .ToPostgresqlQueue(FilaDeReconferenciaDoModelo)
@@ -77,6 +79,14 @@ public static class ConfiguracaoCodegenRegistration
         opts.CodeGeneration.AlwaysUseServiceLocationFor<ITermoConsentimentoReader>();
         opts.CodeGeneration.AlwaysUseServiceLocationFor<ITipoProcessoReader>();
         opts.CodeGeneration.AlwaysUseServiceLocationFor<IProcessosQueCitamCadastroReader>();
+    }
+
+    private static void UsarServiceLocationNoCadastroDeAssinantes(WolverineOptions opts)
+    {
+        // O cadastro de assinantes e a leitura da unidade de agora (sem cache) têm implementação interna e são injetados
+        // nos handlers de assinantes (ADR-0098).
+        opts.CodeGeneration.AlwaysUseServiceLocationFor<IRepositorioDosAssinantes>();
+        opts.CodeGeneration.AlwaysUseServiceLocationFor<IUnidadeReader>();
     }
 
     private static void UsarServiceLocationNaAutorizacao(WolverineOptions opts)

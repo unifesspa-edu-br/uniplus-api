@@ -15,6 +15,9 @@ using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
 
 internal static class FinalidadesEsperadas
 {
+    public static bool ContribuidaPelaConfiguracao(string finalidade) =>
+        finalidade.StartsWith("catalogo.", StringComparison.Ordinal) || finalidade == "assinantes.convite-de-aceite";
+
     public static readonly string[] Todas =
     [
         "perfil.permissoes_removidas",
@@ -52,6 +55,7 @@ internal static class FinalidadesEsperadas
         "catalogo.protecao.solicitacao",
         "catalogo.protecao.solicitacao.manifestacao",
         "catalogo.protecao.aceite",
+        "assinantes.convite-de-aceite",
         "instalacao.codigo",
     ];
 }
@@ -82,7 +86,7 @@ public sealed class CatalogoDeFinalidadesDeEmailNoHostTests(MonolitoComMailpitFi
         CatalogoDeFinalidadesDeEmail catalogo = fixture.Factory.Services.GetRequiredService<CatalogoDeFinalidadesDeEmail>();
 
         catalogo.Todas.Should().BeEquivalentTo(FinalidadesEsperadas.Todas);
-        catalogo.Todas.Should().HaveCount(36);
+        catalogo.Todas.Should().HaveCount(37);
     }
 
     [Fact]
@@ -104,6 +108,7 @@ public sealed class CatalogoDeFinalidadesDeEmailNoHostTests(MonolitoComMailpitFi
 
 public sealed class CatalogoSemContribuicaoDeModuloTests
 {
+
     [Fact]
     public void Catalogo_SemAutorizacao_NaoReconheceSuasFinalidades()
     {
@@ -112,8 +117,8 @@ public sealed class CatalogoSemContribuicaoDeModuloTests
         using ServiceProvider provedor = servicos.BuildServiceProvider();
         CatalogoDeFinalidadesDeEmail catalogo = new(provedor.GetServices<IFinalidadesDeEmailDoModulo>());
 
-        catalogo.Todas.Should().BeEquivalentTo(FinalidadesEsperadas.Todas.Where(e => e.StartsWith("catalogo.", StringComparison.Ordinal)));
-        FinalidadesEsperadas.Todas.Where(e => !e.StartsWith("catalogo.", StringComparison.Ordinal))
+        catalogo.Todas.Should().BeEquivalentTo(FinalidadesEsperadas.Todas.Where(FinalidadesEsperadas.ContribuidaPelaConfiguracao));
+        FinalidadesEsperadas.Todas.Where(e => !FinalidadesEsperadas.ContribuidaPelaConfiguracao(e))
             .Should().OnlyContain(e => !catalogo.Reconhece(e));
     }
 
@@ -125,8 +130,8 @@ public sealed class CatalogoSemContribuicaoDeModuloTests
         using ServiceProvider provedor = servicos.BuildServiceProvider();
         CatalogoDeFinalidadesDeEmail catalogo = new(provedor.GetServices<IFinalidadesDeEmailDoModulo>());
 
-        catalogo.Todas.Should().BeEquivalentTo(FinalidadesEsperadas.Todas.Where(e => !e.StartsWith("catalogo.", StringComparison.Ordinal)));
-        FinalidadesEsperadas.Todas.Where(e => e.StartsWith("catalogo.", StringComparison.Ordinal))
+        catalogo.Todas.Should().BeEquivalentTo(FinalidadesEsperadas.Todas.Where(e => !FinalidadesEsperadas.ContribuidaPelaConfiguracao(e)));
+        FinalidadesEsperadas.Todas.Where(FinalidadesEsperadas.ContribuidaPelaConfiguracao)
             .Should().OnlyContain(e => !catalogo.Reconhece(e));
     }
 }

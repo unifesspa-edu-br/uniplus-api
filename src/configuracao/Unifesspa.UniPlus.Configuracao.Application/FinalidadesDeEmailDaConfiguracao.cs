@@ -1,6 +1,7 @@
 namespace Unifesspa.UniPlus.Configuracao.Application;
 
 using Unifesspa.UniPlus.Application.Abstractions.Email;
+using Unifesspa.UniPlus.Configuracao.Application.Commands.Assinantes;
 using Unifesspa.UniPlus.Configuracao.Application.Commands.ProtecaoDoCatalogo;
 
 internal sealed class FinalidadesDeEmailDaConfiguracao : IFinalidadesDeEmailDoModulo
@@ -12,5 +13,6 @@ internal sealed class FinalidadesDeEmailDaConfiguracao : IFinalidadesDeEmailDoMo
         AvisosDaProtecaoDoCatalogo.FinalidadeDaSolicitacao,
         AvisosDaProtecaoDoCatalogo.FinalidadeDaManifestacao,
         AvisosDaProtecaoDoCatalogo.FinalidadeDoAceite,
+        AvisosDoConviteDeAssinante.FinalidadeDoConvite,
     ]);
 }

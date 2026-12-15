@@ -28,6 +28,9 @@ public sealed partial class PessoaCadastradaParaAssinar : SoftDeletableEntity, I
     public Guid ReferenciaDoConvite { get; private set; }
     public AceiteDoPapelDeAssinante Aceite { get; private set; } = null!;
     public int VersaoDoCadastro { get; private set; }
+
+    /// <summary>O pedido de e-mail do convite ainda em aberto, para ser cancelado quando um aviso novo o substitui.</summary>
+    public Guid? AvisoDeAceiteEmAberto { get; private set; }
     public string? CreatedBy { get; private set; }
     public string? UpdatedBy { get; private set; }
 
@@ -53,6 +56,18 @@ public sealed partial class PessoaCadastradaParaAssinar : SoftDeletableEntity, I
             ? Result<PessoaCadastradaParaAssinar>.ValidationFailure(recusas)
             : Result<PessoaCadastradaParaAssinar>.Success(Novo(nome?.Trim() ?? string.Empty, cpf, email, telefone, unidadeId));
     }
+
+    public static FieldError? RecusaDoNomeInformado(string? nome) => RecusaDoNome(nome);
+
+    /// <summary>Guarda o pedido do aviso que passa a valer e soma uma versão ao cadastro.</summary>
+    public void RegistrarAvisoDeAceite(Guid pedidoDeEmailId)
+    {
+        AvisoDeAceiteEmAberto = pedidoDeEmailId;
+        VersaoDoCadastro++;
+    }
+
+    /// <summary>Esquece o pedido do aviso, porque o aceite foi confirmado; não muda a versão.</summary>
+    public void EncerrarAvisoDeAceite() => AvisoDeAceiteEmAberto = null;
 
     public Result Transferir(Guid unidadeDeDestinoId)
     {

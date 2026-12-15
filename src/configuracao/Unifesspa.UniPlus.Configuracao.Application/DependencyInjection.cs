@@ -3,9 +3,12 @@ namespace Unifesspa.UniPlus.Configuracao.Application;
 using FluentValidation;
 
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Options;
 
 using Unifesspa.UniPlus.Application.Abstractions.Email;
+using Unifesspa.UniPlus.Configuracao.Application.Commands.Assinantes;
 using Unifesspa.UniPlus.Configuracao.Application.Commands.DadosCandidato;
 using Unifesspa.UniPlus.Configuracao.Application.Commands.OfertasCurso;
 using Unifesspa.UniPlus.Configuracao.Application.Commands.ProtecaoDoCatalogo;
@@ -28,8 +31,20 @@ public static class ConfiguracaoApplicationServiceRegistration
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IFinalidadesDeEmailDoModulo, FinalidadesDeEmailDaConfiguracao>());
 
         return services
+            .AddConviteDeAssinante()
             .AddServicosDeEscrita()
             .AddServicosDoCircuitoDaProtecao();
+    }
+
+    // O endereço do convite vem da configuração e é conferido ao subir a aplicação.
+    private static IServiceCollection AddConviteDeAssinante(this IServiceCollection services)
+    {
+        services.AddOptions<OpcoesDoConviteDeAssinante>()
+            .Configure<IConfiguration>(static (opcoes, configuracao) =>
+                opcoes.BaseUrl = configuracao[$"{OpcoesDoConviteDeAssinante.Secao}:{nameof(OpcoesDoConviteDeAssinante.BaseUrl)}"] ?? string.Empty)
+            .ValidateOnStart();
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<IValidateOptions<OpcoesDoConviteDeAssinante>, ValidadorDasOpcoesDoConviteDeAssinante>());
+        return services.AddScoped<ConviteDeAceiteDoAssinante>();
     }
 
     private static IServiceCollection AddServicosDeEscrita(this IServiceCollection services) =>

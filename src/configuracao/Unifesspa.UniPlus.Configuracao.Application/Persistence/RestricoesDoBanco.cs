@@ -70,4 +70,10 @@ public static class RestricoesDoBanco
     public const string TermoDeConsentimentoCodigoAtivos = "ux_termos_de_consentimento_codigo_ativos";
 
     public const string VersaoDoTermoNumeroUnico = "ux_versoes_do_termo_consentimento_termo_numero";
+
+    public const string CadastroDeAssinantesCpfAtivos = "ux_cadastro_de_assinantes_cpf_ativos";
+
+    public const string CadastroDeAssinantesConta = "ux_cadastro_de_assinantes_conta";
+
+    public const string CadastroDeAssinantesReferenciaDoConvite = "ux_cadastro_de_assinantes_referencia";
 }
