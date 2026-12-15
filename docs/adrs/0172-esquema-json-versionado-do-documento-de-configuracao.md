@@ -436,3 +436,11 @@ As colunas de forma de atribuição, faixa, vice, limite, sessão e liberação 
 - **Critério de atribuição do recurso.** A banca que julga a primeira instância aceita `criterioDeAtribuicaoDoRecurso`, opcional, com os valores `PREFERIR_QUEM_AVALIOU`, `SOMENTE_OUTRO_AVALIADOR`, `SEM_PREFERENCIA` e `EXIGIR_MESMA_COMPOSICAO` ([ADR-0158](0158-recurso-quem-recorre-ciclo-banca-e-decisoes.md), Emenda 12). Ausente, aplica a forma de atribuição sem preferência. Fica gravado na distribuição dos cadastros da banca, em coluna anulável com restrição de valores, por migration nova.
 
 **Consequências.** O documento congelado recebe as três chaves na forma coordenada `0.0.60` (ADR-0109, Emenda 16). As telas de bancas da fase e da etapa e a tela do formulário oferecem as opções com rótulo e recusas acessíveis (WCAG 2.1 AA e e-MAG 3.1).
+
+## Emenda (2026-12-15) — justificativa do motivo de decisão mantido na retificação
+
+**Contexto.** A emenda de 2026-11-23 (item 3) trata como só de leitura o que acompanha a referência e o que é derivado, e diz que diferença só nesses campos não é mudança na retificação. A `justificativaDaInclusao` do motivo de decisão não consta dessa lista, e a retificação a tratava como mudança: o motivo mantido com justificativa diferente era recusado como alteração ainda não aceita. A ADR-0175, Emenda 3, define que a justificativa é administrativa, vale na inclusão e fica gravada na versão em que o motivo entrou.
+
+**Decisão.** No documento da retificação, a `justificativaDaInclusao` é entrada apenas na inclusão do motivo. Para o motivo mantido, o texto enviado, inclusive omitido ou diferente, não conta como mudança e não altera a justificativa gravada na inclusão, que a exportação devolve como está. A conferência da justificativa (obrigatória, sem caractere nulo, até 1.000 caracteres) vale só para o motivo incluído.
+
+**Consequências.** Não muda o formato 1 nem a `versaoFormato`. A retificação deixa de recusar o motivo mantido por diferença de justificativa; a recusa dos motivos incluídos sem justificativa continua (ADR-0174, item 3).
