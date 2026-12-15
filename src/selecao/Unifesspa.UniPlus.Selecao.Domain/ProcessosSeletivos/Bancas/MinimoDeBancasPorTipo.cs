@@ -38,11 +38,11 @@ internal static class MinimoDeBancasPorTipo
 
         string citacao = falta.Banca.Citacao;
 
-        return new(
-            BancaErrorCodes.TipoExigeMaisDeUmaBanca,
-            falta.Escopo == EscopoDaFalta.Lugar
-                ? $"A {onde} prevê só a banca '{citacao}' desse tipo, e este tipo de banca exige duas ou mais bancas. Acrescente outra banca do mesmo tipo que atenda as mesmas modalidades{(fase ? " e as mesmas categorias de documento" : "")}."
-                : $"Na {onde}, a banca '{citacao}' é a única do tipo que atende essa competência, e este tipo de banca exige duas ou mais bancas. Acrescente outra banca do mesmo tipo que atenda as mesmas modalidades{(fase ? " e as mesmas categorias de documento" : "")}.");
+        string inicio = falta.Escopo == EscopoDaFalta.Lugar
+            ? $"A {onde} prevê só a banca '{citacao}' desse tipo"
+            : $"Na {onde}, a banca '{citacao}' é a única do tipo que atende essa competência";
+        return new(BancaErrorCodes.TipoExigeMaisDeUmaBanca,
+            $"{inicio}, e este tipo de banca exige duas ou mais bancas. Acrescente outra banca do mesmo tipo que atenda as mesmas modalidades{(fase ? " e as mesmas categorias de documento" : "")}.");
     }
 
     private static IEnumerable<Falta> FaltasDoTipo(

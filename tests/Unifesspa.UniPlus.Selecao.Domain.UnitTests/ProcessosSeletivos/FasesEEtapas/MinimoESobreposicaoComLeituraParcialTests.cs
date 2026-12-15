@@ -17,31 +17,22 @@ using Unifesspa.UniPlus.Testes.Compartilhado;
 
 using Xunit;
 
+using static Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.FasesEEtapas.ApoioDoMinimoDeBancas;
 using static Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.FasesEEtapas.CenarioDeProcesso;
 using static Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.FasesEEtapas.DeclaracoesAdotadasDeTeste;
 
 public sealed class MinimoESobreposicaoComLeituraParcialTests
 {
-    private const string Item = "cronograma_tipo_de_banca_com_o_minimo_de_bancas";
-    private static readonly CorretoresDasEtapas NenhumLido = new(new Dictionary<ReferenciaRegra, CorretoresDaRegra>());
-
-    private static BancaRequerida Banca(string chave) => BancaRequerida.Criar(ChaveLocal.Criar(chave).Value,
-        TiposDeBancaCopiadosDeTeste.Com(TipoDeBanca.Heteroidentificacao, PapelDaBanca.AvaliaOMerito, exigeDuasOuMaisBancas: true), [], BancasDeTeste.Regra());
-
-    private static ConferenciaDaBancaDeclarada Filtro(BancaRequerida banca, params string[] codigos) =>
-        new(banca.Chave, [.. codigos.Select(static codigo => ModalidadeDaConvocacaoCopiada.Criar(codigo, Guid.CreateVersion7()))], []);
+    private static BancaRequerida Banca(string chave) =>
+        BancasDeTeste.DaFase(TipoDeBanca.Heteroidentificacao, ChaveLocal.Criar(chave).Value, true, []);
 
     private static CronogramaDoProcesso Cronograma(string parteRecusada, BancaRequerida primeira, BancaRequerida segunda) =>
         CronogramaDoProcesso.Do([new ModeloDeFase("AVALIACAO", 1) { Bancas = [primeira, segunda] }.Adotada()], ComPartesRecusadas(parteRecusada));
 
     private static EtapasDoProcesso EtapaComBancaUnica() => Etapas(EtapaNaFase("AVALIACAO") with
     {
-        Bancas = [BancaDaEtapa.Criar(ChaveLocal.Criar("etapa_banca").Value,
-            TiposDeBancaCopiadosDeTeste.Com(TipoDeBanca.Heteroidentificacao, PapelDaBanca.AvaliaOMerito, exigeDuasOuMaisBancas: true), BancasDeTeste.Regra())],
+        Bancas = [BancasDeTeste.DaEtapa(TipoDeBanca.Heteroidentificacao, ChaveLocal.Criar("etapa_banca").Value, true)],
     });
-
-    private static bool ItemAprovado(CronogramaDoProcesso cronograma, EtapasDoProcesso etapas) =>
-        ConferenciaDasBancas.Itens(OrigemCandidatos.InscricaoPropria, cronograma, etapas, NenhumLido).Single(static item => item.Codigo == Item).Ok;
 
     [Fact]
     public void BancaDescartada_PainelPendente_SobreposicaoEOutroMinimoContinuamRecusados()
@@ -50,7 +41,7 @@ public sealed class MinimoESobreposicaoComLeituraParcialTests
         BancaRequerida segunda = Banca("segunda");
         CronogramaDoProcesso cronograma = Cronograma("fases[0].bancasRequeridas", primeira, segunda);
         EtapasDoProcesso etapas = EtapaComBancaUnica();
-        ConferenciasDasBancasPorChave filtros = new([Filtro(primeira, "AC", "PCD"), Filtro(segunda, "PCD")]);
+        ConferenciasDasBancasPorChave filtros = new([Filtro(primeira.Chave, "AC", "PCD"), Filtro(segunda.Chave, "PCD")]);
         ItemAprovado(cronograma, Etapas()).Should().BeFalse();
         ConferenciaDasBancas.ConferirMinimoDeBancasPorTipo(cronograma, etapas, filtros).Select(static e => (e.Field, e.Error.Code))
             .Should().Equal(("etapas[0].bancas[0]", "Banca.TipoExigeMaisDeUmaBanca"));
@@ -64,7 +55,7 @@ public sealed class MinimoESobreposicaoComLeituraParcialTests
         BancaRequerida primeira = Banca("primeira");
         BancaRequerida segunda = Banca("segunda");
         CronogramaDoProcesso cronograma = Cronograma("fases[0].unidadeResponsavel", primeira, segunda);
-        ConferenciasDasBancasPorChave filtros = new([Filtro(primeira, "AC"), Filtro(segunda, "PCD")]);
+        ConferenciasDasBancasPorChave filtros = new([Filtro(primeira.Chave, "AC"), Filtro(segunda.Chave, "PCD")]);
         ConferenciaDasBancas.ConferirMinimoDeBancasPorTipo(cronograma, Etapas(), filtros).Select(static e => (e.Field, e.Error.Code))
             .Should().Equal(("fases[0].bancasRequeridas[0]", "Banca.TipoExigeMaisDeUmaBanca"),
                 ("fases[0].bancasRequeridas[1]", "Banca.TipoExigeMaisDeUmaBanca"));

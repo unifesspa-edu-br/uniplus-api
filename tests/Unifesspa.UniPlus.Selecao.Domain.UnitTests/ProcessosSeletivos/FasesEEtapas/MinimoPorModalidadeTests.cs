@@ -15,16 +15,13 @@ using Unifesspa.UniPlus.Testes.Compartilhado;
 
 using Xunit;
 
+using static Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.FasesEEtapas.ApoioDoMinimoDeBancas;
 using static Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.FasesEEtapas.CenarioDeProcesso;
 
 public sealed class MinimoPorModalidadeTests
 {
-    private static BancaDaEtapa Banca(string chave, bool exige = true) => BancaDaEtapa.Criar(
-        ChaveLocal.Criar(chave).Value,
-        TiposDeBancaCopiadosDeTeste.Com(TipoDeBanca.Heteroidentificacao, PapelDaBanca.AvaliaOMerito, exigeDuasOuMaisBancas: exige), BancasDeTeste.Regra());
-
-    private static ConferenciaDaBancaDeclarada Filtro(BancaDaEtapa banca, string[]? codigos) => new(
-        banca.Chave, codigos is null ? null : [.. codigos.Select(static codigo => ModalidadeDaConvocacaoCopiada.Criar(codigo, Guid.CreateVersion7()))], []);
+    private static BancaDaEtapa Banca(string chave, bool exige = true) =>
+        BancasDeTeste.DaEtapa(TipoDeBanca.Heteroidentificacao, ChaveLocal.Criar(chave).Value, exige);
 
     private static IReadOnlyList<FieldError> Faltas(string[]? primeira, string[]? segunda, bool segundaExige = true)
     {
@@ -32,7 +29,7 @@ public sealed class MinimoPorModalidadeTests
         BancaDaEtapa b = Banca("segunda", segundaExige);
         return ConferenciaDasBancas.ConferirMinimoDeBancasPorTipo(
             Fases(new ModeloDeFase("AVALIACAO", 1)), Etapas(EtapaNaFase("AVALIACAO") with { Bancas = [a, b] }),
-            new([]), new([Filtro(a, primeira), Filtro(b, segunda)]));
+            new([]), new([Filtro(a.Chave, primeira), Filtro(b.Chave, segunda)]));
     }
 
     [Fact]
@@ -52,13 +49,8 @@ public sealed class MinimoPorModalidadeTests
 
     [Fact]
     public void DuasListasVazias_NaoFormamCompetencia() => Faltas([], []).Should().BeEmpty();
-    private static BancaRequerida BancaDaFase(string chave, bool exige = true) => BancaRequerida.Criar(
-        ChaveLocal.Criar(chave).Value,
-        TiposDeBancaCopiadosDeTeste.Com(TipoDeBanca.Heteroidentificacao, PapelDaBanca.AvaliaOMerito, exigeDuasOuMaisBancas: exige),
-        [], BancasDeTeste.Regra());
-
-    private static ConferenciaDaBancaDeclarada Filtro(BancaRequerida banca, string[]? codigos) => new(
-        banca.Chave, codigos is null ? null : [.. codigos.Select(static codigo => ModalidadeDaConvocacaoCopiada.Criar(codigo, Guid.CreateVersion7()))], []);
+    private static BancaRequerida BancaDaFase(string chave, bool exige = true) =>
+        BancasDeTeste.DaFase(TipoDeBanca.Heteroidentificacao, ChaveLocal.Criar(chave).Value, exige, []);
 
     private static IReadOnlyList<FieldError> FaltasDaFase(string[]? primeira, string[]? segunda, bool segundaExige = true)
     {
@@ -66,7 +58,7 @@ public sealed class MinimoPorModalidadeTests
         BancaRequerida b = BancaDaFase("segunda", segundaExige);
         return ConferenciaDasBancas.ConferirMinimoDeBancasPorTipo(
             Fases(new ModeloDeFase("AVALIACAO", 1) with { Bancas = [a, b] }), Etapas(),
-            new([Filtro(a, primeira), Filtro(b, segunda)]), new([]));
+            new([Filtro(a.Chave, primeira), Filtro(b.Chave, segunda)]), new([]));
     }
 
     [Fact]

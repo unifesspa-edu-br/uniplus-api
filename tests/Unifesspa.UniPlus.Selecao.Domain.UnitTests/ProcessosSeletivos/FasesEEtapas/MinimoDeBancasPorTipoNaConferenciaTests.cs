@@ -17,6 +17,7 @@ using Unifesspa.UniPlus.Testes.Compartilhado;
 
 using Xunit;
 
+using static Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.FasesEEtapas.ApoioDoMinimoDeBancas;
 using static Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.FasesEEtapas.CenarioDeProcesso;
 using static Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.FasesEEtapas.DeclaracoesAdotadasDeTeste;
 
@@ -26,23 +27,18 @@ using static Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.Fases
 /// </summary>
 public sealed class MinimoDeBancasPorTipoNaConferenciaTests
 {
-    private const string Item = "cronograma_tipo_de_banca_com_o_minimo_de_bancas";
     private const string Codigo = "Banca.TipoExigeMaisDeUmaBanca";
     private const string Renda = "RENDA";
     private const string EtnicoRacial = "ETNICO_RACIAL";
 
-    private static readonly CorretoresDasEtapas NenhumLido = new(new Dictionary<ReferenciaRegra, CorretoresDaRegra>());
-
     private static BancaRequerida DaFase(bool exige, TipoDeBanca tipo, params string[] categorias) =>
-        BancaRequerida.Criar(ChaveLocal.Criar("banca").Value,
-            TiposDeBancaCopiadosDeTeste.Com(tipo, PapelDaBanca.AvaliaOMerito, exigeDuasOuMaisBancas: exige),
-            [.. categorias.Select(static categoria => CategoriaJulgada.Criar(Guid.CreateVersion7(), categoria, categoria))],
-            BancasDeTeste.Regra());
+        BancasDeTeste.DaFase(tipo, ChaveLocal.Criar("banca").Value, exige,
+            [.. categorias.Select(static categoria => CategoriaJulgada.Criar(Guid.CreateVersion7(), categoria, categoria))]);
 
     private static BancaRequerida Heteroidentificacao(params string[] categorias) => DaFase(true, TipoDeBanca.Heteroidentificacao, categorias);
 
     private static BancaDaEtapa DaEtapa(bool exige, TipoDeBanca tipo) =>
-        BancaDaEtapa.Criar(ChaveLocal.Criar("banca").Value, TiposDeBancaCopiadosDeTeste.Com(tipo, PapelDaBanca.AvaliaOMerito, exigeDuasOuMaisBancas: exige), BancasDeTeste.Regra());
+        BancasDeTeste.DaEtapa(tipo, ChaveLocal.Criar("banca").Value, exige);
 
     private static ModeloDeFase Fase(params BancaRequerida[] bancas) => new ModeloDeFase("AVALIACAO", 1) with { Bancas = bancas };
 
@@ -53,9 +49,6 @@ public sealed class MinimoDeBancasPorTipoNaConferenciaTests
 
     private static IReadOnlyList<FieldError> Faltas(ModeloDeEtapa etapa) =>
         ConferenciaDasBancas.ConferirMinimoDeBancasPorTipo(Fases(new ModeloDeFase("AVALIACAO", 1)), Etapas(etapa));
-
-    private static bool ItemAprovado(CronogramaDoProcesso cronograma, EtapasDoProcesso etapas) =>
-        ConferenciaDasBancas.Itens(OrigemCandidatos.InscricaoPropria, cronograma, etapas, NenhumLido).Single(static item => item.Codigo == Item).Ok;
 
     [Fact(DisplayName = "A fase com uma só banca do tipo que exige duas ou mais é recusada, citando a banca pelo rótulo e pela posição")]
     public void Fase_UmaSoBancaDoTipoQueExige_Recusa()
