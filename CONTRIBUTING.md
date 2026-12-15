@@ -380,7 +380,7 @@ Todos os comandos acima devem passar antes de abrir o PR. O de formatação é o
 
 ### Código dos handlers do Wolverine
 
-Fora de Development, o host carrega o código de cada handler gerado na montagem da imagem (`docker/Dockerfile.host` e `Dockerfile.portal`, [ADR-0180](docs/adrs/0180-codigo-dos-handlers-gerado-na-montagem-da-imagem.md)); não há o que gerar nem commitar. A pasta `Internal/Generated/` está no `.gitignore`: se você rodou `codegen write` na sua máquina, apague a pasta, porque um arquivo velho deixa de compilar quando o handler muda. Uma falha de geração aparece na montagem da imagem, no job do Trivy do PR.
+Fora de Development, o host carrega o código de cada handler gerado na montagem da imagem (`docker/Dockerfile.host` e `Dockerfile.portal`, [ADR-0180](docs/adrs/0180-codigo-dos-handlers-gerado-na-montagem-da-imagem.md)); não há o que gerar nem commitar. A pasta `Internal/Generated/` está no `.gitignore`: se você rodou `codegen write` na sua máquina, apague a pasta, porque um arquivo velho deixa de compilar quando o handler muda. Uma falha de geração aparece na montagem da imagem, no job do Trivy do PR. A montagem das imagens também confere a política de service location com `conferir-service-location`; se a conferência recusar, torne o tipo público, registre-o por interface ou declare o opt-in no `*CodegenRegistration` do módulo ([ADR-0098](docs/adrs/0098-politica-de-service-location-do-codegen-wolverine.md)).
 
 ### 4. Commit
 

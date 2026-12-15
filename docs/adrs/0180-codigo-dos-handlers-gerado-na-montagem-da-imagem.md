@@ -58,6 +58,26 @@ O código é gerado com todas as integrações ligadas, por exemplo o SIGAA. Num
 
 ## Emenda 1 (2026-12-14) — a guarda de service location gera o código de novo
 
+Substituída pela Emenda 2: a guarda volta ao modo padrão.
+
 Os testes de integração rodam em `TypeLoadMode.Auto`, e nesse modo o Wolverine carrega o código já gerado e compilado na montagem do executável. Como a política de service location (ADR-0098) só é conferida quando o código é gerado, a guarda `ServiceLocationGuardTests` não via um tipo não público sem opt-in: a suíte passava, e a API que gera o código na execução (desenvolvimento) devolvia erro 500 no envio da inscrição (uniplus-api#3763).
 
 Decisão: só a fábrica da guarda de service location (`ServiceLocationGuardApiFactory`) roda em `TypeLoadMode.Dynamic`, para gerar o código de cada chain de comando e consulta e conferir a política. As demais suítes seguem em `Auto`, e o limite de memória que motivou esta ADR continua valendo para elas. A guarda gera o código uma única vez, na coleção dedicada que não roda em paralelo.
+
+## Emenda 2 (2026-12-14) — a montagem confere a política de service location
+
+O `codegen write` apenas gera e grava o texto. A verificação da política
+(`AssertServiceLocationsAreAllowed`) só roda quando o código é gerado em execução.
+Por isso, a montagem passou com um handler que exigia service location sem opt-in
+(uniplus-api#3763). A Emenda 1 resolveu o problema apenas para os testes, gerando
+novamente em `Dynamic`.
+
+A montagem das duas imagens roda `conferir-service-location` depois do `codegen write`.
+O comando gera o código de cada arquivo sem compilar e chama a verificação da própria
+biblioteca, com os opt-ins já declarados nos `*CodegenRegistration`. A guarda de teste
+usa a mesma mecânica e volta a `TypeLoadMode.Auto`, substituindo a decisão da Emenda 1;
+o limite de memória vale novamente para todas as suítes.
+
+A montagem passa a fazer uma geração adicional: `conferir-service-location` leva 5,31 s e 371 MB, contra 5,35 s e 371 MB do `codegen write`,
+na mesma máquina e configuração. A falha aparece no job de montagem do PR
+(Trivy). Chains de eventos também passam a ser conferidas, além das de comando e consulta.
