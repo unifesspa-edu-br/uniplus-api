@@ -22,8 +22,8 @@ public sealed class AplicacaoDoDocumentoDaRetificacao(LeituraDasExigenciasDaReti
         ConfiguracaoDeclarada configuracao = processo.Declaracao();
         PeriodosRetificados periodos = documento.Periodos.SomenteDasPartesDe(configuracao);
         PlanoDaRetificacao plano = PlanoDaRetificacao.DosPeriodos(periodos) with { MotivosQueSaem = motivosQueSaem };
-        IReadOnlyList<MotivoNoDocumento> publicados = DeclaracoesDoDocumentoLidas.De(leitura.Comparacao.Projetar(versaoBase)).MotivosDeDecisao;
-        if (!documento.Alteracoes.IncluemPartes && PartesNovasDaRetificacao.MotivosDe(documento.Declaracoes, publicados).Count == 0)
+        IReadOnlyList<MotivoNoDocumento> publicados = PublicadosDe(versaoBase);
+        if (!documento.Alteracoes.IncluemPartes && MudancaNosMotivos.Separar(publicados, documento.Declaracoes.MotivosDeDecisao).Incluidos.Count == 0)
             return await AplicarSemInclusoesAsync(documento, versaoBase, processo, configuracao, plano, instante, cancellationToken).ConfigureAwait(false);
         Result<InclusoesDaRetificacaoLidas> lidas = await leituraDasInclusoes.LerAsync(documento.Declaracoes, configuracao, instante, cancellationToken, VersaoConfiguracao.NumeroDaSucessora(versaoBase.NumeroVersao), documento.Alteracoes.MudamAsExigencias, publicados).ConfigureAwait(false);
         if (lidas.IsFailure) return Result<DocumentoAplicado>.Failure(lidas.Error!);
@@ -33,7 +33,7 @@ public sealed class AplicacaoDoDocumentoDaRetificacao(LeituraDasExigenciasDaReti
     internal IReadOnlyList<MotivoComLugar> MotivosQueSaem(DocumentoDaRetificacao documento, VersaoConfiguracao versaoBase,
         ProcessoSeletivo processo, ConfiguracaoPublicada basePublicada)
     {
-        IReadOnlyList<MotivoNoDocumento> publicados = DeclaracoesDoDocumentoLidas.De(leitura.Comparacao.Projetar(versaoBase)).MotivosDeDecisao;
+        IReadOnlyList<MotivoNoDocumento> publicados = PublicadosDe(versaoBase);
         return MudancaNosMotivos.Apurar(publicados, documento.Declaracoes.MotivosDeDecisao, processo.Declaracao(), basePublicada).Retirados;
     }
 
@@ -63,7 +63,7 @@ public sealed class AplicacaoDoDocumentoDaRetificacao(LeituraDasExigenciasDaReti
     private Result<DocumentoAplicado> AplicarPlano(ProcessoSeletivo processo, PlanoDaRetificacao plano, OrigemNoDocumento origem, AlteracoesDoDocumento alteracoes, DocumentoDaRetificacao documento, VersaoConfiguracao versaoBase)
     {
         ManifestacaoLida manifestacao = LerManifestacao(documento);
-        IReadOnlyList<MotivoNoDocumento> publicados = DeclaracoesDoDocumentoLidas.De(leitura.Comparacao.Projetar(versaoBase)).MotivosDeDecisao;
+        IReadOnlyList<MotivoNoDocumento> publicados = PublicadosDe(versaoBase);
         Result aplicada = processo.AplicarDocumentoDaRetificacao(plano with { Manifestacao = manifestacao.Valor });
         if (aplicada.IsFailure) return Result<DocumentoAplicado>.ValidationFailure(aplicada.Errors);
         ConfiguracaoDeclarada configuracao = processo.Declaracao();
@@ -73,6 +73,9 @@ public sealed class AplicacaoDoDocumentoDaRetificacao(LeituraDasExigenciasDaReti
         OrigemNoDocumento reunida = OrigemNoDocumento.Reunir([origem, manifestacao.Origem, origemDasBancas, origemDosMotivos]);
         return Result<DocumentoAplicado>.Success(new(reunida, alteracoes, plano.Inclusoes?.Motivos ?? [], plano.MotivosQueSaem));
     }
+
+    private IReadOnlyList<MotivoNoDocumento> PublicadosDe(VersaoConfiguracao versaoBase) =>
+        DeclaracoesDoDocumentoLidas.De(leitura.Comparacao.Projetar(versaoBase)).MotivosDeDecisao;
 
     private static OrigemNoDocumento OrigemDasBancasIncluidas(DocumentoDaRetificacao documento, ConfiguracaoDeclarada configuracao, PlanoDaRetificacao plano) =>
         plano.Inclusoes?.BancasIncluidas is { } bancas

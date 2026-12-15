@@ -1,6 +1,7 @@
 namespace Unifesspa.UniPlus.Selecao.Application.Services.DocumentoDaConfiguracao;
 
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.LeituraDoDocumento;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Retificacao;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 /// <summary>
@@ -108,7 +109,7 @@ internal static class CodigosCitadosNoDocumento
         citados = CitadosPelasBancasDasInclusoes(novas, citados);
         return (mudamAsExigencias ? Unir(citados, NasExigencias(declaracoes)) : citados) with
         {
-            Motivos = MotivosEm(declaracoes with { MotivosDeDecisao = PartesNovasDaRetificacao.MotivosDe(declaracoes, publicados ?? []) }),
+            Motivos = MotivosEm(declaracoes with { MotivosDeDecisao = MudancaNosMotivos.Separar(publicados ?? [], declaracoes.MotivosDeDecisao).Incluidos }),
         };
     }
 

@@ -1,7 +1,6 @@
 namespace Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.LeituraDoDocumento;
 
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
-using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Retificacao;
 
 /// <summary>As fases e etapas cujas chaves ainda não pertencem ao processo.</summary>
 public sealed record PartesNovasDaRetificacao(IReadOnlyList<FaseNoDocumento> Fases, IReadOnlyList<EtapaNoDocumento> Etapas)
@@ -9,21 +8,6 @@ public sealed record PartesNovasDaRetificacao(IReadOnlyList<FaseNoDocumento> Fas
     public IReadOnlyList<FaseNoDocumento> FasesComBancasNovas { get; init; } = [];
 
     public IReadOnlyList<EtapaNoDocumento> EtapasComBancasNovas { get; init; } = [];
-
-    public static IReadOnlyList<MotivoNoDocumento> MotivosDe(DeclaracoesDoDocumento declaracoes, IReadOnlyList<MotivoNoDocumento> publicados)
-    {
-        ArgumentNullException.ThrowIfNull(declaracoes);
-        ArgumentNullException.ThrowIfNull(publicados);
-        List<MotivoNoDocumento> restantes = [.. publicados];
-        List<MotivoNoDocumento> novos = [];
-        foreach (MotivoNoDocumento motivo in declaracoes.MotivosDeDecisao)
-        {
-            int indice = restantes.FindIndex(anterior => MudancaNosMotivos.MesmaIdentidade(anterior, motivo));
-            if (indice < 0) novos.Add(motivo);
-            else restantes.RemoveAt(indice);
-        }
-        return novos;
-    }
 
     public static PartesNovasDaRetificacao De(DeclaracoesDoDocumento declaracoes, ConfiguracaoDeclarada configuracao)
     {
