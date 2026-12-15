@@ -44,6 +44,6 @@ public static class ImportarNotasDoEnemCommandHandler
         {
             await unitOfWork.SalvarAlteracoesAsync(cancellationToken).ConfigureAwait(false);
         }
-        return await importacao.ResponderAsync(resultado.Value.Lote, resultado.Value.Criado, cancellationToken).ConfigureAwait(false);
+        return importacao.Responder(resultado.Value.Lote, resultado.Value.Criado);
     }
 }

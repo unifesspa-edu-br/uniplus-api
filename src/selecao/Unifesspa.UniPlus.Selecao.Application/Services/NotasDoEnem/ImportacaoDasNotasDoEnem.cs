@@ -21,7 +21,7 @@ using Unifesspa.UniPlus.Application.Abstractions.Interfaces;
 /// <summary>Confere de novo a versão divulgada sob o bloqueio e registra a importação.</summary>
 public sealed partial class ImportacaoDasNotasDoEnem(ResolvedorDoEscopoDeNotasDoEnem escopos,
     ILoteDeNotasDoEnemRepository lotes, IInscritosDaEdicaoDoEnem inscritos, IUserContext usuario,
-    IResolvedorFusoInstitucional fuso, DetalheDoLoteDeNotasMontador detalhes, ILogger<ImportacaoDasNotasDoEnem> logger)
+    IResolvedorFusoInstitucional fuso, ILogger<ImportacaoDasNotasDoEnem> logger)
 {
     public async Task<Result<(LoteDeNotasDoEnem Lote, bool Criado)>> ConcluirAsync(ImportarNotasDoEnemCommand command,
         ImportacaoDeNotasPreparada preparada, DateTimeOffset agora, CancellationToken cancellationToken)
@@ -85,16 +85,16 @@ public sealed partial class ImportacaoDasNotasDoEnem(ResolvedorDoEscopoDeNotasDo
             escopo.VersaoConfiguracaoId, cruzamento, avaliacoes);
     }
 
-    public async Task<Result<ImportacaoDeNotasDto>> ResponderAsync(LoteDeNotasDoEnem lote, bool criado, CancellationToken cancellationToken)
+    public Result<ImportacaoDeNotasDto> Responder(LoteDeNotasDoEnem lote, bool criado)
     {
         ArgumentNullException.ThrowIfNull(lote);
         RegistrarResultadoNoLog(lote, criado);
-        return Result<ImportacaoDeNotasDto>.Success(new(await detalhes.MontarAsync(lote, true, cancellationToken).ConfigureAwait(false), criado));
+        return Result<ImportacaoDeNotasDto>.Success(new(lote.Id, lote.TotalDeInscritosAtualizados, criado));
     }
 
     private void RegistrarResultadoNoLog(LoteDeNotasDoEnem lote, bool criado) =>
         LogImportacao(lote.Id, lote.ProcessoSeletivoId,
-            criado ? lote.TotalDeInscritosComNota + lote.TotalDeInscritosEmConflito : 0);
+            criado ? lote.TotalDeInscritosAtualizados : 0);
 
     [LoggerMessage(Level = LogLevel.Information, Message = "Importação {LoteId} de notas do ENEM no processo {ProcessoId}: {PessoasAtualizadas} pessoas atualizadas")]
     private partial void LogImportacao(Guid loteId, Guid processoId, int pessoasAtualizadas);

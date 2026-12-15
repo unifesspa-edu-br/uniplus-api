@@ -46,8 +46,7 @@ public static class ListarLotesDeNotasQueryHandler
             .ContarAusentesPorLoteAsync([.. historico.Select(static l => l.Id)], cancellationToken)
             .ConfigureAwait(false);
 
-        // O repositório devolve do mais recente para o mais antigo: o primeiro é o vigente.
         return Result<IReadOnlyList<LoteDeNotasDoEnemDto>>.Success(
-            [.. historico.Select((lote, posicao) => LoteDeNotasDoEnemDto.De(lote, vigente: posicao == 0, detalhe: null, ausentes.GetValueOrDefault(lote.Id)))]);
+            [.. historico.Select(lote => LoteDeNotasDoEnemDto.De(lote, detalhe: null, ausentes.GetValueOrDefault(lote.Id)))]);
     }
 }

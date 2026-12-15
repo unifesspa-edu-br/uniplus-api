@@ -6,10 +6,9 @@ using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 
 /// <summary>Uma importação do retorno do INEP, com os totais e, na consulta de um lote, o que não virou nota.</summary>
-/// <param name="Vigente">Verdadeiro só no lote mais recente da edição: é o único cujas notas valem.</param>
-/// <param name="Ocorrencias">Nula na listagem; na consulta e na importação, tudo o que não virou nota.</param>
+/// <param name="Ocorrencias">Nula na listagem; na consulta, tudo o que não virou nota.</param>
 /// <param name="TotalDeInscritosAusentes">Inscritos com ao menos uma área em que faltaram à prova.</param>
-/// <param name="Ausentes">Nula na listagem; na consulta e na importação, quem faltou e em quais áreas.</param>
+/// <param name="Ausentes">Nula na listagem; na consulta, quem faltou e em quais áreas.</param>
 public sealed record LoteDeNotasDoEnemDto(
     Guid Id,
     string Edicao,
@@ -23,17 +22,15 @@ public sealed record LoteDeNotasDoEnemDto(
     int TotalDeLinhas,
     int TotalDeInscritosComNota,
     int TotalDeLancamentos,
-    int TotalDeInscritosSemLinha,
+    int TotalDeInscritosAtualizados,
     int TotalDeLinhasSemInscrito,
     int TotalDeInscritosEmConflito,
-    bool Vigente,
     IReadOnlyList<OcorrenciaDoLoteDto>? Ocorrencias,
     int TotalDeInscritosAusentes,
     IReadOnlyList<AusenteDoLoteDto>? Ausentes)
 {
     public static LoteDeNotasDoEnemDto De(
         LoteDeNotasDoEnem lote,
-        bool vigente,
         DetalheDoLoteDeNotas? detalhe,
         int totalDeInscritosAusentes)
     {
@@ -42,13 +39,14 @@ public sealed record LoteDeNotasDoEnemDto(
         return new LoteDeNotasDoEnemDto(
             lote.Id, lote.EdicaoCodigo, lote.LeiauteCodigo, lote.LeiauteVersao, lote.LeiauteHash,
             lote.ArquivoHash, lote.ImportadoPor, lote.ImportadoPorNome, lote.ImportadoEm, lote.TotalDeLinhas,
-            lote.TotalDeInscritosComNota, lote.TotalDeLancamentos, lote.TotalDeInscritosSemLinha,
-            lote.TotalDeLinhasSemInscrito, lote.TotalDeInscritosEmConflito, vigente,
+            lote.TotalDeInscritosComNota, lote.TotalDeLancamentos, lote.TotalDeInscritosAtualizados,
+            lote.TotalDeLinhasSemInscrito, lote.TotalDeInscritosEmConflito,
             OcorrenciasDe(lote, detalhe), totalDeInscritosAusentes, AusentesDe(detalhe));
     }
 
     private static IReadOnlyList<OcorrenciaDoLoteDto>? OcorrenciasDe(LoteDeNotasDoEnem lote, DetalheDoLoteDeNotas? detalhe) =>
         detalhe is null ? null : [.. lote.Ocorrencias
+            .Where(static o => o.Tipo != TipoDeOcorrenciaDoLote.InscritoSemLinha)
             .Select(o => OcorrenciaDoLoteDto.De(o, detalhe))
             .OrderBy(static o => o.Tipo.Codigo, StringComparer.Ordinal)
             .ThenBy(static o => o.NumeroDeInscricao, StringComparer.Ordinal)
@@ -125,5 +123,5 @@ public sealed record DetalheDoLoteDeNotas(
     public InscritoDoLote? Inscrito(Guid inscricaoId) => Inscritos.GetValueOrDefault(inscricaoId);
 }
 
-/// <summary>O resultado de importar um arquivo: o lote e se ele foi criado agora ou já era o vigente.</summary>
-public sealed record ImportacaoDeNotasDto(LoteDeNotasDoEnemDto Lote, bool Criado);
+/// <summary>O identificador e o total da importação, com indicação interna de criação.</summary>
+public sealed record ImportacaoDeNotasDto(Guid Id, int TotalDeInscritosAtualizados, [property: System.Text.Json.Serialization.JsonIgnore] bool Criado);

@@ -54,7 +54,7 @@ public sealed class LoteDeNotasDoEnem : IForensicEntity
 
     public int TotalDeLancamentos { get; private init; }
 
-    public int TotalDeInscritosSemLinha { get; private init; }
+    public int TotalDeInscritosAtualizados => TotalDeInscritosComNota + TotalDeInscritosEmConflito;
 
     public int TotalDeLinhasSemInscrito { get; private init; }
 

@@ -73,8 +73,7 @@ public sealed class ImportarNotasDoEnemCommandHandlerTests
         RelogioFixo relogio = new(agora);
         ResolvedorFusoDeTeste fuso = new();
         PreparacaoDaImportacaoDeNotas preparacao = new(escopos, _indices, fuso, relogio);
-        DetalheDoLoteDeNotasMontador detalhes = new(_lotes, new ContextoDaVersaoFixadaResolver(_cenario.Processos, _cenario.Codecs));
-        ImportacaoDasNotasDoEnem importacao = new(escopos, _lotes, _inscritos, _usuario, fuso, detalhes, NullLogger<ImportacaoDasNotasDoEnem>.Instance);
+        ImportacaoDasNotasDoEnem importacao = new(escopos, _lotes, _inscritos, _usuario, fuso, NullLogger<ImportacaoDasNotasDoEnem>.Instance);
         return ImportarNotasDoEnemCommandHandler.Handle(command, preparacao, importacao, _cenario.Processos, _unitOfWork, relogio, CancellationToken.None);
     }
 
@@ -82,7 +81,7 @@ public sealed class ImportarNotasDoEnemCommandHandlerTests
 
     private LoteDeNotasDoEnem LoteComHash(string hash, Guid processo, Guid etapa, Guid? versao = null) =>
         LoteDeNotasDoEnem.Registrar(
-            new(processo, etapa, Edicao), new("INEP_ENEM_RETORNO", "v1", new string('a', 64), hash), new("sub", null, DateTimeOffset.UtcNow), 0,
+            new(processo, etapa, Edicao), new("INEP_ENEM_RETORNO", "v1", new string('a', 64), hash), new("sub", null, CenarioDoEnemDeTeste.DepoisDoEncerramento), 0,
             versao ?? _cenario.VersaoId, new ResultadoDoCruzamento([], [], []), []);
 
     [Fact(DisplayName = "arquivo fora do leiaute é recusado sem calcular índice, sem travar o processo e sem gravar")]
@@ -198,11 +197,7 @@ public sealed class ImportarNotasDoEnemCommandHandlerTests
 
         resultado.IsSuccess.Should().BeTrue(resultado.Error?.Message);
         resultado.Value!.Criado.Should().BeTrue();
-        resultado.Value.Lote.Vigente.Should().BeTrue();
-        resultado.Value.Lote.TotalDeLinhas.Should().Be(3);
-        resultado.Value.Lote.TotalDeInscritosComNota.Should().Be(2);
-        resultado.Value.Lote.TotalDeLinhasSemInscrito.Should().Be(1);
-        resultado.Value.Lote.ImportadoPor.Should().Be("conta-admin");
+        resultado.Value.TotalDeInscritosAtualizados.Should().Be(2);
         await _lotes.Received(1).AdicionarAsync(Arg.Any<LoteDeNotasDoEnem>(), Arg.Any<CancellationToken>());
         await _unitOfWork.Received(1).SalvarAlteracoesAsync(Arg.Any<CancellationToken>());
     }
@@ -218,7 +213,8 @@ public sealed class ImportarNotasDoEnemCommandHandlerTests
         Result<ImportacaoDeNotasDto> resultado = await Importar(arquivo);
 
         resultado.Value!.Criado.Should().BeFalse();
-        resultado.Value.Lote.Id.Should().Be(vigente.Id);
+        resultado.Value.Id.Should().Be(vigente.Id);
+        resultado.Value.TotalDeInscritosAtualizados.Should().Be(vigente.TotalDeInscritosAtualizados);
         await _lotes.DidNotReceiveWithAnyArgs().AdicionarAsync(default!, default);
     }
 
@@ -231,7 +227,7 @@ public sealed class ImportarNotasDoEnemCommandHandlerTests
         Result<ImportacaoDeNotasDto> resultado = await Importar(Arquivo(0, 1));
 
         resultado.Value!.Criado.Should().BeTrue();
-        resultado.Value.Lote.Id.Should().NotBe(vigente.Id);
+        resultado.Value.Id.Should().NotBe(vigente.Id);
         await _lotes.Received(1).AdicionarAsync(Arg.Any<LoteDeNotasDoEnem>(), Arg.Any<CancellationToken>());
     }
 
@@ -246,7 +242,7 @@ public sealed class ImportarNotasDoEnemCommandHandlerTests
         Result<ImportacaoDeNotasDto> resultado = await Importar(arquivo);
 
         resultado.Value!.Criado.Should().BeTrue();
-        resultado.Value.Lote.Id.Should().NotBe(vigente.Id);
+        resultado.Value.Id.Should().NotBe(vigente.Id);
         await _lotes.Received(1).AdicionarAsync(
             Arg.Is<LoteDeNotasDoEnem>(l => l.VersaoConfiguracaoId == _cenario.VersaoId), Arg.Any<CancellationToken>());
     }

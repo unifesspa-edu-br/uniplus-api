@@ -61,6 +61,9 @@ public sealed class ConsultaDoLoteDeNotasEndpointTests
 
     private static void ConferirOcorrencias(JsonElement raiz)
     {
+        raiz.GetProperty("totalDeInscritosAtualizados").GetInt32().Should().Be(4);
+        raiz.TryGetProperty("vigente", out _).Should().BeFalse();
+        raiz.TryGetProperty("totalDeInscritosSemLinha", out _).Should().BeFalse();
         raiz.GetProperty("importadoPorNome").GetString().Should().Be("Test User");
         JsonElement[] ocorrencias = [.. raiz.GetProperty("ocorrencias").EnumerateArray()];
         ocorrencias.Should().NotContain(o => o.GetProperty("tipo").GetProperty("codigo").GetString() == "INSCRITO_SEM_LINHA");
