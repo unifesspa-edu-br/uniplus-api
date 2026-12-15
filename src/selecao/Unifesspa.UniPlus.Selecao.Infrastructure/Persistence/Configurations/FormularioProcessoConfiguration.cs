@@ -62,6 +62,8 @@ public sealed class FormularioProcessoConfiguration : IEntityTypeConfiguration<F
             .HasComment("Consequência própria da falta de envio do formulário pelo candidato, nula quando o edital não a declara.");
         builder.Property(f => f.EtapaProdutoraChave).HasColumnName("etapa_produtora_chave").HasMaxLength(ChaveLocal.ComprimentoMaximo)
             .HasComment("Nome-chave da etapa em que são produzidos os dados do formulário.");
+        builder.Property(f => f.PermiteEnviarComOCadastroEmAnalise).HasColumnName("permite_enviar_com_o_cadastro_em_analise")
+            .HasColumnType("boolean").HasComment("Indica se o envio é permitido com o cadastro em análise; ausente, o envio é permitido.");
         builder.Ignore(f => f.Estrutura);
         builder.Ignore(f => f.Declarado);
 

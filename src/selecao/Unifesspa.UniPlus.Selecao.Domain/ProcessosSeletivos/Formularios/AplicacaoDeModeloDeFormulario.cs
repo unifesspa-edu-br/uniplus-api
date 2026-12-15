@@ -46,6 +46,7 @@ internal static class AplicacaoDeModeloDeFormulario
         novo.DeclararConsequenciaDaFaltaDeEnvio(existente.ConsequenciaDaFaltaDeEnvio);
         novo.DeclararPrazoDeEnvio(existente.PrazoDeEnvio);
         novo.DeclararEtapaProdutora(existente.EtapaProdutoraChave);
+        novo.DeclararEnvioComOCadastroEmAnalise(existente.PermiteEnviarComOCadastroEmAnalise);
         ConferenciaDaCopia conferencia = Conferir(configuracao, copia, novo, existente, enviada, dadosRecusados);
         IReadOnlyList<FieldError> forma = [.. FormaDoCabecalho.ValidarTitulo(copia.Conteudo.Titulo),
             .. RegrasDosFormularios.RecusasDaEstruturaDasPaginas(configuracao, existente.Declarado.FaseId, existente.Declarado.Obrigatorio, paginas)];
