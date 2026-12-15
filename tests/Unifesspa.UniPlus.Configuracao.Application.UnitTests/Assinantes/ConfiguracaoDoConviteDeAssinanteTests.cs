@@ -2,11 +2,11 @@ namespace Unifesspa.UniPlus.Configuracao.Application.UnitTests.Assinantes;
 
 using AwesomeAssertions;
 
+using Microsoft.Extensions.Options;
+
 using Unifesspa.UniPlus.Configuracao.Application.Commands.Assinantes;
 using Unifesspa.UniPlus.Configuracao.Application.Permissoes;
 using Unifesspa.UniPlus.Kernel.Domain.Enums;
-
-using Microsoft.Extensions.Options;
 
 /// <summary>O endereço do convite é conferido na subida, o link leva a referência só no fragmento e a permissão declara a unidade.</summary>
 public sealed class ConfiguracaoDoConviteDeAssinanteTests
