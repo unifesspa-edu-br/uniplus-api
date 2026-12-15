@@ -33,7 +33,7 @@ public sealed class AmbienteDoHostDoMonolito : IAsyncDisposable
         await _rabbit.DisposeAsync().ConfigureAwait(false);
     }
 
-    private void DefinirVariavel(string nome, string valor)
+    public void DefinirVariavel(string nome, string valor)
     {
         _anteriores[nome] = Environment.GetEnvironmentVariable(nome);
         Environment.SetEnvironmentVariable(nome, valor);

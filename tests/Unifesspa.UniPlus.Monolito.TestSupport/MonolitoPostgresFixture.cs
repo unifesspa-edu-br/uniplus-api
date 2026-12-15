@@ -62,6 +62,8 @@ public abstract class MonolitoPostgresFixtureBase<TFactory> : IAsyncLifetime
     /// </summary>
     protected virtual Task IniciarDependenciasAsync() => Task.CompletedTask;
 
+    protected virtual void ConfigurarAmbiente(AmbienteDoHostDoMonolito ambiente) { }
+
     protected virtual Task EncerrarDependenciasAsync() => Task.CompletedTask;
 
     public virtual async Task InitializeAsync()
@@ -71,6 +73,7 @@ public abstract class MonolitoPostgresFixtureBase<TFactory> : IAsyncLifetime
 
         try
         {
+            ConfigurarAmbiente(_ambiente);
             await IniciarFactoryAsync().ConfigureAwait(false);
         }
         catch
