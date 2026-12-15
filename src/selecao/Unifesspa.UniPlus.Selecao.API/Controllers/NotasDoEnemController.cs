@@ -4,6 +4,7 @@ using System.ComponentModel;
 using System.Diagnostics.CodeAnalysis;
 
 using Application.Commands.NotasDoEnem;
+using Application.DTOs.Administrativos;
 using Application.DTOs.NotasDoEnem;
 using Application.Queries.NotasDoEnem;
 
@@ -317,7 +318,7 @@ public sealed class NotasDoEnemController : ControllerBase
     [EndpointName("ListarInscricoesAindaSemLinhaDoEnem")]
     [ExigePermissaoNoProcesso(PermissaoSelecao.NotasEnemImportar, ParametroDaRota = RotaDoProcesso.ParametroAninhado)]
     [VendorMediaType(Resource = "inscricao-ainda-sem-linha-do-enem", Versions = [1])]
-    [ProducesResponseType(typeof(IEnumerable<InscricaoAindaSemLinhaDoEnemDto>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(IEnumerable<InscricaoDoProcessoDto>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]

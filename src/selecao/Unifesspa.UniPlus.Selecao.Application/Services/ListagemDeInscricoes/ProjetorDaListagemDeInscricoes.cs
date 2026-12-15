@@ -24,11 +24,11 @@ public sealed class ProjetorDaListagemDeInscricoes(
     }
 
     public async Task RegistrarCadaInscricaoAsync(ProjecaoDaListagemDeInscricoes projecao, ResourceContext resource,
-        IReadOnlyList<ResumoDaInscricaoDoProcesso> inscricoes, CancellationToken cancellationToken)
+        IReadOnlyList<ResumoDaInscricaoDoProcesso> inscricoes, CancellationToken cancellationToken, PermissionRequirement? permissaoDeBorda = null)
     {
         ArgumentNullException.ThrowIfNull(projecao);
         DecisaoDeAcesso exercida = projecao.DecisaoExercida ?? await verificador
-            .AvaliarAsync(PermissaoSelecao.InscricoesConsultar.Requisito, resource, cancellationToken).ConfigureAwait(false);
+            .AvaliarAsync(permissaoDeBorda ?? PermissaoSelecao.InscricoesConsultar.Requisito, resource, cancellationToken).ConfigureAwait(false);
         if (exercida is DecisaoPermitida permitida)
         {
             await verificador.RegistrarParaCadaAsync(permitida, ResourceTiposSelecao.Inscricao,
