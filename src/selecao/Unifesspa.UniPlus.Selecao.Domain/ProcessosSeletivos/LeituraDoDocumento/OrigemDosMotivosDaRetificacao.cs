@@ -2,7 +2,6 @@ namespace Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.LeituraDoDocumento
 
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Regras.Enums;
-using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.MotivosDeDecisao;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.FasesEEtapas;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Retificacao;
@@ -41,18 +40,10 @@ public static class OrigemDosMotivosDaRetificacao
     private static Entrada Resolver(MotivoNoDocumento motivo, ConfiguracaoDeclarada configuracao)
     {
         Result<TipoMotivoDeDecisao> tipo = TipoDoMotivoInformado.Converter(motivo.TipoDeDecisaoCodigo);
-        LugarDaDecisao? lugar = Lugar(motivo, configuracao);
+        LugarDaDecisao? lugar = motivo.LugarEm(configuracao.Cronograma, configuracao.Avaliacao);
         return tipo.IsSuccess && motivo.Codigo is not null && lugar is not null
             ? new(motivo.PosicaoNoDocumento, tipo.Value, motivo.Codigo, lugar)
             : throw new InvalidOperationException("Não foi possível resolver o motivo de decisão na configuração declarada.");
-    }
-
-    private static LugarDaDecisao? Lugar(MotivoNoDocumento motivo, ConfiguracaoDeclarada configuracao)
-    {
-        FaseCronograma? fase = configuracao.Cronograma.CronogramaFases.FirstOrDefault(f => f.Chave.Valor == motivo.FaseChave);
-        if (fase is not null) return LugarDaDecisao.DaFase(fase.TipoFaseOrigemId);
-        EtapaProcesso? etapa = configuracao.Avaliacao.Etapas.FirstOrDefault(e => e.Chave.Valor == motivo.EtapaChave);
-        return etapa is null ? null : LugarDaDecisao.DaEtapa(etapa.Id);
     }
 
     private sealed record Entrada(int Posicao, TipoMotivoDeDecisao Tipo, string Codigo, LugarDaDecisao Lugar);

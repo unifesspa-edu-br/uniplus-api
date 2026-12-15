@@ -64,7 +64,7 @@ public static class InclusoesDaRetificacao
         IReadOnlyList<EtapaNoDocumento> novasEtapas = novas.Etapas;
         EtapasLidas etapasLidas = LeituraDasEtapas.Ler(novasEtapas, lidas, cadastros, etapas.Select(e => e.Ordem).DefaultIfEmpty(0).Max() + 1,
             Posicoes(origemAnterior, ListasDasEtapas.ListaDasEtapas, etapas.Count));
-        MotivosLidos motivos = LerMotivos(declaracoes with { MotivosDeDecisao = PartesNovasDaRetificacao.MotivosDe(declaracoes, publicados) }, cadastros, lidas, etapasLidas with { Etapas = [.. etapas, .. etapasLidas.Etapas] }, numeroDaVersaoQueNasce);
+        MotivosLidos motivos = LerMotivos(declaracoes with { MotivosDeDecisao = MudancaNosMotivos.Separar(publicados, declaracoes.MotivosDeDecisao).Incluidos }, cadastros, lidas, etapasLidas with { Etapas = [.. etapas, .. etapasLidas.Etapas] }, numeroDaVersaoQueNasce);
         return InclusoesLidas.Reunir(fases.Count, lidas, etapasLidas, motivos);
     }
 

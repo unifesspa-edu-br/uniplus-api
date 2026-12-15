@@ -23,6 +23,14 @@ internal sealed record MudancaNosMotivos(IReadOnlyList<MotivoComLugar> Incluidos
     internal static MudancaNosMotivos Apurar(IReadOnlyList<MotivoNoDocumento> publicados,
         IReadOnlyList<MotivoNoDocumento> enviados, ConfiguracaoDeclarada configuracao, ConfiguracaoPublicada basePublicada)
     {
+        (IReadOnlyList<MotivoNoDocumento> incluidos, IReadOnlyList<MotivoNoDocumento> retirados) = Separar(publicados, enviados);
+        return new(Resolver(incluidos, configuracao.Cronograma, configuracao.Avaliacao), ResolverPublicados(retirados, basePublicada),
+            [.. incluidos.Where(m => m.LugarEm(configuracao.Cronograma, configuracao.Avaliacao) is null)]);
+    }
+
+    internal static (IReadOnlyList<MotivoNoDocumento> Incluidos, IReadOnlyList<MotivoNoDocumento> Retirados) Separar(
+        IReadOnlyList<MotivoNoDocumento> publicados, IReadOnlyList<MotivoNoDocumento> enviados)
+    {
         List<MotivoNoDocumento> restantes = [.. publicados];
         List<MotivoNoDocumento> incluidos = [];
         foreach (MotivoNoDocumento enviado in enviados)
@@ -31,8 +39,7 @@ internal sealed record MudancaNosMotivos(IReadOnlyList<MotivoComLugar> Incluidos
             if (indice < 0) incluidos.Add(enviado);
             else restantes.RemoveAt(indice);
         }
-        return new(Resolver(incluidos, configuracao.Cronograma, configuracao.Avaliacao), ResolverPublicados(restantes, basePublicada),
-            [.. incluidos.Where(m => Lugar(m, configuracao.Cronograma, configuracao.Avaliacao) is null)]);
+        return (incluidos, restantes);
     }
 
     internal static bool MesmaIdentidade(MotivoNoDocumento a, MotivoNoDocumento b) =>
@@ -40,18 +47,10 @@ internal sealed record MudancaNosMotivos(IReadOnlyList<MotivoComLugar> Incluidos
         && a.TipoDeDecisaoCodigo == b.TipoDeDecisaoCodigo && a.Codigo == b.Codigo;
 
     private static IReadOnlyList<MotivoComLugar> ResolverPublicados(IEnumerable<MotivoNoDocumento> motivos, ConfiguracaoPublicada publicada) =>
-        [.. motivos.Select(m => new MotivoComLugar(m, Lugar(m, publicada.Cronograma, publicada.Avaliacao)
+        [.. motivos.Select(m => new MotivoComLugar(m, m.LugarEm(publicada.Cronograma, publicada.Avaliacao)
             ?? throw new InvalidOperationException("O lugar do motivo publicado não consta da versão publicada.")))];
 
     private static IReadOnlyList<MotivoComLugar> Resolver(IEnumerable<MotivoNoDocumento> motivos, CronogramaDeclarado cronograma, AvaliacaoDeclarada avaliacao) =>
-        [.. motivos.Select(m => (Motivo: m, Lugar: Lugar(m, cronograma, avaliacao)))
+        [.. motivos.Select(m => (Motivo: m, Lugar: m.LugarEm(cronograma, avaliacao)))
             .Where(static p => p.Lugar is not null).Select(static p => new MotivoComLugar(p.Motivo, p.Lugar!))];
-
-    private static LugarDaDecisao? Lugar(MotivoNoDocumento motivo, CronogramaDeclarado cronograma, AvaliacaoDeclarada avaliacao)
-    {
-        FaseCronograma? fase = cronograma.CronogramaFases.FirstOrDefault(f => f.Chave.Valor == motivo.FaseChave);
-        if (fase is not null) return LugarDaDecisao.DaFase(fase.TipoFaseOrigemId);
-        EtapaProcesso? etapa = avaliacao.Etapas.FirstOrDefault(e => e.Chave.Valor == motivo.EtapaChave);
-        return etapa is null ? null : LugarDaDecisao.DaEtapa(etapa.Id);
-    }
 }
