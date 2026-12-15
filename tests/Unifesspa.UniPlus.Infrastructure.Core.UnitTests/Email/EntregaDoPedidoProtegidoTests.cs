@@ -126,6 +126,51 @@ public sealed class EntregaDoPedidoProtegidoTests : IDisposable
     }
 
     [Fact]
+    public async Task Handle_FalhasAntesDaReservaEDecifraNaUltimaTentativa_MarcaFalho()
+    {
+        Preparar();
+        bool falham = true;
+        MetadadosDoPedidoDeEmail pendente = new(SituacaoDoPedidoDeEmail.Pendente, _email.Finalidade, 0, null, DateTimeOffset.UtcNow);
+        _repositorio.LerMetadadosAsync(_email.MensagemId, default).Returns<Task<MetadadosDoPedidoDeEmail?>>(_ => falham ? throw new InvalidOperationException() : Task.FromResult<MetadadosDoPedidoDeEmail?>(pendente));
+        await FalharAsTentativasAnterioresAsync();
+        falham = false;
+        _cifra.DecryptAsync(Arg.Any<string>(), Arg.Any<byte[]>(), Arg.Any<CancellationToken>()).Returns<Task<byte[]>>(_ => throw new InvalidOperationException());
+        Func<Task> ultima = () => Entrega().Handle(Mensagem, new Envelope { Attempts = EntregaDeEmail.TentativasMaximasDaEntrega }, default);
+        await ultima.Should().ThrowAsync<FalhaNoEnvioDeEmailException>();
+        await _repositorio.Received(1).MarcarFalhoAsync(_email.MensagemId, 1, CancellationToken.None);
+        await _repositorio.DidNotReceiveWithAnyArgs().LiberarReservaAsync(default, default, default);
+    }
+
+    private async Task FalharAsTentativasAnterioresAsync()
+    {
+        for (int tentativa = 1; tentativa < EntregaDeEmail.TentativasMaximasDaEntrega; tentativa++)
+        {
+            Func<Task> acao = () => Entrega().Handle(Mensagem, new Envelope { Attempts = tentativa }, default);
+            await acao.Should().ThrowAsync<InvalidOperationException>();
+        }
+    }
+
+    [Fact]
+    public async Task Handle_FalhaAntesDaReservaNaUltimaTentativa_MarcaPendenteFalho()
+    {
+        _repositorio.LerMetadadosAsync(_email.MensagemId, default).Returns<Task<MetadadosDoPedidoDeEmail?>>(_ => throw new InvalidOperationException());
+        Func<Task> acao = () => Entrega().Handle(Mensagem, new Envelope { Attempts = EntregaDeEmail.TentativasMaximasDaEntrega }, default);
+        await acao.Should().ThrowAsync<InvalidOperationException>();
+        await _repositorio.Received(1).MarcarFalhoPendenteAsync(_email.MensagemId, CancellationToken.None);
+    }
+
+    [Fact]
+    public async Task Handle_FalhaTransitoriaDoTransporteNaUltimaTentativa_MarcaFalhoPelaPosse()
+    {
+        Preparar();
+        _transporte.EnviarAsync(Arg.Any<EnviarEmail>(), Arg.Any<Func<Task>>(), Arg.Any<Func<Task>>(), Arg.Any<CancellationToken>())
+            .Returns<Task>(_ => throw new InvalidOperationException());
+        Func<Task> acao = () => Entrega().Handle(Mensagem, new Envelope { Attempts = EntregaDeEmail.TentativasMaximasDaEntrega }, default);
+        await acao.Should().ThrowAsync<FalhaNoEnvioDeEmailException>();
+        await _repositorio.Received(1).MarcarFalhoAsync(_email.MensagemId, 1, default);
+    }
+
+    [Fact]
     public async Task Handle_ConteudoComOutroVinculo_MarcaFalho()
     {
         Preparar();

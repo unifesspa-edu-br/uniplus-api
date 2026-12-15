@@ -22,6 +22,7 @@ public interface IRepositorioDosPedidosDeEmail
     Task<bool> MarcarIncertoAsync(Guid id, int tentativa, CancellationToken ct);
     Task MarcarIncertoSeReservaVencidaAsync(Guid id, CancellationToken ct);
     Task<bool> MarcarFalhoAsync(Guid id, int tentativa, CancellationToken ct);
+    Task<bool> MarcarFalhoPendenteAsync(Guid id, CancellationToken ct);
 }
 
 public sealed class RepositorioDosPedidosDeEmail(string conexao, IOptions<EmailSmtpOptions> opcoes, TimeProvider relogio) : IRepositorioDosPedidosDeEmail
@@ -94,6 +95,15 @@ public sealed class RepositorioDosPedidosDeEmail(string conexao, IOptions<EmailS
         await cmd.ExecuteNonQueryAsync(ct).ConfigureAwait(false);
     }
     public Task<bool> MarcarFalhoAsync(Guid id, int tentativa, CancellationToken ct) => AtualizarAsync(id, tentativa, "situacao = 2, falhou_em = @agora, reservado_ate = NULL", ct);
+
+    public async Task<bool> MarcarFalhoPendenteAsync(Guid id, CancellationToken ct)
+    {
+        const string sql = "UPDATE plataforma.pedidos_de_email SET situacao = 2, falhou_em = @agora, atualizado_em = @agora, reservado_ate = NULL WHERE id = @id AND situacao = 0 AND reservado_ate IS NULL AND envio_iniciado_em IS NULL";
+        using NpgsqlConnection db = await AbrirAsync(ct).ConfigureAwait(false);
+        using NpgsqlCommand cmd = Criar(db, sql, id);
+        cmd.Parameters.AddWithValue("agora", relogio.GetUtcNow());
+        return await cmd.ExecuteNonQueryAsync(ct).ConfigureAwait(false) == 1;
+    }
 
     public Task<int> MarcarReservasVencidasComoIncertoAsync(DateTimeOffset agora, CancellationToken ct) =>
         LimparAsync("UPDATE plataforma.pedidos_de_email SET situacao = CASE WHEN envio_iniciado_em IS NULL THEN 0 ELSE 3 END, incerto_em = CASE WHEN envio_iniciado_em IS NULL THEN NULL ELSE @agora END, atualizado_em = @agora, reservado_ate = NULL WHERE situacao = 0 AND reservado_ate <= @agora", agora, agora, ct);
