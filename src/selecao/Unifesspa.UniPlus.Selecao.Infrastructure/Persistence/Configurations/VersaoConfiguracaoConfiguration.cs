@@ -81,6 +81,7 @@ internal sealed class VersaoConfiguracaoConfiguration : IEntityTypeConfiguration
             });
 
         builder.HasKey(v => v.Id);
+        builder.HasAlternateKey(v => new { v.Id, v.ProcessoSeletivoId }).HasName("uq_versoes_configuracao_id_processo");
         builder.Property(v => v.Id).HasComment("Identificador da versão da configuração.");
 
         builder.Property(v => v.ProcessoSeletivoId).HasComment("Identificador do processo seletivo ao qual pertence a versão.").IsRequired();

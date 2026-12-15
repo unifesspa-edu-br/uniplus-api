@@ -1,6 +1,7 @@
 namespace Unifesspa.UniPlus.Selecao.Domain.UnitTests.Entities;
 
 using AwesomeAssertions;
+
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.Formularios;
@@ -36,6 +37,14 @@ public sealed class AtoDoProcessoComContextoTests
         ContextoDaPublicacao contexto = Contexto();
         ContextoDaPublicacao igual = new(contexto.ChamadaId, contexto.VersaoDaConfiguracaoId, contexto.BancaId);
         contexto.Should().Be(igual);
+    }
+
+    [Fact]
+    public void Original_ItemSemPapelComContexto_Recusa()
+    {
+        IdentidadeDoItemDoEdital item = IdentidadeDoItemDoEdital.DaFase(FaseDeTeste.Criar(1, "FASE"), ProdutoDaFase.Criar("AVISO", null));
+        Action criar = () => PublicacaoDoItemDoEdital.Original(item, 1, contexto: Contexto());
+        criar.Should().Throw<ArgumentException>();
     }
 
     [Fact]
@@ -132,7 +141,7 @@ public sealed class AtoDoProcessoComContextoTests
         NovoAtoDoProcesso novo = Novo(PublicacaoDoItemDoEdital.Original(Item(), 1, contexto: Contexto())) with { PreliminaresDoDefinitivo = preliminares };
         AtoDoProcesso ato = AtoDoProcesso.Registrar(novo, Agora).Value!;
         preliminares[0] = Guid.NewGuid();
-        ato.PreliminaresDoDefinitivo.Should().Equal(esperados);
+        ato.PreliminaresDoDefinitivo.Select(p => p.AtoPreliminarId).Should().Equal(esperados);
     }
 
     [Fact]

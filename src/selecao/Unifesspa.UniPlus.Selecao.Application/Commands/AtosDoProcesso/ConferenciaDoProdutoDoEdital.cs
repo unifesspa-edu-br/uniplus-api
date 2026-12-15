@@ -254,24 +254,25 @@ public sealed class ConferenciaDoProdutoDoEdital(
         ArgumentNullException.ThrowIfNull(produto);
         ArgumentNullException.ThrowIfNull(configuracaoPublicada);
         ArgumentNullException.ThrowIfNull(ciclos);
-        if (!ciclos.Cadeias.AtosDe([produto.Item]).Any(a => a.Id == atoCorrigidoId))
+        AtoDoProcesso? original = ciclos.Cadeias.OriginalDoAto(produto.Item, atoCorrigidoId);
+        if (original is null)
         {
             return [RecusaDoAtoCorrigido(AtoDoProcessoErrorCodes.AtoCorrigidoNaoEhDoProduto,
                 "O ato não é uma publicação deste item do edital, e a correção de um item corrige a publicação dele.")];
         }
 
-        return PreliminarFechado(produto, configuracaoPublicada, ciclos)
+        return produto.Papel == PapelDaPublicacaoPrevista.Preliminar
+            && ciclos.Cadeias.PreliminarFechado(original, () => PreliminarFechadoSemContexto(produto, configuracaoPublicada, ciclos))
             ? [RecusaDoAtoCorrigido(AtoDoProcessoErrorCodes.PreliminarFechadoPeloDefinitivo,
                 "O resultado preliminar não pode mais ser corrigido: o definitivo da mesma matéria já foi publicado e fechou o ciclo de recurso. Corrija o resultado definitivo, por errata ou retificação do ato.")]
             : [];
     }
 
-    private static bool PreliminarFechado(
+    private static bool PreliminarFechadoSemContexto(
         ProjecaoDosProdutosPrevistos.Declarado produto, ConfiguracaoPublicada grafo, CiclosDosItensDoEdital ciclos)
     {
         Dictionary<Guid, IdentidadeDoItemDoEdital> itens = IdentidadeDoItemDoEdital.Dos(grafo.Cronograma.CronogramaFases, grafo.Avaliacao.Etapas);
-        return produto.Papel == PapelDaPublicacaoPrevista.Preliminar
-            && PreliminaresDaMateria.DefinitivosQueFecham(grafo, produto.Id).Any(d => ciclos.CicloVigenteDe(OcorrenciaDaPublicacao.DoItem(itens[d].Chave)).EstaPublicado);
+        return PreliminaresDaMateria.DefinitivosQueFecham(grafo, produto.Id).Any(d => ciclos.CicloVigenteDe(OcorrenciaDaPublicacao.DoItem(itens[d].Chave)).EstaPublicado);
     }
 
     private static FieldError RecusaDoAtoCorrigido(string codigo, string mensagem) =>

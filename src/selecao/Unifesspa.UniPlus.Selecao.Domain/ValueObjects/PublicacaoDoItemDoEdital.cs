@@ -1,5 +1,7 @@
 namespace Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
+using Enums;
+
 /// <summary>
 /// Como um ato se liga a um item que o edital declara publicar: a publicação original do item, que abre um
 /// ciclo, ou a correção de uma publicação, que não tem ciclo próprio.
@@ -20,17 +22,16 @@ public sealed record PublicacaoDoItemDoEdital
 {
     public const int PrimeiroCiclo = 1;
 
-    private PublicacaoDoItemDoEdital(IdentidadeDoItemDoEdital item, int? ciclo, Guid? publicacaoSubstituidaId, ContextoDaPublicacao? contexto)
+    private PublicacaoDoItemDoEdital(IdentidadeDoItemDoEdital item, int? ciclo, Guid? publicacaoSubstituidaId)
     {
         Item = item;
         Ciclo = ciclo;
         PublicacaoSubstituidaId = publicacaoSubstituidaId;
-        Contexto = contexto;
     }
 
     public IdentidadeDoItemDoEdital Item { get; }
 
-    public ContextoDaPublicacao? Contexto { get; }
+    public ContextoDaPublicacao? Contexto { get; private init; }
 
     /// <summary>O ciclo que a publicação original abre; nulo na correção.</summary>
     public int? Ciclo { get; }
@@ -44,9 +45,14 @@ public sealed record PublicacaoDoItemDoEdital
         ArgumentNullException.ThrowIfNull(item);
         ArgumentOutOfRangeException.ThrowIfLessThan(ciclo, PrimeiroCiclo);
 
+        if (contexto is not null && item.Papel is not (PapelDaPublicacaoPrevista.Preliminar or PapelDaPublicacaoPrevista.Definitivo))
+        {
+            throw new ArgumentException("A publicação com contexto deve ter papel preliminar ou definitivo.", nameof(item));
+        }
+
         ConferirPublicacaoSubstituida(ciclo, publicacaoSubstituidaId);
 
-        return new(item, ciclo, publicacaoSubstituidaId, contexto);
+        return new(item, ciclo, publicacaoSubstituidaId) { Contexto = contexto };
     }
 
     private static void ConferirPublicacaoSubstituida(int ciclo, Guid? publicacaoSubstituidaId)
@@ -67,6 +73,6 @@ public sealed record PublicacaoDoItemDoEdital
     {
         ArgumentNullException.ThrowIfNull(item);
 
-        return new(item, null, null, null);
+        return new(item, null, null);
     }
 }

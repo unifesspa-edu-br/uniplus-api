@@ -65,6 +65,26 @@ public sealed record IdentidadeDoItemDoEdital
         return new($"{PrefixoDaEtapa}{etapa.Id:D}", produto.AtoCodigo, produto.Papel);
     }
 
+    public static IdentidadeDoItemDoEdital DaChaveGravada(string chave)
+    {
+        ArgumentNullException.ThrowIfNull(chave);
+        string[] partes = chave.Split(SeparadorDaChave);
+        if (partes.Length != 3 || LugarGravadoNaChave(chave) is null || partes[1].Length == 0 || partes[1].Any(char.IsWhiteSpace) || chave.Length > ChaveMaxLength)
+        {
+            throw new ArgumentException("A chave do item do edital é inválida.", nameof(chave));
+        }
+
+        return new(partes[0], partes[1], PapelGravado(partes[2]));
+    }
+
+    private static PapelDaPublicacaoPrevista? PapelGravado(string papel) => papel switch
+    {
+        "-" => null,
+        "PRELIMINAR" => PapelDaPublicacaoPrevista.Preliminar,
+        "DEFINITIVO" => PapelDaPublicacaoPrevista.Definitivo,
+        _ => throw new ArgumentException("O papel do item do edital é inválido.", nameof(papel)),
+    };
+
     /// <summary>
     /// O lugar que uma chave gravada declara: a fase de origem ou a etapa, com exatamente uma das duas identidades
     /// preenchida. Só reconhece a chave na forma que <see cref="Chave"/> escreve: o prefixo do lugar, a identidade na forma

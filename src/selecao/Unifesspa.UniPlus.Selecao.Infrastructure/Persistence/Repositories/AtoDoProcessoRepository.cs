@@ -2,6 +2,7 @@ namespace Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Repositories;
 
 using Domain.Entities;
 using Domain.Interfaces;
+using Domain.ValueObjects;
 
 using Microsoft.EntityFrameworkCore;
 
@@ -21,6 +22,22 @@ public sealed class AtoDoProcessoRepository : IAtoDoProcessoRepository
     {
         ArgumentNullException.ThrowIfNull(ato);
         await _context.AtosDoProcesso.AddAsync(ato, cancellationToken).ConfigureAwait(false);
+        RepetirProcessoEChamadaNasTabelasFilhas(ato);
+    }
+
+    private void RepetirProcessoEChamadaNasTabelasFilhas(AtoDoProcesso ato)
+    {
+        if (ato.PublicacaoComContexto?.Contexto is not { } contexto)
+        {
+            return;
+        }
+
+        _context.Entry(ato).Reference(a => a.PublicacaoComContexto).TargetEntry!.Property("ProcessoSeletivoId").CurrentValue = ato.ProcessoSeletivoId;
+        foreach (PreliminarDoDefinitivo preliminar in _context.Entry(ato).Collection(a => a.PreliminaresDoDefinitivo).CurrentValue!)
+        {
+            _context.Entry(preliminar).Property("ProcessoSeletivoId").CurrentValue = ato.ProcessoSeletivoId;
+            _context.Entry(preliminar).Property("ChamadaId").CurrentValue = contexto.ChamadaId;
+        }
     }
 
     public async Task<AtoDoProcesso?> ObterParaMutacaoAsync(Guid atoId, CancellationToken cancellationToken = default)
@@ -97,7 +114,7 @@ public sealed class AtoDoProcessoRepository : IAtoDoProcessoRepository
 
         return await _context.AtosDoProcesso
             .AsNoTracking()
-            .AnyAsync(a => ids.Contains(a.Id) && a.ItemDoEdital != null, cancellationToken)
+            .AnyAsync(a => ids.Contains(a.Id) && (a.ItemDoEdital != null || a.PublicacaoComContexto != null), cancellationToken)
             .ConfigureAwait(false);
     }
 
