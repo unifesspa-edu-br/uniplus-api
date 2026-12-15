@@ -70,6 +70,7 @@ public static class ConfiguracaoInfrastructureRegistration
         services.AddScoped<ICalendarioDiasUteisRepository, CalendarioDiasUteisRepository>();
         services.AddScoped<ITermoConsentimentoRepository, TermoConsentimentoRepository>();
         services.AddScoped<IModeloFormularioRepository, ModeloFormularioRepository>();
+        services.AddScoped<IListaDeConferenciaRepository, ListaDeConferenciaRepository>();
     }
 
     // Os dados do candidato e os registros só acrescentados da aprovação da proteção do catálogo de tipos de documento
