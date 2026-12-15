@@ -59,11 +59,11 @@ public sealed class ListasDaIdentidadeDaBancaTests
     }
 
     [Fact]
-    public void Modalidades_AusenteVaziaEPreenchidaMantemAbrangencia()
+    public void Modalidades_AusenteVaziaEPreenchidaPreservaDeclaracao()
     {
         IdentidadeDaBanca identidade = IdentidadesDasBancasDeTeste.Da(BancaDaFase());
         identidade.FiltroDeModalidadesDeclarado.Should().BeFalse();
-        identidade.Filtro.Atende("AC").Should().BeTrue();
+        identidade.Filtro.Atende("AC").Should().BeFalse();
         identidade.ConciliarDeclaracao(new(identidade.Chave, [], []));
         identidade.FiltroDeModalidadesDeclarado.Should().BeTrue();
         identidade.Filtro.Atende("AC").Should().BeFalse();
@@ -72,7 +72,7 @@ public sealed class ListasDaIdentidadeDaBancaTests
         identidade.Filtro.Atende("PCD").Should().BeFalse();
         identidade.ConciliarDeclaracao(new(identidade.Chave, null, []));
         identidade.ModalidadesDaConvocacao.Should().BeEmpty();
-        identidade.Filtro.Atende("PCD").Should().BeTrue();
+        identidade.Filtro.Atende("PCD").Should().BeFalse();
     }
 
     [Fact]

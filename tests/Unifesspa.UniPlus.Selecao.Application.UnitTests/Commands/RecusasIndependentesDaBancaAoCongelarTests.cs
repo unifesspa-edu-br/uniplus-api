@@ -24,16 +24,23 @@ public sealed class RecusasIndependentesDaBancaAoCongelarTests
     public async Task OpcaoRemovidaEMinimoDeBancas_AcumulamNaPublicacao()
     {
         ProcessoSeletivo processo = Processo(exigeDuas: true);
-        IdentidadeDaBanca identidade = processo.IdentidadesDasBancas.Single(i => i.Chave.Valor == "analise");
-        identidade.ConciliarDeclaracao(new(identidade.Chave, null, []));
         EtapaProcesso etapa = FalhaDeLeituraERecusasEstruturaisTests.AcrescentarEtapa(processo);
         FalhaDeLeituraERecusasEstruturaisTests.ExigirDuasBancas(etapa);
         ServicosDoCongelamentoDeTeste servicos = ServicosDoCongelamentoDeTeste.Para(processo).ComCatalogoDeDados(Catalogo());
+        DeclararModalidadeNasBancas(processo, servicos);
         (Result resultado, _) = await servicos.PublicarAsync(processo.Id);
         resultado.Errors.Select(static erro => (erro.Field, erro.Error.Code)).Should().Equal(
             ("/formularios/0/itens/36/precondicao/0/0/valor", "PredicadoDnf.ValorForaDoDominio"),
             ("/cronograma/fases/0/bancasRequeridas/0", "Banca.TipoExigeMaisDeUmaBanca"),
             ("/etapas/1/bancas/0", "Banca.TipoExigeMaisDeUmaBanca"));
+    }
+
+    private static void DeclararModalidadeNasBancas(ProcessoSeletivo processo, ServicosDoCongelamentoDeTeste servicos)
+    {
+        foreach (IdentidadeDaBanca identidade in processo.IdentidadesDasBancas)
+            identidade.ConciliarDeclaracao(new(identidade.Chave, [ModalidadeDaConvocacaoCopiada.Criar("LB_PPI", Guid.CreateVersion7())], []));
+        servicos.Modalidades.ListarVivosPorCodigosAsync(Arg.Any<IReadOnlyCollection<string>>(), Arg.Any<CancellationToken>())
+            .Returns([CadastrosVivos.Modalidade("LB_PPI")]);
     }
 
     [Fact]

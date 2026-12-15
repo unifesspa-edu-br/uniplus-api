@@ -14,6 +14,7 @@ using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.ConferenciaDaConfigura
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Cronograma;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Etapas;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.FasesEEtapas;
+using Unifesspa.UniPlus.Selecao.Domain.UnitTests.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.Cronograma;
 using Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.Etapas;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
@@ -22,6 +23,7 @@ using Unifesspa.UniPlus.Testes.Compartilhado;
 using Xunit;
 
 using static Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.FasesEEtapas.CenarioDeProcesso;
+using static Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.FasesEEtapas.ApoioDoMinimoDeBancas;
 using static Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.FasesEEtapas.DeclaracoesAdotadasDeTeste;
 using static Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.FasesEEtapas.RecursosParaQuemJulga;
 
@@ -284,7 +286,8 @@ public sealed class DeliberacaoEMinimoDeQuemJulgaTests
         ModeloDeEtapa daEntrevista = EtapaComRecurso("Entrevista", Fase, DaNota, false, NaEtapa(Entrevista));
         ModeloDeEtapa primeira = DaRegraLida(daHeteroidentificacao with { Ordem = 1 });
         ModeloDeEtapa segunda = DaRegraLida(daEntrevista with { Ordem = 2 }, RegraForaDoCatalogo);
-        ConfiguracaoDeclarada configuracao = Lida([fase.Adotada()], [primeira.Adotada(), segunda.Adotada()], OrigemNoDocumento.Identidade);
+        ConfiguracaoDeclarada configuracao = ConfiguracaoComCompetenciasConhecidas(
+            [fase.Adotada()], [primeira.Adotada(), segunda.Adotada()], ProcessoConformeFactory.Criar().Declaracao());
 
         return ContextoDaConferencia.De(configuracao, CadastrosDeTeste.Com(corretores: TresCorretores));
     }
