@@ -7,7 +7,7 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 /// As chaves locais de fase e de etapa que o processo declara, e o que se sabe delas para resolver as referências da pré-análise:
 /// quais existem, quais a leitura do documento recusou, e se uma referência volta a quem a fez.
 /// </summary>
-internal sealed class DestinosDoProcesso
+internal sealed record DestinosDoProcesso
 {
     internal const string ListaDasFases = "fases";
     internal const string ListaDasEtapas = "etapas";

@@ -1,4 +1,4 @@
-namespace Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Bancas;
+namespace Unifesspa.UniPlus.Selecao.Domain.Entities;
 
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 

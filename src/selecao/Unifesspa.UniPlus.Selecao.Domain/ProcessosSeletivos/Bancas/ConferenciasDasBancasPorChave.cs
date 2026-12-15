@@ -5,7 +5,7 @@ using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 /// <summary>As conferências declaradas, identificadas pela chave local da banca.</summary>
-public sealed class ConferenciasDasBancasPorChave
+public sealed record ConferenciasDasBancasPorChave
 {
     private readonly Dictionary<ChaveLocal, ConferenciaDaBancaDeclarada> _conferencias = [];
 
