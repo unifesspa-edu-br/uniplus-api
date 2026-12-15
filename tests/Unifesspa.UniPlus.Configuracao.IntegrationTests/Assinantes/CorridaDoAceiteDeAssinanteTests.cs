@@ -23,6 +23,7 @@ public sealed class CorridaDoAceiteDeAssinanteTests : IAsyncLifetime
 
     public CorridaDoAceiteDeAssinanteTests(BancoDeAssinantesComCifraReal fixture)
     {
+        ArgumentNullException.ThrowIfNull(fixture);
         _banco = new BancoDeAssinantes(fixture);
     }
 
