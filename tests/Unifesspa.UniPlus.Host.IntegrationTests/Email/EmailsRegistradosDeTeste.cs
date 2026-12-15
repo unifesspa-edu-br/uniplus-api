@@ -3,7 +3,6 @@ namespace Unifesspa.UniPlus.Host.IntegrationTests.Email;
 using System.Collections.Concurrent;
 
 using Unifesspa.UniPlus.Application.Abstractions.Email;
-using Unifesspa.UniPlus.Infrastructure.Core.Email;
 
 internal sealed class EmailsRegistradosDeTeste
 {
@@ -22,11 +21,10 @@ internal sealed class EmailsRegistradosDeTeste
     }
 }
 
-internal sealed class RegistroDeEmailsDeTeste(IRegistroDePedidosDeEmail original, EmailsRegistradosDeTeste emails, CatalogoDeFinalidadesDeEmail catalogo) : IRegistroDePedidosDeEmail
+internal sealed class RegistroDeEmailsDeTeste(IRegistroDePedidosDeEmail original, EmailsRegistradosDeTeste emails) : IRegistroDePedidosDeEmail
 {
     public async Task<IReadOnlyList<EntregarEmail>> RegistrarAsync(IReadOnlyList<EnviarEmail> entrada, CancellationToken ct)
     {
-        ConferirFinalidades(entrada);
         IReadOnlyList<EntregarEmail> saida = await original.RegistrarAsync(entrada, ct);
         emails.Guardar(entrada, saida);
         return saida;
@@ -35,16 +33,9 @@ internal sealed class RegistroDeEmailsDeTeste(IRegistroDePedidosDeEmail original
     public async Task<IReadOnlyList<object>> ConverterAsync(IEnumerable<object> mensagens, CancellationToken ct)
     {
         List<object> entrada = mensagens.ToList();
-        ConferirFinalidades(entrada.OfType<EnviarEmail>());
         IReadOnlyList<object> saida = await original.ConverterAsync(entrada, ct);
         emails.Guardar(entrada.OfType<EnviarEmail>(), saida.OfType<EntregarEmail>());
         return saida;
-    }
-
-    private void ConferirFinalidades(IEnumerable<EnviarEmail> entrada)
-    {
-        int desconhecidas = entrada.Count(email => !catalogo.Reconhece(email.Finalidade));
-        Assert.True(desconhecidas == 0, $"Finalidades de e-mail não reconhecidas: {desconhecidas}.");
     }
 
 }

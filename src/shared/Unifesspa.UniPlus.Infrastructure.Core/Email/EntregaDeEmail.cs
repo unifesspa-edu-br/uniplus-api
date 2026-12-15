@@ -238,7 +238,10 @@ public sealed partial class EntregaDeEmail(
         {
             await Task.Delay(EsperasParaGravarAceite[tentativa]).ConfigureAwait(false);
             try { return await repositorio.RegistrarAceiteAsync(execucao.Mensagem.Referencia, execucao.Mensagem.Finalidade, execucao.Reserva, CancellationToken.None).ConfigureAwait(false); }
-            catch (Exception ex) when (ex is DbException or TimeoutException or IOException) { }
+            catch (Exception ex) when (ex is DbException or TimeoutException or IOException)
+            {
+                LogGravacaoDoAceiteFalhou(logger, execucao.Mensagem.Referencia, tentativa + 1, ex.GetType().Name);
+            }
         }
         await Task.Delay(EsperasParaGravarAceite[^1]).ConfigureAwait(false);
         return await repositorio.RegistrarAceiteAsync(execucao.Mensagem.Referencia, execucao.Mensagem.Finalidade, execucao.Reserva, CancellationToken.None).ConfigureAwait(false);
@@ -303,6 +306,9 @@ public sealed partial class EntregaDeEmail(
 
     [LoggerMessage(Level = LogLevel.Information, Message = "E-mail aceito pelo servidor de e-mail da universidade: finalidade {Finalidade}, mensagem {MensagemId}, tentativa {Tentativa}")]
     private static partial void LogAceite(ILogger logger, string finalidade, Guid mensagemId, int tentativa);
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Gravação do aceite do e-mail falhou e será repetida sem reenviar: mensagem {MensagemId}, tentativa {Tentativa}, tipo do erro {TipoDoErro}")]
+    private static partial void LogGravacaoDoAceiteFalhou(ILogger logger, Guid mensagemId, int tentativa, string tipoDoErro);
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "Falha ao enviar e-mail: finalidade {Finalidade}, mensagem {MensagemId}, tentativa {Tentativa}, categoria {Categoria}")]
     private static partial void LogFalha(ILogger logger, string finalidade, Guid mensagemId, int tentativa, string categoria);

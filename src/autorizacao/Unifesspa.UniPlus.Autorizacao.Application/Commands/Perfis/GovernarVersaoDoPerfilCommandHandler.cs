@@ -21,12 +21,12 @@ public static class GovernarVersaoDoPerfilCommandHandler
         ArgumentNullException.ThrowIfNull(registro);
         ArgumentNullException.ThrowIfNull(aprovacoes);
 
-        return await CascataAsync(await aprovacoes
+        return await (await aprovacoes
             .DecidirAsync(
                 new DecisaoSolicitada(command.PerfilId, command.VersaoId, command.Etapa, ResultadoDaDecisao.Aprovado, null),
                 verificador,
                 cancellationToken)
-            .ConfigureAwait(false), registro, cancellationToken).ConfigureAwait(false);
+            .ConfigureAwait(false)).CascataAsync(registro, cancellationToken).ConfigureAwait(false);
     }
 
     public static async Task<(Result<PerfilDto> Resposta, IEnumerable<object> Mensagens)> Handle(
@@ -40,12 +40,12 @@ public static class GovernarVersaoDoPerfilCommandHandler
         ArgumentNullException.ThrowIfNull(registro);
         ArgumentNullException.ThrowIfNull(aprovacoes);
 
-        return await CascataAsync(await aprovacoes
+        return await (await aprovacoes
             .DecidirAsync(
                 new DecisaoSolicitada(command.PerfilId, command.VersaoId, command.Etapa, ResultadoDaDecisao.Recusado, command.Motivo),
                 verificador,
                 cancellationToken)
-            .ConfigureAwait(false), registro, cancellationToken).ConfigureAwait(false);
+            .ConfigureAwait(false)).CascataAsync(registro, cancellationToken).ConfigureAwait(false);
     }
 
     public static async Task<(Result<PerfilDto> Resposta, IEnumerable<object> Mensagens)> Handle(
@@ -59,9 +59,9 @@ public static class GovernarVersaoDoPerfilCommandHandler
         ArgumentNullException.ThrowIfNull(registro);
         ArgumentNullException.ThrowIfNull(cancelamento);
 
-        return await CascataAsync(await cancelamento
+        return await (await cancelamento
             .CancelarAsync(command.PerfilId, command.VersaoId, command.Motivo, verificador, cancellationToken)
-            .ConfigureAwait(false), registro, cancellationToken).ConfigureAwait(false);
+            .ConfigureAwait(false)).CascataAsync(registro, cancellationToken).ConfigureAwait(false);
     }
 
     public static async Task<(Result<PerfilDto> Resposta, IEnumerable<object> Mensagens)> Handle(
@@ -78,10 +78,6 @@ public static class GovernarVersaoDoPerfilCommandHandler
 
         await previa.GarantirAsync(command.PerfilId, cancellationToken).ConfigureAwait(false);
 
-        return await CascataAsync(await remocao.RemoverAsync(command.PerfilId, command.Dados, cancellationToken).ConfigureAwait(false), registro, cancellationToken).ConfigureAwait(false);
+        return await (await remocao.RemoverAsync(command.PerfilId, command.Dados, cancellationToken).ConfigureAwait(false)).CascataAsync(registro, cancellationToken).ConfigureAwait(false);
     }
-
-    private static async Task<(Result<PerfilDto> Resposta, IEnumerable<object> Mensagens)> CascataAsync(
-        GravacaoDaOperacao<PerfilDto> gravacao, IRegistroDePedidosDeEmail registro, CancellationToken cancellationToken) =>
-        (gravacao.Resultado, await registro.ConverterAsync(gravacao.Avisos, cancellationToken).ConfigureAwait(false));
 }

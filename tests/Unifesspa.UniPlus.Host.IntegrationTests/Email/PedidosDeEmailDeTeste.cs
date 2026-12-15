@@ -1,5 +1,8 @@
 namespace Unifesspa.UniPlus.Host.IntegrationTests.Email;
 
+using System.Net.Http.Json;
+using System.Text.Json;
+
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;
 using Microsoft.Extensions.DependencyInjection;
@@ -11,6 +14,17 @@ using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
 
 internal static class PedidosDeEmailDeTeste
 {
+    public static Task<int> ContarAceitosSemConteudoAsync(UniPlusDbContext db, Guid id) => db.Database
+        .SqlQuery<int>($"SELECT count(*)::int AS \"Value\" FROM plataforma.pedidos_de_email WHERE id = {id} AND situacao = 1 AND conteudo_cifrado IS NULL").SingleAsync();
+
+    public static async Task<int> ContarMensagensAsync(Uri apiDoMailpit, string assunto)
+    {
+        using HttpClient mailpit = new() { BaseAddress = apiDoMailpit };
+        JsonElement lista = await mailpit.GetFromJsonAsync<JsonElement>("/api/v1/messages");
+        return lista.GetProperty("messages").EnumerateArray()
+            .Count(m => string.Equals(m.GetProperty("Subject").GetString(), assunto, StringComparison.Ordinal));
+    }
+
     public static async Task<EntregarEmail> RegistrarAsync(IServiceProvider servicos, EnviarEmail email)
     {
         await using AsyncServiceScope escopo = servicos.CreateAsyncScope();

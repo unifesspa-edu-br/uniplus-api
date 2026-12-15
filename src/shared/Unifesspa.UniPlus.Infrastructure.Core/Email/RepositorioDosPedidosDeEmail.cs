@@ -37,7 +37,9 @@ public sealed class RepositorioDosPedidosDeEmail(string conexao, IOptions<EmailS
     private const string ReservaValida = "NOT (" + ReservaVencida + ")";
     private const string PedidoValido = "NOT (" + PedidoExpirado + ")";
     private const string SetFalha = "situacao = 2, falhou_em = @agora, reservado_ate = NULL";
-    private const string SetReservaVencida = "situacao = CASE WHEN envio_iniciado_em IS NULL THEN 0 ELSE 3 END, incerto_em = CASE WHEN envio_iniciado_em IS NULL THEN NULL ELSE @agora END, atualizado_em = @agora, reservado_ate = NULL";
+    private const string AceiteIncerto = "3, @agora";
+    private const string SetIncerto = "(situacao, incerto_em) = (" + AceiteIncerto + "), reservado_ate = NULL";
+    private const string SetReservaVencida = "(situacao, incerto_em) = (SELECT CASE WHEN envio_iniciado_em IS NULL THEN 0 ELSE incerto.situacao END, CASE WHEN envio_iniciado_em IS NULL THEN NULL ELSE incerto.instante END FROM (VALUES (" + AceiteIncerto + ")) AS incerto(situacao, instante)), atualizado_em = @agora, reservado_ate = NULL";
     internal const string SqlMarcarFalhoSeVencido = "UPDATE plataforma.pedidos_de_email SET " + SetFalha + ", atualizado_em = @agora WHERE id = @id AND situacao = 0 AND envio_iniciado_em IS NULL AND " + PedidoExpirado;
     internal const string SqlMarcarIncertoSeReservaVencida = "UPDATE plataforma.pedidos_de_email SET " + SetReservaVencida + " WHERE id = @id AND situacao = 0 AND " + ReservaVencida;
     internal const string SqlMarcarReservasVencidasComoIncerto = "UPDATE plataforma.pedidos_de_email SET " + SetReservaVencida + " WHERE situacao = 0 AND " + ReservaVencida;
@@ -106,7 +108,7 @@ public sealed class RepositorioDosPedidosDeEmail(string conexao, IOptions<EmailS
 
     public Task<bool> RegistrarAceiteAsync(Guid id, string finalidade, int tentativa, CancellationToken ct) => AtualizarAsync(id, finalidade, tentativa, "situacao = 1, aceito_em = @agora, conteudo_cifrado = NULL, reservado_ate = NULL", ct);
     public Task<bool> LiberarReservaAsync(Guid id, string finalidade, int tentativa, CancellationToken ct) => AtualizarAsync(id, finalidade, tentativa, "reservado_ate = NULL, envio_iniciado_em = NULL", ct);
-    public Task<bool> MarcarIncertoAsync(Guid id, string finalidade, int tentativa, CancellationToken ct) => AtualizarAsync(id, finalidade, tentativa, "situacao = 3, incerto_em = @agora, reservado_ate = NULL", ct);
+    public Task<bool> MarcarIncertoAsync(Guid id, string finalidade, int tentativa, CancellationToken ct) => AtualizarAsync(id, finalidade, tentativa, SetIncerto, ct);
     public async Task MarcarIncertoSeReservaVencidaAsync(Guid id, CancellationToken ct)
     {
         using NpgsqlConnection db = await AbrirAsync(ct).ConfigureAwait(false);
