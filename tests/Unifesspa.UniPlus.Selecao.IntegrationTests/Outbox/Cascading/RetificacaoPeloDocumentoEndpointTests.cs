@@ -129,18 +129,20 @@ public sealed class RetificacaoPeloDocumentoEndpointTests
         (await VersoesAsync(_fixture, processoId)).Should().Be(1);
     }
 
-    [Fact(DisplayName = "Mudar a justificativa de um motivo mantido é recusado com 422, o código do corte e o ponteiro do motivo")]
-    public async Task JustificativaDeMotivoMantido_Retorna422ComOCodigoDoCorteENoPonteiroDoMotivo()
+    [Fact(DisplayName = "Mudar a justificativa de um motivo mantido é aceito e a justificativa gravada na inclusão continua a mesma")]
+    public async Task JustificativaDeMotivoMantido_EAceitaESemEfeito()
     {
-        (HttpClient client, Guid processoId, Guid documento) = await PublicadoAsync(_fixture, nameof(JustificativaDeMotivoMantido_Retorna422ComOCodigoDoCorteENoPonteiroDoMotivo));
+        (HttpClient client, Guid processoId, Guid documento) = await PublicadoAsync(_fixture, nameof(JustificativaDeMotivoMantido_EAceitaESemEfeito));
         (JsonObject configuracao, _) = await EnvioUnicoDaRetificacaoDeTeste.LerAVersaoVigenteAsync(client, processoId);
         JsonNode motivo = configuracao["motivosDeDecisao"]!.AsArray().First()!;
+        string? original = motivo["justificativaDaInclusao"]?.GetValue<string>();
         motivo["justificativaDaInclusao"] = "Justificativa reescrita na retificação";
 
         using HttpResponseMessage resposta = await EnviarComAConfiguracaoAsync(client, processoId, documento, configuracao);
 
-        await ConferirRecusaDoCorteAsync(resposta, "/motivosDeDecisao/0");
-        (await VersoesAsync(_fixture, processoId)).Should().Be(1);
+        resposta.StatusCode.Should().Be(HttpStatusCode.NoContent, await resposta.Content.ReadAsStringAsync());
+        (JsonObject depois, _) = await EnvioUnicoDaRetificacaoDeTeste.LerAVersaoVigenteAsync(client, processoId);
+        depois["motivosDeDecisao"]!.AsArray().First()!["justificativaDaInclusao"]?.GetValue<string>().Should().Be(original);
     }
 
     [Fact(DisplayName = "Antecipar o término de uma fase que já começou é recusado com 422 e nada é gravado")]
