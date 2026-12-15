@@ -19,6 +19,7 @@ using Unifesspa.UniPlus.Selecao.Application.UnitTests.TestSupport;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
+using Unifesspa.UniPlus.Selecao.Domain.MotivosDeDecisao;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.LeituraDoDocumento;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Retificacao;
 using Unifesspa.UniPlus.Selecao.Domain.UnitTests.Cenarios;
@@ -27,6 +28,58 @@ using Unifesspa.UniPlus.Testes.Compartilhado;
 
 public sealed class AplicacaoDasInclusoesDaRetificacaoTests
 {
+    [Fact]
+    public async Task AplicarAsync_TrocaDeMotivoNaMesmaPosicao_LeNovoERetiraPublicado()
+    {
+        CenarioDoRascunho cadastros = new();
+        ProcessoSeletivo processo = PublicacaoDeTeste.NovoProcessoConforme();
+        string fase = processo.CronogramaFases.Single().Chave.Valor;
+        VersaoConfiguracao versao = PublicacaoDeTeste.Publicar(processo);
+        ConfiguracaoPublicada publicada = DivulgacaoDeTeste.ConfiguracaoDe(processo);
+        PrepararMotivoNovo(cadastros);
+        DocumentoDaRetificacao documento = DocumentoComMotivoNovo(fase);
+        AplicacaoDoDocumentoDaRetificacao servico = ServicoComMotivoPublicado(cadastros, fase);
+
+        Result<DocumentoAplicado> resultado = await servico.AplicarAsync(documento, versao, processo,
+            new InstanteDoComando(DateTimeOffset.UtcNow, DateOnly.FromDateTime(DateTime.UtcNow)), CancellationToken.None, publicada);
+
+        VerificarTrocaDeMotivo(resultado);
+        await cadastros.Motivos.Received(1).ListarPorCodigosAsync(Arg.Any<IReadOnlyCollection<(string Codigo, string? Complemento)>>(), Arg.Any<CancellationToken>());
+    }
+
+    private static void VerificarTrocaDeMotivo(Result<DocumentoAplicado> resultado)
+    {
+        resultado.IsSuccess.Should().BeTrue();
+        resultado.Value!.MotivosNovos.Should().ContainSingle().Which.Escolhido.Codigo.Valor.Should().Be("B");
+        resultado.Value.MotivosQueSaem.Should().ContainSingle().Which.Motivo.Codigo.Should().Be("A");
+    }
+
+    private static void PrepararMotivoNovo(CenarioDoRascunho cadastros)
+    {
+        MotivoDeDecisao novo = MotivoDeDecisao.Criar(new CamposDoMotivo("HOMOLOGACAO_DAS_INSCRICOES", "B", "Novo", null, SentidoDoMotivo.Desfavoravel)).Value!;
+        cadastros.Motivos.ListarPorCodigosAsync(default!, default).ReturnsForAnyArgs([novo]);
+    }
+
+    private static DocumentoDaRetificacao DocumentoComMotivoNovo(string fase)
+    {
+        DeclaracoesDoDocumento declaracoes = new(new(null, null, null, null, null, null, null), [])
+        { MotivosDeDecisao = [new(0, fase, null, "HOMOLOGACAO_DAS_INSCRICOES", "B", "Justificativa")] };
+        AlteracoesDoDocumento alteracoes = new([new("/motivosDeDecisao", null, "codigo", "/motivosDeDecisao/0/codigo", TipoDaAlteracao.CampoAlterado)]);
+        return new(alteracoes, new([], []), declaracoes, new JsonObject());
+    }
+
+    private static AplicacaoDoDocumentoDaRetificacao ServicoComMotivoPublicado(CenarioDoRascunho cadastros, string fase)
+    {
+        JsonObject baseDoDocumento = new() { ["motivosDeDecisao"] = new JsonArray(new JsonObject
+            { ["faseChave"] = fase, ["tipoDeDecisaoCodigo"] = "HOMOLOGACAO_DAS_INSCRICOES", ["codigo"] = "A" }) };
+        IProjecaoDaVersaoPublicada projecao = Substitute.For<IProjecaoDaVersaoPublicada>();
+        projecao.Projetar(Arg.Any<VersaoPublicada>()).Returns(_ => Result<JsonObject>.Success((JsonObject)baseDoDocumento.DeepClone()));
+        LeituraDasExigenciasDaRetificacao leitura = new(cadastros.CadastrosCitados,
+            new ExigenciasJaPublicadas(Substitute.For<IProcessoSeletivoRepository>(), Substitute.For<IRegistroCodecsEnvelope>()),
+            new ComparacaoComAVersaoBase(projecao, ServicosDoCongelamentoDeTeste.EsquemaVazio()));
+        return new(leitura, new LeituraDasInclusoesDaRetificacao(cadastros.CadastrosCitados));
+    }
+
     [Fact]
     public async Task AplicarAsync_InclusaoEExigenciaRecusadas_ConsultaUmaVezEReuneAsCausas()
     {

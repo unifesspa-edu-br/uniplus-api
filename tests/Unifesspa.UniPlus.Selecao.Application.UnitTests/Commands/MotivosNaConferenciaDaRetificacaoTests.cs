@@ -27,8 +27,8 @@ public sealed class MotivosNaConferenciaDaRetificacaoTests
         RetificacaoPeloDocumento origem = OrigemComMotivos(cenario.OrigemCom());
         CondicoesConferidas resultado = await conferencia.ConferirAsync(cenario.Processo, origem,
             new InstanteDoComando(DateTimeOffset.UtcNow, DateOnly.FromDateTime(DateTime.UtcNow)), CancellationToken.None);
-        resultado.Alteracoes.Select(static erro => erro.Field).Should().Equal("/outro", "/motivosDeDecisao/3/faseChave");
-        resultado.Alteracoes.Select(static erro => erro.Error.Code).Should().Equal(RetificacaoErrorCodes.AlteracaoAindaNaoAceita, MotivoDeDecisaoErrorCodes.FaseOuEtapaNaoEncontrada);
+        resultado.Alteracoes.Select(static erro => erro.Field).Should().Equal("/outro", "/motivosDeDecisao/3/justificativaDaInclusao", "/motivosDeDecisao/3/faseChave");
+        resultado.Alteracoes.Select(static erro => erro.Error.Code).Should().Equal(RetificacaoErrorCodes.AlteracaoAindaNaoAceita, MotivoDeDecisaoErrorCodes.JustificativaObrigatoria, MotivoDeDecisaoErrorCodes.FaseOuEtapaNaoEncontrada);
     }
 
     [Fact]

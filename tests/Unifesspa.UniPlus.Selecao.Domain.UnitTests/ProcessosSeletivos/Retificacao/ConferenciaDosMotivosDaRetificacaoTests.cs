@@ -110,8 +110,8 @@ public sealed class ConferenciaDosMotivosDaRetificacaoTests
 
         Recusas(Conferir([], [Motivo("NOVO"), Motivo("OUTRO")], Andamento(iniciadas))).Should().Equal(
             ("/motivosDeDecisao/0/justificativaDaInclusao", MotivoDeDecisaoErrorCodes.JustificativaObrigatoria),
-            ("/motivosDeDecisao/0", MotivoDeDecisaoErrorCodes.AvaliacaoIniciada),
             ("/motivosDeDecisao/1/justificativaDaInclusao", MotivoDeDecisaoErrorCodes.JustificativaObrigatoria),
+            ("/motivosDeDecisao/0", MotivoDeDecisaoErrorCodes.AvaliacaoIniciada),
             ("/motivosDeDecisao/1", MotivoDeDecisaoErrorCodes.AvaliacaoIniciada));
     }
 
@@ -163,9 +163,22 @@ public sealed class ConferenciaDosMotivosDaRetificacaoTests
             ("/motivosDeDecisao", MotivoDeDecisaoErrorCodes.AvaliacaoIniciada),
             ("/motivosDeDecisao", MotivoDeDecisaoErrorCodes.AvaliacaoIniciada),
             ("/motivosDeDecisao/1/justificativaDaInclusao", MotivoDeDecisaoErrorCodes.JustificativaObrigatoria),
-            ("/motivosDeDecisao/1", MotivoDeDecisaoErrorCodes.AvaliacaoIniciada),
             ("/motivosDeDecisao/0/justificativaDaInclusao", MotivoDeDecisaoErrorCodes.JustificativaObrigatoria),
+            ("/motivosDeDecisao/1", MotivoDeDecisaoErrorCodes.AvaliacaoIniciada),
             ("/motivosDeDecisao/0", MotivoDeDecisaoErrorCodes.AvaliacaoIniciada));
+    }
+
+    [Theory]
+    [InlineData(null, MotivoDeDecisaoErrorCodes.JustificativaObrigatoria)]
+    [InlineData("inválida\0", MotivoDeDecisaoErrorCodes.JustificativaCaractereInvalido)]
+    public void Inclusao_SemLugarEComJustificativaInvalida_AcumulaRecusas(string? justificativa, string codigo)
+    {
+        MotivoNoDocumento motivo = new(0, "fase_inexistente", null, "ISENCAO_DA_TAXA", "NOVO", justificativa);
+        MudancaNosMotivos mudanca = new([], [], [motivo]);
+
+        Recusas(ConferenciaDosMotivosDaRetificacao.Conferir(mudanca, Andamento())).Should().Equal(
+            ("/motivosDeDecisao/0/justificativaDaInclusao", codigo),
+            ("/motivosDeDecisao/0/faseChave", MotivoDeDecisaoErrorCodes.FaseOuEtapaNaoEncontrada));
     }
 
     [Fact(DisplayName = "O motivo se identifica pelo lugar, tipo e código: outro código é outro motivo")]

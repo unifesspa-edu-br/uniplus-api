@@ -11,8 +11,17 @@ public static class ConferenciaDosMotivosDaRetificacao
     public const int JustificativaMaxLength = 1000;
     private const string Lista = "/motivosDeDecisao";
 
-    internal static IReadOnlyList<FieldError> Conferir(MudancaNosMotivos mudanca, AndamentoDasFases andamento) =>
-        [.. Ordenar(mudanca.Retirados).Where(m => !MudancaNosMotivos.AceitaRetirada(m, andamento.Dados.FasesIniciadas)).Select(Retirada), .. Ordenar(mudanca.Incluidos).SelectMany(m => Inclusao(m, andamento)), .. mudanca.SemLugar.Select(SemLugar)];
+    internal static IReadOnlyList<FieldError> Conferir(MudancaNosMotivos mudanca, AndamentoDasFases andamento)
+    {
+        MotivoComLugar[] incluidos = [.. Ordenar(mudanca.Incluidos)];
+        MotivoNoDocumento[] semLugar = [.. mudanca.SemLugar.OrderBy(static m => m.FaseChave is null)
+            .ThenBy(static m => m.FaseChave ?? m.EtapaChave, StringComparer.Ordinal)
+            .ThenBy(static m => m.Codigo, StringComparer.Ordinal)];
+        return [.. Ordenar(mudanca.Retirados).Where(m => !MudancaNosMotivos.AceitaRetirada(m, andamento.Dados.FasesIniciadas)).Select(Retirada),
+            .. incluidos.Select(static m => m.Motivo).Concat(semLugar).Select(Justificativa).OfType<FieldError>(),
+            .. incluidos.Where(m => andamento.Dados.FasesIniciadas.AvaliacaoComecou(m.Lugar)).Select(AvaliacaoIniciada),
+            .. semLugar.Select(SemLugar)];
+    }
 
     private static IOrderedEnumerable<MotivoComLugar> Ordenar(IEnumerable<MotivoComLugar> motivos) =>
         motivos.OrderBy(static m => m.Lugar.EtapaProcessoId is not null)
@@ -27,15 +36,14 @@ public static class ConferenciaDosMotivosDaRetificacao
         MotivoDeDecisaoErrorCodes.AvaliacaoIniciada,
         $"O motivo {motivo.Motivo.Codigo} não pode ser retirado porque a avaliação nesta fase ou etapa já começou."));
 
-    private static IEnumerable<FieldError> Inclusao(MotivoComLugar motivo, AndamentoDasFases andamento)
-    {
-        string item = $"{Lista}/{motivo.Motivo.PosicaoNoDocumento}";
-        if (RecusaDaJustificativa(motivo.Motivo.JustificativaDaInclusao) is { } justificativa)
-            yield return new FieldError($"{item}/justificativaDaInclusao", justificativa);
-        if (andamento.Dados.FasesIniciadas.AvaliacaoComecou(motivo.Lugar))
-            yield return new FieldError(item, new DomainError(MotivoDeDecisaoErrorCodes.AvaliacaoIniciada,
-                $"A avaliação de {motivo.Motivo.TipoDeDecisaoCodigo} nesta fase ou etapa já começou; motivo novo não entra mais."));
-    }
+    private static FieldError? Justificativa(MotivoNoDocumento motivo) =>
+        RecusaDaJustificativa(motivo.JustificativaDaInclusao) is { } recusa
+            ? new FieldError($"{Lista}/{motivo.PosicaoNoDocumento}/justificativaDaInclusao", recusa)
+            : null;
+
+    private static FieldError AvaliacaoIniciada(MotivoComLugar motivo) => new(
+        $"{Lista}/{motivo.Motivo.PosicaoNoDocumento}", new DomainError(MotivoDeDecisaoErrorCodes.AvaliacaoIniciada,
+            $"A avaliação de {motivo.Motivo.TipoDeDecisaoCodigo} nesta fase ou etapa já começou; motivo novo não entra mais."));
 
     private static DomainError? RecusaDaJustificativa(string? justificativa) => justificativa switch
     {
