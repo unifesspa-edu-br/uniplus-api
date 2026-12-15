@@ -37,7 +37,7 @@ public sealed class BancaNovaEmFaseConcluidaTests
     {
         CenarioDasExigenciasNaRetificacao cenario = Cenario();
         JsonObject enviado = cenario.Documento.DeepClone().AsObject();
-        JsonArray bancas = enviado["etapas"]![0]!["bancas"]!.AsArray();
+        JsonArray bancas = (enviado["etapas"]![0]!["bancas"] ??= new JsonArray()).AsArray();
         bancas.Insert(0, BancaSemTipo());
         bancas.Insert(1, BancaComOutraChave());
         Result resposta = await cenario.RetificarAsync(enviado);
@@ -61,7 +61,7 @@ public sealed class BancaNovaEmFaseConcluidaTests
     {
         CenarioDasExigenciasNaRetificacao cenario = Cenario();
         JsonObject enviado = DocumentoComAlteracao(cenario);
-        enviado["etapas"]![0]!["bancas"]!.AsArray().Insert(0, BancaSemTipo());
+        (enviado["etapas"]![0]!["bancas"] ??= new JsonArray()).AsArray().Insert(0, BancaSemTipo());
         Result resposta = await cenario.RetificarAsync(enviado);
         resposta.Errors.Select(e => (e.Field, e.Error.Code)).Should().Equal(
             ("/etapas", "ProcessoSeletivo.ConformidadeInsuficiente"),
@@ -90,7 +90,7 @@ public sealed class BancaNovaEmFaseConcluidaTests
     {
         CenarioDasExigenciasNaRetificacao cenario = Cenario();
         JsonObject enviado = cenario.Documento.DeepClone().AsObject();
-        enviado["etapas"]![0]!["bancas"]!.AsArray().Insert(0, Banca());
+        (enviado["etapas"]![0]!["bancas"] ??= new JsonArray()).AsArray().Insert(0, Banca());
         Result resposta = await cenario.RetificarAsync(enviado);
         ConferirRecusa(resposta, "/etapas/0/bancas/0", cenario);
         resposta.Errors.Single(e => e.Error.Code == RetificacaoErrorCodes.BancaNovaEmFaseConcluida)

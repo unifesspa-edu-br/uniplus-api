@@ -41,7 +41,6 @@ internal static class ProjecaoDeBancas
         ProjecaoDeParte.Transferir(copia, "consequenciaDaAusenciaRotulo", banca["contexto"]?["consequenciaDaAusenciaRotulo"]);
         ProjecaoDeParte.Transferir(copia, "formaDeAtribuicaoAosAvaliadoresRotulo", banca["contexto"]?["formaDeAtribuicaoAosAvaliadoresRotulo"]);
         PrepararModalidades(banca, copia);
-        PrepararItens(banca, copia);
         DeclaracoesDaBancaNaExportacao.Aninhar(copia, banca);
         return copia;
     }
@@ -56,21 +55,6 @@ internal static class ProjecaoDeBancas
             && banca["modalidadesDaConvocacao"] is JsonArray modalidades)
         {
             copia["modalidadesDaConvocacao"] = Valores(modalidades, "codigo");
-        }
-    }
-
-    private static void PrepararItens(JsonObject banca, JsonObject copia)
-    {
-        if (banca["itensDeConferencia"] is JsonArray { Count: 0 })
-        {
-            copia.Remove("itensDeConferencia");
-        }
-        else if (copia["itensDeConferencia"] is JsonArray itens)
-        {
-            foreach (JsonObject item in itens.OfType<JsonObject>())
-            {
-                if (item["condicoes"] is null) item.Remove("condicoes");
-            }
         }
     }
 

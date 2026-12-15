@@ -111,7 +111,10 @@ public sealed class RotulosDoContextoNaExportacaoTests
         string proprio = caminho.Length == 0 ? nome : $"{caminho}.{nome}";
         if (nome.EndsWith("Rotulo", StringComparison.Ordinal) || nome.EndsWith("Rotulos", StringComparison.Ordinal))
         {
-            encontrados.Add(new(proprio, nome, valor?.ToJsonString() ?? "null", noContexto));
+            if (valor is not JsonArray { Count: 0 })
+            {
+                encontrados.Add(new(proprio, nome, valor?.ToJsonString() ?? "null", noContexto));
+            }
         }
         else
         {

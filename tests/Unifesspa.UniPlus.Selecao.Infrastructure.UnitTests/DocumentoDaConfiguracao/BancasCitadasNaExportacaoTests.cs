@@ -59,7 +59,7 @@ public sealed class BancasCitadasNaExportacaoTests
             """;
         JsonArray itens = ExportadaDaBanca(banca)["itensDeConferencia"]!.AsArray();
         itens[0]!.AsObject().ContainsKey("condicoes").Should().BeFalse();
-        itens[1]!["condicoes"]!.AsArray().Should().BeEmpty();
+        itens[1]!.AsObject().ContainsKey("condicoes").Should().BeFalse();
         itens[2]!["condicoes"]![0]![0]!["valor"]!.GetValue<bool>().Should().BeTrue();
     }
 

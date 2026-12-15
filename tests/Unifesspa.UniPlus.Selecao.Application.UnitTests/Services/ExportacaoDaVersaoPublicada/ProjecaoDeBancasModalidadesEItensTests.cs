@@ -26,8 +26,8 @@ public sealed class ProjecaoDeBancasModalidadesEItensTests
         banca.ContainsKey("filtroDeModalidadesDeclarado").Should().BeFalse();
     }
 
-    [Fact(DisplayName = "A banca declarada sem modalidades exporta a lista vazia, e a não declarada não exporta o campo")]
-    public void Banca_VaziaEAusente_SaoDiferentes()
+    [Fact(DisplayName = "A preparação mantém a lista declarada, e omite o campo quando não declarado")]
+    public void Banca_PreparacaoDasModalidades_RespeitaDeclaracao()
     {
         Exportar("""{ "filtroDeModalidadesDeclarado": true, "modalidadesDaConvocacao": [] }""")["modalidadesDaConvocacao"]!.AsArray().Should().BeEmpty();
         Exportar("""{ "filtroDeModalidadesDeclarado": false, "modalidadesDaConvocacao": [] }""").ContainsKey("modalidadesDaConvocacao").Should().BeFalse();
@@ -59,7 +59,7 @@ public sealed class ProjecaoDeBancasModalidadesEItensTests
     }
 
     [Fact]
-    public void Itens_CondicoesNulasEVazias_ExportaOmissaoEListaVazia()
+    public void Itens_Preparacao_PreservaCondicoesParaLimpezaFinal()
     {
         JsonObject banca = Exportar("""
             { "itensDeConferencia": [
@@ -69,7 +69,8 @@ public sealed class ProjecaoDeBancasModalidadesEItensTests
             ] }
             """);
         JsonArray itens = banca["itensDeConferencia"]!.AsArray();
-        itens[0]!.AsObject().ContainsKey("condicoes").Should().BeFalse();
+        itens[0]!.AsObject().ContainsKey("condicoes").Should().BeTrue();
+        itens[0]!["condicoes"].Should().BeNull();
         itens[1]!["condicoes"]!.AsArray().Should().BeEmpty();
         itens[2]!.AsObject().ContainsKey("condicoes").Should().BeFalse();
     }

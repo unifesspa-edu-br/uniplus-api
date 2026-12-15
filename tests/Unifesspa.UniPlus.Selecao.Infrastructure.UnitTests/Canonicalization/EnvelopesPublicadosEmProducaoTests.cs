@@ -13,6 +13,7 @@ using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Publicacao;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Canonicalization;
 using Unifesspa.UniPlus.Selecao.Infrastructure.UnitTests.DocumentoDaConfiguracao;
+using Unifesspa.UniPlus.Testes.Compartilhado;
 
 public sealed class EnvelopesPublicadosEmProducaoTests
 {
@@ -49,7 +50,7 @@ public sealed class EnvelopesPublicadosEmProducaoTests
             convertido, "0.0.60", original["id"]!.GetValue<Guid>(), original["publicadoEm"]!.GetValue<DateTimeOffset>());
 
         List<string> diferencas = [];
-        Comparar("$", original, Exportar(versao), diferencas);
+        ComparacaoDaExportacaoHistorica.Comparar("$", original, Exportar(versao), diferencas);
         diferencas.Should().BeEmpty();
     }
 
@@ -65,7 +66,7 @@ public sealed class EnvelopesPublicadosEmProducaoTests
         lido.IsSuccess.Should().BeTrue();
         lido.Value!.Configuracao.Cronograma.CronogramaFases.Should().OnlyContain(f => f.EtapaDePreAnaliseChave == null);
         List<string> diferencas = [];
-        Comparar("$", original, Exportar(versao), diferencas);
+        ComparacaoDaExportacaoHistorica.Comparar("$", original, Exportar(versao), diferencas);
         diferencas.Should().BeEmpty();
         PerfilCanonicoV1.Instancia.HashHex(bytes).Should().Be(versao.HashConfiguracao);
     }
@@ -91,38 +92,6 @@ public sealed class EnvelopesPublicadosEmProducaoTests
         Result<JsonObject> exportada = ApoioDaProjecaoDaVersaoPublicada.CriarProjecao().Projetar(publicada.Value!);
         exportada.IsSuccess.Should().BeTrue($"recusa {exportada.Error?.Code}");
         return exportada.Value!;
-    }
-
-    private static void Comparar(string caminho, JsonNode? original, JsonNode? atual, List<string> diferencas)
-    {
-        if (original is JsonObject o && atual is JsonObject a)
-        {
-            CompararObjeto(caminho, o, a, diferencas);
-        }
-        else if (original is JsonArray lo && atual is JsonArray la && lo.Count == la.Count)
-        {
-            CompararLista(caminho, lo, la, diferencas);
-        }
-        else if (!JsonNode.DeepEquals(original, atual))
-        {
-            diferencas.Add($"{caminho}: original={original?.ToJsonString() ?? "ausente"} atual={atual?.ToJsonString() ?? "ausente"}");
-        }
-    }
-
-    private static void CompararObjeto(string caminho, JsonObject original, JsonObject atual, List<string> diferencas)
-    {
-        foreach (string chave in original.Select(p => p.Key).Union(atual.Select(p => p.Key)).Distinct(StringComparer.Ordinal))
-        {
-            Comparar($"{caminho}.{chave}", original[chave], atual[chave], diferencas);
-        }
-    }
-
-    private static void CompararLista(string caminho, JsonArray original, JsonArray atual, List<string> diferencas)
-    {
-        for (int i = 0; i < original.Count; i++)
-        {
-            Comparar($"{caminho}[{i}]", original[i], atual[i], diferencas);
-        }
     }
 
     private static byte[] LerBytes(string arquivo) => File.ReadAllBytes(

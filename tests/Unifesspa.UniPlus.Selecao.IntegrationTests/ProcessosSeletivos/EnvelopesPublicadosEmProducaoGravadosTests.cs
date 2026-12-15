@@ -50,7 +50,7 @@ public sealed class EnvelopesPublicadosEmProducaoGravadosTests(ProcessoSeletivoD
         reidratado.IsSuccess.Should().BeTrue($"recusas: {string.Join(", ", reidratado.Errors.Select(e => e.Error.Code))}");
         original["id"] = processoId;
         List<string> diferencas = [];
-        Comparar("$", original, Exportar(lida, reidratado), diferencas);
+        ComparacaoDaExportacaoHistorica.Comparar("$", original, Exportar(lida, reidratado), diferencas);
         diferencas.Should().BeEmpty();
     }
 
@@ -114,38 +114,6 @@ public sealed class EnvelopesPublicadosEmProducaoGravadosTests(ProcessoSeletivoD
         Result<JsonObject> exportada = projecao.Projetar(publicada.Value!);
         exportada.IsSuccess.Should().BeTrue($"recusa {exportada.Error?.Code}");
         return exportada.Value!;
-    }
-
-    private static void Comparar(string caminho, JsonNode? original, JsonNode? atual, List<string> diferencas)
-    {
-        if (original is JsonObject o && atual is JsonObject a)
-        {
-            CompararObjeto(caminho, o, a, diferencas);
-        }
-        else if (original is JsonArray lo && atual is JsonArray la && lo.Count == la.Count)
-        {
-            CompararLista(caminho, lo, la, diferencas);
-        }
-        else if (!JsonNode.DeepEquals(original, atual))
-        {
-            diferencas.Add($"{caminho}: original={original?.ToJsonString() ?? "ausente"} atual={atual?.ToJsonString() ?? "ausente"}");
-        }
-    }
-
-    private static void CompararObjeto(string caminho, JsonObject original, JsonObject atual, List<string> diferencas)
-    {
-        foreach (string chave in original.Select(p => p.Key).Union(atual.Select(p => p.Key)).Distinct(StringComparer.Ordinal))
-        {
-            Comparar($"{caminho}.{chave}", original[chave], atual[chave], diferencas);
-        }
-    }
-
-    private static void CompararLista(string caminho, JsonArray original, JsonArray atual, List<string> diferencas)
-    {
-        for (int i = 0; i < original.Count; i++)
-        {
-            Comparar($"{caminho}[{i}]", original[i], atual[i], diferencas);
-        }
     }
 
     private sealed record LinhaGravada(Guid Id, Guid ProcessoId, DateTimeOffset PublicadoEm, string Hash, Guid AtoCriadorId);
