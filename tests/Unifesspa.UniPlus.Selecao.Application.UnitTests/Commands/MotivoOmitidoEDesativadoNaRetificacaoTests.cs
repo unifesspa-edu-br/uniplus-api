@@ -72,25 +72,9 @@ public sealed class MotivoOmitidoEDesativadoNaRetificacaoTests
     [Fact]
     public async Task Retificar_MotivoPublicadoOmitidoEDesativadoEmFaseNova_ApontaMotivoEnviado()
     {
-        ProcessoSeletivo processo = DadoCitadoDeTeste.ProcessoQueColetaODado(comItemNovo: false);
-        MotivoDeDecisao anterior = MotivoDeDecisao.Criar(new CamposDoMotivo("HOMOLOGACAO_DAS_INSCRICOES", "A", "Anterior", null, SentidoDoMotivo.Desfavoravel)).Value!;
-        MotivoDeDecisaoDoProcesso escolhido = MotivoDeTeste.Escolhido(processo,
-            LugarDaDecisao.DaFase(processo.CronogramaFases.Single().TipoFaseOrigemId), anterior);
-        VersaoConfiguracao versao = Publicar(processo);
-        CenarioDeRetificacaoPublicada cenario = CenarioDeRetificacaoPublicada.DaVersaoPublicada(processo, versao);
-        cenario.ComCronogramaPublicadoIgualAoDoProcesso();
-        cenario.Servicos.TiposDeAto.ComQualquerTipoDeclarado();
-        cenario.ComUnidadesVivas(cenario.Processo.CronogramaFases.Single().UnidadeResponsavel!,
-            new UnidadeResponsavelSnapshot(CenarioDoRascunho.Ceps.Id, "CEPS", "CEPS", "Centro de Processos Seletivos"));
-        cenario.Servicos.CadastrosDaRetificacao.TiposFase.ListarVivasPorCodigosAsync(default!, default).ReturnsForAnyArgs(
-            [new TipoFaseView(Guid.CreateVersion7(), "NOVA", "Nova", null, false, false, null, false, false, false, "NO_EDITAL")]);
-        cenario.Servicos.CadastrosDaRetificacao.TiposDeBanca.ListarVivosPorCodigosAsync(default!, default).ReturnsForAnyArgs(
-            [new TipoBancaView(Guid.CreateVersion7(), TipoDeBanca.HomologacaoDasInscricoes, "Banca", null, null, PapelDaBanca.AvaliaOMerito, false, false, [TipoMotivoDeDecisao.HomologacaoDasInscricoes])]);
-        MotivoDeDecisao desativado = MotivoDeDecisao.Criar(new CamposDoMotivo("HOMOLOGACAO_DAS_INSCRICOES", "Z", "Desativado", null, SentidoDoMotivo.Desfavoravel)).Value!;
-        desativado.Desativar();
-        cenario.Servicos.MotivosEscolhidos.ListarEscolhaAtualComOrigemAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
-            .Returns([new MotivoEscolhidoComOrigem(escolhido, anterior)]);
-        cenario.Servicos.CadastrosDaRetificacao.Motivos.ListarPorCodigosAsync(default!, default).ReturnsForAnyArgs([desativado]);
+        (CenarioDeRetificacaoPublicada cenario, MotivoDeDecisaoDoProcesso escolhido, MotivoDeDecisao anterior) = CenarioComMotivoEscolhido();
+        ConfigurarFaseNova(cenario);
+        PrepararMotivoDesativado(cenario, escolhido, anterior);
         string documento = Fases[..^1] + ",\"motivosDeDecisao\":[{\"faseChave\":\"nova\",\"tipoDeDecisaoCodigo\":\"HOMOLOGACAO_DAS_INSCRICOES\",\"codigo\":\"Z\"}]}";
         RetificarProcessoSeletivoCommand comando = new(cenario.Processo.Id, PrecondicaoIfMatch.Curinga,
             documento, "Inclusão de fase", new EditalDeclarado("001/2026-R1", null, null, Guid.CreateVersion7(), null), NovoAto());
@@ -103,4 +87,24 @@ public sealed class MotivoOmitidoEDesativadoNaRetificacaoTests
         escolhido.Vigencia.VersaoDoEditalDeSaida.Should().BeNull();
         await cenario.Servicos.MotivosEscolhidos.DidNotReceiveWithAnyArgs().AdicionarAsync(default!, default);
     }
+    private static void PrepararMotivoDesativado(CenarioDeRetificacaoPublicada cenario, MotivoDeDecisaoDoProcesso escolhido, MotivoDeDecisao anterior)
+    {
+        MotivoDeDecisao desativado = MotivoDeDecisao.Criar(new CamposDoMotivo("HOMOLOGACAO_DAS_INSCRICOES", "Z", "Desativado", null, SentidoDoMotivo.Desfavoravel)).Value!;
+        desativado.Desativar();
+        cenario.Servicos.MotivosEscolhidos.ListarEscolhaAtualComOrigemAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
+            .Returns([new MotivoEscolhidoComOrigem(escolhido, anterior)]);
+        cenario.Servicos.CadastrosDaRetificacao.Motivos.ListarPorCodigosAsync(default!, default).ReturnsForAnyArgs([desativado]);
+    }
+
+    private static (CenarioDeRetificacaoPublicada, MotivoDeDecisaoDoProcesso, MotivoDeDecisao) CenarioComMotivoEscolhido()
+    {
+        ProcessoSeletivo processo = DadoCitadoDeTeste.ProcessoQueColetaODado(comItemNovo: false);
+        MotivoDeDecisao anterior = MotivoDeDecisao.Criar(new CamposDoMotivo("HOMOLOGACAO_DAS_INSCRICOES", "A", "Anterior", null, SentidoDoMotivo.Desfavoravel)).Value!;
+        MotivoDeDecisaoDoProcesso escolhido = MotivoDeTeste.Escolhido(processo,
+            LugarDaDecisao.DaFase(processo.CronogramaFases.Single().TipoFaseOrigemId), anterior);
+        VersaoConfiguracao versao = Publicar(processo);
+        CenarioDeRetificacaoPublicada cenario = CenarioDeRetificacaoPublicada.DaVersaoPublicada(processo, versao);
+        return (cenario, escolhido, anterior);
+    }
+
 }
