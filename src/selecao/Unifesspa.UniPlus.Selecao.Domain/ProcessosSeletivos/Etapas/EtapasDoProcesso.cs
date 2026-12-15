@@ -1,6 +1,7 @@
 namespace Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Etapas;
 
 using Unifesspa.UniPlus.Kernel.Results;
+using Unifesspa.UniPlus.Regras.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Errors;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Cronograma;
@@ -51,13 +52,13 @@ public sealed record EtapasDoProcesso
     /// As etapas, na ordem canônica, lidas contra a origem do documento: a lista de uma etapa com parte recusada pela leitura
     /// fica sem julgar nas regras que a quantificam.
     /// </summary>
-    public static EtapasDoProcesso Das(IEnumerable<EtapaProcesso> etapas, OrigemNoDocumento origem)
+    public static EtapasDoProcesso Das(IEnumerable<EtapaProcesso> etapas, OrigemNoDocumento origem, IReadOnlyDictionary<Guid, PredicadoDnf>? condicoesDoPublico = null)
     {
         ArgumentNullException.ThrowIfNull(etapas);
         ArgumentNullException.ThrowIfNull(origem);
 
         return new(
-            [.. etapas.Select((etapa, posicao) => etapa.Declaracao(origem.PartesRecusadasDe($"etapas[{posicao}]")))],
+            [.. etapas.Select((etapa, posicao) => etapa.Declaracao(origem.PartesRecusadasDe($"etapas[{posicao}]")) with { CondicaoDoPublico = condicoesDoPublico?.GetValueOrDefault(etapa.Id) })],
             origem.TemParteRecusadaEm(ListaDasEtapas))
         {
             TemParteRecusadaNaListaDeFases = origem.TemParteRecusadaEm(CronogramaDoProcesso.ListaDasFases),

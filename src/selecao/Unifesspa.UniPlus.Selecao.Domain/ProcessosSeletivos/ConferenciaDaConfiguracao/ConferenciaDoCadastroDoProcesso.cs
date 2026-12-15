@@ -18,7 +18,7 @@ public static class ConferenciaDoCadastroDoProcesso
         ArgumentNullException.ThrowIfNull(dadosParaOpcoes);
         ArgumentNullException.ThrowIfNull(motivos);
         CronogramaDoProcesso cronograma = CronogramaDoProcesso.Do(configuracao.Cronograma.CronogramaFases, configuracao.Origem);
-        EtapasDoProcesso etapas = EtapasDoProcesso.Das(configuracao.Avaliacao.Etapas, configuracao.Origem);
+        EtapasDoProcesso etapas = EtapasDoProcesso.Das(configuracao.Avaliacao.Etapas, configuracao.Origem, configuracao.Avaliacao.CondicoesDoPublico);
         return
         [
             .. RegrasDaCriacao.Recusas(configuracao),

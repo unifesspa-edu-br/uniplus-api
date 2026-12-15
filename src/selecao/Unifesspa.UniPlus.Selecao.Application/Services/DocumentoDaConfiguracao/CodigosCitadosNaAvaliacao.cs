@@ -11,7 +11,10 @@ internal sealed record CodigosDaAvaliacaoCitados(
     IReadOnlyList<string> TiposDeBanca,
     IReadOnlyList<string> TiposDeAto,
     IReadOnlyList<(string Codigo, string Versao)> Regras,
-    string? ResolucaoDePesos);
+    string? ResolucaoDePesos)
+{
+    internal IReadOnlyList<string> DadosDoCandidato { get; init; } = [];
+}
 
 /// <summary>
 /// Junta, nas etapas e na classificação, os códigos que o documento cita em cada cadastro: o tipo de etapa, o tipo de banca e o ato
@@ -31,7 +34,10 @@ internal static class CodigosCitadosNaAvaliacao
             CodigosDistintos.De(etapas.SelectMany(static etapa => etapa.Bancas).Select(static banca => banca.TipoBancaCodigo)),
             CodigosDistintos.De(etapas.SelectMany(static etapa => etapa.PublicacoesPrevistas).Select(static produto => produto.AtoCodigo)),
             CodigosDistintos.DasRegras([.. RegrasDasEtapas(etapas), .. RegrasDaClassificacao(declaracoes.Classificacao)]),
-            declaracoes.Classificacao?.ResolucaoPesoAreaEnem);
+            declaracoes.Classificacao?.ResolucaoPesoAreaEnem)
+        {
+            DadosDoCandidato = CodigosDistintos.De(etapas.SelectMany(static etapa => CodigosCitadosNaColeta.DasCondicoes(etapa.CondicaoDoPublico))),
+        };
     }
 
     private static IEnumerable<ReferenciaDeRegraNoDocumento?> RegrasDasEtapas(EtapaNoDocumento[] etapas)

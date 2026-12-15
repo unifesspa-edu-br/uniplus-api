@@ -13,5 +13,5 @@ internal sealed record ContextoDaConferencia(
             configuracao,
             cadastros,
             CronogramaDoProcesso.Do(configuracao.Cronograma.CronogramaFases, configuracao.Origem),
-            EtapasDoProcesso.Das(configuracao.Avaliacao.Etapas, configuracao.Origem));
+            EtapasDoProcesso.Das(configuracao.Avaliacao.Etapas, configuracao.Origem, configuracao.Avaliacao.CondicoesDoPublico));
 }

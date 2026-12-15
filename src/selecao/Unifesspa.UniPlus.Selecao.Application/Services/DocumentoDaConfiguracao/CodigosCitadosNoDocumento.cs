@@ -77,7 +77,7 @@ internal static class CodigosCitadosNoDocumento
         {
             Modalidades = CodigosDistintos.De([.. unidos.Modalidades, .. ModalidadesDasBancas(bancas)]),
             Motivos = MotivosEm(declaracoes),
-            DadosDoCandidato = CodigosDistintos.De([.. coleta.DadosDoCandidato, .. DadosDasBancas(bancas)]),
+            DadosDoCandidato = CodigosDistintos.De([.. coleta.DadosDoCandidato, .. DadosDasBancas(bancas), .. declaracoes.Etapas.SelectMany(static etapa => CodigosCitadosNaColeta.DasCondicoes(etapa.CondicaoDoPublico))]),
             VersoesDeTermo = coleta.VersoesDeTermo,
         };
     }
@@ -107,6 +107,7 @@ internal static class CodigosCitadosNoDocumento
         DeclaracoesDoDocumento partes = new(new(null, null, null, null, null, null, null), novas.Fases) { Etapas = novas.Etapas };
         CodigosCitadosPorCadastro citados = Unir(DaIdentificacaoEDasFases(partes), CodigosCitadosNaAvaliacao.Em(partes), CodigosCitadosNasVagasENasExigencias.Em(partes));
         citados = CitadosPelasBancasDasInclusoes(novas, citados);
+        citados = citados with { DadosDoCandidato = CodigosDistintos.De([.. citados.DadosDoCandidato, .. CodigosCitadosNaAvaliacao.Em(partes).DadosDoCandidato]) };
         return (mudamAsExigencias ? Unir(citados, NasExigencias(declaracoes)) : citados) with
         {
             Motivos = MotivosEm(declaracoes with { MotivosDeDecisao = MudancaNosMotivos.Separar(publicados ?? [], declaracoes.MotivosDeDecisao).Incluidos }),

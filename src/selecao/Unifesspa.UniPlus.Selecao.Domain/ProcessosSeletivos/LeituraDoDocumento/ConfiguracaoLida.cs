@@ -70,6 +70,7 @@ public sealed record ConfiguracaoLida(
         new(estrutura.Etapas.Etapas, estrutura.Classificacao.Criterios, estrutura.Classificacao.Classificacao)
         {
             ConferenciasDasBancas = estrutura.Etapas.ConferenciasDasBancas,
+            CondicoesDoPublico = estrutura.Etapas.CondicoesDoPublico,
         };
 
 }
