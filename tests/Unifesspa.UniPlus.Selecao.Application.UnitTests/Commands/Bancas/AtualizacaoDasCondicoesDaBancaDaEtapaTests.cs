@@ -52,7 +52,7 @@ public sealed class AtualizacaoDasCondicoesDaBancaDaEtapaTests
     }
 
     private static IReadOnlyList<IReadOnlyList<IReadOnlyList<CondicaoPrecondicaoInput?>?>?> Sequencia() =>
-        [[], [[new("renda", "IGUAL", JsonSerializer.SerializeToElement(1))]], null];
+        [[[new("renda", "IGUAL", JsonSerializer.SerializeToElement(1))]], null];
 
     private static DefinicaoDasEtapas Definicao(ProcessoSeletivo processo)
     {

@@ -34,7 +34,7 @@ internal static class ExigenciasDoDocumentoLidas
         Aplicabilidade = CodigoDoCatalogo<Aplicabilidade>(Texto(exigencia, "aplicabilidade")),
         Obrigatorio = Valor<bool>(exigencia, "obrigatorio"),
         ConsequenciaDoDescumprimento = CodigoDoCatalogo<ConsequenciaDoDescumprimento>(Texto(exigencia, "consequenciaDoDescumprimento")),
-        Condicoes = Condicoes(exigencia["condicoes"]),
+        Condicoes = CondicoesOuNulas(exigencia["condicoes"]),
         BasesLegais = BasesLegais(exigencia),
         DadosComprovados = [.. Textos(exigencia, "dadosComprovados")],
     }, exigencia);
@@ -64,7 +64,7 @@ internal static class ExigenciasDoDocumentoLidas
         ? [.. lista.OfType<JsonArray>().Select(static alternativa => alternativa.OfType<JsonObject>().Select(Condicao).ToArray())]
         : [];
 
-    // A condição ausente ou nula é nula, e vale sempre; a lista vazia enviada fica vazia, e nunca é verdadeira.
+    // A condição ausente ou nula é nula, e vale sempre; a lista vazia enviada fica vazia para ser recusada.
     internal static CondicaoSobreDadoNoDocumento[][]? CondicoesOuNulas(JsonNode? alternativas) => alternativas is JsonArray ? Condicoes(alternativas) : null;
 
     // O valor ausente fica nulo; o "valor": null escrito no documento é um valor presente, que o esquema aceita nos operadores escalares.

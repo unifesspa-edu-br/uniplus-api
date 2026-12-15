@@ -19,8 +19,8 @@ using Unifesspa.UniPlus.Regras.Enums;
 /// <see cref="Operador"/> um dos valores do domínio fechado, e a forma de
 /// <see cref="Valor"/> coerente com o operador — <see cref="Regras.Enums.Operador.AlgumDe"/> e
 /// <see cref="Regras.Enums.Operador.NenhumDe"/> exigem array JSON, sem itens de
-/// texto em branco; array <b>vazio</b> é aceito na forma (a semântica de avaliar
-/// <c>ALGUM_DE []</c>/<c>NENHUM_DE []</c> é de <see cref="PredicadoDnf"/>, não desta factory). Os
+/// texto em branco; array vazio é aceito nesta fábrica para ler dados já gravados ou congelados,
+/// mas recusado na validação do cadastro. Os
 /// demais operadores (<see cref="Regras.Enums.Operador.Igual"/>, <see cref="Regras.Enums.Operador.Diferente"/>,
 /// <see cref="Regras.Enums.Operador.MaiorIgual"/>, <see cref="Regras.Enums.Operador.MenorIgual"/>) exigem
 /// escalar (rejeitam array e objeto). A validação <b>semântica</b> (dado existe no
@@ -150,7 +150,7 @@ public sealed record CondicaoDnf
             : new DomainError(
                 "CondicaoDnf.FormaIncoerenteComOperador",
                 ehOperadorDeLista
-                    ? "Os operadores ALGUM_DE e NENHUM_DE exigem um array JSON, sem itens de texto em branco (array vazio é aceito)."
+                    ? "Os operadores ALGUM_DE e NENHUM_DE exigem uma lista de textos, sem textos em branco."
                     : "Os operadores IGUAL, DIFERENTE, MAIOR_IGUAL e MENOR_IGUAL exigem um valor JSON escalar não branco.");
     }
 

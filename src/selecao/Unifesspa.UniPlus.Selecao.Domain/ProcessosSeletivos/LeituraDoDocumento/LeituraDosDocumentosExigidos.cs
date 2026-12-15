@@ -40,7 +40,11 @@ internal static class LeituraDosDocumentosExigidos
     {
         (DocumentoExigido? gravada, Guid? id) = conhecidas.Reconhecer(exigencia.Chave);
         if (gravada is not null)
+        {
+            if (exigencia.Condicoes is { Count: 0 })
+                return new(null, exigencia.PosicaoNoDocumento, exigencia.Chave, LeituraDasCondicoesDaExigencia.Ler(exigencia.Condicoes).Recusas);
             return new(gravada, exigencia.PosicaoNoDocumento, exigencia.Chave, []);
+        }
         return LeituraDeUmDocumentoExigido.Ler(exigencia, cadastros, fases, etapas, id);
     }
 }

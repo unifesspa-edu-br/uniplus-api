@@ -68,7 +68,7 @@ internal static class LeituraDeUmDocumentoExigido
         .. DocumentoExigido.ValidarFormaBasica(
             exigencia.Aplicabilidade,
             CodigoDoValorLido.De(exigencia.ConsequenciaDoDescumprimento),
-            exigencia.Condicoes.Sum(static alternativa => alternativa.Count),
+            exigencia.Condicoes?.Sum(static alternativa => alternativa.Count) ?? 0,
             exigencia.DadosComprovados,
             exigencia.Obrigatorio),
         .. RequisitosDoDocumento.ValidarTamanho(exigencia.TamanhoDeclarado()),

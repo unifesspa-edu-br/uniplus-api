@@ -82,16 +82,14 @@ public sealed class LeituraDosItensDeConferenciaNasBancasTests
             ("/cronograma/fases/0/bancasRequeridas/0/itensDeConferencia/1/chave", DocumentoDaConfiguracaoErrorCodes.ChaveRepetida));
     }
 
-    [Fact(DisplayName = "Condições omitidas, vazias e preenchidas conservam os três estados")]
-    public void Condicoes_TresEstados()
+    [Fact(DisplayName = "Condições omitidas e preenchidas são aceitas")]
+    public void Condicoes_AusenteEPreenchida_SaoAceitas()
     {
         ItemDeConferenciaDeclarado geral = Item("geral");
-        ItemDeConferenciaDeclarado nenhum = Item("nenhum") with { Condicoes = [] };
         ItemDeConferenciaDeclarado alguns = Item("alguns") with { Condicoes = [[Comparacao("DADO", "IGUAL", true)]] };
-        ItemDeConferencia[] itens = Ler([geral, nenhum, alguns]).Cronograma.ConferenciasDasBancas.Da(ChaveLocal.Criar("banca_0").Value).Itens.ToArray();
-        itens.Select(static item => item.CondicoesDeclaradas).Should().Equal(false, true, true);
-        itens.Select(static item => item.Condicoes.Count).Should().Equal(0, 0, 1);
-        itens[1].Predicado!.Clausulas.Should().BeEmpty();
+        ItemDeConferencia[] itens = Ler([geral, alguns]).Cronograma.ConferenciasDasBancas.Da(ChaveLocal.Criar("banca_0").Value).Itens.ToArray();
+        itens.Select(static item => item.CondicoesDeclaradas).Should().Equal(false, true);
+        itens.Select(static item => item.Condicoes.Count).Should().Equal(0, 1);
     }
 
     [Fact(DisplayName = "Alternativa vazia acumula com recusas de outros itens")]
@@ -127,12 +125,13 @@ public sealed class LeituraDosItensDeConferenciaNasBancasTests
             ("/cronograma/fases/0/bancasRequeridas/0/itensDeConferencia/0/condicoes/0/0/codigoDoDado", PredicadoDnfErrorCodes.DadoDesconhecido));
     }
 
-    [Fact(DisplayName = "Dados existentes e condições ausentes ou vazias não são recusados")]
-    public void DadosExistentesECondicoesVazias_SemRecusa()
+    [Fact(DisplayName = "Condição vazia aponta o campo e acumula com outra recusa")]
+    public void CondicoesVazias_AcumulamComChaveInvalida()
     {
-        IdentificacaoECronogramaLidos lidos = Ler([Item("ausente"), Item("vazia") with { Condicoes = [] },
-            Item("existente") with { Condicoes = [[Comparacao("DADO", "IGUAL", true)]] }]);
-        PartesRecusadas(lidos).Should().BeEmpty();
+        IdentificacaoECronogramaLidos lidos = Ler([Item(null) with { Condicoes = [] }]);
+        PartesRecusadas(lidos).Should().Equal(
+            ("/cronograma/fases/0/bancasRequeridas/0/itensDeConferencia/0/chave", DocumentoDaConfiguracaoErrorCodes.ValorInvalido),
+            ("/cronograma/fases/0/bancasRequeridas/0/itensDeConferencia/0/condicoes", "ClausulaDnf.ClausulaVazia"));
     }
 
     [Fact(DisplayName = "Dado desconhecido em banca de etapa aponta a posição da condição")]

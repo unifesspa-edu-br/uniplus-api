@@ -38,7 +38,7 @@ internal static class CondicoesNoEnvelope
     internal static void ConferirCausa(JsonObject documento, FieldError causa, string campo, bool lista)
     {
         string mensagem = lista
-            ? "Os operadores ALGUM_DE e NENHUM_DE exigem um array JSON, sem itens de texto em branco (array vazio é aceito)."
+            ? "Os operadores ALGUM_DE e NENHUM_DE exigem uma lista de textos, sem textos em branco."
             : "Os operadores IGUAL, DIFERENTE, MAIOR_IGUAL e MENOR_IGUAL exigem um valor JSON escalar não branco.";
         causa.Should().Be(new FieldError(campo, new DomainError("CondicaoDnf.FormaIncoerenteComOperador", mensagem)));
         CaminhoNoDocumento.Existe(documento, campo).Should().BeTrue();

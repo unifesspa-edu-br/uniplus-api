@@ -19986,7 +19986,7 @@
           },
           "condicoes": {
             "title": "Condi\u00E7\u00F5es do item",
-            "description": "Omitidas, o item vale para toda a compet\u00EAncia da banca; uma lista vazia n\u00E3o vale para ningu\u00E9m. Cada alternativa deve conter ao menos uma compara\u00E7\u00E3o.",
+            "description": "Omitidas, o item vale para toda a compet\u00EAncia da banca; uma lista vazia \u00E9 recusada. Cada alternativa deve conter ao menos uma compara\u00E7\u00E3o.",
             "$ref": "#/components/schemas/DocumentoDaConfiguracaoCondicoesCondicoesAlternativas"
           }
         }
@@ -20917,7 +20917,7 @@
       },
       "DocumentoDaConfiguracaoCondicoesCondicoesAlternativas": {
         "title": "Alternativas de condi\u00E7\u00F5es",
-        "description": "Lista de alternativas ligadas por OU; cada alternativa \u00E9 uma lista de condi\u00E7\u00F5es ligadas por E. A lista vazia \u00E9 a aus\u00EAncia de alternativas, que n\u00E3o \u00E9 verdadeira para ningu\u00E9m: us\u00E1-lo como condi\u00E7\u00E3o de uma regra a torna nunca aplic\u00E1vel.",
+        "description": "Lista de alternativas ligadas por OU; cada alternativa \u00E9 uma lista de condi\u00E7\u00F5es ligadas por E. A lista vazia \u00E9 recusada; a condi\u00E7\u00E3o ausente ou nula vale sempre.",
         "type": "array",
         "items": {
           "type": "array",

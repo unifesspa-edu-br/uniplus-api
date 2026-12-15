@@ -101,7 +101,7 @@
     },
     "condicoesAlternativas": {
       "title": "Alternativas de condições",
-      "description": "Lista de alternativas ligadas por OU; cada alternativa é uma lista de condições ligadas por E. A lista vazia é a ausência de alternativas, que não é verdadeira para ninguém: usá-lo como condição de uma regra a torna nunca aplicável.",
+      "description": "Lista de alternativas ligadas por OU; cada alternativa é uma lista de condições ligadas por E. A lista vazia é recusada; a condição ausente ou nula vale sempre.",
       "type": "array",
       "items": {
         "type": "array",

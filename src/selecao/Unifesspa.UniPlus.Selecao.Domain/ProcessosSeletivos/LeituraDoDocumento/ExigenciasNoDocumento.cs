@@ -49,7 +49,7 @@ public sealed record ExigenciaNoDocumento(
     public ConsequenciaDoDescumprimento? ConsequenciaDoDescumprimento { get; init; }
 
     /// <summary>As alternativas de condições que tornam a exigência aplicável; as condições de cada alternativa valem juntas.</summary>
-    public IReadOnlyList<IReadOnlyList<CondicaoSobreDadoNoDocumento>> Condicoes { get; init; } = [];
+    public IReadOnlyList<IReadOnlyList<CondicaoSobreDadoNoDocumento>>? Condicoes { get; init; }
 
     public IReadOnlyList<BaseLegalNoDocumento> BasesLegais { get; init; } = [];
 

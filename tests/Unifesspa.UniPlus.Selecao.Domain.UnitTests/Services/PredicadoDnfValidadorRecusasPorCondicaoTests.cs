@@ -14,6 +14,7 @@ public sealed class PredicadoDnfValidadorRecusasPorCondicaoTests
     private static readonly IReadOnlyDictionary<string, DescritorDadoCandidato> Vocabulario =
         new Dictionary<string, DescritorDadoCandidato>
         {
+            ["CATEGORIA"] = DescritorDadoCandidato.Criar("CATEGORIA", TipoDominioDado.CategoricoEstatico, ["X"]).Value!,
             ["DADO_BOOLEANO"] = DescritorDadoCandidato.Criar("DADO_BOOLEANO", TipoDominioDado.Booleano, null).Value!,
             ["DADO_NUMERICO"] = DescritorDadoCandidato.Criar("DADO_NUMERICO", TipoDominioDado.Numerico, null).Value!,
         };
@@ -27,6 +28,25 @@ public sealed class PredicadoDnfValidadorRecusasPorCondicaoTests
         (0, Condicao("DADO_BOOLEANO", Operador.MaiorIgual, "1")),
         (1, Condicao("DADO_NUMERICO", Operador.Igual, "\"texto\"")),
     ]).Value!;
+
+    [Theory]
+    [InlineData(Operador.AlgumDe)]
+    [InlineData(Operador.NenhumDe)]
+    public void Validar_ListaVazia_RecusaNoValor(Operador operador)
+    {
+        PredicadoDnf predicado = PredicadoDnf.CriarDeCondicoesAgrupadas([(0, Condicao("CATEGORIA", operador, "[]"))]).Value!;
+        FieldError recusa = PredicadoDnfValidador.Validar(predicado, Vocabulario).Errors.Should().ContainSingle().Which;
+        recusa.Field.Should().Be("[0][0].valor");
+        recusa.Error.Code.Should().Be("PredicadoDnf.ValorIncompativelComTipo");
+        recusa.Error.Message.Should().Be("Informe ao menos um valor.");
+    }
+
+    [Fact]
+    public void Validar_ListaComValorAdmitido_Aceita()
+    {
+        PredicadoDnf predicado = PredicadoDnf.CriarDeCondicoesAgrupadas([(0, Condicao("CATEGORIA", Operador.AlgumDe, "[\"X\"]"))]).Value!;
+        PredicadoDnfValidador.Validar(predicado, Vocabulario).IsSuccess.Should().BeTrue();
+    }
 
     [Fact]
     public void Validar_CondicoesRecusadasEmClausulasDistintas_DevolveTodasNaOrdem()

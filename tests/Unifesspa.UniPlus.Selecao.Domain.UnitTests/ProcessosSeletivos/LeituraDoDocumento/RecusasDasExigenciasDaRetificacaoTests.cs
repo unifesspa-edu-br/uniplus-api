@@ -23,6 +23,16 @@ public sealed class RecusasDasExigenciasDaRetificacaoTests
     }
 
     [Fact]
+    public void Ler_CondicoesVaziasEmExigenciaMantida_RecusaNaPosicao()
+    {
+        DocumentoExigido gravada = Ler(Exigencia(0, "identidade")).Exigencias.DocumentosExigidos.Single();
+        var gravadas = new Dictionary<string, DocumentoExigido> { ["identidade"] = gravada };
+        ExigenciasNoDocumento bloco = new([Exigencia(0, "identidade") with { Condicoes = [] }], []);
+        ExigenciasLidas lidas = Ler(bloco, Fases(), [], new(LidoEm), gravadas);
+        Causas(lidas).Should().Contain(("/documentosExigidos/exigencias/0/condicoes", "ClausulaDnf.ClausulaVazia"));
+    }
+
+    [Fact]
     public void Ler_TipoGravadoAusenteDoCatalogo_PreservaInstancia()
     {
         DocumentoExigido gravada = Ler(Exigencia(0, "identidade")).Exigencias.DocumentosExigidos.Single();
