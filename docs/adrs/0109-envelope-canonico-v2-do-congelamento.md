@@ -473,3 +473,11 @@ O envelope guarda `permiteEnviarComOCadastroEmAnalise` do formulário como `true
 O leitor da forma nova confere que cada código é válido e único em qualquer posição, sem exigir ordem por código. Os leitores das formas já publicadas conservam suas regras. Como a forma aceita pelo leitor muda, ela é registrada como forma própria `0.0.61`, posterior à `0.0.60` coordenada. A gravação da forma nova só é habilitada depois da entrega coordenada da `0.0.60`.
 
 **Consequência.** Os envelopes já publicados conservam seus bytes, resumo de integridade, ETag e exportação. Não é necessária coluna nem tabela nova.
+
+## Emenda 18 (2026-12-15) — público das etapas e modalidades das bancas na versão publicada
+
+**Contexto.** A versão publicada precisa guardar a condição de público de cada etapa e as modalidades declaradas por cada banca, conforme as ADRs [0172](0172-esquema-json-versionado-do-documento-de-configuracao.md) e [0158](0158-recurso-quem-recorre-ciclo-banca-e-decisoes.md).
+
+**Decisão.** A forma congelada nova leva a condição de público das etapas e a lista explícita de modalidades das bancas. As declarações são exigidas onde a regra se aplica; a ausência preservada em fase iniciada ou concluída segue a Emenda 11 da [ADR-0175](0175-o-processo-publicado-nao-tem-edicao-direta-nem-sessao-editorial.md). O número da forma será o próximo livre da série `0.0.6x` no momento da integração: hoje, `0.0.62`, pois `0.0.61` pertence à ordem dos formulários.
+
+**Consequências.** A versão antiga continua lida como foi publicada, sem declaração acrescentada nem abrangência presumida. Seus bytes e SHA-256 são preservados, e a exportação omite a propriedade ausente.
