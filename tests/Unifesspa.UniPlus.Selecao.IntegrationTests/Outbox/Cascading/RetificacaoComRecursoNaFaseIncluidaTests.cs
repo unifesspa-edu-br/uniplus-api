@@ -112,6 +112,7 @@ public sealed class RetificacaoComRecursoNaFaseIncluidaTests(CascadingFixture fi
 
     private async Task<Estado> EstadoAsync(Guid processo)
     {
+        await AguardarAPublicacaoAssentadaAsync(fixture, processo);
         await using AsyncServiceScope escopo = fixture.Factory.Services.CreateAsyncScope();
         UniPlusDbContext db = escopo.ServiceProvider.GetRequiredService<UniPlusDbContext>();
         Guid[] fases = await db.FasesCronograma.Where(f => f.ProcessoSeletivoId == processo).Select(f => f.Id).ToArrayAsync();

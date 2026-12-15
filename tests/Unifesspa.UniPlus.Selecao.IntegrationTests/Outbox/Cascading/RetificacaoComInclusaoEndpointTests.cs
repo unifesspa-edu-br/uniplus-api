@@ -161,6 +161,7 @@ public sealed class RetificacaoComInclusaoEndpointTests(CascadingFixture fixture
 
     private async Task<Estado> EstadoAsync(Guid processo)
     {
+        await AguardarAPublicacaoAssentadaAsync(fixture, processo);
         await using AsyncServiceScope escopo = fixture.Factory.Services.CreateAsyncScope();
         UniPlusDbContext db = escopo.ServiceProvider.GetRequiredService<UniPlusDbContext>();
         return new Estado(await db.FasesCronograma.CountAsync(f => f.ProcessoSeletivoId == processo),

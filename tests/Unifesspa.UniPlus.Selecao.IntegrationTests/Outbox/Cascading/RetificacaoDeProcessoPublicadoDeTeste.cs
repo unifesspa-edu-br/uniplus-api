@@ -33,6 +33,17 @@ internal static class RetificacaoDeProcessoPublicadoDeTeste
         return (client, processoId, await SemearDocumentoConfirmadoAsync(api, processoId));
     }
 
+    /// <summary>
+    /// Espera a publicação do processo terminar de entregar o evento e de copiar os documentos do ato da abertura, para que o
+    /// estado lido antes da retificação já conte as mensagens que a publicação deixou e não as veja chegar depois.
+    /// </summary>
+    internal static async Task AguardarAPublicacaoAssentadaAsync(CascadingFixture fixture, Guid processoId)
+    {
+        ArgumentNullException.ThrowIfNull(fixture);
+        Guid atoDaAbertura = await ObterAtoIdAsync(fixture.Factory, processoId);
+        await EstadoDaRetificacaoNoBanco.MensagensPendentesAssentadasAsync(fixture.Factory.Services, processoId, atoDaAbertura);
+    }
+
     /// <summary>O corpo da retificação sem o documento da configuração, que cada teste acrescenta.</summary>
     internal static JsonObject CorpoDa(Guid documento, DateOnly? dataDoAto = null) => JsonSerializer.SerializeToNode(new
     {
