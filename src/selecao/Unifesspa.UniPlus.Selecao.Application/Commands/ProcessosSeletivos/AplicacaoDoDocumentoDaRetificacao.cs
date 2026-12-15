@@ -15,38 +15,48 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 public sealed class AplicacaoDoDocumentoDaRetificacao(LeituraDasExigenciasDaRetificacao leitura, LeituraDasInclusoesDaRetificacao leituraDasInclusoes)
 {
     internal async Task<Result<DocumentoAplicado>> AplicarAsync(DocumentoDaRetificacao documento, VersaoConfiguracao versaoBase,
-        ProcessoSeletivo processo, InstanteDoComando instante, CancellationToken cancellationToken)
+        ProcessoSeletivo processo, InstanteDoComando instante, CancellationToken cancellationToken, ConfiguracaoPublicada? basePublicada = null)
     {
+        IReadOnlyList<MotivoComLugar> motivosQueSaem = basePublicada is not null && documento.Alteracoes.MudamOsMotivos
+            ? MotivosQueSaem(documento, versaoBase, processo, basePublicada) : [];
         ConfiguracaoDeclarada configuracao = processo.Declaracao();
         PeriodosRetificados periodos = documento.Periodos.SomenteDasPartesDe(configuracao);
+        PlanoDaRetificacao plano = PlanoDaRetificacao.DosPeriodos(periodos) with { MotivosQueSaem = motivosQueSaem };
         if (!documento.Alteracoes.IncluemPartes && !documento.Alteracoes.IncluemMotivos)
-            return await AplicarSemInclusoesAsync(documento, versaoBase, processo, configuracao, periodos, instante, cancellationToken).ConfigureAwait(false);
+            return await AplicarSemInclusoesAsync(documento, versaoBase, processo, configuracao, plano, instante, cancellationToken).ConfigureAwait(false);
         IReadOnlyList<MotivoNoDocumento> publicados = DeclaracoesDoDocumentoLidas.De(leitura.Comparacao.Projetar(versaoBase)).MotivosDeDecisao;
         Result<InclusoesDaRetificacaoLidas> lidas = await leituraDasInclusoes.LerAsync(documento.Declaracoes, configuracao, instante, cancellationToken, VersaoConfiguracao.NumeroDaSucessora(versaoBase.NumeroVersao), documento.Alteracoes.MudamAsExigencias, publicados).ConfigureAwait(false);
         if (lidas.IsFailure) return Result<DocumentoAplicado>.Failure(lidas.Error!);
-        return await AplicarComInclusoesAsync(documento, versaoBase, processo, periodos, lidas.Value!, instante, cancellationToken).ConfigureAwait(false);
+        return await AplicarComInclusoesAsync(documento, versaoBase, processo, plano, lidas.Value!, instante, cancellationToken).ConfigureAwait(false);
+    }
+
+    internal IReadOnlyList<MotivoComLugar> MotivosQueSaem(DocumentoDaRetificacao documento, VersaoConfiguracao versaoBase,
+        ProcessoSeletivo processo, ConfiguracaoPublicada basePublicada)
+    {
+        IReadOnlyList<MotivoNoDocumento> publicados = DeclaracoesDoDocumentoLidas.De(leitura.Comparacao.Projetar(versaoBase)).MotivosDeDecisao;
+        return MudancaNosMotivos.Apurar(publicados, documento.Declaracoes.MotivosDeDecisao, processo.Declaracao(), basePublicada).Retirados;
     }
 
     private async Task<Result<DocumentoAplicado>> AplicarSemInclusoesAsync(DocumentoDaRetificacao documento, VersaoConfiguracao versaoBase,
-        ProcessoSeletivo processo, ConfiguracaoDeclarada configuracao, PeriodosRetificados periodos, InstanteDoComando instante, CancellationToken cancellationToken)
+        ProcessoSeletivo processo, ConfiguracaoDeclarada configuracao, PlanoDaRetificacao plano, InstanteDoComando instante, CancellationToken cancellationToken)
     {
-        if (!documento.Alteracoes.MudamAsExigencias) return AplicarPeriodos(processo, configuracao, periodos, documento, versaoBase);
+        if (!documento.Alteracoes.MudamAsExigencias) return AplicarPeriodos(processo, configuracao, plano, documento, versaoBase);
         Result<ExigenciasDaRetificacaoLidas> lidas = await leitura.LerAsync(documento, versaoBase, processo, configuracao, instante, cancellationToken).ConfigureAwait(false);
         if (lidas.IsFailure) return Result<DocumentoAplicado>.Failure(lidas.Error!);
-        return AplicarPlano(processo, new(periodos, lidas.Value!.Exigencias.Exigencias), lidas.Value.Exigencias.Origem, lidas.Value.Alteracoes, documento, versaoBase);
+        return AplicarPlano(processo, plano with { Exigencias = lidas.Value!.Exigencias.Exigencias }, lidas.Value.Exigencias.Origem, lidas.Value.Alteracoes, documento, versaoBase);
     }
 
     private async Task<Result<DocumentoAplicado>> AplicarComInclusoesAsync(DocumentoDaRetificacao documento, VersaoConfiguracao versaoBase,
-        ProcessoSeletivo processo, PeriodosRetificados periodos, InclusoesDaRetificacaoLidas lidas,
+        ProcessoSeletivo processo, PlanoDaRetificacao plano, InclusoesDaRetificacaoLidas lidas,
         InstanteDoComando instante, CancellationToken cancellationToken)
     {
         InclusoesLidas inclusoes = lidas.Inclusoes;
         ConfiguracaoDeclarada ampliada = processo.Declaracao().ComPartesIncluidas(inclusoes.Fases, inclusoes.Etapas, inclusoes);
         if (!documento.Alteracoes.MudamAsExigencias)
-            return AplicarPlano(processo, new(periodos, null, inclusoes), OrigemNoDocumento.Reunir([inclusoes.Origem, ExigenciasDaRetificacao.OrigemDasPosicoes(documento.Declaracoes, ampliada)]), documento.Alteracoes, documento, versaoBase);
+            return AplicarPlano(processo, plano with { Inclusoes = inclusoes }, OrigemNoDocumento.Reunir([inclusoes.Origem, ExigenciasDaRetificacao.OrigemDasPosicoes(documento.Declaracoes, ampliada)]), documento.Alteracoes, documento, versaoBase);
         Result<ExigenciasDaRetificacaoLidas> exigencias = await leitura.LerAsync(documento, versaoBase, processo, ampliada, instante, cancellationToken, lidas.Cadastros).ConfigureAwait(false);
         if (exigencias.IsFailure) return Result<DocumentoAplicado>.Failure(exigencias.Error!);
-        return AplicarPlano(processo, new(periodos, exigencias.Value!.Exigencias.Exigencias, inclusoes),
+        return AplicarPlano(processo, plano with { Exigencias = exigencias.Value!.Exigencias.Exigencias, Inclusoes = inclusoes },
             OrigemNoDocumento.Reunir([inclusoes.Origem, exigencias.Value.Exigencias.Origem]), exigencias.Value.Alteracoes, documento, versaoBase);
     }
 
@@ -61,7 +71,7 @@ public sealed class AplicacaoDoDocumentoDaRetificacao(LeituraDasExigenciasDaReti
         OrigemNoDocumento origemDosMotivos = OrigemDosMotivosDaRetificacao.Das(documento.Declaracoes, configuracao,
             publicados, (plano.Inclusoes?.PosicoesDosMotivosAdotados ?? []).ToHashSet());
         OrigemNoDocumento reunida = OrigemNoDocumento.Reunir([origem, manifestacao.Origem, origemDasBancas, origemDosMotivos]);
-        return Result<DocumentoAplicado>.Success(new(reunida, alteracoes, plano.Inclusoes?.Motivos ?? []));
+        return Result<DocumentoAplicado>.Success(new(reunida, alteracoes, plano.Inclusoes?.Motivos ?? [], plano.MotivosQueSaem));
     }
 
     private static OrigemNoDocumento OrigemDasBancasIncluidas(DocumentoDaRetificacao documento, ConfiguracaoDeclarada configuracao, PlanoDaRetificacao plano) =>
@@ -69,9 +79,9 @@ public sealed class AplicacaoDoDocumentoDaRetificacao(LeituraDasExigenciasDaReti
             ? BancasIncluidasNaRetificacao.OrigemDasBancas(documento.Declaracoes, configuracao, bancas)
             : OrigemNoDocumento.Identidade;
 
-    private Result<DocumentoAplicado> AplicarPeriodos(ProcessoSeletivo processo, ConfiguracaoDeclarada configuracao, PeriodosRetificados periodos, DocumentoDaRetificacao documento, VersaoConfiguracao versaoBase)
+    private Result<DocumentoAplicado> AplicarPeriodos(ProcessoSeletivo processo, ConfiguracaoDeclarada configuracao, PlanoDaRetificacao plano, DocumentoDaRetificacao documento, VersaoConfiguracao versaoBase)
     {
-        return AplicarPlano(processo, PlanoDaRetificacao.DosPeriodos(periodos),
+        return AplicarPlano(processo, plano,
             ExigenciasDaRetificacao.OrigemDasPosicoes(documento.Declaracoes, configuracao), documento.Alteracoes, documento, versaoBase);
     }
     private static ManifestacaoLida LerManifestacao(DocumentoDaRetificacao documento) => documento.Alteracoes.MudaAManifestacao
@@ -79,4 +89,4 @@ public sealed class AplicacaoDoDocumentoDaRetificacao(LeituraDasExigenciasDaReti
         : new(null, OrigemNoDocumento.Identidade);
 }
 
-internal sealed record DocumentoAplicado(OrigemNoDocumento Origem, AlteracoesDoDocumento Alteracoes, IReadOnlyList<MotivoEscolhidoComOrigem> MotivosNovos);
+internal sealed record DocumentoAplicado(OrigemNoDocumento Origem, AlteracoesDoDocumento Alteracoes, IReadOnlyList<MotivoEscolhidoComOrigem> MotivosNovos, IReadOnlyList<MotivoComLugar> MotivosQueSaem);

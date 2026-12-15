@@ -250,21 +250,23 @@ internal sealed record RetificacaoPeloDocumento(BaseDaRetificacao Base, Document
 
     public override IReadOnlyList<MotivoEscolhidoComOrigem> MotivosAGravar { get; init; } = [];
 
+    internal IReadOnlyList<MotivoComLugar> MotivosQueSaem { get; init; } = [];
+
     public override async Task<MotivosEscolhidos> EscolhaDeMotivosAsync(
         IMotivoDeDecisaoDoProcessoRepository motivos, Guid processoId, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(motivos);
         IReadOnlyList<MotivoEscolhidoComOrigem> anteriores = await motivos.ListarEscolhaAtualComOrigemAsync(processoId, cancellationToken).ConfigureAwait(false);
-        return new MotivosEscolhidos([.. anteriores, .. MotivosAGravar], NumeroDaVersaoQueNasce);
+        return new MotivosEscolhidos([.. anteriores.Where(m => !MotivosQueSaem.Any(s => s.Corresponde(m.Escolhido))), .. MotivosAGravar], NumeroDaVersaoQueNasce);
     }
 
     public override async Task<Result<OrigemDoCongelamento>> AplicarAoProcessoAsync(AplicacaoDoDocumentoDaRetificacao servico, ProcessoSeletivo processo,
         InstanteDoComando instante, CancellationToken cancellationToken)
     {
-        Result<DocumentoAplicado> aplicada = await servico.AplicarAsync(Documento, Base.VersaoVigente, processo, instante, cancellationToken).ConfigureAwait(false);
+        Result<DocumentoAplicado> aplicada = await servico.AplicarAsync(Documento, Base.VersaoVigente, processo, instante, cancellationToken, Base.VersaoReidratada.IsSuccess ? Base.VersaoReidratada.Value!.Configuracao : null).ConfigureAwait(false);
         return aplicada.IsFailure
             ? Result<OrigemDoCongelamento>.ValidationFailure(aplicada.Errors)
-            : Result<OrigemDoCongelamento>.Success(this with { OrigemDaLeitura = aplicada.Value!.Origem, MotivosAGravar = aplicada.Value.MotivosNovos, Documento = Documento with { Alteracoes = aplicada.Value.Alteracoes } });
+            : Result<OrigemDoCongelamento>.Success(this with { OrigemDaLeitura = aplicada.Value!.Origem, MotivosAGravar = aplicada.Value.MotivosNovos, MotivosQueSaem = aplicada.Value.MotivosQueSaem, Documento = Documento with { Alteracoes = aplicada.Value.Alteracoes } });
     }
 
     public override ConfiguracaoDeclarada DeclaracaoConferida(ProcessoSeletivo processo) =>

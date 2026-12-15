@@ -15,7 +15,7 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using static FaseDaRetificacaoDeTeste;
 
 /// <summary>
-/// O motivo publicado não sai; o motivo novo entra com justificativa e antes de começar a avaliação no lugar dele, a
+/// O motivo publicado pode sair antes de começar a avaliação; o motivo novo entra com justificativa antes da avaliação na
 /// fase ou a etapa (UNI-REQ-0124, UNI-REQ-0285).
 /// </summary>
 public sealed class ConferenciaDosMotivosDaRetificacaoTests
@@ -65,13 +65,14 @@ public sealed class ConferenciaDosMotivosDaRetificacaoTests
             .Which.Error.Code.Should().Be(MotivoDeDecisaoErrorCodes.JustificativaObrigatoria);
     }
 
-    [Fact(DisplayName = "O motivo publicado que sai do documento é recusado, no campo dele")]
-    public void MotivoPublicado_Retirado_Recusa()
+    [Fact(DisplayName = "O motivo publicado pode sair antes da avaliação")]
+    public void MotivoPublicado_RetiradoAntesDaAvaliacao_Aceita()
     {
         MotivoDoDocumento publicado = Motivo("ISENCAO_NAO_COMPROVOU");
 
-        Recusas(Conferir([publicado], [], Andamento())).Should().Equal(
-            ("/motivosDeDecisao", MotivoDeDecisaoErrorCodes.RetiradaAposPublicacao));
+        Conferir([publicado], [], Andamento()).Should().BeEmpty();
+        Recusas(Conferir([publicado], [], Andamento(ComAAvaliacaoIniciadaNaFase(FaseDeIsencao)))).Should().Equal(
+            ("/motivosDeDecisao", MotivoDeDecisaoErrorCodes.AvaliacaoIniciada));
     }
 
     [Fact(DisplayName = "O motivo ainda não publicado pode sair do documento antes do envio")]
@@ -158,11 +159,13 @@ public sealed class ConferenciaDosMotivosDaRetificacaoTests
         MotivoDoDocumento b = Motivo("B_PUBLICADO");
         MotivoDoDocumento a = Motivo("A_PUBLICADO");
 
-        Recusas(Conferir([b, a], [Motivo("Z_NOVO"), ComoNovo(Motivo("M_NOVO"), null)], Andamento())).Should().Equal(
-            ("/motivosDeDecisao", MotivoDeDecisaoErrorCodes.RetiradaAposPublicacao),
-            ("/motivosDeDecisao", MotivoDeDecisaoErrorCodes.RetiradaAposPublicacao),
+        Recusas(Conferir([b, a], [Motivo("Z_NOVO"), ComoNovo(Motivo("M_NOVO"), null)], Andamento(ComAAvaliacaoIniciadaNaFase(FaseDeIsencao)))).Should().Equal(
+            ("/motivosDeDecisao", MotivoDeDecisaoErrorCodes.AvaliacaoIniciada),
+            ("/motivosDeDecisao", MotivoDeDecisaoErrorCodes.AvaliacaoIniciada),
             ("/motivosDeDecisao/1/justificativaDaInclusao", MotivoDeDecisaoErrorCodes.JustificativaObrigatoria),
-            ("/motivosDeDecisao/0/justificativaDaInclusao", MotivoDeDecisaoErrorCodes.JustificativaObrigatoria));
+            ("/motivosDeDecisao/1", MotivoDeDecisaoErrorCodes.AvaliacaoIniciada),
+            ("/motivosDeDecisao/0/justificativaDaInclusao", MotivoDeDecisaoErrorCodes.JustificativaObrigatoria),
+            ("/motivosDeDecisao/0", MotivoDeDecisaoErrorCodes.AvaliacaoIniciada));
     }
 
     [Fact(DisplayName = "O motivo se identifica pelo lugar, tipo e código: outro código é outro motivo")]
@@ -170,8 +173,7 @@ public sealed class ConferenciaDosMotivosDaRetificacaoTests
     {
         MotivoDoDocumento publicado = Motivo("ISENCAO_NAO_COMPROVOU");
 
-        Recusas(Conferir([publicado], [publicado with { Codigo = "RENOMEADO", Justificativa = Justificativa }], Andamento())).Should().Equal(
-            ("/motivosDeDecisao", MotivoDeDecisaoErrorCodes.RetiradaAposPublicacao));
+        Conferir([publicado], [publicado with { Codigo = "RENOMEADO", Justificativa = Justificativa }], Andamento()).Should().BeEmpty();
     }
 
     [Fact(DisplayName = "A mesma origem em outro lugar é outro motivo: sai do lugar da base e entra no novo")]
@@ -180,8 +182,7 @@ public sealed class ConferenciaDosMotivosDaRetificacaoTests
         MotivoDoDocumento publicado = Motivo("ISENCAO_NAO_COMPROVOU");
         MotivoDoDocumento movido = publicado with { Lugar = LugarDaDecisao.DaFase(OutraFase), Justificativa = Justificativa };
 
-        Recusas(Conferir([publicado], [movido], Andamento())).Should().Equal(
-            ("/motivosDeDecisao", MotivoDeDecisaoErrorCodes.RetiradaAposPublicacao));
+        Conferir([publicado], [movido], Andamento()).Should().BeEmpty();
     }
 
     [Fact]

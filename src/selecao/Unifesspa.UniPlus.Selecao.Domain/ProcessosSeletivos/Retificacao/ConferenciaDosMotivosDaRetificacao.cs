@@ -12,7 +12,7 @@ public static class ConferenciaDosMotivosDaRetificacao
     private const string Lista = "/motivosDeDecisao";
 
     internal static IReadOnlyList<FieldError> Conferir(MudancaNosMotivos mudanca, AndamentoDasFases andamento) =>
-        [.. Ordenar(mudanca.Retirados).Select(Retirada), .. Ordenar(mudanca.Incluidos).SelectMany(m => Inclusao(m, andamento)), .. mudanca.SemLugar.Select(SemLugar)];
+        [.. Ordenar(mudanca.Retirados).Where(m => !MudancaNosMotivos.AceitaRetirada(m, andamento.Dados.FasesIniciadas)).Select(Retirada), .. Ordenar(mudanca.Incluidos).SelectMany(m => Inclusao(m, andamento)), .. mudanca.SemLugar.Select(SemLugar)];
 
     private static IOrderedEnumerable<MotivoComLugar> Ordenar(IEnumerable<MotivoComLugar> motivos) =>
         motivos.OrderBy(static m => m.Lugar.EtapaProcessoId is not null)
@@ -24,8 +24,8 @@ public static class ConferenciaDosMotivosDaRetificacao
         new DomainError(MotivoDeDecisaoErrorCodes.FaseOuEtapaNaoEncontrada, "A fase ou a etapa informada não existe neste processo."));
 
     private static FieldError Retirada(MotivoComLugar motivo) => new(Lista, new DomainError(
-        MotivoDeDecisaoErrorCodes.RetiradaAposPublicacao,
-        $"O motivo {motivo.Motivo.Codigo} já consta do edital publicado e não pode ser retirado; a retificação só inclui motivos."));
+        MotivoDeDecisaoErrorCodes.AvaliacaoIniciada,
+        $"O motivo {motivo.Motivo.Codigo} não pode ser retirado porque a avaliação nesta fase ou etapa já começou."));
 
     private static IEnumerable<FieldError> Inclusao(MotivoComLugar motivo, AndamentoDasFases andamento)
     {

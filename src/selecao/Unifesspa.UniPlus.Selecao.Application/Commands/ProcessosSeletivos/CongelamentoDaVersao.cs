@@ -5,6 +5,7 @@ using Abstractions;
 using Domain.Entities;
 using Domain.Interfaces;
 using Domain.ProcessosSeletivos.Publicacao;
+using Domain.ProcessosSeletivos.Retificacao;
 
 using Kernel.Results;
 
@@ -119,11 +120,17 @@ public sealed class CongelamentoDaVersao(
         Result<VersaoConfiguracao> versao = await transicao(montagem.Montar(conferida, ato.Publicacao.Instante)).ConfigureAwait(false);
 
         if (versao.IsFailure) return (Result.Failure(versao.Error!), []);
-        await AdicionarMotivosAsync(origem, processo.Id, cancellationToken).ConfigureAwait(false);
+        await AdicionarMotivosAsync(origem, processo.Id, conferida.MotivosQueSaem ?? [], cancellationToken).ConfigureAwait(false);
         return await gravacao.GravarAsync(processo, versao.Value!, ato, conferida.Entrada.Dados, origem.Retificacao, cancellationToken).ConfigureAwait(false);
     }
-    private async Task AdicionarMotivosAsync(OrigemDoCongelamento origem, Guid processoId, CancellationToken cancellationToken)
+    private async Task AdicionarMotivosAsync(OrigemDoCongelamento origem, Guid processoId, IReadOnlyList<MotivoComLugar> motivosQueSaem, CancellationToken cancellationToken)
     {
+        if (motivosQueSaem.Count > 0)
+        {
+            IReadOnlyList<MotivoDeDecisaoDoProcesso> atuais = await motivos.ListarEscolhaAtualAsync(processoId, cancellationToken).ConfigureAwait(false);
+            foreach (MotivoDeDecisaoDoProcesso atual in atuais.Where(m => motivosQueSaem.Any(s => s.Corresponde(m))))
+                atual.SairNaVersao(origem.NumeroDaVersaoQueNasce);
+        }
         foreach (MotivoEscolhidoComOrigem motivo in origem.MotivosAGravar)
             await motivos
                 .AdicionarAsync(motivo.Escolhido.ParaOProcesso(processoId), cancellationToken).ConfigureAwait(false);

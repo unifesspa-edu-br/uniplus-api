@@ -47,6 +47,27 @@ public sealed class MotivoDeDecisaoDoProcessoTests
         FluentActions.Invoking(() => Escolha(0)).Should().Throw<ArgumentOutOfRangeException>();
     }
 
+    [Fact]
+    public void SairNaVersao_VersaoPosterior_PreservaHistorico()
+    {
+        MotivoDeDecisaoDoProcesso escolha = Escolha(2);
+        escolha.SairNaVersao(3);
+        escolha.Vigencia.VersaoDoEditalDeSaida.Should().Be(3);
+        MotivoDeDecisaoDoProcesso.ValeNaVersao(2).Compile()(escolha).Should().BeTrue();
+        MotivoDeDecisaoDoProcesso.ValeNaVersao(3).Compile()(escolha).Should().BeFalse();
+        FluentActions.Invoking(() => escolha.SairNaVersao(4)).Should().Throw<InvalidOperationException>();
+    }
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(2)]
+    public void SairNaVersao_NaoPosteriorAEntrada_Recusa(int saida)
+    {
+        MotivoDeDecisaoDoProcesso escolha = Escolha(2);
+        FluentActions.Invoking(() => escolha.SairNaVersao(saida)).Should().Throw<ArgumentOutOfRangeException>();
+        escolha.Vigencia.VersaoDoEditalDeSaida.Should().BeNull();
+    }
+
     [Fact(DisplayName = "A escolha levada ao processo que nasce é outra linha, ligada a esse processo, com o mesmo conteúdo")]
     public void ParaOProcesso_CopiaALinhaLigadaAoProcesso()
     {

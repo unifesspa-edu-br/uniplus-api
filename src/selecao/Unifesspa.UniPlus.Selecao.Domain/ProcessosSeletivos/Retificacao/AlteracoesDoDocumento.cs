@@ -35,6 +35,9 @@ public sealed record AlteracoesDoDocumento(IReadOnlyList<AlteracoesDoDocumento.A
     public bool IncluemPartes => Itens.Any(static item => AlteracoesAceitasNaRetificacao.ParteIncluida(item)
         || AlteracoesAceitasNaRetificacao.BancaIncluida(item));
 
+    /// <summary>Indica se os motivos de decisão mudaram, inclusive por retirada.</summary>
+    public bool MudamOsMotivos => Itens.Any(static item => item.Bloco == "/motivosDeDecisao");
+
     /// <summary>Indica se foram incluídos motivos de decisão.</summary>
     public bool IncluemMotivos => Itens.Any(static item => item.Bloco == "/motivosDeDecisao" && item.Tipo == TipoDaAlteracao.ParteIncluida);
 

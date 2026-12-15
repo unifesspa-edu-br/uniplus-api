@@ -19,6 +19,16 @@ public sealed record VigenciaNoEdital
     /// <summary>O número da versão do edital em que a escolha saiu; nulo enquanto ela vale.</summary>
     public int? VersaoDoEditalDeSaida { get; }
 
+    /// <summary>Encerra a vigência na versão informada, preservando a versão de entrada.</summary>
+    public VigenciaNoEdital ComSaidaNaVersao(int numeroDaVersao)
+    {
+        if (VersaoDoEditalDeSaida is not null)
+            throw new InvalidOperationException("A saída do motivo já foi registrada.");
+
+        ArgumentOutOfRangeException.ThrowIfLessThanOrEqual(numeroDaVersao, VersaoDoEditalDeEntrada);
+        return new(VersaoDoEditalDeEntrada, numeroDaVersao);
+    }
+
     internal static VigenciaNoEdital APartirDa(int versaoDoEditalDeEntrada)
     {
         ArgumentOutOfRangeException.ThrowIfLessThan(versaoDoEditalDeEntrada, 1);

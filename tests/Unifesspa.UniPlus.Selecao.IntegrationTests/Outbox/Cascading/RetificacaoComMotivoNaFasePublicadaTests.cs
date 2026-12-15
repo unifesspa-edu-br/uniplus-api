@@ -43,6 +43,73 @@ public sealed class RetificacaoComMotivoNaFasePublicadaTests(CascadingFixture fi
         await ConferirMotivosGravadosAsync(processo);
     }
 
+    [Fact]
+    public async Task Retificar_RetiradaDeMotivoPublicado_PreservaHistorico()
+    {
+        (HttpClient cliente, Guid processo, Guid documento) = await PublicarAsync(false, true);
+        (JsonObject original, _) = await EnvioUnicoDaRetificacaoDeTeste.LerAVersaoVigenteAsync(cliente, processo);
+        int antes = await ContarMotivosAsync(processo);
+        using HttpResponseMessage resposta = await EnviarComAConfiguracaoAsync(cliente, processo, documento, SemMotivo(original));
+        resposta.StatusCode.Should().Be(HttpStatusCode.NoContent, await resposta.Content.ReadAsStringAsync());
+        (await ContarMotivosAsync(processo)).Should().Be(antes);
+        await using AsyncServiceScope escopo = fixture.Factory.Services.CreateAsyncScope();
+        UniPlusDbContext db = escopo.ServiceProvider.GetRequiredService<UniPlusDbContext>();
+        MotivoDeDecisaoDoProcesso motivo = (await db.MotivosDeDecisaoDoProcesso.AsNoTracking().Where(m => m.ProcessoSeletivoId == processo).ToListAsync()).Single(m => m.Codigo.Valor == Codigo);
+        motivo.Vigencia.VersaoDoEditalDeSaida.Should().Be(2);
+        (JsonObject anterior, _) = await PrimeiraVersaoAsync(cliente, processo);
+        (JsonObject atual, _) = await EnvioUnicoDaRetificacaoDeTeste.LerAVersaoVigenteAsync(cliente, processo);
+        anterior["motivosDeDecisao"]!.AsArray().Should().Contain(m => m!["codigo"]!.GetValue<string>() == Codigo);
+        atual["motivosDeDecisao"]!.AsArray().Should().NotContain(m => m!["codigo"]!.GetValue<string>() == Codigo);
+    }
+
+    [Fact]
+    public async Task Retificar_RetiradaEReinclusao_GravaOutraLinha()
+    {
+        (HttpClient cliente, Guid processo, Guid documento) = await PublicarAsync(false, true);
+        (JsonObject original, _) = await EnvioUnicoDaRetificacaoDeTeste.LerAVersaoVigenteAsync(cliente, processo);
+        int antes = await ContarMotivosAsync(processo);
+        using HttpResponseMessage retirada = await EnviarComAConfiguracaoAsync(cliente, processo, documento, SemMotivo(original));
+        retirada.StatusCode.Should().Be(HttpStatusCode.NoContent, await retirada.Content.ReadAsStringAsync());
+        (JsonObject atual, _) = await EnvioUnicoDaRetificacaoDeTeste.LerAVersaoVigenteAsync(cliente, processo);
+        Guid novoDocumento = await SemearDocumentoConfirmadoAsync(fixture.Factory, processo);
+        using HttpResponseMessage reinclusao = await EnviarComAConfiguracaoAsync(cliente, processo, novoDocumento, ComMotivo(atual, Justificativa));
+        reinclusao.StatusCode.Should().Be(HttpStatusCode.NoContent, await reinclusao.Content.ReadAsStringAsync());
+        (await ContarMotivosAsync(processo)).Should().Be(antes + 1);
+        await using AsyncServiceScope escopo = fixture.Factory.Services.CreateAsyncScope();
+        UniPlusDbContext db = escopo.ServiceProvider.GetRequiredService<UniPlusDbContext>();
+        List<MotivoDeDecisaoDoProcesso> linhas = (await db.MotivosDeDecisaoDoProcesso.AsNoTracking().Where(m => m.ProcessoSeletivoId == processo).ToListAsync()).Where(m => m.Codigo.Valor == Codigo).ToList();
+        linhas.Should().HaveCount(2);
+        linhas.Should().Contain(m => m.Vigencia.VersaoDoEditalDeSaida == 2);
+        linhas.Should().Contain(m => m.Vigencia.VersaoDoEditalDeEntrada == 3 && m.Vigencia.VersaoDoEditalDeSaida == null);
+    }
+
+    [Fact]
+    public async Task Retificar_RetiradaComAvaliacaoIniciada_RecusaSemGravar()
+    {
+        (HttpClient cliente, Guid processo, Guid documento) = await PublicarAsync(true, true);
+        (JsonObject original, string etag) = await EnvioUnicoDaRetificacaoDeTeste.LerAVersaoVigenteAsync(cliente, processo);
+        int antes = await ContarMotivosAsync(processo);
+        using HttpResponseMessage resposta = await EnviarComAConfiguracaoAsync(cliente, processo, documento, SemMotivo(original));
+        resposta.StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity);
+        (await resposta.Content.ReadAsStringAsync()).Should().Contain("avaliacao_iniciada");
+        (JsonObject atual, string etagAtual) = await EnvioUnicoDaRetificacaoDeTeste.LerAVersaoVigenteAsync(cliente, processo);
+        etagAtual.Should().Be(etag);
+        JsonNode.DeepEquals(original, atual).Should().BeTrue();
+        (await ContarMotivosAsync(processo)).Should().Be(antes);
+        await using AsyncServiceScope escopo = fixture.Factory.Services.CreateAsyncScope();
+        UniPlusDbContext db = escopo.ServiceProvider.GetRequiredService<UniPlusDbContext>();
+        ((await db.MotivosDeDecisaoDoProcesso.AsNoTracking().Where(m => m.ProcessoSeletivoId == processo).ToListAsync()).Single(m => m.Codigo.Valor == Codigo)).Vigencia.VersaoDoEditalDeSaida.Should().BeNull();
+        (await VersoesAsync(fixture, processo)).Should().Be(1);
+    }
+
+    private static JsonObject SemMotivo(JsonObject original)
+    {
+        JsonObject enviado = original.DeepClone().AsObject();
+        JsonArray motivos = enviado["motivosDeDecisao"]!.AsArray();
+        motivos.Remove(motivos.Single(m => m!["codigo"]!.GetValue<string>() == Codigo));
+        return enviado;
+    }
+
     private async Task ConferirMotivosGravadosAsync(Guid processo)
     {
         await using AsyncServiceScope escopo = fixture.Factory.Services.CreateAsyncScope();
@@ -76,7 +143,7 @@ public sealed class RetificacaoComMotivoNaFasePublicadaTests(CascadingFixture fi
         (await VersoesAsync(fixture, processo)).Should().Be(versoesAntes);
     }
 
-    private async Task<(HttpClient, Guid, Guid)> PublicarAsync(bool iniciada)
+    private async Task<(HttpClient, Guid, Guid)> PublicarAsync(bool iniciada, bool comMotivo = false)
     {
         CascadingApiFactory api = fixture.Factory;
         await TiposDeAtoSeeder.SemearAsync(api.Services);
@@ -86,6 +153,14 @@ public sealed class RetificacaoComMotivoNaFasePublicadaTests(CascadingFixture fi
         UniPlusDbContext db = escopo.ServiceProvider.GetRequiredService<UniPlusDbContext>();
         (ProcessoSeletivo processo, DocumentoAPublicar abertura) = await ProcessoSeletivoPublicavelSeeder.SemearAsync(db,
             new OpcoesDoProcessoSeletivoPublicavel { Nome = $"Processo {Guid.CreateVersion7()}", InicioDaFaseDeResultado = inicio, FimDasInscricoes = inicio.AddDays(5) });
+        if (comMotivo)
+        {
+            MotivoDeDecisao origem = (await db.MotivosDeDecisao.ToListAsync()).Single(m => m.Codigo.Valor == Codigo);
+            LugarDaDecisao lugar = LugarDaDecisao.DaFase(processo.CronogramaFases.Single(f => f.Chave.Valor == "fase_resultado_final").TipoFaseOrigemId);
+            MotivoDeDecisaoDoProcesso escolha = EscolhaDosMotivos.Incluir(new(processo, lugar, [], origem)).Value!;
+            db.MotivosDeDecisaoDoProcesso.Add(escolha);
+            await db.SaveChangesAsync();
+        }
         HttpClient cliente = api.CreateClient();
         using HttpResponseMessage resposta = await PublicacaoPeloEndpointDeTeste.PublicarAsync(cliente, processo.Id, abertura.Id);
         resposta.StatusCode.Should().Be(HttpStatusCode.NoContent, await resposta.Content.ReadAsStringAsync());
@@ -107,11 +182,13 @@ public sealed class RetificacaoComMotivoNaFasePublicadaTests(CascadingFixture fi
     private static JsonObject ComMotivo(JsonObject original, string? justificativa)
     {
         JsonObject enviado = original.DeepClone().AsObject();
-        enviado["motivosDeDecisao"]!.AsArray().Add(new JsonObject
+        JsonObject motivo = new()
         {
             ["faseChave"] = "fase_resultado_final", ["tipoDeDecisaoCodigo"] = "HOMOLOGACAO_DAS_INSCRICOES",
-            ["codigo"] = Codigo, ["justificativaDaInclusao"] = justificativa,
-        });
+            ["codigo"] = Codigo,
+        };
+        if (justificativa is not null) motivo["justificativaDaInclusao"] = justificativa;
+        enviado["motivosDeDecisao"]!.AsArray().Add(motivo);
         return enviado;
     }
 
