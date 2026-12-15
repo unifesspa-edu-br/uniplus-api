@@ -42,5 +42,6 @@ public sealed class IdentidadeDaBancaConfiguration : IEntityTypeConfiguration<Id
         builder.HasIndex(b => new { b.ProcessoSeletivoId, b.Chave }).IsUnique()
             .HasDatabaseName("ux_bancas_processo_chave_local");
         builder.HasAlternateKey(b => new { b.Id, b.ProcessoSeletivoId, b.Lugar }).HasName("uq_bancas_id_processo_lugar");
+        builder.HasAlternateKey(b => new { b.Id, b.ProcessoSeletivoId }).HasName("uq_bancas_id_processo");
     }
 }

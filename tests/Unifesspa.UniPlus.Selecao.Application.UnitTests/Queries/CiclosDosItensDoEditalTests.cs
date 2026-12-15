@@ -2,10 +2,12 @@ namespace Unifesspa.UniPlus.Selecao.Application.UnitTests.Queries;
 
 using AwesomeAssertions;
 
+using Unifesspa.UniPlus.Selecao.Application.Commands.AtosDoProcesso;
 using Unifesspa.UniPlus.Selecao.Application.Queries.ProdutosPrevistos;
 using Unifesspa.UniPlus.Selecao.Application.UnitTests.Commands;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
+using Unifesspa.UniPlus.Selecao.Domain.Errors;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 /// <summary>
@@ -145,6 +147,80 @@ public sealed class CiclosDosItensDoEditalTests
         ciclos.CicloVigenteDe(consolidada).Publicacao.Should().BeSameAs(publicacao);
         ciclos.CicloVigenteDe(deBanca).Publicacao.Should().BeNull();
     }
+
+    [Fact(DisplayName = "Publicações com contexto leem o ciclo e a antecessora da extensão")]
+    public void CicloVigenteDe_PublicacoesComContexto_ReconheceCicloEAntecessora()
+    {
+        ContextoDaPublicacao contexto = new(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid());
+        AtoDoProcesso primeira = OriginalComContexto(_preliminar, contexto, 1, null);
+        AtoDoProcesso segunda = OriginalComContexto(_preliminar, contexto, 2, primeira.Id);
+        OcorrenciaDaPublicacao ocorrencia = new(_preliminar.Chave, contexto.ChamadaId, contexto.BancaId);
+
+        CiclosDosItensDoEdital ciclos = Ciclos([segunda, primeira], []);
+
+        ciclos.CicloVigenteDe(ocorrencia).Should().Be(new CicloVigenteDoItem(2, segunda, primeira));
+        ciclos.PublicacoesSubstituidasDe(ocorrencia).Should().Equal(primeira);
+    }
+
+    [Fact(DisplayName = "A unicidade da ocorrência é traduzida para produto já publicado")]
+    public void Traduzir_IdentidadeComContextoDuplicada_RetornaProdutoJaPublicado()
+    {
+        ContextoDaPublicacao contexto = new(Guid.NewGuid(), Guid.NewGuid());
+        AtoDoProcesso ato = OriginalComContexto(_preliminar, contexto, 1, null);
+
+        ConflitoNaGravacaoDoAtoDoProcesso.Traduzir("ux_publicacoes_com_contexto_ocorrencia", ato)!.Code
+            .Should().Be(AtoDoProcessoErrorCodes.ProdutoJaPublicado);
+        ConflitoNaGravacaoDoAtoDoProcesso.Traduzir("outra_restricao", ato).Should().BeNull();
+    }
+
+    [Fact]
+    public void PreliminarFechado_ComposicaoNaMesmaChamada_FechaSomenteOComposto()
+    {
+        Guid processo = Guid.NewGuid();
+        ContextoDaPublicacao contexto = new(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid());
+        ContextoDaPublicacao outraBanca = new(contexto.ChamadaId, contexto.VersaoDaConfiguracaoId, Guid.NewGuid());
+        AtoDoProcesso primeiro = AtoComComposicao(_preliminar, processo, contexto, []);
+        AtoDoProcesso segundo = AtoComComposicao(_preliminar, processo, outraBanca, []);
+        IdentidadeDoItemDoEdital definitivo = IdentidadeDoItemDoEdital.DaChaveGravada(_preliminar.Chave.Replace("PRELIMINAR", "DEFINITIVO", StringComparison.Ordinal));
+        AtoDoProcesso composto = AtoComComposicao(definitivo, processo, contexto, [primeiro.Id]);
+        CadeiasDosProdutosPrevistos cadeias = CadeiasDosProdutosPrevistos.De([primeiro, segundo, composto]);
+
+        cadeias.PreliminarFechado(primeiro, () => false).Should().BeTrue();
+        cadeias.PreliminarFechado(segundo, () => true).Should().BeFalse();
+    }
+
+    [Fact]
+    public void PreliminarFechado_DefinitivoDeOutraChamada_NaoFecha()
+    {
+        Guid processo = Guid.NewGuid();
+        ContextoDaPublicacao chamada = new(Guid.NewGuid(), Guid.NewGuid());
+        AtoDoProcesso preliminar = AtoComComposicao(_preliminar, processo, chamada, []);
+        IdentidadeDoItemDoEdital item = IdentidadeDoItemDoEdital.DaChaveGravada(_preliminar.Chave.Replace("PRELIMINAR", "DEFINITIVO", StringComparison.Ordinal));
+        AtoDoProcesso definitivo = AtoComComposicao(item, processo, new(Guid.NewGuid(), chamada.VersaoDaConfiguracaoId), [preliminar.Id]);
+        CadeiasDosProdutosPrevistos.De([preliminar, definitivo]).PreliminarFechado(preliminar, () => true).Should().BeFalse();
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void PreliminarFechado_SemContexto_PreservaRegraAnterior(bool fechado)
+    {
+        AtoDoProcesso preliminar = Original(_preliminar, 1);
+        CadeiasDosProdutosPrevistos.De([preliminar]).PreliminarFechado(preliminar, () => fechado).Should().Be(fechado);
+    }
+
+    private static AtoDoProcesso AtoComComposicao(IdentidadeDoItemDoEdital item, Guid processo, ContextoDaPublicacao contexto, Guid[] preliminares) =>
+        AtoDoProcesso.Registrar(new NovoAtoDoProcesso(Guid.NewGuid(), processo, CenarioDaPublicacaoDoProdutoDoEdital.Materia,
+            "Resultado", "1/2027", new DateOnly(2027, 1, 20), "Responsável", "uni", "processo", Guid.NewGuid(), [],
+            PublicacaoDoItem: PublicacaoDoItemDoEdital.Original(item, 1, contexto: contexto), PreliminaresDoDefinitivo: preliminares), Agora).Value!;
+
+    private static AtoDoProcesso OriginalComContexto(IdentidadeDoItemDoEdital item, ContextoDaPublicacao contexto, int ciclo, Guid? anterior) =>
+        AtoDoProcesso.Registrar(
+            new NovoAtoDoProcesso(
+                Guid.CreateVersion7(), Guid.CreateVersion7(), CenarioDaPublicacaoDoProdutoDoEdital.Materia, "Resultado da homologação",
+                "1/2027", new DateOnly(2027, 1, 20), "Diretor do CEPS", "ceps", "psm-medicina-2027", Guid.CreateVersion7(), [],
+                PublicacaoDoItem: PublicacaoDoItemDoEdital.Original(item, ciclo, anterior, contexto)),
+            Agora).Value!;
 
     private static CiclosDosItensDoEdital Ciclos(IEnumerable<AtoDoProcesso> atos, IEnumerable<CicloNovoDeclaradoNaVersao> declaracoes) =>
         new(CadeiasDosProdutosPrevistos.De(atos), declaracoes);

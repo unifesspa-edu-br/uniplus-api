@@ -16,6 +16,7 @@ internal static class ConflitoNaGravacaoDoAtoDoProcesso
 {
     private const string ConstraintDaCorrecaoUnica = "ux_atos_do_processo_ato_corrigido";
     private const string ConstraintDaPublicacaoOriginalUnica = "ux_atos_do_processo_item_original";
+    private const string ConstraintDaPublicacaoComContextoUnica = "ux_publicacoes_com_contexto_ocorrencia";
 
     /// <returns>A recusa nomeada, ou <see langword="null"/> quando a constraint não é do registro do ato do processo.</returns>
     public static DomainError? Traduzir(string? constraint, AtoDoProcesso ato)
@@ -27,10 +28,13 @@ internal static class ConflitoNaGravacaoDoAtoDoProcesso
             ConstraintDaCorrecaoUnica when ato.AtoCorrigidoId is not null => new DomainError(
                 AtoDoProcessoErrorCodes.AtoCorrigidoJaCorrigido,
                 ConferenciaDoAtoCorrigido.MensagemDoAtoJaCorrigido()),
-            ConstraintDaPublicacaoOriginalUnica when ato.ItemDoEdital is not null => new DomainError(
-                AtoDoProcessoErrorCodes.ProdutoJaPublicado,
-                ProjecaoDosProdutosPrevistos.MensagemDoItemJaPublicado),
+            ConstraintDaPublicacaoOriginalUnica when ato.ItemDoEdital is not null => ProdutoJaPublicado(),
+            ConstraintDaPublicacaoComContextoUnica when ato.PublicacaoComContexto is not null => ProdutoJaPublicado(),
             _ => null,
         };
     }
+
+    private static DomainError ProdutoJaPublicado() => new(
+        AtoDoProcessoErrorCodes.ProdutoJaPublicado,
+        ProjecaoDosProdutosPrevistos.MensagemDoItemJaPublicado);
 }

@@ -25,6 +25,9 @@ public sealed class AtoDoProcessoConfiguration : IEntityTypeConfiguration<AtoDoP
         MapearItemDoEdital(builder);
         MapearVinculos(builder);
         MapearIndices(builder);
+        builder.Ignore(a => a.OcorrenciaDaPublicacao);
+        builder.ConfigurarPublicacaoComContexto();
+        builder.ConfigurarPreliminaresDoDefinitivo();
     }
 
     private static void MapearRestricoes(TableBuilder<AtoDoProcesso> tabela)
@@ -48,6 +51,9 @@ public sealed class AtoDoProcessoConfiguration : IEntityTypeConfiguration<AtoDoP
         builder.Property(a => a.Id).ValueGeneratedNever()
             .HasComment("Identificador do ato, decidido pela Seleção e igual ao do registro do ato em Publicações.");
         builder.Property(a => a.ProcessoSeletivoId).HasComment("Processo seletivo que publicou o ato.");
+        builder.Property<bool>("AceitaIdentidadeComContexto")
+            .HasComputedColumnSql("ato_corrigido_id IS NULL AND item_do_edital IS NULL AND ciclo_do_item IS NULL AND publicacao_substituida_id IS NULL", stored: true)
+            .HasComment("Indica se o ato original aceita uma publicação com contexto.");
         builder.Property(a => a.TipoCodigo).HasMaxLength(AtoDoProcesso.TipoCodigoMaxLength).IsRequired()
             .HasComment("Código do tipo do ato no catálogo de Publicações.");
         builder.Property(a => a.TipoNome).HasMaxLength(AtoDoProcesso.TipoNomeMaxLength).IsRequired()
@@ -126,6 +132,8 @@ public sealed class AtoDoProcessoConfiguration : IEntityTypeConfiguration<AtoDoP
     private static void MapearIndices(EntityTypeBuilder<AtoDoProcesso> builder)
     {
         builder.HasIndex(a => a.OrdemDeRegistro).IsUnique().HasDatabaseName("ux_atos_do_processo_ordem_de_registro");
+        builder.HasIndex("Id", "ProcessoSeletivoId", "TipoCodigo", "AceitaIdentidadeComContexto")
+            .IsUnique().HasDatabaseName("ux_atos_do_processo_alvo_do_contexto");
 
         // Sem FK: o ato corrigido pode ser o que criou uma versão ou outro registro, e ele é do
         // Publicações (ADR-0061). Único: a cadeia de correção é linear (ADR-0103), e o Publicações só

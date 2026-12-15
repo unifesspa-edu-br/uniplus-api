@@ -56,6 +56,7 @@ public sealed class AtoDoProcesso : EntityBase
     public const string CampoDoMotivoDaCorrecao = "motivoDaCorrecao";
 
     private readonly List<AnexoDoAtoDoProcesso> _anexos = [];
+    private readonly List<PreliminarDoDefinitivo> _preliminaresDoDefinitivo = [];
 
     public Guid ProcessoSeletivoId { get; private set; }
 
@@ -90,7 +91,7 @@ public sealed class AtoDoProcesso : EntityBase
 
     public PublicacaoDoItemDoEdital? PublicacaoComContexto { get; private set; }
 
-    public IReadOnlyList<Guid> PreliminaresDoDefinitivo { get; private set; } = [];
+    public IReadOnlyList<PreliminarDoDefinitivo> PreliminaresDoDefinitivo => _preliminaresDoDefinitivo;
 
     public OcorrenciaDaPublicacao? OcorrenciaDaPublicacao => PublicacaoComContexto is { Contexto: { } contexto } publicacao
         ? new(publicacao.Item.Chave, contexto.ChamadaId, contexto.BancaId)
@@ -216,6 +217,7 @@ public sealed class AtoDoProcesso : EntityBase
     {
         AtoDoProcesso ato = Declarar(declarado, publicadoEm);
         ato.VincularPublicacao(declarado.PublicacaoDoItem);
+        ato.VincularPreliminares(declarado.PreliminaresDoDefinitivo);
         ato.VincularDocumentos(declarado);
         ato.VincularCorrecao(declarado);
         ato.ConfirmarPoliticaDeDivulgacao(declarado.PoliticaDeDivulgacaoConfirmadaPorContaId, publicadoEm);
@@ -235,8 +237,12 @@ public sealed class AtoDoProcesso : EntityBase
         Assinante = declarado.Assinante,
         IdentificadorNoEnderecoWebDaUnidadeAdministradora = declarado.IdentificadorNoEnderecoWebDaUnidadeAdministradora,
         IdentificadorLegivelDoProcesso = declarado.IdentificadorLegivelDoProcesso,
-        PreliminaresDoDefinitivo = Array.AsReadOnly((declarado.PreliminaresDoDefinitivo ?? []).ToArray()),
     };
+
+    private void VincularPreliminares(IReadOnlyList<Guid>? preliminares)
+    {
+        _preliminaresDoDefinitivo.AddRange((preliminares ?? []).Select(static id => new PreliminarDoDefinitivo(id)));
+    }
 
     private void VincularPublicacao(PublicacaoDoItemDoEdital? publicacao)
     {
@@ -326,9 +332,14 @@ public sealed class AtoDoProcesso : EntityBase
             throw new ArgumentException("O ciclo do item existe na publicação original e não existe na correção.", nameof(novo));
         }
 
-        if (publicacao.PublicacaoSubstituidaId == novo.AtoId)
+        GuardarAutossubstituicao(publicacao, novo.AtoId);
+    }
+
+    private static void GuardarAutossubstituicao(PublicacaoDoItemDoEdital publicacao, Guid atoId)
+    {
+        if (publicacao.PublicacaoSubstituidaId == atoId)
         {
-            throw new ArgumentException("A publicação não pode substituir a si mesma.", nameof(novo));
+            throw new ArgumentException("A publicação não pode substituir a si mesma.", nameof(atoId));
         }
     }
 

@@ -18,11 +18,13 @@ internal sealed class CadeiasDosProdutosPrevistos
 {
     private readonly Dictionary<OcorrenciaDaPublicacao, IReadOnlyList<AtoDoProcesso>> _publicacoesOriginais;
     private readonly ILookup<Guid, AtoDoProcesso> _corrigidosPor;
+    private readonly AtoDoProcesso[] _atos;
 
-    private CadeiasDosProdutosPrevistos(Dictionary<OcorrenciaDaPublicacao, IReadOnlyList<AtoDoProcesso>> publicacoesOriginais, ILookup<Guid, AtoDoProcesso> corrigidosPor)
+    private CadeiasDosProdutosPrevistos(Dictionary<OcorrenciaDaPublicacao, IReadOnlyList<AtoDoProcesso>> publicacoesOriginais, ILookup<Guid, AtoDoProcesso> corrigidosPor, AtoDoProcesso[] atos)
     {
         _publicacoesOriginais = publicacoesOriginais;
         _corrigidosPor = corrigidosPor;
+        _atos = atos;
     }
 
     public static CadeiasDosProdutosPrevistos De(IEnumerable<AtoDoProcesso> atos)
@@ -38,19 +40,41 @@ internal sealed class CadeiasDosProdutosPrevistos
             .Where(static a => a.AtoCorrigidoId is not null)
             .ToLookup(static a => a.AtoCorrigidoId!.Value);
 
-        return new CadeiasDosProdutosPrevistos(originais, corrigidosPor);
+        return new CadeiasDosProdutosPrevistos(originais, corrigidosPor, doProcesso);
+    }
+
+    public AtoDoProcesso? OriginalDoAto(IdentidadeDoItemDoEdital item, Guid atoId) =>
+        _publicacoesOriginais.Where(par => par.Key.ItemDoEdital == item.Chave)
+            .SelectMany(static par => par.Value)
+            .FirstOrDefault(original => original.Id == atoId || CorrecoesDe(original).Any(a => a.Id == atoId));
+
+    public bool PreliminarFechado(AtoDoProcesso original, Func<bool> fechamentoSemContexto)
+    {
+        ArgumentNullException.ThrowIfNull(original);
+        ArgumentNullException.ThrowIfNull(fechamentoSemContexto);
+        if (original.PublicacaoComContexto?.Contexto is not { } contexto)
+        {
+            return fechamentoSemContexto();
+        }
+
+        return _atos.Any(a => a.PublicacaoComContexto?.Contexto?.ChamadaId == contexto.ChamadaId
+            && a.ProcessoSeletivoId == original.ProcessoSeletivoId
+            && a.PreliminaresDoDefinitivo.Any(p => p.AtoPreliminarId == original.Id));
     }
 
     // O índice único garante uma publicação original por item e ciclo; se o dado vier repetido, vale a mais antiga.
     private static IReadOnlyList<AtoDoProcesso> UmaPorCiclo(IEnumerable<AtoDoProcesso> originaisDoItem) =>
         [.. originaisDoItem
-            .GroupBy(static a => a.CicloDoItem!.Value)
+            .GroupBy(static a => CicloDaPublicacao(a))
             .OrderBy(static g => g.Key)
             .Select(static g => g.OrderBy(static a => a.PublicadoEm).ThenBy(static a => a.OrdemDeRegistro).First())];
 
     /// <summary>O ato que publicou o item no primeiro ciclo; nulo enquanto ele nunca foi publicado.</summary>
     public AtoDoProcesso? PrimeiraPublicacaoDe(OcorrenciaDaPublicacao ocorrencia) =>
-        PublicacoesOriginaisDe(ocorrencia).FirstOrDefault(static a => a.CicloDoItem == PublicacaoDoItemDoEdital.PrimeiroCiclo);
+        PublicacoesOriginaisDe(ocorrencia).FirstOrDefault(static a => CicloDaPublicacao(a) == PublicacaoDoItemDoEdital.PrimeiroCiclo);
+
+    internal static int CicloDaPublicacao(AtoDoProcesso ato) =>
+        (ato.PublicacaoComContexto?.Ciclo ?? ato.CicloDoItem)!.Value;
 
     // O registro local inclui o ato ainda pendente de confirmação pelo registro central.
     public HashSet<IdentidadeDoItemDoEdital> ItensPublicados(ConfiguracaoPublicada configuracao) =>
