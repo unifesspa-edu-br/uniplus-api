@@ -1,6 +1,5 @@
 namespace Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
-using Unifesspa.UniPlus.Regras.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Bancas;
@@ -27,8 +26,6 @@ public sealed class AvaliacaoDeclarada
         };
 
     public IReadOnlyList<EtapaProcesso> Etapas { get; }
-
-    public IReadOnlyDictionary<Guid, PredicadoDnf> CondicoesDoPublico { get; internal init; } = new Dictionary<Guid, PredicadoDnf>();
 
     public ConferenciasDasBancasPorChave ConferenciasDasBancas { get; internal init; } = new([]);
 

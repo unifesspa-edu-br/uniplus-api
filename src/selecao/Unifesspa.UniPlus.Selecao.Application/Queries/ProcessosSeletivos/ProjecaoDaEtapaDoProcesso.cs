@@ -13,6 +13,7 @@ using Mappings;
 using Unifesspa.UniPlus.Application.Abstractions.Respostas;
 using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
 using Unifesspa.UniPlus.Regras.Enums;
+using Unifesspa.UniPlus.Regras.Entradas;
 
 /// <summary>
 /// Projeta para o contrato REST a etapa do processo, com as bancas e os recursos que ela declara.
@@ -32,6 +33,7 @@ internal static class ProjecaoDaEtapaDoProcesso
         [.. etapa.Bancas.Select(banca => ProjetarBancaDaEtapa(banca, identidades.Obter(banca.Id)))])
     {
         Chave = etapa.Chave.Valor,
+        CondicaoDoPublico = EntradaDeRegras.ParaEntrada(etapa.CondicaoDoPublico),
         RegraDeDivisaoDeVotos = etapa.RegraDeDivisaoDeVotos is { } regra ? CodigoComRotulo<RegraDeDivisaoDeVotos>.De(regra) : null,
     };
 

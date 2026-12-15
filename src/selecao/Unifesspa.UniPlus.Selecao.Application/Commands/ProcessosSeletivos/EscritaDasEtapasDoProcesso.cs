@@ -10,6 +10,8 @@ using Kernel.Results;
 
 using Services;
 
+using Unifesspa.UniPlus.Regras.Entradas;
+
 /// <summary>
 /// A escrita das etapas do processo que só olha o payload, sem cadastro nem agregado: a forma de TODAS as etapas
 /// e, depois dela, os <c>id</c> repetidos, tudo acumulado na mesma resposta (ADR-0125). Roda antes de qualquer leitura externa — a validação
@@ -48,10 +50,11 @@ internal static class EscritaDasEtapasDoProcesso
         new(input.Peso, input.NotaMinima, input.NotaMaxima, input.PassoDoLancamento, forma, regraConsolidacao, NiveisDeclarados(input));
 
     private static List<FieldError> FormaDaEtapa(EtapaProcessoInput etapa) =>
-        ConferenciaDaDeclaracaoDaEtapa.ValidarFormaBasica(
+        [.. ConferenciaDaDeclaracaoDaEtapa.ValidarFormaBasica(
             etapa.Nome, CodigoLidoDoPedido.Ler<CaraterEtapa>(etapa.Carater), etapa.Ordem,
             DeclaracaoDaAvaliacao(etapa, forma: null, regraConsolidacao: null), ItensDeclarados(etapa),
-            new VinculosDaPreAnalise(etapa.FaseProdutoraChave, etapa.EtapaProdutoraChave, etapa.EtapaDePreAnaliseChave));
+            new VinculosDaPreAnalise(etapa.FaseProdutoraChave, etapa.EtapaProdutoraChave, etapa.EtapaDePreAnaliseChave)),
+        .. EntradaDeRegras.LerPredicado(etapa.CondicaoDoPublico).Recusas.Select(static erro => erro.NoCaminhoDoItem("condicaoDoPublico"))];
 
     // Com qualquer recusa desta conferência (forma ou id repetido), o pedido não segue para a conferência do tipo, que é
     // quem recusa o período invertido; por isso ele é somado aqui, para vir junto das outras recusas. Sem recusa,

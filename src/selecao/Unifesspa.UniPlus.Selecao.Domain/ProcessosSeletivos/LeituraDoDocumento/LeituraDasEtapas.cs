@@ -38,10 +38,11 @@ internal static class LeituraDasEtapas
         FieldError[] erros = [.. condicao.Recusas.Select(RecusaDaCondicaoDoPublico), .. CondicoesDoDocumento.DadosInexistentes(CondicoesDoDocumento.DadosCitados(etapa.CondicaoDoPublico, "condicaoDoPublico"), cadastros)];
         RecusaDaParte[] recusas = [.. RecusaDoTipo(etapa, tipo), .. declaracao.Recusas, .. erros.Select(erro => new RecusaDaParte("condicaoDoPublico", erro.Field!, etapa.PosicaoNoDocumento, etapa.Chave, erro.Error))];
 
+        EtapaProcesso? adotada = tipo is null ? null : Adotar(etapa, tipo, declaracao, ordemInicial);
+        adotada?.DefinirCondicaoDoPublico(erros.Length == 0 ? condicao.Valor : null);
         return tipo is null
             ? new(null, etapa.PosicaoNoDocumento, etapa.Chave, recusas, ItensAdotadosDaEtapa.Nenhum)
-            : new(Adotar(etapa, tipo, declaracao, ordemInicial), etapa.PosicaoNoDocumento, etapa.Chave, recusas, declaracao.Itens)
-            { CondicaoDoPublico = erros.Length == 0 ? condicao.Valor : null };
+            : new(adotada, etapa.PosicaoNoDocumento, etapa.Chave, recusas, declaracao.Itens);
     }
 
     private static DeclaracaoDaEtapaLida LerDeclaracao(
@@ -91,14 +92,9 @@ internal static class LeituraDasEtapas
             [.. lidas.SelectMany(static lida => lida.Recusas)],
             [posicoes, OrigemNoDocumento.SoComPartesRecusadas(PartesRecusadasDasEtapas.De(lidas, posicoes, anteriores)), .. ListasDasEtapas.Origens(lidas, posicoes, anteriores)])
         {
-            CondicoesDoPublico = CondicoesDasEtapas(lidas),
             ConferenciasDasBancas = new([.. lidas.Where(static lida => lida.Etapa is not null).SelectMany(static lida => lida.Itens.Bancas.Select(static banca => banca.Conferencia))]),
         };
     }
-    private static Dictionary<Guid, PredicadoDnf> CondicoesDasEtapas(IEnumerable<EtapaLida> etapas) =>
-        etapas.Where(static etapa => etapa.Etapa is not null && etapa.CondicaoDoPublico is not null)
-            .ToDictionary(static etapa => etapa.Etapa!.Id, static etapa => etapa.CondicaoDoPublico!);
-
     private static FieldError RecusaDaCondicaoDoPublico(FieldError recusa) =>
         recusa.Error.Equals(LeituraDasCondicoesDoItem.AlternativasVazias)
             ? recusa with { Error = new DomainError(recusa.Error.Code, "A condição do público precisa de ao menos uma alternativa.") }

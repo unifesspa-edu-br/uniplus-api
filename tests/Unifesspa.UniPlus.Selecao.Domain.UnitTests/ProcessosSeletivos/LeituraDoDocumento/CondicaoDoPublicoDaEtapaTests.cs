@@ -41,7 +41,7 @@ public sealed class CondicaoDoPublicoDaEtapaTests
     {
         ConfiguracaoLida lida = Ler([[Comparacao("MODALIDADE", "AC"), Comparacao("COR_RACA", "PARDA")], [Comparacao("MODALIDADE", "LB_PPI")]]);
         AvaliacaoDeclarada avaliacao = lida.Configuracao.Avaliacao;
-        EtapaDeclarada etapa = EtapasDoProcesso.Das(avaliacao.Etapas, lida.Configuracao.Origem, avaliacao.CondicoesDoPublico).Etapas.Single();
+        EtapaDeclarada etapa = EtapasDoProcesso.Das(avaliacao.Etapas, lida.Configuracao.Origem).Etapas.Single();
         etapa.CondicaoDoPublico!.Clausulas.Select(static clausula => clausula.Condicoes.Count).Should().Equal(2, 1);
     }
 
@@ -49,7 +49,7 @@ public sealed class CondicaoDoPublicoDaEtapaTests
     public void Ler_CondicaoAusente_NaoRecusaNemDeclaraPredicado()
     {
         ConfiguracaoLida lida = Ler(null);
-        lida.Configuracao.Avaliacao.CondicoesDoPublico.Should().BeEmpty();
+        lida.Configuracao.Avaliacao.Etapas.Single().CondicaoDoPublico.Should().BeNull();
         lida.Configuracao.Origem.PartesRecusadas.Should().NotContain(parte => parte.Caminho.Contains("condicaoDoPublico"));
     }
 
