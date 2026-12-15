@@ -42,9 +42,19 @@ public static class EnvioDeEmailServiceCollectionExtensions
         services.TryAddSingleton<IRepositorioDosPedidosDeEmail>(sp => new RepositorioDosPedidosDeEmail(
             configuration.GetConnectionString(ConexaoDoOutbox) ?? throw new InvalidOperationException("Connection string do banco não configurada."),
             sp.GetRequiredService<IOptions<EmailSmtpOptions>>(), sp.GetRequiredService<TimeProvider>()));
+        AddRegistroDePedidosDeEmail(services, configuration);
         AddServicosDeFundo(services);
 
         return services;
+    }
+
+    private static void AddRegistroDePedidosDeEmail(IServiceCollection services, IConfiguration configuration)
+    {
+        services.TryAddScoped<IRegistroDePedidosDeEmail, RegistroDePedidosDeEmail>();
+        services.AddOptions<EmailEntregaOptions>()
+            .Bind(configuration.GetSection(EmailEntregaOptions.SectionName))
+            .ValidateOnStart();
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<IValidateOptions<EmailEntregaOptions>, EmailEntregaOptionsValidator>());
     }
 
     // A fila e as mortas vivem no banco do outbox: o retrato lê dele, e o medidor entra no pipeline de métricas.

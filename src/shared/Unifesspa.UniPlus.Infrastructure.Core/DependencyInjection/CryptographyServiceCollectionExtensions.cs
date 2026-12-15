@@ -8,9 +8,6 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Options;
 
-using Unifesspa.UniPlus.Application.Abstractions.Email;
-using Unifesspa.UniPlus.Infrastructure.Core.Email;
-
 public static class CryptographyServiceCollectionExtensions
 {
     public static IServiceCollection AddUniPlusEncryption(
@@ -19,8 +16,6 @@ public static class CryptographyServiceCollectionExtensions
         Action<EncryptionOptions>? configure = null)
     {
         ArgumentNullException.ThrowIfNull(services);
-
-        AddRegistroDePedidosDeEmail(services, configuration);
 
         OptionsBuilder<EncryptionOptions> optionsBuilder = services.AddOptions<EncryptionOptions>();
 
@@ -93,18 +88,5 @@ public static class CryptographyServiceCollectionExtensions
             ServiceDescriptor.Singleton<IHostedService, EncryptionWarmupHostedService>());
 
         return services;
-    }
-
-    private static void AddRegistroDePedidosDeEmail(IServiceCollection services, IConfiguration? configuration)
-    {
-        services.TryAddScoped<IRegistroDePedidosDeEmail, RegistroDePedidosDeEmail>();
-        OptionsBuilder<EmailEntregaOptions> options = services.AddOptions<EmailEntregaOptions>();
-        if (configuration is not null)
-        {
-            options.Bind(configuration.GetSection(EmailEntregaOptions.SectionName));
-        }
-
-        options.ValidateOnStart();
-        services.TryAddEnumerable(ServiceDescriptor.Singleton<IValidateOptions<EmailEntregaOptions>, EmailEntregaOptionsValidator>());
     }
 }
