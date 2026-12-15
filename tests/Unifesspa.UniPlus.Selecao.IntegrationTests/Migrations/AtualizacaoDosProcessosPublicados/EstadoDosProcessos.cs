@@ -61,7 +61,8 @@ internal sealed class EstadoDosProcessos(Dictionary<string, string[]> tabelas)
         ARRAY['lugar', 'data_de_liberacao_da_declaracao', 'endereco_institucional_da_sessao',
             'forma_da_sessao', 'forma_de_atribuicao', 'limite_de_cadastros_por_avaliador', 'local_da_sessao',
             'maximo_de_integrantes', 'minimo_de_integrantes', 'tem_vice_presidente',
-            'tipo_documento_do_termo_codigo', 'tipo_documento_do_termo_origem_id']
+            'tipo_documento_do_termo_codigo', 'tipo_documento_do_termo_origem_id',
+            'impede_quem_avaliou_de_julgar_o_recurso']
         """;
 
     private static Task<string[]> LerTabelaAsync(BancoParadoNaMigrationAnterior banco, string tabela)

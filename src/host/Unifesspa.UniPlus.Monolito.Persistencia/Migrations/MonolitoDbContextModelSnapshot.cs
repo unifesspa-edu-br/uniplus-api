@@ -13331,6 +13331,11 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         .HasColumnName("etapa_processo_id")
                         .HasComment("Identificador da etapa à qual a banca pertence.");
 
+                    b.Property<bool?>("ImpedeQuemAvaliouDeJulgarORecurso")
+                        .HasColumnType("boolean")
+                        .HasColumnName("impede_quem_avaliou_de_julgar_o_recurso")
+                        .HasComment("Indica se quem avaliou fica impedido de julgar o recurso; ausente significa que o autor não declarou.");
+
                     b.Property<string>("Lugar")
                         .IsRequired()
                         .ValueGeneratedOnAddOrUpdate()
@@ -13508,6 +13513,11 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("fase_cronograma_id")
                         .HasComment("Identificador da fase à qual a banca pertence.");
+
+                    b.Property<bool?>("ImpedeQuemAvaliouDeJulgarORecurso")
+                        .HasColumnType("boolean")
+                        .HasColumnName("impede_quem_avaliou_de_julgar_o_recurso")
+                        .HasComment("Indica se quem avaliou fica impedido de julgar o recurso; ausente significa que o autor não declarou.");
 
                     b.Property<string>("Lugar")
                         .IsRequired()
