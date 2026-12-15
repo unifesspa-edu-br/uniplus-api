@@ -134,7 +134,7 @@ public sealed class MonolitoDaInstalacaoApiFactory : MonolitoApiFactory
         base.ConfigureWebHost(builder);
         builder.ConfigureTestServices(services => services.TrocarServicoDeTeste(
             ServiceDescriptor.Scoped<IRegistroDePedidosDeEmail>(sp =>
-                new RegistroDeEmailsDeTeste(ActivatorUtilities.CreateInstance<Unifesspa.UniPlus.Infrastructure.Core.Email.RegistroDePedidosDeEmail>(sp), EmailsRegistrados, sp.GetRequiredService<Unifesspa.UniPlus.Infrastructure.Core.Email.CatalogoDeFinalidadesDeEmail>()))));
+                new RegistroDeEmailsDeTeste(ActivatorUtilities.CreateInstance<Unifesspa.UniPlus.Infrastructure.Core.Email.RegistroDePedidosDeEmail>(sp), EmailsRegistrados))));
     }
 
     protected override IEnumerable<KeyValuePair<string, string?>> OverridesAdicionais() =>

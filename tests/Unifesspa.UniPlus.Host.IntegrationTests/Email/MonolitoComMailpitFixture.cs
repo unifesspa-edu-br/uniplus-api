@@ -86,7 +86,7 @@ public sealed class MonolitoComMailpitApiFactory : MonolitoApiFactory
     private void RegistrarDecoradorDeEmail(IServiceCollection services) =>
         services.TrocarServicoDeTeste(ServiceDescriptor.Scoped<IRegistroDePedidosDeEmail>(sp =>
             new RegistroDeEmailsDeTeste(ActivatorUtilities.CreateInstance<RegistroDePedidosDeEmail>(sp),
-                EmailsRegistrados, sp.GetRequiredService<CatalogoDeFinalidadesDeEmail>())));
+                EmailsRegistrados)));
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {

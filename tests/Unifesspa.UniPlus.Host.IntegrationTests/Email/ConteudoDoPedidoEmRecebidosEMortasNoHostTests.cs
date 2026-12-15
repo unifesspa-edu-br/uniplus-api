@@ -1,9 +1,7 @@
 namespace Unifesspa.UniPlus.Host.IntegrationTests.Email;
 
 using System.Globalization;
-using System.Net.Http.Json;
 using System.Security.Cryptography;
-using System.Text.Json;
 
 using AwesomeAssertions;
 
@@ -33,9 +31,9 @@ public sealed class ConteudoDoPedidoEmRecebidosEMortasNoHostTests(MonolitoComMai
         EntregarEmail referencia = await PublicarAsync();
         await using AsyncServiceScope escopo = fixture.Factory.Services.CreateAsyncScope();
         UniPlusDbContext db = escopo.ServiceProvider.GetRequiredService<UniPlusDbContext>();
-        await AguardarAsync(() => ContarAceitoSemConteudoAsync(db, referencia.Referencia));
+        await AguardarAsync(() => PedidosDeEmailDeTeste.ContarAceitosSemConteudoAsync(db, referencia.Referencia));
         await ConferirRecebidoAsync(db, referencia.Referencia);
-        (await ContarAceitoSemConteudoAsync(db, referencia.Referencia)).Should().Be(1);
+        (await PedidosDeEmailDeTeste.ContarAceitosSemConteudoAsync(db, referencia.Referencia)).Should().Be(1);
     }
 
     [Fact]
@@ -70,12 +68,12 @@ public sealed class ConteudoDoPedidoEmRecebidosEMortasNoHostTests(MonolitoComMai
         EntregarEmail referencia = await PublicarAsync();
         await using AsyncServiceScope escopo = fixture.Factory.Services.CreateAsyncScope();
         UniPlusDbContext db = escopo.ServiceProvider.GetRequiredService<UniPlusDbContext>();
-        await AguardarAsync(() => ContarAceitoSemConteudoAsync(db, referencia.Referencia));
+        await AguardarAsync(() => PedidosDeEmailDeTeste.ContarAceitosSemConteudoAsync(db, referencia.Referencia));
         await ConferirRecebidoAsync(db, referencia.Referencia);
         (await ContarMortasAsync(db, referencia.Referencia, "")).Should().Be(0, "não deve haver mensagem morta");
         foreach (string valor in Valores)
             (await ContarValorEmMortasAsync(db, valor)).Should().Be(0, "o conteúdo não deve aparecer em mensagens mortas");
-        (await ContarMensagensAsync()).Should().Be(1, "a mensagem deve ser aceita uma vez pelo servidor de teste");
+        (await PedidosDeEmailDeTeste.ContarMensagensAsync(fixture.ApiDoMailpit, _assunto)).Should().Be(1, "a mensagem deve ser aceita uma vez pelo servidor de teste");
     }
 
     private async Task<EntregarEmail> PublicarAsync()
@@ -110,9 +108,6 @@ public sealed class ConteudoDoPedidoEmRecebidosEMortasNoHostTests(MonolitoComMai
             (await ContarMortasAsync(db, id, valor)).Should().Be(0, "o conteúdo não deve aparecer na mensagem morta");
     }
 
-    private static Task<int> ContarAceitoSemConteudoAsync(UniPlusDbContext db, Guid id) => db.Database
-        .SqlQuery<int>($"SELECT count(*)::int AS \"Value\" FROM plataforma.pedidos_de_email WHERE id = {id} AND situacao = 1 AND conteudo_cifrado IS NULL").SingleAsync();
-
     private static Task<int> ContarFalhosAsync(UniPlusDbContext db, Guid id) => db.Database
         .SqlQuery<int>($"SELECT count(*)::int AS \"Value\" FROM plataforma.pedidos_de_email WHERE id = {id} AND situacao = 2").SingleAsync();
 
@@ -125,11 +120,4 @@ public sealed class ConteudoDoPedidoEmRecebidosEMortasNoHostTests(MonolitoComMai
     private static Task<int> ContarValorEmMortasAsync(UniPlusDbContext db, string valor) => db.Database
         .SqlQuery<int>($"SELECT count(*)::int AS \"Value\" FROM wolverine.wolverine_dead_letters WHERE position(convert_to({valor}, 'UTF8') in body) > 0 OR position({valor} in coalesce(exception_message, '')) > 0 OR position({valor} in coalesce(exception_type, '')) > 0").SingleAsync();
 
-    private async Task<int> ContarMensagensAsync()
-    {
-        using HttpClient mailpit = new() { BaseAddress = fixture.ApiDoMailpit };
-        JsonElement lista = await mailpit.GetFromJsonAsync<JsonElement>("/api/v1/messages");
-        return lista.GetProperty("messages").EnumerateArray()
-            .Count(m => string.Equals(m.GetProperty("Subject").GetString(), _assunto, StringComparison.Ordinal));
-    }
 }

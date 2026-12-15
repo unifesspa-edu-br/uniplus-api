@@ -2,12 +2,16 @@ namespace Unifesspa.UniPlus.Host.IntegrationTests.Email;
 
 using AwesomeAssertions;
 
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage;
 using Microsoft.Extensions.DependencyInjection;
 
 using Unifesspa.UniPlus.Application.Abstractions.Email;
 using Unifesspa.UniPlus.Autorizacao.Application;
 using Unifesspa.UniPlus.Configuracao.Application;
 using Unifesspa.UniPlus.Infrastructure.Core.Email;
+using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
+using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
 
 internal static class FinalidadesEsperadas
 {
@@ -55,6 +59,23 @@ internal static class FinalidadesEsperadas
 [Collection(MonolitoComMailpitCollection.Name)]
 public sealed class CatalogoDeFinalidadesDeEmailNoHostTests(MonolitoComMailpitFixture fixture)
 {
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Registro_NoHost_RecusaFinalidadeDesconhecida(bool converter)
+    {
+        await using AsyncServiceScope escopo = fixture.Factory.Services.CreateAsyncScope();
+        UniPlusDbContext db = escopo.ServiceProvider.GetRequiredService<UniPlusDbContext>();
+        await using IDbContextTransaction transacao = await db.Database.BeginTransactionAsync();
+        IRegistroDePedidosDeEmail registro = escopo.ServiceProvider.GetRequiredService<IRegistroDePedidosDeEmail>();
+        registro.Should().BeOfType<RegistroDeEmailsDeTeste>();
+        EnviarEmail email = EnviarEmail.Para(Email.Criar("helena@example.org").Value!, "Assunto", "Texto", "<p>Texto</p>", "desconhecida");
+        Func<Task> acao = converter
+            ? async () => await registro.ConverterAsync([email], CancellationToken.None)
+            : async () => await registro.RegistrarAsync([email], CancellationToken.None);
+        await acao.Should().ThrowAsync<ArgumentException>().WithMessage("Há finalidades de e-mail fora do catálogo.*");
+    }
+
     [Fact]
     public void Catalogo_NoHost_ContemAsFinalidadesEsperadas()
     {

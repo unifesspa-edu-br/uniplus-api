@@ -1,8 +1,6 @@
 namespace Unifesspa.UniPlus.Host.IntegrationTests.Email;
 
 using System.Diagnostics;
-using System.Net.Http.Json;
-using System.Text.Json;
 
 using AwesomeAssertions;
 
@@ -38,10 +36,10 @@ public sealed class ReentregaComReservaOcupadaNoHostTests(MonolitoComMailpitFixt
         (await ReservarAsync(db, pedido.Referencia)).Should().Be(1);
         await servicos.GetRequiredService<IMessageBus>().PublishAsync(pedido);
         await AguardarAsync(() => ContarAgendadosAsync(db, pedido.Referencia), prazo, "reagendamento");
-        (await ContarMensagensAsync()).Should().Be(0, "nada pode sair enquanto a reserva está ocupada");
+        (await PedidosDeEmailDeTeste.ContarMensagensAsync(fixture.ApiDoMailpit, _assunto)).Should().Be(0, "nada pode sair enquanto a reserva está ocupada");
         (await ContarPendentesReservadosAsync(db, pedido.Referencia)).Should().Be(1);
-        await AguardarAsync(() => ContarAceitosAsync(db, pedido.Referencia), prazo, "aceite");
-        (await ContarMensagensAsync()).Should().Be(1, "o e-mail deve sair uma única vez depois do vencimento da reserva");
+        await AguardarAsync(() => PedidosDeEmailDeTeste.ContarAceitosSemConteudoAsync(db, pedido.Referencia), prazo, "aceite");
+        (await PedidosDeEmailDeTeste.ContarMensagensAsync(fixture.ApiDoMailpit, _assunto)).Should().Be(1, "o e-mail deve sair uma única vez depois do vencimento da reserva");
     }
 
     private static Task<int> ReservarAsync(UniPlusDbContext db, Guid id) => db.Database.ExecuteSqlInterpolatedAsync(
@@ -55,17 +53,6 @@ public sealed class ReentregaComReservaOcupadaNoHostTests(MonolitoComMailpitFixt
 
     private static Task<int> ContarPendentesReservadosAsync(UniPlusDbContext db, Guid id) => db.Database.SqlQuery<int>(
         $"SELECT count(*)::int AS \"Value\" FROM plataforma.pedidos_de_email WHERE id = {id} AND situacao = 0 AND tentativas = 1 AND reservado_ate > now() AND envio_iniciado_em IS NULL").SingleAsync();
-
-    private static Task<int> ContarAceitosAsync(UniPlusDbContext db, Guid id) => db.Database.SqlQuery<int>(
-        $"SELECT count(*)::int AS \"Value\" FROM plataforma.pedidos_de_email WHERE id = {id} AND situacao = 1 AND conteudo_cifrado IS NULL").SingleAsync();
-
-    private async Task<int> ContarMensagensAsync()
-    {
-        using HttpClient mailpit = new() { BaseAddress = fixture.ApiDoMailpit };
-        JsonElement lista = await mailpit.GetFromJsonAsync<JsonElement>("/api/v1/messages");
-        return lista.GetProperty("messages").EnumerateArray()
-            .Count(m => string.Equals(m.GetProperty("Subject").GetString(), _assunto, StringComparison.Ordinal));
-    }
 
     private static async Task AguardarAsync(Func<Task<int>> contar, Stopwatch prazo, string etapa)
     {

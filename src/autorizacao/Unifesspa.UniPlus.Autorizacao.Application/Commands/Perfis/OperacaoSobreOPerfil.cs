@@ -27,6 +27,10 @@ public sealed record ContextoDaOperacao(DateTimeOffset Agora, Guid? VersaoExpira
 public sealed record GravacaoDaOperacao<T>(Result<T> Resultado, IReadOnlyList<EnviarEmail> Avisos)
 {
     public static GravacaoDaOperacao<T> Sem(Result<T> resultado) => new(resultado, []);
+
+    internal async Task<(Result<T> Resposta, IEnumerable<object> Mensagens)> CascataAsync(
+        IRegistroDePedidosDeEmail registro, CancellationToken cancellationToken) =>
+        (Resultado, await registro.ConverterAsync(Avisos, cancellationToken).ConfigureAwait(false));
 }
 
 /// <summary>

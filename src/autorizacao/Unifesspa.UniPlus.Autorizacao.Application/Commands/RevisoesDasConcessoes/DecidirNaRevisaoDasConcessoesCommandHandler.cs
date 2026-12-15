@@ -16,7 +16,7 @@ public static class DecidirNaRevisaoDasConcessoesCommandHandler
         ArgumentNullException.ThrowIfNull(registro);
         ArgumentNullException.ThrowIfNull(decisoes);
 
-        return await CascataAsync(await decisoes.EnviarDecisoesDaGestaoAsync(command.PerfilId, command.Dados, verificador, cancellationToken).ConfigureAwait(false), registro, cancellationToken).ConfigureAwait(false);
+        return await (await decisoes.EnviarDecisoesDaGestaoAsync(command.PerfilId, command.Dados, verificador, cancellationToken).ConfigureAwait(false)).CascataAsync(registro, cancellationToken).ConfigureAwait(false);
     }
 
     public static async Task<(Result<RevisaoDasConcessoesDto> Resposta, IEnumerable<object> Mensagens)> Handle(
@@ -26,9 +26,9 @@ public static class DecidirNaRevisaoDasConcessoesCommandHandler
         ArgumentNullException.ThrowIfNull(registro);
         ArgumentNullException.ThrowIfNull(decisoes);
 
-        return await CascataAsync(await decisoes
+        return await (await decisoes
             .DecidirRetidaAsync(command.PerfilId, command.ConcessaoId, command.Dados, verificador, cancellationToken)
-            .ConfigureAwait(false), registro, cancellationToken).ConfigureAwait(false);
+            .ConfigureAwait(false)).CascataAsync(registro, cancellationToken).ConfigureAwait(false);
     }
 
     public static async Task<(Result<RevisaoDasConcessoesDto> Resposta, IEnumerable<object> Mensagens)> Handle(
@@ -38,9 +38,9 @@ public static class DecidirNaRevisaoDasConcessoesCommandHandler
         ArgumentNullException.ThrowIfNull(registro);
         ArgumentNullException.ThrowIfNull(decisoes);
 
-        return await CascataAsync(await decisoes
+        return await (await decisoes
             .DecidirEtapaDaProtecaoAsync(command.PerfilId, command.Dados, verificador, cancellationToken)
-            .ConfigureAwait(false), registro, cancellationToken).ConfigureAwait(false);
+            .ConfigureAwait(false)).CascataAsync(registro, cancellationToken).ConfigureAwait(false);
     }
 
     public static async Task<(Result<RevisaoDasConcessoesDto> Resposta, IEnumerable<object> Mensagens)> Handle(
@@ -50,10 +50,6 @@ public static class DecidirNaRevisaoDasConcessoesCommandHandler
         ArgumentNullException.ThrowIfNull(registro);
         ArgumentNullException.ThrowIfNull(decisoes);
 
-        return await CascataAsync(await decisoes.EncerrarAsync(command.PerfilId, command.Dados, verificador, cancellationToken).ConfigureAwait(false), registro, cancellationToken).ConfigureAwait(false);
+        return await (await decisoes.EncerrarAsync(command.PerfilId, command.Dados, verificador, cancellationToken).ConfigureAwait(false)).CascataAsync(registro, cancellationToken).ConfigureAwait(false);
     }
-
-    private static async Task<(Result<RevisaoDasConcessoesDto> Resposta, IEnumerable<object> Mensagens)> CascataAsync(
-        GravacaoDaOperacao<RevisaoDasConcessoesDto> gravacao, IRegistroDePedidosDeEmail registro, CancellationToken cancellationToken) =>
-        (gravacao.Resultado, await registro.ConverterAsync(gravacao.Avisos, cancellationToken).ConfigureAwait(false));
 }

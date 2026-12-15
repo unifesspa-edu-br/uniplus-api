@@ -6,19 +6,15 @@ using Unifesspa.UniPlus.Infrastructure.Core.Cryptography;
 
 internal static partial class CifraDoPedidoDeEmail
 {
-    public static async Task<byte[]> CifrarAsync(IUniPlusEncryptionService cifra, byte[] conteudo, ILogger logger, CancellationToken ct)
-    {
-        try { return await cifra.EncryptAsync(PedidoDeEmail.NomeDaChaveDeCifra, conteudo, ct).ConfigureAwait(false); }
-        catch (Exception ex) when (ex is not OperationCanceledException)
-        {
-            LogFalha(logger, ex.GetType().Name);
-            throw new FalhaNaCifraDoPedidoDeEmailException();
-        }
-    }
+    public static Task<byte[]> CifrarAsync(IUniPlusEncryptionService cifra, byte[] conteudo, ILogger logger, CancellationToken ct) =>
+        ExecutarAsync(() => cifra.EncryptAsync(PedidoDeEmail.NomeDaChaveDeCifra, conteudo, ct), logger);
 
-    public static async Task<byte[]> DecifrarAsync(IUniPlusEncryptionService cifra, byte[] conteudo, ILogger logger, CancellationToken ct)
+    public static Task<byte[]> DecifrarAsync(IUniPlusEncryptionService cifra, byte[] conteudo, ILogger logger, CancellationToken ct) =>
+        ExecutarAsync(() => cifra.DecryptAsync(PedidoDeEmail.NomeDaChaveDeCifra, conteudo, ct), logger);
+
+    private static async Task<T> ExecutarAsync<T>(Func<Task<T>> operacao, ILogger logger)
     {
-        try { return await cifra.DecryptAsync(PedidoDeEmail.NomeDaChaveDeCifra, conteudo, ct).ConfigureAwait(false); }
+        try { return await operacao().ConfigureAwait(false); }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
             LogFalha(logger, ex.GetType().Name);
