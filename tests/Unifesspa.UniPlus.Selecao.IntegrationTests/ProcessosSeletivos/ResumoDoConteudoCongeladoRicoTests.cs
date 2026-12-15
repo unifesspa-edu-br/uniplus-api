@@ -22,7 +22,7 @@ using static Unifesspa.UniPlus.Selecao.IntegrationTests.ProcessosSeletivos.Norma
 /// </summary>
 public sealed class ResumoDoConteudoCongeladoRicoTests
 {
-    private const string ResumoDoExemploRico = "581a5e2eeb620ca8684f500eaafcae77564641bb98390947e325dcd12b1c9f36";
+    private const string ResumoDoExemploRico = "cb42a63c90b0d0d2e0aa02e2b4c06f1aba5540d057f351ccf9a5d9fff2bc3db3";
     private const string ResumoDoExemploDeReferencia = "4ff3ae73367296867b2d08ad495d5dda50cc78028fbe56b58841eaccaae158a5";
     private const string ResumoDoExemploComCascata = "ef7e4a509bd2b83d7cba039c0a6b1ff5c44d812cc84460fbcc16651ab4094000";
 

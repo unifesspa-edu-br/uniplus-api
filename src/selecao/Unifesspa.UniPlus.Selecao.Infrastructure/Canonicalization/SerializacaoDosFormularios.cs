@@ -35,6 +35,7 @@ internal static class SerializacaoDosFormularios
     {
         JsonObject objeto = DadosDoFormulario(processo, formulario);
         VinculosDaPreAnaliseNoEnvelope.EscreverDoFormulario(objeto, formulario.EtapaProdutoraChave);
+        EnvioComCadastroEmAnaliseNoEnvelope.Escrever(objeto, formulario.PermiteEnviarComOCadastroEmAnalise);
         ContextoDosRotulos.Acrescentar(objeto, "consequenciaDaFaltaDeEnvio", formulario.ConsequenciaDaFaltaDeEnvio);
         return objeto;
     }
