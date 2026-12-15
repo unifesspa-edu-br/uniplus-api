@@ -2,6 +2,7 @@ namespace Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.LeituraD
 
 using AwesomeAssertions;
 
+using Unifesspa.UniPlus.Selecao.Domain.Errors;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.LeituraDoDocumento;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
@@ -12,6 +13,37 @@ using static Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.Leitu
 
 public sealed class MotivosDasInclusoesDaRetificacaoTests
 {
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Ler_MotivoPublicadoRepetido_RecusaSegundaOcorrencia(bool emEtapa)
+    {
+        DeclaracoesDoDocumento anterior = DocumentoComMotivos();
+        ConfiguracaoDeclarada configuracao = LerConfiguracao(anterior).Configuracao;
+        MotivoNoDocumento publicado = emEtapa ? NaEtapa(0) : NaFase(0);
+        MotivoNoDocumento repetido = publicado with { PosicaoNoDocumento = 1, JustificativaDaInclusao = "Justificativa válida para inclusão" };
+        DeclaracoesDoDocumento documento = anterior with { MotivosDeDecisao = [publicado, repetido] };
+
+        InclusoesLidas lidas = InclusoesDaRetificacao.Ler(documento, CadastrosDaConfiguracaoLida(), configuracao, 2, [publicado]);
+
+        lidas.Motivos.Should().BeEmpty();
+        lidas.Recusas.Should().ContainSingle().Which.Causa.Field.Should().Be("/motivosDeDecisao/1");
+        lidas.Recusas.Single().Causa.Error.Code.Should().Be(MotivoDeDecisaoErrorCodes.JaEscolhido);
+    }
+
+    [Fact]
+    public void Ler_DuasInclusoesIguais_RecusaSegundaOcorrencia()
+    {
+        ConfiguracaoDeclarada configuracao = Configuracao(Ler(Documento(Fase(0, "inscricao"))));
+        DeclaracoesDoDocumento documento = Documento(Fase(0, "inscricao")) with { MotivosDeDecisao = [NaFase(0), NaFase(1)] };
+
+        InclusoesLidas lidas = InclusoesDaRetificacao.Ler(documento, CadastrosDaConfiguracaoLida(), configuracao, 2);
+
+        lidas.Motivos.Should().ContainSingle();
+        lidas.Recusas.Should().ContainSingle().Which.Causa.Field.Should().Be("/motivosDeDecisao/1");
+        lidas.Recusas.Single().Causa.Error.Code.Should().Be(MotivoDeDecisaoErrorCodes.JaEscolhido);
+    }
+
     [Fact]
     public void Ler_MotivoNovoEmFaseExistente_AdotaNaVersaoInformada()
     {
