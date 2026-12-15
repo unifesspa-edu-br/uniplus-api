@@ -1098,6 +1098,7 @@ definir_cronograma_fases() {
 }
 
 buscar_motivo_da_homologacao() {
+    local codigo_do_motivo="$1" sentido_do_motivo="$2"
     local caminho='/api/selecao/motivos-de-decisao?tipo=HOMOLOGACAO_DAS_INSCRICOES&limit=100'
     local cabecalhos resposta codigo corpo motivo proxima
     cabecalhos=$(mktemp)
@@ -1110,7 +1111,7 @@ buscar_motivo_da_homologacao() {
             rm -f "$cabecalhos"
             fail "GET $caminho → $codigo: $corpo"
         fi
-        motivo=$(jq -r '[.[] | select(.codigo == "SEM_RESULTADO_INEP" and .sentido.codigo == "DESFAVORAVEL") | .id][0] // empty' <<< "$corpo")
+        motivo=$(jq -r '[.[] | select(.codigo == $codigo and .sentido.codigo == $sentido) | .id][0] // empty' --arg codigo "$codigo_do_motivo" --arg sentido "$sentido_do_motivo" <<< "$corpo")
         if [ -n "$motivo" ]; then
             rm -f "$cabecalhos"
             printf '%s\n' "$motivo"
@@ -1123,20 +1124,23 @@ buscar_motivo_da_homologacao() {
     rm -f "$cabecalhos"
 }
 
-escolher_motivo_da_homologacao() {
-    log "Escolher o motivo desfavorável da homologação das inscrições"
-    local motivo_id
-    motivo_id=$(post_tolerante "/api/selecao/admin/motivos-de-decisao" "uniplus.selecao.motivo_de_decisao.codigo_ja_existe" '{
-        "tipo": "HOMOLOGACAO_DAS_INSCRICOES", "codigo": "SEM_RESULTADO_INEP",
-        "descricao": "Sem resultado no retorno do INEP para a edição indicada",
-        "subclassificacao": null, "sentido": "DESFAVORAVEL"
-    }')
+escolher_um_motivo_da_homologacao() {
+    local codigo_do_motivo="$1" descricao="$2" sentido="$3" motivo_id
+    motivo_id=$(post_tolerante "/api/selecao/admin/motivos-de-decisao" "uniplus.selecao.motivo_de_decisao.codigo_ja_existe" "$(jq -nc \
+        --arg codigo "$codigo_do_motivo" --arg descricao "$descricao" --arg sentido "$sentido" \
+        '{tipo: "HOMOLOGACAO_DAS_INSCRICOES", codigo: $codigo, descricao: $descricao, subclassificacao: null, sentido: $sentido}')")
     if [ -z "$motivo_id" ]; then
-        motivo_id=$(buscar_motivo_da_homologacao)
+        motivo_id=$(buscar_motivo_da_homologacao "$codigo_do_motivo" "$sentido")
     fi
-    exigir_id "motivo da homologação" "$motivo_id"
+    exigir_id "motivo da homologação $codigo_do_motivo" "$motivo_id"
     api PUT "/api/selecao/processos-seletivos/$PROCESSO_ID/fases/$FASE_RESULTADO_ID/motivos-de-decisao/$motivo_id" >/dev/null
-    ok "motivo da homologação escolhido"
+}
+
+escolher_motivo_da_homologacao() {
+    log "Escolher os motivos da homologação das inscrições (um desfavorável e um favorável)"
+    escolher_um_motivo_da_homologacao "SEM_RESULTADO_INEP" "Sem resultado no retorno do INEP para a edição indicada" "DESFAVORAVEL"
+    escolher_um_motivo_da_homologacao "HOMOLOGACAO_DEFERIDA" "Homologação deferida" "FAVORAVEL"
+    ok "motivos da homologação escolhidos"
 }
 
 # O formulário nasce declarado: o código, a fase do cronograma DESTE processo (só existe depois do
