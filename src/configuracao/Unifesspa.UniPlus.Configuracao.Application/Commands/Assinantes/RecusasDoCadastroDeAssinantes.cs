@@ -7,7 +7,7 @@ using Unifesspa.UniPlus.Kernel.Results;
 /// As recusas do cadastro de assinantes que não nascem no agregado. Nenhuma mensagem traz nome, CPF, contato, unidade
 /// ou situação de quem já consta no cadastro.
 /// </summary>
-internal static class RecusasDoCadastroDeAssinantes
+public static class RecusasDoCadastroDeAssinantes
 {
     public static DomainError NaoEncontrado { get; } =
         new(CadastroDeAssinantesErrorCodes.NaoEncontrado, "O cadastro de assinante informado não existe.");
@@ -21,6 +21,9 @@ internal static class RecusasDoCadastroDeAssinantes
     public static DomainError PrecondicaoFalhou { get; } =
         new(CadastroDeAssinantesErrorCodes.PrecondicaoFalhou, "O cadastro mudou desde que foi lido. Consulte-o de novo.");
 
+    public static DomainError PrecondicaoMalformada { get; } =
+        new(CadastroDeAssinantesErrorCodes.PrecondicaoMalformada, "Informe no cabeçalho If-Match uma única versão forte do cadastro, como \"3\".");
+
     public static DomainError ConviteIndisponivel { get; } =
         new(CadastroDeAssinantesErrorCodes.ConviteIndisponivel, "O convite não está disponível.");
 
@@ -29,6 +32,9 @@ internal static class RecusasDoCadastroDeAssinantes
 
     public static DomainError ConflitoDeConcorrencia { get; } =
         new(CadastroDeAssinantesErrorCodes.ConflitoDeConcorrencia, "O cadastro foi alterado ao mesmo tempo por outra operação. Tente novamente.");
+
+    public static FieldError CampoNaoAceitaNulo(string campo) =>
+        new(campo, new(CadastroDeAssinantesErrorCodes.CampoNaoAceitaNulo, "O campo não aceita nulo: omita-o para conservar o valor atual."));
 
     public static FieldError UnidadeNaoAtiva(string campo) =>
         new(campo, new(CadastroDeAssinantesErrorCodes.UnidadeNaoAtiva, "A unidade informada não existe ou não está ativa."));

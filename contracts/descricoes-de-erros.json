@@ -3025,6 +3025,262 @@
       ]
     },
     {
+      "codigo": "uniplus.configuracao.cadastro_de_assinantes.campo_nao_aceita_nulo",
+      "requisitos": [],
+      "oQueAconteceu": [
+        "Na alteração de nome e contatos (`PATCH /api/configuracao/unidades/{unidadeId}/assinantes/{id}`), um campo foi enviado com o valor nulo. Campo omitido conserva o valor atual; campo enviado como nulo é recusado, porque nome, e-mail e telefone são obrigatórios e não podem ser apagados.",
+        "A recusa vem na lista `errors` da resposta, com `field` igual ao campo enviado como nulo. Nada é gravado.",
+        "Regra do cadastro de pessoas que podem assinar documentos, definida na ADR-0193 da uniplus-api."
+      ],
+      "comoResolver": [
+        "Retire o campo do corpo para conservar o valor atual, ou envie o novo valor."
+      ],
+      "ondeAparece": [
+        "Alteração de nome e contatos de uma pessoa cadastrada para assinar"
+      ]
+    },
+    {
+      "codigo": "uniplus.configuracao.cadastro_de_assinantes.conflito_de_concorrencia",
+      "requisitos": [],
+      "oQueAconteceu": [
+        "Duas operações alteraram o mesmo cadastro ao mesmo tempo, e esta foi a que chegou depois. A recusa evita que uma alteração apague a outra sem aviso. Nada foi gravado por esta operação.",
+        "Regra do cadastro de pessoas que podem assinar documentos, definida na ADR-0193 da uniplus-api."
+      ],
+      "comoResolver": [
+        "Consulte o cadastro de novo, confira a versão atual e repita a operação, se ainda fizer sentido."
+      ],
+      "ondeAparece": [
+        "Cadastro e alterações do cadastro de pessoas que podem assinar documentos"
+      ]
+    },
+    {
+      "codigo": "uniplus.configuracao.cadastro_de_assinantes.convite_indisponivel",
+      "requisitos": [],
+      "oQueAconteceu": [
+        "O convite de aceite não pôde ser aberto nem confirmado por esta conta. Por segurança, a resposta é a mesma para todos os motivos: a referência não existe, o CPF da conta é diferente do cadastrado, o cadastro está inativo, o aceite já foi dado ou não está pendente, ou o cadastro já está vinculado a outra conta.",
+        "A resposta não diz qual dos motivos ocorreu, para não revelar quem consta no cadastro.",
+        "Regra do cadastro de pessoas que podem assinar documentos, definida na ADR-0193 da uniplus-api."
+      ],
+      "comoResolver": [
+        "Confira se abriu o link recebido por e-mail e se entrou com a conta da pessoa convidada. Se o problema continuar, peça à gestão da unidade que confira o cadastro e reenvie o convite."
+      ],
+      "ondeAparece": [
+        "Consulta do convite (`POST /api/configuracao/convites-de-assinante/consulta`)",
+        "Confirmação do aceite (`POST /api/configuracao/convites-de-assinante/aceite`)"
+      ]
+    },
+    {
+      "codigo": "uniplus.configuracao.cadastro_de_assinantes.convite_sem_pendencia",
+      "requisitos": [],
+      "oQueAconteceu": [
+        "O reenvio do convite só vale para quem está ativo e com o aceite pendente. Este cadastro está inativo ou já confirmou o aceite da revisão atual, então não há convite a reenviar. Nada foi enviado.",
+        "Regra do cadastro de pessoas que podem assinar documentos, definida na ADR-0193 da uniplus-api."
+      ],
+      "comoResolver": [
+        "Reative o cadastro, se ele estiver inativo, ou transfira-o para abrir um aceite novo. Quem já aceitou não precisa de novo convite."
+      ],
+      "ondeAparece": [
+        "Reenvio do convite de aceite de uma pessoa cadastrada"
+      ]
+    },
+    {
+      "codigo": "uniplus.configuracao.cadastro_de_assinantes.cpf_ja_cadastrado",
+      "requisitos": [],
+      "oQueAconteceu": [
+        "O cadastro foi recusado porque já existe uma pessoa cadastrada com o CPF informado, ainda que inativa ou em outra unidade. Há um só cadastro por CPF. A resposta não mostra quem consta no cadastro, nem em qual unidade.",
+        "A recusa só vem depois de as demais conferências do corpo passarem: com um corpo inválido, a resposta é a recusa do corpo.",
+        "Regra do cadastro de pessoas que podem assinar documentos, definida na ADR-0193 da uniplus-api."
+      ],
+      "comoResolver": [
+        "Confira se o CPF foi digitado corretamente. Se a pessoa já foi cadastrada, procure a gestão responsável para reativá-la ou transferi-la, em vez de cadastrá-la de novo."
+      ],
+      "ondeAparece": [
+        "Cadastro de uma pessoa para assinar documentos da unidade"
+      ]
+    },
+    {
+      "codigo": "uniplus.configuracao.cadastro_de_assinantes.nao_encontrado",
+      "requisitos": [],
+      "oQueAconteceu": [
+        "O cadastro de assinante não existe na unidade informada, ou a conta não tem a permissão de manter assinantes nessa unidade. A resposta é a mesma nos dois casos, para quem não tem a permissão não descobrir quem consta no cadastro.",
+        "A permissão vale só na unidade da concessão, sem herança pela hierarquia: a concessão em outra unidade não alcança esta.",
+        "Regra do cadastro de pessoas que podem assinar documentos, definida na ADR-0193 da uniplus-api."
+      ],
+      "comoResolver": [
+        "Confira o identificador do cadastro e a unidade da rota. Se você deveria gerir assinantes desta unidade, procure quem concede permissões na sua unidade."
+      ],
+      "ondeAparece": [
+        "Consulta, alteração, transferência, desativação, reativação, reenvio do convite e remoção de uma pessoa cadastrada",
+        "Leitura de contatos de uma pessoa cadastrada"
+      ]
+    },
+    {
+      "codigo": "uniplus.configuracao.cadastro_de_assinantes.nome_obrigatorio",
+      "requisitos": [],
+      "oQueAconteceu": [
+        "O cadastro ou a alteração veio sem o nome da pessoa. O nome é digitado por quem gere o cadastro e é obrigatório.",
+        "A recusa vem na lista `errors` da resposta, com `field` igual a `nome`. As demais recusas do corpo vêm na mesma resposta, e nada é gravado.",
+        "Regra do cadastro de pessoas que podem assinar documentos, definida na ADR-0193 da uniplus-api."
+      ],
+      "comoResolver": [
+        "Informe o nome da pessoa, como será usado nos documentos."
+      ],
+      "ondeAparece": [
+        "Cadastro de uma pessoa para assinar documentos da unidade",
+        "Alteração de nome e contatos"
+      ]
+    },
+    {
+      "codigo": "uniplus.configuracao.cadastro_de_assinantes.nome_tamanho",
+      "requisitos": [],
+      "oQueAconteceu": [
+        "O nome da pessoa tem tamanho fora do permitido. Nada foi gravado.",
+        "A recusa vem na lista `errors` da resposta, com `field` igual a `nome`.",
+        "Regra do cadastro de pessoas que podem assinar documentos, definida na ADR-0193 da uniplus-api."
+      ],
+      "comoResolver": [
+        "Informe um nome dentro do limite de tamanho."
+      ],
+      "ondeAparece": [
+        "Cadastro de uma pessoa para assinar documentos da unidade",
+        "Alteração de nome e contatos"
+      ]
+    },
+    {
+      "codigo": "uniplus.configuracao.cadastro_de_assinantes.pessoa_ja_ativa",
+      "requisitos": [],
+      "oQueAconteceu": [
+        "A reativação só vale para um cadastro inativo, e este já está ativo. Nada foi alterado.",
+        "Regra do cadastro de pessoas que podem assinar documentos, definida na ADR-0193 da uniplus-api."
+      ],
+      "comoResolver": [
+        "Consulte o cadastro. Se a situação já é a desejada, não há nada a fazer."
+      ],
+      "ondeAparece": [
+        "Reativação de uma pessoa cadastrada"
+      ]
+    },
+    {
+      "codigo": "uniplus.configuracao.cadastro_de_assinantes.pessoa_ja_inativa",
+      "requisitos": [],
+      "oQueAconteceu": [
+        "A desativação só vale para um cadastro ativo, e este já está inativo. Nada foi alterado.",
+        "Regra do cadastro de pessoas que podem assinar documentos, definida na ADR-0193 da uniplus-api."
+      ],
+      "comoResolver": [
+        "Consulte o cadastro. Se a situação já é a desejada, não há nada a fazer."
+      ],
+      "ondeAparece": [
+        "Desativação de uma pessoa cadastrada"
+      ]
+    },
+    {
+      "codigo": "uniplus.configuracao.cadastro_de_assinantes.precondicao_falhou",
+      "requisitos": [],
+      "oQueAconteceu": [
+        "O cadastro mudou depois de você lê-lo: a versão enviada no `If-Match` não é mais a atual. Outra pessoa pode ter alterado, transferido, desativado ou reativado o cadastro. No aceite do convite, a unidade ou a revisão do aceite pode ter mudado depois de a pessoa abrir o convite. Nada foi gravado.",
+        "Regra do cadastro de pessoas que podem assinar documentos, definida na ADR-0193 da uniplus-api."
+      ],
+      "comoResolver": [
+        "Leia o cadastro ou o convite de novo, confira o que mudou e repita a operação com o `ETag` recebido."
+      ],
+      "ondeAparece": [
+        "Alteração, transferência, desativação, reativação, reenvio do convite e remoção de uma pessoa cadastrada",
+        "Confirmação do aceite do convite"
+      ]
+    },
+    {
+      "codigo": "uniplus.configuracao.cadastro_de_assinantes.precondicao_malformada",
+      "requisitos": [],
+      "oQueAconteceu": [
+        "O cabeçalho `If-Match` não traz uma única versão forte do cadastro. O formato aceito é uma só versão entre aspas, por exemplo `\"3\"`, copiada do `ETag` da leitura. Versão fraca, lista de versões, `*` e valor que não seja um número inteiro são recusados.",
+        "A recusa vem antes de qualquer operação, e nada é gravado.",
+        "Regra do cadastro de pessoas que podem assinar documentos, definida na ADR-0193 da uniplus-api."
+      ],
+      "comoResolver": [
+        "Envie no `If-Match` exatamente o `ETag` recebido na leitura do cadastro ou do convite."
+      ],
+      "ondeAparece": [
+        "Alteração, transferência, desativação, reativação, reenvio do convite e remoção de uma pessoa cadastrada",
+        "Confirmação do aceite do convite"
+      ]
+    },
+    {
+      "codigo": "uniplus.configuracao.cadastro_de_assinantes.precondicao_requerida",
+      "requisitos": [],
+      "oQueAconteceu": [
+        "A operação exige o cabeçalho `If-Match` com a versão do cadastro que você leu, e ele não foi enviado. Sem ele, a operação poderia apagar a alteração de outra pessoa sem aviso. Nada foi gravado.",
+        "Regra do cadastro de pessoas que podem assinar documentos, definida na ADR-0193 da uniplus-api."
+      ],
+      "comoResolver": [
+        "Leia o cadastro ou o convite, copie o `ETag` da resposta e envie-o no `If-Match`."
+      ],
+      "ondeAparece": [
+        "Alteração, transferência, desativação, reativação, reenvio do convite e remoção de uma pessoa cadastrada",
+        "Confirmação do aceite do convite"
+      ]
+    },
+    {
+      "codigo": "uniplus.configuracao.cadastro_de_assinantes.remocao_de_quem_ja_aceitou",
+      "requisitos": [],
+      "oQueAconteceu": [
+        "Só se remove o cadastro de quem nunca aceitou o papel de assinante. Esta pessoa já aceitou, então o cadastro fica no histórico e a pessoa apenas se desativa. Nada foi removido.",
+        "Regra do cadastro de pessoas que podem assinar documentos, definida na ADR-0193 da uniplus-api."
+      ],
+      "comoResolver": [
+        "Desative o cadastro, em vez de removê-lo."
+      ],
+      "ondeAparece": [
+        "Remoção de uma pessoa cadastrada"
+      ]
+    },
+    {
+      "codigo": "uniplus.configuracao.cadastro_de_assinantes.unidade_de_destino_igual_atual",
+      "requisitos": [],
+      "oQueAconteceu": [
+        "A transferência pediu como destino a mesma unidade em que o cadastro já está. Nada foi alterado.",
+        "A recusa vem na lista `errors` da resposta, com `field` igual a `unidadeDeDestinoId`.",
+        "Regra do cadastro de pessoas que podem assinar documentos, definida na ADR-0193 da uniplus-api."
+      ],
+      "comoResolver": [
+        "Informe uma unidade diferente da atual."
+      ],
+      "ondeAparece": [
+        "Transferência de uma pessoa cadastrada para outra unidade"
+      ]
+    },
+    {
+      "codigo": "uniplus.configuracao.cadastro_de_assinantes.unidade_nao_ativa",
+      "requisitos": [],
+      "oQueAconteceu": [
+        "A unidade informada não existe ou não está ativa. No cadastro, vale a unidade da rota; na transferência, a unidade de destino. Nada foi gravado.",
+        "A recusa vem na lista `errors` da resposta, com `field` igual a `unidadeId` ou `unidadeDeDestinoId`.",
+        "Regra do cadastro de pessoas que podem assinar documentos, definida na ADR-0193 da uniplus-api."
+      ],
+      "comoResolver": [
+        "Confira o identificador da unidade e se ela está ativa."
+      ],
+      "ondeAparece": [
+        "Cadastro de uma pessoa para assinar documentos da unidade",
+        "Transferência de uma pessoa cadastrada para outra unidade"
+      ]
+    },
+    {
+      "codigo": "uniplus.configuracao.cadastro_de_assinantes.unidade_obrigatoria",
+      "requisitos": [],
+      "oQueAconteceu": [
+        "A transferência veio sem a unidade de destino. Nada foi alterado.",
+        "A recusa vem na lista `errors` da resposta, com `field` igual a `unidadeDeDestinoId`.",
+        "Regra do cadastro de pessoas que podem assinar documentos, definida na ADR-0193 da uniplus-api."
+      ],
+      "comoResolver": [
+        "Informe a unidade ativa que passa a manter o cadastro."
+      ],
+      "ondeAparece": [
+        "Transferência de uma pessoa cadastrada para outra unidade"
+      ]
+    },
+    {
       "codigo": "uniplus.configuracao.calendario_dias_uteis.abrangencia_invalida",
       "requisitos": [],
       "oQueAconteceu": [

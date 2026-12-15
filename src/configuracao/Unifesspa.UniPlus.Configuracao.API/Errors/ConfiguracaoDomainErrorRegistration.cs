@@ -54,5 +54,6 @@ internal sealed class ConfiguracaoDomainErrorRegistration : IDomainErrorRegistra
         .. TermoConsentimentoErrorMappings.Todos,
         .. BaseLegalDoFadaErrorMappings.Todos,
         .. ProtecaoDoCatalogoErrorMappings.Todos,
+        .. CadastroDeAssinantesErrorMappings.Todos,
     ];
 }
