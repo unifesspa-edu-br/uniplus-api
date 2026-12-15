@@ -16,26 +16,30 @@ internal static class VigenciaDasNotasDoEnem
     {
         IQueryable<PresencaNoLote> presencas = Presencas(context);
         IQueryable<LoteDeNotasDoEnem> lotes = context.LotesDeNotasDoEnem;
-        return InscricoesVigentes(presencas, lotes);
+        return from presenca in presencas
+            join lote in lotes on presenca.LoteId equals lote.Id
+            where !(
+                from posterior in lotes
+                join outra in presencas on posterior.Id equals outra.LoteId
+                where outra.InscricaoId == presenca.InscricaoId && posterior.ProcessoSeletivoId == lote.ProcessoSeletivoId
+                    && posterior.EtapaProcessoId == lote.EtapaProcessoId
+                    && posterior.EdicaoCodigo == lote.EdicaoCodigo
+                    && EF.Property<long>(posterior, LoteDeNotasDoEnemConfiguration.OrdemDeRegistro)
+                        > EF.Property<long>(lote, LoteDeNotasDoEnemConfiguration.OrdemDeRegistro)
+                select posterior.Id).Any()
+            select presenca;
     }
 
-    private static IQueryable<PresencaNoLote> InscricoesVigentes(
-        IQueryable<PresencaNoLote> presencas, IQueryable<LoteDeNotasDoEnem> lotes) =>
-        from presenca in presencas
-        join lote in lotes on presenca.LoteId equals lote.Id
-        where !(
-            from posterior in lotes
-            join outra in presencas on posterior.Id equals outra.LoteId
-            where outra.InscricaoId == presenca.InscricaoId
-                && posterior.ProcessoSeletivoId == lote.ProcessoSeletivoId
-                && posterior.EtapaProcessoId == lote.EtapaProcessoId
-                && posterior.EdicaoCodigo == lote.EdicaoCodigo
-                && EF.Property<long>(posterior, LoteDeNotasDoEnemConfiguration.OrdemDeRegistro)
-                    > EF.Property<long>(lote, LoteDeNotasDoEnemConfiguration.OrdemDeRegistro)
-            select posterior.Id).Any()
+    public static IQueryable<PresencaNoLote> PresencasDoEscopo(
+        UniPlusDbContext context, Guid processoSeletivoId, Guid etapaProcessoId, string edicaoCodigo) =>
+        from presenca in Presencas(context)
+        join lote in context.LotesDeNotasDoEnem on presenca.LoteId equals lote.Id
+        where lote.ProcessoSeletivoId == processoSeletivoId
+            && lote.EtapaProcessoId == etapaProcessoId
+            && lote.EdicaoCodigo == edicaoCodigo
         select presenca;
 
-    internal static IQueryable<PresencaNoLote> Presencas(UniPlusDbContext context) =>
+    private static IQueryable<PresencaNoLote> Presencas(UniPlusDbContext context) =>
         context.Set<InscritoDoLoteDeNotas>()
             .Select(i => new PresencaNoLote(i.LoteId, i.InscricaoId))
             .Union(context.Set<OcorrenciaDoLoteDeNotas>()
@@ -46,7 +50,7 @@ internal static class VigenciaDasNotasDoEnem
     public static IQueryable<RespostaDaInscricaoRecord> EdicoesEscolhidas(UniPlusDbContext context) =>
         EdicoesEscolhidas(context.RespostasDaInscricao);
 
-    internal static IQueryable<RespostaDaInscricaoRecord> EdicoesEscolhidas(IQueryable<RespostaDaInscricaoRecord> respostas) =>
+    public static IQueryable<RespostaDaInscricaoRecord> EdicoesEscolhidas(IQueryable<RespostaDaInscricaoRecord> respostas) =>
         respostas.Where(r => r.OcorrenciaId == null && r.RecursoId == null && r.DadoCodigo == EdicaoDoEnem.Dado);
 }
 

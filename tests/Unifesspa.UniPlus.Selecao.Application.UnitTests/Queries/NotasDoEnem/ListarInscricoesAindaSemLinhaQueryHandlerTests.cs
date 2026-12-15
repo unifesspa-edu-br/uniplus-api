@@ -88,5 +88,5 @@ public sealed class ListarInscricoesAindaSemLinhaQueryHandlerTests
         ListarInscricoesAindaSemLinhaQueryHandler.Handle(
             new(_cenario.ProcessoId, etapa ?? _cenario.EtapaDoEnem.Id, "2025", null, 100, PaginationDirection.Next, incluirTotal),
             Escopos(), _leitor, _lotes, new ContextoDaVersaoFixadaResolver(_cenario.Processos, _cenario.Codecs),
-            NullLogger<ListarInscricoesAindaSemLinhaLog>.Instance, CancellationToken.None);
+            NullLogger<ListarInscricoesAindaSemLinhaQuery>.Instance, CancellationToken.None);
 }

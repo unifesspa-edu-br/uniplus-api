@@ -37,6 +37,22 @@ public static class OfertasEscolhidas
         return ofertas.ToDictionary(static o => o.OfertaCursoOrigemId, static o => o.Nome);
     }
 
+    /// <summary>Os inscritos e suas ofertas escolhidas, nomeadas pela versão fixada.</summary>
+    public static async Task<(IReadOnlyDictionary<Guid, InscritoDoLote> Inscritos,
+        IReadOnlyDictionary<Guid, IReadOnlyList<OfertaEscolhidaDto>> Ofertas)> ObterDosInscritosAsync(
+        Guid processoSeletivoId, IReadOnlyCollection<Guid> inscricaoIds, ILoteDeNotasDoEnemRepository lotes,
+        ContextoDaVersaoFixadaResolver contexto, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(inscricaoIds);
+        ArgumentNullException.ThrowIfNull(lotes);
+        ArgumentNullException.ThrowIfNull(contexto);
+
+        IReadOnlyDictionary<Guid, InscritoDoLote> inscritos = await lotes.ObterInscritosAsync(inscricaoIds, cancellationToken).ConfigureAwait(false);
+        Dictionary<(Guid ProcessoSeletivoId, Guid VersaoFormularioId), IReadOnlyList<OfertaDeCursoCertameDto>> versoes = await contexto
+            .OfertasDasVersoesAsync(inscritos.Values.Select(i => (processoSeletivoId, i.VersaoFormularioId)), cancellationToken).ConfigureAwait(false);
+        return (inscritos, DosInscritos(inscritos, versoes.ToDictionary(static v => v.Key.VersaoFormularioId, static v => v.Value)));
+    }
+
     /// <summary>As ofertas de cada inscrito do lote, pelo nome congelado na versão dele.</summary>
     public static IReadOnlyDictionary<Guid, IReadOnlyList<OfertaEscolhidaDto>> DosInscritos(
         IReadOnlyDictionary<Guid, InscritoDoLote> inscritos,

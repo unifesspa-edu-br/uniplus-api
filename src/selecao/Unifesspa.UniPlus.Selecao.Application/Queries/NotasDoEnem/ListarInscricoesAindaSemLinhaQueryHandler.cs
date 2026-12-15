@@ -14,7 +14,7 @@ public static partial class ListarInscricoesAindaSemLinhaQueryHandler
     public static async Task<Result<ListarInscricoesAindaSemLinhaResult>> Handle(
         ListarInscricoesAindaSemLinhaQuery query, ResolvedorDoEscopoDeNotasDoEnem escopos,
         IInscricoesAindaSemLinhaDoEnemReader reader, ILoteDeNotasDoEnemRepository lotes,
-        ContextoDaVersaoFixadaResolver contexto, ILogger<ListarInscricoesAindaSemLinhaLog> logger,
+        ContextoDaVersaoFixadaResolver contexto, ILogger<ListarInscricoesAindaSemLinhaQuery> logger,
         CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(query);
@@ -51,11 +51,8 @@ public static partial class ListarInscricoesAindaSemLinhaQueryHandler
         ListarInscricoesAindaSemLinhaQuery query, PaginaDeInscricoesAindaSemLinha pagina,
         ILoteDeNotasDoEnemRepository lotes, ContextoDaVersaoFixadaResolver contexto, CancellationToken cancellationToken)
     {
-        IReadOnlyDictionary<Guid, InscritoDoLote> inscritos = await lotes.ObterInscritosAsync(pagina.InscricaoIds, cancellationToken).ConfigureAwait(false);
-        Dictionary<(Guid ProcessoSeletivoId, Guid VersaoFormularioId), IReadOnlyList<OfertaDeCursoCertameDto>> versoes = await contexto
-            .OfertasDasVersoesAsync(inscritos.Values.Select(i => (query.ProcessoSeletivoId, i.VersaoFormularioId)), cancellationToken).ConfigureAwait(false);
-        IReadOnlyDictionary<Guid, IReadOnlyList<OfertaEscolhidaDto>> ofertas = OfertasEscolhidas.DosInscritos(
-            inscritos, versoes.ToDictionary(static v => v.Key.VersaoFormularioId, static v => v.Value));
+        (IReadOnlyDictionary<Guid, InscritoDoLote> inscritos, IReadOnlyDictionary<Guid, IReadOnlyList<OfertaEscolhidaDto>> ofertas) =
+            await OfertasEscolhidas.ObterDosInscritosAsync(query.ProcessoSeletivoId, pagina.InscricaoIds, lotes, contexto, cancellationToken).ConfigureAwait(false);
         return [.. pagina.InscricaoIds.Select(id => CriarItem(id, inscritos, ofertas))];
     }
 
@@ -69,5 +66,3 @@ public static partial class ListarInscricoesAindaSemLinhaQueryHandler
     [LoggerMessage(Level = LogLevel.Information, Message = "Listadas {Quantidade} inscrições ainda sem linha do ENEM.")]
     private static partial void RegistrarListagem(ILogger logger, int quantidade);
 }
-
-public sealed class ListarInscricoesAindaSemLinhaLog;
