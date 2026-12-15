@@ -21,51 +21,51 @@ public static class ConferenciaDasBancas
     [
         new("cronograma_banca_de_recursos_sem_candidatos_atendidos",
             "Cronograma: a banca que julga recurso não define candidatos atendidos",
-            static (_, cronograma, _, _) => cronograma.RecusasDasDeclaracoes(ExigenciaDeBancaDeRecurso.CodigosDosCandidatosAtendidos),
+            static (_, cronograma, _, _, _, _) => cronograma.RecusasDasDeclaracoes(ExigenciaDeBancaDeRecurso.CodigosDosCandidatosAtendidos),
             static (_, _, _) => false),
         new("cronograma_recurso_com_banca_que_julga",
             "Cronograma: todo recurso tem a banca que o julga em 1ª instância, na fase ou na etapa",
-            static (_, cronograma, etapas, _) => QuemJulgaORecurso.SemBanca(cronograma, etapas),
+            static (_, cronograma, etapas, _, _, _) => QuemJulgaORecurso.SemBanca(cronograma, etapas),
             static (_, cronograma, etapas) => QuemJulgaIndeterminado(cronograma, etapas)),
         new("cronograma_instancia_superior_admitida_pelo_tipo_de_banca",
             "Cronograma: o recurso que admite instância superior não recai sobre item avaliado por tipo de banca que o encerra na 1ª instância",
-            static (_, cronograma, etapas, _) => QuemJulgaORecurso.InstanciaSuperiorNaoAdmitida(cronograma, etapas),
+            static (_, cronograma, etapas, _, _, _) => QuemJulgaORecurso.InstanciaSuperiorNaoAdmitida(cronograma, etapas),
             static (_, cronograma, etapas) => QuemJulgaIndeterminado(cronograma, etapas)),
         new("cronograma_instancia_superior_com_banca_da_segunda_instancia",
             "Cronograma: o recurso que admite instância superior tem a banca que o julga em 2ª instância: na fase, a própria fase a prevê; na etapa, ela ou a fase em que acontece",
-            static (_, cronograma, etapas, _) => ConferenciaDaSegundaInstancia.Faltas(cronograma, etapas).Causas,
+            static (_, cronograma, etapas, _, _, _) => ConferenciaDaSegundaInstancia.Faltas(cronograma, etapas).Causas,
             static (_, cronograma, etapas) => ConferenciaDaSegundaInstancia.Faltas(cronograma, etapas).Indeterminado),
         new("cronograma_banca_da_segunda_instancia_com_recurso_para_julgar",
             "Cronograma: cada banca que julga o recurso em 2ª instância tem recurso para julgar: na etapa, um recurso da própria etapa que admite instância superior; na fase, o recurso da fase, ou o de uma etapa dela sem banca de 2ª instância própria, que admite instância superior",
-            static (_, cronograma, etapas, _) => ConferenciaDaSegundaInstancia.Sobras(cronograma, etapas).Causas,
+            static (_, cronograma, etapas, _, _, _) => ConferenciaDaSegundaInstancia.Sobras(cronograma, etapas).Causas,
             static (_, cronograma, etapas) => ConferenciaDaSegundaInstancia.Sobras(cronograma, etapas).Indeterminado),
         new("cronograma_uma_banca_da_segunda_instancia_por_fase_ou_etapa",
             "Cronograma: cada fase ou etapa tem no máximo uma banca que julga o recurso em 2ª instância",
-            static (_, cronograma, etapas, _) => ConferenciaDaSegundaInstancia.Excessos(cronograma, etapas).Causas,
+            static (_, cronograma, etapas, _, _, _) => ConferenciaDaSegundaInstancia.Excessos(cronograma, etapas).Causas,
             static (_, cronograma, etapas) => ConferenciaDaSegundaInstancia.Excessos(cronograma, etapas).Indeterminado),
         new("cronograma_tipo_de_banca_com_o_minimo_de_bancas",
             "Cronograma: o tipo de banca que exige duas ou mais bancas tem ao menos duas para as mesmas modalidades, na fase ou na etapa e, na fase, para as mesmas categorias de documento",
-            static (_, cronograma, etapas, _) => ConferirMinimoDeBancasPorTipo(cronograma, etapas),
+            static (_, cronograma, etapas, _, fases, conferencias) => ConferirMinimoDeBancasPorTipo(cronograma, etapas, fases, conferencias),
             static (_, cronograma, etapas) => MinimoDeBancasIndeterminado(cronograma, etapas)),
         new("cronograma_homologacao_das_inscricoes_com_banca",
             "Cronograma: toda fase que homologa as inscrições tem a banca de homologação das inscrições, nela ou nas etapas dela",
-            static (origem, cronograma, etapas, _) => ExigenciaDasBancasDaHomologacao.BancaDeHomologacaoDasInscricoes(origem, cronograma, etapas).Causas,
+            static (origem, cronograma, etapas, _, _, _) => ExigenciaDasBancasDaHomologacao.BancaDeHomologacaoDasInscricoes(origem, cronograma, etapas).Causas,
             static (origem, cronograma, etapas) => ExigenciaDasBancasDaHomologacao.BancaDeHomologacaoDasInscricoes(origem, cronograma, etapas).Indeterminado),
         new("cronograma_nota_do_enem_com_banca_de_importacao_das_notas",
             "Cronograma: o processo que usa a nota do ENEM com inscrição própria tem a banca de importação das notas do INEP, em alguma fase ou etapa",
-            static (origem, cronograma, etapas, _) => ExigenciaDasBancasDaHomologacao.BancaDeImportacaoDasNotasDoInep(origem, cronograma, etapas).Causas,
+            static (origem, cronograma, etapas, _, _, _) => ExigenciaDasBancasDaHomologacao.BancaDeImportacaoDasNotasDoInep(origem, cronograma, etapas).Causas,
             static (origem, cronograma, etapas) => ExigenciaDasBancasDaHomologacao.BancaDeImportacaoDasNotasDoInep(origem, cronograma, etapas).Indeterminado),
         new("cronograma_importacao_externa_com_banca_de_importacao_de_candidatos",
             "Cronograma: o processo que importa candidatos de fora tem a banca de importação de candidatos, em alguma fase ou etapa",
-            static (origem, cronograma, etapas, _) => ExigenciaDasBancasDaHomologacao.BancaDeImportacaoDeCandidatos(origem, cronograma, etapas).Causas,
+            static (origem, cronograma, etapas, _, _, _) => ExigenciaDasBancasDaHomologacao.BancaDeImportacaoDeCandidatos(origem, cronograma, etapas).Causas,
             static (origem, cronograma, etapas) => ExigenciaDasBancasDaHomologacao.BancaDeImportacaoDeCandidatos(origem, cronograma, etapas).Indeterminado),
         new("cronograma_banca_com_regra_de_deliberacao",
             "Cronograma: toda banca declara a regra de deliberação e, se julga recurso por ato individual, a votação do recurso",
-            static (_, cronograma, etapas, _) => ConferirRegrasDeDeliberacao(cronograma, etapas),
+            static (_, cronograma, etapas, _, _, _) => ConferirRegrasDeDeliberacao(cronograma, etapas),
             static (_, cronograma, etapas) => DeliberacaoIndeterminada(cronograma, etapas)),
         new("cronograma_banca_com_o_minimo_de_integrantes",
             "Cronograma: toda banca tem ao menos o mínimo de integrantes que o quórum e os corretores das etapas julgadas exigem",
-            static (_, cronograma, etapas, corretores) => ConferirMinimoDeIntegrantes(cronograma, etapas, corretores),
+            static (_, cronograma, etapas, corretores, _, _) => ConferirMinimoDeIntegrantes(cronograma, etapas, corretores),
             static (_, cronograma, etapas) => EtapaJulgadaIndeterminada(cronograma, etapas)),
     ];
 
@@ -116,9 +116,7 @@ public static class ConferenciaDasBancas
         ConferenciasDasBancasPorChave? conferenciasDasFases = null, ConferenciasDasBancasPorChave? conferenciasDasEtapas = null) =>
         [.. ItensDaBanca.Select(item => new ItemConformidade(
             item.Codigo, DimensaoConformidade.Cronograma, item.Mensagem,
-            (item.Codigo == "cronograma_tipo_de_banca_com_o_minimo_de_bancas"
-                ? ConferirMinimoDeBancasPorTipo(cronograma, etapas, conferenciasDasFases, conferenciasDasEtapas)
-                : item.Causas(origem, cronograma, etapas, corretores)).Count == 0 && !item.SemJulgar(origem, cronograma, etapas)))];
+            item.Causas(origem, cronograma, etapas, corretores, conferenciasDasFases, conferenciasDasEtapas).Count == 0 && !item.SemJulgar(origem, cronograma, etapas)))];
 
     internal static DomainError RegraDeDeliberacaoAusente(string citacaoDaBanca, string onde) =>
         new(BancaErrorCodes.RegraDeDeliberacaoObrigatoria, $"A banca '{citacaoDaBanca}' da {onde} não declara a regra de deliberação.");
@@ -178,8 +176,7 @@ public static class ConferenciaDasBancas
             return [];
         }
 
-        return MinimoDeBancasPorTipo.Faltas(etapa.Bancas.Declaradas, GrupoDeCandidatosAtendidos.Agrupar(
-            [.. etapa.Bancas.Declaradas.Select(static banca => (banca.Tipo.Codigo, (IReadOnlyList<string>)[]))]), conferencias).Select(falta => EtapasDoProcesso.NaEtapa(
+        return MinimoDeBancasPorTipo.Faltas(etapa.Bancas.Declaradas, etapa.Bancas.Grupos, conferencias).Select(falta => EtapasDoProcesso.NaEtapa(
             posicao, $"{EtapaDeclarada.ListaDasBancas}[{falta.Banca.Posicao}]", MinimoDeBancasPorTipo.Recusa(falta, EtapaNaPosicao(posicao), false)));
     }
 
@@ -274,7 +271,7 @@ public static class ConferenciaDasBancas
     private sealed record ItemDaBanca(
         string Codigo,
         string Mensagem,
-        Func<OrigemCandidatos?, CronogramaDoProcesso, EtapasDoProcesso, CorretoresDasEtapas, IReadOnlyList<FieldError>> Causas,
+        Func<OrigemCandidatos?, CronogramaDoProcesso, EtapasDoProcesso, CorretoresDasEtapas, ConferenciasDasBancasPorChave?, ConferenciasDasBancasPorChave?, IReadOnlyList<FieldError>> Causas,
         Func<OrigemCandidatos?, CronogramaDoProcesso, EtapasDoProcesso, bool> SemJulgar);
 
     /// <summary>Uma banca declarada com regra de deliberação, a citação dela, onde ela está e as etapas que julga.</summary>

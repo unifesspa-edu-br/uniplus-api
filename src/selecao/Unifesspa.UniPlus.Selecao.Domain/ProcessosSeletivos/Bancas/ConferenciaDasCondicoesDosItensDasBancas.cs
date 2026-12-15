@@ -5,6 +5,7 @@ using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Coleta;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Dados;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.FasesEEtapas;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Formularios;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
@@ -28,7 +29,7 @@ public static class ConferenciaDasCondicoesDosItensDasBancas
 
     private static IEnumerable<FieldError> DaEtapa(ConfiguracaoDeclarada configuracao, EtapaProcesso etapa, int indice, ConhecimentoDosDados conhecimento, IReadOnlySet<string> catalogo)
     {
-        bool preAnalise = etapa.FaseProdutoraChave is not null || etapa.EtapaProdutoraChave is not null
+        bool preAnalise = etapa.Vinculos.TemProdutora
             || configuracao.Avaliacao.Etapas.Any(e => string.Equals(e.EtapaDePreAnaliseChave, etapa.Chave.Valor, StringComparison.Ordinal));
         IEnumerable<PontoDeUso> pontos = preAnalise ? PontosDaPreAnalise(configuracao, etapa) : PontoDaEtapa(configuracao, etapa);
         return etapa.Bancas.SelectMany((banca, posicao) => pontos.SelectMany(ponto => DaBanca(
@@ -41,7 +42,7 @@ public static class ConferenciaDasCondicoesDosItensDasBancas
 
     private static IEnumerable<PontoDeUso> PontosDaPreAnalise(ConfiguracaoDeclarada configuracao, EtapaProcesso etapa)
     {
-        if (etapa.FaseProdutoraChave is not null && etapa.EtapaProdutoraChave is not null) return [];
+        if (etapa.Vinculos.RecusaDeProdutorasSimultaneas() is not null) return [];
         if (etapa.EtapaProdutoraChave is { } chave && !configuracao.Avaliacao.Etapas.Any(e => string.Equals(e.Chave.Valor, chave, StringComparison.Ordinal))) return [];
         FaseCronograma? produtora = configuracao.Cronograma.CronogramaFases
             .FirstOrDefault(fase => string.Equals(fase.Chave.Valor, etapa.FaseProdutoraChave, StringComparison.Ordinal));
@@ -100,6 +101,5 @@ public static class ConferenciaDasCondicoesDosItensDasBancas
     private static bool DoFormularioDaPreAnalise(ColetaDoFormulario coleta, PontoDeUso ponto, EtapaProcesso etapa, ConfiguracaoDeclarada configuracao) =>
         etapa.Carater == CaraterEtapa.Conferencia && ponto.Formulario is not null
         && coleta.Formulario.Codigo == ponto.Formulario.Codigo && coleta.Formulario.FaseId == ponto.Formulario.FaseId
-        && (configuracao.Cronograma.CronogramaFases.Any(fase => fase.EtapaDePreAnaliseChave == etapa.Chave.Valor)
-            || configuracao.Avaliacao.Etapas.Any(analise => analise.Carater != CaraterEtapa.Conferencia && analise.EtapaDePreAnaliseChave == etapa.Chave.Valor));
+        && DestinosDoProcesso.IndicadaParaPreAnalise(etapa.Chave.Valor, configuracao.Cronograma.CronogramaFases, configuracao.Avaliacao.Etapas);
 }

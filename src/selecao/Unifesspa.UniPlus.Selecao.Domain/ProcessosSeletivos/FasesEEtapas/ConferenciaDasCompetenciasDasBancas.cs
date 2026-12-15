@@ -50,7 +50,7 @@ public static class ConferenciaDasCompetenciasDasBancas
 
     private static Lugar DaEtapa(EtapaDeclarada etapa, int posicao, ConferenciasDasBancasPorChave conferencias) => new(
         [.. etapa.Bancas.Declaradas.Select(banca => new BancaComFiltro(banca, conferencias.Da(banca.Chave).Filtro))],
-        GrupoDeCandidatosAtendidos.Agrupar([.. etapa.Bancas.Declaradas.Select(static banca => (banca.Tipo.Codigo, (IReadOnlyList<string>)[]))]),
+        etapa.Bancas.Grupos,
         etapa.ParteRecusadaEm(EtapaDeclarada.ListaDasBancas),
         (banca, erro) => EtapasDoProcesso.NaEtapa(posicao, Campo(EtapaDeclarada.ListaDasBancas, banca), erro));
 
