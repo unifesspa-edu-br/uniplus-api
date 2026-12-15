@@ -242,7 +242,7 @@ public sealed class ImportacaoDeNotasEndpointTests
 
         resposta.StatusCode.Should().Be(HttpStatusCode.Created, await resposta.Content.ReadAsStringAsync());
         using JsonDocument doc = await LerAsync(resposta);
-        doc.RootElement.GetProperty("totalDeInscritosComNota").GetInt32().Should().Be(2);
+        doc.RootElement.GetProperty("totalDeInscritosAtualizados").GetInt32().Should().Be(2);
     }
 
     [Fact(DisplayName = "duas importações simultâneas do mesmo arquivo resultam em um só lote")]
