@@ -25,7 +25,7 @@ public sealed class ListaDeConferenciaTests
     {
         ListaDeConferencia lista = ListaDeConferencia.Criar("LISTA", "Lista", null,
             [new("geral", "Geral"), new("nunca", "Nunca", []), new("condicional", "Condicional", Condicoes())]).Value!;
-        ItemDaListaDeConferencia[] itens = [.. lista.Itens.OrderBy(i => i.Posicao)];
+        ItemDaListaDeConferencia[] itens = [.. lista.Itens];
         itens[0].Predicado.Should().BeNull();
         itens[1].Predicado!.Clausulas.Should().BeEmpty();
         itens[2].Predicado!.Clausulas.Should().ContainSingle();
@@ -54,6 +54,31 @@ public sealed class ListaDeConferenciaTests
         lista.Nome.Should().Be("Antes");
         lista.Itens.Single().Texto.Should().Be("A");
     }
+
+    [Fact]
+    public void Atualizar_EntradaReordenada_DevolveColecoesNaOrdemDeclarada()
+    {
+        ListaDeConferencia lista = ListaDeConferencia.Criar("LISTA", "Lista", null,
+            [new("b", "B"), ComAlternativas("a", "SP", "PA")]).Value!;
+        ConferirOrdem(lista, "b", "a", "SP", "PA");
+        lista.Atualizar("Lista", null, [ComAlternativas("a", "PA", "SP"), new("b", "B")]).IsSuccess.Should().BeTrue();
+        ConferirOrdem(lista, "a", "b", "PA", "SP");
+    }
+
+    private static void ConferirOrdem(ListaDeConferencia lista, string primeira, string segunda, string valor1, string valor2)
+    {
+        lista.Itens.Select(static item => item.Chave.Valor).Should().Equal(primeira, segunda);
+        ItemDaListaDeConferencia item = lista.Itens.Single(static item => item.Chave.Valor == "a");
+        item.Condicoes.Select(static condicao => (condicao.Alternativa, condicao.Posicao))
+            .Should().Equal((1, 1), (1, 2), (2, 1));
+        item.Condicoes.First().Valores.Select(static valor => valor.Texto).Should().Equal(valor1, valor2);
+        item.Condicoes.First().Valores.Select(static valor => valor.Posicao).Should().Equal(1, 2);
+    }
+
+    private static ItemDaListaDeclarado ComAlternativas(string chave, string valor1, string valor2) => new(chave, "A", [
+        [new("UF", "ALGUM_DE", JsonSerializer.SerializeToElement(new[] { valor1, valor2 })),
+         new("IDADE", "IGUAL", JsonSerializer.SerializeToElement(18))],
+        [new("OUTRO", "IGUAL", JsonSerializer.SerializeToElement(true))]]);
 
     private static IReadOnlyList<IReadOnlyList<CondicaoPrecondicaoInput>> Condicoes() =>
         [[new("DADO", "IGUAL", JsonSerializer.SerializeToElement("VALOR"))]];

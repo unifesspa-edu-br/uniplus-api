@@ -12,7 +12,7 @@ public sealed class ItemDaListaDeConferencia
     public string Texto { get; private set; } = string.Empty;
     public int Posicao { get; private set; }
     public bool CondicoesDeclaradas { get; private set; }
-    public IReadOnlyCollection<ComparacaoDoItemDeConferencia> Condicoes => _condicoes.AsReadOnly();
+    public IReadOnlyCollection<ComparacaoDoItemDeConferencia> Condicoes => [.. _condicoes.OrderBy(static condicao => condicao.Alternativa).ThenBy(static condicao => condicao.Posicao)];
     public PredicadoDnf? Predicado => CondicoesDeclaradas ? CondicoesDoItemDeConferencia.Reconstruir(_condicoes) : null;
 
     private ItemDaListaDeConferencia() { }
