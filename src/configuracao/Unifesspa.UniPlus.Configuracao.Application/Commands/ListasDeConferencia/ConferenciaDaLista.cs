@@ -42,7 +42,7 @@ internal static class ConferenciaDaLista
         return [erro.NoCaminhoDoItem(caminho)];
     }
     private static FieldError SanitizarCondicao(FieldError erro) =>
-        erro.Field?.Contains(".condicoes", StringComparison.Ordinal) == true
+        erro.Error != LeituraDasCondicoesDoItem.AlternativasVazias && erro.Field?.Contains(".condicoes", StringComparison.Ordinal) == true
             ? erro with { Origem = null, Error = new DomainError(erro.Error.Code, MensagemDaCondicao(erro.Error.Code)) }
             : erro;
 

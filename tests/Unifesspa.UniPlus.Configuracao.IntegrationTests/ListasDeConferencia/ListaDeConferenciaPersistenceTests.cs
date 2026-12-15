@@ -26,7 +26,7 @@ public sealed class ListaDeConferenciaPersistenceTests(ConfiguracaoDbFixture fix
         ItemDaListaDeConferencia primeiro = lista.Itens.Single(i => i.Chave.Valor == "a");
         Guid itemId = primeiro.Id;
         Guid comparacaoId = primeiro.Condicoes.Single().Id;
-        lista.Atualizar("Editada", null, [new("b", "B", []), Condicionado("a", "SP")]).IsSuccess.Should().BeTrue();
+        lista.Atualizar("Editada", null, [new("b", "B"), Condicionado("a", "SP")]).IsSuccess.Should().BeTrue();
         await contexto.SaveChangesAsync();
         ListaDeConferencia lida = await LerAsync(criada.Id);
         lida.Itens.Select(i => i.Chave.Valor).Should().Equal("b", "a");
@@ -34,18 +34,17 @@ public sealed class ListaDeConferenciaPersistenceTests(ConfiguracaoDbFixture fix
     }
 
     [Fact]
-    public async Task Gravar_TresEstadosDeCondicoes_RecarregaIntegralmente()
+    public async Task Gravar_CondicaoAusenteEPreenchida_RecarregaIntegralmente()
     {
         ListaDeConferencia lista = ListaDeConferencia.Criar(Codigo(), "Lista", null,
-            [new("a", "A"), new("b", "B", []), ComAlternativas()]).Value!;
+            [new("a", "A"), ComAlternativas()]).Value!;
         await GravarAsync(lista);
         ListaDeConferencia lida = await LerAsync(lista.Id);
         ItemDaListaDeConferencia[] itens = [.. lida.Itens];
-        itens.Select(i => i.Chave.Valor).Should().Equal("a", "b", "c");
+        itens.Select(i => i.Chave.Valor).Should().Equal("a", "c");
         itens[0].Predicado.Should().BeNull();
-        itens[1].Predicado!.Clausulas.Should().BeEmpty();
-        itens[2].Predicado!.Clausulas.Should().HaveCount(2);
-        itens[2].Predicado!.Clausulas[0].Condicoes[0].Valor[0].GetString().Should().Be("PA");
+        itens[1].Predicado!.Clausulas.Should().HaveCount(2);
+        itens[1].Predicado!.Clausulas[0].Condicoes[0].Valor[0].GetString().Should().Be("PA");
     }
 
     [Fact]
@@ -91,7 +90,7 @@ public sealed class ListaDeConferenciaPersistenceTests(ConfiguracaoDbFixture fix
     }
 
     private static ListaDeConferencia Nova() => ListaDeConferencia.Criar(Codigo(), "Lista", null,
-        [Condicionado("a", "PA"), new("b", "B", [])]).Value!;
+        [Condicionado("a", "PA"), new("b", "B")]).Value!;
     private static string Codigo() => $"LISTA_{Guid.NewGuid():N}".ToUpperInvariant();
     private static ItemDaListaDeclarado ComAlternativas() => new("c", "C", [
         [new("UF", "ALGUM_DE", JsonSerializer.SerializeToElement(new[] { "PA", "SP" })),

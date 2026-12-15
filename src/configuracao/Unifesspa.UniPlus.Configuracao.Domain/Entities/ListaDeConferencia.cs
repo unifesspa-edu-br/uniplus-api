@@ -106,6 +106,7 @@ public sealed class ListaDeConferencia : EntityBase, IAuditableEntity
 
     private static (int Alternativa, int Comparacao) PosicaoDaCondicao(string campo, string caminho)
     {
+        if (campo == caminho) return (-1, -1);
         string[] indices = campo[(caminho.Length + 1)..].Split([']', '['], StringSplitOptions.RemoveEmptyEntries);
         int alternativa = int.Parse(indices[0], System.Globalization.CultureInfo.InvariantCulture);
         int comparacao = indices.Length > 1 && int.TryParse(indices[1], out int valor) ? valor : -1;
