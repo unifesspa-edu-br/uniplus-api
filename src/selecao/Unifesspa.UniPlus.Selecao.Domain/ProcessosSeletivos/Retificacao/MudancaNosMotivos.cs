@@ -23,23 +23,28 @@ internal sealed record MudancaNosMotivos(IReadOnlyList<MotivoComLugar> Incluidos
     internal static MudancaNosMotivos Apurar(IReadOnlyList<MotivoNoDocumento> publicados,
         IReadOnlyList<MotivoNoDocumento> enviados, ConfiguracaoDeclarada configuracao, ConfiguracaoPublicada basePublicada)
     {
-        (IReadOnlyList<MotivoNoDocumento> incluidos, IReadOnlyList<MotivoNoDocumento> retirados) = Separar(publicados, enviados);
+        (IReadOnlyList<MotivoNoDocumento> incluidos, IReadOnlyList<MotivoNoDocumento> retirados, _) = Separar(publicados, enviados);
         return new(Resolver(incluidos, configuracao.Cronograma, configuracao.Avaliacao), ResolverPublicados(retirados, basePublicada),
             [.. incluidos.Where(m => m.LugarEm(configuracao.Cronograma, configuracao.Avaliacao) is null)]);
     }
 
-    internal static (IReadOnlyList<MotivoNoDocumento> Incluidos, IReadOnlyList<MotivoNoDocumento> Retirados) Separar(
+    internal static (IReadOnlyList<MotivoNoDocumento> Incluidos, IReadOnlyList<MotivoNoDocumento> Retirados, IReadOnlyList<MotivoNoDocumento> Mantidos) Separar(
         IReadOnlyList<MotivoNoDocumento> publicados, IReadOnlyList<MotivoNoDocumento> enviados)
     {
         List<MotivoNoDocumento> restantes = [.. publicados];
         List<MotivoNoDocumento> incluidos = [];
+        List<MotivoNoDocumento> mantidos = [];
         foreach (MotivoNoDocumento enviado in enviados)
         {
             int indice = restantes.FindIndex(anterior => MesmaIdentidade(anterior, enviado));
             if (indice < 0) incluidos.Add(enviado);
-            else restantes.RemoveAt(indice);
+            else
+            {
+                mantidos.Add(enviado);
+                restantes.RemoveAt(indice);
+            }
         }
-        return (incluidos, restantes);
+        return (incluidos, restantes, mantidos);
     }
 
     internal static bool MesmaIdentidade(MotivoNoDocumento a, MotivoNoDocumento b) =>

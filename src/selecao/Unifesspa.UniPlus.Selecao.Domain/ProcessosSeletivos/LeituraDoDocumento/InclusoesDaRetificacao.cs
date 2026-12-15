@@ -64,15 +64,16 @@ public static class InclusoesDaRetificacao
         IReadOnlyList<EtapaNoDocumento> novasEtapas = novas.Etapas;
         EtapasLidas etapasLidas = LeituraDasEtapas.Ler(novasEtapas, lidas, cadastros, etapas.Select(e => e.Ordem).DefaultIfEmpty(0).Max() + 1,
             Posicoes(origemAnterior, ListasDasEtapas.ListaDasEtapas, etapas.Count));
-        MotivosLidos motivos = LerMotivos(declaracoes with { MotivosDeDecisao = MudancaNosMotivos.Separar(publicados, declaracoes.MotivosDeDecisao).Incluidos }, cadastros, lidas, etapasLidas with { Etapas = [.. etapas, .. etapasLidas.Etapas] }, numeroDaVersaoQueNasce);
+        (IReadOnlyList<MotivoNoDocumento> Incluidos, IReadOnlyList<MotivoNoDocumento> Retirados, IReadOnlyList<MotivoNoDocumento> Mantidos) mudanca = MudancaNosMotivos.Separar(publicados, declaracoes.MotivosDeDecisao);
+        MotivosLidos motivos = LerMotivos(declaracoes with { MotivosDeDecisao = mudanca.Incluidos }, cadastros, lidas, etapasLidas with { Etapas = [.. etapas, .. etapasLidas.Etapas] }, numeroDaVersaoQueNasce, mudanca.Mantidos);
         return InclusoesLidas.Reunir(fases.Count, lidas, etapasLidas, motivos);
     }
 
     private static MotivosLidos LerMotivos(DeclaracoesDoDocumento declaracoes, CadastrosCitadosNoDocumento cadastros,
-        FasesLidas fases, EtapasLidas etapas, int numeroDaVersaoQueNasce)
+        FasesLidas fases, EtapasLidas etapas, int numeroDaVersaoQueNasce, IReadOnlyList<MotivoNoDocumento> mantidos)
     {
         if (declaracoes.MotivosDeDecisao.Count > 0 && numeroDaVersaoQueNasce <= 0) throw new ArgumentOutOfRangeException(nameof(numeroDaVersaoQueNasce));
-        return LeituraDosMotivosDoDocumento.Ler(declaracoes, cadastros, fases, etapas, numeroDaVersaoQueNasce);
+        return LeituraDosMotivosDoDocumento.Ler(declaracoes, cadastros, fases, etapas, numeroDaVersaoQueNasce, mantidos);
     }
 
     private static FasesLidas FasesExistentes(IReadOnlyList<FaseCronograma> fases) => new(

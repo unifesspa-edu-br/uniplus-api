@@ -8,6 +8,7 @@ using Unifesspa.UniPlus.Selecao.Domain.Errors;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 using Unifesspa.UniPlus.Selecao.Domain.MotivosDeDecisao;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.FasesEEtapas;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Retificacao;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 /// <summary>
@@ -28,7 +29,8 @@ internal static class LeituraDosMotivosDoDocumento
     internal const string Lista = "motivosDeDecisao";
 
     internal static MotivosLidos Ler(
-        DeclaracoesDoDocumento declaracoes, CadastrosCitadosNoDocumento cadastros, FasesLidas fases, EtapasLidas etapas, int numeroDaVersaoQueNasce)
+        DeclaracoesDoDocumento declaracoes, CadastrosCitadosNoDocumento cadastros, FasesLidas fases, EtapasLidas etapas, int numeroDaVersaoQueNasce,
+        IReadOnlyList<MotivoNoDocumento>? mantidos = null)
     {
         ArgumentNullException.ThrowIfNull(declaracoes);
         ArgumentNullException.ThrowIfNull(cadastros);
@@ -40,13 +42,13 @@ internal static class LeituraDosMotivosDoDocumento
             .OrderBy(static motivo => motivo.PosicaoNoDocumento)
             .Select(motivo => new MotivoConferido(motivo, lugares.Resolver(motivo), cadastros))];
 
-        return Reunir(conferidos, numeroDaVersaoQueNasce);
+        return Reunir(conferidos, numeroDaVersaoQueNasce, mantidos ?? []);
     }
 
     // A primeira ocorrência fica; só a repetição de um motivo que de resto entraria é recusada.
-    private static MotivosLidos Reunir(MotivoConferido[] conferidos, int numeroDaVersaoQueNasce)
+    private static MotivosLidos Reunir(MotivoConferido[] conferidos, int numeroDaVersaoQueNasce, IReadOnlyList<MotivoNoDocumento> mantidos)
     {
-        HashSet<(LugarDaDecisao, string, string)> vistos = [];
+        List<MotivoNoDocumento> vistos = [.. mantidos];
         (MotivoConferido Motivo, FieldError?[] Causas)[] julgados =
             [.. conferidos.Select(c => (c, new[] { c.Lugar.Causa, c.CausaDoCodigo, c.CausaDaRepeticao(vistos) }))];
         List<ParteRecusada> recusadas =
@@ -90,12 +92,17 @@ internal sealed record MotivoConferido(MotivoNoDocumento Motivo, LugarLido Lugar
                 new DomainError(MotivoDeDecisaoErrorCodes.NaoEncontrado, "O motivo não existe no catálogo para o tipo de decisão informado; troque-o antes de publicar."))
             : null;
 
-    internal FieldError? CausaDaRepeticao(HashSet<(LugarDaDecisao, string, string)> vistos) =>
-        PodeEntrar && !vistos.Add((Lugar.Lugar!, Motivo.TipoDeDecisaoCodigo!, Motivo.Codigo!))
+    internal FieldError? CausaDaRepeticao(List<MotivoNoDocumento> vistos)
+    {
+        if (!PodeEntrar) return null;
+        bool repetido = vistos.Exists(anterior => MudancaNosMotivos.MesmaIdentidade(anterior, Motivo));
+        vistos.Add(Motivo);
+        return repetido
             ? new FieldError(
                 LeituraDosMotivosDoDocumento.Item(Motivo),
                 new DomainError(MotivoDeDecisaoErrorCodes.JaEscolhido, "O motivo já foi escolhido neste mesmo lugar e tipo de decisão; a repetição não vale."))
             : null;
+    }
 
     // O processo dono da escolha só existe depois de aplicada a configuração: aqui ela vive em memória, sem dono.
     internal MotivoEscolhidoComOrigem Escolha(int numeroDaVersaoQueNasce)
