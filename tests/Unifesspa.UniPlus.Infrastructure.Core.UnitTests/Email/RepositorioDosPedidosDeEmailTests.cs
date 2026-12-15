@@ -17,4 +17,16 @@ public sealed class RepositorioDosPedidosDeEmailTests
     [InlineData(RepositorioDosPedidosDeEmail.SqlExpirarPendentes)]
     public void ConsultasDeExpiracao_NoInstanteDoLimite_ExcluemOPedido(string sql) =>
         sql.Should().Contain("criado_em < @limite");
+
+    [Theory]
+    [InlineData(RepositorioDosPedidosDeEmail.SqlMarcarIncertoSeReservaVencida, RepositorioDosPedidosDeEmail.SqlMarcarReservasVencidasComoIncerto)]
+    [InlineData(RepositorioDosPedidosDeEmail.SqlMarcarFalhoSeVencido, RepositorioDosPedidosDeEmail.SqlExpirarPendentes)]
+    public void ConsultasIndividuaisEEmLote_ParaAMesmaAcao_UsamOMesmoSet(string individual, string lote)
+    {
+        ArgumentNullException.ThrowIfNull(individual);
+        ArgumentNullException.ThrowIfNull(lote);
+        string setIndividual = individual.Split(" SET ")[1].Split(" WHERE ")[0];
+        string setEmLote = lote.Split(" SET ")[1].Split(" WHERE ")[0];
+        setIndividual.Should().Be(setEmLote);
+    }
 }

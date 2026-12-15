@@ -64,7 +64,7 @@ public sealed partial class EntregaDeEmail(
     {
         MetadadosDoPedidoDeEmail dados = await MetadadosAsync(mensagem, ct).ConfigureAwait(false);
         if (dados.Situacao != SituacaoDoPedidoDeEmail.Pendente) return [];
-        DateTimeOffset limite = relogio.GetUtcNow() - opcoes.Value.PrazoMaximoPendente;
+        DateTimeOffset limite = LimitesDoPedidoDeEmail.LimiteDeExpiracaoDoPedido(relogio.GetUtcNow(), opcoes.Value.PrazoMaximoPendente);
         if (await repositorio.MarcarFalhoSeVencidoAsync(mensagem.Referencia, limite, ct).ConfigureAwait(false)) return [];
         DateTimeOffset quando = dados.ReservadoAte ?? relogio.GetUtcNow();
         if (quando < relogio.GetUtcNow()) quando = relogio.GetUtcNow();
@@ -122,7 +122,7 @@ public sealed partial class EntregaDeEmail(
     private async Task<int?> PrepararAsync(EntregarEmail mensagem, MetadadosDoPedidoDeEmail dados, CancellationToken ct)
     {
         if (dados.Situacao != SituacaoDoPedidoDeEmail.Pendente) return null;
-        if (dados.ReservadoAte is { } ate && ate <= relogio.GetUtcNow() && dados.Tentativas > 0)
+        if (dados.ReservaVencida(relogio.GetUtcNow()) && dados.Tentativas > 0)
         {
             await repositorio.MarcarIncertoSeReservaVencidaAsync(mensagem.Referencia, ct).ConfigureAwait(false);
         }
@@ -198,7 +198,7 @@ public sealed partial class EntregaDeEmail(
         bool iniciou = await repositorio.RegistrarInicioDoEnvioAsync(execucao.Mensagem.Referencia, execucao.Mensagem.Finalidade, execucao.Reserva, opcoes.Value.PrazoMaximoPendente, ct).ConfigureAwait(false);
         if (!iniciou)
         {
-            DateTimeOffset limite = relogio.GetUtcNow() - opcoes.Value.PrazoMaximoPendente;
+            DateTimeOffset limite = LimitesDoPedidoDeEmail.LimiteDeExpiracaoDoPedido(relogio.GetUtcNow(), opcoes.Value.PrazoMaximoPendente);
             if (await repositorio.MarcarFalhoSeVencidoAsync(execucao.Mensagem.Referencia, limite, ct).ConfigureAwait(false)) throw new PrazoVencidoException();
             throw new PossePerdidaException();
         }

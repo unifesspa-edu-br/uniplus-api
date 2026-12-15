@@ -4,7 +4,10 @@ using Microsoft.Extensions.Options;
 
 using Npgsql;
 
-public sealed record MetadadosDoPedidoDeEmail(SituacaoDoPedidoDeEmail Situacao, string Finalidade, int Tentativas, DateTimeOffset? ReservadoAte, DateTimeOffset CriadoEm);
+public sealed record MetadadosDoPedidoDeEmail(SituacaoDoPedidoDeEmail Situacao, string Finalidade, int Tentativas, DateTimeOffset? ReservadoAte, DateTimeOffset CriadoEm)
+{
+    internal bool ReservaVencida(DateTimeOffset agora) => ReservadoAte is { } ate && ate < agora;
+}
 
 public interface IRepositorioDosPedidosDeEmail
 {
@@ -33,10 +36,12 @@ public sealed class RepositorioDosPedidosDeEmail(string conexao, IOptions<EmailS
     private const string PedidoExpirado = "criado_em < @limite";
     private const string ReservaValida = "NOT (" + ReservaVencida + ")";
     private const string PedidoValido = "NOT (" + PedidoExpirado + ")";
-    internal const string SqlMarcarFalhoSeVencido = "UPDATE plataforma.pedidos_de_email SET situacao = 2, falhou_em = @agora, atualizado_em = @agora, reservado_ate = NULL WHERE id = @id AND situacao = 0 AND envio_iniciado_em IS NULL AND " + PedidoExpirado;
-    internal const string SqlMarcarIncertoSeReservaVencida = "UPDATE plataforma.pedidos_de_email SET situacao = CASE WHEN envio_iniciado_em IS NULL THEN 0 ELSE 3 END, incerto_em = CASE WHEN envio_iniciado_em IS NULL THEN NULL ELSE @agora END, atualizado_em = @agora, reservado_ate = NULL WHERE id = @id AND situacao = 0 AND " + ReservaVencida;
-    internal const string SqlMarcarReservasVencidasComoIncerto = "UPDATE plataforma.pedidos_de_email SET situacao = CASE WHEN envio_iniciado_em IS NULL THEN 0 ELSE 3 END, incerto_em = CASE WHEN envio_iniciado_em IS NULL THEN NULL ELSE @agora END, atualizado_em = @agora, reservado_ate = NULL WHERE situacao = 0 AND " + ReservaVencida;
-    internal const string SqlExpirarPendentes = "UPDATE plataforma.pedidos_de_email SET situacao = 2, falhou_em = @agora, atualizado_em = @agora WHERE situacao = 0 AND " + PedidoExpirado + " AND reservado_ate IS NULL";
+    private const string SetFalhaPorExpiracao = "situacao = 2, falhou_em = @agora, atualizado_em = @agora, reservado_ate = NULL";
+    private const string SetReservaVencida = "situacao = CASE WHEN envio_iniciado_em IS NULL THEN 0 ELSE 3 END, incerto_em = CASE WHEN envio_iniciado_em IS NULL THEN NULL ELSE @agora END, atualizado_em = @agora, reservado_ate = NULL";
+    internal const string SqlMarcarFalhoSeVencido = "UPDATE plataforma.pedidos_de_email SET " + SetFalhaPorExpiracao + " WHERE id = @id AND situacao = 0 AND envio_iniciado_em IS NULL AND " + PedidoExpirado;
+    internal const string SqlMarcarIncertoSeReservaVencida = "UPDATE plataforma.pedidos_de_email SET " + SetReservaVencida + " WHERE id = @id AND situacao = 0 AND " + ReservaVencida;
+    internal const string SqlMarcarReservasVencidasComoIncerto = "UPDATE plataforma.pedidos_de_email SET " + SetReservaVencida + " WHERE situacao = 0 AND " + ReservaVencida;
+    internal const string SqlExpirarPendentes = "UPDATE plataforma.pedidos_de_email SET " + SetFalhaPorExpiracao + " WHERE situacao = 0 AND " + PedidoExpirado + " AND reservado_ate IS NULL";
     internal static readonly TimeSpan PrazoDeLeitura = TimeSpan.FromSeconds(30);
     private static readonly TimeSpan Folga = TimeSpan.FromMinutes(1);
 
@@ -62,7 +67,7 @@ public sealed class RepositorioDosPedidosDeEmail(string conexao, IOptions<EmailS
         cmd.Parameters.AddWithValue("finalidade", finalidade);
         DateTimeOffset agora = relogio.GetUtcNow();
         cmd.Parameters.AddWithValue("agora", agora);
-        cmd.Parameters.AddWithValue("limite", agora - prazoMaximoPendente);
+        cmd.Parameters.AddWithValue("limite", LimitesDoPedidoDeEmail.LimiteDeExpiracaoDoPedido(agora, prazoMaximoPendente));
         cmd.Parameters.AddWithValue("ate", agora + opcoes.Value.TempoLimiteDeConexao + opcoes.Value.TempoLimiteDeEnvio + PrazoDeLeitura + Folga);
         return (int?)await cmd.ExecuteScalarAsync(ct).ConfigureAwait(false);
     }
@@ -94,7 +99,7 @@ public sealed class RepositorioDosPedidosDeEmail(string conexao, IOptions<EmailS
         cmd.Parameters.AddWithValue("finalidade", finalidade);
         DateTimeOffset agora = relogio.GetUtcNow();
         cmd.Parameters.AddWithValue("agora", agora);
-        cmd.Parameters.AddWithValue("limite", agora - prazoMaximoPendente);
+        cmd.Parameters.AddWithValue("limite", LimitesDoPedidoDeEmail.LimiteDeExpiracaoDoPedido(agora, prazoMaximoPendente));
         cmd.Parameters.AddWithValue("tentativa", tentativa);
         return await cmd.ExecuteNonQueryAsync(ct).ConfigureAwait(false) == 1;
     }
