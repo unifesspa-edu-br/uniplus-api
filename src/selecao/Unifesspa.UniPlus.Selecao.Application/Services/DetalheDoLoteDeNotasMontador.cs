@@ -32,8 +32,11 @@ public sealed class DetalheDoLoteDeNotasMontador(ILoteDeNotasDoEnemRepository lo
     {
         Guid[] inscricaoIds = [.. lote.Ocorrencias.Where(static o => o.InscricaoId is not null)
             .Select(static o => o.InscricaoId!.Value).Concat(ausentes.Keys).Distinct()];
-        (IReadOnlyDictionary<Guid, InscritoDoLote> inscritos, IReadOnlyDictionary<Guid, IReadOnlyList<OfertaEscolhidaDto>> ofertas) =
-            await OfertasEscolhidas.ObterDosInscritosAsync(lote.ProcessoSeletivoId, inscricaoIds, lotes, contexto, cancellationToken).ConfigureAwait(false);
+        IReadOnlyDictionary<Guid, InscritoDoLote> inscritos = await lotes.ObterInscritosAsync(inscricaoIds, cancellationToken).ConfigureAwait(false);
+        Dictionary<(Guid ProcessoSeletivoId, Guid VersaoFormularioId), IReadOnlyList<OfertaDeCursoCertameDto>> versoes = await contexto
+            .OfertasDasVersoesAsync(inscritos.Values.Select(i => (lote.ProcessoSeletivoId, i.VersaoFormularioId)), cancellationToken).ConfigureAwait(false);
+        IReadOnlyDictionary<Guid, IReadOnlyList<OfertaEscolhidaDto>> ofertas = OfertasEscolhidas.DosInscritos(
+            inscritos, versoes.ToDictionary(static v => v.Key.VersaoFormularioId, static v => v.Value));
 
         return LoteDeNotasDoEnemDto.De(lote, new DetalheDoLoteDeNotas(inscritos, ausentes, ofertas), ausentes.Count);
     }

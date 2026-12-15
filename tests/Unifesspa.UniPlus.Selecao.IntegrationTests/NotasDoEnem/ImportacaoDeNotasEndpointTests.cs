@@ -64,7 +64,7 @@ public sealed class ImportacaoDeNotasEndpointTests
         byte[] segundo = Bytes([Linha(Pessoas[0], 1, ["700", "700", "700", "700", "700"])]);
         Guid primeiroId = await ConferirPrimeiraImportacaoAsync(client, cenario, primeiro);
         await ConferirConsultaEReimportacaoAsync(client, cenario, primeiro, primeiroId);
-        Guid segundoId = await ConferirSubstituicaoAsync(client, cenario, segundo);
+        Guid segundoId = await ConferirImportacaoQueAtualizaSomenteCpfsDoArquivoAsync(client, cenario, segundo);
         await ConferirListaDeLotesAsync(client, cenario, primeiroId, segundoId);
         HttpResponseMessage volta = await ImportarAsync(client, cenario, primeiro);
         volta.StatusCode.Should().Be(HttpStatusCode.OK);
@@ -127,7 +127,7 @@ public sealed class ImportacaoDeNotasEndpointTests
         (await QuantidadeDeLotesAsync(client, cenario)).Should().Be(1);
     }
 
-    private async Task<Guid> ConferirSubstituicaoAsync(HttpClient client, Cenario cenario, byte[] arquivo)
+    private async Task<Guid> ConferirImportacaoQueAtualizaSomenteCpfsDoArquivoAsync(HttpClient client, Cenario cenario, byte[] arquivo)
     {
         HttpResponseMessage substituto = await ImportarAsync(client, cenario, arquivo);
         substituto.StatusCode.Should().Be(HttpStatusCode.Created);

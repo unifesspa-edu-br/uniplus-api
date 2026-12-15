@@ -54,7 +54,7 @@ public sealed class ListarInscricoesAindaSemLinhaQueryHandlerTests
         resultado.Value!.Anterior.Should().Be(("anterior", id));
         resultado.Value.Proximo.Should().Be(("proximo", id));
         await _leitor.Received(1).ListarAsync(Arg.Is<PedidoDeInscricoesAindaSemLinha>(p =>
-            p.AfterSortKey == "chave" && p.DepoisDoId == cursorId), Arg.Any<CancellationToken>());
+            p.AfterSortKey == "chave" && p.AfterId == cursorId), Arg.Any<CancellationToken>());
     }
 
     [Theory]

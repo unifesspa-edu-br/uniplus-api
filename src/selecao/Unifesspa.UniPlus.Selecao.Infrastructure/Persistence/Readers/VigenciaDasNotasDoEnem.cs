@@ -45,7 +45,6 @@ internal static class VigenciaDasNotasDoEnem
                 .Select(o => new { o.LoteId, InscricaoId = o.InscricaoId!.Value }))
             .Select(presenca => new PresencaNoLote { LoteId = presenca.LoteId, InscricaoId = presenca.InscricaoId });
 
-
 }
 
 internal sealed record PresencaNoLote

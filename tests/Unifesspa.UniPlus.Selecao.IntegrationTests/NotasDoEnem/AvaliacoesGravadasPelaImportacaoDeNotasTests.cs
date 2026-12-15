@@ -125,7 +125,7 @@ public sealed class AvaliacoesGravadasPelaImportacaoDeNotasTests
     }
 
     [Fact(DisplayName = "o lote novo não contém avaliações de quem não aparece e a repetição retorna o lote anterior")]
-    public async Task Importar_LoteNovoSemAInscricao_FicaSemNotaNele()
+    public async Task Importar_PessoaAusenteDoArquivoNovo_NaoGravaAvaliacaoNoLoteNovoEMantemOAnterior()
     {
         Cenario cenario = await _apoio.NovoCenarioAsync(0, 1);
         using HttpClient client = _fixture.Factory.CreateClient();

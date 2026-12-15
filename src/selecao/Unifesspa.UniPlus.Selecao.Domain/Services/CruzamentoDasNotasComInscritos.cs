@@ -21,10 +21,10 @@ public static class CruzamentoDasNotasComInscritos
         ArgumentNullException.ThrowIfNull(indicePorCpf);
         ArgumentNullException.ThrowIfNull(inscritosDaEdicao);
 
-        return new ApuracaoDoCruzamento(inscritosDaEdicao, indicePorCpf).Cruzar(linhas);
+        return new CruzamentoEmAndamento(inscritosDaEdicao, indicePorCpf).Cruzar(linhas);
     }
 
-    private sealed class ApuracaoDoCruzamento
+    private sealed class CruzamentoEmAndamento
     {
         private readonly Dictionary<IndiceCegoDoCpf, Guid> _inscricaoPorIndice;
         private readonly IReadOnlyDictionary<string, IndiceCegoDoCpf> _indicePorCpf;
@@ -32,7 +32,7 @@ public static class CruzamentoDasNotasComInscritos
         private readonly List<ConflitoDeLinhas> _conflitos = [];
         private readonly List<LinhaSemInscritoNoCruzamento> _linhasSemInscrito = [];
 
-        public ApuracaoDoCruzamento(IReadOnlyList<InscritoDaEdicao> inscritos, IReadOnlyDictionary<string, IndiceCegoDoCpf> indicePorCpf)
+        public CruzamentoEmAndamento(IReadOnlyList<InscritoDaEdicao> inscritos, IReadOnlyDictionary<string, IndiceCegoDoCpf> indicePorCpf)
         {
             _inscricaoPorIndice = inscritos.ToDictionary(static i => i.Indice, static i => i.InscricaoId);
             _indicePorCpf = indicePorCpf;
@@ -67,5 +67,4 @@ public static class CruzamentoDasNotasComInscritos
             _conflitos.Add(new ConflitoDeLinhas(inscricaoId, [.. linhas.Select(static l => l.NumeroDaLinha).Order()]));
         }
     }
-
 }

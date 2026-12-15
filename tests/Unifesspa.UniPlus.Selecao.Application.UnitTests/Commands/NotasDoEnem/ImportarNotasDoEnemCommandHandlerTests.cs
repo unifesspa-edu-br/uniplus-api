@@ -208,7 +208,6 @@ public sealed class ImportarNotasDoEnemCommandHandlerTests
         byte[] arquivo = Arquivo(0, 1);
         LoteDeNotasDoEnem vigente = LoteComHash(Convert.ToHexStringLower(SHA256.HashData(arquivo)), _cenario.ProcessoId, _cenario.EtapaDoEnem.Id);
         _lotes.ObterImportacaoDoMesmoArquivoEVersaoAsync(_cenario.ProcessoId, _cenario.EtapaDoEnem.Id, Edicao, vigente.VersaoConfiguracaoId, vigente.ArquivoHash, Arg.Any<CancellationToken>()).Returns(vigente);
-        _lotes.ObterComOcorrenciasAsync(_cenario.ProcessoId, _cenario.EtapaDoEnem.Id, Edicao, vigente.Id, Arg.Any<CancellationToken>()).Returns(vigente);
 
         Result<ImportacaoDeNotasDto> resultado = await Importar(arquivo);
 
@@ -219,7 +218,7 @@ public sealed class ImportarNotasDoEnemCommandHandlerTests
     }
 
     [Fact(DisplayName = "arquivo ainda não importado cria lote novo")]
-    public async Task Importar_ArquivoDiferenteDoVigente_CriaLoteNovo()
+    public async Task Importar_ArquivoAindaNaoImportado_CriaNovaImportacao()
     {
         LoteDeNotasDoEnem vigente = LoteComHash(new string('b', 64), _cenario.ProcessoId, _cenario.EtapaDoEnem.Id);
         _lotes.ObterImportacaoDoMesmoArquivoEVersaoAsync(_cenario.ProcessoId, _cenario.EtapaDoEnem.Id, Edicao, vigente.VersaoConfiguracaoId, vigente.ArquivoHash, Arg.Any<CancellationToken>()).Returns(vigente);

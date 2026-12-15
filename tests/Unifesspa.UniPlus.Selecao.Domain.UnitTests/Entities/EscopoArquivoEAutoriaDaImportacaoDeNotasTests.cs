@@ -4,7 +4,7 @@ using AwesomeAssertions;
 
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
-public sealed class IdentificacaoDaImportacaoDeNotasTests
+public sealed class EscopoArquivoEAutoriaDaImportacaoDeNotasTests
 {
     private static readonly string Hash = new('a', 64);
     private static readonly Guid Id = Guid.Parse("00000000-0000-0000-0000-000000000001");

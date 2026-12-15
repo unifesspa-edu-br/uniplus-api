@@ -78,7 +78,7 @@ public static class ApuracaoDaNotaDoEnem
         List<AvaliacaoApurada> avaliacoes = [];
 
         AdicionarComNota(avaliacoes, cruzamento.ComNota, ofertasPorInscricao, grupoPorOferta, quadro);
-        AdicionarSemNota(avaliacoes, [.. cruzamento.Conflitos.Select(static c => c.InscricaoId)], SituacaoDaAvaliacao.EmConflito, ofertasPorInscricao, grupoPorOferta);
+        AdicionarEmConflito(avaliacoes, [.. cruzamento.Conflitos.Select(static c => c.InscricaoId)], ofertasPorInscricao, grupoPorOferta);
         return avaliacoes;
     }
 
@@ -99,10 +99,9 @@ public static class ApuracaoDaNotaDoEnem
         }
     }
 
-    private static void AdicionarSemNota(
+    private static void AdicionarEmConflito(
         List<AvaliacaoApurada> avaliacoes,
         IReadOnlyList<Guid> inscricoes,
-        SituacaoDaAvaliacao situacao,
         Dictionary<Guid, IReadOnlyList<Guid>> ofertasPorInscricao,
         IReadOnlyDictionary<Guid, string> grupoPorOferta)
     {
@@ -110,7 +109,7 @@ public static class ApuracaoDaNotaDoEnem
         {
             foreach (Guid oferta in OfertasDe(ofertasPorInscricao, inscricaoId))
             {
-                avaliacoes.Add(new AvaliacaoApurada(inscricaoId, oferta, GrupoDa(grupoPorOferta, oferta), situacao, Nota: null));
+                avaliacoes.Add(new AvaliacaoApurada(inscricaoId, oferta, GrupoDa(grupoPorOferta, oferta), SituacaoDaAvaliacao.EmConflito, Nota: null));
             }
         }
     }

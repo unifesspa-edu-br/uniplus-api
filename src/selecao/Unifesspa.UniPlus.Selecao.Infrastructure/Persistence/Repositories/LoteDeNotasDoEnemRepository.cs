@@ -37,7 +37,6 @@ public sealed class LoteDeNotasDoEnemRepository : ILoteDeNotasDoEnemRepository
         Guid processoSeletivoId, Guid etapaProcessoId, string edicaoCodigo, Guid versaoConfiguracaoId,
         string arquivoHash, CancellationToken cancellationToken = default) =>
         await DoEscopo(processoSeletivoId, etapaProcessoId, edicaoCodigo)
-            .Include(l => l.Ocorrencias)
             .FirstOrDefaultAsync(l => l.VersaoConfiguracaoId == versaoConfiguracaoId && l.ArquivoHash == arquivoHash, cancellationToken)
             .ConfigureAwait(false);
 
