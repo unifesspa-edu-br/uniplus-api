@@ -14,13 +14,13 @@ public sealed class ImpedimentoDasBancasIncluidasNaRetificacaoTests
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
-    public void Ler_BancaNovaDaFase_PreservaADeclaracaoDeImpedimento(bool declarado)
+    [InlineData(null)]
+    public void Ler_BancaNovaDaFase_PreservaADeclaracaoDeImpedimento(bool? declarado)
     {
         DeclaracoesDoDocumento original = DocumentoComMotivos();
         ConfiguracaoDeclarada configuracao = LerConfiguracao(original).Configuracao;
         BancaNoDocumento banca = Banca(0, "nova", "ANALISE_RECURSOS", []);
-        if (declarado)
-            banca = banca with { ImpedeQuemAvaliouDeJulgarORecurso = true };
+        banca = banca with { ImpedeQuemAvaliouDeJulgarORecurso = declarado };
         FaseNoDocumento fase = original.Fases[0] with { Bancas = [banca] };
 
         BancasIncluidasLidas lidas = BancasIncluidasNaRetificacao.Ler(original with { Fases = [fase, original.Fases[1]] }, CadastrosDaConfiguracaoLida(), configuracao);
@@ -32,13 +32,13 @@ public sealed class ImpedimentoDasBancasIncluidasNaRetificacaoTests
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
-    public void Ler_BancaNovaDaEtapa_PreservaADeclaracaoDeImpedimento(bool declarado)
+    [InlineData(null)]
+    public void Ler_BancaNovaDaEtapa_PreservaADeclaracaoDeImpedimento(bool? declarado)
     {
         DeclaracoesDoDocumento original = DocumentoComMotivos();
         ConfiguracaoDeclarada configuracao = LerConfiguracao(original).Configuracao;
         BancaNoDocumento banca = BancaDaEtapa(0, "nova", TipoDeBancaAvaliadora);
-        if (declarado)
-            banca = banca with { ImpedeQuemAvaliouDeJulgarORecurso = true };
+        banca = banca with { ImpedeQuemAvaliouDeJulgarORecurso = declarado };
         EtapaNoDocumento etapa = original.Etapas.Single() with { Bancas = [banca] };
 
         BancasIncluidasLidas lidas = BancasIncluidasNaRetificacao.Ler(original with { Etapas = [etapa] }, CadastrosDaConfiguracaoLida(), configuracao);

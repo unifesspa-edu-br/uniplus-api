@@ -24,9 +24,9 @@ public sealed class SessaoELiberacaoDasBancasDoDocumentoLidaTests
     }
 
     [Fact]
-    public void De_ImpedimentoAusenteNaBancaDaFase_LeFalso()
+    public void De_ImpedimentoAusenteNaBancaDaFase_LeNulo()
     {
-        DaFase("""{"chave":"b","tipoBancaCodigo":"BANCA"}""").ImpedeQuemAvaliouDeJulgarORecurso.Should().BeFalse();
+        DaFase("""{"chave":"b","tipoBancaCodigo":"BANCA"}""").ImpedeQuemAvaliouDeJulgarORecurso.Should().BeNull();
     }
 
     [Fact]

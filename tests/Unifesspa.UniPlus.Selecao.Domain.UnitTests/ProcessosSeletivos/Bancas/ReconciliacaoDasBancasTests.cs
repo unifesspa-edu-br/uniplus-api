@@ -67,7 +67,7 @@ public sealed class ReconciliacaoDasBancasTests
         ReconciliacaoDasBancas.Reconciliar([gravada], [declarada]);
         gravada.ImpedeQuemAvaliouDeJulgarORecurso.Should().BeTrue();
         ReconciliacaoDasBancas.Reconciliar([gravada], [BancaDaFase(TipoDeBanca.Entrevista, gravada.Id)]);
-        gravada.ImpedeQuemAvaliouDeJulgarORecurso.Should().BeFalse();
+        gravada.ImpedeQuemAvaliouDeJulgarORecurso.Should().BeNull();
     }
 
     [Fact(DisplayName = "A banca declarada sem id é banca nova, ainda que haja banca gravada do mesmo tipo")]

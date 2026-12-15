@@ -123,7 +123,7 @@ public sealed record BancaRequeridaInput(
 
     /// <summary>Impede quem avaliou de julgar o recurso; a omissão retira a exigência.</summary>
     [Description("Impede quem avaliou de julgar o recurso. Omitir retira a exigência.")]
-    public bool ImpedeQuemAvaliouDeJulgarORecurso { get; init; }
+    public bool? ImpedeQuemAvaliouDeJulgarORecurso { get; init; }
 
     /// <summary>Os itens que a banca de conferência verifica, na ordem. Na substituição integral, omitir a lista a retira.</summary>
     [Description("Itens de conferência da banca, na ordem. Omitir retira os itens; cada item tem chave única na banca e texto de até 500 caracteres.")]

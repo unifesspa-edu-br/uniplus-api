@@ -45,7 +45,7 @@ public sealed class DeclaracaoDasBancasDaEtapaTests
         etapa.Bancas.Single().ImpedeQuemAvaliouDeJulgarORecurso.Should().BeTrue();
         await Declaracao().DeclararAsync(etapa, Entrada(new BancaDaEtapaInput(TipoDeEntrevista.Id, Id: gravada.Id)), CancellationToken.None);
 
-        etapa.Bancas.Single().ImpedeQuemAvaliouDeJulgarORecurso.Should().BeFalse();
+        etapa.Bancas.Single().ImpedeQuemAvaliouDeJulgarORecurso.Should().BeNull();
     }
 
     [Fact(DisplayName = "A banca da etapa copia do cadastro o tipo, o nome, o papel, as marcas e os tipos de decisão julgados, com a regra declarada")]

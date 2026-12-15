@@ -79,9 +79,9 @@ public sealed class BancaRequerida : EntityBase, IBancaDoLugar<BancaRequerida>
 
     public LiberacaoDaDeclaracaoDeParticipacao? Liberacao { get; private set; }
 
-    public bool ImpedeQuemAvaliouDeJulgarORecurso { get; private set; }
+    public bool? ImpedeQuemAvaliouDeJulgarORecurso { get; private set; }
 
-    public void DeclararImpedimentoDeQuemAvaliou(bool impedeQuemAvaliouDeJulgarORecurso) =>
+    public void DeclararImpedimentoDeQuemAvaliou(bool? impedeQuemAvaliouDeJulgarORecurso) =>
         ImpedeQuemAvaliouDeJulgarORecurso = impedeQuemAvaliouDeJulgarORecurso;
 
     public string? TipoDocumentoDoTermoCodigo { get; private set; }

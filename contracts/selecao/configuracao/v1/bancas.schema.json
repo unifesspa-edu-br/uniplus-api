@@ -105,7 +105,7 @@
     },
     "impedeQuemAvaliouDeJulgarORecurso": {
       "title": "Impedir quem avaliou de julgar o recurso",
-      "description": "Opcional. Ausente, a banca não exige o impedimento. Só true ativa o impedimento; false equivale a omitir e a exportação omite a chave. A declaração só tem efeito na banca que julga recurso de primeira instância. No PUT integral, omitir retira a declaração.",
+      "description": "Opcional. Ausente, o autor não declarou. True e false são declarações do autor e a exportação as devolve. Só true ativa o impedimento. A declaração só tem efeito na banca que julga recurso de primeira instância. No PUT integral, omitir retira a declaração.",
       "type": "boolean"
     },
     "formaDaSessao": {

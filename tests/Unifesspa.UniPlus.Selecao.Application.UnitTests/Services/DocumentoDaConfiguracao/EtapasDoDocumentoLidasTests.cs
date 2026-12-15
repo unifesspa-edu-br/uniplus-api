@@ -49,7 +49,7 @@ public sealed class EtapasDoDocumentoLidasTests
     {
         EtapaNoDocumento etapa = Lidas("""[{"bancas":[{"impedeQuemAvaliouDeJulgarORecurso":true},{}]}]""").Single();
 
-        etapa.Bancas.Select(static banca => banca.ImpedeQuemAvaliouDeJulgarORecurso).Should().Equal(true, false);
+        etapa.Bancas.Select(static banca => banca.ImpedeQuemAvaliouDeJulgarORecurso).Should().Equal(true, null);
     }
 
     [Fact(DisplayName = "O documento sem a lista de etapas não tem etapa")]

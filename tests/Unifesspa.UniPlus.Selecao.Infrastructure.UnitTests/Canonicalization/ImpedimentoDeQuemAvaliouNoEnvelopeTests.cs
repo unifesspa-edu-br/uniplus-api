@@ -18,12 +18,14 @@ public sealed class ImpedimentoDeQuemAvaliouNoEnvelopeTests
     [InlineData(true, false)]
     [InlineData(false, true)]
     [InlineData(false, false)]
-    public void Banca_Declaracao_VoltaPeloEnvelope(bool fase, bool impede)
+    [InlineData(true, null)]
+    [InlineData(false, null)]
+    public void Banca_Declaracao_VoltaPeloEnvelope(bool fase, bool? impede)
     {
         JsonObject documento = CriarDocumento(fase, impede);
         JsonObject banca = ObterBanca(documento, fase);
         banca.ContainsKey(ChaveDoImpedimento).Should().BeTrue();
-        if (impede) banca[ChaveDoImpedimento]!.GetValue<bool>().Should().BeTrue();
+        if (impede.HasValue) banca[ChaveDoImpedimento]!.GetValue<bool>().Should().Be(impede.Value);
         else banca[ChaveDoImpedimento].Should().BeNull();
         LeitorEnvelope leitor = new();
         Ler(documento, fase, leitor).Should().Be(impede);
@@ -31,8 +33,6 @@ public sealed class ImpedimentoDeQuemAvaliouNoEnvelopeTests
     }
 
     [Theory]
-    [InlineData(true, "false")]
-    [InlineData(false, "false")]
     [InlineData(true, "\"texto\"")]
     [InlineData(false, "\"texto\"")]
     [InlineData(true, "1")]
@@ -76,7 +76,7 @@ public sealed class ImpedimentoDeQuemAvaliouNoEnvelopeTests
         leitor.Erro.Message.Should().Contain(ChaveDoImpedimento).And.Contain("não pertence a esta versão");
     }
 
-    private static JsonObject CriarDocumento(bool fase, bool impede)
+    private static JsonObject CriarDocumento(bool fase, bool? impede)
     {
         if (!fase)
         {
@@ -93,9 +93,9 @@ public sealed class ImpedimentoDeQuemAvaliouNoEnvelopeTests
         ? documento["bancasRequeridas"]![0]!.AsObject()
         : documento["etapas"]![0]!["bancas"]![0]!.AsObject();
 
-    private static bool Ler(JsonObject documento, bool fase, LeitorEnvelope leitor)
+    private static bool? Ler(JsonObject documento, bool fase, LeitorEnvelope leitor)
     {
-        if (fase) return LeituraDoCronograma.LerBancasRequeridas(leitor, documento, "fase").Bancas.SingleOrDefault()?.ImpedeQuemAvaliouDeJulgarORecurso ?? false;
-        return LeituraDasEtapas.LerEtapas(leitor, documento).SingleOrDefault()?.Bancas.SingleOrDefault()?.ImpedeQuemAvaliouDeJulgarORecurso ?? false;
+        if (fase) return LeituraDoCronograma.LerBancasRequeridas(leitor, documento, "fase").Bancas.SingleOrDefault()?.ImpedeQuemAvaliouDeJulgarORecurso;
+        return LeituraDasEtapas.LerEtapas(leitor, documento).SingleOrDefault()?.Bancas.SingleOrDefault()?.ImpedeQuemAvaliouDeJulgarORecurso;
     }
 }

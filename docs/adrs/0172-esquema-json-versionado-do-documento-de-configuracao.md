@@ -429,7 +429,7 @@ As colunas de forma de atribuição, faixa, vice, limite, sessão e liberação 
 
 **Decisão.**
 
-- **Banca.** A banca de fase ou de etapa aceita `impedeQuemAvaliouDeJulgarORecurso`, booleano opcional, gravado na própria banca em `bancas_requeridas` e `bancas_da_etapa` por migration nova, somada às existentes. Ausente, a banca não exige o impedimento. A declaração só tem efeito na banca que julga recurso de primeira instância. `false` equivale a omitir e é gravado e exportado como ausência.
+- **Banca.** A banca de fase ou de etapa aceita `impedeQuemAvaliouDeJulgarORecurso`, booleano opcional, gravado na própria banca em `bancas_requeridas` e `bancas_da_etapa` por migration nova, somada às existentes. Ausente, o autor não declarou e a banca não exige o impedimento. `true` e `false` são declarações do autor, que a exportação devolve. Só `true` impede quem avaliou de julgar o recurso de primeira instância.
 - **Formulário.** O formulário aceita `permiteEnviarComOCadastroEmAnalise`, booleano opcional. Ausente, vale «Sim».
 - **Formato.** As duas chaves são opcionais no formato 1 e não mudam `versaoFormato`. A exportação devolve a declaração explícita e preserva a omissão. No `PUT` integral, omitir a chave retira a declaração do rascunho. A retificação usa o documento integral, e a tela de retificação mostra a alteração antes do envio.
 
