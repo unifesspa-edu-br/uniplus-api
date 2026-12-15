@@ -674,7 +674,7 @@ que o blame precisa mostrar.
 ### Exception handling
 
 - Nunca lançar `Exception` genérica — usar exceções de domínio tipadas
-- API retorna `ProblemDetails` (RFC 7807) em todos os erros
+- API retorna `ProblemDetails` (RFC 9457, que substitui a RFC 7807; ADR-0023) em todos os erros
 - Incluir `traceId` nas respostas de erro
 
 ### Entity Framework e migrations
