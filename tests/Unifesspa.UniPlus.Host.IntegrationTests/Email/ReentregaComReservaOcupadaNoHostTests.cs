@@ -11,12 +11,14 @@ using Microsoft.Extensions.DependencyInjection;
 
 using Unifesspa.UniPlus.Application.Abstractions.Email;
 using Unifesspa.UniPlus.Host;
+using Unifesspa.UniPlus.Host.IntegrationTests.Perfis;
 using Unifesspa.UniPlus.Infrastructure.Core.Email;
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
 using Unifesspa.UniPlus.IntegrationTests.Fixtures.Hosting;
 using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
 
 using Wolverine;
+using Wolverine.Runtime;
 using Wolverine.Transports;
 
 [Collection(MonolitoComMailpitCollection.Name)]
@@ -25,6 +27,7 @@ public sealed class ReentregaComReservaOcupadaNoHostTests(MonolitoComMailpitFixt
     [Fact]
     public async Task EntregarEmail_ReservaOcupada_ReagendaEEntregaAposVencimento()
     {
+        await using PausaDosAgentes pausa = await PausarConsumidorOriginalAsync();
         TransporteFalso transporte = new();
         await using WebApplicationFactory<HostAssemblyMarker> host = fixture.Factory.WithWebHostBuilder(builder => builder.ConfigureTestServices(servicos =>
             servicos.TrocarServicoDeTeste(ServiceDescriptor.Singleton<ITransporteDeEmail>(transporte))));
@@ -34,6 +37,14 @@ public sealed class ReentregaComReservaOcupadaNoHostTests(MonolitoComMailpitFixt
         UniPlusDbContext db = escopo.ServiceProvider.GetRequiredService<UniPlusDbContext>();
         try { await ConferirReentregaAsync(db, escopo.ServiceProvider, pedido, transporte); }
         finally { await LimparEnvelopesAsync(db, pedido.Referencia); }
+    }
+
+    private async Task<PausaDosAgentes> PausarConsumidorOriginalAsync()
+    {
+        IListeningAgent agente = fixture.Factory.Services.GetRequiredService<IWolverineRuntime>().Endpoints
+            .FindListeningAgent(new Uri("postgresql://email_envio/"))
+            ?? throw new InvalidOperationException("O consumidor da fila de e-mail não foi encontrado.");
+        return await PausaDosAgentes.PausarAsync([agente]);
     }
 
     private static async Task ConferirReentregaAsync(UniPlusDbContext db, IServiceProvider servicos, EntregarEmail pedido, TransporteFalso transporte)
