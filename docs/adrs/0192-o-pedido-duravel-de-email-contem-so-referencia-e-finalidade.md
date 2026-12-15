@@ -109,3 +109,9 @@ A lista de finalidades aceitas é composta na subida pelos módulos que emitem e
 
 - [ADR-0004](0004-outbox-transacional-via-wolverine.md), [ADR-0005](0005-cascading-messages-para-drenagem-de-domain-events.md), [ADR-0081](0081-lgpd-by-design-dto-por-permissao.md), [ADR-0121](0121-criptografia-de-dados-sensiveis-em-repouso.md), [ADR-0170](0170-contexto-de-persistencia-unico-para-os-modulos-do-monolito.md).
 - Issue: unifesspa-edu-br/uniplus-api#3767.
+
+## Emenda 1 (2026-12-15) — a referência dos avisos de Autorização é dado pessoal pseudonimizado
+
+Nos avisos do módulo de Autorização (permissão removida, perfil suspenso, revisão das concessões e semelhantes), a referência do pedido não é sorteada: é o resumo calculado do tipo do aviso, do dado a que ele se refere, do marco e da identidade de quem recebe, o mesmo número que já identifica o aviso em `avisos_emitidos` e que vai no cabeçalho do e-mail enviado ao servidor da universidade. Por isso nesses avisos a referência é dado pessoal pseudonimizado: quem conhece o dado, o marco e uma identidade candidata consegue recalculá-la.
+
+O líder técnico decidiu, em 15/12/2026, manter o número calculado, sem mudar o código. Valem, então: a coluna `id` de `plataforma.pedidos_de_email` é classificada como Pessoal, com o mesmo tratamento da tabela de avisos emitidos; a referência fica só no banco, para uso do suporte, e a fila, o registro e as mensagens mortas a trazem como número opaco, sem o endereço, o assunto ou o texto, que continuam só no conteúdo cifrado. A promessa desta ADR de que a fila não carrega dado pessoal vale para o conteúdo do e-mail; para a referência dos avisos de Autorização vale esta emenda.
