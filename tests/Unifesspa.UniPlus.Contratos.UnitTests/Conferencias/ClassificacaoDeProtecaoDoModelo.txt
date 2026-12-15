@@ -979,10 +979,10 @@ configuracao.tipos_processo.nome: Interno
 configuracao.tipos_processo.updated_at: Interno
 configuracao.tipos_processo.updated_by: Pessoal
 configuracao.tipos_processo.xmin: Interno
-configuracao.valores_da_condicao_do_item.condicao_id: Interno
-configuracao.valores_da_condicao_do_item.id: Interno
-configuracao.valores_da_condicao_do_item.posicao: Interno
-configuracao.valores_da_condicao_do_item.texto: Interno
+configuracao.valores_da_condicao_da_lista.condicao_id: Interno
+configuracao.valores_da_condicao_da_lista.id: Interno
+configuracao.valores_da_condicao_da_lista.posicao: Interno
+configuracao.valores_da_condicao_da_lista.texto: Interno
 configuracao.versoes_do_termo_consentimento.base_legal: Interno
 configuracao.versoes_do_termo_consentimento.hash: Interno
 configuracao.versoes_do_termo_consentimento.id: Interno

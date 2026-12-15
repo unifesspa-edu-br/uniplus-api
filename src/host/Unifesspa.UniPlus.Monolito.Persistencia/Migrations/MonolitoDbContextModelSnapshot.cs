@@ -7346,6 +7346,75 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Unifesspa.UniPlus.Configuracao.Domain.Entities.ListaDeConferencia", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id")
+                        .HasComment("Identificador da lista.");
+
+                    b.Property<bool>("Ativo")
+                        .HasColumnType("boolean")
+                        .HasColumnName("ativo")
+                        .HasComment("Indica se a lista está disponível.");
+
+                    b.Property<string>("Codigo")
+                        .IsRequired()
+                        .HasMaxLength(60)
+                        .HasColumnType("character varying(60)")
+                        .HasColumnName("codigo")
+                        .HasComment("Código imutável da lista.");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at")
+                        .HasComment("Data e hora de criação do registro.");
+
+                    b.Property<string>("CreatedBy")
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)")
+                        .HasColumnName("created_by")
+                        .HasComment("Identificador do responsável pela criação, quando disponível.");
+
+                    b.Property<string>("Descricao")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)")
+                        .HasColumnName("descricao")
+                        .HasComment("Descrição da lista.");
+
+                    b.Property<string>("Nome")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("nome")
+                        .HasComment("Nome da lista.");
+
+                    b.Property<DateTimeOffset?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at")
+                        .HasComment("Data e hora da última alteração, quando houver.");
+
+                    b.Property<string>("UpdatedBy")
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)")
+                        .HasColumnName("updated_by")
+                        .HasComment("Identificador do responsável pela última alteração, quando disponível.");
+
+                    b.HasKey("Id")
+                        .HasName("pk_listas_de_conferencia");
+
+                    b.HasIndex("Codigo")
+                        .IsUnique()
+                        .HasDatabaseName("ux_listas_de_conferencia_codigo");
+
+                    b.ToTable("listas_de_conferencia", "configuracao", t =>
+                        {
+                            t.HasComment("Listas de conferência do cadastro institucional.");
+
+                            t.HasCheckConstraint("ck_listas_de_conferencia_codigo", "codigo ~ '^[A-Z][A-Z0-9]*(_[A-Z0-9]+)*$'");
+                        });
+                });
+
             modelBuilder.Entity("Unifesspa.UniPlus.Configuracao.Domain.Entities.LocalOferta", b =>
                 {
                     b.Property<Guid>("Id")
@@ -21143,6 +21212,184 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         .HasConstraintName("fk_dias_nao_uteis_calendario_de_dias_uteis");
                 });
 
+            modelBuilder.Entity("Unifesspa.UniPlus.Configuracao.Domain.Entities.ListaDeConferencia", b =>
+                {
+                    b.OwnsMany("Unifesspa.UniPlus.Configuracao.Domain.Entities.ItemDaListaDeConferencia", "Itens", b1 =>
+                        {
+                            b1.Property<Guid>("Id")
+                                .HasColumnType("uuid")
+                                .HasColumnName("id")
+                                .HasComment("Identificador do item.");
+
+                            b1.Property<string>("Chave")
+                                .IsRequired()
+                                .HasMaxLength(64)
+                                .HasColumnType("character varying(64)")
+                                .HasColumnName("chave_local")
+                                .HasComment("Chave do item na lista.");
+
+                            b1.Property<bool>("CondicoesDeclaradas")
+                                .HasColumnType("boolean")
+                                .HasColumnName("condicoes_declaradas")
+                                .HasComment("Indica se há declaração de condições.");
+
+                            b1.Property<int>("Posicao")
+                                .HasColumnType("integer")
+                                .HasColumnName("posicao")
+                                .HasComment("Posição do item na lista.");
+
+                            b1.Property<string>("Texto")
+                                .IsRequired()
+                                .HasMaxLength(500)
+                                .HasColumnType("character varying(500)")
+                                .HasColumnName("texto")
+                                .HasComment("Texto do item.");
+
+                            b1.Property<Guid>("lista_id")
+                                .HasColumnType("uuid")
+                                .HasColumnName("lista_id")
+                                .HasComment("Identificador da lista.");
+
+                            b1.HasKey("Id")
+                                .HasName("pk_itens_da_lista_de_conferencia");
+
+                            b1.HasIndex("lista_id", "Chave")
+                                .IsUnique()
+                                .HasDatabaseName("ux_itens_da_lista_de_conferencia_chave");
+
+                            b1.ToTable("itens_da_lista_de_conferencia", "configuracao", t =>
+                                {
+                                    t.HasComment("Itens da lista de conferência na ordem declarada.");
+
+                                    t.HasCheckConstraint("ck_itens_da_lista_de_conferencia_posicao", "posicao >= 1");
+                                });
+
+                            b1.WithOwner()
+                                .HasForeignKey("lista_id")
+                                .HasConstraintName("fk_itens_da_lista_de_conferencia_lista");
+
+                            b1.OwnsMany("Unifesspa.UniPlus.Regras.Conferencia.ComparacaoDoItemDeConferencia", "Condicoes", b2 =>
+                                {
+                                    b2.Property<Guid>("Id")
+                                        .HasColumnType("uuid")
+                                        .HasColumnName("id")
+                                        .HasComment("Identificador da comparação.");
+
+                                    b2.Property<int>("Alternativa")
+                                        .HasColumnType("integer")
+                                        .HasColumnName("alternativa")
+                                        .HasComment("Ordem da alternativa, começando em 1.");
+
+                                    b2.Property<string>("CodigoDoDado")
+                                        .IsRequired()
+                                        .HasMaxLength(50)
+                                        .HasColumnType("character varying(50)")
+                                        .HasColumnName("codigo_do_dado")
+                                        .HasComment("Código do dado usado na comparação.");
+
+                                    b2.Property<string>("Operador")
+                                        .IsRequired()
+                                        .HasMaxLength(20)
+                                        .HasColumnType("character varying(20)")
+                                        .HasColumnName("operador")
+                                        .HasComment("Operador da comparação. Códigos: IGUAL, ALGUM_DE, MAIOR_IGUAL, MENOR_IGUAL, DIFERENTE, NENHUM_DE.");
+
+                                    b2.Property<int>("Posicao")
+                                        .HasColumnType("integer")
+                                        .HasColumnName("posicao")
+                                        .HasComment("Ordem da comparação na alternativa, começando em 1.");
+
+                                    b2.Property<bool?>("ValorBooleano")
+                                        .HasColumnType("boolean")
+                                        .HasColumnName("valor_booleano")
+                                        .HasComment("Valor escalar booleano da comparação.");
+
+                                    b2.Property<long?>("ValorInteiro")
+                                        .HasColumnType("bigint")
+                                        .HasColumnName("valor_inteiro")
+                                        .HasComment("Valor escalar inteiro da comparação.");
+
+                                    b2.Property<string>("ValorTexto")
+                                        .HasColumnType("text")
+                                        .HasColumnName("valor_texto")
+                                        .HasComment("Valor escalar de texto da comparação.");
+
+                                    b2.Property<Guid>("item_id")
+                                        .HasColumnType("uuid")
+                                        .HasColumnName("item_id")
+                                        .HasComment("Identificador do item de conferência.");
+
+                                    b2.HasKey("Id")
+                                        .HasName("pk_condicoes_do_item_da_lista");
+
+                                    b2.HasIndex("item_id")
+                                        .HasDatabaseName("ix_condicoes_do_item_da_lista_item_id");
+
+                                    b2.ToTable("condicoes_do_item_da_lista", "configuracao", t =>
+                                        {
+                                            t.HasComment("Comparações que determinam a aplicação do item de conferência.");
+
+                                            t.HasCheckConstraint("ck_condicoes_do_item_da_lista_alternativa", "alternativa >= 1");
+
+                                            t.HasCheckConstraint("ck_condicoes_do_item_da_lista_posicao", "posicao >= 1");
+
+                                            t.HasCheckConstraint("ck_condicoes_do_item_da_lista_valor", "(operador IN ('ALGUM_DE', 'NENHUM_DE') AND num_nonnulls(valor_texto, valor_inteiro, valor_booleano) = 0) OR (operador IN ('IGUAL', 'DIFERENTE', 'MAIOR_IGUAL', 'MENOR_IGUAL') AND num_nonnulls(valor_texto, valor_inteiro, valor_booleano) = 1)");
+                                        });
+
+                                    b2.WithOwner()
+                                        .HasForeignKey("item_id")
+                                        .HasConstraintName("fk_condicoes_do_item_da_lista_item");
+
+                                    b2.OwnsMany("Unifesspa.UniPlus.Regras.Conferencia.ValorDaCondicaoDoItem", "Valores", b3 =>
+                                        {
+                                            b3.Property<Guid>("Id")
+                                                .HasColumnType("uuid")
+                                                .HasColumnName("id")
+                                                .HasComment("Identificador do valor da lista.");
+
+                                            b3.Property<int>("Posicao")
+                                                .HasColumnType("integer")
+                                                .HasColumnName("posicao")
+                                                .HasComment("Ordem do valor na lista, começando em 1.");
+
+                                            b3.Property<string>("Texto")
+                                                .IsRequired()
+                                                .HasColumnType("text")
+                                                .HasColumnName("texto")
+                                                .HasComment("Texto do valor da lista.");
+
+                                            b3.Property<Guid>("condicao_id")
+                                                .HasColumnType("uuid")
+                                                .HasColumnName("condicao_id")
+                                                .HasComment("Identificador da comparação.");
+
+                                            b3.HasKey("Id")
+                                                .HasName("pk_valores_da_condicao_da_lista");
+
+                                            b3.HasIndex("condicao_id")
+                                                .HasDatabaseName("ix_valores_da_condicao_da_lista_condicao_id");
+
+                                            b3.ToTable("valores_da_condicao_da_lista", "configuracao", t =>
+                                                {
+                                                    t.HasComment("Valores de uma comparação com operando de lista.");
+
+                                                    t.HasCheckConstraint("ck_valores_da_condicao_da_lista_posicao", "posicao >= 1");
+                                                });
+
+                                            b3.WithOwner()
+                                                .HasForeignKey("condicao_id")
+                                                .HasConstraintName("fk_valores_da_condicao_da_lista_condicao");
+                                        });
+
+                                    b2.Navigation("Valores");
+                                });
+
+                            b1.Navigation("Condicoes");
+                        });
+
+                    b.Navigation("Itens");
+                });
+
             modelBuilder.Entity("Unifesspa.UniPlus.Configuracao.Domain.Entities.LocalOferta", b =>
                 {
                     b.HasOne("Unifesspa.UniPlus.Configuracao.Domain.Entities.Campus", null)
@@ -25073,7 +25320,7 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                                 .HasForeignKey("BancaId")
                                 .HasConstraintName("fk_itens_de_conferencia_da_banca_banca");
 
-                            b1.OwnsMany("Unifesspa.UniPlus.Selecao.Domain.Entities.CondicaoDoItemDaBanca", "Condicoes", b2 =>
+                            b1.OwnsMany("Unifesspa.UniPlus.Regras.Conferencia.ComparacaoDoItemDeConferencia", "Condicoes", b2 =>
                                 {
                                     b2.Property<Guid>("Id")
                                         .HasColumnType("uuid")
@@ -25145,7 +25392,7 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                                         .HasForeignKey("item_id")
                                         .HasConstraintName("fk_condicoes_do_item_da_banca_item");
 
-                                    b2.OwnsMany("Unifesspa.UniPlus.Selecao.Domain.Entities.ValorDaCondicaoDoItem", "Valores", b3 =>
+                                    b2.OwnsMany("Unifesspa.UniPlus.Regras.Conferencia.ValorDaCondicaoDoItem", "Valores", b3 =>
                                         {
                                             b3.Property<Guid>("Id")
                                                 .HasColumnType("uuid")

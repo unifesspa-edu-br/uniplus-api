@@ -25,6 +25,7 @@ public sealed class AtualizacaoDosProcessosPublicadosTests : IAsyncLifetime, IDi
     private const string MigrationDasListasEDasCondicoesDasBancas = "AdicionaListasEMCondicoesDasBancas";
     private const string MigrationDoTotalHistoricoOpcional = "TornaOpcionalOTotalHistoricoDeInscritosSemLinha";
     private const string MigrationDosPedidosDeEmail = "AdicionaPedidosDeEmail";
+    private const string MigrationDasListasDeConferencia = "AdicionaListasDeConferencia";
     private const string MigrationDeOrigem = "20261210185401_DesativaOpcaoNaoInformadoDeCorOuRaca";
     private readonly BancoParadoNaMigrationAnterior _banco = new(MigrationDasBancas, UniPlusDbContext.EsquemaDaPlataforma);
 
@@ -35,13 +36,14 @@ public sealed class AtualizacaoDosProcessosPublicadosTests : IAsyncLifetime, IDi
         await _banco.MigrarParaAnteriorAsync();
         _banco.Anterior.Should().Be(MigrationDeOrigem, "o retrato exige a migration de origem");
         string[] pendentes = [.. migracoes.SkipWhile(migration => migration != _banco.Atual)];
-        pendentes.Should().HaveCount(5);
+        pendentes.Should().HaveCount(6);
         pendentes[0].Should().EndWith("_" + MigrationDasBancas);
         pendentes[1].Should().EndWith("_" + MigrationDaConclusaoDaFase);
         pendentes[2].Should().EndWith("_" + MigrationDasListasEDasCondicoesDasBancas);
         pendentes[3].Should().EndWith("_" + MigrationDoTotalHistoricoOpcional);
         pendentes[4].Should().EndWith("_" + MigrationDosPedidosDeEmail);
-        (await _banco.Contexto.Database.GetAppliedMigrationsAsync()).Should().Equal(migracoes.SkipLast(5));
+        pendentes[5].Should().EndWith("_" + MigrationDasListasDeConferencia);
+        (await _banco.Contexto.Database.GetAppliedMigrationsAsync()).Should().Equal(migracoes.SkipLast(6));
         (await _banco.Contexto.Database.GetPendingMigrationsAsync()).Should().Equal(pendentes);
     }
 
