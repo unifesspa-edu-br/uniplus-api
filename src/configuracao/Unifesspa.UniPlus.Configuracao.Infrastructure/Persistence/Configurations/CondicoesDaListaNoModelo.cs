@@ -50,14 +50,14 @@ internal static class CondicoesDaListaNoModelo
     private static void ConfigurarValor(OwnedNavigationBuilder<ComparacaoDoItemDeConferencia, ValorDaCondicaoDoItem> valor)
     {
         valor.ClassificaPorPadrao(ClassificacaoDeProtecao.Interno);
-        valor.ToTable("valores_da_condicao_do_item", "configuracao", tabela =>
+        valor.ToTable("valores_da_condicao_da_lista", "configuracao", tabela =>
         {
             tabela.HasComment("Valores de uma comparação com operando de lista.");
-            tabela.HasCheckConstraint("ck_valores_da_condicao_do_item_posicao", "posicao >= 1");
+            tabela.HasCheckConstraint("ck_valores_da_condicao_da_lista_posicao", "posicao >= 1");
         });
-        valor.WithOwner().HasForeignKey("condicao_id").HasConstraintName("fk_valores_da_condicao_do_item_condicao");
+        valor.WithOwner().HasForeignKey("condicao_id").HasConstraintName("fk_valores_da_condicao_da_lista_condicao");
         valor.Property<Guid>("condicao_id").HasComment("Identificador da comparação.");
-        valor.HasKey(v => v.Id).HasName("pk_valores_da_condicao_do_item");
+        valor.HasKey(v => v.Id).HasName("pk_valores_da_condicao_da_lista");
         valor.Property(v => v.Id).ValueGeneratedNever().HasComment("Identificador do valor da lista.");
         valor.Property(v => v.Posicao).IsRequired().HasComment("Ordem do valor na lista, começando em 1.");
         valor.Property(v => v.Texto).IsRequired().HasComment("Texto do valor da lista.");
