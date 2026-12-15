@@ -128,12 +128,14 @@ internal static class PassosDoEnvelopeFechado
             3.5000m, "a Prova Objetiva nasce com este peso em EtapasIniciais — é o valor que o envelope das duas versões carrega");
     }
 
-    // A fase que homologa as inscrições escolhe o motivo desfavorável que a condição da regra aponta.
+    // A fase que homologa escolhe o motivo desfavorável da condição e um motivo favorável.
     private static async Task EscolherOMotivoDaHomologacaoAsync(Cenario c)
     {
         Guid motivoId = await MotivosDaHomologacaoSemeados.NoCadastroAsync(c.Api.Services, HomologacaoDasInscricoesDeTeste.MotivoSemResultadoNoInep);
         Guid faseId = await LugaresDoProcessoDeTeste.FaseAsync(c.Api.Services, c.Ctx.ProcessoId, "RESULTADO_FINAL");
         await ExecutarPassoAsync(() => c.Ctx.PutMotivoNaFaseAsync(faseId, motivoId), HttpStatusCode.NoContent, "PUT motivo na fase", "/fases/{fase}/motivos-de-decisao/{motivo}");
+        Guid favoravelId = await MotivosDaHomologacaoSemeados.NoCadastroAsync(c.Api.Services, MotivosDaHomologacaoDeTeste.CodigoFavoravel);
+        await ExecutarPassoAsync(() => c.Ctx.PutMotivoNaFaseAsync(faseId, favoravelId), HttpStatusCode.NoContent, "PUT motivo favorável na fase", "/fases/{fase}/motivos-de-decisao/{motivo}");
     }
 
     // Passos 3, 4 e 4b — atendimento especializado (listas vazias: o lista de conferência só exige AtendimentoEspecializado
