@@ -16,8 +16,8 @@ public sealed class InscricoesAindaSemLinhaDoEnemReader(UniPlusDbContext context
         IQueryable<InscricaoRecord> inscricoes = InscricoesSemPresenca(pedido);
         int? total = pedido.IncluirTotal ? await inscricoes.CountAsync(cancellationToken).ConfigureAwait(false) : null;
         OrderedKeysetPage<InscricaoRecord> pagina = await CursorKeyset.ApplyAsync(
-            inscricoes, CondicoesDoFiltro.Nenhuma, pedido.AfterSortKey, pedido.DepoisDoId,
-            pedido.Limite, pedido.Direcao, cancellationToken).ConfigureAwait(false);
+            inscricoes, CondicoesDoFiltro.Nenhuma, pedido.AfterSortKey, pedido.AfterId,
+            pedido.Limit, pedido.Direction, cancellationToken).ConfigureAwait(false);
         return new PaginaDeInscricoesAindaSemLinha(
             [.. pagina.Items.Select(inscricao => inscricao.Id)], pagina.Previous, pagina.Next, total);
     }

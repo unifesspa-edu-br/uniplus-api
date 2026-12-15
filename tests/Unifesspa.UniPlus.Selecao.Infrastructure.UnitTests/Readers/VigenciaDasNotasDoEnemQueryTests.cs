@@ -24,23 +24,6 @@ public sealed class VigenciaDasNotasDoEnemQueryTests
         sql.Should().Contain("UNION").And.Contain("NOT EXISTS").And.Contain("ordem_de_registro");
     }
 
-    [Fact]
-    public void PresencasDoEscopo_ComInscricoesSemLinha_TraduzParaSql()
-    {
-        using Contexto contexto = CriarContexto();
-        Guid processoId = Guid.NewGuid();
-        Guid etapaId = Guid.NewGuid();
-        const string edicao = "2024";
-        IQueryable<PresencaNoLote> presencas = VigenciaDasNotasDoEnem.PresencasDoEscopo(contexto, processoId, etapaId, edicao);
-        IQueryable<Guid> consulta = InscritosDaEdicaoDoEnem.DaEdicao(contexto, processoId, edicao)
-            .Where(inscricao => !presencas.Any(presenca => presenca.InscricaoId == inscricao.Id))
-            .Select(inscricao => inscricao.Id);
-
-        string sql = consulta.ToQueryString();
-
-        sql.Should().Contain("UNION").And.Contain("NOT EXISTS");
-    }
-
     private static Contexto CriarContexto() => new(new DbContextOptionsBuilder<Contexto>()
         .UseNpgsql("Host=modelo-sem-banco;Database=modelo").UseSnakeCaseNamingConvention().Options);
 

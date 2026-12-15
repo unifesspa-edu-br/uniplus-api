@@ -10,8 +10,8 @@ public interface IInscricoesAindaSemLinhaDoEnemReader
 }
 
 public sealed record PedidoDeInscricoesAindaSemLinha(
-    Guid ProcessoSeletivoId, Guid EtapaProcessoId, string EdicaoCodigo, string? AfterSortKey, Guid? DepoisDoId,
-    int Limite, PaginationDirection Direcao, bool IncluirTotal);
+    Guid ProcessoSeletivoId, Guid EtapaProcessoId, string EdicaoCodigo, string? AfterSortKey, Guid? AfterId,
+    int Limit, PaginationDirection Direction, bool IncluirTotal);
 
 public sealed record PaginaDeInscricoesAindaSemLinha(
     IReadOnlyList<Guid> InscricaoIds, (string SortKey, Guid Id)? Anterior, (string SortKey, Guid Id)? Proximo, int? Total);

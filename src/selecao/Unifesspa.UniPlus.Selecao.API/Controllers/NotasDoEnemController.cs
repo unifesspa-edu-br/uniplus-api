@@ -319,17 +319,20 @@ public sealed class NotasDoEnemController : ControllerBase
     [ExigePermissaoNoProcesso(PermissaoSelecao.NotasEnemImportar, ParametroDaRota = RotaDoProcesso.ParametroAninhado)]
     [VendorMediaType(Resource = "inscricao-ainda-sem-linha-do-enem", Versions = [1])]
     [ProducesResponseType(typeof(IEnumerable<InscricaoDoProcessoDto>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status406NotAcceptable)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status410Gone)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status422UnprocessableEntity)]
     public async Task<IActionResult> ListarInscricoesAindaSemLinha(
         Guid processoSeletivoId, Guid etapaId, string edicao,
-        [FromCursor("inscricoes-ainda-sem-linha-do-enem", "processoSeletivoId", "etapaId", "edicao", RequireUserBinding = true)] PageRequest page,
+        [FromCursor("inscricoes-ainda-sem-linha-do-enem", "processoSeletivoId", "etapaId", "edicao")] PageRequest page,
         [FromQuery(Name = "include_total")]
         [Description(
             "Inclui em X-Total-Count o total exato das inscrições ainda sem linha da edição. "
-            + "Ausente ou false, nenhum total é emitido.")]
+            + "A contagem exata é custosa; ausente ou false, nenhum total é emitido.")]
         bool includeTotal = false, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(page);

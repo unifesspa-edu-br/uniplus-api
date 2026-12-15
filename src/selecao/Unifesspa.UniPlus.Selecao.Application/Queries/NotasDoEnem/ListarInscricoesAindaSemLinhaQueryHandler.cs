@@ -56,13 +56,13 @@ public static class ListarInscricoesAindaSemLinhaQueryHandler
         ResourceContext resource = AcessoAoProcesso.ResourceDaInscricao(processo.UnidadeId, query.ProcessoSeletivoId, inscricaoId: null);
         ProjecaoDaListagemDeInscricoes projecao = await projetor.DecidirAsync(query.ProcessoSeletivoId, resource, cancellationToken).ConfigureAwait(false);
         PaginaDeInscricoesAindaSemLinha pagina = await reader.ListarAsync(new PedidoDeInscricoesAindaSemLinha(
-            query.ProcessoSeletivoId, query.EtapaProcessoId, query.Edicao, query.AfterSortKey, query.DepoisDoId,
-            query.Limite, query.Direcao, query.IncluirTotal), cancellationToken).ConfigureAwait(false);
+            query.ProcessoSeletivoId, query.EtapaProcessoId, query.Edicao, query.AfterSortKey, query.AfterId,
+            query.Limit, query.Direction, query.IncluirTotal), cancellationToken).ConfigureAwait(false);
         IReadOnlyList<ResumoDaInscricaoDoProcesso> resumos = await inscricoes.ObterResumosAsync(
             query.ProcessoSeletivoId, pagina.InscricaoIds, projecao.DadosPessoaisLidos, cancellationToken).ConfigureAwait(false);
         if (resumos.Count > 0)
         {
-            await projetor.RegistrarCadaInscricaoAsync(projecao, resource, resumos, cancellationToken, PermissaoSelecao.NotasEnemImportar.Requisito).ConfigureAwait(false);
+            await projetor.RegistrarCadaInscricaoAsync(projecao, resource, resumos, PermissaoSelecao.NotasEnemImportar.Requisito, cancellationToken).ConfigureAwait(false);
         }
         return MontarResultado(query, processo, pagina, resumos, projecao);
     }
