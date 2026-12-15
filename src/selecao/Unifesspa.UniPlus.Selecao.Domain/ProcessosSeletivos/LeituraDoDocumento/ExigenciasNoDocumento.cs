@@ -2,6 +2,7 @@ namespace Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.LeituraDoDocumento
 
 using System.Text.Json;
 
+using Unifesspa.UniPlus.Regras.Entradas;
 using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
@@ -69,6 +70,3 @@ public sealed record ExigenciaNoDocumento(
 
     internal int? TamanhoDeclarado() => RequisitosDoDocumento.TamanhoDeclarado(TamanhoHerdado, TamanhoMaximoBytes);
 }
-
-/// <summary>Uma condição sobre dado do candidato: o código do dado, o operador e o valor, como foram escritos; a leitura não confere nenhum dos três.</summary>
-public sealed record CondicaoSobreDadoNoDocumento(string? CodigoDoDado, string? Operador, JsonElement? Valor);

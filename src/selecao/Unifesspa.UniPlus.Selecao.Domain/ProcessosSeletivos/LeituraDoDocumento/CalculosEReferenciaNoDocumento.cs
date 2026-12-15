@@ -1,5 +1,7 @@
 namespace Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.LeituraDoDocumento;
 
+using Unifesspa.UniPlus.Regras.Entradas;
+
 /// <summary>
 /// O cálculo de um dado do candidato a partir de outros, como o documento o traz: o código do dado calculado e as regras na ordem do
 /// documento, que é a ordem de avaliação.

@@ -5,6 +5,7 @@ using System.Text.Json.Nodes;
 using AwesomeAssertions;
 
 using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
+using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
@@ -145,7 +146,7 @@ public sealed class CronogramaComRegraDeHomologacaoTests
         "RESULTADO_PRELIMINAR_HOMOLOGACAO",
         Alternativa(Condicao(2025, "MOTIVO_A", null), Condicao(2024, "MOTIVO_B", EnquadramentoDaModalidade("AMPLA"))));
 
-    private static FaseCronograma Fase(RegraDeHomologacaoDasInscricoes? regra) => FaseCronograma.Reidratar(Unifesspa.UniPlus.Selecao.Domain.ValueObjects.ChaveLocal.Criar("fase").Value!,
+    private static FaseCronograma Fase(RegraDeHomologacaoDasInscricoes? regra) => FaseCronograma.Reidratar(Unifesspa.UniPlus.Kernel.Domain.ValueObjects.ChaveLocal.Criar("fase").Value!,
         IdDaFase,
         OrigensDoTipoDeFaseDeTeste.Da(
             origemId: new Guid("4444dddd-0000-4000-8000-000000000001"), codigo: "HOMOLOGACAO_INSCRICOES", origemData: OrigemDataFase.NoEdital,

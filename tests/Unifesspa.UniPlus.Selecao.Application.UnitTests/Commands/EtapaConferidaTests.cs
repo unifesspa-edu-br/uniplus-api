@@ -4,6 +4,7 @@ using AwesomeAssertions;
 
 using Unifesspa.UniPlus.Configuracao.Contracts;
 using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
+using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Application.Commands.ProcessosSeletivos;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
@@ -15,7 +16,7 @@ public sealed class EtapaConferidaTests
 {
     private static readonly Guid TipoOrigemId = Guid.CreateVersion7();
 
-    private static EtapaProcesso EtapaExistente(bool exigeCorrecaoIndependente) => EtapaProcesso.Criar(Unifesspa.UniPlus.Selecao.Domain.ValueObjects.ChaveLocal.Criar("etapa").Value!,
+    private static EtapaProcesso EtapaExistente(bool exigeCorrecaoIndependente) => EtapaProcesso.Criar(Unifesspa.UniPlus.Kernel.Domain.ValueObjects.ChaveLocal.Criar("etapa").Value!,
         new IdentificacaoDaEtapa(
             Nome: "Prova", Carater: CaraterEtapa.Classificatoria,
             TipoEtapa: TipoEtapaSnapshot.Criar(TipoOrigemId, "PROVA", "Prova", true, true, false, exigeCorrecaoIndependente).Value!,

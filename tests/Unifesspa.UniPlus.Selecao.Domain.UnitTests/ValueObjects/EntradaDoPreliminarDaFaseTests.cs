@@ -3,6 +3,7 @@ namespace Unifesspa.UniPlus.Selecao.Domain.UnitTests.ValueObjects;
 using AwesomeAssertions;
 
 using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
+using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
 using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Regras.Services;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
@@ -186,7 +187,7 @@ public sealed class EntradaDoPreliminarDaFaseTests
         Func<DecisoesDeCronogramaDaFase, DecisoesDeCronogramaDaFase>? decisoes = null,
         Func<PublicacoesDaFase, PublicacoesDaFase>? publicacoes = null,
         IReadOnlyList<BancaRequerida>? bancas = null) =>
-        FaseCronograma.Criar(Unifesspa.UniPlus.Selecao.Domain.ValueObjects.ChaveLocal.Criar("fase").Value!,
+        FaseCronograma.Criar(Unifesspa.UniPlus.Kernel.Domain.ValueObjects.ChaveLocal.Criar("fase").Value!,
             Alterar(origem, OrigensDoTipoDeFaseDeTeste.Da(OrigemDaFase, "PROVA", OrigemDataFase.NoEdital, false, false, false, false)),
             Alterar(decisoes, new DecisoesDeCronogramaDaFase(1, Inicio, Inicio.AddDays(5), UnidadesDeTeste.Ceps)),
             Alterar(publicacoes, new PublicacoesDaFase([ProdutoDaFase.Criar(Materia, PapelDaPublicacaoPrevista.Preliminar)], null)),

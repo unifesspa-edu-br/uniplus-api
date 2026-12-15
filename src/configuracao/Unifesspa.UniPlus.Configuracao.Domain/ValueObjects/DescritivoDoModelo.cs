@@ -28,8 +28,8 @@ public sealed record DescritivoDoModelo(string? Nome, string? Descricao, string?
     [
         .. NoDescritivo(
         [
-            .. TextoGravavel.Recusar("nome", Nome),
-            .. TextoGravavel.Recusar("descricao", Descricao),
+            .. TextoGravavel.Recusar("nome", Nome, ModeloFormularioErrorCodes.TextoNaoGravavel),
+            .. TextoGravavel.Recusar("descricao", Descricao, ModeloFormularioErrorCodes.TextoNaoGravavel),
             .. ValidarNome(),
             .. ValidarDescricao(),
             .. ValidarTipoProcesso(),

@@ -4,6 +4,9 @@ using System.Text.Json;
 
 using AwesomeAssertions;
 
+using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
+using Unifesspa.UniPlus.Regras.Conferencia;
+using Unifesspa.UniPlus.Regras.Entradas;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Bancas;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.LeituraDoDocumento;
@@ -46,7 +49,7 @@ public sealed class ValoresDasCondicoesDosItensTests
     public void ValorEscalarValido_EhLido(string operador, string valor, string? texto, long? inteiro, bool? booleano)
     {
         IdentificacaoECronogramaLidos lidos = Ler(operador, valor, "item");
-        CondicaoDoItemDaBanca condicao = lidos.Cronograma.ConferenciasDasBancas.Da(ChaveLocal.Criar("banca_0").Value).Itens.Single().Condicoes.Single();
+        ComparacaoDoItemDeConferencia condicao = lidos.Cronograma.ConferenciasDasBancas.Da(ChaveLocal.Criar("banca_0").Value).Itens.Single().Condicoes.Single();
         condicao.ValorTexto.Should().Be(texto);
         condicao.ValorInteiro.Should().Be(inteiro);
         condicao.ValorBooleano.Should().Be(booleano);

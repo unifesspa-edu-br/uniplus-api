@@ -2,6 +2,7 @@ namespace Unifesspa.UniPlus.Selecao.Domain.UnitTests.Entities;
 
 using AwesomeAssertions;
 
+using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
@@ -43,14 +44,14 @@ public sealed class EtapaProcessoRecusasTests
 
     private static ItemDeAvaliacaoDeclarado Item(string rotulo, decimal pontuacao) => new(null, rotulo, pontuacao);
 
-    private static Result<EtapaProcesso> Criar(EntradaDaEtapa e) => EtapaProcesso.Criar(Unifesspa.UniPlus.Selecao.Domain.ValueObjects.ChaveLocal.Criar("etapa").Value!,
+    private static Result<EtapaProcesso> Criar(EntradaDaEtapa e) => EtapaProcesso.Criar(Unifesspa.UniPlus.Kernel.Domain.ValueObjects.ChaveLocal.Criar("etapa").Value!,
         new IdentificacaoDaEtapa(Nome: e.Nome, Carater: e.Carater, TipoEtapa: Tipo(e.DoEnem), Ordem: e.Ordem, FaseCodigo: null),
         new DeclaracaoDaAvaliacaoDaEtapa(Peso: e.Peso, NotaMinima: e.NotaMinima, NotaMaxima: e.NotaMaxima, PassoDoLancamento: e.Passo, FormaDeAvaliacao: e.Forma, RegraConsolidacao: e.Regra, EscalaDeAtendimento: e.Escala),
         e.Itens);
 
     private static Result Atualizar(EntradaDaEtapa e)
     {
-        EtapaProcesso existente = EtapaProcesso.Criar(Unifesspa.UniPlus.Selecao.Domain.ValueObjects.ChaveLocal.Criar("etapa").Value!,
+        EtapaProcesso existente = EtapaProcesso.Criar(Unifesspa.UniPlus.Kernel.Domain.ValueObjects.ChaveLocal.Criar("etapa").Value!,
             new IdentificacaoDaEtapa(Nome: "Etapa existente", Carater: CaraterEtapa.Classificatoria, TipoEtapa: Tipo(), Ordem: 1, FaseCodigo: null),
             new DeclaracaoDaAvaliacaoDaEtapa(Peso: 1m, NotaMinima: null, NotaMaxima: null, PassoDoLancamento: null, FormaDeAvaliacao: null, RegraConsolidacao: null, EscalaDeAtendimento: null)).Value!;
         return existente.AtualizarDados(

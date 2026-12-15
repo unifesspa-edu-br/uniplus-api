@@ -1,5 +1,7 @@
 namespace Unifesspa.UniPlus.Selecao.Application.UnitTests.TestSupport;
 
+using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
+
 using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Regras.Leituras;
 using Unifesspa.UniPlus.Selecao.Application.DTOs;

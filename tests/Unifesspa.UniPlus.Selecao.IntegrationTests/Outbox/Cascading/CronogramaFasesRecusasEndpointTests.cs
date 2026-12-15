@@ -12,6 +12,7 @@ using Domain.ValueObjects;
 using Microsoft.Extensions.DependencyInjection;
 
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
+using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Application.DTOs;
 using Unifesspa.UniPlus.Testes.Compartilhado;
 
@@ -211,7 +212,7 @@ public sealed class CronogramaFasesRecusasEndpointTests
     }
 
     // Não coleta inscrição nem isenção e não publica ato: sem resultado definitivo, a data final é o que fecha a fase.
-    private static FaseCronograma FaseDeDataNaExecucaoSoComFim() => FaseCronograma.Criar(Unifesspa.UniPlus.Selecao.Domain.ValueObjects.ChaveLocal.Criar("fase").Value!,
+    private static FaseCronograma FaseDeDataNaExecucaoSoComFim() => FaseCronograma.Criar(Unifesspa.UniPlus.Kernel.Domain.ValueObjects.ChaveLocal.Criar("fase").Value!,
         OrigensDoTipoDeFaseDeTeste.Da(
             Guid.CreateVersion7(), CodigoFaseDeDataNaExecucao, OrigemDataFase.NaExecucao, agrupaEtapas: false, permitePedidoDeReenvio: false,
             coletaInscricao: false, coletaSolicitacaoIsencao: false),

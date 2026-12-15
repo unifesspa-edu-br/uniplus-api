@@ -6,6 +6,7 @@ using AwesomeAssertions;
 
 using Unifesspa.UniPlus.Application.Abstractions.Respostas;
 using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
+using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
 using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Regras.Leituras;
 using Unifesspa.UniPlus.Regras.ValueObjects;
@@ -62,7 +63,7 @@ public sealed class ProjecaoDaFaseDoCronogramaTests
     private static FaseCronograma FaseCompleta(
         bool agrupaEtapas = true, bool permitePedidoDeReenvio = false, bool coletaInscricao = true, bool coletaIsencao = false,
         RegraDeHomologacaoDasInscricoes? regraDeHomologacao = null, bool noMesmoMomentoDaAnterior = false) =>
-        FaseCronograma.Reidratar(Unifesspa.UniPlus.Selecao.Domain.ValueObjects.ChaveLocal.Criar("fase").Value!,
+        FaseCronograma.Reidratar(Unifesspa.UniPlus.Kernel.Domain.ValueObjects.ChaveLocal.Criar("fase").Value!,
             FaseId,
             Origem(agrupaEtapas, permitePedidoDeReenvio, coletaInscricao, coletaIsencao),
             Cronograma(new UnidadeResponsavelSnapshot(UnidadeId, "CEPS", "CEPS", "Centro de Processos Seletivos"), noMesmoMomentoDaAnterior),
@@ -74,7 +75,7 @@ public sealed class ProjecaoDaFaseDoCronogramaTests
             [Banca()]);
 
     private static FaseCronograma FaseSemUnidadeNemPublicacoes() =>
-        FaseCronograma.Reidratar(Unifesspa.UniPlus.Selecao.Domain.ValueObjects.ChaveLocal.Criar("fase").Value!,
+        FaseCronograma.Reidratar(Unifesspa.UniPlus.Kernel.Domain.ValueObjects.ChaveLocal.Criar("fase").Value!,
             FaseId,
             Origem(agrupaEtapas: false, permitePedidoDeReenvio: false, coletaInscricao: false, coletaIsencao: false),
             Cronograma(unidade: null),

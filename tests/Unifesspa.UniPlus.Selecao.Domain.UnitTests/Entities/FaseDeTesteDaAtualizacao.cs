@@ -1,7 +1,7 @@
 namespace Unifesspa.UniPlus.Selecao.Domain.UnitTests.Entities;
 
 using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
-
+using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Regras.Formularios;
@@ -31,7 +31,7 @@ internal static class FaseDeTesteDaAtualizacao
         public UnidadeResponsavelSnapshot? Unidade { get; init; } = UnidadesDeTeste.Ceps;
     }
 
-    internal static Result<FaseCronograma> Criar(DadosDaFase dados) => FaseCronograma.Criar(Unifesspa.UniPlus.Selecao.Domain.ValueObjects.ChaveLocal.Criar("fase").Value!,
+    internal static Result<FaseCronograma> Criar(DadosDaFase dados) => FaseCronograma.Criar(Unifesspa.UniPlus.Kernel.Domain.ValueObjects.ChaveLocal.Criar("fase").Value!,
         OrigensDoTipoDeFaseDeTeste.Da(Guid.CreateVersion7(), dados.Codigo, dados.OrigemData, agrupaEtapas: false, permitePedidoDeReenvio: false, dados.ColetaInscricao, dados.ColetaSolicitacaoIsencao),
         new DecisoesDeCronogramaDaFase(dados.Ordem, dados.Inicio, dados.Fim, dados.Unidade),
         new PublicacoesDaFase(dados.Produtos, dados.RegraRecurso),
@@ -39,7 +39,7 @@ internal static class FaseDeTesteDaAtualizacao
 
     internal static FaseCronograma Fase(DadosDaFase dados) => Criar(dados).Value!;
 
-    internal static FaseCronograma Reidratar(Guid id, DadosDaFase dados) => FaseCronograma.Reidratar(Unifesspa.UniPlus.Selecao.Domain.ValueObjects.ChaveLocal.Criar("fase").Value!,
+    internal static FaseCronograma Reidratar(Guid id, DadosDaFase dados) => FaseCronograma.Reidratar(Unifesspa.UniPlus.Kernel.Domain.ValueObjects.ChaveLocal.Criar("fase").Value!,
         id,
         OrigensDoTipoDeFaseDeTeste.Da(Guid.CreateVersion7(), dados.Codigo, dados.OrigemData, agrupaEtapas: false, permitePedidoDeReenvio: false, dados.ColetaInscricao, dados.ColetaSolicitacaoIsencao),
         new DecisoesDeCronogramaDaFase(dados.Ordem, dados.Inicio, dados.Fim, dados.Unidade),

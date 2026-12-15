@@ -2,6 +2,7 @@ namespace Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.Etapas;
 
 using AwesomeAssertions;
 
+using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
@@ -29,7 +30,7 @@ public sealed class CaraterAdmitidoPeloTipoNaDeclaracaoDaEtapaTests
     {
         ModeloDeEtapa modelo = ClassificatoriaEmTipoQueNaoPontua();
 
-        Result<EtapaProcesso> criada = EtapaProcesso.Criar(Unifesspa.UniPlus.Selecao.Domain.ValueObjects.ChaveLocal.Criar("etapa").Value!, modelo.Identificacao(), modelo.Avaliacao());
+        Result<EtapaProcesso> criada = EtapaProcesso.Criar(Unifesspa.UniPlus.Kernel.Domain.ValueObjects.ChaveLocal.Criar("etapa").Value!, modelo.Identificacao(), modelo.Avaliacao());
 
         criada.IsFailure.Should().BeTrue();
         Recusas(criada.Errors).Should().Equal(("carater", CaraterNaoAdmitido));
@@ -52,7 +53,7 @@ public sealed class CaraterAdmitidoPeloTipoNaDeclaracaoDaEtapaTests
     {
         ModeloDeEtapa modelo = new ModeloDeEtapa("Prova").SemNota() with { TipoAdmiteEliminacao = false };
 
-        Result<EtapaProcesso> criada = EtapaProcesso.Criar(Unifesspa.UniPlus.Selecao.Domain.ValueObjects.ChaveLocal.Criar("etapa").Value!, modelo.Identificacao(), modelo.Avaliacao());
+        Result<EtapaProcesso> criada = EtapaProcesso.Criar(Unifesspa.UniPlus.Kernel.Domain.ValueObjects.ChaveLocal.Criar("etapa").Value!, modelo.Identificacao(), modelo.Avaliacao());
 
         Recusas(criada.Errors).Should().Equal(("carater", CaraterNaoAdmitido));
     }

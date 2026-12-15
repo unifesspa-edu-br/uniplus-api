@@ -2,6 +2,7 @@ namespace Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.FasesEEt
 
 using AwesomeAssertions;
 
+using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Cronograma;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Etapas;
@@ -26,7 +27,7 @@ public sealed class AdocaoDoDocumentoLidoTests
     {
         ModeloDeFase invertida = new ModeloDeFase("INSCRICAO", 1).Janela(9, 1);
 
-        FaseCronograma.Criar(Unifesspa.UniPlus.Selecao.Domain.ValueObjects.ChaveLocal.Criar("fase").Value!, invertida.Origem(), invertida.Decisoes(), invertida.Publicacoes(), invertida.Bancas).IsFailure.Should().BeTrue();
+        FaseCronograma.Criar(Unifesspa.UniPlus.Kernel.Domain.ValueObjects.ChaveLocal.Criar("fase").Value!, invertida.Origem(), invertida.Decisoes(), invertida.Publicacoes(), invertida.Bancas).IsFailure.Should().BeTrue();
         FaseCronograma adotada = invertida.Adotada();
 
         adotada.Declaracao().Recusas.Select(static recusa => recusa.Error.Code).Should().Contain("FaseCronograma.JanelaInvertida");
@@ -58,7 +59,7 @@ public sealed class AdocaoDoDocumentoLidoTests
     {
         ModeloDeEtapa semNome = new(string.Empty);
 
-        EtapaProcesso.Criar(Unifesspa.UniPlus.Selecao.Domain.ValueObjects.ChaveLocal.Criar("etapa").Value!, semNome.Identificacao(), semNome.Avaliacao(), semNome.Itens).IsFailure.Should().BeTrue();
+        EtapaProcesso.Criar(Unifesspa.UniPlus.Kernel.Domain.ValueObjects.ChaveLocal.Criar("etapa").Value!, semNome.Identificacao(), semNome.Avaliacao(), semNome.Itens).IsFailure.Should().BeTrue();
         EtapaProcesso adotada = semNome.Adotada();
 
         adotada.Declaracao().Recusas.Select(static recusa => recusa.Error.Code).Should().Contain("EtapaProcesso.NomeObrigatorio");

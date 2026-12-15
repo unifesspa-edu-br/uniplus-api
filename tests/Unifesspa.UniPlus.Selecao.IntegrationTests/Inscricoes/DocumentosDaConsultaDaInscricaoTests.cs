@@ -8,6 +8,7 @@ using NSubstitute;
 
 using Unifesspa.UniPlus.Application.Abstractions.Authentication;
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
+using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Regras.Formularios;
@@ -133,7 +134,7 @@ public sealed class DocumentosDaConsultaDaInscricaoTests
 
     private static DocumentoExigido Exigencia(Guid fase, string tipo, (string Dado, JsonElement Valor)[] gatilho) =>
         DocumentoExigido.Criar(
-            Unifesspa.UniPlus.Selecao.Domain.ValueObjects.ChaveLocal.Criar("exigencia_" + tipo.ToLowerInvariant()).Value!,
+            Unifesspa.UniPlus.Kernel.Domain.ValueObjects.ChaveLocal.Criar("exigencia_" + tipo.ToLowerInvariant()).Value!,
             new DocumentoExigidoDeclarado(new CopiaDoTipoDeDocumento(Guid.CreateVersion7(), tipo, $"Documento {tipo}", "PESSOAL", ProtecaoDoDocumentoDeTeste.Pessoal),
                 new MomentoDaExigencia(fase, null, FormulariosDoProcessoDeTeste.Codigo(FormulariosDoProcessoDeTeste.Inscricao)),
                 new AplicabilidadeDaExigencia(gatilho.Length == 0 ? Aplicabilidade.Geral : Aplicabilidade.Condicional, [.. gatilho.Select(static g => CondicaoGatilho.Criar(0, g.Dado, Operador.Igual, g.Valor).Value!)]),

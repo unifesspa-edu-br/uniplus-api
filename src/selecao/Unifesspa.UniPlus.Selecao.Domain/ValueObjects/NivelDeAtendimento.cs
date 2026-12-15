@@ -1,5 +1,7 @@
 namespace Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
+using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
+
 /// <summary>
 /// Um nível da escala de atendimento da etapa: o rótulo que a banca escolhe e a fração da
 /// pontuação do item que esse nível vale (por exemplo, "Atendeu parcialmente" vale 0,5).

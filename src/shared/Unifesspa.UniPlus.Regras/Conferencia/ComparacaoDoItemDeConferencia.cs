@@ -1,4 +1,4 @@
-namespace Unifesspa.UniPlus.Selecao.Domain.Entities;
+namespace Unifesspa.UniPlus.Regras.Conferencia;
 
 using System.Text.Json;
 
@@ -7,7 +7,7 @@ using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Regras.ValueObjects;
 
 /// <summary>Uma comparação de uma alternativa declarada para o item.</summary>
-public sealed class CondicaoDoItemDaBanca
+public sealed class ComparacaoDoItemDeConferencia
 {
     private readonly List<ValorDaCondicaoDoItem> _valores = [];
 
@@ -21,14 +21,14 @@ public sealed class CondicaoDoItemDaBanca
     public bool? ValorBooleano { get; private set; }
     public IReadOnlyCollection<ValorDaCondicaoDoItem> Valores => _valores.AsReadOnly();
 
-    private CondicaoDoItemDaBanca() { }
+    private ComparacaoDoItemDeConferencia() { }
 
-    internal static CondicaoDoItemDaBanca Criar(int alternativa, int posicao, CondicaoDnf condicao)
+    internal static ComparacaoDoItemDeConferencia Criar(int alternativa, int posicao, CondicaoDnf condicao)
     {
         ArgumentOutOfRangeException.ThrowIfLessThan(alternativa, 1);
         ArgumentOutOfRangeException.ThrowIfLessThan(posicao, 1);
         ArgumentNullException.ThrowIfNull(condicao);
-        CondicaoDoItemDaBanca linha = new() { Id = Guid.CreateVersion7(), Alternativa = alternativa, Posicao = posicao };
+        ComparacaoDoItemDeConferencia linha = new() { Id = Guid.CreateVersion7(), Alternativa = alternativa, Posicao = posicao };
         linha.Atribuir(condicao);
         return linha;
     }
@@ -50,7 +50,7 @@ public sealed class CondicaoDoItemDaBanca
         }
     }
 
-    internal void Assumir(CondicaoDoItemDaBanca declarada)
+    internal void Assumir(ComparacaoDoItemDeConferencia declarada)
     {
         CodigoDoDado = declarada.CodigoDoDado;
         Operador = declarada.Operador;
@@ -70,7 +70,7 @@ public sealed class CondicaoDoItemDaBanca
         return existente;
     }
 
-    internal CondicaoDnf ParaCondicaoDnf()
+    public CondicaoDnf ParaCondicaoDnf()
     {
         object valor = Operador is Operador.AlgumDe or Operador.NenhumDe
             ? _valores.OrderBy(static item => item.Posicao).Select(static item => item.Texto).ToArray()
@@ -80,11 +80,4 @@ public sealed class CondicaoDoItemDaBanca
         return resultado.IsSuccess ? resultado.Value! : throw new InvalidOperationException(resultado.Error!.Message);
     }
 
-    internal static PredicadoDnf Reconstruir(IEnumerable<CondicaoDoItemDaBanca> condicoes)
-    {
-        (int Alternativa, CondicaoDnf Condicao)[] linhas = condicoes.OrderBy(static c => c.Alternativa).ThenBy(static c => c.Posicao)
-            .Select(static c => (c.Alternativa, c.ParaCondicaoDnf())).ToArray();
-        Result<PredicadoDnf> resultado = PredicadoDnf.CriarDeCondicoesAgrupadas(linhas);
-        return resultado.IsSuccess ? resultado.Value! : throw new InvalidOperationException(resultado.Error!.Message);
-    }
 }

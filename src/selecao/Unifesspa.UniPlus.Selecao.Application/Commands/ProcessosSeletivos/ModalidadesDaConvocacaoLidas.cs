@@ -10,6 +10,7 @@ using Domain.ValueObjects;
 using Kernel.Results;
 
 using Unifesspa.UniPlus.Configuracao.Contracts;
+using Unifesspa.UniPlus.Regras.Entradas;
 
 /// <summary>
 /// As modalidades da convocação que as bancas de uma gravação declaram, lidas do cadastro vivo numa só consulta e copiadas por

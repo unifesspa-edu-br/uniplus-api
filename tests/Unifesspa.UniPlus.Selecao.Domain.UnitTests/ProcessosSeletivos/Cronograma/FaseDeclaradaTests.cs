@@ -2,6 +2,7 @@ namespace Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.Cronogra
 
 using AwesomeAssertions;
 
+using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
@@ -101,7 +102,7 @@ public sealed class FaseDeclaradaTests
     {
         ModeloDeFase modelo = new ModeloDeFase("INSCRICAO", 1).Janela(5, 1);
 
-        Result<FaseCronograma> criada = FaseCronograma.Criar(Unifesspa.UniPlus.Selecao.Domain.ValueObjects.ChaveLocal.Criar("fase").Value!, modelo.Origem(), modelo.Decisoes(), modelo.Publicacoes(), modelo.Bancas);
+        Result<FaseCronograma> criada = FaseCronograma.Criar(Unifesspa.UniPlus.Kernel.Domain.ValueObjects.ChaveLocal.Criar("fase").Value!, modelo.Origem(), modelo.Decisoes(), modelo.Publicacoes(), modelo.Bancas);
 
         criada.IsFailure.Should().BeTrue();
         criada.Errors.Select(static e => (e.Field, e.Error.Code)).Should().Equal(Recusas(modelo.Declarar()));

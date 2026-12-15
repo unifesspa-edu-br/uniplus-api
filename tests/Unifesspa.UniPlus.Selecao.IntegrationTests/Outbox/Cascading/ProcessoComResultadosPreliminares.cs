@@ -10,6 +10,7 @@ using Microsoft.Extensions.DependencyInjection;
 
 using Unifesspa.UniPlus.ArquivosEnviados;
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
+using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Services;
@@ -116,7 +117,7 @@ internal sealed class ProcessoComResultadosPreliminares
     private static EtapaProcesso EtapaDeClassificacao()
     {
         EtapaProcesso etapa = EtapaProcesso.Criar(
-            Unifesspa.UniPlus.Selecao.Domain.ValueObjects.ChaveLocal.Criar(ChaveDaEtapa).Value!,
+            Unifesspa.UniPlus.Kernel.Domain.ValueObjects.ChaveLocal.Criar(ChaveDaEtapa).Value!,
             new IdentificacaoDaEtapa(NomeDaEtapa, CaraterEtapa.Classificatoria, TipoDaEtapaDeTeste(), Ordem: 2, CodigoDaFase),
             new DeclaracaoDaAvaliacaoDaEtapa(
                 Peso: 1m, NotaMinima: null, NotaMaxima: 10m, PassoDoLancamento: null,

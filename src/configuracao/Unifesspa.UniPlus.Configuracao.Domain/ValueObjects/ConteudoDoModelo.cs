@@ -1,5 +1,7 @@
 namespace Unifesspa.UniPlus.Configuracao.Domain.ValueObjects;
 
+using Unifesspa.UniPlus.Configuracao.Domain.Errors;
+
 using Unifesspa.UniPlus.Configuracao.Domain.Services;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Regras.Entradas;
@@ -113,7 +115,7 @@ public sealed record ConteudoDoModelo(
     /// jsonb, e o Postgres o recusaria só na gravação.
     /// </summary>
     public IEnumerable<FieldError> TextosNaoGravaveis() =>
-        TextosDoConteudo().SelectMany(static t => TextoGravavel.Recusar(t.Campo, t.Texto)).DistinctBy(static e => e.Field);
+        TextosDoConteudo().SelectMany(static t => TextoGravavel.Recusar(t.Campo, t.Texto, ModeloFormularioErrorCodes.TextoNaoGravavel)).DistinctBy(static e => e.Field);
 
     private static ItemDoModelo ComRestricoesEmOrdem(ItemDoModelo campo) =>
         campo with { Regras = campo.Regras.ComRestricoesNaOrdemDoTipo() };

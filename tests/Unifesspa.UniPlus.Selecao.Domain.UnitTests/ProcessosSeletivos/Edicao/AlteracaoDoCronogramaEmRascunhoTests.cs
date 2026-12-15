@@ -2,6 +2,7 @@ namespace Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.Edicao;
 
 using AwesomeAssertions;
 
+using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
@@ -40,7 +41,7 @@ public sealed class AlteracaoDoCronogramaEmRascunhoTests
     }
 
     private static FaseCronograma Fase(int ordem, string codigo) =>
-        FaseCronograma.Criar(Unifesspa.UniPlus.Selecao.Domain.ValueObjects.ChaveLocal.Criar("fase").Value!,
+        FaseCronograma.Criar(Unifesspa.UniPlus.Kernel.Domain.ValueObjects.ChaveLocal.Criar("fase").Value!,
             OrigensDoTipoDeFaseDeTeste.Da(
                 Guid.CreateVersion7(), codigo, OrigemDataFase.NoEdital, agrupaEtapas: false,
                 permitePedidoDeReenvio: false, coletaInscricao: false, coletaSolicitacaoIsencao: false),
@@ -50,7 +51,7 @@ public sealed class AlteracaoDoCronogramaEmRascunhoTests
             new PublicacoesDaFase([], RegraRecurso: null), []).Value!;
 
     private static FaseCronograma ComUnidade(FaseCronograma atual, UnidadeResponsavelSnapshot unidade) =>
-        FaseCronograma.Criar(Unifesspa.UniPlus.Selecao.Domain.ValueObjects.ChaveLocal.Criar("fase").Value!,
+        FaseCronograma.Criar(Unifesspa.UniPlus.Kernel.Domain.ValueObjects.ChaveLocal.Criar("fase").Value!,
             OrigensDoTipoDeFaseDeTeste.Da(
                 atual.TipoFaseOrigemId, atual.Codigo, atual.OrigemData, atual.AgrupaEtapas,
                 atual.PermitePedidoDeReenvio, atual.ColetaInscricao, atual.ColetaSolicitacaoIsencao),

@@ -4,6 +4,8 @@ using System.Text.Json;
 
 using AwesomeAssertions;
 
+using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
+using Unifesspa.UniPlus.Regras.Conferencia;
 using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Regras.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
@@ -57,7 +59,7 @@ public sealed class CondicoesDoItemDaBancaTests
         IdentidadeDaBanca banca = IdentidadeDaBanca.Criar(Guid.NewGuid(), Chave, LugarDaBanca.Fase);
         banca.ConciliarDeclaracao(new(Chave, null, [ItemCom(Operador.Igual, "\"um\"")]));
         ItemDeConferencia original = banca.ItensDeConferencia.Single();
-        CondicaoDoItemDaBanca condicao = original.Condicoes.Single();
+        ComparacaoDoItemDeConferencia condicao = original.Condicoes.Single();
         banca.ConciliarDeclaracao(new(Chave, null, [ItemCom(Operador.AlgumDe, "[\"dois\"]")]));
         banca.ItensDeConferencia.Single().Should().BeSameAs(original);
         original.Condicoes.Single().Should().BeSameAs(condicao);
@@ -74,9 +76,9 @@ public sealed class CondicoesDoItemDaBancaTests
         IdentidadeDaBanca banca = IdentidadeDaBanca.Criar(Guid.NewGuid(), Chave, LugarDaBanca.Fase);
         banca.ConciliarDeclaracao(new(Chave, null, [ItemComComparacoes("um", "dois", "tres")]));
         ItemDeConferencia item = banca.ItensDeConferencia.Single();
-        CondicaoDoItemDaBanca[] originais = [.. item.Condicoes.OrderBy(c => c.Posicao)];
+        ComparacaoDoItemDeConferencia[] originais = [.. item.Condicoes.OrderBy(c => c.Posicao)];
         banca.ConciliarDeclaracao(new(Chave, null, [ItemComComparacoes("tres", "um")]));
-        CondicaoDoItemDaBanca[] atuais = [.. item.Condicoes.OrderBy(c => c.Posicao)];
+        ComparacaoDoItemDeConferencia[] atuais = [.. item.Condicoes.OrderBy(c => c.Posicao)];
         atuais.Should().Equal(originais.Take(2));
         atuais.Select(c => c.ValorTexto).Should().Equal("tres", "um");
     }
@@ -86,7 +88,7 @@ public sealed class CondicoesDoItemDaBancaTests
     {
         IdentidadeDaBanca banca = IdentidadeDaBanca.Criar(Guid.NewGuid(), Chave, LugarDaBanca.Fase);
         banca.ConciliarDeclaracao(new(Chave, null, [ItemCom(Operador.AlgumDe, "[\"um\",\"dois\"]")]));
-        CondicaoDoItemDaBanca condicao = banca.ItensDeConferencia.Single().Condicoes.Single();
+        ComparacaoDoItemDeConferencia condicao = banca.ItensDeConferencia.Single().Condicoes.Single();
         ValorDaCondicaoDoItem primeiro = condicao.Valores.OrderBy(v => v.Posicao).First();
         banca.ConciliarDeclaracao(new(Chave, null, [ItemCom(Operador.NenhumDe, "[\"outro\"]")]));
         condicao.Valores.Should().ContainSingle().Which.Should().BeSameAs(primeiro);

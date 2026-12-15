@@ -1,5 +1,8 @@
 namespace Unifesspa.UniPlus.Selecao.Domain.Entities;
 
+using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
+using Unifesspa.UniPlus.Regras.Conferencia;
+
 using Unifesspa.UniPlus.Regras.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
@@ -9,16 +12,16 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 /// </summary>
 public sealed class ItemDeConferencia
 {
-    private readonly List<CondicaoDoItemDaBanca> _condicoes = [];
+    private readonly List<ComparacaoDoItemDeConferencia> _condicoes = [];
 
     public bool CondicoesDeclaradas { get; private set; }
 
-    public IReadOnlyCollection<CondicaoDoItemDaBanca> Condicoes => _condicoes.AsReadOnly();
+    public IReadOnlyCollection<ComparacaoDoItemDeConferencia> Condicoes => _condicoes.AsReadOnly();
 
-    public PredicadoDnf? Predicado => CondicoesDeclaradas ? CondicaoDoItemDaBanca.Reconstruir(_condicoes) : null;
+    public PredicadoDnf? Predicado => CondicoesDeclaradas ? CondicoesDoItemDeConferencia.Reconstruir(_condicoes) : null;
 
     /// <summary>O tamanho máximo do texto do item.</summary>
-    public const int TextoMaxLength = 500;
+    public const int TextoMaxLength = TextoDoItemDeConferencia.ComprimentoMaximo;
 
     public Guid Id { get; private init; }
 
@@ -35,7 +38,7 @@ public sealed class ItemDeConferencia
     {
         ArgumentException.ThrowIfNullOrEmpty(chave.Valor, nameof(chave));
         ArgumentException.ThrowIfNullOrWhiteSpace(texto);
-        if (texto.Length > TextoMaxLength)
+        if (!TextoDoItemDeConferencia.DentroDoLimite(texto))
         {
             throw new ArgumentOutOfRangeException(nameof(texto), texto.Length, "O texto do item de conferência excede o tamanho máximo.");
         }
@@ -43,7 +46,7 @@ public sealed class ItemDeConferencia
         ArgumentOutOfRangeException.ThrowIfLessThan(posicao, 1);
 
         ItemDeConferencia item = new() { Id = Guid.CreateVersion7(), Chave = chave, Texto = texto, Posicao = posicao, CondicoesDeclaradas = condicoes is not null };
-        if (condicoes is not null) item.AdicionarCondicoes(condicoes);
+        if (condicoes is not null) item._condicoes.AddRange(CondicoesDoItemDeConferencia.Criar(condicoes));
         return item;
     }
 
@@ -55,28 +58,6 @@ public sealed class ItemDeConferencia
         Texto = declarado.Texto;
         Posicao = declarado.Posicao;
         CondicoesDeclaradas = declarado.CondicoesDeclaradas;
-        List<CondicaoDoItemDaBanca> mantidas = [.. declarado.Condicoes.Select(Reaproveitar)];
-        _condicoes.Clear();
-        _condicoes.AddRange(mantidas);
-    }
-
-    private void AdicionarCondicoes(PredicadoDnf predicado)
-    {
-        for (int alternativa = 0; alternativa < predicado.Clausulas.Count; alternativa++)
-        {
-            IReadOnlyList<CondicaoDnf> comparacoes = predicado.Clausulas[alternativa].Condicoes;
-            for (int posicao = 0; posicao < comparacoes.Count; posicao++)
-            {
-                _condicoes.Add(CondicaoDoItemDaBanca.Criar(alternativa + 1, posicao + 1, comparacoes[posicao]));
-            }
-        }
-    }
-
-    private CondicaoDoItemDaBanca Reaproveitar(CondicaoDoItemDaBanca declarada)
-    {
-        CondicaoDoItemDaBanca? existente = _condicoes.Find(c => c.Alternativa == declarada.Alternativa && c.Posicao == declarada.Posicao);
-        if (existente is null) return declarada;
-        existente.Assumir(declarada);
-        return existente;
+        CondicoesDoItemDeConferencia.Assumir(_condicoes, declarado.Condicoes);
     }
 }

@@ -5,6 +5,7 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence.Protecao;
 using Unifesspa.UniPlus.Kernel.Domain.Enums;
+using Unifesspa.UniPlus.Regras.Conferencia;
 using Unifesspa.UniPlus.Regras.Formularios;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 
@@ -16,7 +17,7 @@ internal static class CondicoesDoItemNoModelo
         item.Navigation(i => i.Condicoes).HasField("_condicoes").UsePropertyAccessMode(PropertyAccessMode.Field);
     }
 
-    private static void ConfigurarCondicao(OwnedNavigationBuilder<ItemDeConferencia, CondicaoDoItemDaBanca> condicao)
+    private static void ConfigurarCondicao(OwnedNavigationBuilder<ItemDeConferencia, ComparacaoDoItemDeConferencia> condicao)
     {
         condicao.ClassificaPorPadrao(ClassificacaoDeProtecao.Interno);
         condicao.ToTable("condicoes_do_item_da_banca", tabela =>
@@ -34,7 +35,7 @@ internal static class CondicoesDoItemNoModelo
         condicao.Navigation(c => c.Valores).HasField("_valores").UsePropertyAccessMode(PropertyAccessMode.Field);
     }
 
-    private static void MapearColunas(OwnedNavigationBuilder<ItemDeConferencia, CondicaoDoItemDaBanca> condicao)
+    private static void MapearColunas(OwnedNavigationBuilder<ItemDeConferencia, ComparacaoDoItemDeConferencia> condicao)
     {
         condicao.Property(c => c.Id).ValueGeneratedNever().HasComment("Identificador da comparação.");
         condicao.Property(c => c.Alternativa).IsRequired().HasComment("Ordem da alternativa, começando em 1.");
@@ -46,7 +47,7 @@ internal static class CondicoesDoItemNoModelo
         condicao.Property(c => c.ValorBooleano).HasComment("Valor escalar booleano da comparação.");
     }
 
-    private static void ConfigurarValor(OwnedNavigationBuilder<CondicaoDoItemDaBanca, ValorDaCondicaoDoItem> valor)
+    private static void ConfigurarValor(OwnedNavigationBuilder<ComparacaoDoItemDeConferencia, ValorDaCondicaoDoItem> valor)
     {
         valor.ClassificaPorPadrao(ClassificacaoDeProtecao.Interno);
         valor.ToTable("valores_da_condicao_do_item", tabela =>
