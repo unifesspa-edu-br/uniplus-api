@@ -1,15 +1,15 @@
 namespace Unifesspa.UniPlus.Selecao.Application.Services.DocumentoDaConfiguracao;
 
+using System.Text.Json;
 using System.Text.Json.Nodes;
 
 using Kernel.Results;
 
+using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
+
 /// <summary>
-/// Leva o documento enviado à forma que o esquema avalia, guiada pelo próprio esquema (nenhum campo ou parte é citado aqui):
-/// retira todo campo marcado como só de leitura, porque o sistema o define e a importação o ignora, e aponta as chaves que
-/// se repetem. A chave é de quem cria a parte: a que falta não é atribuída, e o esquema a recusa. Não toca no que o esquema
-/// não conhece nem no que está presente, ainda que vazio (<c>""</c>, <c>[]</c>, <c>null</c>): a avaliação recusa o que
-/// estiver errado. Altera o documento recebido.
+/// Normaliza o documento conforme o esquema: na importação, retira campos só de leitura e confere chaves;
+/// na comparação, retira propriedades vazias e uniformiza instantes. Altera o documento recebido.
 /// </summary>
 public sealed class NormalizacaoDoDocumento(FormaDoNo forma)
 {
@@ -21,5 +21,31 @@ public sealed class NormalizacaoDoDocumento(FormaDoNo forma)
 
         // O percurso refeito já não passa pelo que foi retirado, e é por ele que as chaves se conferem.
         return ConferenciaDasChaves.Repetidas(NosDeclaradosNoEsquema.Listar(documento, forma));
+    }
+    public void ParaComparar(JsonObject documento)
+    {
+        ArgumentNullException.ThrowIfNull(documento);
+        IReadOnlyList<NoDoDocumento> nos = NosDeclaradosNoEsquema.Listar(documento, forma);
+        RetiradaDosVazios.Retirar(nos);
+        IEnumerable<(JsonNode Valor, DateTimeOffset Instante)> instantes = nos
+            .Where(static no => no.Forma.Instante && no.Valor is JsonValue)
+            .Select(static no => (no.Valor, Instante: LerInstante((JsonValue)no.Valor)))
+            .Where(static par => par.Instante is not null)
+            .Select(static par => (par.Valor, par.Instante!.Value));
+        foreach ((JsonNode valor, DateTimeOffset instante) in instantes.ToList())
+        {
+            valor.ReplaceWith(JsonValue.Create(HashCanonicalComputer.SerializeInstantCanonical(instante)));
+        }
+    }
+
+    private static DateTimeOffset? LerInstante(JsonValue valor) =>
+        valor.TryGetValue(out string? texto) && TentarLerInstante(texto, out DateTimeOffset instante) ? instante : null;
+
+    private static bool TentarLerInstante(string? texto, out DateTimeOffset instante)
+    {
+        instante = default;
+        return texto is not null && texto.Contains('T', StringComparison.Ordinal)
+            && (texto.EndsWith('Z') || (texto.Length >= 6 && texto[^6] is '+' or '-'))
+            && JsonSerializer.SerializeToElement(texto).TryGetDateTimeOffset(out instante);
     }
 }

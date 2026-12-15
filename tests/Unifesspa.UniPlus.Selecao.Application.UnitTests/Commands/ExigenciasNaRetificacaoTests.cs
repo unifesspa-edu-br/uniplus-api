@@ -75,13 +75,14 @@ public sealed class ExigenciasNaRetificacaoTests
     }
 
     [Fact]
-    public async Task Retificar_RetirarBlocoDeDocumentos_RecusaNoBloco()
+    public async Task Retificar_RetirarBlocoDeDocumentos_ValeComoListasVazias()
     {
         CenarioDasExigenciasNaRetificacao cenario = CenarioDasExigenciasNaRetificacao.Criar();
         JsonObject enviado = Copia(cenario);
         enviado.Remove("documentosExigidos");
         Result resultado = await cenario.RetificarAsync(enviado);
-        resultado.Errors.Should().Contain(e => e.Field == "/documentosExigidos" && e.Error.Code == RetificacaoErrorCodes.AlteracaoAindaNaoAceita);
+        resultado.IsSuccess.Should().BeTrue(Erros(resultado));
+        cenario.Processo.DocumentosExigidos.Should().BeEmpty();
     }
 
     [Fact]
