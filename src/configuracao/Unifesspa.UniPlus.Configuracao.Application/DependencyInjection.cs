@@ -3,7 +3,9 @@ namespace Unifesspa.UniPlus.Configuracao.Application;
 using FluentValidation;
 
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 
+using Unifesspa.UniPlus.Application.Abstractions.Email;
 using Unifesspa.UniPlus.Configuracao.Application.Commands.DadosCandidato;
 using Unifesspa.UniPlus.Configuracao.Application.Commands.OfertasCurso;
 using Unifesspa.UniPlus.Configuracao.Application.Commands.ProtecaoDoCatalogo;
@@ -23,6 +25,7 @@ public static class ConfiguracaoApplicationServiceRegistration
         ArgumentNullException.ThrowIfNull(services);
 
         services.AddValidatorsFromAssembly(typeof(ConfiguracaoApplicationServiceRegistration).Assembly);
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<IFinalidadesDeEmailDoModulo, FinalidadesDeEmailDaConfiguracao>());
 
         return services
             .AddServicosDeEscrita()

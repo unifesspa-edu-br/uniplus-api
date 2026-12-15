@@ -50,7 +50,7 @@ public sealed class AtrasoAteOAceiteTests : IDisposable
             .Returns(_ => Avancar(TimeSpan.FromSeconds(8), string.Empty));
 
         EnviarEmail mensagem = NovaMensagem();
-        await Entrega(cliente, mensagem).Handle(new EntregarEmail(mensagem.MensagemId, mensagem.Finalidade), new Envelope { SentAt = Publicacao }, CancellationToken.None);
+        await Entrega(cliente, mensagem).Handle(new EntregarEmail(mensagem.MensagemId, mensagem.Finalidade), new Envelope { SentAt = Publicacao }, FinalidadesDeEmailDeTeste.Catalogo, CancellationToken.None);
 
         _coletor.Registradas("uniplus.email.atraso").Should().ContainSingle().Which.Valor.Should().Be(2);
     }

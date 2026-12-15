@@ -28,7 +28,7 @@ public sealed class EntregaDoPedidoProtegidoTests : IDisposable
     [Fact]
     public async Task Handle_ReferenciaEFinalidadeInvalidas_AcumulaRecusasAntesDaLeitura()
     {
-        Func<Task> acao = () => Entrega().Handle(new EntregarEmail(Guid.Empty, "desconhecida"), new Envelope(), default);
+        Func<Task> acao = () => Entrega().Handle(new EntregarEmail(Guid.Empty, "desconhecida"), new Envelope(), FinalidadesDeEmailDeTeste.Catalogo, default);
         string erro = (await acao.Should().ThrowAsync<EnvioDeEmailRecusadoException>()).Which.Message;
         erro.Should().Be("Referência vazia. Finalidade desconhecida.");
         await _repositorio.DidNotReceiveWithAnyArgs().LerMetadadosAsync(default, default);
@@ -40,7 +40,7 @@ public sealed class EntregaDoPedidoProtegidoTests : IDisposable
     public async Task Handle_PedidoConcluido_NaoLeConteudoNemEnvia(SituacaoDoPedidoDeEmail situacao)
     {
         Metadados(situacao);
-        await Entrega().Handle(Mensagem, new Envelope(), default);
+        await Entrega().Handle(Mensagem, new Envelope(), FinalidadesDeEmailDeTeste.Catalogo, default);
         await _repositorio.DidNotReceiveWithAnyArgs().LerConteudoAsync(default, default!, default, default);
         await _transporte.DidNotReceiveWithAnyArgs().EnviarAsync(default!, default!, default!, default);
     }
@@ -50,7 +50,7 @@ public sealed class EntregaDoPedidoProtegidoTests : IDisposable
     {
         Metadados();
         _repositorio.ReservarAsync(_email.MensagemId, _email.Finalidade, Arg.Any<TimeSpan>(), default).Returns((int?)null);
-        await Entrega().Handle(Mensagem, new Envelope(), default);
+        await Entrega().Handle(Mensagem, new Envelope(), FinalidadesDeEmailDeTeste.Catalogo, default);
         await _repositorio.DidNotReceiveWithAnyArgs().LerConteudoAsync(default, default!, default, default);
     }
 
@@ -59,7 +59,7 @@ public sealed class EntregaDoPedidoProtegidoTests : IDisposable
     {
         _repositorio.LerMetadadosAsync(_email.MensagemId, default).Returns(new MetadadosDoPedidoDeEmail(
             SituacaoDoPedidoDeEmail.Pendente, _email.Finalidade, 1, DateTimeOffset.UtcNow.AddMinutes(-1), DateTimeOffset.UtcNow));
-        await Entrega().Handle(Mensagem, new Envelope(), default);
+        await Entrega().Handle(Mensagem, new Envelope(), FinalidadesDeEmailDeTeste.Catalogo, default);
         await _repositorio.Received(1).MarcarIncertoSeReservaVencidaAsync(_email.MensagemId, default);
         await _repositorio.DidNotReceiveWithAnyArgs().LerConteudoAsync(default, default!, default, default);
     }
@@ -74,7 +74,7 @@ public sealed class EntregaDoPedidoProtegidoTests : IDisposable
             await c.ArgAt<Func<Task>>(2)();
             await _repositorio.Received(1).RegistrarAceiteAsync(_email.MensagemId, _email.Finalidade, 1, CancellationToken.None);
         });
-        await Entrega().Handle(Mensagem, new Envelope(), default);
+        await Entrega().Handle(Mensagem, new Envelope(), FinalidadesDeEmailDeTeste.Catalogo, default);
     }
 
     [Theory]
@@ -88,7 +88,7 @@ public sealed class EntregaDoPedidoProtegidoTests : IDisposable
             .Returns<Task<bool>>(_ => ++tentativas <= falhas ? throw new Npgsql.NpgsqlException("falha") : Task.FromResult(true));
         _transporte.EnviarAsync(Arg.Any<EnviarEmail>(), Arg.Any<Func<Task>>(), Arg.Any<Func<Task>>(), Arg.Any<CancellationToken>())
             .Returns(async c => { await c.ArgAt<Func<Task>>(1)(); await c.ArgAt<Func<Task>>(2)(); });
-        await Entrega().Handle(Mensagem, new Envelope(), default);
+        await Entrega().Handle(Mensagem, new Envelope(), FinalidadesDeEmailDeTeste.Catalogo, default);
         await _repositorio.Received(falhas == 1 ? 2 : 3).RegistrarAceiteAsync(_email.MensagemId, _email.Finalidade, 1, CancellationToken.None);
         await _repositorio.Received(falhas == 3 ? 1 : 0).MarcarIncertoAsync(_email.MensagemId, _email.Finalidade, 1, CancellationToken.None);
         await _transporte.Received(1).EnviarAsync(Arg.Any<EnviarEmail>(), Arg.Any<Func<Task>>(), Arg.Any<Func<Task>>(), Arg.Any<CancellationToken>());
@@ -104,7 +104,7 @@ public sealed class EntregaDoPedidoProtegidoTests : IDisposable
             await c.ArgAt<Func<Task>>(1)();
             throw new TimeoutException("pessoa@example.invalid Texto");
         });
-        await Entrega().Handle(Mensagem, new Envelope(), default);
+        await Entrega().Handle(Mensagem, new Envelope(), FinalidadesDeEmailDeTeste.Catalogo, default);
         await _repositorio.Received(1).MarcarIncertoAsync(_email.MensagemId, _email.Finalidade, 1, CancellationToken.None);
     }
 
@@ -116,7 +116,7 @@ public sealed class EntregaDoPedidoProtegidoTests : IDisposable
         if (divergente)
             _repositorio.LerMetadadosAsync(_email.MensagemId, default).Returns(new MetadadosDoPedidoDeEmail(
                 SituacaoDoPedidoDeEmail.Pendente, "pedido.aprovado", 0, null, DateTimeOffset.UtcNow));
-        Func<Task> acao = () => Entrega().Handle(Mensagem, new Envelope(), default);
+        Func<Task> acao = () => Entrega().Handle(Mensagem, new Envelope(), FinalidadesDeEmailDeTeste.Catalogo, default);
         if (divergente)
             (await acao.Should().ThrowAsync<EnvioDeEmailRecusadoException>()).Which.Message.Should().Contain("FinalidadeDivergente");
         else
@@ -129,7 +129,7 @@ public sealed class EntregaDoPedidoProtegidoTests : IDisposable
     {
         _repositorio.LerMetadadosAsync(_email.MensagemId, default).Returns(new MetadadosDoPedidoDeEmail(
             SituacaoDoPedidoDeEmail.Pendente, "pedido.aprovado", 0, null, DateTimeOffset.UtcNow));
-        Func<Task> acao = () => Entrega().Handle(Mensagem, new Envelope { Attempts = EntregaDeEmail.TentativasMaximasDaEntrega }, default);
+        Func<Task> acao = () => Entrega().Handle(Mensagem, new Envelope { Attempts = EntregaDeEmail.TentativasMaximasDaEntrega }, FinalidadesDeEmailDeTeste.Catalogo, default);
         (await acao.Should().ThrowAsync<EnvioDeEmailRecusadoException>()).Which.Message.Should().Contain("FinalidadeDivergente");
         await _repositorio.DidNotReceiveWithAnyArgs().MarcarFalhoPendenteAsync(default, default);
         await _repositorio.DidNotReceiveWithAnyArgs().ReservarAsync(default, default!, default, default);
@@ -141,7 +141,7 @@ public sealed class EntregaDoPedidoProtegidoTests : IDisposable
         Preparar();
         _cifra.DecryptAsync(Arg.Any<string>(), Arg.Any<byte[]>(), Arg.Any<CancellationToken>())
             .Returns<Task<byte[]>>(_ => throw new InvalidOperationException("pessoa@example.invalid Texto"));
-        Func<Task> acao = () => Entrega().Handle(Mensagem, new Envelope(), default);
+        Func<Task> acao = () => Entrega().Handle(Mensagem, new Envelope(), FinalidadesDeEmailDeTeste.Catalogo, default);
         string erro = (await acao.Should().ThrowAsync<FalhaNoEnvioDeEmailException>()).Which.ToString();
         erro.Should().NotContain("pessoa@example.invalid").And.NotContain("Texto");
         await _repositorio.Received(1).LiberarReservaAsync(_email.MensagemId, _email.Finalidade, 1, CancellationToken.None);
@@ -157,7 +157,7 @@ public sealed class EntregaDoPedidoProtegidoTests : IDisposable
         await FalharAsTentativasAnterioresAsync();
         falham = false;
         _cifra.DecryptAsync(Arg.Any<string>(), Arg.Any<byte[]>(), Arg.Any<CancellationToken>()).Returns<Task<byte[]>>(_ => throw new InvalidOperationException());
-        Func<Task> ultima = () => Entrega().Handle(Mensagem, new Envelope { Attempts = EntregaDeEmail.TentativasMaximasDaEntrega }, default);
+        Func<Task> ultima = () => Entrega().Handle(Mensagem, new Envelope { Attempts = EntregaDeEmail.TentativasMaximasDaEntrega }, FinalidadesDeEmailDeTeste.Catalogo, default);
         await ultima.Should().ThrowAsync<FalhaNoEnvioDeEmailException>();
         await _repositorio.Received(1).MarcarFalhoAsync(_email.MensagemId, _email.Finalidade, 1, CancellationToken.None);
         await _repositorio.DidNotReceiveWithAnyArgs().LiberarReservaAsync(default, default!, default, default);
@@ -167,7 +167,7 @@ public sealed class EntregaDoPedidoProtegidoTests : IDisposable
     {
         for (int tentativa = 1; tentativa < EntregaDeEmail.TentativasMaximasDaEntrega; tentativa++)
         {
-            Func<Task> acao = () => Entrega().Handle(Mensagem, new Envelope { Attempts = tentativa }, default);
+            Func<Task> acao = () => Entrega().Handle(Mensagem, new Envelope { Attempts = tentativa }, FinalidadesDeEmailDeTeste.Catalogo, default);
             await acao.Should().ThrowAsync<InvalidOperationException>();
         }
     }
@@ -176,7 +176,7 @@ public sealed class EntregaDoPedidoProtegidoTests : IDisposable
     public async Task Handle_FalhaAntesDaReservaNaUltimaTentativa_NaoMarcaOPedido()
     {
         _repositorio.LerMetadadosAsync(_email.MensagemId, default).Returns<Task<MetadadosDoPedidoDeEmail?>>(_ => throw new InvalidOperationException());
-        Func<Task> acao = () => Entrega().Handle(Mensagem, new Envelope { Attempts = EntregaDeEmail.TentativasMaximasDaEntrega }, default);
+        Func<Task> acao = () => Entrega().Handle(Mensagem, new Envelope { Attempts = EntregaDeEmail.TentativasMaximasDaEntrega }, FinalidadesDeEmailDeTeste.Catalogo, default);
         await acao.Should().ThrowAsync<InvalidOperationException>();
         await _repositorio.DidNotReceiveWithAnyArgs().MarcarFalhoPendenteAsync(default, default);
     }
@@ -187,7 +187,7 @@ public sealed class EntregaDoPedidoProtegidoTests : IDisposable
         Preparar();
         _transporte.EnviarAsync(Arg.Any<EnviarEmail>(), Arg.Any<Func<Task>>(), Arg.Any<Func<Task>>(), Arg.Any<CancellationToken>())
             .Returns<Task>(_ => throw new InvalidOperationException());
-        Func<Task> acao = () => Entrega().Handle(Mensagem, new Envelope { Attempts = EntregaDeEmail.TentativasMaximasDaEntrega }, default);
+        Func<Task> acao = () => Entrega().Handle(Mensagem, new Envelope { Attempts = EntregaDeEmail.TentativasMaximasDaEntrega }, FinalidadesDeEmailDeTeste.Catalogo, default);
         await acao.Should().ThrowAsync<FalhaNoEnvioDeEmailException>();
         await _repositorio.Received(1).MarcarFalhoAsync(_email.MensagemId, _email.Finalidade, 1, default);
     }
@@ -198,7 +198,7 @@ public sealed class EntregaDoPedidoProtegidoTests : IDisposable
         Preparar();
         byte[] trocado = JsonSerializer.SerializeToUtf8Bytes(_email with { MensagemId = Guid.NewGuid() });
         _cifra.DecryptAsync(Arg.Any<string>(), Arg.Any<byte[]>(), Arg.Any<CancellationToken>()).Returns(trocado);
-        Func<Task> acao = () => Entrega().Handle(Mensagem, new Envelope(), default);
+        Func<Task> acao = () => Entrega().Handle(Mensagem, new Envelope(), FinalidadesDeEmailDeTeste.Catalogo, default);
         await acao.Should().ThrowAsync<EnvioDeEmailRecusadoException>();
         await _repositorio.Received(1).MarcarFalhoAsync(_email.MensagemId, _email.Finalidade, 1, default);
     }

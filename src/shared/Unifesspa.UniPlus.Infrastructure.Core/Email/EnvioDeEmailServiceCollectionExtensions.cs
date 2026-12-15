@@ -34,6 +34,8 @@ public static class EnvioDeEmailServiceCollectionExtensions
         ArgumentNullException.ThrowIfNull(services);
         ArgumentNullException.ThrowIfNull(configuration);
 
+        services.TryAddSingleton<CatalogoDeFinalidadesDeEmail>();
+        services.AddHostedService<ConferenciaDasFinalidadesDeEmailNaSubida>();
         AddTransporteSmtp(services, configuration);
         services.TryAddSingleton<IRepositorioDosPedidosDeEmail>(sp => new RepositorioDosPedidosDeEmail(
             configuration.GetConnectionString(ConexaoDoOutbox) ?? throw new InvalidOperationException("Connection string do banco não configurada."),

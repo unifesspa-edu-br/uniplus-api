@@ -57,6 +57,8 @@ Isso contraria a regra de que dado pessoal não aparece em registro técnico e f
 - Mensagens já gravadas no formato antigo: a troca de versão espera a fila de e-mail esvaziar com a versão antiga e limpa o que sobrar por SQL versionado, numa etapa própria do pipeline, depois da migration que cria a estrutura nova (a migration não apaga dado de mensagem). A troca para se restar pedido ainda devido, aceite incerto, mensagem morta a reapresentar, ou se não se comprovar a pausa de todos os emissores; nesses casos usa-se uma conversão retomável dos pedidos antigos. Pausa, descarte e retomada em produção exigem ordem expressa do líder técnico. A expiração das mensagens mortas, hoje desligada, é tratada na issue api#3768.
 - A implantação depende da chave `uniplus-email-aesgcm` no Vault (uniplus-infra#877).
 
+A lista de finalidades aceitas é composta na subida pelos módulos que emitem e-mails; cada módulo declara as finalidades que emite. A subida falha se a lista estiver vazia ou contiver código em branco ou repetido entre módulos. O registro recusa finalidade fora da lista antes de gravar, e a entrega a confere novamente.
+
 ## Consequências
 
 ### Positivas

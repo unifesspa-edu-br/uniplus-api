@@ -34,7 +34,7 @@ public sealed class PosseDaReservaDoPedidoDeEmailTests : IDisposable
         DateTimeOffset antes = DateTimeOffset.UtcNow;
         EntregarEmail mensagem = new(_email.MensagemId, _email.Finalidade);
         EntregaDeEmail entrega = new(_transporte, _repositorio, _cifra, _metricas, TimeProvider.System, _logger, Options.Create(new EmailEntregaOptions()));
-        IReadOnlyList<DeliveryMessage<EntregarEmail>> saida = await entrega.Handle(mensagem, new Envelope { Attempts = EntregaDeEmail.TentativasMaximasDaEntrega }, default);
+        IReadOnlyList<DeliveryMessage<EntregarEmail>> saida = await entrega.Handle(mensagem, new Envelope { Attempts = EntregaDeEmail.TentativasMaximasDaEntrega }, FinalidadesDeEmailDeTeste.Catalogo, default);
         saida.Should().ContainSingle();
         saida[0].Message.Should().Be(mensagem);
         saida[0].Options.ScheduledTime.Should().BeOnOrAfter(antes.AddSeconds(5)).And.BeOnOrBefore(DateTimeOffset.UtcNow.AddSeconds(5));
@@ -106,5 +106,5 @@ public sealed class PosseDaReservaDoPedidoDeEmailTests : IDisposable
     }
 
     private Task<IReadOnlyList<DeliveryMessage<EntregarEmail>>> EntregarAsync() => new EntregaDeEmail(_transporte, _repositorio, _cifra, _metricas, TimeProvider.System, _logger, Options.Create(new EmailEntregaOptions()))
-        .Handle(new EntregarEmail(_email.MensagemId, _email.Finalidade), new Envelope(), default);
+        .Handle(new EntregarEmail(_email.MensagemId, _email.Finalidade), new Envelope(), FinalidadesDeEmailDeTeste.Catalogo, default);
 }

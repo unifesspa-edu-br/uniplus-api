@@ -19,6 +19,10 @@ using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
 /// </remarks>
 internal static class AvisosDaProtecaoDoCatalogo
 {
+    internal const string FinalidadeDaSolicitacao = "catalogo.protecao.solicitacao";
+    internal const string FinalidadeDaManifestacao = "catalogo.protecao.solicitacao.manifestacao";
+    internal const string FinalidadeDoAceite = "catalogo.protecao.aceite";
+
     /// <summary>O aviso da solicitação a quem decide: os Representantes do controlador (UNI-REQ-0205).</summary>
     public static IReadOnlyList<EnviarEmail> DaSolicitacao(IReadOnlyList<string> destinatarios, int tiposDeDocumento, int dados)
     {
@@ -32,7 +36,7 @@ internal static class AvisosDaProtecaoDoCatalogo
             "Itens do catálogo de tipos de documento e de dados do candidato aguardam a decisão do Representante do controlador",
             $"{abertura}\n\n{chamada}",
             $"<p>{WebUtility.HtmlEncode(abertura)}</p><p>{chamada}</p>",
-            "catalogo.protecao.solicitacao");
+            FinalidadeDaSolicitacao);
     }
 
     /// <summary>
@@ -51,7 +55,7 @@ internal static class AvisosDaProtecaoDoCatalogo
             "Itens do catálogo de tipos de documento e de dados do candidato abertos à manifestação do Gestor de proteção de dados",
             $"{abertura}\n\n{chamada}",
             $"<p>{WebUtility.HtmlEncode(abertura)}</p><p>{chamada}</p>",
-            "catalogo.protecao.solicitacao.manifestacao");
+            FinalidadeDaManifestacao);
     }
 
     /// <summary>O aviso do aceite da recomendação aos Representantes do controlador (UNI-REQ-0205).</summary>
@@ -65,7 +69,7 @@ internal static class AvisosDaProtecaoDoCatalogo
             "Recomendação do Representante do controlador aceita no catálogo de tipos de documento e de dados do candidato",
             aviso,
             $"<p>{WebUtility.HtmlEncode(aviso)}</p>",
-            "catalogo.protecao.aceite");
+            FinalidadeDoAceite);
     }
 
     private static IReadOnlyList<EnviarEmail> Montar(

@@ -50,11 +50,13 @@ internal static class TextosDoAvisoDoPedido
 
     // O pedido próprio protegido com documento passa a aguardar o aceite do termo depois da verificação: quem é avisado é o
     // próprio solicitante, e o texto não pode falar de um pedido feito por outra pessoa.
-    private static readonly TextoDoAviso AceiteDoProprioTermo = new(
+    internal static readonly TextoDoAviso AceiteDoProprioTermo = new(
         "pedido.aceite_do_termo_pendente",
         "Seu pedido de acesso aguarda o aceite do Termo de Confidencialidade e Responsabilidade",
         "O documento do seu pedido de acesso foi verificado. Para o pedido seguir ao gestor de acessos, leia e aceite o Termo de Confidencialidade e Responsabilidade.",
         "Aguardando o aceite do Termo de Confidencialidade e Responsabilidade");
+
+    internal static IEnumerable<string> Finalidades => Textos.Values.Select(texto => texto.Finalidade).Append(AceiteDoProprioTermo.Finalidade);
 
     /// <summary>O texto do aviso da situação em que o pedido ficou.</summary>
     public static TextoDoAviso Do(PedidoDeConcessao pedido)
