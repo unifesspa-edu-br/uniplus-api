@@ -22,7 +22,7 @@ internal static class FaseEmQueODadoFicaConhecido
         conhecida.Recusa ?? (conhecida.Fase is { } fase && ordem.Posterior(fase, faseDaExigencia)
             ? new DomainError(
                 ProcessoSeletivoErrorCodes.DadoConhecidoEmFasePosterior,
-                $"O nome-chave '{dado}' identifica um dado conhecido na fase {fase.Citacao} (ordem {fase.Ordem}), posterior à fase de uso (ordem {faseDaExigencia.Ordem}). Escolha um dado conhecido até a fase de uso ou altere a fase de uso.")
+                $"O nome-chave '{dado}' identifica um dado conhecido na fase {fase.Citacao} (ordem {fase.Ordem}), posterior à fase de uso (ordem {faseDaExigencia.Ordem}). Escolha um dado conhecido até a fase de uso, mova a etapa para uma fase no momento da inscrição ou depois, ou marque a fase como no mesmo momento da anterior.")
             : null);
 
     private static FaseConhecida Resolver(IOrigensDoDado origens, OrdemDoCronograma ordem, string dado, HashSet<string> emAvaliacao)

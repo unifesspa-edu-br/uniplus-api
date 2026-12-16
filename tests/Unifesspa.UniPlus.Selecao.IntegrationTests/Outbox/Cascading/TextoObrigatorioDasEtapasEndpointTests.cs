@@ -133,6 +133,7 @@ public sealed class TextoObrigatorioDasEtapasEndpointTests(CascadingFixture fixt
         ["formaDeAvaliacao"] = "OBJETIVA",
         ["ordem"] = 1,
         ["faseCodigo"] = "RESULTADO_FINAL",
+        ["condicaoDoPublico"] = System.Text.Json.JsonSerializer.SerializeToNode(PayloadsDoEnvelopeFechado.PublicoAmpla()),
         ["produtos"] = new JsonArray(),
         ["bancas"] = new JsonArray(),
         ["recursos"] = new JsonArray(),

@@ -478,6 +478,8 @@ As colunas de forma de atribuição, faixa, vice, limite, sessão e liberação 
 
 Nas gravações novas, a condição e a lista são obrigatórias: ausência e lista vazia são recusadas com diagnóstico no campo, inclusive no cadastro do processo a partir do documento e nas gravações estruturadas de etapas e fases. Publicação e retificação também recusam essas ausências e listas vazias, ressalvada a proteção de fases iniciadas ou concluídas da Emenda 11 da [ADR-0175](0175-o-processo-publicado-nao-tem-edicao-direta-nem-sessao-editorial.md). Salvar o documento como rascunho aceita as declarações incompletas e informa o diagnóstico por campo. Uma condição impossível é recusada na publicação e na retificação.
 
+Para uma etapa anterior à inscrição cuja condição cita a modalidade, a fase de inscrição pode ser marcada como no mesmo momento da anterior; isso não dispensa a declaração da condição.
+
 A conferência das modalidades alcançadas pela condição e das bancas segue a Emenda 14 da [ADR-0158](0158-recurso-quem-recorre-ciclo-banca-e-decisoes.md). Quem não satisfaz a condição não passa pela etapa.
 
 **Consequências.** A condição opcional no esquema cabe na `v1`: o formato de intercâmbio é preservado e muda a conferência das gravações novas. O esquema continua aceitando a omissão e listas externas vazias para rascunhos e exportações históricas. Uma versão já congelada sem declaração é lida como «declaração ausente», sem presumir atendimento a todos; sua exportação omite a propriedade ausente e seus bytes e SHA-256 são preservados. A forma congelada nova segue a Emenda 18 da [ADR-0109](0109-envelope-canonico-v2-do-congelamento.md).
