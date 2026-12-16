@@ -91,11 +91,10 @@ public sealed class DeclaracoesAusentesNaRetificacaoTests
             TiposDeBancaCopiadosDeTeste.Com(TipoDeBanca.AnaliseDocumental, PapelDaBanca.AvaliaOMerito, exigeDuasOuMaisBancas: false), [], BancasDeTeste.Regra());
         ProcessoSeletivo processo = ProcessoSeletivoConformeBuilder.Criar("Processo", [banca], out _);
         EtapaProcesso etapa = FalhaDeLeituraERecusasEstruturaisTests.AcrescentarEtapa(processo);
-        VersaoConfiguracao versao = PublicacaoDeTeste.Publicar(processo);
+        CenarioDeRetificacaoPublicada cenario = AnaliseDocumentalDeTeste.Publicar(processo);
         foreach (IdentidadeDaBanca identidade in processo.IdentidadesDasBancas)
             identidade.ConciliarDeclaracao(new(identidade.Chave, null, []));
         etapa.DefinirCondicaoDoPublico(null);
-        CenarioDeRetificacaoPublicada cenario = CenarioDeRetificacaoPublicada.DaVersaoPublicada(processo, versao);
         cenario.ComConfiguracaoPublicadaDoProcesso();
         if (iniciada) MarcarIniciada(cenario, processo.CronogramaFases.Single());
         return cenario;

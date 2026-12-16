@@ -42,7 +42,9 @@ public sealed class OrdemDasRecusasDoPublicoTests
             ("/cronograma/fases/1/bancasRequeridas/0/modalidadesDaConvocacao/0", "Banca.ModalidadeForaDoPublico"),
             ("/etapas/2/bancas/0/modalidadesDaConvocacao/0", "Banca.ModalidadeForaDoPublico"),
             ("/cronograma/fases/1/bancasRequeridas", "Banca.ModalidadeSemAtendimento"),
-            ("/etapas/2/bancas", "Banca.ModalidadeSemAtendimento"));
+            ("/etapas/2/bancas", "Banca.ModalidadeSemAtendimento"),
+            ("/cronograma/fases/0/tiposDeDecisao", "MotivoDeDecisao.TipoDeDecisaoNaoDeclarado"),
+            ("/cronograma/fases/1/tiposDeDecisao", "MotivoDeDecisao.TipoDeDecisaoNaoDeclarado"));
     }
 
     private static ProcessoSeletivo Processo()

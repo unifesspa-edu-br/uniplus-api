@@ -38,7 +38,7 @@ public sealed class RetificacaoComRetiradaDeBancaTests(CascadingFixture fixture)
             fixture, nameof(Retificar_RetiradaDeBancaEmFaseIniciada_Recusa), agora, agora.AddDays(10));
         await _cenario.SemearCatalogosAsync();
         (JsonObject configuracao, _) = await EnvioUnicoDaRetificacaoDeTeste.LerAVersaoVigenteAsync(cenario.Cliente, cenario.ProcessoId);
-        AcrescentarFaseComDuasBancas(configuracao);
+        await _cenario.AcrescentarFaseComDuasBancasAsync(configuracao);
         await RetificarAsync(cenario.Cliente, cenario.ProcessoId, await cenario.SemearDocumentoAsync(), configuracao, "001/2026-R1");
         (JsonObject vigente, _) = await EnvioUnicoDaRetificacaoDeTeste.LerAVersaoVigenteAsync(cenario.Cliente, cenario.ProcessoId);
         cenario.Relogio!.Advance(TimeSpan.FromDays(31));

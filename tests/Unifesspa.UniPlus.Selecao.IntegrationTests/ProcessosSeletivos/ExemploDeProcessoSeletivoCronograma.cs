@@ -67,8 +67,7 @@ internal static class ExemploDeProcessoSeletivoCronograma
     /// <param name="permutar">Inverte a ordem de ENTRADA dos produtos e das bancas requeridas desta fase — nunca o conteúdo.</param>
     /// <param name="regraDeHomologacao">A regra de homologação das inscrições da fase; a do exemplo quando ausente.</param>
     /// <param name="comBancasExigidasNaPublicacao">Opt-in: acrescenta as bancas que a publicação exige e que a golden fixture não tem (homologação das inscrições e 2ª instância).</param>
-    internal static FaseCronograma FaseResultadoPreliminarComRecurso(
-        int variante = 0, bool permutar = false, RegraDeHomologacaoDasInscricoes? regraDeHomologacao = null, bool comBancasExigidasNaPublicacao = false) => FaseCronograma.Reidratar(ChaveLocal.Criar("fase_resultado_preliminar").Value!,
+    internal static FaseCronograma FaseResultadoPreliminarComRecurso(int variante = 0, bool permutar = false, RegraDeHomologacaoDasInscricoes? regraDeHomologacao = null, bool comBancasExigidasNaPublicacao = false) => FaseCronograma.Reidratar(ChaveLocal.Criar("fase_resultado_preliminar").Value!,
         id: new Guid($"6666aaaa-000{variante:x}-4000-8000-000000000002"),
         OrigensDoTipoDeFaseDeTeste.Da(
             origemId: new Guid("4444dddd-0000-4000-8000-000000000002"), codigo: "RESULTADO_PRELIMINAR", origemData: OrigemDataFase.NoEdital, agrupaEtapas: true, permitePedidoDeReenvio: false,
@@ -77,8 +76,10 @@ internal static class ExemploDeProcessoSeletivoCronograma
             Ordem: 2, Inicio: new DateTimeOffset(2026, 3, 25, 0, 0, 0, TimeSpan.Zero), Fim: new DateTimeOffset(2026, 3, 25, 18, 0, 0, TimeSpan.Zero), UnidadeResponsavel: UnidadesDeTeste.Ceps)
         { NoMesmoMomentoDaAnterior = true },
         new PublicacoesDaFase(
-                Produtos: ProdutosDaFaseDeRecurso(variante, permutar), RegraRecurso: RegraDeRecursoDaFase(variante),
-                TiposDeDecisao: [TipoMotivoDeDecisao.Classificacao.Codigo(), TipoMotivoDeDecisao.HomologacaoDasInscricoes.Codigo()],
+                Produtos: ProdutosDaFaseDeRecurso(variante, permutar), RegraRecurso: RegraDeRecursoDaFase(variante, comBancasExigidasNaPublicacao ? ProcedimentosDaFasePublicavel() : ProcedimentosDoExemploDaFase()),
+                TiposDeDecisao: comBancasExigidasNaPublicacao
+                    ? [TipoMotivoDeDecisao.Classificacao.Codigo(), TipoMotivoDeDecisao.HomologacaoDasInscricoes.Codigo(), TipoMotivoDeDecisao.AnaliseDocumental.Codigo()]
+                    : [TipoMotivoDeDecisao.Classificacao.Codigo(), TipoMotivoDeDecisao.HomologacaoDasInscricoes.Codigo()],
                 RegraDeHomologacao: regraDeHomologacao ?? RegraDeHomologacaoDoExemplo()),
         bancasRequeridas: BancasRequeridasDaFaseDeRecurso(permutar, comBancasExigidasNaPublicacao, variante));
 
@@ -171,7 +172,7 @@ internal static class ExemploDeProcessoSeletivoCronograma
             [],
             BancasDeTeste.Regra());
 
-    internal static RegraRecursoFase RegraDeRecursoDaFase(int variante) =>
+    internal static RegraRecursoFase RegraDeRecursoDaFase(int variante, ProcedimentosDeRecurso procedimentos) =>
         RegraRecursoFase.Criar(
             Regra(RegraDePrazoDoRecurso.ContadoDaPublicacaoDoAto.Codigo(), '9'),
             ParametrosDoRecursoDeTeste.Declarados(
@@ -180,7 +181,13 @@ internal static class ExemploDeProcessoSeletivoCronograma
             // Ancora no resultado preliminar, não no gabarito preliminar: os dois têm o
             // mesmo papel, e é a identidade do produto que diz qual publicação abre a janela.
             ProdutoId(2, 2, variante),
-            ProcedimentosDoExemploDaFase()).Value!;
+            procedimentos).Value!;
+
+    private static ProcedimentosDeRecurso ProcedimentosDaFasePublicavel() => ProcedimentosDeRecurso.De(
+    [
+        .. ProcedimentosDoExemploDaFase().Itens,
+        ProcedimentoDeRecursoDeclarado.De(TipoMotivoDeDecisao.AnaliseDocumental, null, Regra(RegraDeProcedimentoDoRecurso.Conferencia.Codigo(), '8')),
+    ]);
 
     private static ProcedimentosDeRecurso ProcedimentosDoExemploDaFase() => ProcedimentosDeRecurso.De(
     [

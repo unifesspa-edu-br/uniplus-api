@@ -21,6 +21,7 @@ using Unifesspa.UniPlus.Regras.Conferencia;
 using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence;
+using Unifesspa.UniPlus.Selecao.IntegrationTests.Rascunhos.Publicacao;
 
 using static Unifesspa.UniPlus.Selecao.IntegrationTests.Outbox.Cascading.RetificacaoDeProcessoPublicadoDeTeste;
 
@@ -36,23 +37,30 @@ public sealed class RetificacaoComCondicoesNasBancasIncluidasTests(CascadingFixt
     private const string DadoInexistente = "DADO_INEXISTENTE_TESTE";
 
     [Theory]
-    [InlineData(true)]
-    [InlineData(false)]
-    public async Task Retificar_ParteNovaComCondicaoDeDadoExistente_GravaBancaECondicao(bool bancaNaFase)
+    [InlineData("fase")]
+    [InlineData("etapa")]
+    public async Task Retificar_ParteNovaComCondicaoDeDadoExistente_GravaBancaECondicao(string lugar)
     {
+        bool bancaNaFase = lugar == "fase";
         (HttpClient cliente, Guid processo, Guid documento) = await PublicadoAsync(fixture, nameof(Retificar_ParteNovaComCondicaoDeDadoExistente_GravaBancaECondicao));
         await SemearCatalogosAsync();
         (JsonObject original, string etag) = await EnvioUnicoDaRetificacaoDeTeste.LerAVersaoVigenteAsync(cliente, processo);
         VersaoConfiguracao anterior = (await VersoesEmOrdemAsync(fixture, processo))[0];
         JsonObject alterado = original.DeepClone().AsObject();
-        AcrescentarPartes(alterado, bancaNaFase, DadoExistente);
-        DeclararModalidade(alterado, bancaNaFase);
-
+        await PrepararParteNovaAsync(alterado, lugar);
         using HttpResponseMessage resposta = await EnviarComAConfiguracaoAsync(cliente, processo, documento, alterado);
-
         resposta.StatusCode.Should().Be(HttpStatusCode.NoContent, await resposta.Content.ReadAsStringAsync());
         await ConferirVersaoAnteriorAsync(cliente, processo, original, etag, anterior);
         await ConferirResultadoAsync(cliente, processo, bancaNaFase);
+    }
+
+    private async Task PrepararParteNovaAsync(JsonObject documento, string lugar)
+    {
+        bool bancaNaFase = lugar == "fase";
+        AcrescentarPartes(documento, bancaNaFase, DadoExistente);
+        DeclararModalidade(documento, bancaNaFase);
+        await IncluirMotivoAsync(documento, bancaNaFase ? documento["cronograma"]!["fases"]!.AsArray()[^1]!.AsObject() : documento["etapas"]!.AsArray()[^1]!.AsObject(), bancaNaFase ? MotivoDoCadastroDeTeste.IncluirNaFase : MotivoDoCadastroDeTeste.IncluirNaEtapa);
+        documento["motivosDeDecisao"]!.AsArray()[^1]!["justificativaDaInclusao"] = "Necessário para a nova configuração";
     }
 
     private async Task ConferirResultadoAsync(HttpClient cliente, Guid processo, bool bancaNaFase)
@@ -80,19 +88,19 @@ public sealed class RetificacaoComCondicoesNasBancasIncluidasTests(CascadingFixt
     }
 
     [Theory]
-    [InlineData(true)]
-    [InlineData(false)]
-    public async Task Retificar_ParteNovaComCondicaoDeDadoInexistente_RecusaSemCriarVersao(bool bancaNaFase)
+    [InlineData("fase")]
+    [InlineData("etapa")]
+    public async Task Retificar_ParteNovaComCondicaoDeDadoInexistente_RecusaSemCriarVersao(string lugar)
     {
+        bool bancaNaFase = lugar == "fase";
         (HttpClient cliente, Guid processo, Guid documento) = await PublicadoAsync(fixture, nameof(Retificar_ParteNovaComCondicaoDeDadoInexistente_RecusaSemCriarVersao));
         await SemearCatalogosAsync();
         (JsonObject original, string etag) = await EnvioUnicoDaRetificacaoDeTeste.LerAVersaoVigenteAsync(cliente, processo);
         JsonObject alterado = original.DeepClone().AsObject();
         int posicao = bancaNaFase ? alterado["cronograma"]!["fases"]!.AsArray().Count : alterado["etapas"]!.AsArray().Count;
         AcrescentarPartes(alterado, bancaNaFase, DadoInexistente);
-
+        await IncluirMotivoAsync(alterado, bancaNaFase ? alterado["cronograma"]!["fases"]!.AsArray()[^1]!.AsObject() : alterado["etapas"]!.AsArray()[^1]!.AsObject(), bancaNaFase ? MotivoDoCadastroDeTeste.IncluirNaFase : MotivoDoCadastroDeTeste.IncluirNaEtapa);
         using HttpResponseMessage resposta = await EnviarComAConfiguracaoAsync(cliente, processo, documento, alterado);
-
         await ConferirRecusaAsync(cliente, processo, original, etag, resposta, bancaNaFase, posicao);
     }
 
@@ -124,6 +132,12 @@ public sealed class RetificacaoComCondicoesNasBancasIncluidasTests(CascadingFixt
         fase.IsSuccess.Should().BeTrue(fase.Error?.Message);
         banco.TiposFase.Add(fase.Value!);
         await banco.SaveChangesAsync();
+    }
+
+    private async Task IncluirMotivoAsync(JsonObject documento, JsonObject lugar, Action<JsonObject, JsonObject, string> incluir)
+    {
+        string codigo = await MotivoDoCadastroDeTeste.SemearAsync(fixture.Factory.Services);
+        incluir(documento, lugar, codigo);
     }
 
     private static void AcrescentarPartes(JsonObject documento, bool bancaNaFase, string dado)

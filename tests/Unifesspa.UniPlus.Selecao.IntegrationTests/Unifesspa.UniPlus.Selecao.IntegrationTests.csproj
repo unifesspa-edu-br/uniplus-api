@@ -117,6 +117,7 @@
     <Compile Include="../Shared/CadastrosDeTeste.cs" Link="CadastrosDeTeste.cs" />
     <Compile Include="../Shared/MotivosDeDecisaoDoProcessoDeTeste.cs" Link="MotivosDeDecisaoDoProcessoDeTeste.cs" />
     <Compile Include="../Shared/MotivosDaHomologacaoDeTeste.cs" Link="MotivosDaHomologacaoDeTeste.cs" />
+    <Compile Include="../Shared/MotivosDaAnaliseDocumentalDeTeste.cs" Link="MotivosDaAnaliseDocumentalDeTeste.cs" />
     <Compile Include="../Shared/MotivosDaIsencaoDeTeste.cs" Link="MotivosDaIsencaoDeTeste.cs" />
     <Compile Include="../Shared/IdentificadoresDeTeste.cs" Link="IdentificadoresDeTeste.cs" />
     <Compile Include="../Shared/UnidadesDeTeste.cs" Link="UnidadesDeTeste.cs" />

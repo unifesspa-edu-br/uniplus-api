@@ -20,6 +20,7 @@ using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.ProcessosSeletivos;
+using Unifesspa.UniPlus.Selecao.IntegrationTests.Rascunhos.Publicacao;
 
 using static Unifesspa.UniPlus.Selecao.IntegrationTests.Outbox.Cascading.RetificacaoDeProcessoPublicadoDeTeste;
 
@@ -35,7 +36,7 @@ internal sealed class CenarioDeProcessoComDuasBancas(CascadingFixture fixture)
         (HttpClient clienteDaPublicacao, Guid processo, Guid documento) = await PublicarAsync(nome, cliente);
         await SemearCatalogosAsync();
         (JsonObject configuracao, _) = await EnvioUnicoDaRetificacaoDeTeste.LerAVersaoVigenteAsync(clienteDaPublicacao, processo);
-        AcrescentarFaseComDuasBancas(configuracao);
+        await AcrescentarFaseComDuasBancasAsync(configuracao);
         await RetificarAsync(clienteDaPublicacao, processo, documento, configuracao, "001/2026-R1");
         (JsonObject vigente, string hash) = await EnvioUnicoDaRetificacaoDeTeste.LerAVersaoVigenteAsync(clienteDaPublicacao, processo);
         vigente["versao"]!.GetValue<int>().Should().Be(2);
@@ -94,10 +95,17 @@ internal sealed class CenarioDeProcessoComDuasBancas(CascadingFixture fixture)
         });
     }
 
-    internal static void AcrescentarFaseComDuasBancas(JsonObject configuracao)
+    internal async Task AcrescentarFaseComDuasBancasAsync(JsonObject configuracao)
+    {
+        JsonObject fase = NovaFaseComDuasBancas();
+        configuracao["cronograma"]!["fases"]!.AsArray().Add(fase);
+        MotivoDoCadastroDeTeste.IncluirNaFaseDeProcessoPublicado(configuracao, fase, await MotivoDoCadastroDeTeste.SemearAsync(fixture.Factory.Services));
+    }
+
+    private static JsonObject NovaFaseComDuasBancas()
     {
         DateTimeOffset inicio = DateTimeOffset.UtcNow.AddDays(30);
-        configuracao["cronograma"]!["fases"]!.AsArray().Add(new JsonObject
+        return new JsonObject
         {
             ["chave"] = Fase,
             ["tipoFaseCodigo"] = "MATRICULA",
@@ -105,7 +113,7 @@ internal sealed class CenarioDeProcessoComDuasBancas(CascadingFixture fixture)
             ["inicio"] = Formatar(inicio),
             ["fim"] = Formatar(inicio.AddDays(5)),
             ["bancasRequeridas"] = new JsonArray(NovaBanca(BancaMantida), NovaBanca(BancaRetirada)),
-        });
+        };
     }
 
     internal static JsonObject NovaBanca(string chave) => new()
