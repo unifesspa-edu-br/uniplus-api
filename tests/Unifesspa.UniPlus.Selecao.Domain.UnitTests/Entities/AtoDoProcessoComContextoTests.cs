@@ -94,6 +94,20 @@ public sealed class AtoDoProcessoComContextoTests
     }
 
     [Fact]
+    public void ParaDivulgar_PublicacaoComContextoNoSegundoCiclo_MarcaSubstituicao()
+    {
+        Guid anterior = Guid.NewGuid();
+        AtoDoProcesso ato = AtoDoProcesso.Registrar(Novo(PublicacaoDoItemDoEdital.Original(Item(), 2, anterior, Contexto())), Agora).Value!;
+        CertameDivulgado divulgado = CertameDivulgado.Criar(ato.ProcessoSeletivoId,
+            new(1, Guid.NewGuid(), "hash", "1", "{}", Agora), new("processo", "Processo", null, [], Agora, Agora.AddDays(1)));
+        divulgado.AbrirEntradaDoAto(new(anterior, null, "Resultado", null, null, null, new DateOnly(2026, 12, 10)));
+
+        divulgado.AbrirEntradaDoAto(ato.ParaDivulgar(null));
+
+        divulgado.AtosDivulgados[0].SubstituidaPor!.AtoId.Should().Be(ato.Id);
+    }
+
+    [Fact]
     public void Registrar_DuasBancasNaMesmaChamadaECiclo_TemOcorrenciasDistintas()
     {
         IdentidadeDoItemDoEdital item = Item();

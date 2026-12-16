@@ -109,6 +109,12 @@ public sealed class AtoDoProcesso : EntityBase
     /// </summary>
     public Guid? PublicacaoSubstituidaId { get; private set; }
 
+    /// <summary>O ciclo da publicação original, em qualquer forma de registro.</summary>
+    public int? CicloDaPublicacao => PublicacaoComContexto?.Ciclo ?? CicloDoItem;
+
+    /// <summary>O identificador da publicação original que esta substitui.</summary>
+    public Guid? PublicacaoSubstituida => PublicacaoComContexto?.PublicacaoSubstituidaId ?? PublicacaoSubstituidaId;
+
     public Guid DocumentoPrincipalId { get; private set; }
 
     /// <summary>O ato que este corrige — por valor, sem chave estrangeira: o ato é do Publicações.</summary>
@@ -132,7 +138,7 @@ public sealed class AtoDoProcesso : EntityBase
     /// um dado do ato.
     /// </summary>
     public AtoADivulgar ParaDivulgar(int? numeroVersaoCriada) =>
-        new(Id, numeroVersaoCriada, TipoNome, Numero, AtoCorrigidoId, PublicacaoSubstituidaId, DataDoAto);
+        new(Id, numeroVersaoCriada, TipoNome, Numero, AtoCorrigidoId, PublicacaoSubstituida, DataDoAto);
 
     /// <summary>
     /// Confere o par ato corrigido e motivo da correção, que vem do payload: quem corrige diz o que

@@ -39,18 +39,21 @@ internal sealed class CenarioDeFasesDoProcessoPublicado
         return (processo.Id, processo.CronogramaFases.Single(), processo.Etapas.Single());
     }
 
-    public async Task SemearAtoAsync(Guid processoId, IdentidadeDoItemDoEdital item)
+    public async Task SemearAtoAsync(Guid processoId, IdentidadeDoItemDoEdital item, bool comContexto = false)
     {
         await using UniPlusDbContext semeadura = _fixture.CreateDbContext();
         DocumentoAPublicar documento = DocumentoAPublicar.IniciarPendente(
             processoId, FinalidadeDoDocumento.DocumentoDeAto, "resultado.pdf", TiposDeMidiaDeArquivo.Pdf, TimeProvider.System, TimeSpan.FromMinutes(15)).Value!;
         new Unifesspa.UniPlus.Testes.Compartilhado.DocumentoAPublicarConfirmadoDeTeste(documento).Confirmar(1024, new string('a', 64), TimeProvider.System).IsSuccess.Should().BeTrue();
         semeadura.DocumentosAPublicar.Add(documento);
-        semeadura.AtosDoProcesso.Add(AtoDoProcesso.Registrar(
+        Guid versaoId = await semeadura.VersoesConfiguracao.Where(v => v.ProcessoSeletivoId == processoId).Select(v => v.Id).FirstAsync();
+        ContextoDaPublicacao? contexto = comContexto ? new(Guid.NewGuid(), versaoId) : null;
+        AtoDoProcesso ato = AtoDoProcesso.Registrar(
             new NovoAtoDoProcesso(
                 Guid.CreateVersion7(), processoId, item.AtoCodigo, "Resultado", Numero: null,
-                new DateOnly(2025, 12, 1), "Diretoria", "ceps", IdentificadoresDeTeste.NovoValor(), documento.Id, [], PublicacaoDoItemDoEdital.Original(item, PublicacaoDoItemDoEdital.PrimeiroCiclo)),
-            TimeProvider.System.GetUtcNow()).Value!);
+                new DateOnly(2025, 12, 1), "Diretoria", "ceps", IdentificadoresDeTeste.NovoValor(), documento.Id, [], PublicacaoDoItemDoEdital.Original(item, PublicacaoDoItemDoEdital.PrimeiroCiclo, contexto: contexto)),
+            TimeProvider.System.GetUtcNow()).Value!;
+        await new AtoDoProcessoRepository(semeadura).AdicionarAsync(ato);
         await semeadura.SaveChangesAsync();
     }
 

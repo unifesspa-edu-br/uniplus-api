@@ -14,8 +14,8 @@ public static class AtoDoProcessoMapping
         ArgumentNullException.ThrowIfNull(documentos);
 
         return new(ato.Id, ato.TipoCodigo, ato.TipoNome, ato.Numero, ato.DataDoAto, ato.PublicadoEm, ato.Assinante,
-            ato.AtoCorrigidoId, ato.MotivoDaCorrecao, ato.PublicacaoComContexto?.Ciclo ?? ato.CicloDoItem,
-            ato.PublicacaoComContexto?.PublicacaoSubstituidaId ?? ato.PublicacaoSubstituidaId,
+            ato.AtoCorrigidoId, ato.MotivoDaCorrecao, ato.CicloDaPublicacao,
+            ato.PublicacaoSubstituida,
             ato.PoliticaDeDivulgacaoConfirmadaEm is not null,
             Documento(ato.Id, documentos, ato.DocumentoPrincipalId, nomeDeExibicao: null), Anexos(ato, documentos));
     }

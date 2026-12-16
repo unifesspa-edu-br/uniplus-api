@@ -191,6 +191,18 @@ public sealed class PublicacaoDoItemNoCicloVigenteTests
         (correcao.CicloDoItem, correcao.PublicacaoSubstituidaId).Should().Be((null, null));
     }
 
+    [Fact]
+    public async Task ItensPublicados_PublicacaoComChamada_IncluiItem()
+    {
+        (ProdutoDaFase preliminar, _) = _cenario.ParNaMesmaFase();
+        IdentidadeDoItemDoEdital item = _cenario.ItensDoCronograma[preliminar.Id];
+        ContextoDaPublicacao contexto = new(Guid.NewGuid(), Guid.NewGuid());
+        AtoDoProcesso ato = AtoDe(PublicacaoDoItemDoEdital.Original(item, 1, contexto: contexto));
+        ConfiguracaoVigente vigente = await Vigente();
+
+        CadeiasDosProdutosPrevistos.De([ato]).ItensPublicados(vigente.Configuracao).Should().Contain(item);
+    }
+
     private AtoDoProcesso AtoDe(PublicacaoDoItemDoEdital publicacao, Guid? corrige = null) =>
         AtoDoProcesso.Registrar(
             new NovoAtoDoProcesso(

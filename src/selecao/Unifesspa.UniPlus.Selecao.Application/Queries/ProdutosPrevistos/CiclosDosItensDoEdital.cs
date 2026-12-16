@@ -63,7 +63,7 @@ internal sealed class CiclosDosItensDoEdital
         _ordensDasDeclaracoes[ocorrencia].Any(ordem => ordem > publicacao.OrdemDeRegistro);
 
     private static AtoDoProcesso? SubstituidaPor(IReadOnlyList<AtoDoProcesso> publicacoes, AtoDoProcesso publicacao) =>
-        publicacao.PublicacaoComContexto is { } contexto
-            ? publicacoes.FirstOrDefault(a => a.Id == contexto.PublicacaoSubstituidaId)
-            : publicacoes.FirstOrDefault(a => a.CicloDoItem == publicacao.CicloDoItem - 1);
+        publicacao.PublicacaoSubstituida is { } substituida
+            ? publicacoes.FirstOrDefault(a => a.Id == substituida)
+            : publicacoes.FirstOrDefault(a => a.CicloDaPublicacao == publicacao.CicloDaPublicacao - 1);
 }

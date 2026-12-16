@@ -74,12 +74,12 @@ internal sealed class CadeiasDosProdutosPrevistos
         PublicacoesOriginaisDe(ocorrencia).FirstOrDefault(static a => CicloDaPublicacao(a) == PublicacaoDoItemDoEdital.PrimeiroCiclo);
 
     internal static int CicloDaPublicacao(AtoDoProcesso ato) =>
-        (ato.PublicacaoComContexto?.Ciclo ?? ato.CicloDoItem)!.Value;
+        ato.CicloDaPublicacao!.Value;
 
     // O registro local inclui o ato ainda pendente de confirmação pelo registro central.
     public HashSet<IdentidadeDoItemDoEdital> ItensPublicados(ConfiguracaoPublicada configuracao) =>
         [.. IdentidadeDoItemDoEdital.Dos(configuracao.Cronograma.CronogramaFases, configuracao.Avaliacao.Etapas).Values
-            .Where(item => PrimeiraPublicacaoDe(OcorrenciaDaPublicacao.DoItem(item.Chave)) is not null)];
+            .Where(item => _publicacoesOriginais.Keys.Any(ocorrencia => ocorrencia.ItemDoEdital == item.Chave))];
 
     /// <summary>A publicação original do item em cada ciclo em que saiu, do mais antigo para o mais recente.</summary>
     public IReadOnlyList<AtoDoProcesso> PublicacoesOriginaisDe(OcorrenciaDaPublicacao ocorrencia)
