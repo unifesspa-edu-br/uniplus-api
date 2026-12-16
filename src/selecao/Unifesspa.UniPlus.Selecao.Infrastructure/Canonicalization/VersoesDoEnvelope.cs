@@ -15,4 +15,10 @@ internal static class VersoesDoEnvelope
         Versao0060 or Versao0061 or Versao0062 => true,
         _ => throw new ArgumentOutOfRangeException(nameof(versao)),
     };
+    internal static bool AceitaOrdemDeclaradaDosFormularios(string versao) => versao switch
+    {
+        Versao0059 or Versao0060 => false,
+        Versao0061 or Versao0062 => true,
+        _ => throw new ArgumentOutOfRangeException(nameof(versao)),
+    };
 }

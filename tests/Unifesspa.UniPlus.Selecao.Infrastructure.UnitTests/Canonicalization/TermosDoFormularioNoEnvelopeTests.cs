@@ -230,7 +230,7 @@ public sealed class TermosDoFormularioNoEnvelopeTests
 
     private static void ConferirRecusa(JsonObject documento, string codigo, string mensagem)
     {
-        LeitorEnvelope leitor = new();
+        LeitorEnvelope leitor = new("0.0.60");
         (IReadOnlyList<FormularioProcesso> formularios, IReadOnlyList<TermoExigidoFormulario> termos) =
             LeituraDosFormularios.LerFormularios(leitor, documento, FormulariosDoDocumentoDeTeste.SemFases);
 

@@ -26,7 +26,7 @@ using LinhaDoPredicado = (int Clausula, string Dado, Unifesspa.UniPlus.Regras.En
 internal static class LeituraDosFormularios
 {
     /// <summary>
-    /// Os formulários do processo (UNI-REQ-0144), pela ordem ordinal do código e sem repetição, cada um
+    /// Os formulários do processo (UNI-REQ-0144), na ordem do envelope e sem repetição, cada um
     /// remontado pelas factories do domínio — que reconferem a estrutura das páginas contra as fases que o
     /// documento congelou — com os seus termos, em ordem crescente e com código único no formulário.
     /// </summary>
@@ -46,16 +46,14 @@ internal static class LeituraDosFormularios
         LeitorEnvelope leitor, JsonArray blocos, CronogramaDoProcesso cronograma)
     {
         List<FormularioComTermosExigidos> formularios = [];
+        HashSet<CodigoDoFormulario> codigos = [];
         for (int indice = 0; indice < blocos.Count; indice++)
         {
             FormularioComTermosExigidos? formulario = LerFormulario(leitor, leitor.ItemObjeto(blocos, indice, "formularios"),
-                $"formularios[{indice}]", formularios.LastOrDefault()?.Formulario.Codigo, cronograma);
-            if (formulario is null)
-            {
-                return ([], []);
-            }
-
+                $"formularios[{indice}]", formularios.LastOrDefault()?.Formulario.Codigo, codigos, cronograma);
+            if (formulario is null) return ([], []);
             formularios.Add(formulario);
+            codigos.Add(formulario.Formulario.Codigo);
         }
 
         return (formularios.Select(formulario => formulario.Formulario).ToList(), formularios.SelectMany(formulario => formulario.Termos).ToList());
@@ -67,7 +65,7 @@ internal static class LeituraDosFormularios
         ["codigo", "faseId", "obrigatorio", "titulo", "consequenciaDaFaltaDeEnvio", "inicioDoEnvio", "fimDoEnvio", "prazoDeEnvio", "modeloOrigem", "paginas", "termos"];
 
     private static FormularioComTermosExigidos? LerFormulario(
-        LeitorEnvelope leitor, JsonObject bloco, string path, CodigoDoFormulario? codigoAnterior, CronogramaDoProcesso cronograma)
+        LeitorEnvelope leitor, JsonObject bloco, string path, CodigoDoFormulario? codigoAnterior, HashSet<CodigoDoFormulario> codigos, CronogramaDoProcesso cronograma)
     {
         leitor.ExigirChaves(bloco, path, [.. ChavesDoFormulario, .. VinculosDaPreAnaliseNoEnvelope.DoFormulario(leitor.SchemaVersion), .. EnvioComCadastroEmAnaliseNoEnvelope.Chaves(leitor.SchemaVersion)]);
         DeclaracaoFormulario declaracao = LerDeclaracaoDoFormulario(leitor, bloco, path);
@@ -76,7 +74,7 @@ internal static class LeituraDosFormularios
             return null;
         }
 
-        FormularioComTermosExigidos? criado = CriarFormulario(leitor, path, codigoAnterior, cronograma, declaracao);
+        FormularioComTermosExigidos? criado = CriarFormulario(leitor, path, codigoAnterior, codigos, cronograma, declaracao);
         return criado is null || !LerPrazo(leitor, bloco, path, criado.Formulario, cronograma) ? null : criado;
     }
 
@@ -117,11 +115,11 @@ internal static class LeituraDosFormularios
     }
 
     private static FormularioComTermosExigidos? CriarFormulario(
-        LeitorEnvelope leitor, string path, CodigoDoFormulario? codigoAnterior, CronogramaDoProcesso cronograma, DeclaracaoFormulario declaracao)
+        LeitorEnvelope leitor, string path, CodigoDoFormulario? codigoAnterior, HashSet<CodigoDoFormulario> codigos, CronogramaDoProcesso cronograma, DeclaracaoFormulario declaracao)
     {
-        if (declaracao.Codigo is not { } codigo || !EmOrdemCrescente(codigo, codigoAnterior))
+        if (declaracao.Codigo is not { } codigo || !CodigoAceito(leitor, codigo, codigoAnterior, codigos))
         {
-            return leitor.Recusar<FormularioComTermosExigidos?>($"'{path}.codigo' fora do formato, repetido ou fora da ordem ordinal.");
+            return leitor.Recusar<FormularioComTermosExigidos?>(MensagemDoCodigo(leitor, path));
         }
         Result<FormularioProcesso> formulario = FormularioProcesso.Criar(new FormularioDeclarado(codigo, declaracao.FaseId, declaracao.Obrigatorio),
             cronograma, declaracao.Titulo, declaracao.Paginas, declaracao.ModeloDeOrigem);
@@ -141,8 +139,15 @@ internal static class LeituraDosFormularios
         formulario.DeclararEnvioComOCadastroEmAnalise(declaracao.PermiteEnviarComOCadastroEmAnalise);
     }
 
-    private static bool EmOrdemCrescente(CodigoDoFormulario codigo, CodigoDoFormulario? anterior) =>
-        anterior is null || CodigoDoFormulario.OrdemOrdinal.Compare(anterior, codigo) < 0;
+    private static bool CodigoAceito(LeitorEnvelope leitor, CodigoDoFormulario codigo, CodigoDoFormulario? anterior, HashSet<CodigoDoFormulario> codigos) =>
+        VersoesDoEnvelope.AceitaOrdemDeclaradaDosFormularios(leitor.SchemaVersion)
+            ? !codigos.Contains(codigo)
+            : anterior is null || CodigoDoFormulario.OrdemOrdinal.Compare(anterior, codigo) < 0;
+
+    private static string MensagemDoCodigo(LeitorEnvelope leitor, string path) =>
+        VersoesDoEnvelope.AceitaOrdemDeclaradaDosFormularios(leitor.SchemaVersion)
+            ? $"'{path}.codigo' fora do formato ou repetido."
+            : $"'{path}.codigo' fora do formato, repetido ou fora da ordem ordinal.";
 
     private static List<TermoExigidoFormulario> LerTermos(
         LeitorEnvelope leitor, JsonArray itens, string path, FormularioProcesso formulario)

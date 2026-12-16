@@ -138,7 +138,7 @@ public sealed class SnapshotPublicacaoCanonicalizer : ISnapshotPublicacaoCanonic
         payload["documentosExigidos"] = SerializacaoDasExigencias.SerializarDocumentosExigidos(processo, entrada.Conformidade, entrada.DadosDeCatalogo.MetadadosDadosCongelados, entrada.ConfiguracaoPublicada?.DatasDeReferenciaDosDados ?? entrada.DatasDeReferenciaDosDados ?? [],
             entrada.ConfiguracaoPublicada?.DonosDosDadosCalculados ?? entrada.DonosDosDadosCalculados ?? [], entrada.DadosDeCatalogo.ModelosDasExigencias);
         payload["regrasDeComprovacao"] = SerializacaoDasExigencias.SerializarRegrasDeComprovacao(processo);
-        payload["formularios"] = SerializacaoDosFormularios.SerializarFormularios(processo);
+        payload["formularios"] = SerializacaoDosFormularios.SerializarFormularios(processo, entrada.OrdemDosFormularios);
         payload["divulgacao"] = SerializacaoDaDivulgacaoEDaTaxa.SerializarDivulgacao(processo);
         payload["taxaInscricao"] = SerializacaoDaDivulgacaoEDaTaxa.SerializarTaxaInscricao(processo);
     }

@@ -14,11 +14,12 @@ public sealed class PublicoDaEtapaNoEnvelopeTests
     [Theory]
     [InlineData("0.0.59")]
     [InlineData("0.0.60")]
+    [InlineData("0.0.61")]
     public void LerEtapas_CondicaoEmVersaoAntiga_RecusaChave(string versao)
     {
         JsonObject documento = Etapas([]);
         JsonObject etapa = documento["etapas"]![0]!.AsObject();
-        if (versao == "0.0.59") EnvelopeDaVersaoAtualComDeclaracoesOpcionaisNulas.RetirarAsChavesNovasDaEtapa(etapa);
+        if (versao == "0.0.59") EnvelopeDaVersao0060ComDeclaracoesNulas.RetirarAsChavesNovasDaEtapa(etapa);
         etapa["condicaoDoPublico"] = null;
         LeitorEnvelope leitor = new(versao);
 
@@ -70,10 +71,10 @@ public sealed class PublicoDaEtapaNoEnvelopeTests
     }
 
     [Fact]
-    public void VersoesAceitas_IncluiNovaESemSessentaEUm()
+    public void VersoesAceitas_IncluiSessentaEUmESessentaEDois()
     {
         EnvelopeCodec codec = new();
         codec.LeAVersao("0.0.62").Should().BeTrue();
-        codec.LeAVersao("0.0.61").Should().BeFalse();
+        codec.LeAVersao("0.0.61").Should().BeTrue();
     }
 }

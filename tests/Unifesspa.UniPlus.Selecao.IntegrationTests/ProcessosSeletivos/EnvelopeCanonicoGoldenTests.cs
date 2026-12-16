@@ -110,18 +110,6 @@ public sealed class EnvelopeCanonicoGoldenTests
         Unifesspa.UniPlus.TestSupport.ResultadoDeConferencia.Mensagem(resultado,
             $"tests/Unifesspa.UniPlus.Selecao.IntegrationTests/ProcessosSeletivos/Fixtures/{nome}");
 
-    [Theory]
-    [InlineData("envelope")]
-    [InlineData("envelope-cascata")]
-    [InlineData("envelope-rico")]
-    public void Fixtures_Versoes0060E0061_PreservamOsMesmosBytes(string nome)
-    {
-        string pasta = Path.Join(AppContext.BaseDirectory, "ProcessosSeletivos", "Fixtures");
-        byte[] anterior = File.ReadAllBytes(Path.Join(pasta, $"{nome}-0.0.60.json"));
-        byte[] atual = File.ReadAllBytes(Path.Join(pasta, $"{nome}.json"));
-        atual.Should().Equal(anterior);
-    }
-
     // ── CA-04 (canários) — a fixture PROTEGE de dado ──
 
     [Fact(DisplayName = "Canario_ChaveNova — acrescentar uma chave ao envelope faz a fixture falhar")]
