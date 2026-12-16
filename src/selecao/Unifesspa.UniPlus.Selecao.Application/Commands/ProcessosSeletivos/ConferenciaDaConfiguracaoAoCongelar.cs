@@ -183,18 +183,23 @@ public sealed class ConferenciaDaConfiguracaoAoCongelar(
         new(
             processo, daOperacao.Documentos!.Dados!, ato.Documento.HashSha256!, lidos.Fuso.Id,
             origem.Retificacao, daOperacao.Documentos!.Conformidade,
-            new DadosDeCatalogoDaConfiguracaoPublicada(
-                MetadadosDadosCongelados: daOperacao.Dados!.Metadados,
-                ValoresSelecionaveisCongelados: daOperacao.Dados!.Valores,
-                AgregadosDosGrupos: daOperacao.Dados!.Agregados,
-                ApresentacaoDosPressupostos: daOperacao.Dados!.Avaliavel!.ApresentacaoDosPressupostos,
-                TiposDeAtoCongelados: daOperacao.Documentos!.TiposDeAto,
-                DadosDerivadosCongelados: lidos.Recopiado.Protecao.DadosDerivados,
-                ModelosDasExigencias: ModelosDasExigenciasAoCongelar.Montar(processo.DocumentosExigidos, lidos.Catalogo.ModelosAtivos)))
+            DadosDeCatalogoDaVersao(processo, lidos, daOperacao))
         {
+            OrdemDosFormularios = origem.OrdemDosFormularios(processo),
             Configuracao = processo.Declaracao([.. lidos.Cadastros.MotivosEscolhidos
                 .QueCompoemAVersao(LugaresDaDecisao.Da(processo.Declaracao())).Select(MotivoDeDecisaoDeclarado.DaEscolha)]),
         };
+
+    private static DadosDeCatalogoDaConfiguracaoPublicada DadosDeCatalogoDaVersao(
+        ProcessoSeletivo processo, LeiturasDoCongelamento lidos, OperacaoConferida daOperacao) =>
+        new(
+            MetadadosDadosCongelados: daOperacao.Dados!.Metadados,
+            ValoresSelecionaveisCongelados: daOperacao.Dados!.Valores,
+            AgregadosDosGrupos: daOperacao.Dados!.Agregados,
+            ApresentacaoDosPressupostos: daOperacao.Dados!.Avaliavel!.ApresentacaoDosPressupostos,
+            TiposDeAtoCongelados: daOperacao.Documentos!.TiposDeAto,
+            DadosDerivadosCongelados: lidos.Recopiado.Protecao.DadosDerivados,
+            ModelosDasExigencias: ModelosDasExigenciasAoCongelar.Montar(processo.DocumentosExigidos, lidos.Catalogo.ModelosAtivos));
 
 }
 

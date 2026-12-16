@@ -10,6 +10,7 @@ using Domain.MotivosDeDecisao;
 using Domain.ProcessosSeletivos.Cronograma;
 using Domain.ProcessosSeletivos.Edicao;
 using Domain.ProcessosSeletivos.FasesEEtapas;
+using Domain.ProcessosSeletivos.Formularios;
 using Domain.ProcessosSeletivos.LeituraDoDocumento;
 using Domain.ProcessosSeletivos.Publicacao;
 using Domain.ProcessosSeletivos.Retificacao;
@@ -78,6 +79,9 @@ internal abstract record OrigemDoCongelamento
 
     /// <summary>O número da versão que nasce: o da abertura na primeira publicação, ou o que sucede a versão vigente.</summary>
     public abstract int NumeroDaVersaoQueNasce { get; }
+
+    /// <summary>A ordem dos formulários declarada para a versão que nasce, quando disponível.</summary>
+    public abstract IReadOnlyList<CodigoDoFormulario>? OrdemDosFormularios(ProcessoSeletivo processo);
 
     /// <summary>O que a versão vigente congelou das exigências e dos dados derivados; nulo sem versão vigente.</summary>
     public abstract CongeladoNaVersaoVigente? CongeladoNaVersaoVigente { get; }
@@ -153,6 +157,8 @@ internal record PrimeiraPublicacao : OrigemDoCongelamento
 
     public override int NumeroDaVersaoQueNasce => VersaoConfiguracao.NumeroDaAbertura;
 
+    public override IReadOnlyList<CodigoDoFormulario>? OrdemDosFormularios(ProcessoSeletivo processo) => null;
+
     public override CongeladoNaVersaoVigente? CongeladoNaVersaoVigente => null;
 
     public override Result<IReadOnlyDictionary<string, TipoDeAtoCongelado>> TiposJaCongelados() =>
@@ -178,6 +184,9 @@ internal sealed record PrimeiraPublicacaoDoRascunho(
     InstanteDoComando Instante, OrigemNoDocumento PosicoesNoDocumento, IReadOnlyList<MotivoEscolhidoComOrigem> Motivos,
     IReadOnlyList<OpcoesDoDado> OpcoesDoDocumento) : PrimeiraPublicacao
 {
+    public override IReadOnlyList<CodigoDoFormulario> OrdemDosFormularios(ProcessoSeletivo processo) =>
+        [.. PosicoesNoDocumento.NaOrdemDeOrigem(PartesRecusadasDaColeta.ListaDosFormularios, processo.Formularios.Count).Select(i => processo.Formularios[i].Codigo)];
+
     public override Result<InstanteDoComando> LerOInstante(LeituraDoInstanteDoComando instantes) =>
         Result<InstanteDoComando>.Success(Instante);
 
@@ -214,6 +223,10 @@ internal sealed record DocumentoDaRetificacao(
     /// <summary>O documento de uma retificação sobre o processo como está agora, antes de o congelamento refazer a coleta.</summary>
     internal static DocumentoDaRetificacao DoProcesso(AlteracoesDoDocumento alteracoes, PeriodosRetificados periodos, ProcessoSeletivo processo, DeclaracoesDoDocumento declaracoes, JsonObject enviado) =>
         new(alteracoes, periodos, declaracoes, enviado, ListasDaColeta.PosicoesNaExportacao(processo.Declaracao()));
+
+    internal IReadOnlyList<CodigoDoFormulario> OrdemDosFormularios() =>
+        [.. Declaracoes.Formularios.Select(static formulario => CodigoDoFormulario.Criar(formulario.Codigo).Value
+            ?? throw new InvalidOperationException("O documento aprovado da retificação traz formulário sem código válido."))];
 }
 
 /// <summary>
@@ -300,6 +313,8 @@ internal sealed record RetificacaoPeloDocumento(BaseDaRetificacao Base, Document
     }
 
     public override int NumeroDaVersaoQueNasce => VersaoConfiguracao.NumeroDaSucessora(Base.VersaoVigente.NumeroVersao);
+
+    public override IReadOnlyList<CodigoDoFormulario> OrdemDosFormularios(ProcessoSeletivo processo) => Documento.OrdemDosFormularios();
 
     public override CongeladoNaVersaoVigente? CongeladoNaVersaoVigente =>
         ProtecaoVigenteDasExigenciasDoProcesso.DoEnvelope(Base.VersaoReidratada);
