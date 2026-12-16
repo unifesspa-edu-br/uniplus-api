@@ -14799,6 +14799,138 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                     b.ToTable("deficiencias_atendidas", "selecao");
                 });
 
+            modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.DesignacaoNaBanca", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id")
+                        .HasComment("Identifica o registro de uma pessoa na composição da banca.");
+
+                    b.Property<Guid>("BancaId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("banca_id")
+                        .HasComment("Banca para a qual a pessoa foi designada.");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at")
+                        .HasComment("Data e hora de criação do registro.");
+
+                    b.Property<DateTimeOffset?>("DesignadaEm")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("designada_em")
+                        .HasComment("Data e hora do ato de designação.");
+
+                    b.Property<string>("DesignadaPorContaId")
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)")
+                        .HasColumnName("designada_por_conta_id")
+                        .HasComment("Conta de quem designou.");
+
+                    b.Property<string>("DesignadaPorEmissor")
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)")
+                        .HasColumnName("designada_por_emissor")
+                        .HasComment("Emissor da conta de quem designou.");
+
+                    b.Property<string>("FuncaoNaBanca")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("funcao_na_banca")
+                        .HasComment("Indica a atribuição da pessoa na composição da banca. Códigos: PRESIDENCIA, VICE_PRESIDENCIA, INTEGRANTE.");
+
+                    b.Property<Guid?>("PortariaId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("portaria_id")
+                        .HasComment("Portaria que fundamenta a designação.");
+
+                    b.Property<DateTimeOffset?>("RevogadaEm")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("revogada_em")
+                        .HasComment("Momento em que a designação foi revogada, quando houver.");
+
+                    b.Property<string>("RevogadaPorContaId")
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)")
+                        .HasColumnName("revogada_por_conta_id")
+                        .HasComment("Conta de quem revogou.");
+
+                    b.Property<string>("RevogadaPorEmissor")
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)")
+                        .HasColumnName("revogada_por_emissor")
+                        .HasComment("Emissor da conta de quem revogou.");
+
+                    b.Property<string>("Titularidade")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("titularidade")
+                        .HasComment("Indica se a pessoa participa como titular ou suplente. Códigos: TITULAR, SUPLENTE.");
+
+                    b.Property<DateTimeOffset?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at")
+                        .HasComment("Data e hora da última alteração, quando houver.");
+
+                    b.Property<Guid?>("VersaoConfiguracaoId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("versao_configuracao_id")
+                        .HasComment("Versão da configuração que governou o ato.");
+
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin")
+                        .HasComment("Versão da linha mantida pelo PostgreSQL para controle de alterações concorrentes.");
+
+                    b.Property<DateTimeOffset?>("VigenteAte")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("vigente_ate")
+                        .HasComment("Fim da vigência da designação, quando definido.");
+
+                    b.Property<DateTimeOffset>("VigenteDe")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("vigente_de")
+                        .HasComment("Início do período de atuação da pessoa na banca; vale só depois do registro da designação.");
+
+                    b.HasKey("Id")
+                        .HasName("pk_designacoes_na_banca");
+
+                    b.HasAlternateKey("Id", "BancaId")
+                        .HasName("ux_designacoes_na_banca_id_banca");
+
+                    b.HasIndex("BancaId")
+                        .HasDatabaseName("ix_designacoes_na_banca_banca");
+
+                    b.HasIndex("PortariaId")
+                        .HasDatabaseName("ix_designacoes_na_banca_portaria");
+
+                    b.HasIndex(new[] { "VersaoConfiguracaoId" }, "ix_designacoes_na_banca_versao_configuracao_id")
+                        .HasDatabaseName("ix_designacoes_na_banca_versao_configuracao_id");
+
+                    b.ToTable("designacoes_na_banca", "selecao", t =>
+                        {
+                            t.HasComment("Pessoas designadas a uma banca, incluindo a composição em montagem e as revogações.");
+
+                            t.HasCheckConstraint("ck_designacoes_na_banca_ato", "num_nonnulls(designada_em, designada_por_emissor, designada_por_conta_id, versao_configuracao_id) IN (0, 4)");
+
+                            t.HasCheckConstraint("ck_designacoes_na_banca_funcao", "funcao_na_banca IN ('PRESIDENCIA', 'VICE_PRESIDENCIA', 'INTEGRANTE')");
+
+                            t.HasCheckConstraint("ck_designacoes_na_banca_funcao_titular", "funcao_na_banca = 'INTEGRANTE' OR titularidade = 'TITULAR'");
+
+                            t.HasCheckConstraint("ck_designacoes_na_banca_portaria", "designada_em IS NULL OR portaria_id IS NOT NULL");
+
+                            t.HasCheckConstraint("ck_designacoes_na_banca_revogacao", "num_nonnulls(revogada_em, revogada_por_emissor, revogada_por_conta_id) IN (0, 3) AND (revogada_em IS NULL OR (designada_em IS NOT NULL AND revogada_em >= designada_em))");
+
+                            t.HasCheckConstraint("ck_designacoes_na_banca_titularidade", "titularidade IN ('TITULAR', 'SUPLENTE')");
+
+                            t.HasCheckConstraint("ck_designacoes_na_banca_vigencia", "vigente_ate IS NULL OR vigente_ate > vigente_de");
+                        });
+                });
+
             modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.DestinoRemanejamento", b =>
                 {
                     b.Property<Guid>("Id")
@@ -17250,6 +17382,48 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.PortariaDeDesignacao", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id")
+                        .HasComment("Identifica o registro da portaria que fundamenta designações para bancas.");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at")
+                        .HasComment("Data e hora de criação do registro.");
+
+                    b.Property<string>("Numero")
+                        .IsRequired()
+                        .HasMaxLength(60)
+                        .HasColumnType("character varying(60)")
+                        .HasColumnName("numero")
+                        .HasComment("Identificador oficial completo da portaria.");
+
+                    b.Property<Guid>("ProcessoSeletivoId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("processo_seletivo_id")
+                        .HasComment("Processo seletivo da portaria.");
+
+                    b.Property<DateTimeOffset?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at")
+                        .HasComment("Data e hora da última alteração, quando houver.");
+
+                    b.HasKey("Id")
+                        .HasName("pk_portarias_de_designacao");
+
+                    b.HasIndex("ProcessoSeletivoId", "Numero")
+                        .IsUnique()
+                        .HasDatabaseName("ux_portarias_de_designacao_processo_numero");
+
+                    b.ToTable("portarias_de_designacao", "selecao", t =>
+                        {
+                            t.HasComment("Portarias que fundamentam designações em bancas do processo seletivo.");
+                        });
+                });
+
             modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.ProcessoSeletivo", b =>
                 {
                     b.Property<Guid>("Id")
@@ -18384,6 +18558,232 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                             t.HasCheckConstraint("ck_recursos_configurados_da_fase_quem_pode_recorrer", "quem_pode_recorrer IN ('TODOS_OS_PARTICIPANTES_DO_ATO', 'CADA_UM_CONTRA_O_PROPRIO_RESULTADO', 'SO_QUEM_TEVE_RESULTADO_DESFAVORAVEL')");
 
                             t.HasCheckConstraint("ck_recursos_configurados_da_fase_unidade_da_segunda_instancia", "prazo_segunda_instancia_unidade IN ('HORAS', 'DIAS', 'DIAS_UTEIS')");
+                        });
+                });
+
+            modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.SubstituicaoNaBanca", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id")
+                        .HasComment("Identificador da substituição.");
+
+                    b.Property<Guid>("BancaId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("banca_id")
+                        .HasComment("Identificador da banca.");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at")
+                        .HasComment("Data e hora de criação do registro.");
+
+                    b.Property<Guid>("DesignacaoSubstituidaId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("designacao_substituida_id")
+                        .HasComment("Designação substituída.");
+
+                    b.Property<Guid>("DesignacaoSubstitutaId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("designacao_substituta_id")
+                        .HasComment("Designação substituta.");
+
+                    b.Property<DateTimeOffset>("EncerradaEm")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("encerrada_em")
+                        .HasComment("Fim da substituição.");
+
+                    b.Property<DateTimeOffset>("IniciadaEm")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("iniciada_em")
+                        .HasComment("Início da substituição.");
+
+                    b.Property<byte[]>("MotivoCifrado")
+                        .IsRequired()
+                        .HasColumnType("bytea")
+                        .HasColumnName("motivo_cifrado")
+                        .HasComment("Motivo da substituição, guardado com proteção criptográfica; só o sistema o lê.");
+
+                    b.Property<DateTimeOffset>("RegistradaEm")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("registrada_em")
+                        .HasComment("Instante do registro da substituição, informado pelo sistema no momento do ato. O vice só exerce a presidência a partir do maior entre este instante e o início da substituição.");
+
+                    b.Property<string>("RegistradaPorContaId")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)")
+                        .HasColumnName("registrada_por_conta_id")
+                        .HasComment("Conta de quem registrou.");
+
+                    b.Property<string>("RegistradaPorEmissor")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)")
+                        .HasColumnName("registrada_por_emissor")
+                        .HasComment("Emissor da conta de quem registrou.");
+
+                    b.Property<DateTimeOffset?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at")
+                        .HasComment("Data e hora da última alteração, quando houver.");
+
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin")
+                        .HasComment("Versão da linha mantida pelo PostgreSQL para controle de alterações concorrentes.");
+
+                    b.HasKey("Id")
+                        .HasName("pk_substituicoes_na_banca");
+
+                    b.HasIndex("BancaId")
+                        .HasDatabaseName("ix_substituicoes_na_banca_banca");
+
+                    b.HasIndex("DesignacaoSubstituidaId", "BancaId")
+                        .HasDatabaseName("ix_substituicoes_na_banca_designacao_substituida_id_banca_id");
+
+                    b.HasIndex("DesignacaoSubstitutaId", "BancaId")
+                        .HasDatabaseName("ix_substituicoes_na_banca_designacao_substituta_id_banca_id");
+
+                    b.HasIndex("DesignacaoSubstitutaId", "IniciadaEm", "EncerradaEm")
+                        .HasDatabaseName("ix_substituicoes_na_banca_substituta");
+
+                    b.ToTable("substituicoes_na_banca", "selecao", t =>
+                        {
+                            t.HasComment("Períodos de substituição de integrantes da banca.");
+
+                            t.HasCheckConstraint("ck_substituicoes_na_banca_designacoes", "designacao_substituida_id <> designacao_substituta_id");
+
+                            t.HasCheckConstraint("ck_substituicoes_na_banca_motivo_cifra", "octet_length(motivo_cifrado) > 0 AND octet_length(motivo_cifrado) <= 2800");
+
+                            t.HasCheckConstraint("ck_substituicoes_na_banca_periodo", "encerrada_em >= iniciada_em");
+                        });
+                });
+
+            modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.TermoAssinadoDaBanca", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id")
+                        .HasComment("Identifica o registro do termo de confidencialidade de uma pessoa designada.");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at")
+                        .HasComment("Data e hora de criação do registro.");
+
+                    b.Property<Guid>("DesignacaoId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("designacao_id")
+                        .HasComment("Designação à qual pertence o termo.");
+
+                    b.Property<string>("ETag")
+                        .HasMaxLength(256)
+                        .HasColumnType("character varying(256)")
+                        .HasColumnName("etag")
+                        .HasComment("Identificador da versão do objeto enviado.");
+
+                    b.Property<DateTimeOffset?>("EnviadoEm")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("enviado_em")
+                        .HasComment("Data e hora da confirmação do envio.");
+
+                    b.Property<DateTimeOffset?>("ExpiraEm")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("expira_em")
+                        .HasComment("Data e hora de expiração do envio pendente.");
+
+                    b.Property<string>("HashSha256")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("hash_sha256")
+                        .HasComment("Resumo de integridade do conteúdo.");
+
+                    b.Property<string>("MotivoDaRecusa")
+                        .HasMaxLength(38)
+                        .HasColumnType("character varying(38)")
+                        .HasColumnName("motivo_da_recusa")
+                        .HasComment("Razão informada ao recusar o termo enviado. Códigos: TAMANHO_EXCEDIDO, FORMATO_NAO_CORRESPONDE, PDF_COM_SENHA, NAO_PASSOU_NA_VERIFICACAO_DE_SEGURANCA.");
+
+                    b.Property<DateTimeOffset?>("ProximaPublicacaoEm")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("proxima_publicacao_em")
+                        .HasComment("Data e hora da próxima publicação do pedido.");
+
+                    b.Property<int>("Publicacoes")
+                        .HasColumnType("integer")
+                        .HasColumnName("publicacoes")
+                        .HasComment("Número de publicações do pedido de verificação.");
+
+                    b.Property<DateTimeOffset?>("RecusadoEm")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("recusado_em")
+                        .HasComment("Momento em que o arquivo enviado foi recusado, quando houver.");
+
+                    b.Property<string>("Situacao")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("situacao")
+                        .HasComment("Situação da verificação do termo. Códigos: PENDENTE, EM_VERIFICACAO, VERIFICADO, RECUSADO, REENVIO_NECESSARIO, SUBSTITUIDO, RETIRADO.");
+
+                    b.Property<long?>("TamanhoBytes")
+                        .HasColumnType("bigint")
+                        .HasColumnName("tamanho_bytes")
+                        .HasComment("Tamanho informado pela verificação.");
+
+                    b.Property<long>("TamanhoDeclaradoBytes")
+                        .HasColumnType("bigint")
+                        .HasColumnName("tamanho_declarado_bytes")
+                        .HasComment("Tamanho declarado no pedido de envio.");
+
+                    b.Property<DateTimeOffset?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at")
+                        .HasComment("Data e hora da última alteração, quando houver.");
+
+                    b.Property<DateTimeOffset?>("VerificadoEm")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("verificado_em")
+                        .HasComment("Data e hora da verificação.");
+
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin")
+                        .HasComment("Versão da linha mantida pelo PostgreSQL para controle de alterações concorrentes.");
+
+                    b.HasKey("Id")
+                        .HasName("pk_termos_assinados_da_banca");
+
+                    b.HasIndex("DesignacaoId")
+                        .IsUnique()
+                        .HasDatabaseName("ux_termos_assinados_da_banca_vigente")
+                        .HasFilter("situacao IN ('PENDENTE', 'EM_VERIFICACAO', 'VERIFICADO')");
+
+                    b.HasIndex("ProximaPublicacaoEm")
+                        .HasDatabaseName("ix_termos_assinados_da_banca_verificacao")
+                        .HasFilter("situacao = 'EM_VERIFICACAO'");
+
+                    b.HasIndex(new[] { "DesignacaoId" }, "ix_termos_assinados_da_banca_designacao_id")
+                        .HasDatabaseName("ix_termos_assinados_da_banca_designacao_id");
+
+                    b.ToTable("termos_assinados_da_banca", "selecao", t =>
+                        {
+                            t.HasComment("Termo de confidencialidade assinado do integrante.");
+
+                            t.HasCheckConstraint("ck_termos_assinados_da_banca_motivo", "motivo_da_recusa IN ('TAMANHO_EXCEDIDO', 'FORMATO_NAO_CORRESPONDE', 'PDF_COM_SENHA', 'NAO_PASSOU_NA_VERIFICACAO_DE_SEGURANCA')");
+
+                            t.HasCheckConstraint("ck_termos_assinados_da_banca_recusado", "situacao <> 'RECUSADO' OR (motivo_da_recusa IS NOT NULL AND recusado_em IS NOT NULL)");
+
+                            t.HasCheckConstraint("ck_termos_assinados_da_banca_situacao", "situacao IN ('PENDENTE', 'EM_VERIFICACAO', 'VERIFICADO', 'RECUSADO')");
+
+                            t.HasCheckConstraint("ck_termos_assinados_da_banca_tamanho", "tamanho_declarado_bytes > 0 AND (tamanho_bytes IS NULL OR tamanho_bytes > 0)");
+
+                            t.HasCheckConstraint("ck_termos_assinados_da_banca_verificado", "situacao <> 'VERIFICADO' OR (hash_sha256 IS NOT NULL AND tamanho_bytes IS NOT NULL AND verificado_em IS NOT NULL)");
                         });
                 });
 
@@ -24595,6 +24995,66 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         .HasConstraintName("fk_deficiencias_atendidas_atendimento_especializado");
                 });
 
+            modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.DesignacaoNaBanca", b =>
+                {
+                    b.HasOne("Unifesspa.UniPlus.Selecao.Domain.Entities.IdentidadeDaBanca", null)
+                        .WithMany()
+                        .HasForeignKey("BancaId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_designacoes_na_banca_banca");
+
+                    b.HasOne("Unifesspa.UniPlus.Selecao.Domain.Entities.PortariaDeDesignacao", null)
+                        .WithMany()
+                        .HasForeignKey("PortariaId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_designacoes_na_banca_portaria");
+
+                    b.HasOne("Unifesspa.UniPlus.Selecao.Domain.Entities.VersaoConfiguracao", null)
+                        .WithMany()
+                        .HasForeignKey("VersaoConfiguracaoId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_designacoes_na_banca_versao_configuracao");
+
+                    b.OwnsOne("Unifesspa.UniPlus.Selecao.Domain.ValueObjects.PessoaDaBanca", "Pessoa", b1 =>
+                        {
+                            b1.Property<Guid>("DesignacaoNaBancaId")
+                                .HasColumnType("uuid")
+                                .HasColumnName("id");
+
+                            b1.Property<string>("ContaId")
+                                .IsRequired()
+                                .HasMaxLength(255)
+                                .HasColumnType("character varying(255)")
+                                .HasColumnName("pessoa_conta_id")
+                                .HasComment("Conta da pessoa designada.");
+
+                            b1.Property<string>("Emissor")
+                                .IsRequired()
+                                .HasMaxLength(255)
+                                .HasColumnType("character varying(255)")
+                                .HasColumnName("pessoa_emissor")
+                                .HasComment("Emissor da conta da pessoa designada.");
+
+                            b1.Property<string>("Nome")
+                                .HasMaxLength(255)
+                                .HasColumnType("character varying(255)")
+                                .HasColumnName("pessoa_nome")
+                                .HasComment("Nome da pessoa designada no momento do registro.");
+
+                            b1.HasKey("DesignacaoNaBancaId");
+
+                            b1.ToTable("designacoes_na_banca", "selecao");
+
+                            b1.WithOwner()
+                                .HasForeignKey("DesignacaoNaBancaId")
+                                .HasConstraintName("fk_designacoes_na_banca_designacoes_na_banca_id");
+                        });
+
+                    b.Navigation("Pessoa")
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.DestinoRemanejamento", b =>
                 {
                     b.HasOne("Unifesspa.UniPlus.Selecao.Domain.Entities.ConfiguracaoCascataRemanejamento", null)
@@ -25700,6 +26160,16 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         .HasConstraintName("fk_paginas_do_formulario_formulario_processo");
                 });
 
+            modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.PortariaDeDesignacao", b =>
+                {
+                    b.HasOne("Unifesspa.UniPlus.Selecao.Domain.Entities.ProcessoSeletivo", null)
+                        .WithMany()
+                        .HasForeignKey("ProcessoSeletivoId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_portarias_de_designacao_processo");
+                });
+
             modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.ProcessoSeletivo", b =>
                 {
                     b.OwnsOne("Unifesspa.UniPlus.Selecao.Domain.ValueObjects.ReferenciaRegra", "AlgoritmoContagemPrazo", b1 =>
@@ -26721,6 +27191,42 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
 
                     b.Navigation("Regra")
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.SubstituicaoNaBanca", b =>
+                {
+                    b.HasOne("Unifesspa.UniPlus.Selecao.Domain.Entities.IdentidadeDaBanca", null)
+                        .WithMany()
+                        .HasForeignKey("BancaId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_substituicoes_na_banca_banca");
+
+                    b.HasOne("Unifesspa.UniPlus.Selecao.Domain.Entities.DesignacaoNaBanca", null)
+                        .WithMany()
+                        .HasForeignKey("DesignacaoSubstituidaId", "BancaId")
+                        .HasPrincipalKey("Id", "BancaId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_substituicoes_na_banca_designacao_substituida");
+
+                    b.HasOne("Unifesspa.UniPlus.Selecao.Domain.Entities.DesignacaoNaBanca", null)
+                        .WithMany()
+                        .HasForeignKey("DesignacaoSubstitutaId", "BancaId")
+                        .HasPrincipalKey("Id", "BancaId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_substituicoes_na_banca_designacao_substituta");
+                });
+
+            modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.TermoAssinadoDaBanca", b =>
+                {
+                    b.HasOne("Unifesspa.UniPlus.Selecao.Domain.Entities.DesignacaoNaBanca", null)
+                        .WithMany()
+                        .HasForeignKey("DesignacaoId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_termos_assinados_da_banca_designacao");
                 });
 
             modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.TermoExigidoFormulario", b =>
