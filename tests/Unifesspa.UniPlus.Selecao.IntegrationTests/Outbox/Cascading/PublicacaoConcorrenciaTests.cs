@@ -1,5 +1,6 @@
 namespace Unifesspa.UniPlus.Selecao.IntegrationTests.Outbox.Cascading;
 
+using System.Text.Json;
 using System.Text.Json.Nodes;
 
 using Application.Commands.ProcessosSeletivos;
@@ -17,6 +18,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Unifesspa.UniPlus.ArquivosEnviados;
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
 using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
+using Unifesspa.UniPlus.Regras.Entradas;
 using Unifesspa.UniPlus.Selecao.Application.DTOs;
 using Unifesspa.UniPlus.Selecao.Domain.Services;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
@@ -77,7 +79,8 @@ public sealed class PublicacaoConcorrenciaTests
             "Prova Discursiva (revisada)", CaraterEtapa.Classificatoria.Codigo(),
             TipoEtapaOrigemId: new Guid("019fee1e-7000-7000-8000-000000000001"),
             Peso: 1m, NotaMinima: null, Ordem: 1, Produtos: [], Bancas: [], Recursos: [],
-            NotaMaxima: 10m, FormaDeAvaliacao: "OBJETIVA", FaseCodigo: "RESULTADO_FINAL")]);
+            NotaMaxima: 10m, FormaDeAvaliacao: "OBJETIVA", FaseCodigo: "RESULTADO_FINAL",
+            CondicaoDoPublico: [[new CondicaoPrecondicaoInput("MODALIDADE", "IGUAL", JsonSerializer.SerializeToElement("AC"))]])]);
 
     private static PublicarProcessoSeletivoCommand Publicacao(Guid processoId, Guid documentoId) =>
         new(processoId, Numero: null, PeriodoInscricaoInicio: null, PeriodoInscricaoFim: null,

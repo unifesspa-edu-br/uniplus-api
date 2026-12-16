@@ -74,6 +74,7 @@ public sealed class ConformidadeLegalCongelamentoPersistenciaTests : IClassFixtu
         DefinirDistribuicao(processo);
         DefinirClassificacaoECronograma(processo);
         PrepararPublicacao(processo);
+        Cenarios.PublicoDasEtapasDeTeste.DeclararPublicoEBancas(processo, processo.Etapas.Single());
         return processo;
     }
 

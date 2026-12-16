@@ -113,12 +113,7 @@ public sealed class CopiaDaListaIndisponivelOuMudadaTests(MonolitoPostgresFixtur
             ["inicio"] = "2027-03-01T00:00:00Z",
             ["fim"] = "2027-03-02T00:00:00Z",
             ["produtos"] = new JsonArray(),
-            ["bancasRequeridas"] = new JsonArray(new JsonObject
-            {
-                ["tipoBancaId"] = tipo,
-                ["categoriasDocumentoIds"] = new JsonArray(),
-                ["itensDeConferencia"] = itens.DeepClone()
-            })
+            ["bancasRequeridas"] = new JsonArray(PreparoDaBancaComLista.CriarBanca(tipo, itens))
         });
 
     private static async Task AlterarAsync(HttpClient cliente, Guid lista)
