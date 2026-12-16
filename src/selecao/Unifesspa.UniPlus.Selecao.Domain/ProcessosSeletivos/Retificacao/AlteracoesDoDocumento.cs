@@ -41,9 +41,9 @@ public sealed record AlteracoesDoDocumento(IReadOnlyList<AlteracoesDoDocumento.A
     /// <summary>Indica se a manifestação de interesse mudou.</summary>
     public bool MudaAManifestacao => Itens.Any(static item => item.Bloco == "/manifestacaoDeInteresse");
 
-    /// <summary>Indica se foram incluídas fases, etapas ou bancas.</summary>
+    /// <summary>Indica se foram incluídas fases, etapas, bancas ou formulários.</summary>
     public bool IncluemPartes => Itens.Any(static item => AlteracoesAceitasNaRetificacao.ParteIncluida(item)
-        || AlteracoesAceitasNaRetificacao.BancaIncluida(item));
+        || AlteracoesAceitasNaRetificacao.BancaIncluida(item)) || ChavesDosFormulariosIncluidos().Count > 0;
 
     /// <summary>Indica se os motivos de decisão mudaram, inclusive por retirada.</summary>
     public bool MudamOsMotivos => Itens.Any(static item => item.Bloco == "/motivosDeDecisao");

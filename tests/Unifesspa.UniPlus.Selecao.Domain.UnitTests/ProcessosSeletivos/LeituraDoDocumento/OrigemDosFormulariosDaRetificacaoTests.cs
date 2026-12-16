@@ -37,6 +37,16 @@ public sealed class OrigemDosFormulariosDaRetificacaoTests
         origem.PosicaoDeOrigem("formularios", 1).Should().Be(posicaoC);
     }
 
+    [Fact]
+    public void Das_TermoOmitidoDoFormularioMantido_ApontaALista()
+    {
+        ProcessoSeletivo processo = NovoProcessoConforme();
+        FormularioProcesso formulario = processo.Declaracao().Coleta.Formularios.Single();
+        processo.DefinirTermosDoFormulario(formulario.Codigo, [Unifesspa.UniPlus.Selecao.Domain.UnitTests.Entities.ApoioFormulariosDoProcesso.Termo("VERACIDADE")], FormularioDeTeste.CatalogoDeTeste).IsSuccess.Should().BeTrue();
+        OrigemNoDocumento origem = OrigemDosFormulariosDaRetificacao.Das(Documento([new(4, formulario.Codigo.Valor, null)]), processo.Declaracao());
+        PonteiroNoDocumento.Converter("formularios[0].termos[0].codigo", origem).Should().Be("/formularios/4/termos");
+    }
+
     private static ProcessoSeletivo ProcessoPublicadoComTresFormularios()
     {
         ProcessoSeletivo processo = NovoProcessoConforme();

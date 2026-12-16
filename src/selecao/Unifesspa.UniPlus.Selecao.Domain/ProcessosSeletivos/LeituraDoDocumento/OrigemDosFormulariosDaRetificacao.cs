@@ -2,6 +2,7 @@ namespace Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.LeituraDoDocumento
 
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.FasesEEtapas;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Formularios;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Ordenacao;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
@@ -19,6 +20,20 @@ public static class OrigemDosFormulariosDaRetificacao
         {
             [PartesRecusadasDaColeta.ListaDosFormularios] = [.. formularios.Select(f => posicoes[f.Codigo.Valor])],
         };
+        AcrescentarTermos(listas, formularios, declaracoes, configuracaoFinal);
         return new OrigemNoDocumento(listas, []);
     }
+
+    private static void AcrescentarTermos(Dictionary<string, IReadOnlyList<int>> listas, FormularioProcesso[] formularios,
+        DeclaracoesDoDocumento declaracoes, ConfiguracaoDeclarada configuracao)
+    {
+        for (int i = 0; i < formularios.Length; i++)
+        {
+            FormularioProcesso formulario = formularios[i];
+            FormularioNoDocumento enviado = declaracoes.Formularios.First(f => f.Codigo == formulario.Codigo.Valor);
+            listas[$"formularios[{i}].termos"] = [.. OrdemDaConfiguracao.TermosDoFormulario(configuracao.Coleta.TermosDo(formulario))
+                .Select(termo => enviado.Termos.FirstOrDefault(t => t.Codigo == termo.Codigo)?.PosicaoNoDocumento ?? OrigemNoDocumento.SemOrigem)];
+        }
+    }
+
 }

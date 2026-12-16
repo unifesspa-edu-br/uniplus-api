@@ -24,16 +24,18 @@ public sealed record FormulariosDaRetificacao(IReadOnlySet<string> Retirados, IR
         return new(retirados, obrigatoriedades);
     }
 
-    internal MudancaDaConfiguracao Mudanca(ConfiguracaoDeclarada declaracao)
+    internal MudancaDaConfiguracao Mudanca(ConfiguracaoDeclarada declaracao, ColetaDeclarada? incluidos = null)
     {
         MudancaDaConfiguracao[] retiradas = [.. declaracao.Coleta.Formularios.Where(f => Retirados.Contains(f.Codigo.Valor))
             .Select(f => RegrasDosFormularios.MudancaDaRemocao(declaracao, f))];
+        MudancaDaConfiguracao entrada = incluidos is null ? new() : MudancaDaConfiguracao.AdotandoAColeta(incluidos);
         return new()
         {
-            Formularios = Troca.Reunindo([.. retiradas.Select(static m => m.Formularios)]),
-            Campos = Troca.Reunindo([.. retiradas.Select(static m => m.Campos)]),
-            GruposColetados = Troca.Reunindo([.. retiradas.Select(static m => m.GruposColetados)]),
-            TermosExigidos = Troca.Reunindo([.. retiradas.Select(static m => m.TermosExigidos)]),
+            Formularios = Troca.Reunindo([.. retiradas.Select(static m => m.Formularios), entrada.Formularios]),
+            Campos = Troca.Reunindo([.. retiradas.Select(static m => m.Campos), entrada.Campos]),
+            GruposColetados = Troca.Reunindo([.. retiradas.Select(static m => m.GruposColetados), entrada.GruposColetados]),
+            TermosExigidos = Troca.Reunindo([.. retiradas.Select(static m => m.TermosExigidos), entrada.TermosExigidos]),
         };
     }
+
 }

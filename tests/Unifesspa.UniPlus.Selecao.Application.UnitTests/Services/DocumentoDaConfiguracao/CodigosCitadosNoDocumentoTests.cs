@@ -5,7 +5,9 @@ using AwesomeAssertions;
 using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Regras.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Application.Services.DocumentoDaConfiguracao;
+using Unifesspa.UniPlus.Selecao.Application.UnitTests.Commands;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
+using Unifesspa.UniPlus.Selecao.Domain.UnitTests.Cenarios;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.LeituraDoDocumento;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
@@ -136,4 +138,22 @@ public sealed class CodigosCitadosNoDocumentoTests
 
         codigos.Regras.Should().BeEmpty();
     }
+
+    [Fact]
+    public void NasInclusoes_FormulariosNovos_CitaApenasDadosEVersoesNovas()
+    {
+        ConfiguracaoDeclarada configuracao = PublicacaoDeTeste.NovoProcessoConforme().Declaracao();
+        string mantido = configuracao.Coleta.Formularios.Single().Codigo.Valor;
+        DeclaracoesDoDocumento documento = new(Identificacao, [])
+        {
+            Formularios = [Formulario(0, mantido, "DADO_MANTIDO", "TERMO_MANTIDO"), Formulario(1, "NOVO", "DADO_NOVO", "TERMO_NOVO")],
+        };
+        CodigosCitadosPorCadastro citados = CodigosCitadosNoDocumento.NasInclusoes(documento, configuracao, false);
+        citados.DadosDoCandidato.Should().Equal("DADO_NOVO");
+        citados.VersoesDeTermo.Should().Equal(("TERMO_NOVO", 2));
+    }
+
+    private static FormularioNoDocumento Formulario(int posicao, string codigo, string dado, string termo) =>
+        new(posicao, codigo, null) { Itens = [new(0, dado, null, "1")], Termos = [new(0, "ACEITE", termo, "2")] };
+
 }
