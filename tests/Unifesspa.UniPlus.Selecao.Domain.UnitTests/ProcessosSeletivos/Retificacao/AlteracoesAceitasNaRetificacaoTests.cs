@@ -117,6 +117,12 @@ public sealed class AlteracoesAceitasNaRetificacaoTests
         FieldError recusa = Conferir(new AlteracoesDoDocumento.Alteracao(Etapas, "etapa", campo, "/etapas/0/peso", TipoDaAlteracao.CampoAlterado)).Should().ContainSingle().Which;
         recusa.Error.Message.Should().Contain("composição, modo de decisão, itens de conferência e declaração de impedimento de quem avaliou de bancas mantidas em fase não iniciada");
         recusa.Error.Message.Should().Contain("inclusão de novas fases e etapas ao fim");
+        recusa.Error.Message.Should().Contain("banca responsável de item de publicação prevista em fase não iniciada e sem publicação do item");
     }
 
+    [Theory]
+    [InlineData(Fases)]
+    [InlineData(Etapas)]
+    public void Conferir_BancaResponsavelDoProduto_Aceita(string bloco) =>
+        Conferir(Alt(bloco, "lugar", "publicacoesPrevistas/0/bancaResponsavelChave", $"{bloco}/0/publicacoesPrevistas/0/bancaResponsavelChave")).Should().BeEmpty();
 }
