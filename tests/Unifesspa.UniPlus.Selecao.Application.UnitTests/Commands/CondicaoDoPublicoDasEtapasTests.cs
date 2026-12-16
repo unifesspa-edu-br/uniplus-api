@@ -1,19 +1,24 @@
 namespace Unifesspa.UniPlus.Selecao.Application.UnitTests.Commands;
 
 using System.Text.Json;
+
 using AwesomeAssertions;
+
 using Microsoft.Extensions.Time.Testing;
+
 using NSubstitute;
+
 using Unifesspa.UniPlus.Application.Abstractions.Interfaces;
 using Unifesspa.UniPlus.Kernel.Results;
-using Unifesspa.UniPlus.Selecao.Application.Services;
-using Unifesspa.UniPlus.Testes.Compartilhado;
 using Unifesspa.UniPlus.Regras.Entradas;
 using Unifesspa.UniPlus.Selecao.Application.Commands.ProcessosSeletivos;
 using Unifesspa.UniPlus.Selecao.Application.DTOs;
+using Unifesspa.UniPlus.Selecao.Application.Services;
 using Unifesspa.UniPlus.Selecao.Application.UnitTests.TestSupport;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
+using Unifesspa.UniPlus.Testes.Compartilhado;
+
 using static Unifesspa.UniPlus.Selecao.Application.UnitTests.TestSupport.CenariosDeDefinirEtapas;
 
 public sealed class CondicaoDoPublicoDasEtapasTests

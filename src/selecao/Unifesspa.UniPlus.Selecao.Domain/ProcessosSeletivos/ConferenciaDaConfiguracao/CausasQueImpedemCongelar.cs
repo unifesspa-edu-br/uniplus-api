@@ -2,8 +2,8 @@ namespace Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.ConferenciaDaConfi
 
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Regras.Errors;
-using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
+using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.MotivosDeDecisao;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Bancas;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Cascata;
@@ -12,9 +12,9 @@ using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.ConceitoDaAvaliacao;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Conformidade;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.ConsequenciasDoDescumprimento;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Cronograma;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Dados;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Edicao;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Etapas;
-using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Dados;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Exigencias;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.FasesEEtapas;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.HomologacaoDasInscricoes;
@@ -41,7 +41,7 @@ internal static class CausasQueImpedemCongelar
     [
         new(NomeDoAssunto.Identificacao, static c => Identificacao(c.Configuracao, c.Cadastros.ContagemDePrazos)),
         new(NomeDoAssunto.Conformidade, static c => ChecklistDeConformidade.CausasDeConformidade(c.Configuracao)),
-        new(NomeDoAssunto.Declaracoes, static c => [.. DeclaracoesObrigatoriasDasBancas.Conferir(c.Configuracao, c.Cadastros.DeclaracoesAusentesEmFasesProtegidas), .. Declaracoes(c.Configuracao.Origem, c.Cronograma, c.Etapas, c.Cadastros.DeclaracoesAusentesEmFasesProtegidas, c.Configuracao.Avaliacao.Etapas), .. CondicoesImpossiveis(c)]),
+        new(NomeDoAssunto.Declaracoes, static c => [.. DeclaracoesObrigatoriasDasBancas.Conferir(c.DecisoesDasBancas), .. Declaracoes(c.Configuracao.Origem, c.Cronograma, c.Etapas, c.DeclaracoesAusentes, c.Configuracao.Avaliacao.Etapas), .. CondicoesImpossiveis(c)]),
         new(NomeDoAssunto.ReferenciasDeRegra, static c => [.. ConferenciaDasReferenciasDeRegra.Conferir(c.Configuracao, c.Cadastros), .. DadosDoPublicoInexistentes(c), .. DadosDoPublicoSemDescritor(c)]),
         new(NomeDoAssunto.Conjunto, static c => Conjunto(c.Configuracao, c.Cronograma, c.Etapas, c.Cadastros.Precedencias)),
         new(NomeDoAssunto.Completude, static c => Completude(c.Configuracao, c.Cronograma, c.Etapas, c.Cadastros.ContagemDePrazos, c.Cadastros.TiposDeAtoUnicos.Nomes)),
@@ -61,8 +61,8 @@ internal static class CausasQueImpedemCongelar
         new(NomeDoAssunto.ImportacaoDoResultado, static c => ConferenciaDaImportacaoDoResultado.Conferir(c.Configuracao)),
     ];
 
-    internal static IReadOnlyList<FieldError> De(ConfiguracaoDeclarada configuracao, CadastrosDaConfiguracao cadastros) =>
-        De(ContextoDaConferencia.De(configuracao, cadastros));
+    internal static IReadOnlyList<FieldError> De(ConfiguracaoDeclarada configuracao, CadastrosDaConfiguracao cadastros, DeclaracoesAusentesEmFasesProtegidas? ausentes = null) =>
+        De(ContextoDaConferencia.De(configuracao, cadastros, ausentes));
 
     internal static IReadOnlyList<FieldError> De(ContextoDaConferencia contexto) =>
         [.. Assuntos.SelectMany(assunto => CausasAoCongelar(assunto, contexto))];

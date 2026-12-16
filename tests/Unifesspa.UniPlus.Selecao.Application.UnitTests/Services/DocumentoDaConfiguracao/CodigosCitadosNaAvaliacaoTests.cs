@@ -7,10 +7,9 @@ using AwesomeAssertions;
 using NSubstitute;
 
 using Unifesspa.UniPlus.Configuracao.Contracts;
-using Unifesspa.UniPlus.Selecao.Application.UnitTests.Commands;
-
 using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Selecao.Application.Services.DocumentoDaConfiguracao;
+using Unifesspa.UniPlus.Selecao.Application.UnitTests.Commands;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.LeituraDoDocumento;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
@@ -142,9 +141,12 @@ public sealed class CodigosCitadosNaAvaliacaoTests
     [Fact]
     public async Task Em_CondicaoDoPublicoDaEtapa_LeOsDadosCitados()
     {
-        EtapaNoDocumento etapa = Etapa(0) with { CondicaoDoPublico = [[
+        EtapaNoDocumento etapa = Etapa(0) with
+        {
+            CondicaoDoPublico = [[
             new("MODALIDADE_CONVOCACAO", "IGUAL", JsonSerializer.SerializeToElement("LB_PPI")),
-            new("COR_RACA", "IGUAL", JsonSerializer.SerializeToElement("PRETA"))]] };
+            new("COR_RACA", "IGUAL", JsonSerializer.SerializeToElement("PRETA"))]]
+        };
         CodigosCitadosPorCadastro codigos = CodigosCitadosNoDocumento.Em(new DeclaracoesDoDocumento(Identificacao, []) { Etapas = [etapa] });
         IDadoCandidatoReader catalogo = Substitute.For<IDadoCandidatoReader>();
         DadoCandidatoView dado = CenarioDosCriteriosDeDesempate.DadosDoCatalogo()[0];

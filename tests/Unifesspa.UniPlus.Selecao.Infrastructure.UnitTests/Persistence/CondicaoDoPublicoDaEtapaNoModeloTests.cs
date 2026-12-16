@@ -1,8 +1,10 @@
 namespace Unifesspa.UniPlus.Selecao.Infrastructure.UnitTests.Persistence;
 
 using AwesomeAssertions;
+
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata;
+
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence.Protecao;
 using Unifesspa.UniPlus.Kernel.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;

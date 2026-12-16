@@ -108,7 +108,8 @@ internal sealed record ModeloDeEtapa(string Nome)
         new JanelaDeTempo(Inicio, Fim),
         new PublicacoesDaEtapa(Produtos, Recursos, TiposDeDecisao),
         Bancas,
-        PartesRecusadas) with { CondicaoDoPublico = DeclararPublico ? ExibicaoDeTeste.Quando("MODALIDADE", Operador.Igual, "AC") : null };
+        PartesRecusadas) with
+    { CondicaoDoPublico = DeclararPublico ? ExibicaoDeTeste.Quando("MODALIDADE", Operador.Igual, "AC") : null };
 
     /// <summary>A etapa criada pela fábrica e preenchida pelos mesmos comandos da raiz; o conceito não faz parte da entidade.</summary>
     internal EtapaProcesso Criar()

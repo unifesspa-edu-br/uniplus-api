@@ -6,9 +6,11 @@ using Commands.ProcessosSeletivos;
 
 using Domain.Entities;
 using Domain.Interfaces;
+using Domain.ProcessosSeletivos.Retificacao;
 using Domain.ValueObjects;
 
 using Services;
+using Services.Retificacao;
 
 using Unifesspa.UniPlus.Kernel.Results;
 
@@ -39,7 +41,8 @@ internal sealed record VersaoPublicadaNoPainel(
 public sealed class LeituraDaVersaoPublicadaDoPainel(
     IProcessoSeletivoRepository processoSeletivoRepository,
     IRegistroCodecsEnvelope registroCodecs,
-    LeituraDasVersoesPublicadas historico)
+    LeituraDasVersoesPublicadas historico,
+    LeituraDosDadosDaExecucao dadosDaExecucao)
 {
     // Como a retificação, o checklist trata o tipo que a versão vigente já congelou pela classificação congelada; só o
     // processo ainda não publicado, ou o tipo novo, lê o catálogo de hoje. Uma versão que o codec não lê é recusada pela
@@ -57,6 +60,16 @@ public sealed class LeituraDaVersaoPublicadaDoPainel(
         VersaoPublicadaNoPainel publicada = Reidratar(versaoAtual);
         Result<DadosDasVersoesPublicadas?> dados = await historico.LerAsync(processoId, cancellationToken).ConfigureAwait(false);
         return publicada with { Historico = dados.IsFailure ? HistoricoDasVersoesPublicadas.Ilegivel(dados.Error!) : HistoricoDasVersoesPublicadas.Lido(dados.Value) };
+    }
+
+    internal async Task<DeclaracoesAusentesEmFasesProtegidas> LerAusenciasAsync(Guid processoId, VersaoPublicadaNoPainel publicada, DateTimeOffset agora, CancellationToken cancellationToken)
+    {
+        if (publicada.Configuracao is not { } configuracao || publicada.Versao is not { } versao)
+            return DeclaracoesAusentesEmFasesProtegidas.Nenhuma();
+        DateTimeOffset instante = versao.VigenciaDaSucessora(agora);
+        DadosDaExecucao dados = await dadosDaExecucao.LerAsync(processoId, configuracao, instante, cancellationToken).ConfigureAwait(false);
+        AndamentoDasFases andamento = new(configuracao.Cronograma.CronogramaFases, configuracao.Avaliacao.Etapas, dados);
+        return DeclaracoesAusentesEmFasesProtegidas.DaVersao(configuracao.Cronograma, configuracao.Avaliacao, andamento);
     }
 
     private VersaoPublicadaNoPainel Reidratar(VersaoConfiguracao versaoAtual)

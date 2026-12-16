@@ -1,7 +1,9 @@
 namespace Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.LeituraDoDocumento;
 
 using System.Text.Json;
+
 using AwesomeAssertions;
+
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Regras.Entradas;
 using Unifesspa.UniPlus.Regras.Enums;
@@ -11,6 +13,7 @@ using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Cronograma;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Etapas;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.LeituraDoDocumento;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
+
 using Xunit;
 
 using static ConfiguracaoLidaDeTeste;
@@ -23,15 +26,24 @@ public sealed class CondicaoDoPublicoDaEtapaTests
     {
         DeclaracoesDoDocumento documento = DocumentoComMotivos();
         documento = documento with { Etapas = [documento.Etapas[0] with { CondicaoDoPublico = condicao }] };
+        CadastrosCitadosNoDocumento cadastros = CadastrosComDados();
+        return ConfiguracaoLida.Ler(documento, cadastros, NumeroDaVersao, LimiteDeMunicipios);
+    }
+
+    private static CadastrosCitadosNoDocumento CadastrosComDados()
+    {
         CadastrosCitadosNoDocumento origem = CadastrosDaConfiguracaoLida();
-        CadastrosCitadosNoDocumento cadastros = new(origem.LidoEm)
+        return new(origem.LidoEm)
         {
-            Unidades = origem.Unidades, TiposDeProcesso = origem.TiposDeProcesso, TiposFase = origem.TiposFase,
-            CategoriasDeDocumento = origem.CategoriasDeDocumento, Localidades = origem.Localidades,
-            TiposDeBanca = origem.TiposDeBanca, TiposDeEtapa = origem.TiposDeEtapa,
+            Unidades = origem.Unidades,
+            TiposDeProcesso = origem.TiposDeProcesso,
+            TiposFase = origem.TiposFase,
+            CategoriasDeDocumento = origem.CategoriasDeDocumento,
+            Localidades = origem.Localidades,
+            TiposDeBanca = origem.TiposDeBanca,
+            TiposDeEtapa = origem.TiposDeEtapa,
             Catalogo = origem.Catalogo with { DadosDoCandidato = DadosDoCatalogo() },
         };
-        return ConfiguracaoLida.Ler(documento, cadastros, NumeroDaVersao, LimiteDeMunicipios);
     }
 
     private static Dictionary<string, DadoDoCandidatoCitado> DadosDoCatalogo() => new()
