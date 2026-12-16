@@ -1,6 +1,5 @@
 namespace Unifesspa.UniPlus.Configuracao.Application.Commands.Assinantes;
 
-using Unifesspa.UniPlus.Application.Abstractions.Email;
 using Unifesspa.UniPlus.Application.Abstractions.Interfaces;
 using Unifesspa.UniPlus.Configuracao.Application.DTOs;
 using Unifesspa.UniPlus.Configuracao.Application.Persistence;
@@ -36,14 +35,7 @@ public static class ReenviarConviteDoAssinanteCommandHandler
         Result<UnidadeView> unidade = await convite.UnidadeAtivaAsync(pessoa.UnidadeId, "unidadeId", cancellationToken).ConfigureAwait(false);
         return unidade.Value is not { } unidadeAtiva
             ? AcaoSobreAssinante.Recusada(unidade.Errors)
-            : await AvisarAsync(pessoa, unidadeAtiva, repositorio, convite, unitOfWork, cancellationToken).ConfigureAwait(false);
+            : await AcaoSobreAssinante.ConcluirAsync(pessoa, unidadeAtiva, repositorio, convite, unitOfWork, cancellationToken).ConfigureAwait(false);
     }
 
-    private static async Task<(Result<AssinanteDto>, IEnumerable<object>)> AvisarAsync(
-        PessoaCadastradaParaAssinar pessoa, UnidadeView unidade, IRepositorioDosAssinantes repositorio, ConviteDeAceiteDoAssinante convite,
-        IUnitOfWork unitOfWork, CancellationToken cancellationToken)
-    {
-        EnviarEmail aviso = await convite.PrepararAsync(pessoa, unidade, cancellationToken).ConfigureAwait(false);
-        return await AcaoSobreAssinante.ConcluirAsync(pessoa, aviso, repositorio, convite, unitOfWork, cancellationToken).ConfigureAwait(false);
-    }
 }
