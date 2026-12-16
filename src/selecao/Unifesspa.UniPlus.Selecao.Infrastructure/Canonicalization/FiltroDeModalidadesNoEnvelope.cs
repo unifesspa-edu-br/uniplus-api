@@ -32,13 +32,13 @@ internal static class FiltroDeModalidadesNoEnvelope
     internal static FiltroDeModalidadesLido Ler(LeitorEnvelope leitor, JsonObject objeto, string path)
     {
         bool declarado = leitor.Booleano(objeto, "filtroDeModalidadesDeclarado", path);
-        if (leitor.SchemaVersion == SnapshotPublicacaoCanonicalizer.SchemaVersionAtual && objeto["modalidadesDaConvocacao"] is null)
+        if (leitor.SchemaVersion == EnvelopeCodec.VersaoComCondicaoDoPublico && objeto["modalidadesDaConvocacao"] is null)
         {
             return declarado ? leitor.Malformado<FiltroDeModalidadesLido>($"{path}.modalidadesDaConvocacao", "a lista declarada não pode ser nula.") : FiltroDeModalidadesLido.Ausente;
         }
 
         JsonArray array = leitor.Array(objeto, "modalidadesDaConvocacao", path);
-        if (leitor.SchemaVersion == SnapshotPublicacaoCanonicalizer.SchemaVersionAtual && array.Count == 0 && !leitor.Falhou)
+        if (leitor.SchemaVersion == EnvelopeCodec.VersaoComCondicaoDoPublico && array.Count == 0 && !leitor.Falhou)
         {
             return leitor.Malformado<FiltroDeModalidadesLido>($"{path}.modalidadesDaConvocacao", "a lista de modalidades não pode ser vazia.");
         }

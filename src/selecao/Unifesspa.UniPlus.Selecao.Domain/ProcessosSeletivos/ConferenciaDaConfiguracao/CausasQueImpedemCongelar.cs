@@ -103,10 +103,8 @@ internal static class CausasQueImpedemCongelar
 
     private static IEnumerable<FieldError> CondicoesImpossiveis(ContextoDaConferencia contexto)
     {
-        ConhecimentoDosDados conhecimento = ConhecimentoDosDados.Da(contexto.Configuracao, contexto.Cadastros);
         return contexto.Etapas.Etapas.Select((etapa, posicao) => (etapa, posicao))
-            .Where(par => ConferenciaDasCompetenciasDasBancas.Publico(par.etapa, contexto.Configuracao.Vagas.ModalidadesOferecidas,
-                conhecimento, contexto.Cadastros.DadosDoCandidato) is { Count: 0 })
+            .Where(par => contexto.PublicosDasEtapas[par.posicao] is { Count: 0 })
             .Select(par => new FieldError($"etapas[{par.posicao}].condicaoDoPublico", CondicaoDoPublicoDaEtapa.Impossivel()));
     }
 
@@ -196,9 +194,9 @@ internal static class CausasQueImpedemCongelar
         .. ExigenciaDasBancasDaHomologacao.Causas(contexto.Configuracao.Identidade.OrigemCandidatos, contexto.Cronograma, contexto.Etapas),
         .. ConferenciaDasBancas.ConferirRegrasDeDeliberacao(contexto.Cronograma, contexto.Etapas),
         .. ConferenciaDasBancas.ConferirMinimoDeIntegrantes(contexto.Cronograma, contexto.Etapas, contexto.Cadastros.Corretores),
-        .. ConferenciaDasCompetenciasDasBancas.Conferir(contexto.Cronograma, contexto.Etapas, contexto.Configuracao.Cronograma.ConferenciasDasBancas,
+        .. ConferenciaDasCompetenciasDasBancas.ConferirComPublicos(contexto.Cronograma, contexto.Etapas, contexto.Configuracao.Cronograma.ConferenciasDasBancas,
             contexto.Configuracao.Avaliacao.ConferenciasDasBancas, contexto.Configuracao.Vagas.ModalidadesOferecidas,
-            ConhecimentoDosDados.Da(contexto.Configuracao, contexto.Cadastros), contexto.Cadastros.DadosDoCandidato),
+            contexto.PublicosDasEtapas),
     ];
 
     private static IEnumerable<FieldError> CorrecaoIndependente(ConfiguracaoDeclarada configuracao, CorretoresDasEtapas corretores) =>

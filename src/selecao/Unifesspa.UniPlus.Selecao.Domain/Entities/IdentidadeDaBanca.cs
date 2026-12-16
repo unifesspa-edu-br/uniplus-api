@@ -21,7 +21,7 @@ public sealed class IdentidadeDaBanca : IParteDoProcesso
 
     public IReadOnlyCollection<ItemDeConferencia> ItensDeConferencia => new System.Collections.ObjectModel.ReadOnlyCollection<ItemDeConferencia>(_itensDeConferencia);
 
-    public IReadOnlyCollection<ModalidadeDaConvocacaoCopiada> ModalidadesDaConvocacao => new System.Collections.ObjectModel.ReadOnlyCollection<ModalidadeDaConvocacaoCopiada>(_modalidadesDaConvocacao);
+    public IReadOnlyCollection<ModalidadeDaConvocacaoCopiada> ModalidadesDaConvocacao => Array.AsReadOnly(_modalidadesDaConvocacao.OrderBy(static modalidade => modalidade.Posicao).ToArray());
 
     public bool FiltroDeModalidadesDeclarado { get; private set; }
 
@@ -39,7 +39,7 @@ public sealed class IdentidadeDaBanca : IParteDoProcesso
     }
 
     public ConferenciaDaBancaDeclarada ComoDeclarada() => new(
-        Chave, FiltroDeModalidadesDeclarado ? [.. _modalidadesDaConvocacao.OrderBy(static modalidade => modalidade.Posicao)] : null, [.. _itensDeConferencia]);
+        Chave, FiltroDeModalidadesDeclarado ? [.. ModalidadesDaConvocacao] : null, [.. _itensDeConferencia]);
 
     internal void RecopiarModalidades(IReadOnlyDictionary<string, ModalidadeDaConvocacaoCopiada> vivas) =>
         _modalidadesDaConvocacao.RecopiarOrigens(vivas);

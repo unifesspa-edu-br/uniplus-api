@@ -71,13 +71,14 @@ internal static class CodigosCitadosNoDocumento
         CodigosDaColetaCitados coleta = CodigosCitadosNaColeta.Em(declaracoes);
         BancaNoDocumento[] bancas = [.. Bancas(declaracoes.Fases, declaracoes.Etapas)];
 
-        CodigosCitadosPorCadastro unidos = Unir(DaIdentificacaoEDasFases(declaracoes), CodigosCitadosNaAvaliacao.Em(declaracoes), CodigosCitadosNasVagasENasExigencias.Em(declaracoes));
+        CodigosDaAvaliacaoCitados avaliacao = CodigosCitadosNaAvaliacao.Em(declaracoes);
+        CodigosCitadosPorCadastro unidos = Unir(DaIdentificacaoEDasFases(declaracoes), avaliacao, CodigosCitadosNasVagasENasExigencias.Em(declaracoes));
 
         return unidos with
         {
             Modalidades = CodigosDistintos.De([.. unidos.Modalidades, .. ModalidadesDasBancas(bancas)]),
             Motivos = MotivosEm(declaracoes),
-            DadosDoCandidato = CodigosDistintos.De([.. coleta.DadosDoCandidato, .. DadosDasBancas(bancas), .. declaracoes.Etapas.SelectMany(static etapa => CodigosCitadosNaColeta.DasCondicoes(etapa.CondicaoDoPublico))]),
+            DadosDoCandidato = CodigosDistintos.De([.. coleta.DadosDoCandidato, .. DadosDasBancas(bancas), .. avaliacao.DadosDoCandidato]),
             VersoesDeTermo = coleta.VersoesDeTermo,
         };
     }
@@ -105,9 +106,10 @@ internal static class CodigosCitadosNoDocumento
     {
         PartesNovasDaRetificacao novas = PartesNovasDaRetificacao.De(declaracoes, configuracao);
         DeclaracoesDoDocumento partes = new(new(null, null, null, null, null, null, null), novas.Fases) { Etapas = novas.Etapas };
-        CodigosCitadosPorCadastro citados = Unir(DaIdentificacaoEDasFases(partes), CodigosCitadosNaAvaliacao.Em(partes), CodigosCitadosNasVagasENasExigencias.Em(partes));
+        CodigosDaAvaliacaoCitados avaliacao = CodigosCitadosNaAvaliacao.Em(partes);
+        CodigosCitadosPorCadastro citados = Unir(DaIdentificacaoEDasFases(partes), avaliacao, CodigosCitadosNasVagasENasExigencias.Em(partes));
         citados = CitadosPelasBancasDasInclusoes(novas, citados);
-        citados = citados with { DadosDoCandidato = CodigosDistintos.De([.. citados.DadosDoCandidato, .. CodigosCitadosNaAvaliacao.Em(partes).DadosDoCandidato]) };
+        citados = citados with { DadosDoCandidato = CodigosDistintos.De([.. citados.DadosDoCandidato, .. avaliacao.DadosDoCandidato]) };
         return (mudamAsExigencias ? Unir(citados, NasExigencias(declaracoes)) : citados) with
         {
             Motivos = MotivosEm(declaracoes with { MotivosDeDecisao = MudancaNosMotivos.Separar(publicados ?? [], declaracoes.MotivosDeDecisao).Incluidos }),

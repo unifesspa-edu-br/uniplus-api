@@ -40,9 +40,23 @@ public static class ConferenciaDasCompetenciasDasBancas
         ArgumentNullException.ThrowIfNull(conferenciasDasFases);
         ArgumentNullException.ThrowIfNull(conferenciasDasEtapas);
         ArgumentNullException.ThrowIfNull(modalidadesOferecidas);
+        return ConferirComPublicos(cronograma, etapas, conferenciasDasFases, conferenciasDasEtapas, modalidadesOferecidas,
+            [.. etapas.Etapas.Select(etapa => Publico(etapa, modalidadesOferecidas, conhecimento, catalogo))]);
+    }
+
+    internal static IReadOnlyList<FieldError> ConferirComPublicos(
+        CronogramaDoProcesso cronograma, EtapasDoProcesso etapas, ConferenciasDasBancasPorChave conferenciasDasFases,
+        ConferenciasDasBancasPorChave conferenciasDasEtapas, IReadOnlyList<string> modalidadesOferecidas,
+        IReadOnlyList<IReadOnlyList<string>?> publicosDasEtapas)
+    {
+        ArgumentNullException.ThrowIfNull(cronograma);
+        ArgumentNullException.ThrowIfNull(etapas);
+        ArgumentNullException.ThrowIfNull(conferenciasDasFases);
+        ArgumentNullException.ThrowIfNull(conferenciasDasEtapas);
+        ArgumentNullException.ThrowIfNull(modalidadesOferecidas);
 
         Lugar[] lugares = [.. cronograma.Fases.Select((fase, posicao) => DaFase(fase, posicao, conferenciasDasFases, modalidadesOferecidas)),
-            .. etapas.Etapas.Select((etapa, posicao) => DaEtapa(etapa, posicao, conferenciasDasEtapas, modalidadesOferecidas, conhecimento, catalogo))];
+            .. etapas.Etapas.Select((etapa, posicao) => DaEtapa(etapa, posicao, conferenciasDasEtapas, publicosDasEtapas[posicao]))];
 
         return [.. lugares.SelectMany(Sobreposicoes), .. lugares.SelectMany(Excessos), .. lugares.SelectMany(Coberturas)];
     }
@@ -55,10 +69,10 @@ public static class ConferenciaDasCompetenciasDasBancas
         erro => CronogramaDoProcesso.NaFase(posicao, FaseDeclarada.ListaDasBancasRequeridas, erro));
 
     private static Lugar DaEtapa(EtapaDeclarada etapa, int posicao, ConferenciasDasBancasPorChave conferencias,
-        IReadOnlyList<string> oferta, ConhecimentoDosDados? conhecimento, IReadOnlyDictionary<string, DadoDoCandidatoCitado>? catalogo) => new(
+        IReadOnlyList<string>? publico) => new(
         [.. etapa.Bancas.Declaradas.Select(banca => new BancaComFiltro(banca, conferencias.Da(banca.Chave).Filtro))],
         etapa.Bancas.Grupos,
-        etapa.ParteRecusadaEm(EtapaDeclarada.ListaDasBancas), Publico(etapa, oferta, conhecimento, catalogo), $"etapa '{etapa.Nome}'",
+        etapa.ParteRecusadaEm(EtapaDeclarada.ListaDasBancas), publico, $"etapa '{etapa.Nome}'",
         (banca, erro) => EtapasDoProcesso.NaEtapa(posicao, Campo(EtapaDeclarada.ListaDasBancas, banca), erro),
         erro => EtapasDoProcesso.NaEtapa(posicao, EtapaDeclarada.ListaDasBancas, erro));
 
