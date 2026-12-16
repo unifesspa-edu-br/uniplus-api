@@ -13,6 +13,7 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 using Xunit;
 
+using static Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.LeituraDoDocumento.ColetaLidaDeTeste;
 using static Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.LeituraDoDocumento.DocumentoLidoDeTeste;
 using static Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.LeituraDoDocumento.EtapasLidasDeTeste;
 
@@ -144,6 +145,115 @@ public sealed class InclusoesDaRetificacaoTests
         Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.FasesEEtapas.PonteiroNoDocumento.Converter(erros, lidas.Origem)
             .Select(e => (e.Field, e.Error.Code)).Should().ContainSingle().Which.Should().Be(
                 ("/cronograma/fases/0/inicio", "Retificacao.FaseNovaJaIniciada"));
+    }
+
+    [Theory]
+    [InlineData("existente")]
+    [InlineData("nova")]
+    public void Ler_FormularioNovoEmFaseExistenteOuNova_ResolveIdentificador(string fase)
+    {
+        ConfiguracaoDeclarada configuracao = ConfiguracaoExistente();
+        DeclaracoesDoDocumento documento = Documento(Fase(0, "existente"), Fase(1, "nova", "RESULTADO")) with
+        { Formularios = [DoFormulario(2, "NOVO", fase)] };
+        InclusoesLidas lidas = InclusoesDaRetificacao.Ler(documento, CadastrosCompletos(), configuracao);
+        Guid id = fase == "nova" ? lidas.Fases.Single().Id : configuracao.Cronograma.CronogramaFases.Single().Id;
+        lidas.FormulariosNovos!.Coleta.Formularios.Single().FaseId.Should().Be(id);
+        lidas.Recusas.Should().BeEmpty();
+    }
+
+    [Fact]
+    public void Ler_FormularioEmFaseRecusada_NaoAcrescentaCausa()
+    {
+        DeclaracoesDoDocumento documento = Documento(Fase(0, "existente"), Fase(1, "nova", "AUSENTE")) with
+        { Formularios = [DoFormulario(2, "NOVO", "nova")] };
+        InclusoesLidas lidas = Ler(documento);
+        lidas.FormulariosNovos!.Coleta.Formularios.Should().BeEmpty();
+        lidas.Recusas.Should().ContainSingle().Which.Causa.Field.Should().Be("/cronograma/fases/1/tipoFaseCodigo");
+        lidas.FormulariosNovos.CodigosRecusados.Should().Contain("NOVO");
+    }
+
+    [Fact]
+    public void Ler_ItensAusentesDoCadastro_AcumulaRecusasNasPosicoesDoDocumento()
+    {
+        DeclaracoesDoDocumento documento = Documento(Fase(0, "existente")) with
+        { Formularios = [DoFormulario(4, "NOVO", "existente").ComItens(Item(2, "AUSENTE_A", 1), Item(5, "AUSENTE_B", 2))] };
+        InclusoesLidas lidas = Ler(documento);
+        lidas.Recusas.Select(p => p.Causa.Field).Should().Contain(["/formularios/4/itens/2/codigoDoDado", "/formularios/4/itens/5/codigoDoDado"]);
+        lidas.FormulariosNovos!.CodigosRecusados.Should().Contain(["AUSENTE_A", "AUSENTE_B"]);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void Ler_DadoDeFormularioExistente_RecusaSomenteQuandoMantido(bool mantido)
+    {
+        ConfiguracaoDeclarada configuracao = ConfiguracaoComFormulario();
+        Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.LeituraDoDocumento.FormularioNoDocumento novo = DoFormulario(2, "NOVO", "existente").ComItens(Item(3, Renda, 1));
+        DeclaracoesDoDocumento documento = Documento(Fase(0, "existente")) with
+        { Formularios = mantido ? [DoFormulario(0, "ANTERIOR", "existente"), novo] : [novo] };
+        InclusoesLidas lidas = InclusoesDaRetificacao.Ler(documento, CadastrosComColeta(), configuracao);
+        if (mantido)
+            lidas.Recusas.Should().ContainSingle().Which.Causa.Error.Code.Should().Be(DadoColetadoErrorCodes.DadoDuplicado);
+        else
+            lidas.Recusas.Should().BeEmpty();
+    }
+
+    [Fact]
+    public void Ler_FormularioMantidoComReferenciasAusentes_NaoLeSeuConteudo()
+    {
+        DeclaracoesDoDocumento documento = Documento(Fase(0, "existente")) with
+        {
+            Formularios = [DoFormulario(0, "ANTERIOR", "existente")
+                .ComItens(Item(0, "DADO_AUSENTE", 1)).ComTermos(TermoExigido(0, "ACEITE", "TERMO_AUSENTE", 1))],
+        };
+        InclusoesLidas lidas = InclusoesDaRetificacao.Ler(documento, CadastrosCompletos(), ConfiguracaoComFormulario());
+        lidas.Recusas.Should().BeEmpty();
+        lidas.FormulariosNovos!.Coleta.Formularios.Should().BeEmpty();
+    }
+
+    [Theory]
+    [InlineData("FAMILIARES", true)]
+    [InlineData(RendaDoMembro, true)]
+    [InlineData("FAMILIARES", false)]
+    [InlineData(RendaDoMembro, false)]
+    public void Ler_CodigoDeGrupoOuCampoDoFormularioAnterior_RecusaSomenteQuandoMantido(string codigo, bool mantido)
+    {
+        ConfiguracaoDeclarada configuracao = ConfiguracaoComGrupo();
+        Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.LeituraDoDocumento.FormularioNoDocumento novo = DoFormulario(2, "NOVO", "existente").ComGrupos(Grupo(3, codigo, 1, Item(0, BaixaRenda, 1)));
+        DeclaracoesDoDocumento documento = Documento(Fase(0, "existente")) with
+        { Formularios = mantido ? [DoFormulario(0, "ANTERIOR", "existente"), novo] : [novo] };
+
+        InclusoesLidas lidas = InclusoesDaRetificacao.Ler(documento, CadastrosComColeta(), configuracao);
+        if (mantido)
+            lidas.Recusas.Should().ContainSingle().Which.Causa.Error.Code.Should().Be(DadoColetadoErrorCodes.DadoDuplicado);
+        else
+            lidas.Recusas.Should().BeEmpty();
+    }
+
+    private static ConfiguracaoDeclarada ConfiguracaoComGrupo()
+    {
+        ConfiguracaoDeclarada raiz = ConfiguracaoExistente();
+        DeclaracoesDoDocumento anterior = Documento(Fase(0, "existente")) with
+        { Formularios = [DoFormulario(0, "ANTERIOR", "existente").ComGrupos(Grupo(0, "FAMILIARES", 1, Item(0, RendaDoMembro, 1)))] };
+        InclusoesLidas lidas = InclusoesDaRetificacao.Ler(anterior, CadastrosComColeta(), raiz);
+        lidas.Recusas.Should().BeEmpty();
+        ColetaDeclarada coleta = lidas.FormulariosNovos!.Coleta;
+        return new(raiz.Identidade, raiz.Cronograma, raiz.Avaliacao, raiz.Vagas, raiz.Exigencias, coleta, raiz.DivulgacaoETaxa);
+    }
+
+    private static ConfiguracaoDeclarada ConfiguracaoComFormulario()
+    {
+        ConfiguracaoDeclarada configuracao = ConfiguracaoExistente();
+        DeclaracoesDoDocumento documento = Documento(Fase(0, "existente")) with
+        { Formularios = [DoFormulario(0, "ANTERIOR", "existente").ComItens(Item(0, Renda, 1))] };
+        ColetaDeclarada coleta = InclusoesDaRetificacao.Ler(documento, CadastrosComColeta(), configuracao).FormulariosNovos!.Coleta;
+        return new(configuracao.Identidade, configuracao.Cronograma, configuracao.Avaliacao, configuracao.Vagas, configuracao.Exigencias, coleta, configuracao.DivulgacaoETaxa);
+    }
+
+    private static CadastrosCitadosNoDocumento CadastrosComColeta()
+    {
+        CadastrosCitadosNoDocumento completos = CadastrosCompletos();
+        return new(LidoEm) { TiposFase = completos.TiposFase, Unidades = completos.Unidades, TiposDeEtapa = completos.TiposDeEtapa, Catalogo = CadastrosDaColeta().Catalogo };
     }
 
     private static InclusoesLidas Ler(DeclaracoesDoDocumento documento) =>

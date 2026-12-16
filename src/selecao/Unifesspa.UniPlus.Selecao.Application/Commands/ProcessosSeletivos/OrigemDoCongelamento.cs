@@ -240,10 +240,12 @@ internal sealed record RetificacaoPeloDocumento(BaseDaRetificacao Base, Document
             [Documento.Periodos.OrigemDasPosicoes(declaracao), OrigemDaLeitura]);
         if (Documento.PosicoesDaColeta is null) return dosPeriodos;
 
-        OrigemNoDocumento daColeta = OrigemNoDocumento.DasPartes(new Dictionary<string, IReadOnlyList<int>>(StringComparer.Ordinal), Documento.PosicoesDaColeta);
+        Dictionary<object, int> posicoes = new(Documento.PosicoesDaColeta, ReferenceEqualityComparer.Instance);
+        foreach ((object parte, int posicao) in OrigemDaLeitura.PosicoesDasPartes) posicoes[parte] = posicao;
+        OrigemNoDocumento daColeta = OrigemNoDocumento.DasPartes(new Dictionary<string, IReadOnlyList<int>>(StringComparer.Ordinal), posicoes);
 
         return OrigemNoDocumento.Reunir(
-            [dosPeriodos, daColeta.ComAsListasDaColeta(ListasDaColeta.Refeitas(declaracao, daColeta))]);
+            [dosPeriodos, OrigemNoDocumento.DasPosicoes(ListasDaColeta.Refeitas(declaracao, daColeta))]);
     }
 
     private OrigemNoDocumento OrigemDaLeitura { get; init; } = OrigemNoDocumento.Identidade;

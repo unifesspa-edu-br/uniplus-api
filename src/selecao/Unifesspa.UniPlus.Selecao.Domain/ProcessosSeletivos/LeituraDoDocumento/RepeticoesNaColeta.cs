@@ -14,16 +14,19 @@ using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Formularios;
 /// </summary>
 internal sealed record RepeticoesNaColeta(IReadOnlyDictionary<string, FieldError> RecusasPorParte, IReadOnlyDictionary<string, int> PrimeiroFormulario)
 {
+    private const int FormularioExistente = -1;
+
     /// <summary>A recusa da repetição da parte no caminho dado, no campo relativo a ela; nula quando a parte não repete código.</summary>
     internal FieldError? Da(string caminhoDaParte) => RecusasPorParte.GetValueOrDefault(caminhoDaParte);
 
-    internal static RepeticoesNaColeta De(IReadOnlyList<FormularioNoDocumento> formularios, IReadOnlyList<CalculoNoDocumento> calculos)
+    internal static RepeticoesNaColeta De(IReadOnlyList<FormularioNoDocumento> formularios, IReadOnlyList<CalculoNoDocumento> calculos, IReadOnlySet<string>? dadosDeOutrosFormularios = null)
     {
         Dictionary<string, FieldError> recusas = new(StringComparer.Ordinal);
         DosFormularios(formularios, recusas);
         DosCalculos(calculos, recusas);
 
-        return new(recusas, new Dictionary<string, int>(StringComparer.Ordinal));
+        return new(recusas, (dadosDeOutrosFormularios ?? new HashSet<string>(StringComparer.Ordinal))
+            .ToDictionary(static codigo => codigo, static _ => FormularioExistente, StringComparer.Ordinal));
     }
 
     private static void DosFormularios(IReadOnlyList<FormularioNoDocumento> formularios, Dictionary<string, FieldError> recusas)

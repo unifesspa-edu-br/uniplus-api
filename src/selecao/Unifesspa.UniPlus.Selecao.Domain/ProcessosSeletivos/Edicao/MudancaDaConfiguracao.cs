@@ -52,7 +52,7 @@ internal sealed record MudancaDaConfiguracao
         };
     }
 
-    private static MudancaDaConfiguracao AdotandoAColeta(ColetaDeclarada coleta) => new()
+    internal static MudancaDaConfiguracao AdotandoAColeta(ColetaDeclarada coleta) => new()
     {
         Campos = Entrando(coleta.Campos),
         GruposColetados = Entrando(coleta.GruposColetados),

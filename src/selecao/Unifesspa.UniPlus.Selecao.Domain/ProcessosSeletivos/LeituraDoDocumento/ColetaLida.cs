@@ -12,13 +12,13 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 public sealed record ColetaLida(ColetaDeclarada Coleta, OrigemNoDocumento Origem, IReadOnlySet<string> CodigosRecusados)
 {
     /// <summary>Lê o bloco contra os cadastros citados, lidos antes num instante único, e as fases que a leitura adotou ou recusou.</summary>
-    internal static ColetaLida Ler(DeclaracoesDoDocumento declaracoes, CadastrosCitadosNoDocumento cadastros, FasesLidas fases)
+    internal static ColetaLida Ler(DeclaracoesDoDocumento declaracoes, CadastrosCitadosNoDocumento cadastros, FasesLidas fases, IReadOnlySet<string>? dadosDeOutrosFormularios = null)
     {
         ArgumentNullException.ThrowIfNull(declaracoes);
         ArgumentNullException.ThrowIfNull(cadastros);
         ArgumentNullException.ThrowIfNull(fases);
 
-        RepeticoesNaColeta repeticoes = RepeticoesNaColeta.De(declaracoes.Formularios, declaracoes.CalculosDosDados);
+        RepeticoesNaColeta repeticoes = RepeticoesNaColeta.De(declaracoes.Formularios, declaracoes.CalculosDosDados, dadosDeOutrosFormularios);
         ContextoDaLeituraDaColeta contexto = new(cadastros, fases, CronogramaDoProcesso.Do(fases.Fases, fases.Origem), repeticoes);
         (FormularioLido[] formularios, RepeticoesNaColeta repeticoesDepois) = LerFormularios(declaracoes.Formularios, contexto);
         ParteLida<ReferenciaTemporalDados> referencia = ReferenciaTemporalLida.Ler(declaracoes.ReferenciaTemporal, fases);

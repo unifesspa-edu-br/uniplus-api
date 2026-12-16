@@ -3,24 +3,30 @@ namespace Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.LeituraD
 using AwesomeAssertions;
 
 using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
+using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
+using Unifesspa.UniPlus.Selecao.Domain.Leiautes;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Opcoes;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Bancas;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Conformidade;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.FasesEEtapas;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.LeituraDoDocumento;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Retificacao;
+using Unifesspa.UniPlus.Selecao.Domain.UnitTests.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Testes.Compartilhado;
 
 using static Unifesspa.UniPlus.Selecao.Domain.UnitTests.Entities.ApoioDaPublicacaoDoProcessoSeletivo;
 using static Unifesspa.UniPlus.Selecao.Domain.UnitTests.Entities.ApoioDaRetificacaoDoProcessoSeletivo;
+using static Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.LeituraDoDocumento.ColetaLidaDeTeste;
 using static Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.LeituraDoDocumento.DocumentoLidoDeTeste;
 using static Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.LeituraDoDocumento.EtapasLidasDeTeste;
 using static Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.LeituraDoDocumento.ExigenciasLidasDeTeste;
 
 public sealed class PlanoComInclusoesDaRetificacaoTests
 {
+    private const string DadoComOpcoes = "EDICOES_DO_ENEM";
     [Fact]
     public void AplicarDocumentoDaRetificacao_PartesNovas_AcrescentaSemAlterarExistentes()
     {
@@ -68,6 +74,114 @@ public sealed class PlanoComInclusoesDaRetificacaoTests
         InclusoesLidas inclusoes = new([], [], OrigemNoDocumento.Identidade) { BancasIncluidas = bancas };
         processo.AplicarDocumentoDaRetificacao(new(new([], []), null, inclusoes)).IsSuccess.Should().BeTrue();
         etapa.Bancas.Select(b => (b.Id, b.PosicaoNoTipo)).Should().Equal((existente.Id, 1), (nova.Id, 2));
+    }
+
+    [Fact]
+    public void AplicarDocumentoDaRetificacao_FormularioNovoERetirado_TrocaColecaoEVinculaAoProcesso()
+    {
+        ProcessoSeletivo processo = NovoProcessoPublicado(Relogio(), out _);
+        string faseInicial = processo.CronogramaFases.Single().Chave.Valor;
+        AplicarColeta(processo, DocumentoComColetaNova(faseInicial, "ANTIGO"));
+        FormularioProcesso retirado = processo.Declaracao().Coleta.Formularios.Single();
+        Guid grupoRetirado = processo.GruposColetados.Should().ContainSingle().Subject.Id;
+        Guid termoRetirado = processo.TermosExigidos.Should().ContainSingle().Subject.Id;
+        AplicarColeta(processo, DocumentoComColetaNova(faseInicial));
+        FormularioProcesso incluido = processo.Declaracao().Coleta.Formularios.Should().ContainSingle().Subject;
+        ConferirTroca(processo, retirado, incluido, grupoRetirado, termoRetirado);
+    }
+
+    private static void ConferirTroca(ProcessoSeletivo processo, FormularioProcesso retirado, FormularioProcesso incluido, Guid grupoRetirado, Guid termoRetirado)
+    {
+        incluido.Codigo.Valor.Should().Be("NOVO");
+        incluido.ProcessoSeletivoId.Should().Be(processo.Id);
+        incluido.Id.Should().NotBe(retirado.Id);
+        processo.GruposColetados.Should().NotContain(g => g.Id == grupoRetirado || g.FormularioId == retirado.Id);
+        processo.TermosExigidos.Should().NotContain(t => t.Id == termoRetirado || t.FormularioId == retirado.Id);
+        ConferirConteudo(processo, incluido);
+    }
+
+    [Fact]
+    public void AplicarDocumentoDaRetificacao_FormularioRetiradoEReincluido_PreservaOpcoesELimites()
+    {
+        ProcessoSeletivo processo = ProcessoComOpcoes();
+        OpcaoDoDado[] opcoes = [.. processo.OpcoesDeclaradas];
+        LimitesDeEscolhasDoDado[] limites = [.. processo.LimitesDeEscolhas];
+        opcoes.Should().ContainSingle(o => o.DadoCodigo == DadoComOpcoes);
+        limites.Should().ContainSingle(o => o.CodigoDoDado == DadoComOpcoes);
+        DeclaracoesDoDocumento documento = DocumentoComOpcoes(processo.CronogramaFases.Single().Chave.Valor);
+        AplicarColeta(processo, documento);
+        ConferirFormularioEOpcoes(processo, opcoes, limites);
+        AplicarColeta(processo, Documento());
+        processo.Declaracao().Coleta.Formularios.Should().BeEmpty();
+        ConferirOpcoes(processo, opcoes, limites);
+        AplicarColeta(processo, documento);
+        ConferirFormularioEOpcoes(processo, opcoes, limites);
+    }
+
+    private static void ConferirFormularioEOpcoes(ProcessoSeletivo processo, OpcaoDoDado[] opcoes, LimitesDeEscolhasDoDado[] limites)
+    {
+        processo.Declaracao().Coleta.Formularios.Should().ContainSingle().Which.Codigo.Valor.Should().Be("NOVO");
+        ConferirOpcoes(processo, opcoes, limites);
+    }
+
+    private static void ConferirOpcoes(ProcessoSeletivo processo, OpcaoDoDado[] opcoes, LimitesDeEscolhasDoDado[] limites)
+    {
+        processo.OpcoesDeclaradas.Should().Equal(opcoes);
+        processo.LimitesDeEscolhas.Should().Equal(limites);
+    }
+
+    private static ProcessoSeletivo ProcessoComOpcoes()
+    {
+        ProcessoSeletivo processo = ApoioDoEnemComCalculoLocal.ProcessoEnemLocal(
+            [ApoioConformidadePublicabilidadeEstrutural.OfertaAmpla(10, ApoioConformidadePublicabilidadeEstrutural.GrupoTecnologica)]);
+        Result<VersaoConfiguracao> publicacao = PublicarComDadosPadrao(processo, Relogio());
+        publicacao.IsSuccess.Should().BeTrue(string.Join(", ", publicacao.Errors.Select(e => e.Error.Message)));
+        return processo;
+    }
+
+    private static DeclaracoesDoDocumento DocumentoComOpcoes(string fase) => Documento() with
+    {
+        Formularios = [DoFormulario(0, "NOVO", fase).ComItens(Item(0, DadoComOpcoes, 1))],
+        OpcoesDosDados = [new(0, DadoComOpcoes, [new(0, "2026", "2026")], null, 1)],
+    };
+
+    private static void AplicarColeta(ProcessoSeletivo processo, DeclaracoesDoDocumento documento)
+    {
+        ConfiguracaoDeclarada anterior = processo.Declaracao();
+        InclusoesLidas inclusoes = InclusoesDaRetificacao.Ler(documento, CadastrosComTermo(), anterior);
+        inclusoes.Recusas.Should().BeEmpty();
+        processo.AplicarDocumentoDaRetificacao(new(new([], []), null, inclusoes, Formularios: FormulariosDaRetificacao.De(documento, anterior)))
+            .IsSuccess.Should().BeTrue();
+    }
+
+    private static void ConferirConteudo(ProcessoSeletivo processo, FormularioProcesso incluido)
+    {
+        processo.Campos.Should().ContainSingle().Which.DadoCodigo.Should().Be(Renda);
+        processo.Campos.Should().OnlyContain(c => c.FormularioId == incluido.Id && c.ProcessoSeletivoId == processo.Id);
+        processo.GruposColetados.Should().ContainSingle().Which.ProcessoSeletivoId.Should().Be(processo.Id);
+        processo.GruposColetados.Single().FormularioId.Should().Be(incluido.Id);
+        processo.GruposColetados.Single().Subitens.Should().ContainSingle().Which.DadoCodigo.Should().Be(RendaDoMembro);
+        processo.TermosExigidos.Should().ContainSingle().Which.ProcessoSeletivoId.Should().Be(processo.Id);
+        processo.TermosExigidos.Single().FormularioId.Should().Be(incluido.Id);
+    }
+
+    private static DeclaracoesDoDocumento DocumentoComColetaNova(string fase, string codigo = "NOVO") => Documento() with
+    {
+        Formularios = [DoFormulario(0, codigo, fase).ComItens(Item(0, Renda, 1))
+            .ComGrupos(Grupo(0, "FAMILIARES", 2, Item(0, RendaDoMembro, 1)))
+            .ComTermos(TermoExigido(0, "VERACIDADE", "TERMO_VERACIDADE", 1))],
+    };
+
+    private static CadastrosCitadosNoDocumento CadastrosComTermo()
+    {
+        CadastrosCitadosNoDocumento cadastros = CadastrosCompletos();
+        return new(LidoEm)
+        {
+            TiposFase = cadastros.TiposFase, Unidades = cadastros.Unidades, TiposDeEtapa = cadastros.TiposDeEtapa,
+            Catalogo = new() { DadosDoCandidato = new Dictionary<string, DadoDoCandidatoCitado>(CadastrosDaColeta().Catalogo.DadosDoCandidato)
+                { [DadoComOpcoes] = Dado(DadoComOpcoes, TipoDoDado.Opcao) },
+                VersoesDeTermo = new Dictionary<(string, int), VersaoTermoEscolhida> { [("TERMO_VERACIDADE", 1)] = Termo("TERMO_VERACIDADE", 1) } },
+        };
     }
 
     private static BancasIncluidasLidas BancasPara(string fase) => new(

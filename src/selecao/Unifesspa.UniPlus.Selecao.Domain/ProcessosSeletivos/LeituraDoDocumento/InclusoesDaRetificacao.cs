@@ -12,6 +12,8 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 public sealed record InclusoesLidas(
     IReadOnlyList<FaseCronograma> Fases, IReadOnlyList<EtapaProcesso> Etapas, OrigemNoDocumento Origem)
 {
+    public ColetaLida? FormulariosNovos { get; init; }
+
     public BancasIncluidasLidas? BancasIncluidas { get; init; }
 
     internal ConferenciasDasBancasPorChave ConferenciasDasFasesLidas { get; init; } = new([]);
@@ -28,10 +30,11 @@ public sealed record InclusoesLidas(
 
     public IReadOnlyList<ParteRecusada> Recusas => Origem.PartesRecusadas;
 
-    internal static InclusoesLidas Reunir(int fasesQueOProcessoJaTem, FasesLidas fases, EtapasLidas etapas, MotivosLidos motivos) =>
+    internal static InclusoesLidas Reunir(int fasesQueOProcessoJaTem, FasesLidas fases, EtapasLidas etapas, MotivosLidos motivos, ColetaLida coleta) =>
         new([.. fases.Fases.Skip(fasesQueOProcessoJaTem)], etapas.Etapas,
-            OrigemNoDocumento.Reunir([fases.Origem, .. etapas.Origens, OrigemNoDocumento.SoComPartesRecusadas(motivos.Origem.PartesRecusadas)]))
+            OrigemNoDocumento.Reunir([fases.Origem, .. etapas.Origens, OrigemNoDocumento.SoComPartesRecusadas(motivos.Origem.PartesRecusadas), coleta.Origem.SoComPartesEPosicoes()]))
         {
+            FormulariosNovos = coleta,
             ConferenciasDasFasesLidas = fases.ConferenciasDasBancas,
             ConferenciasDasEtapasLidas = etapas.ConferenciasDasBancas,
             Motivos = motivos.Escolhidos,
@@ -66,7 +69,29 @@ public static class InclusoesDaRetificacao
             Posicoes(origemAnterior, ListasDasEtapas.ListaDasEtapas, etapas.Count));
         (IReadOnlyList<MotivoNoDocumento> Incluidos, IReadOnlyList<MotivoNoDocumento> Retirados, IReadOnlyList<MotivoNoDocumento> Mantidos) mudanca = MudancaNosMotivos.Separar(publicados, declaracoes.MotivosDeDecisao);
         MotivosLidos motivos = LerMotivos(declaracoes with { MotivosDeDecisao = mudanca.Incluidos }, cadastros, lidas, etapasLidas with { Etapas = [.. etapas, .. etapasLidas.Etapas] }, numeroDaVersaoQueNasce, mudanca.Mantidos);
-        return InclusoesLidas.Reunir(fases.Count, lidas, etapasLidas, motivos);
+        return InclusoesLidas.Reunir(fases.Count, lidas, etapasLidas, motivos, LerFormulariosNovos(novas, declaracoes, cadastros, configuracao, lidas));
+    }
+
+    private static ColetaLida LerFormulariosNovos(PartesNovasDaRetificacao novas, DeclaracoesDoDocumento declaracoes,
+        CadastrosCitadosNoDocumento cadastros, ConfiguracaoDeclarada configuracao, FasesLidas fases)
+    {
+        HashSet<string> enviados = declaracoes.Formularios.Where(static f => f.Codigo is not null).Select(static f => f.Codigo!).ToHashSet(StringComparer.Ordinal);
+        FormularioProcesso[] mantidos = [.. configuracao.Coleta.Formularios.Where(f => enviados.Contains(f.Codigo.Valor))];
+        HashSet<Guid> ids = mantidos.Select(static f => f.Id).ToHashSet();
+        GrupoColetado[] grupos = [.. configuracao.Coleta.GruposColetados.Where(g => g.FormularioId is { } id && ids.Contains(id))];
+        HashSet<string> dados = configuracao.Coleta.Itens.Where(i => i.FormularioId is { } id && ids.Contains(id)).Select(static i => i.DadoCodigo)
+            .Concat(grupos.Select(static g => g.Codigo)).Concat(grupos.SelectMany(static g => g.Subitens.Select(static i => i.DadoCodigo)))
+            .ToHashSet(StringComparer.Ordinal);
+        DeclaracoesDoDocumento partes = PartesDaColeta(novas.FormulariosNovos, declaracoes.OpcoesDosDados);
+        return ColetaLida.Ler(partes, cadastros, fases, dados);
+    }
+
+    private static DeclaracoesDoDocumento PartesDaColeta(IReadOnlyList<FormularioNoDocumento> formularios, IReadOnlyList<OpcoesDoDadoNoDocumento> opcoes)
+    {
+        HashSet<string> codigos = formularios.SelectMany(static f => f.Itens.Concat(f.Grupos.SelectMany(static g => g.Subitens)))
+            .Select(static i => i.CodigoDoDado).OfType<string>().ToHashSet(StringComparer.Ordinal);
+        return new(new(null, null, null, null, null, null, null), [])
+        { Formularios = formularios, OpcoesDosDados = [.. opcoes.Where(o => o.DadoCodigo is not null && codigos.Contains(o.DadoCodigo))] };
     }
 
     private static MotivosLidos LerMotivos(DeclaracoesDoDocumento declaracoes, CadastrosCitadosNoDocumento cadastros,

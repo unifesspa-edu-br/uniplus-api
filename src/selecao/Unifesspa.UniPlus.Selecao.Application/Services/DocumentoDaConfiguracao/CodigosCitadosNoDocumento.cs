@@ -109,9 +109,12 @@ internal static class CodigosCitadosNoDocumento
         CodigosDaAvaliacaoCitados avaliacao = CodigosCitadosNaAvaliacao.Em(partes);
         CodigosCitadosPorCadastro citados = Unir(DaIdentificacaoEDasFases(partes), avaliacao, CodigosCitadosNasVagasENasExigencias.Em(partes));
         citados = CitadosPelasBancasDasInclusoes(novas, citados);
-        citados = citados with { DadosDoCandidato = CodigosDistintos.De([.. citados.DadosDoCandidato, .. avaliacao.DadosDoCandidato]) };
-        return (mudamAsExigencias ? Unir(citados, NasExigencias(declaracoes)) : citados) with
+        citados = mudamAsExigencias ? Unir(citados, NasExigencias(declaracoes)) : citados;
+        CodigosDaColetaCitados coleta = CodigosCitadosNaColeta.Em(partes with { Formularios = novas.FormulariosNovos });
+        return citados with
         {
+            DadosDoCandidato = CodigosDistintos.De([.. citados.DadosDoCandidato, .. avaliacao.DadosDoCandidato, .. coleta.DadosDoCandidato]),
+            VersoesDeTermo = coleta.VersoesDeTermo,
             Modalidades = CodigosDistintos.De([.. citados.Modalidades, .. ModalidadesDasBancas(Bancas(declaracoes.Fases, declaracoes.Etapas))]),
             Motivos = MotivosEm(declaracoes with { MotivosDeDecisao = MudancaNosMotivos.Separar(publicados ?? [], declaracoes.MotivosDeDecisao).Incluidos }),
         };

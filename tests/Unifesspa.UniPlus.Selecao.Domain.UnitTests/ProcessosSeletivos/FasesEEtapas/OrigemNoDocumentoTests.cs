@@ -114,6 +114,22 @@ public sealed class OrigemNoDocumentoTests
         causas.Skip(3).Should().Equal([.. contexto.Cronograma.RecusasDasDeclaracoes(), .. contexto.Etapas.RecusasDasDeclaracoes()]);
     }
 
+    [Fact]
+    public void SoComPartesEPosicoes_OrigemComListas_PreservaRecusasEReferencias()
+    {
+        object parte = new();
+        ParteRecusada recusa = new("itens", null, 3, new FieldError("/itens/3", new DomainError("teste", "recusa")));
+        OrigemNoDocumento origem = OrigemNoDocumento.Reunir([
+            OrigemNoDocumento.DasPartes(new Dictionary<string, IReadOnlyList<int>> { ["itens"] = [7] },
+                new Dictionary<object, int>(ReferenceEqualityComparer.Instance) { [parte] = 4 }),
+            OrigemNoDocumento.SoComPartesRecusadas([recusa])]);
+
+        OrigemNoDocumento reduzida = origem.SoComPartesEPosicoes();
+        reduzida.PartesRecusadas.Should().ContainSingle().Which.Should().BeSameAs(recusa);
+        reduzida.PosicoesDasPartes[parte].Should().Be(4);
+        reduzida.TemLista("itens").Should().BeFalse();
+    }
+
     private static ContextoDaConferencia ComPartesRecusadas(ContextoDaConferencia contexto, FieldError[] causas) =>
         contexto with
         {
