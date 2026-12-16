@@ -17,7 +17,8 @@ internal sealed class EstadoDosProcessos(Dictionary<string, string[]> tabelas)
     [
         "processos_seletivos", "versoes_configuracao", "certames_divulgados", "inscricoes",
         "comprovantes_inscricao", "preenchimentos_do_formulario", "respostas_da_inscricao",
-        "aceites_da_inscricao", "enderecos_da_inscricao", "configuracoes_de_vagas", "vagas_ofertadas", "bancas_requeridas", "bancas_da_etapa"
+        "aceites_da_inscricao", "enderecos_da_inscricao", "configuracoes_de_vagas", "vagas_ofertadas", "bancas_requeridas", "bancas_da_etapa",
+        "atos_do_processo"
     ];
 
     internal static async Task<EstadoDosProcessos> RegistrarAsync(BancoParadoNaMigrationAnterior banco)
@@ -55,7 +56,14 @@ internal sealed class EstadoDosProcessos(Dictionary<string, string[]> tabelas)
         EstadoDosProcessos atual = await RegistrarAsync(banco);
         foreach (string tabela in Tabelas)
             atual._tabelas[tabela].Should().Equal(_tabelas[tabela], $"os dados de {tabela} devem permanecer iguais");
+        (await banco.ContarAsync(ConsultaDosAtosComMarcaDeContextoErrada)).Should().Be(0, "a marca do ato original deve ser calculada para os atos existentes");
     }
+
+    private const string ConsultaDosAtosComMarcaDeContextoErrada = """
+        SELECT count(*) FROM selecao.atos_do_processo
+        WHERE aceita_identidade_com_contexto IS DISTINCT FROM
+            (ato_corrigido_id IS NULL AND item_do_edital IS NULL AND ciclo_do_item IS NULL AND publicacao_substituida_id IS NULL)
+        """;
 
     private const string ColunasNovasDasBancas = """
         ARRAY['lugar', 'data_de_liberacao_da_declaracao', 'endereco_institucional_da_sessao',
@@ -67,8 +75,12 @@ internal sealed class EstadoDosProcessos(Dictionary<string, string[]> tabelas)
 
     private static Task<string[]> LerTabelaAsync(BancoParadoNaMigrationAnterior banco, string tabela)
     {
-        string linha = tabela is "bancas_requeridas" or "bancas_da_etapa"
-            ? $"to_jsonb(linha) - {ColunasNovasDasBancas}" : "to_jsonb(linha)";
+        string linha = tabela switch
+        {
+            "bancas_requeridas" or "bancas_da_etapa" => $"to_jsonb(linha) - {ColunasNovasDasBancas}",
+            "atos_do_processo" => "to_jsonb(linha) - 'aceita_identidade_com_contexto'",
+            _ => "to_jsonb(linha)",
+        };
         return banco.LerStringsAsync($"SELECT ({linha})::text FROM selecao.{tabela} linha ORDER BY 1");
     }
 
