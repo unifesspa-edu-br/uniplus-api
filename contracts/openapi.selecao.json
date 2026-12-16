@@ -8230,7 +8230,7 @@
           "ProcessoSeletivo"
         ],
         "summary": "Substitui as etapas e as bancas do processo",
-        "description": "Devolva faixaDeIntegrantes e temVicePresidente na regra de cada banca para preservar essas declara\u00E7\u00F5es; a omiss\u00E3o as retira. Devolva consequenciaDaAusencia em cada banca para preserv\u00E1-la; se omitida, ela \u00E9 apagada. Devolva limiteDeCadastrosPorAvaliador e formaDeAtribuicaoAosAvaliadores em cada banca para preserv\u00E1-los; a omiss\u00E3o os retira. Devolva modalidadesDaConvocacao em cada banca para preserv\u00E1-las; omitir a lista retira a declara\u00E7\u00E3o e a banca passa a atender todas as modalidades, e a lista vazia ([]) declara que a banca n\u00E3o atende nenhuma, o que \u00E9 diferente de omitir. Devolva itensDeConferencia em cada banca para preservar os itens; omitir a lista retira todos os itens, a chave de cada item \u00E9 \u00FAnica na banca e mant\u00E9m a identidade dele, o texto tem at\u00E9 500 caracteres. Devolva formaDaSessao e declaracaoDeParticipacao em cada banca para preserv\u00E1-las; a omiss\u00E3o as retira. Devolva impedeQuemAvaliouDeJulgarORecurso em cada banca para preserv\u00E1-lo; a omiss\u00E3o o retira. Devolva formaDeAberturaDoRecurso em cada recurso da etapa para preserv\u00E1-la; a omiss\u00E3o a retira. Devolva regraDeDivisaoDeVotos em cada etapa para preserv\u00E1-la; a omiss\u00E3o a retira. Devolva faseProdutoraChave, etapaProdutoraChave e etapaDePreAnaliseChave em cada etapa para preservar os v\u00EDnculos da pr\u00E9-an\u00E1lise; a omiss\u00E3o os retira. Substitui as etapas e as bancas de cada etapa inteiras: o que o corpo n\u00E3o traz deixa de existir no processo. A regra de delibera\u00E7\u00E3o de uma banca \u00E9 opcional neste pedido, e a banca que a omite apaga a regra que j\u00E1 estava gravada. A obrigatoriedade da regra de delibera\u00E7\u00E3o \u00E9 conferida na publica\u00E7\u00E3o. Para preservar as chaves, devolva o id de cada etapa, item e banca que permanece e a chave de cada n\u00EDvel que permanece. A banca devolvida com id mant\u00E9m o UUID e a chave; a banca sem id \u00E9 nova, e a banca omitida \u00E9 retirada. A banca devolvida com id mant\u00E9m o UUID e a chave; a banca sem id \u00E9 nova, e a banca omitida \u00E9 retirada. As chaves novas v\u00EAm na releitura pelo GET.",
+        "description": "Devolva faixaDeIntegrantes e temVicePresidente na regra de cada banca para preservar essas declara\u00E7\u00F5es; a omiss\u00E3o as retira. Devolva consequenciaDaAusencia em cada banca para preserv\u00E1-la; se omitida, ela \u00E9 apagada. Devolva limiteDeCadastrosPorAvaliador e formaDeAtribuicaoAosAvaliadores em cada banca para preserv\u00E1-los; a omiss\u00E3o os retira. Declare modalidadesDaConvocacao em cada banca com uma lista n\u00E3o vazia; a declara\u00E7\u00E3o \u00E9 obrigat\u00F3ria na publica\u00E7\u00E3o e na retifica\u00E7\u00E3o, e a lista vazia \u00E9 recusada. Devolva itensDeConferencia em cada banca para preservar os itens; omitir a lista retira todos os itens, a chave de cada item \u00E9 \u00FAnica na banca e mant\u00E9m a identidade dele, o texto tem at\u00E9 500 caracteres. Devolva formaDaSessao e declaracaoDeParticipacao em cada banca para preserv\u00E1-las; a omiss\u00E3o as retira. Devolva impedeQuemAvaliouDeJulgarORecurso em cada banca para preserv\u00E1-lo; a omiss\u00E3o o retira. Devolva formaDeAberturaDoRecurso em cada recurso da etapa para preserv\u00E1-la; a omiss\u00E3o a retira. Devolva regraDeDivisaoDeVotos em cada etapa para preserv\u00E1-la; a omiss\u00E3o a retira. Devolva faseProdutoraChave, etapaProdutoraChave e etapaDePreAnaliseChave em cada etapa para preservar os v\u00EDnculos da pr\u00E9-an\u00E1lise; a omiss\u00E3o os retira. Substitui as etapas e as bancas de cada etapa inteiras: o que o corpo n\u00E3o traz deixa de existir no processo. A regra de delibera\u00E7\u00E3o de uma banca \u00E9 opcional neste pedido, e a banca que a omite apaga a regra que j\u00E1 estava gravada. A obrigatoriedade da regra de delibera\u00E7\u00E3o \u00E9 conferida na publica\u00E7\u00E3o. Para preservar as chaves, devolva o id de cada etapa, item e banca que permanece e a chave de cada n\u00EDvel que permanece. A banca devolvida com id mant\u00E9m o UUID e a chave; a banca sem id \u00E9 nova, e a banca omitida \u00E9 retirada. A banca devolvida com id mant\u00E9m o UUID e a chave; a banca sem id \u00E9 nova, e a banca omitida \u00E9 retirada. As chaves novas v\u00EAm na releitura pelo GET.",
         "operationId": "DefinirEtapasDoProcesso",
         "parameters": [
           {
@@ -11263,7 +11263,7 @@
         "tags": [
           "ProcessoSeletivo"
         ],
-        "description": "Substitui o cronograma de fases do processo por inteiro: cada fase enviada toma o lugar da que existia, e a fase que n\u00E3o for enviada sai, junto com as etapas dela, os motivos de decis\u00E3o escolhidos na fase e nas etapas e os documentos exigidos nela, com as regras de comprova\u00E7\u00E3o que ficarem sem documento. A grava\u00E7\u00E3o \u00E9 recusada (422) quando a fase que sai \u00E9 usada como refer\u00EAncia por outra exig\u00EAncia, tem etapa usada na classifica\u00E7\u00E3o ou tem formul\u00E1rio configurado para ser respondido nela. Devolva faixaDeIntegrantes e temVicePresidente na regra de cada banca para preservar essas declara\u00E7\u00F5es; a omiss\u00E3o as retira. Devolva consequenciaDaAusencia em cada banca para preserv\u00E1-la; se omitida, ela \u00E9 apagada. Devolva limiteDeCadastrosPorAvaliador e formaDeAtribuicaoAosAvaliadores em cada banca para preserv\u00E1-los; a omiss\u00E3o os retira. Devolva modalidadesDaConvocacao em cada banca para preserv\u00E1-las; omitir a lista retira a declara\u00E7\u00E3o e a banca passa a atender todas as modalidades, e a lista vazia ([]) declara que a banca n\u00E3o atende nenhuma, o que \u00E9 diferente de omitir. Devolva itensDeConferencia em cada banca para preservar os itens; omitir a lista retira todos os itens, a chave de cada item \u00E9 \u00FAnica na banca e mant\u00E9m a identidade dele, o texto tem at\u00E9 500 caracteres. Devolva formaDaSessao e declaracaoDeParticipacao em cada banca para preserv\u00E1-las; a omiss\u00E3o as retira. Devolva impedeQuemAvaliouDeJulgarORecurso em cada banca para preserv\u00E1-lo; a omiss\u00E3o o retira. Devolva formaDeAberturaDoRecurso na regra de recurso de cada fase para preserv\u00E1-la; a omiss\u00E3o a retira. Para preservar as chaves, devolva o tipo de cada fase e o id de cada banca que permanece. A banca devolvida com id mant\u00E9m o UUID e a chave; a banca sem id \u00E9 nova, e a banca omitida \u00E9 retirada. A banca devolvida com id mant\u00E9m o UUID e a chave; a banca sem id \u00E9 nova, e a banca omitida \u00E9 retirada. As chaves da fase e da banca novas v\u00EAm na releitura pelo GET.",
+        "description": "Substitui o cronograma de fases do processo por inteiro: cada fase enviada toma o lugar da que existia, e a fase que n\u00E3o for enviada sai, junto com as etapas dela, os motivos de decis\u00E3o escolhidos na fase e nas etapas e os documentos exigidos nela, com as regras de comprova\u00E7\u00E3o que ficarem sem documento. A grava\u00E7\u00E3o \u00E9 recusada (422) quando a fase que sai \u00E9 usada como refer\u00EAncia por outra exig\u00EAncia, tem etapa usada na classifica\u00E7\u00E3o ou tem formul\u00E1rio configurado para ser respondido nela. Devolva faixaDeIntegrantes e temVicePresidente na regra de cada banca para preservar essas declara\u00E7\u00F5es; a omiss\u00E3o as retira. Devolva consequenciaDaAusencia em cada banca para preserv\u00E1-la; se omitida, ela \u00E9 apagada. Devolva limiteDeCadastrosPorAvaliador e formaDeAtribuicaoAosAvaliadores em cada banca para preserv\u00E1-los; a omiss\u00E3o os retira. Declare modalidadesDaConvocacao em cada banca com uma lista n\u00E3o vazia; a declara\u00E7\u00E3o \u00E9 obrigat\u00F3ria na publica\u00E7\u00E3o e na retifica\u00E7\u00E3o, e a lista vazia \u00E9 recusada. Devolva itensDeConferencia em cada banca para preservar os itens; omitir a lista retira todos os itens, a chave de cada item \u00E9 \u00FAnica na banca e mant\u00E9m a identidade dele, o texto tem at\u00E9 500 caracteres. Devolva formaDaSessao e declaracaoDeParticipacao em cada banca para preserv\u00E1-las; a omiss\u00E3o as retira. Devolva impedeQuemAvaliouDeJulgarORecurso em cada banca para preserv\u00E1-lo; a omiss\u00E3o o retira. Devolva formaDeAberturaDoRecurso na regra de recurso de cada fase para preserv\u00E1-la; a omiss\u00E3o a retira. Para preservar as chaves, devolva o tipo de cada fase e o id de cada banca que permanece. A banca devolvida com id mant\u00E9m o UUID e a chave; a banca sem id \u00E9 nova, e a banca omitida \u00E9 retirada. A banca devolvida com id mant\u00E9m o UUID e a chave; a banca sem id \u00E9 nova, e a banca omitida \u00E9 retirada. As chaves da fase e da banca novas v\u00EAm na releitura pelo GET.",
         "operationId": "DefinirCronogramaDeFases",
         "parameters": [
           {
@@ -16482,6 +16482,12 @@
             "items": {
               "$ref": "#/components/schemas/ItemDeErroDeCampo"
             }
+          },
+          "declaracoesMantidasAusentes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ItemConformidadeDto"
+            }
           }
         }
       },
@@ -17738,7 +17744,7 @@
             "items": {
               "type": "string"
             },
-            "description": "C\u00F3digos das modalidades da convoca\u00E7\u00E3o que a banca atende. Omitir retira a declara\u00E7\u00E3o e a banca atende todas; lista vazia declara nenhuma modalidade (diferente de omitir)."
+            "description": "C\u00F3digos das modalidades da convoca\u00E7\u00E3o que a banca atende. A declara\u00E7\u00E3o \u00E9 obrigat\u00F3ria na publica\u00E7\u00E3o e na retifica\u00E7\u00E3o; a lista vazia \u00E9 recusada."
           },
           "impedeQuemAvaliouDeJulgarORecurso": {
             "type": [
@@ -17991,7 +17997,7 @@
             "items": {
               "type": "string"
             },
-            "description": "C\u00F3digos das modalidades da convoca\u00E7\u00E3o que a banca atende. Omitir retira a declara\u00E7\u00E3o e a banca atende todas; lista vazia declara nenhuma modalidade (diferente de omitir)."
+            "description": "C\u00F3digos das modalidades da convoca\u00E7\u00E3o que a banca atende. A declara\u00E7\u00E3o \u00E9 obrigat\u00F3ria na publica\u00E7\u00E3o e na retifica\u00E7\u00E3o; a lista vazia \u00E9 recusada."
           },
           "impedeQuemAvaliouDeJulgarORecurso": {
             "type": [
@@ -21686,7 +21692,7 @@
           },
           "modalidadesDaConvocacao": {
             "title": "Modalidades da convoca\u00E7\u00E3o atendidas",
-            "description": "C\u00F3digos das modalidades da convoca\u00E7\u00E3o que a banca atende. Ausente, a banca atende o p\u00FAblico inteiro; lista vazia declara que n\u00E3o atende nenhuma modalidade (diferente de omitir). Cada c\u00F3digo existe uma \u00FAnica vez na lista e \u00E9 conferido no cat\u00E1logo de modalidades; a repeti\u00E7\u00E3o e o c\u00F3digo desconhecido s\u00E3o recusados pelo dom\u00EDnio, com o c\u00F3digo de erro de cada um. Bancas do mesmo tipo e lugar usam conjuntos iguais ou sem modalidades em comum. Na exporta\u00E7\u00E3o, s\u00F3 o c\u00F3digo aparece.",
+            "description": "C\u00F3digos das modalidades da convoca\u00E7\u00E3o que a banca atende. A declara\u00E7\u00E3o \u00E9 obrigat\u00F3ria na publica\u00E7\u00E3o e na retifica\u00E7\u00E3o; omiss\u00E3o e lista vazia s\u00E3o recusadas. Cada c\u00F3digo existe uma \u00FAnica vez na lista e \u00E9 conferido no cat\u00E1logo de modalidades; a repeti\u00E7\u00E3o e o c\u00F3digo desconhecido s\u00E3o recusados pelo dom\u00EDnio, com o c\u00F3digo de erro de cada um. Bancas do mesmo tipo e lugar usam conjuntos iguais ou sem modalidades em comum. Na exporta\u00E7\u00E3o, s\u00F3 o c\u00F3digo aparece.",
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/DocumentoDaConfiguracaoComunsCodigoDeCadastro",
@@ -23721,6 +23727,11 @@
             "title": "Chave da etapa",
             "description": "Chave local da etapa, \u00FAnica no documento. Desempate, elimina\u00E7\u00E3o e exig\u00EAncias a usam para citar esta etapa. \u00C9 obrigat\u00F3ria: \u00E9 escolhida por quem escreve o documento; na grava\u00E7\u00E3o pela tela, o sistema a atribui uma vez ao criar a parte, e ela n\u00E3o muda ao renomear nem ao reordenar.",
             "$ref": "#/components/schemas/DocumentoDaConfiguracaoComunsChave"
+          },
+          "condicaoDoPublico": {
+            "title": "Condi\u00E7\u00E3o do p\u00FAblico da etapa",
+            "description": "Condi\u00E7\u00E3o sobre os dados da inscri\u00E7\u00E3o que decide quem passa pela etapa. A declara\u00E7\u00E3o \u00E9 obrigat\u00F3ria na publica\u00E7\u00E3o e na retifica\u00E7\u00E3o; omiss\u00E3o e lista vazia s\u00E3o recusadas. Uma etapa que vale para todos declara explicitamente todas as modalidades oferecidas.",
+            "$ref": "#/components/schemas/DocumentoDaConfiguracaoCondicoesCondicoesAlternativas"
           },
           "nome": {
             "title": "Nome da etapa",
@@ -26659,6 +26670,18 @@
           "chave": {
             "type": "string"
           },
+          "condicaoDoPublico": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "array",
+              "items": {
+                "$ref": "#/components/schemas/CondicaoPrecondicaoInput"
+              }
+            }
+          },
           "regraDeDivisaoDeVotos": {
             "oneOf": [
               {
@@ -26855,6 +26878,18 @@
               "string"
             ],
             "description": "Chave local da etapa de confer\u00EAncia que antecede esta etapa de an\u00E1lise documental. Na substitui\u00E7\u00E3o integral, omitir retira a declara\u00E7\u00E3o."
+          },
+          "condicaoDoPublico": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "array",
+              "items": {
+                "$ref": "#/components/schemas/CondicaoPrecondicaoInput"
+              }
+            }
           }
         }
       },

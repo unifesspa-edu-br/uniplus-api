@@ -1775,6 +1775,7 @@ selecao.etapas_processo.apuracao_avaliacao_hash: Interno
 selecao.etapas_processo.apuracao_avaliacao_versao: Interno
 selecao.etapas_processo.carater: Interno
 selecao.etapas_processo.chave_local: Interno
+selecao.etapas_processo.condicao_do_publico: Interno
 selecao.etapas_processo.created_at: Interno
 selecao.etapas_processo.etapa_de_pre_analise_chave: Interno
 selecao.etapas_processo.etapa_produtora_chave: Interno

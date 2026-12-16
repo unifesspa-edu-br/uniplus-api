@@ -4802,9 +4802,19 @@
       "titulo": "Modalidade da convocação desconhecida"
     },
     {
+      "codigo": "uniplus.selecao.banca.modalidade_da_convocacao_obrigatoria",
+      "status": 422,
+      "titulo": "A banca precisa declarar ao menos uma modalidade da convocação que atende"
+    },
+    {
       "codigo": "uniplus.selecao.banca.modalidade_da_convocacao_repetida",
       "status": 422,
       "titulo": "Modalidade da convocação repetida"
+    },
+    {
+      "codigo": "uniplus.selecao.banca.modalidade_fora_do_publico",
+      "status": 422,
+      "titulo": "Modalidade fora do público"
     },
     {
       "codigo": "uniplus.selecao.banca.modalidade_sem_atendimento",
@@ -6195,6 +6205,16 @@
       "codigo": "uniplus.selecao.envelope_codec.versao_desconhecida",
       "status": 422,
       "titulo": "O sistema não reconhece a versão da configuração publicada"
+    },
+    {
+      "codigo": "uniplus.selecao.etapa.condicao_do_publico_impossivel",
+      "status": 422,
+      "titulo": "Condição de público impossível"
+    },
+    {
+      "codigo": "uniplus.selecao.etapa.condicao_do_publico_obrigatoria",
+      "status": 422,
+      "titulo": "A etapa precisa declarar a condição de público"
     },
     {
       "codigo": "uniplus.selecao.etapa_processo.ancora_nao_eh_produto_preliminar_da_etapa",
