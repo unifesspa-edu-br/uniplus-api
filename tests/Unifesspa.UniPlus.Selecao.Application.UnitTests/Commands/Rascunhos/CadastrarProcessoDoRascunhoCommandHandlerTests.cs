@@ -46,6 +46,21 @@ public sealed class CadastrarProcessoDoRascunhoCommandHandlerTests
         """;
 
     [Fact]
+    public async Task Handle_ImportacaoComDeclaracoesAusentes_RecusaCadaCampo()
+    {
+        DocumentoComDeclaracoesAusentes.Configurar(_cenario);
+        RascunhoDeProcessoSeletivo rascunho = _cenario.ExisteUmRascunhoNaRevisao1(CenarioDoRascunho.Ceps, DocumentoComDeclaracoesAusentes.Conteudo);
+        Result resultado = await Cadastrar(rascunho.Id, CenarioDoRascunho.Precondicao(rascunho));
+
+        resultado.IsFailure.Should().BeTrue();
+        resultado.Errors.Select(e => (e.Field, e.Error.Code)).Should().Contain([
+            ("/cronograma/fases/0/bancasRequeridas/0/modalidadesDaConvocacao", "Banca.ModalidadeDaConvocacaoObrigatoria"),
+            ("/cronograma/fases/0/bancasRequeridas/1/modalidadesDaConvocacao", "Banca.ModalidadeDaConvocacaoObrigatoria"),
+            ("/etapas/0/condicaoDoPublico", "Etapa.CondicaoDoPublicoObrigatoria")]);
+        await NadaGravado();
+    }
+
+    [Fact]
     public async Task Handle_PrecondicaoAusente_RecusaAntesDaTrava()
     {
         Result resultado = await Cadastrar(Guid.CreateVersion7(), PrecondicaoIfMatch.Ausente);

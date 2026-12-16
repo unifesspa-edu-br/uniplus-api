@@ -35,6 +35,21 @@ public sealed class SubstituirRascunhoDeProcessoSeletivoCommandHandlerTests
         await _cenario.UnitOfWork.DidNotReceiveWithAnyArgs().SalvarAlteracoesAsync(default);
     }
 
+    [Fact]
+    public async Task Handle_DeclaracoesAusentes_GravaEDiagnosticaCadaCampo()
+    {
+        DocumentoComDeclaracoesAusentes.Configurar(_cenario);
+        RascunhoDeProcessoSeletivo rascunho = _cenario.ExisteUmRascunhoNaRevisao1(CenarioDoRascunho.Ceps);
+        Result<RascunhoSalvoDto> resultado = await Substituir(rascunho.Id, DocumentoComDeclaracoesAusentes.Conteudo, CenarioDoRascunho.Precondicao(rascunho));
+
+        resultado.IsSuccess.Should().BeTrue();
+        resultado.Value!.Diagnosticos.Select(e => (e.Field, e.Error.Code)).Should().Contain([
+            ("/cronograma/fases/0/bancasRequeridas/0/modalidadesDaConvocacao", "Banca.ModalidadeDaConvocacaoObrigatoria"),
+            ("/cronograma/fases/0/bancasRequeridas/1/modalidadesDaConvocacao", "Banca.ModalidadeDaConvocacaoObrigatoria"),
+            ("/etapas/0/condicaoDoPublico", "Etapa.CondicaoDoPublicoObrigatoria")]);
+        await _cenario.UnitOfWork.Received(1).SalvarAlteracoesAsync(Arg.Any<CancellationToken>());
+    }
+
     [Fact(DisplayName = "Com o ETag da revisão atual troca o documento, sobe a revisão e devolve o novo ETag sem diagnósticos")]
     public async Task ETagQueCasa_SobeARevisao()
     {

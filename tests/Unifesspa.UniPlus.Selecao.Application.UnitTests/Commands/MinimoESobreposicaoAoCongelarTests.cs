@@ -87,4 +87,32 @@ public sealed class MinimoESobreposicaoAoCongelarTests
         (Result resultado, _) = await cenario.RetificarAsync();
         ConferirRecusas(resultado);
     }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Congelar_DeclaracoesAusentes_RecusaEmCadaLugar(bool retificacao)
+    {
+        ProcessoSeletivo processo = Processo(out EtapaProcesso etapa);
+        CenarioDeRetificacaoPublicada? cenario = retificacao
+            ? CenarioDeRetificacaoPublicada.DaVersaoPublicada(processo, PublicacaoDeTeste.Publicar(processo)) : null;
+        foreach (IdentidadeDaBanca identidade in processo.IdentidadesDasBancas)
+            identidade.ConciliarDeclaracao(new(identidade.Chave, null, []));
+        etapa.DefinirCondicaoDoPublico(null);
+        (Result resultado, _) = cenario is null
+            ? await ServicosDoCongelamentoDeTeste.Para(processo).PublicarAsync(processo.Id)
+            : await cenario.RetificarAsync();
+        ConferirDeclaracoesAusentes(resultado);
+    }
+
+    private static void ConferirDeclaracoesAusentes(Result resultado)
+    {
+        resultado.Errors.Where(static erro => erro.Error.Code is "Banca.ModalidadeDaConvocacaoObrigatoria" or "Etapa.CondicaoDoPublicoObrigatoria")
+            .Select(static erro => (erro.Field, erro.Error.Code)).Should().Equal(
+                ("/cronograma/fases/0/bancasRequeridas/0/modalidadesDaConvocacao", "Banca.ModalidadeDaConvocacaoObrigatoria"),
+                ("/cronograma/fases/0/bancasRequeridas/1/modalidadesDaConvocacao", "Banca.ModalidadeDaConvocacaoObrigatoria"),
+                ("/cronograma/fases/0/bancasRequeridas/2/modalidadesDaConvocacao", "Banca.ModalidadeDaConvocacaoObrigatoria"),
+                ("/etapas/1/bancas/0/modalidadesDaConvocacao", "Banca.ModalidadeDaConvocacaoObrigatoria"),
+                ("/etapas/1/condicaoDoPublico", "Etapa.CondicaoDoPublicoObrigatoria"));
+    }
 }

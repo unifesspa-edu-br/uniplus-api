@@ -64,6 +64,16 @@ public sealed class CondicaoDoPublicoDasEtapasTests
         EtapaProcesso etapa = processo.Etapas.Single();
         etapa.CondicaoDoPublico!.Clausulas.Single().Condicoes.Single().Dado.Should().Be("COR_RACA");
     }
+
+    [Fact]
+    public async Task Handle_CondicaoVazia_RecusaUmaVezNoCampo()
+    {
+        ProcessoSeletivo processo = ProcessoSemEtapas();
+        Result resultado = await ExecutarComRelogioFixo(processo, Entrada() with { CondicaoDoPublico = [] });
+
+        resultado.Errors.Where(erro => erro.Field == "etapas[0].condicaoDoPublico")
+            .Should().ContainSingle().Which.Error.Code.Should().Be("Etapa.CondicaoDoPublicoObrigatoria");
+    }
     [Fact]
     public void Conferir_CondicaoInvalidaENomeAusente_AcumulaAsRecusas()
     {
