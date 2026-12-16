@@ -59,6 +59,26 @@ public sealed class LeituraDaGradeDoProcessoTests
         await _processos.DidNotReceiveWithAnyArgs().ObterComConfiguracaoAsync(default, default);
     }
 
+    [Theory]
+    [InlineData(SituacaoDoProcessoSeletivo.Cancelado)]
+    [InlineData(SituacaoDoProcessoSeletivo.Encerrado)]
+    public async Task LerAsync_ComVersaoPublicada_UsaVersaoAtual(SituacaoDoProcessoSeletivo situacao)
+    {
+        Guid processoId = Guid.NewGuid();
+        Guid ofertaId = Guid.NewGuid();
+        (VersaoConfiguracao versao, ConfiguracaoPublicada configuracao) = DivulgacaoDeTeste.VersaoConforme(processoId);
+        configuracao = OfertasDeTeste.ComDistribuicao(configuracao, OfertasDeTeste.Distribuicao(ofertaId, "AC"));
+        DivulgacaoDeTeste.ConfigurarDivulgada(_processos, _codecs, versao, configuracao);
+
+        Result<GradeDeInscricoesDoProcesso> resultado = await new LeituraDaGradeDoProcesso(_processos, _codecs)
+            .LerAsync(processoId, new EstadoDoProcesso(Guid.NewGuid(), situacao, true), default);
+
+        resultado.IsSuccess.Should().BeTrue();
+        resultado.Value!.Ofertas.Should().ContainSingle().Which.OfertaCursoOrigemId.Should().Be(ofertaId);
+        await _processos.Received(1).ObterVersaoAtualAsync(processoId, default);
+        await _processos.DidNotReceiveWithAnyArgs().ObterComConfiguracaoAsync(default, default);
+    }
+
     [Fact]
     public async Task LerAsync_CodecRecusaEnvelope_PropagaErro()
     {
@@ -74,5 +94,6 @@ public sealed class LeituraDaGradeDoProcessoTests
         resultado.Error.Should().Be(erro);
     }
 
-    private static EstadoDoProcesso Estado(SituacaoDoProcessoSeletivo situacao) => new(Guid.NewGuid(), situacao, true);
+    private static EstadoDoProcesso Estado(SituacaoDoProcessoSeletivo situacao) =>
+        new(Guid.NewGuid(), situacao, situacao != SituacaoDoProcessoSeletivo.Rascunho);
 }
