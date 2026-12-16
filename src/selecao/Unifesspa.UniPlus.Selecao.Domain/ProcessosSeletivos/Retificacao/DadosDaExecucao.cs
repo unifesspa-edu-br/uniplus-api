@@ -23,9 +23,6 @@ public sealed record DadosDaExecucao
 
     public IReadOnlyDictionary<CodigoDoFormulario, DateTimeOffset> PrazosVencidosAEncerrar { get; init; } = new Dictionary<CodigoDoFormulario, DateTimeOffset>();
 
-    /// <summary>Os formulários que já receberam ao menos um envio de candidato; o rascunho não conta.</summary>
-    public IReadOnlySet<CodigoDoFormulario> FormulariosComEnvio { get; init; } = new HashSet<CodigoDoFormulario>();
-
     /// <summary>
     /// Por oferta de curso (pela origem), as modalidades de concorrência (pela origem) em que alguma inscrição
     /// enviada concorre, na primeira e na segunda opção. O rascunho não conta.
