@@ -85,7 +85,7 @@ e a base de CEP no Geo. Não há passo extra além de `cp .env.example .env`.
   pendente nem janela de aceite. Numa base nova, sem versão publicada, ninguém fica pendente; depois que um gestor de acessos publicar o termo,
   cada pessoa com perfil protegido precisa aceitá-lo pela tela antes de usar as ações do perfil. Os roteiros em `scripts/` só aceitam por
   personas no ambiente local e param com instrução clara fora dele.
-- **Versão da base:** vale para a última migration da `main` (hoje, `AdicionaEnvioComCadastroEmAnaliseAoFormulario`). Quando a migration for regerada, os dumps precisam ser gerados de novo.
+- **Versão da base:** vale para a última migration da `main` (hoje, `AdicionaDesignacoesSubstituicoesETermoNaBanca`). Quando a migration for regerada, os dumps precisam ser gerados de novo.
   Com dumps de outra versão da migration, a API para na subida com a mensagem "tem migration aplicada que esta versão não conhece", que traz o comando `docker compose down -v && docker compose up`; se o volume já era novo, os dumps estão defasados e precisam ser regerados.
 
 ### Gerar de novo a base local
