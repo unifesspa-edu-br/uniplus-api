@@ -554,7 +554,7 @@ public sealed class ProcessoSeletivo : SoftDeletableEntity
         return ExecucaoDaEdicao.PlanejarEAplicar(
             Situacao.RecusaDeRetificacaoForaDoPublicado(),
             () => plano.Planejar(Declaracao()),
-            planejado => { PlanoDasIdentidadesDasBancas.Retirar(_identidadesDasBancas, plano.BancasRetiradas, plano.NumeroDaVersaoNova); Aplicar(planejado, plano.ConferenciasDasBancas(_identidadesDasBancas)); ManifestacaoDeInteresse = plano.Manifestacao ?? ManifestacaoDeInteresse; });
+            planejado => { Aplicar(planejado, plano.RetirarBancasEConferir(_identidadesDasBancas)); ManifestacaoDeInteresse = plano.Manifestacao ?? ManifestacaoDeInteresse; });
     }
 
     /// <summary>

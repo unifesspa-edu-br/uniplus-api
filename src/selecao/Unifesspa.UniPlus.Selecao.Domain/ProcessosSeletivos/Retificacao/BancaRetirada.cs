@@ -2,12 +2,16 @@ namespace Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Retificacao;
 
 using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.FasesEEtapas;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.LeituraDoDocumento;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 /// <summary>Uma banca ausente do lugar que continua no documento enviado, identificada pela versão base.</summary>
 public sealed record BancaRetirada(bool NaEtapa, string ChaveDoLugar, ChaveLocal Banca, Guid Id, string Ponteiro)
 {
+    /// <summary>Identifica a banca nas mensagens de recusa.</summary>
+    public string Citacao => $"banca de nome-chave '{ValorCitadoNaRecusa.De(Banca.Valor)}'";
+
     /// <summary>Encontra as bancas retiradas das fases e etapas que permanecem no documento.</summary>
     public static IReadOnlyList<BancaRetirada> Das(DeclaracoesDoDocumento documento, IReadOnlyList<FaseCronograma> fases, IReadOnlyList<EtapaProcesso> etapas, AlteracoesDoDocumento alteracoes)
     {

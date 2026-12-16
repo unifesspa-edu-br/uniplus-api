@@ -22,6 +22,6 @@ public static class ConferenciaDasDesignacoesDasBancasRetiradas
         string designacoes = registrada && montagem ? "designação registrada vigente ou futura e designação em montagem"
             : registrada ? "designação registrada vigente ou futura" : "designação em montagem";
         return new FieldError(banca.Ponteiro, new DomainError(RetificacaoErrorCodes.BancaComDesignacaoNaoSai,
-            $"A banca de nome-chave '{ValorCitadoNaRecusa.De(banca.Banca.Valor)}' não pode ser retirada, pois possui {designacoes}."));
+            $"A {banca.Citacao} não pode ser retirada, pois possui {designacoes}."));
     }
 }

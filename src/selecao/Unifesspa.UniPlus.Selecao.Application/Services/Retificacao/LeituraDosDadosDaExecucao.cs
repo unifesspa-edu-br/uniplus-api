@@ -23,10 +23,6 @@ public sealed class LeituraDosDadosDaExecucao(IFasesIniciadasDoProcesso fasesIni
     ICertameDivulgadoRepository certames, PrazosAEncerrarDoProcesso prazos, IResolvedorFusoInstitucional fusos,
     IConsultaDaComposicaoDasBancas composicaoDasBancas)
 {
-    internal Task<DadosDaExecucao> LerAsync(
-        Guid processoId, ConfiguracaoPublicada configuracaoDaBase, DateTimeOffset instante, CancellationToken cancellationToken)
-        => LerAsync(processoId, configuracaoDaBase, instante, [], cancellationToken);
-
     internal async Task<DadosDaExecucao> LerAsync(
         Guid processoId, ConfiguracaoPublicada configuracaoDaBase, DateTimeOffset instante, IReadOnlyCollection<Guid> bancas, CancellationToken cancellationToken)
     {
@@ -46,10 +42,10 @@ public sealed class LeituraDosDadosDaExecucao(IFasesIniciadasDoProcesso fasesIni
         };
     }
 
-    private Task<IReadOnlyDictionary<Guid, ResumoDaComposicaoDaBanca>> ResumirBancasAsync(
-        IReadOnlyCollection<Guid> bancas, DateTimeOffset instante, CancellationToken cancellationToken) => bancas.Count == 0
-        ? Task.FromResult<IReadOnlyDictionary<Guid, ResumoDaComposicaoDaBanca>>(new Dictionary<Guid, ResumoDaComposicaoDaBanca>())
-        : composicaoDasBancas.ResumirAsync(bancas, instante, cancellationToken);
+    private async Task<IReadOnlyDictionary<Guid, ResumoDaComposicaoDaBanca>> ResumirBancasAsync(
+        IReadOnlyCollection<Guid> bancas, DateTimeOffset instante, CancellationToken cancellationToken) =>
+        bancas.Count == 0 ? new Dictionary<Guid, ResumoDaComposicaoDaBanca>() :
+        await composicaoDasBancas.ResumirAsync(bancas, instante, cancellationToken).ConfigureAwait(false);
 
     private TimeZoneInfo FusoInstitucional()
     {
