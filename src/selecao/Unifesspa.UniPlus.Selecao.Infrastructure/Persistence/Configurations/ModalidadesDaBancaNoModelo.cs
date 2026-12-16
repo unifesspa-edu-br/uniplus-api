@@ -33,7 +33,7 @@ internal static class ModalidadesDaBancaNoModelo
     {
         ArgumentNullException.ThrowIfNull(banca);
 
-        banca.Property(filtroDeclarado).HasComment("Indica se a banca declarou as modalidades da convocação que atende; sem declaração, atende todas, e declarada sem modalidades não atende nenhuma.");
+        banca.Property(filtroDeclarado).HasComment("Indica se a banca declarou as modalidades da convocação que atende; a ausência preserva declarações históricas e não determina sua competência.");
         banca.OwnsMany(modalidades, modalidade => ConfigurarTabela(modalidade, tabela, donoId));
         banca.Navigation(modalidades).HasField("_modalidadesDaConvocacao").UsePropertyAccessMode(PropertyAccessMode.Field);
     }
