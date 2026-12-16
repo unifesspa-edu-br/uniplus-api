@@ -28,6 +28,7 @@ public sealed class AtualizacaoDosProcessosPublicadosTests : IAsyncLifetime, IDi
     private const string MigrationDasListasDeConferencia = "AdicionaListasDeConferencia";
     private const string MigrationDoImpedimentoDeQuemAvaliou = "AdicionaImpedimentoDeQuemAvaliouNasBancas";
     private const string MigrationDoResultadoPorBanca = "AceitaOResultadoPorBancaNaFormaDeAberturaDoRecurso";
+    private const string MigrationDoEnvioComCadastroEmAnalise = "AdicionaEnvioComCadastroEmAnaliseAoFormulario";
     private const string MigrationDeOrigem = "20261210185401_DesativaOpcaoNaoInformadoDeCorOuRaca";
     private readonly BancoParadoNaMigrationAnterior _banco = new(MigrationDasBancas, UniPlusDbContext.EsquemaDaPlataforma);
 
@@ -38,7 +39,7 @@ public sealed class AtualizacaoDosProcessosPublicadosTests : IAsyncLifetime, IDi
         await _banco.MigrarParaAnteriorAsync();
         _banco.Anterior.Should().Be(MigrationDeOrigem, "o retrato exige a migration de origem");
         string[] pendentes = [.. migracoes.SkipWhile(migration => migration != _banco.Atual)];
-        pendentes.Should().HaveCount(8);
+        pendentes.Should().HaveCount(9);
         pendentes[0].Should().EndWith("_" + MigrationDasBancas);
         pendentes[1].Should().EndWith("_" + MigrationDaConclusaoDaFase);
         pendentes[2].Should().EndWith("_" + MigrationDasListasEDasCondicoesDasBancas);
@@ -47,7 +48,8 @@ public sealed class AtualizacaoDosProcessosPublicadosTests : IAsyncLifetime, IDi
         pendentes[5].Should().EndWith("_" + MigrationDasListasDeConferencia);
         pendentes[6].Should().EndWith("_" + MigrationDoImpedimentoDeQuemAvaliou);
         pendentes[7].Should().EndWith("_" + MigrationDoResultadoPorBanca);
-        (await _banco.Contexto.Database.GetAppliedMigrationsAsync()).Should().Equal(migracoes.SkipLast(8));
+        pendentes[8].Should().EndWith("_" + MigrationDoEnvioComCadastroEmAnalise);
+        (await _banco.Contexto.Database.GetAppliedMigrationsAsync()).Should().Equal(migracoes.SkipLast(9));
         (await _banco.Contexto.Database.GetPendingMigrationsAsync()).Should().Equal(pendentes);
     }
 
