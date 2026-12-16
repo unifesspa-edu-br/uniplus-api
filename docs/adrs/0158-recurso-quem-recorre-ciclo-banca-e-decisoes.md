@@ -387,3 +387,18 @@ Nas Emendas 10 e 12, a referência à mesma trava do processo é substituída pe
 **Consequências.** A autorização dos atos do INEP confere a substituição registrada e vigente, como na publicação. Durante o período, aceita o vice e recusa a presidência substituída; fora dele, aceita a presidência titular e recusa o vice. A prova cobre os três casos. Requisitos afetados: UNI-REQ-0339 e 0649.
 
 **Referências.** [api#2320](https://github.com/unifesspa-edu-br/uniplus-api/issues/2320), [api#2613](https://github.com/unifesspa-edu-br/uniplus-api/issues/2613).
+
+## Emenda 18 (2026-12-16) — conferências do resultado por banca e do motivo de indeferimento da análise documental
+
+**Contexto.** A Emenda 8 criou o resultado preliminar publicado por banca, e a Emenda 11 manteve o resultado consolidado, publicado pela unidade num único ato. Faltava conferir, na publicação e na retificação do processo, que a forma de abertura do recurso declarada combina com as bancas que publicam, e que a banca que analisa documentos tem como justificar o indeferimento.
+
+**Decisão.**
+
+- **Resultado por banca.** O recurso de fase ou etapa pode declarar a forma `RESULTADO_POR_BANCA`. O resultado preliminar que ele indica passa a exigir ao menos uma banca que publica, em `bancasQuePublicamChaves`. O resultado definitivo do mesmo ato e do mesmo lugar declara o mesmo conjunto de bancas, em qualquer ordem, ou não declara nenhum e então reúne todas as bancas do preliminar. Conjunto diferente é recusado.
+- **Resultado consolidado.** Na forma `RESULTADO_PRELIMINAR_CONSOLIDADO`, o item sem banca indicada continua aceito e conservado, na publicação e na retificação. Nenhuma das conferências acima recusa esse item.
+- **Motivo de indeferimento da análise documental.** Quando uma banca avalia a análise documental e pode indeferir, a fase ou a etapa precisa ter ao menos um motivo de decisão desfavorável do tipo `ANALISE_DOCUMENTAL` entre os escolhidos. A conferência vale na primeira publicação e na retificação. Na retificação, o motivo entra no mesmo envio da fase ou da etapa nova que o exige. A recusa informa qual motivo falta. Nenhum motivo é fixo no código: o sistema só exige que exista um escolhido.
+- **O que fica fora.** A recusa de trocar a forma de abertura depois que o resultado preliminar foi divulgado e ainda não foi reunido é da api#3743. O recurso decidido por uma única pessoa, sem votação, será tratado em issue própria.
+
+**Consequências.** A publicação e a retificação passam a recusar os dois casos acima, com códigos próprios de erro e descrição de como resolver em `contracts/descricoes-de-erros.json`. O formato do documento da configuração não muda e não há migration. Os processos publicados antes desta emenda seguem lidos como estão; a conferência alcança a próxima retificação.
+
+**Referências.** [api#3703](https://github.com/unifesspa-edu-br/uniplus-api/issues/3703) · [api#3743](https://github.com/unifesspa-edu-br/uniplus-api/issues/3743) · [api#3716](https://github.com/unifesspa-edu-br/uniplus-api/issues/3716)
