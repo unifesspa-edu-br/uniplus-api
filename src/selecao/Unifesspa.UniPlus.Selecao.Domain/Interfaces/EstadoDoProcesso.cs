@@ -14,6 +14,9 @@ public sealed record EstadoDoProcesso(Guid UnidadeId, SituacaoDoProcessoSeletivo
     /// </summary>
     public static IReadOnlyList<SituacaoDoProcessoSeletivo> SituacoesDeLeituraAberta { get; } = [SituacaoDoProcessoSeletivo.Publicado, SituacaoDoProcessoSeletivo.Encerrado];
 
+    /// <summary>Se o processo está em rascunho.</summary>
+    public bool EstaEmRascunho => Situacao == SituacaoDoProcessoSeletivo.Rascunho;
+
     /// <summary>Se o processo é lido por qualquer pessoa: saiu do rascunho pela publicação.</summary>
     public bool LeituraAberta => SituacoesDeLeituraAberta.Contains(Situacao) || (Situacao == SituacaoDoProcessoSeletivo.Cancelado && JaPublicado);
 }

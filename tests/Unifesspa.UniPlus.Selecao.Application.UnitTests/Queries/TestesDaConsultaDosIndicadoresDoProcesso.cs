@@ -204,9 +204,8 @@ public sealed class TestesDaConsultaDosIndicadoresDoProcesso
     private static Task<Result<IndicadoresDoProcessoDto>> ExecutarAsync(Cenario cenario) =>
         ObterIndicadoresDoProcessoQueryHandler.Handle(
             new ObterIndicadoresDoProcessoQuery(ProcessoId),
-            cenario.Processos,
+            new AcessoAoAcompanhamentoDoProcesso(cenario.Processos, cenario.Verificador),
             cenario.Leitor,
-            cenario.Verificador,
             cenario.Descricao,
             new RelogioFixo(Agora),
             CancellationToken.None);
