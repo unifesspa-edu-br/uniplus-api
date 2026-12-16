@@ -61,7 +61,7 @@ internal static class CondicoesParaRegistrarConfiguracao
 
         return
         [
-            .. Conferencias.SelectMany(conferencia => conferencia.Pendencias(configuracao, cadastros)),
+            .. Conferencias.SelectMany(conferencia => OrdemDasRecusasDasExigencias.NoDocumento(conferencia.Pendencias(configuracao, cadastros), configuracao.Origem)),
         ];
     }
 
