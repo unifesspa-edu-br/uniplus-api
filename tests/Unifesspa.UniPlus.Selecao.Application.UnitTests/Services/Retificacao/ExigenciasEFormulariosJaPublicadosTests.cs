@@ -1,7 +1,9 @@
 namespace Unifesspa.UniPlus.Selecao.Application.UnitTests.Services.Retificacao;
 
 using AwesomeAssertions;
+
 using NSubstitute;
+
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Application.Services.Retificacao;
@@ -10,6 +12,7 @@ using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Publicacao;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
+
 using Xunit;
 
 public sealed class ExigenciasEFormulariosJaPublicadosTests

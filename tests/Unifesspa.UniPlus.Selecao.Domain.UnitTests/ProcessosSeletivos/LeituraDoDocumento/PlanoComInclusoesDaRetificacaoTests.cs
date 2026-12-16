@@ -7,11 +7,11 @@ using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Leiautes;
-using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Opcoes;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Bancas;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Conformidade;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.FasesEEtapas;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.LeituraDoDocumento;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Opcoes;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Retificacao;
 using Unifesspa.UniPlus.Selecao.Domain.UnitTests.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
@@ -177,10 +177,15 @@ public sealed class PlanoComInclusoesDaRetificacaoTests
         CadastrosCitadosNoDocumento cadastros = CadastrosCompletos();
         return new(LidoEm)
         {
-            TiposFase = cadastros.TiposFase, Unidades = cadastros.Unidades, TiposDeEtapa = cadastros.TiposDeEtapa,
-            Catalogo = new() { DadosDoCandidato = new Dictionary<string, DadoDoCandidatoCitado>(CadastrosDaColeta().Catalogo.DadosDoCandidato)
+            TiposFase = cadastros.TiposFase,
+            Unidades = cadastros.Unidades,
+            TiposDeEtapa = cadastros.TiposDeEtapa,
+            Catalogo = new()
+            {
+                DadosDoCandidato = new Dictionary<string, DadoDoCandidatoCitado>(CadastrosDaColeta().Catalogo.DadosDoCandidato)
                 { [DadoComOpcoes] = Dado(DadoComOpcoes, TipoDoDado.Opcao) },
-                VersoesDeTermo = new Dictionary<(string, int), VersaoTermoEscolhida> { [("TERMO_VERACIDADE", 1)] = Termo("TERMO_VERACIDADE", 1) } },
+                VersoesDeTermo = new Dictionary<(string, int), VersaoTermoEscolhida> { [("TERMO_VERACIDADE", 1)] = Termo("TERMO_VERACIDADE", 1) }
+            },
         };
     }
 
