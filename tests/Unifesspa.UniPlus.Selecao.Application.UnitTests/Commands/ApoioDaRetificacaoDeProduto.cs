@@ -93,10 +93,14 @@ internal static class ApoioDaRetificacaoDeProduto
         return ProcessoSeletivo.NascerDoDocumentoDoRascunho(processo.Id, processo.UnidadeAdministradoraOrigemId, processo.Declaracao());
     }
 
-    internal static void ConfigurarTipos(CenarioDeRetificacaoPublicada cenario) =>
-        cenario.Servicos.CadastrosDaRetificacao.TiposDeBanca.ListarVivosPorCodigosAsync(default!, default).ReturnsForAnyArgs(
+    internal static void ConfigurarTipos(CenarioDeRetificacaoPublicada cenario, bool incluirHomologacao = true)
+    {
+        List<TipoBancaView> tipos =
         [Tipo(TipoDeBanca.AnaliseDeRecursos, PapelDaBanca.JulgaAPrimeiraInstancia), Tipo(TipoDeBanca.Heteroidentificacao),
-         Tipo(TipoDeBanca.AvaliacaoBiopsicossocial), Tipo(TipoDeBanca.Entrevista), Tipo(TipoDeBanca.HomologacaoDasInscricoes)]);
+         Tipo(TipoDeBanca.AvaliacaoBiopsicossocial), Tipo(TipoDeBanca.Entrevista)];
+        if (incluirHomologacao) tipos.Add(Tipo(TipoDeBanca.HomologacaoDasInscricoes));
+        cenario.Servicos.CadastrosDaRetificacao.TiposDeBanca.ListarVivosPorCodigosAsync(default!, default).ReturnsForAnyArgs(tipos);
+    }
 
     internal static TipoBancaView Tipo(TipoDeBanca tipo, PapelDaBanca papel = PapelDaBanca.AvaliaOMerito) =>
         new(Guid.CreateVersion7(), tipo, "Banca", null, null, papel, false, false,

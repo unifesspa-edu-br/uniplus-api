@@ -12,6 +12,7 @@ using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Retificacao;
 
 using static Unifesspa.UniPlus.Selecao.Application.UnitTests.Commands.ApoioDaRetificacaoDeBancaMantida;
+using static Unifesspa.UniPlus.Selecao.Application.UnitTests.Commands.ApoioDaRetificacaoDeProduto;
 
 public sealed class ImpedimentoDaBancaMantidaNaRetificacaoTests
 {
@@ -28,7 +29,7 @@ public sealed class ImpedimentoDaBancaMantidaNaRetificacaoTests
     {
         CenarioDeRetificacaoPublicada cenario = CenarioComBancasExistentes();
         DeclararImpedimento(cenario, naEtapa, anterior);
-        JsonObject documentoBase = Documento(cenario);
+        JsonObject documentoBase = Documento(cenario, incluirChaveDaFase: true);
         if (anterior.HasValue) Banca(documentoBase, naEtapa)[Campo] = anterior.Value;
         JsonObject enviado = documentoBase.DeepClone().AsObject();
         if (novo.HasValue) Banca(enviado, naEtapa)[Campo] = novo.Value; else Banca(enviado, naEtapa).Remove(Campo);
@@ -47,7 +48,7 @@ public sealed class ImpedimentoDaBancaMantidaNaRetificacaoTests
     {
         CenarioDeRetificacaoPublicada cenario = CenarioComBancasExistentes();
         if (concluida) ConcluirFase(cenario); else IniciarFase(cenario);
-        JsonObject documentoBase = Documento(cenario);
+        JsonObject documentoBase = Documento(cenario, incluirChaveDaFase: true);
         JsonObject enviado = documentoBase.DeepClone().AsObject();
         Banca(enviado, naEtapa)[Campo] = true;
         (Result resposta, IEnumerable<object> eventos) = await RetificarAsync(cenario, enviado, documentoBase);
@@ -63,7 +64,7 @@ public sealed class ImpedimentoDaBancaMantidaNaRetificacaoTests
     {
         CenarioDeRetificacaoPublicada cenario = CenarioComBancasExistentes();
         IniciarFase(cenario);
-        JsonObject documentoBase = Documento(cenario);
+        JsonObject documentoBase = Documento(cenario, incluirChaveDaFase: true);
         JsonObject enviado = documentoBase.DeepClone().AsObject();
         Banca(enviado, naEtapa)[Campo] = true;
         Banca(enviado, naEtapa)["modalidadesDaConvocacao"] = new JsonArray("AC");
@@ -79,7 +80,7 @@ public sealed class ImpedimentoDaBancaMantidaNaRetificacaoTests
     public async Task Retificar_BancaNovaComImpedimento_AceitaEGrava(bool naEtapa)
     {
         CenarioDeRetificacaoPublicada cenario = CenarioComBancasExistentes();
-        JsonObject documentoBase = Documento(cenario);
+        JsonObject documentoBase = Documento(cenario, incluirChaveDaFase: true);
         JsonObject enviado = documentoBase.DeepClone().AsObject();
         JsonObject nova = Banca(enviado, naEtapa).DeepClone().AsObject();
         nova["chave"] = "nova";
