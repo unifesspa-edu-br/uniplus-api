@@ -44,11 +44,11 @@ internal sealed class CenarioDasExigenciasNaRetificacao
             .Returns([tipo]);
     }
 
-    public static CenarioDasExigenciasNaRetificacao Criar(int quantidade = 1, Action<ProcessoSeletivo>? preparar = null)
+    public static CenarioDasExigenciasNaRetificacao Criar(int quantidade = 1, Action<ProcessoSeletivo>? preparar = null, ProcessoSeletivo? processoPreparado = null, string[]? chaves = null)
     {
-        ProcessoSeletivo processo = NovoProcessoConforme();
+        ProcessoSeletivo processo = processoPreparado ?? NovoProcessoConforme();
         preparar?.Invoke(processo);
-        RegraDeComprovacao[] regras = [.. Enumerable.Range(0, quantidade).Select(i => RegraDeComprovacao.CriarRegraDeDocumento(Exigencia(processo), i).Value!)];
+        RegraDeComprovacao[] regras = [.. Enumerable.Range(0, quantidade).Select(i => RegraDeComprovacao.CriarRegraDeDocumento(Exigencia(processo, chaves?[i]), i).Value!)];
         processo.DefinirDocumentosExigidos(regras).IsSuccess.Should().BeTrue();
         SnapshotCanonico snapshot = new SnapshotPublicacaoCanonicalizer().Canonicalizar(new(processo, DadosDoEdital(), ProcessoSeletivoConformeBuilder.HashFixo,
             "America/Belem", null, null, DadosDoCatalogo(processo)));
@@ -59,9 +59,13 @@ internal sealed class CenarioDasExigenciasNaRetificacao
         return new(cenario, esquema, Projetar(processo, versao, esquema));
     }
 
-    private static DocumentoExigido Exigencia(ProcessoSeletivo processo) => DocumentoExigidoDeTeste.Novo().NaFase(processo.CronogramaFases.Single().Id)
+    private static DocumentoExigido Exigencia(ProcessoSeletivo processo, string? chave)
+    {
+        DocumentoExigidoDeTeste construtor = DocumentoExigidoDeTeste.Novo().NaFase(processo.CronogramaFases.Single().Id)
         .ComTipoDeOrigem(CadastrosVivos.IdentidadeDe("LAUDO_MEDICO")).ComTipo("LAUDO_MEDICO", "Documento", "OUTROS")
-        .ComBasesLegais([DocumentoExigidoBaseLegal.Criar("Norma institucional", TipoAbrangencia.InternaNorma, StatusBaseLegal.Resolvido, null).Value!]).Criar().Value!;
+        .ComBasesLegais([DocumentoExigidoBaseLegal.Criar("Norma institucional", TipoAbrangencia.InternaNorma, StatusBaseLegal.Resolvido, null).Value!]);
+        return (chave is null ? construtor.Criar() : construtor.Criar(chave)).Value!;
+    }
 
     private static DadosDeCatalogoDaConfiguracaoPublicada DadosDoCatalogo(ProcessoSeletivo processo)
     {
@@ -96,10 +100,10 @@ internal sealed class CenarioDasExigenciasNaRetificacao
             "Direção", "ceps", "processo", Guid.CreateVersion7(), [],
             PublicacaoDoItem: PublicacaoDoItemDoEdital.Original(IdentidadeDoItemDoEdital.DaFase(fase, produto), 1)), Agora).Value!;
 
-    public async Task<Result> RetificarAsync(JsonObject enviado)
+    public async Task<Result> RetificarAsync(JsonObject enviado, EditalDeclarado? edital = null)
     {
         RetificarProcessoSeletivoCommand comando = new(Processo.Id, PrecondicaoIfMatch.Curinga, enviado.ToJsonString(), "Ajuste das exigências",
-            new EditalDeclarado("001/2026-R1", null, null, Guid.CreateVersion7(), null), NovoAto());
+            edital ?? new EditalDeclarado("001/2026-R1", null, null, Guid.CreateVersion7(), null), NovoAto());
         (Result resposta, _) = await Servicos.RetificarAsync(comando, _esquema, Documento);
         return resposta;
     }

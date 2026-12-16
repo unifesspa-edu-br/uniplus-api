@@ -102,6 +102,8 @@ internal sealed record DocumentoExigidoDeTeste
 
     public Result<DocumentoExigido> Criar() => DocumentoExigido.Criar(NovaChave(), Declarado());
 
+    public Result<DocumentoExigido> Criar(string chave) => DocumentoExigido.Criar(ChaveLocal.Criar(chave).Value!, Declarado());
+
     public DocumentoExigido Reidratar(Guid id) => DocumentoExigido.Reidratar(NovaChave(), id, Declarado());
 
     private static ChaveLocal NovaChave(string codigoDoTipo)

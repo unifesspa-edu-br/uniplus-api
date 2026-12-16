@@ -9,6 +9,7 @@ using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Dados;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Edicao;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Formularios;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.LeituraDoDocumento;
 using Unifesspa.UniPlus.Selecao.Domain.Services;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
@@ -85,11 +86,19 @@ public static class RegrasDasExigencias
     /// juntas, apontando o formulário de cada exigência pelo caminho dela em <paramref name="caminhosDasExigencias"/>.
     /// </summary>
     internal static IReadOnlyList<FieldError> FormularioDasExigencias(
-        ConfiguracaoDeclarada configuracao, IEnumerable<DocumentoExigido> documentos, IReadOnlyList<string> caminhosDasExigencias) =>
-        ConferenciaDasExigenciasDoFormulario.Conferir(
-            configuracao.Coleta.FormulariosDeclarados,
-            [.. documentos.Select(ExigenciaDeDocumentoDoFormulario.De)],
-            caminhosDasExigencias);
+        ConfiguracaoDeclarada configuracao, IEnumerable<DocumentoExigido> documentos, IReadOnlyList<string> caminhosDasExigencias)
+    {
+        ExigenciaDeDocumentoDoFormulario[] exigencias = [.. documentos.Select(ExigenciaDeDocumentoDoFormulario.De)];
+        HashSet<string> recusados = configuracao.Origem.PartesRecusadas
+            .Where(static parte => parte.Caminho == PartesRecusadasDaColeta.ListaDosFormularios && parte.Chave is not null)
+            .Select(static parte => parte.Chave!).ToHashSet(StringComparer.Ordinal);
+        HashSet<string> caminhosSuspensos = exigencias.Select((exigencia, indice) => (exigencia, indice))
+            .Where(item => recusados.Contains(item.exigencia.CodigoDoFormulario.Valor))
+            .Select(item => $"{caminhosDasExigencias[item.indice]}.{ConferenciaDasExigenciasDoFormulario.CaminhoDoFormulario}")
+            .ToHashSet(StringComparer.Ordinal);
+        return [.. ConferenciaDasExigenciasDoFormulario.Conferir(configuracao.Coleta.FormulariosDeclarados, exigencias, caminhosDasExigencias)
+            .Where(causa => causa.Error.Code != FormulariosDeclaradosErrorCodes.ExigenciaEmFormularioInexistente || !caminhosSuspensos.Contains(causa.Field!))];
+    }
 
     private static MudancaDaConfiguracao MudancaDaTroca(
         ConfiguracaoDeclarada configuracao, IReadOnlyList<RegraDeComprovacao> todasAsRegras, IReadOnlyList<DocumentoExigido> documentos) => new()
