@@ -28,9 +28,9 @@ public sealed class ImutabilidadeDasPublicacoesComContextoTests(BancoDasPublicac
         comando += $" WHERE processo_seletivo_id = '{cenario.Processo}'";
         Func<Task> executar = () => CenarioDasPublicacoesComContexto.ExecutarAsync(conexao, comando);
         PostgresException erro = (await executar.Should().ThrowAsync<PostgresException>()).Which;
-        erro.SqlState.Should().Be("55006");
+        erro.SqlState.Should().Be("23514");
         erro.TableName.Should().Be(tabela);
-        erro.MessageText.Should().Be("O registro da publicação com contexto permite somente inclusão.");
+        erro.MessageText.Should().Be($"A tabela {tabela} é protegida contra esta operação.");
         (await cenario.ContarAsync(conexao, "atos_do_processo")).Should().Be(2);
         (await cenario.ContarAsync(conexao, "publicacoes_com_contexto")).Should().Be(2);
         (await cenario.ContarAsync(conexao, "preliminares_do_definitivo")).Should().Be(1);

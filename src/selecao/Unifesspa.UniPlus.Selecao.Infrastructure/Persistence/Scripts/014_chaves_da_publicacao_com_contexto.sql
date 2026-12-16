@@ -1,10 +1,17 @@
--- O EF cria cascata para tipos pertencentes; o banco deve impedir a exclusão do ato.
-ALTER TABLE selecao.publicacoes_com_contexto DROP CONSTRAINT IF EXISTS fk_publicacoes_com_contexto_ato_do_processo;
-ALTER TABLE selecao.publicacoes_com_contexto ADD CONSTRAINT fk_publicacoes_com_contexto_ato_do_processo
-    FOREIGN KEY (ato_id) REFERENCES selecao.atos_do_processo (id) ON DELETE RESTRICT;
-ALTER TABLE selecao.preliminares_do_definitivo DROP CONSTRAINT IF EXISTS fk_preliminares_do_definitivo_ato_do_processo;
-ALTER TABLE selecao.preliminares_do_definitivo ADD CONSTRAINT fk_preliminares_do_definitivo_ato_do_processo
-    FOREIGN KEY (ato_definitivo_id) REFERENCES selecao.atos_do_processo (id) ON DELETE RESTRICT;
+-- O EF não permite configurar OnDelete no relacionamento de tipo pertencente.
+DO $$
+BEGIN
+    IF EXISTS (SELECT 1 FROM pg_constraint WHERE conrelid = 'selecao.publicacoes_com_contexto'::regclass AND conname = 'fk_publicacoes_com_contexto_ato_do_processo' AND confdeltype <> 'r') THEN
+        ALTER TABLE selecao.publicacoes_com_contexto DROP CONSTRAINT fk_publicacoes_com_contexto_ato_do_processo;
+        ALTER TABLE selecao.publicacoes_com_contexto ADD CONSTRAINT fk_publicacoes_com_contexto_ato_do_processo
+            FOREIGN KEY (ato_id) REFERENCES selecao.atos_do_processo (id) ON DELETE RESTRICT;
+    END IF;
+    IF EXISTS (SELECT 1 FROM pg_constraint WHERE conrelid = 'selecao.preliminares_do_definitivo'::regclass AND conname = 'fk_preliminares_do_definitivo_ato_do_processo' AND confdeltype <> 'r') THEN
+        ALTER TABLE selecao.preliminares_do_definitivo DROP CONSTRAINT fk_preliminares_do_definitivo_ato_do_processo;
+        ALTER TABLE selecao.preliminares_do_definitivo ADD CONSTRAINT fk_preliminares_do_definitivo_ato_do_processo
+            FOREIGN KEY (ato_definitivo_id) REFERENCES selecao.atos_do_processo (id) ON DELETE RESTRICT;
+    END IF;
+END $$;
 
 CREATE UNIQUE INDEX IF NOT EXISTS ux_publicacoes_com_contexto_ocorrencia
     ON selecao.publicacoes_com_contexto (item_do_edital, chamada_id, ciclo, banca_id) NULLS NOT DISTINCT;
