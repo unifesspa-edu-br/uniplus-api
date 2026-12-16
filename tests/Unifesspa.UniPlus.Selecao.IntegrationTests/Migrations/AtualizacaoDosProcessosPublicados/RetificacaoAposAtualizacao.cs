@@ -12,6 +12,8 @@ using Unifesspa.UniPlus.ArquivosEnviados;
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
+using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
+using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.Migrations.RetratoDeAtualizacao;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.Outbox.Cascading;
@@ -31,12 +33,44 @@ internal static class RetificacaoAposAtualizacao
     {
         Guid documento = await CriarDocumentoAsync(servicos, processo);
         JsonObject corpo = RetificacaoDeProcessoPublicadoDeTeste.CorpoDa(documento, DateOnly.FromDateTime(InstanteDoRetrato.Valor.UtcDateTime));
+        (JsonObject configuracao, _) = await EnvioUnicoDaRetificacaoDeTeste.LerAVersaoVigenteAsync(cliente, processo);
+        await DeclararPublicoEModalidadesAsync(servicos, processo, configuracao);
+        corpo["configuracao"] = configuracao;
         await ConferirRecusaSemMotivoFavoravelAsync(cliente, servicos, processo, corpo);
         await MotivosDaHomologacaoSemeados.NoCadastroAsync(servicos, MotivosDaHomologacaoDeTeste.CodigoFavoravel);
         IncluirMotivoFavoravel(corpo["configuracao"]!.AsObject());
         using HttpResponseMessage resposta = await EnvioUnicoDaRetificacaoDeTeste.EnviarAsync(cliente, processo, corpo);
         resposta.StatusCode.Should().Be(HttpStatusCode.NoContent, await resposta.Content.ReadAsStringAsync());
         resposta.Headers.ETag.Should().NotBeNull();
+    }
+
+    private static async Task DeclararPublicoEModalidadesAsync(IServiceProvider servicos, Guid processoId, JsonObject configuracao)
+    {
+        await using AsyncServiceScope escopo = servicos.CreateAsyncScope();
+        ProcessoSeletivo processo = (await escopo.ServiceProvider.GetRequiredService<IProcessoSeletivoRepository>().ObterComConfiguracaoAsync(processoId))!;
+        FasesIniciadas iniciadas = await escopo.ServiceProvider.GetRequiredService<IFasesIniciadasDoProcesso>().ObterAsync(processoId, escopo.ServiceProvider.GetRequiredService<TimeProvider>().GetUtcNow());
+        string[] modalidades = [.. processo.DistribuicaoVagas.SelectMany(o => o.Modalidades).Select(m => m.Codigo).Distinct(StringComparer.Ordinal)];
+        FaseCronograma resultadoFinal = processo.CronogramaFases.Single(f => f.Codigo == "RESULTADO_FINAL");
+        foreach (JsonNode? fase in configuracao["cronograma"]!["fases"]!.AsArray())
+        {
+            FaseCronograma origem = processo.CronogramaFases.Single(f => f.Chave.Valor == fase!["chave"]!.GetValue<string>());
+            if (iniciadas.Contem(origem.TipoFaseOrigemId)) continue;
+            DeclararBancas(fase!["bancasRequeridas"]?.AsArray(), modalidades);
+            foreach (JsonNode? etapa in configuracao["etapas"]!.AsArray().Where(e => processo.Etapas.Any(t => t.Chave.Valor == e!["chave"]!.GetValue<string>() && t.FaseCodigo == origem.Codigo)))
+                DeclararEtapa(etapa!, modalidades, origem.Ordem < resultadoFinal.Ordem ? "MODALIDADE" : "MODALIDADE_CONVOCACAO");
+        }
+    }
+
+    private static void DeclararEtapa(JsonNode etapa, string[] modalidades, string dadoDaModalidade)
+    {
+        etapa["condicaoDoPublico"] = new JsonArray([.. modalidades.Select(c => (JsonNode?)new JsonArray(new JsonObject { ["codigoDoDado"] = dadoDaModalidade, ["operador"] = "IGUAL", ["valor"] = c }))]);
+        DeclararBancas(etapa["bancas"]?.AsArray(), modalidades);
+    }
+
+    private static void DeclararBancas(JsonArray? bancas, string[] modalidades)
+    {
+        foreach (JsonNode? banca in bancas ?? [])
+            banca!["modalidadesDaConvocacao"] = new JsonArray([.. modalidades.Select(c => (JsonNode?)JsonValue.Create(c))]);
     }
 
     private static async Task ConferirRecusaSemMotivoFavoravelAsync(HttpClient cliente, IServiceProvider servicos, Guid processo, JsonObject corpo)

@@ -192,27 +192,13 @@ public sealed class PublicoDaEtapaNaRetificacaoTests
         return processo;
     }
 
-    private static ConfiguracaoDistribuicaoVagas OfertaComDuasModalidades()
+    internal static ConfiguracaoDistribuicaoVagas OfertaComDuasModalidades()
     {
         ModalidadeSelecionada ampla = ModalidadeSelecionada.Criar(ModalidadesNoCadastroDeTeste.Da("AC", NaturezaLegalModalidade.Ampla, ComposicaoVagasModalidade.RestanteDasVagasOfertadas), 20).Value!;
         ModalidadeSelecionada reservada = ModalidadeSelecionada.Criar(ModalidadesNoCadastroDeTeste.Da("LB_PPI", NaturezaLegalModalidade.AcaoAfirmativa, ComposicaoVagasModalidade.SuplementarAoTotal) with { RegraRemanejamento = RegraRemanejamentoModalidade.DestinoUnico, RemanejamentoDestino = "AC" }, 20).Value!;
         return ConfiguracaoDistribuicaoVagas.Criar(Guid.CreateVersion7(),
             new DistribuicaoDeVagasDeclarada { VagasOfertadasBase = 40, PercentualDaReservaLegal = 1m, RegraDeDistribuicao = RegrasDoCatalogoDeTeste.DistribuicaoInstitucional.Referencia(), Modalidades = [ampla, reservada] },
             new DadosDaOfertaNoCadastro { OfertaCurso = OfertaCursoDeTeste.Medicina }).Value!;
-    }
-
-    [Fact(DisplayName = "banca mantida com lista alterada é recusada")]
-    public async Task Retificar_BancaMantidaComListaAlterada_ERecusada()
-    {
-        CenarioDeRetificacaoPublicada cenario = CenarioDeRetificacaoPublicada.Publicado();
-        JsonObject anterior = Documento(Condicao);
-        anterior["etapas"]![0]!["bancas"] = JsonNode.Parse("""[{"chave":"banca","modalidadesDaConvocacao":["AC"]}]""");
-        JsonObject enviado = (JsonObject)anterior.DeepClone();
-        enviado["etapas"]![0]!["bancas"]![0]!["modalidadesDaConvocacao"] = new JsonArray("LB_PPI");
-
-        (Result resposta, _) = await RetificarAsync(cenario, anterior, enviado);
-
-        resposta.Errors.Should().Contain(e => e.Error.Code == RetificacaoErrorCodes.AlteracaoAindaNaoAceita && e.Field!.StartsWith("/etapas/0/bancas/0", StringComparison.Ordinal));
     }
 
     private static JsonObject Documento(string? condicao)

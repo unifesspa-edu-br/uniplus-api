@@ -103,15 +103,39 @@ public sealed class ItensDeBancaMantidaNaRetificacaoTests
     [InlineData(true)]
     public async Task Retificar_ModalidadesDaBancaMantida_Aceita(bool naEtapa)
     {
-        CenarioDeRetificacaoPublicada cenario = CenarioComBancasExistentes();
-        CadastrosDasVagasDoRascunhoDeTeste.CadastrarModalidades(cenario.Servicos.CadastrosDaRetificacao, [CadastrosVivos.Modalidade("AC")]);
+        CenarioDeRetificacaoPublicada cenario = CenarioComBancasExistentes(duasModalidades: true);
+        CadastrosDasVagasDoRascunhoDeTeste.CadastrarModalidades(cenario.Servicos.CadastrosDaRetificacao, [CadastrosVivos.Modalidade("AC"), CadastrosVivos.Modalidade("LB_PPI")]);
         cenario.Servicos.ComModalidades(cenario.Servicos.CadastrosDaRetificacao.Modalidades);
         JsonObject baseDoDocumento = Documento(cenario, incluirChaveDaFase: true);
+        Banca(baseDoDocumento, naEtapa)["modalidadesDaConvocacao"] = new JsonArray("AC", "LB_PPI");
         JsonObject enviado = baseDoDocumento.DeepClone().AsObject();
-        Banca(enviado, naEtapa).Remove("modalidadesDaConvocacao");
+        Banca(enviado, naEtapa)["modalidadesDaConvocacao"] = new JsonArray("LB_PPI", "AC");
         (Result resposta, IEnumerable<object> eventos) = await RetificarAsync(cenario, enviado, baseDoDocumento);
         resposta.Errors.Should().BeEmpty();
         eventos.Should().NotBeEmpty();
+        cenario.EntradaCanonicalizada!.Processo.IdentidadesDasBancas.Single(b => b.Lugar == (naEtapa ? LugarDaBanca.Etapa : LugarDaBanca.Fase) && b.Chave.Valor == ChaveDaBanca(cenario, naEtapa))
+            .ModalidadesDaConvocacao.Select(m => m.Codigo).Should().Equal("LB_PPI", "AC");
+    }
+
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    [InlineData(true, true)]
+    public async Task Retificar_ModalidadesDaBancaMantidaEmFaseProtegida_Recusa(bool naEtapa, bool concluida)
+    {
+        CenarioDeRetificacaoPublicada cenario = CenarioComBancasExistentes(duasModalidades: true);
+        CadastrosDasVagasDoRascunhoDeTeste.CadastrarModalidades(cenario.Servicos.CadastrosDaRetificacao, [CadastrosVivos.Modalidade("AC"), CadastrosVivos.Modalidade("LB_PPI")]);
+        cenario.Servicos.ComModalidades(cenario.Servicos.CadastrosDaRetificacao.Modalidades);
+        if (concluida) ConcluirFase(cenario); else IniciarFase(cenario);
+        JsonObject anterior = Documento(cenario);
+        Banca(anterior, naEtapa)["modalidadesDaConvocacao"] = new JsonArray("AC", "LB_PPI");
+        JsonObject enviado = anterior.DeepClone().AsObject();
+        Banca(enviado, naEtapa)["modalidadesDaConvocacao"] = new JsonArray("LB_PPI", "AC");
+        (Result resposta, IEnumerable<object> eventos) = await RetificarAsync(cenario, enviado, anterior);
+        resposta.Errors.Should().Contain(e => e.Error.Code == (concluida ? RetificacaoErrorCodes.FaseConcluidaAlterada : RetificacaoErrorCodes.FaseEmAndamentoAlterada));
+        eventos.Should().BeEmpty();
+        await cenario.Servicos.NadaFoiGravadoAsync();
     }
 
     [Theory]

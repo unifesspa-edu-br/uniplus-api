@@ -242,11 +242,13 @@ public sealed class BancasMantidasNaRetificacaoTests
     }
 
     [Fact]
-    public void AcrescentarModalidades_ListaOmitida_LeValorNulo()
+    public void AcrescentarModalidades_ListaOmitida_RecusaDeclaracao()
     {
         DeclaracoesDoDocumento original = DocumentoComBancas();
         ConfiguracaoDeclarada configuracao = ConfiguracaoLidaDeTeste.LerConfiguracao(original).Configuracao;
-        LerModalidades(original, configuracao, new([MudancaDeModalidades(false)])).Modalidades.Should().ContainSingle().Which.Modalidades.Should().BeNull();
+        BancasMantidasLidas lidas = LerModalidades(ComModalidades(original, false, null), configuracao, new([MudancaDeModalidades(false)]));
+        lidas.Modalidades.Should().BeEmpty();
+        lidas.Origem.PartesRecusadas.Should().ContainSingle().Which.Causa.Error.Code.Should().Be("Banca.ModalidadeDaConvocacaoObrigatoria");
     }
 
     [Fact]
