@@ -92,7 +92,7 @@ internal sealed class ConversaoDoCadastroDeAssinante
             r.UnidadeId,
             (SituacaoDoCadastroDeAssinante)r.Situacao,
             r.ReferenciaDoConvite,
-            AceiteDoPapelDeAssinante.Reidratar(r.RevisaoDoAceite, r.RevisaoConfirmada, r.PrimeiroAceiteEm, r.UltimoAceiteEm, r.ContaEmissor, r.ContaCodigo),
+            r.ParaAceite(),
             r.VersaoDoCadastro,
             r.AvisoDeAceiteId,
             new CarimbosDaPessoaGravada(r.CreatedAt, r.UpdatedAt, r.CreatedBy, r.UpdatedBy));

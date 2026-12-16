@@ -51,8 +51,5 @@ internal sealed class AssinanteReader : IAssinanteReader
             r.Nome,
             r.UnidadeId,
             r.Situacao == Ativa,
-            r.Situacao == Ativa && AceiteDe(r).Vigente);
-
-    private static AceiteDoPapelDeAssinante AceiteDe(CadastroDeAssinanteRecord r) =>
-        AceiteDoPapelDeAssinante.Reidratar(r.RevisaoDoAceite, r.RevisaoConfirmada, r.PrimeiroAceiteEm, r.UltimoAceiteEm, r.ContaEmissor, r.ContaCodigo);
+            r.Situacao == Ativa && r.ParaAceite().Vigente);
 }

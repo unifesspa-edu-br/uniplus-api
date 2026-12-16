@@ -1,5 +1,6 @@
 namespace Unifesspa.UniPlus.Configuracao.Infrastructure.Persistence.Records;
 
+using Unifesspa.UniPlus.Configuracao.Domain.Assinantes;
 using Unifesspa.UniPlus.Kernel.Domain.Entities;
 using Unifesspa.UniPlus.Kernel.Domain.Interfaces;
 
@@ -52,4 +53,8 @@ public sealed class CadastroDeAssinanteRecord : SoftDeletableEntity, IAuditableE
     public string? CreatedBy { get; private set; }
 
     public string? UpdatedBy { get; private set; }
+
+    /// <summary>O aceite do papel como está gravado, sem decifrar nada.</summary>
+    public AceiteDoPapelDeAssinante ParaAceite() =>
+        AceiteDoPapelDeAssinante.Reidratar(RevisaoDoAceite, RevisaoConfirmada, PrimeiroAceiteEm, UltimoAceiteEm, ContaEmissor, ContaCodigo);
 }
