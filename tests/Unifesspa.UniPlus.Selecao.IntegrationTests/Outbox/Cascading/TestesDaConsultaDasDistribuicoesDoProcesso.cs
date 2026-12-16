@@ -53,6 +53,17 @@ public sealed class TestesDaConsultaDasDistribuicoesDoProcesso : IAsyncLifetime
     }
 
     [Fact]
+    public async Task ConsultaAutorizada_RetornaSemETagESemArmazenamento()
+    {
+        Guid id = await _apoio.SemearPublicadoAsync(nameof(ConsultaAutorizada_RetornaSemETagESemArmazenamento));
+        await _apoio.ConcederAsync(Pessoa, id, PermissaoSelecao.ProcessosAcompanhar.Codigo);
+        using HttpResponseMessage resposta = await _apoio.EnviarAsync(Pessoa, $"{Rota}/{id}/distribuicoes", TipoDeMidia);
+        resposta.StatusCode.Should().Be(HttpStatusCode.OK, await resposta.Content.ReadAsStringAsync());
+        resposta.Headers.ETag.Should().BeNull();
+        resposta.Headers.CacheControl!.NoStore.Should().BeTrue();
+    }
+
+    [Fact]
     public async Task Consulta_AutenticacaoNegociacaoEPermissao_RespeitaContrato()
     {
         Guid id = await _apoio.SemearRascunhoAsync(nameof(Consulta_AutenticacaoNegociacaoEPermissao_RespeitaContrato));
