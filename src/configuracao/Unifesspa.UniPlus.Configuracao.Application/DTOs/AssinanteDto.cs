@@ -6,6 +6,8 @@ using Unifesspa.UniPlus.Configuracao.Domain.Assinantes;
 /// <summary>
 /// A pessoa cadastrada para assinar, como a gestão da unidade a vê: CPF mascarado e sem contatos, que só a leitura
 /// registrada de contatos entrega. <see cref="VersaoDoCadastro"/> é o valor do <c>ETag</c> das escritas.
+/// <see cref="AceiteVigente"/> diz só se a revisão atual do aceite foi confirmada e não depende da situação do cadastro, que
+/// vem ao lado em <see cref="Situacao"/>.
 /// </summary>
 public sealed record AssinanteDto(
     Guid Id,

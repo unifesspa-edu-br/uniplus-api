@@ -40,11 +40,7 @@ public sealed class PessoaCadastradaParaAssinar : SoftDeletableEntity, IAuditabl
 
     public bool Ativa => Situacao == SituacaoDoCadastroDeAssinante.Ativa;
 
-    public bool AceiteVigente => Ativa && Aceite.Vigente;
-
     public bool AceitePendente => Ativa && Aceite.Pendente;
-
-    public bool PodeSerEscolhida => AceiteVigente && Aceite.ContaVinculada;
 
     public static Result<PessoaCadastradaParaAssinar> Cadastrar(string? nome, Cpf cpf, Email email, Telefone telefone, Guid unidadeId, Guid referenciaDoConvite)
     {
@@ -154,7 +150,7 @@ public sealed class PessoaCadastradaParaAssinar : SoftDeletableEntity, IAuditabl
     /// <see cref="ConfirmarAceite"/> faz antes de olhar a revisão.
     /// </summary>
     public bool PodeConfirmarAceiteCom(string emissor, string codigoDaConta) =>
-        RecusasDoAceite(emissor, codigoDaConta).Count == 0;
+        !ContaNaoIdentificada(emissor, codigoDaConta) && RecusasDoAceite(emissor, codigoDaConta).Count == 0;
 
     /// <summary>Reconstrói o estado gravado, sem conferir de novo as regras de transição.</summary>
     public static PessoaCadastradaParaAssinar Reidratar(PessoaCadastradaGravada gravada)

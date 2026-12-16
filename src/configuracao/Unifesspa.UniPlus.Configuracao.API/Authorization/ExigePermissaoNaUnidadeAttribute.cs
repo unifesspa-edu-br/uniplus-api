@@ -8,6 +8,7 @@ using Unifesspa.UniPlus.Authorization.Abstractions;
 using Unifesspa.UniPlus.Authorization.Contracts;
 using Unifesspa.UniPlus.Configuracao.Application.Commands.Assinantes;
 using Unifesspa.UniPlus.Configuracao.Application.Permissoes;
+using Unifesspa.UniPlus.Configuracao.Application.Queries.Assinantes;
 using Unifesspa.UniPlus.Infrastructure.Core.Authorization;
 using Unifesspa.UniPlus.Infrastructure.Core.Errors;
 using Unifesspa.UniPlus.Kernel.Domain.Enums;
@@ -78,16 +79,8 @@ public sealed class ExigePermissaoNaUnidadeAttribute : Attribute, IAsyncAuthoriz
             : await AvaliarERegistrarRecusaAsync(verificador, resource.Value!, cancellationToken).ConfigureAwait(false);
     }
 
-    private async Task<ResultadoDoAcesso> AvaliarERegistrarRecusaAsync(IVerificadorDeAcesso verificador, ResourceContext resource, CancellationToken cancellationToken)
-    {
-        DecisaoDeAcesso decisao = await verificador.AvaliarAsync(_permissao.Requisito, resource, cancellationToken).ConfigureAwait(false);
-        if (decisao is not DecisaoPermitida)
-        {
-            await verificador.RegistrarDesfechoAsync([decisao], IntencaoDoRegistro.Pedido, cancellationToken).ConfigureAwait(false);
-        }
-
-        return decisao.Resultado;
-    }
+    private async Task<ResultadoDoAcesso> AvaliarERegistrarRecusaAsync(IVerificadorDeAcesso verificador, ResourceContext resource, CancellationToken cancellationToken) =>
+        (await LeituraRegistradaDeAssinantes.DecidirERegistrarRecusaAsync(_permissao.Requisito, resource, verificador, cancellationToken).ConfigureAwait(false)).Resultado;
 }
 
 /// <summary>Quem grava a decisão permitida de <see cref="ExigePermissaoNaUnidadeAttribute"/>.</summary>
