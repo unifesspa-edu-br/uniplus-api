@@ -17554,7 +17554,7 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
 
                             t.HasCheckConstraint("ck_recursos_configurados_da_etapa_efeito_suspensivo", "efeito_suspensivo IN ('PARA_TODOS_OS_RECURSOS', 'SEM_EFEITO_SUSPENSIVO', 'UNIDADE_DECIDE_EM_CADA_RECURSO')");
 
-                            t.HasCheckConstraint("ck_recursos_configurados_da_etapa_forma_de_abertura_do_recurso", "forma_de_abertura_do_recurso IS NULL OR forma_de_abertura_do_recurso IN ('RESULTADO_PRELIMINAR_CONSOLIDADO')");
+                            t.HasCheckConstraint("ck_recursos_configurados_da_etapa_forma_de_abertura_do_recurso", "forma_de_abertura_do_recurso IS NULL OR forma_de_abertura_do_recurso IN ('RESULTADO_PRELIMINAR_CONSOLIDADO', 'RESULTADO_POR_BANCA')");
 
                             t.HasCheckConstraint("ck_recursos_configurados_da_etapa_formulario_codigo_formato", "formulario_codigo ~ '^[A-Z][A-Z0-9]*(_[A-Z0-9]+)*$'");
 
@@ -18368,7 +18368,7 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
 
                             t.HasCheckConstraint("ck_recursos_configurados_da_fase_efeito_suspensivo", "efeito_suspensivo IN ('PARA_TODOS_OS_RECURSOS', 'SEM_EFEITO_SUSPENSIVO', 'UNIDADE_DECIDE_EM_CADA_RECURSO')");
 
-                            t.HasCheckConstraint("ck_recursos_configurados_da_fase_forma_de_abertura_do_recurso", "forma_de_abertura_do_recurso IS NULL OR forma_de_abertura_do_recurso IN ('RESULTADO_PRELIMINAR_CONSOLIDADO')");
+                            t.HasCheckConstraint("ck_recursos_configurados_da_fase_forma_de_abertura_do_recurso", "forma_de_abertura_do_recurso IS NULL OR forma_de_abertura_do_recurso IN ('RESULTADO_PRELIMINAR_CONSOLIDADO', 'RESULTADO_POR_BANCA')");
 
                             t.HasCheckConstraint("ck_recursos_configurados_da_fase_formulario_codigo_formato", "formulario_codigo ~ '^[A-Z][A-Z0-9]*(_[A-Z0-9]+)*$'");
 
@@ -26293,7 +26293,7 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                                 .HasMaxLength(40)
                                 .HasColumnType("character varying(40)")
                                 .HasColumnName("forma_de_abertura_do_recurso")
-                                .HasComment("Como o recurso é aberto em relação aos resultados preliminares; ausente conserva a forma anterior. Código: RESULTADO_PRELIMINAR_CONSOLIDADO.");
+                                .HasComment("Como o recurso é aberto em relação aos resultados preliminares; ausente conserva a forma anterior. Códigos: RESULTADO_PRELIMINAR_CONSOLIDADO, RESULTADO_POR_BANCA.");
 
                             b1.Property<string>("FormularioCodigo")
                                 .HasMaxLength(60)
@@ -26582,7 +26582,7 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                                 .HasMaxLength(40)
                                 .HasColumnType("character varying(40)")
                                 .HasColumnName("forma_de_abertura_do_recurso")
-                                .HasComment("Como o recurso é aberto em relação aos resultados preliminares; ausente conserva a forma anterior. Código: RESULTADO_PRELIMINAR_CONSOLIDADO.");
+                                .HasComment("Como o recurso é aberto em relação aos resultados preliminares; ausente conserva a forma anterior. Códigos: RESULTADO_PRELIMINAR_CONSOLIDADO, RESULTADO_POR_BANCA.");
 
                             b1.Property<string>("FormularioCodigo")
                                 .HasMaxLength(60)
