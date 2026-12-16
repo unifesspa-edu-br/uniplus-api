@@ -60,13 +60,19 @@ public sealed class SubstituicaoNaBancaConcorrenciaTests(ProcessoSeletivoDbFixtu
         return (acesso, fases);
     }
 
+    private static IUserContext CriarUsuario()
+    {
+        IUserContext usuario = Substitute.For<IUserContext>();
+        usuario.Issuer.Returns("emissor");
+        usuario.UserId.Returns("conta");
+        return usuario;
+    }
+
     private static RegistroDaSubstituicaoNaBancaHandler CriarServico(UniPlusDbContext contexto, IUniPlusEncryptionService cifra,
         RegistrarSubstituicaoNaBancaCommand comando)
     {
         (IVerificadorDeAcesso acesso, IUnidadeDaFaseNaVersaoVigente fases) = CriarAcesso(comando);
-        IUserContext usuario = Substitute.For<IUserContext>();
-        usuario.Issuer.Returns("emissor");
-        usuario.UserId.Returns("conta");
+        IUserContext usuario = CriarUsuario();
         IUnitOfWork unidade = Substitute.For<IUnitOfWork>();
         unidade.SalvarAlteracoesAsync(Arg.Any<CancellationToken>()).Returns(info => contexto.SaveChangesAsync(info.Arg<CancellationToken>()));
         unidade.When(u => u.DescartarAlteracoesNaoSalvas()).Do(_ => contexto.ChangeTracker.Clear());
@@ -74,7 +80,7 @@ public sealed class SubstituicaoNaBancaConcorrenciaTests(ProcessoSeletivoDbFixtu
         IRegistroCodecsEnvelope codecs = Substitute.For<IRegistroCodecsEnvelope>();
         AtuacoesDaPessoaNasBancas leituraDasAtuacoes = new(contexto);
         AtuacoesDaSubstitutaNasBancas atuacoes = new(processos, codecs, leituraDasAtuacoes);
-        ComposicaoDaBancaRepository repositorio = new(contexto, cifra);
+        ComposicaoDaBancaRepository repositorio = new(contexto, cifra, processos);
         AutoriaDoAto autoria = new(usuario, new RelogioFixo(CenarioDeDesignacaoParaAutorizacao.Inicio));
         SubstituicaoComSuplenteDaPortaria suplenteDaPortaria = new(repositorio,
             new LeituraDaDesignacao(processos, codecs, Substitute.For<IInscricaoDoSujeitoNoProcesso>(), leituraDasAtuacoes), autoria);
