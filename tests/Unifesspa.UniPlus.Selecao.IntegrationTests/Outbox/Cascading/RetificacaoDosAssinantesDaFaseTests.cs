@@ -107,7 +107,7 @@ public sealed class RetificacaoDosAssinantesDaFaseTests(CascadingFixture fixture
         CenarioDeProcessoComDuasBancas apoio = new(fixture);
         await apoio.SemearCatalogosAsync();
         (JsonObject configuracao, _) = await EnvioUnicoDaRetificacaoDeTeste.LerAVersaoVigenteAsync(cenario.Cliente, cenario.ProcessoId);
-        CenarioDeProcessoComDuasBancas.AcrescentarFaseComDuasBancas(configuracao);
+        await apoio.AcrescentarFaseComDuasBancasAsync(configuracao);
         await CenarioDeProcessoComDuasBancas.RetificarAsync(cenario.Cliente, cenario.ProcessoId, await cenario.SemearDocumentoAsync(), configuracao, "001/2026-R1");
         cenario.Relogio!.Advance(TimeSpan.FromDays(31));
         JsonObject andamento = await ConsultaDoAndamentoDeTeste.ConsultarAsync(cenario.Cliente, cenario.ProcessoId);

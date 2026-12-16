@@ -11,6 +11,7 @@ using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Selecao.Application.UnitTests.TestSupport;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
+using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Testes.Compartilhado;
 
@@ -70,6 +71,7 @@ public sealed class MinimoESobreposicaoAoCongelarTests
     public async Task Publicacao_MinimoSobreposicaoECobertura_AcumulamNaOrdem()
     {
         ProcessoSeletivo processo = Processo(out EtapaProcesso etapa);
+        AnaliseDocumentalDeTeste.Declarar(processo);
         DefinirCompetencias(processo, etapa);
         ServicosDoCongelamentoDeTeste servicos = ServicosDoCongelamentoDeTeste.Para(processo);
         ConfigurarModalidades(servicos);
@@ -81,7 +83,9 @@ public sealed class MinimoESobreposicaoAoCongelarTests
     public async Task Retificacao_MinimoSobreposicaoECobertura_AcumulamNaOrdem()
     {
         ProcessoSeletivo processo = Processo(out EtapaProcesso etapa);
-        CenarioDeRetificacaoPublicada cenario = CenarioDeRetificacaoPublicada.DaVersaoPublicada(processo, PublicacaoDeTeste.Publicar(processo));
+        IReadOnlyList<MotivoEscolhidoComOrigem> motivos = AnaliseDocumentalDeTeste.Declarar(processo);
+        CadastrosDaConfiguracao cadastros = CadastrosDeTeste.Para(processo).ComMotivosEscolhidos(new(motivos, 1));
+        CenarioDeRetificacaoPublicada cenario = CenarioDeRetificacaoPublicada.DaVersaoPublicada(processo, PublicacaoDeTeste.Publicar(processo, cadastros: cadastros));
         DefinirCompetencias(processo, etapa);
         ConfigurarModalidades(cenario.Servicos);
         (Result resultado, _) = await cenario.RetificarAsync();
@@ -94,13 +98,16 @@ public sealed class MinimoESobreposicaoAoCongelarTests
     public async Task Congelar_DeclaracoesAusentes_RecusaEmCadaLugar(bool retificacao)
     {
         ProcessoSeletivo processo = Processo(out EtapaProcesso etapa);
+        IReadOnlyList<MotivoEscolhidoComOrigem> motivos = AnaliseDocumentalDeTeste.Declarar(processo);
+        CadastrosDaConfiguracao cadastros = CadastrosDeTeste.Para(processo).ComMotivosEscolhidos(new(motivos, 1));
         CenarioDeRetificacaoPublicada? cenario = retificacao
-            ? CenarioDeRetificacaoPublicada.DaVersaoPublicada(processo, PublicacaoDeTeste.Publicar(processo)) : null;
+            ? CenarioDeRetificacaoPublicada.DaVersaoPublicada(processo, PublicacaoDeTeste.Publicar(processo, cadastros: cadastros)) : null;
+        ServicosDoCongelamentoDeTeste servicos = cenario?.Servicos ?? ServicosDoCongelamentoDeTeste.Para(processo);
         foreach (IdentidadeDaBanca identidade in processo.IdentidadesDasBancas)
             identidade.ConciliarDeclaracao(new(identidade.Chave, null, []));
         etapa.DefinirCondicaoDoPublico(null);
         (Result resultado, _) = cenario is null
-            ? await ServicosDoCongelamentoDeTeste.Para(processo).PublicarAsync(processo.Id)
+            ? await servicos.PublicarAsync(processo.Id)
             : await cenario.RetificarAsync();
         ConferirDeclaracoesAusentes(resultado);
     }

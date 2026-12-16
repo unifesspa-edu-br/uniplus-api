@@ -8,7 +8,7 @@ using Unifesspa.UniPlus.Selecao.Domain.MotivosDeDecisao;
 
 /// <summary>
 /// Os motivos que um processo de teste escolhe para cobrir todas as decisões que as fases e as etapas dele declaram: a isenção
-/// da taxa e a homologação das inscrições. O processo que não declara nenhuma dessas decisões não escolhe nenhum motivo.
+/// da taxa, a homologação das inscrições e a análise documental. O processo sem exigência dessas decisões não escolhe motivos.
 /// A escolha só se faz no rascunho; o processo já publicado, que a retificação confere, leva a que foi feita antes da publicação,
 /// mesmo quando a retificação o recarrega do banco: a escolha se guarda pela identidade do processo.
 /// </summary>
@@ -29,7 +29,7 @@ internal static class MotivosDeDecisaoDoProcessoDeTeste
             return EscolhaFeitaNoRascunho.TryGetValue(processo.Id, out IReadOnlyList<MotivoEscolhidoComOrigem>? feita) ? feita : [];
         }
 
-        IReadOnlyList<MotivoEscolhidoComOrigem> escolha = [.. MotivosDaIsencaoDeTeste.Escolha(processo), .. MotivosDaHomologacaoDeTeste.Escolha(processo)];
+        IReadOnlyList<MotivoEscolhidoComOrigem> escolha = [.. MotivosDaIsencaoDeTeste.Escolha(processo), .. MotivosDaHomologacaoDeTeste.Escolha(processo), .. MotivosDaAnaliseDocumentalDeTeste.Escolha(processo)];
         EscolhaFeitaNoRascunho[processo.Id] = escolha;
 
         return escolha;

@@ -27,6 +27,7 @@ using Unifesspa.UniPlus.Selecao.Application.DTOs;
 using Unifesspa.UniPlus.Selecao.Domain.Services;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.MotivosDeDecisao;
+using Unifesspa.UniPlus.Selecao.IntegrationTests.Rascunhos.Publicacao;
 using Unifesspa.UniPlus.Testes.Compartilhado;
 
 using static Unifesspa.UniPlus.Selecao.IntegrationTests.Outbox.Cascading.CatalogosDoEnvelopeFechado;
@@ -124,9 +125,18 @@ internal static class PassosDoEnvelopeFechado
         ProcessoSeletivoDto processo = await c.Ctx.ObterProcessoAsync();
         c.ObjetivaId = processo.Etapas.Single(e => e.Identificacao.Nome == "Prova Objetiva").Id;
         c.RedacaoId = processo.Etapas.Single(e => e.Identificacao.Nome == "Redação").Id;
+        await EscolherMotivosDaAnaliseDocumentalAsync(c);
         c.EntrevistaId = processo.Etapas.Single(e => e.Identificacao.Nome == "Entrevista").Id;
         processo.Etapas.Single(e => e.Id == c.ObjetivaId).Nota.Peso.Should().Be(
             3.5000m, "a Prova Objetiva nasce com este peso em EtapasIniciais — é o valor que o envelope das duas versões carrega");
+    }
+
+    private static async Task EscolherMotivosDaAnaliseDocumentalAsync(Cenario c)
+    {
+        Guid motivo = await MotivoDoCadastroDeTeste.SemearIdAsync(c.Api.Services);
+        Guid fase = await LugaresDoProcessoDeTeste.FaseAsync(c.Api.Services, c.Ctx.ProcessoId, "RESULTADO_FINAL");
+        await ExecutarPassoAsync(() => c.Ctx.PutMotivoNaFaseAsync(fase, motivo), HttpStatusCode.NoContent, "PUT motivo na fase", "/fases/{fase}/motivos-de-decisao/{motivo}");
+        await ExecutarPassoAsync(() => c.Ctx.PutMotivoNaEtapaAsync(c.RedacaoId, motivo), HttpStatusCode.NoContent, "PUT motivo na etapa", "/etapas/{etapa}/motivos-de-decisao/{motivo}");
     }
 
     // A fase que homologa escolhe o motivo desfavorável da condição e um motivo favorável.

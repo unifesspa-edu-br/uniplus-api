@@ -86,6 +86,9 @@ internal sealed record ContextoDoEnvelopeFechado(CascadingApiFactory Api, HttpCl
     public Task<HttpResponseMessage> PutMotivoNaFaseAsync(Guid tipoFaseOrigemId, Guid motivoId) => EnviarAsync(
         HttpMethod.Put, LugaresDoProcessoDeTeste.RotaDaFase(ProcessoId, tipoFaseOrigemId, motivoId), new { justificativa = (string?)null });
 
+    public Task<HttpResponseMessage> PutMotivoNaEtapaAsync(Guid etapaId, Guid motivoId) => EnviarAsync(
+        HttpMethod.Put, LugaresDoProcessoDeTeste.RotaDaEtapa(ProcessoId, etapaId, motivoId), new { justificativa = (string?)null });
+
     public Task<HttpResponseMessage> PutOpcoesDeCursoAsync() => EnviarAsync(
         HttpMethod.Put, $"{Rota}/{ProcessoId}/opcoes-de-curso", new { numero = 1 });
 

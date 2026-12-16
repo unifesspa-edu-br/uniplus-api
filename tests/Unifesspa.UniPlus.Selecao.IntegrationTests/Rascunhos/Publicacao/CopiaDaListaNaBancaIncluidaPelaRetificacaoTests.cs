@@ -18,6 +18,8 @@ using Unifesspa.UniPlus.IntegrationTests.Fixtures.Hosting;
 using Unifesspa.UniPlus.Regras.Conferencia;
 using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
+using Unifesspa.UniPlus.Selecao.Domain.MotivosDeDecisao;
+using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.Outbox.Cascading;
 using Unifesspa.UniPlus.Testes.Compartilhado;
@@ -85,6 +87,7 @@ public sealed class CopiaDaListaNaBancaIncluidaPelaRetificacaoTests(CascadingFix
         UniPlusDbContext db = escopo.ServiceProvider.GetRequiredService<UniPlusDbContext>();
         (ProcessoSeletivo processo, DocumentoAPublicar abertura) = await ProcessoSeletivoPublicavelSeeder.SemearAsync(db,
             OpcoesDaPublicacao());
+        await EscolherMotivoDaAnaliseAsync(db, processo);
         HttpClient cliente = fixture.Factory.CreateClient();
         using HttpResponseMessage resposta = await PublicarAsync(cliente, processo.Id, abertura.Id);
         resposta.StatusCode.Should().Be(HttpStatusCode.NoContent, await resposta.Content.ReadAsStringAsync());
@@ -102,7 +105,31 @@ public sealed class CopiaDaListaNaBancaIncluidaPelaRetificacaoTests(CascadingFix
             InicioDaFaseDeResultado = inicio.AddDays(20),
             FimDasInscricoes = inicio.AddDays(21),
             FasesAdicionais = [FormularioDeTeste.FaseDeInscricao(1, inicio.AddDays(1), inicio.AddDays(10), comPublicacao: false)],
+            Complementar = DeclararAnaliseDocumental,
         };
+    }
+
+    private static void DeclararAnaliseDocumental(ProcessoSeletivo processo)
+    {
+        FaseCronograma fase = processo.CronogramaFases.Single(f => f.Chave.Valor == Fase);
+        OrigemDoTipoDeFase origem = new(fase.TipoFaseOrigemId, fase.Codigo, fase.OrigemData, fase.AgrupaEtapas,
+            fase.PermitePedidoDeReenvio, fase.ColetaInscricao, fase.ColetaSolicitacaoIsencao, fase.OrganizadaEmChamadas)
+        { Nome = fase.TipoFaseNome };
+        PublicacoesDaFase publicacoes = HomologacaoDasInscricoesDeTeste.PublicacoesDaFaseQueHomologa() with
+        { TiposDeDecisao = ["HOMOLOGACAO_DAS_INSCRICOES", "ANALISE_DOCUMENTAL"] };
+        FaseCronograma atualizada = FaseCronograma.Criar(fase.Chave, origem,
+            new DecisoesDeCronogramaDaFase(fase.Ordem, fase.Inicio, fase.Fim, fase.UnidadeResponsavel), publicacoes, [BancasDeTeste.DaHomologacaoDasInscricoesDaFase()]).Value!;
+        processo.DefinirCronogramaFases([.. processo.CronogramaFases.Where(f => f.Id != fase.Id), atualizada], [], new([])).IsSuccess.Should().BeTrue();
+    }
+
+    private async Task EscolherMotivoDaAnaliseAsync(UniPlusDbContext db, ProcessoSeletivo processo)
+    {
+        string codigo = await MotivoDoCadastroDeTeste.SemearAsync(fixture.Factory.Services);
+        MotivoDeDecisao origem = (await db.MotivosDeDecisao.ToListAsync()).Single(m => m.Codigo.Valor == codigo);
+        FaseCronograma fase = processo.CronogramaFases.Single(f => f.Chave.Valor == Fase);
+        MotivoDeDecisaoDoProcesso escolha = EscolhaDosMotivos.Incluir(new(processo, LugarDaDecisao.DaFase(fase.TipoFaseOrigemId), [], origem)).Value!;
+        db.MotivosDeDecisaoDoProcesso.Add(escolha);
+        await db.SaveChangesAsync();
     }
 
     private static void AcrescentarBanca(JsonObject documento, JsonArray itens)

@@ -14,6 +14,7 @@ using Unifesspa.UniPlus.Kernel.Tempo;
 using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
+using Unifesspa.UniPlus.Selecao.Domain.MotivosDeDecisao;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Chaves;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Conformidade;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Edicao;
@@ -178,6 +179,7 @@ public sealed class CandidatosAtendidosConferenciaPersistenciaTests : IClassFixt
         Documento = new DocumentoCongelado("{}"u8.ToArray(), "1.1", "canonical-json/sha256@v1", HashFixo),
         AtorUsuarioContaId = "teste",
         Contagem = ComCalendario(),
+        MotivosEscolhidos = new MotivosEscolhidos(MotivosDeDecisaoDoProcessoDeTeste.Escolha(processo), numeroDaVersaoQueNasce: 1),
     });
 
     /// <summary>
@@ -304,7 +306,8 @@ public sealed class CandidatosAtendidosConferenciaPersistenciaTests : IClassFixt
             new DecisoesDeCronogramaDaFase(
                 Ordem: 1, Inicio: new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero), Fim: new DateTimeOffset(2026, 1, 31, 0, 0, 0, TimeSpan.Zero), UnidadeResponsavel: UnidadesDeTeste.Ceps),
             HomologacaoDasInscricoesDeTeste.PublicacoesDaFaseQueHomologa(
-                [preliminar, ProdutoDaFase.Criar("RESULTADO_CLASSIFICACAO", PapelDaPublicacaoPrevista.Definitivo)], RegraDeRecurso(preliminar.Id)),
+                [preliminar, ProdutoDaFase.Criar("RESULTADO_CLASSIFICACAO", PapelDaPublicacaoPrevista.Definitivo)], RegraDeRecurso(preliminar.Id)) with
+            { TiposDeDecisao = [TipoMotivoDeDecisao.HomologacaoDasInscricoes.Codigo(), TipoMotivoDeDecisao.AnaliseDocumental.Codigo()] },
             bancasRequeridas: [.. BancasDoMesmoTipoComCandidatosAtendidosDistintos(), BancasDeTeste.DaHomologacaoDasInscricoesDaFase(), BancasDeTeste.DeRecursosDaFase()]).Value!;
     }
 
@@ -325,5 +328,6 @@ public sealed class CandidatosAtendidosConferenciaPersistenciaTests : IClassFixt
             Regra(RegraDePrazoDoRecurso.ContadoDaPublicacaoDoAto.Codigo(), 'e'),
             ParametrosDoRecursoDeTeste.Declarados(48m, UnidadePrazo.Horas) with { FormularioCodigo = "RECURSO_RESULTADO" },
             produtoPreliminarId,
-            HomologacaoDasInscricoesDeTeste.ProcedimentosDaHomologacao()).Value!;
+            ProcedimentosDeRecurso.De([.. HomologacaoDasInscricoesDeTeste.ProcedimentosDaHomologacao().Itens,
+                ProcedimentoDeRecursoDeclarado.De(TipoMotivoDeDecisao.AnaliseDocumental, null, Regra(RegraDeProcedimentoDoRecurso.Conferencia.Codigo(), '8'))])).Value!;
 }

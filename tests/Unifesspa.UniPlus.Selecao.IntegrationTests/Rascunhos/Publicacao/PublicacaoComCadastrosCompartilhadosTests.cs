@@ -40,8 +40,9 @@ public sealed class PublicacaoComCadastrosCompartilhadosTests(CascadingFixture f
         string sufixo = Guid.CreateVersion7().ToString("N")[^8..];
         CatalogosDoEnvelopeFechado.CatalogosSemeados catalogos = await CatalogosDoEnvelopeFechado.SemearCatalogosRicosAsync(fixture.Factory, sufixo);
         string outraOferta = await OfertaDoCadastroDeTeste.SemearAsync(fixture.Factory.Services, UnidadesDeTeste.Ceps.OrigemId);
+        string motivo = await MotivoDoCadastroDeTeste.SemearAsync(fixture.Factory.Services);
         RascunhoPronto rascunho = await _cenario.CriarRascunhoCompletoAsync(Conta,
-            documento => PrepararDocumento(documento, sufixo, outraOferta, catalogos.ModalidadeIdPorCodigo.Keys));
+            documento => { PrepararDocumento(documento, sufixo, outraOferta, catalogos.ModalidadeIdPorCodigo.Keys); MotivoDoCadastroDeTeste.IncluirNaEtapa(documento, documento["etapas"]![0]!.AsObject(), motivo); });
         using HttpResponseMessage resposta = await _cenario.PublicarAsync(Conta, rascunho);
         resposta.StatusCode.Should().Be(HttpStatusCode.Created, await resposta.Content.ReadAsStringAsync());
         await ConferirReferenciasAsync(rascunho.Id, catalogos);

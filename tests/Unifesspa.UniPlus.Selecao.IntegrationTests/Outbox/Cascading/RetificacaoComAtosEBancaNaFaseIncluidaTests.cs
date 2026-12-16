@@ -21,6 +21,7 @@ using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence;
+using Unifesspa.UniPlus.Selecao.IntegrationTests.Rascunhos.Publicacao;
 
 using static Unifesspa.UniPlus.Selecao.IntegrationTests.Outbox.Cascading.RetificacaoDeProcessoPublicadoDeTeste;
 
@@ -43,12 +44,17 @@ public sealed class RetificacaoComAtosEBancaNaFaseIncluidaTests(CascadingFixture
         (JsonObject original, string etag) = await EnvioUnicoDaRetificacaoDeTeste.LerAVersaoVigenteAsync(cliente, processo);
         VersaoConfiguracao anterior = (await VersoesEmOrdemAsync(fixture, processo))[0];
         JsonObject alterado = original.DeepClone().AsObject();
-        AcrescentarPartes(alterado);
-
+        await PrepararParteNovaAsync(alterado);
         using HttpResponseMessage resposta = await EnviarComAConfiguracaoAsync(cliente, processo, documento, alterado);
 
         resposta.StatusCode.Should().Be(HttpStatusCode.NoContent, await resposta.Content.ReadAsStringAsync());
         await ConferirVersoesAsync(cliente, processo, original, etag, anterior);
+    }
+
+    private async Task PrepararParteNovaAsync(JsonObject documento)
+    {
+        AcrescentarPartes(documento);
+        MotivoDoCadastroDeTeste.IncluirNaFaseDeProcessoPublicado(documento, documento["cronograma"]!["fases"]!.AsArray()[^1]!.AsObject(), await MotivoDoCadastroDeTeste.SemearAsync(fixture.Factory.Services));
     }
 
     private async Task ConferirVersoesAsync(HttpClient cliente, Guid processo, JsonObject original, string etag, VersaoConfiguracao anterior)

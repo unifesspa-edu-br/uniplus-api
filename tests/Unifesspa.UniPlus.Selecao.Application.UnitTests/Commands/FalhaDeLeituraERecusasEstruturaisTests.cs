@@ -66,7 +66,7 @@ public sealed class FalhaDeLeituraERecusasEstruturaisTests
         ProcessoSeletivo processo = DadoCitadoDeTeste.ProcessoQueColetaODado(false);
         EtapaProcesso etapa = AcrescentarEtapa(processo);
         BancaRequerida banca = PrepararBancaDaFase(processo);
-        CenarioDeRetificacaoPublicada cenario = CenarioDeRetificacaoPublicada.DaVersaoPublicada(processo, PublicacaoDeTeste.Publicar(processo));
+        CenarioDeRetificacaoPublicada cenario = AnaliseDocumentalDeTeste.Publicar(processo);
         cenario.ComUnidadesVivas();
         ExigirDuasBancasNaFase(processo.CronogramaFases[0], banca);
         ExigirDuasBancas(etapa);
