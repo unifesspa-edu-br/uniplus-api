@@ -50,6 +50,7 @@ public sealed class AplicacaoDoDocumentoDaRetificacao(LeituraDasExigenciasDaReti
             MotivosQueSaem = motivosQueSaem,
             BancasMantidas = BancasMantidasNaRetificacao.Ler(documento.Declaracoes, configuracao, documento.Alteracoes),
             BancasResponsaveisDosProdutos = BancasResponsaveisDosProdutosNaRetificacao.Ler(documento.Declaracoes, configuracao, documento.Alteracoes),
+            Formularios = documento.Alteracoes.MudamOsFormularios ? FormulariosDaRetificacao.De(documento.Declaracoes, configuracao) : null,
         };
 
     internal IReadOnlyList<MotivoComLugar> MotivosQueSaem(DocumentoDaRetificacao documento, VersaoConfiguracao versaoBase,
@@ -89,17 +90,25 @@ public sealed class AplicacaoDoDocumentoDaRetificacao(LeituraDasExigenciasDaReti
         (EtapaNoDocumento Etapa, ParteLida<PredicadoDnf> Lida)[] condicoes = LerCondicoes(processo, documento.Alteracoes, documento);
         FieldError[] erros = [.. condicoes.SelectMany(par => par.Lida.Recusas.Select(erro => erro with { Field = PonteiroNoDocumento.Converter($"etapas[{par.Etapa.PosicaoNoDocumento}].{erro.Field}", OrigemNoDocumento.Identidade) }))];
         ManifestacaoLida manifestacao = LerManifestacao(documento);
-        IReadOnlyList<MotivoNoDocumento> publicados = PublicadosDe(versaoBase);
         Result aplicada = processo.AplicarDocumentoDaRetificacao(plano with { Manifestacao = manifestacao.Valor });
         if (aplicada.IsFailure) return Result<DocumentoAplicado>.ValidationFailure([.. erros, .. aplicada.Errors]);
         AplicarCondicoes(processo, condicoes);
         ConfiguracaoDeclarada configuracao = processo.Declaracao();
+        OrigemNoDocumento reunida = ReunirOrigens(origem, manifestacao.Origem, documento, configuracao, plano, versaoBase);
+        reunida = RegistrarRecusas(reunida, configuracao, condicoes);
+        return Result<DocumentoAplicado>.Success(new(reunida, documento.Alteracoes, plano.Inclusoes?.Motivos ?? [], plano.MotivosQueSaem));
+    }
+
+    private OrigemNoDocumento ReunirOrigens(OrigemNoDocumento origem, OrigemNoDocumento daManifestacao, DocumentoDaRetificacao documento,
+        ConfiguracaoDeclarada configuracao, PlanoDaRetificacao plano, VersaoConfiguracao versaoBase)
+    {
+        IReadOnlyList<MotivoNoDocumento> publicados = PublicadosDe(versaoBase);
         OrigemNoDocumento origemDasBancas = OrigemDasBancasDaRetificacao.Das(documento.Declaracoes, configuracao, plano.Inclusoes?.BancasIncluidas, plano.BancasMantidas);
         OrigemNoDocumento origemDosMotivos = OrigemDosMotivosDaRetificacao.Das(documento.Declaracoes, configuracao,
             publicados, (plano.Inclusoes?.PosicoesDosMotivosAdotados ?? []).ToHashSet());
-        OrigemNoDocumento reunida = OrigemNoDocumento.Reunir([origem, manifestacao.Origem, origemDasBancas, origemDosMotivos]);
-        reunida = RegistrarRecusas(reunida, configuracao, condicoes);
-        return Result<DocumentoAplicado>.Success(new(reunida, documento.Alteracoes, plano.Inclusoes?.Motivos ?? [], plano.MotivosQueSaem));
+        OrigemNoDocumento origemDosFormularios = documento.Alteracoes.MudamOsFormularios
+            ? OrigemDosFormulariosDaRetificacao.Das(documento.Declaracoes, configuracao) : OrigemNoDocumento.Identidade;
+        return OrigemNoDocumento.Reunir([origem, daManifestacao, origemDasBancas, origemDosMotivos, origemDosFormularios]);
     }
 
     private static (EtapaNoDocumento Etapa, ParteLida<PredicadoDnf> Lida)[] LerCondicoes(

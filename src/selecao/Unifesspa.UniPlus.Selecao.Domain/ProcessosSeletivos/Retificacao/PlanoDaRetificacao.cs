@@ -9,7 +9,7 @@ using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Manifestacao;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 /// <summary>As mudanças do documento a aplicar ao processo publicado.</summary>
-public sealed record PlanoDaRetificacao(PeriodosRetificados Periodos, ExigenciasDeclaradas? Exigencias, InclusoesLidas? Inclusoes = null, ManifestacaoDeInteresse? Manifestacao = null)
+public sealed record PlanoDaRetificacao(PeriodosRetificados Periodos, ExigenciasDeclaradas? Exigencias, InclusoesLidas? Inclusoes = null, ManifestacaoDeInteresse? Manifestacao = null, FormulariosDaRetificacao? Formularios = null)
 {
     /// <summary>Regras lidas das bancas que permanecem no processo.</summary>
     public BancasMantidasLidas? BancasMantidas { get; init; }
@@ -32,7 +32,12 @@ public sealed record PlanoDaRetificacao(PeriodosRetificados Periodos, Exigencias
             DocumentosExigidos = Troca.Substituindo(declaracao.Exigencias.DocumentosExigidos, Exigencias.DocumentosExigidos),
             RegrasDeComprovacao = Troca.Substituindo(declaracao.Exigencias.RegrasDeComprovacao, Exigencias.RegrasDeComprovacao),
         };
-        return PlanoAplicadoDaRetificacao.Planejar(declaracao, Periodos, ComInclusoes(mudanca), Inclusoes?.BancasIncluidas, BancasMantidas, BancasResponsaveisDosProdutos);
+        if (Formularios is not null)
+        {
+            MudancaDaConfiguracao retirada = Formularios.Mudanca(declaracao);
+            mudanca = mudanca with { Formularios = retirada.Formularios, Campos = retirada.Campos, GruposColetados = retirada.GruposColetados, TermosExigidos = retirada.TermosExigidos };
+        }
+        return PlanoAplicadoDaRetificacao.Planejar(declaracao, Periodos, ComInclusoes(mudanca), Inclusoes?.BancasIncluidas, BancasMantidas, BancasResponsaveisDosProdutos, Formularios?.Obrigatoriedades);
     }
     private MudancaDaConfiguracao ComInclusoes(MudancaDaConfiguracao mudanca) => Inclusoes is null ? mudanca : mudanca with
     {

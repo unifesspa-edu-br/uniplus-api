@@ -28,6 +28,8 @@ public sealed class FormularioProcesso : EntityBase, IParteDoProcesso
     /// <summary>Se o formulário é obrigatório para o candidato.</summary>
     public bool Obrigatorio { get; private set; }
 
+    internal void RetificarObrigatoriedade(bool obrigatorio) => Obrigatorio = obrigatorio;
+
     /// <summary>
     /// A fase do cronograma do processo em que o formulário é respondido. O rascunho pode ainda não
     /// tê-la; a publicação exige a fase que o formulário responde.
