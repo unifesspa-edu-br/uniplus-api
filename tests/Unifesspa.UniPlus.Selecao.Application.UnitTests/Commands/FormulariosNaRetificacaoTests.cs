@@ -42,6 +42,6 @@ public sealed class FormulariosNaRetificacaoTests
         FasesIniciadas iniciadas = new([new(fase.TipoFaseOrigemId, fase.UnidadeResponsavel?.OrigemId)]);
         DadosDaExecucao dados = new() { Instante = Instante, FasesIniciadas = iniciadas, ItensPublicados = new HashSet<IdentidadeDoItemDoEdital>() };
         return ConferenciaDosFormulariosDeFaseConcluida.Conferir(Alteracoes,
-            [new FormularioNoDocumento(0, "INSCRICAO", "inscricao")], new AndamentoDasFases([fase], [], dados));
+            [new FormularioNoDocumento(0, "INSCRICAO", "inscricao")], [], new AndamentoDasFases([fase], [], dados));
     }
 }

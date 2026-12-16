@@ -1,32 +1,30 @@
 namespace Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Retificacao;
 
-using System.Globalization;
-
 using Unifesspa.UniPlus.Kernel.Results;
-using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.FasesEEtapas;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Formularios;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Manifestacao;
 
 /// <summary>Confere as diferenças aceitas na retificação.</summary>
 public static class AlteracoesAceitasNaRetificacao
 {
-    public const string ListaDasAlteracoesAceitas = "mudanças no início e no fim de fases e etapas, pré-análise e público de etapa em fase não iniciada, inclusão e retirada de exigências de documento, inclusão de novas fases e etapas ao fim com seus motivos, inclusão de bancas novas, composição, modo de decisão, itens de conferência e declaração de impedimento de quem avaliou de bancas mantidas em fase não iniciada, modalidades da convocação atendidas por essas bancas, banca responsável de item de publicação prevista em fase não iniciada e sem publicação do item, mudança da opção de enviar com o cadastro em análise em formulário de fase não concluída e declaração de manifestação de interesse quando não prevista";
+    public const string ListaDasAlteracoesAceitas = "mudanças no início e no fim de fases e etapas, pré-análise e público de etapa em fase não iniciada, inclusão e retirada de exigências de documento, inclusão de novas fases e etapas ao fim com seus motivos, inclusão de bancas novas, composição, modo de decisão, itens de conferência e declaração de impedimento de quem avaliou de bancas mantidas em fase não iniciada, modalidades da convocação atendidas por essas bancas, banca responsável de item de publicação prevista em fase não iniciada e sem publicação do item, inclusão de formulário ao fim, retirada de formulário facultativo e mudança de formulário facultativo para obrigatório, mudança da opção de enviar com o cadastro em análise em formulário de fase não concluída e declaração de manifestação de interesse quando não prevista";
     private const string Inicio = "inicio";
     private const string Fim = "fim";
 
-    public static IReadOnlyList<FieldError> Conferir(AlteracoesDoDocumento alteracoes, ManifestacaoDeInteresse? manifestacaoPublicada = null)
+    public static IReadOnlyList<FieldError> Conferir(AlteracoesDoDocumento alteracoes, ManifestacaoDeInteresse? manifestacaoPublicada = null, IReadOnlyList<FormularioDeclarado>? formulariosDaBase = null)
     {
         ArgumentNullException.ThrowIfNull(alteracoes);
 
         return
         [
             .. alteracoes.Itens
-                .Where(alteracao => !Aceita(alteracao, manifestacaoPublicada) && !DentroDeParteIncluida(alteracao, alteracoes))
-                .DistinctBy(static alteracao => alteracao.Ponteiro, StringComparer.Ordinal)
-                .Select(static alteracao => new FieldError(alteracao.Ponteiro, Recusa(alteracao))),
+                .Where(alteracao => !Aceita(alteracao, manifestacaoPublicada, formulariosDaBase) && !DentroDeParteIncluida(alteracao, alteracoes))
+                .DistinctBy(static alteracao => (alteracao.Ponteiro, alteracao.Bloco == "/formularios" ? alteracao.Chave : null))
+                .Select(alteracao => new FieldError(alteracao.Ponteiro, Recusa(alteracao, formulariosDaBase))),
         ];
     }
 
-    private static bool Aceita(AlteracoesDoDocumento.Alteracao alteracao, ManifestacaoDeInteresse? manifestacaoPublicada) =>
+    private static bool Aceita(AlteracoesDoDocumento.Alteracao alteracao, ManifestacaoDeInteresse? manifestacaoPublicada, IReadOnlyList<FormularioDeclarado>? formulariosDaBase) =>
         PrazoDaParte(alteracao)
         || DeclaracaoDaFaseOuEtapa(alteracao)
         || alteracao.Bloco == "/motivosDeDecisao"
@@ -34,7 +32,8 @@ public static class AlteracoesAceitasNaRetificacao
         || ParteIncluida(alteracao)
         || MudancaDeBancaAceita(alteracao)
         || DocumentosExigidos(alteracao)
-        || EnvioComOCadastroEmAnalise(alteracao);
+        || EnvioComOCadastroEmAnalise(alteracao)
+        || FormulariosAceitosNaRetificacao.Aceita(alteracao, formulariosDaBase);
 
     private static bool DocumentosExigidos(AlteracoesDoDocumento.Alteracao alteracao) =>
         ParteDaExigencia(alteracao)
@@ -42,9 +41,7 @@ public static class AlteracoesAceitasNaRetificacao
         || alteracao.Ponteiro == AlteracoesDoDocumento.PonteiroDasRegrasDeComprovacao;
 
     internal static bool EnvioComOCadastroEmAnalise(AlteracoesDoDocumento.Alteracao alteracao) =>
-        alteracao.Tipo == TipoDaAlteracao.CampoAlterado
-        && PonteiroNoDocumento.SegmentosDoPonteiro(alteracao.Ponteiro) is ["formularios", var posicao, "permiteEnviarComOCadastroEmAnalise"]
-        && int.TryParse(posicao, NumberStyles.None, CultureInfo.InvariantCulture, out _);
+        FormulariosAceitosNaRetificacao.CampoDoFormulario(alteracao, "permiteEnviarComOCadastroEmAnalise");
 
     private static bool MudancaDeBancaAceita(AlteracoesDoDocumento.Alteracao alteracao) =>
         BancaIncluida(alteracao) || MudancaDaBancaMantida.De(alteracao) is not null
@@ -85,9 +82,11 @@ public static class AlteracoesAceitasNaRetificacao
         alteracao.Bloco == AlteracoesDoDocumento.PonteiroDasExigencias && alteracao.Chave is not null
         && alteracao.Tipo is TipoDaAlteracao.ParteIncluida or TipoDaAlteracao.ParteRetirada;
 
-    private static DomainError Recusa(AlteracoesDoDocumento.Alteracao alteracao) => new(
+    private static DomainError Recusa(AlteracoesDoDocumento.Alteracao alteracao, IReadOnlyList<FormularioDeclarado>? daBase) => new(
         RetificacaoErrorCodes.AlteracaoAindaNaoAceita,
-        alteracao.Campo is null
+        (alteracao.Tipo == TipoDaAlteracao.ParteRetirada || FormulariosAceitosNaRetificacao.CampoDoFormulario(alteracao, "obrigatorio")
+            ? daBase?.Any(f => f.Codigo.Valor == alteracao.Chave && f.Obrigatorio) == true ? FormulariosAceitosNaRetificacao.Orientacao(alteracao) : null
+            : FormulariosAceitosNaRetificacao.Orientacao(alteracao)) ?? (alteracao.Campo is null
             ? $"A retificação aceita {ListaDasAlteracoesAceitas}."
-            : $"A retificação ainda não aceita mudar este valor. São aceitas {ListaDasAlteracoesAceitas}.");
+            : $"A retificação ainda não aceita mudar este valor. São aceitas {ListaDasAlteracoesAceitas}."));
 }

@@ -83,8 +83,9 @@ internal sealed class DiferencasDoDocumento(PartesJaPublicadas publicadas)
         return
         [
             .. enviadas.SelectMany(parte => DaParteEnviada(parte.Posicao, parte.Identidade, parte.Parte, basePorIdentidade, itens, lugar, ultimaMantida)),
+            .. (lugar.Ponteiro == AlteracoesDoDocumento.PonteiroDosFormularios ? ReordenacaoDasPartesMantidas(basePorIdentidade.Keys, enviadas.Select(static parte => parte.Identidade), lugar) : []),
             .. basePorIdentidade.Keys.Where(identidade => !identidadesEnviadas.Contains(identidade)).Select(identidade => lugar.ParteAlterada(lugar.Ponteiro, identidade, TipoDaAlteracao.ParteRetirada)),
-            .. ReordenacaoDasPartesMantidas(basePorIdentidade.Keys, enviadas.Select(static parte => parte.Identidade), lugar),
+            .. (lugar.Ponteiro != AlteracoesDoDocumento.PonteiroDosFormularios ? ReordenacaoDasPartesMantidas(basePorIdentidade.Keys, enviadas.Select(static parte => parte.Identidade), lugar) : []),
         ];
     }
 

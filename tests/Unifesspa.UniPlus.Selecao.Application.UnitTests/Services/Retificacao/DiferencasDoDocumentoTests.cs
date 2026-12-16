@@ -4,10 +4,10 @@ using System.Text.Json.Nodes;
 
 using AwesomeAssertions;
 
+using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Application.Services.DocumentoDaConfiguracao;
 using Unifesspa.UniPlus.Selecao.Application.Services.Retificacao;
 using Unifesspa.UniPlus.Selecao.Application.UnitTests.TestSupport;
-using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Retificacao;
 using Unifesspa.UniPlus.Selecao.Infrastructure.DocumentoDaConfiguracao;
 
@@ -249,7 +249,6 @@ public sealed class DiferencasDoDocumentoTests
         CompararFormularios("""[{"codigo":"A"},{"codigo":"B"}]""", """[{"codigo":"A"},{"codigo":"B"}]""").Itens.Should().BeEmpty();
 
     [Theory]
-    [InlineData("""[]""", """[{"codigo":"A"}]""")]
     [InlineData("""[{"codigo":"A"}]""", """[]""")]
     [InlineData("""[{"codigo":"A","obrigatorio":true}]""", """[{"codigo":"A","obrigatorio":false}]""")]
     public void FormularioAlterado_RetificacaoContinuaRecusada(string anterior, string enviado) =>

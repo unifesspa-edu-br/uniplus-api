@@ -44,9 +44,10 @@ internal sealed class CenarioDasExigenciasNaRetificacao
             .Returns([tipo]);
     }
 
-    public static CenarioDasExigenciasNaRetificacao Criar(int quantidade = 1)
+    public static CenarioDasExigenciasNaRetificacao Criar(int quantidade = 1, Action<ProcessoSeletivo>? preparar = null)
     {
         ProcessoSeletivo processo = NovoProcessoConforme();
+        preparar?.Invoke(processo);
         RegraDeComprovacao[] regras = [.. Enumerable.Range(0, quantidade).Select(i => RegraDeComprovacao.CriarRegraDeDocumento(Exigencia(processo), i).Value!)];
         processo.DefinirDocumentosExigidos(regras).IsSuccess.Should().BeTrue();
         SnapshotCanonico snapshot = new SnapshotPublicacaoCanonicalizer().Canonicalizar(new(processo, DadosDoEdital(), ProcessoSeletivoConformeBuilder.HashFixo,

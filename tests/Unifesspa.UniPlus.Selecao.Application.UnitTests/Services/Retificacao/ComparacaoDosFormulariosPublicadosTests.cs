@@ -1,8 +1,11 @@
 namespace Unifesspa.UniPlus.Selecao.Application.UnitTests.Services.Retificacao;
 
 using System.Text.Json.Nodes;
+
 using AwesomeAssertions;
+
 using NSubstitute;
+
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Application.Services.ExportacaoDaVersaoPublicada;
@@ -12,6 +15,7 @@ using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Publicacao;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Retificacao;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
+
 using Xunit;
 
 public sealed class ComparacaoDosFormulariosPublicadosTests
@@ -33,7 +37,7 @@ public sealed class ComparacaoDosFormulariosPublicadosTests
         if (publicada) formularios["A"] = antiga;
         AlteracoesDoDocumento resultado = comparacao.CompararComAsJaPublicadas(atual, enviado, new(new Dictionary<string, ExigenciaJaPublicada>(), formularios), comparacao.Comparar(atual, enviado));
         resultado.Itens.Should().HaveCount(quantidade);
-        AlteracoesAceitasNaRetificacao.Conferir(resultado).Should().HaveCount(quantidade);
+        AlteracoesAceitasNaRetificacao.Conferir(resultado).Should().HaveCount(quantidade - 1);
         if (quantidade == 2) resultado.Itens.Should().Contain(item => item.Bloco == "/formularios" && item.Chave == "A" && item.Ponteiro == "/formularios/0/titulo" && item.Tipo == TipoDaAlteracao.CampoAlterado);
     }
 
