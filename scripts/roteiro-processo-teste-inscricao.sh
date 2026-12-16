@@ -113,6 +113,19 @@ fi
 # candidato escolhe. O processo da Medicina tem uma só oferta e uma só opção.
 OFERTAS_DISTRIBUIDAS=()
 NUMERO_OPCOES_DE_CURSO=1
+# IDs e códigos do catálogo semeado, compartilhados pela oferta, etapa e bancas.
+MODALIDADES_DA_OFERTA='[
+    {"id":"70da1000-0000-7000-8000-000000000001","codigo":"AC"},
+    {"id":"70da1000-0000-7000-8000-000000000002","codigo":"LB_PPI"},
+    {"id":"70da1000-0000-7000-8000-000000000003","codigo":"LB_Q"},
+    {"id":"70da1000-0000-7000-8000-000000000004","codigo":"LB_PCD"},
+    {"id":"70da1000-0000-7000-8000-000000000005","codigo":"LB_EP"},
+    {"id":"70da1000-0000-7000-8000-000000000006","codigo":"LI_PPI"},
+    {"id":"70da1000-0000-7000-8000-000000000007","codigo":"LI_Q"},
+    {"id":"70da1000-0000-7000-8000-000000000008","codigo":"LI_PCD"},
+    {"id":"70da1000-0000-7000-8000-000000000009","codigo":"LI_EP"},
+    {"id":"70da1000-0000-7000-8000-000000000010","codigo":"AC_PCD"}
+]'
 # A fase de classificação é obtida do cadastro e nunca vem do ambiente.
 FASE_CLASSIFICACAO_ID=""
 TOKEN=""
@@ -730,29 +743,17 @@ definir_distribuicao_vagas() {
     # retirada da ampla concorrência com quantidade fixa (item 3.3). Com a
     # reserva de 50% do item 3.2, o arredondamento do art. 11 dá as 18 vagas
     # de cota do quadro.
-    local modalidades='[
-        "70da1000-0000-7000-8000-000000000001",
-        "70da1000-0000-7000-8000-000000000002",
-        "70da1000-0000-7000-8000-000000000003",
-        "70da1000-0000-7000-8000-000000000004",
-        "70da1000-0000-7000-8000-000000000005",
-        "70da1000-0000-7000-8000-000000000006",
-        "70da1000-0000-7000-8000-000000000007",
-        "70da1000-0000-7000-8000-000000000008",
-        "70da1000-0000-7000-8000-000000000009",
-        "70da1000-0000-7000-8000-000000000010"
-    ]'
     local ofertas=("${OFERTAS_DISTRIBUIDAS[@]:-$OFERTA_CURSO_ID}")
     local distribuicao oferta_id
     distribuicao=$(api PUT "/api/selecao/processos-seletivos/$PROCESSO_ID/distribuicao-vagas" "$(jq -nc \
         --argjson ofertas "$(printf '%s\n' "${ofertas[@]}" | jq -R . | jq -sc .)" \
-        --arg reserva "$RESERVA_DEMOGRAFICA_ID" --argjson modalidades "$modalidades" '
+        --arg reserva "$RESERVA_DEMOGRAFICA_ID" --argjson modalidades "$MODALIDADES_DA_OFERTA" '
         [$ofertas[] | {
             ofertaCursoId: ., vagasOfertadasBase: 30, percentualDaReservaLegal: 0.5,
             regraDistribuicaoCodigo: "DISTRIBUICAO_LEI_12711_COM_AMPLA_CONCORRENCIA_E_PESSOA_COM_DEFICIENCIA", regraDistribuicaoVersao: "v1",
             regraAjusteCodigo: "AJUSTE_VAGAS_ARTIGO_11_PARAGRAFO_UNICO", regraAjusteVersao: "v1",
             referenciaReservaDemograficaId: $reserva,
-            modalidadeIds: $modalidades,
+            modalidadeIds: ($modalidades | map(.id)),
             quadro: [{modalidadeId: "70da1000-0000-7000-8000-000000000010", quantidade: 2}]
         }]')")
     for oferta_id in "${ofertas[@]}"; do
@@ -923,9 +924,11 @@ definir_etapa_nota_do_enem() {
     local tipo_id
     tipo_id=$(api_get "/api/configuracao/tipos-etapa?limit=100" | jq -r '.[] | select(.avaliacao.notaDeOrigemNoEnem==true and .ativo==true) | .id' | head -1)
     exigir_id "tipo de etapa com nota de origem no ENEM" "$tipo_id"
-    api PUT "/api/selecao/processos-seletivos/$PROCESSO_ID/etapas" "$(jq -nc --arg t "$tipo_id" '[{
+    # A classificação sucede a inscrição e antecede a convocação: usa a modalidade da inscrição.
+    api PUT "/api/selecao/processos-seletivos/$PROCESSO_ID/etapas" "$(jq -nc --arg t "$tipo_id" --argjson modalidades "$MODALIDADES_DA_OFERTA" '[{
         nome: "Nota do ENEM", carater: "AMBAS", tipoEtapaOrigemId: $t, peso: 1, notaMinima: null,
         ordem: 1, faseCodigo: "CLASSIFICACAO", produtos: [], inicio: null, fim: null,
+        condicaoDoPublico: ($modalidades | map([{dado: "MODALIDADE", operador: "IGUAL", valor: .codigo}])),
         bancas: [], recursos: []
     }]')" >/dev/null
     ETAPA_ID=$(api_get "/api/selecao/processos-seletivos/$PROCESSO_ID" | jq -r '.etapas[0].id')
@@ -963,7 +966,7 @@ banca_requerida() {
     tipo_id=$(api_get "/api/configuracao/tipos-banca?limit=100" \
         | jq -r --arg c "$codigo" '.[] | select((.codigo | if type == "object" then .codigo else . end) == $c) | .id')
     exigir_id "tipo de banca $codigo" "$tipo_id"
-    jq -nc --arg t "$tipo_id" '{tipoBancaId: $t, categoriasDocumentoIds: [], regraDeDeliberacao: {
+    jq -nc --arg t "$tipo_id" --argjson modalidades "$MODALIDADES_DA_OFERTA" '{tipoBancaId: $t, categoriasDocumentoIds: [], modalidadesDaConvocacao: ($modalidades | map(.codigo)), regraDeDeliberacao: {
         modo: "COLEGIADA_COM_VOTACAO", integrantes: 3, suplentes: 0, quorum: 2, criterio: "MAIORIA_SIMPLES",
         desempate: "VOTO_DA_PRESIDENCIA", encerramento: "PRESIDENCIA_NO_QUORUM", semUnanimidade: null}}'
 }
