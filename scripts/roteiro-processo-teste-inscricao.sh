@@ -410,9 +410,8 @@ setup_configuracao() {
 
     # O modelo com prova coleta CONDICAO_ATENDIMENTO e RECURSO_ACESSIBILIDADE, cujas
     # opções são as que o processo oferta em atendimento especializado; a conformidade
-    # recusa publicar o dado coletável sem ao menos uma opção. O processo sem prova
-    # não oferta atendimento: o TIPO_DEFICIENCIA da reserva de vagas oferece os tipos
-    # do cadastro, em qualquer processo (UNI-REQ-0012).
+    # recusa publicar o dado coletável sem ao menos uma opção. O TIPO_DEFICIENCIA
+    # da reserva de vagas oferece os tipos do cadastro em qualquer processo (UNI-REQ-0012).
     # As condições são as do atendimento especializado do INEP (Edital ENEM
     # 52/2025): atendimento especializado não é só de quem tem deficiência.
     # "PCD" é o código reconhecido por AtendimentoEspecializado.CodigoCondicaoPcd
@@ -436,6 +435,7 @@ setup_configuracao() {
             --arg c "$codigo" --arg n "$nome" --arg d "$descricao" '{codigo: $c, nome: $n, descricao: $d}')")
         [ -z "$id" ] && id=$(api_get "/api/configuracao/condicoes-atendimento?limit=100" | jq -r --arg c "$codigo" '.[] | select(.codigo==$c) | .id')
         exigir_id "condição de atendimento $codigo" "$id"
+        [ "$codigo" != "PCD" ] || CONDICAO_PCD_ID="$id"
         CONDICAO_ATENDIMENTO_IDS=$(jq -c --arg id "$id" '. + [$id]' <<< "$CONDICAO_ATENDIMENTO_IDS")
     done <<< "$condicoes"
 
@@ -463,7 +463,7 @@ setup_configuracao() {
     done <<< "$recursos"
 
     # Os tipos de deficiência do item 11.2.2 da minuta: o cadastro é a fonte das opções
-    # do TIPO_DEFICIENCIA, e a oferta do processo com prova escolhe entre eles os atendidos.
+    # do TIPO_DEFICIENCIA; o atendimento declara os tipos atendidos.
     local tipos
     TIPO_DEFICIENCIA_IDS="[]"
     tipos=$(jq -nr '[
@@ -725,11 +725,12 @@ definir_algoritmo_contagem_prazo() {
 
 definir_atendimento_especializado() {
     log "Definir Atendimento Especializado"
-    # Sem prova não há atendimento especializado a ofertar (UNI-REQ-0012), mas a
-    # publicação cobra a oferta declarada: o processo sem prova a declara vazia.
+    # Sem prova, declara PcD e os tipos do cadastro, sem recursos de acessibilidade.
+    # A publicação exige ao menos um item, e os tipos exigem a condição PcD.
     local condicoes="$CONDICAO_ATENDIMENTO_IDS" recursos="$RECURSO_ACESSIBILIDADE_IDS" tipos="$TIPO_DEFICIENCIA_IDS"
     if [ "$MODELO_PEDE_CIDADE_DE_PROVA" != "true" ]; then
-        condicoes="[]" recursos="[]" tipos="[]"
+        condicoes=$(jq -nc --arg id "$CONDICAO_PCD_ID" '[$id]')
+        recursos="[]"
     fi
     api PUT "/api/selecao/processos-seletivos/$PROCESSO_ID/atendimento-especializado" "{
         \"condicaoIds\": $condicoes, \"recursoIds\": $recursos, \"tipoDeficienciaIds\": $tipos
