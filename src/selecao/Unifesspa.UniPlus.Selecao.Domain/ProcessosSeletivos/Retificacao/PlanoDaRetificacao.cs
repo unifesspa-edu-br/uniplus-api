@@ -14,6 +14,12 @@ public sealed record PlanoDaRetificacao(PeriodosRetificados Periodos, Exigencias
     /// <summary>Regras lidas das bancas que permanecem no processo.</summary>
     public BancasMantidasLidas? BancasMantidas { get; init; }
 
+    /// <summary>Bancas ausentes do documento enviado.</summary>
+    public IReadOnlyList<BancaRetirada> BancasRetiradas { get; init; } = [];
+
+    /// <summary>Número da versão que será criada pela retificação.</summary>
+    public int NumeroDaVersaoNova { get; init; }
+
     internal IReadOnlyList<MotivoComLugar> MotivosQueSaem { get; init; } = [];
 
     internal BancasResponsaveisDosProdutosLidas? BancasResponsaveisDosProdutos { get; init; }
@@ -37,7 +43,8 @@ public sealed record PlanoDaRetificacao(PeriodosRetificados Periodos, Exigencias
             MudancaDaConfiguracao retirada = Formularios.Mudanca(declaracao, Inclusoes?.FormulariosNovos?.Coleta);
             mudanca = mudanca with { Formularios = retirada.Formularios, Campos = retirada.Campos, GruposColetados = retirada.GruposColetados, TermosExigidos = retirada.TermosExigidos };
         }
-        return PlanoAplicadoDaRetificacao.Planejar(declaracao, Periodos, ComInclusoes(mudanca), Inclusoes?.BancasIncluidas, BancasMantidas, BancasResponsaveisDosProdutos, Formularios);
+        PlanoAplicadoDaRetificacao plano = PlanoAplicadoDaRetificacao.Planejar(declaracao, Periodos, ComInclusoes(mudanca), Inclusoes?.BancasIncluidas, BancasMantidas, BancasResponsaveisDosProdutos, Formularios).Value!;
+        return Result<PlanoAplicadoDaRetificacao>.Success(plano with { BancasRetiradas = BancasRetiradas });
     }
     private MudancaDaConfiguracao ComInclusoes(MudancaDaConfiguracao mudanca) => Inclusoes is null ? mudanca : mudanca with
     {

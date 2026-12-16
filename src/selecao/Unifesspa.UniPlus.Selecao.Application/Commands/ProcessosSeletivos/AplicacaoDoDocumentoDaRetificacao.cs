@@ -25,7 +25,7 @@ public sealed class AplicacaoDoDocumentoDaRetificacao(LeituraDasExigenciasDaReti
         IReadOnlyList<MotivoComLugar> motivosQueSaem = basePublicada is not null && documento.Alteracoes.MudamOsMotivos
             ? MotivosQueSaem(documento, versaoBase, processo, basePublicada) : [];
         ConfiguracaoDeclarada configuracao = processo.Declaracao();
-        PlanoDaRetificacao plano = PlanoLidoDoDocumento(documento, configuracao, motivosQueSaem);
+        PlanoDaRetificacao plano = PlanoLidoDoDocumento(documento, configuracao, motivosQueSaem, versaoBase.NumeroVersao);
         IReadOnlyList<MotivoNoDocumento> publicados = PublicadosDe(versaoBase);
         if (!PrecisaLerOsCadastros(documento, publicados))
             return await AplicarSemInclusoesAsync(reincluidas.Value!, versaoBase, processo, configuracao, plano, instante, cancellationToken).ConfigureAwait(false);
@@ -44,10 +44,12 @@ public sealed class AplicacaoDoDocumentoDaRetificacao(LeituraDasExigenciasDaReti
         plano with { BancasMantidas = BancasMantidasNaRetificacao.AcrescentarModalidades(plano.BancasMantidas!, documento.Declaracoes, configuracao, documento.Alteracoes, cadastros) };
 
     private static PlanoDaRetificacao PlanoLidoDoDocumento(DocumentoDaRetificacao documento, ConfiguracaoDeclarada configuracao,
-        IReadOnlyList<MotivoComLugar> motivosQueSaem) =>
+        IReadOnlyList<MotivoComLugar> motivosQueSaem, int numeroDaVersaoBase) =>
         PlanoDaRetificacao.DosPeriodos(documento.Periodos.SomenteDasPartesDe(configuracao)) with
         {
             MotivosQueSaem = motivosQueSaem,
+            NumeroDaVersaoNova = VersaoConfiguracao.NumeroDaSucessora(numeroDaVersaoBase),
+            BancasRetiradas = BancaRetirada.Das(documento.Declaracoes, configuracao.Cronograma.CronogramaFases, configuracao.Avaliacao.Etapas, documento.Alteracoes),
             BancasMantidas = BancasMantidasNaRetificacao.Ler(documento.Declaracoes, configuracao, documento.Alteracoes),
             BancasResponsaveisDosProdutos = BancasResponsaveisDosProdutosNaRetificacao.Ler(documento.Declaracoes, configuracao, documento.Alteracoes),
             Formularios = documento.Alteracoes.MudamOsFormularios ? FormulariosDaRetificacao.De(documento.Declaracoes, configuracao) : null,

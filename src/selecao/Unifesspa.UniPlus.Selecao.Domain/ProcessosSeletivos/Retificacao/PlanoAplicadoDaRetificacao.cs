@@ -34,8 +34,11 @@ internal sealed record PlanoAplicadoDaRetificacao(
             [.. declaracao.Coleta.Formularios.Where(f => formularios?.OpcoesDeEnvio?.ContainsKey(f.Codigo.Valor) == true)
                 .Select(f => (f, formularios!.OpcoesDeEnvio![f.Codigo.Valor]))]));
 
+    internal IReadOnlyList<BancaRetirada> BancasRetiradas { get; init; } = [];
+
     public void AtualizarPartes()
     {
+        RetirarBancas();
         IncluirBancas();
         RetificarBancasResponsaveisDosProdutos();
         RetificarRegrasDasBancas();
@@ -115,6 +118,14 @@ internal sealed record PlanoAplicadoDaRetificacao(
         foreach ((string chaveDoLugar, IReadOnlyList<RegraLidaDaBanca> regras) in BancasMantidas.DasEtapas)
             foreach (RegraLidaDaBanca regra in regras)
                 AcharBancaDaEtapa(chaveDoLugar, regra.Banca)?.RetificarRegraDeDeliberacao(regra.Regra);
+    }
+
+    private void RetirarBancas()
+    {
+        foreach (FaseCronograma fase in Declaracao.Cronograma.CronogramaFases.Where(fase => BancasRetiradas.Any(banca => !banca.NaEtapa && banca.ChaveDoLugar == fase.Chave.Valor)))
+            fase.RetirarBancas([.. BancasRetiradas.Where(banca => !banca.NaEtapa && banca.ChaveDoLugar == fase.Chave.Valor).Select(static banca => banca.Banca)]);
+        foreach (EtapaProcesso etapa in Declaracao.Avaliacao.Etapas.Where(etapa => BancasRetiradas.Any(banca => banca.NaEtapa && banca.ChaveDoLugar == etapa.Chave.Valor)))
+            etapa.RetirarBancas([.. BancasRetiradas.Where(banca => banca.NaEtapa && banca.ChaveDoLugar == etapa.Chave.Valor).Select(static banca => banca.Banca)]);
     }
 
     private void IncluirBancas()
