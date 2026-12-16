@@ -150,6 +150,8 @@ public sealed record OfertaDeCursoCertameDto(
         ["INTEGRAL"] = "Integral",
     };
 
+    internal static string RotuloDoTurno(string turno) => Rotulos.GetValueOrDefault(turno, turno);
+
     [ObrigatorioNoContrato]
     public string Nome
     {
