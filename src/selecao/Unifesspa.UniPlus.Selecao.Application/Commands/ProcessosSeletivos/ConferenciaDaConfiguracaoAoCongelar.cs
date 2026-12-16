@@ -90,15 +90,37 @@ public sealed class ConferenciaDaConfiguracaoAoCongelar(
             return Result<ConferenciaDaConfiguracao>.ValidationFailure(leitura.Errors);
         }
         Result<LeiturasDoCongelamento> lidos = await ConcluirLeituraAsync(processo, referencias, origem, leitura.Value.Fuso, leitura.Value.Vivo, cancellationToken).ConfigureAwait(false);
+        OperacaoConferida operacaoConferida = await operacao.ConferirODocumentoAsync(
+            processo, referencias, origem, lidos.Value, edital, ato, cancellationToken).ConfigureAwait(false);
+        if (lidos.IsSuccess)
+        {
+            LeiturasDoCongelamento leituraConferida = lidos.Value!;
+            lidos = Result<LeiturasDoCongelamento>.Success(leituraConferida with
+            {
+                Cadastros = ComDeclaracoesAusentes(leituraConferida.Cadastros, operacaoConferida.Condicoes.DeclaracoesAusentes),
+            });
+        }
         Result<ConfiguracaoAptaACongelar>? apta = lidos.IsSuccess
             ? ConfiguracaoAptaACongelar.Conferir(processo.Id, origem.DeclaracaoConferida(processo), lidos.Value!.Cadastros)
             : null;
-        OperacaoConferida operacaoConferida = await operacao.ConferirODocumentoAsync(
-            processo, referencias, origem, lidos.Value, edital, ato, cancellationToken).ConfigureAwait(false);
         IReadOnlyList<FieldError> antes = lidos.IsFailure ? [.. lidos.Errors, .. ConfiguracaoAptaACongelar.CausasIndependentesDaLeitura(origem.DeclaracaoConferida(processo))] :
             [.. lidos.Value!.CausasDaAprovacao, .. lidos.Value.Recopiado.RecusasDosFormatos, .. apta!.Errors, .. operacaoConferida.Documentos!.Causas];
         return Result<ConferenciaDaConfiguracao>.Success(new(antes, operacaoConferida.Dados?.Causas ?? [], operacaoConferida, apta?.Value, lidos.Value));
     }
+
+    private static CadastrosDaConfiguracao ComDeclaracoesAusentes(CadastrosDaConfiguracao c, DeclaracoesAusentesEmFasesProtegidas ausentes) =>
+        new(c.ContagemDePrazos, c.DadosDeModalidade, c.TiposDeAtoUnicos, c.Corretores, c.Protecao, c.MotivosEscolhidos, c.Historico)
+        {
+            Regras = c.Regras,
+            NomesDasFases = c.NomesDasFases,
+            MunicipiosDoGeo = c.MunicipiosDoGeo,
+            LimiteDeMunicipiosDeProva = c.LimiteDeMunicipiosDeProva,
+            Precedencias = c.Precedencias,
+            CatalogoDosDados = c.CatalogoDosDados,
+            DadosParaOpcoes = c.DadosParaOpcoes,
+            DadosDoCandidato = c.DadosDoCandidato,
+            DeclaracoesAusentesEmFasesProtegidas = ausentes,
+        };
 
     // Os identificadores se tiram antes da conversão, porque leem o índice padrão que a causa emitiu e o ponteiro o troca pela posição de origem.
     // A posição de origem vem da operação: a do documento enviado na retificação, e a da própria declaração na publicação.

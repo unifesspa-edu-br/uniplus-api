@@ -24,6 +24,10 @@ internal sealed record VersaoPublicadaNoPainel(
     IReadOnlyCollection<FaseCronograma>? Fases,
     HistoricoDasVersoesPublicadas Historico)
 {
+    internal ConfiguracaoPublicada? Configuracao { get; init; }
+
+    internal VersaoConfiguracao? Versao { get; init; }
+
     /// <summary>O painel de quem ainda não tem versão publicada: nada congelado, nenhuma falha, e a versão que nasce é a de abertura.</summary>
     internal static VersaoPublicadaNoPainel Nenhuma =>
         new(new Dictionary<string, TipoDeAtoCongelado>(StringComparer.Ordinal), null, null, VersaoConfiguracao.NumeroDaAbertura, null, HistoricoDasVersoesPublicadas.AntesDaPrimeiraPublicacao);
@@ -66,6 +70,7 @@ public sealed class LeituraDaVersaoPublicadaDoPainel(
             congelados.Error,
             VersaoConfiguracao.NumeroDaSucessora(versaoAtual.NumeroVersao),
             envelope.IsSuccess ? envelope.Value!.Configuracao.Cronograma.CronogramaFases : null,
-            HistoricoDasVersoesPublicadas.AntesDaPrimeiraPublicacao);
+            HistoricoDasVersoesPublicadas.AntesDaPrimeiraPublicacao)
+        { Configuracao = envelope.IsSuccess ? envelope.Value!.Configuracao : null, Versao = versaoAtual };
     }
 }

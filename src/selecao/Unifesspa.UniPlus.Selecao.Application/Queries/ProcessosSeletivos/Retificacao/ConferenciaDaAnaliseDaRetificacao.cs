@@ -5,6 +5,9 @@ using Abstractions;
 using Commands.ProcessosSeletivos;
 
 using Domain.Entities;
+using Domain.ProcessosSeletivos.Conformidade;
+
+using DTOs;
 using Domain.Interfaces;
 using Domain.ProcessosSeletivos.LeituraDoDocumento;
 using Domain.ProcessosSeletivos.Retificacao;
@@ -72,6 +75,10 @@ public sealed class ConferenciaDaAnaliseDaRetificacao(
         IReadOnlyList<FieldError> causas = ConferenciaDaConfiguracaoAoCongelar.NaOrdemDaResposta(
             conferida.AntesDoPedido, periodo.Recusas, conferida.DosDados, conferida.Operacao.Condicoes,
             origem.DeclaracaoConferida(processo), origem);
-        return AnaliseDaRetificacao.Resposta(partes, causas);
+        ItemConformidadeDto[] itens = conferida.Leituras is { } leituras
+            ? [.. ChecklistDeConformidade.ItensDasDeclaracoesAusentes(origem.DeclaracaoConferida(processo), leituras.Cadastros)
+                .Select(static item => new ItemConformidadeDto(item.Codigo, item.Dimensao, item.Mensagem, item.Ok))]
+            : [];
+        return Result<AnaliseDaRetificacaoDto>.Success(new AnaliseDaRetificacaoDto(partes, causas) { DeclaracoesMantidasAusentes = itens });
     }
 }

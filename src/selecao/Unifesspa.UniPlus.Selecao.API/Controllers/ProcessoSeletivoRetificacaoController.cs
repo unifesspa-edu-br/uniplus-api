@@ -157,7 +157,8 @@ public sealed class ProcessoSeletivoRetificacaoController : ControllerBase
         Result<AnaliseDaRetificacaoDto> resultado = await _queryBus
             .Send(request.ParaConsulta(id, precondicao), cancellationToken).ConfigureAwait(false);
         return resultado.IsSuccess
-            ? Ok(new AnaliseDaRetificacaoResponse(resultado.Value!.PartesAlteradas, [.. resultado.Value.Errors.Select(erro => ItemDeErroDeCampo.De(erro, _mapper))]))
+            ? Ok(new AnaliseDaRetificacaoResponse(resultado.Value!.PartesAlteradas, [.. resultado.Value.Errors.Select(erro => ItemDeErroDeCampo.De(erro, _mapper))])
+            { DeclaracoesMantidasAusentes = resultado.Value.DeclaracoesMantidasAusentes })
             : resultado.ToActionResult(_mapper);
     }
 
