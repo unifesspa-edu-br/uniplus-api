@@ -9,6 +9,7 @@ using Domain.Interfaces;
 using Unifesspa.UniPlus.Application.Abstractions.Respostas;
 using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
 using Unifesspa.UniPlus.Kernel.Domain.Enums;
+using Unifesspa.UniPlus.Kernel.Domain.OfertasDeCurso;
 
 /// <summary>
 /// Par código/nome de um item de catálogo congelado na publicação — serve tanto ao tipo do
@@ -149,6 +150,13 @@ public sealed record OfertaDeCursoCertameDto(
         ["NOTURNO"] = "Noturno",
         ["INTEGRAL"] = "Integral",
     };
+
+    public static OfertaDeCursoCertameDto DaCopia(Guid ofertaCursoOrigemId, CopiaDaOfertaDeCurso copia)
+    {
+        ArgumentNullException.ThrowIfNull(copia);
+        return new(ofertaCursoOrigemId, copia.CursoNome, copia.CursoGrau, copia.UnidadeOfertanteNome,
+            copia.CidadeDoLocalDeOferta, copia.RegimeDeTurno, copia.Turnos);
+    }
 
     internal static string RotuloDoTurno(string turno) => Rotulos.GetValueOrDefault(turno, turno);
 
