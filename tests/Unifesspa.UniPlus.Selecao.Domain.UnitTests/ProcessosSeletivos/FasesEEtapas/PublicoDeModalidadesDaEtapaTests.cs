@@ -207,6 +207,35 @@ public sealed class PublicoDeModalidadesDaEtapaTests
         CalcularComModalidadeMultivalorada("MODALIDADE", a, b).Modalidades.Should().Equal("AC", "LB_PPI");
     }
 
+    [Fact]
+    public void Calcular_AlgumMultivaloradoParcialmenteExcluido_AlcancaValorRestante()
+    {
+        CondicaoDnf algum = CondicaoDnf.Criar("MODALIDADE", Operador.AlgumDe, JsonSerializer.SerializeToElement(new[] { "AC", "LB_PPI" })).Value!;
+        CondicaoDnf nenhum = ComparacaoDeModalidade(Operador.NenhumDe, "AC");
+        PublicoDeModalidadesDaEtapa publico = CalcularComModalidadeMultivalorada("MODALIDADE", algum, nenhum);
+        publico.Impossivel.Should().BeFalse();
+        publico.Modalidades.Should().Equal("LB_PPI");
+    }
+
+    [Fact]
+    public void Calcular_AlgumMultivaloradoInteiramenteExcluido_EhImpossivel() =>
+        CalcularComModalidadeMultivalorada("MODALIDADE", ComparacaoDeModalidade(Operador.AlgumDe, "AC"),
+            ComparacaoDeModalidade(Operador.NenhumDe, "AC")).Impossivel.Should().BeTrue();
+
+    [Fact]
+    public void Calcular_AlternativaMultivaloradaParcialmenteExcluida_CombinaComOutraAlternativa()
+    {
+        CondicaoDnf algum = CondicaoDnf.Criar("MODALIDADE", Operador.AlgumDe, JsonSerializer.SerializeToElement(new[] { "AC", "LB_PPI" })).Value!;
+        CondicaoDnf nenhum = ComparacaoDeModalidade(Operador.NenhumDe, "AC");
+        PredicadoDnf condicao = PredicadoDnf.CriarDeCondicoesAgrupadas([(0, algum), (0, nenhum), (1, ComparacaoDeModalidade(Operador.Igual, "LI_PPI"))]).Value!;
+        DadoDoCandidatoCitado modalidade = Catalogo["MODALIDADE"];
+        Dictionary<string, DadoDoCandidatoCitado> catalogo = new(Catalogo, StringComparer.Ordinal)
+        {
+            ["MODALIDADE"] = modalidade with { Dado = modalidade.Dado with { Cardinalidade = QuantidadeDeValores.VariosValores } },
+        };
+        PublicoDeModalidadesDaEtapa.Calcular(condicao, Oferta, "MODALIDADE", catalogo).Modalidades.Should().Equal("LB_PPI", "LI_PPI");
+    }
+
     private static CondicaoDnf ComparacaoDeModalidade(Operador operador, string valor) =>
         CondicaoDnf.Criar("MODALIDADE", operador, operador is Operador.AlgumDe or Operador.NenhumDe
             ? JsonSerializer.SerializeToElement(new[] { valor }) : JsonSerializer.SerializeToElement(valor)).Value!;
