@@ -9,7 +9,7 @@ internal static class EnvioComCadastroEmAnaliseNoEnvelope
     internal static string[] Chaves(string versao) => versao switch
     {
         "0.0.59" => [],
-        "0.0.60" or "0.0.61" or "0.0.62" => [Chave],
+        "0.0.60" or SnapshotPublicacaoCanonicalizer.SchemaVersionAtual => [Chave],
         _ => throw new ArgumentOutOfRangeException(nameof(versao)),
     };
 

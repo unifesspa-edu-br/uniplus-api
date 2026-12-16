@@ -76,6 +76,8 @@ internal static class CondicoesDoDocumento
         IEnumerable<(string Caminho, string Codigo)> citados, CadastrosCitadosNoDocumento cadastros) =>
         citados
             .Where(citado => cadastros.DadoDoCandidato(citado.Codigo) is null)
-            .Select(static citado => new FieldError(citado.Caminho, new DomainError(
-                PredicadoDnfErrorCodes.DadoDesconhecido, "O dado do candidato citado pela condição não existe no catálogo.")));
+            .Select(static citado => new FieldError(citado.Caminho, DadoInexistente()));
+
+    internal static DomainError DadoInexistente() =>
+        new(PredicadoDnfErrorCodes.DadoDesconhecido, "O dado do candidato citado pela condição não existe no catálogo.");
 }

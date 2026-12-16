@@ -15,6 +15,21 @@ public static class ConferenciaDasBancasEmFaseIniciada
             .DistinctBy(static recusa => recusa.Field, StringComparer.Ordinal)];
     }
 
+    public static IReadOnlyList<FieldError> ConferirPublico(AlteracoesDoDocumento alteracoes, AndamentoDasFases andamento)
+    {
+        ArgumentNullException.ThrowIfNull(alteracoes);
+        ArgumentNullException.ThrowIfNull(andamento);
+        return [.. alteracoes.Itens.Where(AlteracoesAceitasNaRetificacao.CondicaoDoPublicoDaEtapa)
+            .DistinctBy(static item => item.Chave).Select(alteracao => RecusaDoPublico(alteracao, andamento)).OfType<FieldError>()];
+    }
+
+    private static FieldError? RecusaDoPublico(AlteracoesDoDocumento.Alteracao alteracao, AndamentoDasFases andamento)
+    {
+        EtapaProcesso? etapa = andamento.EtapasDaBase.FirstOrDefault(e => e.Chave.Valor == alteracao.Chave);
+        FaseCronograma? fase = etapa is null ? null : andamento.FasesDaBase.FaseDaEtapa(etapa);
+        return RecusaDaFase(fase, andamento, alteracao.Ponteiro, _ => "A fase já começou, e a condição do público da etapa não muda.");
+    }
+
     private static FieldError? Recusa(AlteracoesDoDocumento.Alteracao alteracao, AndamentoDasFases andamento)
     {
         if (MudancaDaBancaMantida.De(alteracao) is { } banca) return Recusa(banca, andamento);
@@ -29,22 +44,21 @@ public static class ConferenciaDasBancasEmFaseIniciada
         FaseCronograma? fase = mudanca.NaEtapa
             ? etapa is null ? null : andamento.FasesDaBase.FaseDaEtapa(etapa)
             : andamento.FasesDaBase.FirstOrDefault(fase => fase.Chave.Valor == mudanca.ChaveDoLugar);
-        if (fase is null || andamento.Da(fase) == AndamentoDaFase.PorComecar) return null;
-        return RecusaDaFase(fase, andamento.Da(fase), mudanca.Ponteiro, "a banca responsável pelo resultado não muda");
+        return RecusaDaFase(fase, andamento, mudanca.Ponteiro, f => $"A fase {f.Citacao} já começou, e a banca responsável pelo resultado não muda.");
     }
 
     private static FieldError? Recusa(MudancaDaBancaMantida mudanca, AndamentoDasFases andamento)
     {
         FaseCronograma? fase = mudanca.NaEtapa ? FaseDaBancaDaEtapa(mudanca, andamento) : FaseDaBanca(mudanca, andamento);
-        if (fase is null || andamento.Da(fase) == AndamentoDaFase.PorComecar) return null;
-        return RecusaDaFase(fase, andamento.Da(fase), mudanca.Ponteiro, QueNaoMuda(mudanca.Assunto));
+        return RecusaDaFase(fase, andamento, mudanca.Ponteiro, f => $"A fase {f.Citacao} já começou, e {QueNaoMuda(mudanca.Assunto)}.");
     }
 
-    private static FieldError RecusaDaFase(FaseCronograma fase, AndamentoDaFase andamento, string ponteiro, string assunto)
+    private static FieldError? RecusaDaFase(FaseCronograma? fase, AndamentoDasFases andamento, string ponteiro, Func<FaseCronograma, string> mensagem)
     {
-        string codigo = andamento == AndamentoDaFase.Concluida
+        if (fase is null || andamento.Da(fase) == AndamentoDaFase.PorComecar) return null;
+        string codigo = andamento.Da(fase) == AndamentoDaFase.Concluida
             ? RetificacaoErrorCodes.FaseConcluidaAlterada : RetificacaoErrorCodes.FaseEmAndamentoAlterada;
-        return new FieldError(ponteiro, new DomainError(codigo, $"A fase {fase.Citacao} já começou, e {assunto}."));
+        return new FieldError(ponteiro, new DomainError(codigo, mensagem(fase)));
     }
 
     private static string QueNaoMuda(AssuntoDaBancaMantida assunto) => assunto switch

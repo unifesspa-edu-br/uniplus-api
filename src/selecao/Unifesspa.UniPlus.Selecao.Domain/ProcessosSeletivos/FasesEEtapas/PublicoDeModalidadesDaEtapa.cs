@@ -136,16 +136,19 @@ public sealed record PublicoDeModalidadesDaEtapa
 
     internal static DescritorDadoCandidato? Descritor(DadoDoCatalogo dado)
     {
-        TipoDominioDado? tipo = dado switch
-        {
-            { Dominio: TipoDoDado.SimOuNao } => TipoDominioDado.Booleano,
-            { Dominio: TipoDoDado.Numerico } => TipoDominioDado.Numerico,
-            { Dominio: TipoDoDado.Opcao, FonteValores: FonteValoresDado.Catalogo or FonteValoresDado.TiposDeDeficiencia } => TipoDominioDado.CategoricoEstatico,
-            { Dominio: TipoDoDado.Opcao, FonteValores: not null } => TipoDominioDado.CategoricoDinamico,
-            _ => null,
-        };
+        TipoDominioDado? tipo = Classificar(dado);
         if (tipo is null) return null;
         string[]? valores = tipo == TipoDominioDado.CategoricoEstatico ? [.. dado.Valores.Where(static valor => valor.Ativo).Select(static valor => valor.Codigo)] : null;
         return DescritorDadoCandidato.Criar(dado.Codigo, tipo.Value, valores).Value;
     }
+
+    /// <summary>O domínio avaliável de um dado do catálogo.</summary>
+    public static TipoDominioDado? Classificar(DadoDoCatalogo dado) => dado switch
+    {
+        { Dominio: TipoDoDado.SimOuNao } => TipoDominioDado.Booleano,
+        { Dominio: TipoDoDado.Numerico } => TipoDominioDado.Numerico,
+        { Dominio: TipoDoDado.Opcao, FonteValores: FonteValoresDado.Catalogo or FonteValoresDado.TiposDeDeficiencia } => TipoDominioDado.CategoricoEstatico,
+        { Dominio: TipoDoDado.Opcao, FonteValores: not null } => TipoDominioDado.CategoricoDinamico,
+        _ => null,
+    };
 }

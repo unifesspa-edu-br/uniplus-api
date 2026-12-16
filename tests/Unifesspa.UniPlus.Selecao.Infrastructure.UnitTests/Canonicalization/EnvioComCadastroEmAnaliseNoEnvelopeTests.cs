@@ -20,7 +20,6 @@ public sealed class EnvioComCadastroEmAnaliseNoEnvelopeTests
 
     [Theory]
     [InlineData("0.0.60")]
-    [InlineData("0.0.61")]
     [InlineData("0.0.62")]
     public void Chaves_VersaoComDeclaracao_ExigeAChave(string versao)
     {

@@ -40,7 +40,7 @@ public sealed class SubstituicaoDeTitularPorSuplenteTests
     private AtuacaoEmBancaParalela.Contexto ComAtuacaoParalela()
     {
         Guid fase = Guid.NewGuid();
-        Banca atual = new(_banca, fase, null, TipoDeBanca.AnaliseDocumental, FiltroDeModalidades.Ausente);
+        Banca atual = new(_banca, fase, null, TipoDeBanca.AnaliseDocumental, new FiltroDeModalidades(true, ["PPI"]));
         Banca outra = atual with { BancaId = Guid.NewGuid() };
         return new(atual, [new(outra, Inicio, null)]);
     }

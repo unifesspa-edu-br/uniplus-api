@@ -127,7 +127,7 @@ internal static class ApoioDoFormularioApresentado
     {
         return new EnvelopeReidratado(
             new ConfiguracaoPublicada(
-            new CronogramaDeclarado(ConfiguracaoPublicadaDeTeste.Localidade, null, [.. processo.CronogramaFases]),
+            CronogramaDeclarado.DasIdentidades(ConfiguracaoPublicadaDeTeste.Localidade, null, [.. processo.CronogramaFases], processo.IdentidadesDasBancas),
             new AvaliacaoDeclarada([.. processo.Etapas], [.. processo.CriteriosDesempate], processo.Classificacao!),
             new VagasDeclaradas([.. processo.DistribuicaoVagas], new(1, false), processo.Fada is not null,
                 processo.Fada, null, processo.AtendimentoEspecializado!),

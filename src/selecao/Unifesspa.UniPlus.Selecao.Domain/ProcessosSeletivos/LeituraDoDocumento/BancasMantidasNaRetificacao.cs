@@ -63,8 +63,8 @@ public static class BancasMantidasNaRetificacao
         List<ParteRecusada> recusas = [];
         List<ItensLidosDaBanca> itens = [];
         List<ImpedimentoLidoDaBanca> impedimentos = [];
-        LerFases(declaracoes, configuracao, mudancas, fases, recusas, itens, impedimentos);
-        LerEtapas(declaracoes, configuracao, mudancas, etapas, recusas, itens, impedimentos);
+        foreach (LugarDeBanca lugar in LugaresDeBanca(declaracoes, configuracao))
+            LerLugar(lugar, mudancas, lugar.NaEtapa ? etapas : fases, recusas, itens, impedimentos);
         return new(fases, etapas, OrigemNoDocumento.SoComPartesRecusadas(recusas)) { Itens = itens, Impedimentos = impedimentos };
     }
 
@@ -79,77 +79,56 @@ public static class BancasMantidasNaRetificacao
         MudancaDaBancaMantida[] mudancas = [.. alteracoes.Itens.Select(MudancaDaBancaMantida.De).OfType<MudancaDaBancaMantida>()];
         List<ModalidadesLidasDaBanca> modalidades = [.. lidas.Modalidades];
         List<ParteRecusada> recusas = [.. lidas.Origem.PartesRecusadas];
-        LerModalidadesDasFases(declaracoes, configuracao, mudancas, cadastros, modalidades, recusas);
-        LerModalidadesDasEtapas(declaracoes, configuracao, mudancas, cadastros, modalidades, recusas);
+        foreach (LugarDeBanca lugar in LugaresDeBanca(declaracoes, configuracao))
+            LerModalidades(lugar, lugar.ChavesAlteradas(mudancas, AssuntoDaBancaMantida.ModalidadesDaConvocacao), cadastros, modalidades, recusas);
         return lidas with { Modalidades = modalidades, Origem = OrigemNoDocumento.SoComPartesRecusadas(recusas) };
     }
 
-    private static void LerModalidadesDasFases(DeclaracoesDoDocumento declaracoes, ConfiguracaoDeclarada configuracao,
-        MudancaDaBancaMantida[] mudancas, CadastrosCitadosNoDocumento cadastros, List<ModalidadesLidasDaBanca> lidas, List<ParteRecusada> recusas)
+    private static void LerModalidades(LugarDeBanca lugar, HashSet<string> chaves, CadastrosCitadosNoDocumento cadastros,
+        List<ModalidadesLidasDaBanca> lidas, List<ParteRecusada> recusas)
     {
-        foreach (FaseNoDocumento fase in declaracoes.Fases)
+        foreach (BancaNoDocumento banca in lugar.Bancas.Where(item => chaves.Contains(item.Chave)))
         {
-            int posicao = configuracao.Cronograma.CronogramaFases.ToList().FindIndex(item => item.Chave.Valor == fase.Chave);
-            if (posicao < 0) continue;
-            IEnumerable<string> existentes = configuracao.Cronograma.CronogramaFases[posicao].BancasRequeridas.Select(item => item.Chave.Valor);
-            HashSet<string> chaves = ChavesAlteradas(mudancas, false, fase.Chave, existentes, AssuntoDaBancaMantida.ModalidadesDaConvocacao);
-            LerModalidades(fase.Bancas, chaves, ("fases", posicao, fase.PosicaoNoDocumento), (false, fase.Chave), cadastros, lidas, recusas);
+            ValorLido<IReadOnlyList<ModalidadeDaConvocacaoCopiada>?> leitura = LeituraDasModalidadesDaBanca.Ler(banca, cadastros, lugar.ListaDeBancas, ValorCitadoNaRecusa.De(banca.Chave));
+            recusas.AddRange(BancasIncluidasNaRetificacao.Recusas(leitura.Recusas, lugar.Posicoes.Lista, lugar.Posicao, lugar.PosicaoNoDocumento));
+            if (leitura.Recusas.Count == 0) lidas.Add(new(lugar.NaEtapa, lugar.Chave, ChaveLocal.Criar(banca.Chave).Value, leitura.Valor));
         }
     }
 
-    private static void LerModalidadesDasEtapas(DeclaracoesDoDocumento declaracoes, ConfiguracaoDeclarada configuracao,
-        MudancaDaBancaMantida[] mudancas, CadastrosCitadosNoDocumento cadastros, List<ModalidadesLidasDaBanca> lidas, List<ParteRecusada> recusas)
+    private sealed record LugarDeBanca(bool NaEtapa, string Chave, string ListaDeBancas, int Posicao,
+        int PosicaoNoDocumento, IReadOnlyList<BancaNoDocumento> Bancas, IEnumerable<string> Existentes)
     {
-        foreach (EtapaNoDocumento etapa in declaracoes.Etapas)
-        {
-            int posicao = configuracao.Avaliacao.Etapas.ToList().FindIndex(item => item.Chave.Valor == etapa.Chave);
-            if (posicao < 0) continue;
-            IEnumerable<string> existentes = configuracao.Avaliacao.Etapas[posicao].Bancas.Select(item => item.Chave.Valor);
-            HashSet<string> chaves = ChavesAlteradas(mudancas, true, etapa.Chave, existentes, AssuntoDaBancaMantida.ModalidadesDaConvocacao);
-            LerModalidades(etapa.Bancas, chaves, ("etapas", posicao, etapa.PosicaoNoDocumento), (true, etapa.Chave), cadastros, lidas, recusas);
-        }
+        public (string Lista, int Posicao, int PosicaoNoDocumento) Posicoes => (NaEtapa ? "etapas" : "fases", Posicao, PosicaoNoDocumento);
+
+        public (bool NaEtapa, string Chave) Identificacao => (NaEtapa, Chave);
+
+        public HashSet<string> ChavesAlteradas(MudancaDaBancaMantida[] mudancas, AssuntoDaBancaMantida assunto) =>
+            BancasMantidasNaRetificacao.ChavesAlteradas(mudancas, NaEtapa, Chave, Existentes, assunto);
     }
 
-    private static void LerModalidades(IReadOnlyList<BancaNoDocumento> bancas, HashSet<string> chaves, (string Lista, int Posicao, int PosicaoNoDocumento) lugar,
-        (bool NaEtapa, string Chave) identificacao, CadastrosCitadosNoDocumento cadastros, List<ModalidadesLidasDaBanca> lidas, List<ParteRecusada> recusas)
-    {
-        string lista = identificacao.NaEtapa ? "bancas" : "bancasRequeridas";
-        foreach (BancaNoDocumento banca in bancas.Where(item => chaves.Contains(item.Chave)))
-        {
-            ValorLido<IReadOnlyList<ModalidadeDaConvocacaoCopiada>?> leitura = LeituraDasModalidadesDaBanca.Ler(banca, cadastros, lista, ValorCitadoNaRecusa.De(banca.Chave));
-            recusas.AddRange(BancasIncluidasNaRetificacao.Recusas(leitura.Recusas, lugar.Lista, lugar.Posicao, lugar.PosicaoNoDocumento));
-            if (leitura.Recusas.Count == 0) lidas.Add(new(identificacao.NaEtapa, identificacao.Chave, ChaveLocal.Criar(banca.Chave).Value, leitura.Valor));
-        }
-    }
-
-    private static void LerFases(DeclaracoesDoDocumento declaracoes, ConfiguracaoDeclarada configuracao, MudancaDaBancaMantida[] mudancas,
-        Dictionary<string, IReadOnlyList<RegraLidaDaBanca>> lidas, List<ParteRecusada> recusas, List<ItensLidosDaBanca> itens, List<ImpedimentoLidoDaBanca> impedimentos)
+    private static IEnumerable<LugarDeBanca> LugaresDeBanca(DeclaracoesDoDocumento declaracoes, ConfiguracaoDeclarada configuracao)
     {
         foreach (FaseNoDocumento fase in declaracoes.Fases)
         {
             int posicao = configuracao.Cronograma.CronogramaFases.ToList().FindIndex(f => f.Chave.Valor == fase.Chave);
-            if (posicao < 0) continue;
-            IEnumerable<string> existentes = configuracao.Cronograma.CronogramaFases[posicao].BancasRequeridas.Select(b => b.Chave.Valor);
-            (string Lista, int Posicao, int PosicaoNoDocumento) lugar = ("fases", posicao, fase.PosicaoNoDocumento);
-            LerRegras(fase.Bancas, ChavesAlteradas(mudancas, false, fase.Chave, existentes, AssuntoDaBancaMantida.RegraDeDeliberacao), lugar, fase.Chave, lidas, recusas);
-            LerItens(fase.Bancas, ChavesAlteradas(mudancas, false, fase.Chave, existentes, AssuntoDaBancaMantida.ItensDeConferencia), lugar, (false, fase.Chave), itens, recusas);
-            LerImpedimentos(fase.Bancas, ChavesAlteradas(mudancas, false, fase.Chave, existentes, AssuntoDaBancaMantida.ImpedimentoDeQuemAvaliou), (false, fase.Chave), impedimentos);
+            if (posicao >= 0) yield return new(false, fase.Chave, "bancasRequeridas", posicao, fase.PosicaoNoDocumento,
+                fase.Bancas, configuracao.Cronograma.CronogramaFases[posicao].BancasRequeridas.Select(b => b.Chave.Valor));
         }
-    }
-
-    private static void LerEtapas(DeclaracoesDoDocumento declaracoes, ConfiguracaoDeclarada configuracao, MudancaDaBancaMantida[] mudancas,
-        Dictionary<string, IReadOnlyList<RegraLidaDaBanca>> lidas, List<ParteRecusada> recusas, List<ItensLidosDaBanca> itens, List<ImpedimentoLidoDaBanca> impedimentos)
-    {
         foreach (EtapaNoDocumento etapa in declaracoes.Etapas)
         {
             int posicao = configuracao.Avaliacao.Etapas.ToList().FindIndex(e => e.Chave.Valor == etapa.Chave);
-            if (posicao < 0) continue;
-            IEnumerable<string> existentes = configuracao.Avaliacao.Etapas[posicao].Bancas.Select(b => b.Chave.Valor);
-            (string Lista, int Posicao, int PosicaoNoDocumento) lugar = ("etapas", posicao, etapa.PosicaoNoDocumento);
-            LerRegras(etapa.Bancas, ChavesAlteradas(mudancas, true, etapa.Chave, existentes, AssuntoDaBancaMantida.RegraDeDeliberacao), lugar, etapa.Chave, lidas, recusas);
-            LerItens(etapa.Bancas, ChavesAlteradas(mudancas, true, etapa.Chave, existentes, AssuntoDaBancaMantida.ItensDeConferencia), lugar, (true, etapa.Chave), itens, recusas);
-            LerImpedimentos(etapa.Bancas, ChavesAlteradas(mudancas, true, etapa.Chave, existentes, AssuntoDaBancaMantida.ImpedimentoDeQuemAvaliou), (true, etapa.Chave), impedimentos);
+            if (posicao >= 0) yield return new(true, etapa.Chave, "bancas", posicao, etapa.PosicaoNoDocumento,
+                etapa.Bancas, configuracao.Avaliacao.Etapas[posicao].Bancas.Select(b => b.Chave.Valor));
         }
+    }
+
+    private static void LerLugar(LugarDeBanca lugar, MudancaDaBancaMantida[] mudancas,
+        Dictionary<string, IReadOnlyList<RegraLidaDaBanca>> lidas, List<ParteRecusada> recusas,
+        List<ItensLidosDaBanca> itens, List<ImpedimentoLidoDaBanca> impedimentos)
+    {
+        LerRegras(lugar.Bancas, lugar.ChavesAlteradas(mudancas, AssuntoDaBancaMantida.RegraDeDeliberacao), lugar.Posicoes, lugar.Chave, lidas, recusas);
+        LerItens(lugar.Bancas, lugar.ChavesAlteradas(mudancas, AssuntoDaBancaMantida.ItensDeConferencia), lugar.Posicoes, lugar.Identificacao, itens, recusas);
+        LerImpedimentos(lugar.Bancas, lugar.ChavesAlteradas(mudancas, AssuntoDaBancaMantida.ImpedimentoDeQuemAvaliou), lugar.Identificacao, impedimentos);
     }
 
     private static HashSet<string> ChavesAlteradas(MudancaDaBancaMantida[] mudancas, bool naEtapa, string lugar, IEnumerable<string> existentes, AssuntoDaBancaMantida assunto) =>
