@@ -1,8 +1,8 @@
 namespace Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Retificacao;
 
-using Unifesspa.UniPlus.Selecao.Domain.Enums;
-
 using System.Globalization;
+
+using Unifesspa.UniPlus.Selecao.Domain.Enums;
 
 internal sealed record MudancaDaBancaResponsavelDoProduto(LugarDaBanca Lugar, string ChaveDoLugar, int PosicaoDoProduto, string Ponteiro)
 {

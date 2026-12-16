@@ -1,9 +1,8 @@
 namespace Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.Retificacao;
 
-using Unifesspa.UniPlus.Selecao.Domain.Enums;
-
 using AwesomeAssertions;
 
+using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Retificacao;
 
 public sealed class MudancaDaBancaMantidaTests
