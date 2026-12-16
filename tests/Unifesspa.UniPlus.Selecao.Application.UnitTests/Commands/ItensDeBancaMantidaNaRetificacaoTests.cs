@@ -99,18 +99,19 @@ public sealed class ItensDeBancaMantidaNaRetificacaoTests
     }
 
     [Theory]
-    [InlineData(false, "/cronograma/fases/0/bancasRequeridas/0")]
-    [InlineData(true, "/etapas/0/bancas/0")]
-    public async Task Retificar_ModalidadesDaBancaMantida_RecusaSemGravar(bool naEtapa, string ponteiro)
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Retificar_ModalidadesDaBancaMantida_Aceita(bool naEtapa)
     {
         CenarioDeRetificacaoPublicada cenario = CenarioComBancasExistentes();
+        CadastrosDasVagasDoRascunhoDeTeste.CadastrarModalidades(cenario.Servicos.CadastrosDaRetificacao, [CadastrosVivos.Modalidade("AC")]);
+        cenario.Servicos.ComModalidades(cenario.Servicos.CadastrosDaRetificacao.Modalidades);
         JsonObject baseDoDocumento = Documento(cenario, incluirChaveDaFase: true);
         JsonObject enviado = baseDoDocumento.DeepClone().AsObject();
         Banca(enviado, naEtapa).Remove("modalidadesDaConvocacao");
         (Result resposta, IEnumerable<object> eventos) = await RetificarAsync(cenario, enviado, baseDoDocumento);
-        resposta.Errors.Should().Contain(e => e.Error.Code == RetificacaoErrorCodes.AlteracaoAindaNaoAceita && e.Field!.StartsWith($"{ponteiro}/modalidadesDaConvocacao", StringComparison.Ordinal));
-        eventos.Should().BeEmpty();
-        await cenario.Servicos.NadaFoiGravadoAsync();
+        resposta.Errors.Should().BeEmpty();
+        eventos.Should().NotBeEmpty();
     }
 
     [Theory]

@@ -49,6 +49,7 @@ public static class ConferenciaDasBancasEmFaseIniciada
 
     private static string QueNaoMuda(AssuntoDaBancaMantida assunto) => assunto switch
     {
+        AssuntoDaBancaMantida.ModalidadesDaConvocacao => "as modalidades da convocação atendidas pela banca não mudam",
         AssuntoDaBancaMantida.RegraDeDeliberacao => "a regra de deliberação da banca não muda",
         AssuntoDaBancaMantida.ItensDeConferencia => "os itens de conferência da banca não mudam",
         AssuntoDaBancaMantida.ImpedimentoDeQuemAvaliou => "a declaração de impedimento de quem avaliou na banca não muda",

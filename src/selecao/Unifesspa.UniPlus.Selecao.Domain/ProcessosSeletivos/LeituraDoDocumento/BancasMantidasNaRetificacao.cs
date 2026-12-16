@@ -32,9 +32,9 @@ public sealed record BancasMantidasLidas(
         return dasModalidades.Com(dosItens);
     }
 
-    internal bool ComBancasNaFase(string chave) => DasFases.ContainsKey(chave) || Itens.Any(i => !i.NaEtapa && i.ChaveDoLugar == chave);
+    internal bool ComBancasNaFase(string chave) => DasFases.ContainsKey(chave) || Itens.Any(i => !i.NaEtapa && i.ChaveDoLugar == chave) || Modalidades.Any(m => !m.NaEtapa && m.ChaveDoLugar == chave);
 
-    internal bool ComBancasNaEtapa(string chave) => DasEtapas.ContainsKey(chave) || Itens.Any(i => i.NaEtapa && i.ChaveDoLugar == chave);
+    internal bool ComBancasNaEtapa(string chave) => DasEtapas.ContainsKey(chave) || Itens.Any(i => i.NaEtapa && i.ChaveDoLugar == chave) || Modalidades.Any(m => m.NaEtapa && m.ChaveDoLugar == chave);
 }
 
 /// <summary>Os itens declarados para uma banca mantida.</summary>
@@ -66,6 +66,60 @@ public static class BancasMantidasNaRetificacao
         LerFases(declaracoes, configuracao, mudancas, fases, recusas, itens, impedimentos);
         LerEtapas(declaracoes, configuracao, mudancas, etapas, recusas, itens, impedimentos);
         return new(fases, etapas, OrigemNoDocumento.SoComPartesRecusadas(recusas)) { Itens = itens, Impedimentos = impedimentos };
+    }
+
+    public static BancasMantidasLidas AcrescentarModalidades(BancasMantidasLidas lidas, DeclaracoesDoDocumento declaracoes,
+        ConfiguracaoDeclarada configuracao, AlteracoesDoDocumento alteracoes, CadastrosCitadosNoDocumento cadastros)
+    {
+        ArgumentNullException.ThrowIfNull(lidas);
+        ArgumentNullException.ThrowIfNull(declaracoes);
+        ArgumentNullException.ThrowIfNull(configuracao);
+        ArgumentNullException.ThrowIfNull(alteracoes);
+        ArgumentNullException.ThrowIfNull(cadastros);
+        MudancaDaBancaMantida[] mudancas = [.. alteracoes.Itens.Select(MudancaDaBancaMantida.De).OfType<MudancaDaBancaMantida>()];
+        List<ModalidadesLidasDaBanca> modalidades = [.. lidas.Modalidades];
+        List<ParteRecusada> recusas = [.. lidas.Origem.PartesRecusadas];
+        LerModalidadesDasFases(declaracoes, configuracao, mudancas, cadastros, modalidades, recusas);
+        LerModalidadesDasEtapas(declaracoes, configuracao, mudancas, cadastros, modalidades, recusas);
+        return lidas with { Modalidades = modalidades, Origem = OrigemNoDocumento.SoComPartesRecusadas(recusas) };
+    }
+
+    private static void LerModalidadesDasFases(DeclaracoesDoDocumento declaracoes, ConfiguracaoDeclarada configuracao,
+        MudancaDaBancaMantida[] mudancas, CadastrosCitadosNoDocumento cadastros, List<ModalidadesLidasDaBanca> lidas, List<ParteRecusada> recusas)
+    {
+        foreach (FaseNoDocumento fase in declaracoes.Fases)
+        {
+            int posicao = configuracao.Cronograma.CronogramaFases.ToList().FindIndex(item => item.Chave.Valor == fase.Chave);
+            if (posicao < 0) continue;
+            IEnumerable<string> existentes = configuracao.Cronograma.CronogramaFases[posicao].BancasRequeridas.Select(item => item.Chave.Valor);
+            HashSet<string> chaves = ChavesAlteradas(mudancas, false, fase.Chave, existentes, AssuntoDaBancaMantida.ModalidadesDaConvocacao);
+            LerModalidades(fase.Bancas, chaves, ("fases", posicao, fase.PosicaoNoDocumento), (false, fase.Chave), cadastros, lidas, recusas);
+        }
+    }
+
+    private static void LerModalidadesDasEtapas(DeclaracoesDoDocumento declaracoes, ConfiguracaoDeclarada configuracao,
+        MudancaDaBancaMantida[] mudancas, CadastrosCitadosNoDocumento cadastros, List<ModalidadesLidasDaBanca> lidas, List<ParteRecusada> recusas)
+    {
+        foreach (EtapaNoDocumento etapa in declaracoes.Etapas)
+        {
+            int posicao = configuracao.Avaliacao.Etapas.ToList().FindIndex(item => item.Chave.Valor == etapa.Chave);
+            if (posicao < 0) continue;
+            IEnumerable<string> existentes = configuracao.Avaliacao.Etapas[posicao].Bancas.Select(item => item.Chave.Valor);
+            HashSet<string> chaves = ChavesAlteradas(mudancas, true, etapa.Chave, existentes, AssuntoDaBancaMantida.ModalidadesDaConvocacao);
+            LerModalidades(etapa.Bancas, chaves, ("etapas", posicao, etapa.PosicaoNoDocumento), (true, etapa.Chave), cadastros, lidas, recusas);
+        }
+    }
+
+    private static void LerModalidades(IReadOnlyList<BancaNoDocumento> bancas, HashSet<string> chaves, (string Lista, int Posicao, int PosicaoNoDocumento) lugar,
+        (bool NaEtapa, string Chave) identificacao, CadastrosCitadosNoDocumento cadastros, List<ModalidadesLidasDaBanca> lidas, List<ParteRecusada> recusas)
+    {
+        string lista = identificacao.NaEtapa ? "bancas" : "bancasRequeridas";
+        foreach (BancaNoDocumento banca in bancas.Where(item => chaves.Contains(item.Chave)))
+        {
+            ValorLido<IReadOnlyList<ModalidadeDaConvocacaoCopiada>?> leitura = LeituraDasModalidadesDaBanca.Ler(banca, cadastros, lista, ValorCitadoNaRecusa.De(banca.Chave));
+            recusas.AddRange(BancasIncluidasNaRetificacao.Recusas(leitura.Recusas, lugar.Lista, lugar.Posicao, lugar.PosicaoNoDocumento));
+            if (leitura.Recusas.Count == 0) lidas.Add(new(identificacao.NaEtapa, identificacao.Chave, ChaveLocal.Criar(banca.Chave).Value, leitura.Valor));
+        }
     }
 
     private static void LerFases(DeclaracoesDoDocumento declaracoes, ConfiguracaoDeclarada configuracao, MudancaDaBancaMantida[] mudancas,
