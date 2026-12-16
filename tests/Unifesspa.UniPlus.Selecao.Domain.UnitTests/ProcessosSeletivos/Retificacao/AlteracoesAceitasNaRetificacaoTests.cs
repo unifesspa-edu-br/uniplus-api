@@ -76,4 +76,25 @@ public sealed class AlteracoesAceitasNaRetificacaoTests
         Conferir(new AlteracoesDoDocumento.Alteracao("/formularios", null, null, ponteiro, tipo)).Should().ContainSingle()
             .Which.Error.Code.Should().Be(RetificacaoErrorCodes.AlteracaoAindaNaoAceita);
 
+    [Theory]
+    [InlineData(Fases, "bancasRequeridas", "integrantes")]
+    [InlineData(Fases, "bancasRequeridas", "modo")]
+    [InlineData(Etapas, "bancas", "suplentes")]
+    [InlineData(Etapas, "bancas", "quorum")]
+    public void Conferir_RegraDeBancaMantida_Aceita(string bloco, string lista, string campo) =>
+        Conferir(Alt(bloco, "lugar", $"{lista}/banca/regraDeDeliberacao/{campo}", $"{bloco}/0/{lista}/0/regraDeDeliberacao/{campo}")).Should().BeEmpty();
+
+    [Theory]
+    [InlineData("tipoBancaCodigo")]
+    [InlineData("categoriasDocumentoCodigos/0")]
+    [InlineData("modalidadesDaConvocacao/0")]
+    [InlineData("formaDeAtribuicaoAosAvaliadores")]
+    [InlineData("formaDaSessao/tipo")]
+    [InlineData("declaracaoDeParticipacao/texto")]
+    public void Conferir_OutroCampoDaBancaMantida_Recusa(string campo)
+    {
+        string ponteiro = $"{Fases}/0/bancasRequeridas/0/{campo}";
+        Conferir(Alt(Fases, "fase", $"bancasRequeridas/banca/{campo}", ponteiro))
+            .Should().ContainSingle().Which.Error.Code.Should().Be(RetificacaoErrorCodes.AlteracaoAindaNaoAceita);
+    }
 }
