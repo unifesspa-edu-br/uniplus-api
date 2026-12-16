@@ -45,6 +45,6 @@ public sealed class LeituraDosDadosDoCandidatoCitados(IDadoCandidatoReader dados
             .Where(catalogo.ContainsKey)
             .ToDictionary(static codigo => codigo, codigo => Citado(catalogo[codigo]), StringComparer.Ordinal);
 
-    private static DadoDoCandidatoCitado Citado(DadoCandidatoView dado) =>
+    internal static DadoDoCandidatoCitado Citado(DadoCandidatoView dado) =>
         new(VocabularioDeDados.ParaRegras(dado), VocabularioDeDados.CopiaNoCatalogo(dado));
 }

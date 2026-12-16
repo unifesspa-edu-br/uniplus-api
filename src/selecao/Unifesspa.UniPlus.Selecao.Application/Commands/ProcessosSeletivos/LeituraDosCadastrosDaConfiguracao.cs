@@ -62,5 +62,6 @@ public sealed class LeituraDosCadastrosDaConfiguracao(
             Precedencias = precedencias,
             CatalogoDosDados = CatalogoDosDadosCitadosDoVivo.De(vivo.Catalogo.Dados),
             DadosParaOpcoes = CatalogoDosDadosCitadosDoVivo.ParaOpcoes(vivo.Catalogo.Dados),
+            DadosDoCandidato = CatalogoDosDadosCitadosDoVivo.DadosDoCandidato(vivo.Catalogo.Dados),
         };
 }

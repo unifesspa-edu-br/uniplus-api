@@ -15,6 +15,7 @@ using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.ProvaPresencial;
 /// </summary>
 public sealed class CadastrosDaConfiguracao
 {
+    private readonly FrozenDictionary<string, DadoDoCandidatoCitado> _dadosDoCandidato = FrozenDictionary<string, DadoDoCandidatoCitado>.Empty;
     private readonly FrozenDictionary<Guid, string> _nomesDasFases = FrozenDictionary<Guid, string>.Empty;
     private readonly FrozenDictionary<(string Codigo, string Versao), RegraDoCatalogoCitada> _regras = FrozenDictionary<(string Codigo, string Versao), RegraDoCatalogoCitada>.Empty;
 
@@ -63,6 +64,13 @@ public sealed class CadastrosDaConfiguracao
     {
         get => _regras;
         init => _regras = (value ?? throw new ArgumentNullException(nameof(value))).ToFrozenDictionary();
+    }
+
+    /// <summary>Os dados do candidato lidos do catálogo, pelo código.</summary>
+    public IReadOnlyDictionary<string, DadoDoCandidatoCitado> DadosDoCandidato
+    {
+        get => _dadosDoCandidato;
+        init => _dadosDoCandidato = (value ?? throw new ArgumentNullException(nameof(value))).ToFrozenDictionary(StringComparer.Ordinal);
     }
 
     /// <summary>Os nomes atuais das fases, pelo identificador de origem.</summary>
