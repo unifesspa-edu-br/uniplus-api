@@ -8257,11 +8257,6 @@
       "titulo": "Nome do processo não declarado"
     },
     {
-      "codigo": "uniplus.selecao.processo_seletivo.nota_do_enem_sem_banca_de_importacao_das_notas",
-      "status": 422,
-      "titulo": "O processo que usa a nota do ENEM com inscrição própria não prevê a banca de importação das notas do INEP"
-    },
-    {
       "codigo": "uniplus.selecao.processo_seletivo.ocorrencia_simulada_invalida",
       "status": 422,
       "titulo": "Ocorrência simulada sem identidade própria no grupo"

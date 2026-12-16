@@ -3,6 +3,7 @@ namespace Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.HomologacaoDasInsc
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Errors;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Conformidade;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Cronograma;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Etapas;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
@@ -182,14 +183,4 @@ internal static class ExigenciaDaHomologacaoPorOrigem
             && string.Equals(atos.AtoDaAncoraDoRecurso, resultado, StringComparison.Ordinal);
     }
 
-    private readonly record struct Veredicto(IReadOnlyList<FieldError> Causas, bool Indeterminado)
-    {
-        internal static Veredicto Atendido => new([], Indeterminado: false);
-
-        internal static Veredicto SemJulgar => new([], Indeterminado: true);
-
-        internal static Veredicto Recusado(IReadOnlyList<FieldError> causas) => new(causas, Indeterminado: false);
-
-        internal bool Conforme => Causas.Count == 0 && !Indeterminado;
-    }
 }

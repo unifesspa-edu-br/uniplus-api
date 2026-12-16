@@ -18,7 +18,6 @@ public sealed class ErrosDasBancasQueAOrigemExigeTests
 
     [Theory(DisplayName = "A falta de banca que a origem exige é mapeada para 422 com o código estável do módulo")]
     [InlineData("ProcessoSeletivo.HomologacaoDasInscricoesSemBanca", "uniplus.selecao.processo_seletivo.homologacao_das_inscricoes_sem_banca")]
-    [InlineData("ProcessoSeletivo.NotaDoEnemSemBancaDeImportacaoDasNotas", "uniplus.selecao.processo_seletivo.nota_do_enem_sem_banca_de_importacao_das_notas")]
     [InlineData("ProcessoSeletivo.ImportacaoExternaSemBancaDeImportacaoDeCandidatos", "uniplus.selecao.processo_seletivo.importacao_externa_sem_banca_de_importacao_de_candidatos")]
     public void Recusa_MapeadaPara422ComOCodigoEstavel(string codigoDoDominio, string codigoNoFio)
     {

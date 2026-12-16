@@ -293,7 +293,7 @@ internal sealed record OpcoesDoProcessoSeletivoPublicavel
     public bool ClassificacaoPeloEnem { get; init; }
     public bool ColetaSolicitacaoIsencao { get; init; }
 
-    /// <summary>Acrescenta à fase de resultado a banca de importação das notas do INEP, que o processo com nota do ENEM exige.</summary>
+    /// <summary>Acrescenta à fase de resultado a banca separada de importação das notas do INEP, que o processo com nota do ENEM aceita, mas não exige.</summary>
     public bool ComBancaDeImportacaoDasNotas { get; init; }
 
     /// <summary>Acrescenta à fase de resultado a banca de importação dos candidatos, que o processo de resultado importado exige.</summary>

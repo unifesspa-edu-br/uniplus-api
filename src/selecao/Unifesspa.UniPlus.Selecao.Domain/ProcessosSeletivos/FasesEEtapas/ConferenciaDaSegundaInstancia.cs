@@ -2,10 +2,9 @@ namespace Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.FasesEEtapas;
 
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Bancas;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Conformidade;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Cronograma;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Etapas;
-
-using Veredicto = Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.FasesEEtapas.ExigenciaDasBancasDaHomologacao.Veredicto;
 
 /// <summary>
 /// A banca de 2ª instância que o recurso exige e a que sobra, juntando fase e etapa. Falta a banca onde um recurso admite
@@ -98,7 +97,7 @@ internal static class ConferenciaDaSegundaInstancia
             || fase.ParteRecusadaEm(FaseDeclarada.ListaDasBancasRequeridas)
             || recusadosPelaInstanciaSuperior.Any(item => item.Recurso is RecursoNaFase noLugar && noLugar.Posicao == posicao);
 
-        return cortada ? Veredicto.SemJulgar : new([CausaDaFaltaNaFase(fase, posicao)], Indeterminado: false);
+        return cortada ? Veredicto.SemJulgar : Veredicto.Recusado([CausaDaFaltaNaFase(fase, posicao)]);
     }
 
     private static Veredicto FaltaNaEtapa(
@@ -114,7 +113,7 @@ internal static class ConferenciaDaSegundaInstancia
             || JulgadorasIndeterminadas.BancasDaFaseDaEtapaIncertas(cronograma, etapa)
             || recusadosPelaInstanciaSuperior.Any(item => item.Recurso.Etapa?.Posicao == posicao);
 
-        return cortada ? Veredicto.SemJulgar : new([CausaDaFaltaNaEtapa(cronograma, etapa, posicao)], Indeterminado: false);
+        return cortada ? Veredicto.SemJulgar : Veredicto.Recusado([CausaDaFaltaNaEtapa(cronograma, etapa, posicao)]);
     }
 
     // A etapa cujos recursos têm parte recusada pode admitir instância superior: a falta fica para ser julgada, e não afirmada.
