@@ -29537,7 +29537,7 @@
         "UNI-REQ-0211"
       ],
       "oQueAconteceu": [
-        "O documento enviado contém uma alteração que a retificação ainda não aceita. São aceitas mudanças no início e no fim de fases e etapas, inclusão e retirada de exigência de documento em fase não concluída, inclusão de fases e etapas novas ao fim com seus motivos de decisão, inclusão e retirada de motivos de decisão em fase ou etapa cuja avaliação ainda não começou, inclusão de bancas novas em fases não concluídas, mudança da opção de enviar com o cadastro em análise em formulário mantido de fase não concluída e a declaração da manifestação de interesse quando o processo ainda não a previa.",
+        "O documento enviado contém uma alteração que a retificação ainda não aceita. São aceitas mudanças no início e no fim de fases e etapas, inclusão e retirada de exigência de documento em fase não concluída, inclusão de fases e etapas novas ao fim com seus motivos de decisão, inclusão e retirada de motivos de decisão em fase ou etapa cuja avaliação ainda não começou, inclusão de bancas novas em fases não concluídas, mudança da composição, do modo de decisão, dos itens de conferência e da declaração de impedimento de quem avaliou em banca mantida de fase não iniciada, indicação, troca ou retirada da banca responsável de item de publicação prevista em fase não iniciada e sem publicação do item, mudança da opção de enviar com o cadastro em análise em formulário mantido de fase não concluída e a declaração da manifestação de interesse quando o processo ainda não a previa.",
         "A recusa é **422** e aponta, no campo, o lugar do documento que foi alterado. Se houver mais de uma alteração recusada, as causas são devolvidas juntas."
       ],
       "comoResolver": [
