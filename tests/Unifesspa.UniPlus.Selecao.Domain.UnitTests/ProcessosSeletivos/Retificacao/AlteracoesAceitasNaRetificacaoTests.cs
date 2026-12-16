@@ -115,7 +115,7 @@ public sealed class AlteracoesAceitasNaRetificacaoTests
     public void Conferir_AlteracaoNaoAceita_MensagemDescreveItensEInclusao(string? campo)
     {
         FieldError recusa = Conferir(new AlteracoesDoDocumento.Alteracao(Etapas, "etapa", campo, "/etapas/0/peso", TipoDaAlteracao.CampoAlterado)).Should().ContainSingle().Which;
-        recusa.Error.Message.Should().Contain("composição, modo de decisão e itens de conferência de bancas mantidas em fase não iniciada");
+        recusa.Error.Message.Should().Contain("composição, modo de decisão, itens de conferência e declaração de impedimento de quem avaliou de bancas mantidas em fase não iniciada");
         recusa.Error.Message.Should().Contain("inclusão de novas fases e etapas ao fim");
     }
 
