@@ -16,6 +16,8 @@ public sealed class IdentidadeDaBanca : IParteDoProcesso
 
     public Guid ProcessoSeletivoId { get; private set; }
 
+    public int? RetiradaNaVersao { get; private set; }
+
     private readonly ListaDeItensDeConferenciaDaBanca _itensDeConferencia = [];
     private readonly ListaDeModalidadesDaBanca _modalidadesDaConvocacao = [];
 
@@ -28,6 +30,17 @@ public sealed class IdentidadeDaBanca : IParteDoProcesso
     internal FiltroDeModalidades Filtro => FiltroDeModalidades.De(FiltroDeModalidadesDeclarado, _modalidadesDaConvocacao);
 
     private IdentidadeDaBanca() { }
+
+    public void RetirarNaVersao(int numero)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(numero);
+        if (RetiradaNaVersao is not null)
+        {
+            throw new InvalidOperationException("A banca já foi retirada.");
+        }
+
+        RetiradaNaVersao = numero;
+    }
 
     public void ConciliarDeclaracao(ConferenciaDaBancaDeclarada declaracao)
     {

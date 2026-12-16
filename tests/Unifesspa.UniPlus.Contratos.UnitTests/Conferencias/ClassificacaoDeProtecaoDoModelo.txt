@@ -1369,6 +1369,7 @@ selecao.bancas.filtro_de_modalidades_declarado: Interno
 selecao.bancas.id: Interno
 selecao.bancas.lugar: Interno
 selecao.bancas.processo_seletivo_id: Interno
+selecao.bancas.retirada_na_versao: Interno
 selecao.bancas_da_etapa.chave_local: Interno
 selecao.bancas_da_etapa.codigo: Interno
 selecao.bancas_da_etapa.consequencia_da_ausencia: Publico
