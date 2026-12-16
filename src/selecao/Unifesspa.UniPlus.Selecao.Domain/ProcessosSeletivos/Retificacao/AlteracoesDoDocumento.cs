@@ -30,6 +30,10 @@ public sealed record AlteracoesDoDocumento(IReadOnlyList<AlteracoesDoDocumento.A
     /// <summary>Indica se o bloco de exigências mudou.</summary>
     public bool MudamAsExigencias => Itens.Any(static item => item.Bloco == BlocoDosDocumentosExigidos || item.Bloco.StartsWith(BlocoDosDocumentosExigidos + "/", StringComparison.Ordinal));
 
+    /// <summary>Indica se modalidades de uma banca mantida mudaram.</summary>
+    public bool MudamAsModalidadesDasBancasMantidas => Itens.Any(static item =>
+        MudancaDaBancaMantida.De(item)?.Assunto == AssuntoDaBancaMantida.ModalidadesDaConvocacao);
+
     /// <summary>Indica se a manifestação de interesse mudou.</summary>
     public bool MudaAManifestacao => Itens.Any(static item => item.Bloco == "/manifestacaoDeInteresse");
 

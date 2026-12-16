@@ -84,10 +84,18 @@ public sealed class AlteracoesAceitasNaRetificacaoTests
     public void Conferir_RegraDeBancaMantida_Aceita(string bloco, string lista, string campo) =>
         Conferir(Alt(bloco, "lugar", $"{lista}/banca/regraDeDeliberacao/{campo}", $"{bloco}/0/{lista}/0/regraDeDeliberacao/{campo}")).Should().BeEmpty();
 
+    [Fact]
+    public void Conferir_ModalidadesDaBancaMantida_Aceita() =>
+        Conferir(Alt(Fases, "fase", "bancasRequeridas/banca/modalidadesDaConvocacao/0", "/modalidadesDaConvocacao/0"))
+            .Should().BeEmpty();
+
+    [Fact]
+    public void ListaDasAlteracoesAceitas_IncluiModalidadesDaConvocacao() =>
+        AlteracoesAceitasNaRetificacao.ListaDasAlteracoesAceitas.Should().Contain("modalidades da convocação atendidas");
+
     [Theory]
     [InlineData("tipoBancaCodigo")]
     [InlineData("categoriasDocumentoCodigos/0")]
-    [InlineData("modalidadesDaConvocacao/0")]
     [InlineData("formaDeAtribuicaoAosAvaliadores")]
     [InlineData("formaDaSessao/tipo")]
     [InlineData("declaracaoDeParticipacao/texto")]

@@ -74,4 +74,22 @@ public sealed class MudancaDaBancaMantidaTests
         AlteracoesDoDocumento.Alteracao alteracao = new(bloco, chave, campo, "/ponteiro", tipo);
         MudancaDaBancaMantida.De(alteracao).Should().BeNull();
     }
+    [Theory]
+    [InlineData("modalidadesDaConvocacao", "/cronograma/fases/3/bancasRequeridas/2/modalidadesDaConvocacao")]
+    [InlineData("modalidadesDaConvocacao/1", "/cronograma/fases/3/bancasRequeridas/2/modalidadesDaConvocacao/1")]
+    public void De_ModalidadesAlteradas_NormalizaPonteiroDaLista(string campo, string ponteiro)
+    {
+        AlteracoesDoDocumento.Alteracao alteracao = new("/cronograma/fases", "lugar", $"bancasRequeridas/banca/{campo}", ponteiro, TipoDaAlteracao.CampoAlterado);
+        MudancaDaBancaMantida.De(alteracao).Should().Be(new MudancaDaBancaMantida(false, "lugar", "banca", "/cronograma/fases/3/bancasRequeridas/2/modalidadesDaConvocacao", AssuntoDaBancaMantida.ModalidadesDaConvocacao));
+    }
+
+    [Theory]
+    [InlineData(TipoDaAlteracao.ParteIncluida)]
+    [InlineData(TipoDaAlteracao.ParteRetirada)]
+    [InlineData(TipoDaAlteracao.OrdemAlterada)]
+    public void De_ModalidadesComOutroTipoDeAlteracao_RetornaNulo(TipoDaAlteracao tipo)
+    {
+        AlteracoesDoDocumento.Alteracao alteracao = new("/etapas", "lugar", "bancas/banca/modalidadesDaConvocacao", "/etapas/0/bancas/0/modalidadesDaConvocacao", tipo);
+        MudancaDaBancaMantida.De(alteracao).Should().BeNull();
+    }
 }

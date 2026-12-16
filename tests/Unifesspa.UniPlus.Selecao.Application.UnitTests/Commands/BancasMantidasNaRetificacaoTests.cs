@@ -91,7 +91,6 @@ public sealed class BancasMantidasNaRetificacaoTests
 
     [Theory]
     [InlineData("categoriasDocumentoCodigos", "[\"CATEGORIA\"]")]
-    [InlineData("modalidadesDaConvocacao", "[\"MODALIDADE\"]")]
     [InlineData("formaDaSessao", "{\"tipo\":\"PRESENCIAL\"}")]
     [InlineData("declaracaoDeParticipacao", "{\"texto\":\"Declaração\"}")]
     public async Task Retificar_CategoriaModalidadeSessaoOuLiberacao_Recusa(string campo, string valor)

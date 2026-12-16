@@ -3,6 +3,7 @@ namespace Unifesspa.UniPlus.Selecao.Application.UnitTests.Commands;
 using AwesomeAssertions;
 
 using Unifesspa.UniPlus.Selecao.Application.Services.DocumentoDaConfiguracao;
+using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.LeituraDoDocumento;
 using Unifesspa.UniPlus.Selecao.Domain.UnitTests.Cenarios;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
@@ -53,6 +54,16 @@ public sealed class ModalidadesDasBancasIncluidasTests
         CodigosCitadosPorCadastro citados = CodigosCitadosNoDocumento.NasInclusoes(documento, Configuracao());
         citados.TiposDeBanca.Should().Equal("TIPO_FASE", "TIPO_ETAPA");
         citados.CategoriasDeDocumento.Should().Equal("CATEGORIA_FASE");
+    }
+
+    [Fact]
+    public void NasInclusoes_BancaMantida_CitaModalidades()
+    {
+        ConfiguracaoDeclarada configuracao = Configuracao();
+        FaseCronograma fase = configuracao.Cronograma.CronogramaFases.Single();
+        string banca = fase.BancasRequeridas.First().Chave.Valor;
+        CodigosCitadosNoDocumento.NasInclusoes(Documento(Fase(fase.Chave.Valor, Banca(banca, "TIPO", "CATEGORIA", "AC"))), configuracao)
+            .Modalidades.Should().Equal("AC");
     }
 
     private static ConfiguracaoDeclarada Configuracao() => PublicacaoDeTeste.NovoProcessoConforme().Declaracao();

@@ -23,12 +23,21 @@ public sealed class AplicacaoDoDocumentoDaRetificacao(LeituraDasExigenciasDaReti
         ConfiguracaoDeclarada configuracao = processo.Declaracao();
         PlanoDaRetificacao plano = PlanoLidoDoDocumento(documento, configuracao, motivosQueSaem);
         IReadOnlyList<MotivoNoDocumento> publicados = PublicadosDe(versaoBase);
-        if (!documento.Alteracoes.IncluemPartes && MudancaNosMotivos.Separar(publicados, documento.Declaracoes.MotivosDeDecisao).Incluidos.Count == 0)
+        if (!PrecisaLerOsCadastros(documento, publicados))
             return await AplicarSemInclusoesAsync(documento, versaoBase, processo, configuracao, plano, instante, cancellationToken).ConfigureAwait(false);
         Result<InclusoesDaRetificacaoLidas> lidas = await leituraDasInclusoes.LerAsync(documento.Declaracoes, configuracao, instante, cancellationToken, VersaoConfiguracao.NumeroDaSucessora(versaoBase.NumeroVersao), documento.Alteracoes.MudamAsExigencias, publicados).ConfigureAwait(false);
         if (lidas.IsFailure) return Result<DocumentoAplicado>.Failure(lidas.Error!);
+        plano = PlanoComModalidades(plano, documento, configuracao, lidas.Value!.Cadastros);
         return await AplicarComInclusoesAsync(documento, versaoBase, processo, plano, lidas.Value!, instante, cancellationToken).ConfigureAwait(false);
     }
+
+    private static bool PrecisaLerOsCadastros(DocumentoDaRetificacao documento, IReadOnlyList<MotivoNoDocumento> publicados) =>
+        documento.Alteracoes.IncluemPartes || documento.Alteracoes.MudamAsModalidadesDasBancasMantidas
+        || MudancaNosMotivos.Separar(publicados, documento.Declaracoes.MotivosDeDecisao).Incluidos.Count > 0;
+
+    private static PlanoDaRetificacao PlanoComModalidades(PlanoDaRetificacao plano, DocumentoDaRetificacao documento,
+        ConfiguracaoDeclarada configuracao, CadastrosCitadosNoDocumento cadastros) =>
+        plano with { BancasMantidas = BancasMantidasNaRetificacao.AcrescentarModalidades(plano.BancasMantidas!, documento.Declaracoes, configuracao, documento.Alteracoes, cadastros) };
 
     private static PlanoDaRetificacao PlanoLidoDoDocumento(DocumentoDaRetificacao documento, ConfiguracaoDeclarada configuracao,
         IReadOnlyList<MotivoComLugar> motivosQueSaem) =>

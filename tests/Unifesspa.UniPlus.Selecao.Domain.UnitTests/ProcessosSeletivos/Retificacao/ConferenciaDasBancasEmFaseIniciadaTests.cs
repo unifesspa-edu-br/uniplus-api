@@ -137,6 +137,36 @@ public sealed class ConferenciaDasBancasEmFaseIniciadaTests
             .Should().Equal("/banca", "/produto");
     }
 
+    [Theory]
+    [InlineData(false, 1, RetificacaoErrorCodes.FaseEmAndamentoAlterada)]
+    [InlineData(false, -1, RetificacaoErrorCodes.FaseConcluidaAlterada)]
+    [InlineData(true, 1, RetificacaoErrorCodes.FaseEmAndamentoAlterada)]
+    [InlineData(true, -1, RetificacaoErrorCodes.FaseConcluidaAlterada)]
+    public void Conferir_ModalidadesEmFaseIniciada_RecusaUmaVezPorBanca(bool naEtapa, int fim, string codigo)
+    {
+        (FaseCronograma fase, EtapaProcesso etapa) = Base(fim);
+        AlteracoesDoDocumento.Alteracao primeira = AlteracaoDeModalidades(fase, etapa, naEtapa, 0);
+        AlteracoesDoDocumento.Alteracao segunda = AlteracaoDeModalidades(fase, etapa, naEtapa, 1);
+        FieldError recusa = Conferir(fase, etapa, true, primeira, segunda).Should().ContainSingle().Subject;
+        recusa.Field.Should().Be("/banca/modalidadesDaConvocacao");
+        recusa.Error.Code.Should().Be(codigo);
+        recusa.Error.Message.Should().Contain("as modalidades da convocação atendidas pela banca não mudam");
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Conferir_ModalidadesEmFaseNaoIniciada_NaoRecusa(bool naEtapa)
+    {
+        (FaseCronograma fase, EtapaProcesso etapa) = Base(1);
+        Conferir(fase, etapa, false, AlteracaoDeModalidades(fase, etapa, naEtapa, 0)).Should().BeEmpty();
+    }
+
+    private static AlteracoesDoDocumento.Alteracao AlteracaoDeModalidades(FaseCronograma fase, EtapaProcesso etapa, bool naEtapa, int posicao) =>
+        new(naEtapa ? "/etapas" : "/cronograma/fases", naEtapa ? etapa.Chave.Valor : fase.Chave.Valor,
+            $"{(naEtapa ? "bancas" : "bancasRequeridas")}/banca/modalidadesDaConvocacao/{posicao}",
+            $"/banca/modalidadesDaConvocacao/{posicao}", TipoDaAlteracao.CampoAlterado);
+
     private static (FaseCronograma, EtapaProcesso) Base(int fim)
     {
         FaseCronograma fase = Fase(1, "PROVA", (Instante.AddDays(-10), Instante.AddDays(fim)));

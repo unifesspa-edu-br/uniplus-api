@@ -112,6 +112,7 @@ internal static class CodigosCitadosNoDocumento
         citados = citados with { DadosDoCandidato = CodigosDistintos.De([.. citados.DadosDoCandidato, .. avaliacao.DadosDoCandidato]) };
         return (mudamAsExigencias ? Unir(citados, NasExigencias(declaracoes)) : citados) with
         {
+            Modalidades = CodigosDistintos.De([.. citados.Modalidades, .. ModalidadesDasBancas(Bancas(declaracoes.Fases, declaracoes.Etapas))]),
             Motivos = MotivosEm(declaracoes with { MotivosDeDecisao = MudancaNosMotivos.Separar(publicados ?? [], declaracoes.MotivosDeDecisao).Incluidos }),
         };
     }

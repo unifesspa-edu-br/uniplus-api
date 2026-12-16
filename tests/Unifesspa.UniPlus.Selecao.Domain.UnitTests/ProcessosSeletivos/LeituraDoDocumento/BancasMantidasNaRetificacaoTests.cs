@@ -224,6 +224,67 @@ public sealed class BancasMantidasNaRetificacaoTests
         lidas.Origem.PartesRecusadas.Should().BeEmpty();
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void AcrescentarModalidades_ListaAlterada_LeBancaDaFaseOuEtapa(bool naEtapa)
+    {
+        DeclaracoesDoDocumento original = DocumentoComBancas();
+        ConfiguracaoDeclarada configuracao = ConfiguracaoLidaDeTeste.LerConfiguracao(original).Configuracao;
+        DeclaracoesDoDocumento enviado = ComModalidades(original, naEtapa, ["AC"]);
+        BancasMantidasLidas lidas = LerModalidades(enviado, configuracao, new([MudancaDeModalidades(naEtapa)]));
+        ModalidadesLidasDaBanca banca = lidas.Modalidades.Should().ContainSingle().Subject;
+        banca.NaEtapa.Should().Be(naEtapa);
+        banca.ChaveDoLugar.Should().Be(naEtapa ? "prova_objetiva" : "inscricao");
+        banca.Banca.Valor.Should().Be(naEtapa ? "etapa" : "primeira");
+        banca.Modalidades!.Select(modalidade => modalidade.Codigo).Should().Equal("AC");
+        lidas.Origem.PartesRecusadas.Should().BeEmpty();
+    }
+
+    [Fact]
+    public void AcrescentarModalidades_ListaOmitida_LeValorNulo()
+    {
+        DeclaracoesDoDocumento original = DocumentoComBancas();
+        ConfiguracaoDeclarada configuracao = ConfiguracaoLidaDeTeste.LerConfiguracao(original).Configuracao;
+        LerModalidades(original, configuracao, new([MudancaDeModalidades(false)])).Modalidades.Should().ContainSingle().Which.Modalidades.Should().BeNull();
+    }
+
+    [Fact]
+    public void AcrescentarModalidades_BancaNaoAlterada_NaoLeNemRecusa()
+    {
+        DeclaracoesDoDocumento original = DocumentoComBancas();
+        ConfiguracaoDeclarada configuracao = ConfiguracaoLidaDeTeste.LerConfiguracao(original).Configuracao;
+        BancasMantidasLidas lidas = LerModalidades(ComModalidades(original, false, ["DESCONHECIDA"]), configuracao, new([MudancaDeItens(false)]));
+        lidas.Modalidades.Should().BeEmpty();
+        lidas.Origem.PartesRecusadas.Should().BeEmpty();
+    }
+
+    [Fact]
+    public void AcrescentarModalidades_CodigosDesconhecidoERepetido_RecusaBancaNoDocumento()
+    {
+        DeclaracoesDoDocumento original = DocumentoComBancas();
+        ConfiguracaoDeclarada configuracao = ConfiguracaoLidaDeTeste.LerConfiguracao(original).Configuracao;
+        DeclaracoesDoDocumento enviado = ComModalidades(original, false, ["DESCONHECIDA", "AC", "AC"]);
+        enviado = enviado with { Fases = [enviado.Fases[0] with { PosicaoNoDocumento = 4, Bancas = [enviado.Fases[0].Bancas[0] with { PosicaoNoDocumento = 2 }] }] };
+        BancasMantidasLidas lidas = LerModalidades(enviado, configuracao, new([MudancaDeModalidades(false)]));
+        lidas.Modalidades.Should().BeEmpty();
+        lidas.Origem.PartesRecusadas.Select(parte => parte.Causa.Field).Should().Equal(
+            "/cronograma/fases/4/bancasRequeridas/2/modalidadesDaConvocacao/0", "/cronograma/fases/4/bancasRequeridas/2/modalidadesDaConvocacao/2");
+        lidas.Origem.PartesRecusadas.Should().OnlyContain(parte => parte.Causa.Error.Message.Contains("primeira"));
+    }
+
+    private static BancasMantidasLidas LerModalidades(DeclaracoesDoDocumento documento, ConfiguracaoDeclarada configuracao, AlteracoesDoDocumento alteracoes) =>
+        BancasMantidasNaRetificacao.AcrescentarModalidades(BancasMantidasNaRetificacao.Ler(documento, configuracao, alteracoes), documento, configuracao, alteracoes, Cadastros("AC"));
+
+    private static DeclaracoesDoDocumento ComModalidades(DeclaracoesDoDocumento documento, bool naEtapa, IReadOnlyList<string>? modalidades) =>
+        naEtapa
+            ? documento with { Etapas = [documento.Etapas[0] with { Bancas = [documento.Etapas[0].Bancas[0] with { ModalidadesDaConvocacao = modalidades }] }] }
+            : documento with { Fases = [documento.Fases[0] with { Bancas = [documento.Fases[0].Bancas[0] with { ModalidadesDaConvocacao = modalidades }] }] };
+
+    private static AlteracoesDoDocumento.Alteracao MudancaDeModalidades(bool naEtapa) =>
+        new(naEtapa ? "/etapas" : "/cronograma/fases", naEtapa ? "prova_objetiva" : "inscricao",
+            $"{(naEtapa ? "bancas/etapa" : "bancasRequeridas/primeira")}/modalidadesDaConvocacao", "/exemplo/modalidadesDaConvocacao", TipoDaAlteracao.CampoAlterado);
+
     private static DeclaracoesDoDocumento ComImpedimento(DeclaracoesDoDocumento documento, bool naEtapa, bool? impedimento) =>
         naEtapa
             ? documento with { Etapas = [documento.Etapas[0] with { Bancas = [documento.Etapas[0].Bancas[0] with { ImpedeQuemAvaliouDeJulgarORecurso = impedimento }] }] }
