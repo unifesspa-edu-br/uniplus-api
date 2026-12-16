@@ -21,7 +21,7 @@ public sealed class AplicacaoDoDocumentoDaRetificacao(LeituraDasExigenciasDaReti
             ? MotivosQueSaem(documento, versaoBase, processo, basePublicada) : [];
         ConfiguracaoDeclarada configuracao = processo.Declaracao();
         PeriodosRetificados periodos = documento.Periodos.SomenteDasPartesDe(configuracao);
-        PlanoDaRetificacao plano = PlanoDaRetificacao.DosPeriodos(periodos) with { MotivosQueSaem = motivosQueSaem };
+        PlanoDaRetificacao plano = PlanoDaRetificacao.DosPeriodos(periodos) with { MotivosQueSaem = motivosQueSaem, BancasMantidas = BancasMantidasNaRetificacao.Ler(documento.Declaracoes, configuracao, documento.Alteracoes) };
         IReadOnlyList<MotivoNoDocumento> publicados = PublicadosDe(versaoBase);
         if (!documento.Alteracoes.IncluemPartes && MudancaNosMotivos.Separar(publicados, documento.Declaracoes.MotivosDeDecisao).Incluidos.Count == 0)
             return await AplicarSemInclusoesAsync(documento, versaoBase, processo, configuracao, plano, instante, cancellationToken).ConfigureAwait(false);
@@ -67,7 +67,7 @@ public sealed class AplicacaoDoDocumentoDaRetificacao(LeituraDasExigenciasDaReti
         Result aplicada = processo.AplicarDocumentoDaRetificacao(plano with { Manifestacao = manifestacao.Valor });
         if (aplicada.IsFailure) return Result<DocumentoAplicado>.ValidationFailure(aplicada.Errors);
         ConfiguracaoDeclarada configuracao = processo.Declaracao();
-        OrigemNoDocumento origemDasBancas = OrigemDasBancasIncluidas(documento, configuracao, plano);
+        OrigemNoDocumento origemDasBancas = OrigemDasBancasDaRetificacao.Das(documento.Declaracoes, configuracao, plano.Inclusoes?.BancasIncluidas, plano.BancasMantidas);
         OrigemNoDocumento origemDosMotivos = OrigemDosMotivosDaRetificacao.Das(documento.Declaracoes, configuracao,
             publicados, (plano.Inclusoes?.PosicoesDosMotivosAdotados ?? []).ToHashSet());
         OrigemNoDocumento reunida = OrigemNoDocumento.Reunir([origem, manifestacao.Origem, origemDasBancas, origemDosMotivos]);
@@ -76,11 +76,6 @@ public sealed class AplicacaoDoDocumentoDaRetificacao(LeituraDasExigenciasDaReti
 
     private IReadOnlyList<MotivoNoDocumento> PublicadosDe(VersaoConfiguracao versaoBase) =>
         DeclaracoesDoDocumentoLidas.De(leitura.Comparacao.Projetar(versaoBase)).MotivosDeDecisao;
-
-    private static OrigemNoDocumento OrigemDasBancasIncluidas(DocumentoDaRetificacao documento, ConfiguracaoDeclarada configuracao, PlanoDaRetificacao plano) =>
-        plano.Inclusoes?.BancasIncluidas is { } bancas
-            ? BancasIncluidasNaRetificacao.OrigemDasBancas(documento.Declaracoes, configuracao, bancas)
-            : OrigemNoDocumento.Identidade;
 
     private Result<DocumentoAplicado> AplicarPeriodos(ProcessoSeletivo processo, ConfiguracaoDeclarada configuracao, PlanoDaRetificacao plano, DocumentoDaRetificacao documento, VersaoConfiguracao versaoBase)
     {
