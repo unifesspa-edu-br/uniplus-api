@@ -88,8 +88,8 @@ O item da conformidade que fica pendente porque a leitura do documento recusou u
 A emenda anterior fez o item pendente por parte recusada citar a parte. Restavam itens que conferem cada fase, cada etapa ou o conjunto delas e saíam conformes, ou reprovavam por causa que não foi conferida, quando a leitura recusava uma fase ou etapa por inteiro, porque essa parte fica fora das fases e etapas aceitas.
 
 1. O item cuja regra confere cada fase, cada etapa ou o conjunto delas fica pendente e cita a fase ou etapa recusada por inteiro, pela citação da emenda anterior. A regra continua julgando as partes aceitas, e a decisão delas não muda.
-2. A regra que conclui pela ausência («nenhuma etapa compõe a nota», «fase que agrupa etapas sem etapa que aconteça nela») fica suspensa quando a leitura recusou etapa por inteiro. O item cita a etapa só quando a suspensão tirou uma conclusão.
-3. A primeira fase depois da importação continua sem julgar quando há fase recusada. O item passa a citar a fase.
+2. A regra que conclui pela ausência («nenhuma etapa compõe a nota», «fase que agrupa etapas sem etapa que aconteça nela») fica suspensa quando a leitura recusou etapa por inteiro. Os itens que dependem dessa conclusão citam a etapa quando a suspensão tirou uma conclusão; o item das etapas em conjunto cita a etapa recusada sempre que ela existe, porque a nota dela não foi conferida.
+3. A primeira fase depois da importação continua sem julgar quando há fase recusada. O item passa a citar a fase só quando esse corte escondeu uma recusa; com primeira fase válida, o item segue conforme e sem citação.
 4. Os itens de declaração das fases e das etapas não ganham o texto: a fase ou etapa recusada por inteiro já é item próprio, com a causa.
 
 Nenhum código de erro novo. Duas causas deixam de sair quando há etapa recusada, só no diagnóstico do documento. O item 4 preserva a regra de que o painel e a conferência concordam.
