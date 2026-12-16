@@ -9,6 +9,15 @@ namespace Unifesspa.UniPlus.Configuracao.Contracts;
 public interface IOfertaCursoReader
 {
     /// <summary>
+    /// Lista identificações atuais apenas para identificar as ofertas, nunca para decisões.
+    /// Ofertas apagadas ou inexistentes não retornam, nem como valores vazios. O campus é nulo
+    /// quando o local de oferta não tem campus responsável.
+    /// </summary>
+    Task<IReadOnlyList<IdentificacaoAtualDaOferta>> ListarIdentificacoesAtuaisPorIdsAsync(
+        IReadOnlyCollection<Guid> ofertaIds,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// Lista todas as ofertas de curso vivas (não soft-deleted), ordenadas por
     /// <c>Id</c> ascendente para determinismo cross-cliente.
     /// </summary>
