@@ -13,6 +13,8 @@ public interface IComposicaoDaBancaRepository
     void AdicionarSubstituicao(SubstituicaoNaBanca substituicao);
     Task<TextoSensivelCifrado> CifrarMotivoAsync(TextoSensivel motivo, CancellationToken cancellationToken);
     void Remover(DesignacaoNaBanca designacao);
+    Task<ComposicaoDaBanca?> ObterParaLeituraAsync(
+        Guid processoId, Guid faseId, Guid? etapaId, Guid bancaId, CancellationToken cancellationToken);
     Task<ComposicaoDaBanca?> ObterParaMutacaoAsync(
         Guid processoId, Guid faseId, Guid? etapaId, Guid bancaId, CancellationToken cancellationToken);
 }

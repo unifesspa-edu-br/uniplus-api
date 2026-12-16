@@ -132,6 +132,8 @@ public sealed class AnteciparFimDaSubstituicaoTests
             Acesso.ExigirAsync(default!, default, default).ReturnsForAnyArgs(ResultadoDoAcesso.Permitido);
             Repositorio.ObterParaMutacaoAsync(processo, fase, null, banca, Arg.Any<CancellationToken>())
                 .Returns(new ComposicaoDaBanca(banca, [], [Substituicao]));
+            Repositorio.ObterParaLeituraAsync(processo, fase, null, banca, Arg.Any<CancellationToken>())
+                .Returns(new ComposicaoDaBanca(banca, [], [Substituicao]));
             Servico = new(Acesso, Fases, Repositorio, TimeProvider.System, Unidade);
         }
 

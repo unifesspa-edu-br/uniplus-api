@@ -25,7 +25,7 @@ public sealed class ObterComposicaoDaBancaQueryHandlerTests
         c.Acesso.ExigirAsync(default!, default, default).ReturnsForAnyArgs(ResultadoDoAcesso.Negado);
         Result<ComposicaoDaBancaDto> resultado = await c.Consultar();
         resultado.Error!.Code.Should().Be(ComposicaoDaBancaErrorCodes.ComposicaoNaoEncontrada);
-        await c.Repositorio.DidNotReceiveWithAnyArgs().ObterParaMutacaoAsync(default, default, default, default, default);
+        await c.Repositorio.DidNotReceiveWithAnyArgs().ObterParaLeituraAsync(default, default, default, default, default);
     }
 
     [Fact]
@@ -34,7 +34,7 @@ public sealed class ObterComposicaoDaBancaQueryHandlerTests
         Cenario c = new();
         Result<ComposicaoDaBancaDto> resultado = await c.Consultar();
         resultado.Error!.Code.Should().Be(ComposicaoDaBancaErrorCodes.ComposicaoNaoEncontrada);
-        await c.Repositorio.Received(1).ObterParaMutacaoAsync(c.Processo, c.Fase, null, c.Banca, Arg.Any<CancellationToken>());
+        await c.Repositorio.Received(1).ObterParaLeituraAsync(c.Processo, c.Fase, null, c.Banca, Arg.Any<CancellationToken>());
         await c.Repositorio.DidNotReceiveWithAnyArgs().ObterNumerosDasPortariasAsync(default, default!, default);
     }
 
@@ -75,7 +75,7 @@ public sealed class ObterComposicaoDaBancaQueryHandlerTests
         DesignacaoNaBanca designacao = DesignacaoNaBanca.Criar(c.Banca, pessoa, TitularidadeNaBanca.Titular, FuncaoNaBanca.Integrante, c.Agora.AddDays(-2));
         if (designada) { designacao.Designar(Guid.NewGuid(), Guid.NewGuid(), pessoa, c.Agora.AddDays(-2)); }
         if (revogada) { designacao.Revogar(pessoa, c.Agora.AddDays(-1)); }
-        c.Repositorio.ObterParaMutacaoAsync(c.Processo, c.Fase, null, c.Banca, Arg.Any<CancellationToken>())
+        c.Repositorio.ObterParaLeituraAsync(c.Processo, c.Fase, null, c.Banca, Arg.Any<CancellationToken>())
             .Returns(new ComposicaoDaBanca(c.Banca, [designacao], []));
         c.Repositorio.ObterNumerosDasPortariasAsync(c.Processo, Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>())
             .Returns(new Dictionary<Guid, string>());
@@ -95,7 +95,7 @@ public sealed class ObterComposicaoDaBancaQueryHandlerTests
         designacao.Revogar(pessoa, c.Agora.AddDays(-1));
         SubstituicaoNaBanca substituicao = SubstituicaoNaBanca.Criar(c.Banca, Guid.NewGuid(), Guid.NewGuid(),
             PeriodoDaSubstituicao.Criar(c.Agora.AddDays(-2), c.Agora), pessoa, TextoSensivelCifrado.Reidratar([1, 2, 3]), c.Agora.AddDays(-2));
-        c.Repositorio.ObterParaMutacaoAsync(c.Processo, c.Fase, null, c.Banca, Arg.Any<CancellationToken>())
+        c.Repositorio.ObterParaLeituraAsync(c.Processo, c.Fase, null, c.Banca, Arg.Any<CancellationToken>())
             .Returns(new ComposicaoDaBanca(c.Banca, [designacao], [substituicao]));
         c.Repositorio.ObterNumerosDasPortariasAsync(c.Processo, Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>())
             .Returns(new Dictionary<Guid, string> { [portaria] = "123" });

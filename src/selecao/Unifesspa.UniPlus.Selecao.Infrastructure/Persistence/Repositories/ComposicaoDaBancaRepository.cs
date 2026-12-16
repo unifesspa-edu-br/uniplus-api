@@ -13,7 +13,7 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Authorization;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Cryptography;
 
-internal sealed class ComposicaoDaBancaRepository(UniPlusDbContext contexto, IUniPlusEncryptionService cifra) : IComposicaoDaBancaRepository
+internal sealed class ComposicaoDaBancaRepository(UniPlusDbContext contexto, IUniPlusEncryptionService cifra, IProcessoSeletivoRepository processos) : IComposicaoDaBancaRepository
 {
     public async Task<IReadOnlyDictionary<Guid, string>> ObterNumerosDasPortariasAsync(Guid processoId, IReadOnlyCollection<Guid> ids, CancellationToken cancellationToken) =>
         await contexto.Set<PortariaDeDesignacao>().AsNoTracking().Where(p => p.ProcessoSeletivoId == processoId && ids.Contains(p.Id))
@@ -48,6 +48,17 @@ internal sealed class ComposicaoDaBancaRepository(UniPlusDbContext contexto, IUn
     public void Remover(DesignacaoNaBanca designacao) => contexto.Set<DesignacaoNaBanca>().Remove(designacao);
 
     public async Task<ComposicaoDaBanca?> ObterParaMutacaoAsync(
+        Guid processoId, Guid faseId, Guid? etapaId, Guid bancaId, CancellationToken cancellationToken)
+    {
+        await processos.TravarParaLeituraAsync(processoId, cancellationToken).ConfigureAwait(false);
+        return await BuscarComposicaoAsync(processoId, faseId, etapaId, bancaId, cancellationToken).ConfigureAwait(false);
+    }
+
+    public Task<ComposicaoDaBanca?> ObterParaLeituraAsync(
+        Guid processoId, Guid faseId, Guid? etapaId, Guid bancaId, CancellationToken cancellationToken) =>
+        BuscarComposicaoAsync(processoId, faseId, etapaId, bancaId, cancellationToken);
+
+    private async Task<ComposicaoDaBanca?> BuscarComposicaoAsync(
         Guid processoId, Guid faseId, Guid? etapaId, Guid bancaId, CancellationToken cancellationToken)
     {
         Result<VinculosDaBanca> vinculos = VinculosDaBanca.From(faseId, bancaId, etapaId);

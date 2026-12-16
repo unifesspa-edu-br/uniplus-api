@@ -40,7 +40,15 @@ public sealed class AutorizacaoDaComposicaoDaBancaTests
         await c.Fases.DidNotReceiveWithAnyArgs().DaFaseAsync(default, default, default);
         await c.Acesso.Received(1).ExigirAsync(operacao == "obter" ? PermissaoSelecao.BancasConsultar.Requisito : PermissaoSelecao.BancasDesignar.Requisito,
             Arg.Is<ResourceContext>(r => r.UnidadeProprietariaId == c.Unidade && r.ResourceId == c.Fase), Arg.Any<CancellationToken>());
-        await c.Repositorio.Received(permitido ? 1 : 0).ObterParaMutacaoAsync(c.Processo, c.Fase, c.Etapa, c.Banca, Arg.Any<CancellationToken>());
+        await ConferirBuscaDaComposicaoAsync(c, operacao, permitido ? 1 : 0);
+    }
+
+    private static async Task ConferirBuscaDaComposicaoAsync(Cenario c, string operacao, int chamadas)
+    {
+        if (operacao == "obter")
+            await c.Repositorio.Received(chamadas).ObterParaLeituraAsync(c.Processo, c.Fase, c.Etapa, c.Banca, Arg.Any<CancellationToken>());
+        else
+            await c.Repositorio.Received(chamadas).ObterParaMutacaoAsync(c.Processo, c.Fase, c.Etapa, c.Banca, Arg.Any<CancellationToken>());
     }
 
     [Theory]

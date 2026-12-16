@@ -12,7 +12,7 @@ internal sealed class InstrucaoDeBloqueio
     public static InstrucaoDeBloqueio ProcessoExclusivo { get; } =
         new("SELECT 1 FROM selecao.processos_seletivos WHERE id = {1} FOR UPDATE");
 
-    /// <summary>A linha do processo, compartilhada: quem decide sobre o processo sem mudá-lo (inscrição). Convive com outra compartilhada e espera a exclusiva.</summary>
+    /// <summary>A linha do processo, compartilhada: quem decide sobre o processo sem mudá-lo (inscrição) e quem grava na composição de uma banca. Convive com outra compartilhada e espera a exclusiva.</summary>
     public static InstrucaoDeBloqueio ProcessoCompartilhado { get; } =
         new("SELECT 1 FROM selecao.processos_seletivos WHERE id = {1} FOR SHARE");
 

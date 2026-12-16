@@ -41,7 +41,7 @@ public static class ObterComposicaoDaBancaQueryHandler
             (acesso, fases), query.ProcessoId, query.FaseId, query.EtapaId, PermissaoSelecao.BancasConsultar,
             ComposicaoDaBancaErrors.ComposicaoNaoEncontrada(query.BancaId), cancellationToken).ConfigureAwait(false);
         if (resultadoDoAcesso.IsFailure) { return Result<ComposicaoDaBancaDto>.Failure(resultadoDoAcesso.Error!); }
-        ComposicaoDaBanca? composicao = await repositorio.ObterParaMutacaoAsync(query.ProcessoId, query.FaseId, query.EtapaId, query.BancaId, cancellationToken).ConfigureAwait(false);
+        ComposicaoDaBanca? composicao = await repositorio.ObterParaLeituraAsync(query.ProcessoId, query.FaseId, query.EtapaId, query.BancaId, cancellationToken).ConfigureAwait(false);
         if (composicao is null) { return Result<ComposicaoDaBancaDto>.Failure(ComposicaoDaBancaErrors.ComposicaoNaoEncontrada(query.BancaId)); }
         return Result<ComposicaoDaBancaDto>.Success(await ProjetarAsync(query.ProcessoId, composicao, repositorio, relogio.GetUtcNow(), cancellationToken).ConfigureAwait(false));
     }
