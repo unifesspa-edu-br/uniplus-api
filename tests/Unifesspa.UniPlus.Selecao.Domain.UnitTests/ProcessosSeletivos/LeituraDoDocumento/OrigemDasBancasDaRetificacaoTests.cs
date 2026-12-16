@@ -38,6 +38,25 @@ public sealed class OrigemDasBancasDaRetificacaoTests
         origem.PartesRecusadas.Should().ContainSingle().Which.Causa.Field.Should().Be("/cronograma/fases/0/bancasRequeridas/2/regraDeDeliberacao/suplentes");
     }
 
+    [Fact]
+    public void Das_ItensDeBancasMantidas_TraduzAsPosicoesDaFaseEDaEtapa()
+    {
+        DeclaracoesDoDocumento original = DocumentoComBancas();
+        ConfiguracaoDeclarada configuracao = ConfiguracaoLidaDeTeste.LerConfiguracao(original).Configuracao;
+        DeclaracoesDoDocumento enviado = original with
+        {
+            Fases = [original.Fases[0] with { Bancas = [original.Fases[0].Bancas[0] with { PosicaoNoDocumento = 3 }] }, original.Fases[1]],
+            Etapas = [original.Etapas[0] with { Bancas = [original.Etapas[0].Bancas[0] with { PosicaoNoDocumento = 2 }] }],
+        };
+        AlteracoesDoDocumento alteracoes = new([
+            new("/cronograma/fases", "inscricao", "bancasRequeridas/fase/itensDeConferencia", "/exemplo", TipoDaAlteracao.CampoAlterado),
+            new("/etapas", "prova_objetiva", "bancas/etapa/itensDeConferencia", "/exemplo", TipoDaAlteracao.CampoAlterado)]);
+        BancasMantidasLidas mantidas = BancasMantidasNaRetificacao.Ler(enviado, configuracao, alteracoes);
+        OrigemNoDocumento origem = OrigemDasBancasDaRetificacao.Das(enviado, configuracao, null, mantidas);
+        PonteiroNoDocumento.Converter("fases[0].bancasRequeridas[0]", origem).Should().Be("/cronograma/fases/0/bancasRequeridas/3");
+        PonteiroNoDocumento.Converter("etapas[0].bancas[0]", origem).Should().Be("/etapas/0/bancas/2");
+    }
+
     private static DeclaracoesDoDocumento DocumentoComBancas()
     {
         DeclaracoesDoDocumento documento = ConfiguracaoLidaDeTeste.DocumentoComMotivos();
