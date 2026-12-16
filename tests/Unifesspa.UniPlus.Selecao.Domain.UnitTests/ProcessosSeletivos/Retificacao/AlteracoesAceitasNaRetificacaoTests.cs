@@ -97,4 +97,26 @@ public sealed class AlteracoesAceitasNaRetificacaoTests
         Conferir(Alt(Fases, "fase", $"bancasRequeridas/banca/{campo}", ponteiro))
             .Should().ContainSingle().Which.Error.Code.Should().Be(RetificacaoErrorCodes.AlteracaoAindaNaoAceita);
     }
+    [Theory]
+    [InlineData(Fases, "bancasRequeridas", TipoDaAlteracao.CampoAlterado)]
+    [InlineData(Fases, "bancasRequeridas", TipoDaAlteracao.ParteIncluida)]
+    [InlineData(Fases, "bancasRequeridas", TipoDaAlteracao.ParteRetirada)]
+    [InlineData(Fases, "bancasRequeridas", TipoDaAlteracao.OrdemAlterada)]
+    [InlineData(Etapas, "bancas", TipoDaAlteracao.CampoAlterado)]
+    [InlineData(Etapas, "bancas", TipoDaAlteracao.ParteIncluida)]
+    [InlineData(Etapas, "bancas", TipoDaAlteracao.ParteRetirada)]
+    [InlineData(Etapas, "bancas", TipoDaAlteracao.OrdemAlterada)]
+    public void Conferir_ItensDeBancaMantida_Aceita(string bloco, string lista, TipoDaAlteracao tipo) =>
+        Conferir(new AlteracoesDoDocumento.Alteracao(bloco, "lugar", $"{lista}/banca/itensDeConferencia", $"{bloco}/0/{lista}/0/itensDeConferencia/0", tipo)).Should().BeEmpty();
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("peso")]
+    public void Conferir_AlteracaoNaoAceita_MensagemDescreveItensEInclusao(string? campo)
+    {
+        FieldError recusa = Conferir(new AlteracoesDoDocumento.Alteracao(Etapas, "etapa", campo, "/etapas/0/peso", TipoDaAlteracao.CampoAlterado)).Should().ContainSingle().Which;
+        recusa.Error.Message.Should().Contain("composição, modo de decisão e itens de conferência de bancas mantidas em fase não iniciada");
+        recusa.Error.Message.Should().Contain("inclusão de novas fases e etapas ao fim");
+    }
+
 }
