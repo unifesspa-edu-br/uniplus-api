@@ -5,4 +5,4 @@ using Unifesspa.UniPlus.Configuracao.Application.DTOs;
 using Unifesspa.UniPlus.Kernel.Results;
 
 /// <summary>Desativa o cadastro, conservando o aceite já dado.</summary>
-public sealed record DesativarAssinanteCommand(Guid UnidadeId, Guid Id, int? VersaoEsperada) : ICommand<Result<AssinanteDto>>;
+public sealed record DesativarAssinanteCommand(Guid UnidadeId, Guid Id, IfMatchDoCadastro IfMatch) : ICommand<Result<AssinanteDto>>;

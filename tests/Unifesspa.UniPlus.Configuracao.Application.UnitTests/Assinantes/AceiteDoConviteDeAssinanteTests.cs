@@ -77,9 +77,9 @@ public sealed class AceiteDoConviteDeAssinanteTests
         PessoaCadastradaParaAssinar pessoa = Pendente();
         int revisaoVelha = pessoa.Aceite.RevisaoAtual - 1;
 
-        Result quemPassou = await ConfirmarAsync(Tentativa(pessoa) with { RevisaoInformada = revisaoVelha });
-        Result cpfDiferente = await ConfirmarAsync(Tentativa(Pendente()) with { CpfDaConta = OutroCpf, RevisaoInformada = revisaoVelha });
-        Result outraConta = await ConfirmarAsync(Tentativa(PendenteDeOutraConta()) with { CodigoDaConta = "conta-outra", RevisaoInformada = 1 });
+        Result quemPassou = await ConfirmarAsync(Tentativa(pessoa) with { IfMatch = new(FormaDoIfMatch.Informada, revisaoVelha) });
+        Result cpfDiferente = await ConfirmarAsync(Tentativa(Pendente()) with { CpfDaConta = OutroCpf, IfMatch = new(FormaDoIfMatch.Informada, revisaoVelha) });
+        Result outraConta = await ConfirmarAsync(Tentativa(PendenteDeOutraConta()) with { CodigoDaConta = "conta-outra", IfMatch = new(FormaDoIfMatch.Informada, 1) });
 
         quemPassou.Errors[0].Error.Code.Should().Be(CadastroDeAssinantesErrorCodes.PrecondicaoFalhou);
         cpfDiferente.Errors[0].Error.Code.Should().Be(CadastroDeAssinantesErrorCodes.ConviteIndisponivel);
@@ -93,7 +93,7 @@ public sealed class AceiteDoConviteDeAssinanteTests
     {
         PessoaCadastradaParaAssinar pessoa = Pendente();
 
-        Result resposta = await ConfirmarAsync(Tentativa(pessoa) with { FormaDoIfMatch = FormaDoIfMatch.Ausente, RevisaoInformada = null });
+        Result resposta = await ConfirmarAsync(Tentativa(pessoa) with { IfMatch = new(FormaDoIfMatch.Ausente, null) });
 
         resposta.Errors[0].Error.Code.Should().Be(CadastroDeAssinantesErrorCodes.PrecondicaoRequerida);
         await _cenario.Repositorio.Received(1).ObterPorReferenciaDoConviteECpfAsync(pessoa.ReferenciaDoConvite, Arg.Any<Cpf>(), Arg.Any<CancellationToken>());
@@ -105,7 +105,7 @@ public sealed class AceiteDoConviteDeAssinanteTests
     {
         PessoaCadastradaParaAssinar pessoa = Pendente();
 
-        Result resposta = await ConfirmarAsync(Tentativa(pessoa) with { FormaDoIfMatch = FormaDoIfMatch.Malformada, RevisaoInformada = null });
+        Result resposta = await ConfirmarAsync(Tentativa(pessoa) with { IfMatch = new(FormaDoIfMatch.Malformada, null) });
 
         resposta.Errors[0].Error.Code.Should().Be(CadastroDeAssinantesErrorCodes.PrecondicaoMalformada);
         await _cenario.Repositorio.DidNotReceive().AtualizarAsync(Arg.Any<PessoaCadastradaParaAssinar>(), Arg.Any<CancellationToken>());
@@ -118,7 +118,7 @@ public sealed class AceiteDoConviteDeAssinanteTests
     {
         FormaDoIfMatch forma = malformado ? FormaDoIfMatch.Malformada : FormaDoIfMatch.Ausente;
         ConfirmarAceiteDeAssinanteCommand[] tentativas =
-            [.. TentativasDeConviteIndisponivel().Select(t => t with { RevisaoInformada = null, FormaDoIfMatch = forma })];
+            [.. TentativasDeConviteIndisponivel().Select(t => t with { IfMatch = new(forma, null) })];
 
         Result[] respostas = [.. await Task.WhenAll(tentativas.Select(ConfirmarAsync))];
 
@@ -130,9 +130,7 @@ public sealed class AceiteDoConviteDeAssinanteTests
     public async Task Confirmar_ConviteValido_VinculaAContaECancelaOAviso()
     {
         PessoaCadastradaParaAssinar pessoa = Pendente();
-        Guid? avisoEmAberto = pessoa.AvisoDeAceiteEmAberto;
-        avisoEmAberto.Should().NotBeNull();
-        Guid aviso = avisoEmAberto.Value;
+        Guid aviso = AvisoEmAberto(pessoa);
 
         Result resposta = await ConfirmarAsync(Tentativa(pessoa));
 
@@ -183,7 +181,7 @@ public sealed class AceiteDoConviteDeAssinanteTests
     ];
 
     private static ConfirmarAceiteDeAssinanteCommand Tentativa(PessoaCadastradaParaAssinar pessoa) =>
-        new(pessoa.ReferenciaDoConvite, CpfDaPessoa, Emissor, Conta, FormaDoIfMatch.Informada, pessoa.Aceite.RevisaoAtual);
+        new(pessoa.ReferenciaDoConvite, CpfDaPessoa, Emissor, Conta, new(FormaDoIfMatch.Informada, pessoa.Aceite.RevisaoAtual));
 
     private static ConsultarConviteDeAssinanteQuery Consulta(PessoaCadastradaParaAssinar pessoa) =>
         new(pessoa.ReferenciaDoConvite, CpfDaPessoa, Emissor, Conta);

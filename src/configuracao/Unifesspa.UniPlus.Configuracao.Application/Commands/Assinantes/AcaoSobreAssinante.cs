@@ -16,29 +16,29 @@ using Unifesspa.UniPlus.Kernel.Results;
 internal static class AcaoSobreAssinante
 {
     public static async Task<Result<PessoaCadastradaParaAssinar>> AbrirAsync(
-        IRepositorioDosAssinantes repositorio, Guid unidadeId, Guid id, int? versaoEsperada, CancellationToken cancellationToken)
+        IRepositorioDosAssinantes repositorio, Guid unidadeId, Guid id, IfMatchDoCadastro ifMatch, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(repositorio);
-        if (versaoEsperada is null)
+        if (ifMatch.Recusa is { } recusa)
         {
-            return Result<PessoaCadastradaParaAssinar>.Failure(RecusasDoCadastroDeAssinantes.PrecondicaoRequerida);
+            return Result<PessoaCadastradaParaAssinar>.Failure(recusa);
         }
 
         PessoaCadastradaParaAssinar? pessoa = await repositorio.ObterPorIdNaUnidadeAsync(id, unidadeId, cancellationToken).ConfigureAwait(false);
         return pessoa switch
         {
             null => Result<PessoaCadastradaParaAssinar>.Failure(RecusasDoCadastroDeAssinantes.NaoEncontrado),
-            _ when pessoa.VersaoDoCadastro != versaoEsperada => Result<PessoaCadastradaParaAssinar>.Failure(RecusasDoCadastroDeAssinantes.PrecondicaoFalhou),
-            _ => Result<PessoaCadastradaParaAssinar>.Success(pessoa),
+            _ when pessoa.VersaoDoCadastro == ifMatch.Numero => Result<PessoaCadastradaParaAssinar>.Success(pessoa),
+            _ => Result<PessoaCadastradaParaAssinar>.Failure(RecusasDoCadastroDeAssinantes.PrecondicaoFalhou),
         };
     }
 
     /// <summary>Abre o cadastro e, só se a precondição passar, executa a ação; senão devolve a recusa da abertura.</summary>
     public static async Task<(Result<AssinanteDto>, IEnumerable<object>)> ExecutarAsync(
-        IRepositorioDosAssinantes repositorio, Guid unidadeId, Guid id, int? versaoEsperada,
+        IRepositorioDosAssinantes repositorio, Guid unidadeId, Guid id, IfMatchDoCadastro ifMatch,
         Func<PessoaCadastradaParaAssinar, Task<(Result<AssinanteDto>, IEnumerable<object>)>> acao, CancellationToken cancellationToken)
     {
-        Result<PessoaCadastradaParaAssinar> aberta = await AbrirAsync(repositorio, unidadeId, id, versaoEsperada, cancellationToken).ConfigureAwait(false);
+        Result<PessoaCadastradaParaAssinar> aberta = await AbrirAsync(repositorio, unidadeId, id, ifMatch, cancellationToken).ConfigureAwait(false);
         return aberta.Value is { } pessoa ? await acao(pessoa).ConfigureAwait(false) : Recusada(aberta.Errors);
     }
 

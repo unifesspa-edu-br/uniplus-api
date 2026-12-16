@@ -23,7 +23,7 @@ public static class AlterarNomeEContatosDoAssinanteCommandHandler
         ArgumentNullException.ThrowIfNull(command);
         DeclaracaoDoCadastroDeAssinante declaracao = DeclaracaoDoCadastroDeAssinante.ConferirAlteracao(command.Nome, command.Email, command.Telefone);
         return AcaoSobreAssinante.ExecutarAsync(
-            repositorio, command.UnidadeId, command.Id, command.VersaoEsperada,
+            repositorio, command.UnidadeId, command.Id, command.IfMatch,
             pessoa => AlterarAsync(pessoa, command, declaracao, repositorio, convite, unitOfWork, cancellationToken), cancellationToken);
     }
 

@@ -5,4 +5,4 @@ using Unifesspa.UniPlus.Configuracao.Application.DTOs;
 using Unifesspa.UniPlus.Kernel.Results;
 
 /// <summary>Reativa o cadastro e abre um aceite novo.</summary>
-public sealed record ReativarAssinanteCommand(Guid UnidadeId, Guid Id, int? VersaoEsperada) : ICommand<Result<AssinanteDto>>;
+public sealed record ReativarAssinanteCommand(Guid UnidadeId, Guid Id, IfMatchDoCadastro IfMatch) : ICommand<Result<AssinanteDto>>;

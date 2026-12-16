@@ -88,7 +88,7 @@ internal sealed class BancoDeAssinantes(ConfiguracaoDbFixture fixture)
     public async Task<ConfirmarAceiteDeAssinanteCommand> ComandoDeAceiteAsync(Guid id)
     {
         PessoaCadastradaParaAssinar pessoa = await LerAsync(id);
-        return new(pessoa.ReferenciaDoConvite, CpfDeTeste, Emissor, Conta, FormaDoIfMatch.Informada, pessoa.Aceite.RevisaoAtual);
+        return new(pessoa.ReferenciaDoConvite, CpfDeTeste, Emissor, Conta, new(FormaDoIfMatch.Informada, pessoa.Aceite.RevisaoAtual));
     }
 
     public async Task<Guid> PedidoDoAvisoAsync(Guid id) =>

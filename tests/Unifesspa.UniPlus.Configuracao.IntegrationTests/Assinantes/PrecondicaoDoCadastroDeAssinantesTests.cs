@@ -5,8 +5,7 @@ using AwesomeAssertions;
 using Microsoft.Extensions.Primitives;
 
 using Unifesspa.UniPlus.Configuracao.API.Http;
-using Unifesspa.UniPlus.Configuracao.Domain.Errors;
-using Unifesspa.UniPlus.Kernel.Results;
+using Unifesspa.UniPlus.Configuracao.Application.Commands.Assinantes;
 
 /// <summary>
 /// O analisador do <c>If-Match</c> das escritas, chamado direto: o cliente HTTP de teste normaliza o cabeçalho antes de
@@ -41,10 +40,10 @@ public sealed class PrecondicaoDoCadastroDeAssinantesTests
     [MemberData(nameof(FormatosRecusados))]
     public void Ler_FormatoRecusado_PrecondicaoMalformada(string[] valores)
     {
-        Result<int?> resultado = PrecondicaoDoCadastroDeAssinantes.Ler(new StringValues(valores));
+        IfMatchDoCadastro resultado = PrecondicaoDoCadastroDeAssinantes.Ler(new StringValues(valores));
 
-        resultado.IsFailure.Should().BeTrue();
-        resultado.Errors[0].Error.Code.Should().Be(CadastroDeAssinantesErrorCodes.PrecondicaoMalformada);
+        resultado.Forma.Should().Be(FormaDoIfMatch.Malformada);
+        resultado.Numero.Should().BeNull();
     }
 
     [Theory(DisplayName = "Uma única revisão forte, com espaços em volta, é lida")]
@@ -52,18 +51,18 @@ public sealed class PrecondicaoDoCadastroDeAssinantesTests
     [InlineData(" \"7\" ", 7)]
     public void Ler_RevisaoForte_Lida(string valor, int esperada)
     {
-        Result<int?> resultado = PrecondicaoDoCadastroDeAssinantes.Ler(new StringValues(valor));
+        IfMatchDoCadastro resultado = PrecondicaoDoCadastroDeAssinantes.Ler(new StringValues(valor));
 
-        resultado.IsSuccess.Should().BeTrue();
-        resultado.Value.Should().Be(esperada);
+        resultado.Forma.Should().Be(FormaDoIfMatch.Informada);
+        resultado.Numero.Should().Be(esperada);
     }
 
     [Fact(DisplayName = "O cabeçalho ausente não é erro de formato")]
     public void Ler_Ausente_SemRevisao()
     {
-        Result<int?> resultado = PrecondicaoDoCadastroDeAssinantes.Ler(StringValues.Empty);
+        IfMatchDoCadastro resultado = PrecondicaoDoCadastroDeAssinantes.Ler(StringValues.Empty);
 
-        resultado.IsSuccess.Should().BeTrue();
-        resultado.Value.Should().BeNull();
+        resultado.Forma.Should().Be(FormaDoIfMatch.Ausente);
+        resultado.Numero.Should().BeNull();
     }
 }
