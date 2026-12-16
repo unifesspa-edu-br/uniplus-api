@@ -16,6 +16,8 @@ public sealed record PlanoDaRetificacao(PeriodosRetificados Periodos, Exigencias
 
     internal IReadOnlyList<MotivoComLugar> MotivosQueSaem { get; init; } = [];
 
+    internal BancasResponsaveisDosProdutosLidas? BancasResponsaveisDosProdutos { get; init; }
+
     /// <summary>Plano que altera somente os períodos.</summary>
     public static PlanoDaRetificacao DosPeriodos(PeriodosRetificados periodos) => new(periodos, null);
 
@@ -30,7 +32,7 @@ public sealed record PlanoDaRetificacao(PeriodosRetificados Periodos, Exigencias
             DocumentosExigidos = Troca.Substituindo(declaracao.Exigencias.DocumentosExigidos, Exigencias.DocumentosExigidos),
             RegrasDeComprovacao = Troca.Substituindo(declaracao.Exigencias.RegrasDeComprovacao, Exigencias.RegrasDeComprovacao),
         };
-        return PlanoAplicadoDaRetificacao.Planejar(declaracao, Periodos, ComInclusoes(mudanca), Inclusoes?.BancasIncluidas, BancasMantidas);
+        return PlanoAplicadoDaRetificacao.Planejar(declaracao, Periodos, ComInclusoes(mudanca), Inclusoes?.BancasIncluidas, BancasMantidas, BancasResponsaveisDosProdutos);
     }
     private MudancaDaConfiguracao ComInclusoes(MudancaDaConfiguracao mudanca) => Inclusoes is null ? mudanca : mudanca with
     {
