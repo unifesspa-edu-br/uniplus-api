@@ -312,7 +312,7 @@ public sealed class EtapasNoCronogramaTests
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
-    public void ItemDaAgrupadora_FaseRecusada_CitaSomenteQuandoCampoFoiRecusado(bool campoRecusado)
+    public void ItemDaAgrupadora_FaseRecusadaPorInteiro_SempreCita(bool campoRecusado)
     {
         string[] caminhos = campoRecusado ? ["fases", "etapas[0].faseCodigo"] : ["fases"];
         OrigemNoDocumento origem = ComPartesRecusadas(caminhos);
@@ -322,6 +322,6 @@ public sealed class EtapasNoCronogramaTests
         ItemConformidade item = EtapasNoCronograma.ItemDaFaseQueAgrupaEtapas(cronograma, etapas);
 
         item.Ok.Should().BeFalse();
-        item.Mensagem.Contains("fases com declaração recusada", StringComparison.Ordinal).Should().Be(campoRecusado);
+        item.Mensagem.Contains("fases com declaração recusada", StringComparison.Ordinal).Should().BeTrue();
     }
 }

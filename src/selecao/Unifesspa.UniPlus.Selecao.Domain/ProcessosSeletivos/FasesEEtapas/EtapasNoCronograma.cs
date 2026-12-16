@@ -42,14 +42,10 @@ public static class EtapasNoCronograma
         ArgumentNullException.ThrowIfNull(cronograma);
         ArgumentNullException.ThrowIfNull(etapas);
 
-        return HaEtapaSemFaseDeclarada(etapas)
+        return HaEtapaSemFaseDeclarada(etapas) || etapas.LeituraRecusouEtapa
             ? []
-            : [
-                .. cronograma.Fases
-                    .Select(static (fase, posicao) => (fase, posicao))
-                    .Where(par => par.fase.AgrupaEtapas && !cronograma.CodigoAmbiguo(par.fase.Codigo) && !AlgumaEtapaAcontece(etapas, par.fase))
-                    .Select(static par => CronogramaDoProcesso.NaFase(par.posicao, "tipoFaseId", AvaliacaoSemEtapa())),
-            ];
+            : [.. FasesAgrupadorasSemEtapaAceita(cronograma, etapas)
+                .Select(static par => CronogramaDoProcesso.NaFase(par.posicao, "tipoFaseId", AvaliacaoSemEtapa()))];
     }
 
     public static ItemConformidade ItemDaFaseQueAgrupaEtapas(CronogramaDoProcesso cronograma, EtapasDoProcesso etapas)
@@ -57,12 +53,10 @@ public static class EtapasNoCronograma
         ArgumentNullException.ThrowIfNull(cronograma);
         ArgumentNullException.ThrowIfNull(etapas);
         EtapaDeclarada[] semFase = [.. etapas.Etapas.Where(static etapa => etapa.FaseCodigo is null)];
-        FaseOuEtapaCitada[] recusadas = [.. new EtapasDoProcesso(semFase).EtapasComParteRecusadaEm("faseCodigo")];
-        FaseOuEtapaCitada[] partes = [.. recusadas,
-            .. (recusadas.Length > 0 ? etapas.FasesRecusadasPelaLeitura : [])];
+        FaseOuEtapaCitada[] partes = PartesDaAgrupadora(cronograma, etapas, semFase);
         return Item("cronograma_fase_agrupadora_sem_etapa_pontuada",
             FaseOuEtapaCitada.ComParteRecusada("Cronograma: toda fase que agrupa etapas tem ao menos uma etapa que acontece nela", partes),
-            ConferirFasesQueAgrupamEtapas(cronograma, etapas).Count == 0 && semFase.Length == 0
+            ConferirFasesQueAgrupamEtapas(cronograma, etapas).Count == 0 && semFase.Length == 0 && partes.Length == 0
                 && !cronograma.Fases.Any(fase => fase.AgrupaEtapas && cronograma.CodigoAmbiguo(fase.Codigo)));
     }
 
@@ -72,16 +66,24 @@ public static class EtapasNoCronograma
         ArgumentNullException.ThrowIfNull(etapas);
         EtapaDeclarada[] semJulgar = [.. etapas.Etapas.Where(etapa => FaseDaEtapaSemComoConferir(cronograma, etapas, etapa))];
         FaseOuEtapaCitada[] partes = [.. new EtapasDoProcesso(semJulgar).EtapasComParteRecusadaEm("faseCodigo"),
-            .. (semJulgar.Length > 0 ? cronograma.FasesRecusadasPelaLeitura : [])];
+            .. (semJulgar.Length > 0 ? cronograma.FasesRecusadasPelaLeitura : []), .. etapas.EtapasRecusadasPelaLeitura];
         return Item("cronograma_etapa_declara_a_fase",
             FaseOuEtapaCitada.ComParteRecusada("Cronograma: toda etapa declara uma fase que está no cronograma", partes),
-            ConferirFaseDasEtapas(cronograma, etapas).Count == 0 && etapas.ConferirCompletude().Count == 0 && semJulgar.Length == 0);
+            ConferirFaseDasEtapas(cronograma, etapas).Count == 0 && etapas.ConferirCompletude().Count == 0 && semJulgar.Length == 0 && partes.Length == 0);
     }
 
-    public static ItemConformidade ItemDaJanelaDaEtapaNaFase(CronogramaDoProcesso cronograma, EtapasDoProcesso etapas) => Item(
-        "cronograma_etapa_fora_da_janela_da_fase",
-        "Cronograma: a etapa acontece dentro do período da fase que a abriga",
-        ConferirJanelaDasEtapas(cronograma, etapas).Count == 0 && !etapas.Etapas.Any(etapa => JanelaSemComoConferir(cronograma, etapa)));
+    public static ItemConformidade ItemDaJanelaDaEtapaNaFase(CronogramaDoProcesso cronograma, EtapasDoProcesso etapas)
+    {
+        ArgumentNullException.ThrowIfNull(cronograma);
+        ArgumentNullException.ThrowIfNull(etapas);
+        FaseOuEtapaCitada[] partes = [.. etapas.EtapasRecusadasPelaLeitura,
+            .. (etapas.Etapas.Any(etapa => TemJanela(etapa) && FasePodeSerRecusada(cronograma, etapa))
+                ? cronograma.FasesRecusadasPelaLeitura : [])];
+        return Item("cronograma_etapa_fora_da_janela_da_fase",
+            FaseOuEtapaCitada.ComParteRecusada("Cronograma: a etapa acontece dentro do período da fase que a abriga", partes),
+            ConferirJanelaDasEtapas(cronograma, etapas).Count == 0 && partes.Length == 0
+                && !etapas.Etapas.Any(etapa => JanelaSemComoConferir(cronograma, etapa)));
+    }
 
     internal static DomainError EtapaSemFaseNoCronograma() => new(
         "ProcessoSeletivo.EtapaSemFaseNoCronograma",
@@ -101,9 +103,25 @@ public static class EtapasNoCronograma
 
     // A fase que a leitura recusou pode ser a da etapa: o que a regra não julga deixa o item pendente, não aprovado.
     private static bool FaseDaEtapaSemComoConferir(CronogramaDoProcesso cronograma, EtapasDoProcesso etapas, EtapaDeclarada etapa) =>
-        etapa.FaseCodigo is { } codigo
-            ? cronograma.TemParteRecusadaNaListaDeFases && !cronograma.TemFaseDeCodigo(codigo)
+        etapa.FaseCodigo is not null
+            ? FasePodeSerRecusada(cronograma, etapa)
             : etapas.FaseSemJulgar(etapa);
+
+    private static bool FasePodeSerRecusada(CronogramaDoProcesso cronograma, EtapaDeclarada etapa) =>
+        etapa.FaseCodigo is { } codigo && cronograma.TemParteRecusadaNaListaDeFases && !cronograma.TemFaseDeCodigo(codigo);
+
+    private static IEnumerable<(FaseDeclarada fase, int posicao)> FasesAgrupadorasSemEtapaAceita(
+        CronogramaDoProcesso cronograma, EtapasDoProcesso etapas) =>
+        cronograma.Fases.Select(static (fase, posicao) => (fase, posicao))
+            .Where(par => par.fase.AgrupaEtapas && !cronograma.CodigoAmbiguo(par.fase.Codigo) && !AlgumaEtapaAcontece(etapas, par.fase));
+
+    private static FaseOuEtapaCitada[] PartesDaAgrupadora(
+        CronogramaDoProcesso cronograma, EtapasDoProcesso etapas, EtapaDeclarada[] semFase) =>
+    [
+        .. new EtapasDoProcesso(semFase).EtapasComParteRecusadaEm("faseCodigo"),
+        .. cronograma.FasesRecusadasPelaLeitura,
+        .. (FasesAgrupadorasSemEtapaAceita(cronograma, etapas).Any() ? etapas.EtapasRecusadasPelaLeitura : []),
+    ];
 
     private static bool HaEtapaSemFaseDeclarada(EtapasDoProcesso etapas) => etapas.Etapas.Any(static etapa => etapa.FaseCodigo is null);
 
@@ -116,8 +134,10 @@ public static class EtapasNoCronograma
 
     private static bool JanelaSemComoConferir(CronogramaDoProcesso cronograma, EtapaDeclarada etapa) =>
         etapa.FaseCodigo is { } codigo
-        && (etapa.Janela.Inicio.HasValue || etapa.Janela.Fim.HasValue)
+        && TemJanela(etapa)
         && (cronograma.CodigoAmbiguo(codigo) || cronograma.FaseDeCodigo(codigo)?.Janela.Invertida == true);
+
+    private static bool TemJanela(EtapaDeclarada etapa) => etapa.Janela.Inicio.HasValue || etapa.Janela.Fim.HasValue;
 
     private static IEnumerable<FieldError> JanelaDaEtapa(int posicao, EtapaDeclarada etapa, FaseDeclarada? fase) =>
         fase is null
