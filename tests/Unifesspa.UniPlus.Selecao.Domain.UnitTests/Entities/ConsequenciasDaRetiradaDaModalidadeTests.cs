@@ -197,6 +197,8 @@ public sealed class ConsequenciasDaRetiradaDaModalidadeTests
             RegraDeDistribuicao = ReferenciaRegra.De(RegraDeDistribuicaoDeVagas.Institucional.Codigo(), "v1", new string('a', 64)),
             Modalidades = [modalidade, restante],
         };
+        foreach (EtapaProcesso etapa in processo.Etapas)
+            etapa.DefinirCondicaoDoPublico(ExibicaoDeTeste.Quando("MODALIDADE", Operador.Igual, "LB_PPI"));
         Result<ConfiguracaoDistribuicaoVagas> oferta = ConfiguracaoDistribuicaoVagas.Criar(Guid.CreateVersion7(), declarada, new DadosDaOfertaNoCadastro { OfertaCurso = OfertaCursoDeTeste.Medicina });
         oferta.IsSuccess.Should().BeTrue("{0}", string.Join(", ", oferta.Errors));
         processo.DefinirDistribuicaoVagas([oferta.Value!], DadosDeModalidadeDeTeste.DoCatalogo).IsSuccess.Should().BeTrue();

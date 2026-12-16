@@ -1,5 +1,7 @@
 namespace Unifesspa.UniPlus.Selecao.Application.UnitTests.Commands;
 
+using System.Text.Json;
+
 using AwesomeAssertions;
 
 using NSubstitute;
@@ -52,6 +54,18 @@ public sealed class LeituraDasInclusoesDaRetificacaoTests
         await LerAsync(cenario, Documento(Fase("nova", "TIPO_NOVO", "CEPS")), Configuracao());
         await cenario.TiposFase.Received(1).ListarVivasPorCodigosAsync(Arg.Is<IReadOnlyCollection<string>>(c => c.SequenceEqual(new[] { "TIPO_NOVO" })), Arg.Any<CancellationToken>());
         await cenario.Unidades.Received(1).ListarPorCodigosAsync(Arg.Is<IReadOnlyCollection<string>>(c => c.SequenceEqual(new[] { "CEPS" })), Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public void NasInclusoes_CondicaoDaEtapaNova_CitaDadoDoCatalogo()
+    {
+        EtapaNoDocumento etapa = Etapa("nova", "TIPO_ETAPA") with
+        {
+            CondicaoDoPublico = [[new("MODALIDADE", "IGUAL", JsonSerializer.SerializeToElement("AC"))]],
+        };
+        DeclaracoesDoDocumento documento = Documento() with { Etapas = [etapa] };
+
+        CodigosCitadosNoDocumento.NasInclusoes(documento, Configuracao()).DadosDoCandidato.Should().Equal("MODALIDADE");
     }
 
     [Fact]

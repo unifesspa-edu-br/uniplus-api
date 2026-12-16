@@ -37,6 +37,18 @@ public sealed class QuantidadesDoProcessoPublicadoTests
     private const string DadoDerivadoDoSistema = "MODALIDADE";
     private const string OpcaoPelaEscolaPublica = "OPTA_PELA_ESCOLA_PUBLICA";
 
+    [Fact]
+    public void Congelamento_DadoCitadoSomentePeloPublicoDaEtapa_CongelaMetadados()
+    {
+        ProcessoSeletivo processo = ProcessoSeletivoConformeBuilder.Criar("Processo");
+        IReadOnlyList<DadoCandidatoView> catalogo = Catalogo();
+
+        DadosCitadosNoProcesso.De(processo).Should().Contain(DadoDerivadoDoSistema);
+        QuantidadesDosDadosCitados quantidades = QuantidadesDoConteudoCongelado(processo, catalogo);
+        quantidades.Operador(DadoDerivadoDoSistema, Operador.Igual)
+            .Should().Be(OperadoresDoDado.ComRotulo(Operador.Igual, QuantidadeDeValores.VariosValores));
+    }
+
     [Fact(DisplayName = "A condição de cada lugar do processo publicado cita dado que tem quantidade no conteúdo congelado")]
     public void DaVersao_TodoDadoCitadoEmCondicao_TemQuantidade()
     {

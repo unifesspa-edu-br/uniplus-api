@@ -147,6 +147,7 @@ public sealed class CodigosCitadosNaAvaliacaoTests
             new("MODALIDADE_CONVOCACAO", "IGUAL", JsonSerializer.SerializeToElement("LB_PPI")),
             new("COR_RACA", "IGUAL", JsonSerializer.SerializeToElement("PRETA"))]]
         };
+        Codigos(null, etapa).DadosDoCandidato.Should().Equal("MODALIDADE_CONVOCACAO", "COR_RACA");
         CodigosCitadosPorCadastro codigos = CodigosCitadosNoDocumento.Em(new DeclaracoesDoDocumento(Identificacao, []) { Etapas = [etapa] });
         IDadoCandidatoReader catalogo = Substitute.For<IDadoCandidatoReader>();
         DadoCandidatoView dado = CenarioDosCriteriosDeDesempate.DadosDoCatalogo()[0];

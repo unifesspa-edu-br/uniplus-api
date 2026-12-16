@@ -7,6 +7,7 @@ using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Application.Commands.ProcessosSeletivos;
+using Unifesspa.UniPlus.Selecao.Application.UnitTests.TestSupport;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Testes.Compartilhado;
 
@@ -39,6 +40,7 @@ public sealed class ResolucaoDosMetadadosDosDadosAusentesTests
         ProcessoSeletivo processo = ProcessoQueColetaODado(comItemNovo: false, citaDadoAusenteDoCatalogo: true);
         IReadOnlyDictionary<string, DadoCandidatoView> soODadoCitadoPrimeiro = new Dictionary<string, DadoCandidatoView>
         {
+            ["MODALIDADE"] = CadastrosVivos.DadosDeModalidade()[0],
             [Dado] = DadoDoCatalogo(TipoDoDado.SimOuNao, "PESSOAL"),
             ["IDADE_NA_DATA_DO_ENVIO"] = CatalogoComIdade()["IDADE_NA_DATA_DO_ENVIO"],
         };
@@ -50,6 +52,7 @@ public sealed class ResolucaoDosMetadadosDosDadosAusentesTests
     }
     private static Dictionary<string, DadoCandidatoView> CatalogoComIdade() => new(StringComparer.Ordinal)
     {
+        ["MODALIDADE"] = CadastrosVivos.DadosDeModalidade()[0],
         ["IDADE_NA_DATA_DO_ENVIO"] = CatalogoDoConjuntoBasico.Dados.Single(static d => d.Codigo == "IDADE_NA_DATA_DO_ENVIO"),
     };
 }

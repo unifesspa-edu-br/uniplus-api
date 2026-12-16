@@ -51,7 +51,9 @@ public static class ReferenciasVivas
                 .Select(static a => (a.Condicao.Dado, a.Condicao.Operador, a.Condicao.Valor)))
             .Concat(configuracao.Coleta.TermosExigidos.SelectMany(static t => t.Condicoes).Select(static c => (c.Dado, c.Operador, c.Valor)))
             .Concat(configuracao.Coleta.Formularios.SelectMany(static f => f.Paginas).SelectMany(static e => e.Condicoes).Select(static c => (c.Dado, c.Operador, c.Valor)))
-            .Concat(CondicoesDasBancas(configuracao));
+            .Concat(CondicoesDasBancas(configuracao))
+            .Concat(configuracao.Avaliacao.Etapas.SelectMany(static etapa => etapa.CondicaoDoPublico?.NasPosicoes ?? [])
+                .Select(static item => (item.Condicao.Dado, item.Condicao.Operador, item.Condicao.Valor)));
 
     internal static IEnumerable<(string Dado, Operador Operador, JsonElement Valor)> CondicoesDasBancas(ConfiguracaoDeclarada configuracao) =>
         configuracao.Cronograma.CronogramaFases.SelectMany(static fase => fase.BancasRequeridas)

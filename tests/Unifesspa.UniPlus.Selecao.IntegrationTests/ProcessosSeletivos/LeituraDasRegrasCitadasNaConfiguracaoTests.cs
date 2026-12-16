@@ -100,6 +100,6 @@ public sealed class LeituraDasRegrasCitadasNaConfiguracaoTests(ProcessoSeletivoD
         CadastrosDaConfiguracao padrao = CadastrosDeTeste.Padrao;
         return new CadastrosDaConfiguracao(padrao.ContagemDePrazos, padrao.DadosDeModalidade, padrao.TiposDeAtoUnicos,
             lidas.Corretores, padrao.Protecao, padrao.MotivosEscolhidos)
-        { Regras = lidas.Regras, MunicipiosDoGeo = padrao.MunicipiosDoGeo, Precedencias = padrao.Precedencias, CatalogoDosDados = padrao.CatalogoDosDados };
+        { DadosDoCandidato = padrao.DadosDoCandidato, Regras = lidas.Regras, MunicipiosDoGeo = padrao.MunicipiosDoGeo, Precedencias = padrao.Precedencias, CatalogoDosDados = padrao.CatalogoDosDados };
     }
 }

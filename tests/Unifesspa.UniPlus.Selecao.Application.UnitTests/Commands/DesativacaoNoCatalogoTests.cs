@@ -139,6 +139,7 @@ public sealed class DesativacaoNoCatalogoTests
             .IsSuccess.Should().BeTrue();
 
         Dictionary<string, DadoCandidatoView> catalogo = Catalogo(CorRaca());
+        catalogo["MODALIDADE"] = CadastrosVivos.DadosDeModalidade()[0];
         catalogo["IDADE_NA_DATA_DO_ENVIO"] = CatalogoDoConjuntoBasico.Dados.Single(static d => d.Codigo == "IDADE_NA_DATA_DO_ENVIO");
         MetadadoDadoCongelado metadado = ResolvedorMetadadosDadosCongelados.Resolver(processo, catalogo).Value!["COR_RACA"];
 
