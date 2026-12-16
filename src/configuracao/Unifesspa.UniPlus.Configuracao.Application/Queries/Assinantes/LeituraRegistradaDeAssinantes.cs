@@ -13,6 +13,10 @@ using Unifesspa.UniPlus.Kernel.Results;
 /// </summary>
 public static class LeituraRegistradaDeAssinantes
 {
+    /// <summary>Monta o resource pessoal da unidade, recusando identificador vazio.</summary>
+    public static ResourceContext? ResourceDaUnidade(string resourceTipo, Guid unidadeId) =>
+        unidadeId == Guid.Empty ? null : ResourceContext.From(resourceTipo, ClassificacaoDeProtecao.Pessoal, unidadeId).Value;
+
     /// <summary>
     /// Avalia o acesso sem registrá-lo e, só quando não é permitido, registra o desfecho recusado. O registro da
     /// permitida fica com quem lê, por pessoa.
@@ -33,7 +37,7 @@ public static class LeituraRegistradaDeAssinantes
     internal static async Task<DecisaoPermitida?> PermitirAsync(
         Guid unidadeId, string resourceTipo, IVerificadorDeAcesso verificador, CancellationToken cancellationToken)
     {
-        if (ResourceContext.From(resourceTipo, ClassificacaoDeProtecao.Pessoal, unidadeId).Value is not { } resource)
+        if (ResourceDaUnidade(resourceTipo, unidadeId) is not { } resource)
         {
             return null;
         }
