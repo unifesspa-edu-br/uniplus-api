@@ -73,7 +73,15 @@ internal static class ExemploDeProcessoSeletivoProcessoRico
         DefinirTaxaEOpcoesDeCurso(processo, permutar);
         DefinirCadastroDeReservaDoExemplo(processo, permutar);
         processo.DefinirManifestacaoDeInteresse("CONFIRMA_A_CADA_CHAMADA").IsSuccess.Should().BeTrue();
+        if (comBancasExigidasNaPublicacao) DeclararPublicoEBancas(processo);
         return processo;
+    }
+
+    private static void DeclararPublicoEBancas(ProcessoSeletivo processo)
+    {
+        foreach (EtapaProcesso etapa in processo.Etapas)
+            Cenarios.PublicoDasEtapasDeTeste.Declarar(processo, etapa);
+        Cenarios.PublicoDasEtapasDeTeste.DeclararBancas(processo);
     }
 
     // SiSU é baseado em ENEM — é o que admite ELIMINACAO-CORTE-REDACAO e ELIMINACAO_ZERO_EM_AREA.

@@ -92,6 +92,7 @@ internal static class PublicacaoDoProcessoDeTeste
         bool processoJaGravado = false,
         TimeProvider? relogio = null)
     {
+        DeclararPublicoEBancas(processo);
         await AdicionarSeNovoAsync(db, processo, processoJaGravado);
         await db.SaveChangesAsync();
 
@@ -104,6 +105,13 @@ internal static class PublicacaoDoProcessoDeTeste
         await db.SaveChangesAsync();
 
         return (processo.Id, dados);
+    }
+
+    private static void DeclararPublicoEBancas(ProcessoSeletivo processo)
+    {
+        foreach (EtapaProcesso etapa in processo.Etapas.Where(static etapa => etapa.CondicaoDoPublico is null))
+            Cenarios.PublicoDasEtapasDeTeste.Declarar(processo, etapa);
+        Cenarios.PublicoDasEtapasDeTeste.DeclararBancas(processo);
     }
 
     private static async Task AdicionarSeNovoAsync(UniPlusDbContext db, ProcessoSeletivo processo, bool processoJaGravado)

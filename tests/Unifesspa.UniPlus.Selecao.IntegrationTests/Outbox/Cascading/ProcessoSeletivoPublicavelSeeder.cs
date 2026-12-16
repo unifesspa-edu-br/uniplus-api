@@ -145,7 +145,8 @@ internal static partial class ProcessoSeletivoPublicavelSeeder
         {
             DefinirEtapaDoEnem(processo);
         }
-        PublicoDasEtapasDeTeste.Declarar(processo, processo.Etapas[0]);
+        foreach (EtapaProcesso etapa in processo.Etapas.Where(static etapa => etapa.CondicaoDoPublico is null))
+            PublicoDasEtapasDeTeste.Declarar(processo, etapa);
         PublicoDasEtapasDeTeste.DeclararBancas(processo);
         DeclararAConvencaoDeContagemDoRecurso(processo, opcoes, regras);
         opcoes.Complementar?.Invoke(processo);
