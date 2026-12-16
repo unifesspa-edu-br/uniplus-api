@@ -37,41 +37,6 @@ public static class BancasIncluidasNaRetificacao
         return new(fases, etapas, OrigemNoDocumento.SoComPartesRecusadas(recusas));
     }
 
-    /// <summary>Reúne as recusas e as posições das bancas na configuração resultante.</summary>
-    internal static OrigemNoDocumento OrigemDasBancas(DeclaracoesDoDocumento documento, ConfiguracaoDeclarada configuracao, BancasIncluidasLidas incluidas)
-    {
-        Dictionary<string, IReadOnlyList<int>> listas = new(StringComparer.Ordinal);
-        PosicoesDasFases(documento, configuracao, incluidas, listas);
-        PosicoesDasEtapas(documento, configuracao, incluidas, listas);
-        return OrigemNoDocumento.Reunir([OrigemNoDocumento.DasPosicoes(listas), OrigemNoDocumento.SoComPartesRecusadas(incluidas.Origem.PartesRecusadas)]);
-    }
-
-    private static void PosicoesDasFases(DeclaracoesDoDocumento documento, ConfiguracaoDeclarada configuracao, BancasIncluidasLidas incluidas, Dictionary<string, IReadOnlyList<int>> listas)
-    {
-        for (int i = 0; i < configuracao.Cronograma.CronogramaFases.Count; i++)
-        {
-            FaseCronograma fase = configuracao.Cronograma.CronogramaFases[i];
-            if (incluidas.DasFases.ContainsKey(fase.Chave.Valor))
-                listas.Add($"fases[{i}].bancasRequeridas", Posicoes(fase.BancasRequeridas.Select(b => b.Chave.Valor), documento.Fases.First(f => f.Chave == fase.Chave.Valor).Bancas));
-        }
-    }
-
-    private static void PosicoesDasEtapas(DeclaracoesDoDocumento documento, ConfiguracaoDeclarada configuracao, BancasIncluidasLidas incluidas, Dictionary<string, IReadOnlyList<int>> listas)
-    {
-        for (int i = 0; i < configuracao.Avaliacao.Etapas.Count; i++)
-        {
-            EtapaProcesso etapa = configuracao.Avaliacao.Etapas[i];
-            if (incluidas.DasEtapas.ContainsKey(etapa.Chave.Valor))
-                listas.Add($"etapas[{i}].bancas", Posicoes(etapa.Bancas.Select(b => b.Chave.Valor), documento.Etapas.First(e => e.Chave == etapa.Chave.Valor).Bancas));
-        }
-    }
-
-    private static int[] Posicoes(IEnumerable<string> chaves, IReadOnlyList<BancaNoDocumento> bancas)
-    {
-        int ausentes = 0;
-        return [.. chaves.Select(chave => bancas.FirstOrDefault(banca => banca.Chave == chave)?.PosicaoNoDocumento ?? bancas.Count + ausentes++)];
-    }
-
     private static void LerFases(IReadOnlyList<FaseNoDocumento> fases, CadastrosCitadosNoDocumento cadastros, ConfiguracaoDeclarada configuracao,
         Dictionary<string, IReadOnlyList<(BancaRequerida, int, ConferenciaDaBancaDeclarada)>> lidas, List<ParteRecusada> recusas)
     {
