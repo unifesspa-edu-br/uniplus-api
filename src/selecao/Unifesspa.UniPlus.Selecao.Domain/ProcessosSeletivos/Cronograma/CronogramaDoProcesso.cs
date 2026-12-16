@@ -167,13 +167,15 @@ public sealed record CronogramaDoProcesso
     public ItemConformidade ItemDaInscricaoPropria(OrigemCandidatos? origem) => new(
         "cronograma_inscricao_propria_sem_fase_de_coleta",
         DimensaoConformidade.Cronograma,
-        "Cronograma: inscrição própria tem fase que coleta inscrição",
+        FaseOuEtapaCitada.ComParteRecusada("Cronograma: inscrição própria tem fase que coleta inscrição",
+            origem == OrigemCandidatos.InscricaoPropria ? FasesRecusadasPelaLeitura : []),
         origem is not null && !InscricaoPropriaSemFaseDeColeta(origem) && !ColetaDeInscricaoIndeterminada(origem));
 
     public ItemConformidade ItemDasVagasOfertadas(bool haVagasOfertadas) => new(
         "cronograma_vagas_sem_fase_que_produz_resultado",
         DimensaoConformidade.Cronograma,
-        "Cronograma: vagas ofertadas têm fase que produz resultado",
+        FaseOuEtapaCitada.ComParteRecusada("Cronograma: vagas ofertadas têm fase que produz resultado",
+            haVagasOfertadas ? PartesQueIndeterminamResultado : []),
         !VagasSemFaseQueProduzResultado(haVagasOfertadas) && !(haVagasOfertadas && ResultadoDasFasesIndeterminado));
 
     /// <summary>
@@ -183,7 +185,7 @@ public sealed record CronogramaDoProcesso
     public ItemConformidade ItemDaExistenciaDeFases() => new(
         "cronograma_fases_ausente",
         DimensaoConformidade.Cronograma,
-        "Cronograma de fases",
+        FaseOuEtapaCitada.ComParteRecusada("Cronograma de fases", Fases.Count == 0 ? FasesRecusadasPelaLeitura : []),
         Fases.Count > 0);
 
     public IReadOnlyList<FieldError> ConferirPrecedencia(IReadOnlyList<ArestaPrecedencia> precedencias)
@@ -285,7 +287,13 @@ public sealed record CronogramaDoProcesso
         haVagasOfertadas && !ResultadoDasFasesIndeterminado && !Fases.Any(static fase => fase.Atos.ProduzResultado);
 
     // O resultado que as fases produzem depende das fases e dos produtos que a leitura aceitou.
-    private bool ResultadoDasFasesIndeterminado => TemParteRecusadaNaListaDeFases || ProdutosComParteRecusadaEmAlgumaFase;
+    private IReadOnlyList<FaseOuEtapaCitada> PartesQueIndeterminamResultado =>
+    [
+        .. FasesRecusadasPelaLeitura,
+        .. Fases.Where(static fase => fase.ParteRecusadaEm(FaseDeclarada.ListaDosProdutos)).Select(static fase => fase.Citada),
+    ];
+
+    private bool ResultadoDasFasesIndeterminado => PartesQueIndeterminamResultado.Count > 0;
 
     private static bool TemOCodigo(FaseDeclarada fase, string codigo) => string.Equals(fase.Codigo, codigo, StringComparison.Ordinal);
 
