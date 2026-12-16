@@ -15354,6 +15354,11 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         .HasColumnName("chave_local")
                         .HasComment("Identificador que a parte guarda dentro da configuração publicada; único no processo.");
 
+                    b.Property<string>("CondicaoDoPublico")
+                        .HasColumnType("jsonb")
+                        .HasColumnName("condicao_do_publico")
+                        .HasComment("Condição de público da etapa (jsonb, mesmo conversor das demais condições)");
+
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at")
@@ -16211,7 +16216,7 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                     b.Property<bool>("FiltroDeModalidadesDeclarado")
                         .HasColumnType("boolean")
                         .HasColumnName("filtro_de_modalidades_declarado")
-                        .HasComment("Indica se a banca declarou as modalidades da convocação que atende; sem declaração, atende todas, e declarada sem modalidades não atende nenhuma.");
+                        .HasComment("Indica se a banca declarou as modalidades da convocação que atende; a ausência preserva declarações históricas e não determina sua competência.");
 
                     b.Property<string>("Lugar")
                         .IsRequired()
