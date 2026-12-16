@@ -37,20 +37,16 @@ internal static class ExigenciaDasBancasDaHomologacao
     /// </summary>
     internal static Veredicto BancaDeHomologacaoDasInscricoes(OrigemCandidatos? origem, CronogramaDoProcesso cronograma, EtapasDoProcesso etapas)
     {
-        FaseNaPosicao[] homologam = [.. cronograma.Fases.Select(static (fase, posicao) => new FaseNaPosicao(fase, posicao)).Where(static par => ExigenciaDaHomologacaoPorOrigem.HomologaAsInscricoes(par.Fase))];
-
         if (origem is null)
         {
             return Veredicto.SemJulgar;
         }
 
-        FaseOuEtapaCitada[] fasesRecusadas = ExigenciaDaHomologacaoPorOrigem.FasesSemHomologacaoConhecida(cronograma);
-        if (fasesRecusadas.Length > 0 || homologam.Length == 0)
-        {
-            return new([], fasesRecusadas, homologam.Length == 0 && fasesRecusadas.Length == 0);
-        }
-
-        return JulgarBancasDasFases(homologam, etapas);
+        FaseNaPosicao[] homologam = [.. cronograma.Fases.Select(static (fase, posicao) => new FaseNaPosicao(fase, posicao)).Where(static par => ExigenciaDaHomologacaoPorOrigem.HomologaAsInscricoes(par.Fase))];
+        FaseOuEtapaCitada[] fasesRecusadas = ExigenciaDaHomologacaoPorOrigem.FasesRecusadasQueImpedemConhecerHomologacao(cronograma);
+        return fasesRecusadas.Length > 0 || homologam.Length == 0
+            ? new([], fasesRecusadas, homologam.Length == 0 && fasesRecusadas.Length == 0)
+            : JulgarBancasDasFases(homologam, etapas);
     }
 
     private static Veredicto JulgarBancasDasFases(FaseNaPosicao[] homologam, EtapasDoProcesso etapas)
@@ -79,8 +75,8 @@ internal static class ExigenciaDasBancasDaHomologacao
             return Veredicto.Atendido;
         }
 
-        FaseOuEtapaCitada[] recusadas = BancasDoProcessoRecusadas(cronograma, etapas);
-        return recusadas.Length > 0 ? Veredicto.SemJulgarPor(recusadas)
+        IReadOnlyList<FaseOuEtapaCitada> recusadas = ConferenciaDasBancas.FasesEEtapasComBancasRecusadas(cronograma, etapas);
+        return recusadas.Count > 0 ? Veredicto.SemJulgarPor(recusadas)
             : Veredicto.Recusado([new FieldError(CronogramaDoProcesso.ListaDasFases, ImportacaoExternaSemBanca)]);
     }
 
@@ -96,14 +92,6 @@ internal static class ExigenciaDasBancasDaHomologacao
         .. fase.ParteRecusadaEm(FaseDeclarada.ListaDasBancasRequeridas) ? new[] { fase.Citada } : [],
         .. etapas.EtapasRecusadasPelaLeitura,
         .. etapas.DaFase(fase).Where(static etapa => etapa.ParteRecusadaEm(EtapaDeclarada.ListaDasBancas)).Select(static etapa => etapa.Citada),
-    ];
-
-    private static FaseOuEtapaCitada[] BancasDoProcessoRecusadas(CronogramaDoProcesso cronograma, EtapasDoProcesso etapas) =>
-    [
-        .. cronograma.FasesRecusadasPelaLeitura,
-        .. etapas.EtapasRecusadasPelaLeitura,
-        .. cronograma.Fases.Where(static fase => fase.ParteRecusadaEm(FaseDeclarada.ListaDasBancasRequeridas)).Select(static fase => fase.Citada),
-        .. etapas.Etapas.Where(static etapa => etapa.ParteRecusadaEm(EtapaDeclarada.ListaDasBancas)).Select(static etapa => etapa.Citada),
     ];
 
     private static FieldError CausaDaFase(FaseNaPosicao par) => CronogramaDoProcesso.NaFase(

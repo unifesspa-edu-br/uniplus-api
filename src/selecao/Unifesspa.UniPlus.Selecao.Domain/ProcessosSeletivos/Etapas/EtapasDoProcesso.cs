@@ -26,6 +26,9 @@ public sealed record EtapasDoProcesso
 
     public IReadOnlyList<EtapaDeclarada> Etapas { get; }
 
+    internal IReadOnlyList<FaseOuEtapaCitada> EtapasComParteRecusadaEm(string caminho) =>
+        [.. Etapas.Where(etapa => etapa.ParteRecusadaEm(caminho)).Select(static etapa => etapa.Citada)];
+
     /// <summary>
     /// Se a leitura do documento recusou alguma etapa inteira: a etapa recusada não está em <see cref="Etapas"/>, e a regra que conclui
     /// que nenhuma etapa tem algo não o conclui.

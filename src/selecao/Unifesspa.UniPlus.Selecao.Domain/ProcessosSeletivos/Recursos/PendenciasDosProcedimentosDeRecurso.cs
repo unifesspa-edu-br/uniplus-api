@@ -71,7 +71,7 @@ internal static class PendenciasDosProcedimentosDeRecurso
     /// <summary>
     /// As listas de procedimentos de um lugar, cada uma com as faltas (coerência, tipo, alvo, regra) e os procedimentos que a cobertura
     /// lê. Os procedimentos que o documento informou, com os dados aceitos, valem sobre os declarados: incluem os que a leitura retirou,
-    /// e cada recusa aponta a posição no documento. Na configuração que vem da raiz, valem os declarados, pela posição na ordem padrão.
+    /// e cada recusa aponta a posição no documento. Na configuração já gravada, valem os declarados, pela posição na ordem padrão.
     /// </summary>
     private static IReadOnlyList<ListaEscrita> ListasEscritas(
         Conferencia conferencia, LugarDosProcedimentos lugar, IEnumerable<(string Campo, ProcedimentosDeRecurso Procedimentos)> declarados)
@@ -85,7 +85,7 @@ internal static class PendenciasDosProcedimentosDeRecurso
             : [.. declarados.Select(d => ListaDeclarada(d.Campo, d.Procedimentos, contexto, lugar.Codigos))];
     }
 
-    // A lista declarada na raiz: todos os dados foram aceitos na gravação.
+    // A lista da configuração gravada: todos os dados foram aceitos na gravação.
     private static ListaEscrita ListaDeclarada(
         string campo, ProcedimentosDeRecurso declarados, ContextoDosProcedimentosDeRecurso contexto, CodigosDoProcedimentoDeRecurso codigos)
     {
@@ -94,10 +94,9 @@ internal static class PendenciasDosProcedimentosDeRecurso
     }
 
     /// <summary>
-    /// Se a leitura recusou algo de que os procedimentos de recurso dependem, numa fase ou numa etapa: o que falta neles não se pode
-    /// afirmar nem negar, e o item do painel fica pendente em vez de aprovado.
+    /// As fases ou etapas recusadas que impedem conferir os procedimentos de recurso e deixam o item do painel pendente.
     /// </summary>
-    internal static IReadOnlyList<FaseOuEtapaCitada> RecusadosPelaLeitura(ConfiguracaoDeclarada configuracao)
+    internal static IReadOnlyList<FaseOuEtapaCitada> FasesEEtapasQueImpedemConferirProcedimentos(ConfiguracaoDeclarada configuracao)
     {
         ArgumentNullException.ThrowIfNull(configuracao);
         CronogramaDoProcesso cronograma = CronogramaDoProcesso.Do(configuracao.Cronograma.CronogramaFases, configuracao.Origem);
@@ -105,7 +104,7 @@ internal static class PendenciasDosProcedimentosDeRecurso
         return [.. cronograma.FasesRecusadasPelaLeitura, .. etapas.EtapasRecusadasPelaLeitura,
             .. cronograma.Fases.Where(static fase => fase.ParteRecusadaEm(FaseDeclarada.CampoDaRegraDeRecurso)
                 || fase.ParteRecusadaEm(FaseDeclarada.ListaDosProcedimentosDeRecurso)).Select(static fase => fase.Citada),
-            .. etapas.Etapas.Where(static etapa => etapa.ParteRecusadaEm(EtapaDeclarada.ListaDosRecursos)).Select(static etapa => etapa.Citada)];
+            .. etapas.EtapasComParteRecusadaEm(EtapaDeclarada.ListaDosRecursos)];
     }
 
     /// <summary>

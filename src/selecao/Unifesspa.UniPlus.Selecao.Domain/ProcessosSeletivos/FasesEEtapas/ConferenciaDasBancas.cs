@@ -40,7 +40,7 @@ public static class ConferenciaDasBancas
             static (_, cronograma, etapas, _, _, _) => ConferenciaDaSegundaInstancia.Excessos(cronograma, etapas)),
         new("cronograma_tipo_de_banca_com_o_minimo_de_bancas",
             "Cronograma: o tipo de banca que exige duas ou mais bancas tem ao menos duas para as mesmas modalidades, na fase ou na etapa e, na fase, para as mesmas categorias de documento",
-            static (_, cronograma, etapas, _, fases, conferencias) => new Veredicto(ConferirMinimoDeBancasPorTipo(cronograma, etapas, fases, conferencias), BancasIndeterminadas(cronograma, etapas),
+            static (_, cronograma, etapas, _, fases, conferencias) => new Veredicto(ConferirMinimoDeBancasPorTipo(cronograma, etapas, fases, conferencias), FasesEEtapasComBancasRecusadas(cronograma, etapas),
                 cronograma.Fases.Any(static fase => fase.Recusas.Any(recusa => CandidatosAtendidosPelasBancas.Codigos.Contains(recusa.Error.Code))))),
         new("cronograma_homologacao_das_inscricoes_com_banca",
             "Cronograma: toda fase que homologa as inscrições tem a banca de homologação das inscrições, nela ou nas etapas dela",
@@ -120,7 +120,7 @@ public static class ConferenciaDasBancas
     // por omissão.
     private static IReadOnlyList<FaseOuEtapaCitada> QuemJulgaIndeterminado(CronogramaDoProcesso cronograma, EtapasDoProcesso etapas) =>
     [
-        .. BancasIndeterminadas(cronograma, etapas),
+        .. FasesEEtapasComBancasRecusadas(cronograma, etapas),
         .. EtapaJulgadaIndeterminada(cronograma, etapas),
         .. QuemJulgaORecurso.Itens(cronograma, etapas).Where(static item => item.Indeterminado)
             .SelectMany(item => PartesDoItem(item, cronograma, etapas)),
@@ -130,16 +130,16 @@ public static class ConferenciaDasBancas
         item.Recurso is RecursoNaFase fase ? JulgadorasIndeterminadas.DoRecursoDaFase(fase.Fase, etapas, item.Procedimento)
         : JulgadorasIndeterminadas.DoRecursoDaEtapa(cronograma, item.Recurso.Etapa!.Etapa);
 
-    private static IReadOnlyList<FaseOuEtapaCitada> BancasIndeterminadas(CronogramaDoProcesso cronograma, EtapasDoProcesso etapas) =>
+    internal static IReadOnlyList<FaseOuEtapaCitada> FasesEEtapasComBancasRecusadas(CronogramaDoProcesso cronograma, EtapasDoProcesso etapas) =>
     [
         .. FaseOuEtapaRecusadaNaLeitura(cronograma, etapas),
-        .. ListaDasBancasDasFasesComParteRecusada(cronograma),
-        .. etapas.Etapas.Where(static etapa => etapa.ParteRecusadaEm(EtapaDeclarada.ListaDasBancas)).Select(static etapa => etapa.Citada),
+        .. cronograma.FasesComParteRecusadaEm(FaseDeclarada.ListaDasBancasRequeridas),
+        .. etapas.EtapasComParteRecusadaEm(EtapaDeclarada.ListaDasBancas),
     ];
 
     private static IReadOnlyList<FaseOuEtapaCitada> DeliberacaoIndeterminada(CronogramaDoProcesso cronograma, EtapasDoProcesso etapas) =>
     [
-        .. BancasIndeterminadas(cronograma, etapas),
+        .. FasesEEtapasComBancasRecusadas(cronograma, etapas),
         .. QuemJulgaORecurso.Itens(cronograma, etapas).Where(static item => item.Indeterminado && item.Avaliadoras.Count > 0)
             .SelectMany(item => PartesDoItem(item, cronograma, etapas)),
     ];
@@ -168,9 +168,6 @@ public static class ConferenciaDasBancas
 
     internal static IReadOnlyList<FaseOuEtapaCitada> FaseOuEtapaRecusadaNaLeitura(CronogramaDoProcesso cronograma, EtapasDoProcesso etapas) =>
         [.. cronograma.FasesRecusadasPelaLeitura, .. etapas.EtapasRecusadasPelaLeitura];
-
-    private static IReadOnlyList<FaseOuEtapaCitada> ListaDasBancasDasFasesComParteRecusada(CronogramaDoProcesso cronograma) =>
-        [.. cronograma.Fases.Where(static fase => fase.ParteRecusadaEm(FaseDeclarada.ListaDasBancasRequeridas)).Select(static fase => fase.Citada)];
 
     private static IReadOnlyList<FaseOuEtapaCitada> EtapaJulgadaIndeterminada(CronogramaDoProcesso cronograma, EtapasDoProcesso etapas) =>
         [.. etapas.Etapas.SelectMany(etapa => JulgadorasIndeterminadas.DoRecursoDaEtapa(cronograma, etapa))];
@@ -252,7 +249,7 @@ public static class ConferenciaDasBancas
             : banca.Localiza(MinimoDeIntegrantes.AbaixoDoMinimo(banca.Citacao, banca.Onde, integrantes, minimo));
     }
 
-    /// <summary>Um item do painel das bancas e as causas que ele projeta: vermelho quando houver alguma.</summary>
+    /// <summary>Um item do painel das bancas e as causas que ele projeta: não conforme quando houver causa ou parte recusada, mesmo sem causa.</summary>
     private sealed record ItemDaBanca(
         string Codigo,
         string Mensagem,
@@ -262,8 +259,7 @@ public static class ConferenciaDasBancas
             CorretoresDasEtapas corretores, ConferenciasDasBancasPorChave? fases, ConferenciasDasBancasPorChave? conferencias)
         {
             Veredicto veredicto = Julgar(origem, cronograma, etapas, corretores, fases, conferencias);
-            return new(Codigo, DimensaoConformidade.Cronograma,
-                FaseOuEtapaCitada.ComParteRecusada(Mensagem, veredicto.FasesEEtapasRecusadas), veredicto.Conforme);
+            return veredicto.NoItem(Codigo, DimensaoConformidade.Cronograma, Mensagem);
         }
     }
 

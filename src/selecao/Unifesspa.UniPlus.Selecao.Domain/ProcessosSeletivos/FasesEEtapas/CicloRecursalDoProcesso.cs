@@ -23,13 +23,12 @@ public static class CicloRecursalDoProcesso
         ArgumentNullException.ThrowIfNull(etapas);
         ArgumentNullException.ThrowIfNull(nomes);
 
-        FaseOuEtapaCitada[] partes = [.. cronograma.Fases.Where(static fase => fase.ParteRecusadaEm(FaseDeclarada.ListaDosProdutos)).Select(static fase => fase.Citada),
-            .. etapas.Etapas.Where(static etapa => etapa.ParteRecusadaEm(EtapaDeclarada.ListaDosProdutos)).Select(static etapa => etapa.Citada)];
+        FaseOuEtapaCitada[] partes = [.. cronograma.FasesComParteRecusadaEm(FaseDeclarada.ListaDosProdutos),
+            .. etapas.EtapasComParteRecusadaEm(EtapaDeclarada.ListaDosProdutos)];
         return new ItemConformidade(
             "cronograma_conclusao_do_ciclo_recursal",
             DimensaoConformidade.Cronograma,
             FaseOuEtapaCitada.ComParteRecusada("Cronograma: a fase ou a etapa que publica resultado preliminar publica, nela mesma, o definitivo do mesmo tipo de ato", partes),
             partes.Length == 0 && Conferir(cronograma, etapas, nomes).Count == 0);
     }
-
 }

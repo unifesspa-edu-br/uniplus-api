@@ -11,7 +11,7 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 /// <summary>
 /// O que cada origem de candidatos exige da homologação das inscrições (UNI-REQ-0264, 0340 e 0342). A fase que homologa é a
 /// que declara a regra de homologação: o tipo de decisão que ela declara é conferido na cobertura dos motivos, e o resultado
-/// que a regra aponta, na declaração da fase. Nada aqui lê o código canônico da fase, o tipo de processo, o nome do exame, a
+/// que a regra aponta, na declaração da fase. Nada aqui lê o código oficial da fase, o tipo de processo, o nome do exame, a
 /// taxa ou a existência de etapa. Cada exigência julga só o que se pode saber: a parte que a leitura do documento recusou
 /// deixa a regra sem julgar, e o item do painel fica pendente.
 /// </summary>
@@ -46,14 +46,11 @@ internal static class ExigenciaDaHomologacaoPorOrigem
 
         return
         [
-            Item("cronograma_homologacao_das_inscricoes_exigida", "Cronograma: o processo tem a fase que homologa as inscrições", FaseQueHomologa(origem, cronograma, etapas)),
-            Item("cronograma_homologacao_das_inscricoes_com_ciclo_recursal", "Cronograma: a homologação da importação externa tem o resultado preliminar, o período de recurso e o definitivo", CicloDaImportacaoExterna(origem, cronograma)),
-            Item("cronograma_homologacao_das_inscricoes_com_confirmacao_do_inep", "Cronograma: a homologação das inscrições de quem usa a nota do ENEM tem a confirmação do INEP entre as condições", ConfirmacaoDoInep(cronograma, etapas)),
+            FaseQueHomologa(origem, cronograma, etapas).NoItem("cronograma_homologacao_das_inscricoes_exigida", DimensaoConformidade.Cronograma, "Cronograma: o processo tem a fase que homologa as inscrições"),
+            CicloDaImportacaoExterna(origem, cronograma).NoItem("cronograma_homologacao_das_inscricoes_com_ciclo_recursal", DimensaoConformidade.Cronograma, "Cronograma: a homologação da importação externa tem o resultado preliminar, o período de recurso e o definitivo"),
+            ConfirmacaoDoInep(cronograma, etapas).NoItem("cronograma_homologacao_das_inscricoes_com_confirmacao_do_inep", DimensaoConformidade.Cronograma, "Cronograma: a homologação das inscrições de quem usa a nota do ENEM tem a confirmação do INEP entre as condições"),
         ];
     }
-
-    private static ItemConformidade Item(string codigo, string mensagem, Veredicto veredicto) =>
-        new(codigo, DimensaoConformidade.Cronograma, FaseOuEtapaCitada.ComParteRecusada(mensagem, veredicto.FasesEEtapasRecusadas), veredicto.Conforme);
 
     // Sem a fase que tem a regra não há resultado nem condição a conferir, e a recusa é só desta. Com fase recusada pela leitura
     // não se sabe se a regra está nela.
@@ -69,16 +66,21 @@ internal static class ExigenciaDaHomologacaoPorOrigem
             return Veredicto.SemJulgar;
         }
 
-        FaseOuEtapaCitada[] recusadas = [.. FasesSemHomologacaoConhecida(cronograma),
+        return AusenciaDaFaseQueHomologa(origem.Value, cronograma, etapas);
+    }
+
+    private static Veredicto AusenciaDaFaseQueHomologa(OrigemCandidatos origem, CronogramaDoProcesso cronograma, EtapasDoProcesso etapas)
+    {
+        FaseOuEtapaCitada[] recusadas = [.. FasesRecusadasQueImpedemConhecerHomologacao(cronograma),
             .. origem != OrigemCandidatos.ImportacaoExterna && etapas.UsoDaNotaDoEnemIndeterminado ? etapas.EtapasRecusadasPelaLeitura : []];
         return recusadas.Length > 0 ? Veredicto.SemJulgarPor(recusadas)
             : Veredicto.Recusado([new FieldError(CampoDasFases, FaseAusente(origem, etapas))]);
     }
 
-    internal static FaseOuEtapaCitada[] FasesSemHomologacaoConhecida(CronogramaDoProcesso cronograma) =>
+    internal static FaseOuEtapaCitada[] FasesRecusadasQueImpedemConhecerHomologacao(CronogramaDoProcesso cronograma) =>
     [
         .. cronograma.FasesRecusadasPelaLeitura,
-        .. cronograma.Fases.Where(static fase => fase.ParteRecusadaEm(FaseDeclarada.CampoDaRegraDeHomologacao)).Select(static fase => fase.Citada),
+        .. cronograma.FasesComParteRecusadaEm(FaseDeclarada.CampoDaRegraDeHomologacao),
     ];
 
     /// <summary>Se a fase homologa as inscrições: declara a regra de homologação, e a leitura não a recusou.</summary>
@@ -109,7 +111,7 @@ internal static class ExigenciaDaHomologacaoPorOrigem
 
         CicloDaFase[] fases = [.. cronograma.Fases.Select(CicloDaFase.De).Where(static ciclo => HomologaAsInscricoes(ciclo.Fase))];
 
-        FaseOuEtapaCitada[] recusadas = [.. FasesSemHomologacaoConhecida(cronograma),
+        FaseOuEtapaCitada[] recusadas = [.. FasesRecusadasQueImpedemConhecerHomologacao(cronograma),
             .. fases.Where(static ciclo => ciclo.Estado == EstadoDoCiclo.Indeterminado).Select(static ciclo => ciclo.Fase.Citada)];
         return fases.Any(static ciclo => ciclo.Estado == EstadoDoCiclo.Completo) ? Veredicto.Atendido
             : recusadas.Length > 0 ? Veredicto.SemJulgarPor(recusadas) : PrimeiraFaseIncompleta(fases);
@@ -134,8 +136,9 @@ internal static class ExigenciaDaHomologacaoPorOrigem
         ProcessoSeletivoErrorCodes.ImportacaoExternaSemJanelaDeRecurso,
         $"A fase {fase.Citacao} homologa as inscrições e precisa publicar o resultado preliminar e o definitivo do resultado que a regra aponta, com o período de recurso iniciado pelo preliminar.");
 
-    // Com nota do ENEM, cada regra aceita precisa conter a confirmação, inclusive quando está vazia.
-    // A regra descartada pela leitura deixa a fase sem julgamento, e o item do painel permanece pendente.
+    // Com nota do ENEM, cada regra aceita precisa conter a confirmação, mesmo sem condições declaradas.
+    // Quando etapa recusada deixa incerto o uso da nota, o item fica pendente e nomeia as etapas recusadas.
+    // A regra descartada pela leitura deixa a fase sem julgamento.
     private static Veredicto ConfirmacaoDoInep(CronogramaDoProcesso cronograma, EtapasDoProcesso etapas) =>
         etapas.UsoDaNotaDoEnemIndeterminado ? Veredicto.SemJulgarPor(etapas.EtapasRecusadasPelaLeitura)
         : etapas.UsaNotaDoEnem ? InepDasFases(cronograma)
@@ -148,7 +151,7 @@ internal static class ExigenciaDaHomologacaoPorOrigem
 
         return new(
             [.. semOInep.Where(static par => !par.Fase.ParteRecusadaEm(FaseDeclarada.CampoDaRegraDeHomologacao)).Select(static par => CausaDoInep(par.Fase, par.Posicao))],
-            FasesSemHomologacaoConhecida(cronograma), false);
+            FasesRecusadasQueImpedemConhecerHomologacao(cronograma), false);
     }
 
     private static bool SemOInep(FaseDeclarada fase) => fase.Atos.RegraDeHomologacao is { TemConfirmacaoDoInep: false };
@@ -191,5 +194,4 @@ internal static class ExigenciaDaHomologacaoPorOrigem
             atos.TiposFechadosNaPropriaFase().Contains(resultado, StringComparer.Ordinal)
             && string.Equals(atos.AtoDaAncoraDoRecurso, resultado, StringComparison.Ordinal);
     }
-
 }

@@ -4,17 +4,17 @@ using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 /// <summary>
-/// Onde cada parte da configuração declarada está no documento recebido. A declaração entrega cada lista na ordem canônica
+/// Onde cada parte da configuração declarada está no documento recebido. A declaração entrega cada lista na ordem oficial
 /// (<see cref="Ordenacao.OrdemDaConfiguracao"/>), e quem lê o documento o recebe na ordem do autor: esta origem
-/// guarda, por lista, a posição de origem de cada posição canônica, e as partes que a leitura recusou. O ponteiro de uma causa
+/// guarda, por lista, a posição de origem de cada posição oficial, e as partes que a leitura recusou. O ponteiro de uma causa
 /// aponta a posição de origem (<see cref="PonteiroNoDocumento"/>), e a tradução é feita num lugar só, na hora de montá-lo.
-/// A lista se nomeia pelo caminho dela no campo da regra, com a posição canônica de cada item do caminho: <c>fases</c>,
-/// <c>fases[1].bancasRequeridas</c>. A lista que a origem não guarda está na ordem do documento. A configuração que vem da raiz
-/// é a <see cref="Identidade"/>: a posição de origem é a canônica e nada foi recusado.
+/// A lista se nomeia pelo caminho dela no campo da regra, com a posição oficial de cada item do caminho: <c>fases</c>,
+/// <c>fases[1].bancasRequeridas</c>. A lista que a origem não guarda está na ordem do documento. A configuração já gravada
+/// é a <see cref="Identidade"/>: a posição de origem é a oficial e nada foi recusado.
 /// </summary>
 public sealed record OrigemNoDocumento
 {
-    /// <summary>A origem da configuração que vem da raiz.</summary>
+    /// <summary>A origem da configuração já gravada.</summary>
     public static OrigemNoDocumento Identidade { get; } = new(new Dictionary<string, IReadOnlyList<int>>(StringComparer.Ordinal), []);
 
     private readonly IReadOnlyDictionary<string, IReadOnlyList<int>> _posicoesDeOrigem;
@@ -27,7 +27,7 @@ public sealed record OrigemNoDocumento
 
     private readonly int _exigenciasDeixadasDeForaSemCausaPropria;
 
-    /// <summary>A posição de origem das posições canônicas que o documento não trouxe: o que o congelamento acrescenta à coleta.</summary>
+    /// <summary>A posição de origem das posições oficiais que o documento não trouxe: o que o congelamento acrescenta à coleta.</summary>
     internal const int SemOrigem = -1;
 
     internal OrigemNoDocumento(IReadOnlyDictionary<string, IReadOnlyList<int>> posicoesDeOrigem, IReadOnlyList<ParteRecusada> partesRecusadas)
@@ -59,7 +59,7 @@ public sealed record OrigemNoDocumento
 
     /// <summary>
     /// A origem das listas da coleta e a posição de cada parte adotada, para as conferências que roda depois de a recópia refazer
-    /// a coleta: a lista guarda, em cada posição canônica, a posição no documento ou <see cref="SemOrigem"/>.
+    /// a coleta: a lista guarda, em cada posição oficial, a posição no documento ou <see cref="SemOrigem"/>.
     /// </summary>
     internal static OrigemNoDocumento DasPartes(
         IReadOnlyDictionary<string, IReadOnlyList<int>> listas, IReadOnlyDictionary<object, int> posicoesDasPartes) =>
@@ -92,7 +92,7 @@ public sealed record OrigemNoDocumento
 
     /// <summary>
     /// As partes recusadas do item, pelo caminho que o item lhes dá (<c>produtos</c>, <c>bancasRequeridas</c>, <c>unidadeResponsavel</c>):
-    /// o item se nomeia pelo caminho dele na lista da declaração, com a posição canônica (<c>fases[1]</c>).
+    /// o item se nomeia pelo caminho dele na lista da declaração, com a posição oficial (<c>fases[1]</c>).
     /// </summary>
     public IReadOnlySet<string> PartesRecusadasDe(string item)
     {
@@ -133,23 +133,21 @@ public sealed record OrigemNoDocumento
 
     internal IReadOnlyList<FaseOuEtapaCitada> PartesRecusadasPorInteiro(string caminho)
     {
-        bool fase = caminho switch
+        (Func<int, FaseOuEtapaCitada> Citar, Func<string, FaseOuEtapaCitada> Nomear, FaseOuEtapaCitada Lista) conversao = caminho switch
         {
-            "fases" => true,
-            "etapas" => false,
+            "fases" => (FaseOuEtapaCitada.FaseRecusadaPorInteira, nome => FaseOuEtapaCitada.DaFase(nome), FaseOuEtapaCitada.ListaDeFasesRecusada()),
+            "etapas" => (FaseOuEtapaCitada.EtapaRecusadaPorInteira, nome => FaseOuEtapaCitada.DaEtapa(nome), FaseOuEtapaCitada.ListaDeEtapasRecusada()),
             _ => throw new ArgumentException("Informe a lista de fases ou de etapas.", nameof(caminho)),
         };
-        Func<int, FaseOuEtapaCitada> citar = fase ? FaseOuEtapaCitada.FaseRecusadaPorInteira : FaseOuEtapaCitada.EtapaRecusadaPorInteira;
-        FaseOuEtapaCitada lista = fase ? FaseOuEtapaCitada.ListaDeFasesRecusada() : FaseOuEtapaCitada.ListaDeEtapasRecusada();
         return [.. PartesRecusadas.Where(parte => parte.Caminho == caminho)
             .Select(parte => !string.IsNullOrWhiteSpace(parte.NomeInformado)
-                ? fase ? FaseOuEtapaCitada.DaFase(parte.NomeInformado) : FaseOuEtapaCitada.DaEtapa(parte.NomeInformado)
-                : parte.PosicaoDeOrigem is { } posicao ? citar(posicao + 1) : lista).Distinct()];
+                ? conversao.Nomear(parte.NomeInformado)
+                : parte.PosicaoDeOrigem is { } posicao ? conversao.Citar(posicao + 1) : conversao.Lista).Distinct()];
     }
 
     /// <summary>
     /// A origem de uma lista do documento: <paramref name="doDocumento"/> traz os itens que a leitura aceitou, cada um com a posição
-    /// em que veio, e a posição canônica de cada item é a que <paramref name="ordemCanonica"/> lhe dá.
+    /// em que veio, e a posição oficial de cada item é a que <paramref name="ordemCanonica"/> lhe dá.
     /// </summary>
     internal static OrigemNoDocumento DaLista<T>(
         string lista,
@@ -168,7 +166,7 @@ public sealed record OrigemNoDocumento
         return new(new Dictionary<string, IReadOnlyList<int>>(StringComparer.Ordinal) { [lista] = naOrdemCanonica }, partesRecusadas);
     }
 
-    /// <summary>A origem das listas dadas, cada uma com a posição de origem de cada posição canônica.</summary>
+    /// <summary>A origem das listas dadas, cada uma com a posição de origem de cada posição oficial.</summary>
     internal static OrigemNoDocumento DasPosicoes(IReadOnlyDictionary<string, IReadOnlyList<int>> posicoesDeOrigem) => new(posicoesDeOrigem, []);
 
     /// <summary>A origem de um bloco que não tem lista: só as partes que a leitura recusou nele.</summary>
@@ -195,7 +193,7 @@ public sealed record OrigemNoDocumento
 
     /// <summary>
     /// Os procedimentos de recurso informados no lugar dado (<c>fases[1]</c>, <c>etapas[0]</c>), na ordem do documento; vazio na
-    /// configuração que vem da raiz, em que valem os procedimentos declarados.
+    /// configuração já gravada, em que valem os procedimentos declarados.
     /// </summary>
     public IReadOnlyList<ProcedimentosInformadosNoLugar> ProcedimentosInformadosEm(string lugar) =>
         [.. _procedimentosInformados.Where(procedimentos => string.Equals(procedimentos.Lugar, lugar, StringComparison.Ordinal))];
@@ -219,7 +217,7 @@ public sealed record OrigemNoDocumento
     internal bool TemLista(string lista) => _posicoesDeOrigem.ContainsKey(lista);
 
     /// <summary>
-    /// Se o documento recebido trouxe o item que a declaração entrega na posição canônica dada. Falso só quando a origem guarda a lista
+    /// Se o documento recebido trouxe o item que a declaração entrega na posição oficial dada. Falso só quando a origem guarda a lista
     /// e aquela posição não veio do documento: a parte que o congelamento acrescentou. A posição fora da lista é defeito de quem a emitiu.
     /// </summary>
     public bool TemPosicaoDeOrigem(string lista, int posicaoCanonica)
@@ -231,7 +229,7 @@ public sealed record OrigemNoDocumento
             || posicoes[posicaoCanonica] != SemOrigem;
     }
 
-    /// <summary>A posição, na lista do documento recebido, do item que a declaração entrega na posição canônica dada.</summary>
+    /// <summary>A posição, na lista do documento recebido, do item que a declaração entrega na posição oficial dada.</summary>
     public int PosicaoDeOrigem(string lista, int posicaoCanonica)
     {
         ArgumentException.ThrowIfNullOrEmpty(lista);
@@ -248,7 +246,7 @@ public sealed record OrigemNoDocumento
     }
 
     /// <summary>
-    /// As posições canônicas da lista, de 0 a <paramref name="quantidade"/> menos 1, na ordem em que o documento recebido as trouxe; as
+    /// As posições oficiais da lista, de 0 a <paramref name="quantidade"/> menos 1, na ordem em que o documento recebido as trouxe; as
     /// que o documento não trouxe vêm depois, na ordem da configuração. A lista que a origem não guarda já está na ordem do documento.
     /// </summary>
     public IEnumerable<int> NaOrdemDeOrigem(string lista, int quantidade) =>

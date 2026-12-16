@@ -43,7 +43,7 @@ internal static class CompletudeDoCronograma
 
     private static ItemConformidade ItemDaDataFinalDaFaseSemDefinitivo(CronogramaDoProcesso cronograma)
     {
-        FaseOuEtapaCitada[] partes = [.. cronograma.Fases.Where(static fase => fase.ParteRecusadaEm(FaseDeclarada.ListaDosProdutos)).Select(static fase => fase.Citada)];
+        FaseOuEtapaCitada[] partes = [.. cronograma.FasesComParteRecusadaEm(FaseDeclarada.ListaDosProdutos)];
         return Item("cronograma_fase_sem_definitivo_sem_data_final",
             FaseOuEtapaCitada.ComParteRecusada("Cronograma: a fase que não publica resultado definitivo declara a data final do período", partes),
             FasesSemDefinitivoSemDataFinal(cronograma).Any() || partes.Length > 0);

@@ -33,6 +33,7 @@ public sealed class ParteRecusadaNomeadaNasBancasTests
         item.Ok.Should().BeFalse();
         item.Mensagem.Should().NotContain("com declaração recusada");
     }
+
     [Theory]
     [InlineData("cronograma_recurso_com_banca_que_julga")]
     [InlineData("cronograma_instancia_superior_admitida_pelo_tipo_de_banca")]
@@ -68,6 +69,7 @@ public sealed class ParteRecusadaNomeadaNasBancasTests
         item.Ok.Should().BeFalse();
         item.Mensagem.Should().EndWith("(etapas com declaração recusada: \"Redação\")");
     }
+
     [Fact]
     public void Item_ComListaDeFasesRecusada_NomeiaLista()
     {

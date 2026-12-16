@@ -59,7 +59,7 @@ internal static class ItensDoCronograma
 
     private static ItemConformidade ItemDosProcedimentos(ConfiguracaoDeclarada configuracao)
     {
-        IReadOnlyList<FaseOuEtapaCitada> partes = PendenciasDosProcedimentosDeRecurso.RecusadosPelaLeitura(configuracao);
+        IReadOnlyList<FaseOuEtapaCitada> partes = PendenciasDosProcedimentosDeRecurso.FasesEEtapasQueImpedemConferirProcedimentos(configuracao);
         return Item("cronograma_procedimento_de_recurso", FaseOuEtapaCitada.ComParteRecusada(
             "Cronograma: cada recurso tem procedimento de revisão para as decisões da fase ou etapa", partes),
             PendenciasDosProcedimentosDeRecurso.CausasDosProcedimentosDeRecurso(configuracao).Count == 0 && partes.Count == 0);

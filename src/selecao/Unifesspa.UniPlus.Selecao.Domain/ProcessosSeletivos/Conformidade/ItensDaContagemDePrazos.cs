@@ -5,11 +5,11 @@ using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Prazos;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
-/// <summary>Os itens do painel sobre identificação e contagem dos prazos: os gates que antecedem o agregador genérico.</summary>
+/// <summary>Os itens do painel sobre identificação e contagem dos prazos: os verificaçãos que antecedem o agregador genérico.</summary>
 internal static class ItensDaContagemDePrazos
 {
     // Têm erro nomeado próprio e por isso não entram nos itens estruturais: lá dentro, a conformidade
-    // insuficiente interceptaria a causa específica. O fuso não é gate de publicação, mas projetá-lo é o
+    // insuficiente interceptaria a causa específica. O fuso não é verificação de publicação, mas projetá-lo é o
     // que evita o preflight declarar tudo pronto e a publicação devolver um 500 sem explicação.
     internal static IReadOnlyList<ItemConformidade> Avaliar(ConfiguracaoDeclarada configuracao, ContextoDeContagemDePrazos contexto) =>
     [
@@ -29,6 +29,7 @@ internal static class ItensDaContagemDePrazos
     private static bool CalendarioJulgadoSemPendencia(ConfiguracaoDeclarada configuracao, ContextoDeContagemDePrazos contexto) =>
         ContagemDePrazos.PendenciaDoCalendarioVigente(configuracao, contexto) is null
         && PartesDoCalendario(configuracao, contexto).Count == 0;
+
     private static IReadOnlyList<FaseOuEtapaCitada> PartesDoAlgoritmo(ConfiguracaoDeclarada configuracao) =>
         configuracao.Cronograma.AlgoritmoContagemPrazo is null ? ContagemDePrazos.ContagemIndeterminadaPelaLeitura(configuracao) : [];
 

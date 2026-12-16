@@ -15,7 +15,7 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 /// inscreve não chega a ter o que perder: nesses formulários só cabe a consequência sem efeito no resultado, e essa restrição é a única causa deles, sem as
 /// causas das demais famílias. Nos outros, a declaração é conferida como a das exigências: o acréscimo só se o
 /// processo o oferece, e a modalidade só se há modalidade em questão, entendida como a que as exigências de documento
-/// do formulário alcançam. A posição de cada formulário no caminho é a canônica.
+/// do formulário alcançam. A posição de cada formulário no caminho é a oficial.
 /// </summary>
 internal static class ConsequenciasDosFormularios
 {
@@ -49,8 +49,8 @@ internal static class ConsequenciasDosFormularios
             .Where(par => par.Formulario.ConsequenciaDaFaltaDeEnvio is not null && !CoerenciaDaConsequenciaDoDescumprimento.Recusada(configuracao, par.Caminho));
     }
 
-    /// <summary>Se algum formulário que declara consequência tem a fase sem julgar: o painel não aprova o que a conferência não pôde avaliar.</summary>
-    internal static IReadOnlyList<FaseOuEtapaCitada> FasesSemJulgar(ConfiguracaoDeclarada configuracao, CronogramaDoProcesso cronograma) =>
+    /// <summary>As fases recusadas que impedem conferir a consequência declarada por um formulário.</summary>
+    internal static IReadOnlyList<FaseOuEtapaCitada> FasesRecusadasQueImpedemConferirConsequencias(ConfiguracaoDeclarada configuracao, CronogramaDoProcesso cronograma) =>
         Declarados(configuracao).Any(par => FaseSemJulgar(cronograma, par.Formulario)) ? cronograma.FasesRecusadasPelaLeitura : [];
 
     private static IEnumerable<(FormularioProcesso Formulario, string Caminho)> Avaliaveis(ConfiguracaoDeclarada configuracao, CronogramaDoProcesso cronograma) =>

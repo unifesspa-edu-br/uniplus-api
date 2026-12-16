@@ -11,7 +11,7 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 /// <summary>
 /// Confere o tipo de decisão, o motivo favorável e o motivo desfavorável de cada condição da homologação. A regra que a leitura recusou inteira
-/// fica sem julgar, e o painel continua pendente enquanto houver parte recusada (com partes recusadas na leitura).
+/// fica sem julgar, e o painel continua pendente enquanto houver parte recusada.
 /// </summary>
 public sealed class ExigenciaDaHomologacaoDasInscricoes : IExigenciaDeMotivos
 {
@@ -55,12 +55,10 @@ public sealed class ExigenciaDaHomologacaoDasInscricoes : IExigenciaDeMotivos
         }
     }
 
-    internal static IReadOnlyList<FaseOuEtapaCitada> PartesRecusadasNaLeitura(ConfiguracaoDeclarada configuracao)
+    internal static IReadOnlyList<FaseOuEtapaCitada> FasesRecusadasQueImpedemConhecerHomologacao(ConfiguracaoDeclarada configuracao)
     {
         CronogramaDoProcesso cronograma = CronogramaDoProcesso.Do(configuracao.Cronograma.CronogramaFases, configuracao.Origem);
-        return [.. cronograma.FasesRecusadasPelaLeitura, .. cronograma.Fases
-            .Where(static fase => fase.ParteRecusadaEm(FaseDeclarada.CampoDaRegraDeHomologacao))
-            .Select(static fase => fase.Citada)];
+        return [.. cronograma.FasesRecusadasPelaLeitura, .. cronograma.FasesComParteRecusadaEm(FaseDeclarada.CampoDaRegraDeHomologacao)];
     }
 
     private static IEnumerable<FaseComRegra> FasesComRegra(ConfiguracaoDeclarada configuracao, LugaresDaDecisao lugares)
