@@ -7,6 +7,7 @@ using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Regras.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Etapas;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 using LinhaDoPredicado = (int Clausula, string Dado, Unifesspa.UniPlus.Regras.Enums.Operador Operador, System.Text.Json.JsonElement Valor);
@@ -65,7 +66,7 @@ internal static class ItensDeConferenciaNoEnvelope
         if (objeto[chave] is JsonArray { Count: 0 }) return PredicadoDnf.SemClausula;
         IReadOnlyList<LinhaDoPredicado> linhas = LeituraDasCondicoes.LerDnf(leitor, objeto, chave, path);
         if (leitor.Falhou) return null;
-        if (linhas.Any(static linha => !ValorRepresentavel(linha.Valor)))
+        if (linhas.Any(static linha => !ValorDaCondicaoNoEnvelope.Representavel(linha.Valor)))
             return leitor.Malformado<PredicadoDnf?>($"{path}.{chave}", "o valor deve ser um inteiro, texto, booleano ou lista de textos.");
         Result<List<(int Clausula, CondicaoDnf Condicao)>> lidas = LeituraDasCondicoes.CondicoesDasLinhas(linhas);
         if (lidas.IsFailure) return leitor.Propagar<PredicadoDnf?>(lidas.Errors, $"{path}.{chave}");
@@ -73,11 +74,4 @@ internal static class ItensDeConferenciaNoEnvelope
         return predicado.IsFailure ? leitor.Propagar<PredicadoDnf?>(predicado.Error!) : predicado.Value;
     }
 
-    private static bool ValorRepresentavel(JsonElement valor) => valor.ValueKind switch
-    {
-        JsonValueKind.Number => valor.TryGetInt64(out _),
-        JsonValueKind.String or JsonValueKind.True or JsonValueKind.False => true,
-        JsonValueKind.Array => valor.EnumerateArray().All(static elemento => elemento.ValueKind == JsonValueKind.String),
-        _ => false,
-    };
 }

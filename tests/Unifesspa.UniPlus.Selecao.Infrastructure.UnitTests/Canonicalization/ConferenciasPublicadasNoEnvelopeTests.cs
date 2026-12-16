@@ -39,6 +39,33 @@ public sealed class ConferenciasPublicadasNoEnvelopeTests
     }
 
     [Theory]
+    [InlineData(Operador.Igual, "\"AC\"")]
+    [InlineData(Operador.Diferente, "true")]
+    [InlineData(Operador.Igual, "false")]
+    [InlineData(Operador.MaiorIgual, "-9223372036854775808")]
+    [InlineData(Operador.MenorIgual, "9223372036854775807")]
+    [InlineData(Operador.AlgumDe, "[\"AC\",\"LB_PPI\"]")]
+    [InlineData(Operador.NenhumDe, "[]")]
+    [InlineData(Operador.NenhumDe, "[\"AC\"]")]
+    [InlineData(Operador.AlgumDe, "[]")]
+    [InlineData(Operador.Diferente, "\"AC\"")]
+    [InlineData(Operador.Igual, "1")]
+    [InlineData(Operador.Diferente, "1")]
+    [InlineData(Operador.MaiorIgual, "1")]
+    [InlineData(Operador.MenorIgual, "1")]
+    public void Reidratar_CondicaoDoPublicoValida_PreservaValor(Operador operador, string valor)
+    {
+        EntradaCanonicalizacao entrada = Entrada(true, false);
+        CondicaoDnf condicao = CondicaoDnf.Criar("DADO", operador, JsonDocument.Parse(valor).RootElement).Value!;
+        PredicadoDnf predicado = PredicadoDnf.CriarDeCondicoesAgrupadas([(0, condicao)]).Value!;
+        entrada.Processo.Etapas.Single().DefinirCondicaoDoPublico(predicado);
+
+        ConfiguracaoPublicada publicada = Reidratar(entrada, new SnapshotPublicacaoCanonicalizer().Canonicalizar(entrada));
+
+        publicada.Avaliacao.Etapas.Single().CondicaoDoPublico!.MesmoConteudo(predicado).Should().BeTrue();
+    }
+
+    [Theory]
     [InlineData(true, true)]
     [InlineData(false, true)]
     [InlineData(true, false)]

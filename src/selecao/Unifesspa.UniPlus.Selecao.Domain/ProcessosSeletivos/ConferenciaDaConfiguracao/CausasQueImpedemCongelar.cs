@@ -93,6 +93,7 @@ internal static class CausasQueImpedemCongelar
         .. etapas.Etapas.Select((etapa, posicao) => (etapa, posicao))
             .Where(par => par.etapa.CondicaoDoPublico is null && !par.etapa.ParteRecusadaEm("condicaoDoPublico") && (etapasOriginais is null || ausentes?.CondicaoDaEtapa(etapasOriginais[par.posicao].Chave) != true))
             .Select(static par => new FieldError($"etapas[{par.posicao}].condicaoDoPublico", CondicaoDoPublicoDaEtapa.Obrigatoria())),
+        .. etapas.Etapas.SelectMany((etapa, posicao) => CondicaoDoPublicoDaEtapa.Recusas(etapa.CondicaoDoPublico, $"etapas[{posicao}].condicaoDoPublico")),
         .. etapas.RecusasDasDeclaracoes(),
     ];
 
