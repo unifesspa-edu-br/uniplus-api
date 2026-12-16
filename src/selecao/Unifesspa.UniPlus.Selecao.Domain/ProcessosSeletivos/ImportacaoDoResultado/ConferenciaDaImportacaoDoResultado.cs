@@ -3,6 +3,7 @@ namespace Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.ImportacaoDoResult
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Coleta;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Conformidade;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Cronograma;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
@@ -37,15 +38,19 @@ public static class ConferenciaDaImportacaoDoResultado
     /// A conferência da configuração declarada. A primeira fase se confere contra as fases do cronograma, e a fase que a leitura do
     /// documento recusou já tem a causa dela: com ela recusada, a primeira fase não é conferida e a importação não ganha uma causa que diga o contrário.
     /// </summary>
-    internal static IReadOnlyList<FieldError> Conferir(ConfiguracaoDeclarada configuracao)
+    internal static Veredicto Julgar(ConfiguracaoDeclarada configuracao)
     {
         ArgumentNullException.ThrowIfNull(configuracao);
 
         IReadOnlyList<FieldError> recusas = Conferir(ProcessoDosFormularios.De(configuracao), configuracao.ImportacaoDoResultado, configuracao.Cronograma.CronogramaFases);
 
-        return configuracao.Origem.TemParteRecusadaEm(CronogramaDoProcesso.ListaDasFases)
+        IReadOnlyList<FieldError> causas = configuracao.Origem.TemParteRecusadaEm(CronogramaDoProcesso.ListaDasFases)
             ? [.. recusas.Where(static recusa => recusa.Field != CampoDaPrimeiraFase)]
             : recusas;
+        IReadOnlyList<FaseOuEtapaCitada> partes = causas.Count < recusas.Count
+            ? CronogramaDoProcesso.Do(configuracao.Cronograma.CronogramaFases, configuracao.Origem).FasesRecusadasPelaLeitura
+            : [];
+        return Veredicto.Com(causas, partes);
     }
 
     public static IReadOnlyList<FieldError> Conferir(
