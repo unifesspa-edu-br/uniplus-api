@@ -47,5 +47,5 @@ public sealed class ObterPublicacaoDaOcorrenciaQueryHandler(
     }
 
     private static Result<IReadOnlyList<AtoDoProcessoDto>> NaoEncontrado() =>
-        Result<IReadOnlyList<AtoDoProcessoDto>>.Failure(new DomainError(AtoDoProcessoErrorCodes.NaoEncontrado, "Ato do processo não encontrado."));
+        Result<IReadOnlyList<AtoDoProcessoDto>>.Failure(ErrosDeAtoDoProcesso.NaoEncontrado());
 }

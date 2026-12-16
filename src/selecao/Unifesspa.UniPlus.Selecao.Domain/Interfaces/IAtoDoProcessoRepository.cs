@@ -38,7 +38,8 @@ public interface IAtoDoProcessoRepository
 
     /// <summary>
     /// Original e correções da ocorrência, da mais antiga à mais recente, ou vazio se não existir.
-    /// A busca direta evita ler todas as versões e atos do processo para consultar uma única ocorrência.
+    /// Lê a publicação e todas as correções do processo, com anexos, para CorrecoesDosAtosDoProcesso decidir a cadeia,
+    /// sem carregar as versões nem os demais atos.
     /// </summary>
     Task<IReadOnlyList<AtoDoProcesso>> ListarPublicacaoDaOcorrenciaAsync(
         Guid processoSeletivoId, IdentidadeDoItemDoEdital item, Guid chamadaId, Guid? bancaId, int ciclo,

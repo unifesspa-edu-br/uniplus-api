@@ -52,8 +52,6 @@ public static class ObterAtoDoProcessoQueryHandler
 
         return ato is not null && ato.ProcessoSeletivoId == query.ProcessoSeletivoId
             ? Result<AtoDoProcesso>.Success(ato)
-            : Result<AtoDoProcesso>.Failure(new DomainError(
-                AtoDoProcessoErrorCodes.NaoEncontrado,
-                "Ato do processo não encontrado."));
+            : Result<AtoDoProcesso>.Failure(ErrosDeAtoDoProcesso.NaoEncontrado());
     }
 }

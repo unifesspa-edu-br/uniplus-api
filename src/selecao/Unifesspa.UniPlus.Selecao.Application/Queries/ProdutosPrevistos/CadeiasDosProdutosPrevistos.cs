@@ -62,16 +62,9 @@ internal sealed class CadeiasDosProdutosPrevistos
     // O índice único garante uma publicação original por item e ciclo; se o dado vier repetido, vale a mais antiga.
     private static IReadOnlyList<AtoDoProcesso> UmaPorCiclo(IEnumerable<AtoDoProcesso> originaisDoItem) =>
         [.. originaisDoItem
-            .GroupBy(static a => CicloDaPublicacao(a))
+            .GroupBy(static a => a.CicloDaPublicacao!.Value)
             .OrderBy(static g => g.Key)
             .Select(static g => g.OrderBy(static a => a.PublicadoEm).ThenBy(static a => a.OrdemDeRegistro).First())];
-
-    /// <summary>O ato que publicou o item no primeiro ciclo; nulo enquanto ele nunca foi publicado.</summary>
-    public AtoDoProcesso? PrimeiraPublicacaoDe(OcorrenciaDaPublicacao ocorrencia) =>
-        PublicacoesOriginaisDe(ocorrencia).FirstOrDefault(static a => CicloDaPublicacao(a) == PublicacaoDoItemDoEdital.PrimeiroCiclo);
-
-    internal static int CicloDaPublicacao(AtoDoProcesso ato) =>
-        ato.CicloDaPublicacao!.Value;
 
     // O registro local inclui o ato ainda pendente de confirmação pelo registro central.
     public HashSet<IdentidadeDoItemDoEdital> ItensPublicados(ConfiguracaoPublicada configuracao) =>
@@ -95,5 +88,5 @@ internal sealed class CadeiasDosProdutosPrevistos
     }
 
     private IEnumerable<AtoDoProcesso> CadeiaDoItem(IdentidadeDoItemDoEdital item) =>
-        PublicacoesOriginaisDe(OcorrenciaDaPublicacao.DoItem(item.Chave)).SelectMany(original => (IEnumerable<AtoDoProcesso>)[original, .. Correcoes.SeguirAPartirDe(original)]);
+        PublicacoesOriginaisDe(OcorrenciaDaPublicacao.DoItem(item.Chave)).SelectMany(Correcoes.CadeiaDaPublicacao);
 }

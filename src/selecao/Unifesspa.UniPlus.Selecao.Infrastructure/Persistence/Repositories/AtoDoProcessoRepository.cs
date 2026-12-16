@@ -71,6 +71,8 @@ public sealed class AtoDoProcessoRepository : IAtoDoProcessoRepository
             .ConfigureAwait(false);
     }
 
+    // Lê a publicação e as correções do processo com anexos para CorrecoesDosAtosDoProcesso decidir a cadeia,
+    // sem carregar as versões nem os demais atos.
     public async Task<IReadOnlyList<AtoDoProcesso>> ListarPublicacaoDaOcorrenciaAsync(
         Guid processoSeletivoId, IdentidadeDoItemDoEdital item, Guid chamadaId, Guid? bancaId, int ciclo,
         CancellationToken cancellationToken = default)
@@ -84,7 +86,7 @@ public sealed class AtoDoProcessoRepository : IAtoDoProcessoRepository
         List<AtoDoProcesso> correcoes = await _context.AtosDoProcesso.AsNoTracking().Include(a => a.Anexos)
             .Where(a => a.ProcessoSeletivoId == processoSeletivoId && a.AtoCorrigidoId != null)
             .AsSplitQuery().ToListAsync(cancellationToken).ConfigureAwait(false);
-        return [original, .. CorrecoesDosAtosDoProcesso.De(correcoes).SeguirAPartirDe(original)];
+        return CorrecoesDosAtosDoProcesso.De(correcoes).CadeiaDaPublicacao(original);
     }
 
     private Task<AtoDoProcesso?> ObterOriginalDaOcorrenciaAsync(

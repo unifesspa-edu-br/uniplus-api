@@ -25,7 +25,10 @@ public sealed class ChavesDasPublicacoesComContextoTests(BancoDasPublicacoesComC
         Guid ato = Guid.NewGuid();
         await CenarioDasPublicacoesComContexto.ExecutarAsync(conexao, (referencia == "ato" ? segundo : primeiro).InserirAto(ato));
         string sql = primeiro.InserirPublicacao(ato, referencia == "banca" ? segundo.Banca : null);
-        if (referencia == "versao") sql = sql.Replace(primeiro.Versao.ToString(), segundo.Versao.ToString(), StringComparison.Ordinal);
+        if (referencia == "versao")
+        {
+            sql = sql.Replace(primeiro.Versao.ToString(), segundo.Versao.ToString(), StringComparison.Ordinal);
+        }
         await ConferirRecusaAsync(conexao, primeiro, sql, $"fk_publicacoes_com_contexto_{referencia}");
     }
 
@@ -71,9 +74,21 @@ public sealed class ChavesDasPublicacoesComContextoTests(BancoDasPublicacoesComC
         await CenarioDasPublicacoesComContexto.ExecutarAsync(conexao, $"INSERT INTO selecao.bancas (id, processo_seletivo_id, chave_local, lugar, filtro_de_modalidades_declarado) VALUES ('{outraBanca}', '{cenario.Processo}', 'outra', 'FASE', false)");
         await CenarioDasPublicacoesComContexto.ExecutarAsync(conexao, cenario.InserirAto(primeira) + cenario.InserirPublicacao(primeira, diferenca == "forma_inversa" ? null : cenario.Banca) + cenario.InserirAto(segunda));
         string sql = cenario.InserirPublicacao(segunda, diferenca == "forma" ? null : diferenca == "banca" ? outraBanca : cenario.Banca, 2).Replace(", NULL);", $", '{primeira}');", StringComparison.Ordinal);
-        if (diferenca == "chamada") sql = sql.Replace(cenario.Chamada.ToString(), Guid.NewGuid().ToString(), StringComparison.Ordinal);
-        if (diferenca == "item") sql = sql.Replace(cenario.Item, $"fase:{Guid.NewGuid()}|RESULTADO|PRELIMINAR", StringComparison.Ordinal);
+        sql = AlterarOcorrencia(sql, cenario, diferenca);
         await ConferirRecusaAsync(conexao, cenario, sql, diferenca == "banca" ? "fk_publicacoes_com_contexto_antecessora_banca" : "fk_publicacoes_com_contexto_antecessora", diferenca == "forma_inversa" ? "fk_publicacoes_com_contexto_antecessora_banca" : null);
+    }
+
+    private static string AlterarOcorrencia(string sql, CenarioDasPublicacoesComContexto cenario, string diferenca)
+    {
+        if (diferenca == "chamada")
+        {
+            sql = sql.Replace(cenario.Chamada.ToString(), Guid.NewGuid().ToString(), StringComparison.Ordinal);
+        }
+        if (diferenca == "item")
+        {
+            sql = sql.Replace(cenario.Item, $"fase:{Guid.NewGuid()}|RESULTADO|PRELIMINAR", StringComparison.Ordinal);
+        }
+        return sql;
     }
 
     [Fact]

@@ -21,7 +21,10 @@ public sealed class RestricoesDasPublicacoesComContextoTests(BancoDasPublicacoes
         Guid ato = Guid.NewGuid();
         await CenarioDasPublicacoesComContexto.ExecutarAsync(conexao, cenario.InserirAto(ato));
         string sql = cenario.InserirPublicacao(ato, colunaNula: coluna);
-        if (coluna == "ato_id") sql = sql.Replace($"'{ato}'", "NULL", StringComparison.Ordinal);
+        if (coluna == "ato_id")
+        {
+            sql = sql.Replace($"'{ato}'", "NULL", StringComparison.Ordinal);
+        }
         await ConferirNulidadeAsync(conexao, cenario, sql, coluna, "publicacoes_com_contexto");
     }
 

@@ -40,21 +40,44 @@ public sealed class ConcorrenciaDasPublicacoesComContextoTests(BancoDasPublicaco
         try
         {
             await EsperarBloqueioAsync(observadora, disputa.Primeira, disputa.Segunda);
-            if (disputa.ConfirmarPrimeira) await transacao.CommitAsync();
-            else await transacao.RollbackAsync();
+            await ConcluirTransacaoAsync(transacao, disputa.ConfirmarPrimeira);
             await ConferirResultadoAsync(observadora, cenario, await tentativa, disputa.ConfirmarPrimeira, disputa.AtoPrimeiro, disputa.AtoSegundo);
         }
         finally
         {
-            if (!tentativa.IsCompleted) { await transacao.RollbackAsync(); await tentativa; }
+            if (!tentativa.IsCompleted)
+            {
+                await transacao.RollbackAsync();
+                await tentativa;
+            }
+        }
+    }
+
+    private static async Task ConcluirTransacaoAsync(NpgsqlTransaction transacao, bool confirmar)
+    {
+        if (confirmar)
+        {
+            await transacao.CommitAsync();
+        }
+        else
+        {
+            await transacao.RollbackAsync();
         }
     }
 
     private static async Task ConferirResultadoAsync(NpgsqlConnection conexao, CenarioDasPublicacoesComContexto cenario,
         PostgresException? erro, bool confirmarPrimeira, Guid atoPrimeiro, Guid atoSegundo)
     {
-        if (confirmarPrimeira) { erro.Should().NotBeNull(); erro!.SqlState.Should().Be("23505"); erro.ConstraintName.Should().Be("ux_publicacoes_com_contexto_ocorrencia"); }
-        else erro.Should().BeNull();
+        if (confirmarPrimeira)
+        {
+            erro.Should().NotBeNull();
+            erro!.SqlState.Should().Be("23505");
+            erro.ConstraintName.Should().Be("ux_publicacoes_com_contexto_ocorrencia");
+        }
+        else
+        {
+            erro.Should().BeNull();
+        }
         (await cenario.ContarAsync(conexao, "atos_do_processo")).Should().Be(1);
         (await cenario.ContarAsync(conexao, "publicacoes_com_contexto")).Should().Be(1);
         await ConferirAtoVencedorAsync(conexao, confirmarPrimeira ? atoPrimeiro : atoSegundo);
@@ -78,13 +101,27 @@ public sealed class ConcorrenciaDasPublicacoesComContextoTests(BancoDasPublicaco
         await using NpgsqlCommand comando = new("SELECT wait_event_type = 'Lock' AND @primeira = ANY(pg_blocking_pids(pid)) FROM pg_stat_activity WHERE pid = @segunda", conexao);
         comando.Parameters.AddWithValue("primeira", primeira);
         comando.Parameters.AddWithValue("segunda", segunda);
+        if (await SessaoBloqueadaAsync(comando, prazo.Token))
+        {
+            return;
+        }
+        throw new TimeoutException("A segunda sessão não apareceu bloqueada pela primeira.");
+    }
+
+    private static async Task<bool> SessaoBloqueadaAsync(NpgsqlCommand comando, CancellationToken prazo)
+    {
         try
         {
-            while (!prazo.IsCancellationRequested)
-                if (await comando.ExecuteScalarAsync(prazo.Token) is true) return;
+            while (await comando.ExecuteScalarAsync(prazo) is not true)
+            {
+                await Task.Delay(TimeSpan.FromMilliseconds(50), prazo);
+            }
+            return true;
         }
-        catch (OperationCanceledException) { }
-        throw new TimeoutException("A segunda sessão não apareceu bloqueada pela primeira.");
+        catch (OperationCanceledException)
+        {
+            return false;
+        }
     }
 
     private sealed record Disputa(int Primeira, int Segunda, Guid AtoPrimeiro, Guid AtoSegundo, bool ConfirmarPrimeira);

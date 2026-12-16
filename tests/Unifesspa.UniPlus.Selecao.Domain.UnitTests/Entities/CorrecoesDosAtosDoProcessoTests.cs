@@ -12,6 +12,17 @@ public sealed class CorrecoesDosAtosDoProcessoTests
     private static readonly DateTimeOffset Agora = new(2026, 12, 10, 12, 0, 0, TimeSpan.Zero);
 
     [Fact]
+    public void CadeiaDaPublicacao_CadeiaLinear_DevolveOriginalSeguidoDasCorrecoesEmOrdem()
+    {
+        AtoDoProcesso original = Criar();
+        AtoDoProcesso primeira = Criar(corrigido: original.Id);
+        AtoDoProcesso segunda = Criar(corrigido: primeira.Id);
+
+        CorrecoesDosAtosDoProcesso.De([segunda, original, primeira]).CadeiaDaPublicacao(original)
+            .Should().Equal(original, primeira, segunda);
+    }
+
+    [Fact]
     public void SeguirAPartirDe_CadeiaLinear_DevolveDaMaisAntigaParaAMaisRecente()
     {
         AtoDoProcesso original = Criar();
