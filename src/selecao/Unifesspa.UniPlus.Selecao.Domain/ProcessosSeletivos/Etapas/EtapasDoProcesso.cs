@@ -195,9 +195,9 @@ public sealed record EtapasDoProcesso
         "Etapas: cada etapa declara período, avaliação, produtos e bancas coerentes",
         RecusasDasDeclaracoes().Count == RecusasDasDeclaracoes(JanelasRecursaisDaEtapa.CodigosDaAncora).Count);
 
-    public IReadOnlyList<ItemConformidade> ItensDaEscala(CitacoesDeNota citacoes) => ConformidadeDaAvaliacaoDasEtapas.ItensDaEscala(Etapas, citacoes);
+    public IReadOnlyList<ItemConformidade> ItensDaEscala(CitacoesDeNota citacoes) => ConformidadeDaAvaliacaoDasEtapas.ItensDaEscala(Etapas, citacoes, EtapasRecusadasPelaLeitura);
 
-    public IReadOnlyList<ItemConformidade> ItensDaAvaliacao(CitacoesDeNota citacoes) => ConformidadeDaAvaliacaoDasEtapas.ItensDaAvaliacao(Etapas, citacoes);
+    public IReadOnlyList<ItemConformidade> ItensDaAvaliacao(CitacoesDeNota citacoes) => ConformidadeDaAvaliacaoDasEtapas.ItensDaAvaliacao(Etapas, citacoes, EtapasRecusadasPelaLeitura);
 
     internal static DomainError PreliminarSemDefinitivo(string nomeDaEtapa, string? nomeDoTipo) => new(
         ProcessoSeletivoErrorCodes.EtapaComPreliminarSemDefinitivo,

@@ -54,20 +54,20 @@ internal static class ConformidadeDaAvaliacaoDasEtapas
         Indeterminada,
     }
 
-    internal static IReadOnlyList<ItemConformidade> ItensDaEscala(IReadOnlyList<EtapaDeclarada> etapas, CitacoesDeNota citacoes) =>
-        Itens(ItensDaEscalaVerificados, etapas, citacoes);
+    internal static IReadOnlyList<ItemConformidade> ItensDaEscala(IReadOnlyList<EtapaDeclarada> etapas, CitacoesDeNota citacoes, IReadOnlyList<FaseOuEtapaCitada> recusadas) =>
+        Itens(ItensDaEscalaVerificados, etapas, citacoes, recusadas);
 
-    internal static IReadOnlyList<ItemConformidade> ItensDaAvaliacao(IReadOnlyList<EtapaDeclarada> etapas, CitacoesDeNota citacoes) =>
-        Itens(ItensDaAvaliacaoVerificados, etapas, citacoes);
+    internal static IReadOnlyList<ItemConformidade> ItensDaAvaliacao(IReadOnlyList<EtapaDeclarada> etapas, CitacoesDeNota citacoes, IReadOnlyList<FaseOuEtapaCitada> recusadas) =>
+        Itens(ItensDaAvaliacaoVerificados, etapas, citacoes, recusadas);
 
-    private static List<ItemConformidade> Itens(Verificacao[] verificacoes, IReadOnlyList<EtapaDeclarada> etapas, CitacoesDeNota citacoes)
+    private static List<ItemConformidade> Itens(Verificacao[] verificacoes, IReadOnlyList<EtapaDeclarada> etapas, CitacoesDeNota citacoes, IReadOnlyList<FaseOuEtapaCitada> recusadas)
     {
         ArgumentNullException.ThrowIfNull(citacoes);
 
-        return [.. verificacoes.Select(verificacao => Item(verificacao, etapas, citacoes))];
+        return [.. verificacoes.Select(verificacao => Item(verificacao, etapas, citacoes, recusadas))];
     }
 
-    private static ItemConformidade Item(Verificacao verificacao, IReadOnlyList<EtapaDeclarada> etapas, CitacoesDeNota citacoes)
+    private static ItemConformidade Item(Verificacao verificacao, IReadOnlyList<EtapaDeclarada> etapas, CitacoesDeNota citacoes, IReadOnlyList<FaseOuEtapaCitada> recusadas)
     {
         (EtapaDeclarada Etapa, Situacao Situacao)[] avaliadas =
             [.. etapas.Where(verificacao.Aplicavel).Select(etapa => (etapa, Avaliar(verificacao, etapa, citacoes.De(etapa.Id))))];
@@ -78,8 +78,8 @@ internal static class ConformidadeDaAvaliacaoDasEtapas
             verificacao.Codigo,
             DimensaoConformidade.Etapas,
             verificacao.Mensagem + FaseOuEtapaCitada.Eco("etapas", reprovadas.Select(static etapa => etapa.Citada))
-                + FaseOuEtapaCitada.Eco(FaseOuEtapaCitada.RotuloDasEtapasRecusadas, indeterminadas.Select(static etapa => etapa.Citada)),
-            reprovadas.Length == 0 && indeterminadas.Length == 0);
+                + FaseOuEtapaCitada.Eco(FaseOuEtapaCitada.RotuloDasEtapasRecusadas, indeterminadas.Select(static etapa => etapa.Citada).Concat(recusadas)),
+            reprovadas.Length == 0 && indeterminadas.Length == 0 && recusadas.Count == 0);
     }
 
     private static Situacao Avaliar(Verificacao verificacao, EtapaDeclarada etapa, CitacaoDaEtapa citacao) =>
