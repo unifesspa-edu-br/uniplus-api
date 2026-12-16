@@ -66,6 +66,9 @@ public static class ConferenciaDasCompetenciasDasBancas
         ConhecimentoDosDados? conhecimento, IReadOnlyDictionary<string, DadoDoCandidatoCitado>? catalogo)
     {
         if (etapa.CondicaoDoPublico is null || etapa.ParteRecusadaEm("condicaoDoPublico") || conhecimento is null || catalogo is null) return null;
+        if (etapa.CondicaoDoPublico.NasPosicoes.Any(posicao => !catalogo.TryGetValue(posicao.Condicao.Dado, out DadoDoCandidatoCitado? citado)
+            || PublicoDeModalidadesDaEtapa.Descritor(citado.Dado) is null)) return null;
+        if (CondicaoDoPublicoDaEtapa.Recusas(etapa.CondicaoDoPublico, "condicaoDoPublico").Any()) return null;
         FaseCronograma? fase = conhecimento.Cronograma.FirstOrDefault(fase => string.Equals(fase.Codigo, etapa.FaseCodigo, StringComparison.Ordinal));
         if (fase is null) return null;
         string dado = PublicoDeModalidadesDaEtapa.DadoDaModalidade(conhecimento, new PontoDeUso(fase, null));

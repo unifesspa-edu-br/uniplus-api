@@ -12,6 +12,7 @@ using Kernel.Results;
 using Services.DocumentoDaConfiguracao;
 
 using Unifesspa.UniPlus.Configuracao.Contracts;
+using Unifesspa.UniPlus.Regras.Services;
 
 /// <summary>A proteção do processo que a canonicalização congela e os dados que as versões publicadas já coletaram.</summary>
 internal sealed record RecopiadoAoCongelar(ProtecaoVigenteDoProcesso Protecao, DadosDasVersoesPublicadas? Publicadas, IReadOnlyList<FieldError> RecusasDosFormatos);
@@ -62,11 +63,22 @@ public sealed class RecopiaAoCongelar(
         IReadOnlyDictionary<Guid, PadraoDeArquivoDoTipo> padroes = PadroesDosTipos(catalogo.TiposVivos);
         IReadOnlyList<FieldError> formatos = ConferenciaDosFormatosHerdados.Conferir(conferida.Exigencias.DocumentosExigidos, padroes, origem.OrigemDasCausas(conferida));
         FieldError[] condicoes = ReconferenciaDasCondicoesDosItensDasBancas.Conferir(processo, ReconferenciaDasCondicoesDosItensDasBancas.Catalogo(processo, catalogo));
-        if (copias.IsFailure || vivas.Recusado || condicoes.Length > 0) return Result<RecopiadoAoCongelar>.ValidationFailure([.. copias.Errors, .. vivas.Recusas, .. condicoes, .. formatos]);
+        FieldError[] publico = ConferirPublico(processo, catalogo, conferida);
+        if (copias.IsFailure || vivas.Recusado || condicoes.Length > 0 || publico.Length > 0)
+            return Result<RecopiadoAoCongelar>.ValidationFailure([.. copias.Errors, .. vivas.Recusas, .. condicoes, .. publico, .. formatos]);
         ProtecaoVigenteDoProcesso protecao = ProtecaoVigenteDasExigenciasDoProcesso.Montar(processo, catalogo.TiposVivos, catalogo.Dados, origem.CongeladoNaVersaoVigente);
         Result recopia = Recopiar(processo, copias.Value!, vivas, protecao, municipios, padroes);
         return recopia.IsFailure ? Result<RecopiadoAoCongelar>.ValidationFailure([.. recopia.Errors, .. formatos])
             : Result<RecopiadoAoCongelar>.Success(new(protecao, publicadas, formatos));
+    }
+
+    private static FieldError[] ConferirPublico(ProcessoSeletivo processo, CatalogoVivo catalogo, ConfiguracaoDeclarada conferida)
+    {
+        ContextoDoCatalogo contexto = ReconferenciaDasCondicoesDosItensDasBancas.Catalogo(processo, catalogo);
+        return [.. conferida.Avaliacao.Etapas.SelectMany((etapa, indice) => etapa.CondicaoDoPublico is not { } predicado
+            ? [] : PredicadoDnfValidador.ConferirCondicoes(predicado, contexto.Vocabulario, null, contexto.DominiosDinamicos)
+                .Where(recusa => contexto.Vocabulario.ContainsKey(predicado.Clausulas[recusa.Clausula].Condicoes[recusa.Condicao].Dado))
+                .Select(recusa => recusa.NoPredicado.NoCaminhoDoItem($"etapas[{indice}].condicaoDoPublico")))];
     }
 
     private async Task<CopiasVivas> LerCopiasVivasAsync(ProcessoSeletivo processo, CancellationToken cancellationToken) => new(

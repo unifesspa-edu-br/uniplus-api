@@ -79,6 +79,7 @@ public sealed class RetificacaoPeloDocumentoTests
         CadastrosDaConfiguracao c = CadastrosDeTeste.Para(processo);
         CadastrosDaConfiguracao cadastros = new(c.ContagemDePrazos, c.DadosDeModalidade, c.TiposDeAtoUnicos, c.Corretores, c.Protecao, c.MotivosEscolhidos, c.Historico)
         {
+            DadosDoCandidato = c.DadosDoCandidato,
             Regras = c.Regras,
             CatalogoDosDados = c.CatalogoDosDados,
             MunicipiosDoGeo = c.MunicipiosDoGeo,

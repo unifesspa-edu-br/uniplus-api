@@ -56,7 +56,7 @@ public sealed class PublicacaoComDadosRecusadosTests
         resposta.Errors.Select(static erro => erro.Error.Code).Should().Equal(
             "ProcessoSeletivo.RegraDeModalidadeCitaDadoNaoColetado", "DadoColetado.PrecondicaoCitaDadoNaoColetado",
             "ProcessoSeletivo.ItemDoFormularioForaDeSecao", "ProcessoSeletivo.DadoColetadoNaoMaisDeclarado",
-            "ProcessoSeletivo.DadoCongeladoNaoEncontrado", ItemFormularioErrorCodes.OpcionalQueAlimentaRegra);
+            "ProcessoSeletivo.DadoCongeladoNaoEncontrado", "DocumentoExigido.DadoDeFormularioNaoAlcancado", ItemFormularioErrorCodes.OpcionalQueAlimentaRegra);
         resposta.Errors[4].Error.Message.Should().Contain("DADO_AUSENTE_MODALIDADE");
         eventos.Should().BeEmpty();
         await servicos.NadaFoiGravadoAsync();

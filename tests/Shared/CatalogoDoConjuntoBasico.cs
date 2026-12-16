@@ -20,7 +20,7 @@ internal static class CatalogoDoConjuntoBasico
     {
         List<DadoCandidatoView> lista = [.. catalogo];
         HashSet<string> presentes = new(lista.Select(static f => f.Codigo), StringComparer.Ordinal);
-        return [.. lista, .. Dados.Where(f => !presentes.Contains(f.Codigo))];
+        return [.. lista, .. Dados.Concat(Modalidades).Where(f => !presentes.Contains(f.Codigo))];
     }
 
     /// <summary>
@@ -40,6 +40,21 @@ internal static class CatalogoDoConjuntoBasico
 
         return completos;
     }
+
+    /// <summary>Dados de modalidade presentes no catálogo vivo usado pelos cenários.</summary>
+    public static IReadOnlyList<DadoCandidatoView> Modalidades { get; } =
+    [
+        Modalidade("MODALIDADE", "INSCRICAO", "REGRA_DE_CALCULO:MODALIDADE", QuantidadeDeValores.VariosValores),
+        Modalidade("MODALIDADE_CONVOCACAO", "RESULTADO_FINAL", "CLASSIFICACAO:MODALIDADE_CONVOCACAO", QuantidadeDeValores.ValorUnico),
+    ];
+
+    private static DadoCandidatoView Modalidade(string codigo, string fase, string binding, QuantidadeDeValores cardinalidade) => new(
+        Guid.NewGuid(), codigo, codigo, "Descrição do dado.", CodigoComRotulo<TipoDoDado>.De(TipoDoDado.Opcao),
+        CodigoComRotulo<OrigemDado>.De(OrigemDado.Calculado), CodigoComRotulo<QuantidadeDeValores>.De(cardinalidade), null,
+        fase, binding, null, CodigoComRotulo<FonteValoresDado>.De(FonteValoresDado.Modalidade), Ativo: true,
+        ClassificacaoProtecao: CodigoComRotulo<ClassificacaoDeProtecao>.De(CatalogoDe<ClassificacaoDeProtecao>.Obter("PESSOAL")),
+        HipoteseLegal: CodigoComRotulo<HipoteseLegalTratamento>.De(CatalogoDe<HipoteseLegalTratamento>.Obter(ProtecaoDoDadoDeTeste.HipoteseLegal)),
+        FinalidadeTratamento: ProtecaoDoDadoDeTeste.Finalidade, ProtecaoAprovada: true) { Dependencias = [] };
 
     /// <summary>Os dados do conjunto básico.</summary>
     public static IReadOnlyList<DadoCandidatoView> Dados { get; } =

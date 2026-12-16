@@ -33,8 +33,11 @@ public static class ConferenciaDasCondicoesDosItensDasBancas
         bool preAnalise = etapa.Vinculos.TemProdutora
             || DestinosDoProcesso.IndicadaParaPreAnalisePorQualquerEtapa(etapa.Chave.Valor, configuracao.Avaliacao.Etapas);
         IEnumerable<PontoDeUso> pontos = preAnalise ? PontosDaPreAnalise(configuracao, etapa) : PontoDaEtapa(configuracao, etapa);
-        return etapa.Bancas.SelectMany((banca, posicao) => pontos.SelectMany(ponto => DaBanca(
-            configuracao.Avaliacao.ConferenciasDasBancas.Buscar(banca.Chave), ponto, $"etapas[{indice}].bancas[{posicao}]", conhecimento, catalogo, configuracao, etapa)));
+        return [.. etapa.Bancas.SelectMany((banca, posicao) => pontos.SelectMany(ponto => DaBanca(
+            configuracao.Avaliacao.ConferenciasDasBancas.Buscar(banca.Chave), ponto, $"etapas[{indice}].bancas[{posicao}]", conhecimento, catalogo, configuracao, etapa))),
+            .. (etapa.CondicaoDoPublico?.NasPosicoes ?? []).SelectMany(posicao => pontos
+                .Select(ponto => DoDado(posicao.Condicao.Dado, ponto, $"etapas[{indice}].condicaoDoPublico[{posicao.Clausula}][{posicao.Posicao}].codigoDoDado", conhecimento, catalogo, configuracao, etapa))
+                .OfType<FieldError>()).Distinct()];
     }
 
     private static IEnumerable<PontoDeUso> PontoDaEtapa(ConfiguracaoDeclarada configuracao, EtapaProcesso etapa) =>
@@ -60,8 +63,10 @@ public static class ConferenciaDasCondicoesDosItensDasBancas
             .OfType<FieldError>()) ?? [];
 
     private static FieldError? DaCondicao(ComparacaoDoItemDeConferencia condicao, PontoDeUso ponto, string campo, ConhecimentoDosDados conhecimento, IReadOnlySet<string> catalogo, ConfiguracaoDeclarada configuracao, EtapaProcesso? etapa)
+        => DoDado(condicao.CodigoDoDado, ponto, campo, conhecimento, catalogo, configuracao, etapa);
+
+    private static FieldError? DoDado(string dado, PontoDeUso ponto, string campo, ConhecimentoDosDados conhecimento, IReadOnlySet<string> catalogo, ConfiguracaoDeclarada configuracao, EtapaProcesso? etapa)
     {
-        string dado = condicao.CodigoDoDado;
         if (!catalogo.Contains(dado)) return null;
         DomainError? recusaDaFase = conhecimento.RecusaDaFaseNaExigencia(dado, ponto);
         if (recusaDaFase is not null) return new FieldError(campo, recusaDaFase, Origem: dado);
