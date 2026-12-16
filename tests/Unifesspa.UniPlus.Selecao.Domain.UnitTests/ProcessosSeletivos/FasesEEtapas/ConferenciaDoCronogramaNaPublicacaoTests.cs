@@ -56,6 +56,7 @@ public sealed class ConferenciaDoCronogramaNaPublicacaoTests
     private static DomainError? Pendencia(ProcessoSeletivo processo, ConfiguracaoDeclarada lida) =>
         PonteiroNoDocumento.Converter(ConfiguracaoAptaACongelar.Conferir(processo.Id, lida, CadastrosDeTeste.Para(processo)).Errors, OrigemNoDocumento.Identidade)
             .Where(static causa => causa.Error.Code != "ProcessoSeletivo.ConformidadeInsuficiente"
+                && causa.Error.Code != "Etapa.CondicaoDoPublicoImpossivel"
                 && causa.Field is not null
                 && (causa.Field.StartsWith("/cronograma", StringComparison.Ordinal) || causa.Field.StartsWith("/etapas", StringComparison.Ordinal)))
             .Select(static causa => causa.Error)
@@ -72,6 +73,16 @@ public sealed class ConferenciaDoCronogramaNaPublicacaoTests
 
         pendencia!.Code.Should().Be("ProcessoSeletivo.EtapaSemFaseNoCronograma");
         pendencia.Message.Should().Contain("fase que não está no cronograma").And.NotContain("Prova").And.NotContain("RESULTADO_FINAL");
+    }
+
+    [Fact]
+    public void Publicacao_CondicaoSemModalidadeOferecida_RecusaNoCampoDaEtapa()
+    {
+        ProcessoSeletivo processo = ProcessoComEtapas(
+            EtapaDaProvaObjetiva("Prova", CaraterEtapa.Classificatoria, 1m, faseCodigo: "RESULTADO_FINAL"));
+        IReadOnlyList<FieldError> causas = ConfiguracaoAptaACongelar.Conferir(processo.Id, processo.Declaracao(), CadastrosDeTeste.Para(processo)).Errors;
+        FieldError causa = causas.Should().ContainSingle(erro => erro.Error.Code == "Etapa.CondicaoDoPublicoImpossivel").Subject;
+        causa.Field.Should().Be("etapas[0].condicaoDoPublico");
     }
 
     [Fact(DisplayName = "Com várias etapas sem fase declarada, a recusa é a da etapa de menor posição")]

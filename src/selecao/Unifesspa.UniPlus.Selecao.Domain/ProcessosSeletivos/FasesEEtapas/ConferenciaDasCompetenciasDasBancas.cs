@@ -21,7 +21,7 @@ public static class ConferenciaDasCompetenciasDasBancas
     private sealed record BancaComFiltro(BancaDeclarada Banca, FiltroDeModalidades Modalidades);
 
     private sealed record Lugar(
-        IReadOnlyList<BancaComFiltro> Bancas, IReadOnlyList<GrupoDeCandidatosAtendidos> Grupos, bool Indeterminado, IReadOnlyList<string> Publico, string Nome, Func<BancaComFiltro, DomainError, FieldError> Localiza, Func<DomainError, FieldError> LocalizaCobertura);
+        IReadOnlyList<BancaComFiltro> Bancas, IReadOnlyList<GrupoDeCandidatosAtendidos> Grupos, bool Indeterminado, IReadOnlyList<string>? Publico, string Nome, Func<BancaComFiltro, DomainError, FieldError> Localiza, Func<DomainError, FieldError> LocalizaCobertura);
 
     /// <summary>A banca que conflita com outra de competência diferente que aparece antes dela, e o que as duas atendem em comum.</summary>
     private sealed record Conflito(BancaComFiltro Banca, BancaComFiltro Anterior, IReadOnlyList<string> EmComum);
@@ -44,7 +44,7 @@ public static class ConferenciaDasCompetenciasDasBancas
         Lugar[] lugares = [.. cronograma.Fases.Select((fase, posicao) => DaFase(fase, posicao, conferenciasDasFases, modalidadesOferecidas)),
             .. etapas.Etapas.Select((etapa, posicao) => DaEtapa(etapa, posicao, conferenciasDasEtapas, modalidadesOferecidas, conhecimento, catalogo))];
 
-        return [.. lugares.SelectMany(Sobreposicoes), .. lugares.SelectMany(Coberturas)];
+        return [.. lugares.SelectMany(Sobreposicoes), .. lugares.SelectMany(Excessos), .. lugares.SelectMany(Coberturas)];
     }
 
     private static Lugar DaFase(FaseDeclarada fase, int posicao, ConferenciasDasBancasPorChave conferencias, IReadOnlyList<string> publico) => new(
@@ -62,12 +62,12 @@ public static class ConferenciaDasCompetenciasDasBancas
         (banca, erro) => EtapasDoProcesso.NaEtapa(posicao, Campo(EtapaDeclarada.ListaDasBancas, banca), erro),
         erro => EtapasDoProcesso.NaEtapa(posicao, EtapaDeclarada.ListaDasBancas, erro));
 
-    private static IReadOnlyList<string> Publico(EtapaDeclarada etapa, IReadOnlyList<string> oferta,
+    internal static IReadOnlyList<string>? Publico(EtapaDeclarada etapa, IReadOnlyList<string> oferta,
         ConhecimentoDosDados? conhecimento, IReadOnlyDictionary<string, DadoDoCandidatoCitado>? catalogo)
     {
-        if (etapa.CondicaoDoPublico is null || conhecimento is null || catalogo is null) return [];
+        if (etapa.CondicaoDoPublico is null || etapa.ParteRecusadaEm("condicaoDoPublico") || conhecimento is null || catalogo is null) return null;
         FaseCronograma? fase = conhecimento.Cronograma.FirstOrDefault(fase => string.Equals(fase.Codigo, etapa.FaseCodigo, StringComparison.Ordinal));
-        if (fase is null) return [];
+        if (fase is null) return null;
         string dado = PublicoDeModalidadesDaEtapa.DadoDaModalidade(conhecimento, new PontoDeUso(fase, null));
         return PublicoDeModalidadesDaEtapa.Calcular(etapa.CondicaoDoPublico, oferta, dado, catalogo).Modalidades;
     }
@@ -98,8 +98,22 @@ public static class ConferenciaDasCompetenciasDasBancas
         }
     }
 
+    private static IEnumerable<FieldError> Excessos(Lugar lugar) => lugar.Publico is null ? [] :
+        lugar.Bancas.Where(static banca => banca.Modalidades.Declarado)
+            .SelectMany(banca => banca.Modalidades.Codigos.Select((codigo, posicao) => (codigo, posicao))
+                .Where(par => !lugar.Publico.Contains(par.codigo, StringComparer.Ordinal))
+                .Select(par => Excesso(lugar, banca, par.codigo, par.posicao)));
+
+    private static FieldError Excesso(Lugar lugar, BancaComFiltro banca, string codigo, int posicao)
+    {
+        DomainError erro = new(BancaErrorCodes.ModalidadeForaDoPublico,
+            $"A banca '{banca.Banca.Citacao}' declara a modalidade '{ModalidadesDaBanca.Citada(codigo)}', que não faz parte do público da {lugar.Nome}.");
+        FieldError localizado = lugar.Localiza(banca, erro);
+        return localizado with { Field = $"{localizado.Field}[{posicao}]" };
+    }
+
     private static IEnumerable<FieldError> Coberturas(Lugar lugar) =>
-        lugar.Indeterminado
+        lugar.Indeterminado || lugar.Publico is null
             ? []
             : lugar.Grupos
                 .Select(grupo => (IReadOnlyList<BancaComFiltro>)[.. grupo.Posicoes.Select(posicao => lugar.Bancas[posicao])])

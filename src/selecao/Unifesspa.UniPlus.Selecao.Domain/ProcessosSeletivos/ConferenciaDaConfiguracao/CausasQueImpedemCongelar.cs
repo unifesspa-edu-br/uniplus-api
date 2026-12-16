@@ -38,7 +38,7 @@ internal static class CausasQueImpedemCongelar
     [
         new(NomeDoAssunto.Identificacao, static c => Identificacao(c.Configuracao, c.Cadastros.ContagemDePrazos)),
         new(NomeDoAssunto.Conformidade, static c => ChecklistDeConformidade.CausasDeConformidade(c.Configuracao)),
-        new(NomeDoAssunto.Declaracoes, static c => [.. DeclaracoesObrigatoriasDasBancas.Conferir(c.Configuracao), .. Declaracoes(c.Configuracao.Origem, c.Cronograma, c.Etapas)]),
+        new(NomeDoAssunto.Declaracoes, static c => [.. DeclaracoesObrigatoriasDasBancas.Conferir(c.Configuracao), .. Declaracoes(c.Configuracao.Origem, c.Cronograma, c.Etapas), .. CondicoesImpossiveis(c)]),
         new(NomeDoAssunto.ReferenciasDeRegra, static c => ConferenciaDasReferenciasDeRegra.Conferir(c.Configuracao, c.Cadastros)),
         new(NomeDoAssunto.Conjunto, static c => Conjunto(c.Configuracao, c.Cronograma, c.Etapas, c.Cadastros.Precedencias)),
         new(NomeDoAssunto.Completude, static c => Completude(c.Configuracao, c.Cronograma, c.Etapas, c.Cadastros.ContagemDePrazos, c.Cadastros.TiposDeAtoUnicos.Nomes)),
@@ -93,6 +93,15 @@ internal static class CausasQueImpedemCongelar
             .Select(static par => new FieldError($"etapas[{par.posicao}].condicaoDoPublico", CondicaoDoPublicoDaEtapa.Obrigatoria())),
         .. etapas.RecusasDasDeclaracoes(),
     ];
+
+    private static IEnumerable<FieldError> CondicoesImpossiveis(ContextoDaConferencia contexto)
+    {
+        ConhecimentoDosDados conhecimento = ConhecimentoDosDados.Da(contexto.Configuracao, contexto.Cadastros);
+        return contexto.Etapas.Etapas.Select((etapa, posicao) => (etapa, posicao))
+            .Where(par => ConferenciaDasCompetenciasDasBancas.Publico(par.etapa, contexto.Configuracao.Vagas.ModalidadesOferecidas,
+                conhecimento, contexto.Cadastros.DadosDoCandidato) is { Count: 0 })
+            .Select(par => new FieldError($"etapas[{par.posicao}].condicaoDoPublico", CondicaoDoPublicoDaEtapa.Impossivel()));
+    }
 
     // A precedência do cadastro só é julgada quando a operação a leu: a conferência da publicação a repete porque o cadastro muda entre gravar e publicar.
     internal static IEnumerable<FieldError> Conjunto(ConfiguracaoDeclarada configuracao, CronogramaDoProcesso cronograma, EtapasDoProcesso etapas, PrecedenciasDosCadastros precedencias) =>

@@ -44,6 +44,18 @@ public sealed class CoberturaDoPublicoDaEtapaTests
     }
 
     [Fact]
+    public void Conferir_HeteroidentificacaoComModalidadeForaDoPublico_IndicaPosicaoDeclarada()
+    {
+        FieldError causa = Conferir(["LB_PPI", "LI_PPI"], ["LI_PPI", "LB_PPI", "AC"]).Should().ContainSingle().Subject;
+        causa.Field.Should().Be("etapas[0].bancas[0].modalidadesDaConvocacao[2]");
+        causa.Error.Code.Should().Be(BancaErrorCodes.ModalidadeForaDoPublico);
+        causa.Error.Message.Should().Contain("AC").And.Contain("Heteroidentificação");
+    }
+
+    [Fact]
+    public void Conferir_EtapaSemCondicao_NaoConcluiExcesso() => Conferir(null, ["AC"]).Should().BeEmpty();
+
+    [Fact]
     public void Conferir_EtapaSemCondicao_NaoConcluiFalta() => Conferir(null, ["LB_PPI"]).Should().BeEmpty();
 
     [Fact]

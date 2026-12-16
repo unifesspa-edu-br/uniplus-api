@@ -15,7 +15,7 @@ internal sealed record FiltroDeModalidades(bool Declarado, IReadOnlyList<string>
     {
         ArgumentNullException.ThrowIfNull(modalidades);
 
-        return new(declarado, [.. modalidades.Select(static modalidade => modalidade.Codigo).Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal)]);
+        return new(declarado, [.. modalidades.Select(static modalidade => modalidade.Codigo).Distinct(StringComparer.Ordinal)]);
     }
 
     internal bool Atende(string codigo) => Declarado && Codigos.Contains(codigo, StringComparer.Ordinal);
@@ -25,7 +25,7 @@ internal sealed record FiltroDeModalidades(bool Declarado, IReadOnlyList<string>
     {
         ArgumentNullException.ThrowIfNull(outro);
 
-        return Declarado && outro.Declarado && Codigos.SequenceEqual(outro.Codigos, StringComparer.Ordinal);
+        return Declarado && outro.Declarado && Codigos.Count == outro.Codigos.Count && Codigos.All(outro.Codigos.Contains);
     }
 
     /// <summary>As modalidades que as duas bancas comprovadamente atendem em comum.</summary>

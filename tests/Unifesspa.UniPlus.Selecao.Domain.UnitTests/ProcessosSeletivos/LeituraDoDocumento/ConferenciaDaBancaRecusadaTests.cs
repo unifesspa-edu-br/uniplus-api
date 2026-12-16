@@ -26,7 +26,8 @@ public sealed class ConferenciaDaBancaRecusadaTests
         Action procurarRecusada = () => indice.Da(ChaveLocal.Criar("recusada").Value);
         procurarRecusada.Should().Throw<KeyNotFoundException>();
         cronograma.Fases.Single().ParteRecusadaEm(FaseDeclarada.ListaDasBancasRequeridas).Should().BeTrue();
-        ConferenciaDasCompetenciasDasBancas.Conferir(cronograma, new EtapasDoProcesso([]), indice, new([]), ["AC"]).Should().BeEmpty();
-        ConferenciaDasCompetenciasDasBancas.Conferir(CronogramaDoProcesso.Do(lidos.Cronograma.CronogramaFases), new EtapasDoProcesso([]), indice, new([]), ["AC"]).Should().ContainSingle();
+        ConferenciaDasCompetenciasDasBancas.Conferir(cronograma, new EtapasDoProcesso([]), indice, new([]), ["AC"])
+            .Should().ContainSingle().Which.Error.Code.Should().Be(BancaErrorCodes.ModalidadeForaDoPublico);
+        ConferenciaDasCompetenciasDasBancas.Conferir(CronogramaDoProcesso.Do(lidos.Cronograma.CronogramaFases), new EtapasDoProcesso([]), indice, new([]), ["AC"]).Should().HaveCount(2);
     }
 }

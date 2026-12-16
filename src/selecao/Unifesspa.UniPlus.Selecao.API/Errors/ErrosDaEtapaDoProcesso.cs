@@ -23,6 +23,7 @@ internal static class ErrosDaEtapaDoProcesso
 
     private static IEnumerable<KeyValuePair<string, DomainErrorMapping>> DeclaracaoDaEtapa() =>
     [
+        new(EtapaProcessoErrorCodes.CondicaoDoPublicoImpossivel, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.etapa.condicao_do_publico_impossivel", "Condição de público impossível")),
         new(EtapaProcessoErrorCodes.CondicaoDoPublicoObrigatoria, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.etapa.condicao_do_publico_obrigatoria", "A etapa precisa declarar a condição de público")),
         new("ProcessoSeletivo.OrdemEtapaDuplicada", new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.processo_seletivo.ordem_etapa_duplicada", "Ordem de etapa duplicada no processo")),
         new("ProcessoSeletivo.IdEtapaDuplicado", new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.processo_seletivo.id_etapa_duplicado", "O mesmo identificador de etapa aparece em mais de uma etapa")),
