@@ -72,6 +72,43 @@ public sealed class ObterFormulariosDaInscricaoQueryHandlerTests
         formulario.Obrigatorio.Should().BeTrue();
     }
 
+    [Theory]
+    [InlineData("RECURSO_RESULTADO", "INSCRICAO")]
+    [InlineData("INSCRICAO", "RECURSO_RESULTADO")]
+    public async Task Handle_OrdemDaVersaoFixada_PreservaOrdemEExcluiFacultativo(string primeiro, string segundo)
+    {
+        Cpf cpf = PersonasDeTeste.KevinCarvalho;
+        (VersaoConfiguracao versao, EnvelopeReidratado envelope, _) = MontarVersaoComFormularioDeInscricao(
+            formularios: [new(primeiro, true), new("FACULTATIVO", false), new(segundo, true)]);
+        (VersaoConfiguracao atual, EnvelopeReidratado envelopeAtual, _) = MontarVersaoComFormularioDeInscricao(
+            formularios: [new(segundo, true), new(primeiro, true)]);
+        PortasDaInscricaoDeTeste portas = PortasComDuasVersoes(cpf, versao, envelope, atual, envelopeAtual);
+
+        await VerificarOrdem(portas, cpf, primeiro, segundo);
+        portas.ComInscricao(cpf, InscricaoEnviadaDeTeste.Enviar(Rascunho(cpf, atual)));
+        await VerificarOrdem(portas, cpf, segundo, primeiro);
+    }
+
+    private static async Task VerificarOrdem(PortasDaInscricaoDeTeste portas, Cpf cpf, string primeiro, string segundo)
+    {
+        Result<IReadOnlyList<FormularioApresentadoDoProcessoDto>> resultado = await Obter(portas, UsuarioComCpf(cpf));
+        resultado.IsSuccess.Should().BeTrue(resultado.Error?.Message);
+        resultado.Value!.Select(static f => f.Codigo).Should().Equal(primeiro, segundo);
+    }
+
+    private static PortasDaInscricaoDeTeste PortasComDuasVersoes(
+        Cpf cpf, VersaoConfiguracao antiga, EnvelopeReidratado envelopeAntigo, VersaoConfiguracao atual, EnvelopeReidratado envelopeAtual)
+    {
+        IRegistroCodecsEnvelope codecs = Substitute.For<IRegistroCodecsEnvelope>();
+        codecs.LeAVersao(SchemaVersion).Returns(true);
+        codecs.Reidratar(Arg.Is<VersaoConfiguracao>(v => v.Id == antiga.Id)).Returns(Result<EnvelopeReidratado>.Success(envelopeAntigo));
+        codecs.Reidratar(Arg.Is<VersaoConfiguracao>(v => v.Id == atual.Id)).Returns(Result<EnvelopeReidratado>.Success(envelopeAtual));
+        PortasDaInscricaoDeTeste portas = PortasNaVersao(cpf, InscricaoEnviadaDeTeste.Enviar(Rascunho(cpf, antiga)), antiga, codecs);
+        portas.Processos.ObterVersoesAsync(ProcessoId, Arg.Any<CancellationToken>()).Returns([antiga, atual]);
+        portas.Processos.ObterVersaoAtualAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(atual);
+        return portas;
+    }
+
     [Fact(DisplayName = "O formulário da inscrição do candidato não traz a lista de comprovação: os documentos dele vêm da avaliação")]
     public async Task Handle_FormularioComBlocoDeComprovacao_NaoTrazALista()
     {
@@ -125,8 +162,8 @@ public sealed class ObterFormulariosDaInscricaoQueryHandlerTests
         resultado.Value!.Should().ContainSingle().Which.FaseId.Should().Be(faseDaInscricao);
     }
 
-    [Fact(DisplayName = "Com dois formulários obrigatórios e um facultativo na fase de inscrição, devolve os dois obrigatórios em ordem de código")]
-    public async Task Handle_VariosFormulariosDaInscricao_DevolveTodosOsObrigatoriosEmOrdemDeCodigo()
+    [Fact(DisplayName = "Com dois formulários obrigatórios e um facultativo na fase de inscrição, devolve os dois obrigatórios na ordem da versão publicada")]
+    public async Task Handle_VariosFormulariosDaInscricao_DevolveTodosOsObrigatoriosNaOrdemDaVersao()
     {
         Cpf cpf = PersonasDeTeste.KevinCarvalho;
         (VersaoConfiguracao versao, EnvelopeReidratado envelope, Guid faseDaInscricao) = MontarVersaoComFormularioDeInscricao(
@@ -136,7 +173,7 @@ public sealed class ObterFormulariosDaInscricaoQueryHandlerTests
         Result<IReadOnlyList<FormularioApresentadoDoProcessoDto>> resultado = await Obter(portas, UsuarioComCpf(cpf));
 
         resultado.IsSuccess.Should().BeTrue(resultado.Error?.Message);
-        resultado.Value!.Select(static f => f.Codigo).Should().Equal("COMPLEMENTO_DA_INSCRICAO", FormularioDeTeste.CodigoDaInscricao);
+        resultado.Value!.Select(static f => f.Codigo).Should().Equal(FormularioDeTeste.CodigoDaInscricao, "COMPLEMENTO_DA_INSCRICAO");
         resultado.Value.Should().OnlyContain(f => f.FaseId == faseDaInscricao && f.Obrigatorio && f.ComprovacaoDocumental == null
             && f.DependenciasDaAvaliacao != null && f.DependenciasDoFator != null);
     }

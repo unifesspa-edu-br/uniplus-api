@@ -16,7 +16,7 @@ using Services;
 /// rascunho; a congelada no primeiro envio, depois dele. É a mesma projeção de
 /// <c>ObterFormularioApresentadoQueryHandler</c> (<see cref="ProjecaoDoFormularioDaVersao"/>), com a
 /// versão resolvida por <see cref="VersaoDaInscricaoResolver"/>. Devolve todos os formulários que a inscrição
-/// responde, em ordem de código.
+/// responde, na ordem da versão publicada.
 /// </summary>
 public static class ObterFormulariosDaInscricaoQueryHandler
 {
