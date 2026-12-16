@@ -309,6 +309,7 @@ public sealed class EtapasNoCronogramaTests
         mensagens.Should().AllSatisfy(mensagem => mensagem.Should()
             .NotContain(NomeInformado).And.NotContain(CodigoInformado).And.NotContain("OUTRA_FASE_FICTICIA_9902"));
     }
+
     [Theory]
     [InlineData(true)]
     [InlineData(false)]

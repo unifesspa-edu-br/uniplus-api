@@ -67,6 +67,12 @@ internal static class EtapasLidasDeTeste
         [])
     { CondicaoDoPublico = [[new("MODALIDADE", "IGUAL", JsonSerializer.SerializeToElement("AC"))]] };
 
+    internal static EtapaNoDocumento SemNota(EtapaNoDocumento etapa) => etapa with
+    {
+        Identificacao = etapa.Identificacao with { Carater = CaraterEtapa.Eliminatoria, Peso = null },
+        Avaliacao = etapa.Avaliacao with { NotaMaxima = null, Forma = null },
+    };
+
     internal static EtapaNoDocumento SemCondicaoDoPublico(this EtapaNoDocumento etapa) => etapa with { CondicaoDoPublico = null };
 
     internal static EtapaNoDocumento ComBancas(this EtapaNoDocumento etapa, params BancaNoDocumento[] bancas) => etapa with { Bancas = bancas };
