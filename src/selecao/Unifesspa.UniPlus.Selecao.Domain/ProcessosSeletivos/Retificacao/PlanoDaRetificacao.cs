@@ -9,6 +9,9 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 /// <summary>As mudanças do documento a aplicar ao processo publicado.</summary>
 public sealed record PlanoDaRetificacao(PeriodosRetificados Periodos, ExigenciasDeclaradas? Exigencias, InclusoesLidas? Inclusoes = null, ManifestacaoDeInteresse? Manifestacao = null)
 {
+    /// <summary>Regras lidas das bancas que permanecem no processo.</summary>
+    public BancasMantidasLidas? BancasMantidas { get; init; }
+
     internal IReadOnlyList<MotivoComLugar> MotivosQueSaem { get; init; } = [];
 
     /// <summary>Plano que altera somente os períodos.</summary>
@@ -21,7 +24,7 @@ public sealed record PlanoDaRetificacao(PeriodosRetificados Periodos, Exigencias
             DocumentosExigidos = Troca.Substituindo(declaracao.Exigencias.DocumentosExigidos, Exigencias.DocumentosExigidos),
             RegrasDeComprovacao = Troca.Substituindo(declaracao.Exigencias.RegrasDeComprovacao, Exigencias.RegrasDeComprovacao),
         };
-        return PlanoAplicadoDaRetificacao.Planejar(declaracao, Periodos, ComInclusoes(mudanca), Inclusoes?.BancasIncluidas);
+        return PlanoAplicadoDaRetificacao.Planejar(declaracao, Periodos, ComInclusoes(mudanca), Inclusoes?.BancasIncluidas, BancasMantidas);
     }
     private MudancaDaConfiguracao ComInclusoes(MudancaDaConfiguracao mudanca) => Inclusoes is null ? mudanca : mudanca with
     {
