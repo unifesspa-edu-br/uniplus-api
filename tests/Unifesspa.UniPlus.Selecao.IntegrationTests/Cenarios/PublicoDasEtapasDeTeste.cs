@@ -17,10 +17,10 @@ internal static class PublicoDasEtapasDeTeste
                 CondicaoDnf.Criar(dado, Operador.Igual, JsonSerializer.SerializeToElement(modalidade.Codigo)).Value!))]).Value!);
     }
 
-    internal static void DeclararBancas(ProcessoSeletivo processo)
+    internal static void DeclararBancas(ProcessoSeletivo processo, bool substituir = false)
     {
         ModalidadeSelecionada[] modalidades = Modalidades(processo);
-        foreach (IdentidadeDaBanca banca in processo.IdentidadesDasBancas.Where(static banca => !banca.FiltroDeModalidadesDeclarado))
+        foreach (IdentidadeDaBanca banca in processo.IdentidadesDasBancas.Where(banca => substituir || !banca.FiltroDeModalidadesDeclarado))
         {
             banca.ConciliarDeclaracao(new(banca.Chave,
                 [.. modalidades.Select(static modalidade => ModalidadeDaConvocacaoCopiada.Criar(modalidade.Codigo, modalidade.ModalidadeOrigemId))],

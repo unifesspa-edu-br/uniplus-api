@@ -29,6 +29,7 @@ using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Vagas;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Canonicalization;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence;
+using Unifesspa.UniPlus.Selecao.IntegrationTests.Cenarios;
 using Unifesspa.UniPlus.Testes.Compartilhado;
 
 [Collection(CascadingCollection.Name)]
@@ -104,6 +105,7 @@ public sealed class DerivacoesDaOfertaPublicadaEndpointTests(CascadingFixture fi
         Origem = OrigemCandidatos.ImportacaoExterna,
         ComBancaDeImportacaoDeCandidatos = true,
         ComCicloDeRecurso = true,
+        SemEtapas = true,
         Complementar = p => DefinirOferta(p, citaOutroDado, regras),
     };
 
@@ -135,6 +137,7 @@ public sealed class DerivacoesDaOfertaPublicadaEndpointTests(CascadingFixture fi
             [.. ModalidadesFederaisLei12711.Codigos.SelectMany(static origem => ModalidadesFederaisLei12711.Codigos.Where(destino => destino != origem)
                 .Select((destino, ordem) => DestinoRemanejamento.Criar(origem, ordem + 1, destino).Value!))]).Value!;
         processo.DefinirCascataRemanejamento(cascata).IsSuccess.Should().BeTrue();
+        PublicoDasEtapasDeTeste.DeclararBancas(processo, substituir: true);
     }
 
     private static ConfiguracaoDistribuicaoVagas OfertaFederal(Guid id, PredicadoDnf regra, Dictionary<string, ReferenciaRegra> regras) =>

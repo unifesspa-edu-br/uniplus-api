@@ -129,6 +129,7 @@ public sealed class RecusasDosAnexosEDoPeriodoNoEditalEndpointTests
         Origem = OrigemCandidatos.ImportacaoExterna,
         ComBancaDeImportacaoDeCandidatos = true,
         ComCicloDeRecurso = true,
+        SemEtapas = true,
     };
 
     internal static async Task<Guid> SemearAnexoPendenteAsync(CascadingApiFactory api, Guid processoId, string nomeArquivo = "quadro.pdf")

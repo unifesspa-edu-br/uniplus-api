@@ -196,18 +196,21 @@ public sealed class DefinirImportacaoDoResultadoEndpointTests(CascadingFixture f
         await using AsyncServiceScope scope = fixture.Factory.Services.CreateAsyncScope();
         UniPlusDbContext db = scope.ServiceProvider.GetRequiredService<UniPlusDbContext>();
         bool importado = origem == OrigemCandidatos.ImportacaoExterna;
-        OpcoesDoProcessoSeletivoPublicavel opcoes = new()
-        {
-            Nome = $"Importação do resultado {Guid.CreateVersion7()}",
-            Origem = origem,
-            ComBancaDeImportacaoDeCandidatos = importado,
-            ComCicloDeRecurso = importado,
-        };
+        OpcoesDoProcessoSeletivoPublicavel opcoes = Opcoes(origem, importado);
         (ProcessoSeletivo processo, DocumentoAPublicar documento) = await ProcessoSeletivoPublicavelSeeder.SemearAsync(db, opcoes);
         processo.DefinirImportacaoDoResultado([], null).IsSuccess.Should().BeTrue();
         await db.SaveChangesAsync();
         return (processo.Id, documento.Id, processo.CronogramaFases.Single().Id);
     }
+
+    private static OpcoesDoProcessoSeletivoPublicavel Opcoes(OrigemCandidatos origem, bool importado) => new()
+    {
+        Nome = $"Importação do resultado {Guid.CreateVersion7()}",
+        Origem = origem,
+        ComBancaDeImportacaoDeCandidatos = importado,
+        ComCicloDeRecurso = importado,
+        SemEtapas = importado,
+    };
 
     private async Task<ProcessoSeletivo> LerDoBancoAsync(Guid id)
     {

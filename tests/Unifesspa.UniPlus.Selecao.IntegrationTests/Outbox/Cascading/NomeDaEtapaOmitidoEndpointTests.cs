@@ -2,6 +2,7 @@ namespace Unifesspa.UniPlus.Selecao.IntegrationTests.Outbox.Cascading;
 
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
+using System.Text.Json;
 using System.Text.Json.Nodes;
 
 using Microsoft.Extensions.DependencyInjection;
@@ -82,6 +83,7 @@ public sealed class NomeDaEtapaOmitidoEndpointTests
         ["tipoEtapaOrigemId"] = Guid.CreateVersion7(),
         ["peso"] = 1,
         ["ordem"] = 1,
+        ["condicaoDoPublico"] = JsonSerializer.SerializeToNode(PayloadsDoEnvelopeFechado.PublicoAmpla()),
         ["produtos"] = new JsonArray(),
         ["bancas"] = new JsonArray(),
         ["recursos"] = new JsonArray(),
