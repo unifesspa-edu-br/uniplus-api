@@ -88,7 +88,7 @@
     },
     "modalidadesDaConvocacao": {
       "title": "Modalidades da convocação atendidas",
-      "description": "Códigos das modalidades da convocação que a banca atende. Ausente, a banca atende o público inteiro; lista vazia declara que não atende nenhuma modalidade (diferente de omitir). Cada código existe uma única vez na lista e é conferido no catálogo de modalidades; a repetição e o código desconhecido são recusados pelo domínio, com o código de erro de cada um. Bancas do mesmo tipo e lugar usam conjuntos iguais ou sem modalidades em comum. Na exportação, só o código aparece.",
+      "description": "Códigos das modalidades da convocação que a banca atende. A declaração é obrigatória na publicação e na retificação; omissão e lista vazia são recusadas. Cada código existe uma única vez na lista e é conferido no catálogo de modalidades; a repetição e o código desconhecido são recusados pelo domínio, com o código de erro de cada um. Bancas do mesmo tipo e lugar usam conjuntos iguais ou sem modalidades em comum. Na exportação, só o código aparece.",
       "type": "array",
       "items": {
         "$ref": "comuns.schema.json#/$defs/codigoDeCadastro",

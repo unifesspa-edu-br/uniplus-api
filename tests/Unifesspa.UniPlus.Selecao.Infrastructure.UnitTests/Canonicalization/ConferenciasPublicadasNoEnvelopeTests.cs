@@ -1,6 +1,7 @@
 namespace Unifesspa.UniPlus.Selecao.Infrastructure.UnitTests.Canonicalization;
 
 using System.Text.Json;
+using System.Text.Json.Nodes;
 
 using AwesomeAssertions;
 
@@ -114,6 +115,30 @@ public sealed class ConferenciasPublicadasNoEnvelopeTests
         Result<EnvelopeReidratado> lido = new EnvelopeCodec().Reidratar(versao);
         lido.IsFailure.Should().BeTrue();
         lido.Error!.Message.Should().Contain("modalidadesDaConvocacao").And.Contain("vazia");
+    }
+
+    [Fact]
+    public void Reidratar_FiltroVazioNaVersaoAntiga_PreservaDeclaracaoNasFasesEEtapas()
+    {
+        EntradaCanonicalizacao entrada = Entrada(true, false);
+        foreach (IdentidadeDaBanca identidade in entrada.Processo.IdentidadesDasBancas)
+            identidade.ConciliarDeclaracao(new(identidade.Chave, [], []));
+        SnapshotCanonico snapshot = new SnapshotPublicacaoCanonicalizer().Canonicalizar(entrada);
+        DocumentoCongelado documento = DocumentoDaVersaoAntiga(snapshot, entrada.HashDocumento);
+        VersaoConfiguracao versao = VersaoConfiguracao.Abrir(entrada.Processo.Id, documento, Guid.NewGuid(), "usuario-ficticio", DateTimeOffset.UnixEpoch);
+
+        Result<EnvelopeReidratado> lido = new EnvelopeCodec().Reidratar(versao);
+
+        lido.IsSuccess.Should().BeTrue(lido.Error?.Message);
+        lido.Value!.Configuracao.Cronograma.ConferenciasDasBancas.Buscar(Chave("banca_fase"))!.Modalidades.Should().NotBeNull().And.BeEmpty();
+        lido.Value.Configuracao.Avaliacao.ConferenciasDasBancas.Buscar(Chave("banca_etapa"))!.Modalidades.Should().NotBeNull().And.BeEmpty();
+    }
+
+    private static DocumentoCongelado DocumentoDaVersaoAntiga(SnapshotCanonico snapshot, string hashDocumento)
+    {
+        JsonObject envelope = JsonNode.Parse(snapshot.Bytes)!.AsObject();
+        envelope["etapas"]![0]!.AsObject().Remove("condicaoDoPublico");
+        return new(PerfilCanonicoV1.Instancia.Serializar(envelope), "0.0.60", snapshot.AlgoritmoHash, hashDocumento);
     }
 
     private static ConfiguracaoPublicada Reidratar(EntradaCanonicalizacao entrada, SnapshotCanonico snapshot)

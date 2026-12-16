@@ -129,6 +129,105 @@ public sealed class PublicoDeModalidadesDaEtapaTests
     public void Calcular_DadoNumericoValido_ConsideraAlternativaPossivel() =>
         Calcular(PredicadoDnf.CriarDeCondicoesAgrupadas([(0, CondicaoDnf.Criar("IDADE", Operador.MaiorIgual, JsonSerializer.SerializeToElement(18)).Value!)]).Value!).Modalidades.Should().Equal(Oferta);
 
+    [Theory]
+    [InlineData(Operador.MaiorIgual, 19, Operador.MenorIgual, 9)]
+    [InlineData(Operador.Igual, 18, Operador.Diferente, 18)]
+    [InlineData(Operador.Igual, 18, Operador.Igual, 19)]
+    public void Calcular_ComparacoesNumericasIncompativeis_EhImpossivel(Operador primeiro, long valor, Operador segundo, long outroValor)
+    {
+        CondicaoDnf a = CondicaoDnf.Criar("IDADE", primeiro, JsonSerializer.SerializeToElement(valor)).Value!;
+        CondicaoDnf b = CondicaoDnf.Criar("IDADE", segundo, JsonSerializer.SerializeToElement(outroValor)).Value!;
+        Calcular(PredicadoDnf.CriarDeCondicoesAgrupadas([(0, a), (0, b)]).Value!).Impossivel.Should().BeTrue();
+    }
+
+    [Fact]
+    public void Calcular_IntervaloNumericoInteiroTotalmenteExcluido_EhImpossivel()
+    {
+        CondicaoDnf[] condicoes = [Numero(Operador.MaiorIgual, 18), Numero(Operador.MenorIgual, 19),
+            Numero(Operador.Diferente, 18), Numero(Operador.Diferente, 19)];
+        Calcular(PredicadoDnf.CriarDeCondicoesAgrupadas([.. condicoes.Select(c => (0, c))]).Value!).Impossivel.Should().BeTrue();
+    }
+
+    [Fact]
+    public void Calcular_IntervaloNumericoComValorNaoExcluido_AlcancaOferta()
+    {
+        CondicaoDnf[] condicoes = [Numero(Operador.MaiorIgual, 18), Numero(Operador.MenorIgual, 19), Numero(Operador.Diferente, 18)];
+        Calcular(PredicadoDnf.CriarDeCondicoesAgrupadas([.. condicoes.Select(c => (0, c))]).Value!).Modalidades.Should().Equal(Oferta);
+    }
+
+    [Fact]
+    public void Calcular_IntervaloNumericoNosExtremos_AlcancaOferta()
+    {
+        CondicaoDnf[] condicoes = [Numero(Operador.MaiorIgual, long.MinValue), Numero(Operador.MenorIgual, long.MaxValue), Numero(Operador.Diferente, 0)];
+        Calcular(PredicadoDnf.CriarDeCondicoesAgrupadas([.. condicoes.Select(c => (0, c))]).Value!).Modalidades.Should().Equal(Oferta);
+    }
+
+    [Fact]
+    public void Calcular_AlternativaNumericaImpossivel_ConsideraOutraAlternativa()
+    {
+        CondicaoDnf modalidade = CondicaoDnf.Criar("MODALIDADE_CONVOCACAO", Operador.Igual, JsonSerializer.SerializeToElement("AC")).Value!;
+        PredicadoDnf condicao = PredicadoDnf.CriarDeCondicoesAgrupadas([(0, Numero(Operador.MaiorIgual, 19)),
+            (0, Numero(Operador.MenorIgual, 9)), (1, modalidade), (1, Numero(Operador.Igual, 18))]).Value!;
+        Calcular(condicao).Modalidades.Should().Equal("AC");
+    }
+
+    [Fact]
+    public void Calcular_ConjuntosDinamicosSemIntersecao_EhImpossivel()
+    {
+        CondicaoDnf algum = CondicaoDnf.Criar("MODALIDADE", Operador.AlgumDe, JsonSerializer.SerializeToElement(new[] { "AC", "LB_PPI" })).Value!;
+        CondicaoDnf nenhum = CondicaoDnf.Criar("MODALIDADE", Operador.NenhumDe, JsonSerializer.SerializeToElement(new[] { "AC", "LB_PPI" })).Value!;
+        Calcular(PredicadoDnf.CriarDeCondicoesAgrupadas([(0, algum), (0, nenhum)]).Value!).Impossivel.Should().BeTrue();
+    }
+
+    [Theory]
+    [InlineData(Operador.Igual, Operador.Diferente)]
+    [InlineData(Operador.Igual, Operador.NenhumDe)]
+    [InlineData(Operador.AlgumDe, Operador.Diferente)]
+    [InlineData(Operador.AlgumDe, Operador.NenhumDe)]
+    public void Calcular_ValorMultivaloradoExigidoEExcluido_EhImpossivel(Operador exigido, Operador excluido)
+    {
+        CondicaoDnf a = ComparacaoDeModalidade(exigido, "AC");
+        CondicaoDnf b = ComparacaoDeModalidade(excluido, "AC");
+        CalcularComModalidadeMultivalorada(a, b).Impossivel.Should().BeTrue();
+    }
+
+    [Fact]
+    public void Calcular_ValoresMultivaloradosDistintosExigidos_EhPossivel()
+    {
+        CondicaoDnf a = ComparacaoDeModalidade(Operador.Igual, "AC");
+        CondicaoDnf b = ComparacaoDeModalidade(Operador.Igual, "LB_PPI");
+        CalcularComModalidadeMultivalorada(a, b).Impossivel.Should().BeFalse();
+    }
+
+    [Fact]
+    public void Calcular_ModalidadeMultivaloradaComExigenciasDistintas_AlcancaModalidadesExigidas()
+    {
+        CondicaoDnf a = ComparacaoDeModalidade(Operador.Igual, "AC");
+        CondicaoDnf b = ComparacaoDeModalidade(Operador.Igual, "LB_PPI");
+        CalcularComModalidadeMultivalorada("MODALIDADE", a, b).Modalidades.Should().Equal("AC", "LB_PPI");
+    }
+
+    private static CondicaoDnf ComparacaoDeModalidade(Operador operador, string valor) =>
+        CondicaoDnf.Criar("MODALIDADE", operador, operador is Operador.AlgumDe or Operador.NenhumDe
+            ? JsonSerializer.SerializeToElement(new[] { valor }) : JsonSerializer.SerializeToElement(valor)).Value!;
+
+    private static PublicoDeModalidadesDaEtapa CalcularComModalidadeMultivalorada(params CondicaoDnf[] condicoes)
+        => CalcularComModalidadeMultivalorada("MODALIDADE_CONVOCACAO", condicoes);
+
+    private static PublicoDeModalidadesDaEtapa CalcularComModalidadeMultivalorada(string dado, params CondicaoDnf[] condicoes)
+    {
+        DadoDoCandidatoCitado modalidade = Catalogo["MODALIDADE"];
+        Dictionary<string, DadoDoCandidatoCitado> catalogo = new(Catalogo, StringComparer.Ordinal)
+        {
+            ["MODALIDADE"] = modalidade with { Dado = modalidade.Dado with { Cardinalidade = QuantidadeDeValores.VariosValores } },
+        };
+        PredicadoDnf predicado = PredicadoDnf.CriarDeCondicoesAgrupadas([.. condicoes.Select(c => (0, c))]).Value!;
+        return PublicoDeModalidadesDaEtapa.Calcular(predicado, Oferta, dado, catalogo);
+    }
+
+    private static CondicaoDnf Numero(Operador operador, long valor) =>
+        CondicaoDnf.Criar("IDADE", operador, JsonSerializer.SerializeToElement(valor)).Value!;
+
     [Fact]
     public void Calcular_DadoNumericoComOperadorInvalido_NaoConsideraAlternativaPossivel() =>
         Calcular(PredicadoDnf.CriarDeCondicoesAgrupadas([(0, CondicaoDnf.Criar("IDADE", Operador.AlgumDe, JsonSerializer.SerializeToElement(new[] { "18" })).Value!)]).Value!).Impossivel.Should().BeTrue();

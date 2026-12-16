@@ -5,7 +5,7 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 /// <summary>
 /// Uma banca que a fase requer, com a posição dela na lista enviada. O tipo, obrigatório no esquema, e as categorias dos candidatos atendidos vão pelo código de catálogo
-/// como foi escrito; a regra de deliberação ausente é nula. As modalidades da convocação ausentes são nulas, e a lista declarada vazia atende nenhuma. Os itens de conferência ausentes são nulos.
+/// como foi escrito; a regra de deliberação ausente é nula. As modalidades da convocação ausentes são nulas; a lista declarada vazia é recusada. Os itens de conferência ausentes são nulos.
 /// </summary>
 public sealed record BancaNoDocumento(
     int PosicaoNoDocumento,

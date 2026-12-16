@@ -23,7 +23,7 @@
     },
     "condicaoDoPublico": {
       "title": "Condição do público da etapa",
-      "description": "Condição sobre os dados da inscrição que decide quem passa pela etapa. Quando ausente, a declaração está ausente; isso não significa que a etapa vale para todos. A lista vazia é recusada. Uma etapa que vale para todos declara explicitamente todas as modalidades oferecidas.",
+      "description": "Condição sobre os dados da inscrição que decide quem passa pela etapa. A declaração é obrigatória na publicação e na retificação; omissão e lista vazia são recusadas. Uma etapa que vale para todos declara explicitamente todas as modalidades oferecidas.",
       "$ref": "condicoes.schema.json#/$defs/condicoesAlternativas"
     },
     "nome": {

@@ -50,11 +50,67 @@ public sealed class PublicoDeModalidadesDaEtapa
     {
         ClausulaDnf comparacoes = ClausulaDnf.Criar([.. grupo]).Value!;
         if (!catalogo.TryGetValue(grupo.Key, out DadoDoCandidatoCitado? citado)) return false;
-        if (string.Equals(grupo.Key, dadoDaModalidade, StringComparison.Ordinal))
-            return Avaliar(comparacoes, grupo.Key, JsonSerializer.SerializeToElement(modalidade));
-        DadoDoCatalogo dado = citado.Dado;
+        return DadoPossivel(comparacoes, grupo.Key, modalidade, dadoDaModalidade, citado.Dado);
+    }
+
+    private static bool DadoPossivel(ClausulaDnf comparacoes, string codigo, string modalidade, string dadoDaModalidade, DadoDoCatalogo dado)
+    {
+        if (dado.Cardinalidade == QuantidadeDeValores.VariosValores && !MultivaloradoPossivel(comparacoes)) return false;
+        if (string.Equals(codigo, dadoDaModalidade, StringComparison.Ordinal))
+            return dado.Cardinalidade == QuantidadeDeValores.VariosValores
+                ? ModalidadeMultivaloradaPossivel(comparacoes, codigo, modalidade)
+                : Avaliar(comparacoes, codigo, JsonSerializer.SerializeToElement(modalidade));
         IEnumerable<JsonElement>? valores = dado.Cardinalidade == QuantidadeDeValores.ValorUnico ? Valores(dado) : null;
-        return valores is null ? Validar(comparacoes, dado) : valores.Any(valor => Avaliar(comparacoes, grupo.Key, valor));
+        if (valores is not null) return valores.Any(valor => Avaliar(comparacoes, codigo, valor));
+        if (!Validar(comparacoes, dado)) return false;
+        if (dado.Dominio == TipoDoDado.Numerico) return NumericoPossivel(comparacoes);
+        return dado.Cardinalidade != QuantidadeDeValores.ValorUnico || CategoricoPossivel(comparacoes, codigo);
+    }
+
+    private static bool MultivaloradoPossivel(ClausulaDnf comparacoes)
+    {
+        HashSet<string> excluidos = new(comparacoes.Condicoes
+            .Where(static condicao => condicao.Operador is Operador.Diferente or Operador.NenhumDe)
+            .SelectMany(ValoresDaComparacao), StringComparer.Ordinal);
+        return !comparacoes.Condicoes.Where(static condicao => condicao.Operador is Operador.Igual or Operador.AlgumDe)
+            .SelectMany(ValoresDaComparacao).Any(excluidos.Contains);
+    }
+
+    private static IEnumerable<string> ValoresDaComparacao(CondicaoDnf condicao) =>
+        (condicao.Operador is Operador.AlgumDe or Operador.NenhumDe ? condicao.Valor.EnumerateArray().ToArray() : [condicao.Valor])
+            .Select(static valor => valor.ValueKind == JsonValueKind.String ? valor.GetString()! : valor.GetRawText());
+
+    private static bool ModalidadeMultivaloradaPossivel(ClausulaDnf comparacoes, string dado, string modalidade)
+    {
+        JsonElement valor = JsonSerializer.SerializeToElement(modalidade);
+        CondicaoDnf[] exigidas = [.. comparacoes.Condicoes.Where(static c => c.Operador is Operador.Igual or Operador.AlgumDe)];
+        CondicaoDnf[] excluidas = [.. comparacoes.Condicoes.Where(static c => c.Operador is Operador.Diferente or Operador.NenhumDe)];
+        return exigidas.Length + excluidas.Length == comparacoes.Condicoes.Count
+            && (exigidas.Length == 0 || exigidas.Any(c => Avaliar(ClausulaDnf.Criar([c]).Value!, dado, valor)))
+            && excluidas.All(c => Avaliar(ClausulaDnf.Criar([c]).Value!, dado, valor));
+    }
+
+    private static bool NumericoPossivel(ClausulaDnf comparacoes)
+    {
+        long minimo = long.MinValue;
+        long maximo = long.MaxValue;
+        HashSet<long> excluidos = [];
+        foreach (CondicaoDnf condicao in comparacoes.Condicoes)
+        {
+            long valor = condicao.Valor.GetInt64();
+            if (condicao.Operador is Operador.Igual or Operador.MaiorIgual) minimo = Math.Max(minimo, valor);
+            if (condicao.Operador is Operador.Igual or Operador.MenorIgual) maximo = Math.Min(maximo, valor);
+            if (condicao.Operador == Operador.Diferente) excluidos.Add(valor);
+        }
+        return minimo <= maximo && (decimal)maximo - minimo + 1 > excluidos.Count(valor => valor >= minimo && valor <= maximo);
+    }
+
+    private static bool CategoricoPossivel(ClausulaDnf comparacoes, string dado)
+    {
+        CondicaoDnf? restricao = comparacoes.Condicoes.FirstOrDefault(static condicao => condicao.Operador is Operador.Igual or Operador.AlgumDe);
+        if (restricao is null) return true;
+        IEnumerable<JsonElement> candidatos = restricao.Operador == Operador.Igual ? [restricao.Valor] : restricao.Valor.EnumerateArray();
+        return candidatos.Any(valor => Avaliar(comparacoes, dado, valor));
     }
 
     private static IEnumerable<JsonElement>? Valores(DadoDoCatalogo dado) => dado switch
