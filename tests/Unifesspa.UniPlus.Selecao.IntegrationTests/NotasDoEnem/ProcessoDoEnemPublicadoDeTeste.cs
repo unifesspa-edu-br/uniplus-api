@@ -102,6 +102,8 @@ internal static class ProcessoDoEnemPublicadoDeTeste
         Exigir(processo.DefinirEtapas([etapa], new([])));
 
         DefinirDistribuicao(processo, ofertaTecnologica, ofertaHumanistica, regras);
+        Cenarios.PublicoDasEtapasDeTeste.Declarar(processo, etapa);
+        Cenarios.PublicoDasEtapasDeTeste.DeclararBancas(processo);
 
         DefinirDadosDoEnem(processo);
 

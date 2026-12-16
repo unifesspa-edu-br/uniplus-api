@@ -59,6 +59,12 @@ internal static class EnvelopeDeReferencia
         DefinirDocumentosEDados(processo, fase);
         DefinirFormularioEDerivacao(processo);
         DefinirTaxaDeInscricao(processo);
+        if (comRequisitosDaPublicacao)
+        {
+            foreach (EtapaProcesso etapa in processo.Etapas)
+                Cenarios.PublicoDasEtapasDeTeste.Declarar(processo, etapa);
+            Cenarios.PublicoDasEtapasDeTeste.DeclararBancas(processo);
+        }
         return processo;
     }
 

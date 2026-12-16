@@ -61,6 +61,8 @@ internal static class ProcessoComDuasExigenciasDeTeste
         FaseCronograma fase = DefinirCronograma(processo);
         DefinirEtapasFormularioETaxa(processo);
         DefinirDuasExigenciasDe(processo, fase);
+        Cenarios.PublicoDasEtapasDeTeste.Declarar(processo, processo.Etapas[0]);
+        Cenarios.PublicoDasEtapasDeTeste.DeclararBancas(processo);
 
         return processo;
     }
