@@ -2,6 +2,7 @@ namespace Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Configurations;
 
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
+
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence.Protecao;
 using Unifesspa.UniPlus.Kernel.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
@@ -19,8 +20,7 @@ internal static class PreliminaresDoDefinitivoOwnedConfiguration
     {
         preliminar.ClassificaPorPadrao(ClassificacaoDeProtecao.Interno);
         preliminar.ToTable("preliminares_do_definitivo", tabela => tabela.HasComment("Preliminares que compõem a publicação definitiva."));
-        preliminar.WithOwner().HasForeignKey("AtoDefinitivoId");
-        preliminar.OwnedEntityType.FindOwnership()!.DeleteBehavior = DeleteBehavior.Restrict;
+        preliminar.WithOwner().HasForeignKey("AtoDefinitivoId").HasConstraintName("fk_preliminares_do_definitivo_ato_do_processo");
         preliminar.HasKey("AtoDefinitivoId", nameof(PreliminarDoDefinitivo.AtoPreliminarId));
         preliminar.Property<Guid>("AtoDefinitivoId").HasComment("Ato da publicação definitiva.");
         preliminar.Property(p => p.AtoPreliminarId).HasComment("Ato da publicação preliminar que compõe o definitivo.");
