@@ -83,6 +83,32 @@ public sealed class PublicoDaEtapaNaRetificacaoTests
     }
 
     [Fact]
+    public async Task Retificar_CondicaoMalformadaFaseProtegidaEPresencaAusente_AcumulaRecusas()
+    {
+        CenarioDeRetificacaoPublicada cenario = CenarioDeRetificacaoPublicada.Publicado();
+        PrepararFaseProtegidaComBancaSemModalidades(cenario);
+        const string invalida = """[[{"codigoDoDado":"MODALIDADE","operador":"INVALIDO","valor":"AC"}]]""";
+
+        (Result resposta, _) = await RetificarAsync(cenario, Documento(Condicao), Documento(invalida));
+
+        resposta.Errors.Select(e => (e.Field, e.Error.Code)).Should().Equal(
+            ("/cronograma/fases/0/bancasRequeridas/0/modalidadesDaConvocacao", "Banca.ModalidadeDaConvocacaoObrigatoria"),
+            ("/etapas/0/condicaoDoPublico/0/0/operador", "CondicaoDnf.OperadorInvalido"),
+            ("/etapas/0/condicaoDoPublico/0/0/operador", "Retificacao.FaseEmAndamentoAlterada"));
+        await cenario.Servicos.NadaFoiGravadoAsync();
+    }
+
+    private static void PrepararFaseProtegidaComBancaSemModalidades(CenarioDeRetificacaoPublicada cenario)
+    {
+        FaseCronograma fase = cenario.Processo.CronogramaFases.Single();
+        IdentidadeDaBanca banca = cenario.Processo.IdentidadesDasBancas.First();
+        banca.ConciliarDeclaracao(new(banca.Chave, [], []));
+        cenario.ComConfiguracaoPublicadaDoProcesso();
+        cenario.Servicos.LeitorDeFasesIniciadas.ObterAsync(Arg.Any<Guid>(), Arg.Any<DateTimeOffset>(), Arg.Any<CancellationToken>())
+            .Returns(new FasesIniciadas([new(fase.TipoFaseOrigemId, fase.UnidadeResponsavel?.OrigemId)]));
+    }
+
+    [Fact]
     public async Task Retificar_CondicaoImpossivel_Recusa()
     {
         ProcessoSeletivo processo = ProcessoComBancaEOfertas();

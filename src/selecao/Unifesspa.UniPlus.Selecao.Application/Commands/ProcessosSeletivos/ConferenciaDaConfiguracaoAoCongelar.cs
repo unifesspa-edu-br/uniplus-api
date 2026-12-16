@@ -103,7 +103,7 @@ public sealed class ConferenciaDaConfiguracaoAoCongelar(
         Result<ConfiguracaoAptaACongelar>? apta = lidos.IsSuccess
             ? ConfiguracaoAptaACongelar.Conferir(processo.Id, origem.DeclaracaoConferida(processo), lidos.Value!.Cadastros)
             : null;
-        IReadOnlyList<FieldError> antes = lidos.IsFailure ? [.. lidos.Errors, .. ConfiguracaoAptaACongelar.CausasIndependentesDaLeitura(origem.DeclaracaoConferida(processo))] :
+        IReadOnlyList<FieldError> antes = lidos.IsFailure ? [.. lidos.Errors, .. ConfiguracaoAptaACongelar.CausasIndependentesDaLeitura(origem.DeclaracaoConferida(processo), operacaoConferida.Condicoes.DeclaracoesAusentes)] :
             [.. lidos.Value!.CausasDaAprovacao, .. lidos.Value.Recopiado.RecusasDosFormatos, .. apta!.Errors, .. operacaoConferida.Documentos!.Causas];
         return Result<ConferenciaDaConfiguracao>.Success(new(antes, operacaoConferida.Dados?.Causas ?? [], operacaoConferida, apta?.Value, lidos.Value));
     }
@@ -185,13 +185,13 @@ public sealed class ConferenciaDaConfiguracaoAoCongelar(
     internal static IReadOnlyList<FieldError> NaOrdemDaResposta(
         IReadOnlyList<FieldError> antesDoPedido, IReadOnlyList<FieldError> doPedido, IReadOnlyList<FieldError> dosDados,
         CondicoesConferidas condicoes, ConfiguracaoDeclarada declaracao, OrigemDoCongelamento origem) =>
-    [
+    [.. ((IEnumerable<FieldError>)[
         .. NoDocumento(antesDoPedido, declaracao, origem),
         .. doPedido,
         .. NoDocumento([.. dosDados, .. condicoes.Prazos], declaracao, origem),
         .. condicoes.CiclosNovos,
         .. condicoes.Alteracoes,
-    ];
+    ]).DistinctBy(static causa => causa.Error.Code == "Banca.ModalidadeDaConvocacaoObrigatoria" ? (object)(causa.Field, causa.Error.Code) : new object())];
 
     private static EntradaCanonicalizacao Entrada(
         ProcessoSeletivo processo, AtoEDocumentoConferidos ato, OrigemDoCongelamento origem, LeiturasDoCongelamento lidos, OperacaoConferida daOperacao) =>

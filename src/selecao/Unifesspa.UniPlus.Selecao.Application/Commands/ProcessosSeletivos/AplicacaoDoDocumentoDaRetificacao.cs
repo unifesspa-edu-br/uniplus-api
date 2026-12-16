@@ -75,19 +75,28 @@ public sealed class AplicacaoDoDocumentoDaRetificacao(LeituraDasExigenciasDaReti
             .Select(static item => item.Chave!).ToHashSet(StringComparer.Ordinal);
         (EtapaNoDocumento Etapa, ParteLida<PredicadoDnf> Lida)[] condicoes = documento.Declaracoes.Etapas.Where(etapa => chaves.Contains(etapa.Chave) && processo.Etapas.Any(e => e.Chave.Valor == etapa.Chave))
             .Select(etapa => (Etapa: etapa, Lida: CondicoesDoDocumento.Predicado(etapa.CondicaoDoPublico, "condicaoDoPublico"))).ToArray();
-        FieldError[] erros = [.. condicoes.SelectMany(par => par.Lida.Recusas.Select(erro => erro with { Field = $"/etapas/{par.Etapa.PosicaoNoDocumento}/{erro.Field}" }))];
-        if (erros.Length > 0) return Result<DocumentoAplicado>.ValidationFailure(erros);
+        FieldError[] erros = [.. condicoes.SelectMany(par => par.Lida.Recusas.Select(erro => erro with { Field = PonteiroNoDocumento.Converter($"etapas[{par.Etapa.PosicaoNoDocumento}].{erro.Field}", OrigemNoDocumento.Identidade) }))];
         ManifestacaoLida manifestacao = LerManifestacao(documento);
         IReadOnlyList<MotivoNoDocumento> publicados = PublicadosDe(versaoBase);
         Result aplicada = processo.AplicarDocumentoDaRetificacao(plano with { Manifestacao = manifestacao.Valor });
-        if (aplicada.IsFailure) return Result<DocumentoAplicado>.ValidationFailure(aplicada.Errors);
+        if (aplicada.IsFailure) return Result<DocumentoAplicado>.ValidationFailure([.. erros, .. aplicada.Errors]);
         foreach ((EtapaNoDocumento etapa, ParteLida<PredicadoDnf> lida) in condicoes)
-            processo.Etapas.Single(e => e.Chave.Valor == etapa.Chave).DefinirCondicaoDoPublico(lida.Valor);
+        {
+            EtapaProcesso entidade = processo.Etapas.Single(e => e.Chave.Valor == etapa.Chave);
+            entidade.DefinirCondicaoDoPublico(lida.Recusas.Count == 0 ? lida.Valor : null);
+        }
         ConfiguracaoDeclarada configuracao = processo.Declaracao();
         OrigemNoDocumento origemDasBancas = OrigemDasBancasDaRetificacao.Das(documento.Declaracoes, configuracao, plano.Inclusoes?.BancasIncluidas, plano.BancasMantidas);
         OrigemNoDocumento origemDosMotivos = OrigemDosMotivosDaRetificacao.Das(documento.Declaracoes, configuracao,
             publicados, (plano.Inclusoes?.PosicoesDosMotivosAdotados ?? []).ToHashSet());
         OrigemNoDocumento reunida = OrigemNoDocumento.Reunir([origem, manifestacao.Origem, origemDasBancas, origemDosMotivos]);
+        foreach ((EtapaNoDocumento etapa, ParteLida<PredicadoDnf> lida) in condicoes)
+        {
+            int posicao = configuracao.Avaliacao.Etapas.ToList().FindIndex(e => e.Chave.Valor == etapa.Chave);
+            foreach (FieldError erro in lida.Recusas)
+                reunida = reunida.ComCondicaoDaEtapaRecusada(posicao, etapa.PosicaoNoDocumento, etapa.Chave,
+                    erro with { Field = PonteiroNoDocumento.Converter($"etapas[{etapa.PosicaoNoDocumento}].{erro.Field}", OrigemNoDocumento.Identidade) });
+        }
         return Result<DocumentoAplicado>.Success(new(reunida, alteracoes, plano.Inclusoes?.Motivos ?? [], plano.MotivosQueSaem));
     }
 

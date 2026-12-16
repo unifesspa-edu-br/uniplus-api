@@ -1,6 +1,7 @@
 namespace Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.ConferenciaDaConfiguracao;
 
 using Unifesspa.UniPlus.Kernel.Results;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Retificacao;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 /// <summary>
@@ -14,10 +15,10 @@ public sealed record ConfiguracaoAptaACongelar
     public Guid ProcessoId { get; }
 
     /// <summary>Confere o conjunto declarado quando não foi possível ler os cadastros.</summary>
-    public static IReadOnlyList<FieldError> CausasIndependentesDaLeitura(ConfiguracaoDeclarada configuracao)
+    public static IReadOnlyList<FieldError> CausasIndependentesDaLeitura(ConfiguracaoDeclarada configuracao, DeclaracoesAusentesEmFasesProtegidas? ausentes = null)
     {
         ArgumentNullException.ThrowIfNull(configuracao);
-        return CausasQueImpedemCongelar.IndependentesDaLeitura(configuracao);
+        return CausasQueImpedemCongelar.IndependentesDaLeitura(configuracao, ausentes);
     }
 
     /// <summary>
