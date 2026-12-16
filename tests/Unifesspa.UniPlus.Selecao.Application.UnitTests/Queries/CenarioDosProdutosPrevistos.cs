@@ -34,11 +34,11 @@ internal sealed class CenarioDosProdutosPrevistos
     internal readonly IProcessoSeletivoRepository Processos = Substitute.For<IProcessoSeletivoRepository>();
     internal readonly ICertameDivulgadoRepository Certames = Substitute.For<ICertameDivulgadoRepository>();
     internal readonly IAtoDoProcessoRepository Atos = Substitute.For<IAtoDoProcessoRepository>();
-    private readonly IDocumentoAPublicarRepository _documentos = Substitute.For<IDocumentoAPublicarRepository>();
+    internal readonly IDocumentoAPublicarRepository Documentos = Substitute.For<IDocumentoAPublicarRepository>();
     internal readonly IRegistroCodecsEnvelope Codecs = Substitute.For<IRegistroCodecsEnvelope>();
     internal readonly ITipoAtoPublicadoReader Tipos = Substitute.For<ITipoAtoPublicadoReader>();
     private readonly IResolvedorFusoInstitucional _fuso = Substitute.For<IResolvedorFusoInstitucional>();
-    private readonly List<DocumentoAPublicar> _documentosDoProcesso = [];
+    internal readonly List<DocumentoAPublicar> DocumentosDoProcesso = [];
     internal readonly List<AtoDoProcesso> AtosDoProcesso = [];
     internal readonly Dictionary<string, string> NomesDasCopias = new(StringComparer.Ordinal);
     internal Dictionary<Guid, IdentidadeDoItemDoEdital> ItensDoCronograma = [];
@@ -47,8 +47,8 @@ internal sealed class CenarioDosProdutosPrevistos
     {
         Processos.ExisteAsync(ProcessoId, Arg.Any<CancellationToken>()).Returns(true);
         Atos.ListarDoProcessoAsync(ProcessoId, Arg.Any<CancellationToken>()).Returns(_ => AtosDoProcesso.ToList());
-        _documentos.ListarDoProcessoAsync(ProcessoId, Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>())
-            .Returns(_ => _documentosDoProcesso.ToList());
+        Documentos.ListarDoProcessoAsync(ProcessoId, Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>())
+            .Returns(_ => DocumentosDoProcesso.ToList());
         Codecs.LeAVersao(Versao).Returns(true);
         _fuso.Resolver().Returns(Result<TimeZoneInfo>.Success(TimeZoneInfo.Utc));
         TiposVigentes(Materia, OutraMateria);
@@ -113,17 +113,18 @@ internal sealed class CenarioDosProdutosPrevistos
         DocumentoAPublicar documento = DocumentoAPublicar.IniciarPendente(
             ProcessoId, FinalidadeDoDocumento.DocumentoDeAto, "lista.pdf", TiposDeMidiaDeArquivo.Pdf, TimeProvider.System, TimeSpan.FromMinutes(15)).Value!;
         new Unifesspa.UniPlus.Testes.Compartilhado.DocumentoAPublicarConfirmadoDeTeste(documento).Confirmar(2048, new string('c', 64), TimeProvider.System).IsSuccess.Should().BeTrue();
-        _documentosDoProcesso.Add(documento);
+        DocumentosDoProcesso.Add(documento);
         return documento;
     }
 
-    internal AtoDoProcesso Publicar(string tipo, Guid? produtoId, Guid? corrige = null, DateTimeOffset? publicadoEm = null)
+    internal AtoDoProcesso Publicar(string tipo, Guid? produtoId, Guid? corrige = null, DateTimeOffset? publicadoEm = null,
+        PublicacaoDoItemDoEdital? publicacao = null)
     {
         AtoDoProcesso ato = AtoDoProcesso.Registrar(
             new NovoAtoDoProcesso(
                 Guid.CreateVersion7(), ProcessoId, tipo, $"Nome de {tipo}", "5/2027", new DateOnly(2027, 1, 20),
                 "Diretor do CEPS", "ceps", "psm-medicina-2027", Documento().Id, [],
-                PublicacaoDoItem: PublicacaoDoItemDe(produtoId, corrige), AtoCorrigidoId: corrige, MotivoDaCorrecao: corrige is null ? null : "Erro de digitação"),
+                PublicacaoDoItem: publicacao ?? PublicacaoDoItemDe(produtoId, corrige), AtoCorrigidoId: corrige, MotivoDaCorrecao: corrige is null ? null : "Erro de digitação"),
             publicadoEm ?? Agora.AddMinutes(-10 + AtosDoProcesso.Count)).Value!;
         AtosDoProcesso.Add(ato);
         return ato;
@@ -142,7 +143,7 @@ internal sealed class CenarioDosProdutosPrevistos
 
     internal async Task<Result<ProdutosPrevistosDoProcessoDto>> Consultar() =>
         await new ListarProdutosPrevistosDoProcessoQueryHandler(
-            new ConfiguracaoVigenteDoProcesso(Processos, Codecs), new LeituraDosCiclosDosItens(Atos, new DeclaracoesDeCicloNovoDasVersoes(Processos, Codecs)), _documentos, Certames, Tipos, _fuso, new RelogioFixo(Agora))
+            new ConfiguracaoVigenteDoProcesso(Processos, Codecs), new LeituraDosCiclosDosItens(Atos, new DeclaracoesDeCicloNovoDasVersoes(Processos, Codecs)), Documentos, Certames, Tipos, _fuso, new RelogioFixo(Agora))
             .Handle(new ListarProdutosPrevistosDoProcessoQuery(ProcessoId), CancellationToken.None);
 
     internal async Task<ProdutoPrevistoDto> ItemDaFase(Guid produtoId)

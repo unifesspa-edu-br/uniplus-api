@@ -2,36 +2,25 @@ namespace Unifesspa.UniPlus.Selecao.Application.UnitTests.Queries;
 
 using AwesomeAssertions;
 
-using NSubstitute;
-
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Application.DTOs;
-using Unifesspa.UniPlus.Selecao.Application.Queries.ProdutosPrevistos;
-using Unifesspa.UniPlus.Selecao.Application.Services;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
-using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 
 public sealed class ObterPublicacaoDaOcorrenciaQueryHandlerTests
 {
     [Theory]
     [InlineData(0)]
     [InlineData(-1)]
-    public async Task Handle_CicloInvalido_RecusaAntesDeLer(int ciclo)
+    public async Task Handle_CicloInvalido_DevolveNaoEncontrado(int ciclo)
     {
-        IProcessoSeletivoRepository processos = Substitute.For<IProcessoSeletivoRepository>();
-        IAtoDoProcessoRepository atos = Substitute.For<IAtoDoProcessoRepository>();
-        LeituraDaPublicacaoDaOcorrencia leitura = new(new ConfiguracaoVigenteDoProcesso(processos, null!),
-            atos, null!, null!, TimeProvider.System);
+        CenarioDaConsultaDaOcorrencia cenario = new();
 
-        Result<IReadOnlyList<AtoDoProcessoDto>> resultado = await ObterPublicacaoDaOcorrenciaQueryHandler.Handle(
-            new(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), ciclo), leitura, CancellationToken.None);
+        Result<IReadOnlyList<AtoDoProcessoDto>> resultado = await cenario.Consultar(cenario.BancaId, ciclo: ciclo);
 
-        resultado.Error!.Code.Should().Be("uniplus.validacao.faixa");
-        await processos.DidNotReceiveWithAnyArgs().ObterVersaoVigenteAsync(default, default, default);
-        await processos.DidNotReceiveWithAnyArgs().ObterVersoesAsync(default, default);
-        await atos.DidNotReceiveWithAnyArgs().ListarDoProcessoAsync(default, default);
-        await atos.DidNotReceiveWithAnyArgs().ListarPublicacaoDaOcorrenciaAsync(default, default!, default, default, default, default);
+        resultado.Error!.Code.Should().Be("AtoDoProcesso.NaoEncontrado");
+        await cenario.ConferirLeiturasNaoRealizadasAsync();
     }
+
     [Fact]
     public async Task Handle_VersaoAnteriorIlegivel_DevolvePublicacao()
     {

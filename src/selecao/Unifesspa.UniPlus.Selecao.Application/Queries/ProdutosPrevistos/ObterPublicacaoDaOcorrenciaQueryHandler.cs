@@ -2,25 +2,50 @@ namespace Unifesspa.UniPlus.Selecao.Application.Queries.ProdutosPrevistos;
 
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Application.DTOs;
+using Unifesspa.UniPlus.Selecao.Application.Queries.AtosDoProcesso;
+using Unifesspa.UniPlus.Selecao.Application.Services;
+using Unifesspa.UniPlus.Selecao.Domain.Entities;
+using Unifesspa.UniPlus.Selecao.Domain.Errors;
+using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 
-public static class ObterPublicacaoDaOcorrenciaQueryHandler
+public sealed class ObterPublicacaoDaOcorrenciaQueryHandler(
+    ConfiguracaoVigenteDoProcesso configuracoes,
+    IAtoDoProcessoRepository atos,
+    IDocumentoAPublicarRepository documentos,
+    ICertameDivulgadoRepository certames,
+    TimeProvider relogio)
 {
-    public static Task<Result<IReadOnlyList<AtoDoProcessoDto>>> Handle(
-        ObterPublicacaoDaOcorrenciaQuery query, LeituraDaPublicacaoDaOcorrencia leitura, CancellationToken cancellationToken)
+    public async Task<Result<IReadOnlyList<AtoDoProcessoDto>>> Handle(
+        ObterPublicacaoDaOcorrenciaQuery query, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(query);
-        ArgumentNullException.ThrowIfNull(leitura);
-        return leitura.LerAsync(query.ProcessoSeletivoId, query.ProdutoId, query.ChamadaId, query.BancaId, query.Ciclo, cancellationToken);
+        Result<ConfiguracaoVigente> vigente = await configuracoes.LerAsync(query.ProcessoSeletivoId, relogio.GetUtcNow(), cancellationToken).ConfigureAwait(false);
+        if (vigente.IsFailure)
+        {
+            return Result<IReadOnlyList<AtoDoProcessoDto>>.Failure(vigente.Error!);
+        }
+        ProjecaoDosProdutosPrevistos.Declarado? produto = ProjecaoDosProdutosPrevistos.ProdutoDeclarado(vigente.Value!.Configuracao, query.ProdutoId);
+        if (produto is null)
+        {
+            return NaoEncontrado();
+        }
+        return await ProjetarAsync(query, produto, cancellationToken).ConfigureAwait(false);
     }
-}
 
-public static class ObterPublicacaoConsolidadaQueryHandler
-{
-    public static Task<Result<IReadOnlyList<AtoDoProcessoDto>>> Handle(
-        ObterPublicacaoConsolidadaQuery query, LeituraDaPublicacaoDaOcorrencia leitura, CancellationToken cancellationToken)
+    private async Task<Result<IReadOnlyList<AtoDoProcessoDto>>> ProjetarAsync(
+        ObterPublicacaoDaOcorrenciaQuery query, ProjecaoDosProdutosPrevistos.Declarado produto, CancellationToken cancellationToken)
     {
-        ArgumentNullException.ThrowIfNull(query);
-        ArgumentNullException.ThrowIfNull(leitura);
-        return leitura.LerAsync(query.ProcessoSeletivoId, query.ProdutoId, query.ChamadaId, null, query.Ciclo, cancellationToken);
+        IReadOnlyList<AtoDoProcesso> publicacao = await atos.ListarPublicacaoDaOcorrenciaAsync(
+            query.ProcessoSeletivoId, produto.Item, query.ChamadaId, query.BancaId, query.Ciclo, cancellationToken).ConfigureAwait(false);
+        if (publicacao.Count == 0)
+        {
+            return NaoEncontrado();
+        }
+        AtoDoProcessoDto[] projetados = await ProjecaoDosAtosDoProcesso.ProjetarAsync(
+            query.ProcessoSeletivoId, publicacao, documentos, certames, cancellationToken).ConfigureAwait(false);
+        return Result<IReadOnlyList<AtoDoProcessoDto>>.Success(projetados);
     }
+
+    private static Result<IReadOnlyList<AtoDoProcessoDto>> NaoEncontrado() =>
+        Result<IReadOnlyList<AtoDoProcessoDto>>.Failure(new DomainError(AtoDoProcessoErrorCodes.NaoEncontrado, "Ato do processo não encontrado."));
 }
