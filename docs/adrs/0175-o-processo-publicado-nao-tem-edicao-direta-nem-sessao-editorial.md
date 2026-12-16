@@ -187,3 +187,11 @@ As demais partes mantidas conservam suas chaves, identificadores e posições. A
 **Decisão.** A regra da Emenda 3 não muda. Na entrega da api#3708, a retificação aceita acrescentar formulário, retirar formulário facultativo e passar formulário de facultativo a obrigatório. Retirar formulário obrigatório e passá-lo a facultativo recebem `AlteracaoAindaNaoAceita`, com ou sem envio anterior, até a api#3159 entregar, na mesma operação, a consulta dos envios sob a trava, a recusa específica de obrigatório com envio e as conclusões decorrentes.
 
 **Consequências.** O erro específico de formulário obrigatório com envio, seu registro no contrato e sua página no portal entram com a api#3159. A ADR-0171 não muda, porque define só os dois estados do formulário.
+
+## Emenda 10 (2026-12-16) — declaração de impedimento e banca responsável do item na retificação
+
+**Contexto.** A Emenda 7 lista o que a retificação de fase que ainda não começou aceita em banca mantida e em item previsto, e não cita a declaração de impedimento de quem avaliou (`impedeQuemAvaliouDeJulgarORecurso`, ADR-0172) nem a mudança da banca responsável do item (`bancaResponsavelChave`).
+
+**Decisão.** A retificação de fase que ainda não começou aceita mudar a declaração de impedimento de banca mantida, incluindo passar a ausente. Aceita também indicar, trocar e retirar a `bancaResponsavelChave` de item previsto que ainda não foi publicado, porque o documento é de substituição integral e omitir o campo retira a declaração (ADR-0172). Em fase em andamento ou concluída, as duas mudanças recebem `fase_em_andamento_alterada` ou `fase_concluida_alterada`. Mudar a banca responsável de item já publicado recebe `alteracao_ainda_nao_aceita`, com texto que cita só o código do ato.
+
+**Consequências.** A banca citada continua conferida junto com a configuração resultante (existência e alcance), e a lista `bancasQuePublicamChaves` segue recusada. Nenhum código de erro novo.
