@@ -168,6 +168,68 @@ public sealed class BancasMantidasNaRetificacaoTests
         lidas.Itens.Should().ContainSingle().Which.Itens.Should().BeEmpty();
     }
 
+    [Theory]
+    [InlineData(false, true)]
+    [InlineData(false, false)]
+    [InlineData(false, null)]
+    [InlineData(true, true)]
+    [InlineData(true, false)]
+    [InlineData(true, null)]
+    public void Ler_ImpedimentoAlteradoNaFaseOuEtapa_LeValorSemOutrasDeclaracoes(bool naEtapa, bool? impedimento)
+    {
+        DeclaracoesDoDocumento original = DocumentoComBancas();
+        ConfiguracaoDeclarada configuracao = ConfiguracaoLidaDeTeste.LerConfiguracao(original).Configuracao;
+        BancasMantidasLidas lidas = BancasMantidasNaRetificacao.Ler(ComImpedimento(original, naEtapa, impedimento), configuracao, new([MudancaDeImpedimento(naEtapa)]));
+        ImpedimentoLidoDaBanca lido = lidas.Impedimentos.Should().ContainSingle().Subject;
+        lido.NaEtapa.Should().Be(naEtapa);
+        lido.ChaveDoLugar.Should().Be(naEtapa ? "prova_objetiva" : "inscricao");
+        lido.Banca.Valor.Should().Be(naEtapa ? "etapa" : "primeira");
+        lido.ImpedeQuemAvaliouDeJulgarORecurso.Should().Be(impedimento);
+        lidas.DasFases.Should().BeEmpty();
+        lidas.DasEtapas.Should().BeEmpty();
+        lidas.Itens.Should().BeEmpty();
+        lidas.Origem.PartesRecusadas.Should().BeEmpty();
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Ler_SomenteRegraEItensAlterados_NaoLeImpedimento(bool naEtapa)
+    {
+        DeclaracoesDoDocumento original = DocumentoComBancas();
+        ConfiguracaoDeclarada configuracao = ConfiguracaoLidaDeTeste.LerConfiguracao(original).Configuracao;
+        string lugar = naEtapa ? "prova_objetiva" : "inscricao";
+        string banca = naEtapa ? "etapa" : "primeira";
+        BancasMantidasLidas lidas = BancasMantidasNaRetificacao.Ler(ComImpedimento(original, naEtapa, true), configuracao,
+            new([Mudanca(naEtapa, lugar, banca), MudancaDeItens(naEtapa)]));
+        lidas.Impedimentos.Should().BeEmpty();
+        lidas.Itens.Should().ContainSingle();
+        (naEtapa ? lidas.DasEtapas : lidas.DasFases)[lugar].Should().ContainSingle();
+        lidas.Origem.PartesRecusadas.Should().BeEmpty();
+    }
+
+    [Fact]
+    public void Ler_ImpedimentoDeBancasIncluidasOuForaDaConfiguracao_Ignora()
+    {
+        DeclaracoesDoDocumento original = DocumentoComBancas();
+        ConfiguracaoDeclarada configuracao = ConfiguracaoLidaDeTeste.LerConfiguracao(original).Configuracao;
+        BancaNoDocumento nova = Banca(2, "nova", "ANALISE_RECURSOS", [], Votacao()) with { ImpedeQuemAvaliouDeJulgarORecurso = true };
+        DeclaracoesDoDocumento enviado = original with { Fases = [original.Fases[0] with { Bancas = [nova] }, Fase(4, "nova_fase") with { Bancas = [nova] }] };
+        AlteracoesDoDocumento alteracoes = new([MudancaDeImpedimento(false, "inscricao", "nova"), MudancaDeImpedimento(false, "nova_fase", "nova"), MudancaDeImpedimento(true, "inexistente", "nova"), MudancaDeImpedimento(false)]);
+        BancasMantidasLidas lidas = BancasMantidasNaRetificacao.Ler(enviado, configuracao, alteracoes);
+        lidas.Impedimentos.Should().BeEmpty();
+        lidas.Origem.PartesRecusadas.Should().BeEmpty();
+    }
+
+    private static DeclaracoesDoDocumento ComImpedimento(DeclaracoesDoDocumento documento, bool naEtapa, bool? impedimento) =>
+        naEtapa
+            ? documento with { Etapas = [documento.Etapas[0] with { Bancas = [documento.Etapas[0].Bancas[0] with { ImpedeQuemAvaliouDeJulgarORecurso = impedimento }] }] }
+            : documento with { Fases = [documento.Fases[0] with { Bancas = [documento.Fases[0].Bancas[0] with { ImpedeQuemAvaliouDeJulgarORecurso = impedimento }] }] };
+
+    private static AlteracoesDoDocumento.Alteracao MudancaDeImpedimento(bool naEtapa, string? lugar = null, string? banca = null) =>
+        new(naEtapa ? "/etapas" : "/cronograma/fases", lugar ?? (naEtapa ? "prova_objetiva" : "inscricao"),
+            $"{(naEtapa ? "bancas" : "bancasRequeridas")}/{banca ?? (naEtapa ? "etapa" : "primeira")}/impedeQuemAvaliouDeJulgarORecurso", "/exemplo", TipoDaAlteracao.CampoAlterado);
+
     private static DeclaracoesDoDocumento ComItens(DeclaracoesDoDocumento documento, bool naEtapa, IReadOnlyList<ItemDeConferenciaDeclarado>? itens) =>
         naEtapa
             ? documento with { Etapas = [documento.Etapas[0] with { Bancas = [documento.Etapas[0].Bancas[0] with { ItensDeConferencia = itens }] }] }

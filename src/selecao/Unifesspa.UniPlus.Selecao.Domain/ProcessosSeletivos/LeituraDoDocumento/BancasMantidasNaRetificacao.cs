@@ -7,13 +7,15 @@ using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Retificacao;
 using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
-/// <summary>Regras lidas das bancas mantidas, por chave da fase ou etapa.</summary>
+/// <summary>Regras, itens e impedimentos lidos das bancas mantidas, por chave da fase ou etapa.</summary>
 public sealed record BancasMantidasLidas(
     IReadOnlyDictionary<string, IReadOnlyList<RegraLidaDaBanca>> DasFases,
     IReadOnlyDictionary<string, IReadOnlyList<RegraLidaDaBanca>> DasEtapas,
     OrigemNoDocumento Origem)
 {
     public IReadOnlyList<ItensLidosDaBanca> Itens { get; init; } = [];
+
+    public IReadOnlyList<ImpedimentoLidoDaBanca> Impedimentos { get; init; } = [];
 
     internal ConferenciasDasBancasPorChave ConferenciasDasBancas(IEnumerable<IdentidadeDaBanca> existentes) => new(
         from lida in Itens
@@ -28,10 +30,13 @@ public sealed record BancasMantidasLidas(
 /// <summary>Os itens declarados para uma banca mantida.</summary>
 public sealed record ItensLidosDaBanca(bool NaEtapa, string ChaveDoLugar, ChaveLocal Banca, IReadOnlyList<ItemDeConferencia> Itens);
 
+/// <summary>A declaração de impedimento de uma banca mantida.</summary>
+public sealed record ImpedimentoLidoDaBanca(bool NaEtapa, string ChaveDoLugar, ChaveLocal Banca, bool? ImpedeQuemAvaliouDeJulgarORecurso);
+
 /// <summary>A regra declarada para uma banca mantida.</summary>
 public sealed record RegraLidaDaBanca(ChaveLocal Banca, RegraDeDeliberacao? Regra);
 
-/// <summary>Lê as regras alteradas das bancas que já pertencem ao processo.</summary>
+/// <summary>Lê regras, itens e impedimentos alterados das bancas que já pertencem ao processo.</summary>
 public static class BancasMantidasNaRetificacao
 {
     public static BancasMantidasLidas Ler(DeclaracoesDoDocumento declaracoes, ConfiguracaoDeclarada configuracao, AlteracoesDoDocumento alteracoes)
@@ -44,13 +49,14 @@ public static class BancasMantidasNaRetificacao
         Dictionary<string, IReadOnlyList<RegraLidaDaBanca>> etapas = new(StringComparer.Ordinal);
         List<ParteRecusada> recusas = [];
         List<ItensLidosDaBanca> itens = [];
-        LerFases(declaracoes, configuracao, mudancas, fases, recusas, itens);
-        LerEtapas(declaracoes, configuracao, mudancas, etapas, recusas, itens);
-        return new(fases, etapas, OrigemNoDocumento.SoComPartesRecusadas(recusas)) { Itens = itens };
+        List<ImpedimentoLidoDaBanca> impedimentos = [];
+        LerFases(declaracoes, configuracao, mudancas, fases, recusas, itens, impedimentos);
+        LerEtapas(declaracoes, configuracao, mudancas, etapas, recusas, itens, impedimentos);
+        return new(fases, etapas, OrigemNoDocumento.SoComPartesRecusadas(recusas)) { Itens = itens, Impedimentos = impedimentos };
     }
 
     private static void LerFases(DeclaracoesDoDocumento declaracoes, ConfiguracaoDeclarada configuracao, MudancaDaBancaMantida[] mudancas,
-        Dictionary<string, IReadOnlyList<RegraLidaDaBanca>> lidas, List<ParteRecusada> recusas, List<ItensLidosDaBanca> itens)
+        Dictionary<string, IReadOnlyList<RegraLidaDaBanca>> lidas, List<ParteRecusada> recusas, List<ItensLidosDaBanca> itens, List<ImpedimentoLidoDaBanca> impedimentos)
     {
         foreach (FaseNoDocumento fase in declaracoes.Fases)
         {
@@ -60,11 +66,12 @@ public static class BancasMantidasNaRetificacao
             (string Lista, int Posicao, int PosicaoNoDocumento) lugar = ("fases", posicao, fase.PosicaoNoDocumento);
             LerRegras(fase.Bancas, ChavesAlteradas(mudancas, false, fase.Chave, existentes, AssuntoDaBancaMantida.RegraDeDeliberacao), lugar, fase.Chave, lidas, recusas);
             LerItens(fase.Bancas, ChavesAlteradas(mudancas, false, fase.Chave, existentes, AssuntoDaBancaMantida.ItensDeConferencia), lugar, (false, fase.Chave), itens, recusas);
+            LerImpedimentos(fase.Bancas, ChavesAlteradas(mudancas, false, fase.Chave, existentes, AssuntoDaBancaMantida.ImpedimentoDeQuemAvaliou), (false, fase.Chave), impedimentos);
         }
     }
 
     private static void LerEtapas(DeclaracoesDoDocumento declaracoes, ConfiguracaoDeclarada configuracao, MudancaDaBancaMantida[] mudancas,
-        Dictionary<string, IReadOnlyList<RegraLidaDaBanca>> lidas, List<ParteRecusada> recusas, List<ItensLidosDaBanca> itens)
+        Dictionary<string, IReadOnlyList<RegraLidaDaBanca>> lidas, List<ParteRecusada> recusas, List<ItensLidosDaBanca> itens, List<ImpedimentoLidoDaBanca> impedimentos)
     {
         foreach (EtapaNoDocumento etapa in declaracoes.Etapas)
         {
@@ -74,12 +81,20 @@ public static class BancasMantidasNaRetificacao
             (string Lista, int Posicao, int PosicaoNoDocumento) lugar = ("etapas", posicao, etapa.PosicaoNoDocumento);
             LerRegras(etapa.Bancas, ChavesAlteradas(mudancas, true, etapa.Chave, existentes, AssuntoDaBancaMantida.RegraDeDeliberacao), lugar, etapa.Chave, lidas, recusas);
             LerItens(etapa.Bancas, ChavesAlteradas(mudancas, true, etapa.Chave, existentes, AssuntoDaBancaMantida.ItensDeConferencia), lugar, (true, etapa.Chave), itens, recusas);
+            LerImpedimentos(etapa.Bancas, ChavesAlteradas(mudancas, true, etapa.Chave, existentes, AssuntoDaBancaMantida.ImpedimentoDeQuemAvaliou), (true, etapa.Chave), impedimentos);
         }
     }
 
     private static HashSet<string> ChavesAlteradas(MudancaDaBancaMantida[] mudancas, bool naEtapa, string lugar, IEnumerable<string> existentes, AssuntoDaBancaMantida assunto) =>
         mudancas.Where(m => m.NaEtapa == naEtapa && m.ChaveDoLugar == lugar && m.Assunto == assunto).Select(m => m.ChaveDaBanca)
             .Intersect(existentes, StringComparer.Ordinal).ToHashSet(StringComparer.Ordinal);
+
+    private static void LerImpedimentos(IReadOnlyList<BancaNoDocumento> bancas, HashSet<string> chaves,
+        (bool NaEtapa, string Chave) identificacao, List<ImpedimentoLidoDaBanca> lidos)
+    {
+        foreach (BancaNoDocumento banca in bancas.Where(b => chaves.Contains(b.Chave)))
+            lidos.Add(new(identificacao.NaEtapa, identificacao.Chave, ChaveLocal.Criar(banca.Chave).Value, banca.ImpedeQuemAvaliouDeJulgarORecurso));
+    }
 
     private static void LerRegras(IReadOnlyList<BancaNoDocumento> bancas, HashSet<string> chaves, (string Lista, int Posicao, int PosicaoNoDocumento) lugar,
         string chaveDoLugar, Dictionary<string, IReadOnlyList<RegraLidaDaBanca>> lidas, List<ParteRecusada> recusas)
