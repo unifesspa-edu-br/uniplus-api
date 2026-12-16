@@ -39,7 +39,7 @@ public sealed class UnidadeReaderPorIdSemCacheTests : IClassFixture<UnidadeDbFix
         UnidadeView? lida = await Leitor(cache, contexto).ObterPorIdSemCacheAsync(unidade.Id, CancellationToken.None);
 
         lida.Should().NotBeNull();
-        lida!.Nome.Should().Be(unidade.Nome);
+        lida.Nome.Should().Be(unidade.Nome);
         cache.ReceivedCalls().Should().BeEmpty();
     }
 

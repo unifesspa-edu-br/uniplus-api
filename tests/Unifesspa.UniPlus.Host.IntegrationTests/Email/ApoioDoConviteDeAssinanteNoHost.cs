@@ -47,7 +47,7 @@ internal sealed class ApoioDoConviteDeAssinanteNoHost(MonolitoComMailpitFixture 
             new VigenciaDaUnidade(new DateOnly(2026, 1, 1), null),
             null,
             TipoUnidade.Centro,
-            true).Value!;
+            true).Value ?? throw new InvalidOperationException("Unidade de teste inválida.");
 
     private async Task GravarUnidadeAsync(Unidade unidade)
     {
@@ -68,7 +68,7 @@ internal sealed class ApoioDoConviteDeAssinanteNoHost(MonolitoComMailpitFixture 
         using HttpResponseMessage resposta = await EnviarAsync(
             HttpMethod.Post, $"/api/configuracao/unidades/{unidadeId}/assinantes", new { nome = NomeDaPessoa, cpf, email, telefone = Telefone }, null);
         resposta.StatusCode.Should().Be(HttpStatusCode.Created);
-        return (IdDa(await resposta.Content.ReadFromJsonAsync<JsonElement>()), resposta.Headers.ETag!.Tag);
+        return (IdDa(await resposta.Content.ReadFromJsonAsync<JsonElement>()), resposta.Headers.ETag?.Tag ?? throw new InvalidOperationException("ETag da resposta não encontrada."));
     }
 
     public async Task<string> AlterarEmailAsync(Guid unidadeId, Guid id, string selo, string novoEmail)
@@ -76,7 +76,7 @@ internal sealed class ApoioDoConviteDeAssinanteNoHost(MonolitoComMailpitFixture 
         using HttpResponseMessage resposta = await EnviarAsync(
             HttpMethod.Patch, $"/api/configuracao/unidades/{unidadeId}/assinantes/{id}", new { email = novoEmail }, selo);
         resposta.StatusCode.Should().Be(HttpStatusCode.OK);
-        return resposta.Headers.ETag!.Tag;
+        return resposta.Headers.ETag?.Tag ?? throw new InvalidOperationException("ETag da resposta não encontrada.");
     }
 
     public async Task<string> ReenviarConviteAsync(Guid unidadeId, Guid id, string selo)
@@ -84,7 +84,7 @@ internal sealed class ApoioDoConviteDeAssinanteNoHost(MonolitoComMailpitFixture 
         using HttpResponseMessage resposta = await EnviarAsync(
             HttpMethod.Post, $"/api/configuracao/unidades/{unidadeId}/assinantes/{id}/reenvio-do-convite", null, selo);
         resposta.StatusCode.Should().Be(HttpStatusCode.OK);
-        return resposta.Headers.ETag!.Tag;
+        return resposta.Headers.ETag?.Tag ?? throw new InvalidOperationException("ETag da resposta não encontrada.");
     }
 
     public async Task<Guid> ReferenciaDoConviteAsync(Guid id)
@@ -138,7 +138,7 @@ internal sealed class ApoioDoConviteDeAssinanteNoHost(MonolitoComMailpitFixture 
     private async Task<JsonElement?> PrimeiraMensagemParaAsync(string destinatario)
     {
         IReadOnlyList<JsonElement> mensagens = await MensagensParaAsync(destinatario);
-        return mensagens.Count == 0 ? null : await LerMensagemAsync(mensagens[0].GetProperty("ID").GetString()!);
+        return mensagens.Count == 0 ? null : await LerMensagemAsync(mensagens[0].GetProperty("ID").GetString() ?? throw new InvalidOperationException("ID da mensagem não encontrado."));
     }
 
     private async Task<JsonElement> LerMensagemAsync(string id)

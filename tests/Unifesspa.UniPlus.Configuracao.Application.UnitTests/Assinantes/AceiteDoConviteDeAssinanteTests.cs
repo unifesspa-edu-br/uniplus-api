@@ -38,7 +38,7 @@ public sealed class AceiteDoConviteDeAssinanteTests
 
         respostas.Should().OnlyContain(resposta => resposta.IsFailure);
         respostas.Select(resposta => resposta.Errors).Should().AllBeEquivalentTo(respostas[0].Errors);
-        respostas[0].Error!.Code.Should().Be(CadastroDeAssinantesErrorCodes.ConviteIndisponivel);
+        respostas[0].Errors[0].Error.Code.Should().Be(CadastroDeAssinantesErrorCodes.ConviteIndisponivel);
         respostas[0].Errors.Should().ContainSingle().Which.Field.Should().BeNull();
     }
 
@@ -57,7 +57,7 @@ public sealed class AceiteDoConviteDeAssinanteTests
         Result<ConviteDeAssinanteDto>[] respostas = [.. await Task.WhenAll(consultas.Select(ConsultarAsync))];
 
         respostas.Select(resposta => resposta.Errors).Should().AllBeEquivalentTo(respostas[0].Errors);
-        respostas[0].Error!.Code.Should().Be(CadastroDeAssinantesErrorCodes.ConviteIndisponivel);
+        respostas[0].Errors[0].Error.Code.Should().Be(CadastroDeAssinantesErrorCodes.ConviteIndisponivel);
         await _cenario.Unidades.DidNotReceiveWithAnyArgs().ObterPorIdSemCacheAsync(default, default);
     }
 
@@ -81,11 +81,11 @@ public sealed class AceiteDoConviteDeAssinanteTests
         Result cpfDiferente = await ConfirmarAsync(Tentativa(Pendente()) with { CpfDaConta = OutroCpf, RevisaoInformada = revisaoVelha });
         Result outraConta = await ConfirmarAsync(Tentativa(PendenteDeOutraConta()) with { CodigoDaConta = "conta-outra", RevisaoInformada = 1 });
 
-        quemPassou.Error!.Code.Should().Be(CadastroDeAssinantesErrorCodes.PrecondicaoFalhou);
-        cpfDiferente.Error!.Code.Should().Be(CadastroDeAssinantesErrorCodes.ConviteIndisponivel);
-        outraConta.Error!.Code.Should().Be(CadastroDeAssinantesErrorCodes.ConviteIndisponivel);
+        quemPassou.Errors[0].Error.Code.Should().Be(CadastroDeAssinantesErrorCodes.PrecondicaoFalhou);
+        cpfDiferente.Errors[0].Error.Code.Should().Be(CadastroDeAssinantesErrorCodes.ConviteIndisponivel);
+        outraConta.Errors[0].Error.Code.Should().Be(CadastroDeAssinantesErrorCodes.ConviteIndisponivel);
         pessoa.Aceite.JaAceitou.Should().BeFalse();
-        await _cenario.Repositorio.DidNotReceiveWithAnyArgs().AtualizarAsync(default!, default);
+        await _cenario.Repositorio.DidNotReceive().AtualizarAsync(Arg.Any<PessoaCadastradaParaAssinar>(), Arg.Any<CancellationToken>());
     }
 
     [Fact(DisplayName = "Sem a revisão informada, quem passou pela busca do convite recebe precondição requerida e nada é gravado")]
@@ -95,9 +95,9 @@ public sealed class AceiteDoConviteDeAssinanteTests
 
         Result resposta = await ConfirmarAsync(Tentativa(pessoa) with { FormaDoIfMatch = FormaDoIfMatch.Ausente, RevisaoInformada = null });
 
-        resposta.Error!.Code.Should().Be(CadastroDeAssinantesErrorCodes.PrecondicaoRequerida);
+        resposta.Errors[0].Error.Code.Should().Be(CadastroDeAssinantesErrorCodes.PrecondicaoRequerida);
         await _cenario.Repositorio.Received(1).ObterPorReferenciaDoConviteECpfAsync(pessoa.ReferenciaDoConvite, Arg.Any<Cpf>(), Arg.Any<CancellationToken>());
-        await _cenario.Repositorio.DidNotReceiveWithAnyArgs().AtualizarAsync(default!, default);
+        await _cenario.Repositorio.DidNotReceive().AtualizarAsync(Arg.Any<PessoaCadastradaParaAssinar>(), Arg.Any<CancellationToken>());
     }
 
     [Fact(DisplayName = "If-Match fora do formato, para quem passou pela busca do convite, responde precondição malformada e nada é gravado")]
@@ -107,8 +107,8 @@ public sealed class AceiteDoConviteDeAssinanteTests
 
         Result resposta = await ConfirmarAsync(Tentativa(pessoa) with { FormaDoIfMatch = FormaDoIfMatch.Malformada, RevisaoInformada = null });
 
-        resposta.Error!.Code.Should().Be(CadastroDeAssinantesErrorCodes.PrecondicaoMalformada);
-        await _cenario.Repositorio.DidNotReceiveWithAnyArgs().AtualizarAsync(default!, default);
+        resposta.Errors[0].Error.Code.Should().Be(CadastroDeAssinantesErrorCodes.PrecondicaoMalformada);
+        await _cenario.Repositorio.DidNotReceive().AtualizarAsync(Arg.Any<PessoaCadastradaParaAssinar>(), Arg.Any<CancellationToken>());
     }
 
     [Theory(DisplayName = "Cabeçalho ausente ou malformado não muda a resposta de quem não passa pela busca: convite indisponível")]
@@ -122,7 +122,7 @@ public sealed class AceiteDoConviteDeAssinanteTests
 
         Result[] respostas = [.. await Task.WhenAll(tentativas.Select(ConfirmarAsync))];
 
-        respostas.Should().OnlyContain(resposta => resposta.Error!.Code == CadastroDeAssinantesErrorCodes.ConviteIndisponivel);
+        respostas.Should().OnlyContain(resposta => resposta.Errors[0].Error.Code == CadastroDeAssinantesErrorCodes.ConviteIndisponivel);
         respostas.Select(resposta => resposta.Errors).Should().AllBeEquivalentTo(respostas[0].Errors);
     }
 
@@ -130,7 +130,9 @@ public sealed class AceiteDoConviteDeAssinanteTests
     public async Task Confirmar_ConviteValido_VinculaAContaECancelaOAviso()
     {
         PessoaCadastradaParaAssinar pessoa = Pendente();
-        Guid aviso = pessoa.AvisoDeAceiteEmAberto!.Value;
+        Guid? avisoEmAberto = pessoa.AvisoDeAceiteEmAberto;
+        avisoEmAberto.Should().NotBeNull();
+        Guid aviso = avisoEmAberto.Value;
 
         Result resposta = await ConfirmarAsync(Tentativa(pessoa));
 
@@ -151,7 +153,7 @@ public sealed class AceiteDoConviteDeAssinanteTests
 
         Result repeticao = await ConfirmarAsync(tentativa);
 
-        repeticao.Error!.Code.Should().Be(CadastroDeAssinantesErrorCodes.ConviteIndisponivel);
+        repeticao.Errors[0].Error.Code.Should().Be(CadastroDeAssinantesErrorCodes.ConviteIndisponivel);
     }
 
     [Fact(DisplayName = "Conta já vinculada a outro cadastro, apontada pela restrição do banco, dá a resposta de convite indisponível")]
@@ -165,7 +167,7 @@ public sealed class AceiteDoConviteDeAssinanteTests
 
         Result resposta = await ConfirmarAsync(Tentativa(Pendente()));
 
-        resposta.Error!.Code.Should().Be(CadastroDeAssinantesErrorCodes.ConviteIndisponivel);
+        resposta.Errors[0].Error.Code.Should().Be(CadastroDeAssinantesErrorCodes.ConviteIndisponivel);
         _cenario.UnitOfWork.Received(1).DescartarAlteracoesNaoSalvas();
     }
 
@@ -207,7 +209,7 @@ public sealed class AceiteDoConviteDeAssinanteTests
 
     private PessoaCadastradaParaAssinar Localizavel(PessoaCadastradaParaAssinar pessoa)
     {
-        Cpf cpf = Cpf.Criar(CpfDaPessoa).Value!;
+        Cpf cpf = Cpf.Criar(CpfDaPessoa).Value ?? throw new InvalidOperationException("CPF de teste inválido.");
         _cenario.Repositorio.ObterPorReferenciaDoConviteECpfAsync(pessoa.ReferenciaDoConvite, cpf, Arg.Any<CancellationToken>()).Returns(pessoa);
         return pessoa;
     }

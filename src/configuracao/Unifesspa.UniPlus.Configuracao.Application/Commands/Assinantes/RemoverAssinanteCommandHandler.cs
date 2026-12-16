@@ -17,9 +17,9 @@ public static class RemoverAssinanteCommandHandler
         ArgumentNullException.ThrowIfNull(unitOfWork);
         Result<PessoaCadastradaParaAssinar> aberta = await AcaoSobreAssinante.AbrirAsync(
             repositorio, command.UnidadeId, command.Id, command.VersaoEsperada, cancellationToken).ConfigureAwait(false);
-        return aberta.IsFailure
-            ? Result.ValidationFailure(aberta.Errors)
-            : await RemoverAsync(aberta.Value!, repositorio, convite, unitOfWork, cancellationToken).ConfigureAwait(false);
+        return aberta.Value is { } pessoa
+            ? await RemoverAsync(pessoa, repositorio, convite, unitOfWork, cancellationToken).ConfigureAwait(false)
+            : Result.ValidationFailure(aberta.Errors);
     }
 
     private static async Task<Result> RemoverAsync(

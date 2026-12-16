@@ -68,15 +68,14 @@ public sealed class ExigePermissaoNaUnidadeAttribute : Attribute, IAsyncAuthoriz
     // A rota exige o parâmetro como guid, então um valor que não seja guid nem chega aqui; o guid vazio nunca é unidade e cai na recusa.
     private async Task<ResultadoDoAcesso> DecidirAsync(IVerificadorDeAcesso verificador, Guid unidadeId, CancellationToken cancellationToken)
     {
-        Result<ResourceContext> resource = ResourceContext.From(ResourceTipo, ClassificacaoDeProtecao.Pessoal, unidadeId);
-        if (unidadeId == Guid.Empty || resource.IsFailure)
+        if (unidadeId == Guid.Empty || ResourceContext.From(ResourceTipo, ClassificacaoDeProtecao.Pessoal, unidadeId).Value is not { } resource)
         {
             return ResultadoDoAcesso.Negado;
         }
 
         return RegistroDaPermitida == RegistroDaDecisaoPermitida.Filtro
-            ? await verificador.ExigirAsync(_permissao.Requisito, resource.Value, cancellationToken).ConfigureAwait(false)
-            : await AvaliarERegistrarRecusaAsync(verificador, resource.Value!, cancellationToken).ConfigureAwait(false);
+            ? await verificador.ExigirAsync(_permissao.Requisito, resource, cancellationToken).ConfigureAwait(false)
+            : await AvaliarERegistrarRecusaAsync(verificador, resource, cancellationToken).ConfigureAwait(false);
     }
 
     private async Task<ResultadoDoAcesso> AvaliarERegistrarRecusaAsync(IVerificadorDeAcesso verificador, ResourceContext resource, CancellationToken cancellationToken) =>

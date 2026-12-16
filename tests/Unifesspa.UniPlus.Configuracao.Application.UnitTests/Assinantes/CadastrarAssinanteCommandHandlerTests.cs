@@ -34,7 +34,7 @@ public sealed class CadastrarAssinanteCommandHandlerTests
         (Result<AssinanteDto> resposta, _) = await ExecutarAsync(comando);
 
         resposta.Errors.Select(erro => erro.Field).Should().Equal("nome", "cpf", "email", "telefone", "unidadeId");
-        await _cenario.Repositorio.DidNotReceiveWithAnyArgs().ExisteCpfAsync(default!, default);
+        await _cenario.Repositorio.DidNotReceive().ExisteCpfAsync(Arg.Any<Cpf>(), Arg.Any<CancellationToken>());
         await _cenario.UnitOfWork.DidNotReceiveWithAnyArgs().SalvarAlteracoesAsync(default);
     }
 
@@ -46,7 +46,7 @@ public sealed class CadastrarAssinanteCommandHandlerTests
         (Result<AssinanteDto> resposta, _) = await ExecutarAsync(comando);
 
         resposta.Errors.Should().ContainSingle().Which.Error.Code.Should().Be(CadastroDeAssinantesErrorCodes.UnidadeNaoAtiva);
-        await _cenario.Repositorio.DidNotReceiveWithAnyArgs().ExisteCpfAsync(default!, default);
+        await _cenario.Repositorio.DidNotReceive().ExisteCpfAsync(Arg.Any<Cpf>(), Arg.Any<CancellationToken>());
     }
 
     [Fact(DisplayName = "CPF repetido em pedido válido responde 409 sem nenhum dado de quem consta")]
@@ -57,11 +57,11 @@ public sealed class CadastrarAssinanteCommandHandlerTests
         (Result<AssinanteDto> resposta, IEnumerable<object> mensagens) = await ExecutarAsync(Valido());
 
         resposta.Errors.Should().ContainSingle();
-        resposta.Error!.Code.Should().Be(CadastroDeAssinantesErrorCodes.CpfJaCadastrado);
+        resposta.Errors[0].Error.Code.Should().Be(CadastroDeAssinantesErrorCodes.CpfJaCadastrado);
         resposta.Errors[0].Field.Should().BeNull();
-        resposta.Error.Message.Should().NotContainAny(NomeDaPessoa, CpfDaPessoa, _cenario.UnidadeDeOrigem.Nome);
+        resposta.Errors[0].Error.Message.Should().NotContainAny(NomeDaPessoa, CpfDaPessoa, _cenario.UnidadeDeOrigem.Nome);
         mensagens.Should().BeEmpty();
-        await _cenario.Repositorio.DidNotReceiveWithAnyArgs().AdicionarAsync(default!, default);
+        await _cenario.Repositorio.DidNotReceive().AdicionarAsync(Arg.Any<PessoaCadastradaParaAssinar>(), Arg.Any<CancellationToken>());
     }
 
     [Fact(DisplayName = "Cadastro válido grava, devolve CPF mascarado sem contatos e envia o convite")]
@@ -70,7 +70,8 @@ public sealed class CadastrarAssinanteCommandHandlerTests
         (Result<AssinanteDto> resposta, IEnumerable<object> mensagens) = await ExecutarAsync(Valido());
 
         resposta.IsSuccess.Should().BeTrue(resposta.Error?.Message);
-        resposta.Value!.CpfMascarado.Should().Be("***.982.247-**");
+        resposta.Value.Should().NotBeNull();
+        resposta.Value.CpfMascarado.Should().Be("***.982.247-**");
         resposta.Value.AceiteVigente.Should().BeFalse();
         mensagens.Should().ContainSingle().Which.Should().BeOfType<EntregarEmail>()
             .Which.Finalidade.Should().Be("assinantes.convite-de-aceite");
@@ -104,7 +105,7 @@ public sealed class CadastrarAssinanteCommandHandlerTests
     [Fact(DisplayName = "Nome de unidade com marcação é codificado no corpo em HTML do convite")]
     public void Montar_UnidadeComMarcacao_CodificaOCorpoEmHtml()
     {
-        Email destinatario = Email.Criar(EmailDaPessoa).Value!;
+        Email destinatario = Email.Criar(EmailDaPessoa).Value ?? throw new InvalidOperationException("E-mail de teste inválido.");
 
         EnviarEmail aviso = AvisosDoConviteDeAssinante.Montar(Guid.CreateVersion7(), destinatario, "Unidade <b>X</b>", "https://x.exemplo.test#referencia=1");
 
@@ -119,7 +120,7 @@ public sealed class CadastrarAssinanteCommandHandlerTests
 
         (Result<AssinanteDto> resposta, IEnumerable<object> mensagens) = await ExecutarAsync(Valido());
 
-        resposta.Error!.Code.Should().Be(CadastroDeAssinantesErrorCodes.CpfJaCadastrado);
+        resposta.Errors[0].Error.Code.Should().Be(CadastroDeAssinantesErrorCodes.CpfJaCadastrado);
         mensagens.Should().BeEmpty();
         _cenario.UnitOfWork.Received(1).DescartarAlteracoesNaoSalvas();
     }
@@ -131,7 +132,7 @@ public sealed class CadastrarAssinanteCommandHandlerTests
 
         (Result<AssinanteDto> resposta, _) = await ExecutarAsync(Valido());
 
-        resposta.Error!.Code.Should().Be(CadastroDeAssinantesErrorCodes.ConflitoDeConcorrencia);
+        resposta.Errors[0].Error.Code.Should().Be(CadastroDeAssinantesErrorCodes.ConflitoDeConcorrencia);
         _cenario.UnitOfWork.Received(1).DescartarAlteracoesNaoSalvas();
     }
 

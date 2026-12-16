@@ -27,7 +27,7 @@ public sealed class AcoesDaGestaoDeAssinantesTests
 
         (Result<AssinanteDto> resposta, _) = await DesativarAsync(pessoa, versaoEsperada: null);
 
-        resposta.Error!.Code.Should().Be(CadastroDeAssinantesErrorCodes.PrecondicaoRequerida);
+        resposta.Errors[0].Error.Code.Should().Be(CadastroDeAssinantesErrorCodes.PrecondicaoRequerida);
         await _cenario.Repositorio.DidNotReceiveWithAnyArgs().ObterPorIdNaUnidadeAsync(default, default, default);
     }
 
@@ -38,10 +38,10 @@ public sealed class AcoesDaGestaoDeAssinantesTests
 
         (Result<AssinanteDto> resposta, _) = await DesativarAsync(pessoa, pessoa.VersaoDoCadastro + 1);
 
-        resposta.Error!.Code.Should().Be(CadastroDeAssinantesErrorCodes.PrecondicaoFalhou);
+        resposta.Errors[0].Error.Code.Should().Be(CadastroDeAssinantesErrorCodes.PrecondicaoFalhou);
         pessoa.Ativa.Should().BeTrue();
         await _cenario.UnitOfWork.DidNotReceiveWithAnyArgs().SalvarAlteracoesAsync(default);
-        await _cenario.Repositorio.DidNotReceiveWithAnyArgs().AtualizarAsync(default!, default);
+        await _cenario.Repositorio.DidNotReceive().AtualizarAsync(Arg.Any<PessoaCadastradaParaAssinar>(), Arg.Any<CancellationToken>());
     }
 
     [Fact(DisplayName = "Cadastro de outra unidade responde o mesmo «não existe» de quem não existe")]
@@ -51,7 +51,7 @@ public sealed class AcoesDaGestaoDeAssinantesTests
 
         (Result<AssinanteDto> resposta, _) = await DesativarAsync(pessoa, pessoa.VersaoDoCadastro);
 
-        resposta.Error!.Code.Should().Be(CadastroDeAssinantesErrorCodes.NaoEncontrado);
+        resposta.Errors[0].Error.Code.Should().Be(CadastroDeAssinantesErrorCodes.NaoEncontrado);
     }
 
     [Fact(DisplayName = "Desativar conserva o aceite, soma a versão e não envia aviso")]
@@ -84,14 +84,18 @@ public sealed class AcoesDaGestaoDeAssinantesTests
     public async Task Reenviar_AceitePendente_CancelaOAnteriorEEnviaONovo()
     {
         PessoaCadastradaParaAssinar pessoa = _cenario.PessoaExistente();
-        Guid anterior = pessoa.AvisoDeAceiteEmAberto!.Value;
+        Guid? avisoEmAberto = pessoa.AvisoDeAceiteEmAberto;
+        avisoEmAberto.Should().NotBeNull();
+        Guid anterior = avisoEmAberto.Value;
 
         (Result<AssinanteDto> resposta, IEnumerable<object> mensagens) = await ReenviarAsync(pessoa);
 
         resposta.IsSuccess.Should().BeTrue(resposta.Error?.Message);
         _cenario.Registro.Cancelados.Should().Equal(anterior);
-        pessoa.AvisoDeAceiteEmAberto.Should().NotBe(anterior);
-        mensagens.Should().ContainSingle().Which.Should().BeOfType<EntregarEmail>().Which.Referencia.Should().Be(pessoa.AvisoDeAceiteEmAberto!.Value);
+        Guid? novoAviso = pessoa.AvisoDeAceiteEmAberto;
+        novoAviso.Should().NotBeNull();
+        novoAviso.Should().NotBe(anterior);
+        mensagens.Should().ContainSingle().Which.Should().BeOfType<EntregarEmail>().Which.Referencia.Should().Be(novoAviso.Value);
         await _cenario.Repositorio.Received(1).AtualizarAsync(pessoa, Arg.Any<CancellationToken>());
     }
 
@@ -102,10 +106,10 @@ public sealed class AcoesDaGestaoDeAssinantesTests
 
         (Result<AssinanteDto> resposta, IEnumerable<object> mensagens) = await ReenviarAsync(pessoa);
 
-        resposta.Error!.Code.Should().Be(CadastroDeAssinantesErrorCodes.ConviteSemPendencia);
+        resposta.Errors[0].Error.Code.Should().Be(CadastroDeAssinantesErrorCodes.ConviteSemPendencia);
         mensagens.Should().BeEmpty();
         _cenario.Registro.Cancelados.Should().BeEmpty();
-        await _cenario.Repositorio.DidNotReceiveWithAnyArgs().AtualizarAsync(default!, default);
+        await _cenario.Repositorio.DidNotReceive().AtualizarAsync(Arg.Any<PessoaCadastradaParaAssinar>(), Arg.Any<CancellationToken>());
     }
 
     [Fact(DisplayName = "Transferir pessoa ativa com o aceite vigente envia o convite da unidade de destino")]
@@ -132,10 +136,10 @@ public sealed class AcoesDaGestaoDeAssinantesTests
         (Result<AssinanteDto> resposta, IEnumerable<object> mensagens) = await TransferirAsync(pessoa, Guid.CreateVersion7());
 
         resposta.Errors.Should().ContainSingle().Which.Field.Should().Be("unidadeDeDestinoId");
-        resposta.Error!.Code.Should().Be(CadastroDeAssinantesErrorCodes.UnidadeNaoAtiva);
+        resposta.Errors[0].Error.Code.Should().Be(CadastroDeAssinantesErrorCodes.UnidadeNaoAtiva);
         pessoa.UnidadeId.Should().Be(_cenario.UnidadeDeOrigem.Id);
         mensagens.Should().BeEmpty();
-        await _cenario.Repositorio.DidNotReceiveWithAnyArgs().AtualizarAsync(default!, default);
+        await _cenario.Repositorio.DidNotReceive().AtualizarAsync(Arg.Any<PessoaCadastradaParaAssinar>(), Arg.Any<CancellationToken>());
     }
 
     [Fact(DisplayName = "Reativar abre um aceite novo e envia o convite")]
@@ -159,22 +163,24 @@ public sealed class AcoesDaGestaoDeAssinantesTests
 
         (Result<AssinanteDto> resposta, IEnumerable<object> mensagens) = await ReativarAsync(pessoa);
 
-        resposta.Error!.Code.Should().Be(CadastroDeAssinantesErrorCodes.PessoaJaAtiva);
+        resposta.Errors[0].Error.Code.Should().Be(CadastroDeAssinantesErrorCodes.PessoaJaAtiva);
         mensagens.Should().BeEmpty();
-        await _cenario.Repositorio.DidNotReceiveWithAnyArgs().AtualizarAsync(default!, default);
+        await _cenario.Repositorio.DidNotReceive().AtualizarAsync(Arg.Any<PessoaCadastradaParaAssinar>(), Arg.Any<CancellationToken>());
     }
 
     [Fact(DisplayName = "Remover quem nunca aceitou remove o cadastro e cancela o aviso em aberto")]
     public async Task Remover_QuemNuncaAceitou_RemoveECancelaOAviso()
     {
         PessoaCadastradaParaAssinar pessoa = _cenario.PessoaExistente();
-        Guid aviso = pessoa.AvisoDeAceiteEmAberto!.Value;
+        Guid? avisoEmAberto = pessoa.AvisoDeAceiteEmAberto;
+        avisoEmAberto.Should().NotBeNull();
+        Guid aviso = avisoEmAberto.Value;
 
         Result resultado = await RemoverAsync(pessoa);
 
         resultado.IsSuccess.Should().BeTrue(resultado.Error?.Message);
         _cenario.Repositorio.Received(1).Remover(pessoa);
-        await _cenario.Repositorio.DidNotReceiveWithAnyArgs().AtualizarAsync(default!, default);
+        await _cenario.Repositorio.DidNotReceive().AtualizarAsync(Arg.Any<PessoaCadastradaParaAssinar>(), Arg.Any<CancellationToken>());
         _cenario.Registro.Cancelados.Should().Equal(aviso);
     }
 
@@ -185,8 +191,8 @@ public sealed class AcoesDaGestaoDeAssinantesTests
 
         Result resultado = await RemoverAsync(pessoa);
 
-        resultado.Error!.Code.Should().Be(CadastroDeAssinantesErrorCodes.RemocaoDeQuemJaAceitou);
-        _cenario.Repositorio.DidNotReceiveWithAnyArgs().Remover(default!);
+        resultado.Errors[0].Error.Code.Should().Be(CadastroDeAssinantesErrorCodes.RemocaoDeQuemJaAceitou);
+        _cenario.Repositorio.DidNotReceive().Remover(Arg.Any<PessoaCadastradaParaAssinar>());
     }
 
     private Task<(Result<AssinanteDto> Resposta, IEnumerable<object> Mensagens)> DesativarAsync(PessoaCadastradaParaAssinar pessoa, int? versaoEsperada) =>

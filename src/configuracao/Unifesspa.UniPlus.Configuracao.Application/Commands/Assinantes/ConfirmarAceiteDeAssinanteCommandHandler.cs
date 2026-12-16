@@ -48,7 +48,7 @@ public static class ConfirmarAceiteDeAssinanteCommandHandler
         PessoaCadastradaParaAssinar pessoa, ConfirmarAceiteDeAssinanteCommand command, IRepositorioDosAssinantes repositorio,
         ConviteDeAceiteDoAssinante convite, IUnitOfWork unitOfWork, TimeProvider relogio, CancellationToken cancellationToken)
     {
-        Result confirmacao = pessoa.ConfirmarAceite(command.Emissor!, command.CodigoDaConta!, command.RevisaoInformada!.Value, relogio.GetUtcNow());
+        Result confirmacao = ConfirmarAceiteDaConta(pessoa, command, relogio.GetUtcNow());
         if (confirmacao.IsFailure)
         {
             return Result.Failure(RecusaDaConfirmacao(confirmacao));
@@ -59,6 +59,11 @@ public static class ConfirmarAceiteDeAssinanteCommandHandler
         await repositorio.AtualizarAsync(pessoa, cancellationToken).ConfigureAwait(false);
         return await GravarAsync(unitOfWork, cancellationToken).ConfigureAwait(false);
     }
+
+    private static Result ConfirmarAceiteDaConta(PessoaCadastradaParaAssinar pessoa, ConfirmarAceiteDeAssinanteCommand command, DateTimeOffset agora) =>
+        command is { Emissor: { } emissor, CodigoDaConta: { } codigoDaConta, RevisaoInformada: { } revisao }
+            ? pessoa.ConfirmarAceite(emissor, codigoDaConta, revisao, agora)
+            : Result.Failure(RecusasDoCadastroDeAssinantes.ConviteIndisponivel);
 
     private static DomainError RecusaDaConfirmacao(Result confirmacao) =>
         confirmacao.HasErrorCode(CadastroDeAssinantesErrorCodes.RevisaoDoAceiteDivergente)

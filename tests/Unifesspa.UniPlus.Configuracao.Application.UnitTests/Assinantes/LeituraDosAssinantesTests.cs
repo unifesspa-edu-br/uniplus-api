@@ -73,7 +73,8 @@ public sealed class LeituraDosAssinantesTests
         PessoaCadastradaParaAssinar pessoa = _cenario.PessoaExistente();
         Permitir();
         _cenario.Repositorio.ListarDaUnidadeAsync(_cenario.UnidadeDeOrigem.Id, Arg.Any<CancellationToken>()).Returns([pessoa]);
-        _verificador.RegistrarParaCadaAsync(default!, default!, default!, default, default).ReturnsForAnyArgs(Task.FromException(new RegistroDeAcessoNaoGravadoException()));
+        _verificador.RegistrarParaCadaAsync(Arg.Any<DecisaoPermitida>(), Arg.Any<string>(), Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<bool>(), Arg.Any<CancellationToken>())
+            .Returns(Task.FromException(new RegistroDeAcessoNaoGravadoException()));
 
         await FluentActions.Awaiting(ListarAsync).Should().ThrowAsync<RegistroDeAcessoNaoGravadoException>();
         await FluentActions.Awaiting(() => ObterAsync(pessoa.Id)).Should().ThrowAsync<RegistroDeAcessoNaoGravadoException>();
@@ -82,14 +83,14 @@ public sealed class LeituraDosAssinantesTests
     [Fact(DisplayName = "Lista e detalhe sem permissão respondem «não existe», registram o desfecho e não leem o cadastro")]
     public async Task ListaEDetalhe_SemPermissao_NaoLeOCadastro()
     {
-        _verificador.AvaliarAsync(default!, default, default).ReturnsForAnyArgs(
+        _verificador.AvaliarAsync(Arg.Any<PermissionRequirement>(), Arg.Any<ResourceContext?>(), Arg.Any<CancellationToken>()).Returns(
             DecisaoDeAcessoDeTeste.Tomada(ResultadoDoAcesso.Negado, PermissaoConfiguracao.AssinantesManter.Requisito));
 
         Result<IReadOnlyList<AssinanteDto>> lista = await ListarAsync();
         Result<AssinanteDto> detalhe = await ObterAsync(Guid.CreateVersion7());
 
-        lista.Error!.Code.Should().Be(CadastroDeAssinantesErrorCodes.NaoEncontrado);
-        detalhe.Error!.Code.Should().Be(CadastroDeAssinantesErrorCodes.NaoEncontrado);
+        lista.Errors[0].Error.Code.Should().Be(CadastroDeAssinantesErrorCodes.NaoEncontrado);
+        detalhe.Errors[0].Error.Code.Should().Be(CadastroDeAssinantesErrorCodes.NaoEncontrado);
         await _cenario.Repositorio.DidNotReceiveWithAnyArgs().ListarDaUnidadeAsync(default, default);
         await _cenario.Repositorio.DidNotReceiveWithAnyArgs().ObterPorIdNaUnidadeAsync(default, default, default);
         await _verificador.Received(2).RegistrarDesfechoAsync(Arg.Any<IReadOnlyCollection<DecisaoDeAcesso>>(), IntencaoDoRegistro.Pedido, Arg.Any<CancellationToken>());
@@ -102,18 +103,18 @@ public sealed class LeituraDosAssinantesTests
 
         Result<AssinanteDto> detalhe = await ObterAsync(Guid.CreateVersion7());
 
-        detalhe.Error!.Code.Should().Be(CadastroDeAssinantesErrorCodes.NaoEncontrado);
+        detalhe.Errors[0].Error.Code.Should().Be(CadastroDeAssinantesErrorCodes.NaoEncontrado);
     }
 
     [Fact(DisplayName = "Leitura de contatos sem permissão responde «não existe», registra o desfecho e não chama o repositório")]
     public async Task Contatos_PermissaoNegada_NaoLeOCadastro()
     {
-        _verificador.AvaliarAsync(default!, default, default).ReturnsForAnyArgs(
+        _verificador.AvaliarAsync(Arg.Any<PermissionRequirement>(), Arg.Any<ResourceContext?>(), Arg.Any<CancellationToken>()).Returns(
             DecisaoDeAcessoDeTeste.Tomada(ResultadoDoAcesso.Negado, PermissaoConfiguracao.AssinantesManter.Requisito));
 
         Result<ContatosDoAssinanteDto> resposta = await LerAsync(Guid.CreateVersion7());
 
-        resposta.Error!.Code.Should().Be(CadastroDeAssinantesErrorCodes.NaoEncontrado);
+        resposta.Errors[0].Error.Code.Should().Be(CadastroDeAssinantesErrorCodes.NaoEncontrado);
         await _cenario.Repositorio.DidNotReceiveWithAnyArgs().ObterPorIdNaUnidadeAsync(default, default, default);
         await _verificador.Received(1).RegistrarDesfechoAsync(Arg.Any<IReadOnlyCollection<DecisaoDeAcesso>>(), IntencaoDoRegistro.Pedido, Arg.Any<CancellationToken>());
     }
@@ -121,7 +122,7 @@ public sealed class LeituraDosAssinantesTests
     [Fact(DisplayName = "Leitura de contatos sem identidade responde «não existe» sem chamar o repositório")]
     public async Task Contatos_SemIdentidade_NaoLeOCadastro()
     {
-        _verificador.AvaliarAsync(default!, default, default).ReturnsForAnyArgs(SemSujeito.Instancia);
+        _verificador.AvaliarAsync(Arg.Any<PermissionRequirement>(), Arg.Any<ResourceContext?>(), Arg.Any<CancellationToken>()).Returns(SemSujeito.Instancia);
 
         Result<ContatosDoAssinanteDto> resposta = await LerAsync(Guid.CreateVersion7());
 
@@ -133,7 +134,7 @@ public sealed class LeituraDosAssinantesTests
     public async Task Contatos_PermissaoConcedida_RegistraAAssociacaoEEntrega()
     {
         PessoaCadastradaParaAssinar pessoa = _cenario.PessoaExistente();
-        _verificador.AvaliarAsync(default!, default, default).ReturnsForAnyArgs(
+        _verificador.AvaliarAsync(Arg.Any<PermissionRequirement>(), Arg.Any<ResourceContext?>(), Arg.Any<CancellationToken>()).Returns(
             DecisaoDeAcessoDeTeste.Permitida(PermissaoConfiguracao.AssinantesManter.Requisito));
 
         Result<ContatosDoAssinanteDto> resposta = await LerAsync(pessoa.Id);
@@ -145,7 +146,7 @@ public sealed class LeituraDosAssinantesTests
     }
 
     private void Permitir() =>
-        _verificador.AvaliarAsync(default!, default, default).ReturnsForAnyArgs(
+        _verificador.AvaliarAsync(Arg.Any<PermissionRequirement>(), Arg.Any<ResourceContext?>(), Arg.Any<CancellationToken>()).Returns(
             DecisaoDeAcessoDeTeste.Permitida(PermissaoConfiguracao.AssinantesManter.Requisito));
 
     private Task<Result<IReadOnlyList<AssinanteDto>>> ListarAsync() =>

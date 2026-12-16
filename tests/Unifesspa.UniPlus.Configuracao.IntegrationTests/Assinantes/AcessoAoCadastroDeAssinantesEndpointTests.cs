@@ -123,7 +123,7 @@ public sealed class AcessoAoCadastroDeAssinantesEndpointTests : IAsyncLifetime
         using HttpResponseMessage resposta = await EnviarComoLeandroAsync(unidade, "contatos");
 
         resposta.Headers.CacheControl.Should().NotBeNull();
-        resposta.Headers.CacheControl!.NoStore.Should().BeTrue();
+        resposta.Headers.CacheControl.NoStore.Should().BeTrue();
         await RespostaDeNaoEncontrado.ConferirAsync(resposta, CodigoNaoEncontrado);
     }
 
@@ -161,10 +161,16 @@ public sealed class AcessoAoCadastroDeAssinantesEndpointTests : IAsyncLifetime
             "alterar" => new(HttpMethod.Patch, item, new { nome = "Outro Nome" }, RevisaoValida),
             "transferir" => new(HttpMethod.Post, $"{item}/transferencia", new { unidadeDeDestinoId = Guid.NewGuid() }, RevisaoValida),
             "desativar" => new(HttpMethod.Post, $"{item}/desativacao", null, RevisaoValida),
+            _ => PedidoDeReativacaoReenvioOuRemocao(operacao, item),
+        };
+    }
+
+    private static PedidoDeAssinantes PedidoDeReativacaoReenvioOuRemocao(string operacao, string item) =>
+        operacao switch
+        {
             "reativar" => new(HttpMethod.Post, $"{item}/reativacao", null, RevisaoValida),
             "reenviar" => new(HttpMethod.Post, $"{item}/reenvio-do-convite", null, RevisaoValida),
             "remover" => new(HttpMethod.Delete, item, null, RevisaoValida),
             _ => throw new ArgumentOutOfRangeException(nameof(operacao), operacao, "Operação desconhecida."),
         };
-    }
 }

@@ -41,13 +41,15 @@ internal sealed class AssinanteReader : IAssinanteReader
             .ToListAsync(cancellationToken)
             .ConfigureAwait(false);
 
-        return [.. registros.Select(ParaView)];
+        return [.. registros.Select(ParaView).OfType<AssinanteView>()];
     }
 
-    // A pessoa só chega ao leitor com conta vinculada, então o código nunca é nulo aqui.
-    private static AssinanteView ParaView(CadastroDeAssinanteRecord r) =>
-        new(
-            r.ContaCodigo!,
+    // A busca só traz pessoa com conta vinculada; sem código não há o que mostrar.
+    private static AssinanteView? ParaView(CadastroDeAssinanteRecord r) =>
+        r.ContaCodigo is not { } codigo
+            ? null
+            : new(
+            codigo,
             r.Nome,
             r.UnidadeId,
             r.Situacao == Ativa,

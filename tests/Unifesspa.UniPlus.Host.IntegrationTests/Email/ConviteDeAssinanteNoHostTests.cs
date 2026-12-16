@@ -36,7 +36,7 @@ public sealed partial class ConviteDeAssinanteNoHostTests(MonolitoComMailpitFixt
         JsonElement mensagem = await _apoio.AguardarMensagemParaAsync(email, Limite);
 
         mensagem.GetProperty("Text").GetString().Should().Contain(nomeDaUnidade);
-        ConferirLink(mensagem.GetProperty("Text").GetString()!, await _apoio.ReferenciaDoConviteAsync(id));
+        ConferirLink(mensagem.GetProperty("Text").GetString() ?? throw new InvalidOperationException("Texto da mensagem não encontrado."), await _apoio.ReferenciaDoConviteAsync(id));
         ConferirSemDadoPessoal(mensagem);
         (await _apoio.MensagensParaAsync(email)).Should().ContainSingle();
     }
@@ -90,8 +90,9 @@ public sealed partial class ConviteDeAssinanteNoHostTests(MonolitoComMailpitFixt
     private static void ConferirSemDadoPessoal(JsonElement mensagem)
     {
         mensagem.GetProperty("Subject").GetString().Should().Be("Convite para assinar documentos no Uni+");
-        foreach (string corpo in new[] { mensagem.GetProperty("Text").GetString()!, mensagem.GetProperty("HTML").GetString()!, mensagem.GetProperty("Subject").GetString()! })
+        foreach (string? corpo in new[] { mensagem.GetProperty("Text").GetString(), mensagem.GetProperty("HTML").GetString(), mensagem.GetProperty("Subject").GetString() })
         {
+            corpo.Should().NotBeNullOrEmpty();
             corpo.Should().NotContainAny(CpfDoPrimeiroCadastro, "529.982.247-25", ApoioDoConviteDeAssinanteNoHost.Telefone, ApoioDoConviteDeAssinanteNoHost.TelefoneNormalizado, ApoioDoConviteDeAssinanteNoHost.NomeDaPessoa);
         }
     }

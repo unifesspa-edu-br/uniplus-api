@@ -92,13 +92,13 @@ public sealed class AssinantesController(ICommandBus commands, IQueryBus queries
         ArgumentNullException.ThrowIfNull(request);
         Result<AssinanteDto> resultado = await commands.Send(
             new CadastrarAssinanteCommand(unidadeId, request.Nome, request.Cpf, request.Email, request.Telefone), cancellationToken).ConfigureAwait(false);
-        if (resultado.IsFailure)
+        if (resultado.Value is not { } assinante)
         {
             return resultado.ToActionResult(mapper);
         }
 
-        Response.Headers.ETag = PrecondicaoDoCadastroDeAssinantes.Selo(resultado.Value!.VersaoDoCadastro);
-        return CreatedAtAction(nameof(Obter), new { unidadeId, id = resultado.Value.Id }, resultado.Value);
+        Response.Headers.ETag = PrecondicaoDoCadastroDeAssinantes.Selo(assinante.VersaoDoCadastro);
+        return CreatedAtAction(nameof(Obter), new { unidadeId, id = assinante.Id }, assinante);
     }
 
     /// <summary>Altera nome e contatos. Campo omitido conserva o valor; campo informado como nulo é recusado (422).</summary>
@@ -197,12 +197,12 @@ public sealed class AssinantesController(ICommandBus commands, IQueryBus queries
 
     private IActionResult ComSelo(Result<AssinanteDto> resultado)
     {
-        if (resultado.IsFailure)
+        if (resultado.Value is not { } assinante)
         {
             return resultado.ToActionResult(mapper);
         }
 
-        Response.Headers.ETag = PrecondicaoDoCadastroDeAssinantes.Selo(resultado.Value!.VersaoDoCadastro);
-        return Ok(resultado.Value);
+        Response.Headers.ETag = PrecondicaoDoCadastroDeAssinantes.Selo(assinante.VersaoDoCadastro);
+        return Ok(assinante);
     }
 }

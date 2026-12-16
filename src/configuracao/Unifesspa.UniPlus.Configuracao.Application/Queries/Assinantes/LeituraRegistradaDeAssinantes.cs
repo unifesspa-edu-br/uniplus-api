@@ -33,7 +33,11 @@ public static class LeituraRegistradaDeAssinantes
     internal static async Task<DecisaoPermitida?> PermitirAsync(
         Guid unidadeId, string resourceTipo, IVerificadorDeAcesso verificador, CancellationToken cancellationToken)
     {
-        ResourceContext resource = ResourceContext.From(resourceTipo, ClassificacaoDeProtecao.Pessoal, unidadeId).Value!;
+        if (ResourceContext.From(resourceTipo, ClassificacaoDeProtecao.Pessoal, unidadeId).Value is not { } resource)
+        {
+            return null;
+        }
+
         return await DecidirERegistrarRecusaAsync(PermissaoConfiguracao.AssinantesManter.Requisito, resource, verificador, cancellationToken).ConfigureAwait(false) as DecisaoPermitida;
     }
 

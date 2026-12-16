@@ -29,10 +29,11 @@ public static class CadastrarAssinanteCommandHandler
         ArgumentNullException.ThrowIfNull(convite);
         ArgumentNullException.ThrowIfNull(unitOfWork);
         UnidadeView? unidade = await convite.UnidadeAtivaAsync(command.UnidadeId, cancellationToken).ConfigureAwait(false);
-        FieldError[] recusas = [.. DeclaracaoDoCadastroDeAssinante.Conferir(command.Nome, command.Cpf, command.Email, command.Telefone).Recusas, .. RecusaDaUnidade(unidade)];
-        return recusas.Length > 0
+        DeclaracaoDoCadastroDeAssinante declaracao = DeclaracaoDoCadastroDeAssinante.Conferir(command.Nome, command.Cpf, command.Email, command.Telefone);
+        FieldError[] recusas = [.. declaracao.Recusas, .. RecusaDaUnidade(unidade)];
+        return unidade is null || recusas.Length > 0
             ? AcaoSobreAssinante.Recusada(recusas)
-            : await CadastrarAsync(command, unidade!, repositorio, convite, unitOfWork, cancellationToken).ConfigureAwait(false);
+            : await CadastrarAsync(command, declaracao, unidade, repositorio, convite, unitOfWork, cancellationToken).ConfigureAwait(false);
     }
 
     // A referência é a credencial do convite: 16 bytes do gerador criptográfico, sem relação com o instante.
@@ -42,20 +43,23 @@ public static class CadastrarAssinanteCommandHandler
         unidade is null ? [RecusasDoCadastroDeAssinantes.UnidadeNaoAtiva("unidadeId")] : [];
 
     private static async Task<(Result<AssinanteDto>, IEnumerable<object>)> CadastrarAsync(
-        CadastrarAssinanteCommand command, UnidadeView unidade, IRepositorioDosAssinantes repositorio,
-        ConviteDeAceiteDoAssinante convite, IUnitOfWork unitOfWork, CancellationToken cancellationToken)
+        CadastrarAssinanteCommand command, DeclaracaoDoCadastroDeAssinante declaracao, UnidadeView unidade,
+        IRepositorioDosAssinantes repositorio, ConviteDeAceiteDoAssinante convite, IUnitOfWork unitOfWork, CancellationToken cancellationToken)
     {
-        DeclaracaoDoCadastroDeAssinante declaracao = DeclaracaoDoCadastroDeAssinante.Conferir(command.Nome, command.Cpf, command.Email, command.Telefone);
-        if (await repositorio.ExisteCpfAsync(declaracao.Cpf!, cancellationToken).ConfigureAwait(false))
+        if (declaracao is not { Cpf: { } cpf, Email: { } email, Telefone: { } telefone })
+        {
+            return AcaoSobreAssinante.Recusada(declaracao.Recusas);
+        }
+
+        if (await repositorio.ExisteCpfAsync(cpf, cancellationToken).ConfigureAwait(false))
         {
             return (Result<AssinanteDto>.Failure(RecusasDoCadastroDeAssinantes.CpfJaCadastrado), []);
         }
 
-        Result<PessoaCadastradaParaAssinar> cadastro = PessoaCadastradaParaAssinar.Cadastrar(
-            command.Nome, declaracao.Cpf!, declaracao.Email!, declaracao.Telefone!, unidade.Id, ReferenciaAleatoria());
-        return cadastro.IsFailure
-            ? AcaoSobreAssinante.Recusada(cadastro.Errors)
-            : await GravarAsync(cadastro.Value!, unidade, repositorio, convite, unitOfWork, cancellationToken).ConfigureAwait(false);
+        Result<PessoaCadastradaParaAssinar> cadastro = PessoaCadastradaParaAssinar.Cadastrar(command.Nome, cpf, email, telefone, unidade.Id, ReferenciaAleatoria());
+        return cadastro.Value is { } pessoa
+            ? await GravarAsync(pessoa, unidade, repositorio, convite, unitOfWork, cancellationToken).ConfigureAwait(false)
+            : AcaoSobreAssinante.Recusada(cadastro.Errors);
     }
 
     private static async Task<(Result<AssinanteDto>, IEnumerable<object>)> GravarAsync(

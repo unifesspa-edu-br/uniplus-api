@@ -73,7 +73,7 @@ public sealed class AceiteDaPessoaParaAssinarTests
         pessoa.Reativar();
 
         pessoa.ConfirmarAceite("https://outro.exemplo.test/realms/x", PessoaDeTeste.Conta, 2, PessoaDeTeste.Instante)
-            .Error!.Code.Should().Be(CadastroDeAssinantesErrorCodes.ContaDiferenteDaVinculada);
+            .Errors[0].Error.Code.Should().Be(CadastroDeAssinantesErrorCodes.ContaDiferenteDaVinculada);
     }
 
     [Fact]
@@ -83,7 +83,7 @@ public sealed class AceiteDaPessoaParaAssinarTests
         pessoa.Desativar();
 
         pessoa.ConfirmarAceite(PessoaDeTeste.Emissor, PessoaDeTeste.Conta, 1, PessoaDeTeste.Instante)
-            .Error!.Code.Should().Be(CadastroDeAssinantesErrorCodes.AceiteDePessoaInativa);
+            .Errors[0].Error.Code.Should().Be(CadastroDeAssinantesErrorCodes.AceiteDePessoaInativa);
     }
 
     [Fact]
@@ -93,7 +93,7 @@ public sealed class AceiteDaPessoaParaAssinarTests
         pessoa.Transferir(PessoaDeTeste.UnidadeB);
 
         pessoa.ConfirmarAceite(PessoaDeTeste.Emissor, PessoaDeTeste.Conta, 1, PessoaDeTeste.Instante)
-            .Error!.Code.Should().Be(CadastroDeAssinantesErrorCodes.RevisaoDoAceiteDivergente);
+            .Errors[0].Error.Code.Should().Be(CadastroDeAssinantesErrorCodes.RevisaoDoAceiteDivergente);
         pessoa.Aceite.RevisaoConfirmada.Should().Be(0);
     }
 
@@ -101,7 +101,7 @@ public sealed class AceiteDaPessoaParaAssinarTests
     public void ConfirmarAceite_ContaEmBranco_Recusa()
     {
         PessoaDeTeste.Nova().ConfirmarAceite(" ", PessoaDeTeste.Conta, 1, PessoaDeTeste.Instante)
-            .Error!.Code.Should().Be(CadastroDeAssinantesErrorCodes.ContaDoAceiteInvalida);
+            .Errors[0].Error.Code.Should().Be(CadastroDeAssinantesErrorCodes.ContaDoAceiteInvalida);
     }
 
     [Fact]

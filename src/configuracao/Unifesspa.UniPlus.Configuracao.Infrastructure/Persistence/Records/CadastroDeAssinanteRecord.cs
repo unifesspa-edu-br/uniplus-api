@@ -16,15 +16,15 @@ public sealed class CadastroDeAssinanteRecord : SoftDeletableEntity, IAuditableE
         Id = id;
     }
 
-    public string Nome { get; set; } = null!;
+    public string Nome { get; set; } = string.Empty;
 
-    public byte[] CpfCifrado { get; set; } = null!;
+    public byte[] CpfCifrado { get; set; } = [];
 
-    public byte[] CpfIndiceCego { get; set; } = null!;
+    public byte[] CpfIndiceCego { get; set; } = [];
 
-    public byte[] EmailCifrado { get; set; } = null!;
+    public byte[] EmailCifrado { get; set; } = [];
 
-    public byte[] TelefoneCifrado { get; set; } = null!;
+    public byte[] TelefoneCifrado { get; set; } = [];
 
     public Guid UnidadeId { get; set; }
 
