@@ -36,6 +36,15 @@ public sealed class MinimoESobreposicaoComLeituraParcialTests
     });
 
     [Fact]
+    public void BancaUnica_SemModalidades_RecusaMinimoDoTipo()
+    {
+        ConferenciaDasBancas.ConferirMinimoDeBancasPorTipo(
+                CronogramaDoProcesso.Do([], OrigemNoDocumento.Identidade), EtapaComBancaUnica())
+            .Select(static erro => (erro.Field, erro.Error.Code))
+            .Should().Equal(("etapas[0].bancas[0]", "Banca.TipoExigeMaisDeUmaBanca"));
+    }
+
+    [Fact]
     public void BancaDescartada_PainelPendente_SobreposicaoEOutroMinimoContinuamRecusados()
     {
         BancaRequerida primeira = Banca("primeira");
