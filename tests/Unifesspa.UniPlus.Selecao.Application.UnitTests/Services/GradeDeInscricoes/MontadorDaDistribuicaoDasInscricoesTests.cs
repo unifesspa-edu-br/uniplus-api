@@ -38,6 +38,16 @@ public sealed class MontadorDaDistribuicaoDasInscricoesTests
         item.Turnos.Should().Equal(new TurnoDaOfertaDto("MATUTINO", "Matutino"));
     }
 
+    [Fact]
+    public void Montar_VagasDaOfertaDiferentesDaSomaDasModalidades_PreservaCampoDaOferta()
+    {
+        OfertaDaGrade oferta = Oferta(OfertaId, "Curso") with { TotalDeVagas = 10 };
+        OfertaDistribuidaDto resultado = Montar(new(1, [oferta]), new(0, []), []).Ofertas[0];
+
+        resultado.Vagas.Should().Be(10);
+        resultado.Opcoes[0].Modalidades.Sum(modalidade => modalidade.Vagas).Should().Be(8);
+    }
+
     [Theory]
     [InlineData(1, 1)]
     [InlineData(2, 2)]

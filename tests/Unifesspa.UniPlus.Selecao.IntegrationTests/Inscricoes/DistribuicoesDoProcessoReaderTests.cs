@@ -63,6 +63,36 @@ public sealed class DistribuicoesDoProcessoReaderTests(InscricaoDbFixture fixtur
     }
 
     [Fact]
+    public async Task LerAsync_ModalidadeComCodigoESemNome_LancaExcecao()
+    {
+        Guid processo = Guid.CreateVersion7();
+        Inscricao inscricao = NovaInscricao(PersonasDeTeste.FernandaDrumond, processo);
+        ComprovanteInscricao comprovante = Enviar(inscricao, "000909", Envio(Guid.CreateVersion7(), Instante,
+            [new("AC", "Ampla concorrência", 0)])).Value!;
+        await _cenario.GravarAsync(inscricao, comprovante);
+        await RetirarNomeDaModalidadeAsync(comprovante.Id);
+
+        await ((Func<Task>)(() => LerAsync(processo))).Should().ThrowAsync<InvalidOperationException>()
+            .WithMessage($"Modalidade inválida para a oferta {OfertaDoProcesso}, ordem 1.");
+    }
+
+    [Fact]
+    public async Task LerAsync_MesmaModalidadeComNomePresenteEAusente_LancaExcecao()
+    {
+        Guid processo = Guid.CreateVersion7();
+        Inscricao primeira = NovaInscricao(PersonasDeTeste.FernandaDrumond, processo);
+        Inscricao segunda = NovaInscricao(PersonasDeTeste.KevinCarvalho, processo);
+        ConteudoDoEnvio envio = Envio(Guid.CreateVersion7(), Instante, [new("AC", "Ampla concorrência", 0)]);
+        ComprovanteInscricao valido = Enviar(primeira, "000910", envio).Value!;
+        ComprovanteInscricao semNome = Enviar(segunda, "000911", envio).Value!;
+        await _cenario.GravarAsync(primeira, valido);
+        await _cenario.GravarAsync(segunda, semNome);
+        await RetirarNomeDaModalidadeAsync(semNome.Id);
+        await ((Func<Task>)(() => LerAsync(processo))).Should().ThrowAsync<InvalidOperationException>()
+            .WithMessage($"Modalidade inválida para a oferta {OfertaDoProcesso}, ordem 1.");
+    }
+
+    [Fact]
     public async Task LerAsync_ComprovantesNoMesmoInstante_UsaMaiorId()
     {
         Guid processo = Guid.CreateVersion7();
@@ -137,6 +167,16 @@ public sealed class DistribuicoesDoProcessoReaderTests(InscricaoDbFixture fixtur
         await contexto.Database.ExecuteSqlInterpolatedAsync($"""
             UPDATE selecao.comprovantes_inscricao
             SET modalidades = jsonb_build_array((modalidades->0) - 'Codigo')
+            WHERE id = {comprovanteId}
+            """);
+    }
+
+    private async Task RetirarNomeDaModalidadeAsync(Guid comprovanteId)
+    {
+        await using UniPlusDbContext contexto = _cenario.CriarDbContext();
+        await contexto.Database.ExecuteSqlInterpolatedAsync($"""
+            UPDATE selecao.comprovantes_inscricao
+            SET modalidades = jsonb_build_array((modalidades->0) - 'Nome')
             WHERE id = {comprovanteId}
             """);
     }
