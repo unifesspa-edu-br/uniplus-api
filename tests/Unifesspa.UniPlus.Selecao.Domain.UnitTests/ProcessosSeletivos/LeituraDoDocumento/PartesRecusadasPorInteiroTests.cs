@@ -26,7 +26,7 @@ public sealed class PartesRecusadasPorInteiroTests
     [Fact]
     public void Etapas_EtapaDeTipoInexistenteNaTerceiraPosicao_CitaPosicaoDoDocumento()
     {
-        EtapasLidas lidas = Ler(Etapa(0, "a"), Etapa(1, "b"), Etapa(2, "c", tipo: "INEXISTENTE"));
+        EtapasLidas lidas = Ler(Etapa(0, "a"), Etapa(1, "b"), SemNome(Etapa(2, "c", tipo: "INEXISTENTE")));
         EtapasDoProcesso etapas = EtapasDoProcesso.Das(lidas.Etapas, Origem(lidas));
 
         etapas.EtapasRecusadasPelaLeitura.Should().Equal(FaseOuEtapaCitada.EtapaRecusadaPorInteira(3));
@@ -47,7 +47,7 @@ public sealed class PartesRecusadasPorInteiroTests
     [Fact]
     public void Etapas_DuasEtapasRecusadasComVariasCausas_CitaCadaPosicaoUmaVez()
     {
-        EtapasLidas lidas = Ler(Etapa(0, "a", tipo: "INEXISTENTE", fase: "ausente"), Etapa(1, "b"), Etapa(2, "c", tipo: "INEXISTENTE"));
+        EtapasLidas lidas = Ler(SemNome(Etapa(0, "a", tipo: "INEXISTENTE", fase: "ausente")), Etapa(1, "b"), SemNome(Etapa(2, "c", tipo: "INEXISTENTE")));
         OrigemNoDocumento origem = Origem(lidas);
 
         origem.PartesRecusadas.Count(parte => parte.PosicaoDeOrigem == 0).Should().BeGreaterThan(1);
@@ -94,4 +94,27 @@ public sealed class PartesRecusadasPorInteiroTests
         etapas.FasesRecusadasPelaLeitura.Should().Equal(FaseOuEtapaCitada.ListaDeFasesRecusada());
         etapas.EtapasRecusadasPelaLeitura.Should().Equal(FaseOuEtapaCitada.ListaDeEtapasRecusada());
     }
+    [Fact]
+    public void Etapas_EtapaRecusadaComNome_CitaNome()
+    {
+        EtapasLidas lidas = Ler(Etapa(0, "a", tipo: "INEXISTENTE"));
+        EtapasDoProcesso etapas = EtapasDoProcesso.Das(lidas.Etapas, Origem(lidas));
+
+        FaseOuEtapaCitada.ComParteRecusada("Pendente", etapas.EtapasRecusadasPelaLeitura).Should()
+            .Be("Pendente (etapas com declaração recusada: \"Prova objetiva de exemplo\")");
+    }
+
+    [Fact]
+    public void Cronograma_FaseRecusadaComNomeDisponivel_CitaNome()
+    {
+        FieldError causa = new("tipo", new DomainError("erro", "Tipo recusado."));
+        ParteRecusada parte = new("fases", null, 0, causa) { NomeInformado = "Fase de exemplo" };
+        OrigemNoDocumento origem = OrigemNoDocumento.SoComPartesRecusadas([parte]);
+
+        FaseOuEtapaCitada.ComParteRecusada("Pendente", CronogramaDoProcesso.Do([], origem).FasesRecusadasPelaLeitura).Should()
+            .Be("Pendente (fases com declaração recusada: \"Fase de exemplo\")");
+    }
+
+    private static EtapaNoDocumento SemNome(EtapaNoDocumento etapa) =>
+        etapa with { Identificacao = etapa.Identificacao with { Nome = null } };
 }

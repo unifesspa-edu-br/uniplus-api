@@ -233,4 +233,16 @@ public sealed class MinimoDeBancasPorTipoNaConferenciaTests
         ItemAprovado(Fases(Fase(Heteroidentificacao(), Heteroidentificacao())), Etapas()).Should().BeTrue();
         ItemAprovado(Fases(Fase(Heteroidentificacao())), Etapas()).Should().BeFalse();
     }
+    [Fact]
+    public void Item_CategoriaRepetida_SemCitacaoDeDeclaracaoRecusada()
+    {
+        CronogramaDoProcesso cronograma = Fases(Fase(Heteroidentificacao(Renda, Renda), Heteroidentificacao(Renda)));
+        EtapasDoProcesso etapas = Etapas();
+        CorretoresDasEtapas corretores = new(new Dictionary<ReferenciaRegra, CorretoresDaRegra>());
+        ItemConformidade item = ConferenciaDasBancas.Itens(OrigemCandidatos.InscricaoPropria, cronograma, etapas, corretores,
+            DasFases(cronograma), DasEtapas(etapas)).Single(static item => item.Codigo == "cronograma_tipo_de_banca_com_o_minimo_de_bancas");
+
+        item.Ok.Should().BeFalse();
+        item.Mensagem.Should().NotContain("declaração recusada");
+    }
 }

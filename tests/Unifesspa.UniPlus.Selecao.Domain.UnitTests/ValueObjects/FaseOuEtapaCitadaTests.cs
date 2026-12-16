@@ -63,4 +63,12 @@ public sealed class FaseOuEtapaCitadaTests
     [InlineData(-1)]
     public void FaseRecusadaPorInteira_PosicaoAbaixoDeUm_Recusa(int posicao) =>
         FluentActions.Invoking(() => FaseOuEtapaCitada.FaseRecusadaPorInteira(posicao)).Should().Throw<ArgumentOutOfRangeException>();
+    [Fact]
+    public void ComParteRecusada_MesmoNomeEmOrdensDiferentes_CitaUmaVezNaPrimeiraOrdem()
+    {
+        FaseOuEtapaCitada.ComParteRecusada("Pendente", [
+            FaseOuEtapaCitada.DaFase("Igual", 3), FaseOuEtapaCitada.DaFase("Outra", 2),
+            FaseOuEtapaCitada.DaFase("Igual", 1)]).Should()
+            .Be("Pendente (fases com declaração recusada: \"Igual\"; \"Outra\")");
+    }
 }

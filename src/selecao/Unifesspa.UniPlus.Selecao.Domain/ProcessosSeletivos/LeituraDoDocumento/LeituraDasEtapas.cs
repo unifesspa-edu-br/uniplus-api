@@ -41,7 +41,7 @@ internal static class LeituraDasEtapas
         EtapaProcesso? adotada = tipo is null ? null : Adotar(etapa, tipo, declaracao, ordemInicial);
         adotada?.DefinirCondicaoDoPublico(erros.Length == 0 ? condicao.Valor : null);
         return tipo is null
-            ? new(null, etapa.PosicaoNoDocumento, etapa.Chave, recusas, ItensAdotadosDaEtapa.Nenhum)
+            ? new(null, etapa.PosicaoNoDocumento, etapa.Chave, recusas, ItensAdotadosDaEtapa.Nenhum) { NomeInformado = etapa.Identificacao.Nome }
             : new(adotada, etapa.PosicaoNoDocumento, etapa.Chave, recusas, declaracao.Itens);
     }
 

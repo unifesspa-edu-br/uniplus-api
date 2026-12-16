@@ -133,15 +133,18 @@ public sealed record OrigemNoDocumento
 
     internal IReadOnlyList<FaseOuEtapaCitada> PartesRecusadasPorInteiro(string caminho)
     {
-        Func<int, FaseOuEtapaCitada> citar = caminho switch
+        bool fase = caminho switch
         {
-            "fases" => FaseOuEtapaCitada.FaseRecusadaPorInteira,
-            "etapas" => FaseOuEtapaCitada.EtapaRecusadaPorInteira,
+            "fases" => true,
+            "etapas" => false,
             _ => throw new ArgumentException("Informe a lista de fases ou de etapas.", nameof(caminho)),
         };
-        FaseOuEtapaCitada lista = caminho == "fases" ? FaseOuEtapaCitada.ListaDeFasesRecusada() : FaseOuEtapaCitada.ListaDeEtapasRecusada();
+        Func<int, FaseOuEtapaCitada> citar = fase ? FaseOuEtapaCitada.FaseRecusadaPorInteira : FaseOuEtapaCitada.EtapaRecusadaPorInteira;
+        FaseOuEtapaCitada lista = fase ? FaseOuEtapaCitada.ListaDeFasesRecusada() : FaseOuEtapaCitada.ListaDeEtapasRecusada();
         return [.. PartesRecusadas.Where(parte => parte.Caminho == caminho)
-            .Select(parte => parte.PosicaoDeOrigem is { } posicao ? citar(posicao + 1) : lista).Distinct()];
+            .Select(parte => !string.IsNullOrWhiteSpace(parte.NomeInformado)
+                ? fase ? FaseOuEtapaCitada.DaFase(parte.NomeInformado) : FaseOuEtapaCitada.DaEtapa(parte.NomeInformado)
+                : parte.PosicaoDeOrigem is { } posicao ? citar(posicao + 1) : lista).Distinct()];
     }
 
     /// <summary>

@@ -57,8 +57,9 @@ public static class EtapasNoCronograma
         ArgumentNullException.ThrowIfNull(cronograma);
         ArgumentNullException.ThrowIfNull(etapas);
         EtapaDeclarada[] semFase = [.. etapas.Etapas.Where(static etapa => etapa.FaseCodigo is null)];
-        FaseOuEtapaCitada[] partes = [.. semFase.Where(static etapa => etapa.ParteRecusadaEm("faseCodigo")).Select(static etapa => etapa.Citada),
-            .. (semFase.Length > 0 ? etapas.FasesRecusadasPelaLeitura : [])];
+        EtapaDeclarada[] recusadas = [.. semFase.Where(static etapa => etapa.ParteRecusadaEm("faseCodigo"))];
+        FaseOuEtapaCitada[] partes = [.. recusadas.Select(static etapa => etapa.Citada),
+            .. (recusadas.Length > 0 ? etapas.FasesRecusadasPelaLeitura : [])];
         return Item("cronograma_fase_agrupadora_sem_etapa_pontuada",
             FaseOuEtapaCitada.ComParteRecusada("Cronograma: toda fase que agrupa etapas tem ao menos uma etapa que acontece nela", partes),
             ConferirFasesQueAgrupamEtapas(cronograma, etapas).Count == 0 && semFase.Length == 0

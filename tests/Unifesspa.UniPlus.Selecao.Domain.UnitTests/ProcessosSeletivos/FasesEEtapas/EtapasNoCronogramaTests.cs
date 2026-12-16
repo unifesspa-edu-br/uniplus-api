@@ -309,4 +309,19 @@ public sealed class EtapasNoCronogramaTests
         mensagens.Should().AllSatisfy(mensagem => mensagem.Should()
             .NotContain(NomeInformado).And.NotContain(CodigoInformado).And.NotContain("OUTRA_FASE_FICTICIA_9902"));
     }
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void ItemDaAgrupadora_FaseRecusada_CitaSomenteQuandoCampoFoiRecusado(bool campoRecusado)
+    {
+        string[] caminhos = campoRecusado ? ["fases", "etapas[0].faseCodigo"] : ["fases"];
+        OrigemNoDocumento origem = ComPartesRecusadas(caminhos);
+        CronogramaDoProcesso cronograma = CronogramaDoProcesso.Do([Avaliacao().Adotada()], origem);
+        EtapasDoProcesso etapas = EtapasDoProcesso.Das([new ModeloDeEtapa("Prova").Adotada()], origem);
+
+        ItemConformidade item = EtapasNoCronograma.ItemDaFaseQueAgrupaEtapas(cronograma, etapas);
+
+        item.Ok.Should().BeFalse();
+        item.Mensagem.Contains("fases com declaração recusada", StringComparison.Ordinal).Should().Be(campoRecusado);
+    }
 }

@@ -40,7 +40,8 @@ public static class ConferenciaDasBancas
             static (_, cronograma, etapas, _, _, _) => ConferenciaDaSegundaInstancia.Excessos(cronograma, etapas)),
         new("cronograma_tipo_de_banca_com_o_minimo_de_bancas",
             "Cronograma: o tipo de banca que exige duas ou mais bancas tem ao menos duas para as mesmas modalidades, na fase ou na etapa e, na fase, para as mesmas categorias de documento",
-            static (_, cronograma, etapas, _, fases, conferencias) => Veredicto.Com(ConferirMinimoDeBancasPorTipo(cronograma, etapas, fases, conferencias), MinimoDeBancasIndeterminado(cronograma, etapas))),
+            static (_, cronograma, etapas, _, fases, conferencias) => new Veredicto(ConferirMinimoDeBancasPorTipo(cronograma, etapas, fases, conferencias), BancasIndeterminadas(cronograma, etapas),
+                cronograma.Fases.Any(static fase => fase.Recusas.Any(recusa => CandidatosAtendidosPelasBancas.Codigos.Contains(recusa.Error.Code))))),
         new("cronograma_homologacao_das_inscricoes_com_banca",
             "Cronograma: toda fase que homologa as inscrições tem a banca de homologação das inscrições, nela ou nas etapas dela",
             static (origem, cronograma, etapas, _, _, _) => ExigenciaDasBancasDaHomologacao.BancaDeHomologacaoDasInscricoes(origem, cronograma, etapas)),
@@ -141,13 +142,6 @@ public static class ConferenciaDasBancas
         .. BancasIndeterminadas(cronograma, etapas),
         .. QuemJulgaORecurso.Itens(cronograma, etapas).Where(static item => item.Indeterminado && item.Avaliadoras.Count > 0)
             .SelectMany(item => PartesDoItem(item, cronograma, etapas)),
-    ];
-
-    private static IReadOnlyList<FaseOuEtapaCitada> MinimoDeBancasIndeterminado(CronogramaDoProcesso cronograma, EtapasDoProcesso etapas) =>
-    [
-        .. BancasIndeterminadas(cronograma, etapas),
-        .. cronograma.Fases.Where(static fase => fase.Recusas.Any(recusa => CandidatosAtendidosPelasBancas.Codigos.Contains(recusa.Error.Code)))
-            .Select(static fase => fase.Citada),
     ];
 
     private static IEnumerable<FieldError> FaltasDaFase(FaseDeclarada fase, int posicao, ConferenciasDasBancasPorChave? conferencias)
