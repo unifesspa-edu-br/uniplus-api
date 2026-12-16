@@ -77,8 +77,10 @@ public sealed class ProcessoSeletivoRetificacaoController : ControllerBase
     /// de interesse quando o processo ainda não a previa. As fases e etapas novas podem aparecer em qualquer posição do
     /// documento enviado, mas entram ao fim das existentes. Uma fase nova deve começar depois do momento do envio; uma etapa
     /// nova só pode entrar em uma fase que ainda não começou ou em uma fase nova.
-    /// Continuam recusadas a retirada de fase ou etapa, a mudança de outros campos de partes existentes, a reserva por número
-    /// da chamada e a inclusão de formulário novo.
+    /// Em fase não concluída, é possível incluir formulário ao fim da lista, retirar formulário facultativo, torná-lo obrigatório
+    /// e alterar a opção de enviar com o cadastro em análise. São recusadas a retirada de formulário obrigatório, a mudança de
+    /// obrigatório para facultativo, a troca de fase, a inclusão fora do fim, a reordenação e as alterações protegidas de formulário
+    /// de fase concluída. Continuam recusadas a retirada de fase ou etapa, a mudança de outros campos de partes existentes e a reserva por número da chamada.
     /// As permissões de configurar e de publicar o processo e o <c>If-Match</c> são conferidos antes de o corpo ser lido. Sem <c>If-Match</c> a resposta é 428; se a versão atual do processo já
     /// não é a lida, 412. A recusa não grava nada, e todas as causas conferíveis voltam juntas em <c>errors[]</c>, com o ponteiro no
     /// documento (por exemplo <c>/cronograma/fases/1/fim</c>) nas que apontam o documento. O alvo da retificação não é informado

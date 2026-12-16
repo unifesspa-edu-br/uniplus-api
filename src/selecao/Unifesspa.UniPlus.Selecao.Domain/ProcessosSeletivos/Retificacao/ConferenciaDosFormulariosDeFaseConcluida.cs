@@ -13,7 +13,8 @@ internal static class ConferenciaDosFormulariosDeFaseConcluida
         IReadOnlyList<FormularioNoDocumento> enviados, IReadOnlyList<FormularioDeclarado> daBase, AndamentoDasFases andamento) =>
         [.. alteracoes.Itens.Where(Protegida).Where(a => FaseConcluida(a, enviados, daBase, andamento))
             .Select(static a => new FieldError(a.Ponteiro, new DomainError(RetificacaoErrorCodes.FaseConcluidaAlterada,
-                $"O formulário '{a.Chave}' de fase concluída não pode ser incluído, retirado nem ter obrigatoriedade, fase ou opção de envio alterados.")))];
+                $"O formulário '{a.Chave}' de fase concluída não pode ser incluído, retirado nem ter obrigatoriedade, fase ou opção de envio alterados."),
+                Identificadores: AlteracoesAceitasNaRetificacao.IdentificadoresDoFormulario(a)))];
 
     private static bool Protegida(AlteracoesDoDocumento.Alteracao a) =>
         (a.Bloco == "/formularios" && a.Tipo is TipoDaAlteracao.ParteIncluida or TipoDaAlteracao.ParteIncluidaForaDoFim or TipoDaAlteracao.ParteRetirada)

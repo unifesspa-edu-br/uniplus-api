@@ -2,6 +2,7 @@ namespace Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Formularios;
 
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Exigencias;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.FasesEEtapas;
 
 /// <summary>
 /// A exigência de documento declara o formulário que a entrega (ADR-0171). Ela só vale num formulário
@@ -44,7 +45,8 @@ public static class ConferenciaDasExigenciasDoFormulario
 
         ILookup<CodigoDoFormulario, FormularioDeclarado> porCodigo = formularios.ToLookup(static formulario => formulario.Codigo);
         return [.. exigencias.SelectMany((exigencia, indice) => recusasDaExigencia(exigencia, porCodigo)
-            .Select(recusa => new FieldError($"{caminhosDasExigencias[indice]}.{CaminhoDoFormulario}", recusa)))];
+            .Select(recusa => new FieldError($"{caminhosDasExigencias[indice]}.{CaminhoDoFormulario}", recusa,
+                Identificadores: [IdentificacaoDosItensDaCausa.IdentificadorDoFormulario(exigencia.CodigoDoFormulario.Valor)])))];
     }
 
     /// <summary>Os formulários a remover que ainda entregam alguma exigência, uma recusa por formulário.</summary>

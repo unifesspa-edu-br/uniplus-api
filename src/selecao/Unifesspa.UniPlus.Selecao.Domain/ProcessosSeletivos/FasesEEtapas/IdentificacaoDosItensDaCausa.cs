@@ -56,7 +56,7 @@ public static class IdentificacaoDosItensDaCausa
 
     private static IEnumerable<IdentificadorDoItem> DoFormulario(ItemDoCaminho caminho, ConfiguracaoDeclarada configuracao) =>
         configuracao.Coleta.Formularios.ElementAtOrDefault(caminho.Posicao) is { } formulario
-            ? [new(ListaDosFormularios, formulario.Codigo.Valor)]
+            ? [IdentificadorDoFormulario(formulario.Codigo.Valor)]
             : [];
 
     private static IEnumerable<IdentificadorDoItem> DaFase(ItemDoCaminho caminho, ConfiguracaoDeclarada configuracao)
@@ -86,6 +86,8 @@ public static class IdentificacaoDosItensDaCausa
     internal static IdentificadorDoItem IdentificadorDaFase(FaseCronograma fase) => new(CronogramaDoProcesso.ListaDasFases, fase.Codigo);
 
     internal static IdentificadorDoItem IdentificadorDaEtapa(EtapaProcesso etapa) => new(ListaDasEtapas, Texto(etapa.Id));
+
+    internal static IdentificadorDoItem IdentificadorDoFormulario(string codigo) => new(ListaDosFormularios, codigo);
 
     private static IEnumerable<IdentificadorDoItem> DoFilhoDaEtapa(string caminho, EtapaProcesso etapa) =>
     [
