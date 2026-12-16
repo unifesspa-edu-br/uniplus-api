@@ -307,7 +307,6 @@ public static class SelecaoApplicationServiceRegistration
         services.AddScoped<ConfiguracaoVigenteDoProcesso>();
         services.AddScoped<DeclaracoesDeCicloNovoDasVersoes>();
         services.AddScoped<LeituraDosCiclosDosItens>();
-        services.AddScoped<Queries.ProdutosPrevistos.LeituraDaPublicacaoDaOcorrencia>();
         services.AddScoped<ConferenciaDoProdutoDoEdital>();
         services.AddScoped<PreparacaoDaPublicacaoDoProdutoDoEdital>();
     }

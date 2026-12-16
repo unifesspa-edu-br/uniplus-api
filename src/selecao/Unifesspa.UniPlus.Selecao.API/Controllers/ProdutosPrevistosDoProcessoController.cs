@@ -73,7 +73,6 @@ public sealed class ProdutosPrevistosDoProcessoController : ControllerBase
     [ProducesResponseType(typeof(IReadOnlyList<AtoDoProcessoDto>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status406NotAcceptable)]
-    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status422UnprocessableEntity)]
     public async Task<IActionResult> ObterDaBanca(Guid processoSeletivoId, Guid produtoId, Guid chamadaId, Guid bancaId, int ciclo, CancellationToken cancellationToken)
     {
         Result<IReadOnlyList<AtoDoProcessoDto>> resultado = await _queryBus.Send(
@@ -88,11 +87,10 @@ public sealed class ProdutosPrevistosDoProcessoController : ControllerBase
     [ProducesResponseType(typeof(IReadOnlyList<AtoDoProcessoDto>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status406NotAcceptable)]
-    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status422UnprocessableEntity)]
     public async Task<IActionResult> ObterConsolidada(Guid processoSeletivoId, Guid produtoId, Guid chamadaId, int ciclo, CancellationToken cancellationToken)
     {
         Result<IReadOnlyList<AtoDoProcessoDto>> resultado = await _queryBus.Send(
-            new ObterPublicacaoConsolidadaQuery(processoSeletivoId, produtoId, chamadaId, ciclo), cancellationToken).ConfigureAwait(false);
+            new ObterPublicacaoDaOcorrenciaQuery(processoSeletivoId, produtoId, chamadaId, null, ciclo), cancellationToken).ConfigureAwait(false);
         return resultado.IsSuccess ? Ok(resultado.Value) : resultado.ToActionResult(_mapper);
     }
 
