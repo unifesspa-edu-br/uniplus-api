@@ -27,7 +27,7 @@ internal static class VinculosDaPreAnaliseNoEnvelope
     internal static bool Guarda(string versao) => versao switch
     {
         "0.0.59" => false,
-        "0.0.60" => true,
+        "0.0.60" or SnapshotPublicacaoCanonicalizer.SchemaVersionAtual => true,
         _ => throw new ArgumentOutOfRangeException(nameof(versao)),
     };
 

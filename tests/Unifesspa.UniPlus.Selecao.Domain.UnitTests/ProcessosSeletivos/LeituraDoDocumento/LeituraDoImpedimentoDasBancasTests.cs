@@ -50,7 +50,7 @@ public sealed class LeituraDoImpedimentoDasBancasTests
 
     private static DeclaracoesDaBancaLidas Ler(bool impedimento)
     {
-        BancaNoDocumento banca = new(0, "banca", "ENTREVISTA", [], null, ImpedeQuemAvaliouDeJulgarORecurso: impedimento);
-        return DeclaracoesDaBancaLidas.Ler(banca, new(DocumentoLidoDeTeste.LidoEm), "bancas", "banca");
+        BancaNoDocumento banca = new(0, "banca", "ENTREVISTA", [], null, ModalidadesDaConvocacao: ["AC"], ImpedeQuemAvaliouDeJulgarORecurso: impedimento);
+        return DeclaracoesDaBancaLidas.Ler(banca, DocumentoLidoDeTeste.Cadastros(), "bancas", "banca");
     }
 }

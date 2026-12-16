@@ -15,7 +15,7 @@ internal readonly record struct FiltroDeModalidadesLido(bool Declarado, IReadOnl
 
 /// <summary>
 /// O filtro de modalidades da convocação da banca: a marca <c>filtroDeModalidadesDeclarado</c> e a lista
-/// <c>modalidadesDaConvocacao</c> com o código e a origem de cada modalidade, em ordem de código e sem repetição. Sem a marca, a lista é vazia.
+/// <c>modalidadesDaConvocacao</c> com o código e a origem de cada modalidade, em ordem de código e sem repetição. Na versão atual, a ausência é representada por null.
 /// </summary>
 internal static class FiltroDeModalidadesNoEnvelope
 {
@@ -24,7 +24,7 @@ internal static class FiltroDeModalidadesNoEnvelope
     internal static void Escrever(JsonObject alvo, bool declarado, IEnumerable<ModalidadeDaConvocacaoCopiada> modalidades)
     {
         alvo["filtroDeModalidadesDeclarado"] = declarado;
-        alvo["modalidadesDaConvocacao"] = new JsonArray([.. modalidades
+        alvo["modalidadesDaConvocacao"] = !declarado ? null : new JsonArray([.. modalidades
             .OrderBy(static modalidade => modalidade.Codigo, StringComparer.Ordinal)
             .Select(static modalidade => (JsonNode)new JsonObject { ["codigo"] = modalidade.Codigo, ["origemId"] = modalidade.OrigemId })]);
     }
@@ -32,7 +32,21 @@ internal static class FiltroDeModalidadesNoEnvelope
     internal static FiltroDeModalidadesLido Ler(LeitorEnvelope leitor, JsonObject objeto, string path)
     {
         bool declarado = leitor.Booleano(objeto, "filtroDeModalidadesDeclarado", path);
+        if (leitor.SchemaVersion == SnapshotPublicacaoCanonicalizer.SchemaVersionAtual && objeto["modalidadesDaConvocacao"] is null)
+        {
+            return declarado ? leitor.Malformado<FiltroDeModalidadesLido>($"{path}.modalidadesDaConvocacao", "a lista declarada não pode ser nula.") : FiltroDeModalidadesLido.Ausente;
+        }
+
         JsonArray array = leitor.Array(objeto, "modalidadesDaConvocacao", path);
+        if (leitor.SchemaVersion == SnapshotPublicacaoCanonicalizer.SchemaVersionAtual && array.Count == 0 && !leitor.Falhou)
+        {
+            return leitor.Malformado<FiltroDeModalidadesLido>($"{path}.modalidadesDaConvocacao", "a lista de modalidades não pode ser vazia.");
+        }
+        return LerModalidades(leitor, array, path, declarado);
+    }
+
+    private static FiltroDeModalidadesLido LerModalidades(LeitorEnvelope leitor, JsonArray array, string path, bool declarado)
+    {
         List<ModalidadeDaConvocacaoCopiada> modalidades = [];
         for (int indice = 0; !leitor.Falhou && indice < array.Count; indice++)
         {

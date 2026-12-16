@@ -29,11 +29,11 @@ public sealed class MontagemDasBancasDaFaseTests
     public async Task Montar_ImpedimentoDeclaradoOuOmitido_GravaOValorInformado()
     {
         BancaRequeridaInput declarada = new(TipoDocumental.Id, [], null) { ImpedeQuemAvaliouDeJulgarORecurso = true };
-        BancaRequerida gravada = (await Montagem().MontarAsync(Fase(declarada), 0, [], CancellationToken.None)).Value!.Single().Banca;
+        BancaRequerida gravada = (await MontarAsync(Fase(declarada), 0, [], CancellationToken.None)).Value!.Single().Banca;
         BancaRequeridaInput mantida = new(TipoDocumental.Id, [], null, gravada.Id) { ImpedeQuemAvaliouDeJulgarORecurso = true };
-        BancaRequerida conservada = (await Montagem().MontarAsync(Fase(mantida), 0, [gravada], CancellationToken.None)).Value!.Single().Banca;
+        BancaRequerida conservada = (await MontarAsync(Fase(mantida), 0, [gravada], CancellationToken.None)).Value!.Single().Banca;
         BancaRequeridaInput omitida = new(TipoDocumental.Id, [], null, gravada.Id);
-        BancaRequerida nova = (await Montagem().MontarAsync(Fase(omitida), 0, [gravada], CancellationToken.None)).Value!.Single().Banca;
+        BancaRequerida nova = (await MontarAsync(Fase(omitida), 0, [gravada], CancellationToken.None)).Value!.Single().Banca;
 
         gravada.ImpedeQuemAvaliouDeJulgarORecurso.Should().BeTrue();
         conservada.ImpedeQuemAvaliouDeJulgarORecurso.Should().BeTrue();

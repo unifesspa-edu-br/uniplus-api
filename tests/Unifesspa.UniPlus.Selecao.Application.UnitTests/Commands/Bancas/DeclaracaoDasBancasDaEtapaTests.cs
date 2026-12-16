@@ -38,12 +38,12 @@ public sealed class DeclaracaoDasBancasDaEtapaTests
     {
         EtapaProcesso etapa = NovaEtapa();
         BancaDaEtapaInput declarada = new(TipoDeEntrevista.Id) { ImpedeQuemAvaliouDeJulgarORecurso = true };
-        await Declaracao().DeclararAsync(etapa, Entrada(declarada), CancellationToken.None);
+        await (await Declaracao()).DeclararAsync(etapa, Entrada(declarada), CancellationToken.None);
         BancaDaEtapa gravada = etapa.Bancas.Single();
         gravada.ImpedeQuemAvaliouDeJulgarORecurso.Should().BeTrue();
-        await Declaracao().DeclararAsync(etapa, Entrada(new BancaDaEtapaInput(TipoDeEntrevista.Id, Id: gravada.Id) { ImpedeQuemAvaliouDeJulgarORecurso = true }), CancellationToken.None);
+        await (await Declaracao()).DeclararAsync(etapa, Entrada(new BancaDaEtapaInput(TipoDeEntrevista.Id, Id: gravada.Id) { ImpedeQuemAvaliouDeJulgarORecurso = true }), CancellationToken.None);
         etapa.Bancas.Single().ImpedeQuemAvaliouDeJulgarORecurso.Should().BeTrue();
-        await Declaracao().DeclararAsync(etapa, Entrada(new BancaDaEtapaInput(TipoDeEntrevista.Id, Id: gravada.Id)), CancellationToken.None);
+        await (await Declaracao()).DeclararAsync(etapa, Entrada(new BancaDaEtapaInput(TipoDeEntrevista.Id, Id: gravada.Id)), CancellationToken.None);
 
         etapa.Bancas.Single().ImpedeQuemAvaliouDeJulgarORecurso.Should().BeNull();
     }

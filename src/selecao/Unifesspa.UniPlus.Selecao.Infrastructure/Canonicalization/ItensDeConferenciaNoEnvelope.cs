@@ -59,16 +59,16 @@ internal static class ItensDeConferenciaNoEnvelope
         return leitor.Falhou ? null! : ItemDeConferencia.Criar(chave, texto, posicao, condicoes);
     }
 
-    private static PredicadoDnf? LerCondicoes(LeitorEnvelope leitor, JsonObject objeto, string path)
+    internal static PredicadoDnf? LerCondicoes(LeitorEnvelope leitor, JsonObject objeto, string path, string chave = "condicoes")
     {
-        if (leitor.Falhou || objeto["condicoes"] is null) return null;
-        if (objeto["condicoes"] is JsonArray { Count: 0 }) return PredicadoDnf.SemClausula;
-        IReadOnlyList<LinhaDoPredicado> linhas = LeituraDasCondicoes.LerDnf(leitor, objeto, "condicoes", path);
+        if (leitor.Falhou || objeto[chave] is null) return null;
+        if (objeto[chave] is JsonArray { Count: 0 }) return PredicadoDnf.SemClausula;
+        IReadOnlyList<LinhaDoPredicado> linhas = LeituraDasCondicoes.LerDnf(leitor, objeto, chave, path);
         if (leitor.Falhou) return null;
         if (linhas.Any(static linha => !ValorRepresentavel(linha.Valor)))
-            return leitor.Malformado<PredicadoDnf?>($"{path}.condicoes", "o valor deve ser um inteiro, texto, booleano ou lista de textos.");
+            return leitor.Malformado<PredicadoDnf?>($"{path}.{chave}", "o valor deve ser um inteiro, texto, booleano ou lista de textos.");
         Result<List<(int Clausula, CondicaoDnf Condicao)>> lidas = LeituraDasCondicoes.CondicoesDasLinhas(linhas);
-        if (lidas.IsFailure) return leitor.Propagar<PredicadoDnf?>(lidas.Errors, $"{path}.condicoes");
+        if (lidas.IsFailure) return leitor.Propagar<PredicadoDnf?>(lidas.Errors, $"{path}.{chave}");
         Result<PredicadoDnf> predicado = PredicadoDnf.CriarDeCondicoesAgrupadas(lidas.Value!);
         return predicado.IsFailure ? leitor.Propagar<PredicadoDnf?>(predicado.Error!) : predicado.Value;
     }

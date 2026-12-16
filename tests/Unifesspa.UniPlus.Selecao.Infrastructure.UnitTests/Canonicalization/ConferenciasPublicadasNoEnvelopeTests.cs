@@ -21,6 +21,23 @@ using static Unifesspa.UniPlus.Selecao.Infrastructure.UnitTests.Canonicalization
 
 public sealed class ConferenciasPublicadasNoEnvelopeTests
 {
+    [Fact]
+    public void Reidratar_CondicaoDoPublicoEModalidades_PreservaDeclaracoes()
+    {
+        EntradaCanonicalizacao entrada = Entrada(true, false);
+        entrada.Processo.Etapas.Single().DefinirCondicaoDoPublico(Predicado());
+        SnapshotCanonico snapshot = new SnapshotPublicacaoCanonicalizer().Canonicalizar(entrada);
+
+        ConfiguracaoPublicada publicada = Reidratar(entrada, snapshot);
+
+        CondicaoDnf condicao = publicada.Avaliacao.Etapas.Single().CondicaoDoPublico!.Clausulas.Single().Condicoes.Single();
+        condicao.Dado.Should().Be("DADO");
+        condicao.Operador.Should().Be(Operador.AlgumDe);
+        condicao.Valor.EnumerateArray().Select(static valor => valor.GetString()).Should().Equal("z", "a");
+        Conferir(publicada.Cronograma.ConferenciasDasBancas.Buscar(Chave("banca_fase")), true, false);
+        Conferir(publicada.Avaliacao.ConferenciasDasBancas.Buscar(Chave("banca_etapa")), true, false);
+    }
+
     [Theory]
     [InlineData(true, true)]
     [InlineData(false, true)]
@@ -42,7 +59,6 @@ public sealed class ConferenciasPublicadasNoEnvelopeTests
     [InlineData(true, true, false)]
     [InlineData(false, true, false)]
     [InlineData(true, false, false)]
-    [InlineData(true, true, true)]
     public void Canonicalizar_VersaoPublicadaAposMudancaDasIdentidades_PreservaBytesEHash(bool filtro, bool temItens, bool filtroVazio)
     {
         EntradaCanonicalizacao entrada = Entrada(filtro, temItens);
@@ -60,15 +76,17 @@ public sealed class ConferenciasPublicadasNoEnvelopeTests
     }
 
     [Fact]
-    public void Reidratar_FiltroDeclaradoEVazio_PreservaFiltroNasFasesEEtapas()
+    public void Reidratar_FiltroDeclaradoEVazio_Recusa()
     {
         EntradaCanonicalizacao entrada = Entrada(true, false);
         foreach (IdentidadeDaBanca identidade in entrada.Processo.IdentidadesDasBancas)
             identidade.ConciliarDeclaracao(new(identidade.Chave, [], []));
         SnapshotCanonico snapshot = new SnapshotPublicacaoCanonicalizer().Canonicalizar(entrada);
-        ConfiguracaoPublicada publicada = Reidratar(entrada, snapshot);
-        publicada.Cronograma.ConferenciasDasBancas.Buscar(Chave("banca_fase"))!.Modalidades.Should().NotBeNull().And.BeEmpty();
-        publicada.Avaliacao.ConferenciasDasBancas.Buscar(Chave("banca_etapa"))!.Modalidades.Should().NotBeNull().And.BeEmpty();
+        DocumentoCongelado documento = new(snapshot.Bytes, snapshot.SchemaVersion, snapshot.AlgoritmoHash, entrada.HashDocumento);
+        VersaoConfiguracao versao = VersaoConfiguracao.Abrir(entrada.Processo.Id, documento, Guid.NewGuid(), "usuario-ficticio", DateTimeOffset.UnixEpoch);
+        Result<EnvelopeReidratado> lido = new EnvelopeCodec().Reidratar(versao);
+        lido.IsFailure.Should().BeTrue();
+        lido.Error!.Message.Should().Contain("modalidadesDaConvocacao").And.Contain("vazia");
     }
 
     private static ConfiguracaoPublicada Reidratar(EntradaCanonicalizacao entrada, SnapshotCanonico snapshot)

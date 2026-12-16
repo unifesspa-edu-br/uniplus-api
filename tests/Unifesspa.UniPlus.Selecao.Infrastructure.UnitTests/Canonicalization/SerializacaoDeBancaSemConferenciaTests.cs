@@ -41,7 +41,8 @@ public sealed class SerializacaoDeBancaSemConferenciaTests
     private static void ConferirBancaVazia(JsonObject banca)
     {
         banca["filtroDeModalidadesDeclarado"]!.GetValue<bool>().Should().BeFalse();
-        banca["modalidadesDaConvocacao"]!.AsArray().Should().BeEmpty();
+        banca.ContainsKey("modalidadesDaConvocacao").Should().BeTrue();
+        banca["modalidadesDaConvocacao"].Should().BeNull();
         banca["itensDeConferencia"]!.AsArray().Should().BeEmpty();
     }
 }

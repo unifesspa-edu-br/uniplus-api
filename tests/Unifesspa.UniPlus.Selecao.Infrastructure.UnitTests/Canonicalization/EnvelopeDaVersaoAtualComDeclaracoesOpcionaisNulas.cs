@@ -36,6 +36,7 @@ internal static class EnvelopeDaVersaoAtualComDeclaracoesOpcionaisNulas
     /// <summary>Retira da etapa as chaves que só a versão atual conhece, para reproduzir a etapa como a 0.0.59 a escrevia.</summary>
     internal static void RetirarAsChavesNovasDaEtapa(JsonObject etapa)
     {
+        etapa.Remove("condicaoDoPublico");
         etapa["tipoEtapa"]!.AsObject().Remove("admiteConferencia");
         RetirarChaves(etapa, VinculosDaPreAnaliseNoEnvelope.DaEtapa("0.0.60").Append(RegraDeDivisaoDeVotosNoEnvelope.Chave));
         foreach (JsonObject produto in etapa["publicacoesPrevistas"]!.AsArray().OfType<JsonObject>())
@@ -173,7 +174,8 @@ internal static class EnvelopeDaVersaoAtualComDeclaracoesOpcionaisNulas
         }
 
         banca[ImpedimentoDeQuemAvaliouNoEnvelope.Chave] = null;
-        FiltroDeModalidadesNoEnvelope.Escrever(banca, false, []);
+        banca["filtroDeModalidadesDeclarado"] = false;
+        banca["modalidadesDaConvocacao"] = new JsonArray();
         ItensDeConferenciaNoEnvelope.Escrever(banca, []);
     }
 

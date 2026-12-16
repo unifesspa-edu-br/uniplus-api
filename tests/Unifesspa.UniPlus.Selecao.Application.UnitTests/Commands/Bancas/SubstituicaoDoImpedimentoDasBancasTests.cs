@@ -26,12 +26,12 @@ public sealed class SubstituicaoDoImpedimentoDasBancasTests
     public async Task DefinirFases_DocumentoSemOImpedimento_RetiraADeclaracaoDaBancaExistente(bool declaracao)
     {
         CenarioDoCronogramaDeFases cenario = CenarioDaFase();
-        FaseCronogramaInput fase = cenario.CadastrarFase(TipoFaseDoResultadoFinal()) with { BancasRequeridas = [new BancaRequeridaInput(Tipo.Id, [], null) { ImpedeQuemAvaliouDeJulgarORecurso = declaracao }] };
+        FaseCronogramaInput fase = cenario.CadastrarFase(TipoFaseDoResultadoFinal()) with { BancasRequeridas = [new BancaRequeridaInput(Tipo.Id, [], null) { ImpedeQuemAvaliouDeJulgarORecurso = declaracao, ModalidadesDaConvocacao = ["AC"] }] };
         (await cenario.DefinirFasesAsync(fase)).IsSuccess.Should().BeTrue();
         BancaRequerida gravada = cenario.Processo.CronogramaFases.Single().BancasRequeridas.Single();
         gravada.ImpedeQuemAvaliouDeJulgarORecurso.Should().Be(declaracao);
 
-        (await cenario.DefinirFasesAsync(fase with { BancasRequeridas = [new BancaRequeridaInput(Tipo.Id, [], null, gravada.Id)] })).IsSuccess.Should().BeTrue();
+        (await cenario.DefinirFasesAsync(fase with { BancasRequeridas = [new BancaRequeridaInput(Tipo.Id, [], null, gravada.Id) { ModalidadesDaConvocacao = ["AC"] }] })).IsSuccess.Should().BeTrue();
 
         FaseCronograma resultante = cenario.Processo.CronogramaFases.Single();
         resultante.BancasRequeridas.Single().Id.Should().Be(gravada.Id);
@@ -46,12 +46,12 @@ public sealed class SubstituicaoDoImpedimentoDasBancasTests
     {
         EtapaProcesso etapa = EtapaDeProvaObjetiva("Prova");
         ProcessoSeletivo processo = ProcessoComAEtapa(etapa);
-        EtapaProcessoInput entrada = EtapaInput("Prova", CaraterEtapa.Classificatoria, TipoProvaObjetivaOrigemId, 1m, null, 1, etapa.Id) with { Bancas = [new BancaDaEtapaInput(Tipo.Id) { ImpedeQuemAvaliouDeJulgarORecurso = declaracao }] };
+        EtapaProcessoInput entrada = EtapaInput("Prova", CaraterEtapa.Classificatoria, TipoProvaObjetivaOrigemId, 1m, null, 1, etapa.Id) with { Bancas = [new BancaDaEtapaInput(Tipo.Id) { ImpedeQuemAvaliouDeJulgarORecurso = declaracao, ModalidadesDaConvocacao = ["AC"] }] };
         (await DefinirEtapasAsync(processo, entrada)).IsSuccess.Should().BeTrue();
         BancaDaEtapa gravada = processo.Etapas.Single().Bancas.Single();
         gravada.ImpedeQuemAvaliouDeJulgarORecurso.Should().Be(declaracao);
 
-        (await DefinirEtapasAsync(processo, entrada with { Bancas = [new BancaDaEtapaInput(Tipo.Id, Id: gravada.Id)] })).IsSuccess.Should().BeTrue();
+        (await DefinirEtapasAsync(processo, entrada with { Bancas = [new BancaDaEtapaInput(Tipo.Id, Id: gravada.Id) { ModalidadesDaConvocacao = ["AC"] }] })).IsSuccess.Should().BeTrue();
 
         ConferirEtapaSemImpedimento(processo.Etapas.Single(), gravada.Id);
     }
@@ -67,7 +67,7 @@ public sealed class SubstituicaoDoImpedimentoDasBancasTests
     {
         ITipoBancaReader tipos = Substitute.For<ITipoBancaReader>();
         tipos.ObterPorIdAsync(Tipo.Id, Arg.Any<CancellationToken>()).Returns(Tipo);
-        DefinicaoDasEtapas definicao = new CadastrosDeApoioDeDefinirEtapas(TiposDeBanca: tipos).Definicao(ReaderPadrao(), RepositorioCom(processo));
+        DefinicaoDasEtapas definicao = new CadastrosDeApoioDeDefinirEtapas(TiposDeBanca: tipos, Modalidades: CadastrosVivos.Modalidades()).Definicao(ReaderPadrao(), RepositorioCom(processo));
         return definicao.DefinirAsync(processo, new(processo.Id, [entrada]), DataDeReferencia, CancellationToken.None);
     }
 
