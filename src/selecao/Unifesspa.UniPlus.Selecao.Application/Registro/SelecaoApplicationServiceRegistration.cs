@@ -40,6 +40,7 @@ public static class SelecaoApplicationServiceRegistration
         ArgumentNullException.ThrowIfNull(services);
 
         services.AddValidatorsFromAssembly(typeof(SelecaoApplicationServiceRegistration).Assembly);
+        services.AddScoped<AcessoAoAcompanhamentoDoProcesso>();
         AddConfiguracaoDoProcesso(services);
         AddConferenciaDaObrigatoriedadeLegal(services);
         AddPublicacaoDoProcesso(services);

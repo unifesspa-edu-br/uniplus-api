@@ -1,7 +1,6 @@
 namespace Unifesspa.UniPlus.Selecao.Application.Queries.ProcessosSeletivos;
 
 using Domain.Entities;
-using Domain.Enums;
 using Domain.Interfaces;
 
 using DTOs;
@@ -9,11 +8,8 @@ using DTOs;
 using Services;
 
 using Unifesspa.UniPlus.Application.Abstractions.Messaging;
-using Unifesspa.UniPlus.Authorization.Abstractions;
-using Unifesspa.UniPlus.Authorization.Contracts;
 using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
 using Unifesspa.UniPlus.Kernel.Results;
-using Unifesspa.UniPlus.Selecao.Application.Permissoes;
 
 using Wolverine.Attributes;
 
@@ -24,18 +20,17 @@ public static class ObterIndicadoresDoProcessoQueryHandler
     [NonTransactional]
     public static async Task<Result<IndicadoresDoProcessoDto>> Handle(
         ObterIndicadoresDoProcessoQuery consulta,
-        IProcessoSeletivoRepository processos,
+        AcessoAoAcompanhamentoDoProcesso acessoAoProcesso,
         IIndicadoresDoProcessoReader leitor,
-        IVerificadorDeAcesso verificador,
         DescricaoDosRascunhos descricaoDosRascunhos,
         TimeProvider relogio,
         CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(consulta);
-        ValidarDependencias(processos, leitor, verificador, descricaoDosRascunhos, relogio);
+        ValidarDependencias(acessoAoProcesso, leitor, descricaoDosRascunhos, relogio);
 
-        Result<EstadoDoProcesso> estado = await ObterEstadoPermitidoAsync(
-            consulta.ProcessoSeletivoId, processos, verificador, cancellationToken).ConfigureAwait(false);
+        Result<EstadoDoProcesso> estado = await acessoAoProcesso.ObterEstadoPermitidoAsync(
+            consulta.ProcessoSeletivoId, cancellationToken).ConfigureAwait(false);
         if (estado.IsFailure)
             return Result<IndicadoresDoProcessoDto>.Failure(estado.Error!);
 
@@ -45,58 +40,16 @@ public static class ObterIndicadoresDoProcessoQueryHandler
     }
 
     private static void ValidarDependencias(
-        IProcessoSeletivoRepository processos,
+        AcessoAoAcompanhamentoDoProcesso acessoAoProcesso,
         IIndicadoresDoProcessoReader leitor,
-        IVerificadorDeAcesso verificador,
         DescricaoDosRascunhos descricaoDosRascunhos,
         TimeProvider relogio)
     {
-        ArgumentNullException.ThrowIfNull(processos);
+        ArgumentNullException.ThrowIfNull(acessoAoProcesso);
         ArgumentNullException.ThrowIfNull(leitor);
-        ArgumentNullException.ThrowIfNull(verificador);
         ArgumentNullException.ThrowIfNull(descricaoDosRascunhos);
         ArgumentNullException.ThrowIfNull(relogio);
     }
-
-    private static async Task<Result<EstadoDoProcesso>> ObterEstadoPermitidoAsync(
-        Guid processoSeletivoId,
-        IProcessoSeletivoRepository processos,
-        IVerificadorDeAcesso verificador,
-        CancellationToken cancellationToken)
-    {
-        EstadoDoProcesso? estado = await processos.ObterEstadoAsync(processoSeletivoId, cancellationToken).ConfigureAwait(false);
-        if (estado is null)
-            return Result<EstadoDoProcesso>.Failure(AcessoAoProcesso.NaoEncontrado());
-
-        ResultadoDoAcesso acesso = await AutorizarAsync(estado, processoSeletivoId, verificador, cancellationToken)
-            .ConfigureAwait(false);
-        return acesso == ResultadoDoAcesso.Permitido
-            ? Result<EstadoDoProcesso>.Success(estado)
-            : Result<EstadoDoProcesso>.Failure(ErroDoAcesso(acesso));
-    }
-
-    private static async Task<ResultadoDoAcesso> AutorizarAsync(
-        EstadoDoProcesso estado,
-        Guid processoSeletivoId,
-        IVerificadorDeAcesso verificador,
-        CancellationToken cancellationToken) =>
-        EstaEmRascunho(estado)
-            ? await AcessoAoProcesso.ExigirNaUnidadeAsync(
-                verificador,
-                estado.UnidadeId,
-                PermissaoSelecao.ProcessosConfigurar,
-                unidade => AcessoAoProcesso.ResourceDoProcesso(unidade, processoSeletivoId),
-                cancellationToken)
-                .ConfigureAwait(false)
-            : await AcessoAoProcesso.ExigirNaUnidadeAsync(
-                verificador,
-                estado.UnidadeId,
-                PermissaoSelecao.ProcessosAcompanhar,
-                unidade => AcessoAoProcesso.ResourceDoProcesso(unidade, processoSeletivoId),
-                cancellationToken).ConfigureAwait(false);
-
-    private static DomainError ErroDoAcesso(ResultadoDoAcesso acesso) =>
-        AcessoAoProcesso.RecusaOuNaoEncontrado(acesso, AcessoAoProcesso.NaoEncontrado());
 
     private static async Task<Result<IndicadoresDoProcessoDto>> MontarRespostaAsync(
         Guid processoSeletivoId,
@@ -106,12 +59,12 @@ public static class ObterIndicadoresDoProcessoQueryHandler
         DateTimeOffset consultadoEm,
         CancellationToken cancellationToken)
     {
-        ContagensDoProcesso contagens = EstaEmRascunho(estado)
+        ContagensDoProcesso contagens = estado.EstaEmRascunho
             ? new ContagensDoProcesso(0, 0, 0)
             : await leitor.LerAsync(processoSeletivoId, cancellationToken).ConfigureAwait(false);
 
         Result<string> descricao = await descricaoDosRascunhos
-            .ObterAsync(processoSeletivoId, EstaEmRascunho(estado), consultadoEm, cancellationToken).ConfigureAwait(false);
+            .ObterAsync(processoSeletivoId, estado.EstaEmRascunho, consultadoEm, cancellationToken).ConfigureAwait(false);
         return descricao.IsFailure
             ? Result<IndicadoresDoProcessoDto>.Failure(descricao.Error!)
             : Result<IndicadoresDoProcessoDto>.Success(CriarDto(processoSeletivoId, consultadoEm, contagens, descricao.Value!));
@@ -134,6 +87,4 @@ public static class ObterIndicadoresDoProcessoQueryHandler
 
     private static IndicadorDoProcessoDto CriarIndicador(CodigoIndicadorDoProcesso indicador, long valor, string? descricao = null) =>
         new(indicador.Codigo(), valor, indicador.Rotulo(), descricao ?? indicador.Descricao()!);
-
-    private static bool EstaEmRascunho(EstadoDoProcesso estado) => estado.Situacao == SituacaoDoProcessoSeletivo.Rascunho;
 }
