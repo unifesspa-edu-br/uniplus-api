@@ -4,16 +4,33 @@ using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.FasesEEtapas;
 
-/// <summary>Confere mudanças em bancas já presentes na versão publicada.</summary>
+/// <summary>Confere mudanças em bancas e na responsabilidade por produtos de fases iniciadas.</summary>
 public static class ConferenciaDasBancasEmFaseIniciada
 {
     public static IReadOnlyList<FieldError> Conferir(AlteracoesDoDocumento alteracoes, AndamentoDasFases andamento)
     {
         ArgumentNullException.ThrowIfNull(alteracoes);
         ArgumentNullException.ThrowIfNull(andamento);
-        return [.. alteracoes.Itens.Select(MudancaDaBancaMantida.De).OfType<MudancaDaBancaMantida>()
-            .Select(mudanca => Recusa(mudanca, andamento)).OfType<FieldError>()
+        return [.. alteracoes.Itens.Select(alteracao => Recusa(alteracao, andamento)).OfType<FieldError>()
             .DistinctBy(static recusa => recusa.Field, StringComparer.Ordinal)];
+    }
+
+    private static FieldError? Recusa(AlteracoesDoDocumento.Alteracao alteracao, AndamentoDasFases andamento)
+    {
+        if (MudancaDaBancaMantida.De(alteracao) is { } banca) return Recusa(banca, andamento);
+        if (MudancaDaBancaResponsavelDoProduto.De(alteracao) is { } produto) return Recusa(produto, andamento);
+        return null;
+    }
+
+    private static FieldError? Recusa(MudancaDaBancaResponsavelDoProduto mudanca, AndamentoDasFases andamento)
+    {
+        EtapaProcesso? etapa = mudanca.NaEtapa
+            ? andamento.EtapasDaBase.FirstOrDefault(etapa => etapa.Chave.Valor == mudanca.ChaveDoLugar) : null;
+        FaseCronograma? fase = mudanca.NaEtapa
+            ? etapa is null ? null : andamento.FasesDaBase.FaseDaEtapa(etapa)
+            : andamento.FasesDaBase.FirstOrDefault(fase => fase.Chave.Valor == mudanca.ChaveDoLugar);
+        if (fase is null || andamento.Da(fase) == AndamentoDaFase.PorComecar) return null;
+        return RecusaDaFase(fase, andamento.Da(fase), mudanca.Ponteiro, "a banca responsável pelo resultado não muda");
     }
 
     private static FieldError? Recusa(MudancaDaBancaMantida mudanca, AndamentoDasFases andamento)

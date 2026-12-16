@@ -90,6 +90,53 @@ public sealed class ConferenciaDasBancasEmFaseIniciadaTests
         Conferir(fase, etapa, true, Alteracao(fase, etapa, naEtapa, "ausente", "/primeiro")).Should().BeEmpty();
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Conferir_ResponsavelDoProdutoEmFaseNaoIniciada_NaoRecusa(bool naEtapa)
+    {
+        (FaseCronograma fase, EtapaProcesso etapa) = Base(1);
+        Conferir(fase, etapa, false, AlteracaoDoProduto(fase, etapa, naEtapa, "/produto")).Should().BeEmpty();
+    }
+
+    [Theory]
+    [InlineData(false, 1, RetificacaoErrorCodes.FaseEmAndamentoAlterada)]
+    [InlineData(false, -1, RetificacaoErrorCodes.FaseConcluidaAlterada)]
+    [InlineData(true, 1, RetificacaoErrorCodes.FaseEmAndamentoAlterada)]
+    [InlineData(true, -1, RetificacaoErrorCodes.FaseConcluidaAlterada)]
+    public void Conferir_ResponsavelDoProdutoEmFaseIniciada_Recusa(bool naEtapa, int fim, string codigo)
+    {
+        (FaseCronograma fase, EtapaProcesso etapa) = Base(fim);
+        FieldError recusa = Conferir(fase, etapa, true, AlteracaoDoProduto(fase, etapa, naEtapa, "/produto")).Should().ContainSingle().Subject;
+        recusa.Field.Should().Be("/produto");
+        recusa.Error.Code.Should().Be(codigo);
+        recusa.Error.Message.Should().Be($"A fase {fase.Citacao} já começou, e a banca responsável pelo resultado não muda.");
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Conferir_ResponsavelDoProdutoEmLugarAusente_NaoRecusa(bool naEtapa)
+    {
+        (FaseCronograma fase, EtapaProcesso etapa) = Base(-1);
+        AlteracoesDoDocumento.Alteracao alteracao = AlteracaoDoProduto(fase, etapa, naEtapa, "/produto") with { Chave = "ausente" };
+        Conferir(fase, etapa, true, alteracao).Should().BeEmpty();
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Conferir_MudancasDeBancaEProduto_PreservaOrdemDoEnvio(bool naEtapa)
+    {
+        (FaseCronograma fase, EtapaProcesso etapa) = Base(1);
+        AlteracoesDoDocumento.Alteracao produto = AlteracaoDoProduto(fase, etapa, naEtapa, "/produto");
+        AlteracoesDoDocumento.Alteracao banca = Alteracao(fase, etapa, naEtapa, "banca", "/banca");
+        Conferir(fase, etapa, true, produto, banca, produto).Select(static recusa => recusa.Field)
+            .Should().Equal("/produto", "/banca");
+        Conferir(fase, etapa, true, banca, produto).Select(static recusa => recusa.Field)
+            .Should().Equal("/banca", "/produto");
+    }
+
     private static (FaseCronograma, EtapaProcesso) Base(int fim)
     {
         FaseCronograma fase = Fase(1, "PROVA", (Instante.AddDays(-10), Instante.AddDays(fim)));
@@ -102,6 +149,10 @@ public sealed class ConferenciaDasBancasEmFaseIniciadaTests
     private static AlteracoesDoDocumento.Alteracao Alteracao(FaseCronograma fase, EtapaProcesso etapa, bool naEtapa, string banca, string ponteiro) =>
         new(naEtapa ? "/etapas" : "/cronograma/fases", naEtapa ? etapa.Chave.Valor : fase.Chave.Valor,
             $"{(naEtapa ? "bancas" : "bancasRequeridas")}/{banca}/regraDeDeliberacao/modo", ponteiro, TipoDaAlteracao.CampoAlterado);
+
+    private static AlteracoesDoDocumento.Alteracao AlteracaoDoProduto(FaseCronograma fase, EtapaProcesso etapa, bool naEtapa, string ponteiro) =>
+        new(naEtapa ? "/etapas" : "/cronograma/fases", naEtapa ? etapa.Chave.Valor : fase.Chave.Valor,
+            "publicacoesPrevistas/0/bancaResponsavelChave", ponteiro, TipoDaAlteracao.CampoAlterado);
 
     private static AlteracoesDoDocumento.Alteracao AlteracaoDeItens(FaseCronograma fase, EtapaProcesso etapa, bool naEtapa) =>
         new(naEtapa ? "/etapas" : "/cronograma/fases", naEtapa ? etapa.Chave.Valor : fase.Chave.Valor,
