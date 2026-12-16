@@ -76,7 +76,7 @@ public sealed class ConferenciaDaAnaliseDaRetificacao(
             conferida.AntesDoPedido, periodo.Recusas, conferida.DosDados, conferida.Operacao.Condicoes,
             origem.DeclaracaoConferida(processo), origem);
         ItemConformidadeDto[] itens = conferida.Leituras is { } leituras
-            ? [.. ChecklistDeConformidade.ItensDasDeclaracoesAusentes(origem.DeclaracaoConferida(processo), leituras.Cadastros)
+            ? [.. ChecklistDeConformidade.ItensDasDeclaracoesAusentes(origem.DeclaracaoConferida(processo), leituras.Cadastros, conferida.Operacao.Condicoes.DeclaracoesAusentes)
                 .Select(static item => new ItemConformidadeDto(item.Codigo, item.Dimensao, item.Mensagem, item.Ok))]
             : [];
         return Result<AnaliseDaRetificacaoDto>.Success(new AnaliseDaRetificacaoDto(partes, causas) { DeclaracoesMantidasAusentes = itens });

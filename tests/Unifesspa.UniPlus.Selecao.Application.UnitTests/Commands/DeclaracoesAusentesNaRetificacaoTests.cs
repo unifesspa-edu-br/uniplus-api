@@ -1,15 +1,24 @@
 namespace Unifesspa.UniPlus.Selecao.Application.UnitTests.Commands;
 
+using System.Text.Json;
+using System.Text.Json.Nodes;
+
 using AwesomeAssertions;
 
 using NSubstitute;
 
+using Unifesspa.UniPlus.Authorization.Abstractions;
+using Unifesspa.UniPlus.Authorization.Contracts;
 using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Selecao.Application.Commands.ProcessosSeletivos;
 using Unifesspa.UniPlus.Selecao.Application.DTOs;
+using Unifesspa.UniPlus.Selecao.Application.Queries.ProcessosSeletivos.Retificacao;
 using Unifesspa.UniPlus.Selecao.Application.Services;
+using Unifesspa.UniPlus.Selecao.Application.Services.ExportacaoDaVersaoPublicada;
+using Unifesspa.UniPlus.Selecao.Application.Services.Retificacao;
+using Unifesspa.UniPlus.Selecao.Application.UnitTests.TestSupport;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
@@ -49,6 +58,31 @@ public sealed class DeclaracoesAusentesNaRetificacaoTests
 
         painel.Itens.Where(static item => item.Mensagem.Contains("mantida ausente", StringComparison.Ordinal))
             .Should().ContainSingle().Which.Ok.Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task Analisar_VersaoHistoricaComFaseIniciada_MostraDeclaracoesMantidasAusentes()
+    {
+        CenarioDeRetificacaoPublicada cenario = CriarCenario(iniciada: true);
+        ServicosDoCongelamentoDeTeste servicos = cenario.Servicos;
+        servicos.Repositorio.ObterComConfiguracaoAsync(cenario.Processo.Id, Arg.Any<CancellationToken>()).Returns(cenario.Processo);
+        Result<AnaliseDaRetificacaoDto> resultado = await CriarAnalise(servicos).AnalisarAsync(
+            new(cenario.Processo.Id, PrecondicaoIfMatch.Curinga, JsonSerializer.SerializeToElement(new { }), null, null, null, null), CancellationToken.None);
+        resultado.IsSuccess.Should().BeTrue();
+        resultado.Value!.DeclaracoesMantidasAusentes.Should().Contain(item => item.Codigo.StartsWith("etapa_publico_mantido_ausente:", StringComparison.Ordinal) && item.Ok)
+            .And.Contain(item => item.Codigo.Contains("banca", StringComparison.Ordinal) && item.Ok);
+    }
+
+    private static AnaliseDaRetificacao CriarAnalise(ServicosDoCongelamentoDeTeste servicos)
+    {
+        IProjecaoDaVersaoPublicada projecao = Substitute.For<IProjecaoDaVersaoPublicada>();
+        projecao.Projetar(Arg.Any<VersaoPublicada>()).Returns(Result<JsonObject>.Success(new JsonObject()));
+        servicos.Comparacao = new ComparacaoComAVersaoBase(projecao, ServicosDoCongelamentoDeTeste.EsquemaVazio());
+        IVerificadorDeAcesso verificador = Substitute.For<IVerificadorDeAcesso>();
+        verificador.ExigirAsync(default!, default, default).ReturnsForAnyArgs(ResultadoDoAcesso.Permitido);
+        ConferenciaDaAnaliseDaRetificacao conferencia = new(servicos.Comparacao, servicos.LeituraDoInstante(), servicos.AtoEDocumento(),
+            servicos.Repositorio, servicos.Aplicacao(), servicos.Conferencia());
+        return new(servicos.Repositorio, verificador, servicos.UnitOfWork, servicos.LeituraDoPedido(ServicosDoCongelamentoDeTeste.EsquemaVazio()), servicos.LeituraDaBase(), conferencia);
     }
 
     private static CenarioDeRetificacaoPublicada CriarCenario(bool iniciada)

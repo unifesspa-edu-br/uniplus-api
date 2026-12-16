@@ -72,8 +72,8 @@ public sealed record PublicoDeModalidadesDaEtapa
         HashSet<string> excluidos = new(comparacoes.Condicoes
             .Where(static condicao => condicao.Operador is Operador.Diferente or Operador.NenhumDe)
             .SelectMany(ValoresDaComparacao), StringComparer.Ordinal);
-        return !comparacoes.Condicoes.Where(static condicao => condicao.Operador is Operador.Igual or Operador.AlgumDe)
-            .SelectMany(ValoresDaComparacao).Any(excluidos.Contains);
+        return comparacoes.Condicoes.Where(static condicao => condicao.Operador is Operador.Igual or Operador.AlgumDe)
+            .All(condicao => ValoresDaComparacao(condicao).Any(valor => !excluidos.Contains(valor)));
     }
 
     private static IEnumerable<string> ValoresDaComparacao(CondicaoDnf condicao) =>

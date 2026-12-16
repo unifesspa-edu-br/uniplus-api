@@ -78,17 +78,18 @@ public static class ChecklistDeConformidade
     }
 
     /// <summary>Declarações cuja ausência na versão vigente é mantida em fases protegidas.</summary>
-    public static IReadOnlyList<ItemConformidade> ItensDasDeclaracoesAusentes(ConfiguracaoDeclarada configuracao, CadastrosDaConfiguracao cadastros)
+    public static IReadOnlyList<ItemConformidade> ItensDasDeclaracoesAusentes(ConfiguracaoDeclarada configuracao, CadastrosDaConfiguracao cadastros,
+        DeclaracoesAusentesEmFasesProtegidas? ausentes = null)
     {
         ArgumentNullException.ThrowIfNull(configuracao);
         ArgumentNullException.ThrowIfNull(cadastros);
-        DeclaracoesAusentesEmFasesProtegidas ausentes = cadastros.DeclaracoesAusentesEmFasesProtegidas;
+        ausentes ??= cadastros.DeclaracoesAusentesEmFasesProtegidas;
         return
         [
             .. configuracao.Avaliacao.Etapas.Where(etapa => etapa.CondicaoDoPublico is null && ausentes.CondicaoDaEtapa(etapa.Chave))
                 .Select(etapa => new ItemConformidade($"etapa_publico_mantido_ausente:{etapa.Chave.Valor}", DimensaoConformidade.Etapas,
                     $"Etapa '{etapa.Nome}': condição do público mantida ausente", true)),
-            .. DeclaracoesObrigatoriasDasBancas.ItensMantidos(ContextoDaConferencia.De(configuracao, cadastros).DecisoesDasBancas),
+            .. DeclaracoesObrigatoriasDasBancas.ItensMantidos(ContextoDaConferencia.De(configuracao, cadastros, ausentes).DecisoesDasBancas),
         ];
     }
 
