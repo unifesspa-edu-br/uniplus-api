@@ -30,7 +30,7 @@ using static Unifesspa.UniPlus.Selecao.IntegrationTests.Inscricoes.RetiradaDeFor
 /// só grava formulários obrigatórios; também grava um segundo comprovante para consultar esse histórico.
 /// A resposta do formulário facultativo está ausente nas leituras, uma lacuna de regra ainda existente.
 /// Estes testes não cobrem uma chamada já publicada que cite o formulário.
-/// Estes testes não cobrem a retirada conjunta de uma exigência de documento ligada ao formulário.
+/// A retirada conjunta de uma exigência ligada ao formulário é coberta em teste de aplicação.
 /// </summary>
 [Trait("Category", "Integration")]
 [Collection(InscricaoSobreProcessoPublicadoColecao.Nome)]

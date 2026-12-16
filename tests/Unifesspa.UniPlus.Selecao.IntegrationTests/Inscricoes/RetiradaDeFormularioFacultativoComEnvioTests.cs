@@ -32,7 +32,7 @@ using static Unifesspa.UniPlus.Selecao.IntegrationTests.Inscricoes.PublicacaoDoP
 /// O arranjo grava diretamente o envio do formulário facultativo e sua resposta, pois o envio normal
 /// só grava formulários obrigatórios; o cenário de leituras também grava um segundo comprovante diretamente.
 /// Estes testes não cobrem uma chamada já publicada que cite o formulário.
-/// Estes testes não cobrem a retirada conjunta de uma exigência de documento ligada ao formulário.
+/// A retirada conjunta de uma exigência ligada ao formulário é coberta em teste de aplicação.
 /// </summary>
 [Collection(InscricaoSobreProcessoPublicadoColecao.Nome)]
 [Trait("Category", "Integration")]
