@@ -17,7 +17,7 @@ public sealed class ConferenciaDaObrigatoriedadeDosFormulariosTests
 
     private static CodigoDoFormulario Codigo(string valor) => CodigoDoFormulario.Criar(valor).Value!;
 
-    private static FormularioNoDocumento Formulario(string codigo, Guid fase, bool obrigatorio) => new(Codigo(codigo), fase, obrigatorio);
+    private static ObrigatoriedadeDoFormularioNoDocumento Formulario(string codigo, Guid fase, bool obrigatorio) => new(Codigo(codigo), fase, obrigatorio);
 
     private static DadosDaExecucao ComEnvio(params string[] codigos) => new()
     {

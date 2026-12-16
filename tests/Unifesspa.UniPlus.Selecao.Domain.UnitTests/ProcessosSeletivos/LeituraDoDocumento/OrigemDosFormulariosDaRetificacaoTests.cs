@@ -12,7 +12,6 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Testes.Compartilhado;
 using static Unifesspa.UniPlus.Selecao.Domain.UnitTests.Entities.ApoioDaPublicacaoDoProcessoSeletivo;
 using static Unifesspa.UniPlus.Selecao.Domain.UnitTests.Entities.ApoioDaRetificacaoDoProcessoSeletivo;
-using FormularioLido = Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.LeituraDoDocumento.FormularioNoDocumento;
 
 public sealed class OrigemDosFormulariosDaRetificacaoTests
 {
@@ -69,6 +68,6 @@ public sealed class OrigemDosFormulariosDaRetificacaoTests
         origem.Should().BeSameAs(OrigemNoDocumento.Identidade);
     }
 
-    private static DeclaracoesDoDocumento Documento(IReadOnlyList<FormularioLido> formularios) =>
+    private static DeclaracoesDoDocumento Documento(IReadOnlyList<FormularioNoDocumento> formularios) =>
         new(new(null, null, null, null, null, null, null), []) { Formularios = formularios };
 }

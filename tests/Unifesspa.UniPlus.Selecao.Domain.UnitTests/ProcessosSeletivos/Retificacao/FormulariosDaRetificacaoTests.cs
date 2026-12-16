@@ -5,7 +5,6 @@ using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.LeituraDoDocumento;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Retificacao;
 using static Unifesspa.UniPlus.Selecao.Domain.UnitTests.Entities.ApoioDaPublicacaoDoProcessoSeletivo;
-using FormularioLido = Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.LeituraDoDocumento.FormularioNoDocumento;
 
 public sealed class FormulariosDaRetificacaoTests
 {
@@ -43,6 +42,6 @@ public sealed class FormulariosDaRetificacaoTests
         plano.Obrigatoriedades.Should().BeEmpty();
     }
 
-    private static DeclaracoesDoDocumento Documento(IReadOnlyList<FormularioLido> formularios) =>
+    private static DeclaracoesDoDocumento Documento(IReadOnlyList<FormularioNoDocumento> formularios) =>
         new(new(null, null, null, null, null, null, null), []) { Formularios = formularios };
 }

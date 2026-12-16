@@ -5,7 +5,7 @@ using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Formularios;
 
 /// <summary>
 /// A obrigatoriedade dos formulários na retificação (UNI-REQ-0211, UNI-REQ-0144): o formulário obrigatório que já
-/// recebeu envio não passa a facultativo (a retirada dele é recusa de <see cref="ConferenciaDosFormulariosComEnvio"/>).
+/// recebeu envio não passa a facultativo; a retirada de obrigatório segue recusada como alteração ainda não aceita.
 /// O obrigatório sem envio que sai do documento, passa a facultativo ou muda de fase diminui o conjunto da fase de origem, e a conferência
 /// devolve, por fase, as conclusões decorrentes, com os obrigatórios que restam, para quem passa a cumpri-la
 /// (<see cref="ConclusaoDaFase"/>). As recusas se acumulam, uma por formulário e em ordem ordinal do código; as
@@ -15,15 +15,15 @@ using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Formularios;
 public static class ConferenciaDaObrigatoriedadeDosFormularios
 {
     public static ResultadoDaObrigatoriedade Conferir(
-        IReadOnlyCollection<FormularioNoDocumento> formulariosDaBase,
-        IReadOnlyList<FormularioNoDocumento> formulariosNovos,
+        IReadOnlyCollection<ObrigatoriedadeDoFormularioNoDocumento> formulariosDaBase,
+        IReadOnlyList<ObrigatoriedadeDoFormularioNoDocumento> formulariosNovos,
         DadosDaExecucao dados)
     {
         ArgumentNullException.ThrowIfNull(formulariosDaBase);
         ArgumentNullException.ThrowIfNull(formulariosNovos);
         ArgumentNullException.ThrowIfNull(dados);
 
-        FormularioNoDocumento[] deixaramDeSerObrigatorios = DeixaramDeSerObrigatorios(formulariosDaBase, formulariosNovos);
+        ObrigatoriedadeDoFormularioNoDocumento[] deixaramDeSerObrigatorios = DeixaramDeSerObrigatorios(formulariosDaBase, formulariosNovos);
         HashSet<CodigoDoFormulario> facultativosNaNova = [.. formulariosNovos.Where(static f => !f.Obrigatorio).Select(static f => f.Codigo)];
 
         return new ResultadoDaObrigatoriedade(
@@ -31,8 +31,8 @@ public static class ConferenciaDaObrigatoriedadeDosFormularios
             ConclusoesDecorrentes(deixaramDeSerObrigatorios.Where(f => !dados.FormulariosComEnvio.Contains(f.Codigo)), formulariosNovos));
     }
 
-    private static FormularioNoDocumento[] DeixaramDeSerObrigatorios(
-        IReadOnlyCollection<FormularioNoDocumento> formulariosDaBase, IReadOnlyCollection<FormularioNoDocumento> formulariosNovos)
+    private static ObrigatoriedadeDoFormularioNoDocumento[] DeixaramDeSerObrigatorios(
+        IReadOnlyCollection<ObrigatoriedadeDoFormularioNoDocumento> formulariosDaBase, IReadOnlyCollection<ObrigatoriedadeDoFormularioNoDocumento> formulariosNovos)
     {
         HashSet<(CodigoDoFormulario, Guid)> aindaObrigatorios = [.. formulariosNovos.Where(static f => f.Obrigatorio).Select(static f => (f.Codigo, f.TipoFaseOrigemId))];
 
@@ -45,7 +45,7 @@ public static class ConferenciaDaObrigatoriedadeDosFormularios
     }
 
     private static IReadOnlyList<ConclusaoDecorrente> ConclusoesDecorrentes(
-        IEnumerable<FormularioNoDocumento> semEnvio, IReadOnlyCollection<FormularioNoDocumento> formulariosNovos) =>
+        IEnumerable<ObrigatoriedadeDoFormularioNoDocumento> semEnvio, IReadOnlyCollection<ObrigatoriedadeDoFormularioNoDocumento> formulariosNovos) =>
         [
             .. semEnvio
                 .Select(static f => f.TipoFaseOrigemId)
@@ -56,13 +56,13 @@ public static class ConferenciaDaObrigatoriedadeDosFormularios
                     [.. formulariosNovos.Where(f => f.Obrigatorio && f.TipoFaseOrigemId == fase).Select(static f => f.Codigo).Order(CodigoDoFormulario.OrdemOrdinal)])),
         ];
 
-    private static FieldError Recusa(FormularioNoDocumento formulario, IReadOnlyList<FormularioNoDocumento> formulariosNovos) => new(
+    private static FieldError Recusa(ObrigatoriedadeDoFormularioNoDocumento formulario, IReadOnlyList<ObrigatoriedadeDoFormularioNoDocumento> formulariosNovos) => new(
         $"formularios[{PosicaoNoDocumento(formulario, formulariosNovos)}]",
         new DomainError(
             RetificacaoErrorCodes.FormularioObrigatorioComEnvioNaoViraFacultativo,
             $"O formulário '{formulario.Codigo.Valor}' já recebeu envio de candidato e não passa de obrigatório a facultativo."));
 
-    private static int PosicaoNoDocumento(FormularioNoDocumento formulario, IReadOnlyList<FormularioNoDocumento> formulariosNovos) =>
+    private static int PosicaoNoDocumento(ObrigatoriedadeDoFormularioNoDocumento formulario, IReadOnlyList<ObrigatoriedadeDoFormularioNoDocumento> formulariosNovos) =>
         formulariosNovos.Select(static (novo, posicao) => (novo.Codigo, posicao)).First(par => par.Codigo == formulario.Codigo).posicao;
 }
 
