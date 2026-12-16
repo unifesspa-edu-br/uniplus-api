@@ -24,7 +24,7 @@ public sealed class AvaliacaoDeclarada
         IEnumerable<IdentidadeDaBanca> identidades) => new(etapas, criterios, classificacao)
         {
             ConferenciasDasBancas = ConferenciasDasBancasPorChave.DasIdentidades(identidades, LugarDaBanca.Etapa),
-            ChavesDasBancasRetiradas = [.. identidades.Where(banca => banca.Lugar == LugarDaBanca.Etapa && banca.RetiradaNaVersao is not null).Select(static banca => banca.Chave)],
+            ChavesDasBancasRetiradas = IdentidadeDaBanca.ChavesRetiradas(identidades, LugarDaBanca.Etapa),
         };
 
     public IReadOnlyList<EtapaProcesso> Etapas { get; }

@@ -26,7 +26,7 @@ public sealed class CronogramaDeclarado
         IEnumerable<IdentidadeDaBanca> identidades) => new(localidade, algoritmo, fases)
         {
             ConferenciasDasBancas = ConferenciasDasBancasPorChave.DasIdentidades(identidades, LugarDaBanca.Fase),
-            ChavesDasBancasRetiradas = [.. identidades.Where(banca => banca.Lugar == LugarDaBanca.Fase && banca.RetiradaNaVersao is not null).Select(static banca => banca.Chave)],
+            ChavesDasBancasRetiradas = IdentidadeDaBanca.ChavesRetiradas(identidades, LugarDaBanca.Fase),
         };
 
     public LocalidadeRegente? Localidade { get; }
