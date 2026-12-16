@@ -31,7 +31,8 @@ public sealed class DistribuicoesDoProcessoReader : IDistribuicoesDoProcessoRead
             FROM opcoes GROUP BY oferta_curso_id, ordem
         ), modalidades AS (
             SELECT o.oferta_curso_id, o.ordem, m.valor->>'Codigo' AS codigo,
-                MIN(m.valor->>'Nome') AS nome, COUNT(DISTINCT o.inscricao_id) AS inscricoes
+                CASE WHEN BOOL_OR(m.valor->>'Nome' IS NULL) THEN NULL ELSE MIN(m.valor->>'Nome') END AS nome,
+                COUNT(DISTINCT o.inscricao_id) AS inscricoes
             FROM opcoes o CROSS JOIN LATERAL jsonb_array_elements(o.modalidades) AS m(valor)
             GROUP BY o.oferta_curso_id, o.ordem, m.valor->>'Codigo'
         )
@@ -54,14 +55,24 @@ public sealed class DistribuicoesDoProcessoReader : IDistribuicoesDoProcessoRead
         List<LinhaDaDistribuicao> linhas = await _contexto.Database
             .SqlQueryRaw<LinhaDaDistribuicao>(Consulta, processoSeletivoId, SituacaoInscricao.Enviada.Codigo())
             .ToListAsync(cancellationToken).ConfigureAwait(false);
+        ConferirModalidades(linhas);
         ContagemDaOpcaoDaOferta[] opcoes = linhas.Where(static linha => linha.OfertaCursoId.HasValue)
             .GroupBy(static linha => new { linha.OfertaCursoId, linha.Ordem, linha.Inscricoes, linha.SemModalidadeApurada })
             .Select(static grupo => new ContagemDaOpcaoDaOferta(
                 grupo.Key.OfertaCursoId!.Value, grupo.Key.Ordem!.Value, grupo.Key.Inscricoes!.Value,
-                grupo.Key.SemModalidadeApurada!.Value, grupo.Where(static linha => linha.Codigo is not null)
+                grupo.Key.SemModalidadeApurada!.Value, grupo.Where(static linha => linha.InscricoesDaModalidade.HasValue)
                     .Select(static linha => new ContagemDaModalidade(linha.Codigo!, linha.Nome!, linha.InscricoesDaModalidade!.Value)).ToArray()))
             .ToArray();
         return new ContagensDasDistribuicoes(linhas.First().TotalDeInscricoesEnviadas, opcoes);
+    }
+
+    private static void ConferirModalidades(IEnumerable<LinhaDaDistribuicao> linhas)
+    {
+        foreach (LinhaDaDistribuicao linha in linhas)
+        {
+            if (linha.InscricoesDaModalidade.HasValue && (linha.Codigo is null || linha.Nome is null))
+                throw new InvalidOperationException($"Modalidade inválida para a oferta {linha.OfertaCursoId}, ordem {linha.Ordem}.");
+        }
     }
 
     private sealed class LinhaDaDistribuicao

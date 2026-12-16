@@ -49,6 +49,49 @@ public sealed class DistribuicoesDoProcessoReaderTests(InscricaoDbFixture fixtur
     }
 
     [Fact]
+    public async Task LerAsync_ModalidadeSemCodigo_LancaExcecao()
+    {
+        Guid processo = Guid.CreateVersion7();
+        Inscricao inscricao = NovaInscricao(PersonasDeTeste.FernandaDrumond, processo);
+        ComprovanteInscricao comprovante = Enviar(inscricao, "000906", Envio(Guid.CreateVersion7(), Instante,
+            [new("AC", "Ampla concorrência", 0)])).Value!;
+        await _cenario.GravarAsync(inscricao, comprovante);
+        await RetirarCodigoDaModalidadeAsync(comprovante.Id);
+
+        await ((Func<Task>)(() => LerAsync(processo))).Should().ThrowAsync<InvalidOperationException>()
+            .WithMessage($"Modalidade inválida para a oferta {OfertaDoProcesso}, ordem 1.");
+    }
+
+    [Fact]
+    public async Task LerAsync_ComprovantesNoMesmoInstante_UsaMaiorId()
+    {
+        Guid processo = Guid.CreateVersion7();
+        Guid segunda = Guid.CreateVersion7();
+        Inscricao inscricao = NovaInscricao(PersonasDeTeste.FernandaDrumond, processo);
+        ComprovanteInscricao primeiro = Enviar(inscricao, "000907", Envio(segunda, Instante, [new("A", "A", 0)])).Value!;
+        ComprovanteInscricao segundo = Enviar(inscricao, "000907", Envio(segunda, Instante, [new("B", "B", 0)])).Value!;
+        await _cenario.GravarAsync(inscricao, primeiro, segundo);
+
+        ContagensDasDistribuicoes resultado = await LerAsync(processo);
+
+        ConferirOpcao(resultado, OfertaDoProcesso, 1, [primeiro.Id.CompareTo(segundo.Id) > 0 ? "A" : "B"]);
+    }
+
+    [Fact]
+    public async Task LerAsync_ModalidadeRepetidaNoComprovante_ContaUmaVez()
+    {
+        Guid processo = Guid.CreateVersion7();
+        Inscricao inscricao = NovaInscricao(PersonasDeTeste.FernandaDrumond, processo);
+        ComprovanteInscricao comprovante = Enviar(inscricao, "000908", Envio(Guid.CreateVersion7(), Instante,
+            [new("AC", "Ampla concorrência", 0), new("AC", "Ampla concorrência", 0)])).Value!;
+        await _cenario.GravarAsync(inscricao, comprovante);
+
+        ContagensDasDistribuicoes resultado = await LerAsync(processo);
+
+        ConferirOpcao(resultado, OfertaDoProcesso, 1, ["AC"]);
+    }
+
+    [Fact]
     public async Task LerAsync_SemModalidadeECanceladaERascunho_ContaSomenteEnviadas()
     {
         Guid processo = Guid.CreateVersion7();
@@ -86,6 +129,16 @@ public sealed class DistribuicoesDoProcessoReaderTests(InscricaoDbFixture fixtur
         ContagensDasDistribuicoes resultado = await LerAsync(processo);
         resultado.TotalDeInscricoesEnviadas.Should().Be(1);
         resultado.Opcoes.Should().BeEmpty();
+    }
+
+    private async Task RetirarCodigoDaModalidadeAsync(Guid comprovanteId)
+    {
+        await using UniPlusDbContext contexto = _cenario.CriarDbContext();
+        await contexto.Database.ExecuteSqlInterpolatedAsync($"""
+            UPDATE selecao.comprovantes_inscricao
+            SET modalidades = jsonb_build_array((modalidades->0) - 'Codigo')
+            WHERE id = {comprovanteId}
+            """);
     }
 
     private async Task GravarCorrecaoAsync(Inscricao inscricao)
