@@ -29,17 +29,25 @@ public sealed class LeituraDosDadosDaExecucao(IFasesIniciadasDoProcesso fasesIni
         FasesIniciadas iniciadas = await fasesIniciadas.ObterAsync(processoId, instante, cancellationToken).ConfigureAwait(false);
         IReadOnlyList<AtoDoProcesso> atosDoProcesso = await atos.ListarDoProcessoAsync(processoId, cancellationToken).ConfigureAwait(false);
         IReadOnlyDictionary<CodigoDoFormulario, DateTimeOffset> pendentes = await PrazosPendentesAsync(processoId, instante, cancellationToken).ConfigureAwait(false);
-        IReadOnlyDictionary<Guid, ResumoDaComposicaoDaBanca> composicoes = await ResumirBancasAsync(bancas, instante, cancellationToken).ConfigureAwait(false);
+        (IReadOnlySet<Guid> registradas, IReadOnlySet<Guid> emMontagem) = await LerDesignacoesAsync(bancas, instante, cancellationToken).ConfigureAwait(false);
         return new DadosDaExecucao
         {
-            BancasComDesignacaoRegistrada = composicoes.Where(static banca => banca.Value.TemDesignacaoRegistradaVigenteOuFutura).Select(static banca => banca.Key).ToHashSet(),
-            BancasComDesignacaoEmMontagem = composicoes.Where(static banca => banca.Value.TemRascunho).Select(static banca => banca.Key).ToHashSet(),
+            BancasComDesignacaoRegistrada = registradas,
+            BancasComDesignacaoEmMontagem = emMontagem,
             Instante = instante,
             FusoInstitucional = FusoInstitucional(),
             PrazosVencidosAEncerrar = pendentes,
             FasesIniciadas = iniciadas,
             ItensPublicados = CadeiasDosProdutosPrevistos.De(atosDoProcesso).ItensPublicados(configuracaoDaBase),
         };
+    }
+
+    internal async Task<(IReadOnlySet<Guid> Registradas, IReadOnlySet<Guid> EmMontagem)> LerDesignacoesAsync(
+        IReadOnlyCollection<Guid> bancas, DateTimeOffset instante, CancellationToken cancellationToken)
+    {
+        IReadOnlyDictionary<Guid, ResumoDaComposicaoDaBanca> composicoes = await ResumirBancasAsync(bancas, instante, cancellationToken).ConfigureAwait(false);
+        return (composicoes.Where(static banca => banca.Value.TemDesignacaoRegistradaVigenteOuFutura).Select(static banca => banca.Key).ToHashSet(),
+            composicoes.Where(static banca => banca.Value.TemRascunho).Select(static banca => banca.Key).ToHashSet());
     }
 
     private async Task<IReadOnlyDictionary<Guid, ResumoDaComposicaoDaBanca>> ResumirBancasAsync(

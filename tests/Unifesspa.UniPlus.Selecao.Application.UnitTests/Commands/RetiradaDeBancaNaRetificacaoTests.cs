@@ -37,6 +37,7 @@ public sealed class RetiradaDeBancaNaRetificacaoTests
         AlteracoesDoDocumento alteracoes = new([new("/cronograma/fases", cenario.FaseDaBase.Chave.Valor,
             "bancasRequeridas", "/cronograma/fases/0/bancasRequeridas", TipoDaAlteracao.ParteRetirada)]);
         origem = origem with { Documento = origem.Documento with { Declaracoes = DeclaracoesDoDocumentoLidas.De(documento), Alteracoes = alteracoes } };
+        origem = origem with { BancasRetiradas = BancaRetirada.Das(origem.Documento.Declaracoes, [cenario.FaseDaBase], [], alteracoes) };
         ConferenciaDasCondicoesDaRetificacao conferencia = new(cenario.Servicos.DadosDaExecucao(), cenario.Servicos.Comparacao);
         return conferencia.ConferirAsync(cenario.Processo, origem, new InstanteDoComando(DateTimeOffset.UtcNow, DateOnly.FromDateTime(DateTime.UtcNow)), CancellationToken.None);
     }

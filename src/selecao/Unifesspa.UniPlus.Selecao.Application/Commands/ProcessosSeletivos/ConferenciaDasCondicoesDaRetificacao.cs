@@ -33,13 +33,22 @@ public sealed class ConferenciaDasCondicoesDaRetificacao(LeituraDosDadosDaExecuc
         ProcessoSeletivo processo, RetificacaoPeloDocumento origem, InstanteDoComando instante, CancellationToken cancellationToken)
         => origem.Base.VersaoReidratada.IsSuccess
             ? ConferirContraAVersaoVigenteAsync(processo, origem, instante, cancellationToken)
-            : Task.FromResult(new CondicoesConferidas(AlteracoesAceitasNaRetificacao.Conferir(origem.Documento.Alteracoes, null, null), [], []));
+            : ConferirSemVersaoReidratadaAsync(origem, instante, cancellationToken);
+
+    private async Task<CondicoesConferidas> ConferirSemVersaoReidratadaAsync(
+        RetificacaoPeloDocumento origem, InstanteDoComando instante, CancellationToken cancellationToken)
+    {
+        (IReadOnlySet<Guid> registradas, IReadOnlySet<Guid> emMontagem) = await dados.LerDesignacoesAsync(
+            origem.BancasRetiradas.Select(static banca => banca.Id).ToArray(), instante.Instante, cancellationToken).ConfigureAwait(false);
+        return new CondicoesConferidas([.. AlteracoesAceitasNaRetificacao.Conferir(origem.Documento.Alteracoes, null, null),
+            .. ConferenciaDasDesignacoesDasBancasRetiradas.Conferir(origem.BancasRetiradas, registradas, emMontagem)], [], []);
+    }
 
     private async Task<CondicoesConferidas> ConferirContraAVersaoVigenteAsync(
         ProcessoSeletivo processo, RetificacaoPeloDocumento origem, InstanteDoComando instante, CancellationToken cancellationToken)
     {
         ConfiguracaoPublicada daBase = origem.Base.VersaoReidratada.Value!.Configuracao;
-        IReadOnlyList<BancaRetirada> retiradas = BancaRetirada.Das(origem.Documento.Declaracoes, daBase.Cronograma.CronogramaFases, daBase.Avaliacao.Etapas, origem.Documento.Alteracoes);
+        IReadOnlyList<BancaRetirada> retiradas = origem.BancasRetiradas;
         DadosDaExecucao lidos = await dados.LerAsync(processo.Id, daBase, instante.Instante, retiradas.Select(static banca => banca.Id).ToArray(), cancellationToken).ConfigureAwait(false);
         return ConferirContraAVersao(processo, origem, daBase, lidos, retiradas);
     }
