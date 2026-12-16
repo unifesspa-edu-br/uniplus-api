@@ -13240,6 +13240,13 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         .HasColumnName("id")
                         .HasComment("Identificador do ato, decidido pela Seleção e igual ao do registro do ato em Publicações.");
 
+                    b.Property<bool>("AceitaIdentidadeComContexto")
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("boolean")
+                        .HasColumnName("aceita_identidade_com_contexto")
+                        .HasComputedColumnSql("ato_corrigido_id IS NULL AND item_do_edital IS NULL AND ciclo_do_item IS NULL AND publicacao_substituida_id IS NULL", true)
+                        .HasComment("Indica se o ato original aceita uma publicação com contexto.");
+
                     b.Property<string>("Assinante")
                         .IsRequired()
                         .HasMaxLength(200)
@@ -13380,6 +13387,10 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                     b.HasIndex("ProcessoSeletivoId", "PublicadoEm", "OrdemDeRegistro")
                         .IsDescending(false, true, true)
                         .HasDatabaseName("ix_atos_do_processo_processo_recentes");
+
+                    b.HasIndex("Id", "ProcessoSeletivoId", "TipoCodigo", "AceitaIdentidadeComContexto")
+                        .IsUnique()
+                        .HasDatabaseName("ux_atos_do_processo_alvo_do_contexto");
 
                     b.ToTable("atos_do_processo", "selecao", t =>
                         {
@@ -16394,6 +16405,9 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                     b.HasKey("Id")
                         .HasName("pk_bancas");
 
+                    b.HasAlternateKey("Id", "ProcessoSeletivoId")
+                        .HasName("uq_bancas_id_processo");
+
                     b.HasAlternateKey("Id", "ProcessoSeletivoId", "Lugar")
                         .HasName("uq_bancas_id_processo_lugar");
 
@@ -19187,6 +19201,9 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
 
                     b.HasKey("Id")
                         .HasName("pk_versoes_configuracao");
+
+                    b.HasAlternateKey("Id", "ProcessoSeletivoId")
+                        .HasName("uq_versoes_configuracao_id_processo");
 
                     b.HasIndex("AtoCriadorId")
                         .IsUnique()
@@ -23979,6 +23996,181 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_atos_do_processo_processo_seletivo_processo_seletivo_id");
+
+                    b.OwnsMany("Unifesspa.UniPlus.Selecao.Domain.ValueObjects.PreliminarDoDefinitivo", "PreliminaresDoDefinitivo", b1 =>
+                        {
+                            b1.Property<Guid>("AtoDefinitivoId")
+                                .HasColumnType("uuid")
+                                .HasColumnName("ato_definitivo_id")
+                                .HasComment("Ato da publicação definitiva.");
+
+                            b1.Property<Guid>("AtoPreliminarId")
+                                .ValueGeneratedOnAdd()
+                                .HasColumnType("uuid")
+                                .HasColumnName("ato_preliminar_id")
+                                .HasComment("Ato da publicação preliminar que compõe o definitivo.");
+
+                            b1.Property<Guid>("ChamadaId")
+                                .HasColumnType("uuid")
+                                .HasColumnName("chamada_id")
+                                .HasComment("Chamada das publicações.");
+
+                            b1.Property<string>("PapelDoDefinitivo")
+                                .ValueGeneratedOnAddOrUpdate()
+                                .HasColumnType("text")
+                                .HasColumnName("papel_do_definitivo")
+                                .HasComputedColumnSql("'DEFINITIVO'::text", true)
+                                .HasComment("Papel exigido da publicação definitiva.");
+
+                            b1.Property<string>("PapelDoPreliminar")
+                                .ValueGeneratedOnAddOrUpdate()
+                                .HasColumnType("text")
+                                .HasColumnName("papel_do_preliminar")
+                                .HasComputedColumnSql("'PRELIMINAR'::text", true)
+                                .HasComment("Papel exigido da publicação preliminar.");
+
+                            b1.Property<Guid>("ProcessoSeletivoId")
+                                .HasColumnType("uuid")
+                                .HasColumnName("processo_seletivo_id")
+                                .HasComment("Processo seletivo das publicações.");
+
+                            b1.HasKey("AtoDefinitivoId", "AtoPreliminarId")
+                                .HasName("pk_preliminares_do_definitivo");
+
+                            b1.HasIndex("AtoPreliminarId")
+                                .HasDatabaseName("ix_preliminares_do_definitivo_ato_preliminar_id");
+
+                            b1.ToTable("preliminares_do_definitivo", "selecao", t =>
+                                {
+                                    t.HasComment("Preliminares que compõem a publicação definitiva.");
+                                });
+
+                            b1.WithOwner()
+                                .HasForeignKey("AtoDefinitivoId")
+                                .HasConstraintName("fk_preliminares_do_definitivo_ato_do_processo");
+                        });
+
+                    b.OwnsOne("Unifesspa.UniPlus.Selecao.Domain.ValueObjects.PublicacaoDoItemDoEdital", "PublicacaoComContexto", b1 =>
+                        {
+                            b1.Property<Guid>("AtoId")
+                                .HasColumnType("uuid")
+                                .HasColumnName("ato_id")
+                                .HasComment("Ato que publicou o item.");
+
+                            b1.Property<bool>("AtoOriginalComContexto")
+                                .ValueGeneratedOnAddOrUpdate()
+                                .HasColumnType("boolean")
+                                .HasColumnName("ato_original_com_contexto")
+                                .HasComputedColumnSql("true", true)
+                                .HasComment("Exige que o ato seja original e aceite contexto.");
+
+                            b1.Property<int>("Ciclo")
+                                .HasColumnType("integer")
+                                .HasColumnName("ciclo")
+                                .HasComment("Número do ciclo da publicação, a partir de um.");
+
+                            b1.Property<int>("CicloDaAntecessora")
+                                .ValueGeneratedOnAddOrUpdate()
+                                .HasColumnType("integer")
+                                .HasColumnName("ciclo_da_antecessora")
+                                .HasComputedColumnSql("ciclo - 1", true)
+                                .HasComment("Ciclo da publicação anterior.");
+
+                            b1.Property<string>("Item")
+                                .IsRequired()
+                                .HasMaxLength(160)
+                                .HasColumnType("character varying(160)")
+                                .HasColumnName("item_do_edital")
+                                .HasComment("Identidade do item na versão do edital.");
+
+                            b1.Property<string>("PapelDoItem")
+                                .ValueGeneratedOnAddOrUpdate()
+                                .HasColumnType("text")
+                                .HasColumnName("papel_do_item")
+                                .HasComputedColumnSql("split_part(item_do_edital, '|', 3)", true)
+                                .HasComment("Papel declarado na identidade do item.");
+
+                            b1.Property<Guid>("ProcessoSeletivoId")
+                                .HasColumnType("uuid")
+                                .HasColumnName("processo_seletivo_id")
+                                .HasComment("Processo seletivo da publicação.");
+
+                            b1.Property<Guid?>("PublicacaoSubstituidaId")
+                                .HasColumnType("uuid")
+                                .HasColumnName("antecessora_ato_id")
+                                .HasComment("Ato da publicação original do ciclo anterior.");
+
+                            b1.Property<bool>("PublicadaPorBanca")
+                                .ValueGeneratedOnAddOrUpdate()
+                                .HasColumnType("boolean")
+                                .HasColumnName("publicada_por_banca")
+                                .HasComputedColumnSql("banca_id IS NOT NULL", true)
+                                .HasComment("Indica se a publicação é por banca.");
+
+                            b1.Property<string>("TipoDeAtoDoItem")
+                                .ValueGeneratedOnAddOrUpdate()
+                                .HasColumnType("text")
+                                .HasColumnName("tipo_de_ato_do_item")
+                                .HasComputedColumnSql("split_part(item_do_edital, '|', 2)", true)
+                                .HasComment("Tipo de ato declarado na identidade do item.");
+
+                            b1.HasKey("AtoId")
+                                .HasName("pk_publicacoes_com_contexto");
+
+                            b1.ToTable("publicacoes_com_contexto", "selecao", t =>
+                                {
+                                    t.HasComment("Publicações de itens do edital identificadas por chamada, ciclo e banca.");
+
+                                    t.HasCheckConstraint("ck_publicacoes_com_contexto_antecessora", "(antecessora_ato_id IS NOT NULL) = (ciclo > 1)");
+
+                                    t.HasCheckConstraint("ck_publicacoes_com_contexto_chave_do_item", "item_do_edital ~ '^(fase:|etapa:)[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\\|[^|[:space:]]+\\|(PRELIMINAR|DEFINITIVO)$'");
+
+                                    t.HasCheckConstraint("ck_publicacoes_com_contexto_ciclo_minimo", "ciclo >= 1");
+
+                                    t.HasCheckConstraint("ck_publicacoes_com_contexto_sem_autorreferencia", "antecessora_ato_id IS NULL OR antecessora_ato_id <> ato_id");
+                                });
+
+                            b1.WithOwner()
+                                .HasForeignKey("AtoId")
+                                .HasConstraintName("fk_publicacoes_com_contexto_ato_do_processo");
+
+                            b1.OwnsOne("Unifesspa.UniPlus.Selecao.Domain.ValueObjects.ContextoDaPublicacao", "Contexto", b2 =>
+                                {
+                                    b2.Property<Guid>("PublicacaoDoItemDoEditalAtoId")
+                                        .HasColumnType("uuid")
+                                        .HasColumnName("ato_id");
+
+                                    b2.Property<Guid?>("BancaId")
+                                        .HasColumnType("uuid")
+                                        .HasColumnName("banca_id")
+                                        .HasComment("Banca que publica o item; nula na publicação consolidada.");
+
+                                    b2.Property<Guid>("ChamadaId")
+                                        .HasColumnType("uuid")
+                                        .HasColumnName("chamada_id")
+                                        .HasComment("Chamada da publicação, identificada por valor.");
+
+                                    b2.Property<Guid>("VersaoDaConfiguracaoId")
+                                        .HasColumnType("uuid")
+                                        .HasColumnName("versao_configuracao_id")
+                                        .HasComment("Versão da configuração que rege a chamada.");
+
+                                    b2.HasKey("PublicacaoDoItemDoEditalAtoId");
+
+                                    b2.ToTable("publicacoes_com_contexto", "selecao");
+
+                                    b2.WithOwner()
+                                        .HasForeignKey("PublicacaoDoItemDoEditalAtoId")
+                                        .HasConstraintName("fk_publicacoes_com_contexto_publicacoes_com_contexto_ato_id");
+                                });
+
+                            b1.Navigation("Contexto")
+                                .IsRequired();
+                        });
+
+                    b.Navigation("PreliminaresDoDefinitivo");
+
+                    b.Navigation("PublicacaoComContexto");
                 });
 
             modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.AvaliacaoDaEtapa", b =>
