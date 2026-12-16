@@ -1822,6 +1822,7 @@ selecao.formularios_processo.modelo_origem_codigo: Interno
 selecao.formularios_processo.modelo_origem_id: Interno
 selecao.formularios_processo.modelo_origem_nome: Interno
 selecao.formularios_processo.obrigatorio: Interno
+selecao.formularios_processo.permite_enviar_com_o_cadastro_em_analise: Interno
 selecao.formularios_processo.processo_seletivo_id: Interno
 selecao.formularios_processo.titulo: Interno
 selecao.formularios_processo.updated_at: Interno

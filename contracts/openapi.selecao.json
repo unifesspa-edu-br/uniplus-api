@@ -2143,6 +2143,7 @@
         "tags": [
           "Formularios"
         ],
+        "description": "Devolva permiteEnviarComOCadastroEmAnalise em cada formul\u00E1rio para preserv\u00E1-la; a omiss\u00E3o a retira.",
         "operationId": "DefinirFormularioDoProcesso",
         "parameters": [
           {
@@ -12635,7 +12636,7 @@
           "RascunhoDeProcessoSeletivo"
         ],
         "summary": "Substitui o documento inteiro do rascunho",
-        "description": "Substitui o documento inteiro do rascunho. O corpo \u00E9 o documento completo: todo bloco que o corpo n\u00E3o traz \u00E9 apagado, e nada \u00E9 mesclado com o que estava salvo. Uma lista enviada como [] continua presente e declara nenhum item; s\u00F3 o bloco omitido \u00E9 apagado. Para mudar uma parte, leia o rascunho pelo GET, altere a parte e envie o documento inteiro. Devolva a chave de cada parte que o esquema identifica por chave, como a leitura a trouxe, porque as refer\u00EAncias entre as partes (decis\u00F5es, dados, produtos) usam a chave; essa parte, sem a chave, recusa o salvamento (422). A distribui\u00E7\u00E3o de vagas \u00E9 identificada por ofertaCursoCodigo e n\u00E3o tem chave. O id da raiz e os campos somente de leitura enviados s\u00E3o ignorados: vale o rascunho da rota. Exige o If-Match da revis\u00E3o lida. Se outra opera\u00E7\u00E3o no mesmo rascunho ainda n\u00E3o tiver terminado e a espera passar do limite, a resposta \u00E9 503, nada \u00E9 gravado e o envio pode ser repetido.",
+        "description": "Substitui o documento inteiro do rascunho. O corpo \u00E9 o documento completo: todo bloco que o corpo n\u00E3o traz \u00E9 apagado, e nada \u00E9 mesclado com o que estava salvo. Uma lista enviada como [] continua presente e declara nenhum item; s\u00F3 o bloco omitido \u00E9 apagado. Para mudar uma parte, leia o rascunho pelo GET, altere a parte e envie o documento inteiro. Devolva a chave de cada parte que o esquema identifica por chave, como a leitura a trouxe, porque as refer\u00EAncias entre as partes (decis\u00F5es, dados, produtos) usam a chave; essa parte, sem a chave, recusa o salvamento (422). A distribui\u00E7\u00E3o de vagas \u00E9 identificada por ofertaCursoCodigo e n\u00E3o tem chave. O id da raiz e os campos somente de leitura enviados s\u00E3o ignorados: vale o rascunho da rota. Exige o If-Match da revis\u00E3o lida. Se outra opera\u00E7\u00E3o no mesmo rascunho ainda n\u00E3o tiver terminado e a espera passar do limite, a resposta \u00E9 503, nada \u00E9 gravado e o envio pode ser repetido. Devolva permiteEnviarComOCadastroEmAnalise em cada formul\u00E1rio para preserv\u00E1-la; a omiss\u00E3o a retira.",
         "operationId": "SubstituirRascunhoDeProcessoSeletivo",
         "parameters": [
           {
@@ -18973,6 +18974,13 @@
               "string"
             ],
             "description": "Opcional; chave local da etapa que produz os dados do formul\u00E1rio. S\u00F3 etapa produz formul\u00E1rio. A aus\u00EAncia retira a declara\u00E7\u00E3o."
+          },
+          "permiteEnviarComOCadastroEmAnalise": {
+            "type": [
+              "null",
+              "boolean"
+            ],
+            "description": "Permite enviar com o cadastro em an\u00E1lise. Omitir retira a declara\u00E7\u00E3o; ausente vale Sim."
           }
         }
       },
@@ -22711,6 +22719,11 @@
             "description": "Se o formul\u00E1rio \u00E9 obrigat\u00F3rio para o candidato. O formul\u00E1rio obrigat\u00F3rio ligado a uma fase que coleta inscri\u00E7\u00E3o \u00E9 o que a inscri\u00E7\u00E3o responde.",
             "type": "boolean"
           },
+          "permiteEnviarComOCadastroEmAnalise": {
+            "title": "Permite enviar com o cadastro em an\u00E1lise",
+            "description": "Opcional. Ausente, vale Sim. Os valores true e false s\u00E3o declara\u00E7\u00F5es expl\u00EDcitas e a exporta\u00E7\u00E3o os preserva. No PUT integral, omitir retira a declara\u00E7\u00E3o.",
+            "type": "boolean"
+          },
           "faseChave": {
             "title": "Fase do formul\u00E1rio",
             "description": "Chave local da fase do cronograma a que o formul\u00E1rio pertence.",
@@ -25962,6 +25975,12 @@
             "type": [
               "null",
               "string"
+            ]
+          },
+          "permiteEnviarComOCadastroEmAnalise": {
+            "type": [
+              "null",
+              "boolean"
             ]
           }
         }

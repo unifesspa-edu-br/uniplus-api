@@ -8669,7 +8669,7 @@
     {
       "codigo": "uniplus.selecao.retificacao.alteracao_ainda_nao_aceita",
       "status": 422,
-      "titulo": "A retificação aceita mudanças no início e no fim de fases e etapas, exigências de documento, fases e etapas novas com seus motivos, motivos em fase ou etapa cuja avaliação não começou, bancas novas e manifestação de interesse"
+      "titulo": "A retificação aceita mudanças no início e no fim de fases e etapas, exigências de documento, fases e etapas novas com seus motivos, motivos em fase ou etapa cuja avaliação não começou, bancas novas, a opção de enviar com o cadastro em análise em formulário de fase não concluída e manifestação de interesse"
     },
     {
       "codigo": "uniplus.selecao.retificacao.banca_nova_em_fase_concluida",
