@@ -74,7 +74,7 @@ public sealed class AvaliacaoDaConformidade(
         LeiturasDoPainel leituras = await cadastros.LerAsync(processo, publicada, escolhidos, cancellationToken).ConfigureAwait(false);
         CatalogoVivo catalogo = await catalogos.LerAsync(processo, cancellationToken).ConfigureAwait(false);
 
-        DeclaracoesAusentesEmFasesProtegidas ausentes = await LerAusenciasAsync(processo.Id, publicada, cancellationToken).ConfigureAwait(false);
+        DeclaracoesAusentesEmFasesProtegidas ausentes = await LerAusenciasAsync(processo.Id, publicada, relogio.GetUtcNow(), cancellationToken).ConfigureAwait(false);
         return Projetar(processo, processo.Declaracao(), leituras, catalogo, publicada, ItensDaAprovacao(processo, catalogo), ausentes);
     }
 
@@ -83,8 +83,8 @@ public sealed class AvaliacaoDaConformidade(
     /// proteção, depois a recópia que o congelamento faz da coleta, das unidades e da proteção, e então o checklist sobre a declaração já
     /// recopiada, com a posição enviada e as partes que a leitura recusou. A recusa da recópia aparece como itens pendentes e o checklist
     /// segue sobre a declaração sem a recópia. Não grava nada: o processo nasce em memória em <c>ConfiguracaoDoRascunhoAPublicar</c> e nunca
-    /// entra no contexto do banco, e a recópia não gera evento (só a emissão da versão gera). Não há versão publicada e os motivos
-    /// escolhidos são os do documento.
+    /// entra no contexto do banco, e a recópia não gera evento (só a emissão da versão gera). Os motivos escolhidos são os do documento;
+    /// quando há versão vigente, suas declarações ausentes protegidas também aparecem no checklist.
     /// </summary>
     internal async Task<ConformidadeProcessoSeletivoDto> AvaliarAntesDaPrimeiraPublicacaoAsync(
         ProcessoSeletivo processo, PrimeiraPublicacaoDoRascunho origem, CancellationToken cancellationToken)
@@ -100,7 +100,9 @@ public sealed class AvaliacaoDaConformidade(
             .RecopiarAsync(processo, catalogo, origem, leituras.MunicipiosDoGeo, cancellationToken).ConfigureAwait(false);
         ConfiguracaoDeclarada declaracao = origem.DeclaracaoConferida(processo);
 
-        return Projetar(processo, declaracao, leituras, catalogo, VersaoPublicadaNoPainel.Nenhuma, [.. daAprovacao, .. ItensDaRecopia(recopiado, declaracao, origem)], DeclaracoesAusentesEmFasesProtegidas.Nenhuma());
+        VersaoPublicadaNoPainel publicada = await versaoPublicada.LerAsync(processo.Id, cancellationToken).ConfigureAwait(false);
+        DeclaracoesAusentesEmFasesProtegidas ausentes = await LerAusenciasAsync(processo.Id, publicada, origem.Instante.Instante, cancellationToken).ConfigureAwait(false);
+        return Projetar(processo, declaracao, leituras, catalogo, VersaoPublicadaNoPainel.Nenhuma, [.. daAprovacao, .. ItensDaRecopia(recopiado, declaracao, origem)], ausentes);
     }
 
     private ConformidadeProcessoSeletivoDto Projetar(
@@ -119,11 +121,11 @@ public sealed class AvaliacaoDaConformidade(
         return new ConformidadeProcessoSeletivoDto(processo.Id, itens, avisos);
     }
 
-    private async Task<DeclaracoesAusentesEmFasesProtegidas> LerAusenciasAsync(Guid processoId, VersaoPublicadaNoPainel publicada, CancellationToken cancellationToken)
+    private async Task<DeclaracoesAusentesEmFasesProtegidas> LerAusenciasAsync(Guid processoId, VersaoPublicadaNoPainel publicada, DateTimeOffset agora, CancellationToken cancellationToken)
     {
         if (publicada.Configuracao is not { } configuracao || publicada.Versao is not { } versao)
             return DeclaracoesAusentesEmFasesProtegidas.Nenhuma();
-        DateTimeOffset instante = versao.VigenciaDaSucessora(relogio.GetUtcNow());
+        DateTimeOffset instante = versao.VigenciaDaSucessora(agora);
         DadosDaExecucao dados = await dadosDaExecucao.LerAsync(processoId, configuracao, instante, cancellationToken).ConfigureAwait(false);
         AndamentoDasFases andamento = new(configuracao.Cronograma.CronogramaFases, configuracao.Avaliacao.Etapas, dados);
         return DeclaracoesAusentesEmFasesProtegidas.DaVersao(configuracao.Cronograma, configuracao.Avaliacao, andamento);
