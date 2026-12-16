@@ -15368,6 +15368,19 @@
       ]
     },
     {
+      "codigo": "uniplus.selecao.banca.forma_da_substituta_invalida",
+      "requisitos": [],
+      "oQueAconteceu": [
+        "O pedido de substituição deve indicar a pessoa substituta de uma só forma: a designação de suplente já registrada ou os dados de um suplente novo da portaria. Foram informadas as duas formas ou nenhuma delas."
+      ],
+      "comoResolver": [
+        "Informe apenas uma das formas: a designação de suplente já registrada ou os dados do suplente novo."
+      ],
+      "ondeAparece": [
+        "Ao registrar a substituição na banca"
+      ]
+    },
+    {
       "codigo": "uniplus.selecao.banca.forma_de_atribuicao_invalida",
       "requisitos": [],
       "oQueAconteceu": [

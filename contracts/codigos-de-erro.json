@@ -4732,6 +4732,11 @@
       "titulo": "O local ou endereço da sessão não corresponde à forma escolhida"
     },
     {
+      "codigo": "uniplus.selecao.banca.forma_da_substituta_invalida",
+      "status": 422,
+      "titulo": "Informe uma forma de substituta"
+    },
+    {
       "codigo": "uniplus.selecao.banca.forma_de_atribuicao_invalida",
       "status": 422,
       "titulo": "A forma de distribuir os cadastros não é reconhecida"
