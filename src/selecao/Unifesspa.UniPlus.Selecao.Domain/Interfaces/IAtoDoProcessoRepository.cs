@@ -2,6 +2,8 @@ namespace Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 
 using Entities;
 
+using ValueObjects;
+
 /// <summary>
 /// Repositório de <see cref="AtoDoProcesso"/> — independente de <see cref="IProcessoSeletivoRepository"/>
 /// porque o registro do ato não é filho do agregado <see cref="ProcessoSeletivo"/>: tem ciclo de vida
@@ -32,6 +34,14 @@ public interface IAtoDoProcessoRepository
     /// </remarks>
     Task<IReadOnlyList<AtoDoProcesso>> ListarDoProcessoAsync(
         Guid processoSeletivoId,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Original e correções da ocorrência, da mais antiga à mais recente, ou vazio se não existir.
+    /// A busca direta evita ler todas as versões e atos do processo para consultar uma única ocorrência.
+    /// </summary>
+    Task<IReadOnlyList<AtoDoProcesso>> ListarPublicacaoDaOcorrenciaAsync(
+        Guid processoSeletivoId, IdentidadeDoItemDoEdital item, Guid chamadaId, Guid? bancaId, int ciclo,
         CancellationToken cancellationToken = default);
 
     /// <summary>
