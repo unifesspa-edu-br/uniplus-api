@@ -5,6 +5,7 @@ using Unifesspa.UniPlus.Regras.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Application.Services;
 using Unifesspa.UniPlus.Selecao.Application.Services.DocumentoDaConfiguracao;
+using Unifesspa.UniPlus.Selecao.Application.Services.Retificacao;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.FasesEEtapas;
@@ -13,22 +14,25 @@ using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Retificacao;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 /// <summary>Lê e aplica ao processo as partes do documento usadas pela retificação.</summary>
-public sealed class AplicacaoDoDocumentoDaRetificacao(LeituraDasExigenciasDaRetificacao leitura, LeituraDasInclusoesDaRetificacao leituraDasInclusoes)
+public sealed class AplicacaoDoDocumentoDaRetificacao(LeituraDasExigenciasDaRetificacao leitura, LeituraDasInclusoesDaRetificacao leituraDasInclusoes, ReinclusoesDaRetificacao reinclusoes, ComparacaoComAVersaoBase comparacao)
 {
     internal async Task<Result<DocumentoAplicado>> AplicarAsync(DocumentoDaRetificacao documento, VersaoConfiguracao versaoBase,
         ProcessoSeletivo processo, InstanteDoComando instante, CancellationToken cancellationToken, ConfiguracaoPublicada? basePublicada = null)
     {
+        Result<ReinclusoesLidas> reincluidas = await reinclusoes.LerAsync(documento, versaoBase, processo.Id, cancellationToken).ConfigureAwait(false);
+        if (reincluidas.IsFailure) return Result<DocumentoAplicado>.Failure(reincluidas.Error!);
+        documento = reincluidas.Value!.Documento;
         IReadOnlyList<MotivoComLugar> motivosQueSaem = basePublicada is not null && documento.Alteracoes.MudamOsMotivos
             ? MotivosQueSaem(documento, versaoBase, processo, basePublicada) : [];
         ConfiguracaoDeclarada configuracao = processo.Declaracao();
         PlanoDaRetificacao plano = PlanoLidoDoDocumento(documento, configuracao, motivosQueSaem);
         IReadOnlyList<MotivoNoDocumento> publicados = PublicadosDe(versaoBase);
         if (!PrecisaLerOsCadastros(documento, publicados))
-            return await AplicarSemInclusoesAsync(documento, versaoBase, processo, configuracao, plano, instante, cancellationToken).ConfigureAwait(false);
+            return await AplicarSemInclusoesAsync(reincluidas.Value!, versaoBase, processo, configuracao, plano, instante, cancellationToken).ConfigureAwait(false);
         Result<InclusoesDaRetificacaoLidas> lidas = await leituraDasInclusoes.LerAsync(documento.Declaracoes, configuracao, instante, cancellationToken, VersaoConfiguracao.NumeroDaSucessora(versaoBase.NumeroVersao), documento.Alteracoes.MudamAsExigencias, publicados).ConfigureAwait(false);
         if (lidas.IsFailure) return Result<DocumentoAplicado>.Failure(lidas.Error!);
         plano = PlanoComModalidades(plano, documento, configuracao, lidas.Value!.Cadastros);
-        return await AplicarComInclusoesAsync(documento, versaoBase, processo, plano, lidas.Value!, instante, cancellationToken).ConfigureAwait(false);
+        return await AplicarComInclusoesAsync(reincluidas.Value!, versaoBase, processo, plano, lidas.Value!, instante, cancellationToken).ConfigureAwait(false);
     }
 
     private static bool PrecisaLerOsCadastros(DocumentoDaRetificacao documento, IReadOnlyList<MotivoNoDocumento> publicados) =>
@@ -55,32 +59,34 @@ public sealed class AplicacaoDoDocumentoDaRetificacao(LeituraDasExigenciasDaReti
         return MudancaNosMotivos.Apurar(publicados, documento.Declaracoes.MotivosDeDecisao, processo.Declaracao(), basePublicada).Retirados;
     }
 
-    private async Task<Result<DocumentoAplicado>> AplicarSemInclusoesAsync(DocumentoDaRetificacao documento, VersaoConfiguracao versaoBase,
+    private async Task<Result<DocumentoAplicado>> AplicarSemInclusoesAsync(ReinclusoesLidas reincluidas, VersaoConfiguracao versaoBase,
         ProcessoSeletivo processo, ConfiguracaoDeclarada configuracao, PlanoDaRetificacao plano, InstanteDoComando instante, CancellationToken cancellationToken)
     {
+        DocumentoDaRetificacao documento = reincluidas.Documento;
         if (!documento.Alteracoes.MudamAsExigencias) return AplicarPeriodos(processo, configuracao, plano, documento, versaoBase);
-        Result<ExigenciasDaRetificacaoLidas> lidas = await leitura.LerAsync(documento, versaoBase, processo, configuracao, instante, cancellationToken).ConfigureAwait(false);
+        Result<ExigenciasLidas> lidas = await leitura.LerAsync(documento, configuracao, reincluidas.Exigencias, instante, cancellationToken).ConfigureAwait(false);
         if (lidas.IsFailure) return Result<DocumentoAplicado>.Failure(lidas.Error!);
-        return AplicarPlano(processo, plano with { Exigencias = lidas.Value!.Exigencias.Exigencias }, lidas.Value.Exigencias.Origem, lidas.Value.Alteracoes, documento, versaoBase);
+        return AplicarPlano(processo, plano with { Exigencias = lidas.Value!.Exigencias }, lidas.Value.Origem, documento, versaoBase);
     }
 
-    private async Task<Result<DocumentoAplicado>> AplicarComInclusoesAsync(DocumentoDaRetificacao documento, VersaoConfiguracao versaoBase,
+    private async Task<Result<DocumentoAplicado>> AplicarComInclusoesAsync(ReinclusoesLidas reincluidas, VersaoConfiguracao versaoBase,
         ProcessoSeletivo processo, PlanoDaRetificacao plano, InclusoesDaRetificacaoLidas lidas,
         InstanteDoComando instante, CancellationToken cancellationToken)
     {
+        DocumentoDaRetificacao documento = reincluidas.Documento;
         InclusoesLidas inclusoes = lidas.Inclusoes;
         ConfiguracaoDeclarada ampliada = processo.Declaracao().ComPartesIncluidas(inclusoes.Fases, inclusoes.Etapas, inclusoes);
         if (!documento.Alteracoes.MudamAsExigencias)
-            return AplicarPlano(processo, plano with { Inclusoes = inclusoes }, OrigemNoDocumento.Reunir([inclusoes.Origem, ExigenciasDaRetificacao.OrigemDasPosicoes(documento.Declaracoes, ampliada)]), documento.Alteracoes, documento, versaoBase);
-        Result<ExigenciasDaRetificacaoLidas> exigencias = await leitura.LerAsync(documento, versaoBase, processo, ampliada, instante, cancellationToken, lidas.Cadastros).ConfigureAwait(false);
+            return AplicarPlano(processo, plano with { Inclusoes = inclusoes }, OrigemNoDocumento.Reunir([inclusoes.Origem, ExigenciasDaRetificacao.OrigemDasPosicoes(documento.Declaracoes, ampliada)]), documento, versaoBase);
+        Result<ExigenciasLidas> exigencias = await leitura.LerAsync(documento, ampliada, reincluidas.Exigencias, instante, cancellationToken, lidas.Cadastros).ConfigureAwait(false);
         if (exigencias.IsFailure) return Result<DocumentoAplicado>.Failure(exigencias.Error!);
-        return AplicarPlano(processo, plano with { Exigencias = exigencias.Value!.Exigencias.Exigencias, Inclusoes = inclusoes },
-            OrigemNoDocumento.Reunir([inclusoes.Origem, exigencias.Value.Exigencias.Origem]), exigencias.Value.Alteracoes, documento, versaoBase);
+        return AplicarPlano(processo, plano with { Exigencias = exigencias.Value!.Exigencias, Inclusoes = inclusoes },
+            OrigemNoDocumento.Reunir([inclusoes.Origem, exigencias.Value.Origem]), documento, versaoBase);
     }
 
-    private Result<DocumentoAplicado> AplicarPlano(ProcessoSeletivo processo, PlanoDaRetificacao plano, OrigemNoDocumento origem, AlteracoesDoDocumento alteracoes, DocumentoDaRetificacao documento, VersaoConfiguracao versaoBase)
+    private Result<DocumentoAplicado> AplicarPlano(ProcessoSeletivo processo, PlanoDaRetificacao plano, OrigemNoDocumento origem, DocumentoDaRetificacao documento, VersaoConfiguracao versaoBase)
     {
-        (EtapaNoDocumento Etapa, ParteLida<PredicadoDnf> Lida)[] condicoes = LerCondicoes(processo, alteracoes, documento);
+        (EtapaNoDocumento Etapa, ParteLida<PredicadoDnf> Lida)[] condicoes = LerCondicoes(processo, documento.Alteracoes, documento);
         FieldError[] erros = [.. condicoes.SelectMany(par => par.Lida.Recusas.Select(erro => erro with { Field = PonteiroNoDocumento.Converter($"etapas[{par.Etapa.PosicaoNoDocumento}].{erro.Field}", OrigemNoDocumento.Identidade) }))];
         ManifestacaoLida manifestacao = LerManifestacao(documento);
         IReadOnlyList<MotivoNoDocumento> publicados = PublicadosDe(versaoBase);
@@ -93,7 +99,7 @@ public sealed class AplicacaoDoDocumentoDaRetificacao(LeituraDasExigenciasDaReti
             publicados, (plano.Inclusoes?.PosicoesDosMotivosAdotados ?? []).ToHashSet());
         OrigemNoDocumento reunida = OrigemNoDocumento.Reunir([origem, manifestacao.Origem, origemDasBancas, origemDosMotivos]);
         reunida = RegistrarRecusas(reunida, configuracao, condicoes);
-        return Result<DocumentoAplicado>.Success(new(reunida, alteracoes, plano.Inclusoes?.Motivos ?? [], plano.MotivosQueSaem));
+        return Result<DocumentoAplicado>.Success(new(reunida, documento.Alteracoes, plano.Inclusoes?.Motivos ?? [], plano.MotivosQueSaem));
     }
 
     private static (EtapaNoDocumento Etapa, ParteLida<PredicadoDnf> Lida)[] LerCondicoes(
@@ -128,12 +134,12 @@ public sealed class AplicacaoDoDocumentoDaRetificacao(LeituraDasExigenciasDaReti
     }
 
     private IReadOnlyList<MotivoNoDocumento> PublicadosDe(VersaoConfiguracao versaoBase) =>
-        DeclaracoesDoDocumentoLidas.De(leitura.Comparacao.Projetar(versaoBase)).MotivosDeDecisao;
+        DeclaracoesDoDocumentoLidas.De(comparacao.Projetar(versaoBase)).MotivosDeDecisao;
 
     private Result<DocumentoAplicado> AplicarPeriodos(ProcessoSeletivo processo, ConfiguracaoDeclarada configuracao, PlanoDaRetificacao plano, DocumentoDaRetificacao documento, VersaoConfiguracao versaoBase)
     {
         return AplicarPlano(processo, plano,
-            ExigenciasDaRetificacao.OrigemDasPosicoes(documento.Declaracoes, configuracao), documento.Alteracoes, documento, versaoBase);
+            ExigenciasDaRetificacao.OrigemDasPosicoes(documento.Declaracoes, configuracao), documento, versaoBase);
     }
     private static ManifestacaoLida LerManifestacao(DocumentoDaRetificacao documento) => documento.Alteracoes.MudaAManifestacao
         ? ManifestacaoDaRetificacao.Ler(documento.Declaracoes)

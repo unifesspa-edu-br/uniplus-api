@@ -77,10 +77,9 @@ public sealed class AplicacaoDasInclusoesDaRetificacaoTests
         };
         IProjecaoDaVersaoPublicada projecao = Substitute.For<IProjecaoDaVersaoPublicada>();
         projecao.Projetar(Arg.Any<VersaoPublicada>()).Returns(_ => Result<JsonObject>.Success((JsonObject)baseDoDocumento.DeepClone()));
-        LeituraDasExigenciasDaRetificacao leitura = new(cadastros.CadastrosCitados,
-            new ExigenciasJaPublicadas(Substitute.For<IProcessoSeletivoRepository>(), Substitute.For<IRegistroCodecsEnvelope>()),
-            new ComparacaoComAVersaoBase(projecao, ServicosDoCongelamentoDeTeste.EsquemaVazio()));
-        return new(leitura, new LeituraDasInclusoesDaRetificacao(cadastros.CadastrosCitados));
+        ComparacaoComAVersaoBase comparacao = new(projecao, ServicosDoCongelamentoDeTeste.EsquemaVazio());
+        return new(new LeituraDasExigenciasDaRetificacao(cadastros.CadastrosCitados), new LeituraDasInclusoesDaRetificacao(cadastros.CadastrosCitados),
+            new ReinclusoesDaRetificacao(new ExigenciasEFormulariosJaPublicados(Substitute.For<IProcessoSeletivoRepository>(), Substitute.For<IRegistroCodecsEnvelope>()), comparacao), comparacao);
     }
 
     [Fact]
@@ -238,9 +237,8 @@ public sealed class AplicacaoDasInclusoesDaRetificacaoTests
     {
         IProcessoSeletivoRepository repositorio = Substitute.For<IProcessoSeletivoRepository>();
         repositorio.ObterVersoesAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns([]);
-        LeituraDasExigenciasDaRetificacao exigencias = new(cadastros.CadastrosCitados,
-            new ExigenciasJaPublicadas(repositorio, Substitute.For<IRegistroCodecsEnvelope>()),
-            new ComparacaoComAVersaoBase(ProjecaoVaziaDeTeste.Criar(), ServicosDoCongelamentoDeTeste.EsquemaVazio()));
-        return new(exigencias, new LeituraDasInclusoesDaRetificacao(cadastros.CadastrosCitados));
+        ComparacaoComAVersaoBase comparacao = new(ProjecaoVaziaDeTeste.Criar(), ServicosDoCongelamentoDeTeste.EsquemaVazio());
+        return new(new LeituraDasExigenciasDaRetificacao(cadastros.CadastrosCitados), new LeituraDasInclusoesDaRetificacao(cadastros.CadastrosCitados),
+            new ReinclusoesDaRetificacao(new ExigenciasEFormulariosJaPublicados(repositorio, Substitute.For<IRegistroCodecsEnvelope>()), comparacao), comparacao);
     }
 }

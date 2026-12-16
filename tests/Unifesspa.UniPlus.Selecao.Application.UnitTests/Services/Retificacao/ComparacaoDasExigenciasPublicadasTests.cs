@@ -35,7 +35,7 @@ public sealed class ComparacaoDasExigenciasPublicadasTests
         VersaoConfiguracao atual = Preparar(true);
         JsonObject enviado = Documento(Exigencia("outra", true) + "," + Exigencia("anterior", obrigatorio));
         ComparacaoComAVersaoBase comparacao = Comparacao();
-        AlteracoesDoDocumento resultado = comparacao.CompararComAsJaPublicadas(atual, enviado, _publicadas, comparacao.Comparar(atual, enviado));
+        AlteracoesDoDocumento resultado = comparacao.CompararComAsJaPublicadas(atual, enviado, new(_publicadas, new Dictionary<string, VersaoConfiguracao>(StringComparer.Ordinal)), comparacao.Comparar(atual, enviado));
         resultado.Itens.Where(item => item.Chave == "anterior").Should().HaveCount(quantidade);
         resultado.Itens.Should().Contain(item => item.Chave == "anterior" && item.Tipo == TipoDaAlteracao.ParteIncluida);
         if (!obrigatorio) resultado.Itens.Should().Contain(item => item.Tipo == TipoDaAlteracao.CampoAlterado && item.Ponteiro == Lista + "/1/obrigatorio");
@@ -47,7 +47,7 @@ public sealed class ComparacaoDasExigenciasPublicadasTests
         VersaoConfiguracao atual = Preparar(false);
         JsonObject enviado = Documento(Exigencia("nova", true));
         ComparacaoComAVersaoBase comparacao = Comparacao();
-        AlteracoesDoDocumento resultado = comparacao.CompararComAsJaPublicadas(atual, enviado, _publicadas, comparacao.Comparar(atual, enviado));
+        AlteracoesDoDocumento resultado = comparacao.CompararComAsJaPublicadas(atual, enviado, new(_publicadas, new Dictionary<string, VersaoConfiguracao>(StringComparer.Ordinal)), comparacao.Comparar(atual, enviado));
         resultado.Itens.Should().ContainSingle().Which.Tipo.Should().Be(TipoDaAlteracao.ParteIncluida);
     }
 

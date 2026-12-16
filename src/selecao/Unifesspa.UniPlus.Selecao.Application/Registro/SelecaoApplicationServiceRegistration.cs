@@ -351,7 +351,8 @@ public static class SelecaoApplicationServiceRegistration
 
     private static void AddLeiturasDaRetificacao(IServiceCollection services)
     {
-        services.AddScoped<ExigenciasJaPublicadas>();
+        services.AddScoped<ExigenciasEFormulariosJaPublicados>();
+        services.AddScoped<ReinclusoesDaRetificacao>();
         services.AddScoped<LeituraDasExigenciasDaRetificacao>();
         services.AddScoped<LeituraDasInclusoesDaRetificacao>();
     }

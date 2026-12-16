@@ -126,9 +126,9 @@ public sealed class AplicacaoDasBancasMantidasNaRetificacaoTests
 
     private static AplicacaoDoDocumentoDaRetificacao Servico(CenarioDoRascunho cadastros)
     {
-        LeituraDasExigenciasDaRetificacao exigencias = new(cadastros.CadastrosCitados,
-            new ExigenciasJaPublicadas(Substitute.For<IProcessoSeletivoRepository>(), Substitute.For<IRegistroCodecsEnvelope>()),
-            new ComparacaoComAVersaoBase(ProjecaoVaziaDeTeste.Criar(), ServicosDoCongelamentoDeTeste.EsquemaVazio()));
-        return new(exigencias, new LeituraDasInclusoesDaRetificacao(cadastros.CadastrosCitados));
+        ComparacaoComAVersaoBase comparacao = new(ProjecaoVaziaDeTeste.Criar(), ServicosDoCongelamentoDeTeste.EsquemaVazio());
+        ReinclusoesDaRetificacao reinclusoes = new(
+            new ExigenciasEFormulariosJaPublicados(Substitute.For<IProcessoSeletivoRepository>(), Substitute.For<IRegistroCodecsEnvelope>()), comparacao);
+        return new(new LeituraDasExigenciasDaRetificacao(cadastros.CadastrosCitados), new LeituraDasInclusoesDaRetificacao(cadastros.CadastrosCitados), reinclusoes, comparacao);
     }
 }
