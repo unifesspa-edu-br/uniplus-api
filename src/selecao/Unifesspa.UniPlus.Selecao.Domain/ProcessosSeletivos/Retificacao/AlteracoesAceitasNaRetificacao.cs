@@ -11,7 +11,7 @@ public static class AlteracoesAceitasNaRetificacao
 {
     private const string BlocoDasFases = "/cronograma/fases";
     private const string BlocoDasEtapas = "/etapas";
-    private const string ListaDasAlteracoesAceitas = "mudanças no início e no fim de fases e etapas, pré-análise de fase não iniciada, inclusão e retirada de exigências de documento, inclusão de novas fases e etapas ao fim com seus motivos, inclusão de bancas novas, composição, modo de decisão, itens de conferência e declaração de impedimento de quem avaliou de bancas mantidas em fase não iniciada, composição, modo de decisão e itens de conferência de bancas mantidas em fase não iniciada, composição e modo de decisão de bancas mantidas em fase não iniciada, mudança da opção de enviar com o cadastro em análise em formulário de fase não concluída e declaração de manifestação de interesse quando não prevista";
+    private const string ListaDasAlteracoesAceitas = "mudanças no início e no fim de fases e etapas, pré-análise de fase não iniciada, inclusão e retirada de exigências de documento, inclusão de novas fases e etapas ao fim com seus motivos, inclusão de bancas novas, composição, modo de decisão, itens de conferência e declaração de impedimento de quem avaliou de bancas mantidas em fase não iniciada, banca responsável de item de publicação prevista em fase não iniciada e sem publicação do item, mudança da opção de enviar com o cadastro em análise em formulário de fase não concluída e declaração de manifestação de interesse quando não prevista";
     private const string Inicio = "inicio";
     private const string Fim = "fim";
 
@@ -34,7 +34,7 @@ public static class AlteracoesAceitasNaRetificacao
         || alteracao.Bloco == "/motivosDeDecisao"
         || (manifestacaoPublicada is null && alteracao.Ponteiro == "/manifestacaoDeInteresse")
         || ParteIncluida(alteracao)
-        || BancaIncluidaOuMantida(alteracao)
+        || MudancaDeBancaAceita(alteracao)
         || DocumentosExigidos(alteracao)
         || EnvioComOCadastroEmAnalise(alteracao);
 
@@ -48,8 +48,9 @@ public static class AlteracoesAceitasNaRetificacao
         && PonteiroNoDocumento.SegmentosDoPonteiro(alteracao.Ponteiro) is ["formularios", var posicao, "permiteEnviarComOCadastroEmAnalise"]
         && int.TryParse(posicao, NumberStyles.None, CultureInfo.InvariantCulture, out _);
 
-    private static bool BancaIncluidaOuMantida(AlteracoesDoDocumento.Alteracao alteracao) =>
-        BancaIncluida(alteracao) || MudancaDaBancaMantida.De(alteracao) is not null;
+    private static bool MudancaDeBancaAceita(AlteracoesDoDocumento.Alteracao alteracao) =>
+        BancaIncluida(alteracao) || MudancaDaBancaMantida.De(alteracao) is not null
+        || MudancaDaBancaResponsavelDoProduto.De(alteracao) is not null;
 
     private static bool PrazoDaParte(AlteracoesDoDocumento.Alteracao alteracao) =>
         alteracao.Chave is not null && alteracao.Bloco is BlocoDasFases or BlocoDasEtapas
