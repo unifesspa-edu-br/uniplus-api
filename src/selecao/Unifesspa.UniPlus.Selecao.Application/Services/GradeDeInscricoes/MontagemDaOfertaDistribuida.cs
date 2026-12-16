@@ -12,8 +12,7 @@ internal static class MontagemDaOfertaDistribuida
     {
         CopiaDaOfertaDeCurso copia = oferta.Copia;
         IdentificacaoAtualDaOferta? identificacao = identificacoes.FirstOrDefault(item => item.OfertaId == oferta.OfertaCursoOrigemId);
-        OfertaDeCursoCertameDto publicada = new(oferta.OfertaCursoOrigemId, copia.CursoNome, copia.CursoGrau,
-            copia.UnidadeOfertanteNome, copia.CidadeDoLocalDeOferta, copia.RegimeDeTurno, copia.Turnos);
+        OfertaDeCursoCertameDto publicada = OfertaDeCursoCertameDto.DaCopia(oferta.OfertaCursoOrigemId, copia);
         CursoDaOfertaDto? curso = identificacao is null ? null : new(identificacao.CursoId, identificacao.CursoCodigo, copia.CursoNome, copia.CursoGrau);
         CampusDaOferta? campusAtual = identificacao?.Campus;
         CampusDaOfertaDto? campus = campusAtual is null ? null : new(campusAtual.Id, campusAtual.Sigla, campusAtual.Nome, copia.CidadeDoLocalDeOferta);
