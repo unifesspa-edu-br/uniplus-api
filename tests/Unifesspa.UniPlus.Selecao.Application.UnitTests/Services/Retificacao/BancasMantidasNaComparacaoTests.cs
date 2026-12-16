@@ -11,6 +11,34 @@ using Unifesspa.UniPlus.Selecao.Infrastructure.DocumentoDaConfiguracao;
 public sealed class BancasMantidasNaComparacaoTests
 {
     [Theory]
+    [InlineData("cronograma", "fases", "bancasRequeridas", "/cronograma/fases", null, true)]
+    [InlineData("cronograma", "fases", "bancasRequeridas", "/cronograma/fases", true, false)]
+    [InlineData("cronograma", "fases", "bancasRequeridas", "/cronograma/fases", true, null)]
+    [InlineData("cronograma", "fases", "bancasRequeridas", "/cronograma/fases", false, null)]
+    [InlineData(null, "etapas", "bancas", "/etapas", null, true)]
+    [InlineData(null, "etapas", "bancas", "/etapas", true, false)]
+    [InlineData(null, "etapas", "bancas", "/etapas", true, null)]
+    [InlineData(null, "etapas", "bancas", "/etapas", false, null)]
+    public void Entre_ImpedimentoDeBancaMantidaAlterado_IdentificaCampoEPosicao(string? grupo, string lista,
+        string bancas, string bloco, bool? anterior, bool? enviado)
+    {
+        AlteracoesDoDocumento diferencas = DiferencasDoDocumento.Entre(
+            (JsonObject)JsonNode.Parse(DocumentoComImpedimento(grupo, lista, bancas, anterior))!,
+            (JsonObject)JsonNode.Parse(DocumentoComImpedimento(grupo, lista, bancas, enviado))!,
+            new EsquemaDoDocumentoDaConfiguracao().Forma, PartesJaPublicadas.Nenhuma);
+        diferencas.Itens.Should().ContainSingle().Which.Should().Be(new AlteracoesDoDocumento.Alteracao(
+            bloco, "lugar", $"{bancas}/banca/impedeQuemAvaliouDeJulgarORecurso",
+            $"{bloco}/0/{bancas}/0/impedeQuemAvaliouDeJulgarORecurso", TipoDaAlteracao.CampoAlterado));
+    }
+
+    private static string DocumentoComImpedimento(string? grupo, string lista, string bancas, bool? impedimento)
+    {
+        string propriedade = impedimento is null ? string.Empty : $",\"impedeQuemAvaliouDeJulgarORecurso\":{impedimento.ToString()!.ToLowerInvariant()}";
+        string conteudo = $$$"""{"{{{lista}}}":[{"chave":"lugar","{{{bancas}}}":[{"chave":"banca"{{{propriedade}}}}]}]}""";
+        return grupo is null ? conteudo : $$$"""{"{{{grupo}}}":{{{conteudo}}}}""";
+    }
+
+    [Theory]
     [InlineData("cronograma", "fases", "bancasRequeridas", "/cronograma/fases")]
     [InlineData(null, "etapas", "bancas", "/etapas")]
     public void Entre_ItemIncluidoEmBancaMantida_IdentificaCampoEPosicao(string? grupo, string lista, string bancas, string bloco)
