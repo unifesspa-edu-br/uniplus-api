@@ -1,6 +1,8 @@
 namespace Unifesspa.UniPlus.Selecao.Application.Commands.ProcessosSeletivos;
 
 using Domain.ProcessosSeletivos.Dados;
+using Domain.ValueObjects;
+using Services.DocumentoDaConfiguracao;
 using Domain.ProcessosSeletivos.Opcoes;
 
 using Unifesspa.UniPlus.Configuracao.Contracts;
@@ -28,6 +30,9 @@ internal static class CatalogoDosDadosCitadosDoVivo
             DadosCalculados = CodigosDeOrigem(dados, OrigemDado.Calculado),
         };
     }
+
+    internal static IReadOnlyDictionary<string, DadoDoCandidatoCitado> DadosDoCandidato(IEnumerable<DadoCandidatoView> dados) =>
+        dados.ToDictionary(static dado => dado.Codigo, LeituraDosDadosDoCandidatoCitados.Citado, StringComparer.Ordinal);
 
     internal static IReadOnlyDictionary<string, DadoDoCatalogoParaOpcoes> ParaOpcoes(IReadOnlyList<DadoCandidatoView> dados)
     {

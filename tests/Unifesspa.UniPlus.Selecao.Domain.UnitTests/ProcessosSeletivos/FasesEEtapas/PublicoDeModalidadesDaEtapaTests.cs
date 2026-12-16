@@ -6,25 +6,43 @@ using AwesomeAssertions;
 
 using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Regras.ValueObjects;
+using Unifesspa.UniPlus.Regras.Formularios;
+using Unifesspa.UniPlus.Selecao.Domain.Enums;
+using Unifesspa.UniPlus.Selecao.Domain.Entities;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Dados;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Formularios;
+using Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.Formularios;
+using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.FasesEEtapas;
 
 public sealed class PublicoDeModalidadesDaEtapaTests
 {
     private static readonly string[] Oferta = ["AC", "AC_PCD", "LB_PPI", "LB_PCD", "LB_Q", "LB_EP", "LI_PPI", "LI_PCD", "LI_EP", "LI_Q"];
-    private static readonly Dictionary<string, DescritorDadoCandidato> Catalogo = new(StringComparer.Ordinal)
+    private static readonly Dictionary<string, DadoDoCandidatoCitado> Catalogo = new(StringComparer.Ordinal)
     {
-        ["COR_RACA"] = DescritorDadoCandidato.Criar("COR_RACA", TipoDominioDado.CategoricoEstatico, ["BRANCA", "PRETA", "PARDA", "AMARELA", "INDIGENA"]).Value!,
-        ["PCD"] = DescritorDadoCandidato.Criar("PCD", TipoDominioDado.Booleano, null).Value!,
-        ["IDADE"] = DescritorDadoCandidato.Criar("IDADE", TipoDominioDado.Numerico, null).Value!,
-        ["MODALIDADE_CONVOCACAO"] = DescritorDadoCandidato.Criar("MODALIDADE_CONVOCACAO", TipoDominioDado.CategoricoDinamico, null).Value!,
-        ["MODALIDADE"] = DescritorDadoCandidato.Criar("MODALIDADE", TipoDominioDado.CategoricoDinamico, null).Value!,
+        ["COR_RACA"] = Dado("COR_RACA", TipoDoDado.Opcao, FonteValoresDado.Catalogo, ["BRANCA", "PRETA", "PARDA", "AMARELA", "INDIGENA"]),
+        ["PCD"] = Dado("PCD", TipoDoDado.SimOuNao),
+        ["IDADE"] = Dado("IDADE", TipoDoDado.Numerico),
+        ["MODALIDADE_CONVOCACAO"] = Dado("MODALIDADE_CONVOCACAO", TipoDoDado.Opcao, FonteValoresDado.Modalidade),
+        ["MODALIDADE"] = Dado("MODALIDADE", TipoDoDado.Opcao, FonteValoresDado.Modalidade),
     };
-    private static readonly HashSet<string> Unicos = new(StringComparer.Ordinal) { "COR_RACA", "PCD", "IDADE", "MODALIDADE_CONVOCACAO" };
-    private static readonly Dictionary<string, DominioDeValores> Dominios = new(StringComparer.Ordinal)
+
+    private static DadoDoCandidatoCitado Dado(string codigo, TipoDoDado tipo, FonteValoresDado? fonte = null, string[]? valores = null) =>
+        new(new DadoDoCatalogo(codigo, codigo, tipo, QuantidadeDeValores.ValorUnico, OrigemDado.Calculado, "", fonte,
+            EscopoDado.Candidato, true, [.. (valores ?? []).Select(static valor => new ValorDoCatalogo(valor, valor, true))], true),
+            new CopiaDoItemNoCatalogo(OrigemValoresColeta.Catalogo, null, "", "", "", "", null));
+
+    [Fact]
+    public void DadoDaModalidade_FaseAntesEDepoisDoResultadoFinal_EscolheDadoConhecido()
     {
-        ["MODALIDADE_CONVOCACAO"] = DominioDeValores.Enumerado(Oferta),
-        ["MODALIDADE"] = DominioDeValores.Enumerado(Oferta),
-    };
+        FaseCronograma inscricao = FaseDeTeste.Criar(1, "INSCRICAO");
+        FaseCronograma resultado = FaseDeTeste.Criar(2, "RESULTADO_FINAL");
+        CatalogoDosDadosCitados catalogo = new(new Dictionary<string, string> { ["MODALIDADE_CONVOCACAO"] = "RESULTADO_FINAL" }, [],
+            new Dictionary<string, IReadOnlyCollection<string>>());
+        ConhecimentoDosDados conhecimento = new([], catalogo, [inscricao, resultado]);
+        PublicoDeModalidadesDaEtapa.DadoDaModalidade(conhecimento, new PontoDeUso(inscricao, null)).Should().Be("MODALIDADE");
+        PublicoDeModalidadesDaEtapa.DadoDaModalidade(conhecimento, new PontoDeUso(resultado, null)).Should().Be("MODALIDADE_CONVOCACAO");
+    }
 
     [Fact]
     public void Calcular_Heteroidentificacao_AlcancaSomenteModalidadesPpi()
@@ -57,6 +75,16 @@ public sealed class PublicoDeModalidadesDaEtapaTests
     {
         PublicoDeModalidadesDaEtapa publico = Calcular(Predicado([[("COR_RACA", "PRETA"), ("COR_RACA", "PARDA")]]));
         publico.Modalidades.Should().BeEmpty();
+        publico.Impossivel.Should().BeTrue();
+    }
+
+    [Fact]
+    public void Calcular_ValorDesativado_NaoConsideraValorAdmitido()
+    {
+        DadoDoCandidatoCitado cor = Catalogo["COR_RACA"];
+        DadoDoCatalogo dado = cor.Dado with { Valores = [new("PRETA", "Preta", false), new("PARDA", "Parda", true)] };
+        Dictionary<string, DadoDoCandidatoCitado> catalogo = new(Catalogo, StringComparer.Ordinal) { ["COR_RACA"] = cor with { Dado = dado } };
+        PublicoDeModalidadesDaEtapa publico = PublicoDeModalidadesDaEtapa.Calcular(Predicado([[ ("COR_RACA", "PRETA") ]]), Oferta, "MODALIDADE", catalogo);
         publico.Impossivel.Should().BeTrue();
     }
 
@@ -117,7 +145,7 @@ public sealed class PublicoDeModalidadesDaEtapaTests
     }
 
     private static PublicoDeModalidadesDaEtapa Calcular(PredicadoDnf condicao, IReadOnlyList<string>? oferta = null, string dado = "MODALIDADE_CONVOCACAO") =>
-        PublicoDeModalidadesDaEtapa.Calcular(condicao, oferta ?? Oferta, dado, Catalogo, Unicos, Dominios);
+        PublicoDeModalidadesDaEtapa.Calcular(condicao, oferta ?? Oferta, dado, Catalogo);
 
     private static PredicadoDnf Predicado((string Dado, string Valor)[][] alternativas) =>
         PredicadoDnf.CriarDeCondicoesAgrupadas([.. alternativas.SelectMany((alternativa, indice) => alternativa.Select(item =>

@@ -166,6 +166,7 @@ public sealed class AvaliacaoDaConformidade(
             Precedencias = leituras.Precedencias,
             CatalogoDosDados = CatalogoDosDadosCitadosDoVivo.De(catalogo.Dados),
             DadosParaOpcoes = CatalogoDosDadosCitadosDoVivo.ParaOpcoes(catalogo.Dados),
+            DadosDoCandidato = CatalogoDosDadosCitadosDoVivo.DadosDoCandidato(catalogo.Dados),
         };
     }
 

@@ -1,6 +1,13 @@
 namespace Unifesspa.UniPlus.Selecao.Application.UnitTests.Services.DocumentoDaConfiguracao;
 
+using System.Text.Json;
+
 using AwesomeAssertions;
+
+using NSubstitute;
+
+using Unifesspa.UniPlus.Configuracao.Contracts;
+using Unifesspa.UniPlus.Selecao.Application.UnitTests.Commands;
 
 using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Selecao.Application.Services.DocumentoDaConfiguracao;
@@ -130,6 +137,21 @@ public sealed class CodigosCitadosNaAvaliacaoTests
     {
         Codigos(Classificacao("Res. 805/2024")).ResolucaoDePesos.Should().Be("Res. 805/2024");
         Codigos(Classificacao()).ResolucaoDePesos.Should().BeNull();
+    }
+
+    [Fact]
+    public async Task Em_CondicaoDoPublicoDaEtapa_LeOsDadosCitados()
+    {
+        EtapaNoDocumento etapa = Etapa(0) with { CondicaoDoPublico = [[
+            new("MODALIDADE_CONVOCACAO", "IGUAL", JsonSerializer.SerializeToElement("LB_PPI")),
+            new("COR_RACA", "IGUAL", JsonSerializer.SerializeToElement("PRETA"))]] };
+        CodigosCitadosPorCadastro codigos = CodigosCitadosNoDocumento.Em(new DeclaracoesDoDocumento(Identificacao, []) { Etapas = [etapa] });
+        IDadoCandidatoReader catalogo = Substitute.For<IDadoCandidatoReader>();
+        DadoCandidatoView dado = CenarioDosCriteriosDeDesempate.DadosDoCatalogo()[0];
+        catalogo.ListarAsync(Arg.Any<CancellationToken>()).Returns([dado with { Codigo = "MODALIDADE_CONVOCACAO" }, dado with { Codigo = "COR_RACA" }]);
+        DadosDoCandidatoLidos lidos = await new LeituraDosDadosDoCandidatoCitados(catalogo).LerAsync(codigos, CancellationToken.None);
+        lidos.DadosDaColeta.Keys.Should().Equal("MODALIDADE_CONVOCACAO", "COR_RACA");
+        await catalogo.Received(1).ListarAsync(Arg.Any<CancellationToken>());
     }
 
     [Fact(DisplayName = "A união dos cadastros soma o que as etapas citam ao que as fases citam, sem repetir código")]
