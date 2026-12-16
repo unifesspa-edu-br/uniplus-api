@@ -23,7 +23,7 @@ internal static class ErrosDasCondicoesDaRetificacao
         new(RetificacaoErrorCodes.PeriodoDeIsencaoReduzido, Recusa("periodo_de_isencao_reduzido", "O período de isenção da taxa não se reduz")),
         new(RetificacaoErrorCodes.FaseNovaJaIniciada, Recusa("fase_nova_ja_iniciada", "A fase nova precisa começar depois do momento da retificação")),
         new(RetificacaoErrorCodes.EtapaNovaEmFaseIniciada, Recusa("etapa_nova_em_fase_iniciada", "A etapa nova não pode entrar numa fase que já começou")),
-        new(RetificacaoErrorCodes.BancaNovaEmFaseConcluida, Recusa("banca_nova_em_fase_concluida", "Banca nova em fase já concluída")),
+        .. MapeamentosDeBanca(),
         new(RetificacaoErrorCodes.PeriodoDeIsencaoEncerradoReaberto, Recusa("periodo_de_isencao_encerrado_reaberto", "O período de isenção da taxa já encerrado não reabre")),
     ];
 
@@ -31,6 +31,12 @@ internal static class ErrosDasCondicoesDaRetificacao
     [
         new(RetificacaoErrorCodes.FaseEmAndamentoAlterada, Recusa("fase_em_andamento_alterada", "Esta configuração não muda numa fase que já começou")),
         new(RetificacaoErrorCodes.FaseConcluidaAlterada, Recusa("fase_concluida_alterada", "Esta alteração não é aceita numa fase concluída")),
+    ];
+
+    private static IEnumerable<KeyValuePair<string, DomainErrorMapping>> MapeamentosDeBanca() =>
+    [
+        new(RetificacaoErrorCodes.BancaNovaEmFaseConcluida, Recusa("banca_nova_em_fase_concluida", "Banca nova em fase já concluída")),
+        new(RetificacaoErrorCodes.BancaComVinculoOperacionalNaoSai, Recusa("banca_com_vinculo_operacional_nao_sai", "Banca com vínculo operacional não pode ser retirada")),
     ];
 
     private static DomainErrorMapping Recusa(string codigo, string titulo) =>

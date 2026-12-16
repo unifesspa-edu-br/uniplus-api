@@ -23,6 +23,12 @@ public sealed record DadosDaExecucao
 
     public IReadOnlyDictionary<CodigoDoFormulario, DateTimeOffset> PrazosVencidosAEncerrar { get; init; } = new Dictionary<CodigoDoFormulario, DateTimeOffset>();
 
+    /// <summary>As bancas com designação registrada vigente ou futura.</summary>
+    public IReadOnlySet<Guid> BancasComDesignacaoRegistrada { get; init; } = new HashSet<Guid>();
+
+    /// <summary>As bancas com designação em montagem.</summary>
+    public IReadOnlySet<Guid> BancasComDesignacaoEmMontagem { get; init; } = new HashSet<Guid>();
+
     /// <summary>
     /// Por oferta de curso (pela origem), as modalidades de concorrência (pela origem) em que alguma inscrição
     /// enviada concorre, na primeira e na segunda opção. O rascunho não conta.
