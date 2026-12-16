@@ -166,7 +166,7 @@ internal static class ProjecaoDosProdutosPrevistos
         new(
             ciclo.Publicacao is null ? null : projetarAto(ciclo.Publicacao),
             [.. ciclos.PublicacoesSubstituidasDe(OcorrenciaDaPublicacao.DoItem(produto.Item.Chave)).Select(projetarAto)],
-            ciclo.Publicacao is null ? [] : [.. ciclos.Cadeias.CorrecoesDe(ciclo.Publicacao).Select(projetarAto)]);
+            ciclo.Publicacao is null ? [] : [.. ciclos.Cadeias.Correcoes.SeguirAPartirDe(ciclo.Publicacao).Select(projetarAto)]);
 
     private sealed record PublicacoesDoProduto(
         AtoDoProcessoDto? Ato, IReadOnlyList<AtoDoProcessoDto> Anteriores, IReadOnlyList<AtoDoProcessoDto> Correcoes);
