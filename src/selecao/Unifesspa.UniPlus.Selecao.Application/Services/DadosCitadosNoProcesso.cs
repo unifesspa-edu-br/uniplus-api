@@ -21,6 +21,7 @@ internal static class DadosCitadosNoProcesso
             .. CitadosNoFormulario(processo)
                 .Concat(CitadosNaExigencia(processo))
                 .Concat(CitadosNasBancas(processo))
+                .Concat(processo.Etapas.SelectMany(static etapa => etapa.CondicaoDoPublico?.DadosCitados ?? []))
                 .Concat(CitadosNaClassificacao(processo))
                 .Distinct(StringComparer.Ordinal),
         ];

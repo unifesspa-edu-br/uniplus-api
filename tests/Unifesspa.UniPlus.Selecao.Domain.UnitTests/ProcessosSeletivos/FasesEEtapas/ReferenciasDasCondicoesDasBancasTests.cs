@@ -22,6 +22,20 @@ public sealed class ReferenciasDasCondicoesDasBancasTests
 {
     private static readonly ChaveLocal Chave = ChaveLocal.Criar("banca").Value;
 
+    [Fact]
+    public void CondicaoDoPublicoDaEtapa_ReferenciaDadoEValor()
+    {
+        EtapaProcesso etapa = EtapaNaFase("INSCRICAO").Adotada();
+        CondicaoDnf condicao = CondicaoDnf.Criar("MODALIDADE", Operador.AlgumDe, JsonSerializer.SerializeToElement(new[] { "AC", "PCD" })).Value!;
+        etapa.DefinirCondicaoDoPublico(PredicadoDnf.CriarDeCondicoesAgrupadas([(1, condicao)]).Value!);
+        FaseCronograma fase = new ModeloDeFase("INSCRICAO", 1).Adotada();
+        ConfiguracaoDeclarada configuracao = DeclaracoesAdotadasDeTeste.Lida([fase], [etapa], OrigemNoDocumento.Identidade);
+
+        ReferenciasVivas.DadosCitados(configuracao).Should().Contain("MODALIDADE");
+        ReferenciasVivas.Vinculos(configuracao).Valores.Should().Contain(("MODALIDADE", "PCD"));
+        ReferenciasVivas.PrimeiroValorRemovido(configuracao, "MODALIDADE", new HashSet<string> { "AC" }).Should().Be("PCD");
+    }
+
     [Theory]
     [InlineData(false)]
     [InlineData(true)]

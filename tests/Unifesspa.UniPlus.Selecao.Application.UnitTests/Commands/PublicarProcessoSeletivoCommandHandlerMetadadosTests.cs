@@ -155,6 +155,21 @@ public sealed partial class PublicarProcessoSeletivoCommandHandlerTests
         ConferirMetadadosDaModalidade(entradaCapturada);
     }
 
+    [Fact]
+    public async Task Handle_DadoCitadoSomentePeloPublicoDaEtapa_PublicaECongelaMetadado()
+    {
+        ProcessoSeletivo processo = NovoProcessoConforme(out _);
+        EntradaCanonicalizacao? entrada = null;
+        (Mocks mocks, DocumentoAPublicar documento) = NovosMocks(processo, e => entrada = e);
+        mocks.DadoCandidatoReader.ListarAsync(Arg.Any<CancellationToken>())
+            .Returns(CatalogoDoConjuntoBasico.Com((IReadOnlyList<DadoCandidatoView>)[DadoModalidade() with { PontoResolucao = "RESULTADO_FINAL" }]));
+
+        (Result resposta, _) = await HandleAsync(mocks, processo, documento);
+
+        resposta.IsSuccess.Should().BeTrue(resposta.Error?.Message);
+        ConferirMetadadosDaModalidade(entrada);
+    }
+
     private static void ConferirMetadadosDaModalidade(EntradaCanonicalizacao? entradaCapturada)
     {
         entradaCapturada.Should().NotBeNull();

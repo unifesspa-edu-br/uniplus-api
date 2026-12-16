@@ -31,6 +31,7 @@ public sealed class ConferenciaDosDadosAoCongelarTests
     private static IReadOnlyList<DadoCandidatoView> DadosDoCatalogo { get; } =
     [
         .. CatalogoDoConjuntoBasico.Dados,
+        .. CadastrosVivos.DadosDeModalidade(),
         .. DadosDerivadosPorRegra.Select(static codigo => CatalogoDoConjuntoBasico.Dados[0]
             with { Codigo = codigo, Binding = $"REGRA_DE_CALCULO:{codigo}", PontoResolucao = "RESULTADO_FINAL" }),
     ];

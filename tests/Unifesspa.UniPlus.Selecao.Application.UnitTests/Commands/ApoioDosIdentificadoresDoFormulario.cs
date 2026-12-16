@@ -46,8 +46,8 @@ internal sealed class ApoioDosIdentificadoresDoFormulario(OperacaoQueCongela ope
         FaseCronograma fase = AcrescentarFase(false);
         _cenario.Processo.DefinirFormulario(PapelDoFormularioDeTeste.Habilitacao, fase.Id, null,
             FormularioDeTeste.Paginas(PapelDoFormularioDeTeste.Habilitacao), null, ConsequenciaDoDescumprimento.RetiraAModalidade).IsSuccess.Should().BeTrue();
-        DefinirOfertaSemAmpla();
         _cenario.Processo.Etapas.Single().DefinirCondicaoDoPublico(ExibicaoDeTeste.Quando("MODALIDADE", Operador.Igual, "LB_PPI"));
+        DefinirOfertaSemAmpla();
         DocumentoExigido exigencia = DocumentoExigidoDeTeste.Novo().NaFase(fase.Id).NoFormulario(PapelDoFormularioDeTeste.Habilitacao)
             .Condicional([CondicaoGatilho.Criar(0, "MODALIDADE", Operador.Igual, JsonSerializer.SerializeToElement("LB_PPI")).Value!]).Criar().Value!;
         Result definido = _cenario.Processo.DefinirDocumentosExigidos([RegraDeComprovacao.CriarRegraDeDocumento(exigencia, 0).Value!]);

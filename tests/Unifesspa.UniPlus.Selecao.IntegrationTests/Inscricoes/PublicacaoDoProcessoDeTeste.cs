@@ -149,6 +149,7 @@ internal static class PublicacaoDoProcessoDeTeste
         new(padrao.ContagemDePrazos, padrao.DadosDeModalidade, padrao.TiposDeAtoUnicos,
             padrao.Corretores, padrao.Protecao, padrao.MotivosEscolhidos, padrao.Historico)
         {
+            DadosDoCandidato = padrao.DadosDoCandidato,
             Regras = padrao.Regras,
             MunicipiosDoGeo = padrao.MunicipiosDoGeo,
             Precedencias = padrao.Precedencias,
