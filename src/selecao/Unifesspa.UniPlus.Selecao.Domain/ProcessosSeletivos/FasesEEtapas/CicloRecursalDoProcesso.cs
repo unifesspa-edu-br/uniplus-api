@@ -24,7 +24,8 @@ public static class CicloRecursalDoProcesso
         ArgumentNullException.ThrowIfNull(nomes);
 
         FaseOuEtapaCitada[] partes = [.. cronograma.FasesComParteRecusadaEm(FaseDeclarada.ListaDosProdutos),
-            .. etapas.EtapasComParteRecusadaEm(EtapaDeclarada.ListaDosProdutos)];
+            .. etapas.EtapasComParteRecusadaEm(EtapaDeclarada.ListaDosProdutos),
+            .. cronograma.FasesRecusadasPelaLeitura, .. etapas.EtapasRecusadasPelaLeitura];
         return new ItemConformidade(
             "cronograma_conclusao_do_ciclo_recursal",
             DimensaoConformidade.Cronograma,

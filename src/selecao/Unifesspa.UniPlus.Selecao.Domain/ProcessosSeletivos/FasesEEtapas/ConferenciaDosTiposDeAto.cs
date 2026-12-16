@@ -3,6 +3,7 @@ namespace Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.FasesEEtapas;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Errors;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Conformidade;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Cronograma;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Etapas;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
@@ -66,20 +67,21 @@ public static class ConferenciaDosTiposDeAto
         ];
     }
 
-    public static IReadOnlyList<ItemConformidade> Itens(CronogramaDoProcesso cronograma, EtapasDoProcesso etapas, TiposDeAtoUnicosPorObjeto tipos) =>
-    [
-        Item("cronograma_tipo_de_ato_com_versao_vigente", "Cronograma: cada tipo de ato declarado tem versão vigente",
-            ConferirTiposSemVersaoVigente(cronograma, etapas, tipos).Count),
-        Item("cronograma_resultado_declarado_com_papel",
-            "Cronograma: o tipo de ato classificado como resultado declara papel preliminar ou definitivo",
-            ConferirResultadosSemPapel(cronograma, etapas, tipos).Count),
-        Item("cronograma_tipo_que_congela_nao_eh_resultado",
-            "Cronograma: o tipo de ato que congela a configuração não é declarado como item de resultado",
-            ConferirTiposQueCongelamComoResultado(cronograma, etapas, tipos).Count),
-        Item("cronograma_tipo_de_ato_unico_declarado_uma_vez",
-            "Cronograma: o tipo de ato que só sai uma vez por processo é declarado em um único produto",
-            ConferirTiposUnicosRepetidos(cronograma, etapas, tipos).Count),
-    ];
+    public static IReadOnlyList<ItemConformidade> Itens(CronogramaDoProcesso cronograma, EtapasDoProcesso etapas, TiposDeAtoUnicosPorObjeto tipos)
+    {
+        ArgumentNullException.ThrowIfNull(cronograma);
+        ArgumentNullException.ThrowIfNull(etapas);
+        FaseOuEtapaCitada[] partes = [.. cronograma.FasesRecusadasPelaLeitura, .. etapas.EtapasRecusadasPelaLeitura];
+        return
+        [
+            Item("cronograma_tipo_de_ato_com_versao_vigente", "Cronograma: cada tipo de ato declarado tem versão vigente", ConferirTiposSemVersaoVigente(cronograma, etapas, tipos), partes),
+            Item("cronograma_resultado_declarado_com_papel", "Cronograma: o tipo de ato classificado como resultado declara papel preliminar ou definitivo", ConferirResultadosSemPapel(cronograma, etapas, tipos), partes),
+            Item("cronograma_tipo_que_congela_nao_eh_resultado", "Cronograma: o tipo de ato que congela a configuração não é declarado como item de resultado",
+                ConferirTiposQueCongelamComoResultado(cronograma, etapas, tipos), partes),
+            Item("cronograma_tipo_de_ato_unico_declarado_uma_vez", "Cronograma: o tipo de ato que só sai uma vez por processo é declarado em um único produto",
+                ConferirTiposUnicosRepetidos(cronograma, etapas, tipos), partes),
+        ];
+    }
 
     internal static DomainError TipoUnicoRepetido(string nomeDoTipo) => new(
         ProcessoSeletivoErrorCodes.TipoDeAtoUnicoDeclaradoMaisDeUmaVez,
@@ -138,8 +140,8 @@ public static class ConferenciaDosTiposDeAto
         ];
     }
 
-    private static ItemConformidade Item(string codigo, string mensagem, int causas) =>
-        new(codigo, DimensaoConformidade.Cronograma, mensagem, causas == 0);
+    private static ItemConformidade Item(string codigo, string mensagem, IReadOnlyList<FieldError> causas, IReadOnlyList<FaseOuEtapaCitada> partes) =>
+        Veredicto.Com(causas, partes).NoItem(codigo, DimensaoConformidade.Cronograma, mensagem);
 
     private sealed record OcorrenciaDoTipo(string AtoCodigo, string? Campo);
 
