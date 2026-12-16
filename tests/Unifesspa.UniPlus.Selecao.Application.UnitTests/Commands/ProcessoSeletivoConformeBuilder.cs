@@ -5,6 +5,8 @@ using AwesomeAssertions;
 using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
 using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
 using Unifesspa.UniPlus.Regras.Formularios;
+using Unifesspa.UniPlus.Regras.Enums;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Bancas;
 using Unifesspa.UniPlus.Regras.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Application.UnitTests.TestSupport;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
@@ -52,7 +54,7 @@ internal static class ProcessoSeletivoConformeBuilder
         DefinirClassificacaoImportada(processo);
 
         FaseCronograma fase = FaseDeResultadoFinal(bancasDaFase, regraDeHomologacao);
-        processo.DefinirCronogramaFases([fase], [], new([])).IsSuccess.Should().BeTrue();
+        processo.DefinirCronogramaFases([fase], [], ConferenciasDaFase(fase)).IsSuccess.Should().BeTrue();
         faseId = fase.Id;
 
         DefinirEtapaDaProvaObjetiva(processo);
@@ -89,11 +91,16 @@ internal static class ProcessoSeletivoConformeBuilder
 
     private static void DefinirEtapaDaProvaObjetiva(ProcessoSeletivo processo)
     {
-        processo.DefinirEtapas(
-            [EtapaProcesso.Criar(Unifesspa.UniPlus.Kernel.Domain.ValueObjects.ChaveLocal.Criar("etapa").Value!,
+        EtapaProcesso etapa = EtapaProcesso.Criar(Unifesspa.UniPlus.Kernel.Domain.ValueObjects.ChaveLocal.Criar("etapa").Value!,
                 new IdentificacaoDaEtapa(Nome: "Prova Objetiva", Carater: CaraterEtapa.Classificatoria, TipoEtapa: TipoEtapaSnapshot.Criar(CadastrosVivos.IdentidadeDe("PROVA_OBJETIVA"), "PROVA_OBJETIVA", "Prova Objetiva", admitePontuacao: true, admiteEliminacao: true, notaDeOrigemNoEnem: false, exigeCorrecaoIndependente: false).Value!, Ordem: 1, FaseCodigo: "RESULTADO_FINAL"),
-                new DeclaracaoDaAvaliacaoDaEtapa(Peso: 1m, NotaMinima: null, NotaMaxima: 10m, PassoDoLancamento: null, FormaDeAvaliacao: FormaDeAvaliacao.Objetiva, RegraConsolidacao: null, EscalaDeAtendimento: null)).Value!], new([])).IsSuccess.Should().BeTrue();
+                new DeclaracaoDaAvaliacaoDaEtapa(Peso: 1m, NotaMinima: null, NotaMaxima: 10m, PassoDoLancamento: null, FormaDeAvaliacao: FormaDeAvaliacao.Objetiva, RegraConsolidacao: null, EscalaDeAtendimento: null)).Value!;
+        etapa.DefinirCondicaoDoPublico(ExibicaoDeTeste.Quando("MODALIDADE", Operador.Igual, "AC"));
+        processo.DefinirEtapas([etapa], new([])).IsSuccess.Should().BeTrue();
     }
+
+    private static ConferenciasDasBancasPorChave ConferenciasDaFase(FaseCronograma fase) => new(
+        fase.BancasRequeridas.Select(static banca => new ConferenciaDaBancaDeclarada(
+            banca.Chave, [ModalidadeDaConvocacaoCopiada.Criar("AC", CadastrosVivos.IdentidadeDe("AC"))], [])));
 
     private static void DefinirTaxaSemCobranca(ProcessoSeletivo processo)
     {

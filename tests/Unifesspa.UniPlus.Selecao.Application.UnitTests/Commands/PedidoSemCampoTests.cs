@@ -69,7 +69,7 @@ public sealed class PedidoSemCampoTests
         EtapaProcessoInput comNulo = CorpoJsonDeTeste.LerComNulo(EtapaValida(), campo);
 
         EscritaDasEtapasDoProcesso.Conferir([semCampo]).IsSuccess.Should().BeTrue();
-        semCampo.Should().BeEquivalentTo(comNulo);
+        System.Text.Json.JsonSerializer.Serialize(semCampo).Should().Be(System.Text.Json.JsonSerializer.Serialize(comNulo));
     }
 
     [Theory(DisplayName = "O recurso da etapa sem o campo que o contrato exige é recusado no campo, ausente ou nulo")]
@@ -147,7 +147,7 @@ public sealed class PedidoSemCampoTests
 
     private static EtapaProcessoInput EtapaValida() => new(
         "Prova Objetiva", CaraterEtapa.Ambas.Codigo(), TipoDeEtapaOrigem, 1, 1m, 5m,
-        Produtos: [], Bancas: [], Recursos: []);
+        Produtos: [], Bancas: [], Recursos: [], CondicaoDoPublico: TestSupport.CenariosDeDefinirEtapas.PublicoAmplaConcorrencia());
 
     private static RecursoDaEtapaInput RecursoValido() => new(
         "RECURSO_PRAZO_CONTADO_DA_PUBLICACAO_DO_ATO", "v1", 2m, "DIAS_UTEIS", false,

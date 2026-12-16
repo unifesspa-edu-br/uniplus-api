@@ -29,10 +29,10 @@ public sealed class ChavesRepetidasNosPedidosTests
         CenarioDoCronogramaDeFases cenario = CenarioDoCronogramaDeFases.EmRascunho().ComTipoDeAto(TipoAtoDaClassificacao());
         cenario.Relogio = Relogio();
         cenario.TipoBancaReader.ObterPorIdAsync(Tipo.Id, Arg.Any<CancellationToken>()).Returns(Tipo);
-        FaseCronogramaInput fase = cenario.CadastrarFase(TipoFaseDoResultadoFinal()) with { BancasRequeridas = [new(Tipo.Id, [], null)] };
+        FaseCronogramaInput fase = cenario.CadastrarFase(TipoFaseDoResultadoFinal()) with { BancasRequeridas = [new(Tipo.Id, [], null) { ModalidadesDaConvocacao = ["AC"] }] };
         (await cenario.DefinirFasesAsync(fase)).IsSuccess.Should().BeTrue();
         BancaRequerida gravada = cenario.Processo.CronogramaFases.Single().BancasRequeridas.Single();
-        BancaRequeridaInput mantida = new(Tipo.Id, [], null, gravada.Id);
+        BancaRequeridaInput mantida = new(Tipo.Id, [], null, gravada.Id) { ModalidadesDaConvocacao = ["AC"] };
         Result resultado = await cenario.DefinirFasesAsync(fase with { BancasRequeridas = [mantida, mantida] });
         resultado.Errors.Select(static erro => (erro.Field, erro.Error.Code)).Should().Contain(("fases[0].bancasRequeridas[1].id", "Banca.IdDuplicado"));
     }

@@ -15,6 +15,7 @@ using Unifesspa.UniPlus.Regras.Formularios;
 using Unifesspa.UniPlus.Regras.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Bancas;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Conformidade;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Dados;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Edicao;
@@ -43,13 +44,21 @@ internal static class ApoioDaPublicacaoDoProcessoSeletivo
 
     /// <summary>Etapa de prova objetiva com nota de 0 a 10, a mínima peça de um processo que compõe a nota.</summary>
     internal static EtapaProcesso EtapaDaProvaObjetiva(
-        string nome, CaraterEtapa carater, decimal? peso, decimal? notaMinima = null, int? ordem = 1, string? faseCodigo = null) =>
-        EtapaProcesso.Criar(Unifesspa.UniPlus.Kernel.Domain.ValueObjects.ChaveLocal.Criar("etapa").Value!,
+        string nome, CaraterEtapa carater, decimal? peso, decimal? notaMinima = null, int? ordem = 1, string? faseCodigo = null, bool declararPublico = true)
+    {
+        EtapaProcesso etapa = EtapaProcesso.Criar(Unifesspa.UniPlus.Kernel.Domain.ValueObjects.ChaveLocal.Criar("etapa").Value!,
             new IdentificacaoDaEtapa(
                 nome, carater, TipoEtapaSnapshot.Criar(Guid.CreateVersion7(), "PROVA_OBJETIVA", "Prova Objetiva", admitePontuacao: true, admiteEliminacao: true, notaDeOrigemNoEnem: false, exigeCorrecaoIndependente: false).Value!,
                 ordem, faseCodigo),
             new DeclaracaoDaAvaliacaoDaEtapa(
                 peso, notaMinima, NotaMaxima: 10m, PassoDoLancamento: null, FormaDeAvaliacao.Objetiva, RegraConsolidacao: null, EscalaDeAtendimento: null)).Value!;
+        if (declararPublico)
+        {
+            etapa.DefinirCondicaoDoPublico(ExibicaoDeTeste.Quando("MODALIDADE", Operador.Igual, "AC"));
+        }
+
+        return etapa;
+    }
 
     /// <summary>
     /// Monta um processo minimamente conforme (CA-07: etapas, oferta de
@@ -127,10 +136,13 @@ internal static class ApoioDaPublicacaoDoProcessoSeletivo
 
     private static void DefinirCronogramaEEtapas(ProcessoSeletivo processo)
     {
-        processo.DefinirCronogramaFases([FaseConforme()], [], new([])).IsSuccess.Should().BeTrue();
-        processo.DefinirEtapas([
-            EtapaDaProvaObjetiva("Prova Objetiva", CaraterEtapa.Classificatoria, 1m, faseCodigo: "RESULTADO_FINAL"),
-        ], new([])).IsSuccess.Should().BeTrue();
+        FaseCronograma fase = FaseConforme();
+        ConferenciasDasBancasPorChave conferencias = new(fase.BancasRequeridas.Select(static banca => new ConferenciaDaBancaDeclarada(
+            banca.Chave, [ModalidadeDaConvocacaoCopiada.Criar("AC", Guid.CreateVersion7())], [])));
+        processo.DefinirCronogramaFases([fase], [], conferencias).IsSuccess.Should().BeTrue();
+        EtapaProcesso etapa = EtapaDaProvaObjetiva("Prova Objetiva", CaraterEtapa.Classificatoria, 1m, faseCodigo: "RESULTADO_FINAL");
+        etapa.DefinirCondicaoDoPublico(ExibicaoDeTeste.Quando("MODALIDADE", Operador.Igual, "AC"));
+        processo.DefinirEtapas([etapa], new([])).IsSuccess.Should().BeTrue();
     }
 
 }

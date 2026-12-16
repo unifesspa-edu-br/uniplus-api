@@ -31,7 +31,7 @@ public sealed class PapelDaBancaNaConferenciaTests
     [Fact]
     public void Leitura_DuasBancasIncompativeis_AcumulaNaOrdemComPonteiros()
     {
-        ValorLido<IReadOnlyList<(BancaDaEtapa Item, int PosicaoNoDocumento, ConferenciaDaBancaDeclarada Conferencia)>> lidas = LeituraDasBancasDaEtapa.Ler([new(0, "a", "TIPO", [], null), new(1, "b", "TIPO", [], null)], Cadastros(), CaraterEtapa.Conferencia);
+        ValorLido<IReadOnlyList<(BancaDaEtapa Item, int PosicaoNoDocumento, ConferenciaDaBancaDeclarada Conferencia)>> lidas = LeituraDasBancasDaEtapa.Ler([new(0, "a", "TIPO", [], null, ModalidadesDaConvocacao: ["AC"]), new(1, "b", "TIPO", [], null, ModalidadesDaConvocacao: ["AC"])], Cadastros(), CaraterEtapa.Conferencia);
         lidas.Recusas.Select(r => (PonteiroNoDocumento.Converter($"etapas[0].{r.Campo}", OrigemNoDocumento.Identidade), r.Erro.Code))
             .Should().Equal(("/etapas/0/bancas/0/tipoBancaCodigo", BancaErrorCodes.PapelIncompativelComEtapaDeConferencia),
                 ("/etapas/0/bancas/1/tipoBancaCodigo", BancaErrorCodes.PapelIncompativelComEtapaDeConferencia));
@@ -41,7 +41,7 @@ public sealed class PapelDaBancaNaConferenciaTests
     public void Leitura_TipoDesconhecido_NaoSuspendeComparacaoDaOutraBanca()
     {
         ValorLido<IReadOnlyList<(BancaDaEtapa Item, int PosicaoNoDocumento, ConferenciaDaBancaDeclarada Conferencia)>> lidas =
-            LeituraDasBancasDaEtapa.Ler([new(0, "a", "DESCONHECIDO", [], null), new(1, "b", "TIPO", [], null)], Cadastros(), CaraterEtapa.Conferencia);
+            LeituraDasBancasDaEtapa.Ler([new(0, "a", "DESCONHECIDO", [], null, ModalidadesDaConvocacao: ["AC"]), new(1, "b", "TIPO", [], null, ModalidadesDaConvocacao: ["AC"])], Cadastros(), CaraterEtapa.Conferencia);
         lidas.Recusas.Select(r => r.Erro.Code).Should().Equal("EtapaProcesso.TipoBancaNaoEncontradoOuInativo", BancaErrorCodes.PapelIncompativelComEtapaDeConferencia);
     }
 
@@ -49,7 +49,7 @@ public sealed class PapelDaBancaNaConferenciaTests
     public void Leitura_CaraterRecusado_NaoComparaPapel()
     {
         ValorLido<IReadOnlyList<(BancaDaEtapa Item, int PosicaoNoDocumento, ConferenciaDaBancaDeclarada Conferencia)>> lidas =
-            LeituraDasBancasDaEtapa.Ler([new(0, "a", "TIPO", [], null)], Cadastros(), null);
+            LeituraDasBancasDaEtapa.Ler([new(0, "a", "TIPO", [], null, ModalidadesDaConvocacao: ["AC"])], Cadastros(), null);
         lidas.Recusas.Should().BeEmpty();
     }
 
@@ -58,6 +58,7 @@ public sealed class PapelDaBancaNaConferenciaTests
 
     private static CadastrosCitadosNoDocumento Cadastros() => new(new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero))
     {
+        VagasEExigencias = DocumentoLidoDeTeste.Cadastros().VagasEExigencias,
         TiposDeBanca = new Dictionary<string, TipoDeBancaCopiado> { ["TIPO"] = Tipo(PapelDaBanca.AvaliaOMerito) },
     };
 }

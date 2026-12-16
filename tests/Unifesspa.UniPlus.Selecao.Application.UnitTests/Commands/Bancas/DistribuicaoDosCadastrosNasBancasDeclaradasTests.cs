@@ -27,7 +27,7 @@ public sealed class DistribuicaoDosCadastrosNasBancasDeclaradasTests
     [Fact]
     public async Task Fase_Declarada_GravaNaBanca()
     {
-        Result<List<BancaMontada<BancaRequerida>>> resultado = await MontagemDaFase().MontarAsync(Fase(DaFase(4m, "AUTOMATICA")), 0, [], CancellationToken.None);
+        Result<List<BancaMontada<BancaRequerida>>> resultado = await (await MontagemDaFase()).MontarAsync(Fase(DaFase(4m, "AUTOMATICA")), 0, [], CancellationToken.None);
 
         BancaRequerida banca = resultado.Value!.Single().Banca;
         (banca.Distribuicao.LimiteDeCadastrosPorAvaliador, banca.Distribuicao.FormaDeAtribuicaoAosAvaliadores).Should().Be((4, FormaDeAtribuicaoAosAvaliadores.Automatica));
@@ -36,7 +36,7 @@ public sealed class DistribuicaoDosCadastrosNasBancasDeclaradasTests
     [Fact]
     public async Task Fase_Ausente_GravaSemDistribuicao()
     {
-        Result<List<BancaMontada<BancaRequerida>>> resultado = await MontagemDaFase().MontarAsync(Fase(DaFase(null, null)), 0, [], CancellationToken.None);
+        Result<List<BancaMontada<BancaRequerida>>> resultado = await (await MontagemDaFase()).MontarAsync(Fase(DaFase(null, null)), 0, [], CancellationToken.None);
 
         BancaRequerida banca = resultado.Value!.Single().Banca;
         (banca.Distribuicao.LimiteDeCadastrosPorAvaliador, banca.Distribuicao.FormaDeAtribuicaoAosAvaliadores).Should().Be((null, null));
@@ -48,7 +48,7 @@ public sealed class DistribuicaoDosCadastrosNasBancasDeclaradasTests
         BancaRequeridaInput invalida = DaFase(0m, "SORTEIO") with { ConsequenciaDaAusencia = "INVALIDA" };
         BancaRequeridaInput segunda = DaFase(null, "OUTRA");
 
-        Result<List<BancaMontada<BancaRequerida>>> resultado = await MontagemDaFase().MontarAsync(Fase(invalida, segunda), 3, [], CancellationToken.None);
+        Result<List<BancaMontada<BancaRequerida>>> resultado = await (await MontagemDaFase()).MontarAsync(Fase(invalida, segunda), 3, [], CancellationToken.None);
 
         resultado.Errors.Select(static erro => (erro.Field, erro.Error.Code, erro.Error.Message)).Should().Equal(
             ("fases[3].bancasRequeridas[0].consequenciaDaAusencia", BancaErrorCodes.ConsequenciaDaAusenciaInvalida, "A consequência da ausência não é uma opção conhecida."),
@@ -60,7 +60,7 @@ public sealed class DistribuicaoDosCadastrosNasBancasDeclaradasTests
     [Fact]
     public async Task Fase_LimiteComFracao_RecusaCitandoOValor()
     {
-        Result<List<BancaMontada<BancaRequerida>>> resultado = await MontagemDaFase().MontarAsync(Fase(DaFase(2.5m, null)), 0, [], CancellationToken.None);
+        Result<List<BancaMontada<BancaRequerida>>> resultado = await (await MontagemDaFase()).MontarAsync(Fase(DaFase(2.5m, null)), 0, [], CancellationToken.None);
 
         resultado.Errors.Should().ContainSingle().Which.Error.Message.Should().Contain("\"2,5\"");
     }
@@ -70,7 +70,7 @@ public sealed class DistribuicaoDosCadastrosNasBancasDeclaradasTests
     {
         EtapaProcesso etapa = NovaEtapa();
 
-        Result<List<BancaMontada<BancaDaEtapa>>> resultado = await Declaracao().DeclararAsync(etapa, Entrada(DaEtapa(7m, "ESCOLHA_DO_AVALIADOR")), CancellationToken.None);
+        Result<List<BancaMontada<BancaDaEtapa>>> resultado = await (await Declaracao()).DeclararAsync(etapa, Entrada(DaEtapa(7m, "ESCOLHA_DO_AVALIADOR")), CancellationToken.None);
 
         resultado.IsSuccess.Should().BeTrue();
         BancaDaEtapa banca = etapa.Bancas.Single();
@@ -81,10 +81,10 @@ public sealed class DistribuicaoDosCadastrosNasBancasDeclaradasTests
     public async Task Etapa_OmitidaNoPutIntegral_RetiraADeclaracao()
     {
         EtapaProcesso etapa = NovaEtapa();
-        await Declaracao().DeclararAsync(etapa, Entrada(DaEtapa(7m, "MANUAL")), CancellationToken.None);
+        await (await Declaracao()).DeclararAsync(etapa, Entrada(DaEtapa(7m, "MANUAL")), CancellationToken.None);
         Guid id = etapa.Bancas.Single().Id;
 
-        Result<List<BancaMontada<BancaDaEtapa>>> resultado = await Declaracao().DeclararAsync(etapa, Entrada(DaEtapa(null, null) with { Id = id }), CancellationToken.None);
+        Result<List<BancaMontada<BancaDaEtapa>>> resultado = await (await Declaracao()).DeclararAsync(etapa, Entrada(DaEtapa(null, null) with { Id = id }), CancellationToken.None);
 
         resultado.IsSuccess.Should().BeTrue();
         (etapa.Bancas.Single().Distribuicao.LimiteDeCadastrosPorAvaliador, etapa.Bancas.Single().Distribuicao.FormaDeAtribuicaoAosAvaliadores).Should().Be((null, null));
@@ -95,7 +95,7 @@ public sealed class DistribuicaoDosCadastrosNasBancasDeclaradasTests
     {
         BancaDaEtapaInput invalida = DaEtapa(-1m, "SORTEIO") with { ConsequenciaDaAusencia = "INVALIDA" };
 
-        Result<List<BancaMontada<BancaDaEtapa>>> resultado = await Declaracao().DeclararAsync(NovaEtapa(), Entrada(invalida), CancellationToken.None);
+        Result<List<BancaMontada<BancaDaEtapa>>> resultado = await (await Declaracao()).DeclararAsync(NovaEtapa(), Entrada(invalida), CancellationToken.None);
 
         resultado.Errors.Select(static erro => (erro.Field, erro.Error.Code, erro.Error.Message)).Should().Equal(
             ("bancas[0].consequenciaDaAusencia", BancaErrorCodes.ConsequenciaDaAusenciaInvalida, "A consequência da ausência não é uma opção conhecida."),
@@ -111,26 +111,28 @@ public sealed class DistribuicaoDosCadastrosNasBancasDeclaradasTests
 
     private static FaseCronogramaInput Fase(params BancaRequeridaInput[] bancas) => new(
         Ordem: 1, TipoFaseId: Guid.CreateVersion7(), Inicio: null, Fim: null, Produtos: [],
-        BancasRequeridas: bancas, RegraRecurso: null)
+        BancasRequeridas: [.. bancas.Select(static banca => banca with { ModalidadesDaConvocacao = ["AC"] })], RegraRecurso: null)
     {
         NoMesmoMomentoDaAnterior = false,
     };
 
-    private static MontagemDasBancasDaFase MontagemDaFase()
+    private static async Task<MontagemDasBancasDaFase> MontagemDaFase()
     {
         ITipoBancaReader tipos = Substitute.For<ITipoBancaReader>();
         tipos.ObterPorIdAsync(TipoDocumental.Id, Arg.Any<CancellationToken>()).Returns(TipoDocumental);
 
-        return new(new CadastrosDasFases(
+        CadastrosDasFases cadastros = new(
             Substitute.For<ITipoFaseReader>(), Substitute.For<IResolvedorDaUnidadeResponsavel>(), tipos, Substitute.For<ICategoriaDocumentoReader>(),
-            Substitute.For<IRegraCatalogoReader>(), Substitute.For<IDadoCandidatoReader>(), Substitute.For<IModalidadeReader>()), new ChavesDasBancasDoProcesso(), CatalogoDasBancasDeTeste.Processo());
+            Substitute.For<IRegraCatalogoReader>(), Substitute.For<IDadoCandidatoReader>(), TestSupport.CadastrosVivos.Modalidades());
+        await cadastros.ModalidadesDaConvocacao.LerAsync([["AC"]], CancellationToken.None);
+        return new(cadastros, new ChavesDasBancasDoProcesso(), CatalogoDasBancasDeTeste.Processo());
     }
 
-    private static DeclaracaoDasBancasDaEtapa Declaracao() => new(new LeituraMemoizada<Guid, TipoBancaView>(
-        (tipoId, _) => Task.FromResult<TipoBancaView?>(tipoId == TipoDocumental.Id ? TipoDocumental : null)), new ModalidadesDaConvocacaoLidas(Substitute.For<IModalidadeReader>()), new ChavesDasBancasDoProcesso(), CatalogoDasBancasDeTeste.Catalogos(), CatalogoDasBancasDeTeste.Processo());
+    private static async Task<DeclaracaoDasBancasDaEtapa> Declaracao() => new(new LeituraMemoizada<Guid, TipoBancaView>(
+        (tipoId, _) => Task.FromResult<TipoBancaView?>(tipoId == TipoDocumental.Id ? TipoDocumental : null)), await CatalogoDasBancasDeTeste.ModalidadesAsync(), new ChavesDasBancasDoProcesso(), CatalogoDasBancasDeTeste.Catalogos(), CatalogoDasBancasDeTeste.Processo());
 
     private static EtapaProcessoInput Entrada(params BancaDaEtapaInput[] bancas) => new(
-        "Prova oral", CaraterEtapa.Classificatoria.Codigo(), Guid.CreateVersion7(), 1, 1m, null, Produtos: [], Bancas: bancas, Recursos: []);
+        "Prova oral", CaraterEtapa.Classificatoria.Codigo(), Guid.CreateVersion7(), 1, 1m, null, Produtos: [], Bancas: [.. bancas.Select(static banca => banca with { ModalidadesDaConvocacao = ["AC"] })], Recursos: []);
 
     private static EtapaProcesso NovaEtapa() => EtapaProcesso.Criar(ChaveLocal.Criar("etapa").Value!,
         new IdentificacaoDaEtapa(Nome: "Prova oral", Carater: CaraterEtapa.Classificatoria, TipoEtapa: TipoEtapaSnapshot.Criar(Guid.CreateVersion7(), "PROVA_ORAL", "Prova oral", admitePontuacao: true, admiteEliminacao: true, notaDeOrigemNoEnem: false, exigeCorrecaoIndependente: false).Value!, Ordem: 1, FaseCodigo: null),

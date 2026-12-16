@@ -3,6 +3,8 @@ namespace Unifesspa.UniPlus.Selecao.Domain.UnitTests.Cenarios;
 using System.Text.Json;
 
 using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
+using Unifesspa.UniPlus.Regras.Enums;
+using Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.LeituraDoDocumento;
 using Unifesspa.UniPlus.Selecao.Application.Commands.ProcessosSeletivos;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
@@ -101,10 +103,14 @@ internal static class CadastrosCitadosDoProcessoDeTeste
         return new(regra.Tipo, referencia, declaracao.RootElement.Clone());
     }
 
-    private static Dictionary<string, DadoDoCandidatoCitado> DadosDoCandidato(ConfiguracaoDeclarada declarada) =>
-        CatalogoDoConjuntoBasico.Dados
+    private static Dictionary<string, DadoDoCandidatoCitado> DadosDoCandidato(ConfiguracaoDeclarada declarada)
+    {
+        Dictionary<string, DadoDoCandidatoCitado> dados = CatalogoDoConjuntoBasico.Dados
             .Where(dado => declarada.Coleta.Campos.Any(campo => campo.DadoCodigo == dado.Codigo))
             .ToDictionary(static dado => dado.Codigo, static dado => new DadoDoCandidatoCitado(VocabularioDeDados.ParaRegras(dado), VocabularioDeDados.CopiaNoCatalogo(dado)), StringComparer.Ordinal);
+        dados.TryAdd("MODALIDADE", ColetaLidaDeTeste.Dado("MODALIDADE", TipoDoDado.Texto));
+        return dados;
+    }
 
     private static OfertaDeCursoCitada OfertaDeCurso(ConfiguracaoDistribuicaoVagas oferta) => new(
         oferta.OfertaCursoOrigemId, oferta.OfertaCurso!.Codigo, oferta.OfertaCurso.CursoNome, oferta.OfertaCurso.CursoGrau, oferta.OfertaCurso.UnidadeOfertanteNome,

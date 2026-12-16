@@ -63,13 +63,13 @@ public sealed class ModalidadesDaConvocacaoNasBancasDaFaseTests
         banca.Modalidades!.Select(static m => (m.Codigo, m.OrigemId)).Should().BeEquivalentTo([("AC", Ac.Id), ("AC_PCD", AcPcd.Id)]);
     }
 
-    [Fact(DisplayName = "Omitir a lista não declara o filtro; a lista vazia declara nenhuma modalidade")]
-    public async Task AusenteEVazia_SaoDiferentes()
+    [Fact(DisplayName = "A lista ausente e a vazia são recusadas no campo de cada banca")]
+    public async Task AusenteEVazia_SaoRecusadas()
     {
-        List<ConferenciaDaBancaDeclarada> bancas = (await MontarAsync(Banca(null), Banca([]))).Value!.Select(static montada => montada.Conferencia).ToList();
-
-        bancas[0].Modalidades.Should().BeNull();
-        bancas[1].Modalidades.Should().NotBeNull().And.BeEmpty();
+        Result<List<BancaMontada<BancaRequerida>>> resultado = await MontarAsync(Banca(null), Banca([]));
+        resultado.Errors.Select(static erro => (erro.Field, erro.Error.Code)).Should().Equal(
+            ("fases[0].bancasRequeridas[0].modalidadesDaConvocacao", BancaErrorCodes.ModalidadeDaConvocacaoObrigatoria),
+            ("fases[0].bancasRequeridas[1].modalidadesDaConvocacao", BancaErrorCodes.ModalidadeDaConvocacaoObrigatoria));
     }
 
     [Fact(DisplayName = "Todas as bancas da gravação usam uma só consulta ao cadastro, com os códigos distintos")]

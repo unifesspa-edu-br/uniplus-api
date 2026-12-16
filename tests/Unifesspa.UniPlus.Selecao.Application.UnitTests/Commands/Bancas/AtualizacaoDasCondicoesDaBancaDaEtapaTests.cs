@@ -60,13 +60,13 @@ public sealed class AtualizacaoDasCondicoesDaBancaDaEtapaTests
         leitor.ObterPorIdAsync(Tipo.Id, Arg.Any<CancellationToken>()).Returns(Tipo);
         IDadoCandidatoReader dados = Substitute.For<IDadoCandidatoReader>();
         dados.ListarAsync(Arg.Any<CancellationToken>()).Returns([CatalogoDasBancasDeTeste.Renda()]);
-        return new CadastrosDeApoioDeDefinirEtapas(TiposDeBanca: leitor) { Dados = dados }.Definicao(ReaderPadrao(), RepositorioCom(processo));
+        return new CadastrosDeApoioDeDefinirEtapas(TiposDeBanca: leitor, Modalidades: CadastrosVivos.Modalidades()) { Dados = dados }.Definicao(ReaderPadrao(), RepositorioCom(processo));
     }
 
     private static Task<Result> Definir(DefinicaoDasEtapas definicao, ProcessoSeletivo processo, Guid etapa, Guid? banca,
         IReadOnlyList<IReadOnlyList<CondicaoPrecondicaoInput?>?>? condicoes)
     {
-        BancaDaEtapaInput declaracao = new(Tipo.Id, Id: banca) { ItensDeConferencia = [new("a", "Texto", condicoes)] };
+        BancaDaEtapaInput declaracao = new(Tipo.Id, Id: banca) { ModalidadesDaConvocacao = ["AC"], ItensDeConferencia = [new("a", "Texto", condicoes)] };
         EtapaProcessoInput entrada = EtapaInput("Prova", CaraterEtapa.Classificatoria, TipoProvaObjetivaOrigemId, 1m, null, 1, etapa) with { Bancas = [declaracao] };
         return definicao.DefinirAsync(processo, new(processo.Id, [entrada]), new DateOnly(2026, 1, 1), CancellationToken.None);
     }

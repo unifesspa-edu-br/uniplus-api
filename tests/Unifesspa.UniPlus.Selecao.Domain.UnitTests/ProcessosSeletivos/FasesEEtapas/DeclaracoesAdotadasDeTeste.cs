@@ -3,6 +3,8 @@ namespace Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.FasesEEt
 using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
 
 using Unifesspa.UniPlus.Kernel.Results;
+using Unifesspa.UniPlus.Regras.Enums;
+using Unifesspa.UniPlus.Testes.Compartilhado;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Bancas;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Cronograma;
@@ -22,13 +24,22 @@ internal static class DeclaracoesAdotadasDeTeste
     internal static FaseCronograma Adotada(this ModeloDeFase modelo) =>
         FaseCronograma.Adotar(Unifesspa.UniPlus.Kernel.Domain.ValueObjects.ChaveLocal.Criar("fase").Value!, modelo.Origem(), modelo.Decisoes(), modelo.Publicacoes(), modelo.Bancas);
 
-    internal static EtapaProcesso Adotada(this ModeloDeEtapa modelo) => EtapaProcesso.Adotar(Unifesspa.UniPlus.Kernel.Domain.ValueObjects.ChaveLocal.Criar("etapa").Value!,
+    internal static EtapaProcesso Adotada(this ModeloDeEtapa modelo)
+    {
+        EtapaProcesso etapa = EtapaProcesso.Adotar(Unifesspa.UniPlus.Kernel.Domain.ValueObjects.ChaveLocal.Criar("etapa").Value!,
         modelo.Identificacao(),
         modelo.Avaliacao(),
         modelo.ItensComChave(),
         new JanelaDeTempo(modelo.Inicio, modelo.Fim),
         new PublicacoesDaEtapa(modelo.Produtos, modelo.Recursos, modelo.TiposDeDecisao),
         modelo.Bancas);
+        if (modelo.DeclararPublico)
+        {
+            etapa.DefinirCondicaoDoPublico(ExibicaoDeTeste.Quando("MODALIDADE", Operador.Igual, "AC"));
+        }
+
+        return etapa;
+    }
 
     /// <summary>Os itens do modelo como a leitura do documento os entrega: cada um com a chave que o documento declarou.</summary>
     internal static IReadOnlyList<ItemDeAvaliacao> ItensComChave(this ModeloDeEtapa modelo) =>
@@ -63,14 +74,14 @@ internal static class DeclaracoesAdotadasDeTeste
         new(anterior.Localidade, anterior.AlgoritmoContagemPrazo, fases)
         {
             ConferenciasDasBancas = new(fases.SelectMany(static parte => parte.BancasRequeridas).Select(static banca => new ConferenciaDaBancaDeclarada(
-            banca.Chave, null, []))),
+            banca.Chave, [ModalidadeDaConvocacaoCopiada.Criar("AC", Guid.CreateVersion7())], []))),
         };
 
     private static AvaliacaoDeclarada AvaliacaoLida(AvaliacaoDeclarada anterior, IReadOnlyList<EtapaProcesso> etapas) =>
         new(etapas, anterior.CriteriosDesempate, anterior.Classificacao)
         {
             ConferenciasDasBancas = new(etapas.SelectMany(static parte => parte.Bancas).Select(static banca => new ConferenciaDaBancaDeclarada(
-            banca.Chave, null, []))),
+            banca.Chave, [ModalidadeDaConvocacaoCopiada.Criar("AC", Guid.CreateVersion7())], []))),
         };
 
 }

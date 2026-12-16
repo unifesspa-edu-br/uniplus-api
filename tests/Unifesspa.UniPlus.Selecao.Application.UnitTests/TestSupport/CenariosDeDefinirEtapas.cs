@@ -1,6 +1,7 @@
 namespace Unifesspa.UniPlus.Selecao.Application.UnitTests.TestSupport;
 
 using AwesomeAssertions;
+using System.Text.Json;
 
 using NSubstitute;
 
@@ -9,6 +10,7 @@ using Unifesspa.UniPlus.Configuracao.Contracts;
 using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
 using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
 using Unifesspa.UniPlus.Kernel.Results;
+using Unifesspa.UniPlus.Regras.Entradas;
 using Unifesspa.UniPlus.Publicacoes.Contracts;
 using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Application.Commands.ProcessosSeletivos;
@@ -121,7 +123,11 @@ internal static class CenariosDeDefinirEtapas
     /// <summary>A etapa que o operador envia no corpo da requisição, sem produtos, bancas nem recursos.</summary>
     internal static EtapaProcessoInput EtapaInput(
         string nome, CaraterEtapa carater, Guid tipoEtapaOrigemId, decimal? peso, decimal? notaMinima, int ordem, Guid? id = null) =>
-        new(nome, carater.Codigo(), tipoEtapaOrigemId, ordem, peso, notaMinima, id, Produtos: [], Bancas: [], Recursos: []);
+        new(nome, carater.Codigo(), tipoEtapaOrigemId, ordem, peso, notaMinima, id, Produtos: [], Bancas: [], Recursos: [],
+            CondicaoDoPublico: PublicoAmplaConcorrencia());
+
+    internal static IReadOnlyList<IReadOnlyList<CondicaoPrecondicaoInput>> PublicoAmplaConcorrencia() =>
+        [[new("MODALIDADE", "IGUAL", JsonSerializer.SerializeToElement("AC"))]];
 
     /// <summary>O tipo de etapa como o cadastro o devolve hoje, sem descrição e sem conceitos.</summary>
     internal static TipoEtapaView TipoNoCadastro(

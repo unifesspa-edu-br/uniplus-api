@@ -2,8 +2,12 @@ namespace Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.LeituraD
 
 using System.Text.Json;
 using AwesomeAssertions;
+using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Regras.Entradas;
 using Unifesspa.UniPlus.Regras.Enums;
+using Unifesspa.UniPlus.Selecao.Domain.Errors;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.ConferenciaDaConfiguracao;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Cronograma;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Etapas;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.LeituraDoDocumento;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
@@ -46,11 +50,12 @@ public sealed class CondicaoDoPublicoDaEtapaTests
     }
 
     [Fact]
-    public void Ler_CondicaoAusente_NaoRecusaNemDeclaraPredicado()
+    public void Ler_CondicaoAusente_RecusaSemDeclararPredicado()
     {
         ConfiguracaoLida lida = Ler(null);
         lida.Configuracao.Avaliacao.Etapas.Single().CondicaoDoPublico.Should().BeNull();
-        lida.Configuracao.Origem.PartesRecusadas.Should().NotContain(parte => parte.Caminho.Contains("condicaoDoPublico"));
+        lida.Configuracao.Origem.PartesRecusadas.Should().ContainSingle(parte => parte.Causa.Field == "/etapas/0/condicaoDoPublico"
+            && parte.Causa.Error.Code == EtapaProcessoErrorCodes.CondicaoDoPublicoObrigatoria);
     }
 
     [Theory]
@@ -59,8 +64,34 @@ public sealed class CondicaoDoPublicoDaEtapaTests
     public void Ler_ListaVazia_RecusaNoCaminho(bool alternativaVazia, string caminho)
     {
         ConfiguracaoLida lida = Ler(alternativaVazia ? [[]] : []);
-        lida.Configuracao.Origem.PartesRecusadas.Should().Contain(parte => parte.Causa.Field == caminho && parte.Causa.Error.Code == "ClausulaDnf.ClausulaVazia");
+        lida.Configuracao.Origem.PartesRecusadas.Should().ContainSingle(parte => parte.Causa.Field == caminho && parte.Causa.Error.Code == "ClausulaDnf.ClausulaVazia");
+        lida.Configuracao.Origem.PartesRecusadas.Should().NotContain(parte => parte.Causa.Error.Code == EtapaProcessoErrorCodes.CondicaoDoPublicoObrigatoria);
         EtapasDoProcesso.Das(lida.Configuracao.Avaliacao.Etapas, lida.Configuracao.Origem).Etapas.Single().ParteRecusadaEm("condicaoDoPublico").Should().BeTrue();
+    }
+
+    [Fact]
+    public void Declaracoes_CondicaoAusente_MantemUmaRecusaNoLugar()
+    {
+        ConfiguracaoDeclarada configuracao = Ler(null).Configuracao;
+        CronogramaDoProcesso cronograma = CronogramaDoProcesso.Do(configuracao.Cronograma.CronogramaFases, configuracao.Origem);
+        EtapasDoProcesso etapas = EtapasDoProcesso.Das(configuracao.Avaliacao.Etapas, configuracao.Origem);
+        IEnumerable<FieldError> recusas = CausasQueImpedemCongelar.Declaracoes(configuracao.Origem, cronograma, etapas);
+
+        recusas.Should().ContainSingle(erro => erro.Field == "/etapas/0/condicaoDoPublico")
+            .Which.Error.Code.Should().Be(EtapaProcessoErrorCodes.CondicaoDoPublicoObrigatoria);
+    }
+
+    [Fact]
+    public void Declaracoes_CondicaoVazia_MantemUmaRecusaEspecifica()
+    {
+        ConfiguracaoLida lida = Ler([]);
+        ConfiguracaoDeclarada configuracao = lida.Configuracao;
+        CronogramaDoProcesso cronograma = CronogramaDoProcesso.Do(configuracao.Cronograma.CronogramaFases, configuracao.Origem);
+        EtapasDoProcesso etapas = EtapasDoProcesso.Das(configuracao.Avaliacao.Etapas, configuracao.Origem);
+        IEnumerable<FieldError> recusas = CausasQueImpedemCongelar.Declaracoes(configuracao.Origem, cronograma, etapas);
+
+        recusas.Should().ContainSingle(erro => erro.Field == "/etapas/0/condicaoDoPublico")
+            .Which.Error.Code.Should().Be("ClausulaDnf.ClausulaVazia");
     }
 
     [Fact]

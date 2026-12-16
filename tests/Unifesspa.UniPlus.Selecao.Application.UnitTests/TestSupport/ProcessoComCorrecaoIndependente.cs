@@ -127,7 +127,7 @@ internal static class ProcessoComCorrecaoIndependente
     {
         processo.DefinirFormulario(new FormularioDeclarado(CodigoDoFormulario.Criar("RECURSO").Value!,
             processo.CronogramaFases.Single().Id, false), null, FormularioDeTeste.Paginas(), itensDaCriacao: null, new(null, null), Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Dados.CatalogoDosDadosCitados.Vazio).IsSuccess.Should().BeTrue();
-        processo.DefinirEtapas(etapas, new([])).IsSuccess.Should().BeTrue();
+        DeclararPublicoEConferencias(processo, etapas);
         processo.DefinirAlgoritmoContagemPrazo(
             RegrasDoCatalogoDeTeste.AvancaDataUtil.Referencia()).IsSuccess.Should().BeTrue();
         foreach (EtapaProcesso etapa in processo.Etapas)
@@ -136,6 +136,18 @@ internal static class ProcessoComCorrecaoIndependente
         }
 
         return processo;
+    }
+
+    private static void DeclararPublicoEConferencias(ProcessoSeletivo processo, EtapaProcesso[] etapas)
+    {
+        foreach (EtapaProcesso etapa in etapas)
+        {
+            etapa.DefinirCondicaoDoPublico(ExibicaoDeTeste.Quando("MODALIDADE", Operador.Igual, "AC"));
+        }
+
+        ConferenciasDasBancasPorChave conferencias = new(etapas.SelectMany(static etapa => etapa.Bancas).Select(static banca =>
+            new ConferenciaDaBancaDeclarada(banca.Chave, [ModalidadeDaConvocacaoCopiada.Criar("AC", CadastrosVivos.IdentidadeDe("AC"))], [])));
+        processo.DefinirEtapas(etapas, conferencias).IsSuccess.Should().BeTrue();
     }
 
     private static EtapaProcesso Entrevista(string nome, int ordem, ReferenciaRegra consolidacao) => EtapaProcesso.Criar(Unifesspa.UniPlus.Kernel.Domain.ValueObjects.ChaveLocal.Criar(ordem == 1 ? "etapa" : $"etapa_{ordem}").Value!,

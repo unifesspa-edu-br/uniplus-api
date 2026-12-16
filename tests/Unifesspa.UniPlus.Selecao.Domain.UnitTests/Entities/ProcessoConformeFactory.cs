@@ -1,6 +1,8 @@
 namespace Unifesspa.UniPlus.Selecao.Domain.UnitTests.Entities;
 
 using AwesomeAssertions;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Bancas;
+using Unifesspa.UniPlus.Regras.Enums;
 
 using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
 using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
@@ -152,11 +154,17 @@ internal static class ProcessoConformeFactory
     }
 
 
+    private static ConferenciasDasBancasPorChave ConferenciasDaFase(FaseCronograma fase) => new(
+        fase.BancasRequeridas.Select(static banca => new ConferenciaDaBancaDeclarada(
+            banca.Chave, [ModalidadeDaConvocacaoCopiada.Criar("AC", Guid.CreateVersion7())], [])));
+
     private static void DefinirFaseEtapaEAtendimento(ProcessoSeletivo processo, FaseCronograma? fase)
     {
         FaseCronograma faseDoProcesso = fase ?? FaseConforme();
-        processo.DefinirCronogramaFases([faseDoProcesso], [], new([])).IsSuccess.Should().BeTrue();
-        processo.DefinirEtapas([EtapaDaProvaObjetiva(faseDoProcesso.Codigo)], new([])).IsSuccess.Should().BeTrue();
+        processo.DefinirCronogramaFases([faseDoProcesso], [], ConferenciasDaFase(faseDoProcesso)).IsSuccess.Should().BeTrue();
+        EtapaProcesso etapa = EtapaDaProvaObjetiva(faseDoProcesso.Codigo);
+        etapa.DefinirCondicaoDoPublico(ExibicaoDeTeste.Quando("MODALIDADE", Operador.Igual, "AC"));
+        processo.DefinirEtapas([etapa], new([])).IsSuccess.Should().BeTrue();
 
         processo.DefinirAtendimentoEspecializado(
             AtendimentoEspecializado.Criar([], [RecursoOfertado.Criar(Guid.CreateVersion7(), "LEDOR", "Ledor")], []).Value!).IsSuccess.Should().BeTrue();

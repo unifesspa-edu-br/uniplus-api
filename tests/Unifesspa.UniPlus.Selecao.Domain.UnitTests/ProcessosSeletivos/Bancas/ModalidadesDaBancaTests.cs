@@ -21,8 +21,20 @@ public sealed class ModalidadesDaBancaTests
     public void Validos_ViramCopias() =>
         Resolver("AC_PCD", "AC").Value!.Select(static copia => copia.Codigo).Should().Equal("AC_PCD", "AC");
 
-    [Fact(DisplayName = "A lista vazia é válida e resulta em nenhuma cópia")]
-    public void Vazia_Valida() => Resolver().Value.Should().BeEmpty();
+    [Theory]
+    [InlineData(true, "fases[0].bancasRequeridas[1]")]
+    [InlineData(false, "fases[0].bancasRequeridas[1]")]
+    [InlineData(true, "etapas[2].bancas[1]")]
+    [InlineData(false, "etapas[2].bancas[1]")]
+    public void Resolver_ListaAusenteOuVazia_RecusaNoCampo(bool ausente, string campo)
+    {
+        Result<IReadOnlyList<ModalidadeDaConvocacaoCopiada>> resultado = ModalidadesDaBanca.Resolver(
+            ausente ? null : [], codigo => Cadastro.GetValueOrDefault(codigo), campo, "Banca");
+
+        FieldError erro = resultado.Errors.Should().ContainSingle().Subject;
+        erro.Error.Code.Should().Be(BancaErrorCodes.ModalidadeDaConvocacaoObrigatoria);
+        erro.Field.Should().Be($"{campo}.modalidadesDaConvocacao");
+    }
 
     [Fact(DisplayName = "O código desconhecido é recusado na posição dele, citando a banca e o valor")]
     public void Desconhecido_Recusa()

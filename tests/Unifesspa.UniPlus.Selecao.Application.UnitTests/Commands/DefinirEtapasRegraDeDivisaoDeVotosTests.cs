@@ -31,7 +31,7 @@ public sealed class DefinirEtapasRegraDeDivisaoDeVotosTests
 
     private static EtapaProcessoInput Etapa(int ordem, string? regra = null, Guid? id = null, string nome = "Heteroidentificação") => new(
         nome, CaraterEtapa.Classificatoria.Codigo(), TipoProvaObjetivaOrigemId, ordem, 1m, null, id,
-        Produtos: [], Bancas: [], Recursos: [], RegraDeDivisaoDeVotos: regra);
+        Produtos: [], Bancas: [], Recursos: [], RegraDeDivisaoDeVotos: regra, CondicaoDoPublico: PublicoAmplaConcorrencia());
 
     private static IProcessoSeletivoRepository RepositorioDe(ProcessoSeletivo processo)
     {

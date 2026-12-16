@@ -36,12 +36,12 @@ public sealed class ConciliacaoDosItensDaBancaDaEtapaTests
     {
         ITipoBancaReader leitor = Substitute.For<ITipoBancaReader>();
         leitor.ObterPorIdAsync(Tipo.Id, Arg.Any<CancellationToken>()).Returns(Tipo);
-        return new CadastrosDeApoioDeDefinirEtapas(TiposDeBanca: leitor).Definicao(ReaderPadrao(), RepositorioCom(processo));
+        return new CadastrosDeApoioDeDefinirEtapas(TiposDeBanca: leitor, Modalidades: CadastrosVivos.Modalidades()).Definicao(ReaderPadrao(), RepositorioCom(processo));
     }
 
     private static Task<Result> Definir(DefinicaoDasEtapas definicao, ProcessoSeletivo processo, Guid etapa, Guid? banca, params ItemDeConferenciaInput[] itens)
     {
-        BancaDaEtapaInput declaracao = new(Tipo.Id, Id: banca) { ItensDeConferencia = itens };
+        BancaDaEtapaInput declaracao = new(Tipo.Id, Id: banca) { ModalidadesDaConvocacao = ["AC"], ItensDeConferencia = itens };
         EtapaProcessoInput entrada = EtapaInput("Prova", CaraterEtapa.Classificatoria, TipoProvaObjetivaOrigemId, 1m, null, 1, etapa) with { Bancas = [declaracao] };
         return definicao.DefinirAsync(processo, new(processo.Id, [entrada]), new DateOnly(2026, 1, 1), CancellationToken.None);
     }

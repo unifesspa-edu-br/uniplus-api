@@ -35,7 +35,7 @@ internal static class LeituraDasEtapas
         TipoEtapaSnapshot? tipo = cadastros.TipoDeEtapa(etapa.Identificacao.TipoEtapaCodigo);
         DeclaracaoDaEtapaLida declaracao = LerDeclaracao(etapa, tipo, fases, cadastros);
         ParteLida<PredicadoDnf> condicao = CondicoesDoDocumento.Predicado(etapa.CondicaoDoPublico, "condicaoDoPublico");
-        FieldError[] erros = [.. condicao.Recusas.Select(RecusaDaCondicaoDoPublico), .. CondicoesDoDocumento.DadosInexistentes(CondicoesDoDocumento.DadosCitados(etapa.CondicaoDoPublico, "condicaoDoPublico"), cadastros)];
+        FieldError[] erros = [.. etapa.CondicaoDoPublico is null ? [new FieldError("condicaoDoPublico", CondicaoDoPublicoDaEtapa.Obrigatoria())] : Array.Empty<FieldError>(), .. condicao.Recusas.Select(RecusaDaCondicaoDoPublico), .. CondicoesDoDocumento.DadosInexistentes(CondicoesDoDocumento.DadosCitados(etapa.CondicaoDoPublico, "condicaoDoPublico"), cadastros)];
         RecusaDaParte[] recusas = [.. RecusaDoTipo(etapa, tipo), .. declaracao.Recusas, .. erros.Select(erro => new RecusaDaParte("condicaoDoPublico", erro.Field!, etapa.PosicaoNoDocumento, etapa.Chave, erro.Error))];
 
         EtapaProcesso? adotada = tipo is null ? null : Adotar(etapa, tipo, declaracao, ordemInicial);

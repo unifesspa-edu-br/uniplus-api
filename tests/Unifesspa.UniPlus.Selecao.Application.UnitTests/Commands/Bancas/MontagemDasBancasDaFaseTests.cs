@@ -10,6 +10,7 @@ using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Application.Commands.ProcessosSeletivos;
+using Unifesspa.UniPlus.Selecao.Application.UnitTests.TestSupport;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Bancas;
@@ -42,10 +43,9 @@ public sealed class MontagemDasBancasDaFaseTests
     [Fact(DisplayName = "A banca requerida congela o tipo, os candidatos atendidos e a regra declarada")]
     public async Task Montar_ComCandidatosAtendidosERegra_CongelaOTipoEOsCandidatosAtendidosEARegra()
     {
-        MontagemDasBancasDaFase montagem = Montagem();
         BancaRequeridaInput declarada = new(TipoDocumental.Id, [CategoriaRenda.Id], RegrasDeDeliberacaoDeTeste.Valida());
 
-        Result<List<BancaMontada<BancaRequerida>>> resultado = await montagem.MontarAsync(Fase(declarada), 0, [], CancellationToken.None);
+        Result<List<BancaMontada<BancaRequerida>>> resultado = await MontarAsync(Fase(declarada), 0, [], CancellationToken.None);
 
         resultado.IsSuccess.Should().BeTrue();
         BancaRequerida banca = resultado.Value!.Should().ContainSingle().Subject.Banca;
@@ -61,7 +61,7 @@ public sealed class MontagemDasBancasDaFaseTests
     {
         BancaRequeridaInput declarada = new(TipoDeRecursos.Id, [CategoriaRenda.Id], RegrasDeDeliberacaoDeTeste.Valida());
 
-        Result<List<BancaMontada<BancaRequerida>>> resultado = await Montagem().MontarAsync(Fase(declarada), 2, [], CancellationToken.None);
+        Result<List<BancaMontada<BancaRequerida>>> resultado = await MontarAsync(Fase(declarada), 2, [], CancellationToken.None);
 
         resultado.IsSuccess.Should().BeTrue();
         resultado.Value!.Single().Banca.CandidatosAtendidos.Select(static categoria => categoria.Codigo).Should().Equal("RENDA");
@@ -74,7 +74,7 @@ public sealed class MontagemDasBancasDaFaseTests
             new BancaRequeridaInput(TipoDocumental.Id, [], RegrasDeDeliberacaoDeTeste.ComTresViolacoes()),
             new BancaRequeridaInput(TipoDocumental.Id, [CategoriaRenda.Id], RegrasDeDeliberacaoDeTeste.Valida()));
 
-        Result<List<BancaMontada<BancaRequerida>>> resultado = await Montagem().MontarAsync(fase, 0, [], CancellationToken.None);
+        Result<List<BancaMontada<BancaRequerida>>> resultado = await MontarAsync(fase, 0, [], CancellationToken.None);
 
         resultado.Errors.Select(static erro => erro.Field).Should().BeEquivalentTo(
         [
@@ -91,7 +91,7 @@ public sealed class MontagemDasBancasDaFaseTests
     {
         FaseCronogramaInput fase = FaseComUmaBancaSemOModoEOutraComTresViolacoes(nulo);
 
-        Result<List<BancaMontada<BancaRequerida>>> resultado = await Montagem().MontarAsync(fase, 0, [], CancellationToken.None);
+        Result<List<BancaMontada<BancaRequerida>>> resultado = await MontarAsync(fase, 0, [], CancellationToken.None);
 
         resultado.Errors.Select(static erro => erro.Field).Should().BeEquivalentTo(
         [
@@ -108,7 +108,7 @@ public sealed class MontagemDasBancasDaFaseTests
     {
         BancaRequeridaInput desconhecida = new(Guid.CreateVersion7(), [], null);
 
-        Result<List<BancaMontada<BancaRequerida>>> resultado = await Montagem().MontarAsync(Fase(desconhecida), 1, [], CancellationToken.None);
+        Result<List<BancaMontada<BancaRequerida>>> resultado = await MontarAsync(Fase(desconhecida), 1, [], CancellationToken.None);
 
         FieldError recusa = resultado.Errors.Should().ContainSingle().Subject;
         recusa.Field.Should().Be("fases[1].bancasRequeridas[0].tipoBancaId");
@@ -120,7 +120,7 @@ public sealed class MontagemDasBancasDaFaseTests
     {
         BancaRequeridaInput desconhecida = new(Guid.CreateVersion7(), [Guid.CreateVersion7()], RegrasDeDeliberacaoDeTeste.ComTresViolacoes(), ConsequenciaDaAusencia: "INVALIDA");
 
-        Result<List<BancaMontada<BancaRequerida>>> resultado = await Montagem().MontarAsync(Fase(desconhecida), 0, [], CancellationToken.None);
+        Result<List<BancaMontada<BancaRequerida>>> resultado = await MontarAsync(Fase(desconhecida), 0, [], CancellationToken.None);
 
         resultado.Errors.Select(static erro => erro.Field).Should().BeEquivalentTo(
             "fases[0].bancasRequeridas[0].tipoBancaId", "fases[0].bancasRequeridas[0].categoriasDocumentoIds[0]",
@@ -133,7 +133,7 @@ public sealed class MontagemDasBancasDaFaseTests
     {
         BancaRequeridaInput declarada = new(TipoDocumental.Id, [Guid.CreateVersion7()], null);
 
-        Result<List<BancaMontada<BancaRequerida>>> resultado = await Montagem().MontarAsync(Fase(declarada), 0, [], CancellationToken.None);
+        Result<List<BancaMontada<BancaRequerida>>> resultado = await MontarAsync(Fase(declarada), 0, [], CancellationToken.None);
 
         FieldError recusa = resultado.Errors.Should().ContainSingle().Subject;
         recusa.Field.Should().Be("fases[0].bancasRequeridas[0].categoriasDocumentoIds[0]");
@@ -145,7 +145,7 @@ public sealed class MontagemDasBancasDaFaseTests
     {
         BancaRequeridaInput declarada = new(TipoDocumental.Id, [Guid.CreateVersion7()], null, ConsequenciaDaAusencia: "CONSEQUENCIA_INEXISTENTE");
 
-        Result<List<BancaMontada<BancaRequerida>>> resultado = await Montagem().MontarAsync(Fase(declarada), 0, [], CancellationToken.None);
+        Result<List<BancaMontada<BancaRequerida>>> resultado = await MontarAsync(Fase(declarada), 0, [], CancellationToken.None);
 
         resultado.Errors.Select(recusa => recusa.Field).Should().BeEquivalentTo(
             "fases[0].bancasRequeridas[0].categoriasDocumentoIds[0]",
@@ -157,7 +157,7 @@ public sealed class MontagemDasBancasDaFaseTests
     {
         BancaRequeridaInput declarada = new(TipoDocumental.Id, [CategoriaRenda.Id, Guid.CreateVersion7()], null);
 
-        Result<List<BancaMontada<BancaRequerida>>> resultado = await Montagem().MontarAsync(Fase(declarada), 0, [], CancellationToken.None);
+        Result<List<BancaMontada<BancaRequerida>>> resultado = await MontarAsync(Fase(declarada), 0, [], CancellationToken.None);
 
         FieldError recusa = resultado.Errors.Should().ContainSingle().Subject;
         recusa.Field.Should().Be("fases[0].bancasRequeridas[0].categoriasDocumentoIds[1]");
@@ -168,7 +168,7 @@ public sealed class MontagemDasBancasDaFaseTests
     {
         BancaRequeridaInput declarada = new(TipoDocumental.Id, [CategoriaRenda.Id], null);
 
-        Result<List<BancaMontada<BancaRequerida>>> resultado = await Montagem().MontarAsync(Fase(declarada), 0, [], CancellationToken.None);
+        Result<List<BancaMontada<BancaRequerida>>> resultado = await MontarAsync(Fase(declarada), 0, [], CancellationToken.None);
 
         resultado.IsSuccess.Should().BeTrue();
         resultado.Value!.Single().Banca.RegraDeDeliberacao.Should().BeNull();
@@ -179,7 +179,7 @@ public sealed class MontagemDasBancasDaFaseTests
     {
         BancaRequeridaInput declarada = new(TipoDeHomologacao.Id, [], RegrasDeDeliberacaoDeTeste.AtoIndividual());
 
-        Result<List<BancaMontada<BancaRequerida>>> resultado = await Montagem().MontarAsync(Fase(declarada), 0, [], CancellationToken.None);
+        Result<List<BancaMontada<BancaRequerida>>> resultado = await MontarAsync(Fase(declarada), 0, [], CancellationToken.None);
 
         resultado.IsSuccess.Should().BeTrue();
         resultado.Value!.Single().Banca.RegraDeDeliberacao!.Quorum.Should().BeNull();
@@ -190,7 +190,7 @@ public sealed class MontagemDasBancasDaFaseTests
     {
         BancaRequeridaInput declarada = new(TipoDeHomologacao.Id, [], RegrasDeDeliberacaoDeTeste.AtoIndividualComVotacaoDoRecurso());
 
-        Result<List<BancaMontada<BancaRequerida>>> resultado = await Montagem().MontarAsync(Fase(declarada), 0, [], CancellationToken.None);
+        Result<List<BancaMontada<BancaRequerida>>> resultado = await MontarAsync(Fase(declarada), 0, [], CancellationToken.None);
 
         resultado.IsSuccess.Should().BeTrue();
         resultado.Value!.Single().Banca.RegraDeDeliberacao!.QuorumExigido.Should().Be(2);
@@ -201,7 +201,7 @@ public sealed class MontagemDasBancasDaFaseTests
     {
         BancaRequeridaInput declarada = new(TipoDeHomologacao.Id, [], RegrasDeDeliberacaoDeTeste.AtoIndividualSoComOQuorum());
 
-        Result<List<BancaMontada<BancaRequerida>>> resultado = await Montagem().MontarAsync(Fase(declarada), 0, [], CancellationToken.None);
+        Result<List<BancaMontada<BancaRequerida>>> resultado = await MontarAsync(Fase(declarada), 0, [], CancellationToken.None);
 
         resultado.Errors.Select(static erro => erro.Field).Should().BeEquivalentTo(
         [
@@ -216,7 +216,7 @@ public sealed class MontagemDasBancasDaFaseTests
     {
         BancaRequeridaInput declarada = new(TipoDeRecursos.Id, [], RegrasDeDeliberacaoDeTeste.AtoIndividualComVotacaoDoRecurso());
 
-        Result<List<BancaMontada<BancaRequerida>>> resultado = await Montagem().MontarAsync(Fase(declarada), 0, [], CancellationToken.None);
+        Result<List<BancaMontada<BancaRequerida>>> resultado = await MontarAsync(Fase(declarada), 0, [], CancellationToken.None);
 
         resultado.IsSuccess.Should().BeTrue();
     }
@@ -226,7 +226,7 @@ public sealed class MontagemDasBancasDaFaseTests
     {
         BancaRequeridaInput declarada = new(TipoDeSegundaInstancia.Id, [], RegrasDeDeliberacaoDeTeste.AtoIndividualComVotacaoDoRecurso());
 
-        Result<List<BancaMontada<BancaRequerida>>> resultado = await Montagem().MontarAsync(Fase(declarada), 0, [], CancellationToken.None);
+        Result<List<BancaMontada<BancaRequerida>>> resultado = await MontarAsync(Fase(declarada), 0, [], CancellationToken.None);
 
         resultado.IsSuccess.Should().BeTrue();
         resultado.Value!.Single().Banca.Tipo.Should().Be(new TipoDeBancaCopiado(
@@ -239,7 +239,7 @@ public sealed class MontagemDasBancasDaFaseTests
     {
         BancaRequeridaInput declarada = new(TipoDeSegundaInstancia.Id, [], RegrasDeDeliberacaoDeTeste.AtoIndividualSoComOQuorum());
 
-        Result<List<BancaMontada<BancaRequerida>>> resultado = await Montagem().MontarAsync(Fase(declarada), 0, [], CancellationToken.None);
+        Result<List<BancaMontada<BancaRequerida>>> resultado = await MontarAsync(Fase(declarada), 0, [], CancellationToken.None);
 
         resultado.Errors.Select(static erro => erro.Field).Should().BeEquivalentTo(
         [
@@ -256,7 +256,7 @@ public sealed class MontagemDasBancasDaFaseTests
             new TipoDeBancaCopiado(TipoDocumental.Id, TipoDeBanca.AnaliseDocumental, "Nome de quando a banca nasceu", PapelDaBanca.ImportaCandidatos, true, true, []), []);
         BancaRequeridaInput declarada = new(TipoDocumental.Id, [], null, gravada.Id);
 
-        Result<List<BancaMontada<BancaRequerida>>> resultado = await Montagem().MontarAsync(Fase(declarada), 0, [gravada], CancellationToken.None);
+        Result<List<BancaMontada<BancaRequerida>>> resultado = await MontarAsync(Fase(declarada), 0, [gravada], CancellationToken.None);
 
         resultado.IsSuccess.Should().BeTrue();
         resultado.Value!.Single().Banca.Tipo.Should().BeSameAs(gravada.Tipo);
@@ -269,7 +269,7 @@ public sealed class MontagemDasBancasDaFaseTests
         BancaRequerida gravada = BancaRequerida.Criar(ChaveLocal.Criar("banca").Value,
             new TipoDeBancaCopiado(tipoDesativado, TipoDeBanca.Entrevista, "Banca de entrevista", PapelDaBanca.AvaliaOMerito, false, false, [TipoMotivoDeDecisao.NotaDaEtapa]), []);
 
-        Result<List<BancaMontada<BancaRequerida>>> resultado = await Montagem().MontarAsync(
+        Result<List<BancaMontada<BancaRequerida>>> resultado = await MontarAsync(
             Fase(new BancaRequeridaInput(tipoDesativado, [], null, gravada.Id)), 0, [gravada], CancellationToken.None);
 
         resultado.IsSuccess.Should().BeTrue();
@@ -281,7 +281,7 @@ public sealed class MontagemDasBancasDaFaseTests
     {
         BancaRequerida gravada = BancaRequerida.Criar(ChaveLocal.Criar("banca").Value, TiposDeBancaCopiadosDeTeste.De(TipoDeBanca.Entrevista), []);
 
-        Result<List<BancaMontada<BancaRequerida>>> resultado = await Montagem().MontarAsync(
+        Result<List<BancaMontada<BancaRequerida>>> resultado = await MontarAsync(
             Fase(new BancaRequeridaInput(TipoDeRecursos.Id, [], null, gravada.Id)), 0, [gravada], CancellationToken.None);
 
         resultado.IsSuccess.Should().BeTrue();
@@ -294,7 +294,7 @@ public sealed class MontagemDasBancasDaFaseTests
     {
         Guid desativado = Guid.CreateVersion7();
 
-        Result<List<BancaMontada<BancaRequerida>>> resultado = await Montagem().MontarAsync(Fase(new BancaRequeridaInput(desativado, [], null)), 0, [], CancellationToken.None);
+        Result<List<BancaMontada<BancaRequerida>>> resultado = await MontarAsync(Fase(new BancaRequeridaInput(desativado, [], null)), 0, [], CancellationToken.None);
 
         resultado.Errors.Should().ContainSingle().Which.Error.Message
             .Should().Be("O tipo de banca indicado não existe ou está desativado no cadastro.");
@@ -306,18 +306,22 @@ public sealed class MontagemDasBancasDaFaseTests
 
     private static FaseCronogramaInput Fase(params BancaRequeridaInput[] bancas) => new(
         Ordem: 1, TipoFaseId: Guid.CreateVersion7(), Inicio: null, Fim: null, Produtos: [],
-        BancasRequeridas: bancas, RegraRecurso: null)
+        BancasRequeridas: [.. bancas.Select(static banca => banca with { ModalidadesDaConvocacao = ["AC"] })], RegraRecurso: null)
     {
         NoMesmoMomentoDaAnterior = false,
     };
 
-    private static MontagemDasBancasDaFase Montagem() => new(new CadastrosDasFases(
-        Substitute.For<ITipoFaseReader>(),
-        Substitute.For<IResolvedorDaUnidadeResponsavel>(),
-        TiposDeBanca(),
-        Categorias(),
-        Substitute.For<IRegraCatalogoReader>(),
-        Substitute.For<IDadoCandidatoReader>(), Substitute.For<Unifesspa.UniPlus.Configuracao.Contracts.IModalidadeReader>()), new ChavesDasBancasDoProcesso(), CatalogoDasBancasDeTeste.Processo());
+    private static async Task<Result<List<BancaMontada<BancaRequerida>>>> MontarAsync(
+        FaseCronogramaInput fase, int indice, IReadOnlyCollection<BancaRequerida> gravadas, CancellationToken cancellationToken)
+    {
+        CadastrosDasFases cadastros = new(
+            Substitute.For<ITipoFaseReader>(), Substitute.For<IResolvedorDaUnidadeResponsavel>(),
+            TiposDeBanca(), Categorias(), Substitute.For<IRegraCatalogoReader>(),
+            Substitute.For<IDadoCandidatoReader>(), CadastrosVivos.Modalidades());
+        await cadastros.ModalidadesDaConvocacao.LerAsync(fase.BancasRequeridas.Select(static banca => banca.ModalidadesDaConvocacao), cancellationToken);
+        MontagemDasBancasDaFase montagem = new(cadastros, new ChavesDasBancasDoProcesso(), CatalogoDasBancasDeTeste.Processo());
+        return await montagem.MontarAsync(fase, indice, gravadas, cancellationToken);
+    }
 
     private static ITipoBancaReader TiposDeBanca()
     {

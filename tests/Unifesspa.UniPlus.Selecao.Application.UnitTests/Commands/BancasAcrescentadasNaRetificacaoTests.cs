@@ -220,6 +220,7 @@ public sealed class BancasAcrescentadasNaRetificacaoTests
     {
         ["chave"] = chave,
         ["tipoBancaCodigo"] = tipo,
+        ["modalidadesDaConvocacao"] = new JsonArray("AC"),
         ["regraDeDeliberacao"] = JsonNode.Parse(Votacao),
     };
 

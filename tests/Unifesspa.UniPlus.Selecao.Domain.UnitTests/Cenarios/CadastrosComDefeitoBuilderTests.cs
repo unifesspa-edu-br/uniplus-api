@@ -5,6 +5,7 @@ using AwesomeAssertions;
 using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Bancas;
 using Unifesspa.UniPlus.Selecao.Domain.UnitTests.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.UnitTests.MotivosDeDecisao;
 using Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.Cronograma;
@@ -86,7 +87,10 @@ public sealed class CadastrosComDefeitoBuilderTests
     public void ComUmCorretor_EtapaDeCorrecaoIndependente_ConferenciaRecusaOMinimo()
     {
         ProcessoSeletivo processo = ProcessoConformeFactory.Criar();
-        processo.DefinirEtapas([.. processo.Etapas, EtapaDeCorrecaoIndependenteDeTeste.Criar()], new([])).IsSuccess.Should().BeTrue();
+        EtapaProcesso etapa = EtapaDeCorrecaoIndependenteDeTeste.Criar();
+        ConferenciasDasBancasPorChave conferencias = new(etapa.Bancas.Select(static banca =>
+            new ConferenciaDaBancaDeclarada(banca.Chave, [ModalidadeDaConvocacaoCopiada.Criar("AC", Guid.CreateVersion7())], [])));
+        processo.DefinirEtapas([.. processo.Etapas, etapa], conferencias).IsSuccess.Should().BeTrue();
 
         string[] sem = Causas(processo, CadastrosComDefeitoBuilder.Para(processo).Montar());
         string[] acrescentadas = Acrescentadas(processo, static cadastros => cadastros.ComUmCorretor());

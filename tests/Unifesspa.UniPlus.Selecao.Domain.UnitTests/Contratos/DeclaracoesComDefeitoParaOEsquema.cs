@@ -37,15 +37,17 @@ internal static class DeclaracoesComDefeitoParaOEsquema
     private static CronogramaDeclarado Cronograma(CronogramaDeclarado original, CronogramaDoProcesso cronograma) =>
         new(original.Localidade, original.AlgoritmoContagemPrazo, original.CronogramaFases)
         {
-            ConferenciasDasBancas = new(cronograma.Fases.SelectMany(static fase => fase.Bancas.Declaradas)
-                .Select(static banca => new ConferenciaDaBancaDeclarada(banca.Chave, null, []))),
+            ConferenciasDasBancas = new(original.CronogramaFases.SelectMany(static fase => fase.BancasRequeridas).Select(static banca => banca.Chave)
+                .Concat(cronograma.Fases.SelectMany(static fase => fase.Bancas.Declaradas).Select(static banca => banca.Chave))
+                .Distinct().Select(static chave => new ConferenciaDaBancaDeclarada(chave, [ModalidadeDaConvocacaoCopiada.Criar("AC", Guid.CreateVersion7())], []))),
         };
 
     private static AvaliacaoDeclarada Avaliacao(AvaliacaoDeclarada original, EtapasDoProcesso etapas) =>
         new(original.Etapas, original.CriteriosDesempate, original.Classificacao)
         {
-            ConferenciasDasBancas = new(etapas.Etapas.SelectMany(static etapa => etapa.Bancas.Declaradas)
-                .Select(static banca => new ConferenciaDaBancaDeclarada(banca.Chave, null, []))),
+            ConferenciasDasBancas = new(original.Etapas.SelectMany(static etapa => etapa.Bancas).Select(static banca => banca.Chave)
+                .Concat(etapas.Etapas.SelectMany(static etapa => etapa.Bancas.Declaradas).Select(static banca => banca.Chave))
+                .Distinct().Select(static chave => new ConferenciaDaBancaDeclarada(chave, [ModalidadeDaConvocacaoCopiada.Criar("AC", Guid.CreateVersion7())], []))),
         };
 
     private static FaseDeclarada[] Fases()

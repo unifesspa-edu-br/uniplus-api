@@ -31,7 +31,7 @@ public sealed class ItensDeConferenciaNasBancasDaEtapaTests
         new(chave, texto);
 
     private static BancaDaEtapaInput Banca(Guid? id, params ItemDeConferenciaInput[] itens) =>
-        new(TipoDeEntrevista.Id, null, id) { ItensDeConferencia = itens };
+        new(TipoDeEntrevista.Id, null, id) { ModalidadesDaConvocacao = ["AC"], ItensDeConferencia = itens };
 
     private static async Task<Result<List<BancaMontada<BancaDaEtapa>>>> DeclararAsync(EtapaProcesso etapa, params BancaDaEtapaInput[] bancas)
     {

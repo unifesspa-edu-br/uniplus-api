@@ -14,7 +14,7 @@ using Xunit;
 
 using static Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.LeituraDoDocumento.DocumentoLidoDeTeste;
 
-/// <summary>Documento sem o campo não declara; com o campo, declara o que foi lido, inclusive a lista vazia; recusa deixa só a banca de fora.</summary>
+/// <summary>Documento declara as modalidades lidas; ausência, lista vazia e erros de leitura deixam a banca de fora.</summary>
 public sealed class LeituraDasModalidadesDasBancasTests
 {
     private static FaseNoDocumento FaseCom(params BancaNoDocumento[] bancas) => Fase(0, "recurso", "RECURSO") with { Bancas = bancas };
@@ -25,12 +25,14 @@ public sealed class LeituraDasModalidadesDasBancasTests
     private static IdentificacaoECronogramaLidos Ler(IReadOnlyList<string>? modalidades) =>
         IdentificacaoECronogramaLidos.Ler(new(Identificacao(), [FaseCom(Com(modalidades))]), Cadastros("AC", "AC_PCD"));
 
-    [Fact(DisplayName = "O campo ausente não declara modalidades")]
-    public void Ausente_NaoDeclara()
+    [Fact(DisplayName = "O campo ausente recusa a banca no campo das modalidades")]
+    public void Ausente_RecusaABanca()
     {
-        ConferenciaDaBancaDeclarada banca = Ler(null).Cronograma.ConferenciasDasBancas.Da(ChaveLocal.Criar("banca_0").Value);
+        IdentificacaoECronogramaLidos lidos = Ler(null);
 
-        banca.Modalidades.Should().BeNull();
+        lidos.Cronograma.CronogramaFases.Single().BancasRequeridas.Should().BeEmpty();
+        PartesRecusadas(lidos).Should().Equal(
+            ("/cronograma/fases/0/bancasRequeridas/0/modalidadesDaConvocacao", BancaErrorCodes.ModalidadeDaConvocacaoObrigatoria));
     }
 
     [Fact(DisplayName = "A lista lida declara essas modalidades")]
@@ -41,12 +43,14 @@ public sealed class LeituraDasModalidadesDasBancasTests
         banca.Modalidades!.Select(static m => m.Codigo).Should().BeEquivalentTo("AC", "AC_PCD");
     }
 
-    [Fact(DisplayName = "A lista vazia declara nenhuma modalidade, diferente de ausente")]
-    public void Vazia_DeclaraNenhuma()
+    [Fact(DisplayName = "A lista vazia recusa a banca no campo das modalidades")]
+    public void Vazia_RecusaABanca()
     {
-        ConferenciaDaBancaDeclarada banca = Ler([]).Cronograma.ConferenciasDasBancas.Da(ChaveLocal.Criar("banca_0").Value);
+        IdentificacaoECronogramaLidos lidos = Ler([]);
 
-        banca.Modalidades!.Should().BeEmpty();
+        lidos.Cronograma.CronogramaFases.Single().BancasRequeridas.Should().BeEmpty();
+        PartesRecusadas(lidos).Should().Equal(
+            ("/cronograma/fases/0/bancasRequeridas/0/modalidadesDaConvocacao", BancaErrorCodes.ModalidadeDaConvocacaoObrigatoria));
     }
 
     [Fact(DisplayName = "Código desconhecido e repetido deixam a banca de fora e acumulam na ordem do documento")]

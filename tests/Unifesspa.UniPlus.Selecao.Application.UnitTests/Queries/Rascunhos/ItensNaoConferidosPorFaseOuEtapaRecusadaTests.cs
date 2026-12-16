@@ -1,6 +1,9 @@
 namespace Unifesspa.UniPlus.Selecao.Application.UnitTests.Queries.Rascunhos;
 
 using AwesomeAssertions;
+using NSubstitute;
+using Unifesspa.UniPlus.Selecao.Application.UnitTests.TestSupport;
+using Unifesspa.UniPlus.Testes.Compartilhado;
 
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Application.DTOs;
@@ -10,7 +13,7 @@ using static Unifesspa.UniPlus.Selecao.Application.UnitTests.Queries.Rascunhos.J
 public sealed class ItensNaoConferidosPorFaseOuEtapaRecusadaTests
 {
     private const string FaseRecusada = """{ "chave": "recusada", "tipoFaseCodigo": "INEXISTENTE" }""";
-    private const string EtapaRecusada = "\"etapas\": [{ \"chave\": \"prova\", \"faseChave\": \"inscricao\", \"tipoEtapaCodigo\": \"INEXISTENTE\" }],";
+    private const string EtapaRecusada = "\"etapas\": [{ \"chave\": \"prova\", \"faseChave\": \"inscricao\", \"tipoEtapaCodigo\": \"INEXISTENTE\", \"condicaoDoPublico\": [[{\"codigoDoDado\": \"MODALIDADE\", \"operador\": \"IGUAL\", \"valor\": \"AC\"}]] }],";
     private readonly JulgamentoDoRascunhoDeTeste _julgador = new();
 
     [Fact]
@@ -49,6 +52,8 @@ public sealed class ItensNaoConferidosPorFaseOuEtapaRecusadaTests
     private async Task<ResultadoDoJulgamento> JulgarAsync(string exigencia, bool faseRecusada = false, bool etapaRecusada = false)
     {
         _julgador.ConfigurarTipoDeDocumento();
+        _julgador.Cenario.DadosDoCandidato.ListarAsync(Arg.Any<CancellationToken>())
+            .Returns(CatalogoDoConjuntoBasico.Com(CadastrosVivos.DadosDeModalidade()));
         string blocos = Blocos(true, exigencia.Length == 0 ? string.Empty : RegraDoComprovante).Replace(Exigencia, exigencia, StringComparison.Ordinal);
         if (faseRecusada)
         {

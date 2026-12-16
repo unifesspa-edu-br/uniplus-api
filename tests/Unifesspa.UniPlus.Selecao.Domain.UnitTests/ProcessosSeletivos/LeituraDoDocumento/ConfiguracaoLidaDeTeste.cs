@@ -20,10 +20,13 @@ internal static class ConfiguracaoLidaDeTeste
     internal static CadastrosCitadosNoDocumento CadastrosDaConfiguracaoLida()
     {
         CadastrosCitadosNoDocumento dasFases = DocumentoLidoDeTeste.Cadastros();
-        CadastrosCitadosNoDocumento dasEtapas = CadastrosDasEtapas();
+        return MontarCadastros(dasFases, CadastrosDasEtapas());
+    }
 
-        return new(LidoEm, Motivos())
+    private static CadastrosCitadosNoDocumento MontarCadastros(CadastrosCitadosNoDocumento dasFases, CadastrosCitadosNoDocumento dasEtapas) =>
+        new(LidoEm, Motivos())
         {
+            VagasEExigencias = dasFases.VagasEExigencias,
             Unidades = dasFases.Unidades,
             TiposDeProcesso = dasFases.TiposDeProcesso,
             TiposFase = dasFases.TiposFase,
@@ -33,7 +36,6 @@ internal static class ConfiguracaoLidaDeTeste
             TiposDeEtapa = dasEtapas.TiposDeEtapa,
             Catalogo = dasEtapas.Catalogo,
         };
-    }
 
     internal static DeclaracoesDoDocumento DocumentoComMotivos(params MotivoNoDocumento[] motivos) => new(Identificacao(), [Fase(0, "inscricao", "INSCRICAO"), Fase(1, "resultado", "RESULTADO")])
     {

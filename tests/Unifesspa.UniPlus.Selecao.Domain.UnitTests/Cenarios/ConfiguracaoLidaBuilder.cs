@@ -19,6 +19,7 @@ internal sealed class ConfiguracaoLidaBuilder
     private LocalidadeRegente? _localidade;
     private ReferenciaRegra? _algoritmoDeContagem;
     private bool _comProvaPresencial = true;
+    private bool _comModalidades = true;
     private OrigemNoDocumento _origem = OrigemNoDocumento.Identidade;
 
     private ConfiguracaoLidaBuilder(ConfiguracaoDeclarada declaracao)
@@ -96,6 +97,12 @@ internal sealed class ConfiguracaoLidaBuilder
         return this;
     }
 
+    internal ConfiguracaoLidaBuilder SemModalidades()
+    {
+        _comModalidades = false;
+        return this;
+    }
+
     internal ConfiguracaoLidaBuilder SemProvaPresencial()
     {
         _comProvaPresencial = false;
@@ -128,14 +135,20 @@ internal sealed class ConfiguracaoLidaBuilder
     };
     private CronogramaDeclarado CronogramaLido() => new(_localidade, _algoritmoDeContagem, _fases)
     {
-        ConferenciasDasBancas = new(_fases.SelectMany(static parte => parte.BancasRequeridas).Select(static banca => new ConferenciaDaBancaDeclarada(
-            banca.Chave, null, []))),
+        ConferenciasDasBancas = new(_fases.SelectMany(static parte => parte.BancasRequeridas).Select(banca => new ConferenciaDaBancaDeclarada(
+            banca.Chave, ModalidadesDaBanca(), []))),
     };
 
     private AvaliacaoDeclarada AvaliacaoLida() => new(_etapas, _base.Avaliacao.CriteriosDesempate, _base.Avaliacao.Classificacao)
     {
-        ConferenciasDasBancas = new(_etapas.SelectMany(static parte => parte.Bancas).Select(static banca => new ConferenciaDaBancaDeclarada(
-            banca.Chave, null, []))),
+        ConferenciasDasBancas = new(_etapas.SelectMany(static parte => parte.Bancas).Select(banca => new ConferenciaDaBancaDeclarada(
+            banca.Chave, ModalidadesDaBanca(), []))),
     };
+
+    private IReadOnlyList<ModalidadeDaConvocacaoCopiada>? ModalidadesDaBanca() => _comModalidades
+        ? [.. _base.Vagas.DistribuicaoVagas.SelectMany(static oferta => oferta.Modalidades)
+            .DistinctBy(static modalidade => modalidade.Codigo)
+            .Select(static modalidade => ModalidadeDaConvocacaoCopiada.Criar(modalidade.Codigo, modalidade.ModalidadeOrigemId))]
+        : null;
 
 }

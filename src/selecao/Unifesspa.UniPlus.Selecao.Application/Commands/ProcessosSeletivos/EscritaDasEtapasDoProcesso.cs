@@ -54,6 +54,7 @@ internal static class EscritaDasEtapasDoProcesso
             etapa.Nome, CodigoLidoDoPedido.Ler<CaraterEtapa>(etapa.Carater), etapa.Ordem,
             DeclaracaoDaAvaliacao(etapa, forma: null, regraConsolidacao: null), ItensDeclarados(etapa),
             new VinculosDaPreAnalise(etapa.FaseProdutoraChave, etapa.EtapaProdutoraChave, etapa.EtapaDePreAnaliseChave)),
+        .. etapa.CondicaoDoPublico is null or { Count: 0 } ? [new FieldError("condicaoDoPublico", CondicaoDoPublicoDaEtapa.Obrigatoria())] : Array.Empty<FieldError>(),
         .. EntradaDeRegras.LerPredicado(etapa.CondicaoDoPublico).Recusas.Select(static erro => erro.NoCaminhoDoItem("condicaoDoPublico"))];
 
     // Com qualquer recusa desta conferência (forma ou id repetido), o pedido não segue para a conferência do tipo, que é

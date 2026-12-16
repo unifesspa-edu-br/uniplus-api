@@ -34,15 +34,6 @@ internal sealed class ModalidadesDaConvocacaoLidas(IModalidadeReader modalidades
     internal static Dictionary<string, ModalidadeDaConvocacaoCopiada> Copias(IEnumerable<ModalidadeView> vivas) =>
         vivas.ToDictionary(static modalidade => modalidade.Codigo, static modalidade => ModalidadeDaConvocacaoCopiada.Criar(modalidade.Codigo, modalidade.Id), StringComparer.Ordinal);
 
-    /// <summary>
-    /// As modalidades declaradas pela banca, ou as recusas de código desconhecido e de código repetido; ausente quando a banca não
-    /// declara o filtro.
-    /// </summary>
-    public Result<IReadOnlyList<ModalidadeDaConvocacaoCopiada>>? Resolver(IReadOnlyList<string>? declaradas, string campoDaBanca, string citacao) =>
-        declaradas is null
-            ? null
-            : ModalidadesDaBanca.Resolver(declaradas, codigo => _vivas.GetValueOrDefault(codigo), campoDaBanca, citacao);
-
     /// <summary>Resolve os itens de conferência declarados pela banca.</summary>
     public static Result<IReadOnlyList<ItemDeConferencia>> ResolverItens(IReadOnlyList<ItemDeConferenciaInput>? itens, string campoDaBanca)
     {
@@ -59,11 +50,11 @@ internal sealed class ModalidadesDaConvocacaoLidas(IModalidadeReader modalidades
     public Result<CompetenciaDaBancaDeclarada> ResolverCompetencia(
         IReadOnlyList<string>? daBanca, IReadOnlyList<ItemDeConferenciaInput>? itens, string campoDaBanca, string citacao)
     {
-        Result<IReadOnlyList<ModalidadeDaConvocacaoCopiada>>? modalidades = Resolver(daBanca, campoDaBanca, citacao);
+        Result<IReadOnlyList<ModalidadeDaConvocacaoCopiada>> modalidades = ModalidadesDaBanca.Resolver(daBanca, codigo => _vivas.GetValueOrDefault(codigo), campoDaBanca, citacao);
         Result<IReadOnlyList<ItemDeConferencia>> itensResolvidos = ResolverItens(itens, campoDaBanca);
-        FieldError[] erros = [.. modalidades?.Errors ?? [], .. itensResolvidos.Errors];
+        FieldError[] erros = [.. modalidades.Errors, .. itensResolvidos.Errors];
         return erros.Length > 0
             ? Result<CompetenciaDaBancaDeclarada>.ValidationFailure(erros)
-            : Result<CompetenciaDaBancaDeclarada>.Success(new(modalidades?.Value, itensResolvidos.Value!));
+            : Result<CompetenciaDaBancaDeclarada>.Success(new(modalidades.Value, itensResolvidos.Value!));
     }
 }

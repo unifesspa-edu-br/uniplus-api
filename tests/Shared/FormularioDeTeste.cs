@@ -9,6 +9,7 @@ using Unifesspa.UniPlus.Regras.Formularios;
 using Unifesspa.UniPlus.Regras.Services;
 using Unifesspa.UniPlus.Regras.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Bancas;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Coleta;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Dados;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Formularios;
@@ -273,7 +274,7 @@ internal static class FormularioDeTeste
     {
         List<EtapaProcesso> etapasAntes = [.. processo.Etapas];
         DeclaracoesObrigatoriasDeTeste.DesfazerImportacaoDaFaseQueSai(processo, fases);
-        Result trocado = processo.DefinirCronogramaFases(fases, [], new([]));
+        Result trocado = processo.DefinirCronogramaFases(fases, [], ConferenciasDasFases(processo, fases));
         if (trocado.IsSuccess)
         {
             ReporEtapasDeFaseQueContinua(processo, etapasAntes, fases);
@@ -281,6 +282,15 @@ internal static class FormularioDeTeste
 
         DeclaracoesObrigatoriasDeTeste.DeclararImportacaoDoResultado(processo);
         return trocado;
+    }
+
+    private static ConferenciasDasBancasPorChave ConferenciasDasFases(ProcessoSeletivo processo, IReadOnlyList<FaseCronograma> fases)
+    {
+        ModalidadeDaConvocacaoCopiada[] modalidades = [.. processo.DistribuicaoVagas.SelectMany(static oferta => oferta.Modalidades)
+            .DistinctBy(static modalidade => modalidade.Codigo)
+            .Select(static modalidade => ModalidadeDaConvocacaoCopiada.Criar(modalidade.Codigo, modalidade.ModalidadeOrigemId))];
+        return new(fases.SelectMany(static fase => fase.BancasRequeridas)
+            .Select(banca => new ConferenciaDaBancaDeclarada(banca.Chave, modalidades, [])));
     }
 
     // A poda do cronograma leva junto a etapa da fase que sai, e a troca de teste recria a fase com a mesma

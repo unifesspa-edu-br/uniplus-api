@@ -128,7 +128,8 @@ public sealed class RecusasDosParametrosDoRecursoDaEtapaTests
             new ProdutoDaEtapaInput("RESULTADO_CLASSIFICACAO", "DEFINITIVO"),
         ],
         Bancas: [],
-        Recursos: recursos);
+        Recursos: recursos,
+        CondicaoDoPublico: [[new("MODALIDADE", "IGUAL", JsonSerializer.SerializeToElement("AC"))]]);
 
     private static IRegraCatalogoReader CatalogoComARegraDeRecurso()
     {
