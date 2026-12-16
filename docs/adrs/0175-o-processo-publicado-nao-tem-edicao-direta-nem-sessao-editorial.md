@@ -207,3 +207,11 @@ Em fase iniciada ou concluída, a proteção da fase prevalece: quando uma dessa
 **Lista de modalidades da banca mantida.** A retificação de fase que ainda não começou aceita incluir, trocar e retirar a lista `modalidadesDaConvocacao` de banca mantida, de fase ou de etapa (pela situação da fase, como na Emenda 5); a banca mantém chave, identificador e posição, e omitir a lista retira a declaração. A lista passa pela mesma resolução no cadastro e pelas mesmas conferências de cobertura e de sobreposição da publicação, sobre a configuração resultante e em conjunto com as demais recusas. Em fase em andamento ou concluída, a mudança recebe `fase_em_andamento_alterada` ou `fase_concluida_alterada`. Em fase protegida, também é recusada a tentativa de incluir uma condição antes ausente, mantendo-se a ausência.
 
 **Consequências.** Nenhum código de erro novo e nenhuma migration. A retificação de outro assunto não fica impedida pela declaração histórica ausente de uma fase protegida. As demais proteções da fase e as conferências aplicáveis continuam valendo.
+
+## Emenda 12 (2026-12-16) — posição das bancas que ficam depois da retirada
+
+**Contexto.** A Emenda 7 diz que as demais partes mantidas conservam suas posições, e a leitura da configuração exige que as bancas de cada tipo tenham posições seguidas, de 1 até o total, sem lacuna. Retirar uma banca do meio da lista deixaria a posição dela vazia.
+
+**Decisão.** Depois da retirada de uma banca, as bancas que ficam do mesmo tipo mantêm a chave, o identificador e a ordem relativa que tinham, e a posição de cada uma passa a ser a sequência contínua de 1 até o total. A retirada não troca a ordem entre as bancas que ficam, e a troca de ordem continua não aceita na retificação. A banca retirada não é apagada: a identidade dela guarda a versão em que saiu, e a chave local dela continua ocupada, de modo que nenhuma banca nova a reutiliza.
+
+**Consequências.** A ordem em que os recursos passam de uma banca para a outra (ADR-0158) não muda. Nenhum código de erro novo além da recusa da retirada de banca com vínculo operacional.
