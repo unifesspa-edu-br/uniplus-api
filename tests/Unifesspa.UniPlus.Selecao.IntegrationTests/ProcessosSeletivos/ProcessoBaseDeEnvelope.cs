@@ -30,6 +30,8 @@ internal static class ProcessoBaseDeEnvelope
         processo.DefinirCronogramaFases([fase], [], new([])).IsSuccess.Should().BeTrue();
         DefinirEtapaDeProvaObjetiva(processo, fase.Codigo);
         DefinirTaxaEDeclaracoesObrigatorias(processo);
+        Cenarios.PublicoDasEtapasDeTeste.Declarar(processo, processo.Etapas[0]);
+        Cenarios.PublicoDasEtapasDeTeste.DeclararBancas(processo);
         return processo;
     }
 

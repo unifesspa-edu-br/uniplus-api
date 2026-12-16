@@ -67,7 +67,7 @@ public sealed class ImpedimentoDaBancaMantidaNaRetificacaoTests
         JsonObject documentoBase = Documento(cenario, incluirChaveDaFase: true);
         JsonObject enviado = documentoBase.DeepClone().AsObject();
         Banca(enviado, naEtapa)[Campo] = true;
-        Banca(enviado, naEtapa)["modalidadesDaConvocacao"] = new JsonArray("AC");
+        Banca(enviado, naEtapa).Remove("modalidadesDaConvocacao");
         (Result resposta, IEnumerable<object> eventos) = await RetificarAsync(cenario, enviado, documentoBase);
         resposta.Errors.Select(erro => erro.Error.Code).Should().Equal(RetificacaoErrorCodes.AlteracaoAindaNaoAceita, RetificacaoErrorCodes.FaseEmAndamentoAlterada);
         eventos.Should().BeEmpty();

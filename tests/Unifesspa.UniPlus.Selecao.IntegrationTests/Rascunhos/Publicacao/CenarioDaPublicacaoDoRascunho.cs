@@ -155,10 +155,24 @@ internal sealed class CenarioDaPublicacaoDoRascunho(CascadingFixture fixture, Cl
         await using AsyncServiceScope escopo = fixture.Factory.Services.CreateAsyncScope();
         UniPlusDbContext banco = escopo.ServiceProvider.GetRequiredService<UniPlusDbContext>();
         (ProcessoSeletivo processo, DocumentoAPublicar documento) = await ProcessoSeletivoPublicavelSeeder.SemearAsync(
-            banco, new OpcoesDoProcessoSeletivoPublicavel { Nome = $"Origem do documento {Guid.CreateVersion7()}", UnidadeAdministradoraOrigemId = UnidadesDeTeste.Ceps.OrigemId, ComDadosDaInscricao = true, ComInscricaoNaFaseDeResultado = true, ComCicloDeRecurso = comCicloDeRecurso });
+            banco, new OpcoesDoProcessoSeletivoPublicavel
+            {
+                Nome = $"Origem do documento {Guid.CreateVersion7()}",
+                UnidadeAdministradoraOrigemId = UnidadesDeTeste.Ceps.OrigemId,
+                ComDadosDaInscricao = true,
+                FasesAdicionais = [FaseDeInscricaoNoMesmoMomento()],
+                ComCicloDeRecurso = comCicloDeRecurso,
+            });
 
         return (processo.Id, documento.Id, processo.AtendimentoEspecializado!.Recursos.Single().RecursoCodigo);
     }
+
+    private static FaseCronograma FaseDeInscricaoNoMesmoMomento() =>
+        FaseDoCronogramaPublicavelDeTeste.Criar(
+            OrigensDoTipoDeFaseDeTeste.Da(Guid.CreateVersion7(), "INSCRICAO", OrigemDataFase.NoEdital,
+                agrupaEtapas: false, permitePedidoDeReenvio: false, coletaInscricao: true, coletaSolicitacaoIsencao: false),
+            2, new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero),
+            new DateTimeOffset(2026, 1, 31, 0, 0, 0, TimeSpan.Zero), noMesmoMomentoDaAnterior: true);
 
     private static JsonObject SemOsCamposDaPublicacao(JsonObject documento)
     {

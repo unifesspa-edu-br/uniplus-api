@@ -108,6 +108,7 @@ public sealed class PublicacaoComCadastrosCompartilhadosTests(CascadingFixture f
     {
         ["chave"] = chave,
         ["tipoBancaCodigo"] = TipoDeBanca.AnaliseDocumental.Codigo(),
+        ["modalidadesDaConvocacao"] = new JsonArray([.. new[] { ModalidadesFederaisLei12711.Ac }.Concat(ModalidadesFederaisLei12711.Codigos).Select(static codigo => (JsonNode?)JsonValue.Create(codigo))]),
         ["regraDeDeliberacao"] = JsonSerializer.SerializeToNode(PayloadsDoEnvelopeFechado.RegraDeDeliberacaoDaBanca()),
     };
 

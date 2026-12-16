@@ -39,6 +39,8 @@ public sealed class PublicoDaEtapaAntesDaInscricaoEndpointTests(CascadingFixture
                 Nome = $"Público antes da inscrição {Guid.CreateVersion7()}",
                 ComDadosDaInscricao = true,
                 ColetaSolicitacaoIsencao = true,
+                InicioDaFaseDeResultado = new DateTimeOffset(2026, 3, 1, 0, 0, 0, TimeSpan.Zero),
+                FimDasInscricoes = new DateTimeOffset(2026, 3, 6, 0, 0, 0, TimeSpan.Zero),
                 FasesAdicionais = [FaseDeInscricao(mesmoMomento)],
             });
         return (processo.Id, documento.Id);

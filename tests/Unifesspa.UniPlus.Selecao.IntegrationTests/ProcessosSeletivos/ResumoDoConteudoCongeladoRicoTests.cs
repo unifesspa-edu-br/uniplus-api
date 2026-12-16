@@ -32,16 +32,19 @@ public sealed class ResumoDoConteudoCongeladoRicoTests
         SnapshotCanonico snapshot = ExemploDeProcessoSeletivo.Canonicalizador.Canonicalizar(
             ExemploDeProcessoSeletivoEntrada.Entrada(ExemploDeProcessoSeletivoProcessoRico.ProcessoRico()));
 
-        HashCanonicalComputer.ComputeSha256Hex(snapshot.Bytes).Should().Be(ResumoDoExemploRico);
+        ConferirResumo(HashCanonicalComputer.ComputeSha256Hex(snapshot.Bytes), ResumoDoExemploRico, nameof(ResumoDoExemploRico));
     }
 
     [Fact(DisplayName = "Exemplo de referência tem o resumo do conteúdo congelado igual ao literal")]
     public void ExemploDeReferencia_ResumoDoConteudoCongelado_IgualAoLiteral() =>
-        ResumoDoEnvelopeNormalizado(CanonicalizarReferencia()).Should().Be(ResumoDoExemploDeReferencia);
+        ConferirResumo(ResumoDoEnvelopeNormalizado(CanonicalizarReferencia()), ResumoDoExemploDeReferencia, nameof(ResumoDoExemploDeReferencia));
 
     [Fact(DisplayName = "Exemplo de referência com cascata tem o resumo do conteúdo congelado igual ao literal")]
     public void ExemploComCascata_ResumoDoConteudoCongelado_IgualAoLiteral() =>
-        ResumoDoEnvelopeNormalizado(CanonicalizarReferenciaComCascata()).Should().Be(ResumoDoExemploComCascata);
+        ConferirResumo(ResumoDoEnvelopeNormalizado(CanonicalizarReferenciaComCascata()), ResumoDoExemploComCascata, nameof(ResumoDoExemploComCascata));
+
+    private static void ConferirResumo(string obtido, string esperado, string literal) =>
+        obtido.Should().Be(esperado, $"para aprovar {literal}, copie o resumo completo: {obtido}");
 
     private static string ResumoDoEnvelopeNormalizado(SnapshotCanonico snapshot) =>
         HashCanonicalComputer.ComputeSha256Hex(Encoding.UTF8.GetBytes(NormalizarIds(snapshot.Bytes)));

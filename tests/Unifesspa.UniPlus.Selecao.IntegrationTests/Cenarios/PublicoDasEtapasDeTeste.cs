@@ -9,6 +9,12 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 internal static class PublicoDasEtapasDeTeste
 {
+    internal static void DeclararPublicoEBancas(ProcessoSeletivo processo, EtapaProcesso etapa, bool substituir = false)
+    {
+        Declarar(processo, etapa);
+        DeclararBancas(processo, substituir);
+    }
+
     internal static void Declarar(ProcessoSeletivo processo, EtapaProcesso etapa, string dado = "MODALIDADE")
     {
         ModalidadeSelecionada[] modalidades = Modalidades(processo);

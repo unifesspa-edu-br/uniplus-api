@@ -249,6 +249,8 @@ public sealed class CandidatosAtendidosConferenciaPersistenciaTests : IClassFixt
         processo.DefinirTaxaInscricao(
             ConfiguracaoTaxaInscricao.Criar(cobra: false, valor: null, fundamentosCodigos: null).Value!).IsSuccess.Should().BeTrue();
         DeclaracoesObrigatoriasDeTeste.Declarar(processo);
+        foreach (EtapaProcesso etapa in processo.Etapas)
+            PublicoDasEtapasDeTeste.Declarar(processo, etapa);
         PublicoDasEtapasDeTeste.DeclararBancas(processo);
     }
 
