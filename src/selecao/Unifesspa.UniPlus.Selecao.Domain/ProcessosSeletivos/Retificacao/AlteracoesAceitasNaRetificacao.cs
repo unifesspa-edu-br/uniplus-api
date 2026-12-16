@@ -9,7 +9,7 @@ using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Manifestacao;
 /// <summary>Confere as diferenças aceitas na retificação.</summary>
 public static class AlteracoesAceitasNaRetificacao
 {
-    private const string ListaDasAlteracoesAceitas = "mudanças no início e no fim de fases e etapas, pré-análise de fase não iniciada, inclusão e retirada de exigências de documento, inclusão de novas fases e etapas ao fim com seus motivos, inclusão de bancas novas, composição, modo de decisão, itens de conferência e declaração de impedimento de quem avaliou de bancas mantidas em fase não iniciada, banca responsável de item de publicação prevista em fase não iniciada e sem publicação do item, mudança da opção de enviar com o cadastro em análise em formulário de fase não concluída e declaração de manifestação de interesse quando não prevista";
+    private const string ListaDasAlteracoesAceitas = "mudanças no início e no fim de fases e etapas, pré-análise e público de etapa em fase não iniciada, inclusão e retirada de exigências de documento, inclusão de novas fases e etapas ao fim com seus motivos, inclusão de bancas novas, composição, modo de decisão, itens de conferência e declaração de impedimento de quem avaliou de bancas mantidas em fase não iniciada, banca responsável de item de publicação prevista em fase não iniciada e sem publicação do item, mudança da opção de enviar com o cadastro em análise em formulário de fase não concluída e declaração de manifestação de interesse quando não prevista";
     private const string Inicio = "inicio";
     private const string Fim = "fim";
 
@@ -28,7 +28,7 @@ public static class AlteracoesAceitasNaRetificacao
 
     private static bool Aceita(AlteracoesDoDocumento.Alteracao alteracao, ManifestacaoDeInteresse? manifestacaoPublicada) =>
         PrazoDaParte(alteracao)
-        || ChaveDePreAnaliseDaFase(alteracao)
+        || DeclaracaoDaFaseOuEtapa(alteracao)
         || alteracao.Bloco == "/motivosDeDecisao"
         || (manifestacaoPublicada is null && alteracao.Ponteiro == "/manifestacaoDeInteresse")
         || ParteIncluida(alteracao)
@@ -56,6 +56,13 @@ public static class AlteracoesAceitasNaRetificacao
 
     private static bool ChaveDePreAnaliseDaFase(AlteracoesDoDocumento.Alteracao alteracao) =>
         alteracao.Bloco == AlteracoesDoDocumento.BlocoDasFases && alteracao.Chave is not null && alteracao.Campo == "etapaDePreAnaliseChave";
+
+    private static bool DeclaracaoDaFaseOuEtapa(AlteracoesDoDocumento.Alteracao alteracao) =>
+        ChaveDePreAnaliseDaFase(alteracao) || CondicaoDoPublicoDaEtapa(alteracao);
+
+    internal static bool CondicaoDoPublicoDaEtapa(AlteracoesDoDocumento.Alteracao alteracao) =>
+        alteracao.Bloco == AlteracoesDoDocumento.BlocoDasEtapas && alteracao.Chave is not null
+        && (alteracao.Campo == "condicaoDoPublico" || alteracao.Campo?.StartsWith("condicaoDoPublico/", StringComparison.Ordinal) == true);
 
     internal static bool ParteIncluida(AlteracoesDoDocumento.Alteracao alteracao) =>
         alteracao.Bloco is AlteracoesDoDocumento.BlocoDasFases or AlteracoesDoDocumento.BlocoDasEtapas && alteracao.Chave is not null
