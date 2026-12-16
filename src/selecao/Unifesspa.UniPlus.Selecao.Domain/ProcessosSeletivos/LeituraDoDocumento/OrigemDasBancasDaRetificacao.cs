@@ -23,7 +23,7 @@ public static class OrigemDasBancasDaRetificacao
         for (int i = 0; i < configuracao.Cronograma.CronogramaFases.Count; i++)
         {
             FaseCronograma fase = configuracao.Cronograma.CronogramaFases[i];
-            if (incluidas?.DasFases.ContainsKey(fase.Chave.Valor) == true || mantidas?.DasFases.ContainsKey(fase.Chave.Valor) == true)
+            if (incluidas?.DasFases.ContainsKey(fase.Chave.Valor) == true || mantidas?.ComBancasNaFase(fase.Chave.Valor) == true)
                 listas.Add($"fases[{i}].bancasRequeridas", Posicoes(fase.BancasRequeridas.Select(b => b.Chave.Valor), documento.Fases.First(f => f.Chave == fase.Chave.Valor).Bancas));
         }
     }
@@ -33,7 +33,7 @@ public static class OrigemDasBancasDaRetificacao
         for (int i = 0; i < configuracao.Avaliacao.Etapas.Count; i++)
         {
             EtapaProcesso etapa = configuracao.Avaliacao.Etapas[i];
-            if (incluidas?.DasEtapas.ContainsKey(etapa.Chave.Valor) == true || mantidas?.DasEtapas.ContainsKey(etapa.Chave.Valor) == true)
+            if (incluidas?.DasEtapas.ContainsKey(etapa.Chave.Valor) == true || mantidas?.ComBancasNaEtapa(etapa.Chave.Valor) == true)
                 listas.Add($"etapas[{i}].bancas", Posicoes(etapa.Bancas.Select(b => b.Chave.Valor), documento.Etapas.First(e => e.Chave == etapa.Chave.Valor).Bancas));
         }
     }
