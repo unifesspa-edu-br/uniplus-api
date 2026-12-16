@@ -16,7 +16,7 @@ internal static class RegraDeDeliberacaoNoEnvelope
         ["modo", "integrantes", "suplentes", "quorum", "criterio", "desempate", "encerramento", "semUnanimidade"];
 
     private static string[] Chaves(string versao) =>
-        ComposicaoDaRegraNoEnvelope.Guarda(versao) ? [.. ChavesComuns, .. ComposicaoDaRegraNoEnvelope.Chaves] : ChavesComuns;
+        VersoesDoEnvelope.GuardaAsDeclaracoesDaVersao0060(versao) ? [.. ChavesComuns, .. ComposicaoDaRegraNoEnvelope.Chaves] : ChavesComuns;
 
     internal static JsonNode? Serializar(RegraDeDeliberacao? regra)
     {
@@ -82,7 +82,7 @@ internal static class RegraDeDeliberacaoNoEnvelope
 
     // Com a faixa declarada, os integrantes podem faltar; nos envelopes sem faixa, continuam obrigatórios.
     private static int? LerIntegrantes(LeitorEnvelope leitor, JsonObject bloco, string path) =>
-        ComposicaoDaRegraNoEnvelope.Guarda(leitor.SchemaVersion)
+        VersoesDoEnvelope.GuardaAsDeclaracoesDaVersao0060(leitor.SchemaVersion)
             ? leitor.InteiroOpcional(bloco, "integrantes", path)
             : leitor.Inteiro(bloco, "integrantes", path);
 }

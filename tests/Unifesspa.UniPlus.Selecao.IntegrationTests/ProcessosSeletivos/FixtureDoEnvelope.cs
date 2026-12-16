@@ -6,11 +6,7 @@ namespace Unifesspa.UniPlus.Selecao.IntegrationTests.ProcessosSeletivos;
 internal static class FixtureDoEnvelope
 {
     /// <summary>
-    /// Nome do arquivo da fixture — fixo, sem a schema_version. Enquanto cada versão tinha
-    /// decoder próprio e congelado, o nome versionado guardava uma fixture por versão; com um
-    /// codec único reescrito no lugar, só a forma corrente é lida, e o número no nome obrigava
-    /// a renomear três arquivos a cada bump sem nada em troca. O par versão-forma continua
-    /// verificado pelo teste que compara a versão declarada à do canonicalizador.
+    /// Nome da fixture da versão corrente; as versões anteriores são preservadas em arquivos próprios.
     /// </summary>
     private const string NomeDaFixture = "envelope.json";
 

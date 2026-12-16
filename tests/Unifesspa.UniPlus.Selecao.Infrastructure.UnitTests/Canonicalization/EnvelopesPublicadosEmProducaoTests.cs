@@ -30,25 +30,29 @@ public sealed class EnvelopesPublicadosEmProducaoTests
     }
 
     [Theory]
-    [InlineData("psr-publicado-em-producao.envelope.json")]
-    [InlineData("medicina-publicado-em-producao.envelope.json")]
-    public void Reidratar_EnvelopeHistoricoRotuladoNaVersaoAtual_EhMalformado(string arquivo)
+    [InlineData("psr-publicado-em-producao.envelope.json", "0.0.60")]
+    [InlineData("psr-publicado-em-producao.envelope.json", "0.0.61")]
+    [InlineData("medicina-publicado-em-producao.envelope.json", "0.0.60")]
+    [InlineData("medicina-publicado-em-producao.envelope.json", "0.0.61")]
+    public void Reidratar_EnvelopeHistoricoRotuladoNasVersoes0060E0061_EhMalformado(string arquivo, string versao)
     {
-        Result<EnvelopeReidratado> lido = new EnvelopeCodec().Reidratar(CriarVersao(LerBytes(arquivo), "0.0.60"));
+        Result<EnvelopeReidratado> lido = new EnvelopeCodec().Reidratar(CriarVersao(LerBytes(arquivo), versao));
 
         lido.IsSuccess.Should().BeFalse();
         lido.Error!.Message.Should().Contain("está ausente");
     }
 
     [Theory]
-    [InlineData("psr-publicado-em-producao")]
-    [InlineData("medicina-publicado-em-producao")]
-    public void Exportar_EnvelopeConvertidoParaAVersaoAtual_ReproduzAExportacaoOriginalDaProducao(string assunto)
+    [InlineData("psr-publicado-em-producao", "0.0.60")]
+    [InlineData("psr-publicado-em-producao", "0.0.61")]
+    [InlineData("medicina-publicado-em-producao", "0.0.60")]
+    [InlineData("medicina-publicado-em-producao", "0.0.61")]
+    public void Exportar_EnvelopeConvertidoParaAsVersoes0060E0061_ReproduzAExportacaoOriginalDaProducao(string assunto, string versaoDoFormato)
     {
-        byte[] convertido = EnvelopeDaVersaoAtualComDeclaracoesOpcionaisNulas.De(LerBytes(assunto + ".envelope.json"));
+        byte[] convertido = EnvelopeDaVersao0060ComDeclaracoesNulas.De(LerBytes(assunto + ".envelope.json"));
         JsonNode original = JsonNode.Parse(LerBytes(assunto + ".exportacao.json"))!;
         VersaoConfiguracao versao = CriarVersao(
-            convertido, "0.0.60", original["id"]!.GetValue<Guid>(), original["publicadoEm"]!.GetValue<DateTimeOffset>());
+            convertido, versaoDoFormato, original["id"]!.GetValue<Guid>(), original["publicadoEm"]!.GetValue<DateTimeOffset>());
 
         List<string> diferencas = [];
         ComparacaoDaExportacaoHistorica.Comparar("$", original, Exportar(versao), diferencas);
@@ -115,7 +119,7 @@ public sealed class EnvelopesPublicadosEmProducaoTests
     [Fact]
     public void Exportar_Envelope0060_ComChaveNaFase_PreservaChaveNoDocumento()
     {
-        byte[] convertido = EnvelopeDaVersaoAtualComDeclaracoesOpcionaisNulas.De(LerBytes("psr-publicado-em-producao.envelope.json"));
+        byte[] convertido = EnvelopeDaVersao0060ComDeclaracoesNulas.De(LerBytes("psr-publicado-em-producao.envelope.json"));
         JsonObject envelope = JsonNode.Parse(convertido)!.AsObject();
         envelope["cronogramaFases"]!["fases"]![0]!["etapaDePreAnaliseChave"] = "conferir";
         VersaoConfiguracao versao = CriarVersao(PerfilCanonicoV1.Instancia.Serializar(envelope), "0.0.60");

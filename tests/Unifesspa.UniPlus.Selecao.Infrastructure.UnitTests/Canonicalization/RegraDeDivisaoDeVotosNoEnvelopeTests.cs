@@ -59,7 +59,7 @@ public sealed class RegraDeDivisaoDeVotosNoEnvelopeTests
     {
         JsonObject etapas = Etapas(null);
         JsonObject etapa = etapas["etapas"]![0]!.AsObject();
-        EnvelopeDaVersaoAtualComDeclaracoesOpcionaisNulas.RetirarAsChavesNovasDaEtapa(etapa);
+        EnvelopeDaVersao0060ComDeclaracoesNulas.RetirarAsChavesNovasDaEtapa(etapa);
         etapa[Chave] = valor;
         LeitorEnvelope leitor = new("0.0.59");
         LeituraDasEtapas.LerEtapas(leitor, etapas);
@@ -72,7 +72,7 @@ public sealed class RegraDeDivisaoDeVotosNoEnvelopeTests
     {
         JsonObject etapas = Etapas(null);
         JsonObject etapa = etapas["etapas"]![0]!.AsObject();
-        EnvelopeDaVersaoAtualComDeclaracoesOpcionaisNulas.RetirarAsChavesNovasDaEtapa(etapa);
+        EnvelopeDaVersao0060ComDeclaracoesNulas.RetirarAsChavesNovasDaEtapa(etapa);
         LeitorEnvelope leitor = new("0.0.59");
         EtapaProcesso lida = LeituraDasEtapas.LerEtapas(leitor, etapas).Single();
         leitor.Falhou.Should().BeFalse();
@@ -108,6 +108,7 @@ public sealed class RegraDeDivisaoDeVotosNoEnvelopeTests
     {
         RegraDeDivisaoDeVotosNoEnvelope.ChavesDaVersao("0.0.59").Should().BeEmpty();
         RegraDeDivisaoDeVotosNoEnvelope.ChavesDaVersao("0.0.60").Should().Equal(Chave);
+        RegraDeDivisaoDeVotosNoEnvelope.ChavesDaVersao("0.0.61").Should().Equal(Chave);
     }
 
     private static JsonObject Etapas(RegraDeDivisaoDeVotos? regra)

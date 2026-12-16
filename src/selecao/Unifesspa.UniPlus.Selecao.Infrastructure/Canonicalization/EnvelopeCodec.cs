@@ -17,7 +17,6 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 /// </summary>
 public sealed class EnvelopeCodec : IRegistroCodecsEnvelope
 {
-    private static readonly string[] VersoesAceitas = ["0.0.59", "0.0.60", SnapshotPublicacaoCanonicalizer.SchemaVersionAtual];
     private static readonly string[] BlocosReais =
     [
         "motivosDeDecisao",
@@ -129,7 +128,7 @@ public sealed class EnvelopeCodec : IRegistroCodecsEnvelope
         Result<JsonObject>.Failure(new DomainError(codigo, mensagem));
 
     public bool LeAVersao(string schemaVersion) =>
-        VersoesAceitas.Contains(schemaVersion, StringComparer.Ordinal);
+        VersoesDoEnvelope.Reconhecidas.Contains(schemaVersion, StringComparer.Ordinal);
 
     public Result<EnvelopeReidratado> Reidratar(VersaoConfiguracao versao)
     {

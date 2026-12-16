@@ -171,6 +171,63 @@ public sealed class ComposicaoDaRegraNoEnvelopeTests
         lida.RegraDeDeliberacao.Should().BeEquivalentTo(regra);
     }
 
+    [Fact]
+    public void Regra_ComFaixaEVice_Versoes0060E0061LeemOsMesmosValores()
+    {
+        JsonObject banca = Banca(Regra(new FaixaDeIntegrantes(2, 5), true));
+        LeitorEnvelope sessenta = new("0.0.60");
+        LeitorEnvelope sessentaEUm = new("0.0.61");
+        RegraDeDeliberacao? lida = RegraDeDeliberacaoNoEnvelope.Ler(sessenta, banca, "banca");
+        RegraDeDeliberacao? atual = RegraDeDeliberacaoNoEnvelope.Ler(sessentaEUm, banca, "banca");
+        sessenta.Falhou.Should().BeFalse();
+        sessentaEUm.Falhou.Should().BeFalse();
+        (lida!.FaixaDeIntegrantes!.Minimo, lida.FaixaDeIntegrantes.Maximo, lida.TemVicePresidente).Should().Be((2, 5, true));
+        (atual!.FaixaDeIntegrantes!.Minimo, atual.FaixaDeIntegrantes.Maximo, atual.TemVicePresidente).Should().Be((2, 5, true));
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void Regra_VersoesDoEnvelope_RespeitamCamposDeComposicao(bool comCampos)
+    {
+        JsonObject banca = Banca(Regra(null, true));
+        if (!comCampos) RetirarCamposDeComposicao(banca);
+
+        LeitorEnvelope anterior = new("0.0.59");
+        LeitorEnvelope sessenta = new("0.0.60");
+        LeitorEnvelope sessentaEUm = new("0.0.61");
+        RegraDeDeliberacao? antiga = RegraDeDeliberacaoNoEnvelope.Ler(anterior, banca, "banca");
+        RegraDeDeliberacao? lida = RegraDeDeliberacaoNoEnvelope.Ler(sessenta, banca, "banca");
+        RegraDeDeliberacao? lidaAtual = RegraDeDeliberacaoNoEnvelope.Ler(sessentaEUm, banca, "banca");
+
+        ConferirComposicao(comCampos, anterior, sessenta, sessentaEUm, antiga, lida, lidaAtual);
+    }
+
+    private static void ConferirComposicao(bool comCampos, LeitorEnvelope anterior, LeitorEnvelope sessenta, LeitorEnvelope sessentaEUm,
+        RegraDeDeliberacao? antiga, RegraDeDeliberacao? lida, RegraDeDeliberacao? lidaAtual)
+    {
+        anterior.Falhou.Should().Be(comCampos);
+        sessenta.Falhou.Should().Be(!comCampos);
+        sessentaEUm.Falhou.Should().Be(sessenta.Falhou);
+        if (comCampos)
+        {
+            lida!.TemVicePresidente.Should().BeTrue();
+            lidaAtual!.TemVicePresidente.Should().Be(lida.TemVicePresidente);
+            anterior.Erro.Message.Should().Contain("não pertence");
+            return;
+        }
+
+        (antiga!.FaixaDeIntegrantes, antiga.TemVicePresidente).Should().Be((null, null));
+        sessenta.Erro.Message.Should().Contain(Faixa);
+        sessentaEUm.Erro.Message.Should().Be(sessenta.Erro.Message);
+    }
+
+    private static void RetirarCamposDeComposicao(JsonObject banca)
+    {
+        banca["regraDeDeliberacao"]!.AsObject().Remove(Faixa);
+        banca["regraDeDeliberacao"]!.AsObject().Remove(Vice);
+    }
+
     private static JsonObject Banca(RegraDeDeliberacao regra) =>
         JsonNode.Parse(new JsonObject { ["regraDeDeliberacao"] = RegraDeDeliberacaoNoEnvelope.Serializar(regra) }.ToJsonString())!.AsObject();
 

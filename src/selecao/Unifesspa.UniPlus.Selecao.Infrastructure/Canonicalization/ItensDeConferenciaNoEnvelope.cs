@@ -52,7 +52,7 @@ internal static class ItensDeConferenciaNoEnvelope
 
     private static ItemDeConferencia LerItem(LeitorEnvelope leitor, JsonObject objeto, string path, int posicao)
     {
-        leitor.ExigirChaves(objeto, path, leitor.SchemaVersion == "0.0.59" ? ["chave", "texto"] : ChavesDoItem);
+        leitor.ExigirChaves(objeto, path, VersoesDoEnvelope.GuardaAsDeclaracoesDaVersao0060(leitor.SchemaVersion) ? ChavesDoItem : ["chave", "texto"]);
         ChaveLocal chave = ChavesNoEnvelope.Ler(leitor, objeto, path);
         string texto = leitor.TextoNaoVazio(objeto, "texto", path, LimitesDoEnvelope.TextoDoItemDeConferencia);
         PredicadoDnf? condicoes = LerCondicoes(leitor, objeto, path);

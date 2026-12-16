@@ -70,6 +70,53 @@ public sealed class CondicoesDosItensNoEnvelopeTests
         leitor.Falhou.Should().BeTrue();
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void Itens_VersoesDoEnvelope_RespeitamDeclaracaoDeCondicoes(bool comCondicoes)
+    {
+        JsonObject banca = new() { ["itensDeConferencia"] = Itens() };
+        if (!comCondicoes)
+            foreach (JsonObject item in banca["itensDeConferencia"]!.AsArray().OfType<JsonObject>()) item.Remove("condicoes");
+
+        LeitorEnvelope anterior = new("0.0.59");
+        LeitorEnvelope sessenta = new("0.0.60");
+        LeitorEnvelope sessentaEUm = new("0.0.61");
+        IReadOnlyList<ItemDeConferencia> antigos = ItensDeConferenciaNoEnvelope.Ler(anterior, banca, "banca");
+        IReadOnlyList<ItemDeConferencia> lidos = ItensDeConferenciaNoEnvelope.Ler(sessenta, banca, "banca");
+        IReadOnlyList<ItemDeConferencia> lidosAtuais = ItensDeConferenciaNoEnvelope.Ler(sessentaEUm, banca, "banca");
+
+        ConferirItens(comCondicoes, anterior, sessenta, sessentaEUm, antigos, lidos, lidosAtuais);
+    }
+
+    private static void ConferirItens(bool comCondicoes, LeitorEnvelope anterior, LeitorEnvelope sessenta, LeitorEnvelope sessentaEUm,
+        IReadOnlyList<ItemDeConferencia> antigos, IReadOnlyList<ItemDeConferencia> lidos, IReadOnlyList<ItemDeConferencia> lidosAtuais)
+    {
+        anterior.Falhou.Should().Be(comCondicoes);
+        sessenta.Falhou.Should().Be(!comCondicoes);
+        sessentaEUm.Falhou.Should().Be(sessenta.Falhou);
+        if (comCondicoes)
+        {
+            lidos.Select(static item => item.CondicoesDeclaradas).Should().Equal(false, true, true);
+            anterior.Erro.Message.Should().Contain("condicoes").And.Contain("não pertence");
+            CompararItens(lidos, lidosAtuais);
+            return;
+        }
+
+        antigos.Select(static item => item.CondicoesDeclaradas).Should().Equal(false, false, false);
+        sessenta.Erro.Message.Should().Contain("condicoes");
+        sessentaEUm.Erro.Message.Should().Be(sessenta.Erro.Message);
+    }
+
+    private static void CompararItens(IReadOnlyList<ItemDeConferencia> lidos, IReadOnlyList<ItemDeConferencia> atuais)
+    {
+        JsonObject anterior = new();
+        JsonObject atual = new();
+        ItensDeConferenciaNoEnvelope.Escrever(anterior, lidos);
+        ItensDeConferenciaNoEnvelope.Escrever(atual, atuais);
+        JsonNode.DeepEquals(anterior, atual).Should().BeTrue();
+    }
+
     private static JsonArray Itens() => new(
         new JsonObject { ["chave"] = "geral", ["texto"] = "Geral", ["condicoes"] = null },
         new JsonObject { ["chave"] = "nenhum", ["texto"] = "Nenhum", ["condicoes"] = new JsonArray() },

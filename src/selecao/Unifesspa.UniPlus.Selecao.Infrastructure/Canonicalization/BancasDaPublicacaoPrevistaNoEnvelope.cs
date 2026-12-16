@@ -9,7 +9,7 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 /// <summary>
 /// As bancas que cada publicação prevista da fase e da etapa cita: a banca responsável (chave e identidade) e a lista das que publicam,
-/// cada uma com a chave e a identidade, ambas anuláveis quando a banca não existia mais no processo. O envelope 0.0.60 as guarda e as
+/// cada uma com a chave e a identidade, ambas anuláveis quando a banca não existia mais no processo. A partir da 0.0.60 o envelope as guarda e as
 /// exige, com null e lista vazia explícitos; o 0.0.59 as recusa, e a leitura assume a publicação sem banca citada.
 /// </summary>
 internal static class BancasDaPublicacaoPrevistaNoEnvelope
@@ -21,12 +21,7 @@ internal static class BancasDaPublicacaoPrevistaNoEnvelope
     private static readonly string[] ChavesDaVersaoAtual = [ChaveDaResponsavel, IdDaResponsavel, ListaDasQuePublicam];
 
     /// <summary>As chaves que a versão acrescenta ao produto da publicação prevista; nas versões que não as guardam, são recusadas.</summary>
-    internal static string[] ChavesDaVersao(string versao) => versao switch
-    {
-        "0.0.59" => [],
-        "0.0.60" or SnapshotPublicacaoCanonicalizer.SchemaVersionAtual => ChavesDaVersaoAtual,
-        _ => throw new ArgumentOutOfRangeException(nameof(versao)),
-    };
+    internal static string[] ChavesDaVersao(string versao) => VersoesDoEnvelope.GuardaAsDeclaracoesDaVersao0060(versao) ? ChavesDaVersaoAtual : [];
 
     internal static void Escrever(JsonObject produto, ProdutoDaFase origem) =>
         EscreverCongeladas(produto, new(origem.BancaResponsavelChave, origem.BancaResponsavelId, [.. origem.BancasQuePublicam.Select(static banca => new BancaQuePublicaCongelada(banca.Chave, banca.BancaId))]));

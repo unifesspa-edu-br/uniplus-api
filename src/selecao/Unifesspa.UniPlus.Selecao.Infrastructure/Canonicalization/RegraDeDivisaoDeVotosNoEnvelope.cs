@@ -8,18 +8,13 @@ using Unifesspa.UniPlus.Selecao.Domain.Enums;
 
 /// <summary>
 /// A regra de divisão de votos da etapa, em uma chave própria com o rótulo congelado ao lado do código. A chave só existe no envelope
-/// 0.0.60, onde é obrigatória e leva null quando a etapa não a declara; no 0.0.59 ela é recusada.
+/// a partir da 0.0.60, onde é obrigatória e leva null quando a etapa não a declara; no 0.0.59 ela é recusada.
 /// </summary>
 internal static class RegraDeDivisaoDeVotosNoEnvelope
 {
     internal const string Chave = "regraDeDivisaoDeVotos";
 
-    internal static string[] ChavesDaVersao(string versao) => versao switch
-    {
-        "0.0.59" => [],
-        "0.0.60" or SnapshotPublicacaoCanonicalizer.SchemaVersionAtual => [Chave],
-        _ => throw new ArgumentOutOfRangeException(nameof(versao)),
-    };
+    internal static string[] ChavesDaVersao(string versao) => VersoesDoEnvelope.GuardaAsDeclaracoesDaVersao0060(versao) ? [Chave] : [];
 
     internal static void Escrever(JsonObject etapa, RegraDeDivisaoDeVotos? regra)
     {

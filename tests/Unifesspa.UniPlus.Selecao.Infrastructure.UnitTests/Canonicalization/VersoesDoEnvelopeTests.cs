@@ -21,7 +21,8 @@ public sealed class VersoesDoEnvelopeTests
     [InlineData("0.0.59", true)]
     [InlineData("0.0.60", true)]
     [InlineData("0.0.58", false)]
-    [InlineData("0.0.61", false)]
+    [InlineData("0.0.61", true)]
+    [InlineData("0.0.62", false)]
     public void LeAVersao_VersaoInformada_ReconheceSomenteVersoesAceitas(string versao, bool aceita) =>
         new EnvelopeCodec().LeAVersao(versao).Should().Be(aceita);
 
@@ -40,7 +41,9 @@ public sealed class VersoesDoEnvelopeTests
         VersaoConfiguracao versao = CriarVersao(bytes, objeto, "0.0.59");
         ConferirLeitura(versao, reidratavel);
         JsonNode.DeepEquals(Exportar(historico), Exportar(atual)).Should().BeTrue();
-        ConferirLeitura(CriarVersao(EnvelopeDaVersaoAtualComDeclaracoesOpcionaisNulas.De(bytes), objeto, "0.0.60"), reidratavel);
+        byte[] convertido = EnvelopeDaVersao0060ComDeclaracoesNulas.De(bytes);
+        ConferirLeitura(CriarVersao(convertido, objeto, "0.0.60"), reidratavel);
+        ConferirLeitura(CriarVersao(convertido, objeto, "0.0.61"), reidratavel);
     }
 
     private static void ConferirLeitura(VersaoConfiguracao versao, bool reidratavel)
@@ -57,13 +60,15 @@ public sealed class VersoesDoEnvelopeTests
     public void Canonicalizar_Entrada_GravaVersaoAtual() =>
         new SnapshotPublicacaoCanonicalizer().Canonicalizar(ExemploDeConfiguracao.Entrada()).SchemaVersion.Should().Be("0.0.62");
 
-    [Fact]
-    public void Reidratar_EnvelopeRicoAnteriorRotuladoNaVersaoAtual_EhMalformado()
+    [Theory]
+    [InlineData("0.0.60")]
+    [InlineData("0.0.61")]
+    public void Reidratar_EnvelopeRicoAnteriorRotuladoNasVersoes0060E0061_EhMalformado(string versao)
     {
-        byte[] bytes = EnvelopeDaVersaoAtualComDeclaracoesOpcionaisNulas.ApenasComOTipoDaEtapaDaVersaoAtual(
+        byte[] bytes = EnvelopeDaVersao0060ComDeclaracoesNulas.ApenasComOTipoDaEtapaDaVersaoAtual(
             Encoding.UTF8.GetBytes(EnvelopesDeReferenciaDeTeste.Ler(Path.Join("historicos", "envelope-rico.json")).Trim()));
 
-        Result<EnvelopeReidratado> lido = new EnvelopeCodec().Reidratar(CriarVersao(bytes, JsonNode.Parse(bytes)!.AsObject(), "0.0.60"));
+        Result<EnvelopeReidratado> lido = new EnvelopeCodec().Reidratar(CriarVersao(bytes, JsonNode.Parse(bytes)!.AsObject(), versao));
 
         lido.IsSuccess.Should().BeFalse();
         lido.Error!.Message.Should().Contain("regraDeDivisaoDeVotos").And.Contain("está ausente");

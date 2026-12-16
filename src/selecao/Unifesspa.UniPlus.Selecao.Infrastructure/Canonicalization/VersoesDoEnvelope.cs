@@ -1,0 +1,18 @@
+namespace Unifesspa.UniPlus.Selecao.Infrastructure.Canonicalization;
+
+internal static class VersoesDoEnvelope
+{
+    internal const string Versao0059 = "0.0.59";
+    internal const string Versao0060 = "0.0.60";
+    internal const string Versao0061 = "0.0.61";
+    internal const string Versao0062 = "0.0.62";
+
+    internal static readonly string[] Reconhecidas = [Versao0059, Versao0060, Versao0061, Versao0062];
+
+    internal static bool GuardaAsDeclaracoesDaVersao0060(string versao) => versao switch
+    {
+        Versao0059 => false,
+        Versao0060 or Versao0061 or Versao0062 => true,
+        _ => throw new ArgumentOutOfRangeException(nameof(versao)),
+    };
+}

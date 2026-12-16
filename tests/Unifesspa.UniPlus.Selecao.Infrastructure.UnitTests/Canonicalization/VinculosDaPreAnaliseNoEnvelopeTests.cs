@@ -155,7 +155,7 @@ public sealed class VinculosDaPreAnaliseNoEnvelopeTests
     {
         foreach (JsonObject etapa in documento["etapas"]!.AsArray().OfType<JsonObject>())
         {
-            EnvelopeDaVersaoAtualComDeclaracoesOpcionaisNulas.RetirarAsChavesNovasDaEtapa(etapa);
+            EnvelopeDaVersao0060ComDeclaracoesNulas.RetirarAsChavesNovasDaEtapa(etapa);
         }
     }
 

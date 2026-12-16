@@ -214,5 +214,6 @@ public sealed class FormaDeAberturaDoRecursoNoEnvelopeTests
     {
         FormaDeAberturaDoRecursoNoEnvelope.ChavesDaVersao("0.0.59").Should().BeEmpty();
         FormaDeAberturaDoRecursoNoEnvelope.ChavesDaVersao("0.0.60").Should().Equal(Chave);
+        FormaDeAberturaDoRecursoNoEnvelope.ChavesDaVersao("0.0.61").Should().Equal(Chave);
     }
 }
