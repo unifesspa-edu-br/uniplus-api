@@ -24,7 +24,7 @@ public sealed record BancasIncluidasLidas(
 /// <summary>Lê as bancas acrescentadas a fases e etapas que já pertencem ao processo.</summary>
 public static class BancasIncluidasNaRetificacao
 {
-    public static BancasIncluidasLidas Ler(DeclaracoesDoDocumento declaracoes, CadastrosCitadosNoDocumento cadastros, ConfiguracaoDeclarada configuracao)
+    public static BancasIncluidasLidas Ler(DeclaracoesDoDocumento declaracoes, CadastrosCitadosNoDocumento cadastros, ConfiguracaoDeclarada configuracao, IReadOnlyList<BancaRetirada>? bancasRetiradas = null)
     {
         ArgumentNullException.ThrowIfNull(declaracoes);
         ArgumentNullException.ThrowIfNull(cadastros);
@@ -33,7 +33,7 @@ public static class BancasIncluidasNaRetificacao
         Dictionary<string, IReadOnlyList<(BancaRequerida, int, ConferenciaDaBancaDeclarada)>> fases = new(StringComparer.Ordinal);
         Dictionary<string, IReadOnlyList<(BancaDaEtapa, int, ConferenciaDaBancaDeclarada)>> etapas = new(StringComparer.Ordinal);
         List<ParteRecusada> recusas = [];
-        RecusarChavesRetiradas(novas, configuracao, recusas);
+        RecusarChavesRetiradas(novas, configuracao, bancasRetiradas ?? [], recusas);
         LerFases(novas.FasesComBancasNovas, cadastros, configuracao, fases, recusas);
         LerEtapas(novas.EtapasComBancasNovas, cadastros, configuracao, etapas, recusas);
         return new(fases, etapas, OrigemNoDocumento.SoComPartesRecusadas(recusas));
@@ -64,10 +64,10 @@ public static class BancasIncluidasNaRetificacao
         }
     }
 
-    private static void RecusarChavesRetiradas(PartesNovasDaRetificacao novas, ConfiguracaoDeclarada configuracao, List<ParteRecusada> recusas)
+    private static void RecusarChavesRetiradas(PartesNovasDaRetificacao novas, ConfiguracaoDeclarada configuracao, IReadOnlyList<BancaRetirada> bancasRetiradas, List<ParteRecusada> recusas)
     {
         HashSet<string> retiradas = configuracao.Cronograma.ChavesDasBancasRetiradas.Concat(configuracao.Avaliacao.ChavesDasBancasRetiradas)
-            .Select(static chave => chave.Valor).ToHashSet(StringComparer.Ordinal);
+            .Select(static chave => chave.Valor).Concat(bancasRetiradas.Select(static banca => banca.Banca.Valor)).ToHashSet(StringComparer.Ordinal);
         foreach (FaseNoDocumento fase in novas.FasesComBancasNovas.Concat(novas.Fases))
             recusas.AddRange(RecusasDasChaves(fase.Bancas, retiradas, "fases", "bancasRequeridas", fase.PosicaoNoDocumento,
                 PosicaoDaFase(fase, novas, configuracao)));

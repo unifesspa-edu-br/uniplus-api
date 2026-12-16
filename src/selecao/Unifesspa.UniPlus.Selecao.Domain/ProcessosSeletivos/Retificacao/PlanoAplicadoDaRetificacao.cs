@@ -24,17 +24,17 @@ internal sealed record PlanoAplicadoDaRetificacao(
     /// passar parte que o processo publicado já tem.
     /// </summary>
     /// <exception cref="InvalidOperationException">Uma chave não é de nenhuma fase ou etapa do processo.</exception>
-    internal static Result<PlanoAplicadoDaRetificacao> Planejar(ConfiguracaoDeclarada declaracao, PeriodosRetificados periodos, MudancaDaConfiguracao mudanca, BancasIncluidasLidas? bancasIncluidas, BancasMantidasLidas? bancasMantidas = null, BancasResponsaveisDosProdutosLidas? bancasResponsaveisDosProdutos = null,
-        FormulariosDaRetificacao? formularios = null) =>
+    internal static Result<PlanoAplicadoDaRetificacao> Planejar(ConfiguracaoDeclarada declaracao, MudancaDaConfiguracao mudanca, PlanoDaRetificacao plano) =>
         Result<PlanoAplicadoDaRetificacao>.Success(new PlanoAplicadoDaRetificacao(
-            [.. periodos.Fases.Select(periodo => (Achar(declaracao.Cronograma.CronogramaFases, static fase => fase.Chave, periodo), periodo))],
-            [.. periodos.Etapas.Select(periodo => (Achar(declaracao.Avaliacao.Etapas, static etapa => etapa.Chave, periodo), periodo))], mudanca, declaracao, bancasIncluidas, bancasMantidas, bancasResponsaveisDosProdutos,
-            [.. declaracao.Coleta.Formularios.Where(f => formularios?.Obrigatoriedades.ContainsKey(f.Codigo.Valor) == true)
-                .Select(f => (f, formularios!.Obrigatoriedades[f.Codigo.Valor]))],
-            [.. declaracao.Coleta.Formularios.Where(f => formularios?.OpcoesDeEnvio?.ContainsKey(f.Codigo.Valor) == true)
-                .Select(f => (f, formularios!.OpcoesDeEnvio![f.Codigo.Valor]))]));
+            [.. plano.Periodos.Fases.Select(periodo => (Achar(declaracao.Cronograma.CronogramaFases, static fase => fase.Chave, periodo), periodo))],
+            [.. plano.Periodos.Etapas.Select(periodo => (Achar(declaracao.Avaliacao.Etapas, static etapa => etapa.Chave, periodo), periodo))], mudanca, declaracao, plano.Inclusoes?.BancasIncluidas, plano.BancasMantidas, plano.BancasResponsaveisDosProdutos,
+            [.. declaracao.Coleta.Formularios.Where(f => plano.Formularios?.Obrigatoriedades.ContainsKey(f.Codigo.Valor) == true)
+                .Select(f => (f, plano.Formularios!.Obrigatoriedades[f.Codigo.Valor]))],
+            [.. declaracao.Coleta.Formularios.Where(f => plano.Formularios?.OpcoesDeEnvio?.ContainsKey(f.Codigo.Valor) == true)
+                .Select(f => (f, plano.Formularios!.OpcoesDeEnvio![f.Codigo.Valor]))])
+        { BancasRetiradas = plano.BancasRetiradas });
 
-    internal IReadOnlyList<BancaRetirada> BancasRetiradas { get; init; } = [];
+    private IReadOnlyList<BancaRetirada> BancasRetiradas { get; init; } = [];
 
     public void AtualizarPartes()
     {
