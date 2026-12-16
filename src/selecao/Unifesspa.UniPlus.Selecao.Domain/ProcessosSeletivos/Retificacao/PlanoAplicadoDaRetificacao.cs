@@ -31,6 +31,7 @@ internal sealed record PlanoAplicadoDaRetificacao(
     {
         IncluirBancas();
         RetificarRegrasDasBancas();
+        RetificarImpedimentosDasBancas();
         foreach ((FaseCronograma fase, PeriodosRetificados.Periodo periodo) in Fases)
         {
             fase.RetificarPeriodo(periodo.Inicio, periodo.Fim);
@@ -42,6 +43,26 @@ internal sealed record PlanoAplicadoDaRetificacao(
             etapa.RetificarPeriodo(periodo.Inicio, periodo.Fim);
         }
     }
+
+    private void RetificarImpedimentosDasBancas()
+    {
+        if (BancasMantidas is null) return;
+        foreach (ImpedimentoLidoDaBanca impedimento in BancasMantidas.Impedimentos)
+        {
+            if (impedimento.NaEtapa)
+                AcharBancaDaEtapa(impedimento)?.DeclararImpedimentoDeQuemAvaliou(impedimento.ImpedeQuemAvaliouDeJulgarORecurso);
+            else
+                AcharBancaDaFase(impedimento)?.DeclararImpedimentoDeQuemAvaliou(impedimento.ImpedeQuemAvaliouDeJulgarORecurso);
+        }
+    }
+
+    private BancaRequerida? AcharBancaDaFase(ImpedimentoLidoDaBanca impedimento) =>
+        Declaracao.Cronograma.CronogramaFases.SingleOrDefault(fase => fase.Chave.Valor == impedimento.ChaveDoLugar)?
+            .BancasRequeridas.SingleOrDefault(banca => banca.Chave == impedimento.Banca);
+
+    private BancaDaEtapa? AcharBancaDaEtapa(ImpedimentoLidoDaBanca impedimento) =>
+        Declaracao.Avaliacao.Etapas.SingleOrDefault(etapa => etapa.Chave.Valor == impedimento.ChaveDoLugar)?
+            .Bancas.SingleOrDefault(banca => banca.Chave == impedimento.Banca);
 
     private void RetificarRegrasDasBancas()
     {
