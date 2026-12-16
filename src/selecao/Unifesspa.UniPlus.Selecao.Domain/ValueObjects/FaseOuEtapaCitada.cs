@@ -79,9 +79,9 @@ public sealed record FaseOuEtapaCitada
     public static string ComParteRecusada(string mensagem, IEnumerable<FaseOuEtapaCitada> partes)
     {
         ArgumentNullException.ThrowIfNull(partes);
-        FaseOuEtapaCitada[] distintas = [.. partes.Distinct()];
-        return mensagem + Eco(RotuloDasFasesRecusadas, distintas.Where(static parte => parte.Tipo == TipoDaParteCitada.Fase))
-            + Eco(RotuloDasEtapasRecusadas, distintas.Where(static parte => parte.Tipo == TipoDaParteCitada.Etapa));
+        FaseOuEtapaCitada[] citadas = [.. partes];
+        return mensagem + Eco(RotuloDasFasesRecusadas, citadas.Where(static parte => parte.Tipo == TipoDaParteCitada.Fase))
+            + Eco(RotuloDasEtapasRecusadas, citadas.Where(static parte => parte.Tipo == TipoDaParteCitada.Etapa));
     }
 
     private string Formatada() => _forma switch

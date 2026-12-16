@@ -4,7 +4,7 @@ using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.FasesEEtapas;
 
 /// <summary>
-/// As partes recusadas das etapas como a conferência as conhece: a parte de uma etapa adotada pelo caminho com a posição canônica
+/// As partes recusadas das etapas como a conferência as conhece: a parte de uma etapa adotada pelo caminho com a posição oficial
 /// dela (<c>etapas[1].bancas</c>) e a etapa que a leitura recusou pelo nível da lista (<c>etapas</c>). A causa aponta o documento
 /// pela posição de origem, convertida pelo conversor único (<see cref="PonteiroNoDocumento"/>). Saem na ordem em que o documento
 /// traz as etapas.
@@ -23,7 +23,7 @@ internal static class PartesRecusadasDasEtapas
         ];
     }
 
-    /// <summary>A posição canônica de cada etapa adotada, pela posição em que veio no documento.</summary>
+    /// <summary>A posição oficial de cada etapa adotada, pela posição em que veio no documento.</summary>
     internal static Dictionary<int, int> PosicoesCanonicas(IReadOnlyList<EtapaLida> lidas, OrigemNoDocumento posicoes, int anteriores = 0) =>
         Enumerable.Range(anteriores, lidas.Count(static lida => lida.Etapa is not null))
             .ToDictionary(canonica => posicoes.PosicaoDeOrigem(ListasDasEtapas.ListaDasEtapas, canonica));
@@ -32,7 +32,8 @@ internal static class PartesRecusadasDasEtapas
         ListasDasEtapas.ListaDasEtapas,
         lida.Chave,
         lida.PosicaoNoDocumento,
-        Causa(new FieldError(recusa.Campo, recusa.Erro).NoCaminhoDe($"{ListasDasEtapas.ListaDasEtapas}[{lida.PosicaoNoDocumento}]"), OrigemNoDocumento.Identidade)) { NomeInformado = lida.NomeInformado };
+        Causa(new FieldError(recusa.Campo, recusa.Erro).NoCaminhoDe($"{ListasDasEtapas.ListaDasEtapas}[{lida.PosicaoNoDocumento}]"), OrigemNoDocumento.Identidade))
+    { NomeInformado = lida.NomeInformado };
 
     private static ParteRecusada DaParteDaEtapa(RecusaDaParte recusa, int posicaoCanonica, OrigemNoDocumento posicoes) => new(
         $"{ListasDasEtapas.ListaDasEtapas}[{posicaoCanonica}].{recusa.Parte}",

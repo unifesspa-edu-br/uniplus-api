@@ -35,7 +35,7 @@ internal static class CompletudeDoCronograma
 
     private static ItemConformidade ItemDaUnidadeResponsavel(CronogramaDoProcesso cronograma)
     {
-        FaseOuEtapaCitada[] partes = [.. cronograma.Fases.Where(UnidadeRecusada).Select(static fase => fase.Citada)];
+        FaseOuEtapaCitada[] partes = [.. cronograma.FasesComParteRecusadaEm(FaseDeclarada.CampoDaUnidadeResponsavel)];
         return Item("cronograma_fase_sem_unidade_responsavel",
             FaseOuEtapaCitada.ComParteRecusada("Cronograma: toda fase tem a unidade responsável definida", partes),
             UnidadesResponsaveisAusentes(cronograma).Any() || partes.Length > 0);

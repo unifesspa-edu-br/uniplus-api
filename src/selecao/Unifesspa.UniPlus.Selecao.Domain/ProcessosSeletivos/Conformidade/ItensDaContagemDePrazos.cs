@@ -5,7 +5,7 @@ using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Prazos;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
-/// <summary>Os itens do painel sobre identificação e contagem dos prazos: os verificaçãos que antecedem o agregador genérico.</summary>
+/// <summary>Os itens do painel sobre identificação e contagem dos prazos: as verificações que antecedem o agregador genérico.</summary>
 internal static class ItensDaContagemDePrazos
 {
     // Têm erro nomeado próprio e por isso não entram nos itens estruturais: lá dentro, a conformidade

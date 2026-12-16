@@ -91,7 +91,7 @@ internal static class ExigenciaDasBancasDaHomologacao
     [
         .. fase.ParteRecusadaEm(FaseDeclarada.ListaDasBancasRequeridas) ? new[] { fase.Citada } : [],
         .. etapas.EtapasRecusadasPelaLeitura,
-        .. etapas.DaFase(fase).Where(static etapa => etapa.ParteRecusadaEm(EtapaDeclarada.ListaDasBancas)).Select(static etapa => etapa.Citada),
+        .. new EtapasDoProcesso([.. etapas.DaFase(fase)]).EtapasComParteRecusadaEm(EtapaDeclarada.ListaDasBancas),
     ];
 
     private static FieldError CausaDaFase(FaseNaPosicao par) => CronogramaDoProcesso.NaFase(

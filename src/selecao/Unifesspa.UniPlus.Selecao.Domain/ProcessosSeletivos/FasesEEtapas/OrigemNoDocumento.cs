@@ -242,7 +242,7 @@ public sealed record OrigemNoDocumento
         return (uint)posicaoCanonica < (uint)posicoes.Count && posicoes[posicaoCanonica] != SemOrigem
             ? posicoes[posicaoCanonica]
             : throw new ArgumentOutOfRangeException(
-                nameof(posicaoCanonica), posicaoCanonica, $"A lista '{lista}' não tem a posição canônica {posicaoCanonica} na origem.");
+                nameof(posicaoCanonica), posicaoCanonica, $"A lista '{lista}' não tem a posição oficial {posicaoCanonica} na origem.");
     }
 
     /// <summary>

@@ -1,13 +1,16 @@
 namespace Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.LeituraDoDocumento;
 
 using AwesomeAssertions;
+
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Cronograma;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Etapas;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.FasesEEtapas;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.LeituraDoDocumento;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
+
 using Xunit;
+
 using static Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.LeituraDoDocumento.DocumentoLidoDeTeste;
 using static Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.LeituraDoDocumento.EtapasLidasDeTeste;
 
@@ -94,6 +97,7 @@ public sealed class PartesRecusadasPorInteiroTests
         etapas.FasesRecusadasPelaLeitura.Should().Equal(FaseOuEtapaCitada.ListaDeFasesRecusada());
         etapas.EtapasRecusadasPelaLeitura.Should().Equal(FaseOuEtapaCitada.ListaDeEtapasRecusada());
     }
+
     [Fact]
     public void Etapas_EtapaRecusadaComNome_CitaNome()
     {
