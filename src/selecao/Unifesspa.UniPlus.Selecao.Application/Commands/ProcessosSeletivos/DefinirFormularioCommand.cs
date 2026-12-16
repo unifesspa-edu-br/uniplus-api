@@ -11,7 +11,7 @@ using Unifesspa.UniPlus.Regras.Enums;
 
 /// <summary>
 /// Define ou substitui o formulário do código informado (UNI-REQ-0144): a fase do cronograma, o título, se é
-/// obrigatório, as páginas (os dois ausentes são recusados) e, opcionalmente, a consequência da falta de envio e a chave da etapa que produz os dados do formulário. Editável só em rascunho.
+/// obrigatório, as páginas (os dois ausentes são recusados) e, opcionalmente, a consequência da falta de envio, a chave da etapa que produz os dados do formulário e se o envio é permitido com o cadastro em análise (ausente vale Sim). Editável só em rascunho.
 /// </summary>
 public sealed record DefinirFormularioCommand(
     Guid ProcessoSeletivoId,
