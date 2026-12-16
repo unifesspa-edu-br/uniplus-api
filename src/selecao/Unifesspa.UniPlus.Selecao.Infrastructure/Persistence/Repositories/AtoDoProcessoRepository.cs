@@ -71,6 +71,34 @@ public sealed class AtoDoProcessoRepository : IAtoDoProcessoRepository
             .ConfigureAwait(false);
     }
 
+    public async Task<IReadOnlyList<AtoDoProcesso>> ListarPublicacaoDaOcorrenciaAsync(
+        Guid processoSeletivoId, IdentidadeDoItemDoEdital item, Guid chamadaId, Guid? bancaId, int ciclo,
+        CancellationToken cancellationToken = default)
+    {
+        List<AtoDoProcesso> cadeia = [];
+        HashSet<Guid> vistos = [];
+        AtoDoProcesso? atual = await ObterOriginalDaOcorrenciaAsync(processoSeletivoId, item, chamadaId, bancaId, ciclo, cancellationToken).ConfigureAwait(false);
+        while (atual is not null && vistos.Add(atual.Id))
+        {
+            cadeia.Add(atual);
+            atual = await ObterCorrecaoDoAtoAsync(processoSeletivoId, atual.Id, cancellationToken).ConfigureAwait(false);
+        }
+
+        return cadeia;
+    }
+
+    private Task<AtoDoProcesso?> ObterOriginalDaOcorrenciaAsync(
+        Guid processoSeletivoId, IdentidadeDoItemDoEdital item, Guid chamadaId, Guid? bancaId, int ciclo, CancellationToken cancellationToken) =>
+        _context.AtosDoProcesso.AsNoTracking().Include(a => a.Anexos)
+            .FirstOrDefaultAsync(a => a.ProcessoSeletivoId == processoSeletivoId && a.AtoCorrigidoId == null
+                && a.PublicacaoComContexto != null && a.PublicacaoComContexto.Item == item
+                && a.PublicacaoComContexto.Ciclo == ciclo && a.PublicacaoComContexto.Contexto!.ChamadaId == chamadaId
+                && a.PublicacaoComContexto.Contexto.BancaId == bancaId, cancellationToken);
+
+    private Task<AtoDoProcesso?> ObterCorrecaoDoAtoAsync(Guid processoSeletivoId, Guid atoId, CancellationToken cancellationToken) =>
+        _context.AtosDoProcesso.AsNoTracking().Include(a => a.Anexos)
+            .FirstOrDefaultAsync(a => a.ProcessoSeletivoId == processoSeletivoId && a.AtoCorrigidoId == atoId, cancellationToken);
+
     public async Task<Guid?> ObterProcessoDoAtoAsync(Guid atoId, CancellationToken cancellationToken = default)
     {
         return await _context.AtosDoProcesso

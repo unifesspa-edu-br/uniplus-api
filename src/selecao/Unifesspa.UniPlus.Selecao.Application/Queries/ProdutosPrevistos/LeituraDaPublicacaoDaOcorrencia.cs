@@ -7,11 +7,10 @@ using Unifesspa.UniPlus.Selecao.Application.Services;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Errors;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
-using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 public sealed class LeituraDaPublicacaoDaOcorrencia(
     ConfiguracaoVigenteDoProcesso configuracoes,
-    LeituraDosCiclosDosItens ciclos,
+    IAtoDoProcessoRepository atos,
     IDocumentoAPublicarRepository documentos,
     ICertameDivulgadoRepository certames,
     TimeProvider relogio)
@@ -25,19 +24,12 @@ public sealed class LeituraDaPublicacaoDaOcorrencia(
         if (vigente.IsFailure) return Result<IReadOnlyList<AtoDoProcessoDto>>.Failure(vigente.Error!);
         ProjecaoDosProdutosPrevistos.Declarado? produto = ProjecaoDosProdutosPrevistos.ProdutoDeclarado(vigente.Value!.Configuracao, produtoId);
         if (produto is null) return NaoEncontrado();
-        Result<CiclosDosItensDoEdital> lidos = await ciclos.LerAsync(processoId, vigente.Value.NumeroDaVersao, cancellationToken).ConfigureAwait(false);
-        if (lidos.IsFailure) return Result<IReadOnlyList<AtoDoProcessoDto>>.Failure(lidos.Error!);
-        return await ProjetarAsync(processoId, new(produto.Item.Chave, chamadaId, bancaId), ciclo, lidos.Value!.Cadeias, cancellationToken).ConfigureAwait(false);
-    }
-
-    private async Task<Result<IReadOnlyList<AtoDoProcessoDto>>> ProjetarAsync(
-        Guid processoId, OcorrenciaDaPublicacao ocorrencia, int ciclo, CadeiasDosProdutosPrevistos cadeias, CancellationToken cancellationToken)
-    {
-        AtoDoProcesso? original = cadeias.PublicacoesOriginaisDe(ocorrencia).FirstOrDefault(a => CadeiasDosProdutosPrevistos.CicloDaPublicacao(a) == ciclo);
-        if (original is null) return NaoEncontrado();
-        AtoDoProcessoDto[] atos = await ProjecaoDosAtosDoProcesso.ProjetarAsync(
-            processoId, [original, .. cadeias.CorrecoesDe(original)], documentos, certames, cancellationToken).ConfigureAwait(false);
-        return Result<IReadOnlyList<AtoDoProcessoDto>>.Success(atos);
+        IReadOnlyList<AtoDoProcesso> publicacao = await atos.ListarPublicacaoDaOcorrenciaAsync(
+            processoId, produto.Item, chamadaId, bancaId, ciclo, cancellationToken).ConfigureAwait(false);
+        if (publicacao.Count == 0) return NaoEncontrado();
+        AtoDoProcessoDto[] projetados = await ProjecaoDosAtosDoProcesso.ProjetarAsync(
+            processoId, publicacao, documentos, certames, cancellationToken).ConfigureAwait(false);
+        return Result<IReadOnlyList<AtoDoProcessoDto>>.Success(projetados);
     }
 
     private static Result<IReadOnlyList<AtoDoProcessoDto>> NaoEncontrado() =>
