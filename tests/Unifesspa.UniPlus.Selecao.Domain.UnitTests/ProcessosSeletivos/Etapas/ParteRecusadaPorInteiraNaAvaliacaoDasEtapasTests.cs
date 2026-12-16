@@ -40,6 +40,8 @@ public sealed class ParteRecusadaPorInteiraNaAvaliacaoDasEtapasTests
 
         itens.Should().HaveCount(11).And.OnlyContain(item => !item.Ok && item.Mensagem.EndsWith(citacao, StringComparison.Ordinal));
         itens.Select(static item => item.Mensagem[item.Mensagem.LastIndexOf('(')..]).Should().OnlyContain(texto => texto == citacao);
+        itens.Should().OnlyContain(static item => item.Mensagem.Split("com declaração recusada", StringSplitOptions.None).Length == 2);
+        itens.Select(static item => item.Codigo).Should().OnlyHaveUniqueItems().And.HaveCount(11);
         ChecklistDeConformidade.CausasDeConformidade(configuracao).Count(causa => causa.Origem is not null && Codigos.Contains(causa.Origem)).Should().Be(11);
     }
 
