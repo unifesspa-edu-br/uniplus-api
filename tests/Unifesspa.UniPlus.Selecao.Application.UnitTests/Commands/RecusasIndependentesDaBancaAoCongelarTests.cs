@@ -21,6 +21,28 @@ using Unifesspa.UniPlus.Testes.Compartilhado;
 public sealed class RecusasIndependentesDaBancaAoCongelarTests
 {
     [Fact]
+    public async Task Publicacao_CorPretaEPardaNaMesmaCondicao_RecusaPublicoImpossivel()
+    {
+        ProcessoSeletivo processo = ProcessoSeletivoConformeBuilder.Criar("Processo fictício");
+        DadoColetado cor = DadoColetadoDeTeste.Coletando("COR_RACA", 0).DoTipo(TipoDeCampo.EscolhaUnica).Construir();
+        processo.DefinirItens([cor]).IsSuccess.Should().BeTrue();
+        EtapaProcesso etapa = FalhaDeLeituraERecusasEstruturaisTests.AcrescentarEtapa(processo);
+        etapa.DefinirBancas([]);
+        etapa.DefinirCondicaoDoPublico(CorPretaEParda());
+        ServicosDoCongelamentoDeTeste servicos = ServicosDoCongelamentoDeTeste.Para(processo);
+
+        (Result resultado, _) = await servicos.PublicarAsync(processo.Id);
+
+        resultado.Errors.Select(static erro => (erro.Field, erro.Error.Code)).Should().Equal(
+            ("/etapas/1/condicaoDoPublico", "Etapa.CondicaoDoPublicoImpossivel"));
+    }
+
+    private static PredicadoDnf CorPretaEParda() => PredicadoDnf.CriarDeCondicoesAgrupadas([
+        (0, CondicaoDnf.Criar("COR_RACA", Operador.Igual, JsonSerializer.SerializeToElement("PRETA")).Value!),
+        (0, CondicaoDnf.Criar("COR_RACA", Operador.Igual, JsonSerializer.SerializeToElement("PARDA")).Value!),
+    ]).Value!;
+
+    [Fact]
     public async Task OpcaoRemovidaEMinimoDeBancas_AcumulamNaPublicacao()
     {
         ProcessoSeletivo processo = Processo(exigeDuas: true);

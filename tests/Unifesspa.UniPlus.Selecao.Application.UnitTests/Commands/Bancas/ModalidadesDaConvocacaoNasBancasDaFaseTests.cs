@@ -2,6 +2,8 @@ namespace Unifesspa.UniPlus.Selecao.Application.UnitTests.Commands.Bancas;
 
 using AwesomeAssertions;
 
+using Microsoft.Extensions.Time.Testing;
+
 using NSubstitute;
 
 using Unifesspa.UniPlus.Configuracao.Contracts;
@@ -70,6 +72,21 @@ public sealed class ModalidadesDaConvocacaoNasBancasDaFaseTests
         resultado.Errors.Select(static erro => (erro.Field, erro.Error.Code)).Should().Equal(
             ("fases[0].bancasRequeridas[0].modalidadesDaConvocacao", BancaErrorCodes.ModalidadeDaConvocacaoObrigatoria),
             ("fases[0].bancasRequeridas[1].modalidadesDaConvocacao", BancaErrorCodes.ModalidadeDaConvocacaoObrigatoria));
+    }
+
+    [Fact]
+    public async Task Handle_BancaSemLista_RecusaNoCampoDaFase()
+    {
+        CenarioDoCronogramaDeFases cenario = CenarioDoCronogramaDeFases.EmRascunho();
+        cenario.Relogio = new FakeTimeProvider(DateTimeOffset.UnixEpoch);
+        cenario.TipoBancaReader.ObterPorIdAsync(TipoDocumental.Id, Arg.Any<CancellationToken>()).Returns(TipoDocumental);
+        FaseCronogramaInput fase = cenario.CadastrarFase(FasesDoCronogramaDeTeste.TipoFaseDoResultadoFinal()) with { BancasRequeridas = [Banca(null)] };
+
+        Result resultado = await cenario.DefinirFasesAsync(fase);
+
+        resultado.Errors.Should().Contain(erro => erro.Field == "fases[0].bancasRequeridas[0].modalidadesDaConvocacao"
+            && erro.Error.Code == BancaErrorCodes.ModalidadeDaConvocacaoObrigatoria);
+        await cenario.UnitOfWork.DidNotReceiveWithAnyArgs().SalvarAlteracoesAsync(default);
     }
 
     [Fact(DisplayName = "Todas as bancas da gravação usam uma só consulta ao cadastro, com os códigos distintos")]

@@ -11,6 +11,7 @@ using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Application.Services.ExportacaoDaVersaoPublicada;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Publicacao;
+using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Canonicalization;
 using Unifesspa.UniPlus.Selecao.Infrastructure.UnitTests.DocumentoDaConfiguracao;
 using Unifesspa.UniPlus.Testes.Compartilhado;
@@ -69,6 +70,46 @@ public sealed class EnvelopesPublicadosEmProducaoTests
         ComparacaoDaExportacaoHistorica.Comparar("$", original, Exportar(versao), diferencas);
         diferencas.Should().BeEmpty();
         PerfilCanonicoV1.Instancia.HashHex(bytes).Should().Be(versao.HashConfiguracao);
+    }
+
+    [Theory]
+    [InlineData("psr-publicado-em-producao")]
+    [InlineData("medicina-publicado-em-producao")]
+    public void Reidratar_EnvelopeHistoricoSemDeclaracoes_PreservaAusenciasEExportacaoCanonica(string assunto)
+    {
+        byte[] bytes = LerBytes(assunto + ".envelope.json");
+        JsonObject original = JsonNode.Parse(LerBytes(assunto + ".exportacao.json"))!.AsObject();
+        VersaoConfiguracao versao = CriarVersao(bytes, "0.0.59", original["id"]!.GetValue<Guid>(), original["publicadoEm"]!.GetValue<DateTimeOffset>());
+        Result<EnvelopeReidratado> lido = new EnvelopeCodec().Reidratar(versao);
+
+        lido.IsSuccess.Should().BeTrue();
+        ConferirAusencias(lido.Value!);
+        JsonObject exportado = Exportar(versao);
+        ConferirAusenciasNaExportacao(exportado);
+        List<string> diferencas = [];
+        ComparacaoDaExportacaoHistorica.Comparar("$", original, exportado, diferencas);
+        diferencas.Should().BeEmpty();
+    }
+
+    private static void ConferirAusenciasNaExportacao(JsonObject exportado)
+    {
+        exportado["etapas"]!.AsArray().Should().OnlyContain(etapa => !etapa!.AsObject().ContainsKey("condicaoDoPublico"));
+        exportado["cronograma"]!["fases"]!.AsArray().SelectMany(fase => fase!["bancasRequeridas"]?.AsArray() ?? [])
+            .Should().OnlyContain(banca => !banca!.AsObject().ContainsKey("modalidadesDaConvocacao"));
+        exportado["etapas"]!.AsArray().SelectMany(etapa => etapa!["bancas"]?.AsArray() ?? [])
+            .Should().OnlyContain(banca => !banca!.AsObject().ContainsKey("modalidadesDaConvocacao"));
+    }
+
+    private static void ConferirAusencias(EnvelopeReidratado lido)
+    {
+        lido.Configuracao.Avaliacao.Etapas.Should().NotBeEmpty().And.OnlyContain(etapa => etapa.CondicaoDoPublico == null);
+        CronogramaDeclarado cronograma = lido.Configuracao.Cronograma;
+        BancaRequerida[] bancas = [.. cronograma.CronogramaFases.SelectMany(fase => fase.BancasRequeridas)];
+        bancas.Should().NotBeEmpty();
+        bancas.Should().OnlyContain(banca => cronograma.ConferenciasDasBancas.Buscar(banca.Chave)!.Modalidades == null);
+        AvaliacaoDeclarada avaliacao = lido.Configuracao.Avaliacao;
+        BancaDaEtapa[] bancasDasEtapas = [.. avaliacao.Etapas.SelectMany(etapa => etapa.Bancas)];
+        bancasDasEtapas.Should().OnlyContain(banca => avaliacao.ConferenciasDasBancas.Buscar(banca.Chave)!.Modalidades == null);
     }
 
     [Fact]
