@@ -5,7 +5,7 @@ using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 /// <summary>As declarações que a versão vigente não tinha em fases já protegidas pela execução.</summary>
-public sealed class DeclaracoesAusentesEmFasesProtegidas
+public sealed record DeclaracoesAusentesEmFasesProtegidas
 {
     private readonly HashSet<ChaveLocal> _etapas;
     private readonly HashSet<(ChaveLocal Lugar, ChaveLocal Banca)> _bancasDasFases;
