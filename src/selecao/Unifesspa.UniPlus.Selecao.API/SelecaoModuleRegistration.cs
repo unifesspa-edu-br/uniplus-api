@@ -72,6 +72,7 @@ public static class SelecaoModuleRegistration
         services.AddSingleton<IResourceLinksBuilder<ProcessoSeletivoDto>, ProcessoSeletivoLinksBuilder>();
         services.AddSingleton<IResourceLinksBuilder<RascunhoDeProcessoSeletivoResumoDto>, RascunhoDeProcessoSeletivoResumoLinksBuilder>();
         services.AddSingleton<IResourceLinksBuilder<IndicadoresDoProcessoDto>, IndicadoresDoProcessoLinksBuilder>();
+        services.AddSingleton<IResourceLinksBuilder<DistribuicoesDoProcessoDto>, DistribuicoesDoProcessoLinksBuilder>();
         services.AddSingleton<IResourceLinksBuilder<RegraCatalogoDto>, RegraCatalogoLinksBuilder>();
     }
 
