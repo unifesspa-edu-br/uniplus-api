@@ -59,8 +59,8 @@ public static class RetificacaoErrorCodes
     /// <summary>A banca nova foi incluída em uma fase concluída.</summary>
     public const string BancaNovaEmFaseConcluida = "Retificacao.BancaNovaEmFaseConcluida";
 
-    /// <summary>A banca com vínculo operacional não pode ser retirada.</summary>
-    public const string BancaComVinculoOperacionalNaoSai = "Retificacao.BancaComVinculoOperacionalNaoSai";
+    /// <summary>A banca com designação de pessoa não pode ser retirada.</summary>
+    public const string BancaComDesignacaoNaoSai = "Retificacao.BancaComDesignacaoNaoSai";
 
     /// <summary>A retificação muda no documento algo além do início e do fim de fases e etapas, que é o que ela aceita hoje.</summary>
     public const string AlteracaoAindaNaoAceita = "Retificacao.AlteracaoAindaNaoAceita";

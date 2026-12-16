@@ -214,4 +214,4 @@ Em fase iniciada ou concluída, a proteção da fase prevalece: quando uma dessa
 
 **Decisão.** Depois da retirada de uma banca, as bancas que ficam do mesmo tipo mantêm a chave, o identificador e a ordem relativa que tinham, e a posição de cada uma passa a ser a sequência contínua de 1 até o total. A retirada não troca a ordem entre as bancas que ficam, e a troca de ordem continua não aceita na retificação. A banca retirada não é apagada: a identidade dela guarda a versão em que saiu, e a chave local dela continua ocupada, de modo que nenhuma banca nova a reutiliza.
 
-**Consequências.** A ordem em que os recursos passam de uma banca para a outra (ADR-0158) não muda. Nenhum código de erro novo além da recusa da retirada de banca com vínculo operacional.
+**Consequências.** A ordem em que os recursos passam de uma banca para a outra (ADR-0158) não muda. Nenhum código de erro novo além da recusa da retirada de banca com designação de pessoa.

@@ -36,7 +36,7 @@ internal static class ErrosDasCondicoesDaRetificacao
     private static IEnumerable<KeyValuePair<string, DomainErrorMapping>> MapeamentosDeBanca() =>
     [
         new(RetificacaoErrorCodes.BancaNovaEmFaseConcluida, Recusa("banca_nova_em_fase_concluida", "Banca nova em fase já concluída")),
-        new(RetificacaoErrorCodes.BancaComVinculoOperacionalNaoSai, Recusa("banca_com_vinculo_operacional_nao_sai", "Banca com vínculo operacional não pode ser retirada")),
+        new(RetificacaoErrorCodes.BancaComDesignacaoNaoSai, Recusa("banca_com_designacao_nao_sai", "A banca tem designação de pessoa e não pode ser retirada.")),
     ];
 
     private static DomainErrorMapping Recusa(string codigo, string titulo) =>

@@ -11,7 +11,7 @@ using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Retificacao;
 using Unifesspa.UniPlus.Testes.Compartilhado;
 
-public sealed class LeituraDosVinculosDasBancasTests
+public sealed class LeituraDasDesignacoesDasBancasTests
 {
     private readonly ServicosDoCongelamentoDeTeste _servicos = new();
     private static readonly DateTimeOffset Instante = new(2026, 1, 1, 0, 0, 0, TimeSpan.Zero);
@@ -24,7 +24,7 @@ public sealed class LeituraDosVinculosDasBancasTests
     }
 
     [Fact]
-    public async Task LerAsync_ComBancasRetiradas_IdentificaOsVinculosNoMesmoInstante()
+    public async Task LerAsync_ComBancasRetiradas_IdentificaAsDesignacoesNoMesmoInstante()
     {
         Guid registrada = Guid.NewGuid();
         Guid montagem = Guid.NewGuid();
