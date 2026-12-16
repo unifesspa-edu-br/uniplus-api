@@ -17,10 +17,10 @@ using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Retificacao;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Testes.Compartilhado;
 
-public sealed class VinculosDasBancasNaConferenciaDaRetificacaoTests
+public sealed class DesignacoesDasBancasNaConferenciaDaRetificacaoTests
 {
     [Fact]
-    public async Task Conferir_BancaDaVersaoBaseComVinculo_RecusaNoPonteiroDaLista()
+    public async Task Conferir_BancaDaVersaoBaseComDesignacao_RecusaNoPonteiroDaLista()
     {
         CenarioDoCicloNovoNaConferencia cenario = CenarioDoCicloNovoNaConferencia.ComPreliminarAberto();
         BancaRequerida banca = BancasDeTeste.DaFase(TipoDeBanca.Entrevista);
@@ -28,7 +28,7 @@ public sealed class VinculosDasBancasNaConferenciaDaRetificacaoTests
         cenario.Servicos.ComposicaoDasBancas.ResumirAsync(Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<DateTimeOffset>(), Arg.Any<CancellationToken>())
             .Returns(new Dictionary<Guid, ResumoDaComposicaoDaBanca> { [banca.Id] = new(true, true, 0, 0) });
         CondicoesConferidas resultado = await ConferirAsync(cenario);
-        resultado.Alteracoes.Should().Contain(erro => erro.Error.Code == RetificacaoErrorCodes.BancaComVinculoOperacionalNaoSai
+        resultado.Alteracoes.Should().Contain(erro => erro.Error.Code == RetificacaoErrorCodes.BancaComDesignacaoNaoSai
             && erro.Field == "/cronograma/fases/0/bancasRequeridas" && erro.Error.Message.Contains(banca.Chave.Valor));
         await cenario.Servicos.ComposicaoDasBancas.Received(1).ResumirAsync(Arg.Is<IReadOnlyCollection<Guid>>(ids => ids.Contains(banca.Id)), Arg.Any<DateTimeOffset>(), Arg.Any<CancellationToken>());
     }

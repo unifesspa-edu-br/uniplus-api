@@ -18,7 +18,7 @@ using Unifesspa.UniPlus.Testes.Compartilhado;
 public sealed class RetiradaDeBancaNaRetificacaoTests
 {
     [Fact]
-    public async Task Conferir_RetiradaComVinculo_RecusaSemRecusarAForma()
+    public async Task Conferir_RetiradaComDesignacao_RecusaSemRecusarAForma()
     {
         CenarioDoCicloNovoNaConferencia cenario = CenarioDoCicloNovoNaConferencia.ComPreliminarAberto();
         BancaRequerida banca = BancasDeTeste.DaFase(TipoDeBanca.Entrevista);
@@ -26,7 +26,7 @@ public sealed class RetiradaDeBancaNaRetificacaoTests
         cenario.Servicos.ComposicaoDasBancas.ResumirAsync(Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<DateTimeOffset>(), Arg.Any<CancellationToken>())
             .Returns(new Dictionary<Guid, ResumoDaComposicaoDaBanca> { [banca.Id] = new(true, false, 0, 0) });
         CondicoesConferidas resultado = await ConferirAsync(cenario);
-        resultado.Alteracoes.Select(erro => erro.Error.Code).Should().Equal(RetificacaoErrorCodes.BancaComVinculoOperacionalNaoSai);
+        resultado.Alteracoes.Select(erro => erro.Error.Code).Should().Equal(RetificacaoErrorCodes.BancaComDesignacaoNaoSai);
     }
 
     private static Task<CondicoesConferidas> ConferirAsync(CenarioDoCicloNovoNaConferencia cenario)

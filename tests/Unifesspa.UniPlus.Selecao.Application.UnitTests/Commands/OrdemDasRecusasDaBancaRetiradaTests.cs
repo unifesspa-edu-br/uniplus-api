@@ -31,10 +31,10 @@ public sealed class OrdemDasRecusasDaBancaRetiradaTests
     }
 
     [Fact]
-    public async Task Retificar_RetiradaComReferenciasFaseIniciadaVinculoEAlteracao_OrdenaTodasAsRecusas()
+    public async Task Retificar_RetiradaComReferenciasFaseIniciadaDesignacaoEAlteracao_OrdenaTodasAsRecusas()
     {
         CenarioDeRetificacaoPublicada cenario = Cenario();
-        JsonObject anterior = DocumentoDaFasePublicadaComVinculo(cenario);
+        JsonObject anterior = DocumentoDaFasePublicadaComDesignacao(cenario);
         JsonObject enviado = anterior.DeepClone().AsObject();
         enviado["cronograma"]!["fases"]![0]!["bancasRequeridas"]!.AsArray().Clear();
         enviado["etapas"]![0]!["nome"] = "Outra etapa";
@@ -45,10 +45,10 @@ public sealed class OrdemDasRecusasDaBancaRetiradaTests
             ("/cronograma/fases/0/bancasRequeridas", "ProcessoSeletivo.HomologacaoDasInscricoesSemBanca"),
             ("/etapas/0/nome", "Retificacao.AlteracaoAindaNaoAceita"),
             ("/cronograma/fases/0/bancasRequeridas", "Retificacao.FaseEmAndamentoAlterada"),
-            ("/cronograma/fases/0/bancasRequeridas", "Retificacao.BancaComVinculoOperacionalNaoSai"));
+            ("/cronograma/fases/0/bancasRequeridas", "Retificacao.BancaComDesignacaoNaoSai"));
     }
 
-    private static JsonObject DocumentoDaFasePublicadaComVinculo(CenarioDeRetificacaoPublicada cenario)
+    private static JsonObject DocumentoDaFasePublicadaComDesignacao(CenarioDeRetificacaoPublicada cenario)
     {
         FaseCronograma fase = cenario.Processo.CronogramaFases.Single();
         BancaRequerida banca = fase.BancasRequeridas.Single();
