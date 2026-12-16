@@ -55,11 +55,33 @@ public sealed class RetificacaoDaRegraDeDeliberacaoDaBancaTests
         banca.DeclararSessaoELiberacao(Sessao(), Liberacao());
         banca.VincularFase(Guid.CreateVersion7());
         ((IBancaDoLugar<BancaRequerida>)banca).PosicionarNoTipo(2);
-        var dados = new { banca.Id, banca.Chave, banca.FaseCronogramaId, banca.PosicaoNoTipo, banca.Tipo,
-            Categorias = banca.CandidatosAtendidos.ToArray(), banca.Distribuicao, banca.Sessao, banca.Liberacao, banca.ConsequenciaDaAusencia };
+        var dados = new
+        {
+            banca.Id,
+            banca.Chave,
+            banca.FaseCronogramaId,
+            banca.PosicaoNoTipo,
+            banca.Tipo,
+            Categorias = banca.CandidatosAtendidos.ToArray(),
+            banca.Distribuicao,
+            banca.Sessao,
+            banca.Liberacao,
+            banca.ConsequenciaDaAusencia
+        };
         banca.RetificarRegraDeDeliberacao(BancasDeTeste.Regra(5, 4));
-        var atuais = new { banca.Id, banca.Chave, banca.FaseCronogramaId, banca.PosicaoNoTipo, banca.Tipo,
-            Categorias = banca.CandidatosAtendidos.ToArray(), banca.Distribuicao, banca.Sessao, banca.Liberacao, banca.ConsequenciaDaAusencia };
+        var atuais = new
+        {
+            banca.Id,
+            banca.Chave,
+            banca.FaseCronogramaId,
+            banca.PosicaoNoTipo,
+            banca.Tipo,
+            Categorias = banca.CandidatosAtendidos.ToArray(),
+            banca.Distribuicao,
+            banca.Sessao,
+            banca.Liberacao,
+            banca.ConsequenciaDaAusencia
+        };
         atuais.Should().BeEquivalentTo(dados);
         banca.CandidatosAtendidos.Should().ContainSingle().Which.Should().BeSameAs(dados.Categorias[0]);
     }
@@ -72,11 +94,31 @@ public sealed class RetificacaoDaRegraDeDeliberacaoDaBancaTests
         banca.DeclararSessaoELiberacao(Sessao(), Liberacao());
         banca.VincularEtapa(Guid.CreateVersion7());
         ((IBancaDoLugar<BancaDaEtapa>)banca).PosicionarNoTipo(2);
-        var dados = new { banca.Id, banca.Chave, banca.EtapaProcessoId, banca.PosicaoNoTipo, banca.Tipo,
-            banca.Distribuicao, banca.Sessao, banca.Liberacao, banca.ConsequenciaDaAusencia };
+        var dados = new
+        {
+            banca.Id,
+            banca.Chave,
+            banca.EtapaProcessoId,
+            banca.PosicaoNoTipo,
+            banca.Tipo,
+            banca.Distribuicao,
+            banca.Sessao,
+            banca.Liberacao,
+            banca.ConsequenciaDaAusencia
+        };
         banca.RetificarRegraDeDeliberacao(BancasDeTeste.Regra(5, 4));
-        var atuais = new { banca.Id, banca.Chave, banca.EtapaProcessoId, banca.PosicaoNoTipo, banca.Tipo,
-            banca.Distribuicao, banca.Sessao, banca.Liberacao, banca.ConsequenciaDaAusencia };
+        var atuais = new
+        {
+            banca.Id,
+            banca.Chave,
+            banca.EtapaProcessoId,
+            banca.PosicaoNoTipo,
+            banca.Tipo,
+            banca.Distribuicao,
+            banca.Sessao,
+            banca.Liberacao,
+            banca.ConsequenciaDaAusencia
+        };
         atuais.Should().BeEquivalentTo(dados);
     }
 

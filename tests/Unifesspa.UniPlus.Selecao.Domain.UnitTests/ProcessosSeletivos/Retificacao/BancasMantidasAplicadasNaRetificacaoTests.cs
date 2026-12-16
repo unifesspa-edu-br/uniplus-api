@@ -92,17 +92,36 @@ public sealed class BancasMantidasAplicadasNaRetificacaoTests
 
     private static object DadosDaFase(BancaRequerida banca, IdentidadeDaBanca identidade) => new
     {
-        banca.Id, banca.Chave, banca.FaseCronogramaId, banca.PosicaoNoTipo, banca.Tipo, banca.RegraDeDeliberacao,
-        banca.Distribuicao, banca.Sessao, banca.Liberacao, banca.ConsequenciaDaAusencia, Categorias = banca.CandidatosAtendidos.ToArray(),
-        Identidade = identidade.Id, Itens = identidade.ItensDeConferencia.Select(item => (item.Id, item.Chave, item.Texto, item.Posicao)).ToArray(),
+        banca.Id,
+        banca.Chave,
+        banca.FaseCronogramaId,
+        banca.PosicaoNoTipo,
+        banca.Tipo,
+        banca.RegraDeDeliberacao,
+        banca.Distribuicao,
+        banca.Sessao,
+        banca.Liberacao,
+        banca.ConsequenciaDaAusencia,
+        Categorias = banca.CandidatosAtendidos.ToArray(),
+        Identidade = identidade.Id,
+        Itens = identidade.ItensDeConferencia.Select(item => (item.Id, item.Chave, item.Texto, item.Posicao)).ToArray(),
         Modalidades = identidade.ModalidadesDaConvocacao.Select(modalidade => modalidade.Codigo).ToArray(),
     };
 
     private static object DadosDaEtapa(BancaDaEtapa banca, IdentidadeDaBanca identidade) => new
     {
-        banca.Id, banca.Chave, banca.EtapaProcessoId, banca.PosicaoNoTipo, banca.Tipo, banca.RegraDeDeliberacao,
-        banca.Distribuicao, banca.Sessao, banca.Liberacao, banca.ConsequenciaDaAusencia,
-        Identidade = identidade.Id, Itens = identidade.ItensDeConferencia.Select(item => (item.Id, item.Chave, item.Texto, item.Posicao)).ToArray(),
+        banca.Id,
+        banca.Chave,
+        banca.EtapaProcessoId,
+        banca.PosicaoNoTipo,
+        banca.Tipo,
+        banca.RegraDeDeliberacao,
+        banca.Distribuicao,
+        banca.Sessao,
+        banca.Liberacao,
+        banca.ConsequenciaDaAusencia,
+        Identidade = identidade.Id,
+        Itens = identidade.ItensDeConferencia.Select(item => (item.Id, item.Chave, item.Texto, item.Posicao)).ToArray(),
         Modalidades = identidade.ModalidadesDaConvocacao.Select(modalidade => modalidade.Codigo).ToArray(),
     };
 
