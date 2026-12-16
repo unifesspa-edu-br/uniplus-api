@@ -3,6 +3,7 @@ namespace Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Etapas;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Errors;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Conformidade;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Cronograma;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.FasesEEtapas;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
@@ -127,17 +128,16 @@ public sealed record EtapasDoProcesso
         return [.. RecusasDasDeclaracoes().Where(recusa => codigos.Contains(recusa.Error.Code))];
     }
 
-    public IReadOnlyList<FieldError> Conferir() => ConjuntoDasEtapas.Recusas(Etapas);
+    public IReadOnlyList<FieldError> Conferir() => ConjuntoDasEtapas.Recusas(Etapas, LeituraRecusouEtapa);
 
     /// <summary>
     /// O item de que as etapas, em conjunto, não repetem identificador nem ordem e compõem a nota como o processo exige: a
     /// mesma recusa que a conferência da configuração chama.
     /// </summary>
-    public ItemConformidade ItemDasEtapasEmConjunto() => new(
+    public ItemConformidade ItemDasEtapasEmConjunto() => Veredicto.Com(Conferir(), EtapasRecusadasPelaLeitura).NoItem(
         "etapas_em_conjunto",
         DimensaoConformidade.Etapas,
-        "Etapas: as etapas não repetem identificador nem ordem e compõem a nota final",
-        Conferir().Count == 0);
+        "Etapas: as etapas não repetem identificador nem ordem e compõem a nota final");
 
     /// <summary>O preliminar de um tipo de ato exige o definitivo do mesmo tipo dentro da própria etapa.</summary>
     public IReadOnlyList<FieldError> ConferirFechamentoDoCiclo(NomesDosTiposDeAto nomes)
@@ -173,7 +173,7 @@ public sealed record EtapasDoProcesso
 
     public ItemConformidade ItemDaAncoraDoRecurso()
     {
-        FaseOuEtapaCitada[] partes = [.. Etapas.Where(AncoraSemJulgar).Select(static parte => parte.Citada)];
+        FaseOuEtapaCitada[] partes = [.. Etapas.Where(AncoraSemJulgar).Select(static parte => parte.Citada), .. EtapasRecusadasPelaLeitura];
         return new ItemConformidade("cronograma_ancora_do_recurso_da_etapa", DimensaoConformidade.Cronograma,
             FaseOuEtapaCitada.ComParteRecusada("Cronograma: o prazo de cada recurso da etapa começa na publicação de um produto preliminar da própria etapa", partes),
             RecusasDasDeclaracoes(JanelasRecursaisDaEtapa.CodigosDaAncora).Count == 0 && partes.Length == 0);
