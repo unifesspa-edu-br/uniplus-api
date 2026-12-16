@@ -45,7 +45,8 @@ public sealed class CadastrarAssinanteCommandHandlerTests
 
         (Result<AssinanteDto> resposta, _) = await ExecutarAsync(comando);
 
-        resposta.Errors.Should().ContainSingle().Which.Error.Code.Should().Be(CadastroDeAssinantesErrorCodes.UnidadeNaoAtiva);
+        resposta.Errors.Should().ContainSingle().Which.Field.Should().Be("unidadeId");
+        resposta.Errors[0].Error.Code.Should().Be(CadastroDeAssinantesErrorCodes.UnidadeNaoAtiva);
         await _cenario.Repositorio.DidNotReceive().ExisteCpfAsync(Arg.Any<Cpf>(), Arg.Any<CancellationToken>());
     }
 

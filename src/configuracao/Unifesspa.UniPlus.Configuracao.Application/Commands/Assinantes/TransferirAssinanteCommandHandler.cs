@@ -31,10 +31,10 @@ public static class TransferirAssinanteCommandHandler
         PessoaCadastradaParaAssinar pessoa, TransferirAssinanteCommand command, IRepositorioDosAssinantes repositorio,
         ConviteDeAceiteDoAssinante convite, IUnitOfWork unitOfWork, CancellationToken cancellationToken)
     {
-        UnidadeView? destino = await convite.UnidadeAtivaAsync(command.UnidadeDeDestinoId, cancellationToken).ConfigureAwait(false);
-        return destino is null
-            ? AcaoSobreAssinante.Recusada([RecusasDoCadastroDeAssinantes.UnidadeNaoAtiva("unidadeDeDestinoId")])
-            : await AplicarAsync(pessoa, destino, repositorio, convite, unitOfWork, cancellationToken).ConfigureAwait(false);
+        Result<UnidadeView> destino = await convite.UnidadeAtivaAsync(command.UnidadeDeDestinoId, "unidadeDeDestinoId", cancellationToken).ConfigureAwait(false);
+        return destino.Value is not { } unidadeAtiva
+            ? AcaoSobreAssinante.Recusada(destino.Errors)
+            : await AplicarAsync(pessoa, unidadeAtiva, repositorio, convite, unitOfWork, cancellationToken).ConfigureAwait(false);
     }
 
     private static async Task<(Result<AssinanteDto>, IEnumerable<object>)> AplicarAsync(

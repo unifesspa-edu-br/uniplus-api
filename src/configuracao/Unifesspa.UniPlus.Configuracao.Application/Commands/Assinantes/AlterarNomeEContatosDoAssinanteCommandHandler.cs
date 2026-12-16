@@ -39,10 +39,19 @@ public static class AlterarNomeEContatosDoAssinanteCommandHandler
         }
 
         bool refazAviso = pessoa.AceitePendente && declaracao.Email is not null && declaracao.Email != pessoa.Email;
-        UnidadeView? unidade = refazAviso ? await convite.UnidadeAtivaAsync(pessoa.UnidadeId, cancellationToken).ConfigureAwait(false) : null;
-        return refazAviso && unidade is null
-            ? AcaoSobreAssinante.Recusada([RecusasDoCadastroDeAssinantes.UnidadeNaoAtiva("unidadeId")])
-            : await AplicarAsync(pessoa, pessoa.AlterarNomeOuContatos(command.Nome, declaracao.Email, declaracao.Telefone), unidade, repositorio, convite, unitOfWork, cancellationToken).ConfigureAwait(false);
+        return refazAviso
+            ? await AlterarComAvisoAsync(pessoa, command, declaracao, repositorio, convite, unitOfWork, cancellationToken).ConfigureAwait(false)
+            : await AplicarAsync(pessoa, pessoa.AlterarNomeOuContatos(command.Nome, declaracao.Email, declaracao.Telefone), null, repositorio, convite, unitOfWork, cancellationToken).ConfigureAwait(false);
+    }
+
+    private static async Task<(Result<AssinanteDto>, IEnumerable<object>)> AlterarComAvisoAsync(
+        PessoaCadastradaParaAssinar pessoa, AlterarNomeEContatosDoAssinanteCommand command, DeclaracaoDoCadastroDeAssinante declaracao,
+        IRepositorioDosAssinantes repositorio, ConviteDeAceiteDoAssinante convite, IUnitOfWork unitOfWork, CancellationToken cancellationToken)
+    {
+        Result<UnidadeView> unidade = await convite.UnidadeAtivaAsync(pessoa.UnidadeId, "unidadeId", cancellationToken).ConfigureAwait(false);
+        return unidade.Value is not { } unidadeAtiva
+            ? AcaoSobreAssinante.Recusada(unidade.Errors)
+            : await AplicarAsync(pessoa, pessoa.AlterarNomeOuContatos(command.Nome, declaracao.Email, declaracao.Telefone), unidadeAtiva, repositorio, convite, unitOfWork, cancellationToken).ConfigureAwait(false);
     }
 
     private static async Task<(Result<AssinanteDto>, IEnumerable<object>)> AplicarAsync(

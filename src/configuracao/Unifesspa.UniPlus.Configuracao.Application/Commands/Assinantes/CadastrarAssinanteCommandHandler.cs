@@ -28,19 +28,16 @@ public static class CadastrarAssinanteCommandHandler
         ArgumentNullException.ThrowIfNull(repositorio);
         ArgumentNullException.ThrowIfNull(convite);
         ArgumentNullException.ThrowIfNull(unitOfWork);
-        UnidadeView? unidade = await convite.UnidadeAtivaAsync(command.UnidadeId, cancellationToken).ConfigureAwait(false);
+        Result<UnidadeView> unidade = await convite.UnidadeAtivaAsync(command.UnidadeId, "unidadeId", cancellationToken).ConfigureAwait(false);
         DeclaracaoDoCadastroDeAssinante declaracao = DeclaracaoDoCadastroDeAssinante.Conferir(command.Nome, command.Cpf, command.Email, command.Telefone);
-        FieldError[] recusas = [.. declaracao.Recusas, .. RecusaDaUnidade(unidade)];
-        return unidade is null || recusas.Length > 0
+        FieldError[] recusas = [.. declaracao.Recusas, .. unidade.Errors];
+        return unidade.Value is not { } unidadeAtiva || recusas.Length > 0
             ? AcaoSobreAssinante.Recusada(recusas)
-            : await CadastrarAsync(command, declaracao, unidade, repositorio, convite, unitOfWork, cancellationToken).ConfigureAwait(false);
+            : await CadastrarAsync(command, declaracao, unidadeAtiva, repositorio, convite, unitOfWork, cancellationToken).ConfigureAwait(false);
     }
 
     // A referência é a credencial do convite: 16 bytes do gerador criptográfico, sem relação com o instante.
     private static Guid ReferenciaAleatoria() => new(RandomNumberGenerator.GetBytes(16));
-
-    private static IEnumerable<FieldError> RecusaDaUnidade(UnidadeView? unidade) =>
-        unidade is null ? [RecusasDoCadastroDeAssinantes.UnidadeNaoAtiva("unidadeId")] : [];
 
     private static async Task<(Result<AssinanteDto>, IEnumerable<object>)> CadastrarAsync(
         CadastrarAssinanteCommand command, DeclaracaoDoCadastroDeAssinante declaracao, UnidadeView unidade,
