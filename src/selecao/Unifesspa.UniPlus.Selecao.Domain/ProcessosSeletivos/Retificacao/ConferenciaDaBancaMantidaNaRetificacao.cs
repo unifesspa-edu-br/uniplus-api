@@ -22,10 +22,17 @@ public static class ConferenciaDaBancaMantidaNaRetificacao
         if (fase is null || andamento.Da(fase) == AndamentoDaFase.PorComecar) return null;
         string codigo = andamento.Da(fase) == AndamentoDaFase.Concluida
             ? RetificacaoErrorCodes.FaseConcluidaAlterada : RetificacaoErrorCodes.FaseEmAndamentoAlterada;
-        string assunto = mudanca.Assunto == AssuntoDaBancaMantida.RegraDeDeliberacao
-            ? "a regra de deliberação da banca não muda" : "os itens de conferência da banca não mudam";
+        string assunto = QueNaoMuda(mudanca.Assunto);
         return new FieldError(mudanca.Ponteiro, new DomainError(codigo, $"A fase {fase.Citacao} já começou, e {assunto}."));
     }
+
+    private static string QueNaoMuda(AssuntoDaBancaMantida assunto) => assunto switch
+    {
+        AssuntoDaBancaMantida.RegraDeDeliberacao => "a regra de deliberação da banca não muda",
+        AssuntoDaBancaMantida.ItensDeConferencia => "os itens de conferência da banca não mudam",
+        AssuntoDaBancaMantida.ImpedimentoDeQuemAvaliou => "a declaração de impedimento de quem avaliou na banca não muda",
+        _ => throw new ArgumentOutOfRangeException(nameof(assunto)),
+    };
 
     private static FaseCronograma? FaseDaBanca(MudancaDaBancaMantida mudanca, AndamentoDasFases andamento) =>
         andamento.FasesDaBase.FirstOrDefault(fase => fase.Chave.Valor == mudanca.ChaveDoLugar
