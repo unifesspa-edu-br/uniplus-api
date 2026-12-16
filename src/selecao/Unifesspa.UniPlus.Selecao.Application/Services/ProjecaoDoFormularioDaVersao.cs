@@ -55,7 +55,7 @@ public static class ProjecaoDoFormularioDaVersao
 
     /// <summary>
     /// Os formulários que o candidato responde para se inscrever na versão: os obrigatórios ligados a uma fase que
-    /// coleta inscrição, em ordem de código, lidos do congelado uma só vez. O certame público e os formulários da
+    /// coleta inscrição, na ordem da versão publicada, lidos do congelado uma só vez. O certame público e os formulários da
     /// inscrição do candidato não trazem a comprovação documental, que vem da avaliação das respostas dele (ADR-0143).
     /// </summary>
     /// <returns>
@@ -78,7 +78,7 @@ public static class ProjecaoDoFormularioDaVersao
         VersaoConfiguracao versao, ConfiguracaoLida lida)
     {
         List<FormularioApresentadoDoProcessoDto> projetados = [];
-        foreach (FormularioProcesso formulario in FormulariosDaInscricaoNaVersao.De(lida.Configuracao))
+        foreach (FormularioProcesso formulario in FormulariosDaInscricaoNaVersao.NaOrdemDaVersao(lida.Configuracao))
         {
             Result<FormularioApresentadoDoProcessoDto?> projetado = ProjetarFormulario(lida, formulario.Codigo, acervoDaComprovacao: null);
             if (projetado.IsFailure)

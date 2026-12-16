@@ -6,6 +6,7 @@ using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Application.DTOs;
 using Unifesspa.UniPlus.Selecao.Application.Services;
+using Unifesspa.UniPlus.Selecao.Application.UnitTests.TestSupport;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Formularios;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Publicacao;
@@ -65,7 +66,7 @@ public sealed class ProjecaoDosFormulariosDaVersaoTests
         projetado.Value!.Codigo.Should().Be(codigo);
     }
 
-    [Fact(DisplayName = "Os formulários da inscrição saem todos de uma vez, na ordem do código")]
+    [Fact(DisplayName = "Os formulários da inscrição saem todos de uma vez, na ordem da versão publicada")]
     public void ProjetarDaInscricao_DoisObrigatorios_DevolveOsDois()
     {
         (VersaoConfiguracao versao, EnvelopeReidratado envelope, _) = MontarVersaoComFormularioDeInscricao(formularios: DoisObrigatorios);
@@ -74,7 +75,46 @@ public sealed class ProjecaoDosFormulariosDaVersaoTests
             ProjecaoDoFormularioDaVersao.ProjetarDaInscricao(versao, RegistroReidratando(envelope));
 
         projetados.IsSuccess.Should().BeTrue(projetados.Error?.Message);
-        projetados.Value!.Select(static f => f.Codigo).Should().Equal("COMPLEMENTO_DA_INSCRICAO", FormularioDeTeste.CodigoDaInscricao);
+        projetados.Value!.Select(static f => f.Codigo).Should().Equal(FormularioDeTeste.CodigoDaInscricao, "COMPLEMENTO_DA_INSCRICAO");
+    }
+
+    [Theory]
+    [InlineData("RECURSO_RESULTADO", "INSCRICAO")]
+    [InlineData("INSCRICAO", "RECURSO_RESULTADO")]
+    public void ProjetarDaInscricao_OrdemPublicada_PreservaOrdemEExcluiFacultativo(string primeiro, string segundo)
+    {
+        (VersaoConfiguracao versao, EnvelopeReidratado envelope, _) = MontarVersaoComFormularioDeInscricao(
+            formularios: [new(primeiro, true), new("FACULTATIVO", false), new(segundo, true)]);
+
+        Result<IReadOnlyList<FormularioApresentadoDoProcessoDto>> resultado =
+            ProjecaoDoFormularioDaVersao.ProjetarDaInscricao(versao, RegistroReidratando(envelope));
+
+        resultado.IsSuccess.Should().BeTrue(resultado.Error?.Message);
+        resultado.Value!.Select(static f => f.Codigo).Should().Equal(primeiro, segundo);
+    }
+
+    [Fact]
+    public void NaOrdemDaVersao_ObrigatoriosEFacultativo_PreservaOrdemDosSelecionados()
+    {
+        (_, EnvelopeReidratado envelope, _) = MontarVersaoComFormularioDeInscricao(
+            formularios: [new("RECURSO_RESULTADO", true), new("FACULTATIVO", false), new("INSCRICAO", true)]);
+
+        FormulariosDaInscricaoNaVersao.NaOrdemDaVersao(envelope.Configuracao)
+            .Select(static f => f.Codigo.Valor).Should().Equal("RECURSO_RESULTADO", "INSCRICAO");
+        FormulariosDaInscricaoNaVersao.De(envelope.Configuracao)
+            .Select(static f => f.Codigo.Valor).Should().Equal("INSCRICAO", "RECURSO_RESULTADO");
+    }
+
+    [Fact]
+    public void OrdemDaVersao_ConsumidoresDeDados_ConservamAOrdemDeCodigo()
+    {
+        EnvelopeReidratado envelope = FormularioDaInscricaoDeTeste.EnvelopeCom(
+            new("RECURSO_RESULTADO", true, ["ESCOLA"], ["TERMO_RECURSO"]),
+            new("INSCRICAO", true, ["NOME"], ["TERMO_INSCRICAO"]));
+
+        DadosDaVersao.De(envelope).TitulosDasSecoes["DADOS"].Should().Be("Dados do formulário INSCRICAO");
+        ContextoDaVersaoFixadaResolver.Admitidas(envelope.Configuracao).Termos.Keys
+            .Select(static termo => termo.FormularioCodigo).Should().Equal("INSCRICAO", "RECURSO_RESULTADO");
     }
 
     [Fact(DisplayName = "Versão sem formulário de inscrição projeta lista vazia, não falha")]

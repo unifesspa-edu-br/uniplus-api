@@ -8,11 +8,9 @@ using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Formularios;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 /// <summary>
-/// A ordem em que cada lista da configuração aparece no documento canônico: o serializador do envelope escreve as listas nela e a
-/// declaração da configuração (<see cref="ConfiguracaoDeclarada"/>) as entrega nela, de modo que a posição de um item na
-/// declaração é a posição dele no documento, e o ponteiro de uma causa (<see cref="ProcessosSeletivos.FasesEEtapas.PonteiroNoDocumento"/>)
-/// aponta o mesmo lugar para quem lê o documento. A regra mora aqui, e cada função é a chave da ordem de uma lista: o desempate
-/// pelo conteúdo escrito, que só o serializador conhece, continua nele.
+/// As chaves de ordenação das listas da configuração. Os formulários no envelope seguem a ordem declarada
+/// da versão; a ordem por código dos formulários vale para a declaração viva. O desempate pelo conteúdo
+/// escrito, que só o serializador conhece, continua nele.
 /// </summary>
 public static class OrdemDaConfiguracao
 {

@@ -18,4 +18,10 @@ internal static class FormulariosDaInscricaoNaVersao
         return [.. FormulariosDaInscricao.De(configuracao.Coleta.FormulariosDeclarados, configuracao.Cronograma.CronogramaFases)
             .Select(declarado => configuracao.Coleta.FormularioDe(declarado.Codigo)!)];
     }
+    /// <summary>Os formulários da inscrição na ordem da versão publicada.</summary>
+    public static IReadOnlyList<FormularioProcesso> NaOrdemDaVersao(ConfiguracaoPublicada configuracao)
+    {
+        HashSet<CodigoDoFormulario> codigos = De(configuracao).Select(static formulario => formulario.Codigo).ToHashSet();
+        return [.. configuracao.Coleta.Formularios.Where(formulario => codigos.Contains(formulario.Codigo))];
+    }
 }
