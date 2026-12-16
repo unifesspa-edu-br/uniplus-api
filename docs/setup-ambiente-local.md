@@ -151,7 +151,7 @@ anterior: quem segue estes passos não precisa de nenhum dado gravado antes.
      scripts/roteiro-processo-teste-notas-do-enem.sh
    ```
    Depois do segundo roteiro, espere o fim do período de inscrição do multicurso antes de seguir (o processo só fica "encerrado com inscritos" depois dele). Ele cria os dois processos pela API, com as 56
-   inscrições das personas no multicurso e nenhuma na Medicina.
+   inscrições das personas no multicurso e nenhuma na Medicina. Os roteiros declaram as dez modalidades ofertadas no público da etapa de nota do ENEM e nas bancas de homologação e de importação de notas.
 4. **Gerar os arquivos.** Pare a API, o verificador de arquivos e o MinIO, para nada gravar durante a cópia
    (`docker compose -p base-local stop uniplus-api verificador minio`, na pasta `docker`). Depois, na raiz:
    ```bash
