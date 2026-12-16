@@ -10,15 +10,22 @@ public static class ConferenciaDasDesignacoesDasBancasRetiradas
     {
         ArgumentNullException.ThrowIfNull(retiradas);
         ArgumentNullException.ThrowIfNull(dados);
-        return [.. retiradas.Where(banca => dados.BancasComDesignacaoRegistrada.Contains(banca.Id)
-                || dados.BancasComDesignacaoEmMontagem.Contains(banca.Id))
-            .Select(banca => Recusa(banca, dados))];
+        return Conferir(retiradas, dados.BancasComDesignacaoRegistrada, dados.BancasComDesignacaoEmMontagem);
     }
 
-    private static FieldError Recusa(BancaRetirada banca, DadosDaExecucao dados)
+    public static IReadOnlyList<FieldError> Conferir(IEnumerable<BancaRetirada> retiradas, IReadOnlySet<Guid> registradas, IReadOnlySet<Guid> emMontagem)
     {
-        bool registrada = dados.BancasComDesignacaoRegistrada.Contains(banca.Id);
-        bool montagem = dados.BancasComDesignacaoEmMontagem.Contains(banca.Id);
+        ArgumentNullException.ThrowIfNull(retiradas);
+        ArgumentNullException.ThrowIfNull(registradas);
+        ArgumentNullException.ThrowIfNull(emMontagem);
+        return [.. retiradas.Where(banca => registradas.Contains(banca.Id) || emMontagem.Contains(banca.Id))
+            .Select(banca => Recusa(banca, registradas, emMontagem))];
+    }
+
+    private static FieldError Recusa(BancaRetirada banca, IReadOnlySet<Guid> registradas, IReadOnlySet<Guid> emMontagem)
+    {
+        bool registrada = registradas.Contains(banca.Id);
+        bool montagem = emMontagem.Contains(banca.Id);
         string designacoes = registrada && montagem ? "designação registrada vigente ou futura e designação em montagem"
             : registrada ? "designação registrada vigente ou futura" : "designação em montagem";
         return new FieldError(banca.Ponteiro, new DomainError(RetificacaoErrorCodes.BancaComDesignacaoNaoSai,

@@ -267,6 +267,8 @@ internal sealed record RetificacaoPeloDocumento(BaseDaRetificacao Base, Document
 
     internal IReadOnlyList<MotivoComLugar> MotivosQueSaem { get; init; } = [];
 
+    internal IReadOnlyList<BancaRetirada> BancasRetiradas { get; init; } = [];
+
     public override async Task<MotivosEscolhidos> EscolhaDeMotivosAsync(
         IMotivoDeDecisaoDoProcessoRepository motivos, Guid processoId, CancellationToken cancellationToken)
     {
@@ -281,7 +283,7 @@ internal sealed record RetificacaoPeloDocumento(BaseDaRetificacao Base, Document
         Result<DocumentoAplicado> aplicada = await servico.AplicarAsync(Documento, Base.VersaoVigente, processo, instante, cancellationToken, Base.VersaoReidratada.IsSuccess ? Base.VersaoReidratada.Value!.Configuracao : null).ConfigureAwait(false);
         return aplicada.IsFailure
             ? Result<OrigemDoCongelamento>.ValidationFailure(aplicada.Errors)
-            : Result<OrigemDoCongelamento>.Success(this with { OrigemDaLeitura = aplicada.Value!.Origem, MotivosAGravar = aplicada.Value.MotivosNovos, MotivosQueSaem = aplicada.Value.MotivosQueSaem, Documento = Documento with { Alteracoes = aplicada.Value.Alteracoes } });
+            : Result<OrigemDoCongelamento>.Success(this with { OrigemDaLeitura = aplicada.Value!.Origem, MotivosAGravar = aplicada.Value.MotivosNovos, MotivosQueSaem = aplicada.Value.MotivosQueSaem, BancasRetiradas = aplicada.Value.BancasRetiradas, Documento = Documento with { Alteracoes = aplicada.Value.Alteracoes } });
     }
 
     public override ConfiguracaoDeclarada DeclaracaoConferida(ProcessoSeletivo processo) =>
