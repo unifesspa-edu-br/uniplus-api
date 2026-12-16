@@ -2064,6 +2064,84 @@
         "x-uniplus-idempotent": true
       }
     },
+    "/api/selecao/processos-seletivos/{id}/distribuicoes": {
+      "get": {
+        "tags": [
+          "DistribuicoesDoProcesso"
+        ],
+        "summary": "Obt\u00E9m as distribui\u00E7\u00F5es das inscri\u00E7\u00F5es do processo seletivo",
+        "description": "Retorna inscri\u00E7\u00F5es enviadas e n\u00E3o canceladas por oferta, op\u00E7\u00E3o e modalidade, com vagas e candidatos por vaga. candidatosPorVaga \u00E9 nulo quando n\u00E3o h\u00E1 vaga. A primeira e a segunda op\u00E7\u00E3o usam as mesmas vagas da oferta e suas taxas n\u00E3o se somam. Do cadastro atual v\u00EAm apenas o id e o c\u00F3digo do curso e o id, a sigla e o nome do campus; o nome e o grau do curso, a cidade, os turnos, o regime e o c\u00F3digo da oferta v\u00EAm da c\u00F3pia congelada na publica\u00E7\u00E3o. Curso e campus ficam nulos quando a oferta n\u00E3o existe mais no cadastro; campus tamb\u00E9m fica nulo quando o local n\u00E3o tem campus. Nenhum dado de candidato \u00E9 devolvido.",
+        "operationId": "ObterDistribuicoesDoProcesso",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/vnd.uniplus.distribuicoes-do-processo.v1\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/DistribuicoesDoProcessoDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "406": {
+            "description": "Not Acceptable",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
     "/api/selecao/processos-seletivos/{processoSeletivoId}/documentos-a-publicar": {
       "get": {
         "tags": [
@@ -18308,6 +18386,30 @@
           }
         }
       },
+      "CampusDaOfertaDto": {
+        "required": [
+          "id",
+          "codigo",
+          "nome",
+          "cidade"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "codigo": {
+            "type": "string"
+          },
+          "nome": {
+            "type": "string"
+          },
+          "cidade": {
+            "type": "string"
+          }
+        }
+      },
       "CancelamentoDaInscricaoRequest": {
         "type": "object",
         "properties": {
@@ -20086,6 +20188,30 @@
           }
         }
       },
+      "CursoDaOfertaDto": {
+        "required": [
+          "id",
+          "codigo",
+          "nome",
+          "grau"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "codigo": {
+            "type": "string"
+          },
+          "nome": {
+            "type": "string"
+          },
+          "grau": {
+            "type": "string"
+          }
+        }
+      },
       "DadoColetadoDto": {
         "required": [
           "dadoCodigo",
@@ -21222,6 +21348,49 @@
             "items": {
               "type": "string"
             }
+          }
+        }
+      },
+      "DistribuicoesDoProcessoDto": {
+        "required": [
+          "processoSeletivoId",
+          "consultadoEm",
+          "ofertas",
+          "_links"
+        ],
+        "type": "object",
+        "properties": {
+          "processoSeletivoId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "consultadoEm": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "ofertas": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OfertaDistribuidaDto"
+            }
+          },
+          "_links": {
+            "$ref": "#/components/schemas/DistribuicoesDoProcessoLinksDto"
+          }
+        }
+      },
+      "DistribuicoesDoProcessoLinksDto": {
+        "required": [
+          "self",
+          "processo"
+        ],
+        "type": "object",
+        "properties": {
+          "self": {
+            "type": "string"
+          },
+          "processo": {
+            "type": "string"
           }
         }
       },
@@ -30182,6 +30351,39 @@
           }
         }
       },
+      "ModalidadeDistribuidaDto": {
+        "required": [
+          "codigo",
+          "nome",
+          "inscricoes",
+          "vagas",
+          "candidatosPorVaga"
+        ],
+        "type": "object",
+        "properties": {
+          "codigo": {
+            "type": "string"
+          },
+          "nome": {
+            "type": "string"
+          },
+          "inscricoes": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "vagas": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "candidatosPorVaga": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          }
+        }
+      },
       "ModalidadesDaInscricaoDto": {
         "required": [
           "derivada",
@@ -31160,6 +31362,71 @@
           }
         }
       },
+      "OfertaDistribuidaDto": {
+        "required": [
+          "ofertaCursoId",
+          "codigo",
+          "nome",
+          "curso",
+          "campus",
+          "regimeDeTurno",
+          "turnos",
+          "vagas",
+          "opcoes"
+        ],
+        "type": "object",
+        "properties": {
+          "ofertaCursoId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "codigo": {
+            "type": "string"
+          },
+          "nome": {
+            "type": "string"
+          },
+          "curso": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/CursoDaOfertaDto"
+              }
+            ]
+          },
+          "campus": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/CampusDaOfertaDto"
+              }
+            ]
+          },
+          "regimeDeTurno": {
+            "type": "string"
+          },
+          "turnos": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TurnoDaOfertaDto"
+            }
+          },
+          "vagas": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "opcoes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OpcaoDistribuidaDto"
+            }
+          }
+        }
+      },
       "OfertaEscolhidaDto": {
         "required": [
           "id",
@@ -31225,6 +31492,48 @@
             ],
             "items": {
               "$ref": "#/components/schemas/ModalidadeDaInscricaoDto"
+            }
+          }
+        }
+      },
+      "OpcaoDistribuidaDto": {
+        "required": [
+          "ordem",
+          "totalDeInscricoes",
+          "semModalidadeApurada",
+          "vagas",
+          "candidatosPorVaga",
+          "modalidades"
+        ],
+        "type": "object",
+        "properties": {
+          "ordem": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "totalDeInscricoes": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "semModalidadeApurada": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "vagas": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "candidatosPorVaga": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "modalidades": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ModalidadeDistribuidaDto"
             }
           }
         }
@@ -36904,6 +37213,21 @@
         "type": "string",
         "description": "- \u0060TITULAR\u0060: Titular \u2014 Titular\n- \u0060SUPLENTE\u0060: Suplente \u2014 Suplente"
       },
+      "TurnoDaOfertaDto": {
+        "required": [
+          "codigo",
+          "rotulo"
+        ],
+        "type": "object",
+        "properties": {
+          "codigo": {
+            "type": "string"
+          },
+          "rotulo": {
+            "type": "string"
+          }
+        }
+      },
       "UnidadeAdministradoraCertameDto": {
         "required": [
           "sigla",
@@ -37375,6 +37699,9 @@
     },
     {
       "name": "DesignacoesDaBanca"
+    },
+    {
+      "name": "DistribuicoesDoProcesso"
     },
     {
       "name": "DocumentosAPublicar"
