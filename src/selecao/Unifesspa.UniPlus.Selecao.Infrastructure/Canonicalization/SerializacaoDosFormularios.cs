@@ -28,8 +28,23 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 /// </summary>
 internal static class SerializacaoDosFormularios
 {
-    internal static JsonArray SerializarFormularios(ProcessoSeletivo processo) =>
-        new([.. processo.Formularios.Select(formulario => (JsonNode)SerializarFormulario(processo, formulario))]);
+    internal static JsonArray SerializarFormularios(ProcessoSeletivo processo, IReadOnlyList<CodigoDoFormulario>? ordemDeclarada = null) =>
+        new([.. (ordemDeclarada is null ? processo.Formularios : NaOrdemDeclarada(processo, ordemDeclarada))
+            .Select(formulario => (JsonNode)SerializarFormulario(processo, formulario))]);
+
+    private static List<FormularioProcesso> NaOrdemDeclarada(ProcessoSeletivo processo, IReadOnlyList<CodigoDoFormulario> ordem)
+    {
+        Dictionary<CodigoDoFormulario, FormularioProcesso> porCodigo = processo.Formularios.ToDictionary(formulario => formulario.Codigo);
+        List<FormularioProcesso> resultado = [];
+        foreach (CodigoDoFormulario codigo in ordem)
+        {
+            if (!porCodigo.Remove(codigo, out FormularioProcesso? formulario))
+                throw new InvalidOperationException("A ordem declarada deve conter cada formulário do processo uma única vez.");
+            resultado.Add(formulario);
+        }
+        return porCodigo.Count == 0 ? resultado
+            : throw new InvalidOperationException("A ordem declarada deve conter cada formulário do processo uma única vez.");
+    }
 
     private static JsonObject SerializarFormulario(ProcessoSeletivo processo, FormularioProcesso formulario)
     {

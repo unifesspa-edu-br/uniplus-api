@@ -161,7 +161,10 @@ internal static class ApoioDoEnvelopeCodec
     private static SnapshotCanonico Recodificado(ProcessoSeletivo processo, VersaoConfiguracao versao, EnvelopeReidratado envelope)
     {
         SnapshotCanonico recodificado = new SnapshotPublicacaoCanonicalizer().Canonicalizar(
-            new EntradaCanonicalizacao(processo, envelope.Dados, envelope.HashDocumento, FusoInstitucional.ZoneId, envelope.Retificacao, envelope.Conformidade, DadosDeCatalogo: envelope.DadosDeCatalogo));
+            new EntradaCanonicalizacao(processo, envelope.Dados, envelope.HashDocumento, FusoInstitucional.ZoneId, envelope.Retificacao, envelope.Conformidade, DadosDeCatalogo: envelope.DadosDeCatalogo)
+            {
+                OrdemDosFormularios = [.. envelope.Configuracao.Coleta.Formularios.Select(formulario => formulario.Codigo)],
+            });
 
         return recodificado;
     }

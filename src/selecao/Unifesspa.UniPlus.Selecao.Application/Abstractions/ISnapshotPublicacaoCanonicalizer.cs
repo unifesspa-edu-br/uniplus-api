@@ -1,6 +1,7 @@
 namespace Unifesspa.UniPlus.Selecao.Application.Abstractions;
 
 using Domain.Entities;
+using Domain.ProcessosSeletivos.Formularios;
 using Domain.ValueObjects;
 
 using Unifesspa.UniPlus.Regras.Enums;
@@ -183,6 +184,8 @@ public sealed record EntradaCanonicalizacao(
     public IReadOnlyList<Domain.ProcessosSeletivos.Dados.DatasDeReferenciaDosDados.DataDoDado>? DatasDeReferenciaDosDados { get; init; }
 
     public IReadOnlyList<Domain.ProcessosSeletivos.Dados.FormulariosDonosDosDadosCalculados.DonoDoDado>? DonosDosDadosCalculados { get; init; }
+
+    public IReadOnlyList<CodigoDoFormulario>? OrdemDosFormularios { get; init; }
 
     public ConfiguracaoDeclarada? Configuracao { get; init; }
 

@@ -22,7 +22,8 @@ public sealed class VersoesDoEnvelopeTests
     [InlineData("0.0.60", true)]
     [InlineData("0.0.58", false)]
     [InlineData("0.0.61", true)]
-    [InlineData("0.0.62", false)]
+    [InlineData("0.0.62", true)]
+    [InlineData("0.0.63", false)]
     public void LeAVersao_VersaoInformada_ReconheceSomenteVersoesAceitas(string versao, bool aceita) =>
         new EnvelopeCodec().LeAVersao(versao).Should().Be(aceita);
 
