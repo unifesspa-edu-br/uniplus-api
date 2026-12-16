@@ -47,9 +47,14 @@ public static class PrazosDeEnvioDosFormularios
                 .Concat(CausasDaInscricao(formularios[indice], cronograma, indice)));
     }
 
-    internal static bool ComFaseSemJulgar(ConfiguracaoDeclarada configuracao, CronogramaDoProcesso cronograma) =>
-        configuracao.Coleta.Formularios.Any(formulario => formulario.PrazoDeEnvio is not null
-            && (Fase(formulario, cronograma) is not { } fase || fase.Janela.Invertida));
+    internal static (bool SemJulgar, IReadOnlyList<FaseOuEtapaCitada> Partes) FasesSemJulgar(ConfiguracaoDeclarada configuracao, CronogramaDoProcesso cronograma)
+    {
+        FormularioProcesso[] semJulgar = [.. configuracao.Coleta.Formularios.Where(formulario => formulario.PrazoDeEnvio is not null
+            && (Fase(formulario, cronograma) is not { } fase || fase.Janela.Invertida))];
+        IReadOnlyList<FaseOuEtapaCitada> partes = semJulgar.Any(formulario => cronograma.FaseSemJulgar(formulario.FaseId))
+            ? cronograma.FasesRecusadasPelaLeitura : [];
+        return (semJulgar.Length > 0, partes);
+    }
 
     private static IEnumerable<FieldError> CausasDaInscricao(FormularioProcesso formulario, CronogramaDoProcesso cronograma, int indice)
     {
