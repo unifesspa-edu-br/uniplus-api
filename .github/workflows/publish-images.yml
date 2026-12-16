@@ -95,6 +95,8 @@ jobs:
         # fonte de verdade do trivy.yml. Sem lista hard-coded para sincronizar.
         module: ${{ fromJSON(needs.discover.outputs.modules) }}
 
+    env:
+      DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
     steps:
       - name: Checkout
         uses: actions/checkout@v5
@@ -147,6 +149,13 @@ jobs:
             exit 1
           fi
           echo "✓ Tag aponta para commit em main: $TAG_COMMIT"
+
+      - name: Login no Docker Hub
+        if: ${{ env.DOCKERHUB_TOKEN != '' }}
+        uses: docker/login-action@v3
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
 
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v3
