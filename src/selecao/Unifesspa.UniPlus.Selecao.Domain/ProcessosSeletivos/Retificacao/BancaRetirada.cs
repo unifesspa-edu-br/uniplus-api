@@ -1,0 +1,50 @@
+namespace Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Retificacao;
+
+using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
+using Unifesspa.UniPlus.Selecao.Domain.Entities;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.LeituraDoDocumento;
+using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
+
+/// <summary>Uma banca ausente do lugar que continua no documento enviado, identificada pela versão base.</summary>
+public sealed record BancaRetirada(bool NaEtapa, string ChaveDoLugar, ChaveLocal Banca, Guid Id, string Ponteiro)
+{
+    /// <summary>Encontra as bancas retiradas das fases e etapas que permanecem no documento.</summary>
+    public static IReadOnlyList<BancaRetirada> Das(DeclaracoesDoDocumento documento, ConfiguracaoDeclarada configuracao, AlteracoesDoDocumento alteracoes)
+    {
+        ArgumentNullException.ThrowIfNull(documento);
+        ArgumentNullException.ThrowIfNull(configuracao);
+        ArgumentNullException.ThrowIfNull(alteracoes);
+        return [.. alteracoes.Itens.Where(Corresponde).DistinctBy(static alteracao => (alteracao.Bloco, alteracao.Chave))
+            .SelectMany(alteracao => alteracao.Bloco == AlteracoesDoDocumento.BlocoDasEtapas
+                ? DasEtapas(documento, configuracao, alteracao) : DasFases(documento, configuracao, alteracao))];
+    }
+
+    /// <summary>Reconhece a retirada de uma banca, sem confundi-la com a retirada do lugar que a contém.</summary>
+    public static bool Corresponde(AlteracoesDoDocumento.Alteracao alteracao)
+    {
+        ArgumentNullException.ThrowIfNull(alteracao);
+        return !string.IsNullOrEmpty(alteracao.Chave) && alteracao.Tipo == TipoDaAlteracao.ParteRetirada
+            && (alteracao.Bloco, alteracao.Campo) is (AlteracoesDoDocumento.BlocoDasFases, "bancasRequeridas")
+                or (AlteracoesDoDocumento.BlocoDasEtapas, "bancas");
+    }
+
+    private static IEnumerable<BancaRetirada> DasFases(DeclaracoesDoDocumento documento, ConfiguracaoDeclarada configuracao, AlteracoesDoDocumento.Alteracao alteracao)
+    {
+        FaseNoDocumento? enviada = documento.Fases.FirstOrDefault(fase => fase.Chave == alteracao.Chave);
+        FaseCronograma? publicada = configuracao.Cronograma.CronogramaFases.FirstOrDefault(fase => fase.Chave.Valor == alteracao.Chave);
+        if (enviada is null || publicada is null) return [];
+        HashSet<string> chaves = enviada.Bancas.Select(static banca => banca.Chave).ToHashSet(StringComparer.Ordinal);
+        return publicada.BancasRequeridas.Where(banca => !chaves.Contains(banca.Chave.Valor))
+            .Select(banca => new BancaRetirada(false, alteracao.Chave!, banca.Chave, banca.Id, alteracao.Ponteiro));
+    }
+
+    private static IEnumerable<BancaRetirada> DasEtapas(DeclaracoesDoDocumento documento, ConfiguracaoDeclarada configuracao, AlteracoesDoDocumento.Alteracao alteracao)
+    {
+        EtapaNoDocumento? enviada = documento.Etapas.FirstOrDefault(etapa => etapa.Chave == alteracao.Chave);
+        EtapaProcesso? publicada = configuracao.Avaliacao.Etapas.FirstOrDefault(etapa => etapa.Chave.Valor == alteracao.Chave);
+        if (enviada is null || publicada is null) return [];
+        HashSet<string> chaves = enviada.Bancas.Select(static banca => banca.Chave).ToHashSet(StringComparer.Ordinal);
+        return publicada.Bancas.Where(banca => !chaves.Contains(banca.Chave.Valor))
+            .Select(banca => new BancaRetirada(true, alteracao.Chave!, banca.Chave, banca.Id, alteracao.Ponteiro));
+    }
+}
