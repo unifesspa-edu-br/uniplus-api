@@ -49,7 +49,7 @@ internal static class MinimoDeBancasPorTipo
         IReadOnlyList<BancaDeclarada> doTipo, IReadOnlyList<BancaDeclarada> bancas,
         IReadOnlyList<GrupoDeCandidatosAtendidos> gruposDaFase, ConferenciasDasBancasPorChave? conferencias)
     {
-        if (UnicaQueExige(doTipo) is { } soUma && TemCompetencia(soUma, conferencias))
+        if (UnicaQueExige(doTipo) is { } soUma)
         {
             return [new Falta(soUma, EscopoDaFalta.Lugar)];
         }
