@@ -7,7 +7,7 @@ using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.FasesEEtapas;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Retificacao;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
-/// <summary>Regras, itens e impedimentos lidos das bancas mantidas, por chave da fase ou etapa.</summary>
+/// <summary>Regras, itens, modalidades e impedimentos lidos das bancas mantidas, por chave da fase ou etapa.</summary>
 public sealed record BancasMantidasLidas(
     IReadOnlyDictionary<string, IReadOnlyList<RegraLidaDaBanca>> DasFases,
     IReadOnlyDictionary<string, IReadOnlyList<RegraLidaDaBanca>> DasEtapas,
@@ -15,12 +15,22 @@ public sealed record BancasMantidasLidas(
 {
     public IReadOnlyList<ItensLidosDaBanca> Itens { get; init; } = [];
 
+    public IReadOnlyList<ModalidadesLidasDaBanca> Modalidades { get; init; } = [];
+
     public IReadOnlyList<ImpedimentoLidoDaBanca> Impedimentos { get; init; } = [];
 
-    internal ConferenciasDasBancasPorChave ConferenciasDasBancas(IEnumerable<IdentidadeDaBanca> existentes) => new(
-        from lida in Itens
-        join existente in existentes on lida.Banca equals existente.Chave
-        select existente.ComoDeclarada() with { Itens = lida.Itens });
+    internal ConferenciasDasBancasPorChave ConferenciasDasBancas(IEnumerable<IdentidadeDaBanca> existentes)
+    {
+        ConferenciasDasBancasPorChave dosItens = new(
+            from lida in Itens
+            join existente in existentes on lida.Banca equals existente.Chave
+            select existente.ComoDeclarada() with { Itens = lida.Itens });
+        ConferenciasDasBancasPorChave dasModalidades = new(
+            from lida in Modalidades
+            join existente in existentes on lida.Banca equals existente.Chave
+            select (dosItens.Buscar(lida.Banca) ?? existente.ComoDeclarada()) with { Modalidades = lida.Modalidades });
+        return dasModalidades.Com(dosItens);
+    }
 
     internal bool ComBancasNaFase(string chave) => DasFases.ContainsKey(chave) || Itens.Any(i => !i.NaEtapa && i.ChaveDoLugar == chave);
 
@@ -29,6 +39,9 @@ public sealed record BancasMantidasLidas(
 
 /// <summary>Os itens declarados para uma banca mantida.</summary>
 public sealed record ItensLidosDaBanca(bool NaEtapa, string ChaveDoLugar, ChaveLocal Banca, IReadOnlyList<ItemDeConferencia> Itens);
+
+/// <summary>As modalidades declaradas para uma banca mantida.</summary>
+public sealed record ModalidadesLidasDaBanca(bool NaEtapa, string ChaveDoLugar, ChaveLocal Banca, IReadOnlyList<ModalidadeDaConvocacaoCopiada>? Modalidades);
 
 /// <summary>A declaração de impedimento de uma banca mantida.</summary>
 public sealed record ImpedimentoLidoDaBanca(bool NaEtapa, string ChaveDoLugar, ChaveLocal Banca, bool? ImpedeQuemAvaliouDeJulgarORecurso);

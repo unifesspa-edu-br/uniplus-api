@@ -68,6 +68,65 @@ public sealed class BancasMantidasAplicadasNaRetificacaoTests
         etapa.ImpedeQuemAvaliouDeJulgarORecurso.Should().BeFalse();
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void AplicarDocumentoDaRetificacao_BancaSemFiltro_DeclaraModalidadesComCopia(bool naEtapa)
+    {
+        (ProcessoSeletivo processo, BancaRequerida fase, BancaDaEtapa etapa) = ProcessoComBancas();
+        ChaveLocal chave = naEtapa ? etapa.Chave : fase.Chave;
+        Aplicar(processo, null);
+        IdentidadeDaBanca identidade = processo.IdentidadesDasBancas.Single(item => item.Chave == chave);
+        Guid origem = Guid.NewGuid();
+        ModalidadeDaConvocacaoCopiada modalidade = ModalidadeDaConvocacaoCopiada.Criar("AC", origem);
+        Aplicar(processo, Modalidades(processo, naEtapa, chave, [modalidade]));
+        identidade.FiltroDeModalidadesDeclarado.Should().BeTrue();
+        identidade.ModalidadesDaConvocacao.Should().ContainSingle().Which.Should().Match<ModalidadeDaConvocacaoCopiada>(
+            copia => copia.Codigo == "AC" && copia.OrigemId == origem && copia.Posicao == 1);
+        identidade.Id.Should().Be(naEtapa ? etapa.Id : fase.Id);
+    }
+
+    [Theory]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    [InlineData(true, true)]
+    public void AplicarDocumentoDaRetificacao_ItensOuModalidadesAlterados_PreservaAmbasAsDeclaracoes(bool alterarModalidades, bool alterarItens)
+    {
+        (ProcessoSeletivo processo, BancaRequerida banca, _) = ProcessoComBancas();
+        Aplicar(processo, null);
+        IdentidadeDaBanca identidade = PrepararIdentidade(processo, banca.Chave);
+        BancasMantidasLidas lidas = Modalidades(processo, false, banca.Chave,
+            alterarModalidades ? [ModalidadeDaConvocacaoCopiada.Criar("LB", Guid.NewGuid())] : null);
+        if (!alterarModalidades) lidas = lidas with { Modalidades = [] };
+        if (alterarItens) lidas = lidas with { Itens = ItensNovos(processo, banca) };
+        Aplicar(processo, lidas);
+        identidade.ModalidadesDaConvocacao.Select(item => item.Codigo).Should().Equal(alterarModalidades ? "LB" : "AC");
+        identidade.ItensDeConferencia.Select(item => item.Texto).Should().Equal(alterarItens ? "Comprovante" : "Documento");
+        identidade.FiltroDeModalidadesDeclarado.Should().BeTrue();
+    }
+
+    private static IReadOnlyList<ItensLidosDaBanca> ItensNovos(ProcessoSeletivo processo, BancaRequerida banca) =>
+        [new(false, processo.CronogramaFases[0].Chave.Valor, banca.Chave, [ItemDeConferencia.Criar(Chave("novo"), "Comprovante", 1)])];
+
+    [Fact]
+    public void AplicarDocumentoDaRetificacao_ModalidadesNulas_RemoveFiltroEPreservaItens()
+    {
+        (ProcessoSeletivo processo, BancaRequerida banca, _) = ProcessoComBancas();
+        Aplicar(processo, null);
+        IdentidadeDaBanca identidade = PrepararIdentidade(processo, banca.Chave);
+        Aplicar(processo, Modalidades(processo, false, banca.Chave, null));
+        identidade.FiltroDeModalidadesDeclarado.Should().BeFalse();
+        identidade.ModalidadesDaConvocacao.Should().BeEmpty();
+        identidade.ItensDeConferencia.Select(item => item.Texto).Should().Equal("Documento");
+    }
+
+    private static BancasMantidasLidas Modalidades(ProcessoSeletivo processo, bool naEtapa, ChaveLocal banca,
+        IReadOnlyList<ModalidadeDaConvocacaoCopiada>? modalidades) => new(
+            new Dictionary<string, IReadOnlyList<RegraLidaDaBanca>>(), new Dictionary<string, IReadOnlyList<RegraLidaDaBanca>>(), OrigemNoDocumento.Identidade)
+        {
+            Modalidades = [new(naEtapa, naEtapa ? processo.Etapas[0].Chave.Valor : processo.CronogramaFases[0].Chave.Valor, banca, modalidades)],
+        };
+
     private static void Preparar(BancaRequerida banca, bool? impedimento)
     {
         banca.DeclararImpedimentoDeQuemAvaliou(impedimento);
