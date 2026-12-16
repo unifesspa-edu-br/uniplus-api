@@ -1,6 +1,7 @@
 namespace Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Retificacao;
 
 using Unifesspa.UniPlus.Kernel.Results;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.FasesEEtapas;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Formularios;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Manifestacao;
 
@@ -19,10 +20,15 @@ public static class AlteracoesAceitasNaRetificacao
         [
             .. alteracoes.Itens
                 .Where(alteracao => !Aceita(alteracao, manifestacaoPublicada, formulariosDaBase) && !DentroDeParteIncluida(alteracao, alteracoes))
-                .DistinctBy(static alteracao => (alteracao.Ponteiro, alteracao.Bloco == "/formularios" ? alteracao.Chave : null))
-                .Select(alteracao => new FieldError(alteracao.Ponteiro, Recusa(alteracao, formulariosDaBase))),
+                .DistinctBy(static alteracao => (alteracao.Ponteiro, alteracao.Bloco == AlteracoesDoDocumento.PonteiroDosFormularios ? alteracao.Chave : null))
+                .Select(alteracao => new FieldError(alteracao.Ponteiro, Recusa(alteracao, formulariosDaBase),
+                    Identificadores: IdentificadoresDoFormulario(alteracao))),
         ];
     }
+
+    internal static IReadOnlyList<IdentificadorDoItem>? IdentificadoresDoFormulario(AlteracoesDoDocumento.Alteracao alteracao) =>
+        alteracao is { Bloco: AlteracoesDoDocumento.PonteiroDosFormularios, Chave: not null }
+            ? [IdentificacaoDosItensDaCausa.IdentificadorDoFormulario(alteracao.Chave)] : null;
 
     private static bool Aceita(AlteracoesDoDocumento.Alteracao alteracao, ManifestacaoDeInteresse? manifestacaoPublicada, IReadOnlyList<FormularioDeclarado>? formulariosDaBase) =>
         PrazoDaParte(alteracao)
