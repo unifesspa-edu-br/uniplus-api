@@ -14,6 +14,13 @@ internal static class ErrosDosProcedimentosDeRecurso
     internal static IEnumerable<KeyValuePair<string, DomainErrorMapping>> Mapeamentos() =>
     [
         new(AberturaDoRecursoErrorCodes.FormaDeAberturaDesconhecida, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.recurso.forma_de_abertura_desconhecida", "A forma de abertura do recurso não é aceita")),
+        new(AberturaDoRecursoErrorCodes.PreliminarPorBancaSemBancasQuePublicam, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.recurso.preliminar_por_banca_sem_bancas_que_publicam", "O resultado preliminar por banca não indica as bancas que o publicam")),
+        new(AberturaDoRecursoErrorCodes.DefinitivoComBancasDiferentesDoPreliminar, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.recurso.definitivo_com_bancas_diferentes_do_preliminar", "O resultado definitivo indica bancas diferentes das do resultado preliminar")),
+        .. MapeamentosDosProcedimentos(),
+    ];
+
+    private static IEnumerable<KeyValuePair<string, DomainErrorMapping>> MapeamentosDosProcedimentos() =>
+    [
         new("RecursoDaEtapa.ProcedimentoDeRecursoDesconhecido", new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.recurso_da_etapa.procedimento_de_recurso_desconhecido", "A regra declarada não é um procedimento de recurso do catálogo")),
         new("RecursoDaEtapa.ProcedimentoDeRecursoDuplicado", new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.recurso_da_etapa.procedimento_de_recurso_duplicado", "A mesma matéria tem mais de um procedimento de recurso declarado")),
         new("RecursoDaEtapa.ProcedimentoDeRecursoConflitante", new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.recurso_da_etapa.procedimento_de_recurso_conflitante", "O tipo de decisão tem procedimento sem alvo e procedimento com alvo ao mesmo tempo")),

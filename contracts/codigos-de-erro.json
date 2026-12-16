@@ -8642,9 +8642,19 @@
       "titulo": "Sem permissão para configurar processos na unidade informada"
     },
     {
+      "codigo": "uniplus.selecao.recurso.definitivo_com_bancas_diferentes_do_preliminar",
+      "status": 422,
+      "titulo": "O resultado definitivo indica bancas diferentes das do resultado preliminar"
+    },
+    {
       "codigo": "uniplus.selecao.recurso.forma_de_abertura_desconhecida",
       "status": 422,
       "titulo": "A forma de abertura do recurso não é aceita"
+    },
+    {
+      "codigo": "uniplus.selecao.recurso.preliminar_por_banca_sem_bancas_que_publicam",
+      "status": 422,
+      "titulo": "O resultado preliminar por banca não indica as bancas que o publicam"
     },
     {
       "codigo": "uniplus.selecao.recurso_da_etapa.alvo_do_procedimento_de_recurso_inexistente",

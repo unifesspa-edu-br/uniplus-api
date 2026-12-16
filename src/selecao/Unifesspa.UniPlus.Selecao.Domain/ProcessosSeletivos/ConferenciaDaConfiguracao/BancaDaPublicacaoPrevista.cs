@@ -16,12 +16,18 @@ internal static class BancaDaPublicacaoPrevista
 
     internal static IReadOnlyList<FieldError> Conferir(ConfiguracaoDeclarada configuracao)
     {
+        (FaseCronograma[] fases, EtapaProcesso[] etapas, HashSet<string> chaves) = DadosDoDocumento(configuracao);
+        return [.. configuracao.Origem.NaOrdemDeOrigem("fases", fases.Length).SelectMany(i => DaFase(fases[i], i, chaves, configuracao.Origem)),
+            .. configuracao.Origem.NaOrdemDeOrigem("etapas", etapas.Length).SelectMany(i => DaEtapa(etapas[i], i, fases, chaves, configuracao.Origem))];
+    }
+
+    internal static (FaseCronograma[] Fases, EtapaProcesso[] Etapas, HashSet<string> Chaves) DadosDoDocumento(ConfiguracaoDeclarada configuracao)
+    {
         FaseCronograma[] fases = [.. configuracao.Cronograma.CronogramaFases];
         EtapaProcesso[] etapas = [.. configuracao.Avaliacao.Etapas];
         HashSet<string> chaves = [.. fases.SelectMany(static f => f.BancasRequeridas).Select(static b => b.Chave.Valor),
             .. etapas.SelectMany(static e => e.Bancas).Select(static b => b.Chave.Valor)];
-        return [.. configuracao.Origem.NaOrdemDeOrigem("fases", fases.Length).SelectMany(i => DaFase(fases[i], i, chaves, configuracao.Origem)),
-            .. configuracao.Origem.NaOrdemDeOrigem("etapas", etapas.Length).SelectMany(i => DaEtapa(etapas[i], i, fases, chaves, configuracao.Origem))];
+        return (fases, etapas, chaves);
     }
 
     private static IEnumerable<FieldError> DaFase(FaseCronograma fase, int indice, HashSet<string> chaves, OrigemNoDocumento origem)

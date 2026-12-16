@@ -28981,6 +28981,24 @@
       ]
     },
     {
+      "codigo": "uniplus.selecao.recurso.definitivo_com_bancas_diferentes_do_preliminar",
+      "requisitos": [
+        "UNI-REQ-0660",
+        "UNI-REQ-0659",
+        "UNI-REQ-0652"
+      ],
+      "oQueAconteceu": [
+        "O resultado definitivo indica um conjunto de bancas diferente do resultado preliminar usado pelo recurso por banca."
+      ],
+      "comoResolver": [
+        "Indique as mesmas bancas do preliminar, em qualquer ordem, ou deixe a lista vazia para reunir todas."
+      ],
+      "ondeAparece": [
+        "Publicação do processo seletivo",
+        "Retificação do processo seletivo"
+      ]
+    },
+    {
       "codigo": "uniplus.selecao.recurso.forma_de_abertura_desconhecida",
       "requisitos": [
         "UNI-REQ-0660"
@@ -28994,6 +29012,24 @@
       "ondeAparece": [
         "Definição do cronograma (`PUT /api/selecao/processos-seletivos/{id}/cronograma-fases`)",
         "Definição de etapas do processo seletivo"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.recurso.preliminar_por_banca_sem_bancas_que_publicam",
+      "requisitos": [
+        "UNI-REQ-0660",
+        "UNI-REQ-0659",
+        "UNI-REQ-0652"
+      ],
+      "oQueAconteceu": [
+        "O recurso abre pelo resultado de cada banca, mas o resultado preliminar indicado não informa as bancas que o publicam."
+      ],
+      "comoResolver": [
+        "Indique ao menos uma banca no resultado preliminar ou escolha a abertura pelo resultado preliminar consolidado."
+      ],
+      "ondeAparece": [
+        "Publicação do processo seletivo",
+        "Retificação do processo seletivo"
       ]
     },
     {
