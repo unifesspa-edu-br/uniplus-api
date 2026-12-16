@@ -48,7 +48,7 @@ internal static class ExigenciaDasBancasDaHomologacao
 
         return new(
             [.. semBanca.Where(par => !BancasDaFaseIncertas(par.Fase, etapas)).Select(CausaDaFase)],
-            semBanca.Any(par => BancasDaFaseIncertas(par.Fase, etapas)));
+            [], semBanca.Any(par => BancasDaFaseIncertas(par.Fase, etapas)));
     }
 
     /// <summary>O processo que importa candidatos de fora tem a banca de importação de candidatos em alguma fase ou etapa.</summary>

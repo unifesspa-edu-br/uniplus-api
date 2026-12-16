@@ -12,33 +12,28 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 /// </summary>
 internal static class JulgadorasIndeterminadas
 {
-    /// <summary>O recurso da fase: o que a própria fase deixou recusado e, se o item tem tipo de decisão, as bancas das etapas que o avaliaram.</summary>
-    internal static bool DoRecursoDaFase(FaseDeclarada fase, EtapasDoProcesso etapas, ProcedimentoDeRecursoDeclarado? procedimento) =>
-        FaseComParteRecusada(fase) || (procedimento is not null && EtapasQueAvaliamComParteRecusada(fase, etapas, procedimento.Alvo));
+    /// <summary>As partes recusadas que impedem saber quem julga o recurso da fase.</summary>
+    internal static IReadOnlyList<FaseOuEtapaCitada> DoRecursoDaFase(FaseDeclarada fase, EtapasDoProcesso etapas, ProcedimentoDeRecursoDeclarado? procedimento) =>
+    [
+        .. FaseComParteRecusada(fase) ? new[] { fase.Citada } : [],
+        .. procedimento is not null ? EtapasQueAvaliamComParteRecusada(fase, etapas, procedimento.Alvo) : [],
+    ];
 
-    /// <summary>
-    /// O recurso da etapa: a lista das bancas, a dos recursos ou os tipos de decisão da etapa, a lista das bancas da fase em que ela
-    /// acontece, ou a fase recusada inteira na leitura, que leva consigo a banca de recursos que declarou.
-    /// </summary>
-    internal static bool DoRecursoDaEtapa(CronogramaDoProcesso cronograma, EtapaDeclarada etapa)
-    {
-        ArgumentNullException.ThrowIfNull(cronograma);
-        ArgumentNullException.ThrowIfNull(etapa);
+    /// <summary>As partes recusadas que impedem saber quem julga o recurso da etapa.</summary>
+    internal static IReadOnlyList<FaseOuEtapaCitada> DoRecursoDaEtapa(CronogramaDoProcesso cronograma, EtapaDeclarada etapa) =>
+    [
+        .. etapa.ParteRecusadaEm(EtapaDeclarada.ListaDasBancas) || etapa.ParteRecusadaEm(EtapaDeclarada.ListaDosRecursos) || etapa.TiposDeDecisaoRecusados
+            ? new[] { etapa.Citada } : [],
+        .. BancasDaFaseDaEtapaIncertas(cronograma, etapa),
+    ];
 
-        return etapa.ParteRecusadaEm(EtapaDeclarada.ListaDasBancas)
-            || etapa.ParteRecusadaEm(EtapaDeclarada.ListaDosRecursos)
-            || etapa.TiposDeDecisaoRecusados
-            || BancasDaFaseDaEtapaIncertas(cronograma, etapa);
-    }
-
-    /// <summary>
-    /// As bancas da fase em que a etapa acontece não se sabem por inteiro: a fase foi recusada inteira na leitura, e leva consigo as
-    /// bancas que declarou, ou a lista das bancas dela tem parte recusada.
-    /// </summary>
-    internal static bool BancasDaFaseDaEtapaIncertas(CronogramaDoProcesso cronograma, EtapaDeclarada etapa) =>
-        FaseDaEtapaPodeTerSidoRecusada(cronograma, etapa)
-        || (etapa.FaseCodigo is { } codigo
-            && cronograma.FasesDeCodigo(codigo).Any(fase => fase.ParteRecusadaEm(FaseDeclarada.ListaDasBancasRequeridas)));
+    /// <summary>As fases cujas bancas podem julgar o recurso da etapa e não são conhecidas por inteiro.</summary>
+    internal static IReadOnlyList<FaseOuEtapaCitada> BancasDaFaseDaEtapaIncertas(CronogramaDoProcesso cronograma, EtapaDeclarada etapa) =>
+    [
+        .. FaseDaEtapaPodeTerSidoRecusada(cronograma, etapa) ? cronograma.FasesRecusadasPelaLeitura : [],
+        .. etapa.FaseCodigo is { } codigo ? cronograma.FasesDeCodigo(codigo)
+            .Where(fase => fase.ParteRecusadaEm(FaseDeclarada.ListaDasBancasRequeridas)).Select(static fase => fase.Citada) : [],
+    ];
 
     private static bool FaseComParteRecusada(FaseDeclarada fase) =>
         fase.ParteRecusadaEm(FaseDeclarada.ListaDasBancasRequeridas)
@@ -46,18 +41,17 @@ internal static class JulgadorasIndeterminadas
         || fase.ParteRecusadaEm(FaseDeclarada.ListaDosProcedimentosDeRecurso)
         || fase.TiposDeDecisaoRecusados;
 
-    private static bool EtapasQueAvaliamComParteRecusada(FaseDeclarada fase, EtapasDoProcesso etapas, AlvoDoProcedimentoDeRecurso? alvo) => alvo switch
+    private static IReadOnlyList<FaseOuEtapaCitada> EtapasQueAvaliamComParteRecusada(FaseDeclarada fase, EtapasDoProcesso etapas, AlvoDoProcedimentoDeRecurso? alvo) => alvo switch
     {
-        null => etapas.LeituraRecusouEtapa || etapas.DaFase(fase).Any(BancasRecusadas),
+        null => [.. etapas.EtapasRecusadasPelaLeitura, .. etapas.DaFase(fase).Where(BancasRecusadas).Select(static etapa => etapa.Citada)],
         { Tipo: TipoDeAlvoDoProcedimentoDeRecurso.ItemDeAvaliacao } => EtapaDoAlvoComBancasRecusadas(etapas, alvo),
-        _ => false,
+        _ => [],
     };
 
-    // A etapa que contém o alvo é a única procurada: sem ela entre as declaradas, só a etapa recusada inteira na leitura pode ser a dele.
-    private static bool EtapaDoAlvoComBancasRecusadas(EtapasDoProcesso etapas, AlvoDoProcedimentoDeRecurso alvo) =>
+    private static IReadOnlyList<FaseOuEtapaCitada> EtapaDoAlvoComBancasRecusadas(EtapasDoProcesso etapas, AlvoDoProcedimentoDeRecurso alvo) =>
         etapas.Etapas.FirstOrDefault(etapa => etapa.ContemOAlvo(alvo)) is { } doAlvo
-            ? BancasRecusadas(doAlvo)
-            : etapas.LeituraRecusouEtapa;
+            ? BancasRecusadas(doAlvo) ? [doAlvo.Citada] : []
+            : etapas.EtapasRecusadasPelaLeitura;
 
     private static bool BancasRecusadas(EtapaDeclarada etapa) => etapa.ParteRecusadaEm(EtapaDeclarada.ListaDasBancas);
 
