@@ -55,15 +55,29 @@ public sealed class BancasMantidasNaComparacaoTests
     [InlineData("""[{"chave":"item","texto":"Conferir documento"}]""", "[]", "", "", TipoDaAlteracao.ParteRetirada)]
     [InlineData("""[{"chave":"a","texto":"Primeiro"},{"chave":"b","texto":"Segundo"}]""", """[{"chave":"b","texto":"Segundo"},{"chave":"a","texto":"Primeiro"}]""", "", "", TipoDaAlteracao.OrdemAlterada)]
     [InlineData("""[{"chave":"item","texto":"Antes"}]""", """[{"chave":"item","texto":"Depois"}]""", "/item/texto", "/0/texto", TipoDaAlteracao.CampoAlterado)]
-    [InlineData("""[{"chave":"item","texto":"Conferir","condicoes":[]}]""", """[{"chave":"item","texto":"Conferir"}]""", "/item/condicoes", "/0/condicoes", TipoDaAlteracao.CampoAlterado)]
-    [InlineData(null, """[{"chave":"item","texto":"Conferir"}]""", "", "", TipoDaAlteracao.CampoAlterado)]
-    [InlineData("""[{"chave":"item","texto":"Conferir"}]""", null, "", "", TipoDaAlteracao.CampoAlterado)]
+    [InlineData(null, """[{"chave":"item","texto":"Conferir"}]""", "", "/0", TipoDaAlteracao.ParteIncluida)]
+    [InlineData("""[{"chave":"item","texto":"Conferir"}]""", null, "", "", TipoDaAlteracao.ParteRetirada)]
     public void Entre_ItensDeBancaMantidaAlterados_IdentificaCampoETipo(string? anterior, string? enviado,
         string caminho, string posicao, TipoDaAlteracao tipo)
     {
         ConferirItensAlterados("cronograma", "fases", "bancasRequeridas", "/cronograma/fases", anterior, enviado, (caminho, posicao, tipo));
         ConferirItensAlterados(null, "etapas", "bancas", "/etapas", anterior, enviado, (caminho, posicao, tipo));
     }
+
+    [Fact]
+    public void Entre_CondicoesVaziasEAusentes_NaoSaoDiferenca()
+    {
+        const string comVazio = """[{"chave":"item","texto":"Conferir","condicoes":[]}]""";
+        const string semCondicoes = """[{"chave":"item","texto":"Conferir"}]""";
+        ConferirSemDiferenca("cronograma", "fases", "bancasRequeridas", comVazio, semCondicoes);
+        ConferirSemDiferenca(null, "etapas", "bancas", comVazio, semCondicoes);
+    }
+
+    private static void ConferirSemDiferenca(string? grupo, string lista, string bancas, string anterior, string enviado) =>
+        DiferencasDoDocumento.Entre(
+            (JsonObject)JsonNode.Parse(DocumentoComItens(grupo, lista, bancas, anterior))!,
+            (JsonObject)JsonNode.Parse(DocumentoComItens(grupo, lista, bancas, enviado))!,
+            new EsquemaDoDocumentoDaConfiguracao().Forma, PartesJaPublicadas.Nenhuma).Itens.Should().BeEmpty();
 
     private static void ConferirItensAlterados(string? grupo, string lista, string bancas, string bloco, string? anterior,
         string? enviado, (string Caminho, string Posicao, TipoDaAlteracao Tipo) esperado)
