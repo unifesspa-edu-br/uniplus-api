@@ -193,7 +193,7 @@ public static class RegrasDosFormularios
         configuracao.Exigencias.DocumentosExigidos
             .Select(ExigenciaDeDocumentoDoFormulario.De);
 
-    private static MudancaDaConfiguracao MudancaDaRemocao(ConfiguracaoDeclarada configuracao, FormularioProcesso formulario) => new()
+    internal static MudancaDaConfiguracao MudancaDaRemocao(ConfiguracaoDeclarada configuracao, FormularioProcesso formulario) => new()
     {
         Formularios = Troca.Retirando([formulario]),
         Campos = Troca.Retirando(configuracao.Coleta.CamposDo(formulario)),

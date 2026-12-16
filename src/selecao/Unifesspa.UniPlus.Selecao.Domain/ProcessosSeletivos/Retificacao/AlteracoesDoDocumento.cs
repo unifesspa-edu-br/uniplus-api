@@ -35,6 +35,9 @@ public sealed record AlteracoesDoDocumento(IReadOnlyList<AlteracoesDoDocumento.A
     public bool MudamAsModalidadesDasBancasMantidas => Itens.Any(static item =>
         MudancaDaBancaMantida.De(item)?.Assunto == AssuntoDaBancaMantida.ModalidadesDaConvocacao);
 
+    /// <summary>Indica se os formulários mudaram.</summary>
+    public bool MudamOsFormularios => Itens.Any(static item => item.Bloco == PonteiroDosFormularios);
+
     /// <summary>Indica se a manifestação de interesse mudou.</summary>
     public bool MudaAManifestacao => Itens.Any(static item => item.Bloco == "/manifestacaoDeInteresse");
 

@@ -48,6 +48,16 @@ public sealed class AlteracoesAceitasNaRetificacaoTests
         causas[0].Error.Message.Should().Contain("inclusão de novas fases e etapas ao fim");
     }
 
+    [Theory]
+    [InlineData(TipoDaAlteracao.ParteRetirada, null, "/formularios")]
+    [InlineData(TipoDaAlteracao.CampoAlterado, "obrigatorio", "/formularios/0/obrigatorio")]
+    public void Conferir_FormularioRetiradoOuObrigatoriedadeAlterada_Recusa(TipoDaAlteracao tipo, string? campo, string ponteiro)
+    {
+        IReadOnlyList<FieldError> causas = Conferir(new AlteracoesDoDocumento.Alteracao("/formularios", "INSCRICAO", campo, ponteiro, tipo));
+        causas.Should().ContainSingle().Which.Field.Should().Be(ponteiro);
+        causas[0].Error.Code.Should().Be(RetificacaoErrorCodes.AlteracaoAindaNaoAceita);
+    }
+
     [Fact(DisplayName = "Início de parte que está fora das fases e das etapas não é prazo e é recusado")]
     public void Conferir_InicioForaDeFaseOuEtapa_Recusa() =>
         Conferir(Alt("/classificacao", null, "inicio", "/classificacao/inicio")).Should().ContainSingle();

@@ -15,17 +15,21 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 /// </summary>
 internal sealed record PlanoAplicadoDaRetificacao(
     IReadOnlyList<(FaseCronograma Fase, PeriodosRetificados.Periodo Periodo)> Fases,
-    IReadOnlyList<(EtapaProcesso Etapa, PeriodosRetificados.Periodo Periodo)> Etapas, MudancaDaConfiguracao Mudanca, ConfiguracaoDeclarada Declaracao, BancasIncluidasLidas? BancasIncluidas, BancasMantidasLidas? BancasMantidas = null, BancasResponsaveisDosProdutosLidas? BancasResponsaveisDosProdutos = null) : IPlanoDaEdicao
+    IReadOnlyList<(EtapaProcesso Etapa, PeriodosRetificados.Periodo Periodo)> Etapas, MudancaDaConfiguracao Mudanca, ConfiguracaoDeclarada Declaracao, BancasIncluidasLidas? BancasIncluidas, BancasMantidasLidas? BancasMantidas = null, BancasResponsaveisDosProdutosLidas? BancasResponsaveisDosProdutos = null,
+    IReadOnlyList<(FormularioProcesso Formulario, bool Obrigatorio)>? ObrigatoriedadesDosFormularios = null) : IPlanoDaEdicao
 {
     /// <summary>
     /// Acha cada parte pela chave. A chave que o processo não tem é defeito de quem pediu: o corte da retificação só deixa
     /// passar parte que o processo publicado já tem.
     /// </summary>
     /// <exception cref="InvalidOperationException">Uma chave não é de nenhuma fase ou etapa do processo.</exception>
-    internal static Result<PlanoAplicadoDaRetificacao> Planejar(ConfiguracaoDeclarada declaracao, PeriodosRetificados periodos, MudancaDaConfiguracao mudanca, BancasIncluidasLidas? bancasIncluidas, BancasMantidasLidas? bancasMantidas = null, BancasResponsaveisDosProdutosLidas? bancasResponsaveisDosProdutos = null) =>
+    internal static Result<PlanoAplicadoDaRetificacao> Planejar(ConfiguracaoDeclarada declaracao, PeriodosRetificados periodos, MudancaDaConfiguracao mudanca, BancasIncluidasLidas? bancasIncluidas, BancasMantidasLidas? bancasMantidas = null, BancasResponsaveisDosProdutosLidas? bancasResponsaveisDosProdutos = null,
+        IReadOnlyDictionary<string, bool>? obrigatoriedades = null) =>
         Result<PlanoAplicadoDaRetificacao>.Success(new PlanoAplicadoDaRetificacao(
             [.. periodos.Fases.Select(periodo => (Achar(declaracao.Cronograma.CronogramaFases, static fase => fase.Chave, periodo), periodo))],
-            [.. periodos.Etapas.Select(periodo => (Achar(declaracao.Avaliacao.Etapas, static etapa => etapa.Chave, periodo), periodo))], mudanca, declaracao, bancasIncluidas, bancasMantidas, bancasResponsaveisDosProdutos));
+            [.. periodos.Etapas.Select(periodo => (Achar(declaracao.Avaliacao.Etapas, static etapa => etapa.Chave, periodo), periodo))], mudanca, declaracao, bancasIncluidas, bancasMantidas, bancasResponsaveisDosProdutos,
+            [.. declaracao.Coleta.Formularios.Where(f => obrigatoriedades?.ContainsKey(f.Codigo.Valor) == true)
+                .Select(f => (f, obrigatoriedades![f.Codigo.Valor]))]));
 
     public void AtualizarPartes()
     {
@@ -34,6 +38,13 @@ internal sealed record PlanoAplicadoDaRetificacao(
         RetificarRegrasDasBancas();
         RetificarImpedimentosDasBancas();
         RetificarPeriodos();
+        RetificarObrigatoriedades();
+    }
+
+    private void RetificarObrigatoriedades()
+    {
+        foreach ((FormularioProcesso formulario, bool obrigatorio) in ObrigatoriedadesDosFormularios ?? [])
+            formulario.RetificarObrigatoriedade(obrigatorio);
     }
 
     private void RetificarPeriodos()

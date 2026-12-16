@@ -1,0 +1,39 @@
+namespace Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Retificacao;
+
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Edicao;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Formularios;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.LeituraDoDocumento;
+using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
+
+/// <summary>Retiradas e alterações de obrigatoriedade declaradas no documento.</summary>
+public sealed record FormulariosDaRetificacao(IReadOnlySet<string> Retirados, IReadOnlyDictionary<string, bool> Obrigatoriedades)
+{
+    /// <summary>Compara os formulários pelo código.</summary>
+    public static FormulariosDaRetificacao De(DeclaracoesDoDocumento declaracoes, ConfiguracaoDeclarada configuracao)
+    {
+        ArgumentNullException.ThrowIfNull(declaracoes);
+        ArgumentNullException.ThrowIfNull(configuracao);
+        var enviados = declaracoes.Formularios.Where(static f => f.Codigo is not null)
+            .GroupBy(static f => f.Codigo!, StringComparer.Ordinal)
+            .ToDictionary(static g => g.Key, static g => g.First(), StringComparer.Ordinal);
+        var retirados = configuracao.Coleta.Formularios.Where(f => !enviados.ContainsKey(f.Codigo.Valor))
+            .Select(static f => f.Codigo.Valor).ToHashSet(StringComparer.Ordinal);
+        var obrigatoriedades = configuracao.Coleta.Formularios
+            .Where(f => enviados.TryGetValue(f.Codigo.Valor, out LeituraDoDocumento.FormularioNoDocumento? enviado) && enviado.Obrigatorio is { } valor && valor != f.Obrigatorio)
+            .ToDictionary(static f => f.Codigo.Valor, f => enviados[f.Codigo.Valor].Obrigatorio!.Value, StringComparer.Ordinal);
+        return new(retirados, obrigatoriedades);
+    }
+
+    internal MudancaDaConfiguracao Mudanca(ConfiguracaoDeclarada declaracao)
+    {
+        MudancaDaConfiguracao[] retiradas = [.. declaracao.Coleta.Formularios.Where(f => Retirados.Contains(f.Codigo.Valor))
+            .Select(f => RegrasDosFormularios.MudancaDaRemocao(declaracao, f))];
+        return new()
+        {
+            Formularios = Troca.Reunindo([.. retiradas.Select(static m => m.Formularios)]),
+            Campos = Troca.Reunindo([.. retiradas.Select(static m => m.Campos)]),
+            GruposColetados = Troca.Reunindo([.. retiradas.Select(static m => m.GruposColetados)]),
+            TermosExigidos = Troca.Reunindo([.. retiradas.Select(static m => m.TermosExigidos)]),
+        };
+    }
+}
