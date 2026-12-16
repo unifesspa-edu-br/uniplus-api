@@ -82,3 +82,14 @@ A recusa de código de catálogo inexistente no cadastro segue a regra vigente. 
 ## Emenda (2026-12-16) — item pendente nomeia a fase ou etapa recusada
 
 O item da conformidade que fica pendente porque a leitura do documento recusou uma fase ou uma etapa continua pendente e passa a dizer qual parte foi recusada, no painel do rascunho, na publicação e na retificação. A mensagem termina com `(fases com declaração recusada: …)` e `(etapas com declaração recusada: …)`, fases antes de etapas, cada parte entre aspas duplas pelo nome lido. Quando o nome não foi lido, a parte é citada pela posição, contada de 1, na lista do documento (`fase na posição 3 da lista de fases do documento`); quando a lista inteira foi recusada, a mensagem diz `lista de fases do documento` ou `lista de etapas do documento`. O nome sai sem caracteres invisíveis e com tamanho limitado, como já saía nos itens das etapas; a mensagem não repete outro texto digitado, valor recusado nem identificador. O item pendente por defeito próprio, sem parte recusada, não ganha o texto. O texto é montado em um só lugar. Partes recusadas que não são fase nem etapa seguem sem citação, na uniplus-api#3847.
+
+## Emenda (2026-12-16) — item do painel e a fase ou etapa recusada por inteiro
+
+A emenda anterior fez o item pendente por parte recusada citar a parte. Restavam itens que conferem cada fase, cada etapa ou o conjunto delas e saíam conformes, ou reprovavam por causa que não foi conferida, quando a leitura recusava uma fase ou etapa por inteiro, porque essa parte fica fora das fases e etapas aceitas.
+
+1. O item cuja regra confere cada fase, cada etapa ou o conjunto delas fica pendente e cita a fase ou etapa recusada por inteiro, pela citação da emenda anterior. A regra continua julgando as partes aceitas, e a decisão delas não muda.
+2. A regra que conclui pela ausência («nenhuma etapa compõe a nota», «fase que agrupa etapas sem etapa que aconteça nela») fica suspensa quando a leitura recusou etapa por inteiro. O item cita a etapa só quando a suspensão tirou uma conclusão.
+3. A primeira fase depois da importação continua sem julgar quando há fase recusada. O item passa a citar a fase.
+4. Os itens de declaração das fases e das etapas não ganham o texto: a fase ou etapa recusada por inteiro já é item próprio, com a causa.
+
+Nenhum código de erro novo. Duas causas deixam de sair quando há etapa recusada, só no diagnóstico do documento. O item 4 preserva a regra de que o painel e a conferência concordam.
