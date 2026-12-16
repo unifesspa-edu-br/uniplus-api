@@ -64,8 +64,8 @@ public sealed class AlterarAssinanteRequest
     ];
 
     /// <summary>O comando, com a revisão esperada informada no <c>If-Match</c>.</summary>
-    public AlterarNomeEContatosDoAssinanteCommand ParaComando(Guid unidadeId, Guid id, int? versaoEsperada) =>
-        new(unidadeId, id, versaoEsperada, _nome, _email, _telefone);
+    public AlterarNomeEContatosDoAssinanteCommand ParaComando(Guid unidadeId, Guid id, IfMatchDoCadastro ifMatch) =>
+        new(unidadeId, id, ifMatch, _nome, _email, _telefone);
 
     private static IEnumerable<FieldError> Recusa(bool nulo, string campo) =>
         nulo ? [RecusasDoCadastroDeAssinantes.CampoNaoAceitaNulo(campo)] : [];

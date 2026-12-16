@@ -19,7 +19,7 @@ public static class ReenviarConviteDoAssinanteCommandHandler
     {
         ArgumentNullException.ThrowIfNull(command);
         return AcaoSobreAssinante.ExecutarAsync(
-            repositorio, command.UnidadeId, command.Id, command.VersaoEsperada,
+            repositorio, command.UnidadeId, command.Id, command.IfMatch,
             pessoa => ReenviarAsync(pessoa, repositorio, convite, unitOfWork, cancellationToken), cancellationToken);
     }
 

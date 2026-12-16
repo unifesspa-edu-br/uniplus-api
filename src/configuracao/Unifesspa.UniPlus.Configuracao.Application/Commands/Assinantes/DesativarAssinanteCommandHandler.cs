@@ -20,7 +20,7 @@ public static class DesativarAssinanteCommandHandler
     {
         ArgumentNullException.ThrowIfNull(command);
         return AcaoSobreAssinante.ExecutarAsync(
-            repositorio, command.UnidadeId, command.Id, command.VersaoEsperada,
+            repositorio, command.UnidadeId, command.Id, command.IfMatch,
             pessoa => DesativarAsync(pessoa, repositorio, convite, unitOfWork, cancellationToken), cancellationToken);
     }
 
@@ -29,8 +29,12 @@ public static class DesativarAssinanteCommandHandler
         IUnitOfWork unitOfWork, CancellationToken cancellationToken)
     {
         Result desativacao = pessoa.Desativar();
-        return desativacao.IsFailure
-            ? AcaoSobreAssinante.Recusada(desativacao.Errors)
-            : await AcaoSobreAssinante.ConcluirAsync(pessoa, null, repositorio, convite, unitOfWork, cancellationToken).ConfigureAwait(false);
+        if (desativacao.IsFailure)
+        {
+            return AcaoSobreAssinante.Recusada(desativacao.Errors);
+        }
+
+        await convite.CancelarEmAbertoAsync(pessoa, cancellationToken).ConfigureAwait(false);
+        return await AcaoSobreAssinante.ConcluirAsync(pessoa, null, repositorio, convite, unitOfWork, cancellationToken).ConfigureAwait(false);
     }
 }

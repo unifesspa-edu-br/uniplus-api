@@ -30,19 +30,10 @@ public static class ConfirmarAceiteDeAssinanteCommandHandler
             repositorio, command.Referencia, command.CpfDaConta, command.Emissor, command.CodigoDaConta, cancellationToken).ConfigureAwait(false);
         return pessoa is null
             ? Result.Failure(RecusasDoCadastroDeAssinantes.ConviteIndisponivel)
-            : RecusaDaPrecondicao(command) is { } recusa
+            : command.IfMatch.Recusa is { } recusa
                 ? Result.Failure(recusa)
                 : await ConfirmarAsync(pessoa, command, repositorio, convite, unitOfWork, relogio, cancellationToken).ConfigureAwait(false);
     }
-
-    // Só chega aqui quem passou pela busca do convite e pela conferência da conta: a precondição não revela se o convite existe.
-    private static DomainError? RecusaDaPrecondicao(ConfirmarAceiteDeAssinanteCommand command) =>
-        command.FormaDoIfMatch switch
-        {
-            FormaDoIfMatch.Ausente => RecusasDoCadastroDeAssinantes.PrecondicaoRequerida,
-            FormaDoIfMatch.Malformada => RecusasDoCadastroDeAssinantes.PrecondicaoMalformada,
-            _ => null,
-        };
 
     private static async Task<Result> ConfirmarAsync(
         PessoaCadastradaParaAssinar pessoa, ConfirmarAceiteDeAssinanteCommand command, IRepositorioDosAssinantes repositorio,
@@ -61,7 +52,7 @@ public static class ConfirmarAceiteDeAssinanteCommandHandler
     }
 
     private static Result ConfirmarAceiteDaConta(PessoaCadastradaParaAssinar pessoa, ConfirmarAceiteDeAssinanteCommand command, DateTimeOffset agora) =>
-        command is { Emissor: { } emissor, CodigoDaConta: { } codigoDaConta, RevisaoInformada: { } revisao }
+        command is { Emissor: { } emissor, CodigoDaConta: { } codigoDaConta, IfMatch: { Numero: { } revisao } }
             ? pessoa.ConfirmarAceite(emissor, codigoDaConta, revisao, agora)
             : Result.Failure(RecusasDoCadastroDeAssinantes.ConviteIndisponivel);
 

@@ -4,4 +4,4 @@ using Unifesspa.UniPlus.Application.Abstractions.Messaging;
 using Unifesspa.UniPlus.Kernel.Results;
 
 /// <summary>Remove o cadastro de quem nunca aceitou o papel.</summary>
-public sealed record RemoverAssinanteCommand(Guid UnidadeId, Guid Id, int? VersaoEsperada) : ICommand<Result>;
+public sealed record RemoverAssinanteCommand(Guid UnidadeId, Guid Id, IfMatchDoCadastro IfMatch) : ICommand<Result>;

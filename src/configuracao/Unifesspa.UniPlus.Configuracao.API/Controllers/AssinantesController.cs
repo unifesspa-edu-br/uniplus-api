@@ -112,16 +112,11 @@ public sealed class AssinantesController(ICommandBus commands, IQueryBus queries
         Guid unidadeId, Guid id, [FromHeader(Name = "If-Match")] string? ifMatch, [FromBody] AlterarAssinanteRequest request, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(request);
-        Result<int?> precondicao = PrecondicaoDoCadastroDeAssinantes.Ler(Request.Headers.IfMatch);
-        if (precondicao.IsFailure)
-        {
-            return precondicao.ToActionResult(mapper);
-        }
-
+        IfMatchDoCadastro precondicao = PrecondicaoDoCadastroDeAssinantes.Ler(Request.Headers.IfMatch);
         IReadOnlyList<FieldError> nulos = request.NulosInformados();
-        return precondicao.Value is not null && nulos.Count > 0
+        return precondicao.Forma == FormaDoIfMatch.Informada && nulos.Count > 0
             ? Result<AssinanteDto>.ValidationFailure(nulos).ToActionResult(mapper)
-            : ComSelo(await commands.Send(request.ParaComando(unidadeId, id, precondicao.Value), cancellationToken).ConfigureAwait(false));
+            : ComSelo(await commands.Send(request.ParaComando(unidadeId, id, precondicao), cancellationToken).ConfigureAwait(false));
     }
 
     /// <summary>Muda o cadastro para outra unidade ativa e abre um aceite novo. A permissão vale na unidade de origem, a da rota.</summary>
@@ -176,24 +171,14 @@ public sealed class AssinantesController(ICommandBus commands, IQueryBus queries
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     public async Task<IActionResult> Remover(Guid unidadeId, Guid id, [FromHeader(Name = "If-Match")] string? ifMatch, CancellationToken cancellationToken)
     {
-        Result<int?> precondicao = PrecondicaoDoCadastroDeAssinantes.Ler(Request.Headers.IfMatch);
-        if (precondicao.IsFailure)
-        {
-            return precondicao.ToActionResult(mapper);
-        }
-
-        Result resultado = await commands.Send(new RemoverAssinanteCommand(unidadeId, id, precondicao.Value), cancellationToken).ConfigureAwait(false);
+        Result resultado = await commands.Send(
+            new RemoverAssinanteCommand(unidadeId, id, PrecondicaoDoCadastroDeAssinantes.Ler(Request.Headers.IfMatch)), cancellationToken).ConfigureAwait(false);
         return resultado.IsSuccess ? NoContent() : resultado.ToActionResult(mapper);
     }
 
     private async Task<IActionResult> EscreverAsync(
-        Func<int?, ICommand<Result<AssinanteDto>>> comando, CancellationToken cancellationToken)
-    {
-        Result<int?> precondicao = PrecondicaoDoCadastroDeAssinantes.Ler(Request.Headers.IfMatch);
-        return precondicao.IsFailure
-            ? precondicao.ToActionResult(mapper)
-            : ComSelo(await commands.Send(comando(precondicao.Value), cancellationToken).ConfigureAwait(false));
-    }
+        Func<IfMatchDoCadastro, ICommand<Result<AssinanteDto>>> comando, CancellationToken cancellationToken) =>
+        ComSelo(await commands.Send(comando(PrecondicaoDoCadastroDeAssinantes.Ler(Request.Headers.IfMatch)), cancellationToken).ConfigureAwait(false));
 
     private IActionResult ComSelo(Result<AssinanteDto> resultado)
     {

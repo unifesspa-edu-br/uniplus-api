@@ -135,14 +135,14 @@ public sealed class CorridaDoAceiteDeAssinanteTests : IAsyncLifetime
         AssinanteDto pessoa, IRepositorioDosAssinantes repositorio, ConviteDeAceiteDoAssinante convite, IUnitOfWork unidade)
     {
         (Result<AssinanteDto> resposta, _) = await TransferirAssinanteCommandHandler.Handle(
-            new(_banco.Origem.Id, pessoa.Id, pessoa.VersaoDoCadastro, _banco.Destino.Id), repositorio, convite, unidade, CancellationToken.None);
+            new(_banco.Origem.Id, pessoa.Id, new(FormaDoIfMatch.Informada, pessoa.VersaoDoCadastro), _banco.Destino.Id), repositorio, convite, unidade, CancellationToken.None);
         return resposta.IsSuccess;
     }
 
     private async Task<bool> RemoverAsync(
         AssinanteDto pessoa, IRepositorioDosAssinantes repositorio, ConviteDeAceiteDoAssinante convite, IUnitOfWork unidade) =>
         (await RemoverAssinanteCommandHandler.Handle(
-            new(_banco.Origem.Id, pessoa.Id, pessoa.VersaoDoCadastro), repositorio, convite, unidade, CancellationToken.None)).IsSuccess;
+            new(_banco.Origem.Id, pessoa.Id, new(FormaDoIfMatch.Informada, pessoa.VersaoDoCadastro)), repositorio, convite, unidade, CancellationToken.None)).IsSuccess;
 
     private async Task<bool> AlterarNomeAsync(Guid id, IRepositorioDosAssinantes repositorio, UniPlusDbContext contexto)
     {

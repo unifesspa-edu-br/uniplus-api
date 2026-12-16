@@ -5,7 +5,6 @@ using System.Globalization;
 using Microsoft.Extensions.Primitives;
 
 using Unifesspa.UniPlus.Configuracao.Application.Commands.Assinantes;
-using Unifesspa.UniPlus.Kernel.Results;
 
 /// <summary>
 /// O <c>If-Match</c> das escritas do cadastro de assinantes (ADR-0193): uma única revisão forte no formato <c>"n"</c>, com
@@ -15,20 +14,20 @@ using Unifesspa.UniPlus.Kernel.Results;
 internal static class PrecondicaoDoCadastroDeAssinantes
 {
     /// <summary>
-    /// A revisão esperada (nula quando o cabeçalho está ausente) ou a recusa de formato. Recebe o cabeçalho bruto da
+    /// A forma do cabeçalho e a revisão esperada, quando informada. Recebe o cabeçalho bruto da
     /// requisição: o vínculo de parâmetro do MVC separa o valor por vírgula e descarta os elementos vazios, o que faria
     /// <c>"1",</c> passar por <c>"1"</c>. Os valores são juntados por vírgula, e qualquer vírgula recusa o formato.
     /// </summary>
-    public static Result<int?> Ler(StringValues cabecalho)
+    public static IfMatchDoCadastro Ler(StringValues cabecalho)
     {
         if (cabecalho.Count == 0)
         {
-            return Result<int?>.Success(null);
+            return new(FormaDoIfMatch.Ausente, null);
         }
 
         return !TemElementoVazio(cabecalho) && TentarLerRevisao(cabecalho.ToString().Trim(), out int revisao)
-            ? Result<int?>.Success(revisao)
-            : Result<int?>.Failure(RecusasDoCadastroDeAssinantes.PrecondicaoMalformada);
+            ? new(FormaDoIfMatch.Informada, revisao)
+            : new(FormaDoIfMatch.Malformada, null);
     }
 
     /// <summary>O valor do <c>ETag</c> da revisão, na mesma forma que o <c>If-Match</c> aceita.</summary>

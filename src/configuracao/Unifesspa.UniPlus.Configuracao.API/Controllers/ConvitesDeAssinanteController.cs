@@ -63,18 +63,9 @@ public sealed class ConvitesDeAssinanteController(ICommandBus commands, IQueryBu
         [FromBody] ReferenciaDoConviteRequest request, [FromHeader(Name = "If-Match")] string? ifMatch, CancellationToken cancellationToken)
     {
         Response.Headers.CacheControl = "no-store";
-        (FormaDoIfMatch forma, int? revisao) = FormaDaPrecondicao();
         Result resultado = await commands.Send(
-            new ConfirmarAceiteDeAssinanteCommand(ReferenciaDe(request), usuario.Cpf, usuario.Issuer, usuario.UserId, forma, revisao), cancellationToken).ConfigureAwait(false);
+            new ConfirmarAceiteDeAssinanteCommand(ReferenciaDe(request), usuario.Cpf, usuario.Issuer, usuario.UserId, PrecondicaoDoCadastroDeAssinantes.Ler(Request.Headers.IfMatch)), cancellationToken).ConfigureAwait(false);
         return resultado.IsSuccess ? NoContent() : resultado.ToActionResult(mapper);
-    }
-
-    private (FormaDoIfMatch Forma, int? Revisao) FormaDaPrecondicao()
-    {
-        Result<int?> precondicao = PrecondicaoDoCadastroDeAssinantes.Ler(Request.Headers.IfMatch);
-        return precondicao.IsFailure ? (FormaDoIfMatch.Malformada, null)
-            : precondicao.Value is null ? (FormaDoIfMatch.Ausente, null)
-            : (FormaDoIfMatch.Informada, precondicao.Value);
     }
 
     private static Guid ReferenciaDe(ReferenciaDoConviteRequest? request) => request?.Referencia ?? Guid.Empty;
