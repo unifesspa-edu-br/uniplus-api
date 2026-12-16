@@ -53,12 +53,16 @@ internal sealed record DadosDoFormulario(
         }
 
         Result<FormularioProcesso> criado = FormularioProcesso.Criar(Declarado, cronograma, formulario.Titulo, [.. paginas.Select(static pagina => pagina.Pagina!)]);
-        criado.Value?.DeclararConsequenciaDaFaltaDeEnvio(formulario.ConsequenciaDaFaltaDeEnvio);
-        criado.Value?.DeclararPrazoDeEnvio(formulario.PrazoDeEnvio);
-        criado.Value?.DeclararEtapaProdutora(formulario.EtapaProdutoraChave);
-        criado.Value?.DeclararEnvioComOCadastroEmAnalise(formulario.PermiteEnviarComOCadastroEmAnalise);
+        return criado.Value is { } formularioCriado ? ComAsDeclaracoesDoDocumento(formularioCriado, formulario) : null;
+    }
 
-        return criado.Value;
+    private static FormularioProcesso ComAsDeclaracoesDoDocumento(FormularioProcesso formularioCriado, FormularioNoDocumento formulario)
+    {
+        formularioCriado.DeclararConsequenciaDaFaltaDeEnvio(formulario.ConsequenciaDaFaltaDeEnvio);
+        formularioCriado.DeclararPrazoDeEnvio(formulario.PrazoDeEnvio);
+        formularioCriado.DeclararEtapaProdutora(formulario.EtapaProdutoraChave);
+        formularioCriado.DeclararEnvioComOCadastroEmAnalise(formulario.PermiteEnviarComOCadastroEmAnalise);
+        return formularioCriado;
     }
 
     // As páginas recusadas ainda podem declarar o tipo e o bloco necessários à conferência do conjunto.

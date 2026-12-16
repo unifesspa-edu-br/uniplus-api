@@ -48,11 +48,16 @@ public sealed class ConferenciaDasCondicoesDaRetificacao(LeituraDosDadosDaExecuc
         DeclaracoesDoDocumento? declaracoesDaBase = DeclaracoesDaBase(origem);
         MudancaNosMotivos? mudanca = declaracoesDaBase is null || !origem.Documento.Alteracoes.MudamOsMotivos ? null : MudancaNosMotivos.Apurar(
             declaracoesDaBase.MotivosDeDecisao, origem.Documento.Declaracoes.MotivosDeDecisao, processo.Declaracao(), daBase);
-        IReadOnlyList<FieldError> formulariosDeFaseConcluida = ConferenciaDosFormulariosDeFaseConcluida.Conferir(
-            origem.Documento.Alteracoes, origem.Documento.Declaracoes.Formularios, andamento);
-        return new CondicoesConferidas([.. AlteracoesAceitasNaRetificacao.Conferir(origem.Documento.Alteracoes, daBase.ManifestacaoDeInteresse), .. formulariosDeFaseConcluida, .. ConferirComprovacao(origem, processo, daBase, andamento, declaracoesDaBase), .. (mudanca is null ? [] : ConferenciaDosMotivosDaRetificacao.Conferir(mudanca, andamento))], [.. prazos, .. ciclos, .. ConferenciaDosPrazosEmEncerramento.Conferir(processo.Formularios, processo.CronogramaFases, lidos)], ciclosNovos)
+        return new CondicoesConferidas([.. ConferirAlteracoesDoDocumento(origem, daBase, andamento), .. ConferirComprovacao(origem, processo, daBase, andamento, declaracoesDaBase), .. (mudanca is null ? [] : ConferenciaDosMotivosDaRetificacao.Conferir(mudanca, andamento))], [.. prazos, .. ciclos, .. ConferenciaDosPrazosEmEncerramento.Conferir(processo.Formularios, processo.CronogramaFases, lidos)], ciclosNovos)
         { MotivosQueSaem = mudanca?.RetiradosAceitos(lidos.FasesIniciadas) ?? [] };
     }
+
+    private static IReadOnlyList<FieldError> ConferirAlteracoesDoDocumento(
+        RetificacaoPeloDocumento origem, ConfiguracaoPublicada daBase, AndamentoDasFases andamento) =>
+    [
+        .. AlteracoesAceitasNaRetificacao.Conferir(origem.Documento.Alteracoes, daBase.ManifestacaoDeInteresse),
+        .. ConferenciaDosFormulariosDeFaseConcluida.Conferir(origem.Documento.Alteracoes, origem.Documento.Declaracoes.Formularios, andamento),
+    ];
 
     private static IReadOnlyList<FieldError> ConferirCiclosNovos(ProcessoSeletivo processo, RetificacaoPeloDocumento origem,
         ConfiguracaoPublicada daBase, DadosDaExecucao lidos) => ConferenciaDoCicloNovoDaRetificacao.Conferir(
