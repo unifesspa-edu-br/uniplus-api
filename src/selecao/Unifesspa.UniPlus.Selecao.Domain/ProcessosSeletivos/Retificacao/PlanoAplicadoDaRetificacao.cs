@@ -71,35 +71,29 @@ internal sealed record PlanoAplicadoDaRetificacao(
         foreach (ImpedimentoLidoDaBanca impedimento in BancasMantidas.Impedimentos)
         {
             if (impedimento.NaEtapa)
-                AcharBancaDaEtapa(impedimento)?.DeclararImpedimentoDeQuemAvaliou(impedimento.ImpedeQuemAvaliouDeJulgarORecurso);
+                AcharBancaDaEtapa(impedimento.ChaveDoLugar, impedimento.Banca)?.DeclararImpedimentoDeQuemAvaliou(impedimento.ImpedeQuemAvaliouDeJulgarORecurso);
             else
-                AcharBancaDaFase(impedimento)?.DeclararImpedimentoDeQuemAvaliou(impedimento.ImpedeQuemAvaliouDeJulgarORecurso);
+                AcharBancaDaFase(impedimento.ChaveDoLugar, impedimento.Banca)?.DeclararImpedimentoDeQuemAvaliou(impedimento.ImpedeQuemAvaliouDeJulgarORecurso);
         }
     }
 
-    private BancaRequerida? AcharBancaDaFase(ImpedimentoLidoDaBanca impedimento) =>
-        Declaracao.Cronograma.CronogramaFases.SingleOrDefault(fase => fase.Chave.Valor == impedimento.ChaveDoLugar)?
-            .BancasRequeridas.SingleOrDefault(banca => banca.Chave == impedimento.Banca);
+    private BancaRequerida? AcharBancaDaFase(string chaveDoLugar, ChaveLocal banca) =>
+        Declaracao.Cronograma.CronogramaFases.SingleOrDefault(fase => fase.Chave.Valor == chaveDoLugar)?
+            .BancasRequeridas.SingleOrDefault(existente => existente.Chave == banca);
 
-    private BancaDaEtapa? AcharBancaDaEtapa(ImpedimentoLidoDaBanca impedimento) =>
-        Declaracao.Avaliacao.Etapas.SingleOrDefault(etapa => etapa.Chave.Valor == impedimento.ChaveDoLugar)?
-            .Bancas.SingleOrDefault(banca => banca.Chave == impedimento.Banca);
+    private BancaDaEtapa? AcharBancaDaEtapa(string chaveDoLugar, ChaveLocal banca) =>
+        Declaracao.Avaliacao.Etapas.SingleOrDefault(etapa => etapa.Chave.Valor == chaveDoLugar)?
+            .Bancas.SingleOrDefault(existente => existente.Chave == banca);
 
     private void RetificarRegrasDasBancas()
     {
         if (BancasMantidas is null) return;
-        foreach (FaseCronograma fase in Declaracao.Cronograma.CronogramaFases)
-        {
-            if (!BancasMantidas.DasFases.TryGetValue(fase.Chave.Valor, out IReadOnlyList<RegraLidaDaBanca>? regras)) continue;
+        foreach ((string chaveDoLugar, IReadOnlyList<RegraLidaDaBanca> regras) in BancasMantidas.DasFases)
             foreach (RegraLidaDaBanca regra in regras)
-                fase.BancasRequeridas.SingleOrDefault(banca => banca.Chave.Valor == regra.Banca.Valor)?.RetificarRegraDeDeliberacao(regra.Regra);
-        }
-        foreach (EtapaProcesso etapa in Declaracao.Avaliacao.Etapas)
-        {
-            if (!BancasMantidas.DasEtapas.TryGetValue(etapa.Chave.Valor, out IReadOnlyList<RegraLidaDaBanca>? regras)) continue;
+                AcharBancaDaFase(chaveDoLugar, regra.Banca)?.RetificarRegraDeDeliberacao(regra.Regra);
+        foreach ((string chaveDoLugar, IReadOnlyList<RegraLidaDaBanca> regras) in BancasMantidas.DasEtapas)
             foreach (RegraLidaDaBanca regra in regras)
-                etapa.Bancas.SingleOrDefault(banca => banca.Chave.Valor == regra.Banca.Valor)?.RetificarRegraDeDeliberacao(regra.Regra);
-        }
+                AcharBancaDaEtapa(chaveDoLugar, regra.Banca)?.RetificarRegraDeDeliberacao(regra.Regra);
     }
 
     private void IncluirBancas()

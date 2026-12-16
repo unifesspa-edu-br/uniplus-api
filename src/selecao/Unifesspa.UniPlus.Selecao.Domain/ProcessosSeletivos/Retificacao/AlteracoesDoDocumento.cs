@@ -10,6 +10,8 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 /// <param name="Itens">As diferenças, na ordem do documento enviado; o que o documento retirou vem no fim da lista que o continha.</param>
 public sealed record AlteracoesDoDocumento(IReadOnlyList<AlteracoesDoDocumento.Alteracao> Itens)
 {
+    internal const string BlocoDasFases = "/cronograma/fases";
+    internal const string BlocoDasEtapas = "/etapas";
     internal const string BlocoDosDocumentosExigidos = "/documentosExigidos";
     internal const string PonteiroDasExigencias = BlocoDosDocumentosExigidos + "/exigencias";
     internal const string PonteiroDasRegrasDeComprovacao = BlocoDosDocumentosExigidos + "/regrasDeComprovacao";
