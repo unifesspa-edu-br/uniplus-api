@@ -108,9 +108,11 @@ public sealed class AceiteDoConviteDeAssinanteEndpointTests
         problema.GetProperty("code").GetString().Should().Be(CodigoConviteIndisponivel);
         Identidade(problema).Should().Be(Identidade(await ProblemaAsync(referencia)));
         resposta.Headers.CacheControl.Should().NotBeNull();
-        resposta.Headers.CacheControl!.NoStore.Should().BeTrue();
+        resposta.Headers.CacheControl.NoStore.Should().BeTrue();
         resposta.Headers.ETag.Should().BeNull();
-        resposta.Content.Headers.ContentType!.MediaType.Should().Be(referencia.Content.Headers.ContentType!.MediaType);
+        string tipoDeReferencia = referencia.Content.Headers.ContentType?.MediaType
+            ?? throw new InvalidOperationException("A resposta de referência deveria ter tipo de conteúdo.");
+        (resposta.Content.Headers.ContentType?.MediaType).Should().Be(tipoDeReferencia);
     }
 
     private static object Corpo(string causa) => causa == "referência ausente" ? new { } : new { referencia = Guid.NewGuid() };

@@ -61,7 +61,7 @@ public sealed class TransicoesDaPessoaParaAssinarTests
         pessoa.Aceite.RevisaoAtual.Should().Be(revisaoConfirmada + 2);
         pessoa.AceitePendente.Should().BeTrue();
         pessoa.ConfirmarAceite(PessoaDeTeste.Emissor, PessoaDeTeste.Conta, revisaoConfirmada, PessoaDeTeste.Instante)
-            .Error!.Code.Should().Be(CadastroDeAssinantesErrorCodes.RevisaoDoAceiteDivergente);
+            .Errors[0].Error.Code.Should().Be(CadastroDeAssinantesErrorCodes.RevisaoDoAceiteDivergente);
     }
 
     [Fact]
@@ -82,7 +82,7 @@ public sealed class TransicoesDaPessoaParaAssinarTests
         PessoaCadastradaParaAssinar pessoa = PessoaDeTeste.Nova();
         pessoa.Desativar();
 
-        pessoa.Desativar().Error!.Code.Should().Be(CadastroDeAssinantesErrorCodes.PessoaJaInativa);
+        pessoa.Desativar().Errors[0].Error.Code.Should().Be(CadastroDeAssinantesErrorCodes.PessoaJaInativa);
     }
 
     [Fact]
@@ -104,7 +104,7 @@ public sealed class TransicoesDaPessoaParaAssinarTests
     {
         PessoaCadastradaParaAssinar pessoa = PessoaDeTeste.Nova();
 
-        pessoa.Reativar().Error!.Code.Should().Be(CadastroDeAssinantesErrorCodes.PessoaJaAtiva);
+        pessoa.Reativar().Errors[0].Error.Code.Should().Be(CadastroDeAssinantesErrorCodes.PessoaJaAtiva);
         pessoa.Aceite.RevisaoAtual.Should().Be(1);
     }
 
@@ -120,7 +120,7 @@ public sealed class TransicoesDaPessoaParaAssinarTests
         PessoaCadastradaParaAssinar pessoa = PessoaDeTeste.ComAceiteConfirmado();
         pessoa.Desativar();
 
-        pessoa.Remover().Error!.Code.Should().Be(CadastroDeAssinantesErrorCodes.RemocaoDeQuemJaAceitou);
+        pessoa.Remover().Errors[0].Error.Code.Should().Be(CadastroDeAssinantesErrorCodes.RemocaoDeQuemJaAceitou);
     }
 
     [Fact]
@@ -170,14 +170,14 @@ public sealed class TransicoesDaPessoaParaAssinarTests
     {
         PessoaCadastradaParaAssinar pessoa = PessoaDeTeste.Nova();
 
-        pessoa.AlterarNomeOuContatos(nome, null, null).Error!.Code.Should().Be(codigo);
+        pessoa.AlterarNomeOuContatos(nome, null, null).Errors[0].Error.Code.Should().Be(codigo);
         pessoa.Nome.Should().Be(PessoaDeTeste.NomeDaPessoa);
     }
 
     [Fact]
     public void AlterarNomeOuContatos_NomeComMaisDeDuzentosCaracteres_Recusa()
     {
-        PessoaDeTeste.Nova().AlterarNomeOuContatos(new string('a', 201), null, null).Error!.Code
+        PessoaDeTeste.Nova().AlterarNomeOuContatos(new string('a', 201), null, null).Errors[0].Error.Code
             .Should().Be(CadastroDeAssinantesErrorCodes.NomeTamanho);
     }
 }

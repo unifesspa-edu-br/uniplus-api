@@ -1,5 +1,7 @@
 namespace Unifesspa.UniPlus.Configuracao.Domain.Assinantes;
 
+using System.Diagnostics.CodeAnalysis;
+
 using Unifesspa.UniPlus.Configuracao.Domain.Errors;
 using Unifesspa.UniPlus.Kernel.Domain.Entities;
 using Unifesspa.UniPlus.Kernel.Domain.Interfaces;
@@ -19,14 +21,14 @@ using static RegrasDoCadastroDeAssinantes;
 /// </remarks>
 public sealed class PessoaCadastradaParaAssinar : SoftDeletableEntity, IAuditableEntity
 {
-    public string Nome { get; private set; } = null!;
-    public Cpf Cpf { get; private set; } = null!;
-    public Email Email { get; private set; } = null!;
-    public Telefone Telefone { get; private set; } = null!;
+    public string Nome { get; private set; }
+    public Cpf Cpf { get; private set; }
+    public Email Email { get; private set; }
+    public Telefone Telefone { get; private set; }
     public Guid UnidadeId { get; private set; }
     public SituacaoDoCadastroDeAssinante Situacao { get; private set; }
     public Guid ReferenciaDoConvite { get; private set; }
-    public AceiteDoPapelDeAssinante Aceite { get; private set; } = null!;
+    public AceiteDoPapelDeAssinante Aceite { get; private set; }
     public int VersaoDoCadastro { get; private set; }
 
     /// <summary>O pedido de e-mail do convite ainda em aberto, para ser cancelado quando um aviso novo o substitui.</summary>
@@ -34,8 +36,19 @@ public sealed class PessoaCadastradaParaAssinar : SoftDeletableEntity, IAuditabl
     public string? CreatedBy { get; private set; }
     public string? UpdatedBy { get; private set; }
 
-    private PessoaCadastradaParaAssinar()
+    private PessoaCadastradaParaAssinar(PessoaCadastradaGravada gravada)
     {
+        Id = gravada.Id;
+        Nome = gravada.Nome;
+        Cpf = gravada.Cpf;
+        Email = gravada.Email;
+        Telefone = gravada.Telefone;
+        UnidadeId = gravada.UnidadeId;
+        Situacao = gravada.Situacao;
+        ReferenciaDoConvite = gravada.ReferenciaDoConvite;
+        Aceite = gravada.Aceite;
+        VersaoDoCadastro = gravada.VersaoDoCadastro;
+        AvisoDeAceiteEmAberto = gravada.AvisoDeAceiteEmAberto;
     }
 
     public bool Ativa => Situacao == SituacaoDoCadastroDeAssinante.Ativa;
@@ -149,7 +162,7 @@ public sealed class PessoaCadastradaParaAssinar : SoftDeletableEntity, IAuditabl
     /// Diz se a conta pode confirmar o aceite agora: a mesma conferência de situação, conta e pendência que
     /// <see cref="ConfirmarAceite"/> faz antes de olhar a revisão.
     /// </summary>
-    public bool PodeConfirmarAceiteCom(string emissor, string codigoDaConta) =>
+    public bool PodeConfirmarAceiteCom(string? emissor, string? codigoDaConta) =>
         !ContaNaoIdentificada(emissor, codigoDaConta) && RecusasDoAceite(emissor, codigoDaConta).Count == 0;
 
     /// <summary>Reconstrói o estado gravado, sem conferir de novo as regras de transição.</summary>
@@ -177,24 +190,12 @@ public sealed class PessoaCadastradaParaAssinar : SoftDeletableEntity, IAuditabl
         .. RecusaSe(Aceite.Vigente, CadastroDeAssinantesErrorCodes.AceiteSemPendencia, "Não há aceite pendente de confirmação."),
     ];
 
-    private static bool ContaNaoIdentificada(string emissor, string codigoDaConta) =>
+    private static bool ContaNaoIdentificada(
+        [NotNullWhen(false)] string? emissor, [NotNullWhen(false)] string? codigoDaConta) =>
         string.IsNullOrWhiteSpace(emissor) || string.IsNullOrWhiteSpace(codigoDaConta);
 
     private static PessoaCadastradaParaAssinar Gravada(PessoaCadastradaGravada gravada) =>
-        new()
-        {
-            Id = gravada.Id,
-            Nome = gravada.Nome,
-            Cpf = gravada.Cpf,
-            Email = gravada.Email,
-            Telefone = gravada.Telefone,
-            UnidadeId = gravada.UnidadeId,
-            Situacao = gravada.Situacao,
-            ReferenciaDoConvite = gravada.ReferenciaDoConvite,
-            Aceite = gravada.Aceite,
-            VersaoDoCadastro = gravada.VersaoDoCadastro,
-            AvisoDeAceiteEmAberto = gravada.AvisoDeAceiteEmAberto,
-        };
+        new(gravada);
 
     private void ReaplicarCarimbos(CarimbosDaPessoaGravada carimbos)
     {
@@ -205,18 +206,9 @@ public sealed class PessoaCadastradaParaAssinar : SoftDeletableEntity, IAuditabl
     }
 
     private static PessoaCadastradaParaAssinar Novo(string nome, Cpf cpf, Email email, Telefone telefone, Guid unidadeId, Guid referenciaDoConvite) =>
-        new()
-        {
-            Nome = nome,
-            Cpf = cpf,
-            Email = email,
-            Telefone = telefone,
-            UnidadeId = unidadeId,
-            Situacao = SituacaoDoCadastroDeAssinante.Ativa,
-            ReferenciaDoConvite = referenciaDoConvite,
-            Aceite = AceiteDoPapelDeAssinante.Inicial(),
-            VersaoDoCadastro = 1,
-        };
+        new(new PessoaCadastradaGravada(
+            Guid.CreateVersion7(), nome, cpf, email, telefone, unidadeId, SituacaoDoCadastroDeAssinante.Ativa, referenciaDoConvite,
+            AceiteDoPapelDeAssinante.Inicial(), 1, null, new CarimbosDaPessoaGravada(default, null, null, null)));
 
     private FieldError? RecusaDaTransferencia(Guid unidadeDeDestinoId) =>
         RecusaDaUnidade(unidadeDeDestinoId, "unidadeDeDestinoId")

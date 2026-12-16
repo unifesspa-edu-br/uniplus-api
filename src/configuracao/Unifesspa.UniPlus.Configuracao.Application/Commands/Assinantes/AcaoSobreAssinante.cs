@@ -38,7 +38,7 @@ internal static class AcaoSobreAssinante
         Func<PessoaCadastradaParaAssinar, Task<(Result<AssinanteDto>, IEnumerable<object>)>> acao, CancellationToken cancellationToken)
     {
         Result<PessoaCadastradaParaAssinar> aberta = await AbrirAsync(repositorio, unidadeId, id, versaoEsperada, cancellationToken).ConfigureAwait(false);
-        return aberta.IsFailure ? Recusada(aberta.Errors) : await acao(aberta.Value!).ConfigureAwait(false);
+        return aberta.Value is { } pessoa ? await acao(pessoa).ConfigureAwait(false) : Recusada(aberta.Errors);
     }
 
     public static (Result<AssinanteDto>, IEnumerable<object>) Recusada(IReadOnlyList<FieldError> recusas) =>

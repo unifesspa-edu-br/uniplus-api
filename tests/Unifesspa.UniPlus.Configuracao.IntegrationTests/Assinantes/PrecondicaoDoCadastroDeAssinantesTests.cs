@@ -25,11 +25,16 @@ public sealed class PrecondicaoDoCadastroDeAssinantesTests
         new[] { "\"1\"", "\"2\"" },
         new[] { "\" 1\"" },
         new[] { "\"+1\"" },
-        new[] { "W/\"1\"" },
-        new[] { "*" },
-        new[] { "1" },
-        new[] { "\"\"" },
-        new[] { "" },
+        .. FormatosSemRevisaoForte(),
+    ];
+
+    private static string[][] FormatosSemRevisaoForte() =>
+    [
+        ["W/\"1\""],
+        ["*"],
+        ["1"],
+        ["\"\""],
+        [""],
     ];
 
     [Theory(DisplayName = "O If-Match que não é uma única revisão forte é recusado como malformado")]
@@ -39,7 +44,7 @@ public sealed class PrecondicaoDoCadastroDeAssinantesTests
         Result<int?> resultado = PrecondicaoDoCadastroDeAssinantes.Ler(new StringValues(valores));
 
         resultado.IsFailure.Should().BeTrue();
-        resultado.Error!.Code.Should().Be(CadastroDeAssinantesErrorCodes.PrecondicaoMalformada);
+        resultado.Errors[0].Error.Code.Should().Be(CadastroDeAssinantesErrorCodes.PrecondicaoMalformada);
     }
 
     [Theory(DisplayName = "Uma única revisão forte, com espaços em volta, é lida")]

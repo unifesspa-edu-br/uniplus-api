@@ -43,7 +43,7 @@ public sealed class RepositorioDosAssinantesComCifraRealTests : IAsyncLifetime
         PessoaCadastradaParaAssinar? pelaReferencia = await LerPelaReferenciaAsync(existente.ReferenciaDoConvite, BancoDeAssinantes.CpfDeTeste);
 
         pelaReferencia.Should().NotBeNull();
-        pelaReferencia!.Id.Should().Be(cadastrada.Id);
+        pelaReferencia.Id.Should().Be(cadastrada.Id);
         pelaReferencia.Email.Valor.Should().Be(BancoDeAssinantes.EmailDeTeste);
         pelaReferencia.Telefone.Valor.Should().Be(BancoDeAssinantes.TelefoneNormalizado);
         (await ConferirSemTextoEmClaroAsync(cadastrada.Id, BancoDeAssinantes.CpfDeTeste, BancoDeAssinantes.EmailDeTeste, BancoDeAssinantes.TelefoneDeTeste)).Should().BeTrue();
@@ -66,8 +66,8 @@ public sealed class RepositorioDosAssinantesComCifraRealTests : IAsyncLifetime
         await _banco.CadastrarAsync();
         await using UniPlusDbContext contexto = _fixture.CreateDbContext(userId: null);
 
-        bool existe = await _banco.Repositorio(contexto).ExisteCpfAsync(Cpf.Criar(BancoDeAssinantes.CpfDeTeste).Value!, CancellationToken.None);
-        bool outro = await _banco.Repositorio(contexto).ExisteCpfAsync(Cpf.Criar("11144477735").Value!, CancellationToken.None);
+        bool existe = await _banco.Repositorio(contexto).ExisteCpfAsync(CpfValido(BancoDeAssinantes.CpfDeTeste), CancellationToken.None);
+        bool outro = await _banco.Repositorio(contexto).ExisteCpfAsync(CpfValido("11144477735"), CancellationToken.None);
 
         existe.Should().BeTrue();
         outro.Should().BeFalse();
@@ -81,8 +81,8 @@ public sealed class RepositorioDosAssinantesComCifraRealTests : IAsyncLifetime
 
         await _banco.ExecutarAsync(async (repositorio, _, contexto) =>
         {
-            PessoaCadastradaParaAssinar pessoa = (await repositorio.ObterPorIdNaUnidadeAsync(cadastrada.Id, _banco.Origem.Id, CancellationToken.None))!;
-            pessoa.AlterarNomeOuContatos(null, Email.Criar(NovoEmail).Value!, null).IsSuccess.Should().BeTrue();
+            PessoaCadastradaParaAssinar pessoa = await _banco.LerAsync(cadastrada.Id);
+            pessoa.AlterarNomeOuContatos(null, Email.Criar(NovoEmail).Value ?? throw new InvalidOperationException("E-mail de teste inválido."), null).IsSuccess.Should().BeTrue();
             await repositorio.AtualizarAsync(pessoa, CancellationToken.None);
             await contexto.SalvarAlteracoesAsync();
             return true;
@@ -95,10 +95,13 @@ public sealed class RepositorioDosAssinantesComCifraRealTests : IAsyncLifetime
         (await ConferirSemTextoEmClaroAsync(cadastrada.Id, BancoDeAssinantes.CpfDeTeste, NovoEmail, BancoDeAssinantes.EmailDeTeste, BancoDeAssinantes.TelefoneDeTeste)).Should().BeTrue();
     }
 
+    private static Cpf CpfValido(string cpf) =>
+        Cpf.Criar(cpf).Value ?? throw new InvalidOperationException("CPF de teste inválido.");
+
     private async Task<PessoaCadastradaParaAssinar?> LerPelaReferenciaAsync(Guid referencia, string cpf)
     {
         await using UniPlusDbContext contexto = _fixture.CreateDbContext(userId: null);
-        return await _banco.Repositorio(contexto).ObterPorReferenciaDoConviteECpfAsync(referencia, Cpf.Criar(cpf).Value!, CancellationToken.None);
+        return await _banco.Repositorio(contexto).ObterPorReferenciaDoConviteECpfAsync(referencia, CpfValido(cpf), CancellationToken.None);
     }
 
     private async Task<bool> ConferirSemTextoEmClaroAsync(Guid id, params string[] valores)

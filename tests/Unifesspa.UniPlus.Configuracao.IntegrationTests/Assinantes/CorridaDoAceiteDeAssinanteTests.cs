@@ -134,7 +134,8 @@ public sealed class CorridaDoAceiteDeAssinanteTests : IAsyncLifetime
 
     private async Task<bool> AlterarNomeAsync(Guid id, IRepositorioDosAssinantes repositorio, UniPlusDbContext contexto)
     {
-        PessoaCadastradaParaAssinar pessoa = (await repositorio.ObterPorIdNaUnidadeAsync(id, _banco.Origem.Id, CancellationToken.None))!;
+        PessoaCadastradaParaAssinar pessoa = (await repositorio.ObterPorIdNaUnidadeAsync(id, _banco.Origem.Id, CancellationToken.None))
+            ?? throw new InvalidOperationException("Cadastro de teste não encontrado.");
         pessoa.AlterarNomeOuContatos("Fulana de Tal Souza", null, null).IsSuccess.Should().BeTrue();
         await repositorio.AtualizarAsync(pessoa, CancellationToken.None);
         await contexto.SalvarAlteracoesAsync();

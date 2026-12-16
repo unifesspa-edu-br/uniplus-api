@@ -52,7 +52,7 @@ internal sealed class BancoDeAssinantes(ConfiguracaoDbFixture fixture)
                 cadastrada = resposta.Value;
                 return resposta.IsSuccess;
             });
-        return cadastrada!;
+        return cadastrada ?? throw new InvalidOperationException("O cadastro de teste não foi gravado.");
     }
 
     public async Task<DesfechoDaOperacao> ExecutarAsync(
@@ -79,7 +79,8 @@ internal sealed class BancoDeAssinantes(ConfiguracaoDbFixture fixture)
     {
         await using UniPlusDbContext contexto = fixture.CreateDbContext(userId: null);
         RepositorioDosAssinantes repositorio = new(contexto, fixture.Cifra, fixture.IndiceCego);
-        return (await repositorio.ObterPorIdNaUnidadeAsync(id, Origem.Id, CancellationToken.None))!;
+        return await repositorio.ObterPorIdNaUnidadeAsync(id, Origem.Id, CancellationToken.None)
+            ?? throw new InvalidOperationException("Cadastro de teste não encontrado.");
     }
 
     public RepositorioDosAssinantes Repositorio(UniPlusDbContext contexto) => new(contexto, fixture.Cifra, fixture.IndiceCego);
@@ -91,7 +92,8 @@ internal sealed class BancoDeAssinantes(ConfiguracaoDbFixture fixture)
     }
 
     public async Task<Guid> PedidoDoAvisoAsync(Guid id) =>
-        (Guid)(await EscalarAsync("SELECT aviso_de_aceite_id FROM configuracao.cadastros_de_assinantes WHERE id = @id", new NpgsqlParameter("id", id)))!;
+        (Guid)(await EscalarAsync("SELECT aviso_de_aceite_id FROM configuracao.cadastros_de_assinantes WHERE id = @id", new NpgsqlParameter("id", id))
+            ?? throw new InvalidOperationException("O cadastro não tem aviso em aberto."));
 
     public async Task<SituacaoDoPedidoDeEmail> SituacaoDoPedidoAsync(Guid pedido) =>
         (SituacaoDoPedidoDeEmail)Convert.ToInt32(
@@ -99,7 +101,7 @@ internal sealed class BancoDeAssinantes(ConfiguracaoDbFixture fixture)
             System.Globalization.CultureInfo.InvariantCulture);
 
     public async Task<long> QuantidadeDePedidosAsync() =>
-        (long)(await EscalarAsync("SELECT count(*) FROM plataforma.pedidos_de_email"))!;
+        Convert.ToInt64(await EscalarAsync("SELECT count(*) FROM plataforma.pedidos_de_email"), System.Globalization.CultureInfo.InvariantCulture);
 
     public async Task<(string? Conta, Guid UnidadeId)> ContaEUnidadeAsync(Guid id)
     {

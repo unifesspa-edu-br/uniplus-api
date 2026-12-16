@@ -39,13 +39,13 @@ public sealed class ConvitesDeAssinanteController(ICommandBus commands, IQueryBu
         Response.Headers.CacheControl = "no-store";
         Result<ConviteDeAssinanteDto> resultado = await queries.Send(
             new ConsultarConviteDeAssinanteQuery(ReferenciaDe(request), usuario.Cpf, usuario.Issuer, usuario.UserId), cancellationToken).ConfigureAwait(false);
-        if (resultado.IsFailure)
+        if (resultado.Value is not { } convite)
         {
             return resultado.ToActionResult(mapper);
         }
 
-        Response.Headers.ETag = PrecondicaoDoCadastroDeAssinantes.Selo(resultado.Value!.RevisaoDoAceite);
-        return Ok(resultado.Value);
+        Response.Headers.ETag = PrecondicaoDoCadastroDeAssinantes.Selo(convite.RevisaoDoAceite);
+        return Ok(convite);
     }
 
     /// <summary>

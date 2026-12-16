@@ -17,13 +17,12 @@ internal static class LocalizacaoDoConviteDeAssinante
         CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(repositorio);
-        Result<Cpf> cpf = Cpf.Criar(cpfDaConta);
-        if (cpf.IsFailure)
+        if (Cpf.Criar(cpfDaConta).Value is not { } cpf)
         {
             return null;
         }
 
-        PessoaCadastradaParaAssinar? pessoa = await repositorio.ObterPorReferenciaDoConviteECpfAsync(referencia, cpf.Value!, cancellationToken).ConfigureAwait(false);
-        return pessoa is not null && pessoa.PodeConfirmarAceiteCom(emissor!, codigoDaConta!) ? pessoa : null;
+        PessoaCadastradaParaAssinar? pessoa = await repositorio.ObterPorReferenciaDoConviteECpfAsync(referencia, cpf, cancellationToken).ConfigureAwait(false);
+        return pessoa is not null && pessoa.PodeConfirmarAceiteCom(emissor, codigoDaConta) ? pessoa : null;
     }
 }

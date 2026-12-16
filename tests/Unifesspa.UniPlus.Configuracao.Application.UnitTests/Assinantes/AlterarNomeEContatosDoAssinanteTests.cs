@@ -37,7 +37,9 @@ public sealed class AlterarNomeEContatosDoAssinanteTests
     public async Task Handle_EmailNovoComAceitePendente_RefazOAviso()
     {
         PessoaCadastradaParaAssinar pessoa = _cenario.PessoaExistente();
-        Guid anterior = pessoa.AvisoDeAceiteEmAberto!.Value;
+        Guid? avisoEmAberto = pessoa.AvisoDeAceiteEmAberto;
+        avisoEmAberto.Should().NotBeNull();
+        Guid anterior = avisoEmAberto.Value;
 
         (Result<AssinanteDto> resposta, IEnumerable<object> mensagens) = await AlterarAsync(pessoa, nome: null, email: NovoEmail, telefone: null);
 
@@ -70,7 +72,7 @@ public sealed class AlterarNomeEContatosDoAssinanteTests
         resposta.Errors.Select(erro => erro.Field).Should().Equal("nome", "email", "telefone");
         pessoa.Nome.Should().Be(NomeDaPessoa);
         await _cenario.UnitOfWork.DidNotReceiveWithAnyArgs().SalvarAlteracoesAsync(default);
-        await _cenario.Repositorio.DidNotReceiveWithAnyArgs().AtualizarAsync(default!, default);
+        await _cenario.Repositorio.DidNotReceive().AtualizarAsync(Arg.Any<PessoaCadastradaParaAssinar>(), Arg.Any<CancellationToken>());
     }
 
     private Task<(Result<AssinanteDto> Resposta, IEnumerable<object> Mensagens)> AlterarAsync(

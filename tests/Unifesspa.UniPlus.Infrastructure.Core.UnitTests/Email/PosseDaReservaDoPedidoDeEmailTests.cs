@@ -76,8 +76,8 @@ public sealed class PosseDaReservaDoPedidoDeEmailTests : IDisposable
 
         saida.Should().BeEmpty();
         enviou.Should().BeFalse();
-        await _repositorio.DidNotReceiveWithAnyArgs().MarcarFalhoAsync(default, default!, default, default);
-        await _repositorio.DidNotReceiveWithAnyArgs().LiberarReservaAsync(default, default!, default, default);
+        await _repositorio.DidNotReceive().MarcarFalhoAsync(Arg.Any<Guid>(), Arg.Any<string>(), Arg.Any<int>(), Arg.Any<CancellationToken>());
+        await _repositorio.DidNotReceive().LiberarReservaAsync(Arg.Any<Guid>(), Arg.Any<string>(), Arg.Any<int>(), Arg.Any<CancellationToken>());
     }
 
     [Fact]
