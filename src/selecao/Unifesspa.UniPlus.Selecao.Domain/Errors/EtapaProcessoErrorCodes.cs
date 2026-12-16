@@ -10,6 +10,7 @@ public static class EtapaProcessoErrorCodes
     /// <summary>Caráter declarado que o tipo de etapa não admite (<c>CaraterDaEtapa.ValidarAdmitido</c>).</summary>
     public const string CaraterNaoAdmitidoPeloTipo = "EtapaProcesso.CaraterNaoAdmitidoPeloTipo";
 
+    public const string CondicaoDoPublicoImpossivel = "Etapa.CondicaoDoPublicoImpossivel";
     public const string CondicaoDoPublicoObrigatoria = "Etapa.CondicaoDoPublicoObrigatoria";
 
     public const string ConferenciaComDatas = "EtapaProcesso.ConferenciaComDatas";

@@ -39,7 +39,7 @@ public sealed class IdentidadeDaBanca : IParteDoProcesso
     }
 
     public ConferenciaDaBancaDeclarada ComoDeclarada() => new(
-        Chave, FiltroDeModalidadesDeclarado ? [.. _modalidadesDaConvocacao] : null, [.. _itensDeConferencia]);
+        Chave, FiltroDeModalidadesDeclarado ? [.. _modalidadesDaConvocacao.OrderBy(static modalidade => modalidade.Posicao)] : null, [.. _itensDeConferencia]);
 
     internal void RecopiarModalidades(IReadOnlyDictionary<string, ModalidadeDaConvocacaoCopiada> vivas) =>
         _modalidadesDaConvocacao.RecopiarOrigens(vivas);

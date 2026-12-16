@@ -53,7 +53,7 @@ internal static class ReconferenciaDasModalidadesDasBancas
         identidade.FiltroDeModalidadesDeclarado ? [new Declaracao(campo, Citacao(tipo, posicaoNoTipo), Codigos(identidade.ModalidadesDaConvocacao))] : [];
 
     private static string[] Codigos(IEnumerable<ModalidadeDaConvocacaoCopiada> modalidades) =>
-        [.. modalidades.Select(static modalidade => modalidade.Codigo).Order(StringComparer.Ordinal)];
+        [.. modalidades.OrderBy(static modalidade => modalidade.Posicao).Select(static modalidade => modalidade.Codigo)];
 
     private static string Citacao(TipoDeBancaCopiado tipo, int posicaoNoTipo) => $"{tipo.Codigo.Rotulo()} {posicaoNoTipo}";
 }

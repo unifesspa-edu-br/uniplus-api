@@ -17,6 +17,15 @@ public sealed class FiltroDeModalidadesTests
         FiltroDeModalidades.Ausente.MesmaCompetencia(FiltroDeModalidades.Ausente).Should().BeFalse();
 
     [Fact]
+    public void MesmaCompetencia_OrdensDiferentes_ReconheceAsMesmasModalidades()
+    {
+        FiltroDeModalidades primeira = FiltroDeModalidades.De(true, [ModalidadeDaConvocacaoCopiada.Criar("LI_PPI", Guid.NewGuid()), ModalidadeDaConvocacaoCopiada.Criar("AC", Guid.NewGuid())]);
+        FiltroDeModalidades segunda = FiltroDeModalidades.De(true, [ModalidadeDaConvocacaoCopiada.Criar("AC", Guid.NewGuid()), ModalidadeDaConvocacaoCopiada.Criar("LI_PPI", Guid.NewGuid())]);
+        primeira.MesmaCompetencia(segunda).Should().BeTrue();
+        primeira.Codigos.Should().Equal("LI_PPI", "AC");
+    }
+
+    [Fact]
     public void EmComumCom_DeclaracaoAusente_NaoComprovaSobreposicao()
     {
         FiltroDeModalidades.Ausente.EmComumCom(Conhecido).Should().BeEmpty();
