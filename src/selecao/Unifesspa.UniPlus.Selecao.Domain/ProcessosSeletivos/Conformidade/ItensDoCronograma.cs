@@ -5,6 +5,7 @@ using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.ConceitoDaAvaliacao;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.ConferenciaDaConfiguracao;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Cronograma;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Etapas;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Dados;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.FasesEEtapas;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.HomologacaoDasInscricoes;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Recursos;
@@ -24,6 +25,7 @@ internal static class ItensDoCronograma
             cronograma.ItemDaPrecedenciaEntreFases(cadastros.Precedencias),
             .. DoCicloRecursal(configuracao, cronograma, etapas, cadastros.TiposDeAtoUnicos.Nomes),
             .. DasBancasEDaJanelaDasEtapas(configuracao, cronograma, etapas, cadastros.Corretores),
+            .. Competencias(configuracao, cronograma, etapas, cadastros),
             .. ConferenciaDosTiposDeAto.Itens(cronograma, etapas, cadastros.TiposDeAtoUnicos),
         ];
     }
@@ -63,6 +65,17 @@ internal static class ItensDoCronograma
         new ItemConformidade("etapa_correcao_independente_com_dois_corretores", DimensaoConformidade.Etapas, "Etapa de tipo que exige correção independente com regra de consolidação de ao menos dois corretores distintos", PendenciasDaCorrecaoIndependente.CausasDaCorrecaoIndependente(configuracao, corretores).Count == 0),
         EtapasNoCronograma.ItemDaJanelaDaEtapaNaFase(cronograma, etapas),
     ];
+
+    private static IEnumerable<ItemConformidade> Competencias(ConfiguracaoDeclarada configuracao, CronogramaDoProcesso cronograma,
+        EtapasDoProcesso etapas, CadastrosDaConfiguracao cadastros) =>
+        PonteiroNoDocumento.Converter(ConferenciaDasCompetenciasDasBancas.Conferir(cronograma, etapas,
+            Completar(configuracao.Cronograma.ConferenciasDasBancas, cronograma.Fases.SelectMany(static fase => fase.Bancas.Declaradas)),
+            Completar(configuracao.Avaliacao.ConferenciasDasBancas, etapas.Etapas.SelectMany(static etapa => etapa.Bancas.Declaradas)),
+            configuracao.Vagas.ModalidadesOferecidas, ConhecimentoDosDados.Da(configuracao, cadastros), cadastros.DadosDoCandidato), configuracao.Origem)
+            .Select(static causa => new ItemConformidade($"{causa.Error.Code}:{causa.Field}", DimensaoConformidade.Cronograma, causa.Error.Message, false));
+
+    private static ConferenciasDasBancasPorChave Completar(ConferenciasDasBancasPorChave indice, IEnumerable<BancaDeclarada> bancas) =>
+        new(bancas.Select(banca => indice.Buscar(banca.Chave) ?? new ConferenciaDaBancaDeclarada(banca.Chave, null, [])));
 
     private static ItemConformidade Item(string codigo, string mensagem, bool conforme) =>
         new(codigo, DimensaoConformidade.Cronograma, mensagem, conforme);
