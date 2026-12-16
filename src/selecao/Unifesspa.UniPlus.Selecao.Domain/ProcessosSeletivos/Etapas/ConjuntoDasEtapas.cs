@@ -11,7 +11,7 @@ using Unifesspa.UniPlus.Selecao.Domain.Enums;
 /// </summary>
 internal static class ConjuntoDasEtapas
 {
-    internal static IReadOnlyList<FieldError> Recusas(IReadOnlyList<EtapaDeclarada> etapas) =>
+    internal static IReadOnlyList<FieldError> Recusas(IReadOnlyList<EtapaDeclarada> etapas, bool leituraRecusouEtapa) =>
     [
         .. EtapasDoProcesso.RecusasDosIdentificadoresRepetidos(etapas.Select(static e => (Guid?)e.Id)),
         .. OrdensRepetidas(etapas),
@@ -19,7 +19,7 @@ internal static class ConjuntoDasEtapas
         .. EtapasDoEnemQueNaoComponhamANota(etapas),
         .. EtapasDoEnemComBanca(etapas),
         .. EtapasDoEnemComProdutoOuRecursoEmAto(etapas),
-        .. NenhumaEtapaComponeNota(etapas),
+        .. (leituraRecusouEtapa ? [] : NenhumaEtapaComponeNota(etapas)),
     ];
 
     internal static DomainError OrdemDuplicada() => new(
