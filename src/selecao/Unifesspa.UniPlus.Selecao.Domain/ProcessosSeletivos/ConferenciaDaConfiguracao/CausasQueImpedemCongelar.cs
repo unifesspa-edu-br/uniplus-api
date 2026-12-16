@@ -59,7 +59,7 @@ internal static class CausasQueImpedemCongelar
             .. ConferenciaDaProvaPresencial.Conferir(c.Configuracao.ProvaPresencial, c.Cadastros.MunicipiosDoGeo, c.Cadastros.LimiteDeMunicipiosDeProva),
             .. CidadeDeProvaNosFormularios.Conferir(c.Configuracao),
         ]),
-        new(NomeDoAssunto.ImportacaoDoResultado, static c => ConferenciaDaImportacaoDoResultado.Conferir(c.Configuracao)),
+        new(NomeDoAssunto.ImportacaoDoResultado, static c => ConferenciaDaImportacaoDoResultado.Julgar(c.Configuracao).Causas),
     ];
 
     internal static IReadOnlyList<FieldError> De(ConfiguracaoDeclarada configuracao, CadastrosDaConfiguracao cadastros, DeclaracoesAusentesEmFasesProtegidas? ausentes = null) =>

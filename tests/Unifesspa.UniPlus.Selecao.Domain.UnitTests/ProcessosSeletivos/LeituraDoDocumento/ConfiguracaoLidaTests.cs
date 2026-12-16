@@ -89,7 +89,7 @@ public sealed class ConfiguracaoLidaTests
         ConfiguracaoLida lida = LerConfiguracao(declaracoes);
 
         PartesRecusadas(lida).Should().Equal(("/cronograma/fases/1/tipoFaseCodigo", FaseCronogramaErrorCodes.TipoFaseNaoEncontrado));
-        ConferenciaDaImportacaoDoResultado.Conferir(lida.Configuracao).Should().BeEmpty();
+        ConferenciaDaImportacaoDoResultado.Julgar(lida.Configuracao).Causas.Should().BeEmpty();
     }
 
     [Fact(DisplayName = "Sem fase recusada, a importação sem primeira fase continua recusada na conferência")]
@@ -99,7 +99,7 @@ public sealed class ConfiguracaoLidaTests
 
         ConfiguracaoLida lida = LerConfiguracao(declaracoes);
 
-        ConferenciaDaImportacaoDoResultado.Conferir(lida.Configuracao).Should().ContainSingle()
+        ConferenciaDaImportacaoDoResultado.Julgar(lida.Configuracao).Causas.Should().ContainSingle()
             .Which.Error.Code.Should().Be(ImportacaoDoResultadoErrorCodes.PrimeiraFasePorDeclarar);
     }
 
