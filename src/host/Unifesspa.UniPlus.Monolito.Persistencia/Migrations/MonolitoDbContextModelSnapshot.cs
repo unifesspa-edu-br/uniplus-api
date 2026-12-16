@@ -11074,6 +11074,167 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Unifesspa.UniPlus.Configuracao.Infrastructure.Persistence.Records.CadastroDeAssinanteRecord", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid?>("AvisoDeAceiteId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("aviso_de_aceite_id");
+
+                    b.Property<string>("ContaCodigo")
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)")
+                        .HasColumnName("conta_codigo");
+
+                    b.Property<string>("ContaEmissor")
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)")
+                        .HasColumnName("conta_emissor");
+
+                    b.Property<byte[]>("CpfCifrado")
+                        .IsRequired()
+                        .HasColumnType("bytea")
+                        .HasColumnName("cpf_cifrado");
+
+                    b.Property<byte[]>("CpfIndiceCego")
+                        .IsRequired()
+                        .HasColumnType("bytea")
+                        .HasColumnName("cpf_indice_cego");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at")
+                        .HasComment("Data e hora de criação do registro.");
+
+                    b.Property<string>("CreatedBy")
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)")
+                        .HasColumnName("created_by")
+                        .HasComment("Identificador do responsável pela criação, quando disponível.");
+
+                    b.Property<DateTimeOffset?>("DeletedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("deleted_at")
+                        .HasComment("Data e hora da exclusão lógica, quando houver.");
+
+                    b.Property<string>("DeletedBy")
+                        .HasColumnType("text")
+                        .HasColumnName("deleted_by")
+                        .HasComment("Identificador do responsável pela exclusão lógica, quando disponível.");
+
+                    b.Property<byte[]>("EmailCifrado")
+                        .IsRequired()
+                        .HasColumnType("bytea")
+                        .HasColumnName("email_cifrado");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_deleted")
+                        .HasComment("Indica se o registro foi excluído logicamente.");
+
+                    b.Property<string>("Nome")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("nome");
+
+                    b.Property<DateTimeOffset?>("PrimeiroAceiteEm")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("primeiro_aceite_em");
+
+                    b.Property<Guid>("ReferenciaDoConvite")
+                        .HasColumnType("uuid")
+                        .HasColumnName("referencia_do_convite");
+
+                    b.Property<int>("RevisaoConfirmada")
+                        .HasColumnType("integer")
+                        .HasColumnName("revisao_confirmada");
+
+                    b.Property<int>("RevisaoDoAceite")
+                        .HasColumnType("integer")
+                        .HasColumnName("revisao_do_aceite");
+
+                    b.Property<short>("Situacao")
+                        .HasColumnType("smallint")
+                        .HasColumnName("situacao");
+
+                    b.Property<byte[]>("TelefoneCifrado")
+                        .IsRequired()
+                        .HasColumnType("bytea")
+                        .HasColumnName("telefone_cifrado");
+
+                    b.Property<DateTimeOffset?>("UltimoAceiteEm")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("ultimo_aceite_em");
+
+                    b.Property<Guid>("UnidadeId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("unidade_id");
+
+                    b.Property<DateTimeOffset?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at")
+                        .HasComment("Data e hora da última alteração, quando houver.");
+
+                    b.Property<string>("UpdatedBy")
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)")
+                        .HasColumnName("updated_by")
+                        .HasComment("Identificador do responsável pela última alteração, quando disponível.");
+
+                    b.Property<int>("VersaoDoCadastro")
+                        .HasColumnType("integer")
+                        .HasColumnName("versao_do_cadastro");
+
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin")
+                        .HasComment("Versão da linha mantida pelo PostgreSQL para controle de alterações concorrentes.");
+
+                    b.HasKey("Id")
+                        .HasName("pk_cadastros_de_assinantes");
+
+                    b.HasIndex("CpfIndiceCego")
+                        .IsUnique()
+                        .HasDatabaseName("ux_cadastros_de_assinantes_cpf_ativos")
+                        .HasFilter("is_deleted = false");
+
+                    b.HasIndex("ReferenciaDoConvite")
+                        .IsUnique()
+                        .HasDatabaseName("ux_cadastros_de_assinantes_referencia");
+
+                    b.HasIndex("UnidadeId")
+                        .HasDatabaseName("ix_cadastros_de_assinantes_unidade_id");
+
+                    b.HasIndex("ContaEmissor", "ContaCodigo")
+                        .IsUnique()
+                        .HasDatabaseName("ux_cadastros_de_assinantes_conta")
+                        .HasFilter("conta_codigo IS NOT NULL");
+
+                    b.ToTable("cadastros_de_assinantes", "configuracao", t =>
+                        {
+                            t.HasComment("Pessoas cadastradas pela gestão de uma unidade para assinar documentos, com aceite do papel.");
+
+                            t.HasCheckConstraint("ck_cadastros_de_assinantes_conta_completa", "(conta_emissor IS NULL) = (conta_codigo IS NULL)");
+
+                            t.HasCheckConstraint("ck_cadastros_de_assinantes_primeiro_aceite_com_conta", "primeiro_aceite_em IS NULL OR conta_codigo IS NOT NULL");
+
+                            t.HasCheckConstraint("ck_cadastros_de_assinantes_remocao_sem_aceite", "is_deleted = false OR primeiro_aceite_em IS NULL");
+
+                            t.HasCheckConstraint("ck_cadastros_de_assinantes_revisao_confirmada", "revisao_confirmada >= 0 AND revisao_confirmada <= revisao_do_aceite AND (revisao_confirmada = 0 OR primeiro_aceite_em IS NOT NULL)");
+
+                            t.HasCheckConstraint("ck_cadastros_de_assinantes_situacao", "situacao IN (1, 2)");
+
+                            t.HasCheckConstraint("ck_cadastros_de_assinantes_ultimo_aceite_com_primeiro", "ultimo_aceite_em IS NULL OR primeiro_aceite_em IS NOT NULL");
+                        });
+                });
+
             modelBuilder.Entity("Unifesspa.UniPlus.Discentes.Domain.Entities.SyncRun", b =>
                 {
                     b.Property<Guid>("Id")
