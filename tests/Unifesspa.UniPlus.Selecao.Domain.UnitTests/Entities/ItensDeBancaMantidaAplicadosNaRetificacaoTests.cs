@@ -31,18 +31,25 @@ public sealed class ItensDeBancaMantidaAplicadosNaRetificacaoTests
         ItemDeConferencia segundo = alterada.ItensDeConferencia.Single(i => i.Chave == Chave("segundo"));
         ItemDeConferencia itemMantido = mantida.ItensDeConferencia.Single(i => i.Chave == Chave("primeiro"));
         RegraDeDeliberacao? regra = Regra(processo, naEtapa);
+        (Guid Primeiro, Guid Segundo) identidadesAntes = (primeiro.Id, segundo.Id);
         Aplicar(processo, Bancas(processo, alterada, naEtapa));
-        ConferirItensAlterados(alterada, primeiro, segundo);
-        mantida.ItensDeConferencia.Single(i => i.Chave == Chave("primeiro")).Should().BeSameAs(itemMantido);
-        itemMantido.Texto.Should().Be("Primeiro");
+        ConferirItensAlterados(alterada, primeiro, segundo, identidadesAntes);
+        ConferirBancaMantidaIntacta(mantida, itemMantido);
         Regra(processo, naEtapa).Should().BeSameAs(regra);
     }
 
-    private static void ConferirItensAlterados(IdentidadeDaBanca banca, ItemDeConferencia primeiro, ItemDeConferencia segundo)
+    private static void ConferirBancaMantidaIntacta(IdentidadeDaBanca mantida, ItemDeConferencia itemMantido)
+    {
+        mantida.ItensDeConferencia.Single(i => i.Chave == Chave("primeiro")).Should().BeSameAs(itemMantido);
+        itemMantido.Texto.Should().Be("Primeiro");
+    }
+
+    private static void ConferirItensAlterados(IdentidadeDaBanca banca, ItemDeConferencia primeiro, ItemDeConferencia segundo,
+        (Guid Primeiro, Guid Segundo) identidadesAntes)
     {
         banca.ItensDeConferencia.OrderBy(i => i.Posicao).Should().Equal(segundo, primeiro);
-        banca.ItensDeConferencia.Single(i => i.Chave == Chave("primeiro")).Id.Should().Be(primeiro.Id);
-        banca.ItensDeConferencia.Single(i => i.Chave == Chave("segundo")).Id.Should().Be(segundo.Id);
+        banca.ItensDeConferencia.Single(i => i.Chave == Chave("primeiro")).Id.Should().Be(identidadesAntes.Primeiro);
+        banca.ItensDeConferencia.Single(i => i.Chave == Chave("segundo")).Id.Should().Be(identidadesAntes.Segundo);
         primeiro.Texto.Should().Be("Texto atualizado");
         primeiro.Posicao.Should().Be(2);
         segundo.Posicao.Should().Be(1);
