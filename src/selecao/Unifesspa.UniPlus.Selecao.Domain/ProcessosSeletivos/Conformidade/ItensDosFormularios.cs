@@ -6,7 +6,7 @@ using Unifesspa.UniPlus.Regras.Formularios;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Formularios;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
-/// <summary>Os itens do painel sobre os formulários, na ordem do gate.</summary>
+/// <summary>Os itens do painel sobre os formulários, na ordem do verificação.</summary>
 internal static class ItensDosFormularios
 {
     internal static IReadOnlyList<ItemConformidade> Avaliar(ConfiguracaoDeclarada configuracao) =>
@@ -21,6 +21,7 @@ internal static class ItensDosFormularios
         new ItemConformidade("formulario_item_fora_de_secao", DimensaoConformidade.ColetaDeDados, "Formulários: todo item numa seção, na ordem das seções", PendenciasDosFormularios.PendenciasDosItensForaDeSecao(configuracao).Count == 0),
         new ItemConformidade("formulario_itens_em_excesso", DimensaoConformidade.ColetaDeDados, $"Formulários: no máximo {FormaDoItem.MaximoDeItens} itens cada", PendenciasDosFormularios.PendenciasDosItensEmExcesso(configuracao).Count == 0),
     ];
+
     private static ItemConformidade ItemDoPrazo(ConfiguracaoDeclarada configuracao)
     {
         (bool SemJulgar, IReadOnlyList<FaseOuEtapaCitada> Partes) julgamento = PrazosDeEnvioDosFormularios.FasesSemJulgar(configuracao, configuracao.CronogramaLido());

@@ -19,9 +19,8 @@ internal static class FormulariosDosRecursos
 
     internal static IReadOnlyList<FaseOuEtapaCitada> PartesRecusadas(ConfiguracaoDeclarada configuracao) =>
     [
-        .. PendenciasDosProcedimentosDeRecurso.RecusadosPelaLeitura(configuracao),
-        .. EtapasDoProcesso.Das(configuracao.Avaliacao.Etapas, configuracao.Origem).Etapas
-            .Where(static etapa => etapa.ParteRecusadaEm("faseCodigo")).Select(static etapa => etapa.Citada),
+        .. PendenciasDosProcedimentosDeRecurso.FasesEEtapasQueImpedemConferirProcedimentos(configuracao),
+        .. EtapasDoProcesso.Das(configuracao.Avaliacao.Etapas, configuracao.Origem).EtapasComParteRecusadaEm("faseCodigo"),
     ];
 
     private static IEnumerable<FieldError> DaEtapa(ConfiguracaoDeclarada configuracao, CronogramaDoProcesso cronograma, int posicao)

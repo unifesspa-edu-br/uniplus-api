@@ -1,6 +1,7 @@
 namespace Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Conformidade;
 
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.ConsequenciasDoDescumprimento;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.FasesEEtapas;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Cronograma;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Etapas;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
@@ -27,7 +28,7 @@ internal static class ItensDasConsequenciasDoDescumprimento
     {
         CronogramaDoProcesso cronograma = CronogramaDoProcesso.Do(configuracao.Cronograma.CronogramaFases, configuracao.Origem);
         EtapasDoProcesso etapas = EtapasDoProcesso.Das(configuracao.Avaliacao.Etapas, configuracao.Origem);
-        IReadOnlyList<FaseOuEtapaCitada> partes = ConsequenciasDasBancas.PartesSemJulgar(cronograma, etapas);
+        IReadOnlyList<FaseOuEtapaCitada> partes = ConferenciaDasBancas.FasesEEtapasComBancasRecusadas(cronograma, etapas);
         return [
             new ItemConformidade("banca_acrescimo_nao_oferecido", DimensaoConformidade.ExigenciasDocumentais, FaseOuEtapaCitada.ComParteRecusada("Descumprimento: retirada de acréscimo somente quando oferecido (banca)", partes), partes.Count == 0 && !CoerenciaDaConsequenciaDoDescumprimento.Recusada(configuracao, "fada") && !ConsequenciasDasBancas.Acrescimo(configuracao, cronograma, etapas).Any()),
             new ItemConformidade("banca_sem_modalidade_em_questao", DimensaoConformidade.ExigenciasDocumentais, FaseOuEtapaCitada.ComParteRecusada("Descumprimento: retirada da modalidade apenas quando há modalidade em questão (banca)", partes), partes.Count == 0 && PodeAvaliarCoerenciaDasBancas(configuracao) && !ConsequenciasDasBancas.SemModalidade(configuracao, dados, cronograma, etapas).Any()),
@@ -39,7 +40,7 @@ internal static class ItensDasConsequenciasDoDescumprimento
     {
         CronogramaDoProcesso cronograma = CronogramaDoProcesso.Do(configuracao.Cronograma.CronogramaFases, configuracao.Origem);
         bool declaracoes = !CoerenciaDaConsequenciaDoDescumprimento.Recusada(configuracao, "formularios");
-        IReadOnlyList<FaseOuEtapaCitada> partes = ConsequenciasDosFormularios.FasesSemJulgar(configuracao, cronograma);
+        IReadOnlyList<FaseOuEtapaCitada> partes = ConsequenciasDosFormularios.FasesRecusadasQueImpedemConferirConsequencias(configuracao, cronograma);
         bool julgados = declaracoes && partes.Count == 0;
         return [
             new ItemConformidade("formulario_consequencia_em_formulario_facultativo", DimensaoConformidade.ExigenciasDocumentais, "Descumprimento: formulário facultativo sem consequência da falta de envio", declaracoes && !ConsequenciasDosFormularios.Facultativos(configuracao).Any()),

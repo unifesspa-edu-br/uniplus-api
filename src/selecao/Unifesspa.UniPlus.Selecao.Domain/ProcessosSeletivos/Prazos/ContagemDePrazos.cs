@@ -130,9 +130,8 @@ public static class ContagemDePrazos
         configuracao.Origem.TemParteRecusadaEm(IdentidadeDoProcessoDeclarada.CampoDaConvencaoDeContagem);
 
     /// <summary>
-    /// Se a contagem que distingue dia útil não se pode afirmar nem negar: nenhuma regra de recurso conhecida a distingue, e a leitura
-    /// recusou uma fase, ou a regra de recurso de uma fase, que podia distingui-la. A convenção e o calendário ficam sem julgar, e os
-    /// itens do painel, pendentes em vez de aprovados por omissão.
+    /// As fases recusadas que impedem conhecer a contagem de dias úteis quando nenhuma regra conhecida a distingue.
+    /// A convenção e o calendário ficam sem julgar, e os itens do painel permanecem pendentes.
     /// </summary>
     internal static IReadOnlyList<FaseOuEtapaCitada> ContagemIndeterminadaPelaLeitura(ConfiguracaoDeclarada configuracao)
     {
@@ -142,8 +141,7 @@ public static class ContagemDePrazos
         }
 
         CronogramaDoProcesso cronograma = CronogramaDoProcesso.Do(configuracao.Cronograma.CronogramaFases, configuracao.Origem);
-        return [.. cronograma.FasesRecusadasPelaLeitura, .. cronograma.Fases
-            .Where(static fase => fase.ParteRecusadaEm(FaseDeclarada.CampoDaRegraDeRecurso)).Select(static fase => fase.Citada)];
+        return [.. cronograma.FasesRecusadasPelaLeitura, .. cronograma.FasesComParteRecusadaEm(FaseDeclarada.CampoDaRegraDeRecurso)];
     }
 
     private static bool AlgumaContagemDistingueDiaUtil(ConfiguracaoDeclarada configuracao) =>

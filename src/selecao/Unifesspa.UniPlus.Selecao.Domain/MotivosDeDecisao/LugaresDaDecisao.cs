@@ -58,13 +58,19 @@ public sealed class LugaresDaDecisao
         EtapaProcesso[] etapasOrdenadas = [.. OrdemDaConfiguracao.Etapas(etapas)];
         CronogramaDoProcesso cronograma = CronogramaDoProcesso.Do(fasesOrdenadas, origem);
         EtapasDoProcesso avaliacao = EtapasDoProcesso.Das(etapasOrdenadas, origem);
-        IEnumerable<LugarNoProcesso> dasFases = fasesOrdenadas.Select((f, posicao) => new LugarNoProcesso(
-            LugarDaDecisao.DaFase(f.TipoFaseOrigemId), f.Id, $"A fase {f.Citacao}", f.TiposDeDecisao.ToHashSet(), TiposRecusadosEm(origem, ListaDasFases, posicao), cronograma.Fases[posicao].Citada));
-        IEnumerable<LugarNoProcesso> dasEtapas = etapasOrdenadas.Select((e, posicao) => new LugarNoProcesso(
-            LugarDaDecisao.DaEtapa(e.Id), e.Id, $"A etapa '{e.Nome}'", e.TiposDeDecisao.ToHashSet(), TiposRecusadosEm(origem, ListaDasEtapas, posicao), avaliacao.Etapas[posicao].Citada));
-
-        return new([.. dasFases, .. dasEtapas], [.. cronograma.FasesRecusadasPelaLeitura, .. avaliacao.EtapasRecusadasPelaLeitura]);
+        return new([.. LugaresDasFases(fasesOrdenadas, cronograma, origem), .. LugaresDasEtapas(etapasOrdenadas, avaliacao, origem)],
+            [.. cronograma.FasesRecusadasPelaLeitura, .. avaliacao.EtapasRecusadasPelaLeitura]);
     }
+
+    private static IEnumerable<LugarNoProcesso> LugaresDasFases(FaseCronograma[] fases, CronogramaDoProcesso cronograma, OrigemNoDocumento origem) =>
+        fases.Select((fase, posicao) => new LugarNoProcesso(
+            LugarDaDecisao.DaFase(fase.TipoFaseOrigemId), fase.Id, $"A fase {fase.Citacao}", fase.TiposDeDecisao.ToHashSet(),
+            TiposRecusadosEm(origem, ListaDasFases, posicao), cronograma.Fases[posicao].Citada));
+
+    private static IEnumerable<LugarNoProcesso> LugaresDasEtapas(EtapaProcesso[] etapas, EtapasDoProcesso avaliacao, OrigemNoDocumento origem) =>
+        etapas.Select((etapa, posicao) => new LugarNoProcesso(
+            LugarDaDecisao.DaEtapa(etapa.Id), etapa.Id, $"A etapa '{etapa.Nome}'", etapa.TiposDeDecisao.ToHashSet(),
+            TiposRecusadosEm(origem, ListaDasEtapas, posicao), avaliacao.Etapas[posicao].Citada));
 
     public bool Contem(LugarDaDecisao lugar) => Lugares.Any(l => l.Lugar == lugar);
 

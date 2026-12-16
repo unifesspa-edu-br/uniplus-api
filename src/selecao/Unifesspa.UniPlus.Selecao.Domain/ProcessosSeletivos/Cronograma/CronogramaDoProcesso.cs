@@ -44,7 +44,7 @@ public sealed record CronogramaDoProcesso
     public static CronogramaDoProcesso Do(IEnumerable<FaseCronograma> fases) => Do(fases, OrigemNoDocumento.Identidade);
 
     /// <summary>
-    /// O cronograma das fases, na ordem canônica, lido contra a origem do documento: a lista de uma fase com parte recusada pela
+    /// O cronograma das fases, na ordem oficial, lido contra a origem do documento: a lista de uma fase com parte recusada pela
     /// leitura fica sem julgar nas regras que a quantificam, e a lista de fases com parte recusada, nas regras de existência.
     /// </summary>
     public static CronogramaDoProcesso Do(IEnumerable<FaseCronograma> fases, OrigemNoDocumento origem)
@@ -60,6 +60,9 @@ public sealed record CronogramaDoProcesso
     }
 
     /// <summary>Se alguma fase tem parte recusada na lista dos produtos: o que se conclui da publicação de resultado de todas fica sem julgar.</summary>
+    internal IReadOnlyList<FaseOuEtapaCitada> FasesComParteRecusadaEm(string caminho) =>
+        [.. Fases.Where(item => item.ParteRecusadaEm(caminho)).Select(static item => item.Citada)];
+
     public bool ProdutosComParteRecusadaEmAlgumaFase => Fases.Any(static fase => fase.ParteRecusadaEm(FaseDeclarada.ListaDosProdutos));
 
     /// <summary>A fase de menor ordem entre as que coletam inscrição: a que ancora o período que o edital publica.</summary>
@@ -164,19 +167,21 @@ public sealed record CronogramaDoProcesso
         "Há vagas ofertadas, e nenhuma fase do cronograma produz resultado.");
 
     // A origem ausente não diz se o processo coleta a própria inscrição: o item fica pendente, e a causa é a da identificação.
-    public ItemConformidade ItemDaInscricaoPropria(OrigemCandidatos? origem) => new(
-        "cronograma_inscricao_propria_sem_fase_de_coleta",
-        DimensaoConformidade.Cronograma,
-        FaseOuEtapaCitada.ComParteRecusada("Cronograma: inscrição própria tem fase que coleta inscrição",
-            origem == OrigemCandidatos.InscricaoPropria ? FasesRecusadasPelaLeitura : []),
-        origem is not null && !InscricaoPropriaSemFaseDeColeta(origem) && !ColetaDeInscricaoIndeterminada(origem));
+    public ItemConformidade ItemDaInscricaoPropria(OrigemCandidatos? origem)
+    {
+        IReadOnlyList<FaseOuEtapaCitada> partes = origem == OrigemCandidatos.InscricaoPropria ? FasesRecusadasPelaLeitura : [];
+        return new("cronograma_inscricao_propria_sem_fase_de_coleta", DimensaoConformidade.Cronograma,
+            FaseOuEtapaCitada.ComParteRecusada("Cronograma: inscrição própria tem fase que coleta inscrição", partes),
+            origem is not null && !InscricaoPropriaSemFaseDeColeta(origem) && partes.Count == 0);
+    }
 
-    public ItemConformidade ItemDasVagasOfertadas(bool haVagasOfertadas) => new(
-        "cronograma_vagas_sem_fase_que_produz_resultado",
-        DimensaoConformidade.Cronograma,
-        FaseOuEtapaCitada.ComParteRecusada("Cronograma: vagas ofertadas têm fase que produz resultado",
-            haVagasOfertadas ? PartesQueIndeterminamResultado : []),
-        !VagasSemFaseQueProduzResultado(haVagasOfertadas) && !(haVagasOfertadas && ResultadoDasFasesIndeterminado));
+    public ItemConformidade ItemDasVagasOfertadas(bool haVagasOfertadas)
+    {
+        IReadOnlyList<FaseOuEtapaCitada> partes = haVagasOfertadas ? PartesQueIndeterminamResultado : [];
+        return new("cronograma_vagas_sem_fase_que_produz_resultado", DimensaoConformidade.Cronograma,
+            FaseOuEtapaCitada.ComParteRecusada("Cronograma: vagas ofertadas têm fase que produz resultado", partes),
+            (!haVagasOfertadas || Fases.Any(static fase => fase.Atos.ProduzResultado)) && partes.Count == 0);
+    }
 
     /// <summary>
     /// O item de que o cronograma tem ao menos uma fase. A recusa de cronograma vazio fica suspensa quando a leitura recusou fase, e
@@ -280,9 +285,6 @@ public sealed record CronogramaDoProcesso
     private bool InscricaoPropriaSemFaseDeColeta(OrigemCandidatos? origem) =>
         origem == OrigemCandidatos.InscricaoPropria && !TemParteRecusadaNaListaDeFases && !Fases.Any(static fase => fase.ColetaInscricao);
 
-    private bool ColetaDeInscricaoIndeterminada(OrigemCandidatos? origem) =>
-        origem == OrigemCandidatos.InscricaoPropria && TemParteRecusadaNaListaDeFases;
-
     private bool VagasSemFaseQueProduzResultado(bool haVagasOfertadas) =>
         haVagasOfertadas && !ResultadoDasFasesIndeterminado && !Fases.Any(static fase => fase.Atos.ProduzResultado);
 
@@ -290,7 +292,7 @@ public sealed record CronogramaDoProcesso
     private IReadOnlyList<FaseOuEtapaCitada> PartesQueIndeterminamResultado =>
     [
         .. FasesRecusadasPelaLeitura,
-        .. Fases.Where(static fase => fase.ParteRecusadaEm(FaseDeclarada.ListaDosProdutos)).Select(static fase => fase.Citada),
+        .. FasesComParteRecusadaEm(FaseDeclarada.ListaDosProdutos),
     ];
 
     private bool ResultadoDasFasesIndeterminado => PartesQueIndeterminamResultado.Count > 0;
