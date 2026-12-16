@@ -11,7 +11,7 @@ using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Formularios;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 /// <summary>As modalidades oferecidas que uma condição de etapa pode alcançar.</summary>
-public sealed class PublicoDeModalidadesDaEtapa
+public sealed record PublicoDeModalidadesDaEtapa
 {
     private PublicoDeModalidadesDaEtapa(IEnumerable<string> modalidades) => Modalidades = Array.AsReadOnly(modalidades.ToArray());
 

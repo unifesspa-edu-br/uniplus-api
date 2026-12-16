@@ -10,7 +10,7 @@ using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Opcoes;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 /// <summary>Reúne as recusas do cadastro na ordem das conferências.</summary>
-internal sealed class RecusasDoCadastro(ConfiguracaoDeclarada configuracao, IReadOnlyDictionary<string, DadoDoCatalogoParaOpcoes> dadosParaOpcoes, MotivosEscolhidos motivos)
+internal sealed record RecusasDoCadastro(ConfiguracaoDeclarada configuracao, IReadOnlyDictionary<string, DadoDoCatalogoParaOpcoes> dadosParaOpcoes, MotivosEscolhidos motivos)
 {
     internal IReadOnlyList<FieldError> Conferir()
     {
