@@ -1,6 +1,9 @@
 namespace Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.FasesEEtapas;
 
 using AwesomeAssertions;
+using System.Text.Json;
+using Unifesspa.UniPlus.Regras.ValueObjects;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Dados;
 
 using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
 using Unifesspa.UniPlus.Kernel.Results;
@@ -39,9 +42,19 @@ public sealed class CompetenciasDasBancasPorModalidadeTests
 
     private static IReadOnlyList<FieldError> Conferir(params (BancaDaEtapa Banca, string[]? Modalidades)[] bancas) =>
         ConferenciaDasCompetenciasDasBancas.Conferir(
-            Fases(new ModeloDeFase("AVALIACAO", 1)), Etapas(EtapaNaFase("AVALIACAO") with { Bancas = [.. bancas.Select(static item => item.Banca)] }),
+            Fases(new ModeloDeFase("AVALIACAO", 1)), EtapaComPublico([.. bancas.Select(static item => item.Banca)]),
             new([]), new(bancas.Select(static item => new ConferenciaDaBancaDeclarada(
-                item.Banca.Chave, item.Modalidades is null ? null : [.. item.Modalidades.Select(Copia)], []))), Oferecidas);
+                item.Banca.Chave, item.Modalidades is null ? null : [.. item.Modalidades.Select(Copia)], []))), Oferecidas, Conhecimento(), new Dictionary<string, DadoDoCandidatoCitado>());
+
+    private static EtapasDoProcesso EtapaComPublico(BancaDaEtapa[] bancas)
+    {
+        PredicadoDnf publico = PredicadoDnf.CriarDeCondicoesAgrupadas([.. Oferecidas.Select((codigo, indice) =>
+            (indice, CondicaoDnf.Criar("MODALIDADE", Operador.Igual, JsonSerializer.SerializeToElement(codigo)).Value!))]).Value!;
+        return new([(EtapaNaFase("AVALIACAO") with { Bancas = bancas }).Declarar() with { CondicaoDoPublico = publico }]);
+    }
+
+    private static ConhecimentoDosDados Conhecimento() => new([], new(new Dictionary<string, string>(), [],
+        new Dictionary<string, IReadOnlyCollection<string>>()), [new ModeloDeFase("AVALIACAO", 1).Criar()]);
 
     [Fact(DisplayName = "Bancas sem declaração têm competência indeterminada e não geram causa")]
     public void SemFiltro_SemCausa() => Conferir(Sem(), Sem()).Should().BeEmpty();
@@ -102,8 +115,8 @@ public sealed class CompetenciasDasBancasPorModalidadeTests
     {
         BancaDaEtapa banca = Sem().Banca;
         Action conferir = () => ConferenciaDasCompetenciasDasBancas.Conferir(
-            Fases(new ModeloDeFase("AVALIACAO", 1)), Etapas(EtapaNaFase("AVALIACAO") with { Bancas = [banca] }),
-            new([]), new([]), Oferecidas);
+            Fases(new ModeloDeFase("AVALIACAO", 1)), EtapaComPublico([banca]),
+            new([]), new([]), Oferecidas, Conhecimento(), new Dictionary<string, DadoDoCandidatoCitado>());
 
         conferir.Should().Throw<KeyNotFoundException>();
     }
@@ -115,8 +128,8 @@ public sealed class CompetenciasDasBancasPorModalidadeTests
         ConferenciasDasBancasPorChave conferencias = new([new(banca.Chave, [], [])]);
 
         IReadOnlyList<FieldError> causas = ConferenciaDasCompetenciasDasBancas.Conferir(
-            Fases(new ModeloDeFase("AVALIACAO", 1)), Etapas(EtapaNaFase("AVALIACAO") with { Bancas = [banca] }),
-            new([]), conferencias, Oferecidas);
+            Fases(new ModeloDeFase("AVALIACAO", 1)), EtapaComPublico([banca]),
+            new([]), conferencias, Oferecidas, Conhecimento(), new Dictionary<string, DadoDoCandidatoCitado>());
 
         causas.Select(static causa => causa.Error.Code).Should().Equal(Enumerable.Repeat(BancaErrorCodes.ModalidadeSemAtendimento, 3));
     }
@@ -128,8 +141,8 @@ public sealed class CompetenciasDasBancasPorModalidadeTests
         ConferenciasDasBancasPorChave conferencias = new([new(banca.Chave, null, []), new(banca.Chave, [], [])]);
 
         IReadOnlyList<FieldError> causas = ConferenciaDasCompetenciasDasBancas.Conferir(
-            Fases(new ModeloDeFase("AVALIACAO", 1)), Etapas(EtapaNaFase("AVALIACAO") with { Bancas = [banca, banca] }),
-            new([]), conferencias, Oferecidas);
+            Fases(new ModeloDeFase("AVALIACAO", 1)), EtapaComPublico([banca, banca]),
+            new([]), conferencias, Oferecidas, Conhecimento(), new Dictionary<string, DadoDoCandidatoCitado>());
 
         causas.Should().BeEmpty();
     }

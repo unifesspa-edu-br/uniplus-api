@@ -12,6 +12,7 @@ using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.ConsequenciasDoDescump
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Cronograma;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Edicao;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Etapas;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Dados;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Exigencias;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.FasesEEtapas;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.HomologacaoDasInscricoes;
@@ -42,7 +43,7 @@ internal static class CausasQueImpedemCongelar
         new(NomeDoAssunto.Conjunto, static c => Conjunto(c.Configuracao, c.Cronograma, c.Etapas, c.Cadastros.Precedencias)),
         new(NomeDoAssunto.Completude, static c => Completude(c.Configuracao, c.Cronograma, c.Etapas, c.Cadastros.ContagemDePrazos, c.Cadastros.TiposDeAtoUnicos.Nomes)),
         new(NomeDoAssunto.Recursos, static c => Recursos(c.Configuracao, c.Cronograma)),
-        new(NomeDoAssunto.Bancas, static c => Bancas(c.Configuracao, c.Cronograma, c.Etapas, c.Cadastros.Corretores)),
+        new(NomeDoAssunto.Bancas, static c => Bancas(c)),
         new(NomeDoAssunto.CorrecaoIndependente, static c => CorrecaoIndependente(c.Configuracao, c.Cadastros.Corretores)),
         new(NomeDoAssunto.TiposDeAto, static c => TiposDeAto(c.Cronograma, c.Etapas, c.Cadastros.TiposDeAtoUnicos)),
         new(NomeDoAssunto.Cascata, static c => CausasDaRecusa.NoCampo(CoberturaDaCascata.CausasDaCascata(c.Configuracao), "ordemDeRemanejamento")),
@@ -154,18 +155,18 @@ internal static class CausasQueImpedemCongelar
     ];
 
     // Os candidatos atendidos são recusa da declaração da banca e já saem junto das declarações.
-    private static IEnumerable<FieldError> Bancas(
-        ConfiguracaoDeclarada configuracao, CronogramaDoProcesso cronograma, EtapasDoProcesso etapas, CorretoresDasEtapas corretores) =>
+    private static IEnumerable<FieldError> Bancas(ContextoDaConferencia contexto) =>
     [
-        .. QuemJulgaORecurso.SemBanca(cronograma, etapas),
-        .. QuemJulgaORecurso.InstanciaSuperiorNaoAdmitida(cronograma, etapas),
-        .. ConferenciaDaSegundaInstancia.Conferir(cronograma, etapas),
-        .. ConferenciaDasBancas.ConferirMinimoDeBancasPorTipo(cronograma, etapas, configuracao.Cronograma.ConferenciasDasBancas, configuracao.Avaliacao.ConferenciasDasBancas),
-        .. ExigenciaDasBancasDaHomologacao.Causas(configuracao.Identidade.OrigemCandidatos, cronograma, etapas),
-        .. ConferenciaDasBancas.ConferirRegrasDeDeliberacao(cronograma, etapas),
-        .. ConferenciaDasBancas.ConferirMinimoDeIntegrantes(cronograma, etapas, corretores),
-        .. ConferenciaDasCompetenciasDasBancas.Conferir(cronograma, etapas, configuracao.Cronograma.ConferenciasDasBancas,
-            configuracao.Avaliacao.ConferenciasDasBancas, configuracao.Vagas.ModalidadesOferecidas),
+        .. QuemJulgaORecurso.SemBanca(contexto.Cronograma, contexto.Etapas),
+        .. QuemJulgaORecurso.InstanciaSuperiorNaoAdmitida(contexto.Cronograma, contexto.Etapas),
+        .. ConferenciaDaSegundaInstancia.Conferir(contexto.Cronograma, contexto.Etapas),
+        .. ConferenciaDasBancas.ConferirMinimoDeBancasPorTipo(contexto.Cronograma, contexto.Etapas, contexto.Configuracao.Cronograma.ConferenciasDasBancas, contexto.Configuracao.Avaliacao.ConferenciasDasBancas),
+        .. ExigenciaDasBancasDaHomologacao.Causas(contexto.Configuracao.Identidade.OrigemCandidatos, contexto.Cronograma, contexto.Etapas),
+        .. ConferenciaDasBancas.ConferirRegrasDeDeliberacao(contexto.Cronograma, contexto.Etapas),
+        .. ConferenciaDasBancas.ConferirMinimoDeIntegrantes(contexto.Cronograma, contexto.Etapas, contexto.Cadastros.Corretores),
+        .. ConferenciaDasCompetenciasDasBancas.Conferir(contexto.Cronograma, contexto.Etapas, contexto.Configuracao.Cronograma.ConferenciasDasBancas,
+            contexto.Configuracao.Avaliacao.ConferenciasDasBancas, contexto.Configuracao.Vagas.ModalidadesOferecidas,
+            ConhecimentoDosDados.Da(contexto.Configuracao, contexto.Cadastros), contexto.Cadastros.DadosDoCandidato),
     ];
 
     private static IEnumerable<FieldError> CorrecaoIndependente(ConfiguracaoDeclarada configuracao, CorretoresDasEtapas corretores) =>

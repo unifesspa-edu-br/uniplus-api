@@ -58,7 +58,7 @@ public sealed class MinimoESobreposicaoAoCongelarTests
             ("/cronograma/fases/0/bancasRequeridas/1", "Banca.TipoExigeMaisDeUmaBanca"),
             ("/etapas/1/bancas/0", "Banca.TipoExigeMaisDeUmaBanca"),
             ("/cronograma/fases/0/bancasRequeridas/1/modalidadesDaConvocacao", "Banca.CompetenciasSobrepostas"),
-            ("/cronograma/fases/0/bancasRequeridas/0/modalidadesDaConvocacao", "Banca.ModalidadeSemAtendimento"));
+            ("/cronograma/fases/0/bancasRequeridas", "Banca.ModalidadeSemAtendimento"));
     }
 
     [Fact]
