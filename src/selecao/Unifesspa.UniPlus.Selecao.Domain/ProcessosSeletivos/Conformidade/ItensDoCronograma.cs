@@ -79,7 +79,8 @@ internal static class ItensDoCronograma
     [
         .. ConferenciaDasBancas.Itens(configuracao.Identidade.OrigemCandidatos, cronograma, etapas, corretores,
             configuracao.Cronograma.ConferenciasDasBancas, configuracao.Avaliacao.ConferenciasDasBancas),
-        new ItemConformidade("etapa_correcao_independente_com_dois_corretores", DimensaoConformidade.Etapas, "Etapa de tipo que exige correção independente com regra de consolidação de ao menos dois corretores distintos", PendenciasDaCorrecaoIndependente.CausasDaCorrecaoIndependente(configuracao, corretores).Count == 0),
+        Veredicto.Com(PendenciasDaCorrecaoIndependente.CausasDaCorrecaoIndependente(configuracao, corretores), etapas.EtapasRecusadasPelaLeitura)
+            .NoItem("etapa_correcao_independente_com_dois_corretores", DimensaoConformidade.Etapas, "Etapa de tipo que exige correção independente com regra de consolidação de ao menos dois corretores distintos"),
         EtapasNoCronograma.ItemDaJanelaDaEtapaNaFase(cronograma, etapas),
     ];
 
