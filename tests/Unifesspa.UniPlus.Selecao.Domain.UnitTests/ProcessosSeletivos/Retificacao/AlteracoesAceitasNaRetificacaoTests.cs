@@ -143,4 +143,30 @@ public sealed class AlteracoesAceitasNaRetificacaoTests
     [InlineData(Etapas)]
     public void Conferir_BancaResponsavelDoProduto_Aceita(string bloco) =>
         Conferir(Alt(bloco, "lugar", "publicacoesPrevistas/0/bancaResponsavelChave", $"{bloco}/0/publicacoesPrevistas/0/bancaResponsavelChave")).Should().BeEmpty();
+    [Theory]
+    [InlineData("itensDeAvaliacao", TipoDaAlteracao.ParteIncluida)]
+    [InlineData("itensDeAvaliacao", TipoDaAlteracao.ParteRetirada)]
+    [InlineData("itensDeAvaliacao", TipoDaAlteracao.OrdemAlterada)]
+    [InlineData("escalaDeAtendimento", TipoDaAlteracao.ParteIncluida)]
+    [InlineData("escalaDeAtendimento", TipoDaAlteracao.ParteRetirada)]
+    [InlineData("escalaDeAtendimento", TipoDaAlteracao.OrdemAlterada)]
+    public void Conferir_ListaDeEtapaExistenteAlterada_RecusaNoItem(string lista, TipoDaAlteracao tipo)
+    {
+        string ponteiro = $"/etapas/0/{lista}/0";
+        FieldError recusa = Conferir(new AlteracoesDoDocumento.Alteracao(Etapas, "etapa", lista, ponteiro, tipo)).Should().ContainSingle().Which;
+        recusa.Field.Should().Be(ponteiro);
+        recusa.Error.Code.Should().Be(RetificacaoErrorCodes.AlteracaoAindaNaoAceita);
+    }
+
+    [Theory]
+    [InlineData(Fases)]
+    [InlineData(Etapas)]
+    public void Conferir_ParteNovaAoFim_Aceita(string bloco) =>
+        Conferir(new AlteracoesDoDocumento.Alteracao(bloco, "nova", null, $"{bloco}/1", TipoDaAlteracao.ParteIncluida)).Should().BeEmpty();
+
+    [Theory]
+    [InlineData(Fases, "bancasRequeridas")]
+    [InlineData(Etapas, "bancas")]
+    public void Conferir_BancaNova_Aceita(string bloco, string lista) =>
+        Conferir(new AlteracoesDoDocumento.Alteracao(bloco, "parte", lista, $"{bloco}/0/{lista}/0", TipoDaAlteracao.ParteIncluida)).Should().BeEmpty();
 }
