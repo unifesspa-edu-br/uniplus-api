@@ -4,22 +4,32 @@ using System.Globalization;
 
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.FasesEEtapas;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Formularios;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.LeituraDoDocumento;
 
 internal static class ConferenciaDosFormulariosDeFaseConcluida
 {
     internal static IReadOnlyList<FieldError> Conferir(AlteracoesDoDocumento alteracoes,
-        IReadOnlyList<FormularioNoDocumento> formularios, AndamentoDasFases andamento) =>
-        [.. alteracoes.Itens.Where(AlteracoesAceitasNaRetificacao.EnvioComOCadastroEmAnalise)
-            .Where(alteracao => FaseConcluida(alteracao, formularios, andamento))
-            .Select(static alteracao => new FieldError(alteracao.Ponteiro, new DomainError(
-                RetificacaoErrorCodes.FaseConcluidaAlterada, "A opção de envio do formulário de fase concluída não pode ser alterada.")))];
+        IReadOnlyList<FormularioNoDocumento> enviados, IReadOnlyList<FormularioDeclarado> daBase, AndamentoDasFases andamento) =>
+        [.. alteracoes.Itens.Where(Protegida).Where(a => FaseConcluida(a, enviados, daBase, andamento))
+            .Select(static a => new FieldError(a.Ponteiro, new DomainError(RetificacaoErrorCodes.FaseConcluidaAlterada,
+                $"O formulário '{a.Chave}' de fase concluída não pode ser incluído, retirado nem ter obrigatoriedade, fase ou opção de envio alterados.")))];
 
-    private static bool FaseConcluida(AlteracoesDoDocumento.Alteracao alteracao,
-        IReadOnlyList<FormularioNoDocumento> formularios, AndamentoDasFases andamento)
+    private static bool Protegida(AlteracoesDoDocumento.Alteracao a) =>
+        (a.Bloco == "/formularios" && a.Tipo is TipoDaAlteracao.ParteIncluida or TipoDaAlteracao.ParteIncluidaForaDoFim or TipoDaAlteracao.ParteRetirada)
+        || FormulariosAceitosNaRetificacao.CampoDoFormulario(a, "obrigatorio")
+        || FormulariosAceitosNaRetificacao.CampoDoFormulario(a, "faseChave")
+        || FormulariosAceitosNaRetificacao.CampoDoFormulario(a, "permiteEnviarComOCadastroEmAnalise");
+
+    private static bool FaseConcluida(AlteracoesDoDocumento.Alteracao a, IReadOnlyList<FormularioNoDocumento> enviados,
+        IReadOnlyList<FormularioDeclarado> daBase, AndamentoDasFases andamento)
     {
-        int posicao = int.Parse(PonteiroNoDocumento.SegmentosDoPonteiro(alteracao.Ponteiro)[1], CultureInfo.InvariantCulture);
-        string? fase = formularios.FirstOrDefault(formulario => formulario.PosicaoNoDocumento == posicao)?.FaseChave;
-        return andamento.FaseConcluida(null, fase);
+        Guid? origem = a.Tipo is TipoDaAlteracao.ParteIncluida or TipoDaAlteracao.ParteIncluidaForaDoFim
+            ? null : daBase.FirstOrDefault(f => f.Codigo.Valor == a.Chave)?.FaseId;
+        IReadOnlyList<string> segmentos = PonteiroNoDocumento.SegmentosDoPonteiro(a.Ponteiro);
+        string? destino = a.Tipo != TipoDaAlteracao.ParteRetirada && segmentos.Count > 1
+            && int.TryParse(segmentos[1], NumberStyles.None, CultureInfo.InvariantCulture, out int posicao)
+            ? enviados.FirstOrDefault(f => f.PosicaoNoDocumento == posicao)?.FaseChave : null;
+        return andamento.FaseConcluida(origem, destino);
     }
 }

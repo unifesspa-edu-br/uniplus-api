@@ -1,11 +1,14 @@
 namespace Unifesspa.UniPlus.Selecao.Application.UnitTests.Commands;
 
 using System.Text.Json.Nodes;
+
 using AwesomeAssertions;
+
 using NSubstitute;
+
 using Unifesspa.UniPlus.Configuracao.Contracts;
-using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Kernel.Results;
+using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Application.Commands.ProcessosSeletivos;
 using Unifesspa.UniPlus.Selecao.Application.Services;
@@ -15,13 +18,13 @@ using Unifesspa.UniPlus.Selecao.Application.Services.Retificacao;
 using Unifesspa.UniPlus.Selecao.Application.UnitTests.TestSupport;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
-using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.LeituraDoDocumento;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Formularios;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.LeituraDoDocumento;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Retificacao;
 using Unifesspa.UniPlus.Selecao.Domain.UnitTests.Cenarios;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
-using Unifesspa.UniPlus.Testes.Compartilhado;
 using Unifesspa.UniPlus.Selecao.Infrastructure.DocumentoDaConfiguracao;
+using Unifesspa.UniPlus.Testes.Compartilhado;
 
 public sealed class AplicacaoDosFormulariosDaRetificacaoTests
 {
@@ -103,15 +106,25 @@ public sealed class AplicacaoDosFormulariosDaRetificacaoTests
 
     private static JsonObject FormularioNovo(string fase) => new()
     {
-        ["codigo"] = "ZZZ_NOVO", ["faseChave"] = fase, ["obrigatorio"] = true, ["titulo"] = "Novo",
-        ["paginas"] = new JsonArray(
-            new JsonObject { ["codigo"] = "DADOS", ["tipo"] = "SECAO", ["titulo"] = "Dados" },
-            new JsonObject { ["codigo"] = "REVISAO", ["tipo"] = "BLOCO", ["bloco"] = "REVISAO_E_ACEITE", ["titulo"] = "Revisão" }),
-        ["itens"] = new JsonArray(new JsonObject
-        {
-            ["codigoDoDado"] = DadoCitadoDeTeste.Dado, ["paginaCodigo"] = "DADOS", ["ordem"] = 1,
-            ["rotulo"] = "Tem renda?", ["obrigatoriedade"] = new JsonObject { ["tipo"] = "SEMPRE" },
-        }),
+        ["codigo"] = "ZZZ_NOVO",
+        ["faseChave"] = fase,
+        ["obrigatorio"] = true,
+        ["titulo"] = "Novo",
+        ["paginas"] = PaginasDoFormularioNovo(),
+        ["itens"] = new JsonArray(ItemDoFormularioNovo()),
+    };
+
+    private static JsonArray PaginasDoFormularioNovo() => new(
+        new JsonObject { ["codigo"] = "DADOS", ["tipo"] = "SECAO", ["titulo"] = "Dados" },
+        new JsonObject { ["codigo"] = "REVISAO", ["tipo"] = "BLOCO", ["bloco"] = "REVISAO_E_ACEITE", ["titulo"] = "Revisão" });
+
+    private static JsonObject ItemDoFormularioNovo() => new()
+    {
+        ["codigoDoDado"] = DadoCitadoDeTeste.Dado,
+        ["paginaCodigo"] = "DADOS",
+        ["ordem"] = 1,
+        ["rotulo"] = "Tem renda?",
+        ["obrigatoriedade"] = new JsonObject { ["tipo"] = "SEMPRE" },
     };
 
     private static void DeclararFormularios(ProcessoSeletivo processo)
@@ -125,11 +138,7 @@ public sealed class AplicacaoDosFormulariosDaRetificacaoTests
 
     private static DocumentoDaRetificacao DocumentoComFormularioNovo(FormularioProcesso mantido, string fase)
     {
-        Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.LeituraDoDocumento.FormularioNoDocumento novo = new(2, "NOVO", fase)
-        {
-            Obrigatorio = true, Titulo = "Novo", Paginas = [new(0, "DADOS", "SECAO") { Titulo = "Dados" }, new(1, "REVISAO", "BLOCO") { Bloco = "REVISAO_E_ACEITE", Titulo = "Revisão" }],
-            Itens = [new(3, "DADO_AUSENTE", "DADOS", "1")], Termos = [new(4, "ACEITE", "TERMO_AUSENTE", "1")],
-        };
+        Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.LeituraDoDocumento.FormularioNoDocumento novo = FormularioNovoNoDocumento(fase);
         DeclaracoesDoDocumento declaracoes = new(new(null, null, null, null, null, null, null), [])
         { Formularios = [new(0, "AAA", fase), new(1, mantido.Codigo.Valor, fase), novo, new(3, "ZZZ", fase)], Exigencias = new([], []) };
         AlteracoesDoDocumento alteracoes = new([
@@ -138,6 +147,15 @@ public sealed class AplicacaoDosFormulariosDaRetificacaoTests
         JsonObject enviado = new() { ["formularios"] = new JsonArray(new JsonObject { ["codigo"] = mantido.Codigo.Valor }, new JsonObject { ["codigo"] = "NOVO" }), ["documentosExigidos"] = new JsonObject() };
         return new(alteracoes, new([], []), declaracoes, enviado);
     }
+
+    private static Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.LeituraDoDocumento.FormularioNoDocumento FormularioNovoNoDocumento(string fase) => new(2, "NOVO", fase)
+    {
+        Obrigatorio = true,
+        Titulo = "Novo",
+        Paginas = [new(0, "DADOS", "SECAO") { Titulo = "Dados" }, new(1, "REVISAO", "BLOCO") { Bloco = "REVISAO_E_ACEITE", Titulo = "Revisão" }],
+        Itens = [new(3, "DADO_AUSENTE", "DADOS", "1")],
+        Termos = [new(4, "ACEITE", "TERMO_AUSENTE", "1")],
+    };
 
     private static CenarioDoRascunho CadastrosParaFase()
     {

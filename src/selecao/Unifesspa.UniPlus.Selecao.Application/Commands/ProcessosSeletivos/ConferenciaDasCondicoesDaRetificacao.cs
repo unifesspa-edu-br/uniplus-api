@@ -33,7 +33,7 @@ public sealed class ConferenciaDasCondicoesDaRetificacao(LeituraDosDadosDaExecuc
         ProcessoSeletivo processo, RetificacaoPeloDocumento origem, InstanteDoComando instante, CancellationToken cancellationToken)
         => origem.Base.VersaoReidratada.IsSuccess
             ? ConferirContraAVersaoVigenteAsync(processo, origem, instante, cancellationToken)
-            : Task.FromResult(new CondicoesConferidas(AlteracoesAceitasNaRetificacao.Conferir(origem.Documento.Alteracoes, null), [], []));
+            : Task.FromResult(new CondicoesConferidas(AlteracoesAceitasNaRetificacao.Conferir(origem.Documento.Alteracoes, null, null), [], []));
 
     private async Task<CondicoesConferidas> ConferirContraAVersaoVigenteAsync(
         ProcessoSeletivo processo, RetificacaoPeloDocumento origem, InstanteDoComando instante, CancellationToken cancellationToken)
@@ -53,9 +53,16 @@ public sealed class ConferenciaDasCondicoesDaRetificacao(LeituraDosDadosDaExecuc
             daBase.Cronograma.CronogramaFases, daBase.Avaliacao.Etapas, processo.CronogramaFases, processo.Etapas, lidos.ItensPublicados);
         IReadOnlyList<FieldError> ciclosNovos = ConferirCiclosNovos(processo, origem, daBase, lidos);
 
+        return ConferirAlteracoes(processo, origem, daBase, andamento, lidos, (prazos, ciclos), ciclosNovos);
+    }
+
+    private CondicoesConferidas ConferirAlteracoes(ProcessoSeletivo processo, RetificacaoPeloDocumento origem,
+        ConfiguracaoPublicada daBase, AndamentoDasFases andamento, DadosDaExecucao lidos, (IReadOnlyList<FieldError> Prazos, IReadOnlyList<FieldError> Ciclos) prazosECiclos,
+        IReadOnlyList<FieldError> ciclosNovos)
+    {
         DeclaracoesDoDocumento? declaracoesDaBase = DeclaracoesDaBase(origem);
         MudancaNosMotivos? mudanca = ApurarMudancaNosMotivos(origem, processo, daBase, declaracoesDaBase);
-        return new CondicoesConferidas([.. ConferirAlteracoesDoDocumento(origem, daBase, andamento), .. ConferenciaDasBancasEmFaseIniciada.ConferirPublico(origem.Documento.Alteracoes, andamento), .. ConferirComprovacao(origem, processo, daBase, andamento, declaracoesDaBase), .. (mudanca is null ? [] : ConferenciaDosMotivosDaRetificacao.Conferir(mudanca, andamento))], [.. prazos, .. ciclos, .. ConferenciaDosPrazosEmEncerramento.Conferir(processo.Formularios, processo.CronogramaFases, lidos)], ciclosNovos)
+        return new CondicoesConferidas([.. ConferirAlteracoesDoDocumento(origem, daBase, andamento), .. ConferenciaDasBancasEmFaseIniciada.ConferirPublico(origem.Documento.Alteracoes, andamento), .. ConferirComprovacao(origem, processo, daBase, andamento, declaracoesDaBase), .. (mudanca is null ? [] : ConferenciaDosMotivosDaRetificacao.Conferir(mudanca, andamento))], [.. prazosECiclos.Prazos, .. prazosECiclos.Ciclos, .. ConferenciaDosPrazosEmEncerramento.Conferir(processo.Formularios, processo.CronogramaFases, lidos)], ciclosNovos)
         {
             MotivosQueSaem = mudanca?.RetiradosAceitos(lidos.FasesIniciadas) ?? [],
             DeclaracoesAusentes = DeclaracoesAusentesEmFasesProtegidas.DaVersao(daBase.Cronograma, daBase.Avaliacao, andamento)
@@ -70,8 +77,8 @@ public sealed class ConferenciaDasCondicoesDaRetificacao(LeituraDosDadosDaExecuc
     private static IReadOnlyList<FieldError> ConferirAlteracoesDoDocumento(
         RetificacaoPeloDocumento origem, ConfiguracaoPublicada daBase, AndamentoDasFases andamento) =>
     [
-        .. AlteracoesAceitasNaRetificacao.Conferir(origem.Documento.Alteracoes, daBase.ManifestacaoDeInteresse),
-        .. ConferenciaDosFormulariosDeFaseConcluida.Conferir(origem.Documento.Alteracoes, origem.Documento.Declaracoes.Formularios, andamento),
+        .. AlteracoesAceitasNaRetificacao.Conferir(origem.Documento.Alteracoes, daBase.ManifestacaoDeInteresse, daBase.Coleta.FormulariosDeclarados),
+        .. ConferenciaDosFormulariosDeFaseConcluida.Conferir(origem.Documento.Alteracoes, origem.Documento.Declaracoes.Formularios, daBase.Coleta.FormulariosDeclarados, andamento),
         .. ConferenciaDasBancasEmFaseIniciada.Conferir(origem.Documento.Alteracoes, andamento),
         .. ConferenciaDoProdutoJaPublicadoNaRetificacao.Conferir(origem.Documento.Alteracoes, andamento),
     ];

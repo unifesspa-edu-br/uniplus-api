@@ -90,7 +90,18 @@ internal sealed class CenarioDeRetificacaoPublicada
 
     public void ComConfiguracaoPublicadaDoProcesso()
     {
-        _configuracaoPublicada = ConfiguracaoPublicadaDeTeste.DoProcesso(Processo);
+        ConfiguracaoPublicada configuracao = ConfiguracaoPublicadaDeTeste.DoProcesso(Processo);
+        ColetaDeclarada coleta = configuracao.Coleta;
+        ColetaDeclarada copia = ColetaDeclarada.ComOpcoesDosDados(coleta.OpcoesDosDados, coleta.Campos, coleta.GruposColetados,
+            [.. coleta.Formularios.Select(static formulario => formulario.ComOConteudoDe(formulario))], coleta.TermosExigidos,
+            coleta.RegrasDerivacao, coleta.ReferenciaTemporalDados);
+        _configuracaoPublicada = ConfiguracaoPublicadaDeTeste.ComColeta(configuracao, copia);
+        ConfigurarCodecs(reidratavel: true);
+    }
+
+    public void ComConfiguracaoPublicadaDe(ProcessoSeletivo processo)
+    {
+        _configuracaoPublicada = ConfiguracaoPublicadaDeTeste.DoProcesso(processo);
         ConfigurarCodecs(reidratavel: true);
     }
 
