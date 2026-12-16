@@ -3,6 +3,7 @@ namespace Unifesspa.UniPlus.Selecao.Application.UnitTests.Commands;
 using System.Text.Json.Nodes;
 
 using AwesomeAssertions;
+
 using NSubstitute;
 
 using Unifesspa.UniPlus.Kernel.Results;

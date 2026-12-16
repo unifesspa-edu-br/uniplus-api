@@ -1,11 +1,14 @@
 namespace Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.LeituraDoDocumento;
 
 using AwesomeAssertions;
+
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.FasesEEtapas;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.LeituraDoDocumento;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Retificacao;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
+
 using Xunit;
+
 using static Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.LeituraDoDocumento.DocumentoLidoDeTeste;
 
 public sealed class OrigemDasBancasDaRetificacaoTests
@@ -60,8 +63,11 @@ public sealed class OrigemDasBancasDaRetificacaoTests
     private static DeclaracoesDoDocumento DocumentoComBancas()
     {
         DeclaracoesDoDocumento documento = ConfiguracaoLidaDeTeste.DocumentoComMotivos();
-        return documento with { Fases = [documento.Fases[0] with { Bancas = [Banca(0, "fase", "ANALISE_RECURSOS", [], Votacao())] }, documento.Fases[1]],
-            Etapas = [documento.Etapas[0] with { Bancas = [Banca(0, "etapa", "ANALISE_RECURSOS", [], Votacao())] }] };
+        return documento with
+        {
+            Fases = [documento.Fases[0] with { Bancas = [Banca(0, "fase", "ANALISE_RECURSOS", [], Votacao())] }, documento.Fases[1]],
+            Etapas = [documento.Etapas[0] with { Bancas = [Banca(0, "etapa", "ANALISE_RECURSOS", [], Votacao())] }]
+        };
     }
 
     private static AlteracoesDoDocumento Alteracoes() => new([
