@@ -10,6 +10,7 @@ using Services.AcessoPelaBanca;
 using Services.Comprovantes;
 using Services.DocumentoDaConfiguracao;
 using Services.ExportacaoDaVersaoPublicada;
+using Services.GradeDeInscricoes;
 using Services.InscricaoAdministrativa;
 using Services.Inscricoes;
 using Services.ListagemDeInscricoes;
@@ -170,6 +171,7 @@ public static class SelecaoApplicationServiceRegistration
 
     private static void AddConsultaAdministrativaDasInscricoes(IServiceCollection services)
     {
+        services.AddScoped<LeituraDaGradeDoProcesso>();
         services.AddScoped<ProjetorDaInscricaoAdministrativa>();
         services.AddScoped<LeituraDaInscricaoAdministrativa>();
         services.AddScoped<LeituraDosRegistrosDaInscricao>();
