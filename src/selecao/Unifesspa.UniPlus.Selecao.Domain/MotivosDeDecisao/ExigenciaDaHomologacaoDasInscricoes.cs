@@ -6,6 +6,7 @@ using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Errors;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Cronograma;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Formularios;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.HomologacaoDasInscricoes;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
@@ -17,6 +18,12 @@ public sealed class ExigenciaDaHomologacaoDasInscricoes : IExigenciaDeMotivos
 {
     private const string CampoDaRegra = "regraDeHomologacao";
     private const TipoMotivoDeDecisao Tipo = TipoMotivoDeDecisao.HomologacaoDasInscricoes;
+
+    public IReadOnlyList<FaseOuEtapaCitada> PartesRecusadasQueImpedemConhecer(ConfiguracaoDeclarada configuracao)
+    {
+        ArgumentNullException.ThrowIfNull(configuracao);
+        return ExigenciaDaHomologacaoPorOrigem.FasesRecusadasQueImpedemConhecerHomologacao(configuracao.CronogramaLido());
+    }
 
     public IEnumerable<FieldError> TiposNaoDeclarados(ConfiguracaoDeclarada configuracao, LugaresDaDecisao lugares)
     {
@@ -100,7 +107,7 @@ public sealed class ExigenciaDaHomologacaoDasInscricoes : IExigenciaDeMotivos
     /// <summary>A fase com regra de homologação e o lugar que a sua própria declaração ocupa no retrato, não o de outra fase de mesma origem.</summary>
     private sealed record FaseComRegra(FaseDeclarada Fase, int Posicao, RegraDeHomologacaoDasInscricoes Regra, LugarNoProcesso? Lugar)
     {
-        public bool DeclaraOTipo => Lugar?.TiposDeDecisao.Contains(Tipo) is true;
+        public bool DeclaraOTipo => Lugar?.Declara(Tipo) is true;
 
         public bool TiposComParteRecusada => Lugar?.TiposDeDecisaoComParteRecusada is true;
     }

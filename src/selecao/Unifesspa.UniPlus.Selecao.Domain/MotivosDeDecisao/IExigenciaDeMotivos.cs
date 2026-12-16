@@ -12,6 +12,12 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 public interface IExigenciaDeMotivos
 {
     /// <summary>
+    /// As fases e etapas recusadas pela leitura que impedem a exigência de saber se há decisão a justificar;
+    /// vazio quando a leitura não recusou nada do que ela lê.
+    /// </summary>
+    IReadOnlyList<FaseOuEtapaCitada> PartesRecusadasQueImpedemConhecer(ConfiguracaoDeclarada configuracao);
+
+    /// <summary>
     /// As faltas de tipo de decisão não declarado: a decisão que o processo exige e nenhum lugar declara produzir, salvo quando a
     /// leitura recusou parte do que declara os tipos. Antecedem, em todas as exigências, a cobertura.
     /// </summary>

@@ -7,5 +7,6 @@ public static class ExigenciasDeMotivos
     [
         new ExigenciaDaIsencaoDaTaxa(),
         new ExigenciaDaHomologacaoDasInscricoes(),
+        new ExigenciaDaAnaliseDocumental(),
     ];
 }

@@ -104,4 +104,7 @@ public sealed class LugaresDaDecisao
 /// deles: então os tipos declarados são só os aceitos, e o lugar pode declarar outros que não se sabe quais são.
 /// </summary>
 internal sealed record LugarNoProcesso(
-    LugarDaDecisao Lugar, Guid Linha, string Descricao, IReadOnlySet<TipoMotivoDeDecisao> TiposDeDecisao, bool TiposDeDecisaoComParteRecusada, FaseOuEtapaCitada Citada);
+    LugarDaDecisao Lugar, Guid Linha, string Descricao, IReadOnlySet<TipoMotivoDeDecisao> TiposDeDecisao, bool TiposDeDecisaoComParteRecusada, FaseOuEtapaCitada Citada)
+{
+    internal bool Declara(TipoMotivoDeDecisao tipo) => TiposDeDecisao.Contains(tipo);
+}

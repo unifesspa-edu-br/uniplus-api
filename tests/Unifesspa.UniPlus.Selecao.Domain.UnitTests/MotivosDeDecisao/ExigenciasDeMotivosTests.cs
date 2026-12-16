@@ -16,7 +16,7 @@ public sealed class ExigenciasDeMotivosTests
     public void Registro_ComecaPelaIsencao()
     {
         ExigenciasDeMotivos.Todas.Select(static exigencia => exigencia.GetType()).Should().Equal(
-            typeof(ExigenciaDaIsencaoDaTaxa), typeof(ExigenciaDaHomologacaoDasInscricoes));
+            typeof(ExigenciaDaIsencaoDaTaxa), typeof(ExigenciaDaHomologacaoDasInscricoes), typeof(ExigenciaDaAnaliseDocumental));
     }
 
     [Fact(DisplayName = "A cobertura agrega as faltas de cada exigência na ordem do registro")]
@@ -121,6 +121,8 @@ public sealed class ExigenciasDeMotivosTests
         public static ExigenciaFalsa DeCobertura(string codigo) => new(null, codigo);
 
         public static ExigenciaFalsa Com(string codigoDoTipoNaoDeclarado, string codigoDaCobertura) => new(codigoDoTipoNaoDeclarado, codigoDaCobertura);
+
+        public IReadOnlyList<FaseOuEtapaCitada> PartesRecusadasQueImpedemConhecer(ConfiguracaoDeclarada configuracao) => [];
 
         public IEnumerable<FieldError> TiposNaoDeclarados(ConfiguracaoDeclarada configuracao, LugaresDaDecisao lugares) => Falta(codigoDoTipoNaoDeclarado);
 
