@@ -11,7 +11,8 @@ internal static class ManifestoDeEtapasVagasEClassificacao
 {
     internal static readonly Dictionary<Type, (string[] Congeladas, (string Propriedade, string Motivo)[] Excluidas)> Entradas = new()
     {
-        [typeof(AvaliacaoDeclarada)] = (["Etapas", "CriteriosDesempate", "Classificacao", "ConferenciasDasBancas"], []),
+        [typeof(AvaliacaoDeclarada)] = (["Etapas", "CriteriosDesempate", "Classificacao", "ConferenciasDasBancas"],
+            [("ChavesDasBancasRetiradas", "As chaves das bancas retiradas só reservam o nome na conferência da retificação e não entram na configuração publicada.")]),
         [typeof(VagasDeclaradas)] = (
             ["DistribuicaoVagas", "OpcoesDeCurso", "Fada", "Cascata", "AtendimentoEspecializado"],
             [("AplicaFada", "A configuração publicada deriva o sinalizador da presença do FADA congelado."),

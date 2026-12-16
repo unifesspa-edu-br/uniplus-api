@@ -1,5 +1,6 @@
 namespace Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
+using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Bancas;
@@ -25,6 +26,7 @@ public sealed class CronogramaDeclarado
         IEnumerable<IdentidadeDaBanca> identidades) => new(localidade, algoritmo, fases)
         {
             ConferenciasDasBancas = ConferenciasDasBancasPorChave.DasIdentidades(identidades, LugarDaBanca.Fase),
+            ChavesDasBancasRetiradas = [.. identidades.Where(banca => banca.Lugar == LugarDaBanca.Fase && banca.RetiradaNaVersao is not null).Select(static banca => banca.Chave)],
         };
 
     public LocalidadeRegente? Localidade { get; }
@@ -32,6 +34,8 @@ public sealed class CronogramaDeclarado
     public ReferenciaRegra? AlgoritmoContagemPrazo { get; }
 
     public IReadOnlyList<FaseCronograma> CronogramaFases { get; }
+
+    public IReadOnlyList<ChaveLocal> ChavesDasBancasRetiradas { get; internal init; } = [];
 
     public ConferenciasDasBancasPorChave ConferenciasDasBancas { get; internal init; } = new([]);
 }

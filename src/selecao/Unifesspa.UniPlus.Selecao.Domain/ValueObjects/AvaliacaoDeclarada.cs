@@ -1,5 +1,6 @@
 namespace Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
+using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Bancas;
@@ -23,9 +24,12 @@ public sealed class AvaliacaoDeclarada
         IEnumerable<IdentidadeDaBanca> identidades) => new(etapas, criterios, classificacao)
         {
             ConferenciasDasBancas = ConferenciasDasBancasPorChave.DasIdentidades(identidades, LugarDaBanca.Etapa),
+            ChavesDasBancasRetiradas = [.. identidades.Where(banca => banca.Lugar == LugarDaBanca.Etapa && banca.RetiradaNaVersao is not null).Select(static banca => banca.Chave)],
         };
 
     public IReadOnlyList<EtapaProcesso> Etapas { get; }
+
+    public IReadOnlyList<ChaveLocal> ChavesDasBancasRetiradas { get; internal init; } = [];
 
     public ConferenciasDasBancasPorChave ConferenciasDasBancas { get; internal init; } = new([]);
 

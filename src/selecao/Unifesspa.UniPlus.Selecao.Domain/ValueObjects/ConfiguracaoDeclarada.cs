@@ -95,10 +95,12 @@ public sealed class ConfiguracaoDeclarada
         CronogramaDeclarado cronograma = new(Cronograma.Localidade, Cronograma.AlgoritmoContagemPrazo, [.. Cronograma.CronogramaFases, .. fases])
         {
             ConferenciasDasBancas = Cronograma.ConferenciasDasBancas.Com(inclusoes?.ConferenciasDasFases ?? new([])),
+            ChavesDasBancasRetiradas = Cronograma.ChavesDasBancasRetiradas,
         };
         AvaliacaoDeclarada avaliacao = new([.. Avaliacao.Etapas, .. etapas], Avaliacao.CriteriosDesempate, Avaliacao.Classificacao)
         {
             ConferenciasDasBancas = Avaliacao.ConferenciasDasBancas.Com(inclusoes?.ConferenciasDasEtapas ?? new([])),
+            ChavesDasBancasRetiradas = Avaliacao.ChavesDasBancasRetiradas,
         };
         return Copiar(cronograma, avaliacao, Coleta, Origem);
     }
@@ -109,10 +111,12 @@ public sealed class ConfiguracaoDeclarada
         CronogramaDeclarado cronograma = new(Cronograma.Localidade, Cronograma.AlgoritmoContagemPrazo, Cronograma.CronogramaFases)
         {
             ConferenciasDasBancas = dasFases?.Com(Cronograma.ConferenciasDasBancas) ?? Cronograma.ConferenciasDasBancas,
+            ChavesDasBancasRetiradas = Cronograma.ChavesDasBancasRetiradas,
         };
         AvaliacaoDeclarada avaliacao = new(Avaliacao.Etapas, Avaliacao.CriteriosDesempate, Avaliacao.Classificacao)
         {
             ConferenciasDasBancas = dasEtapas?.Com(Avaliacao.ConferenciasDasBancas) ?? Avaliacao.ConferenciasDasBancas,
+            ChavesDasBancasRetiradas = Avaliacao.ChavesDasBancasRetiradas,
         };
         return Copiar(cronograma, avaliacao, Coleta, Origem);
     }
