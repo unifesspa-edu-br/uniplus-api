@@ -4,18 +4,9 @@ using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Bancas;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Edicao;
-using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Retificacao;
 
 internal static class PlanoDasIdentidadesDasBancas
 {
-    internal static void Retirar(IEnumerable<IdentidadeDaBanca> identidades, IReadOnlyList<BancaRetirada> retiradas, int numeroDaVersao)
-    {
-        foreach (BancaRetirada retirada in retiradas)
-        {
-            identidades.Single(identidade => identidade.Id == retirada.Id).RetirarNaVersao(numeroDaVersao);
-        }
-    }
-
     /// <summary>
     /// Ponto único da conciliação: cada produto cita a banca pela chave e recebe a identidade que a chave tem agora, ou nenhuma quando
     /// a banca foi retirada ou nunca existiu (a chave fica). Devolve a troca das identidades que saem e entram.

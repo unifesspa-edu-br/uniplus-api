@@ -75,8 +75,7 @@ public sealed class ProcessoSeletivo : SoftDeletableEntity
     public IReadOnlyList<EtapaProcesso> Etapas => [.. OrdemDaConfiguracao.Etapas(_etapas)];
 
     /// <summary>As etapas declaradas na fase <paramref name="faseCodigo"/>, na ordem em que foram enviadas.</summary>
-    public IReadOnlyList<EtapaProcesso> EtapasDaFase(string faseCodigo) =>
-        [.. Etapas.Where(e => string.Equals(e.FaseCodigo, faseCodigo, StringComparison.Ordinal))];
+    public IReadOnlyList<EtapaProcesso> EtapasDaFase(string faseCodigo) => [.. Etapas.Where(e => string.Equals(e.FaseCodigo, faseCodigo, StringComparison.Ordinal))];
 
     private readonly List<FaseCronograma> _cronogramaFases = [];
 
@@ -533,10 +532,7 @@ public sealed class ProcessoSeletivo : SoftDeletableEntity
 
     private Result<VersaoConfiguracao> AssumirVersaoEmitida(Result<VersaoEmitida> emissao)
     {
-        if (emissao.IsFailure)
-        {
-            return Result<VersaoConfiguracao>.Failure(emissao.Error!);
-        }
+        if (emissao.IsFailure) return Result<VersaoConfiguracao>.Failure(emissao.Error!);
 
         Situacao = SituacaoDoProcessoSeletivo.Publicado;
         AddDomainEvent(emissao.Value!.Evento);
@@ -554,7 +550,12 @@ public sealed class ProcessoSeletivo : SoftDeletableEntity
         return ExecucaoDaEdicao.PlanejarEAplicar(
             Situacao.RecusaDeRetificacaoForaDoPublicado(),
             () => plano.Planejar(Declaracao()),
-            planejado => { Aplicar(planejado, plano.RetirarBancasEConferir(_identidadesDasBancas)); ManifestacaoDeInteresse = plano.Manifestacao ?? ManifestacaoDeInteresse; });
+            planejado =>
+            {
+                plano.RetirarBancas(_identidadesDasBancas);
+                Aplicar(planejado, plano.ConferenciasDasBancas(_identidadesDasBancas));
+                ManifestacaoDeInteresse = plano.Manifestacao ?? ManifestacaoDeInteresse;
+            });
     }
 
     /// <summary>
@@ -568,8 +569,7 @@ public sealed class ProcessoSeletivo : SoftDeletableEntity
     /// O protocolo de edição (ADR-0125 §5): a guarda de mutação, o plano calculado sem efeito e a aplicação do plano.
     /// A aplicação só roda com o plano aprovado e nunca falha.
     /// </summary>
-    private Result Editar<TPlano>(Func<Result<TPlano>> planejar, Action<TPlano> aplicar) =>
-        ExecucaoDaEdicao.PlanejarEAplicar(MutacaoBloqueada(), planejar, aplicar);
+    private Result Editar<TPlano>(Func<Result<TPlano>> planejar, Action<TPlano> aplicar) => ExecucaoDaEdicao.PlanejarEAplicar(MutacaoBloqueada(), planejar, aplicar);
 
     private void Aplicar(IPlanoDaEdicao plano, ConferenciasDasBancasPorChave? conferencias = null, LugarDaBanca? lugar = null)
     {

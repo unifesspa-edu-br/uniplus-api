@@ -48,13 +48,12 @@ public sealed class ConferenciaDasCondicoesDaRetificacao(LeituraDosDadosDaExecuc
         ProcessoSeletivo processo, RetificacaoPeloDocumento origem, InstanteDoComando instante, CancellationToken cancellationToken)
     {
         ConfiguracaoPublicada daBase = origem.Base.VersaoReidratada.Value!.Configuracao;
-        IReadOnlyList<BancaRetirada> retiradas = origem.BancasRetiradas;
-        DadosDaExecucao lidos = await dados.LerAsync(processo.Id, daBase, instante.Instante, retiradas.Select(static banca => banca.Id).ToArray(), cancellationToken).ConfigureAwait(false);
-        return ConferirContraAVersao(processo, origem, daBase, lidos, retiradas);
+        DadosDaExecucao lidos = await dados.LerAsync(processo.Id, daBase, instante.Instante, origem.BancasRetiradas.Select(static banca => banca.Id).ToArray(), cancellationToken).ConfigureAwait(false);
+        return ConferirContraAVersao(processo, origem, daBase, lidos);
     }
 
     private CondicoesConferidas ConferirContraAVersao(ProcessoSeletivo processo, RetificacaoPeloDocumento origem,
-        ConfiguracaoPublicada daBase, DadosDaExecucao lidos, IReadOnlyList<BancaRetirada> retiradas)
+        ConfiguracaoPublicada daBase, DadosDaExecucao lidos)
     {
         AndamentoDasFases andamento = new(daBase.Cronograma.CronogramaFases, daBase.Avaliacao.Etapas, lidos);
         IReadOnlyList<FieldError> prazos = ConferenciaDosPrazosDaRetificacao.Conferir(processo.CronogramaFases, processo.Etapas, andamento, origem.DeclaracaoConferida(processo).Origem);
@@ -62,16 +61,23 @@ public sealed class ConferenciaDasCondicoesDaRetificacao(LeituraDosDadosDaExecuc
             daBase.Cronograma.CronogramaFases, daBase.Avaliacao.Etapas, processo.CronogramaFases, processo.Etapas, lidos.ItensPublicados);
         IReadOnlyList<FieldError> ciclosNovos = ConferirCiclosNovos(processo, origem, daBase, lidos);
 
-        return ConferirAlteracoes(processo, origem, daBase, andamento, lidos, retiradas, (prazos, ciclos, ciclosNovos));
+        return ConferirAlteracoes(processo, origem, daBase, andamento, lidos, (prazos, ciclos), ciclosNovos);
     }
 
     private CondicoesConferidas ConferirAlteracoes(ProcessoSeletivo processo, RetificacaoPeloDocumento origem,
-        ConfiguracaoPublicada daBase, AndamentoDasFases andamento, DadosDaExecucao lidos, IReadOnlyList<BancaRetirada> retiradas,
-        (IReadOnlyList<FieldError> Prazos, IReadOnlyList<FieldError> Ciclos, IReadOnlyList<FieldError> CiclosNovos) prazosECiclos)
+        ConfiguracaoPublicada daBase, AndamentoDasFases andamento, DadosDaExecucao lidos,
+        (IReadOnlyList<FieldError> Prazos, IReadOnlyList<FieldError> Ciclos) prazosECiclos, IReadOnlyList<FieldError> ciclosNovos)
     {
         DeclaracoesDoDocumento? declaracoesDaBase = DeclaracoesDaBase(origem);
         MudancaNosMotivos? mudanca = ApurarMudancaNosMotivos(origem, processo, daBase, declaracoesDaBase);
-        return new CondicoesConferidas([.. ConferirAlteracoesDoDocumento(origem, daBase, andamento, retiradas), .. ConferenciaDasBancasEmFaseIniciada.ConferirPublico(origem.Documento.Alteracoes, andamento), .. ConferenciaDasDesignacoesDasBancasRetiradas.Conferir(retiradas, lidos), .. ConferirComprovacao(origem, processo, daBase, andamento, declaracoesDaBase), .. (mudanca is null ? [] : ConferenciaDosMotivosDaRetificacao.Conferir(mudanca, andamento))], [.. prazosECiclos.Prazos, .. prazosECiclos.Ciclos, .. ConferenciaDosPrazosEmEncerramento.Conferir(processo.Formularios, processo.CronogramaFases, lidos)], prazosECiclos.CiclosNovos)
+        IReadOnlyList<FieldError> alteracoesConferidas = [.. ConferirAlteracoesDoDocumento(origem, daBase, andamento),
+            .. ConferenciaDasBancasEmFaseIniciada.ConferirPublico(origem.Documento.Alteracoes, andamento),
+            .. ConferenciaDasDesignacoesDasBancasRetiradas.Conferir(origem.BancasRetiradas, lidos),
+            .. ConferirComprovacao(origem, processo, daBase, andamento, declaracoesDaBase),
+            .. (mudanca is null ? [] : ConferenciaDosMotivosDaRetificacao.Conferir(mudanca, andamento))];
+        IReadOnlyList<FieldError> prazosConferidos = [.. prazosECiclos.Prazos, .. prazosECiclos.Ciclos,
+            .. ConferenciaDosPrazosEmEncerramento.Conferir(processo.Formularios, processo.CronogramaFases, lidos)];
+        return new CondicoesConferidas(alteracoesConferidas, prazosConferidos, ciclosNovos)
         {
             MotivosQueSaem = mudanca?.RetiradosAceitos(lidos.FasesIniciadas) ?? [],
             DeclaracoesAusentes = DeclaracoesAusentesEmFasesProtegidas.DaVersao(daBase.Cronograma, daBase.Avaliacao, andamento)
@@ -84,11 +90,11 @@ public sealed class ConferenciaDasCondicoesDaRetificacao(LeituraDosDadosDaExecuc
             declaracoesDaBase.MotivosDeDecisao, origem.Documento.Declaracoes.MotivosDeDecisao, processo.Declaracao(), daBase);
 
     private static IReadOnlyList<FieldError> ConferirAlteracoesDoDocumento(
-        RetificacaoPeloDocumento origem, ConfiguracaoPublicada daBase, AndamentoDasFases andamento, IReadOnlyList<BancaRetirada> retiradas) =>
+        RetificacaoPeloDocumento origem, ConfiguracaoPublicada daBase, AndamentoDasFases andamento) =>
     [
         .. AlteracoesAceitasNaRetificacao.Conferir(origem.Documento.Alteracoes, daBase.ManifestacaoDeInteresse, daBase.Coleta.FormulariosDeclarados),
         .. ConferenciaDosFormulariosDeFaseConcluida.Conferir(origem.Documento.Alteracoes, origem.Documento.Declaracoes.Formularios, daBase.Coleta.FormulariosDeclarados, andamento),
-        .. ConferenciaDasBancasEmFaseIniciada.Conferir(origem.Documento.Alteracoes, andamento, retiradas),
+        .. ConferenciaDasBancasEmFaseIniciada.Conferir(origem.Documento.Alteracoes, andamento, origem.BancasRetiradas),
         .. ConferenciaDoProdutoJaPublicadoNaRetificacao.Conferir(origem.Documento.Alteracoes, andamento),
     ];
 
