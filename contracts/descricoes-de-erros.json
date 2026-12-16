@@ -24499,17 +24499,23 @@
     {
       "codigo": "uniplus.selecao.motivo_de_decisao.cobertura_insuficiente",
       "requisitos": [
+        "UNI-REQ-0157",
+        "UNI-REQ-0275",
+        "UNI-REQ-0338",
+        "UNI-REQ-0501",
         "UNI-REQ-0123",
         "UNI-REQ-0285"
       ],
       "oQueAconteceu": [
+        "A fase ou etapa com banca que avalia a análise documental precisa escolher nela ao menos um motivo desfavorável de análise documental para justificar o indeferimento.",
         "Na isenção da taxa, cada fase ou etapa que declara essa decisão precisa ter, para cada fundamento habilitado quando há cobrança, pelo menos um motivo favorável e um desfavorável escolhidos nela. A falta aparece no ponteiro `/motivosDeDecisao`, com uma entrada para cada combinação de fase ou etapa, fundamento e sentido que falta (UNI-REQ-0123).",
         "Na homologação das inscrições, o deferimento exige ao menos um motivo favorável desse tipo escolhido na própria fase; a falta aparece no ponteiro `/cronograma/fases/i/regraDeHomologacao`. Cada condição da regra de uma fase que declara essa decisão precisa informar o código de um motivo desfavorável desse tipo escolhido na própria fase. A falta aparece no ponteiro `/cronograma/fases/i/regraDeHomologacao/alternativas/a/condicoes/c/motivoDesfavoravelCodigo`, com uma entrada para cada condição descoberta, mesmo que várias apontem para o mesmo código.",
         "A cobertura é conferida antes de congelar a configuração, na publicação e na retificação em ato único. As faltas são reunidas com as demais pendências da conferência; a recusa sai com **422**. O painel de conformidade também indica cobertura pendente."
       ],
       "comoResolver": [
+        "Declare o tipo `ANALISE_DOCUMENTAL` na fase ou etapa indicada e escolha nela um motivo desfavorável desse tipo.",
         "Para a isenção, escolha na fase ou etapa indicada um motivo do tipo `ISENCAO_DA_TAXA` para cada fundamento e sentido que faltam. Para a homologação, escolha ao menos um motivo favorável na fase e informe em cada condição o código de um motivo desfavorável do tipo de homologação escolhido na mesma fase. Se necessário, peça a quem mantém o cadastro que crie o motivo e escolha-o no rascunho.",
-        "Para escolher o motivo, use `PUT /api/selecao/processos-seletivos/{id}/fases/{tipoFaseOrigemId}/motivos-de-decisao/{motivoId}` ou, para a isenção em uma etapa, `PUT /api/selecao/processos-seletivos/{id}/etapas/{etapaId}/motivos-de-decisao/{motivoId}`. Corrija as demais pendências e tente publicar ou retificar novamente."
+        "Para escolher o motivo, use `PUT /api/selecao/processos-seletivos/{id}/fases/{tipoFaseOrigemId}/motivos-de-decisao/{motivoId}` ou, para a isenção ou a análise documental em uma etapa, `PUT /api/selecao/processos-seletivos/{id}/etapas/{etapaId}/motivos-de-decisao/{motivoId}`. Corrija as demais pendências e tente publicar ou retificar novamente."
       ],
       "ondeAparece": [
         "Conferência da publicação do edital",
@@ -24932,13 +24938,23 @@
     {
       "codigo": "uniplus.selecao.motivo_de_decisao.tipo_de_decisao_nao_declarado",
       "requisitos": [
+        "UNI-REQ-0157",
+        "UNI-REQ-0275",
+        "UNI-REQ-0338",
+        "UNI-REQ-0501",
         "UNI-REQ-0390"
       ],
       "oQueAconteceu": [
+        "A fase ou etapa com banca que avalia a análise documental precisa declarar esse tipo de decisão para poder escolher motivos de indeferimento.",
         "A lista de motivos inclui um tipo de decisão que a fase ou etapa não declara produzir."
       ],
       "comoResolver": [
+        "Declare o tipo `ANALISE_DOCUMENTAL` na fase ou etapa indicada e escolha nela um motivo desfavorável desse tipo.",
         "Confira os tipos declarados. Inclua o tipo se a fase ou etapa realmente o produz, ou retire os motivos incompatíveis."
+      ],
+      "ondeAparece": [
+        "Conferência da publicação do edital",
+        "Conferência da retificação em ato único"
       ]
     },
     {

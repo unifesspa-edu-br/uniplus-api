@@ -18,6 +18,13 @@ public sealed class ExigenciaDaIsencaoDaTaxa : IExigenciaDeMotivos
 {
     private static readonly SentidoDoMotivo[] Sentidos = [SentidoDoMotivo.Favoravel, SentidoDoMotivo.Desfavoravel];
 
+    public IReadOnlyList<FaseOuEtapaCitada> PartesRecusadasQueImpedemConhecer(ConfiguracaoDeclarada configuracao)
+    {
+        ArgumentNullException.ThrowIfNull(configuracao);
+        // A declaração dos tipos que a isenção consulta já está no retrato dos lugares.
+        return [];
+    }
+
     public IEnumerable<FieldError> TiposNaoDeclarados(ConfiguracaoDeclarada configuracao, LugaresDaDecisao lugares)
     {
         ArgumentNullException.ThrowIfNull(configuracao);

@@ -12,6 +12,9 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 /// </summary>
 internal static class CoberturaDosMotivos
 {
+    internal static IReadOnlyList<FaseOuEtapaCitada> PartesRecusadasQueImpedemConhecer(ConfiguracaoDeclarada configuracao, LugaresDaDecisao lugares) =>
+        [.. lugares.PartesRecusadasNaDeclaracaoDosTipos.Union(ExigenciasDeMotivos.Todas.SelectMany(e => e.PartesRecusadasQueImpedemConhecer(configuracao)))];
+
     /// <summary>As faltas das exigências diante dos motivos que a versão leva, na ordem dos tipos não declarados e da cobertura; vazio quando a cobertura está completa.</summary>
     internal static IEnumerable<FieldError> Faltas(
         ConfiguracaoDeclarada configuracao, LugaresDaDecisao lugares, IReadOnlyCollection<MotivoDeDecisaoDoProcesso> escolhidos) =>
