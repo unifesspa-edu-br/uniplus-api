@@ -31,7 +31,7 @@ public sealed class DistribuicoesDoProcessoController : ControllerBase
     [HttpGet]
     [EndpointName("ObterDistribuicoesDoProcesso")]
     [EndpointSummary("Obtém as distribuições das inscrições do processo seletivo")]
-    [EndpointDescription("Retorna inscrições enviadas e não canceladas por oferta, opção e modalidade, com vagas e candidatos por vaga. candidatosPorVaga é nulo quando não há vaga. A primeira e a segunda opção usam as mesmas vagas da oferta e suas taxas não se somam. Curso e campus, incluindo id e código, vêm do cadastro atual e ficam nulos quando a oferta não existe mais nele ou o local não tem campus. Nenhum dado de candidato é devolvido.")]
+    [EndpointDescription("Retorna inscrições enviadas e não canceladas por oferta, opção e modalidade, com vagas e candidatos por vaga. candidatosPorVaga é nulo quando não há vaga. A primeira e a segunda opção usam as mesmas vagas da oferta e suas taxas não se somam. Do cadastro atual vêm apenas o id e o código do curso e o id, a sigla e o nome do campus; o nome e o grau do curso, a cidade, os turnos, o regime e o código da oferta vêm da cópia congelada na publicação. Curso e campus ficam nulos quando a oferta não existe mais no cadastro; campus também fica nulo quando o local não tem campus. Nenhum dado de candidato é devolvido.")]
     [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
     [VendorMediaType(Resource = "distribuicoes-do-processo", Versions = [1])]
     [ProducesResponseType(typeof(DistribuicoesDoProcessoDto), StatusCodes.Status200OK)]
