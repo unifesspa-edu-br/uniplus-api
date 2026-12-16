@@ -67,13 +67,16 @@ internal static class PreparoDaBancaComLista
             ["inicio"] = "2027-03-01T00:00:00Z",
             ["fim"] = "2027-03-02T00:00:00Z",
             ["produtos"] = new JsonArray(),
-            ["bancasRequeridas"] = new JsonArray(new JsonObject
-            {
-                ["tipoBancaId"] = tipo,
-                ["categoriasDocumentoIds"] = new JsonArray(),
-                ["itensDeConferencia"] = new JsonArray(new JsonObject { ["chave"] = "anterior", ["texto"] = "Item anterior" })
-            })
+            ["bancasRequeridas"] = new JsonArray(CriarBanca(tipo, new JsonArray(new JsonObject { ["chave"] = "anterior", ["texto"] = "Item anterior" })))
         });
+
+    internal static JsonObject CriarBanca(Guid tipo, JsonArray itens) => new()
+    {
+        ["tipoBancaId"] = tipo,
+        ["modalidadesDaConvocacao"] = new JsonArray("AC"),
+        ["categoriasDocumentoIds"] = new JsonArray(),
+        ["itensDeConferencia"] = itens.DeepClone()
+    };
 
     internal static JsonNode Banca(JsonArray fases) => fases[0]!["bancasRequeridas"]![0]!;
 

@@ -1,7 +1,6 @@
 namespace Unifesspa.UniPlus.Selecao.IntegrationTests.Rascunhos.Publicacao;
 
 using System.Net;
-using System.Text.Json;
 using System.Text.Json.Nodes;
 
 using AwesomeAssertions;
@@ -80,7 +79,7 @@ public sealed class PublicacaoDaPreAnaliseSemeadaTests(CascadingFixture fixture)
         ["carater"] = "CONFERENCIA",
         ["faseChave"] = fase,
         ["faseProdutoraChave"] = produtora,
-        ["condicaoDoPublico"] = JsonSerializer.SerializeToNode(PayloadsDoEnvelopeFechado.PublicoAmpla()),
+        ["condicaoDoPublico"] = JsonNode.Parse("""[[{"codigoDoDado":"MODALIDADE","operador":"IGUAL","valor":"AC"}]]"""),
         ["bancas"] = new JsonArray(BancaDeConferencia(banca)),
     };
 
@@ -100,7 +99,7 @@ public sealed class PublicacaoDaPreAnaliseSemeadaTests(CascadingFixture fixture)
         ["carater"] = "ELIMINATORIA",
         ["faseChave"] = fase,
         ["etapaDePreAnaliseChave"] = "conferir",
-        ["condicaoDoPublico"] = JsonSerializer.SerializeToNode(PayloadsDoEnvelopeFechado.PublicoAmpla()),
+        ["condicaoDoPublico"] = JsonNode.Parse("""[[{"codigoDoDado":"MODALIDADE","operador":"IGUAL","valor":"AC"}]]"""),
     };
 
     private async Task<JsonObject> LerEnvelopeAsync(Guid processo)

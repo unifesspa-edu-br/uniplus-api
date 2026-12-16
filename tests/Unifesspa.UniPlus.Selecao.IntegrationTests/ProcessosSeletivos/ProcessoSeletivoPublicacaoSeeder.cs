@@ -171,9 +171,15 @@ internal static class ProcessoSeletivoPublicacaoSeeder
         }
 
         DefinirTaxaEFormularioDeInscricao(processo);
-        RegrasDeAplicabilidadeDeTeste.DerivarOQueAOpcaoPelasCotasCita(processo);
+        PrepararPublicoFederal(processo);
 
         return processo;
+    }
+
+    private static void PrepararPublicoFederal(ProcessoSeletivo processo)
+    {
+        RegrasDeAplicabilidadeDeTeste.DerivarOQueAOpcaoPelasCotasCita(processo);
+        PublicoDasEtapasDeTeste.Declarar(processo, processo.Etapas.Single(), "MODALIDADE_CONVOCACAO");
     }
 
     private static ConfiguracaoDistribuicaoVagas OfertaFederalCompleta()

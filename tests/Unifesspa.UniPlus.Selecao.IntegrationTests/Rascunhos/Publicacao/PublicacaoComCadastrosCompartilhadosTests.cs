@@ -55,6 +55,10 @@ public sealed class PublicacaoComCadastrosCompartilhadosTests(CascadingFixture f
         documento["distribuicaoVagas"] = new JsonArray(primeira, segunda);
         documento["ordemDeRemanejamento"] = CascataFederal();
         documento["etapas"]![0]!["bancas"] = new JsonArray(Banca("banca_1"), Banca("banca_2"));
+        documento["etapas"]![0]!["condicaoDoPublico"] = new JsonArray([.. modalidades.Select(static codigo =>
+            (JsonNode)new JsonArray(new JsonObject { ["codigoDoDado"] = "MODALIDADE_CONVOCACAO", ["operador"] = "IGUAL", ["valor"] = codigo }))]);
+        foreach (JsonNode? banca in documento["cronograma"]!["fases"]![0]!["bancasRequeridas"]!.AsArray())
+            banca!["modalidadesDaConvocacao"] = new JsonArray([.. modalidades.Select(static codigo => (JsonNode?)JsonValue.Create(codigo))]);
         AcrescentarDadosDaReserva(documento);
     }
 

@@ -15,6 +15,7 @@ using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Bancas;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Authorization;
+using Unifesspa.UniPlus.Selecao.IntegrationTests.Cenarios;
 using Unifesspa.UniPlus.Testes.Compartilhado;
 
 internal sealed class CenarioDeDesignacaoParaAutorizacao(UniPlusDbContext contexto) : IAsyncDisposable
@@ -49,6 +50,7 @@ internal sealed class CenarioDeDesignacaoParaAutorizacao(UniPlusDbContext contex
         processo.Etapas.Single().DefinirBancas(bancas);
         Result resultado = processo.DefinirEtapas([.. processo.Etapas], ConferenciasComModalidadeAc(bancas.Select(b => b.Chave)));
         resultado.IsSuccess.Should().BeTrue(resultado.Error?.Message);
+        PublicoDasEtapasDeTeste.DeclararBancas(processo);
         ProcessoSeletivoPublicacaoSeeder.Resultado publicado = await ProcessoSeletivoPublicacaoSeeder.PublicarAsync(criarContexto, processo);
         CenarioDeDesignacaoParaAutorizacao cenario = new(criarContexto()) { ProcessoId = publicado.ProcessoId, VersaoId = publicado.VersaoId };
         await cenario.PrepararAsync(diasDeVigencia);

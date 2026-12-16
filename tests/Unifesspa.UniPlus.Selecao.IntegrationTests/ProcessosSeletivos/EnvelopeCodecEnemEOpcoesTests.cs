@@ -220,6 +220,7 @@ public sealed class EnvelopeCodecEnemEOpcoesTests
 
     private static void DefinirInscricao(ProcessoSeletivo processo, bool baseadoEmEnem)
     {
+        Cenarios.PublicoDasEtapasDeTeste.DeclararPublicoEBancas(processo, processo.Etapas.Single());
         FormularioDeTeste.GarantirFormularioDeInscricaoPropria(processo);
         if (baseadoEmEnem)
         {
