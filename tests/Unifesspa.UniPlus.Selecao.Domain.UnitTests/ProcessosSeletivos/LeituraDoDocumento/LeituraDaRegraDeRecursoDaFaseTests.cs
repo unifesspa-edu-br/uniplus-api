@@ -118,7 +118,7 @@ public sealed class LeituraDaRegraDeRecursoDaFaseTests
         IdentificacaoECronogramaLidos lidos = Ler(Identificacao() with { AlgoritmoContagemPrazo = null }, ComRegra(Ancorada, null, recusado));
 
         ContagemDePrazos.PendenciaDoAlgoritmoDeContagem(Configuracao(lidos)).Should().NotBeNull();
-        ContagemDePrazos.ContagemIndeterminadaPelaLeitura(Configuracao(lidos)).Should().BeFalse();
+        ContagemDePrazos.ContagemIndeterminadaPelaLeitura(Configuracao(lidos)).Should().BeEmpty();
     }
 
     [Fact(DisplayName = "O procedimento recusado suspende a cobertura da fase, sem causa de ausência falsa, e deixa o item pendente")]

@@ -53,9 +53,26 @@ internal static class ItensDoCronograma
         cronograma.ItemDaAncoraDoRecurso(),
         etapas.ItemDaAncoraDoRecurso(),
         cronograma.ItemDosCandidatosAtendidos(),
-        Item("cronograma_procedimento_de_recurso", "Cronograma: cada recurso tem procedimento de revisão para as decisões da fase ou etapa", PendenciasDosProcedimentosDeRecurso.CausasDosProcedimentosDeRecurso(configuracao).Count == 0 && !PendenciasDosProcedimentosDeRecurso.RecusadosPelaLeitura(configuracao)),
-        Item("cronograma_formulario_do_recurso", "Cronograma: cada recurso indica formulário adequado", FormulariosDosRecursos.Causas(configuracao, cronograma).Count == 0 && !FormulariosDosRecursos.RecusadosPelaLeitura(configuracao)),
+        ItemDosProcedimentos(configuracao),
+        ItemDosFormularios(configuracao, cronograma),
     ];
+
+    private static ItemConformidade ItemDosProcedimentos(ConfiguracaoDeclarada configuracao)
+    {
+        IReadOnlyList<FaseOuEtapaCitada> partes = PendenciasDosProcedimentosDeRecurso.RecusadosPelaLeitura(configuracao);
+        return Item("cronograma_procedimento_de_recurso", FaseOuEtapaCitada.ComParteRecusada(
+            "Cronograma: cada recurso tem procedimento de revisão para as decisões da fase ou etapa", partes),
+            PendenciasDosProcedimentosDeRecurso.CausasDosProcedimentosDeRecurso(configuracao).Count == 0 && partes.Count == 0);
+    }
+
+    private static ItemConformidade ItemDosFormularios(ConfiguracaoDeclarada configuracao, CronogramaDoProcesso cronograma)
+    {
+        IReadOnlyList<FaseOuEtapaCitada> partes = FormulariosDosRecursos.PartesRecusadas(configuracao);
+        return Item("cronograma_formulario_do_recurso", FaseOuEtapaCitada.ComParteRecusada(
+            "Cronograma: cada recurso indica formulário adequado", partes),
+            FormulariosDosRecursos.Causas(configuracao, cronograma).Count == 0 && partes.Count == 0
+                && !configuracao.Origem.TemParteRecusadaEm("formularios"));
+    }
 
     private static ItemConformidade[] DasBancasEDaJanelaDasEtapas(
         ConfiguracaoDeclarada configuracao, CronogramaDoProcesso cronograma, EtapasDoProcesso etapas, CorretoresDasEtapas corretores) =>

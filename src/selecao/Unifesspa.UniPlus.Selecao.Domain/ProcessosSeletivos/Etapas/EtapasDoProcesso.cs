@@ -167,11 +167,13 @@ public sealed record EtapasDoProcesso
     internal bool FaseSemJulgar(EtapaDeclarada etapa) =>
         etapa.FaseCodigo is null && (etapa.ParteRecusadaEm(CampoDaFase) || TemParteRecusadaNaListaDeFases);
 
-    public ItemConformidade ItemDaAncoraDoRecurso() => new(
-        "cronograma_ancora_do_recurso_da_etapa",
-        DimensaoConformidade.Cronograma,
-        "Cronograma: o prazo de cada recurso da etapa começa na publicação de um produto preliminar da própria etapa",
-        RecusasDasDeclaracoes(JanelasRecursaisDaEtapa.CodigosDaAncora).Count == 0 && !Etapas.Any(AncoraSemJulgar));
+    public ItemConformidade ItemDaAncoraDoRecurso()
+    {
+        FaseOuEtapaCitada[] partes = [.. Etapas.Where(AncoraSemJulgar).Select(static parte => parte.Citada)];
+        return new ItemConformidade("cronograma_ancora_do_recurso_da_etapa", DimensaoConformidade.Cronograma,
+            FaseOuEtapaCitada.ComParteRecusada("Cronograma: o prazo de cada recurso da etapa começa na publicação de um produto preliminar da própria etapa", partes),
+            RecusasDasDeclaracoes(JanelasRecursaisDaEtapa.CodigosDaAncora).Count == 0 && partes.Length == 0);
+    }
 
     // Nunca aprovado por omissão: com produto recusado na leitura, a publicação de referência de um recurso pode ser ele; com
     // recurso recusado, a publicação dele não foi conferida.

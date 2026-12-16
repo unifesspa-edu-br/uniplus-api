@@ -15,8 +15,8 @@ internal static class ItensDaContagemDePrazos
     [
         new ItemConformidade("identificador_legivel_nao_declarado", DimensaoConformidade.Identificacao, "Identificador legível do certame", ContagemDePrazos.PendenciaDoIdentificadorLegivel(configuracao) is null && !ContagemDePrazos.IdentificadorLegivelRecusado(configuracao)),
         new ItemConformidade("localidade_nao_declarada", DimensaoConformidade.ContagemDePrazos, "Localidade que rege a contagem dos prazos", ContagemDePrazos.PendenciaDaLocalidade(configuracao) is null && !ContagemDePrazos.LocalidadeRecusada(configuracao)),
-        new ItemConformidade("algoritmo_contagem_prazo_nao_declarado", DimensaoConformidade.ContagemDePrazos, "Convenção de contagem dos prazos de recurso", AlgoritmoJulgadoSemPendencia(configuracao)),
-        new ItemConformidade("calendario_vigente_ausente", DimensaoConformidade.ContagemDePrazos, "Calendário de dias úteis vigente", CalendarioJulgadoSemPendencia(configuracao, contexto)),
+        new ItemConformidade("algoritmo_contagem_prazo_nao_declarado", DimensaoConformidade.ContagemDePrazos, FaseOuEtapaCitada.ComParteRecusada("Convenção de contagem dos prazos de recurso", PartesDoAlgoritmo(configuracao)), AlgoritmoJulgadoSemPendencia(configuracao)),
+        new ItemConformidade("calendario_vigente_ausente", DimensaoConformidade.ContagemDePrazos, FaseOuEtapaCitada.ComParteRecusada("Calendário de dias úteis vigente", PartesDoCalendario(configuracao, contexto)), CalendarioJulgadoSemPendencia(configuracao, contexto)),
         new ItemConformidade("fuso_institucional_nao_reconhecido", DimensaoConformidade.ContagemDePrazos, "Fuso institucional reconhecido pelo runtime", contexto.FusoInstitucionalReconhecido),
     ];
 
@@ -24,9 +24,14 @@ internal static class ItensDaContagemDePrazos
     private static bool AlgoritmoJulgadoSemPendencia(ConfiguracaoDeclarada configuracao) =>
         ContagemDePrazos.PendenciaDoAlgoritmoDeContagem(configuracao) is null
         && !ContagemDePrazos.AlgoritmoRecusado(configuracao)
-        && !(configuracao.Cronograma.AlgoritmoContagemPrazo is null && ContagemDePrazos.ContagemIndeterminadaPelaLeitura(configuracao));
+        && PartesDoAlgoritmo(configuracao).Count == 0;
 
     private static bool CalendarioJulgadoSemPendencia(ConfiguracaoDeclarada configuracao, ContextoDeContagemDePrazos contexto) =>
         ContagemDePrazos.PendenciaDoCalendarioVigente(configuracao, contexto) is null
-        && !(contexto.CalendarioVigente is null && ContagemDePrazos.ContagemIndeterminadaPelaLeitura(configuracao));
+        && PartesDoCalendario(configuracao, contexto).Count == 0;
+    private static IReadOnlyList<FaseOuEtapaCitada> PartesDoAlgoritmo(ConfiguracaoDeclarada configuracao) =>
+        configuracao.Cronograma.AlgoritmoContagemPrazo is null ? ContagemDePrazos.ContagemIndeterminadaPelaLeitura(configuracao) : [];
+
+    private static IReadOnlyList<FaseOuEtapaCitada> PartesDoCalendario(ConfiguracaoDeclarada configuracao, ContextoDeContagemDePrazos contexto) =>
+        contexto.CalendarioVigente is null ? ContagemDePrazos.ContagemIndeterminadaPelaLeitura(configuracao) : [];
 }

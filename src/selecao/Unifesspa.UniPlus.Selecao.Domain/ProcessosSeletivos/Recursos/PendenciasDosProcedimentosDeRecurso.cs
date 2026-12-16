@@ -97,25 +97,16 @@ internal static class PendenciasDosProcedimentosDeRecurso
     /// Se a leitura recusou algo de que os procedimentos de recurso dependem, numa fase ou numa etapa: o que falta neles não se pode
     /// afirmar nem negar, e o item do painel fica pendente em vez de aprovado.
     /// </summary>
-    internal static bool RecusadosPelaLeitura(ConfiguracaoDeclarada configuracao)
+    internal static IReadOnlyList<FaseOuEtapaCitada> RecusadosPelaLeitura(ConfiguracaoDeclarada configuracao)
     {
         ArgumentNullException.ThrowIfNull(configuracao);
-
-        return RecusadosNasFases(configuracao) || RecusadosNasEtapas(configuracao);
+        CronogramaDoProcesso cronograma = CronogramaDoProcesso.Do(configuracao.Cronograma.CronogramaFases, configuracao.Origem);
+        EtapasDoProcesso etapas = EtapasDoProcesso.Das(configuracao.Avaliacao.Etapas, configuracao.Origem);
+        return [.. cronograma.FasesRecusadasPelaLeitura, .. etapas.EtapasRecusadasPelaLeitura,
+            .. cronograma.Fases.Where(static fase => fase.ParteRecusadaEm(FaseDeclarada.CampoDaRegraDeRecurso)
+                || fase.ParteRecusadaEm(FaseDeclarada.ListaDosProcedimentosDeRecurso)).Select(static fase => fase.Citada),
+            .. etapas.Etapas.Where(static etapa => etapa.ParteRecusadaEm(EtapaDeclarada.ListaDosRecursos)).Select(static etapa => etapa.Citada)];
     }
-
-    // A lista das fases, a regra de recurso de uma fase ou a lista dos procedimentos dela.
-    private static bool RecusadosNasFases(ConfiguracaoDeclarada configuracao) =>
-        configuracao.Origem.TemParteRecusadaEm(CronogramaDoProcesso.ListaDasFases)
-        || Enumerable.Range(0, configuracao.Cronograma.CronogramaFases.Count).Any(posicao =>
-            configuracao.Origem.TemParteRecusadaEm($"fases[{posicao}].{FaseDeclarada.CampoDaRegraDeRecurso}")
-            || configuracao.Origem.TemParteRecusadaEm($"fases[{posicao}].{FaseDeclarada.ListaDosProcedimentosDeRecurso}"));
-
-    // A lista das etapas ou a lista dos recursos de uma etapa, onde fica a recusa de um procedimento.
-    private static bool RecusadosNasEtapas(ConfiguracaoDeclarada configuracao) =>
-        configuracao.Origem.TemParteRecusadaEm(ListasDasEtapas.ListaDasEtapas)
-        || Enumerable.Range(0, configuracao.Avaliacao.Etapas.Count).Any(posicao =>
-            configuracao.Origem.TemParteRecusadaEm($"etapas[{posicao}].{EtapaDeclarada.ListaDosRecursos}"));
 
     /// <summary>
     /// A fase ou a etapa pela posição na ordem padrão, o que ela declara, os códigos de erro dela, o campo em que a falta de
