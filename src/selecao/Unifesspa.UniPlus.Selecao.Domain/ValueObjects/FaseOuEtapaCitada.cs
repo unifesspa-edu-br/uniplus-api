@@ -71,6 +71,7 @@ public sealed record FaseOuEtapaCitada
         string[] citacoes = [.. partes.OrderBy(static parte => parte._forma)
             .ThenBy(static parte => parte.Ordem ?? int.MaxValue)
             .ThenBy(static parte => parte._forma == FormaDaCitacao.PelaPosicao ? parte.PosicaoNoDocumento : null)
+            .DistinctBy(static parte => (parte.Tipo, parte.Formatada()))
             .Select(static parte => parte.Formatada())];
         return citacoes.Length == 0 ? string.Empty : $" ({rotulo}: {string.Join("; ", citacoes)})";
     }

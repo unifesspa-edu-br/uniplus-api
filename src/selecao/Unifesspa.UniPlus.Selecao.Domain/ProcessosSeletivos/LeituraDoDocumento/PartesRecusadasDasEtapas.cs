@@ -32,7 +32,7 @@ internal static class PartesRecusadasDasEtapas
         ListasDasEtapas.ListaDasEtapas,
         lida.Chave,
         lida.PosicaoNoDocumento,
-        Causa(new FieldError(recusa.Campo, recusa.Erro).NoCaminhoDe($"{ListasDasEtapas.ListaDasEtapas}[{lida.PosicaoNoDocumento}]"), OrigemNoDocumento.Identidade));
+        Causa(new FieldError(recusa.Campo, recusa.Erro).NoCaminhoDe($"{ListasDasEtapas.ListaDasEtapas}[{lida.PosicaoNoDocumento}]"), OrigemNoDocumento.Identidade)) { NomeInformado = lida.NomeInformado };
 
     private static ParteRecusada DaParteDaEtapa(RecusaDaParte recusa, int posicaoCanonica, OrigemNoDocumento posicoes) => new(
         $"{ListasDasEtapas.ListaDasEtapas}[{posicaoCanonica}].{recusa.Parte}",

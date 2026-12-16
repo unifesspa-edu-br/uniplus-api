@@ -30,7 +30,10 @@ internal sealed record EtapaLida(
     int PosicaoNoDocumento,
     string Chave,
     IReadOnlyList<RecusaDaParte> Recusas,
-    ItensAdotadosDaEtapa Itens);
+    ItensAdotadosDaEtapa Itens)
+{
+    internal string? NomeInformado { get; init; }
+}
 
 /// <summary>
 /// Os produtos, as bancas e os recursos que a leitura manteve na etapa, cada um com a posição em que veio no documento, e os
