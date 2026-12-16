@@ -31748,10 +31748,16 @@
         "type": "object",
         "properties": {
           "emissor": {
-            "type": "string"
+            "type": [
+              "null",
+              "string"
+            ]
           },
           "contaId": {
-            "type": "string"
+            "type": [
+              "null",
+              "string"
+            ]
           },
           "nome": {
             "type": [
@@ -31760,10 +31766,24 @@
             ]
           },
           "titularidade": {
-            "$ref": "#/components/schemas/TitularidadeNaBancaCodigo"
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/TitularidadeNaBancaCodigo"
+              }
+            ]
           },
           "funcao": {
-            "$ref": "#/components/schemas/FuncaoNaBancaCodigo"
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/FuncaoNaBancaCodigo"
+              }
+            ]
           },
           "vigenteDe": {
             "type": [
