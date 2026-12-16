@@ -5,6 +5,7 @@ using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Errors;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Bancas;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Conformidade;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Dados;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.FasesEEtapas;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
@@ -132,11 +133,11 @@ public sealed record CronogramaDoProcesso
     /// O item de que as fases, em conjunto, não repetem ordem nem tipo de fase: a mesma recusa da estrutura que a conferência
     /// da configuração chama, fora a ausência de fases, que já tem item próprio.
     /// </summary>
-    public ItemConformidade ItemDasFasesEmConjunto() => new(
+    public ItemConformidade ItemDasFasesEmConjunto() => Veredicto.Com(
+        ConferirEstruturaDasFasesDeclaradas(), FasesRecusadasPelaLeitura).NoItem(
         "cronograma_fases_em_conjunto",
         DimensaoConformidade.Cronograma,
-        "Cronograma: as fases não repetem ordem nem tipo de fase, e a primeira não está marcada para acontecer no mesmo momento da anterior",
-        ConferirEstrutura().All(static recusa => recusa.Error.Code == EstruturaDoCronograma.CronogramaVazio));
+        "Cronograma: as fases não repetem ordem nem tipo de fase, e a primeira não está marcada para acontecer no mesmo momento da anterior");
 
     /// <summary>
     /// O que o processo exige do cronograma: a origem que recebe inscrição tem fase que a coleta, e as vagas ofertadas têm fase
@@ -208,11 +209,13 @@ public sealed record CronogramaDoProcesso
     {
         ArgumentNullException.ThrowIfNull(precedencias);
 
-        return new(
+        Veredicto veredicto = precedencias.FoiLida
+            ? Veredicto.Com(ConferirPrecedencia(precedencias.Arestas), FasesRecusadasPelaLeitura)
+            : Veredicto.Atendido;
+        return veredicto.NoItem(
             "cronograma_precedencia_entre_fases",
             DimensaoConformidade.Cronograma,
-            "Cronograma: as fases respeitam a precedência do cadastro, na ordem, no momento e no período de cada uma",
-            !precedencias.FoiLida || ConferirPrecedencia(precedencias.Arestas).Count == 0);
+            "Cronograma: as fases respeitam a precedência do cadastro, na ordem, no momento e no período de cada uma");
     }
 
     /// <summary>
@@ -245,10 +248,10 @@ public sealed record CronogramaDoProcesso
 
     public ItemConformidade ItemDaAncoraDoRecurso()
     {
-        FaseOuEtapaCitada[] partes = [.. Fases.Where(AncoraSemJulgar).Select(static parte => parte.Citada)];
-        return new ItemConformidade("cronograma_ancora_do_recurso", DimensaoConformidade.Cronograma,
-            FaseOuEtapaCitada.ComParteRecusada("Cronograma: o prazo da regra de recurso começa na publicação de um produto preliminar da própria fase", partes),
-            RecusasDasDeclaracoes(AncoraDoRecursoDaFase.Codigos).Count == 0 && partes.Length == 0);
+        FaseOuEtapaCitada[] partes = [.. Fases.Where(AncoraSemJulgar).Select(static parte => parte.Citada), .. FasesRecusadasPelaLeitura];
+        return Veredicto.Com(RecusasDasDeclaracoes(AncoraDoRecursoDaFase.Codigos), partes).NoItem(
+            "cronograma_ancora_do_recurso", DimensaoConformidade.Cronograma,
+            "Cronograma: o prazo da regra de recurso começa na publicação de um produto preliminar da própria fase");
     }
 
     // Nunca aprovado por omissão: com a regra de recurso recusada na leitura, a publicação de referência não foi conferida como a
@@ -257,10 +260,10 @@ public sealed record CronogramaDoProcesso
         fase.ParteRecusadaEm(FaseDeclarada.CampoDaRegraDeRecurso)
         || (fase.ParteRecusadaEm(FaseDeclarada.ListaDosProdutos) && fase.Atos.AdmiteRecurso);
 
-    public ItemConformidade ItemDosCandidatosAtendidos() => ItemSemRecusa(
-        "cronograma_candidatos_atendidos_das_bancas",
-        "Cronograma: bancas do mesmo tipo na mesma fase declaram candidatos atendidos sem categoria repetida e sem misturar bancas com e sem categorias",
-        CandidatosAtendidosPelasBancas.Codigos);
+    public ItemConformidade ItemDosCandidatosAtendidos() => Veredicto.Com(
+        RecusasDasDeclaracoes(CandidatosAtendidosPelasBancas.Codigos), FasesRecusadasPelaLeitura).NoItem(
+        "cronograma_candidatos_atendidos_das_bancas", DimensaoConformidade.Cronograma,
+        "Cronograma: bancas do mesmo tipo na mesma fase declaram candidatos atendidos sem categoria repetida e sem misturar bancas com e sem categorias");
 
     public IReadOnlyList<ItemConformidade> ItensDaCompletude(TimeZoneInfo? fuso) => CompletudeDoCronograma.Itens(this, fuso);
 
@@ -302,7 +305,4 @@ public sealed record CronogramaDoProcesso
     private static readonly IReadOnlySet<string> CodigosComItemProprio = new HashSet<string>(
         [.. AncoraDoRecursoDaFase.Codigos, .. CandidatosAtendidosPelasBancas.Codigos, .. ExigenciaDeBancaDeRecurso.CodigosDosCandidatosAtendidos],
         StringComparer.Ordinal);
-
-    private ItemConformidade ItemSemRecusa(string codigo, string mensagem, IReadOnlySet<string> codigosDeRecusa) =>
-        new(codigo, DimensaoConformidade.Cronograma, mensagem, RecusasDasDeclaracoes(codigosDeRecusa).Count == 0);
 }
