@@ -251,8 +251,8 @@ public sealed class ConfirmacaoDaComposicaoTests
     private Titulares ContextoComTitular(PessoaDaBanca pessoa, TipoDeBanca tipoDaOutra, FiltroDeModalidades? filtro = null, int? fim = null)
     {
         Guid fase = Guid.NewGuid();
-        Banca atual = new(_banca, fase, null, TipoDeBanca.AnaliseDocumental, FiltroDeModalidades.Ausente);
-        Banca outra = atual with { BancaId = Guid.NewGuid(), Tipo = tipoDaOutra, Filtro = filtro ?? FiltroDeModalidades.Ausente };
+        Banca atual = new(_banca, fase, null, TipoDeBanca.AnaliseDocumental, new FiltroDeModalidades(true, ["PPI"]));
+        Banca outra = atual with { BancaId = Guid.NewGuid(), Tipo = tipoDaOutra, Filtro = filtro ?? new FiltroDeModalidades(true, ["PPI"]) };
         return new(atual, [new(pessoa, new(outra, Inicio, fim is null ? null : Inicio.AddDays(fim.Value)))]);
     }
 }

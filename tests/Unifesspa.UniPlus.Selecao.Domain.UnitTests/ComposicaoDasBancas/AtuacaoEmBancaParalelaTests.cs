@@ -16,7 +16,7 @@ public sealed class AtuacaoEmBancaParalelaTests
     private static readonly DateTimeOffset Inicio = new(2026, 1, 1, 0, 0, 0, TimeSpan.Zero);
     private static readonly PeriodoDaSubstituicao Periodo = PeriodoDaSubstituicao.Criar(Inicio.AddDays(2), Inicio.AddDays(6));
     private static readonly Guid Fase = Guid.NewGuid();
-    private static readonly Banca Atual = new(Guid.NewGuid(), Fase, null, TipoDeBanca.AnaliseDocumental, FiltroDeModalidades.Ausente);
+    private static readonly Banca Atual = new(Guid.NewGuid(), Fase, null, TipoDeBanca.AnaliseDocumental, new FiltroDeModalidades(true, ["PPI"]));
     private static readonly Banca Paralela = Atual with { BancaId = Guid.NewGuid() };
 
     private static bool EstaNoPeriodo(params Atuacao[] atuacoes) => AtuacaoEmBancaParalela.EstaNoPeriodo(new Contexto(Atual, atuacoes), Periodo);

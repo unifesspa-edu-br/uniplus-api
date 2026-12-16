@@ -4,6 +4,7 @@ using Abstractions;
 
 using Domain.Entities;
 using Domain.MotivosDeDecisao;
+using Domain.ProcessosSeletivos.Bancas;
 using Domain.ProcessosSeletivos.ConceitoDaAvaliacao;
 using Domain.ProcessosSeletivos.ConferenciaDaConfiguracao;
 using Domain.ProcessosSeletivos.Edicao;
@@ -175,7 +176,7 @@ public sealed class ConferenciaDaConfiguracaoAoCongelar(
         .. NoDocumento([.. dosDados, .. condicoes.Prazos], declaracao, origem),
         .. condicoes.CiclosNovos,
         .. condicoes.Alteracoes,
-    ]).DistinctBy(static causa => causa.Error.Code == "Banca.ModalidadeDaConvocacaoObrigatoria" ? (object)(causa.Field, causa.Error.Code) : new object())];
+    ]).DistinctBy(static causa => causa.Error.Code == BancaErrorCodes.ModalidadeDaConvocacaoObrigatoria ? (object)(causa.Field, causa.Error.Code) : new object())];
 
     private static EntradaCanonicalizacao Entrada(
         ProcessoSeletivo processo, AtoEDocumentoConferidos ato, OrigemDoCongelamento origem, LeiturasDoCongelamento lidos, OperacaoConferida daOperacao) =>

@@ -19,6 +19,7 @@ using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Exigencias;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.FasesEEtapas;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.HomologacaoDasInscricoes;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.ImportacaoDoResultado;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.LeituraDoDocumento;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Prazos;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.ProvaPresencial;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Publicacao;
@@ -112,7 +113,7 @@ internal static class CausasQueImpedemCongelar
         contexto.Etapas.Etapas.SelectMany((etapa, indice) => etapa.CondicaoDoPublico?.NasPosicoes
             .Where(posicao => !contexto.Cadastros.DadosDoCandidato.ContainsKey(posicao.Condicao.Dado))
             .Select(posicao => new FieldError($"etapas[{indice}].condicaoDoPublico[{posicao.Clausula}][{posicao.Posicao}].codigoDoDado",
-                new DomainError(PredicadoDnfErrorCodes.DadoDesconhecido, "O dado do candidato citado pela condição não existe no catálogo."))) ?? []);
+                CondicoesDoDocumento.DadoInexistente())) ?? []);
 
     private static IEnumerable<FieldError> DadosDoPublicoSemDescritor(ContextoDaConferencia contexto) =>
         contexto.Etapas.Etapas.SelectMany((etapa, indice) => etapa.CondicaoDoPublico?.NasPosicoes

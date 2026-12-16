@@ -8,6 +8,7 @@ using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Application.Commands.ComposicaoDasBancas;
 using Unifesspa.UniPlus.Selecao.Application.UnitTests.Queries;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Bancas;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Testes.Compartilhado;
 
@@ -20,6 +21,7 @@ public sealed class BancasResolvidasDaConfiguracaoTests
     {
         BancaRequerida segunda = BancasDeTeste.DaFase(TipoDeBanca.HomologacaoDasInscricoes, ChaveLocal.Criar("homologacao_2").Value!);
         ProcessoSeletivo processo = ProcessoSeletivoConformeBuilder.Criar("PS 2026 — SiSU", [segunda], out Guid faseId);
+        processo.IdentidadesDasBancas.Single(banca => banca.Chave == segunda.Chave).ConciliarDeclaracao(new ConferenciaDaBancaDeclarada(segunda.Chave, null, []));
         EnvelopeReidratado envelope = ApoioDoFormularioApresentado.EnvelopeDoProcesso(processo, []);
 
         IReadOnlyDictionary<Guid, Banca> bancas = BancasResolvidasDaConfiguracao.Das(envelope.Configuracao);

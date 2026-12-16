@@ -2,6 +2,7 @@ namespace Unifesspa.UniPlus.Selecao.Application.Commands.ProcessosSeletivos;
 
 using Domain.Entities;
 using Domain.Enums;
+using Domain.ProcessosSeletivos.FasesEEtapas;
 using Domain.ValueObjects;
 
 using Unifesspa.UniPlus.Configuracao.Contracts;
@@ -32,22 +33,10 @@ internal static class VocabularioDeDados
     {
         ArgumentNullException.ThrowIfNull(dado);
 
-        return dado switch
-        {
-            { DominioValor: TipoDoDado.SimOuNao } => TipoDominioDado.Booleano,
-            { DominioValor: TipoDoDado.Numerico } => TipoDominioDado.Numerico,
-            { DominioValor: TipoDoDado.Opcao } => ClassificarCategorico(dado.FonteValoresValor),
-            _ => null,
-        };
+        // Fontes desconhecidas não integram o vocabulário da aplicação.
+        if (dado.DominioValor == TipoDoDado.Opcao && dado.FonteValoresValor is { } fonte && !Enum.IsDefined(fonte)) return null;
+        return PublicoDeModalidadesDaEtapa.Classificar(ParaRegras(dado));
     }
-
-    private static TipoDominioDado? ClassificarCategorico(FonteValoresDado? fonteValores) => fonteValores switch
-    {
-        FonteValoresDado.Catalogo or FonteValoresDado.TiposDeDeficiencia => TipoDominioDado.CategoricoEstatico,
-        FonteValoresDado.OpcoesDoProcesso or FonteValoresDado.Modalidade or FonteValoresDado.MunicipiosDoFada
-            or FonteValoresDado.MunicipiosProvaPresencial or FonteValoresDado.UnidadesFederativas or FonteValoresDado.Municipios => TipoDominioDado.CategoricoDinamico,
-        _ => null,
-    };
 
     /// <summary>
     /// O vocabulário que o validador de predicado usa: o descritor de cada dado avaliável do
