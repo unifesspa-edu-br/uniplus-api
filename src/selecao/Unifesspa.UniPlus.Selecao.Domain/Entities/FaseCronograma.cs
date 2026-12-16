@@ -329,6 +329,10 @@ public sealed class FaseCronograma : EntityBase, IParteDoProcesso, IPeriodoDaFas
     internal void IncluirBancas(IReadOnlyList<BancaRequerida> bancas) =>
         AdotarBancasRequeridas([.. BancasRequeridas, .. bancas]);
 
+    /// <summary>Retira as bancas indicadas e renumera as que permanecem em cada tipo.</summary>
+    internal void RetirarBancas(IReadOnlyCollection<ChaveLocal> chaves) =>
+        AdotarBancasRequeridas(BancasRequeridas.Where(banca => !chaves.Contains(banca.Chave)));
+
     private void ReporBancasRequeridasDe(FaseCronograma origem) => AdotarBancasRequeridas(origem.BancasRequeridas);
 
     private void ReporRegraDeRecursoDe(FaseCronograma origem, IReadOnlyList<ProdutoDaFase> produtos)
