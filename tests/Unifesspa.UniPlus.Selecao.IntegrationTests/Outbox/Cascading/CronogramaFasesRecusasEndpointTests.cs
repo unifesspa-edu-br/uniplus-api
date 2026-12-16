@@ -250,7 +250,7 @@ public sealed class CronogramaFasesRecusasEndpointTests
         [new { atoCodigo, papel }];
 
     private static object[] BancaDeTipoInexistente() =>
-        [new { tipoBancaId = Guid.CreateVersion7(), categoriasDocumentoIds = Array.Empty<Guid>() }];
+        [new { tipoBancaId = Guid.CreateVersion7(), modalidadesDaConvocacao = new[] { "AC" }, categoriasDocumentoIds = Array.Empty<Guid>() }];
 
     private sealed record PeriodoDaFase(DateTimeOffset? Inicio, DateTimeOffset Fim);
 

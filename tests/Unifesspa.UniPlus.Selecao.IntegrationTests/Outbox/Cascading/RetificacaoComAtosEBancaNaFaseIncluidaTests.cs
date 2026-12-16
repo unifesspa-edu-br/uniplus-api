@@ -115,15 +115,18 @@ public sealed class RetificacaoComAtosEBancaNaFaseIncluidaTests(CascadingFixture
             ["fim"] = Formatar(inicio.AddDays(5)),
             ["publicacoesPrevistas"] = new JsonArray(new JsonObject { ["atoCodigo"] = Ato, ["papel"] = "DEFINITIVO" },
                 new JsonObject { ["atoCodigo"] = OutroAto, ["papel"] = "DEFINITIVO" }),
-            ["bancasRequeridas"] = new JsonArray(new JsonObject
-            {
-                ["chave"] = Banca,
-                ["tipoBancaCodigo"] = TipoBanca,
-                ["regraDeDeliberacao"] = JsonSerializer.SerializeToNode(PayloadsDoEnvelopeFechado.RegraDeDeliberacaoDaBanca()),
-            }),
+            ["bancasRequeridas"] = new JsonArray(BancaDaFase()),
         });
         AcrescentarEtapa(documento);
     }
+
+    private static JsonObject BancaDaFase() => new()
+    {
+        ["chave"] = Banca,
+        ["tipoBancaCodigo"] = TipoBanca,
+        ["modalidadesDaConvocacao"] = new JsonArray("AC"),
+        ["regraDeDeliberacao"] = JsonSerializer.SerializeToNode(PayloadsDoEnvelopeFechado.RegraDeDeliberacaoDaBanca()),
+    };
 
     private static void AcrescentarEtapa(JsonObject documento)
     {

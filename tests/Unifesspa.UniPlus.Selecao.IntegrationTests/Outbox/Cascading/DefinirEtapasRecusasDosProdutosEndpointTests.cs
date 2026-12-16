@@ -56,7 +56,6 @@ public sealed class DefinirEtapasRecusasDosProdutosEndpointTests(CascadingFixtur
 
     private static object EtapaComDoisProdutosRecusados() => new
     {
-        id = (Guid?)null,
         nome = "Prova Objetiva",
         carater = CaraterEtapa.Classificatoria.Codigo(),
         tipoEtapaOrigemId = TipoProvaObjetiva,
@@ -66,6 +65,7 @@ public sealed class DefinirEtapasRecusasDosProdutosEndpointTests(CascadingFixtur
         formaDeAvaliacao = "OBJETIVA",
         ordem = 1,
         faseCodigo = "RESULTADO_FINAL",
+        condicaoDoPublico = PayloadsDoEnvelopeFechado.PublicoAmpla(),
         produtos = ProdutosComPapelDesconhecidoEAtoForaDoCatalogo(),
         bancas = Array.Empty<object>(),
         recursos = Array.Empty<object>(),

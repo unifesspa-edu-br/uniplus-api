@@ -46,7 +46,7 @@ internal static partial class ProcessoSeletivoPublicavelSeeder
     /// <summary>A fase que coleta a inscrição, agrupa as etapas e publica o resultado que homologa as inscrições.</summary>
     internal static FaseCronograma FaseDeResultadoFinal(OpcoesDoProcessoSeletivoPublicavel opcoes, Dictionary<string, ReferenciaRegra>? regras = null) => FaseCronograma.Criar(Unifesspa.UniPlus.Kernel.Domain.ValueObjects.ChaveLocal.Criar("fase_resultado_final").Value!,
         OrigensDoTipoDeFaseDeTeste.Da(
-            origemId: opcoes.OrigemDaFaseDeResultado ?? Guid.CreateVersion7(), codigo: "RESULTADO_FINAL", origemData: OrigemDataFase.NoEdital, agrupaEtapas: true, permitePedidoDeReenvio: false, coletaInscricao: opcoes.ComInscricaoNaFaseDeResultado || (opcoes.Origem == OrigemCandidatos.InscricaoPropria && !opcoes.ComDadosDaInscricao),
+            origemId: opcoes.OrigemDaFaseDeResultado ?? Guid.CreateVersion7(), codigo: "RESULTADO_FINAL", origemData: OrigemDataFase.NoEdital, agrupaEtapas: !opcoes.SemEtapas, permitePedidoDeReenvio: false, coletaInscricao: opcoes.ComInscricaoNaFaseDeResultado || (opcoes.Origem == OrigemCandidatos.InscricaoPropria && !opcoes.ComDadosDaInscricao),
             coletaSolicitacaoIsencao: opcoes.ColetaSolicitacaoIsencao),
         new DecisoesDeCronogramaDaFase(
             Ordem: opcoes.OrdemDaFaseDeResultado, Inicio: opcoes.InicioDaFaseDeResultado ?? new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero), Fim: opcoes.FimDasInscricoes ?? new DateTimeOffset(2026, 1, 31, 0, 0, 0, TimeSpan.Zero), UnidadeResponsavel: opcoes.UnidadeResponsavel ?? UnidadesDeTeste.Ceps),
@@ -245,7 +245,10 @@ internal static partial class ProcessoSeletivoPublicavelSeeder
     private static void DefinirCronograma(ProcessoSeletivo processo, OpcoesDoProcessoSeletivoPublicavel opcoes, Dictionary<string, ReferenciaRegra> regras)
     {
         Result cronogramaResult = processo.DefinirCronogramaFases(FasesDoCronograma(opcoes, regras), [], new([]));
-        DefinirEtapas(processo, opcoes);
+        if (!opcoes.SemEtapas)
+        {
+            DefinirEtapas(processo, opcoes);
+        }
         cronogramaResult.IsSuccess.Should().BeTrue(cronogramaResult.Error?.Message);
         FormularioDeTeste.GarantirFormularioDeInscricaoPropria(processo, !opcoes.SemDadosBasicosNoFormularioDeInscricao);
         if (opcoes.ComCicloDeRecurso)
@@ -301,6 +304,7 @@ internal sealed record OpcoesDoProcessoSeletivoPublicavel
 
     /// <summary>No processo de resultado importado a fase de resultado não coleta inscrição; com isto ela coleta, para o teste que a recusa.</summary>
     public bool ComInscricaoNaFaseDeResultado { get; init; }
+    public bool SemEtapas { get; init; }
 
     /// <summary>Acrescenta ao cronograma a fase INSCRICAO, ponto em que o catálogo situa os dados da inscrição.</summary>
     public bool ComDadosDaInscricao { get; init; }

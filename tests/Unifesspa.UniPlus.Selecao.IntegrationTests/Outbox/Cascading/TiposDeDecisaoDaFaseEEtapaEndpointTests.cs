@@ -186,6 +186,7 @@ public sealed class TiposDeDecisaoDaFaseEEtapaEndpointTests
             ordem,
             inicio,
             fim,
+            condicaoDoPublico = PayloadsDoEnvelopeFechado.PublicoAmpla(),
             produtos = Array.Empty<object>(),
             bancas = Array.Empty<object>(),
             recursos = Array.Empty<object>(),
