@@ -36,7 +36,9 @@ public sealed class PainelDasDeclaracoesAusentesTests
         CadastrosDaConfiguracao c = CadastrosDeTeste.Padrao;
         return new(c.ContagemDePrazos, c.DadosDeModalidade, c.TiposDeAtoUnicos, c.Corretores, c.Protecao, c.MotivosEscolhidos)
         {
-            MunicipiosDoGeo = c.MunicipiosDoGeo, Precedencias = c.Precedencias, CatalogoDosDados = c.CatalogoDosDados,
+            MunicipiosDoGeo = c.MunicipiosDoGeo,
+            Precedencias = c.Precedencias,
+            CatalogoDosDados = c.CatalogoDosDados,
             DeclaracoesAusentesEmFasesProtegidas = ausencias,
         };
     }

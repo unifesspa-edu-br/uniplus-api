@@ -64,7 +64,8 @@ internal static class EtapasLidasDeTeste
         new("Prova objetiva de exemplo", tipo, fase, CaraterEtapa.Classificatoria, 1m, null),
         new(null, FormaDeAvaliacao.Objetiva, 10m, null, [], []),
         new(null, null),
-        []) { CondicaoDoPublico = [[new("MODALIDADE", "IGUAL", JsonSerializer.SerializeToElement("AC"))]] };
+        [])
+    { CondicaoDoPublico = [[new("MODALIDADE", "IGUAL", JsonSerializer.SerializeToElement("AC"))]] };
 
     internal static EtapaNoDocumento SemCondicaoDoPublico(this EtapaNoDocumento etapa) => etapa with { CondicaoDoPublico = null };
 

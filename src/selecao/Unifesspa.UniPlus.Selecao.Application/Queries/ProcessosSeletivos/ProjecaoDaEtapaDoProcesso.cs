@@ -12,8 +12,8 @@ using Mappings;
 
 using Unifesspa.UniPlus.Application.Abstractions.Respostas;
 using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
-using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Regras.Entradas;
+using Unifesspa.UniPlus.Regras.Enums;
 
 /// <summary>
 /// Projeta para o contrato REST a etapa do processo, com as bancas e os recursos que ela declara.

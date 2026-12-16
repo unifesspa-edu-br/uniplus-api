@@ -26,12 +26,17 @@ internal static class ProjecaoDeEtapas
             origem["faseChave"] = chaves.FasePeloCodigo(fase.ToString());
         }
         if (origem["condicaoDoPublico"] is null) origem.Remove("condicaoDoPublico");
+        PrepararPartes(origem, congelado, chaves);
+        return origem;
+    }
+
+    private static void PrepararPartes(JsonObject origem, JsonObject congelado, ChavesDoDocumentoCongelado chaves)
+    {
         ProjecaoDeBancas.PrepararDaEtapa(origem);
         ProjecaoDeRecursos.Preparar(origem, chaves);
         ProjecaoDePublicacoesPrevistas.Preparar(origem, congelado);
         Ordenar(origem, "itensDeAvaliacao");
         Ordenar(origem, "escalaDeAtendimento");
-        return origem;
     }
 
     private static void Ordenar(JsonObject origem, string nome)

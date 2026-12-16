@@ -2,11 +2,10 @@ namespace Unifesspa.UniPlus.Selecao.Domain.UnitTests.Entities;
 
 using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
 using Unifesspa.UniPlus.Regras.Enums;
-using Unifesspa.UniPlus.Testes.Compartilhado;
-
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
+using Unifesspa.UniPlus.Testes.Compartilhado;
 
 /// <summary>A etapa que o banco hidrata, com o identificador que ela já tinha, para os testes que a carregam no processo.</summary>
 internal static class ApoioDeEtapaReidratada

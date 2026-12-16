@@ -1,9 +1,10 @@
 namespace Unifesspa.UniPlus.Selecao.Application.Commands.ProcessosSeletivos;
 
 using Domain.ProcessosSeletivos.Dados;
-using Domain.ValueObjects;
-using Services.DocumentoDaConfiguracao;
 using Domain.ProcessosSeletivos.Opcoes;
+using Domain.ValueObjects;
+
+using Services.DocumentoDaConfiguracao;
 
 using Unifesspa.UniPlus.Configuracao.Contracts;
 using Unifesspa.UniPlus.Regras.Enums;

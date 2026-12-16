@@ -5,15 +5,15 @@ using System.Text.Json;
 using AwesomeAssertions;
 
 using Unifesspa.UniPlus.Regras.Enums;
-using Unifesspa.UniPlus.Regras.ValueObjects;
 using Unifesspa.UniPlus.Regras.Formularios;
-using Unifesspa.UniPlus.Selecao.Domain.Enums;
+using Unifesspa.UniPlus.Regras.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
+using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Dados;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.FasesEEtapas;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Formularios;
 using Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.Formularios;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
-using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.FasesEEtapas;
 
 public sealed class PublicoDeModalidadesDaEtapaTests
 {
@@ -72,7 +72,7 @@ public sealed class PublicoDeModalidadesDaEtapaTests
     [Fact]
     public void Calcular_Biopsicossocial_AlcancaTresModalidades()
     {
-        PredicadoDnf condicao = Predicado([[ ("MODALIDADE_CONVOCACAO", "AC_PCD") ], [("MODALIDADE_CONVOCACAO", "LB_PCD")], [("MODALIDADE_CONVOCACAO", "LI_PCD")]]);
+        PredicadoDnf condicao = Predicado([[("MODALIDADE_CONVOCACAO", "AC_PCD")], [("MODALIDADE_CONVOCACAO", "LB_PCD")], [("MODALIDADE_CONVOCACAO", "LI_PCD")]]);
         Calcular(condicao).Modalidades.Should().Equal("AC_PCD", "LB_PCD", "LI_PCD");
     }
 
@@ -97,7 +97,7 @@ public sealed class PublicoDeModalidadesDaEtapaTests
         DadoDoCandidatoCitado cor = Catalogo["COR_RACA"];
         DadoDoCatalogo dado = cor.Dado with { Valores = [new("PRETA", "Preta", false), new("PARDA", "Parda", true)] };
         Dictionary<string, DadoDoCandidatoCitado> catalogo = new(Catalogo, StringComparer.Ordinal) { ["COR_RACA"] = cor with { Dado = dado } };
-        PublicoDeModalidadesDaEtapa publico = PublicoDeModalidadesDaEtapa.Calcular(Predicado([[ ("COR_RACA", "PRETA") ]]), Oferta, "MODALIDADE", catalogo);
+        PublicoDeModalidadesDaEtapa publico = PublicoDeModalidadesDaEtapa.Calcular(Predicado([[("COR_RACA", "PRETA")]]), Oferta, "MODALIDADE", catalogo);
         publico.Impossivel.Should().BeTrue();
     }
 

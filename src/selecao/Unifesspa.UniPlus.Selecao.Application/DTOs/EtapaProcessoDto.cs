@@ -5,8 +5,8 @@ using System.Text.Json.Serialization;
 using Domain.Enums;
 
 using Unifesspa.UniPlus.Application.Abstractions.Respostas;
-using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Regras.Entradas;
+using Unifesspa.UniPlus.Regras.Enums;
 
 /// <summary>
 /// Projeção de leitura de <c>EtapaProcesso</c>.

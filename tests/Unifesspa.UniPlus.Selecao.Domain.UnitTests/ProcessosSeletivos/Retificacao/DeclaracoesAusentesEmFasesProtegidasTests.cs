@@ -1,9 +1,11 @@
 namespace Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.Retificacao;
 
 using AwesomeAssertions;
+
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Retificacao;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
+
 using static FaseDaRetificacaoDeTeste;
 
 public sealed class DeclaracoesAusentesEmFasesProtegidasTests

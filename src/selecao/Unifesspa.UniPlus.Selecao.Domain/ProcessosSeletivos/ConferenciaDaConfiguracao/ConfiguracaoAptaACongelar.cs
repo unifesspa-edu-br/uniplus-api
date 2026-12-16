@@ -25,12 +25,12 @@ public sealed record ConfiguracaoAptaACongelar
     /// Julga a configuração por todos os assuntos de regra, numa ordem única, contra os cadastros lidos. Só há configuração
     /// apta quando nenhuma causa se acumula; senão a falha traz todas, e a primeira é a que orienta.
     /// </summary>
-    public static Result<ConfiguracaoAptaACongelar> Conferir(Guid processoId, ConfiguracaoDeclarada configuracao, CadastrosDaConfiguracao cadastros)
+    public static Result<ConfiguracaoAptaACongelar> Conferir(Guid processoId, ConfiguracaoDeclarada configuracao, CadastrosDaConfiguracao cadastros, DeclaracoesAusentesEmFasesProtegidas? ausentes = null)
     {
         ArgumentNullException.ThrowIfNull(configuracao);
         ArgumentNullException.ThrowIfNull(cadastros);
 
-        IReadOnlyList<FieldError> causas = CausasQueImpedemCongelar.De(configuracao, cadastros);
+        IReadOnlyList<FieldError> causas = CausasQueImpedemCongelar.De(configuracao, cadastros, ausentes);
 
         return causas.Count == 0
             ? Result<ConfiguracaoAptaACongelar>.Success(new ConfiguracaoAptaACongelar(processoId))

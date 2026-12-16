@@ -7,6 +7,7 @@ using Domain.Interfaces;
 using Domain.MotivosDeDecisao;
 using Domain.ProcessosSeletivos.Bancas;
 using Domain.ProcessosSeletivos.ConceitoDaAvaliacao;
+using Domain.ProcessosSeletivos.Retificacao;
 using Domain.ValueObjects;
 
 using DTOs;
@@ -15,8 +16,6 @@ using Microsoft.Extensions.Options;
 
 using Services;
 using Services.Retificacao;
-
-using Domain.ProcessosSeletivos.Retificacao;
 
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Application.Commands.ProcessosSeletivos;
@@ -54,7 +53,6 @@ public sealed class AvaliacaoDaConformidade(
     ConferenciaDoCatalogoEDaProtecao catalogos,
     IOptions<ProvaPresencialOptions> options,
     RecopiaAoCongelar recopia,
-    LeituraDosDadosDaExecucao dadosDaExecucao,
     TimeProvider relogio)
 {
     /// <summary>
@@ -74,7 +72,7 @@ public sealed class AvaliacaoDaConformidade(
         LeiturasDoPainel leituras = await cadastros.LerAsync(processo, publicada, escolhidos, cancellationToken).ConfigureAwait(false);
         CatalogoVivo catalogo = await catalogos.LerAsync(processo, cancellationToken).ConfigureAwait(false);
 
-        DeclaracoesAusentesEmFasesProtegidas ausentes = await LerAusenciasAsync(processo.Id, publicada, relogio.GetUtcNow(), cancellationToken).ConfigureAwait(false);
+        DeclaracoesAusentesEmFasesProtegidas ausentes = await versaoPublicada.LerAusenciasAsync(processo.Id, publicada, relogio.GetUtcNow(), cancellationToken).ConfigureAwait(false);
         return Projetar(processo, processo.Declaracao(), leituras, catalogo, publicada, ItensDaAprovacao(processo, catalogo), ausentes);
     }
 
@@ -101,7 +99,7 @@ public sealed class AvaliacaoDaConformidade(
         ConfiguracaoDeclarada declaracao = origem.DeclaracaoConferida(processo);
 
         VersaoPublicadaNoPainel publicada = await versaoPublicada.LerAsync(processo.Id, cancellationToken).ConfigureAwait(false);
-        DeclaracoesAusentesEmFasesProtegidas ausentes = await LerAusenciasAsync(processo.Id, publicada, origem.Instante.Instante, cancellationToken).ConfigureAwait(false);
+        DeclaracoesAusentesEmFasesProtegidas ausentes = await versaoPublicada.LerAusenciasAsync(processo.Id, publicada, origem.Instante.Instante, cancellationToken).ConfigureAwait(false);
         return Projetar(processo, declaracao, leituras, catalogo, VersaoPublicadaNoPainel.Nenhuma, [.. daAprovacao, .. ItensDaRecopia(recopiado, declaracao, origem)], ausentes);
     }
 
@@ -119,16 +117,6 @@ public sealed class AvaliacaoDaConformidade(
             .Select(static aviso => new AvisoConformidadeDto(aviso.Codigo, aviso.Dimensao, aviso.Mensagem))];
 
         return new ConformidadeProcessoSeletivoDto(processo.Id, itens, avisos);
-    }
-
-    private async Task<DeclaracoesAusentesEmFasesProtegidas> LerAusenciasAsync(Guid processoId, VersaoPublicadaNoPainel publicada, DateTimeOffset agora, CancellationToken cancellationToken)
-    {
-        if (publicada.Configuracao is not { } configuracao || publicada.Versao is not { } versao)
-            return DeclaracoesAusentesEmFasesProtegidas.Nenhuma();
-        DateTimeOffset instante = versao.VigenciaDaSucessora(agora);
-        DadosDaExecucao dados = await dadosDaExecucao.LerAsync(processoId, configuracao, instante, cancellationToken).ConfigureAwait(false);
-        AndamentoDasFases andamento = new(configuracao.Cronograma.CronogramaFases, configuracao.Avaliacao.Etapas, dados);
-        return DeclaracoesAusentesEmFasesProtegidas.DaVersao(configuracao.Cronograma, configuracao.Avaliacao, andamento);
     }
 
     // A aprovação da proteção se avalia antes da recópia, como a publicação faz.
@@ -172,10 +160,8 @@ public sealed class AvaliacaoDaConformidade(
     private CadastrosDaConfiguracao CadastrosConferidos(
         ProcessoSeletivo processo, LeiturasDoPainel leituras, CatalogoVivo catalogo, VersaoPublicadaNoPainel publicada, DeclaracoesAusentesEmFasesProtegidas ausentes)
     {
-        ProtecaoVigenteDasExigencias protecao = ProtecaoVigenteDasExigenciasDoProcesso
-            .Montar(processo, catalogo.TiposVivos, catalogo.Dados, publicada.CongeladoNaVersao).Exigencias;
-
-        return new(leituras.Contexto, catalogo.DadosDeModalidade, leituras.TiposDeAtoUnicos, leituras.Regras.Corretores, protecao, leituras.MotivosEscolhidos, publicada.Historico)
+        return new(leituras.Contexto, catalogo.DadosDeModalidade, leituras.TiposDeAtoUnicos, leituras.Regras.Corretores,
+            Protecao(processo, catalogo, publicada), leituras.MotivosEscolhidos, publicada.Historico)
         {
             Regras = leituras.Regras.Regras,
             NomesDasFases = catalogo.NomesDasFases,
@@ -188,6 +174,9 @@ public sealed class AvaliacaoDaConformidade(
             DeclaracoesAusentesEmFasesProtegidas = ausentes,
         };
     }
+
+    private static ProtecaoVigenteDasExigencias Protecao(ProcessoSeletivo processo, CatalogoVivo catalogo, VersaoPublicadaNoPainel publicada) =>
+        ProtecaoVigenteDasExigenciasDoProcesso.Montar(processo, catalogo.TiposVivos, catalogo.Dados, publicada.CongeladoNaVersao).Exigencias;
 
     // O código do item é único no checklist: leva o alvo (o tipo ou o dado, em Origem), porque vários itens pendentes dividem a
     // mesma invariante.

@@ -5,12 +5,12 @@ using Abstractions;
 using Commands.ProcessosSeletivos;
 
 using Domain.Entities;
-using Domain.ProcessosSeletivos.Conformidade;
-
-using DTOs;
 using Domain.Interfaces;
+using Domain.ProcessosSeletivos.Conformidade;
 using Domain.ProcessosSeletivos.LeituraDoDocumento;
 using Domain.ProcessosSeletivos.Retificacao;
+
+using DTOs;
 
 using Kernel.Results;
 

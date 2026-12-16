@@ -1,12 +1,13 @@
 namespace Unifesspa.UniPlus.Selecao.Application.UnitTests.Queries.Rascunhos;
 
 using AwesomeAssertions;
+
 using NSubstitute;
-using Unifesspa.UniPlus.Selecao.Application.UnitTests.TestSupport;
-using Unifesspa.UniPlus.Testes.Compartilhado;
 
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Application.DTOs;
+using Unifesspa.UniPlus.Selecao.Application.UnitTests.TestSupport;
+using Unifesspa.UniPlus.Testes.Compartilhado;
 
 using static Unifesspa.UniPlus.Selecao.Application.UnitTests.Queries.Rascunhos.JulgamentoDoRascunhoDeTeste;
 
