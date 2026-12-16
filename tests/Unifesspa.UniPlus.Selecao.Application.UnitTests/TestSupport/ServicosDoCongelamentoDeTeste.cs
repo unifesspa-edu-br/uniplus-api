@@ -414,7 +414,7 @@ internal sealed class ServicosDoCongelamentoDeTeste
         new LeituraDosCadastrosDoPainel(
             Repositorio, Contextos(), Corretores(), TiposDeAtoUnicos(), new LeituraDasPrecedenciasDosCadastros(Precedencias), MunicipiosNoGeo(), Relogio),
         MotivosEscolhidos, Catalogos(), Microsoft.Extensions.Options.Options.Create(new ProvaPresencialOptions { LimiteDeMunicipios = LimiteDeMunicipios }),
-        Recopia());
+        Recopia(), DadosDaExecucao(), Relogio);
 
     public Task<Result<ConformidadeProcessoSeletivoDto>> ConformidadeAsync(ObterConformidadeProcessoSeletivoQuery consulta) =>
         ObterConformidadeProcessoSeletivoQueryHandler.Handle(consulta, Repositorio, Avaliacao(), CancellationToken.None);

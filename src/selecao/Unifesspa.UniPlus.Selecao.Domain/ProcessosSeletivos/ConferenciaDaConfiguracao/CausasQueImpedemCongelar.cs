@@ -2,6 +2,7 @@ namespace Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.ConferenciaDaConfi
 
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
+using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.MotivosDeDecisao;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Bancas;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Cascata;
@@ -21,6 +22,7 @@ using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Prazos;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.ProvaPresencial;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Publicacao;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Recursos;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Retificacao;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 /// <summary>
@@ -38,7 +40,7 @@ internal static class CausasQueImpedemCongelar
     [
         new(NomeDoAssunto.Identificacao, static c => Identificacao(c.Configuracao, c.Cadastros.ContagemDePrazos)),
         new(NomeDoAssunto.Conformidade, static c => ChecklistDeConformidade.CausasDeConformidade(c.Configuracao)),
-        new(NomeDoAssunto.Declaracoes, static c => [.. DeclaracoesObrigatoriasDasBancas.Conferir(c.Configuracao), .. Declaracoes(c.Configuracao.Origem, c.Cronograma, c.Etapas), .. CondicoesImpossiveis(c)]),
+        new(NomeDoAssunto.Declaracoes, static c => [.. DeclaracoesObrigatoriasDasBancas.Conferir(c.Configuracao, c.Cadastros.DeclaracoesAusentesEmFasesProtegidas), .. Declaracoes(c.Configuracao.Origem, c.Cronograma, c.Etapas, c.Cadastros.DeclaracoesAusentesEmFasesProtegidas, c.Configuracao.Avaliacao.Etapas), .. CondicoesImpossiveis(c)]),
         new(NomeDoAssunto.ReferenciasDeRegra, static c => ConferenciaDasReferenciasDeRegra.Conferir(c.Configuracao, c.Cadastros)),
         new(NomeDoAssunto.Conjunto, static c => Conjunto(c.Configuracao, c.Cronograma, c.Etapas, c.Cadastros.Precedencias)),
         new(NomeDoAssunto.Completude, static c => Completude(c.Configuracao, c.Cronograma, c.Etapas, c.Cadastros.ContagemDePrazos, c.Cadastros.TiposDeAtoUnicos.Nomes)),
@@ -84,12 +86,12 @@ internal static class CausasQueImpedemCongelar
     ];
 
     // A parte que a leitura recusou já traz a causa como ponteiro do documento; vem na frente das recusas das declarações que ficaram.
-    internal static IEnumerable<FieldError> Declaracoes(OrigemNoDocumento origem, CronogramaDoProcesso cronograma, EtapasDoProcesso etapas) =>
+    internal static IEnumerable<FieldError> Declaracoes(OrigemNoDocumento origem, CronogramaDoProcesso cronograma, EtapasDoProcesso etapas, DeclaracoesAusentesEmFasesProtegidas? ausentes = null, IReadOnlyList<EtapaProcesso>? etapasOriginais = null) =>
     [
         .. origem.PartesRecusadas.Select(static parte => parte.Causa),
         .. cronograma.RecusasDasDeclaracoes(),
         .. etapas.Etapas.Select((etapa, posicao) => (etapa, posicao))
-            .Where(par => par.etapa.CondicaoDoPublico is null && !par.etapa.ParteRecusadaEm("condicaoDoPublico"))
+            .Where(par => par.etapa.CondicaoDoPublico is null && !par.etapa.ParteRecusadaEm("condicaoDoPublico") && (etapasOriginais is null || ausentes?.CondicaoDaEtapa(etapasOriginais[par.posicao].Chave) != true))
             .Select(static par => new FieldError($"etapas[{par.posicao}].condicaoDoPublico", CondicaoDoPublicoDaEtapa.Obrigatoria())),
         .. etapas.RecusasDasDeclaracoes(),
     ];

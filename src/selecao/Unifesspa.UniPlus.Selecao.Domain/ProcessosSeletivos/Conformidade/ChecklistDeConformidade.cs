@@ -7,6 +7,7 @@ using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.ConferenciaDaConfigura
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Cronograma;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.FasesEEtapas;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.HomologacaoDasInscricoes;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Retificacao;
 using Unifesspa.UniPlus.Selecao.Domain.Services;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
@@ -67,10 +68,33 @@ public static class ChecklistDeConformidade
         [
             .. ItensDaIdentificacaoEDasDeclaracoes(configuracao, cadastros),
             .. ItensDoCronograma.Avaliar(configuracao, cadastros),
+            .. ItensDasDeclaracoesAusentes(configuracao, cadastros),
             .. ItensDaCascata.Avaliar(configuracao),
             .. ItensDasReferenciasDeRegra.Avaliar(configuracao, cadastros),
             .. ItensDasCondicoesParaRegistrarConfiguracao.Avaliar(configuracao, cadastros),
             .. ItensDasEscolhasDoProcesso(configuracao, cadastros),
+        ];
+    }
+
+    /// <summary>Declarações cuja ausência na versão vigente é mantida em fases protegidas.</summary>
+    public static IReadOnlyList<ItemConformidade> ItensDasDeclaracoesAusentes(ConfiguracaoDeclarada configuracao, CadastrosDaConfiguracao cadastros)
+    {
+        ArgumentNullException.ThrowIfNull(configuracao);
+        ArgumentNullException.ThrowIfNull(cadastros);
+        DeclaracoesAusentesEmFasesProtegidas ausentes = cadastros.DeclaracoesAusentesEmFasesProtegidas;
+        return
+        [
+            .. configuracao.Avaliacao.Etapas.Where(etapa => etapa.CondicaoDoPublico is null && ausentes.CondicaoDaEtapa(etapa.Chave))
+                .Select(etapa => new ItemConformidade($"etapa_publico_mantido_ausente:{etapa.Chave.Valor}", DimensaoConformidade.Etapas,
+                    $"Etapa '{etapa.Nome}': condição do público mantida ausente", true)),
+            .. configuracao.Cronograma.CronogramaFases.SelectMany(fase => fase.BancasRequeridas
+                .Where(banca => configuracao.Cronograma.ConferenciasDasBancas.Buscar(banca.Chave)?.Modalidades is null && ausentes.ModalidadesDaBancaDaFase(fase.Chave, banca.Chave))
+                .Select(banca => new ItemConformidade($"fase_banca_modalidades_mantidas_ausentes:{fase.Chave.Valor}:{banca.Chave.Valor}", DimensaoConformidade.Cronograma,
+                    $"Fase '{fase.Chave.Valor}', banca '{banca.Chave.Valor}': modalidades da convocação mantidas ausentes", true))),
+            .. configuracao.Avaliacao.Etapas.SelectMany(etapa => etapa.Bancas
+                .Where(banca => configuracao.Avaliacao.ConferenciasDasBancas.Buscar(banca.Chave)?.Modalidades is null && ausentes.ModalidadesDaBancaDaEtapa(etapa.Chave, banca.Chave))
+                .Select(banca => new ItemConformidade($"etapa_banca_modalidades_mantidas_ausentes:{etapa.Chave.Valor}:{banca.Chave.Valor}", DimensaoConformidade.Etapas,
+                    $"Etapa '{etapa.Nome}', banca '{banca.Chave.Valor}': modalidades da convocação mantidas ausentes", true))),
         ];
     }
 

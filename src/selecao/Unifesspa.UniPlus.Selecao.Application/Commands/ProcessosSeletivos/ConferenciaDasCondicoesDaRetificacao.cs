@@ -19,6 +19,8 @@ using Services.Retificacao;
 /// </summary>
 internal sealed record CondicoesConferidas(IReadOnlyList<FieldError> Alteracoes, IReadOnlyList<FieldError> Prazos, IReadOnlyList<FieldError> CiclosNovos)
 {
+    internal DeclaracoesAusentesEmFasesProtegidas DeclaracoesAusentes { get; init; } = DeclaracoesAusentesEmFasesProtegidas.Nenhuma();
+
     internal IReadOnlyList<MotivoComLugar> MotivosQueSaem { get; init; } = [];
 
     /// <summary>Nada a conferir: a operação não é uma retificação.</summary>
@@ -49,7 +51,8 @@ public sealed class ConferenciaDasCondicoesDaRetificacao(LeituraDosDadosDaExecuc
         MudancaNosMotivos? mudanca = declaracoesDaBase is null || !origem.Documento.Alteracoes.MudamOsMotivos ? null : MudancaNosMotivos.Apurar(
             declaracoesDaBase.MotivosDeDecisao, origem.Documento.Declaracoes.MotivosDeDecisao, processo.Declaracao(), daBase);
         return new CondicoesConferidas([.. ConferirAlteracoesDoDocumento(origem, daBase, andamento), .. ConferirComprovacao(origem, processo, daBase, andamento, declaracoesDaBase), .. (mudanca is null ? [] : ConferenciaDosMotivosDaRetificacao.Conferir(mudanca, andamento))], [.. prazos, .. ciclos, .. ConferenciaDosPrazosEmEncerramento.Conferir(processo.Formularios, processo.CronogramaFases, lidos)], ciclosNovos)
-        { MotivosQueSaem = mudanca?.RetiradosAceitos(lidos.FasesIniciadas) ?? [] };
+        { MotivosQueSaem = mudanca?.RetiradosAceitos(lidos.FasesIniciadas) ?? [],
+            DeclaracoesAusentes = DeclaracoesAusentesEmFasesProtegidas.DaVersao(daBase.Cronograma, daBase.Avaliacao, andamento) };
     }
 
     private static IReadOnlyList<FieldError> ConferirAlteracoesDoDocumento(

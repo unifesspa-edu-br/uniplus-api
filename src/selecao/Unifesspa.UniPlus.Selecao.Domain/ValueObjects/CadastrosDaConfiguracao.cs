@@ -7,6 +7,7 @@ using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.ConceitoDaAvaliacao;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Dados;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Opcoes;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.ProvaPresencial;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Retificacao;
 
 /// <summary>
 /// O que a camada de aplicação leu dos cadastros vivos, uma vez e como valor, para julgar a configuração: o domínio não
@@ -98,6 +99,9 @@ public sealed class CadastrosDaConfiguracao
     public IReadOnlyDictionary<string, DadoDoCatalogoParaOpcoes> DadosParaOpcoes { get; init; } = new Dictionary<string, DadoDoCatalogoParaOpcoes>(StringComparer.Ordinal);
 
     public int LimiteDeMunicipiosDeProva { get; init; } = 100;
+
+    /// <summary>Declarações ausentes na versão vigente em fases protegidas pela execução.</summary>
+    public DeclaracoesAusentesEmFasesProtegidas DeclaracoesAusentesEmFasesProtegidas { get; init; } = DeclaracoesAusentesEmFasesProtegidas.Nenhuma();
 
     /// <summary>A leitura do que os formulários coletaram nas versões publicadas.</summary>
     public HistoricoDasVersoesPublicadas Historico { get; }
