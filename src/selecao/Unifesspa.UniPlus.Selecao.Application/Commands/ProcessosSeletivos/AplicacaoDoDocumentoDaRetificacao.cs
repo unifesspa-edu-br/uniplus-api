@@ -20,8 +20,7 @@ public sealed class AplicacaoDoDocumentoDaRetificacao(LeituraDasExigenciasDaReti
         IReadOnlyList<MotivoComLugar> motivosQueSaem = basePublicada is not null && documento.Alteracoes.MudamOsMotivos
             ? MotivosQueSaem(documento, versaoBase, processo, basePublicada) : [];
         ConfiguracaoDeclarada configuracao = processo.Declaracao();
-        PeriodosRetificados periodos = documento.Periodos.SomenteDasPartesDe(configuracao);
-        PlanoDaRetificacao plano = PlanoDaRetificacao.DosPeriodos(periodos) with { MotivosQueSaem = motivosQueSaem, BancasMantidas = BancasMantidasNaRetificacao.Ler(documento.Declaracoes, configuracao, documento.Alteracoes) };
+        PlanoDaRetificacao plano = PlanoLidoDoDocumento(documento, configuracao, motivosQueSaem);
         IReadOnlyList<MotivoNoDocumento> publicados = PublicadosDe(versaoBase);
         if (!documento.Alteracoes.IncluemPartes && MudancaNosMotivos.Separar(publicados, documento.Declaracoes.MotivosDeDecisao).Incluidos.Count == 0)
             return await AplicarSemInclusoesAsync(documento, versaoBase, processo, configuracao, plano, instante, cancellationToken).ConfigureAwait(false);
@@ -29,6 +28,15 @@ public sealed class AplicacaoDoDocumentoDaRetificacao(LeituraDasExigenciasDaReti
         if (lidas.IsFailure) return Result<DocumentoAplicado>.Failure(lidas.Error!);
         return await AplicarComInclusoesAsync(documento, versaoBase, processo, plano, lidas.Value!, instante, cancellationToken).ConfigureAwait(false);
     }
+
+    private static PlanoDaRetificacao PlanoLidoDoDocumento(DocumentoDaRetificacao documento, ConfiguracaoDeclarada configuracao,
+        IReadOnlyList<MotivoComLugar> motivosQueSaem) =>
+        PlanoDaRetificacao.DosPeriodos(documento.Periodos.SomenteDasPartesDe(configuracao)) with
+        {
+            MotivosQueSaem = motivosQueSaem,
+            BancasMantidas = BancasMantidasNaRetificacao.Ler(documento.Declaracoes, configuracao, documento.Alteracoes),
+            BancasResponsaveisDosProdutos = BancasResponsaveisDosProdutosNaRetificacao.Ler(documento.Declaracoes, configuracao, documento.Alteracoes),
+        };
 
     internal IReadOnlyList<MotivoComLugar> MotivosQueSaem(DocumentoDaRetificacao documento, VersaoConfiguracao versaoBase,
         ProcessoSeletivo processo, ConfiguracaoPublicada basePublicada)
