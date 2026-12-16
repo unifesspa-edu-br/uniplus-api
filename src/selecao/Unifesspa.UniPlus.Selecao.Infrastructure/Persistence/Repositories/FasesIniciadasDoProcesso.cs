@@ -140,12 +140,12 @@ internal sealed class FasesIniciadasDoProcesso : IFasesIniciadasDoProcesso
     {
         var atos = await _context.AtosDoProcesso
             .AsNoTracking()
-            .Where(a => a.ProcessoSeletivoId == processoId && a.ItemDoEdital != null)
-            .Select(a => new { Item = a.ItemDoEdital!, a.PublicadoEm })
+            .Where(a => a.ProcessoSeletivoId == processoId && (a.ItemDoEdital != null || a.PublicacaoComContexto != null))
+            .Select(a => new { a.ItemDoEdital, ItemComContexto = a.PublicacaoComContexto != null ? a.PublicacaoComContexto.Item : null, a.PublicadoEm })
             .ToListAsync(cancellationToken)
             .ConfigureAwait(false);
 
-        return [.. atos.Select(static a => AtoNoLugarDaChave(a.Item, a.PublicadoEm)).OfType<AtoPublicadoNoLugar>()];
+        return [.. atos.Select(static a => AtoNoLugarDaChave((a.ItemComContexto?.Chave ?? a.ItemDoEdital)!, a.PublicadoEm)).OfType<AtoPublicadoNoLugar>()];
     }
 
     private static AtoPublicadoNoLugar? AtoNoLugarDaChave(string chave, DateTimeOffset publicadoEm) =>

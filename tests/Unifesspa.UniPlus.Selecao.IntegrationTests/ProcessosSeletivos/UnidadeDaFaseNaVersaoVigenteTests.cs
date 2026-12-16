@@ -93,6 +93,18 @@ public sealed class UnidadeDaFaseNaVersaoVigenteTests : IClassFixture<ProcessoSe
         iniciadas.Contem(fase.TipoFaseOrigemId).Should().BeTrue();
     }
 
+    [Fact]
+    public async Task Iniciadas_PublicacaoComContextoDaFase_ContaComoIniciada()
+    {
+        (Guid processoId, FaseCronograma fase, _) = await _cenario.PublicadoAsync("PS ato com contexto", Abertura);
+        IdentidadeDoItemDoEdital item = IdentidadeDoItemDoEdital.DaFase(fase, ProdutoDaFase.Criar("RESULTADO", PapelDaPublicacaoPrevista.Preliminar));
+        await _cenario.SemearAtoAsync(processoId, item, comContexto: true);
+
+        FasesIniciadas iniciadas = await _cenario.IniciadasAsync(processoId, DateTimeOffset.UtcNow);
+
+        iniciadas.Contem(fase.TipoFaseOrigemId).Should().BeTrue();
+    }
+
     [Fact(DisplayName = "O ato de uma etapa faz a fase que a contém contar como iniciada")]
     public async Task Iniciadas_ContaPeloAtoDaEtapaDaFase()
     {
