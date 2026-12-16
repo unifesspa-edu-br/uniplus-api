@@ -48,7 +48,7 @@ internal sealed record LugarNoDocumento(string Ponteiro, string? Bloco, string? 
     {
         var alteracao = new AlteracoesDoDocumento.Alteracao(Bloco ?? Ponteiro, Chave ?? chaveDaParte,
             Chave is null || Caminho.Count == 0 ? null : string.Join('/', Caminho), ponteiro, tipo);
-        return AlteracoesAceitasNaRetificacao.BancaIncluida(alteracao) ? alteracao : alteracao with { Campo = null };
+        return AlteracoesAceitasNaRetificacao.BancaIncluida(alteracao) || MudancaDaBancaMantida.De(alteracao) is not null ? alteracao : alteracao with { Campo = null };
     }
 
     // O bloco de quem não está numa lista com chave é o primeiro nível do documento que o contém.
