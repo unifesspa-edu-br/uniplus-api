@@ -1,6 +1,7 @@
 namespace Unifesspa.UniPlus.Selecao.Application.Queries.ProdutosPrevistos;
 
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Cronograma;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 /// <summary>
@@ -57,6 +58,22 @@ internal sealed class CiclosDosItensDoEdital
         int vigente = CicloVigenteDe(ocorrencia).Numero;
 
         return [.. Cadeias.PublicacoesOriginaisDe(ocorrencia).Where(a => a.CicloDaPublicacao!.Value < vigente)];
+    }
+
+    public bool PreliminarFechado(AtoDoProcesso original, Guid produtoId, ConfiguracaoPublicada configuracao) =>
+        original.PublicacaoComContexto?.Contexto is { } contexto
+            ? FechadoPelaMesmaChamada(original, contexto.ChamadaId)
+            : FechadoPelaConfiguracaoPublicada(produtoId, configuracao);
+
+    private bool FechadoPelaMesmaChamada(AtoDoProcesso original, Guid chamadaId) =>
+        Cadeias.AtosDaChamada(original.ProcessoSeletivoId, chamadaId)
+            .Any(ato => ato.PreliminaresDoDefinitivo.Any(preliminar => preliminar.AtoPreliminarId == original.Id));
+
+    private bool FechadoPelaConfiguracaoPublicada(Guid produtoId, ConfiguracaoPublicada configuracao)
+    {
+        Dictionary<Guid, IdentidadeDoItemDoEdital> itens = IdentidadeDoItemDoEdital.Dos(configuracao.Cronograma.CronogramaFases, configuracao.Avaliacao.Etapas);
+        return PreliminaresDaMateria.DefinitivosQueFecham(configuracao, produtoId)
+            .Any(definitivo => CicloVigenteDe(OcorrenciaDaPublicacao.DoItem(itens[definitivo].Chave)).EstaPublicado);
     }
 
     private bool DeclaradoDepoisDe(OcorrenciaDaPublicacao ocorrencia, AtoDoProcesso publicacao) =>

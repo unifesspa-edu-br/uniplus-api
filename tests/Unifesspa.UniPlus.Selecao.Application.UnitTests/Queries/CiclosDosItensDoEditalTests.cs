@@ -174,8 +174,9 @@ public sealed class CiclosDosItensDoEditalTests
     }
 
     [Fact]
-    public void PreliminarFechado_ComposicaoNaMesmaChamada_FechaSomenteOComposto()
+    public async Task PreliminarFechado_ComposicaoNaMesmaChamada_FechaSomenteOComposto()
     {
+        (ConfiguracaoPublicada configuracao, ProdutoDaFase produto, _) = await ConfiguracaoComPar();
         Guid processo = Guid.NewGuid();
         ContextoDaPublicacao contexto = new(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid());
         ContextoDaPublicacao outraBanca = new(contexto.ChamadaId, contexto.VersaoDaConfiguracaoId, Guid.NewGuid());
@@ -183,30 +184,44 @@ public sealed class CiclosDosItensDoEditalTests
         AtoDoProcesso segundo = AtoComComposicao(_preliminar, processo, outraBanca, []);
         IdentidadeDoItemDoEdital definitivo = IdentidadeDoItemDoEdital.DaChaveGravada(_preliminar.Chave.Replace("PRELIMINAR", "DEFINITIVO", StringComparison.Ordinal));
         AtoDoProcesso composto = AtoComComposicao(definitivo, processo, contexto, [primeiro.Id]);
-        CadeiasDosProdutosPrevistos cadeias = CadeiasDosProdutosPrevistos.De([primeiro, segundo, composto]);
+        CiclosDosItensDoEdital ciclos = Ciclos([primeiro, segundo, composto], []);
 
-        cadeias.PreliminarFechado(primeiro, () => false).Should().BeTrue();
-        cadeias.PreliminarFechado(segundo, () => true).Should().BeFalse();
+        ciclos.PreliminarFechado(primeiro, produto.Id, configuracao).Should().BeTrue();
+        ciclos.PreliminarFechado(segundo, produto.Id, configuracao).Should().BeFalse();
     }
 
     [Fact]
-    public void PreliminarFechado_DefinitivoDeOutraChamada_NaoFecha()
+    public async Task PreliminarFechado_DefinitivoDeOutraChamada_NaoFecha()
     {
+        (ConfiguracaoPublicada configuracao, ProdutoDaFase produto, IdentidadeDoItemDoEdital item) = await ConfiguracaoComPar();
         Guid processo = Guid.NewGuid();
         ContextoDaPublicacao chamada = new(Guid.NewGuid(), Guid.NewGuid());
         AtoDoProcesso preliminar = AtoComComposicao(_preliminar, processo, chamada, []);
-        IdentidadeDoItemDoEdital item = IdentidadeDoItemDoEdital.DaChaveGravada(_preliminar.Chave.Replace("PRELIMINAR", "DEFINITIVO", StringComparison.Ordinal));
         AtoDoProcesso definitivo = AtoComComposicao(item, processo, new(Guid.NewGuid(), chamada.VersaoDaConfiguracaoId), [preliminar.Id]);
-        CadeiasDosProdutosPrevistos.De([preliminar, definitivo]).PreliminarFechado(preliminar, () => true).Should().BeFalse();
+        CiclosDosItensDoEdital ciclos = Ciclos([preliminar, definitivo, Original(item, 1)], []);
+
+        ciclos.PreliminarFechado(preliminar, produto.Id, configuracao).Should().BeFalse();
     }
 
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
-    public void PreliminarFechado_SemContexto_PreservaRegraAnterior(bool fechado)
+    public async Task PreliminarFechado_SemContexto_ConsideraDefinitivoPublicado(bool publicado)
     {
+        (ConfiguracaoPublicada configuracao, ProdutoDaFase produto, IdentidadeDoItemDoEdital item) = await ConfiguracaoComPar();
         AtoDoProcesso preliminar = Original(_preliminar, 1);
-        CadeiasDosProdutosPrevistos.De([preliminar]).PreliminarFechado(preliminar, () => fechado).Should().Be(fechado);
+        AtoDoProcesso[] atos = publicado ? [preliminar, Original(item, 1)] : [preliminar];
+
+        Ciclos(atos, []).PreliminarFechado(preliminar, produto.Id, configuracao).Should().Be(publicado);
+    }
+
+    private static async Task<(ConfiguracaoPublicada Configuracao, ProdutoDaFase Preliminar, IdentidadeDoItemDoEdital Definitivo)> ConfiguracaoComPar()
+    {
+        CenarioDosProdutosPrevistos cenario = new();
+        (ProdutoDaFase preliminar, ProdutoDaFase definitivo) = CenarioDosProdutosPrevistos.Par();
+        cenario.Cronograma([CenarioDosProdutosPrevistos.Fase("HOMOLOGACAO_INSCRICOES", 1, preliminar, definitivo)]);
+        ConfiguracaoPublicada configuracao = (await cenario.VigenteAsync()).Configuracao;
+        return (configuracao, preliminar, cenario.ItensDoCronograma[definitivo.Id]);
     }
 
     private static AtoDoProcesso AtoComComposicao(IdentidadeDoItemDoEdital item, Guid processo, ContextoDaPublicacao contexto, Guid[] preliminares) =>
