@@ -16,6 +16,10 @@ public sealed class ConferenciaDasDistribuicoesTests
         Mensagem(Grade(2), new(1, [Opcao(OutraOfertaId, 1, 1)])).Should().Contain($"Oferta {OutraOfertaId} ausente da grade");
 
     [Fact]
+    public void Conferir_GradeSemOfertasEContagemEmOferta_Recusa() =>
+        Mensagem(new(1, []), new(1, [Opcao(OfertaId, 1, 1)])).Should().Contain($"Oferta {OfertaId} ausente da grade");
+
+    [Fact]
     public void Conferir_ModalidadeForaDaGrade_Recusa() =>
         Mensagem(Grade(2), new(1, [new(OfertaId, 1, 1, 0, [new("OUTRA", "Nome", 1)])]))
             .Should().Contain("modalidade ausente da grade");

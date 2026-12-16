@@ -91,6 +91,20 @@ public sealed class TestesDaConsultaDasDistribuicoesDoProcesso
     }
 
     [Fact]
+    public async Task Handle_VersaoSemOfertasComInscricoesEnviadas_RetornaOfertasVazias()
+    {
+        (VersaoConfiguracao versao, ConfiguracaoPublicada configuracao) = DivulgacaoDeTeste.VersaoConforme(ProcessoId);
+        configuracao = OfertasDeTeste.ComDistribuicao(configuracao);
+        DivulgacaoDeTeste.ConfigurarDivulgada(_processos, _codecs, versao, configuracao);
+        _leitor.LerAsync(ProcessoId, default).Returns(new ContagensDasDistribuicoes(3, []));
+
+        Result<DistribuicoesDoProcessoDto> resultado = await ExecutarAsync();
+
+        resultado.IsSuccess.Should().BeTrue();
+        resultado.Value!.Ofertas.Should().BeEmpty();
+    }
+
+    [Fact]
     public async Task Handle_Publicado_MontaContagensEIdentificacoesEmUmaLeitura()
     {
         ConfigurarGradePublicada();

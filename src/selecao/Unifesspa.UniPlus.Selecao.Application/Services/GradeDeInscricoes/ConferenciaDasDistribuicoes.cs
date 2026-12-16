@@ -15,7 +15,7 @@ internal static class ConferenciaDasDistribuicoes
                 mensagens.Add($"Oferta {opcao.OfertaCursoId}: ordem {opcao.Ordem} excede opções {grade.NumeroDeOpcoesDeCurso?.ToString(System.Globalization.CultureInfo.InvariantCulture) ?? "nulas"}; inscrições {opcao.Inscricoes}.");
             }
         }
-        ConferirTotais(contagens, mensagens);
+        ConferirTotais(contagens, grade.Ofertas.Count > 0, mensagens);
         if (mensagens.Count > 0) { throw new InvalidOperationException(string.Join(" ", mensagens)); }
     }
 
@@ -33,11 +33,11 @@ internal static class ConferenciaDasDistribuicoes
         }
     }
 
-    private static void ConferirTotais(ContagensDasDistribuicoes contagens, List<string> mensagens)
+    private static void ConferirTotais(ContagensDasDistribuicoes contagens, bool gradeTemOfertas, List<string> mensagens)
     {
         long primeira = contagens.Opcoes.Where(static item => item.Ordem == 1).Sum(static item => item.Inscricoes);
         long segunda = contagens.Opcoes.Where(static item => item.Ordem == 2).Sum(static item => item.Inscricoes);
-        if (primeira != contagens.TotalDeInscricoesEnviadas)
+        if (gradeTemOfertas && primeira != contagens.TotalDeInscricoesEnviadas)
         {
             mensagens.Add($"Inscrições da opção 1: {primeira}; inscrições enviadas: {contagens.TotalDeInscricoesEnviadas}.");
         }

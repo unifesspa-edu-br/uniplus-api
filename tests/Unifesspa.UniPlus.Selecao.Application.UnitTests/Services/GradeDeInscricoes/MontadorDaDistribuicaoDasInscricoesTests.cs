@@ -14,6 +14,14 @@ public sealed class MontadorDaDistribuicaoDasInscricoesTests
     private static readonly DateTimeOffset Instante = new(2026, 1, 1, 0, 0, 0, TimeSpan.Zero);
 
     [Fact]
+    public void Montar_GradeSemOfertasComInscricoesEnviadas_RetornaOfertasVazias()
+    {
+        DistribuicoesDoProcessoDto resultado = Montar(new(1, []), new(3, []), []);
+
+        resultado.Ofertas.Should().BeEmpty();
+    }
+
+    [Fact]
     public void Montar_DuasOpcoesEPreenchimento_ConservaDadosETotaisDistintos()
     {
         OfertaDaGrade oferta = Oferta(OfertaId, "Curso");
