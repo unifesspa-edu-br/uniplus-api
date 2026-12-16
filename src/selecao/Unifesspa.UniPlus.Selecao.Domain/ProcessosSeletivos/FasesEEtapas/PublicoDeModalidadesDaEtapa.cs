@@ -24,7 +24,7 @@ public sealed class PublicoDeModalidadesDaEtapa
     {
         ArgumentNullException.ThrowIfNull(conhecimento);
         return conhecimento.NoPonto("MODALIDADE_CONVOCACAO", ponto) == ConhecimentoDoDadoNoPonto.Conhecido
-            ? "MODALIDADE_CONVOCACAO" : "MODALIDADE";
+            ? "MODALIDADE_CONVOCACAO" : ModalidadeDoCandidato.Dado;
     }
 
     /// <summary>Projeta a possibilidade da condição, sem avaliar a passagem de uma pessoa pela etapa.</summary>

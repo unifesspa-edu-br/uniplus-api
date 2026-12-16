@@ -23,7 +23,7 @@ internal static class LeituraDasEtapas
     private static string[] ChavesDaEtapa(string versao) =>
     [
         .. ChavesComunsDaEtapa, .. RegraDeDivisaoDeVotosNoEnvelope.ChavesDaVersao(versao),
-        .. versao == SnapshotPublicacaoCanonicalizer.SchemaVersionAtual ? ["condicaoDoPublico"] : Array.Empty<string>(),
+        .. versao == EnvelopeCodec.VersaoComCondicaoDoPublico ? ["condicaoDoPublico"] : Array.Empty<string>(),
     ];
 
     private static readonly string[] ChavesComunsDaEtapa =
@@ -203,7 +203,7 @@ internal static class LeituraDasEtapas
 
     private static void LerCondicaoDoPublico(LeitorEnvelope leitor, JsonObject item, string caminho, EtapaProcesso etapa)
     {
-        if (leitor.SchemaVersion != SnapshotPublicacaoCanonicalizer.SchemaVersionAtual) return;
+        if (leitor.SchemaVersion != EnvelopeCodec.VersaoComCondicaoDoPublico) return;
         if (item["condicaoDoPublico"] is JsonArray { Count: 0 })
         {
             leitor.Malformado<EtapaProcesso?>($"{caminho}.condicaoDoPublico", "a lista de alternativas não pode ser vazia.");
