@@ -4,7 +4,7 @@ using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.FasesEEtapas;
 
-/// <summary>Confere mudanças na regra de bancas já presentes na versão publicada.</summary>
+/// <summary>Confere mudanças em bancas já presentes na versão publicada.</summary>
 public static class ConferenciaDaBancaMantidaNaRetificacao
 {
     public static IReadOnlyList<FieldError> Conferir(AlteracoesDoDocumento alteracoes, AndamentoDasFases andamento)
@@ -22,8 +22,9 @@ public static class ConferenciaDaBancaMantidaNaRetificacao
         if (fase is null || andamento.Da(fase) == AndamentoDaFase.PorComecar) return null;
         string codigo = andamento.Da(fase) == AndamentoDaFase.Concluida
             ? RetificacaoErrorCodes.FaseConcluidaAlterada : RetificacaoErrorCodes.FaseEmAndamentoAlterada;
-        return new FieldError(mudanca.Ponteiro, new DomainError(codigo,
-            $"A fase {fase.Citacao} já começou, e a regra de deliberação da banca não muda."));
+        string assunto = mudanca.Assunto == AssuntoDaBancaMantida.RegraDeDeliberacao
+            ? "a regra de deliberação da banca não muda" : "os itens de conferência da banca não mudam";
+        return new FieldError(mudanca.Ponteiro, new DomainError(codigo, $"A fase {fase.Citacao} já começou, e {assunto}."));
     }
 
     private static FaseCronograma? FaseDaBanca(MudancaDaBancaMantida mudanca, AndamentoDasFases andamento) =>

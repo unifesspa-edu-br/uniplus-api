@@ -13,7 +13,23 @@ public sealed class MudancaDaBancaMantidaTests
     public void De_RegraDeBancaMantida_RetornaLugarBancaEPonteiro(string bloco, string campo, bool naEtapa)
     {
         AlteracoesDoDocumento.Alteracao alteracao = new(bloco, "lugar", campo, "/ponteiro", TipoDaAlteracao.CampoAlterado);
-        MudancaDaBancaMantida.De(alteracao).Should().Be(new MudancaDaBancaMantida(naEtapa, "lugar", "banca", "/ponteiro"));
+        MudancaDaBancaMantida.De(alteracao).Should().Be(new MudancaDaBancaMantida(naEtapa, "lugar", "banca", "/ponteiro", AssuntoDaBancaMantida.RegraDeDeliberacao));
+    }
+
+    [Theory]
+    [InlineData(false, TipoDaAlteracao.CampoAlterado)]
+    [InlineData(false, TipoDaAlteracao.ParteIncluida)]
+    [InlineData(false, TipoDaAlteracao.ParteRetirada)]
+    [InlineData(false, TipoDaAlteracao.OrdemAlterada)]
+    [InlineData(true, TipoDaAlteracao.CampoAlterado)]
+    [InlineData(true, TipoDaAlteracao.ParteIncluida)]
+    [InlineData(true, TipoDaAlteracao.ParteRetirada)]
+    [InlineData(true, TipoDaAlteracao.OrdemAlterada)]
+    public void De_ItensDeBancaMantida_RetornaAssuntoELugar(bool naEtapa, TipoDaAlteracao tipo)
+    {
+        string lista = naEtapa ? "bancas" : "bancasRequeridas";
+        AlteracoesDoDocumento.Alteracao alteracao = new(naEtapa ? "/etapas" : "/cronograma/fases", "lugar", $"{lista}/banca/itensDeConferencia/item/texto", "/ponteiro", tipo);
+        MudancaDaBancaMantida.De(alteracao).Should().Be(new MudancaDaBancaMantida(naEtapa, "lugar", "banca", "/ponteiro", AssuntoDaBancaMantida.ItensDeConferencia));
     }
 
     [Theory]
