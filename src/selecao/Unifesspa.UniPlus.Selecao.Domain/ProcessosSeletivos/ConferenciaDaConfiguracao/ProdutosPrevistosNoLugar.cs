@@ -6,6 +6,8 @@ using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.FasesEEtapas;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Ordenacao;
 
 internal sealed record ProdutoPrevistoNoLugar(
+    Guid Id,
+    string AtoCodigo,
     string? BancaResponsavelChave,
     IReadOnlyList<string> BancasQuePublicamChaves,
     PapelDaPublicacaoPrevista? Papel,
@@ -24,6 +26,6 @@ internal static class ProdutosPrevistosNoLugar
         produtos.Select((produto, posicao) => (produto, posicao))
             .OrderBy(par => origem.TemPosicaoDeOrigem(caminho, par.posicao) ? 0 : 1)
             .ThenBy(par => origem.TemPosicaoDeOrigem(caminho, par.posicao) ? origem.PosicaoDeOrigem(caminho, par.posicao) : par.posicao)
-            .Select(par => new ProdutoPrevistoNoLugar(par.produto.BancaResponsavelChave,
+            .Select(par => new ProdutoPrevistoNoLugar(par.produto.Id, par.produto.AtoCodigo, par.produto.BancaResponsavelChave,
                 [.. par.produto.ChavesDasBancasQuePublicam.Select(static chave => chave.Valor)], par.produto.Papel, $"{caminho}[{par.posicao}]"));
 }

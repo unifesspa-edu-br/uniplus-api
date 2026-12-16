@@ -126,7 +126,13 @@ internal static class CausasQueImpedemCongelar
 
     // A precedência do cadastro só é julgada quando a operação a leu: a conferência da publicação a repete porque o cadastro muda entre gravar e publicar.
     internal static IEnumerable<FieldError> Conjunto(ConfiguracaoDeclarada configuracao, CronogramaDoProcesso cronograma, EtapasDoProcesso etapas, PrecedenciasDosCadastros precedencias) =>
-        Conjunto(configuracao, cronograma, etapas, precedencias, cronograma.ConferirEstrutura(), BancaDaPublicacaoPrevista.Conferir(configuracao));
+        Conjunto(configuracao, cronograma, etapas, precedencias, cronograma.ConferirEstrutura(), CausasDasPublicacoesPrevistas(configuracao));
+
+    private static IEnumerable<FieldError> CausasDasPublicacoesPrevistas(ConfiguracaoDeclarada configuracao) =>
+    [
+        .. BancaDaPublicacaoPrevista.Conferir(configuracao),
+        .. ConferenciaDoResultadoPorBanca.Conferir(configuracao),
+    ];
 
     internal static IEnumerable<FieldError> ConjuntoDoCadastro(ConfiguracaoDeclarada configuracao, CronogramaDoProcesso cronograma, EtapasDoProcesso etapas, PrecedenciasDosCadastros precedencias) =>
         Conjunto(configuracao, cronograma, etapas, precedencias, cronograma.ConferirEstruturaDasFasesDeclaradas(), []);
