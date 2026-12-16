@@ -1,5 +1,7 @@
 namespace Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.LeituraDoDocumento;
 
+using Unifesspa.UniPlus.Selecao.Domain.Enums;
+
 using AwesomeAssertions;
 
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.LeituraDoDocumento;
@@ -22,7 +24,7 @@ public sealed class BancaRetiradaTests
         AlteracoesDoDocumento.Alteracao alteracao = new(bloco, chave, campo, ponteiro, TipoDaAlteracao.ParteRetirada);
         IReadOnlyList<BancaRetirada> retiradas = BancaRetirada.Das(enviado, configuracao.Cronograma.CronogramaFases, configuracao.Avaliacao.Etapas, new([alteracao, alteracao]));
         retiradas.Select(banca => banca.Banca.Valor).Should().Equal("primeira", "segunda");
-        retiradas.Should().OnlyContain(banca => banca.NaEtapa == naEtapa && banca.ChaveDoLugar == chave && banca.Ponteiro == ponteiro && banca.Id != Guid.Empty);
+        retiradas.Should().OnlyContain(banca => banca.Lugar == (naEtapa ? LugarDaBanca.Etapa : LugarDaBanca.Fase) && banca.ChaveDoLugar == chave && banca.Ponteiro == ponteiro && banca.Id != Guid.Empty);
         retiradas.Should().OnlyContain(banca => BancaRetirada.Corresponde(alteracao));
         retiradas.Select(banca => banca.Id).Should().OnlyHaveUniqueItems();
     }

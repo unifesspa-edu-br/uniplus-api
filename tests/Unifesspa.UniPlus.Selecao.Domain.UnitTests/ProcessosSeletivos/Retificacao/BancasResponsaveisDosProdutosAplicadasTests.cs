@@ -30,7 +30,7 @@ public sealed class BancasResponsaveisDosProdutosAplicadasTests
         Guid identidade = produto.Id;
         IProdutoPublicado outro = produtos.Single(item => item.AtoCodigo == "RESULTADO_TESTE" && item.Papel == PapelDaPublicacaoPrevista.Definitivo);
         ChaveLocal[] publicadoras = [.. produto.ChavesDasBancasQuePublicam];
-        Aplicar(processo, new([new(naEtapa, ChaveDoLugar(processo, naEtapa), produto.AtoCodigo, produto.Papel, chave)]));
+        Aplicar(processo, new([new(naEtapa ? LugarDaBanca.Etapa : LugarDaBanca.Fase, ChaveDoLugar(processo, naEtapa), produto.AtoCodigo, produto.Papel, chave)]));
         Produtos(processo, naEtapa).Should().Equal(produtos);
         produto.Id.Should().Be(identidade);
         produto.BancaResponsavelChave.Should().Be(chave);

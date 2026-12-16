@@ -1,5 +1,7 @@
 namespace Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Retificacao;
 
+using Unifesspa.UniPlus.Selecao.Domain.Enums;
+
 public enum AssuntoDaBancaMantida
 {
     RegraDeDeliberacao,
@@ -8,7 +10,7 @@ public enum AssuntoDaBancaMantida
     ModalidadesDaConvocacao,
 }
 
-public sealed record MudancaDaBancaMantida(bool NaEtapa, string ChaveDoLugar, string ChaveDaBanca, string Ponteiro, AssuntoDaBancaMantida Assunto)
+public sealed record MudancaDaBancaMantida(LugarDaBanca Lugar, string ChaveDoLugar, string ChaveDaBanca, string Ponteiro, AssuntoDaBancaMantida Assunto)
 {
     public static MudancaDaBancaMantida? De(AlteracoesDoDocumento.Alteracao alteracao)
     {
@@ -17,12 +19,12 @@ public sealed record MudancaDaBancaMantida(bool NaEtapa, string ChaveDoLugar, st
             return null;
 
         string[] segmentos = alteracao.Campo.Split('/');
-        LugarDaBancaNoDocumento? lugar = AlteracoesDoDocumento.LugarDaBanca(alteracao);
+        LugarDaBanca? lugar = AlteracoesDoDocumento.LugarDaBancaDaAlteracao(alteracao);
         if (lugar is null || segmentos is not [_, var chave, var campo, ..] || string.IsNullOrEmpty(chave))
             return null;
 
         AssuntoDaBancaMantida? assunto = AssuntoDa(campo, alteracao.Tipo);
-        return assunto is null ? null : new(lugar == LugarDaBancaNoDocumento.Etapa, alteracao.Chave, chave, PonteiroDoAssunto(alteracao.Ponteiro, assunto.Value), assunto.Value);
+        return assunto is null ? null : new(lugar.Value, alteracao.Chave, chave, PonteiroDoAssunto(alteracao.Ponteiro, assunto.Value), assunto.Value);
     }
 
     private static string PonteiroDoAssunto(string ponteiro, AssuntoDaBancaMantida assunto)

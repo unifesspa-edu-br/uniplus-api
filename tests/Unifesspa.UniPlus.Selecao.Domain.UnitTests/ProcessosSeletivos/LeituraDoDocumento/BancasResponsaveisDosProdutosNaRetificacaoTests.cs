@@ -29,7 +29,7 @@ public sealed class BancasResponsaveisDosProdutosNaRetificacaoTests
         ParteRecusada[] recusas = configuracao.Origem.PartesRecusadas.ToArray();
         BancasResponsaveisDosProdutosLidas lidas = BancasResponsaveisDosProdutosNaRetificacao.Ler(enviado, configuracao, Alteracoes(naEtapa, 4));
         lidas.Itens.Should().ContainSingle().Which.Should().Be(new BancaResponsavelLidaDoProduto(
-            naEtapa, Chave(naEtapa), AtoDoResultado, PapelDaPublicacaoPrevista.Preliminar, atual));
+            naEtapa ? LugarDaBanca.Etapa : LugarDaBanca.Fase, Chave(naEtapa), AtoDoResultado, PapelDaPublicacaoPrevista.Preliminar, atual));
         configuracao.Origem.PartesRecusadas.Should().Equal(recusas);
     }
 

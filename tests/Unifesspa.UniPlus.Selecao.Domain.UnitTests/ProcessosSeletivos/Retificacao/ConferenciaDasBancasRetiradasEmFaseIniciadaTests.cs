@@ -3,6 +3,7 @@ namespace Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.Retifica
 using AwesomeAssertions;
 
 using Unifesspa.UniPlus.Kernel.Results;
+using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Retificacao;
 
@@ -38,7 +39,7 @@ public sealed class ConferenciaDasBancasRetiradasEmFaseIniciadaTests
     }
 
     private static BancaRetirada Retirada(FaseCronograma fase, EtapaProcesso etapa, bool naEtapa, string chave) =>
-        new(naEtapa, naEtapa ? etapa.Chave.Valor : fase.Chave.Valor, ChaveDe(chave), Guid.CreateVersion7(), "/bancas");
+        new(naEtapa ? LugarDaBanca.Etapa : LugarDaBanca.Fase, naEtapa ? etapa.Chave.Valor : fase.Chave.Valor, ChaveDe(chave), Guid.CreateVersion7(), "/bancas");
 
     private static IReadOnlyList<FieldError> Conferir(FaseCronograma fase, EtapaProcesso etapa, bool iniciada, params BancaRetirada[] retiradas) =>
         ConferenciaDasBancasEmFaseIniciada.Conferir(new([]), new([fase], [etapa], Dados(iniciada ? Iniciadas(fase) : Iniciadas())), retiradas);

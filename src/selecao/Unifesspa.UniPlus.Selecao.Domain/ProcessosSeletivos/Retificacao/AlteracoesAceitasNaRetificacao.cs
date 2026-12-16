@@ -1,6 +1,7 @@
 namespace Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Retificacao;
 
 using Unifesspa.UniPlus.Kernel.Results;
+using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.FasesEEtapas;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Formularios;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Manifestacao;
@@ -75,9 +76,7 @@ public static class AlteracoesAceitasNaRetificacao
     public static bool BancaIncluida(AlteracoesDoDocumento.Alteracao alteracao)
     {
         ArgumentNullException.ThrowIfNull(alteracao);
-        return alteracao.Chave is not null && alteracao.Tipo == TipoDaAlteracao.ParteIncluida
-            && AlteracoesDoDocumento.LugarDaBanca(alteracao) is not null
-            && alteracao.Campo is AlteracoesDoDocumento.CampoDasBancasDaFase or AlteracoesDoDocumento.CampoDasBancasDaEtapa;
+        return AlteracoesDoDocumento.BancaNaListaDoLugar(alteracao, TipoDaAlteracao.ParteIncluida);
     }
 
     private static bool DentroDeParteIncluida(AlteracoesDoDocumento.Alteracao alteracao, AlteracoesDoDocumento alteracoes) =>

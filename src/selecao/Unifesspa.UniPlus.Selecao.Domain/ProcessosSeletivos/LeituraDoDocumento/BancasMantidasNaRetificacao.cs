@@ -1,6 +1,7 @@
 namespace Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.LeituraDoDocumento;
 
 using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
+using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Bancas;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.FasesEEtapas;
@@ -32,19 +33,19 @@ public sealed record BancasMantidasLidas(
         return dasModalidades.Com(dosItens);
     }
 
-    internal bool ComBancasNaFase(string chave) => DasFases.ContainsKey(chave) || Itens.Any(i => !i.NaEtapa && i.ChaveDoLugar == chave) || Modalidades.Any(m => !m.NaEtapa && m.ChaveDoLugar == chave);
+    internal bool ComBancasNaFase(string chave) => DasFases.ContainsKey(chave) || Itens.Any(i => i.Lugar == LugarDaBanca.Fase && i.ChaveDoLugar == chave) || Modalidades.Any(m => m.Lugar == LugarDaBanca.Fase && m.ChaveDoLugar == chave);
 
-    internal bool ComBancasNaEtapa(string chave) => DasEtapas.ContainsKey(chave) || Itens.Any(i => i.NaEtapa && i.ChaveDoLugar == chave) || Modalidades.Any(m => m.NaEtapa && m.ChaveDoLugar == chave);
+    internal bool ComBancasNaEtapa(string chave) => DasEtapas.ContainsKey(chave) || Itens.Any(i => i.Lugar == LugarDaBanca.Etapa && i.ChaveDoLugar == chave) || Modalidades.Any(m => m.Lugar == LugarDaBanca.Etapa && m.ChaveDoLugar == chave);
 }
 
 /// <summary>Os itens declarados para uma banca mantida.</summary>
-public sealed record ItensLidosDaBanca(bool NaEtapa, string ChaveDoLugar, ChaveLocal Banca, IReadOnlyList<ItemDeConferencia> Itens);
+public sealed record ItensLidosDaBanca(LugarDaBanca Lugar, string ChaveDoLugar, ChaveLocal Banca, IReadOnlyList<ItemDeConferencia> Itens);
 
 /// <summary>As modalidades declaradas para uma banca mantida.</summary>
-public sealed record ModalidadesLidasDaBanca(bool NaEtapa, string ChaveDoLugar, ChaveLocal Banca, IReadOnlyList<ModalidadeDaConvocacaoCopiada>? Modalidades);
+public sealed record ModalidadesLidasDaBanca(LugarDaBanca Lugar, string ChaveDoLugar, ChaveLocal Banca, IReadOnlyList<ModalidadeDaConvocacaoCopiada>? Modalidades);
 
 /// <summary>A declaração de impedimento de uma banca mantida.</summary>
-public sealed record ImpedimentoLidoDaBanca(bool NaEtapa, string ChaveDoLugar, ChaveLocal Banca, bool? ImpedeQuemAvaliouDeJulgarORecurso);
+public sealed record ImpedimentoLidoDaBanca(LugarDaBanca Lugar, string ChaveDoLugar, ChaveLocal Banca, bool? ImpedeQuemAvaliouDeJulgarORecurso);
 
 /// <summary>A regra declarada para uma banca mantida.</summary>
 public sealed record RegraLidaDaBanca(ChaveLocal Banca, RegraDeDeliberacao? Regra);
@@ -64,7 +65,7 @@ public static class BancasMantidasNaRetificacao
         List<ItensLidosDaBanca> itens = [];
         List<ImpedimentoLidoDaBanca> impedimentos = [];
         foreach (LugarDeBanca lugar in LugaresDeBanca(declaracoes, configuracao))
-            LerLugar(lugar, mudancas, lugar.NaEtapa ? etapas : fases, recusas, itens, impedimentos);
+            LerLugar(lugar, mudancas, lugar.Lugar == LugarDaBanca.Etapa ? etapas : fases, recusas, itens, impedimentos);
         return new(fases, etapas, OrigemNoDocumento.SoComPartesRecusadas(recusas)) { Itens = itens, Impedimentos = impedimentos };
     }
 
@@ -91,19 +92,19 @@ public static class BancasMantidasNaRetificacao
         {
             ValorLido<IReadOnlyList<ModalidadeDaConvocacaoCopiada>?> leitura = LeituraDasModalidadesDaBanca.Ler(banca, cadastros, lugar.ListaDeBancas, ValorCitadoNaRecusa.De(banca.Chave));
             recusas.AddRange(BancasIncluidasNaRetificacao.Recusas(leitura.Recusas, lugar.Posicoes.Lista, lugar.Posicao, lugar.PosicaoNoDocumento));
-            if (leitura.Recusas.Count == 0) lidas.Add(new(lugar.NaEtapa, lugar.Chave, ChaveLocal.Criar(banca.Chave).Value, leitura.Valor));
+            if (leitura.Recusas.Count == 0) lidas.Add(new(lugar.Lugar, lugar.Chave, ChaveLocal.Criar(banca.Chave).Value, leitura.Valor));
         }
     }
 
-    private sealed record LugarDeBanca(bool NaEtapa, string Chave, string ListaDeBancas, int Posicao,
+    private sealed record LugarDeBanca(LugarDaBanca Lugar, string Chave, string ListaDeBancas, int Posicao,
         int PosicaoNoDocumento, IReadOnlyList<BancaNoDocumento> Bancas, IEnumerable<string> Existentes)
     {
-        public (string Lista, int Posicao, int PosicaoNoDocumento) Posicoes => (NaEtapa ? "etapas" : "fases", Posicao, PosicaoNoDocumento);
+        public (string Lista, int Posicao, int PosicaoNoDocumento) Posicoes => (Lugar == LugarDaBanca.Etapa ? "etapas" : "fases", Posicao, PosicaoNoDocumento);
 
-        public (bool NaEtapa, string Chave) Identificacao => (NaEtapa, Chave);
+        public (LugarDaBanca Lugar, string Chave) Identificacao => (Lugar, Chave);
 
         public HashSet<string> ChavesAlteradas(MudancaDaBancaMantida[] mudancas, AssuntoDaBancaMantida assunto) =>
-            BancasMantidasNaRetificacao.ChavesAlteradas(mudancas, NaEtapa, Chave, Existentes, assunto);
+            BancasMantidasNaRetificacao.ChavesAlteradas(mudancas, Lugar, Chave, Existentes, assunto);
     }
 
     private static IEnumerable<LugarDeBanca> LugaresDeBanca(DeclaracoesDoDocumento declaracoes, ConfiguracaoDeclarada configuracao)
@@ -111,13 +112,13 @@ public static class BancasMantidasNaRetificacao
         foreach (FaseNoDocumento fase in declaracoes.Fases)
         {
             int posicao = configuracao.Cronograma.CronogramaFases.ToList().FindIndex(f => f.Chave.Valor == fase.Chave);
-            if (posicao >= 0) yield return new(false, fase.Chave, AlteracoesDoDocumento.CampoDasBancasDaFase, posicao, fase.PosicaoNoDocumento,
+            if (posicao >= 0) yield return new(LugarDaBanca.Fase, fase.Chave, AlteracoesDoDocumento.CampoDasBancasDaFase, posicao, fase.PosicaoNoDocumento,
                 fase.Bancas, configuracao.Cronograma.CronogramaFases[posicao].BancasRequeridas.Select(b => b.Chave.Valor));
         }
         foreach (EtapaNoDocumento etapa in declaracoes.Etapas)
         {
             int posicao = configuracao.Avaliacao.Etapas.ToList().FindIndex(e => e.Chave.Valor == etapa.Chave);
-            if (posicao >= 0) yield return new(true, etapa.Chave, AlteracoesDoDocumento.CampoDasBancasDaEtapa, posicao, etapa.PosicaoNoDocumento,
+            if (posicao >= 0) yield return new(LugarDaBanca.Etapa, etapa.Chave, AlteracoesDoDocumento.CampoDasBancasDaEtapa, posicao, etapa.PosicaoNoDocumento,
                 etapa.Bancas, configuracao.Avaliacao.Etapas[posicao].Bancas.Select(b => b.Chave.Valor));
         }
     }
@@ -131,15 +132,15 @@ public static class BancasMantidasNaRetificacao
         LerImpedimentos(lugar.Bancas, lugar.ChavesAlteradas(mudancas, AssuntoDaBancaMantida.ImpedimentoDeQuemAvaliou), lugar.Identificacao, impedimentos);
     }
 
-    private static HashSet<string> ChavesAlteradas(MudancaDaBancaMantida[] mudancas, bool naEtapa, string lugar, IEnumerable<string> existentes, AssuntoDaBancaMantida assunto) =>
-        mudancas.Where(m => m.NaEtapa == naEtapa && m.ChaveDoLugar == lugar && m.Assunto == assunto).Select(m => m.ChaveDaBanca)
+    private static HashSet<string> ChavesAlteradas(MudancaDaBancaMantida[] mudancas, LugarDaBanca lugarDaBanca, string lugar, IEnumerable<string> existentes, AssuntoDaBancaMantida assunto) =>
+        mudancas.Where(m => m.Lugar == lugarDaBanca && m.ChaveDoLugar == lugar && m.Assunto == assunto).Select(m => m.ChaveDaBanca)
             .Intersect(existentes, StringComparer.Ordinal).ToHashSet(StringComparer.Ordinal);
 
     private static void LerImpedimentos(IReadOnlyList<BancaNoDocumento> bancas, HashSet<string> chaves,
-        (bool NaEtapa, string Chave) identificacao, List<ImpedimentoLidoDaBanca> lidos)
+        (LugarDaBanca Lugar, string Chave) identificacao, List<ImpedimentoLidoDaBanca> lidos)
     {
         foreach (BancaNoDocumento banca in bancas.Where(b => chaves.Contains(b.Chave)))
-            lidos.Add(new(identificacao.NaEtapa, identificacao.Chave, ChaveLocal.Criar(banca.Chave).Value, banca.ImpedeQuemAvaliouDeJulgarORecurso));
+            lidos.Add(new(identificacao.Lugar, identificacao.Chave, ChaveLocal.Criar(banca.Chave).Value, banca.ImpedeQuemAvaliouDeJulgarORecurso));
     }
 
     private static void LerRegras(IReadOnlyList<BancaNoDocumento> bancas, HashSet<string> chaves, (string Lista, int Posicao, int PosicaoNoDocumento) lugar,
@@ -157,14 +158,14 @@ public static class BancasMantidasNaRetificacao
     }
 
     private static void LerItens(IReadOnlyList<BancaNoDocumento> bancas, HashSet<string> chaves, (string Lista, int Posicao, int PosicaoNoDocumento) lugar,
-        (bool NaEtapa, string Chave) identificacao, List<ItensLidosDaBanca> lidos, List<ParteRecusada> recusas)
+        (LugarDaBanca Lugar, string Chave) identificacao, List<ItensLidosDaBanca> lidos, List<ParteRecusada> recusas)
     {
-        string lista = identificacao.NaEtapa ? AlteracoesDoDocumento.CampoDasBancasDaEtapa : AlteracoesDoDocumento.CampoDasBancasDaFase;
+        string lista = identificacao.Lugar == LugarDaBanca.Etapa ? AlteracoesDoDocumento.CampoDasBancasDaEtapa : AlteracoesDoDocumento.CampoDasBancasDaFase;
         foreach (BancaNoDocumento banca in bancas.Where(b => chaves.Contains(b.Chave)))
         {
             ValorLido<IReadOnlyList<ItemDeConferencia>?> leitura = LeituraDosItensDeConferencia.Resolver(banca, lista);
             recusas.AddRange(BancasIncluidasNaRetificacao.Recusas(leitura.Recusas, lugar.Lista, lugar.Posicao, lugar.PosicaoNoDocumento));
-            if (leitura.Recusas.Count == 0) lidos.Add(new(identificacao.NaEtapa, identificacao.Chave, ChaveLocal.Criar(banca.Chave).Value, leitura.Valor ?? []));
+            if (leitura.Recusas.Count == 0) lidos.Add(new(identificacao.Lugar, identificacao.Chave, ChaveLocal.Criar(banca.Chave).Value, leitura.Valor ?? []));
         }
     }
 }

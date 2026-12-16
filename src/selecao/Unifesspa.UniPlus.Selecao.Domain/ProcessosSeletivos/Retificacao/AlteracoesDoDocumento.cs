@@ -1,5 +1,6 @@
 namespace Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Retificacao;
 
+using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 /// <summary>
@@ -65,13 +66,18 @@ public sealed record AlteracoesDoDocumento(IReadOnlyList<AlteracoesDoDocumento.A
     private static bool FormularioIncluido(Alteracao item) => item.Bloco == PonteiroDosFormularios && item.Chave is not null
         && item.Campo is null && item.Tipo is TipoDaAlteracao.ParteIncluida or TipoDaAlteracao.ParteIncluidaForaDoFim;
 
-    internal static LugarDaBancaNoDocumento? LugarDaBanca(Alteracao alteracao) =>
+    internal static LugarDaBanca? LugarDaBancaDaAlteracao(Alteracao alteracao) =>
         (alteracao.Bloco, alteracao.Campo?.Split('/')[0]) switch
         {
-            (BlocoDasFases, CampoDasBancasDaFase) => LugarDaBancaNoDocumento.Fase,
-            (BlocoDasEtapas, CampoDasBancasDaEtapa) => LugarDaBancaNoDocumento.Etapa,
+            (BlocoDasFases, CampoDasBancasDaFase) => LugarDaBanca.Fase,
+            (BlocoDasEtapas, CampoDasBancasDaEtapa) => LugarDaBanca.Etapa,
             _ => null,
         };
+
+    internal static bool BancaNaListaDoLugar(Alteracao alteracao, TipoDaAlteracao tipo) =>
+        alteracao.Chave is not null && alteracao.Tipo == tipo
+        && LugarDaBancaDaAlteracao(alteracao) is not null
+        && alteracao.Campo is CampoDasBancasDaFase or CampoDasBancasDaEtapa;
 
     /// <summary>Nenhuma diferença: o documento enviado grava o mesmo que a versão base.</summary>
     public static AlteracoesDoDocumento Nenhuma { get; } = new([]);
@@ -94,10 +100,4 @@ public enum TipoDaAlteracao
     ParteRetirada,
     OrdemAlterada,
     CampoAlterado,
-}
-
-internal enum LugarDaBancaNoDocumento
-{
-    Fase,
-    Etapa,
 }
