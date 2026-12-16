@@ -1,0 +1,62 @@
+namespace Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.Retificacao;
+
+using AwesomeAssertions;
+
+using Unifesspa.UniPlus.Kernel.Results;
+using Unifesspa.UniPlus.Regras.Enums;
+using Unifesspa.UniPlus.Selecao.Domain.Entities;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Retificacao;
+using Unifesspa.UniPlus.Testes.Compartilhado;
+
+using static FaseDaRetificacaoDeTeste;
+
+public sealed class ConferenciaDaBancaMantidaNaRetificacaoTests
+{
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Conferir_FaseNaoIniciada_NaoRecusa(bool naEtapa)
+    {
+        (FaseCronograma fase, EtapaProcesso etapa) = Base(1);
+        Conferir(fase, etapa, false, Alteracao(fase, etapa, naEtapa, "banca", "/primeiro")).Should().BeEmpty();
+    }
+
+    [Theory]
+    [InlineData(false, 1, RetificacaoErrorCodes.FaseEmAndamentoAlterada)]
+    [InlineData(false, -1, RetificacaoErrorCodes.FaseConcluidaAlterada)]
+    [InlineData(true, 1, RetificacaoErrorCodes.FaseEmAndamentoAlterada)]
+    [InlineData(true, -1, RetificacaoErrorCodes.FaseConcluidaAlterada)]
+    public void Conferir_FaseIniciada_RecusaUmaVezPorPonteiro(bool naEtapa, int fim, string codigo)
+    {
+        (FaseCronograma fase, EtapaProcesso etapa) = Base(fim);
+        AlteracoesDoDocumento.Alteracao primeira = Alteracao(fase, etapa, naEtapa, "banca", "/primeiro");
+        AlteracoesDoDocumento.Alteracao segunda = Alteracao(fase, etapa, naEtapa, "banca", "/segundo");
+        Conferir(fase, etapa, true, primeira, primeira, segunda).Select(static recusa => (recusa.Field, recusa.Error.Code))
+            .Should().Equal(("/primeiro", codigo), ("/segundo", codigo));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Conferir_BancaInexistenteNaBase_NaoRecusa(bool naEtapa)
+    {
+        (FaseCronograma fase, EtapaProcesso etapa) = Base(-1);
+        Conferir(fase, etapa, true, Alteracao(fase, etapa, naEtapa, "ausente", "/primeiro")).Should().BeEmpty();
+    }
+
+    private static (FaseCronograma, EtapaProcesso) Base(int fim)
+    {
+        FaseCronograma fase = Fase(1, "PROVA", (Instante.AddDays(-10), Instante.AddDays(fim)));
+        fase.IncluirBancas([BancaRequerida.Criar(ChaveDe("banca"), TiposDeBancaCopiadosDeTeste.De(TipoDeBanca.AnaliseDocumental), [], BancasDeTeste.Regra())]);
+        EtapaProcesso etapa = EtapaComPeso(Guid.CreateVersion7(), "entrevista", 1m, fase.Codigo);
+        etapa.DefinirBancas([BancaDaEtapa.Criar(ChaveDe("banca"), TiposDeBancaCopiadosDeTeste.De(TipoDeBanca.Entrevista), BancasDeTeste.Regra())]);
+        return (fase, etapa);
+    }
+
+    private static AlteracoesDoDocumento.Alteracao Alteracao(FaseCronograma fase, EtapaProcesso etapa, bool naEtapa, string banca, string ponteiro) =>
+        new(naEtapa ? "/etapas" : "/cronograma/fases", naEtapa ? etapa.Chave.Valor : fase.Chave.Valor,
+            $"{(naEtapa ? "bancas" : "bancasRequeridas")}/{banca}/regraDeDeliberacao/modo", ponteiro, TipoDaAlteracao.CampoAlterado);
+
+    private static IReadOnlyList<FieldError> Conferir(FaseCronograma fase, EtapaProcesso etapa, bool iniciada, params AlteracoesDoDocumento.Alteracao[] alteracoes) =>
+        ConferenciaDaBancaMantidaNaRetificacao.Conferir(new(alteracoes), new([fase], [etapa], Dados(iniciada ? Iniciadas(fase) : Iniciadas())));
+}
