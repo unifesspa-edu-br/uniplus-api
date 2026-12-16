@@ -22,8 +22,7 @@ public sealed class AceiteDaPessoaParaAssinarTests
         pessoa.Aceite.PrimeiroAceiteEm.Should().Be(PessoaDeTeste.Instante);
         pessoa.Aceite.UltimoAceiteEm.Should().Be(PessoaDeTeste.Instante);
         pessoa.Aceite.VinculadoA(PessoaDeTeste.Emissor, PessoaDeTeste.Conta).Should().BeTrue();
-        pessoa.AceiteVigente.Should().BeTrue();
-        pessoa.PodeSerEscolhida.Should().BeTrue();
+        pessoa.Aceite.Vigente.Should().BeTrue();
         pessoa.VersaoDoCadastro.Should().Be(2);
     }
 
@@ -51,7 +50,7 @@ public sealed class AceiteDaPessoaParaAssinarTests
 
         pessoa.Aceite.PrimeiroAceiteEm.Should().Be(PessoaDeTeste.Instante);
         pessoa.Aceite.UltimoAceiteEm.Should().Be(depois);
-        pessoa.AceiteVigente.Should().BeTrue();
+        pessoa.Aceite.Vigente.Should().BeTrue();
     }
 
     [Fact]
@@ -126,9 +125,9 @@ public sealed class AceiteDaPessoaParaAssinarTests
         pessoa.Desativar();
         pessoa.Reativar();
 
-        pessoa.AceiteVigente.Should().BeFalse();
+        pessoa.Aceite.Vigente.Should().BeFalse();
         pessoa.ConfirmarAceite(PessoaDeTeste.Emissor, PessoaDeTeste.Conta, 2, PessoaDeTeste.Instante).IsSuccess.Should().BeTrue();
-        pessoa.AceiteVigente.Should().BeTrue();
+        pessoa.Aceite.Vigente.Should().BeTrue();
     }
 
     [Fact]
@@ -142,19 +141,6 @@ public sealed class AceiteDaPessoaParaAssinarTests
         texto.Should().NotContain(PessoaDeTeste.NomeDaPessoa).And.NotContain(PessoaDeTeste.CpfDaPessoa)
             .And.NotContain("exemplo.test").And.NotContain("99999")
             .And.NotContain(PessoaDeTeste.Conta).And.NotContain(OutraConta).And.NotContain(PessoaDeTeste.Emissor);
-    }
-
-    [Fact]
-    public void PodeSerEscolhida_SoComPessoaAtivaEAceiteVigente()
-    {
-        PessoaCadastradaParaAssinar pessoa = PessoaDeTeste.Nova();
-        pessoa.PodeSerEscolhida.Should().BeFalse();
-
-        pessoa.ConfirmarAceite(PessoaDeTeste.Emissor, PessoaDeTeste.Conta, 1, PessoaDeTeste.Instante);
-        pessoa.PodeSerEscolhida.Should().BeTrue();
-
-        pessoa.Desativar();
-        pessoa.PodeSerEscolhida.Should().BeFalse();
     }
 
     private static List<Result> RecusasDeTodasAsOperacoes()

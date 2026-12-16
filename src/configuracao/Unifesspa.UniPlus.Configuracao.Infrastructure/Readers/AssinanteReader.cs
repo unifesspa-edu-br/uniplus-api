@@ -37,6 +37,7 @@ internal sealed class AssinanteReader : IAssinanteReader
             .AsNoTracking()
             .Where(r => r.ContaCodigo != null && codigosDoLote.Contains(r.ContaCodigo))
             .OrderBy(r => r.ContaCodigo)
+            .ThenBy(r => r.ContaEmissor)
             .ToListAsync(cancellationToken)
             .ConfigureAwait(false);
 

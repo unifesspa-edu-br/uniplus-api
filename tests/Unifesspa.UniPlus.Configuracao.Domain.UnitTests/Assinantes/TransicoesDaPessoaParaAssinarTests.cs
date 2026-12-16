@@ -26,7 +26,7 @@ public sealed class TransicoesDaPessoaParaAssinarTests
         pessoa.Aceite.PrimeiroAceiteEm.Should().Be(antes.PrimeiroAceiteEm);
         pessoa.Aceite.VinculadoA(PessoaDeTeste.Emissor, PessoaDeTeste.Conta).Should().BeTrue();
         pessoa.AceitePendente.Should().BeTrue();
-        pessoa.AceiteVigente.Should().BeFalse();
+        pessoa.Aceite.Vigente.Should().BeFalse();
     }
 
     [Fact]
@@ -74,8 +74,6 @@ public sealed class TransicoesDaPessoaParaAssinarTests
 
         pessoa.Situacao.Should().Be(SituacaoDoCadastroDeAssinante.Inativa);
         pessoa.Aceite.Should().Be(antes);
-        pessoa.AceiteVigente.Should().BeFalse();
-        pessoa.PodeSerEscolhida.Should().BeFalse();
     }
 
     [Fact]

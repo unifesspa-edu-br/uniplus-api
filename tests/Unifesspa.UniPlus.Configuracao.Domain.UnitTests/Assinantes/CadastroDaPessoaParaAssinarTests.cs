@@ -20,8 +20,7 @@ public sealed class CadastroDaPessoaParaAssinarTests
         pessoa.Aceite.RevisaoConfirmada.Should().Be(0);
         pessoa.Aceite.ContaVinculada.Should().BeFalse();
         pessoa.AceitePendente.Should().BeTrue();
-        pessoa.AceiteVigente.Should().BeFalse();
-        pessoa.PodeSerEscolhida.Should().BeFalse();
+        pessoa.Aceite.Vigente.Should().BeFalse();
         pessoa.VersaoDoCadastro.Should().Be(1);
         pessoa.ReferenciaDoConvite.Should().NotBe(Guid.Empty);
     }

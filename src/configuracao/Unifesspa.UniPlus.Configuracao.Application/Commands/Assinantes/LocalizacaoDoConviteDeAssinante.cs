@@ -18,12 +18,12 @@ internal static class LocalizacaoDoConviteDeAssinante
     {
         ArgumentNullException.ThrowIfNull(repositorio);
         Result<Cpf> cpf = Cpf.Criar(cpfDaConta);
-        if (cpf.IsFailure || string.IsNullOrWhiteSpace(emissor) || string.IsNullOrWhiteSpace(codigoDaConta))
+        if (cpf.IsFailure)
         {
             return null;
         }
 
         PessoaCadastradaParaAssinar? pessoa = await repositorio.ObterPorReferenciaDoConviteECpfAsync(referencia, cpf.Value!, cancellationToken).ConfigureAwait(false);
-        return pessoa is not null && pessoa.PodeConfirmarAceiteCom(emissor, codigoDaConta) ? pessoa : null;
+        return pessoa is not null && pessoa.PodeConfirmarAceiteCom(emissor!, codigoDaConta!) ? pessoa : null;
     }
 }

@@ -135,7 +135,7 @@ public sealed class AceiteDoConviteDeAssinanteTests
         Result resposta = await ConfirmarAsync(Tentativa(pessoa));
 
         resposta.IsSuccess.Should().BeTrue(resposta.Error?.Message);
-        pessoa.AceiteVigente.Should().BeTrue();
+        pessoa.Aceite.Vigente.Should().BeTrue();
         pessoa.Aceite.VinculadoA(Emissor, Conta).Should().BeTrue();
         pessoa.AvisoDeAceiteEmAberto.Should().BeNull();
         _cenario.Registro.Cancelados.Should().Equal(aviso);
@@ -176,6 +176,8 @@ public sealed class AceiteDoConviteDeAssinanteTests
         Tentativa(Inativa()),
         Tentativa(Vigente()),
         Tentativa(PendenteDeOutraConta()) with { CodigoDaConta = "conta-outra" },
+        Tentativa(Pendente()) with { Emissor = " " },
+        Tentativa(Pendente()) with { CodigoDaConta = null },
     ];
 
     private static ConfirmarAceiteDeAssinanteCommand Tentativa(PessoaCadastradaParaAssinar pessoa) =>
