@@ -107,12 +107,24 @@ public sealed class CorridaDoAceiteDeAssinanteTests : IAsyncLifetime
         TaskCompletionSource vencedorConcluiu = new(TaskCreationOptions.RunContinuationsAsynchronously);
         Task<DesfechoDaOperacao> tarefaDoPerdedor = _banco.ExecutarAsync(
             perdedor, repositorio => new RepositorioQueEsperaOVencedor(repositorio, perdedorLeu, vencedorConcluiu.Task));
-        await perdedorLeu.Task.WaitAsync(TimeSpan.FromSeconds(60));
+        await Task.WhenAny(perdedorLeu.Task, tarefaDoPerdedor).WaitAsync(TimeSpan.FromSeconds(60));
+        perdedorLeu.Task.IsCompleted.Should().BeTrue("o perdedor precisa ler o cadastro antes de o vencedor começar");
 
-        DesfechoDaOperacao desfechoDoVencedor = await _banco.ExecutarAsync(vencedor);
-        vencedorConcluiu.SetResult();
+        DesfechoDaOperacao desfechoDoVencedor = await ExecutarLiberandoOPerdedorAsync(vencedor, vencedorConcluiu);
 
         return (desfechoDoVencedor, await tarefaDoPerdedor.WaitAsync(TimeSpan.FromSeconds(60)));
+    }
+
+    private async Task<DesfechoDaOperacao> ExecutarLiberandoOPerdedorAsync(OperacaoDeAssinantes vencedor, TaskCompletionSource vencedorConcluiu)
+    {
+        try
+        {
+            return await _banco.ExecutarAsync(vencedor).WaitAsync(TimeSpan.FromSeconds(60));
+        }
+        finally
+        {
+            vencedorConcluiu.TrySetResult();
+        }
     }
 
     private static async Task<bool> AceitarAsync(
