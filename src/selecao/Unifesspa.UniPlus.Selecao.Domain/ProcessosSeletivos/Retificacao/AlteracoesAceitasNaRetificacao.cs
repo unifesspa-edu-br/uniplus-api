@@ -9,8 +9,6 @@ using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Manifestacao;
 /// <summary>Confere as diferenças aceitas na retificação.</summary>
 public static class AlteracoesAceitasNaRetificacao
 {
-    private const string BlocoDasFases = "/cronograma/fases";
-    private const string BlocoDasEtapas = "/etapas";
     private const string ListaDasAlteracoesAceitas = "mudanças no início e no fim de fases e etapas, pré-análise de fase não iniciada, inclusão e retirada de exigências de documento, inclusão de novas fases e etapas ao fim com seus motivos, inclusão de bancas novas, composição, modo de decisão, itens de conferência e declaração de impedimento de quem avaliou de bancas mantidas em fase não iniciada, banca responsável de item de publicação prevista em fase não iniciada e sem publicação do item, mudança da opção de enviar com o cadastro em análise em formulário de fase não concluída e declaração de manifestação de interesse quando não prevista";
     private const string Inicio = "inicio";
     private const string Fim = "fim";
@@ -53,14 +51,14 @@ public static class AlteracoesAceitasNaRetificacao
         || MudancaDaBancaResponsavelDoProduto.De(alteracao) is not null;
 
     private static bool PrazoDaParte(AlteracoesDoDocumento.Alteracao alteracao) =>
-        alteracao.Chave is not null && alteracao.Bloco is BlocoDasFases or BlocoDasEtapas
+        alteracao.Chave is not null && alteracao.Bloco is AlteracoesDoDocumento.BlocoDasFases or AlteracoesDoDocumento.BlocoDasEtapas
         && alteracao.Campo is Inicio or Fim;
 
     private static bool ChaveDePreAnaliseDaFase(AlteracoesDoDocumento.Alteracao alteracao) =>
-        alteracao.Bloco == BlocoDasFases && alteracao.Chave is not null && alteracao.Campo == "etapaDePreAnaliseChave";
+        alteracao.Bloco == AlteracoesDoDocumento.BlocoDasFases && alteracao.Chave is not null && alteracao.Campo == "etapaDePreAnaliseChave";
 
     internal static bool ParteIncluida(AlteracoesDoDocumento.Alteracao alteracao) =>
-        alteracao.Bloco is BlocoDasFases or BlocoDasEtapas && alteracao.Chave is not null
+        alteracao.Bloco is AlteracoesDoDocumento.BlocoDasFases or AlteracoesDoDocumento.BlocoDasEtapas && alteracao.Chave is not null
         && alteracao.Campo is null && alteracao.Tipo == TipoDaAlteracao.ParteIncluida;
 
     /// <summary>Indica a inclusão de banca em fase ou etapa existente.</summary>
@@ -68,8 +66,8 @@ public static class AlteracoesAceitasNaRetificacao
     {
         ArgumentNullException.ThrowIfNull(alteracao);
         return alteracao.Chave is not null && alteracao.Tipo == TipoDaAlteracao.ParteIncluida
-            && ((alteracao.Bloco == BlocoDasFases && alteracao.Campo == "bancasRequeridas")
-                || (alteracao.Bloco == BlocoDasEtapas && alteracao.Campo == "bancas"));
+            && ((alteracao.Bloco == AlteracoesDoDocumento.BlocoDasFases && alteracao.Campo == "bancasRequeridas")
+                || (alteracao.Bloco == AlteracoesDoDocumento.BlocoDasEtapas && alteracao.Campo == "bancas"));
     }
 
     private static bool DentroDeParteIncluida(AlteracoesDoDocumento.Alteracao alteracao, AlteracoesDoDocumento alteracoes) =>

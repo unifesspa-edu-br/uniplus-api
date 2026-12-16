@@ -10,8 +10,8 @@ internal sealed record MudancaDaBancaResponsavelDoProduto(bool NaEtapa, string C
         if (alteracao.Tipo != TipoDaAlteracao.CampoAlterado || string.IsNullOrEmpty(alteracao.Chave) || alteracao.Campo is null)
             return null;
 
-        bool naEtapa = alteracao.Bloco == "/etapas";
-        if ((!naEtapa && alteracao.Bloco != "/cronograma/fases")
+        bool naEtapa = alteracao.Bloco == AlteracoesDoDocumento.BlocoDasEtapas;
+        if ((!naEtapa && alteracao.Bloco != AlteracoesDoDocumento.BlocoDasFases)
             || alteracao.Campo.Split('/') is not ["publicacoesPrevistas", var posicao, "bancaResponsavelChave"]
             || !int.TryParse(posicao, NumberStyles.None, CultureInfo.InvariantCulture, out int posicaoDoProduto))
             return null;

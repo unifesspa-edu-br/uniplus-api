@@ -16,8 +16,8 @@ public sealed record MudancaDaBancaMantida(bool NaEtapa, string ChaveDoLugar, st
             return null;
 
         string[] segmentos = alteracao.Campo.Split('/');
-        bool naEtapa = alteracao.Bloco == "/etapas";
-        bool naFase = alteracao.Bloco == "/cronograma/fases";
+        bool naEtapa = alteracao.Bloco == AlteracoesDoDocumento.BlocoDasEtapas;
+        bool naFase = alteracao.Bloco == AlteracoesDoDocumento.BlocoDasFases;
         if ((!naEtapa && !naFase) || segmentos is not [var lista, var chave, var campo, ..]
             || string.IsNullOrEmpty(chave) || lista != (naEtapa ? "bancas" : "bancasRequeridas"))
             return null;
