@@ -19,6 +19,7 @@ using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Vagas;
 using Unifesspa.UniPlus.Selecao.Domain.Services;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence;
+using Unifesspa.UniPlus.Selecao.IntegrationTests.Cenarios;
 using Unifesspa.UniPlus.Testes.Compartilhado;
 
 /// <summary>
@@ -144,6 +145,8 @@ internal static partial class ProcessoSeletivoPublicavelSeeder
         {
             DefinirEtapaDoEnem(processo);
         }
+        PublicoDasEtapasDeTeste.Declarar(processo, processo.Etapas[0]);
+        PublicoDasEtapasDeTeste.DeclararBancas(processo);
         DeclararAConvencaoDeContagemDoRecurso(processo, opcoes, regras);
         opcoes.Complementar?.Invoke(processo);
     }
