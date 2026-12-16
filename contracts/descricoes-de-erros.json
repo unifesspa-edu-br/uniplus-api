@@ -15583,6 +15583,25 @@
       ]
     },
     {
+      "codigo": "uniplus.selecao.banca.modalidade_da_convocacao_obrigatoria",
+      "requisitos": [
+        "UNI-REQ-0651"
+      ],
+      "oQueAconteceu": [
+        "A banca não informa as modalidades da convocação que atende. Uma lista ausente ou vazia não define esse atendimento."
+      ],
+      "comoResolver": [
+        "Informe ao menos uma modalidade da convocação atendida pela banca."
+      ],
+      "ondeAparece": [
+        "Definição do cronograma de fases do processo seletivo",
+        "Definição de etapas do processo seletivo",
+        "Importação do documento da configuração",
+        "Publicação inicial do processo seletivo",
+        "Retificação em ato único"
+      ]
+    },
+    {
       "codigo": "uniplus.selecao.banca.modalidade_da_convocacao_repetida",
       "requisitos": [
         "UNI-REQ-0470",
@@ -15601,6 +15620,22 @@
       ]
     },
     {
+      "codigo": "uniplus.selecao.banca.modalidade_fora_do_publico",
+      "requisitos": [
+        "UNI-REQ-0651"
+      ],
+      "oQueAconteceu": [
+        "A banca declara uma modalidade que não faz parte do público da fase ou da etapa."
+      ],
+      "comoResolver": [
+        "Retire a modalidade da banca ou revise o público da etapa e as modalidades oferecidas pelo processo."
+      ],
+      "ondeAparece": [
+        "Publicação inicial do processo seletivo",
+        "Retificação em ato único"
+      ]
+    },
+    {
       "codigo": "uniplus.selecao.banca.modalidade_sem_atendimento",
       "requisitos": [
         "UNI-REQ-0470",
@@ -15608,7 +15643,7 @@
         "UNI-REQ-0476"
       ],
       "oQueAconteceu": [
-        "O processo oferece uma modalidade da convocação que nenhuma banca do grupo atende, embora outras bancas do mesmo tipo e lugar declarem modalidades. A conferência fica pendente quando alguma banca da lista foi recusada, porque ela ainda pode atender a modalidade."
+        "Uma modalidade do público da fase ou da etapa não é atendida por nenhuma banca de um grupo. A conferência fica pendente quando há banca recusada ou sem modalidades declaradas, pois ainda não é possível determinar seu atendimento."
       ],
       "comoResolver": [
         "Inclua uma banca para cada modalidade do público sujeito a esta conferência ou análise."
@@ -20677,6 +20712,36 @@
       ],
       "ondeAparece": [
         "Leitura da configuração publicada do processo seletivo"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.etapa.condicao_do_publico_impossivel",
+      "requisitos": [],
+      "oQueAconteceu": [
+        "A condição de público da etapa não alcança nenhuma das modalidades oferecidas pelo processo."
+      ],
+      "comoResolver": [
+        "Revise a condição de público ou as modalidades oferecidas para que ao menos uma modalidade possa alcançar a etapa."
+      ],
+      "ondeAparece": [
+        "Publicação inicial do processo seletivo",
+        "Retificação em ato único"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.etapa.condicao_do_publico_obrigatoria",
+      "requisitos": [],
+      "oQueAconteceu": [
+        "A etapa não informa a condição que define seu público."
+      ],
+      "comoResolver": [
+        "Declare a condição de público da etapa de acordo com as regras do edital."
+      ],
+      "ondeAparece": [
+        "Definição de etapas do processo seletivo",
+        "Importação do documento da configuração",
+        "Publicação inicial do processo seletivo",
+        "Retificação em ato único"
       ]
     },
     {
@@ -26103,7 +26168,7 @@
       "codigo": "uniplus.selecao.processo_seletivo.dado_conhecido_em_fase_posterior",
       "requisitos": [],
       "oQueAconteceu": [
-        "Um dado necessário à condição ou à repetição por grupo só fica conhecido depois da fase de uso. Isso pode ocorrer em uma exigência de documento ou em um item da lista de conferência da banca. A mensagem identifica o nome-chave do dado e as fases envolvidas.",
+        "Um dado necessário à condição ou à repetição por grupo só fica conhecido depois da fase de uso. Isso pode ocorrer na condição de público de uma etapa, em uma exigência de documento ou em um item da lista de conferência da banca. A mensagem identifica o nome-chave do dado e as fases envolvidas.",
         "A fase em que o dado fica conhecido é a mais tardia entre a fase indicada no catálogo, a fase do formulário que o coleta e as fases dos dados necessários ao seu cálculo. Para um campo de grupo repetível, considera-se a fase do formulário que coleta o grupo.",
         "A ordem considera a posição no cronograma e a opção de ocorrer no mesmo momento da fase anterior (UNI-REQ-0485). Fases no mesmo momento não são posteriores entre si. Por exemplo, uma fase de isenção anterior à inscrição só pode usar um dado coletado na inscrição quando ambas e as fases intermediárias ocorrerem no mesmo momento.",
         "A conferência ocorre depois de [fase_do_dado_fora_do_cronograma](/erros/uniplus.selecao.processo_seletivo.fase_do_dado_fora_do_cronograma) e antes de [dado_de_formulario_nao_alcancado](/erros/uniplus.selecao.documento_exigido.dado_de_formulario_nao_alcancado). O dado de elegibilidade ao FADA também é conferido quanto à presença de sua fase no cronograma; a ausência produz o primeiro desses erros."
