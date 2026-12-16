@@ -20,7 +20,7 @@ public static class ConsultarConviteDeAssinanteQueryHandler
         ArgumentNullException.ThrowIfNull(convite);
         PessoaCadastradaParaAssinar? pessoa = await LocalizacaoDoConviteDeAssinante.LocalizarAsync(
             repositorio, query.Referencia, query.CpfDaConta, query.Emissor, query.CodigoDaConta, cancellationToken).ConfigureAwait(false);
-        UnidadeView? unidade = pessoa is null ? null : await convite.UnidadeAtivaAsync(pessoa.UnidadeId, cancellationToken).ConfigureAwait(false);
+        UnidadeView? unidade = pessoa is null ? null : (await convite.UnidadeAtivaAsync(pessoa.UnidadeId, "unidadeId", cancellationToken).ConfigureAwait(false)).Value;
         return pessoa is null || unidade is null
             ? Result<ConviteDeAssinanteDto>.Failure(RecusasDoCadastroDeAssinantes.ConviteIndisponivel)
             : Result<ConviteDeAssinanteDto>.Success(new(pessoa.Nome, unidade.Nome, pessoa.Aceite.RevisaoAtual));

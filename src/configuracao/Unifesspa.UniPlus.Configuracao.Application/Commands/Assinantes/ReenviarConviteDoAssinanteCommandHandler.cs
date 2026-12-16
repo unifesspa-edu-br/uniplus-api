@@ -33,10 +33,10 @@ public static class ReenviarConviteDoAssinanteCommandHandler
             return AcaoSobreAssinante.Recusada([new(null, RecusasDoCadastroDeAssinantes.ConviteSemPendencia)]);
         }
 
-        UnidadeView? unidade = await convite.UnidadeAtivaAsync(pessoa.UnidadeId, cancellationToken).ConfigureAwait(false);
-        return unidade is null
-            ? AcaoSobreAssinante.Recusada([RecusasDoCadastroDeAssinantes.UnidadeNaoAtiva("unidadeId")])
-            : await AvisarAsync(pessoa, unidade, repositorio, convite, unitOfWork, cancellationToken).ConfigureAwait(false);
+        Result<UnidadeView> unidade = await convite.UnidadeAtivaAsync(pessoa.UnidadeId, "unidadeId", cancellationToken).ConfigureAwait(false);
+        return unidade.Value is not { } unidadeAtiva
+            ? AcaoSobreAssinante.Recusada(unidade.Errors)
+            : await AvisarAsync(pessoa, unidadeAtiva, repositorio, convite, unitOfWork, cancellationToken).ConfigureAwait(false);
     }
 
     private static async Task<(Result<AssinanteDto>, IEnumerable<object>)> AvisarAsync(

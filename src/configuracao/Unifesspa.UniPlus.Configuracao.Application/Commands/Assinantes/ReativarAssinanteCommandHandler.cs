@@ -28,10 +28,10 @@ public static class ReativarAssinanteCommandHandler
         PessoaCadastradaParaAssinar pessoa, IRepositorioDosAssinantes repositorio, ConviteDeAceiteDoAssinante convite,
         IUnitOfWork unitOfWork, CancellationToken cancellationToken)
     {
-        UnidadeView? unidade = await convite.UnidadeAtivaAsync(pessoa.UnidadeId, cancellationToken).ConfigureAwait(false);
-        return unidade is null
-            ? AcaoSobreAssinante.Recusada([RecusasDoCadastroDeAssinantes.UnidadeNaoAtiva("unidadeId")])
-            : await AplicarAsync(pessoa, unidade, repositorio, convite, unitOfWork, cancellationToken).ConfigureAwait(false);
+        Result<UnidadeView> unidade = await convite.UnidadeAtivaAsync(pessoa.UnidadeId, "unidadeId", cancellationToken).ConfigureAwait(false);
+        return unidade.Value is not { } unidadeAtiva
+            ? AcaoSobreAssinante.Recusada(unidade.Errors)
+            : await AplicarAsync(pessoa, unidadeAtiva, repositorio, convite, unitOfWork, cancellationToken).ConfigureAwait(false);
     }
 
     private static async Task<(Result<AssinanteDto>, IEnumerable<object>)> AplicarAsync(

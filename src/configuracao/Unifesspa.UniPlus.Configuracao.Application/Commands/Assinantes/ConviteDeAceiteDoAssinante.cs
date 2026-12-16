@@ -5,6 +5,7 @@ using Microsoft.Extensions.Options;
 using Unifesspa.UniPlus.Application.Abstractions.Email;
 using Unifesspa.UniPlus.Configuracao.Domain.Assinantes;
 using Unifesspa.UniPlus.Governance.Contracts;
+using Unifesspa.UniPlus.Kernel.Results;
 
 /// <summary>
 /// O convite de aceite do papel de assinante: lê a unidade de agora, prepara o aviso que substitui o anterior ainda não
@@ -14,11 +15,15 @@ public sealed class ConviteDeAceiteDoAssinante(
     IUnidadeReader unidades, IRegistroDePedidosDeEmail registro, IOptions<OpcoesDoConviteDeAssinante> opcoes)
 {
     /// <summary>
-    /// A unidade viva; nula se não existe ou foi excluída. Usa de propósito a leitura sem cache, para não errar com o
-    /// dado velho do leitor com cache.
+    /// Lê a unidade viva sem cache e recusa a unidade inexistente ou excluída no campo informado.
     /// </summary>
-    public Task<UnidadeView?> UnidadeAtivaAsync(Guid unidadeId, CancellationToken cancellationToken) =>
-        unidades.ObterPorIdSemCacheAsync(unidadeId, cancellationToken);
+    public async Task<Result<UnidadeView>> UnidadeAtivaAsync(Guid unidadeId, string campo, CancellationToken cancellationToken)
+    {
+        UnidadeView? unidade = await unidades.ObterPorIdSemCacheAsync(unidadeId, cancellationToken).ConfigureAwait(false);
+        return unidade is null
+            ? Result<UnidadeView>.ValidationFailure([RecusasDoCadastroDeAssinantes.UnidadeNaoAtiva(campo)])
+            : Result<UnidadeView>.Success(unidade);
+    }
 
     /// <summary>
     /// Cancela o aviso anterior que ainda não começou a ser enviado, guarda o novo no cadastro e devolve o e-mail. O
