@@ -102,7 +102,7 @@ public static class BancasIncluidasNaRetificacao
             etapa.TipoEtapa.AdmiteEliminacao, etapa.TipoEtapa.Nome, etapa.TipoEtapa.AdmiteConferencia).Count == 0
             ? etapa.Carater : null;
 
-    private static IEnumerable<ParteRecusada> Recusas(IReadOnlyList<RecusaDaParte> recusas, string lista, int posicao, int posicaoNoDocumento) =>
+    internal static IEnumerable<ParteRecusada> Recusas(IReadOnlyList<RecusaDaParte> recusas, string lista, int posicao, int posicaoNoDocumento) =>
         recusas.Select(recusa => new ParteRecusada(
             $"{lista}[{posicao}].{recusa.Parte}", recusa.Chave, recusa.PosicaoNoDocumento,
             new FieldError(PonteiroNoDocumento.Converter($"{lista}[{posicaoNoDocumento}].{recusa.Campo}", OrigemNoDocumento.Identidade), recusa.Erro)));

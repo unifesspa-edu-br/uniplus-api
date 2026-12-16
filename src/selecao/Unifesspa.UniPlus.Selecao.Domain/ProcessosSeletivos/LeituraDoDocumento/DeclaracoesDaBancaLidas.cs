@@ -17,17 +17,26 @@ internal sealed record DeclaracoesDaBancaLidas(
     internal static DeclaracoesDaBancaLidas Ler(BancaNoDocumento banca, CadastrosCitadosNoDocumento cadastros, string lista, string citacao)
     {
         string campo = $"{lista}[{banca.PosicaoNoDocumento}]";
-        (RegraDeDeliberacao? regra, IReadOnlyList<FieldError> violacoes) = Deliberacao(banca.RegraDeDeliberacao);
+        (RegraDeDeliberacao? regra, RecusaDaParte[] recusasDaRegra) = LerRegra(banca, lista);
         Result<ConsequenciaDoDescumprimento?> consequencia = ConsequenciaDaAusenciaNaBanca.Ler(banca.ConsequenciaDaAusencia, $"{campo}.consequenciaDaAusencia");
         Result<DistribuicaoDosCadastrosDaBanca> distribuicao = DistribuicaoDosCadastrosDaBanca.Criar(banca.LimiteDeCadastrosPorAvaliador, banca.FormaDeAtribuicaoAosAvaliadores, citacao);
         Result<SessaoELiberacaoDaBanca> sessao = SessaoELiberacaoDaBanca.Criar(banca.FormaDaSessao, banca.LiberacaoDaDeclaracao, citacao);
         ValorLido<ConferenciaDaBancaDeclarada> competencia = LerCompetencia(banca, cadastros, lista, citacao);
         RecusaDaParte Recusa(string caminho, DomainError erro) => new(lista, caminho, banca.PosicaoNoDocumento, banca.Chave, erro);
-        RecusaDaParte[] recusas = [.. violacoes.Select(v => Recusa(v.NoCaminhoDoItem($"{campo}.regraDeDeliberacao").Field!, v.Error)),
+        RecusaDaParte[] recusas = [.. recusasDaRegra,
             .. consequencia.Errors.Select(e => Recusa(e.Field!, e.Error)),
             .. distribuicao.Errors.Concat(sessao.Errors).Select(e => Recusa($"{campo}.{e.Field}", e.Error)),
             .. competencia.Recusas];
         return new(regra, consequencia.Value, distribuicao.Value, sessao.Value, competencia.Valor, recusas, banca.ImpedeQuemAvaliouDeJulgarORecurso);
+    }
+
+    internal static (RegraDeDeliberacao? Regra, RecusaDaParte[] Recusas) LerRegra(BancaNoDocumento banca, string lista)
+    {
+        (RegraDeDeliberacao? regra, IReadOnlyList<FieldError> violacoes) = Deliberacao(banca.RegraDeDeliberacao);
+        string campo = $"{lista}[{banca.PosicaoNoDocumento}].regraDeDeliberacao";
+        RecusaDaParte[] recusas = [.. violacoes.Select(v => new RecusaDaParte(
+            lista, v.NoCaminhoDoItem(campo).Field!, banca.PosicaoNoDocumento, banca.Chave, v.Error))];
+        return (regra, recusas);
     }
 
     private static ValorLido<ConferenciaDaBancaDeclarada> LerCompetencia(BancaNoDocumento banca, CadastrosCitadosNoDocumento cadastros, string lista, string citacao)
