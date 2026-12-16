@@ -62,14 +62,15 @@ public sealed class ImpedimentoDaBancaMantidaNaRetificacaoTests
     [InlineData(true)]
     public async Task Retificar_ImpedimentoEModalidadesEmFaseIniciada_MantemOrdemDasRecusas(bool naEtapa)
     {
-        CenarioDeRetificacaoPublicada cenario = CenarioComBancasExistentes();
-        CadastrosDasVagasDoRascunhoDeTeste.CadastrarModalidades(cenario.Servicos.CadastrosDaRetificacao, [CadastrosVivos.Modalidade("AC")]);
+        CenarioDeRetificacaoPublicada cenario = CenarioComBancasExistentes(duasModalidades: true);
+        CadastrosDasVagasDoRascunhoDeTeste.CadastrarModalidades(cenario.Servicos.CadastrosDaRetificacao, [CadastrosVivos.Modalidade("AC"), CadastrosVivos.Modalidade("LB_PPI")]);
         cenario.Servicos.ComModalidades(cenario.Servicos.CadastrosDaRetificacao.Modalidades);
         IniciarFase(cenario);
         JsonObject documentoBase = Documento(cenario, incluirChaveDaFase: true);
+        Banca(documentoBase, naEtapa)["modalidadesDaConvocacao"] = new JsonArray("AC", "LB_PPI");
         JsonObject enviado = documentoBase.DeepClone().AsObject();
         Banca(enviado, naEtapa)[Campo] = true;
-        Banca(enviado, naEtapa).Remove("modalidadesDaConvocacao");
+        Banca(enviado, naEtapa)["modalidadesDaConvocacao"] = new JsonArray("LB_PPI", "AC");
         (Result resposta, IEnumerable<object> eventos) = await RetificarAsync(cenario, enviado, documentoBase);
         resposta.Errors.Select(erro => erro.Error.Code).Should().Equal(RetificacaoErrorCodes.FaseEmAndamentoAlterada, RetificacaoErrorCodes.FaseEmAndamentoAlterada);
         eventos.Should().BeEmpty();
