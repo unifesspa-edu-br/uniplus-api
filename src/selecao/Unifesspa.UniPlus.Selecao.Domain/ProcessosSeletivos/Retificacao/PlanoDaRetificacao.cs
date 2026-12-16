@@ -4,6 +4,7 @@ using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Bancas;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Edicao;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.FasesEEtapas;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.LeituraDoDocumento;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Manifestacao;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
@@ -27,9 +28,12 @@ public sealed record PlanoDaRetificacao(PeriodosRetificados Periodos, Exigencias
     /// <summary>Plano que altera somente os períodos.</summary>
     public static PlanoDaRetificacao DosPeriodos(PeriodosRetificados periodos) => new(periodos, null);
 
-    internal ConferenciasDasBancasPorChave ConferenciasDasBancas(IEnumerable<IdentidadeDaBanca> existentes) =>
-        (Inclusoes?.ConferenciasDasFases ?? new([])).Com(Inclusoes?.ConferenciasDasEtapas ?? new([]))
+    internal ConferenciasDasBancasPorChave RetirarBancasEConferir(List<IdentidadeDaBanca> existentes)
+    {
+        PlanoDasIdentidadesDasBancas.Retirar(existentes, BancasRetiradas, NumeroDaVersaoNova);
+        return (Inclusoes?.ConferenciasDasFases ?? new([])).Com(Inclusoes?.ConferenciasDasEtapas ?? new([]))
             .Com(BancasMantidas?.ConferenciasDasBancas(existentes) ?? new([]));
+    }
 
     internal Result<PlanoAplicadoDaRetificacao> Planejar(ConfiguracaoDeclarada declaracao)
     {

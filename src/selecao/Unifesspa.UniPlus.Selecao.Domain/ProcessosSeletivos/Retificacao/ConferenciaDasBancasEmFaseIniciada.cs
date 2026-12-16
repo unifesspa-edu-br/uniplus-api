@@ -40,11 +40,7 @@ public static class ConferenciaDasBancasEmFaseIniciada
 
     private static FieldError? Recusa(MudancaDaBancaResponsavelDoProduto mudanca, AndamentoDasFases andamento)
     {
-        EtapaProcesso? etapa = mudanca.NaEtapa
-            ? andamento.EtapasDaBase.FirstOrDefault(etapa => etapa.Chave.Valor == mudanca.ChaveDoLugar) : null;
-        FaseCronograma? fase = mudanca.NaEtapa
-            ? etapa is null ? null : andamento.FasesDaBase.FaseDaEtapa(etapa)
-            : andamento.FasesDaBase.FirstOrDefault(fase => fase.Chave.Valor == mudanca.ChaveDoLugar);
+        FaseCronograma? fase = FaseDoLugar(mudanca.NaEtapa, mudanca.ChaveDoLugar, andamento);
         return RecusaDaFase(fase, andamento, mudanca.Ponteiro, f => $"A fase {f.Citacao} já começou, e a banca responsável pelo resultado não muda.");
     }
 
@@ -56,13 +52,16 @@ public static class ConferenciaDasBancasEmFaseIniciada
 
     private static FieldError? Recusa(BancaRetirada retirada, AndamentoDasFases andamento)
     {
-        EtapaProcesso? etapa = retirada.NaEtapa
-            ? andamento.EtapasDaBase.FirstOrDefault(etapa => etapa.Chave.Valor == retirada.ChaveDoLugar) : null;
-        FaseCronograma? fase = retirada.NaEtapa
-            ? etapa is null ? null : andamento.FasesDaBase.FaseDaEtapa(etapa)
-            : andamento.FasesDaBase.FirstOrDefault(fase => fase.Chave.Valor == retirada.ChaveDoLugar);
+        FaseCronograma? fase = FaseDoLugar(retirada.NaEtapa, retirada.ChaveDoLugar, andamento);
         return RecusaDaFase(fase, andamento, retirada.Ponteiro,
-            f => $"A fase {f.Citacao} já começou, e a banca de nome-chave '{ValorCitadoNaRecusa.De(retirada.Banca.Valor)}' não pode ser retirada.");
+            f => $"A fase {f.Citacao} já começou, e a {retirada.Citacao} não pode ser retirada.");
+    }
+
+    private static FaseCronograma? FaseDoLugar(bool naEtapa, string chaveDoLugar, AndamentoDasFases andamento)
+    {
+        if (!naEtapa) return andamento.FasesDaBase.FirstOrDefault(fase => fase.Chave.Valor == chaveDoLugar);
+        EtapaProcesso? etapa = andamento.EtapasDaBase.FirstOrDefault(etapa => etapa.Chave.Valor == chaveDoLugar);
+        return etapa is null ? null : andamento.FasesDaBase.FaseDaEtapa(etapa);
     }
 
     private static FieldError? RecusaDaFase(FaseCronograma? fase, AndamentoDasFases andamento, string ponteiro, Func<FaseCronograma, string> mensagem)

@@ -67,7 +67,7 @@ public sealed class LeituraDaVersaoPublicadaDoPainel(
         if (publicada.Configuracao is not { } configuracao || publicada.Versao is not { } versao)
             return DeclaracoesAusentesEmFasesProtegidas.Nenhuma();
         DateTimeOffset instante = versao.VigenciaDaSucessora(agora);
-        DadosDaExecucao dados = await dadosDaExecucao.LerAsync(processoId, configuracao, instante, cancellationToken).ConfigureAwait(false);
+        DadosDaExecucao dados = await dadosDaExecucao.LerAsync(processoId, configuracao, instante, [], cancellationToken).ConfigureAwait(false);
         AndamentoDasFases andamento = new(configuracao.Cronograma.CronogramaFases, configuracao.Avaliacao.Etapas, dados);
         return DeclaracoesAusentesEmFasesProtegidas.DaVersao(configuracao.Cronograma, configuracao.Avaliacao, andamento);
     }

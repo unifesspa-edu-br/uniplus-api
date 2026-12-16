@@ -21,7 +21,7 @@ public sealed class ObterAndamentoDasFasesQueryHandler(
         if (vigente.IsFailure)
             return Result<AndamentoFasesDto>.Failure(vigente.Error!);
         ConfiguracaoPublicada configuracao = vigente.Value!.Configuracao;
-        DadosDaExecucao dados = await leitura.LerAsync(query.ProcessoSeletivoId, configuracao, instante, cancellationToken).ConfigureAwait(false);
+        DadosDaExecucao dados = await leitura.LerAsync(query.ProcessoSeletivoId, configuracao, instante, [], cancellationToken).ConfigureAwait(false);
         return Result<AndamentoFasesDto>.Success(Projetar(vigente.Value, dados));
     }
 

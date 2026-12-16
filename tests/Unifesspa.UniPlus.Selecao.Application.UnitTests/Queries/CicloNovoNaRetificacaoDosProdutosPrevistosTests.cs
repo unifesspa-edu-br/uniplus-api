@@ -51,7 +51,7 @@ public sealed class CicloNovoNaRetificacaoDosProdutosPrevistosTests
         ConfiguracaoVigente vigente = await _cenario.VigenteAsync();
         ConfiguracaoPublicada configuracao = vigente.Configuracao;
         ServicosDoCongelamentoDeTeste servicos = new ServicosDoCongelamentoDeTeste().ComAtos(_cenario.Atos);
-        DadosDaExecucao dados = await servicos.DadosDaExecucao().LerAsync(_cenario.ProcessoId, configuracao, Agora, CancellationToken.None);
+        DadosDaExecucao dados = await servicos.DadosDaExecucao().LerAsync(_cenario.ProcessoId, configuracao, Agora, [], CancellationToken.None);
         CiclosNovosDeclarados declarados = CiclosNovosDoPedido.Ler([new CicloNovoNoPedido(ciclo.FaseChave, ciclo.EtapaChave, ciclo.AtoCodigo, ciclo.Papel)]).Value!;
         return ConferenciaDoCicloNovoDaRetificacao.Conferir(configuracao.Cronograma.CronogramaFases, configuracao.Avaliacao.Etapas,
             configuracao.Cronograma.CronogramaFases, configuracao.Avaliacao.Etapas, declarados, dados, new NomesDosTiposDeAto(new Dictionary<string, string>()));
