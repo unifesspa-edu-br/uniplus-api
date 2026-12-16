@@ -1,6 +1,7 @@
 namespace Unifesspa.UniPlus.Selecao.Application.Commands.ProcessosSeletivos;
 
 using Unifesspa.UniPlus.Kernel.Results;
+using Unifesspa.UniPlus.Regras.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Application.Services;
 using Unifesspa.UniPlus.Selecao.Application.Services.DocumentoDaConfiguracao;
@@ -70,10 +71,18 @@ public sealed class AplicacaoDoDocumentoDaRetificacao(LeituraDasExigenciasDaReti
 
     private Result<DocumentoAplicado> AplicarPlano(ProcessoSeletivo processo, PlanoDaRetificacao plano, OrigemNoDocumento origem, AlteracoesDoDocumento alteracoes, DocumentoDaRetificacao documento, VersaoConfiguracao versaoBase)
     {
+        HashSet<string> chaves = alteracoes.Itens.Where(AlteracoesAceitasNaRetificacao.CondicaoDoPublicoDaEtapa)
+            .Select(static item => item.Chave!).ToHashSet(StringComparer.Ordinal);
+        (EtapaNoDocumento Etapa, ParteLida<PredicadoDnf> Lida)[] condicoes = documento.Declaracoes.Etapas.Where(etapa => chaves.Contains(etapa.Chave) && processo.Etapas.Any(e => e.Chave.Valor == etapa.Chave))
+            .Select(etapa => (Etapa: etapa, Lida: CondicoesDoDocumento.Predicado(etapa.CondicaoDoPublico, "condicaoDoPublico"))).ToArray();
+        FieldError[] erros = [.. condicoes.SelectMany(par => par.Lida.Recusas.Select(erro => erro with { Field = $"/etapas/{par.Etapa.PosicaoNoDocumento}/{erro.Field}" }))];
+        if (erros.Length > 0) return Result<DocumentoAplicado>.ValidationFailure(erros);
         ManifestacaoLida manifestacao = LerManifestacao(documento);
         IReadOnlyList<MotivoNoDocumento> publicados = PublicadosDe(versaoBase);
         Result aplicada = processo.AplicarDocumentoDaRetificacao(plano with { Manifestacao = manifestacao.Valor });
         if (aplicada.IsFailure) return Result<DocumentoAplicado>.ValidationFailure(aplicada.Errors);
+        foreach ((EtapaNoDocumento etapa, ParteLida<PredicadoDnf> lida) in condicoes)
+            processo.Etapas.Single(e => e.Chave.Valor == etapa.Chave).DefinirCondicaoDoPublico(lida.Valor);
         ConfiguracaoDeclarada configuracao = processo.Declaracao();
         OrigemNoDocumento origemDasBancas = OrigemDasBancasDaRetificacao.Das(documento.Declaracoes, configuracao, plano.Inclusoes?.BancasIncluidas, plano.BancasMantidas);
         OrigemNoDocumento origemDosMotivos = OrigemDosMotivosDaRetificacao.Das(documento.Declaracoes, configuracao,

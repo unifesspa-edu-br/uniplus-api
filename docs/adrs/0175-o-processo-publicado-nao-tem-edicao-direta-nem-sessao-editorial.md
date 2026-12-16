@@ -204,4 +204,6 @@ As demais partes mantidas conservam suas chaves, identificadores e posições. A
 
 Em fase iniciada ou concluída, a proteção da fase prevalece: quando uma dessas declarações estiver ausente na versão vigente, a ausência é mantida como está, sem recusa por ela e sem exigir a declaração nova para retificar outro assunto. Quando a declaração já existir, sua alteração é recusada pelas regras existentes: `fase_em_andamento_alterada` para fase iniciada e `fase_concluida_alterada` para fase concluída.
 
+**Entrega faseada (decisão da GESTOR de 15/12).** Nesta entrega, a retificação aceita incluir ou alterar a condição de público da etapa mantida em fase não iniciada. A alteração da lista de modalidades de banca mantida permanece recusada por `Retificacao.AlteracaoAindaNaoAceita` e será tratada na api#3759; a decisão acima permanece vigente. Em fase protegida, também é recusada a tentativa de incluir uma condição antes ausente, mantendo-se a ausência.
+
 **Consequências.** A retificação de outro assunto não fica impedida pela declaração histórica ausente de uma fase protegida. As demais proteções da fase e as conferências aplicáveis continuam valendo.

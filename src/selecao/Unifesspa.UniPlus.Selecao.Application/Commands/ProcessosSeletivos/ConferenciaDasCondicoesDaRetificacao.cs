@@ -50,7 +50,7 @@ public sealed class ConferenciaDasCondicoesDaRetificacao(LeituraDosDadosDaExecuc
         DeclaracoesDoDocumento? declaracoesDaBase = DeclaracoesDaBase(origem);
         MudancaNosMotivos? mudanca = declaracoesDaBase is null || !origem.Documento.Alteracoes.MudamOsMotivos ? null : MudancaNosMotivos.Apurar(
             declaracoesDaBase.MotivosDeDecisao, origem.Documento.Declaracoes.MotivosDeDecisao, processo.Declaracao(), daBase);
-        return new CondicoesConferidas([.. ConferirAlteracoesDoDocumento(origem, daBase, andamento), .. ConferirComprovacao(origem, processo, daBase, andamento, declaracoesDaBase), .. (mudanca is null ? [] : ConferenciaDosMotivosDaRetificacao.Conferir(mudanca, andamento))], [.. prazos, .. ciclos, .. ConferenciaDosPrazosEmEncerramento.Conferir(processo.Formularios, processo.CronogramaFases, lidos)], ciclosNovos)
+        return new CondicoesConferidas([.. ConferirAlteracoesDoDocumento(origem, daBase, andamento), .. ConferirPublico(origem, andamento), .. ConferirComprovacao(origem, processo, daBase, andamento, declaracoesDaBase), .. (mudanca is null ? [] : ConferenciaDosMotivosDaRetificacao.Conferir(mudanca, andamento))], [.. prazos, .. ciclos, .. ConferenciaDosPrazosEmEncerramento.Conferir(processo.Formularios, processo.CronogramaFases, lidos)], ciclosNovos)
         { MotivosQueSaem = mudanca?.RetiradosAceitos(lidos.FasesIniciadas) ?? [],
             DeclaracoesAusentes = DeclaracoesAusentesEmFasesProtegidas.DaVersao(daBase.Cronograma, daBase.Avaliacao, andamento) };
     }
@@ -63,6 +63,18 @@ public sealed class ConferenciaDasCondicoesDaRetificacao(LeituraDosDadosDaExecuc
         .. ConferenciaDasBancasEmFaseIniciada.Conferir(origem.Documento.Alteracoes, andamento),
         .. ConferenciaDoProdutoJaPublicadoNaRetificacao.Conferir(origem.Documento.Alteracoes, andamento),
     ];
+
+    private static IEnumerable<FieldError> ConferirPublico(RetificacaoPeloDocumento origem, AndamentoDasFases andamento)
+    {
+        foreach (AlteracoesDoDocumento.Alteracao alteracao in origem.Documento.Alteracoes.Itens.Where(AlteracoesAceitasNaRetificacao.CondicaoDoPublicoDaEtapa).DistinctBy(static item => item.Chave))
+        {
+            EtapaProcesso? etapa = andamento.EtapasDaBase.FirstOrDefault(e => e.Chave.Valor == alteracao.Chave);
+            FaseCronograma? fase = andamento.FasesDaBase.FirstOrDefault(f => f.Codigo == etapa?.FaseCodigo);
+            if (fase is null || andamento.Da(fase) == AndamentoDaFase.PorComecar) continue;
+            string codigo = andamento.Da(fase) == AndamentoDaFase.Concluida ? RetificacaoErrorCodes.FaseConcluidaAlterada : RetificacaoErrorCodes.FaseEmAndamentoAlterada;
+            yield return new FieldError(alteracao.Ponteiro, new DomainError(codigo, "A fase já começou, e a condição do público da etapa não muda."));
+        }
+    }
 
     private static IReadOnlyList<FieldError> ConferirCiclosNovos(ProcessoSeletivo processo, RetificacaoPeloDocumento origem,
         ConfiguracaoPublicada daBase, DadosDaExecucao lidos) => ConferenciaDoCicloNovoDaRetificacao.Conferir(
