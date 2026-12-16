@@ -27,6 +27,49 @@ internal sealed class OfertaCursoReader : IOfertaCursoReader
         _dbContext = dbContext;
     }
 
+    public async Task<IReadOnlyList<IdentificacaoAtualDaOferta>> ListarIdentificacoesAtuaisPorIdsAsync(
+        IReadOnlyCollection<Guid> ofertaIds,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(ofertaIds);
+        if (ofertaIds.Count == 0)
+        {
+            return [];
+        }
+
+        List<OfertaCurso> ofertas = await ObterOfertasAsync(ofertaIds, cancellationToken).ConfigureAwait(false);
+        Dictionary<Guid, string> cursos = await ObterCodigosDosCursosAsync(ofertas, cancellationToken).ConfigureAwait(false);
+        Dictionary<Guid, Guid?> locais = await ObterCampiDosLocaisAsync(ofertas, cancellationToken).ConfigureAwait(false);
+        Dictionary<Guid, CampusDaOferta> campi = await ObterCampiAsync(locais, cancellationToken).ConfigureAwait(false);
+        return [.. ofertas.Where(oferta => cursos.ContainsKey(oferta.CursoId)).Select(oferta =>
+            new IdentificacaoAtualDaOferta(oferta.Id, oferta.CursoId, cursos[oferta.CursoId],
+                locais.GetValueOrDefault(oferta.LocalOfertaId) is { } campusId ? campi.GetValueOrDefault(campusId) : null))];
+    }
+
+    private Task<List<OfertaCurso>> ObterOfertasAsync(IReadOnlyCollection<Guid> ofertaIds, CancellationToken cancellationToken) =>
+        _dbContext.OfertasCurso.AsNoTracking().Where(oferta => ofertaIds.Contains(oferta.Id)).ToListAsync(cancellationToken);
+
+    private Task<Dictionary<Guid, string>> ObterCodigosDosCursosAsync(List<OfertaCurso> ofertas, CancellationToken cancellationToken)
+    {
+        List<Guid> cursoIds = [.. ofertas.Select(oferta => oferta.CursoId).Distinct()];
+        return _dbContext.Cursos.AsNoTracking().Where(curso => cursoIds.Contains(curso.Id))
+            .ToDictionaryAsync(curso => curso.Id, curso => curso.Codigo, cancellationToken);
+    }
+
+    private Task<Dictionary<Guid, Guid?>> ObterCampiDosLocaisAsync(List<OfertaCurso> ofertas, CancellationToken cancellationToken)
+    {
+        List<Guid> localIds = [.. ofertas.Select(oferta => oferta.LocalOfertaId).Distinct()];
+        return _dbContext.LocaisOferta.IgnoreQueryFilters().AsNoTracking().Where(local => localIds.Contains(local.Id))
+            .ToDictionaryAsync(local => local.Id, local => local.CampusResponsavelId, cancellationToken);
+    }
+
+    private Task<Dictionary<Guid, CampusDaOferta>> ObterCampiAsync(Dictionary<Guid, Guid?> locais, CancellationToken cancellationToken)
+    {
+        List<Guid> campusIds = [.. locais.Values.OfType<Guid>().Distinct()];
+        return _dbContext.Campi.AsNoTracking().Where(campus => campusIds.Contains(campus.Id))
+            .ToDictionaryAsync(campus => campus.Id, campus => new CampusDaOferta(campus.Id, campus.Sigla, campus.Nome), cancellationToken);
+    }
+
     public async Task<IReadOnlyList<OfertaCursoView>> ListarVivasAsync(
         CancellationToken cancellationToken = default)
     {
