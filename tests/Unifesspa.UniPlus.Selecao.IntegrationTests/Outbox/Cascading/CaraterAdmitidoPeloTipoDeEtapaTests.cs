@@ -1,5 +1,7 @@
 namespace Unifesspa.UniPlus.Selecao.IntegrationTests.Outbox.Cascading;
 
+using System.Text.Json;
+
 using Application.Commands.ProcessosSeletivos;
 
 using AwesomeAssertions;
@@ -13,6 +15,7 @@ using Microsoft.Extensions.DependencyInjection;
 
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
 using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
+using Unifesspa.UniPlus.Regras.Entradas;
 using Unifesspa.UniPlus.Selecao.Application.DTOs;
 using Unifesspa.UniPlus.Selecao.Domain.Errors;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
@@ -111,7 +114,8 @@ public sealed class CaraterAdmitidoPeloTipoDeEtapaTests
         Guid processoId,
         params EtapaProcessoInput[] etapas)
     {
-        DefinirEtapasCommand command = new(processoId, etapas);
+        CondicaoPrecondicaoInput condicao = new("MODALIDADE", "IGUAL", JsonSerializer.SerializeToElement("AC"));
+        DefinirEtapasCommand command = new(processoId, [.. etapas.Select(etapa => etapa with { CondicaoDoPublico = [[condicao]] })]);
 
         await using AsyncServiceScope scope = _fixture.Factory.Services.CreateAsyncScope();
         IMessageBus bus = scope.ServiceProvider.GetRequiredService<IMessageBus>();

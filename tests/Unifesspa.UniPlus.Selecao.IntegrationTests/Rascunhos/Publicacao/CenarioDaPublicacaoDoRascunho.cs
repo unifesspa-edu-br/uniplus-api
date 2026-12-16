@@ -155,7 +155,7 @@ internal sealed class CenarioDaPublicacaoDoRascunho(CascadingFixture fixture, Cl
         await using AsyncServiceScope escopo = fixture.Factory.Services.CreateAsyncScope();
         UniPlusDbContext banco = escopo.ServiceProvider.GetRequiredService<UniPlusDbContext>();
         (ProcessoSeletivo processo, DocumentoAPublicar documento) = await ProcessoSeletivoPublicavelSeeder.SemearAsync(
-            banco, new OpcoesDoProcessoSeletivoPublicavel { Nome = $"Origem do documento {Guid.CreateVersion7()}", UnidadeAdministradoraOrigemId = UnidadesDeTeste.Ceps.OrigemId, ComDadosDaInscricao = true, ComCicloDeRecurso = comCicloDeRecurso });
+            banco, new OpcoesDoProcessoSeletivoPublicavel { Nome = $"Origem do documento {Guid.CreateVersion7()}", UnidadeAdministradoraOrigemId = UnidadesDeTeste.Ceps.OrigemId, ComDadosDaInscricao = true, ComInscricaoNaFaseDeResultado = true, ComCicloDeRecurso = comCicloDeRecurso });
 
         return (processo.Id, documento.Id, processo.AtendimentoEspecializado!.Recursos.Single().RecursoCodigo);
     }

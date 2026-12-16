@@ -55,10 +55,12 @@ internal static class PayloadsDoEnvelopeFechado
 
     internal static object[] EtapasIniciais(Guid tipoBancaId) =>
     [
-        new { nome = "Prova Objetiva", carater = CaraterEtapa.Ambas.Codigo(), tipoEtapaOrigemId = TipoEtapaProvaObjetivaOrigemId, peso = 3.5000m, notaMinima = 40.0000m, notaMaxima = 100m, formaDeAvaliacao = "OBJETIVA", ordem = 1, faseCodigo = "AVALIACAO", produtos = Array.Empty<object>(), bancas = Array.Empty<object>(), recursos = Array.Empty<object>() },
-        new { nome = "Redação", carater = CaraterEtapa.Classificatoria.Codigo(), tipoEtapaOrigemId = TipoEtapaRedacaoOrigemId, peso = 2.2500m, notaMinima = (decimal?)null, notaMaxima = 100m, formaDeAvaliacao = "HUMANA", passoDoLancamento = 0.5000m, regraConsolidacaoCodigo = RegraDeApuracaoDaAvaliacao.CorrecaoIndependente.Codigo(), regraConsolidacaoVersao = "v1", ordem = 2, faseCodigo = "AVALIACAO", produtos = Array.Empty<object>(), bancas = new object[] { BancaDoTipo(tipoBancaId) }, recursos = Array.Empty<object>() },
-        new { nome = "Entrevista", carater = CaraterEtapa.Eliminatoria.Codigo(), tipoEtapaOrigemId = TipoEtapaEntrevistaOrigemId, peso = (decimal?)null, notaMinima = 60.0000m, notaMaxima = 100m, formaDeAvaliacao = "OBJETIVA", ordem = 3, faseCodigo = "AVALIACAO", produtos = Array.Empty<object>(), bancas = Array.Empty<object>(), recursos = Array.Empty<object>() },
+        new { nome = "Prova Objetiva", carater = CaraterEtapa.Ambas.Codigo(), tipoEtapaOrigemId = TipoEtapaProvaObjetivaOrigemId, peso = 3.5000m, notaMinima = 40.0000m, notaMaxima = 100m, formaDeAvaliacao = "OBJETIVA", ordem = 1, faseCodigo = "AVALIACAO", condicaoDoPublico = PublicoAmpla(), produtos = Array.Empty<object>(), bancas = Array.Empty<object>(), recursos = Array.Empty<object>() },
+        new { nome = "Redação", carater = CaraterEtapa.Classificatoria.Codigo(), tipoEtapaOrigemId = TipoEtapaRedacaoOrigemId, peso = 2.2500m, notaMinima = (decimal?)null, notaMaxima = 100m, formaDeAvaliacao = "HUMANA", passoDoLancamento = 0.5000m, regraConsolidacaoCodigo = RegraDeApuracaoDaAvaliacao.CorrecaoIndependente.Codigo(), regraConsolidacaoVersao = "v1", ordem = 2, faseCodigo = "AVALIACAO", condicaoDoPublico = PublicoAmpla(), produtos = Array.Empty<object>(), bancas = new object[] { BancaDoTipo(tipoBancaId) }, recursos = Array.Empty<object>() },
+        new { nome = "Entrevista", carater = CaraterEtapa.Eliminatoria.Codigo(), tipoEtapaOrigemId = TipoEtapaEntrevistaOrigemId, peso = (decimal?)null, notaMinima = 60.0000m, notaMaxima = 100m, formaDeAvaliacao = "OBJETIVA", ordem = 3, faseCodigo = "AVALIACAO", condicaoDoPublico = PublicoAmpla(), produtos = Array.Empty<object>(), bancas = Array.Empty<object>(), recursos = Array.Empty<object>() },
     ];
+
+    internal static object PublicoAmpla() => new[] { new[] { new { dado = "MODALIDADE", operador = "IGUAL", valor = ModalidadesFederaisLei12711.Ac } } };
 
     internal static object RegraDeDeliberacaoDaBanca() => new
     {
@@ -102,7 +104,7 @@ internal static class PayloadsDoEnvelopeFechado
         fim = new DateTimeOffset(2026, 3, 25, 18, 0, 0, TimeSpan.Zero),
         produtos = ProdutosDoResultado(),
         noMesmoMomentoDaAnterior = false,
-        bancasRequeridas = new object[] { BancaDoTipo(catalogos.TipoBancaId), BancaDoTipo(catalogos.TipoBancaDeHomologacaoId) },
+        bancasRequeridas = new object[] { BancaDoTipo(catalogos.TipoBancaId, todasModalidades: true), BancaDoTipo(catalogos.TipoBancaDeHomologacaoId, todasModalidades: true) },
         regraRecurso = (object?)null,
         regraDeHomologacao = RegraDeHomologacaoDoResultado(),
         tiposDeDecisao = new[] { TipoMotivoDeDecisao.HomologacaoDasInscricoes.Codigo() },
@@ -145,9 +147,10 @@ internal static class PayloadsDoEnvelopeFechado
         ["quemPodeRecorrer"] = "TODOS_OS_PARTICIPANTES_DO_ATO",
     };
 
-    internal static object BancaDoTipo(Guid tipoBancaId) => new
+    internal static object BancaDoTipo(Guid tipoBancaId, bool todasModalidades = false) => new
     {
         tipoBancaId,
+        modalidadesDaConvocacao = todasModalidades ? new[] { ModalidadesFederaisLei12711.Ac }.Concat(ModalidadesFederaisLei12711.Codigos).ToArray() : [ModalidadesFederaisLei12711.Ac],
         categoriasDocumentoIds = Array.Empty<Guid>(),
         regraDeDeliberacao = RegraDeDeliberacaoDaBanca(),
     };

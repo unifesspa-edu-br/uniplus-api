@@ -356,4 +356,6 @@ A recusa de código de catálogo inexistente no cadastro segue a regra vigente. 
 
 É recusada a modalidade do público sem banca que a atenda e a modalidade declarada por banca fora do público correspondente. A recusa identifica a modalidade e a etapa ou a banca, conforme o caso. As regras existentes de competência igual ou disjunta, de existência e quantidade de bancas e de modalidade de origem no remanejamento permanecem. A cobertura não passa a exigir banca avaliadora para etapa automática.
 
+Na etapa anterior à inscrição que cita modalidade, a fase de inscrição pode ser marcada como no mesmo momento da anterior, sem dispensa da declaração de público.
+
 **Consequências.** A condição completa decide quem passa pela etapa; a conferência de cobertura usa os valores admitidos em catálogo, sem consultar inscrições. As declarações, a gravação e a leitura histórica seguem a [ADR-0172](0172-esquema-json-versionado-do-documento-de-configuracao.md), e a proteção de fases iniciadas ou concluídas segue a [ADR-0175](0175-o-processo-publicado-nao-tem-edicao-direta-nem-sessao-editorial.md), Emenda 10.
