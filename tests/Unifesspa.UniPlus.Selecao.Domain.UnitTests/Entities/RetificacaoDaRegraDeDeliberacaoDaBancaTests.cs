@@ -50,11 +50,7 @@ public sealed class RetificacaoDaRegraDeDeliberacaoDaBancaTests
     [Fact]
     public void RetificarRegraDeDeliberacao_BancaDaFase_PreservaOsDemaisDados()
     {
-        BancaRequerida banca = BancaDaFase();
-        banca.DeclararDistribuicaoDosCadastros(2, "MANUAL", "Banca");
-        banca.DeclararSessaoELiberacao(Sessao(), Liberacao());
-        banca.VincularFase(Guid.CreateVersion7());
-        ((IBancaDoLugar<BancaRequerida>)banca).PosicionarNoTipo(2);
+        BancaRequerida banca = BancaDaFaseComDemaisDadosDeclarados();
         var dados = new
         {
             banca.Id,
@@ -89,11 +85,7 @@ public sealed class RetificacaoDaRegraDeDeliberacaoDaBancaTests
     [Fact]
     public void RetificarRegraDeDeliberacao_BancaDaEtapa_PreservaOsDemaisDados()
     {
-        BancaDaEtapa banca = CriarBancaDaEtapa();
-        banca.DeclararDistribuicaoDosCadastros(2, "MANUAL", "Banca");
-        banca.DeclararSessaoELiberacao(Sessao(), Liberacao());
-        banca.VincularEtapa(Guid.CreateVersion7());
-        ((IBancaDoLugar<BancaDaEtapa>)banca).PosicionarNoTipo(2);
+        BancaDaEtapa banca = BancaDaEtapaComDemaisDadosDeclarados();
         var dados = new
         {
             banca.Id,
@@ -120,6 +112,26 @@ public sealed class RetificacaoDaRegraDeDeliberacaoDaBancaTests
             banca.ConsequenciaDaAusencia
         };
         atuais.Should().BeEquivalentTo(dados);
+    }
+
+    private static BancaRequerida BancaDaFaseComDemaisDadosDeclarados()
+    {
+        BancaRequerida banca = BancaDaFase();
+        banca.DeclararDistribuicaoDosCadastros(2, "MANUAL", "Banca");
+        banca.DeclararSessaoELiberacao(Sessao(), Liberacao());
+        banca.VincularFase(Guid.CreateVersion7());
+        ((IBancaDoLugar<BancaRequerida>)banca).PosicionarNoTipo(2);
+        return banca;
+    }
+
+    private static BancaDaEtapa BancaDaEtapaComDemaisDadosDeclarados()
+    {
+        BancaDaEtapa banca = CriarBancaDaEtapa();
+        banca.DeclararDistribuicaoDosCadastros(2, "MANUAL", "Banca");
+        banca.DeclararSessaoELiberacao(Sessao(), Liberacao());
+        banca.VincularEtapa(Guid.CreateVersion7());
+        ((IBancaDoLugar<BancaDaEtapa>)banca).PosicionarNoTipo(2);
+        return banca;
     }
 
     private static BancaRequerida BancaDaFase() => BancaRequerida.Criar(
