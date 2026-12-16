@@ -25,10 +25,7 @@ internal static class CompletudeDoCronograma
             "cronograma_fase_que_coleta_inscricao_sem_janela",
             "Cronograma: a fase que coleta inscrição tem início e fim definidos",
             JanelaDaInscricaoAusente(cronograma).Any()),
-        Item(
-            "cronograma_fase_sem_unidade_responsavel",
-            "Cronograma: toda fase tem a unidade responsável definida",
-            UnidadesResponsaveisAusentes(cronograma).Any() || cronograma.Fases.Any(UnidadeRecusada)),
+        ItemDaUnidadeResponsavel(cronograma),
         ItemDaDataFinalDaFaseSemDefinitivo(cronograma),
         Item(
             "cronograma_janela_de_isencao",
@@ -36,10 +33,21 @@ internal static class CompletudeDoCronograma
             !JanelaDeIsencao.Conforme(cronograma, fuso)),
     ];
 
-    private static ItemConformidade ItemDaDataFinalDaFaseSemDefinitivo(CronogramaDoProcesso cronograma) => Item(
-        "cronograma_fase_sem_definitivo_sem_data_final",
-        "Cronograma: a fase que não publica resultado definitivo declara a data final do período",
-        FasesSemDefinitivoSemDataFinal(cronograma).Any() || cronograma.ProdutosComParteRecusadaEmAlgumaFase);
+    private static ItemConformidade ItemDaUnidadeResponsavel(CronogramaDoProcesso cronograma)
+    {
+        FaseOuEtapaCitada[] partes = [.. cronograma.Fases.Where(UnidadeRecusada).Select(static fase => fase.Citada)];
+        return Item("cronograma_fase_sem_unidade_responsavel",
+            FaseOuEtapaCitada.ComParteRecusada("Cronograma: toda fase tem a unidade responsável definida", partes),
+            UnidadesResponsaveisAusentes(cronograma).Any() || partes.Length > 0);
+    }
+
+    private static ItemConformidade ItemDaDataFinalDaFaseSemDefinitivo(CronogramaDoProcesso cronograma)
+    {
+        FaseOuEtapaCitada[] partes = [.. cronograma.Fases.Where(static fase => fase.ParteRecusadaEm(FaseDeclarada.ListaDosProdutos)).Select(static fase => fase.Citada)];
+        return Item("cronograma_fase_sem_definitivo_sem_data_final",
+            FaseOuEtapaCitada.ComParteRecusada("Cronograma: a fase que não publica resultado definitivo declara a data final do período", partes),
+            FasesSemDefinitivoSemDataFinal(cronograma).Any() || partes.Length > 0);
+    }
 
     // A fase que coleta inscrição declara o prazo que o edital publica, então precisa de janela mesmo quando a data é definida
     // na execução. É a mesma fase que ancora o período, e não "alguma fase de coleta": fossem conjuntos diferentes, a projeção
