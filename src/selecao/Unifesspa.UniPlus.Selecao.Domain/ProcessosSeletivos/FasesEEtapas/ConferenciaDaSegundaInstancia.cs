@@ -77,12 +77,13 @@ internal static class ConferenciaDaSegundaInstancia
 
     private static Veredicto ExcessoDasBancas(
         IReadOnlyList<BancaDeclarada> bancas, bool listaRecusada, Func<BancaDeclarada, FieldError> recusa) =>
-        new(bancas.Count > 1 ? [recusa(bancas[1])] : [], listaRecusada);
+        new(bancas.Count > 1 ? [recusa(bancas[1])] : [], [], listaRecusada);
 
     private static Veredicto Juntar(CronogramaDoProcesso cronograma, EtapasDoProcesso etapas, Veredicto[] lugares) =>
         new(
             [.. lugares.SelectMany(static lugar => lugar.Causas)],
-            lugares.Any(static lugar => lugar.Indeterminado) || ConferenciaDasBancas.FaseOuEtapaRecusadaNaLeitura(cronograma, etapas));
+            [.. lugares.SelectMany(static lugar => lugar.FasesEEtapasRecusadas).Distinct()],
+            lugares.Any(static lugar => lugar.AindaNaoSeAplica) || ConferenciaDasBancas.FaseOuEtapaRecusadaNaLeitura(cronograma, etapas).Count > 0);
 
     private static Veredicto FaltaNaFase(FaseDeclarada fase, int posicao, IReadOnlyList<QuemJulgaORecurso.ItemJulgado> recusadosPelaInstanciaSuperior)
     {
@@ -110,7 +111,7 @@ internal static class ConferenciaDaSegundaInstancia
 
         bool cortada = etapa.ParteRecusadaEm(EtapaDeclarada.ListaDosRecursos)
             || etapa.ParteRecusadaEm(EtapaDeclarada.ListaDasBancas)
-            || JulgadorasIndeterminadas.BancasDaFaseDaEtapaIncertas(cronograma, etapa)
+            || JulgadorasIndeterminadas.BancasDaFaseDaEtapaIncertas(cronograma, etapa).Count > 0
             || recusadosPelaInstanciaSuperior.Any(item => item.Recurso.Etapa?.Posicao == posicao);
 
         return cortada ? Veredicto.SemJulgar : Veredicto.Recusado([CausaDaFaltaNaEtapa(cronograma, etapa, posicao)]);
@@ -160,8 +161,8 @@ internal static class ConferenciaDaSegundaInstancia
     private static Veredicto SobraDasBancas(
         IReadOnlyList<BancaDeclarada> bancas, bool listaDasBancasRecusada, bool admissaoIncerta, Func<BancaDeclarada, FieldError> recusa) =>
         admissaoIncerta
-            ? new([], bancas.Count > 0 || listaDasBancasRecusada)
-            : new([.. bancas.Select(recusa)], listaDasBancasRecusada);
+            ? new([], [], bancas.Count > 0 || listaDasBancasRecusada)
+            : new([.. bancas.Select(recusa)], [], listaDasBancasRecusada);
 
     private static FieldError CausaDaSobraNaFase(FaseDeclarada fase, int posicao, BancaDeclarada banca, AlcanceDaBancaDaFase alcance) =>
         CronogramaDoProcesso.NaFase(

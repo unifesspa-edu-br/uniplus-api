@@ -27,7 +27,7 @@ internal sealed record RecursoNaEtapa(CronogramaDoProcesso Cronograma, EtapaJulg
         procedimento is null ? [] : QuemJulgaORecurso.QueAvaliaram(OndeSeProcura(procedimento.Alvo), procedimento.TipoDeDecisao);
 
     public bool Indeterminado(ProcedimentoDeRecursoDeclarado? procedimento) =>
-        JulgadorasIndeterminadas.DoRecursoDaEtapa(Cronograma, Julgada.Etapa);
+        JulgadorasIndeterminadas.DoRecursoDaEtapa(Cronograma, Julgada.Etapa).Count > 0;
 
     public FieldError NasBancas(DomainError erro) =>
         EtapasDoProcesso.NaEtapa(Julgada.Posicao, EtapaDeclarada.ListaDasBancas, erro);

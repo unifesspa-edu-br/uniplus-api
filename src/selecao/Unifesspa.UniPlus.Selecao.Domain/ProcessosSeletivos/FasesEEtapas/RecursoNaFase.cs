@@ -24,7 +24,7 @@ internal sealed record RecursoNaFase(FaseDeclarada Fase, int Posicao, RecursoDec
         procedimento is null ? [] : QuemJulgaORecurso.QueAvaliaram(OndeSeProcura(procedimento.Alvo), procedimento.TipoDeDecisao);
 
     public bool Indeterminado(ProcedimentoDeRecursoDeclarado? procedimento) =>
-        JulgadorasIndeterminadas.DoRecursoDaFase(Fase, Etapas, procedimento);
+        JulgadorasIndeterminadas.DoRecursoDaFase(Fase, Etapas, procedimento).Count > 0;
 
     public FieldError NasBancas(DomainError erro) =>
         CronogramaDoProcesso.NaFase(Posicao, FaseDeclarada.ListaDasBancasRequeridas, erro);

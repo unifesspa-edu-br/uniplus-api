@@ -25,10 +25,10 @@ public static class ConferenciaDasBancas
             static (_, cronograma, _, _, _, _) => Veredicto.Recusado(cronograma.RecusasDasDeclaracoes(ExigenciaDeBancaDeRecurso.CodigosDosCandidatosAtendidos))),
         new("cronograma_recurso_com_banca_que_julga",
             "Cronograma: todo recurso tem a banca que o julga em 1ª instância, na fase ou na etapa",
-            static (_, cronograma, etapas, _, _, _) => new(QuemJulgaORecurso.SemBanca(cronograma, etapas), QuemJulgaIndeterminado(cronograma, etapas))),
+            static (_, cronograma, etapas, _, _, _) => Veredicto.Com(QuemJulgaORecurso.SemBanca(cronograma, etapas), QuemJulgaIndeterminado(cronograma, etapas))),
         new("cronograma_instancia_superior_admitida_pelo_tipo_de_banca",
             "Cronograma: o recurso que admite instância superior não recai sobre item avaliado por tipo de banca que o encerra na 1ª instância",
-            static (_, cronograma, etapas, _, _, _) => new(QuemJulgaORecurso.InstanciaSuperiorNaoAdmitida(cronograma, etapas), QuemJulgaIndeterminado(cronograma, etapas))),
+            static (_, cronograma, etapas, _, _, _) => Veredicto.Com(QuemJulgaORecurso.InstanciaSuperiorNaoAdmitida(cronograma, etapas), QuemJulgaIndeterminado(cronograma, etapas))),
         new("cronograma_instancia_superior_com_banca_da_segunda_instancia",
             "Cronograma: o recurso que admite instância superior tem a banca que o julga em 2ª instância: na fase, a própria fase a prevê; na etapa, ela ou a fase em que acontece",
             static (_, cronograma, etapas, _, _, _) => ConferenciaDaSegundaInstancia.Faltas(cronograma, etapas)),
@@ -40,7 +40,7 @@ public static class ConferenciaDasBancas
             static (_, cronograma, etapas, _, _, _) => ConferenciaDaSegundaInstancia.Excessos(cronograma, etapas)),
         new("cronograma_tipo_de_banca_com_o_minimo_de_bancas",
             "Cronograma: o tipo de banca que exige duas ou mais bancas tem ao menos duas para as mesmas modalidades, na fase ou na etapa e, na fase, para as mesmas categorias de documento",
-            static (_, cronograma, etapas, _, fases, conferencias) => new(ConferirMinimoDeBancasPorTipo(cronograma, etapas, fases, conferencias), MinimoDeBancasIndeterminado(cronograma, etapas))),
+            static (_, cronograma, etapas, _, fases, conferencias) => Veredicto.Com(ConferirMinimoDeBancasPorTipo(cronograma, etapas, fases, conferencias), MinimoDeBancasIndeterminado(cronograma, etapas))),
         new("cronograma_homologacao_das_inscricoes_com_banca",
             "Cronograma: toda fase que homologa as inscrições tem a banca de homologação das inscrições, nela ou nas etapas dela",
             static (origem, cronograma, etapas, _, _, _) => ExigenciaDasBancasDaHomologacao.BancaDeHomologacaoDasInscricoes(origem, cronograma, etapas)),
@@ -49,10 +49,10 @@ public static class ConferenciaDasBancas
             static (origem, cronograma, etapas, _, _, _) => ExigenciaDasBancasDaHomologacao.BancaDeImportacaoDeCandidatos(origem, cronograma, etapas)),
         new("cronograma_banca_com_regra_de_deliberacao",
             "Cronograma: toda banca declara a regra de deliberação e, se julga recurso por ato individual, a votação do recurso",
-            static (_, cronograma, etapas, _, _, _) => new(ConferirRegrasDeDeliberacao(cronograma, etapas), DeliberacaoIndeterminada(cronograma, etapas))),
+            static (_, cronograma, etapas, _, _, _) => Veredicto.Com(ConferirRegrasDeDeliberacao(cronograma, etapas), DeliberacaoIndeterminada(cronograma, etapas))),
         new("cronograma_banca_com_o_minimo_de_integrantes",
             "Cronograma: toda banca tem ao menos o mínimo de integrantes que o quórum e os corretores das etapas julgadas exigem",
-            static (_, cronograma, etapas, corretores, _, _) => new(ConferirMinimoDeIntegrantes(cronograma, etapas, corretores), EtapaJulgadaIndeterminada(cronograma, etapas))),
+            static (_, cronograma, etapas, corretores, _, _) => Veredicto.Com(ConferirMinimoDeIntegrantes(cronograma, etapas, corretores), EtapaJulgadaIndeterminada(cronograma, etapas))),
     ];
 
     /// <summary>
@@ -100,9 +100,7 @@ public static class ConferenciaDasBancas
     public static IReadOnlyList<ItemConformidade> Itens(
         OrigemCandidatos? origem, CronogramaDoProcesso cronograma, EtapasDoProcesso etapas, CorretoresDasEtapas corretores,
         ConferenciasDasBancasPorChave? conferenciasDasFases = null, ConferenciasDasBancasPorChave? conferenciasDasEtapas = null) =>
-        [.. ItensDaBanca.Select(item => new ItemConformidade(
-            item.Codigo, DimensaoConformidade.Cronograma, item.Mensagem,
-            item.Julgar(origem, cronograma, etapas, corretores, conferenciasDasFases, conferenciasDasEtapas).Conforme))];
+        [.. ItensDaBanca.Select(item => item.Projetar(origem, cronograma, etapas, corretores, conferenciasDasFases, conferenciasDasEtapas))];
 
     internal static DomainError RegraDeDeliberacaoAusente(string citacaoDaBanca, string onde) =>
         new(BancaErrorCodes.RegraDeDeliberacaoObrigatoria, $"A banca '{citacaoDaBanca}' da {onde} não declara a regra de deliberação.");
@@ -119,30 +117,38 @@ public static class ConferenciaDasBancas
     // Quem julga o recurso sai da lista das bancas da fase e da etapa, da lista dos recursos e dos procedimentos e dos tipos de
     // decisão: com parte recusada em alguma delas, a banca que julga pode ser outra, e o item fica pendente em vez de aprovado
     // por omissão.
-    private static bool QuemJulgaIndeterminado(CronogramaDoProcesso cronograma, EtapasDoProcesso etapas) =>
-        FaseOuEtapaRecusadaNaLeitura(cronograma, etapas)
-        || ListaDasBancasDasFasesComParteRecusada(cronograma)
-        || EtapaJulgadaIndeterminada(cronograma, etapas)
-        || QuemJulgaORecurso.Itens(cronograma, etapas).Any(static item => item.Indeterminado);
+    private static IReadOnlyList<FaseOuEtapaCitada> QuemJulgaIndeterminado(CronogramaDoProcesso cronograma, EtapasDoProcesso etapas) =>
+    [
+        .. BancasIndeterminadas(cronograma, etapas),
+        .. EtapaJulgadaIndeterminada(cronograma, etapas),
+        .. QuemJulgaORecurso.Itens(cronograma, etapas).Where(static item => item.Indeterminado)
+            .SelectMany(item => PartesDoItem(item, cronograma, etapas)),
+    ];
 
-    // A banca que a leitura recusou não chega às listas declaradas, e a fase ou a etapa recusada inteira leva as bancas dela: a
-    // regra de deliberação delas não se sabe, e o item fica pendente em vez de aprovado por omissão. As bancas aceitas seguem
-    // conferidas.
-    private static bool BancasIndeterminadas(CronogramaDoProcesso cronograma, EtapasDoProcesso etapas) =>
-        FaseOuEtapaRecusadaNaLeitura(cronograma, etapas)
-        || ListaDasBancasDasFasesComParteRecusada(cronograma)
-        || etapas.Etapas.Any(static etapa => etapa.ParteRecusadaEm(EtapaDeclarada.ListaDasBancas));
+    private static IReadOnlyList<FaseOuEtapaCitada> PartesDoItem(QuemJulgaORecurso.ItemJulgado item, CronogramaDoProcesso cronograma, EtapasDoProcesso etapas) =>
+        item.Recurso is RecursoNaFase fase ? JulgadorasIndeterminadas.DoRecursoDaFase(fase.Fase, etapas, item.Procedimento)
+        : JulgadorasIndeterminadas.DoRecursoDaEtapa(cronograma, item.Recurso.Etapa!.Etapa);
 
-    // A avaliadora cujo recurso se julga sem saber quem julga não é cobrada da votação do recurso: o item fica pendente.
-    private static bool DeliberacaoIndeterminada(CronogramaDoProcesso cronograma, EtapasDoProcesso etapas) =>
-        BancasIndeterminadas(cronograma, etapas)
-        || QuemJulgaORecurso.AvaliadoraSemSaberSeJulga(QuemJulgaORecurso.Itens(cronograma, etapas));
+    private static IReadOnlyList<FaseOuEtapaCitada> BancasIndeterminadas(CronogramaDoProcesso cronograma, EtapasDoProcesso etapas) =>
+    [
+        .. FaseOuEtapaRecusadaNaLeitura(cronograma, etapas),
+        .. ListaDasBancasDasFasesComParteRecusada(cronograma),
+        .. etapas.Etapas.Where(static etapa => etapa.ParteRecusadaEm(EtapaDeclarada.ListaDasBancas)).Select(static etapa => etapa.Citada),
+    ];
 
-    // Com a lista das bancas parcialmente recusada, ou com os candidatos atendidos de algum tipo recusados, não se sabe quantas
-    // bancas o lugar ou o grupo tem de verdade: o item fica pendente em vez de aprovado por omissão.
-    private static bool MinimoDeBancasIndeterminado(CronogramaDoProcesso cronograma, EtapasDoProcesso etapas) =>
-        BancasIndeterminadas(cronograma, etapas)
-        || cronograma.RecusasDasDeclaracoes(CandidatosAtendidosPelasBancas.Codigos).Count > 0;
+    private static IReadOnlyList<FaseOuEtapaCitada> DeliberacaoIndeterminada(CronogramaDoProcesso cronograma, EtapasDoProcesso etapas) =>
+    [
+        .. BancasIndeterminadas(cronograma, etapas),
+        .. QuemJulgaORecurso.Itens(cronograma, etapas).Where(static item => item.Indeterminado && item.Avaliadoras.Count > 0)
+            .SelectMany(item => PartesDoItem(item, cronograma, etapas)),
+    ];
+
+    private static IReadOnlyList<FaseOuEtapaCitada> MinimoDeBancasIndeterminado(CronogramaDoProcesso cronograma, EtapasDoProcesso etapas) =>
+    [
+        .. BancasIndeterminadas(cronograma, etapas),
+        .. cronograma.Fases.Where(static fase => fase.Recusas.Any(recusa => CandidatosAtendidosPelasBancas.Codigos.Contains(recusa.Error.Code)))
+            .Select(static fase => fase.Citada),
+    ];
 
     private static IEnumerable<FieldError> FaltasDaFase(FaseDeclarada fase, int posicao, ConferenciasDasBancasPorChave? conferencias)
     {
@@ -166,15 +172,14 @@ public static class ConferenciaDasBancas
             posicao, $"{EtapaDeclarada.ListaDasBancas}[{falta.Banca.Posicao}]", MinimoDeBancasPorTipo.Recusa(falta, EtapaNaPosicao(posicao), false)));
     }
 
-    internal static bool FaseOuEtapaRecusadaNaLeitura(CronogramaDoProcesso cronograma, EtapasDoProcesso etapas) =>
-        cronograma.TemParteRecusadaNaListaDeFases || etapas.LeituraRecusouEtapa;
+    internal static IReadOnlyList<FaseOuEtapaCitada> FaseOuEtapaRecusadaNaLeitura(CronogramaDoProcesso cronograma, EtapasDoProcesso etapas) =>
+        [.. cronograma.FasesRecusadasPelaLeitura, .. etapas.EtapasRecusadasPelaLeitura];
 
-    private static bool ListaDasBancasDasFasesComParteRecusada(CronogramaDoProcesso cronograma) =>
-        cronograma.Fases.Any(static fase => fase.ParteRecusadaEm(FaseDeclarada.ListaDasBancasRequeridas));
+    private static IReadOnlyList<FaseOuEtapaCitada> ListaDasBancasDasFasesComParteRecusada(CronogramaDoProcesso cronograma) =>
+        [.. cronograma.Fases.Where(static fase => fase.ParteRecusadaEm(FaseDeclarada.ListaDasBancasRequeridas)).Select(static fase => fase.Citada)];
 
-    // O mínimo só fica indeterminado onde há etapa cuja julgadora não se sabe: parte recusada em fase sem etapa não o afeta.
-    private static bool EtapaJulgadaIndeterminada(CronogramaDoProcesso cronograma, EtapasDoProcesso etapas) =>
-        etapas.Etapas.Any(etapa => JulgadorasIndeterminadas.DoRecursoDaEtapa(cronograma, etapa));
+    private static IReadOnlyList<FaseOuEtapaCitada> EtapaJulgadaIndeterminada(CronogramaDoProcesso cronograma, EtapasDoProcesso etapas) =>
+        [.. etapas.Etapas.SelectMany(etapa => JulgadorasIndeterminadas.DoRecursoDaEtapa(cronograma, etapa))];
 
     private static IEnumerable<FieldError> DeliberacaoDasBancasDasFases(CronogramaDoProcesso cronograma, IReadOnlySet<BancaDeclarada> avaliadorasQueJulgam) =>
         cronograma.Fases.SelectMany((fase, posicao) => fase.Bancas.Declaradas
@@ -257,7 +262,16 @@ public static class ConferenciaDasBancas
     private sealed record ItemDaBanca(
         string Codigo,
         string Mensagem,
-        Func<OrigemCandidatos?, CronogramaDoProcesso, EtapasDoProcesso, CorretoresDasEtapas, ConferenciasDasBancasPorChave?, ConferenciasDasBancasPorChave?, Veredicto> Julgar);
+        Func<OrigemCandidatos?, CronogramaDoProcesso, EtapasDoProcesso, CorretoresDasEtapas, ConferenciasDasBancasPorChave?, ConferenciasDasBancasPorChave?, Veredicto> Julgar)
+    {
+        internal ItemConformidade Projetar(OrigemCandidatos? origem, CronogramaDoProcesso cronograma, EtapasDoProcesso etapas,
+            CorretoresDasEtapas corretores, ConferenciasDasBancasPorChave? fases, ConferenciasDasBancasPorChave? conferencias)
+        {
+            Veredicto veredicto = Julgar(origem, cronograma, etapas, corretores, fases, conferencias);
+            return new(Codigo, DimensaoConformidade.Cronograma,
+                FaseOuEtapaCitada.ComParteRecusada(Mensagem, veredicto.FasesEEtapasRecusadas), veredicto.Conforme);
+        }
+    }
 
     /// <summary>Uma banca declarada com regra de deliberação, a citação dela, onde ela está e as etapas que julga.</summary>
     private sealed record BancaJulgadora(

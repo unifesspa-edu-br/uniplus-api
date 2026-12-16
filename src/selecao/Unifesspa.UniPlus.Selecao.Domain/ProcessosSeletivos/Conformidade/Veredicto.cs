@@ -1,15 +1,23 @@
 namespace Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Conformidade;
 
 using Unifesspa.UniPlus.Kernel.Results;
+using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
-/// <summary>As causas encontradas e se a exigência ficou sem julgar por parte recusada ou por não se aplicar ainda.</summary>
-internal readonly record struct Veredicto(IReadOnlyList<FieldError> Causas, bool Indeterminado)
+/// <summary>As causas e as partes que ficaram sem julgamento.</summary>
+internal readonly record struct Veredicto(
+    IReadOnlyList<FieldError> Causas, IReadOnlyList<FaseOuEtapaCitada> FasesEEtapasRecusadas, bool AindaNaoSeAplica)
 {
+    internal bool Indeterminado => AindaNaoSeAplica || FasesEEtapasRecusadas.Count > 0;
+
     internal bool Conforme => Causas.Count == 0 && !Indeterminado;
 
-    internal static Veredicto Atendido => new([], Indeterminado: false);
+    internal static Veredicto Atendido => new([], [], false);
 
-    internal static Veredicto SemJulgar => new([], Indeterminado: true);
+    internal static Veredicto SemJulgar => new([], [], true);
 
-    internal static Veredicto Recusado(IReadOnlyList<FieldError> causas) => new(causas, Indeterminado: false);
+    internal static Veredicto SemJulgarPor(IReadOnlyList<FaseOuEtapaCitada> partes) => new([], partes, false);
+
+    internal static Veredicto Com(IReadOnlyList<FieldError> causas, IReadOnlyList<FaseOuEtapaCitada> partes) => new(causas, partes, false);
+
+    internal static Veredicto Recusado(IReadOnlyList<FieldError> causas) => new(causas, [], false);
 }

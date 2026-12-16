@@ -95,14 +95,6 @@ internal static class QuemJulgaORecurso
             ReferenceEqualityComparer.Instance);
     }
 
-    /// <summary>Se há item indeterminado com banca que o avaliou: não se sabe se ela julga o recurso, e o que se exige de quem julga fica sem conferir.</summary>
-    internal static bool AvaliadoraSemSaberSeJulga(IEnumerable<ItemJulgado> itens)
-    {
-        ArgumentNullException.ThrowIfNull(itens);
-
-        return itens.Any(static item => item.Indeterminado && item.Avaliadoras.Count > 0);
-    }
-
     /// <summary>As etapas cujo recurso é julgado, com certeza, pela banca da fase dedicada à 1ª instância.</summary>
     internal static IReadOnlyList<EtapaJulgada> EtapasJulgadasPelaFase(IEnumerable<ItemJulgado> itens, FaseDeclarada fase)
     {

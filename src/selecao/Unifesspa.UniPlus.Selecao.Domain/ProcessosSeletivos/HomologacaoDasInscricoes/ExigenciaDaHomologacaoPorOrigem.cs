@@ -139,7 +139,7 @@ internal static class ExigenciaDaHomologacaoPorOrigem
 
         return new(
             [.. semOInep.Where(static par => !par.Fase.ParteRecusadaEm(FaseDeclarada.CampoDaRegraDeHomologacao)).Select(static par => CausaDoInep(par.Fase, par.Posicao))],
-            cronograma.TemParteRecusadaNaListaDeFases || RegraRecusadaEmAlgumaFase(cronograma));
+            [], cronograma.TemParteRecusadaNaListaDeFases || RegraRecusadaEmAlgumaFase(cronograma));
     }
 
     private static bool SemOInep(FaseDeclarada fase) => fase.Atos.RegraDeHomologacao is { TemConfirmacaoDoInep: false };
