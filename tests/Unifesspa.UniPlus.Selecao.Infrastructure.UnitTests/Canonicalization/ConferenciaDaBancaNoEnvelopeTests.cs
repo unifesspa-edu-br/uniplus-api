@@ -84,7 +84,7 @@ public sealed class ConferenciaDaBancaNoEnvelopeTests
     public void BancaDaEtapa_ChaveNaVersaoAnterior_EhMalformada()
     {
         JsonObject etapas = Etapas([], BancaDaEtapa.Criar(Chave(), Tipo()));
-        EnvelopeDaVersaoAtualComDeclaracoesOpcionaisNulas.RetirarAsChavesNovasDaEtapa(etapas["etapas"]![0]!.AsObject());
+        EnvelopeDaVersao0060ComDeclaracoesNulas.RetirarAsChavesNovasDaEtapa(etapas["etapas"]![0]!.AsObject());
         etapas["etapas"]![0]!["bancas"]![0]!["itensDeConferencia"] = new JsonArray();
         SemAsChavesDaVersaoAtual(etapas["etapas"]![0]!["bancas"]![0]!.AsObject(), "itensDeConferencia");
         LeitorEnvelope leitor = new("0.0.59");

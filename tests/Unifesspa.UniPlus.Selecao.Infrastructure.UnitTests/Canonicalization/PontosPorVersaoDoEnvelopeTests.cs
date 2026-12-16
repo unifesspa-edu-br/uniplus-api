@@ -1,0 +1,39 @@
+namespace Unifesspa.UniPlus.Selecao.Infrastructure.UnitTests.Canonicalization;
+
+using AwesomeAssertions;
+
+using Unifesspa.UniPlus.Selecao.Infrastructure.Canonicalization;
+
+public sealed class PontosPorVersaoDoEnvelopeTests
+{
+    [Theory]
+    [InlineData("0.0.59", false)]
+    [InlineData("0.0.60", true)]
+    [InlineData("0.0.61", true)]
+    public void GuardaAsDeclaracoesDaVersao0060_VersaoReconhecida_DevolveDecisao(string versao, bool esperada) =>
+        VersoesDoEnvelope.GuardaAsDeclaracoesDaVersao0060(versao).Should().Be(esperada);
+
+    [Theory]
+    [InlineData("0.0.58")]
+    [InlineData("0.0.62")]
+    public void GuardaAsDeclaracoesDaVersao0060_VersaoDesconhecida_LancaExcecao(string versao)
+    {
+        Action consultar = () => VersoesDoEnvelope.GuardaAsDeclaracoesDaVersao0060(versao);
+        consultar.Should().Throw<ArgumentOutOfRangeException>();
+    }
+
+    [Fact]
+    public void Chaves_Versao0061_SaoIguaisAsDaVersao0060()
+    {
+        const string anterior = "0.0.60";
+        const string atual = "0.0.61";
+        ChavesDaBancaNoEnvelope.DaEtapa(atual).Should().Equal(ChavesDaBancaNoEnvelope.DaEtapa(anterior));
+        ChavesDaBancaNoEnvelope.DaFase(atual).Should().Equal(ChavesDaBancaNoEnvelope.DaFase(anterior));
+        VinculosDaPreAnaliseNoEnvelope.DaEtapa(atual).Should().Equal(VinculosDaPreAnaliseNoEnvelope.DaEtapa(anterior));
+        VinculosDaPreAnaliseNoEnvelope.DaFase(atual).Should().Equal(VinculosDaPreAnaliseNoEnvelope.DaFase(anterior));
+        VinculosDaPreAnaliseNoEnvelope.DoFormulario(atual).Should().Equal(VinculosDaPreAnaliseNoEnvelope.DoFormulario(anterior));
+        BancasDaPublicacaoPrevistaNoEnvelope.ChavesDaVersao(atual).Should().Equal(BancasDaPublicacaoPrevistaNoEnvelope.ChavesDaVersao(anterior));
+        FormaDeAberturaDoRecursoNoEnvelope.ChavesDaVersao(atual).Should().Equal(FormaDeAberturaDoRecursoNoEnvelope.ChavesDaVersao(anterior));
+        RegraDeDivisaoDeVotosNoEnvelope.ChavesDaVersao(atual).Should().Equal(RegraDeDivisaoDeVotosNoEnvelope.ChavesDaVersao(anterior));
+    }
+}

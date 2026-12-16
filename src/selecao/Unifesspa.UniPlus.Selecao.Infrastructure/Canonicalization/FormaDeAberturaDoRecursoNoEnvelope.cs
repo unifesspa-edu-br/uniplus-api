@@ -8,18 +8,13 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 /// <summary>
 /// A forma de abertura do recurso, nos parâmetros do recurso da fase e da etapa, com o rótulo congelado ao lado do código. A chave só
-/// existe no envelope 0.0.60, onde é obrigatória e leva null quando o recurso não a declara; no 0.0.59 ela é recusada.
+/// existe no envelope a partir da 0.0.60, onde é obrigatória e leva null quando o recurso não a declara; no 0.0.59 ela é recusada.
 /// </summary>
 internal static class FormaDeAberturaDoRecursoNoEnvelope
 {
     internal const string Chave = "formaDeAberturaDoRecurso";
 
-    internal static string[] ChavesDaVersao(string versao) => versao switch
-    {
-        "0.0.59" => [],
-        "0.0.60" or SnapshotPublicacaoCanonicalizer.SchemaVersionAtual => [Chave],
-        _ => throw new ArgumentOutOfRangeException(nameof(versao)),
-    };
+    internal static string[] ChavesDaVersao(string versao) => VersoesDoEnvelope.GuardaAsDeclaracoesDaVersao0060(versao) ? [Chave] : [];
 
     internal static void Escrever(JsonObject parametros, FormaDeAberturaDoRecurso? forma)
     {

@@ -43,14 +43,12 @@ internal static class LeituraDoTipoDaEtapa
         return leitor.Falhou ? null : Criar(leitor, origemId, codigo, nome, sinalizadores, tipoPath);
     }
 
-    /// <summary>Na 0.0.60 a chave é obrigatória; na 0.0.59 é proibida e o tipo é lido como não admitindo conferência.</summary>
+    /// <summary>A partir da 0.0.60 a chave é obrigatória; na 0.0.59 é proibida e o tipo é lido como não admitindo conferência.</summary>
     private static string[] ChavesDoTipo(string versao) =>
-        GuardaAdmiteConferencia(versao) ? [.. ChavesAnteriores, "admiteConferencia"] : ChavesAnteriores;
-
-    private static bool GuardaAdmiteConferencia(string versao) => !string.Equals(versao, "0.0.59", StringComparison.Ordinal);
+        VersoesDoEnvelope.GuardaAsDeclaracoesDaVersao0060(versao) ? [.. ChavesAnteriores, "admiteConferencia"] : ChavesAnteriores;
 
     private static bool LerAdmiteConferencia(LeitorEnvelope leitor, JsonObject tipo, string tipoPath) =>
-        GuardaAdmiteConferencia(leitor.SchemaVersion) && leitor.Booleano(tipo, "admiteConferencia", tipoPath);
+        VersoesDoEnvelope.GuardaAsDeclaracoesDaVersao0060(leitor.SchemaVersion) && leitor.Booleano(tipo, "admiteConferencia", tipoPath);
 
     private static readonly string[] ChavesAnteriores =
         ["origemId", "codigo", "nome", "admitePontuacao", "admiteEliminacao", "notaDeOrigemNoEnem", "exigeCorrecaoIndependente"];

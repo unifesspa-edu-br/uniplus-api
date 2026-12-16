@@ -6,7 +6,7 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Canonicalization;
 
 /// <summary>Acrescenta, a um envelope escrito antes dessas declarações, as chaves da distribuição dos cadastros, da sessão e da liberação da declaração em cada banca, as da faixa e do vice em cada regra de deliberação, a da regra de divisão de votos em cada etapa, a da forma de abertura nos parâmetros de cada recurso, os vínculos da pré-análise nas etapas e nos formulários e o `admiteConferencia` falso no tipo de cada etapa, as bancas citadas em cada publicação prevista e o filtro de modalidades e os itens de conferência de cada banca que a versão atual exige, com null, falso ou lista vazia por ausência.</summary>
-internal static class EnvelopeDaVersaoAtualComDeclaracoesOpcionaisNulas
+internal static class EnvelopeDaVersao0060ComDeclaracoesNulas
 {
     internal static byte[] De(byte[] envelope)
     {
@@ -33,7 +33,7 @@ internal static class EnvelopeDaVersaoAtualComDeclaracoesOpcionaisNulas
         return PerfilCanonicoV1.Instancia.Serializar(raiz);
     }
 
-    /// <summary>Retira da etapa as chaves que só a versão atual conhece, para reproduzir a etapa como a 0.0.59 a escrevia.</summary>
+    /// <summary>Retira da etapa as chaves introduzidas na versão 0.0.60, para reproduzir a etapa como a 0.0.59 a escrevia.</summary>
     internal static void RetirarAsChavesNovasDaEtapa(JsonObject etapa)
     {
         etapa.Remove("condicaoDoPublico");

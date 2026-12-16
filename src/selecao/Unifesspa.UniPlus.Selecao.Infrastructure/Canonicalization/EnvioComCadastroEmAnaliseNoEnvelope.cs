@@ -6,12 +6,8 @@ internal static class EnvioComCadastroEmAnaliseNoEnvelope
 {
     internal const string Chave = "permiteEnviarComOCadastroEmAnalise";
 
-    internal static string[] Chaves(string versao) => versao switch
-    {
-        "0.0.59" => [],
-        "0.0.60" or SnapshotPublicacaoCanonicalizer.SchemaVersionAtual => [Chave],
-        _ => throw new ArgumentOutOfRangeException(nameof(versao)),
-    };
+    internal static string[] Chaves(string versao) =>
+        VersoesDoEnvelope.GuardaAsDeclaracoesDaVersao0060(versao) ? [Chave] : [];
 
     internal static void Escrever(JsonObject formulario, bool? valor) => formulario[Chave] = valor;
 

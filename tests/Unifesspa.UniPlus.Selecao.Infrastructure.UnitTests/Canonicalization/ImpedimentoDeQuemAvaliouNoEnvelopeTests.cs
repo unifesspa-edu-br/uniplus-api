@@ -66,7 +66,7 @@ public sealed class ImpedimentoDeQuemAvaliouNoEnvelopeTests
     public void Banca_ChaveNaVersaoAnterior_EhRecusada(bool fase)
     {
         JsonObject documento = CriarDocumento(fase, false);
-        if (!fase) EnvelopeDaVersaoAtualComDeclaracoesOpcionaisNulas.RetirarAsChavesNovasDaEtapa(documento["etapas"]![0]!.AsObject());
+        if (!fase) EnvelopeDaVersao0060ComDeclaracoesNulas.RetirarAsChavesNovasDaEtapa(documento["etapas"]![0]!.AsObject());
         JsonObject banca = ObterBanca(documento, fase);
         foreach (string chave in ChavesDaBancaNoEnvelope.DaEtapa("0.0.60").Except(ChavesDaBancaNoEnvelope.DaEtapa("0.0.59"))) banca.Remove(chave);
         banca[ChaveDoImpedimento] = null;

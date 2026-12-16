@@ -34,7 +34,7 @@ internal sealed record BancaLida(ChaveLocal Chave, Guid Id, int PosicaoNoTipo, T
     }
 
     private static DeclaracoesOpcionaisDaBancaLidas LerDeclaracoesOpcionais(LeitorEnvelope leitor, JsonObject item, string path) =>
-        ChavesDaBancaNoEnvelope.GuardaAsDeclaracoesOpcionais(leitor.SchemaVersion) && !leitor.Falhou
+        VersoesDoEnvelope.GuardaAsDeclaracoesDaVersao0060(leitor.SchemaVersion) && !leitor.Falhou
             ? new(LerDistribuicao(leitor, item, path), SessaoELiberacaoDaBancaNoEnvelope.Ler(leitor, item, path), ConferenciaDaBancaNoEnvelope.Ler(leitor, item, path), ImpedimentoDeQuemAvaliouNoEnvelope.Ler(leitor, item, path))
             : DeclaracoesOpcionaisDaBancaLidas.Ausentes;
 

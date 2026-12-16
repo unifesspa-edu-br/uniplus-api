@@ -49,12 +49,14 @@ public sealed class TipoDaEtapaQueAdmiteConferenciaNoEnvelopeTests
         tipo!.AdmiteConferencia.Should().BeFalse();
     }
 
-    [Fact]
-    public void Versao0060_SemAChave_EhEnvelopeMalformado()
+    [Theory]
+    [InlineData("0.0.60")]
+    [InlineData("0.0.61")]
+    public void Versoes0060E0061_SemAChave_EhEnvelopeMalformado(string versao)
     {
         JsonObject etapa = EtapaComTipo(admiteConferencia: false);
         etapa["tipoEtapa"]!.AsObject().Remove("admiteConferencia");
-        LeitorEnvelope leitor = new("0.0.60");
+        LeitorEnvelope leitor = new(versao);
 
         LeituraDoTipoDaEtapa.Ler(leitor, etapa, "etapa");
 
@@ -74,16 +76,55 @@ public sealed class TipoDaEtapaQueAdmiteConferenciaNoEnvelopeTests
         leitor.Erro.Message.Should().Contain("admiteConferencia").And.Contain("não pertence a esta versão");
     }
 
-    [Fact]
-    public void Versao0060_ChaveNula_EhEnvelopeMalformado()
+    [Theory]
+    [InlineData("0.0.60")]
+    [InlineData("0.0.61")]
+    public void Versoes0060E0061_ChaveNula_EhEnvelopeMalformado(string versao)
     {
         JsonObject etapa = EtapaComTipo(admiteConferencia: false);
         etapa["tipoEtapa"]!["admiteConferencia"] = null;
-        LeitorEnvelope leitor = new("0.0.60");
+        LeitorEnvelope leitor = new(versao);
 
         LeituraDoTipoDaEtapa.Ler(leitor, etapa, "etapa");
 
         leitor.Falhou.Should().BeTrue();
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void Tipo_VersoesDoEnvelope_RespeitamDeclaracaoDeConferencia(bool comChave)
+    {
+        JsonObject etapa = EtapaComTipo(admiteConferencia: true);
+        if (!comChave) etapa["tipoEtapa"]!.AsObject().Remove("admiteConferencia");
+        LeitorEnvelope anterior = new("0.0.59");
+        LeitorEnvelope sessenta = new("0.0.60");
+        LeitorEnvelope sessentaEUm = new("0.0.61");
+
+        TipoEtapaSnapshot? antigo = LeituraDoTipoDaEtapa.Ler(anterior, etapa, "etapa");
+        TipoEtapaSnapshot? lido = LeituraDoTipoDaEtapa.Ler(sessenta, etapa, "etapa");
+        TipoEtapaSnapshot? lidoAtual = LeituraDoTipoDaEtapa.Ler(sessentaEUm, etapa, "etapa");
+
+        ConferirTipo(comChave, anterior, sessenta, sessentaEUm, antigo, lido, lidoAtual);
+    }
+
+    private static void ConferirTipo(bool comChave, LeitorEnvelope anterior, LeitorEnvelope sessenta, LeitorEnvelope sessentaEUm,
+        TipoEtapaSnapshot? antigo, TipoEtapaSnapshot? lido, TipoEtapaSnapshot? lidoAtual)
+    {
+        sessenta.Falhou.Should().Be(!comChave);
+        sessentaEUm.Falhou.Should().Be(sessenta.Falhou);
+        anterior.Falhou.Should().Be(comChave);
+        if (comChave)
+        {
+            lido!.AdmiteConferencia.Should().BeTrue();
+            lidoAtual!.AdmiteConferencia.Should().Be(lido.AdmiteConferencia);
+            anterior.Erro.Message.Should().Contain("admiteConferencia").And.Contain("não pertence");
+            return;
+        }
+
+        antigo!.AdmiteConferencia.Should().BeFalse();
+        sessenta.Erro.Message.Should().Contain("admiteConferencia");
+        sessentaEUm.Erro.Message.Should().Be(sessenta.Erro.Message);
     }
 
     private static JsonObject EtapaComTipo(bool admiteConferencia) => new()

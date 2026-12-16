@@ -41,9 +41,9 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 public sealed class SnapshotPublicacaoCanonicalizer : ISnapshotPublicacaoCanonicalizer
 {
     /// <summary>
-    /// Versão da forma do envelope (ADR-0109 D1). O codec é um só, reescrito no lugar quando a forma muda.
+    /// Versão da forma do envelope (ADR-0109 D1). O codec reconhece as versões anteriores e preserva suas regras de leitura.
     /// </summary>
-    internal const string SchemaVersionAtual = "0.0.62";
+    internal const string SchemaVersionAtual = VersoesDoEnvelope.Versao0062;
 
     /// <summary>
     /// Projeta o processo seletivo e os dados do edital no envelope canônico.

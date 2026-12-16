@@ -139,7 +139,7 @@ public sealed class BancasDaPublicacaoPrevistaNoEnvelopeTests
     public void PublicacaoDaEtapa_ChaveNaVersaoAnterior_EhMalformada()
     {
         JsonObject etapas = Etapas([ProdutoDeEtapa(null, null)]);
-        EnvelopeDaVersaoAtualComDeclaracoesOpcionaisNulas.RetirarAsChavesNovasDaEtapa(etapas["etapas"]![0]!.AsObject());
+        EnvelopeDaVersao0060ComDeclaracoesNulas.RetirarAsChavesNovasDaEtapa(etapas["etapas"]![0]!.AsObject());
         etapas["etapas"]![0]!["publicacoesPrevistas"]![0]!["bancaResponsavelChave"] = null;
         LeitorEnvelope leitor = new("0.0.59");
 

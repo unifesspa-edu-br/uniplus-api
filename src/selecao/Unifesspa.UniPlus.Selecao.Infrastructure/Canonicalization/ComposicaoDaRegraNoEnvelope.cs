@@ -21,17 +21,9 @@ internal static class ComposicaoDaRegraNoEnvelope
         regra["temVicePresidente"] = temVicePresidente;
     }
 
-    /// <summary>Se o envelope da versão guarda a composição da regra; nas versões que não a guardam, as chaves são recusadas.</summary>
-    internal static bool Guarda(string versao) => versao switch
-    {
-        "0.0.59" => false,
-        "0.0.60" or SnapshotPublicacaoCanonicalizer.SchemaVersionAtual => true,
-        _ => throw new ArgumentOutOfRangeException(nameof(versao)),
-    };
-
     internal static (FaixaDeIntegrantes? Faixa, bool? TemVicePresidente) Ler(LeitorEnvelope leitor, JsonObject regra, string path)
     {
-        if (leitor.Falhou || !Guarda(leitor.SchemaVersion))
+        if (leitor.Falhou || !VersoesDoEnvelope.GuardaAsDeclaracoesDaVersao0060(leitor.SchemaVersion))
         {
             return (null, null);
         }
