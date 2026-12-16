@@ -152,6 +152,7 @@ public sealed class ConformidadePublicabilidadeEstruturalDerivacaoEContraprovaTe
         CadastrosDaConfiguracao padrao = CadastrosDeTeste.Com(motivosEscolhidos: MotivosDeDecisaoDoProcessoDeTeste.Cobrindo(processo)).ComRegrasDo(processo);
         return new CadastrosDaConfiguracao(padrao.ContagemDePrazos, padrao.DadosDeModalidade, padrao.TiposDeAtoUnicos, padrao.Corretores, padrao.Protecao, padrao.MotivosEscolhidos, padrao.Historico)
         {
+            DadosDoCandidato = padrao.DadosDoCandidato,
             Regras = RegrasComCriterios(padrao, configuracao),
             MunicipiosDoGeo = padrao.MunicipiosDoGeo,
             Precedencias = padrao.Precedencias,

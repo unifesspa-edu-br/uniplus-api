@@ -61,7 +61,7 @@ public sealed partial class PublicarProcessoSeletivoCommandHandlerTests
 
     private static void CatalogoComCorRacaDoProcesso(Mocks mocks) =>
         mocks.DadoCandidatoReader.ListarAsync(Arg.Any<CancellationToken>()).Returns([
-            .. CatalogoDoConjuntoBasico.Dados.Where(static f => f.Codigo != "COR_RACA"),
+            .. CatalogoDoConjuntoBasico.Com([]).Where(static f => f.Codigo != "COR_RACA"),
             CatalogoDoConjuntoBasico.Dados.Single(static f => f.Codigo == "COR_RACA") with { Nome = "Cor ou raça", FonteValores = CodigoComRotulo<FonteValoresDado>.De(FonteValoresDado.OpcoesDoProcesso) },
         ]);
 
@@ -115,7 +115,7 @@ public sealed partial class PublicarProcessoSeletivoCommandHandlerTests
     private static void CatalogoComNomeSocialCategorico(Mocks mocks)
     {
         mocks.DadoCandidatoReader.ListarAsync(Arg.Any<CancellationToken>()).Returns([
-            .. CatalogoDoConjuntoBasico.Dados.Where(static f => f.Codigo != "DESEJA_NOME_SOCIAL"),
+            .. CatalogoDoConjuntoBasico.Com([]).Where(static f => f.Codigo != "DESEJA_NOME_SOCIAL"),
             CatalogoDoConjuntoBasico.Dados.Single(static f => f.Codigo == "DESEJA_NOME_SOCIAL") with { Dominio = CodigoComRotulo<TipoDoDado>.De(TipoDoDado.Opcao) },
         ]);
     }

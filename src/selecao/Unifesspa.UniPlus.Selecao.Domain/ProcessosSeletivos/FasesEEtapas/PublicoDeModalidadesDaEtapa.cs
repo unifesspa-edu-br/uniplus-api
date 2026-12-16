@@ -49,9 +49,9 @@ public sealed class PublicoDeModalidadesDaEtapa
         IReadOnlyDictionary<string, DadoDoCandidatoCitado> catalogo)
     {
         ClausulaDnf comparacoes = ClausulaDnf.Criar([.. grupo]).Value!;
+        if (!catalogo.TryGetValue(grupo.Key, out DadoDoCandidatoCitado? citado)) return false;
         if (string.Equals(grupo.Key, dadoDaModalidade, StringComparison.Ordinal))
             return Avaliar(comparacoes, grupo.Key, JsonSerializer.SerializeToElement(modalidade));
-        if (!catalogo.TryGetValue(grupo.Key, out DadoDoCandidatoCitado? citado)) return true;
         DadoDoCatalogo dado = citado.Dado;
         IEnumerable<JsonElement>? valores = dado.Cardinalidade == QuantidadeDeValores.ValorUnico ? Valores(dado) : null;
         return valores is null ? Validar(comparacoes, dado) : valores.Any(valor => Avaliar(comparacoes, grupo.Key, valor));
@@ -71,14 +71,14 @@ public sealed class PublicoDeModalidadesDaEtapa
     private static bool Validar(ClausulaDnf comparacoes, DadoDoCatalogo dado)
     {
         DescritorDadoCandidato? descritor = Descritor(dado);
-        if (descritor is null) return true;
+        if (descritor is null) return false;
         Dictionary<string, DescritorDadoCandidato> vocabulario = new(StringComparer.Ordinal) { [dado.Codigo] = descritor };
         Dictionary<string, DominioDeValores> dominios = new(StringComparer.Ordinal) { [dado.Codigo] = DominioDeValores.PorFormato(static _ => true) };
         return PredicadoDnfValidador.Validar(PredicadoDnf.CriarDeCondicoesAgrupadas([.. comparacoes.Condicoes.Select(static c => (0, c))]).Value!,
             vocabulario, dominiosDinamicos: dominios).IsSuccess;
     }
 
-    private static DescritorDadoCandidato? Descritor(DadoDoCatalogo dado)
+    internal static DescritorDadoCandidato? Descritor(DadoDoCatalogo dado)
     {
         TipoDominioDado? tipo = dado switch
         {

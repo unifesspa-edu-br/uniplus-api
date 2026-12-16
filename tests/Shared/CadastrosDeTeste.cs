@@ -57,10 +57,11 @@ internal static class CadastrosDeTeste
 
     private static CadastrosDaConfiguracao Copiar(CadastrosDaConfiguracao cadastros,
         MunicipiosConferidosNoGeo? municipios = null, IReadOnlyDictionary<(string Codigo, string Versao), RegraDoCatalogoCitada>? regras = null,
-        TiposDeAtoUnicosPorObjeto? tiposDeAtoUnicos = null) =>
+        TiposDeAtoUnicosPorObjeto? tiposDeAtoUnicos = null, IReadOnlyDictionary<string, DadoDoCandidatoCitado>? dadosDoCandidato = null) =>
         new(cadastros.ContagemDePrazos, cadastros.DadosDeModalidade, tiposDeAtoUnicos ?? cadastros.TiposDeAtoUnicos,
             cadastros.Corretores, cadastros.Protecao, cadastros.MotivosEscolhidos, cadastros.Historico)
         {
+            DadosDoCandidato = dadosDoCandidato ?? cadastros.DadosDoCandidato,
             Regras = regras ?? cadastros.Regras,
             NomesDasFases = cadastros.NomesDasFases,
             MunicipiosDoGeo = municipios ?? cadastros.MunicipiosDoGeo,
@@ -84,7 +85,7 @@ internal static class CadastrosDeTeste
 
         return new CadastrosDaConfiguracao(cadastros.ContagemDePrazos, cadastros.DadosDeModalidade, cadastros.TiposDeAtoUnicos,
             cadastros.Corretores, cadastros.Protecao, cadastros.MotivosEscolhidos, cadastros.Historico)
-        { Regras = todas, NomesDasFases = cadastros.NomesDasFases, MunicipiosDoGeo = cadastros.MunicipiosDoGeo, Precedencias = cadastros.Precedencias, CatalogoDosDados = cadastros.CatalogoDosDados, DadosParaOpcoes = cadastros.DadosParaOpcoes };
+        { DadosDoCandidato = cadastros.DadosDoCandidato, Regras = todas, NomesDasFases = cadastros.NomesDasFases, MunicipiosDoGeo = cadastros.MunicipiosDoGeo, Precedencias = cadastros.Precedencias, CatalogoDosDados = cadastros.CatalogoDosDados, DadosParaOpcoes = cadastros.DadosParaOpcoes };
     }
 
     /// <summary>Os mesmos cadastros, com a precedência entre fases que o cenário declara.</summary>
@@ -94,7 +95,7 @@ internal static class CadastrosDeTeste
 
         return new CadastrosDaConfiguracao(cadastros.ContagemDePrazos, cadastros.DadosDeModalidade, cadastros.TiposDeAtoUnicos,
             cadastros.Corretores, cadastros.Protecao, cadastros.MotivosEscolhidos, cadastros.Historico)
-        { Regras = cadastros.Regras, NomesDasFases = cadastros.NomesDasFases, MunicipiosDoGeo = cadastros.MunicipiosDoGeo, Precedencias = precedencias, CatalogoDosDados = cadastros.CatalogoDosDados, DadosParaOpcoes = cadastros.DadosParaOpcoes };
+        { DadosDoCandidato = cadastros.DadosDoCandidato, Regras = cadastros.Regras, NomesDasFases = cadastros.NomesDasFases, MunicipiosDoGeo = cadastros.MunicipiosDoGeo, Precedencias = precedencias, CatalogoDosDados = cadastros.CatalogoDosDados, DadosParaOpcoes = cadastros.DadosParaOpcoes };
     }
 
     /// <summary>Os mesmos cadastros, com o catálogo dos dados citados que o cenário declara.</summary>
@@ -104,8 +105,11 @@ internal static class CadastrosDeTeste
 
         return new CadastrosDaConfiguracao(cadastros.ContagemDePrazos, cadastros.DadosDeModalidade, cadastros.TiposDeAtoUnicos,
             cadastros.Corretores, cadastros.Protecao, cadastros.MotivosEscolhidos, cadastros.Historico)
-        { Regras = cadastros.Regras, NomesDasFases = cadastros.NomesDasFases, MunicipiosDoGeo = cadastros.MunicipiosDoGeo, Precedencias = cadastros.Precedencias, CatalogoDosDados = catalogo };
+        { DadosDoCandidato = cadastros.DadosDoCandidato, Regras = cadastros.Regras, NomesDasFases = cadastros.NomesDasFases, MunicipiosDoGeo = cadastros.MunicipiosDoGeo, Precedencias = cadastros.Precedencias, CatalogoDosDados = catalogo, DadosParaOpcoes = cadastros.DadosParaOpcoes };
     }
+
+    public static CadastrosDaConfiguracao ComDadosDoCandidato(this CadastrosDaConfiguracao cadastros, IReadOnlyDictionary<string, DadoDoCandidatoCitado> dados) =>
+        Copiar(cadastros, dadosDoCandidato: dados);
 
     /// <summary>Os mesmos cadastros, com os motivos escolhidos que o cenário declara no lugar dos que já tinham.</summary>
     public static CadastrosDaConfiguracao ComMotivosEscolhidos(this CadastrosDaConfiguracao cadastros, MotivosEscolhidos motivosEscolhidos)
@@ -114,7 +118,7 @@ internal static class CadastrosDeTeste
 
         return new CadastrosDaConfiguracao(cadastros.ContagemDePrazos, cadastros.DadosDeModalidade, cadastros.TiposDeAtoUnicos,
             cadastros.Corretores, cadastros.Protecao, motivosEscolhidos, cadastros.Historico)
-        { Regras = cadastros.Regras, NomesDasFases = cadastros.NomesDasFases, MunicipiosDoGeo = cadastros.MunicipiosDoGeo, Precedencias = cadastros.Precedencias, CatalogoDosDados = cadastros.CatalogoDosDados, DadosParaOpcoes = cadastros.DadosParaOpcoes };
+        { DadosDoCandidato = cadastros.DadosDoCandidato, Regras = cadastros.Regras, NomesDasFases = cadastros.NomesDasFases, MunicipiosDoGeo = cadastros.MunicipiosDoGeo, Precedencias = cadastros.Precedencias, CatalogoDosDados = cadastros.CatalogoDosDados, DadosParaOpcoes = cadastros.DadosParaOpcoes };
     }
 
     /// <summary>Os cadastros padrão, trocando só o que o cenário declara.</summary>
@@ -133,5 +137,5 @@ internal static class CadastrosDeTeste
             protecao ?? SemProtecaoVigente,
             motivosEscolhidos ?? SemMotivosEscolhidos,
             HistoricoDasVersoesPublicadas.Lido(dadosDasVersoesPublicadas))
-        { MunicipiosDoGeo = MunicipiosConferidosNoGeo.Nenhum, Precedencias = PrecedenciasDosCadastros.Lidas([]), CatalogoDosDados = ComOsDerivadosDoSistema, DadosParaOpcoes = new Dictionary<string, DadoDoCatalogoParaOpcoes>(StringComparer.Ordinal) { ["EDICOES_DO_ENEM"] = new(true, true, [], "Nome do dado"), ["DADO_OPCAO_DE_TESTE"] = new(true, false, [], "Nome do dado") } };
+        { DadosDoCandidato = DadosDeModalidadeDeTeste.Citados, MunicipiosDoGeo = MunicipiosConferidosNoGeo.Nenhum, Precedencias = PrecedenciasDosCadastros.Lidas([]), CatalogoDosDados = ComOsDerivadosDoSistema, DadosParaOpcoes = new Dictionary<string, DadoDoCatalogoParaOpcoes>(StringComparer.Ordinal) { ["EDICOES_DO_ENEM"] = new(true, true, [], "Nome do dado"), ["DADO_OPCAO_DE_TESTE"] = new(true, false, [], "Nome do dado") } };
 }

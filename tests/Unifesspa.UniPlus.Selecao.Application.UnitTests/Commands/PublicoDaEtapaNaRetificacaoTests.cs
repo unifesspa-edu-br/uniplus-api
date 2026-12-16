@@ -78,16 +78,17 @@ public sealed class PublicoDaEtapaNaRetificacaoTests
 
         (Result resposta, _) = await RetificarAsync(cenario, Documento(Condicao), Documento(invalida));
 
-        resposta.Errors.Should().Contain(e => e.Field == "/etapas/0/condicaoDoPublico/0/0" && e.Error.Code == "PredicadoDnf.ValorIncompativelComTipo");
+        resposta.Errors.Should().Contain(e => e.Field == "/etapas/0/condicaoDoPublico/0/0/valor" && e.Error.Code == "PredicadoDnf.ValorIncompativelComTipo");
         await cenario.Servicos.NadaFoiGravadoAsync();
     }
 
     [Fact]
     public async Task Retificar_CondicaoImpossivel_Recusa()
     {
-        CenarioDeRetificacaoPublicada cenario = CenarioDeRetificacaoPublicada.Publicado();
+        ProcessoSeletivo processo = ProcessoComBancaEOfertas();
+        CenarioDeRetificacaoPublicada cenario = CenarioDeRetificacaoPublicada.DaVersaoPublicada(processo, Publicar(processo));
         cenario.ComConfiguracaoPublicadaDoProcesso();
-        const string impossivel = """[[{"codigoDoDado":"MODALIDADE","operador":"IGUAL","valor":"AC"},{"codigoDoDado":"MODALIDADE","operador":"IGUAL","valor":"LB_PPI"}]]""";
+        const string impossivel = """[[{"codigoDoDado":"MODALIDADE_CONVOCACAO","operador":"IGUAL","valor":"AC"},{"codigoDoDado":"MODALIDADE_CONVOCACAO","operador":"IGUAL","valor":"LB_PPI"}]]""";
 
         (Result resposta, _) = await RetificarAsync(cenario, Documento(Condicao), Documento(impossivel));
 
@@ -119,14 +120,10 @@ public sealed class PublicoDaEtapaNaRetificacaoTests
     [Fact]
     public async Task Retificar_CondicaoExcluiModalidadeDaBanca_RecusaCobertura()
     {
-        ProcessoSeletivo processo = ProcessoSeletivoConformeBuilder.Criar("Processo");
-        processo.Etapas.Single().DefinirBancas([BancasDeTeste.DaEtapa(TipoDeBanca.Entrevista)]);
-        processo = ProcessoSeletivo.NascerDoDocumentoDoRascunho(processo.Id, processo.UnidadeAdministradoraOrigemId, processo.Declaracao());
-        IdentidadeDaBanca banca = processo.IdentidadesDasBancas.Single(i => i.Chave == processo.Etapas.Single().Bancas.Single().Chave);
-        banca.ConciliarDeclaracao(new(banca.Chave, [ModalidadeDaConvocacaoCopiada.Criar("AC", CadastrosVivos.IdentidadeDe("AC"))], []));
+        ProcessoSeletivo processo = ProcessoComBancaEOfertas();
         CenarioDeRetificacaoPublicada cenario = CenarioDeRetificacaoPublicada.DaVersaoPublicada(processo, Publicar(processo));
         cenario.ComConfiguracaoPublicadaDoProcesso();
-        const string outroPublico = """[[{"codigoDoDado":"MODALIDADE","operador":"IGUAL","valor":"LB_PPI"}]]""";
+        const string outroPublico = """[[{"codigoDoDado":"MODALIDADE_CONVOCACAO","operador":"IGUAL","valor":"LB_PPI"}]]""";
 
         (Result resposta, _) = await RetificarAsync(cenario, Documento(Condicao), Documento(outroPublico));
 

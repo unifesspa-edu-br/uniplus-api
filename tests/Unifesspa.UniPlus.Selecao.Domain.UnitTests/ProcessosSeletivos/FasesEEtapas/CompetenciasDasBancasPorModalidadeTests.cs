@@ -44,7 +44,7 @@ public sealed class CompetenciasDasBancasPorModalidadeTests
         ConferenciaDasCompetenciasDasBancas.Conferir(
             Fases(new ModeloDeFase("AVALIACAO", 1)), EtapaComPublico([.. bancas.Select(static item => item.Banca)]),
             new([]), new(bancas.Select(static item => new ConferenciaDaBancaDeclarada(
-                item.Banca.Chave, item.Modalidades is null ? null : [.. item.Modalidades.Select(Copia)], []))), Oferecidas, Conhecimento(), new Dictionary<string, DadoDoCandidatoCitado>());
+                item.Banca.Chave, item.Modalidades is null ? null : [.. item.Modalidades.Select(Copia)], []))), Oferecidas, Conhecimento(), DadosDeModalidadeDeTeste.Citados);
 
     private static EtapasDoProcesso EtapaComPublico(BancaDaEtapa[] bancas)
     {
@@ -116,7 +116,7 @@ public sealed class CompetenciasDasBancasPorModalidadeTests
         BancaDaEtapa banca = Sem().Banca;
         Action conferir = () => ConferenciaDasCompetenciasDasBancas.Conferir(
             Fases(new ModeloDeFase("AVALIACAO", 1)), EtapaComPublico([banca]),
-            new([]), new([]), Oferecidas, Conhecimento(), new Dictionary<string, DadoDoCandidatoCitado>());
+            new([]), new([]), Oferecidas, Conhecimento(), DadosDeModalidadeDeTeste.Citados);
 
         conferir.Should().Throw<KeyNotFoundException>();
     }
@@ -129,7 +129,7 @@ public sealed class CompetenciasDasBancasPorModalidadeTests
 
         IReadOnlyList<FieldError> causas = ConferenciaDasCompetenciasDasBancas.Conferir(
             Fases(new ModeloDeFase("AVALIACAO", 1)), EtapaComPublico([banca]),
-            new([]), conferencias, Oferecidas, Conhecimento(), new Dictionary<string, DadoDoCandidatoCitado>());
+            new([]), conferencias, Oferecidas, Conhecimento(), DadosDeModalidadeDeTeste.Citados);
 
         causas.Select(static causa => causa.Error.Code).Should().Equal(Enumerable.Repeat(BancaErrorCodes.ModalidadeSemAtendimento, 3));
     }
@@ -142,7 +142,7 @@ public sealed class CompetenciasDasBancasPorModalidadeTests
 
         IReadOnlyList<FieldError> causas = ConferenciaDasCompetenciasDasBancas.Conferir(
             Fases(new ModeloDeFase("AVALIACAO", 1)), EtapaComPublico([banca, banca]),
-            new([]), conferencias, Oferecidas, Conhecimento(), new Dictionary<string, DadoDoCandidatoCitado>());
+            new([]), conferencias, Oferecidas, Conhecimento(), DadosDeModalidadeDeTeste.Citados);
 
         causas.Should().BeEmpty();
     }

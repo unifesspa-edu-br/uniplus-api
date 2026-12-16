@@ -138,7 +138,7 @@ public sealed partial class PublicarProcessoSeletivoCommandHandlerTests
     private static IDadoCandidatoReader CatalogoDeTeste()
     {
         IDadoCandidatoReader reader = Substitute.For<IDadoCandidatoReader>();
-        reader.ListarAsync(Arg.Any<CancellationToken>()).Returns(CatalogoDoConjuntoBasico.Dados);
+        reader.ListarAsync(Arg.Any<CancellationToken>()).Returns(CatalogoDoConjuntoBasico.Com([]));
         return reader;
     }
 

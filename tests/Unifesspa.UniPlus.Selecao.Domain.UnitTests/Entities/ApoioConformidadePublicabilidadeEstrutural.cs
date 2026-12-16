@@ -83,17 +83,7 @@ internal static class ApoioConformidadePublicabilidadeEstrutural
         CenarioDeCongelamento cenario = new() { Dados = Dados(), Documento = new DocumentoCongelado("{}"u8.ToArray(), "1.1", "canonical-json/sha256@v1", HashFixo), AtorUsuarioContaId = "teste", Contagem = contexto };
         CadastrosDaConfiguracao padrao = CadastrosDeTeste.Com(contexto, corretores: CorretoresDeTeste.DoProcesso(processo),
             motivosEscolhidos: MotivosDeDecisaoDoProcessoDeTeste.Cobrindo(processo)).ComRegrasDo(processo);
-        CadastrosDaConfiguracao cadastros = new(padrao.ContagemDePrazos, padrao.DadosDeModalidade, padrao.TiposDeAtoUnicos,
-            padrao.Corretores, padrao.Protecao, padrao.MotivosEscolhidos, padrao.Historico)
-        {
-            Regras = padrao.Regras,
-            MunicipiosDoGeo = padrao.MunicipiosDoGeo,
-            Precedencias = padrao.Precedencias,
-            NomesDasFases = padrao.NomesDasFases,
-            CatalogoDosDados = padrao.CatalogoDosDados,
-            DadosParaOpcoes = padrao.DadosParaOpcoes,
-        };
-        return processo.Publicar(cenario, processo.Declaracao(), cadastros);
+        return processo.Publicar(cenario, processo.Declaracao(), padrao);
     }
 
     internal static ConfiguracaoClassificacao ClassificacaoImportada() => ConfiguracaoClassificacao.Criar(new DeclaracaoDaClassificacao

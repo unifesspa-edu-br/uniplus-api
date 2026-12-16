@@ -33,6 +33,19 @@ public sealed class PublicoDeModalidadesDaEtapaTests
             new CopiaDoItemNoCatalogo(OrigemValoresColeta.Catalogo, null, "", "", "", "", null));
 
     [Fact]
+    public void Calcular_DadoAusenteDoCatalogo_NaoConsideraAlternativaPossivel() =>
+        Calcular(Predicado([[("DESCONHECIDO", "VALOR")]])).Impossivel.Should().BeTrue();
+
+    [Fact]
+    public void Calcular_DadoDaModalidadeAusenteDoCatalogo_NaoConsideraAlternativaPossivel()
+    {
+        Dictionary<string, DadoDoCandidatoCitado> catalogo = new(Catalogo, StringComparer.Ordinal);
+        catalogo.Remove("MODALIDADE_CONVOCACAO");
+        PublicoDeModalidadesDaEtapa.Calcular(Predicado([[("MODALIDADE_CONVOCACAO", "LB_PPI")]]), Oferta,
+            "MODALIDADE_CONVOCACAO", catalogo).Impossivel.Should().BeTrue();
+    }
+
+    [Fact]
     public void DadoDaModalidade_FaseAntesEDepoisDoResultadoFinal_EscolheDadoConhecido()
     {
         FaseCronograma inscricao = FaseDeTeste.Criar(1, "INSCRICAO");
