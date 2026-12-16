@@ -46,7 +46,7 @@ public static class ObterDistribuicoesDoProcessoQueryHandler
         Guid id, EstadoDoProcesso estado, GradeDeInscricoesDoProcesso grade, IDistribuicoesDoProcessoReader leitor,
         IOfertaCursoReader ofertas, TimeProvider relogio, CancellationToken cancellationToken)
     {
-        ContagensDasDistribuicoes contagens = estado.EstaEmRascunho
+        ContagensDasDistribuicoes contagens = estado.SemVersaoPublicada
             ? new ContagensDasDistribuicoes(0, [])
             : await leitor.LerAsync(id, cancellationToken).ConfigureAwait(false);
         Guid[] ids = [.. grade.Ofertas.Select(oferta => oferta.OfertaCursoOrigemId)];

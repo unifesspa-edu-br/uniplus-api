@@ -11,7 +11,7 @@ public sealed class LeituraDaGradeDoProcesso(IProcessoSeletivoRepository process
         Guid processoSeletivoId, EstadoDoProcesso estado, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(estado);
-        if (estado.EstaEmRascunho)
+        if (estado.SemVersaoPublicada)
             return await LerRascunhoAsync(processoSeletivoId, cancellationToken).ConfigureAwait(false);
 
         Result<EnvelopeReidratado> envelope = await VersaoAtualDoProcessoResolver

@@ -73,6 +73,24 @@ public sealed class TestesDaConsultaDasDistribuicoesDoProcesso
     }
 
     [Fact]
+    public async Task Handle_CanceladoSemPublicacao_UsaGradeDeclaradaSemLerContagens()
+    {
+        ProcessoSeletivo processo = ProcessoSeletivoConformeBuilder.Criar("Processo");
+        processo.DefinirOpcoesDeCurso(new(1, false)).IsSuccess.Should().BeTrue();
+        _processos.ObterEstadoAsync(ProcessoId, default).Returns(new EstadoDoProcesso(Guid.CreateVersion7(), SituacaoDoProcessoSeletivo.Cancelado, false));
+        _processos.ObterComConfiguracaoAsync(ProcessoId, default).Returns(processo);
+
+        Result<DistribuicoesDoProcessoDto> resultado = await ExecutarAsync();
+
+        resultado.IsSuccess.Should().BeTrue();
+        OfertaDistribuidaDto oferta = resultado.Value!.Ofertas.Should().ContainSingle().Subject;
+        oferta.Opcoes.Should().ContainSingle().Which.TotalDeInscricoes.Should().Be(0);
+        await _processos.Received(1).ObterComConfiguracaoAsync(ProcessoId, default);
+        await _processos.DidNotReceiveWithAnyArgs().ObterVersaoAtualAsync(default, default);
+        await _leitor.DidNotReceiveWithAnyArgs().LerAsync(default, default);
+    }
+
+    [Fact]
     public async Task Handle_Publicado_MontaContagensEIdentificacoesEmUmaLeitura()
     {
         ConfigurarGradePublicada();
