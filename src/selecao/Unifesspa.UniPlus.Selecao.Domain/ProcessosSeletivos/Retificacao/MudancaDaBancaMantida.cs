@@ -17,14 +17,12 @@ public sealed record MudancaDaBancaMantida(bool NaEtapa, string ChaveDoLugar, st
             return null;
 
         string[] segmentos = alteracao.Campo.Split('/');
-        bool naEtapa = alteracao.Bloco == AlteracoesDoDocumento.BlocoDasEtapas;
-        bool naFase = alteracao.Bloco == AlteracoesDoDocumento.BlocoDasFases;
-        if ((!naEtapa && !naFase) || segmentos is not [var lista, var chave, var campo, ..]
-            || string.IsNullOrEmpty(chave) || lista != (naEtapa ? "bancas" : "bancasRequeridas"))
+        LugarDaBancaNoDocumento? lugar = AlteracoesDoDocumento.LugarDaBanca(alteracao);
+        if (lugar is null || segmentos is not [_, var chave, var campo, ..] || string.IsNullOrEmpty(chave))
             return null;
 
         AssuntoDaBancaMantida? assunto = AssuntoDa(campo, alteracao.Tipo);
-        return assunto is null ? null : new(naEtapa, alteracao.Chave, chave, PonteiroDoAssunto(alteracao.Ponteiro, assunto.Value), assunto.Value);
+        return assunto is null ? null : new(lugar == LugarDaBancaNoDocumento.Etapa, alteracao.Chave, chave, PonteiroDoAssunto(alteracao.Ponteiro, assunto.Value), assunto.Value);
     }
 
     private static string PonteiroDoAssunto(string ponteiro, AssuntoDaBancaMantida assunto)

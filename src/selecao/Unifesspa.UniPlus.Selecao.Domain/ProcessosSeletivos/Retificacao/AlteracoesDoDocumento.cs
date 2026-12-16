@@ -12,6 +12,8 @@ public sealed record AlteracoesDoDocumento(IReadOnlyList<AlteracoesDoDocumento.A
 {
     internal const string BlocoDasFases = "/cronograma/fases";
     internal const string BlocoDasEtapas = "/etapas";
+    internal const string CampoDasBancasDaFase = "bancasRequeridas";
+    internal const string CampoDasBancasDaEtapa = "bancas";
     internal const string BlocoDosDocumentosExigidos = "/documentosExigidos";
     internal const string PonteiroDosFormularios = "/formularios";
     internal const string PonteiroDasExigencias = BlocoDosDocumentosExigidos + "/exigencias";
@@ -63,6 +65,14 @@ public sealed record AlteracoesDoDocumento(IReadOnlyList<AlteracoesDoDocumento.A
     private static bool FormularioIncluido(Alteracao item) => item.Bloco == PonteiroDosFormularios && item.Chave is not null
         && item.Campo is null && item.Tipo is TipoDaAlteracao.ParteIncluida or TipoDaAlteracao.ParteIncluidaForaDoFim;
 
+    internal static LugarDaBancaNoDocumento? LugarDaBanca(Alteracao alteracao) =>
+        (alteracao.Bloco, alteracao.Campo?.Split('/')[0]) switch
+        {
+            (BlocoDasFases, CampoDasBancasDaFase) => LugarDaBancaNoDocumento.Fase,
+            (BlocoDasEtapas, CampoDasBancasDaEtapa) => LugarDaBancaNoDocumento.Etapa,
+            _ => null,
+        };
+
     /// <summary>Nenhuma diferença: o documento enviado grava o mesmo que a versão base.</summary>
     public static AlteracoesDoDocumento Nenhuma { get; } = new([]);
 
@@ -84,4 +94,10 @@ public enum TipoDaAlteracao
     ParteRetirada,
     OrdemAlterada,
     CampoAlterado,
+}
+
+internal enum LugarDaBancaNoDocumento
+{
+    Fase,
+    Etapa,
 }

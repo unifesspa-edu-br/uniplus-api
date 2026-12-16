@@ -111,13 +111,13 @@ public static class BancasMantidasNaRetificacao
         foreach (FaseNoDocumento fase in declaracoes.Fases)
         {
             int posicao = configuracao.Cronograma.CronogramaFases.ToList().FindIndex(f => f.Chave.Valor == fase.Chave);
-            if (posicao >= 0) yield return new(false, fase.Chave, "bancasRequeridas", posicao, fase.PosicaoNoDocumento,
+            if (posicao >= 0) yield return new(false, fase.Chave, AlteracoesDoDocumento.CampoDasBancasDaFase, posicao, fase.PosicaoNoDocumento,
                 fase.Bancas, configuracao.Cronograma.CronogramaFases[posicao].BancasRequeridas.Select(b => b.Chave.Valor));
         }
         foreach (EtapaNoDocumento etapa in declaracoes.Etapas)
         {
             int posicao = configuracao.Avaliacao.Etapas.ToList().FindIndex(e => e.Chave.Valor == etapa.Chave);
-            if (posicao >= 0) yield return new(true, etapa.Chave, "bancas", posicao, etapa.PosicaoNoDocumento,
+            if (posicao >= 0) yield return new(true, etapa.Chave, AlteracoesDoDocumento.CampoDasBancasDaEtapa, posicao, etapa.PosicaoNoDocumento,
                 etapa.Bancas, configuracao.Avaliacao.Etapas[posicao].Bancas.Select(b => b.Chave.Valor));
         }
     }
@@ -146,7 +146,7 @@ public static class BancasMantidasNaRetificacao
         string chaveDoLugar, Dictionary<string, IReadOnlyList<RegraLidaDaBanca>> lidas, List<ParteRecusada> recusas)
     {
         List<RegraLidaDaBanca> regras = [];
-        string lista = lugar.Lista == "fases" ? "bancasRequeridas" : "bancas";
+        string lista = lugar.Lista == "fases" ? AlteracoesDoDocumento.CampoDasBancasDaFase : AlteracoesDoDocumento.CampoDasBancasDaEtapa;
         foreach (BancaNoDocumento banca in bancas.Where(b => chaves.Contains(b.Chave)))
         {
             (RegraDeDeliberacao? regra, RecusaDaParte[] recusasDaRegra) = DeclaracoesDaBancaLidas.LerRegra(banca, lista);
@@ -159,7 +159,7 @@ public static class BancasMantidasNaRetificacao
     private static void LerItens(IReadOnlyList<BancaNoDocumento> bancas, HashSet<string> chaves, (string Lista, int Posicao, int PosicaoNoDocumento) lugar,
         (bool NaEtapa, string Chave) identificacao, List<ItensLidosDaBanca> lidos, List<ParteRecusada> recusas)
     {
-        string lista = identificacao.NaEtapa ? "bancas" : "bancasRequeridas";
+        string lista = identificacao.NaEtapa ? AlteracoesDoDocumento.CampoDasBancasDaEtapa : AlteracoesDoDocumento.CampoDasBancasDaFase;
         foreach (BancaNoDocumento banca in bancas.Where(b => chaves.Contains(b.Chave)))
         {
             ValorLido<IReadOnlyList<ItemDeConferencia>?> leitura = LeituraDosItensDeConferencia.Resolver(banca, lista);

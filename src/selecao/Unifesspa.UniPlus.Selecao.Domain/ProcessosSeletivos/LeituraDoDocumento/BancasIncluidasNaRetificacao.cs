@@ -69,10 +69,10 @@ public static class BancasIncluidasNaRetificacao
         HashSet<string> retiradas = configuracao.ChavesDasBancasRetiradas
             .Select(static chave => chave.Valor).Concat(bancasRetiradas.Select(static banca => banca.Banca.Valor)).ToHashSet(StringComparer.Ordinal);
         foreach (FaseNoDocumento fase in novas.FasesComBancasNovas.Concat(novas.Fases))
-            recusas.AddRange(RecusasDasChaves(fase.Bancas, retiradas, "fases", "bancasRequeridas", fase.PosicaoNoDocumento,
+            recusas.AddRange(RecusasDasChaves(fase.Bancas, retiradas, "fases", AlteracoesDoDocumento.CampoDasBancasDaFase, fase.PosicaoNoDocumento,
                 PosicaoDaFase(fase, novas, configuracao)));
         foreach (EtapaNoDocumento etapa in novas.EtapasComBancasNovas.Concat(novas.Etapas))
-            recusas.AddRange(RecusasDasChaves(etapa.Bancas, retiradas, "etapas", "bancas", etapa.PosicaoNoDocumento,
+            recusas.AddRange(RecusasDasChaves(etapa.Bancas, retiradas, "etapas", AlteracoesDoDocumento.CampoDasBancasDaEtapa, etapa.PosicaoNoDocumento,
                 PosicaoDaEtapa(etapa, novas, configuracao)));
     }
 
