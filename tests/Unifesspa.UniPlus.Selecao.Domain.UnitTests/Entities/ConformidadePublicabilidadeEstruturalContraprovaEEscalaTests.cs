@@ -245,11 +245,12 @@ public sealed class ConformidadePublicabilidadeEstruturalContraprovaEEscalaTests
         resultado.IsSuccess.Should().BeTrue(resultado.Error?.Message);
     }
 
-    [Fact(DisplayName = "Escala da nota final: o ENEM combinado com etapa própria que tem nota publica quando a classificação declara a escala")]
+    [Fact(DisplayName = "Escala da nota final: ENEM com banca separada de importação e etapa própria publica quando a classificação declara a escala")]
     public void EscalaDaNotaFinal_EnemComEtapaPropria_Publica()
     {
         ProcessoSeletivo processo = ProcessoEnemLocal([OfertaAmpla(10, GrupoTecnologica)]);
-        EtapaProcesso notaDoEnem = EtapaDaNotaDoEnemComBancaDeImportacao();
+        EtapaProcesso notaDoEnem = EtapaDaNotaDoEnem();
+        notaDoEnem.DefinirBancas([BancasDeTeste.DaEtapa(TipoDeBanca.ImportacaoDasNotasDoInep)]);
         processo.DefinirEtapas(
             [
                 notaDoEnem,
@@ -263,17 +264,27 @@ public sealed class ConformidadePublicabilidadeEstruturalContraprovaEEscalaTests
         resultado.IsSuccess.Should().BeTrue(resultado.Error?.Message);
     }
 
-    /// <summary>
-    /// A etapa da nota do ENEM com a banca que importa as notas do INEP, que a inscrição própria exige de quem usa a
-    /// nota do ENEM.
-    /// </summary>
-    private static EtapaProcesso EtapaDaNotaDoEnemComBancaDeImportacao()
+    [Fact(DisplayName = "ENEM com etapa própria e só a banca de homologação publica")]
+    public void Enem_SoComBancaDeHomologacao_Publica()
+    {
+        ProcessoSeletivo processo = ProcessoEnemLocal([OfertaAmpla(10, GrupoTecnologica)]);
+        EtapaProcesso notaDoEnem = EtapaDaNotaDoEnem();
+        processo.DefinirEtapas(
+            [notaDoEnem, EtapaDeProvaObjetiva("Entrevista", CaraterEtapa.Classificatoria, 2, 1m, null, "RESULTADO_FINAL")], new([]))
+            .IsSuccess.Should().BeTrue();
+
+        SoEstesItensVermelhos(processo);
+        Result<VersaoConfiguracao> resultado = Publicar(processo);
+        resultado.IsSuccess.Should().BeTrue(resultado.Error?.Message);
+    }
+
+    /// <summary>Cria a etapa da nota do ENEM sem declarar banca de importação separada.</summary>
+    private static EtapaProcesso EtapaDaNotaDoEnem()
     {
         EtapaProcesso notaDoEnem = EtapaProcesso.Criar(Unifesspa.UniPlus.Kernel.Domain.ValueObjects.ChaveLocal.Criar("etapa").Value!,
             new IdentificacaoDaEtapa(Nome: "Nota do ENEM", Carater: CaraterEtapa.Classificatoria, TipoEtapa: TipoEtapaSnapshot.Criar(Guid.CreateVersion7(), "NOTA_ENEM", "Nota do ENEM", admitePontuacao: true, admiteEliminacao: true, notaDeOrigemNoEnem: true, exigeCorrecaoIndependente: false).Value!, Ordem: 1, FaseCodigo: "RESULTADO_FINAL"),
             new DeclaracaoDaAvaliacaoDaEtapa(Peso: 2m, NotaMinima: null, NotaMaxima: null, PassoDoLancamento: null, FormaDeAvaliacao: null, RegraConsolidacao: null, EscalaDeAtendimento: null)).Value!;
         notaDoEnem.DefinirCondicaoDoPublico(ExibicaoDeTeste.Quando("MODALIDADE", Operador.Igual, "AC"));
-        notaDoEnem.DefinirBancas([BancasDeTeste.DaEtapa(TipoDeBanca.ImportacaoDasNotasDoInep)]);
         return notaDoEnem;
     }
 

@@ -197,7 +197,7 @@ public sealed class ConferenciaDasBancasTests
         ConferenciaDasBancas.ConferirMinimoDeIntegrantes(cronograma, Etapas(ComRecurso("AVALIACAO")), NenhumLido).Should().BeEmpty();
     }
 
-    private static readonly string[] OsDozeItens =
+    private static readonly string[] OsOnzeItens =
     [
         "cronograma_banca_de_recursos_sem_candidatos_atendidos",
         "cronograma_recurso_com_banca_que_julga",
@@ -207,20 +207,19 @@ public sealed class ConferenciaDasBancasTests
         "cronograma_uma_banca_da_segunda_instancia_por_fase_ou_etapa",
         "cronograma_tipo_de_banca_com_o_minimo_de_bancas",
         "cronograma_homologacao_das_inscricoes_com_banca",
-        "cronograma_nota_do_enem_com_banca_de_importacao_das_notas",
         "cronograma_importacao_externa_com_banca_de_importacao_de_candidatos",
         "cronograma_banca_com_regra_de_deliberacao",
         "cronograma_banca_com_o_minimo_de_integrantes",
     ];
 
-    [Fact(DisplayName = "Os doze itens saem nesta ordem, verdes quando a configuração das bancas é conforme")]
-    public void Itens_Conformes_DozeVerdesNaOrdem()
+    [Fact(DisplayName = "Os onze itens saem nesta ordem, verdes quando a configuração das bancas é conforme")]
+    public void Itens_Conformes_OnzeVerdesNaOrdem()
     {
         CronogramaDoProcesso cronograma = Fases(QueHomologa(new ModeloDeFase("AVALIACAO", 1) with { Bancas = [BancasDeTeste.DeRecursosDaFase()] }));
 
         IReadOnlyList<ItemConformidade> itens = ConferenciaDasBancas.Itens(OrigemCandidatos.InscricaoPropria, cronograma, Etapas(), NenhumLido);
 
-        itens.Select(static item => item.Codigo).Should().Equal(OsDozeItens);
+        itens.Select(static item => item.Codigo).Should().Equal(OsOnzeItens);
         itens.Should().OnlyContain(static item => item.Ok);
     }
 

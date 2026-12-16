@@ -51,7 +51,6 @@ public sealed class OrdemDasCausasDasBancasTests
         "Banca.EtapaComMaisDeUmaBancaDaSegundaInstancia",
         "Banca.TipoExigeMaisDeUmaBanca",
         "ProcessoSeletivo.HomologacaoDasInscricoesSemBanca",
-        "ProcessoSeletivo.NotaDoEnemSemBancaDeImportacaoDasNotas",
         "ProcessoSeletivo.ImportacaoExternaSemBancaDeImportacaoDeCandidatos",
         "Banca.RegraDeDeliberacaoObrigatoria",
         "Banca.IntegrantesAbaixoDoMinimo",
@@ -68,7 +67,6 @@ public sealed class OrdemDasCausasDasBancasTests
         "cronograma_uma_banca_da_segunda_instancia_por_fase_ou_etapa",
         "cronograma_tipo_de_banca_com_o_minimo_de_bancas",
         "cronograma_homologacao_das_inscricoes_com_banca",
-        "cronograma_nota_do_enem_com_banca_de_importacao_das_notas",
         "cronograma_importacao_externa_com_banca_de_importacao_de_candidatos",
         "cronograma_banca_com_regra_de_deliberacao",
         "cronograma_banca_com_o_minimo_de_integrantes",
@@ -139,9 +137,9 @@ public sealed class OrdemDasCausasDasBancasTests
         return [bancaSemRecurso, recursoSemBanca, EtapaQueAdmite(BancasDeTeste.DeRecursosDaEtapa(), DaSegundaInstanciaNaEtapa(), DaSegundaInstanciaNaEtapa())];
     }
 
-    // A inscrição própria com a nota do ENEM sem a banca de importação das notas, entre a falta de bancas do tipo, na fase, e a banca
-    // sem regra, na etapa.
-    private static ConfiguracaoDeclarada InscricaoPropriaComANotaDoEnemSemBancaDeImportacao()
+    // A inscrição própria com a nota do ENEM, sem banca separada de importação das notas, não gera causa própria;
+    // só o tipo e a regra recusam.
+    private static ConfiguracaoDeclarada InscricaoPropriaComANotaDoEnem()
     {
         ModeloDeFase soUmaBancaDoTipo = new ModeloDeFase(Avaliacao, 1) with { Bancas = [NaFase(QueExigeDuasOuMais())] };
         ModeloDeEtapa semRegra = EtapaNaFase(Avaliacao) with { Bancas = [BancaDaEtapa.Criar(ChaveLocal.Criar("banca").Value, Avaliadora(TipoDeBanca.Entrevista, false, TipoMotivoDeDecisao.NotaDaEtapa))] };
@@ -185,14 +183,13 @@ public sealed class OrdemDasCausasDasBancasTests
         daEtapa.Should().Equal(("Banca.TipoNaoAdmiteInstanciaSuperior", "etapas[0].recursos[0].admiteInstanciaSuperior"));
     }
 
-    [Fact(DisplayName = "Na inscrição própria com a nota do ENEM, a falta da banca de importação das notas vem depois do tipo e antes da regra de deliberação")]
-    public void InscricaoPropria_FaltaDaImportacaoDasNotasEntreOTipoEAsRegras()
+    [Fact(DisplayName = "Na inscrição própria com a nota do ENEM, sem banca separada de importação, só o tipo e a regra recusam")]
+    public void InscricaoPropria_ComNotaDoEnem_SoTipoERegraRecusam()
     {
-        (string Codigo, string? Campo)[] causas = CausasDasBancasDe(InscricaoPropriaComANotaDoEnemSemBancaDeImportacao());
+        (string Codigo, string? Campo)[] causas = CausasDasBancasDe(InscricaoPropriaComANotaDoEnem());
 
         causas.Should().Equal(
             ("Banca.TipoExigeMaisDeUmaBanca", "fases[0].bancasRequeridas[0]"),
-            ("ProcessoSeletivo.NotaDoEnemSemBancaDeImportacaoDasNotas", "fases"),
             ("Banca.RegraDeDeliberacaoObrigatoria", "etapas[1].bancas[0]"));
     }
 
@@ -200,7 +197,7 @@ public sealed class OrdemDasCausasDasBancasTests
     public void DuasConfiguracoes_DisparamCadaCausaDasBancasUmaVez()
     {
         string[] daImportacaoExterna = [.. CausasDasBancasDe(ImportacaoExternaComTodasAsCausas()).Select(static causa => causa.Codigo)];
-        string[] daInscricaoPropria = [.. CausasDasBancasDe(InscricaoPropriaComANotaDoEnemSemBancaDeImportacao()).Select(static causa => causa.Codigo)];
+        string[] daInscricaoPropria = [.. CausasDasBancasDe(InscricaoPropriaComANotaDoEnem()).Select(static causa => causa.Codigo)];
 
         daImportacaoExterna.Should().OnlyHaveUniqueItems();
         daInscricaoPropria.Should().OnlyHaveUniqueItems();
@@ -242,7 +239,6 @@ public sealed class OrdemDasCausasDasBancasTests
     private static readonly string[] VermelhosDaInscricaoPropria =
     [
         "cronograma_tipo_de_banca_com_o_minimo_de_bancas",
-        "cronograma_nota_do_enem_com_banca_de_importacao_das_notas",
         "cronograma_banca_com_regra_de_deliberacao",
     ];
 
@@ -250,7 +246,7 @@ public sealed class OrdemDasCausasDasBancasTests
     public void Itens_SaemNaOrdemDoPainel_EVermelhosSoOsDasCausas()
     {
         (string[] todos, string[] vermelhos) = ItensDe(ImportacaoExternaComTodasAsCausas());
-        (string[] todosDaInscricaoPropria, string[] vermelhosDaInscricaoPropria) = ItensDe(InscricaoPropriaComANotaDoEnemSemBancaDeImportacao());
+        (string[] todosDaInscricaoPropria, string[] vermelhosDaInscricaoPropria) = ItensDe(InscricaoPropriaComANotaDoEnem());
 
         todos.Should().Equal(ItensDoPainel);
         todosDaInscricaoPropria.Should().Equal(ItensDoPainel);
