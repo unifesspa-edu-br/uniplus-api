@@ -1,6 +1,5 @@
 namespace Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Etapas;
 
-using Unifesspa.UniPlus.Kernel.Extensions;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
@@ -78,7 +77,8 @@ internal static class ConformidadeDaAvaliacaoDasEtapas
         return new ItemConformidade(
             verificacao.Codigo,
             DimensaoConformidade.Etapas,
-            verificacao.Mensagem + Eco("etapas", reprovadas) + Eco("etapas com declaração recusada", indeterminadas),
+            verificacao.Mensagem + FaseOuEtapaCitada.Eco("etapas", reprovadas.Select(static etapa => etapa.Citada))
+                + FaseOuEtapaCitada.Eco(FaseOuEtapaCitada.RotuloDasEtapasRecusadas, indeterminadas.Select(static etapa => etapa.Citada)),
             reprovadas.Length == 0 && indeterminadas.Length == 0);
     }
 
@@ -89,14 +89,6 @@ internal static class ConformidadeDaAvaliacaoDasEtapas
 
     private static bool LeEListaComParteRecusada(Verificacao verificacao, EtapaDeclarada etapa) =>
         verificacao.ListaLida is { } lista && etapa.ParteRecusadaEm(lista);
-
-    // O nome é texto livre do operador e sai ecoado, em ordem estável.
-    private static string Eco(string rotulo, EtapaDeclarada[] etapas) =>
-        etapas.Length == 0
-            ? string.Empty
-            : $" ({rotulo}: {string.Join("; ", etapas
-                .OrderBy(static etapa => etapa.Ordem ?? int.MaxValue)
-                .Select(static etapa => $"\"{CaracteresInvisiveis.ParaEco(etapa.Nome, TextoCongelado.TamanhoMaximoEcoado)}\""))})";
 
     private static bool ForaDoEnem(EtapaDeclarada etapa) => !etapa.NotaVemDoEnem;
 

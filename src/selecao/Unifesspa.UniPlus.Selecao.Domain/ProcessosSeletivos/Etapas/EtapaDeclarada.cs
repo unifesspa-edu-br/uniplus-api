@@ -72,6 +72,10 @@ public sealed record EtapaDeclarada
 
     public PredicadoDnf? CondicaoDoPublico { get; internal init; }
 
+    public int? PosicaoNoDocumento { get; internal init; }
+
+    public FaseOuEtapaCitada Citada => FaseOuEtapaCitada.DaEtapa(Nome, Ordem, PosicaoNoDocumento);
+
     public Guid Id { get; }
 
     public string Nome => _identificacao.Nome;
