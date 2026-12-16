@@ -2,6 +2,7 @@ namespace Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Configurations;
 
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
+
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence.Protecao;
 using Unifesspa.UniPlus.Kernel.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
@@ -20,7 +21,6 @@ internal static class PublicacaoComContextoOwnedConfiguration
         publicacao.ClassificaPorPadrao(ClassificacaoDeProtecao.Interno);
         publicacao.ToTable("publicacoes_com_contexto", ConfigurarTabela);
         publicacao.WithOwner().HasForeignKey("AtoId").HasConstraintName("fk_publicacoes_com_contexto_ato_do_processo");
-        publicacao.OwnedEntityType.FindOwnership()!.DeleteBehavior = DeleteBehavior.Restrict;
         publicacao.HasKey("AtoId");
         ConfigurarColunas(publicacao);
         ConfigurarGeradas(publicacao);
