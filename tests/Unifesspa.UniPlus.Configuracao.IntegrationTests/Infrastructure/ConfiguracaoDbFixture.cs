@@ -3,11 +3,15 @@ namespace Unifesspa.UniPlus.Configuracao.IntegrationTests.Infrastructure;
 using System.Diagnostics.CodeAnalysis;
 
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 
 using Testcontainers.PostgreSql;
 
 using Unifesspa.UniPlus.Configuracao.Infrastructure.Persistence.Seed;
+using Unifesspa.UniPlus.Infrastructure.Core.Cryptography;
+using Unifesspa.UniPlus.Infrastructure.Core.DependencyInjection;
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence.Interceptors;
 using Unifesspa.UniPlus.Monolito.Persistencia;
@@ -34,7 +38,28 @@ public sealed class ConfiguracaoDbFixture : IAsyncLifetime
         .WithPassword("uniplus_test")
         .Build();
 
+    public ConfiguracaoDbFixture()
+    {
+        ServiceCollection services = new();
+        services.AddLogging(builder => builder.AddProvider(NullLoggerProvider.Instance));
+        services.AddUniPlusEncryption(configure: options =>
+        {
+            options.Provider = "local";
+            options.LocalKey = Convert.ToBase64String(new byte[32]);
+        });
+
+        ServiceProvider provider = services.BuildServiceProvider();
+        Cifra = provider.GetRequiredService<IUniPlusEncryptionService>();
+        IndiceCego = provider.GetRequiredService<IUniPlusBlindIndexService>();
+    }
+
     public string ConnectionString => _postgres.GetConnectionString();
+
+    /// <summary>A cifra local real (AES-GCM), para provar o que o repositório grava sem depender do Vault.</summary>
+    public IUniPlusEncryptionService Cifra { get; }
+
+    /// <summary>O índice cego local real (HMAC).</summary>
+    public IUniPlusBlindIndexService IndiceCego { get; }
 
     public async Task InitializeAsync()
     {

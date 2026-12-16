@@ -4,20 +4,23 @@ using Unifesspa.UniPlus.Application.Abstractions.Messaging;
 using Unifesspa.UniPlus.Kernel.Results;
 
 /// <summary>
-/// A pessoa autenticada confirma o aceite da revisão que viu, pela referência do convite recebido. A forma do
-/// <c>If-Match</c> viaja com o comando porque só se recusa depois de conferir o convite e a conta: sem revisão informada
-/// e com forma conforme, a precondição é requerida; com forma malformada, a recusa é de formato.
+/// A pessoa autenticada confirma o aceite da revisão que viu, pela referência do convite recebido. A situação do
+/// <c>If-Match</c> viaja com o comando porque só se recusa depois de conferir o convite e a conta: ausente pede a
+/// precondição (428), malformada recusa o formato (400) e informada traz a revisão a conferir.
 /// </summary>
 public sealed record ConfirmarAceiteDeAssinanteCommand(
-    Guid Referencia, string? CpfDaConta, string? Emissor, string? CodigoDaConta, int? RevisaoInformada,
-    FormaDoIfMatch FormaDoIfMatch = FormaDoIfMatch.Conforme) : ICommand<Result>;
+    Guid Referencia, string? CpfDaConta, string? Emissor, string? CodigoDaConta, FormaDoIfMatch FormaDoIfMatch, int? RevisaoInformada)
+    : ICommand<Result>;
 
-/// <summary>Se o cabeçalho <c>If-Match</c> recebido tem o formato de uma única revisão forte (ausente também é conforme).</summary>
+/// <summary>O que a requisição trouxe no cabeçalho <c>If-Match</c>.</summary>
 public enum FormaDoIfMatch
 {
-    /// <summary>Ausente ou uma única revisão forte.</summary>
-    Conforme = 0,
+    /// <summary>O cabeçalho não veio.</summary>
+    Ausente = 0,
 
-    /// <summary>Fora do formato de uma única revisão forte.</summary>
-    Malformada = 1,
+    /// <summary>Uma única revisão forte, com o número em <c>RevisaoInformada</c>.</summary>
+    Informada = 1,
+
+    /// <summary>Veio, mas não é uma única revisão forte.</summary>
+    Malformada = 2,
 }

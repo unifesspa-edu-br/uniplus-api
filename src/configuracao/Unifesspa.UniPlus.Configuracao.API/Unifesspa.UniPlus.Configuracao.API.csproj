@@ -36,4 +36,9 @@
     <ProjectReference Include="..\Unifesspa.UniPlus.Configuracao.Infrastructure\Unifesspa.UniPlus.Configuracao.Infrastructure.csproj" />
   </ItemGroup>
 
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Unifesspa.UniPlus.Configuracao.IntegrationTests" />
+  </ItemGroup>
+
 </Project>

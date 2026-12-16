@@ -6,6 +6,7 @@ using AwesomeAssertions;
 
 using Unifesspa.UniPlus.Configuracao.Application.DTOs;
 using Unifesspa.UniPlus.Configuracao.Domain.Assinantes;
+using Unifesspa.UniPlus.Configuracao.IntegrationTests.Infrastructure;
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
 using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
 using Unifesspa.UniPlus.Kernel.Results;
@@ -14,15 +15,15 @@ using Unifesspa.UniPlus.Kernel.Results;
 /// O repositório de produção contra Postgres real e cifra real (ADR-0121): cadastra, lê pelo índice cego, altera pelo
 /// agregado e confere que a linha guardada não traz CPF, e-mail nem telefone em claro.
 /// </summary>
-[Collection(GrupoDoBancoDeAssinantes.Name)]
+[Collection(ConfiguracaoDbCollection.Name)]
 public sealed class RepositorioDosAssinantesComCifraRealTests : IAsyncLifetime
 {
     private const string NovoEmail = "outro.endereco@exemplo.test";
 
-    private readonly BancoDeAssinantesComCifraReal _fixture;
+    private readonly ConfiguracaoDbFixture _fixture;
     private readonly BancoDeAssinantes _banco;
 
-    public RepositorioDosAssinantesComCifraRealTests(BancoDeAssinantesComCifraReal fixture)
+    public RepositorioDosAssinantesComCifraRealTests(ConfiguracaoDbFixture fixture)
     {
         ArgumentNullException.ThrowIfNull(fixture);
         _fixture = fixture;
@@ -63,7 +64,7 @@ public sealed class RepositorioDosAssinantesComCifraRealTests : IAsyncLifetime
     public async Task ExisteCpf_CpfCadastrado_Existe()
     {
         await _banco.CadastrarAsync();
-        await using UniPlusDbContext contexto = _fixture.CriarContexto();
+        await using UniPlusDbContext contexto = _fixture.CreateDbContext(userId: null);
 
         bool existe = await _banco.Repositorio(contexto).ExisteCpfAsync(Cpf.Criar(BancoDeAssinantes.CpfDeTeste).Value!, CancellationToken.None);
         bool outro = await _banco.Repositorio(contexto).ExisteCpfAsync(Cpf.Criar("11144477735").Value!, CancellationToken.None);
@@ -96,7 +97,7 @@ public sealed class RepositorioDosAssinantesComCifraRealTests : IAsyncLifetime
 
     private async Task<PessoaCadastradaParaAssinar?> LerPelaReferenciaAsync(Guid referencia, string cpf)
     {
-        await using UniPlusDbContext contexto = _fixture.CriarContexto();
+        await using UniPlusDbContext contexto = _fixture.CreateDbContext(userId: null);
         return await _banco.Repositorio(contexto).ObterPorReferenciaDoConviteECpfAsync(referencia, Cpf.Criar(cpf).Value!, CancellationToken.None);
     }
 

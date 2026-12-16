@@ -7,7 +7,6 @@ using System.Text.Json.Nodes;
 
 using AwesomeAssertions;
 
-using Unifesspa.UniPlus.Autorizacao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Configuracao.Application.Permissoes;
 using Unifesspa.UniPlus.Configuracao.IntegrationTests.Infrastructure;
 using Unifesspa.UniPlus.IntegrationTests.Fixtures.Authentication;
@@ -157,12 +156,8 @@ public sealed class ConsultaDosModelosPelaUnidadeEndpointTests : IAsyncLifetime
         return new Alvo(id, (await ApresentacaoAsync(administrador, id))["regras"]);
     }
 
-    private async Task ConcederNaUnidadeAsync(string permissao)
-    {
-        IServiceProvider servicos = _fixture.Factory.Services;
-        Guid perfil = await ConcessoesDeTeste.CriarPerfilAsync(servicos, permissao);
-        await ConcessoesDeTeste.ConcederAsync(servicos, Leandro, perfil, EscopoDaConcessao.DaUnidade(Guid.NewGuid()));
-    }
+    private Task<Guid> ConcederNaUnidadeAsync(string permissao) =>
+        ConcessoesDeTeste.ConcederPermissoesNaUnidadeAsync(_fixture.Factory.Services, Leandro, Guid.NewGuid(), permissao);
 
     private async Task<HttpResponseMessage> EnviarComoLeandroAsync(Pedido pedido)
     {

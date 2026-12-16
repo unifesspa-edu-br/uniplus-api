@@ -12,23 +12,9 @@ public sealed class ReidratacaoDaPessoaParaAssinarTests
         PessoaCadastradaParaAssinar original = PessoaDeTeste.ComAceiteConfirmado();
         original.RegistrarAvisoDeAceite(Guid.NewGuid());
 
-        PessoaCadastradaParaAssinar reidratada = PessoaCadastradaParaAssinar.Reidratar(Gravada(original, null));
+        PessoaCadastradaParaAssinar reidratada = PessoaCadastradaParaAssinar.Reidratar(Gravada(original));
 
         reidratada.Should().BeEquivalentTo(original, o => o.Excluding(p => p.DomainEvents));
-    }
-
-    [Fact(DisplayName = "Reidratar conserva a exclusão lógica")]
-    public void Reidratar_PessoaRemovida_ConservaAExclusao()
-    {
-        PessoaCadastradaParaAssinar original = PessoaDeTeste.Nova();
-        CarimbosDaPessoaGravada carimbos = new(PessoaDeTeste.Instante, null, "gestor", null, PessoaDeTeste.Instante, "gestor");
-
-        PessoaCadastradaParaAssinar reidratada = PessoaCadastradaParaAssinar.Reidratar(Gravada(original, carimbos));
-
-        reidratada.IsDeleted.Should().BeTrue();
-        reidratada.DeletedBy.Should().Be("gestor");
-        reidratada.DeletedAt.Should().Be(PessoaDeTeste.Instante);
-        reidratada.CreatedBy.Should().Be("gestor");
     }
 
     [Fact(DisplayName = "Reidratar não refaz transição: pessoa já pendente continua com a revisão gravada")]
@@ -37,7 +23,7 @@ public sealed class ReidratacaoDaPessoaParaAssinarTests
         PessoaCadastradaParaAssinar original = PessoaDeTeste.ComAceiteConfirmado();
         original.Transferir(PessoaDeTeste.UnidadeB);
 
-        PessoaCadastradaParaAssinar reidratada = PessoaCadastradaParaAssinar.Reidratar(Gravada(original, null));
+        PessoaCadastradaParaAssinar reidratada = PessoaCadastradaParaAssinar.Reidratar(Gravada(original));
 
         reidratada.Aceite.RevisaoAtual.Should().Be(original.Aceite.RevisaoAtual);
         reidratada.AceitePendente.Should().BeTrue();
@@ -71,12 +57,12 @@ public sealed class ReidratacaoDaPessoaParaAssinarTests
         (PessoaCadastradaParaAssinar.RecusaDoNomeInformado(nome) is not null).Should().Be(recusa);
     }
 
-    private static PessoaCadastradaGravada Gravada(PessoaCadastradaParaAssinar p, CarimbosDaPessoaGravada? carimbos) =>
+    private static PessoaCadastradaGravada Gravada(PessoaCadastradaParaAssinar p) =>
         new(
             p.Id, p.Nome, p.Cpf, p.Email, p.Telefone, p.UnidadeId, p.Situacao, p.ReferenciaDoConvite,
             AceiteDoPapelDeAssinante.Reidratar(
                 p.Aceite.RevisaoAtual, p.Aceite.RevisaoConfirmada, p.Aceite.PrimeiroAceiteEm, p.Aceite.UltimoAceiteEm,
                 p.Aceite.ContaEmissor, p.Aceite.ContaCodigo),
             p.VersaoDoCadastro, p.AvisoDeAceiteEmAberto,
-            carimbos ?? new CarimbosDaPessoaGravada(p.CreatedAt, p.UpdatedAt, p.CreatedBy, p.UpdatedBy, null, null));
+            new CarimbosDaPessoaGravada(p.CreatedAt, p.UpdatedAt, p.CreatedBy, p.UpdatedBy));
 }

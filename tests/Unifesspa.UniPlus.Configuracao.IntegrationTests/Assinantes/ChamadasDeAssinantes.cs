@@ -4,7 +4,6 @@ using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json;
 
-using Unifesspa.UniPlus.Autorizacao.Domain.ValueObjects;
 using Unifesspa.UniPlus.IntegrationTests.Fixtures.Authentication;
 using Unifesspa.UniPlus.IntegrationTests.Fixtures.Hosting;
 
@@ -30,22 +29,23 @@ internal static class ChamadasDeAssinantes
         {
             Content = pedido.Corpo is null ? null : JsonContent.Create(pedido.Corpo),
         };
-        request.Headers.Authorization = new AuthenticationHeaderValue(TestAuthHandler.AuthorizationScheme, TestAuthHandler.TokenValue);
-        request.Headers.TryAddWithoutValidation(TestAuthHandler.UserIdHeader, conta);
-        request.Headers.TryAddWithoutValidation("Idempotency-Key", Guid.NewGuid().ToString());
-        if (pedido.IfMatch is not null)
-        {
-            request.Headers.TryAddWithoutValidation("If-Match", pedido.IfMatch);
-        }
-
+        AdicionarCabecalhos(request, conta, pedido.IfMatch);
         return await client.SendAsync(request);
     }
 
-    public static async Task ConcederNaUnidadeAsync(IServiceProvider servicos, string conta, Guid unidadeId, string permissao = PermissaoDeManter)
+    private static void AdicionarCabecalhos(HttpRequestMessage request, string conta, string? revisao)
     {
-        Guid perfil = await ConcessoesDeTeste.CriarPerfilAsync(servicos, permissao);
-        await ConcessoesDeTeste.ConcederAsync(servicos, conta, perfil, EscopoDaConcessao.DaUnidade(unidadeId));
+        request.Headers.Authorization = new AuthenticationHeaderValue(TestAuthHandler.AuthorizationScheme, TestAuthHandler.TokenValue);
+        request.Headers.TryAddWithoutValidation(TestAuthHandler.UserIdHeader, conta);
+        request.Headers.TryAddWithoutValidation("Idempotency-Key", Guid.NewGuid().ToString());
+        if (revisao is not null)
+        {
+            request.Headers.TryAddWithoutValidation("If-Match", revisao);
+        }
     }
+
+    public static Task<Guid> ConcederNaUnidadeAsync(IServiceProvider servicos, string conta, Guid unidadeId, string permissao = PermissaoDeManter) =>
+        ConcessoesDeTeste.ConcederPermissoesNaUnidadeAsync(servicos, conta, unidadeId, permissao);
 
     public static async Task<JsonElement> ProblemaAsync(HttpResponseMessage resposta)
     {
@@ -57,5 +57,7 @@ internal static class ChamadasDeAssinantes
     /// <summary>O que identifica a recusa: status, tipo, título, detalhe e código, sem o <c>instance</c>, que muda a cada resposta.</summary>
     public static string Identidade(JsonElement problema) =>
         string.Join('|', new[] { "status", "type", "title", "detail", "code" }
-            .Select(campo => problema.TryGetProperty(campo, out JsonElement valor) ? valor.ToString() : string.Empty));
+            .Select(campo => problema.TryGetProperty(campo, out JsonElement valor)
+                ? valor.ToString()
+                : throw new InvalidOperationException($"O problema não traz o campo '{campo}'.")));
 }

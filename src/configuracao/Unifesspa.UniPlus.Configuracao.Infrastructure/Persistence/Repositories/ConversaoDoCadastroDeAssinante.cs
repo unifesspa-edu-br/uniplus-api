@@ -95,7 +95,7 @@ internal sealed class ConversaoDoCadastroDeAssinante
             AceiteDoPapelDeAssinante.Reidratar(r.RevisaoDoAceite, r.RevisaoConfirmada, r.PrimeiroAceiteEm, r.UltimoAceiteEm, r.ContaEmissor, r.ContaCodigo),
             r.VersaoDoCadastro,
             r.AvisoDeAceiteId,
-            new CarimbosDaPessoaGravada(r.CreatedAt, r.UpdatedAt, r.CreatedBy, r.UpdatedBy, r.DeletedAt, r.DeletedBy));
+            new CarimbosDaPessoaGravada(r.CreatedAt, r.UpdatedAt, r.CreatedBy, r.UpdatedBy));
 
     private Task<byte[]> CifrarAsync(string chave, string valor, CancellationToken cancellationToken) =>
         _cifra.EncryptAsync(chave, Encoding.UTF8.GetBytes(valor), cancellationToken);
