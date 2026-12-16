@@ -19,7 +19,8 @@ internal static class ManifestoDeEditalSnapshotsECronograma
 {
     internal static readonly Dictionary<Type, (string[] Congeladas, (string Propriedade, string Motivo)[] Excluidas)> Entradas = new()
     {
-        [typeof(CronogramaDeclarado)] = (["Localidade", "AlgoritmoContagemPrazo", "CronogramaFases", "ConferenciasDasBancas"], []),
+        [typeof(CronogramaDeclarado)] = (["Localidade", "AlgoritmoContagemPrazo", "CronogramaFases", "ConferenciasDasBancas"],
+            [("ChavesDasBancasRetiradas", "As chaves das bancas retiradas só reservam o nome na conferência da retificação e não entram na configuração publicada.")]),
         [typeof(ConferenciasDasBancasPorChave)] = ([], []),
         [typeof(DivulgacaoETaxaDeclaradas)] = (["ConfiguracaoDivulgacao", "ConfiguracaoTaxaInscricao"], []),
 

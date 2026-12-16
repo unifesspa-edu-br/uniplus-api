@@ -3,6 +3,7 @@ namespace Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.LeituraDoDocumento
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
+using Unifesspa.UniPlus.Selecao.Domain.Errors;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Bancas;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Etapas;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.FasesEEtapas;
@@ -32,6 +33,7 @@ public static class BancasIncluidasNaRetificacao
         Dictionary<string, IReadOnlyList<(BancaRequerida, int, ConferenciaDaBancaDeclarada)>> fases = new(StringComparer.Ordinal);
         Dictionary<string, IReadOnlyList<(BancaDaEtapa, int, ConferenciaDaBancaDeclarada)>> etapas = new(StringComparer.Ordinal);
         List<ParteRecusada> recusas = [];
+        RecusarChavesRetiradas(novas, configuracao, recusas);
         LerFases(novas.FasesComBancasNovas, cadastros, configuracao, fases, recusas);
         LerEtapas(novas.EtapasComBancasNovas, cadastros, configuracao, etapas, recusas);
         return new(fases, etapas, OrigemNoDocumento.SoComPartesRecusadas(recusas));
@@ -61,6 +63,37 @@ public static class BancasIncluidasNaRetificacao
             recusas.AddRange(Recusas(leitura.Recusas, "etapas", posicao, etapa.PosicaoNoDocumento));
         }
     }
+
+    private static void RecusarChavesRetiradas(PartesNovasDaRetificacao novas, ConfiguracaoDeclarada configuracao, List<ParteRecusada> recusas)
+    {
+        HashSet<string> retiradas = configuracao.Cronograma.ChavesDasBancasRetiradas.Concat(configuracao.Avaliacao.ChavesDasBancasRetiradas)
+            .Select(static chave => chave.Valor).ToHashSet(StringComparer.Ordinal);
+        foreach (FaseNoDocumento fase in novas.FasesComBancasNovas.Concat(novas.Fases))
+            recusas.AddRange(RecusasDasChaves(fase.Bancas, retiradas, "fases", "bancasRequeridas", fase.PosicaoNoDocumento,
+                PosicaoDaFase(fase, novas, configuracao)));
+        foreach (EtapaNoDocumento etapa in novas.EtapasComBancasNovas.Concat(novas.Etapas))
+            recusas.AddRange(RecusasDasChaves(etapa.Bancas, retiradas, "etapas", "bancas", etapa.PosicaoNoDocumento,
+                PosicaoDaEtapa(etapa, novas, configuracao)));
+    }
+
+    private static int PosicaoDaFase(FaseNoDocumento fase, PartesNovasDaRetificacao novas, ConfiguracaoDeclarada configuracao)
+    {
+        int posicao = configuracao.Cronograma.CronogramaFases.ToList().FindIndex(item => item.Chave.Valor == fase.Chave);
+        return posicao >= 0 ? posicao : configuracao.Cronograma.CronogramaFases.Count + novas.Fases.ToList().FindIndex(item => item.Chave == fase.Chave);
+    }
+
+    private static int PosicaoDaEtapa(EtapaNoDocumento etapa, PartesNovasDaRetificacao novas, ConfiguracaoDeclarada configuracao)
+    {
+        int posicao = configuracao.Avaliacao.Etapas.ToList().FindIndex(item => item.Chave.Valor == etapa.Chave);
+        return posicao >= 0 ? posicao : configuracao.Avaliacao.Etapas.Count + novas.Etapas.ToList().FindIndex(item => item.Chave == etapa.Chave);
+    }
+
+    private static IEnumerable<ParteRecusada> RecusasDasChaves(IReadOnlyList<BancaNoDocumento> bancas, HashSet<string> retiradas,
+        string lista, string campo, int posicaoNoDocumento, int posicao) =>
+        bancas.Where(banca => retiradas.Contains(banca.Chave)).Select(banca => new ParteRecusada(
+            $"{lista}[{posicao}].{campo}", banca.Chave, banca.PosicaoNoDocumento,
+            new FieldError($"/{(lista == "fases" ? "cronograma/fases" : "etapas")}/{posicaoNoDocumento}/{campo}/{banca.PosicaoNoDocumento}/chave",
+                new DomainError(DocumentoDaConfiguracaoErrorCodes.ChaveRepetida, "Esta chave pertence a uma banca retirada e não pode ser reutilizada."))));
 
     private static CaraterEtapa? CaraterAceito(EtapaProcesso etapa) =>
         Enum.IsDefined(etapa.Carater) && CaraterDaEtapa.ValidarAdmitido(etapa.Carater, etapa.TipoEtapa.AdmitePontuacao,
