@@ -15560,6 +15560,11 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         .HasColumnName("obrigatorio")
                         .HasComment("Indica se o candidato é obrigado a enviar o formulário.");
 
+                    b.Property<bool?>("PermiteEnviarComOCadastroEmAnalise")
+                        .HasColumnType("boolean")
+                        .HasColumnName("permite_enviar_com_o_cadastro_em_analise")
+                        .HasComment("Indica se o envio é permitido com o cadastro em análise; ausente, o envio é permitido.");
+
                     b.Property<Guid>("ProcessoSeletivoId")
                         .HasColumnType("uuid")
                         .HasColumnName("processo_seletivo_id");
