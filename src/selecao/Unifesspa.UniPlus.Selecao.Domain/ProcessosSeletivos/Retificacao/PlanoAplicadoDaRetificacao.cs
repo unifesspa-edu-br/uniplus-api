@@ -15,7 +15,7 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 /// </summary>
 internal sealed record PlanoAplicadoDaRetificacao(
     IReadOnlyList<(FaseCronograma Fase, PeriodosRetificados.Periodo Periodo)> Fases,
-    IReadOnlyList<(EtapaProcesso Etapa, PeriodosRetificados.Periodo Periodo)> Etapas, MudancaDaConfiguracao Mudanca, ConfiguracaoDeclarada Declaracao, BancasIncluidasLidas? BancasIncluidas, BancasMantidasLidas? BancasMantidas = null, BancasResponsaveisDosProdutosLidas? BancasResponsaveisDosProdutos = null,
+    IReadOnlyList<(EtapaProcesso Etapa, PeriodosRetificados.Periodo Periodo)> Etapas, MudancaDaConfiguracao Mudanca, ConfiguracaoDeclarada Declaracao, PlanoDaRetificacao Plano,
     IReadOnlyList<(FormularioProcesso Formulario, bool Obrigatorio)>? ObrigatoriedadesDosFormularios = null,
     IReadOnlyList<(FormularioProcesso Formulario, bool? Permite)>? OpcoesDeEnvioDosFormularios = null) : IPlanoDaEdicao
 {
@@ -27,14 +27,11 @@ internal sealed record PlanoAplicadoDaRetificacao(
     internal static Result<PlanoAplicadoDaRetificacao> Planejar(ConfiguracaoDeclarada declaracao, MudancaDaConfiguracao mudanca, PlanoDaRetificacao plano) =>
         Result<PlanoAplicadoDaRetificacao>.Success(new PlanoAplicadoDaRetificacao(
             [.. plano.Periodos.Fases.Select(periodo => (Achar(declaracao.Cronograma.CronogramaFases, static fase => fase.Chave, periodo), periodo))],
-            [.. plano.Periodos.Etapas.Select(periodo => (Achar(declaracao.Avaliacao.Etapas, static etapa => etapa.Chave, periodo), periodo))], mudanca, declaracao, plano.Inclusoes?.BancasIncluidas, plano.BancasMantidas, plano.BancasResponsaveisDosProdutos,
+            [.. plano.Periodos.Etapas.Select(periodo => (Achar(declaracao.Avaliacao.Etapas, static etapa => etapa.Chave, periodo), periodo))], mudanca, declaracao, plano,
             [.. declaracao.Coleta.Formularios.Where(f => plano.Formularios?.Obrigatoriedades.ContainsKey(f.Codigo.Valor) == true)
                 .Select(f => (f, plano.Formularios!.Obrigatoriedades[f.Codigo.Valor]))],
             [.. declaracao.Coleta.Formularios.Where(f => plano.Formularios?.OpcoesDeEnvio?.ContainsKey(f.Codigo.Valor) == true)
-                .Select(f => (f, plano.Formularios!.OpcoesDeEnvio![f.Codigo.Valor]))])
-        { BancasRetiradas = plano.BancasRetiradas });
-
-    private IReadOnlyList<BancaRetirada> BancasRetiradas { get; init; } = [];
+                .Select(f => (f, plano.Formularios!.OpcoesDeEnvio![f.Codigo.Valor]))]));
 
     public void AtualizarPartes()
     {
@@ -76,8 +73,8 @@ internal sealed record PlanoAplicadoDaRetificacao(
 
     private void RetificarBancasResponsaveisDosProdutos()
     {
-        if (BancasResponsaveisDosProdutos is null) return;
-        foreach (BancaResponsavelLidaDoProduto banca in BancasResponsaveisDosProdutos.Itens)
+        if (Plano.BancasResponsaveisDosProdutos is null) return;
+        foreach (BancaResponsavelLidaDoProduto banca in Plano.BancasResponsaveisDosProdutos.Itens)
         {
             if (banca.Lugar == LugarDaBanca.Etapa)
                 Retificar(Declaracao.Avaliacao.Etapas.SingleOrDefault(etapa => etapa.Chave.Valor == banca.ChaveDoLugar)?.Produtos, banca);
@@ -91,8 +88,8 @@ internal sealed record PlanoAplicadoDaRetificacao(
 
     private void RetificarImpedimentosDasBancas()
     {
-        if (BancasMantidas is null) return;
-        foreach (ImpedimentoLidoDaBanca impedimento in BancasMantidas.Impedimentos)
+        if (Plano.BancasMantidas is null) return;
+        foreach (ImpedimentoLidoDaBanca impedimento in Plano.BancasMantidas.Impedimentos)
         {
             if (impedimento.Lugar == LugarDaBanca.Etapa)
                 AcharBancaDaEtapa(impedimento.ChaveDoLugar, impedimento.Banca)?.DeclararImpedimentoDeQuemAvaliou(impedimento.ImpedeQuemAvaliouDeJulgarORecurso);
@@ -111,18 +108,18 @@ internal sealed record PlanoAplicadoDaRetificacao(
 
     private void RetificarRegrasDasBancas()
     {
-        if (BancasMantidas is null) return;
-        foreach ((string chaveDoLugar, IReadOnlyList<RegraLidaDaBanca> regras) in BancasMantidas.DasFases)
+        if (Plano.BancasMantidas is null) return;
+        foreach ((string chaveDoLugar, IReadOnlyList<RegraLidaDaBanca> regras) in Plano.BancasMantidas.DasFases)
             foreach (RegraLidaDaBanca regra in regras)
                 AcharBancaDaFase(chaveDoLugar, regra.Banca)?.RetificarRegraDeDeliberacao(regra.Regra);
-        foreach ((string chaveDoLugar, IReadOnlyList<RegraLidaDaBanca> regras) in BancasMantidas.DasEtapas)
+        foreach ((string chaveDoLugar, IReadOnlyList<RegraLidaDaBanca> regras) in Plano.BancasMantidas.DasEtapas)
             foreach (RegraLidaDaBanca regra in regras)
                 AcharBancaDaEtapa(chaveDoLugar, regra.Banca)?.RetificarRegraDeDeliberacao(regra.Regra);
     }
 
     private void RetirarBancas()
     {
-        ILookup<(LugarDaBanca Lugar, string ChaveDoLugar), ChaveLocal> porLugar = BancasRetiradas
+        ILookup<(LugarDaBanca Lugar, string ChaveDoLugar), ChaveLocal> porLugar = Plano.BancasRetiradas
             .ToLookup(static banca => (banca.Lugar, banca.ChaveDoLugar), static banca => banca.Banca);
         foreach (FaseCronograma fase in Declaracao.Cronograma.CronogramaFases.Where(fase => porLugar.Contains((LugarDaBanca.Fase, fase.Chave.Valor))))
             fase.RetirarBancas([.. porLugar[(LugarDaBanca.Fase, fase.Chave.Valor)]]);
@@ -132,11 +129,11 @@ internal sealed record PlanoAplicadoDaRetificacao(
 
     private void IncluirBancas()
     {
-        if (BancasIncluidas is null) return;
-        foreach (FaseCronograma fase in Declaracao.Cronograma.CronogramaFases.Where(fase => BancasIncluidas.DasFases.ContainsKey(fase.Chave.Valor)))
-            fase.IncluirBancas([.. BancasIncluidas.DasFases[fase.Chave.Valor].Select(static banca => banca.Item)]);
-        foreach (EtapaProcesso etapa in Declaracao.Avaliacao.Etapas.Where(etapa => BancasIncluidas.DasEtapas.ContainsKey(etapa.Chave.Valor)))
-            etapa.IncluirBancas([.. BancasIncluidas.DasEtapas[etapa.Chave.Valor].Select(static banca => banca.Item)]);
+        if (Plano.Inclusoes?.BancasIncluidas is null) return;
+        foreach (FaseCronograma fase in Declaracao.Cronograma.CronogramaFases.Where(fase => Plano.Inclusoes.BancasIncluidas.DasFases.ContainsKey(fase.Chave.Valor)))
+            fase.IncluirBancas([.. Plano.Inclusoes.BancasIncluidas.DasFases[fase.Chave.Valor].Select(static banca => banca.Item)]);
+        foreach (EtapaProcesso etapa in Declaracao.Avaliacao.Etapas.Where(etapa => Plano.Inclusoes.BancasIncluidas.DasEtapas.ContainsKey(etapa.Chave.Valor)))
+            etapa.IncluirBancas([.. Plano.Inclusoes.BancasIncluidas.DasEtapas[etapa.Chave.Valor].Select(static banca => banca.Item)]);
     }
 
     private static T Achar<T>(IEnumerable<T> partes, Func<T, ChaveLocal> chaveDe, PeriodosRetificados.Periodo periodo) =>

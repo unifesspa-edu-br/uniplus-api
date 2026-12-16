@@ -28,12 +28,15 @@ public sealed record PlanoDaRetificacao(PeriodosRetificados Periodos, Exigencias
     /// <summary>Plano que altera somente os períodos.</summary>
     public static PlanoDaRetificacao DosPeriodos(PeriodosRetificados periodos) => new(periodos, null);
 
-    internal ConferenciasDasBancasPorChave RetirarBancasEConferir(List<IdentidadeDaBanca> existentes)
+    internal void RetirarBancas(List<IdentidadeDaBanca> existentes)
     {
-        PlanoDasIdentidadesDasBancas.Retirar(existentes, BancasRetiradas, NumeroDaVersaoNova);
-        return (Inclusoes?.ConferenciasDasFases ?? new([])).Com(Inclusoes?.ConferenciasDasEtapas ?? new([]))
-            .Com(BancasMantidas?.ConferenciasDasBancas(existentes) ?? new([]));
+        foreach (BancaRetirada retirada in BancasRetiradas)
+            existentes.Single(identidade => identidade.Id == retirada.Id).RetirarNaVersao(NumeroDaVersaoNova);
     }
+
+    internal ConferenciasDasBancasPorChave ConferenciasDasBancas(List<IdentidadeDaBanca> existentes) =>
+        (Inclusoes?.ConferenciasDasFases ?? new([])).Com(Inclusoes?.ConferenciasDasEtapas ?? new([]))
+            .Com(BancasMantidas?.ConferenciasDasBancas(existentes) ?? new([]));
 
     internal Result<PlanoAplicadoDaRetificacao> Planejar(ConfiguracaoDeclarada declaracao)
     {
