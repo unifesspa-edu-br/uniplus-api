@@ -47,8 +47,8 @@ internal sealed class CiclosDosItensDoEdital
         AtoDoProcesso ultima = publicacoes[^1];
 
         return DeclaradoDepoisDe(ocorrencia, ultima)
-            ? new(CadeiasDosProdutosPrevistos.CicloDaPublicacao(ultima) + 1, null, ultima)
-            : new(CadeiasDosProdutosPrevistos.CicloDaPublicacao(ultima), ultima, SubstituidaPor(publicacoes, ultima));
+            ? new(ultima.CicloDaPublicacao!.Value + 1, null, ultima)
+            : new(ultima.CicloDaPublicacao!.Value, ultima, SubstituidaPor(publicacoes, ultima));
     }
 
     /// <summary>As publicações originais dos ciclos que o ciclo vigente do item substituiu, da mais antiga à mais nova.</summary>
@@ -56,14 +56,14 @@ internal sealed class CiclosDosItensDoEdital
     {
         int vigente = CicloVigenteDe(ocorrencia).Numero;
 
-        return [.. Cadeias.PublicacoesOriginaisDe(ocorrencia).Where(a => CadeiasDosProdutosPrevistos.CicloDaPublicacao(a) < vigente)];
+        return [.. Cadeias.PublicacoesOriginaisDe(ocorrencia).Where(a => a.CicloDaPublicacao!.Value < vigente)];
     }
 
     private bool DeclaradoDepoisDe(OcorrenciaDaPublicacao ocorrencia, AtoDoProcesso publicacao) =>
         _ordensDasDeclaracoes[ocorrencia].Any(ordem => ordem > publicacao.OrdemDeRegistro);
 
     private static AtoDoProcesso? SubstituidaPor(IReadOnlyList<AtoDoProcesso> publicacoes, AtoDoProcesso publicacao) =>
-        publicacao.PublicacaoSubstituida is { } substituida
+        publicacao.IdDaPublicacaoSubstituida is { } substituida
             ? publicacoes.FirstOrDefault(a => a.Id == substituida)
-            : publicacoes.FirstOrDefault(a => a.CicloDaPublicacao == publicacao.CicloDaPublicacao - 1);
+            : null;
 }

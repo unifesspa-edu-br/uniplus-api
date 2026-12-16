@@ -77,13 +77,23 @@ public sealed record IdentidadeDoItemDoEdital
         return new(partes[0], partes[1], PapelGravado(partes[2]));
     }
 
-    private static PapelDaPublicacaoPrevista? PapelGravado(string papel) => papel switch
+    private static PapelDaPublicacaoPrevista? PapelGravado(string papel)
     {
-        "-" => null,
-        "PRELIMINAR" => PapelDaPublicacaoPrevista.Preliminar,
-        "DEFINITIVO" => PapelDaPublicacaoPrevista.Definitivo,
-        _ => throw new ArgumentException("O papel do item do edital é inválido.", nameof(papel)),
-    };
+        if (papel == SemPapel)
+        {
+            return null;
+        }
+
+        foreach (PapelDaPublicacaoPrevista valor in Enum.GetValues<PapelDaPublicacaoPrevista>())
+        {
+            if (valor.Codigo() == papel)
+            {
+                return valor;
+            }
+        }
+
+        throw new ArgumentException("O papel do item do edital é inválido.", nameof(papel));
+    }
 
     /// <summary>
     /// O lugar que uma chave gravada declara: a fase de origem ou a etapa, com exatamente uma das duas identidades

@@ -16,6 +16,10 @@ public sealed class CorrecoesDosAtosDoProcesso
             .ToLookup(static a => a.AtoCorrigidoId!.Value));
     }
 
+    /// <summary>A publicação original seguida de suas correções, da mais antiga para a mais recente.</summary>
+    public IReadOnlyList<AtoDoProcesso> CadeiaDaPublicacao(AtoDoProcesso publicacaoOriginal) =>
+        [publicacaoOriginal, .. SeguirAPartirDe(publicacaoOriginal)];
+
     /// <summary>Os atos que corrigem a publicação original dada, do mais antigo para o mais recente.</summary>
     public IReadOnlyList<AtoDoProcesso> SeguirAPartirDe(AtoDoProcesso publicacaoOriginal)
     {
@@ -39,5 +43,4 @@ public sealed class CorrecoesDosAtosDoProcesso
             .OrderBy(static a => a.PublicadoEm)
             .ThenBy(static a => a.OrdemDeRegistro)
             .FirstOrDefault();
-
 }

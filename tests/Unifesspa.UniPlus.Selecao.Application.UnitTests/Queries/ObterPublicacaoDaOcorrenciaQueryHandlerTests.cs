@@ -5,6 +5,7 @@ using AwesomeAssertions;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Application.DTOs;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
+using Unifesspa.UniPlus.Selecao.Domain.Errors;
 
 public sealed class ObterPublicacaoDaOcorrenciaQueryHandlerTests
 {
@@ -17,7 +18,7 @@ public sealed class ObterPublicacaoDaOcorrenciaQueryHandlerTests
 
         Result<IReadOnlyList<AtoDoProcessoDto>> resultado = await cenario.Consultar(cenario.BancaId, ciclo: ciclo);
 
-        resultado.Error!.Code.Should().Be("AtoDoProcesso.NaoEncontrado");
+        resultado.Error!.Code.Should().Be(AtoDoProcessoErrorCodes.NaoEncontrado);
         await cenario.ConferirLeiturasNaoRealizadasAsync();
     }
 
@@ -99,7 +100,7 @@ public sealed class ObterPublicacaoDaOcorrenciaQueryHandlerTests
         Result<IReadOnlyList<AtoDoProcessoDto>> outraChamada = await cenario.Consultar(cenario.BancaId, Guid.NewGuid());
         Result<IReadOnlyList<AtoDoProcessoDto>> outraBanca = await cenario.Consultar(Guid.NewGuid());
 
-        outraChamada.Error!.Code.Should().Be("AtoDoProcesso.NaoEncontrado");
+        outraChamada.Error!.Code.Should().Be(AtoDoProcessoErrorCodes.NaoEncontrado);
         outraBanca.Error.Should().BeEquivalentTo(outraChamada.Error);
     }
 }
