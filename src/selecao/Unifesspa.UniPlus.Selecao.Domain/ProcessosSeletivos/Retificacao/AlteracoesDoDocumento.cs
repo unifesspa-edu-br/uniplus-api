@@ -53,6 +53,13 @@ public sealed record AlteracoesDoDocumento(IReadOnlyList<AlteracoesDoDocumento.A
         Itens.Where(item => item.Bloco == PonteiroDasExigencias && item.Tipo == tipo && item.Chave is not null)
             .Select(static item => item.Chave!).ToHashSet(StringComparer.Ordinal);
 
+    /// <summary>Os códigos dos formulários incluídos.</summary>
+    public HashSet<string> ChavesDosFormulariosIncluidos() =>
+        Itens.Where(FormularioIncluido).Select(static item => item.Chave!).ToHashSet(StringComparer.Ordinal);
+
+    private static bool FormularioIncluido(Alteracao item) => item.Bloco == PonteiroDosFormularios && item.Chave is not null
+        && item.Campo is null && item.Tipo is TipoDaAlteracao.ParteIncluida or TipoDaAlteracao.ParteIncluidaForaDoFim;
+
     /// <summary>Nenhuma diferença: o documento enviado grava o mesmo que a versão base.</summary>
     public static AlteracoesDoDocumento Nenhuma { get; } = new([]);
 

@@ -11,8 +11,6 @@ using Domain.ProcessosSeletivos.Retificacao;
 
 using ExportacaoDaVersaoPublicada;
 
-using Rascunhos;
-
 using Unifesspa.UniPlus.Kernel.Results;
 
 /// <summary>
@@ -31,25 +29,26 @@ public sealed class ComparacaoComAVersaoBase(
     }
 
     internal AlteracoesDoDocumento CompararComAsJaPublicadas(VersaoConfiguracao versaoBase, JsonObject enviado,
-        IReadOnlyDictionary<string, ExigenciaJaPublicada> publicadas, AlteracoesDoDocumento alteracoes)
+        PartesJaPublicadasLidas publicadas, AlteracoesDoDocumento alteracoes)
     {
         JsonObject daBase = ProjetarParaComparacao(versaoBase);
         JsonObject copia = EnviadoParaComparacao(enviado);
-        PartesJaPublicadas partes = PrepararPartes(alteracoes.ChavesDasExigencias(TipoDaAlteracao.ParteIncluida), publicadas);
+        PartesJaPublicadas partes = PrepararPartes(alteracoes, publicadas);
         return DiferencasDoDocumento.Entre(daBase, copia, esquema.Forma, partes);
     }
 
-    private PartesJaPublicadas PrepararPartes(IEnumerable<string> incluidas, IReadOnlyDictionary<string, ExigenciaJaPublicada> lidas)
+    private PartesJaPublicadas PrepararPartes(AlteracoesDoDocumento alteracoes, PartesJaPublicadasLidas lidas)
     {
-        Dictionary<string, ExigenciaJaPublicada> necessarias = incluidas.Where(lidas.ContainsKey).ToDictionary(chave => chave, chave => lidas[chave], StringComparer.Ordinal);
-        Dictionary<VersaoConfiguracao, JsonObject> versoes = necessarias.Values.Select(static item => item.UltimaVersao).Distinct().ToDictionary(versao => versao, ProjetarParaComparacao);
-        Dictionary<string, JsonNode?> partes = new(StringComparer.Ordinal);
-        foreach ((string chave, ExigenciaJaPublicada identidade) in necessarias)
+        Dictionary<string, VersaoConfiguracao> exigencias = alteracoes.ChavesDasExigencias(TipoDaAlteracao.ParteIncluida)
+            .Where(lidas.Exigencias.ContainsKey).ToDictionary(chave => chave, chave => lidas.Exigencias[chave].UltimaVersao, StringComparer.Ordinal);
+        Dictionary<string, VersaoConfiguracao> formularios = alteracoes.ChavesDosFormulariosIncluidos()
+            .Where(lidas.UltimaVersaoDosFormularios.ContainsKey).ToDictionary(chave => chave, chave => lidas.UltimaVersaoDosFormularios[chave], StringComparer.Ordinal);
+        Dictionary<VersaoConfiguracao, JsonObject> versoes = exigencias.Values.Concat(formularios.Values).Distinct().ToDictionary(versao => versao, ProjetarParaComparacao);
+        return new(new Dictionary<string, IReadOnlyDictionary<string, JsonNode?>>(StringComparer.Ordinal)
         {
-            JsonArray? lista = ExigenciasDoDocumento.Lista(versoes[identidade.UltimaVersao]);
-            partes[chave] = lista?.FirstOrDefault(item => item?["chave"]?.GetValue<string>() == chave);
-        }
-        return new(new Dictionary<string, IReadOnlyDictionary<string, JsonNode?>>(StringComparer.Ordinal) { [AlteracoesDoDocumento.PonteiroDasExigencias] = partes });
+            [AlteracoesDoDocumento.PonteiroDasExigencias] = Partes(exigencias, versoes, AlteracoesDoDocumento.PonteiroDasExigencias, "chave"),
+            [AlteracoesDoDocumento.PonteiroDosFormularios] = Partes(formularios, versoes, AlteracoesDoDocumento.PonteiroDosFormularios, "codigo"),
+        });
     }
 
     private JsonObject EnviadoParaComparacao(JsonObject enviado)
@@ -65,6 +64,11 @@ public sealed class ComparacaoComAVersaoBase(
         new NormalizacaoDoDocumento(esquema.Forma).ParaComparar(documento);
         return documento;
     }
+
+    private static Dictionary<string, JsonNode?> Partes(Dictionary<string, VersaoConfiguracao> necessarias,
+        Dictionary<VersaoConfiguracao, JsonObject> versoes, string ponteiro, string identidade) =>
+        necessarias.ToDictionary(static item => item.Key,
+            item => (PonteiroJson.Resolver(versoes[item.Value], ponteiro) as JsonArray)?.FirstOrDefault(no => no?[identidade]?.GetValue<string>() == item.Key), StringComparer.Ordinal);
 
     internal JsonObject Projetar(VersaoConfiguracao versao)
     {

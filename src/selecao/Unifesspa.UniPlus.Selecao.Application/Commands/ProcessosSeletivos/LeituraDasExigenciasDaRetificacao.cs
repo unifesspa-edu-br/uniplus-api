@@ -12,26 +12,17 @@ using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Retificacao;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 /// <summary>Lê as exigências declaradas e as compara com as já publicadas.</summary>
-public sealed class LeituraDasExigenciasDaRetificacao(LeituraDosCadastrosCitados cadastros,
-    ExigenciasJaPublicadas identidades, ComparacaoComAVersaoBase comparacao)
+public sealed class LeituraDasExigenciasDaRetificacao(LeituraDosCadastrosCitados cadastros)
 {
-    internal ComparacaoComAVersaoBase Comparacao => comparacao;
-
-    internal async Task<Result<ExigenciasDaRetificacaoLidas>> LerAsync(DocumentoDaRetificacao documento, VersaoConfiguracao versaoBase,
-        ProcessoSeletivo processo, ConfiguracaoDeclarada configuracao, InstanteDoComando instante, CancellationToken cancellationToken,
+    internal async Task<Result<ExigenciasLidas>> LerAsync(DocumentoDaRetificacao documento, ConfiguracaoDeclarada configuracao,
+        IReadOnlyDictionary<string, ExigenciaJaPublicada> publicadas, InstanteDoComando instante, CancellationToken cancellationToken,
         CadastrosCitadosNoDocumento? cadastrosJaLidos = null)
     {
         Result<CadastrosCitadosNoDocumento> lidos = cadastrosJaLidos is not null ? Result<CadastrosCitadosNoDocumento>.Success(cadastrosJaLidos)
             : await cadastros.LerAsync(CodigosCitadosNoDocumento.NasExigencias(documento.Declaracoes), instante, cancellationToken).ConfigureAwait(false);
-        if (lidos.IsFailure) return Result<ExigenciasDaRetificacaoLidas>.Failure(lidos.Error!);
-        Result<IReadOnlyDictionary<string, ExigenciaJaPublicada>> publicadas = await identidades.LerAsync(processo.Id, cancellationToken).ConfigureAwait(false);
-        if (publicadas.IsFailure) return Result<ExigenciasDaRetificacaoLidas>.Failure(publicadas.Error!);
-        AlteracoesDoDocumento alteracoes = documento.Alteracoes.ChavesDasExigencias(TipoDaAlteracao.ParteIncluida).Count > 0
-            ? comparacao.CompararComAsJaPublicadas(versaoBase, documento.Enviado, publicadas.Value!, documento.Alteracoes) : documento.Alteracoes;
+        if (lidos.IsFailure) return Result<ExigenciasLidas>.Failure(lidos.Error!);
         ExigenciasLidas exigencias = ExigenciasDaRetificacao.Ler(documento.Declaracoes, lidos.Value!, configuracao,
-            publicadas.Value!.ToDictionary(static item => item.Key, static item => item.Value.ExigenciaId, StringComparer.Ordinal));
-        return Result<ExigenciasDaRetificacaoLidas>.Success(new(exigencias, alteracoes));
+            publicadas.ToDictionary(static item => item.Key, static item => item.Value.ExigenciaId, StringComparer.Ordinal));
+        return Result<ExigenciasLidas>.Success(exigencias);
     }
 }
-
-internal sealed record ExigenciasDaRetificacaoLidas(ExigenciasLidas Exigencias, AlteracoesDoDocumento Alteracoes);

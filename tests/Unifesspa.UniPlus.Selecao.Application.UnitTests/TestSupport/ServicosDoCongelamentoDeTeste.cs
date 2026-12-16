@@ -363,7 +363,7 @@ internal sealed class ServicosDoCongelamentoDeTeste
     {
         RepositorioDasExigencias.ObterVersoesAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
             .Returns(chamada => Repositorio.ObterVersoesAsync(chamada.Arg<Guid>(), chamada.Arg<CancellationToken>()));
-        return new(new LeituraDasExigenciasDaRetificacao(CadastrosDaRetificacao.CadastrosCitados, new ExigenciasJaPublicadas(RepositorioDasExigencias, Codecs), Comparacao), new LeituraDasInclusoesDaRetificacao(CadastrosDaRetificacao.CadastrosCitados));
+        return new(new LeituraDasExigenciasDaRetificacao(CadastrosDaRetificacao.CadastrosCitados), new LeituraDasInclusoesDaRetificacao(CadastrosDaRetificacao.CadastrosCitados), new ReinclusoesDaRetificacao(new ExigenciasEFormulariosJaPublicados(RepositorioDasExigencias, Codecs), Comparacao), Comparacao);
     }
 
     public Task<(Result Resposta, IEnumerable<object> Eventos)> PublicarAsync(PublicarProcessoSeletivoCommand comando) =>
