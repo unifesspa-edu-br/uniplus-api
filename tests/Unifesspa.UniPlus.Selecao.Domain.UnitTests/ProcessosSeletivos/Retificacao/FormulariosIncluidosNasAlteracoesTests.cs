@@ -1,7 +1,9 @@
 namespace Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.Retificacao;
 
 using AwesomeAssertions;
+
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Retificacao;
+
 using Xunit;
 
 public sealed class FormulariosIncluidosNasAlteracoesTests
