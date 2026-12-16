@@ -13,6 +13,45 @@ public sealed class BancasMantidasNaComparacaoTests
     [Theory]
     [InlineData("cronograma", "fases", "bancasRequeridas", "/cronograma/fases")]
     [InlineData(null, "etapas", "bancas", "/etapas")]
+    public void Entre_ItemIncluidoEmBancaMantida_IdentificaCampoEPosicao(string? grupo, string lista, string bancas, string bloco)
+    {
+        string anterior = DocumentoComItens(grupo, lista, bancas, "[]");
+        string enviado = DocumentoComItens(grupo, lista, bancas, """[{"chave":"item","texto":"Conferir documento"}]""");
+        AlteracoesDoDocumento diferencas = DiferencasDoDocumento.Entre((JsonObject)JsonNode.Parse(anterior)!,
+            (JsonObject)JsonNode.Parse(enviado)!, new EsquemaDoDocumentoDaConfiguracao().Forma, PartesJaPublicadas.Nenhuma);
+        diferencas.Itens.Should().ContainSingle().Which.Should().Be(new AlteracoesDoDocumento.Alteracao(
+            bloco, "lugar", $"{bancas}/banca/itensDeConferencia", $"{bloco}/0/{bancas}/0/itensDeConferencia/0", TipoDaAlteracao.ParteIncluida));
+    }
+
+    [Theory]
+    [InlineData("""[{"chave":"item","texto":"Conferir documento"}]""", "[]", "", "", TipoDaAlteracao.ParteRetirada)]
+    [InlineData("""[{"chave":"a","texto":"Primeiro"},{"chave":"b","texto":"Segundo"}]""", """[{"chave":"b","texto":"Segundo"},{"chave":"a","texto":"Primeiro"}]""", "", "", TipoDaAlteracao.OrdemAlterada)]
+    [InlineData("""[{"chave":"item","texto":"Antes"}]""", """[{"chave":"item","texto":"Depois"}]""", "/item/texto", "/0/texto", TipoDaAlteracao.CampoAlterado)]
+    [InlineData("""[{"chave":"item","texto":"Conferir","condicoes":[]}]""", """[{"chave":"item","texto":"Conferir"}]""", "/item/condicoes", "/0/condicoes", TipoDaAlteracao.CampoAlterado)]
+    [InlineData(null, """[{"chave":"item","texto":"Conferir"}]""", "", "", TipoDaAlteracao.CampoAlterado)]
+    [InlineData("""[{"chave":"item","texto":"Conferir"}]""", null, "", "", TipoDaAlteracao.CampoAlterado)]
+    public void Entre_ItensDeBancaMantidaAlterados_IdentificaCampoETipo(string? anterior, string? enviado,
+        string caminho, string posicao, TipoDaAlteracao tipo)
+    {
+        ConferirItensAlterados("cronograma", "fases", "bancasRequeridas", "/cronograma/fases", anterior, enviado, (caminho, posicao, tipo));
+        ConferirItensAlterados(null, "etapas", "bancas", "/etapas", anterior, enviado, (caminho, posicao, tipo));
+    }
+
+    private static void ConferirItensAlterados(string? grupo, string lista, string bancas, string bloco, string? anterior,
+        string? enviado, (string Caminho, string Posicao, TipoDaAlteracao Tipo) esperado)
+    {
+        AlteracoesDoDocumento diferencas = DiferencasDoDocumento.Entre(
+            (JsonObject)JsonNode.Parse(DocumentoComItens(grupo, lista, bancas, anterior))!,
+            (JsonObject)JsonNode.Parse(DocumentoComItens(grupo, lista, bancas, enviado))!,
+            new EsquemaDoDocumentoDaConfiguracao().Forma, PartesJaPublicadas.Nenhuma);
+        diferencas.Itens.Should().ContainSingle().Which.Should().Be(new AlteracoesDoDocumento.Alteracao(
+            bloco, "lugar", $"{bancas}/banca/itensDeConferencia{esperado.Caminho}",
+            $"{bloco}/0/{bancas}/0/itensDeConferencia{esperado.Posicao}", esperado.Tipo));
+    }
+
+    [Theory]
+    [InlineData("cronograma", "fases", "bancasRequeridas", "/cronograma/fases")]
+    [InlineData(null, "etapas", "bancas", "/etapas")]
     public void Entre_RegraDeBancaMantidaAlterada_IdentificaCampoEChaves(string? grupo, string lista, string bancas, string bloco)
     {
         string anterior = Documento(grupo, lista, bancas, "antes");
@@ -26,6 +65,13 @@ public sealed class BancasMantidasNaComparacaoTests
     private static string Documento(string? grupo, string lista, string bancas, string modo)
     {
         string conteudo = $$$"""{"{{{lista}}}":[{"chave":"lugar","{{{bancas}}}":[{"chave":"banca","regraDeDeliberacao":{"modo":"{{{modo}}}"}}]}]}""";
+        return grupo is null ? conteudo : $$$"""{"{{{grupo}}}":{{{conteudo}}}}""";
+    }
+
+    private static string DocumentoComItens(string? grupo, string lista, string bancas, string? itens)
+    {
+        string propriedade = itens is null ? string.Empty : $$$""", "itensDeConferencia":{{{itens}}}""";
+        string conteudo = $$$"""{"{{{lista}}}":[{"chave":"lugar","{{{bancas}}}":[{"chave":"banca"{{{propriedade}}}}]}]}""";
         return grupo is null ? conteudo : $$$"""{"{{{grupo}}}":{{{conteudo}}}}""";
     }
 }
