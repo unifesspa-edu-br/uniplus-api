@@ -12,6 +12,7 @@ using Unifesspa.UniPlus.Selecao.Application.Commands.ProcessosSeletivos;
 using Unifesspa.UniPlus.Selecao.Application.DTOs;
 using Unifesspa.UniPlus.Selecao.Application.Queries.ProcessosSeletivos;
 using Unifesspa.UniPlus.Selecao.Application.Services;
+using Unifesspa.UniPlus.Selecao.Application.Services.ComposicaoDasBancas;
 using Unifesspa.UniPlus.Selecao.Application.Services.DocumentoDaConfiguracao;
 using Unifesspa.UniPlus.Selecao.Application.Services.ExportacaoDaVersaoPublicada;
 using Unifesspa.UniPlus.Selecao.Application.Services.Retificacao;
@@ -314,8 +315,10 @@ internal sealed class ServicosDoCongelamentoDeTeste
 
     public IEncerramentoDoPrazoRepository EncerramentosDePrazo { get; } = Substitute.For<IEncerramentoDoPrazoRepository>();
 
+    public IConsultaDaComposicaoDasBancas ComposicaoDasBancas { get; } = Substitute.For<IConsultaDaComposicaoDasBancas>();
+
     public LeituraDosDadosDaExecucao DadosDaExecucao() => new(LeitorDeFasesIniciadas, Atos, Certames,
-        new PrazosAEncerrarDoProcesso(new PrazoDoFormularioResolver(Repositorio, Codecs), EncerramentosDePrazo), Fuso);
+        new PrazosAEncerrarDoProcesso(new PrazoDoFormularioResolver(Repositorio, Codecs), EncerramentosDePrazo), Fuso, ComposicaoDasBancas);
 
     public ConferenciaDaOperacaoAoCongelar Operacao() => new(DocumentosDaOperacao(), new ConferenciaDasCondicoesDaRetificacao(DadosDaExecucao(), Comparacao));
 

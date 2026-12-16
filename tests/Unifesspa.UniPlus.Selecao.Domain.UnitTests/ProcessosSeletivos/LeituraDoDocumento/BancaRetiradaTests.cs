@@ -20,7 +20,7 @@ public sealed class BancaRetiradaTests
         DeclaracoesDoDocumento enviado = SemDuasBancas(original, naEtapa);
         string chave = naEtapa ? original.Etapas[0].Chave : original.Fases[0].Chave;
         AlteracoesDoDocumento.Alteracao alteracao = new(bloco, chave, campo, ponteiro, TipoDaAlteracao.ParteRetirada);
-        IReadOnlyList<BancaRetirada> retiradas = BancaRetirada.Das(enviado, configuracao, new([alteracao, alteracao]));
+        IReadOnlyList<BancaRetirada> retiradas = BancaRetirada.Das(enviado, configuracao.Cronograma.CronogramaFases, configuracao.Avaliacao.Etapas, new([alteracao, alteracao]));
         retiradas.Select(banca => banca.Banca.Valor).Should().Equal("primeira", "segunda");
         retiradas.Should().OnlyContain(banca => banca.NaEtapa == naEtapa && banca.ChaveDoLugar == chave && banca.Ponteiro == ponteiro && banca.Id != Guid.Empty);
         retiradas.Should().OnlyContain(banca => BancaRetirada.Corresponde(alteracao));
@@ -32,7 +32,7 @@ public sealed class BancaRetiradaTests
     {
         DeclaracoesDoDocumento documento = DocumentoComBancas(false);
         ConfiguracaoDeclarada configuracao = ConfiguracaoLidaDeTeste.LerConfiguracao(documento).Configuracao;
-        BancaRetirada.Das(documento, configuracao, new([])).Should().BeEmpty();
+        BancaRetirada.Das(documento, configuracao.Cronograma.CronogramaFases, configuracao.Avaliacao.Etapas, new([])).Should().BeEmpty();
     }
 
     [Theory]
