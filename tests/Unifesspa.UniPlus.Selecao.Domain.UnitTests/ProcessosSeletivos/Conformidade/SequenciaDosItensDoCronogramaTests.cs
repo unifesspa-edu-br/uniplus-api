@@ -3,7 +3,11 @@ namespace Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.Conformi
 using AwesomeAssertions;
 
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Conformidade;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.FasesEEtapas;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.LeituraDoDocumento;
 using Unifesspa.UniPlus.Selecao.Domain.UnitTests.Entities;
+using Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.FasesEEtapas;
+using Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.LeituraDoDocumento;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Testes.Compartilhado;
 
@@ -66,4 +70,18 @@ public sealed class SequenciaDosItensDoCronogramaTests
         codigos.Should().Equal(SequenciaEsperada);
         codigos.Distinct().Should().HaveCount(codigos.Length);
     }
+
+    [Fact]
+    public void Avaliar_FaseEEtapaRecusadas_DevolveOsItensNaOrdemDoPainel()
+    {
+        IdentificacaoECronogramaLidos fases = DocumentoLidoDeTeste.Ler(DocumentoLidoDeTeste.Documento(DocumentoLidoDeTeste.Fase(0, "fase", "INEXISTENTE")));
+        EtapasLidas etapas = EtapasLidasDeTeste.Ler(EtapasLidasDeTeste.Etapa(0, "etapa", tipo: "INEXISTENTE"));
+        OrigemNoDocumento origem = OrigemNoDocumento.Reunir([fases.Origem, EtapasLidasDeTeste.Origem(etapas)]);
+        ConfiguracaoDeclarada configuracao = DeclaracoesAdotadasDeTeste.Lida(fases.Cronograma.CronogramaFases, etapas.Etapas, origem);
+
+        origem.PartesRecusadas.Should().Contain(parte => parte.Caminho == "fases");
+        origem.PartesRecusadas.Should().Contain(parte => parte.Caminho == "etapas");
+        ItensDoCronograma.Avaliar(configuracao, CadastrosDeTeste.Padrao).Select(static item => item.Codigo).Should().Equal(SequenciaEsperada);
+    }
+
 }

@@ -20,50 +20,6 @@ using static Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.Leitu
 
 public sealed class ParteRecusadaPorInteiraNoCicloETiposDeAtoTests
 {
-    private static readonly string[] SequenciaEsperada =
-    [
-        "cronograma_fases_ausente",
-        "cronograma_fases_declaradas",
-        "cronograma_fases_em_conjunto",
-        "etapas_declaradas",
-        "etapas_em_conjunto",
-        "cronograma_fase_agrupadora_sem_etapa_pontuada",
-        "cronograma_etapa_declara_a_fase",
-        "cronograma_inscricao_propria_sem_fase_de_coleta",
-        "cronograma_homologacao_das_inscricoes_exigida",
-        "cronograma_homologacao_das_inscricoes_com_ciclo_recursal",
-        "cronograma_homologacao_das_inscricoes_com_confirmacao_do_inep",
-        "cronograma_fase_que_coleta_inscricao_sem_janela",
-        "cronograma_fase_sem_unidade_responsavel",
-        "cronograma_fase_sem_definitivo_sem_data_final",
-        "cronograma_janela_de_isencao",
-        "cronograma_vagas_sem_fase_que_produz_resultado",
-        "cronograma_precedencia_entre_fases",
-        "cronograma_conclusao_do_ciclo_recursal",
-        "cronograma_ancora_do_recurso",
-        "cronograma_ancora_do_recurso_da_etapa",
-        "cronograma_candidatos_atendidos_das_bancas",
-        "cronograma_procedimento_de_recurso",
-        "cronograma_formulario_do_recurso",
-        "cronograma_banca_de_recursos_sem_candidatos_atendidos",
-        "cronograma_recurso_com_banca_que_julga",
-        "cronograma_instancia_superior_admitida_pelo_tipo_de_banca",
-        "cronograma_instancia_superior_com_banca_da_segunda_instancia",
-        "cronograma_banca_da_segunda_instancia_com_recurso_para_julgar",
-        "cronograma_uma_banca_da_segunda_instancia_por_fase_ou_etapa",
-        "cronograma_tipo_de_banca_com_o_minimo_de_bancas",
-        "cronograma_homologacao_das_inscricoes_com_banca",
-        "cronograma_importacao_externa_com_banca_de_importacao_de_candidatos",
-        "cronograma_banca_com_regra_de_deliberacao",
-        "cronograma_banca_com_o_minimo_de_integrantes",
-        "etapa_correcao_independente_com_dois_corretores",
-        "cronograma_etapa_fora_da_janela_da_fase",
-        "cronograma_tipo_de_ato_com_versao_vigente",
-        "cronograma_resultado_declarado_com_papel",
-        "cronograma_tipo_que_congela_nao_eh_resultado",
-        "cronograma_tipo_de_ato_unico_declarado_uma_vez",
-    ];
-
     private const string MensagemDoCiclo = "Cronograma: a fase ou a etapa que publica resultado preliminar publica, nela mesma, o definitivo do mesmo tipo de ato";
     private static readonly TiposDeAtoUnicosPorObjeto Catalogo = TiposDeAtoUnicosPorObjeto.ParaChecklist(
         new Dictionary<string, string> { [AtoDoResultado] = "Resultado" }, [],
@@ -192,13 +148,6 @@ public sealed class ParteRecusadaPorInteiraNoCicloETiposDeAtoTests
         ItemConformidade item = Tipo("cronograma_tipo_de_ato_unico_declarado_uma_vez", cronograma, new([]));
         item.Ok.Should().BeFalse();
         item.Mensagem.Should().EndWith("(fases com declaração recusada: fase na posição 2 da lista de fases do documento)");
-    }
-
-    [Fact]
-    public void Painel_FaseRecusada_MantemSequenciaDosCodigos()
-    {
-        IdentificacaoECronogramaLidos lidos = Ler(Identificacao(), Fase(0, "primeira"), Fase(1, "segunda", "RECURSO"), Fase(2, "terceira", "INEXISTENTE"));
-        ItensDoCronograma.Avaliar(Configuracao(lidos), CadastrosDeTeste.Padrao).Select(static item => item.Codigo).Should().Equal(SequenciaEsperada);
     }
 
     private static CronogramaDoProcesso CronogramaComFaseRecusada() => Cronograma(

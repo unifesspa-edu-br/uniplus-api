@@ -86,8 +86,8 @@ internal static class ConjuntoDasEtapas
             .Where(static par => par.Etapa.Atos.TemProdutos || par.Etapa.Atos.TemRecursos)
             .Select(static par => EtapasDoProcesso.NaEtapa(par.Posicao, "produtos", NotaDoEnemComProdutoOuRecursoEmAto(par.Posicao)));
 
-    // Sem etapa que componha a nota o divisor da média é zero. A regra lê o caráter e o peso de todas as etapas, então se
-    // suspende quando algum foi recusado; e já foi dita pela etapa do ENEM que não compõe, que é a causa real.
+    // Recusas suspende esta regra quando a leitura recusa uma etapa por inteiro. A conclusão também depende do caráter
+    // e do peso de todas as etapas e não repete a causa da etapa do ENEM que não compõe a nota.
     private static IEnumerable<FieldError> NenhumaEtapaComponeNota(IReadOnlyList<EtapaDeclarada> etapas) =>
         etapas.Count > 0
         && etapas.All(static etapa => etapa.ComposicaoDaMediaDeterminada && !etapa.ComponeNota)

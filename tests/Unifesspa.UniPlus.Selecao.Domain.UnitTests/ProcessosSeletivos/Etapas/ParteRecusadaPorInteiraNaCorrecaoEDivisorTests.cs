@@ -3,7 +3,6 @@ namespace Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.Etapas;
 using AwesomeAssertions;
 
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
-using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Conformidade;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.LeituraDoDocumento;
 using Unifesspa.UniPlus.Selecao.Domain.UnitTests.Entities;
@@ -42,7 +41,11 @@ public sealed class ParteRecusadaPorInteiraNaCorrecaoEDivisorTests
         ItemConformidade item = Item(lidas, Correcao);
 
         lidas.Etapas.Should().HaveCount(2);
-        if (fase is not null) Origem(lidas).PartesRecusadas.Should().NotBeEmpty();
+        if (fase is not null)
+        {
+            Origem(lidas).PartesRecusadas.Should().NotBeEmpty();
+        }
+
         item.Ok.Should().BeTrue();
         item.Mensagem.Should().Be(TextoCorrecao);
     }
@@ -85,15 +88,7 @@ public sealed class ParteRecusadaPorInteiraNaCorrecaoEDivisorTests
 
         ItensEstruturaisDeConformidade.Avaliar(configuracao).Select(static item => item.Codigo)
             .Should().Equal(ItensEstruturaisDeConformidade.Avaliar(semRecusa).Select(static item => item.Codigo));
-        ItensDoCronograma.Avaliar(configuracao, CadastrosDeTeste.Padrao).Select(static item => item.Codigo)
-            .Should().Equal(ItensDoCronograma.Avaliar(semRecusa, CadastrosDeTeste.Padrao).Select(static item => item.Codigo));
     }
-
-    private static EtapaNoDocumento SemNota(EtapaNoDocumento etapa) => etapa with
-    {
-        Identificacao = etapa.Identificacao with { Carater = CaraterEtapa.Eliminatoria, Peso = null },
-        Avaliacao = etapa.Avaliacao with { NotaMaxima = null, Forma = null },
-    };
 
     private static ItemConformidade Item(EtapasLidas lidas, string codigo) =>
         Itens(lidas).Single(item => item.Codigo == codigo);

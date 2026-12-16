@@ -9,7 +9,8 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 /// <summary>
 /// A etapa acontece numa fase do cronograma: a fase que ela declara existe, a janela dela cabe na da fase e a fase que agrupa
 /// etapas tem ao menos uma que declare acontecer nela. A fase repetida no cronograma ou com janela invertida não tem como
-/// abrigar a conferência, e o item que a projeta fica não conforme: não há como verificá-la.
+/// abrigar a conferência. Se a leitura recusar uma etapa por inteiro, a regra sobre fases que agrupam etapas também fica
+/// sem julgar; o item fica pendente quando a etapa recusada pode acontecer numa fase sem etapa aceita.
 /// </summary>
 public static class EtapasNoCronograma
 {
@@ -35,7 +36,8 @@ public static class EtapasNoCronograma
 
     /// <summary>
     /// A fase que agrupa etapas tem etapa que acontece nela. Com etapa sem fase declarada não se sabe onde ela acontece, e a
-    /// regra inteira fica indeterminada; a fase com código repetido também fica de fora.
+    /// regra fica sem julgar; o mesmo ocorre quando a leitura recusa uma etapa por inteiro. Nesses casos, o item fica pendente
+    /// quando não há etapa aceita na fase. A fase com código repetido também fica de fora.
     /// </summary>
     public static IReadOnlyList<FieldError> ConferirFasesQueAgrupamEtapas(CronogramaDoProcesso cronograma, EtapasDoProcesso etapas)
     {
