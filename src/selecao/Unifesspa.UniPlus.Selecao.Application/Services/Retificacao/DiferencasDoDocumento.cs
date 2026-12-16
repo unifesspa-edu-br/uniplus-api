@@ -83,9 +83,10 @@ internal sealed class DiferencasDoDocumento(PartesJaPublicadas publicadas)
         return
         [
             .. enviadas.SelectMany(parte => DaParteEnviada(parte.Posicao, parte.Identidade, parte.Parte, basePorIdentidade, itens, lugar, ultimaMantida)),
-            .. (lugar.Ponteiro == AlteracoesDoDocumento.PonteiroDosFormularios ? ReordenacaoDasPartesMantidas(basePorIdentidade.Keys, enviadas.Select(static parte => parte.Identidade), lugar) : []),
-            .. basePorIdentidade.Keys.Where(identidade => !identidadesEnviadas.Contains(identidade)).Select(identidade => lugar.ParteAlterada(lugar.Ponteiro, identidade, TipoDaAlteracao.ParteRetirada)),
-            .. (lugar.Ponteiro != AlteracoesDoDocumento.PonteiroDosFormularios ? ReordenacaoDasPartesMantidas(basePorIdentidade.Keys, enviadas.Select(static parte => parte.Identidade), lugar) : []),
+            .. (lugar.Ponteiro == AlteracoesDoDocumento.PonteiroDosFormularios ? ReordenacaoDasPartesMantidas(basePorIdentidade.Keys, enviadas, lugar) : []),
+            .. PartesNaOrdem(daBase, itens.PropriedadeIdentificadora!).Where(parte => !identidadesEnviadas.Contains(parte.Identidade))
+                .Select(parte => lugar.ParteAlterada(lugar.PonteiroDaParteAlterada(parte.Posicao, TipoDaAlteracao.ParteRetirada), parte.Identidade, TipoDaAlteracao.ParteRetirada)),
+            .. (lugar.Ponteiro != AlteracoesDoDocumento.PonteiroDosFormularios ? ReordenacaoDasPartesMantidas(basePorIdentidade.Keys, enviadas, lugar) : []),
         ];
     }
 
@@ -106,14 +107,18 @@ internal sealed class DiferencasDoDocumento(PartesJaPublicadas publicadas)
 
     // A reordenação das partes que continuam muda a ordem do documento, e a posição é o que o documento escreve.
     private static IEnumerable<AlteracoesDoDocumento.Alteracao> ReordenacaoDasPartesMantidas(
-        IEnumerable<string> identidadesDaBase, IEnumerable<string> identidadesEnviadas, LugarNoDocumento lugar)
+        IEnumerable<string> identidadesDaBase, List<(int Posicao, string Identidade, JsonNode? Parte)> partesEnviadas, LugarNoDocumento lugar)
     {
         HashSet<string> daBase = [.. identidadesDaBase];
-        HashSet<string> enviadas = [.. identidadesEnviadas];
-        IEnumerable<string> ordemDaBase = identidadesDaBase.Where(enviadas.Contains);
-        IEnumerable<string> ordemEnviada = identidadesEnviadas.Where(daBase.Contains);
-
-        return ordemDaBase.SequenceEqual(ordemEnviada, StringComparer.Ordinal) ? [] : [lugar.ParteAlterada(lugar.Ponteiro, null, TipoDaAlteracao.OrdemAlterada)];
+        HashSet<string> enviadas = [.. partesEnviadas.Select(static parte => parte.Identidade)];
+        List<string> ordemDaBase = [.. identidadesDaBase.Where(enviadas.Contains)];
+        List<(int Posicao, string Identidade, JsonNode? Parte)> mantidas = [.. partesEnviadas.Where(parte => daBase.Contains(parte.Identidade))];
+        int primeiraMudanca = Enumerable.Range(0, Math.Min(ordemDaBase.Count, mantidas.Count))
+            .Where(indice => !string.Equals(ordemDaBase[indice], mantidas[indice].Identidade, StringComparison.Ordinal))
+            .DefaultIfEmpty(ordemDaBase.Count == mantidas.Count ? -1 : Math.Min(ordemDaBase.Count, mantidas.Count)).First();
+        if (primeiraMudanca < 0) return [];
+        string ponteiro = lugar.PonteiroDaParteAlterada(mantidas[primeiraMudanca].Posicao, TipoDaAlteracao.OrdemAlterada);
+        return [lugar.ParteAlterada(ponteiro, null, TipoDaAlteracao.OrdemAlterada)];
     }
 
     private static Dictionary<string, JsonNode?> PartesPorIdentidade(JsonArray lista, string propriedadeIdentificadora) =>
