@@ -25,6 +25,7 @@ internal static class ProjecaoDeEtapas
         {
             origem["faseChave"] = chaves.FasePeloCodigo(fase.ToString());
         }
+        if (origem["condicaoDoPublico"] is null) origem.Remove("condicaoDoPublico");
         ProjecaoDeBancas.PrepararDaEtapa(origem);
         ProjecaoDeRecursos.Preparar(origem, chaves);
         ProjecaoDePublicacoesPrevistas.Preparar(origem, congelado);

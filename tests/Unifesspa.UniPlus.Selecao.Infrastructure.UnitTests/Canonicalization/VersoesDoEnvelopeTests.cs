@@ -55,7 +55,7 @@ public sealed class VersoesDoEnvelopeTests
 
     [Fact]
     public void Canonicalizar_Entrada_GravaVersaoAtual() =>
-        new SnapshotPublicacaoCanonicalizer().Canonicalizar(ExemploDeConfiguracao.Entrada()).SchemaVersion.Should().Be("0.0.60");
+        new SnapshotPublicacaoCanonicalizer().Canonicalizar(ExemploDeConfiguracao.Entrada()).SchemaVersion.Should().Be("0.0.62");
 
     [Fact]
     public void Reidratar_EnvelopeRicoAnteriorRotuladoNaVersaoAtual_EhMalformado()

@@ -17,7 +17,7 @@ internal static class FormaDeAberturaDoRecursoNoEnvelope
     internal static string[] ChavesDaVersao(string versao) => versao switch
     {
         "0.0.59" => [],
-        "0.0.60" => [Chave],
+        "0.0.60" or SnapshotPublicacaoCanonicalizer.SchemaVersionAtual => [Chave],
         _ => throw new ArgumentOutOfRangeException(nameof(versao)),
     };
 

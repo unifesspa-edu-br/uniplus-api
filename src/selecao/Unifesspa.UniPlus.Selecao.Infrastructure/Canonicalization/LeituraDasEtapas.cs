@@ -23,6 +23,7 @@ internal static class LeituraDasEtapas
     private static string[] ChavesDaEtapa(string versao) =>
     [
         .. ChavesComunsDaEtapa, .. RegraDeDivisaoDeVotosNoEnvelope.ChavesDaVersao(versao),
+        .. versao == SnapshotPublicacaoCanonicalizer.SchemaVersionAtual ? ["condicaoDoPublico"] : Array.Empty<string>(),
     ];
 
     private static readonly string[] ChavesComunsDaEtapa =
@@ -188,10 +189,9 @@ internal static class LeituraDasEtapas
         leitor.ExigirChaves(item, caminho, [.. ChavesDaEtapa(leitor.SchemaVersion), .. VinculosDaPreAnaliseNoEnvelope.DaEtapa(leitor.SchemaVersion)]);
 
         EtapaProcesso? etapa = ReidratarEtapa(leitor, item, caminho);
-        if (etapa is null)
-        {
-            return null;
-        }
+        if (etapa is null) return null;
+
+        LerCondicaoDoPublico(leitor, item, caminho, etapa);
 
         List<ProdutoDaEtapa> produtos = LerProdutosDaEtapa(leitor, item, caminho);
 
@@ -199,6 +199,18 @@ internal static class LeituraDasEtapas
             && DeclararTiposDeDecisao(leitor, etapa, item, caminho) is not null
             && RegraDeDivisaoDeVotosNoEnvelope.Declarar(leitor, etapa, item, caminho) is not null
             ? DeclararFilhas(leitor, etapa, produtos, item, caminho, conferencias) : null;
+    }
+
+    private static void LerCondicaoDoPublico(LeitorEnvelope leitor, JsonObject item, string caminho, EtapaProcesso etapa)
+    {
+        if (leitor.SchemaVersion != SnapshotPublicacaoCanonicalizer.SchemaVersionAtual) return;
+        if (item["condicaoDoPublico"] is JsonArray { Count: 0 })
+        {
+            leitor.Malformado<EtapaProcesso?>($"{caminho}.condicaoDoPublico", "a lista de alternativas não pode ser vazia.");
+            return;
+        }
+
+        etapa.DefinirCondicaoDoPublico(ItensDeConferenciaNoEnvelope.LerCondicoes(leitor, item, caminho, "condicaoDoPublico"));
     }
 
     private static EtapaProcesso? DeclararTiposDeDecisao(LeitorEnvelope leitor, EtapaProcesso etapa, JsonObject item, string caminho)

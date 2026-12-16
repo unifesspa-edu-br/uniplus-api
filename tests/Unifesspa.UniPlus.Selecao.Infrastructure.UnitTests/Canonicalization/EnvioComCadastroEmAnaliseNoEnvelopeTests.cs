@@ -19,6 +19,15 @@ public sealed class EnvioComCadastroEmAnaliseNoEnvelopeTests
     private const string Chave = EnvioComCadastroEmAnaliseNoEnvelope.Chave;
 
     [Theory]
+    [InlineData("0.0.60")]
+    [InlineData("0.0.61")]
+    [InlineData("0.0.62")]
+    public void Chaves_VersaoComDeclaracao_ExigeAChave(string versao)
+    {
+        EnvioComCadastroEmAnaliseNoEnvelope.Chaves(versao).Should().Equal(Chave);
+    }
+
+    [Theory]
     [InlineData(null)]
     [InlineData(true)]
     [InlineData(false)]

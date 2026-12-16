@@ -17,7 +17,7 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 /// </summary>
 public sealed class EnvelopeCodec : IRegistroCodecsEnvelope
 {
-    private static readonly string[] VersoesAceitas = ["0.0.59", "0.0.60"];
+    private static readonly string[] VersoesAceitas = ["0.0.59", "0.0.60", SnapshotPublicacaoCanonicalizer.SchemaVersionAtual];
     private static readonly string[] BlocosReais =
     [
         "motivosDeDecisao",

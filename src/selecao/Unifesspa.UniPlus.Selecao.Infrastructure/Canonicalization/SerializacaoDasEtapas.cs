@@ -47,6 +47,7 @@ internal static class SerializacaoDasEtapas
     private static JsonObject SerializarEtapaSemIdentidade(EtapaProcesso etapa, ConferenciasDasBancasPorChave conferencias)
     {
         JsonObject item = new() { ["bancas"] = SerializarBancas(etapa, conferencias) };
+        item["condicaoDoPublico"] = etapa.CondicaoDoPublico is { } condicao ? SerializacaoDosPredicados.SerializarNaOrdem(condicao) : null;
         AcrescentarIdentificacao(item, etapa);
         AcrescentarAvaliacao(item, etapa);
         AcrescentarPeriodo(item, etapa);

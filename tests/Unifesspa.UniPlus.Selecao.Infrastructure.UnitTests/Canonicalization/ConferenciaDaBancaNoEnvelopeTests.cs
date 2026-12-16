@@ -16,27 +16,27 @@ public sealed class ConferenciaDaBancaNoEnvelopeTests
     private static readonly Guid OrigemDaCota = new("bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb");
 
     [Fact]
-    public void Banca_SemDeclarar_EscreveMarcaFalsaEListasVazias()
+    public void Banca_SemDeclarar_EscreveMarcaFalsaENulo()
     {
         JsonObject banca = Fase([], BancaRequerida.Criar(Chave(), Tipo(), []))["bancasRequeridas"]![0]!.AsObject();
 
         banca["filtroDeModalidadesDeclarado"]!.GetValue<bool>().Should().BeFalse();
-        banca["modalidadesDaConvocacao"]!.AsArray().Should().BeEmpty();
+        banca.ContainsKey("modalidadesDaConvocacao").Should().BeTrue();
+        banca["modalidadesDaConvocacao"].Should().BeNull();
         banca["itensDeConferencia"]!.AsArray().Should().BeEmpty();
     }
 
     [Fact]
-    public void Banca_FiltroDeclaradoEVazio_VoltaDeclaradoSemModalidades()
+    public void Banca_FiltroDeclaradoEVazio_Recusa()
     {
         JsonObject fase = Fase([], BancaRequerida.Criar(Chave(), Tipo(), []));
         ComModalidades(fase["bancasRequeridas"]![0]!.AsObject());
         LeitorEnvelope leitor = new();
 
-        BancasLidas<BancaRequerida> lidas = LeituraDoCronograma.LerBancasRequeridas(leitor, fase, "fase");
+        LeituraDoCronograma.LerBancasRequeridas(leitor, fase, "fase");
 
-        leitor.Falhou.Should().BeFalse();
-        lidas.Conferencias.Single().Modalidades.Should().NotBeNull().And.BeEmpty();
-        lidas.Conferencias.Single().Itens.Should().BeEmpty();
+        leitor.Falhou.Should().BeTrue();
+        leitor.Erro.Message.Should().Contain("modalidadesDaConvocacao").And.Contain("vazia");
     }
 
     [Fact]

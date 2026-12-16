@@ -24,7 +24,7 @@ internal static class BancasDaPublicacaoPrevistaNoEnvelope
     internal static string[] ChavesDaVersao(string versao) => versao switch
     {
         "0.0.59" => [],
-        "0.0.60" => ChavesDaVersaoAtual,
+        "0.0.60" or SnapshotPublicacaoCanonicalizer.SchemaVersionAtual => ChavesDaVersaoAtual,
         _ => throw new ArgumentOutOfRangeException(nameof(versao)),
     };
 

@@ -111,7 +111,7 @@ public sealed class BancaNovaEmFaseConcluidaTests
 
     private static Result<EnvelopeReidratado> LerVersao(VersaoConfiguracao versao)
     {
-        DocumentoCongelado documento = new(versao.ConfiguracaoCongeladaCanonica, "0.0.60", versao.AlgoritmoHash, versao.AtoCriadorHash);
+        DocumentoCongelado documento = new(versao.ConfiguracaoCongeladaCanonica, "0.0.62", versao.AlgoritmoHash, versao.AtoCriadorHash);
         VersaoConfiguracao copia = VersaoConfiguracao.Abrir(versao.ProcessoSeletivoId, documento, versao.AtoCriadorId,
             versao.AtorUsuarioContaId, versao.VigenteAPartirDe);
         return new EnvelopeCodec().Reidratar(copia);
