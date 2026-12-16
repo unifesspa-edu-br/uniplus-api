@@ -24,8 +24,9 @@ public sealed class BancoDasPublicacoesComContexto : IAsyncLifetime
         await using MonolitoDbContext banco = new(opcoes);
         await PreRequisitosDoBanco.AplicarAsync(banco);
         await banco.Database.EnsureCreatedAsync();
-        await AplicarScriptAsync(banco, "012_chaves_da_publicacao_com_contexto.sql");
-        await AplicarScriptAsync(banco, "013_publicacoes_com_contexto_somente_insercao.sql");
+        await AplicarScriptAsync(banco, "009_protecao_dos_historicos_da_inscricao.sql");
+        await AplicarScriptAsync(banco, "014_chaves_da_publicacao_com_contexto.sql");
+        await AplicarScriptAsync(banco, "015_publicacoes_com_contexto_somente_insercao.sql");
     }
 
     public async Task DisposeAsync() => await _postgres.DisposeAsync();

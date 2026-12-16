@@ -14,8 +14,8 @@ public sealed class ProtecaoDasPublicacoesComContextoTests(BancoDasPublicacoesCo
         await using NpgsqlConnection conexao = await banco.AbrirAsync();
         Func<Task> operacao = () => CenarioDasPublicacoesComContexto.ExecutarAsync(conexao, comando);
         PostgresException erro = (await operacao.Should().ThrowAsync<PostgresException>()).Which;
-        erro.SqlState.Should().Be("55006");
+        erro.SqlState.Should().Be("23514");
         erro.TableName.Should().Be(tabela);
-        erro.MessageText.Should().Be("O registro da publicação com contexto permite somente inclusão.");
+        erro.MessageText.Should().Be($"A tabela {tabela} é protegida contra esta operação.");
     }
 }
