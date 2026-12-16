@@ -55,12 +55,6 @@ public sealed class ExigenciaDaHomologacaoDasInscricoes : IExigenciaDeMotivos
         }
     }
 
-    internal static IReadOnlyList<FaseOuEtapaCitada> FasesRecusadasQueImpedemConhecerHomologacao(ConfiguracaoDeclarada configuracao)
-    {
-        CronogramaDoProcesso cronograma = CronogramaDoProcesso.Do(configuracao.Cronograma.CronogramaFases, configuracao.Origem);
-        return [.. cronograma.FasesRecusadasPelaLeitura, .. cronograma.FasesComParteRecusadaEm(FaseDeclarada.CampoDaRegraDeHomologacao)];
-    }
-
     private static IEnumerable<FaseComRegra> FasesComRegra(ConfiguracaoDeclarada configuracao, LugaresDaDecisao lugares)
     {
         CronogramaDoProcesso cronograma = CronogramaDoProcesso.Do(configuracao.Cronograma.CronogramaFases, configuracao.Origem);

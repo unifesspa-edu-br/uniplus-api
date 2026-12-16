@@ -54,7 +54,7 @@ internal static class QuemJulgaORecurso
         internal bool InstanciaSuperiorRecusada => Recurso.Recurso.AdmiteInstanciaSuperior && !Indeterminado && AvaliadoraQueEncerra is not null;
     }
 
-    /// <summary>Os itens recorridos das fases e depois os das etapas, cada um na posição do lugar e na ordem canônica dos procedimentos.</summary>
+    /// <summary>Os itens recorridos das fases e depois os das etapas, cada um na posição do lugar e na ordem oficial dos procedimentos.</summary>
     internal static IReadOnlyList<ItemJulgado> Itens(CronogramaDoProcesso cronograma, EtapasDoProcesso etapas)
     {
         ArgumentNullException.ThrowIfNull(cronograma);

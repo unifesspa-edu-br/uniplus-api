@@ -7,9 +7,6 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 internal readonly record struct Veredicto(
     IReadOnlyList<FieldError> Causas, IReadOnlyList<FaseOuEtapaCitada> FasesEEtapasRecusadas, bool AindaNaoSeAplica)
 {
-    internal ItemConformidade NoItem(string codigo, string dimensao, string mensagem) =>
-        new(codigo, dimensao, FaseOuEtapaCitada.ComParteRecusada(mensagem, FasesEEtapasRecusadas), Conforme);
-
     internal bool Indeterminado => AindaNaoSeAplica || FasesEEtapasRecusadas.Count > 0;
 
     internal bool Conforme => Causas.Count == 0 && !Indeterminado;
@@ -17,6 +14,9 @@ internal readonly record struct Veredicto(
     internal static Veredicto Atendido => new([], [], false);
 
     internal static Veredicto SemJulgar => new([], [], true);
+
+    internal ItemConformidade NoItem(string codigo, string dimensao, string mensagem) =>
+        new(codigo, dimensao, FaseOuEtapaCitada.ComParteRecusada(mensagem, FasesEEtapasRecusadas), Conforme);
 
     internal static Veredicto SemJulgarPor(IReadOnlyList<FaseOuEtapaCitada> partes) => new([], partes, false);
 

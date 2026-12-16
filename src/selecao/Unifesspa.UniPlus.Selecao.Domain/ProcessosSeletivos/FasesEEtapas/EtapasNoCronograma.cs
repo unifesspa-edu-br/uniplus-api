@@ -9,7 +9,7 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 /// <summary>
 /// A etapa acontece numa fase do cronograma: a fase que ela declara existe, a janela dela cabe na da fase e a fase que agrupa
 /// etapas tem ao menos uma que declare acontecer nela. A fase repetida no cronograma ou com janela invertida não tem como
-/// abrigar a conferência, e o item que a projeta fica vermelho: não há como verificá-la.
+/// abrigar a conferência, e o item que a projeta fica não conforme: não há como verificá-la.
 /// </summary>
 public static class EtapasNoCronograma
 {
@@ -57,8 +57,8 @@ public static class EtapasNoCronograma
         ArgumentNullException.ThrowIfNull(cronograma);
         ArgumentNullException.ThrowIfNull(etapas);
         EtapaDeclarada[] semFase = [.. etapas.Etapas.Where(static etapa => etapa.FaseCodigo is null)];
-        EtapaDeclarada[] recusadas = [.. semFase.Where(static etapa => etapa.ParteRecusadaEm("faseCodigo"))];
-        FaseOuEtapaCitada[] partes = [.. recusadas.Select(static etapa => etapa.Citada),
+        FaseOuEtapaCitada[] recusadas = [.. new EtapasDoProcesso(semFase).EtapasComParteRecusadaEm("faseCodigo")];
+        FaseOuEtapaCitada[] partes = [.. recusadas,
             .. (recusadas.Length > 0 ? etapas.FasesRecusadasPelaLeitura : [])];
         return Item("cronograma_fase_agrupadora_sem_etapa_pontuada",
             FaseOuEtapaCitada.ComParteRecusada("Cronograma: toda fase que agrupa etapas tem ao menos uma etapa que acontece nela", partes),
@@ -71,7 +71,7 @@ public static class EtapasNoCronograma
         ArgumentNullException.ThrowIfNull(cronograma);
         ArgumentNullException.ThrowIfNull(etapas);
         EtapaDeclarada[] semJulgar = [.. etapas.Etapas.Where(etapa => FaseDaEtapaSemComoConferir(cronograma, etapas, etapa))];
-        FaseOuEtapaCitada[] partes = [.. semJulgar.Where(static etapa => etapa.ParteRecusadaEm("faseCodigo")).Select(static etapa => etapa.Citada),
+        FaseOuEtapaCitada[] partes = [.. new EtapasDoProcesso(semJulgar).EtapasComParteRecusadaEm("faseCodigo"),
             .. (semJulgar.Length > 0 ? cronograma.FasesRecusadasPelaLeitura : [])];
         return Item("cronograma_etapa_declara_a_fase",
             FaseOuEtapaCitada.ComParteRecusada("Cronograma: toda etapa declara uma fase que está no cronograma", partes),

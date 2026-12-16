@@ -31,8 +31,8 @@ internal static class JulgadorasIndeterminadas
     internal static IReadOnlyList<FaseOuEtapaCitada> BancasDaFaseDaEtapaIncertas(CronogramaDoProcesso cronograma, EtapaDeclarada etapa) =>
     [
         .. FaseDaEtapaPodeTerSidoRecusada(cronograma, etapa) ? cronograma.FasesRecusadasPelaLeitura : [],
-        .. etapa.FaseCodigo is { } codigo ? cronograma.FasesDeCodigo(codigo)
-            .Where(fase => fase.ParteRecusadaEm(FaseDeclarada.ListaDasBancasRequeridas)).Select(static fase => fase.Citada) : [],
+        .. etapa.FaseCodigo is { } codigo ? new CronogramaDoProcesso([.. cronograma.FasesDeCodigo(codigo)])
+            .FasesComParteRecusadaEm(FaseDeclarada.ListaDasBancasRequeridas) : [],
     ];
 
     private static bool FaseComParteRecusada(FaseDeclarada fase) =>
@@ -43,7 +43,7 @@ internal static class JulgadorasIndeterminadas
 
     private static IReadOnlyList<FaseOuEtapaCitada> EtapasQueAvaliamComParteRecusada(FaseDeclarada fase, EtapasDoProcesso etapas, AlvoDoProcedimentoDeRecurso? alvo) => alvo switch
     {
-        null => [.. etapas.EtapasRecusadasPelaLeitura, .. etapas.DaFase(fase).Where(BancasRecusadas).Select(static etapa => etapa.Citada)],
+        null => [.. etapas.EtapasRecusadasPelaLeitura, .. new EtapasDoProcesso([.. etapas.DaFase(fase)]).EtapasComParteRecusadaEm(EtapaDeclarada.ListaDasBancas)],
         { Tipo: TipoDeAlvoDoProcedimentoDeRecurso.ItemDeAvaliacao } => EtapaDoAlvoComBancasRecusadas(etapas, alvo),
         _ => [],
     };

@@ -6,7 +6,7 @@ using Unifesspa.UniPlus.Regras.Formularios;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Formularios;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
-/// <summary>Os itens do painel sobre os formulários, na ordem do verificação.</summary>
+/// <summary>Os itens do painel sobre os formulários, na ordem das verificações.</summary>
 internal static class ItensDosFormularios
 {
     internal static IReadOnlyList<ItemConformidade> Avaliar(ConfiguracaoDeclarada configuracao) =>
@@ -24,7 +24,7 @@ internal static class ItensDosFormularios
 
     private static ItemConformidade ItemDoPrazo(ConfiguracaoDeclarada configuracao)
     {
-        (bool SemJulgar, IReadOnlyList<FaseOuEtapaCitada> Partes) julgamento = PrazosDeEnvioDosFormularios.FasesSemJulgar(configuracao, configuracao.CronogramaLido());
+        (bool SemJulgar, IReadOnlyList<FaseOuEtapaCitada> Partes) julgamento = PrazosDeEnvioDosFormularios.FasesQueImpedemConferirPrazos(configuracao, configuracao.CronogramaLido());
         return new ItemConformidade("formulario_prazo_de_envio_fora_da_fase", DimensaoConformidade.ColetaDeDados,
             FaseOuEtapaCitada.ComParteRecusada("Formulários: o prazo de envio de cada um fica dentro do período da fase", julgamento.Partes),
             !PrazosDeEnvioDosFormularios.Causas(configuracao).Any() && !julgamento.SemJulgar);

@@ -1,6 +1,8 @@
 namespace Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Conformidade;
 
 using Unifesspa.UniPlus.Selecao.Domain.MotivosDeDecisao;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Formularios;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.HomologacaoDasInscricoes;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 /// <summary>
@@ -14,7 +16,7 @@ internal static class ItensDosMotivosDeDecisao
     {
         LugaresDaDecisao lugares = LugaresDaDecisao.Da(configuracao);
         FaseOuEtapaCitada[] partesDaCobertura = [.. lugares.PartesRecusadasNaDeclaracaoDosTipos
-            .Union(ExigenciaDaHomologacaoDasInscricoes.FasesRecusadasQueImpedemConhecerHomologacao(configuracao))];
+            .Union(ExigenciaDaHomologacaoPorOrigem.FasesRecusadasQueImpedemConhecerHomologacao(configuracao.CronogramaLido()))];
 
         return
         [

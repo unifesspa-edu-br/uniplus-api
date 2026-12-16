@@ -47,7 +47,7 @@ public static class PrazosDeEnvioDosFormularios
                 .Concat(CausasDaInscricao(formularios[indice], cronograma, indice)));
     }
 
-    internal static (bool SemJulgar, IReadOnlyList<FaseOuEtapaCitada> Partes) FasesSemJulgar(ConfiguracaoDeclarada configuracao, CronogramaDoProcesso cronograma)
+    internal static (bool SemJulgar, IReadOnlyList<FaseOuEtapaCitada> Partes) FasesQueImpedemConferirPrazos(ConfiguracaoDeclarada configuracao, CronogramaDoProcesso cronograma)
     {
         FormularioProcesso[] semJulgar = [.. configuracao.Coleta.Formularios.Where(formulario => formulario.PrazoDeEnvio is not null
             && (Fase(formulario, cronograma) is not { } fase || fase.Janela.Invertida))];

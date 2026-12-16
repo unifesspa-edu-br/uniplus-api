@@ -3,8 +3,8 @@ namespace Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Recursos;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Cronograma;
-using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Formularios;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Etapas;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Formularios;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 internal static class FormulariosDosRecursos
@@ -17,7 +17,7 @@ internal static class FormulariosDosRecursos
             .SelectMany(i => DaFase(configuracao, cronograma, i)),
     ];
 
-    internal static IReadOnlyList<FaseOuEtapaCitada> PartesRecusadas(ConfiguracaoDeclarada configuracao) =>
+    internal static IReadOnlyList<FaseOuEtapaCitada> FasesEEtapasQueImpedemConferirFormularios(ConfiguracaoDeclarada configuracao) =>
     [
         .. PendenciasDosProcedimentosDeRecurso.FasesEEtapasQueImpedemConferirProcedimentos(configuracao),
         .. EtapasDoProcesso.Das(configuracao.Avaliacao.Etapas, configuracao.Origem).EtapasComParteRecusadaEm("faseCodigo"),

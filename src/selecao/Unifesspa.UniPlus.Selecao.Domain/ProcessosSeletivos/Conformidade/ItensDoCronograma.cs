@@ -67,7 +67,7 @@ internal static class ItensDoCronograma
 
     private static ItemConformidade ItemDosFormularios(ConfiguracaoDeclarada configuracao, CronogramaDoProcesso cronograma)
     {
-        IReadOnlyList<FaseOuEtapaCitada> partes = FormulariosDosRecursos.PartesRecusadas(configuracao);
+        IReadOnlyList<FaseOuEtapaCitada> partes = FormulariosDosRecursos.FasesEEtapasQueImpedemConferirFormularios(configuracao);
         return Item("cronograma_formulario_do_recurso", FaseOuEtapaCitada.ComParteRecusada(
             "Cronograma: cada recurso indica formulário adequado", partes),
             FormulariosDosRecursos.Causas(configuracao, cronograma).Count == 0 && partes.Count == 0

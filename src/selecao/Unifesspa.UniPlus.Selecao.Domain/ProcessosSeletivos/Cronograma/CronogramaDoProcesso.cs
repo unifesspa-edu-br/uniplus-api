@@ -59,7 +59,7 @@ public sealed record CronogramaDoProcesso
         };
     }
 
-    /// <summary>Se alguma fase tem parte recusada na lista dos produtos: o que se conclui da publicação de resultado de todas fica sem julgar.</summary>
+    /// <summary>As fases com parte recusada no caminho dado.</summary>
     internal IReadOnlyList<FaseOuEtapaCitada> FasesComParteRecusadaEm(string caminho) =>
         [.. Fases.Where(item => item.ParteRecusadaEm(caminho)).Select(static item => item.Citada)];
 
@@ -115,7 +115,7 @@ public sealed record CronogramaDoProcesso
     }
 
     /// <summary>
-    /// O item de que as declarações das fases não têm recusa fora das que já têm item próprio (âncora do recurso, candidatos
+    /// O item de que as declarações das fases não têm recusa fora das que já têm item próprio (evento que inicia o prazo do recurso, candidatos
     /// atendidos das bancas e candidatos atendidos na banca de recursos): a conferência da configuração recusa toda declaração, e o painel mostra o que sobra aqui.
     /// </summary>
     public ItemConformidade ItemDasDeclaracoes() => new(

@@ -26,6 +26,7 @@ public sealed record EtapasDoProcesso
 
     public IReadOnlyList<EtapaDeclarada> Etapas { get; }
 
+    /// <summary>As etapas com parte recusada no caminho dado.</summary>
     internal IReadOnlyList<FaseOuEtapaCitada> EtapasComParteRecusadaEm(string caminho) =>
         [.. Etapas.Where(etapa => etapa.ParteRecusadaEm(caminho)).Select(static etapa => etapa.Citada)];
 
@@ -57,7 +58,7 @@ public sealed record EtapasDoProcesso
     public static EtapasDoProcesso Das(IEnumerable<EtapaProcesso> etapas) => Das(etapas, OrigemNoDocumento.Identidade);
 
     /// <summary>
-    /// As etapas, na ordem canônica, lidas contra a origem do documento: a lista de uma etapa com parte recusada pela leitura
+    /// As etapas, na ordem oficial, lidas contra a origem do documento: a lista de uma etapa com parte recusada pela leitura
     /// fica sem julgar nas regras que a quantificam.
     /// </summary>
     public static EtapasDoProcesso Das(IEnumerable<EtapaProcesso> etapas, OrigemNoDocumento origem)
@@ -185,7 +186,7 @@ public sealed record EtapasDoProcesso
         || etapa.ParteRecusadaEm(EtapaDeclarada.ListaDosRecursos);
 
     /// <summary>
-    /// O item de que as declarações das etapas não têm recusa fora das que já têm item próprio (âncora do recurso): a conferência da
+    /// O item de que as declarações das etapas não têm recusa fora das que já têm item próprio (evento que inicia o prazo do recurso): a conferência da
     /// configuração recusa toda declaração, e o painel mostra o que sobra aqui.
     /// </summary>
     public ItemConformidade ItemDasDeclaracoes() => new(
