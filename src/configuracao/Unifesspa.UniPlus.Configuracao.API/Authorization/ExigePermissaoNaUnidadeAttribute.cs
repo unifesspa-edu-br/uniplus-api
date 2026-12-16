@@ -11,7 +11,6 @@ using Unifesspa.UniPlus.Configuracao.Application.Permissoes;
 using Unifesspa.UniPlus.Configuracao.Application.Queries.Assinantes;
 using Unifesspa.UniPlus.Infrastructure.Core.Authorization;
 using Unifesspa.UniPlus.Infrastructure.Core.Errors;
-using Unifesspa.UniPlus.Kernel.Domain.Enums;
 using Unifesspa.UniPlus.Kernel.Results;
 
 /// <summary>
@@ -68,7 +67,7 @@ public sealed class ExigePermissaoNaUnidadeAttribute : Attribute, IAsyncAuthoriz
     // A rota exige o parâmetro como guid, então um valor que não seja guid nem chega aqui; o guid vazio nunca é unidade e cai na recusa.
     private async Task<ResultadoDoAcesso> DecidirAsync(IVerificadorDeAcesso verificador, Guid unidadeId, CancellationToken cancellationToken)
     {
-        if (unidadeId == Guid.Empty || ResourceContext.From(ResourceTipo, ClassificacaoDeProtecao.Pessoal, unidadeId).Value is not { } resource)
+        if (LeituraRegistradaDeAssinantes.ResourceDaUnidade(ResourceTipo, unidadeId) is not { } resource)
         {
             return ResultadoDoAcesso.Negado;
         }
