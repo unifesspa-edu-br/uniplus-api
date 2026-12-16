@@ -70,6 +70,19 @@ public sealed class PublicoDaEtapaNaRetificacaoTests
     }
 
     [Fact]
+    public async Task Retificar_AlternativaComValorIlegivel_RecusaComparacao()
+    {
+        CenarioDeRetificacaoPublicada cenario = CenarioDeRetificacaoPublicada.Publicado();
+        cenario.ComConfiguracaoPublicadaDoProcesso();
+        const string invalida = """[[{"codigoDoDado":"MODALIDADE","operador":"IGUAL","valor":1.5}],[{"codigoDoDado":"MODALIDADE","operador":"IGUAL","valor":"AC"}]]""";
+
+        (Result resposta, _) = await RetificarAsync(cenario, Documento(Condicao), Documento(invalida));
+
+        resposta.Errors.Should().Contain(e => e.Field == "/etapas/0/condicaoDoPublico/0/0" && e.Error.Code == "PredicadoDnf.ValorIncompativelComTipo");
+        await cenario.Servicos.NadaFoiGravadoAsync();
+    }
+
+    [Fact]
     public async Task Retificar_CondicaoImpossivel_Recusa()
     {
         CenarioDeRetificacaoPublicada cenario = CenarioDeRetificacaoPublicada.Publicado();

@@ -75,6 +75,37 @@ public sealed class ConferenciaDoCronogramaNaPublicacaoTests
         pendencia.Message.Should().Contain("fase que não está no cronograma").And.NotContain("Prova").And.NotContain("RESULTADO_FINAL");
     }
 
+    [Theory]
+    [InlineData("1.5", Unifesspa.UniPlus.Regras.Enums.Operador.Igual)]
+    [InlineData("9223372036854775808", Unifesspa.UniPlus.Regras.Enums.Operador.MaiorIgual)]
+    [InlineData("[1,\"AC\"]", Unifesspa.UniPlus.Regras.Enums.Operador.AlgumDe)]
+    public void Publicacao_AlternativaComValorIlegivel_RecusaComparacao(string valor, Unifesspa.UniPlus.Regras.Enums.Operador operador)
+    {
+        ProcessoSeletivo processo = ProcessoComEtapas(
+            EtapaDaProvaObjetiva("Prova", CaraterEtapa.Classificatoria, 1m, faseCodigo: "RESULTADO_FINAL"));
+        Unifesspa.UniPlus.Regras.ValueObjects.CondicaoDnf invalida = Unifesspa.UniPlus.Regras.ValueObjects.CondicaoDnf.Criar("MODALIDADE", operador, System.Text.Json.JsonDocument.Parse(valor).RootElement).Value!;
+        Unifesspa.UniPlus.Regras.ValueObjects.CondicaoDnf valida = Unifesspa.UniPlus.Regras.ValueObjects.CondicaoDnf.Criar("MODALIDADE", Unifesspa.UniPlus.Regras.Enums.Operador.Igual, System.Text.Json.JsonSerializer.SerializeToElement("AC")).Value!;
+        processo.Etapas.Single().DefinirCondicaoDoPublico(Unifesspa.UniPlus.Regras.ValueObjects.PredicadoDnf.CriarDeCondicoesAgrupadas([(0, invalida), (1, valida)]).Value!);
+
+        IReadOnlyList<FieldError> causas = ConfiguracaoAptaACongelar.Conferir(processo.Id, processo.Declaracao(), CadastrosDeTeste.Para(processo)).Errors;
+
+        causas.Should().Contain(erro => erro.Field == "etapas[0].condicaoDoPublico[0][0]" && erro.Error.Code == "PredicadoDnf.ValorIncompativelComTipo");
+    }
+
+    [Fact]
+    public void Publicacao_DadoMaiorQueLimiteDoEnvelope_RecusaComparacao()
+    {
+        ProcessoSeletivo processo = ProcessoComEtapas(
+            EtapaDaProvaObjetiva("Prova", CaraterEtapa.Classificatoria, 1m, faseCodigo: "RESULTADO_FINAL"));
+        Unifesspa.UniPlus.Regras.ValueObjects.CondicaoDnf condicao = Unifesspa.UniPlus.Regras.ValueObjects.CondicaoDnf.Criar(
+            new string('A', 51), Unifesspa.UniPlus.Regras.Enums.Operador.Igual, System.Text.Json.JsonSerializer.SerializeToElement("AC")).Value!;
+        processo.Etapas.Single().DefinirCondicaoDoPublico(Unifesspa.UniPlus.Regras.ValueObjects.PredicadoDnf.CriarDeCondicoesAgrupadas([(0, condicao)]).Value!);
+
+        IReadOnlyList<FieldError> causas = ConfiguracaoAptaACongelar.Conferir(processo.Id, processo.Declaracao(), CadastrosDeTeste.Para(processo)).Errors;
+
+        causas.Should().Contain(erro => erro.Field == "etapas[0].condicaoDoPublico[0][0]" && erro.Error.Code == "PredicadoDnf.DadoDesconhecido");
+    }
+
     [Fact]
     public void Publicacao_CondicaoSemModalidadeOferecida_RecusaNoCampoDaEtapa()
     {
