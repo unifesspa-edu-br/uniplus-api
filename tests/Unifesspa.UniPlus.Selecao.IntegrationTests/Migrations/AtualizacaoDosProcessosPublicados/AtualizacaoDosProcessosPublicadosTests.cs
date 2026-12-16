@@ -30,6 +30,7 @@ public sealed class AtualizacaoDosProcessosPublicadosTests : IAsyncLifetime, IDi
     private const string MigrationDoResultadoPorBanca = "AceitaOResultadoPorBancaNaFormaDeAberturaDoRecurso";
     private const string MigrationDoEnvioComCadastroEmAnalise = "AdicionaEnvioComCadastroEmAnaliseAoFormulario";
     private const string MigrationDasDesignacoesNaBanca = "AdicionaDesignacoesSubstituicoesETermoNaBanca";
+    private const string MigrationDaCondicaoDoPublicoDaEtapa = "AdicionaCondicaoDoPublicoDaEtapa";
     private const string MigrationDeOrigem = "20261210185401_DesativaOpcaoNaoInformadoDeCorOuRaca";
     private readonly BancoParadoNaMigrationAnterior _banco = new(MigrationDasBancas, UniPlusDbContext.EsquemaDaPlataforma);
 
@@ -47,7 +48,7 @@ public sealed class AtualizacaoDosProcessosPublicadosTests : IAsyncLifetime, IDi
 
     private static void ConferirMigracoesPendentes(string[] pendentes)
     {
-        pendentes.Should().HaveCount(10);
+        pendentes.Should().HaveCount(11);
         pendentes[0].Should().EndWith("_" + MigrationDasBancas);
         pendentes[1].Should().EndWith("_" + MigrationDaConclusaoDaFase);
         pendentes[2].Should().EndWith("_" + MigrationDasListasEDasCondicoesDasBancas);
@@ -58,6 +59,7 @@ public sealed class AtualizacaoDosProcessosPublicadosTests : IAsyncLifetime, IDi
         pendentes[7].Should().EndWith("_" + MigrationDoResultadoPorBanca);
         pendentes[8].Should().EndWith("_" + MigrationDoEnvioComCadastroEmAnalise);
         pendentes[9].Should().EndWith("_" + MigrationDasDesignacoesNaBanca);
+        pendentes[10].Should().EndWith("_" + MigrationDaCondicaoDoPublicoDaEtapa);
     }
 
     public Task DisposeAsync() => _banco.DisposeAsync();
