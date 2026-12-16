@@ -4,6 +4,7 @@ public enum AssuntoDaBancaMantida
 {
     RegraDeDeliberacao,
     ItensDeConferencia,
+    ImpedimentoDeQuemAvaliou,
 }
 
 public sealed record MudancaDaBancaMantida(bool NaEtapa, string ChaveDoLugar, string ChaveDaBanca, string Ponteiro, AssuntoDaBancaMantida Assunto)
@@ -29,6 +30,7 @@ public sealed record MudancaDaBancaMantida(bool NaEtapa, string ChaveDoLugar, st
         {
             ("regraDeDeliberacao", TipoDaAlteracao.CampoAlterado) => AssuntoDaBancaMantida.RegraDeDeliberacao,
             ("itensDeConferencia", TipoDaAlteracao.CampoAlterado or TipoDaAlteracao.ParteIncluida or TipoDaAlteracao.ParteRetirada or TipoDaAlteracao.OrdemAlterada) => AssuntoDaBancaMantida.ItensDeConferencia,
+            ("impedeQuemAvaliouDeJulgarORecurso", TipoDaAlteracao.CampoAlterado) => AssuntoDaBancaMantida.ImpedimentoDeQuemAvaliou,
             _ => null,
         };
 }

@@ -15,6 +15,29 @@ public sealed class ConferenciaDaBancaMantidaNaRetificacaoTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
+    public void Conferir_ImpedimentoEmFaseNaoIniciada_NaoRecusa(bool naEtapa)
+    {
+        (FaseCronograma fase, EtapaProcesso etapa) = Base(1);
+        Conferir(fase, etapa, false, AlteracaoDeImpedimento(fase, etapa, naEtapa)).Should().BeEmpty();
+    }
+
+    [Theory]
+    [InlineData(false, 1, RetificacaoErrorCodes.FaseEmAndamentoAlterada)]
+    [InlineData(false, -1, RetificacaoErrorCodes.FaseConcluidaAlterada)]
+    [InlineData(true, 1, RetificacaoErrorCodes.FaseEmAndamentoAlterada)]
+    [InlineData(true, -1, RetificacaoErrorCodes.FaseConcluidaAlterada)]
+    public void Conferir_ImpedimentoEmFaseIniciada_RecusaComMensagemDoImpedimento(bool naEtapa, int fim, string codigo)
+    {
+        (FaseCronograma fase, EtapaProcesso etapa) = Base(fim);
+        FieldError recusa = Conferir(fase, etapa, true, AlteracaoDeImpedimento(fase, etapa, naEtapa)).Should().ContainSingle().Subject;
+        recusa.Field.Should().Be("/impedimento");
+        recusa.Error.Code.Should().Be(codigo);
+        recusa.Error.Message.Should().Contain("a declaração de impedimento de quem avaliou na banca não muda");
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
     public void Conferir_FaseNaoIniciada_NaoRecusa(bool naEtapa)
     {
         (FaseCronograma fase, EtapaProcesso etapa) = Base(1);
@@ -83,6 +106,10 @@ public sealed class ConferenciaDaBancaMantidaNaRetificacaoTests
     private static AlteracoesDoDocumento.Alteracao AlteracaoDeItens(FaseCronograma fase, EtapaProcesso etapa, bool naEtapa) =>
         new(naEtapa ? "/etapas" : "/cronograma/fases", naEtapa ? etapa.Chave.Valor : fase.Chave.Valor,
             $"{(naEtapa ? "bancas" : "bancasRequeridas")}/banca/itensDeConferencia", "/itens", TipoDaAlteracao.ParteIncluida);
+
+    private static AlteracoesDoDocumento.Alteracao AlteracaoDeImpedimento(FaseCronograma fase, EtapaProcesso etapa, bool naEtapa) =>
+        new(naEtapa ? "/etapas" : "/cronograma/fases", naEtapa ? etapa.Chave.Valor : fase.Chave.Valor,
+            $"{(naEtapa ? "bancas" : "bancasRequeridas")}/banca/impedeQuemAvaliouDeJulgarORecurso", "/impedimento", TipoDaAlteracao.CampoAlterado);
 
     private static IReadOnlyList<FieldError> Conferir(FaseCronograma fase, EtapaProcesso etapa, bool iniciada, params AlteracoesDoDocumento.Alteracao[] alteracoes) =>
         ConferenciaDaBancaMantidaNaRetificacao.Conferir(new(alteracoes), new([fase], [etapa], Dados(iniciada ? Iniciadas(fase) : Iniciadas())));

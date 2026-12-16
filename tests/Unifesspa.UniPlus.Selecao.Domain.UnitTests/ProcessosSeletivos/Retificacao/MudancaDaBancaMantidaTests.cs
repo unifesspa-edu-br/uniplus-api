@@ -7,6 +7,30 @@ using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Retificacao;
 public sealed class MudancaDaBancaMantidaTests
 {
     [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void De_ImpedimentoAlterado_RetornaAssuntoELugar(bool naEtapa)
+    {
+        string lista = naEtapa ? "bancas" : "bancasRequeridas";
+        AlteracoesDoDocumento.Alteracao alteracao = new(naEtapa ? "/etapas" : "/cronograma/fases", "lugar", $"{lista}/banca/impedeQuemAvaliouDeJulgarORecurso", "/ponteiro", TipoDaAlteracao.CampoAlterado);
+        MudancaDaBancaMantida.De(alteracao).Should().Be(new MudancaDaBancaMantida(naEtapa, "lugar", "banca", "/ponteiro", AssuntoDaBancaMantida.ImpedimentoDeQuemAvaliou));
+    }
+
+    [Theory]
+    [InlineData(false, TipoDaAlteracao.ParteIncluida)]
+    [InlineData(false, TipoDaAlteracao.ParteRetirada)]
+    [InlineData(false, TipoDaAlteracao.OrdemAlterada)]
+    [InlineData(true, TipoDaAlteracao.ParteIncluida)]
+    [InlineData(true, TipoDaAlteracao.ParteRetirada)]
+    [InlineData(true, TipoDaAlteracao.OrdemAlterada)]
+    public void De_ImpedimentoSemCampoAlterado_RetornaNulo(bool naEtapa, TipoDaAlteracao tipo)
+    {
+        string lista = naEtapa ? "bancas" : "bancasRequeridas";
+        AlteracoesDoDocumento.Alteracao alteracao = new(naEtapa ? "/etapas" : "/cronograma/fases", "lugar", $"{lista}/banca/impedeQuemAvaliouDeJulgarORecurso", "/ponteiro", tipo);
+        MudancaDaBancaMantida.De(alteracao).Should().BeNull();
+    }
+
+    [Theory]
     [InlineData("/cronograma/fases", "bancasRequeridas/banca/regraDeDeliberacao", false)]
     [InlineData("/cronograma/fases", "bancasRequeridas/banca/regraDeDeliberacao/faixaDeIntegrantes/minimo", false)]
     [InlineData("/etapas", "bancas/banca/regraDeDeliberacao/modo", true)]
