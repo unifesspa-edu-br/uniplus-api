@@ -122,10 +122,12 @@ internal sealed record PlanoAplicadoDaRetificacao(
 
     private void RetirarBancas()
     {
-        foreach (FaseCronograma fase in Declaracao.Cronograma.CronogramaFases.Where(fase => BancasRetiradas.Any(banca => !banca.NaEtapa && banca.ChaveDoLugar == fase.Chave.Valor)))
-            fase.RetirarBancas([.. BancasRetiradas.Where(banca => !banca.NaEtapa && banca.ChaveDoLugar == fase.Chave.Valor).Select(static banca => banca.Banca)]);
-        foreach (EtapaProcesso etapa in Declaracao.Avaliacao.Etapas.Where(etapa => BancasRetiradas.Any(banca => banca.NaEtapa && banca.ChaveDoLugar == etapa.Chave.Valor)))
-            etapa.RetirarBancas([.. BancasRetiradas.Where(banca => banca.NaEtapa && banca.ChaveDoLugar == etapa.Chave.Valor).Select(static banca => banca.Banca)]);
+        ILookup<(bool NaEtapa, string ChaveDoLugar), ChaveLocal> porLugar = BancasRetiradas
+            .ToLookup(static banca => (banca.NaEtapa, banca.ChaveDoLugar), static banca => banca.Banca);
+        foreach (FaseCronograma fase in Declaracao.Cronograma.CronogramaFases.Where(fase => porLugar.Contains((false, fase.Chave.Valor))))
+            fase.RetirarBancas([.. porLugar[(false, fase.Chave.Valor)]]);
+        foreach (EtapaProcesso etapa in Declaracao.Avaliacao.Etapas.Where(etapa => porLugar.Contains((true, etapa.Chave.Valor))))
+            etapa.RetirarBancas([.. porLugar[(true, etapa.Chave.Valor)]]);
     }
 
     private void IncluirBancas()

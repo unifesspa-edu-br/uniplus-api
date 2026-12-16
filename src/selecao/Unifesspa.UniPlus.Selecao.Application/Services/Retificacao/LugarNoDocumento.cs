@@ -48,10 +48,12 @@ internal sealed record LugarNoDocumento(string Ponteiro, string? Bloco, string? 
         new(Bloco ?? Ponteiro, Chave ?? chaveDaParte,
             Chave is null || Caminho.Count == 0 ? null : string.Join('/', Caminho), ponteiro, tipo);
 
-    public string PonteiroDaParteAlterada(int posicao, TipoDaAlteracao tipo) =>
-        Chave is null || BancaRetirada.Corresponde(ParteAlterada(Ponteiro, null, tipo))
-            || MudancaDaBancaMantida.De(ParteAlterada(Ponteiro, null, tipo)) is not null
+    public string PonteiroDaParteAlterada(int posicao, TipoDaAlteracao tipo)
+    {
+        AlteracoesDoDocumento.Alteracao alteracao = ParteAlterada(Ponteiro, null, tipo);
+        return Chave is null || BancaRetirada.Corresponde(alteracao) || MudancaDaBancaMantida.De(alteracao) is not null
             ? Ponteiro : NaPosicao(posicao).Ponteiro;
+    }
 
     // O bloco de quem não está numa lista com chave é o primeiro nível do documento que o contém.
     private string BlocoDoTopo() =>

@@ -76,8 +76,8 @@ public static class AlteracoesAceitasNaRetificacao
     {
         ArgumentNullException.ThrowIfNull(alteracao);
         return alteracao.Chave is not null && alteracao.Tipo == TipoDaAlteracao.ParteIncluida
-            && ((alteracao.Bloco == AlteracoesDoDocumento.BlocoDasFases && alteracao.Campo == "bancasRequeridas")
-                || (alteracao.Bloco == AlteracoesDoDocumento.BlocoDasEtapas && alteracao.Campo == "bancas"));
+            && AlteracoesDoDocumento.LugarDaBanca(alteracao) is not null
+            && alteracao.Campo is AlteracoesDoDocumento.CampoDasBancasDaFase or AlteracoesDoDocumento.CampoDasBancasDaEtapa;
     }
 
     private static bool DentroDeParteIncluida(AlteracoesDoDocumento.Alteracao alteracao, AlteracoesDoDocumento alteracoes) =>

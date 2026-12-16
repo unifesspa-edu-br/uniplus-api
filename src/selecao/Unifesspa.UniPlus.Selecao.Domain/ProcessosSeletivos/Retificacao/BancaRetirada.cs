@@ -29,27 +29,30 @@ public sealed record BancaRetirada(bool NaEtapa, string ChaveDoLugar, ChaveLocal
     {
         ArgumentNullException.ThrowIfNull(alteracao);
         return !string.IsNullOrEmpty(alteracao.Chave) && alteracao.Tipo == TipoDaAlteracao.ParteRetirada
-            && (alteracao.Bloco, alteracao.Campo) is (AlteracoesDoDocumento.BlocoDasFases, "bancasRequeridas")
-                or (AlteracoesDoDocumento.BlocoDasEtapas, "bancas");
+            && AlteracoesDoDocumento.LugarDaBanca(alteracao) is not null
+            && alteracao.Campo is AlteracoesDoDocumento.CampoDasBancasDaFase or AlteracoesDoDocumento.CampoDasBancasDaEtapa;
     }
 
     private static IEnumerable<BancaRetirada> DasFases(DeclaracoesDoDocumento documento, IReadOnlyList<FaseCronograma> fases, AlteracoesDoDocumento.Alteracao alteracao)
     {
         FaseNoDocumento? enviada = documento.Fases.FirstOrDefault(fase => fase.Chave == alteracao.Chave);
         FaseCronograma? publicada = fases.FirstOrDefault(fase => fase.Chave.Valor == alteracao.Chave);
-        if (enviada is null || publicada is null) return [];
-        HashSet<string> chaves = enviada.Bancas.Select(static banca => banca.Chave).ToHashSet(StringComparer.Ordinal);
-        return publicada.BancasRequeridas.Where(banca => !chaves.Contains(banca.Chave.Valor))
-            .Select(banca => new BancaRetirada(false, alteracao.Chave!, banca.Chave, banca.Id, alteracao.Ponteiro));
+        return Retiradas(enviada?.Bancas, publicada?.BancasRequeridas.Select(static banca => (banca.Chave, banca.Id)), alteracao, false);
     }
 
     private static IEnumerable<BancaRetirada> DasEtapas(DeclaracoesDoDocumento documento, IReadOnlyList<EtapaProcesso> etapas, AlteracoesDoDocumento.Alteracao alteracao)
     {
         EtapaNoDocumento? enviada = documento.Etapas.FirstOrDefault(etapa => etapa.Chave == alteracao.Chave);
         EtapaProcesso? publicada = etapas.FirstOrDefault(etapa => etapa.Chave.Valor == alteracao.Chave);
-        if (enviada is null || publicada is null) return [];
-        HashSet<string> chaves = enviada.Bancas.Select(static banca => banca.Chave).ToHashSet(StringComparer.Ordinal);
-        return publicada.Bancas.Where(banca => !chaves.Contains(banca.Chave.Valor))
-            .Select(banca => new BancaRetirada(true, alteracao.Chave!, banca.Chave, banca.Id, alteracao.Ponteiro));
+        return Retiradas(enviada?.Bancas, publicada?.Bancas.Select(static banca => (banca.Chave, banca.Id)), alteracao, true);
+    }
+
+    private static IEnumerable<BancaRetirada> Retiradas(IReadOnlyList<BancaNoDocumento>? enviadas,
+        IEnumerable<(ChaveLocal Chave, Guid Id)>? publicadas, AlteracoesDoDocumento.Alteracao alteracao, bool naEtapa)
+    {
+        if (enviadas is null || publicadas is null) return [];
+        HashSet<string> chaves = enviadas.Select(static banca => banca.Chave).ToHashSet(StringComparer.Ordinal);
+        return publicadas.Where(banca => !chaves.Contains(banca.Chave.Valor))
+            .Select(banca => new BancaRetirada(naEtapa, alteracao.Chave!, banca.Chave, banca.Id, alteracao.Ponteiro));
     }
 }
