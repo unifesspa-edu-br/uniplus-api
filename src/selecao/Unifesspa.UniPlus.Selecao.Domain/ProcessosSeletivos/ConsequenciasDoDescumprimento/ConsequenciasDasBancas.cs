@@ -29,8 +29,13 @@ internal static class ConsequenciasDasBancas
     /// Se a leitura recusou alguma fase ou etapa inteira, ou a lista de bancas de alguma, e as bancas que a conferência
     /// não alcançou ficam sem julgar. A parte recusada em outra propriedade da fase ou da etapa não afeta as bancas.
     /// </summary>
-    internal static bool SemJulgar(ConfiguracaoDeclarada configuracao) =>
-        configuracao.Origem.PartesRecusadas.Any(static parte => parte.Caminho is "fases" or "etapas" || parte.Caminho.Contains(".bancas", StringComparison.Ordinal));
+    internal static IReadOnlyList<FaseOuEtapaCitada> PartesSemJulgar(CronogramaDoProcesso cronograma, EtapasDoProcesso etapas) =>
+    [
+        .. cronograma.FasesRecusadasPelaLeitura,
+        .. etapas.EtapasRecusadasPelaLeitura,
+        .. cronograma.Fases.Where(static fase => fase.ParteRecusadaEm(FaseDeclarada.ListaDasBancasRequeridas)).Select(static fase => fase.Citada),
+        .. etapas.Etapas.Where(static etapa => etapa.ParteRecusadaEm(EtapaDeclarada.ListaDasBancas)).Select(static etapa => etapa.Citada),
+    ];
 
     private static IEnumerable<BancasParaConsequencias.BancaComExigencias> BancasComRetirada(ConfiguracaoDeclarada configuracao, CronogramaDoProcesso cronograma, EtapasDoProcesso etapas) =>
         BancasParaConsequencias.Ler(configuracao, cronograma, etapas)

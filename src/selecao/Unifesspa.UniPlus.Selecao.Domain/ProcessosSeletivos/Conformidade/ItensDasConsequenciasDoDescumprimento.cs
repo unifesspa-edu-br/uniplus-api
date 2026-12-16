@@ -27,10 +27,11 @@ internal static class ItensDasConsequenciasDoDescumprimento
     {
         CronogramaDoProcesso cronograma = CronogramaDoProcesso.Do(configuracao.Cronograma.CronogramaFases, configuracao.Origem);
         EtapasDoProcesso etapas = EtapasDoProcesso.Das(configuracao.Avaliacao.Etapas, configuracao.Origem);
+        IReadOnlyList<FaseOuEtapaCitada> partes = ConsequenciasDasBancas.PartesSemJulgar(cronograma, etapas);
         return [
-            new ItemConformidade("banca_acrescimo_nao_oferecido", DimensaoConformidade.ExigenciasDocumentais, "Descumprimento: retirada de acréscimo somente quando oferecido (banca)", PodeAvaliarAcrescimoDasBancas(configuracao) && !ConsequenciasDasBancas.Acrescimo(configuracao, cronograma, etapas).Any()),
-            new ItemConformidade("banca_sem_modalidade_em_questao", DimensaoConformidade.ExigenciasDocumentais, "Descumprimento: retirada da modalidade apenas quando há modalidade em questão (banca)", PodeAvaliarCoerenciaDasBancas(configuracao) && !ConsequenciasDasBancas.SemModalidade(configuracao, dados, cronograma, etapas).Any()),
-            new ItemConformidade("banca_retira_a_modalidade_sem_ampla_concorrencia", DimensaoConformidade.ExigenciasDocumentais, "Descumprimento: ampla concorrência ofertada para retirada da modalidade (banca)", PodeAvaliarCoerenciaDasBancas(configuracao) && !ConsequenciasDasBancas.SemAmpla(configuracao, dados, cronograma, etapas).Any()),
+            new ItemConformidade("banca_acrescimo_nao_oferecido", DimensaoConformidade.ExigenciasDocumentais, FaseOuEtapaCitada.ComParteRecusada("Descumprimento: retirada de acréscimo somente quando oferecido (banca)", partes), partes.Count == 0 && !CoerenciaDaConsequenciaDoDescumprimento.Recusada(configuracao, "fada") && !ConsequenciasDasBancas.Acrescimo(configuracao, cronograma, etapas).Any()),
+            new ItemConformidade("banca_sem_modalidade_em_questao", DimensaoConformidade.ExigenciasDocumentais, FaseOuEtapaCitada.ComParteRecusada("Descumprimento: retirada da modalidade apenas quando há modalidade em questão (banca)", partes), partes.Count == 0 && PodeAvaliarCoerenciaDasBancas(configuracao) && !ConsequenciasDasBancas.SemModalidade(configuracao, dados, cronograma, etapas).Any()),
+            new ItemConformidade("banca_retira_a_modalidade_sem_ampla_concorrencia", DimensaoConformidade.ExigenciasDocumentais, FaseOuEtapaCitada.ComParteRecusada("Descumprimento: ampla concorrência ofertada para retirada da modalidade (banca)", partes), partes.Count == 0 && PodeAvaliarCoerenciaDasBancas(configuracao) && !ConsequenciasDasBancas.SemAmpla(configuracao, dados, cronograma, etapas).Any()),
         ];
     }
 
@@ -38,13 +39,14 @@ internal static class ItensDasConsequenciasDoDescumprimento
     {
         CronogramaDoProcesso cronograma = CronogramaDoProcesso.Do(configuracao.Cronograma.CronogramaFases, configuracao.Origem);
         bool declaracoes = !CoerenciaDaConsequenciaDoDescumprimento.Recusada(configuracao, "formularios");
-        bool julgados = declaracoes && !ConsequenciasDosFormularios.ComFaseSemJulgar(configuracao, cronograma);
+        IReadOnlyList<FaseOuEtapaCitada> partes = ConsequenciasDosFormularios.FasesSemJulgar(configuracao, cronograma);
+        bool julgados = declaracoes && partes.Count == 0;
         return [
             new ItemConformidade("formulario_consequencia_em_formulario_facultativo", DimensaoConformidade.ExigenciasDocumentais, "Descumprimento: formulário facultativo sem consequência da falta de envio", declaracoes && !ConsequenciasDosFormularios.Facultativos(configuracao).Any()),
-            new ItemConformidade("formulario_consequencia_em_formulario_da_inscricao", DimensaoConformidade.ExigenciasDocumentais, "Descumprimento: formulário da inscrição sem consequência da falta de envio", julgados && !ConsequenciasDosFormularios.DaInscricao(configuracao, cronograma).Any()),
-            new ItemConformidade("formulario_acrescimo_nao_oferecido", DimensaoConformidade.ExigenciasDocumentais, "Descumprimento: retirada de acréscimo somente quando oferecido (formulário)", julgados && CoerenciaDaConsequenciaDoDescumprimento.PodeAvaliarAcrescimo(configuracao, "formularios") && !ConsequenciasDosFormularios.Acrescimo(configuracao, cronograma).Any()),
-            new ItemConformidade("formulario_sem_modalidade_em_questao", DimensaoConformidade.ExigenciasDocumentais, "Descumprimento: retirada da modalidade apenas quando há modalidade em questão (formulário)", julgados && PodeAvaliarCoerenciaDosFormularios(configuracao) && !ConsequenciasDosFormularios.SemModalidade(configuracao, dados, cronograma).Any()),
-            new ItemConformidade("formulario_retira_a_modalidade_sem_ampla_concorrencia", DimensaoConformidade.ExigenciasDocumentais, "Descumprimento: ampla concorrência ofertada para retirada da modalidade (formulário)", julgados && PodeAvaliarCoerenciaDosFormularios(configuracao) && !ConsequenciasDosFormularios.SemAmpla(configuracao, dados, cronograma).Any()),
+            new ItemConformidade("formulario_consequencia_em_formulario_da_inscricao", DimensaoConformidade.ExigenciasDocumentais, FaseOuEtapaCitada.ComParteRecusada("Descumprimento: formulário da inscrição sem consequência da falta de envio", partes), julgados && !ConsequenciasDosFormularios.DaInscricao(configuracao, cronograma).Any()),
+            new ItemConformidade("formulario_acrescimo_nao_oferecido", DimensaoConformidade.ExigenciasDocumentais, FaseOuEtapaCitada.ComParteRecusada("Descumprimento: retirada de acréscimo somente quando oferecido (formulário)", partes), julgados && CoerenciaDaConsequenciaDoDescumprimento.PodeAvaliarAcrescimo(configuracao, "formularios") && !ConsequenciasDosFormularios.Acrescimo(configuracao, cronograma).Any()),
+            new ItemConformidade("formulario_sem_modalidade_em_questao", DimensaoConformidade.ExigenciasDocumentais, FaseOuEtapaCitada.ComParteRecusada("Descumprimento: retirada da modalidade apenas quando há modalidade em questão (formulário)", partes), julgados && PodeAvaliarCoerenciaDosFormularios(configuracao) && !ConsequenciasDosFormularios.SemModalidade(configuracao, dados, cronograma).Any()),
+            new ItemConformidade("formulario_retira_a_modalidade_sem_ampla_concorrencia", DimensaoConformidade.ExigenciasDocumentais, FaseOuEtapaCitada.ComParteRecusada("Descumprimento: ampla concorrência ofertada para retirada da modalidade (formulário)", partes), julgados && PodeAvaliarCoerenciaDosFormularios(configuracao) && !ConsequenciasDosFormularios.SemAmpla(configuracao, dados, cronograma).Any()),
         ];
     }
 
@@ -52,11 +54,7 @@ internal static class ItensDasConsequenciasDoDescumprimento
         CoerenciaDaConsequenciaDoDescumprimento.PodeAvaliarCoerencia(configuracao, "formularios")
         && !CoerenciaDaConsequenciaDoDescumprimento.Recusada(configuracao, "documentosExigidos");
 
-    private static bool PodeAvaliarAcrescimoDasBancas(ConfiguracaoDeclarada configuracao) =>
-        !ConsequenciasDasBancas.SemJulgar(configuracao) && !CoerenciaDaConsequenciaDoDescumprimento.Recusada(configuracao, "fada");
-
     private static bool PodeAvaliarCoerenciaDasBancas(ConfiguracaoDeclarada configuracao) =>
-        !ConsequenciasDasBancas.SemJulgar(configuracao)
-        && !CoerenciaDaConsequenciaDoDescumprimento.Recusada(configuracao, "distribuicaoVagas")
+        !CoerenciaDaConsequenciaDoDescumprimento.Recusada(configuracao, "distribuicaoVagas")
         && !CoerenciaDaConsequenciaDoDescumprimento.Recusada(configuracao, "documentosExigidos");
 }

@@ -50,8 +50,8 @@ internal static class ConsequenciasDosFormularios
     }
 
     /// <summary>Se algum formulário que declara consequência tem a fase sem julgar: o painel não aprova o que a conferência não pôde avaliar.</summary>
-    internal static bool ComFaseSemJulgar(ConfiguracaoDeclarada configuracao, CronogramaDoProcesso cronograma) =>
-        Declarados(configuracao).Any(par => FaseSemJulgar(cronograma, par.Formulario));
+    internal static IReadOnlyList<FaseOuEtapaCitada> FasesSemJulgar(ConfiguracaoDeclarada configuracao, CronogramaDoProcesso cronograma) =>
+        Declarados(configuracao).Any(par => FaseSemJulgar(cronograma, par.Formulario)) ? cronograma.FasesRecusadasPelaLeitura : [];
 
     private static IEnumerable<(FormularioProcesso Formulario, string Caminho)> Avaliaveis(ConfiguracaoDeclarada configuracao, CronogramaDoProcesso cronograma) =>
         Declarados(configuracao).Where(par => !Facultativo(par.Formulario) && !ColetaInscricao(cronograma, par.Formulario) && !FaseSemJulgar(cronograma, par.Formulario));
