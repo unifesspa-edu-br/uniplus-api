@@ -131,6 +131,19 @@ public sealed record OrigemNoDocumento
     public bool TemParteRecusadaEm(string caminho) =>
         PartesRecusadas.Any(parte => string.Equals(parte.Caminho, caminho, StringComparison.Ordinal));
 
+    internal IReadOnlyList<FaseOuEtapaCitada> PartesRecusadasPorInteiro(string caminho)
+    {
+        Func<int, FaseOuEtapaCitada> citar = caminho switch
+        {
+            "fases" => FaseOuEtapaCitada.FaseRecusadaPorInteira,
+            "etapas" => FaseOuEtapaCitada.EtapaRecusadaPorInteira,
+            _ => throw new ArgumentException("Informe a lista de fases ou de etapas.", nameof(caminho)),
+        };
+        FaseOuEtapaCitada lista = caminho == "fases" ? FaseOuEtapaCitada.ListaDeFasesRecusada() : FaseOuEtapaCitada.ListaDeEtapasRecusada();
+        return [.. PartesRecusadas.Where(parte => parte.Caminho == caminho)
+            .Select(parte => parte.PosicaoDeOrigem is { } posicao ? citar(posicao + 1) : lista).Distinct()];
+    }
+
     /// <summary>
     /// A origem de uma lista do documento: <paramref name="doDocumento"/> traz os itens que a leitura aceitou, cada um com a posição
     /// em que veio, e a posição canônica de cada item é a que <paramref name="ordemCanonica"/> lhe dá.

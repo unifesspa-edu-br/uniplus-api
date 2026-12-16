@@ -31,7 +31,14 @@ public sealed record CronogramaDoProcesso
     /// Se a leitura do documento recusou alguma fase da lista: as fases declaradas não são todas as que o autor escreveu, e as regras
     /// de existência e de quantificador (cronograma vazio, fase que coleta inscrição, fase que produz resultado) ficam sem julgar.
     /// </summary>
-    public bool TemParteRecusadaNaListaDeFases { get; internal init; }
+    public bool TemParteRecusadaNaListaDeFases
+    {
+        get => FasesRecusadasPelaLeitura.Count > 0;
+        internal init => FasesRecusadasPelaLeitura = value ? [FaseOuEtapaCitada.ListaDeFasesRecusada()] : [];
+    }
+
+    /// <summary>As fases ou a lista de fases recusadas pela leitura.</summary>
+    public IReadOnlyList<FaseOuEtapaCitada> FasesRecusadasPelaLeitura { get; internal init; } = [];
 
     /// <summary>O cronograma das fases vivas, cada uma lida como declarou: as recusas do estado carregado do banco ficam à vista.</summary>
     public static CronogramaDoProcesso Do(IEnumerable<FaseCronograma> fases) => Do(fases, OrigemNoDocumento.Identidade);
@@ -48,7 +55,7 @@ public sealed record CronogramaDoProcesso
         return new([.. fases.Select((fase, posicao) => fase.Declaracao(origem.PartesRecusadasDe($"fases[{posicao}]")) with
             { PosicaoNoDocumento = origem.TemPosicaoDeOrigem(ListaDasFases, posicao) ? origem.PosicaoDeOrigem(ListaDasFases, posicao) + 1 : null })])
         {
-            TemParteRecusadaNaListaDeFases = origem.TemParteRecusadaEm(ListaDasFases),
+            FasesRecusadasPelaLeitura = origem.PartesRecusadasPorInteiro(ListaDasFases),
         };
     }
 

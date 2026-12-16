@@ -21,7 +21,7 @@ public sealed record EtapasDoProcesso
         ArgumentNullException.ThrowIfNull(etapas);
 
         Etapas = etapas;
-        LeituraRecusouEtapa = leituraRecusouEtapa;
+        EtapasRecusadasPelaLeitura = leituraRecusouEtapa ? [FaseOuEtapaCitada.ListaDeEtapasRecusada()] : [];
     }
 
     public IReadOnlyList<EtapaDeclarada> Etapas { get; }
@@ -30,7 +30,10 @@ public sealed record EtapasDoProcesso
     /// Se a leitura do documento recusou alguma etapa inteira: a etapa recusada não está em <see cref="Etapas"/>, e a regra que conclui
     /// que nenhuma etapa tem algo não o conclui.
     /// </summary>
-    public bool LeituraRecusouEtapa { get; }
+    public bool LeituraRecusouEtapa => EtapasRecusadasPelaLeitura.Count > 0;
+
+    /// <summary>As etapas ou a lista de etapas recusadas pela leitura.</summary>
+    public IReadOnlyList<FaseOuEtapaCitada> EtapasRecusadasPelaLeitura { get; internal init; } = [];
 
     /// <summary>Se alguma etapa declarada tem a nota importada do ENEM.</summary>
     public bool UsaNotaDoEnem => Etapas.Any(static etapa => etapa.NotaVemDoEnem);
@@ -42,7 +45,10 @@ public sealed record EtapasDoProcesso
     /// Se a leitura do documento recusou alguma fase da lista: a fase que a etapa declarou pode ser a recusada, e a etapa sem fase
     /// declarada deixa de ser julgada.
     /// </summary>
-    public bool TemParteRecusadaNaListaDeFases { get; internal init; }
+    public bool TemParteRecusadaNaListaDeFases => FasesRecusadasPelaLeitura.Count > 0;
+
+    /// <summary>As fases ou a lista de fases recusadas pela leitura.</summary>
+    public IReadOnlyList<FaseOuEtapaCitada> FasesRecusadasPelaLeitura { get; internal init; } = [];
 
     /// <summary>As etapas do processo vivo, cada uma lida como declarou: as recusas do estado carregado do banco ficam à vista.</summary>
     public static EtapasDoProcesso Das(IEnumerable<EtapaProcesso> etapas) => Das(etapas, OrigemNoDocumento.Identidade);
@@ -58,10 +64,10 @@ public sealed record EtapasDoProcesso
 
         return new(
             [.. etapas.Select((etapa, posicao) => etapa.Declaracao(origem.PartesRecusadasDe($"etapas[{posicao}]")) with
-                { PosicaoNoDocumento = origem.TemPosicaoDeOrigem(ListaDasEtapas, posicao) ? origem.PosicaoDeOrigem(ListaDasEtapas, posicao) + 1 : null })],
-            origem.TemParteRecusadaEm(ListaDasEtapas))
+                { PosicaoNoDocumento = origem.TemPosicaoDeOrigem(ListaDasEtapas, posicao) ? origem.PosicaoDeOrigem(ListaDasEtapas, posicao) + 1 : null })])
         {
-            TemParteRecusadaNaListaDeFases = origem.TemParteRecusadaEm(CronogramaDoProcesso.ListaDasFases),
+            FasesRecusadasPelaLeitura = origem.PartesRecusadasPorInteiro(CronogramaDoProcesso.ListaDasFases),
+            EtapasRecusadasPelaLeitura = origem.PartesRecusadasPorInteiro(ListaDasEtapas),
         };
     }
 
