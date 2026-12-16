@@ -8,7 +8,7 @@ using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Manifestacao;
 /// <summary>Confere as diferenças aceitas na retificação.</summary>
 public static class AlteracoesAceitasNaRetificacao
 {
-    public const string ListaDasAlteracoesAceitas = "mudanças no início e no fim de fases e etapas, pré-análise e público de etapa em fase não iniciada, inclusão e retirada de exigências de documento, inclusão de novas fases e etapas ao fim com seus motivos, inclusão de bancas novas, composição, modo de decisão, itens de conferência e declaração de impedimento de quem avaliou de bancas mantidas em fase não iniciada, modalidades da convocação atendidas por essas bancas, banca responsável de item de publicação prevista em fase não iniciada e sem publicação do item, inclusão de formulário ao fim, retirada de formulário facultativo e mudança de formulário facultativo para obrigatório, mudança da opção de enviar com o cadastro em análise em formulário de fase não concluída e declaração de manifestação de interesse quando não prevista";
+    public const string ListaDasAlteracoesAceitas = "mudanças no início e no fim de fases e etapas, pré-análise e público de etapa em fase não iniciada, inclusão e retirada de exigências de documento, inclusão de novas fases e etapas ao fim com seus motivos, inclusão de bancas novas, retirada de banca sem vínculo operacional em fase ou etapa não iniciada, composição, modo de decisão, itens de conferência e declaração de impedimento de quem avaliou de bancas mantidas em fase não iniciada, modalidades da convocação atendidas por essas bancas, banca responsável de item de publicação prevista em fase não iniciada e sem publicação do item, inclusão de formulário ao fim, retirada de formulário facultativo e mudança de formulário facultativo para obrigatório, mudança da opção de enviar com o cadastro em análise em formulário de fase não concluída e declaração de manifestação de interesse quando não prevista";
     private const string Inicio = "inicio";
     private const string Fim = "fim";
 
@@ -50,7 +50,7 @@ public static class AlteracoesAceitasNaRetificacao
         FormulariosAceitosNaRetificacao.CampoDoFormulario(alteracao, "permiteEnviarComOCadastroEmAnalise");
 
     private static bool MudancaDeBancaAceita(AlteracoesDoDocumento.Alteracao alteracao) =>
-        BancaIncluida(alteracao) || MudancaDaBancaMantida.De(alteracao) is not null
+        BancaIncluida(alteracao) || BancaRetirada.Corresponde(alteracao) || MudancaDaBancaMantida.De(alteracao) is not null
         || MudancaDaBancaResponsavelDoProduto.De(alteracao) is not null;
 
     private static bool PrazoDaParte(AlteracoesDoDocumento.Alteracao alteracao) =>
