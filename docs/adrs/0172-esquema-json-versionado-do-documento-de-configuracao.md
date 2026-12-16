@@ -483,3 +483,13 @@ Para uma etapa anterior à inscrição cuja condição cita a modalidade, a fase
 A conferência das modalidades alcançadas pela condição e das bancas segue a Emenda 14 da [ADR-0158](0158-recurso-quem-recorre-ciclo-banca-e-decisoes.md). Quem não satisfaz a condição não passa pela etapa.
 
 **Consequências.** A condição opcional no esquema cabe na `v1`: o formato de intercâmbio é preservado e muda a conferência das gravações novas. O esquema continua aceitando a omissão e listas externas vazias para rascunhos e exportações históricas. Uma versão já congelada sem declaração é lida como «declaração ausente», sem presumir atendimento a todos; sua exportação omite a propriedade ausente e seus bytes e SHA-256 são preservados. A forma congelada nova segue a Emenda 18 da [ADR-0109](0109-envelope-canonico-v2-do-congelamento.md).
+
+## Emenda (2026-12-16) — conferências do resultado por banca e do motivo da análise documental
+
+**Contexto.** A emenda de 2026-12-14 declarou a forma de abertura do recurso com `RESULTADO_POR_BANCA`, e a Emenda 18 da ADR-0158 define quando a publicação e a retificação a recusam.
+
+**Decisão.** Nenhum campo novo. O documento declara a forma em `regraRecurso.formaDeAberturaDoRecurso`, na fase, ou em `recursos[].formaDeAberturaDoRecurso`, na etapa. Com `RESULTADO_POR_BANCA`, o item previsto do preliminar indica ao menos uma banca em `publicacoesPrevistas[].bancasQuePublicamChaves`, e o do definitivo repete o mesmo conjunto ou omite a lista. Quando a banca avalia a análise documental e pode indeferir, `motivosDeDecisao` traz ao menos um motivo desfavorável do tipo `ANALISE_DOCUMENTAL` escolhido para a fase ou a etapa. As recusas apontam o caminho da posição no documento e dizem o que falta.
+
+**Consequências.** Não muda o formato 1, a `versaoFormato` nem o registro da configuração publicada. A exportação histórica mantém as ausências.
+
+**Referências.** ADR-0158, Emenda 18. [api#3703](https://github.com/unifesspa-edu-br/uniplus-api/issues/3703)
