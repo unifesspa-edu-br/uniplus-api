@@ -15,6 +15,7 @@ using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Vagas;
 using Unifesspa.UniPlus.Selecao.Domain.Services;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence;
+using Unifesspa.UniPlus.Selecao.IntegrationTests.Cenarios;
 using Unifesspa.UniPlus.Testes.Compartilhado;
 
 /// <summary>
@@ -71,6 +72,8 @@ internal static class ApoioDoProcessoConformeSemeado
                 new DeclaracaoDaAvaliacaoDaEtapa(Peso: 1m, NotaMinima: null, NotaMaxima: 10m, PassoDoLancamento: null, FormaDeAvaliacao: FormaDeAvaliacao.Objetiva, RegraConsolidacao: null, EscalaDeAtendimento: null)).Value!,
         ], new([]));
         etapasResult.IsSuccess.Should().BeTrue(etapasResult.Error?.Message);
+        PublicoDasEtapasDeTeste.Declarar(processo, processo.Etapas[0]);
+        PublicoDasEtapasDeTeste.DeclararBancas(processo);
     }
 
     internal static ConfiguracaoDistribuicaoVagas DistribuicaoAmplaPadrao(UniPlusDbContext db, (string? Codigo, string? Rotulo)? grupoAreaEnem = null)

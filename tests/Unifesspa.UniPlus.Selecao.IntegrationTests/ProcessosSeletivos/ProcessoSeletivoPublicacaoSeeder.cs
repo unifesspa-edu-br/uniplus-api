@@ -20,6 +20,7 @@ using Unifesspa.UniPlus.Selecao.Infrastructure.Canonicalization;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Repositories;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Seed;
+using Unifesspa.UniPlus.Selecao.IntegrationTests.Cenarios;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.TestSupport;
 using Unifesspa.UniPlus.Testes.Compartilhado;
 
@@ -105,7 +106,10 @@ internal static class ProcessoSeletivoPublicacaoSeeder
     private static void DefinirFaseDeResultadoFinalComProvaObjetiva(ProcessoSeletivo processo, DateTimeOffset? inicioDaFase = null, FaseCronograma? fase = null)
     {
         processo.DefinirCronogramaFases([fase ?? FaseDeResultadoFinal(inicioDaFase)], [], new([])).IsSuccess.Should().BeTrue();
-        processo.DefinirEtapas([ProvaObjetivaDoResultadoFinal()], new([])).IsSuccess.Should().BeTrue();
+        EtapaProcesso etapa = ProvaObjetivaDoResultadoFinal();
+        PublicoDasEtapasDeTeste.Declarar(processo, etapa);
+        processo.DefinirEtapas([etapa], new([])).IsSuccess.Should().BeTrue();
+        PublicoDasEtapasDeTeste.DeclararBancas(processo);
     }
 
     private static FaseCronograma FaseDeResultadoFinal(DateTimeOffset? inicioDaFase) => FaseCronograma.Criar(Unifesspa.UniPlus.Kernel.Domain.ValueObjects.ChaveLocal.Criar("fase").Value!,
