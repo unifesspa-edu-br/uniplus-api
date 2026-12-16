@@ -5,8 +5,8 @@ using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Formularios;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.LeituraDoDocumento;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
-/// <summary>Retiradas e alterações de obrigatoriedade declaradas no documento.</summary>
-public sealed record FormulariosDaRetificacao(IReadOnlySet<string> Retirados, IReadOnlyDictionary<string, bool> Obrigatoriedades)
+/// <summary>Retiradas e alterações dos formulários declaradas no documento.</summary>
+public sealed record FormulariosDaRetificacao(IReadOnlySet<string> Retirados, IReadOnlyDictionary<string, bool> Obrigatoriedades, IReadOnlyDictionary<string, bool?>? OpcoesDeEnvio = null)
 {
     /// <summary>Compara os formulários pelo código.</summary>
     public static FormulariosDaRetificacao De(DeclaracoesDoDocumento declaracoes, ConfiguracaoDeclarada configuracao)
@@ -19,9 +19,12 @@ public sealed record FormulariosDaRetificacao(IReadOnlySet<string> Retirados, IR
         var retirados = configuracao.Coleta.Formularios.Where(f => !enviados.ContainsKey(f.Codigo.Valor))
             .Select(static f => f.Codigo.Valor).ToHashSet(StringComparer.Ordinal);
         var obrigatoriedades = configuracao.Coleta.Formularios
-            .Where(f => enviados.TryGetValue(f.Codigo.Valor, out LeituraDoDocumento.FormularioNoDocumento? enviado) && enviado.Obrigatorio is { } valor && valor != f.Obrigatorio)
+            .Where(f => enviados.TryGetValue(f.Codigo.Valor, out FormularioNoDocumento? enviado) && enviado.Obrigatorio is { } valor && valor != f.Obrigatorio)
             .ToDictionary(static f => f.Codigo.Valor, f => enviados[f.Codigo.Valor].Obrigatorio!.Value, StringComparer.Ordinal);
-        return new(retirados, obrigatoriedades);
+        var opcoes = configuracao.Coleta.Formularios
+            .Where(f => enviados.TryGetValue(f.Codigo.Valor, out FormularioNoDocumento? enviado) && enviado.PermiteEnviarComOCadastroEmAnalise != f.PermiteEnviarComOCadastroEmAnalise)
+            .ToDictionary(static f => f.Codigo.Valor, f => enviados[f.Codigo.Valor].PermiteEnviarComOCadastroEmAnalise, StringComparer.Ordinal);
+        return new(retirados, obrigatoriedades, opcoes);
     }
 
     internal MudancaDaConfiguracao Mudanca(ConfiguracaoDeclarada declaracao, ColetaDeclarada? incluidos = null)

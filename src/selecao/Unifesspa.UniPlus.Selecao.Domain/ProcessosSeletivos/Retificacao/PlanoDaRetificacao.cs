@@ -37,7 +37,7 @@ public sealed record PlanoDaRetificacao(PeriodosRetificados Periodos, Exigencias
             MudancaDaConfiguracao retirada = Formularios.Mudanca(declaracao, Inclusoes?.FormulariosNovos?.Coleta);
             mudanca = mudanca with { Formularios = retirada.Formularios, Campos = retirada.Campos, GruposColetados = retirada.GruposColetados, TermosExigidos = retirada.TermosExigidos };
         }
-        return PlanoAplicadoDaRetificacao.Planejar(declaracao, Periodos, ComInclusoes(mudanca), Inclusoes?.BancasIncluidas, BancasMantidas, BancasResponsaveisDosProdutos, Formularios?.Obrigatoriedades);
+        return PlanoAplicadoDaRetificacao.Planejar(declaracao, Periodos, ComInclusoes(mudanca), Inclusoes?.BancasIncluidas, BancasMantidas, BancasResponsaveisDosProdutos, Formularios);
     }
     private MudancaDaConfiguracao ComInclusoes(MudancaDaConfiguracao mudanca) => Inclusoes is null ? mudanca : mudanca with
     {
