@@ -23,14 +23,13 @@ public static class CicloRecursalDoProcesso
         ArgumentNullException.ThrowIfNull(etapas);
         ArgumentNullException.ThrowIfNull(nomes);
 
+        FaseOuEtapaCitada[] partes = [.. cronograma.Fases.Where(static fase => fase.ParteRecusadaEm(FaseDeclarada.ListaDosProdutos)).Select(static fase => fase.Citada),
+            .. etapas.Etapas.Where(static etapa => etapa.ParteRecusadaEm(EtapaDeclarada.ListaDosProdutos)).Select(static etapa => etapa.Citada)];
         return new ItemConformidade(
             "cronograma_conclusao_do_ciclo_recursal",
             DimensaoConformidade.Cronograma,
-            "Cronograma: a fase ou a etapa que publica resultado preliminar publica, nela mesma, o definitivo do mesmo tipo de ato",
-            !ProdutosComParteRecusada(cronograma, etapas) && Conferir(cronograma, etapas, nomes).Count == 0);
+            FaseOuEtapaCitada.ComParteRecusada("Cronograma: a fase ou a etapa que publica resultado preliminar publica, nela mesma, o definitivo do mesmo tipo de ato", partes),
+            partes.Length == 0 && Conferir(cronograma, etapas, nomes).Count == 0);
     }
 
-    // Com parte recusada em alguma lista de produtos não se sabe o que se publica, e o item fica pendente em vez de aprovado por omissão.
-    private static bool ProdutosComParteRecusada(CronogramaDoProcesso cronograma, EtapasDoProcesso etapas) =>
-        cronograma.ProdutosComParteRecusadaEmAlgumaFase || etapas.Etapas.Any(static etapa => etapa.ParteRecusadaEm(EtapaDeclarada.ListaDosProdutos));
 }

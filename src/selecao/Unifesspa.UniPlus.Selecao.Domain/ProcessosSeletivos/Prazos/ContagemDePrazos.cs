@@ -134,13 +134,17 @@ public static class ContagemDePrazos
     /// recusou uma fase, ou a regra de recurso de uma fase, que podia distingui-la. A convenção e o calendário ficam sem julgar, e os
     /// itens do painel, pendentes em vez de aprovados por omissão.
     /// </summary>
-    internal static bool ContagemIndeterminadaPelaLeitura(ConfiguracaoDeclarada configuracao) =>
-        !AlgumaContagemDistingueDiaUtil(configuracao) && RegraDeRecursoRecusada(configuracao);
+    internal static IReadOnlyList<FaseOuEtapaCitada> ContagemIndeterminadaPelaLeitura(ConfiguracaoDeclarada configuracao)
+    {
+        if (AlgumaContagemDistingueDiaUtil(configuracao))
+        {
+            return [];
+        }
 
-    private static bool RegraDeRecursoRecusada(ConfiguracaoDeclarada configuracao) =>
-        configuracao.Origem.TemParteRecusadaEm(CronogramaDoProcesso.ListaDasFases)
-        || Enumerable.Range(0, configuracao.Cronograma.CronogramaFases.Count)
-            .Any(posicao => configuracao.Origem.TemParteRecusadaEm($"fases[{posicao}].{FaseDeclarada.CampoDaRegraDeRecurso}"));
+        CronogramaDoProcesso cronograma = CronogramaDoProcesso.Do(configuracao.Cronograma.CronogramaFases, configuracao.Origem);
+        return [.. cronograma.FasesRecusadasPelaLeitura, .. cronograma.Fases
+            .Where(static fase => fase.ParteRecusadaEm(FaseDeclarada.CampoDaRegraDeRecurso)).Select(static fase => fase.Citada)];
+    }
 
     private static bool AlgumaContagemDistingueDiaUtil(ConfiguracaoDeclarada configuracao) =>
         ContagemDistingueDiaUtil(configuracao.Cronograma.CronogramaFases, configuracao.Avaliacao.Etapas);

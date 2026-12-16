@@ -4,6 +4,7 @@ using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Cronograma;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Formularios;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Etapas;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 internal static class FormulariosDosRecursos
@@ -16,11 +17,12 @@ internal static class FormulariosDosRecursos
             .SelectMany(i => DaFase(configuracao, cronograma, i)),
     ];
 
-    internal static bool RecusadosPelaLeitura(ConfiguracaoDeclarada configuracao) =>
-        configuracao.Origem.TemParteRecusadaEm("formularios")
-        || PendenciasDosProcedimentosDeRecurso.RecusadosPelaLeitura(configuracao)
-        || Enumerable.Range(0, configuracao.Avaliacao.Etapas.Count)
-            .Any(i => configuracao.Origem.TemParteRecusadaEm($"etapas[{i}].faseCodigo"));
+    internal static IReadOnlyList<FaseOuEtapaCitada> PartesRecusadas(ConfiguracaoDeclarada configuracao) =>
+    [
+        .. PendenciasDosProcedimentosDeRecurso.RecusadosPelaLeitura(configuracao),
+        .. EtapasDoProcesso.Das(configuracao.Avaliacao.Etapas, configuracao.Origem).Etapas
+            .Where(static etapa => etapa.ParteRecusadaEm("faseCodigo")).Select(static etapa => etapa.Citada),
+    ];
 
     private static IEnumerable<FieldError> DaEtapa(ConfiguracaoDeclarada configuracao, CronogramaDoProcesso cronograma, int posicao)
     {
