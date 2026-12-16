@@ -2,6 +2,7 @@ namespace Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Cronograma;
 
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Domain.Errors;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Conformidade;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 /// <summary>
@@ -21,32 +22,39 @@ internal static class CompletudeDoCronograma
 
     internal static IReadOnlyList<ItemConformidade> Itens(CronogramaDoProcesso cronograma, TimeZoneInfo? fuso) =>
     [
-        Item(
-            "cronograma_fase_que_coleta_inscricao_sem_janela",
-            "Cronograma: a fase que coleta inscrição tem início e fim definidos",
-            JanelaDaInscricaoAusente(cronograma).Any()),
+        ItemDaJanelaDaInscricao(cronograma),
         ItemDaUnidadeResponsavel(cronograma),
         ItemDaDataFinalDaFaseSemDefinitivo(cronograma),
-        Item(
-            "cronograma_janela_de_isencao",
-            "Cronograma: o período de solicitação de isenção abre com a inscrição, fecha antes dela e dura cinco dias",
-            !JanelaDeIsencao.Conforme(cronograma, fuso)),
+        ItemDaJanelaDeIsencao(cronograma, fuso),
     ];
+
+    private static ItemConformidade ItemDaJanelaDaInscricao(CronogramaDoProcesso cronograma) =>
+        Veredicto.Com([.. JanelaDaInscricaoAusente(cronograma)], cronograma.FasesRecusadasPelaLeitura).NoItem(
+            "cronograma_fase_que_coleta_inscricao_sem_janela", DimensaoConformidade.Cronograma,
+            "Cronograma: a fase que coleta inscrição tem início e fim definidos");
 
     private static ItemConformidade ItemDaUnidadeResponsavel(CronogramaDoProcesso cronograma)
     {
-        FaseOuEtapaCitada[] partes = [.. cronograma.FasesComParteRecusadaEm(FaseDeclarada.CampoDaUnidadeResponsavel)];
-        return Item("cronograma_fase_sem_unidade_responsavel",
-            FaseOuEtapaCitada.ComParteRecusada("Cronograma: toda fase tem a unidade responsável definida", partes),
-            UnidadesResponsaveisAusentes(cronograma).Any() || partes.Length > 0);
+        FaseOuEtapaCitada[] partes = [.. cronograma.FasesComParteRecusadaEm(FaseDeclarada.CampoDaUnidadeResponsavel), .. cronograma.FasesRecusadasPelaLeitura];
+        return Veredicto.Com([.. UnidadesResponsaveisAusentes(cronograma)], partes).NoItem(
+            "cronograma_fase_sem_unidade_responsavel", DimensaoConformidade.Cronograma,
+            "Cronograma: toda fase tem a unidade responsável definida");
     }
 
     private static ItemConformidade ItemDaDataFinalDaFaseSemDefinitivo(CronogramaDoProcesso cronograma)
     {
-        FaseOuEtapaCitada[] partes = [.. cronograma.FasesComParteRecusadaEm(FaseDeclarada.ListaDosProdutos)];
-        return Item("cronograma_fase_sem_definitivo_sem_data_final",
-            FaseOuEtapaCitada.ComParteRecusada("Cronograma: a fase que não publica resultado definitivo declara a data final do período", partes),
-            FasesSemDefinitivoSemDataFinal(cronograma).Any() || partes.Length > 0);
+        FaseOuEtapaCitada[] partes = [.. cronograma.FasesComParteRecusadaEm(FaseDeclarada.ListaDosProdutos), .. cronograma.FasesRecusadasPelaLeitura];
+        return Veredicto.Com([.. FasesSemDefinitivoSemDataFinal(cronograma)], partes).NoItem(
+            "cronograma_fase_sem_definitivo_sem_data_final", DimensaoConformidade.Cronograma,
+            "Cronograma: a fase que não publica resultado definitivo declara a data final do período");
+    }
+
+    private static ItemConformidade ItemDaJanelaDeIsencao(CronogramaDoProcesso cronograma, TimeZoneInfo? fuso)
+    {
+        IReadOnlyList<FaseOuEtapaCitada> partes = cronograma.FasesRecusadasPelaLeitura;
+        return new ItemConformidade("cronograma_janela_de_isencao", DimensaoConformidade.Cronograma,
+            FaseOuEtapaCitada.ComParteRecusada("Cronograma: o período de solicitação de isenção abre com a inscrição, fecha antes dela e dura cinco dias", partes),
+            JanelaDeIsencao.Conforme(cronograma, fuso) && partes.Count == 0);
     }
 
     // A fase que coleta inscrição declara o prazo que o edital publica, então precisa de janela mesmo quando a data é definida
@@ -92,7 +100,4 @@ internal static class CompletudeDoCronograma
 
     // A unidade que a leitura recusou não está ausente: a causa é a da leitura, e o item do painel fica pendente em vez de aprovado.
     private static bool UnidadeRecusada(FaseDeclarada fase) => fase.ParteRecusadaEm(FaseDeclarada.CampoDaUnidadeResponsavel);
-
-    private static ItemConformidade Item(string codigo, string mensagem, bool reprovado) =>
-        new(codigo, DimensaoConformidade.Cronograma, mensagem, !reprovado);
 }
