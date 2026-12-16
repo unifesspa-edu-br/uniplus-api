@@ -56,7 +56,7 @@ public sealed class DistribuicoesDoProcessoReaderTests(InscricaoDbFixture fixtur
         ComprovanteInscricao comprovante = Enviar(inscricao, "000906", Envio(Guid.CreateVersion7(), Instante,
             [new("AC", "Ampla concorrência", 0)])).Value!;
         await _cenario.GravarAsync(inscricao, comprovante);
-        await RetirarCodigoDaModalidadeAsync(comprovante.Id);
+        await RetirarPropriedadeDaModalidadeAsync(comprovante.Id, "Codigo");
 
         await ((Func<Task>)(() => LerAsync(processo))).Should().ThrowAsync<InvalidOperationException>()
             .WithMessage($"Modalidade inválida para a oferta {OfertaDoProcesso}, ordem 1.");
@@ -70,7 +70,7 @@ public sealed class DistribuicoesDoProcessoReaderTests(InscricaoDbFixture fixtur
         ComprovanteInscricao comprovante = Enviar(inscricao, "000909", Envio(Guid.CreateVersion7(), Instante,
             [new("AC", "Ampla concorrência", 0)])).Value!;
         await _cenario.GravarAsync(inscricao, comprovante);
-        await RetirarNomeDaModalidadeAsync(comprovante.Id);
+        await RetirarPropriedadeDaModalidadeAsync(comprovante.Id, "Nome");
 
         await ((Func<Task>)(() => LerAsync(processo))).Should().ThrowAsync<InvalidOperationException>()
             .WithMessage($"Modalidade inválida para a oferta {OfertaDoProcesso}, ordem 1.");
@@ -87,7 +87,7 @@ public sealed class DistribuicoesDoProcessoReaderTests(InscricaoDbFixture fixtur
         ComprovanteInscricao semNome = Enviar(segunda, "000911", envio).Value!;
         await _cenario.GravarAsync(primeira, valido);
         await _cenario.GravarAsync(segunda, semNome);
-        await RetirarNomeDaModalidadeAsync(semNome.Id);
+        await RetirarPropriedadeDaModalidadeAsync(semNome.Id, "Nome");
         await ((Func<Task>)(() => LerAsync(processo))).Should().ThrowAsync<InvalidOperationException>()
             .WithMessage($"Modalidade inválida para a oferta {OfertaDoProcesso}, ordem 1.");
     }
@@ -161,22 +161,12 @@ public sealed class DistribuicoesDoProcessoReaderTests(InscricaoDbFixture fixtur
         resultado.Opcoes.Should().BeEmpty();
     }
 
-    private async Task RetirarCodigoDaModalidadeAsync(Guid comprovanteId)
+    private async Task RetirarPropriedadeDaModalidadeAsync(Guid comprovanteId, string propriedade)
     {
         await using UniPlusDbContext contexto = _cenario.CriarDbContext();
         await contexto.Database.ExecuteSqlInterpolatedAsync($"""
             UPDATE selecao.comprovantes_inscricao
-            SET modalidades = jsonb_build_array((modalidades->0) - 'Codigo')
-            WHERE id = {comprovanteId}
-            """);
-    }
-
-    private async Task RetirarNomeDaModalidadeAsync(Guid comprovanteId)
-    {
-        await using UniPlusDbContext contexto = _cenario.CriarDbContext();
-        await contexto.Database.ExecuteSqlInterpolatedAsync($"""
-            UPDATE selecao.comprovantes_inscricao
-            SET modalidades = jsonb_build_array((modalidades->0) - 'Nome')
+            SET modalidades = jsonb_build_array((modalidades->0) - {propriedade})
             WHERE id = {comprovanteId}
             """);
     }
