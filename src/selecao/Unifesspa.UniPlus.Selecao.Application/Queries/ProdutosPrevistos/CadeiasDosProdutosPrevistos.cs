@@ -45,19 +45,8 @@ internal sealed class CadeiasDosProdutosPrevistos
             .SelectMany(static par => par.Value)
             .FirstOrDefault(original => original.Id == atoId || Correcoes.SeguirAPartirDe(original).Any(a => a.Id == atoId));
 
-    public bool PreliminarFechado(AtoDoProcesso original, Func<bool> fechamentoSemContexto)
-    {
-        ArgumentNullException.ThrowIfNull(original);
-        ArgumentNullException.ThrowIfNull(fechamentoSemContexto);
-        if (original.PublicacaoComContexto?.Contexto is not { } contexto)
-        {
-            return fechamentoSemContexto();
-        }
-
-        return _atos.Any(a => a.PublicacaoComContexto?.Contexto?.ChamadaId == contexto.ChamadaId
-            && a.ProcessoSeletivoId == original.ProcessoSeletivoId
-            && a.PreliminaresDoDefinitivo.Any(p => p.AtoPreliminarId == original.Id));
-    }
+    public IEnumerable<AtoDoProcesso> AtosDaChamada(Guid processoId, Guid chamadaId) =>
+        _atos.Where(a => a.ProcessoSeletivoId == processoId && a.PublicacaoComContexto?.Contexto?.ChamadaId == chamadaId);
 
     // O índice único garante uma publicação original por item e ciclo; se o dado vier repetido, vale a mais antiga.
     private static IReadOnlyList<AtoDoProcesso> UmaPorCiclo(IEnumerable<AtoDoProcesso> originaisDoItem) =>

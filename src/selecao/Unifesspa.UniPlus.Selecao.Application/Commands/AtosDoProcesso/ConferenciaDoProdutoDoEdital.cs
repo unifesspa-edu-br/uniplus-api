@@ -262,17 +262,10 @@ public sealed class ConferenciaDoProdutoDoEdital(
         }
 
         return produto.Papel == PapelDaPublicacaoPrevista.Preliminar
-            && ciclos.Cadeias.PreliminarFechado(original, () => PreliminarFechadoSemContexto(produto, configuracaoPublicada, ciclos))
+            && ciclos.PreliminarFechado(original, produto.Id, configuracaoPublicada)
             ? [RecusaDoAtoCorrigido(AtoDoProcessoErrorCodes.PreliminarFechadoPeloDefinitivo,
                 "O resultado preliminar não pode mais ser corrigido: o definitivo da mesma matéria já foi publicado e fechou o ciclo de recurso. Corrija o resultado definitivo, por errata ou retificação do ato.")]
             : [];
-    }
-
-    private static bool PreliminarFechadoSemContexto(
-        ProjecaoDosProdutosPrevistos.Declarado produto, ConfiguracaoPublicada grafo, CiclosDosItensDoEdital ciclos)
-    {
-        Dictionary<Guid, IdentidadeDoItemDoEdital> itens = IdentidadeDoItemDoEdital.Dos(grafo.Cronograma.CronogramaFases, grafo.Avaliacao.Etapas);
-        return PreliminaresDaMateria.DefinitivosQueFecham(grafo, produto.Id).Any(d => ciclos.CicloVigenteDe(OcorrenciaDaPublicacao.DoItem(itens[d].Chave)).EstaPublicado);
     }
 
     private static FieldError RecusaDoAtoCorrigido(string codigo, string mensagem) =>
