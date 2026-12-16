@@ -66,6 +66,7 @@ internal static class ExcecoesDeAcessoDasAcoes
         [Acao(typeof(DesignacoesDaBancaController), nameof(DesignacoesDaBancaController.RevogarNaEtapa))] = typeof(RevogarDesignacaoNaBancaCommand),
         // A autorização dos indicadores depende do estado e da unidade do processo carregado no handler.
         [Acao(typeof(IndicadoresDoProcessoController), nameof(IndicadoresDoProcessoController.Obter))] = typeof(ObterIndicadoresDoProcessoQuery),
+        [Acao(typeof(DistribuicoesDoProcessoController), nameof(DistribuicoesDoProcessoController.Obter))] = typeof(ObterDistribuicoesDoProcessoQuery),
         // O pedido de concessão: a etapa que se decide vem da situação do pedido, a fila pedida vem da query, e quem
         // não é parte nem decide o pedido recebe o mesmo 404 do que não existe.
         [Acao(typeof(PedidosDeConcessaoController), nameof(PedidosDeConcessaoController.Listar))] = typeof(ListarPedidosDeConcessaoQuery),
