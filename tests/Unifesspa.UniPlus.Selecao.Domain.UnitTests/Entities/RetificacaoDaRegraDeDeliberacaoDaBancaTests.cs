@@ -51,68 +51,39 @@ public sealed class RetificacaoDaRegraDeDeliberacaoDaBancaTests
     public void RetificarRegraDeDeliberacao_BancaDaFase_PreservaOsDemaisDados()
     {
         BancaRequerida banca = BancaDaFaseComDemaisDadosDeclarados();
-        var dados = new
-        {
-            banca.Id,
-            banca.Chave,
-            banca.FaseCronogramaId,
-            banca.PosicaoNoTipo,
-            banca.Tipo,
-            Categorias = banca.CandidatosAtendidos.ToArray(),
-            banca.Distribuicao,
-            banca.Sessao,
-            banca.Liberacao,
-            banca.ConsequenciaDaAusencia
-        };
+        CategoriaJulgada[] categorias = banca.CandidatosAtendidos.ToArray();
+        object dados = DadosQueARetificacaoNaoMuda(banca);
         banca.RetificarRegraDeDeliberacao(BancasDeTeste.Regra(5, 4));
-        var atuais = new
-        {
-            banca.Id,
-            banca.Chave,
-            banca.FaseCronogramaId,
-            banca.PosicaoNoTipo,
-            banca.Tipo,
-            Categorias = banca.CandidatosAtendidos.ToArray(),
-            banca.Distribuicao,
-            banca.Sessao,
-            banca.Liberacao,
-            banca.ConsequenciaDaAusencia
-        };
+        object atuais = DadosQueARetificacaoNaoMuda(banca);
         atuais.Should().BeEquivalentTo(dados);
-        banca.CandidatosAtendidos.Should().ContainSingle().Which.Should().BeSameAs(dados.Categorias[0]);
+        banca.CandidatosAtendidos.Should().ContainSingle().Which.Should().BeSameAs(categorias[0]);
     }
 
     [Fact]
     public void RetificarRegraDeDeliberacao_BancaDaEtapa_PreservaOsDemaisDados()
     {
         BancaDaEtapa banca = BancaDaEtapaComDemaisDadosDeclarados();
-        var dados = new
-        {
-            banca.Id,
-            banca.Chave,
-            banca.EtapaProcessoId,
-            banca.PosicaoNoTipo,
-            banca.Tipo,
-            banca.Distribuicao,
-            banca.Sessao,
-            banca.Liberacao,
-            banca.ConsequenciaDaAusencia
-        };
+        object dados = DadosQueARetificacaoNaoMuda(banca);
         banca.RetificarRegraDeDeliberacao(BancasDeTeste.Regra(5, 4));
-        var atuais = new
-        {
-            banca.Id,
-            banca.Chave,
-            banca.EtapaProcessoId,
-            banca.PosicaoNoTipo,
-            banca.Tipo,
-            banca.Distribuicao,
-            banca.Sessao,
-            banca.Liberacao,
-            banca.ConsequenciaDaAusencia
-        };
+        object atuais = DadosQueARetificacaoNaoMuda(banca);
         atuais.Should().BeEquivalentTo(dados);
     }
+
+    private static object DadosQueARetificacaoNaoMuda(object banca) => banca switch
+    {
+        BancaRequerida fase => new
+        {
+            Identificacao = (fase.Id, fase.Chave, fase.FaseCronogramaId, fase.PosicaoNoTipo, fase.Tipo),
+            Categorias = fase.CandidatosAtendidos.ToArray(),
+            Declaracoes = (fase.Distribuicao, fase.Sessao, fase.Liberacao, fase.ConsequenciaDaAusencia)
+        },
+        BancaDaEtapa etapa => new
+        {
+            Identificacao = (etapa.Id, etapa.Chave, etapa.EtapaProcessoId, etapa.PosicaoNoTipo, etapa.Tipo),
+            Declaracoes = (etapa.Distribuicao, etapa.Sessao, etapa.Liberacao, etapa.ConsequenciaDaAusencia)
+        },
+        _ => throw new ArgumentException("Tipo de banca não reconhecido.", nameof(banca))
+    };
 
     private static BancaRequerida BancaDaFaseComDemaisDadosDeclarados()
     {

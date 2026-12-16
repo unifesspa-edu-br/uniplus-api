@@ -92,8 +92,7 @@ public sealed class BancasMantidasAplicadasNaRetificacaoTests
 
     private static object DadosDaFase(BancaRequerida banca, IdentidadeDaBanca identidade) => new
     {
-        banca.Id,
-        banca.Chave,
+        Identificacao = (banca.Id, banca.Chave),
         banca.FaseCronogramaId,
         banca.PosicaoNoTipo,
         banca.Tipo,
