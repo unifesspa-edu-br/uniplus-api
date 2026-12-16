@@ -106,7 +106,7 @@ public sealed class ItensDeBancaMantidaNaRetificacaoTests
         CenarioDeRetificacaoPublicada cenario = CenarioComBancasExistentes();
         JsonObject baseDoDocumento = Documento(cenario, incluirChaveDaFase: true);
         JsonObject enviado = baseDoDocumento.DeepClone().AsObject();
-        Banca(enviado, naEtapa)["modalidadesDaConvocacao"] = JsonNode.Parse("""["AC"]""");
+        Banca(enviado, naEtapa).Remove("modalidadesDaConvocacao");
         (Result resposta, IEnumerable<object> eventos) = await RetificarAsync(cenario, enviado, baseDoDocumento);
         resposta.Errors.Should().Contain(e => e.Error.Code == RetificacaoErrorCodes.AlteracaoAindaNaoAceita && e.Field!.StartsWith($"{ponteiro}/modalidadesDaConvocacao", StringComparison.Ordinal));
         eventos.Should().BeEmpty();

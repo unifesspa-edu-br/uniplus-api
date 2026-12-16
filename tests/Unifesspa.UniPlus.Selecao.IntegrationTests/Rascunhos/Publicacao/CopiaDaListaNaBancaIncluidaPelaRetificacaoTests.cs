@@ -115,6 +115,7 @@ public sealed class CopiaDaListaNaBancaIncluidaPelaRetificacaoTests(CascadingFix
     {
         ["chave"] = Banca,
         ["tipoBancaCodigo"] = "BANCA_ANALISE_DOCUMENTAL",
+        ["modalidadesDaConvocacao"] = new JsonArray("AC"),
         ["regraDeDeliberacao"] = JsonSerializer.SerializeToNode(PayloadsDoEnvelopeFechado.RegraDeDeliberacaoDaBanca()),
         ["itensDeConferencia"] = CondicoesNoDocumento.ParaItens(itens),
     };

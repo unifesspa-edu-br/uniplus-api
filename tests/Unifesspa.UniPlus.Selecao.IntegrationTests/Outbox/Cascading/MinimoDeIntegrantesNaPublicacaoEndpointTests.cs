@@ -18,6 +18,7 @@ using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Bancas;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Seed;
+using Unifesspa.UniPlus.Selecao.IntegrationTests.Cenarios;
 using Unifesspa.UniPlus.Testes.Compartilhado;
 
 using Xunit;
@@ -129,5 +130,6 @@ public sealed class MinimoDeIntegrantesNaPublicacaoEndpointTests
         etapa.DefinirBancas([BancasDeTeste.DeRecursosDaEtapa(BancasDeTeste.Regra(integrantes, quorum: 2))]);
 
         processo.DefinirEtapas([etapa], new([])).IsSuccess.Should().BeTrue();
+        PublicoDasEtapasDeTeste.DeclararPublicoEBancas(processo, etapa);
     }
 }

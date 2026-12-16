@@ -98,7 +98,7 @@ public sealed class MotivosDosLugaresQueSaemEndpointTests : IAsyncLifetime
                 new
                 {
                     id, nome = "Prova Objetiva", carater = CaraterEtapa.Classificatoria.Codigo(), tipoEtapaOrigemId = TipoProvaObjetiva, peso = 1m, notaMinima = (decimal?)null, notaMaxima = 100m,
-                    formaDeAvaliacao = "OBJETIVA", ordem = 1, faseCodigo = "RESULTADO_FINAL", produtos = Array.Empty<object>(), bancas = Array.Empty<object>(), recursos = Array.Empty<object>(),
+                    formaDeAvaliacao = "OBJETIVA", ordem = 1, faseCodigo = "RESULTADO_FINAL", condicaoDoPublico = PayloadsDoEnvelopeFechado.PublicoAmpla(), produtos = Array.Empty<object>(), bancas = Array.Empty<object>(), recursos = Array.Empty<object>(),
                 },
             });
 }

@@ -1,6 +1,7 @@
 namespace Unifesspa.UniPlus.Selecao.IntegrationTests.Rascunhos.Publicacao;
 
 using System.Net;
+using System.Text.Json;
 using System.Text.Json.Nodes;
 
 using AwesomeAssertions;
@@ -79,12 +80,16 @@ public sealed class PublicacaoDaPreAnaliseSemeadaTests(CascadingFixture fixture)
         ["carater"] = "CONFERENCIA",
         ["faseChave"] = fase,
         ["faseProdutoraChave"] = produtora,
-        ["bancas"] = new JsonArray(new JsonObject
-        {
-            ["chave"] = "banca_conferencia",
-            ["tipoBancaCodigo"] = banca,
-            ["regraDeDeliberacao"] = new JsonObject { ["modo"] = "ATO_INDIVIDUAL", ["integrantes"] = 1, ["suplentes"] = 0 }
-        }),
+        ["condicaoDoPublico"] = JsonSerializer.SerializeToNode(PayloadsDoEnvelopeFechado.PublicoAmpla()),
+        ["bancas"] = new JsonArray(BancaDeConferencia(banca)),
+    };
+
+    private static JsonObject BancaDeConferencia(string banca) => new()
+    {
+        ["chave"] = "banca_conferencia",
+        ["tipoBancaCodigo"] = banca,
+        ["modalidadesDaConvocacao"] = new JsonArray("AC"),
+        ["regraDeDeliberacao"] = new JsonObject { ["modo"] = "ATO_INDIVIDUAL", ["integrantes"] = 1, ["suplentes"] = 0 },
     };
 
     private static JsonObject EtapaDeAnalise(string fase) => new()
@@ -95,6 +100,7 @@ public sealed class PublicacaoDaPreAnaliseSemeadaTests(CascadingFixture fixture)
         ["carater"] = "ELIMINATORIA",
         ["faseChave"] = fase,
         ["etapaDePreAnaliseChave"] = "conferir",
+        ["condicaoDoPublico"] = JsonSerializer.SerializeToNode(PayloadsDoEnvelopeFechado.PublicoAmpla()),
     };
 
     private async Task<JsonObject> LerEnvelopeAsync(Guid processo)

@@ -65,6 +65,7 @@ internal static class ApoioDaRetificacaoDeProduto
         ["chave"] = chave,
         ["tipoBancaCodigo"] = tipo,
         ["regraDeDeliberacao"] = JsonNode.Parse(Votacao),
+        ["modalidadesDaConvocacao"] = new JsonArray("AC"),
     };
 
     internal static CenarioDeRetificacaoPublicada Cenario(bool comBanca = false)
@@ -90,7 +91,15 @@ internal static class ApoioDaRetificacaoDeProduto
             ((IProdutoPublicado)fase.Produtos.Single()).AtualizarBanca(fase.BancasRequeridas.Single(banca => banca.Tipo.Codigo == TipoDeBanca.HomologacaoDasInscricoes).Chave.Valor);
             ((IProdutoPublicado)processo.Etapas.Single().Produtos.Single()).AtualizarBanca(processo.Etapas.Single().Bancas.Single().Chave.Valor);
         }
-        return ProcessoSeletivo.NascerDoDocumentoDoRascunho(processo.Id, processo.UnidadeAdministradoraOrigemId, processo.Declaracao());
+        processo = ProcessoSeletivo.NascerDoDocumentoDoRascunho(processo.Id, processo.UnidadeAdministradoraOrigemId, processo.Declaracao());
+        DeclararModalidadeDaBancaDaEtapa(processo);
+        return processo;
+    }
+
+    internal static void DeclararModalidadeDaBancaDaEtapa(ProcessoSeletivo processo)
+    {
+        IdentidadeDaBanca banca = processo.IdentidadesDasBancas.Single(i => i.Chave == processo.Etapas.Single().Bancas.Single().Chave);
+        banca.ConciliarDeclaracao(new(banca.Chave, [ModalidadeDaConvocacaoCopiada.Criar("AC", CadastrosVivos.IdentidadeDe("AC"))], []));
     }
 
     internal static void ConfigurarTipos(CenarioDeRetificacaoPublicada cenario, bool incluirHomologacao = true)

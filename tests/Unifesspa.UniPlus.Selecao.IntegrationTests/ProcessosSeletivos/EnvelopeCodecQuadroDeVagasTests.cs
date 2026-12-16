@@ -115,8 +115,8 @@ public sealed class EnvelopeCodecQuadroDeVagasTests
                 Modalidades = [ModalidadeDoQuadroFixado("AC", 25, null), ModalidadeDoQuadroFixado("IND", 10, "AC"), ModalidadeDoQuadroFixado("QUI", 9, "AC")],
             },
             new DadosDaOfertaNoCadastro { OfertaCurso = OfertaCursoDeTeste.Medicina }).Value!;
-        processo.DefinirDistribuicaoVagas([distribuicao], DadosDeModalidadeDeTeste.DoCatalogo)
-            .IsSuccess.Should().BeTrue();
+        processo.DefinirDistribuicaoVagas([distribuicao], DadosDeModalidadeDeTeste.DoCatalogo).IsSuccess.Should().BeTrue();
+        Cenarios.PublicoDasEtapasDeTeste.DeclararPublicoEBancas(processo, processo.Etapas[0], substituir: true);
         return processo;
     }
 
