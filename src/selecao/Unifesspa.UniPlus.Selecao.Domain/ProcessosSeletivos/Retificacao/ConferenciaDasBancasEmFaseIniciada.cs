@@ -7,12 +7,13 @@ using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.FasesEEtapas;
 /// <summary>Confere mudanças em bancas e na responsabilidade por produtos de fases iniciadas.</summary>
 public static class ConferenciaDasBancasEmFaseIniciada
 {
-    public static IReadOnlyList<FieldError> Conferir(AlteracoesDoDocumento alteracoes, AndamentoDasFases andamento)
+    public static IReadOnlyList<FieldError> Conferir(AlteracoesDoDocumento alteracoes, AndamentoDasFases andamento, IReadOnlyList<BancaRetirada>? retiradas = null)
     {
         ArgumentNullException.ThrowIfNull(alteracoes);
         ArgumentNullException.ThrowIfNull(andamento);
         return [.. alteracoes.Itens.Select(alteracao => Recusa(alteracao, andamento)).OfType<FieldError>()
-            .DistinctBy(static recusa => recusa.Field, StringComparer.Ordinal)];
+            .DistinctBy(static recusa => recusa.Field, StringComparer.Ordinal),
+            .. (retiradas ?? []).Select(retirada => Recusa(retirada, andamento)).OfType<FieldError>()];
     }
 
     public static IReadOnlyList<FieldError> ConferirPublico(AlteracoesDoDocumento alteracoes, AndamentoDasFases andamento)
@@ -51,6 +52,17 @@ public static class ConferenciaDasBancasEmFaseIniciada
     {
         FaseCronograma? fase = mudanca.NaEtapa ? FaseDaBancaDaEtapa(mudanca, andamento) : FaseDaBanca(mudanca, andamento);
         return RecusaDaFase(fase, andamento, mudanca.Ponteiro, f => $"A fase {f.Citacao} já começou, e {QueNaoMuda(mudanca.Assunto)}.");
+    }
+
+    private static FieldError? Recusa(BancaRetirada retirada, AndamentoDasFases andamento)
+    {
+        EtapaProcesso? etapa = retirada.NaEtapa
+            ? andamento.EtapasDaBase.FirstOrDefault(etapa => etapa.Chave.Valor == retirada.ChaveDoLugar) : null;
+        FaseCronograma? fase = retirada.NaEtapa
+            ? etapa is null ? null : andamento.FasesDaBase.FaseDaEtapa(etapa)
+            : andamento.FasesDaBase.FirstOrDefault(fase => fase.Chave.Valor == retirada.ChaveDoLugar);
+        return RecusaDaFase(fase, andamento, retirada.Ponteiro,
+            f => $"A fase {f.Citacao} já começou, e a banca de nome-chave '{ValorCitadoNaRecusa.De(retirada.Banca.Valor)}' não pode ser retirada.");
     }
 
     private static FieldError? RecusaDaFase(FaseCronograma? fase, AndamentoDasFases andamento, string ponteiro, Func<FaseCronograma, string> mensagem)
