@@ -57,6 +57,10 @@ public sealed record FaseDeclarada
         _caminhosComParteRecusada = caminhosComParteRecusada;
     }
 
+    public int? PosicaoNoDocumento { get; internal init; }
+
+    public FaseOuEtapaCitada Citada => FaseOuEtapaCitada.DaFase(Citacao.Nome, Ordem, PosicaoNoDocumento);
+
     public Guid Id { get; }
 
     public Guid OrigemId => _origem.OrigemId;

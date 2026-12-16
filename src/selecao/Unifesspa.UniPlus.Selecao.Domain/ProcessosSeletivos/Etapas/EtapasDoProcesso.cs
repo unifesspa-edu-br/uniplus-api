@@ -57,7 +57,8 @@ public sealed record EtapasDoProcesso
         ArgumentNullException.ThrowIfNull(origem);
 
         return new(
-            [.. etapas.Select((etapa, posicao) => etapa.Declaracao(origem.PartesRecusadasDe($"etapas[{posicao}]")))],
+            [.. etapas.Select((etapa, posicao) => etapa.Declaracao(origem.PartesRecusadasDe($"etapas[{posicao}]")) with
+                { PosicaoNoDocumento = origem.TemPosicaoDeOrigem(ListaDasEtapas, posicao) ? origem.PosicaoDeOrigem(ListaDasEtapas, posicao) + 1 : null })],
             origem.TemParteRecusadaEm(ListaDasEtapas))
         {
             TemParteRecusadaNaListaDeFases = origem.TemParteRecusadaEm(CronogramaDoProcesso.ListaDasFases),
