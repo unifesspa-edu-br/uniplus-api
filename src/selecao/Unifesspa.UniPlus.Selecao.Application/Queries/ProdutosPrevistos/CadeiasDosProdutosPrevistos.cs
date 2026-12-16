@@ -17,15 +17,16 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 internal sealed class CadeiasDosProdutosPrevistos
 {
     private readonly Dictionary<OcorrenciaDaPublicacao, IReadOnlyList<AtoDoProcesso>> _publicacoesOriginais;
-    private readonly ILookup<Guid, AtoDoProcesso> _corrigidosPor;
     private readonly AtoDoProcesso[] _atos;
 
-    private CadeiasDosProdutosPrevistos(Dictionary<OcorrenciaDaPublicacao, IReadOnlyList<AtoDoProcesso>> publicacoesOriginais, ILookup<Guid, AtoDoProcesso> corrigidosPor, AtoDoProcesso[] atos)
+    private CadeiasDosProdutosPrevistos(Dictionary<OcorrenciaDaPublicacao, IReadOnlyList<AtoDoProcesso>> publicacoesOriginais, CorrecoesDosAtosDoProcesso correcoes, AtoDoProcesso[] atos)
     {
         _publicacoesOriginais = publicacoesOriginais;
-        _corrigidosPor = corrigidosPor;
+        Correcoes = correcoes;
         _atos = atos;
     }
+
+    public CorrecoesDosAtosDoProcesso Correcoes { get; }
 
     public static CadeiasDosProdutosPrevistos De(IEnumerable<AtoDoProcesso> atos)
     {
@@ -36,17 +37,13 @@ internal sealed class CadeiasDosProdutosPrevistos
             .Where(static a => a.OcorrenciaDaPublicacao is not null && a.AtoCorrigidoId is null)
             .GroupBy(static a => a.OcorrenciaDaPublicacao!)
             .ToDictionary(static g => g.Key, static g => UmaPorCiclo(g));
-        ILookup<Guid, AtoDoProcesso> corrigidosPor = doProcesso
-            .Where(static a => a.AtoCorrigidoId is not null)
-            .ToLookup(static a => a.AtoCorrigidoId!.Value);
-
-        return new CadeiasDosProdutosPrevistos(originais, corrigidosPor, doProcesso);
+        return new CadeiasDosProdutosPrevistos(originais, CorrecoesDosAtosDoProcesso.De(doProcesso), doProcesso);
     }
 
     public AtoDoProcesso? OriginalDoAto(IdentidadeDoItemDoEdital item, Guid atoId) =>
         _publicacoesOriginais.Where(par => par.Key.ItemDoEdital == item.Chave)
             .SelectMany(static par => par.Value)
-            .FirstOrDefault(original => original.Id == atoId || CorrecoesDe(original).Any(a => a.Id == atoId));
+            .FirstOrDefault(original => original.Id == atoId || Correcoes.SeguirAPartirDe(original).Any(a => a.Id == atoId));
 
     public bool PreliminarFechado(AtoDoProcesso original, Func<bool> fechamentoSemContexto)
     {
@@ -89,23 +86,6 @@ internal sealed class CadeiasDosProdutosPrevistos
         return _publicacoesOriginais.GetValueOrDefault(ocorrencia) ?? [];
     }
 
-    /// <summary>Os atos que corrigem a publicação original dada, do mais antigo para o mais recente.</summary>
-    public IReadOnlyList<AtoDoProcesso> CorrecoesDe(AtoDoProcesso publicacaoOriginal)
-    {
-        ArgumentNullException.ThrowIfNull(publicacaoOriginal);
-
-        // A cadeia é linear, mas o guarda contra o ciclo mantém a consulta finita se o dado for corrompido.
-        HashSet<Guid> vistos = [publicacaoOriginal.Id];
-        List<AtoDoProcesso> correcoes = [];
-        for (AtoDoProcesso? atual = CorrecaoAindaNaoVista(publicacaoOriginal, vistos); atual is not null; atual = CorrecaoAindaNaoVista(atual, vistos))
-        {
-            vistos.Add(atual.Id);
-            correcoes.Add(atual);
-        }
-
-        return correcoes;
-    }
-
     /// <summary>A publicação original de cada ciclo e as correções, dos itens dados.</summary>
     public IEnumerable<AtoDoProcesso> AtosDe(IEnumerable<IdentidadeDoItemDoEdital> itens)
     {
@@ -114,13 +94,6 @@ internal sealed class CadeiasDosProdutosPrevistos
         return itens.Distinct().SelectMany(CadeiaDoItem);
     }
 
-    private AtoDoProcesso? CorrecaoAindaNaoVista(AtoDoProcesso corrigido, HashSet<Guid> vistos) =>
-        _corrigidosPor[corrigido.Id]
-            .Where(a => !vistos.Contains(a.Id))
-            .OrderBy(static a => a.PublicadoEm)
-            .ThenBy(static a => a.OrdemDeRegistro)
-            .FirstOrDefault();
-
     private IEnumerable<AtoDoProcesso> CadeiaDoItem(IdentidadeDoItemDoEdital item) =>
-        PublicacoesOriginaisDe(OcorrenciaDaPublicacao.DoItem(item.Chave)).SelectMany(original => (IEnumerable<AtoDoProcesso>)[original, .. CorrecoesDe(original)]);
+        PublicacoesOriginaisDe(OcorrenciaDaPublicacao.DoItem(item.Chave)).SelectMany(original => (IEnumerable<AtoDoProcesso>)[original, .. Correcoes.SeguirAPartirDe(original)]);
 }

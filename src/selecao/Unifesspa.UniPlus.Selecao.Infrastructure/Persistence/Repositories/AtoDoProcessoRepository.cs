@@ -75,16 +75,16 @@ public sealed class AtoDoProcessoRepository : IAtoDoProcessoRepository
         Guid processoSeletivoId, IdentidadeDoItemDoEdital item, Guid chamadaId, Guid? bancaId, int ciclo,
         CancellationToken cancellationToken = default)
     {
-        List<AtoDoProcesso> cadeia = [];
-        HashSet<Guid> vistos = [];
-        AtoDoProcesso? atual = await ObterOriginalDaOcorrenciaAsync(processoSeletivoId, item, chamadaId, bancaId, ciclo, cancellationToken).ConfigureAwait(false);
-        while (atual is not null && vistos.Add(atual.Id))
+        AtoDoProcesso? original = await ObterOriginalDaOcorrenciaAsync(processoSeletivoId, item, chamadaId, bancaId, ciclo, cancellationToken).ConfigureAwait(false);
+        if (original is null)
         {
-            cadeia.Add(atual);
-            atual = await ObterCorrecaoDoAtoAsync(processoSeletivoId, atual.Id, cancellationToken).ConfigureAwait(false);
+            return [];
         }
 
-        return cadeia;
+        List<AtoDoProcesso> correcoes = await _context.AtosDoProcesso.AsNoTracking().Include(a => a.Anexos)
+            .Where(a => a.ProcessoSeletivoId == processoSeletivoId && a.AtoCorrigidoId != null)
+            .AsSplitQuery().ToListAsync(cancellationToken).ConfigureAwait(false);
+        return [original, .. CorrecoesDosAtosDoProcesso.De(correcoes).SeguirAPartirDe(original)];
     }
 
     private Task<AtoDoProcesso?> ObterOriginalDaOcorrenciaAsync(
@@ -94,10 +94,6 @@ public sealed class AtoDoProcessoRepository : IAtoDoProcessoRepository
                 && a.PublicacaoComContexto != null && a.PublicacaoComContexto.Item == item
                 && a.PublicacaoComContexto.Ciclo == ciclo && a.PublicacaoComContexto.Contexto!.ChamadaId == chamadaId
                 && a.PublicacaoComContexto.Contexto.BancaId == bancaId, cancellationToken);
-
-    private Task<AtoDoProcesso?> ObterCorrecaoDoAtoAsync(Guid processoSeletivoId, Guid atoId, CancellationToken cancellationToken) =>
-        _context.AtosDoProcesso.AsNoTracking().Include(a => a.Anexos)
-            .FirstOrDefaultAsync(a => a.ProcessoSeletivoId == processoSeletivoId && a.AtoCorrigidoId == atoId, cancellationToken);
 
     public async Task<Guid?> ObterProcessoDoAtoAsync(Guid atoId, CancellationToken cancellationToken = default)
     {
