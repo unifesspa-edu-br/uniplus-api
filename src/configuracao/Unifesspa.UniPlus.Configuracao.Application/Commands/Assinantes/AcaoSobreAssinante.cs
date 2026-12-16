@@ -6,6 +6,7 @@ using Unifesspa.UniPlus.Configuracao.Application.DTOs;
 using Unifesspa.UniPlus.Configuracao.Application.Mappings;
 using Unifesspa.UniPlus.Configuracao.Application.Persistence;
 using Unifesspa.UniPlus.Configuracao.Domain.Assinantes;
+using Unifesspa.UniPlus.Governance.Contracts;
 using Unifesspa.UniPlus.Kernel.Results;
 
 /// <summary>
@@ -49,9 +50,10 @@ internal static class AcaoSobreAssinante
     /// levam chave de idempotência (ADR-0119).
     /// </summary>
     public static async Task<(Result<AssinanteDto>, IEnumerable<object>)> ConcluirAsync(
-        PessoaCadastradaParaAssinar pessoa, EnviarEmail? aviso, IRepositorioDosAssinantes repositorio, ConviteDeAceiteDoAssinante convite,
+        PessoaCadastradaParaAssinar pessoa, UnidadeView? unidadeDoAviso, IRepositorioDosAssinantes repositorio, ConviteDeAceiteDoAssinante convite,
         IUnitOfWork unitOfWork, CancellationToken cancellationToken)
     {
+        EnviarEmail? aviso = unidadeDoAviso is null ? null : await convite.PrepararAsync(pessoa, unidadeDoAviso, cancellationToken).ConfigureAwait(false);
         ArgumentNullException.ThrowIfNull(repositorio);
         ArgumentNullException.ThrowIfNull(convite);
         ArgumentNullException.ThrowIfNull(unitOfWork);

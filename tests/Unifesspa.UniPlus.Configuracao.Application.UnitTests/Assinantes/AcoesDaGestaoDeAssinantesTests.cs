@@ -99,6 +99,21 @@ public sealed class AcoesDaGestaoDeAssinantesTests
         await _cenario.Repositorio.Received(1).AtualizarAsync(pessoa, Arg.Any<CancellationToken>());
     }
 
+    [Fact(DisplayName = "Reenviar prepara o aviso antes de atualizar e salvar o cadastro")]
+    public async Task Reenviar_AceitePendente_PreparaAntesDeAtualizarESalvar()
+    {
+        PessoaCadastradaParaAssinar pessoa = _cenario.PessoaExistente();
+        Guid avisoAnterior = pessoa.AvisoDeAceiteEmAberto.GetValueOrDefault();
+        _cenario.Repositorio.AtualizarAsync(pessoa, Arg.Any<CancellationToken>()).Returns(_ =>
+        {
+            _cenario.Registro.Cancelados.Should().ContainSingle().Which.Should().Be(avisoAnterior);
+            pessoa.AvisoDeAceiteEmAberto.Should().NotBe(avisoAnterior);
+            return Task.CompletedTask;
+        });
+        await ReenviarAsync(pessoa);
+        Received.InOrder(() => { _ = _cenario.Repositorio.AtualizarAsync(pessoa, Arg.Any<CancellationToken>()); _ = _cenario.UnitOfWork.SalvarAlteracoesAsync(Arg.Any<CancellationToken>()); });
+    }
+
     [Fact(DisplayName = "Reenviar o convite de quem já tem o aceite vigente é recusado sem aviso")]
     public async Task Reenviar_AceiteVigente_Recusa()
     {
@@ -125,6 +140,21 @@ public sealed class AcoesDaGestaoDeAssinantesTests
         pessoa.AceitePendente.Should().BeTrue();
         mensagens.Should().ContainSingle();
         _cenario.Registro.Emails.Should().ContainSingle().Which.CorpoTexto.Should().Contain(_cenario.UnidadeDeDestino.Nome);
+        await _cenario.Repositorio.Received(1).AtualizarAsync(pessoa, Arg.Any<CancellationToken>());
+    }
+
+    [Fact(DisplayName = "Transferir pessoa inativa não prepara nem envia aviso")]
+    public async Task Transferir_PessoaInativa_TransfereSemAviso()
+    {
+        PessoaCadastradaParaAssinar pessoa = _cenario.PessoaExistente();
+        pessoa.Desativar();
+        _cenario.AtivarUnidadeDeDestino();
+        (Result<AssinanteDto> resposta, IEnumerable<object> mensagens) = await TransferirAsync(pessoa, _cenario.UnidadeDeDestino.Id);
+        resposta.IsSuccess.Should().BeTrue(resposta.Error?.Message);
+        pessoa.UnidadeId.Should().Be(_cenario.UnidadeDeDestino.Id);
+        mensagens.Should().BeEmpty();
+        _cenario.Registro.Cancelados.Should().BeEmpty();
+        _cenario.Registro.Emails.Should().BeEmpty();
         await _cenario.Repositorio.Received(1).AtualizarAsync(pessoa, Arg.Any<CancellationToken>());
     }
 

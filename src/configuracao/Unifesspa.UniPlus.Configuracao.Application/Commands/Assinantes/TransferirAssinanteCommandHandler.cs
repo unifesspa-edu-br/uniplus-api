@@ -1,6 +1,5 @@
 namespace Unifesspa.UniPlus.Configuracao.Application.Commands.Assinantes;
 
-using Unifesspa.UniPlus.Application.Abstractions.Email;
 using Unifesspa.UniPlus.Application.Abstractions.Interfaces;
 using Unifesspa.UniPlus.Configuracao.Application.DTOs;
 using Unifesspa.UniPlus.Configuracao.Application.Persistence;
@@ -47,7 +46,6 @@ public static class TransferirAssinanteCommandHandler
             return AcaoSobreAssinante.Recusada(transferencia.Errors);
         }
 
-        EnviarEmail? aviso = pessoa.Ativa ? await convite.PrepararAsync(pessoa, destino, cancellationToken).ConfigureAwait(false) : null;
-        return await AcaoSobreAssinante.ConcluirAsync(pessoa, aviso, repositorio, convite, unitOfWork, cancellationToken).ConfigureAwait(false);
+        return await AcaoSobreAssinante.ConcluirAsync(pessoa, pessoa.Ativa ? destino : null, repositorio, convite, unitOfWork, cancellationToken).ConfigureAwait(false);
     }
 }
