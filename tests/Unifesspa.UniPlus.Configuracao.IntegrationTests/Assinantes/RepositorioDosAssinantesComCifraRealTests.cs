@@ -79,14 +79,7 @@ public sealed class RepositorioDosAssinantesComCifraRealTests : IAsyncLifetime
         AssinanteDto cadastrada = await _banco.CadastrarAsync();
         byte[] emailAntes = (await _banco.ColunasCifradasAsync(cadastrada.Id))[2];
 
-        await _banco.ExecutarAsync(async (repositorio, _, contexto) =>
-        {
-            PessoaCadastradaParaAssinar pessoa = await _banco.LerAsync(cadastrada.Id);
-            pessoa.AlterarNomeOuContatos(null, Email.Criar(NovoEmail).Value ?? throw new InvalidOperationException("E-mail de teste inválido."), null).IsSuccess.Should().BeTrue();
-            await repositorio.AtualizarAsync(pessoa, CancellationToken.None);
-            await contexto.SalvarAlteracoesAsync();
-            return true;
-        });
+        await AlterarEmailAsync(cadastrada.Id);
 
         PessoaCadastradaParaAssinar lida = await _banco.LerAsync(cadastrada.Id);
         lida.Email.Valor.Should().Be(NovoEmail);
@@ -94,6 +87,17 @@ public sealed class RepositorioDosAssinantesComCifraRealTests : IAsyncLifetime
         (await _banco.ColunasCifradasAsync(cadastrada.Id))[2].Should().NotEqual(emailAntes);
         (await ConferirSemTextoEmClaroAsync(cadastrada.Id, BancoDeAssinantes.CpfDeTeste, NovoEmail, BancoDeAssinantes.EmailDeTeste, BancoDeAssinantes.TelefoneDeTeste)).Should().BeTrue();
     }
+
+    private Task<DesfechoDaOperacao> AlterarEmailAsync(Guid id) =>
+        _banco.ExecutarAsync(async (repositorio, _, contexto) =>
+        {
+            PessoaCadastradaParaAssinar pessoa = await repositorio.ObterPorIdNaUnidadeAsync(id, _banco.Origem.Id, CancellationToken.None)
+                ?? throw new InvalidOperationException("Cadastro de teste não encontrado.");
+            pessoa.AlterarNomeOuContatos(null, Email.Criar(NovoEmail).Value ?? throw new InvalidOperationException("E-mail de teste inválido."), null).IsSuccess.Should().BeTrue();
+            await repositorio.AtualizarAsync(pessoa, CancellationToken.None);
+            await contexto.SalvarAlteracoesAsync();
+            return true;
+        });
 
     private static Cpf CpfValido(string cpf) =>
         Cpf.Criar(cpf).Value ?? throw new InvalidOperationException("CPF de teste inválido.");
