@@ -77,6 +77,7 @@ public sealed class RecusasIndependentesDaBancaAoCongelarTests
         (Result resultado, _) = await servicos.PublicarAsync(processo.Id);
         resultado.Errors.Select(static erro => (erro.Field, erro.Error.Code)).Should().Equal(
             ("/formularios/0/itens/36/precondicao/0/0/valor", "PredicadoDnf.ValorForaDoDominio"),
+            ("/cronograma/fases/0/bancasRequeridas/0/modalidadesDaConvocacao", "Banca.ModalidadeDaConvocacaoObrigatoria"),
             ("/etapas/1/bancas/0/tipoBancaCodigo", "Banca.PapelIncompativelComEtapaDeConferencia"));
     }
 
@@ -89,7 +90,8 @@ public sealed class RecusasIndependentesDaBancaAoCongelarTests
         ServicosDoCongelamentoDeTeste servicos = ServicosDoCongelamentoDeTeste.Para(processo).ComCatalogoDeDados(Catalogo());
         (Result resultado, _) = await servicos.PublicarAsync(processo.Id);
         resultado.Errors.Select(static erro => (erro.Field, erro.Error.Code)).Should().Equal(
-            ("/formularios/0/itens/36/precondicao/0/0/valor", "PredicadoDnf.ValorForaDoDominio"));
+            ("/formularios/0/itens/36/precondicao/0/0/valor", "PredicadoDnf.ValorForaDoDominio"),
+            ("/cronograma/fases/0/bancasRequeridas/0/modalidadesDaConvocacao", "Banca.ModalidadeDaConvocacaoObrigatoria"));
     }
 
     [Fact]
@@ -102,6 +104,7 @@ public sealed class RecusasIndependentesDaBancaAoCongelarTests
         resultado.Errors.Select(static erro => (erro.Field, erro.Error.Code)).Should().Equal(
             ("/formularios/0/itens/36/precondicao/0/0/valor", "PredicadoDnf.ValorForaDoDominio"),
             ("/cronograma/fases/0/bancasRequeridas/0/itensDeConferencia/0/condicoes/0/0/codigoDoDado", "PredicadoDnf.DadoNaoColetadoPeloProcesso"),
+            ("/cronograma/fases/0/bancasRequeridas/0/modalidadesDaConvocacao", "Banca.ModalidadeDaConvocacaoObrigatoria"),
             ("/cronograma/fases/0/etapaDePreAnaliseChave", "ProcessoSeletivo.VinculoDePreAnaliseIncoerente"));
     }
 
@@ -116,6 +119,7 @@ public sealed class RecusasIndependentesDaBancaAoCongelarTests
         (Result resultado, _) = await servicos.PublicarAsync(processo.Id);
         resultado.Errors.Select(static erro => (erro.Field, erro.Error.Code)).Should().Equal(
             ("/formularios/0/itens/36/precondicao/0/0/valor", "PredicadoDnf.ValorForaDoDominio"),
+            ("/cronograma/fases/0/bancasRequeridas/0/modalidadesDaConvocacao", "Banca.ModalidadeDaConvocacaoObrigatoria"),
             ("/cronograma/fases/0/etapaDePreAnaliseChave", "ProcessoSeletivo.VinculoDePreAnaliseIncoerente"));
     }
 
@@ -127,7 +131,8 @@ public sealed class RecusasIndependentesDaBancaAoCongelarTests
         (Result resultado, _) = await servicos.PublicarAsync(processo.Id);
         resultado.Errors.Select(static erro => (erro.Field, erro.Error.Code)).Should().Equal(
             ("/formularios/0/itens/36/precondicao/0/0/valor", "PredicadoDnf.ValorForaDoDominio"),
-            ("/cronograma/fases/0/bancasRequeridas/0/itensDeConferencia/0/condicoes/0/0/codigoDoDado", "PredicadoDnf.DadoNaoColetadoPeloProcesso"));
+            ("/cronograma/fases/0/bancasRequeridas/0/itensDeConferencia/0/condicoes/0/0/codigoDoDado", "PredicadoDnf.DadoNaoColetadoPeloProcesso"),
+            ("/cronograma/fases/0/bancasRequeridas/0/modalidadesDaConvocacao", "Banca.ModalidadeDaConvocacaoObrigatoria"));
     }
 
     private static ProcessoSeletivo Processo(bool exigeDuas = false)

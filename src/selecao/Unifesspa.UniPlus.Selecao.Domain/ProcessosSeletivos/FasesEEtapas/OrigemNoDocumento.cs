@@ -122,6 +122,11 @@ public sealed record OrigemNoDocumento
         return new(_posicoesDeOrigem, [.. PartesRecusadas, parte], _procedimentosInformados, _posicoesDasPartes, _chavesCitadasPorRegra, _exigenciasDeixadasDeForaSemCausaPropria);
     }
 
+    /// <summary>Acrescenta uma recusa de campo de etapa lida durante a retificação.</summary>
+    public OrigemNoDocumento ComCondicaoDaEtapaRecusada(int posicaoCanonica, int posicaoNoDocumento, string chave, FieldError causa) =>
+        new(_posicoesDeOrigem, [.. PartesRecusadas, new ParteRecusada($"etapas[{posicaoCanonica}].condicaoDoPublico", chave, posicaoNoDocumento, causa)],
+            _procedimentosInformados, _posicoesDasPartes, _chavesCitadasPorRegra, _exigenciasDeixadasDeForaSemCausaPropria);
+
     /// <summary>Se a leitura recusou alguma parte no caminho dado: a lista (<c>fases</c>) ou o campo (<c>fases[1].unidadeResponsavel</c>).</summary>
     public bool TemParteRecusadaEm(string caminho) =>
         PartesRecusadas.Any(parte => string.Equals(parte.Caminho, caminho, StringComparison.Ordinal));

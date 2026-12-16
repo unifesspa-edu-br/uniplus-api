@@ -16,6 +16,17 @@ using Unifesspa.UniPlus.Testes.Compartilhado;
 public sealed class FalhaDeLeituraERecusasEstruturaisTests
 {
     [Fact]
+    public async Task Retificacao_UnidadeRemovidaECondicaoAusente_AcumulaNaOrdem()
+    {
+        CenarioDeRetificacaoPublicada cenario = ComUnidadeRemovida();
+        cenario.Processo.Etapas.Single().DefinirCondicaoDoPublico(null);
+        (Result resultado, _) = await cenario.RetificarAsync();
+        resultado.Errors.Select(static e => (e.Field, e.Error.Code)).Should().Equal(
+            ("/cronograma/fases/0/unidadeResponsavelCodigo", "FaseCronograma.UnidadeResponsavelNaoEncontrada"),
+            ("/etapas/0/condicaoDoPublico", "Etapa.CondicaoDoPublicoObrigatoria"));
+    }
+
+    [Fact]
     public async Task Retificacao_UnidadeRemovida_RecusaSomenteALeitura()
     {
         CenarioDeRetificacaoPublicada cenario = ComUnidadeRemovida();

@@ -91,12 +91,15 @@ internal static class CausasQueImpedemCongelar
     [
         .. origem.PartesRecusadas.Select(static parte => parte.Causa),
         .. cronograma.RecusasDasDeclaracoes(),
-        .. etapas.Etapas.Select((etapa, posicao) => (etapa, posicao))
-            .Where(par => par.etapa.CondicaoDoPublico is null && !par.etapa.ParteRecusadaEm("condicaoDoPublico") && (etapasOriginais is null || ausentes?.CondicaoDaEtapa(etapasOriginais[par.posicao].Chave) != true))
-            .Select(static par => new FieldError($"etapas[{par.posicao}].condicaoDoPublico", CondicaoDoPublicoDaEtapa.Obrigatoria())),
+        .. CondicoesObrigatorias(etapas, ausentes, etapasOriginais),
         .. etapas.Etapas.SelectMany((etapa, posicao) => CondicaoDoPublicoDaEtapa.Recusas(etapa.CondicaoDoPublico, $"etapas[{posicao}].condicaoDoPublico")),
         .. etapas.RecusasDasDeclaracoes(),
     ];
+
+    private static IEnumerable<FieldError> CondicoesObrigatorias(EtapasDoProcesso etapas, DeclaracoesAusentesEmFasesProtegidas? ausentes, IReadOnlyList<EtapaProcesso>? etapasOriginais) =>
+        etapas.Etapas.Select((etapa, posicao) => (etapa, posicao))
+            .Where(par => par.etapa.CondicaoDoPublico is null && !par.etapa.ParteRecusadaEm("condicaoDoPublico") && (etapasOriginais is null || ausentes?.CondicaoDaEtapa(etapasOriginais[par.posicao].Chave) != true))
+            .Select(static par => new FieldError($"etapas[{par.posicao}].condicaoDoPublico", CondicaoDoPublicoDaEtapa.Obrigatoria()));
 
     private static IEnumerable<FieldError> CondicoesImpossiveis(ContextoDaConferencia contexto)
     {
@@ -127,11 +130,14 @@ internal static class CausasQueImpedemCongelar
     internal static IEnumerable<FieldError> ConjuntoDoCadastro(ConfiguracaoDeclarada configuracao, CronogramaDoProcesso cronograma, EtapasDoProcesso etapas, PrecedenciasDosCadastros precedencias) =>
         Conjunto(configuracao, cronograma, etapas, precedencias, cronograma.ConferirEstruturaDasFasesDeclaradas(), []);
 
-    internal static IReadOnlyList<FieldError> IndependentesDaLeitura(ConfiguracaoDeclarada configuracao)
+    internal static IReadOnlyList<FieldError> IndependentesDaLeitura(ConfiguracaoDeclarada configuracao, DeclaracoesAusentesEmFasesProtegidas? ausentes)
     {
         CronogramaDoProcesso cronograma = CronogramaDoProcesso.Do(configuracao.Cronograma.CronogramaFases, configuracao.Origem);
         EtapasDoProcesso etapas = EtapasDoProcesso.Das(configuracao.Avaliacao.Etapas, configuracao.Origem);
-        return [.. etapas.RecusasDasDeclaracoes().Where(static causa => causa.Error.Code == BancaErrorCodes.PapelIncompativelComEtapaDeConferencia),
+        return [.. DeclaracoesObrigatoriasDasBancas.Conferir(configuracao, ausentes),
+            .. configuracao.Origem.PartesRecusadas.Where(static parte => parte.Caminho.EndsWith(".condicaoDoPublico", StringComparison.Ordinal)).Select(static parte => parte.Causa),
+            .. CondicoesObrigatorias(etapas, ausentes, configuracao.Avaliacao.Etapas),
+            .. etapas.RecusasDasDeclaracoes().Where(static causa => causa.Error.Code == BancaErrorCodes.PapelIncompativelComEtapaDeConferencia),
             .. Conjunto(configuracao, cronograma, etapas, PrecedenciasDosCadastros.NaoLidas),
             .. ConferenciaDasBancas.ConferirMinimoDeBancasPorTipo(cronograma, etapas, configuracao.Cronograma.ConferenciasDasBancas, configuracao.Avaliacao.ConferenciasDasBancas)];
     }
