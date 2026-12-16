@@ -48,6 +48,7 @@ public static class SelecaoInfrastructureRegistration
         services.AddScoped<IUnidadeDaFaseNaVersaoVigente, UnidadeDaFaseNaVersaoVigente>();
         services.AddScoped<IUnidadeDonaDoProcesso, UnidadeDonaDoProcesso>();
         services.AddScoped<IFasesIniciadasDoProcesso, FasesIniciadasDoProcesso>();
+        services.AddLeitoresDoAcompanhamentoDoProcesso();
     }
 
     // Scoped por simetria com SoftDelete/Auditable: depende do IUserContext scoped para preencher snapshot_by. A
@@ -99,13 +100,18 @@ public static class SelecaoInfrastructureRegistration
             static sp => new InscricaoDoSujeitoNoProcesso(sp.GetRequiredService<UniPlusDbContext>())));
         services.AddScoped<IResolvedorDaUnidadeResponsavel, ResolvedorDaUnidadeResponsavel>();
         services.AddScoped<ILancamentosDeNotaReader, LancamentosDeNotaReader>();
-        services.AddScoped<IIndicadoresDoProcessoReader, IndicadoresDoProcessoReader>();
         services.AddScoped<IAvaliacoesDaEtapaReader, AvaliacoesDaEtapaReader>();
         services.AddScoped<IRegraCatalogoReader, RegraCatalogoReader>();
         services.AddScoped<IProcessosQueCitamCadastroReader, ProcessosQueCitamCadastroReader>();
 
         // O esquema do documento é montado uma vez, dos arquivos embutidos no assembly, e é compartilhado por todas as requisições.
         services.AddSingleton<IEsquemaDoDocumentoDaConfiguracao, EsquemaDoDocumentoDaConfiguracao>();
+    }
+
+    private static void AddLeitoresDoAcompanhamentoDoProcesso(this IServiceCollection services)
+    {
+        services.AddScoped<IIndicadoresDoProcessoReader, IndicadoresDoProcessoReader>();
+        services.AddScoped<IDistribuicoesDoProcessoReader, DistribuicoesDoProcessoReader>();
     }
 
     private static void AddPortasDasNotasDoEnem(this IServiceCollection services)
