@@ -14,7 +14,7 @@ using Unifesspa.UniPlus.Regras.Enums;
 /// Corpo de <see cref="FormulariosController.DefinirFormulario"/> — o processo e o código do formulário
 /// vêm da rota. Dizer se o formulário é obrigatório e enviar a lista de páginas são obrigatórios no corpo: o que
 /// falta é recusado com o código de campo obrigatório (422), junto das demais recusas. O formulário termina sempre na revisão e aceite. A consequência da
-/// falta de envio e a etapa produtora são opcionais, e a ausência delas retira as que o formulário tinha.
+/// falta de envio, a etapa produtora e a permissão de enviar com o cadastro em análise são opcionais, e a ausência delas retira as que o formulário tinha (a permissão ausente vale Sim).
 /// </summary>
 public sealed record DefinirFormularioRequest(
     [property: ObrigatorioNoContrato, Description("Obrigatório; ausente ou nulo é recusado (422).")] bool? Obrigatorio,
