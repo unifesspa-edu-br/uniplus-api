@@ -122,6 +122,10 @@ public static class ConcessoesDeTeste
     public static async Task<Guid> ConcederPermissoesAsync(IServiceProvider services, string contaId, params string[] permissoes) =>
         await ConcederAsync(services, contaId, await CriarPerfilAsync(services, permissoes));
 
+    /// <summary>Concede à pessoa um perfil novo que reúne as permissões, no escopo da unidade.</summary>
+    public static async Task<Guid> ConcederPermissoesNaUnidadeAsync(IServiceProvider services, string contaId, Guid unidadeId, params string[] permissoes) =>
+        await ConcederAsync(services, contaId, await CriarPerfilAsync(services, permissoes), EscopoDaConcessao.DaUnidade(unidadeId));
+
     /// <summary>
     /// Concede à pessoa o perfil de governança da carga inicial: o do gestor de acessos, o do
     /// Representante do controlador ou o do Gestor de proteção de dados.

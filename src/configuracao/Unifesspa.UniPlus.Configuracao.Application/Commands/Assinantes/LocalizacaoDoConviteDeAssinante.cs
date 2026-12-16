@@ -24,9 +24,6 @@ internal static class LocalizacaoDoConviteDeAssinante
         }
 
         PessoaCadastradaParaAssinar? pessoa = await repositorio.ObterPorReferenciaDoConviteECpfAsync(referencia, cpf.Value!, cancellationToken).ConfigureAwait(false);
-        return pessoa is { AceitePendente: true } && ContaPermitida(pessoa, emissor, codigoDaConta) ? pessoa : null;
+        return pessoa is not null && pessoa.PodeConfirmarAceiteCom(emissor, codigoDaConta) ? pessoa : null;
     }
-
-    private static bool ContaPermitida(PessoaCadastradaParaAssinar pessoa, string emissor, string codigoDaConta) =>
-        !pessoa.Aceite.ContaVinculada || pessoa.Aceite.VinculadoA(emissor, codigoDaConta);
 }

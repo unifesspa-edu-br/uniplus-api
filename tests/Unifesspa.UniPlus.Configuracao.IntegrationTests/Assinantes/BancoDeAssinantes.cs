@@ -14,13 +14,14 @@ using Unifesspa.UniPlus.Configuracao.Application.DTOs;
 using Unifesspa.UniPlus.Configuracao.Application.Persistence;
 using Unifesspa.UniPlus.Configuracao.Domain.Assinantes;
 using Unifesspa.UniPlus.Configuracao.Infrastructure.Persistence.Repositories;
+using Unifesspa.UniPlus.Configuracao.IntegrationTests.Infrastructure;
 using Unifesspa.UniPlus.Governance.Contracts;
 using Unifesspa.UniPlus.Infrastructure.Core.Email;
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
 using Unifesspa.UniPlus.Kernel.Results;
 
 /// <summary>A operação de assinantes em transação, como o pipeline a executa, e as leituras de conferência feitas direto no banco.</summary>
-internal sealed class BancoDeAssinantes(BancoDeAssinantesComCifraReal fixture)
+internal sealed class BancoDeAssinantes(ConfiguracaoDbFixture fixture)
 {
     public const string CpfDeTeste = "52998224725";
     public const string EmailDeTeste = "fulana.de.tal@exemplo.test";
@@ -58,7 +59,7 @@ internal sealed class BancoDeAssinantes(BancoDeAssinantesComCifraReal fixture)
         OperacaoDeAssinantes operacao,
         Func<IRepositorioDosAssinantes, IRepositorioDosAssinantes>? envolver = null)
     {
-        await using UniPlusDbContext contexto = fixture.CriarContexto();
+        await using UniPlusDbContext contexto = fixture.CreateDbContext(userId: null);
         await using IDbContextTransaction transacao = await contexto.Database.BeginTransactionAsync();
         IRepositorioDosAssinantes repositorio = new RepositorioDosAssinantes(contexto, fixture.Cifra, fixture.IndiceCego);
         try
@@ -76,7 +77,7 @@ internal sealed class BancoDeAssinantes(BancoDeAssinantesComCifraReal fixture)
 
     public async Task<PessoaCadastradaParaAssinar> LerAsync(Guid id)
     {
-        await using UniPlusDbContext contexto = fixture.CriarContexto();
+        await using UniPlusDbContext contexto = fixture.CreateDbContext(userId: null);
         RepositorioDosAssinantes repositorio = new(contexto, fixture.Cifra, fixture.IndiceCego);
         return (await repositorio.ObterPorIdNaUnidadeAsync(id, Origem.Id, CancellationToken.None))!;
     }

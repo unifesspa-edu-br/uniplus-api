@@ -9,7 +9,6 @@ using AwesomeAssertions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
-using Unifesspa.UniPlus.Autorizacao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Configuracao.Application.Permissoes;
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
 using Unifesspa.UniPlus.IntegrationTests.Fixtures.Authentication;
@@ -61,8 +60,7 @@ internal sealed class ApoioDoConviteDeAssinanteNoHost(MonolitoComMailpitFixture 
     private async Task ConcederGestorNaUnidadeAsync(Guid unidadeId)
     {
         await ConcessoesDeTeste.RemoverDaPessoaAsync(Servicos, Gestor);
-        Guid perfil = await ConcessoesDeTeste.CriarPerfilAsync(Servicos, PermissaoConfiguracao.AssinantesManter.Codigo);
-        await ConcessoesDeTeste.ConcederAsync(Servicos, Gestor, perfil, EscopoDaConcessao.DaUnidade(unidadeId));
+        await ConcessoesDeTeste.ConcederPermissoesNaUnidadeAsync(Servicos, Gestor, unidadeId, PermissaoConfiguracao.AssinantesManter.Codigo);
     }
 
     public async Task<(Guid Id, string Selo)> CadastrarAsync(Guid unidadeId, string cpf, string email)

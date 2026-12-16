@@ -37,9 +37,12 @@ public static class ConfirmarAceiteDeAssinanteCommandHandler
 
     // Só chega aqui quem passou pela busca do convite e pela conferência da conta: a precondição não revela se o convite existe.
     private static DomainError? RecusaDaPrecondicao(ConfirmarAceiteDeAssinanteCommand command) =>
-        command.FormaDoIfMatch == FormaDoIfMatch.Malformada ? RecusasDoCadastroDeAssinantes.PrecondicaoMalformada
-        : command.RevisaoInformada is null ? RecusasDoCadastroDeAssinantes.PrecondicaoRequerida
-        : null;
+        command.FormaDoIfMatch switch
+        {
+            FormaDoIfMatch.Ausente => RecusasDoCadastroDeAssinantes.PrecondicaoRequerida,
+            FormaDoIfMatch.Malformada => RecusasDoCadastroDeAssinantes.PrecondicaoMalformada,
+            _ => null,
+        };
 
     private static async Task<Result> ConfirmarAsync(
         PessoaCadastradaParaAssinar pessoa, ConfirmarAceiteDeAssinanteCommand command, IRepositorioDosAssinantes repositorio,

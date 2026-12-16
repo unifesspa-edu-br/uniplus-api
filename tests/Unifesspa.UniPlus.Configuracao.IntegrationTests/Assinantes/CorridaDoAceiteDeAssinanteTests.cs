@@ -7,6 +7,7 @@ using Unifesspa.UniPlus.Configuracao.Application.Commands.Assinantes;
 using Unifesspa.UniPlus.Configuracao.Application.DTOs;
 using Unifesspa.UniPlus.Configuracao.Application.Persistence;
 using Unifesspa.UniPlus.Configuracao.Domain.Assinantes;
+using Unifesspa.UniPlus.Configuracao.IntegrationTests.Infrastructure;
 using Unifesspa.UniPlus.Infrastructure.Core.Email;
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
 using Unifesspa.UniPlus.Kernel.Results;
@@ -16,12 +17,12 @@ using Unifesspa.UniPlus.Kernel.Results;
 /// primeiro vence, quem leu a versão antiga recebe o conflito de versão da linha, e o cancelamento do aviso feito na
 /// transação perdedora não fica gravado (ADR-0119).
 /// </summary>
-[Collection(GrupoDoBancoDeAssinantes.Name)]
+[Collection(ConfiguracaoDbCollection.Name)]
 public sealed class CorridaDoAceiteDeAssinanteTests : IAsyncLifetime
 {
     private readonly BancoDeAssinantes _banco;
 
-    public CorridaDoAceiteDeAssinanteTests(BancoDeAssinantesComCifraReal fixture)
+    public CorridaDoAceiteDeAssinanteTests(ConfiguracaoDbFixture fixture)
     {
         ArgumentNullException.ThrowIfNull(fixture);
         _banco = new BancoDeAssinantes(fixture);

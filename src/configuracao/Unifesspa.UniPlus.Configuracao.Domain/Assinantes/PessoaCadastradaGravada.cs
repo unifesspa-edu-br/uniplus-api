@@ -14,7 +14,7 @@ using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
 /// <param name="Aceite">O estado do aceite do papel.</param>
 /// <param name="VersaoDoCadastro">A versão do cadastro.</param>
 /// <param name="AvisoDeAceiteEmAberto">O pedido de e-mail do convite em aberto, se houver.</param>
-/// <param name="Carimbos">A auditoria e a exclusão lógica.</param>
+/// <param name="Carimbos">A auditoria. O cadastro removido não é carregado: o filtro global o esconde.</param>
 public sealed record PessoaCadastradaGravada(
     Guid Id,
     string Nome,
@@ -29,11 +29,9 @@ public sealed record PessoaCadastradaGravada(
     Guid? AvisoDeAceiteEmAberto,
     CarimbosDaPessoaGravada Carimbos);
 
-/// <summary>Auditoria e exclusão lógica de um cadastro gravado.</summary>
+/// <summary>A auditoria de um cadastro gravado.</summary>
 public sealed record CarimbosDaPessoaGravada(
     DateTimeOffset CriadaEm,
     DateTimeOffset? AtualizadaEm,
     string? CriadaPor,
-    string? AtualizadaPor,
-    DateTimeOffset? RemovidaEm,
-    string? RemovidaPor);
+    string? AtualizadaPor);

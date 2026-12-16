@@ -74,13 +74,7 @@ public sealed class RepositorioDosAssinantes : IRepositorioDosAssinantes
 
     public async Task<IReadOnlyList<PessoaCadastradaParaAssinar>> ListarDaUnidadeAsync(Guid unidadeId, CancellationToken cancellationToken)
     {
-        List<CadastroDeAssinanteRecord> registros = await _dbContext.CadastroDeAssinantes
-            .AsNoTracking()
-            .Where(r => r.UnidadeId == unidadeId)
-            .OrderBy(r => r.Nome)
-            .ToListAsync(cancellationToken)
-            .ConfigureAwait(false);
-
+        List<CadastroDeAssinanteRecord> registros = await RegistrosDaUnidadeEmOrdem(unidadeId).ToListAsync(cancellationToken).ConfigureAwait(false);
         List<PessoaCadastradaParaAssinar> pessoas = [];
         foreach (CadastroDeAssinanteRecord registro in registros)
         {
@@ -89,6 +83,9 @@ public sealed class RepositorioDosAssinantes : IRepositorioDosAssinantes
 
         return pessoas;
     }
+
+    private IQueryable<CadastroDeAssinanteRecord> RegistrosDaUnidadeEmOrdem(Guid unidadeId) =>
+        _dbContext.CadastroDeAssinantes.AsNoTracking().Where(r => r.UnidadeId == unidadeId).OrderBy(r => r.Nome).ThenBy(r => r.Id);
 
     // A pessoa só chega ao repositório para ser alterada depois de obtida por ele, que rastreou o registro.
     private CadastroDeAssinanteRecord RegistroRastreado(PessoaCadastradaParaAssinar pessoa) =>
