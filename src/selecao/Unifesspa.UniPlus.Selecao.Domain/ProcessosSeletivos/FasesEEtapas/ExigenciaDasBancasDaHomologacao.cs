@@ -39,16 +39,27 @@ internal static class ExigenciaDasBancasDaHomologacao
     {
         FaseNaPosicao[] homologam = [.. cronograma.Fases.Select(static (fase, posicao) => new FaseNaPosicao(fase, posicao)).Where(static par => ExigenciaDaHomologacaoPorOrigem.HomologaAsInscricoes(par.Fase))];
 
-        if (origem is null || homologam.Length == 0 || FasesSemJulgar(cronograma))
+        if (origem is null)
         {
             return Veredicto.SemJulgar;
         }
 
-        FaseNaPosicao[] semBanca = [.. homologam.Where(par => !TemBancaDeHomologacao(par.Fase, etapas))];
+        FaseOuEtapaCitada[] fasesRecusadas = ExigenciaDaHomologacaoPorOrigem.FasesSemHomologacaoConhecida(cronograma);
+        if (fasesRecusadas.Length > 0 || homologam.Length == 0)
+        {
+            return new([], fasesRecusadas, homologam.Length == 0 && fasesRecusadas.Length == 0);
+        }
 
-        return new(
-            [.. semBanca.Where(par => !BancasDaFaseIncertas(par.Fase, etapas)).Select(CausaDaFase)],
-            [], semBanca.Any(par => BancasDaFaseIncertas(par.Fase, etapas)));
+        return JulgarBancasDasFases(homologam, etapas);
+    }
+
+    private static Veredicto JulgarBancasDasFases(FaseNaPosicao[] homologam, EtapasDoProcesso etapas)
+    {
+        (FaseNaPosicao Par, FaseOuEtapaCitada[] Recusadas)[] semBanca = homologam.Where(par => !TemBancaDeHomologacao(par.Fase, etapas))
+            .Select(par => (Par: par, Recusadas: BancasDaFaseRecusadas(par.Fase, etapas))).ToArray();
+        return Veredicto.Com(
+            [.. semBanca.Where(static par => par.Recusadas.Length == 0).Select(static par => CausaDaFase(par.Par))],
+            [.. semBanca.SelectMany(static par => par.Recusadas)]);
     }
 
     /// <summary>O processo que importa candidatos de fora tem a banca de importação de candidatos em alguma fase ou etapa.</summary>
@@ -61,14 +72,17 @@ internal static class ExigenciaDasBancasDaHomologacao
 
     // Quem decide é o papel copiado. Sem a banca entre as declaradas, parte recusada na leitura pode escondê-la, e a recusa
     // não se afirma.
-    private static Veredicto ComBancaDeImportacaoDeCandidatos(CronogramaDoProcesso cronograma, EtapasDoProcesso etapas) =>
-        BancasDoProcesso(cronograma, etapas).Any(banca => banca.Tipo.Papel == PapelDaBanca.ImportaCandidatos) ? Veredicto.Atendido
-        : BancasDoProcessoIncertas(cronograma, etapas) ? Veredicto.SemJulgar
-        : Veredicto.Recusado([new FieldError(CronogramaDoProcesso.ListaDasFases, ImportacaoExternaSemBanca)]);
+    private static Veredicto ComBancaDeImportacaoDeCandidatos(CronogramaDoProcesso cronograma, EtapasDoProcesso etapas)
+    {
+        if (BancasDoProcesso(cronograma, etapas).Any(banca => banca.Tipo.Papel == PapelDaBanca.ImportaCandidatos))
+        {
+            return Veredicto.Atendido;
+        }
 
-    // A lista de fases ou a regra de homologação recusada na leitura: não se sabe quais fases homologam.
-    private static bool FasesSemJulgar(CronogramaDoProcesso cronograma) =>
-        cronograma.TemParteRecusadaNaListaDeFases || ExigenciaDaHomologacaoPorOrigem.RegraRecusadaEmAlgumaFase(cronograma);
+        FaseOuEtapaCitada[] recusadas = BancasDoProcessoRecusadas(cronograma, etapas);
+        return recusadas.Length > 0 ? Veredicto.SemJulgarPor(recusadas)
+            : Veredicto.Recusado([new FieldError(CronogramaDoProcesso.ListaDasFases, ImportacaoExternaSemBanca)]);
+    }
 
     private static bool TemBancaDeHomologacao(FaseDeclarada fase, EtapasDoProcesso etapas) =>
         fase.Bancas.Declaradas.Concat(etapas.DaFase(fase).SelectMany(static etapa => etapa.Bancas.Declaradas))
@@ -77,17 +91,20 @@ internal static class ExigenciaDasBancasDaHomologacao
     private static BancaDeclarada[] BancasDoProcesso(CronogramaDoProcesso cronograma, EtapasDoProcesso etapas) =>
         [.. cronograma.Fases.SelectMany(static fase => fase.Bancas.Declaradas), .. etapas.Etapas.SelectMany(static etapa => etapa.Bancas.Declaradas)];
 
-    private static bool BancasDaFaseIncertas(FaseDeclarada fase, EtapasDoProcesso etapas) =>
-        fase.ParteRecusadaEm(FaseDeclarada.ListaDasBancasRequeridas)
-        || etapas.LeituraRecusouEtapa
-        || etapas.DaFase(fase).Any(static etapa => etapa.ParteRecusadaEm(EtapaDeclarada.ListaDasBancas));
+    private static FaseOuEtapaCitada[] BancasDaFaseRecusadas(FaseDeclarada fase, EtapasDoProcesso etapas) =>
+    [
+        .. fase.ParteRecusadaEm(FaseDeclarada.ListaDasBancasRequeridas) ? new[] { fase.Citada } : [],
+        .. etapas.EtapasRecusadasPelaLeitura,
+        .. etapas.DaFase(fase).Where(static etapa => etapa.ParteRecusadaEm(EtapaDeclarada.ListaDasBancas)).Select(static etapa => etapa.Citada),
+    ];
 
-    // A fase ou a etapa que a leitura recusou inteira pode ter a banca, e a lista de bancas recusada em parte também.
-    private static bool BancasDoProcessoIncertas(CronogramaDoProcesso cronograma, EtapasDoProcesso etapas) =>
-        cronograma.TemParteRecusadaNaListaDeFases
-        || etapas.LeituraRecusouEtapa
-        || cronograma.Fases.Any(static fase => fase.ParteRecusadaEm(FaseDeclarada.ListaDasBancasRequeridas))
-        || etapas.Etapas.Any(static etapa => etapa.ParteRecusadaEm(EtapaDeclarada.ListaDasBancas));
+    private static FaseOuEtapaCitada[] BancasDoProcessoRecusadas(CronogramaDoProcesso cronograma, EtapasDoProcesso etapas) =>
+    [
+        .. cronograma.FasesRecusadasPelaLeitura,
+        .. etapas.EtapasRecusadasPelaLeitura,
+        .. cronograma.Fases.Where(static fase => fase.ParteRecusadaEm(FaseDeclarada.ListaDasBancasRequeridas)).Select(static fase => fase.Citada),
+        .. etapas.Etapas.Where(static etapa => etapa.ParteRecusadaEm(EtapaDeclarada.ListaDasBancas)).Select(static etapa => etapa.Citada),
+    ];
 
     private static FieldError CausaDaFase(FaseNaPosicao par) => CronogramaDoProcesso.NaFase(
         par.Posicao,

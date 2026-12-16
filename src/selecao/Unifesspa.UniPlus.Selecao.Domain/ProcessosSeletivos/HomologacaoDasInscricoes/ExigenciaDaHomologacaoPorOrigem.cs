@@ -53,7 +53,7 @@ internal static class ExigenciaDaHomologacaoPorOrigem
     }
 
     private static ItemConformidade Item(string codigo, string mensagem, Veredicto veredicto) =>
-        new(codigo, DimensaoConformidade.Cronograma, mensagem, veredicto.Conforme);
+        new(codigo, DimensaoConformidade.Cronograma, FaseOuEtapaCitada.ComParteRecusada(mensagem, veredicto.FasesEEtapasRecusadas), veredicto.Conforme);
 
     // Sem a fase que tem a regra não há resultado nem condição a conferir, e a recusa é só desta. Com fase recusada pela leitura
     // não se sabe se a regra está nela.
@@ -64,14 +64,22 @@ internal static class ExigenciaDaHomologacaoPorOrigem
             return Veredicto.Atendido;
         }
 
-        return origem is null || cronograma.TemParteRecusadaNaListaDeFases || RegraRecusadaEmAlgumaFase(cronograma) || (origem != OrigemCandidatos.ImportacaoExterna && etapas.UsoDaNotaDoEnemIndeterminado)
-            ? Veredicto.SemJulgar
+        if (origem is null)
+        {
+            return Veredicto.SemJulgar;
+        }
+
+        FaseOuEtapaCitada[] recusadas = [.. FasesSemHomologacaoConhecida(cronograma),
+            .. origem != OrigemCandidatos.ImportacaoExterna && etapas.UsoDaNotaDoEnemIndeterminado ? etapas.EtapasRecusadasPelaLeitura : []];
+        return recusadas.Length > 0 ? Veredicto.SemJulgarPor(recusadas)
             : Veredicto.Recusado([new FieldError(CampoDasFases, FaseAusente(origem, etapas))]);
     }
 
-    /// <summary>Se a leitura recusou a regra de homologação de alguma fase: não se sabe se ela é uma das que homologam.</summary>
-    internal static bool RegraRecusadaEmAlgumaFase(CronogramaDoProcesso cronograma) =>
-        cronograma.Fases.Any(static fase => fase.ParteRecusadaEm(FaseDeclarada.CampoDaRegraDeHomologacao));
+    internal static FaseOuEtapaCitada[] FasesSemHomologacaoConhecida(CronogramaDoProcesso cronograma) =>
+    [
+        .. cronograma.FasesRecusadasPelaLeitura,
+        .. cronograma.Fases.Where(static fase => fase.ParteRecusadaEm(FaseDeclarada.CampoDaRegraDeHomologacao)).Select(static fase => fase.Citada),
+    ];
 
     /// <summary>Se a fase homologa as inscrições: declara a regra de homologação, e a leitura não a recusou.</summary>
     internal static bool HomologaAsInscricoes(FaseDeclarada fase) =>
@@ -101,9 +109,10 @@ internal static class ExigenciaDaHomologacaoPorOrigem
 
         CicloDaFase[] fases = [.. cronograma.Fases.Select(CicloDaFase.De).Where(static ciclo => HomologaAsInscricoes(ciclo.Fase))];
 
+        FaseOuEtapaCitada[] recusadas = [.. FasesSemHomologacaoConhecida(cronograma),
+            .. fases.Where(static ciclo => ciclo.Estado == EstadoDoCiclo.Indeterminado).Select(static ciclo => ciclo.Fase.Citada)];
         return fases.Any(static ciclo => ciclo.Estado == EstadoDoCiclo.Completo) ? Veredicto.Atendido
-            : cronograma.TemParteRecusadaNaListaDeFases || RegraRecusadaEmAlgumaFase(cronograma) || fases.Any(static ciclo => ciclo.Estado == EstadoDoCiclo.Indeterminado) ? Veredicto.SemJulgar
-            : PrimeiraFaseIncompleta(fases);
+            : recusadas.Length > 0 ? Veredicto.SemJulgarPor(recusadas) : PrimeiraFaseIncompleta(fases);
     }
 
     // Sem nenhuma completa, a recusa é a da primeira na ordem do cronograma, para o veredicto não depender da ordem da coleção.
@@ -128,7 +137,7 @@ internal static class ExigenciaDaHomologacaoPorOrigem
     // Com nota do ENEM, cada regra aceita precisa conter a confirmação, inclusive quando está vazia.
     // A regra descartada pela leitura deixa a fase sem julgamento, e o item do painel permanece pendente.
     private static Veredicto ConfirmacaoDoInep(CronogramaDoProcesso cronograma, EtapasDoProcesso etapas) =>
-        etapas.UsoDaNotaDoEnemIndeterminado ? Veredicto.SemJulgar
+        etapas.UsoDaNotaDoEnemIndeterminado ? Veredicto.SemJulgarPor(etapas.EtapasRecusadasPelaLeitura)
         : etapas.UsaNotaDoEnem ? InepDasFases(cronograma)
         : Veredicto.Atendido;
 
@@ -139,7 +148,7 @@ internal static class ExigenciaDaHomologacaoPorOrigem
 
         return new(
             [.. semOInep.Where(static par => !par.Fase.ParteRecusadaEm(FaseDeclarada.CampoDaRegraDeHomologacao)).Select(static par => CausaDoInep(par.Fase, par.Posicao))],
-            [], cronograma.TemParteRecusadaNaListaDeFases || RegraRecusadaEmAlgumaFase(cronograma));
+            FasesSemHomologacaoConhecida(cronograma), false);
     }
 
     private static bool SemOInep(FaseDeclarada fase) => fase.Atos.RegraDeHomologacao is { TemConfirmacaoDoInep: false };
