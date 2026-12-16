@@ -114,10 +114,20 @@ internal static class ItensEstruturaisDeConformidade
         configuracao.Avaliacao.Classificacao is { } classificacao && classificacao.RegraCalculo.Codigo == RegraDeCalculoDaNota.MediaPonderada.Codigo()
             ?
             [
-                new ItemConformidade("classificacao_divisor_media_invalido", DimensaoConformidade.Classificacao, "Divisor da média (fórmula local)", configuracao.Avaliacao.CalcularDivisorMedia() > 0),
+                ItemDoDivisorDaMedia(configuracao),
                 new ItemConformidade("classificacao_escala_nota_final_nao_declarada", DimensaoConformidade.Classificacao, "Escala da nota final (fórmula local)", configuracao.Avaliacao.Classificacao.EscalaNotaFinal is not null),
             ]
             : [];
+
+    private static ItemConformidade ItemDoDivisorDaMedia(ConfiguracaoDeclarada configuracao)
+    {
+        bool divisorValido = configuracao.Avaliacao.CalcularDivisorMedia() > 0;
+        IReadOnlyList<FaseOuEtapaCitada> partes = divisorValido
+            ? []
+            : EtapasDoProcesso.Das(configuracao.Avaliacao.Etapas, configuracao.Origem).EtapasRecusadasPelaLeitura;
+        return new ItemConformidade("classificacao_divisor_media_invalido", DimensaoConformidade.Classificacao,
+            FaseOuEtapaCitada.ComParteRecusada("Divisor da média (fórmula local)", partes), divisorValido);
+    }
 
     // O candidato informa na inscrição as edições do ENEM que pretende usar entre as admitidas; o sistema escolhe
     // a melhor para a classificação. As edições só são exigidas com inscrição própria e cálculo local pelo ENEM.
