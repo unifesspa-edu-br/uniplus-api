@@ -10,7 +10,7 @@ using Unifesspa.UniPlus.Testes.Compartilhado;
 
 using static FaseDaRetificacaoDeTeste;
 
-public sealed class ConferenciaDaBancaMantidaNaRetificacaoTests
+public sealed class ConferenciaDasBancasEmFaseIniciadaTests
 {
     [Theory]
     [InlineData(false)]
@@ -112,5 +112,5 @@ public sealed class ConferenciaDaBancaMantidaNaRetificacaoTests
             $"{(naEtapa ? "bancas" : "bancasRequeridas")}/banca/impedeQuemAvaliouDeJulgarORecurso", "/impedimento", TipoDaAlteracao.CampoAlterado);
 
     private static IReadOnlyList<FieldError> Conferir(FaseCronograma fase, EtapaProcesso etapa, bool iniciada, params AlteracoesDoDocumento.Alteracao[] alteracoes) =>
-        ConferenciaDaBancaMantidaNaRetificacao.Conferir(new(alteracoes), new([fase], [etapa], Dados(iniciada ? Iniciadas(fase) : Iniciadas())));
+        ConferenciaDasBancasEmFaseIniciada.Conferir(new(alteracoes), new([fase], [etapa], Dados(iniciada ? Iniciadas(fase) : Iniciadas())));
 }

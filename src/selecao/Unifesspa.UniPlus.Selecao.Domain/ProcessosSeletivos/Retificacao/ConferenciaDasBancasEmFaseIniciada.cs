@@ -5,7 +5,7 @@ using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.FasesEEtapas;
 
 /// <summary>Confere mudanças em bancas já presentes na versão publicada.</summary>
-public static class ConferenciaDaBancaMantidaNaRetificacao
+public static class ConferenciaDasBancasEmFaseIniciada
 {
     public static IReadOnlyList<FieldError> Conferir(AlteracoesDoDocumento alteracoes, AndamentoDasFases andamento)
     {
@@ -20,10 +20,14 @@ public static class ConferenciaDaBancaMantidaNaRetificacao
     {
         FaseCronograma? fase = mudanca.NaEtapa ? FaseDaBancaDaEtapa(mudanca, andamento) : FaseDaBanca(mudanca, andamento);
         if (fase is null || andamento.Da(fase) == AndamentoDaFase.PorComecar) return null;
-        string codigo = andamento.Da(fase) == AndamentoDaFase.Concluida
+        return RecusaDaFase(fase, andamento.Da(fase), mudanca.Ponteiro, QueNaoMuda(mudanca.Assunto));
+    }
+
+    private static FieldError RecusaDaFase(FaseCronograma fase, AndamentoDaFase andamento, string ponteiro, string assunto)
+    {
+        string codigo = andamento == AndamentoDaFase.Concluida
             ? RetificacaoErrorCodes.FaseConcluidaAlterada : RetificacaoErrorCodes.FaseEmAndamentoAlterada;
-        string assunto = QueNaoMuda(mudanca.Assunto);
-        return new FieldError(mudanca.Ponteiro, new DomainError(codigo, $"A fase {fase.Citacao} já começou, e {assunto}."));
+        return new FieldError(ponteiro, new DomainError(codigo, $"A fase {fase.Citacao} já começou, e {assunto}."));
     }
 
     private static string QueNaoMuda(AssuntoDaBancaMantida assunto) => assunto switch
