@@ -31,10 +31,15 @@ public sealed class IdentidadeDaBanca : IParteDoProcesso
 
     private IdentidadeDaBanca() { }
 
+    public bool EstaRetirada() => RetiradaNaVersao is not null;
+
+    internal static IReadOnlyList<ChaveLocal> ChavesRetiradas(IEnumerable<IdentidadeDaBanca> identidades, LugarDaBanca lugar) =>
+        [.. identidades.Where(banca => banca.Lugar == lugar && banca.EstaRetirada()).Select(static banca => banca.Chave)];
+
     public void RetirarNaVersao(int numero)
     {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(numero);
-        if (RetiradaNaVersao is not null)
+        if (EstaRetirada())
         {
             throw new InvalidOperationException("A banca já foi retirada.");
         }

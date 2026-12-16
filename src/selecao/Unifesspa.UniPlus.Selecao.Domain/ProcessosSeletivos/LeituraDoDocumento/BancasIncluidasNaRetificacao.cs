@@ -66,7 +66,7 @@ public static class BancasIncluidasNaRetificacao
 
     private static void RecusarChavesRetiradas(PartesNovasDaRetificacao novas, ConfiguracaoDeclarada configuracao, IReadOnlyList<BancaRetirada> bancasRetiradas, List<ParteRecusada> recusas)
     {
-        HashSet<string> retiradas = configuracao.Cronograma.ChavesDasBancasRetiradas.Concat(configuracao.Avaliacao.ChavesDasBancasRetiradas)
+        HashSet<string> retiradas = configuracao.ChavesDasBancasRetiradas
             .Select(static chave => chave.Valor).Concat(bancasRetiradas.Select(static banca => banca.Banca.Valor)).ToHashSet(StringComparer.Ordinal);
         foreach (FaseNoDocumento fase in novas.FasesComBancasNovas.Concat(novas.Fases))
             recusas.AddRange(RecusasDasChaves(fase.Bancas, retiradas, "fases", "bancasRequeridas", fase.PosicaoNoDocumento,

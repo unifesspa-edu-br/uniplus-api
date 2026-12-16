@@ -1,5 +1,7 @@
 namespace Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
+using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
+
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.MotivosDeDecisao;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Bancas;
@@ -44,6 +46,8 @@ public sealed class ConfiguracaoDeclarada
     public CronogramaDeclarado Cronograma { get; }
 
     public AvaliacaoDeclarada Avaliacao { get; }
+
+    public IReadOnlyList<ChaveLocal> ChavesDasBancasRetiradas => [.. Cronograma.ChavesDasBancasRetiradas, .. Avaliacao.ChavesDasBancasRetiradas];
 
     public VagasDeclaradas Vagas { get; }
 

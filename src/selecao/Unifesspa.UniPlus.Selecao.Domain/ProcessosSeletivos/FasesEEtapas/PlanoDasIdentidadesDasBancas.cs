@@ -54,7 +54,7 @@ internal static class PlanoDasIdentidadesDasBancas
     {
         ArgumentNullException.ThrowIfNull(conferencias);
         IdentidadeDaBanca[] declaradas = [.. Declaradas(fases, etapas)];
-        IdentidadeDaBanca[] existentes = [.. atuais.Where(static identidade => identidade.RetiradaNaVersao is null)];
+        IdentidadeDaBanca[] existentes = [.. atuais.Where(static identidade => !identidade.EstaRetirada())];
         ConciliarConferencias(declaradas, existentes, conferencias, lugar);
 
         HashSet<Guid> idsDeclarados = [.. declaradas.Select(static identidade => identidade.Id)];

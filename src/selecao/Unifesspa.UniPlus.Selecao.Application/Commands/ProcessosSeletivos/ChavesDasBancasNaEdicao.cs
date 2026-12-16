@@ -9,7 +9,7 @@ internal static class ChavesDasBancasNaEdicao
     public static ChavesDasBancasDoProcesso DasEtapas(ProcessoSeletivo processo, IReadOnlyList<EtapaProcessoInput> declaradas)
     {
         ChavesDasBancasDoProcesso chaves = new();
-        chaves.Reservar(processo.IdentidadesDasBancas.Where(static banca => banca.RetiradaNaVersao is not null).Select(static banca => banca.Chave));
+        chaves.Reservar(processo.Declaracao().ChavesDasBancasRetiradas);
         chaves.Reservar(processo.CronogramaFases.SelectMany(static fase => fase.BancasRequeridas).Select(static banca => banca.Chave));
         foreach (EtapaProcesso etapa in processo.Etapas)
         {
@@ -23,7 +23,7 @@ internal static class ChavesDasBancasNaEdicao
     public static ChavesDasBancasDoProcesso DasFases(ProcessoSeletivo processo, IReadOnlyList<FaseCronogramaInput> declaradas)
     {
         ChavesDasBancasDoProcesso chaves = new();
-        chaves.Reservar(processo.IdentidadesDasBancas.Where(static banca => banca.RetiradaNaVersao is not null).Select(static banca => banca.Chave));
+        chaves.Reservar(processo.Declaracao().ChavesDasBancasRetiradas);
         chaves.Reservar(processo.Etapas.SelectMany(static etapa => etapa.Bancas).Select(static banca => banca.Chave));
         foreach (FaseCronograma fase in processo.CronogramaFases)
         {
