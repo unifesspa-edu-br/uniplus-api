@@ -16402,6 +16402,11 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         .HasColumnName("processo_seletivo_id")
                         .HasComment("Processo seletivo ao qual a banca pertence.");
 
+                    b.Property<int?>("RetiradaNaVersao")
+                        .HasColumnType("integer")
+                        .HasColumnName("retirada_na_versao")
+                        .HasComment("Número da versão em que a banca foi retirada da configuração.");
+
                     b.HasKey("Id")
                         .HasName("pk_bancas");
 
@@ -16420,6 +16425,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                             t.HasComment("Identifica as bancas do processo seletivo, declaradas numa fase ou numa etapa.");
 
                             t.HasCheckConstraint("ck_bancas_lugar", "lugar IN ('FASE', 'ETAPA')");
+
+                            t.HasCheckConstraint("ck_bancas_retirada_na_versao", "retirada_na_versao IS NULL OR retirada_na_versao > 0");
                         });
                 });
 

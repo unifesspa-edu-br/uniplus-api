@@ -29,9 +29,9 @@ BEGIN
             UNION ALL
             SELECT id, processo_seletivo_id, chave_local, lugar FROM selecao.bancas_da_etapa
         )
-        (SELECT id, processo_seletivo_id, chave_local, lugar FROM selecao.bancas EXCEPT SELECT * FROM declaracoes)
+        (SELECT id, processo_seletivo_id, chave_local, lugar FROM selecao.bancas WHERE retirada_na_versao IS NULL EXCEPT SELECT * FROM declaracoes)
         UNION ALL
-        (SELECT * FROM declaracoes EXCEPT SELECT id, processo_seletivo_id, chave_local, lugar FROM selecao.bancas)
+        (SELECT * FROM declaracoes EXCEPT SELECT id, processo_seletivo_id, chave_local, lugar FROM selecao.bancas WHERE retirada_na_versao IS NULL)
     ) THEN
         RAISE EXCEPTION USING ERRCODE = '23514', MESSAGE = 'As identidades e as declarações das bancas divergem; corrija os dados antes de prosseguir.';
     END IF;
@@ -81,7 +81,8 @@ BEGIN
         FROM declaracoes d;
 
         IF (identidade.id IS NULL AND total <> 0)
-            OR (identidade.id IS NOT NULL AND (total <> 1 OR correspondentes <> 1)) THEN
+            OR (identidade.retirada_na_versao IS NOT NULL AND total <> 0)
+            OR (identidade.retirada_na_versao IS NULL AND identidade.id IS NOT NULL AND (total <> 1 OR correspondentes <> 1)) THEN
             RAISE EXCEPTION USING ERRCODE = '23514',
                 MESSAGE = format('A banca %s não possui exatamente uma declaração correspondente, ou tem declaração sem identidade; ajuste a identidade e a declaração na mesma transação.', banca_id);
         END IF;
@@ -90,7 +91,7 @@ BEGIN
 END $$;
 
 DROP TRIGGER IF EXISTS trg_bancas_uma_declaracao ON selecao.bancas;
-CREATE CONSTRAINT TRIGGER trg_bancas_uma_declaracao AFTER INSERT OR DELETE OR UPDATE OF id, processo_seletivo_id, chave_local, lugar ON selecao.bancas
+CREATE CONSTRAINT TRIGGER trg_bancas_uma_declaracao AFTER INSERT OR DELETE OR UPDATE OF id, processo_seletivo_id, chave_local, lugar, retirada_na_versao ON selecao.bancas
     DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION selecao.fn_banca_com_uma_declaracao();
 DROP TRIGGER IF EXISTS trg_bancas_uma_declaracao ON selecao.bancas_requeridas;
 CREATE CONSTRAINT TRIGGER trg_bancas_uma_declaracao AFTER INSERT OR DELETE OR UPDATE OF id, processo_seletivo_id, chave_local ON selecao.bancas_requeridas

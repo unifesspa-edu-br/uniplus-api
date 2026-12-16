@@ -33,6 +33,7 @@ public sealed class AtualizacaoDosProcessosPublicadosTests : IAsyncLifetime, IDi
     private const string MigrationDaCondicaoDoPublicoDaEtapa = "AdicionaCondicaoDoPublicoDaEtapa";
     private const string MigrationDoCadastroDoAssinante = "AdicionaOCadastroDoAssinante";
     private const string MigrationDaIdentidadeDaPublicacao = "GuardaAIdentidadeDaPublicacaoPorChamadaBancaECiclo";
+    private const string MigrationDaRetiradaDeBanca = "AdicionaARetiradaDeBancaNaVersao";
     private const string MigrationDeOrigem = "20261210185401_DesativaOpcaoNaoInformadoDeCorOuRaca";
     private readonly BancoParadoNaMigrationAnterior _banco = new(MigrationDasBancas, UniPlusDbContext.EsquemaDaPlataforma);
 
@@ -44,27 +45,30 @@ public sealed class AtualizacaoDosProcessosPublicadosTests : IAsyncLifetime, IDi
         _banco.Anterior.Should().Be(MigrationDeOrigem, "o retrato exige a migration de origem");
         string[] pendentes = [.. migracoes.SkipWhile(migration => migration != _banco.Atual)];
         ConferirMigracoesPendentes(pendentes);
-        (await _banco.Contexto.Database.GetAppliedMigrationsAsync()).Should().Equal(migracoes.SkipLast(13));
+        (await _banco.Contexto.Database.GetAppliedMigrationsAsync()).Should().Equal(migracoes.SkipLast(14));
         (await _banco.Contexto.Database.GetPendingMigrationsAsync()).Should().Equal(pendentes);
     }
 
-    private static void ConferirMigracoesPendentes(string[] pendentes)
-    {
-        pendentes.Should().HaveCount(13);
-        pendentes[0].Should().EndWith("_" + MigrationDasBancas);
-        pendentes[1].Should().EndWith("_" + MigrationDaConclusaoDaFase);
-        pendentes[2].Should().EndWith("_" + MigrationDasListasEDasCondicoesDasBancas);
-        pendentes[3].Should().EndWith("_" + MigrationDoTotalHistoricoOpcional);
-        pendentes[4].Should().EndWith("_" + MigrationDosPedidosDeEmail);
-        pendentes[5].Should().EndWith("_" + MigrationDasListasDeConferencia);
-        pendentes[6].Should().EndWith("_" + MigrationDoImpedimentoDeQuemAvaliou);
-        pendentes[7].Should().EndWith("_" + MigrationDoResultadoPorBanca);
-        pendentes[8].Should().EndWith("_" + MigrationDoEnvioComCadastroEmAnalise);
-        pendentes[9].Should().EndWith("_" + MigrationDasDesignacoesNaBanca);
-        pendentes[10].Should().EndWith("_" + MigrationDaCondicaoDoPublicoDaEtapa);
-        pendentes[11].Should().EndWith("_" + MigrationDoCadastroDoAssinante);
-        pendentes[12].Should().EndWith("_" + MigrationDaIdentidadeDaPublicacao);
-    }
+    private static readonly string[] MigracoesEsperadas =
+    [
+        MigrationDasBancas,
+        MigrationDaConclusaoDaFase,
+        MigrationDasListasEDasCondicoesDasBancas,
+        MigrationDoTotalHistoricoOpcional,
+        MigrationDosPedidosDeEmail,
+        MigrationDasListasDeConferencia,
+        MigrationDoImpedimentoDeQuemAvaliou,
+        MigrationDoResultadoPorBanca,
+        MigrationDoEnvioComCadastroEmAnalise,
+        MigrationDasDesignacoesNaBanca,
+        MigrationDaCondicaoDoPublicoDaEtapa,
+        MigrationDoCadastroDoAssinante,
+        MigrationDaIdentidadeDaPublicacao,
+        MigrationDaRetiradaDeBanca,
+    ];
+
+    private static void ConferirMigracoesPendentes(string[] pendentes) =>
+        pendentes.Select(migracao => migracao[(migracao.IndexOf('_', StringComparison.Ordinal) + 1)..]).Should().Equal(MigracoesEsperadas);
 
     public Task DisposeAsync() => _banco.DisposeAsync();
     public void Dispose() => _banco.Dispose();
