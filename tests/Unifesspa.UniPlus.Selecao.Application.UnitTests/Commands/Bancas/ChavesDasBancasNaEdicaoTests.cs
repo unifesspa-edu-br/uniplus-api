@@ -37,7 +37,7 @@ public sealed class ChavesDasBancasNaEdicaoTests
         IdentidadeDaBanca identidade = processo.IdentidadesDasBancas.Single(banca => banca.Lugar == LugarDaBanca.Etapa);
         string lugar = processo.Etapas.Single().Chave.Valor;
         PlanoDaRetificacao plano = new(new([], []), null)
-        { NumeroDaVersaoNova = 2, BancasRetiradas = [new(true, lugar, identidade.Chave, identidade.Id, "/bancas")] };
+        { NumeroDaVersaoNova = 2, BancasRetiradas = [new(LugarDaBanca.Etapa, lugar, identidade.Chave, identidade.Id, "/bancas")] };
         processo.AplicarDocumentoDaRetificacao(plano).IsSuccess.Should().BeTrue();
         ChavesDasBancasDoProcesso chaves = nasEtapas
             ? ChavesDasBancasNaEdicao.DasEtapas(processo, [])

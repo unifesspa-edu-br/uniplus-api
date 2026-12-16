@@ -1,6 +1,7 @@
 namespace Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Retificacao;
 
 using Unifesspa.UniPlus.Kernel.Results;
+using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.FasesEEtapas;
 
@@ -26,8 +27,7 @@ public static class ConferenciaDasBancasEmFaseIniciada
 
     private static FieldError? RecusaDoPublico(AlteracoesDoDocumento.Alteracao alteracao, AndamentoDasFases andamento)
     {
-        EtapaProcesso? etapa = andamento.EtapasDaBase.FirstOrDefault(e => e.Chave.Valor == alteracao.Chave);
-        FaseCronograma? fase = etapa is null ? null : andamento.FasesDaBase.FaseDaEtapa(etapa);
+        FaseCronograma? fase = FaseDoLugar(LugarDaBanca.Etapa, alteracao.Chave!, andamento);
         return RecusaDaFase(fase, andamento, alteracao.Ponteiro, _ => "A fase já começou, e a condição do público da etapa não muda.");
     }
 
@@ -40,26 +40,26 @@ public static class ConferenciaDasBancasEmFaseIniciada
 
     private static FieldError? Recusa(MudancaDaBancaResponsavelDoProduto mudanca, AndamentoDasFases andamento)
     {
-        FaseCronograma? fase = FaseDoLugar(mudanca.NaEtapa, mudanca.ChaveDoLugar, andamento);
+        FaseCronograma? fase = FaseDoLugar(mudanca.Lugar, mudanca.ChaveDoLugar, andamento);
         return RecusaDaFase(fase, andamento, mudanca.Ponteiro, f => $"A fase {f.Citacao} já começou, e a banca responsável pelo resultado não muda.");
     }
 
     private static FieldError? Recusa(MudancaDaBancaMantida mudanca, AndamentoDasFases andamento)
     {
-        FaseCronograma? fase = mudanca.NaEtapa ? FaseDaBancaDaEtapa(mudanca, andamento) : FaseDaBanca(mudanca, andamento);
+        FaseCronograma? fase = BancaPertenceAoLugar(mudanca, andamento) ? FaseDoLugar(mudanca.Lugar, mudanca.ChaveDoLugar, andamento) : null;
         return RecusaDaFase(fase, andamento, mudanca.Ponteiro, f => $"A fase {f.Citacao} já começou, e {QueNaoMuda(mudanca.Assunto)}.");
     }
 
     private static FieldError? Recusa(BancaRetirada retirada, AndamentoDasFases andamento)
     {
-        FaseCronograma? fase = FaseDoLugar(retirada.NaEtapa, retirada.ChaveDoLugar, andamento);
+        FaseCronograma? fase = FaseDoLugar(retirada.Lugar, retirada.ChaveDoLugar, andamento);
         return RecusaDaFase(fase, andamento, retirada.Ponteiro,
             f => $"A fase {f.Citacao} já começou, e a {retirada.Citacao} não pode ser retirada.");
     }
 
-    private static FaseCronograma? FaseDoLugar(bool naEtapa, string chaveDoLugar, AndamentoDasFases andamento)
+    private static FaseCronograma? FaseDoLugar(LugarDaBanca lugar, string chaveDoLugar, AndamentoDasFases andamento)
     {
-        if (!naEtapa) return andamento.FasesDaBase.FirstOrDefault(fase => fase.Chave.Valor == chaveDoLugar);
+        if (lugar == LugarDaBanca.Fase) return andamento.FasesDaBase.FirstOrDefault(fase => fase.Chave.Valor == chaveDoLugar);
         EtapaProcesso? etapa = andamento.EtapasDaBase.FirstOrDefault(etapa => etapa.Chave.Valor == chaveDoLugar);
         return etapa is null ? null : andamento.FasesDaBase.FaseDaEtapa(etapa);
     }
@@ -81,14 +81,10 @@ public static class ConferenciaDasBancasEmFaseIniciada
         _ => throw new ArgumentOutOfRangeException(nameof(assunto)),
     };
 
-    private static FaseCronograma? FaseDaBanca(MudancaDaBancaMantida mudanca, AndamentoDasFases andamento) =>
-        andamento.FasesDaBase.FirstOrDefault(fase => fase.Chave.Valor == mudanca.ChaveDoLugar
-            && fase.BancasRequeridas.Any(banca => banca.Chave.Valor == mudanca.ChaveDaBanca));
-
-    private static FaseCronograma? FaseDaBancaDaEtapa(MudancaDaBancaMantida mudanca, AndamentoDasFases andamento)
-    {
-        EtapaProcesso? etapa = andamento.EtapasDaBase.FirstOrDefault(etapa => etapa.Chave.Valor == mudanca.ChaveDoLugar
-            && etapa.Bancas.Any(banca => banca.Chave.Valor == mudanca.ChaveDaBanca));
-        return etapa is null ? null : andamento.FasesDaBase.FaseDaEtapa(etapa);
-    }
+    private static bool BancaPertenceAoLugar(MudancaDaBancaMantida mudanca, AndamentoDasFases andamento) =>
+        mudanca.Lugar == LugarDaBanca.Fase
+            ? andamento.FasesDaBase.Any(fase => fase.Chave.Valor == mudanca.ChaveDoLugar
+                && fase.BancasRequeridas.Any(banca => banca.Chave.Valor == mudanca.ChaveDaBanca))
+            : andamento.EtapasDaBase.Any(etapa => etapa.Chave.Valor == mudanca.ChaveDoLugar
+                && etapa.Bancas.Any(banca => banca.Chave.Valor == mudanca.ChaveDaBanca));
 }

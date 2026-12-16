@@ -75,7 +75,7 @@ public sealed class ItensDeBancaMantidaAplicadosNaRetificacaoTests
     private static BancasMantidasLidas Bancas(ProcessoSeletivo processo, IdentidadeDaBanca banca, bool naEtapa) => new(
         new Dictionary<string, IReadOnlyList<RegraLidaDaBanca>>(), new Dictionary<string, IReadOnlyList<RegraLidaDaBanca>>(), OrigemNoDocumento.Identidade)
     {
-        Itens = [new(naEtapa, naEtapa ? processo.Etapas[0].Chave.Valor : processo.CronogramaFases[0].Chave.Valor,
+        Itens = [new(naEtapa ? LugarDaBanca.Etapa : LugarDaBanca.Fase, naEtapa ? processo.Etapas[0].Chave.Valor : processo.CronogramaFases[0].Chave.Valor,
             banca.Chave, [Item("segundo", "Segundo", 1), Item("primeiro", "Texto atualizado", 2)])],
     };
 

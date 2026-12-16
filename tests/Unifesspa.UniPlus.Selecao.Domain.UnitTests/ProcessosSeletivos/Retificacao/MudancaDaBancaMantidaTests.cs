@@ -1,5 +1,7 @@
 namespace Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.Retificacao;
 
+using Unifesspa.UniPlus.Selecao.Domain.Enums;
+
 using AwesomeAssertions;
 
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Retificacao;
@@ -13,7 +15,7 @@ public sealed class MudancaDaBancaMantidaTests
     {
         string lista = naEtapa ? "bancas" : "bancasRequeridas";
         AlteracoesDoDocumento.Alteracao alteracao = new(naEtapa ? "/etapas" : "/cronograma/fases", "lugar", $"{lista}/banca/impedeQuemAvaliouDeJulgarORecurso", "/ponteiro", TipoDaAlteracao.CampoAlterado);
-        MudancaDaBancaMantida.De(alteracao).Should().Be(new MudancaDaBancaMantida(naEtapa, "lugar", "banca", "/ponteiro", AssuntoDaBancaMantida.ImpedimentoDeQuemAvaliou));
+        MudancaDaBancaMantida.De(alteracao).Should().Be(new MudancaDaBancaMantida(naEtapa ? LugarDaBanca.Etapa : LugarDaBanca.Fase, "lugar", "banca", "/ponteiro", AssuntoDaBancaMantida.ImpedimentoDeQuemAvaliou));
     }
 
     [Theory]
@@ -37,7 +39,7 @@ public sealed class MudancaDaBancaMantidaTests
     public void De_RegraDeBancaMantida_RetornaLugarBancaEPonteiro(string bloco, string campo, bool naEtapa)
     {
         AlteracoesDoDocumento.Alteracao alteracao = new(bloco, "lugar", campo, "/ponteiro", TipoDaAlteracao.CampoAlterado);
-        MudancaDaBancaMantida.De(alteracao).Should().Be(new MudancaDaBancaMantida(naEtapa, "lugar", "banca", "/ponteiro", AssuntoDaBancaMantida.RegraDeDeliberacao));
+        MudancaDaBancaMantida.De(alteracao).Should().Be(new MudancaDaBancaMantida(naEtapa ? LugarDaBanca.Etapa : LugarDaBanca.Fase, "lugar", "banca", "/ponteiro", AssuntoDaBancaMantida.RegraDeDeliberacao));
     }
 
     [Theory]
@@ -53,7 +55,7 @@ public sealed class MudancaDaBancaMantidaTests
     {
         string lista = naEtapa ? "bancas" : "bancasRequeridas";
         AlteracoesDoDocumento.Alteracao alteracao = new(naEtapa ? "/etapas" : "/cronograma/fases", "lugar", $"{lista}/banca/itensDeConferencia/item/texto", "/ponteiro", tipo);
-        MudancaDaBancaMantida.De(alteracao).Should().Be(new MudancaDaBancaMantida(naEtapa, "lugar", "banca", "/ponteiro", AssuntoDaBancaMantida.ItensDeConferencia));
+        MudancaDaBancaMantida.De(alteracao).Should().Be(new MudancaDaBancaMantida(naEtapa ? LugarDaBanca.Etapa : LugarDaBanca.Fase, "lugar", "banca", "/ponteiro", AssuntoDaBancaMantida.ItensDeConferencia));
     }
 
     [Theory]
@@ -80,7 +82,7 @@ public sealed class MudancaDaBancaMantidaTests
     public void De_ModalidadesAlteradas_NormalizaPonteiroDaLista(string campo, string ponteiro)
     {
         AlteracoesDoDocumento.Alteracao alteracao = new("/cronograma/fases", "lugar", $"bancasRequeridas/banca/{campo}", ponteiro, TipoDaAlteracao.CampoAlterado);
-        MudancaDaBancaMantida.De(alteracao).Should().Be(new MudancaDaBancaMantida(false, "lugar", "banca", "/cronograma/fases/3/bancasRequeridas/2/modalidadesDaConvocacao", AssuntoDaBancaMantida.ModalidadesDaConvocacao));
+        MudancaDaBancaMantida.De(alteracao).Should().Be(new MudancaDaBancaMantida(LugarDaBanca.Fase, "lugar", "banca", "/cronograma/fases/3/bancasRequeridas/2/modalidadesDaConvocacao", AssuntoDaBancaMantida.ModalidadesDaConvocacao));
     }
 
     [Theory]

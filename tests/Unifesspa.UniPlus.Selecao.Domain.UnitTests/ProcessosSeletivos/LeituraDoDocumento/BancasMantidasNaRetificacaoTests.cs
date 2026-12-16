@@ -184,7 +184,7 @@ public sealed class BancasMantidasNaRetificacaoTests
         ConfiguracaoDeclarada configuracao = ConfiguracaoLidaDeTeste.LerConfiguracao(original).Configuracao;
         BancasMantidasLidas lidas = BancasMantidasNaRetificacao.Ler(ComImpedimento(original, naEtapa, impedimento), configuracao, new([MudancaDeImpedimento(naEtapa)]));
         ImpedimentoLidoDaBanca lido = lidas.Impedimentos.Should().ContainSingle().Subject;
-        lido.NaEtapa.Should().Be(naEtapa);
+        lido.Lugar.Should().Be(naEtapa ? LugarDaBanca.Etapa : LugarDaBanca.Fase);
         lido.ChaveDoLugar.Should().Be(naEtapa ? "prova_objetiva" : "inscricao");
         lido.Banca.Valor.Should().Be(naEtapa ? "etapa" : "primeira");
         lido.ImpedeQuemAvaliouDeJulgarORecurso.Should().Be(impedimento);
@@ -234,7 +234,7 @@ public sealed class BancasMantidasNaRetificacaoTests
         DeclaracoesDoDocumento enviado = ComModalidades(original, naEtapa, ["AC"]);
         BancasMantidasLidas lidas = LerModalidades(enviado, configuracao, new([MudancaDeModalidades(naEtapa)]));
         ModalidadesLidasDaBanca banca = lidas.Modalidades.Should().ContainSingle().Subject;
-        banca.NaEtapa.Should().Be(naEtapa);
+        banca.Lugar.Should().Be(naEtapa ? LugarDaBanca.Etapa : LugarDaBanca.Fase);
         banca.ChaveDoLugar.Should().Be(naEtapa ? "prova_objetiva" : "inscricao");
         banca.Banca.Valor.Should().Be(naEtapa ? "etapa" : "primeira");
         banca.Modalidades!.Select(modalidade => modalidade.Codigo).Should().Equal("AC");

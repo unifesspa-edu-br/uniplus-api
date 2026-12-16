@@ -1,5 +1,6 @@
 namespace Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Retificacao;
 
+using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.FasesEEtapas;
@@ -7,7 +8,7 @@ using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.LeituraDoDocumento;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 /// <summary>Uma banca ausente do lugar que continua no documento enviado, identificada pela versão base.</summary>
-public sealed record BancaRetirada(bool NaEtapa, string ChaveDoLugar, ChaveLocal Banca, Guid Id, string Ponteiro)
+public sealed record BancaRetirada(LugarDaBanca Lugar, string ChaveDoLugar, ChaveLocal Banca, Guid Id, string Ponteiro)
 {
     /// <summary>Identifica a banca nas mensagens de recusa.</summary>
     public string Citacao => $"banca de nome-chave '{ValorCitadoNaRecusa.De(Banca.Valor)}'";
@@ -28,31 +29,30 @@ public sealed record BancaRetirada(bool NaEtapa, string ChaveDoLugar, ChaveLocal
     public static bool Corresponde(AlteracoesDoDocumento.Alteracao alteracao)
     {
         ArgumentNullException.ThrowIfNull(alteracao);
-        return !string.IsNullOrEmpty(alteracao.Chave) && alteracao.Tipo == TipoDaAlteracao.ParteRetirada
-            && AlteracoesDoDocumento.LugarDaBanca(alteracao) is not null
-            && alteracao.Campo is AlteracoesDoDocumento.CampoDasBancasDaFase or AlteracoesDoDocumento.CampoDasBancasDaEtapa;
+        return !string.IsNullOrEmpty(alteracao.Chave)
+            && AlteracoesDoDocumento.BancaNaListaDoLugar(alteracao, TipoDaAlteracao.ParteRetirada);
     }
 
     private static IEnumerable<BancaRetirada> DasFases(DeclaracoesDoDocumento documento, IReadOnlyList<FaseCronograma> fases, AlteracoesDoDocumento.Alteracao alteracao)
     {
         FaseNoDocumento? enviada = documento.Fases.FirstOrDefault(fase => fase.Chave == alteracao.Chave);
         FaseCronograma? publicada = fases.FirstOrDefault(fase => fase.Chave.Valor == alteracao.Chave);
-        return Retiradas(enviada?.Bancas, publicada?.BancasRequeridas.Select(static banca => (banca.Chave, banca.Id)), alteracao, false);
+        return Retiradas(enviada?.Bancas, publicada?.BancasRequeridas.Select(static banca => (banca.Chave, banca.Id)), alteracao, LugarDaBanca.Fase);
     }
 
     private static IEnumerable<BancaRetirada> DasEtapas(DeclaracoesDoDocumento documento, IReadOnlyList<EtapaProcesso> etapas, AlteracoesDoDocumento.Alteracao alteracao)
     {
         EtapaNoDocumento? enviada = documento.Etapas.FirstOrDefault(etapa => etapa.Chave == alteracao.Chave);
         EtapaProcesso? publicada = etapas.FirstOrDefault(etapa => etapa.Chave.Valor == alteracao.Chave);
-        return Retiradas(enviada?.Bancas, publicada?.Bancas.Select(static banca => (banca.Chave, banca.Id)), alteracao, true);
+        return Retiradas(enviada?.Bancas, publicada?.Bancas.Select(static banca => (banca.Chave, banca.Id)), alteracao, LugarDaBanca.Etapa);
     }
 
     private static IEnumerable<BancaRetirada> Retiradas(IReadOnlyList<BancaNoDocumento>? enviadas,
-        IEnumerable<(ChaveLocal Chave, Guid Id)>? publicadas, AlteracoesDoDocumento.Alteracao alteracao, bool naEtapa)
+        IEnumerable<(ChaveLocal Chave, Guid Id)>? publicadas, AlteracoesDoDocumento.Alteracao alteracao, LugarDaBanca lugar)
     {
         if (enviadas is null || publicadas is null) return [];
         HashSet<string> chaves = enviadas.Select(static banca => banca.Chave).ToHashSet(StringComparer.Ordinal);
         return publicadas.Where(banca => !chaves.Contains(banca.Chave.Valor))
-            .Select(banca => new BancaRetirada(naEtapa, alteracao.Chave!, banca.Chave, banca.Id, alteracao.Ponteiro));
+            .Select(banca => new BancaRetirada(lugar, alteracao.Chave!, banca.Chave, banca.Id, alteracao.Ponteiro));
     }
 }

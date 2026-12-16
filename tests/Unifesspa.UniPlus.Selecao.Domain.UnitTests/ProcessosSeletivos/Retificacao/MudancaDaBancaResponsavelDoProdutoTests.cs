@@ -2,6 +2,7 @@ namespace Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.Retifica
 
 using AwesomeAssertions;
 
+using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Retificacao;
 
 public sealed class MudancaDaBancaResponsavelDoProdutoTests
@@ -13,7 +14,7 @@ public sealed class MudancaDaBancaResponsavelDoProdutoTests
     {
         AlteracoesDoDocumento.Alteracao alteracao = new(bloco, "lugar", $"publicacoesPrevistas/{posicao}/bancaResponsavelChave", "/ponteiro", TipoDaAlteracao.CampoAlterado);
 
-        MudancaDaBancaResponsavelDoProduto.De(alteracao).Should().Be(new MudancaDaBancaResponsavelDoProduto(naEtapa, "lugar", posicao, "/ponteiro"));
+        MudancaDaBancaResponsavelDoProduto.De(alteracao).Should().Be(new MudancaDaBancaResponsavelDoProduto(naEtapa ? LugarDaBanca.Etapa : LugarDaBanca.Fase, "lugar", posicao, "/ponteiro"));
     }
 
     [Theory]

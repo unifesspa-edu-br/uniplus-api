@@ -4,6 +4,7 @@ using AwesomeAssertions;
 
 using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
 using Unifesspa.UniPlus.Regras.Enums;
+using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Bancas;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.FasesEEtapas;
@@ -106,7 +107,7 @@ public sealed class BancasMantidasAplicadasNaRetificacaoTests
     }
 
     private static IReadOnlyList<ItensLidosDaBanca> ItensNovos(ProcessoSeletivo processo, BancaRequerida banca) =>
-        [new(false, processo.CronogramaFases[0].Chave.Valor, banca.Chave, [ItemDeConferencia.Criar(Chave("novo"), "Comprovante", 1)])];
+        [new(LugarDaBanca.Fase, processo.CronogramaFases[0].Chave.Valor, banca.Chave, [ItemDeConferencia.Criar(Chave("novo"), "Comprovante", 1)])];
 
     [Fact]
     public void AplicarDocumentoDaRetificacao_ModalidadesNulas_RemoveFiltroEPreservaItens()
@@ -124,7 +125,7 @@ public sealed class BancasMantidasAplicadasNaRetificacaoTests
         IReadOnlyList<ModalidadeDaConvocacaoCopiada>? modalidades) => new(
             new Dictionary<string, IReadOnlyList<RegraLidaDaBanca>>(), new Dictionary<string, IReadOnlyList<RegraLidaDaBanca>>(), OrigemNoDocumento.Identidade)
         {
-            Modalidades = [new(naEtapa, naEtapa ? processo.Etapas[0].Chave.Valor : processo.CronogramaFases[0].Chave.Valor, banca, modalidades)],
+            Modalidades = [new(naEtapa ? LugarDaBanca.Etapa : LugarDaBanca.Fase, naEtapa ? processo.Etapas[0].Chave.Valor : processo.CronogramaFases[0].Chave.Valor, banca, modalidades)],
         };
 
     private static void Preparar(BancaRequerida banca, bool? impedimento)
@@ -191,7 +192,7 @@ public sealed class BancasMantidasAplicadasNaRetificacaoTests
     private static BancasMantidasLidas Impedimentos(ProcessoSeletivo processo, bool naEtapa, ChaveLocal banca, bool? valor) => new(
         new Dictionary<string, IReadOnlyList<RegraLidaDaBanca>>(), new Dictionary<string, IReadOnlyList<RegraLidaDaBanca>>(), OrigemNoDocumento.Identidade)
     {
-        Impedimentos = [new(naEtapa, naEtapa ? processo.Etapas[0].Chave.Valor : processo.CronogramaFases[0].Chave.Valor, banca, valor)],
+        Impedimentos = [new(naEtapa ? LugarDaBanca.Etapa : LugarDaBanca.Fase, naEtapa ? processo.Etapas[0].Chave.Valor : processo.CronogramaFases[0].Chave.Valor, banca, valor)],
     };
 
     [Fact]

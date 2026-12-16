@@ -5,7 +5,7 @@ using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Retificacao;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
-internal sealed record BancaResponsavelLidaDoProduto(bool NaEtapa, string ChaveDoLugar, string AtoCodigo, PapelDaPublicacaoPrevista? Papel, string? BancaResponsavelChave);
+internal sealed record BancaResponsavelLidaDoProduto(LugarDaBanca Lugar, string ChaveDoLugar, string AtoCodigo, PapelDaPublicacaoPrevista? Papel, string? BancaResponsavelChave);
 
 internal sealed record BancasResponsaveisDosProdutosLidas(IReadOnlyList<BancaResponsavelLidaDoProduto> Itens);
 
@@ -24,7 +24,7 @@ internal static class BancasResponsaveisDosProdutosNaRetificacao
 
     private static BancaResponsavelLidaDoProduto? LerMudanca(MudancaDaBancaResponsavelDoProduto mudanca, DeclaracoesDoDocumento declaracoes, ConfiguracaoDeclarada configuracao)
     {
-        if (mudanca.NaEtapa)
+        if (mudanca.Lugar == LugarDaBanca.Etapa)
         {
             EtapaNoDocumento? etapa = declaracoes.Etapas.FirstOrDefault(item => item.Chave == mudanca.ChaveDoLugar);
             EtapaProcesso? existente = configuracao.Avaliacao.Etapas.FirstOrDefault(item => item.Chave.Valor == mudanca.ChaveDoLugar);
@@ -43,6 +43,6 @@ internal static class BancasResponsaveisDosProdutosNaRetificacao
         if (produto is null || existentes is null || !existentes.Any(item => item.AtoCodigo == produto.AtoCodigo && item.Papel == produto.Papel))
             return null;
 
-        return new(mudanca.NaEtapa, mudanca.ChaveDoLugar, produto.AtoCodigo, produto.Papel, produto.BancaResponsavelChave);
+        return new(mudanca.Lugar, mudanca.ChaveDoLugar, produto.AtoCodigo, produto.Papel, produto.BancaResponsavelChave);
     }
 }

@@ -1,6 +1,7 @@
 namespace Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Retificacao;
 
 using Unifesspa.UniPlus.Kernel.Results;
+using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Ordenacao;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
@@ -18,7 +19,7 @@ public static class ConferenciaDoProdutoJaPublicadoNaRetificacao
 
     private static FieldError? Recusa(MudancaDaBancaResponsavelDoProduto mudanca, AndamentoDasFases andamento)
     {
-        IdentidadeDoItemDoEdital? item = mudanca.NaEtapa ? ItemDaEtapa(mudanca, andamento) : ItemDaFase(mudanca, andamento);
+        IdentidadeDoItemDoEdital? item = mudanca.Lugar == LugarDaBanca.Etapa ? ItemDaEtapa(mudanca, andamento) : ItemDaFase(mudanca, andamento);
         return item is null || !andamento.Dados.ItensPublicados.Contains(item) ? null
             : new FieldError(mudanca.Ponteiro, new DomainError(RetificacaoErrorCodes.AlteracaoAindaNaoAceita,
                 $"A banca responsável pelo item do ato {item.AtoCodigo} não pode ser alterada porque o item já foi publicado."));

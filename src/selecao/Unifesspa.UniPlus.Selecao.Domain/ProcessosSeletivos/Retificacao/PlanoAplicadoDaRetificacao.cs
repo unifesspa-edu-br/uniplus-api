@@ -3,6 +3,7 @@ namespace Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Retificacao;
 using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
 
 using Unifesspa.UniPlus.Kernel.Results;
+using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Edicao;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.LeituraDoDocumento;
@@ -79,7 +80,7 @@ internal sealed record PlanoAplicadoDaRetificacao(
         if (BancasResponsaveisDosProdutos is null) return;
         foreach (BancaResponsavelLidaDoProduto banca in BancasResponsaveisDosProdutos.Itens)
         {
-            if (banca.NaEtapa)
+            if (banca.Lugar == LugarDaBanca.Etapa)
                 Retificar(Declaracao.Avaliacao.Etapas.SingleOrDefault(etapa => etapa.Chave.Valor == banca.ChaveDoLugar)?.Produtos, banca);
             else
                 Retificar(Declaracao.Cronograma.CronogramaFases.SingleOrDefault(fase => fase.Chave.Valor == banca.ChaveDoLugar)?.Produtos, banca);
@@ -94,7 +95,7 @@ internal sealed record PlanoAplicadoDaRetificacao(
         if (BancasMantidas is null) return;
         foreach (ImpedimentoLidoDaBanca impedimento in BancasMantidas.Impedimentos)
         {
-            if (impedimento.NaEtapa)
+            if (impedimento.Lugar == LugarDaBanca.Etapa)
                 AcharBancaDaEtapa(impedimento.ChaveDoLugar, impedimento.Banca)?.DeclararImpedimentoDeQuemAvaliou(impedimento.ImpedeQuemAvaliouDeJulgarORecurso);
             else
                 AcharBancaDaFase(impedimento.ChaveDoLugar, impedimento.Banca)?.DeclararImpedimentoDeQuemAvaliou(impedimento.ImpedeQuemAvaliouDeJulgarORecurso);
@@ -122,12 +123,12 @@ internal sealed record PlanoAplicadoDaRetificacao(
 
     private void RetirarBancas()
     {
-        ILookup<(bool NaEtapa, string ChaveDoLugar), ChaveLocal> porLugar = BancasRetiradas
-            .ToLookup(static banca => (banca.NaEtapa, banca.ChaveDoLugar), static banca => banca.Banca);
-        foreach (FaseCronograma fase in Declaracao.Cronograma.CronogramaFases.Where(fase => porLugar.Contains((false, fase.Chave.Valor))))
-            fase.RetirarBancas([.. porLugar[(false, fase.Chave.Valor)]]);
-        foreach (EtapaProcesso etapa in Declaracao.Avaliacao.Etapas.Where(etapa => porLugar.Contains((true, etapa.Chave.Valor))))
-            etapa.RetirarBancas([.. porLugar[(true, etapa.Chave.Valor)]]);
+        ILookup<(LugarDaBanca Lugar, string ChaveDoLugar), ChaveLocal> porLugar = BancasRetiradas
+            .ToLookup(static banca => (banca.Lugar, banca.ChaveDoLugar), static banca => banca.Banca);
+        foreach (FaseCronograma fase in Declaracao.Cronograma.CronogramaFases.Where(fase => porLugar.Contains((LugarDaBanca.Fase, fase.Chave.Valor))))
+            fase.RetirarBancas([.. porLugar[(LugarDaBanca.Fase, fase.Chave.Valor)]]);
+        foreach (EtapaProcesso etapa in Declaracao.Avaliacao.Etapas.Where(etapa => porLugar.Contains((LugarDaBanca.Etapa, etapa.Chave.Valor))))
+            etapa.RetirarBancas([.. porLugar[(LugarDaBanca.Etapa, etapa.Chave.Valor)]]);
     }
 
     private void IncluirBancas()

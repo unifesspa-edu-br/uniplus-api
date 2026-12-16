@@ -4,6 +4,7 @@ using AwesomeAssertions;
 
 using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
 using Unifesspa.UniPlus.Kernel.Results;
+using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Retificacao;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
@@ -49,7 +50,7 @@ public sealed class ConferenciaDasDesignacoesDasBancasRetiradasTests
         ConferenciaDasDesignacoesDasBancasRetiradas.Conferir([], Dados(Guid.NewGuid(), true, true)).Should().BeEmpty();
 
     private static BancaRetirada Retirada(string chave) =>
-        new(false, "prova", ChaveLocal.Criar(chave).Value, Guid.NewGuid(), "/cronograma/fases/0/bancasRequeridas");
+        new(LugarDaBanca.Fase, "prova", ChaveLocal.Criar(chave).Value, Guid.NewGuid(), "/cronograma/fases/0/bancasRequeridas");
 
     private static DadosDaExecucao Dados(Guid banca, bool registrada, bool montagem) => new()
     {
