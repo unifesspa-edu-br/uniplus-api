@@ -3,6 +3,8 @@ namespace Unifesspa.UniPlus.Selecao.Domain.MotivosDeDecisao;
 using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Cronograma;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Etapas;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.FasesEEtapas;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Ordenacao;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
@@ -18,10 +20,10 @@ public sealed class LugaresDaDecisao
     private const string ListaDasFases = "fases";
     private const string ListaDasEtapas = "etapas";
 
-    private LugaresDaDecisao(IReadOnlyList<LugarNoProcesso> lugares, bool temLugarNaoLido)
+    private LugaresDaDecisao(IReadOnlyList<LugarNoProcesso> lugares, IReadOnlyList<FaseOuEtapaCitada> partesRecusadas)
     {
         Lugares = lugares;
-        DeclaracaoDosTiposComParteRecusada = temLugarNaoLido || lugares.Any(static l => l.TiposDeDecisaoComParteRecusada);
+        PartesRecusadasNaDeclaracaoDosTipos = [.. partesRecusadas, .. lugares.Where(static l => l.TiposDeDecisaoComParteRecusada).Select(static l => l.Citada)];
     }
 
     /// <summary>Os lugares do retrato, na ordem das fases e depois das etapas.</summary>
@@ -31,7 +33,9 @@ public sealed class LugaresDaDecisao
     /// Se a leitura recusou uma fase ou uma etapa inteira, ou a lista dos tipos de decisão de uma delas: não se sabe quais
     /// lugares declaram um tipo, e nenhuma regra conclui que nenhum o declara.
     /// </summary>
-    internal bool DeclaracaoDosTiposComParteRecusada { get; }
+    internal bool DeclaracaoDosTiposComParteRecusada => PartesRecusadasNaDeclaracaoDosTipos.Count > 0;
+
+    internal IReadOnlyList<FaseOuEtapaCitada> PartesRecusadasNaDeclaracaoDosTipos { get; }
 
     /// <summary>Retrato dos lugares nas fases e etapas informadas, sem parte recusada.</summary>
     public static LugaresDaDecisao Das(IEnumerable<FaseCronograma> fases, IEnumerable<EtapaProcesso> etapas) =>
@@ -50,12 +54,16 @@ public sealed class LugaresDaDecisao
         ArgumentNullException.ThrowIfNull(fases);
         ArgumentNullException.ThrowIfNull(etapas);
 
-        IEnumerable<LugarNoProcesso> dasFases = OrdemDaConfiguracao.Fases(fases).Select((f, posicao) => new LugarNoProcesso(
-            LugarDaDecisao.DaFase(f.TipoFaseOrigemId), f.Id, $"A fase {f.Citacao}", f.TiposDeDecisao.ToHashSet(), TiposRecusadosEm(origem, ListaDasFases, posicao)));
-        IEnumerable<LugarNoProcesso> dasEtapas = OrdemDaConfiguracao.Etapas(etapas).Select((e, posicao) => new LugarNoProcesso(
-            LugarDaDecisao.DaEtapa(e.Id), e.Id, $"A etapa '{e.Nome}'", e.TiposDeDecisao.ToHashSet(), TiposRecusadosEm(origem, ListaDasEtapas, posicao)));
+        FaseCronograma[] fasesOrdenadas = [.. OrdemDaConfiguracao.Fases(fases)];
+        EtapaProcesso[] etapasOrdenadas = [.. OrdemDaConfiguracao.Etapas(etapas)];
+        CronogramaDoProcesso cronograma = CronogramaDoProcesso.Do(fasesOrdenadas, origem);
+        EtapasDoProcesso avaliacao = EtapasDoProcesso.Das(etapasOrdenadas, origem);
+        IEnumerable<LugarNoProcesso> dasFases = fasesOrdenadas.Select((f, posicao) => new LugarNoProcesso(
+            LugarDaDecisao.DaFase(f.TipoFaseOrigemId), f.Id, $"A fase {f.Citacao}", f.TiposDeDecisao.ToHashSet(), TiposRecusadosEm(origem, ListaDasFases, posicao), cronograma.Fases[posicao].Citada));
+        IEnumerable<LugarNoProcesso> dasEtapas = etapasOrdenadas.Select((e, posicao) => new LugarNoProcesso(
+            LugarDaDecisao.DaEtapa(e.Id), e.Id, $"A etapa '{e.Nome}'", e.TiposDeDecisao.ToHashSet(), TiposRecusadosEm(origem, ListaDasEtapas, posicao), avaliacao.Etapas[posicao].Citada));
 
-        return new([.. dasFases, .. dasEtapas], origem.TemParteRecusadaEm(ListaDasFases) || origem.TemParteRecusadaEm(ListaDasEtapas));
+        return new([.. dasFases, .. dasEtapas], [.. cronograma.FasesRecusadasPelaLeitura, .. avaliacao.EtapasRecusadasPelaLeitura]);
     }
 
     public bool Contem(LugarDaDecisao lugar) => Lugares.Any(l => l.Lugar == lugar);
@@ -90,4 +98,4 @@ public sealed class LugaresDaDecisao
 /// deles: então os tipos declarados são só os aceitos, e o lugar pode declarar outros que não se sabe quais são.
 /// </summary>
 internal sealed record LugarNoProcesso(
-    LugarDaDecisao Lugar, Guid Linha, string Descricao, IReadOnlySet<TipoMotivoDeDecisao> TiposDeDecisao, bool TiposDeDecisaoComParteRecusada);
+    LugarDaDecisao Lugar, Guid Linha, string Descricao, IReadOnlySet<TipoMotivoDeDecisao> TiposDeDecisao, bool TiposDeDecisaoComParteRecusada, FaseOuEtapaCitada Citada);
