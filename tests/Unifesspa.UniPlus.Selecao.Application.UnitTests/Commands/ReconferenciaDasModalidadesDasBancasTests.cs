@@ -87,17 +87,27 @@ public sealed class ReconferenciaDasModalidadesDasBancasTests
     [Fact(DisplayName = "Sem modalidade declarada pela banca, o cadastro não é consultado")]
     public async Task SemModalidades_NaoConsulta()
     {
-        BancaRequerida banca = BancaRequerida.Criar(
-            ChaveLocal.Criar("analise").Value,
-            TiposDeBancaCopiadosDeTeste.Com(TipoDeBanca.AnaliseDocumental, PapelDaBanca.AvaliaOMerito, exigeDuasOuMaisBancas: false),
-            [],
-            BancasDeTeste.Regra());
         IModalidadeReader leitor = Cadastro();
+        ProcessoSeletivo processo = ProcessoSemModalidades();
 
         Result<IReadOnlyDictionary<string, ModalidadeDaConvocacaoCopiada>> resultado =
-            await ReconferenciaDasModalidadesDasBancas.ConferirAsync(ProcessoSeletivoConformeBuilder.Criar("PS Sem modalidades", [banca], out _), leitor, CancellationToken.None);
+            await ReconferenciaDasModalidadesDasBancas.ConferirAsync(processo, leitor, CancellationToken.None);
 
         resultado.IsSuccess.Should().BeTrue();
         await leitor.DidNotReceiveWithAnyArgs().ListarVivosPorCodigosAsync(default!, default);
     }
+    private static ProcessoSeletivo ProcessoSemModalidades()
+    {
+        BancaRequerida banca = BancaRequerida.Criar(
+            ChaveLocal.Criar("analise").Value,
+            TiposDeBancaCopiadosDeTeste.Com(TipoDeBanca.AnaliseDocumental, PapelDaBanca.AvaliaOMerito, exigeDuasOuMaisBancas: false),
+            [], BancasDeTeste.Regra());
+        ProcessoSeletivo processo = ProcessoSeletivoConformeBuilder.Criar("PS Sem modalidades", [banca], out _);
+        foreach (IdentidadeDaBanca identidade in processo.IdentidadesDasBancas)
+        {
+            identidade.ConciliarDeclaracao(new(identidade.Chave, null, []));
+        }
+        return processo;
+    }
+
 }

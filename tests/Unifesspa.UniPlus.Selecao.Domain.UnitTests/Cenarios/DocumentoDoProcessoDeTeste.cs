@@ -23,7 +23,7 @@ internal static class DocumentoDoProcessoDeTeste
     private static readonly ProjecaoDaVersaoPublicada Projecao = new(new EsquemaDoDocumentoDaConfiguracao(), Microsoft.Extensions.Logging.Abstractions.NullLogger<ProjecaoDaVersaoPublicada>.Instance);
 
     /// <summary>O documento do processo com os motivos de decisão que ele escolheu, que a raiz não guarda.</summary>
-    internal static JsonObject Exportar(ProcessoSeletivo processo, IReadOnlyList<MotivoEscolhidoComOrigem> motivosEscolhidos)
+    internal static JsonObject Exportar(ProcessoSeletivo processo, IReadOnlyList<MotivoEscolhidoComOrigem> motivosEscolhidos, bool declararPublico = true)
     {
         ArgumentNullException.ThrowIfNull(processo);
         ArgumentNullException.ThrowIfNull(motivosEscolhidos);
@@ -34,9 +34,27 @@ internal static class DocumentoDoProcessoDeTeste
         {
             Configuracao = processo.Declaracao([.. motivosEscolhidos.Select(static motivo => MotivoDeDecisaoDeclarado.DaEscolha(motivo.Escolhido))]),
         };
-        SnapshotCanonico congelado = new SnapshotPublicacaoCanonicalizer().Canonicalizar(entrada);
+        return Projetar(entrada, declararPublico);
+    }
 
-        return Projecao.Projetar(new(Guid.Empty, 1, DateTimeOffset.UnixEpoch, Encoding.UTF8.GetString(congelado.Bytes))).Value!;
+    private static JsonObject Projetar(EntradaCanonicalizacao entrada, bool declararPublico)
+    {
+        SnapshotCanonico congelado = new SnapshotPublicacaoCanonicalizer().Canonicalizar(entrada);
+        JsonObject documento = Projecao.Projetar(new(Guid.Empty, 1, DateTimeOffset.UnixEpoch, Encoding.UTF8.GetString(congelado.Bytes))).Value!;
+        if (declararPublico)
+        {
+            DeclararPublicoDasEtapas(documento);
+        }
+
+        return documento;
+    }
+
+    private static void DeclararPublicoDasEtapas(JsonObject documento)
+    {
+        foreach (JsonNode? etapa in documento["etapas"]?.AsArray() ?? [])
+        {
+            etapa!["condicaoDoPublico"] = JsonNode.Parse("""[[{"codigoDoDado":"MODALIDADE","operador":"IGUAL","valor":"AC"}]]""");
+        }
     }
 
     private static DadosDeCatalogoDaConfiguracaoPublicada DadosDoCatalogo(ProcessoSeletivo processo) => new(

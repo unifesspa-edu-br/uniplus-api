@@ -1,5 +1,7 @@
 namespace Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.LeituraDoDocumento;
 
+using System.Text.Json;
+
 using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
 using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
@@ -29,6 +31,7 @@ internal static class EtapasLidasDeTeste
 
     internal static CadastrosCitadosNoDocumento CadastrosDasEtapas() => new(LidoEm)
     {
+        VagasEExigencias = Cadastros("AC").VagasEExigencias,
         TiposDeEtapa = new Dictionary<string, TipoEtapaSnapshot> { [TipoDeEtapa] = TipoDeEtapaDoCadastro() },
         TiposDeBanca = new Dictionary<string, TipoDeBancaCopiado>
         {
@@ -39,6 +42,7 @@ internal static class EtapasLidasDeTeste
         {
             Regras = RegrasDasEtapas(),
             TiposDeAto = Cadastros().Catalogo.TiposDeAto,
+            DadosDoCandidato = new Dictionary<string, DadoDoCandidatoCitado> { ["MODALIDADE"] = ColetaLidaDeTeste.Dado("MODALIDADE", TipoDoDado.Texto) },
         },
     };
 
@@ -60,7 +64,9 @@ internal static class EtapasLidasDeTeste
         new("Prova objetiva de exemplo", tipo, fase, CaraterEtapa.Classificatoria, 1m, null),
         new(null, FormaDeAvaliacao.Objetiva, 10m, null, [], []),
         new(null, null),
-        []);
+        []) { CondicaoDoPublico = [[new("MODALIDADE", "IGUAL", JsonSerializer.SerializeToElement("AC"))]] };
+
+    internal static EtapaNoDocumento SemCondicaoDoPublico(this EtapaNoDocumento etapa) => etapa with { CondicaoDoPublico = null };
 
     internal static EtapaNoDocumento ComBancas(this EtapaNoDocumento etapa, params BancaNoDocumento[] bancas) => etapa with { Bancas = bancas };
 
@@ -80,7 +86,7 @@ internal static class EtapasLidasDeTeste
         etapa with { Recursos = recursos };
 
     internal static BancaNoDocumento BancaDaEtapa(int posicao, string chave, string tipo = "ANALISE_RECURSOS", DeclaracaoDaDeliberacao? regra = null) =>
-        new(posicao, chave, tipo, [], regra);
+        new(posicao, chave, tipo, [], regra, ModalidadesDaConvocacao: ["AC"]);
 
     internal static ItemDeAvaliacaoNoDocumento Item(int posicao, string chave, string? rotulo = "Item de exemplo", decimal? pontuacao = 5m) =>
         new(posicao, chave, rotulo, pontuacao);

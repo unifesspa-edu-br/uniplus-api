@@ -53,7 +53,7 @@ public sealed class DeclaracaoDasBancasDaEtapaTests
     {
         EtapaProcesso etapa = NovaEtapa();
 
-        Result<List<BancaMontada<BancaDaEtapa>>> resultado = await Declaracao().DeclararAsync(etapa, Entrada(Banca(TipoDeEntrevista, RegrasDeDeliberacaoDeTeste.Valida())), CancellationToken.None);
+        Result<List<BancaMontada<BancaDaEtapa>>> resultado = await (await Declaracao()).DeclararAsync(etapa, Entrada(Banca(TipoDeEntrevista, RegrasDeDeliberacaoDeTeste.Valida())), CancellationToken.None);
 
         resultado.IsSuccess.Should().BeTrue();
         BancaDaEtapa banca = etapa.Bancas.Should().ContainSingle().Subject;
@@ -66,10 +66,10 @@ public sealed class DeclaracaoDasBancasDaEtapaTests
     public async Task Declarar_ComOIdDaBanca_MantemABancaEPosicionaPelaOrdemDeclarada()
     {
         EtapaProcesso etapa = NovaEtapa();
-        await Declaracao().DeclararAsync(etapa, Entrada(Banca(TipoDeEntrevista, null), Banca(TipoDeEntrevista, null)), CancellationToken.None);
+        await (await Declaracao()).DeclararAsync(etapa, Entrada(Banca(TipoDeEntrevista, null), Banca(TipoDeEntrevista, null)), CancellationToken.None);
         Guid[] ids = [.. etapa.Bancas.Select(static b => b.Id)];
 
-        Result<List<BancaMontada<BancaDaEtapa>>> resultado = await Declaracao().DeclararAsync(
+        Result<List<BancaMontada<BancaDaEtapa>>> resultado = await (await Declaracao()).DeclararAsync(
             etapa, Entrada(Banca(TipoDeEntrevista, null, ids[1]), Banca(TipoDeEntrevista, null, ids[0])), CancellationToken.None);
 
         resultado.IsSuccess.Should().BeTrue();
@@ -81,7 +81,7 @@ public sealed class DeclaracaoDasBancasDaEtapaTests
     {
         EtapaProcesso etapa = NovaEtapa();
 
-        Result<List<BancaMontada<BancaDaEtapa>>> resultado = await Declaracao().DeclararAsync(etapa, Entrada(Banca(TipoDeEntrevista, null), Banca(TipoDeEntrevista, null)), CancellationToken.None);
+        Result<List<BancaMontada<BancaDaEtapa>>> resultado = await (await Declaracao()).DeclararAsync(etapa, Entrada(Banca(TipoDeEntrevista, null), Banca(TipoDeEntrevista, null)), CancellationToken.None);
 
         resultado.IsSuccess.Should().BeTrue();
         etapa.Bancas.Select(static b => b.PosicaoNoTipo).Should().BeEquivalentTo([1, 2]);
@@ -92,10 +92,10 @@ public sealed class DeclaracaoDasBancasDaEtapaTests
     public async Task Declarar_SemOIdDaBanca_CriaABancaDeNovo()
     {
         EtapaProcesso etapa = NovaEtapa();
-        await Declaracao().DeclararAsync(etapa, Entrada(Banca(TipoDeEntrevista, null)), CancellationToken.None);
+        await (await Declaracao()).DeclararAsync(etapa, Entrada(Banca(TipoDeEntrevista, null)), CancellationToken.None);
         Guid idAnterior = etapa.Bancas.Single().Id;
 
-        await Declaracao().DeclararAsync(etapa, Entrada(Banca(TipoDeEntrevista, null)), CancellationToken.None);
+        await (await Declaracao()).DeclararAsync(etapa, Entrada(Banca(TipoDeEntrevista, null)), CancellationToken.None);
 
         etapa.Bancas.Single().Id.Should().NotBe(idAnterior);
     }
@@ -106,7 +106,7 @@ public sealed class DeclaracaoDasBancasDaEtapaTests
         EtapaProcesso etapa = NovaEtapa();
         Guid idRepetido = Guid.CreateVersion7();
 
-        Result<List<BancaMontada<BancaDaEtapa>>> resultado = await Declaracao().DeclararAsync(
+        Result<List<BancaMontada<BancaDaEtapa>>> resultado = await (await Declaracao()).DeclararAsync(
             etapa, Entrada(Banca(TipoDeEntrevista, null, idRepetido), Banca(TipoDeRecursos, null, idRepetido)), CancellationToken.None);
 
         resultado.Errors.Should().ContainSingle().Which.Should().Match<FieldError>(
@@ -120,7 +120,7 @@ public sealed class DeclaracaoDasBancasDaEtapaTests
         EtapaProcesso etapa = NovaEtapa();
         Guid idRepetido = Guid.CreateVersion7();
 
-        Result<List<BancaMontada<BancaDaEtapa>>> resultado = await Declaracao().DeclararAsync(
+        Result<List<BancaMontada<BancaDaEtapa>>> resultado = await (await Declaracao()).DeclararAsync(
             etapa,
             Entrada(Banca(TipoDeEntrevista, RegrasDeDeliberacaoDeTeste.ComTresViolacoes(), idRepetido), Banca(TipoDeRecursos, null, idRepetido)),
             CancellationToken.None);
@@ -133,7 +133,7 @@ public sealed class DeclaracaoDasBancasDaEtapaTests
     {
         EtapaProcesso etapa = NovaEtapa();
 
-        Result<List<BancaMontada<BancaDaEtapa>>> resultado = await Declaracao().DeclararAsync(etapa, Entrada(Banca(TipoDeEntrevista, null)), CancellationToken.None);
+        Result<List<BancaMontada<BancaDaEtapa>>> resultado = await (await Declaracao()).DeclararAsync(etapa, Entrada(Banca(TipoDeEntrevista, null)), CancellationToken.None);
 
         resultado.IsSuccess.Should().BeTrue();
         etapa.Bancas.Single().RegraDeDeliberacao.Should().BeNull();
@@ -148,7 +148,7 @@ public sealed class DeclaracaoDasBancasDaEtapaTests
             Banca(TipoDeRecursos, RegrasDeDeliberacaoDeTeste.Valida()),
             Banca(TipoDeEntrevista, RegrasDeDeliberacaoDeTeste.ComTresViolacoes()));
 
-        Result<List<BancaMontada<BancaDaEtapa>>> resultado = await Declaracao().DeclararAsync(etapa, entrada, CancellationToken.None);
+        Result<List<BancaMontada<BancaDaEtapa>>> resultado = await (await Declaracao()).DeclararAsync(etapa, entrada, CancellationToken.None);
 
         resultado.IsFailure.Should().BeTrue();
         resultado.Errors.Select(static erro => erro.Field).Should().BeEquivalentTo(CamposDaPrimeiraEDaTerceiraBanca);
@@ -161,7 +161,7 @@ public sealed class DeclaracaoDasBancasDaEtapaTests
         EtapaProcesso etapa = NovaEtapa();
         BancaDaEtapaInput desconhecida = new(Guid.CreateVersion7(), RegrasDeDeliberacaoDeTeste.Valida());
 
-        Result<List<BancaMontada<BancaDaEtapa>>> resultado = await Declaracao().DeclararAsync(etapa, Entrada(desconhecida), CancellationToken.None);
+        Result<List<BancaMontada<BancaDaEtapa>>> resultado = await (await Declaracao()).DeclararAsync(etapa, Entrada(desconhecida), CancellationToken.None);
 
         FieldError recusa = resultado.Errors.Should().ContainSingle().Subject;
         recusa.Field.Should().Be("bancas[0].tipoBancaId");
@@ -175,7 +175,7 @@ public sealed class DeclaracaoDasBancasDaEtapaTests
         EtapaProcesso etapa = NovaEtapa();
         BancaDaEtapaInput desconhecida = new(Guid.CreateVersion7(), RegrasDeDeliberacaoDeTeste.Valida());
 
-        Result<List<BancaMontada<BancaDaEtapa>>> resultado = await Declaracao().DeclararAsync(
+        Result<List<BancaMontada<BancaDaEtapa>>> resultado = await (await Declaracao()).DeclararAsync(
             etapa, Entrada(desconhecida, Banca(TipoDeEntrevista, RegrasDeDeliberacaoDeTeste.ComTresViolacoes())), CancellationToken.None);
 
         resultado.Errors.Select(static erro => erro.Field).Should().BeEquivalentTo(
@@ -188,7 +188,7 @@ public sealed class DeclaracaoDasBancasDaEtapaTests
     {
         BancaDaEtapaInput desconhecida = new(Guid.CreateVersion7(), RegrasDeDeliberacaoDeTeste.ComTresViolacoes(), ConsequenciaDaAusencia: "INVALIDA");
 
-        Result<List<BancaMontada<BancaDaEtapa>>> resultado = await Declaracao().DeclararAsync(NovaEtapa(), Entrada(desconhecida), CancellationToken.None);
+        Result<List<BancaMontada<BancaDaEtapa>>> resultado = await (await Declaracao()).DeclararAsync(NovaEtapa(), Entrada(desconhecida), CancellationToken.None);
 
         resultado.Errors.Select(static erro => erro.Field).Should().BeEquivalentTo(
             "bancas[0].tipoBancaId", "bancas[0].regraDeDeliberacao.integrantes", "bancas[0].regraDeDeliberacao.criterio",
@@ -199,10 +199,10 @@ public sealed class DeclaracaoDasBancasDaEtapaTests
     public async Task Declarar_ReaproveitandoABanca_AtualizaARegraSemTrocarALinha()
     {
         EtapaProcesso etapa = NovaEtapa();
-        await Declaracao().DeclararAsync(etapa, Entrada(Banca(TipoDeEntrevista, null)), CancellationToken.None);
+        await (await Declaracao()).DeclararAsync(etapa, Entrada(Banca(TipoDeEntrevista, null)), CancellationToken.None);
         Guid linha = etapa.Bancas.Single().Id;
 
-        Result<List<BancaMontada<BancaDaEtapa>>> resultado = await Declaracao().DeclararAsync(etapa, Entrada(Banca(TipoDeEntrevista, RegrasDeDeliberacaoDeTeste.Valida(), linha)), CancellationToken.None);
+        Result<List<BancaMontada<BancaDaEtapa>>> resultado = await (await Declaracao()).DeclararAsync(etapa, Entrada(Banca(TipoDeEntrevista, RegrasDeDeliberacaoDeTeste.Valida(), linha)), CancellationToken.None);
 
         resultado.IsSuccess.Should().BeTrue();
         BancaDaEtapa banca = etapa.Bancas.Should().ContainSingle().Subject;
@@ -218,7 +218,7 @@ public sealed class DeclaracaoDasBancasDaEtapaTests
             Banca(TipoDeEntrevista, RegrasDeDeliberacaoDeTeste.AtoIndividual()),
             Banca(TipoDeRecursos, RegrasDeDeliberacaoDeTeste.AtoIndividualComVotacaoDoRecurso()));
 
-        Result<List<BancaMontada<BancaDaEtapa>>> resultado = await Declaracao().DeclararAsync(etapa, entrada, CancellationToken.None);
+        Result<List<BancaMontada<BancaDaEtapa>>> resultado = await (await Declaracao()).DeclararAsync(etapa, entrada, CancellationToken.None);
 
         resultado.IsSuccess.Should().BeTrue();
         etapa.Bancas.Select(static banca => banca.RegraDeDeliberacao!.QuorumExigido).Should().BeEquivalentTo([1, 2]);
@@ -232,7 +232,7 @@ public sealed class DeclaracaoDasBancasDaEtapaTests
             Banca(TipoDeEntrevista, RegrasDeDeliberacaoDeTeste.AtoIndividual()),
             Banca(TipoDeRecursos, RegrasDeDeliberacaoDeTeste.AtoIndividualSoComOQuorum()));
 
-        Result<List<BancaMontada<BancaDaEtapa>>> resultado = await Declaracao().DeclararAsync(etapa, entrada, CancellationToken.None);
+        Result<List<BancaMontada<BancaDaEtapa>>> resultado = await (await Declaracao()).DeclararAsync(etapa, entrada, CancellationToken.None);
 
         resultado.Errors.Select(static erro => erro.Field).Should().BeEquivalentTo(
         [
@@ -250,7 +250,7 @@ public sealed class DeclaracaoDasBancasDaEtapaTests
     {
         EtapaProcesso etapa = NovaEtapa();
 
-        Result<List<BancaMontada<BancaDaEtapa>>> resultado = await Declaracao().DeclararAsync(
+        Result<List<BancaMontada<BancaDaEtapa>>> resultado = await (await Declaracao()).DeclararAsync(
             etapa, EntradaComUmaBancaSemOModoEOutraComTresViolacoes(nulo), CancellationToken.None);
 
         resultado.Errors.Select(static erro => erro.Field).Should().BeEquivalentTo(
@@ -269,7 +269,7 @@ public sealed class DeclaracaoDasBancasDaEtapaTests
     {
         EtapaProcesso etapa = NovaEtapa();
 
-        Result<List<BancaMontada<BancaDaEtapa>>> resultado = await Declaracao().DeclararAsync(etapa, Entrada(Banca(TipoDeSegundaInstancia, RegrasDeDeliberacaoDeTeste.Valida())), CancellationToken.None);
+        Result<List<BancaMontada<BancaDaEtapa>>> resultado = await (await Declaracao()).DeclararAsync(etapa, Entrada(Banca(TipoDeSegundaInstancia, RegrasDeDeliberacaoDeTeste.Valida())), CancellationToken.None);
 
         resultado.IsSuccess.Should().BeTrue();
         etapa.Bancas.Single().Tipo.Should().Be(new TipoDeBancaCopiado(
@@ -282,7 +282,7 @@ public sealed class DeclaracaoDasBancasDaEtapaTests
     {
         EtapaProcesso etapa = NovaEtapa();
 
-        Result<List<BancaMontada<BancaDaEtapa>>> resultado = await Declaracao().DeclararAsync(
+        Result<List<BancaMontada<BancaDaEtapa>>> resultado = await (await Declaracao()).DeclararAsync(
             etapa, Entrada(Banca(TipoDeSegundaInstancia, RegrasDeDeliberacaoDeTeste.AtoIndividualSoComOQuorum())), CancellationToken.None);
 
         resultado.Errors.Select(static erro => erro.Field).Should().BeEquivalentTo(
@@ -294,11 +294,11 @@ public sealed class DeclaracaoDasBancasDaEtapaTests
     public async Task Declarar_MesmoTipoQueSaiuDoCadastro_MantemACopia()
     {
         EtapaProcesso etapa = NovaEtapa();
-        await Declaracao().DeclararAsync(etapa, Entrada(Banca(TipoDeEntrevista, null)), CancellationToken.None);
+        await (await Declaracao()).DeclararAsync(etapa, Entrada(Banca(TipoDeEntrevista, null)), CancellationToken.None);
         BancaDaEtapa gravada = etapa.Bancas.Single();
         TipoDeBancaCopiado copia = gravada.Tipo;
 
-        Result<List<BancaMontada<BancaDaEtapa>>> resultado = await DeclaracaoSemOCadastro().DeclararAsync(etapa, Entrada(Banca(TipoDeEntrevista, null, gravada.Id)), CancellationToken.None);
+        Result<List<BancaMontada<BancaDaEtapa>>> resultado = await (await DeclaracaoSemOCadastro()).DeclararAsync(etapa, Entrada(Banca(TipoDeEntrevista, null, gravada.Id)), CancellationToken.None);
 
         resultado.IsSuccess.Should().BeTrue();
         etapa.Bancas.Single().Tipo.Should().BeSameAs(copia);
@@ -308,10 +308,10 @@ public sealed class DeclaracaoDasBancasDaEtapaTests
     public async Task Declarar_TrocaDeTipo_CopiaOCadastroAtual()
     {
         EtapaProcesso etapa = NovaEtapa();
-        await Declaracao().DeclararAsync(etapa, Entrada(Banca(TipoDeEntrevista, null)), CancellationToken.None);
+        await (await Declaracao()).DeclararAsync(etapa, Entrada(Banca(TipoDeEntrevista, null)), CancellationToken.None);
         Guid linha = etapa.Bancas.Single().Id;
 
-        Result<List<BancaMontada<BancaDaEtapa>>> resultado = await Declaracao().DeclararAsync(etapa, Entrada(Banca(TipoDeRecursos, null, linha)), CancellationToken.None);
+        Result<List<BancaMontada<BancaDaEtapa>>> resultado = await (await Declaracao()).DeclararAsync(etapa, Entrada(Banca(TipoDeRecursos, null, linha)), CancellationToken.None);
 
         resultado.IsSuccess.Should().BeTrue();
         BancaDaEtapa banca = etapa.Bancas.Single();
@@ -325,7 +325,7 @@ public sealed class DeclaracaoDasBancasDaEtapaTests
     {
         EtapaProcesso etapa = NovaEtapa();
 
-        Result<List<BancaMontada<BancaDaEtapa>>> resultado = await DeclaracaoSemOCadastro().DeclararAsync(etapa, Entrada(Banca(TipoDeEntrevista, null)), CancellationToken.None);
+        Result<List<BancaMontada<BancaDaEtapa>>> resultado = await (await DeclaracaoSemOCadastro()).DeclararAsync(etapa, Entrada(Banca(TipoDeEntrevista, null)), CancellationToken.None);
 
         resultado.Error!.Message.Should().Be("O tipo de banca indicado não existe ou está desativado no cadastro.");
     }
@@ -334,11 +334,11 @@ public sealed class DeclaracaoDasBancasDaEtapaTests
     public async Task Declarar_ConsequenciaDevolvidaEOmitida_PreservaEApaga()
     {
         EtapaProcesso etapa = NovaEtapa();
-        await Declaracao().DeclararAsync(etapa, Entrada(new BancaDaEtapaInput(TipoDeEntrevista.Id, ConsequenciaDaAusencia: "ELIMINA_DO_PROCESSO")), CancellationToken.None);
+        await (await Declaracao()).DeclararAsync(etapa, Entrada(new BancaDaEtapaInput(TipoDeEntrevista.Id, ConsequenciaDaAusencia: "ELIMINA_DO_PROCESSO")), CancellationToken.None);
         Guid id = etapa.Bancas.Single().Id;
-        await Declaracao().DeclararAsync(etapa, Entrada(new BancaDaEtapaInput(TipoDeEntrevista.Id, Id: id, ConsequenciaDaAusencia: "ELIMINA_DO_PROCESSO")), CancellationToken.None);
+        await (await Declaracao()).DeclararAsync(etapa, Entrada(new BancaDaEtapaInput(TipoDeEntrevista.Id, Id: id, ConsequenciaDaAusencia: "ELIMINA_DO_PROCESSO")), CancellationToken.None);
         etapa.Bancas.Single().ConsequenciaDaAusencia.Should().Be(ConsequenciaDoDescumprimento.EliminaDoProcesso);
-        await Declaracao().DeclararAsync(etapa, Entrada(new BancaDaEtapaInput(TipoDeEntrevista.Id, Id: id)), CancellationToken.None);
+        await (await Declaracao()).DeclararAsync(etapa, Entrada(new BancaDaEtapaInput(TipoDeEntrevista.Id, Id: id)), CancellationToken.None);
         etapa.Bancas.Single().ConsequenciaDaAusencia.Should().BeNull();
     }
 
@@ -347,7 +347,7 @@ public sealed class DeclaracaoDasBancasDaEtapaTests
     {
         EtapaProcesso etapa = NovaEtapa();
         BancaDaEtapaInput banca = new(TipoDeRecursos.Id, RegrasDeDeliberacaoDeTeste.ComTresViolacoes(), ConsequenciaDaAusencia: "ELIMINA_DO_PROCESSO");
-        Result<List<BancaMontada<BancaDaEtapa>>> resultado = await Declaracao().DeclararAsync(etapa, Entrada(banca), CancellationToken.None);
+        Result<List<BancaMontada<BancaDaEtapa>>> resultado = await (await Declaracao()).DeclararAsync(etapa, Entrada(banca), CancellationToken.None);
         resultado.Errors.Select(static erro => erro.Error.Code).Should().Contain(BancaErrorCodes.ConsequenciaDaAusenciaSoEmBancaQueAvaliaOMerito);
         resultado.Errors.Should().HaveCount(4);
     }
@@ -355,15 +355,15 @@ public sealed class DeclaracaoDasBancasDaEtapaTests
     [Fact]
     public async Task Declarar_ConsequenciaDesconhecida_RecusaNoCampo()
     {
-        Result<List<BancaMontada<BancaDaEtapa>>> resultado = await Declaracao().DeclararAsync(NovaEtapa(), Entrada(new BancaDaEtapaInput(TipoDeEntrevista.Id, ConsequenciaDaAusencia: "INVALIDA")), CancellationToken.None);
+        Result<List<BancaMontada<BancaDaEtapa>>> resultado = await (await Declaracao()).DeclararAsync(NovaEtapa(), Entrada(new BancaDaEtapaInput(TipoDeEntrevista.Id, ConsequenciaDaAusencia: "INVALIDA")), CancellationToken.None);
         resultado.Errors.Should().ContainSingle().Which.Field.Should().Be("bancas[0].consequenciaDaAusencia");
     }
 
-    private static DeclaracaoDasBancasDaEtapa DeclaracaoSemOCadastro() => new(new LeituraMemoizada<Guid, TipoBancaView>(
-        (_, _) => Task.FromResult<TipoBancaView?>(null)), new ModalidadesDaConvocacaoLidas(Substitute.For<IModalidadeReader>()), new ChavesDasBancasDoProcesso(), CatalogoDasBancasDeTeste.Catalogos(), CatalogoDasBancasDeTeste.Processo());
+    private static async Task<DeclaracaoDasBancasDaEtapa> DeclaracaoSemOCadastro() => new(new LeituraMemoizada<Guid, TipoBancaView>(
+        (_, _) => Task.FromResult<TipoBancaView?>(null)), await CatalogoDasBancasDeTeste.ModalidadesAsync(), new ChavesDasBancasDoProcesso(), CatalogoDasBancasDeTeste.Catalogos(), CatalogoDasBancasDeTeste.Processo());
 
-    private static DeclaracaoDasBancasDaEtapa Declaracao() => new(new LeituraMemoizada<Guid, TipoBancaView>(
-        (tipoId, _) => Task.FromResult<TipoBancaView?>(new[] { TipoDeEntrevista, TipoDeRecursos, TipoDeSegundaInstancia }.FirstOrDefault(tipo => tipo.Id == tipoId))), new ModalidadesDaConvocacaoLidas(Substitute.For<IModalidadeReader>()), new ChavesDasBancasDoProcesso(), CatalogoDasBancasDeTeste.Catalogos(), CatalogoDasBancasDeTeste.Processo());
+    private static async Task<DeclaracaoDasBancasDaEtapa> Declaracao() => new(new LeituraMemoizada<Guid, TipoBancaView>(
+        (tipoId, _) => Task.FromResult<TipoBancaView?>(new[] { TipoDeEntrevista, TipoDeRecursos, TipoDeSegundaInstancia }.FirstOrDefault(tipo => tipo.Id == tipoId))), await CatalogoDasBancasDeTeste.ModalidadesAsync(), new ChavesDasBancasDoProcesso(), CatalogoDasBancasDeTeste.Catalogos(), CatalogoDasBancasDeTeste.Processo());
 
     private static BancaDaEtapaInput Banca(TipoBancaView tipo, RegraDeDeliberacaoInput? regra, Guid? id = null) => new(tipo.Id, regra, id);
 
@@ -372,7 +372,7 @@ public sealed class DeclaracaoDasBancasDaEtapaTests
         Banca(TipoDeEntrevista, RegrasDeDeliberacaoDeTeste.ComTresViolacoes()));
 
     private static EtapaProcessoInput Entrada(params BancaDaEtapaInput[] bancas) => new(
-        "Prova oral", CaraterEtapa.Classificatoria.Codigo(), TipoDaProva, 1, 1m, null, Produtos: [], Bancas: bancas, Recursos: []);
+        "Prova oral", CaraterEtapa.Classificatoria.Codigo(), TipoDaProva, 1, 1m, null, Produtos: [], Bancas: [.. bancas.Select(static banca => banca with { ModalidadesDaConvocacao = ["AC"] })], Recursos: []);
 
     private static EtapaProcesso NovaEtapa() => EtapaProcesso.Criar(Unifesspa.UniPlus.Kernel.Domain.ValueObjects.ChaveLocal.Criar("etapa").Value!,
         new IdentificacaoDaEtapa(Nome: "Prova oral", Carater: CaraterEtapa.Classificatoria, TipoEtapa: TipoEtapaSnapshot.Criar(TipoDaProva, "PROVA_ORAL", "Prova oral", admitePontuacao: true, admiteEliminacao: true, notaDeOrigemNoEnem: false, exigeCorrecaoIndependente: false).Value!, Ordem: 1, FaseCodigo: null),

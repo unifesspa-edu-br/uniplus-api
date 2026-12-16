@@ -19,6 +19,7 @@ using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Publicacao;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Bancas;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Vagas;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Testes.Compartilhado;
@@ -72,7 +73,7 @@ internal static class ProcessosDoPainelDeConformidade
         processo.DefinirAtendimentoEspecializado(AtendimentoEspecializado.Criar([], [RecursoOfertado.Criar(Guid.CreateVersion7(), "LEDOR", "Ledor")], []).Value!).IsSuccess.Should().BeTrue();
         processo.DefinirDistribuicaoVagas([DistribuicaoComAmpla()], DadosDeModalidadeDeTeste.DoCatalogo).IsSuccess.Should().BeTrue();
         processo.DefinirClassificacao(ClassificacaoImportada()).IsSuccess.Should().BeTrue();
-        processo.DefinirCronogramaFases([FaseQueProduzResultadoSemColetarInscricao()], [], new([])).IsSuccess.Should().BeTrue();
+        DefinirFaseComModalidades(processo, FaseQueProduzResultadoSemColetarInscricao());
         processo.DefinirTaxaInscricao(TaxaSemCobranca()).IsSuccess.Should().BeTrue();
         DeclaracoesObrigatoriasDeTeste.Declarar(processo, regraDeDesempate: RegrasDoCatalogoDeTeste.MaiorIdade.Referencia());
 
@@ -86,13 +87,22 @@ internal static class ProcessosDoPainelDeConformidade
         processo.DefinirAtendimentoEspecializado(AtendimentoEspecializado.Criar([], [RecursoOfertado.Criar(Guid.CreateVersion7(), "LEDOR", "Ledor")], []).Value!);
         processo.DefinirDistribuicaoVagas([DistribuicaoComAmpla()], DadosDeModalidadeDeTeste.DoCatalogo);
         processo.DefinirClassificacao(ClassificacaoPorMediaPonderada());
-        processo.DefinirCronogramaFases([FaseConforme()], [], new([]));
-        processo.DefinirEtapas([EtapaDaProvaObjetivaNoResultadoFinal()], new([]));
+        DefinirFaseComModalidades(processo, FaseConforme());
+        EtapaProcesso etapa = EtapaDaProvaObjetivaNoResultadoFinal();
+        etapa.DefinirCondicaoDoPublico(ExibicaoDeTeste.Quando("MODALIDADE", Operador.Igual, "AC"));
+        processo.DefinirEtapas([etapa], new([]));
         processo.DefinirTaxaInscricao(TaxaSemCobranca());
         DeclaracoesObrigatoriasDeTeste.Declarar(processo, regraDeDesempate: RegrasDoCatalogoDeTeste.MaiorIdade.Referencia());
         FormularioDeTeste.GarantirFormularioDeInscricaoPropria(processo);
 
         return processo;
+    }
+
+    private static void DefinirFaseComModalidades(ProcessoSeletivo processo, FaseCronograma fase)
+    {
+        ConferenciasDasBancasPorChave conferencias = new(fase.BancasRequeridas.Select(static banca =>
+            new ConferenciaDaBancaDeclarada(banca.Chave, [ModalidadeDaConvocacaoCopiada.Criar("AC", CadastrosVivos.IdentidadeDe("AC"))], [])));
+        processo.DefinirCronogramaFases([fase], [], conferencias).IsSuccess.Should().BeTrue();
     }
 
     /// <summary>Duas fases que produzem o mesmo resultado definitivo.</summary>

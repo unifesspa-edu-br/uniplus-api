@@ -21,7 +21,7 @@ using static Unifesspa.UniPlus.Selecao.Application.UnitTests.Commands.Publicacao
 public sealed class RetificacaoComPartesIncluidasTests
 {
     private const string Base = """{"cronograma":{"fases":[{"chave":"fase","inicio":"2026-01-01T00:00:00Z","fim":"2026-01-31T00:00:00Z"}]},"etapas":[{"chave":"etapa"}]}""";
-    private const string Enviado = """{"cronograma":{"fases":[{"chave":"nova","tipoFaseCodigo":"NOVA","unidadeResponsavelCodigo":"CEPS","inicio":"2027-01-01T00:00:00Z","fim":"2027-01-10T00:00:00Z"},{"chave":"fase","inicio":"2026-01-01T00:00:00Z","fim":"2026-01-31T00:00:00Z"}]},"etapas":[{"chave":"nova_etapa","nome":"Prova","tipoEtapaCodigo":"PROVA","faseChave":"nova","carater":"CLASSIFICATORIA","peso":1,"notaMaxima":10,"formaDeAvaliacao":"OBJETIVA"},{"chave":"etapa"}]}""";
+    private const string Enviado = """{"cronograma":{"fases":[{"chave":"nova","tipoFaseCodigo":"NOVA","unidadeResponsavelCodigo":"CEPS","inicio":"2027-01-01T00:00:00Z","fim":"2027-01-10T00:00:00Z"},{"chave":"fase","inicio":"2026-01-01T00:00:00Z","fim":"2026-01-31T00:00:00Z"}]},"etapas":[{"chave":"nova_etapa","nome":"Prova","tipoEtapaCodigo":"PROVA","faseChave":"nova","condicaoDoPublico":[[{"codigoDoDado":"MODALIDADE","operador":"IGUAL","valor":"AC"}]],"carater":"CLASSIFICATORIA","peso":1,"notaMaxima":10,"formaDeAvaliacao":"OBJETIVA"},{"chave":"etapa"}]}""";
 
     [Fact]
     public async Task Retificar_FaseEEtapaNovas_AcrescentaAoFim()
@@ -59,7 +59,7 @@ public sealed class RetificacaoComPartesIncluidasTests
         CenarioDeRetificacaoPublicada cenario = Cenario();
         Guid[] bancasAntes = [.. cenario.Processo.CronogramaFases.Single().BancasRequeridas.Select(b => b.Id)];
         string anterior = Base.Replace("\"fim\":\"2026-01-31T00:00:00Z\"", "\"fim\":\"2026-01-31T00:00:00Z\",\"bancasRequeridas\":[]", StringComparison.Ordinal);
-        string enviado = anterior.Replace("\"bancasRequeridas\":[]", "\"bancasRequeridas\":[{\"chave\":\"nova\",\"tipoBancaCodigo\":\"AUSENTE\",\"categoriasDocumentoCodigos\":[\"AUSENTE\"],\"regraDeDeliberacao\":{\"modo\":\"COLEGIADA_COM_VOTACAO\",\"integrantes\":3,\"suplentes\":-1,\"quorum\":2,\"criterio\":\"MAIORIA_ABSOLUTA\",\"desempate\":\"VOTO_DA_PRESIDENCIA\",\"encerramento\":\"PRESIDENCIA_NO_QUORUM\"}}]", StringComparison.Ordinal);
+        string enviado = anterior.Replace("\"bancasRequeridas\":[]", "\"bancasRequeridas\":[{\"chave\":\"nova\",\"tipoBancaCodigo\":\"AUSENTE\",\"modalidadesDaConvocacao\":[\"AC\"],\"categoriasDocumentoCodigos\":[\"AUSENTE\"],\"regraDeDeliberacao\":{\"modo\":\"COLEGIADA_COM_VOTACAO\",\"integrantes\":3,\"suplentes\":-1,\"quorum\":2,\"criterio\":\"MAIORIA_ABSOLUTA\",\"desempate\":\"VOTO_DA_PRESIDENCIA\",\"encerramento\":\"PRESIDENCIA_NO_QUORUM\"}}]", StringComparison.Ordinal);
         (Result resposta, IEnumerable<object> eventos) = await cenario.Servicos.RetificarAsync(ComandoComBanca(cenario, enviado),
             EsquemaComBancas(), JsonNode.Parse(anterior)!.AsObject());
         resposta.IsFailure.Should().BeTrue();
@@ -79,7 +79,7 @@ public sealed class RetificacaoComPartesIncluidasTests
         cenario.Servicos.CadastrosDaRetificacao.TiposDeBanca.ListarVivosPorCodigosAsync(default!, default).ReturnsForAnyArgs(
             [new TipoBancaView(Guid.CreateVersion7(), TipoDeBanca.Entrevista, "Entrevista", null, null, PapelDaBanca.AvaliaOMerito, false, false, [TipoMotivoDeDecisao.NotaDaEtapa])]);
         string anterior = Base.Replace("\"fim\":\"2026-01-31T00:00:00Z\"", "\"fim\":\"2026-01-31T00:00:00Z\",\"bancasRequeridas\":[]", StringComparison.Ordinal);
-        string enviado = anterior.Replace("\"bancasRequeridas\":[]", "\"bancasRequeridas\":[{\"chave\":\"nova\",\"tipoBancaCodigo\":\"BANCA_ENTREVISTA\",\"regraDeDeliberacao\":{\"modo\":\"COLEGIADA_COM_VOTACAO\",\"integrantes\":3,\"suplentes\":1,\"quorum\":2,\"criterio\":\"MAIORIA_ABSOLUTA\",\"desempate\":\"VOTO_DA_PRESIDENCIA\",\"encerramento\":\"PRESIDENCIA_NO_QUORUM\"}}]", StringComparison.Ordinal);
+        string enviado = anterior.Replace("\"bancasRequeridas\":[]", "\"bancasRequeridas\":[{\"chave\":\"nova\",\"tipoBancaCodigo\":\"BANCA_ENTREVISTA\",\"modalidadesDaConvocacao\":[\"AC\"],\"regraDeDeliberacao\":{\"modo\":\"COLEGIADA_COM_VOTACAO\",\"integrantes\":3,\"suplentes\":1,\"quorum\":2,\"criterio\":\"MAIORIA_ABSOLUTA\",\"desempate\":\"VOTO_DA_PRESIDENCIA\",\"encerramento\":\"PRESIDENCIA_NO_QUORUM\"}}]", StringComparison.Ordinal);
         (Result resposta, _) = await cenario.Servicos.RetificarAsync(ComandoComBanca(cenario, enviado), EsquemaComBancas(), JsonNode.Parse(anterior)!.AsObject());
         resposta.IsSuccess.Should().BeTrue(string.Join(", ", resposta.Errors.Select(e => e.Error.Message)));
         cenario.EntradaCanonicalizada!.Processo.CronogramaFases.Single().BancasRequeridas.Should().Contain(b => b.Chave.Valor == "nova");

@@ -51,6 +51,7 @@ public sealed class PapelNaLeituraERetificacaoTests
         CadastrosCitadosNoDocumento baseDados = CadastrosDaConfiguracaoLida();
         return new(baseDados.LidoEm)
         {
+            VagasEExigencias = baseDados.VagasEExigencias,
             Unidades = baseDados.Unidades,
             TiposDeProcesso = baseDados.TiposDeProcesso,
             TiposFase = baseDados.TiposFase,

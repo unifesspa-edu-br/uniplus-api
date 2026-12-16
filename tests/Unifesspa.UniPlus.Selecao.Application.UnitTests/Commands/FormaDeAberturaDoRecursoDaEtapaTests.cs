@@ -40,7 +40,7 @@ public sealed class FormaDeAberturaDoRecursoDaEtapaTests
             new RecursoDaEtapaInput(
                 RegraDePrazoDoRecurso.ContadoDaPublicacaoDoAto.Codigo(), "v1", prazo, "DIAS_UTEIS",
                 false, "SEM_EFEITO_SUSPENSIVO", AtoDaClassificacao, "TODOS_OS_PARTICIPANTES_DO_ATO", FormaDeAberturaDoRecurso: forma),
-        ]);
+        ], CondicaoDoPublico: PublicoAmplaConcorrencia());
 
     private static IProcessoSeletivoRepository RepositorioDe(ProcessoSeletivo processo)
     {

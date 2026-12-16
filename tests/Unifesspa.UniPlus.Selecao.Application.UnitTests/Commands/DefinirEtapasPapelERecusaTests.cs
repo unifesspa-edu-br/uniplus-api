@@ -26,7 +26,7 @@ public sealed class DefinirEtapasPapelERecusaTests
     public async Task Definir_NomeInvalidoEBancaIncompativel_AcumulaCamposECodigos()
     {
         ProcessoSeletivo processo = ProcessoSemEtapas();
-        EtapaProcessoInput entrada = new(" ", "CONFERENCIA", TipoEtapa, 1, Produtos: [], Bancas: [new(TipoBanca)], Recursos: []);
+        EtapaProcessoInput entrada = new(" ", "CONFERENCIA", TipoEtapa, 1, Produtos: [], Bancas: [new(TipoBanca) { ModalidadesDaConvocacao = ["AC"] }], Recursos: [], CondicaoDoPublico: PublicoAmplaConcorrencia());
         Result resultado = await Definicao().DefinirAsync(processo, new(processo.Id, [entrada]), new DateOnly(2026, 1, 1), CancellationToken.None);
 
         resultado.Errors.Select(static erro => (erro.Field, erro.Error.Code)).Should().Equal(
@@ -39,7 +39,7 @@ public sealed class DefinirEtapasPapelERecusaTests
         ITipoBancaReader bancas = Substitute.For<ITipoBancaReader>();
         bancas.ObterPorIdAsync(TipoBanca, Arg.Any<CancellationToken>()).Returns(new TipoBancaView(TipoBanca, TipoDeBanca.Entrevista, "Entrevista", null, null, PapelDaBanca.AvaliaOMerito, false, false, []));
         TipoEtapaView tipo = new(TipoEtapa, "CONF", "Conferência", null, new(false, false, false, false, [], true));
-        return new CadastrosDeApoioDeDefinirEtapas(TiposDeBanca: bancas).Definicao(ReaderDoTipo(tipo), RepositorioCom(ProcessoSemEtapas()));
+        return new CadastrosDeApoioDeDefinirEtapas(TiposDeBanca: bancas, Modalidades: CadastrosVivos.Modalidades()).Definicao(ReaderDoTipo(tipo), RepositorioCom(ProcessoSemEtapas()));
     }
 
     [Theory]
@@ -52,8 +52,8 @@ public sealed class DefinirEtapasPapelERecusaTests
         TipoDeBancaCopiado copia = new(TipoBanca, TipoDeBanca.Entrevista, "Entrevista", papel, false, false, []);
         etapa.DefinirBancas([BancaDaEtapa.Criar(ChaveLocal.Criar("banca").Value!, copia, null)]);
         ITipoBancaReader bancas = Substitute.For<ITipoBancaReader>();
-        DefinicaoDasEtapas definicao = new CadastrosDeApoioDeDefinirEtapas(TiposDeBanca: bancas).Definicao(ReaderPadrao(), RepositorioCom(processo));
-        EtapaProcessoInput entrada = new(" ", "CONFERENCIA", TipoEtapa, 1, Id: etapa.Id, Produtos: [], Bancas: [new(TipoBanca, Id: etapa.Bancas.Single().Id)], Recursos: []);
+        DefinicaoDasEtapas definicao = new CadastrosDeApoioDeDefinirEtapas(TiposDeBanca: bancas, Modalidades: CadastrosVivos.Modalidades()).Definicao(ReaderPadrao(), RepositorioCom(processo));
+        EtapaProcessoInput entrada = new(" ", "CONFERENCIA", TipoEtapa, 1, Id: etapa.Id, Produtos: [], Bancas: [new(TipoBanca, Id: etapa.Bancas.Single().Id) { ModalidadesDaConvocacao = ["AC"] }], Recursos: [], CondicaoDoPublico: PublicoAmplaConcorrencia());
         Result resultado = await definicao.DefinirAsync(processo, new(processo.Id, [entrada]), new DateOnly(2026, 1, 1), CancellationToken.None);
         (string?, string)[] esperado = recusado ? [("etapas[0].nome", "EtapaProcesso.NomeObrigatorio"), ("etapas[0].bancas[0].tipoBancaId", BancaErrorCodes.PapelIncompativelComEtapaDeConferencia)] : [("etapas[0].nome", "EtapaProcesso.NomeObrigatorio")];
         resultado.Errors.Select(static erro => (erro.Field, erro.Error.Code)).Should().Equal(esperado);
@@ -69,8 +69,8 @@ public sealed class DefinirEtapasPapelERecusaTests
         TipoDeBancaCopiado copia = new(TipoBanca, TipoDeBanca.Entrevista, "Entrevista", PapelDaBanca.ConfereEPedeReenvio, false, false, []);
         etapa.DefinirBancas([BancaDaEtapa.Criar(ChaveLocal.Criar("banca").Value!, copia, null)]);
         ITipoBancaReader bancas = Substitute.For<ITipoBancaReader>();
-        DefinicaoDasEtapas definicao = new CadastrosDeApoioDeDefinirEtapas(TiposDeBanca: bancas).Definicao(ReaderPadrao(), RepositorioCom(processo));
-        EtapaProcessoInput entrada = new("Conferência", "CONFERENCIA", TipoEtapa, 2, Id: etapa.Id, Produtos: [], Bancas: [new(TipoBanca, Id: etapa.Bancas.Single().Id)], Recursos: []);
+        DefinicaoDasEtapas definicao = new CadastrosDeApoioDeDefinirEtapas(TiposDeBanca: bancas, Modalidades: CadastrosVivos.Modalidades()).Definicao(ReaderPadrao(), RepositorioCom(processo));
+        EtapaProcessoInput entrada = new("Conferência", "CONFERENCIA", TipoEtapa, 2, Id: etapa.Id, Produtos: [], Bancas: [new(TipoBanca, Id: etapa.Bancas.Single().Id) { ModalidadesDaConvocacao = ["AC"] }], Recursos: [], CondicaoDoPublico: PublicoAmplaConcorrencia());
         Result resultado = await definicao.DefinirAsync(processo, new(processo.Id, [EtapaInput("Prova", CaraterEtapa.Classificatoria, TipoProvaObjetivaOrigemId, 1, null, 1, prova.Id), entrada]), new DateOnly(2026, 1, 1), CancellationToken.None);
         resultado.IsSuccess.Should().BeTrue(string.Join(", ", resultado.Errors));
         processo.Etapas.Single(e => e.Id == etapa.Id).Bancas.Single().Tipo.Papel.Should().Be(PapelDaBanca.ConfereEPedeReenvio);
@@ -81,8 +81,8 @@ public sealed class DefinirEtapasPapelERecusaTests
     public async Task Definir_DuasEtapasComRecusasEPosicoesDiferentes_ConservaOrdem()
     {
         ProcessoSeletivo processo = ProcessoSemEtapas();
-        EtapaProcessoInput primeira = new(" ", "CONFERENCIA", TipoEtapa, 1, Produtos: [], Bancas: [new(TipoBanca)], Recursos: []);
-        EtapaProcessoInput segunda = new(" ", "CONFERENCIA", TipoEtapa, 2, Produtos: [], Bancas: [new(Guid.Empty), new(TipoBanca)], Recursos: []);
+        EtapaProcessoInput primeira = new(" ", "CONFERENCIA", TipoEtapa, 1, Produtos: [], Bancas: [new(TipoBanca) { ModalidadesDaConvocacao = ["AC"] }], Recursos: [], CondicaoDoPublico: PublicoAmplaConcorrencia());
+        EtapaProcessoInput segunda = new(" ", "CONFERENCIA", TipoEtapa, 2, Produtos: [], Bancas: [new(Guid.Empty) { ModalidadesDaConvocacao = ["AC"] }, new(TipoBanca) { ModalidadesDaConvocacao = ["AC"] }], Recursos: [], CondicaoDoPublico: PublicoAmplaConcorrencia());
         Result resultado = await Definicao().DefinirAsync(processo, new(processo.Id, [primeira, segunda]), new DateOnly(2026, 1, 1), CancellationToken.None);
         resultado.Errors.Select(static erro => (erro.Field, erro.Error.Code)).Should().Equal(
             ("etapas[0].nome", "EtapaProcesso.NomeObrigatorio"), ("etapas[1].nome", "EtapaProcesso.NomeObrigatorio"),

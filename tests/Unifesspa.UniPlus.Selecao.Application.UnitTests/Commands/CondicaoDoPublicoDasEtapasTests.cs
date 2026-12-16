@@ -53,17 +53,16 @@ public sealed class CondicaoDoPublicoDasEtapasTests
     }
 
     [Fact]
-    public async Task Handle_CondicaoAusente_RetiraEProjetaAusencia()
+    public async Task Handle_CondicaoAusente_RecusaEMantemCondicao()
     {
         ProcessoSeletivo processo = ProcessoSemEtapas();
         (await ExecutarComRelogioFixo(processo, Entrada() with { CondicaoDoPublico = Condicao("COR_RACA", "PARDA") })).IsSuccess.Should().BeTrue();
         Guid id = processo.Etapas.Single().Id;
-        (await ExecutarComRelogioFixo(processo, Entrada(id))).IsSuccess.Should().BeTrue();
+        Result resultado = await ExecutarComRelogioFixo(processo, Entrada(id) with { CondicaoDoPublico = null });
+        resultado.Errors.Should().ContainSingle(erro => erro.Field == "etapas[0].condicaoDoPublico" &&
+            erro.Error.Code == "Etapa.CondicaoDoPublicoObrigatoria");
         EtapaProcesso etapa = processo.Etapas.Single();
-        etapa.CondicaoDoPublico.Should().BeNull();
-        EtapaProcessoDto dto = ApoioDaProjecaoDasBancas.ProjetarEtapa(etapa);
-        dto.CondicaoDoPublico.Should().BeNull();
-        JsonSerializer.Serialize(dto).Should().NotContain("CondicaoDoPublico");
+        etapa.CondicaoDoPublico!.Clausulas.Single().Condicoes.Single().Dado.Should().Be("COR_RACA");
     }
     [Fact]
     public void Conferir_CondicaoInvalidaENomeAusente_AcumulaAsRecusas()

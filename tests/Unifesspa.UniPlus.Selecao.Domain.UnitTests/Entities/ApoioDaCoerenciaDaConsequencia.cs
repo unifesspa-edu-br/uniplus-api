@@ -14,6 +14,7 @@ using Unifesspa.UniPlus.Regras.Formularios;
 using Unifesspa.UniPlus.Regras.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Bancas;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Conformidade;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Dados;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Edicao;
@@ -68,15 +69,35 @@ internal static class ApoioDaCoerenciaDaConsequencia
             "PS 2026 — SiSU", TiposDeProcessoDeTeste.Sisu, OrigemCandidatos.InscricaoPropria, Guid.NewGuid(),
             UnidadeAdministradoraSnapshot.Criar("CEPS", "CEPS", "ceps", "Centro de Processos Seletivos", "ADMINISTRATIVA").Value!,
             LocalidadeRegente.Criar("1504208", "Marabá", "PA").Value!, identificadorLegivel: IdentificadoresDeTeste.Novo());
-        processo.DefinirCronogramaFases([FaseConforme()], [], new([])).IsSuccess.Should().BeTrue();
+        DeclararCronograma(processo);
         processo.DefinirEtapas([
             ApoioDaPublicacaoDoProcessoSeletivo.EtapaDaProvaObjetiva("Prova Objetiva", CaraterEtapa.Classificatoria, 1m, faseCodigo: "RESULTADO_FINAL"),
         ], new([])).IsSuccess.Should().BeTrue();
         processo.DefinirAtendimentoEspecializado(AtendimentoEspecializado.Criar([], [RecursoOfertado.Criar(Guid.CreateVersion7(), "LEDOR", "Ledor")], []).Value!).IsSuccess.Should().BeTrue();
 
         DefinirDistribuicaoDaModalidade(processo, modalidade);
+        DeclararModalidadesDasBancas(processo);
         DefinirOQueFaltaParaPublicar(processo);
         return processo;
+    }
+
+    private static void DeclararCronograma(ProcessoSeletivo processo)
+    {
+        FaseCronograma fase = FaseConforme();
+        ConferenciasDasBancasPorChave conferencias = new(fase.BancasRequeridas.Select(static banca =>
+            new ConferenciaDaBancaDeclarada(banca.Chave, [ModalidadeDaConvocacaoCopiada.Criar("AC", Guid.CreateVersion7())], [])));
+        processo.DefinirCronogramaFases([fase], [], conferencias).IsSuccess.Should().BeTrue();
+    }
+
+    private static void DeclararModalidadesDasBancas(ProcessoSeletivo processo)
+    {
+        ModalidadeDaConvocacaoCopiada[] modalidades = [.. processo.DistribuicaoVagas.SelectMany(static oferta => oferta.Modalidades)
+            .DistinctBy(static modalidade => modalidade.Codigo)
+            .Select(static modalidade => ModalidadeDaConvocacaoCopiada.Criar(modalidade.Codigo, modalidade.ModalidadeOrigemId))];
+        foreach (IdentidadeDaBanca identidade in processo.IdentidadesDasBancas)
+        {
+            identidade.ConciliarDeclaracao(new(identidade.Chave, modalidades, []));
+        }
     }
 
     private static void DefinirDistribuicaoDaModalidade(ProcessoSeletivo processo, ModalidadeSelecionada modalidade)

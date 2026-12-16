@@ -89,10 +89,11 @@ public sealed class LeituraDasInclusoesDaRetificacaoTests
     public async Task LerAsync_BancaNovaNaFase_ConsultaCodigosEDevolveRecusas()
     {
         CenarioDoRascunho cenario = new();
+        CadastrosDasVagasDoRascunhoDeTeste.CadastrarModalidades(cenario, [CadastrosVivos.Modalidade("AC")]);
         ConfiguracaoDeclarada configuracao = Configuracao();
         string chave = configuracao.Cronograma.CronogramaFases.Single().Chave.Valor;
         FaseNoDocumento fase = Fase(chave, "MANTIDA", null) with
-        { Bancas = [new(0, "nova", "TIPO_NOVO", ["CATEGORIA_NOVA"], null)] };
+        { Bancas = [new(0, "nova", "TIPO_NOVO", ["CATEGORIA_NOVA"], null, ModalidadesDaConvocacao: ["AC"])] };
         InclusoesDaRetificacaoLidas lidas = await LerAsync(cenario, Documento(fase), configuracao);
         lidas.Inclusoes.BancasIncluidas!.Origem.PartesRecusadas.Should().HaveCount(2);
         CodigosCitadosNoDocumento.NasInclusoes(Documento(fase), configuracao).TiposDeBanca.Should().Equal("TIPO_NOVO");

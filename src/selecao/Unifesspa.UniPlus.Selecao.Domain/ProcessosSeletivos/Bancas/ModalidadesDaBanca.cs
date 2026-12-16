@@ -22,10 +22,13 @@ public static class ModalidadesDaBanca
     /// <param name="campoDaBanca">O campo da banca na declaração, sem o nome da lista.</param>
     /// <param name="citacao">Como as mensagens citam a banca.</param>
     public static Result<IReadOnlyList<ModalidadeDaConvocacaoCopiada>> Resolver(
-        IReadOnlyList<string> codigos, Func<string, ModalidadeDaConvocacaoCopiada?> buscar, string campoDaBanca, string citacao)
+        IReadOnlyList<string>? codigos, Func<string, ModalidadeDaConvocacaoCopiada?> buscar, string campoDaBanca, string citacao)
     {
-        ArgumentNullException.ThrowIfNull(codigos);
         ArgumentNullException.ThrowIfNull(buscar);
+        if (codigos is null or { Count: 0 })
+        {
+            return Result<IReadOnlyList<ModalidadeDaConvocacaoCopiada>>.ValidationFailure([Obrigatoria(campoDaBanca)]);
+        }
 
         ModalidadeDaConvocacaoCopiada?[] copias = [.. codigos.Select(buscar)];
         FieldError[] recusas = [.. Desconhecidas(codigos, copias, campoDaBanca, citacao), .. Repetidas(codigos, campoDaBanca, citacao)];
@@ -34,6 +37,10 @@ public static class ModalidadesDaBanca
             ? Result<IReadOnlyList<ModalidadeDaConvocacaoCopiada>>.ValidationFailure(recusas)
             : Result<IReadOnlyList<ModalidadeDaConvocacaoCopiada>>.Success([.. copias.Select(static copia => copia!)]);
     }
+
+    internal static FieldError Obrigatoria(string campoDaBanca) => new(
+        $"{campoDaBanca}.modalidadesDaConvocacao", new DomainError(BancaErrorCodes.ModalidadeDaConvocacaoObrigatoria,
+            "A banca precisa declarar ao menos uma modalidade da convocação que atende."));
 
     internal static string Citada(string valor) => CaracteresInvisiveis.ParaEco(valor, LimiteDaCitacao);
 

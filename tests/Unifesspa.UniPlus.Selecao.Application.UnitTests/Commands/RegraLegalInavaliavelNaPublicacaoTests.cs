@@ -46,7 +46,7 @@ public sealed class RegraLegalInavaliavelNaPublicacaoTests
         DependenciasDosHandlersQueCongelam handlers = DependenciasDosHandlersQueCongelam.Para(PublicacaoDeTeste.NovoProcessoConforme());
         handlers.ObrigatoriedadesLegais = RepositorioCom(
             NovaRegra("GATE_ORFA", new DocumentoObrigatorioParaModalidade("LB_PPl", "LAUDO_MEDICO")));
-        handlers.Modalidades = Substitute.For<IModalidadeReader>();
+        handlers.Modalidades = CadastrosVivos.Modalidades();
         handlers.Modalidades.ObterVivaPorCodigoAsync(Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns((ModalidadeView?)null);
 
         (Result resposta, IEnumerable<object> eventos) = await handlers.PublicarAsync();
@@ -67,7 +67,7 @@ public sealed class RegraLegalInavaliavelNaPublicacaoTests
         DependenciasDosHandlersQueCongelam handlers = DependenciasDosHandlersQueCongelam.Para(PublicacaoDeTeste.NovoProcessoConforme());
         handlers.ObrigatoriedadesLegais = RepositorioCom(
             NovaRegra("GATE_ESPACO", new DocumentoObrigatorioParaModalidade("LB_PPI ", "LAUDO_MEDICO")));
-        handlers.Modalidades = Substitute.For<IModalidadeReader>();
+        handlers.Modalidades = CadastrosVivos.Modalidades();
         handlers.Modalidades.ObterVivaPorCodigoAsync(Arg.Any<string>(), Arg.Any<CancellationToken>())
             .Returns(chamada => CadastrosVivos.Modalidade(chamada.Arg<string>().Trim()));
 

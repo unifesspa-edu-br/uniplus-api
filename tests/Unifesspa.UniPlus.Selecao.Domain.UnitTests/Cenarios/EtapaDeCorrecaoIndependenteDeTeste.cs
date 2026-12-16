@@ -1,6 +1,7 @@
 namespace Unifesspa.UniPlus.Selecao.Domain.UnitTests.Cenarios;
 
 using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
+using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
@@ -24,8 +25,13 @@ internal static class EtapaDeCorrecaoIndependenteDeTeste
             new DeclaracaoDaAvaliacaoDaEtapa(
                 Peso: 1m, NotaMinima: null, NotaMaxima: 10m, PassoDoLancamento: 0.5m, FormaDeAvaliacao: FormaDeAvaliacao.Humana,
                 RegraConsolidacao: ProcessoConformeFactory.Regra(RegraDeApuracaoDaAvaliacao.CorrecaoIndependente.Codigo(), "c"), EscalaDeAtendimento: null)).Value!;
+        return DeclararPublicoEBanca(etapa);
+    }
+    private static EtapaProcesso DeclararPublicoEBanca(EtapaProcesso etapa)
+    {
+        etapa.DefinirCondicaoDoPublico(ExibicaoDeTeste.Quando("MODALIDADE", Operador.Igual, "AC"));
         etapa.DefinirBancas([BancasDeTeste.DeRecursosDaEtapa()]);
-
         return etapa;
     }
+
 }

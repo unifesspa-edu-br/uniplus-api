@@ -23,7 +23,7 @@ public sealed class PapelDaBancaNaEtapaDeConferenciaTests
     [Fact]
     public async Task Declarar_DuasBancasIncompativeis_AcumulaOsCamposNaOrdem()
     {
-        Result<List<BancaMontada<BancaDaEtapa>>> resultado = await Declaracao(PapelDaBanca.AvaliaOMerito)
+        Result<List<BancaMontada<BancaDaEtapa>>> resultado = await (await Declaracao(PapelDaBanca.AvaliaOMerito))
             .DeclararAsync(Etapa(CaraterEtapa.Conferencia), Entrada(2), CancellationToken.None);
         resultado.Errors.Select(e => (e.Field, e.Error.Code)).Should().Equal(
             ("bancas[0].tipoBancaId", BancaErrorCodes.PapelIncompativelComEtapaDeConferencia),
@@ -35,16 +35,16 @@ public sealed class PapelDaBancaNaEtapaDeConferenciaTests
     [InlineData(CaraterEtapa.Classificatoria)]
     public async Task Declarar_TipoQueConfereEApenasPedeReenvio_Aceita(CaraterEtapa carater)
     {
-        Result<List<BancaMontada<BancaDaEtapa>>> resultado = await Declaracao(PapelDaBanca.ConfereEPedeReenvio)
+        Result<List<BancaMontada<BancaDaEtapa>>> resultado = await (await Declaracao(PapelDaBanca.ConfereEPedeReenvio))
             .DeclararAsync(Etapa(carater), Entrada(1), CancellationToken.None);
         resultado.IsSuccess.Should().BeTrue();
     }
 
-    private static DeclaracaoDasBancasDaEtapa Declaracao(PapelDaBanca papel)
+    private static async Task<DeclaracaoDasBancasDaEtapa> Declaracao(PapelDaBanca papel)
     {
         TipoBancaView tipo = new(TipoId, TipoDeBanca.Entrevista, "Banca de entrevista", null, null, papel, false, false, []);
         return new(new LeituraMemoizada<Guid, TipoBancaView>((_, _) => Task.FromResult<TipoBancaView?>(tipo)),
-            new ModalidadesDaConvocacaoLidas(Substitute.For<IModalidadeReader>()), new ChavesDasBancasDoProcesso(),
+            await CatalogoDasBancasDeTeste.ModalidadesAsync(), new ChavesDasBancasDoProcesso(),
             CatalogoDasBancasDeTeste.Catalogos(), CatalogoDasBancasDeTeste.Processo());
     }
 
@@ -57,5 +57,5 @@ public sealed class PapelDaBancaNaEtapaDeConferenciaTests
     }
 
     private static EtapaProcessoInput Entrada(int quantidade) => new("Etapa", "CONFERENCIA", EtapaId, 1, null, null,
-        Produtos: [], Bancas: [.. Enumerable.Range(0, quantidade).Select(_ => new BancaDaEtapaInput(TipoId))], Recursos: []);
+        Produtos: [], Bancas: [.. Enumerable.Range(0, quantidade).Select(_ => new BancaDaEtapaInput(TipoId) { ModalidadesDaConvocacao = ["AC"] })], Recursos: []);
 }

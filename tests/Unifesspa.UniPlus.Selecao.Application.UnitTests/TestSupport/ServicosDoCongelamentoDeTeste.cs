@@ -291,7 +291,7 @@ internal sealed class ServicosDoCongelamentoDeTeste
 
     public IModeloDeDocumentoAtivoReader ModelosAtivos { get; } = CadastrosVivos.ModelosAtivos();
 
-    public ConferenciaDoCatalogoEDaProtecao Catalogos() => new(CatalogoDeDados, TiposDocumento, Substitute.For<ITipoFaseReader>(), Substitute.For<IModalidadeReader>(), ModelosAtivos);
+    public ConferenciaDoCatalogoEDaProtecao Catalogos() => new(CatalogoDeDados, TiposDocumento, Substitute.For<ITipoFaseReader>(), CadastrosVivos.Modalidades(), ModelosAtivos);
 
     public RecopiaAoCongelar Recopia() => new(Unidades, VersoesPublicadas(), Modalidades);
 
@@ -348,7 +348,16 @@ internal sealed class ServicosDoCongelamentoDeTeste
 
     internal ComparacaoComAVersaoBase Comparacao { get; set; } = new(Substitute.For<IProjecaoDaVersaoPublicada>(), EsquemaVazio());
 
-    public CenarioDoRascunho CadastrosDaRetificacao { get; } = new();
+    public CenarioDoRascunho CadastrosDaRetificacao { get; } = CadastrosParaRetificacao();
+
+    private static CenarioDoRascunho CadastrosParaRetificacao()
+    {
+        CenarioDoRascunho cadastros = new();
+        CadastrosDasVagasDoRascunhoDeTeste.CadastrarModalidades(cadastros, [CadastrosVivos.Modalidade("AC")]);
+        cadastros.DadosDoCandidato.ListarAsync(Arg.Any<CancellationToken>())
+            .Returns(CatalogoDoConjuntoBasico.Com(CadastrosVivos.DadosDeModalidade()));
+        return cadastros;
+    }
 
     internal AplicacaoDoDocumentoDaRetificacao Aplicacao()
     {

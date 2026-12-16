@@ -33,6 +33,7 @@ internal static class ErrosDaBanca
 
     private static IEnumerable<KeyValuePair<string, DomainErrorMapping>> DaCompetenciaPorModalidade() =>
     [
+        new(BancaErrorCodes.ModalidadeDaConvocacaoObrigatoria, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.banca.modalidade_da_convocacao_obrigatoria", "A banca precisa declarar ao menos uma modalidade da convocação que atende")),
         new(BancaErrorCodes.ModalidadeDaConvocacaoDesconhecida, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.banca.modalidade_da_convocacao_desconhecida", "Modalidade da convocação desconhecida")),
         new(BancaErrorCodes.ModalidadeDaConvocacaoRepetida, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.banca.modalidade_da_convocacao_repetida", "Modalidade da convocação repetida")),
         new(BancaErrorCodes.CompetenciasSobrepostas, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.banca.competencias_sobrepostas", "Duas bancas atendem a mesma modalidade")),

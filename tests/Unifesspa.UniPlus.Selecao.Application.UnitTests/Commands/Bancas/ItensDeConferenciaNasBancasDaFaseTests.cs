@@ -45,7 +45,7 @@ public sealed class ItensDeConferenciaNasBancasDaFaseTests
     }
 
     private static BancaRequeridaInput Banca(IReadOnlyList<ItemDeConferenciaInput>? itens, IReadOnlyList<string>? modalidades = null) =>
-        new(TipoDocumental.Id, [], RegrasDeDeliberacaoDeTeste.Valida()) { ModalidadesDaConvocacao = modalidades, ItensDeConferencia = itens };
+        new(TipoDocumental.Id, [], RegrasDeDeliberacaoDeTeste.Valida()) { ModalidadesDaConvocacao = modalidades ?? ["AC"], ItensDeConferencia = itens };
 
     private static async Task<Result<List<BancaMontada<BancaRequerida>>>> MontarAsync(params BancaRequeridaInput[] bancas)
     {

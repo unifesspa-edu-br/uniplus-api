@@ -70,7 +70,7 @@ public sealed class ConformidadeCronogramaTests
         processo.DefinirAtendimentoEspecializado(AtendimentoEspecializado.Criar([], [RecursoOfertado.Criar(Guid.CreateVersion7(), "LEDOR", "Ledor")], []).Value!);
         processo.DefinirDistribuicaoVagas([Distribuicao(40)], DadosDeModalidadeDeTeste.DoCatalogo);
         processo.DefinirClassificacao(ClassificacaoImportada());
-        processo.DefinirCronogramaFases([HomologacaoDasInscricoesDeTeste.FaseQueHomologaComRecurso(1, "RESULTADO_FINAL", formularioCodigo: ApoioConformidadePublicabilidadeEstrutural.FormularioDoRecurso)], [], new([]));
+        FormularioDeTeste.TrocarCronograma(processo, [HomologacaoDasInscricoesDeTeste.FaseQueHomologaComRecurso(1, "RESULTADO_FINAL", formularioCodigo: ApoioConformidadePublicabilidadeEstrutural.FormularioDoRecurso)]);
         ApoioConformidadePublicabilidadeEstrutural.DeclararFormularioDoRecurso(processo, processo.CronogramaFases.Single());
         DeclararNaoCobra(processo);
         ContagemDePrazosDeTeste.DeclararConvencao(processo);
@@ -130,7 +130,7 @@ public sealed class ConformidadeCronogramaTests
         processo.DefinirAtendimentoEspecializado(AtendimentoEspecializado.Criar([], [RecursoOfertado.Criar(Guid.CreateVersion7(), "LEDOR", "Ledor")], []).Value!);
         processo.DefinirDistribuicaoVagas([Distribuicao(40)], DadosDeModalidadeDeTeste.DoCatalogo);
         processo.DefinirClassificacao(ClassificacaoImportada());
-        processo.DefinirCronogramaFases([HomologacaoDasInscricoesDeTeste.FaseQueHomologaComRecurso(1, "RESULTADO_FINAL", formularioCodigo: ApoioConformidadePublicabilidadeEstrutural.FormularioDoRecurso)], [], new([]));
+        FormularioDeTeste.TrocarCronograma(processo, [HomologacaoDasInscricoesDeTeste.FaseQueHomologaComRecurso(1, "RESULTADO_FINAL", formularioCodigo: ApoioConformidadePublicabilidadeEstrutural.FormularioDoRecurso)]);
         ApoioConformidadePublicabilidadeEstrutural.DeclararFormularioDoRecurso(processo, processo.CronogramaFases.Single());
         DeclararNaoCobra(processo);
         ContagemDePrazosDeTeste.DeclararConvencao(processo);

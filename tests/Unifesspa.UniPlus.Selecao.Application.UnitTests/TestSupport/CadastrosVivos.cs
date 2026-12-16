@@ -94,6 +94,8 @@ internal static class CadastrosVivos
                 : null);
         reader.ListarVivosAsync(Arg.Any<CancellationToken>())
             .Returns(Array.ConvertAll(vivos, Modalidade));
+        reader.ListarVivosPorCodigosAsync(Arg.Any<IReadOnlyCollection<string>>(), Arg.Any<CancellationToken>())
+            .Returns(call => vivos.Where(codigo => call.Arg<IReadOnlyCollection<string>>().Contains(codigo)).Select(Modalidade).ToArray());
         return reader;
     }
 

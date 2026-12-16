@@ -54,10 +54,10 @@ public sealed class FalhaDeLeituraERecusasEstruturaisTests
     {
         ProcessoSeletivo processo = DadoCitadoDeTeste.ProcessoQueColetaODado(false);
         EtapaProcesso etapa = AcrescentarEtapa(processo);
-        processo.CronogramaFases[0].IncluirBancas([BancaDaFaseQueExigeDuas()]);
-        processo.DefinirEtapas([.. processo.Etapas], new([])).IsSuccess.Should().BeTrue();
+        BancaRequerida banca = PrepararBancaDaFase(processo);
         CenarioDeRetificacaoPublicada cenario = CenarioDeRetificacaoPublicada.DaVersaoPublicada(processo, PublicacaoDeTeste.Publicar(processo));
         cenario.ComUnidadesVivas();
+        ExigirDuasBancasNaFase(processo.CronogramaFases[0], banca);
         ExigirDuasBancas(etapa);
         DeclararModalidadeNasBancas(processo, cenario.Servicos);
         (Result resultado, _) = await cenario.RetificarAsync();
@@ -65,6 +65,16 @@ public sealed class FalhaDeLeituraERecusasEstruturaisTests
             ("/cronograma/fases/0/unidadeResponsavelCodigo", "FaseCronograma.UnidadeResponsavelNaoEncontrada"),
             ("/cronograma/fases/0/bancasRequeridas/0", "Banca.TipoExigeMaisDeUmaBanca"),
             ("/etapas/1/bancas/0", "Banca.TipoExigeMaisDeUmaBanca"));
+    }
+
+    private static BancaRequerida PrepararBancaDaFase(ProcessoSeletivo processo)
+    {
+        BancaRequerida banca = BancaDaFase(exigeDuas: false);
+        processo.CronogramaFases[0].IncluirBancas([banca]);
+        processo.DefinirEtapas([.. processo.Etapas], new([])).IsSuccess.Should().BeTrue();
+        foreach (IdentidadeDaBanca identidade in processo.IdentidadesDasBancas)
+            identidade.ConciliarDeclaracao(new(identidade.Chave, [ModalidadeDaConvocacaoCopiada.Criar("AC", CadastrosVivos.IdentidadeDe("AC"))], []));
+        return banca;
     }
 
     private static void DeclararModalidadeNasBancas(ProcessoSeletivo processo, ServicosDoCongelamentoDeTeste servicos)
@@ -75,9 +85,19 @@ public sealed class FalhaDeLeituraERecusasEstruturaisTests
             .Returns([CadastrosVivos.Modalidade("LB_PPI")]);
     }
 
-    internal static BancaRequerida BancaDaFaseQueExigeDuas() => BancaRequerida.Criar(
+    private static BancaRequerida BancaDaFase(bool exigeDuas) => BancaRequerida.Criar(
         ChaveLocal.Criar("analise").Value!, TiposDeBancaCopiadosDeTeste.Com(TipoDeBanca.AnaliseDocumental,
-            PapelDaBanca.AvaliaOMerito, exigeDuasOuMaisBancas: true), [], BancasDeTeste.Regra());
+            PapelDaBanca.AvaliaOMerito, exigeDuasOuMaisBancas: exigeDuas), [], BancasDeTeste.Regra());
+
+    private static void ExigirDuasBancasNaFase(FaseCronograma fase, BancaRequerida anterior)
+    {
+        TipoDeBancaCopiado tipo = TiposDeBancaCopiadosDeTeste.Com(TipoDeBanca.AnaliseDocumental,
+            PapelDaBanca.AvaliaOMerito, exigeDuasOuMaisBancas: true);
+        BancaRequerida alterada = BancaRequerida.Criar(anterior.Chave, tipo, [], BancasDeTeste.Regra(), anterior.Id);
+        FaseCronograma copia = FasesDoCronogramaDeTeste.CopiaDaFase(fase);
+        copia.IncluirBancas([.. fase.BancasRequeridas.Where(banca => banca.Id != anterior.Id), alterada]);
+        fase.AtualizarDe(copia, [.. fase.Produtos]);
+    }
 
     internal static void ExigirDuasBancas(EtapaProcesso etapa)
     {
@@ -92,7 +112,9 @@ public sealed class FalhaDeLeituraERecusasEstruturaisTests
         EtapaProcesso etapa = EtapaProcesso.Criar(ChaveLocal.Criar("conferencia").Value!, new("Conferência", CaraterEtapa.Conferencia, tipo, 2, "RESULTADO_FINAL"), new(null, null, null, null, null, null, null)).Value!;
         TipoDeBancaCopiado banca = new(Guid.CreateVersion7(), TipoDeBanca.Entrevista, "Entrevista", PapelDaBanca.ConfereEPedeReenvio, false, false, []);
         etapa.DefinirBancas([BancaDaEtapa.Criar(ChaveLocal.Criar("banca").Value!, banca, BancasDeTeste.Regra())]);
-        processo.DefinirEtapas([.. processo.Etapas, etapa], new([])).IsSuccess.Should().BeTrue();
+        etapa.DefinirCondicaoDoPublico(ExibicaoDeTeste.Quando("MODALIDADE", Operador.Igual, "AC"));
+        processo.DefinirEtapas([.. processo.Etapas, etapa], new([new(etapa.Bancas.Single().Chave,
+            [ModalidadeDaConvocacaoCopiada.Criar("AC", CadastrosVivos.IdentidadeDe("AC"))], [])])).IsSuccess.Should().BeTrue();
         return etapa;
     }
 

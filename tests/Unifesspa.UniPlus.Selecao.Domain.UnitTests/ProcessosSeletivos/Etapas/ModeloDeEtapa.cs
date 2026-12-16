@@ -22,6 +22,8 @@ internal sealed record ModeloDeEtapa(string Nome)
 
     internal CaraterEtapa Carater { get; init; } = CaraterEtapa.Classificatoria;
 
+    internal bool DeclararPublico { get; init; } = true;
+
     internal bool NotaDoEnem { get; init; }
 
     internal bool TipoAdmitePontuacao { get; init; } = true;
@@ -106,7 +108,7 @@ internal sealed record ModeloDeEtapa(string Nome)
         new JanelaDeTempo(Inicio, Fim),
         new PublicacoesDaEtapa(Produtos, Recursos, TiposDeDecisao),
         Bancas,
-        PartesRecusadas);
+        PartesRecusadas) with { CondicaoDoPublico = DeclararPublico ? ExibicaoDeTeste.Quando("MODALIDADE", Operador.Igual, "AC") : null };
 
     /// <summary>A etapa criada pela fábrica e preenchida pelos mesmos comandos da raiz; o conceito não faz parte da entidade.</summary>
     internal EtapaProcesso Criar()
@@ -115,6 +117,8 @@ internal sealed record ModeloDeEtapa(string Nome)
         EtapaProcesso etapa = criada.IsSuccess
             ? criada.Value!
             : throw new InvalidOperationException($"O modelo de etapa declara o que a etapa recusa: {string.Join(", ", criada.Errors.Select(static e => e.Error.Code))}.");
+        DeclararCondicaoDoPublico(etapa);
+
         Aceitar(etapa.DefinirPeriodo(Inicio, Fim));
         Aceitar(etapa.DefinirProdutos(Produtos));
         etapa.DefinirBancas(Bancas);
@@ -122,6 +126,14 @@ internal sealed record ModeloDeEtapa(string Nome)
         Aceitar(etapa.DefinirTiposDeDecisao(TiposDeDecisao));
 
         return etapa;
+    }
+
+    private void DeclararCondicaoDoPublico(EtapaProcesso etapa)
+    {
+        if (DeclararPublico)
+        {
+            etapa.DefinirCondicaoDoPublico(ExibicaoDeTeste.Quando("MODALIDADE", Operador.Igual, "AC"));
+        }
     }
 
     internal static ConceitoDaEtapa AptoInapto() =>

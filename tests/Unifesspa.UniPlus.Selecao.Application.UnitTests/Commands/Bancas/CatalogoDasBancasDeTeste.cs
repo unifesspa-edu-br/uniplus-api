@@ -20,6 +20,13 @@ internal static class CatalogoDasBancasDeTeste
         ProtecaoDoDadoDeTeste.Finalidade, true)
     { Dependencias = [] };
 
+    internal static async Task<ModalidadesDaConvocacaoLidas> ModalidadesAsync()
+    {
+        ModalidadesDaConvocacaoLidas modalidades = new(CadastrosVivos.Modalidades());
+        await modalidades.LerAsync([["AC"]], CancellationToken.None);
+        return modalidades;
+    }
+
     internal static ProcessoSeletivo Processo() => CenarioDoCronogramaDeFases.NovoProcessoEmRascunho();
 
     internal static LeituraMemoizada<ProcessoSeletivo, ContextoDoCatalogo> Catalogos() =>

@@ -10,6 +10,7 @@ using Unifesspa.UniPlus.Regras.Formularios;
 using Unifesspa.UniPlus.Regras.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Bancas;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Conformidade;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Formularios;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Publicacao;
@@ -37,10 +38,18 @@ internal static class ApoioConformidadePublicabilidadeEstrutural
         ChecklistDeConformidade.AvaliarConformidade(configuracao, cadastros).Single(item => item.Codigo == codigo);
 
     internal static EtapaProcesso EtapaDeProvaObjetiva(
-        string nome, CaraterEtapa carater, int? ordem, decimal? peso, decimal? notaMinima, string? faseCodigo) =>
-        EtapaProcesso.Criar(Unifesspa.UniPlus.Kernel.Domain.ValueObjects.ChaveLocal.Criar("etapa").Value!,
+        string nome, CaraterEtapa carater, int? ordem, decimal? peso, decimal? notaMinima, string? faseCodigo, bool declararPublico = true)
+    {
+        EtapaProcesso etapa = EtapaProcesso.Criar(Unifesspa.UniPlus.Kernel.Domain.ValueObjects.ChaveLocal.Criar("etapa").Value!,
             new IdentificacaoDaEtapa(Nome: nome, Carater: carater, TipoEtapa: TipoEtapaSnapshot.Criar(Guid.CreateVersion7(), "PROVA_OBJETIVA", "Prova Objetiva", admitePontuacao: true, admiteEliminacao: true, notaDeOrigemNoEnem: false, exigeCorrecaoIndependente: false).Value!, Ordem: ordem, FaseCodigo: faseCodigo),
             new DeclaracaoDaAvaliacaoDaEtapa(Peso: peso, NotaMinima: notaMinima, NotaMaxima: 10m, PassoDoLancamento: null, FormaDeAvaliacao: FormaDeAvaliacao.Objetiva, RegraConsolidacao: null, EscalaDeAtendimento: null)).Value!;
+        if (declararPublico)
+        {
+            etapa.DefinirCondicaoDoPublico(ExibicaoDeTeste.Quando("MODALIDADE", Operador.Igual, "AC"));
+        }
+
+        return etapa;
+    }
 
     internal static DadoColetado DadoDeOpcaoDeTeste() => DadoColetadoDeTeste.Coletando("DADO_OPCAO_DE_TESTE", 0)
         .ComRotulo("Dado de opção do processo")
@@ -209,13 +218,24 @@ internal static class ApoioConformidadePublicabilidadeEstrutural
         processo.DefinirDistribuicaoVagas(distribuicao ?? [DistribuicaoAmpla(10)], DadosDeModalidadeDeTeste.DoCatalogo)
             .IsSuccess.Should().BeTrue();
         processo.DefinirClassificacao(ClassificacaoImportada()).IsSuccess.Should().BeTrue();
-        processo.DefinirCronogramaFases([FaseBaseDaImportacao()], [], new([])).IsSuccess.Should().BeTrue();
-        DeclararFormularioDoRecurso(processo, processo.CronogramaFases.Single());
+        DeclararCronogramaDaImportacao(processo);
         DeclararTaxaSemCobranca(processo);
         ContagemDePrazosDeTeste.DeclararConvencao(processo);
 
         FormularioDeTeste.GarantirFormularioDeInscricaoPropria(processo);
         return processo;
+    }
+
+    private static void DeclararCronogramaDaImportacao(ProcessoSeletivo processo)
+    {
+        FaseCronograma fase = FaseBaseDaImportacao();
+        ModalidadeDaConvocacaoCopiada[] modalidades = [.. processo.DistribuicaoVagas.SelectMany(static oferta => oferta.Modalidades)
+            .DistinctBy(static modalidade => modalidade.Codigo)
+            .Select(static modalidade => ModalidadeDaConvocacaoCopiada.Criar(modalidade.Codigo, modalidade.ModalidadeOrigemId))];
+        ConferenciasDasBancasPorChave conferencias = new(fase.BancasRequeridas.Select(banca => new ConferenciaDaBancaDeclarada(
+            banca.Chave, modalidades, [])));
+        processo.DefinirCronogramaFases([fase], [], conferencias).IsSuccess.Should().BeTrue();
+        DeclararFormularioDoRecurso(processo, fase);
     }
 
     internal static void RemoverFormularioDoRecurso(ProcessoSeletivo processo) =>

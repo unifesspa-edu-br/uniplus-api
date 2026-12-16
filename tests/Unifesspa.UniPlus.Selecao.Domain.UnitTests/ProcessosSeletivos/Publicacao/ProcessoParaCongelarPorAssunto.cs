@@ -10,6 +10,7 @@ using Unifesspa.UniPlus.Regras.Formularios;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Formularios;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Bancas;
 using Unifesspa.UniPlus.Selecao.Domain.UnitTests.Cenarios;
 using Unifesspa.UniPlus.Selecao.Domain.UnitTests.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.Cronograma;
@@ -39,7 +40,10 @@ internal static class ProcessoParaCongelarPorAssunto
         FormularioDeTeste.TrocarCronograma(processo, Cronograma()).IsSuccess.Should().BeTrue();
         DeclararFormularioDoRecurso(processo);
         processo.DefinirAlgoritmoContagemPrazo(Regra(ConvencaoDeContagemDoPrazo.AvancaDataUtil.Codigo(), 'e')).IsSuccess.Should().BeTrue();
-        Gravar(processo.DefinirEtapas([.. processo.Etapas, EtapaDeCorrecaoIndependenteDeTeste.Criar()], new([])));
+        EtapaProcesso etapa = EtapaDeCorrecaoIndependenteDeTeste.Criar();
+        ConferenciasDasBancasPorChave conferencias = new(etapa.Bancas.Select(static banca =>
+            new ConferenciaDaBancaDeclarada(banca.Chave, [ModalidadeDaConvocacaoCopiada.Criar("AC", Guid.CreateVersion7())], [])));
+        Gravar(processo.DefinirEtapas([.. processo.Etapas, etapa], conferencias));
         ExigirDocumento(processo, Aplicabilidade.Geral, consequencia: null);
 
         return processo;

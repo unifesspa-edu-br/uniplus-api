@@ -17,10 +17,10 @@ public sealed class ConferenciaDaBancaRecusadaTests
     [Fact]
     public void BancaRecusada_FicaForaDoIndiceESuspendeCobertura()
     {
-        BancaNoDocumento aceita = Banca(0, "aceita", "ANALISE_RECURSOS", [], null) with { ModalidadesDaConvocacao = [] };
+        BancaNoDocumento aceita = Banca(0, "aceita", "ANALISE_RECURSOS", [], null) with { ModalidadesDaConvocacao = ["LB"] };
         BancaNoDocumento recusada = Banca(1, "recusada", "INEXISTENTE", [], null);
         FaseNoDocumento fase = Fase(0, "recurso", "RECURSO") with { Bancas = [aceita, recusada] };
-        IdentificacaoECronogramaLidos lidos = Ler(Documento(fase));
+        IdentificacaoECronogramaLidos lidos = IdentificacaoECronogramaLidos.Ler(Documento(fase), Cadastros("LB"));
         CronogramaDoProcesso cronograma = Cronograma(lidos);
         ConferenciasDasBancasPorChave indice = lidos.Cronograma.ConferenciasDasBancas;
         Action procurarRecusada = () => indice.Da(ChaveLocal.Criar("recusada").Value);

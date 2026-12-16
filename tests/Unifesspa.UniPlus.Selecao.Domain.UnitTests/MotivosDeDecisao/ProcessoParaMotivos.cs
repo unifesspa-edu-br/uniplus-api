@@ -8,6 +8,7 @@ using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.MotivosDeDecisao;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Bancas;
 using Unifesspa.UniPlus.Selecao.Domain.UnitTests.Cenarios;
 using Unifesspa.UniPlus.Selecao.Domain.UnitTests.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.Edicao;
@@ -55,7 +56,9 @@ internal static class ProcessoParaMotivos
             HomologacaoDasInscricoesDeTeste.PublicacoesDaFaseQueHomologa() with { TiposDeDecisao = [] },
             bancasRequeridas: [BancasDeTeste.DaHomologacaoDasInscricoesDaFase()]).Value!;
 
-        processo.DefinirCronogramaFases([processo.CronogramaFases.Single(f => f.Codigo == "INSCRICAO"), homologacao], [], new([])).IsSuccess.Should().BeTrue();
+        processo.DefinirCronogramaFases([processo.CronogramaFases.Single(f => f.Codigo == "INSCRICAO"), homologacao], [],
+            new(homologacao.BancasRequeridas.Select(static banca => new ConferenciaDaBancaDeclarada(
+                banca.Chave, [ModalidadeDaConvocacaoCopiada.Criar("AC", Guid.CreateVersion7())], [])))).IsSuccess.Should().BeTrue();
     }
 
     /// <summary>O processo recém-criado, sem fase nem etapa declaradas.</summary>

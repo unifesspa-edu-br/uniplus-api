@@ -37,7 +37,7 @@ internal static class CausasQueImpedemCongelar
     [
         new(NomeDoAssunto.Identificacao, static c => Identificacao(c.Configuracao, c.Cadastros.ContagemDePrazos)),
         new(NomeDoAssunto.Conformidade, static c => ChecklistDeConformidade.CausasDeConformidade(c.Configuracao)),
-        new(NomeDoAssunto.Declaracoes, static c => Declaracoes(c.Configuracao.Origem, c.Cronograma, c.Etapas)),
+        new(NomeDoAssunto.Declaracoes, static c => [.. DeclaracoesObrigatoriasDasBancas.Conferir(c.Configuracao), .. Declaracoes(c.Configuracao.Origem, c.Cronograma, c.Etapas)]),
         new(NomeDoAssunto.ReferenciasDeRegra, static c => ConferenciaDasReferenciasDeRegra.Conferir(c.Configuracao, c.Cadastros)),
         new(NomeDoAssunto.Conjunto, static c => Conjunto(c.Configuracao, c.Cronograma, c.Etapas, c.Cadastros.Precedencias)),
         new(NomeDoAssunto.Completude, static c => Completude(c.Configuracao, c.Cronograma, c.Etapas, c.Cadastros.ContagemDePrazos, c.Cadastros.TiposDeAtoUnicos.Nomes)),
@@ -87,6 +87,9 @@ internal static class CausasQueImpedemCongelar
     [
         .. origem.PartesRecusadas.Select(static parte => parte.Causa),
         .. cronograma.RecusasDasDeclaracoes(),
+        .. etapas.Etapas.Select((etapa, posicao) => (etapa, posicao))
+            .Where(par => par.etapa.CondicaoDoPublico is null && !par.etapa.ParteRecusadaEm("condicaoDoPublico"))
+            .Select(static par => new FieldError($"etapas[{par.posicao}].condicaoDoPublico", CondicaoDoPublicoDaEtapa.Obrigatoria())),
         .. etapas.RecusasDasDeclaracoes(),
     ];
 

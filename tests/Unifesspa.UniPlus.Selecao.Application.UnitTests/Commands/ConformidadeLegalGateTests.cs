@@ -32,6 +32,8 @@ public sealed class ConformidadeLegalGateTests
     {
         DependenciasDosHandlersQueCongelam handlers = DependenciasDosHandlersQueCongelam.Para(PublicacaoDeTeste.NovoProcessoConforme());
         handlers.Modalidades = Substitute.For<IModalidadeReader>();
+        handlers.Modalidades.ListarVivosPorCodigosAsync(Arg.Any<IReadOnlyCollection<string>>(), Arg.Any<CancellationToken>())
+            .Returns([TestSupport.CadastrosVivos.Modalidade("AC")]);
         handlers.TiposDocumento = Substitute.For<ITipoDocumentoReader>();
 
         (Result resposta, _) = await handlers.PublicarAsync();

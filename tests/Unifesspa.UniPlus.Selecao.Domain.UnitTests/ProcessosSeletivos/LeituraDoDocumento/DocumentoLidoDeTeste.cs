@@ -25,7 +25,7 @@ internal static class DocumentoLidoDeTeste
 
     internal static CadastrosCitadosNoDocumento Cadastros(params string[] codigosDeModalidade) => new(LidoEm)
     {
-        VagasEExigencias = new() { Modalidades = ModalidadesDoCadastro(codigosDeModalidade) },
+        VagasEExigencias = new() { Modalidades = ModalidadesDoCadastro(["AC", .. codigosDeModalidade.Where(static codigo => codigo != "AC")]) },
         Unidades = Unidades(),
         TiposDeProcesso = new Dictionary<string, TipoProcessoSnapshot> { ["SISU"] = TiposDeProcessoDeTeste.Sisu },
         TiposFase = TiposFase(),
@@ -78,7 +78,9 @@ internal static class DocumentoLidoDeTeste
         fase with { Publicacoes = fase.Publicacoes with { Produtos = produtos } };
 
     internal static BancaNoDocumento Banca(int posicao, string chave, string tipo, string[] categorias, DeclaracaoDaDeliberacao? regra = null) =>
-        new(posicao, chave, tipo, categorias, regra);
+        new(posicao, chave, tipo, categorias, regra, ModalidadesDaConvocacao: ["AC"]);
+
+    internal static BancaNoDocumento SemModalidades(this BancaNoDocumento banca) => banca with { ModalidadesDaConvocacao = null };
 
     internal static CondicaoNoDocumento Condicao(TipoDeCondicaoDeHomologacao? tipo, int edicao, string motivo) => new(tipo, edicao, motivo, null);
 

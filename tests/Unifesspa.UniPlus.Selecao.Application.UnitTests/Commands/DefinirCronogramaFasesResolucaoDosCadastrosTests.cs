@@ -137,7 +137,7 @@ public sealed class DefinirCronogramaFasesResolucaoDosCadastrosTests
 
         return cenario.CadastrarFase(TipoFaseDoResultadoFinal()) with
         {
-            BancasRequeridas = [new BancaRequeridaInput(tipoBancaId, [categoriaViva, categoriaRemovida])],
+            BancasRequeridas = [new BancaRequeridaInput(tipoBancaId, [categoriaViva, categoriaRemovida]) { ModalidadesDaConvocacao = ["AC"] }],
         };
     }
 
@@ -153,7 +153,7 @@ public sealed class DefinirCronogramaFasesResolucaoDosCadastrosTests
         FaseCronogramaInput segunda = cenario.CadastrarFase(TipoFaseDoResultadoFinal()) with
         {
             Ordem = 2,
-            BancasRequeridas = [new BancaRequeridaInput(Guid.CreateVersion7(), [])],
+            BancasRequeridas = [new BancaRequeridaInput(Guid.CreateVersion7(), []) { ModalidadesDaConvocacao = ["AC"] }],
         };
 
         return [primeira, segunda];

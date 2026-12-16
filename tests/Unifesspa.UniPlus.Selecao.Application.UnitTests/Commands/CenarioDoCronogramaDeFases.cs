@@ -54,7 +54,7 @@ internal sealed class CenarioDoCronogramaDeFases
 
     public IDadoCandidatoReader DadoCandidatoReader { get; } = Substitute.For<IDadoCandidatoReader>();
 
-    public IModalidadeReader Modalidades { get; } = Substitute.For<IModalidadeReader>();
+    public IModalidadeReader Modalidades { get; } = CadastrosVivos.Modalidades();
 
     public ITipoAtoPublicadoReader TipoAtoPublicadoReader { get; } = Substitute.For<ITipoAtoPublicadoReader>();
 

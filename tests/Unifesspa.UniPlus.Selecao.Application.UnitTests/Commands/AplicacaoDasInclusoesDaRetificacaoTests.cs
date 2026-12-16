@@ -140,7 +140,9 @@ public sealed class AplicacaoDasInclusoesDaRetificacaoTests
         VersaoConfiguracao versao = PublicacaoDeTeste.Publicar(processo);
         FaseCronograma fase = processo.CronogramaFases.Single();
         DocumentoDaRetificacao documento = DocumentoComBancaRecusada(fase);
-        Result<DocumentoAplicado> resultado = await Servico(new()).AplicarAsync(documento, versao, processo,
+        CenarioDoRascunho cadastros = new();
+        CadastrosDasVagasDoRascunhoDeTeste.CadastrarModalidades(cadastros, [CadastrosVivos.Modalidade("AC")]);
+        Result<DocumentoAplicado> resultado = await Servico(cadastros).AplicarAsync(documento, versao, processo,
             new InstanteDoComando(DateTimeOffset.UtcNow, DateOnly.FromDateTime(DateTime.UtcNow)), CancellationToken.None);
         resultado.IsSuccess.Should().BeTrue();
         resultado.Value!.Origem.PartesRecusadas.Select(p => p.Causa.Field).Should().ContainSingle()
@@ -150,7 +152,7 @@ public sealed class AplicacaoDasInclusoesDaRetificacaoTests
 
     private static DocumentoDaRetificacao DocumentoComBancaRecusada(FaseCronograma fase)
     {
-        BancaNoDocumento recusada = new(0, "nova", "AUSENTE", [], null);
+        BancaNoDocumento recusada = new(0, "nova", "AUSENTE", [], null, ModalidadesDaConvocacao: ["AC"]);
         BancaNoDocumento[] mantidas = [.. fase.BancasRequeridas.Select((b, i) => new BancaNoDocumento(i + 1, b.Chave.Valor, "MANTIDA", [], null))];
         FaseNoDocumento faseNoDocumento = new(0, fase.Chave.Valor, new("TIPO", null), new(null, null), new([], null, null), [recusada, .. mantidas], null);
         DeclaracoesDoDocumento declaracoes = new(new(null, null, null, null, null, null, null), [faseNoDocumento]);
@@ -202,6 +204,7 @@ public sealed class AplicacaoDasInclusoesDaRetificacaoTests
     private static CenarioDoRascunho CadastrosParaEtapa()
     {
         CenarioDoRascunho cadastros = new();
+        cadastros.DadosDoCandidato.ListarAsync(Arg.Any<CancellationToken>()).Returns(CatalogoDoConjuntoBasico.Com(CadastrosVivos.DadosDeModalidade()));
         cadastros.TiposDeEtapa.ListarAtivosPorCodigosAsync(default!, default).ReturnsForAnyArgs(
             [new TipoEtapaView(Guid.CreateVersion7(), "PROVA", "Prova", null, new AvaliacaoDasEtapasView(true, true, false, false, []))]);
         cadastros.TiposDeDocumento.ListarVivosPorCodigosAsync(default!, default).ReturnsForAnyArgs([CadastrosVivos.TipoDocumento("LAUDO_MEDICO")]);
@@ -211,7 +214,8 @@ public sealed class AplicacaoDasInclusoesDaRetificacaoTests
     private static DocumentoDaRetificacao DocumentoComEtapa(string fase)
     {
         EtapaNoDocumento etapa = new(0, "nova_etapa", new("Prova", "PROVA", fase, CaraterEtapa.Classificatoria, 1m, null),
-            new(null, FormaDeAvaliacao.Objetiva, 10m, null, [], []), new(null, null), []);
+            new(null, FormaDeAvaliacao.Objetiva, 10m, null, [], []), new(null, null), [])
+        { CondicaoDoPublico = [[new("MODALIDADE", "IGUAL", System.Text.Json.JsonSerializer.SerializeToElement("AC"))]] };
         ExigenciaNoDocumento exigencia = new(0, "nova_exigencia", "LAUDO_MEDICO", fase, "nova_etapa", "INSCRICAO")
         { Aplicabilidade = Aplicabilidade.Geral, Obrigatorio = true, FormatosPermitidos = new(true, []) };
         DeclaracoesDoDocumento declaracoes = new(new(null, null, null, null, null, null, null), [])

@@ -194,7 +194,8 @@ public sealed class ConferenciaDoCadastroDoProcessoTests
             ausente == "origem" ? null : identidade.OrigemCandidatos, ausente == "identificador" ? null : identidade.IdentificadorLegivel,
             ausente == "tipo" ? null : identidade.TipoProcesso, ausente == "unidade" ? null : identidade.UnidadeAdministradora);
         CronogramaDeclarado cronograma = new(ausente == "localidade" ? null : original.Cronograma.Localidade,
-            original.Cronograma.AlgoritmoContagemPrazo, original.Cronograma.CronogramaFases);
+            original.Cronograma.AlgoritmoContagemPrazo, original.Cronograma.CronogramaFases)
+        { ConferenciasDasBancas = original.Cronograma.ConferenciasDasBancas };
         return new(alterada, cronograma, original.Avaliacao, original.Vagas, original.Exigencias, original.Coleta, original.DivulgacaoETaxa);
     }
 }

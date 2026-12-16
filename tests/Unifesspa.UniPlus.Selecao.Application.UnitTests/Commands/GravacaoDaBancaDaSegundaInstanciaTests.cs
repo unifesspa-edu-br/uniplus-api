@@ -38,7 +38,7 @@ public sealed class GravacaoDaBancaDaSegundaInstanciaTests
         cenario.TipoBancaReader.ObterPorIdAsync(TipoDeSegundaInstancia.Id, Arg.Any<CancellationToken>()).Returns(TipoDeSegundaInstancia);
         FaseCronogramaInput fase = cenario.CadastrarFase(TipoFaseDoResultadoFinal()) with
         {
-            BancasRequeridas = [new BancaRequeridaInput(TipoDeSegundaInstancia.Id, [], RegrasDeDeliberacaoDeTeste.AtoIndividualComVotacaoDoRecurso())],
+            BancasRequeridas = [new BancaRequeridaInput(TipoDeSegundaInstancia.Id, [], RegrasDeDeliberacaoDeTeste.AtoIndividualComVotacaoDoRecurso()) { ModalidadesDaConvocacao = ["AC"] }],
             RegraRecurso = null,
         };
 
@@ -57,11 +57,11 @@ public sealed class GravacaoDaBancaDaSegundaInstanciaTests
         tiposDeBanca.ObterPorIdAsync(TipoDeSegundaInstancia.Id, Arg.Any<CancellationToken>()).Returns(TipoDeSegundaInstancia);
         EtapaProcessoInput etapa = new(
             "Prova oral", CaraterEtapa.Classificatoria.Codigo(), TipoProvaObjetivaOrigemId, 1, 1m, null, Produtos: [], Recursos: [],
-            Bancas: [new BancaDaEtapaInput(TipoDeSegundaInstancia.Id, RegrasDeDeliberacaoDeTeste.AtoIndividualComVotacaoDoRecurso())]);
+            Bancas: [new BancaDaEtapaInput(TipoDeSegundaInstancia.Id, RegrasDeDeliberacaoDeTeste.AtoIndividualComVotacaoDoRecurso()) { ModalidadesDaConvocacao = ["AC"] }], CondicaoDoPublico: PublicoAmplaConcorrencia());
 
         Result resultado = await Executar(
             new DefinirEtapasCommand(processo.Id, [etapa]), RepositorioCom(processo), Substitute.For<IUnitOfWork>(),
-            cadastros: new CadastrosDeApoioDeDefinirEtapas(TiposDeBanca: tiposDeBanca));
+            cadastros: new CadastrosDeApoioDeDefinirEtapas(TiposDeBanca: tiposDeBanca, Modalidades: CadastrosVivos.Modalidades()));
 
         resultado.IsSuccess.Should().BeTrue(resultado.Error?.Message);
         processo.Etapas.Single().Bancas.Should().ContainSingle().Which.Tipo.Papel.Should().Be(PapelDaBanca.JulgaASegundaInstancia);

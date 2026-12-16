@@ -55,6 +55,7 @@ public sealed class BancasIncluidasNaRetificacaoTests
     {
         return new(LidoEm)
         {
+            VagasEExigencias = Cadastros().VagasEExigencias,
             TiposDeBanca = new Dictionary<string, TipoDeBancaCopiado>
             {
                 ["RECURSO"] = TiposDeBancaCopiadosDeTeste.DeRecursos(),

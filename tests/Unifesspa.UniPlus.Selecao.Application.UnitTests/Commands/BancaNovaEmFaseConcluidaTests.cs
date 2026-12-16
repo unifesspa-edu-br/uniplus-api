@@ -117,7 +117,7 @@ public sealed class BancaNovaEmFaseConcluidaTests
         return new EnvelopeCodec().Reidratar(copia);
     }
 
-    private static JsonNode Banca() => JsonNode.Parse("""{"chave":"nova","tipoBancaCodigo":"BANCA_ENTREVISTA","regraDeDeliberacao":{"modo":"COLEGIADA_COM_VOTACAO","integrantes":3,"suplentes":1,"quorum":2,"criterio":"MAIORIA_ABSOLUTA","desempate":"VOTO_DA_PRESIDENCIA","encerramento":"PRESIDENCIA_NO_QUORUM"}}""")!;
+    private static JsonNode Banca() => JsonNode.Parse("""{"chave":"nova","tipoBancaCodigo":"BANCA_ENTREVISTA","modalidadesDaConvocacao":["AC"],"regraDeDeliberacao":{"modo":"COLEGIADA_COM_VOTACAO","integrantes":3,"suplentes":1,"quorum":2,"criterio":"MAIORIA_ABSOLUTA","desempate":"VOTO_DA_PRESIDENCIA","encerramento":"PRESIDENCIA_NO_QUORUM"}}""")!;
 
     private static JsonNode BancaComOutraChave()
     {
