@@ -11,12 +11,21 @@ internal static class LeituraDosItensDeConferencia
     internal static ValorLido<IReadOnlyList<ItemDeConferencia>?> Ler(BancaNoDocumento banca, CadastrosCitadosNoDocumento cadastros, string lista)
     {
         if (banca.ItensDeConferencia is null) return new(null, []);
+        ValorLido<IReadOnlyList<ItemDeConferencia>?> resolvidos = Resolver(banca, lista);
         string campo = $"{lista}[{banca.PosicaoNoDocumento}]";
-        Result<IReadOnlyList<ItemDeConferencia>> resolvidos = ItensDeConferenciaDaBanca.Resolver(banca.ItensDeConferencia, campo);
         IEnumerable<(string Caminho, string Codigo)> citados = banca.ItensDeConferencia.SelectMany((item, posicao) =>
             CondicoesDoDocumento.DadosCitados(item.Condicoes, $"{campo}.itensDeConferencia[{posicao}].condicoes"));
-        IEnumerable<FieldError> recusas = resolvidos.Errors.Concat(CondicoesDoDocumento.DadosInexistentes(citados.Distinct(), cadastros));
-        return new(resolvidos.Value, [.. recusas.Select(erro =>
+        IEnumerable<RecusaDaParte> recusas = CondicoesDoDocumento.DadosInexistentes(citados.Distinct(), cadastros).Select(erro =>
+            new RecusaDaParte(lista, erro.Field!, banca.PosicaoNoDocumento, banca.Chave, erro.Error));
+        return new(resolvidos.Valor, [.. resolvidos.Recusas, .. recusas]);
+    }
+
+    internal static ValorLido<IReadOnlyList<ItemDeConferencia>?> Resolver(BancaNoDocumento banca, string lista)
+    {
+        if (banca.ItensDeConferencia is null) return new(null, []);
+        string campo = $"{lista}[{banca.PosicaoNoDocumento}]";
+        Result<IReadOnlyList<ItemDeConferencia>> resolvidos = ItensDeConferenciaDaBanca.Resolver(banca.ItensDeConferencia, campo);
+        return new(resolvidos.Value, [.. resolvidos.Errors.Select(erro =>
             new RecusaDaParte(lista, erro.Field!, banca.PosicaoNoDocumento, banca.Chave, erro.Error))]);
     }
 }

@@ -1,6 +1,10 @@
 namespace Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.LeituraDoDocumento;
 
 using AwesomeAssertions;
+using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
+using Unifesspa.UniPlus.Selecao.Domain.Entities;
+using Unifesspa.UniPlus.Selecao.Domain.Enums;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Bancas;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.LeituraDoDocumento;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Retificacao;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
@@ -70,6 +74,108 @@ public sealed class BancasMantidasNaRetificacaoTests
         lidas.DasEtapas.Should().BeEmpty();
         lidas.Origem.PartesRecusadas.Should().BeEmpty();
     }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Ler_ItensAlteradosNaFaseOuEtapa_PreservaTextoEOrdem(bool naEtapa)
+    {
+        DeclaracoesDoDocumento original = DocumentoComBancas();
+        ConfiguracaoDeclarada configuracao = ConfiguracaoLidaDeTeste.LerConfiguracao(original).Configuracao;
+        ItemDeConferenciaDeclarado[] itens = [new("segundo", "Texto alterado"), new("primeiro", "Outro texto")];
+        DeclaracoesDoDocumento enviado = ComItens(original, naEtapa, itens);
+        BancasMantidasLidas lidas = BancasMantidasNaRetificacao.Ler(enviado, configuracao, new([MudancaDeItens(naEtapa)]));
+        lidas.Itens.Should().ContainSingle().Which.Itens.Select(i => (i.Chave.Valor, i.Texto, i.Posicao))
+            .Should().Equal(("segundo", "Texto alterado", 1), ("primeiro", "Outro texto", 2));
+        lidas.DasFases.Should().BeEmpty();
+        lidas.DasEtapas.Should().BeEmpty();
+        lidas.Origem.PartesRecusadas.Should().BeEmpty();
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Ler_ListaDeItensAusente_RetornaListaVazia(bool naEtapa)
+    {
+        DeclaracoesDoDocumento original = DocumentoComBancas();
+        ConfiguracaoDeclarada configuracao = ConfiguracaoLidaDeTeste.LerConfiguracao(original).Configuracao;
+        BancasMantidasLidas lidas = BancasMantidasNaRetificacao.Ler(ComItens(original, naEtapa, null), configuracao, new([MudancaDeItens(naEtapa)]));
+        lidas.Itens.Should().ContainSingle().Which.Itens.Should().BeEmpty();
+    }
+
+    [Fact]
+    public void Ler_ItensInvalidos_AcumulaPonteirosEContinuaNasRegrasEOutraBanca()
+    {
+        DeclaracoesDoDocumento original = DocumentoComBancas();
+        ConfiguracaoDeclarada configuracao = ConfiguracaoLidaDeTeste.LerConfiguracao(original).Configuracao;
+        BancaNoDocumento primeira = original.Fases[0].Bancas[0] with { PosicaoNoDocumento = 2, ItensDeConferencia = [new("item", "Texto"), new("item", "")] };
+        BancaNoDocumento segunda = original.Fases[0].Bancas[1] with { ItensDeConferencia = [new("outro", "Texto")] };
+        DeclaracoesDoDocumento enviado = original with { Fases = [original.Fases[0] with { PosicaoNoDocumento = 4, Bancas = [primeira, segunda] }] };
+        AlteracoesDoDocumento alteracoes = new([Mudanca(false, "inscricao", "primeira"), MudancaDeItens(false), MudancaDeItens(false, "segunda")]);
+        BancasMantidasLidas lidas = BancasMantidasNaRetificacao.Ler(enviado, configuracao, alteracoes);
+        lidas.DasFases["inscricao"].Should().ContainSingle().Which.Banca.Valor.Should().Be("primeira");
+        lidas.Itens.Should().ContainSingle().Which.Banca.Valor.Should().Be("segunda");
+        lidas.Origem.PartesRecusadas.Select(p => p.Causa.Field).Should().Equal(
+            "/cronograma/fases/4/bancasRequeridas/2/itensDeConferencia/1/chave", "/cronograma/fases/4/bancasRequeridas/2/itensDeConferencia/1/texto");
+    }
+
+    [Fact]
+    public void Ler_SomenteRegraAlterada_NaoLeItens()
+    {
+        DeclaracoesDoDocumento original = DocumentoComBancas();
+        ConfiguracaoDeclarada configuracao = ConfiguracaoLidaDeTeste.LerConfiguracao(original).Configuracao;
+        BancasMantidasLidas lidas = BancasMantidasNaRetificacao.Ler(original, configuracao, new([Mudanca(false, "inscricao", "primeira")]));
+        lidas.Itens.Should().BeEmpty();
+        lidas.ComBancasNaFase("inscricao").Should().BeTrue();
+        lidas.ComBancasNaEtapa("inscricao").Should().BeFalse();
+    }
+
+    [Fact]
+    public void Ler_ItensDeBancasIncluidasOuForaDaConfiguracao_Ignora()
+    {
+        DeclaracoesDoDocumento original = DocumentoComBancas();
+        ConfiguracaoDeclarada configuracao = ConfiguracaoLidaDeTeste.LerConfiguracao(original).Configuracao;
+        BancaNoDocumento nova = Banca(2, "nova", "ANALISE_RECURSOS", [], Votacao()) with { ItensDeConferencia = [new("item", "")] };
+        DeclaracoesDoDocumento enviado = original with { Fases = [original.Fases[0] with { Bancas = [.. original.Fases[0].Bancas, nova] }, Fase(4, "nova_fase") with { Bancas = [nova] }] };
+        AlteracoesDoDocumento alteracoes = new([MudancaDeItens(false, "nova"), new("/cronograma/fases", "nova_fase", "bancasRequeridas/nova/itensDeConferencia", "/exemplo", TipoDaAlteracao.CampoAlterado)]);
+        BancasMantidasLidas lidas = BancasMantidasNaRetificacao.Ler(enviado, configuracao, alteracoes);
+        lidas.Itens.Should().BeEmpty();
+        lidas.Origem.PartesRecusadas.Should().BeEmpty();
+    }
+
+    [Fact]
+    public void ConferenciasDasBancas_ItensAlterados_PreservaFiltroDeModalidades()
+    {
+        DeclaracoesDoDocumento original = DocumentoComBancas();
+        ConfiguracaoDeclarada configuracao = ConfiguracaoLidaDeTeste.LerConfiguracao(original).Configuracao;
+        BancasMantidasLidas lidas = BancasMantidasNaRetificacao.Ler(ComItens(original, false, [new("item", "Texto")]), configuracao, new([MudancaDeItens(false)]));
+        ChaveLocal chave = ChaveLocal.Criar("primeira").Value;
+        IdentidadeDaBanca identidade = IdentidadeDaBanca.Criar(Guid.NewGuid(), chave, LugarDaBanca.Fase);
+        identidade.ConciliarDeclaracao(new(chave, [], []));
+        ConferenciaDaBancaDeclarada conferencia = lidas.ConferenciasDasBancas([identidade]).Buscar(chave)!;
+        conferencia.Modalidades.Should().NotBeNull().And.BeEmpty();
+        conferencia.Itens.Should().ContainSingle().Which.Texto.Should().Be("Texto");
+        lidas.ComBancasNaFase("inscricao").Should().BeTrue();
+        lidas.ComBancasNaEtapa("inscricao").Should().BeFalse();
+    }
+
+    [Fact]
+    public void Ler_ListaDeItensEsvaziada_RetornaListaVazia()
+    {
+        DeclaracoesDoDocumento original = DocumentoComBancas();
+        ConfiguracaoDeclarada configuracao = ConfiguracaoLidaDeTeste.LerConfiguracao(original).Configuracao;
+        BancasMantidasLidas lidas = BancasMantidasNaRetificacao.Ler(ComItens(original, false, []), configuracao, new([MudancaDeItens(false)]));
+        lidas.Itens.Should().ContainSingle().Which.Itens.Should().BeEmpty();
+    }
+
+    private static DeclaracoesDoDocumento ComItens(DeclaracoesDoDocumento documento, bool naEtapa, IReadOnlyList<ItemDeConferenciaDeclarado>? itens) =>
+        naEtapa
+            ? documento with { Etapas = [documento.Etapas[0] with { Bancas = [documento.Etapas[0].Bancas[0] with { ItensDeConferencia = itens }] }] }
+            : documento with { Fases = [documento.Fases[0] with { Bancas = [documento.Fases[0].Bancas[0] with { ItensDeConferencia = itens }] }] };
+
+    private static AlteracoesDoDocumento.Alteracao MudancaDeItens(bool naEtapa, string? banca = null) =>
+        new(naEtapa ? "/etapas" : "/cronograma/fases", naEtapa ? "prova_objetiva" : "inscricao",
+            $"{(naEtapa ? "bancas" : "bancasRequeridas")}/{banca ?? (naEtapa ? "etapa" : "primeira")}/itensDeConferencia", "/exemplo", TipoDaAlteracao.CampoAlterado);
 
     private static DeclaracoesDoDocumento DocumentoComBancas()
     {
