@@ -6,19 +6,27 @@ internal static class VersoesDoEnvelope
     internal const string Versao0060 = "0.0.60";
     internal const string Versao0061 = "0.0.61";
     internal const string Versao0062 = "0.0.62";
+    internal const string Versao0063 = "0.0.63";
 
-    internal static readonly string[] Reconhecidas = [Versao0059, Versao0060, Versao0061, Versao0062];
+    internal static readonly string[] Reconhecidas = [Versao0059, Versao0060, Versao0061, Versao0062, Versao0063];
 
     internal static bool GuardaAsDeclaracoesDaVersao0060(string versao) => versao switch
     {
         Versao0059 => false,
-        Versao0060 or Versao0061 or Versao0062 => true,
+        Versao0060 or Versao0061 or Versao0062 or Versao0063 => true,
         _ => throw new ArgumentOutOfRangeException(nameof(versao)),
     };
     internal static bool AceitaOrdemDeclaradaDosFormularios(string versao) => versao switch
     {
         Versao0059 or Versao0060 => false,
-        Versao0061 or Versao0062 => true,
+        Versao0061 or Versao0062 or Versao0063 => true,
+        _ => throw new ArgumentOutOfRangeException(nameof(versao)),
+    };
+
+    internal static bool DeclaraPublicoDasEtapasEModalidadesDasBancas(string versao) => versao switch
+    {
+        Versao0059 or Versao0060 or Versao0061 => false,
+        Versao0062 or Versao0063 => true,
         _ => throw new ArgumentOutOfRangeException(nameof(versao)),
     };
 }

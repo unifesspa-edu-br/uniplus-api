@@ -11,12 +11,13 @@ public sealed class PontosPorVersaoDoEnvelopeTests
     [InlineData("0.0.60", true)]
     [InlineData("0.0.61", true)]
     [InlineData("0.0.62", true)]
+    [InlineData("0.0.63", true)]
     public void GuardaAsDeclaracoesDaVersao0060_VersaoReconhecida_DevolveDecisao(string versao, bool esperada) =>
         VersoesDoEnvelope.GuardaAsDeclaracoesDaVersao0060(versao).Should().Be(esperada);
 
     [Theory]
     [InlineData("0.0.58")]
-    [InlineData("0.0.63")]
+    [InlineData("0.0.64")]
     public void GuardaAsDeclaracoesDaVersao0060_VersaoDesconhecida_LancaExcecao(string versao)
     {
         Action consultar = () => VersoesDoEnvelope.GuardaAsDeclaracoesDaVersao0060(versao);
@@ -28,12 +29,13 @@ public sealed class PontosPorVersaoDoEnvelopeTests
     [InlineData("0.0.60", false)]
     [InlineData("0.0.61", true)]
     [InlineData("0.0.62", true)]
+    [InlineData("0.0.63", true)]
     public void AceitaOrdemDeclaradaDosFormularios_VersaoReconhecida_DevolveDecisao(string versao, bool esperada) =>
         VersoesDoEnvelope.AceitaOrdemDeclaradaDosFormularios(versao).Should().Be(esperada);
 
     [Theory]
     [InlineData("0.0.58")]
-    [InlineData("0.0.63")]
+    [InlineData("0.0.64")]
     public void AceitaOrdemDeclaradaDosFormularios_VersaoDesconhecida_LancaExcecao(string versao)
     {
         Action consultar = () => VersoesDoEnvelope.AceitaOrdemDeclaradaDosFormularios(versao);

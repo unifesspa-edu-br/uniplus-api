@@ -22,14 +22,16 @@ using static Unifesspa.UniPlus.Selecao.Infrastructure.UnitTests.Canonicalization
 
 public sealed class ConferenciasPublicadasNoEnvelopeTests
 {
-    [Fact]
-    public void Reidratar_CondicaoDoPublicoEModalidades_PreservaDeclaracoes()
+    [Theory]
+    [InlineData("0.0.62")]
+    [InlineData("0.0.63")]
+    public void Reidratar_CondicaoDoPublicoEModalidades_PreservaDeclaracoes(string versao)
     {
         EntradaCanonicalizacao entrada = Entrada(true, false);
         entrada.Processo.Etapas.Single().DefinirCondicaoDoPublico(Predicado());
-        SnapshotCanonico snapshot = new SnapshotPublicacaoCanonicalizer().Canonicalizar(entrada);
+        SnapshotCanonico registro = new SnapshotPublicacaoCanonicalizer().Canonicalizar(entrada);
 
-        ConfiguracaoPublicada publicada = Reidratar(entrada, snapshot);
+        ConfiguracaoPublicada publicada = Reidratar(entrada, registro with { SchemaVersion = versao });
 
         CondicaoDnf condicao = publicada.Avaliacao.Etapas.Single().CondicaoDoPublico!.Clausulas.Single().Condicoes.Single();
         condicao.Dado.Should().Be("DADO");
