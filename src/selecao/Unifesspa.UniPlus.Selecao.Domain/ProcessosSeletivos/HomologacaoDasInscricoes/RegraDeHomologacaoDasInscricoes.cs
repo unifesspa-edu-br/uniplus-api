@@ -23,6 +23,10 @@ public sealed record RegraDeHomologacaoDasInscricoes
     /// <summary>Se alguma alternativa tem a condição de resultado no retorno do INEP.</summary>
     public bool TemConfirmacaoDoInep => CondicoesDoInep().Any();
 
+    /// <summary>Se alguma alternativa tem a condição de resultado no retorno do INEP da edição do exame dada.</summary>
+    public bool ConfirmaOInepNaEdicao(int edicaoDoExame) =>
+        CondicoesDoInep().Any(item => item.Condicao.EdicaoDoExame == edicaoDoExame);
+
     public IEnumerable<(CondicaoDeHomologacao Condicao, int Alternativa, int Posicao)> CondicoesDoInep() =>
         Alternativas.SelectMany(static (alternativa, indice) => alternativa.Condicoes
             .Select((condicao, posicao) => (Condicao: condicao, Alternativa: indice, Posicao: posicao)))
