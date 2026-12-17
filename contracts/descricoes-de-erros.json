@@ -26961,6 +26961,24 @@
       ]
     },
     {
+      "codigo": "uniplus.selecao.processo_seletivo.edicao_do_exame_consultada_em_mais_de_uma_fase",
+      "requisitos": [
+        "UNI-REQ-0339",
+        "UNI-REQ-0340"
+      ],
+      "oQueAconteceu": [
+        "Duas fases do cronograma confirmam o resultado no retorno do INEP da mesma edição do exame. Cada edição é consultada por uma só fase: é ela que gera o envio ao INEP e recebe o retorno, e com duas fases na mesma edição não há como saber a qual delas o retorno pertence. A recusa sai com **422** e nada foi gravado.",
+        "A mensagem cita a edição e as duas fases, e indica a condição da segunda fase, que repete a edição."
+      ],
+      "comoResolver": [
+        "Deixe só uma das duas fases confirmando o resultado no INEP para essa edição: retire a condição de resultado no retorno do INEP, daquela edição, da regra de homologação de uma delas. Depois repita a operação recusada."
+      ],
+      "ondeAparece": [
+        "Publicação inicial do processo seletivo",
+        "Retificação em ato único"
+      ]
+    },
+    {
       "codigo": "uniplus.selecao.processo_seletivo.eliminacao_enem_fora_de_processo_enem",
       "requisitos": [],
       "oQueAconteceu": [
