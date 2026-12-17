@@ -50,12 +50,12 @@ internal static class EnvelopeDeReferencia
         ReferenciaRegra.De(codigo, "v1", new string(hashSeed[0], 64));
 
     /// <param name="comRequisitosDaPublicacao">Acrescenta a banca e o atendimento exigidos para publicar, ausentes da golden fixture.</param>
-    internal static ProcessoSeletivo ProcessoDeReferencia(bool comRequisitosDaPublicacao = false)
+    internal static ProcessoSeletivo ProcessoDeReferencia(bool comRequisitosDaPublicacao = false, IReadOnlyList<string>? assinantes = null)
     {
         ProcessoSeletivo processo = ProcessoSeletivo.Criar("PS Referencia 2026", TiposDeProcessoDeTeste.Sisu, OrigemCandidatos.InscricaoPropria, Guid.NewGuid(), Unifesspa.UniPlus.Selecao.Domain.ValueObjects.UnidadeAdministradoraSnapshot.Criar("CEPS", "CEPS", "ceps", "Centro de Processos Seletivos", "PRO_REITORIA").Value!, LocalidadeRegente.Criar("1504208", "Marabá", "PA").Value!, identificadorLegivel: IdentificadoresDeTeste.Novo());
 
         DefinirVagasEClassificacao(processo, comRequisitosDaPublicacao);
-        FaseCronograma fase = DefinirCronogramaEEtapas(processo, comRequisitosDaPublicacao);
+        FaseCronograma fase = DefinirCronogramaEEtapas(processo, comRequisitosDaPublicacao, assinantes);
         DefinirDocumentosEDados(processo, fase);
         DefinirFormularioEDerivacao(processo);
         DefinirTaxaDeInscricao(processo);
@@ -116,6 +116,9 @@ internal static class EnvelopeDeReferencia
     internal static SnapshotCanonico CanonicalizarReferencia() =>
         Canonicalizer.Canonicalizar(new EntradaCanonicalizacao(ProcessoDeReferencia(), DadosDeReferencia(), HashFixo, FusoInstitucional.ZoneId, Retificacao: null, Conformidade: null, DadosDeCatalogo: new DadosDeCatalogoDaConfiguracaoPublicada(MetadadosDadosCongelados: MetadadosDadosDeReferencia(), ValoresSelecionaveisCongelados: ValoresSelecionaveisDeReferencia(), ApresentacaoDosPressupostos: ExemploDeProcessoSeletivoEntrada.ApresentacaoRica, TiposDeAtoCongelados: TiposDeAtoCongeladosDeTeste.Dos(ProcessoDeReferencia()), DadosDerivadosCongelados: DadosDerivadosCongeladosDeTeste.Padrao)));
 
+    internal static SnapshotCanonico ColocarReferenciaComAssinantesNaFormaPadrao(IReadOnlyList<string> assinantes) =>
+        Canonicalizer.Canonicalizar(new EntradaCanonicalizacao(ProcessoDeReferencia(assinantes: assinantes), DadosDeReferencia(), HashFixo, FusoInstitucional.ZoneId, Retificacao: null, Conformidade: null, DadosDeCatalogo: new DadosDeCatalogoDaConfiguracaoPublicada(MetadadosDadosCongelados: MetadadosDadosDeReferencia(), ValoresSelecionaveisCongelados: ValoresSelecionaveisDeReferencia(), ApresentacaoDosPressupostos: ExemploDeProcessoSeletivoEntrada.ApresentacaoRica, TiposDeAtoCongelados: TiposDeAtoCongeladosDeTeste.Dos(ProcessoDeReferencia()), DadosDerivadosCongelados: DadosDerivadosCongeladosDeTeste.Padrao)));
+
     /// <summary>
     /// O agregado de referência COM a cascata de remanejamento configurada — a matriz
     /// legal completa (8×7, fallback AC). A oferta de referência é institucional (não federal): a
@@ -168,9 +171,9 @@ internal static class EnvelopeDeReferencia
         }).Value!).IsSuccess.Should().BeTrue();
     }
 
-    private static FaseCronograma DefinirCronogramaEEtapas(ProcessoSeletivo processo, bool comBancasExigidasNaPublicacao)
+    private static FaseCronograma DefinirCronogramaEEtapas(ProcessoSeletivo processo, bool comBancasExigidasNaPublicacao, IReadOnlyList<string>? assinantes)
     {
-        FaseCronograma fase = FaseDeInscricao(comBancasExigidasNaPublicacao);
+        FaseCronograma fase = FaseDeInscricao(comBancasExigidasNaPublicacao, assinantes);
         processo.DefinirCronogramaFases([fase], [], new([])).IsSuccess.Should().BeTrue();
         processo.DefinirEtapas([
             EtapaProcesso.Criar(Unifesspa.UniPlus.Kernel.Domain.ValueObjects.ChaveLocal.Criar("etapa").Value!,
@@ -238,14 +241,14 @@ internal static class EnvelopeDeReferencia
             .ExibidoQuando(ExibicaoDeTeste.Quando("COR_RACA", Operador.Igual, "PRETA"))
             .Construir();
 
-    private static FaseCronograma FaseDeInscricao(bool comBancasExigidasNaPublicacao) => FaseCronograma.Criar(Unifesspa.UniPlus.Kernel.Domain.ValueObjects.ChaveLocal.Criar("fase").Value!,
+    private static FaseCronograma FaseDeInscricao(bool comBancasExigidasNaPublicacao, IReadOnlyList<string>? assinantes) => FaseCronograma.Criar(Unifesspa.UniPlus.Kernel.Domain.ValueObjects.ChaveLocal.Criar("fase").Value!,
         OrigensDoTipoDeFaseDeTeste.Da(
             origemId: Guid.CreateVersion7(), codigo: "INSCRICAO", origemData: OrigemDataFase.NoEdital, agrupaEtapas: true, permitePedidoDeReenvio: false, coletaInscricao: true,
             coletaSolicitacaoIsencao: false),
         new DecisoesDeCronogramaDaFase(
             Ordem: 1, Inicio: new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero), Fim: new DateTimeOffset(2026, 1, 31, 0, 0, 0, TimeSpan.Zero), UnidadeResponsavel: UnidadesDeTeste.Ceps),
         HomologacaoDasInscricoesDeTeste.PublicacoesDaFaseQueHomologa(resultado: "INSCRICAO"),
-        bancasRequeridas: comBancasExigidasNaPublicacao ? [ExemploDeProcessoSeletivoCronograma.BancaDeHomologacaoDasInscricoes()] : []).Value!;
+        bancasRequeridas: comBancasExigidasNaPublicacao ? [ExemploDeProcessoSeletivoCronograma.BancaDeHomologacaoDasInscricoes()] : [], assinantes: assinantes).Value!;
 
     /// <summary>
     /// Exigência CONDICIONAL rica — todas as 12 dimensões da forma 1.2 preenchidas, para que a
