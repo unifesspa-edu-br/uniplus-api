@@ -21,6 +21,7 @@ using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Configurations;
 using Unifesspa.UniPlus.Testes.Compartilhado;
 
 using static Unifesspa.UniPlus.Selecao.IntegrationTests.NotasDoEnem.ProcessoDoEnemPublicadoDeTeste;
+using static Unifesspa.UniPlus.Selecao.IntegrationTests.NotasDoEnem.ApoioDaImportacaoDeNotasDeTeste;
 using static Unifesspa.UniPlus.Testes.Compartilhado.ArquivoDoInepSintetico;
 
 /// <summary>
@@ -50,22 +51,29 @@ public sealed class ImportacoesNoMesmoInstanteTests : IDisposable
     public async Task ImportacoesConcorrentesNoMesmoInstante_SerializadasUmLoteCada()
     {
         Publicado processo = await SemearEPublicarAsync(_fixture, FimDasInscricoes);
+        Dictionary<int, Guid> inscricoes = await ImportacaoDeNotasDeTeste.InscreverAsync(_fixture, processo, [0, 1, 2], []);
+        Cenario cenario = new(processo, inscricoes, _fixture, criarCliente: _host.CreateClient);
         _fonte.ParaNo(FimDasInscricoes.AddDays(1).AddTicks(1_234_567));
         using HttpClient client = _host.CreateClient();
 
         // A primeira vai sozinha: é ela que concede ao administrador de teste o acesso que as concorrentes usam.
-        HttpResponseMessage primeira = await ImportarAsync(client, processo, 0);
-        HttpResponseMessage[] concorrentes = await Task.WhenAll(ImportarAsync(client, processo, 1), ImportarAsync(client, processo, 2));
+        HttpResponseMessage primeira = await ImportarAsync(client, cenario, 0);
+        HttpResponseMessage[] concorrentes = await Task.WhenAll(ImportarAsync(client, cenario, 1), ImportarAsync(client, cenario, 2));
 
         concorrentes.Append(primeira).Select(r => r.StatusCode).Should().AllBeEquivalentTo(HttpStatusCode.Created);
+        await ConferirLotesAsync(processo);
+    }
+
+    private async Task ConferirLotesAsync(Publicado processo)
+    {
         LoteGravado[] lotes = await LotesAsync(processo);
         lotes.Should().HaveCount(3);
         lotes.Select(l => l.ImportadoEm).Distinct().Should().ContainSingle();
         lotes.Select(l => l.OrdemDeRegistro).Should().OnlyHaveUniqueItems();
     }
 
-    private static Task<HttpResponseMessage> ImportarAsync(HttpClient client, Publicado processo, int pessoa) =>
-        ImportacaoDeNotasDeTeste.ImportarAsync(client, processo, Bytes([Linha(PersonasDeTeste.Candidatas[pessoa], pessoa + 1)]));
+    private static Task<HttpResponseMessage> ImportarAsync(HttpClient client, Cenario cenario, int pessoa) =>
+        ApoioDaImportacaoDeNotasDeTeste.ImportarAsync(client, cenario, Bytes([Linha(PersonasDeTeste.Candidatas[pessoa], pessoa + 1)]));
 
     public void Dispose() => _host.Dispose();
 

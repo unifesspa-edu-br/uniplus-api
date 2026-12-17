@@ -58,7 +58,7 @@ public sealed class ImportacaoDeNotasEndpointTests
     [Fact(DisplayName = "fluxo completo: importa, consulta, reimporta arquivos sem efeito novo")]
     public async Task Importar_FluxoCompleto()
     {
-        Cenario cenario = await _apoio.NovoCenarioAsync(0, 1, 2, 3);
+        Cenario cenario = await CriarCenarioComCancelamentoAsync();
         using HttpClient client = _fixture.Factory.CreateClient();
         byte[] primeiro = ArquivoComOcorrencias();
         byte[] segundo = Bytes([Linha(Pessoas[0], 1, ["700", "700", "700", "700", "700"])]);
@@ -72,6 +72,13 @@ public sealed class ImportacaoDeNotasEndpointTests
         importacaoOriginal.RootElement.GetProperty("id").GetGuid().Should().Be(primeiroId);
         ConferirTotaisDaImportacao(importacaoOriginal.RootElement);
         (await QuantidadeDeLotesAsync(client, cenario)).Should().Be(2);
+    }
+
+    private async Task<Cenario> CriarCenarioComCancelamentoAsync()
+    {
+        Cenario cenario = await _apoio.NovoCenarioAsync(0, 1, 2, 3, 5);
+        await _apoio.CancelarAposEnvioAsync(cenario, 5);
+        return cenario;
     }
 
     private static byte[] ArquivoComOcorrencias()
@@ -96,7 +103,7 @@ public sealed class ImportacaoDeNotasEndpointTests
     private static void ConferirTotaisDaImportacao(JsonElement lote)
     {
         lote.GetProperty("totalDeInscritosAtualizados").GetInt32().Should().Be(3);
-        lote.EnumerateObject().Select(p => p.Name).Should().BeEquivalentTo(["id", "totalDeInscritosAtualizados"]);
+        lote.EnumerateObject().Select(p => p.Name).Should().BeEquivalentTo(["id", "totalDeInscritosAtualizados", "recebimento"]);
     }
 
     private static void ConferirOcorrencias(JsonElement lote)

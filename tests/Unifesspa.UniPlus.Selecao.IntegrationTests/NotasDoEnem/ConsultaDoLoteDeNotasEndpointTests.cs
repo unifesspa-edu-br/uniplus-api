@@ -39,7 +39,8 @@ public sealed class ConsultaDoLoteDeNotasEndpointTests
     [Fact(DisplayName = "o lote identifica cada inscrito, a linha sem inscrito e os ausentes, e nenhuma coluna guarda CPF completo")]
     public async Task Obter_IdentificaInscritosLinhasEAusentes_SemCpfCompleto()
     {
-        Cenario cenario = await _apoio.NovoCenarioAsync([0, 1, 2, 3, 4], semSegundaOpcao: [4]);
+        Cenario cenario = await _apoio.NovoCenarioAsync([0, 1, 2, 3, 4, 5], semSegundaOpcao: [4]);
+        await _apoio.CancelarAposEnvioAsync(cenario, 5);
         using HttpClient client = _fixture.Factory.CreateClient();
         HttpResponseMessage importado = await ImportarAsync(client, cenario, ArquivoDeTeste());
         importado.StatusCode.Should().Be(HttpStatusCode.Created, await importado.Content.ReadAsStringAsync());
