@@ -55,7 +55,7 @@ public sealed class AcessoDaConsultaDeConta(
 
     // Sem o lugar resolvido o resource não leva unidade nem banca, e o ponto de decisão o nega por falta do escopo.
     private static ResourceContext? ResourceDaBanca(UnidadeDaFase? fase, ConsultarContaParaDesignacaoQuery consulta) =>
-        fase is not null && AcessoAoProcesso.BancaDaFase(fase, consulta.ProcessoId, consulta.BancaId) is { IsSuccess: true } resolvido
+        fase is not null && AcessoAoProcesso.BancaDaFase(fase, consulta.ProcessoId, consulta.BancaId, ClassificacaoDeProtecao.Interno) is { IsSuccess: true } resolvido
             ? resolvido.Value
             : AcessoAoProcesso.BancaDaFaseSemLugar(consulta.ProcessoId);
 

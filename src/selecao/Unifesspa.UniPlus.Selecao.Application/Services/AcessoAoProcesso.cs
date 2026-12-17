@@ -74,14 +74,18 @@ public static class AcessoAoProcesso
             VinculosDaBanca.From(fase.FaseId, bancaId, etapaId));
     }
 
-    /// <summary>Os atos da banca sobre a fase do processo, sem inscrição alvo: o recurso registrado é a própria banca.</summary>
-    public static Result<ResourceContext> BancaDaFase(UnidadeDaFase fase, Guid processoId, Guid bancaId)
+    /// <summary>
+    /// Os atos da banca sobre a fase do processo, sem inscrição alvo: o recurso registrado é a própria banca. A classe de
+    /// proteção é a que a permissão do ato declara, e a etapa vai quando a banca é de uma etapa da fase.
+    /// </summary>
+    public static Result<ResourceContext> BancaDaFase(
+        UnidadeDaFase fase, Guid processoId, Guid bancaId, ClassificacaoDeProtecao classe, Guid? etapaId = null)
     {
         ArgumentNullException.ThrowIfNull(fase);
 
         return Montar(
-            ResourceTiposSelecao.BancaDaFase, ClassificacaoDeProtecao.Interno, fase, processoId, (bancaId, null),
-            VinculosDaBanca.From(fase.FaseId, bancaId));
+            ResourceTiposSelecao.BancaDaFase, classe, fase, processoId, (bancaId, null),
+            VinculosDaBanca.From(fase.FaseId, bancaId, etapaId));
     }
 
     /// <summary>
@@ -264,7 +268,7 @@ public static class AcessoAoProcesso
     {
         ArgumentNullException.ThrowIfNull(verificador);
 
-        return fase is null || BancaDaFase(fase, banca.ProcessoId, banca.BancaId) is not { IsSuccess: true } resource
+        return fase is null || BancaDaFase(fase, banca.ProcessoId, banca.BancaId, ClassificacaoDeProtecao.Interno) is not { IsSuccess: true } resource
             ? ResultadoDoAcesso.Negado
             : await verificador.ExigirAsync(permissao.Requisito, resource.Value!, cancellationToken).ConfigureAwait(false);
     }

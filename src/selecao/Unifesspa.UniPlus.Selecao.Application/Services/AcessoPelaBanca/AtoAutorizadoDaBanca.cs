@@ -1,0 +1,52 @@
+namespace Unifesspa.UniPlus.Selecao.Application.Services.AcessoPelaBanca;
+
+using Unifesspa.UniPlus.Authorization.Contracts;
+using Unifesspa.UniPlus.Kernel.Results;
+using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
+
+/// <summary>
+/// O contexto em que a banca atua no ato do INEP: a versão da configuração que o rege, a fase com a unidade que a conduz
+/// nessa versão e os vínculos da banca. A decisão de acesso e o ato leem a mesma versão, e quem grava a confronta com a
+/// versão vigente depois de bloquear o processo.
+/// </summary>
+/// <param name="VersaoConfiguracaoId">A versão da configuração publicada vigente que resolveu a banca.</param>
+/// <param name="Fase">A fase da banca e a unidade que a conduz na versão.</param>
+/// <param name="Vinculos">A fase, a banca e, quando a banca é de uma etapa, a etapa.</param>
+internal sealed record AtoAutorizadoDaBanca(Guid VersaoConfiguracaoId, UnidadeDaFase Fase, VinculosDaBanca Vinculos)
+{
+    /// <summary>
+    /// A banca do ato para a etapa da nota e a edição, ou nulo quando a configuração não a resolve: nenhuma fase, mais de
+    /// uma fase ou mais de uma banca possível, fase sem unidade.
+    /// </summary>
+    internal static AtoAutorizadoDaBanca? DaConsultaAoInep(ConfiguracaoVigente vigente, Guid etapaDaNotaId, string edicaoCodigo)
+    {
+        ArgumentNullException.ThrowIfNull(vigente);
+
+        return ResolvedorDaBancaDaConsultaDoInep.Resolver(vigente.Configuracao, etapaDaNotaId, edicaoCodigo) is { } banca
+            ? Montar(vigente, banca)
+            : null;
+    }
+
+    /// <summary>
+    /// Os contextos elegíveis do processo para os atos do INEP, um por banca que alguma fase da configuração aponta para
+    /// consultar o INEP: onde a pessoa pode atuar, sem apontar edição, etapa ou ocorrência.
+    /// </summary>
+    internal static IReadOnlyList<AtoAutorizadoDaBanca> ContextosDaConsultaAoInep(ConfiguracaoVigente vigente)
+    {
+        ArgumentNullException.ThrowIfNull(vigente);
+
+        return [.. ResolvedorDaBancaDaConsultaDoInep.DasFasesQueConsultamOInep(vigente.Configuracao)
+            .Select(banca => Montar(vigente, banca))
+            .OfType<AtoAutorizadoDaBanca>()];
+    }
+
+    private static AtoAutorizadoDaBanca? Montar(ConfiguracaoVigente vigente, BancaDaConsultaDoInepResolvida banca)
+    {
+        Guid? unidade = vigente.Configuracao.Cronograma.CronogramaFases.FirstOrDefault(fase => fase.Id == banca.FaseId)?.UnidadeResponsavel?.OrigemId;
+        Result<VinculosDaBanca> vinculos = VinculosDaBanca.From(banca.FaseId, banca.BancaId, banca.EtapaId);
+
+        return unidade is { } unidadeId && vinculos.IsSuccess
+            ? new(vigente.VersaoConfiguracaoId, new UnidadeDaFase(banca.FaseId, unidadeId), vinculos.Value!)
+            : null;
+    }
+}
