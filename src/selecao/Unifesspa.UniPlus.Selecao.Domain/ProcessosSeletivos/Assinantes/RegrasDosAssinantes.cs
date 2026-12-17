@@ -16,41 +16,68 @@ internal static class RegrasDosAssinantes
         Guid? unidadeDaFase,
         IReadOnlyDictionary<string, PessoaDoCadastroDeAssinantes> cadastro,
         EstruturaDasUnidadesAtivas estrutura,
-        string caminhoDaLista)
+        string caminhoDaLista,
+        string? caminhoDaFase)
     {
         ArgumentNullException.ThrowIfNull(codigos);
         ArgumentNullException.ThrowIfNull(cadastro);
         ArgumentNullException.ThrowIfNull(estrutura);
 
-        List<FieldError> recusas = [.. Enumerable.Range(0, codigos.Count)
-            .Select(indice => RecusaDaPosicao(indice, codigos, unidadeDaFase, cadastro, estrutura, caminhoDaLista))
-            .OfType<FieldError>()];
-
-        return Resumir(recusas);
+        List<FieldError> recusas = CausasDasPessoas(codigos, cadastro, caminhoDaLista);
+        recusas.AddRange(CausasDaAutoridade(codigos, unidadeDaFase, cadastro, estrutura, caminhoDaLista, caminhoDaFase));
+        return recusas.Count == 0 ? Result.Success() : Result.ValidationFailure(recusas);
     }
 
-    // O ciclo na hierarquia não é recusa de uma posição: impede a conferência inteira e falha sozinho.
-    private static Result Resumir(List<FieldError> recusas) =>
-        recusas.Find(static recusa => recusa.Error.Code == AssinantesErrorCodes.HierarquiaComCiclo) is { } ciclo
-            ? Result.Failure(ciclo.Error)
-            : recusas.Count == 0 ? Result.Success() : Result.ValidationFailure(recusas);
-
-    private static FieldError? RecusaDaPosicao(
-        int indice,
-        IReadOnlyList<string> codigos,
-        Guid? unidadeDaFase,
-        IReadOnlyDictionary<string, PessoaDoCadastroDeAssinantes> cadastro,
-        EstruturaDasUnidadesAtivas estrutura,
-        string caminhoDaLista)
+    private static List<FieldError> CausasDasPessoas(
+        IReadOnlyList<string> codigos, IReadOnlyDictionary<string, PessoaDoCadastroDeAssinantes> cadastro, string caminhoDaLista)
     {
-        bool repetido = codigos.Take(indice).Contains(codigos[indice], StringComparer.Ordinal);
-        cadastro.TryGetValue(codigos[indice], out PessoaDoCadastroDeAssinantes? pessoa);
+        List<FieldError> causas = [];
+        for (int indice = 0; indice < codigos.Count; indice++)
+        {
+            cadastro.TryGetValue(codigos[indice], out PessoaDoCadastroDeAssinantes? pessoa);
+            bool repetido = codigos.Take(indice).Contains(codigos[indice], StringComparer.Ordinal);
+            if (RecusaDaPessoa(indice, repetido, pessoa) is { } recusa)
+            {
+                causas.Add(new FieldError($"{caminhoDaLista}[{indice}]", recusa));
+            }
+        }
 
-        DomainError? recusa = RecusaDaPessoa(indice, repetido, pessoa)
-            ?? RecusaDaAutoridade(indice, pessoa, unidadeDaFase, estrutura);
-
-        return recusa is null ? null : new FieldError($"{caminhoDaLista}/{indice}", recusa);
+        return causas;
     }
+
+    private static List<FieldError> CausasDaAutoridade(
+        IReadOnlyList<string> codigos, Guid? unidadeDaFase, IReadOnlyDictionary<string, PessoaDoCadastroDeAssinantes> cadastro,
+        EstruturaDasUnidadesAtivas estrutura, string caminhoDaLista, string? caminhoDaFase)
+    {
+        if (unidadeDaFase is not { } unidade) return [];
+        if (CausaDoCiclo(unidade, estrutura, caminhoDaFase) is { } ciclo) return [ciclo];
+        return [.. Enumerable.Range(0, codigos.Count)
+            .Select(indice => CausaDaAutoridadeNaPosicao(indice, codigos, unidade, cadastro, estrutura, caminhoDaLista))
+            .OfType<FieldError>()];
+    }
+
+    private static FieldError? CausaDaAutoridadeNaPosicao(
+        int indice, IReadOnlyList<string> codigos, Guid unidade, IReadOnlyDictionary<string, PessoaDoCadastroDeAssinantes> cadastro,
+        EstruturaDasUnidadesAtivas estrutura, string caminhoDaLista)
+    {
+        cadastro.TryGetValue(codigos[indice], out PessoaDoCadastroDeAssinantes? pessoa);
+        bool repetido = codigos.Take(indice).Contains(codigos[indice], StringComparer.Ordinal);
+        if (RecusaDaPessoa(indice, repetido, pessoa) is not null ||
+            AutoridadeParaAssinar.Avaliar(pessoa!.UnidadeId, unidade, estrutura) != ResultadoDaAutoridade.SemAutoridade)
+        {
+            return null;
+        }
+
+        return new FieldError($"{caminhoDaLista}[{indice}]", new DomainError(
+            AssinantesErrorCodes.SemAutoridadePelaUnidadeDaFase,
+            $"A pessoa da posição {indice + 1} não tem autoridade para assinar pela unidade responsável pela fase."));
+    }
+
+    private static FieldError? CausaDoCiclo(Guid unidade, EstruturaDasUnidadesAtivas estrutura, string? caminhoDaFase) =>
+        AutoridadeParaAssinar.Avaliar(unidade, unidade, estrutura) == ResultadoDaAutoridade.HierarquiaComCiclo
+            ? new FieldError(caminhoDaFase, new DomainError(AssinantesErrorCodes.HierarquiaComCiclo,
+                "A hierarquia das unidades forma um ciclo; a autoridade para assinar não pode ser conferida."))
+            : null;
 
     private static DomainError? RecusaDaPessoa(int indice, bool repetido, PessoaDoCadastroDeAssinantes? pessoa)
     {
@@ -70,23 +97,4 @@ internal static class RegrasDosAssinantes
         };
     }
 
-    // Fase sem unidade só tem a falta da unidade a apontar; a autoridade não se confere contra ninguém.
-    private static DomainError? RecusaDaAutoridade(
-        int indice, PessoaDoCadastroDeAssinantes? pessoa, Guid? unidadeDaFase, EstruturaDasUnidadesAtivas estrutura)
-    {
-        if (pessoa is null || unidadeDaFase is not { } unidade)
-        {
-            return null;
-        }
-
-        return AutoridadeParaAssinar.Avaliar(pessoa.UnidadeId, unidade, estrutura) switch
-        {
-            ResultadoDaAutoridade.Autorizada => null,
-            ResultadoDaAutoridade.HierarquiaComCiclo => new DomainError(
-                AssinantesErrorCodes.HierarquiaComCiclo, "A hierarquia das unidades forma um ciclo; a autoridade para assinar não pode ser conferida."),
-            _ => new DomainError(
-                AssinantesErrorCodes.SemAutoridadePelaUnidadeDaFase,
-                $"A pessoa da posição {indice + 1} não tem autoridade para assinar pela unidade responsável pela fase."),
-        };
-    }
 }

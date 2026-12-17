@@ -31,7 +31,7 @@ public sealed class ConferenciaDosAssinantesNaEmissaoTests
         Result<AssinantesDaEmissao> resultado = Conferir(["betina", "breno"], Estrutura(), Betina, transferido);
 
         resultado.Errors.Should().ContainSingle().Which.Should().Match<FieldError>(e =>
-            e.Field == "/assinantes/1" && e.Error.Code == AssinantesErrorCodes.SemAutoridadePelaUnidadeDaFase);
+            e.Field == "assinantes[1]" && e.Error.Code == AssinantesErrorCodes.SemAutoridadePelaUnidadeDaFase);
         resultado.Error!.Message.Should().Contain("posição 2").And.NotContain("Breno");
     }
 
@@ -90,7 +90,8 @@ public sealed class ConferenciaDosAssinantesNaEmissaoTests
         Result<AssinantesDaEmissao> resultado = ConferenciaDosAssinantesNaEmissao.Conferir(
             AssinantesDaFase.Criar(["betina"]), primeira, Cadastro(Pessoa("betina", "Betina Fictícia", fora)), estrutura);
 
-        resultado.Error!.Code.Should().Be(AssinantesErrorCodes.HierarquiaComCiclo);
+        resultado.Errors.Should().ContainSingle().Which.Should().Match<FieldError>(e =>
+            e.Field == null && e.Error.Code == AssinantesErrorCodes.HierarquiaComCiclo);
     }
 
     [Fact(DisplayName = "A cópia da emissão não deixa recuperar o armazenamento para trocar assinantes")]
