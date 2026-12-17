@@ -36,7 +36,7 @@ public sealed class ResourcesDaBancaNoAcessoAoProcessoTests
     [Fact(DisplayName = "A banca da fase por processo não leva inscrição nem etapa")]
     public void BancaDaFase_SemInscricaoNemEtapa()
     {
-        ResourceContext resource = AcessoAoProcesso.BancaDaFase(Fase, Processo, Banca).Value!;
+        ResourceContext resource = AcessoAoProcesso.BancaDaFase(Fase, Processo, Banca, ClassificacaoDeProtecao.Interno).Value!;
 
         resource.ResourceTipo.Should().Be(ResourceTiposSelecao.BancaDaFase);
         resource.InscricaoId.Should().BeNull();
@@ -47,7 +47,7 @@ public sealed class ResourcesDaBancaNoAcessoAoProcessoTests
     [Fact(DisplayName = "A banca da fase por processo registra a própria banca como recurso, na fase e na unidade da fase")]
     public void BancaDaFase_RecursoEABanca()
     {
-        ResourceContext resource = AcessoAoProcesso.BancaDaFase(Fase, Processo, Banca).Value!;
+        ResourceContext resource = AcessoAoProcesso.BancaDaFase(Fase, Processo, Banca, ClassificacaoDeProtecao.Interno).Value!;
 
         resource.ResourceId.Should().Be(Banca);
         resource.Banca!.FaseId.Should().Be(Fase.FaseId);
@@ -64,6 +64,24 @@ public sealed class ResourcesDaBancaNoAcessoAoProcessoTests
         resource.Banca!.BancaId.Should().Be(Banca);
     }
 
+    [Theory(DisplayName = "A banca da fase leva a classe de proteção que a permissão do ato declara, sem valor fixo")]
+    [InlineData(ClassificacaoDeProtecao.Publico)]
+    [InlineData(ClassificacaoDeProtecao.Interno)]
+    [InlineData(ClassificacaoDeProtecao.Pessoal)]
+    [InlineData(ClassificacaoDeProtecao.Identificador)]
+    public void BancaDaFase_LevaAClasseDeclarada(ClassificacaoDeProtecao classe) =>
+        AcessoAoProcesso.BancaDaFase(Fase, Processo, Banca, classe).Value!.Sensibilidade.Should().Be(classe);
+
+    [Fact(DisplayName = "A banca da fase leva a etapa quando a banca é de uma etapa")]
+    public void BancaDaFase_ComEtapa_LevaAEtapa()
+    {
+        ResourceContext resource = AcessoAoProcesso.BancaDaFase(Fase, Processo, Banca, ClassificacaoDeProtecao.Pessoal, Etapa).Value!;
+
+        resource.Banca!.FaseId.Should().Be(Fase.FaseId);
+        resource.Banca.BancaId.Should().Be(Banca);
+        resource.Banca.EtapaId.Should().Be(Etapa);
+    }
+
     [Fact(DisplayName = "A banca da fase por inscrição leva a inscrição e é dado pessoal")]
     public void BancaDaFaseNaInscricao_LevaAInscricao()
     {
@@ -78,7 +96,7 @@ public sealed class ResourcesDaBancaNoAcessoAoProcessoTests
     {
         Guid donaDoProcesso = Guid.CreateVersion7();
 
-        AcessoAoProcesso.BancaDaFase(Fase, Processo, Banca).Value!.UnidadeProprietariaId
+        AcessoAoProcesso.BancaDaFase(Fase, Processo, Banca, ClassificacaoDeProtecao.Interno).Value!.UnidadeProprietariaId
             .Should().Be(Fase.UnidadeId).And.NotBe(donaDoProcesso);
     }
 
@@ -90,6 +108,7 @@ public sealed class ResourcesDaBancaNoAcessoAoProcessoTests
         AcessoAoProcesso.AvaliacaoDaInscricao(Fase, Processo, Etapa, Guid.Empty, Inscricao).Error!.Code
             .Should().Be(AuthorizationErrorCodes.VinculosDaBancaInvalidos);
         AcessoAoProcesso.AvaliacaoDaInscricao(Fase, Processo, Etapa, Banca, Guid.Empty).IsFailure.Should().BeTrue();
-        AcessoAoProcesso.BancaDaFase(Fase, Processo, Guid.Empty).IsFailure.Should().BeTrue();
+        AcessoAoProcesso.BancaDaFase(Fase, Processo, Guid.Empty, ClassificacaoDeProtecao.Interno).IsFailure.Should().BeTrue();
+        AcessoAoProcesso.BancaDaFase(Fase, Processo, Banca, ClassificacaoDeProtecao.Interno, Guid.Empty).IsFailure.Should().BeTrue();
     }
 }
