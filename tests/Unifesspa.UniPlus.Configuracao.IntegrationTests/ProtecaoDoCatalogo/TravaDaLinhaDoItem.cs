@@ -44,9 +44,12 @@ internal sealed class TravaDaLinhaDoItem : IAsyncDisposable
         AsyncServiceScope escopo = api.Services.CreateAsyncScope();
         UniPlusDbContext contexto = escopo.ServiceProvider.GetRequiredService<UniPlusDbContext>();
         IDbContextTransaction transacao = await contexto.Database.BeginTransactionAsync();
-        FormattableString trava = cadastro == "DADO_DO_CANDIDATO"
-            ? (FormattableString)$"SELECT 1 FROM configuracao.dados_do_candidato WHERE id = {id} FOR UPDATE"
-            : (FormattableString)$"SELECT 1 FROM configuracao.tipos_de_documento WHERE id = {id} FOR UPDATE";
+        FormattableString trava = cadastro switch
+        {
+            "DADO_DO_CANDIDATO" => $"SELECT 1 FROM configuracao.dados_do_candidato WHERE id = {id} FOR UPDATE",
+            "OFERTA_DE_CURSO" => $"SELECT 1 FROM configuracao.ofertas_de_curso WHERE id = {id} FOR UPDATE",
+            _ => $"SELECT 1 FROM configuracao.tipos_de_documento WHERE id = {id} FOR UPDATE",
+        };
         await contexto.Database.ExecuteSqlInterpolatedAsync(trava);
         int pid = await contexto.Database.SqlQuery<int>($"""SELECT pg_backend_pid() AS "Value" """).SingleAsync();
         return new TravaDaLinhaDoItem(api, escopo, transacao, pid);
