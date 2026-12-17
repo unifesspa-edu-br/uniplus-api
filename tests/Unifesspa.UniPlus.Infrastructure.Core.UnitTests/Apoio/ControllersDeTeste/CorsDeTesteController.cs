@@ -25,6 +25,13 @@ public sealed class OutroControllerQueDeclaraLocation : ControllerBase
     public IActionResult Criar() => NoContent();
 }
 
+[ApiController, Route("teste/cors/limite")]
+public sealed class ControllerQueDeclaraORetryAfterDoLimite : ControllerBase
+{
+    [HttpPost, EmiteHeader("Retry-After", "Segundos que faltam para poder tentar de novo.", Status = "429", Inteiro = true)]
+    public IActionResult Consultar() => NoContent();
+}
+
 [ApiController, Route("teste/cors/sem-header")]
 public sealed class ControllerQueNaoDeclaraNada : ControllerBase
 {

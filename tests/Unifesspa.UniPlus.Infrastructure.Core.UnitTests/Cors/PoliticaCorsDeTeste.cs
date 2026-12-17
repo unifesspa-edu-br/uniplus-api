@@ -22,6 +22,8 @@ using FrameworkCorsOptions = Microsoft.AspNetCore.Cors.Infrastructure.CorsOption
 /// </summary>
 internal static class PoliticaCorsDeTeste
 {
+    internal const string OrigemPermitida = "https://selecao.standalone.portaluni.com.br";
+
     internal static CorsPolicy Construir(bool allowAnyHeader, params Type[] controllers)
     {
         ServiceCollection services = new();
@@ -42,7 +44,7 @@ internal static class PoliticaCorsDeTeste
         new ConfigurationBuilder()
             .AddInMemoryCollection(new Dictionary<string, string?>
             {
-                ["Cors:AllowedOrigins:0"] = "https://selecao.standalone.portaluni.com.br",
+                ["Cors:AllowedOrigins:0"] = OrigemPermitida,
                 ["Cors:AllowAnyHeader"] = allowAnyHeader.ToString(),
             })
             .Build();
