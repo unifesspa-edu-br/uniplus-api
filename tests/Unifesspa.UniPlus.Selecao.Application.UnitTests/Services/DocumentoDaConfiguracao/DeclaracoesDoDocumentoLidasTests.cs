@@ -82,6 +82,22 @@ public sealed class DeclaracoesDoDocumentoLidasTests
     private static FaseNoDocumento UnicaFase(string texto) => Lidas(texto).Fases.Should().ContainSingle().Subject;
 
     [Fact]
+    public void De_AssinantesDeclarados_ConservaOrdemRepeticaoELiteral()
+    {
+        FaseNoDocumento fase = UnicaFase("""{"cronograma":{"fases":[{"chave":"fase","tipoFaseCodigo":"FASE","assinantes":[" conta-b ","conta-a"," conta-b "]}]}}""");
+        fase.Assinantes.Should().Equal(" conta-b ", "conta-a", " conta-b ");
+    }
+
+    [Theory]
+    [InlineData("[]")]
+    [InlineData("null")]
+    public void De_AssinantesVaziosOuAusentes_EquivaleAAusencia(string lista)
+    {
+        FaseNoDocumento fase = UnicaFase("""{"cronograma":{"fases":[{"chave":"fase","tipoFaseCodigo":"FASE","assinantes":LISTA}]}}""".Replace("LISTA", lista, StringComparison.Ordinal));
+        fase.Assinantes.Should().BeNull();
+    }
+
+    [Fact]
     public void De_ConsequenciaERotuloDaBanca_LeSomenteOCodigo()
     {
         JsonObject documento = JsonNode.Parse("""{"cronograma":{"fases":[{"chave":"fase","tipoFaseCodigo":"FASE","bancasRequeridas":[{"chave":"banca","tipoBancaCodigo":"BANCA","consequenciaDaAusencia":"ELIMINA_DO_PROCESSO","consequenciaDaAusenciaRotulo":"Texto ignorado"}]}]}}""")!.AsObject();

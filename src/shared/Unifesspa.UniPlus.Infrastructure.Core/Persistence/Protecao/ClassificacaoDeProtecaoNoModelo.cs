@@ -54,6 +54,16 @@ public static class ClassificacaoDeProtecaoNoModelo
         return builder;
     }
 
+    /// <summary>Declara a classificação de uma coluna de coleção primitiva que difere do padrão do tipo.</summary>
+    public static PrimitiveCollectionBuilder<TProperty> ClassificaComo<TProperty>(
+        this PrimitiveCollectionBuilder<TProperty> builder,
+        ClassificacaoDeProtecao classificacao)
+    {
+        ArgumentNullException.ThrowIfNull(builder);
+        builder.HasAnnotation(AnotacaoDaPropriedade, Validar(classificacao));
+        return builder;
+    }
+
     /// <summary>
     /// A classificação da coluna: Pessoal, no mínimo, para os membros de auditoria pela interface ou pela base;
     /// senão, a anotação da propriedade; senão, o padrão do tipo. <see langword="null"/> quando nada foi declarado.
@@ -70,12 +80,7 @@ public static class ClassificacaoDeProtecaoNoModelo
             return anotada is { } maisAlta && maisAlta > ClassificacaoDeProtecao.Pessoal ? maisAlta : ClassificacaoDeProtecao.Pessoal;
         }
 
-        if (anotada is not null)
-        {
-            return anotada;
-        }
-
-        return PadraoDoTipo(propriedade.DeclaringType as IReadOnlyEntityType);
+        return anotada ?? PadraoDoTipo(propriedade.DeclaringType as IReadOnlyEntityType);
     }
 
     private static ClassificacaoDeProtecao? PadraoDoTipo(IReadOnlyEntityType? tipo)

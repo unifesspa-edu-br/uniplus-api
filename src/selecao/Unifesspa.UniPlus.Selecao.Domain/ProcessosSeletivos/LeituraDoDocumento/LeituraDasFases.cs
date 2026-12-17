@@ -46,7 +46,7 @@ internal static class LeituraDasFases
             return new(null, fase.PosicaoNoDocumento, fase.Chave, [TipoFaseNaoEncontrado(fase), .. declaracao.Recusas], ItensAdotadosDaFase.Nenhum);
         }
 
-        FaseCronograma adotada = FaseCronograma.Adotar(ChaveLocal.Criar(fase.Chave).Value, tipoDeFase, declaracao.Cronograma, declaracao.Publicacoes, declaracao.Bancas);
+        FaseCronograma adotada = FaseCronograma.Adotar(ChaveLocal.Criar(fase.Chave).Value, tipoDeFase, declaracao.Cronograma, declaracao.Publicacoes, declaracao.Bancas, fase.Assinantes);
         return new(adotada, fase.PosicaoNoDocumento, fase.Chave, declaracao.Recusas, declaracao.Itens);
     }
 

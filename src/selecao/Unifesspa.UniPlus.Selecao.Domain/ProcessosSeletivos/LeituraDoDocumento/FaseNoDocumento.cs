@@ -19,6 +19,9 @@ public sealed record FaseNoDocumento(
     /// <summary>A fase acontece no mesmo momento da fase que a antecede na lista; o documento sem o campo vale sem a marca.</summary>
     public bool NoMesmoMomentoDaAnterior { get; init; }
 
+    /// <summary>Códigos das pessoas que assinam, na ordem declarada.</summary>
+    public IReadOnlyList<string>? Assinantes { get; init; }
+
     /// <summary>Chave da etapa que faz a pré-análise.</summary>
     public string? EtapaDePreAnaliseChave { get; init; }
 

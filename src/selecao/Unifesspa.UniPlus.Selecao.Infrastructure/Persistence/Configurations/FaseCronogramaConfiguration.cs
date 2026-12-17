@@ -26,6 +26,8 @@ public sealed class FaseCronogramaConfiguration : IEntityTypeConfiguration<FaseC
 {
     private const int UnidadeSiglaMaxLength = 50;
 
+    private const string CampoDosAssinantes = "_codigosDosAssinantes";
+
     public void Configure(EntityTypeBuilder<FaseCronograma> builder)
     {
         ArgumentNullException.ThrowIfNull(builder);
@@ -49,6 +51,9 @@ public sealed class FaseCronogramaConfiguration : IEntityTypeConfiguration<FaseC
 
         builder.Property(f => f.EtapaDePreAnaliseChave).HasColumnName("etapa_de_pre_analise_chave").HasMaxLength(ChaveLocal.ComprimentoMaximo)
             .HasComment("Chave da etapa de conferência que antecede a fase.");
+        builder.Ignore(f => f.Assinantes);
+        builder.PrimitiveCollection<List<string>>(CampoDosAssinantes).HasColumnName("assinantes").IsRequired(false).UsePropertyAccessMode(PropertyAccessMode.Field)
+            .ClassificaComo(ClassificacaoDeProtecao.Pessoal).HasComment("Códigos das pessoas que assinam, na ordem declarada.");
         builder.Property(f => f.Ordem).HasComment("Posição da fase no cronograma.").IsRequired();
         builder.Property(f => f.NoMesmoMomentoDaAnterior).HasComment("Indica se a fase ocorre no mesmo momento da fase anterior.").HasColumnName("no_mesmo_momento_da_anterior").HasDefaultValue(false).IsRequired();
         builder.Property(f => f.TipoFaseOrigemId).HasColumnName("tipo_fase_origem_id").HasComment("Identificador da fase de origem copiado ao definir o cronograma.").IsRequired();

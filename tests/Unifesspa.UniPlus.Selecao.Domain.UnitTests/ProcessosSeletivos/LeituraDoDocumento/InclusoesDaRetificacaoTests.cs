@@ -37,6 +37,14 @@ public sealed class InclusoesDaRetificacaoTests
     }
 
     [Fact]
+    public void Ler_FaseNovaComAssinantes_LevaListaAInclusao()
+    {
+        FaseNoDocumento nova = Fase(1, "nova", "RESULTADO") with { Assinantes = ["conta-b", "conta-a", "conta-b"] };
+        InclusoesLidas lidas = Ler(Documento(Fase(0, "existente"), nova));
+        lidas.Fases.Single().Assinantes!.Codigos.Should().Equal("conta-b", "conta-a", "conta-b");
+    }
+
+    [Fact]
     public void Ler_FaseNovaNoMeio_ReposicionaAoFim()
     {
         InclusoesLidas lidas = Ler(Documento(Fase(0, "nova", "RESULTADO"), Fase(1, "existente")));
