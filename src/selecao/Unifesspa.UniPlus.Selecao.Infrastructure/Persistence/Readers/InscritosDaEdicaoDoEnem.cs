@@ -17,6 +17,9 @@ using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Repositories;
 /// </summary>
 public sealed class InscritosDaEdicaoDoEnem : IInscritosDaEdicaoDoEnem
 {
+    // Cada parte do envio contém no máximo mil inscrições.
+    private const int LimiteDeInscricoesPorParte = 1000;
+
     private readonly UniPlusDbContext _context;
     private readonly IUniPlusEncryptionService _encryption;
 
@@ -54,6 +57,40 @@ public sealed class InscritosDaEdicaoDoEnem : IInscritosDaEdicaoDoEnem
             .ConfigureAwait(false);
 
         return [.. cpfs.Values];
+    }
+
+    /// <inheritdoc />
+    public async Task<IReadOnlyList<Guid>> ListarIdsDasInscricoesAsync(
+        Guid processoSeletivoId, string edicaoCodigo, CancellationToken cancellationToken = default) =>
+        await DaEdicao(_context, processoSeletivoId, edicaoCodigo)
+            .OrderBy(i => i.Id)
+            .Select(i => i.Id)
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
+
+    /// <inheritdoc />
+    public async Task<IReadOnlyList<string>> ListarCpfsDasInscricoesAsync(
+        IReadOnlyCollection<Guid> inscricaoIds, CancellationToken cancellationToken = default)
+    {
+        ConferirOLimiteDeUmaParte(inscricaoIds);
+        if (inscricaoIds.Count == 0)
+        {
+            return [];
+        }
+
+        Guid[] ids = [.. inscricaoIds];
+        Dictionary<Guid, string> cpfs = await CpfDaInscricao.LerAsync(
+            _context.RespostasDaInscricao.Where(r => ids.Contains(r.InscricaoId)), _encryption, cancellationToken).ConfigureAwait(false);
+        return [.. cpfs.Values.Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal)];
+    }
+
+    private static void ConferirOLimiteDeUmaParte(IReadOnlyCollection<Guid> inscricaoIds)
+    {
+        ArgumentNullException.ThrowIfNull(inscricaoIds);
+        if (inscricaoIds.Count > LimiteDeInscricoesPorParte)
+        {
+            throw new ArgumentException("A parte deve ter no máximo 1000 inscrições.", nameof(inscricaoIds));
+        }
     }
 
     internal static IQueryable<InscricaoRecord> DaEdicao(UniPlusDbContext context, Guid processoSeletivoId, string edicaoCodigo)
