@@ -190,7 +190,7 @@ AtualizacaoDosFundamentos,
             Produtos: [ProdutoDaFase.Criar(HomologacaoDasInscricoesDeTeste.ResultadoDaFase, PapelDaPublicacaoPrevista.Definitivo)],
             RegraRecurso: null,
             TiposDeDecisao: [TipoMotivoDeDecisao.IsencaoDaTaxa.Codigo(), TipoMotivoDeDecisao.HomologacaoDasInscricoes.Codigo()],
-            RegraDeHomologacao: HomologacaoDasInscricoesDeTeste.Regra()),
+            RegraDeHomologacao: HomologacaoDasInscricoesDeTeste.RegraSemCondicao()),
         bancasRequeridas: [BancasDeTeste.DaHomologacaoDasInscricoesDaFase()]).Value!;
 
     private const string AtualizacaoDosFundamentos =

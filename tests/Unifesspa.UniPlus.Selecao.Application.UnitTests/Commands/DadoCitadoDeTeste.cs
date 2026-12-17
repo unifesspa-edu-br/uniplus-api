@@ -14,6 +14,7 @@ using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Application.UnitTests.TestSupport;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.HomologacaoDasInscricoes;
 using Unifesspa.UniPlus.Selecao.Domain.UnitTests.Cenarios;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Testes.Compartilhado;
@@ -47,9 +48,11 @@ internal static class DadoCitadoDeTeste
             .Criar().Value!;
 
     /// <summary>O processo conforme que coleta o dado e exige um documento sob o gatilho dele.</summary>
-    public static ProcessoSeletivo ProcessoQueColetaODado(bool comItemNovo, bool citaDadoAusenteDoCatalogo = false)
+    public static ProcessoSeletivo ProcessoQueColetaODado(
+        bool comItemNovo, bool citaDadoAusenteDoCatalogo = false, RegraDeHomologacaoDasInscricoes? regraDeHomologacao = null)
     {
-        ProcessoSeletivo processo = ProcessoSeletivoConformeBuilder.Criar("PS Eixos nos handlers", out Guid faseId);
+        ProcessoSeletivo processo = ProcessoSeletivoConformeBuilder.Criar(
+            "PS Eixos nos handlers", regraDeHomologacao ?? HomologacaoDasInscricoesDeTeste.RegraSemCondicao(), out Guid faseId);
         processo.DefinirItens(comItemNovo ? [Item(TipoDeCampo.SimOuNao), ItemNovo()] : [Item(TipoDeCampo.SimOuNao)])
             .IsSuccess.Should().BeTrue();
         processo.DefinirDocumentosExigidos([RegraDeComprovacao.CriarRegraDeDocumento(ExigenciaComGatilho(faseId, citaDadoAusenteDoCatalogo), 0).Value!])

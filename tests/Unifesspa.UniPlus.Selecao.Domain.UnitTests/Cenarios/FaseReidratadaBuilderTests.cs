@@ -84,7 +84,7 @@ public sealed class FaseReidratadaBuilderTests
         CausasDaFaseTrocada(processo, sem).Should().Contain("MotivoDeDecisao.TipoDeDecisaoNaoDeclarado");
     }
 
-    [Fact(DisplayName = "Sem as bancas exigidas, a conferência recusa só a homologação das inscrições sem banca e a fase original não muda")]
+    [Fact(DisplayName = "Sem as bancas exigidas, a conferência recusa a homologação sem banca e a fase original não muda")]
     public void SemBancasExigidas_ConferenciaRecusaAHomologacaoSemBanca()
     {
         ProcessoSeletivo processo = ProcessoConformeFactory.Criar();

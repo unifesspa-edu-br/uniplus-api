@@ -21,6 +21,7 @@ using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Services;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence;
+using Unifesspa.UniPlus.Selecao.IntegrationTests.NotasDoEnem;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.Outbox.Cascading;
 using Unifesspa.UniPlus.Testes.Compartilhado;
 
@@ -34,7 +35,7 @@ using Unifesspa.UniPlus.Testes.Compartilhado;
 /// cenário o descarta ao fim de cada teste, para que cada host feche as conexões com o banco. Com cliente informado, o host
 /// é de quem o criou.
 /// </remarks>
-internal sealed class CenarioDaPublicacaoDoRascunho(CascadingFixture fixture, ClienteDoRascunhoDeTeste? cliente = null, bool comCicloDeRecurso = false) : IAsyncDisposable
+internal sealed class CenarioDaPublicacaoDoRascunho(CascadingFixture fixture, ClienteDoRascunhoDeTeste? cliente = null, bool comCicloDeRecurso = false, bool comNotaDoEnem = false) : IAsyncDisposable
 {
     private static readonly string HashDoDocumento = string.Concat(Enumerable.Repeat("cd01234567", 7))[..64];
 
@@ -154,17 +155,24 @@ internal sealed class CenarioDaPublicacaoDoRascunho(CascadingFixture fixture, Cl
     {
         await using AsyncServiceScope escopo = fixture.Factory.Services.CreateAsyncScope();
         UniPlusDbContext banco = escopo.ServiceProvider.GetRequiredService<UniPlusDbContext>();
-        (ProcessoSeletivo processo, DocumentoAPublicar documento) = await ProcessoSeletivoPublicavelSeeder.SemearAsync(
-            banco, new OpcoesDoProcessoSeletivoPublicavel
-            {
-                Nome = $"Origem do documento {Guid.CreateVersion7()}",
-                UnidadeAdministradoraOrigemId = UnidadesDeTeste.Ceps.OrigemId,
-                ComDadosDaInscricao = true,
-                FasesAdicionais = [FaseDeInscricaoNoMesmoMomento()],
-                ComCicloDeRecurso = comCicloDeRecurso,
-            });
+        (ProcessoSeletivo processo, DocumentoAPublicar documento) = await ProcessoSeletivoPublicavelSeeder.SemearAsync(banco, await OpcoesDoProcessoCompletoAsync(banco));
 
         return (processo.Id, documento.Id, processo.AtendimentoEspecializado!.Recursos.Single().RecursoCodigo);
+    }
+
+    // O processo que confirma o retorno do INEP precisa de etapa com a nota do ENEM; os demais seguem sem ela.
+    private async Task<OpcoesDoProcessoSeletivoPublicavel> OpcoesDoProcessoCompletoAsync(UniPlusDbContext banco)
+    {
+        OpcoesDoProcessoSeletivoPublicavel opcoes = new()
+        {
+            Nome = $"Origem do documento {Guid.CreateVersion7()}",
+            UnidadeAdministradoraOrigemId = UnidadesDeTeste.Ceps.OrigemId,
+            ComDadosDaInscricao = true,
+            FasesAdicionais = [FaseDeInscricaoNoMesmoMomento()],
+            ComCicloDeRecurso = comCicloDeRecurso,
+        };
+
+        return comNotaDoEnem ? await ProcessoDoEnemPublicadoDeTeste.ComNotaDoEnemAsync(banco, opcoes) : opcoes;
     }
 
     private static FaseCronograma FaseDeInscricaoNoMesmoMomento() =>

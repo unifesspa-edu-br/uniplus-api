@@ -162,11 +162,9 @@ public sealed class ObterConformidadeProcessoSeletivoQueryHandlerTests
     {
         ConformidadeProcessoSeletivoDto? result = await ConformidadeAsync(ComODefinitivoEmDuasFases());
 
-        result!.Avisos.Should().ContainSingle().Which.Should().BeEquivalentTo(
-            new AvisoConformidadeDto(
-                CodigosDeAvisoDeConformidade.CronogramaTipoDefinitivoEmMaisDeUmLugar,
-                DimensaoConformidade.Cronograma,
-                result.Avisos[0].Mensagem));
+        AvisoConformidadeDto aviso = result!.Avisos
+            .Single(static a => a.Codigo == CodigosDeAvisoDeConformidade.CronogramaTipoDefinitivoEmMaisDeUmLugar);
+        aviso.Dimensao.Should().Be(DimensaoConformidade.Cronograma);
         result.Itens.Should().NotContain(i => i.Codigo == CodigosDeAvisoDeConformidade.CronogramaTipoDefinitivoEmMaisDeUmLugar);
     }
 

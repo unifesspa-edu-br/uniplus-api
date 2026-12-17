@@ -111,20 +111,12 @@ internal static class PayloadsDoEnvelopeFechado
         unidadeResponsavelId = catalogos.UnidadeId,
     };
 
-    // A fase que publica o resultado homologa as inscrições: aponta o resultado dela e confirma o retorno do INEP, com o motivo desfavorável escolhido na fase.
+    // A fase que publica o resultado homologa as inscrições: aponta o resultado dela e homologa toda inscrição enviada, porque o processo não tem
+    // etapa com a nota do ENEM e a confirmação do INEP só vale com ela.
     internal static object RegraDeHomologacaoDoResultado() => new
     {
         resultadoAtoCodigo = CodigoAtoResultado,
-        alternativas = new[]
-        {
-            new
-            {
-                condicoes = new[]
-                {
-                    new { tipo = "RESULTADO_NO_RETORNO_DO_INEP", edicaoDoExame = 2026, motivoDesfavoravelCodigo = HomologacaoDasInscricoesDeTeste.MotivoSemResultadoNoInep, enquadramento = (object?)null },
-                },
-            },
-        },
+        alternativas = Array.Empty<object>(),
     };
 
     internal static object[] ProdutosDoResultado() =>

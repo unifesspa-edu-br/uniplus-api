@@ -266,7 +266,7 @@ public sealed class ConformidadeDoTipoDeAtoUnicoTests
             FaseQuePublica(1, "CLASSIFICACAO", ProdutoDaFase.Criar("RESULTADO_CLASSIFICACAO", PapelDaPublicacaoPrevista.Definitivo)),
             FaseQuePublica(2, "HABILITACAO", ProdutoDaFase.Criar("RESULTADO_CLASSIFICACAO", PapelDaPublicacaoPrevista.Definitivo)));
 
-        AvisoConformidade aviso = ChecklistDeConformidade.AvaliarAvisos(processo.Declaracao(), NomesDoResultadoDeClassificacao).Should().ContainSingle().Subject;
+        AvisoConformidade aviso = AvisosDoTipoDefinitivo(processo, NomesDoResultadoDeClassificacao).Should().ContainSingle().Subject;
 
         aviso.Codigo.Should().Be(CodigosDeAvisoDeConformidade.CronogramaTipoDefinitivoEmMaisDeUmLugar);
         aviso.Dimensao.Should().Be(DimensaoConformidade.Cronograma);
@@ -280,7 +280,7 @@ public sealed class ConformidadeDoTipoDeAtoUnicoTests
             FaseQuePublica(1, "CLASSIFICACAO", ProdutoDaFase.Criar("RESULTADO_CLASSIFICACAO", PapelDaPublicacaoPrevista.Definitivo)),
             FaseQuePublica(2, "HABILITACAO", ProdutoDaFase.Criar("RESULTADO_CLASSIFICACAO", PapelDaPublicacaoPrevista.Definitivo)));
 
-        AvisoConformidade aviso = ChecklistDeConformidade.AvaliarAvisos(processo.Declaracao(), NomesDosTiposDeAtoDeTeste.Nenhum).Should().ContainSingle().Subject;
+        AvisoConformidade aviso = AvisosDoTipoDefinitivo(processo, NomesDosTiposDeAtoDeTeste.Nenhum).Should().ContainSingle().Subject;
 
         aviso.Mensagem.Should().StartWith("Um tipo de ato está declarado como resultado definitivo em mais de uma fase ou etapa (").And.NotContain("RESULTADO_CLASSIFICACAO");
     }
@@ -296,7 +296,7 @@ public sealed class ConformidadeDoTipoDeAtoUnicoTests
         etapa.DefinirProdutos([ProdutoDaEtapa.Criar("RESULTADO_CLASSIFICACAO", PapelDaPublicacaoPrevista.Definitivo)]).IsSuccess.Should().BeTrue();
         processo.DefinirEtapas([etapa], new([])).IsSuccess.Should().BeTrue();
 
-        ChecklistDeConformidade.AvaliarAvisos(processo.Declaracao(), NomesDoResultadoDeClassificacao).Should().ContainSingle().Which.Mensagem
+        AvisosDoTipoDefinitivo(processo, NomesDoResultadoDeClassificacao).Should().ContainSingle().Which.Mensagem
             .Should().Contain("na fase 'Classificação' e na etapa 'Prova Objetiva' (ordem 1)");
     }
 
@@ -308,7 +308,7 @@ public sealed class ConformidadeDoTipoDeAtoUnicoTests
                 ProdutoDaFase.Criar("RESULTADO_HOMOLOGACAO", PapelDaPublicacaoPrevista.Preliminar),
                 ProdutoDaFase.Criar("RESULTADO_HOMOLOGACAO", PapelDaPublicacaoPrevista.Definitivo)));
 
-        ChecklistDeConformidade.AvaliarAvisos(processo.Declaracao(), NomesDoResultadoDeClassificacao).Should().BeEmpty();
+        AvisosDoTipoDefinitivo(processo, NomesDoResultadoDeClassificacao).Should().BeEmpty();
     }
 
     [Fact(DisplayName = "Aviso nunca impede a publicação: o processo com o aviso publica e o checklist não tem item vermelho por causa dele")]
@@ -323,6 +323,11 @@ public sealed class ConformidadeDoTipoDeAtoUnicoTests
             .Where(static i => i.Codigo.StartsWith("cronograma_", StringComparison.Ordinal)).Should().OnlyContain(static i => i.Ok);
         PublicarComUnicos(processo, TiposDeAtoUnicosDeTeste.Nenhum).IsSuccess.Should().BeTrue();
     }
+
+    /// <summary>Só os avisos do tipo definitivo repetido: a fase que homologa do cenário não tem condição e gera, à parte, o aviso de homologação sem condição.</summary>
+    private static List<AvisoConformidade> AvisosDoTipoDefinitivo(ProcessoSeletivo processo, NomesDosTiposDeAto nomes) =>
+        [.. ChecklistDeConformidade.AvaliarAvisos(processo.Declaracao(), nomes)
+            .Where(static aviso => aviso.Codigo == CodigosDeAvisoDeConformidade.CronogramaTipoDefinitivoEmMaisDeUmLugar)];
 
     private static NomesDosTiposDeAto NomesDoResultadoDeClassificacao { get; } =
         NomesDosTiposDeAtoDeTeste.Com(("RESULTADO_CLASSIFICACAO", "Resultado da classificação"));

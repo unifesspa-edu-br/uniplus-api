@@ -52,7 +52,8 @@ public sealed class RetificacaoDaHomologacaoComMotivoFavoravelEndpointTests(Casc
     {
         (HttpClient cliente, Guid processo, Guid documento) = await PublicadoAntigoAsync();
         (JsonObject enviado, _) = await EnvioUnicoDaRetificacaoDeTeste.LerAVersaoVigenteAsync(cliente, processo);
-        enviado["motivosDeDecisao"]!.AsArray().Add(MotivoFavoravelDaInclusao());
+        // A exportação omite a lista vazia: sem a condição do INEP, a versão antiga não tem nenhum motivo.
+        (enviado["motivosDeDecisao"] ??= new JsonArray()).AsArray().Add(MotivoFavoravelDaInclusao());
         using HttpResponseMessage resposta = await EnviarComAConfiguracaoAsync(cliente, processo, documento, enviado);
         resposta.StatusCode.Should().Be(HttpStatusCode.NoContent, await resposta.Content.ReadAsStringAsync());
         (JsonObject atual, _) = await EnvioUnicoDaRetificacaoDeTeste.LerAVersaoVigenteAsync(cliente, processo);

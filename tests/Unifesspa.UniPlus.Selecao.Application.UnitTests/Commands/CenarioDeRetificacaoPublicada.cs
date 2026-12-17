@@ -128,6 +128,23 @@ internal sealed class CenarioDeRetificacaoPublicada
             .Returns([.. catalogo.Select(f => f.Codigo == Dado ? f with { ProtecaoAprovada = false } : f)]);
     }
 
+    /// <summary>O catálogo vivo também tem o dado das edições do ENEM, cujas opções o processo declara.</summary>
+    public async Task ComEdicoesDoEnemNoCatalogoAsync()
+    {
+        IReadOnlyList<DadoCandidatoView> catalogo = await _handlers.CatalogoDeDados.ListarAsync(CancellationToken.None);
+        DadoCandidatoView edicoes = DadoDoCatalogo(TipoDoDado.Opcao, "PESSOAL") with
+        {
+            Id = Guid.CreateVersion7(),
+            Codigo = "EDICOES_DO_ENEM",
+            Nome = "Edições do ENEM",
+            Binding = "CAMPO_FORMULARIO:EDICOES_DO_ENEM",
+            Cardinalidade = CodigoComRotulo<QuantidadeDeValores>.De(QuantidadeDeValores.VariosValores),
+            FonteValores = CodigoComRotulo<FonteValoresDado>.De(FonteValoresDado.OpcoesDoProcesso),
+            Dependencias = [],
+        };
+        _handlers.CatalogoDeDados.ListarAsync(Arg.Any<CancellationToken>()).Returns([.. catalogo, edicoes]);
+    }
+
     /// <summary>
     /// A versão publicada congelou o resultado do cronograma como tipo comum (não único, não congela), e
     /// o catálogo de hoje o declara único e congelante.

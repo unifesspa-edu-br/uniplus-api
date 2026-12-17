@@ -122,8 +122,14 @@ internal static class ExemploDeProcessoSeletivoProcessoRico
             EtapaRedacao(variante),
             EtapaEntrevista(variante, permutar),
             EtapaDefesa(variante, permutar),
+            .. EtapaDaNotaDoEnemSePublicavel(variante, comBancasExigidasNaPublicacao),
         ], permutar), new([])).IsSuccess.Should().BeTrue();
     }
+
+    // A regra de homologação do exemplo confirma o retorno do INEP, que a publicação só aceita em processo com etapa de nota do ENEM;
+    // o registro de referência não a tem, para os bytes congelados não mudarem.
+    private static EtapaProcesso[] EtapaDaNotaDoEnemSePublicavel(int variante, bool comRequisitosDaPublicacao) =>
+        comRequisitosDaPublicacao ? [Cenarios.EtapaDaNotaDoEnemDeTeste.Reidratar("etapa_nota_enem", EtapaId(5, variante), 5, "RESULTADO_FINAL")] : [];
 
     internal static void DefinirOfertaEClassificacao(ProcessoSeletivo processo, int variante, bool permutar, int vagasOfertadasBase)
     {

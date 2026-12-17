@@ -91,7 +91,7 @@ internal static class ProcessoConformeFactory
     /// </summary>
     internal static FaseCronograma FaseConforme(
         RegraRecursoFase? regraRecurso = null, bool semUnidadeResponsavel = false, IReadOnlyList<BancaRequerida>? bancas = null,
-        bool coletaSolicitacaoIsencao = false)
+        bool coletaSolicitacaoIsencao = false, bool comConfirmacaoDoInep = false)
     {
         Result<FaseCronograma> fase = FaseCronograma.Criar(Unifesspa.UniPlus.Kernel.Domain.ValueObjects.ChaveLocal.Criar("fase").Value!,
             OrigensDoTipoDeFaseDeTeste.Da(
@@ -99,7 +99,7 @@ internal static class ProcessoConformeFactory
                 coletaSolicitacaoIsencao: coletaSolicitacaoIsencao),
             new DecisoesDeCronogramaDaFase(
                 Ordem: 1, Inicio: new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero), Fim: new DateTimeOffset(2026, 1, 31, 0, 0, 0, TimeSpan.Zero), UnidadeResponsavel: semUnidadeResponsavel ? null : UnidadesDeTeste.Ceps),
-            HomologacaoDasInscricoesDeTeste.PublicacoesDaFaseQueHomologa(ProdutosDaFaseConforme(comRecurso: regraRecurso is not null), regraRecurso),
+            HomologacaoDasInscricoesDeTeste.PublicacoesDaFaseQueHomologa(ProdutosDaFaseConforme(comRecurso: regraRecurso is not null), regraRecurso, comConfirmacaoDoInep: comConfirmacaoDoInep),
             bancasRequeridas: bancas ?? BancasDaFaseConforme(regraRecurso));
 
         fase.IsSuccess.Should().BeTrue(fase.Error?.Message);

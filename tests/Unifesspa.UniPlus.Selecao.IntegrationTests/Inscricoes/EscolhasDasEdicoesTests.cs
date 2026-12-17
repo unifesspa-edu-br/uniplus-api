@@ -266,7 +266,6 @@ public sealed class EscolhasDasEdicoesTests
             .ComOrigem(OrigemValoresColeta.OpcoesDoProcesso).NaSecao(FormularioDeTeste.Secao).Construir();
         ProcessoSeletivo processo = NovoProcessoDeInscricao(nome, camposAdicionais: [campo],
             enem: (("SAUDE_E_BIOLOGICAS", "Saúde e Biológicas"), edicaoDaHomologacao));
-        DefinirClassificacaoEnem(processo);
         DefinirEdicoesDoEnem(processo,
             [OpcaoDoDado.Criar(Dado, "2024", "ENEM 2024", 0).Value!, OpcaoDoDado.Criar(Dado, "2025", "ENEM 2025", 1).Value!,
              OpcaoDoDado.Criar(Dado, "2027", "ENEM 2027", 2).Value!], 3);
@@ -277,19 +276,6 @@ public sealed class EscolhasDasEdicoesTests
         processo.DefinirOpcoesDoDado(Dado, [.. opcoes.Select((o, i) => new OpcaoNoDocumento(i, o.Codigo, o.Rotulo))], quantidadeMinimaDeEscolhas: null, quantidadeMaximaDeEscolhas: quantidadeMaxima,
             new DadoDoCatalogoParaOpcoes(OpcoesVemDoProcesso: true, AceitaVariosValores: true, [], "Nome do dado"), CatalogoDeLeiautesDoInep.Padrao)
             .IsSuccess.Should().BeTrue();
-
-    private static void DefinirClassificacaoEnem(ProcessoSeletivo processo) =>
-        processo.DefinirClassificacao(ConfiguracaoClassificacao.Criar(new DeclaracaoDaClassificacao
-        {
-            RegraCalculo = ReferenciaRegra.De(RegraDeCalculoDaNota.MediaPonderada.Codigo(), "v1", new string('b', 64)),
-            RegraArredondamento = ReferenciaRegra.De(RegraDeArredondamentoDaNota.Truncar.Codigo(), "v1", new string('c', 64)),
-            CasasArredondamento = 2,
-            RegraOrdemAlocacao = ReferenciaRegra.De(RegraDeOrdemDeAlocacao.PrimeiraOpcaoPrioritaria.Codigo(), "v1", new string('d', 64)),
-            BaseadoEmEnem = true,
-            ResolucaoPesoAreaEnem = QuadroPesoAreaEnemDeTeste.Resolucao,
-            QuadroPesoAreaEnem = QuadroPesoAreaEnemDeTeste.Completo(),
-            EscalaNotaFinal = 100m,
-        }).Value!).IsSuccess.Should().BeTrue();
 
     private static InscricaoRequest Pedido(ProcessoSeletivo processo, params string[] edicoes) =>
         PedidoDeEnvio(processo, new Dictionary<string, JsonElement> { [Dado] = JsonSerializer.SerializeToElement(edicoes) });

@@ -23,14 +23,28 @@ internal static class RetificacaoDeProcessoPublicadoDeTeste
     internal static async Task<(HttpClient Client, Guid ProcessoId, Guid DocumentoDaRetificacao)> PublicadoAsync(CascadingFixture fixture, string nome)
     {
         ArgumentNullException.ThrowIfNull(fixture);
-        CascadingApiFactory api = fixture.Factory;
-        await TiposDeAtoSeeder.SemearAsync(api.Services);
+        await TiposDeAtoSeeder.SemearAsync(fixture.Factory.Services);
+
+        return await PublicarOProcessoSemeadoAsync(fixture.Factory, await SemearProcessoAsync(fixture.Factory, nome));
+    }
+
+    /// <summary>O mesmo que <see cref="PublicadoAsync"/>, com etapa de nota do ENEM e a regra de homologação que confirma o retorno do INEP.</summary>
+    internal static async Task<(HttpClient Client, Guid ProcessoId, Guid DocumentoDaRetificacao)> PublicadoComNotaDoEnemAsync(CascadingFixture fixture, string nome)
+    {
+        ArgumentNullException.ThrowIfNull(fixture);
+        await TiposDeAtoSeeder.SemearAsync(fixture.Factory.Services);
+
+        return await PublicarOProcessoSemeadoAsync(fixture.Factory, await SemearProcessoComNotaDoEnemAsync(fixture.Factory, nome));
+    }
+
+    private static async Task<(HttpClient Client, Guid ProcessoId, Guid DocumentoDaRetificacao)> PublicarOProcessoSemeadoAsync(
+        CascadingApiFactory api, (Guid ProcessoId, Guid DocumentoDaAbertura) semeado)
+    {
         HttpClient client = api.CreateClient();
-        (Guid processoId, Guid documentoDaAbertura) = await SemearProcessoAsync(api, nome);
-        using HttpResponseMessage publicacao = await PublicarAsync(client, processoId, documentoDaAbertura);
+        using HttpResponseMessage publicacao = await PublicarAsync(client, semeado.ProcessoId, semeado.DocumentoDaAbertura);
         publicacao.StatusCode.Should().Be(HttpStatusCode.NoContent, await publicacao.Content.ReadAsStringAsync());
 
-        return (client, processoId, await SemearDocumentoConfirmadoAsync(api, processoId));
+        return (client, semeado.ProcessoId, await SemearDocumentoConfirmadoAsync(api, semeado.ProcessoId));
     }
 
     /// <summary>

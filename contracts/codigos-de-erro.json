@@ -6812,6 +6812,11 @@
       "titulo": "A confirmação do INEP não está entre as condições da homologação"
     },
     {
+      "codigo": "uniplus.selecao.homologacao_das_inscricoes.confirmacao_do_inep_sem_nota_do_enem",
+      "status": 422,
+      "titulo": "A confirmação do INEP só vale em processo com a nota do ENEM"
+    },
+    {
       "codigo": "uniplus.selecao.homologacao_das_inscricoes.edicao_do_exame_invalida",
       "status": 422,
       "titulo": "A edição do exame da condição é inválida (de 1998 a 2100)"

@@ -76,10 +76,27 @@ internal static class ProcessoDoEnemPublicadoDeTeste
         Guid ofertaHumanistica = Guid.CreateVersion7();
         await using AsyncServiceScope scope = fixture.Factory.Services.CreateAsyncScope();
         UniPlusDbContext db = scope.ServiceProvider.GetRequiredService<UniPlusDbContext>();
-        Dictionary<string, ReferenciaRegra> regras = await db.RolDeRegras.Where(r => r.Versao == "v1").ToDictionaryAsync(r => r.Codigo, r => r.Referencia());
-        (ProcessoSeletivo processo, DocumentoAPublicar documento) = await ProcessoSeletivoPublicavelSeeder.SemearAsync(db, new OpcoesDoProcessoSeletivoPublicavel { Nome = $"PS Medicina notas do ENEM {Guid.CreateVersion7()}", Complementar = p => etapaDoEnem = ConfigurarEnem(p, ofertaTecnologica, ofertaHumanistica, regras), FimDasInscricoes = fimDasInscricoes, ComBancaDeImportacaoDasNotas = true });
+        Dictionary<string, ReferenciaRegra> regras = await RegrasAsync(db);
+        (ProcessoSeletivo processo, DocumentoAPublicar documento) = await ProcessoSeletivoPublicavelSeeder.SemearAsync(db, new OpcoesDoProcessoSeletivoPublicavel { Nome = $"PS Medicina notas do ENEM {Guid.CreateVersion7()}", Complementar = p => etapaDoEnem = ConfigurarEnem(p, DistribuicaoDasDuasOfertas(ofertaTecnologica, ofertaHumanistica, regras), regras), FimDasInscricoes = fimDasInscricoes, ComBancaDeImportacaoDasNotas = true, ComConfirmacaoDoInep = true });
         return (new Publicado(processo.Id, etapaDoEnem, ofertaTecnologica, ofertaHumanistica), documento.Id);
     }
+
+    /// <summary>
+    /// As opções dadas, com a etapa de nota do ENEM, a classificação pelos pesos por área, as edições do ENEM declaradas e a regra de
+    /// homologação que confirma o retorno do INEP: o processo em que essa confirmação vale. A oferta é uma só, do grupo Saúde e Biológicas.
+    /// </summary>
+    internal static async Task<OpcoesDoProcessoSeletivoPublicavel> ComNotaDoEnemAsync(UniPlusDbContext db, OpcoesDoProcessoSeletivoPublicavel opcoes)
+    {
+        ArgumentNullException.ThrowIfNull(db);
+        ArgumentNullException.ThrowIfNull(opcoes);
+        Dictionary<string, ReferenciaRegra> regras = await RegrasAsync(db);
+        ConfiguracaoDistribuicaoVagas[] distribuicao = [DistribuicaoDaOferta(Guid.CreateVersion7(), ("SAUDE_E_BIOLOGICAS", "Saúde e Biológicas"), OfertaCursoDeTeste.Medicina, regras)];
+
+        return opcoes with { Complementar = processo => ConfigurarEnem(processo, distribuicao, regras), ComConfirmacaoDoInep = true };
+    }
+
+    private static Task<Dictionary<string, ReferenciaRegra>> RegrasAsync(UniPlusDbContext db) =>
+        db.RolDeRegras.Where(r => r.Versao == "v1").ToDictionaryAsync(r => r.Codigo, r => r.Referencia());
 
     private static async Task AguardarRegistroAsync(CascadingFixture fixture, Guid processoId)
     {
@@ -92,7 +109,7 @@ internal static class ProcessoDoEnemPublicadoDeTeste
         await AtoNoRegistroCentral.LerAsync(fixture.Factory, atoId);
     }
 
-    private static Guid ConfigurarEnem(ProcessoSeletivo processo, Guid ofertaTecnologica, Guid ofertaHumanistica, Dictionary<string, ReferenciaRegra> regras)
+    private static Guid ConfigurarEnem(ProcessoSeletivo processo, ConfiguracaoDistribuicaoVagas[] distribuicao, Dictionary<string, ReferenciaRegra> regras)
     {
         EtapaProcesso etapa = EtapaProcesso.Criar(Unifesspa.UniPlus.Kernel.Domain.ValueObjects.ChaveLocal.Criar("etapa").Value!,
             new IdentificacaoDaEtapa(Nome: "Nota do ENEM", Carater: CaraterEtapa.Classificatoria, TipoEtapa: TipoEtapaSnapshot.Criar(Guid.CreateVersion7(), "NOTA_ENEM", "Nota do ENEM", admitePontuacao: true, admiteEliminacao: true, notaDeOrigemNoEnem: true, exigeCorrecaoIndependente: false).Value!, Ordem: 1, FaseCodigo: "RESULTADO_FINAL"),
@@ -101,7 +118,7 @@ internal static class ProcessoDoEnemPublicadoDeTeste
 
         Exigir(processo.DefinirEtapas([etapa], new([])));
 
-        DefinirDistribuicao(processo, ofertaTecnologica, ofertaHumanistica, regras);
+        Exigir(processo.DefinirDistribuicaoVagas(distribuicao, DadosDeModalidadeDeTeste.DoCatalogo));
         Cenarios.PublicoDasEtapasDeTeste.Declarar(processo, etapa);
         Cenarios.PublicoDasEtapasDeTeste.DeclararBancas(processo);
 
@@ -110,16 +127,11 @@ internal static class ProcessoDoEnemPublicadoDeTeste
         return etapa.Id;
     }
 
-    private static void DefinirDistribuicao(ProcessoSeletivo processo, Guid ofertaTecnologica, Guid ofertaHumanistica, Dictionary<string, ReferenciaRegra> regras)
-    {
-        Exigir(processo.DefinirDistribuicaoVagas(
-            [
-                DistribuicaoDaOferta(ofertaTecnologica, ("TECNOLOGICA", "Tecnológica"), OfertaCursoDeTeste.Medicina, regras),
-                DistribuicaoDaOferta(ofertaHumanistica, ("HUMANISTICA_I", "Humanística I"), OfertaCursoDeTeste.Pedagogia, regras),
-            ],
-            DadosDeModalidadeDeTeste.DoCatalogo));
-
-    }
+    private static ConfiguracaoDistribuicaoVagas[] DistribuicaoDasDuasOfertas(Guid ofertaTecnologica, Guid ofertaHumanistica, Dictionary<string, ReferenciaRegra> regras) =>
+    [
+        DistribuicaoDaOferta(ofertaTecnologica, ("TECNOLOGICA", "Tecnológica"), OfertaCursoDeTeste.Medicina, regras),
+        DistribuicaoDaOferta(ofertaHumanistica, ("HUMANISTICA_I", "Humanística I"), OfertaCursoDeTeste.Pedagogia, regras),
+    ];
 
     private static void DefinirDadosDoEnem(ProcessoSeletivo processo)
     {

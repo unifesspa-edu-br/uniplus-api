@@ -16,6 +16,7 @@ using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Services;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence;
+using Unifesspa.UniPlus.Selecao.IntegrationTests.NotasDoEnem;
 
 /// <summary>
 /// O que os testes do host real fazem para publicar e retificar um processo: semear o processo com o documento do
@@ -30,6 +31,16 @@ internal static class PublicacaoPeloEndpointDeTeste
         UniPlusDbContext db = scope.ServiceProvider.GetRequiredService<UniPlusDbContext>();
         (ProcessoSeletivo processo, DocumentoAPublicar documento) = await ProcessoSeletivoPublicavelSeeder
             .SemearAsync(db, new OpcoesDoProcessoSeletivoPublicavel { Nome = $"{nome} {Guid.CreateVersion7()}", Complementar = complementar });
+        return (processo.Id, documento.Id);
+    }
+
+    /// <summary>O processo semeado como em <see cref="SemearProcessoAsync"/>, mas com etapa de nota do ENEM e a regra de homologação que confirma o retorno do INEP.</summary>
+    internal static async Task<(Guid ProcessoId, Guid DocumentoId)> SemearProcessoComNotaDoEnemAsync(CascadingApiFactory api, string nome)
+    {
+        await using AsyncServiceScope scope = api.Services.CreateAsyncScope();
+        UniPlusDbContext db = scope.ServiceProvider.GetRequiredService<UniPlusDbContext>();
+        OpcoesDoProcessoSeletivoPublicavel opcoes = await ProcessoDoEnemPublicadoDeTeste.ComNotaDoEnemAsync(db, new() { Nome = $"{nome} {Guid.CreateVersion7()}" });
+        (ProcessoSeletivo processo, DocumentoAPublicar documento) = await ProcessoSeletivoPublicavelSeeder.SemearAsync(db, opcoes);
         return (processo.Id, documento.Id);
     }
 

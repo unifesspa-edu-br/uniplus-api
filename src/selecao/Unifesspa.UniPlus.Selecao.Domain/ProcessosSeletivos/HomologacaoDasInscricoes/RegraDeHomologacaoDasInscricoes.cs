@@ -21,8 +21,12 @@ public sealed record RegraDeHomologacaoDasInscricoes
     public bool HomologaTodaInscricaoEnviada => Alternativas.Count == 0;
 
     /// <summary>Se alguma alternativa tem a condição de resultado no retorno do INEP.</summary>
-    public bool TemConfirmacaoDoInep => Alternativas.Any(static alternativa =>
-        alternativa.Condicoes.Any(static condicao => condicao.Tipo == TipoDeCondicaoDeHomologacao.ResultadoNoRetornoDoInep));
+    public bool TemConfirmacaoDoInep => CondicoesDoInep().Any();
+
+    public IEnumerable<(CondicaoDeHomologacao Condicao, int Alternativa, int Posicao)> CondicoesDoInep() =>
+        Alternativas.SelectMany(static (alternativa, indice) => alternativa.Condicoes
+            .Select((condicao, posicao) => (Condicao: condicao, Alternativa: indice, Posicao: posicao)))
+            .Where(static item => item.Condicao.Tipo == TipoDeCondicaoDeHomologacao.ResultadoNoRetornoDoInep);
 
     /// <summary>Se a outra regra aponta o mesmo resultado e tem as mesmas alternativas, na mesma ordem: a ordem muda os motivos da inscrição.</summary>
     public bool MesmoConteudo(RegraDeHomologacaoDasInscricoes outra)

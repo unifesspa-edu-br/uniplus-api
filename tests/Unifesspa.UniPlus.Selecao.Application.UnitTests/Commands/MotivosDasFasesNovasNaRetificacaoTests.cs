@@ -63,7 +63,8 @@ public sealed class MotivosDasFasesNovasNaRetificacaoTests
     [Fact]
     public async Task Retificar_FaseNovaComMotivo_GravaNaVersaoNova()
     {
-        CenarioDeRetificacaoPublicada cenario = Cenario();
+        CenarioDeRetificacaoPublicada cenario = Cenario(comNotaDoEnem: true);
+        await cenario.ComEdicoesDoEnemNoCatalogoAsync();
         IReadOnlyList<MotivoEscolhidoComOrigem> escolhasPublicadas = MotivosDeDecisaoDoProcessoDeTeste.Escolha(cenario.Processo);
         cenario.Servicos.MotivosEscolhidos.ListarEscolhaAtualComOrigemAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(escolhasPublicadas);
         (Result resposta, _) = await Retificar(cenario, Motivo[..^1] + ",\"justificativaDaInclusao\":\"Inclusão necessária\"}," + MotivoFavoravel);
@@ -107,9 +108,9 @@ public sealed class MotivosDasFasesNovasNaRetificacaoTests
         await NadaGravado(cenario);
     }
 
-    private static CenarioDeRetificacaoPublicada Cenario(bool desativado = false)
+    private static CenarioDeRetificacaoPublicada Cenario(bool desativado = false, bool comNotaDoEnem = false)
     {
-        CenarioDeRetificacaoPublicada cenario = CenarioDeRetificacaoPublicada.Publicado();
+        CenarioDeRetificacaoPublicada cenario = comNotaDoEnem ? PublicadoComNotaDoEnem() : CenarioDeRetificacaoPublicada.Publicado();
         IReadOnlyList<MotivoEscolhidoComOrigem> escolhasPublicadas = [];
         cenario.Servicos.MotivosEscolhidos.ListarEscolhaAtualComOrigemAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(escolhasPublicadas);
         cenario.Servicos.MotivosEscolhidos.ListarEscolhaAtualAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns([.. escolhasPublicadas.Select(static escolha => escolha.Escolhido)]);
@@ -121,6 +122,16 @@ public sealed class MotivosDasFasesNovasNaRetificacaoTests
             [new TipoFaseView(Guid.CreateVersion7(), "NOVA", "Nova", null, false, false, null, false, false, false, "NO_EDITAL")]);
         ConfigurarBancaEMotivo(cenario, desativado);
         return cenario;
+    }
+
+    private static CenarioDeRetificacaoPublicada PublicadoComNotaDoEnem()
+    {
+        ProcessoSeletivo processo = DadoCitadoDeTeste.ProcessoQueColetaODado(comItemNovo: false, regraDeHomologacao: HomologacaoDasInscricoesDeTeste.Regra());
+        processo.DefinirClassificacao(EtapaDaNotaDoEnemDeTeste.ClassificacaoPelosPesosDoEnem()).IsSuccess.Should().BeTrue();
+        EtapaDaNotaDoEnemDeTeste.SubstituirEtapasPorNotaDoEnem(processo);
+        EtapaDaNotaDoEnemDeTeste.DeclararEdicoesDoEnem(processo, "2025", "2026");
+
+        return CenarioDeRetificacaoPublicada.DaVersaoPublicada(processo, Publicar(processo));
     }
 
     private static void ConfigurarBancaEMotivo(CenarioDeRetificacaoPublicada cenario, bool desativado)

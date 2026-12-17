@@ -16,6 +16,7 @@ using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
 using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
 using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
 using Unifesspa.UniPlus.Regras.Enums;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.HomologacaoDasInscricoes;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Vagas;
 using Unifesspa.UniPlus.Selecao.Domain.Services;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence;
@@ -80,12 +81,21 @@ internal static partial class ProcessoSeletivoPublicavelSeeder
             ? HomologacaoDasInscricoesDeTeste.PublicacoesDaFaseQueHomologaComRecurso(
                 prazoDoCatalogo: regras?[RegraDePrazoDoRecurso.ContadoDaPublicacaoDoAto.Codigo()],
                 procedimentoDoCatalogo: regras?[RegraDeProcedimentoDoRecurso.Recorrecao.Codigo()],
-                formularioCodigo: "RECURSO_RESULTADO")
+                formularioCodigo: "RECURSO_RESULTADO",
+                comConfirmacaoDoInep: opcoes.ConfirmaORetornoDoInep)
             : new PublicacoesDaFase(
             Produtos: opcoes.ProdutosDaFase ?? [ProdutoDaFase.Criar(HomologacaoDasInscricoesDeTeste.ResultadoDaFase, PapelDaPublicacaoPrevista.Definitivo)],
             RegraRecurso: opcoes.RegraDeRecursoDaFase,
             TiposDeDecisao: TiposDeDecisaoDaFaseUnica,
-            RegraDeHomologacao: HomologacaoDasInscricoesDeTeste.Regra(opcoes.ProdutosDaFase is { Count: > 0 } ? opcoes.ProdutosDaFase[0].AtoCodigo : HomologacaoDasInscricoesDeTeste.ResultadoDaFase));
+            RegraDeHomologacao: RegraDeHomologacaoDaFaseUnica(opcoes));
+
+    // A confirmação do INEP só vale em processo com etapa de nota do ENEM; nos demais a regra homologa toda inscrição enviada.
+    private static RegraDeHomologacaoDasInscricoes RegraDeHomologacaoDaFaseUnica(OpcoesDoProcessoSeletivoPublicavel opcoes)
+    {
+        string resultado = opcoes.ProdutosDaFase is { Count: > 0 } ? opcoes.ProdutosDaFase[0].AtoCodigo : HomologacaoDasInscricoesDeTeste.ResultadoDaFase;
+
+        return opcoes.ConfirmaORetornoDoInep ? HomologacaoDasInscricoesDeTeste.Regra(resultado) : HomologacaoDasInscricoesDeTeste.RegraSemCondicao(resultado);
+    }
 
     // O período de recurso conta em dias úteis: quem o declara precisa do calendário de dias úteis vigente no cadastro.
     private static async Task GarantirCalendarioVigenteDoRecursoAsync(UniPlusDbContext db, OpcoesDoProcessoSeletivoPublicavel opcoes)
@@ -291,6 +301,11 @@ internal sealed record OpcoesDoProcessoSeletivoPublicavel
 {
     public required string Nome { get; init; }
     public bool ClassificacaoPeloEnem { get; init; }
+
+    /// <summary>A regra de homologação confirma o retorno do INEP, que só vale em processo com etapa de nota do ENEM: vale para quem classifica pelo ENEM ou, com isto, para quem declara a etapa do ENEM por conta própria.</summary>
+    public bool ComConfirmacaoDoInep { get; init; }
+
+    internal bool ConfirmaORetornoDoInep => ClassificacaoPeloEnem || ComConfirmacaoDoInep;
     public bool ColetaSolicitacaoIsencao { get; init; }
 
     /// <summary>Acrescenta à fase de resultado a banca separada de importação das notas do INEP, que o processo com nota do ENEM aceita, mas não exige.</summary>

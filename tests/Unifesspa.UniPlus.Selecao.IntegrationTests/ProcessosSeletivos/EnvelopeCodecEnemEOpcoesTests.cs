@@ -154,13 +154,13 @@ public sealed class EnvelopeCodecEnemEOpcoesTests
             BaseadoEmEnem = baseadoEmEnem,
         }).Value!, etapaDeNotaDoEnem: false);
 
-    private static FaseCronograma FaseDeResultadoFinal() => FaseCronograma.Criar(Unifesspa.UniPlus.Kernel.Domain.ValueObjects.ChaveLocal.Criar("fase").Value!,
+    private static FaseCronograma FaseDeResultadoFinal(bool comConfirmacaoDoInep) => FaseCronograma.Criar(Unifesspa.UniPlus.Kernel.Domain.ValueObjects.ChaveLocal.Criar("fase").Value!,
         OrigensDoTipoDeFaseDeTeste.Da(
             origemId: Guid.CreateVersion7(), codigo: "RESULTADO_FINAL", origemData: OrigemDataFase.NoEdital, agrupaEtapas: true, permitePedidoDeReenvio: false, coletaInscricao: true,
             coletaSolicitacaoIsencao: false),
         new DecisoesDeCronogramaDaFase(
             Ordem: 1, Inicio: new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero), Fim: new DateTimeOffset(2026, 1, 31, 0, 0, 0, TimeSpan.Zero), UnidadeResponsavel: UnidadesDeTeste.Ceps),
-        HomologacaoDasInscricoesDeTeste.PublicacoesDaFaseQueHomologa(),
+        HomologacaoDasInscricoesDeTeste.PublicacoesDaFaseQueHomologa(comConfirmacaoDoInep: comConfirmacaoDoInep),
         bancasRequeridas: [BancasDeTeste.DaHomologacaoDasInscricoesDaFase()]).Value!;
 
     /// <summary>
@@ -188,7 +188,7 @@ public sealed class EnvelopeCodecEnemEOpcoesTests
     private static void DefinirCronogramaEEtapa(ProcessoSeletivo processo, bool etapaDeNotaDoEnem)
     {
         processo.DefinirCronogramaFases([
-            FaseDeResultadoFinal(),
+            FaseDeResultadoFinal(comConfirmacaoDoInep: etapaDeNotaDoEnem),
         ], [], new([])).IsSuccess.Should().BeTrue();
         processo.DefinirEtapas([
             EtapaProcesso.Criar(Unifesspa.UniPlus.Kernel.Domain.ValueObjects.ChaveLocal.Criar("etapa").Value!,

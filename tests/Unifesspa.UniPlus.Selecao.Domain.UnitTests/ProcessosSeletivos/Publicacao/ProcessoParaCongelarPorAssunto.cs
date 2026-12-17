@@ -138,6 +138,6 @@ internal static class ProcessoParaCongelarPorAssunto
             ],
             RegraRecurso: null,
             HomologacaoDasInscricoesDeTeste.TiposDeDecisao,
-            HomologacaoDasInscricoesDeTeste.Regra(ResultadoClassificacao)),
+            HomologacaoDasInscricoesDeTeste.RegraSemCondicao(ResultadoClassificacao)),
         bancasRequeridas: [BancasDeTeste.DaHomologacaoDasInscricoesDaFase()]).Value!;
 }
