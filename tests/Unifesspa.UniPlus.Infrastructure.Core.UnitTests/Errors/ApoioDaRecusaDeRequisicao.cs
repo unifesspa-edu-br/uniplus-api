@@ -11,6 +11,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 
 using Unifesspa.UniPlus.Infrastructure.Core.Errors;
+using Unifesspa.UniPlus.Kernel.Results;
 
 /// <summary>
 /// O contexto de ação e o registro de erros mínimos para exercitar a fábrica da recusa de
