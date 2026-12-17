@@ -170,6 +170,8 @@ Requisitos afetados: UNI-REQ-0152, 0235 e 0242, 0264, 0330, 0341, 0343 e 0345 (i
 
 ### Complemento (2026-12-13)
 
+*A Emenda 17 acrescenta os atos do INEP ao que o vice só pratica durante a substituição registrada, preservando o histórico abaixo.*
+
 **Contexto.** A distribuição entre bancas e a responsabilidade individual por cadastro são decisões distintas.
 
 **Decisão.** `formaDeAtribuicaoAosAvaliadores`, congelada por banca, governa a atribuição interna. Presidência e vice têm os mesmos poderes; somente a publicação do resultado pelo vice exige substituição registrada e vigente; durante a substituição, só o vice publica. Presidência e vice podem devolver para nova análise com justificativa, no alcance da designação. O pedido de devolução também tem justificativa. A atribuição vigente e cada mudança são gravadas juntas. A pré-análise só confere e pede reenvio, e a análise aplica a reserva a quem pré-analisou enquanto essa pessoa integrar a banca de análise. Para assumir ou receber trabalho, a gravação serializa pela designação de destino antes de contar a capacidade usada e efetivar a atribuição. A unicidade protege a primeira atribuição e a revisão protege as alterações seguintes. A conclusão libera capacidade. Rever reenvio na mesma pré-análise concluída segue a exceção do UNI-REQ-0645.
@@ -269,6 +271,8 @@ A existência e o alcance da banca citada são diagnóstico no documento editáv
 A recusa de código de catálogo inexistente no cadastro segue a regra vigente. A retificação é um envio único, com a mesma conferência em conjunto e a mesma gravação da publicação, sem rascunho de retificação. O alcance da retificação segue a ADR-0175, Emenda 3; quando ela incluir bancas, usa o mesmo plano de identidades das bancas, sob a trava do processo e o `If-Match` vigentes, antes de congelar. A retirada de banca com citações editáveis preserva as chaves declaradas; referências operacionais com FK obrigatória impedem a retirada, conforme a ADR-0170.
 
 ## Emenda 9 (2026-12-13) — homologação das inscrições e atos do INEP
+
+*A Emenda 17 ajusta quem pratica os atos do INEP durante a substituição registrada da presidência, preservando o histórico abaixo.*
 
 **Contexto.** Quando a regra publicada de homologação depende do retorno do INEP, a conferência desse retorno faz parte do trabalho necessário para decidir as inscrições. As Emendas 3 e 4 exigiam uma banca de importação das notas separada da banca de homologação. A Emenda 8 declara a autoridade de publicação, mas não esclarece o resultado definitivo direto.
 
@@ -373,3 +377,13 @@ Na etapa anterior à inscrição que cita modalidade, a fase de inscrição pode
 ## Emenda 16 (2026-12-17) — trava da composição da banca
 
 Nas Emendas 10 e 12, a referência à mesma trava do processo é substituída pela trava na linha da mesma banca. A substituição de integrante e a gravação de atribuição, voto ou decisão reconferem a composição sob travas incompatíveis nessa linha, mantidas até o fim da gravação. A operação limitada à composição usa a trava da banca prevista na [ADR-0170](0170-contexto-de-persistencia-unico-para-os-modulos-do-monolito.md), Emendas 7 e 8, e dispensa a trava de coordenação do processo. Quando a atribuição, o voto ou a decisão também exigir a trava do processo, aplica-se a ordem da [ADR-0170](0170-contexto-de-persistencia-unico-para-os-modulos-do-monolito.md), Emenda 7.
+
+## Emenda 17 (2026-12-17) — vice em exercício nos atos do INEP
+
+**Contexto.** A Emenda 9 atribui à presidência da banca de homologação das inscrições a geração e a baixa do arquivo de envio ao INEP e a importação do retorno. O Complemento da Emenda 3 e a Emenda 8 exigem a substituição registrada só para o vice publicar. Ficava sem regra quem pratica os atos do INEP enquanto a presidência está substituída.
+
+**Decisão.** Esta emenda prevalece sobre a Emenda 9 e sobre o Complemento da Emenda 3 nesse ponto. Durante o período de substituição da presidência registrado no sistema, com início, fim e motivo (Emenda 8), o vice em exercício faz o trabalho da presidência da banca de homologação das inscrições, inclusive gerar e baixar o envio ao INEP e importar o retorno, e a presidência substituída não pratica esses atos. Terminado o período, ou antecipado o seu fim, a presidência titular volta a praticá-los. Fora da substituição registrada e vigente, o vice não gera, não baixa e não importa. A resolução das divergências do retorno continua com cada integrante designado, e a publicação segue a Emenda 8. Decisão do líder técnico de 16/12/2026, ratificada pelo PO do CEPS em 17/12/2026.
+
+**Consequências.** A autorização dos atos do INEP confere a substituição registrada e vigente, como na publicação. Durante o período, aceita o vice e recusa a presidência substituída; fora dele, aceita a presidência titular e recusa o vice. A prova cobre os três casos. Requisitos afetados: UNI-REQ-0339 e 0649.
+
+**Referências.** [api#2320](https://github.com/unifesspa-edu-br/uniplus-api/issues/2320), [api#2613](https://github.com/unifesspa-edu-br/uniplus-api/issues/2613).
