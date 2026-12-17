@@ -41,7 +41,6 @@ public static class ListarEnviosAoInepQueryHandler
             .ListarAsync(query.ProcessoSeletivoId, query.EtapaProcessoId, query.Edicao, cancellationToken)
             .ConfigureAwait(false);
 
-        return Result<IReadOnlyList<GeracaoDeEnvioDto>>.Success([.. historico.Select(g => new GeracaoDeEnvioDto(
-            g.Id, g.EdicaoCodigo, g.LeiauteCodigo, g.LeiauteVersao, g.GeradoPor, g.GeradoPorNome, g.GeradoEm, g.TotalDeCpfs))]);
+        return Result<IReadOnlyList<GeracaoDeEnvioDto>>.Success([.. historico.Select(GeracaoDeEnvioDto.De)]);
     }
 }

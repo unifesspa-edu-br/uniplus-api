@@ -8,6 +8,7 @@ using Microsoft.EntityFrameworkCore;
 
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
+using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Records;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Repositories;
@@ -55,6 +56,22 @@ public sealed class GeracoesDeEnvioAoInepPersistenceTests : IClassFixture<Inscri
         gravada.InscricoesNasPartes.Count(i => i.NumeroDaParte == 1).Should().Be(1000);
         gravada.InscricoesNasPartes.Count(i => i.NumeroDaParte == 2).Should().Be(1);
         (await leitura.Inscricoes.CountAsync(i => inscricoes.Contains(i.Id))).Should().Be(1001);
+    }
+
+    [Fact]
+    public async Task ListarAsync_EnvioDividido_DevolvePartesCarregadas()
+    {
+        Escopo escopo = await NovoEscopoAsync(_fixture);
+        Guid[] inscricoes = await CriarInscricoesAsync(escopo);
+        GeracaoDeEnvioAoInep geracao = CriarGeracao(escopo, inscricoes.Length);
+        geracao.DividirEmPartes(inscricoes);
+        await SalvarAsync(geracao);
+        await using UniPlusDbContext leitura = _fixture.CreateDbContext();
+        IReadOnlyList<GeracaoDeEnvioAoInep> resultado = await new GeracaoDeEnvioAoInepRepository(leitura)
+            .ListarAsync(escopo.ProcessoId, escopo.EtapaId, Edicao);
+        GeracaoDeEnvioAoInep gravada = resultado.Should().ContainSingle().Subject;
+        gravada.TotalDePartes.Should().Be(2);
+        gravada.Partes.Should().Equal(new ParteDoEnvio(1, 1000), new ParteDoEnvio(2, 1));
     }
 
     [Fact]

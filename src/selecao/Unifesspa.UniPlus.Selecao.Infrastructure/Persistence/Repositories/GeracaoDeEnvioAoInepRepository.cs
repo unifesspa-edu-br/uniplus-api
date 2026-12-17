@@ -29,6 +29,7 @@ public sealed class GeracaoDeEnvioAoInepRepository : IGeracaoDeEnvioAoInepReposi
     {
         return await _context.GeracoesDeEnvioAoInep
             .AsNoTracking()
+            .Include(g => g.InscricoesNasPartes)
             .Where(g => g.ProcessoSeletivoId == processoSeletivoId
                 && g.EtapaProcessoId == etapaProcessoId
                 && g.EdicaoCodigo == edicaoCodigo)

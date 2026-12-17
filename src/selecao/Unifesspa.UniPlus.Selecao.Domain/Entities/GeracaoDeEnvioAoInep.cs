@@ -39,6 +39,13 @@ public sealed class GeracaoDeEnvioAoInep : IForensicEntity
     public IReadOnlyList<InscricaoNaParteDoEnvio> InscricoesNasPartes =>
         [.. _inscricoesNasPartes.OrderBy(static inscricao => inscricao.NumeroDaParte).ThenBy(static inscricao => inscricao.InscricaoId)];
 
+    public IReadOnlyList<ParteDoEnvio> Partes =>
+        [.. _inscricoesNasPartes.GroupBy(static inscricao => inscricao.NumeroDaParte)
+            .OrderBy(static grupo => grupo.Key)
+            .Select(static grupo => new ParteDoEnvio(grupo.Key, grupo.Count()))];
+
+    public int TotalDePartes => Partes.Count;
+
     // Construtor de materialização do EF Core.
     private GeracaoDeEnvioAoInep()
     {

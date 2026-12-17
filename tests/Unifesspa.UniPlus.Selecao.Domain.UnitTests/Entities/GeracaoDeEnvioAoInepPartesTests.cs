@@ -29,6 +29,27 @@ public sealed class GeracaoDeEnvioAoInepPartesTests
         }
     }
 
+    [Theory]
+    [InlineData(1000, 1, 1000)]
+    [InlineData(1001, 2, 1)]
+    public void Partes_EnvioDividido_InformaNumerosEQuantidades(int quantidade, int totalDePartes, int quantidadeDaUltimaParte)
+    {
+        GeracaoDeEnvioAoInep geracao = CriarGeracao(quantidade);
+        geracao.DividirEmPartes(CriarIds(quantidade));
+        geracao.TotalDePartes.Should().Be(totalDePartes);
+        geracao.Partes.Should().HaveCount(totalDePartes);
+        geracao.Partes[0].Should().Be(new ParteDoEnvio(1, 1000));
+        geracao.Partes[^1].Should().Be(new ParteDoEnvio(totalDePartes, quantidadeDaUltimaParte));
+    }
+
+    [Fact]
+    public void Partes_EnvioNuncaDividido_EstaVaziaEInformaTotalZero()
+    {
+        GeracaoDeEnvioAoInep geracao = CriarGeracao(1);
+        geracao.Partes.Should().BeEmpty();
+        geracao.TotalDePartes.Should().Be(0);
+    }
+
     [Fact]
     public void InscricoesNasPartes_EnvioNuncaDividido_EstaVazia() =>
         CriarGeracao(1).InscricoesNasPartes.Should().BeEmpty();
