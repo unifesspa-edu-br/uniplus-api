@@ -7,7 +7,7 @@ public interface IGeracaoDeEnvioAoInepRepository
 {
     Task AdicionarAsync(GeracaoDeEnvioAoInep geracao, CancellationToken cancellationToken = default);
 
-    /// <summary>As gerações do escopo, da mais recente para a mais antiga, pela ordem de registro.</summary>
+    /// <summary>As gerações do escopo com suas partes, da mais recente para a mais antiga, pela ordem de registro.</summary>
     Task<IReadOnlyList<GeracaoDeEnvioAoInep>> ListarAsync(
         Guid processoSeletivoId, Guid etapaProcessoId, string edicaoCodigo, CancellationToken cancellationToken = default);
 }

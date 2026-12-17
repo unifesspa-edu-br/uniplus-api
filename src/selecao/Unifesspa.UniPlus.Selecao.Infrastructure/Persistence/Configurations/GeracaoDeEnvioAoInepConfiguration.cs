@@ -47,6 +47,9 @@ public sealed class GeracaoDeEnvioAoInepConfiguration : IEntityTypeConfiguration
         builder.Property<long>(OrdemDeRegistro).UseIdentityAlwaysColumn().ValueGeneratedOnAdd().HasComment("Ordem atribuída pelo banco para desempatar envios do mesmo escopo.");
         builder.HasIndex(OrdemDeRegistro).IsUnique().HasDatabaseName("ux_geracoes_de_envio_ao_inep_ordem_de_registro");
 
+        builder.Ignore(g => g.Partes);
+        builder.Ignore(g => g.TotalDePartes);
+
         builder.HasMany(g => g.InscricoesNasPartes)
             .WithOne()
             .HasForeignKey(i => i.GeracaoDeEnvioId)
