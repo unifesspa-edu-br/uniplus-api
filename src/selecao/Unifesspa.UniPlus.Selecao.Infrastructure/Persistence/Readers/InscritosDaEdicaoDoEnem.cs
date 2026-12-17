@@ -5,6 +5,7 @@ using Microsoft.EntityFrameworkCore;
 using Unifesspa.UniPlus.Infrastructure.Core.Cryptography;
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
 using Unifesspa.UniPlus.Regras.Services;
+using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
@@ -17,9 +18,6 @@ using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Repositories;
 /// </summary>
 public sealed class InscritosDaEdicaoDoEnem : IInscritosDaEdicaoDoEnem
 {
-    // Cada parte do envio contém no máximo mil inscrições.
-    private const int LimiteDeInscricoesPorParte = 1000;
-
     private readonly UniPlusDbContext _context;
     private readonly IUniPlusEncryptionService _encryption;
 
@@ -87,9 +85,9 @@ public sealed class InscritosDaEdicaoDoEnem : IInscritosDaEdicaoDoEnem
     private static void ConferirOLimiteDeUmaParte(IReadOnlyCollection<Guid> inscricaoIds)
     {
         ArgumentNullException.ThrowIfNull(inscricaoIds);
-        if (inscricaoIds.Count > LimiteDeInscricoesPorParte)
+        if (inscricaoIds.Count > GeracaoDeEnvioAoInep.LimiteDeInscricoesPorParte)
         {
-            throw new ArgumentException("A parte deve ter no máximo 1000 inscrições.", nameof(inscricaoIds));
+            throw new ArgumentException($"A parte deve ter no máximo {GeracaoDeEnvioAoInep.LimiteDeInscricoesPorParte} inscrições.", nameof(inscricaoIds));
         }
     }
 
