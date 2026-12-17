@@ -1,0 +1,58 @@
+namespace Unifesspa.UniPlus.Selecao.Application.UnitTests.Queries.NotasDoEnem;
+
+using AwesomeAssertions;
+using NSubstitute;
+using Unifesspa.UniPlus.Kernel.Results;
+using Unifesspa.UniPlus.Selecao.Application.Abstractions;
+using Unifesspa.UniPlus.Selecao.Application.Commands.NotasDoEnem;
+using Unifesspa.UniPlus.Selecao.Application.DTOs.NotasDoEnem;
+using Unifesspa.UniPlus.Selecao.Application.Queries.NotasDoEnem;
+using Unifesspa.UniPlus.Selecao.Application.UnitTests.Commands.NotasDoEnem;
+using Unifesspa.UniPlus.Selecao.Domain.Entities;
+using Unifesspa.UniPlus.Selecao.Domain.Errors;
+using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
+using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
+
+public sealed class ObterEnvioAoInepQueryHandlerTests
+{
+    private readonly CenarioDoEnemDeTeste _cenario = new("2025");
+    private readonly IGeracaoDeEnvioAoInepRepository _geracoes = Substitute.For<IGeracaoDeEnvioAoInepRepository>();
+
+    [Fact]
+    public async Task Obter_EnvioDoEscopo_DevolveDtoComPartes()
+    {
+        GeracaoDeEnvioAoInep geracao = GeracaoDeEnvioAoInep.Registrar(
+            new EdicaoDoEnemDaEtapa(_cenario.ProcessoId, _cenario.EtapaSemEnem.Id, "2025"),
+            "codigo", "v1", new string('a', 64), new AutoriaDoRegistro("conta", null, DateTimeOffset.UnixEpoch), 1);
+        geracao.DividirEmPartes([Guid.NewGuid()]);
+        _geracoes.ObterAsync(_cenario.ProcessoId, _cenario.EtapaSemEnem.Id, "2025", geracao.Id, Arg.Any<CancellationToken>())
+            .Returns(geracao);
+        Result<GeracaoDeEnvioDto> resultado = await ObterAsync(_cenario.EtapaSemEnem.Id, geracao.Id);
+        resultado.IsSuccess.Should().BeTrue();
+        resultado.Value!.Id.Should().Be(geracao.Id);
+        resultado.Value.Partes.Should().Equal(new ParteDoEnvioDto(1, 1));
+    }
+
+    [Fact]
+    public async Task Obter_EnvioAusenteOuAlheio_Recusa()
+    {
+        Result<GeracaoDeEnvioDto> resultado = await ObterAsync(_cenario.EtapaDoEnem.Id, Guid.NewGuid());
+        resultado.Error!.Code.Should().Be(NotasDoEnemErrorCodes.EnvioAoInepNaoEncontrado);
+    }
+
+    [Fact]
+    public async Task Obter_EscopoRecusado_PropagaRecusaSemConsultarEnvio()
+    {
+        Guid etapa = Guid.NewGuid();
+        ResolvedorDoEscopoDeNotasDoEnem escopos = Escopos();
+        Result<EscopoDeNotasDoEnem> esperado = await escopos.ResolverAsync(_cenario.ProcessoId, etapa, "2025", false, CancellationToken.None);
+        Result<GeracaoDeEnvioDto> resultado = await ObterAsync(etapa, Guid.NewGuid());
+        resultado.Error.Should().Be(esperado.Error);
+        await _geracoes.DidNotReceiveWithAnyArgs().ObterAsync(default, default, default!, default, default);
+    }
+
+    private ResolvedorDoEscopoDeNotasDoEnem Escopos() => new(_cenario.Processos, _cenario.Codecs);
+
+    private Task<Result<GeracaoDeEnvioDto>> ObterAsync(Guid etapa, Guid envio) =>
+        ObterEnvioAoInepQueryHandler.Handle(new(_cenario.ProcessoId, etapa, "2025", envio), Escopos(), _geracoes, CancellationToken.None);
+}

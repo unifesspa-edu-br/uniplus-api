@@ -105,4 +105,22 @@ public sealed class EnviosAoInepController : ControllerBase
         return resultado.IsSuccess ? Ok(resultado.Value) : resultado.ToActionResult(_mapper);
     }
 
+    /// <summary>Obtém uma geração do envio ao INEP e suas partes.</summary>
+    [HttpGet(BaseDaEdicao + "/envios-ao-inep/{envioId:guid}")]
+    [EndpointName("ObterEnvioAoInep")]
+    [ExigePermissaoNoProcesso(PermissaoSelecao.EnviosInepGerar, ParametroDaRota = RotaDoProcesso.ParametroAninhado)]
+    [VendorMediaType(Resource = "envio-ao-inep", Versions = [1])]
+    [ProducesResponseType(typeof(GeracaoDeEnvioDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status406NotAcceptable)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status422UnprocessableEntity)]
+    public async Task<IActionResult> ObterEnvio(
+        Guid processoSeletivoId, Guid etapaId, string edicao, Guid envioId, CancellationToken cancellationToken)
+    {
+        Result<GeracaoDeEnvioDto> resultado = await _queryBus
+            .Send(new ObterEnvioAoInepQuery(processoSeletivoId, etapaId, edicao, envioId), cancellationToken)
+            .ConfigureAwait(false);
+        return resultado.IsSuccess ? Ok(resultado.Value) : resultado.ToActionResult(_mapper);
+    }
+
 }
