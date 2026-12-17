@@ -137,3 +137,7 @@ A ADR-0167 continua valendo: a ordem das recusas do congelamento permanece. Na e
 - UNI-REQ-0236, 0237, 0238, 0239, 0263; UNI-REQ-0429 (ordem das recusas); UNI-REQ-0576 (máscara do CPF).
 - ADRs: [0056](0056-modulo-configuracao-e-read-side-via-reader.md), [0078](0078-modelo-de-autorizacao-pbac-abac.md), [0079](0079-hierarquia-institucional-sem-heranca-de-permissao.md), [0081](0081-lgpd-by-design-dto-por-permissao.md), ADR-0109 (Emendas 16 e 19), [0121](0121-criptografia-de-dados-sensiveis-em-repouso.md), [0153](0153-projecao-por-protecao.md), [0172](0172-esquema-json-versionado-do-documento-de-configuracao.md), [0175](0175-o-processo-publicado-nao-tem-edicao-direta-nem-sessao-editorial.md), [0192](0192-o-pedido-duravel-de-email-contem-so-referencia-e-finalidade.md).
 - Emendas desta decisão: ADR-0109 (Emenda 16, complemento de 15/12/2026, substituído quanto aos assinantes pela Emenda 19 de 16/12/2026), ADR-0175 (Emenda 13 de 16/12/2026), ADR-0172 (emenda de 15/12/2026) e ADR-0153 (emenda de 15/12/2026).
+
+## Emenda (2026-12-17) — consulta da conta pelo CPF para designar na banca
+
+A restrição sobre onde o identificador da conta circula vale para o cadastro de assinantes. A consulta da conta pelo CPF para designar integrante de banca (ADR-0194) também o devolve, só a quem tem a permissão de designar na unidade responsável pela fase, junto com o nome para exibição e o CPF informado.
