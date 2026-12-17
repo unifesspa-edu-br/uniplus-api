@@ -2,17 +2,24 @@ namespace Unifesspa.UniPlus.Configuracao.IntegrationTests.Assinantes;
 
 using AwesomeAssertions;
 
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
+using Microsoft.IdentityModel.Protocols;
+using Microsoft.IdentityModel.Protocols.OpenIdConnect;
 
 using NSubstitute;
 
 using Unifesspa.UniPlus.Configuracao.Contracts;
+using Unifesspa.UniPlus.Configuracao.Infrastructure;
 using Unifesspa.UniPlus.Configuracao.Infrastructure.Persistence;
 using Unifesspa.UniPlus.Configuracao.Infrastructure.Persistence.Records;
 using Unifesspa.UniPlus.Configuracao.Infrastructure.Readers;
 using Unifesspa.UniPlus.Configuracao.IntegrationTests.Infrastructure;
 using Unifesspa.UniPlus.Infrastructure.Core.Authentication;
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
+using Unifesspa.UniPlus.IntegrationTests.Fixtures.Hosting;
 
 [Collection(ConfiguracaoDbCollection.Name)]
 public sealed class EmissorDasContasNoAssinanteReaderTests(ConfiguracaoDbFixture fixture) : IAsyncLifetime
@@ -42,20 +49,56 @@ public sealed class EmissorDasContasNoAssinanteReaderTests(ConfiguracaoDbFixture
         aptos.Select(pessoa => pessoa.Codigo).Should().Equal("conta-ficticia-aceita");
     }
 
+    [Fact]
+    public async Task Consultas_RegistrosDeProducao_EncontramSomenteContaDoEmissorPublicado()
+    {
+        await using UniPlusDbContext contexto = fixture.CreateDbContext(userId: "admin-teste");
+        CadastroDeAssinanteRecord aceita = RegistrosDeAssinanteDeTeste.ComAceite(43, Emissor, "conta-ficticia-publicada", Instante);
+        CadastroDeAssinanteRecord outra = RegistrosDeAssinanteDeTeste.ComAceite(44, Authority, "conta-ficticia-interna", Instante);
+        outra.UnidadeId = aceita.UnidadeId;
+        contexto.CadastroDeAssinantes.AddRange(aceita, outra);
+        await contexto.SaveChangesAsync();
+        using ServiceProvider servicos = CriarServicosDeProducao(contexto);
+        using IServiceScope escopo = servicos.CreateScope();
+        IAssinanteReader leitor = escopo.ServiceProvider.GetRequiredService<IAssinanteReader>();
+        IReadOnlyList<AssinanteView> porCodigos = await leitor.ListarPorCodigosAsync(["conta-ficticia-publicada", "conta-ficticia-interna"]);
+        IReadOnlyList<AssinanteView> aptos = await leitor.ListarAptosDasUnidadesAsync([aceita.UnidadeId]);
+        porCodigos.Select(pessoa => pessoa.Codigo).Should().Equal("conta-ficticia-publicada");
+        aptos.Select(pessoa => pessoa.Codigo).Should().Equal("conta-ficticia-publicada");
+    }
+
+    private static ServiceProvider CriarServicosDeProducao(UniPlusDbContext contexto)
+    {
+        IConfiguration configuracao = new ConfigurationManager
+        {
+            ["Auth:Authority"] = Authority,
+            ["Auth:Audience"] = "publico-teste",
+            ["Auth:ClientId"] = "aplicacao-teste",
+        };
+        IHostEnvironment ambiente = new HostApplicationBuilder(new HostApplicationBuilderSettings { DisableDefaults = true, EnvironmentName = Environments.Development }).Environment;
+        IServiceCollection servicos = new ServiceCollection().AddLogging();
+        servicos.AdicionarServicoDeTeste(ServiceDescriptor.Singleton(contexto));
+        servicos.AddConfiguracaoInfrastructure();
+        servicos.AddOidcAuthentication(configuracao, ambiente);
+        servicos.PostConfigure<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme, opcoes =>
+            opcoes.ConfigurationManager = new StaticConfigurationManager<OpenIdConnectConfiguration>(new OpenIdConnectConfiguration { Issuer = Emissor }));
+        return servicos.BuildServiceProvider();
+    }
+
     private static ServiceProvider CriarServicos(UniPlusDbContext contexto)
     {
         IEmissorDasContas emissor = Substitute.For<IEmissorDasContas>();
         emissor.ObterAsync(Arg.Any<CancellationToken>()).Returns(Emissor);
         ServiceCollection servicos = new();
-        servicos.AddSingleton(Microsoft.Extensions.Options.Options.Create(new AuthOptions
+        servicos.AdicionarServicoDeTeste(ServiceDescriptor.Singleton(Microsoft.Extensions.Options.Options.Create(new AuthOptions
         {
             Authority = Authority,
             Audience = "publico-teste",
             ClientId = "aplicacao-teste",
-        }));
-        servicos.AddSingleton(contexto);
-        servicos.AddSingleton(emissor);
-        servicos.AddTransient<AssinanteReader>();
+        })));
+        servicos.AdicionarServicoDeTeste(ServiceDescriptor.Singleton(contexto));
+        servicos.AdicionarServicoDeTeste(ServiceDescriptor.Singleton(emissor));
+        servicos.AdicionarServicoDeTeste(ServiceDescriptor.Transient<AssinanteReader, AssinanteReader>());
         return servicos.BuildServiceProvider();
     }
 }
