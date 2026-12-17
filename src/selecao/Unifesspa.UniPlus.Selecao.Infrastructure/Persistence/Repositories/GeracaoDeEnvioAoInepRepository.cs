@@ -6,6 +6,7 @@ using Domain.Interfaces;
 using Microsoft.EntityFrameworkCore;
 
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
+using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Configurations;
 
 public sealed class GeracaoDeEnvioAoInepRepository : IGeracaoDeEnvioAoInepRepository
 {
@@ -31,8 +32,7 @@ public sealed class GeracaoDeEnvioAoInepRepository : IGeracaoDeEnvioAoInepReposi
             .Where(g => g.ProcessoSeletivoId == processoSeletivoId
                 && g.EtapaProcessoId == etapaProcessoId
                 && g.EdicaoCodigo == edicaoCodigo)
-            .OrderByDescending(g => g.GeradoEm)
-            .ThenByDescending(g => g.Id)
+            .OrderByDescending(g => EF.Property<long>(g, GeracaoDeEnvioAoInepConfiguration.OrdemDeRegistro))
             .ToListAsync(cancellationToken)
             .ConfigureAwait(false);
     }
