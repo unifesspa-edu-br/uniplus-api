@@ -8104,6 +8104,12 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         .HasColumnName("formato_pedagogico")
                         .HasComment("Códigos: PRESENCIAL, SEMIPRESENCIAL, EAD.");
 
+                    b.Property<string>("IdentificadorDoCursoNoSistemaAcademico")
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("identificador_do_curso_no_sistema_academico")
+                        .HasComment("Identificador do curso no sistema acadêmico, usado no envio dos novos alunos; texto guardado sem interpretação. O código do curso continua em codigo_no_sistema_academico.");
+
                     b.Property<bool>("IsDeleted")
                         .HasColumnType("boolean")
                         .HasColumnName("is_deleted")
@@ -10873,6 +10879,113 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                             t.HasCheckConstraint("ck_tipos_processo_codigo_formato", "codigo ~ '^[A-Z][A-Z0-9]*(_[A-Z0-9]+)*$'");
 
                             t.HasCheckConstraint("ck_tipos_processo_codigo_reservado", "codigo <> 'TODOS_OS_TIPOS'");
+                        });
+                });
+
+            modelBuilder.Entity("Unifesspa.UniPlus.Configuracao.Domain.Entities.TurmaDeIngresso", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id")
+                        .HasComment("Identificador da turma de ingresso no Uni+; é o que o envio ao sistema acadêmico cita.");
+
+                    b.Property<short>("AnoDeIngresso")
+                        .HasColumnType("smallint")
+                        .HasColumnName("ano_de_ingresso")
+                        .HasComment("Ano em que as pessoas entram, de 2000 a 2100.");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at")
+                        .HasComment("Data e hora de criação do registro.");
+
+                    b.Property<string>("CreatedBy")
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)")
+                        .HasColumnName("created_by")
+                        .HasComment("Identificador do responsável pela criação, quando disponível.");
+
+                    b.Property<string>("IdentificadorDoCurriculoNoSistemaAcademico")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("identificador_do_curriculo_no_sistema_academico")
+                        .HasComment("Identificador do currículo no sistema acadêmico, informado pela gestão e guardado sem interpretação; nunca deduzido.");
+
+                    b.Property<string>("Nome")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("nome")
+                        .HasComment("Nome da turma, sem espaços nas pontas; único na oferta, no ano e no período de ingresso.");
+
+                    b.Property<string>("NomeParaComparacao")
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("nome_para_comparacao")
+                        .HasComputedColumnSql("plataforma.normalizar_para_comparacao(nome)", true)
+                        .HasComment("Forma normalizada de nome (sem acento e em minúsculas, pela função da plataforma), gerada pelo banco; sustenta a unicidade do nome.")
+                        .UseCollation("C");
+
+                    b.Property<short>("Numero")
+                        .HasColumnType("smallint")
+                        .HasColumnName("numero")
+                        .HasComment("Número da turma, de 1 a 99; único na oferta e no ano de ingresso, e recomeça a cada ano.");
+
+                    b.Property<Guid>("OfertaCursoId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("oferta_curso_id")
+                        .HasComment("Oferta de curso a que a turma pertence.");
+
+                    b.Property<short>("PeriodoDeIngresso")
+                        .HasColumnType("smallint")
+                        .HasColumnName("periodo_de_ingresso")
+                        .HasComment("Período do calendário de 4 períodos do sistema acadêmico, de 1 a 4; 2 e 4 são os semestres regulares.");
+
+                    b.Property<int>("TotalDeVagas")
+                        .HasColumnType("integer")
+                        .HasColumnName("total_de_vagas")
+                        .HasComment("Quantas vagas a turma tem, no mínimo 1; a soma das turmas do ano não passa das vagas anuais autorizadas da oferta.");
+
+                    b.Property<DateTimeOffset?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at")
+                        .HasComment("Data e hora da última alteração, quando houver.");
+
+                    b.Property<string>("UpdatedBy")
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)")
+                        .HasColumnName("updated_by")
+                        .HasComment("Identificador do responsável pela última alteração, quando disponível.");
+
+                    b.HasKey("Id")
+                        .HasName("pk_turmas_de_ingresso");
+
+                    b.HasIndex("OfertaCursoId", "AnoDeIngresso", "Numero")
+                        .IsUnique()
+                        .HasDatabaseName("ux_turmas_de_ingresso_numero_no_ano");
+
+                    b.HasIndex("NomeParaComparacao", "OfertaCursoId", "AnoDeIngresso", "PeriodoDeIngresso")
+                        .IsUnique()
+                        .HasDatabaseName("ux_turmas_de_ingresso_nome_no_periodo");
+
+                    b.ToTable("turmas_de_ingresso", "configuracao", t =>
+                        {
+                            t.HasComment("Turma de ingresso declarada na oferta de curso: quantas vagas há em cada entrada, em que ano e período do calendário do sistema acadêmico, e com que currículo.");
+
+                            t.HasCheckConstraint("ck_turmas_de_ingresso_ano_de_ingresso", "ano_de_ingresso BETWEEN 2000 AND 2100");
+
+                            t.HasCheckConstraint("ck_turmas_de_ingresso_curriculo", "identificador_do_curriculo_no_sistema_academico = btrim(identificador_do_curriculo_no_sistema_academico) AND identificador_do_curriculo_no_sistema_academico <> ''");
+
+                            t.HasCheckConstraint("ck_turmas_de_ingresso_nome", "nome = btrim(nome) AND nome <> ''");
+
+                            t.HasCheckConstraint("ck_turmas_de_ingresso_numero", "numero BETWEEN 1 AND 99");
+
+                            t.HasCheckConstraint("ck_turmas_de_ingresso_periodo_de_ingresso", "periodo_de_ingresso BETWEEN 1 AND 4");
+
+                            t.HasCheckConstraint("ck_turmas_de_ingresso_total_de_vagas", "total_de_vagas >= 1");
                         });
                 });
 
@@ -23607,6 +23720,16 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("Unifesspa.UniPlus.Configuracao.Domain.Entities.TurmaDeIngresso", b =>
+                {
+                    b.HasOne("Unifesspa.UniPlus.Configuracao.Domain.Entities.OfertaCurso", null)
+                        .WithMany("TurmasDeIngresso")
+                        .HasForeignKey("OfertaCursoId")
+                        .OnDelete(DeleteBehavior.ClientNoAction)
+                        .IsRequired()
+                        .HasConstraintName("fk_turmas_de_ingresso_ofertas_de_curso");
+                });
+
             modelBuilder.Entity("Unifesspa.UniPlus.Configuracao.Domain.ModelosDeDocumento.ArquivoDoModeloDeDocumento", b =>
                 {
                     b.HasOne("Unifesspa.UniPlus.Configuracao.Domain.ModelosDeDocumento.ModeloDeDocumento", null)
@@ -28091,6 +28214,11 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
             modelBuilder.Entity("Unifesspa.UniPlus.Configuracao.Domain.Entities.DadoCandidato", b =>
                 {
                     b.Navigation("ValoresDominioDeclarados");
+                });
+
+            modelBuilder.Entity("Unifesspa.UniPlus.Configuracao.Domain.Entities.OfertaCurso", b =>
+                {
+                    b.Navigation("TurmasDeIngresso");
                 });
 
             modelBuilder.Entity("Unifesspa.UniPlus.Configuracao.Domain.Entities.TermoConsentimento", b =>

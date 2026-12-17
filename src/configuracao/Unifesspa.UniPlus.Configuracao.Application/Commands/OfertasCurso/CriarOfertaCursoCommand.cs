@@ -59,5 +59,5 @@ public sealed record CriarOfertaCursoCommand(
     /// <summary>O que a gestão declara da oferta, sem o curso, o local e a unidade, que não mudam depois de criada.</summary>
     public DeclaracaoDaOfertaDeCurso Declaracao() => new(
         Codigo, ProgramaDeOferta, FormatoPedagogico, RegimeDeFuncionamento, RegimeDeTurno, Turnos,
-        CodigoEmec, CodigoNoSistemaAcademico, VagasAnuaisAutorizadas, BaseLegal, AtoAutorizacaoMec);
+        CodigoEmec, CodigoNoSistemaAcademico, VagasAnuaisAutorizadas: VagasAnuaisAutorizadas, BaseLegal: BaseLegal, AtoAutorizacaoMec: AtoAutorizacaoMec);
 }

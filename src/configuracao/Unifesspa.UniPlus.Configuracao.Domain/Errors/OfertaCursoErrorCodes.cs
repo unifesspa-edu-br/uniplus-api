@@ -37,9 +37,13 @@ public static class OfertaCursoErrorCodes
     public const string BaseLegalObrigatoriaParaProgramaNaoRegular = "OfertaCurso.BaseLegalObrigatoriaParaProgramaNaoRegular";
     public const string VagasAnuaisNegativas = "OfertaCurso.VagasAnuaisNegativas";
 
+    // A alteração das vagas anuais não pode ficar abaixo da soma das turmas de ingresso de algum ano.
+    public const string VagasAnuaisAbaixoDasTurmas = "OfertaCurso.VagasAnuaisAbaixoDasTurmas";
+
     // Tamanhos dos campos textuais opcionais.
     public const string CodigoEmecTamanho = "OfertaCurso.CodigoEmecTamanho";
     public const string CodigoNoSistemaAcademicoTamanho = "OfertaCurso.CodigoNoSistemaAcademicoTamanho";
+    public const string IdentificadorDoCursoTamanho = "OfertaCurso.IdentificadorDoCursoTamanho";
     public const string BaseLegalTamanho = "OfertaCurso.BaseLegalTamanho";
     public const string AtoAutorizacaoMecTamanho = "OfertaCurso.AtoAutorizacaoMecTamanho";
 

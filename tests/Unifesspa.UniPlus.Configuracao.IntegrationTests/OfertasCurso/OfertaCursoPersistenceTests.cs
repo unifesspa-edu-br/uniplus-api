@@ -175,7 +175,7 @@ public sealed class OfertaCursoPersistenceTests
 
         Result atualizacao = rastreada.Atualizar(new DeclaracaoDaOfertaDeCurso(
             "OFERTA_EDITADA", "PARFOR", "SEMIPRESENCIAL", "EXTENSIVO", "REGULAR", ["MATUTINO"],
-            "123456", "ENG-01", 40, "Decreto 6.755/2009", "Portaria MEC 9/2009"));
+            "123456", "ENG-01", null, 40, "Decreto 6.755/2009", "Portaria MEC 9/2009"));
         atualizacao.IsSuccess.Should().BeTrue(atualizacao.Error?.Message);
 
         await ctx.SaveChangesAsync();

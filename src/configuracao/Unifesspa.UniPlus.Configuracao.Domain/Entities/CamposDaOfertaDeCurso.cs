@@ -12,6 +12,7 @@ internal sealed record CamposDaOfertaDeCurso(
     IReadOnlyList<TurnoOferta> Turnos,
     string? CodigoEmec,
     string? CodigoNoSistemaAcademico,
+    string? IdentificadorDoCursoNoSistemaAcademico,
     int? VagasAnuaisAutorizadas,
     string? BaseLegal,
     string? AtoAutorizacaoMec);

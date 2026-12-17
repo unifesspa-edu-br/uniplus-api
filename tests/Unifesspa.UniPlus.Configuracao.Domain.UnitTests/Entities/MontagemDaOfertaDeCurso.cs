@@ -27,7 +27,7 @@ internal static class MontagemDaOfertaDeCurso
     {
         DeclaracaoDaOfertaDeCurso declaracao = new(
             "ENF_BACHARELADO_MARABA", "REGULAR", "PRESENCIAL", "EXTENSIVO", "REGULAR", ["MATUTINO"],
-            "123456", "ENG-01", 40, null, "Portaria MEC 123/2020");
+            "123456", "ENG-01", null, 40, null, "Portaria MEC 123/2020");
 
         return OfertaCurso.Criar(CursoId, LocalOfertaId, unidade ?? Unidade(), ajuste?.Invoke(declaracao) ?? declaracao);
     }

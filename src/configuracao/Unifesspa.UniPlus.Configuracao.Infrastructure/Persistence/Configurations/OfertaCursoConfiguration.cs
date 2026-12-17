@@ -19,6 +19,7 @@ internal sealed class OfertaCursoConfiguration : IEntityTypeConfiguration<Oferta
     private const int CodigoMaxLength = CodigoOfertaCurso.TamanhoMaximo;
     private const int CodigoEmecMaxLength = 20;
     private const int CodigoNoSistemaAcademicoMaxLength = 30;
+    private const int IdentificadorDoCursoMaxLength = 50;
     private const int BaseLegalMaxLength = 500;
     private const int AtoAutorizacaoMecMaxLength = 300;
     private const int AuditUserMaxLength = 255;
@@ -92,6 +93,12 @@ internal sealed class OfertaCursoConfiguration : IEntityTypeConfiguration<Oferta
             .HasMaxLength(CodigoEmecMaxLength);
 
         builder.Property(o => o.CodigoNoSistemaAcademico).HasColumnName("codigo_no_sistema_academico").HasMaxLength(CodigoNoSistemaAcademicoMaxLength);
+        builder.Property(o => o.IdentificadorDoCursoNoSistemaAcademico)
+            .HasColumnName("identificador_do_curso_no_sistema_academico")
+            .HasMaxLength(IdentificadorDoCursoMaxLength)
+            .HasComment(
+                "Identificador do curso no sistema acadêmico, usado no envio dos novos alunos; texto guardado sem interpretação. "
+                + "O código do curso continua em codigo_no_sistema_academico.");
         builder.Property(o => o.VagasAnuaisAutorizadas);
         builder.Property(o => o.BaseLegal).HasMaxLength(BaseLegalMaxLength);
         builder.Property(o => o.AtoAutorizacaoMec).HasMaxLength(AtoAutorizacaoMecMaxLength);
@@ -140,6 +147,23 @@ internal sealed class OfertaCursoConfiguration : IEntityTypeConfiguration<Oferta
             .WithMany()
             .HasForeignKey(o => o.LocalOfertaId)
             .OnDelete(DeleteBehavior.Restrict);
+
+        ConfigurarTurmasDeIngresso(builder);
+    }
+
+    // A oferta tem exclusão lógica, e com a coleção rastreada o Restrict lançaria "required relationship severed" ao marcar a
+    // oferta como excluída, antes de o interceptor convertê-la em UPDATE; ClientNoAction deixa o interceptor converter, e as
+    // turmas ficam intactas (mesmo expediente de TermoConsentimento.Versoes). No banco a chave estrangeira não apaga as turmas
+    // junto com a oferta: a oferta nunca é apagada fisicamente.
+    private static void ConfigurarTurmasDeIngresso(EntityTypeBuilder<OfertaCurso> builder)
+    {
+        builder.HasMany(o => o.TurmasDeIngresso)
+            .WithOne()
+            .HasForeignKey(t => t.OfertaCursoId)
+            .HasConstraintName("fk_turmas_de_ingresso_ofertas_de_curso")
+            .OnDelete(DeleteBehavior.ClientNoAction);
+        builder.Navigation(o => o.TurmasDeIngresso)
+            .UsePropertyAccessMode(PropertyAccessMode.Field);
     }
 
     // O código identifica a oferta viva: oferta removida libera o valor, e o índice decide a corrida entre dois cadastros.

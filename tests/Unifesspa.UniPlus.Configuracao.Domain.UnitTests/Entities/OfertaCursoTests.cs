@@ -177,7 +177,7 @@ public sealed class OfertaCursoTests
 
         Result resultado = oferta.Atualizar(new DeclaracaoDaOfertaDeCurso(
             "OFERTA_EDITADA", "PARFOR", "PRESENCIAL", "EXTENSIVO", "REGULAR", ["MATUTINO"], "123456", "ENG-01",
-            40, null, null));
+            null, 40, null, null));
 
         resultado.IsFailure.Should().BeTrue();
         resultado.Error!.Code.Should().Be(OfertaCursoErrorCodes.BaseLegalObrigatoriaParaProgramaNaoRegular);
@@ -192,7 +192,7 @@ public sealed class OfertaCursoTests
 
         Result resultado = oferta.Atualizar(new DeclaracaoDaOfertaDeCurso(
             "OFERTA_EDITADA", "PARFOR", "SEMIPRESENCIAL", "EXTENSIVO", "REGULAR", ["NOTURNO"], "654321",
-            "PED-02", 50, "Decreto 6.755/2009", "Portaria MEC 9/2009"));
+            "PED-02", null, 50, "Decreto 6.755/2009", "Portaria MEC 9/2009"));
 
         resultado.IsSuccess.Should().BeTrue();
         ConferirOfertaDaTransicaoParaParfor(oferta);
@@ -270,7 +270,7 @@ public sealed class OfertaCursoTests
         Guid idOriginal = oferta.Id;
 
         Result resultado = oferta.Atualizar(new DeclaracaoDaOfertaDeCurso(
-            "OFERTA_EDITADA", "OUTRO", "EAD", "EXTENSIVO", "REGULAR", ["NOTURNO"], null, null, null,
+            "OFERTA_EDITADA", "OUTRO", "EAD", "EXTENSIVO", "REGULAR", ["NOTURNO"], null, null, null, null,
             "Resolução CONSEPE 1/2026", null));
 
         resultado.IsSuccess.Should().BeTrue();

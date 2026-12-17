@@ -794,6 +794,7 @@ configuracao.ofertas_de_curso.deleted_at: Interno
 configuracao.ofertas_de_curso.deleted_by: Pessoal
 configuracao.ofertas_de_curso.formato_pedagogico: Interno
 configuracao.ofertas_de_curso.id: Interno
+configuracao.ofertas_de_curso.identificador_do_curso_no_sistema_academico: Interno
 configuracao.ofertas_de_curso.is_deleted: Interno
 configuracao.ofertas_de_curso.local_oferta_id: Interno
 configuracao.ofertas_de_curso.programa_de_oferta: Interno
@@ -1004,6 +1005,19 @@ configuracao.tipos_processo.nome: Interno
 configuracao.tipos_processo.updated_at: Interno
 configuracao.tipos_processo.updated_by: Pessoal
 configuracao.tipos_processo.xmin: Interno
+configuracao.turmas_de_ingresso.ano_de_ingresso: Interno
+configuracao.turmas_de_ingresso.created_at: Interno
+configuracao.turmas_de_ingresso.created_by: Pessoal
+configuracao.turmas_de_ingresso.id: Interno
+configuracao.turmas_de_ingresso.identificador_do_curriculo_no_sistema_academico: Interno
+configuracao.turmas_de_ingresso.nome: Interno
+configuracao.turmas_de_ingresso.nome_para_comparacao: Interno
+configuracao.turmas_de_ingresso.numero: Interno
+configuracao.turmas_de_ingresso.oferta_curso_id: Interno
+configuracao.turmas_de_ingresso.periodo_de_ingresso: Interno
+configuracao.turmas_de_ingresso.total_de_vagas: Interno
+configuracao.turmas_de_ingresso.updated_at: Interno
+configuracao.turmas_de_ingresso.updated_by: Pessoal
 configuracao.valores_da_condicao_da_lista.condicao_id: Interno
 configuracao.valores_da_condicao_da_lista.id: Interno
 configuracao.valores_da_condicao_da_lista.posicao: Interno

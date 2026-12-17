@@ -16,6 +16,25 @@ public interface IOfertaCursoRepository
     Task<OfertaCurso?> ObterPorIdAsync(Guid id, CancellationToken cancellationToken);
 
     /// <summary>
+    /// Carrega a oferta viva com as suas turmas de ingresso, rastreada para mutação, depois de tomar a trava da linha da
+    /// oferta até o fim da transação: quem muda turmas ou as vagas anuais passa um de cada vez, e o segundo lê o que o
+    /// primeiro confirmou. Nulo quando a oferta não existe ou foi excluída.
+    /// </summary>
+    Task<OfertaCurso?> ObterComTurmasParaAlterarAsync(Guid id, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Marca a turma para exclusão física; a oferta já a tirou da própria coleção. Sem consulta de trava: a exclusão não
+    /// confere regra que olhe as outras turmas.
+    /// </summary>
+    void RemoverTurmaDeIngresso(TurmaDeIngresso turma);
+
+    /// <summary>As turmas da oferta viva (<c>AsNoTracking</c>), em ordem de ano de ingresso e número; vazia sem turmas ou sem oferta viva.</summary>
+    Task<IReadOnlyList<TurmaDeIngresso>> ListarTurmasDeIngressoAsync(Guid ofertaId, CancellationToken cancellationToken);
+
+    /// <summary>A turma, quando é da oferta viva informada (<c>AsNoTracking</c>); nulo para turma inexistente ou de outra oferta.</summary>
+    Task<TurmaDeIngresso?> ObterTurmaDeIngressoAsync(Guid ofertaId, Guid turmaId, CancellationToken cancellationToken);
+
+    /// <summary>
     /// Verifica se existe oferta viva com o <paramref name="codigo"/> (com sensibilidade a caixa, sobre o valor normalizado por
     /// <c>Trim</c>), excluindo opcionalmente <paramref name="excluirId"/> — a própria oferta, na edição.
     /// </summary>
