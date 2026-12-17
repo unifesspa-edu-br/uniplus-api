@@ -12,7 +12,7 @@ internal sealed record HomologacaoResolvida(OcorrenciaDaHomologacao Ocorrencia, 
     internal RegraDeHomologacaoDasInscricoes Regra => Fase.RegraDeHomologacao!;
 }
 
-internal sealed class ResolvedorDaOcorrenciaDaHomologacao(ConfiguracaoVigenteDoProcesso configuracoes, LeituraDosCiclosDosItens ciclos)
+public sealed class ResolvedorDaOcorrenciaDaHomologacao(ConfiguracaoVigenteDoProcesso configuracoes, LeituraDosCiclosDosItens ciclos)
 {
     internal async Task<Result<HomologacaoResolvida>> ResolverAsync(OcorrenciaDaHomologacao ocorrencia, int numeroDaVersao, CancellationToken cancellationToken)
     {
@@ -45,11 +45,7 @@ internal sealed class ResolvedorDaOcorrenciaDaHomologacao(ConfiguracaoVigenteDoP
     private static Result<HomologacaoResolvida> ConferirResultado(OcorrenciaDaHomologacao ocorrencia, ConfiguracaoVigente configuracao, FaseCronograma fase, int posicao)
     {
         ProdutoDaFase[] produtos = [.. fase.Produtos.Where(p => p.AtoCodigo == fase.RegraDeHomologacao!.ResultadoAtoCodigo)];
-        if (produtos.Length > 1) return Result<HomologacaoResolvida>.Failure(new DomainError(
-            HomologacaoDasInscricoesErrorCodes.ResultadoNaoUnico, "A regra de homologação aponta mais de um produto da fase."));
-        if (produtos.Length == 0) return Result<HomologacaoResolvida>.Failure(new DomainError(
-            HomologacaoDasInscricoesErrorCodes.ResultadoNaoDeclarado, "A regra de homologação não aponta um produto da fase."));
-        if (!string.Equals(IdentidadeDoItemDoEdital.DaFase(fase, produtos[0]).Chave, ocorrencia.ItemDoEdital, StringComparison.Ordinal))
+        if (!produtos.Any(produto => string.Equals(IdentidadeDoItemDoEdital.DaFase(fase, produto).Chave, ocorrencia.ItemDoEdital, StringComparison.Ordinal)))
             return Result<HomologacaoResolvida>.Failure(new DomainError(HomologacaoDasInscricoesErrorCodes.ItemNaoCorrespondeAoResultado,
                 "O item informado não é o resultado apontado pela regra de homologação da fase nesta versão."));
         return Result<HomologacaoResolvida>.Success(new(ocorrencia, configuracao, fase, posicao));

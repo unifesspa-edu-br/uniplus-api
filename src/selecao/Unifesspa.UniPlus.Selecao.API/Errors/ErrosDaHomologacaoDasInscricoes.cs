@@ -13,11 +13,6 @@ internal static class ErrosDaHomologacaoDasInscricoes
 {
     internal static IEnumerable<KeyValuePair<string, DomainErrorMapping>> Mapeamentos() =>
     [
-        new("HomologacaoDasInscricoes.ItemNaoCorrespondeAoResultado", new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.homologacao_das_inscricoes.item_nao_corresponde_ao_resultado", "O item informado não é o resultado da homologação")),
-        new("HomologacaoDasInscricoes.CicloNaoVigente", new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.homologacao_das_inscricoes.ciclo_nao_vigente", "O ciclo informado não é o vigente do item na versão apurada")),
-        new("HomologacaoDasInscricoes.EnquadramentoAindaNaoApurado", new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.homologacao_das_inscricoes.enquadramento_ainda_nao_apurado", "O enquadramento da condição ainda não é apurado pelo sistema")),
-        new("HomologacaoDasInscricoes.FaseSemRegra", new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.homologacao_das_inscricoes.fase_sem_regra", "Fase sem regra de homologação")),
-        new("HomologacaoDasInscricoes.ResultadoNaoUnico", new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.homologacao_das_inscricoes.resultado_nao_unico", "Resultado da homologação não é único")),
         new("HomologacaoDasInscricoes.ResultadoNaoDeclarado", new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.homologacao_das_inscricoes.resultado_nao_declarado", "A regra de homologação das inscrições não aponta um resultado da fase")),
         new("HomologacaoDasInscricoes.CondicaoNaoDisponivel", new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.homologacao_das_inscricoes.condicao_nao_disponivel", "A condição de homologação ainda não é apurada pelo sistema")),
         new("HomologacaoDasInscricoes.EdicaoDoExameInvalida", new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.homologacao_das_inscricoes.edicao_do_exame_invalida", "A edição do exame da condição é inválida (de 1998 a 2100)")),

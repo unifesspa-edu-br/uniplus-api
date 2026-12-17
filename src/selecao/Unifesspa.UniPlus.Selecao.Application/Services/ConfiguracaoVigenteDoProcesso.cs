@@ -2,6 +2,7 @@ namespace Unifesspa.UniPlus.Selecao.Application.Services;
 
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Application.Abstractions;
+using Unifesspa.UniPlus.Selecao.Application.Queries.ProcessosSeletivos;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
@@ -10,7 +11,8 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 /// <param name="NumeroDaVersao">Número da versão vigente.</param>
 /// <param name="Configuracao">A configuração congelada na versão.</param>
 /// <param name="TiposDeAto">A classificação, congelada na versão, de cada tipo de ato que o cronograma declara, por código.</param>
-internal sealed record ConfiguracaoVigente(int NumeroDaVersao, ConfiguracaoPublicada Configuracao, IReadOnlyDictionary<string, TipoDeAtoCongelado> TiposDeAto);
+/// <param name="Dados">Dados do edital congelados na versão.</param>
+internal sealed record ConfiguracaoVigente(int NumeroDaVersao, ConfiguracaoPublicada Configuracao, IReadOnlyDictionary<string, TipoDeAtoCongelado> TiposDeAto, DadosEdital Dados);
 
 /// <summary>
 /// Lê a configuração congelada que vigora no processo: é onde o produto do edital tem o <c>Id</c> que
@@ -41,16 +43,9 @@ public sealed class ConfiguracaoVigenteDoProcesso(
     internal async Task<Result<ConfiguracaoVigente>> LerPorNumeroAsync(
         Guid processoSeletivoId, int numeroDaVersao, CancellationToken cancellationToken)
     {
-        VersaoConfiguracao? versao = await processoSeletivoRepository
-            .ObterVersaoPorNumeroAsync(processoSeletivoId, numeroDaVersao, cancellationToken).ConfigureAwait(false);
-        if (versao is not null)
-        {
-            return Reidratar(versao);
-        }
-        bool existe = await processoSeletivoRepository.ExisteAsync(processoSeletivoId, cancellationToken).ConfigureAwait(false);
-        return Result<ConfiguracaoVigente>.Failure(existe
-            ? new DomainError("ProcessoSeletivo.VersaoNaoEncontrada", $"A versão {numeroDaVersao} não foi encontrada para o processo seletivo.")
-            : AcessoAoProcesso.NaoEncontrado());
+        Result<VersaoConfiguracao> versao = await SelecaoDaVersaoPorNumero
+            .ObterAsync(processoSeletivoId, numeroDaVersao, processoSeletivoRepository, cancellationToken).ConfigureAwait(false);
+        return versao.IsFailure ? Result<ConfiguracaoVigente>.Failure(versao.Error!) : Reidratar(versao.Value!);
     }
 
     private Result<ConfiguracaoVigente> Reidratar(VersaoConfiguracao versao)
@@ -65,7 +60,7 @@ public sealed class ConfiguracaoVigenteDoProcesso(
         Result<EnvelopeReidratado> reidratado = registroCodecs.Reidratar(versao);
         return reidratado.IsFailure
             ? Result<ConfiguracaoVigente>.Failure(reidratado.Error!)
-            : Result<ConfiguracaoVigente>.Success(new ConfiguracaoVigente(versao.NumeroVersao, reidratado.Value!.Configuracao, reidratado.Value!.DadosDeCatalogo.TiposDeAtoCongelados!));
+            : Result<ConfiguracaoVigente>.Success(new ConfiguracaoVigente(versao.NumeroVersao, reidratado.Value!.Configuracao, reidratado.Value!.DadosDeCatalogo.TiposDeAtoCongelados!, reidratado.Value!.Dados));
     }
 
     // Só quando não há versão vigente se distingue 404 de 422: o caminho comum não paga essa consulta.

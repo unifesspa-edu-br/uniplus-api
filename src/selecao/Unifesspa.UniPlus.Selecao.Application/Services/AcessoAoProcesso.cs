@@ -19,6 +19,8 @@ using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 /// </summary>
 public static class AcessoAoProcesso
 {
+    internal static DomainError VersaoNaoEncontrada(int numero) => new("ProcessoSeletivo.VersaoNaoEncontrada", $"A versão {numero} não foi encontrada para o processo seletivo.");
+
     // A sensibilidade do resource é a base da decisão: vale a maior entre ela e a da permissão. O processo parte da
     // menor, de modo que vale a da permissão; a inscrição guarda dado pessoal, então parte de pessoal.
 

@@ -20,7 +20,7 @@ public static class ExportarVersaoPublicadaQueryHandler
         ArgumentNullException.ThrowIfNull(repositorio);
         ConferirDependencias(projecao, registro, relogio, logger);
         Result<VersaoConfiguracao> resultado = query.Versao is int numero
-            ? await ObterPorNumeroAsync(query.ProcessoSeletivoId, numero, repositorio, cancellationToken).ConfigureAwait(false)
+            ? await SelecaoDaVersaoPorNumero.ObterAsync(query.ProcessoSeletivoId, numero, repositorio, cancellationToken).ConfigureAwait(false)
             : await SelecaoDaVersaoVigente.ObterAsync(query.ProcessoSeletivoId, relogio.GetUtcNow(), repositorio, cancellationToken).ConfigureAwait(false);
         if (resultado.IsFailure)
         {
@@ -50,18 +50,5 @@ public static class ExportarVersaoPublicadaQueryHandler
             return Result<VersaoPublicadaExportadaDto>.Failure(documento.Error!);
         }
         return Result<VersaoPublicadaExportadaDto>.Success(new(documento.Value!, versao.ETag));
-    }
-
-    private static async Task<Result<VersaoConfiguracao>> ObterPorNumeroAsync(Guid processoId, int numero, IProcessoSeletivoRepository repositorio, CancellationToken cancellationToken)
-    {
-        VersaoConfiguracao? versao = await repositorio.ObterVersaoPorNumeroAsync(processoId, numero, cancellationToken).ConfigureAwait(false);
-        if (versao is not null)
-        {
-            return Result<VersaoConfiguracao>.Success(versao);
-        }
-        bool existe = await repositorio.ExisteAsync(processoId, cancellationToken).ConfigureAwait(false);
-        return Result<VersaoConfiguracao>.Failure(existe
-            ? new DomainError("ProcessoSeletivo.VersaoNaoEncontrada", $"A versão {numero} não foi encontrada para o processo seletivo.")
-            : AcessoAoProcesso.NaoEncontrado());
     }
 }

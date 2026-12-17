@@ -1,10 +1,16 @@
 namespace Unifesspa.UniPlus.Selecao.Application.Abstractions;
 
 using Unifesspa.UniPlus.Kernel.Results;
+using Unifesspa.UniPlus.Selecao.Application.Services;
 using Unifesspa.UniPlus.Selecao.Domain.Services;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
-/// <summary>Apura as propostas de homologação sem registrar decisões.</summary>
+/// <summary>
+/// Apura as propostas de homologação sem registrar decisões. A apuração só lê e não trava o processo: quem a chama e
+/// grava algo que depende do resultado deve segurar a trava exclusiva do processo
+/// (<see cref="Unifesspa.UniPlus.Selecao.Domain.Interfaces.IProcessoSeletivoRepository.TravarAsync"/>) durante a
+/// apuração e a gravação, para que a importação do retorno e a geração do envio não mudem a evidência no meio.
+/// </summary>
 public interface IApuracaoDaHomologacao
 {
     Task<Result<PropostasDaHomologacao>> ApurarAsync(
@@ -27,5 +33,9 @@ public sealed record PropostasDaHomologacao
     public OcorrenciaDaHomologacao Ocorrencia { get; }
     public int VersaoApurada { get; }
     public IReadOnlyList<PropostaDaInscricao> Propostas { get; }
+    public IReadOnlyDictionary<Guid, IReadOnlyList<IReadOnlyList<string>>> DescricoesDasEvidencias =>
+        Propostas.ToDictionary(static proposta => proposta.InscricaoId, static proposta =>
+            (IReadOnlyList<IReadOnlyList<string>>)[.. proposta.Alternativas.Select(static alternativa =>
+                (IReadOnlyList<string>)[.. alternativa.Select(static avaliacao => DescricaoDaEvidenciaDoInep.Descrever(avaliacao.Evidencia))])]);
     public bool TemCondicaoEmApuracao => Propostas.Any(static proposta => proposta.TemCondicaoEmApuracao);
 }
