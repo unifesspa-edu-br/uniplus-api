@@ -14,6 +14,8 @@ internal sealed record EstruturaDasUnidadesAtivas
         _superiorPorUnidade = unidades.ToDictionary(static u => u.Id, static u => u.SuperiorId);
     }
 
+    internal IReadOnlyCollection<Guid> Unidades => _superiorPorUnidade.Keys;
+
     internal bool TentaObterSuperior(Guid unidadeId, out Guid? superiorId) =>
         _superiorPorUnidade.TryGetValue(unidadeId, out superiorId);
 }
