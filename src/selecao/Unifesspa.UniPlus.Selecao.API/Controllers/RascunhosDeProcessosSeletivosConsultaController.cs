@@ -171,6 +171,22 @@ public sealed class RascunhosDeProcessosSeletivosConsultaController(
         return ComRevisaoDoRascunho(resultado);
     }
 
+    /// <summary>Lista as pessoas elegíveis para assinar por uma fase do rascunho.</summary>
+    [HttpGet("{id:guid}/fases/{chave}/assinantes-elegiveis")]
+    [EndpointName("ListarAssinantesElegiveisDoRascunho")]
+    [ExigePermissaoNoProcesso(PermissaoSelecao.ProcessosConfigurar)]
+    [VendorMediaType(Resource = "assinantes-elegiveis", Versions = [1])]
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+    [ProducesResponseType(typeof(IEnumerable<AssinanteElegivelDto>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status422UnprocessableEntity)]
+    public async Task<IActionResult> ListarAssinantesElegiveis(Guid id, string chave, CancellationToken cancellationToken)
+    {
+        Result<IReadOnlyList<AssinanteElegivelDto>> resultado = await queryBus
+            .Send(new AssinantesElegiveisDoRascunhoQuery(id, chave), cancellationToken).ConfigureAwait(false);
+        return resultado.IsFailure ? resultado.ToActionResult(mapper) : Ok(resultado.Value);
+    }
+
     private IActionResult ComRevisaoDoRascunho<T>(Result<RespostaComRevisaoDoRascunho<T>> resultado)
     {
         if (resultado.IsFailure)

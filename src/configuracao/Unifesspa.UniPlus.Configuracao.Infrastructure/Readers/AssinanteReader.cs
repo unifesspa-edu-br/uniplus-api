@@ -44,6 +44,19 @@ internal sealed class AssinanteReader : IAssinanteReader
         return [.. registros.Select(r => r.ParaView())];
     }
 
+    public async Task<IReadOnlyList<AssinanteView>> ListarAptosDasUnidadesAsync(
+        IReadOnlyCollection<Guid> unidadeIds, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(unidadeIds);
+        if (unidadeIds.Count == 0) return [];
+        return await _dbContext.CadastroDeAssinantes.AsNoTracking()
+            .Where(r => unidadeIds.Contains(r.UnidadeId) && r.Situacao == Ativa && r.ContaEmissor == _emissor
+                && r.ContaCodigo != null && r.RevisaoDoAceite == r.RevisaoConfirmada)
+            .OrderBy(r => r.Nome).ThenBy(r => r.ContaCodigo)
+            .Select(r => new AssinanteView(r.ContaCodigo!, r.Nome, r.UnidadeId, true, true))
+            .ToListAsync(cancellationToken).ConfigureAwait(false);
+    }
+
     private IQueryable<DadosDoAssinante> Consultar(string[] codigos) =>
         _dbContext.CadastroDeAssinantes.AsNoTracking()
             .Where(r => r.ContaEmissor == _emissor && r.ContaCodigo != null && codigos.Contains(r.ContaCodigo))

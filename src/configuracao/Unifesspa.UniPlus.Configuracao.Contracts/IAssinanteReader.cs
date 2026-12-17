@@ -6,6 +6,10 @@ namespace Unifesspa.UniPlus.Configuracao.Contracts;
 /// </summary>
 public interface IAssinanteReader
 {
+    /// <summary>As pessoas ativas com aceite vigente nas unidades indicadas, ordenadas por nome e código.</summary>
+    Task<IReadOnlyList<AssinanteView>> ListarAptosDasUnidadesAsync(
+        IReadOnlyCollection<Guid> unidadeIds, CancellationToken cancellationToken = default);
+
     /// <summary>
     /// As pessoas com conta vinculada cujo código está em <paramref name="codigos"/>. Pessoas inativas aparecem;
     /// pessoas removidas e códigos sem cadastro não aparecem.

@@ -16,17 +16,17 @@ public sealed class LeituraDosAssinantesDaConfiguracao(IAssinanteReader assinant
         if (fases.Count == 0) return CadastroDosAssinantes.NaoLido;
         string[] codigos = [.. fases.SelectMany(static fase => fase.Assinantes!.Codigos).Where(static codigo => !codigo.Contains('\0', StringComparison.Ordinal)).Distinct(StringComparer.Ordinal)];
         IReadOnlyList<AssinanteView> lidos = await assinantes.ListarPorCodigosAsync(codigos, cancellationToken).ConfigureAwait(false);
-        EstruturaDasUnidadesAtivas estrutura = await LerEstruturaAsync(fases, cancellationToken).ConfigureAwait(false);
+        EstruturaDasUnidadesAtivas estrutura = await LerEstruturaAsync(fases.Select(static fase => fase.UnidadeResponsavel?.OrigemId).OfType<Guid>(), cancellationToken).ConfigureAwait(false);
         return CadastroDosAssinantes.Lido(lidos.ToDictionary(static pessoa => pessoa.Codigo,
             static pessoa => new PessoaDoCadastroDeAssinantes(pessoa.Codigo, pessoa.Nome, pessoa.UnidadeId, pessoa.Ativo, pessoa.AceiteVigente), StringComparer.Ordinal),
             estrutura, fases.Select(static fase => fase.Id).ToHashSet());
     }
 
-    private async Task<EstruturaDasUnidadesAtivas> LerEstruturaAsync(IReadOnlyList<FaseCronograma> fases, CancellationToken cancellationToken)
+    internal async Task<EstruturaDasUnidadesAtivas> LerEstruturaAsync(IEnumerable<Guid> unidadesDaFase, CancellationToken cancellationToken)
     {
         HashSet<Guid> visitadas = [];
         List<UnidadeAtiva> encontradas = [];
-        foreach (Guid unidade in fases.Select(static fase => fase.UnidadeResponsavel?.OrigemId).OfType<Guid>())
+        foreach (Guid unidade in unidadesDaFase)
             await SubirAsync(unidade, visitadas, encontradas, cancellationToken).ConfigureAwait(false);
         return new EstruturaDasUnidadesAtivas(encontradas);
     }
