@@ -112,8 +112,23 @@ public sealed class ImportacaoAposRetificacaoEndpointTests
         CertameDivulgado certame = (await new CertameDivulgadoRepository(db).ObterParaMutacaoAsync(processoId, CancellationToken.None))!;
         DadosEdital dados = DadosEdital.Criar(certame.Numero!, certame.InscricoesDe, certame.InscricoesAte, Guid.CreateVersion7()).Value!;
         await PublicacaoDoProcessoDeTeste.PublicarRetificacaoAsync(db, processoId, processo, dados);
-        return await db.VersoesConfiguracao.Where(v => v.ProcessoSeletivoId == processoId)
-            .OrderByDescending(v => v.NumeroVersao).Select(v => v.Id).FirstAsync();
+        VersaoConfiguracao retificada = await db.VersoesConfiguracao.Where(v => v.ProcessoSeletivoId == processoId)
+            .OrderByDescending(v => v.NumeroVersao).FirstAsync();
+        await AguardarVigenciaAsync(retificada.VigenteAPartirDe);
+        return retificada.Id;
+    }
+
+    /// <summary>
+    /// A importação lê a versão vigente no instante, e não a de maior número: a retificação gravada vigora um segundo depois da
+    /// versão que ela sucede, então o teste espera esse instante passar antes de importar de novo.
+    /// </summary>
+    private static async Task AguardarVigenciaAsync(DateTimeOffset vigenteAPartirDe)
+    {
+        TimeSpan falta = vigenteAPartirDe - DateTimeOffset.UtcNow;
+        if (falta > TimeSpan.Zero)
+        {
+            await Task.Delay(falta + TimeSpan.FromMilliseconds(50));
+        }
     }
 
     private async Task<LoteDeNotasDoEnem> LoteAsync(Guid id)

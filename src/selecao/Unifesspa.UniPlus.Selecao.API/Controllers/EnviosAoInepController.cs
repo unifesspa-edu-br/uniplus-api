@@ -52,7 +52,7 @@ public sealed class EnviosAoInepController : ControllerBase
     [ProducesResponseType(typeof(GeracaoDeEnvioDto), StatusCodes.Status201Created)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
-    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict, Description = "Outra requisição com a mesma Idempotency-Key ainda está em processamento.")]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict, Description = "Outra requisição com a mesma Idempotency-Key ainda está em processamento, ou a configuração do processo mudou depois da autorização.")]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status422UnprocessableEntity)]
     public async Task<IActionResult> GerarEnvio(
         Guid processoSeletivoId,
@@ -86,6 +86,7 @@ public sealed class EnviosAoInepController : ControllerBase
     [ProducesResponseType(typeof(IEnumerable<GeracaoDeEnvioDto>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status406NotAcceptable)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status422UnprocessableEntity)]
     public async Task<IActionResult> ListarEnvios(
         Guid processoSeletivoId, Guid etapaId, string edicao, CancellationToken cancellationToken)

@@ -29,9 +29,6 @@ public sealed class ConfiguracaoVigenteDoProcesso(
     IProcessoSeletivoRepository processoSeletivoRepository,
     IRegistroCodecsEnvelope registroCodecs)
 {
-    /// <summary>O código da recusa do processo que existe e ainda não tem versão vigente no instante.</summary>
-    internal const string CodigoDaVersaoVigenteAusente = "Snapshot.VigenteAusente";
-
     internal async Task<Result<ConfiguracaoVigente>> LerAsync(
         Guid processoSeletivoId,
         DateTimeOffset instante,
@@ -83,7 +80,7 @@ public sealed class ConfiguracaoVigenteDoProcesso(
     {
         bool existe = await processoSeletivoRepository.ExisteAsync(processoSeletivoId, cancellationToken).ConfigureAwait(false);
         return Result<ConfiguracaoVigente>.Failure(existe
-            ? new DomainError(CodigoDaVersaoVigenteAusente, $"Nenhuma publicação vigente para o instante {instante:O}.")
+            ? new DomainError("Snapshot.VigenteAusente", $"Nenhuma publicação vigente para o instante {instante:O}.")
             : AcessoAoProcesso.NaoEncontrado());
     }
 }

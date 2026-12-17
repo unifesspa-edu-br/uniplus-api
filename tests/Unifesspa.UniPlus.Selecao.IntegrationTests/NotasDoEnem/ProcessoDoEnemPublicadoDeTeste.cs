@@ -49,8 +49,24 @@ internal static class ProcessoDoEnemPublicadoDeTeste
     /// </summary>
     public sealed record Publicado(Guid ProcessoId, Guid EtapaDoEnemId, Guid OfertaTecnologicaId, Guid OfertaHumanisticaId);
 
+    /// <summary>
+    /// O processo publicado e divulgado, com a pessoa de teste na presidência da banca que consulta o INEP, como as requisições
+    /// sem conta própria autenticam.
+    /// </summary>
     /// <param name="fimDasInscricoes">O fim das inscrições; sem ele, o período já terminou.</param>
     public static async Task<Publicado> SemearEPublicarAsync(CascadingFixture fixture, DateTimeOffset? fimDasInscricoes = null)
+    {
+        Publicado publicado = await SemearEPublicarSemDesignacaoAsync(fixture, fimDasInscricoes);
+        await DesignarAsync(fixture, publicado.ProcessoId, PresidenteDeTeste, FuncaoNaBanca.Presidencia);
+        return publicado;
+    }
+
+    /// <summary>
+    /// O processo publicado e divulgado, sem nenhuma designação à banca: a banca admite uma só presidência e um só vice vigentes
+    /// ao mesmo tempo, então o teste que escolhe quem preside parte de um processo em que a presidência está livre.
+    /// </summary>
+    /// <param name="fimDasInscricoes">O fim das inscrições; sem ele, o período já terminou.</param>
+    public static async Task<Publicado> SemearEPublicarSemDesignacaoAsync(CascadingFixture fixture, DateTimeOffset? fimDasInscricoes = null)
     {
         ArgumentNullException.ThrowIfNull(fixture);
 
@@ -64,7 +80,6 @@ internal static class ProcessoDoEnemPublicadoDeTeste
         await AguardarRegistroAsync(fixture, publicado.ProcessoId);
 
         await AguardarDivulgacaoAsync(client, publicado.ProcessoId);
-        await DesignarAsync(fixture, publicado.ProcessoId, PresidenteDeTeste, FuncaoNaBanca.Presidencia);
         return publicado;
     }
 
@@ -81,13 +96,17 @@ internal static class ProcessoDoEnemPublicadoDeTeste
 
         await using AsyncServiceScope scope = fixture.Factory.Services.CreateAsyncScope();
         AtoAutorizadoDaBanca ato = await AtoDaBancaAsync(scope.ServiceProvider, processoId);
-        UniPlusDbContext db = scope.ServiceProvider.GetRequiredService<UniPlusDbContext>();
         PortariaDeDesignacao portaria = PortariaDeDesignacao.Criar(processoId, Guid.CreateVersion7().ToString("N")).Value!;
         DesignacaoNaBanca designacao = Designada(ato, portaria, (pessoa, funcao, titularidade), de, ate);
+        await GravarAsync(scope.ServiceProvider.GetRequiredService<UniPlusDbContext>(), portaria, designacao);
+        return designacao;
+    }
+
+    private static async Task GravarAsync(UniPlusDbContext db, PortariaDeDesignacao portaria, DesignacaoNaBanca designacao)
+    {
         db.Set<PortariaDeDesignacao>().Add(portaria);
         db.Set<DesignacaoNaBanca>().Add(designacao);
         await db.SaveChangesAsync();
-        return designacao;
     }
 
     private static DesignacaoNaBanca Designada(
