@@ -94,7 +94,9 @@ internal static partial class ProcessoSeletivoPublicavelSeeder
     {
         string resultado = opcoes.ProdutosDaFase is { Count: > 0 } ? opcoes.ProdutosDaFase[0].AtoCodigo : HomologacaoDasInscricoesDeTeste.ResultadoDaFase;
 
-        return opcoes.ConfirmaORetornoDoInep ? HomologacaoDasInscricoesDeTeste.Regra(resultado) : HomologacaoDasInscricoesDeTeste.RegraSemCondicao(resultado);
+        return opcoes.ConfirmaORetornoDoInep
+            ? HomologacaoDasInscricoesDeTeste.Regra(resultado, opcoes.EdicaoDoExameDaRegraDeHomologacao)
+            : HomologacaoDasInscricoesDeTeste.RegraSemCondicao(resultado);
     }
 
     // O período de recurso conta em dias úteis: quem o declara precisa do calendário de dias úteis vigente no cadastro.
@@ -306,6 +308,9 @@ internal sealed record OpcoesDoProcessoSeletivoPublicavel
     public bool ComConfirmacaoDoInep { get; init; }
 
     internal bool ConfirmaORetornoDoInep => ClassificacaoPeloEnem || ComConfirmacaoDoInep;
+
+    /// <summary>A edição do exame do INEP cujo retorno a regra de homologação da fase confirma; é nela que a banca que consulta o INEP atua.</summary>
+    public int EdicaoDoExameDaRegraDeHomologacao { get; init; } = 2026;
     public bool ColetaSolicitacaoIsencao { get; init; }
 
     /// <summary>Acrescenta à fase de resultado a banca separada de importação das notas do INEP, que o processo com nota do ENEM aceita, mas não exige.</summary>

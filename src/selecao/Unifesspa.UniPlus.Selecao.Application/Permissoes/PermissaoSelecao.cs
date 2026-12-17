@@ -123,20 +123,34 @@ public enum PermissaoSelecao
     [Permissao(
         "selecao:envios-inep:gerar",
         "Gerar envio de CPFs ao INEP",
-        "Gera o arquivo com os CPFs completos das inscrições enviadas de uma edição do ENEM, nos processos da unidade proprietária, e consulta os envios gerados.",
+        "Gera o arquivo com os CPFs completos das inscrições enviadas de uma edição do ENEM, na unidade responsável pela fase, quando a pessoa exerce a presidência da banca que consulta o INEP, titular ou vice durante a substituição registrada.",
         ClassificacaoDeProtecao.Identificador,
         BaseLegal = "Lei nº 13.709/2018 (LGPD), art. 7º, III",
-        EscopoContextoObrigatorio = [CamposDeContexto.UnidadeProprietariaId])]
+        EscopoContextoObrigatorio =
+        [
+            CamposDeContexto.UnidadeProprietariaId,
+            "processoId",
+            CamposDeContexto.FaseId,
+            CamposDeContexto.BancaId,
+        ],
+        VerificacoesDeContexto = [ExercicioDaPresidenciaDaBancaCheck.NomeDaVerificacao])]
     EnviosInepGerar = 12,
 
-    /// <summary>Importar e consultar as notas do ENEM.</summary>
+    /// <summary>Importar as notas do ENEM.</summary>
     [Permissao(
         "selecao:notas-enem:importar",
         "Importar notas do ENEM",
-        "Importa o arquivo de retorno do INEP com as notas do ENEM e consulta os lotes importados, nos processos da unidade proprietária.",
+        "Importa o arquivo de retorno do INEP com as notas do ENEM, na unidade responsável pela fase, quando a pessoa exerce a presidência da banca que consulta o INEP, titular ou vice durante a substituição registrada.",
         ClassificacaoDeProtecao.Pessoal,
         BaseLegal = "Lei nº 13.709/2018 (LGPD), art. 7º, III",
-        EscopoContextoObrigatorio = [CamposDeContexto.UnidadeProprietariaId])]
+        EscopoContextoObrigatorio =
+        [
+            CamposDeContexto.UnidadeProprietariaId,
+            "processoId",
+            CamposDeContexto.FaseId,
+            CamposDeContexto.BancaId,
+        ],
+        VerificacoesDeContexto = [ExercicioDaPresidenciaDaBancaCheck.NomeDaVerificacao])]
     NotasEnemImportar = 13,
 
     /// <summary>Consultar os documentos de identificação das inscrições.</summary>
@@ -289,4 +303,38 @@ public enum PermissaoSelecao
         BaseLegal = "Lei nº 13.709/2018 (LGPD), art. 7º, III",
         EscopoContextoObrigatorio = [CamposDeContexto.UnidadeProprietariaId])]
     BancasConsultar = 27,
+
+    /// <summary>Consultar os lotes de notas do ENEM importados e as inscrições ainda sem linha no retorno do INEP.</summary>
+    [Permissao(
+        "selecao:lotes-notas-enem:consultar",
+        "Consultar lotes de notas do ENEM",
+        "Consulta os lotes importados do retorno do INEP e as inscrições que ainda não apareceram em nenhum arquivo da edição, na unidade responsável pela fase, quando a pessoa está designada à banca que consulta o INEP.",
+        ClassificacaoDeProtecao.Pessoal,
+        BaseLegal = "Lei nº 13.709/2018 (LGPD), art. 7º, III",
+        EscopoContextoObrigatorio =
+        [
+            CamposDeContexto.UnidadeProprietariaId,
+            "processoId",
+            CamposDeContexto.FaseId,
+            CamposDeContexto.BancaId,
+        ],
+        VerificacoesDeContexto = [DesignacaoNaBancaCheck.NomeCanonico])]
+    LotesDoRetornoDoInepConsultar = 28,
+
+    /// <summary>Consultar os envios ao INEP já gerados.</summary>
+    [Permissao(
+        "selecao:envios-inep:consultar",
+        "Consultar envios ao INEP",
+        "Consulta quem gerou cada arquivo de envio ao INEP, quando e com quantos CPFs, na unidade responsável pela fase, quando a pessoa está designada à banca que consulta o INEP.",
+        ClassificacaoDeProtecao.Pessoal,
+        BaseLegal = "Lei nº 13.709/2018 (LGPD), art. 7º, III",
+        EscopoContextoObrigatorio =
+        [
+            CamposDeContexto.UnidadeProprietariaId,
+            "processoId",
+            CamposDeContexto.FaseId,
+            CamposDeContexto.BancaId,
+        ],
+        VerificacoesDeContexto = [DesignacaoNaBancaCheck.NomeCanonico])]
+    EnviosDoInepConsultar = 29,
 }

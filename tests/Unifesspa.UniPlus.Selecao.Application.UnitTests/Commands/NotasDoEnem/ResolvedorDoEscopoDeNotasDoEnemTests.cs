@@ -18,7 +18,7 @@ public sealed class ResolvedorDoEscopoDeNotasDoEnemTests
 
     private Task<Result<EscopoDeNotasDoEnem>> Resolver(bool exigeNotaDoEnem) =>
         _cenario.Escopos(CenarioDoEnemDeTeste.DepoisDoEncerramento).ResolverAsync(
-            _cenario.ProcessoId, _cenario.EtapaDoEnem.Id, Edicao, exigeNotaDoEnem,
+            _cenario.ProcessoId, _cenario.EtapaDoEnem.Id, Edicao, _cenario.VersaoId, exigeNotaDoEnem,
             CancellationToken.None);
 
     [Fact(DisplayName = "a consulta de histórico resolve o escopo de processo sem formulário de inscrição, sem janela")]

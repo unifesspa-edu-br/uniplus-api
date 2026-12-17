@@ -14799,6 +14799,21 @@
       ]
     },
     {
+      "codigo": "uniplus.selecao.ato_da_banca.configuracao_mudou",
+      "requisitos": [],
+      "oQueAconteceu": [
+        "O acesso à operação foi conferido com a configuração do processo que valia naquele momento, mas, antes de a operação ser registrada, uma retificação passou a valer e a configuração mudou. A operação não foi registrada, porque o que a banca pode fazer e o que o edital manda podem ter mudado com a retificação."
+      ],
+      "comoResolver": [
+        "Repita a operação. O sistema confere de novo o acesso com a configuração que vale agora. Se a banca responsável mudou, a operação passa a ser da nova banca."
+      ],
+      "ondeAparece": [
+        "Geração do arquivo de envio ao INEP",
+        "Importação do arquivo de retorno do INEP",
+        "Consulta dos envios, dos lotes de notas e das inscrições ainda sem linha"
+      ]
+    },
+    {
       "codigo": "uniplus.selecao.ato_do_processo.anexo_nome_invalido",
       "requisitos": [
         "UNI-REQ-0155"

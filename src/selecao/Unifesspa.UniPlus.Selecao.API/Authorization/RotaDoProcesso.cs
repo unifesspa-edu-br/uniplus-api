@@ -23,6 +23,18 @@ internal static class RotaDoProcesso
             ? processoId
             : Guid.Empty;
 
+    /// <summary>Nome do parâmetro de rota que traz a etapa da nota nos atos de uma edição do exame.</summary>
+    public const string ParametroDaEtapa = "etapaId";
+
+    /// <summary>Nome do parâmetro de rota que traz o código da edição do exame.</summary>
+    public const string ParametroDaEdicao = "edicao";
+
+    // A etapa é {etapaId:guid}; o valor que não seja Guid nem chega ao filtro.
+    public static Guid EtapaId(AuthorizationFilterContext context) => Id(context, ParametroDaEtapa);
+
+    public static string Edicao(AuthorizationFilterContext context) =>
+        context.RouteData.Values.TryGetValue(ParametroDaEdicao, out object? edicao) ? edicao?.ToString() ?? string.Empty : string.Empty;
+
     /// <summary>A mesma resposta de processo inexistente: quem não pode alcançar o processo não descobre que ele existe.</summary>
     public static IActionResult NaoEncontrado(IServiceProvider servicos) =>
         Result.Failure(AcessoAoProcesso.NaoEncontrado())

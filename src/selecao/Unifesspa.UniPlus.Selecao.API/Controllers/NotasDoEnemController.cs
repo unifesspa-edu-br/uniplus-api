@@ -27,9 +27,10 @@ using Unifesspa.UniPlus.Selecao.API.Http;
 using Unifesspa.UniPlus.Selecao.Application.Permissoes;
 
 /// <summary>
-/// Importação e consulta das notas do ENEM devolvidas pelo INEP. Cada operação exige a permissão própria
-/// na unidade dona do processo; a lista de leiautes, que não é de um processo, aceita a permissão
-/// institucional ou a de consulta numa unidade.
+/// Importação das notas que o INEP devolve, consulta dos lotes importados e lista dos leiautes de arquivo. As operações da
+/// edição decidem o acesso no ato da banca que consulta o INEP, na unidade responsável pela fase: importar exige a presidência
+/// da banca, e consultar, a designação a ela. A lista de leiautes, que não é de um processo, aceita a permissão institucional
+/// ou a de consulta numa unidade.
 /// </summary>
 [ApiController]
 [EmiteEsperaEsgotadaPelaTrava]
@@ -49,8 +50,6 @@ public sealed class NotasDoEnemController : ControllerBase
     [
         "text/plain", "text/csv", "application/csv", "application/vnd.ms-excel", "application/octet-stream",
     ];
-
-    private const string BaseDaEdicao = "processos-seletivos/{processoSeletivoId:guid}/etapas/{etapaId:guid}/edicoes-do-enem/{edicao}";
 
     private readonly ICommandBus _commandBus;
     private readonly IQueryBus _queryBus;
@@ -109,9 +108,9 @@ public sealed class NotasDoEnemController : ControllerBase
     /// idempotente pelo hash dele. O formulário tem os campos <c>arquivo</c>, <c>leiauteCodigo</c> e
     /// <c>leiauteVersao</c>, <c>envioId</c> (Guid) e <c>numeroDaParte</c> (inteiro; o número que não existe no envio é recusado como parte não encontrada); o nome do arquivo enviado nunca é gravado nem logado.
     /// </remarks>
-    [HttpPost(BaseDaEdicao + "/lotes-de-notas")]
+    [HttpPost(RotasDaEdicaoDoEnem.Base + "/lotes-de-notas")]
     [EndpointName("ImportarNotasDoEnem")]
-    [ExigePermissaoNoProcesso(PermissaoSelecao.NotasEnemImportar, ParametroDaRota = RotaDoProcesso.ParametroAninhado)]
+    [ExigeAtoDaBanca(PermissaoSelecao.NotasEnemImportar)]
     [Consumes("multipart/form-data")]
     [CorpoMultipart(LeitorDeArquivoDoInep.CampoDoArquivo, CamposDeTexto = [CampoDoLeiauteCodigo, CampoDoLeiauteVersao, CampoDoEnvioId, CampoDaParte])]
     [DesligaOVinculoDoFormulario]
@@ -199,14 +198,19 @@ public sealed class NotasDoEnemController : ControllerBase
     private async Task<IActionResult> ImportarRetornoAsync(
         Guid processoSeletivoId, Guid etapaId, string edicao, IFormCollection formulario, byte[] conteudo, CancellationToken cancellationToken)
     {
-        Result<ImportacaoDeNotasDto> resultado = await _commandBus.Send(
-            new ImportarNotasDoEnemCommand(processoSeletivoId, etapaId, edicao,
-                formulario[CampoDoLeiauteCodigo].ToString(), formulario[CampoDoLeiauteVersao].ToString(), conteudo, new ParteDoEnvioEmTexto(formulario[CampoDoEnvioId].ToString(), formulario[CampoDaParte].ToString())),
-            cancellationToken).ConfigureAwait(false);
+        Result<ImportacaoDeNotasDto> resultado = await _commandBus
+            .Send(ComandoDeImportar(processoSeletivoId, etapaId, edicao, formulario, conteudo), cancellationToken)
+            .ConfigureAwait(false);
         return resultado.IsFailure
             ? resultado.ToActionResult(_mapper)
             : RespostaDaImportacao(processoSeletivoId, etapaId, edicao, resultado.Value!);
     }
+
+    private ImportarNotasDoEnemCommand ComandoDeImportar(
+        Guid processoSeletivoId, Guid etapaId, string edicao, IFormCollection formulario, byte[] conteudo) =>
+        new(processoSeletivoId, etapaId, edicao, AtoDaBancaNaRequisicao.VersaoConfiguracaoAutorizada(HttpContext),
+            formulario[CampoDoLeiauteCodigo].ToString(), formulario[CampoDoLeiauteVersao].ToString(), conteudo,
+            new ParteDoEnvioEmTexto(formulario[CampoDoEnvioId].ToString(), formulario[CampoDaParte].ToString()));
 
     private IActionResult RespostaDaImportacao(Guid processoSeletivoId, Guid etapaId, string edicao, ImportacaoDeNotasDto importacao) =>
         importacao.Criado
@@ -214,9 +218,9 @@ public sealed class NotasDoEnemController : ControllerBase
             : Ok(importacao);
 
     /// <summary>Lista os lotes de notas da edição, do mais recente para o mais antigo, sem as ocorrências.</summary>
-    [HttpGet(BaseDaEdicao + "/lotes-de-notas")]
+    [HttpGet(RotasDaEdicaoDoEnem.Base + "/lotes-de-notas")]
     [EndpointName("ListarImportacoesDeNotasDoEnem")]
-    [ExigePermissaoNoProcesso(PermissaoSelecao.NotasEnemImportar, ParametroDaRota = RotaDoProcesso.ParametroAninhado)]
+    [ExigeAtoDaBanca(PermissaoSelecao.LotesDoRetornoDoInepConsultar)]
     [VendorMediaType(Resource = "lote-de-notas-do-enem", Versions = [1])]
     [ProducesResponseType(typeof(IEnumerable<LoteDeNotasDoEnemDto>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
@@ -226,16 +230,18 @@ public sealed class NotasDoEnemController : ControllerBase
         Guid processoSeletivoId, Guid etapaId, string edicao, CancellationToken cancellationToken)
     {
         Result<IReadOnlyList<LoteDeNotasDoEnemDto>> resultado = await _queryBus
-            .Send(new ListarLotesDeNotasQuery(processoSeletivoId, etapaId, edicao), cancellationToken)
+            .Send(
+                new ListarLotesDeNotasQuery(processoSeletivoId, etapaId, edicao, AtoDaBancaNaRequisicao.VersaoConfiguracaoAutorizada(HttpContext)),
+                cancellationToken)
             .ConfigureAwait(false);
 
         return resultado.IsSuccess ? Ok(resultado.Value) : resultado.ToActionResult(_mapper);
     }
 
     /// <summary>Obtém um lote de notas com tudo o que não virou nota: linhas sem inscrito, conflitos e ausentes.</summary>
-    [HttpGet(BaseDaEdicao + "/lotes-de-notas/{loteId:guid}")]
+    [HttpGet(RotasDaEdicaoDoEnem.Base + "/lotes-de-notas/{loteId:guid}")]
     [EndpointName("ObterImportacaoDeNotasDoEnem")]
-    [ExigePermissaoNoProcesso(PermissaoSelecao.NotasEnemImportar, ParametroDaRota = RotaDoProcesso.ParametroAninhado)]
+    [ExigeAtoDaBanca(PermissaoSelecao.LotesDoRetornoDoInepConsultar)]
     [VendorMediaType(Resource = "lote-de-notas-do-enem", Versions = [1])]
     [ProducesResponseType(typeof(LoteDeNotasDoEnemDto), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
@@ -245,16 +251,18 @@ public sealed class NotasDoEnemController : ControllerBase
         Guid processoSeletivoId, Guid etapaId, string edicao, Guid loteId, CancellationToken cancellationToken)
     {
         Result<LoteDeNotasDoEnemDto> resultado = await _queryBus
-            .Send(new ObterLoteDeNotasQuery(processoSeletivoId, etapaId, edicao, loteId), cancellationToken)
+            .Send(
+                new ObterLoteDeNotasQuery(processoSeletivoId, etapaId, edicao, AtoDaBancaNaRequisicao.VersaoConfiguracaoAutorizada(HttpContext), loteId),
+                cancellationToken)
             .ConfigureAwait(false);
 
         return resultado.IsSuccess ? Ok(resultado.Value) : resultado.ToActionResult(_mapper);
     }
 
     /// <summary>Lista as inscrições que ainda não apareceram em nenhum arquivo da edição.</summary>
-    [HttpGet(BaseDaEdicao + "/inscricoes-ainda-sem-linha")]
+    [HttpGet(RotasDaEdicaoDoEnem.Base + "/inscricoes-ainda-sem-linha")]
     [EndpointName("ListarInscricoesAindaSemLinhaDoEnem")]
-    [ExigePermissaoNoProcesso(PermissaoSelecao.NotasEnemImportar, ParametroDaRota = RotaDoProcesso.ParametroAninhado)]
+    [ExigeAtoDaBanca(PermissaoSelecao.LotesDoRetornoDoInepConsultar)]
     [VendorMediaType(Resource = "inscricao-ainda-sem-linha-do-enem", Versions = [1])]
     [ProducesResponseType(typeof(IEnumerable<InscricaoDoProcessoDto>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
@@ -276,7 +284,7 @@ public sealed class NotasDoEnemController : ControllerBase
         ArgumentNullException.ThrowIfNull(page);
         Response.Headers.CacheControl = "no-store";
         Result<ListarInscricoesAindaSemLinhaResult> resultado = await _queryBus.Send(
-            new ListarInscricoesAindaSemLinhaQuery(processoSeletivoId, etapaId, edicao,
+            new ListarInscricoesAindaSemLinhaQuery(processoSeletivoId, etapaId, edicao, AtoDaBancaNaRequisicao.Ato(HttpContext),
                 page.AfterSortKey, page.AfterId, page.Limit, page.Direction, includeTotal), cancellationToken).ConfigureAwait(false);
         if (resultado.IsFailure)
         {

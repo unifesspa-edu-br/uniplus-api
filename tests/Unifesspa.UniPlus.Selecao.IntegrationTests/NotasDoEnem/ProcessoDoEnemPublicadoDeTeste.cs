@@ -16,9 +16,11 @@ using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
 using Unifesspa.UniPlus.Kernel.Domain.OfertasDeCurso;
 using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
 using Unifesspa.UniPlus.Kernel.Results;
+using Unifesspa.UniPlus.Selecao.Application.Services.AcessoPelaBanca;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Leiautes;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Bancas;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.LeituraDoDocumento;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Vagas;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
@@ -35,6 +37,11 @@ internal static class ProcessoDoEnemPublicadoDeTeste
 {
     public const string Edicao = "2025";
     private const string EdicaoDaRegraDeHomologacao = "2026";
+
+    /// <summary>A pessoa que as requisições sem conta própria autenticam: presidente da banca que consulta o INEP no processo semeado.</summary>
+    public static PessoaDaBanca PresidenteDeTeste { get; } = new(TestAuthHandler.DefaultIssuer, "test-user-id");
+
+    private static readonly PessoaDaBanca AutoraDaPortaria = new(TestAuthHandler.DefaultIssuer, "autora-da-portaria");
 
     /// <summary>
     /// O processo publicado: a etapa de nota do ENEM e as duas ofertas do edital, uma no grupo
@@ -57,7 +64,52 @@ internal static class ProcessoDoEnemPublicadoDeTeste
         await AguardarRegistroAsync(fixture, publicado.ProcessoId);
 
         await AguardarDivulgacaoAsync(client, publicado.ProcessoId);
+        await DesignarAsync(fixture, publicado.ProcessoId, PresidenteDeTeste, FuncaoNaBanca.Presidencia);
         return publicado;
+    }
+
+    /// <summary>
+    /// Designa a pessoa, por portaria, à banca que consulta o INEP no processo publicado: a que a versão vigente resolve para a
+    /// edição do teste. Vale a partir de ontem e, sem fim dado, por um mês.
+    /// </summary>
+    public static async Task<DesignacaoNaBanca> DesignarAsync(
+        CascadingFixture fixture, Guid processoId, PessoaDaBanca pessoa, FuncaoNaBanca funcao,
+        TitularidadeNaBanca titularidade = TitularidadeNaBanca.Titular, DateTimeOffset? de = null, DateTimeOffset? ate = null)
+    {
+        ArgumentNullException.ThrowIfNull(fixture);
+        ArgumentNullException.ThrowIfNull(pessoa);
+
+        await using AsyncServiceScope scope = fixture.Factory.Services.CreateAsyncScope();
+        AtoAutorizadoDaBanca ato = await AtoDaBancaAsync(scope.ServiceProvider, processoId);
+        UniPlusDbContext db = scope.ServiceProvider.GetRequiredService<UniPlusDbContext>();
+        PortariaDeDesignacao portaria = PortariaDeDesignacao.Criar(processoId, Guid.CreateVersion7().ToString("N")).Value!;
+        DesignacaoNaBanca designacao = Designada(ato, portaria, (pessoa, funcao, titularidade), de, ate);
+        db.Set<PortariaDeDesignacao>().Add(portaria);
+        db.Set<DesignacaoNaBanca>().Add(designacao);
+        await db.SaveChangesAsync();
+        return designacao;
+    }
+
+    private static DesignacaoNaBanca Designada(
+        AtoAutorizadoDaBanca ato, PortariaDeDesignacao portaria, (PessoaDaBanca Pessoa, FuncaoNaBanca Funcao, TitularidadeNaBanca Titularidade) quem,
+        DateTimeOffset? de, DateTimeOffset? ate)
+    {
+        DateTimeOffset agora = DateTimeOffset.UtcNow;
+        DesignacaoNaBanca designacao = DesignacaoNaBanca.Criar(
+            ato.Vinculos.BancaId, quem.Pessoa, quem.Titularidade, quem.Funcao, de ?? agora.AddDays(-1), ate ?? agora.AddDays(30));
+        designacao.Designar(portaria.Id, ato.VersaoConfiguracaoId, AutoraDaPortaria, agora.AddDays(-2));
+        return designacao;
+    }
+
+    /// <summary>O ato da banca que a API resolve para o processo, a etapa do ENEM e a edição do teste: o mesmo que o filtro da rota autoriza.</summary>
+    public static async Task<AtoAutorizadoDaBanca> AtoDaBancaAsync(IServiceProvider servicos, Guid processoId)
+    {
+        UniPlusDbContext db = servicos.GetRequiredService<UniPlusDbContext>();
+        Guid etapaId = await db.Set<EtapaProcesso>().AsNoTracking().Where(e => e.ProcessoSeletivoId == processoId).Select(e => e.Id).SingleAsync();
+        AtoAutorizadoDaBanca? ato = await servicos.GetRequiredService<ResolvedorDoAtoDaBancaDoInep>()
+            .ResolverAsync(processoId, etapaId, Edicao, CancellationToken.None);
+        ato.Should().NotBeNull("o processo publicado declara a banca que consulta o INEP na edição do teste");
+        return ato!;
     }
 
     private static async Task PublicarEConferirAsync(HttpClient client, Guid processoId, Guid documentoId)
@@ -77,7 +129,7 @@ internal static class ProcessoDoEnemPublicadoDeTeste
         await using AsyncServiceScope scope = fixture.Factory.Services.CreateAsyncScope();
         UniPlusDbContext db = scope.ServiceProvider.GetRequiredService<UniPlusDbContext>();
         Dictionary<string, ReferenciaRegra> regras = await RegrasAsync(db);
-        (ProcessoSeletivo processo, DocumentoAPublicar documento) = await ProcessoSeletivoPublicavelSeeder.SemearAsync(db, new OpcoesDoProcessoSeletivoPublicavel { Nome = $"PS Medicina notas do ENEM {Guid.CreateVersion7()}", Complementar = p => etapaDoEnem = ConfigurarEnem(p, DistribuicaoDasDuasOfertas(ofertaTecnologica, ofertaHumanistica, regras), regras), FimDasInscricoes = fimDasInscricoes, ComBancaDeImportacaoDasNotas = true, ComConfirmacaoDoInep = true });
+        (ProcessoSeletivo processo, DocumentoAPublicar documento) = await ProcessoSeletivoPublicavelSeeder.SemearAsync(db, new OpcoesDoProcessoSeletivoPublicavel { Nome = $"PS Medicina notas do ENEM {Guid.CreateVersion7()}", Complementar = p => etapaDoEnem = ConfigurarEnem(p, DistribuicaoDasDuasOfertas(ofertaTecnologica, ofertaHumanistica, regras), regras), FimDasInscricoes = fimDasInscricoes, ComBancaDeImportacaoDasNotas = true, ComConfirmacaoDoInep = true, EdicaoDoExameDaRegraDeHomologacao = int.Parse(Edicao, CultureInfo.InvariantCulture), UnidadeAdministradoraOrigemId = UnidadesDeTeste.Ceps.OrigemId });
         return (new Publicado(processo.Id, etapaDoEnem, ofertaTecnologica, ofertaHumanistica), documento.Id);
     }
 

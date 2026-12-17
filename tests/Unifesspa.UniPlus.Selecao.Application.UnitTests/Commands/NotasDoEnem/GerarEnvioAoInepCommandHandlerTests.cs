@@ -39,7 +39,7 @@ public sealed class GerarEnvioAoInepCommandHandlerTests
     private Task<Result<GeracaoDeEnvioDto>> Gerar(
         Guid? etapa = null, string edicao = Edicao, string? leiaute = "INEP_ENEM_ENVIO", string? versao = "v1", DateTimeOffset? agora = null) =>
         Gerar(
-            new GerarEnvioAoInepCommand(_cenario.ProcessoId, etapa ?? _cenario.EtapaDoEnem.Id, edicao, leiaute, versao),
+            new GerarEnvioAoInepCommand(_cenario.ProcessoId, etapa ?? _cenario.EtapaDoEnem.Id, edicao, _cenario.VersaoId, leiaute, versao),
             _cenario.Certame, agora ?? CenarioDoEnemDeTeste.DepoisDoEncerramento);
 
     private void Inscritos(params string[] cpfs) =>
@@ -116,7 +116,7 @@ public sealed class GerarEnvioAoInepCommandHandlerTests
         Selecao.Domain.Interfaces.ICertameDivulgadoRepository semDivulgacao = Substitute.For<Selecao.Domain.Interfaces.ICertameDivulgadoRepository>();
 
         Result<GeracaoDeEnvioDto> resultado = await Gerar(
-            new GerarEnvioAoInepCommand(_cenario.ProcessoId, _cenario.EtapaDoEnem.Id, Edicao, "INEP_ENEM_ENVIO", "v1"),
+            new GerarEnvioAoInepCommand(_cenario.ProcessoId, _cenario.EtapaDoEnem.Id, Edicao, _cenario.VersaoId, "INEP_ENEM_ENVIO", "v1"),
             semDivulgacao, CenarioDoEnemDeTeste.DepoisDoEncerramento);
 
         resultado.Error!.Code.Should().Be("ProcessoSeletivo.NaoEncontrado");
@@ -174,6 +174,39 @@ public sealed class GerarEnvioAoInepCommandHandlerTests
         Result<GeracaoDeEnvioDto> resultado = await Gerar();
 
         resultado.Error!.Code.Should().Be(NotasDoEnemErrorCodes.InscricoesEmAndamento);
+        await _geracoes.DidNotReceiveWithAnyArgs().AdicionarAsync(default!, default);
+    }
+
+    [Fact(DisplayName = "a retificação que passa a vigorar depois da autorização recusa o envio com a configuração mudou, e nada é gravado")]
+    public async Task Gerar_ConfiguracaoMudouDepoisDaAutorizacao_RecusaSemGravar()
+    {
+        Inscritos(PersonasDeTeste.Candidatas[0].Cpf);
+        DateTimeOffset vigora = CenarioDoEnemDeTeste.DepoisDoEncerramento.AddDays(10);
+        _cenario.PublicarRetificacao(vigora, DivulgacaoDeTeste.FimDoPeriodo);
+
+        Result<GeracaoDeEnvioDto> resultado = await Gerar(agora: vigora.AddMinutes(1));
+
+        resultado.Error!.Code.Should().Be(AtoDaBancaErrorCodes.ConfiguracaoMudou);
+        await _geracoes.DidNotReceiveWithAnyArgs().AdicionarAsync(default!, default);
+        await _unitOfWork.DidNotReceiveWithAnyArgs().SalvarAlteracoesAsync(default);
+    }
+
+    [Fact(DisplayName = "a retificação que passa a vigorar enquanto o processo é bloqueado é recusada com a configuração mudou antes de ler os inscritos")]
+    public async Task Gerar_ConfiguracaoMudouDuranteATrava_RecusaAntesDeLerOsInscritos()
+    {
+        Inscritos(PersonasDeTeste.Candidatas[0].Cpf);
+        DateTimeOffset agora = CenarioDoEnemDeTeste.DepoisDoEncerramento;
+        _cenario.Processos.TravarAsync(_cenario.ProcessoId, Arg.Any<CancellationToken>())
+            .Returns(_ =>
+            {
+                _cenario.PublicarRetificacao(agora, DivulgacaoDeTeste.FimDoPeriodo);
+                return Task.CompletedTask;
+            });
+
+        Result<GeracaoDeEnvioDto> resultado = await Gerar(agora: agora);
+
+        resultado.Error!.Code.Should().Be(AtoDaBancaErrorCodes.ConfiguracaoMudou);
+        await _inscritos.DidNotReceiveWithAnyArgs().ListarIdsDasInscricoesAsync(default, default!, default);
         await _geracoes.DidNotReceiveWithAnyArgs().AdicionarAsync(default!, default);
     }
 }

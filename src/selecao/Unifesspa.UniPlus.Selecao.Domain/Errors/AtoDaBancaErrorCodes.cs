@@ -1,0 +1,8 @@
+namespace Unifesspa.UniPlus.Selecao.Domain.Errors;
+
+/// <summary>Códigos de erro comuns aos atos que uma banca pratica sobre a configuração publicada do processo.</summary>
+public static class AtoDaBancaErrorCodes
+{
+    /// <summary>A configuração vigente mudou depois que o acesso ao ato foi decidido.</summary>
+    public const string ConfiguracaoMudou = "AtoDaBanca.ConfiguracaoMudou";
+}

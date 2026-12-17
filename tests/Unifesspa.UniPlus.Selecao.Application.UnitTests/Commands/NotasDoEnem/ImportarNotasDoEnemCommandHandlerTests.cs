@@ -81,7 +81,7 @@ public sealed class ImportarNotasDoEnemCommandHandlerTests
     private Task<Result<ImportacaoDeNotasDto>> Importar(
         byte[] conteudo, string leiaute = "INEP_ENEM_RETORNO", DateTimeOffset? agora = null) =>
         Importar(
-            new ImportarNotasDoEnemCommand(_cenario.ProcessoId, _cenario.EtapaDoEnem.Id, Edicao, leiaute, "v1", conteudo, new(_envioId.ToString(), "1")),
+            new ImportarNotasDoEnemCommand(_cenario.ProcessoId, _cenario.EtapaDoEnem.Id, Edicao, _cenario.VersaoId, leiaute, "v1", conteudo, new(_envioId.ToString(), "1")),
             agora ?? CenarioDoEnemDeTeste.DepoisDoEncerramento);
 
     private Task<Result<ImportacaoDeNotasDto>> Importar(ImportarNotasDoEnemCommand command, DateTimeOffset agora)
@@ -135,7 +135,7 @@ public sealed class ImportarNotasDoEnemCommandHandlerTests
         (await Importar([])).Error!.Code.Should().Be(NotasDoEnemErrorCodes.ArquivoVazio);
 
         Result<ImportacaoDeNotasDto> outraEtapa = await Importar(
-            new ImportarNotasDoEnemCommand(_cenario.ProcessoId, _cenario.EtapaSemEnem.Id, Edicao, "INEP_ENEM_RETORNO", "v1", Arquivo(0), new(Guid.NewGuid().ToString(), "1")),
+            new ImportarNotasDoEnemCommand(_cenario.ProcessoId, _cenario.EtapaSemEnem.Id, Edicao, _cenario.VersaoId, "INEP_ENEM_RETORNO", "v1", Arquivo(0), new(Guid.NewGuid().ToString(), "1")),
             CenarioDoEnemDeTeste.DepoisDoEncerramento);
         outraEtapa.Error!.Code.Should().Be(NotasDoEnemErrorCodes.EtapaSemNotaDoEnem);
 
@@ -194,6 +194,40 @@ public sealed class ImportarNotasDoEnemCommandHandlerTests
 
         resultado.Error!.Code.Should().Be(NotasDoEnemErrorCodes.InscricoesEmAndamento);
         await _lotes.DidNotReceiveWithAnyArgs().AdicionarAsync(default!, default);
+    }
+
+    [Fact(DisplayName = "a retificação que passa a vigorar depois da autorização recusa a importação na preparação, antes de ler o arquivo e travar o processo")]
+    public async Task Importar_ConfiguracaoMudouAntesDaPreparacao_RecusaSemTravar()
+    {
+        DateTimeOffset vigora = CenarioDoEnemDeTeste.DepoisDoEncerramento.AddDays(10);
+        _cenario.PublicarRetificacao(vigora, DivulgacaoDeTeste.FimDoPeriodo);
+
+        Result<ImportacaoDeNotasDto> resultado = await Importar(Arquivo(0), agora: vigora.AddMinutes(1));
+
+        resultado.Error!.Code.Should().Be(AtoDaBancaErrorCodes.ConfiguracaoMudou);
+        await _indices.DidNotReceiveWithAnyArgs().CalcularAsync(default!, default);
+        await _cenario.Processos.DidNotReceiveWithAnyArgs().TravarAsync(default, default);
+        await _lotes.DidNotReceiveWithAnyArgs().AdicionarAsync(default!, default);
+        await _unitOfWork.DidNotReceiveWithAnyArgs().SalvarAlteracoesAsync(default);
+    }
+
+    [Fact(DisplayName = "a retificação que passa a vigorar entre a preparação e o bloqueio recusa a importação com a configuração mudou, sem gravar")]
+    public async Task Importar_ConfiguracaoMudouEntreAPreparacaoEATrava_RecusaSemGravar()
+    {
+        DateTimeOffset agora = CenarioDoEnemDeTeste.DepoisDoEncerramento;
+        _cenario.Processos.TravarAsync(_cenario.ProcessoId, Arg.Any<CancellationToken>())
+            .Returns(_ =>
+            {
+                _cenario.PublicarRetificacao(agora, DivulgacaoDeTeste.FimDoPeriodo);
+                return Task.CompletedTask;
+            });
+
+        Result<ImportacaoDeNotasDto> resultado = await Importar(Arquivo(0), agora: agora);
+
+        resultado.Error!.Code.Should().Be(AtoDaBancaErrorCodes.ConfiguracaoMudou);
+        await _indices.Received(1).CalcularAsync(Arg.Any<IReadOnlyCollection<string>>(), Arg.Any<CancellationToken>());
+        await _lotes.DidNotReceiveWithAnyArgs().AdicionarAsync(default!, default);
+        await _unitOfWork.DidNotReceiveWithAnyArgs().SalvarAlteracoesAsync(default);
     }
 
     [Fact(DisplayName = "o índice cego é calculado antes de travar o processo")]

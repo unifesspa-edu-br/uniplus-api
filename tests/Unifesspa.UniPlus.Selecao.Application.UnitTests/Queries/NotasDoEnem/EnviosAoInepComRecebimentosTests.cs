@@ -30,9 +30,9 @@ public sealed class EnviosAoInepComRecebimentosTests
         _geracoes.ObterAsync(_cenario.ProcessoId, _cenario.EtapaSemEnem.Id, "2025", envio.Id, Arg.Any<CancellationToken>()).Returns(envio);
         _geracoes.ListarAsync(_cenario.ProcessoId, _cenario.EtapaSemEnem.Id, "2025", Arg.Any<CancellationToken>()).Returns([envio]);
         _recebimentos.ListarDosEnviosAsync(Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>()).Returns(registros);
-        Result<GeracaoDeEnvioDto> detalhe = await ObterEnvioAoInepQueryHandler.Handle(new(_cenario.ProcessoId, _cenario.EtapaSemEnem.Id, "2025", envio.Id),
+        Result<GeracaoDeEnvioDto> detalhe = await ObterEnvioAoInepQueryHandler.Handle(new(_cenario.ProcessoId, _cenario.EtapaSemEnem.Id, "2025", _cenario.VersaoId, envio.Id),
             Escopos(), new(_geracoes), _recebimentos, CancellationToken.None);
-        Result<IReadOnlyList<GeracaoDeEnvioDto>> lista = await ListarEnviosAoInepQueryHandler.Handle(new(_cenario.ProcessoId, _cenario.EtapaSemEnem.Id, "2025"),
+        Result<IReadOnlyList<GeracaoDeEnvioDto>> lista = await ListarEnviosAoInepQueryHandler.Handle(new(_cenario.ProcessoId, _cenario.EtapaSemEnem.Id, "2025", _cenario.VersaoId),
             Escopos(), _geracoes, _recebimentos, CancellationToken.None);
         Conferir(detalhe.Value!, registros);
         Conferir(lista.Value!.Single(), registros);
@@ -71,5 +71,5 @@ public sealed class EnviosAoInepComRecebimentosTests
             opcoes => opcoes.WithStrictOrdering());
     }
 
-    private ResolvedorDoEscopoDeNotasDoEnem Escopos() => new(_cenario.Processos, _cenario.Codecs);
+    private ResolvedorDoEscopoDeNotasDoEnem Escopos() => _cenario.Escopos(CenarioDoEnemDeTeste.DepoisDoEncerramento);
 }

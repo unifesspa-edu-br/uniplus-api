@@ -25,7 +25,8 @@ public sealed class GeracaoDoEnvioAoInep(ResolvedorDoEscopoDeNotasDoEnem escopos
         ArgumentNullException.ThrowIfNull(command);
         ArgumentNullException.ThrowIfNull(leiaute);
         Result<EscopoDeNotasDoEnem> escopo = await escopos.ResolverAsync(
-            command.ProcessoSeletivoId, command.EtapaProcessoId, command.Edicao, true, cancellationToken).ConfigureAwait(false);
+            command.ProcessoSeletivoId, command.EtapaProcessoId, command.Edicao,
+            command.VersaoConfiguracaoAutorizadaId, exigeNotaDoEnem: true, cancellationToken).ConfigureAwait(false);
         List<FieldError> recusas = ConferirAsRecusas(escopo, leiaute, agora);
         return recusas.Count > 0 ? Result<GeracaoDeEnvioDto>.ValidationFailure(recusas)
             : await RegistrarAGeracaoAsync(command, leiaute.Value!, agora, cancellationToken).ConfigureAwait(false);
