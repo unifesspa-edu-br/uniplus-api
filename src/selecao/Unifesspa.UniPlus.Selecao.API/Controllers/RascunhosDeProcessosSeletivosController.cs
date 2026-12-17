@@ -41,14 +41,14 @@ public sealed class RascunhosDeProcessosSeletivosController : ControllerBase
 
     private const string DescricaoDaSubstituicao =
         "Substitui o documento inteiro do rascunho. O corpo é o documento completo: todo bloco que o corpo não traz é apagado, e nada é "
-        + "mesclado com o que estava salvo. Uma lista enviada como [] continua presente e declara nenhum item; só o bloco omitido é "
+        + "mesclado com o que estava salvo. Uma lista vazia equivale à ausência quando a regra da lista assim determina; o bloco omitido é "
         + "apagado. Para mudar uma parte, leia o rascunho pelo GET, altere a parte e envie o documento inteiro. Devolva a chave de cada "
         + "parte que o esquema identifica por chave, como a leitura a trouxe, porque as referências entre as partes (decisões, dados, "
         + "produtos) usam a chave; essa parte, sem a chave, recusa o salvamento (422). A distribuição de vagas é identificada por "
         + "ofertaCursoCodigo e não tem chave. O id da raiz e os campos somente de leitura enviados são ignorados: vale o rascunho da "
         + "rota. Exige o If-Match da revisão lida. Se outra operação no mesmo rascunho ainda não tiver terminado e a espera passar do "
         + "limite, a resposta é 503, nada é gravado e o envio pode ser repetido. "
-        + "Devolva permiteEnviarComOCadastroEmAnalise em cada formulário para preservá-la; a omissão a retira.";
+        + "Devolva a lista integral de assinantes de cada fase e permiteEnviarComOCadastroEmAnalise de cada formulário para preservá-los; a omissão os retira.";
 
     private readonly ICommandBus _commandBus;
     private readonly IDomainErrorMapper _mapper;

@@ -139,9 +139,8 @@
         },
         "assinantes": {
           "title": "Assinantes da fase",
-          "description": "Pessoas que assinam o documento da fase, em ordem, cada uma citada pelo identificador da conta dela no Uni+. O documento não traz o nome nem qualquer dado pessoal: o nome vem do cadastro de assinantes na emissão. A pessoa aparece uma única vez.",
+          "description": "Pessoas que assinam o documento da fase, em ordem, cada uma citada pelo identificador da conta dela no Uni+. O documento não traz o nome nem qualquer dado pessoal: o nome vem do cadastro de assinantes na emissão. Uma pessoa repetida é indicada no diagnóstico do rascunho.",
           "type": "array",
-          "uniqueItems": true,
           "items": {
             "$ref": "comuns.schema.json#/$defs/identificadorDaConta"
           }

@@ -75,7 +75,7 @@ public static class CriarRascunhoDeProcessoSeletivoCommandHandler
 
         Result<DocumentoConferidoAntesDeGravar> conferido = await diagnostico.ConferirAntesDeGravarAsync(documento, cancellationToken).ConfigureAwait(false);
         return conferido.IsFailure
-            ? Result<NovoRascunhoConferido>.Failure(conferido.Error!)
+            ? Result<NovoRascunhoConferido>.ValidationFailure(conferido.Errors)
             : Result<NovoRascunhoConferido>.Success(new NovoRascunhoConferido(rascunho.Value!, conferido.Value!));
     }
 
