@@ -38,11 +38,18 @@ internal sealed record PlanoAplicadoDaRetificacao(
         RetirarBancas();
         IncluirBancas();
         RetificarBancasResponsaveisDosProdutos();
+        RetificarAssinantesDasFases();
         RetificarRegrasDasBancas();
         RetificarImpedimentosDasBancas();
         RetificarPeriodos();
         RetificarObrigatoriedades();
         RetificarOpcoesDeEnvio();
+    }
+
+    private void RetificarAssinantesDasFases()
+    {
+        foreach (AssinantesLidosDaFase item in Plano.AssinantesDasFases?.Itens ?? [])
+            Declaracao.Cronograma.CronogramaFases.SingleOrDefault(fase => fase.Chave.Valor == item.ChaveDaFase)?.DefinirAssinantes(item.Codigos);
     }
 
     private void RetificarObrigatoriedades()

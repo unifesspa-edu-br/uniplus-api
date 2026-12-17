@@ -25,6 +25,8 @@ public sealed record PlanoDaRetificacao(PeriodosRetificados Periodos, Exigencias
 
     internal BancasResponsaveisDosProdutosLidas? BancasResponsaveisDosProdutos { get; init; }
 
+    internal AssinantesDasFasesLidos? AssinantesDasFases { get; init; }
+
     /// <summary>Plano que altera somente os períodos.</summary>
     public static PlanoDaRetificacao DosPeriodos(PeriodosRetificados periodos) => new(periodos, null);
 
