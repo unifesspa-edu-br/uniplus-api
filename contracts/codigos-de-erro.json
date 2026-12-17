@@ -7517,6 +7517,11 @@
       "titulo": "Nenhuma inscrição enviada escolheu esta edição"
     },
     {
+      "codigo": "uniplus.selecao.notas_do_enem.envio_ao_inep_nao_encontrado",
+      "status": 404,
+      "titulo": "O envio ao INEP não foi encontrado"
+    },
+    {
       "codigo": "uniplus.selecao.notas_do_enem.etapa_nao_encontrada",
       "status": 404,
       "titulo": "A etapa não pertence ao processo seletivo"
@@ -7545,6 +7550,26 @@
       "codigo": "uniplus.selecao.notas_do_enem.oferta_de_inscricao_fora_do_edital",
       "status": 422,
       "titulo": "Há inscrição que concorre a um curso que não está no edital divulgado"
+    },
+    {
+      "codigo": "uniplus.selecao.notas_do_enem.parte_do_envio_nao_encontrada",
+      "status": 404,
+      "titulo": "A parte do envio não foi encontrada"
+    },
+    {
+      "codigo": "uniplus.selecao.notas_do_enem.parte_do_envio_nao_informada",
+      "status": 422,
+      "titulo": "Informe o envio e a parte a que o arquivo responde"
+    },
+    {
+      "codigo": "uniplus.selecao.notas_do_enem.retorno_de_envio_superado",
+      "status": 422,
+      "titulo": "O envio informado foi substituído por um envio mais recente"
+    },
+    {
+      "codigo": "uniplus.selecao.notas_do_enem.retorno_nao_corresponde_a_parte",
+      "status": 422,
+      "titulo": "O arquivo não corresponde à parte informada"
     },
     {
       "codigo": "uniplus.selecao.notas_do_enem.tipo_de_arquivo_nao_aceito",
