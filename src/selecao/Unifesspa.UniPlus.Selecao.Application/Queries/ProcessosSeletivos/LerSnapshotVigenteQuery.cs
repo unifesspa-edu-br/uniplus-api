@@ -67,10 +67,42 @@ public static class LerSnapshotVigenteQueryHandler
         {
             foreach ((string bloco, JsonNode? valor) in envelope.Where(static b => ClassificacaoDosBlocosDoCertame.Publicados.Contains(b.Key)))
             {
-                publicos[bloco] = valor?.DeepClone();
+                publicos[bloco] = bloco == "cronogramaFases"
+                    ? valor is JsonObject cronograma ? ProjetarCronogramaPublico(cronograma) : null
+                    : valor?.DeepClone();
             }
         }
 
         return publicos;
+    }
+
+    private static JsonObject ProjetarCronogramaPublico(JsonObject cronograma)
+    {
+        JsonObject publico = [];
+        foreach ((string campo, JsonNode? valor) in cronograma)
+        {
+            publico[campo] = campo == "fases"
+                ? valor is JsonArray fases ? new JsonArray([.. fases.Select(ProjetarFasePublica)]) : null
+                : valor?.DeepClone();
+        }
+
+        return publico;
+    }
+
+    private static JsonNode? ProjetarFasePublica(JsonNode? fase)
+    {
+        if (fase is not JsonObject objeto)
+        {
+            return null;
+        }
+
+        JsonObject publico = [];
+        foreach ((string campo, JsonNode? valor) in objeto.Where(static propriedade =>
+            !ClassificacaoDosBlocosDoCertame.CamposInternosDaFase.Contains(propriedade.Key)))
+        {
+            publico[campo] = valor?.DeepClone();
+        }
+
+        return publico;
     }
 }
