@@ -124,6 +124,8 @@ public sealed class EnvioAoInepEndpointTests
         string corpo = await resposta.Content.ReadAsStringAsync();
         using JsonDocument doc = JsonDocument.Parse(corpo);
         doc.RootElement.GetProperty("partes")[0].GetProperty("totalDeCpfs").GetInt32().Should().Be(2);
+        doc.RootElement.GetProperty("partesRecebidas").GetInt32().Should().Be(0);
+        doc.RootElement.GetProperty("partes")[0].GetProperty("recebimentos").GetArrayLength().Should().Be(0);
         resposta.Headers.Location!.ToString().Should().EndWith(doc.RootElement.GetProperty("id").GetString());
         corpo.Should().NotContain(pessoas[0].Cpf).And.NotContain(pessoas[1].Cpf);
     }
@@ -138,6 +140,8 @@ public sealed class EnvioAoInepEndpointTests
         doc.RootElement[0].GetProperty("totalDeCpfs").GetInt32().Should().Be(2);
         doc.RootElement[0].GetProperty("leiauteCodigo").GetString().Should().Be("INEP_ENEM_ENVIO");
         doc.RootElement[0].GetProperty("geradoPorNome").GetString().Should().Be("Test User");
+        doc.RootElement[0].GetProperty("totalDePartes").GetInt32().Should().Be(1);
+        doc.RootElement[0].GetProperty("partesRecebidas").GetInt32().Should().Be(0);
         corpo.Should().NotContain(pessoas[0].Cpf).And.NotContain(pessoas[1].Cpf);
     }
 
@@ -244,6 +248,8 @@ public sealed class EnvioAoInepEndpointTests
         string corpo = await resposta.Content.ReadAsStringAsync();
         using JsonDocument documento = JsonDocument.Parse(corpo);
         documento.RootElement.GetProperty("partes")[0].GetProperty("totalDeCpfs").GetInt32().Should().Be(1);
+        documento.RootElement.GetProperty("partesRecebidas").GetInt32().Should().Be(0);
+        documento.RootElement.GetProperty("partes")[0].GetProperty("recebimentos").GetArrayLength().Should().Be(0);
         corpo.Should().NotContain(PersonasDeTeste.Candidatas[0].Cpf);
     }
 

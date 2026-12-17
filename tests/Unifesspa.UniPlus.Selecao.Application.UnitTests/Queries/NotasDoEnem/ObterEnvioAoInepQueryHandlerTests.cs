@@ -20,6 +20,8 @@ public sealed class ObterEnvioAoInepQueryHandlerTests
     private readonly CenarioDoEnemDeTeste _cenario = new("2025");
     private readonly IGeracaoDeEnvioAoInepRepository _geracoes = Substitute.For<IGeracaoDeEnvioAoInepRepository>();
 
+    private readonly IRecebimentoDeParteDoEnvioRepository _recebimentos = Substitute.For<IRecebimentoDeParteDoEnvioRepository>();
+
     [Fact]
     public async Task Obter_EnvioDoEscopo_DevolveDtoComPartes()
     {
@@ -32,7 +34,8 @@ public sealed class ObterEnvioAoInepQueryHandlerTests
         Result<GeracaoDeEnvioDto> resultado = await ObterAsync(_cenario.EtapaSemEnem.Id, geracao.Id);
         resultado.IsSuccess.Should().BeTrue();
         resultado.Value!.Id.Should().Be(geracao.Id);
-        resultado.Value.Partes.Should().Equal(new ParteDoEnvioDto(1, 1));
+        resultado.Value.Partes.Should().ContainSingle().Which.Recebimentos.Should().BeEmpty();
+        resultado.Value.PartesRecebidas.Should().Be(0);
     }
 
     [Fact]
@@ -56,5 +59,5 @@ public sealed class ObterEnvioAoInepQueryHandlerTests
     private ResolvedorDoEscopoDeNotasDoEnem Escopos() => new(_cenario.Processos, _cenario.Codecs);
 
     private Task<Result<GeracaoDeEnvioDto>> ObterAsync(Guid etapa, Guid envio) =>
-        ObterEnvioAoInepQueryHandler.Handle(new(_cenario.ProcessoId, etapa, "2025", envio), Escopos(), new(_geracoes), CancellationToken.None);
+        ObterEnvioAoInepQueryHandler.Handle(new(_cenario.ProcessoId, etapa, "2025", envio), Escopos(), new(_geracoes), _recebimentos, CancellationToken.None);
 }
