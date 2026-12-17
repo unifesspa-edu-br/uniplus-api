@@ -12,8 +12,8 @@ using Unifesspa.UniPlus.Autorizacao.Domain.Entities;
 using Unifesspa.UniPlus.Autorizacao.Domain.Enums;
 using Unifesspa.UniPlus.Autorizacao.IntegrationTests.Infrastructure;
 using Unifesspa.UniPlus.Autorizacao.IntegrationTests.Paginacao;
+using Unifesspa.UniPlus.Autorizacao.IntegrationTests.Perfis;
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
-using Unifesspa.UniPlus.IntegrationTests.Fixtures.Authentication;
 
 [Collection(AutorizacaoTotaisVaziasEndpointCollection.Name)]
 public sealed class TotaisComAceitePendenteEndpointTests(AutorizacaoEndpointFixture fixture)
@@ -34,28 +34,25 @@ public sealed class TotaisComAceitePendenteEndpointTests(AutorizacaoEndpointFixt
         Guid versao = Guid.NewGuid();
         try
         {
-            await PublicarTermoAsync(banco, versao);
+            await CenarioDaLeituraDoAceite.PublicarAsync(banco, versao, exigeNovoAceite: true);
             await ConferirBloqueioAsync(gestor);
         }
         finally
         {
-            await RestaurarTermoAsync(banco, anterior, versao);
-            await apoio.RemoverSemeadosAsync();
+            await LimparAsync(banco, anterior, versao, apoio);
         }
     }
 
-    private static async Task PublicarTermoAsync(UniPlusDbContext banco, Guid versao)
+    private static async Task LimparAsync(UniPlusDbContext banco, TermoDeConfidencialidade anterior, Guid versao, ApoioDosCursoresDeAutorizacao apoio)
     {
-        await banco.Database.ExecuteSqlRawAsync(
-            """
-            INSERT INTO autorizacao.versoes_do_termo
-              (id, termo_id, numero, texto, resumo, ato, exige_novo_aceite, autor_emissor, autor_conta_id, publicada_em)
-            SELECT {0}, id, (SELECT COALESCE(MAX(numero), 0) + 1 FROM autorizacao.versoes_do_termo),
-              repeat('t', 200), repeat('a', 64), 'Ato de teste', true, {1}, 'autor.teste', now()
-            FROM autorizacao.termos_de_responsabilidade
-            """, versao, TestAuthHandler.DefaultIssuer);
-        await banco.Database.ExecuteSqlRawAsync(
-            "UPDATE autorizacao.termos_de_responsabilidade SET versao_vigente_id = {0}, ultimo_numero = (SELECT numero FROM autorizacao.versoes_do_termo WHERE id = {0}), numero_da_versao_exigida = (SELECT numero FROM autorizacao.versoes_do_termo WHERE id = {0})", versao);
+        try
+        {
+            await RestaurarTermoAsync(banco, anterior, versao);
+        }
+        finally
+        {
+            await apoio.RemoverSemeadosAsync();
+        }
     }
 
     private static async Task ConferirBloqueioAsync(HttpClient gestor)
@@ -73,9 +70,14 @@ public sealed class TotaisComAceitePendenteEndpointTests(AutorizacaoEndpointFixt
 
     private static async Task RestaurarTermoAsync(UniPlusDbContext banco, TermoDeConfidencialidade anterior, Guid versao)
     {
-        await banco.Database.ExecuteSqlRawAsync(
-            "UPDATE autorizacao.termos_de_responsabilidade SET versao_vigente_id = {0}, ultimo_numero = {1}, numero_da_versao_exigida = {2}",
-            anterior.VersaoVigenteId is { } id ? id : DBNull.Value, anterior.UltimoNumero, anterior.NumeroDaVersaoExigida);
-        await banco.Database.ExecuteSqlRawAsync("DELETE FROM autorizacao.versoes_do_termo WHERE id = {0}", versao);
+        await banco.Set<TermoDeConfidencialidade>()
+            .Where(t => t.Id == anterior.Id)
+            .ExecuteUpdateAsync(atualizacao => atualizacao
+                .SetProperty(t => t.VersaoVigenteId, anterior.VersaoVigenteId)
+                .SetProperty(t => t.UltimoNumero, anterior.UltimoNumero)
+                .SetProperty(t => t.NumeroDaVersaoExigida, anterior.NumeroDaVersaoExigida));
+        await banco.Set<VersaoDoTermoDeConfidencialidade>()
+            .Where(v => v.Id == versao)
+            .ExecuteDeleteAsync();
     }
 }
