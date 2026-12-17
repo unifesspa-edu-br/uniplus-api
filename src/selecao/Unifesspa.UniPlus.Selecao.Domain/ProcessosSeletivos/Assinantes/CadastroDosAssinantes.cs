@@ -3,7 +3,7 @@ namespace Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Assinantes;
 using System.Collections.Frozen;
 
 /// <summary>Dados do cadastro de assinantes usados na conferência da configuração.</summary>
-public sealed class CadastroDosAssinantes
+public sealed record CadastroDosAssinantes
 {
     private CadastroDosAssinantes(
         IReadOnlyDictionary<string, PessoaDoCadastroDeAssinantes> pessoas, EstruturaDasUnidadesAtivas estrutura,
@@ -14,6 +14,8 @@ public sealed class CadastroDosAssinantes
         FasesConferidas = fasesConferidas;
         FoiLido = foiLido;
     }
+
+    public override string ToString() => nameof(CadastroDosAssinantes);
 
     internal static CadastroDosAssinantes NaoLido { get; } = new(
         FrozenDictionary<string, PessoaDoCadastroDeAssinantes>.Empty, new([]), FrozenSet<Guid>.Empty, false);
