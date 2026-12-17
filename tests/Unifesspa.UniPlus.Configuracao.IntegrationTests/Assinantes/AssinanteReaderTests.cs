@@ -1,13 +1,22 @@
 namespace Unifesspa.UniPlus.Configuracao.IntegrationTests.Assinantes;
 
+using System.Data.Common;
+
 using AwesomeAssertions;
+
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
+using Microsoft.EntityFrameworkCore.Storage;
+using Microsoft.Extensions.Options;
 
 using Unifesspa.UniPlus.Configuracao.Contracts;
 using Unifesspa.UniPlus.Configuracao.Infrastructure.Persistence;
 using Unifesspa.UniPlus.Configuracao.Infrastructure.Persistence.Records;
 using Unifesspa.UniPlus.Configuracao.Infrastructure.Readers;
 using Unifesspa.UniPlus.Configuracao.IntegrationTests.Infrastructure;
+using Unifesspa.UniPlus.Infrastructure.Core.Authentication;
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
+using Unifesspa.UniPlus.Monolito.Persistencia;
 
 /// <summary>
 /// A leitura entre módulos das pessoas que assinam, contra Postgres real (ADR-0056, ADR-0193): devolve as inativas,
@@ -16,6 +25,7 @@ using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
 [Collection(ConfiguracaoDbCollection.Name)]
 public sealed class AssinanteReaderTests : IAsyncLifetime
 {
+    private const string Emissor = "emissor-a";
     private static readonly DateTimeOffset Instante = new(2026, 12, 15, 12, 0, 0, TimeSpan.Zero);
 
     private readonly ConfiguracaoDbFixture _fixture;
@@ -104,6 +114,59 @@ public sealed class AssinanteReaderTests : IAsyncLifetime
         lidas.Should().BeEmpty();
     }
 
+    [Fact(DisplayName = "Mesmo código em outro emissor não é confundido com a conta do ambiente")]
+    public async Task ListarPorCodigos_MesmoCodigoEmOutroEmissor_DevolveContaDoAmbiente()
+    {
+        CadastroDeAssinanteRecord pessoa = RegistrosDeAssinanteDeTeste.ComAceite(7, Emissor, "conta-ficticia", Instante);
+        await GravarAsync(pessoa);
+        await GravarAsync(RegistrosDeAssinanteDeTeste.ComAceite(8, "emissor-b", "conta-ficticia", Instante));
+
+        IReadOnlyList<AssinanteView> lidas = await ListarAsync("conta-ficticia");
+
+        lidas.Should().ContainSingle().Which.UnidadeId.Should().Be(pessoa.UnidadeId);
+    }
+
+    [Fact(DisplayName = "Conta existente apenas em outro emissor não aparece")]
+    public async Task ListarPorCodigos_ContaDeOutroEmissor_NaoAparece()
+    {
+        await GravarAsync(RegistrosDeAssinanteDeTeste.ComAceite(9, "emissor-b", "conta-ficticia", Instante));
+
+        IReadOnlyList<AssinanteView> lidas = await ListarAsync("conta-ficticia");
+
+        lidas.Should().BeEmpty();
+    }
+
+    [Fact(DisplayName = "Consulta não seleciona dados cifrados nem o índice de CPF")]
+    public async Task ListarPorCodigos_Consulta_SelecionaSomenteDadosNecessarios()
+    {
+        CapturaDeConsulta captura = new();
+        DbContextOptions<MonolitoDbContext> opcoes = new DbContextOptionsBuilder<MonolitoDbContext>()
+            .UseNpgsql(_fixture.ConnectionString).UseSnakeCaseNamingConvention().AddInterceptors(captura).Options;
+        await using MonolitoDbContext contexto = new(opcoes);
+
+        await CriarReader(contexto).ListarPorCodigosAsync(["conta-ficticia"]);
+
+        captura.Comando.Should().NotBeNullOrEmpty().And.NotContain("cpf_cifrado")
+            .And.NotContain("cpf_indice_cego").And.NotContain("email_cifrado").And.NotContain("telefone_cifrado");
+    }
+
+    [Fact(DisplayName = "Cadastros ambíguos causam falha sem divulgar a conta")]
+    public async Task ListarPorCodigos_ContaAmbigua_FalhaSemDivulgarCodigo()
+    {
+        await using UniPlusDbContext contexto = _fixture.CreateDbContext(userId: "admin-teste");
+        await using IDbContextTransaction transacao = await contexto.Database.BeginTransactionAsync();
+        await contexto.Database.ExecuteSqlRawAsync("DROP INDEX configuracao.ux_cadastros_de_assinantes_conta");
+        contexto.CadastroDeAssinantes.AddRange(
+            RegistrosDeAssinanteDeTeste.ComAceite(10, Emissor, "conta-ficticia", Instante),
+            RegistrosDeAssinanteDeTeste.ComAceite(11, Emissor, "conta-ficticia", Instante));
+        await contexto.SaveChangesAsync();
+
+        Func<Task> consultar = async () => await CriarReader(contexto).ListarPorCodigosAsync(["conta-ficticia"]);
+
+        InvalidOperationException falha = await Assert.ThrowsAsync<InvalidOperationException>(consultar);
+        falha.Message.Should().NotContain("conta-ficticia");
+    }
+
     private async Task GravarAsync(CadastroDeAssinanteRecord registro)
     {
         await using UniPlusDbContext contexto = _fixture.CreateDbContext(userId: "admin-a");
@@ -114,6 +177,26 @@ public sealed class AssinanteReaderTests : IAsyncLifetime
     private async Task<IReadOnlyList<AssinanteView>> ListarAsync(params string[] codigos)
     {
         await using UniPlusDbContext contexto = _fixture.CreateDbContext(userId: null);
-        return await new AssinanteReader(contexto).ListarPorCodigosAsync(codigos);
+        return await CriarReader(contexto).ListarPorCodigosAsync(codigos);
+    }
+
+    private static AssinanteReader CriarReader(UniPlusDbContext contexto) => new(contexto, Options.Create(new AuthOptions
+    {
+        Authority = Emissor,
+        Audience = "publico-teste",
+        ClientId = "aplicacao-teste",
+    }));
+
+    private sealed class CapturaDeConsulta : DbCommandInterceptor
+    {
+        public string Comando { get; private set; } = string.Empty;
+
+        public override ValueTask<InterceptionResult<DbDataReader>> ReaderExecutingAsync(
+            DbCommand command, CommandEventData eventData, InterceptionResult<DbDataReader> result,
+            CancellationToken cancellationToken = default)
+        {
+            Comando = command.CommandText;
+            return base.ReaderExecutingAsync(command, eventData, result, cancellationToken);
+        }
     }
 }
