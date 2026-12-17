@@ -44,8 +44,12 @@ internal static class EdicoesDoExameDaHomologacao
             .Where(par => ConfirmaOInepDeEdicaoNaoDeclarada(par.Condicao, declaradas))
             .Select(par => CronogramaDoProcesso.NaFase(
                 posicaoDaFase,
-                $"{FaseDeclarada.CampoDaRegraDeHomologacao}.alternativas[{posicaoDaAlternativa}].condicoes[{par.Posicao}].{CampoDaEdicao}",
+                CaminhoDaEdicao(posicaoDaAlternativa, par.Posicao),
                 EdicaoNaoDeclarada())));
+
+    /// <summary>O caminho, dentro da fase, da edição do exame da condição na posição dada da alternativa na posição dada.</summary>
+    internal static string CaminhoDaEdicao(int posicaoDaAlternativa, int posicaoDaCondicao) =>
+        $"{FaseDeclarada.CampoDaRegraDeHomologacao}.alternativas[{posicaoDaAlternativa}].condicoes[{posicaoDaCondicao}].{CampoDaEdicao}";
 
     private static bool ConfirmaOInepDeEdicaoNaoDeclarada(CondicaoDeHomologacao condicao, HashSet<string> declaradas) =>
         condicao.Tipo == TipoDeCondicaoDeHomologacao.ResultadoNoRetornoDoInep

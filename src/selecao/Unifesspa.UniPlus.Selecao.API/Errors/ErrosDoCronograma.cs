@@ -58,12 +58,13 @@ internal static class ErrosDoCronograma
     ];
 
     /// <summary>
-    /// As bancas que a publicação exige: a de homologação das inscrições, a da consulta ao INEP e a de importação de candidatos. Todos 422.
+    /// As bancas que a publicação exige: a de homologação das inscrições, a da consulta ao INEP (uma só banca, e cada edição do exame em uma só fase) e a de importação de candidatos. Todos 422.
     /// </summary>
     private static IEnumerable<KeyValuePair<string, DomainErrorMapping>> BancasQueAOrigemExige() =>
     [
         new(ProcessoSeletivoErrorCodes.HomologacaoDasInscricoesSemBanca, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.processo_seletivo.homologacao_das_inscricoes_sem_banca", "A fase que homologa as inscrições não prevê banca de homologação das inscrições")),
         new(ProcessoSeletivoErrorCodes.BancaDaConsultaDoInepAmbigua, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.processo_seletivo.banca_da_consulta_do_inep_ambigua", "A banca da consulta ao INEP é ambígua")),
+        new(ProcessoSeletivoErrorCodes.EdicaoDoExameConsultadaEmMaisDeUmaFase, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.processo_seletivo.edicao_do_exame_consultada_em_mais_de_uma_fase", "A edição do exame é consultada ao INEP por mais de uma fase")),
         new(ProcessoSeletivoErrorCodes.ImportacaoExternaSemBancaDeImportacaoDeCandidatos, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.processo_seletivo.importacao_externa_sem_banca_de_importacao_de_candidatos", "O processo que importa candidatos de fora não prevê a banca de importação de candidatos")),
     ];
 

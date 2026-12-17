@@ -64,6 +64,9 @@ public static class ProcessoSeletivoErrorCodes
     /// <summary>A banca que consulta o INEP não está definida entre as bancas de homologação.</summary>
     public const string BancaDaConsultaDoInepAmbigua = "ProcessoSeletivo.BancaDaConsultaDoInepAmbigua";
 
+    /// <summary>Mais de uma fase confirma o retorno do INEP da mesma edição do exame.</summary>
+    public const string EdicaoDoExameConsultadaEmMaisDeUmaFase = "ProcessoSeletivo.EdicaoDoExameConsultadaEmMaisDeUmaFase";
+
     /// <summary>Importação externa sem banca de importação de candidatos.</summary>
     public const string ImportacaoExternaSemBancaDeImportacaoDeCandidatos = "ProcessoSeletivo.ImportacaoExternaSemBancaDeImportacaoDeCandidatos";
 
