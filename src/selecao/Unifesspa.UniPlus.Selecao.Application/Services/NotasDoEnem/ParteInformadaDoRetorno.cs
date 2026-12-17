@@ -14,7 +14,7 @@ public sealed record ParteInformadaDoRetorno(Guid EnvioId, int NumeroDaParte)
         {
             recusas.Add(Recusa("envioId", "Informe um envio válido."));
         }
-        if (!int.TryParse(numeroDaParte, NumberStyles.Integer, CultureInfo.InvariantCulture, out int numero) || numero < 1)
+        if (!int.TryParse(numeroDaParte, NumberStyles.Integer, CultureInfo.InvariantCulture, out int numero) || numero < 0)
         {
             recusas.Add(Recusa("numeroDaParte", "Informe um número de parte válido."));
         }

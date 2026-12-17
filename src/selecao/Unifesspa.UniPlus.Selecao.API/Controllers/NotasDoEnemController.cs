@@ -199,7 +199,7 @@ public sealed class NotasDoEnemController : ControllerBase
     {
         Result<ImportacaoDeNotasDto> resultado = await _commandBus.Send(
             new ImportarNotasDoEnemCommand(processoSeletivoId, etapaId, edicao,
-                formulario[CampoDoLeiauteCodigo].ToString(), formulario[CampoDoLeiauteVersao].ToString(), conteudo, null, null),
+                formulario[CampoDoLeiauteCodigo].ToString(), formulario[CampoDoLeiauteVersao].ToString(), conteudo, new ParteDoEnvioEmTexto(null, null)),
             cancellationToken).ConfigureAwait(false);
         return resultado.IsFailure
             ? resultado.ToActionResult(_mapper)
