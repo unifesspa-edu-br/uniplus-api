@@ -50,6 +50,7 @@ internal sealed class ConfiguracaoDomainErrorRegistration : IDomainErrorRegistra
     [
         .. CursoErrorMappings.Todos,
         .. OfertaCursoErrorMappings.Todos,
+        .. TurmaDeIngressoErrorMappings.Todos,
         .. CalendarioDiasUteisErrorMappings.Todos,
         .. TermoConsentimentoErrorMappings.Todos,
         .. BaseLegalDoFadaErrorMappings.Todos,
