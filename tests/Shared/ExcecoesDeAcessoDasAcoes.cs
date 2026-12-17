@@ -21,6 +21,7 @@ using Unifesspa.UniPlus.Selecao.Application.Commands.ComposicaoDasBancas;
 using Unifesspa.UniPlus.Selecao.Application.Commands.ProcessosSeletivos;
 using Unifesspa.UniPlus.Selecao.Application.Commands.Rascunhos;
 using Unifesspa.UniPlus.Selecao.Application.Queries.CampoDaInscricao;
+using Unifesspa.UniPlus.Selecao.Application.Queries.CapacidadesNaBanca;
 using Unifesspa.UniPlus.Selecao.Application.Queries.ComposicaoDasBancas;
 using Unifesspa.UniPlus.Selecao.Application.Queries.DocumentosDaInscricao;
 using Unifesspa.UniPlus.Selecao.Application.Queries.InscricoesDoProcesso;
@@ -74,6 +75,9 @@ internal static class ExcecoesDeAcessoDasAcoes
         // A autorização dos indicadores depende do estado e da unidade do processo carregado no handler.
         [Acao(typeof(IndicadoresDoProcessoController), nameof(IndicadoresDoProcessoController.Obter))] = typeof(ObterIndicadoresDoProcessoQuery),
         [Acao(typeof(DistribuicoesDoProcessoController), nameof(DistribuicoesDoProcessoController.Obter))] = typeof(ObterDistribuicoesDoProcessoQuery),
+        // A consulta de capacidades pergunta uma permissão por ato em cada banca do processo, o que só o handler conhece pela versão
+        // vigente; quem não pode recebe tudo falso, e a pergunta não registra acesso.
+        [Acao(typeof(CapacidadesNaBancaController), nameof(CapacidadesNaBancaController.Obter))] = typeof(ObterCapacidadesNaBancaQuery),
         // O pedido de concessão: a etapa que se decide vem da situação do pedido, a fila pedida vem da query, e quem
         // não é parte nem decide o pedido recebe o mesmo 404 do que não existe.
         [Acao(typeof(PedidosDeConcessaoController), nameof(PedidosDeConcessaoController.Listar))] = typeof(ListarPedidosDeConcessaoQuery),

@@ -23,4 +23,25 @@ public sealed class ResolvedorDoAtoDaBancaDoInep(ConfiguracaoVigenteDoProcesso v
             ? AtoAutorizadoDaBanca.DaConsultaAoInep(vigente.Value!, etapaDaNotaId, edicaoCodigo)
             : null;
     }
+
+    /// <summary>
+    /// Os contextos em que a banca pode atuar nos atos do INEP no processo, sem apontar edição, etapa nem ocorrência: um por
+    /// banca que alguma fase da versão vigente aponta para consultar o INEP. O processo sem versão vigente não tem contexto,
+    /// e a lista vem vazia. O processo que não existe é recusado.
+    /// </summary>
+    public async Task<Result<IReadOnlyList<AtoAutorizadoDaBanca>>> ContextosAsync(Guid processoId, CancellationToken cancellationToken)
+    {
+        Result<ConfiguracaoVigente> vigente = await vigentes
+            .LerAsync(processoId, relogio.GetUtcNow(), cancellationToken)
+            .ConfigureAwait(false);
+
+        return vigente.IsSuccess
+            ? Result<IReadOnlyList<AtoAutorizadoDaBanca>>.Success(AtoAutorizadoDaBanca.ContextosDaConsultaAoInep(vigente.Value!))
+            : SemContextosOuRecusa(vigente.Error!);
+    }
+
+    private static Result<IReadOnlyList<AtoAutorizadoDaBanca>> SemContextosOuRecusa(DomainError erro) =>
+        string.Equals(erro.Code, ConfiguracaoVigenteDoProcesso.CodigoDaVersaoVigenteAusente, StringComparison.Ordinal)
+            ? Result<IReadOnlyList<AtoAutorizadoDaBanca>>.Success([])
+            : Result<IReadOnlyList<AtoAutorizadoDaBanca>>.Failure(erro);
 }
