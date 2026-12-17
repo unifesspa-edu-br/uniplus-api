@@ -124,7 +124,7 @@ public enum PermissaoConfiguracao
     [Permissao(
         "configuracao:ofertas-curso:manter",
         "Manter cadastro das ofertas de curso",
-        "Cria, altera e remove as ofertas de curso.",
+        "Cria, altera e remove as ofertas de curso e cadastra, altera e exclui as turmas de ingresso de cada oferta.",
         ClassificacaoDeProtecao.Interno)]
     OfertasCursoManter = 14,
 

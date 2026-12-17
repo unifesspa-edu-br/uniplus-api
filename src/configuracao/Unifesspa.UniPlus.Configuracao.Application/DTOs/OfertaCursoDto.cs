@@ -28,6 +28,7 @@ public sealed record OfertaCursoDto(
     IReadOnlyList<CodigoComRotulo<TurnoOferta>> Turnos,
     string? CodigoEmec,
     string? CodigoNoSistemaAcademico,
+    string? IdentificadorDoCursoNoSistemaAcademico,
     int? VagasAnuaisAutorizadas,
     string? BaseLegal,
     string? AtoAutorizacaoMec,

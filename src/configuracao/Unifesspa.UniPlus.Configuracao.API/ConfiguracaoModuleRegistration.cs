@@ -84,6 +84,8 @@ public static class ConfiguracaoModuleRegistration
         services.AddSingleton<IResourceLinksBuilder<LocalOfertaDto>, LocalOfertaLinksBuilder>();
         services.AddSingleton<IResourceLinksBuilder<CursoDto>, CursoLinksBuilder>();
         services.AddSingleton<IResourceLinksBuilder<OfertaCursoDto>, OfertaCursoLinksBuilder>();
+        services.AddSingleton<IResourceLinksBuilder<TurmaDeIngressoDto>>(provider => new TurmaDeIngressoLinksBuilder(
+            provider.GetRequiredService<LinkGenerator>(), provider.GetRequiredService<IHttpContextAccessor>()));
     }
 
     private static void AddLinksDosDocumentosEDoAtendimento(IServiceCollection services)

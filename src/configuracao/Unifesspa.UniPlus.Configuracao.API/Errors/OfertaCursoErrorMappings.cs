@@ -154,6 +154,18 @@ internal static class OfertaCursoErrorMappings
                 "uniplus.configuracao.oferta_curso.codigo_emec_tamanho",
                 "Tamanho do código do e-MEC inválido")),
 
+        new(OfertaCursoErrorCodes.IdentificadorDoCursoTamanho,
+            new DomainErrorMapping(
+                StatusCodes.Status422UnprocessableEntity,
+                "uniplus.configuracao.oferta_curso.identificador_do_curso_tamanho",
+                "Tamanho do identificador do curso no sistema acadêmico inválido")),
+
+        new(OfertaCursoErrorCodes.VagasAnuaisAbaixoDasTurmas,
+            new DomainErrorMapping(
+                StatusCodes.Status422UnprocessableEntity,
+                "uniplus.configuracao.oferta_curso.vagas_anuais_abaixo_das_turmas",
+                "Vagas anuais autorizadas abaixo da soma das vagas das turmas de ingresso de um ano")),
+
         new(OfertaCursoErrorCodes.CodigoNoSistemaAcademicoTamanho,
             new DomainErrorMapping(
                 StatusCodes.Status422UnprocessableEntity,
