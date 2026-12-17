@@ -5,6 +5,7 @@ using Abstractions;
 using Domain.Entities;
 using Domain.Interfaces;
 using Domain.MotivosDeDecisao;
+using Domain.ProcessosSeletivos.Assinantes;
 using Domain.ProcessosSeletivos.ConceitoDaAvaliacao;
 using Domain.ValueObjects;
 
@@ -24,7 +25,8 @@ public sealed class LeituraDosCadastrosDaConfiguracao(
     LeituraDasRegrasCitadasNaConfiguracao leituraDasRegras,
     LeituraDasPrecedenciasDosCadastros precedencias,
     IMotivoDeDecisaoDoProcessoRepository motivos,
-    IOptions<ProvaPresencialOptions> options)
+    IOptions<ProvaPresencialOptions> options,
+    LeituraDosAssinantesDaConfiguracao assinantes)
 {
     // O tipo que a versão vigente já congelou mantém a classificação dela: mudar o catálogo depois não alcança o processo já
     // publicado, nem pela retificação. O catálogo e o calendário valem no dia em que a operação publica.
@@ -47,11 +49,12 @@ public sealed class LeituraDosCadastrosDaConfiguracao(
             .LerAsync(origem.FasesDaVersaoPublicada(), processo.CronogramaFases, cancellationToken)
             .ConfigureAwait(false);
 
-        return Montar(contexto, vivo, tipos, regrasCitadas, escolhidos, lidas);
+        CadastroDosAssinantes cadastro = await assinantes.LerAsync(origem.FasesDaVersaoPublicada(), processo.CronogramaFases, cancellationToken).ConfigureAwait(false);
+        return Montar(contexto, vivo, tipos, regrasCitadas, escolhidos, lidas, cadastro);
     }
 
     private CadastrosDaConfiguracao Montar(ContextoDeContagemDePrazos contexto, CatalogoERecopia vivo,
-        TiposDeAtoUnicosPorObjeto tipos, RegrasCitadasNaConfiguracao regras, MotivosEscolhidos escolhidos, PrecedenciasDosCadastros precedencias) =>
+        TiposDeAtoUnicosPorObjeto tipos, RegrasCitadasNaConfiguracao regras, MotivosEscolhidos escolhidos, PrecedenciasDosCadastros precedencias, CadastroDosAssinantes assinantes) =>
         new(contexto, vivo.Catalogo.DadosDeModalidade, tipos, regras.Corretores, vivo.Recopiado.Protecao.Exigencias,
             escolhidos, HistoricoDasVersoesPublicadas.Lido(vivo.Recopiado.Publicadas))
         {
@@ -60,6 +63,7 @@ public sealed class LeituraDosCadastrosDaConfiguracao(
             MunicipiosDoGeo = vivo.MunicipiosDoGeo,
             LimiteDeMunicipiosDeProva = options.Value.LimiteDeMunicipios,
             Precedencias = precedencias,
+            Assinantes = assinantes,
             CatalogoDosDados = CatalogoDosDadosCitadosDoVivo.De(vivo.Catalogo.Dados),
             DadosParaOpcoes = CatalogoDosDadosCitadosDoVivo.ParaOpcoes(vivo.Catalogo.Dados),
             DadosDoCandidato = CatalogoDosDadosCitadosDoVivo.DadosDoCandidato(vivo.Catalogo.Dados),

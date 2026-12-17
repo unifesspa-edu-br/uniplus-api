@@ -316,6 +316,8 @@ public static class SelecaoApplicationServiceRegistration
     {
         services.AddScoped<LeituraDaVersaoPublicadaDoPainel>();
         services.AddScoped<LeituraDosCadastrosDoPainel>();
+        services.AddScoped<LeituraDosTiposDeAtoUnicosDoPainel>();
+        services.AddScoped<LeituraDosAssinantesDaConfiguracao>();
         services.AddScoped<AvaliacaoDaConformidade>();
         services.AddScoped<AnaliseDaRetificacao>();
         services.AddScoped<ConferenciaDaAnaliseDaRetificacao>();

@@ -303,7 +303,11 @@ internal sealed class ServicosDoCongelamentoDeTeste
     public ConferenciaDeConformidadeLegal ConformidadeLegal() =>
         new(ObrigatoriedadesLegais, Modalidades, TiposDocumento, TiposEtapa, TiposDeficiencia, RegrasDesempate);
 
-    public LeituraDosCadastrosDaConfiguracao CadastrosDaConfiguracao() => new(TiposDeAtoUnicos(), Contextos(), Corretores(), new LeituraDasPrecedenciasDosCadastros(Precedencias), MotivosEscolhidos, Microsoft.Extensions.Options.Options.Create(new ProvaPresencialOptions { LimiteDeMunicipios = LimiteDeMunicipios }));
+    public LeituraDosCadastrosDaConfiguracao CadastrosDaConfiguracao() => new(TiposDeAtoUnicos(), Contextos(), Corretores(), new LeituraDasPrecedenciasDosCadastros(Precedencias), MotivosEscolhidos, Microsoft.Extensions.Options.Options.Create(new ProvaPresencialOptions { LimiteDeMunicipios = LimiteDeMunicipios }), Assinantes());
+
+    public IAssinanteReader CadastroDeAssinantes { get; } = Substitute.For<IAssinanteReader>();
+
+    public LeituraDosAssinantesDaConfiguracao Assinantes() => new(CadastroDeAssinantes, Substitute.For<Unifesspa.UniPlus.Governance.Contracts.IUnidadeReader>());
 
     public LeituraDoContextoDeContagemDePrazos Contextos() => new(Calendario, Fuso);
 
@@ -425,7 +429,8 @@ internal sealed class ServicosDoCongelamentoDeTeste
     public AvaliacaoDaConformidade Avaliacao() => new(
         new LeituraDaVersaoPublicadaDoPainel(Repositorio, Codecs, new LeituraDasVersoesPublicadas(Repositorio, Codecs), DadosDaExecucao()),
         new LeituraDosCadastrosDoPainel(
-            Repositorio, Contextos(), Corretores(), TiposDeAtoUnicos(), new LeituraDasPrecedenciasDosCadastros(Precedencias), MunicipiosNoGeo(), Relogio),
+            Contextos(), Corretores(), new LeituraDosTiposDeAtoUnicosDoPainel(Repositorio, TiposDeAtoUnicos(), Relogio),
+            new LeituraDasPrecedenciasDosCadastros(Precedencias), MunicipiosNoGeo(), Assinantes()),
         MotivosEscolhidos, Catalogos(), Microsoft.Extensions.Options.Options.Create(new ProvaPresencialOptions { LimiteDeMunicipios = LimiteDeMunicipios }),
         Recopia(), Relogio);
 
