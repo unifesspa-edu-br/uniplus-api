@@ -84,6 +84,19 @@ public static class AcessoAoProcesso
             VinculosDaBanca.From(fase.FaseId, bancaId));
     }
 
+    /// <summary>
+    /// O recurso da banca cujo lugar a versão publicada não resolve: leva só o processo, sem unidade nem banca, e o ponto de
+    /// decisão o nega por falta do escopo, o que deixa a recusa registrada com quem a pediu. Com o processo vazio, que o recurso
+    /// não aceita, devolve nulo, e o ponto de decisão avalia sem recurso e nega do mesmo modo.
+    /// </summary>
+    public static ResourceContext? BancaDaFaseSemLugar(Guid processoId)
+    {
+        Result<ResourceContext> semLugar = ResourceContext.From(
+            ResourceTiposSelecao.BancaDaFase, ClassificacaoDeProtecao.Interno, processoId: processoId);
+
+        return semLugar.IsSuccess ? semLugar.Value : null;
+    }
+
     /// <summary>Os atos da banca sobre a fase quando o alvo é uma inscrição: o mesmo tipo, com a inscrição e sensibilidade pessoal.</summary>
     public static Result<ResourceContext> BancaDaFaseNaInscricao(UnidadeDaFase fase, Guid processoId, Guid bancaId, Guid inscricaoId)
     {

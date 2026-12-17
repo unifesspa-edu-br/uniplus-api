@@ -53,6 +53,10 @@ internal static class ExcecoesDeAcessoDasAcoes
         // não existe, e emitir responde 403 a quem já alcança a inscrição.
         [Acao(typeof(InscricoesDoProcessoController), nameof(InscricoesDoProcessoController.EmitirComprovante))] = typeof(EmitirComprovanteDaInscricaoQuery),
         // A consulta e a alteração conferem a unidade da fase antes de carregar a composição, e a recusa responde o mesmo 404 do que não existe.
+        // A consulta de conta só abre o corpo da requisição depois de o handler confirmar a permissão na unidade da banca;
+        // por isso a decisão fica no handler, e a recusa responde o mesmo 404 de banca que não existe.
+        [Acao(typeof(ConsultaDeContaDaBancaController), nameof(ConsultaDeContaDaBancaController.ConsultarNaFase))] = typeof(ConsultarContaParaDesignacaoQuery),
+        [Acao(typeof(ConsultaDeContaDaBancaController), nameof(ConsultaDeContaDaBancaController.ConsultarNaEtapa))] = typeof(ConsultarContaParaDesignacaoQuery),
         [Acao(typeof(DesignacoesDaBancaController), nameof(DesignacoesDaBancaController.ObterNaFase))] = typeof(ObterComposicaoDaBancaQuery),
         [Acao(typeof(DesignacoesDaBancaController), nameof(DesignacoesDaBancaController.ObterNaEtapa))] = typeof(ObterComposicaoDaBancaQuery),
         [Acao(typeof(SubstituicoesDaBancaController), nameof(SubstituicoesDaBancaController.RegistrarNaFase))] = typeof(RegistrarSubstituicaoNaBancaCommand),

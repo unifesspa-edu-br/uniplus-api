@@ -1,5 +1,6 @@
 namespace Unifesspa.UniPlus.Selecao.API;
 
+using Unifesspa.UniPlus.Application.Abstractions.Authentication;
 using Unifesspa.UniPlus.Authorization.Abstractions;
 using Unifesspa.UniPlus.Configuracao.Contracts;
 using Unifesspa.UniPlus.Governance.Contracts;
@@ -47,6 +48,9 @@ public static class SelecaoCodegenRegistration
         opts.CodeGeneration.AlwaysUseServiceLocationFor<IAtuacoesDaPessoaNasBancas>();
         opts.CodeGeneration.AlwaysUseServiceLocationFor<IUnidadeDaFaseNaVersaoVigente>();
         opts.CodeGeneration.AlwaysUseServiceLocationFor<IVerificadorDeAcesso>();
+        opts.CodeGeneration.AlwaysUseServiceLocationFor<IRegistroDaConsultaDeConta>();
+        opts.CodeGeneration.AlwaysUseServiceLocationFor<ILimiteDeConsultasDeConta>();
+        opts.CodeGeneration.AlwaysUseServiceLocationFor<IContasPorCpf>();
     }
 
     // Leituras de catálogos da Configuração consumidas pelos handlers do processo (ADR-0056): o contrato é
