@@ -2403,6 +2403,8 @@
         "tags": [
           "FilasDeAcesso"
         ],
+        "summary": "Obt\u00E9m os totais das filas de acesso",
+        "description": "Devolve os totais de pend\u00EAncias das filas de provid\u00EAncias, gest\u00E3o de acessos e representante do controlador. Cada total conta somente os itens pendentes na fila, independentemente da p\u00E1gina das listagens. Valor nulo significa que a pessoa n\u00E3o tem acesso \u00E0 fila; zero significa que a fila \u00E9 acess\u00EDvel e n\u00E3o tem pend\u00EAncias. O endpoint n\u00E3o registra leitura dos itens. Quando h\u00E1 aceite de termo de confidencialidade pendente, o total da fila vem nulo.",
         "operationId": "ObterTotaisDasFilasDeAcesso",
         "responses": {
           "200": {
