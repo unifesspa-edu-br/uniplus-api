@@ -44,18 +44,19 @@ public sealed class RevogacaoDaDesignacaoNaBancaHandler
             ComposicaoDaBancaErrors.DesignacaoNaoEncontrada(command.DesignacaoId), cancellationToken).ConfigureAwait(false);
         if (resultadoDoAcesso.IsFailure) { return resultadoDoAcesso; }
 
-        return await RevogarAposAcessoAsync(command, _relogio.GetUtcNow(), cancellationToken).ConfigureAwait(false);
+        return await RevogarAposAcessoAsync(command, cancellationToken).ConfigureAwait(false);
     }
 
-    private async Task<Result> RevogarAposAcessoAsync(RevogarDesignacaoNaBancaCommand command, DateTimeOffset instante, CancellationToken cancellationToken)
+    private async Task<Result> RevogarAposAcessoAsync(RevogarDesignacaoNaBancaCommand command, CancellationToken cancellationToken)
     {
-        ComposicaoDaBanca? composicao = await _repositorio.ObterParaMutacaoAsync(
+        ComposicaoDaBanca? composicao = await _repositorio.ObterParaAlterarDesignacoesESubstituicoesAsync(
             command.ProcessoId, command.FaseId, command.EtapaId, command.BancaId, cancellationToken).ConfigureAwait(false);
         if (composicao is null)
         {
             return Result.Failure(ComposicaoDaBancaErrors.DesignacaoNaoEncontrada(command.DesignacaoId));
         }
 
+        DateTimeOffset instante = _relogio.GetUtcNow();
         Result resultado = composicao.Revogar(command.DesignacaoId, GravacaoDaComposicao.Autor(_usuario), instante);
         return resultado.IsFailure ? resultado : await GravacaoDaComposicao.GravarAsync(_unitOfWork, cancellationToken).ConfigureAwait(false);
     }

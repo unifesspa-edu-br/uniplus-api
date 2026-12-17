@@ -50,12 +50,20 @@ internal sealed class ComposicaoDaBancaRepository(UniPlusDbContext contexto, IUn
 
     public void Remover(DesignacaoNaBanca designacao) => contexto.Set<DesignacaoNaBanca>().Remove(designacao);
 
-    public async Task<ComposicaoDaBanca?> ObterParaMutacaoAsync(
-        Guid processoId, Guid faseId, Guid? etapaId, Guid bancaId, CancellationToken cancellationToken)
+    public Task<ComposicaoDaBanca?> ObterParaAlterarComposicaoEmMontagemAsync(
+        Guid processoId, Guid faseId, Guid? etapaId, Guid bancaId, CancellationToken cancellationToken) =>
+        ObterComBloqueioAsync(processoId, faseId, etapaId, bancaId, InstrucaoDeBloqueio.BancaCompartilhada, cancellationToken);
+
+    public Task<ComposicaoDaBanca?> ObterParaAlterarDesignacoesESubstituicoesAsync(
+        Guid processoId, Guid faseId, Guid? etapaId, Guid bancaId, CancellationToken cancellationToken) =>
+        ObterComBloqueioAsync(processoId, faseId, etapaId, bancaId, InstrucaoDeBloqueio.BancaExclusivaQueAceitaLinhasFilhas, cancellationToken);
+
+    private async Task<ComposicaoDaBanca?> ObterComBloqueioAsync(
+        Guid processoId, Guid faseId, Guid? etapaId, Guid bancaId, InstrucaoDeBloqueio instrucao, CancellationToken cancellationToken)
     {
         if (!await BancaNoLugarAsync(processoId, faseId, etapaId, bancaId, false, cancellationToken).ConfigureAwait(false))
             return null;
-        await _bloqueio.AdquirirAsync(InstrucaoDeBloqueio.BancaCompartilhada, bancaId, processoId, cancellationToken).ConfigureAwait(false);
+        await _bloqueio.AdquirirAsync(instrucao, bancaId, processoId, cancellationToken).ConfigureAwait(false);
         return await BuscarComposicaoAsync(processoId, faseId, etapaId, bancaId, cancellationToken).ConfigureAwait(false);
     }
 

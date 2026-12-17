@@ -48,7 +48,7 @@ public sealed class RegistroDaSubstituicaoNaBancaHandler(IVerificadorDeAcesso ac
             (acesso, fases), comando.ProcessoId, comando.FaseId, comando.EtapaId, PermissaoSelecao.BancasDesignar,
             ComposicaoDaBancaErrors.ComposicaoNaoEncontrada(comando.BancaId), cancellationToken).ConfigureAwait(false);
         if (resultadoDoAcesso.IsFailure) { return Result<Guid>.Failure(resultadoDoAcesso.Error!); }
-        ComposicaoDaBanca? composicao = await repositorio.ObterParaMutacaoAsync(comando.ProcessoId, comando.FaseId,
+        ComposicaoDaBanca? composicao = await repositorio.ObterParaAlterarDesignacoesESubstituicoesAsync(comando.ProcessoId, comando.FaseId,
             comando.EtapaId, comando.BancaId, cancellationToken).ConfigureAwait(false);
         if (composicao is null) { return Result<Guid>.Failure(ComposicaoDaBancaErrors.ComposicaoNaoEncontrada(comando.BancaId)); }
         if ((comando.Substituta.DesignacaoId is null) == (comando.Substituta.SuplenteDaPortaria is null)) { return FormaDoPedidoRecusada(comando); }

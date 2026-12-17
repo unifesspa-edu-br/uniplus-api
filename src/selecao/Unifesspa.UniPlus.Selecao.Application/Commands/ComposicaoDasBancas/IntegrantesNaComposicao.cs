@@ -29,7 +29,7 @@ public sealed class IntegrantesNaComposicaoHandler(IVerificadorDeAcesso acesso, 
             (acesso, fases), comando.ProcessoId, comando.FaseId, comando.EtapaId, PermissaoSelecao.BancasDesignar,
             ComposicaoDaBancaErrors.ComposicaoNaoEncontrada(comando.BancaId), cancellationToken).ConfigureAwait(false);
         if (resultadoDoAcesso.IsFailure) { return Result<Guid>.Failure(resultadoDoAcesso.Error!); }
-        ComposicaoDaBanca? composicao = await repositorio.ObterParaMutacaoAsync(comando.ProcessoId, comando.FaseId,
+        ComposicaoDaBanca? composicao = await repositorio.ObterParaAlterarComposicaoEmMontagemAsync(comando.ProcessoId, comando.FaseId,
             comando.EtapaId, comando.BancaId, cancellationToken).ConfigureAwait(false);
         if (composicao is null) { return Result<Guid>.Failure(ComposicaoDaBancaErrors.ComposicaoNaoEncontrada(comando.BancaId)); }
         return await IncluirAposAcessoAsync(comando, composicao, cancellationToken).ConfigureAwait(false);
@@ -71,7 +71,7 @@ public sealed class IntegrantesNaComposicaoHandler(IVerificadorDeAcesso acesso, 
             (acesso, fases), comando.ProcessoId, comando.FaseId, comando.EtapaId, PermissaoSelecao.BancasDesignar,
             ComposicaoDaBancaErrors.DesignacaoNaoEncontrada(comando.DesignacaoId), cancellationToken).ConfigureAwait(false);
         if (resultadoDoAcesso.IsFailure) { return resultadoDoAcesso; }
-        ComposicaoDaBanca? composicao = await repositorio.ObterParaMutacaoAsync(comando.ProcessoId, comando.FaseId,
+        ComposicaoDaBanca? composicao = await repositorio.ObterParaAlterarComposicaoEmMontagemAsync(comando.ProcessoId, comando.FaseId,
             comando.EtapaId, comando.BancaId, cancellationToken).ConfigureAwait(false);
         if (composicao is null) { return Result.Failure(ComposicaoDaBancaErrors.DesignacaoNaoEncontrada(comando.DesignacaoId)); }
         Result<DesignacaoNaBanca> resultado = composicao.Retirar(comando.DesignacaoId);
