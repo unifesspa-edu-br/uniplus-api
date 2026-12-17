@@ -185,6 +185,7 @@ public static class SelecaoApplicationServiceRegistration
         services.AddScoped<ImportacaoDasNotasDoEnem>();
         services.AddScoped<DetalheDoLoteDeNotasMontador>();
         services.AddScoped<GeracaoDoEnvioAoInep>();
+        services.AddScoped<ArquivoDaParteDoEnvioAoInep>();
     }
 
     // Os cadastros do atendimento especializado guardam só as portas por construtor, e cada handler os recebe prontos, sem service location.
