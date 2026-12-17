@@ -4502,6 +4502,36 @@
       "titulo": "O modelo é de outro tipo de processo"
     },
     {
+      "codigo": "uniplus.selecao.assinantes.hierarquia_com_ciclo",
+      "status": 422,
+      "titulo": "Hierarquia de unidades com ciclo"
+    },
+    {
+      "codigo": "uniplus.selecao.assinantes.inativo",
+      "status": 422,
+      "titulo": "Pessoa inativa"
+    },
+    {
+      "codigo": "uniplus.selecao.assinantes.nao_cadastrado",
+      "status": 422,
+      "titulo": "Pessoa não cadastrada"
+    },
+    {
+      "codigo": "uniplus.selecao.assinantes.repetido",
+      "status": 422,
+      "titulo": "Pessoa repetida na lista da fase"
+    },
+    {
+      "codigo": "uniplus.selecao.assinantes.sem_aceite_vigente",
+      "status": 422,
+      "titulo": "Pessoa sem aceite vigente"
+    },
+    {
+      "codigo": "uniplus.selecao.assinantes.sem_autoridade_pela_unidade_da_fase",
+      "status": 422,
+      "titulo": "Pessoa sem autoridade pela unidade da fase"
+    },
+    {
       "codigo": "uniplus.selecao.atendimento_especializado.condicao_duplicada",
       "status": 422,
       "titulo": "Condição de atendimento duplicada no atendimento especializado"

@@ -14196,7 +14196,7 @@
           "RascunhoDeProcessoSeletivo"
         ],
         "summary": "Substitui o documento inteiro do rascunho",
-        "description": "Substitui o documento inteiro do rascunho. O corpo \u00E9 o documento completo: todo bloco que o corpo n\u00E3o traz \u00E9 apagado, e nada \u00E9 mesclado com o que estava salvo. Uma lista enviada como [] continua presente e declara nenhum item; s\u00F3 o bloco omitido \u00E9 apagado. Para mudar uma parte, leia o rascunho pelo GET, altere a parte e envie o documento inteiro. Devolva a chave de cada parte que o esquema identifica por chave, como a leitura a trouxe, porque as refer\u00EAncias entre as partes (decis\u00F5es, dados, produtos) usam a chave; essa parte, sem a chave, recusa o salvamento (422). A distribui\u00E7\u00E3o de vagas \u00E9 identificada por ofertaCursoCodigo e n\u00E3o tem chave. O id da raiz e os campos somente de leitura enviados s\u00E3o ignorados: vale o rascunho da rota. Exige o If-Match da revis\u00E3o lida. Se outra opera\u00E7\u00E3o no mesmo rascunho ainda n\u00E3o tiver terminado e a espera passar do limite, a resposta \u00E9 503, nada \u00E9 gravado e o envio pode ser repetido. Devolva permiteEnviarComOCadastroEmAnalise em cada formul\u00E1rio para preserv\u00E1-la; a omiss\u00E3o a retira.",
+        "description": "Substitui o documento inteiro do rascunho. O corpo \u00E9 o documento completo: todo bloco que o corpo n\u00E3o traz \u00E9 apagado, e nada \u00E9 mesclado com o que estava salvo. Uma lista vazia equivale \u00E0 aus\u00EAncia quando a regra da lista assim determina; o bloco omitido \u00E9 apagado. Para mudar uma parte, leia o rascunho pelo GET, altere a parte e envie o documento inteiro. Devolva a chave de cada parte que o esquema identifica por chave, como a leitura a trouxe, porque as refer\u00EAncias entre as partes (decis\u00F5es, dados, produtos) usam a chave; essa parte, sem a chave, recusa o salvamento (422). A distribui\u00E7\u00E3o de vagas \u00E9 identificada por ofertaCursoCodigo e n\u00E3o tem chave. O id da raiz e os campos somente de leitura enviados s\u00E3o ignorados: vale o rascunho da rota. Exige o If-Match da revis\u00E3o lida. Se outra opera\u00E7\u00E3o no mesmo rascunho ainda n\u00E3o tiver terminado e a espera passar do limite, a resposta \u00E9 503, nada \u00E9 gravado e o envio pode ser repetido. Devolva a lista integral de assinantes de cada fase e permiteEnviarComOCadastroEmAnalise de cada formul\u00E1rio para preserv\u00E1-los; a omiss\u00E3o os retira.",
         "operationId": "SubstituirRascunhoDeProcessoSeletivo",
         "parameters": [
           {
@@ -14663,6 +14663,93 @@
           },
           "503": {
             "description": "O Geo n\u00E3o respondeu e a localidade ou os munic\u00EDpios de prova n\u00E3o puderam ser conferidos.",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Requisi\u00E7\u00E3o n\u00E3o autenticada \u2014 token ausente ou inv\u00E1lido (a rota exige autentica\u00E7\u00E3o). Tamb\u00E9m emitido quando o principal \u00E9 exigido e n\u00E3o est\u00E1 presente (uniplus.idempotency.principal_requerido).",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Autenticado, mas sem a autoriza\u00E7\u00E3o exigida pela rota (ex.: a role plataforma-admin).",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/api/selecao/rascunhos-de-processos-seletivos/{id}/fases/{chave}/assinantes-elegiveis": {
+      "get": {
+        "tags": [
+          "RascunhoDeProcessoSeletivo"
+        ],
+        "operationId": "ListarAssinantesElegiveisDoRascunho",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "chave",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/vnd.uniplus.assinantes-elegiveis.v1\u002Bjson": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AssinanteElegivelDto"
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
             "content": {
               "application/problem\u002Bjson": {
                 "schema": {
@@ -17486,6 +17573,25 @@
           "urlDownload": {
             "type": "string",
             "format": "uri"
+          }
+        }
+      },
+      "AssinanteElegivelDto": {
+        "required": [
+          "codigo",
+          "nome",
+          "unidade"
+        ],
+        "type": "object",
+        "properties": {
+          "codigo": {
+            "type": "string"
+          },
+          "nome": {
+            "type": "string"
+          },
+          "unidade": {
+            "$ref": "#/components/schemas/UnidadeDoAssinanteDto"
           }
         }
       },
@@ -23456,9 +23562,8 @@
           },
           "assinantes": {
             "title": "Assinantes da fase",
-            "description": "Pessoas que assinam o documento da fase, em ordem, cada uma citada pelo identificador da conta dela no Uni\u002B. O documento n\u00E3o traz o nome nem qualquer dado pessoal: o nome vem do cadastro de assinantes na emiss\u00E3o. A pessoa aparece uma \u00FAnica vez.",
+            "description": "Pessoas que assinam o documento da fase, em ordem, cada uma citada pelo identificador da conta dela no Uni\u002B. O documento n\u00E3o traz o nome nem qualquer dado pessoal: o nome vem do cadastro de assinantes na emiss\u00E3o. Uma pessoa repetida \u00E9 indicada no diagn\u00F3stico do rascunho.",
             "type": "array",
-            "uniqueItems": true,
             "items": {
               "$ref": "#/components/schemas/DocumentoDaConfiguracaoComunsIdentificadorDaConta"
             }
@@ -37648,6 +37753,21 @@
               "null",
               "string"
             ]
+          }
+        }
+      },
+      "UnidadeDoAssinanteDto": {
+        "required": [
+          "nome",
+          "sigla"
+        ],
+        "type": "object",
+        "properties": {
+          "nome": {
+            "type": "string"
+          },
+          "sigla": {
+            "type": "string"
           }
         }
       },
