@@ -2,10 +2,14 @@ namespace Unifesspa.UniPlus.Selecao.IntegrationTests.NotasDoEnem;
 
 using System.Net;
 using System.Text.Json;
+
 using AwesomeAssertions;
+
 using Outbox.Cascading;
+
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 using Unifesspa.UniPlus.Testes.Compartilhado;
+
 using static Unifesspa.UniPlus.Selecao.IntegrationTests.NotasDoEnem.ApoioDaImportacaoDeNotasDeTeste;
 using static Unifesspa.UniPlus.Testes.Compartilhado.ArquivoDoInepSintetico;
 

@@ -1,11 +1,15 @@
 namespace Unifesspa.UniPlus.Selecao.Application.Queries.NotasDoEnem;
 
 using Abstractions;
+
 using Commands.NotasDoEnem;
+
 using Domain.Entities;
 using Domain.Errors;
 using Domain.Interfaces;
+
 using DTOs.NotasDoEnem;
+
 using Kernel.Results;
 
 /// <summary>O detalhe de um envio ao INEP, com suas partes.</summary>

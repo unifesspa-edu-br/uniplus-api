@@ -1,8 +1,11 @@
 namespace Unifesspa.UniPlus.Selecao.Application.Queries.NotasDoEnem;
 
 using Commands.NotasDoEnem;
+
 using DTOs.NotasDoEnem;
+
 using Kernel.Results;
+
 using Services.NotasDoEnem;
 
 public static class ObterArquivoDaParteDoEnvioAoInepQueryHandler

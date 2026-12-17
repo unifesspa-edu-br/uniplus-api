@@ -139,10 +139,16 @@ public sealed class GeracoesDeEnvioAoInepPersistenceTests : IClassFixture<Inscri
 
     private static InscricaoRecord CopiarInscricao(InscricaoRecord modelo, Guid id) => new()
     {
-        Id = id, ProcessoSeletivoId = modelo.ProcessoSeletivoId, CpfIndice = SHA256.HashData(id.ToByteArray()),
-        ContaId = $"conta-{id:N}", EmissorToken = modelo.EmissorToken, Situacao = modelo.Situacao,
-        VersaoFormularioId = modelo.VersaoFormularioId, NumeroInscricao = $"UNI-{id.ToString("N")[..16]}",
-        Revisao = 1, CreatedAt = modelo.CreatedAt,
+        Id = id,
+        ProcessoSeletivoId = modelo.ProcessoSeletivoId,
+        CpfIndice = SHA256.HashData(id.ToByteArray()),
+        ContaId = $"conta-{id:N}",
+        EmissorToken = modelo.EmissorToken,
+        Situacao = modelo.Situacao,
+        VersaoFormularioId = modelo.VersaoFormularioId,
+        NumeroInscricao = $"UNI-{id.ToString("N")[..16]}",
+        Revisao = 1,
+        CreatedAt = modelo.CreatedAt,
     };
 
     private static GeracaoDeEnvioAoInep CriarGeracao(Escopo escopo, int total) => GeracaoDeEnvioAoInep.Registrar(

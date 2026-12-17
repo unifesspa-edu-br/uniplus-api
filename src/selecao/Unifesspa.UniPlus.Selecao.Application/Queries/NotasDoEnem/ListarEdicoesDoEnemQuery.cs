@@ -1,10 +1,14 @@
 namespace Unifesspa.UniPlus.Selecao.Application.Queries.NotasDoEnem;
 
 using Commands.NotasDoEnem;
+
 using Domain.Interfaces;
 using Domain.ValueObjects;
+
 using DTOs.NotasDoEnem;
+
 using Kernel.Results;
+
 using Unifesspa.UniPlus.Application.Abstractions.Messaging;
 using Unifesspa.UniPlus.Regras.Services;
 

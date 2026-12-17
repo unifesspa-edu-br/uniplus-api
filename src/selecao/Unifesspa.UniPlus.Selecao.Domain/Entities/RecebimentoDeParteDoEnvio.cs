@@ -25,8 +25,12 @@ public sealed class RecebimentoDeParteDoEnvio : IForensicEntity
         ArgumentNullException.ThrowIfNull(autoria);
         return new RecebimentoDeParteDoEnvio
         {
-            GeracaoDeEnvioId = geracaoDeEnvioId, NumeroDaParte = numeroDaParte, ImportacaoId = importacaoId,
-            RecebidoPor = autoria.RegistradoPor, RecebidoPorNome = autoria.RegistradoPorNome, RecebidoEm = autoria.RegistradoEm
+            GeracaoDeEnvioId = geracaoDeEnvioId,
+            NumeroDaParte = numeroDaParte,
+            ImportacaoId = importacaoId,
+            RecebidoPor = autoria.RegistradoPor,
+            RecebidoPorNome = autoria.RegistradoPorNome,
+            RecebidoEm = autoria.RegistradoEm
         };
     }
 }

@@ -1,14 +1,19 @@
 namespace Unifesspa.UniPlus.Selecao.Application.Services.NotasDoEnem;
 
 using Commands.NotasDoEnem;
+
 using Domain.Entities;
 using Domain.Enums;
 using Domain.Errors;
 using Domain.Interfaces;
 using Domain.Services;
+
 using DTOs.NotasDoEnem;
+
 using Kernel.Results;
+
 using Microsoft.Extensions.Logging;
+
 using Unifesspa.UniPlus.Application.Abstractions.Authentication;
 
 public sealed partial class RecebimentoDoRetornoDoInep(ImportacaoDasNotasDoEnem importacao,

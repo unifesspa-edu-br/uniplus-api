@@ -1,12 +1,16 @@
 namespace Unifesspa.UniPlus.Selecao.Application.Services.NotasDoEnem;
 
 using System.Text.RegularExpressions;
+
 using Domain.Entities;
 using Domain.Errors;
 using Domain.Interfaces;
 using Domain.Leiautes;
+
 using DTOs.NotasDoEnem;
+
 using Kernel.Results;
+
 using Queries.NotasDoEnem;
 
 public sealed partial class ArquivoDaParteDoEnvioAoInep(
