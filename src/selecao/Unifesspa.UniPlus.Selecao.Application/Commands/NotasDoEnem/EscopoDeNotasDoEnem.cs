@@ -1,10 +1,7 @@
 namespace Unifesspa.UniPlus.Selecao.Application.Commands.NotasDoEnem;
 
-using Abstractions;
-
 using Domain.Entities;
 using Domain.Errors;
-using Domain.Interfaces;
 using Domain.Leiautes;
 using Domain.Services;
 using Domain.ValueObjects;
@@ -31,11 +28,12 @@ public sealed record EscopoDaEtapaDoEnem(
     ConfiguracaoPublicada Configuracao,
     JanelaDaInscricao? Inscricao);
 
-public sealed class ResolvedorDoEscopoDeNotasDoEnem(
-
-    IProcessoSeletivoRepository processoSeletivoRepository,
-    IRegistroCodecsEnvelope registroCodecs)
+public sealed class ResolvedorDoEscopoDeNotasDoEnem(ConfiguracaoVigenteDoProcesso vigentes, TimeProvider relogio)
 {
+    /// <summary>
+    /// O escopo na versão vigente neste instante: a mesma versão em que a autorização decide, e não a de maior número, que
+    /// pode ser uma retificação ainda por vigorar. Quem grava resolve depois de bloquear o processo, e o instante é lido então.
+    /// </summary>
     /// <param name="exigeNotaDoEnem">
     /// Verdadeiro para quem grava (envio e importação). A consulta de histórico dispensa: listar o
     /// que há numa etapa que não recebe nota do ENEM devolve só uma lista vazia.
@@ -62,22 +60,19 @@ public sealed class ResolvedorDoEscopoDeNotasDoEnem(
     public async Task<Result<EscopoDaEtapaDoEnem>> ResolverDaEtapaAsync(
         Guid processoSeletivoId, Guid etapaProcessoId, bool exigeNotaDoEnem, CancellationToken cancellationToken)
     {
-        Result<VersaoConfiguracao> atual = await VersaoAtualDoProcessoResolver.ResolverAsync(
-            processoSeletivoId, processoSeletivoRepository, cancellationToken).ConfigureAwait(false);
-        if (atual.IsFailure) return Result<EscopoDaEtapaDoEnem>.Failure(atual.Error!);
-        Result<EnvelopeReidratado> reidratado = ContextoDaVersaoFixadaResolver.Reidratar(atual.Value!, registroCodecs);
-        return reidratado.IsFailure ? Result<EscopoDaEtapaDoEnem>.Failure(reidratado.Error!)
-            : Montar(processoSeletivoId, etapaProcessoId, exigeNotaDoEnem, atual.Value!.Id, reidratado.Value!);
+        Result<ConfiguracaoVigente> vigente = await vigentes.LerAsync(processoSeletivoId, relogio.GetUtcNow(), cancellationToken).ConfigureAwait(false);
+        return vigente.IsFailure
+            ? Result<EscopoDaEtapaDoEnem>.Failure(vigente.Error!)
+            : Montar(processoSeletivoId, etapaProcessoId, exigeNotaDoEnem, vigente.Value!);
     }
 
-    private static Result<EscopoDaEtapaDoEnem> Montar(
-        Guid processoId, Guid etapaId, bool exigeNota, Guid versaoId, EnvelopeReidratado reidratado)
+    private static Result<EscopoDaEtapaDoEnem> Montar(Guid processoId, Guid etapaId, bool exigeNota, ConfiguracaoVigente vigente)
     {
-        DomainError? recusa = ConferirEtapa(reidratado.Configuracao, etapaId, exigeNota);
+        DomainError? recusa = ConferirEtapa(vigente.Configuracao, etapaId, exigeNota);
         if (recusa is not null) return Result<EscopoDaEtapaDoEnem>.Failure(recusa);
-        Result<JanelaDaInscricao> periodo = JanelaDaInscricao.Da(reidratado.Configuracao, reidratado.Dados);
-        return Result<EscopoDaEtapaDoEnem>.Success(new(processoId, etapaId, versaoId,
-            reidratado.Configuracao, periodo.IsSuccess ? periodo.Value : null));
+        Result<JanelaDaInscricao> periodo = JanelaDaInscricao.Da(vigente.Configuracao, vigente.Dados);
+        return Result<EscopoDaEtapaDoEnem>.Success(new(processoId, etapaId, vigente.VersaoConfiguracaoId,
+            vigente.Configuracao, periodo.IsSuccess ? periodo.Value : null));
     }
 
     private static DomainError? ConferirEtapa(ConfiguracaoPublicada configuracao, Guid etapaId, bool exigeNota)

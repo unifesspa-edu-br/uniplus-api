@@ -156,7 +156,7 @@ public sealed class ListarInscricoesAindaSemLinhaQueryHandlerTests
         return new("diogo.souza", [.. permissoes]);
     }
 
-    private ResolvedorDoEscopoDeNotasDoEnem Escopos() => new(_cenario.Processos, _cenario.Codecs);
+    private ResolvedorDoEscopoDeNotasDoEnem Escopos() => _cenario.Escopos(CenarioDoEnemDeTeste.DepoisDoEncerramento);
 
     private Task<Result<ListarInscricoesAindaSemLinhaResult>> ListarAsync(DecisoesDeAcessoDeTeste persona, bool incluirTotal = false, Guid? etapa = null, string? chave = null, Guid? cursorId = null)
     {
