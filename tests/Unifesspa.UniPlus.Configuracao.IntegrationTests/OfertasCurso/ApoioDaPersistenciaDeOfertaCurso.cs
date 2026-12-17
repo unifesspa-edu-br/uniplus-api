@@ -111,7 +111,7 @@ internal sealed class ApoioDaPersistenciaDeOfertaCurso
             cursoId, localId, unidade,
             new DeclaracaoDaOfertaDeCurso(
                 $"OFERTA_{Guid.CreateVersion7():N}".ToUpperInvariant(), "PARFOR", "SEMIPRESENCIAL", "INTENSIVO", "INTEGRAL", ["NOTURNO", "VESPERTINO"],
-                "123456", "ENG-01", 40, "Decreto 6.755/2009", "Portaria MEC 9/2009")).ValorEsperado();
+                "123456", "ENG-01", null, 40, "Decreto 6.755/2009", "Portaria MEC 9/2009")).ValorEsperado();
 
     /// <summary>
     /// A linha gravada por SQL cru, sem passar pelo domínio: serve a provar o que o banco recusa sozinho. As colunas da

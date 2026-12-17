@@ -13,6 +13,7 @@ namespace Unifesspa.UniPlus.Configuracao.Domain.ValueObjects;
 /// <param name="Turnos">Turnos ocupados, obrigatórios e conferidos contra o regime de turno.</param>
 /// <param name="CodigoEmec">Código e-MEC da oferta, opcional.</param>
 /// <param name="CodigoNoSistemaAcademico">Código no sistema acadêmico, opcional.</param>
+/// <param name="IdentificadorDoCursoNoSistemaAcademico">Identificador do curso no sistema acadêmico, opcional; texto guardado sem interpretação.</param>
 /// <param name="VagasAnuaisAutorizadas">Teto de vagas autorizadas no e-MEC, opcional.</param>
 /// <param name="BaseLegal">Base legal, obrigatória quando o programa não é regular.</param>
 /// <param name="AtoAutorizacaoMec">Ato de autorização do MEC, opcional.</param>
@@ -25,6 +26,7 @@ public sealed record DeclaracaoDaOfertaDeCurso(
     IReadOnlyList<string?>? Turnos,
     string? CodigoEmec = null,
     string? CodigoNoSistemaAcademico = null,
+    string? IdentificadorDoCursoNoSistemaAcademico = null,
     int? VagasAnuaisAutorizadas = null,
     string? BaseLegal = null,
     string? AtoAutorizacaoMec = null);

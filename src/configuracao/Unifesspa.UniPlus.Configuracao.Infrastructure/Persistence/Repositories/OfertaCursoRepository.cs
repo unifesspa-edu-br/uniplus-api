@@ -7,6 +7,7 @@ using Microsoft.EntityFrameworkCore;
 using Unifesspa.UniPlus.Configuracao.Domain.Entities;
 using Unifesspa.UniPlus.Configuracao.Domain.Interfaces;
 using Unifesspa.UniPlus.Configuracao.Domain.ValueObjects;
+using Unifesspa.UniPlus.Configuracao.Infrastructure.Persistence;
 using Unifesspa.UniPlus.Configuracao.Infrastructure.Persistence.Configurations;
 using Unifesspa.UniPlus.Configuracao.Infrastructure.Persistence.Repositories.Ordenacao;
 using Unifesspa.UniPlus.Infrastructure.Core.Pagination;
@@ -39,6 +40,46 @@ public sealed class OfertaCursoRepository : IOfertaCursoRepository
     {
         return _dbContext.OfertasCurso
             .FirstOrDefaultAsync(o => o.Id == id, cancellationToken);
+    }
+
+    public async Task<OfertaCurso?> ObterComTurmasParaAlterarAsync(Guid id, CancellationToken cancellationToken)
+    {
+        // A trava vem antes da leitura rastreada, que então enxerga o que a transação anterior confirmou. A linha de uma oferta
+        // excluída também é travada, mas o filtro de exclusão lógica a esconde da leitura: o resultado é nulo (404).
+        await _dbContext.Database.ExecuteSqlRawAsync(
+            $"SELECT 1 FROM {ConfiguracaoContribuicao.NomeDoEsquema}.ofertas_de_curso WHERE id = {{0}} FOR UPDATE",
+            [id],
+            cancellationToken).ConfigureAwait(false);
+
+        return await _dbContext.OfertasCurso
+            .Include(o => o.TurmasDeIngresso)
+            .FirstOrDefaultAsync(o => o.Id == id, cancellationToken)
+            .ConfigureAwait(false);
+    }
+
+    public void RemoverTurmaDeIngresso(TurmaDeIngresso turma)
+    {
+        ArgumentNullException.ThrowIfNull(turma);
+        _dbContext.TurmasDeIngresso.Remove(turma);
+    }
+
+    public async Task<IReadOnlyList<TurmaDeIngresso>> ListarTurmasDeIngressoAsync(Guid ofertaId, CancellationToken cancellationToken) =>
+        await TurmasDeOfertasVivas()
+            .Where(t => t.OfertaCursoId == ofertaId)
+            .OrderBy(t => t.AnoDeIngresso)
+            .ThenBy(t => t.Numero)
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
+
+    public Task<TurmaDeIngresso?> ObterTurmaDeIngressoAsync(Guid ofertaId, Guid turmaId, CancellationToken cancellationToken) =>
+        TurmasDeOfertasVivas().FirstOrDefaultAsync(t => t.OfertaCursoId == ofertaId && t.Id == turmaId, cancellationToken);
+
+    // A junção com as ofertas aplica o filtro de exclusão lógica: turma de oferta excluída não aparece em leitura alguma.
+    private IQueryable<TurmaDeIngresso> TurmasDeOfertasVivas()
+    {
+        DbSet<OfertaCurso> ofertas = _dbContext.OfertasCurso;
+
+        return _dbContext.TurmasDeIngresso.AsNoTracking().Where(t => ofertas.Any(o => o.Id == t.OfertaCursoId));
     }
 
     public Task<bool> CodigoExisteEntreVivosAsync(string codigo, Guid? excluirId, CancellationToken cancellationToken)

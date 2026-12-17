@@ -36,7 +36,7 @@ public sealed class AtualizarOfertaCursoCommandHandlerTests
         OfertaCurso.Criar(
             CursoId, LocalOfertaId, unidade ?? Unidade(),
             new DeclaracaoDaOfertaDeCurso(
-                "ENF_BACHARELADO_MARABA", "REGULAR", "PRESENCIAL", "EXTENSIVO", "REGULAR", ["MATUTINO"], "123456", "ENG-01", 40)).Value!;
+                "ENF_BACHARELADO_MARABA", "REGULAR", "PRESENCIAL", "EXTENSIVO", "REGULAR", ["MATUTINO"], "123456", "ENG-01", VagasAnuaisAutorizadas: 40)).Value!;
 
     private static AtualizarOfertaCursoCommand Comando(
         Guid id,

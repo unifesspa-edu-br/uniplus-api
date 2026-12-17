@@ -38,6 +38,7 @@ public sealed class AtualizacaoDosProcessosPublicadosTests : IAsyncLifetime, IDi
     private const string MigrationDasPartesEDosRecebimentosDoEnvio = "AdicionaPartesERecebimentosDoEnvioAoInep";
     private const string MigrationDoLimiteDeConsultaDeConta = "CriaLimitesDeConsultaDeConta";
     private const string MigrationDaOrigemDoEnvioAoInep = "GuardaAOrigemDoEnvioAoInep";
+    private const string MigrationDasTurmasDeIngresso = "AdicionaTurmasDeIngressoDaOfertaDeCurso";
     private const string MigrationDeOrigem = "20261210185401_DesativaOpcaoNaoInformadoDeCorOuRaca";
     private readonly BancoParadoNaMigrationAnterior _banco = new(MigrationDasBancas, UniPlusDbContext.EsquemaDaPlataforma);
 
@@ -49,7 +50,7 @@ public sealed class AtualizacaoDosProcessosPublicadosTests : IAsyncLifetime, IDi
         _banco.Anterior.Should().Be(MigrationDeOrigem, "o retrato exige a migration de origem");
         string[] pendentes = [.. migracoes.SkipWhile(migration => migration != _banco.Atual)];
         ConferirMigracoesPendentes(pendentes);
-        (await _banco.Contexto.Database.GetAppliedMigrationsAsync()).Should().Equal(migracoes.SkipLast(18));
+        (await _banco.Contexto.Database.GetAppliedMigrationsAsync()).Should().Equal(migracoes.SkipLast(MigracoesEsperadas.Length));
         (await _banco.Contexto.Database.GetPendingMigrationsAsync()).Should().Equal(pendentes);
     }
 
@@ -73,6 +74,7 @@ public sealed class AtualizacaoDosProcessosPublicadosTests : IAsyncLifetime, IDi
         MigrationDasPartesEDosRecebimentosDoEnvio,
         MigrationDoLimiteDeConsultaDeConta,
         MigrationDaOrigemDoEnvioAoInep,
+        MigrationDasTurmasDeIngresso,
     ];
 
     private static void ConferirMigracoesPendentes(string[] pendentes) =>

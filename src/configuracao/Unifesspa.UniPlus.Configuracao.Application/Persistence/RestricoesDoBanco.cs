@@ -25,6 +25,10 @@ public static class RestricoesDoBanco
 
     public const string OfertaDeCursoCodigoAtivos = "ux_ofertas_de_curso_codigo_ativos";
 
+    public const string TurmaDeIngressoNumeroNoAno = "ux_turmas_de_ingresso_numero_no_ano";
+
+    public const string TurmaDeIngressoNomeNoPeriodo = "ux_turmas_de_ingresso_nome_no_periodo";
+
     public const string TipoFaseCodigoAtivos = "ux_tipos_de_fase_codigo_ativos";
 
     public const string DadoDoCandidatoCodigoUnico = "ux_dados_do_candidato_codigo";

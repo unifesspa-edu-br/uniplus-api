@@ -48,6 +48,8 @@ public static class ConfiguracaoDbSets
 
         public DbSet<OfertaCurso> OfertasCurso => contexto.Set<OfertaCurso>();
 
+        public DbSet<TurmaDeIngresso> TurmasDeIngresso => contexto.Set<TurmaDeIngresso>();
+
         public DbSet<CalendarioDiasUteis> CalendariosDiasUteis => contexto.Set<CalendarioDiasUteis>();
 
         public DbSet<TermoConsentimento> TermosConsentimento => contexto.Set<TermoConsentimento>();

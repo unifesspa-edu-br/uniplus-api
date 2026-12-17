@@ -92,6 +92,12 @@ public sealed class OfertaCurso : SoftDeletableEntity, IAuditableEntity
     /// <summary>Código opcional no sistema acadêmico; o nome não depende do fornecedor do sistema acadêmico.</summary>
     public string? CodigoNoSistemaAcademico { get; private set; }
 
+    /// <summary>
+    /// Identificador do curso no sistema acadêmico, que o envio dos novos alunos usa; texto guardado sem interpretação. O
+    /// <see cref="CodigoNoSistemaAcademico"/> continua com o código do curso.
+    /// </summary>
+    public string? IdentificadorDoCursoNoSistemaAcademico { get; private set; }
+
     /// <summary>Teto de vagas anuais autorizadas no e-MEC (≥ 0) — não são vagas de certame.</summary>
     public int? VagasAnuaisAutorizadas { get; private set; }
 
@@ -99,6 +105,14 @@ public sealed class OfertaCurso : SoftDeletableEntity, IAuditableEntity
     public string? BaseLegal { get; private set; }
 
     public string? AtoAutorizacaoMec { get; private set; }
+
+    private readonly List<TurmaDeIngresso> _turmasDeIngresso = [];
+
+    /// <summary>
+    /// As turmas de ingresso da oferta (ADR-0066, Emenda 2). Só estão preenchidas quando o repositório carregou a oferta com
+    /// as turmas; os métodos de turma e a conferência das vagas anuais dependem disso.
+    /// </summary>
+    public IReadOnlyList<TurmaDeIngresso> TurmasDeIngresso => _turmasDeIngresso.AsReadOnly();
 
     public string? CreatedBy { get; private set; }
     public string? UpdatedBy { get; private set; }
@@ -144,15 +158,85 @@ public sealed class OfertaCurso : SoftDeletableEntity, IAuditableEntity
     public Result Atualizar(DeclaracaoDaOfertaDeCurso declaracao)
     {
         Result<CamposDaOfertaDeCurso> campos = Conferir(declaracao);
-        if (campos.IsFailure)
+        FieldError[] recusas = [.. campos.Errors, .. VagasAnuaisAbaixoDasTurmas(declaracao.VagasAnuaisAutorizadas)];
+        if (recusas.Length > 0)
         {
-            return Result.ValidationFailure(campos.Errors);
+            return Result.ValidationFailure(recusas);
         }
 
         AplicarCampos(campos.Value!);
 
         return Result.Success();
     }
+
+    /// <summary>
+    /// A recusa das vagas anuais abaixo da soma das turmas de algum ano; vazia quando as vagas anuais não foram declaradas
+    /// (nulo, sem limite), são negativas (quem as recusa é a conferência de campo) ou cobrem a maior soma. Baixar até a soma
+    /// exata é aceito.
+    /// </summary>
+    public FieldError[] VagasAnuaisAbaixoDasTurmas(int? vagasAnuaisAutorizadas) =>
+        vagasAnuaisAutorizadas is { } vagas && vagas >= 0 && vagas < Turmas().MaiorSomaDeVagasPorAno()
+            ? [new("vagasAnuaisAutorizadas", new DomainError(
+                OfertaCursoErrorCodes.VagasAnuaisAbaixoDasTurmas,
+                "As vagas anuais autorizadas não podem ficar abaixo da soma das vagas das turmas de ingresso de um ano."))]
+            : [];
+
+    /// <summary>
+    /// Cadastra uma turma de ingresso, acumulando as recusas de campo (ordem 1 a 6) e as conferências contra as outras turmas
+    /// da oferta (soma das vagas do ano, número em uso e nome em uso), nessa ordem. Só adiciona a turma sem recusa alguma.
+    /// </summary>
+    public Result<TurmaDeIngresso> CadastrarTurmaDeIngresso(DeclaracaoDaTurmaDeIngresso declaracao)
+    {
+        ArgumentNullException.ThrowIfNull(declaracao);
+
+        ConferenciaDosCamposDaTurmaDeIngresso campos = new ValidacaoDaTurmaDeIngresso(declaracao).Resolver();
+        FieldError[] recusas = [.. campos.Recusas, .. Turmas().Conferir(campos.Aceitos, null)];
+        if (recusas.Length > 0)
+        {
+            return Result<TurmaDeIngresso>.ValidationFailure(recusas);
+        }
+
+        TurmaDeIngresso turma = TurmaDeIngresso.Criar(Id, campos.Campos!);
+        _turmasDeIngresso.Add(turma);
+
+        return Result<TurmaDeIngresso>.Success(turma);
+    }
+
+    /// <summary>
+    /// Substitui a turma inteira. As conferências contra as outras turmas desconsideram a própria turma, usam os valores
+    /// novos e rodam mesmo que a turma não exista, porque não dependem dela; a turma inexistente ou de outra oferta é a
+    /// última recusa, sem campo.
+    /// </summary>
+    public Result AlterarTurmaDeIngresso(Guid turmaId, DeclaracaoDaTurmaDeIngresso declaracao)
+    {
+        ArgumentNullException.ThrowIfNull(declaracao);
+
+        ConferenciaDosCamposDaTurmaDeIngresso campos = new ValidacaoDaTurmaDeIngresso(declaracao).Resolver();
+        TurmaDeIngresso? turma = _turmasDeIngresso.Find(candidata => candidata.Id == turmaId);
+        FieldError[] recusas = [.. campos.Recusas, .. Turmas().Conferir(campos.Aceitos, turmaId), .. TurmaAusente(turma)];
+        if (recusas.Length > 0)
+        {
+            return Result.ValidationFailure(recusas);
+        }
+
+        turma!.Aplicar(campos.Campos!);
+
+        return Result.Success();
+    }
+
+    private static FieldError[] TurmaAusente(TurmaDeIngresso? turma) => turma is null ? [TurmaNaoEncontrada()] : [];
+
+    /// <summary>Exclui a turma da oferta (exclusão física); a turma inexistente ou de outra oferta é recusada.</summary>
+    public Result ExcluirTurmaDeIngresso(Guid turmaId) =>
+        _turmasDeIngresso.RemoveAll(turma => turma.Id == turmaId) > 0
+            ? Result.Success()
+            : Result.ValidationFailure([TurmaNaoEncontrada()]);
+
+    /// <summary>A recusa de turma inexistente ou de outra oferta, sem campo (404).</summary>
+    public static FieldError TurmaNaoEncontrada() =>
+        new(null, new DomainError(TurmaDeIngressoErrorCodes.NaoEncontrada, "Turma de ingresso não encontrada."));
+
+    private TurmasDeIngressoDaOferta Turmas() => new(_turmasDeIngresso, VagasAnuaisAutorizadas);
 
     /// <summary>
     /// Confere a declaração sem construir nem mutar nada, para os handlers falharem rápido antes de qualquer busca no banco
@@ -183,6 +267,7 @@ public sealed class OfertaCurso : SoftDeletableEntity, IAuditableEntity
         _turnos = [.. campos.Turnos];
         CodigoEmec = campos.CodigoEmec;
         CodigoNoSistemaAcademico = campos.CodigoNoSistemaAcademico;
+        IdentificadorDoCursoNoSistemaAcademico = campos.IdentificadorDoCursoNoSistemaAcademico;
         VagasAnuaisAutorizadas = campos.VagasAnuaisAutorizadas;
         BaseLegal = campos.BaseLegal;
         AtoAutorizacaoMec = campos.AtoAutorizacaoMec;

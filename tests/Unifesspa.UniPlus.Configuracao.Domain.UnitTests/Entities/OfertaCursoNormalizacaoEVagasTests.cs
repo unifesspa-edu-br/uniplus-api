@@ -107,7 +107,7 @@ public sealed class OfertaCursoNormalizacaoEVagasTests
     {
         Result resultado = OfertaCurso.ValidarDeclaracao(new DeclaracaoDaOfertaDeCurso(
             "OFERTA_VALIDA", "REGULAR", "PRESENCIAL", "EXTENSIVO", "REGULAR", ["MATUTINO"], "123456", "ENG-01",
-            40, null, null));
+            null, 40, null, null));
 
         resultado.IsSuccess.Should().BeTrue();
     }

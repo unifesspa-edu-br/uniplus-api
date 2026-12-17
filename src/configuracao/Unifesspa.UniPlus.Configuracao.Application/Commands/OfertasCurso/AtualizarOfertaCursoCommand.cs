@@ -47,5 +47,5 @@ public sealed record AtualizarOfertaCursoCommand(
     /// <summary>O que a gestão declara da oferta, com o código que a identifica para quem a cita.</summary>
     public DeclaracaoDaOfertaDeCurso Declaracao() => new(
         Codigo, ProgramaDeOferta, FormatoPedagogico, RegimeDeFuncionamento, RegimeDeTurno, Turnos,
-        CodigoEmec, CodigoNoSistemaAcademico, VagasAnuaisAutorizadas, BaseLegal, AtoAutorizacaoMec);
+        CodigoEmec, CodigoNoSistemaAcademico, VagasAnuaisAutorizadas: VagasAnuaisAutorizadas, BaseLegal: BaseLegal, AtoAutorizacaoMec: AtoAutorizacaoMec);
 }
