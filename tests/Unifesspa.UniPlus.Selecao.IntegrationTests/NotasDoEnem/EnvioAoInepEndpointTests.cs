@@ -22,8 +22,7 @@ using Unifesspa.UniPlus.Testes.Compartilhado;
 using static Unifesspa.UniPlus.Selecao.IntegrationTests.NotasDoEnem.ProcessoDoEnemPublicadoDeTeste;
 
 /// <summary>
-/// O envio ao INEP pela API, sobre um certame publicado de verdade: o arquivo traz só os CPFs das
-/// inscrições enviadas da edição, em ordem, e a geração fica registrada sem eles.
+/// O envio ao INEP pela API, sobre um certame publicado de verdade, registra as partes sem expor CPFs.
 /// </summary>
 [Collection(CascadingCollection.Name)]
 public sealed class EnvioAoInepEndpointTests
@@ -54,18 +53,26 @@ public sealed class EnvioAoInepEndpointTests
     private static HttpRequestMessage Requisicao(HttpMethod metodo, string url, string? papel = "plataforma-admin", object? corpo = null)
     {
         HttpRequestMessage request = new(metodo, new Uri(url, UriKind.Relative));
+        if (metodo == HttpMethod.Post)
+        {
+            request.Headers.TryAddWithoutValidation("Idempotency-Key", Guid.NewGuid().ToString());
+        }
         if (corpo is not null)
         {
             request.Content = JsonContent.Create(corpo);
         }
 
+        Autenticar(request, papel);
+        return request;
+    }
+
+    private static void Autenticar(HttpRequestMessage request, string? papel)
+    {
         if (papel is not null)
         {
             request.Headers.Authorization = new AuthenticationHeaderValue(TestAuthHandler.AuthorizationScheme, TestAuthHandler.TokenValue);
             request.Headers.TryAddWithoutValidation(TestAuthHandler.RolesHeader, papel);
         }
-
-        return request;
     }
 
     private async Task InscreverAsync(Publicado p, PersonasDeTeste.PessoaFicticia pessoa, SituacaoInscricao situacao, string? edicao)
@@ -93,8 +100,8 @@ public sealed class EnvioAoInepEndpointTests
         (await client.SendAsync(semConcessao)).StatusCode.Should().Be(HttpStatusCode.NotFound);
     }
 
-    [Fact(DisplayName = "gera o arquivo com os CPFs das inscrições enviadas da edição, em ordem, e registra a geração sem os CPFs")]
-    public async Task Gerar_DevolveOArquivoEHistoricoSemCpf()
+    [Fact(DisplayName = "registra o envio com partes e sem CPFs")]
+    public async Task Gerar_DevolveEnvioEHistoricoSemCpf()
     {
         Publicado p = await PublicadoAsync();
         IReadOnlyList<PersonasDeTeste.PessoaFicticia> pessoas = PersonasDeTeste.Candidatas;
@@ -107,18 +114,18 @@ public sealed class EnvioAoInepEndpointTests
         using HttpRequestMessage gerar = Requisicao(HttpMethod.Post, Base(p), corpo: new { leiauteCodigo = "INEP_ENEM_ENVIO", leiauteVersao = "v1" });
         HttpResponseMessage resposta = await client.SendAsync(gerar);
 
-        await ConferirArquivoAsync(resposta, pessoas);
+        await ConferirEnvioAsync(resposta, pessoas);
         await ConferirHistoricoAsync(client, p, pessoas);
     }
 
-    private static async Task ConferirArquivoAsync(HttpResponseMessage resposta, IReadOnlyList<PersonasDeTeste.PessoaFicticia> pessoas)
+    private static async Task ConferirEnvioAsync(HttpResponseMessage resposta, IReadOnlyList<PersonasDeTeste.PessoaFicticia> pessoas)
     {
-        resposta.StatusCode.Should().Be(HttpStatusCode.OK, await resposta.Content.ReadAsStringAsync());
-        resposta.Content.Headers.ContentType!.MediaType.Should().Be("text/plain");
-        resposta.Content.Headers.ContentDisposition!.FileName.Should().Be("envio-inep-enem-2025.txt");
-        resposta.Headers.CacheControl!.NoStore.Should().BeTrue();
-        string[] linhas = (await resposta.Content.ReadAsStringAsync()).Split('\n', StringSplitOptions.RemoveEmptyEntries);
-        linhas.Should().Equal(new[] { pessoas[0].Cpf, pessoas[1].Cpf }.Order(StringComparer.Ordinal));
+        resposta.StatusCode.Should().Be(HttpStatusCode.Created, await resposta.Content.ReadAsStringAsync());
+        string corpo = await resposta.Content.ReadAsStringAsync();
+        using JsonDocument doc = JsonDocument.Parse(corpo);
+        doc.RootElement.GetProperty("partes")[0].GetProperty("totalDeCpfs").GetInt32().Should().Be(2);
+        resposta.Headers.Location!.ToString().Should().EndWith(doc.RootElement.GetProperty("id").GetString());
+        corpo.Should().NotContain(pessoas[0].Cpf).And.NotContain(pessoas[1].Cpf);
     }
 
     private static async Task ConferirHistoricoAsync(HttpClient client, Publicado p, IReadOnlyList<PersonasDeTeste.PessoaFicticia> pessoas)
@@ -132,6 +139,48 @@ public sealed class EnvioAoInepEndpointTests
         doc.RootElement[0].GetProperty("leiauteCodigo").GetString().Should().Be("INEP_ENEM_ENVIO");
         doc.RootElement[0].GetProperty("geradoPorNome").GetString().Should().Be("Test User");
         corpo.Should().NotContain(pessoas[0].Cpf).And.NotContain(pessoas[1].Cpf);
+    }
+
+    [Fact]
+    public async Task Gerar_SemChave_Recusa()
+    {
+        Publicado p = await SemearEPublicarAsync(_fixture);
+        using HttpClient client = _fixture.Factory.CreateClient();
+        using HttpRequestMessage request = Requisicao(HttpMethod.Post, Base(p), corpo: new { leiauteCodigo = "INEP_ENEM_ENVIO", leiauteVersao = "v1" });
+        request.Headers.Remove("Idempotency-Key");
+        using HttpResponseMessage resposta = await client.SendAsync(request);
+        resposta.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+    }
+
+    [Fact]
+    public async Task Gerar_MesmaChave_ReproduzRespostaEGravaUmaVez()
+    {
+        Publicado p = await SemearEPublicarAsync(_fixture);
+        await InscreverAsync(p, PersonasDeTeste.Candidatas[0], SituacaoInscricao.Enviada, Edicao);
+        using HttpClient client = _fixture.Factory.CreateClient();
+        object corpo = new { leiauteCodigo = "INEP_ENEM_ENVIO", leiauteVersao = "v1" };
+        using HttpRequestMessage primeira = Requisicao(HttpMethod.Post, Base(p), corpo: corpo);
+        using HttpRequestMessage segunda = Requisicao(HttpMethod.Post, Base(p), corpo: corpo);
+        segunda.Headers.Remove("Idempotency-Key");
+        segunda.Headers.TryAddWithoutValidation("Idempotency-Key", primeira.Headers.GetValues("Idempotency-Key"));
+        primeira.Headers.Accept.ParseAdd("application/vnd.uniplus.envio-ao-inep.v1+json");
+        segunda.Headers.Accept.ParseAdd("application/vnd.uniplus.envio-ao-inep.v1+json");
+        using HttpResponseMessage resposta = await client.SendAsync(primeira);
+        using HttpResponseMessage repetida = await client.SendAsync(segunda);
+        await ConferirRepeticaoAsync(client, p, resposta, repetida);
+    }
+
+    private static async Task ConferirRepeticaoAsync(HttpClient client, Publicado p, HttpResponseMessage resposta, HttpResponseMessage repetida)
+    {
+        resposta.StatusCode.Should().Be(HttpStatusCode.Created);
+        repetida.StatusCode.Should().Be(HttpStatusCode.Created);
+        repetida.Headers.Location.Should().Be(resposta.Headers.Location);
+        resposta.Content.Headers.ContentType!.MediaType.Should().Be("application/vnd.uniplus.envio-ao-inep.v1+json");
+        repetida.Content.Headers.ContentType!.ToString().Should().Be(resposta.Content.Headers.ContentType.ToString());
+        (await repetida.Content.ReadAsStringAsync()).Should().Be(await resposta.Content.ReadAsStringAsync());
+        using HttpRequestMessage historico = Requisicao(HttpMethod.Get, Base(p));
+        using JsonDocument doc = JsonDocument.Parse(await (await client.SendAsync(historico)).Content.ReadAsStringAsync());
+        doc.RootElement.GetArrayLength().Should().Be(1);
     }
 
     [Fact(DisplayName = "com as inscrições abertas o envio é 422 e nenhuma geração é registrada")]

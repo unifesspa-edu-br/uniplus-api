@@ -15,6 +15,7 @@ using Microsoft.AspNetCore.Routing;
 using Unifesspa.UniPlus.Application.Abstractions.Messaging;
 using Unifesspa.UniPlus.Infrastructure.Core.Errors;
 using Unifesspa.UniPlus.Infrastructure.Core.Formatting;
+using Unifesspa.UniPlus.Infrastructure.Core.Idempotency;
 using Unifesspa.UniPlus.Infrastructure.Core.OpenApi;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.API.Authorization;
@@ -43,22 +44,18 @@ public sealed class EnviosAoInepController : ControllerBase
         _mapper = mapper;
     }
 
-    /// <summary>
-    /// Gera o arquivo de envio ao INEP com os CPFs das inscrições enviadas que escolheram a edição, um
-    /// por linha e em ordem crescente, no leiaute escolhido. O arquivo é a única saída do sistema com CPF
-    /// e vai no corpo da resposta, sem cache; o registro da geração guarda só quem, quando e quantos.
-    /// </summary>
-    /// <remarks>
-    /// Sem <c>Idempotency-Key</c> de propósito: a chave guardaria a resposta, e a resposta é a lista de
-    /// CPFs. Repetir a requisição registra outra geração, e cada geração é um ato.
-    /// </remarks>
+    /// <summary>Registra o envio da edição ao INEP e divide as inscrições em partes.</summary>
+    /// <remarks>A resposta contém o envio e suas partes, sem CPFs. A chave de idempotência é obrigatória.</remarks>
     [HttpPost(BaseDaEdicao + "/envios-ao-inep")]
     [EndpointName("GerarEnvioAoInep")]
     [ExigePermissaoNoProcesso(PermissaoSelecao.EnviosInepGerar, ParametroDaRota = RotaDoProcesso.ParametroAninhado)]
-    [Produces("text/plain")]
-    [ProducesResponseType(typeof(byte[]), StatusCodes.Status200OK, "text/plain")]
+    [RequiresIdempotencyKey]
+    [VendorMediaType(Resource = "envio-ao-inep", Versions = [1])]
+    [EmiteHeader("Location", "Endereço do envio registrado.", Status = "201")]
+    [ProducesResponseType(typeof(GeracaoDeEnvioDto), StatusCodes.Status201Created)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict, Description = "Outra requisição com a mesma Idempotency-Key ainda está em processamento.")]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status422UnprocessableEntity)]
     public async Task<IActionResult> GerarEnvio(
         Guid processoSeletivoId,
@@ -69,7 +66,7 @@ public sealed class EnviosAoInepController : ControllerBase
     {
         ArgumentNullException.ThrowIfNull(request);
 
-        Result<EnvioAoInepGeradoDto> resultado = await _commandBus
+        Result<GeracaoDeEnvioDto> resultado = await _commandBus
             .Send(
                 new GerarEnvioAoInepCommand(processoSeletivoId, etapaId, edicao, request.LeiauteCodigo, request.LeiauteVersao),
                 cancellationToken)
@@ -79,8 +76,8 @@ public sealed class EnviosAoInepController : ControllerBase
             return resultado.ToActionResult(_mapper);
         }
 
-        Response.Headers.CacheControl = "no-store";
-        return File(resultado.Value!.Conteudo, "text/plain; charset=utf-8", resultado.Value.NomeSugerido);
+        GeracaoDeEnvioDto dto = resultado.Value!;
+        return CreatedAtAction(nameof(ObterEnvio), new { processoSeletivoId, etapaId, edicao, envioId = dto.Id }, dto);
     }
 
     /// <summary>

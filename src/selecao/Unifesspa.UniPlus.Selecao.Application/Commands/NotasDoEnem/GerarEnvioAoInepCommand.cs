@@ -7,12 +7,11 @@ using Kernel.Results;
 using Unifesspa.UniPlus.Application.Abstractions.Messaging;
 
 /// <summary>
-/// Gera o arquivo de envio ao INEP com os CPFs das inscrições enviadas que escolheram a edição, no
-/// leiaute escolhido.
+/// Registra o envio da edição ao INEP e divide as inscrições em partes.
 /// </summary>
 public sealed record GerarEnvioAoInepCommand(
     Guid ProcessoSeletivoId,
     Guid EtapaProcessoId,
     string Edicao,
     string? LeiauteCodigo,
-    string? LeiauteVersao) : ICommand<Result<EnvioAoInepGeradoDto>>;
+    string? LeiauteVersao) : ICommand<Result<GeracaoDeEnvioDto>>;

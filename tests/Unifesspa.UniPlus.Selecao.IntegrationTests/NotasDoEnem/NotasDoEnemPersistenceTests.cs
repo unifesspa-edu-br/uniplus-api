@@ -131,7 +131,13 @@ public sealed class NotasDoEnemPersistenceTests : IClassFixture<InscricaoDbFixtu
 
         inscritos.Should().ContainSingle().Which.InscricaoId.Should().Be(enviada);
         inscritos[0].Indice.Should().Be(IndiceCegoDoCpf.De(await new CalculadorDoIndiceCegoDoCpf(_fixture.BlindIndex).ComputarAsync(Fernanda.Cpf)));
-        (await leitor.ListarCpfsAsync(escopo.ProcessoId, Edicao)).Should().Equal(Fernanda.Cpf);
+        await ConferirIdsECpfsAsync(leitor, escopo.ProcessoId, enviada);
+    }
+
+    private static async Task ConferirIdsECpfsAsync(InscritosDaEdicaoDoEnem leitor, Guid processoId, Guid inscricaoId)
+    {
+        (await leitor.ListarIdsDasInscricoesAsync(processoId, Edicao)).Should().Equal(inscricaoId);
+        (await leitor.ListarCpfsDasInscricoesAsync([inscricaoId])).Should().Equal(Fernanda.Cpf);
     }
 
     [Fact(DisplayName = "o segundo lote atualiza só a inscrição presente")]

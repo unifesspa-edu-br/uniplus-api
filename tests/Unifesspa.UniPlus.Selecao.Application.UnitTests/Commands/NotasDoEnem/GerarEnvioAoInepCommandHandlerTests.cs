@@ -1,7 +1,5 @@
 namespace Unifesspa.UniPlus.Selecao.Application.UnitTests.Commands.NotasDoEnem;
 
-using System.Text;
-
 using AwesomeAssertions;
 
 using Microsoft.Extensions.Logging.Abstractions;
@@ -38,16 +36,16 @@ public sealed class GerarEnvioAoInepCommandHandlerTests
         _usuario.UserId.Returns("conta-admin");
     }
 
-    private Task<Result<EnvioAoInepGeradoDto>> Gerar(
+    private Task<Result<GeracaoDeEnvioDto>> Gerar(
         Guid? etapa = null, string edicao = Edicao, string? leiaute = "INEP_ENEM_ENVIO", string? versao = "v1", DateTimeOffset? agora = null) =>
         Gerar(
             new GerarEnvioAoInepCommand(_cenario.ProcessoId, etapa ?? _cenario.EtapaDoEnem.Id, edicao, leiaute, versao),
             _cenario.Certame, agora ?? CenarioDoEnemDeTeste.DepoisDoEncerramento);
 
     private void Inscritos(params string[] cpfs) =>
-        _inscritos.ListarCpfsAsync(_cenario.ProcessoId, Edicao, Arg.Any<CancellationToken>()).Returns(cpfs);
+        _inscritos.ListarIdsDasInscricoesAsync(_cenario.ProcessoId, Edicao, Arg.Any<CancellationToken>()).Returns(cpfs.Select(_ => Guid.NewGuid()).Order().ToArray());
 
-    private Task<Result<EnvioAoInepGeradoDto>> Gerar(GerarEnvioAoInepCommand command, ICertameDivulgadoRepository certame, DateTimeOffset agora)
+    private Task<Result<GeracaoDeEnvioDto>> Gerar(GerarEnvioAoInepCommand command, ICertameDivulgadoRepository certame, DateTimeOffset agora)
     {
         ResolvedorDoEscopoDeNotasDoEnem escopos = new(_cenario.Processos, _cenario.Codecs);
         GeracaoDoEnvioAoInep geracao = new(escopos, _inscritos, _geracoes, _usuario, new ResolvedorFusoDeTeste());
@@ -55,20 +53,19 @@ public sealed class GerarEnvioAoInepCommandHandlerTests
             new RelogioFixo(agora), NullLogger.Instance, CancellationToken.None);
     }
 
-    [Fact(DisplayName = "gera o arquivo com os CPFs em ordem crescente e registra a geração só com o total")]
+    [Fact(DisplayName = "registra o envio e suas partes sem ler CPFs")]
     public async Task Gerar_CaminhoFeliz()
     {
         string[] cpfs = [.. PersonasDeTeste.Candidatas.Take(3).Select(p => p.Cpf)];
         Inscritos(cpfs[2], cpfs[0], cpfs[1]);
 
-        Result<EnvioAoInepGeradoDto> resultado = await Gerar();
+        Result<GeracaoDeEnvioDto> resultado = await Gerar();
 
         resultado.IsSuccess.Should().BeTrue(resultado.Error?.Message);
-        string[] ordenados = [.. cpfs.Order(StringComparer.Ordinal)];
-        Encoding.UTF8.GetString(resultado.Value!.Conteudo).Should().Be(string.Concat(ordenados.Select(c => c + "\n")));
-        resultado.Value.NomeSugerido.Should().Be("envio-inep-enem-2025.txt");
+        resultado.Value!.Partes.Should().ContainSingle().Which.TotalDeCpfs.Should().Be(3);
+        await _inscritos.DidNotReceiveWithAnyArgs().ListarCpfsDasInscricoesAsync(default!, default);
         await _geracoes.Received(1).AdicionarAsync(
-            Arg.Is<GeracaoDeEnvioAoInep>(g => g.TotalDeCpfs == 3 && g.EdicaoCodigo == Edicao && g.GeradoPor == "conta-admin"),
+            Arg.Is<GeracaoDeEnvioAoInep>(g => g.TotalDeCpfs == 3 && g.Partes.Count == 1 && g.EdicaoCodigo == Edicao && g.GeradoPor == "conta-admin"),
             Arg.Any<CancellationToken>());
         await _unitOfWork.Received(1).SalvarAlteracoesAsync(Arg.Any<CancellationToken>());
         _cenario.ProcessoVivoNaoFoiConsultado();
@@ -79,7 +76,7 @@ public sealed class GerarEnvioAoInepCommandHandlerTests
     {
         Inscritos();
 
-        Result<EnvioAoInepGeradoDto> resultado = await Gerar();
+        Result<GeracaoDeEnvioDto> resultado = await Gerar();
 
         resultado.Error!.Code.Should().Be(NotasDoEnemErrorCodes.EdicaoSemInscritos);
         await _geracoes.DidNotReceiveWithAnyArgs().AdicionarAsync(default!, default);
@@ -104,8 +101,8 @@ public sealed class GerarEnvioAoInepCommandHandlerTests
     {
         Inscritos(PersonasDeTeste.Candidatas[0].Cpf);
         // A edição 2026 existiria apenas no rascunho aberto; a divulgada só admite 2025.
-        Result<EnvioAoInepGeradoDto> aceita = await Gerar();
-        Result<EnvioAoInepGeradoDto> recusada = await Gerar(edicao: "2026");
+        Result<GeracaoDeEnvioDto> aceita = await Gerar();
+        Result<GeracaoDeEnvioDto> recusada = await Gerar(edicao: "2026");
 
         aceita.IsSuccess.Should().BeTrue();
         recusada.Error!.Code.Should().Be(NotasDoEnemErrorCodes.EdicaoNaoAdmitida);
@@ -118,7 +115,7 @@ public sealed class GerarEnvioAoInepCommandHandlerTests
         _cenario.Processos.ObterVersaoAtualAsync(_cenario.ProcessoId, Arg.Any<CancellationToken>()).Returns((VersaoConfiguracao?)null);
         Selecao.Domain.Interfaces.ICertameDivulgadoRepository semDivulgacao = Substitute.For<Selecao.Domain.Interfaces.ICertameDivulgadoRepository>();
 
-        Result<EnvioAoInepGeradoDto> resultado = await Gerar(
+        Result<GeracaoDeEnvioDto> resultado = await Gerar(
             new GerarEnvioAoInepCommand(_cenario.ProcessoId, _cenario.EtapaDoEnem.Id, Edicao, "INEP_ENEM_ENVIO", "v1"),
             semDivulgacao, CenarioDoEnemDeTeste.DepoisDoEncerramento);
 
@@ -132,7 +129,7 @@ public sealed class GerarEnvioAoInepCommandHandlerTests
 
         foreach (DateTimeOffset agora in new[] { DivulgacaoDeTeste.FimDoPeriodo.AddDays(-5), DivulgacaoDeTeste.FimDoPeriodo })
         {
-            Result<EnvioAoInepGeradoDto> resultado = await Gerar(agora: agora);
+            Result<GeracaoDeEnvioDto> resultado = await Gerar(agora: agora);
 
             resultado.Error!.Code.Should().Be(NotasDoEnemErrorCodes.InscricoesEmAndamento);
             resultado.Error.Message.Should().Contain("30/01/2026 às 21h00");
@@ -147,7 +144,7 @@ public sealed class GerarEnvioAoInepCommandHandlerTests
     {
         Inscritos(PersonasDeTeste.Candidatas[0].Cpf);
 
-        Result<EnvioAoInepGeradoDto> resultado = await Gerar(agora: DivulgacaoDeTeste.FimDoPeriodo.AddTicks(1));
+        Result<GeracaoDeEnvioDto> resultado = await Gerar(agora: DivulgacaoDeTeste.FimDoPeriodo.AddTicks(1));
 
         resultado.IsSuccess.Should().BeTrue(resultado.Error?.Message);
     }
@@ -174,7 +171,7 @@ public sealed class GerarEnvioAoInepCommandHandlerTests
                 return Task.CompletedTask;
             });
 
-        Result<EnvioAoInepGeradoDto> resultado = await Gerar();
+        Result<GeracaoDeEnvioDto> resultado = await Gerar();
 
         resultado.Error!.Code.Should().Be(NotasDoEnemErrorCodes.InscricoesEmAndamento);
         await _geracoes.DidNotReceiveWithAnyArgs().AdicionarAsync(default!, default);
