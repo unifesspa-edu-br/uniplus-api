@@ -1,5 +1,6 @@
 namespace Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Cronograma;
 
+using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
 using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.MotivosDeDecisao;
@@ -17,6 +18,8 @@ public sealed record AtosDaFase
         TiposDeDecisao = TiposDeDecisaoDeclarados.Canonicos(publicacoes.TiposDeDecisao);
         RegraDeHomologacao = publicacoes.RegraDeHomologacao;
         Produtos = [.. publicacoes.Produtos.Select(static (produto, posicao) => (posicao, produto.AtoCodigo, produto.Papel))];
+        BancasDosProdutos = [.. publicacoes.Produtos.Select(static produto => new BancasDoProduto(produto.AtoCodigo, produto.Papel,
+            produto.BancaResponsavelChave, [.. produto.BancasQuePublicam.Select(static banca => banca.Chave)]))];
         AtoDaAncoraDoRecurso = publicacoes.Produtos
             .FirstOrDefault(produto => produto.Id == publicacoes.RegraRecurso?.ProdutoAncoraId && produto.Papel == PapelDaPublicacaoPrevista.Preliminar)?.AtoCodigo;
     }
@@ -34,6 +37,16 @@ public sealed record AtosDaFase
     public RegraDeHomologacaoDasInscricoes? RegraDeHomologacao { get; }
 
     public IReadOnlyList<(int Posicao, string AtoCodigo, PapelDaPublicacaoPrevista? Papel)> Produtos { get; }
+
+    private sealed record BancasDoProduto(string AtoCodigo, PapelDaPublicacaoPrevista? Papel,
+        string? BancaResponsavelChave, IReadOnlyList<ChaveLocal> BancasQuePublicam);
+
+    private IReadOnlyList<BancasDoProduto> BancasDosProdutos { get; }
+
+    internal IEnumerable<ChaveLocal> BancasIndicadasNoProduto(string? atoCodigo, IEnumerable<ChaveLocal> bancas) =>
+        bancas.Where(chave => BancasDosProdutos.Any(produto => produto.Papel is not null &&
+            string.Equals(produto.AtoCodigo, atoCodigo, StringComparison.Ordinal) &&
+            (string.Equals(produto.BancaResponsavelChave, chave.Valor, StringComparison.Ordinal) || produto.BancasQuePublicam.Contains(chave))));
 
     /// <summary>O tipo de ato do produto preliminar em que a regra de recurso ancora o prazo; ausente quando a fase não admite recurso ou a âncora não é um preliminar da fase.</summary>
     public string? AtoDaAncoraDoRecurso { get; }

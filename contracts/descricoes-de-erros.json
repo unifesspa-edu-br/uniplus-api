@@ -26107,6 +26107,23 @@
       ]
     },
     {
+      "codigo": "uniplus.selecao.processo_seletivo.banca_da_consulta_do_inep_ambigua",
+      "requisitos": [
+        "UNI-REQ-0339",
+        "UNI-REQ-0340"
+      ],
+      "oQueAconteceu": [
+        "A fase exige confirmação do INEP e tem mais de uma banca de homologação, mas o resultado não indica exatamente uma dessas bancas para a consulta. A banca indicada no item de resultado gera o envio e publica o resultado, conforme a ADR-0158, Emenda 9."
+      ],
+      "comoResolver": [
+        "Indique, no resultado da fase, a banca da fase que consulta o INEP."
+      ],
+      "ondeAparece": [
+        "Publicação inicial do processo seletivo",
+        "Retificação em ato único"
+      ]
+    },
+    {
       "codigo": "uniplus.selecao.processo_seletivo.calendario_vigente_ausente",
       "requisitos": [
         "UNI-REQ-0116"
