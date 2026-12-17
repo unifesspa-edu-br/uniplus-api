@@ -54,7 +54,7 @@ public sealed class ConsultaDeContaParaDesignacaoTests
     public async Task Consultar_SemPermissaoECpfVazioELimiteExcedido_RecusaPelaPermissaoESemTocarNoQueVemDepois()
     {
         CenarioDaConsultaDeConta c = await CenarioDaConsultaDeConta.CriarAsync();
-        c.UnidadeQueResponde = Guid.NewGuid();
+        c.UnidadeConcedida = Guid.NewGuid();
         c.Limite.ReservarAsync(default!, default!, default).ReturnsForAnyArgs(new LimiteDeConsultasExcedido(TimeSpan.FromMinutes(5)));
 
         Result<ContaParaDesignacaoDto> resultado = await c.Consultar(c.Consulta(cpf: null));

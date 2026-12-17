@@ -6,9 +6,9 @@ using NSubstitute;
 
 using Unifesspa.UniPlus.Authorization.Contracts;
 using Unifesspa.UniPlus.Kernel.Results;
+using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Application.Queries.ComposicaoDasBancas;
 using Unifesspa.UniPlus.Selecao.Domain.ComposicaoDasBancas;
-using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 
 /// <summary>
 /// A permissão de designar vale na unidade da fase e alcança qualquer banca dela. Sem permissão, em outra unidade, com
@@ -33,9 +33,7 @@ public sealed class AcessoDaConsultaDeContaTests
     {
         CenarioDaConsultaDeConta c = await CenarioDaConsultaDeConta.CriarAsync();
         ConsultarContaParaDesignacaoQuery consulta = c.Consulta();
-        Guid outraUnidade = Guid.NewGuid();
-        c.Fases.DaFaseAsync(c.Processo, Arg.Any<Guid>(), Arg.Any<CancellationToken>())
-            .Returns(chamada => new UnidadeDaFase(chamada.ArgAt<Guid>(1), outraUnidade));
+        c.UnidadeConcedida = Guid.NewGuid();
 
         Result<ContaParaDesignacaoDto> resultado = await c.Consultar(consulta);
 
@@ -123,6 +121,25 @@ public sealed class AcessoDaConsultaDeContaTests
         await c.Registro.DidNotReceiveWithAnyArgs().RegistrarFinalAsync(default!, default, default, default);
         await c.Limite.DidNotReceiveWithAnyArgs().ReservarAsync(default!, default!, default);
         await c.Contas.DidNotReceiveWithAnyArgs().ObterAsync(default!, default);
+    }
+
+    [Fact]
+    public async Task Consultar_VersaoPublicadaQueNaoSeReidrata_DevolveAFalhaDaLeituraSemVirarBancaNaoEncontradaNemConsumirLimite()
+    {
+        CenarioDaConsultaDeConta c = await CenarioDaConsultaDeConta.CriarAsync();
+        DomainError falha = new(ErrosCodecEnvelope.IntegridadeViolada, "Os bytes congelados não produzem o hash registrado.");
+        c.Codecs.Reidratar(default!).ReturnsForAnyArgs(Result<EnvelopeReidratado>.Failure(falha));
+
+        Result<ContaParaDesignacaoDto> resultado = await c.Consultar(c.Consulta());
+
+        resultado.Error.Should().Be(falha);
+        resultado.Error!.Code.Should().NotBe(ComposicaoDaBancaErrorCodes.ComposicaoNaoEncontrada);
+        await c.Verificador.DidNotReceiveWithAnyArgs().AvaliarAsync(default!, default, default);
+        await c.Registro.DidNotReceiveWithAnyArgs().RegistrarFinalAsync(default!, default, default, default);
+        await c.Registro.DidNotReceiveWithAnyArgs().RegistrarInicioAsync(default!, default);
+        await c.Limite.DidNotReceiveWithAnyArgs().ReservarAsync(default!, default!, default);
+        await c.Contas.DidNotReceiveWithAnyArgs().ObterAsync(default!, default);
+        c.LeiturasDoCorpo.Should().Be(0);
     }
 
     private static async Task NadaFoiConsultadoNemContadoAsync(CenarioDaConsultaDeConta c, Guid? bancaSolicitada)

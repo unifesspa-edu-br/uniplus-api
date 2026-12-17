@@ -28,12 +28,13 @@ internal static class ProcessoSeletivoConformeBuilder
 {
     public static readonly string HashFixo = string.Concat(Enumerable.Repeat("ab01234567", 7))[..64];
 
-    private static FaseCronograma FaseDeResultadoFinal(IReadOnlyList<BancaRequerida> bancasRequeridas, RegraDeHomologacaoDasInscricoes? regraDeHomologacao = null) => FaseCronograma.Criar(Unifesspa.UniPlus.Kernel.Domain.ValueObjects.ChaveLocal.Criar("fase").Value!,
+    private static FaseCronograma FaseDeResultadoFinal(
+        IReadOnlyList<BancaRequerida> bancasRequeridas, RegraDeHomologacaoDasInscricoes? regraDeHomologacao = null, UnidadeResponsavelSnapshot? unidadeDaFase = null) => FaseCronograma.Criar(Unifesspa.UniPlus.Kernel.Domain.ValueObjects.ChaveLocal.Criar("fase").Value!,
         OrigensDoTipoDeFaseDeTeste.Da(
             origemId: Guid.CreateVersion7(), codigo: "RESULTADO_FINAL", origemData: OrigemDataFase.NoEdital, agrupaEtapas: true, permitePedidoDeReenvio: false, coletaInscricao: true,
             coletaSolicitacaoIsencao: false),
         new DecisoesDeCronogramaDaFase(
-            Ordem: 1, Inicio: new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero), Fim: new DateTimeOffset(2026, 1, 31, 0, 0, 0, TimeSpan.Zero), UnidadeResponsavel: UnidadesDeTeste.Ceps),
+            Ordem: 1, Inicio: new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero), Fim: new DateTimeOffset(2026, 1, 31, 0, 0, 0, TimeSpan.Zero), UnidadeResponsavel: unidadeDaFase ?? UnidadesDeTeste.Ceps),
         HomologacaoDasInscricoesDeTeste.PublicacoesDaFaseQueHomologa() with { RegraDeHomologacao = regraDeHomologacao ?? HomologacaoDasInscricoesDeTeste.RegraSemCondicao() },
         [BancasDeTeste.DaHomologacaoDasInscricoesDaFase(), .. bancasRequeridas]).Value!;
 
@@ -41,19 +42,25 @@ internal static class ProcessoSeletivoConformeBuilder
 
     /// <summary>O processo conforme cuja fase do resultado final homologa as inscrições pela regra dada.</summary>
     public static ProcessoSeletivo Criar(string nome, RegraDeHomologacaoDasInscricoes regraDeHomologacao, out Guid faseId) =>
-        Criar(nome, [], regraDeHomologacao, out faseId);
+        Criar(nome, [], regraDeHomologacao, unidadeDaFase: null, out faseId);
 
     /// <summary>O processo conforme cuja fase do resultado final requer as bancas dadas.</summary>
     public static ProcessoSeletivo Criar(string nome, IReadOnlyList<BancaRequerida> bancasDaFase, out Guid faseId) =>
-        Criar(nome, bancasDaFase, null, out faseId);
+        Criar(nome, bancasDaFase, null, unidadeDaFase: null, out faseId);
+
+    /// <summary>O processo conforme cuja fase do resultado final requer as bancas dadas e é conduzida pela unidade dada.</summary>
+    public static ProcessoSeletivo Criar(
+        string nome, IReadOnlyList<BancaRequerida> bancasDaFase, UnidadeResponsavelSnapshot unidadeDaFase, out Guid faseId) =>
+        Criar(nome, bancasDaFase, null, unidadeDaFase, out faseId);
 
     private static ProcessoSeletivo Criar(
-        string nome, IReadOnlyList<BancaRequerida> bancasDaFase, RegraDeHomologacaoDasInscricoes? regraDeHomologacao, out Guid faseId)
+        string nome, IReadOnlyList<BancaRequerida> bancasDaFase, RegraDeHomologacaoDasInscricoes? regraDeHomologacao,
+        UnidadeResponsavelSnapshot? unidadeDaFase, out Guid faseId)
     {
         ProcessoSeletivo processo = NovoProcessoComAtendimentoEDistribuicao(nome);
         DefinirClassificacaoImportada(processo);
 
-        FaseCronograma fase = FaseDeResultadoFinal(bancasDaFase, regraDeHomologacao);
+        FaseCronograma fase = FaseDeResultadoFinal(bancasDaFase, regraDeHomologacao, unidadeDaFase);
         processo.DefinirCronogramaFases([fase], [], ConferenciasDaFase(fase)).IsSuccess.Should().BeTrue();
         faseId = fase.Id;
 

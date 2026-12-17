@@ -11,14 +11,15 @@ using Unifesspa.UniPlus.Selecao.Domain.ComposicaoDasBancas;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 
 /// <summary>
-/// Decide se quem consulta a conta pode designar na banca do endereço: confere o lugar da banca na versão publicada
-/// vigente e a permissão de designar na unidade da fase, que vale para qualquer banca dessa unidade. Fase, etapa ou banca
-/// que não se resolve, endereço divergente e permissão só em outra unidade recebem a mesma recusa de banca não encontrada.
-/// A recusa é registrada uma só vez, com a busca não executada; a decisão permitida segue para o registro da consulta.
+/// Decide se quem consulta a conta pode designar na banca do endereço: confere o lugar da banca e a unidade da fase, lidos
+/// juntos da versão publicada vigente, e a permissão de designar na unidade da fase, que vale para qualquer banca dessa
+/// unidade. Fase, etapa ou banca que não se resolve, endereço divergente e permissão só em outra unidade recebem a mesma
+/// recusa de banca não encontrada. A versão publicada que não se lê devolve a falha da leitura, sem a recusa de banca e sem
+/// decisão de acesso a registrar. A recusa é registrada uma só vez, com a busca não executada; a decisão permitida segue
+/// para o registro da consulta.
 /// </summary>
 public sealed class AcessoDaConsultaDeConta(
     IVerificadorDeAcesso verificador,
-    IUnidadeDaFaseNaVersaoVigente fases,
     LeituraDaDesignacao leitura,
     IRegistroDaConsultaDeConta registro)
 {
@@ -26,7 +27,17 @@ public sealed class AcessoDaConsultaDeConta(
     {
         ArgumentNullException.ThrowIfNull(consulta);
 
-        UnidadeDaFase? fase = await FaseDaBancaAsync(consulta, cancellationToken).ConfigureAwait(false);
+        Result<BancasPublicadas?> publicadas = await leitura.BancasPublicadasAsync(consulta.ProcessoId, cancellationToken).ConfigureAwait(false);
+
+        return publicadas.IsFailure
+            ? Result<DecisaoPermitida>.Failure(publicadas.Error!)
+            : await DecidirNaVersaoAsync(publicadas.Value, consulta, cancellationToken).ConfigureAwait(false);
+    }
+
+    private async Task<Result<DecisaoPermitida>> DecidirNaVersaoAsync(
+        BancasPublicadas? publicadas, ConsultarContaParaDesignacaoQuery consulta, CancellationToken cancellationToken)
+    {
+        UnidadeDaFase? fase = FaseDaBanca(publicadas, consulta);
         ResourceContext? resource = ResourceDaBanca(fase, consulta);
         DecisaoDeAcesso decisao = await verificador.AvaliarAsync(PermissaoSelecao.BancasDesignar.Requisito, resource, cancellationToken)
             .ConfigureAwait(false);
@@ -36,21 +47,11 @@ public sealed class AcessoDaConsultaDeConta(
             : await RecusarAsync(decisao, consulta, cancellationToken).ConfigureAwait(false);
     }
 
-    // A banca só vale no lugar em que a versão publicada a declara: a fase ou a etapa do endereço.
-    private async Task<UnidadeDaFase?> FaseDaBancaAsync(ConsultarContaParaDesignacaoQuery consulta, CancellationToken cancellationToken)
-    {
-        Result<BancasPublicadas?> publicadas = await leitura.BancasPublicadasAsync(consulta.ProcessoId, cancellationToken).ConfigureAwait(false);
-        if (publicadas.Value?.Da(consulta.BancaId) is not { } banca || banca.FaseId != consulta.FaseId || banca.EtapaId != consulta.EtapaId)
-        {
-            return null;
-        }
-
-        UnidadeDaFase? fase = consulta.EtapaId is Guid etapa
-            ? await fases.DaEtapaAsync(consulta.ProcessoId, etapa, cancellationToken).ConfigureAwait(false)
-            : await fases.DaFaseAsync(consulta.ProcessoId, consulta.FaseId, cancellationToken).ConfigureAwait(false);
-
-        return fase?.FaseId == consulta.FaseId ? fase : null;
-    }
+    // A banca só vale no lugar em que a versão publicada a declara, a fase ou a etapa do endereço, e a unidade vem dessa mesma versão.
+    private static UnidadeDaFase? FaseDaBanca(BancasPublicadas? publicadas, ConsultarContaParaDesignacaoQuery consulta) =>
+        publicadas?.Da(consulta.BancaId) is { } banca && banca.FaseId == consulta.FaseId && banca.EtapaId == consulta.EtapaId
+            ? publicadas.DaBanca(banca)
+            : null;
 
     // Sem o lugar resolvido o resource não leva unidade nem banca, e o ponto de decisão o nega por falta do escopo.
     private static ResourceContext? ResourceDaBanca(UnidadeDaFase? fase, ConsultarContaParaDesignacaoQuery consulta) =>

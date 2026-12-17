@@ -1,5 +1,7 @@
 namespace Unifesspa.UniPlus.Selecao.Application.UnitTests.ComposicaoDasBancas;
 
+using System.Text.Json;
+
 using NSubstitute;
 
 using Unifesspa.UniPlus.Application.Abstractions.Authentication;
@@ -21,8 +23,8 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Testes.Compartilhado;
 
 /// <summary>
-/// O lugar da consulta de conta: um processo publicado com duas bancas, a unidade que responde pelas fases e as portas
-/// que o fluxo chama, todas substituídas. A permissão de designar vale só na unidade concedida.
+/// O lugar da consulta de conta: um processo publicado com duas bancas, a unidade que a versão publicada declara para a
+/// fase e as portas que o fluxo chama, todas substituídas. A permissão de designar vale só na unidade concedida.
 /// </summary>
 internal sealed class CenarioDaConsultaDeConta
 {
@@ -34,61 +36,99 @@ internal sealed class CenarioDaConsultaDeConta
     private ConsultarContaParaDesignacaoQueryHandler? _handler;
 
     public Guid Processo { get; } = Guid.NewGuid();
-    public Guid UnidadeConcedida { get; } = Guid.NewGuid();
-    public Guid UnidadeQueResponde { get; set; }
+    public Guid UnidadeConcedida { get; set; } = UnidadesDeTeste.Ceps.OrigemId;
     public (Guid Fase, Guid Banca) Primeira { get; private set; }
     public (Guid Fase, Guid Banca) Segunda { get; private set; }
     public IVerificadorDeAcesso Verificador { get; } = Substitute.For<IVerificadorDeAcesso>();
-    public IUnidadeDaFaseNaVersaoVigente Fases { get; } = Substitute.For<IUnidadeDaFaseNaVersaoVigente>();
+    public EnvelopeReidratado DocumentoPublicado { get; private set; } = null!;
+    public IProcessoSeletivoRepository Processos { get; } = Substitute.For<IProcessoSeletivoRepository>();
+    public IRegistroCodecsEnvelope Codecs { get; } = Substitute.For<IRegistroCodecsEnvelope>();
     public IRegistroDaConsultaDeConta Registro { get; } = Substitute.For<IRegistroDaConsultaDeConta>();
     public ILimiteDeConsultasDeConta Limite { get; } = Substitute.For<ILimiteDeConsultasDeConta>();
     public IContasPorCpf Contas { get; } = Substitute.For<IContasPorCpf>();
     public DecisaoDeAcesso? DecisaoForcada { get; set; }
     public List<ResourceContext?> RecursosAvaliados { get; } = [];
 
+    /// <summary>Quantas vezes o corpo das consultas deste cenário foi lido.</summary>
+    public int LeiturasDoCorpo { get; private set; }
+
+    /// <summary>A falha que a leitura do corpo lança, no lugar de entregar os bytes.</summary>
+    public Exception? FalhaDaLeituraDoCorpo { get; set; }
+
+    /// <summary>As chamadas às portas, na ordem em que aconteceram, depois de <see cref="AnotarAsChamadas"/>; a leitura do corpo entra sempre.</summary>
+    public List<string> Chamadas { get; } = [];
+
     public ConsultarContaParaDesignacaoQueryHandler Handler => _handler!;
 
     public static async Task<CenarioDaConsultaDeConta> CriarAsync()
     {
         CenarioDaConsultaDeConta c = new();
-        c.UnidadeQueResponde = c.UnidadeConcedida;
-        AcessoDaConsultaDeConta acesso = new(c.Verificador, c.Fases, await c.LerAsync().ConfigureAwait(false), c.Registro);
+        AcessoDaConsultaDeConta acesso = new(c.Verificador, await c.LerAsync().ConfigureAwait(false), c.Registro);
         c.PrepararPortas();
         c._handler = new(acesso, c.Limite, c.Contas, c.Registro);
 
         return c;
     }
 
-    public ConsultarContaParaDesignacaoQuery Consulta(string? cpf = CpfFicticio, (Guid Fase, Guid Banca)? banca = null, Guid? etapa = null)
+    public ConsultarContaParaDesignacaoQuery Consulta(string? cpf = CpfFicticio, (Guid Fase, Guid Banca)? banca = null, Guid? etapa = null) =>
+        ConsultaComCorpo(JsonSerializer.SerializeToUtf8Bytes(new { cpf }), banca, etapa);
+
+    public ConsultarContaParaDesignacaoQuery ConsultaComCorpo(ReadOnlyMemory<byte> corpo, (Guid Fase, Guid Banca)? banca = null, Guid? etapa = null)
     {
         (Guid fase, Guid id) = banca ?? Primeira;
-        return new(Processo, fase, etapa, id, cpf);
+        return new(Processo, fase, etapa, id, LeitorDoCorpo(corpo));
     }
+
+    private LeitorDoCorpoDaConsulta LeitorDoCorpo(ReadOnlyMemory<byte> corpo) => _ =>
+    {
+        LeiturasDoCorpo++;
+        Chamadas.Add("corpo.ler");
+
+        return FalhaDaLeituraDoCorpo is null ? Task.FromResult(corpo) : Task.FromException<ReadOnlyMemory<byte>>(FalhaDaLeituraDoCorpo);
+    };
+
+    /// <summary>Passa a anotar, numa só lista e na ordem, cada chamada às portas do fluxo.</summary>
+    public void AnotarAsChamadas()
+    {
+        Processos.When(p => p.ObterVersaoAtualAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())).Do(_ => Chamadas.Add("versao.ler"));
+        Verificador.When(v => v.AvaliarAsync(Arg.Any<PermissionRequirement>(), Arg.Any<ResourceContext?>(), Arg.Any<CancellationToken>()))
+            .Do(_ => Chamadas.Add("permissao.avaliar"));
+        Limite.When(l => l.ReservarAsync(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<CancellationToken>())).Do(_ => Chamadas.Add("limite.reservar"));
+        Registro.When(r => r.RegistrarInicioAsync(Arg.Any<RegistroDecisaoAcesso>(), Arg.Any<CancellationToken>())).Do(_ => Chamadas.Add("registro.inicio"));
+        Contas.When(k => k.ObterAsync(Arg.Any<Cpf>(), Arg.Any<CancellationToken>())).Do(_ => Chamadas.Add("keycloak.obter"));
+        Registro.When(r => r.RegistrarFinalAsync(Arg.Any<RegistroDecisaoAcesso>(), Arg.Any<SituacaoDaBuscaDeConta>(), Arg.Any<Guid?>(), Arg.Any<CancellationToken>()))
+            .Do(chamada => Chamadas.Add($"registro.final:{chamada.ArgAt<SituacaoDaBuscaDeConta>(1)}"));
+    }
+
+    public static EnvelopeReidratado DocumentoPublicadoNaUnidade(UnidadeResponsavelSnapshot unidade) => ProcessoNaUnidade(unidade).DocumentoPublicado;
 
     public Task<Result<ContaParaDesignacaoDto>> Consultar(ConsultarContaParaDesignacaoQuery consulta) =>
         Handler.Handle(consulta, CancellationToken.None);
 
     private async Task<LeituraDaDesignacao> LerAsync()
     {
-        IProcessoSeletivoRepository processos = Substitute.For<IProcessoSeletivoRepository>();
-        IRegistroCodecsEnvelope codecs = Substitute.For<IRegistroCodecsEnvelope>();
-        ProcessoSeletivo processo = ProcessoSeletivoConformeBuilder.Criar("PS 2026 — SiSU",
-            [BancasDeTeste.DaFase(TipoDeBanca.HomologacaoDasInscricoes, ChaveLocal.Criar("homologacao_2").Value!)], out _);
-        EnvelopeReidratado envelope = ApoioDoFormularioApresentado.EnvelopeDoProcesso(processo, []);
-        (Guid, Guid)[] bancas = [.. envelope.Configuracao.Cronograma.CronogramaFases.SelectMany(f => f.BancasRequeridas.Select(b => (f.Id, b.Id)))];
-        (Primeira, Segunda) = (bancas[0], bancas[1]);
+        (EnvelopeReidratado documento, (Guid, Guid)[] bancas) = ProcessoNaUnidade(UnidadesDeTeste.Ceps);
+        (DocumentoPublicado, Primeira, Segunda) = (documento, bancas[0], bancas[1]);
         VersaoConfiguracao? versao = await ApoioDoFormularioApresentado.MockComVersaoVigente(Processo, "{}")
             .ObterVersaoAtualAsync(Processo, CancellationToken.None).ConfigureAwait(false);
-        processos.ObterVersaoAtualAsync(default, default).ReturnsForAnyArgs(versao);
-        codecs.Reidratar(default!).ReturnsForAnyArgs(Result<EnvelopeReidratado>.Success(envelope));
+        Processos.ObterVersaoAtualAsync(default, default).ReturnsForAnyArgs(versao);
+        Codecs.Reidratar(default!).ReturnsForAnyArgs(Result<EnvelopeReidratado>.Success(documento));
 
-        return new(processos, codecs, Substitute.For<IInscricaoDoSujeitoNoProcesso>(), Substitute.For<IAtuacoesDaPessoaNasBancas>());
+        return new(Processos, Codecs, Substitute.For<IInscricaoDoSujeitoNoProcesso>(), Substitute.For<IAtuacoesDaPessoaNasBancas>());
+    }
+
+    private static (EnvelopeReidratado DocumentoPublicado, (Guid Fase, Guid Banca)[] Bancas) ProcessoNaUnidade(UnidadeResponsavelSnapshot unidade)
+    {
+        ProcessoSeletivo processo = ProcessoSeletivoConformeBuilder.Criar("PS 2026 — SiSU",
+            [BancasDeTeste.DaFase(TipoDeBanca.HomologacaoDasInscricoes, ChaveLocal.Criar("homologacao_2").Value!)], unidade, out _);
+        EnvelopeReidratado documento = ApoioDoFormularioApresentado.EnvelopeDoProcesso(processo, []);
+        (Guid, Guid)[] bancas = [.. documento.Configuracao.Cronograma.CronogramaFases.SelectMany(f => f.BancasRequeridas.Select(b => (f.Id, b.Id)))];
+
+        return (documento, bancas);
     }
 
     private void PrepararPortas()
     {
-        Fases.DaFaseAsync(Processo, Arg.Any<Guid>(), Arg.Any<CancellationToken>())
-            .Returns(chamada => new UnidadeDaFase(chamada.ArgAt<Guid>(1), UnidadeQueResponde));
         Verificador.AvaliarAsync(default!, default, default).ReturnsForAnyArgs(chamada => Decidir(chamada.Arg<PermissionRequirement>(), chamada.ArgAt<ResourceContext?>(1)));
         Limite.ReservarAsync(default!, default!, default).ReturnsForAnyArgs(new ConsultaReservada());
         Contas.ObterAsync(default!, default).ReturnsForAnyArgs(new ContaEncontrada(EmissorDeQuemConsulta, "conta-da-pessoa", "Maria de Souza"));
