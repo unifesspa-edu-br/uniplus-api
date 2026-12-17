@@ -223,8 +223,8 @@ npx markdownlint-cli2 'docs/adrs/**/*.md'
 | [0191](0191-uniplus-emite-e-valida-declaracoes-de-participacao-em-banca.md) | O Uni+ emite e valida declarações de participação em banca | proposed | 2026-12-12 |
 | [0192](0192-o-pedido-duravel-de-email-contem-so-referencia-e-finalidade.md) | O pedido durável de e-mail contém só referência e finalidade; o conteúdo fica cifrado em tabela própria, gravado na transação do produtor e apagado no aceite | proposed | 2026-12-14 |
 | [0193](0193-o-codigo-do-assinante-e-a-conta-autenticada-vinculada-no-primeiro-aceite.md) | O código do assinante é a conta autenticada, vinculada à pessoa cadastrada no primeiro aceite confirmado pelo CPF | accepted | 2026-12-16 |
-| [0194](0194-consulta-restrita-de-conta-pelo-cpf-para-designar-na-banca.md) | A conta de uma pessoa é consultada pelo CPF completo e exato por operação própria e restrita do Keycloak, com o CPF no corpo de um POST; sem tabela local de contas | proposed | 2026-12-17 |
-| [0195](0195-limite-de-consultas-de-conta-por-pessoa.md) | O limite de consultas de conta por pessoa é um contador próprio no PostgreSQL, reservado antes da busca, com 429 por excesso | proposed | 2026-12-17 |
+| [0194](0194-consulta-restrita-de-conta-pelo-cpf-para-designar-na-banca.md) | A conta de uma pessoa é consultada pelo CPF completo e exato por operação própria e restrita do Keycloak, com o CPF no corpo de um POST; sem tabela local de contas | accepted | 2026-12-17 |
+| [0195](0195-limite-de-consultas-de-conta-por-pessoa.md) | O limite de consultas de conta por pessoa é um contador próprio no PostgreSQL, reservado antes da busca, com 429 por excesso | accepted | 2026-12-17 |
 
 > **Nota de numeração:** a sequência de `0001` a `0167` está completa. O número `0168` (migration inicial por módulo) foi usado e não se reaproveita; ao adicionar uma ADR nova, use o próximo número livre depois da maior da tabela.
 
