@@ -14597,6 +14597,96 @@
       ]
     },
     {
+      "codigo": "uniplus.selecao.assinantes.hierarquia_com_ciclo",
+      "requisitos": [
+        "UNI-REQ-0238"
+      ],
+      "oQueAconteceu": [
+        "A relação entre as unidades forma um ciclo e impede a conferência de quem pode assinar pela fase."
+      ],
+      "comoResolver": [
+        "Peça à equipe responsável pelas unidades que corrija a relação entre elas e confira a fase novamente."
+      ],
+      "ondeAparece": [
+        "Conferência, publicação e rascunho do processo seletivo, na fase"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.assinantes.inativo",
+      "requisitos": [
+        "UNI-REQ-0238"
+      ],
+      "oQueAconteceu": [
+        "A pessoa indicada na posição informada está inativa no cadastro de assinantes. A primeira posição da lista é 1."
+      ],
+      "comoResolver": [
+        "Retire a pessoa da lista ou peça à equipe responsável pelo cadastro que verifique sua situação."
+      ],
+      "ondeAparece": [
+        "Conferência, publicação e rascunho do processo seletivo, na fase"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.assinantes.nao_cadastrado",
+      "requisitos": [
+        "UNI-REQ-0238"
+      ],
+      "oQueAconteceu": [
+        "A pessoa indicada na posição informada não foi encontrada no cadastro de assinantes. A primeira posição da lista é 1."
+      ],
+      "comoResolver": [
+        "Confira a pessoa escolhida para essa posição ou peça à equipe responsável que verifique o cadastro de assinantes."
+      ],
+      "ondeAparece": [
+        "Conferência, publicação e rascunho do processo seletivo, na fase"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.assinantes.repetido",
+      "requisitos": [
+        "UNI-REQ-0238"
+      ],
+      "oQueAconteceu": [
+        "A pessoa indicada na posição informada já aparece antes na lista de assinantes da fase. A primeira posição da lista é 1."
+      ],
+      "comoResolver": [
+        "Retire a repetição e mantenha cada pessoa uma única vez na lista."
+      ],
+      "ondeAparece": [
+        "Conferência, publicação e rascunho do processo seletivo, na fase"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.assinantes.sem_aceite_vigente",
+      "requisitos": [
+        "UNI-REQ-0238"
+      ],
+      "oQueAconteceu": [
+        "A pessoa indicada na posição informada não tem aceite vigente para assinar. A primeira posição da lista é 1."
+      ],
+      "comoResolver": [
+        "Retire a pessoa da lista ou peça que confirme o aceite do papel de assinante."
+      ],
+      "ondeAparece": [
+        "Conferência, publicação e rascunho do processo seletivo, na fase"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.assinantes.sem_autoridade_pela_unidade_da_fase",
+      "requisitos": [
+        "UNI-REQ-0238"
+      ],
+      "oQueAconteceu": [
+        "A pessoa indicada na posição informada não pode assinar pela unidade responsável pela fase. A primeira posição da lista é 1."
+      ],
+      "comoResolver": [
+        "Escolha uma pessoa que possa assinar pela unidade da fase ou confira a unidade responsável pela fase."
+      ],
+      "ondeAparece": [
+        "Conferência, publicação e rascunho do processo seletivo, na fase"
+      ]
+    },
+    {
       "codigo": "uniplus.selecao.atendimento_especializado.condicao_duplicada",
       "requisitos": [
         "UNI-REQ-0012"
