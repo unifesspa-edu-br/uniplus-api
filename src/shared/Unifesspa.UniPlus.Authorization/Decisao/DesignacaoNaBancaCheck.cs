@@ -3,7 +3,6 @@ namespace Unifesspa.UniPlus.Authorization.Decisao;
 using Unifesspa.UniPlus.Authorization.Abstractions;
 using Unifesspa.UniPlus.Authorization.Contracts;
 using Unifesspa.UniPlus.Authorization.Enums;
-using Unifesspa.UniPlus.Authorization.ValueObjects;
 
 /// <summary>
 /// Recusa o ato sobre a banca a quem não está designado a ela: a concessão da permissão diz que a pessoa pode atuar
@@ -37,29 +36,13 @@ public sealed class DesignacaoNaBancaCheck : IPermissaoCheck
     public string Nome => NomeCanonico;
 
     /// <inheritdoc />
-    public async Task<CheckResult> CheckAsync(
+    public Task<CheckResult> CheckAsync(
         AuthorizationSubject subject,
         PermissionRequirement requirement,
         ResourceContext resource,
         AuthorizationRequestContext request,
-        CancellationToken cancellationToken)
-    {
-        ArgumentNullException.ThrowIfNull(subject);
-        ArgumentNullException.ThrowIfNull(resource);
-
-        if (resource.ProcessoId is not { } processoId || resource.Banca is not { } banca)
-        {
-            return CheckResult.Reprovado(MotivoNegativa.ContextoObrigatorioAusente);
-        }
-
-        return await ConferirDesignacaoAsync(subject, processoId, banca, cancellationToken).ConfigureAwait(false);
-    }
-    private async Task<CheckResult> ConferirDesignacaoAsync(
-        AuthorizationSubject subject, Guid processoId, VinculosDaBanca banca, CancellationToken cancellationToken)
-    {
-        bool designado = await _designacoes
-            .TemDesignacaoVigenteAsync(subject.Usuario.Emissor, subject.Usuario.ContaId, processoId, banca, _relogio.GetUtcNow(), cancellationToken)
-            .ConfigureAwait(false);
-        return designado ? CheckResult.Aprovado() : CheckResult.Reprovado(MotivoNegativa.ForaDaDesignacao);
-    }
+        CancellationToken cancellationToken) =>
+        ConferenciaDaDesignacaoNaBanca.ConferirAsync(subject, resource,
+            (processoId, banca) => _designacoes.TemDesignacaoVigenteAsync(subject.Usuario.Emissor, subject.Usuario.ContaId,
+                processoId, banca, _relogio.GetUtcNow(), cancellationToken));
 }

@@ -1,5 +1,7 @@
 namespace Unifesspa.UniPlus.Selecao.Domain.Entities;
 
+using System.Linq.Expressions;
+
 using Unifesspa.UniPlus.Kernel.Domain.Entities;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Domain.ComposicaoDasBancas;
@@ -61,6 +63,9 @@ public sealed class SubstituicaoNaBanca : EntityBase
             throw new ArgumentException("A substituição exige designações diferentes e período válido.", nameof(periodo));
         }
     }
+
+    public static Expression<Func<SubstituicaoNaBanca, bool>> EmCursoNoInstante(DateTimeOffset instante) =>
+        substituicao => substituicao.IniciadaEm <= instante && instante < substituicao.EncerradaEm;
 
     public Result AnteciparFim(DateTimeOffset instanteDaOperacao)
     {
