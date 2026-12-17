@@ -76,6 +76,7 @@ public sealed class OpenApiEndpointTests
     [InlineData("/api/selecao/processos-seletivos/{id}/etapas", "put")]
     [InlineData("/api/selecao/processos-seletivos/{id}/classificacao", "put")]
     [InlineData("/api/selecao/processos-seletivos/{id}/cronograma-fases", "put")]
+    [InlineData("/api/selecao/processos-seletivos/{processoSeletivoId}/etapas/{etapaId}/edicoes-do-enem/{edicao}/envios-ao-inep", "post")]
     public async Task MutacaoComChave_DeclaraEsperaEsgotadaGuardadaSemRetryAfter(string rota, string metodo)
     {
         using JsonDocument spec = await LerSpecAsync();
@@ -86,9 +87,8 @@ public sealed class OpenApiEndpointTests
         recusa.TryGetProperty("headers", out _).Should().BeFalse("a recusa guardada pela chave não traz prazo de nova tentativa");
     }
 
-    [Theory(DisplayName = "O lote de notas e o envio ao INEP, sem Idempotency-Key, declaram o 503 sem Retry-After e sem falar em chave")]
+    [Theory(DisplayName = "O lote de notas, sem Idempotency-Key, declara o 503 sem Retry-After e sem falar em chave")]
     [InlineData("/api/selecao/processos-seletivos/{processoSeletivoId}/etapas/{etapaId}/edicoes-do-enem/{edicao}/lotes-de-notas", "post")]
-    [InlineData("/api/selecao/processos-seletivos/{processoSeletivoId}/etapas/{etapaId}/edicoes-do-enem/{edicao}/envios-ao-inep", "post")]
     public async Task MutacaoSemChave_DeclaraEsperaEsgotadaSemFalarEmChave(string rota, string metodo)
     {
         using JsonDocument spec = await LerSpecAsync();
