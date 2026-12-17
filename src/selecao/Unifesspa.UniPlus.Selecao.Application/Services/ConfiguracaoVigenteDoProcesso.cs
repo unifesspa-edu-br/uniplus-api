@@ -38,6 +38,21 @@ public sealed class ConfiguracaoVigenteDoProcesso(
         return Reidratar(versao);
     }
 
+    internal async Task<Result<ConfiguracaoVigente>> LerPorNumeroAsync(
+        Guid processoSeletivoId, int numeroDaVersao, CancellationToken cancellationToken)
+    {
+        VersaoConfiguracao? versao = await processoSeletivoRepository
+            .ObterVersaoPorNumeroAsync(processoSeletivoId, numeroDaVersao, cancellationToken).ConfigureAwait(false);
+        if (versao is not null)
+        {
+            return Reidratar(versao);
+        }
+        bool existe = await processoSeletivoRepository.ExisteAsync(processoSeletivoId, cancellationToken).ConfigureAwait(false);
+        return Result<ConfiguracaoVigente>.Failure(existe
+            ? new DomainError("ProcessoSeletivo.VersaoNaoEncontrada", $"A versão {numeroDaVersao} não foi encontrada para o processo seletivo.")
+            : AcessoAoProcesso.NaoEncontrado());
+    }
+
     private Result<ConfiguracaoVigente> Reidratar(VersaoConfiguracao versao)
     {
         if (!registroCodecs.LeAVersao(versao.SchemaVersion))
