@@ -1,7 +1,6 @@
 namespace Unifesspa.UniPlus.Configuracao.Infrastructure.Readers;
 
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Options;
 
 using Unifesspa.UniPlus.Configuracao.Contracts;
 using Unifesspa.UniPlus.Configuracao.Domain.Assinantes;
@@ -19,14 +18,14 @@ internal sealed class AssinanteReader : IAssinanteReader
     private const short Ativa = (short)SituacaoDoCadastroDeAssinante.Ativa;
 
     private readonly UniPlusDbContext _dbContext;
-    private readonly string _emissor;
+    private readonly IEmissorDasContas _emissor;
 
-    public AssinanteReader(UniPlusDbContext dbContext, IOptions<AuthOptions> autenticacao)
+    public AssinanteReader(UniPlusDbContext dbContext, IEmissorDasContas emissor)
     {
         ArgumentNullException.ThrowIfNull(dbContext);
-        ArgumentNullException.ThrowIfNull(autenticacao);
+        ArgumentNullException.ThrowIfNull(emissor);
         _dbContext = dbContext;
-        _emissor = autenticacao.Value.Authority;
+        _emissor = emissor;
     }
 
     public async Task<IReadOnlyList<AssinanteView>> ListarPorCodigosAsync(
@@ -36,8 +35,9 @@ internal sealed class AssinanteReader : IAssinanteReader
         ArgumentNullException.ThrowIfNull(codigos);
         if (codigos.Count == 0) return [];
 
+        string emissor = await _emissor.ObterAsync(cancellationToken).ConfigureAwait(false);
         string[] codigosDistintos = [.. codigos.Distinct(StringComparer.Ordinal)];
-        List<DadosDoAssinante> registros = await Consultar(codigosDistintos).ToListAsync(cancellationToken).ConfigureAwait(false);
+        List<DadosDoAssinante> registros = await Consultar(codigosDistintos, emissor).ToListAsync(cancellationToken).ConfigureAwait(false);
         if (registros.Select(r => r.Codigo).Distinct(StringComparer.Ordinal).Count() != registros.Count)
             throw new InvalidOperationException("Há mais de um cadastro para a mesma conta no emissor configurado.");
 
@@ -49,17 +49,18 @@ internal sealed class AssinanteReader : IAssinanteReader
     {
         ArgumentNullException.ThrowIfNull(unidadeIds);
         if (unidadeIds.Count == 0) return [];
+        string emissor = await _emissor.ObterAsync(cancellationToken).ConfigureAwait(false);
         return await _dbContext.CadastroDeAssinantes.AsNoTracking()
-            .Where(r => unidadeIds.Contains(r.UnidadeId) && r.Situacao == Ativa && r.ContaEmissor == _emissor
+            .Where(r => unidadeIds.Contains(r.UnidadeId) && r.Situacao == Ativa && r.ContaEmissor == emissor
                 && r.ContaCodigo != null && r.RevisaoDoAceite == r.RevisaoConfirmada)
             .OrderBy(r => r.Nome).ThenBy(r => r.ContaCodigo)
             .Select(r => new AssinanteView(r.ContaCodigo!, r.Nome, r.UnidadeId, true, true))
             .ToListAsync(cancellationToken).ConfigureAwait(false);
     }
 
-    private IQueryable<DadosDoAssinante> Consultar(string[] codigos) =>
+    private IQueryable<DadosDoAssinante> Consultar(string[] codigos, string emissor) =>
         _dbContext.CadastroDeAssinantes.AsNoTracking()
-            .Where(r => r.ContaEmissor == _emissor && r.ContaCodigo != null && codigos.Contains(r.ContaCodigo))
+            .Where(r => r.ContaEmissor == emissor && r.ContaCodigo != null && codigos.Contains(r.ContaCodigo))
             .OrderBy(r => r.ContaCodigo)
             .Select(r => new DadosDoAssinante(
                 r.ContaCodigo!, r.Nome, r.UnidadeId, r.Situacao,
