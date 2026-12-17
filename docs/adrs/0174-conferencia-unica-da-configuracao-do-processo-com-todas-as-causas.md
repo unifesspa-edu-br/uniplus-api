@@ -149,3 +149,14 @@ A recusa de código de catálogo inexistente no cadastro segue a regra vigente. 
 - A análise e o envio da retificação usam a mesma sequência; o envio reconfere sob a trava do processo e, no 422, a primeira causa define o código principal.
 - A causa de fase concluída e a de obrigatório com envio podem coexistir para o mesmo formulário.
 - A prova compara a lista completa de `(campo, código)` na análise e no envio.
+
+## Emenda (2026-12-17) — conferência dos assinantes
+
+**Contexto.** A publicação e a retificação precisam incluir a conferência dos assinantes na ordem única da configuração.
+
+**Decisão do líder técnico (17/12/2026).** «Assinantes» é o último assunto de `Assuntos`, depois de `ImportacaoDoResultado`. Primeiro saem as causas de pessoa, em ordem de fase e posição. Depois saem, pela mesma ordem, as causas de autoridade ou uma única causa de ciclo por fase. A completude da unidade continua na conferência do cronograma. A aplicação lê o cadastro e a hierarquia diretamente das fontes, sem cache. Na primeira publicação, confere todas as listas declaradas. Na retificação, confere todas as posições das listas novas ou alteradas, inclusive quando muda apenas a ordem. A retirada da lista dispensa leitura do cadastro para aquela fase.
+
+**Consequências.**
+
+- O painel de conformidade ganha um item de «Assinantes», derivado da mesma conferência.
+- Os testes fixam a sequência completa das causas entre fases e a paridade do painel com a conferência.
