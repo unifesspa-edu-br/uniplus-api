@@ -23,10 +23,6 @@ public interface IDesignacaoDeBanca
     Task<bool> TemDesignacaoVigenteAsync(
         string emissor, string contaId, Guid processoId, VinculosDaBanca banca, DateTimeOffset instante, CancellationToken cancellationToken);
 
-    /// <summary>Se a pessoa tem designação titular vigente de presidência na banca e no lugar informados.</summary>
-    Task<bool> TemDesignacaoDePresidenciaVigenteAsync(
-        string emissor, string contaId, Guid processoId, VinculosDaBanca banca, DateTimeOffset instante, CancellationToken cancellationToken);
-
     /// <summary>Se a pessoa exerce a presidência, considerando a substituição em curso.</summary>
     Task<bool> ExercePresidenciaAsync(
         string emissor, string contaId, Guid processoId, VinculosDaBanca banca, DateTimeOffset instante, CancellationToken cancellationToken);
