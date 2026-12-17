@@ -26,6 +26,14 @@ public sealed class JanelaDaInscricaoTests
     private static readonly DateTimeOffset Abertura = InstanteEmBelem.Em(2026, 3, 2, 8, 0);
     private static readonly DateTimeOffset Encerramento = InstanteEmBelem.Em(2026, 3, 20, 23, 59);
 
+    [Fact]
+    public void Encerrou_NoFimEUmMicrossegundoDepois_RespeitaLimiteInclusivo()
+    {
+        JanelaDaInscricao periodo = new(Abertura, Encerramento);
+        periodo.Encerrou(Encerramento).Should().BeFalse();
+        periodo.Encerrou(Encerramento.AddMicroseconds(1)).Should().BeTrue();
+    }
+
     private static JanelaDaInscricao Janela() => Janela(Abertura, Encerramento);
 
     private static JanelaDaInscricao Janela(DateTimeOffset publicadaDe, DateTimeOffset publicadaAte)

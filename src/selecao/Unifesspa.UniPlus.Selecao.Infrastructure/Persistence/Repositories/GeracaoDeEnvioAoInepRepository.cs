@@ -40,7 +40,7 @@ public sealed class GeracaoDeEnvioAoInepRepository : IGeracaoDeEnvioAoInepReposi
         Guid processoSeletivoId, Guid etapaProcessoId, string edicaoCodigo, CancellationToken cancellationToken = default) =>
         await _context.GeracoesDeEnvioAoInep.AsNoTracking()
             .Where(g => g.ProcessoSeletivoId == processoSeletivoId && g.EtapaProcessoId == etapaProcessoId && g.EdicaoCodigo == edicaoCodigo)
-            .OrderByDescending(g => EF.Property<long>(g, GeracaoDeEnvioAoInepConfiguration.OrdemDeRegistro))
+            .PorMaisRecente()
             .Select(g => (Guid?)g.Id).FirstOrDefaultAsync(cancellationToken).ConfigureAwait(false);
 
     public async Task<IReadOnlyList<GeracaoDeEnvioAoInep>> ListarAsync(
@@ -52,7 +52,7 @@ public sealed class GeracaoDeEnvioAoInepRepository : IGeracaoDeEnvioAoInepReposi
             .Where(g => g.ProcessoSeletivoId == processoSeletivoId
                 && g.EtapaProcessoId == etapaProcessoId
                 && g.EdicaoCodigo == edicaoCodigo)
-            .OrderByDescending(g => EF.Property<long>(g, GeracaoDeEnvioAoInepConfiguration.OrdemDeRegistro))
+            .PorMaisRecente()
             .ToListAsync(cancellationToken)
             .ConfigureAwait(false);
     }

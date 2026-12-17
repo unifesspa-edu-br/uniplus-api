@@ -27,7 +27,7 @@ public sealed class LeitorDasEdicoesDoEnemTests(InscricaoDbFixture fixture) : IC
     {
         Escopo escopo = await NovoEscopoAsync(fixture);
         await using UniPlusDbContext contexto = fixture.CreateDbContext();
-        IReadOnlyList<ResumoDaEdicaoDoEnem> resultado = await new LeitorDasEdicoesDoEnem(contexto).ResumirAsync(escopo.ProcessoId, ["2024", Edicao]);
+        IReadOnlyList<ResumoDaEdicaoDoEnem> resultado = await new LeitorDasEdicoesDoEnem(contexto).ResumirAsync(escopo.ProcessoId, escopo.EtapaId, ["2024", Edicao]);
         resultado.Should().Equal(new ResumoDaEdicaoDoEnem("2024", 0, null, 0, 0), new ResumoDaEdicaoDoEnem(Edicao, 0, null, 0, 0));
     }
 
@@ -36,11 +36,28 @@ public sealed class LeitorDasEdicoesDoEnemTests(InscricaoDbFixture fixture) : IC
     {
         Cenario cenario = await PrepararCenarioAsync();
         await using UniPlusDbContext contexto = fixture.CreateDbContext();
-        IReadOnlyList<ResumoDaEdicaoDoEnem> resultado = await new LeitorDasEdicoesDoEnem(contexto).ResumirAsync(cenario.Escopo.ProcessoId, [Edicao, "2024"]);
+        IReadOnlyList<ResumoDaEdicaoDoEnem> resultado = await new LeitorDasEdicoesDoEnem(contexto).ResumirAsync(cenario.Escopo.ProcessoId, cenario.Escopo.EtapaId, [Edicao, "2024"]);
         resultado[0].Should().Be(new ResumoDaEdicaoDoEnem(Edicao, 1001,
             new(cenario.Atual.Id, cenario.Atual.GeradoEm, 1001, 2), 2, 2));
         resultado[1].Should().Be(new ResumoDaEdicaoDoEnem("2024", 0,
             new(cenario.OutraEdicao.Id, cenario.OutraEdicao.GeradoEm, 1, 1), 0, 0));
+    }
+
+    [Fact]
+    public async Task ResumirAsync_DuasEtapasNaMesmaEdicao_RetornaEnvioDaEtapa()
+    {
+        Escopo primeira = await NovoEscopoAsync(fixture);
+        Escopo segunda = primeira with { EtapaId = Guid.CreateVersion7() };
+        GeracaoDeEnvioAoInep primeiroEnvio = CriarEnvio(primeira, Edicao, []);
+        GeracaoDeEnvioAoInep segundoEnvio = CriarEnvio(segunda, Edicao, []);
+        await using UniPlusDbContext contexto = fixture.CreateDbContext();
+        contexto.GeracoesDeEnvioAoInep.Add(primeiroEnvio);
+        await contexto.SaveChangesAsync();
+        contexto.GeracoesDeEnvioAoInep.Add(segundoEnvio);
+        await contexto.SaveChangesAsync();
+        LeitorDasEdicoesDoEnem leitor = new(contexto);
+        (await leitor.ResumirAsync(primeira.ProcessoId, primeira.EtapaId, [Edicao])).Single().UltimoEnvio!.Id.Should().Be(primeiroEnvio.Id);
+        (await leitor.ResumirAsync(segunda.ProcessoId, segunda.EtapaId, [Edicao])).Single().UltimoEnvio!.Id.Should().Be(segundoEnvio.Id);
     }
 
     private async Task<Cenario> PrepararCenarioAsync()
