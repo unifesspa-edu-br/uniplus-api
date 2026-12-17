@@ -40,21 +40,21 @@ public sealed class LeitorDasEdicoesDoEnem(UniPlusDbContext context) : ILeitorDa
     private async Task<Dictionary<string, ResumoDoUltimoEnvio>> BuscarEnviosAsync(Guid processoId, string[] codigos, CancellationToken cancellationToken)
     {
         IQueryable<GeracaoDeEnvioAoInep> geracoes = context.GeracoesDeEnvioAoInep.AsNoTracking();
-        var envios = await geracoes.Where(geracao => geracao.ProcessoSeletivoId == processoId && codigos.Contains(geracao.EdicaoCodigo)
-                && !geracoes.Any(outro => outro.ProcessoSeletivoId == processoId && outro.EdicaoCodigo == geracao.EdicaoCodigo
-                    && EF.Property<long>(outro, GeracaoDeEnvioAoInepConfiguration.OrdemDeRegistro) > EF.Property<long>(geracao, GeracaoDeEnvioAoInepConfiguration.OrdemDeRegistro)))
-            .Select(geracao => new
-            {
-                geracao.EdicaoCodigo,
-                geracao.Id,
-                geracao.GeradoEm,
-                geracao.TotalDeCpfs,
-                TotalDePartes = geracao.InscricoesNasPartes.Select(parte => parte.NumeroDaParte).Distinct().Count()
-            })
-            .ToListAsync(cancellationToken).ConfigureAwait(false);
-        return envios.ToDictionary(static geracao => geracao.EdicaoCodigo,
-            static geracao => new ResumoDoUltimoEnvio(geracao.Id, geracao.GeradoEm, geracao.TotalDeCpfs, geracao.TotalDePartes), StringComparer.Ordinal);
+        List<EnvioLido> envios = await ProjetarEnvios(UltimosEnvios(geracoes, processoId, codigos)).ToListAsync(cancellationToken).ConfigureAwait(false);
+        return envios.ToDictionary(static envio => envio.EdicaoCodigo,
+            static envio => new ResumoDoUltimoEnvio(envio.Id, envio.GeradoEm, envio.TotalDeCpfs, envio.TotalDePartes), StringComparer.Ordinal);
     }
+
+    private static IQueryable<GeracaoDeEnvioAoInep> UltimosEnvios(IQueryable<GeracaoDeEnvioAoInep> geracoes, Guid processoId, string[] codigos) =>
+        geracoes.Where(geracao => geracao.ProcessoSeletivoId == processoId && codigos.Contains(geracao.EdicaoCodigo)
+            && !geracoes.Any(outro => outro.ProcessoSeletivoId == processoId && outro.EdicaoCodigo == geracao.EdicaoCodigo
+                && EF.Property<long>(outro, GeracaoDeEnvioAoInepConfiguration.OrdemDeRegistro) > EF.Property<long>(geracao, GeracaoDeEnvioAoInepConfiguration.OrdemDeRegistro)));
+
+    private static IQueryable<EnvioLido> ProjetarEnvios(IQueryable<GeracaoDeEnvioAoInep> geracoes) =>
+        geracoes.Select(geracao => new EnvioLido(geracao.EdicaoCodigo, geracao.Id, geracao.GeradoEm, geracao.TotalDeCpfs,
+            geracao.InscricoesNasPartes.Select(parte => parte.NumeroDaParte).Distinct().Count()));
+
+    private sealed record EnvioLido(string EdicaoCodigo, Guid Id, DateTimeOffset GeradoEm, int TotalDeCpfs, int TotalDePartes);
 
     private async Task<Dictionary<Guid, ResumoDosRecebimentos>> BuscarRecebimentosAsync(Guid[] envios, CancellationToken cancellationToken)
     {
