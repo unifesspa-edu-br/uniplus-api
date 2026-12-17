@@ -25,7 +25,13 @@ internal static class ErrosDasIntegracoesExternas
         new(ConferenciaEnderecoGeoErrorCodes.GeoIndisponivel, new DomainErrorMapping(StatusCodes.Status503ServiceUnavailable, "uniplus.selecao.conferencia_endereco_geo.geo_indisponivel", TituloGeoIndisponivel)),
         new(FiltroDeTipoDosLeiautesDoInep.CodigoDeErro, new DomainErrorMapping(StatusCodes.Status400BadRequest, "uniplus.selecao.leiaute_do_inep.filtro_de_tipo_invalido", "Tipo do filtro de leiautes do INEP inválido")),
         .. ErrosDasNotasDoEnem(),
+        .. ErrosDosEnviosAoInep(),
         new(NotasDoEnemErrorCodes.OfertaDeInscricaoForaDoEdital, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.notas_do_enem.oferta_de_inscricao_fora_do_edital", "Há inscrição que concorre a um curso que não está no edital divulgado")),
+    ];
+
+    private static IEnumerable<KeyValuePair<string, DomainErrorMapping>> ErrosDosEnviosAoInep() =>
+    [
+        new(NotasDoEnemErrorCodes.EnvioAoInepNaoEncontrado, new DomainErrorMapping(StatusCodes.Status404NotFound, "uniplus.selecao.notas_do_enem.envio_ao_inep_nao_encontrado", "O envio ao INEP não foi encontrado")),
     ];
 
     private static IEnumerable<KeyValuePair<string, DomainErrorMapping>> ErrosDasNotasDoEnem() =>

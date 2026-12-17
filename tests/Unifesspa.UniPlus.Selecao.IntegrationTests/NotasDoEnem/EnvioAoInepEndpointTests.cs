@@ -14,7 +14,9 @@ using Outbox.Cascading;
 using Unifesspa.UniPlus.Infrastructure.Core.Cryptography;
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
 using Unifesspa.UniPlus.IntegrationTests.Fixtures.Authentication;
+using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
+using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence;
 using Unifesspa.UniPlus.Testes.Compartilhado;
 
 using static Unifesspa.UniPlus.Selecao.IntegrationTests.NotasDoEnem.ProcessoDoEnemPublicadoDeTeste;
@@ -179,4 +181,50 @@ public sealed class EnvioAoInepEndpointTests
         using JsonDocument doc = JsonDocument.Parse(await resposta.Content.ReadAsStringAsync());
         return doc.RootElement.GetProperty("code").GetString();
     }
+    [Fact]
+    public async Task Obter_EnvioExistente_DevolvePartesSemCpf()
+    {
+        Publicado publicado = await SemearEPublicarAsync(_fixture);
+        Guid envio = await RegistrarEnvioAsync(publicado);
+        using HttpClient client = _fixture.Factory.CreateClient();
+        using HttpRequestMessage requisicao = Requisicao(HttpMethod.Get, $"{Base(publicado)}/{envio}");
+        requisicao.Headers.Accept.ParseAdd("application/vnd.uniplus.envio-ao-inep.v1+json");
+        using HttpResponseMessage resposta = await client.SendAsync(requisicao);
+        resposta.StatusCode.Should().Be(HttpStatusCode.OK);
+        resposta.Content.Headers.ContentType!.MediaType.Should().Be("application/vnd.uniplus.envio-ao-inep.v1+json");
+        string corpo = await resposta.Content.ReadAsStringAsync();
+        using JsonDocument documento = JsonDocument.Parse(corpo);
+        documento.RootElement.GetProperty("partes")[0].GetProperty("totalDeCpfs").GetInt32().Should().Be(1);
+        corpo.Should().NotContain(PersonasDeTeste.Candidatas[0].Cpf);
+    }
+
+    [Fact]
+    public async Task Obter_EnvioDeOutraEdicaoOuInexistente_Recusa()
+    {
+        Publicado publicado = await SemearEPublicarAsync(_fixture);
+        Guid envio = await RegistrarEnvioAsync(publicado);
+        using HttpClient client = _fixture.Factory.CreateClient();
+        using HttpRequestMessage outraEdicao = Requisicao(HttpMethod.Get, $"{Base(publicado, "2026")}/{envio}");
+        using HttpRequestMessage inexistente = Requisicao(HttpMethod.Get, $"{Base(publicado)}/{Guid.NewGuid()}");
+        const string codigo = "uniplus.selecao.notas_do_enem.envio_ao_inep_nao_encontrado";
+        await ConferirRecusaAsync(client, outraEdicao, HttpStatusCode.NotFound, codigo);
+        await ConferirRecusaAsync(client, inexistente, HttpStatusCode.NotFound, codigo);
+    }
+
+    private async Task<Guid> RegistrarEnvioAsync(Publicado publicado)
+    {
+        await using AsyncServiceScope scope = _fixture.Factory.Services.CreateAsyncScope();
+        UniPlusDbContext contexto = scope.ServiceProvider.GetRequiredService<UniPlusDbContext>();
+        Guid inscricao = await InscricoesDoEnemDeTeste.NovaInscricaoAsync(contexto,
+            scope.ServiceProvider.GetRequiredService<IUniPlusEncryptionService>(),
+            scope.ServiceProvider.GetRequiredService<IUniPlusBlindIndexService>(),
+            new(publicado.ProcessoId, PersonasDeTeste.Candidatas[0], SituacaoInscricao.Enviada, Edicao));
+        GeracaoDeEnvioAoInep geracao = GeracaoDeEnvioAoInep.Registrar(new(publicado.ProcessoId, publicado.EtapaDoEnemId, Edicao),
+            "INEP_ENEM_ENVIO", "v1", new string('a', 64), new("conta-ficticia", null, DateTimeOffset.UnixEpoch), 1);
+        geracao.DividirEmPartes([inscricao]);
+        contexto.GeracoesDeEnvioAoInep.Add(geracao);
+        await contexto.SaveChangesAsync();
+        return geracao.Id;
+    }
+
 }
