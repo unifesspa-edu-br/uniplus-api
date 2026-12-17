@@ -15,7 +15,7 @@ public sealed class ImportacaoDeNotasPreparadaTests
         List<ResultadoDaAreaNoRetorno> areas = [new("REDACAO", 600m, SituacaoDaProvaNoEnem.Presente)];
         List<LinhaDeRetorno> linhas = [new(1, "***.999.999-**", null, null, string.Empty, areas)];
         Dictionary<string, IndiceCegoDoCpf> indices = new(StringComparer.Ordinal) { [linhas[0].Cpf] = IndiceCegoDoCpf.De([1]) };
-        ImportacaoDeNotasPreparada preparada = new(Leiaute(), new string('a', 64), linhas, indices);
+        ImportacaoDeNotasPreparada preparada = new(Leiaute(), new string('a', 64), linhas, indices, new(Guid.NewGuid(), 1));
         areas.Clear();
         linhas.Clear();
         indices.Clear();

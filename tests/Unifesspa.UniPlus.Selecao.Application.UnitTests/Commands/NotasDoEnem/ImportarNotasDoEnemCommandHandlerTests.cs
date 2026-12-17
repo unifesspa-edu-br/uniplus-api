@@ -64,7 +64,7 @@ public sealed class ImportarNotasDoEnemCommandHandlerTests
     private Task<Result<ImportacaoDeNotasDto>> Importar(
         byte[] conteudo, string leiaute = "INEP_ENEM_RETORNO", DateTimeOffset? agora = null) =>
         Importar(
-            new ImportarNotasDoEnemCommand(_cenario.ProcessoId, _cenario.EtapaDoEnem.Id, Edicao, leiaute, "v1", conteudo),
+            new ImportarNotasDoEnemCommand(_cenario.ProcessoId, _cenario.EtapaDoEnem.Id, Edicao, leiaute, "v1", conteudo, Guid.NewGuid().ToString(), "1"),
             agora ?? CenarioDoEnemDeTeste.DepoisDoEncerramento);
 
     private Task<Result<ImportacaoDeNotasDto>> Importar(ImportarNotasDoEnemCommand command, DateTimeOffset agora)
@@ -116,7 +116,7 @@ public sealed class ImportarNotasDoEnemCommandHandlerTests
         (await Importar([])).Error!.Code.Should().Be(NotasDoEnemErrorCodes.ArquivoVazio);
 
         Result<ImportacaoDeNotasDto> outraEtapa = await Importar(
-            new ImportarNotasDoEnemCommand(_cenario.ProcessoId, _cenario.EtapaSemEnem.Id, Edicao, "INEP_ENEM_RETORNO", "v1", Arquivo(0)),
+            new ImportarNotasDoEnemCommand(_cenario.ProcessoId, _cenario.EtapaSemEnem.Id, Edicao, "INEP_ENEM_RETORNO", "v1", Arquivo(0), Guid.NewGuid().ToString(), "1"),
             CenarioDoEnemDeTeste.DepoisDoEncerramento);
         outraEtapa.Error!.Code.Should().Be(NotasDoEnemErrorCodes.EtapaSemNotaDoEnem);
 

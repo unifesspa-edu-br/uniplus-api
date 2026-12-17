@@ -22,29 +22,37 @@ public sealed class PreparacaoDaImportacaoDeNotas(ResolvedorDoEscopoDeNotasDoEne
     public async Task<Result<ImportacaoDeNotasPreparada>> PrepararAsync(ImportarNotasDoEnemCommand command, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(command);
+        (ParteInformadaDoRetorno? parte, IReadOnlyList<FieldError> recusasDaParte) = ParteInformadaDoRetorno.Ler(command.EnvioId, command.NumeroDaParte);
         Result<EscopoDeNotasDoEnem> escopo = await escopos.ResolverAsync(
             command.ProcessoSeletivoId, command.EtapaProcessoId, command.Edicao, true, cancellationToken).ConfigureAwait(false);
-        if (escopo.IsFailure)
-        {
-            return Result<ImportacaoDeNotasPreparada>.Failure(escopo.Error!);
-        }
-        DomainError? recusa = ResolvedorDoEscopoDeNotasDoEnem.ConferirInscricoesEncerradas(escopo.Value!, relogio.GetUtcNow(), fuso);
-        return recusa is not null ? Result<ImportacaoDeNotasPreparada>.Failure(recusa)
-            : await PrepararArquivoAsync(command, cancellationToken).ConfigureAwait(false);
+        List<FieldError> recusas = [.. recusasDaParte, .. escopo.Errors];
+        ConferirEncerramento(escopo, recusas);
+        return await PrepararArquivoAsync(command, parte, recusas, cancellationToken).ConfigureAwait(false);
     }
 
-    private async Task<Result<ImportacaoDeNotasPreparada>> PrepararArquivoAsync(ImportarNotasDoEnemCommand command, CancellationToken cancellationToken)
+    private void ConferirEncerramento(Result<EscopoDeNotasDoEnem> escopo, List<FieldError> recusas)
+    {
+        DomainError? recusa = escopo.IsSuccess
+            ? ResolvedorDoEscopoDeNotasDoEnem.ConferirInscricoesEncerradas(escopo.Value!, relogio.GetUtcNow(), fuso) : null;
+        if (recusa is not null)
+        {
+            recusas.Add(new FieldError(null, recusa));
+        }
+    }
+
+    private async Task<Result<ImportacaoDeNotasPreparada>> PrepararArquivoAsync(ImportarNotasDoEnemCommand command,
+        ParteInformadaDoRetorno? parte, List<FieldError> recusas, CancellationToken cancellationToken)
     {
         Result<ILeiauteDeArquivoDoInep> leiaute = ResolvedorDoEscopoDeNotasDoEnem.ObterLeiaute(
             command.LeiauteCodigo, command.LeiauteVersao, TipoDeLeiauteDoInep.Retorno);
-        if (leiaute.IsFailure)
+        recusas.AddRange(leiaute.Errors);
+        Result<ArquivoDeRetornoLido>? lido = leiaute.IsSuccess ? Ler(command.Conteudo, (LeiauteDeRetornoDoInep)leiaute.Value!) : null;
+        if (lido is not null)
         {
-            return Result<ImportacaoDeNotasPreparada>.Failure(leiaute.Error!);
+            recusas.AddRange(lido.Errors);
         }
-        LeiauteDeRetornoDoInep retorno = (LeiauteDeRetornoDoInep)leiaute.Value!;
-        Result<ArquivoDeRetornoLido> lido = Ler(command.Conteudo, retorno);
-        return lido.IsFailure ? Result<ImportacaoDeNotasPreparada>.ValidationFailure(lido.Errors)
-            : await CalcularIndicesAsync(command.Conteudo, retorno, lido.Value!.Linhas, cancellationToken).ConfigureAwait(false);
+        return recusas.Count > 0 ? Result<ImportacaoDeNotasPreparada>.ValidationFailure(recusas)
+            : await CalcularIndicesAsync(command.Conteudo, (LeiauteDeRetornoDoInep)leiaute.Value!, lido!.Value!.Linhas, parte!, cancellationToken).ConfigureAwait(false);
     }
 
     private static Result<ArquivoDeRetornoLido> Ler(byte[] conteudo, LeiauteDeRetornoDoInep leiaute)
@@ -59,11 +67,11 @@ public sealed class PreparacaoDaImportacaoDeNotas(ResolvedorDoEscopoDeNotasDoEne
     }
 
     private async Task<Result<ImportacaoDeNotasPreparada>> CalcularIndicesAsync(byte[] conteudo, LeiauteDeRetornoDoInep leiaute,
-        IReadOnlyList<LinhaDeRetorno> linhas, CancellationToken cancellationToken)
+        IReadOnlyList<LinhaDeRetorno> linhas, ParteInformadaDoRetorno parte, CancellationToken cancellationToken)
     {
         string hash = Convert.ToHexStringLower(SHA256.HashData(conteudo));
         IReadOnlyDictionary<string, IndiceCegoDoCpf> calculados = await indices.CalcularAsync(
             [.. linhas.Select(static linha => linha.Cpf).Distinct(StringComparer.Ordinal)], cancellationToken).ConfigureAwait(false);
-        return Result<ImportacaoDeNotasPreparada>.Success(new(leiaute, hash, linhas, calculados));
+        return Result<ImportacaoDeNotasPreparada>.Success(new(leiaute, hash, linhas, calculados, parte));
     }
 }
