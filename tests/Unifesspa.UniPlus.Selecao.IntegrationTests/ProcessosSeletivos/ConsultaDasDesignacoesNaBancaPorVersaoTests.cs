@@ -98,6 +98,13 @@ public sealed class ConsultaDasDesignacoesNaBancaPorVersaoTests(ProcessoSeletivo
         return new Retificado(entrevista, heteroidentificacao, vigenteAPartirDe, versao);
     }
 
+    /// <summary>
+    /// O banco guarda o instante em microssegundos e descarta o resto. Sem esse arredondamento, o instante um tick antes da
+    /// vigência calculada em memória cairia, depois de gravado, sobre ela ou depois dela, e a versão nova já vigoraria.
+    /// </summary>
+    private static DateTimeOffset ComPrecisaoDoBanco(DateTimeOffset instante) =>
+        instante.AddTicks(-(instante.Ticks % TimeSpan.TicksPerMicrosecond));
+
     private async Task<(Guid VersaoId, DateTimeOffset VigenteAPartirDe)> GravarRetificacaoSemAEntrevistaAsync(Guid processoId)
     {
         await using UniPlusDbContext db = fixture.CreateDbContext();
@@ -107,7 +114,7 @@ public sealed class ConsultaDasDesignacoesNaBancaPorVersaoTests(ProcessoSeletivo
         processo.IdentidadesDasBancas.Single(identidade => identidade.Id == entrevista).RetirarNaVersao(NumeroDaVersaoQueRetiraAEntrevista);
         etapa.DefinirBancas([etapa.Bancas.Single(banca => banca.Tipo.Codigo == TipoDeBanca.Heteroidentificacao)]);
         await db.SaveChangesAsync();
-        DateTimeOffset vigenteAPartirDe = DateTimeOffset.UtcNow.AddYears(1);
+        DateTimeOffset vigenteAPartirDe = ComPrecisaoDoBanco(DateTimeOffset.UtcNow.AddYears(1));
         DadosEdital dados = DadosEdital.Criar("002/2026", Inicio, Inicio.AddDays(30), Guid.CreateVersion7()).Value!;
 
         VersaoConfiguracao versao = await PublicacaoDoProcessoDeTeste.GravarRetificacaoVigenteAPartirDeAsync(db, processoId, processo, dados, vigenteAPartirDe);
