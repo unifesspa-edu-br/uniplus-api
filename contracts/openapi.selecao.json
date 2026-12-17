@@ -613,6 +613,72 @@
         ]
       }
     },
+    "/api/selecao/processos-seletivos/{processoSeletivoId}/capacidades-na-banca": {
+      "get": {
+        "tags": [
+          "NotasDoEnem"
+        ],
+        "operationId": "ObterCapacidadesNaBanca",
+        "parameters": [
+          {
+            "name": "processoSeletivoId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/vnd.uniplus.capacidades-na-banca.v1\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/CapacidadesNaBancaDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "406": {
+            "description": "Not Acceptable",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
     "/api/selecao/certames": {
       "get": {
         "tags": [
@@ -3893,7 +3959,7 @@
             }
           },
           "409": {
-            "description": "Outra requisi\u00E7\u00E3o com a mesma Idempotency-Key ainda est\u00E1 em processamento.",
+            "description": "Outra requisi\u00E7\u00E3o com a mesma Idempotency-Key ainda est\u00E1 em processamento, ou a configura\u00E7\u00E3o do processo mudou depois da autoriza\u00E7\u00E3o.",
             "content": {
               "application/problem\u002Bjson": {
                 "schema": {
@@ -4019,6 +4085,16 @@
           },
           "406": {
             "description": "Not Acceptable",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
             "content": {
               "application/problem\u002Bjson": {
                 "schema": {
@@ -7838,6 +7914,16 @@
               }
             }
           },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
           "413": {
             "description": "A requisi\u00E7\u00E3o passa de 10 MiB mais 64 KiB de folga para os campos do formul\u00E1rio (uniplus.requisicao.corpo_acima_do_limite), ou o arquivo passa de 10 MiB (uniplus.selecao.notas_do_enem.arquivo_grande_demais).",
             "content": {
@@ -7972,6 +8058,16 @@
               }
             }
           },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
           "422": {
             "description": "Unprocessable Entity",
             "content": {
@@ -8076,6 +8172,16 @@
           },
           "406": {
             "description": "Not Acceptable",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
             "content": {
               "application/problem\u002Bjson": {
                 "schema": {
@@ -8273,6 +8379,16 @@
           },
           "406": {
             "description": "Not Acceptable",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
             "content": {
               "application/problem\u002Bjson": {
                 "schema": {
@@ -19651,6 +19767,33 @@
           },
           "cpfMascarado": {
             "type": "string"
+          }
+        }
+      },
+      "CapacidadesNaBancaDto": {
+        "required": [
+          "gerarEnvioAoInep",
+          "importarRetornoDoInep",
+          "consultarRetornoDoInep",
+          "consultarEnviosDoInep",
+          "decidirHomologacao"
+        ],
+        "type": "object",
+        "properties": {
+          "gerarEnvioAoInep": {
+            "type": "boolean"
+          },
+          "importarRetornoDoInep": {
+            "type": "boolean"
+          },
+          "consultarRetornoDoInep": {
+            "type": "boolean"
+          },
+          "consultarEnviosDoInep": {
+            "type": "boolean"
+          },
+          "decidirHomologacao": {
+            "type": "boolean"
           }
         }
       },
@@ -39100,6 +39243,9 @@
       "name": "AtosDoProcesso"
     },
     {
+      "name": "NotasDoEnem"
+    },
+    {
       "name": "CertamePublicado"
     },
     {
@@ -39137,9 +39283,6 @@
     },
     {
       "name": "MotivosDeDecisao"
-    },
-    {
-      "name": "NotasDoEnem"
     },
     {
       "name": "ObrigatoriedadeLegal"
