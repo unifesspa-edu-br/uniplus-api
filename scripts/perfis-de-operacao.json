@@ -82,19 +82,22 @@
   },
   {
     "nome": "Intercâmbio de dados com o INEP",
-    "descricao": "Gera o envio de CPFs ao INEP e revela o CPF da inscrição quando necessário.",
+    "descricao": "Gera o envio de CPFs ao INEP, importa o retorno com as notas do ENEM, consulta os envios e os lotes importados e revela o CPF da inscrição quando necessário. Cada ato do INEP exige também a designação à banca que consulta o INEP.",
     "alcance": "UNIDADE",
     "permissoes": [
       "selecao:dados-identificadores:consultar",
       "selecao:dados-identificadores:revelar",
+      "selecao:envios-inep:consultar",
       "selecao:envios-inep:gerar",
       "selecao:inscricoes:consultar",
-      "selecao:leiautes-inep:consultar-na-unidade"
+      "selecao:leiautes-inep:consultar-na-unidade",
+      "selecao:lotes-notas-enem:consultar",
+      "selecao:notas-enem:importar"
     ]
   },
   {
     "nome": "Equipe de inscrições",
-    "descricao": "Consulta as inscrições da unidade com os dados públicos, internos, pessoais e identificadores (mascarados) e os documentos correspondentes, e importa as notas do ENEM.",
+    "descricao": "Consulta as inscrições da unidade com os dados públicos, internos, pessoais e identificadores (mascarados) e os documentos correspondentes.",
     "alcance": "UNIDADE",
     "permissoes": [
       "selecao:dados-identificadores:consultar",
@@ -106,8 +109,7 @@
       "selecao:documentos-pessoais:consultar",
       "selecao:documentos-publicos:consultar",
       "selecao:inscricoes:consultar",
-      "selecao:leiautes-inep:consultar-na-unidade",
-      "selecao:notas-enem:importar"
+      "selecao:leiautes-inep:consultar-na-unidade"
     ]
   },
   {
