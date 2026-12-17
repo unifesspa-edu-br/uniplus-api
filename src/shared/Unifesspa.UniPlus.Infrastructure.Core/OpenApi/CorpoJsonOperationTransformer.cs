@@ -5,13 +5,13 @@ using Microsoft.OpenApi;
 
 /// <summary>
 /// Escreve o <c>requestBody</c> <c>application/json</c> obrigatório das actions marcadas com <see cref="CorpoJsonAttribute"/>:
-/// uma referência ao componente que descreve o corpo.
+/// uma referência ao componente já publicado ou o esquema do tipo .NET que descreve o corpo.
 /// </summary>
 public sealed class CorpoJsonOperationTransformer : IOpenApiOperationTransformer
 {
     private const string MediaType = "application/json";
 
-    public Task TransformAsync(
+    public async Task TransformAsync(
         OpenApiOperation operation,
         OpenApiOperationTransformerContext context,
         CancellationToken cancellationToken)
@@ -24,18 +24,33 @@ public sealed class CorpoJsonOperationTransformer : IOpenApiOperationTransformer
             .FirstOrDefault();
         if (corpo is not null)
         {
-            operation.RequestBody = RequestBodyDe(corpo, context.Document);
+            operation.RequestBody = await RequestBodyDeAsync(corpo, context, cancellationToken).ConfigureAwait(false);
         }
-
-        return Task.CompletedTask;
     }
 
-    private static OpenApiRequestBody RequestBodyDe(CorpoJsonAttribute corpo, OpenApiDocument? documento) => new()
+    private static async Task<OpenApiRequestBody> RequestBodyDeAsync(
+        CorpoJsonAttribute corpo, OpenApiOperationTransformerContext context, CancellationToken cancellationToken)
     {
-        Required = true,
-        Content = new Dictionary<string, OpenApiMediaType>(StringComparer.Ordinal)
+        IOpenApiSchema esquema = await EsquemaDoCorpoAsync(corpo, context, cancellationToken).ConfigureAwait(false);
+
+        return new OpenApiRequestBody
         {
-            [MediaType] = new OpenApiMediaType { Schema = new OpenApiSchemaReference(corpo.Componente, documento) },
-        },
-    };
+            Required = true,
+            Content = new Dictionary<string, OpenApiMediaType>(StringComparer.Ordinal)
+            {
+                [MediaType] = new OpenApiMediaType { Schema = esquema },
+            },
+        };
+    }
+
+    private static async Task<IOpenApiSchema> EsquemaDoCorpoAsync(
+        CorpoJsonAttribute corpo, OpenApiOperationTransformerContext context, CancellationToken cancellationToken)
+    {
+        if (corpo.Tipo is { } tipo)
+        {
+            return await context.GetOrCreateSchemaAsync(tipo, parameterDescription: null, cancellationToken).ConfigureAwait(false);
+        }
+
+        return new OpenApiSchemaReference(corpo.Componente ?? string.Empty, context.Document);
+    }
 }
