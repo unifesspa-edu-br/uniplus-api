@@ -40,6 +40,7 @@ internal sealed class ApoioDaImportacaoDeNotasDeTeste
         public IReadOnlyDictionary<int, Guid> Inscricoes { get; } = inscricoes;
         public string Base => $"/api/selecao/processos-seletivos/{Processo.ProcessoId}/etapas/{Processo.EtapaDoEnemId}/edicoes-do-enem/{Edicao}/lotes-de-notas";
         public Task<Guid> EnvioAsync() => _envio.Value;
+        public Task<Guid> GerarOutroEnvioAsync() => CriarEnvioAsync(Processo, Inscricoes, fixture, inscricoesAbertas, criarCliente);
     }
 
     private static async Task<Guid> CriarEnvioAsync(Publicado processo, IReadOnlyDictionary<int, Guid> inscricoes, CascadingFixture fixture, bool abertas, Func<HttpClient>? criarCliente)
