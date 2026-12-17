@@ -13,13 +13,13 @@ using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Records;
 public sealed class LeitorDasEdicoesDoEnem(UniPlusDbContext context) : ILeitorDasEdicoesDoEnem
 {
     public async Task<IReadOnlyList<ResumoDaEdicaoDoEnem>> ResumirAsync(
-        Guid processoSeletivoId, IReadOnlyCollection<string> edicoesCodigo, CancellationToken cancellationToken = default)
+        Guid processoSeletivoId, Guid etapaProcessoId, IReadOnlyCollection<string> edicoesCodigo, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(edicoesCodigo);
         string[] codigos = [.. edicoesCodigo];
         if (codigos.Length == 0) return [];
         Dictionary<string, int> inscricoes = await ContarInscricoesAsync(processoSeletivoId, codigos, cancellationToken).ConfigureAwait(false);
-        Dictionary<string, ResumoDoUltimoEnvio> envios = await BuscarEnviosAsync(processoSeletivoId, codigos, cancellationToken).ConfigureAwait(false);
+        Dictionary<string, ResumoDoUltimoEnvio> envios = await BuscarEnviosAsync(processoSeletivoId, etapaProcessoId, codigos, cancellationToken).ConfigureAwait(false);
         Dictionary<Guid, ResumoDosRecebimentos> recebimentos = await BuscarRecebimentosAsync(
             [.. envios.Values.Select(static envio => envio.Id)], cancellationToken).ConfigureAwait(false);
         return [.. codigos.Select(codigo => MontarResumo(codigo, inscricoes, envios, recebimentos))];
@@ -37,18 +37,23 @@ public sealed class LeitorDasEdicoesDoEnem(UniPlusDbContext context) : ILeitorDa
         return contagens.ToDictionary(static item => item.Codigo, static item => item.Total, StringComparer.Ordinal);
     }
 
-    private async Task<Dictionary<string, ResumoDoUltimoEnvio>> BuscarEnviosAsync(Guid processoId, string[] codigos, CancellationToken cancellationToken)
+    private async Task<Dictionary<string, ResumoDoUltimoEnvio>> BuscarEnviosAsync(Guid processoId, Guid etapaId, string[] codigos, CancellationToken cancellationToken)
     {
         IQueryable<GeracaoDeEnvioAoInep> geracoes = context.GeracoesDeEnvioAoInep.AsNoTracking();
-        List<EnvioLido> envios = await ProjetarEnvios(UltimosEnvios(geracoes, processoId, codigos)).ToListAsync(cancellationToken).ConfigureAwait(false);
+        List<EnvioLido> envios = await ProjetarEnvios(UltimosEnvios(geracoes, processoId, etapaId, codigos)).ToListAsync(cancellationToken).ConfigureAwait(false);
         return envios.ToDictionary(static envio => envio.EdicaoCodigo,
             static envio => new ResumoDoUltimoEnvio(envio.Id, envio.GeradoEm, envio.TotalDeCpfs, envio.TotalDePartes), StringComparer.Ordinal);
     }
 
-    private static IQueryable<GeracaoDeEnvioAoInep> UltimosEnvios(IQueryable<GeracaoDeEnvioAoInep> geracoes, Guid processoId, string[] codigos) =>
-        geracoes.Where(geracao => geracao.ProcessoSeletivoId == processoId && codigos.Contains(geracao.EdicaoCodigo)
-            && !geracoes.Any(outro => outro.ProcessoSeletivoId == processoId && outro.EdicaoCodigo == geracao.EdicaoCodigo
-                && EF.Property<long>(outro, GeracaoDeEnvioAoInepConfiguration.OrdemDeRegistro) > EF.Property<long>(geracao, GeracaoDeEnvioAoInepConfiguration.OrdemDeRegistro)));
+    private static IQueryable<GeracaoDeEnvioAoInep> UltimosEnvios(
+        IQueryable<GeracaoDeEnvioAoInep> geracoes, Guid processoId, Guid etapaId, string[] codigos)
+    {
+        IQueryable<GeracaoDeEnvioAoInep> escopo = geracoes.Where(geracao => geracao.ProcessoSeletivoId == processoId
+            && geracao.EtapaProcessoId == etapaId && codigos.Contains(geracao.EdicaoCodigo));
+        IOrderedQueryable<GeracaoDeEnvioAoInep> ordenados = escopo.PorMaisRecente();
+        return escopo.Where(geracao => geracao.Id == ordenados.Where(outro => outro.EdicaoCodigo == geracao.EdicaoCodigo)
+            .Select(outro => outro.Id).FirstOrDefault());
+    }
 
     private static IQueryable<EnvioLido> ProjetarEnvios(IQueryable<GeracaoDeEnvioAoInep> geracoes) =>
         geracoes.Select(geracao => new EnvioLido(geracao.EdicaoCodigo, geracao.Id, geracao.GeradoEm, geracao.TotalDeCpfs,

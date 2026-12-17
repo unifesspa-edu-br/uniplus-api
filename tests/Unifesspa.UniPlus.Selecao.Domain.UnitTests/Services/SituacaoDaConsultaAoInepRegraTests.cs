@@ -24,6 +24,7 @@ public sealed class SituacaoDaConsultaAoInepRegraTests
     {
         DateTimeOffset? fim = encerramento is null ? null : DateTimeOffset.UnixEpoch.AddTicks(encerramento.Value);
         DateTimeOffset? gerado = envio is null ? null : DateTimeOffset.UnixEpoch.AddTicks(envio.Value);
-        SituacaoDaConsultaAoInepRegra.Calcular(inscricoes, fim, gerado, partes, recebidas).Should().Be(esperada);
+        SituacaoDaConsultaAoInepRegra.Calcular(inscricoes, fim is not null && gerado is not null
+            && new JanelaDaInscricao(fim.Value, fim.Value).Encerrou(gerado.Value), partes, recebidas).Should().Be(esperada);
     }
 }

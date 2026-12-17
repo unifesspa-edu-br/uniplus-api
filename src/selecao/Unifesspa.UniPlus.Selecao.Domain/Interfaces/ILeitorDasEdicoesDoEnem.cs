@@ -5,5 +5,5 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 public interface ILeitorDasEdicoesDoEnem
 {
     Task<IReadOnlyList<ResumoDaEdicaoDoEnem>> ResumirAsync(
-        Guid processoSeletivoId, IReadOnlyCollection<string> edicoesCodigo, CancellationToken cancellationToken = default);
+        Guid processoSeletivoId, Guid etapaProcessoId, IReadOnlyCollection<string> edicoesCodigo, CancellationToken cancellationToken = default);
 }

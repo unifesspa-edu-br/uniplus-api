@@ -4,15 +4,13 @@ using Unifesspa.UniPlus.Selecao.Domain.Enums;
 
 public static class SituacaoDaConsultaAoInepRegra
 {
-    public static SituacaoDaConsultaAoInep Calcular(int totalDeInscricoes, DateTimeOffset? encerramentoDasInscricoes,
-        DateTimeOffset? geradoEmDoUltimoEnvio, int totalDePartesDoUltimoEnvio, int partesRecebidas)
+    public static SituacaoDaConsultaAoInep Calcular(int totalDeInscricoes, bool ultimoEnvioGeradoDepoisDoEncerramento, int totalDePartesDoUltimoEnvio, int partesRecebidas)
     {
         if (totalDeInscricoes == 0)
         {
             return SituacaoDaConsultaAoInep.NaoExigida;
         }
-        if (encerramentoDasInscricoes is null || geradoEmDoUltimoEnvio is null
-            || geradoEmDoUltimoEnvio <= encerramentoDasInscricoes || totalDePartesDoUltimoEnvio == 0)
+        if (!ultimoEnvioGeradoDepoisDoEncerramento || totalDePartesDoUltimoEnvio == 0)
         {
             return SituacaoDaConsultaAoInep.PorFazer;
         }

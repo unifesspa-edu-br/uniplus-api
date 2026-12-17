@@ -76,6 +76,6 @@ public sealed record JanelaDaInscricao(DateTimeOffset Inicio, DateTimeOffset Fim
     private static InscricoesFechadas Fechadas(MotivoDasInscricoesFechadas motivo, string mensagem) =>
         new(motivo, new DomainError(InscricaoErrorCodes.ForaDoPeriodo, mensagem));
 
-    private bool Encerrou(DateTimeOffset agora) => agora > Fim;
+    public bool Encerrou(DateTimeOffset agora) => agora > Fim;
 
 }
