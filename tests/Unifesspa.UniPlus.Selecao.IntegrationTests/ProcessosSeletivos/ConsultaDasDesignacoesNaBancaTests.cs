@@ -134,6 +134,77 @@ public sealed class ConsultaDasDesignacoesNaBancaTests(ProcessoSeletivoDbFixture
         (await ExercePresidenciaAsync(cenario, Vice, Inicio.AddDays(3))).Should().BeFalse();
     }
 
+    [Fact]
+    public async Task TemDesignacaoVigente_PresidenteSubstituidoEmCurso_RetornaFalso()
+    {
+        await using CenarioDeDesignacaoParaAutorizacao cenario = await CriarAsync(fixture);
+        await cenario.SubstituirAsync(Inicio);
+        (await cenario.TemDesignacaoAsync(Presidente, Inicio.AddDays(3))).Should().BeFalse();
+        (await cenario.TemDesignacaoAsync(Vice, Inicio.AddDays(3))).Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task TemDesignacaoVigente_IntegranteTitularSubstituidoPorSuplente_SaiOTitularEEntraOSuplente()
+    {
+        await using CenarioDeDesignacaoParaAutorizacao cenario = await CriarAsync(fixture);
+        await IntegranteSubstituidoPorSuplenteAsync(cenario);
+        (await cenario.TemDesignacaoAsync(Integrante, Inicio.AddDays(3))).Should().BeFalse();
+        (await cenario.TemDesignacaoAsync(Suplente, Inicio.AddDays(3))).Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task TemDesignacaoVigente_SubstituicaoAindaNaoIniciada_TitularSubstituidoSegueAtuando()
+    {
+        await using CenarioDeDesignacaoParaAutorizacao cenario = await CriarAsync(fixture);
+        await IntegranteSubstituidoPorSuplenteAsync(cenario);
+        DateTimeOffset antesDoInicio = Inicio.AddDays(2).AddTicks(-10);
+        (await cenario.TemDesignacaoAsync(Integrante, antesDoInicio)).Should().BeTrue();
+        (await cenario.TemDesignacaoAsync(Presidente, antesDoInicio)).Should().BeTrue();
+        (await cenario.TemDesignacaoAsync(Suplente, antesDoInicio)).Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task TemDesignacaoVigente_SubstituicaoEncerradaAntecipadamente_TitularVoltaNoInstanteDoFim()
+    {
+        await using CenarioDeDesignacaoParaAutorizacao cenario = await CriarAsync(fixture);
+        SubstituicaoNaBanca substituicao = await IntegranteSubstituidoPorSuplenteAsync(cenario);
+        substituicao.AnteciparFim(Inicio.AddDays(3)).IsSuccess.Should().BeTrue();
+        await cenario.Contexto.SaveChangesAsync();
+        (await cenario.TemDesignacaoAsync(Integrante, Inicio.AddDays(3).AddTicks(-10))).Should().BeFalse();
+        (await cenario.TemDesignacaoAsync(Integrante, Inicio.AddDays(3))).Should().BeTrue();
+        (await cenario.TemDesignacaoAsync(Suplente, Inicio.AddDays(3))).Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task TemDesignacaoVigente_NoInstanteExatoDoFimDaSubstituicao_TitularVoltaESuplenteSai()
+    {
+        await using CenarioDeDesignacaoParaAutorizacao cenario = await CriarAsync(fixture);
+        await IntegranteSubstituidoPorSuplenteAsync(cenario);
+        DateTimeOffset fim = Inicio.AddDays(4);
+        (await cenario.TemDesignacaoAsync(Integrante, fim.AddTicks(-10))).Should().BeFalse();
+        (await cenario.TemDesignacaoAsync(Suplente, fim.AddTicks(-10))).Should().BeTrue();
+        (await cenario.TemDesignacaoAsync(Integrante, fim)).Should().BeTrue();
+        (await cenario.TemDesignacaoAsync(Suplente, fim)).Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task ExercePresidencia_PresidenciaVoltaAoTitularNoInstanteExatoDoFimDaSubstituicao()
+    {
+        await using CenarioDeDesignacaoParaAutorizacao cenario = await CriarAsync(fixture);
+        await cenario.SubstituirAsync(Inicio);
+        DateTimeOffset fim = Inicio.AddDays(4);
+        (await ExercePresidenciaAsync(cenario, Presidente, fim.AddTicks(-10))).Should().BeFalse();
+        (await ExercePresidenciaAsync(cenario, Presidente, fim)).Should().BeTrue();
+        (await ExercePresidenciaAsync(cenario, Vice, fim)).Should().BeFalse();
+    }
+
+    private static async Task<SubstituicaoNaBanca> IntegranteSubstituidoPorSuplenteAsync(CenarioDeDesignacaoParaAutorizacao cenario)
+    {
+        DesignacaoNaBanca integrante = await cenario.DesignarAsync(cenario.Banca, Integrante, FuncaoNaBanca.Integrante);
+        DesignacaoNaBanca suplente = await cenario.DesignarAsync(cenario.Banca, Suplente, FuncaoNaBanca.Integrante, TitularidadeNaBanca.Suplente);
+        return await cenario.SubstituirAsync(integrante, suplente);
+    }
+
     private static Task<bool> ExercePresidenciaAsync(CenarioDeDesignacaoParaAutorizacao cenario, PessoaDaBanca pessoa, DateTimeOffset instante) =>
         cenario.Consulta.ExercePresidenciaAsync(pessoa.Emissor, pessoa.ContaId, cenario.ProcessoId, cenario.Banca, instante, default);
 }

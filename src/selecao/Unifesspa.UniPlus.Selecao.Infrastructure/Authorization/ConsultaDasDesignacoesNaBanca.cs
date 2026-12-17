@@ -26,8 +26,9 @@ public sealed class ConsultaDasDesignacoesNaBanca(UniPlusDbContext contexto, Lug
         }
 
         IQueryable<DesignacaoNaBanca> designacoes = DesignacoesDaPessoa(emissor, contaId, processoId, banca, instante);
-        IQueryable<DesignacaoNaBanca> substitutas = DesignacoesSubstitutas(designacoes, SubstituicoesEmCurso(instante));
-        return await DesignacoesTitulares(designacoes).Concat(substitutas).AnyAsync(cancellationToken).ConfigureAwait(false);
+        IQueryable<SubstituicaoNaBanca> emCurso = SubstituicoesEmCurso(instante);
+        return await TitularesNaoSubstituidos(designacoes, emCurso).Concat(DesignacoesSubstitutas(designacoes, emCurso))
+            .AnyAsync(cancellationToken).ConfigureAwait(false);
     }
 
     public async Task<bool> ExercePresidenciaAsync(string emissor, string contaId, Guid processoId,
@@ -42,7 +43,7 @@ public sealed class ConsultaDasDesignacoesNaBanca(UniPlusDbContext contexto, Lug
 
         IQueryable<DesignacaoNaBanca> designacoes = DesignacoesDaPessoa(emissor, contaId, processoId, banca, instante);
         IQueryable<SubstituicaoNaBanca> substituicoes = SubstituicoesEmCurso(instante);
-        return await PresidenciaNaoSubstituida(designacoes, substituicoes)
+        return await TitularesNaoSubstituidos(designacoes, substituicoes).Where(designacao => designacao.FuncaoNaBanca == FuncaoNaBanca.Presidencia)
             .Concat(VicePresidenciaSubstituindoAPresidencia(designacoes, substituicoes)).AnyAsync(cancellationToken).ConfigureAwait(false);
     }
 
@@ -53,9 +54,6 @@ public sealed class ConsultaDasDesignacoesNaBanca(UniPlusDbContext contexto, Lug
     private static IQueryable<DesignacaoNaBanca> DesignacoesTitulares(IQueryable<DesignacaoNaBanca> designacoes) =>
         designacoes.Where(designacao => designacao.Titularidade == TitularidadeNaBanca.Titular);
 
-    private static IQueryable<DesignacaoNaBanca> PresidenciasTitulares(IQueryable<DesignacaoNaBanca> designacoes) =>
-        DesignacoesTitulares(designacoes).Where(designacao => designacao.FuncaoNaBanca == FuncaoNaBanca.Presidencia);
-
     private static IQueryable<DesignacaoNaBanca> DesignacoesSubstitutas(IQueryable<DesignacaoNaBanca> designacoes,
         IQueryable<SubstituicaoNaBanca> substituicoes) =>
         from designacao in designacoes
@@ -63,9 +61,9 @@ public sealed class ConsultaDasDesignacoesNaBanca(UniPlusDbContext contexto, Lug
             equals new { substituicao.BancaId, Id = substituicao.DesignacaoSubstitutaId }
         select designacao;
 
-    private static IQueryable<DesignacaoNaBanca> PresidenciaNaoSubstituida(IQueryable<DesignacaoNaBanca> designacoes,
+    private static IQueryable<DesignacaoNaBanca> TitularesNaoSubstituidos(IQueryable<DesignacaoNaBanca> designacoes,
         IQueryable<SubstituicaoNaBanca> substituicoes) =>
-        PresidenciasTitulares(designacoes).Where(designacao => !substituicoes.Any(substituicao =>
+        DesignacoesTitulares(designacoes).Where(designacao => !substituicoes.Any(substituicao =>
             substituicao.BancaId == designacao.BancaId && substituicao.DesignacaoSubstituidaId == designacao.Id));
 
     private IQueryable<DesignacaoNaBanca> VicePresidenciaSubstituindoAPresidencia(IQueryable<DesignacaoNaBanca> designacoes,

@@ -97,14 +97,25 @@ public sealed class AtosDaBancaDoInepEndpointTests(CascadingFixture fixture)
         return (p, conta);
     }
 
-    private async Task SubstituirAsync(Publicado p, DesignacaoNaBanca presidencia, DesignacaoNaBanca vice, TimeSpan inicio, TimeSpan fim)
+    private async Task<SubstituicaoNaBanca> SubstituirAsync(Publicado p, DesignacaoNaBanca presidencia, DesignacaoNaBanca vice, TimeSpan inicio, TimeSpan fim)
     {
         DateTimeOffset agora = DateTimeOffset.UtcNow;
         await using AsyncServiceScope scope = fixture.Factory.Services.CreateAsyncScope();
         UniPlusDbContext db = scope.ServiceProvider.GetRequiredService<UniPlusDbContext>();
-        db.Add(SubstituicaoNaBanca.Criar(
+        SubstituicaoNaBanca substituicao = SubstituicaoNaBanca.Criar(
             presidencia.BancaId, presidencia.Id, vice.Id, PeriodoDaSubstituicao.Criar(agora + inicio, agora + fim),
-            Pessoa("autora-da-portaria"), TextoSensivelCifrado.Reidratar([1, 2, 3]), agora.AddDays(-10)));
+            Pessoa("autora-da-portaria"), TextoSensivelCifrado.Reidratar([1, 2, 3]), agora.AddDays(-10));
+        db.Add(substituicao);
+        await db.SaveChangesAsync();
+        return substituicao;
+    }
+
+    private async Task EncerrarSubstituicaoAsync(SubstituicaoNaBanca substituicao)
+    {
+        await using AsyncServiceScope scope = fixture.Factory.Services.CreateAsyncScope();
+        UniPlusDbContext db = scope.ServiceProvider.GetRequiredService<UniPlusDbContext>();
+        SubstituicaoNaBanca gravada = await db.Set<SubstituicaoNaBanca>().SingleAsync(item => item.Id == substituicao.Id);
+        gravada.AnteciparFim(DateTimeOffset.UtcNow).IsSuccess.Should().BeTrue();
         await db.SaveChangesAsync();
     }
 
@@ -147,21 +158,29 @@ public sealed class AtosDaBancaDoInepEndpointTests(CascadingFixture fixture)
         await ConferirNaoEncontradoAsync(fora, "a substituição do vice já terminou");
     }
 
-    [Fact(DisplayName = "o titular cuja presidência foi substituída não gera, mas segue consultando como designado")]
-    public async Task PresidenciaSubstituida_NaoGera_MasConsulta()
+    [Fact(DisplayName = "o titular cuja presidência foi substituída não gera nem consulta, e volta a consultar quando a substituição termina")]
+    public async Task PresidenciaSubstituida_NaoGeraNemConsulta_ETitularVolta()
+    {
+        (Publicado p, string titular, SubstituicaoNaBanca substituicao) = await ProcessoComPresidenciaSubstituidaAsync();
+
+        using HttpResponseMessage gera = await GerarAsync(titular, p);
+        using HttpResponseMessage consulta = await ListarEnviosAsync(titular, p);
+        await EncerrarSubstituicaoAsync(substituicao);
+        using HttpResponseMessage depois = await ListarEnviosAsync(titular, p);
+
+        await ConferirNaoEncontradoAsync(gera, "a presidência está substituída");
+        await ConferirNaoEncontradoAsync(consulta, "o titular substituído não atua enquanto a substituição vale");
+        depois.StatusCode.Should().Be(HttpStatusCode.OK, "o titular volta quando a substituição termina");
+    }
+
+    private async Task<(Publicado Processo, string Titular, SubstituicaoNaBanca Substituicao)> ProcessoComPresidenciaSubstituidaAsync()
     {
         Publicado p = await ProcessoLivreAsync();
         string titular = NovaConta();
         await ConcederNaUnidadeDaFaseAsync(titular, PermissaoSelecao.EnviosInepGerar, PermissaoSelecao.EnviosDoInepConsultar);
         DesignacaoNaBanca presidencia = await DesignarAsync(titular, p, FuncaoNaBanca.Presidencia);
         DesignacaoNaBanca vice = await DesignarAsync(NovaConta(), p, FuncaoNaBanca.VicePresidencia);
-        await SubstituirAsync(p, presidencia, vice, TimeSpan.FromHours(-1), TimeSpan.FromDays(1));
-
-        using HttpResponseMessage gera = await GerarAsync(titular, p);
-        using HttpResponseMessage consulta = await ListarEnviosAsync(titular, p);
-
-        await ConferirNaoEncontradoAsync(gera, "a presidência está substituída");
-        consulta.StatusCode.Should().Be(HttpStatusCode.OK);
+        return (p, titular, await SubstituirAsync(p, presidencia, vice, TimeSpan.FromHours(-1), TimeSpan.FromDays(1)));
     }
 
     [Fact(DisplayName = "a concessão sem designação à banca é recusada em todos os atos, com o mesmo 404, e sem login é 401")]
