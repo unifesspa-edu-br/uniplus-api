@@ -99,7 +99,7 @@ public sealed class NotasDoEnemController : ControllerBase
     /// é recusado inteiro, sem nenhuma nota gravada.
     /// </summary>
     /// <remarks>
-    /// Responde 201 com a importação criada, ou 200 com a importação original quando o arquivo já foi importado na mesma versão.
+    /// Responde 201 com a importação criada, ou 200 com a importação original quando o mesmo conteúdo já foi importado no escopo, qualquer que seja a versão do edital.
     /// O arquivo tem no máximo 10 MiB e a requisição inteira, com os campos do formulário, 64 KiB a mais: acima disso a recusa é
     /// do limite de corpo da operação (413, <c>uniplus.requisicao.corpo_acima_do_limite</c>). Com o tamanho declarado acima do limite, ela vem antes de
     /// verificar o acesso e de ler o conteúdo; sem tamanho declarado (conteúdo em partes), a leitura é interrompida ao passar do

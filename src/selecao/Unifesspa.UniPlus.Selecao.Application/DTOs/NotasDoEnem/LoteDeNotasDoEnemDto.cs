@@ -5,7 +5,7 @@ using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 
-/// <summary>Uma importação do retorno do INEP, com os totais e, na consulta de um lote, o que não virou nota.</summary>
+/// <summary>Uma importação do retorno do INEP; conteúdo repetido no mesmo escopo devolve a importação original, qualquer que seja a versão do edital.</summary>
 /// <param name="Ocorrencias">Nula na listagem; na consulta, tudo o que não virou nota.</param>
 /// <param name="TotalDeInscritosAusentes">Inscritos com ao menos uma área em que faltaram à prova.</param>
 /// <param name="Ausentes">Nula na listagem; na consulta, quem faltou e em quais áreas.</param>

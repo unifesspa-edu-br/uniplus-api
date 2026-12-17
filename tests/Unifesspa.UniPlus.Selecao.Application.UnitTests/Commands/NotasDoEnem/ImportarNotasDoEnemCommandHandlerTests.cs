@@ -186,7 +186,7 @@ public sealed class ImportarNotasDoEnemCommandHandlerTests
         {
             _ = _indices.CalcularAsync(Arg.Any<IReadOnlyCollection<string>>(), Arg.Any<CancellationToken>());
             _ = _cenario.Processos.TravarAsync(_cenario.ProcessoId, Arg.Any<CancellationToken>());
-            _ = _lotes.ObterImportacaoDoMesmoArquivoEVersaoAsync(_cenario.ProcessoId, _cenario.EtapaDoEnem.Id, Edicao, _cenario.VersaoId, Arg.Any<string>(), Arg.Any<CancellationToken>());
+            _ = _lotes.ObterImportacaoDoMesmoArquivoAsync(_cenario.ProcessoId, _cenario.EtapaDoEnem.Id, Edicao, Arg.Any<string>(), Arg.Any<CancellationToken>());
         });
     }
 
@@ -207,7 +207,7 @@ public sealed class ImportarNotasDoEnemCommandHandlerTests
     {
         byte[] arquivo = Arquivo(0, 1);
         LoteDeNotasDoEnem vigente = LoteComHash(Convert.ToHexStringLower(SHA256.HashData(arquivo)), _cenario.ProcessoId, _cenario.EtapaDoEnem.Id);
-        _lotes.ObterImportacaoDoMesmoArquivoEVersaoAsync(_cenario.ProcessoId, _cenario.EtapaDoEnem.Id, Edicao, vigente.VersaoConfiguracaoId, vigente.ArquivoHash, Arg.Any<CancellationToken>()).Returns(vigente);
+        _lotes.ObterImportacaoDoMesmoArquivoAsync(_cenario.ProcessoId, _cenario.EtapaDoEnem.Id, Edicao, vigente.ArquivoHash, Arg.Any<CancellationToken>()).Returns(vigente);
 
         Result<ImportacaoDeNotasDto> resultado = await Importar(arquivo);
 
@@ -221,7 +221,7 @@ public sealed class ImportarNotasDoEnemCommandHandlerTests
     public async Task Importar_ArquivoAindaNaoImportado_CriaNovaImportacao()
     {
         LoteDeNotasDoEnem vigente = LoteComHash(new string('b', 64), _cenario.ProcessoId, _cenario.EtapaDoEnem.Id);
-        _lotes.ObterImportacaoDoMesmoArquivoEVersaoAsync(_cenario.ProcessoId, _cenario.EtapaDoEnem.Id, Edicao, vigente.VersaoConfiguracaoId, vigente.ArquivoHash, Arg.Any<CancellationToken>()).Returns(vigente);
+        _lotes.ObterImportacaoDoMesmoArquivoAsync(_cenario.ProcessoId, _cenario.EtapaDoEnem.Id, Edicao, vigente.ArquivoHash, Arg.Any<CancellationToken>()).Returns(vigente);
 
         Result<ImportacaoDeNotasDto> resultado = await Importar(Arquivo(0, 1));
 
@@ -230,20 +230,20 @@ public sealed class ImportarNotasDoEnemCommandHandlerTests
         await _lotes.Received(1).AdicionarAsync(Arg.Any<LoteDeNotasDoEnem>(), Arg.Any<CancellationToken>());
     }
 
-    [Fact(DisplayName = "o mesmo arquivo sob outra versão divulgada do edital cria lote novo, porque os pesos podem ter mudado")]
-    public async Task Importar_MesmoArquivoSobOutraVersao_CriaLoteNovo()
+    [Fact(DisplayName = "o mesmo arquivo sob outra versão divulgada do edital devolve a importação existente")]
+    public async Task Importar_MesmoArquivoSobOutraVersao_DevolveLoteExistente()
     {
         byte[] arquivo = Arquivo(0, 1);
         LoteDeNotasDoEnem vigente = LoteComHash(
             Convert.ToHexStringLower(SHA256.HashData(arquivo)), _cenario.ProcessoId, _cenario.EtapaDoEnem.Id, versao: Guid.CreateVersion7());
-        _lotes.ObterImportacaoDoMesmoArquivoEVersaoAsync(_cenario.ProcessoId, _cenario.EtapaDoEnem.Id, Edicao, vigente.VersaoConfiguracaoId, vigente.ArquivoHash, Arg.Any<CancellationToken>()).Returns(vigente);
+        _lotes.ObterImportacaoDoMesmoArquivoAsync(_cenario.ProcessoId, _cenario.EtapaDoEnem.Id, Edicao, vigente.ArquivoHash, Arg.Any<CancellationToken>()).Returns(vigente);
 
         Result<ImportacaoDeNotasDto> resultado = await Importar(arquivo);
 
-        resultado.Value!.Criado.Should().BeTrue();
-        resultado.Value.Id.Should().NotBe(vigente.Id);
-        await _lotes.Received(1).AdicionarAsync(
-            Arg.Is<LoteDeNotasDoEnem>(l => l.VersaoConfiguracaoId == _cenario.VersaoId), Arg.Any<CancellationToken>());
+        resultado.Value!.Criado.Should().BeFalse();
+        resultado.Value.Id.Should().Be(vigente.Id);
+        await _lotes.DidNotReceiveWithAnyArgs().AdicionarAsync(default!, default);
+        await _unitOfWork.DidNotReceiveWithAnyArgs().SalvarAlteracoesAsync(default);
     }
 
     [Fact(DisplayName = "o lote grava uma avaliação por oferta concorrida de cada inscrição, com a nota exata de quem tem linha")]

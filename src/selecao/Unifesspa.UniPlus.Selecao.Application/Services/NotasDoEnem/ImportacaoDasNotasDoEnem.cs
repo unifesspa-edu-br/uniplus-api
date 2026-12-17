@@ -42,9 +42,9 @@ public sealed partial class ImportacaoDasNotasDoEnem(ResolvedorDoEscopoDeNotasDo
     private async Task<Result<(LoteDeNotasDoEnem, bool)>> ObterOuRegistrarAsync(EscopoDeNotasDoEnem escopo,
         ImportacaoDeNotasPreparada preparada, DateTimeOffset agora, CancellationToken cancellationToken)
     {
-        LoteDeNotasDoEnem? existente = await lotes.ObterImportacaoDoMesmoArquivoEVersaoAsync(
+        LoteDeNotasDoEnem? existente = await lotes.ObterImportacaoDoMesmoArquivoAsync(
             escopo.ProcessoSeletivoId, escopo.EtapaProcessoId, escopo.EdicaoCodigo,
-            escopo.VersaoConfiguracaoId, preparada.ArquivoHash, cancellationToken).ConfigureAwait(false);
+            preparada.ArquivoHash, cancellationToken).ConfigureAwait(false);
         if (existente is not null)
         {
             return Result<(LoteDeNotasDoEnem, bool)>.Success((existente, false));
