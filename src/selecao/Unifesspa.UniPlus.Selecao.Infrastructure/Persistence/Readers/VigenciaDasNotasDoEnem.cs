@@ -12,8 +12,12 @@ internal static class VigenciaDasNotasDoEnem
 {
     public static IQueryable<PresencaNoLote> InscricoesVigentes(UniPlusDbContext context)
     {
+        return InscricoesVigentes(context, context.LotesDeNotasDoEnem);
+    }
+
+    public static IQueryable<PresencaNoLote> InscricoesVigentes(UniPlusDbContext context, IQueryable<LoteDeNotasDoEnem> lotes)
+    {
         IQueryable<PresencaNoLote> presencas = Presencas(context);
-        IQueryable<LoteDeNotasDoEnem> lotes = context.LotesDeNotasDoEnem;
         return from presenca in presencas
                join lote in lotes on presenca.LoteId equals lote.Id
                where !(
@@ -43,7 +47,13 @@ internal static class VigenciaDasNotasDoEnem
             .Union(context.Set<OcorrenciaDoLoteDeNotas>()
                 .Where(o => o.Tipo == TipoDeOcorrenciaDoLote.Conflito && o.InscricaoId != null)
                 .Select(o => new { o.LoteId, InscricaoId = o.InscricaoId!.Value }))
-            .Select(presenca => new PresencaNoLote { LoteId = presenca.LoteId, InscricaoId = presenca.InscricaoId });
+            .Select(presenca => new PresencaNoLote
+            {
+                LoteId = presenca.LoteId,
+                InscricaoId = presenca.InscricaoId,
+                Conflito = context.Set<OcorrenciaDoLoteDeNotas>().Any(o => o.LoteId == presenca.LoteId
+                    && o.InscricaoId == presenca.InscricaoId && o.Tipo == TipoDeOcorrenciaDoLote.Conflito)
+            });
 
 }
 
@@ -52,4 +62,6 @@ internal sealed record PresencaNoLote
     public Guid LoteId { get; init; }
 
     public Guid InscricaoId { get; init; }
+
+    public bool Conflito { get; init; }
 }

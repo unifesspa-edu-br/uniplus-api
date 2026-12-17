@@ -118,6 +118,7 @@ public static class SelecaoInfrastructureRegistration
     {
         services.AddScoped<IInscritosDaEdicaoDoEnem, InscritosDaEdicaoDoEnem>();
         services.AddScoped<ILeitorDasEdicoesDoEnem, LeitorDasEdicoesDoEnem>();
+        services.AddScoped<ILeitorDaEvidenciaDoRetornoDoInep, LeitorDaEvidenciaDoRetornoDoInep>();
         services.AddScoped<IInscricoesAindaSemLinhaDoEnemReader, InscricoesAindaSemLinhaDoEnemReader>();
         services.AddScoped<CalculadorDoIndiceCegoDoCpf>();
         services.AddScoped<IIndiceCegoDoCpf>(static sp => sp.GetRequiredService<CalculadorDoIndiceCegoDoCpf>());
