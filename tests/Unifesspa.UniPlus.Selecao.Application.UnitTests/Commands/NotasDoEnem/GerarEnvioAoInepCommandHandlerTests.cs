@@ -11,10 +11,12 @@ using Unifesspa.UniPlus.Application.Abstractions.Interfaces;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Application.Commands.NotasDoEnem;
 using Unifesspa.UniPlus.Selecao.Application.DTOs.NotasDoEnem;
+using Unifesspa.UniPlus.Selecao.Application.Services.AcessoPelaBanca;
 using Unifesspa.UniPlus.Selecao.Application.Services.NotasDoEnem;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Errors;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
+using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Testes.Compartilhado;
 
 /// <summary>
@@ -39,7 +41,7 @@ public sealed class GerarEnvioAoInepCommandHandlerTests
     private Task<Result<GeracaoDeEnvioDto>> Gerar(
         Guid? etapa = null, string edicao = Edicao, string? leiaute = "INEP_ENEM_ENVIO", string? versao = "v1", DateTimeOffset? agora = null) =>
         Gerar(
-            new GerarEnvioAoInepCommand(_cenario.ProcessoId, etapa ?? _cenario.EtapaDoEnem.Id, edicao, _cenario.VersaoId, leiaute, versao),
+            new GerarEnvioAoInepCommand(_cenario.ProcessoId, etapa ?? _cenario.EtapaDoEnem.Id, edicao, _cenario.AtoAutorizado(), leiaute, versao),
             _cenario.Certame, agora ?? CenarioDoEnemDeTeste.DepoisDoEncerramento);
 
     private void Inscritos(params string[] cpfs) =>
@@ -69,6 +71,22 @@ public sealed class GerarEnvioAoInepCommandHandlerTests
             Arg.Any<CancellationToken>());
         await _unitOfWork.Received(1).SalvarAlteracoesAsync(Arg.Any<CancellationToken>());
         _cenario.ProcessoVivoNaoFoiConsultado();
+    }
+
+    [Fact(DisplayName = "o envio gravado leva a fase, a versão da configuração e a banca do ato autorizado")]
+    public async Task Gerar_AtoAutorizado_GravaAOrigemDoAto()
+    {
+        Inscritos(PersonasDeTeste.Candidatas[0].Cpf);
+        AtoAutorizadoDaBanca ato = _cenario.AtoAutorizado();
+
+        Result<GeracaoDeEnvioDto> resultado = await Gerar(
+            new GerarEnvioAoInepCommand(_cenario.ProcessoId, _cenario.EtapaDoEnem.Id, Edicao, ato, "INEP_ENEM_ENVIO", "v1"),
+            _cenario.Certame, CenarioDoEnemDeTeste.DepoisDoEncerramento);
+
+        resultado.IsSuccess.Should().BeTrue(resultado.Error?.Message);
+        await _geracoes.Received(1).AdicionarAsync(
+            Arg.Is<GeracaoDeEnvioAoInep>(g => g.Origem == new OrigemDoAtoDaBanca(ato.TipoFaseOrigemId, _cenario.VersaoId, ato.Vinculos.BancaId)),
+            Arg.Any<CancellationToken>());
     }
 
     [Fact(DisplayName = "edição sem inscrição enviada é recusada e nada é gravado")]
@@ -116,7 +134,7 @@ public sealed class GerarEnvioAoInepCommandHandlerTests
         Selecao.Domain.Interfaces.ICertameDivulgadoRepository semDivulgacao = Substitute.For<Selecao.Domain.Interfaces.ICertameDivulgadoRepository>();
 
         Result<GeracaoDeEnvioDto> resultado = await Gerar(
-            new GerarEnvioAoInepCommand(_cenario.ProcessoId, _cenario.EtapaDoEnem.Id, Edicao, _cenario.VersaoId, "INEP_ENEM_ENVIO", "v1"),
+            new GerarEnvioAoInepCommand(_cenario.ProcessoId, _cenario.EtapaDoEnem.Id, Edicao, _cenario.AtoAutorizado(), "INEP_ENEM_ENVIO", "v1"),
             semDivulgacao, CenarioDoEnemDeTeste.DepoisDoEncerramento);
 
         resultado.Error!.Code.Should().Be("ProcessoSeletivo.NaoEncontrado");

@@ -2,6 +2,7 @@ namespace Unifesspa.UniPlus.Selecao.Application.UnitTests.Commands.NotasDoEnem;
 
 using NSubstitute;
 
+using Unifesspa.UniPlus.Authorization.Contracts;
 using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
 using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
 using Unifesspa.UniPlus.Regras.Formularios;
@@ -10,6 +11,7 @@ using Unifesspa.UniPlus.Regras.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Application.Commands.NotasDoEnem;
 using Unifesspa.UniPlus.Selecao.Application.Services;
+using Unifesspa.UniPlus.Selecao.Application.Services.AcessoPelaBanca;
 using Unifesspa.UniPlus.Selecao.Application.UnitTests.TestSupport;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
@@ -88,6 +90,18 @@ internal sealed class CenarioDoEnemDeTeste
             ProcessoSeletivoConformeBuilder.DistribuicaoAmplaConcorrencia(grupoAreaEnem: ("TECNOLOGICA", "Tecnológica"), ofertaCursoOrigemId: OfertaTecnologica),
             ProcessoSeletivoConformeBuilder.DistribuicaoAmplaConcorrencia(grupoAreaEnem: ("HUMANISTICA_I", "Humanística I"), ofertaCursoOrigemId: OfertaHumanistica),
         ], new(1, false), modelo.Vagas.Fada is not null, modelo.Vagas.Fada, null, modelo.Vagas.AtendimentoEspecializado);
+
+    /// <summary>
+    /// O ato da banca autorizado na versão dada, ou na divulgada: a primeira fase do cronograma, a unidade que a conduz e uma
+    /// banca. O tipo da fase é o da própria fase do cronograma.
+    /// </summary>
+    public AtoAutorizadoDaBanca AtoAutorizado(Guid? versaoId = null)
+    {
+        Guid versao = versaoId ?? VersaoId;
+        FaseCronograma fase = _configuracao.Cronograma.CronogramaFases[0];
+        return new(versao, new UnidadeDaFase(fase.Id, Guid.CreateVersion7()), fase.TipoFaseOrigemId,
+            VinculosDaBanca.From(fase.Id, Guid.CreateVersion7(), null, versao).Value!);
+    }
 
     /// <summary>O resolvedor do escopo, que lê a versão vigente no instante dado.</summary>
     public ResolvedorDoEscopoDeNotasDoEnem Escopos(DateTimeOffset agora) =>

@@ -26,7 +26,7 @@ public sealed class ObterEnvioAoInepQueryHandlerTests
     public async Task Obter_EnvioDoEscopo_DevolveDtoComPartes()
     {
         GeracaoDeEnvioAoInep geracao = GeracaoDeEnvioAoInep.Registrar(
-            new EdicaoDoEnemDaEtapa(_cenario.ProcessoId, _cenario.EtapaSemEnem.Id, "2025"),
+            new EdicaoDoEnemDaEtapa(_cenario.ProcessoId, _cenario.EtapaSemEnem.Id, "2025"), OrigemDoAtoDeTeste.Nova(),
             "codigo", "v1", new string('a', 64), new AutoriaDoRegistro("conta", null, DateTimeOffset.UnixEpoch), [Guid.NewGuid()]);
         _geracoes.ObterAsync(_cenario.ProcessoId, _cenario.EtapaSemEnem.Id, "2025", geracao.Id, Arg.Any<CancellationToken>())
             .Returns(geracao);

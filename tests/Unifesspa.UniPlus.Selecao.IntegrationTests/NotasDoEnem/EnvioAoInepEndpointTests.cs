@@ -7,6 +7,7 @@ using System.Text.Json;
 
 using AwesomeAssertions;
 
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
 using Outbox.Cascading;
@@ -16,6 +17,7 @@ using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
 using Unifesspa.UniPlus.IntegrationTests.Fixtures.Authentication;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
+using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence;
 using Unifesspa.UniPlus.Testes.Compartilhado;
 
@@ -116,6 +118,30 @@ public sealed class EnvioAoInepEndpointTests
 
         await ConferirEnvioAsync(resposta, pessoas);
         await ConferirHistoricoAsync(client, p, pessoas);
+    }
+
+    [Fact(DisplayName = "o envio gravado leva a fase, a versão da configuração e a banca do ato autorizado")]
+    public async Task Gerar_GravaAOrigemDoAtoAutorizado()
+    {
+        Publicado p = await SemearEPublicarAsync(_fixture);
+        await InscreverAsync(p, PersonasDeTeste.Candidatas[0], SituacaoInscricao.Enviada, Edicao);
+        using HttpClient client = _fixture.Factory.CreateClient();
+
+        using HttpRequestMessage gerar = Requisicao(HttpMethod.Post, Base(p), corpo: new { leiauteCodigo = "INEP_ENEM_ENVIO", leiauteVersao = "v1" });
+        using HttpResponseMessage resposta = await client.SendAsync(gerar);
+
+        resposta.StatusCode.Should().Be(HttpStatusCode.Created, await resposta.Content.ReadAsStringAsync());
+        using JsonDocument doc = JsonDocument.Parse(await resposta.Content.ReadAsStringAsync());
+        await ConferirOrigemGravadaAsync(p, doc.RootElement.GetProperty("id").GetGuid());
+    }
+
+    private async Task ConferirOrigemGravadaAsync(Publicado p, Guid envioId)
+    {
+        await using AsyncServiceScope scope = _fixture.Factory.Services.CreateAsyncScope();
+        OrigemDoAtoDaBanca esperada = (await AtoDaBancaAsync(scope.ServiceProvider, p.ProcessoId)).Origem;
+        GeracaoDeEnvioAoInep gravada = await scope.ServiceProvider.GetRequiredService<UniPlusDbContext>()
+            .Set<GeracaoDeEnvioAoInep>().AsNoTracking().SingleAsync(g => g.Id == envioId);
+        gravada.Origem.Should().Be(esperada);
     }
 
     private static async Task ConferirEnvioAsync(HttpResponseMessage resposta, IReadOnlyList<PersonasDeTeste.PessoaFicticia> pessoas)
@@ -276,7 +302,8 @@ public sealed class EnvioAoInepEndpointTests
             scope.ServiceProvider.GetRequiredService<IUniPlusEncryptionService>(),
             scope.ServiceProvider.GetRequiredService<IUniPlusBlindIndexService>(),
             new(publicado.ProcessoId, PersonasDeTeste.Candidatas[0], SituacaoInscricao.Enviada, Edicao));
-        GeracaoDeEnvioAoInep geracao = GeracaoDeEnvioAoInep.Registrar(new(publicado.ProcessoId, publicado.EtapaDoEnemId, Edicao),
+        OrigemDoAtoDaBanca origem = (await ProcessoDoEnemPublicadoDeTeste.AtoDaBancaAsync(scope.ServiceProvider, publicado.ProcessoId)).Origem;
+        GeracaoDeEnvioAoInep geracao = GeracaoDeEnvioAoInep.Registrar(new(publicado.ProcessoId, publicado.EtapaDoEnemId, Edicao), origem,
             "INEP_ENEM_ENVIO", "v1", new string('a', 64), new("conta-ficticia", null, DateTimeOffset.UnixEpoch), [inscricao]);
         contexto.GeracoesDeEnvioAoInep.Add(geracao);
         await contexto.SaveChangesAsync();

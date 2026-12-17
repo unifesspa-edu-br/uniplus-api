@@ -3,8 +3,10 @@ namespace Unifesspa.UniPlus.Selecao.Application.Services.AcessoPelaBanca;
 using Unifesspa.UniPlus.Authorization.Contracts;
 using Unifesspa.UniPlus.Kernel.Domain.Enums;
 using Unifesspa.UniPlus.Kernel.Results;
+using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Errors;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
+using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 /// <summary>
 /// O contexto em que a banca atua no ato do INEP: a versão da configuração que o rege, a fase com a unidade que a conduz
@@ -16,10 +18,11 @@ using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 /// <param name="Vinculos">A fase, a banca, quando a banca é de uma etapa, a etapa, e a versão em que o lugar da banca vale.</param>
 public sealed record AtoAutorizadoDaBanca
 {
-    internal AtoAutorizadoDaBanca(Guid versaoConfiguracaoId, UnidadeDaFase fase, VinculosDaBanca vinculos)
+    internal AtoAutorizadoDaBanca(Guid versaoConfiguracaoId, UnidadeDaFase fase, Guid tipoFaseOrigemId, VinculosDaBanca vinculos)
     {
         VersaoConfiguracaoId = versaoConfiguracaoId;
         Fase = fase;
+        TipoFaseOrigemId = tipoFaseOrigemId;
         Vinculos = vinculos;
     }
 
@@ -27,7 +30,13 @@ public sealed record AtoAutorizadoDaBanca
 
     public UnidadeDaFase Fase { get; }
 
+    /// <summary>O tipo da fase da banca, o mesmo em todas as versões, que identifica a fase onde o ato é gravado.</summary>
+    public Guid TipoFaseOrigemId { get; }
+
     public VinculosDaBanca Vinculos { get; }
+
+    /// <summary>De onde vem o ato, para quem o grava: a fase, a versão da configuração e a banca em que o acesso foi decidido.</summary>
+    public OrigemDoAtoDaBanca Origem => new(TipoFaseOrigemId, VersaoConfiguracaoId, Vinculos.BancaId);
 
     /// <summary>
     /// A recusa de quem grava ou lê quando a versão vigente já não é a que autorizou o ato: uma retificação passou a vigorar
@@ -73,11 +82,11 @@ public sealed record AtoAutorizadoDaBanca
 
     private static AtoAutorizadoDaBanca? Montar(ConfiguracaoVigente vigente, BancaDaConsultaDoInepResolvida banca)
     {
-        Guid? unidade = vigente.Configuracao.Cronograma.CronogramaFases.FirstOrDefault(fase => fase.Id == banca.FaseId)?.UnidadeResponsavel?.OrigemId;
+        FaseCronograma? fase = vigente.Configuracao.Cronograma.CronogramaFases.FirstOrDefault(candidata => candidata.Id == banca.FaseId);
         Result<VinculosDaBanca> vinculos = VinculosDaBanca.From(banca.FaseId, banca.BancaId, banca.EtapaId, vigente.VersaoConfiguracaoId);
 
-        return unidade is { } unidadeId && vinculos.IsSuccess
-            ? new(vigente.VersaoConfiguracaoId, new UnidadeDaFase(banca.FaseId, unidadeId), vinculos.Value!)
+        return fase?.UnidadeResponsavel?.OrigemId is { } unidadeId && vinculos.IsSuccess
+            ? new(vigente.VersaoConfiguracaoId, new UnidadeDaFase(banca.FaseId, unidadeId), fase.TipoFaseOrigemId, vinculos.Value!)
             : null;
     }
 }

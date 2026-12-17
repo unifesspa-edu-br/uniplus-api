@@ -4,8 +4,8 @@ using Unifesspa.UniPlus.Kernel.Domain.Interfaces;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 /// <summary>
-/// O registro de que o arquivo de envio ao INEP foi gerado: quem, quando, para qual edição e com
-/// qual leiaute. Nem o arquivo nem os CPFs são guardados.
+/// O registro de que o arquivo de envio ao INEP foi gerado: quem, quando, para qual edição, com
+/// qual leiaute e em qual fase, versão da configuração e banca. Nem o arquivo nem os CPFs são guardados.
 /// </summary>
 public sealed class GeracaoDeEnvioAoInep : IForensicEntity
 {
@@ -20,6 +20,12 @@ public sealed class GeracaoDeEnvioAoInep : IForensicEntity
     public Guid EtapaProcessoId { get; private init; }
 
     public string EdicaoCodigo { get; private init; } = null!;
+
+    /// <summary>
+    /// A fase, a versão da configuração e a banca em que o envio foi autorizado. Só é nula nos envios gerados antes de a
+    /// origem ser guardada, que não a tinham gravada e não a ganham depois.
+    /// </summary>
+    public OrigemDoAtoDaBanca? Origem { get; private init; }
 
     public string LeiauteCodigo { get; private init; } = null!;
 
@@ -56,24 +62,26 @@ public sealed class GeracaoDeEnvioAoInep : IForensicEntity
     }
 
     public static GeracaoDeEnvioAoInep Registrar(
-        EdicaoDoEnemDaEtapa edicao, string leiauteCodigo, string leiauteVersao, string leiauteHash,
+        EdicaoDoEnemDaEtapa edicao, OrigemDoAtoDaBanca origem, string leiauteCodigo, string leiauteVersao, string leiauteHash,
         AutoriaDoRegistro autoria, IReadOnlyCollection<Guid> inscricaoIds)
     {
         ArgumentNullException.ThrowIfNull(edicao);
+        ArgumentNullException.ThrowIfNull(origem);
         ArgumentNullException.ThrowIfNull(autoria);
         ArgumentException.ThrowIfNullOrWhiteSpace(leiauteCodigo);
         ArgumentException.ThrowIfNullOrWhiteSpace(leiauteVersao);
         ConferirOLeiaute(leiauteCodigo, leiauteVersao, leiauteHash);
         Guid[] idsOrdenados = OrdenarEConferirInscricoes(inscricaoIds);
-        return new GeracaoDeEnvioAoInep(edicao, leiauteCodigo, leiauteVersao, leiauteHash, autoria, idsOrdenados);
+        return new GeracaoDeEnvioAoInep(edicao, origem, leiauteCodigo, leiauteVersao, leiauteHash, autoria, idsOrdenados);
     }
 
-    private GeracaoDeEnvioAoInep(EdicaoDoEnemDaEtapa edicao, string leiauteCodigo, string leiauteVersao,
+    private GeracaoDeEnvioAoInep(EdicaoDoEnemDaEtapa edicao, OrigemDoAtoDaBanca origem, string leiauteCodigo, string leiauteVersao,
         string leiauteHash, AutoriaDoRegistro autoria, IReadOnlyCollection<Guid> inscricaoIds)
     {
         ProcessoSeletivoId = edicao.ProcessoSeletivoId;
         EtapaProcessoId = edicao.EtapaProcessoId;
         EdicaoCodigo = edicao.EdicaoCodigo;
+        Origem = origem;
         LeiauteCodigo = leiauteCodigo;
         LeiauteVersao = leiauteVersao;
         LeiauteHash = leiauteHash;

@@ -60,6 +60,8 @@ public sealed class ResolvedorDoAtoDaBancaDoInepTests
         ato.Fase.Should().Be(new UnidadeDaFase(fase.Id, UnidadesDeTeste.Ceps.OrigemId));
         ato.Vinculos.BancaId.Should().Be(banca.Id);
         ato.Vinculos.VersaoConfiguracaoId.Should().Be(versao.Id);
+        ato.TipoFaseOrigemId.Should().Be(fase.TipoFaseOrigemId);
+        ato.Origem.Should().Be(new OrigemDoAtoDaBanca(fase.TipoFaseOrigemId, versao.Id, banca.Id));
         ato.Recurso(_processoId, ClassificacaoDeProtecao.Interno).Value!.Banca!.VersaoConfiguracaoId.Should().Be(versao.Id);
     }
 

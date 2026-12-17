@@ -151,5 +151,5 @@ public sealed class EnviosAoInepController : ControllerBase
     private Guid VersaoAutorizada() => AtoDaBancaNaRequisicao.VersaoConfiguracaoAutorizada(HttpContext);
 
     private GerarEnvioAoInepCommand ComandoDeGerar(Guid processoSeletivoId, Guid etapaId, string edicao, GerarEnvioAoInepRequest request) =>
-        new(processoSeletivoId, etapaId, edicao, VersaoAutorizada(), request.LeiauteCodigo, request.LeiauteVersao);
+        new(processoSeletivoId, etapaId, edicao, AtoDaBancaNaRequisicao.Ato(HttpContext), request.LeiauteCodigo, request.LeiauteVersao);
 }

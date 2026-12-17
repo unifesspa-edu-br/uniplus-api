@@ -15,6 +15,7 @@ using Unifesspa.UniPlus.IntegrationTests.Fixtures.Authentication;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 using Unifesspa.UniPlus.Selecao.Domain.Leiautes;
+using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.Inscricoes;
 using Unifesspa.UniPlus.Testes.Compartilhado;
@@ -61,7 +62,8 @@ internal sealed class ApoioDaImportacaoDeNotasDeTeste
     {
         await using AsyncServiceScope escopo = fixture.Factory.Services.CreateAsyncScope();
         UniPlusDbContext banco = escopo.ServiceProvider.GetRequiredService<UniPlusDbContext>();
-        GeracaoDeEnvioAoInep envio = GeracaoDeEnvioAoInep.Registrar(new(processo.ProcessoId, processo.EtapaDoEnemId, Edicao),
+        OrigemDoAtoDaBanca origem = (await ProcessoDoEnemPublicadoDeTeste.AtoDaBancaAsync(escopo.ServiceProvider, processo.ProcessoId)).Origem;
+        GeracaoDeEnvioAoInep envio = GeracaoDeEnvioAoInep.Registrar(new(processo.ProcessoId, processo.EtapaDoEnemId, Edicao), origem,
             CatalogoDeLeiautesDoInep.CodigoDoEnvioDoEnem, "v1", CatalogoDeLeiautesDoInep.EnemEnvioV1.Hash,
             new("conta-ficticia", null, DateTimeOffset.UnixEpoch), [.. inscricoes.Values]);
         banco.GeracoesDeEnvioAoInep.Add(envio);
