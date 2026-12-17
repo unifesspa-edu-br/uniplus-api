@@ -29,7 +29,8 @@ public sealed class EmissorDasContasTests
     [Fact]
     public async Task ObterAsync_ConfiguracaoDoJwtBearer_DevolveEmissorPublicado()
     {
-        CancellationToken cancellationToken = new CancellationTokenSource().Token;
+        using CancellationTokenSource origem = new();
+        CancellationToken cancellationToken = origem.Token;
         IConfigurationManager<OpenIdConnectConfiguration> gerenciador = Substitute.For<IConfigurationManager<OpenIdConnectConfiguration>>();
         gerenciador.GetConfigurationAsync(cancellationToken).Returns(new OpenIdConnectConfiguration { Issuer = "https://emissor.exemplo/realms/teste" });
         IOptionsMonitor<JwtBearerOptions> opcoes = Substitute.For<IOptionsMonitor<JwtBearerOptions>>();

@@ -58,7 +58,13 @@ public sealed class EmissorDasContasNoAssinanteReaderTests(ConfiguracaoDbFixture
         outra.UnidadeId = aceita.UnidadeId;
         contexto.CadastroDeAssinantes.AddRange(aceita, outra);
         await contexto.SaveChangesAsync();
-        using ServiceProvider servicos = CriarServicosDeProducao(contexto);
+        using ConfigurationManager configuracao = new()
+        {
+            ["Auth:Authority"] = Authority,
+            ["Auth:Audience"] = "publico-teste",
+            ["Auth:ClientId"] = "aplicacao-teste",
+        };
+        using ServiceProvider servicos = CriarServicosDeProducao(contexto, configuracao);
         using IServiceScope escopo = servicos.CreateScope();
         IAssinanteReader leitor = escopo.ServiceProvider.GetRequiredService<IAssinanteReader>();
         IReadOnlyList<AssinanteView> porCodigos = await leitor.ListarPorCodigosAsync(["conta-ficticia-publicada", "conta-ficticia-interna"]);
@@ -67,14 +73,8 @@ public sealed class EmissorDasContasNoAssinanteReaderTests(ConfiguracaoDbFixture
         aptos.Select(pessoa => pessoa.Codigo).Should().Equal("conta-ficticia-publicada");
     }
 
-    private static ServiceProvider CriarServicosDeProducao(UniPlusDbContext contexto)
+    private static ServiceProvider CriarServicosDeProducao(UniPlusDbContext contexto, IConfiguration configuracao)
     {
-        IConfiguration configuracao = new ConfigurationManager
-        {
-            ["Auth:Authority"] = Authority,
-            ["Auth:Audience"] = "publico-teste",
-            ["Auth:ClientId"] = "aplicacao-teste",
-        };
         IHostEnvironment ambiente = new HostApplicationBuilder(new HostApplicationBuilderSettings { DisableDefaults = true, EnvironmentName = Environments.Development }).Environment;
         IServiceCollection servicos = new ServiceCollection().AddLogging();
         servicos.AdicionarServicoDeTeste(ServiceDescriptor.Singleton(contexto));
