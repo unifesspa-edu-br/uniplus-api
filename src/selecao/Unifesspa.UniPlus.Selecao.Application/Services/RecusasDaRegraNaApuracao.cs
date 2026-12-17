@@ -26,12 +26,9 @@ internal static class RecusasDaRegraNaApuracao
                 $"A condição {item.posicao + 1} da alternativa {item.indice + 1} da fase {homologacao.Fase.Citacao} tem enquadramento, que ainda não é apurado sobre a inscrição. Retire o enquadramento da condição.")));
 
     private static IEnumerable<FieldError> CondicoesDoInepSemEtapa(HomologacaoResolvida homologacao, int quantidadeDeEtapas) =>
-        quantidadeDeEtapas == 1 ? [] : homologacao.Regra.Alternativas.SelectMany((alternativa, indice) => alternativa.Condicoes
-            .Select((condicao, posicao) => (condicao, indice, posicao)))
-            .Where(static item => item.condicao.Tipo == TipoDeCondicaoDeHomologacao.ResultadoNoRetornoDoInep)
-            .Select(item => NaCondicao(homologacao, item.indice, item.posicao, "tipo", new DomainError(
-                HomologacaoDasInscricoesErrorCodes.ConfirmacaoDoInepSemNotaDoEnem,
-                $"A condição {item.posicao + 1} da alternativa {item.indice + 1} da fase {homologacao.Fase.Citacao} exige exatamente uma etapa com a nota do ENEM para a apuração. Ajuste as etapas ou retire a condição.")));
+        quantidadeDeEtapas > 0 ? [] : homologacao.Regra.CondicoesDoInep()
+            .Select(item => RecusaDaConfirmacaoDoInepSemNotaDoEnem.Criar(
+                homologacao.PosicaoDaFase, homologacao.Fase.Citacao, item.Alternativa, item.Posicao));
 
     private static FieldError NaCondicao(HomologacaoResolvida homologacao, int alternativa, int condicao, string campo, DomainError erro) =>
         new($"fases[{homologacao.PosicaoDaFase}].regraDeHomologacao.alternativas[{alternativa}].condicoes[{condicao}].{campo}", erro);

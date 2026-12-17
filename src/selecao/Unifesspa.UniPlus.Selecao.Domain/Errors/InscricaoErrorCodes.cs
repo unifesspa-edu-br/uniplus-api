@@ -10,6 +10,7 @@ public static class InscricaoErrorCodes
     public const string PrecondicaoRequerida = "Inscricao.PrecondicaoRequerida";
     public const string PrecondicaoFalhou = "Inscricao.PrecondicaoFalhou";
     public const string DonoDivergente = "Inscricao.DonoDivergente";
+    public const string NaoEnviada = "Inscricao.NaoEnviada";
     public const string NaoEncontrada = "Inscricao.NaoEncontrada";
     public const string CampoNaoEncontrado = "Inscricao.CampoNaoEncontrado";
     public const string DocumentoObrigatorioAusente = "Inscricao.DocumentoObrigatorioAusente";

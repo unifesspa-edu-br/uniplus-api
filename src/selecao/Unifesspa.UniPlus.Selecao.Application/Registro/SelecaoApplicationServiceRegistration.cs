@@ -21,6 +21,7 @@ using Services.Retificacao;
 
 using Unifesspa.UniPlus.Application.Abstractions.ArquivosEnviados;
 using Unifesspa.UniPlus.Authorization.Projecao;
+using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Application.Commands.AtosDoProcesso;
 using Unifesspa.UniPlus.Selecao.Application.Commands.ComposicaoDasBancas;
 using Unifesspa.UniPlus.Selecao.Application.Commands.NotasDoEnem;
@@ -313,6 +314,8 @@ public static class SelecaoApplicationServiceRegistration
         services.AddScoped<DeclaracoesDeCicloNovoDasVersoes>();
         services.AddScoped<LeituraDosCiclosDosItens>();
         services.AddScoped<ResolvedorDaOcorrenciaDaHomologacao>();
+        services.AddScoped<InscricoesDaApuracao>();
+        services.AddScoped<IApuracaoDaHomologacao, ApuracaoDaHomologacao>();
         services.AddScoped<ConferenciaDoProdutoDoEdital>();
         services.AddScoped<PreparacaoDaPublicacaoDoProdutoDoEdital>();
     }
