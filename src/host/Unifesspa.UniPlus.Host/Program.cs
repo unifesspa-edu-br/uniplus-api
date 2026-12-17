@@ -81,6 +81,7 @@ builder.Services.AddUniPlusEncryption(builder.Configuration);
 builder.Services.AddCursorPagination(builder.Configuration);
 builder.Services.AddOidcAuthentication(builder.Configuration, builder.Environment);
 builder.Services.AddAutorizacao(builder.Configuration);
+builder.Services.AddContasPorCpf();
 builder.Services.AddScoped<IAcessoParaConfigurarOProcesso, AcessoParaConfigurarOProcessoDaSelecao>();
 builder.Services.AddCorrelationIdAccessor();
 builder.Services.AddRequestLogging(builder.Configuration);

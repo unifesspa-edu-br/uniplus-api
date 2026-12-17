@@ -17,6 +17,7 @@ using Microsoft.Extensions.Options;
 
 using NSubstitute;
 
+using Unifesspa.UniPlus.Application.Abstractions.Authentication;
 using Unifesspa.UniPlus.Authorization.Abstractions;
 using Unifesspa.UniPlus.Infrastructure.Core.Authentication;
 using Unifesspa.UniPlus.Infrastructure.Core.DependencyInjection;
@@ -42,6 +43,7 @@ public sealed class ErrosDaFronteiraHttpTests
         ErrosDaFronteiraHttp.CursorInvalido.Code,
         ErrosDaFronteiraHttp.RegistroDeAcessoNaoGravado.Code,
         ErrosDaFronteiraHttp.CatalogoDePermissoesDesatualizado.Code,
+        ErrosDaFronteiraHttp.ConsultaDeContaIndisponivel.Code,
         ErrosDaFronteiraHttp.ErroInesperado.Code,
     ];
 
@@ -150,6 +152,7 @@ public sealed class ErrosDaFronteiraHttpTests
         _ when codigo == ErrosDaFronteiraHttp.CursorInvalido.Code => new CursorAnchorMismatchException("âncora"),
         _ when codigo == ErrosDaFronteiraHttp.RegistroDeAcessoNaoGravado.Code => new RegistroDeAcessoNaoGravadoException(new InvalidOperationException("causa")),
         _ when codigo == ErrosDaFronteiraHttp.CatalogoDePermissoesDesatualizado.Code => new CatalogoDesatualizadoException("catálogo"),
+        _ when codigo == ErrosDaFronteiraHttp.ConsultaDeContaIndisponivel.Code => new ContasIndisponiveisException(),
         _ => new InvalidOperationException("erro"),
     };
 

@@ -15426,6 +15426,22 @@
       ]
     },
     {
+      "codigo": "uniplus.selecao.banca.consulta_de_conta_indisponivel",
+      "requisitos": [
+        "UNI-REQ-0676"
+      ],
+      "oQueAconteceu": [
+        "A consulta de conta pelo CPF não pôde ser concluída porque o serviço de identidade institucional falhou, não respondeu a tempo ou respondeu fora do combinado. Esta resposta não significa que a pessoa não tem conta: a consulta não chegou a um resultado.",
+        "A resposta não traz o CPF consultado nem detalhes do serviço de identidade."
+      ],
+      "comoResolver": [
+        "Aguarde alguns instantes e faça a consulta de novo. Se o erro durar mais que alguns minutos, avise a equipe de suporte do Uni+, informando o horário da tentativa."
+      ],
+      "ondeAparece": [
+        "Ao consultar a conta de uma pessoa pelo CPF para designá-la na banca"
+      ]
+    },
+    {
       "codigo": "uniplus.selecao.banca.criterio_obrigatorio",
       "requisitos": [
         "UNI-REQ-0275"
