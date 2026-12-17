@@ -106,7 +106,7 @@ public sealed class GeracoesDeEnvioAoInepPersistenceTests : IClassFixture<Inscri
         Guid inscricao = await InscreverAsync(_fixture, escopo, PersonasDeTeste.Candidatas[0]);
         Guid outraInscricao = await InscreverAsync(_fixture, outro, PersonasDeTeste.Candidatas[1]);
         GeracaoDeEnvioAoInep primeira = GeracaoDeEnvioAoInep.Registrar(
-            new(escopo.ProcessoId, escopo.EtapaId, Edicao), "INEP_ENVIO", "v1", Hash,
+            new(escopo.ProcessoId, escopo.EtapaId, Edicao), escopo.Origem, "INEP_ENVIO", "v1", Hash,
             new("conta-ficticia", null, DateTimeOffset.UnixEpoch.AddDays(1)), [inscricao]);
         GeracaoDeEnvioAoInep segunda = CriarGeracao(escopo, [inscricao]);
         await SalvarAsync(primeira);
@@ -143,7 +143,7 @@ public sealed class GeracoesDeEnvioAoInepPersistenceTests : IClassFixture<Inscri
     };
 
     private static GeracaoDeEnvioAoInep CriarGeracao(Escopo escopo, IReadOnlyCollection<Guid> inscricoes) => GeracaoDeEnvioAoInep.Registrar(
-        new(escopo.ProcessoId, escopo.EtapaId, Edicao), "INEP_ENVIO", "v1", Hash,
+        new(escopo.ProcessoId, escopo.EtapaId, Edicao), escopo.Origem, "INEP_ENVIO", "v1", Hash,
         new("conta-ficticia", null, DateTimeOffset.UnixEpoch), inscricoes);
 
     private async Task SalvarAsync(GeracaoDeEnvioAoInep geracao)

@@ -17,15 +17,16 @@ internal static class LotesDoEnemDeTeste
 
     public static readonly string Hash = new('a', 64);
 
-    /// <summary>O processo, a versão da configuração e a etapa em que o lote é importado.</summary>
-    public sealed record Escopo(Guid ProcessoId, Guid VersaoId, Guid EtapaId);
+    /// <summary>O processo, a versão da configuração, a etapa em que o lote é importado e a origem do envio que o precede.</summary>
+    public sealed record Escopo(Guid ProcessoId, Guid VersaoId, Guid EtapaId, OrigemDoAtoDaBanca Origem);
 
     public static async Task<Escopo> NovoEscopoAsync(InscricaoDbFixture fixture)
     {
         await using UniPlusDbContext semente = fixture.CreateDbContext();
         ProcessoSeletivo processo = await InscricoesDoEnemDeTeste.NovoProcessoAsync(semente);
         Guid versao = await InscricoesDoEnemDeTeste.NovaVersaoAsync(fixture, processo.Id);
-        return new Escopo(processo.Id, versao, Guid.CreateVersion7());
+        OrigemDoAtoDaBanca origem = await OrigemDoEnvioDeTeste.NovaAsync(semente, processo.Id, versao);
+        return new Escopo(processo.Id, versao, Guid.CreateVersion7(), origem);
     }
 
     public static Task<Guid> InscreverAsync(

@@ -17,6 +17,7 @@ using Unifesspa.UniPlus.IntegrationTests.Fixtures.Authentication;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Leiautes;
+using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence;
 using Unifesspa.UniPlus.Testes.Compartilhado;
 
@@ -158,7 +159,8 @@ public sealed class DownloadDaParteDoEnvioAoInepEndpointTests(CascadingFixture f
             scope.ServiceProvider.GetRequiredService<IUniPlusEncryptionService>(),
             scope.ServiceProvider.GetRequiredService<IUniPlusBlindIndexService>(),
             new(publicado.ProcessoId, PersonasDeTeste.Candidatas[0], SituacaoInscricao.Enviada, Edicao));
-        GeracaoDeEnvioAoInep envio = GeracaoDeEnvioAoInep.Registrar(new(publicado.ProcessoId, publicado.EtapaDoEnemId, Edicao),
+        OrigemDoAtoDaBanca origem = (await ProcessoDoEnemPublicadoDeTeste.AtoDaBancaAsync(scope.ServiceProvider, publicado.ProcessoId)).Origem;
+        GeracaoDeEnvioAoInep envio = GeracaoDeEnvioAoInep.Registrar(new(publicado.ProcessoId, publicado.EtapaDoEnemId, Edicao), origem,
             CatalogoDeLeiautesDoInep.CodigoDoEnvioDoEnem, "v1", CatalogoDeLeiautesDoInep.EnemEnvioV1.Hash,
             new("conta-ficticia", null, DateTimeOffset.UnixEpoch), [inscricao]);
         contexto.GeracoesDeEnvioAoInep.Add(envio);

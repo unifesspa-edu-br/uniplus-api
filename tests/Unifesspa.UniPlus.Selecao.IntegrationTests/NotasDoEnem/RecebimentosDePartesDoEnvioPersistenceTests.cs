@@ -75,7 +75,7 @@ public sealed class RecebimentosDePartesDoEnvioPersistenceTests(InscricaoDbFixtu
         Escopo escopo = await NovoEscopoAsync(fixture);
         Guid inscricao = await InscreverAsync(fixture, escopo, PersonasDeTeste.Candidatas[0]);
         var geracao = GeracaoDeEnvioAoInep.Registrar(new(escopo.ProcessoId, escopo.EtapaId, Edicao),
-            "INEP_ENVIO", "v1", Hash, new("conta-ficticia", null, DateTimeOffset.UnixEpoch), [inscricao]);
+            escopo.Origem, "INEP_ENVIO", "v1", Hash, new("conta-ficticia", null, DateTimeOffset.UnixEpoch), [inscricao]);
         LoteDeNotasDoEnem primeira = NovoLote(escopo, ComNota(), Hash, DateTimeOffset.UnixEpoch);
         LoteDeNotasDoEnem segunda = NovoLote(escopo, ComNota(), new string('b', 64), DateTimeOffset.UnixEpoch);
         await SalvarAsync(fixture, primeira, segunda);

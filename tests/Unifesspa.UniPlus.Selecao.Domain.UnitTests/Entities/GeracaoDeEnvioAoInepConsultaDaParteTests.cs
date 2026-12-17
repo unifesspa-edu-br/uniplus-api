@@ -27,7 +27,7 @@ public sealed class GeracaoDeEnvioAoInepConsultaDaParteTests
     }
 
     private static GeracaoDeEnvioAoInep CriarGeracao(IReadOnlyCollection<Guid> ids) => GeracaoDeEnvioAoInep.Registrar(
-        new EdicaoDoEnemDaEtapa(Id(1), Id(2), "2026"), "codigo", "v1", new string('a', 64),
+        new EdicaoDoEnemDaEtapa(Id(1), Id(2), "2026"), OrigemDoAtoDeTeste.Nova(), "codigo", "v1", new string('a', 64),
         new AutoriaDoRegistro("conta-ficticia", null, DateTimeOffset.UnixEpoch), ids);
 
     private static Guid Id(int valor) => Guid.Parse($"00000000-0000-0000-0000-{valor:x12}");

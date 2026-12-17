@@ -23,7 +23,7 @@ internal sealed class ApoioDaEvidenciaDoInepDeTeste(InscricaoDbFixture fixture, 
 
     public async Task<GeracaoDeEnvioAoInep> EnviarAsync(DateTimeOffset instante, params Guid[] inscricoes)
     {
-        GeracaoDeEnvioAoInep envio = GeracaoDeEnvioAoInep.Registrar(new(escopo.ProcessoId, escopo.EtapaId, Edicao),
+        GeracaoDeEnvioAoInep envio = GeracaoDeEnvioAoInep.Registrar(new(escopo.ProcessoId, escopo.EtapaId, Edicao), escopo.Origem,
             "INEP_ENVIO", "v1", Hash, new("conta-ficticia", null, instante), inscricoes);
         await using UniPlusDbContext contexto = fixture.CreateDbContext();
         contexto.GeracoesDeEnvioAoInep.Add(envio);

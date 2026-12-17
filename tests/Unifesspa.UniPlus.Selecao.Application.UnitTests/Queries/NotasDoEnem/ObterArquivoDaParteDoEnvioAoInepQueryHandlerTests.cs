@@ -87,7 +87,7 @@ public sealed class ObterArquivoDaParteDoEnvioAoInepQueryHandlerTests
     {
         string hash = alterarHash ? new string('a', 64) : CatalogoDeLeiautesDoInep.EnemEnvioV1.Hash;
         GeracaoDeEnvioAoInep envio = GeracaoDeEnvioAoInep.Registrar(
-            new(_cenario.ProcessoId, _cenario.EtapaSemEnem.Id, "2025"), codigo, "v1", hash,
+            new(_cenario.ProcessoId, _cenario.EtapaSemEnem.Id, "2025"), OrigemDoAtoDeTeste.Nova(), codigo, "v1", hash,
             new("conta", null, DateTimeOffset.UnixEpoch), [Guid.NewGuid()]);
         _geracoes.ObterAsync(_cenario.ProcessoId, _cenario.EtapaSemEnem.Id, "2025", envio.Id, Arg.Any<CancellationToken>()).Returns(envio);
         return envio;

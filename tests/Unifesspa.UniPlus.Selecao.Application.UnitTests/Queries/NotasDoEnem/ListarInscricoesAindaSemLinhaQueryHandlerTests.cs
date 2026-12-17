@@ -170,7 +170,7 @@ public sealed class ListarInscricoesAindaSemLinhaQueryHandlerTests
     }
 
     private static AtoAutorizadoDaBanca AtoDaBanca(Guid versao) =>
-        new(versao, new UnidadeDaFase(Guid.CreateVersion7(), DecisoesDeAcessoDeTeste.UnidadeDona), VinculosDaBanca.From(Guid.CreateVersion7(), BancaDoAto).Value!);
+        new(versao, new UnidadeDaFase(Guid.CreateVersion7(), DecisoesDeAcessoDeTeste.UnidadeDona), Guid.CreateVersion7(), VinculosDaBanca.From(Guid.CreateVersion7(), BancaDoAto).Value!);
 
     private ResolvedorDoEscopoDeNotasDoEnem Escopos() => _cenario.Escopos(CenarioDoEnemDeTeste.DepoisDoEncerramento);
 

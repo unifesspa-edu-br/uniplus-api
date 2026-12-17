@@ -102,7 +102,7 @@ public sealed class LeitorDasEdicoesDoEnemTests(InscricaoDbFixture fixture) : IC
     private static GeracaoDeEnvioAoInep CriarEnvio(Escopo escopo, string edicao, Guid[] inscricoes)
     {
         var envio = GeracaoDeEnvioAoInep.Registrar(new(escopo.ProcessoId, escopo.EtapaId, edicao),
-            "INEP_ENVIO", "v1", Hash, new("conta-ficticia", null, DateTimeOffset.UnixEpoch), inscricoes);
+            escopo.Origem, "INEP_ENVIO", "v1", Hash, new("conta-ficticia", null, DateTimeOffset.UnixEpoch), inscricoes);
         return envio;
     }
 

@@ -62,7 +62,7 @@ public sealed class ImportarNotasDoEnemCommandHandlerTests
     {
         Guid[] ids = [.. Pessoas.Select(_ => Guid.NewGuid()).Order()];
         GeracaoDeEnvioAoInep envio = GeracaoDeEnvioAoInep.Registrar(
-            new(_cenario.ProcessoId, _cenario.EtapaDoEnem.Id, Edicao), "envio", "v1", new string('a', 64),
+            new(_cenario.ProcessoId, _cenario.EtapaDoEnem.Id, Edicao), OrigemDoAtoDeTeste.Nova(), "envio", "v1", new string('a', 64),
             new("teste", null, DateTimeOffset.UtcNow), ids);
         _envioId = envio.Id;
         _geracoes.ObterIdDoEnvioAtualAsync(_cenario.ProcessoId, _cenario.EtapaDoEnem.Id, Edicao, Arg.Any<CancellationToken>()).Returns(_envioId);

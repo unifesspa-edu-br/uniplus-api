@@ -17,6 +17,7 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Records;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Repositories;
+using Unifesspa.UniPlus.Selecao.IntegrationTests.NotasDoEnem;
 using Unifesspa.UniPlus.Testes.Compartilhado;
 
 using static CenarioDeFasesDoProcessoPublicado;
@@ -143,8 +144,9 @@ internal sealed class ApoioDaUnidadeDaFaseNaVersaoVigente
         InscricaoRecord inscricao = InscricaoSubmetida(processoId, DateTimeOffset.UtcNow);
         inscricao.Situacao = SituacaoInscricao.Rascunho;
         semeadura.Inscricoes.Add(inscricao);
+        OrigemDoAtoDaBanca origem = await OrigemDoEnvioDeTeste.DoProcessoAsync(semeadura, processoId);
         semeadura.GeracoesDeEnvioAoInep.Add(GeracaoDeEnvioAoInep.Registrar(
-            new(processoId, etapaId, "2026"), "INEP_ENEM_ENVIO", "v1", new string('d', 64), new("conta-admin", null, DateTimeOffset.UtcNow), [inscricao.Id]));
+            new(processoId, etapaId, "2026"), origem, "INEP_ENEM_ENVIO", "v1", new string('d', 64), new("conta-admin", null, DateTimeOffset.UtcNow), [inscricao.Id]));
         await semeadura.SaveChangesAsync();
     }
 }

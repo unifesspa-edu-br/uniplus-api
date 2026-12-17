@@ -30,7 +30,7 @@ public sealed class CorrespondenciaDaParteNaPreparacaoTests
 
     public CorrespondenciaDaParteNaPreparacaoTests()
     {
-        _envio = GeracaoDeEnvioAoInep.Registrar(new(_cenario.ProcessoId, _cenario.EtapaDoEnem.Id, "2025"),
+        _envio = GeracaoDeEnvioAoInep.Registrar(new(_cenario.ProcessoId, _cenario.EtapaDoEnem.Id, "2025"), OrigemDoAtoDeTeste.Nova(),
             "envio", "v1", new string('a', 64), new("teste", null, DateTimeOffset.UtcNow), _ids);
         _geracoes.ObterAsync(_cenario.ProcessoId, _cenario.EtapaDoEnem.Id, "2025", _envio.Id, Arg.Any<CancellationToken>()).Returns(_envio);
         _fuso.Resolver().Returns(Result<TimeZoneInfo>.Success(TimeZoneInfo.Utc));

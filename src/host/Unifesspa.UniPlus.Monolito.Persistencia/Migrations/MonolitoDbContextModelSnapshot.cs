@@ -15995,6 +15995,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
 
                             t.HasCheckConstraint("ck_geracoes_de_envio_ao_inep_leiaute_hash", "leiaute_hash ~ '^[0-9a-f]{64}$'");
 
+                            t.HasCheckConstraint("ck_geracoes_de_envio_ao_inep_origem", "num_nonnulls(tipo_fase_origem_id, versao_configuracao_id, banca_id) IN (0, 3)");
+
                             t.HasCheckConstraint("ck_geracoes_de_envio_ao_inep_total", "total_de_cpfs >= 0");
                         });
                 });
@@ -26198,6 +26200,58 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_geracoes_de_envio_ao_inep_processo_seletivo");
+
+                    b.OwnsOne("Unifesspa.UniPlus.Selecao.Domain.ValueObjects.OrigemDoAtoDaBanca", "Origem", b1 =>
+                        {
+                            b1.Property<Guid>("GeracaoDeEnvioAoInepId")
+                                .HasColumnType("uuid")
+                                .HasColumnName("id");
+
+                            b1.Property<Guid>("BancaId")
+                                .HasColumnType("uuid")
+                                .HasColumnName("banca_id")
+                                .HasComment("Identidade permanente da banca que gerou o envio; vazia nos envios gerados antes de a origem ser guardada.");
+
+                            b1.Property<Guid>("TipoFaseOrigemId")
+                                .HasColumnType("uuid")
+                                .HasColumnName("tipo_fase_origem_id")
+                                .HasComment("Tipo da fase do cronograma em que a banca atuou; vazio nos envios gerados antes de a origem ser guardada.");
+
+                            b1.Property<Guid>("VersaoConfiguracaoId")
+                                .HasColumnType("uuid")
+                                .HasColumnName("versao_configuracao_id")
+                                .HasComment("Versão da configuração em que o acesso ao envio foi decidido; vazia nos envios gerados antes de a origem ser guardada.");
+
+                            b1.HasKey("GeracaoDeEnvioAoInepId");
+
+                            b1.HasIndex("BancaId")
+                                .HasDatabaseName("ix_geracoes_de_envio_ao_inep_banca_id");
+
+                            b1.HasIndex("VersaoConfiguracaoId")
+                                .HasDatabaseName("ix_geracoes_de_envio_ao_inep_versao_configuracao_id");
+
+                            b1.ToTable("geracoes_de_envio_ao_inep", "selecao");
+
+                            b1.HasOne("Unifesspa.UniPlus.Selecao.Domain.Entities.IdentidadeDaBanca", null)
+                                .WithMany()
+                                .HasForeignKey("BancaId")
+                                .OnDelete(DeleteBehavior.Restrict)
+                                .IsRequired()
+                                .HasConstraintName("fk_geracoes_de_envio_ao_inep_banca");
+
+                            b1.WithOwner()
+                                .HasForeignKey("GeracaoDeEnvioAoInepId")
+                                .HasConstraintName("fk_geracoes_de_envio_ao_inep_geracoes_de_envio_ao_inep_id");
+
+                            b1.HasOne("Unifesspa.UniPlus.Selecao.Domain.Entities.VersaoConfiguracao", null)
+                                .WithMany()
+                                .HasForeignKey("VersaoConfiguracaoId")
+                                .OnDelete(DeleteBehavior.Restrict)
+                                .IsRequired()
+                                .HasConstraintName("fk_geracoes_de_envio_ao_inep_versao_configuracao");
+                        });
+
+                    b.Navigation("Origem");
                 });
 
             modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.GrupoColetado", b =>
