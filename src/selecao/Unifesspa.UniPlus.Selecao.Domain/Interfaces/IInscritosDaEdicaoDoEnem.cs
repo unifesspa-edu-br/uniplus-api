@@ -17,4 +17,12 @@ public interface IInscritosDaEdicaoDoEnem
     /// </summary>
     Task<IReadOnlyList<string>> ListarCpfsAsync(
         Guid processoSeletivoId, string edicaoCodigo, CancellationToken cancellationToken = default);
+    /// <summary>Identificadores ordenados para dividir o envio sem decifrar CPFs.</summary>
+    Task<IReadOnlyList<Guid>> ListarIdsDasInscricoesAsync(
+        Guid processoSeletivoId, string edicaoCodigo, CancellationToken cancellationToken = default);
+
+    /// <summary>CPFs únicos e ordenados para montar uma parte do envio.</summary>
+    Task<IReadOnlyList<string>> ListarCpfsDasInscricoesAsync(
+        IReadOnlyCollection<Guid> inscricaoIds, CancellationToken cancellationToken = default);
+
 }
