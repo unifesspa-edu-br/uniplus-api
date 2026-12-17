@@ -14,21 +14,16 @@ using Kernel.Results;
 using Queries.NotasDoEnem;
 
 public sealed partial class ArquivoDaParteDoEnvioAoInep(
-    IGeracaoDeEnvioAoInepRepository geracoes, IInscritosDaEdicaoDoEnem inscritos)
+    LeitorDoEnvioDaEdicao leitor, IInscritosDaEdicaoDoEnem inscritos)
 {
     public async Task<Result<ArquivoDaParteDoEnvioDto>> ObterAsync(
         ObterArquivoDaParteDoEnvioAoInepQuery query, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(query);
-        GeracaoDeEnvioAoInep? envio = await geracoes.ObterAsync(query.ProcessoSeletivoId, query.EtapaProcessoId,
-            query.Edicao, query.EnvioId, cancellationToken).ConfigureAwait(false);
-        if (envio is null)
-        {
-            return Falha(NotasDoEnemErrorCodes.EnvioAoInepNaoEncontrado, "O envio informado não pertence a esta edição do processo.");
-        }
-        IReadOnlyList<Guid> ids = envio.InscricaoIdsDaParte(query.NumeroDaParte);
-        return ids.Count == 0 ? Falha(NotasDoEnemErrorCodes.ParteDoEnvioNaoEncontrada, "A parte informada não foi encontrada.")
-            : await EscreverAsync(envio, query, ids, cancellationToken).ConfigureAwait(false);
+        Result<ParteDoEnvioLida> parte = await leitor.ObterParteAsync(query.ProcessoSeletivoId, query.EtapaProcessoId,
+            query.Edicao, query.EnvioId, query.NumeroDaParte, cancellationToken).ConfigureAwait(false);
+        return parte.IsFailure ? Result<ArquivoDaParteDoEnvioDto>.ValidationFailure(parte.Errors)
+            : await EscreverAsync(parte.Value!.Envio, query, parte.Value.InscricaoIds, cancellationToken).ConfigureAwait(false);
     }
 
     private async Task<Result<ArquivoDaParteDoEnvioDto>> EscreverAsync(GeracaoDeEnvioAoInep envio,

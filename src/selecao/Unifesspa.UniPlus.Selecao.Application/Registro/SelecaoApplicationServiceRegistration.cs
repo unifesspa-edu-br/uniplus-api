@@ -181,6 +181,8 @@ public static class SelecaoApplicationServiceRegistration
     private static void AddNotasDoEnem(IServiceCollection services)
     {
         services.AddScoped<ResolvedorDoEscopoDeNotasDoEnem>();
+        services.AddScoped<LeitorDoEnvioDaEdicao>();
+        services.AddScoped<RegistroDoRecebimentoDoRetorno>();
         services.AddScoped<PreparacaoDaImportacaoDeNotas>();
         services.AddScoped<ImportacaoDasNotasDoEnem>();
         services.AddScoped<RecebimentoDoRetornoDoInep>();

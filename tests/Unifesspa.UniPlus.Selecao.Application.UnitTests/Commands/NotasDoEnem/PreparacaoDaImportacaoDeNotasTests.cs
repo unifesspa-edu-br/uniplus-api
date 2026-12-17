@@ -25,7 +25,7 @@ public sealed class PreparacaoDaImportacaoDeNotasTests
     private readonly IResolvedorFusoInstitucional _fuso = Substitute.For<IResolvedorFusoInstitucional>();
 
     private PreparacaoDaImportacaoDeNotas Preparacao() => new(new(_cenario.Processos, _cenario.Codecs), _indices,
-        _fuso, new RelogioFixo(CenarioDoEnemDeTeste.DepoisDoEncerramento), _geracoes, _inscritos);
+        _fuso, new RelogioFixo(CenarioDoEnemDeTeste.DepoisDoEncerramento), new(_geracoes), _inscritos);
 
     private ImportarNotasDoEnemCommand Comando(Guid etapa, string leiaute, string? envio, string? parte) =>
         new(_cenario.ProcessoId, etapa, "2025", leiaute, "v1", Bytes([Linha(PersonasDeTeste.Candidatas[0], 1)]), new(envio, parte));

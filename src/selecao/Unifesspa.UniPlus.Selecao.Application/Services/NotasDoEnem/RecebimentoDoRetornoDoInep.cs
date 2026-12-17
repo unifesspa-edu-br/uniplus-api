@@ -8,24 +8,22 @@ using Domain.Errors;
 using Domain.Interfaces;
 using Domain.Services;
 
-using DTOs.NotasDoEnem;
-
 using Kernel.Results;
 
-using Microsoft.Extensions.Logging;
+using Unifesspa.UniPlus.Application.Abstractions.Interfaces;
 
-using Unifesspa.UniPlus.Application.Abstractions.Authentication;
-
-public sealed partial class RecebimentoDoRetornoDoInep(ImportacaoDasNotasDoEnem importacao,
+public sealed class RecebimentoDoRetornoDoInep(ImportacaoDasNotasDoEnem importacao,
     ILoteDeNotasDoEnemRepository lotes, IRecebimentoDeParteDoEnvioRepository recebimentos,
-    IGeracaoDeEnvioAoInepRepository geracoes, IUserContext usuario, ILogger<RecebimentoDoRetornoDoInep> logger)
+    IGeracaoDeEnvioAoInepRepository geracoes, ResolvedorDoEscopoDeNotasDoEnem escopos,
+    IResolvedorFusoInstitucional fuso, RegistroDoRecebimentoDoRetorno registro)
 {
     public async Task<Result<DesfechoDoRecebimento>> ConcluirAsync(ImportarNotasDoEnemCommand command,
-        ImportacaoDeNotasPreparada preparada, DateTimeOffset agora, CancellationToken cancellationToken)
+        ImportacaoDeNotasPreparada preparada, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(command);
         ArgumentNullException.ThrowIfNull(preparada);
-        Result<EscopoDeNotasDoEnem> escopo = await importacao.ResolverEscopoAsync(command, cancellationToken).ConfigureAwait(false);
+        DateTimeOffset agora = registro.Agora;
+        Result<EscopoDeNotasDoEnem> escopo = await escopos.ResolverAsync(command.ProcessoSeletivoId, command.EtapaProcessoId, command.Edicao, true, cancellationToken).ConfigureAwait(false);
         if (escopo.IsFailure)
         {
             return Result<DesfechoDoRecebimento>.ValidationFailure(escopo.Errors);
@@ -55,7 +53,7 @@ public sealed partial class RecebimentoDoRetornoDoInep(ImportacaoDasNotasDoEnem 
     private List<FieldError> ConferirRecusas(EscopoDeNotasDoEnem escopo, DateTimeOffset agora, EfeitoDoRecebimentoDoRetorno efeito)
     {
         List<FieldError> recusas = [];
-        if (importacao.ConferirInscricoes(escopo, agora) is { } encerramento)
+        if (ResolvedorDoEscopoDeNotasDoEnem.ConferirInscricoesEncerradas(escopo, agora, fuso) is { } encerramento)
         {
             recusas.Add(new FieldError(null, encerramento));
         }
@@ -79,34 +77,13 @@ public sealed partial class RecebimentoDoRetornoDoInep(ImportacaoDasNotasDoEnem 
         }
         if (estado.Efeito != EfeitoDoRecebimentoDoRetorno.SemEfeito)
         {
-            RecebimentoDeParteDoEnvio recebimento = await RegistrarRecebimentoAsync(preparada, lote!, agora, cancellationToken).ConfigureAwait(false);
+            RecebimentoDeParteDoEnvio recebimento = await registro.RegistrarAsync(preparada, lote!, agora, cancellationToken).ConfigureAwait(false);
             estado = estado with { Recebimento = recebimento };
         }
         return Result<DesfechoDoRecebimento>.Success(new(lote!, estado.Recebimento, estado.Efeito) { DoUltimoEnvio = estado.DoUltimoEnvio });
     }
 
-    private async Task<RecebimentoDeParteDoEnvio> RegistrarRecebimentoAsync(
-        ImportacaoDeNotasPreparada preparada, LoteDeNotasDoEnem lote, DateTimeOffset agora, CancellationToken cancellationToken)
-    {
-        RecebimentoDeParteDoEnvio recebimento = RecebimentoDeParteDoEnvio.Registrar(preparada.Parte.EnvioId,
-            preparada.Parte.NumeroDaParte, lote.Id, new(usuario.UserId ?? string.Empty, usuario.NomeCompleto, agora));
-        await recebimentos.AdicionarAsync(recebimento, cancellationToken).ConfigureAwait(false);
-        return recebimento;
-    }
-
-    public Result<ImportacaoDeNotasDto> Responder(DesfechoDoRecebimento desfecho)
-    {
-        ArgumentNullException.ThrowIfNull(desfecho);
-        bool criado = desfecho.Efeito is EfeitoDoRecebimentoDoRetorno.RegistrarSoORecebimento or EfeitoDoRecebimentoDoRetorno.RegistrarLoteERecebimento;
-        RecebimentoDeParteDoEnvio recebimento = desfecho.Recebimento!;
-        LogImportacao(desfecho.Lote.Id, desfecho.Lote.ProcessoSeletivoId,
-            desfecho.Efeito == EfeitoDoRecebimentoDoRetorno.RegistrarLoteERecebimento ? desfecho.Lote.TotalDeInscritosAtualizados : 0);
-        return Result<ImportacaoDeNotasDto>.Success(new(desfecho.Lote.Id, desfecho.Lote.TotalDeInscritosAtualizados, criado,
-            new(recebimento.Id, recebimento.GeracaoDeEnvioId, recebimento.NumeroDaParte, criado, desfecho.DoUltimoEnvio)));
-    }
     private sealed record EstadoDoRetorno(LoteDeNotasDoEnem? Lote, RecebimentoDeParteDoEnvio? Recebimento,
         EfeitoDoRecebimentoDoRetorno Efeito, bool DoUltimoEnvio);
 
-    [LoggerMessage(Level = LogLevel.Information, Message = "Importação {LoteId} de notas do ENEM no processo {ProcessoId}: {PessoasAtualizadas} pessoas atualizadas")]
-    private partial void LogImportacao(Guid loteId, Guid processoId, int pessoasAtualizadas);
 }

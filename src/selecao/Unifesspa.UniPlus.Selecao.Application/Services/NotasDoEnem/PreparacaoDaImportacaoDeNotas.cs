@@ -4,7 +4,6 @@ using System.Security.Cryptography;
 
 using Commands.NotasDoEnem;
 
-using Domain.Entities;
 using Domain.Errors;
 using Domain.Interfaces;
 using Domain.Leiautes;
@@ -18,7 +17,7 @@ using Unifesspa.UniPlus.Application.Abstractions.Interfaces;
 /// <summary>Confere o escopo e o retorno do INEP e calcula os índices antes do bloqueio do processo.</summary>
 public sealed class PreparacaoDaImportacaoDeNotas(ResolvedorDoEscopoDeNotasDoEnem escopos,
     IIndiceCegoDoCpf indices, IResolvedorFusoInstitucional fuso, TimeProvider relogio,
-    IGeracaoDeEnvioAoInepRepository geracoes, IInscritosDaEdicaoDoEnem inscritos)
+    LeitorDoEnvioDaEdicao leitor, IInscritosDaEdicaoDoEnem inscritos)
 {
     public async Task<Result<ImportacaoDeNotasPreparada>> PrepararAsync(ImportarNotasDoEnemCommand command, CancellationToken cancellationToken)
     {
@@ -76,16 +75,10 @@ public sealed class PreparacaoDaImportacaoDeNotas(ResolvedorDoEscopoDeNotasDoEne
     private async Task<IReadOnlyList<Guid>?> ObterParteAsync(ImportarNotasDoEnemCommand command,
         ParteInformadaDoRetorno parte, List<FieldError> recusas, CancellationToken cancellationToken)
     {
-        GeracaoDeEnvioAoInep? envio = await geracoes.ObterAsync(command.ProcessoSeletivoId, command.EtapaProcessoId,
-            command.Edicao, parte.EnvioId, cancellationToken).ConfigureAwait(false);
-        IReadOnlyList<Guid>? ids = envio?.InscricaoIdsDaParte(parte.NumeroDaParte);
-        if (ids is null || ids.Count == 0)
-        {
-            string codigo = envio is null ? NotasDoEnemErrorCodes.EnvioAoInepNaoEncontrado : NotasDoEnemErrorCodes.ParteDoEnvioNaoEncontrada;
-            string mensagem = envio is null ? "O envio informado não pertence a esta edição do processo." : "A parte informada não foi encontrada.";
-            recusas.Add(new FieldError(null, new DomainError(codigo, mensagem)));
-        }
-        return ids;
+        Result<ParteDoEnvioLida> resultado = await leitor.ObterParteAsync(command.ProcessoSeletivoId, command.EtapaProcessoId,
+            command.Edicao, parte.EnvioId, parte.NumeroDaParte, cancellationToken).ConfigureAwait(false);
+        recusas.AddRange(resultado.Errors);
+        return resultado.Value?.InscricaoIds;
     }
 
     private async Task<Result<ImportacaoDeNotasPreparada>> ConferirPertencimentoAsync(byte[] conteudo, LeiauteDeRetornoDoInep leiaute,
@@ -98,9 +91,9 @@ public sealed class PreparacaoDaImportacaoDeNotas(ResolvedorDoEscopoDeNotasDoEne
         }
         IReadOnlyDictionary<string, IndiceCegoDoCpf> calculados = await indices.CalcularAsync(cpfs, cancellationToken).ConfigureAwait(false);
         IReadOnlyList<IndiceCegoDoCpf> indicesDaParte = await inscritos.ListarIndicesDasInscricoesAsync(ids, cancellationToken).ConfigureAwait(false);
-        if (!ComprovacaoDoRetornoDaParte.PertenceTodoOArquivoAParte(calculados.Values.ToArray(), indicesDaParte))
+        int quantidade = ComprovacaoDoRetornoDaParte.QuantosNaoPertencemAParte(calculados.Values.ToArray(), indicesDaParte);
+        if (quantidade > 0)
         {
-            int quantidade = calculados.Values.Count(indice => !indicesDaParte.Contains(indice));
             return RecusarCorrespondencia($"{quantidade} CPF do arquivo não pertencem à parte informada.");
         }
         string hash = Convert.ToHexStringLower(SHA256.HashData(conteudo));

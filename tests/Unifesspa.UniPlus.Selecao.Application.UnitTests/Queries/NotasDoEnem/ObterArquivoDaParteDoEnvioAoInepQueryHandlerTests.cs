@@ -40,7 +40,7 @@ public sealed class ObterArquivoDaParteDoEnvioAoInepQueryHandlerTests
     {
         GeracaoDeEnvioAoInep envio = PrepararEnvio();
         _geracoes.ObterAsync(_cenario.ProcessoId, _cenario.EtapaSemEnem.Id, "2025/á", envio.Id, Arg.Any<CancellationToken>()).Returns(envio);
-        ArquivoDaParteDoEnvioAoInep arquivo = new(_geracoes, _inscritos);
+        ArquivoDaParteDoEnvioAoInep arquivo = new(new(_geracoes), _inscritos);
         Result<ArquivoDaParteDoEnvioDto> resultado = await arquivo.ObterAsync(
             new(_cenario.ProcessoId, _cenario.EtapaSemEnem.Id, "2025/á", envio.Id, 1), default);
         resultado.Value!.NomeSugerido.Should().Be("envio-inep-enem-2025__-parte-1.txt");
@@ -106,5 +106,5 @@ public sealed class ObterArquivoDaParteDoEnvioAoInepQueryHandlerTests
 
     private Task<Result<ArquivoDaParteDoEnvioDto>> ObterAsync(Guid envio, int numero, Guid? etapa = null) =>
         ObterArquivoDaParteDoEnvioAoInepQueryHandler.Handle(new(_cenario.ProcessoId, etapa ?? _cenario.EtapaSemEnem.Id, "2025", envio, numero),
-            new(_cenario.Processos, _cenario.Codecs), new(_geracoes, _inscritos), default);
+            new(_cenario.Processos, _cenario.Codecs), new(new(_geracoes), _inscritos), default);
 }

@@ -14,19 +14,10 @@ using Kernel.Results;
 
 
 using Unifesspa.UniPlus.Application.Abstractions.Authentication;
-using Unifesspa.UniPlus.Application.Abstractions.Interfaces;
 
 /// <summary>Confere de novo a versão divulgada sob o bloqueio e registra a importação.</summary>
-public sealed class ImportacaoDasNotasDoEnem(ResolvedorDoEscopoDeNotasDoEnem escopos,
-    ILoteDeNotasDoEnemRepository lotes, IInscritosDaEdicaoDoEnem inscritos, IUserContext usuario,
-    IResolvedorFusoInstitucional fuso)
+public sealed class ImportacaoDasNotasDoEnem(ILoteDeNotasDoEnemRepository lotes, IInscritosDaEdicaoDoEnem inscritos, IUserContext usuario)
 {
-    internal Task<Result<EscopoDeNotasDoEnem>> ResolverEscopoAsync(ImportarNotasDoEnemCommand command, CancellationToken cancellationToken) =>
-        escopos.ResolverAsync(command.ProcessoSeletivoId, command.EtapaProcessoId, command.Edicao, true, cancellationToken);
-
-    internal DomainError? ConferirInscricoes(EscopoDeNotasDoEnem escopo, DateTimeOffset agora) =>
-        ResolvedorDoEscopoDeNotasDoEnem.ConferirInscricoesEncerradas(escopo, agora, fuso);
-
     internal async Task<Result<LoteDeNotasDoEnem>> RegistrarAsync(EscopoDeNotasDoEnem escopo,
         ImportacaoDeNotasPreparada preparada, DateTimeOffset agora, CancellationToken cancellationToken)
     {

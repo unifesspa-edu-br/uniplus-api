@@ -90,10 +90,11 @@ public sealed class ImportarNotasDoEnemCommandHandlerTests
         ResolvedorDoEscopoDeNotasDoEnem escopos = new(_cenario.Processos, _cenario.Codecs);
         RelogioFixo relogio = new(agora);
         ResolvedorFusoDeTeste fuso = new();
-        PreparacaoDaImportacaoDeNotas preparacao = new(escopos, _indices, fuso, relogio, _geracoes, _inscritos);
-        ImportacaoDasNotasDoEnem importacao = new(escopos, _lotes, _inscritos, _usuario, fuso);
-        RecebimentoDoRetornoDoInep recebimento = new(importacao, _lotes, _recebimentos, _geracoes, _usuario, NullLogger<RecebimentoDoRetornoDoInep>.Instance);
-        return ImportarNotasDoEnemCommandHandler.Handle(command, preparacao, recebimento, _cenario.Processos, _unitOfWork, relogio, CancellationToken.None);
+        PreparacaoDaImportacaoDeNotas preparacao = new(escopos, _indices, fuso, relogio, new(_geracoes), _inscritos);
+        ImportacaoDasNotasDoEnem importacao = new(_lotes, _inscritos, _usuario);
+        RegistroDoRecebimentoDoRetorno registro = new(_recebimentos, _usuario, NullLogger<RecebimentoDoRetornoDoInep>.Instance, relogio);
+        RecebimentoDoRetornoDoInep recebimento = new(importacao, _lotes, _recebimentos, _geracoes, escopos, fuso, registro);
+        return ImportarNotasDoEnemCommandHandler.Handle(command, preparacao, recebimento, _cenario.Processos, _unitOfWork, registro, CancellationToken.None);
     }
 
     private static byte[] Arquivo(params int[] pessoas) => Bytes([.. pessoas.Select(i => Linha(Pessoas[i], i + 1))]);

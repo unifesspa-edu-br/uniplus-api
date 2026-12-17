@@ -15,20 +15,24 @@ public sealed class ComprovacaoDoRetornoDaParteTests
         ComprovacaoDoRetornoDaParte.CabeNaParte(arquivo, parte).Should().Be(esperado);
 
     [Fact]
-    public void PertenceTodoOArquivoAParte_ArquivoVazio_Pertence() =>
-        ComprovacaoDoRetornoDaParte.PertenceTodoOArquivoAParte([], [Indice(1)]).Should().BeTrue();
+    public void QuantosNaoPertencemAParte_ArquivoVazio_Pertence() =>
+        ComprovacaoDoRetornoDaParte.QuantosNaoPertencemAParte([], [Indice(1)]).Should().Be(0);
 
     [Fact]
-    public void PertenceTodoOArquivoAParte_TodosOsIndicesNaParte_Pertence() =>
-        ComprovacaoDoRetornoDaParte.PertenceTodoOArquivoAParte([Indice(1)], [Indice(1), Indice(2)]).Should().BeTrue();
+    public void QuantosNaoPertencemAParte_TodosOsIndicesNaParte_Pertence() =>
+        ComprovacaoDoRetornoDaParte.QuantosNaoPertencemAParte([Indice(1)], [Indice(1), Indice(2)]).Should().Be(0);
 
     [Fact]
-    public void PertenceTodoOArquivoAParte_IndiceForaDaParte_NaoPertence() =>
-        ComprovacaoDoRetornoDaParte.PertenceTodoOArquivoAParte([Indice(1), Indice(2)], [Indice(1)]).Should().BeFalse();
+    public void QuantosNaoPertencemAParte_IndiceForaDaParte_NaoPertence() =>
+        ComprovacaoDoRetornoDaParte.QuantosNaoPertencemAParte([Indice(1), Indice(2)], [Indice(1)]).Should().Be(1);
 
     [Fact]
-    public void PertenceTodoOArquivoAParte_ParteVaziaEArquivoNaoVazio_NaoPertence() =>
-        ComprovacaoDoRetornoDaParte.PertenceTodoOArquivoAParte([Indice(1)], []).Should().BeFalse();
+    public void QuantosNaoPertencemAParte_ParteVaziaEArquivoNaoVazio_NaoPertence() =>
+        ComprovacaoDoRetornoDaParte.QuantosNaoPertencemAParte([Indice(1)], []).Should().Be(1);
+
+    [Fact]
+    public void QuantosNaoPertencemAParte_TodosForaDaParte_ContaTodos() =>
+        ComprovacaoDoRetornoDaParte.QuantosNaoPertencemAParte([Indice(1), Indice(2)], [Indice(3)]).Should().Be(2);
 
     private static IndiceCegoDoCpf Indice(byte valor) => IndiceCegoDoCpf.De([valor]);
 }
