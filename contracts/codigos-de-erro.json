@@ -4762,6 +4762,16 @@
       "titulo": "A consequência da ausência que muda o resultado exige banca que avalia o mérito"
     },
     {
+      "codigo": "uniplus.selecao.banca.consulta_de_conta_indisponivel",
+      "status": 503,
+      "titulo": "Consulta de conta indisponível"
+    },
+    {
+      "codigo": "uniplus.selecao.banca.conta_nao_encontrada",
+      "status": 404,
+      "titulo": "Conta não encontrada"
+    },
+    {
       "codigo": "uniplus.selecao.banca.criterio_obrigatorio",
       "status": 422,
       "titulo": "A deliberação colegiada declara o critério de votação"
@@ -4910,6 +4920,11 @@
       "codigo": "uniplus.selecao.banca.limite_de_cadastros_invalido",
       "status": 422,
       "titulo": "Limite de cadastros inválido"
+    },
+    {
+      "codigo": "uniplus.selecao.banca.limite_de_consultas_excedido",
+      "status": 429,
+      "titulo": "Limite de consultas atingido"
     },
     {
       "codigo": "uniplus.selecao.banca.modalidade_da_convocacao_desconhecida",

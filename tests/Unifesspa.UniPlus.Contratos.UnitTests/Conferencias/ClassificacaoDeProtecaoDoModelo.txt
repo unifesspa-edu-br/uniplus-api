@@ -2022,6 +2022,11 @@ selecao.lancamentos_de_nota.inscricao_id: Pessoal
 selecao.lancamentos_de_nota.item_codigo: Pessoal
 selecao.lancamentos_de_nota.nota: Pessoal
 selecao.lancamentos_de_nota.situacao: Pessoal
+selecao.limites_de_consulta_de_conta.inicio_do_periodo: Interno
+selecao.limites_de_consulta_de_conta.quantidade: Interno
+selecao.limites_de_consulta_de_conta.quantidade_permitida: Interno
+selecao.limites_de_consulta_de_conta.resumo_da_conta: Pessoal
+selecao.limites_de_consulta_de_conta.vence_em: Interno
 selecao.limites_de_escolhas_do_dado.codigo_do_dado: Interno
 selecao.limites_de_escolhas_do_dado.created_at: Interno
 selecao.limites_de_escolhas_do_dado.id: Interno
