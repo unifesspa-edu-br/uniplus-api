@@ -51,12 +51,12 @@ internal static class LeituraDoCronograma
         List<FaseCronograma> fases = [];
         for (int i = 0; i < array.Count; i++)
         {
-            FaseCronograma? fase = LerFase(leitor, leitor.ItemObjeto(array, i, "cronogramaFases.fases"), $"cronogramaFases.fases[{i}]", conferencias);
+            JsonObject item = leitor.ItemObjeto(array, i, "cronogramaFases.fases");
+            FaseCronograma? fase = leitor.Falhou ? null : LerFase(leitor, item, $"cronogramaFases.fases[{i}]", conferencias);
             if (fase is null)
             {
                 return [];
             }
-
             fases.Add(fase);
         }
 
@@ -66,7 +66,8 @@ internal static class LeituraDoCronograma
 
     private static FaseCronograma? LerFase(LeitorEnvelope leitor, JsonObject item, string path, List<ConferenciaDaBancaDeclarada> conferencias)
     {
-        leitor.ExigirChaves(item, path, [.. ChavesDaFase, .. VinculosDaPreAnaliseNoEnvelope.DaFase(leitor.SchemaVersion)]);
+        leitor.ExigirChaves(item, path, [.. ChavesDaFase, .. VinculosDaPreAnaliseNoEnvelope.DaFase(leitor.SchemaVersion),
+            .. AssinantesDaFaseNoRegistroPublicado.DaFase(leitor.SchemaVersion, item)]);
 
         Guid id = leitor.Identificador(item, "id", path);
         ChaveLocal chave = ChavesNoEnvelope.Ler(leitor, item, path);
@@ -124,30 +125,18 @@ internal static class LeituraDoCronograma
         IReadOnlyList<string> tipos = leitor.Falhou ? [] : TiposDeDecisaoNoEnvelope.Ler(leitor, item, path);
         RegraDeHomologacaoDasInscricoes? regraDeHomologacao = leitor.Falhou ? null : RegraDeHomologacaoNoEnvelope.Ler(leitor, item, path);
 
-        return leitor.Falhou
-            ? null
-            : Montar(
-                leitor, identidade, origem, decisoes with { UnidadeResponsavel = unidade },
-                new(produtos, regraRecurso, tipos, regraDeHomologacao), bancas, path);
+        IReadOnlyList<string>? assinantes = AssinantesDaFaseNoRegistroPublicado.Ler(leitor, item, path);
+        if (leitor.Falhou) return null;
+        Result<FaseCronograma> fase = ConferirEReidratar(identidade, origem, decisoes with { UnidadeResponsavel = unidade },
+            new(produtos, regraRecurso, tipos, regraDeHomologacao), bancas.Bancas, assinantes);
+        return ConferirFaseReidratada(leitor, path, bancas, fase);
     }
 
-    private static FaseCronograma? Montar(
-        LeitorEnvelope leitor,
-        (Guid Id, ChaveLocal Chave) identidade,
-        OrigemDoTipoDeFase origem,
-        DecisoesDeCronogramaDaFase decisoes,
-        PublicacoesDaFase publicacoes,
-        BancasLidas<BancaRequerida> bancas,
-        string caminho)
+    private static FaseCronograma? ConferirFaseReidratada(
+        LeitorEnvelope leitor, string path, BancasLidas<BancaRequerida> bancas, Result<FaseCronograma> fase)
     {
-        Result<FaseCronograma> fase = ConferirEReidratar(identidade, origem, decisoes, publicacoes, bancas.Bancas);
-        if (fase.IsFailure)
-        {
-            return leitor.Propagar<FaseCronograma?>(LeitorEnvelope.NoProprioItem(fase.Errors), caminho);
-        }
-
+        if (fase.IsFailure) return leitor.Propagar<FaseCronograma?>(LeitorEnvelope.NoProprioItem(fase.Errors), path);
         bancas.ExigirQueSeguemARaiz(leitor, fase.Value!.BancasRequeridas.ToDictionary(static banca => banca.Id, static banca => banca.PosicaoNoTipo));
-
         return leitor.Falhou ? null : fase.Value;
     }
 
@@ -159,7 +148,8 @@ internal static class LeituraDoCronograma
         OrigemDoTipoDeFase origem,
         DecisoesDeCronogramaDaFase decisoes,
         PublicacoesDaFase publicacoes,
-        IReadOnlyList<BancaRequerida> bancas)
+        IReadOnlyList<BancaRequerida> bancas,
+        IReadOnlyList<string>? assinantes)
     {
         if (AncoraDoRecursoDaFase.Violacao(publicacoes.Produtos, publicacoes.RegraRecurso?.ProdutoAncoraId) is { } violacaoDaAncora)
         {
@@ -169,16 +159,8 @@ internal static class LeituraDoCronograma
         IReadOnlyList<FieldError> violacoes = CandidatosAtendidosPelasBancas.Violacoes(bancas);
         return violacoes.Count > 0
             ? Result<FaseCronograma>.ValidationFailure(violacoes)
-            : Reidratar(identidade, origem, decisoes, publicacoes, bancas);
+            : Result<FaseCronograma>.Success(FaseCronograma.Reidratar(identidade.Chave, identidade.Id, origem, decisoes, publicacoes, bancas, assinantes));
     }
-
-    private static Result<FaseCronograma> Reidratar(
-        (Guid Id, ChaveLocal Chave) identidade,
-        OrigemDoTipoDeFase origem,
-        DecisoesDeCronogramaDaFase decisoes,
-        PublicacoesDaFase publicacoes,
-        IReadOnlyList<BancaRequerida> bancas) =>
-        Result<FaseCronograma>.Success(FaseCronograma.Reidratar(identidade.Chave, identidade.Id, origem, decisoes, publicacoes, bancas));
 
     /// <summary>
     /// A unidade que responde pela fase, congelada por valor: <c>null</c> enquanto a fase não a

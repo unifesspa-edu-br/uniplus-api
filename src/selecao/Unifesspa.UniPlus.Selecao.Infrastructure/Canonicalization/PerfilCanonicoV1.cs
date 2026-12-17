@@ -27,7 +27,7 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 ///   estruturais são ASCII; a normalização de chaves de bloco opaco fica para quando a válvula
 ///   de escape deixar de ser exceção);</item>
 ///   <item>toda string de negócio de valor normalizada para <b>NFC</b> — a forma pré-composta e
-///   a sequência com acento combinante são o mesmo texto e viram os mesmos bytes;</item>
+///   a sequência com acento combinante são o mesmo texto e viram os mesmos bytes, exceto os códigos dos assinantes da fase, preservados literalmente;</item>
 ///   <item>número e booleano são <b>preservados</b> — o perfil não interpreta os valores. A
 ///   válvula de escape de obrigatoriedade (ADR-0058) carrega JSON arbitrário, com decimais
 ///   legítimos; a canonicalização do número de DOMÍNIO (o valor de condição, Int64 por regra)
@@ -113,62 +113,55 @@ public sealed class PerfilCanonicoV1 : IPerfilCanonico
     /// Reescreve a árvore na forma canônica: objetos com chaves ordenadas, strings em NFC,
     /// número e booleano <b>preservados</b> (não canonicalizados — a válvula de escape de
     /// obrigatoriedade carrega JSON opaco com decimais legítimos), <c>null</c> e ordem de array
-    /// preservados.
+    /// preservados. JsonNode só tem três formas concretas; o caso padrão é inalcançável.
     /// </summary>
-    private static JsonNode Canonicalizar(JsonNode node)
+    private static JsonNode Canonicalizar(JsonNode node) => node switch
     {
-        switch (node)
+        JsonObject objeto => ColocarObjetoNaFormaPadrao(objeto),
+        JsonArray lista => ColocarListaNaFormaPadrao(lista),
+        JsonValue valor => CanonicalizarValor(valor),
+        _ => node.DeepClone(),
+    };
+
+    /// <summary>Coloca as chaves em ordem.</summary>
+    private static JsonObject ColocarObjetoNaFormaPadrao(JsonObject objeto)
+    {
+        JsonObject ordenado = [];
+        foreach (KeyValuePair<string, JsonNode?> par in objeto.OrderBy(static p => p.Key, StringComparer.Ordinal))
         {
-            case JsonObject obj:
-                JsonObject ordenado = [];
-                foreach (KeyValuePair<string, JsonNode?> par in obj.OrderBy(static p => p.Key, StringComparer.Ordinal))
-                {
-                    ordenado[par.Key] = par.Value is null ? null : Canonicalizar(par.Value);
-                }
-                return ordenado;
-
-            case JsonArray arr:
-                JsonArray reescrito = [];
-                foreach (JsonNode? item in arr)
-                {
-                    reescrito.Add(item is null ? null : Canonicalizar(item));
-                }
-                return reescrito;
-
-            case JsonValue valor:
-                return CanonicalizarValor(valor);
-
-            default:
-                // JsonNode só tem estas três formas concretas; o default é inalcançável.
-                return node.DeepClone();
+            ordenado[par.Key] = par.Value is null ? null : Canonicalizar(par.Value);
         }
+        return ordenado;
     }
 
+    private static JsonNode ColocarListaNaFormaPadrao(JsonArray lista)
+    {
+        if (AssinantesDaFaseNoRegistroPublicado.EhOCampoDosAssinantes(lista)) return lista.DeepClone();
+        JsonArray reescrita = [];
+        foreach (JsonNode? item in lista)
+        {
+            reescrita.Add(item is null ? null : Canonicalizar(item));
+        }
+        return reescrita;
+    }
+
+    /// <summary>
+    /// Normaliza strings de negócio; recusa caracteres sem forma NFC. Valores de string com
+    /// representação não textual, números e booleanos são preservados sem interpretação.
+    /// </summary>
     private static JsonNode CanonicalizarValor(JsonValue valor)
     {
         switch (valor.GetValueKind())
         {
             case JsonValueKind.String when valor.TryGetValue(out string? texto):
-                // NFC de toda string de negócio — fecha o furo do valor copiado por texto cru
-                // (ex.: valor de condição DNF) que não passou por normalização na projeção. Um
-                // não-caractere ou surrogate sem par não tem forma NFC: bytes adulterados que o
-                // tragam são recusados como fora do perfil, e não como erro não tratado.
                 return TextoNormalizavel.TentarNormalizar(texto, out string normalizado)
                     ? JsonValue.Create(normalizado)
                     : throw new PayloadForaDoPerfilCanonicoException("uma string traz caractere que não tem forma NFC.");
 
             case JsonValueKind.String:
-                // String-kind com backing não-textual (Guid, data): já é ASCII canônico, sem
-                // sequência combinante a normalizar.
                 return valor.DeepClone();
 
             default:
-                // Número e booleano são preservados como estão. O perfil não interpreta os
-                // valores — a válvula de escape de obrigatoriedade (ADR-0058) carrega JSON
-                // arbitrário, com decimais legítimos, e impor "todo número é inteiro" recusaria
-                // configuração válida na emissão. A canonicalização de número de DOMÍNIO (o
-                // valor de condição, que é Int64 por regra) é feita na projeção, no ponto em que
-                // aquele valor é emitido — não como política global de bytes.
                 return valor.DeepClone();
         }
     }
