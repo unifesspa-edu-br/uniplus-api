@@ -6,6 +6,7 @@ using Unifesspa.UniPlus.Application.Abstractions.Consultas;
 using Unifesspa.UniPlus.Kernel.Domain.Cidades;
 using Unifesspa.UniPlus.Kernel.Domain.Enderecos;
 using Unifesspa.UniPlus.Kernel.Domain.OfertasDeCurso;
+using Unifesspa.UniPlus.Kernel.Results;
 
 internal sealed class KernelDomainErrorRegistration : IDomainErrorRegistration
 {

@@ -1,4 +1,4 @@
-namespace Unifesspa.UniPlus.Infrastructure.Core.Errors;
+namespace Unifesspa.UniPlus.Kernel.Results;
 
 /// <summary>
 /// Códigos das recusas que acontecem ao <b>ler</b> a requisição, antes de existir comando.
