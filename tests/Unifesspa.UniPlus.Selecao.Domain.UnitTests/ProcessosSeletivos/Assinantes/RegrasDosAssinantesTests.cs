@@ -15,7 +15,13 @@ public sealed class RegrasDosAssinantesTests
     private const string CaminhoDaLista = "fases[0].assinantes";
 
     private static Result Conferir(string[] codigos, Guid? unidadeDaFase, params PessoaDoCadastroDeAssinantes[] cadastro) =>
-        RegrasDosAssinantes.Conferir(codigos, unidadeDaFase, Cadastro(cadastro), Estrutura(), CaminhoDaLista, "fases[0]");
+        ComoResult(RegrasDosAssinantes.Conferir(codigos, unidadeDaFase, Cadastro(cadastro), Estrutura(), CaminhoDaLista, "fases[0]"));
+
+    private static Result ComoResult((List<FieldError> Pessoas, List<FieldError> Autoridade) resultado)
+    {
+        List<FieldError> causas = [.. resultado.Pessoas, .. resultado.Autoridade];
+        return causas.Count == 0 ? Result.Success() : Result.ValidationFailure(causas);
+    }
 
     [Fact(DisplayName = "A lista guarda a ordem declarada: Betina na primeira posição e Breno na segunda")]
     public void Lista_GuardaAOrdemDeclarada()
@@ -135,8 +141,8 @@ public sealed class RegrasDosAssinantesTests
         Guid fora = Guid.NewGuid();
         EstruturaDasUnidadesAtivas estrutura = new([new(primeira, segunda), new(segunda, primeira), new(fora, null)]);
 
-        Result resultado = RegrasDosAssinantes.Conferir(
-            ["betina"], primeira, Cadastro(Pessoa("betina", "Betina", fora)), estrutura, CaminhoDaLista, "fases[0]");
+        Result resultado = ComoResult(RegrasDosAssinantes.Conferir(
+            ["betina"], primeira, Cadastro(Pessoa("betina", "Betina", fora)), estrutura, CaminhoDaLista, "fases[0]"));
 
         resultado.Errors.Should().ContainSingle()
             .Which.Should().Match<FieldError>(e => e.Field == "fases[0]" && e.Error.Code == AssinantesErrorCodes.HierarquiaComCiclo);
@@ -162,8 +168,8 @@ public sealed class RegrasDosAssinantesTests
     {
         Guid unidade = Guid.NewGuid();
         EstruturaDasUnidadesAtivas estrutura = new([new(unidade, unidade)]);
-        Result resultado = RegrasDosAssinantes.Conferir(["ausente", "ausente"], unidade,
-            Cadastro(), estrutura, CaminhoDaLista, "fases[0]");
+        Result resultado = ComoResult(RegrasDosAssinantes.Conferir(["ausente", "ausente"], unidade,
+            Cadastro(), estrutura, CaminhoDaLista, "fases[0]"));
 
         resultado.Errors.Select(e => (e.Field, e.Error.Code)).Should().Equal(
             ("fases[0].assinantes[0]", AssinantesErrorCodes.NaoCadastrado),

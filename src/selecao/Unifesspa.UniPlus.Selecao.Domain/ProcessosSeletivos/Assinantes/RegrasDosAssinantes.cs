@@ -11,72 +11,39 @@ using Unifesspa.UniPlus.Kernel.Results;
 /// </summary>
 internal static class RegrasDosAssinantes
 {
-    internal static Result Conferir(
-        IReadOnlyList<string> codigos,
-        Guid? unidadeDaFase,
+    internal static (List<FieldError> Pessoas, List<FieldError> Autoridade) Conferir(
+        IReadOnlyList<string> codigos, Guid? unidadeDaFase,
         IReadOnlyDictionary<string, PessoaDoCadastroDeAssinantes> cadastro,
-        EstruturaDasUnidadesAtivas estrutura,
-        string caminhoDaLista,
-        string? caminhoDaFase)
+        EstruturaDasUnidadesAtivas estrutura, string caminhoDaLista, string? caminhoDaFase)
     {
         ArgumentNullException.ThrowIfNull(codigos);
         ArgumentNullException.ThrowIfNull(cadastro);
         ArgumentNullException.ThrowIfNull(estrutura);
-
-        List<FieldError> recusas = CausasDasPessoas(codigos, cadastro, caminhoDaLista);
-        recusas.AddRange(CausasDaAutoridade(codigos, unidadeDaFase, cadastro, estrutura, caminhoDaLista, caminhoDaFase));
-        return recusas.Count == 0 ? Result.Success() : Result.ValidationFailure(recusas);
+        (int Indice, PessoaDoCadastroDeAssinantes? Pessoa, DomainError? Recusa)[] posicoes =
+            [.. Enumerable.Range(0, codigos.Count).Select(indice => ConferirPessoa(indice, codigos, cadastro))];
+        List<FieldError> pessoas = [.. posicoes.Where(p => p.Recusa is not null)
+            .Select(p => new FieldError($"{caminhoDaLista}[{p.Indice}]", p.Recusa!))];
+        DomainError? ciclo = unidadeDaFase is { } unidade ? AutoridadeParaAssinar.ErroDoCiclo(unidade, estrutura) : null;
+        List<FieldError> autoridade = ciclo is not null ? [new FieldError(caminhoDaFase, ciclo)] :
+            unidadeDaFase is { } unidadeAtiva ? [.. posicoes.Where(p => p.Recusa is null)
+                .Select(p => CausaDaAutoridade(p.Indice, p.Pessoa!, unidadeAtiva, estrutura, caminhoDaLista)).OfType<FieldError>()] : [];
+        return (pessoas, autoridade);
     }
 
-    private static List<FieldError> CausasDasPessoas(
-        IReadOnlyList<string> codigos, IReadOnlyDictionary<string, PessoaDoCadastroDeAssinantes> cadastro, string caminhoDaLista)
-    {
-        List<FieldError> causas = [];
-        for (int indice = 0; indice < codigos.Count; indice++)
-        {
-            cadastro.TryGetValue(codigos[indice], out PessoaDoCadastroDeAssinantes? pessoa);
-            bool repetido = codigos.Take(indice).Contains(codigos[indice], StringComparer.Ordinal);
-            if (RecusaDaPessoa(indice, repetido, pessoa) is { } recusa)
-            {
-                causas.Add(new FieldError($"{caminhoDaLista}[{indice}]", recusa));
-            }
-        }
-
-        return causas;
-    }
-
-    private static List<FieldError> CausasDaAutoridade(
-        IReadOnlyList<string> codigos, Guid? unidadeDaFase, IReadOnlyDictionary<string, PessoaDoCadastroDeAssinantes> cadastro,
-        EstruturaDasUnidadesAtivas estrutura, string caminhoDaLista, string? caminhoDaFase)
-    {
-        if (unidadeDaFase is not { } unidade) return [];
-        if (CausaDoCiclo(unidade, estrutura, caminhoDaFase) is { } ciclo) return [ciclo];
-        return [.. Enumerable.Range(0, codigos.Count)
-            .Select(indice => CausaDaAutoridadeNaPosicao(indice, codigos, unidade, cadastro, estrutura, caminhoDaLista))
-            .OfType<FieldError>()];
-    }
-
-    private static FieldError? CausaDaAutoridadeNaPosicao(
-        int indice, IReadOnlyList<string> codigos, Guid unidade, IReadOnlyDictionary<string, PessoaDoCadastroDeAssinantes> cadastro,
-        EstruturaDasUnidadesAtivas estrutura, string caminhoDaLista)
+    private static (int Indice, PessoaDoCadastroDeAssinantes? Pessoa, DomainError? Recusa) ConferirPessoa(
+        int indice, IReadOnlyList<string> codigos, IReadOnlyDictionary<string, PessoaDoCadastroDeAssinantes> cadastro)
     {
         cadastro.TryGetValue(codigos[indice], out PessoaDoCadastroDeAssinantes? pessoa);
         bool repetido = codigos.Take(indice).Contains(codigos[indice], StringComparer.Ordinal);
-        if (RecusaDaPessoa(indice, repetido, pessoa) is not null ||
-            AutoridadeParaAssinar.Avaliar(pessoa!.UnidadeId, unidade, estrutura) != ResultadoDaAutoridade.SemAutoridade)
-        {
-            return null;
-        }
-
-        return new FieldError($"{caminhoDaLista}[{indice}]", new DomainError(
-            AssinantesErrorCodes.SemAutoridadePelaUnidadeDaFase,
-            $"A pessoa da posição {indice + 1} não tem autoridade para assinar pela unidade responsável pela fase."));
+        return (indice, pessoa, RecusaDaPessoa(indice, repetido, pessoa));
     }
 
-    private static FieldError? CausaDoCiclo(Guid unidade, EstruturaDasUnidadesAtivas estrutura, string? caminhoDaFase) =>
-        AutoridadeParaAssinar.Avaliar(unidade, unidade, estrutura) == ResultadoDaAutoridade.HierarquiaComCiclo
-            ? new FieldError(caminhoDaFase, new DomainError(AssinantesErrorCodes.HierarquiaComCiclo,
-                "A hierarquia das unidades forma um ciclo; a autoridade para assinar não pode ser conferida."))
+    private static FieldError? CausaDaAutoridade(
+        int indice, PessoaDoCadastroDeAssinantes pessoa, Guid unidade, EstruturaDasUnidadesAtivas estrutura, string caminhoDaLista) =>
+        AutoridadeParaAssinar.Avaliar(pessoa.UnidadeId, unidade, estrutura) == ResultadoDaAutoridade.SemAutoridade
+            ? new FieldError($"{caminhoDaLista}[{indice}]", new DomainError(
+                AssinantesErrorCodes.SemAutoridadePelaUnidadeDaFase,
+                $"A pessoa da posição {indice + 1} não tem autoridade para assinar pela unidade responsável pela fase."))
             : null;
 
     private static DomainError? RecusaDaPessoa(int indice, bool repetido, PessoaDoCadastroDeAssinantes? pessoa)
