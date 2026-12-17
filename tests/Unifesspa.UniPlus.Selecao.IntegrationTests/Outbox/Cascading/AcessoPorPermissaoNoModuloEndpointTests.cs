@@ -46,8 +46,8 @@ public sealed class AcessoPorPermissaoNoModuloEndpointTests : IAsyncLifetime
         { "ato (consulta)", "GET", "/api/selecao/processos-seletivos/{p}/atos/0199a000-0000-7000-8000-0000000000a1", PermissaoSelecao.ProcessosAcompanhar },
         { "atos (publicação)", "POST", "/api/selecao/processos-seletivos/{p}/atos", PermissaoSelecao.ProcessosPublicar },
         { "documentos a publicar", "GET", "/api/selecao/processos-seletivos/{p}/documentos-a-publicar", PermissaoSelecao.ProcessosPublicar },
-        { "envios ao INEP", "GET", "/api/selecao/processos-seletivos/{p}/etapas/" + Etapa + "/edicoes-do-enem/2024/envios-ao-inep", PermissaoSelecao.EnviosInepGerar },
-        { "notas do ENEM", "GET", "/api/selecao/processos-seletivos/{p}/etapas/" + Etapa + "/edicoes-do-enem/2024/lotes-de-notas", PermissaoSelecao.NotasEnemImportar },
+        { "envios ao INEP", "GET", "/api/selecao/processos-seletivos/{p}/etapas/" + Etapa + "/edicoes-do-enem/2024/envios-ao-inep", PermissaoSelecao.EnviosDoInepConsultar },
+        { "notas do ENEM", "GET", "/api/selecao/processos-seletivos/{p}/etapas/" + Etapa + "/edicoes-do-enem/2024/lotes-de-notas", PermissaoSelecao.LotesDoRetornoDoInepConsultar },
     };
 
     public static TheoryData<string, string, string, PermissaoSelecao> RecursosInstitucionais => new()

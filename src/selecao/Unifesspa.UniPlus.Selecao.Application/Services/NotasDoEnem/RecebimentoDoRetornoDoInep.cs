@@ -23,7 +23,9 @@ public sealed class RecebimentoDoRetornoDoInep(ImportacaoDasNotasDoEnem importac
         ArgumentNullException.ThrowIfNull(command);
         ArgumentNullException.ThrowIfNull(preparada);
         DateTimeOffset agora = registro.Agora;
-        Result<EscopoDeNotasDoEnem> escopo = await escopos.ResolverAsync(command.ProcessoSeletivoId, command.EtapaProcessoId, command.Edicao, true, cancellationToken).ConfigureAwait(false);
+        Result<EscopoDeNotasDoEnem> escopo = await escopos.ResolverAsync(
+            command.ProcessoSeletivoId, command.EtapaProcessoId, command.Edicao,
+            command.VersaoConfiguracaoAutorizadaId, exigeNotaDoEnem: true, cancellationToken).ConfigureAwait(false);
         if (escopo.IsFailure)
         {
             return Result<DesfechoDoRecebimento>.ValidationFailure(escopo.Errors);

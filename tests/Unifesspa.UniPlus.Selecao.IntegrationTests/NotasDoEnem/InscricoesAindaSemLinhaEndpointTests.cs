@@ -17,10 +17,12 @@ using Unifesspa.UniPlus.IntegrationTests.Fixtures.Hosting;
 using Unifesspa.UniPlus.IntegrationTests.Fixtures.Paginacao;
 using Unifesspa.UniPlus.Selecao.Application.Permissoes;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
-using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
+using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence;
+using Unifesspa.UniPlus.Testes.Compartilhado;
 
 using static Unifesspa.UniPlus.Selecao.IntegrationTests.NotasDoEnem.ApoioDaImportacaoDeNotasDeTeste;
+using static Unifesspa.UniPlus.Selecao.IntegrationTests.NotasDoEnem.ProcessoDoEnemPublicadoDeTeste;
 using static Unifesspa.UniPlus.Testes.Compartilhado.ArquivoDoInepSintetico;
 
 [Collection(CascadingCollection.Name)]
@@ -161,7 +163,7 @@ public sealed class InscricoesAindaSemLinhaEndpointTests(CascadingFixture fixtur
         using HttpResponseMessage resposta = await ConsultarAsync(cliente, rota);
 
         resposta.StatusCode.Should().Be(HttpStatusCode.NotFound);
-        (await CodigoAsync(resposta)).Should().Be("uniplus.selecao.notas_do_enem.etapa_nao_encontrada");
+        (await CodigoAsync(resposta)).Should().Be("uniplus.selecao.processo_seletivo.nao_encontrado");
     }
 
     [Fact]
@@ -199,15 +201,13 @@ public sealed class InscricoesAindaSemLinhaEndpointTests(CascadingFixture fixtur
 
     private async Task ConcederPermissoesAsync(Cenario cenario, string pessoa, bool pessoal, bool identificador)
     {
-        List<string> permissoes = [PermissaoSelecao.NotasEnemImportar.Codigo,
+        List<string> permissoes = [PermissaoSelecao.LotesDoRetornoDoInepConsultar.Codigo,
             PermissaoSelecao.DadosPublicosConsultar.Codigo, PermissaoSelecao.DadosInternosConsultar.Codigo];
         if (pessoal) permissoes.Add(PermissaoSelecao.DadosPessoaisConsultar.Codigo);
         if (identificador) permissoes.Add(PermissaoSelecao.DadosIdentificadoresConsultar.Codigo);
-        await using AsyncServiceScope escopo = fixture.Factory.Services.CreateAsyncScope();
-        IProcessoSeletivoRepository processos = escopo.ServiceProvider.GetRequiredService<IProcessoSeletivoRepository>();
-        UnidadeENomeDoProcesso? processo = await processos.ObterUnidadeENomeAsync(cenario.Processo.ProcessoId, CancellationToken.None);
         Guid perfil = await ConcessoesDeTeste.CriarPerfilAsync(fixture.Factory.Services, [.. permissoes]);
-        await ConcessoesDeTeste.ConcederAsync(fixture.Factory.Services, pessoa, perfil, EscopoDaConcessao.DaUnidade(processo!.UnidadeId));
+        await ConcessoesDeTeste.ConcederAsync(fixture.Factory.Services, pessoa, perfil, EscopoDaConcessao.DaUnidade(UnidadesDeTeste.Ceps.OrigemId));
+        await DesignarAsync(fixture, cenario.Processo.ProcessoId, new PessoaDaBanca(TestAuthHandler.DefaultIssuer, pessoa), FuncaoNaBanca.Integrante);
     }
 
     private static async Task<string> CorpoComSucessoAsync(HttpResponseMessage resposta)

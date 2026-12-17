@@ -75,12 +75,11 @@ public sealed class GerarEnvioAoInepRecusasAcumuladasTests
     {
         Guid etapa = escopo == "etapa" ? Guid.NewGuid() : _cenario.EtapaDoEnem.Id;
         string edicao = escopo == "edicao" ? "2024" : "2025";
-        GerarEnvioAoInepCommand command = new(_cenario.ProcessoId, etapa, edicao, leiauteValido ? "INEP_ENEM_ENVIO" : "invalido", "v1");
-        ResolvedorDoEscopoDeNotasDoEnem resolvedor = new(_cenario.Processos, _cenario.Codecs);
+        GerarEnvioAoInepCommand command = new(_cenario.ProcessoId, etapa, edicao, _cenario.VersaoId, leiauteValido ? "INEP_ENEM_ENVIO" : "invalido", "v1");
         IUserContext usuario = Substitute.For<IUserContext>();
         usuario.UserId.Returns("conta-ficticia");
-        GeracaoDoEnvioAoInep geracao = new(resolvedor, _inscritos, _geracoes, usuario, new ResolvedorFusoDeTeste());
         DateTimeOffset agora = aberto ? DivulgacaoDeTeste.FimDoPeriodo : CenarioDoEnemDeTeste.DepoisDoEncerramento;
+        GeracaoDoEnvioAoInep geracao = new(_cenario.Escopos(agora), _inscritos, _geracoes, usuario, new ResolvedorFusoDeTeste());
         return GerarEnvioAoInepCommandHandler.Handle(command, geracao, _cenario.Processos, Substitute.For<IUnitOfWork>(),
             new RelogioFixo(agora), NullLogger.Instance, CancellationToken.None);
     }

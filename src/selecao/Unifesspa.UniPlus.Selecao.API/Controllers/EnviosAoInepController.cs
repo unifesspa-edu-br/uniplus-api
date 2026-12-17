@@ -17,16 +17,19 @@ using Unifesspa.UniPlus.Infrastructure.Core.Idempotency;
 using Unifesspa.UniPlus.Infrastructure.Core.OpenApi;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.API.Authorization;
+using Unifesspa.UniPlus.Selecao.API.Http;
 using Unifesspa.UniPlus.Selecao.Application.Permissoes;
 
-/// <summary>Geração e consulta dos envios de inscrições ao INEP por edição do ENEM.</summary>
+/// <summary>
+/// Geração e consulta dos envios de inscrições ao INEP por edição do ENEM. Cada operação decide o acesso no ato da banca que
+/// consulta o INEP, na unidade responsável pela fase: gerar e baixar o arquivo exigem a presidência da banca, e consultar o
+/// histórico, a designação a ela.
+/// </summary>
 [ApiController]
 [EmiteEsperaEsgotadaPelaTrava]
 [Authorize]
 public sealed class EnviosAoInepController : ControllerBase
 {
-    private const string BaseDaEdicao = "processos-seletivos/{processoSeletivoId:guid}/etapas/{etapaId:guid}/edicoes-do-enem/{edicao}";
-
     private readonly ICommandBus _commandBus;
     private readonly IQueryBus _queryBus;
     private readonly IDomainErrorMapper _mapper;
@@ -40,9 +43,9 @@ public sealed class EnviosAoInepController : ControllerBase
 
     /// <summary>Registra o envio da edição ao INEP e divide as inscrições em partes.</summary>
     /// <remarks>A resposta contém o envio e suas partes, sem CPFs. A chave de idempotência é obrigatória.</remarks>
-    [HttpPost(BaseDaEdicao + "/envios-ao-inep")]
+    [HttpPost(RotasDaEdicaoDoEnem.Base + "/envios-ao-inep")]
     [EndpointName("GerarEnvioAoInep")]
-    [ExigePermissaoNoProcesso(PermissaoSelecao.EnviosInepGerar, ParametroDaRota = RotaDoProcesso.ParametroAninhado)]
+    [ExigeAtoDaBanca(PermissaoSelecao.EnviosInepGerar)]
     [RequiresIdempotencyKey]
     [VendorMediaType(Resource = "envio-ao-inep", Versions = [1])]
     [EmiteHeader("Location", "Endereço do envio registrado.", Status = "201")]
@@ -61,9 +64,7 @@ public sealed class EnviosAoInepController : ControllerBase
         ArgumentNullException.ThrowIfNull(request);
 
         Result<GeracaoDeEnvioDto> resultado = await _commandBus
-            .Send(
-                new GerarEnvioAoInepCommand(processoSeletivoId, etapaId, edicao, request.LeiauteCodigo, request.LeiauteVersao),
-                cancellationToken)
+            .Send(ComandoDeGerar(processoSeletivoId, etapaId, edicao, request), cancellationToken)
             .ConfigureAwait(false);
         if (resultado.IsFailure)
         {
@@ -78,9 +79,9 @@ public sealed class EnviosAoInepController : ControllerBase
     /// Lista as gerações do arquivo de envio ao INEP da edição, da mais recente para a mais antiga: quem
     /// gerou, quando, com que leiaute e quantos CPFs.
     /// </summary>
-    [HttpGet(BaseDaEdicao + "/envios-ao-inep")]
+    [HttpGet(RotasDaEdicaoDoEnem.Base + "/envios-ao-inep")]
     [EndpointName("ListarEnviosAoInep")]
-    [ExigePermissaoNoProcesso(PermissaoSelecao.EnviosInepGerar, ParametroDaRota = RotaDoProcesso.ParametroAninhado)]
+    [ExigeAtoDaBanca(PermissaoSelecao.EnviosDoInepConsultar)]
     [VendorMediaType(Resource = "envio-ao-inep", Versions = [1])]
     [ProducesResponseType(typeof(IEnumerable<GeracaoDeEnvioDto>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
@@ -90,16 +91,16 @@ public sealed class EnviosAoInepController : ControllerBase
         Guid processoSeletivoId, Guid etapaId, string edicao, CancellationToken cancellationToken)
     {
         Result<IReadOnlyList<GeracaoDeEnvioDto>> resultado = await _queryBus
-            .Send(new ListarEnviosAoInepQuery(processoSeletivoId, etapaId, edicao), cancellationToken)
+            .Send(new ListarEnviosAoInepQuery(processoSeletivoId, etapaId, edicao, VersaoAutorizada()), cancellationToken)
             .ConfigureAwait(false);
 
         return ComSemCache(resultado);
     }
 
     /// <summary>Obtém uma geração do envio ao INEP e suas partes.</summary>
-    [HttpGet(BaseDaEdicao + "/envios-ao-inep/{envioId:guid}")]
+    [HttpGet(RotasDaEdicaoDoEnem.Base + "/envios-ao-inep/{envioId:guid}")]
     [EndpointName("ObterEnvioAoInep")]
-    [ExigePermissaoNoProcesso(PermissaoSelecao.EnviosInepGerar, ParametroDaRota = RotaDoProcesso.ParametroAninhado)]
+    [ExigeAtoDaBanca(PermissaoSelecao.EnviosDoInepConsultar)]
     [VendorMediaType(Resource = "envio-ao-inep", Versions = [1])]
     [ProducesResponseType(typeof(GeracaoDeEnvioDto), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
@@ -109,15 +110,15 @@ public sealed class EnviosAoInepController : ControllerBase
         Guid processoSeletivoId, Guid etapaId, string edicao, Guid envioId, CancellationToken cancellationToken)
     {
         Result<GeracaoDeEnvioDto> resultado = await _queryBus
-            .Send(new ObterEnvioAoInepQuery(processoSeletivoId, etapaId, edicao, envioId), cancellationToken)
+            .Send(new ObterEnvioAoInepQuery(processoSeletivoId, etapaId, edicao, VersaoAutorizada(), envioId), cancellationToken)
             .ConfigureAwait(false);
         return ComSemCache(resultado);
     }
 
     /// <summary>Baixa o arquivo de uma parte do envio ao INEP.</summary>
-    [HttpGet(BaseDaEdicao + "/envios-ao-inep/{envioId:guid}/partes/{numero:int}/arquivo")]
+    [HttpGet(RotasDaEdicaoDoEnem.Base + "/envios-ao-inep/{envioId:guid}/partes/{numero:int}/arquivo")]
     [EndpointName("BaixarArquivoDaParteDoEnvioAoInep")]
-    [ExigePermissaoNoProcesso(PermissaoSelecao.EnviosInepGerar, ParametroDaRota = RotaDoProcesso.ParametroAninhado)]
+    [ExigeAtoDaBanca(PermissaoSelecao.EnviosInepGerar)]
     [Produces("text/plain")]
     [ProducesResponseType(typeof(byte[]), StatusCodes.Status200OK, "text/plain")]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
@@ -126,7 +127,7 @@ public sealed class EnviosAoInepController : ControllerBase
         Guid processoSeletivoId, Guid etapaId, string edicao, Guid envioId, int numero, CancellationToken cancellationToken)
     {
         Result<ArquivoDaParteDoEnvioDto> resultado = await _queryBus.Send(
-            new ObterArquivoDaParteDoEnvioAoInepQuery(processoSeletivoId, etapaId, edicao, envioId, numero), cancellationToken)
+            new ObterArquivoDaParteDoEnvioAoInepQuery(processoSeletivoId, etapaId, edicao, VersaoAutorizada(), envioId, numero), cancellationToken)
             .ConfigureAwait(false);
         if (resultado.IsFailure)
         {
@@ -145,4 +146,9 @@ public sealed class EnviosAoInepController : ControllerBase
         Response.Headers.CacheControl = "no-store";
         return Ok(resultado.Value);
     }
+
+    private Guid VersaoAutorizada() => AtoDaBancaNaRequisicao.VersaoConfiguracaoAutorizada(HttpContext);
+
+    private GerarEnvioAoInepCommand ComandoDeGerar(Guid processoSeletivoId, Guid etapaId, string edicao, GerarEnvioAoInepRequest request) =>
+        new(processoSeletivoId, etapaId, edicao, VersaoAutorizada(), request.LeiauteCodigo, request.LeiauteVersao);
 }

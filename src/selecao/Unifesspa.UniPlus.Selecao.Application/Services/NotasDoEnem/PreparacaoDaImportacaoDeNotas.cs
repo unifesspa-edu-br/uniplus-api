@@ -24,7 +24,8 @@ public sealed class PreparacaoDaImportacaoDeNotas(ResolvedorDoEscopoDeNotasDoEne
         ArgumentNullException.ThrowIfNull(command);
         (ParteInformadaDoRetorno? parte, IReadOnlyList<FieldError> recusasDaParte) = ParteInformadaDoRetorno.Ler(command.Parte.EnvioId, command.Parte.NumeroDaParte);
         Result<EscopoDeNotasDoEnem> escopo = await escopos.ResolverAsync(
-            command.ProcessoSeletivoId, command.EtapaProcessoId, command.Edicao, true, cancellationToken).ConfigureAwait(false);
+            command.ProcessoSeletivoId, command.EtapaProcessoId, command.Edicao,
+            command.VersaoConfiguracaoAutorizadaId, exigeNotaDoEnem: true, cancellationToken).ConfigureAwait(false);
         List<FieldError> recusas = [.. recusasDaParte, .. escopo.Errors];
         ConferirEncerramento(escopo, recusas);
         IReadOnlyList<Guid>? ids = escopo.IsSuccess && parte is not null

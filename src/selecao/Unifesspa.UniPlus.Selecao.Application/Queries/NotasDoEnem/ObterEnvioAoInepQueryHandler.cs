@@ -25,7 +25,8 @@ public static class ObterEnvioAoInepQueryHandler
         ArgumentNullException.ThrowIfNull(leitor);
         ArgumentNullException.ThrowIfNull(recebimentos);
         Result<EscopoDeNotasDoEnem> escopo = await escopos.ResolverAsync(
-            query.ProcessoSeletivoId, query.EtapaProcessoId, query.Edicao, exigeNotaDoEnem: false, cancellationToken)
+            query.ProcessoSeletivoId, query.EtapaProcessoId, query.Edicao, query.VersaoConfiguracaoAutorizadaId,
+            exigeNotaDoEnem: false, cancellationToken)
             .ConfigureAwait(false);
         return escopo.IsFailure ? Result<GeracaoDeEnvioDto>.Failure(escopo.Error!)
             : await ConsultarAsync(query, leitor, recebimentos, cancellationToken).ConfigureAwait(false);

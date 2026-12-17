@@ -27,7 +27,8 @@ public static class ListarLotesDeNotasQueryHandler
 
         Result<EscopoDeNotasDoEnem> escopo = await escopos
             .ResolverAsync(
-                query.ProcessoSeletivoId, query.EtapaProcessoId, query.Edicao, exigeNotaDoEnem: false,
+                query.ProcessoSeletivoId, query.EtapaProcessoId, query.Edicao, query.VersaoConfiguracaoAutorizadaId,
+                exigeNotaDoEnem: false,
                 cancellationToken)
             .ConfigureAwait(false);
         return escopo.IsFailure ? Result<IReadOnlyList<LoteDeNotasDoEnemDto>>.Failure(escopo.Error!)

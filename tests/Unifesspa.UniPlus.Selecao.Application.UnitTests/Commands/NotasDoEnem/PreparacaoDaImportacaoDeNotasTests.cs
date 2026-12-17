@@ -24,11 +24,11 @@ public sealed class PreparacaoDaImportacaoDeNotasTests
     private readonly IInscritosDaEdicaoDoEnem _inscritos = Substitute.For<IInscritosDaEdicaoDoEnem>();
     private readonly IResolvedorFusoInstitucional _fuso = Substitute.For<IResolvedorFusoInstitucional>();
 
-    private PreparacaoDaImportacaoDeNotas Preparacao() => new(new(_cenario.Processos, _cenario.Codecs), _indices,
+    private PreparacaoDaImportacaoDeNotas Preparacao() => new(_cenario.Escopos(CenarioDoEnemDeTeste.DepoisDoEncerramento), _indices,
         _fuso, new RelogioFixo(CenarioDoEnemDeTeste.DepoisDoEncerramento), new(_geracoes), _inscritos);
 
     private ImportarNotasDoEnemCommand Comando(Guid etapa, string leiaute, string? envio, string? parte) =>
-        new(_cenario.ProcessoId, etapa, "2025", leiaute, "v1", Bytes([Linha(PersonasDeTeste.Candidatas[0], 1)]), new(envio, parte));
+        new(_cenario.ProcessoId, etapa, "2025", _cenario.VersaoId, leiaute, "v1", Bytes([Linha(PersonasDeTeste.Candidatas[0], 1)]), new(envio, parte));
 
     [Fact]
     public async Task PrepararAsync_ParteAusenteEEscopoInvalido_AcumulaESaltaEncerramento()

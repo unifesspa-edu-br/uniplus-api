@@ -81,12 +81,12 @@ public sealed class RecebimentoDoRetornoDoInepTests
     private Task<Result<ImportacaoDeNotasDto>> Importar(
         byte[] conteudo, string leiaute = "INEP_ENEM_RETORNO", DateTimeOffset? agora = null) =>
         Importar(
-            new ImportarNotasDoEnemCommand(_cenario.ProcessoId, _cenario.EtapaDoEnem.Id, Edicao, leiaute, "v1", conteudo, new(_envioId.ToString(), "1")),
+            new ImportarNotasDoEnemCommand(_cenario.ProcessoId, _cenario.EtapaDoEnem.Id, Edicao, _cenario.VersaoId, leiaute, "v1", conteudo, new(_envioId.ToString(), "1")),
             agora ?? CenarioDoEnemDeTeste.DepoisDoEncerramento);
 
     private Task<Result<ImportacaoDeNotasDto>> Importar(ImportarNotasDoEnemCommand command, DateTimeOffset agora)
     {
-        ResolvedorDoEscopoDeNotasDoEnem escopos = new(_cenario.Processos, _cenario.Codecs);
+        ResolvedorDoEscopoDeNotasDoEnem escopos = _cenario.Escopos(agora);
         RelogioFixo relogio = new(agora);
         ResolvedorFusoDeTeste fuso = new();
         PreparacaoDaImportacaoDeNotas preparacao = new(escopos, _indices, fuso, relogio, new(_geracoes), _inscritos);

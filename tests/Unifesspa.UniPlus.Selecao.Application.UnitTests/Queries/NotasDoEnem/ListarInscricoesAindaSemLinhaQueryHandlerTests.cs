@@ -16,16 +16,20 @@ using Unifesspa.UniPlus.Selecao.Application.Commands.NotasDoEnem;
 using Unifesspa.UniPlus.Selecao.Application.DTOs.Administrativos;
 using Unifesspa.UniPlus.Selecao.Application.Permissoes;
 using Unifesspa.UniPlus.Selecao.Application.Queries.NotasDoEnem;
+using Unifesspa.UniPlus.Selecao.Application.Services.AcessoPelaBanca;
 using Unifesspa.UniPlus.Selecao.Application.Services.ListagemDeInscricoes;
 using Unifesspa.UniPlus.Selecao.Application.UnitTests.Commands.NotasDoEnem;
 using Unifesspa.UniPlus.Selecao.Application.UnitTests.TestSupport;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
+using Unifesspa.UniPlus.Selecao.Domain.Errors;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Testes.Compartilhado;
 
 public sealed class ListarInscricoesAindaSemLinhaQueryHandlerTests
 {
+    private static readonly Guid BancaDoAto = Guid.CreateVersion7();
+
     private readonly CenarioDoEnemDeTeste _cenario = new("2025");
     private readonly IInscricoesAindaSemLinhaDoEnemReader _leitor = Substitute.For<IInscricoesAindaSemLinhaDoEnemReader>();
     private readonly IInscricaoRepository _inscricoes = Substitute.For<IInscricaoRepository>();
@@ -72,9 +76,18 @@ public sealed class ListarInscricoesAindaSemLinhaQueryHandlerTests
     public async Task Listar_EscopoInvalido_RepassaMesmaRecusaSemConsultarInscricoes()
     {
         Guid etapa = Guid.NewGuid();
-        Result<EscopoDeNotasDoEnem> esperado = await Escopos().ResolverAsync(_cenario.ProcessoId, etapa, "2025", false, CancellationToken.None);
+        Result<EscopoDeNotasDoEnem> esperado = await Escopos().ResolverAsync(_cenario.ProcessoId, etapa, "2025", _cenario.VersaoId, false, CancellationToken.None);
         Result<ListarInscricoesAindaSemLinhaResult> resultado = await ListarAsync(Persona(), etapa: etapa);
         resultado.Error.Should().Be(esperado.Error);
+        await _leitor.DidNotReceiveWithAnyArgs().ListarAsync(default!, default);
+    }
+
+    [Fact]
+    public async Task Listar_ConfiguracaoMudouDepoisDaAutorizacao_RecusaSemConsultarInscricoes()
+    {
+        Result<ListarInscricoesAindaSemLinhaResult> resultado = await ListarAsync(Persona(), versao: Guid.CreateVersion7());
+
+        resultado.Error!.Code.Should().Be(AtoDaBancaErrorCodes.ConfiguracaoMudou);
         await _leitor.DidNotReceiveWithAnyArgs().ListarAsync(default!, default);
     }
 
@@ -102,11 +115,11 @@ public sealed class ListarInscricoesAindaSemLinhaQueryHandlerTests
     public async Task Listar_SemClassesDeDados_OmiteCamposClassificados()
     {
         PrepararPagina([Guid.NewGuid()], null);
-        DecisoesDeAcessoDeTeste persona = new("diogo.souza", PermissaoSelecao.NotasEnemImportar);
+        DecisoesDeAcessoDeTeste persona = new DecisoesDeAcessoDeTeste("diogo.souza", PermissaoSelecao.LotesDoRetornoDoInepConsultar).DesignadaA(BancaDoAto);
         InscricaoDoProcessoDto item = (await ListarAsync(persona)).Value!.Items.Single();
         (item.Nome, item.Cpf, item.NumeroInscricao, item.Situacao, item.Ofertas, item.EnviadaEm)
             .Should().Be((null, null, null, null, null, null));
-        string codigo = PermissaoSelecao.NotasEnemImportar.Codigo;
+        string codigo = PermissaoSelecao.LotesDoRetornoDoInepConsultar.Codigo;
         await persona.Verificador.Received(1).RegistrarParaCadaAsync(
             Arg.Is<DecisaoPermitida>(decisao => decisao.Registro.Permissao == codigo),
             ResourceTiposSelecao.Inscricao, Arg.Any<IReadOnlyCollection<Guid>>(), true, Arg.Any<CancellationToken>());
@@ -149,16 +162,19 @@ public sealed class ListarInscricoesAindaSemLinhaQueryHandlerTests
 
     private static DecisoesDeAcessoDeTeste Persona(bool pessoal = false, bool identificador = false)
     {
-        List<PermissaoSelecao> permissoes = [PermissaoSelecao.NotasEnemImportar, PermissaoSelecao.DadosPublicosConsultar, PermissaoSelecao.DadosInternosConsultar];
+        List<PermissaoSelecao> permissoes = [PermissaoSelecao.LotesDoRetornoDoInepConsultar, PermissaoSelecao.DadosPublicosConsultar, PermissaoSelecao.DadosInternosConsultar];
         if (pessoal) permissoes.Add(PermissaoSelecao.DadosPessoaisConsultar);
         if (identificador) permissoes.Add(PermissaoSelecao.DadosIdentificadoresConsultar);
         if (pessoal && identificador) permissoes.Add(PermissaoSelecao.DadosSensiveisConsultar);
-        return new("diogo.souza", [.. permissoes]);
+        return new DecisoesDeAcessoDeTeste("diogo.souza", [.. permissoes]).DesignadaA(BancaDoAto);
     }
+
+    private static AtoAutorizadoDaBanca AtoDaBanca(Guid versao) =>
+        new(versao, new UnidadeDaFase(Guid.CreateVersion7(), DecisoesDeAcessoDeTeste.UnidadeDona), VinculosDaBanca.From(Guid.CreateVersion7(), BancaDoAto).Value!);
 
     private ResolvedorDoEscopoDeNotasDoEnem Escopos() => _cenario.Escopos(CenarioDoEnemDeTeste.DepoisDoEncerramento);
 
-    private Task<Result<ListarInscricoesAindaSemLinhaResult>> ListarAsync(DecisoesDeAcessoDeTeste persona, bool incluirTotal = false, Guid? etapa = null, string? chave = null, Guid? cursorId = null)
+    private Task<Result<ListarInscricoesAindaSemLinhaResult>> ListarAsync(DecisoesDeAcessoDeTeste persona, bool incluirTotal = false, Guid? etapa = null, string? chave = null, Guid? cursorId = null, Guid? versao = null)
     {
         InscricaoAdministrativaDeTeste.Mundo mundo = new InscricaoAdministrativaDeTeste(PersonasDeTeste.FernandaDrumond, processoId: _cenario.ProcessoId)
             .Dado("NOME", "PESSOAL", TipoDeCampo.Texto, null).Montar();
@@ -166,7 +182,7 @@ public sealed class ListarInscricoesAindaSemLinhaQueryHandlerTests
         ProjetorDaListagemDeInscricoes projetor = new(persona.Verificador, new ProjetorDeItens(persona.Verificador, requisicao),
             new PortaDePermissaoPorPar<PermissaoSelecao>(), mundo.Processos, mundo.Codecs);
         return ListarInscricoesAindaSemLinhaQueryHandler.Handle(
-            new(_cenario.ProcessoId, etapa ?? _cenario.EtapaDoEnem.Id, "2025", chave, cursorId, 100, PaginationDirection.Next, incluirTotal),
+            new(_cenario.ProcessoId, etapa ?? _cenario.EtapaDoEnem.Id, "2025", AtoDaBanca(versao ?? _cenario.VersaoId), chave, cursorId, 100, PaginationDirection.Next, incluirTotal),
             Escopos(), _leitor, _inscricoes, mundo.Processos, projetor, CancellationToken.None);
     }
 }

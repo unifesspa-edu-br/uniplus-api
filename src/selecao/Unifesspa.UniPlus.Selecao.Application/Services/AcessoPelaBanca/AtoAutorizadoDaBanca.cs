@@ -1,7 +1,9 @@
 namespace Unifesspa.UniPlus.Selecao.Application.Services.AcessoPelaBanca;
 
 using Unifesspa.UniPlus.Authorization.Contracts;
+using Unifesspa.UniPlus.Kernel.Domain.Enums;
 using Unifesspa.UniPlus.Kernel.Results;
+using Unifesspa.UniPlus.Selecao.Domain.Errors;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 
 /// <summary>
@@ -12,8 +14,23 @@ using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 /// <param name="VersaoConfiguracaoId">A versão da configuração publicada vigente que resolveu a banca.</param>
 /// <param name="Fase">A fase da banca e a unidade que a conduz na versão.</param>
 /// <param name="Vinculos">A fase, a banca e, quando a banca é de uma etapa, a etapa.</param>
-internal sealed record AtoAutorizadoDaBanca(Guid VersaoConfiguracaoId, UnidadeDaFase Fase, VinculosDaBanca Vinculos)
+public sealed record AtoAutorizadoDaBanca(Guid VersaoConfiguracaoId, UnidadeDaFase Fase, VinculosDaBanca Vinculos)
 {
+    /// <summary>
+    /// A recusa de quem grava ou lê quando a versão vigente já não é a que autorizou o ato: uma retificação passou a vigorar
+    /// depois da decisão de acesso, e a banca ou a unidade podem ser outras.
+    /// </summary>
+    internal static DomainError ConfiguracaoMudou { get; } = new(
+        AtoDaBancaErrorCodes.ConfiguracaoMudou,
+        "A configuração do processo mudou depois que o acesso foi conferido. Repita a operação.");
+
+    /// <summary>
+    /// O recurso sobre o qual a permissão do ato se decide: a banca da fase, na unidade que conduz a fase, com a classe de
+    /// proteção que a própria permissão declara.
+    /// </summary>
+    public Result<ResourceContext> Recurso(Guid processoId, ClassificacaoDeProtecao classe) =>
+        AcessoAoProcesso.BancaDaFase(Fase, processoId, Vinculos.BancaId, classe, Vinculos.EtapaId);
+
     /// <summary>
     /// A banca do ato para a etapa da nota e a edição, ou nulo quando a configuração não a resolve: nenhuma fase, mais de
     /// uma fase ou mais de uma banca possível, fase sem unidade.

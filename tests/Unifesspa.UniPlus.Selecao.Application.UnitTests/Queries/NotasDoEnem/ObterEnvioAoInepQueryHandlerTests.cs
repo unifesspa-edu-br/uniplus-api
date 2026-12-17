@@ -49,14 +49,14 @@ public sealed class ObterEnvioAoInepQueryHandlerTests
     {
         Guid etapa = Guid.NewGuid();
         ResolvedorDoEscopoDeNotasDoEnem escopos = Escopos();
-        Result<EscopoDeNotasDoEnem> esperado = await escopos.ResolverAsync(_cenario.ProcessoId, etapa, "2025", false, CancellationToken.None);
+        Result<EscopoDeNotasDoEnem> esperado = await escopos.ResolverAsync(_cenario.ProcessoId, etapa, "2025", _cenario.VersaoId, exigeNotaDoEnem: false, CancellationToken.None);
         Result<GeracaoDeEnvioDto> resultado = await ObterAsync(etapa, Guid.NewGuid());
         resultado.Error.Should().Be(esperado.Error);
         await _geracoes.DidNotReceiveWithAnyArgs().ObterAsync(default, default, default!, default, default);
     }
 
-    private ResolvedorDoEscopoDeNotasDoEnem Escopos() => new(_cenario.Processos, _cenario.Codecs);
+    private ResolvedorDoEscopoDeNotasDoEnem Escopos() => _cenario.Escopos(CenarioDoEnemDeTeste.DepoisDoEncerramento);
 
     private Task<Result<GeracaoDeEnvioDto>> ObterAsync(Guid etapa, Guid envio) =>
-        ObterEnvioAoInepQueryHandler.Handle(new(_cenario.ProcessoId, etapa, "2025", envio), Escopos(), new(_geracoes), _recebimentos, CancellationToken.None);
+        ObterEnvioAoInepQueryHandler.Handle(new(_cenario.ProcessoId, etapa, "2025", _cenario.VersaoId, envio), Escopos(), new(_geracoes), _recebimentos, CancellationToken.None);
 }

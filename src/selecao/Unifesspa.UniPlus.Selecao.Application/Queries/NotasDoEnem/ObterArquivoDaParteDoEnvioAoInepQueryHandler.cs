@@ -18,7 +18,8 @@ public static class ObterArquivoDaParteDoEnvioAoInepQueryHandler
         ArgumentNullException.ThrowIfNull(escopos);
         ArgumentNullException.ThrowIfNull(arquivo);
         Result<EscopoDeNotasDoEnem> escopo = await escopos.ResolverAsync(
-            query.ProcessoSeletivoId, query.EtapaProcessoId, query.Edicao, false, cancellationToken).ConfigureAwait(false);
+            query.ProcessoSeletivoId, query.EtapaProcessoId, query.Edicao, query.VersaoConfiguracaoAutorizadaId,
+            exigeNotaDoEnem: false, cancellationToken).ConfigureAwait(false);
         return escopo.IsFailure ? Result<ArquivoDaParteDoEnvioDto>.Failure(escopo.Error!)
             : await arquivo.ObterAsync(query, cancellationToken).ConfigureAwait(false);
     }

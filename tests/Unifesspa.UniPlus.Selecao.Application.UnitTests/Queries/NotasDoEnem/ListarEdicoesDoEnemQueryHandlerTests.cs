@@ -19,7 +19,7 @@ public sealed class ListarEdicoesDoEnemQueryHandlerTests
 
     private Task<Result<IReadOnlyList<EdicaoDoEnemDto>>> Consultar(CenarioDoEnemDeTeste cenario, Guid etapa) =>
         ListarEdicoesDoEnemQueryHandler.Handle(new(cenario.ProcessoId, etapa),
-            new(cenario.Processos, cenario.Codecs), _leitor, CancellationToken.None);
+            cenario.Escopos(CenarioDoEnemDeTeste.DepoisDoEncerramento), _leitor, CancellationToken.None);
 
     [Fact]
     public async Task Handle_EdicoesDeclaradas_ConsultaUmaVezEMantemOrdem()
