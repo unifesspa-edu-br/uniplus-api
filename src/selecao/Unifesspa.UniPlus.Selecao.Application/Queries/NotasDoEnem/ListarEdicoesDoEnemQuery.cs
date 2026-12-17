@@ -11,32 +11,80 @@ using DTOs.NotasDoEnem;
 using Kernel.Results;
 
 using Unifesspa.UniPlus.Application.Abstractions.Messaging;
+using Unifesspa.UniPlus.Authorization.Abstractions;
+using Unifesspa.UniPlus.Authorization.Contracts;
 using Unifesspa.UniPlus.Regras.Services;
+using Unifesspa.UniPlus.Selecao.Application.Permissoes;
+using Unifesspa.UniPlus.Selecao.Application.Services.AcessoPelaBanca;
 
 public sealed record ListarEdicoesDoEnemQuery(Guid ProcessoSeletivoId, Guid EtapaProcessoId)
     : IQuery<Result<IReadOnlyList<EdicaoDoEnemDto>>>;
 
+/// <summary>
+/// Lista as edições do ENEM da etapa com a situação da consulta ao INEP. Cada edição se decide pela banca que a configuração
+/// vigente aponta para ela: a edição sem banca resolvida, ou em que a pessoa não pode consultar os envios do INEP, é omitida,
+/// com o que a ela se refere (inscrições, último envio e ocorrências).
+/// </summary>
 public static class ListarEdicoesDoEnemQueryHandler
 {
     public static async Task<Result<IReadOnlyList<EdicaoDoEnemDto>>> Handle(
         ListarEdicoesDoEnemQuery query, ResolvedorDoEscopoDeNotasDoEnem escopos,
-        ILeitorDasEdicoesDoEnem leitor, CancellationToken cancellationToken)
+        ILeitorDasEdicoesDoEnem leitor, IVerificadorDeAcesso verificador, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(query);
         ArgumentNullException.ThrowIfNull(escopos);
         ArgumentNullException.ThrowIfNull(leitor);
+        ArgumentNullException.ThrowIfNull(verificador);
         Result<EscopoDaEtapaDoEnem> resultado = await escopos.ResolverDaEtapaAsync(
             query.ProcessoSeletivoId, query.EtapaProcessoId, true, cancellationToken).ConfigureAwait(false);
-        if (resultado.IsFailure) return Result<IReadOnlyList<EdicaoDoEnemDto>>.Failure(resultado.Error!);
-        EscopoDaEtapaDoEnem escopo = resultado.Value!;
-        string[] codigos = [.. escopo.Configuracao.Coleta.OpcoesDeclaradas
-            .Where(o => string.Equals(o.DadoCodigo, EdicaoDoEnem.Dado, StringComparison.Ordinal)).Select(o => o.Codigo)];
+        return resultado.IsFailure
+            ? Result<IReadOnlyList<EdicaoDoEnemDto>>.Failure(resultado.Error!)
+            : await ListarAsync(query, resultado.Value!, leitor, verificador, cancellationToken).ConfigureAwait(false);
+    }
+
+    private static async Task<Result<IReadOnlyList<EdicaoDoEnemDto>>> ListarAsync(
+        ListarEdicoesDoEnemQuery query, EscopoDaEtapaDoEnem escopo, ILeitorDasEdicoesDoEnem leitor,
+        IVerificadorDeAcesso verificador, CancellationToken cancellationToken)
+    {
+        string[] codigos = await EdicoesQueAPessoaConsultaAsync(query, escopo, verificador, cancellationToken).ConfigureAwait(false);
+        if (codigos.Length == 0) return Result<IReadOnlyList<EdicaoDoEnemDto>>.Success([]);
         IReadOnlyList<ResumoDaEdicaoDoEnem> resumos = await leitor.ResumirAsync(
             query.ProcessoSeletivoId, query.EtapaProcessoId, codigos, cancellationToken).ConfigureAwait(false);
         Dictionary<string, ResumoDaEdicaoDoEnem> porEdicao = resumos.ToDictionary(r => r.EdicaoCodigo, StringComparer.Ordinal);
         return Result<IReadOnlyList<EdicaoDoEnemDto>>.Success(
             [.. codigos.Select(codigo => MontarDto(porEdicao[codigo], escopo.Inscricao))]);
     }
+
+    private static async Task<string[]> EdicoesQueAPessoaConsultaAsync(
+        ListarEdicoesDoEnemQuery query, EscopoDaEtapaDoEnem escopo, IVerificadorDeAcesso verificador, CancellationToken cancellationToken)
+    {
+        List<string> consultadas = [];
+        foreach (string codigo in CodigosDasEdicoes(escopo))
+        {
+            if (await PodeConsultarAsync(query, escopo, codigo, verificador, cancellationToken).ConfigureAwait(false))
+            {
+                consultadas.Add(codigo);
+            }
+        }
+
+        return [.. consultadas];
+    }
+
+    private static IEnumerable<string> CodigosDasEdicoes(EscopoDaEtapaDoEnem escopo) =>
+        escopo.Configuracao.Coleta.OpcoesDeclaradas
+            .Where(o => string.Equals(o.DadoCodigo, EdicaoDoEnem.Dado, StringComparison.Ordinal)).Select(o => o.Codigo);
+
+    private static async Task<bool> PodeConsultarAsync(
+        ListarEdicoesDoEnemQuery query, EscopoDaEtapaDoEnem escopo, string codigo, IVerificadorDeAcesso verificador, CancellationToken cancellationToken)
+    {
+        AtoAutorizadoDaBanca? ato = AtoAutorizadoDaBanca.DaConsultaAoInep(
+            escopo.VersaoConfiguracaoId, escopo.Configuracao, query.EtapaProcessoId, codigo);
+        return ato is not null
+            && await CapacidadesNosAtosDoInep.PodeNoContextoAsync(
+                verificador, query.ProcessoSeletivoId, ato, PermissaoSelecao.EnviosDoInepConsultar, cancellationToken)
+                .ConfigureAwait(false) == ResultadoDoAcesso.Permitido;
+    }
+
     private static EdicaoDoEnemDto MontarDto(ResumoDaEdicaoDoEnem resumo, JanelaDaInscricao? periodo)
     {
         ResumoDoUltimoEnvio? envio = resumo.UltimoEnvio;
@@ -47,5 +95,4 @@ public static class ListarEdicoesDoEnemQueryHandler
         return new(resumo.EdicaoCodigo, resumo.TotalDeInscricoes, periodo?.Fim,
             situacao, ultimo, resumo.PartesRecebidas, resumo.TotalDeOcorrencias);
     }
-
 }

@@ -4,9 +4,12 @@ using AwesomeAssertions;
 
 using NSubstitute;
 
+using Unifesspa.UniPlus.Authorization.Abstractions;
+using Unifesspa.UniPlus.Authorization.Contracts;
 using Unifesspa.UniPlus.Kernel.Domain.Enums;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Application.Abstractions;
+using Unifesspa.UniPlus.Selecao.Application.Permissoes;
 using Unifesspa.UniPlus.Selecao.Application.Services;
 using Unifesspa.UniPlus.Selecao.Application.Services.AcessoPelaBanca;
 using Unifesspa.UniPlus.Selecao.Application.UnitTests.Commands;
@@ -30,6 +33,7 @@ public sealed class ResolvedorDoAtoDaBancaDoInepTests
     private readonly Guid _processoId = Guid.CreateVersion7();
     private readonly IProcessoSeletivoRepository _processos = Substitute.For<IProcessoSeletivoRepository>();
     private readonly IRegistroCodecsEnvelope _codecs = Substitute.For<IRegistroCodecsEnvelope>();
+    private readonly IVerificadorDeAcesso _verificador = Substitute.For<IVerificadorDeAcesso>();
     private readonly EtapaProcesso _etapaDaNota = EtapaDaNota();
 
     private ResolvedorDoAtoDaBancaDoInep Resolvedor(DateTimeOffset? agora = null) =>
@@ -140,5 +144,91 @@ public sealed class ResolvedorDoAtoDaBancaDoInepTests
         Vigente(Configuracao([FaseQueConfirmaOInep(Fase, 1, 2026, [BancaDeHomologacao("homologacao")])], _etapaDaNota));
 
         (await Resolvedor().ResolverAsync(_processoId, Guid.CreateVersion7(), Edicao, CancellationToken.None)).Should().BeNull();
+    }
+
+    private void Responder(ResultadoDoAcesso resultado, Guid? bancaId = null) => _verificador
+        .PodeAsync(
+            Arg.Any<PermissionRequirement>(),
+            Arg.Is<ResourceContext?>(recurso => bancaId == null || recurso!.Banca!.BancaId == bancaId),
+            Arg.Any<CancellationToken>())
+        .Returns(resultado);
+
+    private Task<ResultadoDoAcesso> PodeEmAlgumaBanca() =>
+        Resolvedor().PodeEmAlgumaBancaAsync(_verificador, _processoId, PermissaoSelecao.EnviosDoInepConsultar, CancellationToken.None);
+
+    private void VigenteComDuasBancas(out BancaRequerida primeira, out BancaRequerida segunda)
+    {
+        primeira = BancaDeHomologacao("homologacao_a");
+        segunda = BancaDeHomologacao("homologacao_b");
+        Vigente(Configuracao(
+            [FaseQueConfirmaOInep("HOMOLOGACAO_A", 1, 2026, [primeira]), FaseQueConfirmaOInep("HOMOLOGACAO_B", 2, 2025, [segunda])], _etapaDaNota));
+    }
+
+    [Fact(DisplayName = "a permissão concedida só numa das bancas do processo basta, sem apontar edição")]
+    public async Task PodeEmAlgumaBanca_PermitidaSoNaSegundaBanca_Permitido()
+    {
+        VigenteComDuasBancas(out _, out BancaRequerida segunda);
+        Responder(ResultadoDoAcesso.Negado);
+        Responder(ResultadoDoAcesso.Permitido, segunda.Id);
+
+        (await PodeEmAlgumaBanca()).Should().Be(ResultadoDoAcesso.Permitido);
+    }
+
+    [Fact(DisplayName = "a pessoa sem permissão em nenhuma banca é negada")]
+    public async Task PodeEmAlgumaBanca_SemPermissao_Negado()
+    {
+        VigenteComDuasBancas(out _, out _);
+        Responder(ResultadoDoAcesso.Negado);
+
+        (await PodeEmAlgumaBanca()).Should().Be(ResultadoDoAcesso.Negado);
+    }
+
+    [Fact(DisplayName = "o processo sem banca que consulte o INEP, sem versão vigente ou inexistente é negado sem perguntar a permissão")]
+    public async Task PodeEmAlgumaBanca_SemContexto_NegadoSemPerguntar()
+    {
+        Vigente(Configuracao([], _etapaDaNota));
+        (await PodeEmAlgumaBanca()).Should().Be(ResultadoDoAcesso.Negado);
+
+        _processos.ObterVersaoVigenteAsync(_processoId, Arg.Any<DateTimeOffset>(), Arg.Any<CancellationToken>()).Returns((VersaoConfiguracao?)null);
+        _processos.ExisteAsync(_processoId, Arg.Any<CancellationToken>()).Returns(true);
+        (await PodeEmAlgumaBanca()).Should().Be(ResultadoDoAcesso.Negado);
+
+        _processos.ExisteAsync(_processoId, Arg.Any<CancellationToken>()).Returns(false);
+        (await PodeEmAlgumaBanca()).Should().Be(ResultadoDoAcesso.Negado);
+        await _verificador.DidNotReceiveWithAnyArgs().PodeAsync(default!, default, default);
+    }
+
+    [Theory(DisplayName = "a identidade incompleta e o impedimento por inscrição chegam a quem decide a resposta")]
+    [InlineData(ResultadoDoAcesso.IdentidadeIncompleta)]
+    [InlineData(ResultadoDoAcesso.Impedido)]
+    public async Task PodeEmAlgumaBanca_RecusaEspecifica_Propaga(ResultadoDoAcesso recusa)
+    {
+        VigenteComDuasBancas(out _, out _);
+        Responder(recusa);
+
+        (await PodeEmAlgumaBanca()).Should().Be(recusa);
+    }
+
+    [Fact(DisplayName = "a permissão numa banca vale mesmo quando outra banca antes dela deu impedimento")]
+    public async Task PodeEmAlgumaBanca_PermitidaDepoisDeImpedimento_Permitido()
+    {
+        VigenteComDuasBancas(out BancaRequerida primeira, out BancaRequerida segunda);
+        Responder(ResultadoDoAcesso.Impedido, primeira.Id);
+        Responder(ResultadoDoAcesso.Permitido, segunda.Id);
+
+        (await PodeEmAlgumaBanca()).Should().Be(ResultadoDoAcesso.Permitido);
+    }
+
+    [Fact(DisplayName = "a falha real de leitura da configuração vigente interrompe como erro, e não vira recusa de acesso")]
+    public async Task PodeEmAlgumaBanca_FalhaDeLeitura_Propaga()
+    {
+        VersaoConfiguracao versao = DivulgacaoDeTeste.VersaoSemReferenciaTemporal(_processoId);
+        _processos.ObterVersaoVigenteAsync(_processoId, Arg.Any<DateTimeOffset>(), Arg.Any<CancellationToken>()).Returns(versao);
+        _codecs.LeAVersao(Arg.Any<string>()).Returns(true);
+        _codecs.Reidratar(versao).Returns(Result<EnvelopeReidratado>.Failure(new DomainError("EnvelopeCodec.ConteudoInvalido", "O conteúdo congelado não pôde ser lido.")));
+
+        Func<Task> decidir = () => PodeEmAlgumaBanca();
+
+        (await decidir.Should().ThrowAsync<InvalidOperationException>()).Which.Message.Should().Contain("EnvelopeCodec.ConteudoInvalido");
     }
 }

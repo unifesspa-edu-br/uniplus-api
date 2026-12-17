@@ -1,5 +1,7 @@
 namespace Unifesspa.UniPlus.Selecao.Application.UnitTests.Commands.NotasDoEnem;
 
+using System.Globalization;
+
 using NSubstitute;
 
 using Unifesspa.UniPlus.Authorization.Contracts;
@@ -12,6 +14,7 @@ using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Application.Commands.NotasDoEnem;
 using Unifesspa.UniPlus.Selecao.Application.Services;
 using Unifesspa.UniPlus.Selecao.Application.Services.AcessoPelaBanca;
+using Unifesspa.UniPlus.Selecao.Application.UnitTests.Services.AcessoPelaBanca;
 using Unifesspa.UniPlus.Selecao.Application.UnitTests.TestSupport;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
@@ -53,17 +56,30 @@ internal sealed class CenarioDoEnemDeTeste
     private readonly VersaoConfiguracao _versaoDivulgada;
     private readonly ConfiguracaoPublicada _configuracao;
 
+    private readonly Dictionary<string, FaseCronograma> _fasesQueConsultamOInep = [];
+
+    /// <summary>Cada edição declarada tem a fase que confirma o INEP dela, com uma banca própria.</summary>
     public CenarioDoEnemDeTeste(params string[] edicoesDivulgadas)
         : this(semFormularioDeInscricao: false, edicoesDivulgadas)
     {
     }
 
     public CenarioDoEnemDeTeste(bool semFormularioDeInscricao, params string[] edicoesDivulgadas)
+        : this(semFormularioDeInscricao, edicoesDivulgadas, [])
     {
+    }
+
+    /// <summary>Um certame que declara duas edições, e só a primeira tem fase que consulte o INEP, e portanto banca.</summary>
+    public static CenarioDoEnemDeTeste ComUmaEdicaoSemBanca(string edicaoComBanca, string edicaoSemBanca) =>
+        new(semFormularioDeInscricao: false, [edicaoComBanca], [edicaoSemBanca]);
+
+    private CenarioDoEnemDeTeste(bool semFormularioDeInscricao, string[] edicoesComBanca, string[] edicoesSemBanca)
+    {
+        string[] edicoesDivulgadas = [.. edicoesComBanca, .. edicoesSemBanca];
         EtapaDoEnem = Etapa("Nota do ENEM", "NOTA_ENEM", notaDeOrigemNoEnem: true);
         EtapaSemEnem = Etapa("Prova objetiva", "PROVA_OBJETIVA", notaDeOrigemNoEnem: false);
 
-        ConfiguracaoPublicada configuracao = MontarConfiguracao(semFormularioDeInscricao, edicoesDivulgadas);
+        ConfiguracaoPublicada configuracao = MontarConfiguracao(semFormularioDeInscricao, edicoesDivulgadas, edicoesComBanca);
         (VersaoConfiguracao versao, _) = DivulgacaoDeTeste.VersaoConforme(ProcessoId);
         VersaoId = versao.Id;
         Certame = DivulgacaoDeTeste.Certame(ProcessoId);
@@ -73,12 +89,27 @@ internal sealed class CenarioDoEnemDeTeste
         _configuracao = configuracao;
     }
 
-    private ConfiguracaoPublicada MontarConfiguracao(bool semFormularioDeInscricao, string[] edicoesDivulgadas)
+    /// <summary>A banca que a configuração aponta para consultar o INEP na edição.</summary>
+    public Guid BancaDaEdicao(string edicao) => _fasesQueConsultamOInep[edicao].BancasRequeridas.Single().Id;
+
+    private FaseCronograma[] FasesQueConsultamOInep(string[] edicoes)
+    {
+        foreach ((string edicao, int ordem) in edicoes.Select(static (edicao, indice) => (edicao, 100 + indice)))
+        {
+            _fasesQueConsultamOInep[edicao] = ConfiguracaoComConsultaAoInepDeTeste.FaseQueConfirmaOInep(
+                $"HOMOLOGACAO_{edicao}", ordem, int.Parse(edicao, CultureInfo.InvariantCulture),
+                [ConfiguracaoComConsultaAoInepDeTeste.BancaDeHomologacao($"homologacao_{edicao}")]);
+        }
+
+        return [.. _fasesQueConsultamOInep.Values];
+    }
+
+    private ConfiguracaoPublicada MontarConfiguracao(bool semFormularioDeInscricao, string[] edicoesDivulgadas, string[] edicoesComBanca)
     {
         (_, ConfiguracaoPublicada modelo) = DivulgacaoDeTeste.VersaoConforme(ProcessoId);
         OpcaoDoDado[] opcoes = [.. edicoesDivulgadas.Select((e, i) => OpcaoDoDado.Criar(EdicaoDoEnem.Dado, e, $"ENEM {e}", i + 1).Value!)];
         return new ConfiguracaoPublicada(
-            new CronogramaDeclarado(ConfiguracaoPublicadaDeTeste.Localidade, null, [.. modelo.Cronograma.CronogramaFases]),
+            new CronogramaDeclarado(ConfiguracaoPublicadaDeTeste.Localidade, null, [.. modelo.Cronograma.CronogramaFases, .. FasesQueConsultamOInep(edicoesComBanca)]),
             new AvaliacaoDeclarada([EtapaDoEnem, EtapaSemEnem], [.. modelo.Avaliacao.CriteriosDesempate], ClassificacaoPelosPesosDoEnem()),
             VagasDoEnem(modelo), new ExigenciasDeclaradas([.. modelo.Exigencias.DocumentosExigidos], []),
             new ColetaDeclarada(ConfiguracaoPublicadaDeTeste.CamposDaColeta([.. modelo.Coleta.Itens], [.. modelo.Coleta.GruposColetados]), [.. modelo.Coleta.GruposColetados], [.. modelo.Coleta.Formularios.Where(f => !semFormularioDeInscricao || f.Codigo != FormularioDeTeste.FormularioDaInscricao)], [], opcoes, [], null),

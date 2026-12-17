@@ -1,6 +1,9 @@
 namespace Unifesspa.UniPlus.Selecao.Application.Services.AcessoPelaBanca;
 
+using Unifesspa.UniPlus.Authorization.Abstractions;
+using Unifesspa.UniPlus.Authorization.Contracts;
 using Unifesspa.UniPlus.Kernel.Results;
+using Unifesspa.UniPlus.Selecao.Application.Permissoes;
 
 /// <summary>
 /// Resolve o ato da banca do INEP na versão vigente do processo, para quem decide o acesso antes de ler o conteúdo da
@@ -43,16 +46,38 @@ public sealed class ResolvedorDoAtoDaBancaDoInep(ConfiguracaoVigenteDoProcesso v
             : SemContextosOuRecusa(vigente.Error!);
     }
 
+    /// <summary>
+    /// O desfecho da permissão em ao menos uma das bancas do processo que consultam o INEP, para a rota que não aponta edição nem
+    /// banca, sem registrar acesso. O processo que não existe, sem versão vigente ou sem banca elegível é negado; a falha real de
+    /// leitura da configuração vigente interrompe a requisição como erro do sistema. A decisão sobre cada dado entregue continua
+    /// sendo de quem o entrega, pelo ato da edição.
+    /// </summary>
+    /// <exception cref="InvalidOperationException">A configuração vigente existe e não pôde ser lida.</exception>
+    public async Task<ResultadoDoAcesso> PodeEmAlgumaBancaAsync(
+        IVerificadorDeAcesso verificador, Guid processoId, PermissaoSelecao permissao, CancellationToken cancellationToken)
+    {
+        Result<IReadOnlyList<AtoAutorizadoDaBanca>> contextos = await ContextosAsync(processoId, cancellationToken).ConfigureAwait(false);
+
+        return contextos.IsSuccess
+            ? await CapacidadesNosAtosDoInep
+                .PodeEmAlgumContextoAsync(verificador, processoId, contextos.Value!, permissao, cancellationToken)
+                .ConfigureAwait(false)
+            : NegadoOuFalhaDeLeitura(contextos.Error!);
+    }
+
     private static Result<IReadOnlyList<AtoAutorizadoDaBanca>> SemContextosOuRecusa(DomainError erro) =>
         erro.Code.EndsWith(".VigenteAusente", StringComparison.Ordinal)
             ? Result<IReadOnlyList<AtoAutorizadoDaBanca>>.Success([])
             : Result<IReadOnlyList<AtoAutorizadoDaBanca>>.Failure(erro);
 
     private static AtoAutorizadoDaBanca? AusenciaOuFalhaDeLeitura(DomainError erro) =>
-        EhProcessoSemConfiguracaoVigente(erro)
-            ? null
-            : throw new InvalidOperationException(
-                $"A configuração vigente do processo existe e não pôde ser lida ({erro.Code}).");
+        EhProcessoSemConfiguracaoVigente(erro) ? null : throw FalhaDeLeitura(erro);
+
+    private static ResultadoDoAcesso NegadoOuFalhaDeLeitura(DomainError erro) =>
+        EhProcessoSemConfiguracaoVigente(erro) ? ResultadoDoAcesso.Negado : throw FalhaDeLeitura(erro);
+
+    private static InvalidOperationException FalhaDeLeitura(DomainError erro) =>
+        new($"A configuração vigente do processo existe e não pôde ser lida ({erro.Code}).");
 
     private static bool EhProcessoSemConfiguracaoVigente(DomainError erro) =>
         erro.Code.EndsWith(".VigenteAusente", StringComparison.Ordinal) ||

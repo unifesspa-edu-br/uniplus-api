@@ -62,8 +62,20 @@ public sealed record AtoAutorizadoDaBanca
     {
         ArgumentNullException.ThrowIfNull(vigente);
 
-        return ResolvedorDaBancaDaConsultaDoInep.Resolver(vigente.Configuracao, etapaDaNotaId, edicaoCodigo) is { } banca
-            ? Montar(vigente, banca)
+        return DaConsultaAoInep(vigente.VersaoConfiguracaoId, vigente.Configuracao, etapaDaNotaId, edicaoCodigo);
+    }
+
+    /// <summary>
+    /// A banca do ato para a etapa da nota e a edição, na configuração já lida da versão dada: para quem decide várias edições
+    /// sobre uma só leitura da versão vigente.
+    /// </summary>
+    internal static AtoAutorizadoDaBanca? DaConsultaAoInep(
+        Guid versaoConfiguracaoId, ConfiguracaoPublicada configuracao, Guid etapaDaNotaId, string edicaoCodigo)
+    {
+        ArgumentNullException.ThrowIfNull(configuracao);
+
+        return ResolvedorDaBancaDaConsultaDoInep.Resolver(configuracao, etapaDaNotaId, edicaoCodigo) is { } banca
+            ? Montar(versaoConfiguracaoId, configuracao, banca)
             : null;
     }
 
@@ -76,17 +88,17 @@ public sealed record AtoAutorizadoDaBanca
         ArgumentNullException.ThrowIfNull(vigente);
 
         return [.. ResolvedorDaBancaDaConsultaDoInep.DasFasesQueConsultamOInep(vigente.Configuracao)
-            .Select(banca => Montar(vigente, banca))
+            .Select(banca => Montar(vigente.VersaoConfiguracaoId, vigente.Configuracao, banca))
             .OfType<AtoAutorizadoDaBanca>()];
     }
 
-    private static AtoAutorizadoDaBanca? Montar(ConfiguracaoVigente vigente, BancaDaConsultaDoInepResolvida banca)
+    private static AtoAutorizadoDaBanca? Montar(Guid versaoConfiguracaoId, ConfiguracaoPublicada configuracao, BancaDaConsultaDoInepResolvida banca)
     {
-        FaseCronograma? fase = vigente.Configuracao.Cronograma.CronogramaFases.FirstOrDefault(candidata => candidata.Id == banca.FaseId);
-        Result<VinculosDaBanca> vinculos = VinculosDaBanca.From(banca.FaseId, banca.BancaId, banca.EtapaId, vigente.VersaoConfiguracaoId);
+        FaseCronograma? fase = configuracao.Cronograma.CronogramaFases.FirstOrDefault(candidata => candidata.Id == banca.FaseId);
+        Result<VinculosDaBanca> vinculos = VinculosDaBanca.From(banca.FaseId, banca.BancaId, banca.EtapaId, versaoConfiguracaoId);
 
         return fase?.UnidadeResponsavel?.OrigemId is { } unidadeId && vinculos.IsSuccess
-            ? new(vigente.VersaoConfiguracaoId, new UnidadeDaFase(banca.FaseId, unidadeId), fase.TipoFaseOrigemId, vinculos.Value!)
+            ? new(versaoConfiguracaoId, new UnidadeDaFase(banca.FaseId, unidadeId), fase.TipoFaseOrigemId, vinculos.Value!)
             : null;
     }
 }
