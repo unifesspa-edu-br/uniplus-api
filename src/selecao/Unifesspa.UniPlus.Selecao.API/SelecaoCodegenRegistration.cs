@@ -69,6 +69,7 @@ public static class SelecaoCodegenRegistration
         opts.CodeGeneration.AlwaysUseServiceLocationFor<ITipoFaseReader>();
         opts.CodeGeneration.AlwaysUseServiceLocationFor<ITipoBancaReader>();
         opts.CodeGeneration.AlwaysUseServiceLocationFor<IPrecedenciaFaseReader>();
+        opts.CodeGeneration.AlwaysUseServiceLocationFor<IAssinanteReader>();
         opts.CodeGeneration.AlwaysUseServiceLocationFor<ICalendarioVigenteReader>();
         opts.CodeGeneration.AlwaysUseServiceLocationFor<ITipoEtapaReader>();
     }

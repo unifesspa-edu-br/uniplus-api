@@ -18,44 +18,34 @@ using Services;
 
 /// <summary>
 /// O que o painel de conformidade lê dos cadastros vivos além do catálogo, uma vez e como valor: o calendário vigente, as regras
-/// citadas e os corretores delas, os tipos de ato únicos com os atos criadores do processo e a precedência entre fases conferida contra as fases da versão publicada. É a mesma leitura
+/// citadas e os corretores delas, os tipos de ato únicos com os atos criadores do processo a precedência entre fases e as listas de assinantes alteradas desde a versão publicada. É a mesma leitura
 /// que a publicação e a retificação fazem, sem bloqueio nem versão, no instante da consulta: o painel é previsão e a operação
 /// confere de novo.
 /// </summary>
 public sealed class LeituraDosCadastrosDoPainel(
-    IProcessoSeletivoRepository processoSeletivoRepository,
     LeituraDoContextoDeContagemDePrazos contextos,
     LeituraDasRegrasCitadasNaConfiguracao leituraDasRegras,
-    ResolucaoDosTiposDeAtoUnicos tiposDeAto,
+    LeituraDosTiposDeAtoUnicosDoPainel tiposDeAto,
     LeituraDasPrecedenciasDosCadastros precedencias,
     ConferenciaDosMunicipiosNoGeo municipios,
-    TimeProvider relogio)
+    LeituraDosAssinantesDaConfiguracao assinantes)
 {
     internal async Task<LeiturasDoPainel> LerAsync(
         ProcessoSeletivo processo, VersaoPublicadaNoPainel publicada, MotivosEscolhidos escolhidos, CancellationToken cancellationToken)
     {
         ContextoDeContagemDePrazos contexto = await contextos.LerAsync(cancellationToken).ConfigureAwait(false);
         RegrasCitadasNaConfiguracao regras = await leituraDasRegras.LerAsync(processo, cancellationToken).ConfigureAwait(false);
-        TiposDeAtoUnicosPorObjeto tipos = await LerOsTiposDeAtoUnicosAsync(processo, contexto, publicada, cancellationToken).ConfigureAwait(false);
+        TiposDeAtoUnicosPorObjeto tipos = await tiposDeAto.LerAsync(processo, contexto.FusoInstitucional, publicada.TiposCongelados, cancellationToken).ConfigureAwait(false);
         PrecedenciasDosCadastros lidas = await precedencias
             .LerAsync(publicada.Fases, processo.CronogramaFases, cancellationToken)
             .ConfigureAwait(false);
 
         Result<MunicipiosConferidosNoGeo> conferidos = await municipios.ConferirAsync(processo.ProvaPresencial, cancellationToken).ConfigureAwait(false);
-        return new LeiturasDoPainel(contexto, regras, tipos, escolhidos, lidas, conferidos.Value ?? MunicipiosConferidosNoGeo.Nenhum, CadastroDosAssinantes.NaoLido);
+        CadastroDosAssinantes cadastro = await assinantes.LerAsync(publicada.Fases, processo.CronogramaFases, cancellationToken).ConfigureAwait(false);
+        return new LeiturasDoPainel(contexto, regras, tipos, escolhidos, lidas, conferidos.Value ?? MunicipiosConferidosNoGeo.Nenhum, cadastro);
     }
 
-    private async Task<TiposDeAtoUnicosPorObjeto> LerOsTiposDeAtoUnicosAsync(
-        ProcessoSeletivo processo, ContextoDeContagemDePrazos contexto, VersaoPublicadaNoPainel publicada, CancellationToken cancellationToken)
-    {
-        IReadOnlyList<Guid> atosDaLinhagem = await processoSeletivoRepository
-            .ObterAtosCriadoresAsync(processo.Id, cancellationToken)
-            .ConfigureAwait(false);
 
-        return await tiposDeAto
-            .ParaChecklistAsync(processo, atosDaLinhagem, ResolucaoDosTiposDeAtoUnicos.Hoje(relogio, contexto.FusoInstitucional), publicada.TiposCongelados, cancellationToken)
-            .ConfigureAwait(false);
-    }
 }
 
 /// <summary>Os cadastros que o painel lê além do catálogo e da versão vigente.</summary>
