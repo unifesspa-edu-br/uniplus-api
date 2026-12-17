@@ -248,7 +248,7 @@ public sealed class ConformidadePublicabilidadeEstruturalContraprovaEEscalaTests
     [Fact(DisplayName = "Escala da nota final: ENEM com banca separada de importação e etapa própria publica quando a classificação declara a escala")]
     public void EscalaDaNotaFinal_EnemComEtapaPropria_Publica()
     {
-        ProcessoSeletivo processo = ProcessoEnemLocal([OfertaAmpla(10, GrupoTecnologica)]);
+        ProcessoSeletivo processo = ProcessoEnemLocal([OfertaAmpla(10, GrupoTecnologica)], comConfirmacaoDoInep: true);
         EtapaProcesso notaDoEnem = EtapaDaNotaDoEnem();
         notaDoEnem.DefinirBancas([BancasDeTeste.DaEtapa(TipoDeBanca.ImportacaoDasNotasDoInep)]);
         processo.DefinirEtapas(
@@ -267,7 +267,7 @@ public sealed class ConformidadePublicabilidadeEstruturalContraprovaEEscalaTests
     [Fact(DisplayName = "ENEM com etapa própria e só a banca de homologação publica")]
     public void Enem_SoComBancaDeHomologacao_Publica()
     {
-        ProcessoSeletivo processo = ProcessoEnemLocal([OfertaAmpla(10, GrupoTecnologica)]);
+        ProcessoSeletivo processo = ProcessoEnemLocal([OfertaAmpla(10, GrupoTecnologica)], comConfirmacaoDoInep: true);
         EtapaProcesso notaDoEnem = EtapaDaNotaDoEnem();
         processo.DefinirEtapas(
             [notaDoEnem, EtapaDeProvaObjetiva("Entrevista", CaraterEtapa.Classificatoria, 2, 1m, null, "RESULTADO_FINAL")], new([]))

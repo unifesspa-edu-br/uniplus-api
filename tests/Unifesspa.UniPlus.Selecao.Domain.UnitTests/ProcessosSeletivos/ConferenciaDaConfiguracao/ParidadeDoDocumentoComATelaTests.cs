@@ -196,7 +196,9 @@ public sealed class ParidadeDoDocumentoComATelaTests
 
     private static ProcessoDeParidade ComOMotivoDesativado()
     {
-        ProcessoDeParidade processo = ComOMotivoDaHomologacao(ProcessoConformeFactory.Criar());
+        // A condição do INEP sem etapa de nota do ENEM é recusada à parte; a recusa do motivo desativado é a que este cenário compara.
+        ProcessoSeletivo comCondicao = ProcessoConformeFactory.Criar(fase: ProcessoConformeFactory.FaseConforme(comConfirmacaoDoInep: true));
+        ProcessoDeParidade processo = ComOMotivoDaHomologacao(comCondicao);
         processo.Motivos.Single(m => m.Escolhido.Sentido == SentidoDoMotivo.Desfavoravel).Origem!.Desativar().IsSuccess.Should().BeTrue();
 
         return processo;

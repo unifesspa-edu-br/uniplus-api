@@ -138,12 +138,15 @@ internal static class ApoioConformidadePublicabilidadeEstrutural
     /// <summary>Fase mínima e coerente: não agrupa etapas (dispensável sem prova), produz resultado, não coleta inscrição.</summary>
     internal static FaseCronograma FaseBase(
         bool coletaInscricao = false, bool coletaSolicitacaoIsencao = false, Guid? tipoFaseOrigemId = null,
-        bool semUnidadeResponsavel = false) => FaseQueHomologa(
-        HomologacaoDasInscricoesDeTeste.PublicacoesDaFaseQueHomologa(), [BancasDeTeste.DaHomologacaoDasInscricoesDaFase()], coletaInscricao, coletaSolicitacaoIsencao, tipoFaseOrigemId, semUnidadeResponsavel);
+        bool semUnidadeResponsavel = false, bool comConfirmacaoDoInep = false) => FaseQueHomologa(
+        HomologacaoDasInscricoesDeTeste.PublicacoesDaFaseQueHomologa(comConfirmacaoDoInep: comConfirmacaoDoInep), [BancasDeTeste.DaHomologacaoDasInscricoesDaFase()], coletaInscricao, coletaSolicitacaoIsencao, tipoFaseOrigemId, semUnidadeResponsavel);
 
     /// <summary>A fase que homologa as inscrições de quem importa os candidatos: com o resultado preliminar, a janela de recurso e o definitivo.</summary>
-    internal static FaseCronograma FaseBaseDaImportacao(Guid? tipoFaseOrigemId = null, IReadOnlyList<BancaRequerida>? bancas = null) => FaseQueHomologa(
-        HomologacaoDasInscricoesDeTeste.PublicacoesDaFaseQueHomologaComRecurso(formularioCodigo: FormularioDoRecurso), bancas ?? HomologacaoDasInscricoesDeTeste.BancasDaFaseQueHomologaComRecurso(), tipoFaseOrigemId: tipoFaseOrigemId);
+    internal static FaseCronograma FaseBaseDaImportacao(Guid? tipoFaseOrigemId = null, IReadOnlyList<BancaRequerida>? bancas = null, bool comConfirmacaoDoInep = false) => FaseQueHomologa(
+        ComConfirmacaoDoInep(HomologacaoDasInscricoesDeTeste.PublicacoesDaFaseQueHomologaComRecurso(formularioCodigo: FormularioDoRecurso), comConfirmacaoDoInep), bancas ?? HomologacaoDasInscricoesDeTeste.BancasDaFaseQueHomologaComRecurso(), tipoFaseOrigemId: tipoFaseOrigemId);
+
+    internal static PublicacoesDaFase ComConfirmacaoDoInep(PublicacoesDaFase publicacoes, bool comConfirmacao) =>
+        comConfirmacao ? publicacoes with { RegraDeHomologacao = HomologacaoDasInscricoesDeTeste.Regra() } : publicacoes;
 
     private static FaseCronograma FaseQueHomologa(
         PublicacoesDaFase publicacoes, IReadOnlyList<BancaRequerida> bancas, bool coletaInscricao = false, bool coletaSolicitacaoIsencao = false,

@@ -48,7 +48,7 @@ public sealed class ExigenciaDaHomologacaoPorOrigemTests
     {
         ProdutoDaFase preliminar = ModeloDeFase.Preliminar(resultado);
 
-        ModeloDeFase fase = Homologa(ordem, RegraComInep(resultado)).Publicando(preliminar, ModeloDeFase.Definitivo(resultado));
+        ModeloDeFase fase = Homologa(ordem, RegraVazia(resultado)).Publicando(preliminar, ModeloDeFase.Definitivo(resultado));
 
         return fase with { RegraRecurso = ModeloDeFase.RecursoAncoradoEm(preliminar.Id) };
     }
@@ -107,7 +107,7 @@ public sealed class ExigenciaDaHomologacaoPorOrigemTests
     [InlineData("ENSALAMENTO")]
     public void InscricaoPropria_FaseComARegra_Satisfaz(string codigo)
     {
-        CronogramaDoProcesso cronograma = Cronograma(Coleta(1), Homologa(2, RegraComInep(), codigo));
+        CronogramaDoProcesso cronograma = Cronograma(Coleta(1), Homologa(2, RegraVazia(), codigo));
 
         Causas(OrigemCandidatos.InscricaoPropria, cronograma, SemEtapas).Should().BeEmpty();
     }
@@ -124,7 +124,7 @@ public sealed class ExigenciaDaHomologacaoPorOrigemTests
     [Fact(DisplayName = "A fase que tem a regra sem declarar o tipo de decisão satisfaz: a falta do tipo é conferida na cobertura dos motivos")]
     public void InscricaoPropria_FaseComARegraSemOTipo_Satisfaz()
     {
-        ModeloDeFase semOTipo = Homologa(2, RegraComInep()) with { TiposDeDecisao = null };
+        ModeloDeFase semOTipo = Homologa(2, RegraVazia()) with { TiposDeDecisao = null };
 
         Causas(OrigemCandidatos.InscricaoPropria, Cronograma(Coleta(1), semOTipo), SemEtapas).Should().BeEmpty();
     }
@@ -141,7 +141,7 @@ public sealed class ExigenciaDaHomologacaoPorOrigemTests
     [Fact(DisplayName = "Importação externa sem a janela de recurso entre o preliminar e o definitivo é recusada na regra da fase")]
     public void ImportacaoExterna_SemJanelaDeRecurso_Recusa()
     {
-        ModeloDeFase semJanela = Homologa(1, RegraComInep()).Publicando(ModeloDeFase.Preliminar(Resultado), ModeloDeFase.Definitivo(Resultado));
+        ModeloDeFase semJanela = Homologa(1, RegraVazia()).Publicando(ModeloDeFase.Preliminar(Resultado), ModeloDeFase.Definitivo(Resultado));
 
         Causas(OrigemCandidatos.ImportacaoExterna, Cronograma(semJanela), SemEtapas)
             .Should().Equal(("fases[0].regraDeHomologacao", ProcessoSeletivoErrorCodes.ImportacaoExternaSemJanelaDeRecurso));
@@ -152,7 +152,7 @@ public sealed class ExigenciaDaHomologacaoPorOrigemTests
     [InlineData(false, true)]
     public void ImportacaoExterna_SemPreliminarOuDefinitivo_Recusa(bool temPreliminar, bool temDefinitivo)
     {
-        ModeloDeFase fase = Homologa(1, RegraComInep()).Publicando(ProdutosDoResultado(temPreliminar, temDefinitivo));
+        ModeloDeFase fase = Homologa(1, RegraVazia()).Publicando(ProdutosDoResultado(temPreliminar, temDefinitivo));
 
         Causas(OrigemCandidatos.ImportacaoExterna, Cronograma(fase), SemEtapas)
             .Should().Equal(("fases[0].regraDeHomologacao", ProcessoSeletivoErrorCodes.ImportacaoExternaSemJanelaDeRecurso));
@@ -168,7 +168,7 @@ public sealed class ExigenciaDaHomologacaoPorOrigemTests
     public void ImportacaoExterna_CicloForaDoResultadoApontado_Recusa()
     {
         ProdutoDaFase preliminar = ModeloDeFase.Preliminar("RESULTADO_B");
-        ModeloDeFase publicando = Homologa(1, RegraComInep()).Publicando(preliminar, ModeloDeFase.Definitivo("RESULTADO_B"), ModeloDeFase.Preliminar(Resultado));
+        ModeloDeFase publicando = Homologa(1, RegraVazia()).Publicando(preliminar, ModeloDeFase.Definitivo("RESULTADO_B"), ModeloDeFase.Preliminar(Resultado));
         ModeloDeFase fase = publicando with { RegraRecurso = ModeloDeFase.RecursoAncoradoEm(preliminar.Id) };
 
         Causas(OrigemCandidatos.ImportacaoExterna, Cronograma(fase), SemEtapas)
@@ -179,7 +179,7 @@ public sealed class ExigenciaDaHomologacaoPorOrigemTests
     public void ImportacaoExterna_JanelaAncoradaEmOutroPreliminar_Recusa()
     {
         ProdutoDaFase outro = ModeloDeFase.Preliminar("RESULTADO_B");
-        ModeloDeFase publicando = Homologa(1, RegraComInep()).Publicando(outro, ModeloDeFase.Preliminar(Resultado), ModeloDeFase.Definitivo(Resultado));
+        ModeloDeFase publicando = Homologa(1, RegraVazia()).Publicando(outro, ModeloDeFase.Preliminar(Resultado), ModeloDeFase.Definitivo(Resultado));
         ModeloDeFase fase = publicando with { RegraRecurso = ModeloDeFase.RecursoAncoradoEm(outro.Id) };
 
         Causas(OrigemCandidatos.ImportacaoExterna, Cronograma(fase), SemEtapas)
@@ -189,7 +189,7 @@ public sealed class ExigenciaDaHomologacaoPorOrigemTests
     [Fact(DisplayName = "O ciclo só se exige da importação externa: a inscrição própria sem janela de recurso é aceita")]
     public void InscricaoPropria_SemJanelaDeRecurso_NaoExigeOCiclo()
     {
-        CronogramaDoProcesso cronograma = Cronograma(Coleta(1), Homologa(2, RegraComInep()));
+        CronogramaDoProcesso cronograma = Cronograma(Coleta(1), Homologa(2, RegraVazia()));
 
         Causas(OrigemCandidatos.InscricaoPropria, cronograma, SemEtapas).Should().BeEmpty();
         Itens(OrigemCandidatos.InscricaoPropria, cronograma, SemEtapas).Should().Equal(true, true, true);
@@ -198,7 +198,7 @@ public sealed class ExigenciaDaHomologacaoPorOrigemTests
     [Fact(DisplayName = "Com várias fases com a regra, basta uma completa: a ordem das fases não muda o veredicto")]
     public void ImportacaoExterna_VariasFases_BastaUmaCompleta()
     {
-        ModeloDeFase incompleta = Homologa(1, RegraComInep()).Publicando(ModeloDeFase.Preliminar(Resultado));
+        ModeloDeFase incompleta = Homologa(1, RegraVazia()).Publicando(ModeloDeFase.Preliminar(Resultado));
 
         Causas(OrigemCandidatos.ImportacaoExterna, Cronograma(incompleta, Completa(2)), SemEtapas).Should().BeEmpty();
         Causas(OrigemCandidatos.ImportacaoExterna, Cronograma(Completa(2), incompleta), SemEtapas).Should().BeEmpty();
@@ -207,8 +207,8 @@ public sealed class ExigenciaDaHomologacaoPorOrigemTests
     [Fact(DisplayName = "Com várias fases com a regra e nenhuma completa, a recusa é a da primeira fase na ordem do cronograma")]
     public void ImportacaoExterna_NenhumaCompleta_RecusaPelaPrimeiraNaOrdem()
     {
-        ModeloDeFase primeira = Homologa(1, RegraComInep()).Publicando(ModeloDeFase.Preliminar(Resultado));
-        ModeloDeFase segunda = Homologa(2, RegraComInep()).Publicando(ModeloDeFase.Preliminar(Resultado), ModeloDeFase.Definitivo(Resultado));
+        ModeloDeFase primeira = Homologa(1, RegraVazia()).Publicando(ModeloDeFase.Preliminar(Resultado));
+        ModeloDeFase segunda = Homologa(2, RegraVazia()).Publicando(ModeloDeFase.Preliminar(Resultado), ModeloDeFase.Definitivo(Resultado));
 
         Causas(OrigemCandidatos.ImportacaoExterna, Cronograma(primeira, segunda), SemEtapas)
             .Should().Equal(("fases[0].regraDeHomologacao", ProcessoSeletivoErrorCodes.ImportacaoExternaSemJanelaDeRecurso));
@@ -226,8 +226,8 @@ public sealed class ExigenciaDaHomologacaoPorOrigemTests
     [Fact(DisplayName = "A fase cujo resultado apontado não é produto dela não é julgada no ciclo, e a fase incompleta ao lado é")]
     public void ImportacaoExterna_ResultadoApontadoQueNaoEProduto_NaoJulgaEJulgaAsOutras()
     {
-        ModeloDeFase foraDoProduto = Homologa(1, RegraComInep("RESULTADO_QUE_A_FASE_NAO_PRODUZ")).Publicando(ModeloDeFase.Preliminar(Resultado), ModeloDeFase.Definitivo(Resultado));
-        ModeloDeFase incompleta = Homologa(2, RegraComInep()).Publicando(ModeloDeFase.Preliminar(Resultado));
+        ModeloDeFase foraDoProduto = Homologa(1, RegraVazia("RESULTADO_QUE_A_FASE_NAO_PRODUZ")).Publicando(ModeloDeFase.Preliminar(Resultado), ModeloDeFase.Definitivo(Resultado));
+        ModeloDeFase incompleta = Homologa(2, RegraVazia()).Publicando(ModeloDeFase.Preliminar(Resultado));
 
         Causas(OrigemCandidatos.ImportacaoExterna, Cronograma(foraDoProduto), SemEtapas).Should().BeEmpty();
         Causas(OrigemCandidatos.ImportacaoExterna, Cronograma(foraDoProduto, incompleta), SemEtapas)
@@ -237,7 +237,7 @@ public sealed class ExigenciaDaHomologacaoPorOrigemTests
     [Fact(DisplayName = "A fase cujos produtos a leitura recusou em parte não é julgada no ciclo, e o item fica pendente")]
     public void ImportacaoExterna_ProdutosComParteRecusada_NaoJulga()
     {
-        ModeloDeFase fase = Homologa(1, RegraComInep()).Publicando(ModeloDeFase.Preliminar(Resultado));
+        ModeloDeFase fase = Homologa(1, RegraVazia()).Publicando(ModeloDeFase.Preliminar(Resultado));
         CronogramaDoProcesso cronograma = CronogramaLido(ComPartesRecusadas("fases[0].produtos"), fase);
 
         Causas(OrigemCandidatos.ImportacaoExterna, cronograma, SemEtapas).Should().BeEmpty();
@@ -256,7 +256,7 @@ public sealed class ExigenciaDaHomologacaoPorOrigemTests
     [Fact(DisplayName = "A fase recusada inteira pela leitura impede concluir que nenhuma fase tem o ciclo, e o item fica pendente")]
     public void ImportacaoExterna_FaseRecusadaInteira_NaoJulgaOCiclo()
     {
-        ModeloDeFase incompleta = Homologa(1, RegraComInep()).Publicando(ModeloDeFase.Preliminar(Resultado));
+        ModeloDeFase incompleta = Homologa(1, RegraVazia()).Publicando(ModeloDeFase.Preliminar(Resultado));
         CronogramaDoProcesso cronograma = CronogramaLido(ComPartesRecusadas("fases"), incompleta);
 
         Causas(OrigemCandidatos.ImportacaoExterna, cronograma, SemEtapas).Should().BeEmpty();
@@ -275,7 +275,7 @@ public sealed class ExigenciaDaHomologacaoPorOrigemTests
     [Fact(DisplayName = "A leitura que recusou fase inteira não impede aceitar a regra que alguma fase aceita já tem")]
     public void FaseRecusadaInteira_OutraFaseTemARegra_Satisfaz()
     {
-        CronogramaDoProcesso cronograma = CronogramaLido(ComPartesRecusadas("fases"), Coleta(1), Homologa(2, RegraComInep()));
+        CronogramaDoProcesso cronograma = CronogramaLido(ComPartesRecusadas("fases"), Coleta(1), Homologa(2, RegraVazia()));
 
         Itens(OrigemCandidatos.InscricaoPropria, cronograma, SemEtapas)[ItemDaFase].Should().BeTrue();
     }

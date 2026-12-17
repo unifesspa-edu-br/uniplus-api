@@ -17,7 +17,7 @@ public sealed class BancaDaConsultaDoInepEndpointTests(CascadingFixture fixture)
 {
     private const string Conta = "conta_ficticia_consulta_inep";
     private const string Codigo = "uniplus.selecao.processo_seletivo.banca_da_consulta_do_inep_ambigua";
-    private readonly CenarioDaPublicacaoDoRascunho _cenario = new(fixture);
+    private readonly CenarioDaPublicacaoDoRascunho _cenario = new(fixture, comNotaDoEnem: true);
 
     public Task InitializeAsync() => _cenario.ConcederConfigurarEPublicarAsync(Conta, UnidadesDeTeste.Ceps.OrigemId);
     Task IAsyncLifetime.DisposeAsync() => _cenario.DisposeAsync().AsTask();
@@ -34,7 +34,7 @@ public sealed class BancaDaConsultaDoInepEndpointTests(CascadingFixture fixture)
     [Fact]
     public async Task Retificar_BancaDaConsultaAmbigua_Responde422()
     {
-        (HttpClient cliente, Guid processo, Guid documento) = await PublicadoAsync(fixture, "Processo fictício da consulta");
+        (HttpClient cliente, Guid processo, Guid documento) = await PublicadoComNotaDoEnemAsync(fixture, "Processo fictício da consulta");
         using (cliente)
         {
             (JsonObject configuracao, _) = await EnvioUnicoDaRetificacaoDeTeste.LerAVersaoVigenteAsync(cliente, processo);

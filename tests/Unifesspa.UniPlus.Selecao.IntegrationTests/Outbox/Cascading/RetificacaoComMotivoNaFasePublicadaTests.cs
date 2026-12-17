@@ -15,6 +15,7 @@ using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.MotivosDeDecisao;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence;
+using Unifesspa.UniPlus.Testes.Compartilhado;
 
 using static Unifesspa.UniPlus.Selecao.IntegrationTests.Outbox.Cascading.PublicacaoPeloEndpointDeTeste;
 using static Unifesspa.UniPlus.Selecao.IntegrationTests.Outbox.Cascading.RetificacaoDeProcessoPublicadoDeTeste;
@@ -125,7 +126,7 @@ public sealed class RetificacaoComMotivoNaFasePublicadaTests(CascadingFixture fi
         novo.Vigencia.VersaoDoEditalDeEntrada.Should().Be(2);
         novo.Descricao.Should().Be("Resultado confirmado");
         novo.JustificativaDaInclusao.Should().Be(Justificativa);
-        motivos.Single(m => m.Codigo.Valor == "SEM_RESULTADO_INEP").Vigencia.VersaoDoEditalDeEntrada.Should().Be(1);
+        motivos.Single(m => m.Codigo.Valor == MotivosDaHomologacaoDeTeste.CodigoFavoravel).Vigencia.VersaoDoEditalDeEntrada.Should().Be(1);
         (await VersoesAsync(fixture, processo)).Should().Be(2);
     }
 

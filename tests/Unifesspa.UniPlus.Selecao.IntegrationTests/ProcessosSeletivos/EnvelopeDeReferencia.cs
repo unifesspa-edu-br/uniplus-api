@@ -241,13 +241,15 @@ internal static class EnvelopeDeReferencia
             .ExibidoQuando(ExibicaoDeTeste.Quando("COR_RACA", Operador.Igual, "PRETA"))
             .Construir();
 
+    // O registro congelado de referência traz a confirmação do INEP; o processo a publicar, sem etapa de nota do ENEM, não pode tê-la.
+    // O registro congelado de referência traz a confirmação do INEP; o processo a publicar, sem etapa de nota do ENEM, não pode tê-la.
     private static FaseCronograma FaseDeInscricao(bool comBancasExigidasNaPublicacao, IReadOnlyList<string>? assinantes) => FaseCronograma.Criar(Unifesspa.UniPlus.Kernel.Domain.ValueObjects.ChaveLocal.Criar("fase").Value!,
         OrigensDoTipoDeFaseDeTeste.Da(
             origemId: Guid.CreateVersion7(), codigo: "INSCRICAO", origemData: OrigemDataFase.NoEdital, agrupaEtapas: true, permitePedidoDeReenvio: false, coletaInscricao: true,
             coletaSolicitacaoIsencao: false),
         new DecisoesDeCronogramaDaFase(
             Ordem: 1, Inicio: new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero), Fim: new DateTimeOffset(2026, 1, 31, 0, 0, 0, TimeSpan.Zero), UnidadeResponsavel: UnidadesDeTeste.Ceps),
-        HomologacaoDasInscricoesDeTeste.PublicacoesDaFaseQueHomologa(resultado: "INSCRICAO"),
+        HomologacaoDasInscricoesDeTeste.PublicacoesDaFaseQueHomologa(resultado: "INSCRICAO", comConfirmacaoDoInep: !comBancasExigidasNaPublicacao),
         bancasRequeridas: comBancasExigidasNaPublicacao ? [ExemploDeProcessoSeletivoCronograma.BancaDeHomologacaoDasInscricoes()] : [], assinantes: assinantes).Value!;
 
     /// <summary>

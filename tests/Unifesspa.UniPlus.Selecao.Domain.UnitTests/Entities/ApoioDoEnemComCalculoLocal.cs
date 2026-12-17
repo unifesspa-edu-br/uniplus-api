@@ -39,9 +39,10 @@ internal static class ApoioDoEnemComCalculoLocal
 
     internal static ProcessoSeletivo ProcessoEnemLocal(
         IReadOnlyList<ConfiguracaoDistribuicaoVagas> ofertas,
-        IReadOnlyList<GrupoPesoAreaEnemCongelado>? quadro = null)
+        IReadOnlyList<GrupoPesoAreaEnemCongelado>? quadro = null,
+        bool comConfirmacaoDoInep = false)
     {
-        ProcessoSeletivo processo = ProcessoConformeComEtapaQueCompoeNota();
+        ProcessoSeletivo processo = ProcessoConformeComEtapaQueCompoeNota(comConfirmacaoDoInep);
         processo.DefinirDistribuicaoVagas(ofertas, DadosDeModalidadeDeTeste.DoCatalogo).IsSuccess.Should().BeTrue();
         processo.DefinirClassificacao(ClassificacaoEnemLocal(quadro ?? QuadroPesoAreaEnemDeTeste.Completo()))
             .IsSuccess.Should().BeTrue();
@@ -72,7 +73,7 @@ internal static class ApoioDoEnemComCalculoLocal
     /// divisor da média é zero e a publicação recusa antes, por outro item. A oferta tem um
     /// grupo do quadro de teste, que a classificação ENEM com cálculo local exige.
     /// </summary>
-    internal static ProcessoSeletivo ProcessoConformeComEtapaQueCompoeNota()
+    internal static ProcessoSeletivo ProcessoConformeComEtapaQueCompoeNota(bool comConfirmacaoDoInep = false)
     {
         ProcessoSeletivo processo = ProcessoConforme([OfertaAmpla(10, GrupoTecnologica)], OrigemCandidatos.InscricaoPropria);
         RemoverFormularioDoRecurso(processo);
@@ -80,7 +81,7 @@ internal static class ApoioDoEnemComCalculoLocal
                 OrigensDoTipoDeFaseDeTeste.Da(
                     Guid.CreateVersion7(), "RESULTADO_FINAL", OrigemDataFase.NoEdital, agrupaEtapas: true, permitePedidoDeReenvio: false, coletaInscricao: true, coletaSolicitacaoIsencao: false),
                 new DecisoesDeCronogramaDaFase(1, Inicio: InicioDasInscricoes, Fim: FimDasInscricoes, UnidadeResponsavel: UnidadesDeTeste.Ceps),
-                HomologacaoDasInscricoesDeTeste.PublicacoesDaFaseQueHomologaComRecurso(formularioCodigo: FormularioDoRecurso),
+                ComConfirmacaoDoInep(HomologacaoDasInscricoesDeTeste.PublicacoesDaFaseQueHomologaComRecurso(formularioCodigo: FormularioDoRecurso), comConfirmacaoDoInep),
                 bancasRequeridas: HomologacaoDasInscricoesDeTeste.BancasDaFaseQueHomologaComRecurso()).Value!]).IsSuccess.Should().BeTrue();
         DeclararFormularioDoRecurso(processo, processo.CronogramaFases.Single());
         processo.DefinirEtapas(

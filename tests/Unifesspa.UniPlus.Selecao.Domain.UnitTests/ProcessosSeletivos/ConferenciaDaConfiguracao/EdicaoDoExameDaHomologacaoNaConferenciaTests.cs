@@ -30,7 +30,8 @@ public sealed class EdicaoDoExameDaHomologacaoNaConferenciaTests
 
     private static ProcessoSeletivo ProcessoComAsEdicoes(params string[] edicoes)
     {
-        ProcessoSeletivo processo = ProcessoEnemLocal([OfertaAmpla(10, GrupoTecnologica)]);
+        ProcessoSeletivo processo = ProcessoEnemLocal([OfertaAmpla(10, GrupoTecnologica)], comConfirmacaoDoInep: true);
+        ApoioDoDesempatePorAreaEnem.DeclararEtapaDeNotaDoEnem(processo);
         processo.DefinirOpcoesSemLimites("EDICOES_DO_ENEM", [.. edicoes.Select(static (edicao, ordem) => OpcaoDoDado.Criar("EDICOES_DO_ENEM", edicao, edicao, ordem).Value!)])
             .IsSuccess.Should().BeTrue();
         return processo;

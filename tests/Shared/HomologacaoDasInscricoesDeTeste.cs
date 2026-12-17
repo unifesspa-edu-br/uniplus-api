@@ -22,27 +22,32 @@ internal static class HomologacaoDasInscricoesDeTeste
     /// <summary>O tipo de decisão que a fase que homologa declara produzir.</summary>
     internal static IReadOnlyList<string?> TiposDeDecisao { get; } = [TipoMotivoDeDecisao.HomologacaoDasInscricoes.Codigo()];
 
-    /// <summary>A regra que aponta o resultado e homologa a inscrição que tem resultado no retorno do INEP.</summary>
+    /// <summary>A regra que aponta o resultado e homologa a inscrição que tem resultado no retorno do INEP: só vale em processo com etapa de nota do ENEM.</summary>
     internal static RegraDeHomologacaoDasInscricoes Regra(string resultadoAtoCodigo = ResultadoDaFase, int edicaoDoExame = 2026) =>
         RegraDeHomologacaoDasInscricoes.Declarar(resultadoAtoCodigo, [Alternativa(ConfirmacaoDoInep(edicaoDoExame: edicaoDoExame))]);
+
+    /// <summary>A regra que aponta o resultado e homologa toda inscrição enviada, sem condição: a que vale em processo sem etapa de nota do ENEM.</summary>
+    internal static RegraDeHomologacaoDasInscricoes RegraSemCondicao(string resultadoAtoCodigo = ResultadoDaFase) =>
+        RegraDeHomologacaoDasInscricoes.Declarar(resultadoAtoCodigo, []);
 
     /// <summary>
     /// As publicações da fase que publica o resultado definitivo e homologa as inscrições: o tipo de decisão e a regra que aponta
     /// o resultado dela.
     /// </summary>
     internal static PublicacoesDaFase PublicacoesDaFaseQueHomologa(
-        IReadOnlyList<ProdutoDaFase>? produtos = null, RegraRecursoFase? regraRecurso = null, string resultado = ResultadoDaFase, int edicaoDoExame = 2026) => new(
+        IReadOnlyList<ProdutoDaFase>? produtos = null, RegraRecursoFase? regraRecurso = null, string resultado = ResultadoDaFase, int edicaoDoExame = 2026, bool comConfirmacaoDoInep = false) => new(
             produtos ?? [ProdutoDaFase.Criar(resultado, PapelDaPublicacaoPrevista.Definitivo)],
             regraRecurso,
             TiposDeDecisao,
-            Regra(resultado, edicaoDoExame));
+            comConfirmacaoDoInep ? Regra(resultado, edicaoDoExame) : RegraSemCondicao(resultado));
 
     /// <summary>
     /// As publicações da fase que homologa as inscrições de quem importa os candidatos: o resultado preliminar e o definitivo, com a
     /// janela de recurso ancorada no preliminar e o procedimento da decisão de homologação.
     /// </summary>
     internal static PublicacoesDaFase PublicacoesDaFaseQueHomologaComRecurso(
-        string resultado = ResultadoDaFase, ReferenciaRegra? prazoDoCatalogo = null, ReferenciaRegra? procedimentoDoCatalogo = null, string? formularioCodigo = null)
+        string resultado = ResultadoDaFase, ReferenciaRegra? prazoDoCatalogo = null, ReferenciaRegra? procedimentoDoCatalogo = null, string? formularioCodigo = null,
+        bool comConfirmacaoDoInep = false)
     {
         Guid preliminarId = Guid.CreateVersion7();
 
@@ -52,7 +57,8 @@ internal static class HomologacaoDasInscricoesDeTeste
                 ProdutoDaFase.Criar(resultado, PapelDaPublicacaoPrevista.Definitivo),
             ],
             RegraDeRecurso(preliminarId, prazoDoCatalogo, procedimentoDoCatalogo, formularioCodigo),
-            resultado);
+            resultado,
+            comConfirmacaoDoInep: comConfirmacaoDoInep);
     }
 
     /// <summary>A fase que homologa as inscrições de quem importa os candidatos, com o ciclo de recurso completo, na ordem dada.</summary>
