@@ -1,0 +1,222 @@
+namespace Unifesspa.UniPlus.Selecao.Application.UnitTests.Queries.CapacidadesNaBanca;
+
+using AwesomeAssertions;
+
+using NSubstitute;
+
+using Unifesspa.UniPlus.Authorization.Abstractions;
+using Unifesspa.UniPlus.Authorization.Contracts;
+using Unifesspa.UniPlus.Kernel.Domain.Enums;
+using Unifesspa.UniPlus.Kernel.Results;
+using Unifesspa.UniPlus.Selecao.Application.Abstractions;
+using Unifesspa.UniPlus.Selecao.Application.DTOs;
+using Unifesspa.UniPlus.Selecao.Application.Permissoes;
+using Unifesspa.UniPlus.Selecao.Application.Queries.CapacidadesNaBanca;
+using Unifesspa.UniPlus.Selecao.Application.Services;
+using Unifesspa.UniPlus.Selecao.Application.Services.AcessoPelaBanca;
+using Unifesspa.UniPlus.Selecao.Application.UnitTests.Commands;
+using Unifesspa.UniPlus.Selecao.Domain.Entities;
+using Unifesspa.UniPlus.Selecao.Domain.Errors;
+using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
+using Unifesspa.UniPlus.Testes.Compartilhado;
+
+using static Unifesspa.UniPlus.Selecao.Application.UnitTests.Services.AcessoPelaBanca.ConfiguracaoComConsultaAoInepDeTeste;
+
+/// <summary>
+/// A consulta de capacidades pergunta, sem registrar acesso, se a pessoa pode cada ato do INEP em ao menos uma banca do
+/// processo, no mesmo recurso da banca que o ato usa. Sem banca elegível, sem concessão ou sem designação a capacidade é falsa,
+/// e só o processo que não existe é recusado.
+/// </summary>
+public sealed class ObterCapacidadesNaBancaQueryHandlerTests
+{
+    private const string Fase = "HOMOLOGACAO";
+
+    private readonly Guid _processoId = Guid.CreateVersion7();
+    private readonly IProcessoSeletivoRepository _processos = Substitute.For<IProcessoSeletivoRepository>();
+    private readonly IRegistroCodecsEnvelope _codecs = Substitute.For<IRegistroCodecsEnvelope>();
+    private readonly IVerificadorDeAcesso _verificador = Substitute.For<IVerificadorDeAcesso>();
+    private readonly EtapaProcesso _etapaDaNota = EtapaDaNota();
+
+    public ObterCapacidadesNaBancaQueryHandlerTests() => Responder(ResultadoDoAcesso.Negado);
+
+    private void Responder(ResultadoDoAcesso resultado) => _verificador
+        .PodeAsync(Arg.Any<PermissionRequirement>(), Arg.Any<ResourceContext?>(), Arg.Any<CancellationToken>())
+        .Returns(resultado);
+
+    private void Permitir(PermissaoSelecao permissao, Guid? bancaId = null)
+    {
+        string codigo = permissao.Codigo;
+        _verificador
+            .PodeAsync(
+                Arg.Is<PermissionRequirement>(requisito => requisito.Permissao == codigo),
+                Arg.Is<ResourceContext?>(recurso => bancaId == null || recurso!.Banca!.BancaId == bancaId),
+                Arg.Any<CancellationToken>())
+            .Returns(ResultadoDoAcesso.Permitido);
+    }
+
+    private void Vigente(params FaseCronograma[] fases)
+    {
+        VersaoConfiguracao versao = DivulgacaoDeTeste.VersaoSemReferenciaTemporal(_processoId);
+        DivulgacaoDeTeste.ConfigurarDivulgada(_processos, _codecs, versao, Configuracao(fases, _etapaDaNota));
+        _processos.ObterVersaoVigenteAsync(_processoId, Arg.Any<DateTimeOffset>(), Arg.Any<CancellationToken>()).Returns(versao);
+    }
+
+    private Task<Result<CapacidadesNaBancaDto>> ConsultarAsync() =>
+        ObterCapacidadesNaBancaQueryHandler.Handle(
+            new ObterCapacidadesNaBancaQuery(_processoId),
+            new ResolvedorDoAtoDaBancaDoInep(new ConfiguracaoVigenteDoProcesso(_processos, _codecs), new RelogioFixo(DivulgacaoDeTeste.DentroDoPeriodo)),
+            _verificador,
+            CancellationToken.None);
+
+    private static FaseCronograma FaseComUmaBanca(string chave, int ordem = 1) =>
+        FaseQueConfirmaOInep(Fase + ordem, ordem, 2026, [BancaDeHomologacao(chave)]);
+
+    [Fact(DisplayName = "a presidência concedida liga só gerar e importar; consultar e decidir ficam falsos")]
+    public async Task Presidencia_LigaGerarEImportar()
+    {
+        Vigente(FaseComUmaBanca("homologacao"));
+        Permitir(PermissaoSelecao.EnviosInepGerar);
+        Permitir(PermissaoSelecao.NotasEnemImportar);
+
+        Result<CapacidadesNaBancaDto> resultado = await ConsultarAsync();
+
+        resultado.Value.Should().Be(new CapacidadesNaBancaDto(true, true, false, false, false));
+    }
+
+    [Fact(DisplayName = "a designação à banca liga a consulta do retorno e a dos envios, e não gerar nem importar")]
+    public async Task Designacao_LigaAsConsultas()
+    {
+        Vigente(FaseComUmaBanca("homologacao"));
+        Permitir(PermissaoSelecao.LotesDoRetornoDoInepConsultar);
+        Permitir(PermissaoSelecao.EnviosDoInepConsultar);
+
+        Result<CapacidadesNaBancaDto> resultado = await ConsultarAsync();
+
+        resultado.Value.Should().Be(new CapacidadesNaBancaDto(false, false, true, true, false));
+    }
+
+    [Fact(DisplayName = "decidir a homologação vem falso mesmo quando todas as permissões são concedidas")]
+    public async Task DecidirHomologacao_SempreFalso()
+    {
+        Vigente(FaseComUmaBanca("homologacao"));
+        Responder(ResultadoDoAcesso.Permitido);
+
+        Result<CapacidadesNaBancaDto> resultado = await ConsultarAsync();
+
+        resultado.Value.Should().Be(new CapacidadesNaBancaDto(true, true, true, true, false));
+    }
+
+    [Fact(DisplayName = "basta uma banca elegível: a permissão concedida só na segunda banca liga a capacidade")]
+    public async Task UmaBancaElegivelBasta()
+    {
+        FaseCronograma primeira = FaseComUmaBanca("homologacao_a", 1);
+        FaseCronograma segunda = FaseComUmaBanca("homologacao_b", 2);
+        Vigente(primeira, segunda);
+        Guid bancaDaSegunda = segunda.BancasRequeridas.Single().Id;
+        Permitir(PermissaoSelecao.EnviosInepGerar, bancaDaSegunda);
+
+        Result<CapacidadesNaBancaDto> resultado = await ConsultarAsync();
+
+        resultado.Value!.GerarEnvioAoInep.Should().BeTrue();
+        resultado.Value.ImportarRetornoDoInep.Should().BeFalse();
+    }
+
+    [Fact(DisplayName = "a pergunta usa o recurso da banca na unidade da fase, com a classe de proteção que cada permissão declara")]
+    public async Task Pergunta_UsaORecursoDaBancaComAClasseDaPermissao()
+    {
+        FaseCronograma fase = FaseComUmaBanca("homologacao");
+        Vigente(fase);
+
+        await ConsultarAsync();
+
+        await ConferirPerguntaAsync(PermissaoSelecao.EnviosInepGerar, ClassificacaoDeProtecao.Identificador, fase);
+        await ConferirPerguntaAsync(PermissaoSelecao.LotesDoRetornoDoInepConsultar, ClassificacaoDeProtecao.Pessoal, fase);
+    }
+
+    private async Task ConferirPerguntaAsync(PermissaoSelecao permissao, ClassificacaoDeProtecao classe, FaseCronograma fase)
+    {
+        string codigo = permissao.Codigo;
+        await _verificador.Received(1).PodeAsync(
+            Arg.Is<PermissionRequirement>(requisito => requisito.Permissao == codigo),
+            Arg.Is<ResourceContext?>(recurso => recurso!.Sensibilidade == classe && DaBancaDaFase(recurso, fase)),
+            Arg.Any<CancellationToken>());
+    }
+
+    private bool DaBancaDaFase(ResourceContext recurso, FaseCronograma fase) =>
+        recurso.ProcessoId == _processoId && recurso.UnidadeProprietariaId == UnidadesDeTeste.Ceps.OrigemId
+        && recurso.Banca!.FaseId == fase.Id && recurso.Banca.BancaId == fase.BancasRequeridas.Single().Id;
+
+    [Fact(DisplayName = "a consulta de capacidade não pede nem registra decisão de acesso")]
+    public async Task NaoRegistraAcesso()
+    {
+        Vigente(FaseComUmaBanca("homologacao"));
+        Responder(ResultadoDoAcesso.Permitido);
+
+        await ConsultarAsync();
+
+        await _verificador.DidNotReceiveWithAnyArgs().ExigirAsync(default!, default, default);
+        await _verificador.DidNotReceiveWithAnyArgs().RegistrarDesfechoAsync(default!, default, default);
+        await _verificador.DidNotReceiveWithAnyArgs().RegistrarParaCadaAsync(default!, default!, default!, default, default);
+    }
+
+    [Theory(DisplayName = "o impedimento e o aceite pendente do termo deixam a capacidade falsa, sem erro")]
+    [InlineData(ResultadoDoAcesso.Negado)]
+    [InlineData(ResultadoDoAcesso.Impedido)]
+    [InlineData(ResultadoDoAcesso.AceiteDoTermoDeConfidencialidadePendente)]
+    public async Task RecusasDoAcesso_DeixamFalso(ResultadoDoAcesso recusa)
+    {
+        Vigente(FaseComUmaBanca("homologacao"));
+        Responder(recusa);
+
+        Result<CapacidadesNaBancaDto> resultado = await ConsultarAsync();
+
+        resultado.IsSuccess.Should().BeTrue();
+        resultado.Value.Should().Be(new CapacidadesNaBancaDto(false, false, false, false, false));
+    }
+
+    [Fact(DisplayName = "a identidade incompleta recusa a consulta, como em qualquer decisão de acesso")]
+    public async Task IdentidadeIncompleta_Recusa()
+    {
+        Vigente(FaseComUmaBanca("homologacao"));
+        Responder(ResultadoDoAcesso.IdentidadeIncompleta);
+
+        Result<CapacidadesNaBancaDto> resultado = await ConsultarAsync();
+
+        resultado.Error!.Code.Should().Be(ProcessoSeletivoErrorCodes.IdentidadeIncompleta);
+    }
+
+    [Fact(DisplayName = "a fase com mais de uma banca possível não tem contexto: tudo falso, sem perguntar ao acesso")]
+    public async Task BancaAmbigua_SemContexto()
+    {
+        Vigente(FaseQueConfirmaOInep(Fase, 1, 2026, [BancaDeHomologacao("homologacao_a"), BancaDeHomologacao("homologacao_b")]));
+        Responder(ResultadoDoAcesso.Permitido);
+
+        Result<CapacidadesNaBancaDto> resultado = await ConsultarAsync();
+
+        resultado.Value.Should().Be(new CapacidadesNaBancaDto(false, false, false, false, false));
+        await _verificador.DidNotReceiveWithAnyArgs().PodeAsync(default!, default, default);
+    }
+
+    [Fact(DisplayName = "o processo sem versão vigente responde tudo falso, sem perguntar ao acesso")]
+    public async Task SemVersaoVigente_TudoFalso()
+    {
+        _processos.ObterVersaoVigenteAsync(_processoId, Arg.Any<DateTimeOffset>(), Arg.Any<CancellationToken>()).Returns((VersaoConfiguracao?)null);
+        _processos.ExisteAsync(_processoId, Arg.Any<CancellationToken>()).Returns(true);
+
+        Result<CapacidadesNaBancaDto> resultado = await ConsultarAsync();
+
+        resultado.Value.Should().Be(new CapacidadesNaBancaDto(false, false, false, false, false));
+        await _verificador.DidNotReceiveWithAnyArgs().PodeAsync(default!, default, default);
+    }
+
+    [Fact(DisplayName = "o processo que não existe é recusado como não encontrado")]
+    public async Task ProcessoInexistente_NaoEncontrado()
+    {
+        _processos.ObterVersaoVigenteAsync(_processoId, Arg.Any<DateTimeOffset>(), Arg.Any<CancellationToken>()).Returns((VersaoConfiguracao?)null);
+        _processos.ExisteAsync(_processoId, Arg.Any<CancellationToken>()).Returns(false);
+
+        Result<CapacidadesNaBancaDto> resultado = await ConsultarAsync();
+
+        resultado.Error.Should().Be(AcessoAoProcesso.NaoEncontrado());
+    }
+}

@@ -14,8 +14,21 @@ using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 /// <param name="VersaoConfiguracaoId">A versão da configuração publicada vigente que resolveu a banca.</param>
 /// <param name="Fase">A fase da banca e a unidade que a conduz na versão.</param>
 /// <param name="Vinculos">A fase, a banca e, quando a banca é de uma etapa, a etapa.</param>
-public sealed record AtoAutorizadoDaBanca(Guid VersaoConfiguracaoId, UnidadeDaFase Fase, VinculosDaBanca Vinculos)
+public sealed record AtoAutorizadoDaBanca
 {
+    internal AtoAutorizadoDaBanca(Guid versaoConfiguracaoId, UnidadeDaFase fase, VinculosDaBanca vinculos)
+    {
+        VersaoConfiguracaoId = versaoConfiguracaoId;
+        Fase = fase;
+        Vinculos = vinculos;
+    }
+
+    public Guid VersaoConfiguracaoId { get; }
+
+    public UnidadeDaFase Fase { get; }
+
+    public VinculosDaBanca Vinculos { get; }
+
     /// <summary>
     /// A recusa de quem grava ou lê quando a versão vigente já não é a que autorizou o ato: uma retificação passou a vigorar
     /// depois da decisão de acesso, e a banca ou a unidade podem ser outras.

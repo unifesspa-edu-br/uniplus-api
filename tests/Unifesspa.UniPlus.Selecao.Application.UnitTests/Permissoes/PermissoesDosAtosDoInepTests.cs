@@ -31,7 +31,6 @@ public sealed class PermissoesDosAtosDoInepTests
         definicao.Requisito.EscopoContextoObrigatorio.Should().Equal(ContextoDaBancaDaFase);
         definicao.Requisito.EscopoContextoObrigatorio.Should().NotContain(CamposDeContexto.EtapaId, "só a banca de etapa leva a etapa");
         definicao.Requisito.VerificacoesDeContexto.Should().Equal(verificacao);
-        definicao.Requisito.VerificacoesDeContexto.Should().NotContain(PresidenciaDaBancaCheck.NomeDaVerificacao, "a presidência substituída não gera nem importa");
         definicao.Requisito.BaseLegalPadrao.Should().NotBeNullOrWhiteSpace();
         definicao.Nome.Should().NotBeNullOrWhiteSpace();
         definicao.Descricao.Should().Contain("unidade responsável pela fase");
