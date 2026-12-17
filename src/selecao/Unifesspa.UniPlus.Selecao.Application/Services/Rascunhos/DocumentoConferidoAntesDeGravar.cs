@@ -1,5 +1,6 @@
 namespace Unifesspa.UniPlus.Selecao.Application.Services.Rascunhos;
 
+using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.LeituraDoDocumento;
 
 /// <summary>
@@ -8,4 +9,6 @@ using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.LeituraDoDocumento;
 /// </summary>
 /// <param name="Lida">A configuração lida do documento, uma só vez.</param>
 /// <param name="ProvaPresencial">A prova presencial lida e conferida.</param>
-public sealed record DocumentoConferidoAntesDeGravar(ConfiguracaoLida Lida, ProvaPresencialConferida ProvaPresencial);
+/// <param name="Assinantes">As causas dos assinantes das fases adotadas.</param>
+public sealed record DocumentoConferidoAntesDeGravar(
+    ConfiguracaoLida Lida, ProvaPresencialConferida ProvaPresencial, IReadOnlyList<FieldError> Assinantes);

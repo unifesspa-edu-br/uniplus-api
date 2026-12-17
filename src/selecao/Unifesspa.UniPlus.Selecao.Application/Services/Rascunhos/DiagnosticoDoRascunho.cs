@@ -22,7 +22,8 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 /// </summary>
 public sealed class DiagnosticoDoRascunho(
     LeituraDaConfiguracaoDoDocumento leitura,
-    ConferenciaDaProvaPresencialDoDocumento provaPresencial)
+    ConferenciaDaProvaPresencialDoDocumento provaPresencial,
+    ConferenciaDosAssinantesDoDocumento assinantes)
 {
     /// <summary>
     /// Lê o documento inteiro uma vez e confere nele o que depende do Geo, sem tocar no rascunho.
@@ -39,9 +40,10 @@ public sealed class DiagnosticoDoRascunho(
             return Result<DocumentoConferidoAntesDeGravar>.Failure(lida.Error!);
         }
 
+        Result<IReadOnlyList<FieldError>> causas = await assinantes.ConferirAsync(lida.Value!, cancellationToken).ConfigureAwait(false);
+        if (causas.IsFailure) return Result<DocumentoConferidoAntesDeGravar>.ValidationFailure(causas.Errors);
         ProvaPresencialConferida conferida = await provaPresencial.ConferirAsync(lida.Value!.ProvaPresencial, cancellationToken).ConfigureAwait(false);
-
-        return Result<DocumentoConferidoAntesDeGravar>.Success(new DocumentoConferidoAntesDeGravar(lida.Value, conferida));
+        return Result<DocumentoConferidoAntesDeGravar>.Success(new DocumentoConferidoAntesDeGravar(lida.Value, conferida, causas.Value!));
     }
 
     /// <summary>As causas da leitura, das opções dos dados, dos formulários, dos motivos e da prova presencial do rascunho.</summary>
@@ -55,7 +57,7 @@ public sealed class DiagnosticoDoRascunho(
         FieldError[] causasDaLeitura = [.. CausasDaLeitura(conferido.Lida)];
         IEnumerable<FieldError> causasDaProva = conferido.ProvaPresencial.Causas()
             .Where(prova => !causasDaLeitura.Any(leitura => leitura.Field == prova.Field && leitura.Error == prova.Error));
-        return OrdemDasCausas.Ordenar([.. causasDaLeitura, .. causasDaProva], documento, todasAsCausas: true);
+        return OrdemDasCausas.Ordenar([.. causasDaLeitura, .. causasDaProva, .. conferido.Assinantes], documento, todasAsCausas: true);
     }
 
     private static IEnumerable<FieldError> CausaDaEdicaoDoEnem(ConfiguracaoDeclarada configuracao) =>

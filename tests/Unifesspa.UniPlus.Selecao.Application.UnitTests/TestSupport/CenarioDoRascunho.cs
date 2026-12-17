@@ -81,6 +81,8 @@ internal sealed class CenarioDoRascunho
 
     public IEsquemaDoDocumentoDaConfiguracao Esquema { get; } = Substitute.For<IEsquemaDoDocumentoDaConfiguracao>();
 
+    public IAssinanteReader Assinantes { get; } = Substitute.For<IAssinanteReader>();
+
     public IUnidadeReader Unidades { get; } = Substitute.For<IUnidadeReader>();
 
     public IConferenciaEnderecoGeo Geo { get; } = Substitute.For<IConferenciaEnderecoGeo>();
@@ -128,7 +130,7 @@ internal sealed class CenarioDoRascunho
         CadastrosCitados,
         Options.Create(new ProvaPresencialOptions { LimiteDeMunicipios = LimiteDeMunicipios }));
 
-    public DiagnosticoDoRascunho Diagnostico => new(Leitura, ProvaPresencial);
+    public DiagnosticoDoRascunho Diagnostico => new(Leitura, ProvaPresencial, new(new(Assinantes, Unidades)));
 
     public IUnitOfWork UnitOfWork { get; } = Substitute.For<IUnitOfWork>();
 

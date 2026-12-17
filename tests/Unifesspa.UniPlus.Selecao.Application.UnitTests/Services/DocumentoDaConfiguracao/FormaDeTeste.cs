@@ -89,6 +89,7 @@ internal static class FormaDeTeste
     private static FormaDoNo Fase() => Objeto(new()
     {
         ["chave"] = Valor(),
+        ["assinantes"] = Lista(Valor()),
         ["unidadeResponsavelCodigo"] = Valor(),
         ["unidadeResponsavelNome"] = Valor(somenteLeitura: true),
         ["unidadeResponsavelSigla"] = Valor(somenteLeitura: true),

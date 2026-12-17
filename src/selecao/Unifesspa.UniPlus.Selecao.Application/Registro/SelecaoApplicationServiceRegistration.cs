@@ -250,6 +250,7 @@ public static class SelecaoApplicationServiceRegistration
         services.AddScoped<BloqueioDoRascunhoDeProcessoSeletivo>();
         services.AddScoped<BloqueioCompartilhadoDoProcessoSeletivo>();
         services.AddScoped<ConferenciaDaProvaPresencialDoDocumento>();
+        services.AddScoped<ConferenciaDosAssinantesDoDocumento>();
         services.AddScoped<DiagnosticoDoRascunho>();
         services.AddScoped<ConfiguracaoDoRascunhoAPublicar>();
         services.AddScoped<RegistroDoProcessoDoRascunho>();

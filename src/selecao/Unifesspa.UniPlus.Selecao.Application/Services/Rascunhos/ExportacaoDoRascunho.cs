@@ -28,12 +28,29 @@ public sealed class ExportacaoDoRascunho(
         JsonObject documento = JsonNode.Parse(rascunho.Documento)!.AsObject();
         documento.Remove("id");
         documento.Insert(Math.Min(PosicaoDoIdNaRaiz, documento.Count), "id", rascunho.Id.ToString());
+        OmitirAssinantesVazios(documento);
         OmitirNomesDeMunicipiosAusentes(documento);
         await DescreverUnidadeAdministradoraAsync(documento, rascunho.UnidadeAdministradoraOrigemId, cancellationToken).ConfigureAwait(false);
         await DescreverCadastrosVivosAsync(documento, cancellationToken).ConfigureAwait(false);
         DescricaoDoNomeAbreviado.Descrever(documento);
         RotulosDosCodigosDeContrato.Descrever(documento, esquema.Forma);
         return documento;
+    }
+
+    private static void OmitirAssinantesVazios(JsonObject documento)
+    {
+        if (documento["cronograma"]?["fases"] is not JsonArray fases)
+        {
+            return;
+        }
+
+        foreach (JsonObject fase in fases.OfType<JsonObject>())
+        {
+            if (fase["assinantes"] is null or JsonArray { Count: 0 })
+            {
+                fase.Remove("assinantes");
+            }
+        }
     }
 
     private async Task DescreverCadastrosVivosAsync(JsonObject documento, CancellationToken cancellationToken)

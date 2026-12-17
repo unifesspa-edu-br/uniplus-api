@@ -38,14 +38,16 @@ public sealed class DecisoesDoEsquemaDaConfiguracaoTests
         CaminhosComErro(JsonNode.Parse($"\"{new string('a', 256)}\"")!, $"{Comuns}#/$defs/identificadorDaConta").Should().NotBeEmpty();
     }
 
-    [Fact(DisplayName = "Os assinantes da fase são contas em ordem e a conta repetida é recusada")]
-    public void Assinantes_ContasEmOrdem_RepetidaRecusa()
+    [Fact(DisplayName = "O esquema aceita contas repetidas e recusa assinante que não é texto")]
+    public void Assinantes_ContasRepetidas_ValidaEItemNaoTextualRecusa()
     {
         JsonNode valida = Documento("""{ "chave": "fase_resultado_final", "tipoFaseCodigo": "RESULTADO_FINAL", "assinantes": ["0196b3c2-7d4e-7a51-9c2f-3e8b5a1d6f40", "conta-2"] }""");
         JsonNode repetida = Documento("""{ "chave": "fase_resultado_final", "tipoFaseCodigo": "RESULTADO_FINAL", "assinantes": ["conta-1", "conta-1"] }""");
+        JsonNode itemNaoTextual = Documento("""{ "chave": "fase_resultado_final", "tipoFaseCodigo": "RESULTADO_FINAL", "assinantes": [123] }""");
 
         CaminhosComErro(valida, $"{Cronograma}#/$defs/fase").Should().BeEmpty();
-        CaminhosComErro(repetida, $"{Cronograma}#/$defs/fase").Should().Contain("/assinantes");
+        CaminhosComErro(repetida, $"{Cronograma}#/$defs/fase").Should().BeEmpty();
+        CaminhosComErro(itemNaoTextual, $"{Cronograma}#/$defs/fase").Should().Contain("/assinantes/0");
     }
 
     [Fact(DisplayName = "Os tipos de decisão da fase e da etapa são do vocabulário e cada um aparece uma vez")]
