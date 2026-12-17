@@ -30,16 +30,15 @@ public sealed class GeracaoDeEnvioAoInepRepository : IGeracaoDeEnvioAoInepReposi
         return await _context.GeracoesDeEnvioAoInep
             .AsNoTracking()
             .Include(g => g.InscricoesNasPartes)
-            .FirstOrDefaultAsync(g => g.ProcessoSeletivoId == processoSeletivoId
-                && g.EtapaProcessoId == etapaProcessoId && g.EdicaoCodigo == edicaoCodigo
-                && g.Id == geracaoId, cancellationToken)
+            .DaEdicao(processoSeletivoId, etapaProcessoId, edicaoCodigo)
+            .FirstOrDefaultAsync(g => g.Id == geracaoId, cancellationToken)
             .ConfigureAwait(false);
     }
 
     public async Task<Guid?> ObterIdDoEnvioAtualAsync(
         Guid processoSeletivoId, Guid etapaProcessoId, string edicaoCodigo, CancellationToken cancellationToken = default) =>
         await _context.GeracoesDeEnvioAoInep.AsNoTracking()
-            .Where(g => g.ProcessoSeletivoId == processoSeletivoId && g.EtapaProcessoId == etapaProcessoId && g.EdicaoCodigo == edicaoCodigo)
+            .DaEdicao(processoSeletivoId, etapaProcessoId, edicaoCodigo)
             .PorMaisRecente()
             .Select(g => (Guid?)g.Id).FirstOrDefaultAsync(cancellationToken).ConfigureAwait(false);
 
@@ -49,9 +48,7 @@ public sealed class GeracaoDeEnvioAoInepRepository : IGeracaoDeEnvioAoInepReposi
         return await _context.GeracoesDeEnvioAoInep
             .AsNoTracking()
             .Include(g => g.InscricoesNasPartes)
-            .Where(g => g.ProcessoSeletivoId == processoSeletivoId
-                && g.EtapaProcessoId == etapaProcessoId
-                && g.EdicaoCodigo == edicaoCodigo)
+            .DaEdicao(processoSeletivoId, etapaProcessoId, edicaoCodigo)
             .PorMaisRecente()
             .ToListAsync(cancellationToken)
             .ConfigureAwait(false);
