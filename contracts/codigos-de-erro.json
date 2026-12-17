@@ -7787,6 +7787,11 @@
       "titulo": "Fase que agrupa etapas sem nenhuma etapa que aconteça nela"
     },
     {
+      "codigo": "uniplus.selecao.processo_seletivo.banca_da_consulta_do_inep_ambigua",
+      "status": 422,
+      "titulo": "A banca da consulta ao INEP é ambígua"
+    },
+    {
       "codigo": "uniplus.selecao.processo_seletivo.calendario_vigente_ausente",
       "status": 422,
       "titulo": "Não há calendário de dias úteis vigente cadastrado"

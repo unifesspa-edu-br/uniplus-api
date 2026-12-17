@@ -4,19 +4,26 @@ using AwesomeAssertions;
 
 using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
 using Unifesspa.UniPlus.Kernel.Results;
+using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Errors;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Bancas;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.ConferenciaDaConfiguracao;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Conformidade;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Formularios;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.HomologacaoDasInscricoes;
 using Unifesspa.UniPlus.Selecao.Domain.UnitTests.Entities;
+using Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.Cronograma;
+using Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.Etapas;
+using Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.FasesEEtapas;
 using Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.Publicacao;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Testes.Compartilhado;
 
 using Xunit;
+
+using static Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.HomologacaoDasInscricoes.CondicoesDeHomologacaoParaTestes;
 
 /// <summary>
 /// A completude do processo exige a fase que homologa as inscrições logo depois do que o cronograma exige do processo, e o painel
@@ -126,4 +133,47 @@ public sealed class CausasQueImpedemCongelarTests
         VermelhosDaHomologacao(processo).Should().BeEmpty();
         CausasDaCompletude(processo).Should().BeEmpty();
     }
+    [Fact]
+    public void De_BancaAmbiguaEHomologacaoSemBanca_AcumulaAsCausas()
+    {
+        ProcessoSeletivo processo = ProcessoConformeFactory.Criar();
+        ContextoDaConferencia contexto = ContextoDaConferencia.De(processo.Declaracao(), CadastrosDeTeste.Para(processo));
+        RegraDeHomologacaoDasInscricoes regra = RegraDeHomologacaoDasInscricoes.Declarar("RESULTADO", [Alternativa(ConfirmacaoDoInep(2026, "SEM_RESULTADO_INEP"))]);
+        ModeloDeFase fase = new ModeloDeFase("HOMOLOGACAO", 1).Homologando(regra) with { Produtos = [ModeloDeFase.Definitivo("RESULTADO")] };
+        ModeloDeFase ambigua = fase with { Ordem = 2, Bancas = [Banca("primeira"), Banca("segunda")] };
+        ConfiguracaoDeclarada configuracao = contexto.Configuracao.ComConferenciasDasBancas(
+            new([.. ambigua.Bancas.Select(static banca => new ConferenciaDaBancaDeclarada(banca.Chave, null, []))]), null);
+        contexto = contexto with { Configuracao = configuracao, Cronograma = CenarioDeProcesso.Fases(fase, ambigua) };
+
+        string[] codigos = [.. CausasQueImpedemCongelar.De(contexto).Select(static causa => causa.Error.Code)];
+        codigos.Should().ContainInOrder(ProcessoSeletivoErrorCodes.HomologacaoDasInscricoesSemBanca, ProcessoSeletivoErrorCodes.BancaDaConsultaDoInepAmbigua);
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("primeira")]
+    public void De_BancasSoNaEtapa_ConfereIndicacaoDoProduto(string? indicada)
+    {
+        ProcessoSeletivo processo = ProcessoConformeFactory.Criar();
+        RegraDeHomologacaoDasInscricoes regra = RegraDeHomologacaoDasInscricoes.Declarar("RESULTADO", [Alternativa(ConfirmacaoDoInep(2026, "SEM_RESULTADO_INEP"))]);
+        ModeloDeFase fase = new ModeloDeFase("HOMOLOGACAO", 2).Homologando(regra) with
+        { AgrupaEtapas = true, Produtos = [ProdutoDaFase.Criar("RESULTADO", PapelDaPublicacaoPrevista.Definitivo, indicada)] };
+        ModeloDeEtapa etapa = new("Prova") { FaseCodigo = "HOMOLOGACAO", Bancas = [BancaNaEtapa("primeira"), BancaNaEtapa("segunda")] };
+        ConfiguracaoDeclarada configuracao = processo.Declaracao().ComPartesIncluidas([fase.Criar()], [etapa.Criar()])
+            .ComConferenciasDasBancas(null, new([.. etapa.Bancas.Select(static banca => new ConferenciaDaBancaDeclarada(banca.Chave, null, []))]));
+        ContextoDaConferencia contexto = ContextoDaConferencia.De(configuracao, CadastrosDeTeste.Para(processo));
+
+        string[] codigos = [.. CausasQueImpedemCongelar.De(contexto).Select(static causa => causa.Error.Code)];
+        codigos.Should().NotContain(ProcessoSeletivoErrorCodes.HomologacaoDasInscricoesSemBanca);
+        codigos.Should().NotContain(ProcessoSeletivoErrorCodes.BancaDaConsultaDoInepAmbigua);
+        if (indicada is null) codigos.Should().NotContain("publicacao_prevista.banca_fora_do_contexto");
+        else codigos.Should().Contain("publicacao_prevista.banca_fora_do_contexto");
+    }
+
+    private static BancaDaEtapa BancaNaEtapa(string chave) => BancaDaEtapa.Criar(ChaveLocal.Criar(chave).Value,
+        TiposDeBancaCopiadosDeTeste.De(TipoDeBanca.HomologacaoDasInscricoes), BancasDeTeste.Regra());
+
+    private static BancaRequerida Banca(string chave) => BancaRequerida.Criar(ChaveLocal.Criar(chave).Value,
+        TiposDeBancaCopiadosDeTeste.De(TipoDeBanca.HomologacaoDasInscricoes), [], BancasDeTeste.Regra());
+
 }
