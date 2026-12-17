@@ -1,0 +1,76 @@
+namespace Unifesspa.UniPlus.Selecao.Application.UnitTests.Commands.NotasDoEnem;
+
+using AwesomeAssertions;
+using NSubstitute;
+using Unifesspa.UniPlus.Application.Abstractions.Interfaces;
+using Unifesspa.UniPlus.Kernel.Results;
+using Unifesspa.UniPlus.Selecao.Application.Commands.NotasDoEnem;
+using Unifesspa.UniPlus.Selecao.Application.Services.NotasDoEnem;
+using Unifesspa.UniPlus.Selecao.Domain.Errors;
+using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
+using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
+using Unifesspa.UniPlus.Testes.Compartilhado;
+using static Unifesspa.UniPlus.Testes.Compartilhado.ArquivoDoInepSintetico;
+
+public sealed class PreparacaoDaImportacaoDeNotasTests
+{
+    private readonly CenarioDoEnemDeTeste _cenario = new("2025");
+    private readonly IIndiceCegoDoCpf _indices = Substitute.For<IIndiceCegoDoCpf>();
+    private readonly IResolvedorFusoInstitucional _fuso = Substitute.For<IResolvedorFusoInstitucional>();
+
+    private PreparacaoDaImportacaoDeNotas Preparacao() => new(new(_cenario.Processos, _cenario.Codecs), _indices,
+        _fuso, new RelogioFixo(CenarioDoEnemDeTeste.DepoisDoEncerramento));
+
+    private ImportarNotasDoEnemCommand Comando(Guid etapa, string leiaute, string? envio, string? parte) =>
+        new(_cenario.ProcessoId, etapa, "2025", leiaute, "v1", Bytes([Linha(PersonasDeTeste.Candidatas[0], 1)]), envio, parte);
+
+    [Fact]
+    public async Task PrepararAsync_ParteAusenteEEscopoInvalido_AcumulaESaltaEncerramento()
+    {
+        Result<ImportacaoDeNotasPreparada> resultado = await Preparacao().PrepararAsync(
+            Comando(_cenario.EtapaSemEnem.Id, "INEP_ENEM_RETORNO", null, null), CancellationToken.None);
+        resultado.Errors.Select(e => (e.Error.Code, e.Field)).Should().Equal(
+            (NotasDoEnemErrorCodes.ParteDoEnvioNaoInformada, "envioId"),
+            (NotasDoEnemErrorCodes.ParteDoEnvioNaoInformada, "numeroDaParte"), (NotasDoEnemErrorCodes.EtapaSemNotaDoEnem, null));
+        _fuso.DidNotReceive().Resolver();
+        await _indices.DidNotReceiveWithAnyArgs().CalcularAsync(default!, default);
+    }
+
+    [Fact]
+    public async Task PrepararAsync_ParteAusenteELeiauteInvalido_AcumulaSemCalcularIndices()
+    {
+        _fuso.Resolver().Returns(Result<TimeZoneInfo>.Success(TimeZoneInfo.Utc));
+        Result<ImportacaoDeNotasPreparada> resultado = await Preparacao().PrepararAsync(
+            Comando(_cenario.EtapaDoEnem.Id, "invalido", null, null), CancellationToken.None);
+        resultado.Errors.Select(e => (e.Error.Code, e.Field)).Should().Equal(
+            (NotasDoEnemErrorCodes.ParteDoEnvioNaoInformada, "envioId"),
+            (NotasDoEnemErrorCodes.ParteDoEnvioNaoInformada, "numeroDaParte"), (NotasDoEnemErrorCodes.LeiauteIndisponivel, null));
+        await _indices.DidNotReceiveWithAnyArgs().CalcularAsync(default!, default);
+    }
+
+    [Fact]
+    public async Task PrepararAsync_EscopoInvalidoEArquivoVazio_AcumulaEstrutura()
+    {
+        ImportarNotasDoEnemCommand comando = Comando(_cenario.EtapaSemEnem.Id, "INEP_ENEM_RETORNO", null, null) with { Conteudo = [] };
+        Result<ImportacaoDeNotasPreparada> resultado = await Preparacao().PrepararAsync(comando, CancellationToken.None);
+        resultado.Errors.Select(e => (e.Error.Code, e.Field)).Should().Equal(
+            (NotasDoEnemErrorCodes.ParteDoEnvioNaoInformada, "envioId"),
+            (NotasDoEnemErrorCodes.ParteDoEnvioNaoInformada, "numeroDaParte"),
+            (NotasDoEnemErrorCodes.EtapaSemNotaDoEnem, null), (NotasDoEnemErrorCodes.ArquivoVazio, null));
+        await _indices.DidNotReceiveWithAnyArgs().CalcularAsync(default!, default);
+    }
+
+    [Fact]
+    public async Task PrepararAsync_SemRecusas_CalculaIndicesEConservaParte()
+    {
+        _fuso.Resolver().Returns(Result<TimeZoneInfo>.Success(TimeZoneInfo.Utc));
+        _indices.CalcularAsync(Arg.Any<IReadOnlyCollection<string>>(), Arg.Any<CancellationToken>())
+            .Returns(new Dictionary<string, IndiceCegoDoCpf>());
+        Guid envio = Guid.NewGuid();
+        Result<ImportacaoDeNotasPreparada> resultado = await Preparacao().PrepararAsync(
+            Comando(_cenario.EtapaDoEnem.Id, "INEP_ENEM_RETORNO", envio.ToString(), "1"), CancellationToken.None);
+        resultado.IsSuccess.Should().BeTrue(resultado.Error?.Message);
+        resultado.Value!.Parte.Should().Be(new ParteInformadaDoRetorno(envio, 1));
+        await _indices.Received(1).CalcularAsync(Arg.Any<IReadOnlyCollection<string>>(), Arg.Any<CancellationToken>());
+    }
+}

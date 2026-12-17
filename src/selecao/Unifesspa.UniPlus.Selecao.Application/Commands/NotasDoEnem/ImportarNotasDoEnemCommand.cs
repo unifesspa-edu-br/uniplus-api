@@ -17,4 +17,6 @@ public sealed record ImportarNotasDoEnemCommand(
     string Edicao,
     string? LeiauteCodigo,
     string? LeiauteVersao,
-    byte[] Conteudo) : ICommand<Result<ImportacaoDeNotasDto>>;
+    byte[] Conteudo,
+    string? EnvioId,
+    string? NumeroDaParte) : ICommand<Result<ImportacaoDeNotasDto>>;

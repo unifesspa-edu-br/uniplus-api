@@ -9,11 +9,13 @@ using Domain.ValueObjects;
 public sealed class ImportacaoDeNotasPreparada
 {
     public ImportacaoDeNotasPreparada(LeiauteDeRetornoDoInep leiaute, string arquivoHash,
-        IReadOnlyList<LinhaDeRetorno> linhas, IReadOnlyDictionary<string, IndiceCegoDoCpf> indices)
+        IReadOnlyList<LinhaDeRetorno> linhas, IReadOnlyDictionary<string, IndiceCegoDoCpf> indices, ParteInformadaDoRetorno parte)
     {
         ArgumentNullException.ThrowIfNull(leiaute);
         ArgumentNullException.ThrowIfNull(linhas);
         ArgumentNullException.ThrowIfNull(indices);
+        ArgumentNullException.ThrowIfNull(parte);
+        Parte = parte;
         LeiauteCodigo = leiaute.Codigo;
         LeiauteVersao = leiaute.Versao;
         LeiauteHash = leiaute.Hash;
@@ -22,6 +24,7 @@ public sealed class ImportacaoDeNotasPreparada
         IndicePorCpf = indices.ToImmutableDictionary(StringComparer.Ordinal);
     }
 
+    public ParteInformadaDoRetorno Parte { get; }
     public string LeiauteCodigo { get; }
     public string LeiauteVersao { get; }
     public string LeiauteHash { get; }
