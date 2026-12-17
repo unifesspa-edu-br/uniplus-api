@@ -39,7 +39,7 @@ public sealed class ConfirmacaoDaComposicaoDaBancaTests
         c.Acesso.ExigirAsync(default!, default, default).ReturnsForAnyArgs(ResultadoDoAcesso.Negado);
         Result resultado = await c.Confirmar();
         resultado.Error!.Code.Should().Be(ComposicaoDaBancaErrorCodes.ComposicaoNaoEncontrada);
-        await c.Repositorio.DidNotReceiveWithAnyArgs().ObterParaMutacaoAsync(default, default, default, default, default);
+        await c.Repositorio.DidNotReceiveWithAnyArgs().ObterParaAlterarDesignacoesESubstituicoesAsync(default, default, default, default, default);
         await c.Processos.DidNotReceiveWithAnyArgs().ObterVersaoAtualAsync(default, default);
         await c.Inscricoes.DidNotReceiveWithAnyArgs().TemInscricaoEnviadaAsync(default!, default!, default, default);
         await c.Repositorio.DidNotReceiveWithAnyArgs().GarantirPortariaAsync(default!, default, default);
@@ -58,7 +58,7 @@ public sealed class ConfirmacaoDaComposicaoDaBancaTests
     public async Task Confirmar_BancaInexistenteNoProcesso_DevolveOMesmoNaoEncontradoDoSemAlcance()
     {
         Cenario c = await Cenario.CriarAsync();
-        c.Repositorio.ObterParaMutacaoAsync(default, default, default, default, default).ReturnsForAnyArgs((ComposicaoDaBanca?)null);
+        c.Repositorio.ObterParaAlterarDesignacoesESubstituicoesAsync(default, default, default, default, default).ReturnsForAnyArgs((ComposicaoDaBanca?)null);
         (await c.Confirmar()).Error!.Code.Should().Be(ComposicaoDaBancaErrorCodes.ComposicaoNaoEncontrada);
         await c.Processos.DidNotReceiveWithAnyArgs().ObterVersaoAtualAsync(default, default);
     }
@@ -234,7 +234,7 @@ public sealed class ConfirmacaoDaComposicaoDaBancaTests
             await c.PrepararConfiguracaoAsync(comVersao);
             c.PrepararColaboradores();
             c.IncluirLinhas(titulares, suplentes, vices, presidencia);
-            c.Repositorio.ObterParaMutacaoAsync(c.Processo, c.Fase, null, c.Banca, Arg.Any<CancellationToken>()).Returns(new ComposicaoDaBanca(c.Banca, c.Linhas, []));
+            c.Repositorio.ObterParaAlterarDesignacoesESubstituicoesAsync(c.Processo, c.Fase, null, c.Banca, Arg.Any<CancellationToken>()).Returns(new ComposicaoDaBanca(c.Banca, c.Linhas, []));
             return c;
         }
 

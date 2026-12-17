@@ -14,28 +14,28 @@ using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Repositories;
 public sealed class ComposicaoDaBancaRepositoryTests(ProcessoSeletivoDbFixture fixture) : IClassFixture<ProcessoSeletivoDbFixture>
 {
     [Fact]
-    public async Task ObterParaMutacao_BancaDaFase_ConfirmaProcessoEFase()
+    public async Task ObterParaAlterarComposicaoEmMontagem_BancaDaFase_ConfirmaProcessoEFase()
     {
         await using CenarioDeDesignacaoParaAutorizacao cenario = await CenarioDeDesignacaoParaAutorizacao.CriarAsync(fixture);
         ComposicaoDaBancaRepository repositorio = new(cenario.Contexto, NSubstitute.Substitute.For<Unifesspa.UniPlus.Infrastructure.Core.Cryptography.IUniPlusEncryptionService>(), Microsoft.Extensions.Options.Options.Create(new TravaDoProcessoOptions()));
-        (await repositorio.ObterParaMutacaoAsync(cenario.ProcessoId, cenario.Banca.FaseId, null, cenario.Banca.BancaId, default)).Should().NotBeNull();
-        (await repositorio.ObterParaMutacaoAsync(Guid.NewGuid(), cenario.Banca.FaseId, null, cenario.Banca.BancaId, default)).Should().BeNull();
-        (await repositorio.ObterParaMutacaoAsync(cenario.ProcessoId, Guid.NewGuid(), null, cenario.Banca.BancaId, default)).Should().BeNull();
+        (await repositorio.ObterParaAlterarComposicaoEmMontagemAsync(cenario.ProcessoId, cenario.Banca.FaseId, null, cenario.Banca.BancaId, default)).Should().NotBeNull();
+        (await repositorio.ObterParaAlterarComposicaoEmMontagemAsync(Guid.NewGuid(), cenario.Banca.FaseId, null, cenario.Banca.BancaId, default)).Should().BeNull();
+        (await repositorio.ObterParaAlterarComposicaoEmMontagemAsync(cenario.ProcessoId, Guid.NewGuid(), null, cenario.Banca.BancaId, default)).Should().BeNull();
     }
 
     [Fact]
-    public async Task ObterParaMutacao_BancaDaEtapa_ExigeEtapaEFaseCorretas()
+    public async Task ObterParaAlterarComposicaoEmMontagem_BancaDaEtapa_ExigeEtapaEFaseCorretas()
     {
         await using CenarioDeDesignacaoParaAutorizacao cenario = await CenarioDeDesignacaoParaAutorizacao.CriarAsync(fixture);
         VinculosDaBanca banca = await cenario.DesignarNaEtapaAsync();
         ComposicaoDaBancaRepository repositorio = new(cenario.Contexto, NSubstitute.Substitute.For<Unifesspa.UniPlus.Infrastructure.Core.Cryptography.IUniPlusEncryptionService>(), Microsoft.Extensions.Options.Options.Create(new TravaDoProcessoOptions()));
-        (await repositorio.ObterParaMutacaoAsync(cenario.ProcessoId, banca.FaseId, banca.EtapaId, banca.BancaId, default)).Should().NotBeNull();
-        (await repositorio.ObterParaMutacaoAsync(cenario.ProcessoId, banca.FaseId, Guid.NewGuid(), banca.BancaId, default)).Should().BeNull();
-        (await repositorio.ObterParaMutacaoAsync(cenario.ProcessoId, Guid.NewGuid(), banca.EtapaId, banca.BancaId, default)).Should().BeNull();
+        (await repositorio.ObterParaAlterarComposicaoEmMontagemAsync(cenario.ProcessoId, banca.FaseId, banca.EtapaId, banca.BancaId, default)).Should().NotBeNull();
+        (await repositorio.ObterParaAlterarComposicaoEmMontagemAsync(cenario.ProcessoId, banca.FaseId, Guid.NewGuid(), banca.BancaId, default)).Should().BeNull();
+        (await repositorio.ObterParaAlterarComposicaoEmMontagemAsync(cenario.ProcessoId, Guid.NewGuid(), banca.EtapaId, banca.BancaId, default)).Should().BeNull();
     }
 
     [Fact]
-    public async Task ObterParaMutacao_GravacaoEmOrdemInversa_OrdenaListasPorCriacaoEId()
+    public async Task ObterParaAlterarComposicaoEmMontagem_GravacaoEmOrdemInversa_OrdenaListasPorCriacaoEId()
     {
         await using CenarioDeDesignacaoParaAutorizacao cenario = await CenarioDeDesignacaoParaAutorizacao.CriarAsync(fixture);
         (DesignacaoNaBanca nova, SubstituicaoNaBanca[] substituicoes) = await GravarEmOrdemInversaAsync(cenario);
@@ -67,7 +67,7 @@ public sealed class ComposicaoDaBancaRepositoryTests(ProcessoSeletivoDbFixture f
     {
         cenario.Contexto.ChangeTracker.Clear();
         ComposicaoDaBancaRepository repositorio = new(cenario.Contexto, NSubstitute.Substitute.For<Unifesspa.UniPlus.Infrastructure.Core.Cryptography.IUniPlusEncryptionService>(), Microsoft.Extensions.Options.Options.Create(new TravaDoProcessoOptions()));
-        return (await repositorio.ObterParaMutacaoAsync(cenario.ProcessoId, cenario.Banca.FaseId, null, cenario.Banca.BancaId, default))!;
+        return (await repositorio.ObterParaAlterarComposicaoEmMontagemAsync(cenario.ProcessoId, cenario.Banca.FaseId, null, cenario.Banca.BancaId, default))!;
     }
 
     private static SubstituicaoNaBanca[] CriarSubstituicoes(CenarioDeDesignacaoParaAutorizacao cenario) =>

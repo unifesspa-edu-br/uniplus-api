@@ -22,14 +22,14 @@ public sealed class RetiradaConcorrenteDaBancaTests(ProcessoSeletivoDbFixture fi
         FaseCronograma fase = processo.CronogramaFases.Single();
         BancaRequerida banca = CenarioDeDesignacaoEmBanca.BancaRequerida(processo);
         await using TransacaoQueRetemBloqueios composicao = await TransacaoQueRetemBloqueios.IniciarAsync(fixture);
-        await ObterParaMutacaoAsync(Repositorio(composicao, TimeSpan.FromSeconds(15)), processo);
+        await ObterParaAlterarComposicaoEmMontagemAsync(Repositorio(composicao, EsperaMaxima), processo);
         await using TransacaoQueRetemBloqueios retirada = await TransacaoQueRetemBloqueios.IniciarAsync(fixture);
-        Task espera = Repositorio(retirada, TimeSpan.FromSeconds(15)).TravarParaRetiradaAsync([banca.Id], default);
+        Task espera = Repositorio(retirada, EsperaMaxima).TravarParaRetiradaAsync([banca.Id], default);
         await AguardarBloqueioAsync(fixture.ConnectionString, retirada.Contexto);
         composicao.Contexto.Add(CenarioDeDesignacaoEmBanca.NovaDesignacao(banca.Id));
         await composicao.Contexto.SaveChangesAsync();
         await composicao.ConfirmarAsync();
-        await espera.WaitAsync(TimeSpan.FromSeconds(15));
+        await espera.WaitAsync(EsperaMaxima);
         await ConferirRecusaAsync(retirada.Contexto, fase, banca);
     }
 

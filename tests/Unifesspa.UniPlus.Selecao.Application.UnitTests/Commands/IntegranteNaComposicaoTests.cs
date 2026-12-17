@@ -24,7 +24,7 @@ public sealed class IntegranteNaComposicaoTests
         cenario.Acesso.ExigirAsync(default!, default, default).ReturnsForAnyArgs(ResultadoDoAcesso.Negado);
         Result<Guid> resultado = await cenario.Incluir();
         resultado.Error!.Code.Should().Be(ComposicaoDaBancaErrorCodes.ComposicaoNaoEncontrada);
-        await cenario.Repositorio.DidNotReceiveWithAnyArgs().ObterParaMutacaoAsync(default, default, default, default, default);
+        await cenario.Repositorio.DidNotReceiveWithAnyArgs().ObterParaAlterarComposicaoEmMontagemAsync(default, default, default, default, default);
     }
 
     [Fact]
@@ -77,7 +77,7 @@ public sealed class IntegranteNaComposicaoTests
         cenario.Acesso.ExigirAsync(default!, default, default).ReturnsForAnyArgs(ResultadoDoAcesso.Negado);
         Result<Guid> resultado = await cenario.Incluir(emissor: "");
         resultado.Errors.Should().ContainSingle().Which.Error.Code.Should().Be(ComposicaoDaBancaErrorCodes.ComposicaoNaoEncontrada);
-        await cenario.Repositorio.DidNotReceiveWithAnyArgs().ObterParaMutacaoAsync(default, default, default, default, default);
+        await cenario.Repositorio.DidNotReceiveWithAnyArgs().ObterParaAlterarComposicaoEmMontagemAsync(default, default, default, default, default);
     }
 
     [Fact]
@@ -155,7 +155,7 @@ public sealed class IntegranteNaComposicaoTests
         {
             _fases.DaFaseAsync(_processo, _fase, Arg.Any<CancellationToken>()).Returns(new UnidadeDaFase(_fase, Guid.NewGuid()));
             Acesso.ExigirAsync(default!, default, default).ReturnsForAnyArgs(ResultadoDoAcesso.Permitido);
-            Repositorio.ObterParaMutacaoAsync(_processo, _fase, null, _banca, Arg.Any<CancellationToken>())
+            Repositorio.ObterParaAlterarComposicaoEmMontagemAsync(_processo, _fase, null, _banca, Arg.Any<CancellationToken>())
                 .Returns(new ComposicaoDaBanca(_banca, [], []));
         }
         public Task<Unifesspa.UniPlus.Kernel.Results.Result<Guid>> Incluir(bool invalido = false, string? emissor = "emissor", string? conta = "conta", bool semInicio = false, bool codigosDesconhecidos = false)

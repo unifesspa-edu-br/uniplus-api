@@ -18,12 +18,19 @@ internal static class SessaoEsperandoBloqueio
             () => Task.FromResult($"Nenhuma sessão esperou o bloqueio de '{trechoDoComando}' dentro de {Limite}."));
     }
 
-    public static async Task AguardarAsync(string conexaoDoBanco, int identificador, int intervaloEmMilissegundos)
+    public static async Task AguardarAsync(string conexaoDoBanco, int identificador, int intervaloEmMilissegundos, int? pidBloqueador = null)
     {
         await using NpgsqlConnection conexao = new(conexaoDoBanco);
         await conexao.OpenAsync();
-        await using NpgsqlCommand comando = CriarComando(conexao, "pid = @identificador");
+        string filtro = pidBloqueador.HasValue
+            ? "pid = @identificador AND @pidBloqueador = ANY(pg_blocking_pids(pid))"
+            : "pid = @identificador";
+        await using NpgsqlCommand comando = CriarComando(conexao, filtro);
         comando.Parameters.AddWithValue("identificador", identificador);
+        if (pidBloqueador.HasValue)
+        {
+            comando.Parameters.AddWithValue("pidBloqueador", pidBloqueador.Value);
+        }
         using CancellationTokenSource prazo = new(Limite);
         await EsperaPorCondicao.AguardarAsync(async token => await comando.ExecuteScalarAsync(token) is true, prazo.Token, intervaloEmMilissegundos);
     }

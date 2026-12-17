@@ -25,7 +25,6 @@ using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.Outbox.Cascading;
-using Unifesspa.UniPlus.Selecao.IntegrationTests.TestSupport;
 using Unifesspa.UniPlus.Testes.Compartilhado;
 
 [Collection(CascadingCollection.Name)]
@@ -62,7 +61,7 @@ public sealed class RevogacaoDaDesignacaoEndpointTests(CascadingFixture fixture)
         using HttpResponseMessage resposta = await EnviarAsync(cliente, cenario, cenario.Presidencia.Id, Guid.NewGuid().ToString(), Guid.NewGuid().ToString());
 
         resposta.StatusCode.Should().Be(HttpStatusCode.NotFound);
-        await repositorio.DidNotReceiveWithAnyArgs().ObterParaMutacaoAsync(default, default, default, default, default);
+        await repositorio.DidNotReceiveWithAnyArgs().ObterParaAlterarDesignacoesESubstituicoesAsync(default, default, default, default, default);
         cenario.Contexto.ChangeTracker.Clear();
         DesignacaoNaBanca designacao = await cenario.Contexto.Set<DesignacaoNaBanca>().SingleAsync(d => d.Id == cenario.Presidencia.Id);
         designacao.RevogadaEm.Should().BeNull();

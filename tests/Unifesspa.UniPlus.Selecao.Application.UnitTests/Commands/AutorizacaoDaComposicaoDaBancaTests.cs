@@ -47,8 +47,10 @@ public sealed class AutorizacaoDaComposicaoDaBancaTests
     {
         if (operacao == "obter")
             await c.Repositorio.Received(chamadas).ObterParaLeituraAsync(c.Processo, c.Fase, c.Etapa, c.Banca, Arg.Any<CancellationToken>());
+        else if (operacao == "revogar")
+            await c.Repositorio.Received(chamadas).ObterParaAlterarDesignacoesESubstituicoesAsync(c.Processo, c.Fase, c.Etapa, c.Banca, Arg.Any<CancellationToken>());
         else
-            await c.Repositorio.Received(chamadas).ObterParaMutacaoAsync(c.Processo, c.Fase, c.Etapa, c.Banca, Arg.Any<CancellationToken>());
+            await c.Repositorio.Received(chamadas).ObterParaAlterarComposicaoEmMontagemAsync(c.Processo, c.Fase, c.Etapa, c.Banca, Arg.Any<CancellationToken>());
     }
 
     [Theory]
@@ -67,7 +69,7 @@ public sealed class AutorizacaoDaComposicaoDaBancaTests
         (await c.Executar(operacao, null)).Should().Be(NaoEncontradoDa(operacao));
         await c.Acesso.Received(1).ExigirAsync(operacao == "obter" ? PermissaoSelecao.BancasConsultar.Requisito : PermissaoSelecao.BancasDesignar.Requisito,
             Arg.Is<ResourceContext>(r => r.UnidadeProprietariaId == c.Unidade), Arg.Any<CancellationToken>());
-        await c.Repositorio.DidNotReceiveWithAnyArgs().ObterParaMutacaoAsync(default, default, default, default, default);
+        await c.Repositorio.DidNotReceiveWithAnyArgs().ObterParaAlterarComposicaoEmMontagemAsync(default, default, default, default, default);
     }
 
     [Fact]
@@ -76,7 +78,7 @@ public sealed class AutorizacaoDaComposicaoDaBancaTests
         Cenario c = new();
         (await c.Executar("incluir", null)).Should().Be(ComposicaoDaBancaErrorCodes.ComposicaoNaoEncontrada);
         await c.Acesso.DidNotReceiveWithAnyArgs().ExigirAsync(default!, default!, default);
-        await c.Repositorio.DidNotReceiveWithAnyArgs().ObterParaMutacaoAsync(default, default, default, default, default);
+        await c.Repositorio.DidNotReceiveWithAnyArgs().ObterParaAlterarComposicaoEmMontagemAsync(default, default, default, default, default);
     }
 
     [Fact]
@@ -85,7 +87,7 @@ public sealed class AutorizacaoDaComposicaoDaBancaTests
         Cenario c = new();
         c.PermitirNaFase();
         (await c.Executar("retirar", null)).Should().Be(ComposicaoDaBancaErrorCodes.DesignacaoNaoEncontrada);
-        await c.Repositorio.Received(1).ObterParaMutacaoAsync(c.Processo, c.Fase, null, c.Banca, Arg.Any<CancellationToken>());
+        await c.Repositorio.Received(1).ObterParaAlterarComposicaoEmMontagemAsync(c.Processo, c.Fase, null, c.Banca, Arg.Any<CancellationToken>());
         c.Repositorio.DidNotReceiveWithAnyArgs().Remover(default!);
         await c.UnidadeDeTrabalho.DidNotReceiveWithAnyArgs().SalvarAlteracoesAsync(default);
     }
@@ -95,7 +97,7 @@ public sealed class AutorizacaoDaComposicaoDaBancaTests
     {
         Cenario c = new();
         c.PermitirNaFase();
-        c.Repositorio.ObterParaMutacaoAsync(c.Processo, c.Fase, null, c.Banca, Arg.Any<CancellationToken>())
+        c.Repositorio.ObterParaAlterarComposicaoEmMontagemAsync(c.Processo, c.Fase, null, c.Banca, Arg.Any<CancellationToken>())
             .Returns(new ComposicaoDaBanca(c.Banca, [], []));
         Result resultado = await c.Retirar(null);
         resultado.Errors.Should().ContainSingle().Which.Error.Code.Should().Be(ComposicaoDaBancaErrorCodes.DesignacaoNaoEncontrada);
