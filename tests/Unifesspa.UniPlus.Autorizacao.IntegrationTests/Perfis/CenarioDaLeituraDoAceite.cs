@@ -74,16 +74,21 @@ internal sealed class CenarioDaLeituraDoAceite : IAsyncDisposable
     public async Task PublicarAsync(bool exigeNovoAceite)
     {
         _versao = Guid.CreateVersion7();
-        await _banco.Database.ExecuteSqlRawAsync(
+        await PublicarAsync(_banco, _versao, exigeNovoAceite);
+    }
+
+    internal static async Task PublicarAsync(UniPlusDbContext banco, Guid versao, bool exigeNovoAceite)
+    {
+        await banco.Database.ExecuteSqlRawAsync(
             """
             INSERT INTO autorizacao.versoes_do_termo
               (id, termo_id, numero, texto, resumo, ato, exige_novo_aceite, autor_emissor, autor_conta_id, publicada_em)
             SELECT {0}, id, (SELECT COALESCE(MAX(numero), 0) + 1 FROM autorizacao.versoes_do_termo),
               repeat('t', 200), repeat('a', 64), 'Ato de teste', {2}, {1}, 'diogo.souza', now()
             FROM autorizacao.termos_de_responsabilidade
-            """, _versao, TestAuthHandler.DefaultIssuer, exigeNovoAceite);
-        await _banco.Database.ExecuteSqlRawAsync(
-            "UPDATE autorizacao.termos_de_responsabilidade SET versao_vigente_id = {0}, ultimo_numero = (SELECT numero FROM autorizacao.versoes_do_termo WHERE id = {0}), numero_da_versao_exigida = CASE WHEN {1} THEN (SELECT numero FROM autorizacao.versoes_do_termo WHERE id = {0}) ELSE numero_da_versao_exigida END", _versao, exigeNovoAceite);
+            """, versao, TestAuthHandler.DefaultIssuer, exigeNovoAceite);
+        await banco.Database.ExecuteSqlRawAsync(
+            "UPDATE autorizacao.termos_de_responsabilidade SET versao_vigente_id = {0}, ultimo_numero = (SELECT numero FROM autorizacao.versoes_do_termo WHERE id = {0}), numero_da_versao_exigida = CASE WHEN {1} THEN (SELECT numero FROM autorizacao.versoes_do_termo WHERE id = {0}) ELSE numero_da_versao_exigida END", versao, exigeNovoAceite);
     }
 
     public Task AceitarAsync(bool noPedido, string conta, int numero) =>
