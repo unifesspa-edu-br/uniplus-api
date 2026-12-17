@@ -197,6 +197,8 @@ O `IdempotencyFilter` é um **resource filter**: ele roda **antes** do controlle
 
 ### D7 — Concorrência do atalho atômico
 
+> **Nota (2026-12-17):** o modo da trava na retificação é atualizado pela Emenda 3.
+
 `POST /{id}/retificacoes` é serializado pelo `FOR UPDATE` (`ProcessoSeletivoRepository.cs:53`). Duas chamadas com **`Idempotency-Key` distintas** produzem **v2 e v3** — duas retificações deliberadas, cada uma com o seu ato e o seu motivo, em cadeia linear. É **correto** e **permanece**. Com a **mesma key**, é **uma** operação lógica: replay da resposta gravada.
 
 **Com rascunho aberto, o atalho recusa** (`RetificacaoJaAberta`) — **invariante do domínio**, não `if` do handler.
@@ -313,3 +315,7 @@ deliberadamente fora desse compromisso.
 > **Emendada pela ADR-0137:** o regime transitório vale até a primeira publicação em produção, e não em qualquer ambiente; processos de homologação são recriados quando a forma muda.
 >
 > **Nota (2026-12-13, [ADR-0109](0109-envelope-canonico-v2-do-congelamento.md), Emenda 16):** a referência a preservação de “encoder e decoder” em E2.2 é alinhada àquela decisão: preserva-se a capacidade de leitura e de verificação da representação padrão de cada versão publicada por capacidades nomeadas por assunto; a emissão de novos envelopes ocorre apenas na versão corrente. A verificação das evidências históricas não autoriza escrever novos envelopes na versão antiga.
+
+## Emenda 3 (2026-12-17) — trava da retificação
+
+A referência a `FOR UPDATE` no processo para a retificação, na D7, é substituída por `FOR NO KEY UPDATE`. A retificação continua coordenada pela linha do processo, sem impedir a conferência de chave estrangeira de linha filha, e depois trava as bancas retiradas. A ordem e os demais modos de trava seguem a [ADR-0170](0170-contexto-de-persistencia-unico-para-os-modulos-do-monolito.md), Emenda 7. A edição direta e a sessão editorial descritas nesta ADR foram substituídas pela ADR-0175.

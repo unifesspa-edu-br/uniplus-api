@@ -202,7 +202,7 @@ Designações, substituições, sessões, publicações por banca e vínculos de
 
 ### Complemento (2026-12-13) — referência a banca
 
-Toda citação a banca na configuração editável conserva a chave declarada e grava, quando resolvida, o UUID com FK para `selecao.bancas`. A retirada limpa o UUID das citações editáveis na mesma transação e preserva a chave. Referências operacionais impedem a retirada.
+Toda citação a banca na configuração editável conserva a chave declarada e grava, quando resolvida, o UUID com FK para `selecao.bancas`. A retirada limpa o UUID das citações editáveis na mesma transação e preserva a chave. Referências operacionais impedem a retirada, conforme as Emendas 6 e 7.
 
 Os registros operacionais que dependem da banca têm FK obrigatória para `selecao.bancas` e impedem sua retirada. O agregado resolve as chaves sobre a configuração resultante, inclusive a parte não substituída, sob a trava do processo e na mesma transação da alteração. Ao retirar uma identidade, limpa antes as FKs editáveis; ao inserir uma banca, grava depois os novos vínculos.
 
@@ -228,3 +228,11 @@ Decisão do líder técnico (14/12/2026).
 - A chave local de uma banca retirada continua ocupada no processo: ela não é reutilizada por outra banca. Por isso, a escolha do menor sufixo livre da ADR-0172 (regra 6) passa a contar também as chaves das bancas retiradas entre as chaves em uso, mesmo que nenhuma referência do documento as cite.
 
 **Consequências.** A versão anterior do edital conserva a banca, e a nova deixa de oferecê-la. Uma migration nova acrescenta a coluna, e o script pós-migration reaplicável ajusta o gatilho, preservando os dados existentes (Emenda 2), com prova em PostgreSQL das três situações: banca em uso, banca retirada sem declaração e tentativa de retirar banca com vínculo.
+
+## Emenda 7 (2026-12-17) — travas da retificação e da composição das bancas
+
+**Contexto.** A retirada e a composição simultâneas precisam decidir sobre a mesma banca. A inclusão de portaria confere por chave estrangeira a existência do processo.
+
+**Decisão.** A retificação toma `FOR NO KEY UPDATE` no processo, relê a versão vigente, apura as bancas a retirar e toma `FOR UPDATE` nas suas identidades, em ordem crescente de identificador, antes de fixar o instante da operação e conferir os vínculos. A composição e a agenda limitadas à banca tomam `FOR SHARE` na linha da própria banca, conferindo processo e lugar, e dispensam a trava de coordenação do processo; seguem-se as gravações dependentes. Ao inserir portaria nova, a chave estrangeira confere o processo com `FOR KEY SHARE` implícito, compatível com `FOR NO KEY UPDATE`. Uma operação que precise do processo e de trava de banca incompatível com a composição toma primeiro o processo em modo compatível com essa conferência de chave, depois as bancas na mesma ordem.
+
+**Consequências.** A retirada conserva a identidade, marca a versão de saída e remove a declaração na mesma transação. A conferência adiada da correspondência entre identidade e declaração continua valendo. O gatilho do script `016` recusa a inserção de designação em banca retirada com `ERRCODE 23514`. A análise da retificação e a consulta da composição usam leituras comuns, sem trava de linha. Inscrição e retificação continuam coordenadas pela linha do processo.
