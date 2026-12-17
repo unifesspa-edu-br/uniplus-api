@@ -93,44 +93,6 @@ public sealed class ConsultaDasDesignacoesNaBancaTests(ProcessoSeletivoDbFixture
     }
 
     [Fact]
-    public async Task TemPresidenciaVigente_PresidenciaTitular_RetornaVerdadeiro()
-    {
-        await using CenarioDeDesignacaoParaAutorizacao cenario = await CriarAsync(fixture);
-        (await TemPresidenciaAsync(cenario, Presidente)).Should().BeTrue();
-    }
-
-    [Fact]
-    public async Task TemPresidenciaVigente_Integrante_RetornaFalso()
-    {
-        await using CenarioDeDesignacaoParaAutorizacao cenario = await CriarAsync(fixture);
-        await cenario.DesignarAsync(cenario.Banca, Integrante, FuncaoNaBanca.Integrante);
-        (await TemPresidenciaAsync(cenario, Integrante)).Should().BeFalse();
-    }
-
-    [Fact]
-    public async Task TemPresidenciaVigente_VicePresidencia_RetornaFalso()
-    {
-        await using CenarioDeDesignacaoParaAutorizacao cenario = await CriarAsync(fixture);
-        (await TemPresidenciaAsync(cenario, Vice)).Should().BeFalse();
-    }
-
-    [Fact]
-    public async Task TemPresidenciaVigente_PresidenciaSubstituida_RetornaVerdadeiro()
-    {
-        await using CenarioDeDesignacaoParaAutorizacao cenario = await CriarAsync(fixture);
-        await cenario.SubstituirAsync(Inicio);
-        (await TemPresidenciaAsync(cenario, Presidente)).Should().BeTrue();
-    }
-
-    [Fact]
-    public async Task TemPresidenciaVigente_MesmaPessoaIntegranteEmOutraBanca_RetornaVerdadeiroNaBancaDaPresidencia()
-    {
-        await using CenarioDeDesignacaoParaAutorizacao cenario = await CriarAsync(fixture);
-        await cenario.DesignarNaEtapaAsync();
-        (await TemPresidenciaAsync(cenario, Presidente)).Should().BeTrue();
-    }
-
-    [Fact]
     public async Task ExercePresidencia_PresidenciaSemSubstituicao_RetornaVerdadeiro()
     {
         await using CenarioDeDesignacaoParaAutorizacao cenario = await CriarAsync(fixture);
@@ -171,10 +133,6 @@ public sealed class ConsultaDasDesignacoesNaBancaTests(ProcessoSeletivoDbFixture
         await cenario.SubstituirAsync(integrante, cenario.VicePresidencia);
         (await ExercePresidenciaAsync(cenario, Vice, Inicio.AddDays(3))).Should().BeFalse();
     }
-
-    private static Task<bool> TemPresidenciaAsync(CenarioDeDesignacaoParaAutorizacao cenario, PessoaDaBanca pessoa) =>
-        cenario.Consulta.TemDesignacaoDePresidenciaVigenteAsync(pessoa.Emissor, pessoa.ContaId,
-            cenario.ProcessoId, cenario.Banca, Inicio.AddDays(3), default);
 
     private static Task<bool> ExercePresidenciaAsync(CenarioDeDesignacaoParaAutorizacao cenario, PessoaDaBanca pessoa, DateTimeOffset instante) =>
         cenario.Consulta.ExercePresidenciaAsync(pessoa.Emissor, pessoa.ContaId, cenario.ProcessoId, cenario.Banca, instante, default);

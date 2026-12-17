@@ -19,10 +19,6 @@ public sealed class ConsultaDasDesignacoesNaBanca(UniPlusDbContext contexto) : I
         return DesignacoesTitulares(designacoes).Concat(substitutas).AnyAsync(cancellationToken);
     }
 
-    public Task<bool> TemDesignacaoDePresidenciaVigenteAsync(string emissor, string contaId, Guid processoId,
-        VinculosDaBanca banca, DateTimeOffset instante, CancellationToken cancellationToken) =>
-        PresidenciasTitulares(DesignacoesDaPessoa(emissor, contaId, processoId, banca, instante)).AnyAsync(cancellationToken);
-
     public Task<bool> ExercePresidenciaAsync(string emissor, string contaId, Guid processoId,
         VinculosDaBanca banca, DateTimeOffset instante, CancellationToken cancellationToken)
     {

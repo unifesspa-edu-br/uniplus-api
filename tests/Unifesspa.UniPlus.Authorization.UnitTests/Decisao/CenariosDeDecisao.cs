@@ -181,7 +181,6 @@ internal static class CenariosDeDecisao
         private readonly Dictionary<(Guid Processo, VinculosDaBanca Banca), (DateTimeOffset Inicio, DateTimeOffset Fim)> _designacoes = [];
 
         public int Consultas { get; private set; }
-        public bool DesignacaoDePresidencia { get; set; }
         public bool ExercicioDaPresidencia { get; set; }
         public (string Metodo, string Emissor, string ContaId, Guid ProcessoId, VinculosDaBanca Banca, DateTimeOffset Instante, CancellationToken Token)? ConsultaDePresidencia { get; private set; }
 
@@ -198,14 +197,6 @@ internal static class CenariosDeDecisao
         {
             Consultas++;
             return Task.FromResult(Vigente(processoId, banca, instante));
-        }
-
-        public Task<bool> TemDesignacaoDePresidenciaVigenteAsync(string emissor, string contaId, Guid processoId,
-            VinculosDaBanca banca, DateTimeOffset instante, CancellationToken cancellationToken)
-        {
-            Consultas++;
-            ConsultaDePresidencia = (nameof(TemDesignacaoDePresidenciaVigenteAsync), emissor, contaId, processoId, banca, instante, cancellationToken);
-            return Task.FromResult(DesignacaoDePresidencia);
         }
 
         public Task<bool> ExercePresidenciaAsync(string emissor, string contaId, Guid processoId,
