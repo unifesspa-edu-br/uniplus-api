@@ -23,6 +23,12 @@ namespace Unifesspa.UniPlus.Selecao.Application.Queries.ProcessosSeletivos;
 /// </remarks>
 public static class ClassificacaoDosBlocosDoCertame
 {
+    /// <summary>Campos internos das fases do cronograma, mesmo quando o bloco é público.</summary>
+    public static readonly IReadOnlySet<string> CamposInternosDaFase = new HashSet<string>(StringComparer.Ordinal)
+    {
+        "assinantes",
+    };
+
     /// <summary>
     /// Blocos que o contrato público do certame projeta. <c>retificacao</c> é condicional: só
     /// existe no envelope depois que o edital é emendado. <c>identificadorLegivel</c> é o endereço
