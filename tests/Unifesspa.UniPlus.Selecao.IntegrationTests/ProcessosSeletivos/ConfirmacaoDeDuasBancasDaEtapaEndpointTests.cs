@@ -58,7 +58,8 @@ public sealed class ConfirmacaoDeDuasBancasDaEtapaEndpointTests(CascadingFixture
         await ConfirmarAsync(c, hetero.Banca, conta);
         await ConferirPortariaUnicaEAutoriaAsync(c, [entrevista.Banca, hetero.Banca], (conta, antes));
         await ConferirAcessoAsync(c, entrevista.Banca, entrevista.Pessoas);
-        await ConferirAcessoAsync(c, hetero.Banca, hetero.Pessoas);
+        await ConferirAcessoAsync(c, hetero.Banca, hetero.Pessoas[..^1]);
+        await ConferirSemAcessoAsync(c, hetero.Banca, hetero.Pessoas[^1..]);
     }
 
     private static async Task<(VinculosDaBanca Banca, PessoaDaBanca[] Pessoas)> MontarAsync(CenarioDeDesignacaoParaAutorizacao c, TipoDeBanca tipo,

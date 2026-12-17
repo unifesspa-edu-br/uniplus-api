@@ -94,6 +94,8 @@ public static class AutorizacaoServiceCollectionExtensions
         services.TryAddScoped<ImpedimentoPorInscricaoCheck>();
         services.TryAddSingleton<IDesignacaoDeBanca, DesignacoesSemSelecao>();
         services.TryAddEnumerable(ServiceDescriptor.Scoped<IPermissaoCheck, DesignacaoNaBancaCheck>());
+        services.TryAddEnumerable(ServiceDescriptor.Scoped<IPermissaoCheck, PresidenciaDaBancaCheck>());
+        services.TryAddEnumerable(ServiceDescriptor.Scoped<IPermissaoCheck, ExercicioDaPresidenciaDaBancaCheck>());
         services.TryAddScoped<IAuthorizationDecisionService, AuthorizationDecisionService>();
         services.TryAddScoped<IVerificadorDeAcesso, VerificadorDeAcessoHttp>();
         services.TryAddScoped<IPermissoesEfetivas, PermissoesEfetivasHttp>();
