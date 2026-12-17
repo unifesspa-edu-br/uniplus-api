@@ -9,5 +9,5 @@ namespace Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Assinantes;
 /// <param name="UnidadeId">A unidade a que a pessoa está vinculada.</param>
 /// <param name="Ativa">Se o cadastro da pessoa está ativo.</param>
 /// <param name="AceiteVigente">Se o aceite do papel de assinante está em vigor.</param>
-internal sealed record PessoaDoCadastroDeAssinantes(
+public sealed record PessoaDoCadastroDeAssinantes(
     string Codigo, string Nome, Guid UnidadeId, bool Ativa, bool AceiteVigente);

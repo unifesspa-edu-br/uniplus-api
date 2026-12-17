@@ -99,7 +99,8 @@ public sealed class CadastrosDaConfiguracao
 
     public IReadOnlyDictionary<string, DadoDoCatalogoParaOpcoes> DadosParaOpcoes { get; init; } = new Dictionary<string, DadoDoCatalogoParaOpcoes>(StringComparer.Ordinal);
 
-    internal CadastroDosAssinantes Assinantes { get; init; } = CadastroDosAssinantes.NaoLido;
+    /// <summary>Cadastro de assinantes lido para a conferência das fases.</summary>
+    public CadastroDosAssinantes Assinantes { get; init; } = CadastroDosAssinantes.NaoLido;
 
     public int LimiteDeMunicipiosDeProva { get; init; } = 100;
 

@@ -22,11 +22,10 @@ public sealed class GrafoLidoPersistenciaTests(ProcessoSeletivoDbFixture fixture
         ProcessoSeletivo processo = EnvelopeDeReferencia.ProcessoDeReferencia(assinantes: codigos);
         await GravarAsync(processo);
         await using UniPlusDbContext db = fixture.CreateDbContext();
-        FaseCronograma fase = await db.Set<FaseCronograma>().SingleAsync(f => f.ProcessoSeletivoId == processo.Id);
-
-        (fase.Assinantes?.Codigos).Should().BeEquivalentTo(codigos, opcoes => opcoes.WithStrictOrdering());
-        db.Entry(fase).Property<List<string>?>("_codigosDosAssinantes").CurrentValue.Should()
-            .BeEquivalentTo(codigos, opcoes => opcoes.WithStrictOrdering());
+        string[]? gravados = await db.Database.SqlQuery<string[]?>(
+            $"SELECT assinantes AS \"Value\" FROM selecao.fases_cronograma WHERE processo_seletivo_id = {processo.Id}")
+            .SingleAsync();
+        gravados.Should().BeEquivalentTo(codigos, opcoes => opcoes.WithStrictOrdering());
     }
 
     [Fact]
