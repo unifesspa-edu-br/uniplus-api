@@ -43,7 +43,7 @@ public sealed class SnapshotPublicacaoCanonicalizer : ISnapshotPublicacaoCanonic
     /// <summary>
     /// Versão da forma do envelope (ADR-0109 D1). O codec reconhece as versões anteriores e preserva suas regras de leitura.
     /// </summary>
-    internal const string SchemaVersionAtual = VersoesDoEnvelope.Versao0062;
+    internal const string SchemaVersionAtual = VersoesDoEnvelope.Versao0063;
 
     /// <summary>
     /// Projeta o processo seletivo e os dados do edital no envelope canônico.

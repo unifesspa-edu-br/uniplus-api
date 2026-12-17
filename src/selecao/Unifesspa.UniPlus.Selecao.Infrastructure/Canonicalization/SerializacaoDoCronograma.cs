@@ -44,6 +44,7 @@ internal static class SerializacaoDoCronograma
         AcrescentarOrigemDoTipoDeFase(item, fase);
         AcrescentarDecisoesDeCronograma(item, fase);
         AcrescentarPublicacoes(item, fase);
+        AssinantesDaFaseNoRegistroPublicado.Escrever(item, fase.Assinantes);
 
         return item;
     }

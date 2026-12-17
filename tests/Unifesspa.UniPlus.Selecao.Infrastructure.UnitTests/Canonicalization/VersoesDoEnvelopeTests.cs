@@ -60,7 +60,7 @@ public sealed class VersoesDoEnvelopeTests
 
     [Fact]
     public void Canonicalizar_Entrada_GravaVersaoAtual() =>
-        new SnapshotPublicacaoCanonicalizer().Canonicalizar(ExemploDeConfiguracao.Entrada()).SchemaVersion.Should().Be("0.0.62");
+        new SnapshotPublicacaoCanonicalizer().Canonicalizar(ExemploDeConfiguracao.Entrada()).SchemaVersion.Should().Be("0.0.63");
 
     [Theory]
     [InlineData("0.0.60")]
