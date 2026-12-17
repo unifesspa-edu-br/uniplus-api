@@ -59,8 +59,8 @@ public static class AssinantesElegiveisDoRascunhoQueryHandler
         Guid unidadeId, IUnidadeReader unidades, IAssinanteReader assinantes, LeituraDosAssinantesDaConfiguracao leitura, CancellationToken cancellationToken)
     {
         EstruturaDasUnidadesAtivas estrutura = await leitura.LerEstruturaAsync([unidadeId], cancellationToken).ConfigureAwait(false);
-        if (AutoridadeParaAssinar.Avaliar(unidadeId, unidadeId, estrutura) == ResultadoDaAutoridade.HierarquiaComCiclo)
-            return Result<IReadOnlyList<AssinanteElegivelDto>>.Failure(new DomainError(AssinantesErrorCodes.HierarquiaComCiclo, "A hierarquia das unidades forma um ciclo; a autoridade para assinar não pode ser conferida."));
+        if (AutoridadeParaAssinar.ErroDoCiclo(unidadeId, estrutura) is { } ciclo)
+            return Result<IReadOnlyList<AssinanteElegivelDto>>.Failure(ciclo);
         IReadOnlyList<AssinanteView> pessoas = await assinantes.ListarAptosDasUnidadesAsync(estrutura.Unidades, cancellationToken).ConfigureAwait(false);
         List<AssinanteElegivelDto> resultado = [];
         foreach (AssinanteView pessoa in pessoas.Where(p => AutoridadeParaAssinar.Avaliar(p.UnidadeId, unidadeId, estrutura) == ResultadoDaAutoridade.Autorizada))

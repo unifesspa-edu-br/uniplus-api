@@ -1,5 +1,7 @@
 namespace Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Assinantes;
 
+using Unifesspa.UniPlus.Kernel.Results;
+
 /// <summary>
 /// Quem pode assinar o documento de uma unidade: a pessoa vinculada a ela ou a qualquer unidade acima.
 /// A hierarquia decide só quem pode constar no documento; não concede acesso a nada. Sobe a partir da
@@ -18,6 +20,12 @@ internal static class AutoridadeParaAssinar
         return CaminhoAteARaiz(unidadeDoDocumento, estrutura, caminho)
             ?? (caminho.Contains(unidadeDaPessoa) ? ResultadoDaAutoridade.Autorizada : ResultadoDaAutoridade.SemAutoridade);
     }
+
+    internal static DomainError? ErroDoCiclo(Guid unidade, EstruturaDasUnidadesAtivas estrutura) =>
+        Avaliar(unidade, unidade, estrutura) == ResultadoDaAutoridade.HierarquiaComCiclo
+            ? new DomainError(AssinantesErrorCodes.HierarquiaComCiclo,
+                "A hierarquia das unidades forma um ciclo; a autoridade para assinar não pode ser conferida.")
+            : null;
 
     // Preenche o caminho da unidade do documento até a raiz; devolve a recusa se ele não chega lá.
     private static ResultadoDaAutoridade? CaminhoAteARaiz(Guid origem, EstruturaDasUnidadesAtivas estrutura, List<Guid> caminho)

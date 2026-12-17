@@ -26,10 +26,10 @@ internal static class ConferenciaDosAssinantesNaEmissao
                 AssinantesErrorCodes.EmissaoSemAssinantes, "O documento da fase não é emitido sem assinantes."));
         }
 
-        Result conferencia = RegrasDosAssinantes.Conferir(assinantes.Codigos, unidadeDaFase, cadastro, estrutura, CaminhoDaLista, caminhoDaFase: null);
+        (List<FieldError> Pessoas, List<FieldError> Autoridade) conferencia = RegrasDosAssinantes.Conferir(assinantes.Codigos, unidadeDaFase, cadastro, estrutura, CaminhoDaLista, caminhoDaFase: null);
 
-        return conferencia.IsFailure
-            ? Result<AssinantesDaEmissao>.ValidationFailure(conferencia.Errors)
+        return conferencia.Pessoas.Count + conferencia.Autoridade.Count > 0
+            ? Result<AssinantesDaEmissao>.ValidationFailure([.. conferencia.Pessoas, .. conferencia.Autoridade])
             : Result<AssinantesDaEmissao>.Success(AssinantesDaEmissao.Criar(assinantes.Codigos.Select(codigo => cadastro[codigo])));
     }
 }
