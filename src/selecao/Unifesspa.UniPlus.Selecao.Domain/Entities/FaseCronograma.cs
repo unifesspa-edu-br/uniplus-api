@@ -253,7 +253,7 @@ public sealed class FaseCronograma : EntityBase, IParteDoProcesso, IPeriodoDaFas
         }
     }
 
-    private void DefinirAssinantes(IReadOnlyList<string>? codigos) =>
+    internal void DefinirAssinantes(IReadOnlyList<string>? codigos) =>
         _codigosDosAssinantes = codigos is { Count: > 0 } ? [.. codigos] : null;
 
     private void DefinirUnidadeResponsavel(UnidadeResponsavelSnapshot? unidade) =>

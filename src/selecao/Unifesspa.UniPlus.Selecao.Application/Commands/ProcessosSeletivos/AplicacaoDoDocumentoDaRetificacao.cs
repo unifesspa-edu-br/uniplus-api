@@ -52,6 +52,7 @@ public sealed class AplicacaoDoDocumentoDaRetificacao(LeituraDasExigenciasDaReti
             BancasRetiradas = documento.BancasRetiradas,
             BancasMantidas = BancasMantidasNaRetificacao.Ler(documento.Declaracoes, configuracao, documento.Alteracoes),
             BancasResponsaveisDosProdutos = BancasResponsaveisDosProdutosNaRetificacao.Ler(documento.Declaracoes, configuracao, documento.Alteracoes),
+            AssinantesDasFases = AssinantesDasFasesNaRetificacao.Ler(documento.Declaracoes, configuracao, documento.Alteracoes),
             Formularios = documento.Alteracoes.MudamOsFormularios ? FormulariosDaRetificacao.De(documento.Declaracoes, configuracao) : null,
         };
 
