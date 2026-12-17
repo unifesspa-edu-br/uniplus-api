@@ -7,7 +7,8 @@ using AwesomeAssertions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.EntityFrameworkCore.Storage;
-using Microsoft.Extensions.Options;
+
+using NSubstitute;
 
 using Unifesspa.UniPlus.Configuracao.Contracts;
 using Unifesspa.UniPlus.Configuracao.Infrastructure.Persistence;
@@ -180,12 +181,12 @@ public sealed class AssinanteReaderTests : IAsyncLifetime
         return await CriarReader(contexto).ListarPorCodigosAsync(codigos);
     }
 
-    private static AssinanteReader CriarReader(UniPlusDbContext contexto) => new(contexto, Options.Create(new AuthOptions
+    private static AssinanteReader CriarReader(UniPlusDbContext contexto)
     {
-        Authority = Emissor,
-        Audience = "publico-teste",
-        ClientId = "aplicacao-teste",
-    }));
+        IEmissorDasContas emissor = Substitute.For<IEmissorDasContas>();
+        emissor.ObterAsync(Arg.Any<CancellationToken>()).Returns(Emissor);
+        return new AssinanteReader(contexto, emissor);
+    }
 
     private sealed class CapturaDeConsulta : DbCommandInterceptor
     {

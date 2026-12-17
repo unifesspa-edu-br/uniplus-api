@@ -2,7 +2,7 @@ namespace Unifesspa.UniPlus.Configuracao.IntegrationTests.Assinantes;
 
 using AwesomeAssertions;
 
-using Microsoft.Extensions.Options;
+using NSubstitute;
 
 using Unifesspa.UniPlus.Configuracao.Contracts;
 using Unifesspa.UniPlus.Configuracao.Infrastructure.Persistence;
@@ -26,7 +26,9 @@ public sealed class OfertaDeAssinantesReaderTests(ConfiguracaoDbFixture fixture)
     {
         await using UniPlusDbContext contexto = fixture.CreateDbContext(userId: "admin-teste");
         Guid unidade = await GravarCadastrosAsync(contexto);
-        AssinanteReader reader = new(contexto, Options.Create(new AuthOptions { Authority = "emissor-teste", Audience = "publico-teste", ClientId = "aplicacao-teste" }));
+        IEmissorDasContas emissor = Substitute.For<IEmissorDasContas>();
+        emissor.ObterAsync(Arg.Any<CancellationToken>()).Returns("emissor-teste");
+        AssinanteReader reader = new(contexto, emissor);
         IReadOnlyList<AssinanteView> lidas = await reader.ListarAptosDasUnidadesAsync([unidade]);
         lidas.Select(static pessoa => pessoa.Codigo).Should().Equal("conta-ficticia-a", "conta-ficticia-b");
     }

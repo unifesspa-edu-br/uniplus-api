@@ -10,6 +10,7 @@ using Unifesspa.UniPlus.Configuracao.Domain.Interfaces;
 using Unifesspa.UniPlus.Configuracao.Infrastructure.ExternalServices;
 using Unifesspa.UniPlus.Configuracao.Infrastructure.Persistence.Repositories;
 using Unifesspa.UniPlus.Configuracao.Infrastructure.Readers;
+using Unifesspa.UniPlus.Infrastructure.Core.Authentication;
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
 using Unifesspa.UniPlus.Infrastructure.Core.Storage;
 
@@ -32,6 +33,7 @@ public static class ConfiguracaoInfrastructureRegistration
         AdicionarRepositoriosDoCatalogoDeDados(services);
         AdicionarLeitoresDosCadastros(services);
         AdicionarLeitoresDoProcesso(services);
+        services.AddEmissorDasContas();
         return services;
     }
 
