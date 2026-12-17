@@ -10,12 +10,15 @@ using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
 using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Regras.Enums;
+using Unifesspa.UniPlus.Selecao.Application.Services;
+using Unifesspa.UniPlus.Selecao.Application.Services.AcessoPelaBanca;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Bancas;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Authorization;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.Cenarios;
+using Unifesspa.UniPlus.Selecao.IntegrationTests.TestSupport;
 using Unifesspa.UniPlus.Testes.Compartilhado;
 
 internal sealed class CenarioDeDesignacaoParaAutorizacao(UniPlusDbContext contexto) : IAsyncDisposable
@@ -24,7 +27,9 @@ internal sealed class CenarioDeDesignacaoParaAutorizacao(UniPlusDbContext contex
     internal static readonly PessoaDaBanca Presidente = new("emissor", "presidente");
     internal static readonly PessoaDaBanca Vice = new("emissor", "vice");
     internal UniPlusDbContext Contexto { get; } = contexto;
-    internal ConsultaDasDesignacoesNaBanca Consulta => new(Contexto);
+    internal ConsultaDasDesignacoesNaBanca Consulta => new(Contexto, Lugares);
+    internal LugarDaBancaNaVersao Lugares =>
+        new(new ConfiguracaoVigenteDoProcesso(ProcessoSeletivoRepositoryDeTeste.Criar(Contexto), ExemploDeProcessoSeletivo.Registro));
     internal Guid ProcessoId { get; private set; }
     internal Guid VersaoId { get; private set; }
     internal VinculosDaBanca Banca { get; private set; } = null!;

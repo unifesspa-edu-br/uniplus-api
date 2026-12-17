@@ -182,7 +182,8 @@ internal static class PublicacaoDoProcessoDeTeste
             CancellationToken.None);
     }
 
-    private static async Task<VersaoConfiguracao> GravarRetificacaoAsync(UniPlusDbContext db, Guid processoId, ProcessoSeletivo retificado, DadosEdital dados)
+    private static async Task<VersaoConfiguracao> GravarRetificacaoAsync(
+        UniPlusDbContext db, Guid processoId, ProcessoSeletivo retificado, DadosEdital dados, DateTimeOffset? vigenteAPartirDe = null)
     {
         string hash = new('4', 64);
         ProcessoSeletivoRepository processos = ProcessoSeletivoRepositoryDeTeste.Criar(db);
@@ -190,7 +191,7 @@ internal static class PublicacaoDoProcessoDeTeste
         SnapshotCanonico congelado = CongelarProcesso(retificado, dados, hash, valoresDosCampos: null, new RetificacaoDoEdital(anterior.AtoCriadorId, "Retificação de teste", []));
         VersaoConfiguracao sucessora = VersaoConfiguracao.Suceder(
             anterior, new DocumentoCongelado(congelado.Bytes, congelado.SchemaVersion, congelado.AlgoritmoHash, hash),
-            Guid.CreateVersion7(), "integration-test-user", anterior.VigenteAPartirDe.AddSeconds(1));
+            Guid.CreateVersion7(), "integration-test-user", vigenteAPartirDe ?? anterior.VigenteAPartirDe.AddSeconds(1));
         await processos.AdicionarVersaoConfiguracaoAsync(sucessora, CancellationToken.None);
         return sucessora;
     }
@@ -201,6 +202,18 @@ internal static class PublicacaoDoProcessoDeTeste
         divulgado.Avancar(new(versao.NumeroVersao, versao.AtoCriadorId, new string('4', 64), "1", """{"nome":"documento"}""", InstantePadrao), new FacetasDoCertameDivulgado(
                 divulgado.IdentificadorLegivel, divulgado.Nome, divulgado.Numero, ["AC"], divulgado.InscricoesDe, divulgado.InscricoesAte));
         await db.SaveChangesAsync();
+    }
+
+    /// <summary>
+    /// Grava a retificação como a versão que sucede a corrente e passa a vigorar no instante dado, sem divulgá-la: o processo
+    /// que não passou pela divulgação também a exercita.
+    /// </summary>
+    internal static async Task<VersaoConfiguracao> GravarRetificacaoVigenteAPartirDeAsync(
+        UniPlusDbContext db, Guid processoId, ProcessoSeletivo retificado, DadosEdital dados, DateTimeOffset vigenteAPartirDe)
+    {
+        VersaoConfiguracao sucessora = await GravarRetificacaoAsync(db, processoId, retificado, dados, vigenteAPartirDe);
+        await db.SaveChangesAsync();
+        return sucessora;
     }
 
     internal static async Task PublicarRetificacaoAsync(UniPlusDbContext db, Guid processoId, ProcessoSeletivo retificado, DadosEdital dados) =>

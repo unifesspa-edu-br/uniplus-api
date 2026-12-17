@@ -63,6 +63,7 @@ public static class SelecaoApplicationServiceRegistration
         services.AddScoped<AutoriaDoAto>();
         services.AddScoped<SubstituicaoComSuplenteDaPortaria>();
         services.AddScoped<AcessoDaConsultaDeConta>();
+        services.AddScoped<LugarDaBancaNaVersao>();
     }
 
     // A descrição dos rascunhos recebe só as portas por construtor, e a consulta dos indicadores a recebe pronta.

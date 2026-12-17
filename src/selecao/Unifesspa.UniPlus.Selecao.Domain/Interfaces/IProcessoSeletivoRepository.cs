@@ -100,6 +100,13 @@ public interface IProcessoSeletivoRepository : IRepository<ProcessoSeletivo>
         Guid processoSeletivoId,
         CancellationToken cancellationToken = default);
 
+    /// <summary>
+    /// Obtém a versão pelo identificador, só se ela é do processo informado: a versão de outro processo é ausência.
+    /// Leitura <c>AsNoTracking</c>.
+    /// </summary>
+    Task<VersaoConfiguracao?> ObterVersaoDoProcessoAsync(
+        Guid processoSeletivoId, Guid versaoId, CancellationToken cancellationToken = default);
+
     /// <summary>Obtém as versões pelos identificadores informados.</summary>
     Task<IReadOnlyList<VersaoConfiguracao>> ObterVersoesPorIdsAsync(
         IReadOnlyCollection<Guid> ids, CancellationToken cancellationToken = default);

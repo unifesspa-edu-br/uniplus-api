@@ -76,16 +76,18 @@ public static class AcessoAoProcesso
 
     /// <summary>
     /// Os atos da banca sobre a fase do processo, sem inscrição alvo: o recurso registrado é a própria banca. A classe de
-    /// proteção é a que a permissão do ato declara, e a etapa vai quando a banca é de uma etapa da fase.
+    /// proteção é a que a permissão do ato declara, e a etapa vai quando a banca é de uma etapa da fase. A versão da
+    /// configuração vai quando o lugar da banca vale numa versão publicada, e não na configuração em edição.
     /// </summary>
     public static Result<ResourceContext> BancaDaFase(
-        UnidadeDaFase fase, Guid processoId, Guid bancaId, ClassificacaoDeProtecao classe, Guid? etapaId = null)
+        UnidadeDaFase fase, Guid processoId, Guid bancaId, ClassificacaoDeProtecao classe, Guid? etapaId = null,
+        Guid? versaoConfiguracaoId = null)
     {
         ArgumentNullException.ThrowIfNull(fase);
 
         return Montar(
             ResourceTiposSelecao.BancaDaFase, classe, fase, processoId, (bancaId, null),
-            VinculosDaBanca.From(fase.FaseId, bancaId, etapaId));
+            VinculosDaBanca.From(fase.FaseId, bancaId, etapaId, versaoConfiguracaoId));
     }
 
     /// <summary>
