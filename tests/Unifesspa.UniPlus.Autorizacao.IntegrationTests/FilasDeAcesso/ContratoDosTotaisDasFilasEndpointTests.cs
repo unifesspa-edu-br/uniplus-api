@@ -5,6 +5,7 @@ using System.Text.Json;
 
 using AwesomeAssertions;
 
+using Unifesspa.UniPlus.Autorizacao.Domain.Enums;
 using Unifesspa.UniPlus.Autorizacao.IntegrationTests.Infrastructure;
 using Unifesspa.UniPlus.Autorizacao.IntegrationTests.Paginacao;
 using Unifesspa.UniPlus.Autorizacao.IntegrationTests.Providencias;
@@ -38,8 +39,8 @@ public sealed class ContratoDosTotaisDasFilasEndpointTests : ProvidenciaEndpoint
     [Fact(DisplayName = "Quem só solicita providência recebe o total dessa fila e nulo nas filas de pedidos")]
     public async Task Totais_SomentePermissaoDeSolicitarProvidencia_RetornaApenasProvidencias()
     {
-        using HttpClient cliente = await ClienteComPermissoesAsync(
-            Pessoa("totais.solicitante.exemplo"), "autorizacao:providencias:solicitar");
+        using HttpClient cliente = await _apoio.ClienteDeGovernancaAsync(
+            "totais.solicitante.exemplo", TipoDeGovernanca.GestorDeProtecaoDeDados);
 
         using HttpResponseMessage resposta = await cliente.GetAsync(new Uri(RotaDosTotais, UriKind.Relative));
         JsonElement totais = await CorpoAsync(resposta, HttpStatusCode.OK);

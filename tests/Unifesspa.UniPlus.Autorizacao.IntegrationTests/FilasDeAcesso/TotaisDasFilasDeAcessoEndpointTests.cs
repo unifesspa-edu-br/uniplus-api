@@ -14,6 +14,7 @@ using Unifesspa.UniPlus.Autorizacao.IntegrationTests.Infrastructure;
 using Unifesspa.UniPlus.Autorizacao.IntegrationTests.Paginacao;
 using Unifesspa.UniPlus.Autorizacao.IntegrationTests.Providencias;
 using Unifesspa.UniPlus.IntegrationTests.Fixtures.Hosting;
+using Unifesspa.UniPlus.IntegrationTests.Fixtures.Paginacao;
 
 /// <summary>Os totais contam todas as ocorrências elegíveis, respeitam o acesso individual e não registram leitura dos itens.</summary>
 [Collection(AutorizacaoEndpointCollection.Name)]
@@ -34,9 +35,42 @@ public sealed class TotaisDasFilasDeAcessoEndpointTests : ProvidenciaEndpointTes
     {
         using HttpClient gestor = await _apoio.ClienteDeGovernancaAsync("totais.gestor", TipoDeGovernanca.GestorDeAcessos);
         using HttpClient representante = await _apoio.ClienteDeGovernancaAsync("totais.representante", TipoDeGovernanca.RepresentanteDoControlador);
-        (long gestorAntes, long representanteAntes) = await TotaisExistentesAsync(gestor, representante);
         await SemearFilasComVariasPaginasAsync();
-        await ConferirTotaisDasFilasAsync(gestor, representante, gestorAntes + 25, representanteAntes + 23);
+        Guid cancelado = await CriarPedidoCanceladoAsync();
+        await ConferirTotaisPaginadosAsync(gestor, representante, cancelado);
+    }
+
+    private async Task<Guid> CriarPedidoCanceladoAsync()
+    {
+        await _apoio.SemearPedidosParaSiMesmaAsync("total.cancelado", 1);
+        using HttpClient solicitante = _apoio.Cliente("total.cancelado");
+        using ConsultaPaginada meus = new(solicitante, ApoioDosCursoresDeAutorizacao.RotaDosPedidos);
+        Guid cancelado = (await meus.PercorrerAsync("fila=meus", 2)).Should().ContainSingle().Subject;
+        using HttpResponseMessage resposta = await solicitante.DeleteAsync(new Uri($"{ApoioDosCursoresDeAutorizacao.RotaDosPedidos}/{cancelado}", UriKind.Relative));
+        resposta.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        return cancelado;
+    }
+
+    private static async Task ConferirTotaisPaginadosAsync(HttpClient gestor, HttpClient representante, Guid cancelado)
+    {
+        using JsonDocument totaisDoGestor = await TotaisAsync(gestor);
+        using JsonDocument totaisDoRepresentante = await TotaisAsync(representante);
+        using ConsultaPaginada filaDoGestor = new(gestor, ApoioDosCursoresDeAutorizacao.RotaDosPedidos);
+        using ConsultaPaginada filaDoRepresentante = new(representante, ApoioDosCursoresDeAutorizacao.RotaDosPedidos);
+        IReadOnlyList<Guid> pedidosDoGestor = await filaDoGestor.PercorrerAsync("fila=gestor", 10);
+        IReadOnlyList<Guid> pedidosDoRepresentante = await filaDoRepresentante.PercorrerAsync("fila=protecao_de_dados", 10);
+        ConferirFilas(totaisDoGestor, totaisDoRepresentante, pedidosDoGestor, pedidosDoRepresentante, cancelado);
+    }
+
+    private static void ConferirFilas(JsonDocument gestor, JsonDocument representante,
+        IReadOnlyList<Guid> pedidosDoGestor, IReadOnlyList<Guid> pedidosDoRepresentante, Guid cancelado)
+    {
+        pedidosDoGestor.Should().NotContain(cancelado).And.HaveCountGreaterThanOrEqualTo(25);
+        pedidosDoRepresentante.Should().NotContain(cancelado).And.HaveCountGreaterThanOrEqualTo(23);
+        gestor.RootElement.GetProperty("gestaoDeAcessos").GetInt64().Should().Be(pedidosDoGestor.Count);
+        gestor.RootElement.GetProperty("representanteDoControlador").ValueKind.Should().Be(JsonValueKind.Null);
+        representante.RootElement.GetProperty("representanteDoControlador").GetInt64().Should().Be(pedidosDoRepresentante.Count);
+        representante.RootElement.GetProperty("gestaoDeAcessos").ValueKind.Should().Be(JsonValueKind.Null);
     }
 
     [Fact(DisplayName = "Fila acessível retorna número e fila sem acesso retorna nulo")]
@@ -61,8 +95,7 @@ public sealed class TotaisDasFilasDeAcessoEndpointTests : ProvidenciaEndpointTes
         using HttpClient gestor = await ClienteDoGestorAsync(Diogo);
         long antes = await TotalAsync(gestor, "providencias");
         (Guid concessao, _) = await ProvidenciaAbertaAsync();
-        using JsonDocument totaisAbertos = await TotaisAsync(gestor);
-        totaisAbertos.RootElement.GetProperty("providencias").GetInt64().Should().Be(antes + 1);
+        await ConferirSemLeituraComItensAsync(gestor, antes);
 
         using HttpResponseMessage revogacao = await RevogarAsync(gestor, concessao);
         revogacao.StatusCode.Should().Be(HttpStatusCode.NoContent);
@@ -71,6 +104,16 @@ public sealed class TotaisDasFilasDeAcessoEndpointTests : ProvidenciaEndpointTes
         using JsonDocument totais = await TotaisAsync(gestor);
 
         totais.RootElement.GetProperty("providencias").GetInt64().Should().Be(antes);
+        LeiturasDeOcorrencias.Should().Be(leiturasAntes);
+    }
+
+    private async Task ConferirSemLeituraComItensAsync(HttpClient gestor, long antes)
+    {
+        await _apoio.SemearPedidosParaSiMesmaAsync("total.sem-leitura", 1);
+        int leiturasAntes = LeiturasDeOcorrencias;
+        using JsonDocument totais = await TotaisAsync(gestor);
+        totais.RootElement.GetProperty("providencias").GetInt64().Should().Be(antes + 1);
+        totais.RootElement.GetProperty("gestaoDeAcessos").GetInt64().Should().BeGreaterThanOrEqualTo(1);
         LeiturasDeOcorrencias.Should().Be(leiturasAntes);
     }
 
@@ -88,25 +131,11 @@ public sealed class TotaisDasFilasDeAcessoEndpointTests : ProvidenciaEndpointTes
         return totais.RootElement.GetProperty(campo).GetInt64();
     }
 
-    private static async Task<(long Gestor, long Representante)> TotaisExistentesAsync(HttpClient gestor, HttpClient representante) =>
-        (await TotalAsync(gestor, "gestaoDeAcessos"), await TotalAsync(representante, "representanteDoControlador"));
-
     private async Task SemearFilasComVariasPaginasAsync()
     {
         await _apoio.SemearPedidosParaSiMesmaAsync("total.gestor", 25);
         await _apoio.SemearPedidosParaSiMesmaAsync("total.representante", 23);
         await _apoio.AguardarAProtecaoDeDadosAsync("total.representante");
-    }
-
-    private static async Task ConferirTotaisDasFilasAsync(
-        HttpClient gestor, HttpClient representante, long esperadoDoGestor, long esperadoDoRepresentante)
-    {
-        using JsonDocument totaisDoGestor = await TotaisAsync(gestor);
-        using JsonDocument totaisDoRepresentante = await TotaisAsync(representante);
-        totaisDoGestor.RootElement.GetProperty("gestaoDeAcessos").GetInt64().Should().Be(esperadoDoGestor);
-        totaisDoGestor.RootElement.GetProperty("representanteDoControlador").ValueKind.Should().Be(JsonValueKind.Null);
-        totaisDoRepresentante.RootElement.GetProperty("representanteDoControlador").GetInt64().Should().Be(esperadoDoRepresentante);
-        totaisDoRepresentante.RootElement.GetProperty("gestaoDeAcessos").ValueKind.Should().Be(JsonValueKind.Null);
     }
 
     private int LeiturasDeOcorrencias => Fixture.Factory.Services.GetRequiredService<RegistroDeDecisoesDeTeste>()
