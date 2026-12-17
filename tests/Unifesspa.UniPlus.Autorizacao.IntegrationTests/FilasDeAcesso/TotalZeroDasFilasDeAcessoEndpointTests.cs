@@ -31,6 +31,18 @@ public sealed class TotalZeroDasFilasDeAcessoEndpointTests
 
         totais.RootElement.GetProperty("gestaoDeAcessos").GetInt64().Should().Be(0);
         totais.RootElement.GetProperty("representanteDoControlador").ValueKind.Should().Be(JsonValueKind.Null);
-        totais.RootElement.GetProperty("providencias").ValueKind.Should().Be(JsonValueKind.Number);
+        totais.RootElement.GetProperty("providencias").GetInt64().Should().Be(0);
+
+        await ConferirZeroDoRepresentanteAsync();
+    }
+
+    private async Task ConferirZeroDoRepresentanteAsync()
+    {
+        using HttpClient representante = await _apoio.ClienteDeGovernancaAsync("totais.zero.representante", TipoDeGovernanca.RepresentanteDoControlador);
+        using HttpResponseMessage respostaDoRepresentante = await representante.GetAsync(new Uri(RotaDosTotais, UriKind.Relative));
+        string corpoDoRepresentante = await respostaDoRepresentante.Content.ReadAsStringAsync();
+        respostaDoRepresentante.StatusCode.Should().Be(HttpStatusCode.OK, corpoDoRepresentante);
+        using JsonDocument totaisDoRepresentante = JsonDocument.Parse(corpoDoRepresentante);
+        totaisDoRepresentante.RootElement.GetProperty("representanteDoControlador").GetInt64().Should().Be(0);
     }
 }
