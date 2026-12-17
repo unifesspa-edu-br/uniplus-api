@@ -19750,6 +19750,53 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Records.LimiteDeConsultaDeContaRecord", b =>
+                {
+                    b.Property<string>("ResumoDaConta")
+                        .HasMaxLength(64)
+                        .HasColumnType("character(64)")
+                        .HasColumnName("resumo_da_conta")
+                        .IsFixedLength()
+                        .HasComment("Resumo SHA-256, em hexadecimal, do emissor e do identificador da conta de quem consulta. Não leva o CPF nem a conta procurada.");
+
+                    b.Property<DateTimeOffset>("InicioDoPeriodo")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("inicio_do_periodo")
+                        .HasComment("Instante, do banco de dados, da primeira reserva do período em curso.");
+
+                    b.Property<int>("Quantidade")
+                        .HasColumnType("integer")
+                        .HasColumnName("quantidade")
+                        .HasComment("Quantas consultas foram reservadas no período em curso; passa do limite em um quando há excesso.");
+
+                    b.Property<int>("QuantidadePermitida")
+                        .HasColumnType("integer")
+                        .HasColumnName("quantidade_permitida")
+                        .HasComment("Quantas consultas o período em curso permite: a quantidade configurada no instante em que ele começou. Mudança da configuração vale só no período seguinte.");
+
+                    b.Property<DateTimeOffset>("VenceEm")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("vence_em")
+                        .HasComment("Instante em que o período termina e a contagem recomeça do zero.");
+
+                    b.HasKey("ResumoDaConta")
+                        .HasName("pk_limites_de_consulta_de_conta");
+
+                    b.HasIndex("VenceEm")
+                        .HasDatabaseName("ix_limites_de_consulta_de_conta_vence_em");
+
+                    b.ToTable("limites_de_consulta_de_conta", "selecao", t =>
+                        {
+                            t.HasComment("Conta as consultas de conta pelo CPF de cada pessoa que consulta, no período em curso. Guarda só o resumo da conta de quem consulta.");
+
+                            t.HasCheckConstraint("ck_limites_de_consulta_de_conta_periodo", "vence_em > inicio_do_periodo");
+
+                            t.HasCheckConstraint("ck_limites_de_consulta_de_conta_permitida", "quantidade_permitida > 0");
+
+                            t.HasCheckConstraint("ck_limites_de_consulta_de_conta_quantidade", "quantidade > 0");
+                        });
+                });
+
             modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Records.OcorrenciaDeGrupoDaInscricaoRecord", b =>
                 {
                     b.Property<Guid>("Id")
