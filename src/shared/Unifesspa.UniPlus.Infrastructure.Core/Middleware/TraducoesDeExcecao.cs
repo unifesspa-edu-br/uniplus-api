@@ -17,6 +17,7 @@ using Pagination;
 
 using Persistence;
 
+using Unifesspa.UniPlus.Application.Abstractions.Authentication;
 using Unifesspa.UniPlus.Authorization.Abstractions;
 using Unifesspa.UniPlus.Kernel.Results;
 
@@ -55,6 +56,10 @@ internal static partial class TraducoesDeExcecao
             static e => e is EsperaPelaTravaEsgotadaException,
             static (l, p, e) => LogEsperaPelaTravaEsgotada(l, p, e),
             static (c, _, f, _) => EscreverRespostaEsperaPelaTravaEsgotada(c, f)),
+        new(
+            static e => e is ContasIndisponiveisException,
+            static (l, p, e) => LogConsultaDeContaIndisponivel(l, p, e),
+            static (c, _, f, _) => EscreverRespostaConsultaDeContaIndisponivel(c, f)),
         new(
             static e => e is BadHttpRequestException { StatusCode: StatusCodes.Status413PayloadTooLarge },
             static (l, p, _) => LogCorpoAcimaDoLimite(l, p),
@@ -152,6 +157,14 @@ internal static partial class TraducoesDeExcecao
     private static Task EscreverRespostaEsperaPelaTravaEsgotada(HttpContext context, IProblemTypeUriFactory problemTypeUriFactory) =>
         RespostaDaEsperaEsgotadaPelaTrava.EscreverAsync(context, problemTypeUriFactory);
 
+    // A consulta de conta é do shared e a recusa não traz o CPF, o endereço do provedor nem o corpo da resposta dele.
+    private static Task EscreverRespostaConsultaDeContaIndisponivel(HttpContext context, IProblemTypeUriFactory problemTypeUriFactory) =>
+        ProblemaNaResposta.EscreverAsync(
+            context,
+            problemTypeUriFactory,
+            ErrosDaFronteiraHttp.ConsultaDeContaIndisponivel,
+            "A consulta de conta não pôde ser concluída agora. Tente novamente em instantes.");
+
     // O limite é do servidor e vale para qualquer módulo; a resposta não depende do registro de erros de um módulo e não traz o
     // corpo recebido.
     private static Task EscreverRespostaCorpoAcimaDoLimite(HttpContext context, IProblemTypeUriFactory problemTypeUriFactory) =>
@@ -181,6 +194,9 @@ internal static partial class TraducoesDeExcecao
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "Espera pela trava esgotada no request {Path}")]
     private static partial void LogEsperaPelaTravaEsgotada(ILogger logger, PathString path, Exception ex);
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Consulta de conta indisponível no request {Path}")]
+    private static partial void LogConsultaDeContaIndisponivel(ILogger logger, PathString path, Exception ex);
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "Corpo da requisição acima do limite no request {Path}")]
     private static partial void LogCorpoAcimaDoLimite(ILogger logger, PathString path);

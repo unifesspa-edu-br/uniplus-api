@@ -48,6 +48,11 @@ public static class ErrosDaFronteiraHttp
     public static readonly DomainErrorMapping EsperaPelaTravaEsgotada = new(
         StatusCodes.Status503ServiceUnavailable, "uniplus.concorrencia.espera_esgotada", "Processo ocupado por outra operação");
 
+    public static readonly DomainErrorMapping ConsultaDeContaIndisponivel = new(
+        StatusCodes.Status503ServiceUnavailable,
+        "uniplus.selecao.banca.consulta_de_conta_indisponivel",
+        "Consulta de conta indisponível");
+
     public static readonly DomainErrorMapping CaminhoInexistente = new(
         StatusCodes.Status404NotFound, "uniplus.requisicao.caminho_inexistente", "A requisição pede um caminho que a API não oferece");
 
