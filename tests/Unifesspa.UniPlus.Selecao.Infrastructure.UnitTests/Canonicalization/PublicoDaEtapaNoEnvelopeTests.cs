@@ -29,16 +29,19 @@ public sealed class PublicoDaEtapaNoEnvelopeTests
     }
 
     [Theory]
-    [InlineData("ausente")]
-    [InlineData("vazia")]
-    [InlineData("tipo")]
-    public void LerEtapas_CondicaoMalformada_Recusa(string forma)
+    [InlineData("0.0.62", "ausente")]
+    [InlineData("0.0.62", "vazia")]
+    [InlineData("0.0.62", "tipo")]
+    [InlineData("0.0.63", "ausente")]
+    [InlineData("0.0.63", "vazia")]
+    [InlineData("0.0.63", "tipo")]
+    public void LerEtapas_CondicaoMalformada_Recusa(string versao, string forma)
     {
         JsonObject documento = Etapas([]);
         JsonObject etapa = documento["etapas"]![0]!.AsObject();
         if (forma == "ausente") etapa.Remove("condicaoDoPublico");
         else etapa["condicaoDoPublico"] = forma == "vazia" ? new JsonArray() : JsonValue.Create("invalida");
-        LeitorEnvelope leitor = new();
+        LeitorEnvelope leitor = new(versao);
 
         LeituraDasEtapas.LerEtapas(leitor, documento);
 
@@ -46,12 +49,14 @@ public sealed class PublicoDaEtapaNoEnvelopeTests
         leitor.Erro.Message.Should().Contain("condicaoDoPublico");
     }
 
-    [Fact]
-    public void LerEtapas_CondicaoNula_AceitaAusencia()
+    [Theory]
+    [InlineData("0.0.62")]
+    [InlineData("0.0.63")]
+    public void LerEtapas_CondicaoNula_AceitaAusencia(string versao)
     {
         JsonObject documento = Etapas([]);
         documento["etapas"]![0]!["condicaoDoPublico"] = null;
-        LeitorEnvelope leitor = new();
+        LeitorEnvelope leitor = new(versao);
 
         IReadOnlyList<EtapaProcesso> etapas = LeituraDasEtapas.LerEtapas(leitor, documento);
 
@@ -59,15 +64,46 @@ public sealed class PublicoDaEtapaNoEnvelopeTests
         etapas.Single().CondicaoDoPublico.Should().BeNull();
     }
 
-    [Fact]
-    public void LerFiltro_ListaVaziaNaVersaoNova_Recusa()
+    [Theory]
+    [InlineData("0.0.62")]
+    [InlineData("0.0.63")]
+    public void LerFiltro_ListaVaziaNaVersaoNova_Recusa(string versao)
     {
         JsonObject banca = new() { ["filtroDeModalidadesDeclarado"] = true, ["modalidadesDaConvocacao"] = new JsonArray() };
-        LeitorEnvelope leitor = new();
+        LeitorEnvelope leitor = new(versao);
 
         FiltroDeModalidadesNoEnvelope.Ler(leitor, banca, "banca");
 
         leitor.Falhou.Should().BeTrue();
+    }
+
+    [Theory]
+    [InlineData("0.0.59")]
+    [InlineData("0.0.60")]
+    [InlineData("0.0.61")]
+    public void LerFiltro_ListaVaziaNaVersaoAntiga_PreservaDeclaracao(string versao)
+    {
+        JsonObject banca = new() { ["filtroDeModalidadesDeclarado"] = true, ["modalidadesDaConvocacao"] = new JsonArray() };
+        LeitorEnvelope leitor = new(versao);
+
+        FiltroDeModalidadesLido filtro = FiltroDeModalidadesNoEnvelope.Ler(leitor, banca, "banca");
+
+        leitor.Falhou.Should().BeFalse();
+        filtro.Declaradas.Should().NotBeNull().And.BeEmpty();
+    }
+
+    [Theory]
+    [InlineData("0.0.62")]
+    [InlineData("0.0.63")]
+    public void LerFiltro_ListaNulaNaoDeclarada_AceitaAusencia(string versao)
+    {
+        JsonObject banca = new() { ["filtroDeModalidadesDeclarado"] = false, ["modalidadesDaConvocacao"] = null };
+        LeitorEnvelope leitor = new(versao);
+
+        FiltroDeModalidadesLido filtro = FiltroDeModalidadesNoEnvelope.Ler(leitor, banca, "banca");
+
+        leitor.Falhou.Should().BeFalse();
+        filtro.Declaradas.Should().BeNull();
     }
 
     [Fact]
