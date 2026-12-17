@@ -14,6 +14,10 @@ public interface IDesignacaoDeBanca
     /// designação a outra banca, ou a uma banca que não é do lugar pedido, não vale. A porta é quem conhece o lugar de
     /// cada banca, então o vínculo é conferido aqui, e nunca presumido pelo chamador.
     /// </summary>
+    /// <remarks>
+    /// O lugar da banca é conferido na versão publicada que <see cref="VinculosDaBanca.VersaoConfiguracaoId"/> aponta; sem
+    /// ela, na configuração em edição do processo. A mesma regra vale para <see cref="ExercePresidenciaAsync"/>.
+    /// </remarks>
     /// <param name="emissor">O emissor do token. O <c>contaId</c> só identifica a pessoa dentro do emissor que o expediu.</param>
     /// <param name="contaId">O <c>contaId</c> do token.</param>
     /// <param name="processoId">O processo seletivo a que o ato pertence.</param>

@@ -41,6 +41,7 @@ public sealed class ResourcesDaBancaNoAcessoAoProcessoTests
         resource.ResourceTipo.Should().Be(ResourceTiposSelecao.BancaDaFase);
         resource.InscricaoId.Should().BeNull();
         resource.Banca!.EtapaId.Should().BeNull();
+        resource.Banca.VersaoConfiguracaoId.Should().BeNull();
         resource.ProcessoId.Should().Be(Processo);
     }
 
@@ -62,6 +63,17 @@ public sealed class ResourcesDaBancaNoAcessoAoProcessoTests
 
         resource.ResourceId.Should().Be(Inscricao);
         resource.Banca!.BancaId.Should().Be(Banca);
+    }
+
+    [Fact(DisplayName = "A banca da fase leva a versão da configuração em que o lugar da banca vale")]
+    public void BancaDaFase_ComVersao_LevaAVersao()
+    {
+        Guid versao = Guid.CreateVersion7();
+
+        ResourceContext resource = AcessoAoProcesso.BancaDaFase(Fase, Processo, Banca, ClassificacaoDeProtecao.Interno, Etapa, versao).Value!;
+
+        resource.Banca!.VersaoConfiguracaoId.Should().Be(versao);
+        resource.Banca.EtapaId.Should().Be(Etapa);
     }
 
     [Theory(DisplayName = "A banca da fase leva a classe de proteção que a permissão do ato declara, sem valor fixo")]

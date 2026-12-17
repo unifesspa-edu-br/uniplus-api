@@ -54,6 +54,24 @@ public sealed class ConfiguracaoVigenteDoProcesso(
         return versao.IsFailure ? Result<ConfiguracaoVigente>.Failure(versao.Error!) : Reidratar(versao.Value!);
     }
 
+    /// <summary>
+    /// A configuração congelada na versão informada, desde que a versão seja do processo; a versão de outro processo, ou
+    /// que não existe, é o processo não encontrado. Vale para qualquer versão publicada, vigente ou não.
+    /// </summary>
+    internal async Task<Result<ConfiguracaoVigente>> LerDaVersaoAsync(
+        Guid processoSeletivoId,
+        Guid versaoConfiguracaoId,
+        CancellationToken cancellationToken)
+    {
+        VersaoConfiguracao? versao = await processoSeletivoRepository
+            .ObterVersaoDoProcessoAsync(processoSeletivoId, versaoConfiguracaoId, cancellationToken)
+            .ConfigureAwait(false);
+
+        return versao is null
+            ? Result<ConfiguracaoVigente>.Failure(AcessoAoProcesso.NaoEncontrado())
+            : Reidratar(versao);
+    }
+
     private Result<ConfiguracaoVigente> Reidratar(VersaoConfiguracao versao)
     {
         if (!registroCodecs.LeAVersao(versao.SchemaVersion))

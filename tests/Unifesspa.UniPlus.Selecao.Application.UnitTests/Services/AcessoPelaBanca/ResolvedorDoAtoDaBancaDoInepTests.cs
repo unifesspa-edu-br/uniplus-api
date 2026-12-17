@@ -4,6 +4,7 @@ using AwesomeAssertions;
 
 using NSubstitute;
 
+using Unifesspa.UniPlus.Kernel.Domain.Enums;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Application.Services;
@@ -58,6 +59,8 @@ public sealed class ResolvedorDoAtoDaBancaDoInepTests
         ato!.VersaoConfiguracaoId.Should().Be(versao.Id);
         ato.Fase.Should().Be(new UnidadeDaFase(fase.Id, UnidadesDeTeste.Ceps.OrigemId));
         ato.Vinculos.BancaId.Should().Be(banca.Id);
+        ato.Vinculos.VersaoConfiguracaoId.Should().Be(versao.Id);
+        ato.Recurso(_processoId, ClassificacaoDeProtecao.Interno).Value!.Banca!.VersaoConfiguracaoId.Should().Be(versao.Id);
     }
 
     [Fact(DisplayName = "lê a versão vigente no instante do relógio, e não a de maior número")]

@@ -18,7 +18,22 @@ public sealed class VinculosDaBancaTests
         VinculosDaBanca.From(fase, banca, Guid.CreateVersion7()).IsSuccess.Should().BeTrue();
     }
 
-    [Fact(DisplayName = "Rejeita fase, banca ou etapa vazias")]
+    [Fact(DisplayName = "Sem versão da configuração, o pertencimento vale na configuração em edição")]
+    public void From_SemVersao_NaoApontaVersao() =>
+        VinculosDaBanca.From(Guid.CreateVersion7(), Guid.CreateVersion7()).Value!.VersaoConfiguracaoId.Should().BeNull();
+
+    [Fact(DisplayName = "Guarda a versão da configuração em que o pertencimento é conferido")]
+    public void From_ComVersao_GuardaAVersao()
+    {
+        Guid versao = Guid.CreateVersion7();
+
+        VinculosDaBanca vinculos = VinculosDaBanca.From(Guid.CreateVersion7(), Guid.CreateVersion7(), null, versao).Value!;
+
+        vinculos.VersaoConfiguracaoId.Should().Be(versao);
+        vinculos.EtapaId.Should().BeNull();
+    }
+
+    [Fact(DisplayName = "Rejeita fase, banca, etapa ou versão da configuração vazias")]
     public void From_GuidVazio_Rejeita()
     {
         Guid id = Guid.CreateVersion7();
@@ -26,6 +41,7 @@ public sealed class VinculosDaBancaTests
         VinculosDaBanca.From(Guid.Empty, id).Error!.Code.Should().Be(AuthorizationErrorCodes.VinculosDaBancaInvalidos);
         VinculosDaBanca.From(id, Guid.Empty).IsFailure.Should().BeTrue();
         VinculosDaBanca.From(id, id, Guid.Empty).IsFailure.Should().BeTrue();
+        VinculosDaBanca.From(id, id, null, Guid.Empty).IsFailure.Should().BeTrue();
     }
 
     [Fact(DisplayName = "Os vínculos sobrevivem à troca de sensibilidade do resource")]

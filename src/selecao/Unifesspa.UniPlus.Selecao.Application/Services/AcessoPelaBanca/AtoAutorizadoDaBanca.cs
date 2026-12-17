@@ -13,7 +13,7 @@ using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 /// </summary>
 /// <param name="VersaoConfiguracaoId">A versão da configuração publicada vigente que resolveu a banca.</param>
 /// <param name="Fase">A fase da banca e a unidade que a conduz na versão.</param>
-/// <param name="Vinculos">A fase, a banca e, quando a banca é de uma etapa, a etapa.</param>
+/// <param name="Vinculos">A fase, a banca, quando a banca é de uma etapa, a etapa, e a versão em que o lugar da banca vale.</param>
 public sealed record AtoAutorizadoDaBanca
 {
     internal AtoAutorizadoDaBanca(Guid versaoConfiguracaoId, UnidadeDaFase fase, VinculosDaBanca vinculos)
@@ -42,7 +42,8 @@ public sealed record AtoAutorizadoDaBanca
     /// proteção que a própria permissão declara.
     /// </summary>
     public Result<ResourceContext> Recurso(Guid processoId, ClassificacaoDeProtecao classe) =>
-        AcessoAoProcesso.BancaDaFase(Fase, processoId, Vinculos.BancaId, classe, Vinculos.EtapaId);
+        AcessoAoProcesso.BancaDaFase(
+            Fase, processoId, Vinculos.BancaId, classe, Vinculos.EtapaId, VersaoConfiguracaoId);
 
     /// <summary>
     /// A banca do ato para a etapa da nota e a edição, ou nulo quando a configuração não a resolve: nenhuma fase, mais de
@@ -73,7 +74,7 @@ public sealed record AtoAutorizadoDaBanca
     private static AtoAutorizadoDaBanca? Montar(ConfiguracaoVigente vigente, BancaDaConsultaDoInepResolvida banca)
     {
         Guid? unidade = vigente.Configuracao.Cronograma.CronogramaFases.FirstOrDefault(fase => fase.Id == banca.FaseId)?.UnidadeResponsavel?.OrigemId;
-        Result<VinculosDaBanca> vinculos = VinculosDaBanca.From(banca.FaseId, banca.BancaId, banca.EtapaId);
+        Result<VinculosDaBanca> vinculos = VinculosDaBanca.From(banca.FaseId, banca.BancaId, banca.EtapaId, vigente.VersaoConfiguracaoId);
 
         return unidade is { } unidadeId && vinculos.IsSuccess
             ? new(vigente.VersaoConfiguracaoId, new UnidadeDaFase(banca.FaseId, unidadeId), vinculos.Value!)

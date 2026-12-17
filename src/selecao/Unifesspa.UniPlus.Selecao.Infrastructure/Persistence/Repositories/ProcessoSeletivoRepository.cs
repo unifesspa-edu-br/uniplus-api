@@ -208,6 +208,12 @@ public sealed class ProcessoSeletivoRepository : IProcessoSeletivoRepository
             .ConfigureAwait(false);
     }
 
+    public async Task<VersaoConfiguracao?> ObterVersaoDoProcessoAsync(
+        Guid processoSeletivoId, Guid versaoId, CancellationToken cancellationToken = default) =>
+        await _context.VersoesConfiguracao.AsNoTracking()
+            .FirstOrDefaultAsync(versao => versao.Id == versaoId && versao.ProcessoSeletivoId == processoSeletivoId, cancellationToken)
+            .ConfigureAwait(false);
+
     public async Task<IReadOnlyList<VersaoConfiguracao>> ObterVersoesPorIdsAsync(
         IReadOnlyCollection<Guid> ids, CancellationToken cancellationToken = default) =>
         await _context.VersoesConfiguracao.AsNoTracking().Where(v => ids.Contains(v.Id))
