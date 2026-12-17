@@ -107,7 +107,7 @@ public sealed class NotasDoEnemController : ControllerBase
     /// verificar o acesso e de ler o conteúdo; sem tamanho declarado (conteúdo em partes), a leitura é interrompida ao passar do
     /// limite, e a verificação de acesso pode recusar antes disso. O arquivo acima dos 10 MiB dentro dessa folga é recusado pelo tamanho do arquivo. Sem <c>Idempotency-Key</c>: reenviar o mesmo arquivo é
     /// idempotente pelo hash dele. O formulário tem os campos <c>arquivo</c>, <c>leiauteCodigo</c> e
-    /// <c>leiauteVersao</c>, <c>envioId</c> (Guid) e <c>numeroDaParte</c> (inteiro a partir de 1); o nome do arquivo enviado nunca é gravado nem logado.
+    /// <c>leiauteVersao</c>, <c>envioId</c> (Guid) e <c>numeroDaParte</c> (inteiro; o número que não existe no envio é recusado como parte não encontrada); o nome do arquivo enviado nunca é gravado nem logado.
     /// </remarks>
     [HttpPost(BaseDaEdicao + "/lotes-de-notas")]
     [EndpointName("ImportarNotasDoEnem")]

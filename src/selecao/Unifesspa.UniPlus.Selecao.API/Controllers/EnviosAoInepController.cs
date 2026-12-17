@@ -1,7 +1,5 @@
 namespace Unifesspa.UniPlus.Selecao.API.Controllers;
 
-using System.Diagnostics.CodeAnalysis;
-
 using Application.Commands.NotasDoEnem;
 using Application.DTOs.NotasDoEnem;
 using Application.Queries.NotasDoEnem;
@@ -25,10 +23,6 @@ using Unifesspa.UniPlus.Selecao.Application.Permissoes;
 [ApiController]
 [EmiteEsperaEsgotadaPelaTrava]
 [Authorize]
-[SuppressMessage(
-    "Performance",
-    "CA1515:Consider making public types internal",
-    Justification = "ASP.NET Core ControllerFeatureProvider só descobre controllers public; sem isso o MVC ignora a classe e nenhum endpoint é registrado.")]
 public sealed class EnviosAoInepController : ControllerBase
 {
     private const string BaseDaEdicao = "processos-seletivos/{processoSeletivoId:guid}/etapas/{etapaId:guid}/edicoes-do-enem/{edicao}";
@@ -99,7 +93,7 @@ public sealed class EnviosAoInepController : ControllerBase
             .Send(new ListarEnviosAoInepQuery(processoSeletivoId, etapaId, edicao), cancellationToken)
             .ConfigureAwait(false);
 
-        return resultado.IsSuccess ? Ok(resultado.Value) : resultado.ToActionResult(_mapper);
+        return ComSemCache(resultado);
     }
 
     /// <summary>Obtém uma geração do envio ao INEP e suas partes.</summary>
@@ -117,7 +111,7 @@ public sealed class EnviosAoInepController : ControllerBase
         Result<GeracaoDeEnvioDto> resultado = await _queryBus
             .Send(new ObterEnvioAoInepQuery(processoSeletivoId, etapaId, edicao, envioId), cancellationToken)
             .ConfigureAwait(false);
-        return resultado.IsSuccess ? Ok(resultado.Value) : resultado.ToActionResult(_mapper);
+        return ComSemCache(resultado);
     }
 
     /// <summary>Baixa o arquivo de uma parte do envio ao INEP.</summary>
@@ -142,4 +136,13 @@ public sealed class EnviosAoInepController : ControllerBase
         return File(resultado.Value!.Conteudo, "text/plain; charset=utf-8", resultado.Value.NomeSugerido);
     }
 
+    private IActionResult ComSemCache<T>(Result<T> resultado)
+    {
+        if (resultado.IsFailure)
+        {
+            return resultado.ToActionResult(_mapper);
+        }
+        Response.Headers.CacheControl = "no-store";
+        return Ok(resultado.Value);
+    }
 }

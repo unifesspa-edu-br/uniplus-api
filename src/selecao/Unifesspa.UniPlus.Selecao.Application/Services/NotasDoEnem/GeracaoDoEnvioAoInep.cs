@@ -58,6 +58,6 @@ public sealed class GeracaoDoEnvioAoInep(ResolvedorDoEscopoDeNotasDoEnem escopos
             new(usuario.UserId ?? string.Empty, usuario.NomeCompleto, agora), ids.Count);
         geracao.DividirEmPartes(ids);
         await geracoes.AdicionarAsync(geracao, cancellationToken).ConfigureAwait(false);
-        return Result<GeracaoDeEnvioDto>.Success(GeracaoDeEnvioDto.De(geracao));
+        return Result<GeracaoDeEnvioDto>.Success(GeracaoDeEnvioDto.De(geracao, []));
     }
 }

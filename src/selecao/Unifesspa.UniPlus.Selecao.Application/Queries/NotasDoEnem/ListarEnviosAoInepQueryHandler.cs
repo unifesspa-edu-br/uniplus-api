@@ -18,11 +18,13 @@ public static class ListarEnviosAoInepQueryHandler
         ListarEnviosAoInepQuery query,
         ResolvedorDoEscopoDeNotasDoEnem escopos,
         IGeracaoDeEnvioAoInepRepository geracoes,
+        IRecebimentoDeParteDoEnvioRepository recebimentos,
         CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(query);
         ArgumentNullException.ThrowIfNull(escopos);
         ArgumentNullException.ThrowIfNull(geracoes);
+        ArgumentNullException.ThrowIfNull(recebimentos);
 
         Result<EscopoDeNotasDoEnem> escopo = await escopos
             .ResolverAsync(
@@ -30,17 +32,21 @@ public static class ListarEnviosAoInepQueryHandler
                 cancellationToken)
             .ConfigureAwait(false);
         return escopo.IsFailure ? Result<IReadOnlyList<GeracaoDeEnvioDto>>.Failure(escopo.Error!)
-            : await ConsultarAsync(query, geracoes, cancellationToken).ConfigureAwait(false);
+            : await ConsultarAsync(query, geracoes, recebimentos, cancellationToken).ConfigureAwait(false);
     }
 
     private static async Task<Result<IReadOnlyList<GeracaoDeEnvioDto>>> ConsultarAsync(ListarEnviosAoInepQuery query,
-        IGeracaoDeEnvioAoInepRepository geracoes, CancellationToken cancellationToken)
+        IGeracaoDeEnvioAoInepRepository geracoes, IRecebimentoDeParteDoEnvioRepository recebimentos, CancellationToken cancellationToken)
     {
 
         IReadOnlyList<GeracaoDeEnvioAoInep> historico = await geracoes
             .ListarAsync(query.ProcessoSeletivoId, query.EtapaProcessoId, query.Edicao, cancellationToken)
             .ConfigureAwait(false);
 
-        return Result<IReadOnlyList<GeracaoDeEnvioDto>>.Success([.. historico.Select(GeracaoDeEnvioDto.De)]);
+        IReadOnlyList<RecebimentoDeParteDoEnvio> registros = await recebimentos
+            .ListarDosEnviosAsync([.. historico.Select(geracao => geracao.Id)], cancellationToken).ConfigureAwait(false);
+        ILookup<Guid, RecebimentoDeParteDoEnvio> porEnvio = registros.ToLookup(registro => registro.GeracaoDeEnvioId);
+        return Result<IReadOnlyList<GeracaoDeEnvioDto>>.Success(
+            [.. historico.Select(geracao => GeracaoDeEnvioDto.De(geracao, [.. porEnvio[geracao.Id]]))]);
     }
 }
