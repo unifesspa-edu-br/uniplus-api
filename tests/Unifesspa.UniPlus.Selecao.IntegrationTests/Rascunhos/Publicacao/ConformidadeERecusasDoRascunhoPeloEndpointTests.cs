@@ -6,10 +6,17 @@ using System.Text.Json.Nodes;
 
 using AwesomeAssertions;
 
+using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
+using NSubstitute;
+
+using Unifesspa.UniPlus.Configuracao.Contracts;
+using Unifesspa.UniPlus.Host;
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
+using Unifesspa.UniPlus.IntegrationTests.Fixtures.Hosting;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.Outbox.Cascading;
 using Unifesspa.UniPlus.Testes.Compartilhado;
@@ -95,15 +102,27 @@ public sealed class ConformidadeERecusasDoRascunhoPeloEndpointTests(CascadingFix
     [Fact]
     public async Task ContaQueGravouRascunho_Paineis_NaoExibemIdentificador()
     {
-        RascunhoPronto rascunho = await _cenario.CriarRascunhoCompletoAsync(Conta, documento =>
+        await using WebApplicationFactory<HostAssemblyMarker> host = HostComAssinante();
+        ClienteDoRascunhoDeTeste cliente = new(fixture) { HostComGeoSubstituido = host };
+        await using CenarioDaPublicacaoDoRascunho cenario = new(fixture, cliente);
+        RascunhoPronto rascunho = await cenario.CriarRascunhoCompletoAsync(Conta, documento =>
             documento["cronograma"]!["fases"]![0]!["assinantes"] = new JsonArray(Conta));
-        (await _cenario.Cliente.DocumentoGuardadoAsync(rascunho.Id)).ToJsonString().Should().Contain(Conta);
-        using HttpResponseMessage painel = await ConsultarAsync(rascunho.Id, "conformidade");
-        using HttpResponseMessage legal = await ConsultarAsync(rascunho.Id, "conformidade-legal?dataReferencia=2026-11-28");
+        (await cliente.DocumentoGuardadoAsync(rascunho.Id)).ToJsonString().Should().Contain(Conta);
+        using HttpResponseMessage painel = await cliente.EnviarAsync(Conta, HttpMethod.Get, $"{Rota}/{rascunho.Id}/conformidade");
+        using HttpResponseMessage legal = await cliente.EnviarAsync(Conta, HttpMethod.Get, $"{Rota}/{rascunho.Id}/conformidade-legal?dataReferencia=2026-11-28");
         painel.StatusCode.Should().Be(HttpStatusCode.OK);
         legal.StatusCode.Should().Be(HttpStatusCode.OK);
         (await painel.Content.ReadAsStringAsync()).Should().NotContain(Conta);
         (await legal.Content.ReadAsStringAsync()).Should().NotContain(Conta);
+    }
+
+    private WebApplicationFactory<HostAssemblyMarker> HostComAssinante()
+    {
+        IAssinanteReader assinantes = Substitute.For<IAssinanteReader>();
+        assinantes.ListarPorCodigosAsync(default!, default).ReturnsForAnyArgs(
+            [new AssinanteView(Conta, "Pessoa fictícia", UnidadesDeTeste.Ceps.OrigemId, true, true)]);
+        return _cenario.HostProprio!.WithWebHostBuilder(builder => builder.ConfigureTestServices(services =>
+            services.TrocarServicoDeTeste(ServiceDescriptor.Singleton(assinantes))));
     }
 
     [Fact]

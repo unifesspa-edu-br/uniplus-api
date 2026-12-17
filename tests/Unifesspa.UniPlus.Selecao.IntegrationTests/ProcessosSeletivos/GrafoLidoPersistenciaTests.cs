@@ -18,7 +18,7 @@ public sealed class GrafoLidoPersistenciaTests(ProcessoSeletivoDbFixture fixture
     [InlineData(false)]
     public async Task Persistir_AssinantesDaFase_PreservaOrdemOuNulo(bool comAssinantes)
     {
-        string[]? codigos = comAssinantes ? ["conta-ficticia-b", "conta-ficticia-a"] : null;
+        string[]? codigos = comAssinantes ? ["conta-ficticia-b", "conta-ficticia-a", "conta-ficticia-b"] : null;
         ProcessoSeletivo processo = EnvelopeDeReferencia.ProcessoDeReferencia(assinantes: codigos);
         await GravarAsync(processo);
         await using UniPlusDbContext db = fixture.CreateDbContext();
@@ -26,6 +26,20 @@ public sealed class GrafoLidoPersistenciaTests(ProcessoSeletivoDbFixture fixture
             $"SELECT assinantes AS \"Value\" FROM selecao.fases_cronograma WHERE processo_seletivo_id = {processo.Id}")
             .SingleAsync();
         gravados.Should().BeEquivalentTo(codigos, opcoes => opcoes.WithStrictOrdering());
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Reidratar_AssinantesDaFase_PreservaSequenciaOuNulo(bool comAssinantes)
+    {
+        string[]? codigos = comAssinantes ? ["conta-ficticia-b", "conta-ficticia-a", "conta-ficticia-b"] : null;
+        ProcessoSeletivo processo = EnvelopeDeReferencia.ProcessoDeReferencia(assinantes: codigos);
+        await GravarAsync(processo);
+        await using UniPlusDbContext contexto = fixture.CreateDbContext();
+        FaseCronograma fase = await contexto.Set<FaseCronograma>().SingleAsync(f => f.ProcessoSeletivoId == processo.Id);
+        object? assinantes = contexto.Entry(fase).Property("_codigosDosAssinantes").CurrentValue;
+        ((List<string>?)assinantes).Should().BeEquivalentTo(codigos, opcoes => opcoes.WithStrictOrdering());
     }
 
     [Fact]

@@ -119,7 +119,7 @@ public sealed class OpenApiEndpointTests
         respostas.TryGetProperty("503", out _).Should().BeFalse();
     }
 
-    [Fact(DisplayName = "O PUT do rascunho publica que substitui o documento inteiro, que o bloco omitido é apagado, que a lista vazia continua presente e que a chave só vale para as partes que o esquema identifica por ela")]
+    [Fact(DisplayName = "O PUT do rascunho publica que substitui o documento inteiro, que o bloco omitido é apagado, que a lista vazia pode equivaler à ausência e que a chave só vale para as partes que o esquema identifica por ela")]
     public async Task SubstituicaoDoRascunho_PublicaOEfeitoDaOmissao()
     {
         using JsonDocument spec = await LerSpecAsync();
@@ -130,7 +130,7 @@ public sealed class OpenApiEndpointTests
         operacao.GetProperty("description").GetString().Should()
             .Contain("Substitui o documento inteiro")
             .And.Contain("todo bloco que o corpo não traz é apagado")
-            .And.Contain("Uma lista enviada como [] continua presente e declara nenhum item")
+            .And.Contain("Uma lista vazia equivale à ausência quando a regra da lista assim determina")
             .And.Contain("Devolva a chave de cada parte que o esquema identifica por chave")
             .And.Contain("A distribuição de vagas é identificada por ofertaCursoCodigo e não tem chave")
             .And.NotContain("a parte sem chave recusa o salvamento")
