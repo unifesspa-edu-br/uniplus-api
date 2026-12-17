@@ -27,8 +27,7 @@ public sealed class ObterEnvioAoInepQueryHandlerTests
     {
         GeracaoDeEnvioAoInep geracao = GeracaoDeEnvioAoInep.Registrar(
             new EdicaoDoEnemDaEtapa(_cenario.ProcessoId, _cenario.EtapaSemEnem.Id, "2025"),
-            "codigo", "v1", new string('a', 64), new AutoriaDoRegistro("conta", null, DateTimeOffset.UnixEpoch), 1);
-        geracao.DividirEmPartes([Guid.NewGuid()]);
+            "codigo", "v1", new string('a', 64), new AutoriaDoRegistro("conta", null, DateTimeOffset.UnixEpoch), [Guid.NewGuid()]);
         _geracoes.ObterAsync(_cenario.ProcessoId, _cenario.EtapaSemEnem.Id, "2025", geracao.Id, Arg.Any<CancellationToken>())
             .Returns(geracao);
         Result<GeracaoDeEnvioDto> resultado = await ObterAsync(_cenario.EtapaSemEnem.Id, geracao.Id);

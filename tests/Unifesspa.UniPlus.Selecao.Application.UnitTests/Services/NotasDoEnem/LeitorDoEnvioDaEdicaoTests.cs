@@ -58,8 +58,7 @@ public sealed class LeitorDoEnvioDaEdicaoTests
     private GeracaoDeEnvioAoInep CriarEnvio(Guid[] ids)
     {
         GeracaoDeEnvioAoInep envio = GeracaoDeEnvioAoInep.Registrar(new EdicaoDoEnemDaEtapa(_processo, _etapa, "2025"),
-            "codigo", "v1", new string('a', 64), new AutoriaDoRegistro("conta", null, DateTimeOffset.UnixEpoch), ids.Length);
-        envio.DividirEmPartes(ids);
+            "codigo", "v1", new string('a', 64), new AutoriaDoRegistro("conta", null, DateTimeOffset.UnixEpoch), ids);
         _geracoes.ObterAsync(_processo, _etapa, "2025", envio.Id, Arg.Any<CancellationToken>()).Returns(envio);
         return envio;
     }

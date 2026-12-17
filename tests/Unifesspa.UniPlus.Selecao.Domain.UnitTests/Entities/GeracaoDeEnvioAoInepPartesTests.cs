@@ -12,11 +12,10 @@ public sealed class GeracaoDeEnvioAoInepPartesTests
     [InlineData(1001, 2)]
     [InlineData(2000, 2)]
     [InlineData(2001, 3)]
-    public void DividirEmPartes_QuantidadeDeInscricoes_DistribuiEmPartesOrdenadas(int quantidade, int totalDePartes)
+    public void Registrar_QuantidadeDeInscricoes_DistribuiEmPartesOrdenadas(int quantidade, int totalDePartes)
     {
         Guid[] inscricoes = CriarIds(quantidade);
-        GeracaoDeEnvioAoInep geracao = CriarGeracao(quantidade);
-        geracao.DividirEmPartes(inscricoes);
+        GeracaoDeEnvioAoInep geracao = CriarGeracao(inscricoes);
         IReadOnlyList<InscricaoNaParteDoEnvio> partes = geracao.InscricoesNasPartes;
         partes.Should().HaveCount(quantidade);
         partes.Select(static inscricao => inscricao.NumeroDaParte).Distinct().Should().HaveCount(totalDePartes);
@@ -34,8 +33,7 @@ public sealed class GeracaoDeEnvioAoInepPartesTests
     [InlineData(1001, 2, 1)]
     public void Partes_EnvioDividido_InformaNumerosEQuantidades(int quantidade, int totalDePartes, int quantidadeDaUltimaParte)
     {
-        GeracaoDeEnvioAoInep geracao = CriarGeracao(quantidade);
-        geracao.DividirEmPartes(CriarIds(quantidade));
+        GeracaoDeEnvioAoInep geracao = CriarGeracao(CriarIds(quantidade));
         geracao.TotalDePartes.Should().Be(totalDePartes);
         geracao.Partes.Should().HaveCount(totalDePartes);
         geracao.Partes[0].Should().Be(new ParteDoEnvio(1, 1000));
@@ -43,52 +41,32 @@ public sealed class GeracaoDeEnvioAoInepPartesTests
     }
 
     [Fact]
-    public void Partes_EnvioNuncaDividido_EstaVaziaEInformaTotalZero()
+    public void Registrar_IdentificadoresForaDeOrdem_OrdenaEContaInscricoes()
     {
-        GeracaoDeEnvioAoInep geracao = CriarGeracao(1);
-        geracao.Partes.Should().BeEmpty();
-        geracao.TotalDePartes.Should().Be(0);
+        GeracaoDeEnvioAoInep geracao = CriarGeracao([Id(2), Id(1)]);
+        geracao.InscricaoIdsDaParte(1).Should().Equal(Id(1), Id(2));
+        geracao.TotalDeCpfs.Should().Be(2);
     }
 
     [Fact]
-    public void InscricoesNasPartes_EnvioNuncaDividido_EstaVazia() =>
-        CriarGeracao(1).InscricoesNasPartes.Should().BeEmpty();
+    public void Registrar_ListaNula_Recusa() =>
+        ((Action)(() => CriarGeracao(null!))).Should().Throw<ArgumentNullException>();
 
     [Fact]
-    public void DividirEmPartes_ListaNula_Recusa() =>
-        ((Action)(() => CriarGeracao(1).DividirEmPartes(null!))).Should().Throw<ArgumentException>();
+    public void Registrar_ListaVazia_Recusa() =>
+        ((Action)(() => CriarGeracao([]))).Should().Throw<ArgumentException>();
 
     [Fact]
-    public void DividirEmPartes_ListaVazia_Recusa() =>
-        ((Action)(() => CriarGeracao(0).DividirEmPartes([]))).Should().Throw<ArgumentException>();
+    public void Registrar_IdentificadorVazio_Recusa() =>
+        ((Action)(() => CriarGeracao([Guid.Empty]))).Should().Throw<ArgumentException>();
 
     [Fact]
-    public void DividirEmPartes_IdentificadorVazio_Recusa() =>
-        ((Action)(() => CriarGeracao(1).DividirEmPartes([Guid.Empty]))).Should().Throw<ArgumentException>();
+    public void Registrar_IdentificadoresRepetidos_Recusa() =>
+        ((Action)(() => CriarGeracao([Id(1), Id(1)]))).Should().Throw<ArgumentException>();
 
-    [Fact]
-    public void DividirEmPartes_IdentificadoresForaDeOrdem_Recusa() =>
-        ((Action)(() => CriarGeracao(2).DividirEmPartes([Id(2), Id(1)]))).Should().Throw<ArgumentException>();
-
-    [Fact]
-    public void DividirEmPartes_IdentificadoresRepetidos_Recusa() =>
-        ((Action)(() => CriarGeracao(2).DividirEmPartes([Id(1), Id(1)]))).Should().Throw<ArgumentException>();
-
-    [Fact]
-    public void DividirEmPartes_QuantidadeDiferenteDoTotal_Recusa() =>
-        ((Action)(() => CriarGeracao(2).DividirEmPartes([Id(1)]))).Should().Throw<ArgumentException>();
-
-    [Fact]
-    public void DividirEmPartes_EnvioJaDividido_Recusa()
-    {
-        GeracaoDeEnvioAoInep geracao = CriarGeracao(1);
-        geracao.DividirEmPartes([Id(1)]);
-        ((Action)(() => geracao.DividirEmPartes([Id(1)]))).Should().Throw<InvalidOperationException>();
-    }
-
-    private static GeracaoDeEnvioAoInep CriarGeracao(int total) => GeracaoDeEnvioAoInep.Registrar(
+    private static GeracaoDeEnvioAoInep CriarGeracao(IReadOnlyCollection<Guid> ids) => GeracaoDeEnvioAoInep.Registrar(
         new EdicaoDoEnemDaEtapa(Id(1), Id(2), "2026"), "codigo", "v1", new string('a', 64),
-        new AutoriaDoRegistro("conta-ficticia", null, DateTimeOffset.UnixEpoch), total);
+        new AutoriaDoRegistro("conta-ficticia", null, DateTimeOffset.UnixEpoch), ids);
 
     private static Guid[] CriarIds(int quantidade) => [.. Enumerable.Range(1, quantidade).Select(Id)];
 

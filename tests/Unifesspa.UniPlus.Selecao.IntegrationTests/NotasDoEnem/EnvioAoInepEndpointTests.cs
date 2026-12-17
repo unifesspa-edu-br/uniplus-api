@@ -275,8 +275,7 @@ public sealed class EnvioAoInepEndpointTests
             scope.ServiceProvider.GetRequiredService<IUniPlusBlindIndexService>(),
             new(publicado.ProcessoId, PersonasDeTeste.Candidatas[0], SituacaoInscricao.Enviada, Edicao));
         GeracaoDeEnvioAoInep geracao = GeracaoDeEnvioAoInep.Registrar(new(publicado.ProcessoId, publicado.EtapaDoEnemId, Edicao),
-            "INEP_ENEM_ENVIO", "v1", new string('a', 64), new("conta-ficticia", null, DateTimeOffset.UnixEpoch), 1);
-        geracao.DividirEmPartes([inscricao]);
+            "INEP_ENEM_ENVIO", "v1", new string('a', 64), new("conta-ficticia", null, DateTimeOffset.UnixEpoch), [inscricao]);
         contexto.GeracoesDeEnvioAoInep.Add(geracao);
         await contexto.SaveChangesAsync();
         return geracao.Id;

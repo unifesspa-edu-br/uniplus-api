@@ -48,8 +48,9 @@ public sealed class LeitorDasEdicoesDoEnemTests(InscricaoDbFixture fixture) : IC
     {
         Escopo primeira = await NovoEscopoAsync(fixture);
         Escopo segunda = primeira with { EtapaId = Guid.CreateVersion7() };
-        GeracaoDeEnvioAoInep primeiroEnvio = CriarEnvio(primeira, Edicao, []);
-        GeracaoDeEnvioAoInep segundoEnvio = CriarEnvio(segunda, Edicao, []);
+        Guid inscricao = await InscreverAsync(fixture, primeira, PersonasDeTeste.Candidatas[0]);
+        GeracaoDeEnvioAoInep primeiroEnvio = CriarEnvio(primeira, Edicao, [inscricao]);
+        GeracaoDeEnvioAoInep segundoEnvio = CriarEnvio(segunda, Edicao, [inscricao]);
         await using UniPlusDbContext contexto = fixture.CreateDbContext();
         contexto.GeracoesDeEnvioAoInep.Add(primeiroEnvio);
         await contexto.SaveChangesAsync();
@@ -65,12 +66,12 @@ public sealed class LeitorDasEdicoesDoEnemTests(InscricaoDbFixture fixture) : IC
         Escopo escopo = await NovoEscopoAsync(fixture);
         Escopo outro = await NovoEscopoAsync(fixture);
         Guid inscricao = await InscreverAsync(fixture, escopo, PersonasDeTeste.Candidatas[0]);
-        await InscreverAsync(fixture, outro, PersonasDeTeste.Candidatas[1]);
+        Guid outraInscricao = await InscreverAsync(fixture, outro, PersonasDeTeste.Candidatas[1]);
         Guid[] inscricoes = await CriarInscricoesAsync(inscricao);
         GeracaoDeEnvioAoInep antigo = CriarEnvio(escopo, Edicao, [inscricao]);
         GeracaoDeEnvioAoInep atual = CriarEnvio(escopo, Edicao, inscricoes);
         GeracaoDeEnvioAoInep outraEdicao = CriarEnvio(escopo, "2024", [inscricao]);
-        GeracaoDeEnvioAoInep outroProcesso = CriarEnvio(outro, Edicao, []);
+        GeracaoDeEnvioAoInep outroProcesso = CriarEnvio(outro, Edicao, [outraInscricao]);
         await GravarCenarioAsync(escopo, [antigo, atual, outraEdicao, outroProcesso]);
         return new Cenario(escopo, atual, outraEdicao);
     }
@@ -101,8 +102,7 @@ public sealed class LeitorDasEdicoesDoEnemTests(InscricaoDbFixture fixture) : IC
     private static GeracaoDeEnvioAoInep CriarEnvio(Escopo escopo, string edicao, Guid[] inscricoes)
     {
         var envio = GeracaoDeEnvioAoInep.Registrar(new(escopo.ProcessoId, escopo.EtapaId, edicao),
-            "INEP_ENVIO", "v1", Hash, new("conta-ficticia", null, DateTimeOffset.UnixEpoch), inscricoes.Length);
-        if (inscricoes.Length > 0) envio.DividirEmPartes(inscricoes);
+            "INEP_ENVIO", "v1", Hash, new("conta-ficticia", null, DateTimeOffset.UnixEpoch), inscricoes);
         return envio;
     }
 

@@ -10,6 +10,7 @@ using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Repositories;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.Inscricoes;
+using Unifesspa.UniPlus.Testes.Compartilhado;
 
 using static Unifesspa.UniPlus.Selecao.IntegrationTests.NotasDoEnem.LotesDoEnemDeTeste;
 
@@ -72,8 +73,9 @@ public sealed class RecebimentosDePartesDoEnvioPersistenceTests(InscricaoDbFixtu
     private async Task<(Guid Envio, Guid Importacao, Guid OutraImportacao)> PrepararAsync()
     {
         Escopo escopo = await NovoEscopoAsync(fixture);
+        Guid inscricao = await InscreverAsync(fixture, escopo, PersonasDeTeste.Candidatas[0]);
         var geracao = GeracaoDeEnvioAoInep.Registrar(new(escopo.ProcessoId, escopo.EtapaId, Edicao),
-            "INEP_ENVIO", "v1", Hash, new("conta-ficticia", null, DateTimeOffset.UnixEpoch), 0);
+            "INEP_ENVIO", "v1", Hash, new("conta-ficticia", null, DateTimeOffset.UnixEpoch), [inscricao]);
         LoteDeNotasDoEnem primeira = NovoLote(escopo, ComNota(), Hash, DateTimeOffset.UnixEpoch);
         LoteDeNotasDoEnem segunda = NovoLote(escopo, ComNota(), new string('b', 64), DateTimeOffset.UnixEpoch);
         await SalvarAsync(fixture, primeira, segunda);

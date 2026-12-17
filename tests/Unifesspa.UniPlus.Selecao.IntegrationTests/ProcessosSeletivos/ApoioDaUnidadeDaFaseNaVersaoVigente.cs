@@ -140,8 +140,11 @@ internal sealed class ApoioDaUnidadeDaFaseNaVersaoVigente
     internal async Task SemearEnvioAoInepAsync(Guid processoId, Guid etapaId)
     {
         await using UniPlusDbContext semeadura = _fixture.CreateDbContext();
+        InscricaoRecord inscricao = InscricaoSubmetida(processoId, DateTimeOffset.UtcNow);
+        inscricao.Situacao = SituacaoInscricao.Rascunho;
+        semeadura.Inscricoes.Add(inscricao);
         semeadura.GeracoesDeEnvioAoInep.Add(GeracaoDeEnvioAoInep.Registrar(
-            new(processoId, etapaId, "2026"), "INEP_ENEM_ENVIO", "v1", new string('d', 64), new("conta-admin", null, DateTimeOffset.UtcNow), 0));
+            new(processoId, etapaId, "2026"), "INEP_ENEM_ENVIO", "v1", new string('d', 64), new("conta-admin", null, DateTimeOffset.UtcNow), [inscricao.Id]));
         await semeadura.SaveChangesAsync();
     }
 }

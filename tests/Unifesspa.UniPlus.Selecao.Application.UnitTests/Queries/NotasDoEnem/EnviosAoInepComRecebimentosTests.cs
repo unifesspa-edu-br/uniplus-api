@@ -54,8 +54,7 @@ public sealed class EnviosAoInepComRecebimentosTests
     {
         GeracaoDeEnvioAoInep envio = GeracaoDeEnvioAoInep.Registrar(
             new(_cenario.ProcessoId, _cenario.EtapaSemEnem.Id, "2025"), "codigo", "v1", new string('a', 64),
-            new("conta", null, DateTimeOffset.UnixEpoch), 1);
-        envio.DividirEmPartes([Guid.NewGuid()]);
+            new("conta", null, DateTimeOffset.UnixEpoch), [Guid.NewGuid()]);
         return envio;
     }
 
