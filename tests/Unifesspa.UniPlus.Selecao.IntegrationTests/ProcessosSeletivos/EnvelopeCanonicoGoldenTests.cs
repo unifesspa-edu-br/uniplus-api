@@ -1,5 +1,7 @@
 namespace Unifesspa.UniPlus.Selecao.IntegrationTests.ProcessosSeletivos;
 
+using System.Security.Cryptography;
+using System.Text;
 using System.Text.Json.Nodes;
 
 using AwesomeAssertions;
@@ -12,7 +14,9 @@ using Unifesspa.UniPlus.Regras.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Publicacao;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
+using Unifesspa.UniPlus.Selecao.Infrastructure.Canonicalization;
 using Unifesspa.UniPlus.Testes.Compartilhado;
 
 using Xunit;
@@ -79,6 +83,50 @@ public sealed class EnvelopeCanonicoGoldenTests
         ConferirFixture(atual, "envelope.json", LerFixture());
 
 
+    }
+
+    [Fact]
+    public void RegistroPublicado_Versao0062_ReidrataEReproduzBytesEHash()
+    {
+        string caminho = Path.Join(AppContext.BaseDirectory, "ProcessosSeletivos", "Fixtures", "envelope-rico.json");
+        byte[] original = File.ReadAllBytes(caminho);
+        ProcessoSeletivo processo = ExemploDeProcessoSeletivoProcessoRico.ProcessoRico();
+        DocumentoCongelado documento = new(original, "0.0.62", PerfilCanonicoV1.Instancia.Algoritmo, ExemploDeProcessoSeletivo.HashDocumento);
+        VersaoConfiguracao versao = VersaoConfiguracao.Abrir(processo.Id, documento, Guid.NewGuid(), "usuario-ficticio", DateTimeOffset.UnixEpoch);
+        EnvelopeReidratado lido = ApoioDoEnvelopeCodec.Reidratado(versao);
+        ProcessoSeletivo reconstruido = ProcessoDoGrafoLidoDeTeste.Criar(processo, lido.Configuracao);
+        byte[] recodificado = FidelidadeDoEnvelopeDeTeste.Recodificar(reconstruido, lido).Bytes;
+        recodificado.Should().Equal(original);
+        Convert.ToHexStringLower(SHA256.HashData(recodificado)).Should().Be("f99d70d300f2c4de6095b5742f10bd260332fbb5c5ea3b50eeb9ad101961728e");
+    }
+
+    [Fact]
+    public void RegistroPublicado_Versao0063SemAssinantes_OmiteAChave()
+    {
+        SnapshotCanonico documento = CanonicalizarReferencia();
+        documento.SchemaVersion.Should().Be("0.0.63");
+        JsonArray fases = JsonNode.Parse(documento.Bytes)!["cronogramaFases"]!["fases"]!.AsArray();
+        fases.Should().NotBeEmpty();
+        fases.Should().OnlyContain(fase => !fase!.AsObject().ContainsKey("assinantes"));
+        NormalizarIds(documento.Bytes).Should().Be(LerFixture());
+    }
+
+    [Fact]
+    public void RegistroPublicado_Versao0063ComAssinantes_BateFixture()
+    {
+        SnapshotCanonico documento = ColocarReferenciaComAssinantesNaFormaPadrao(["conta-ficticia-a", "conta-ficticia-b"]);
+        documento.SchemaVersion.Should().Be("0.0.63");
+        string caminho = Path.Join(AppContext.BaseDirectory, "ProcessosSeletivos", "Fixtures", "registro-com-assinantes.json");
+        string? esperado = File.Exists(caminho) ? File.ReadAllText(caminho).Trim() : null;
+        ConferirFixture(NormalizarIds(documento.Bytes), "registro-com-assinantes.json", esperado);
+    }
+
+    [Fact]
+    public void RegistroPublicado_OrdemDosAssinantesInvertida_MudaOHash()
+    {
+        string primeiro = NormalizarIds(ColocarReferenciaComAssinantesNaFormaPadrao(["conta-ficticia-a", "conta-ficticia-b"]).Bytes);
+        string segundo = NormalizarIds(ColocarReferenciaComAssinantesNaFormaPadrao(["conta-ficticia-b", "conta-ficticia-a"]).Bytes);
+        SHA256.HashData(Encoding.UTF8.GetBytes(segundo)).Should().NotEqual(SHA256.HashData(Encoding.UTF8.GetBytes(primeiro)));
     }
 
     /// <summary>
