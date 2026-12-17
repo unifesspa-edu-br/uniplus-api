@@ -11,6 +11,8 @@ public static class NotasDoEnemErrorCodes
     public const string ArquivoVazio = "NotasDoEnem.ArquivoVazio";
     public const string ArquivoGrandeDemais = "NotasDoEnem.ArquivoGrandeDemais";
     public const string TipoDeArquivoNaoAceito = "NotasDoEnem.TipoDeArquivoNaoAceito";
+    public const string ParteDoEnvioNaoEncontrada = "NotasDoEnem.ParteDoEnvioNaoEncontrada";
+
     public const string EnvioAoInepNaoEncontrado = "NotasDoEnem.EnvioAoInepNaoEncontrado";
     public const string LoteNaoEncontrado = "NotasDoEnem.LoteNaoEncontrado";
     public const string ArquivoForaDoLeiaute = "NotasDoEnem.ArquivoForaDoLeiaute";

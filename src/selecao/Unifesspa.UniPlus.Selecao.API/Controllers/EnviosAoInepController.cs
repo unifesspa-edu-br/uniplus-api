@@ -120,4 +120,26 @@ public sealed class EnviosAoInepController : ControllerBase
         return resultado.IsSuccess ? Ok(resultado.Value) : resultado.ToActionResult(_mapper);
     }
 
+    /// <summary>Baixa o arquivo de uma parte do envio ao INEP.</summary>
+    [HttpGet(BaseDaEdicao + "/envios-ao-inep/{envioId:guid}/partes/{numero:int}/arquivo")]
+    [EndpointName("BaixarArquivoDaParteDoEnvioAoInep")]
+    [ExigePermissaoNoProcesso(PermissaoSelecao.EnviosInepGerar, ParametroDaRota = RotaDoProcesso.ParametroAninhado)]
+    [Produces("text/plain")]
+    [ProducesResponseType(typeof(byte[]), StatusCodes.Status200OK, "text/plain")]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status422UnprocessableEntity)]
+    public async Task<IActionResult> BaixarArquivoDaParte(
+        Guid processoSeletivoId, Guid etapaId, string edicao, Guid envioId, int numero, CancellationToken cancellationToken)
+    {
+        Result<ArquivoDaParteDoEnvioDto> resultado = await _queryBus.Send(
+            new ObterArquivoDaParteDoEnvioAoInepQuery(processoSeletivoId, etapaId, edicao, envioId, numero), cancellationToken)
+            .ConfigureAwait(false);
+        if (resultado.IsFailure)
+        {
+            return resultado.ToActionResult(_mapper);
+        }
+        Response.Headers.CacheControl = "no-store";
+        return File(resultado.Value!.Conteudo, "text/plain; charset=utf-8", resultado.Value.NomeSugerido);
+    }
+
 }

@@ -32,6 +32,7 @@ internal static class ErrosDasIntegracoesExternas
     private static IEnumerable<KeyValuePair<string, DomainErrorMapping>> ErrosDosEnviosAoInep() =>
     [
         new(NotasDoEnemErrorCodes.EnvioAoInepNaoEncontrado, new DomainErrorMapping(StatusCodes.Status404NotFound, "uniplus.selecao.notas_do_enem.envio_ao_inep_nao_encontrado", "O envio ao INEP não foi encontrado")),
+        new(NotasDoEnemErrorCodes.ParteDoEnvioNaoEncontrada, new DomainErrorMapping(StatusCodes.Status404NotFound, "uniplus.selecao.notas_do_enem.parte_do_envio_nao_encontrada", "A parte do envio não foi encontrada")),
     ];
 
     private static IEnumerable<KeyValuePair<string, DomainErrorMapping>> ErrosDasNotasDoEnem() =>
