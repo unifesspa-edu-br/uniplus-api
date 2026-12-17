@@ -221,11 +221,7 @@ public sealed class TurmaDeIngressoPersistenceTests
     public async Task Check_GravacaoCruaForaDoLimite_Recusa(string coluna, object valor, string restricao)
     {
         Guid ofertaId = await GravarOfertaAsync();
-        Dictionary<string, object> colunas = new()
-        {
-            ["numero"] = 1, ["nome"] = "Turma crua", ["ano_de_ingresso"] = 2027, ["periodo_de_ingresso"] = 2,
-            ["total_de_vagas"] = 10, ["identificador_do_curriculo_no_sistema_academico"] = "2876732",
-        };
+        Dictionary<string, object> colunas = ColunasValidasDaTurma();
         colunas[coluna] = valor;
 
         PostgresException violacao = (await FluentActions.Awaiting(() => InserirCruaAsync(ofertaId, colunas)).Should().ThrowAsync<PostgresException>()).Which;
@@ -233,6 +229,16 @@ public sealed class TurmaDeIngressoPersistenceTests
         violacao.SqlState.Should().Be(PostgresErrorCodes.CheckViolation);
         violacao.ConstraintName.Should().Be(restricao);
     }
+
+    private static Dictionary<string, object> ColunasValidasDaTurma() => new()
+    {
+        ["numero"] = 1,
+        ["nome"] = "Turma crua",
+        ["ano_de_ingresso"] = 2027,
+        ["periodo_de_ingresso"] = 2,
+        ["total_de_vagas"] = 10,
+        ["identificador_do_curriculo_no_sistema_academico"] = "2876732",
+    };
 
     private async Task InserirCruaAsync(Guid ofertaId, Dictionary<string, object> c)
     {
