@@ -50,9 +50,9 @@ public sealed partial class GeracaoDoEnvioAoInep(ResolvedorDoEscopoDeNotasDoEnem
                 "Nenhuma inscrição enviada escolheu esta edição, então não há CPF a enviar ao INEP."));
         }
         byte[] arquivo = EscritorDeArquivoDeEnvio.Escrever((LeiauteDeEnvioDoInep)leiaute, [.. cpfs.Order(StringComparer.Ordinal)]);
-        GeracaoDeEnvioAoInep geracao = GeracaoDeEnvioAoInep.Registrar(command.ProcessoSeletivoId,
-            command.EtapaProcessoId, command.Edicao, leiaute.Codigo, leiaute.Versao, leiaute.Hash,
-            usuario.UserId ?? string.Empty, agora, cpfs.Count, usuario.NomeCompleto);
+        GeracaoDeEnvioAoInep geracao = GeracaoDeEnvioAoInep.Registrar(
+            new(command.ProcessoSeletivoId, command.EtapaProcessoId, command.Edicao), leiaute.Codigo, leiaute.Versao, leiaute.Hash,
+            new(usuario.UserId ?? string.Empty, usuario.NomeCompleto, agora), cpfs.Count);
         await geracoes.AdicionarAsync(geracao, cancellationToken).ConfigureAwait(false);
         return Result<EnvioAoInepGeradoDto>.Success(new(arquivo, NomeDoArquivo(command.Edicao), geracao.Id, geracao.TotalDeCpfs));
     }

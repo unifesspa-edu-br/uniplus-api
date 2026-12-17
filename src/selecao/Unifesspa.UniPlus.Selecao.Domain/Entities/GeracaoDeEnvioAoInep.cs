@@ -38,42 +38,40 @@ public sealed class GeracaoDeEnvioAoInep : IForensicEntity
     }
 
     public static GeracaoDeEnvioAoInep Registrar(
-        Guid processoSeletivoId,
-        Guid etapaProcessoId,
-        string edicaoCodigo,
-        string leiauteCodigo,
-        string leiauteVersao,
-        string leiauteHash,
-        string geradoPor,
-        DateTimeOffset geradoEm,
-        int totalDeCpfs,
-        string? geradoPorNome = null)
+        EdicaoDoEnemDaEtapa edicao, string leiauteCodigo, string leiauteVersao, string leiauteHash,
+        AutoriaDoRegistro autoria, int totalDeCpfs)
     {
-        ArgumentOutOfRangeException.ThrowIfEqual(processoSeletivoId, Guid.Empty);
-        ArgumentOutOfRangeException.ThrowIfEqual(etapaProcessoId, Guid.Empty);
-        ArgumentException.ThrowIfNullOrWhiteSpace(edicaoCodigo);
+        ArgumentNullException.ThrowIfNull(edicao);
+        ArgumentNullException.ThrowIfNull(autoria);
         ArgumentException.ThrowIfNullOrWhiteSpace(leiauteCodigo);
         ArgumentException.ThrowIfNullOrWhiteSpace(leiauteVersao);
-        ArgumentException.ThrowIfNullOrWhiteSpace(geradoPor);
         ArgumentOutOfRangeException.ThrowIfNegative(totalDeCpfs);
+        ConferirOLeiaute(leiauteCodigo, leiauteVersao, leiauteHash);
+        return new GeracaoDeEnvioAoInep(edicao, leiauteCodigo, leiauteVersao, leiauteHash, autoria, totalDeCpfs);
+    }
 
+    private GeracaoDeEnvioAoInep(EdicaoDoEnemDaEtapa edicao, string leiauteCodigo, string leiauteVersao,
+        string leiauteHash, AutoriaDoRegistro autoria, int totalDeCpfs)
+    {
+        ProcessoSeletivoId = edicao.ProcessoSeletivoId;
+        EtapaProcessoId = edicao.EtapaProcessoId;
+        EdicaoCodigo = edicao.EdicaoCodigo;
+        LeiauteCodigo = leiauteCodigo;
+        LeiauteVersao = leiauteVersao;
+        LeiauteHash = leiauteHash;
+        GeradoPor = autoria.RegistradoPor;
+        GeradoPorNome = autoria.RegistradoPorNome;
+        GeradoEm = autoria.RegistradoEm;
+        TotalDeCpfs = totalDeCpfs;
+    }
+
+    private static void ConferirOLeiaute(string leiauteCodigo, string leiauteVersao, string leiauteHash)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(leiauteCodigo);
+        ArgumentException.ThrowIfNullOrWhiteSpace(leiauteVersao);
         if (!HashCanonicalComputer.IsValidHashShape(leiauteHash))
         {
             throw new ArgumentException("O hash do leiaute deve ser um SHA-256 em hexadecimal minúsculo.", nameof(leiauteHash));
         }
-
-        return new GeracaoDeEnvioAoInep
-        {
-            ProcessoSeletivoId = processoSeletivoId,
-            EtapaProcessoId = etapaProcessoId,
-            EdicaoCodigo = edicaoCodigo,
-            LeiauteCodigo = leiauteCodigo,
-            LeiauteVersao = leiauteVersao,
-            LeiauteHash = leiauteHash,
-            GeradoPor = geradoPor,
-            GeradoPorNome = string.IsNullOrWhiteSpace(geradoPorNome) ? null : geradoPorNome.Trim(),
-            GeradoEm = geradoEm,
-            TotalDeCpfs = totalDeCpfs,
-        };
     }
 }

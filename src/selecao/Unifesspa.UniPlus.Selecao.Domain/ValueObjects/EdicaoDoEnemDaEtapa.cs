@@ -1,8 +1,8 @@
 namespace Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
-public sealed record EscopoDaImportacaoDeNotas
+public sealed record EdicaoDoEnemDaEtapa
 {
-    public EscopoDaImportacaoDeNotas(Guid processoSeletivoId, Guid etapaProcessoId, string edicaoCodigo)
+    public EdicaoDoEnemDaEtapa(Guid processoSeletivoId, Guid etapaProcessoId, string edicaoCodigo)
     {
         ArgumentOutOfRangeException.ThrowIfEqual(processoSeletivoId, Guid.Empty);
         ArgumentOutOfRangeException.ThrowIfEqual(etapaProcessoId, Guid.Empty);
