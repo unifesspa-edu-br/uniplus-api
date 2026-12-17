@@ -7,6 +7,7 @@ using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Application.Commands.NotasDoEnem;
 using Unifesspa.UniPlus.Selecao.Application.Services.NotasDoEnem;
 using Unifesspa.UniPlus.Selecao.Domain.Errors;
+using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Testes.Compartilhado;
@@ -16,13 +17,15 @@ public sealed class PreparacaoDaImportacaoDeNotasTests
 {
     private readonly CenarioDoEnemDeTeste _cenario = new("2025");
     private readonly IIndiceCegoDoCpf _indices = Substitute.For<IIndiceCegoDoCpf>();
+    private readonly IGeracaoDeEnvioAoInepRepository _geracoes = Substitute.For<IGeracaoDeEnvioAoInepRepository>();
+    private readonly IInscritosDaEdicaoDoEnem _inscritos = Substitute.For<IInscritosDaEdicaoDoEnem>();
     private readonly IResolvedorFusoInstitucional _fuso = Substitute.For<IResolvedorFusoInstitucional>();
 
     private PreparacaoDaImportacaoDeNotas Preparacao() => new(new(_cenario.Processos, _cenario.Codecs), _indices,
-        _fuso, new RelogioFixo(CenarioDoEnemDeTeste.DepoisDoEncerramento));
+        _fuso, new RelogioFixo(CenarioDoEnemDeTeste.DepoisDoEncerramento), _geracoes, _inscritos);
 
     private ImportarNotasDoEnemCommand Comando(Guid etapa, string leiaute, string? envio, string? parte) =>
-        new(_cenario.ProcessoId, etapa, "2025", leiaute, "v1", Bytes([Linha(PersonasDeTeste.Candidatas[0], 1)]), envio, parte);
+        new(_cenario.ProcessoId, etapa, "2025", leiaute, "v1", Bytes([Linha(PersonasDeTeste.Candidatas[0], 1)]), new(envio, parte));
 
     [Fact]
     public async Task PrepararAsync_ParteAusenteEEscopoInvalido_AcumulaESaltaEncerramento()
@@ -66,11 +69,23 @@ public sealed class PreparacaoDaImportacaoDeNotasTests
         _fuso.Resolver().Returns(Result<TimeZoneInfo>.Success(TimeZoneInfo.Utc));
         _indices.CalcularAsync(Arg.Any<IReadOnlyCollection<string>>(), Arg.Any<CancellationToken>())
             .Returns(new Dictionary<string, IndiceCegoDoCpf>());
-        Guid envio = Guid.NewGuid();
+        Guid envio = ConfigurarEnvio();
         Result<ImportacaoDeNotasPreparada> resultado = await Preparacao().PrepararAsync(
             Comando(_cenario.EtapaDoEnem.Id, "INEP_ENEM_RETORNO", envio.ToString(), "1"), CancellationToken.None);
         resultado.IsSuccess.Should().BeTrue(resultado.Error?.Message);
         resultado.Value!.Parte.Should().Be(new ParteInformadaDoRetorno(envio, 1));
         await _indices.Received(1).CalcularAsync(Arg.Any<IReadOnlyCollection<string>>(), Arg.Any<CancellationToken>());
     }
+    private Guid ConfigurarEnvio()
+    {
+        Guid inscricao = Guid.NewGuid();
+        GeracaoDeEnvioAoInep geracao = GeracaoDeEnvioAoInep.Registrar(
+            new(_cenario.ProcessoId, _cenario.EtapaDoEnem.Id, "2025"), "envio", "v1", new string('a', 64),
+            new("teste", null, DateTimeOffset.UtcNow), 1);
+        geracao.DividirEmPartes([inscricao]);
+        Guid envio = geracao.Id;
+        _geracoes.ObterAsync(_cenario.ProcessoId, _cenario.EtapaDoEnem.Id, "2025", envio, Arg.Any<CancellationToken>()).Returns(geracao);
+        return envio;
+    }
+
 }

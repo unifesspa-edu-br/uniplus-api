@@ -34,10 +34,12 @@ using static Unifesspa.UniPlus.Testes.Compartilhado.ArquivoDoInepSintetico;
 public sealed class ImportarNotasDoEnemCommandHandlerTests
 {
     private const string Edicao = "2025";
+    private Guid _envioId;
     private static readonly IReadOnlyList<PersonasDeTeste.PessoaFicticia> Pessoas = PersonasDeTeste.Candidatas;
 
     private readonly CenarioDoEnemDeTeste _cenario = new(Edicao);
     private readonly IInscritosDaEdicaoDoEnem _inscritos = Substitute.For<IInscritosDaEdicaoDoEnem>();
+    private readonly IGeracaoDeEnvioAoInepRepository _geracoes = Substitute.For<IGeracaoDeEnvioAoInepRepository>();
     private readonly IIndiceCegoDoCpf _indices = Substitute.For<IIndiceCegoDoCpf>();
     private readonly ILoteDeNotasDoEnemRepository _lotes = Substitute.For<ILoteDeNotasDoEnemRepository>();
     private readonly IUnitOfWork _unitOfWork = Substitute.For<IUnitOfWork>();
@@ -52,6 +54,20 @@ public sealed class ImportarNotasDoEnemCommandHandlerTests
         _lotes.ObterInscritosAsync(Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>())
             .Returns(new Dictionary<Guid, InscritoDoLote>());
         InscritosDaEdicao(0, 1);
+        ConfigurarEnvio();
+    }
+
+    private void ConfigurarEnvio()
+    {
+        Guid[] ids = [.. Pessoas.Select(_ => Guid.NewGuid()).Order()];
+        GeracaoDeEnvioAoInep envio = GeracaoDeEnvioAoInep.Registrar(
+            new(_cenario.ProcessoId, _cenario.EtapaDoEnem.Id, Edicao), "envio", "v1", new string('a', 64),
+            new("teste", null, DateTimeOffset.UtcNow), ids.Length);
+        envio.DividirEmPartes(ids);
+        _envioId = envio.Id;
+        _geracoes.ObterAsync(_cenario.ProcessoId, _cenario.EtapaDoEnem.Id, Edicao, _envioId, Arg.Any<CancellationToken>()).Returns(envio);
+        _inscritos.ListarIndicesDasInscricoesAsync(Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>())
+            .Returns([.. Pessoas.Select(p => Indice(p.Cpf))]);
     }
 
     private static IndiceCegoDoCpf Indice(string cpf) => IndiceCegoDoCpf.De(Encoding.UTF8.GetBytes($"indice:{cpf}"));
@@ -64,7 +80,7 @@ public sealed class ImportarNotasDoEnemCommandHandlerTests
     private Task<Result<ImportacaoDeNotasDto>> Importar(
         byte[] conteudo, string leiaute = "INEP_ENEM_RETORNO", DateTimeOffset? agora = null) =>
         Importar(
-            new ImportarNotasDoEnemCommand(_cenario.ProcessoId, _cenario.EtapaDoEnem.Id, Edicao, leiaute, "v1", conteudo, Guid.NewGuid().ToString(), "1"),
+            new ImportarNotasDoEnemCommand(_cenario.ProcessoId, _cenario.EtapaDoEnem.Id, Edicao, leiaute, "v1", conteudo, new(_envioId.ToString(), "1")),
             agora ?? CenarioDoEnemDeTeste.DepoisDoEncerramento);
 
     private Task<Result<ImportacaoDeNotasDto>> Importar(ImportarNotasDoEnemCommand command, DateTimeOffset agora)
@@ -72,7 +88,7 @@ public sealed class ImportarNotasDoEnemCommandHandlerTests
         ResolvedorDoEscopoDeNotasDoEnem escopos = new(_cenario.Processos, _cenario.Codecs);
         RelogioFixo relogio = new(agora);
         ResolvedorFusoDeTeste fuso = new();
-        PreparacaoDaImportacaoDeNotas preparacao = new(escopos, _indices, fuso, relogio);
+        PreparacaoDaImportacaoDeNotas preparacao = new(escopos, _indices, fuso, relogio, _geracoes, _inscritos);
         ImportacaoDasNotasDoEnem importacao = new(escopos, _lotes, _inscritos, _usuario, fuso, NullLogger<ImportacaoDasNotasDoEnem>.Instance);
         return ImportarNotasDoEnemCommandHandler.Handle(command, preparacao, importacao, _cenario.Processos, _unitOfWork, relogio, CancellationToken.None);
     }
@@ -116,7 +132,7 @@ public sealed class ImportarNotasDoEnemCommandHandlerTests
         (await Importar([])).Error!.Code.Should().Be(NotasDoEnemErrorCodes.ArquivoVazio);
 
         Result<ImportacaoDeNotasDto> outraEtapa = await Importar(
-            new ImportarNotasDoEnemCommand(_cenario.ProcessoId, _cenario.EtapaSemEnem.Id, Edicao, "INEP_ENEM_RETORNO", "v1", Arquivo(0), Guid.NewGuid().ToString(), "1"),
+            new ImportarNotasDoEnemCommand(_cenario.ProcessoId, _cenario.EtapaSemEnem.Id, Edicao, "INEP_ENEM_RETORNO", "v1", Arquivo(0), new(Guid.NewGuid().ToString(), "1")),
             CenarioDoEnemDeTeste.DepoisDoEncerramento);
         outraEtapa.Error!.Code.Should().Be(NotasDoEnemErrorCodes.EtapaSemNotaDoEnem);
 

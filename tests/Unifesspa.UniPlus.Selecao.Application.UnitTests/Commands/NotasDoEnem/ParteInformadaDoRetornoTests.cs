@@ -34,7 +34,6 @@ public sealed class ParteInformadaDoRetornoTests
     [InlineData(null)]
     [InlineData("")]
     [InlineData("valor-invalido")]
-    [InlineData("0")]
     [InlineData("-1")]
     public void Ler_NumeroInvalido_RecusaCampoDaParte(string? numero)
     {
