@@ -359,3 +359,13 @@ A recusa de código de catálogo inexistente no cadastro segue a regra vigente. 
 Na etapa anterior à inscrição que cita modalidade, a fase de inscrição pode ser marcada como no mesmo momento da anterior, sem dispensa da declaração de público.
 
 **Consequências.** A condição completa decide quem passa pela etapa; a conferência de cobertura usa os valores admitidos em catálogo, sem consultar inscrições. As declarações, a gravação e a leitura histórica seguem a [ADR-0172](0172-esquema-json-versionado-do-documento-de-configuracao.md), e a proteção de fases iniciadas ou concluídas segue a [ADR-0175](0175-o-processo-publicado-nao-tem-edicao-direta-nem-sessao-editorial.md), Emenda 10.
+
+## Emenda 15 (2026-12-16) — sugestão da apuração e decisão da homologação das inscrições
+
+**Contexto.** A Emenda 9 atribui à banca de homologação a decisão por inscrição. Esta emenda registra a decisão de 14/12/2026 sobre o uso da sugestão da apuração.
+
+**Decisão.** A apuração aplica a regra do edital divulgado, mostra a evidência e propõe o resultado. A decisão é ato de titular designado, dentro da competência da banca, com autoria, instante e motivo escolhido no processo. O titular pode indeferir qualquer inscrição da sua competência, inclusive a que tenha sugestão favorável. O indeferimento é individual, com motivo desfavorável e texto complementar opcional. O deferimento, individual ou em lote, exige motivo favorável, ausência de texto complementar e sugestão de deferir no instante da gravação, conferida sob a trava do processo. Um grupo cumprido basta para sugerir o deferimento. A existência de condição ainda em apuração impede o fechamento da lista.
+
+**Consequências.** Se alguma inscrição de um pedido de deferimento estiver fora da sugestão, o pedido inteiro é recusado, e a resposta identifica as inscrições que causaram a recusa. O fechamento da lista exige decisão para cada inscrição e reconfere os deferimentos contra a apuração atual. Se uma decisão for substituída entre o fechamento e a publicação, a lista é fechada e assinada de novo.
+
+**Referências.** [api#2320](https://github.com/unifesspa-edu-br/uniplus-api/issues/2320), [api#2327](https://github.com/unifesspa-edu-br/uniplus-api/issues/2327).
