@@ -16,26 +16,26 @@ public static class ImportarNotasDoEnemCommandHandler
 {
     public static async Task<Result<ImportacaoDeNotasDto>> Handle(ImportarNotasDoEnemCommand command,
         PreparacaoDaImportacaoDeNotas preparacao, RecebimentoDoRetornoDoInep importacao,
-        IProcessoSeletivoRepository processos, IUnitOfWork unitOfWork, TimeProvider relogio, CancellationToken cancellationToken)
+        IProcessoSeletivoRepository processos, IUnitOfWork unitOfWork, RegistroDoRecebimentoDoRetorno registro, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(command);
         ArgumentNullException.ThrowIfNull(preparacao);
         ArgumentNullException.ThrowIfNull(importacao);
         ArgumentNullException.ThrowIfNull(processos);
         ArgumentNullException.ThrowIfNull(unitOfWork);
-        ArgumentNullException.ThrowIfNull(relogio);
+        ArgumentNullException.ThrowIfNull(registro);
         Result<ImportacaoDeNotasPreparada> preparada = await preparacao.PrepararAsync(command, cancellationToken).ConfigureAwait(false);
         return preparada.IsFailure ? Result<ImportacaoDeNotasDto>.ValidationFailure(preparada.Errors)
-            : await ConcluirEConfirmarAsync(command, preparada.Value!, importacao, processos, unitOfWork, relogio, cancellationToken).ConfigureAwait(false);
+            : await ConcluirEConfirmarAsync(command, preparada.Value!, importacao, processos, unitOfWork, registro, cancellationToken).ConfigureAwait(false);
     }
 
     private static async Task<Result<ImportacaoDeNotasDto>> ConcluirEConfirmarAsync(ImportarNotasDoEnemCommand command,
         ImportacaoDeNotasPreparada preparada, RecebimentoDoRetornoDoInep importacao, IProcessoSeletivoRepository processos,
-        IUnitOfWork unitOfWork, TimeProvider relogio, CancellationToken cancellationToken)
+        IUnitOfWork unitOfWork, RegistroDoRecebimentoDoRetorno registro, CancellationToken cancellationToken)
     {
         // Publicações e importações do processo leem a versão divulgada e o instante após o bloqueio.
         await processos.TravarAsync(command.ProcessoSeletivoId, cancellationToken).ConfigureAwait(false);
-        Result<DesfechoDoRecebimento> resultado = await importacao.ConcluirAsync(command, preparada, relogio.GetUtcNow(), cancellationToken).ConfigureAwait(false);
+        Result<DesfechoDoRecebimento> resultado = await importacao.ConcluirAsync(command, preparada, cancellationToken).ConfigureAwait(false);
         if (resultado.IsFailure)
         {
             return Result<ImportacaoDeNotasDto>.ValidationFailure(resultado.Errors);
@@ -44,6 +44,6 @@ public static class ImportarNotasDoEnemCommandHandler
         {
             await unitOfWork.SalvarAlteracoesAsync(cancellationToken).ConfigureAwait(false);
         }
-        return importacao.Responder(resultado.Value!);
+        return registro.Responder(resultado.Value!);
     }
 }

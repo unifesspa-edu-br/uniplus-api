@@ -56,5 +56,5 @@ public sealed class ObterEnvioAoInepQueryHandlerTests
     private ResolvedorDoEscopoDeNotasDoEnem Escopos() => new(_cenario.Processos, _cenario.Codecs);
 
     private Task<Result<GeracaoDeEnvioDto>> ObterAsync(Guid etapa, Guid envio) =>
-        ObterEnvioAoInepQueryHandler.Handle(new(_cenario.ProcessoId, etapa, "2025", envio), Escopos(), _geracoes, CancellationToken.None);
+        ObterEnvioAoInepQueryHandler.Handle(new(_cenario.ProcessoId, etapa, "2025", envio), Escopos(), new(_geracoes), CancellationToken.None);
 }

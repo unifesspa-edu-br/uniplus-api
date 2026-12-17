@@ -49,7 +49,7 @@ public sealed class CorrespondenciaDaParteNaPreparacaoTests
 
     private Task<Result<ImportacaoDeNotasPreparada>> Preparar(ImportarNotasDoEnemCommand comando) =>
         new PreparacaoDaImportacaoDeNotas(new(_cenario.Processos, _cenario.Codecs), _indices, _fuso,
-            new RelogioFixo(CenarioDoEnemDeTeste.DepoisDoEncerramento), _geracoes, _inscritos).PrepararAsync(comando, CancellationToken.None);
+            new RelogioFixo(CenarioDoEnemDeTeste.DepoisDoEncerramento), new(_geracoes), _inscritos).PrepararAsync(comando, CancellationToken.None);
 
     [Fact]
     public async Task Preparar_EnvioInexistente_RecusaSemConsultarIndices()
