@@ -48,7 +48,7 @@ public sealed class ImportacaoDeNotasNoFimDasInscricoesTests : IDisposable
     [Fact(DisplayName = "Com a fonte quatro ticks além do fim das inscrições, a importação ainda é recusada: é o último instante da janela")]
     public async Task ImportarNoUltimoInstante_ComResiduoNaFonte_Recusa()
     {
-        Publicado processo = await SemearEPublicarAsync(_fixture, FimDasInscricoes);
+        Publicado processo = await SemearEPublicarComPresidenciaAteAsync(_fixture, FimDasInscricoes, FimDasInscricoes.AddDays(30));
         Dictionary<int, Guid> inscricoes = await ImportacaoDeNotasDeTeste.InscreverAsync(_fixture, processo, [0], []);
         Cenario cenario = new(processo, inscricoes, _fixture, inscricoesAbertas: true);
         _fonte.ParaNo(FimDasInscricoes.AddTicks(4));
@@ -63,7 +63,7 @@ public sealed class ImportacaoDeNotasNoFimDasInscricoesTests : IDisposable
     [Fact(DisplayName = "Um microssegundo depois do fim das inscrições, a importação é aceita")]
     public async Task ImportarUmMicrossegundoDepois_Aceita()
     {
-        Publicado processo = await SemearEPublicarAsync(_fixture, FimDasInscricoes);
+        Publicado processo = await SemearEPublicarComPresidenciaAteAsync(_fixture, FimDasInscricoes, FimDasInscricoes.AddDays(30));
         Dictionary<int, Guid> inscricoes = await ImportacaoDeNotasDeTeste.InscreverAsync(_fixture, processo, [0], []);
         Cenario cenario = new(processo, inscricoes, _fixture, criarCliente: _host.CreateClient);
         _fonte.ParaNo(FimDasInscricoes.AddTicks(TimeSpan.TicksPerMicrosecond));

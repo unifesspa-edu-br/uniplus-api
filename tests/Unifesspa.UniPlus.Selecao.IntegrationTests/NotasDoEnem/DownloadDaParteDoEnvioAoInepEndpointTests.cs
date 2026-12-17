@@ -59,10 +59,9 @@ public sealed class DownloadDaParteDoEnvioAoInepEndpointTests(CascadingFixture f
     public async Task Baixar_EnvioAusenteOuDeOutraEdicao_RecusaComoEnvioNaoEncontrado()
     {
         Publicado publicado = await SemearEPublicarAsync(fixture);
-        Guid envio = await RegistrarAsync(publicado);
+        Guid envioDeOutraEdicao = await RegistrarAsync(publicado, "2026");
         using HttpClient client = fixture.Factory.CreateClient();
-        string outraEdicao = Base(publicado).Replace($"/{Edicao}/", "/2026/", StringComparison.Ordinal);
-        using HttpResponseMessage alheio = await EnviarAsync(client, $"{outraEdicao}/{envio}/partes/1/arquivo");
+        using HttpResponseMessage alheio = await EnviarAsync(client, $"{Base(publicado)}/{envioDeOutraEdicao}/partes/1/arquivo");
         using HttpResponseMessage ausente = await EnviarAsync(client, $"{Base(publicado)}/{Guid.NewGuid()}/partes/1/arquivo");
         alheio.StatusCode.Should().Be(HttpStatusCode.NotFound);
         ausente.StatusCode.Should().Be(HttpStatusCode.NotFound);
@@ -151,7 +150,7 @@ public sealed class DownloadDaParteDoEnvioAoInepEndpointTests(CascadingFixture f
         return linhas;
     }
 
-    private async Task<Guid> RegistrarAsync(Publicado publicado)
+    private async Task<Guid> RegistrarAsync(Publicado publicado, string edicaoDoEnvio = Edicao)
     {
         await using AsyncServiceScope scope = fixture.Factory.Services.CreateAsyncScope();
         UniPlusDbContext contexto = scope.ServiceProvider.GetRequiredService<UniPlusDbContext>();
@@ -160,7 +159,7 @@ public sealed class DownloadDaParteDoEnvioAoInepEndpointTests(CascadingFixture f
             scope.ServiceProvider.GetRequiredService<IUniPlusBlindIndexService>(),
             new(publicado.ProcessoId, PersonasDeTeste.Candidatas[0], SituacaoInscricao.Enviada, Edicao));
         OrigemDoAtoDaBanca origem = (await ProcessoDoEnemPublicadoDeTeste.AtoDaBancaAsync(scope.ServiceProvider, publicado.ProcessoId)).Origem;
-        GeracaoDeEnvioAoInep envio = GeracaoDeEnvioAoInep.Registrar(new(publicado.ProcessoId, publicado.EtapaDoEnemId, Edicao), origem,
+        GeracaoDeEnvioAoInep envio = GeracaoDeEnvioAoInep.Registrar(new(publicado.ProcessoId, publicado.EtapaDoEnemId, edicaoDoEnvio), origem,
             CatalogoDeLeiautesDoInep.CodigoDoEnvioDoEnem, "v1", CatalogoDeLeiautesDoInep.EnemEnvioV1.Hash,
             new("conta-ficticia", null, DateTimeOffset.UnixEpoch), [inscricao]);
         contexto.GeracoesDeEnvioAoInep.Add(envio);

@@ -265,6 +265,32 @@ public sealed class AtosDaBancaDoInepEndpointTests(CascadingFixture fixture)
         await ConferirNaoEncontradoAsync(resposta, "quem não pode não chega ao arquivo");
     }
 
+    [Fact(DisplayName = "a edição que nenhuma fase confirma com o INEP é recusada em todos os atos, com o mesmo 404, mesmo para a presidência")]
+    public async Task EdicaoSemFaseQueConsulteOInep_SequenciaDeRecusas()
+    {
+        Publicado p = await ProcessoLivreAsync();
+        string conta = await ContaNaPresidenciaComAsPermissoesDoInepAsync(p);
+        string edicaoSemFase = Edicoes(p).Replace($"/edicoes-do-enem/{Edicao}", "/edicoes-do-enem/2026", StringComparison.Ordinal);
+
+        foreach ((HttpMethod metodo, string rota) in AtosDoInep())
+        {
+            using HttpResponseMessage resposta = await EnviarAsync(conta, metodo, edicaoSemFase + rota);
+            await ConferirNaoEncontradoAsync(resposta, $"{metodo} {rota}");
+        }
+
+        using HttpResponseMessage naEdicaoDaFase = await ListarEnviosAsync(conta, p);
+        naEdicaoDaFase.StatusCode.Should().Be(HttpStatusCode.OK);
+    }
+
+    private async Task<string> ContaNaPresidenciaComAsPermissoesDoInepAsync(Publicado p)
+    {
+        string conta = NovaConta();
+        await ConcederNaUnidadeDaFaseAsync(conta, PermissaoSelecao.EnviosInepGerar, PermissaoSelecao.NotasEnemImportar,
+            PermissaoSelecao.EnviosDoInepConsultar, PermissaoSelecao.LotesDoRetornoDoInepConsultar);
+        await DesignarAsync(conta, p, FuncaoNaBanca.Presidencia);
+        return conta;
+    }
+
     private async Task RevogarAsync(DesignacaoNaBanca designacao)
     {
         await using AsyncServiceScope scope = fixture.Factory.Services.CreateAsyncScope();

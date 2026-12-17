@@ -25,6 +25,7 @@ public sealed class ConsultaDasDesignacoesNaBancaPorVersaoTests(ProcessoSeletivo
     private static readonly PessoaDaBanca PresidenteDaEntrevista = new("emissor", "presidente-da-entrevista");
     private static readonly PessoaDaBanca PresidenteDaHeteroidentificacao = new("emissor", "presidente-da-heteroidentificacao");
     private static readonly DateTimeOffset InstanteDaDesignacao = Inicio.AddDays(1);
+    private const int NumeroDaVersaoQueRetiraAEntrevista = 2;
 
     private sealed record Retificado(
         VinculosDaBanca Entrevista, VinculosDaBanca Heteroidentificacao, DateTimeOffset VigenteAPartirDe, Guid VersaoDoProcesso);
@@ -68,8 +69,7 @@ public sealed class ConsultaDasDesignacoesNaBancaPorVersaoTests(ProcessoSeletivo
     {
         await using CenarioDeDesignacaoParaAutorizacao cenario = await CriarAsync(fixture.CreateDbContext, comSegundaBancaDeEtapa: true);
         await using CenarioDeDesignacaoParaAutorizacao outro = await CriarAsync(fixture.CreateDbContext);
-        await RetificarRetirandoAEntrevistaAsync(cenario);
-        VinculosDaBanca entrevista = await cenario.BancaDaEtapaAsync();
+        VinculosDaBanca entrevista = (await RetificarRetirandoAEntrevistaAsync(cenario)).Entrevista;
         VinculosDaBanca daVersaoDeOutro = VinculosDaBanca.From(entrevista.FaseId, entrevista.BancaId, entrevista.EtapaId, outro.VersaoId).Value!;
 
         (await ExercePresidenciaAsync(cenario, PresidenteDaEntrevista, daVersaoDeOutro)).Should().BeFalse();
@@ -103,6 +103,8 @@ public sealed class ConsultaDasDesignacoesNaBancaPorVersaoTests(ProcessoSeletivo
         await using UniPlusDbContext db = fixture.CreateDbContext();
         ProcessoSeletivo processo = await CenarioIdentidadeDasBancas.CarregarAsync(db, processoId);
         EtapaProcesso etapa = processo.Etapas.Single();
+        Guid entrevista = etapa.Bancas.Single(banca => banca.Tipo.Codigo == TipoDeBanca.Entrevista).Id;
+        processo.IdentidadesDasBancas.Single(identidade => identidade.Id == entrevista).RetirarNaVersao(NumeroDaVersaoQueRetiraAEntrevista);
         etapa.DefinirBancas([etapa.Bancas.Single(banca => banca.Tipo.Codigo == TipoDeBanca.Heteroidentificacao)]);
         await db.SaveChangesAsync();
         DateTimeOffset vigenteAPartirDe = DateTimeOffset.UtcNow.AddYears(1);

@@ -50,7 +50,7 @@ public sealed class ImportacoesNoMesmoInstanteTests : IDisposable
     [Fact(DisplayName = "Importações concorrentes no mesmo microssegundo são serializadas pela trava e gravam um lote cada")]
     public async Task ImportacoesConcorrentesNoMesmoInstante_SerializadasUmLoteCada()
     {
-        Publicado processo = await SemearEPublicarAsync(_fixture, FimDasInscricoes);
+        Publicado processo = await SemearEPublicarComPresidenciaAteAsync(_fixture, FimDasInscricoes, FimDasInscricoes.AddDays(30));
         Dictionary<int, Guid> inscricoes = await ImportacaoDeNotasDeTeste.InscreverAsync(_fixture, processo, [0, 1, 2], []);
         Cenario cenario = new(processo, inscricoes, _fixture, criarCliente: _host.CreateClient);
         _fonte.ParaNo(FimDasInscricoes.AddDays(1).AddTicks(1_234_567));

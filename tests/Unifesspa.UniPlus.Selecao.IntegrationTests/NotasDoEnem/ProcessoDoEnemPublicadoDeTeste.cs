@@ -62,6 +62,20 @@ internal static class ProcessoDoEnemPublicadoDeTeste
     }
 
     /// <summary>
+    /// O processo publicado e divulgado, com a pessoa de teste na presidência da banca até o instante dado: o teste que move o
+    /// relógio para depois do mês que a designação padrão cobre precisa que a presidência ainda valha no instante que ele escolhe.
+    /// </summary>
+    /// <param name="fimDasInscricoes">O fim das inscrições.</param>
+    /// <param name="presidenciaAte">O último instante em que a presidência vale.</param>
+    public static async Task<Publicado> SemearEPublicarComPresidenciaAteAsync(
+        CascadingFixture fixture, DateTimeOffset fimDasInscricoes, DateTimeOffset presidenciaAte)
+    {
+        Publicado publicado = await SemearEPublicarSemDesignacaoAsync(fixture, fimDasInscricoes);
+        await DesignarAsync(fixture, publicado.ProcessoId, PresidenteDeTeste, FuncaoNaBanca.Presidencia, ate: presidenciaAte);
+        return publicado;
+    }
+
+    /// <summary>
     /// O processo publicado e divulgado, sem nenhuma designação à banca: a banca admite uma só presidência e um só vice vigentes
     /// ao mesmo tempo, então o teste que escolhe quem preside parte de um processo em que a presidência está livre.
     /// </summary>

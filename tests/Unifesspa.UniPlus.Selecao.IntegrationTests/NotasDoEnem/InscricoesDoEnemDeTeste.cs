@@ -3,6 +3,8 @@ namespace Unifesspa.UniPlus.Selecao.IntegrationTests.NotasDoEnem;
 using System.Text;
 using System.Text.Json;
 
+using AwesomeAssertions;
+
 using Microsoft.EntityFrameworkCore;
 
 using Unifesspa.UniPlus.Infrastructure.Core.Cryptography;
@@ -17,6 +19,7 @@ using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Cryptography;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Records;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.Inscricoes;
+using Unifesspa.UniPlus.Selecao.IntegrationTests.ProcessosSeletivos;
 using Unifesspa.UniPlus.Testes.Compartilhado;
 
 /// <summary>
@@ -34,6 +37,7 @@ internal static class InscricoesDoEnemDeTeste
             "PS 2027 — notas do ENEM", TiposDeProcessoDeTeste.Sisu, OrigemCandidatos.InscricaoPropria, Guid.NewGuid(),
             UnidadeAdministradoraSnapshot.Criar("CEPS", "CEPS", "ceps", "Centro de Processos Seletivos", "ADMINISTRATIVA").Value!,
             LocalidadeRegente.Criar("1504208", "Marabá", "PA").Value!, IdentificadoresDeTeste.Novo());
+        processo.DefinirCronogramaFases([CenarioIdentidadeDasBancas.Fase(CenarioIdentidadeDasBancas.BancaFase())], [], new([])).IsSuccess.Should().BeTrue();
         context.ProcessosSeletivos.Add(processo);
         await context.SaveChangesAsync();
         return processo;
