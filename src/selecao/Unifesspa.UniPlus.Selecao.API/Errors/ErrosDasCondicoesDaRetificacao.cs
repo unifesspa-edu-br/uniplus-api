@@ -31,6 +31,7 @@ internal static class ErrosDasCondicoesDaRetificacao
     [
         new(RetificacaoErrorCodes.FaseEmAndamentoAlterada, Recusa("fase_em_andamento_alterada", "Esta configuração não muda numa fase que já começou")),
         new(RetificacaoErrorCodes.FaseConcluidaAlterada, Recusa("fase_concluida_alterada", "Esta alteração não é aceita numa fase concluída")),
+        new(RetificacaoErrorCodes.ItemExecutadoComAssinaturaAlterada, Recusa("item_executado_com_assinatura_alterada", "A lista de assinantes não muda depois que um item atingido foi publicado")),
     ];
 
     private static IEnumerable<KeyValuePair<string, DomainErrorMapping>> MapeamentosDeBanca() =>

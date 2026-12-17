@@ -169,4 +169,9 @@ public sealed class AlteracoesAceitasNaRetificacaoTests
     [InlineData(Etapas, "bancas")]
     public void Conferir_BancaNova_Aceita(string bloco, string lista) =>
         Conferir(new AlteracoesDoDocumento.Alteracao(bloco, "parte", lista, $"{bloco}/0/{lista}/0", TipoDaAlteracao.ParteIncluida)).Should().BeEmpty();
+    [Theory]
+    [InlineData("assinantes")]
+    [InlineData("assinantes/0")]
+    public void Conferir_AssinantesDaFaseAlterados_Aceita(string campo) =>
+        Conferir(Alt(Fases, "fase", campo, $"{Fases}/0/{campo}")).Should().BeEmpty();
 }

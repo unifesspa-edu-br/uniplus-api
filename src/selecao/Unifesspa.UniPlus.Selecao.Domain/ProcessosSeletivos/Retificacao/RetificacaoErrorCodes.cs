@@ -59,6 +59,9 @@ public static class RetificacaoErrorCodes
     /// <summary>A banca nova foi incluída em uma fase concluída.</summary>
     public const string BancaNovaEmFaseConcluida = "Retificacao.BancaNovaEmFaseConcluida";
 
+    /// <summary>A lista de assinantes mudou em fase com item atingido publicado.</summary>
+    public const string ItemExecutadoComAssinaturaAlterada = "Retificacao.ItemExecutadoComAssinaturaAlterada";
+
     /// <summary>A banca com designação de pessoa não pode ser retirada.</summary>
     public const string BancaComDesignacaoNaoSai = "Retificacao.BancaComDesignacaoNaoSai";
 
