@@ -11,6 +11,7 @@ using Outbox.Cascading;
 
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
+using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Publicacao;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence;
@@ -33,21 +34,58 @@ public sealed class ImportacaoAposRetificacaoEndpointTests
         _apoio = new ApoioDaImportacaoDeNotasDeTeste(fixture);
     }
 
-    [Fact(DisplayName = "o mesmo arquivo após retificação cria lote na nova versão e a repetição devolve esse lote")]
-    public async Task Importar_MesmoArquivoAposRetificacao_CriaLoteNovo()
+    [Fact(DisplayName = "o mesmo arquivo após retificação devolve a importação original")]
+    public async Task Importar_MesmoArquivoAposRetificacao_DevolveLoteOriginal()
     {
         Cenario cenario = await _apoio.NovoCenarioAsync(0);
         using HttpClient client = _fixture.Factory.CreateClient();
         byte[] arquivo = Bytes([Linha(Pessoas[0], 1)]);
         Guid versaoInicial = await VersaoAtualAsync(cenario.Processo.ProcessoId);
         Guid primeiro = await ImportarPrimeiroLoteAsync(client, cenario, arquivo);
-        (await LoteAsync(primeiro)).VersaoConfiguracaoId.Should().Be(versaoInicial);
         Guid versaoRetificada = await PublicarRetificacaoAsync(cenario);
 
-        HttpResponseMessage criado = await ImportarAsync(client, cenario, arquivo);
         HttpResponseMessage repetido = await ImportarAsync(client, cenario, arquivo);
 
-        await ConferirLotesAposRetificacaoAsync(client, cenario, primeiro, versaoInicial, versaoRetificada, criado, repetido);
+        await ConferirRepeticaoAsync(primeiro, repetido);
+        versaoRetificada.Should().NotBe(versaoInicial);
+        (await LoteAsync(primeiro)).VersaoConfiguracaoId.Should().Be(versaoInicial);
+        (await QuantidadeDeLotesAsync(client, cenario)).Should().Be(1);
+    }
+
+    [Fact]
+    public async Task Importar_ArquivoAnteriorAposRetificacao_PreservaNotasERegistros()
+    {
+        Cenario cenario = await _apoio.NovoCenarioAsync(0);
+        using HttpClient client = _fixture.Factory.CreateClient();
+        byte[] primeiroArquivo = Arquivo(0);
+        Guid primeiro = await ImportarPrimeiroLoteAsync(client, cenario, primeiroArquivo);
+        await ImportarPrimeiroLoteAsync(client, cenario, Bytes([Linha(Pessoas[0], 1, ["700", "700", "700", "700", "700"])]));
+        await PublicarRetificacaoAsync(cenario);
+        (Guid[] Lotes, Guid[] Lancamentos, Guid[] Avaliacoes, IReadOnlyList<LancamentoVigente> Notas) antes = await RegistrosAsync(cenario);
+        HttpResponseMessage repetido = await ImportarAsync(client, cenario, primeiroArquivo);
+        await ConferirRepeticaoAsync(primeiro, repetido);
+        (Guid[] Lotes, Guid[] Lancamentos, Guid[] Avaliacoes, IReadOnlyList<LancamentoVigente> Notas) depois = await RegistrosAsync(cenario);
+        depois.Should().BeEquivalentTo(antes);
+        depois.Notas.Should().HaveCount(5).And.OnlyContain(n => n.Nota == 700m);
+    }
+
+    private static async Task ConferirRepeticaoAsync(Guid primeiro, HttpResponseMessage resposta)
+    {
+        resposta.StatusCode.Should().Be(HttpStatusCode.OK);
+        (await IdDoLoteAsync(resposta)).Should().Be(primeiro);
+    }
+
+    private async Task<(Guid[] Lotes, Guid[] Lancamentos, Guid[] Avaliacoes, IReadOnlyList<LancamentoVigente> Notas)> RegistrosAsync(Cenario cenario)
+    {
+        await using AsyncServiceScope scope = _fixture.Factory.Services.CreateAsyncScope();
+        UniPlusDbContext db = scope.ServiceProvider.GetRequiredService<UniPlusDbContext>();
+        Guid etapa = cenario.Processo.EtapaDoEnemId;
+        Guid[] lotes = await db.LotesDeNotasDoEnem.Where(l => l.EtapaProcessoId == etapa).Select(l => l.Id).ToArrayAsync();
+        Guid[] lancamentos = await db.LancamentosDeNota.Where(l => l.EtapaProcessoId == etapa).Select(l => l.Id).ToArrayAsync();
+        Guid[] avaliacoes = await db.AvaliacoesDaEtapa.Where(a => a.EtapaProcessoId == etapa).Select(a => a.Id).ToArrayAsync();
+        IReadOnlyList<LancamentoVigente> notas = await scope.ServiceProvider.GetRequiredService<ILancamentosDeNotaReader>()
+            .ListarVigentesAsync(etapa, [.. cenario.Inscricoes.Values]);
+        return (lotes, lancamentos, avaliacoes, notas);
     }
 
     private static async Task<Guid> ImportarPrimeiroLoteAsync(HttpClient client, Cenario cenario, byte[] arquivo)
@@ -55,20 +93,6 @@ public sealed class ImportacaoAposRetificacaoEndpointTests
         HttpResponseMessage primeira = await ImportarAsync(client, cenario, arquivo);
         primeira.StatusCode.Should().Be(HttpStatusCode.Created, await primeira.Content.ReadAsStringAsync());
         return await IdDoLoteAsync(primeira);
-    }
-
-    private async Task ConferirLotesAposRetificacaoAsync(
-        HttpClient client, Cenario cenario, Guid primeiro, Guid versaoInicial, Guid versaoRetificada,
-        HttpResponseMessage criado, HttpResponseMessage repetido)
-    {
-        criado.StatusCode.Should().Be(HttpStatusCode.Created, await criado.Content.ReadAsStringAsync());
-        Guid novo = await IdDoLoteAsync(criado);
-        novo.Should().NotBe(primeiro);
-        versaoRetificada.Should().NotBe(versaoInicial);
-        repetido.StatusCode.Should().Be(HttpStatusCode.OK);
-        (await IdDoLoteAsync(repetido)).Should().Be(novo);
-        (await LoteAsync(novo)).VersaoConfiguracaoId.Should().Be(versaoRetificada);
-        (await QuantidadeDeLotesAsync(client, cenario)).Should().Be(2);
     }
 
     private async Task<Guid> VersaoAtualAsync(Guid processoId)

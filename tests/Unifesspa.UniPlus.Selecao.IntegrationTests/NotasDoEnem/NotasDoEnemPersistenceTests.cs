@@ -1,5 +1,7 @@
 namespace Unifesspa.UniPlus.Selecao.IntegrationTests.NotasDoEnem;
 
+using System.Text;
+
 using AwesomeAssertions;
 
 using Microsoft.EntityFrameworkCore;
@@ -10,6 +12,7 @@ using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Publicacao;
 using Unifesspa.UniPlus.Selecao.Domain.Services;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence;
@@ -39,6 +42,43 @@ public sealed class NotasDoEnemPersistenceTests : IClassFixture<InscricaoDbFixtu
     public NotasDoEnemPersistenceTests(InscricaoDbFixture fixture) => _fixture = fixture;
 
     private sealed record LoteComAvaliacoes(Escopo Escopo, LoteDeNotasDoEnem Lote, Guid Fernanda, Guid Kevin, Guid Oferta);
+
+    [Fact]
+    public async Task Lote_MesmoArquivoEmOutraVersao_BancoRecusaNoMesmoEscopo()
+    {
+        Escopo escopo = await NovoEscopoAsync(_fixture);
+        Guid outraVersao = await CriarVersaoSeguinteAsync(escopo.VersaoId);
+        await SalvarAsync(_fixture, LoteVazio(escopo, Edicao));
+        Func<Task> salvar = () => SalvarAsync(_fixture, LoteVazio(escopo with { VersaoId = outraVersao }, Edicao));
+
+        (await salvar.Should().ThrowAsync<DbUpdateException>()).Which.InnerException.Should().BeOfType<PostgresException>()
+            .Which.SqlState.Should().Be(PostgresErrorCodes.UniqueViolation);
+    }
+
+    [Fact]
+    public async Task Lote_MesmoArquivoEmOutraEdicaoOuEtapa_BancoAceita()
+    {
+        Escopo escopo = await NovoEscopoAsync(_fixture);
+        await SalvarAsync(_fixture, LoteVazio(escopo, Edicao));
+
+        await SalvarAsync(_fixture, LoteVazio(escopo, "2024"), LoteVazio(escopo with { EtapaId = Guid.CreateVersion7() }, Edicao));
+    }
+
+    private async Task<Guid> CriarVersaoSeguinteAsync(Guid versaoId)
+    {
+        await using UniPlusDbContext contexto = _fixture.CreateDbContext();
+        VersaoConfiguracao anterior = await contexto.VersoesConfiguracao.SingleAsync(v => v.Id == versaoId);
+        DocumentoCongelado documento = new(Encoding.UTF8.GetBytes("{}"), "1", "sha256@v1", Hash);
+        VersaoConfiguracao seguinte = VersaoConfiguracao.Suceder(anterior, documento, Guid.CreateVersion7(), "conta-admin", DateTimeOffset.UtcNow);
+        contexto.VersoesConfiguracao.Add(seguinte);
+        await contexto.SaveChangesAsync();
+        return seguinte.Id;
+    }
+
+    private static LoteDeNotasDoEnem LoteVazio(Escopo escopo, string edicao) =>
+        LoteDeNotasDoEnem.Registrar(new(escopo.ProcessoId, escopo.EtapaId, edicao),
+            new("INEP_ENEM_RETORNO", "v1", Hash, Hash), new("conta-admin", null, DateTimeOffset.UtcNow),
+            0, escopo.VersaoId, ComNota(), []);
 
     [Fact(DisplayName = "o banco recusa nota fora de 0 a 1000, lançamento repetido, etapa divergente do lote e inscrito fora do lote")]
     public async Task Constraints_RecusamLancamentosIncoerentes()

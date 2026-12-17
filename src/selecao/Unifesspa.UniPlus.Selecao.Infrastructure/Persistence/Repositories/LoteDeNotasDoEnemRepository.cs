@@ -33,11 +33,13 @@ public sealed class LoteDeNotasDoEnemRepository : ILoteDeNotasDoEnemRepository
         await _context.LotesDeNotasDoEnem.AddAsync(lote, cancellationToken).ConfigureAwait(false);
     }
 
-    public async Task<LoteDeNotasDoEnem?> ObterImportacaoDoMesmoArquivoEVersaoAsync(
-        Guid processoSeletivoId, Guid etapaProcessoId, string edicaoCodigo, Guid versaoConfiguracaoId,
+    public async Task<LoteDeNotasDoEnem?> ObterImportacaoDoMesmoArquivoAsync(
+        Guid processoSeletivoId, Guid etapaProcessoId, string edicaoCodigo,
         string arquivoHash, CancellationToken cancellationToken = default) =>
-        await DoEscopo(processoSeletivoId, etapaProcessoId, edicaoCodigo)
-            .FirstOrDefaultAsync(l => l.VersaoConfiguracaoId == versaoConfiguracaoId && l.ArquivoHash == arquivoHash, cancellationToken)
+        await FiltrarEscopo(processoSeletivoId, etapaProcessoId, edicaoCodigo)
+            .Where(l => l.ArquivoHash == arquivoHash)
+            .OrderBy(l => EF.Property<long>(l, LoteDeNotasDoEnemConfiguration.OrdemDeRegistro))
+            .FirstOrDefaultAsync(cancellationToken)
             .ConfigureAwait(false);
 
     public async Task<LoteDeNotasDoEnem?> ObterComOcorrenciasAsync(
@@ -138,12 +140,15 @@ public sealed class LoteDeNotasDoEnemRepository : ILoteDeNotasDoEnemRepository
 
     /// <summary>Os lotes do escopo, sem rastreamento, do mais recente para o mais antigo.</summary>
     private IQueryable<LoteDeNotasDoEnem> DoEscopo(Guid processoSeletivoId, Guid etapaProcessoId, string edicaoCodigo) =>
+        FiltrarEscopo(processoSeletivoId, etapaProcessoId, edicaoCodigo)
+            .OrderByDescending(l => EF.Property<long>(l, LoteDeNotasDoEnemConfiguration.OrdemDeRegistro));
+
+    private IQueryable<LoteDeNotasDoEnem> FiltrarEscopo(Guid processoSeletivoId, Guid etapaProcessoId, string edicaoCodigo) =>
         _context.LotesDeNotasDoEnem
             .AsNoTracking()
             .Where(l => l.ProcessoSeletivoId == processoSeletivoId
                 && l.EtapaProcessoId == etapaProcessoId
-                && l.EdicaoCodigo == edicaoCodigo)
-            .OrderByDescending(l => EF.Property<long>(l, LoteDeNotasDoEnemConfiguration.OrdemDeRegistro));
+                && l.EdicaoCodigo == edicaoCodigo);
 
     private sealed record InscricaoDoLote(
         Guid Id, string? NumeroInscricao, Guid VersaoFormularioId, Guid? OfertaCursoId, Guid? OfertaCursoSegundaOpcaoId)

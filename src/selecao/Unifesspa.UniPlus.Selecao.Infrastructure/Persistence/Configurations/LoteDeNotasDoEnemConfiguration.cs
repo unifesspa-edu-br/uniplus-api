@@ -139,6 +139,10 @@ public sealed class LoteDeNotasDoEnemConfiguration : IEntityTypeConfiguration<Lo
             .OnDelete(DeleteBehavior.Restrict);
         builder.Navigation(l => l.Ocorrencias).UsePropertyAccessMode(PropertyAccessMode.Field);
 
+        // Arquivo repetido não tem efeito e sua evidência não se duplica.
+        builder.HasIndex(l => new { l.ProcessoSeletivoId, l.EtapaProcessoId, l.EdicaoCodigo, l.ArquivoHash })
+            .IsUnique().HasDatabaseName("ux_importacoes_de_notas_do_enem_arquivo_no_escopo");
+
         // A listagem do escopo usa esta ordem.
         builder.HasIndex(
                 nameof(LoteDeNotasDoEnem.ProcessoSeletivoId),
