@@ -3,6 +3,9 @@ namespace Unifesspa.UniPlus.Infrastructure.Core.UnitTests.Cors;
 using AwesomeAssertions;
 
 using Microsoft.AspNetCore.Cors.Infrastructure;
+using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Options;
 
 using Unifesspa.UniPlus.Infrastructure.Core.UnitTests.Apoio.ControllersDeTeste;
 
@@ -84,4 +87,27 @@ public sealed class HeadersDoContratoExpostosTests
         policy.ExposedHeaders.Should().NotContain("Retry-After");
     }
 
+    [Fact(DisplayName = "Rota que declara o Retry-After do limite de consultas o expõe ao JavaScript de outra origem")]
+    public void Politica_QuandoRotaDeclaraORetryAfterDoLimite_DeveExpoLoAlemDosComuns()
+    {
+        CorsPolicy policy = PoliticaCorsDeTeste.Construir(allowAnyHeader: false, typeof(ControllerQueDeclaraORetryAfterDoLimite));
+
+        policy.ExposedHeaders.Should().Contain("Retry-After");
+        policy.ExposedHeaders.Should().Contain(HeadersComuns);
+    }
+
+    [Fact(DisplayName = "A resposta de outra origem traz o Retry-After em Access-Control-Expose-Headers")]
+    public void Resposta_QuandoRotaDeclaraORetryAfterDoLimite_DeveListarORetryAfterNoCabecalhoDeExposicao()
+    {
+        CorsPolicy policy = PoliticaCorsDeTeste.Construir(allowAnyHeader: false, typeof(ControllerQueDeclaraORetryAfterDoLimite));
+        DefaultHttpContext contexto = new();
+        contexto.Request.Headers.Origin = PoliticaCorsDeTeste.OrigemPermitida;
+        CorsService cors = new(Options.Create(new CorsOptions()), NullLoggerFactory.Instance);
+
+        cors.ApplyResult(cors.EvaluatePolicy(contexto, policy), contexto.Response);
+
+        contexto.Response.Headers.AccessControlExposeHeaders.ToString()
+            .Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries)
+            .Should().Contain("Retry-After");
+    }
 }

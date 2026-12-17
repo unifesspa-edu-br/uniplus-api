@@ -31,6 +31,7 @@ public sealed class HeadersDoContratoExpostosNaRespostaTests
     private static readonly string[] HeadersDeclaradosPeloHost =
     [
         "Location",
+        "Retry-After",
         "X-Certames-Em-Breve",
         "X-Certames-Inscricoes-Abertas",
         "X-Certames-Ultimos-Dias",
