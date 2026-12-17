@@ -16,12 +16,12 @@ public sealed record GeracaoDeEnvioDto(
     int PartesRecebidas,
     IReadOnlyList<ParteDoEnvioDto> Partes)
 {
+    /// <summary>Monta o envio com os recebimentos dele; quem chama entrega só os recebimentos deste envio.</summary>
     public static GeracaoDeEnvioDto De(GeracaoDeEnvioAoInep geracao, IReadOnlyList<RecebimentoDeParteDoEnvio> recebimentos)
     {
         ArgumentNullException.ThrowIfNull(geracao);
         ArgumentNullException.ThrowIfNull(recebimentos);
-        ILookup<int, RecebimentoDeParteDoEnvio> porParte = recebimentos
-            .Where(recebimento => recebimento.GeracaoDeEnvioId == geracao.Id).ToLookup(recebimento => recebimento.NumeroDaParte);
+        ILookup<int, RecebimentoDeParteDoEnvio> porParte = recebimentos.ToLookup(recebimento => recebimento.NumeroDaParte);
         ParteDoEnvioDto[] partes = [.. geracao.Partes.Select(parte => new ParteDoEnvioDto(parte.Numero, parte.TotalDeCpfs,
             [.. porParte[parte.Numero].Select(recebimento => new RecebimentoDaParteDto(
                 recebimento.Id, recebimento.ImportacaoId, recebimento.RecebidoEm))]))];
