@@ -8,6 +8,8 @@ using Unifesspa.UniPlus.Regras.Formularios;
 using Unifesspa.UniPlus.Regras.Services;
 using Unifesspa.UniPlus.Regras.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Application.Abstractions;
+using Unifesspa.UniPlus.Selecao.Application.Commands.NotasDoEnem;
+using Unifesspa.UniPlus.Selecao.Application.Services;
 using Unifesspa.UniPlus.Selecao.Application.UnitTests.TestSupport;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
@@ -64,6 +66,7 @@ internal sealed class CenarioDoEnemDeTeste
         VersaoId = versao.Id;
         Certame = DivulgacaoDeTeste.Certame(ProcessoId);
         DivulgacaoDeTeste.ConfigurarDivulgada(Processos, Codecs, versao, configuracao);
+        Processos.ObterVersaoVigenteAsync(Arg.Any<Guid>(), Arg.Any<DateTimeOffset>(), Arg.Any<CancellationToken>()).Returns(versao);
         _versaoDivulgada = versao;
         _configuracao = configuracao;
     }
@@ -85,6 +88,23 @@ internal sealed class CenarioDoEnemDeTeste
             ProcessoSeletivoConformeBuilder.DistribuicaoAmplaConcorrencia(grupoAreaEnem: ("TECNOLOGICA", "Tecnológica"), ofertaCursoOrigemId: OfertaTecnologica),
             ProcessoSeletivoConformeBuilder.DistribuicaoAmplaConcorrencia(grupoAreaEnem: ("HUMANISTICA_I", "Humanística I"), ofertaCursoOrigemId: OfertaHumanistica),
         ], new(1, false), modelo.Vagas.Fada is not null, modelo.Vagas.Fada, null, modelo.Vagas.AtendimentoEspecializado);
+
+    /// <summary>O resolvedor do escopo, que lê a versão vigente no instante dado.</summary>
+    public ResolvedorDoEscopoDeNotasDoEnem Escopos(DateTimeOffset agora) =>
+        new(new ConfiguracaoVigenteDoProcesso(Processos, Codecs), new RelogioFixo(agora));
+
+    /// <summary>
+    /// Uma retificação publicada, de número maior que o da divulgada, que passa a vigorar só em <paramref name="vigenteAPartirDe"/>:
+    /// antes disso a versão vigente continua a divulgada, mas a de maior número é a retificada.
+    /// </summary>
+    public VersaoConfiguracao PublicarRetificacao(DateTimeOffset vigenteAPartirDe, DateTimeOffset fimDoPeriodo)
+    {
+        VersaoConfiguracao retificada = DivulgacaoDeTeste.VersaoSemReferenciaTemporal(ProcessoId);
+        DivulgacaoDeTeste.ConfigurarDivulgada(Processos, Codecs, retificada, _configuracao, fimDoPeriodo);
+        Processos.ObterVersaoVigenteAsync(ProcessoId, Arg.Is<DateTimeOffset>(instante => instante < vigenteAPartirDe), Arg.Any<CancellationToken>()).Returns(_versaoDivulgada);
+        Processos.ObterVersaoVigenteAsync(ProcessoId, Arg.Is<DateTimeOffset>(instante => instante >= vigenteAPartirDe), Arg.Any<CancellationToken>()).Returns(retificada);
+        return retificada;
+    }
 
     /// <summary>Uma retificação divulgada prorrogou as inscrições até o instante.</summary>
     public void ProrrogarInscricoesAte(DateTimeOffset fim) =>
