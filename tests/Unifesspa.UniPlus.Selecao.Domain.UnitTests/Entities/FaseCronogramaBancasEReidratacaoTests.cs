@@ -7,6 +7,7 @@ using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
+using Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.Cronograma;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Testes.Compartilhado;
 
@@ -14,6 +15,18 @@ using static Unifesspa.UniPlus.Selecao.Domain.UnitTests.Entities.ApoioFaseCronog
 
 public sealed class FaseCronogramaBancasEReidratacaoTests
 {
+    [Fact]
+    public void CriarEReidratar_AssinantesDeclarados_ConservamOrdemERepeticao()
+    {
+        ModeloDeFase modelo = new("RESULTADO", 1) { OrigemData = OrigemDataFase.NaExecucao };
+        string[] assinantes = ["conta-b", "conta-a", "conta-b"];
+        FaseCronograma criada = FaseCronograma.Criar(ChaveLocal.Criar("fase").Value, modelo.Origem(), modelo.Decisoes(), modelo.Publicacoes(), [], assinantes).Value!;
+        FaseCronograma reidratada = FaseCronograma.Reidratar(criada.Chave, criada.Id, modelo.Origem(), modelo.Decisoes(), modelo.Publicacoes(), [], assinantes);
+        criada.Assinantes!.Codigos.Should().Equal(assinantes);
+        reidratada.Assinantes!.Codigos.Should().Equal(assinantes);
+        reidratada.Id.Should().Be(criada.Id);
+    }
+
     [Fact(DisplayName = "Bancas de TIPOS distintos com os mesmos candidatos atendidos são aceitas — o tipo já as distingue")]
     public void CandidatosAtendidos_TiposDistintosMesmosCandidatosAtendidos_Aceita()
     {

@@ -99,6 +99,7 @@ internal static class DeclaracoesDoDocumentoLidas
         [.. Itens(fase, "bancasRequeridas").Select(static item => Banca(item.Posicao, item.Item))],
         Objeto(fase, "regraRecurso") is { } regraDeRecurso ? RegraDeRecurso(regraDeRecurso) : null)
     {
+        Assinantes = fase["assinantes"] is JsonArray { Count: > 0 } assinantes ? [.. assinantes.Select(static item => item!.GetValue<string>())] : null,
         NoMesmoMomentoDaAnterior = Valor<bool>(fase, "noMesmoMomentoDaAnterior") ?? false,
         EtapaDePreAnaliseChave = Texto(fase, "etapaDePreAnaliseChave"),
         ReferenciaTemporalDosDados = ColetaDoDocumentoLida.ReferenciaDaParte(fase),

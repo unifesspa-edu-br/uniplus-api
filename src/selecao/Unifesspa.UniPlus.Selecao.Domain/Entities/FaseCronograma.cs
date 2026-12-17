@@ -13,6 +13,7 @@ using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Regras.Formularios;
 using Unifesspa.UniPlus.Selecao.Domain.MotivosDeDecisao;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Assinantes;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Bancas;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Cronograma;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.HomologacaoDasInscricoes;
@@ -90,6 +91,10 @@ public sealed class FaseCronograma : EntityBase, IParteDoProcesso, IPeriodoDaFas
     /// <summary>Fim do período, sempre em UTC (<c>Offset</c> zero).</summary>
     public DateTimeOffset? Fim { get; private set; }
 
+    private List<string>? _codigosDosAssinantes;
+
+    internal AssinantesDaFase? Assinantes => _codigosDosAssinantes is { Count: > 0 } codigos ? AssinantesDaFase.Criar(codigos) : null;
+
     private readonly List<TipoMotivoDeDecisao> _tiposDeDecisao = [];
 
     /// <summary>Os tipos de decisão que a fase declara produzir, em ordem alfabética ordinal e sem repetição.</summary>
@@ -142,7 +147,8 @@ public sealed class FaseCronograma : EntityBase, IParteDoProcesso, IPeriodoDaFas
         OrigemDoTipoDeFase origem,
         DecisoesDeCronogramaDaFase cronograma,
         PublicacoesDaFase publicacoes,
-        IReadOnlyList<BancaRequerida> bancasRequeridas)
+        IReadOnlyList<BancaRequerida> bancasRequeridas,
+        IReadOnlyList<string>? assinantes = null)
     {
         ConferenciaDaDeclaracaoDaFase.ExigirDeclaracaoPresente(origem, cronograma, publicacoes, bancasRequeridas);
         ConferenciaDaDeclaracaoDaFase.ExigirValoresDeCriacao(cronograma.Ordem, origem.OrigemId, origem.OrigemData);
@@ -153,7 +159,7 @@ public sealed class FaseCronograma : EntityBase, IParteDoProcesso, IPeriodoDaFas
             return Result<FaseCronograma>.ValidationFailure(violacoes);
         }
 
-        return Result<FaseCronograma>.Success(Adotar(chave, origem, cronograma, publicacoes, bancasRequeridas));
+        return Result<FaseCronograma>.Success(Adotar(chave, origem, cronograma, publicacoes, bancasRequeridas, assinantes));
     }
 
     /// <summary>
@@ -165,12 +171,14 @@ public sealed class FaseCronograma : EntityBase, IParteDoProcesso, IPeriodoDaFas
         OrigemDoTipoDeFase origem,
         DecisoesDeCronogramaDaFase cronograma,
         PublicacoesDaFase publicacoes,
-        IReadOnlyList<BancaRequerida> bancasRequeridas)
+        IReadOnlyList<BancaRequerida> bancasRequeridas,
+        IReadOnlyList<string>? assinantes = null)
     {
         ConferenciaDaDeclaracaoDaFase.ExigirDeclaracaoPresente(origem, cronograma, publicacoes, bancasRequeridas);
 
         FaseCronograma fase = new() { Chave = chave };
         fase.AdotarDeclaracao(origem, cronograma, publicacoes, bancasRequeridas);
+        fase.DefinirAssinantes(assinantes);
 
         return fase;
     }
@@ -190,7 +198,8 @@ public sealed class FaseCronograma : EntityBase, IParteDoProcesso, IPeriodoDaFas
         OrigemDoTipoDeFase origem,
         DecisoesDeCronogramaDaFase cronograma,
         PublicacoesDaFase publicacoes,
-        IReadOnlyList<BancaRequerida> bancasRequeridas)
+        IReadOnlyList<BancaRequerida> bancasRequeridas,
+        IReadOnlyList<string>? assinantes = null)
     {
         ConferenciaDaDeclaracaoDaFase.ExigirDeclaracaoPresente(origem, cronograma, publicacoes, bancasRequeridas);
         ConferenciaDaDeclaracaoDaFase.ExigirIdCongelado(id);
@@ -199,6 +208,7 @@ public sealed class FaseCronograma : EntityBase, IParteDoProcesso, IPeriodoDaFas
 
         FaseCronograma fase = new() { Id = id, Chave = chave };
         fase.AdotarDeclaracao(origem, cronograma, publicacoes, bancasRequeridas);
+        fase.DefinirAssinantes(assinantes);
 
         return fase;
     }
@@ -243,6 +253,9 @@ public sealed class FaseCronograma : EntityBase, IParteDoProcesso, IPeriodoDaFas
         }
     }
 
+    private void DefinirAssinantes(IReadOnlyList<string>? codigos) =>
+        _codigosDosAssinantes = codigos is { Count: > 0 } ? [.. codigos] : null;
+
     private void DefinirUnidadeResponsavel(UnidadeResponsavelSnapshot? unidade) =>
         UnidadeResponsavel = unidade is null ? null : new UnidadeResponsavelSnapshot(unidade.OrigemId, unidade.Codigo, unidade.Sigla, unidade.Nome);
 
@@ -269,6 +282,7 @@ public sealed class FaseCronograma : EntityBase, IParteDoProcesso, IPeriodoDaFas
         DefinirCronograma(origem.DecisoesDeCronograma());
         FilhasDoAgregado.Substituir(_tiposDeDecisao, origem._tiposDeDecisao);
         RegraDeHomologacao = origem.RegraDeHomologacao;
+        DefinirAssinantes(origem.Assinantes?.Codigos);
         ReconciliarProdutos(produtos);
         ReporBancasRequeridasDe(origem);
         ReporRegraDeRecursoDe(origem, produtos);

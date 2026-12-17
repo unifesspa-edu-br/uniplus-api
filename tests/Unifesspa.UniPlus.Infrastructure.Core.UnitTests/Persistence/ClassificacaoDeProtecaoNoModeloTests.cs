@@ -427,4 +427,17 @@ public sealed class ClassificacaoDeProtecaoNoModeloTests
 
         declarar.Should().Throw<ArgumentOutOfRangeException>();
     }
+
+    [Fact]
+    public void ClassificaComo_ColecaoPrimitiva_RegistraClassificacaoERecusaValorInvalido()
+    {
+        ModelBuilder modelo = new();
+        PrimitiveCollectionBuilder<List<string>> colecao = modelo.Entity<Pedido>().PrimitiveCollection<List<string>>("Codigos");
+
+        colecao.ClassificaComo(ClassificacaoDeProtecao.Pessoal);
+
+        ClassificacaoDeProtecaoNoModelo.Resolver(colecao.Metadata).Should().Be(ClassificacaoDeProtecao.Pessoal);
+        Action declarar = () => colecao.ClassificaComo(default(ClassificacaoDeProtecao));
+        declarar.Should().Throw<ArgumentOutOfRangeException>();
+    }
 }

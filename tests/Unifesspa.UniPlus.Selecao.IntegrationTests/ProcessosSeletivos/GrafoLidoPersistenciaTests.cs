@@ -2,6 +2,8 @@ namespace Unifesspa.UniPlus.Selecao.IntegrationTests.ProcessosSeletivos;
 
 using AwesomeAssertions;
 
+using Microsoft.EntityFrameworkCore;
+
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
 using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
@@ -11,6 +13,22 @@ using Unifesspa.UniPlus.Selecao.IntegrationTests.TestSupport;
 
 public sealed class GrafoLidoPersistenciaTests(ProcessoSeletivoDbFixture fixture) : IClassFixture<ProcessoSeletivoDbFixture>
 {
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Persistir_AssinantesDaFase_PreservaOrdemOuNulo(bool comAssinantes)
+    {
+        string[]? codigos = comAssinantes ? ["conta-ficticia-b", "conta-ficticia-a"] : null;
+        ProcessoSeletivo processo = EnvelopeDeReferencia.ProcessoDeReferencia(assinantes: codigos);
+        await GravarAsync(processo);
+        await using UniPlusDbContext db = fixture.CreateDbContext();
+        FaseCronograma fase = await db.Set<FaseCronograma>().SingleAsync(f => f.ProcessoSeletivoId == processo.Id);
+
+        (fase.Assinantes?.Codigos).Should().BeEquivalentTo(codigos, opcoes => opcoes.WithStrictOrdering());
+        db.Entry(fase).Property<List<string>?>("_codigosDosAssinantes").CurrentValue.Should()
+            .BeEquivalentTo(codigos, opcoes => opcoes.WithStrictOrdering());
+    }
+
     [Fact]
     public async Task Persistir_GrafoInteiroLido_ConservaVinculosEBytes()
     {
