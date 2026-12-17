@@ -82,6 +82,16 @@ public sealed class AtosDaBancaDoInepEndpointTests(CascadingFixture fixture)
     private Task<HttpResponseMessage> ListarEnviosAsync(string conta, Publicado p) =>
         EnviarAsync(conta, HttpMethod.Get, $"{Edicoes(p)}/envios-ao-inep");
 
+    private Task<HttpResponseMessage> ListarEdicoesAsync(string conta, Publicado p) =>
+        EnviarAsync(conta, HttpMethod.Get, $"/api/selecao/processos-seletivos/{p.ProcessoId}/etapas/{p.EtapaDoEnemId}/edicoes-do-enem");
+
+    private static async Task<string?[]> CodigosDasEdicoesAsync(HttpResponseMessage resposta)
+    {
+        resposta.StatusCode.Should().Be(HttpStatusCode.OK, await resposta.Content.ReadAsStringAsync());
+        using JsonDocument documento = JsonDocument.Parse(await resposta.Content.ReadAsStringAsync());
+        return [.. documento.RootElement.EnumerateArray().Select(static edicao => edicao.GetProperty("edicao").GetString())];
+    }
+
     private async Task<DesignacaoNaBanca> DesignarAsync(string conta, Publicado p, FuncaoNaBanca funcao, TitularidadeNaBanca titularidade = TitularidadeNaBanca.Titular) =>
         await ProcessoDoEnemPublicadoDeTeste.DesignarAsync(fixture, p.ProcessoId, Pessoa(conta), funcao, titularidade);
 
@@ -289,6 +299,51 @@ public sealed class AtosDaBancaDoInepEndpointTests(CascadingFixture fixture)
             PermissaoSelecao.EnviosDoInepConsultar, PermissaoSelecao.LotesDoRetornoDoInepConsultar);
         await DesignarAsync(conta, p, FuncaoNaBanca.Presidencia);
         return conta;
+    }
+
+    [Fact(DisplayName = "a lista de edições recusa com 404 quem tem a concessão sem a designação à banca e quem tem a designação sem a concessão, e sem login é 401")]
+    public async Task ListarEdicoes_SemDesignacaoOuSemConcessao_RecusaComNaoEncontrado()
+    {
+        Publicado p = await PublicadoAsync();
+        string semDesignacao = NovaConta();
+        await ConcederNaUnidadeDaFaseAsync(semDesignacao, PermissaoSelecao.EnviosDoInepConsultar);
+        string semConcessao = NovaConta();
+        await DesignarAsync(semConcessao, p, FuncaoNaBanca.Integrante);
+
+        using HttpResponseMessage primeira = await ListarEdicoesAsync(semDesignacao, p);
+        using HttpResponseMessage segunda = await ListarEdicoesAsync(semConcessao, p);
+        using HttpClient client = fixture.Factory.CreateClient();
+        using HttpResponseMessage semLogin = await client.GetAsync(new Uri($"/api/selecao/processos-seletivos/{p.ProcessoId}/etapas/{p.EtapaDoEnemId}/edicoes-do-enem", UriKind.Relative));
+
+        await ConferirNaoEncontradoAsync(primeira, "a concessão sem designação à banca");
+        await ConferirNaoEncontradoAsync(segunda, "a designação sem a concessão de consulta");
+        semLogin.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+    }
+
+    [Fact(DisplayName = "a pessoa designada à banca lista só as edições dessa banca: a edição que nenhuma banca resolve fica de fora")]
+    public async Task ListarEdicoes_DesignadaAUmaBanca_VeSoAsEdicoesDela()
+    {
+        Publicado p = await ProcessoLivreAsync();
+        string conta = NovaConta();
+        await ConcederNaUnidadeDaFaseAsync(conta, PermissaoSelecao.EnviosDoInepConsultar);
+        await DesignarAsync(conta, p, FuncaoNaBanca.Integrante);
+
+        using HttpResponseMessage resposta = await ListarEdicoesAsync(conta, p);
+
+        (await CodigosDasEdicoesAsync(resposta)).Should().Equal(Edicao);
+    }
+
+    [Fact(DisplayName = "o titular cuja presidência foi substituída não lista as edições enquanto a substituição vale, e volta a listar quando ela termina")]
+    public async Task ListarEdicoes_PresidenciaSubstituida_RecusaEDepoisVolta()
+    {
+        (Publicado p, string titular, SubstituicaoNaBanca substituicao) = await ProcessoComPresidenciaSubstituidaAsync();
+
+        using HttpResponseMessage durante = await ListarEdicoesAsync(titular, p);
+        await EncerrarSubstituicaoAsync(substituicao);
+        using HttpResponseMessage depois = await ListarEdicoesAsync(titular, p);
+
+        await ConferirNaoEncontradoAsync(durante, "o titular substituído não atua enquanto a substituição vale");
+        (await CodigosDasEdicoesAsync(depois)).Should().Equal(Edicao);
     }
 
     private async Task RevogarAsync(DesignacaoNaBanca designacao)

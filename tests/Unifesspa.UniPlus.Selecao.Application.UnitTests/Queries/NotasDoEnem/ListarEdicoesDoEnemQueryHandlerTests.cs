@@ -4,9 +4,12 @@ using AwesomeAssertions;
 
 using NSubstitute;
 
+using Unifesspa.UniPlus.Authorization.Abstractions;
+using Unifesspa.UniPlus.Authorization.Contracts;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Application.Commands.NotasDoEnem;
 using Unifesspa.UniPlus.Selecao.Application.DTOs.NotasDoEnem;
+using Unifesspa.UniPlus.Selecao.Application.Permissoes;
 using Unifesspa.UniPlus.Selecao.Application.Queries.NotasDoEnem;
 using Unifesspa.UniPlus.Selecao.Application.UnitTests.Commands.NotasDoEnem;
 using Unifesspa.UniPlus.Selecao.Domain.Errors;
@@ -16,10 +19,23 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 public sealed class ListarEdicoesDoEnemQueryHandlerTests
 {
     private readonly ILeitorDasEdicoesDoEnem _leitor = Substitute.For<ILeitorDasEdicoesDoEnem>();
+    private readonly IVerificadorDeAcesso _verificador = Substitute.For<IVerificadorDeAcesso>();
+
+    public ListarEdicoesDoEnemQueryHandlerTests() => PermitirEmQualquerBanca();
+
+    private void PermitirEmQualquerBanca() => _verificador
+        .PodeAsync(Arg.Any<PermissionRequirement>(), Arg.Any<ResourceContext?>(), Arg.Any<CancellationToken>())
+        .Returns(ResultadoDoAcesso.Permitido);
+
+    private void PermitirSoNasBancas(params Guid[] bancas) => _verificador
+        .PodeAsync(Arg.Any<PermissionRequirement>(), Arg.Any<ResourceContext?>(), Arg.Any<CancellationToken>())
+        .Returns(chamada => bancas.Contains(chamada.Arg<ResourceContext?>()!.Banca!.BancaId)
+            ? ResultadoDoAcesso.Permitido
+            : ResultadoDoAcesso.Negado);
 
     private Task<Result<IReadOnlyList<EdicaoDoEnemDto>>> Consultar(CenarioDoEnemDeTeste cenario, Guid etapa) =>
         ListarEdicoesDoEnemQueryHandler.Handle(new(cenario.ProcessoId, etapa),
-            cenario.Escopos(CenarioDoEnemDeTeste.DepoisDoEncerramento), _leitor, CancellationToken.None);
+            cenario.Escopos(CenarioDoEnemDeTeste.DepoisDoEncerramento), _leitor, _verificador, CancellationToken.None);
 
     [Fact]
     public async Task Handle_EdicoesDeclaradas_ConsultaUmaVezEMantemOrdem()
@@ -94,5 +110,71 @@ public sealed class ListarEdicoesDoEnemQueryHandlerTests
             inexistente ? Guid.NewGuid() : cenario.EtapaSemEnem.Id);
         resultado.Error!.Code.Should().Be(codigo);
         await _leitor.DidNotReceiveWithAnyArgs().ResumirAsync(default, default, default!, default);
+    }
+
+    [Fact(DisplayName = "a edição em cuja banca a pessoa não pode consultar os envios é omitida, e só a outra é lida")]
+    public async Task Handle_PermissaoSoNaBancaDeUmaEdicao_OmiteAOutra()
+    {
+        CenarioDoEnemDeTeste cenario = new("2025", "2024");
+        PermitirSoNasBancas(cenario.BancaDaEdicao("2024"));
+        _leitor.ResumirAsync(cenario.ProcessoId, cenario.EtapaDoEnem.Id, Arg.Any<IReadOnlyCollection<string>>(), Arg.Any<CancellationToken>())
+            .Returns([new ResumoDaEdicaoDoEnem("2024", 1, null, 0, 4)]);
+
+        Result<IReadOnlyList<EdicaoDoEnemDto>> resultado = await Consultar(cenario, cenario.EtapaDoEnem.Id);
+
+        resultado.Value!.Select(e => e.Edicao).Should().Equal("2024");
+        resultado.Value!.Single().TotalDeOcorrencias.Should().Be(4);
+        await _leitor.Received(1).ResumirAsync(cenario.ProcessoId, cenario.EtapaDoEnem.Id,
+            Arg.Is<IReadOnlyCollection<string>>(c => c.SequenceEqual(new[] { "2024" })), Arg.Any<CancellationToken>());
+    }
+
+    [Fact(DisplayName = "a pessoa sem permissão em nenhuma banca recebe lista vazia e nada é lido das edições")]
+    public async Task Handle_SemPermissaoEmNenhumaBanca_ListaVaziaSemLeitura()
+    {
+        CenarioDoEnemDeTeste cenario = new("2025", "2024");
+        PermitirSoNasBancas();
+
+        Result<IReadOnlyList<EdicaoDoEnemDto>> resultado = await Consultar(cenario, cenario.EtapaDoEnem.Id);
+
+        resultado.IsSuccess.Should().BeTrue();
+        resultado.Value.Should().BeEmpty();
+        await _leitor.DidNotReceiveWithAnyArgs().ResumirAsync(default, default, default!, default);
+    }
+
+    [Fact(DisplayName = "a edição que a configuração não aponta a uma banca é omitida mesmo para quem pode em todas as bancas")]
+    public async Task Handle_EdicaoSemBancaResolvida_Omitida()
+    {
+        CenarioDoEnemDeTeste cenario = CenarioDoEnemDeTeste.ComUmaEdicaoSemBanca("2025", "2024");
+        _leitor.ResumirAsync(cenario.ProcessoId, cenario.EtapaDoEnem.Id, Arg.Any<IReadOnlyCollection<string>>(), Arg.Any<CancellationToken>())
+            .Returns([new ResumoDaEdicaoDoEnem("2025", 0, null, 0, 0)]);
+
+        Result<IReadOnlyList<EdicaoDoEnemDto>> resultado = await Consultar(cenario, cenario.EtapaDoEnem.Id);
+
+        resultado.Value!.Select(e => e.Edicao).Should().Equal("2025");
+        await _leitor.Received(1).ResumirAsync(cenario.ProcessoId, cenario.EtapaDoEnem.Id,
+            Arg.Is<IReadOnlyCollection<string>>(c => c.SequenceEqual(new[] { "2025" })), Arg.Any<CancellationToken>());
+    }
+
+    [Fact(DisplayName = "cada edição é decidida com a permissão de consultar os envios no recurso da banca dela")]
+    public async Task Handle_DecideCadaEdicaoPelaPermissaoDeConsultarOsEnvios()
+    {
+        CenarioDoEnemDeTeste cenario = new("2025", "2024");
+        _leitor.ResumirAsync(Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<IReadOnlyCollection<string>>(), Arg.Any<CancellationToken>())
+            .Returns([new ResumoDaEdicaoDoEnem("2025", 0, null, 0, 0), new ResumoDaEdicaoDoEnem("2024", 0, null, 0, 0)]);
+
+        await Consultar(cenario, cenario.EtapaDoEnem.Id);
+
+        await ConferirPerguntaNaBancaAsync(cenario, "2025");
+        await ConferirPerguntaNaBancaAsync(cenario, "2024");
+    }
+
+    private Task<ResultadoDoAcesso> ConferirPerguntaNaBancaAsync(CenarioDoEnemDeTeste cenario, string edicao)
+    {
+        string consultar = PermissaoSelecao.EnviosDoInepConsultar.Codigo;
+        Guid banca = cenario.BancaDaEdicao(edicao);
+        return _verificador.Received(1).PodeAsync(
+            Arg.Is<PermissionRequirement>(r => r.Permissao == consultar),
+            Arg.Is<ResourceContext?>(r => r!.Banca!.BancaId == banca && r.Banca.VersaoConfiguracaoId == cenario.VersaoId),
+            Arg.Any<CancellationToken>());
     }
 }

@@ -62,22 +62,45 @@ internal static class CapacidadesNosAtosDoInep
     private static bool Permitida(Dictionary<PermissaoSelecao, ResultadoDoAcesso> desfechos, PermissaoSelecao permissao) =>
         desfechos[permissao] == ResultadoDoAcesso.Permitido;
 
-    private static async Task<ResultadoDoAcesso> PodeEmAlgumContextoAsync(
+    /// <summary>
+    /// O desfecho da permissão nos contextos dados, sem registrar acesso: permitida em algum contexto, ou a recusa mais
+    /// específica que algum contexto deu. A identidade incompleta e a permissão concedida encerram a busca; o impedimento e o
+    /// aceite pendente valem quando nenhum contexto permite, e a ausência de concessão ou de contexto é negada.
+    /// </summary>
+    internal static async Task<ResultadoDoAcesso> PodeEmAlgumContextoAsync(
         IVerificadorDeAcesso verificador, Guid processoId, IReadOnlyList<AtoAutorizadoDaBanca> contextos,
         PermissaoSelecao permissao, CancellationToken cancellationToken)
     {
+        ResultadoDoAcesso recusa = ResultadoDoAcesso.Negado;
         foreach (AtoAutorizadoDaBanca contexto in contextos)
         {
-            Result<ResourceContext> recurso = contexto.Recurso(processoId, permissao.Requisito.Sensibilidade);
-            ResultadoDoAcesso desfecho = recurso.IsSuccess
-                ? await verificador.PodeAsync(permissao.Requisito, recurso.Value!, cancellationToken).ConfigureAwait(false)
-                : ResultadoDoAcesso.Negado;
+            ResultadoDoAcesso desfecho = await PodeNoContextoAsync(verificador, processoId, contexto, permissao, cancellationToken)
+                .ConfigureAwait(false);
             if (desfecho is ResultadoDoAcesso.Permitido or ResultadoDoAcesso.IdentidadeIncompleta)
             {
                 return desfecho;
             }
+
+            recusa = desfecho is ResultadoDoAcesso.Negado ? recusa : desfecho;
         }
 
-        return ResultadoDoAcesso.Negado;
+        return recusa;
+    }
+
+    /// <summary>
+    /// O desfecho da permissão num só contexto, no recurso da banca do ato e com a classe de proteção que a permissão declara.
+    /// Contexto que não monta o recurso é negado.
+    /// </summary>
+    internal static async Task<ResultadoDoAcesso> PodeNoContextoAsync(
+        IVerificadorDeAcesso verificador, Guid processoId, AtoAutorizadoDaBanca contexto,
+        PermissaoSelecao permissao, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(verificador);
+        ArgumentNullException.ThrowIfNull(contexto);
+
+        Result<ResourceContext> recurso = contexto.Recurso(processoId, permissao.Requisito.Sensibilidade);
+        return recurso.IsSuccess
+            ? await verificador.PodeAsync(permissao.Requisito, recurso.Value!, cancellationToken).ConfigureAwait(false)
+            : ResultadoDoAcesso.Negado;
     }
 }

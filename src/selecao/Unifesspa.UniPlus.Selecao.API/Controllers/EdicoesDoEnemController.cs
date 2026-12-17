@@ -21,7 +21,7 @@ public sealed class EdicoesDoEnemController(IQueryBus queryBus, IDomainErrorMapp
 {
     [HttpGet("processos-seletivos/{processoSeletivoId:guid}/etapas/{etapaId:guid}/edicoes-do-enem")]
     [EndpointName("ListarEdicoesDoEnem")]
-    [ExigePermissaoNoProcesso(PermissaoSelecao.EnviosInepGerar, ParametroDaRota = RotaDoProcesso.ParametroAninhado)]
+    [ExigeAtoEmAlgumaBancaDoInep(PermissaoSelecao.EnviosDoInepConsultar)]
     [VendorMediaType(Resource = "edicao-do-enem", Versions = [1])]
     [ProducesResponseType(typeof(IEnumerable<EdicaoDoEnemDto>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
