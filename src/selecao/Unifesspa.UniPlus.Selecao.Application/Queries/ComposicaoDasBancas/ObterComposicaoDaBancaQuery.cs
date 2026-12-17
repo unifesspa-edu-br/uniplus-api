@@ -38,7 +38,7 @@ public static class ObterComposicaoDaBancaQueryHandler
         ArgumentNullException.ThrowIfNull(repositorio);
         ArgumentNullException.ThrowIfNull(relogio);
         Result resultadoDoAcesso = await AcessoAoProcesso.ExigirNaBancaAsync(
-            (acesso, fases), query.ProcessoId, query.FaseId, query.EtapaId, PermissaoSelecao.BancasConsultar,
+            (acesso, fases), (query.ProcessoId, query.FaseId, query.EtapaId, query.BancaId), PermissaoSelecao.BancasConsultar,
             ComposicaoDaBancaErrors.ComposicaoNaoEncontrada(query.BancaId), cancellationToken).ConfigureAwait(false);
         if (resultadoDoAcesso.IsFailure) { return Result<ComposicaoDaBancaDto>.Failure(resultadoDoAcesso.Error!); }
         ComposicaoDaBanca? composicao = await repositorio.ObterParaLeituraAsync(query.ProcessoId, query.FaseId, query.EtapaId, query.BancaId, cancellationToken).ConfigureAwait(false);

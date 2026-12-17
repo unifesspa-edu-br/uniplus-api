@@ -70,17 +70,17 @@ public static class AcessoAoProcesso
         ArgumentNullException.ThrowIfNull(fase);
 
         return Montar(
-            ResourceTiposSelecao.AvaliacaoDaInscricao, ClassificacaoDeProtecao.Pessoal, fase, processoId, inscricaoId,
+            ResourceTiposSelecao.AvaliacaoDaInscricao, ClassificacaoDeProtecao.Pessoal, fase, processoId, (inscricaoId, inscricaoId),
             VinculosDaBanca.From(fase.FaseId, bancaId, etapaId));
     }
 
-    /// <summary>Os atos da banca sobre a fase do processo, sem inscrição alvo: a fase, a banca e o processo.</summary>
+    /// <summary>Os atos da banca sobre a fase do processo, sem inscrição alvo: o recurso registrado é a própria banca.</summary>
     public static Result<ResourceContext> BancaDaFase(UnidadeDaFase fase, Guid processoId, Guid bancaId)
     {
         ArgumentNullException.ThrowIfNull(fase);
 
         return Montar(
-            ResourceTiposSelecao.BancaDaFase, ClassificacaoDeProtecao.Interno, fase, processoId, inscricaoId: null,
+            ResourceTiposSelecao.BancaDaFase, ClassificacaoDeProtecao.Interno, fase, processoId, (bancaId, null),
             VinculosDaBanca.From(fase.FaseId, bancaId));
     }
 
@@ -90,12 +90,13 @@ public static class AcessoAoProcesso
         ArgumentNullException.ThrowIfNull(fase);
 
         return Montar(
-            ResourceTiposSelecao.BancaDaFase, ClassificacaoDeProtecao.Pessoal, fase, processoId, inscricaoId,
+            ResourceTiposSelecao.BancaDaFase, ClassificacaoDeProtecao.Pessoal, fase, processoId, (inscricaoId, inscricaoId),
             VinculosDaBanca.From(fase.FaseId, bancaId));
     }
 
     private static Result<ResourceContext> Montar(
-        string tipo, ClassificacaoDeProtecao sensibilidade, UnidadeDaFase fase, Guid processoId, Guid? inscricaoId, Result<VinculosDaBanca> vinculos)
+        string tipo, ClassificacaoDeProtecao sensibilidade, UnidadeDaFase fase, Guid processoId,
+        (Guid? ResourceId, Guid? InscricaoId) alvo, Result<VinculosDaBanca> vinculos)
     {
         if (vinculos.IsFailure)
         {
@@ -103,7 +104,7 @@ public static class AcessoAoProcesso
         }
 
         Result<ResourceContext> resource = ResourceContext.From(
-            tipo, sensibilidade, fase.UnidadeId, processoId, resourceId: inscricaoId, inscricaoId: inscricaoId);
+            tipo, sensibilidade, fase.UnidadeId, processoId, resourceId: alvo.ResourceId, inscricaoId: alvo.InscricaoId);
 
         return resource.IsFailure
             ? resource
@@ -202,32 +203,19 @@ public static class AcessoAoProcesso
     }
 
     /// <summary>
-    /// Decide a ação interna de uma etapa na unidade da fase que a contém. A etapa sem fase resolvida na versão
-    /// vigente é negada como a fase que não se resolve.
+    /// Decide o acesso à banca na unidade da fase que a contém, lida da fase ou da etapa na versão publicada vigente, e
+    /// preserva a recusa do recurso solicitado. A fase ou a etapa que não se resolve é negada sem consultar o ponto de decisão.
     /// </summary>
-    public static async Task<ResultadoDoAcesso> ExigirNaEtapaAsync(
-        IVerificadorDeAcesso verificador,
-        IUnidadeDaFaseNaVersaoVigente fases,
-        Guid processoId,
-        Guid etapaId,
-        PermissaoSelecao permissao,
-        CancellationToken cancellationToken)
-    {
-        ArgumentNullException.ThrowIfNull(fases);
-
-        UnidadeDaFase? fase = await fases.DaEtapaAsync(processoId, etapaId, cancellationToken).ConfigureAwait(false);
-        return await ExigirNaUnidadeDaFaseAsync(verificador, fase, processoId, permissao, cancellationToken).ConfigureAwait(false);
-    }
-
-    /// <summary>Decide o acesso à banca e preserva a recusa do recurso solicitado.</summary>
     public static async Task<Result> ExigirNaBancaAsync(
         (IVerificadorDeAcesso Verificador, IUnidadeDaFaseNaVersaoVigente Fases) acesso,
-        Guid processoId, Guid faseId, Guid? etapaId, PermissaoSelecao permissao,
-        DomainError naoEncontrado, CancellationToken cancellationToken)
+        (Guid ProcessoId, Guid FaseId, Guid? EtapaId, Guid BancaId) banca,
+        PermissaoSelecao permissao, DomainError naoEncontrado, CancellationToken cancellationToken)
     {
-        ResultadoDoAcesso decisao = etapaId is Guid etapa
-            ? await ExigirNaEtapaAsync(acesso.Verificador, acesso.Fases, processoId, etapa, permissao, cancellationToken).ConfigureAwait(false)
-            : await ExigirNaFaseAsync(acesso.Verificador, acesso.Fases, processoId, faseId, permissao, cancellationToken).ConfigureAwait(false);
+        UnidadeDaFase? fase = banca.EtapaId is Guid etapa
+            ? await acesso.Fases.DaEtapaAsync(banca.ProcessoId, etapa, cancellationToken).ConfigureAwait(false)
+            : await acesso.Fases.DaFaseAsync(banca.ProcessoId, banca.FaseId, cancellationToken).ConfigureAwait(false);
+        ResultadoDoAcesso decisao = await ExigirNaBancaDaFaseAsync(acesso.Verificador, fase, banca, permissao, cancellationToken).ConfigureAwait(false);
+
         return decisao == ResultadoDoAcesso.Permitido
             ? Result.Success()
             : Result.Failure(RecusaOuNaoEncontrado(decisao, naoEncontrado));
@@ -252,6 +240,20 @@ public static class AcessoAoProcesso
         return fase is null
             ? ResultadoDoAcesso.Negado
             : await verificador.PodeAsync(permissao.Requisito, ResourceDaFase(fase, processoId), cancellationToken).ConfigureAwait(false);
+    }
+
+    private static async Task<ResultadoDoAcesso> ExigirNaBancaDaFaseAsync(
+        IVerificadorDeAcesso verificador,
+        UnidadeDaFase? fase,
+        (Guid ProcessoId, Guid FaseId, Guid? EtapaId, Guid BancaId) banca,
+        PermissaoSelecao permissao,
+        CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(verificador);
+
+        return fase is null || BancaDaFase(fase, banca.ProcessoId, banca.BancaId) is not { IsSuccess: true } resource
+            ? ResultadoDoAcesso.Negado
+            : await verificador.ExigirAsync(permissao.Requisito, resource.Value!, cancellationToken).ConfigureAwait(false);
     }
 
     private static async Task<ResultadoDoAcesso> ExigirNaUnidadeDaFaseAsync(

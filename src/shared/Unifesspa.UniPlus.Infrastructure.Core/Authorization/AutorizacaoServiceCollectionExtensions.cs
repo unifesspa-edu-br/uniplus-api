@@ -37,6 +37,7 @@ public static class AutorizacaoServiceCollectionExtensions
         ArgumentNullException.ThrowIfNull(configuration);
 
         RegistrarRegistroDeAcesso(services, configuration);
+        services.TryAddSingleton<IRegistroDaConsultaDeConta, RegistroDaConsultaDeConta>();
         RegistrarDecisaoDeAcesso(services);
         RegistrarProjecaoPorProtecao(services);
         RegistrarCatalogoDePermissoes(services);

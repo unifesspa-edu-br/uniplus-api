@@ -82,6 +82,24 @@ public static class ValoresCanonicos
         _ => throw new InvalidEnumArgumentException(nameof(origem), (int)origem, typeof(OrigemRequisicao)),
     };
 
+    /// <summary>Valor oficial da situação da busca de conta, em maiúsculas com sublinhado: é o código estável do registro.</summary>
+    public static string De(SituacaoDaBuscaDeConta situacao) => situacao switch
+    {
+        SituacaoDaBuscaDeConta.Encontrada => "ENCONTRADA",
+        SituacaoDaBuscaDeConta.SemContaDisponivel => "SEM_CONTA_DISPONIVEL",
+        SituacaoDaBuscaDeConta.BuscaNaoExecutada => "BUSCA_NAO_EXECUTADA",
+        SituacaoDaBuscaDeConta.FalhaNaBusca => "FALHA_NA_BUSCA",
+        _ => throw new InvalidEnumArgumentException(nameof(situacao), (int)situacao, typeof(SituacaoDaBuscaDeConta)),
+    };
+
+    /// <summary>Valor oficial do momento da entrada da consulta de conta, em maiúsculas.</summary>
+    public static string De(MomentoDaConsultaDeConta momento) => momento switch
+    {
+        MomentoDaConsultaDeConta.Inicio => "INICIO",
+        MomentoDaConsultaDeConta.Final => "FINAL",
+        _ => throw new InvalidEnumArgumentException(nameof(momento), (int)momento, typeof(MomentoDaConsultaDeConta)),
+    };
+
     /// <summary>
     /// Valor canônico da sensibilidade, no vocabulário dos dados do candidato
     /// (<c>PUBLICO</c>, <c>INTERNO</c>, <c>PESSOAL</c>, <c>IDENTIFICADOR</c>, <c>SENSIVEL</c>),

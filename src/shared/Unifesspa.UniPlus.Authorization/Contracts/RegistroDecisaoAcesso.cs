@@ -122,6 +122,12 @@ public sealed record RegistroDecisaoAcesso
     /// <summary>Unidade do escopo da concessão usada; nula quando o escopo é a instituição.</summary>
     public Guid? EscopoUnidadeId { get; private init; }
 
+    /// <summary>
+    /// O que a consulta de conta pelo CPF acrescenta à decisão: o momento da entrada, a situação da busca e a banca
+    /// solicitada. Nulo em todo acesso que não é essa consulta.
+    /// </summary>
+    public ConsultaDeContaRegistrada? ConsultaDeConta { get; private init; }
+
     private RegistroDecisaoAcesso()
     {
     }
@@ -246,27 +252,48 @@ public sealed record RegistroDecisaoAcesso
         };
 
     /// <summary>
+    /// O mesmo registro como entrada da consulta de conta pelo CPF. A consulta recusada só tem entrada final com a busca
+    /// não executada, e a banca solicitada só acompanha o registro que ficou sem banca resolvida.
+    /// </summary>
+    public RegistroDecisaoAcesso ComConsultaDeConta(ConsultaDeContaRegistrada consulta)
+    {
+        ArgumentNullException.ThrowIfNull(consulta);
+
+        if (!Permitido && consulta.Situacao != SituacaoDaBuscaDeConta.BuscaNaoExecutada)
+        {
+            throw new InvalidOperationException("A decisão negada só registra a consulta de conta com a busca não executada.");
+        }
+
+        return consulta.BancaSolicitadaId is not null && ResourceId is not null
+            ? throw new InvalidOperationException("A banca solicitada só acompanha o registro sem banca resolvida.")
+            : this with { ConsultaDeConta = consulta };
+    }
+
+    /// <summary>
     /// Identifica o acesso dentro da execução do servidor: quem acessou, o que e onde. Repetir o mesmo acesso na mesma
     /// execução não o duplica; outra execução, ou outra pessoa, é outro acesso. Não usa o identificador de correlação,
-    /// que o cliente escolhe.
+    /// que o cliente escolhe. Na consulta de conta, a entrada de início e a final são acessos distintos da mesma execução.
     /// </summary>
     [JsonIgnore]
     public string Identidade =>
-        JsonSerializer.Serialize(new object?[]
-        {
-            ExecucaoId,
-            AtorEmissor,
-            AtorContaId,
-            Permissao,
-            ResourceTipo,
-            ResourceId,
-            DadoCodigo,
-            Ocorrencia,
-            UnidadeProprietariaId,
-            ProcessoId,
-            ChamadaId,
-            Permitido,
-        });
+        JsonSerializer.Serialize(
+            ConsultaDeConta is { } consulta ? [.. CamposDaIdentidade, ValoresCanonicos.De(consulta.Momento)] : CamposDaIdentidade);
+
+    private object?[] CamposDaIdentidade =>
+    [
+        ExecucaoId,
+        AtorEmissor,
+        AtorContaId,
+        Permissao,
+        ResourceTipo,
+        ResourceId,
+        DadoCodigo,
+        Ocorrencia,
+        UnidadeProprietariaId,
+        ProcessoId,
+        ChamadaId,
+        Permitido,
+    ];
 
     /// <summary>
     /// A sensibilidade efetiva do dado alcançado: a maior entre a que a permissão classifica e a que o resource declara.

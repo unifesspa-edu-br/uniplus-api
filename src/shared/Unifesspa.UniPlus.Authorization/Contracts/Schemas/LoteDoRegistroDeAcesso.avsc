@@ -144,6 +144,38 @@
                     "type": ["null", "string"],
                     "default": null,
                     "doc": "UUID da unidade do escopo da concessão usada; nulo quando o escopo é a instituição."
+                  },
+                  {
+                    "name": "consultaDeConta",
+                    "type": [
+                      "null",
+                      {
+                        "type": "record",
+                        "name": "ConsultaDeContaDoRegistro",
+                        "doc": "O que a consulta de conta pelo CPF acrescenta à decisão de acesso. Nunca leva o CPF, o índice dele, o nome nem o identificador da conta procurada.",
+                        "fields": [
+                          {
+                            "name": "momento",
+                            "type": "string",
+                            "doc": "Momento da entrada, na mesma execução: INICIO, gravada antes de a busca ser enviada ao emissor, ou FINAL, gravada com o desfecho antes de a resposta sair. A execução com INICIO e sem FINAL não teve desfecho confirmado."
+                          },
+                          {
+                            "name": "situacao",
+                            "type": ["null", "string"],
+                            "default": null,
+                            "doc": "O que a busca concluiu: ENCONTRADA, SEM_CONTA_DISPONIVEL, BUSCA_NAO_EXECUTADA ou FALHA_NA_BUSCA. Nulo na entrada de INICIO. Código novo no vocabulário não muda o esquema."
+                          },
+                          {
+                            "name": "bancaSolicitadaId",
+                            "type": ["null", "string"],
+                            "default": null,
+                            "doc": "UUID da banca informada no endereço, guardado à parte quando o lugar da banca não se resolve e resourceId fica ausente; nulo quando a banca se resolve."
+                          }
+                        ]
+                      }
+                    ],
+                    "default": null,
+                    "doc": "Dados da consulta de conta pelo CPF para designar na banca; nulo em todo acesso que não é essa consulta. O campo resultado continua sendo a decisão de acesso."
                   }
                 ]
               }

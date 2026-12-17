@@ -51,7 +51,7 @@ public sealed class ConfirmacaoDaComposicaoDaBancaTests
         Cenario c = await Cenario.CriarAsync();
         (await c.Confirmar()).IsSuccess.Should().BeTrue();
         await c.Acesso.Received(1).ExigirAsync(PermissaoSelecao.BancasDesignar.Requisito,
-            Arg.Is<ResourceContext>(r => r.UnidadeProprietariaId == c.UnidadeDaFase && r.ResourceId == c.Fase), Arg.Any<CancellationToken>());
+            Arg.Is<ResourceContext>(r => r.UnidadeProprietariaId == c.UnidadeDaFase && r.ResourceId == c.Banca), Arg.Any<CancellationToken>());
     }
 
     [Fact]

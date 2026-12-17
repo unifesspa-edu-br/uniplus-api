@@ -49,6 +49,29 @@ public sealed class VocabularioDaDecisaoTests
             .Should().OnlyHaveUniqueItems().And.AllSatisfy(
                 static valor => valor.Should().MatchRegex("^[a-z]+(-[a-z]+)*$"));
 
+    [Fact(DisplayName = "Cada situação da busca de conta tem um código estável em maiúsculas")]
+    public void SituacaoDaBuscaDeConta_CodigosEstaveis() =>
+        Enum.GetValues<SituacaoDaBuscaDeConta>().ToDictionary(static situacao => situacao, ValoresCanonicos.De)
+            .Should().BeEquivalentTo(new Dictionary<SituacaoDaBuscaDeConta, string>
+            {
+                [SituacaoDaBuscaDeConta.Encontrada] = "ENCONTRADA",
+                [SituacaoDaBuscaDeConta.SemContaDisponivel] = "SEM_CONTA_DISPONIVEL",
+                [SituacaoDaBuscaDeConta.BuscaNaoExecutada] = "BUSCA_NAO_EXECUTADA",
+                [SituacaoDaBuscaDeConta.FalhaNaBusca] = "FALHA_NA_BUSCA",
+            });
+
+    [Fact(DisplayName = "Cada momento da consulta de conta tem um código estável em maiúsculas")]
+    public void MomentoDaConsultaDeConta_CodigosEstaveis() =>
+        Enum.GetValues<MomentoDaConsultaDeConta>().Select(ValoresCanonicos.De).Should().BeEquivalentTo(["INICIO", "FINAL"]);
+
+    [Fact(DisplayName = "A situação da busca fora do conjunto fechado é recusada, não convertida")]
+    public void SituacaoDaBuscaDeConta_ForaDoConjunto_Recusa()
+    {
+        Action acao = () => ValoresCanonicos.De((SituacaoDaBuscaDeConta)99);
+
+        acao.Should().Throw<ArgumentException>();
+    }
+
     [Fact(DisplayName = "A sensibilidade usa o mesmo vocabulário do catálogo de permissões")]
     public void Sensibilidade_UsaVocabularioDoCatalogo() =>
         Enum.GetValues<ClassificacaoDeProtecao>()
