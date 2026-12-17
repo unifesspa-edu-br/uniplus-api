@@ -1,6 +1,6 @@
 namespace Unifesspa.UniPlus.Selecao.Application.Commands.NotasDoEnem;
 
-using Domain.Entities;
+using Domain.Enums;
 using Domain.Interfaces;
 
 using DTOs.NotasDoEnem;
@@ -15,7 +15,7 @@ using Unifesspa.UniPlus.Application.Abstractions.Interfaces;
 public static class ImportarNotasDoEnemCommandHandler
 {
     public static async Task<Result<ImportacaoDeNotasDto>> Handle(ImportarNotasDoEnemCommand command,
-        PreparacaoDaImportacaoDeNotas preparacao, ImportacaoDasNotasDoEnem importacao,
+        PreparacaoDaImportacaoDeNotas preparacao, RecebimentoDoRetornoDoInep importacao,
         IProcessoSeletivoRepository processos, IUnitOfWork unitOfWork, TimeProvider relogio, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(command);
@@ -30,20 +30,20 @@ public static class ImportarNotasDoEnemCommandHandler
     }
 
     private static async Task<Result<ImportacaoDeNotasDto>> ConcluirEConfirmarAsync(ImportarNotasDoEnemCommand command,
-        ImportacaoDeNotasPreparada preparada, ImportacaoDasNotasDoEnem importacao, IProcessoSeletivoRepository processos,
+        ImportacaoDeNotasPreparada preparada, RecebimentoDoRetornoDoInep importacao, IProcessoSeletivoRepository processos,
         IUnitOfWork unitOfWork, TimeProvider relogio, CancellationToken cancellationToken)
     {
         // Publicações e importações do processo leem a versão divulgada e o instante após o bloqueio.
         await processos.TravarAsync(command.ProcessoSeletivoId, cancellationToken).ConfigureAwait(false);
-        Result<(LoteDeNotasDoEnem Lote, bool Criado)> resultado = await importacao.ConcluirAsync(command, preparada, relogio.GetUtcNow(), cancellationToken).ConfigureAwait(false);
+        Result<DesfechoDoRecebimento> resultado = await importacao.ConcluirAsync(command, preparada, relogio.GetUtcNow(), cancellationToken).ConfigureAwait(false);
         if (resultado.IsFailure)
         {
-            return Result<ImportacaoDeNotasDto>.Failure(resultado.Error!);
+            return Result<ImportacaoDeNotasDto>.ValidationFailure(resultado.Errors);
         }
-        if (resultado.Value.Criado)
+        if (resultado.Value!.Efeito is EfeitoDoRecebimentoDoRetorno.RegistrarSoORecebimento or EfeitoDoRecebimentoDoRetorno.RegistrarLoteERecebimento)
         {
             await unitOfWork.SalvarAlteracoesAsync(cancellationToken).ConfigureAwait(false);
         }
-        return importacao.Responder(resultado.Value.Lote, resultado.Value.Criado);
+        return importacao.Responder(resultado.Value!);
     }
 }

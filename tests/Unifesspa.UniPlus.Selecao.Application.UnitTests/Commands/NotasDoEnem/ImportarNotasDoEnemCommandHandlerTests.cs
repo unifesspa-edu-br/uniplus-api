@@ -42,6 +42,7 @@ public sealed class ImportarNotasDoEnemCommandHandlerTests
     private readonly IGeracaoDeEnvioAoInepRepository _geracoes = Substitute.For<IGeracaoDeEnvioAoInepRepository>();
     private readonly IIndiceCegoDoCpf _indices = Substitute.For<IIndiceCegoDoCpf>();
     private readonly ILoteDeNotasDoEnemRepository _lotes = Substitute.For<ILoteDeNotasDoEnemRepository>();
+    private readonly IRecebimentoDeParteDoEnvioRepository _recebimentos = Substitute.For<IRecebimentoDeParteDoEnvioRepository>();
     private readonly IUnitOfWork _unitOfWork = Substitute.For<IUnitOfWork>();
     private readonly IUserContext _usuario = Substitute.For<IUserContext>();
 
@@ -65,6 +66,7 @@ public sealed class ImportarNotasDoEnemCommandHandlerTests
             new("teste", null, DateTimeOffset.UtcNow), ids.Length);
         envio.DividirEmPartes(ids);
         _envioId = envio.Id;
+        _geracoes.ObterIdDoEnvioAtualAsync(_cenario.ProcessoId, _cenario.EtapaDoEnem.Id, Edicao, Arg.Any<CancellationToken>()).Returns(_envioId);
         _geracoes.ObterAsync(_cenario.ProcessoId, _cenario.EtapaDoEnem.Id, Edicao, _envioId, Arg.Any<CancellationToken>()).Returns(envio);
         _inscritos.ListarIndicesDasInscricoesAsync(Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>())
             .Returns([.. Pessoas.Select(p => Indice(p.Cpf))]);
@@ -89,8 +91,9 @@ public sealed class ImportarNotasDoEnemCommandHandlerTests
         RelogioFixo relogio = new(agora);
         ResolvedorFusoDeTeste fuso = new();
         PreparacaoDaImportacaoDeNotas preparacao = new(escopos, _indices, fuso, relogio, _geracoes, _inscritos);
-        ImportacaoDasNotasDoEnem importacao = new(escopos, _lotes, _inscritos, _usuario, fuso, NullLogger<ImportacaoDasNotasDoEnem>.Instance);
-        return ImportarNotasDoEnemCommandHandler.Handle(command, preparacao, importacao, _cenario.Processos, _unitOfWork, relogio, CancellationToken.None);
+        ImportacaoDasNotasDoEnem importacao = new(escopos, _lotes, _inscritos, _usuario, fuso);
+        RecebimentoDoRetornoDoInep recebimento = new(importacao, _lotes, _recebimentos, _geracoes, _usuario, NullLogger<RecebimentoDoRetornoDoInep>.Instance);
+        return ImportarNotasDoEnemCommandHandler.Handle(command, preparacao, recebimento, _cenario.Processos, _unitOfWork, relogio, CancellationToken.None);
     }
 
     private static byte[] Arquivo(params int[] pessoas) => Bytes([.. pessoas.Select(i => Linha(Pessoas[i], i + 1))]);
@@ -227,7 +230,7 @@ public sealed class ImportarNotasDoEnemCommandHandlerTests
 
         Result<ImportacaoDeNotasDto> resultado = await Importar(arquivo);
 
-        resultado.Value!.Criado.Should().BeFalse();
+        resultado.Value!.Criado.Should().BeTrue();
         resultado.Value.Id.Should().Be(vigente.Id);
         resultado.Value.TotalDeInscritosAtualizados.Should().Be(vigente.TotalDeInscritosAtualizados);
         await _lotes.DidNotReceiveWithAnyArgs().AdicionarAsync(default!, default);
@@ -256,10 +259,10 @@ public sealed class ImportarNotasDoEnemCommandHandlerTests
 
         Result<ImportacaoDeNotasDto> resultado = await Importar(arquivo);
 
-        resultado.Value!.Criado.Should().BeFalse();
+        resultado.Value!.Criado.Should().BeTrue();
         resultado.Value.Id.Should().Be(vigente.Id);
         await _lotes.DidNotReceiveWithAnyArgs().AdicionarAsync(default!, default);
-        await _unitOfWork.DidNotReceiveWithAnyArgs().SalvarAlteracoesAsync(default);
+        await _unitOfWork.Received(1).SalvarAlteracoesAsync(Arg.Any<CancellationToken>());
     }
 
     [Fact(DisplayName = "o lote grava uma avaliação por oferta concorrida de cada inscrição, com a nota exata de quem tem linha")]

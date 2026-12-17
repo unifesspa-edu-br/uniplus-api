@@ -124,4 +124,6 @@ public sealed record DetalheDoLoteDeNotas(
 }
 
 /// <summary>O identificador e o total da importação, com indicação interna de criação.</summary>
-public sealed record ImportacaoDeNotasDto(Guid Id, int TotalDeInscritosAtualizados, [property: System.Text.Json.Serialization.JsonIgnore] bool Criado);
+public sealed record ImportacaoDeNotasDto(Guid Id, int TotalDeInscritosAtualizados, [property: System.Text.Json.Serialization.JsonIgnore] bool Criado, RecebimentoDoRetornoDto Recebimento);
+
+public sealed record RecebimentoDoRetornoDto(Guid Id, Guid EnvioId, int NumeroDaParte, bool Registrado, bool DoUltimoEnvio);

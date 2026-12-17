@@ -1,0 +1,198 @@
+namespace Unifesspa.UniPlus.Selecao.Application.UnitTests.Commands.NotasDoEnem;
+
+using System.Security.Cryptography;
+using System.Text;
+
+using AwesomeAssertions;
+
+using Microsoft.Extensions.Logging.Abstractions;
+
+using NSubstitute;
+
+using Unifesspa.UniPlus.Application.Abstractions.Authentication;
+using Unifesspa.UniPlus.Application.Abstractions.Interfaces;
+using Unifesspa.UniPlus.Kernel.Results;
+using Unifesspa.UniPlus.Selecao.Application.Commands.NotasDoEnem;
+using Unifesspa.UniPlus.Selecao.Application.DTOs.NotasDoEnem;
+using Unifesspa.UniPlus.Selecao.Application.Services;
+using Unifesspa.UniPlus.Selecao.Application.Services.NotasDoEnem;
+using Unifesspa.UniPlus.Selecao.Domain.Entities;
+using Unifesspa.UniPlus.Selecao.Domain.Enums;
+using Unifesspa.UniPlus.Selecao.Domain.Errors;
+using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
+using Unifesspa.UniPlus.Selecao.Domain.Services;
+using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
+using Unifesspa.UniPlus.Testes.Compartilhado;
+
+using static Unifesspa.UniPlus.Testes.Compartilhado.ArquivoDoInepSintetico;
+
+/// <summary>
+/// A importação do retorno do INEP: o arquivo é conferido antes de qualquer trava ou gravação, o
+/// índice cego é calculado fora da trava do processo, e reimportar o arquivo do lote vigente não cria
+/// outro lote.
+/// </summary>
+public sealed class RecebimentoDoRetornoDoInepTests
+{
+    private const string Edicao = "2025";
+    private Guid _envioId;
+    private static readonly IReadOnlyList<PersonasDeTeste.PessoaFicticia> Pessoas = PersonasDeTeste.Candidatas;
+
+    private readonly CenarioDoEnemDeTeste _cenario = new(Edicao);
+    private readonly IInscritosDaEdicaoDoEnem _inscritos = Substitute.For<IInscritosDaEdicaoDoEnem>();
+    private readonly IGeracaoDeEnvioAoInepRepository _geracoes = Substitute.For<IGeracaoDeEnvioAoInepRepository>();
+    private readonly IIndiceCegoDoCpf _indices = Substitute.For<IIndiceCegoDoCpf>();
+    private readonly ILoteDeNotasDoEnemRepository _lotes = Substitute.For<ILoteDeNotasDoEnemRepository>();
+    private readonly IRecebimentoDeParteDoEnvioRepository _recebimentos = Substitute.For<IRecebimentoDeParteDoEnvioRepository>();
+    private readonly IUnitOfWork _unitOfWork = Substitute.For<IUnitOfWork>();
+    private readonly IUserContext _usuario = Substitute.For<IUserContext>();
+
+    public RecebimentoDoRetornoDoInepTests()
+    {
+        _usuario.UserId.Returns("conta-admin");
+        _indices.CalcularAsync(Arg.Any<IReadOnlyCollection<string>>(), Arg.Any<CancellationToken>())
+            .Returns(chamada => (IReadOnlyDictionary<string, IndiceCegoDoCpf>)chamada.Arg<IReadOnlyCollection<string>>()
+                .ToDictionary(c => c, Indice));
+        _lotes.ObterInscritosAsync(Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>())
+            .Returns(new Dictionary<Guid, InscritoDoLote>());
+        InscritosDaEdicao(0, 1);
+        ConfigurarEnvio();
+    }
+
+    private void ConfigurarEnvio()
+    {
+        Guid[] ids = [.. Pessoas.Select(_ => Guid.NewGuid()).Order()];
+        GeracaoDeEnvioAoInep envio = GeracaoDeEnvioAoInep.Registrar(
+            new(_cenario.ProcessoId, _cenario.EtapaDoEnem.Id, Edicao), "envio", "v1", new string('a', 64),
+            new("teste", null, DateTimeOffset.UtcNow), ids.Length);
+        envio.DividirEmPartes(ids);
+        _envioId = envio.Id;
+        _geracoes.ObterIdDoEnvioAtualAsync(_cenario.ProcessoId, _cenario.EtapaDoEnem.Id, Edicao, Arg.Any<CancellationToken>()).Returns(_envioId);
+        _geracoes.ObterAsync(_cenario.ProcessoId, _cenario.EtapaDoEnem.Id, Edicao, _envioId, Arg.Any<CancellationToken>()).Returns(envio);
+        _inscritos.ListarIndicesDasInscricoesAsync(Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>())
+            .Returns([.. Pessoas.Select(p => Indice(p.Cpf))]);
+    }
+
+    private static IndiceCegoDoCpf Indice(string cpf) => IndiceCegoDoCpf.De(Encoding.UTF8.GetBytes($"indice:{cpf}"));
+
+    private void InscritosDaEdicao(params int[] pessoas) =>
+        _inscritos.ListarAsync(_cenario.ProcessoId, Edicao, Arg.Any<CancellationToken>())
+            .Returns([.. pessoas.Select(i => new InscritoDaEdicao(
+                Guid.CreateVersion7(), Indice(Pessoas[i].Cpf), [_cenario.OfertaTecnologica, _cenario.OfertaHumanistica]))]);
+
+    private Task<Result<ImportacaoDeNotasDto>> Importar(
+        byte[] conteudo, string leiaute = "INEP_ENEM_RETORNO", DateTimeOffset? agora = null) =>
+        Importar(
+            new ImportarNotasDoEnemCommand(_cenario.ProcessoId, _cenario.EtapaDoEnem.Id, Edicao, leiaute, "v1", conteudo, new(_envioId.ToString(), "1")),
+            agora ?? CenarioDoEnemDeTeste.DepoisDoEncerramento);
+
+    private Task<Result<ImportacaoDeNotasDto>> Importar(ImportarNotasDoEnemCommand command, DateTimeOffset agora)
+    {
+        ResolvedorDoEscopoDeNotasDoEnem escopos = new(_cenario.Processos, _cenario.Codecs);
+        RelogioFixo relogio = new(agora);
+        ResolvedorFusoDeTeste fuso = new();
+        PreparacaoDaImportacaoDeNotas preparacao = new(escopos, _indices, fuso, relogio, _geracoes, _inscritos);
+        ImportacaoDasNotasDoEnem importacao = new(escopos, _lotes, _inscritos, _usuario, fuso);
+        RecebimentoDoRetornoDoInep recebimento = new(importacao, _lotes, _recebimentos, _geracoes, _usuario, NullLogger<RecebimentoDoRetornoDoInep>.Instance);
+        return ImportarNotasDoEnemCommandHandler.Handle(command, preparacao, recebimento, _cenario.Processos, _unitOfWork, relogio, CancellationToken.None);
+    }
+
+    private static byte[] Arquivo(params int[] pessoas) => Bytes([.. pessoas.Select(i => Linha(Pessoas[i], i + 1))]);
+
+    private LoteDeNotasDoEnem LoteComHash(string hash, Guid processo, Guid etapa, Guid? versao = null) =>
+        LoteDeNotasDoEnem.Registrar(
+            new(processo, etapa, Edicao), new("INEP_ENEM_RETORNO", "v1", new string('a', 64), hash), new("sub", null, CenarioDoEnemDeTeste.DepoisDoEncerramento), 0,
+            versao ?? _cenario.VersaoId, new ResultadoDoCruzamento([], [], []), []);
+
+    [Fact]
+    public async Task Importar_ArquivoJaImportado_RegistraSomenteRecebimento()
+    {
+        byte[] arquivo = Arquivo(0);
+        LoteDeNotasDoEnem lote = LoteComHash(Convert.ToHexStringLower(SHA256.HashData(arquivo)), _cenario.ProcessoId, _cenario.EtapaDoEnem.Id);
+        _lotes.ObterImportacaoDoMesmoArquivoAsync(_cenario.ProcessoId, _cenario.EtapaDoEnem.Id, Edicao, lote.ArquivoHash, Arg.Any<CancellationToken>()).Returns(lote);
+        Result<ImportacaoDeNotasDto> resultado = await Importar(arquivo);
+        resultado.Value!.Recebimento.Registrado.Should().BeTrue();
+        resultado.Value.Id.Should().Be(lote.Id);
+        await _lotes.DidNotReceiveWithAnyArgs().AdicionarAsync(default!, default);
+        await _inscritos.DidNotReceiveWithAnyArgs().ListarAsync(default, default!, default);
+        await _recebimentos.Received(1).AdicionarAsync(Arg.Any<RecebimentoDeParteDoEnvio>(), Arg.Any<CancellationToken>());
+        await _unitOfWork.Received(1).SalvarAlteracoesAsync(Arg.Any<CancellationToken>());
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Importar_EnvioSuperadoSemRecebimento_Recusa(bool loteExistente)
+    {
+        byte[] arquivo = Arquivo(0);
+        if (loteExistente)
+        {
+            LoteDeNotasDoEnem lote = LoteComHash(Convert.ToHexStringLower(SHA256.HashData(arquivo)), _cenario.ProcessoId, _cenario.EtapaDoEnem.Id);
+            _lotes.ObterImportacaoDoMesmoArquivoAsync(_cenario.ProcessoId, _cenario.EtapaDoEnem.Id, Edicao, lote.ArquivoHash, Arg.Any<CancellationToken>()).Returns(lote);
+        }
+        _geracoes.ObterIdDoEnvioAtualAsync(_cenario.ProcessoId, _cenario.EtapaDoEnem.Id, Edicao, Arg.Any<CancellationToken>()).Returns(Guid.NewGuid());
+        Result<ImportacaoDeNotasDto> resultado = await Importar(arquivo);
+        resultado.Error!.Code.Should().Be(NotasDoEnemErrorCodes.RetornoDeEnvioSuperado);
+        await _unitOfWork.DidNotReceiveWithAnyArgs().SalvarAlteracoesAsync(default);
+        await _recebimentos.DidNotReceiveWithAnyArgs().AdicionarAsync(default!, default);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Importar_JaRecebido_NaoGrava(bool atual)
+    {
+        byte[] arquivo = Arquivo(0);
+        LoteDeNotasDoEnem lote = LoteComHash(Convert.ToHexStringLower(SHA256.HashData(arquivo)), _cenario.ProcessoId, _cenario.EtapaDoEnem.Id);
+        RecebimentoDeParteDoEnvio recebimento = RecebimentoDeParteDoEnvio.Registrar(_envioId, 1, lote.Id, new("teste", null, DateTimeOffset.UtcNow));
+        _lotes.ObterImportacaoDoMesmoArquivoAsync(_cenario.ProcessoId, _cenario.EtapaDoEnem.Id, Edicao, lote.ArquivoHash, Arg.Any<CancellationToken>()).Returns(lote);
+        _recebimentos.ObterAsync(_envioId, 1, lote.Id, Arg.Any<CancellationToken>()).Returns(recebimento);
+        if (!atual) _geracoes.ObterIdDoEnvioAtualAsync(_cenario.ProcessoId, _cenario.EtapaDoEnem.Id, Edicao, Arg.Any<CancellationToken>()).Returns(Guid.NewGuid());
+        Result<ImportacaoDeNotasDto> resultado = await Importar(arquivo);
+        resultado.Value!.Recebimento.Id.Should().Be(recebimento.Id);
+        resultado.Value.Recebimento.Registrado.Should().BeFalse();
+        resultado.Value.Recebimento.DoUltimoEnvio.Should().Be(atual);
+        await _unitOfWork.DidNotReceiveWithAnyArgs().SalvarAlteracoesAsync(default);
+        await _recebimentos.DidNotReceiveWithAnyArgs().AdicionarAsync(default!, default);
+    }
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Importar_Prorrogacao_ConsideraEnvioAtual(bool envioAtual)
+    {
+        DateTimeOffset novoFim = DivulgacaoDeTeste.FimDoPeriodo.AddDays(7);
+        _cenario.ProrrogarInscricoesAte(novoFim);
+        if (!envioAtual) _geracoes.ObterIdDoEnvioAtualAsync(_cenario.ProcessoId, _cenario.EtapaDoEnem.Id, Edicao, Arg.Any<CancellationToken>()).Returns(Guid.NewGuid());
+        Result<ImportacaoDeNotasDto> resultado = await Importar(Arquivo(0), agora: novoFim.AddDays(1));
+        resultado.IsSuccess.Should().Be(envioAtual);
+        if (!envioAtual) resultado.Error!.Code.Should().Be(NotasDoEnemErrorCodes.RetornoDeEnvioSuperado);
+    }
+
+    [Fact]
+    public async Task Importar_ProrrogacaoNaTravaEEnvioSuperado_AcumulaRecusas()
+    {
+        _cenario.Processos.TravarAsync(_cenario.ProcessoId, Arg.Any<CancellationToken>()).Returns(_ =>
+        {
+            _cenario.ProrrogarInscricoesAte(DivulgacaoDeTeste.FimDoPeriodo.AddDays(7));
+            return Task.CompletedTask;
+        });
+        _geracoes.ObterIdDoEnvioAtualAsync(_cenario.ProcessoId, _cenario.EtapaDoEnem.Id, Edicao, Arg.Any<CancellationToken>()).Returns(Guid.NewGuid());
+        Result<ImportacaoDeNotasDto> resultado = await Importar(Arquivo(0));
+        resultado.Errors.Select(erro => erro.Error.Code).Should().Equal(NotasDoEnemErrorCodes.InscricoesEmAndamento, NotasDoEnemErrorCodes.RetornoDeEnvioSuperado);
+        await _unitOfWork.DidNotReceiveWithAnyArgs().SalvarAlteracoesAsync(default);
+    }
+
+    [Fact]
+    public async Task Importar_LoteNovo_AutoriaDoRecebimentoIgualAoLote()
+    {
+        LoteDeNotasDoEnem? lote = null;
+        RecebimentoDeParteDoEnvio? recebimento = null;
+        await _lotes.AdicionarAsync(Arg.Do<LoteDeNotasDoEnem>(valor => lote = valor), Arg.Any<CancellationToken>());
+        await _recebimentos.AdicionarAsync(Arg.Do<RecebimentoDeParteDoEnvio>(valor => recebimento = valor), Arg.Any<CancellationToken>());
+        Result<ImportacaoDeNotasDto> resultado = await Importar(Arquivo(0));
+        resultado.Value!.Recebimento.Registrado.Should().BeTrue();
+        recebimento!.RecebidoPor.Should().Be(lote!.ImportadoPor);
+        recebimento.RecebidoPorNome.Should().Be(lote.ImportadoPorNome);
+        recebimento.RecebidoEm.Should().Be(lote.ImportadoEm);
+        await _unitOfWork.Received(1).SalvarAlteracoesAsync(Arg.Any<CancellationToken>());
+    }
+}
