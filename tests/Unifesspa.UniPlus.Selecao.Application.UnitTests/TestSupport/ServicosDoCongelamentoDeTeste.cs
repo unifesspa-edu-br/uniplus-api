@@ -362,6 +362,11 @@ internal sealed class ServicosDoCongelamentoDeTeste
         return cadastros;
     }
 
+    internal static ServicosDoCongelamentoDeTeste ComProjecaoVazia() => new()
+    {
+        Comparacao = new ComparacaoComAVersaoBase(ProjecaoVaziaDeTeste.Criar(), EsquemaVazio()),
+    };
+
     internal AplicacaoDoDocumentoDaRetificacao Aplicacao()
     {
         RepositorioDasExigencias.ObterVersoesAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
@@ -392,15 +397,20 @@ internal sealed class ServicosDoCongelamentoDeTeste
     public async Task<(Result Resposta, IEnumerable<object> Eventos)> RetificarAsync(
         RetificarProcessoSeletivoCommand comando, IEsquemaDoDocumentoDaConfiguracao esquema, System.Text.Json.Nodes.JsonObject documentoDaBase)
     {
+        (Result<string> resposta, IEnumerable<object> eventos) = await RetificarAsync(comando, esquema, documentoDaBase,
+            Substitute.For<IComposicaoDaBancaRepository>()).ConfigureAwait(false);
+        return (resposta.IsSuccess ? Result.Success() : Result.ValidationFailure(resposta.Errors), eventos);
+    }
+
+    public async Task<(Result<string> Resposta, IEnumerable<object> Eventos)> RetificarAsync(
+        RetificarProcessoSeletivoCommand comando, IEsquemaDoDocumentoDaConfiguracao esquema,
+        System.Text.Json.Nodes.JsonObject documentoDaBase, IComposicaoDaBancaRepository composicao)
+    {
         IProjecaoDaVersaoPublicada projecao = Substitute.For<IProjecaoDaVersaoPublicada>();
         projecao.Projetar(Arg.Any<VersaoPublicada>()).Returns(Result<System.Text.Json.Nodes.JsonObject>.Success(documentoDaBase));
-
         Comparacao = new(projecao, esquema);
-        (Result<string> resposta, IEnumerable<object> eventos) = await RetificarProcessoSeletivoCommandHandler.Handle(
-            comando, Repositorio, Congelamento(), LeituraDaBase(), LeituraDoPedido(esquema),
-            Comparacao, CancellationToken.None).ConfigureAwait(false);
-
-        return (resposta.IsSuccess ? Result.Success() : Result.ValidationFailure(resposta.Errors), eventos);
+        return await RetificarProcessoSeletivoCommandHandler.Handle(comando,
+            new(Repositorio, Congelamento(), LeituraDaBase(), LeituraDoPedido(esquema), Comparacao, composicao), CancellationToken.None).ConfigureAwait(false);
     }
 
     public Task<(Result Resposta, IEnumerable<object> Eventos)> PublicarAsync(Guid processoId) =>

@@ -57,8 +57,7 @@ public sealed class CongelamentoDaVersao(
         Func<PedidoDeCongelamento, Task<Result<VersaoConfiguracao>>> transicao,
         CancellationToken cancellationToken)
     {
-        Result estado = origem.ConferirEstado(processo);
-        Result precondicao = estado.IsFailure ? estado : origem.ConferirPrecondicao();
+        Result precondicao = origem.ConferirEstadoEPrecondicao(processo);
         if (precondicao.IsFailure)
         {
             return (precondicao, []);

@@ -6,8 +6,6 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;
 using Microsoft.Extensions.Options;
 
-using Npgsql;
-
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Repositories;
@@ -25,7 +23,7 @@ public sealed class IdentidadeDasBancasConcorrenciaTests(ProcessoSeletivoDbFixtu
         await using IDbContextTransaction segundaTransacao = await segundo.Database.BeginTransactionAsync();
         Guid nova = await AlterarEtapaAsync(primeiro, id);
         Task<ProcessoSeletivo?> espera = Repositorio(segundo).ObterParaMutacaoAsync(id);
-        await AguardarBloqueioAsync(((NpgsqlConnection)segundo.Database.GetDbConnection()).ProcessID);
+        await ApoioDoBloqueioDaBanca.AguardarBloqueioAsync(fixture.ConnectionString, segundo, 50);
         espera.IsCompleted.Should().BeFalse();
         await primeiraTransacao.CommitAsync();
         await ConcluirSegundaEdicaoAsync(segundo, espera, nova);
@@ -64,20 +62,6 @@ public sealed class IdentidadeDasBancasConcorrenciaTests(ProcessoSeletivoDbFixtu
         lido.IdentidadesDasBancas.Should().Contain(b => b.Id == nova);
         CenarioIdentidadeDasBancas.SubstituirBancasDaEtapa(lido, CenarioIdentidadeDasBancas.Banca());
         await db.SaveChangesAsync();
-    }
-
-    private async Task AguardarBloqueioAsync(int identificadorDoProcesso)
-    {
-        await using NpgsqlConnection conexao = new(fixture.ConnectionString);
-        await conexao.OpenAsync();
-        await using NpgsqlCommand comando = new("SELECT wait_event_type = 'Lock' FROM pg_stat_activity WHERE pid = @pid", conexao);
-        comando.Parameters.AddWithValue("pid", identificadorDoProcesso);
-        for (int tentativa = 0; tentativa < 200; tentativa++)
-        {
-            if (await comando.ExecuteScalarAsync() is true) return;
-            await Task.Delay(TimeSpan.FromMilliseconds(50));
-        }
-        throw new TimeoutException("A segunda edição não entrou na espera pela trava.");
     }
 
     private static ProcessoSeletivoRepository Repositorio(UniPlusDbContext db) =>

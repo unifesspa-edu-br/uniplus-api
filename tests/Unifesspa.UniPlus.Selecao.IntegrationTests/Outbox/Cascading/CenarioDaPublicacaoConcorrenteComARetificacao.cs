@@ -123,7 +123,7 @@ internal sealed class CenarioDaPublicacaoConcorrenteComARetificacao : IAsyncDisp
             SELECT count(*)::int AS "Value" FROM pg_stat_activity
             WHERE datname = current_database()
               AND {pidDaQuemSegura} = ANY(pg_blocking_pids(pid))
-              AND query LIKE '%selecao.processos_seletivos%FOR UPDATE%'
+              AND query LIKE {EstadoDaRetificacaoNoBanco.PadraoDaConsultaDaTravaDoProcesso}
             """).SingleAsync(cancellationToken);
     }
 }

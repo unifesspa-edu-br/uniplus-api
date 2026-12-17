@@ -46,6 +46,7 @@ internal static class DublesDoCongelamentoDeTeste
     {
         IProcessoSeletivoRepository repositorio = Substitute.For<IProcessoSeletivoRepository>();
         repositorio.ObterParaMutacaoAsync(processo.Id, Arg.Any<CancellationToken>()).Returns(processo);
+        repositorio.ObterParaRetificacaoAsync(processo.Id, Arg.Any<CancellationToken>()).Returns(processo);
         return repositorio;
     }
 

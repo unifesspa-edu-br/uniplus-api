@@ -98,7 +98,7 @@ public sealed class RetificacaoPeloDocumentoTests
         (Result resposta, _) = await RetificarAsync(cenario, configuracao: null);
 
         resposta.Errors.Should().ContainSingle().Which.Field.Should().Be("configuracao");
-        await cenario.Servicos.Repositorio.DidNotReceiveWithAnyArgs().ObterParaMutacaoAsync(default, default);
+        await cenario.Servicos.Repositorio.DidNotReceiveWithAnyArgs().ObterParaRetificacaoAsync(default, default);
     }
 
     [Fact(DisplayName = "Documento que não é JSON é recusado antes do bloqueio e a base da retificação não é carregada para mutação")]
@@ -109,7 +109,7 @@ public sealed class RetificacaoPeloDocumentoTests
         (Result resposta, _) = await RetificarAsync(cenario, "isto não é um documento");
 
         resposta.IsFailure.Should().BeTrue();
-        await cenario.Servicos.Repositorio.DidNotReceiveWithAnyArgs().ObterParaMutacaoAsync(default, default);
+        await cenario.Servicos.Repositorio.DidNotReceiveWithAnyArgs().ObterParaRetificacaoAsync(default, default);
     }
 
     [Fact(DisplayName = "Documento recusado e tipo do ato sem versão vigente: a recusa do tipo sai junto, mesmo sem versão vigente pelo relógio")]

@@ -347,6 +347,7 @@ public static class SelecaoApplicationServiceRegistration
         services.AddScoped<MontagemDaDivulgacao>();
         services.AddScoped<GravacaoDaVersaoCongelada>();
         services.AddScoped<CongelamentoDaVersao>();
+        services.AddScoped<RetificarProcessoSeletivoCommandHandler.ServicosDaRetificacao>();
     }
 
     private static void AddLeiturasDaRetificacao(IServiceCollection services)

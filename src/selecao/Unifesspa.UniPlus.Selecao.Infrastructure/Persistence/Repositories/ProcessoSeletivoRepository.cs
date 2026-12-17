@@ -72,20 +72,18 @@ public sealed class ProcessoSeletivoRepository : IProcessoSeletivoRepository
 
     public async Task<ProcessoSeletivo?> ObterParaMutacaoAsync(Guid id, CancellationToken cancellationToken = default)
     {
-        // Lock pessimista da linha raiz do agregado: serializa handlers concorrentes
-        // (os Definir*, Publicar e Retificar) que carregam o MESMO processo — sem
-        // isso, um Definir* que leu Situacao=Rascunho antes de uma publicação concorrente
-        // pode persistir mutação DEPOIS de a versão já ter sido congelada, furando o congelamento dos parâmetros na publicação (UNI-REQ-0019)
-        // sem que o guard em memória tenha visibilidade da publicação alheia. O
-        // SELECT ... FOR UPDATE roda na MESMA transação ambiente do Wolverine
-        // (EnrollDbContextInTransaction) — a segunda transação concorrente bloqueia aqui
-        // até a primeira committar ou reverter.
         await TravarAsync(id, cancellationToken).ConfigureAwait(false);
-
-        return await ComConfiguracao(_context.ProcessosSeletivos)
-            .FirstOrDefaultAsync(p => p.Id == id, cancellationToken)
-            .ConfigureAwait(false);
+        return await CarregarParaMutacaoAsync(id, cancellationToken).ConfigureAwait(false);
     }
+
+    public async Task<ProcessoSeletivo?> ObterParaRetificacaoAsync(Guid id, CancellationToken cancellationToken = default)
+    {
+        await _bloqueio.AdquirirAsync(InstrucaoDeBloqueio.ProcessoExclusivoQueAceitaLinhasFilhas, id, cancellationToken).ConfigureAwait(false);
+        return await CarregarParaMutacaoAsync(id, cancellationToken).ConfigureAwait(false);
+    }
+
+    private Task<ProcessoSeletivo?> CarregarParaMutacaoAsync(Guid id, CancellationToken cancellationToken) =>
+        ComConfiguracao(_context.ProcessosSeletivos).FirstOrDefaultAsync(p => p.Id == id, cancellationToken);
 
     public Task TravarAsync(Guid id, CancellationToken cancellationToken = default) =>
         _bloqueio.AdquirirAsync(InstrucaoDeBloqueio.ProcessoExclusivo, id, cancellationToken);

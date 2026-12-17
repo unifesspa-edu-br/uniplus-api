@@ -19,7 +19,7 @@ public interface IProcessoSeletivoRepository : IRepository<ProcessoSeletivo>
     /// consulta de conformidade e o DTO do recurso. Não bloqueia a linha.
     /// </summary>
     /// <remarks>
-    /// <b>Não use em handler de mutação.</b> Para mutar, é <see cref="ObterParaMutacaoAsync"/>, e um fitness test o prova.
+    /// <b>Não use em handler de mutação.</b> Para mutar, use <see cref="ObterParaMutacaoAsync"/> ou, na retificação, <see cref="ObterParaRetificacaoAsync"/>.
     /// </remarks>
     Task<ProcessoSeletivo?> ObterComConfiguracaoAsync(Guid id, CancellationToken cancellationToken = default);
 
@@ -29,13 +29,16 @@ public interface IProcessoSeletivoRepository : IRepository<ProcessoSeletivo>
     /// </summary>
     /// <remarks>
     /// <b>O lock.</b> <c>SELECT ... FOR UPDATE</c> na raiz serializa os handlers concorrentes que tocam o MESMO
-    /// processo (os <c>Definir*</c>, publicar e retificar). Sem ele, um <c>Definir*</c> que leu
+    /// processo (os <c>Definir*</c> e publicar). Sem ele, um <c>Definir*</c> que leu
     /// <c>Situacao = Rascunho</c> antes de uma publicação concorrente persistiria a mutação <b>depois</b> de a versão já
     /// ter sido congelada — furando o congelamento dos parâmetros na publicação (UNI-REQ-0019) sem que o guard em
     /// memória tivesse visibilidade da publicação alheia. Roda na transação ambiente do Wolverine: a segunda
     /// transação bloqueia aqui até a primeira committar.
     /// </remarks>
     Task<ProcessoSeletivo?> ObterParaMutacaoAsync(Guid id, CancellationToken cancellationToken = default);
+
+    /// <summary>Carrega a configuração para retificar após tomar <c>FOR NO KEY UPDATE</c> no processo.</summary>
+    Task<ProcessoSeletivo?> ObterParaRetificacaoAsync(Guid id, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Toma só o <b>lock pessimista da linha raiz</b> do processo, sem carregar o agregado.
@@ -51,7 +54,7 @@ public interface IProcessoSeletivoRepository : IRepository<ProcessoSeletivo>
     /// <para>
     /// <b>O que serializa.</b> O mesmo <c>SELECT ... FOR UPDATE</c> de
     /// <see cref="ObterParaMutacaoAsync"/>: as transações concorrentes que tocam o MESMO processo
-    /// esperam aqui, inclusive a publicação e a retificação. Roda na transação ambiente do
+    /// esperam aqui, inclusive a publicação e a retificação, que usa <c>FOR NO KEY UPDATE</c>. Roda na transação ambiente do
     /// Wolverine, e o lock cai no commit ou no rollback; chamar antes das conferências é o que
     /// faz a segunda transação enxergar a gravação da primeira.
     /// </para>

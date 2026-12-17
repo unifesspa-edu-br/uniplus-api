@@ -48,6 +48,12 @@ internal abstract record OrigemDoCongelamento
     /// </summary>
     public abstract Result ConferirPrecondicao();
 
+    internal Result ConferirEstadoEPrecondicao(ProcessoSeletivo processo)
+    {
+        Result estado = ConferirEstado(processo);
+        return estado.IsFailure ? estado : ConferirPrecondicao();
+    }
+
     /// <summary>
     /// A origem que liga as posições canônicas das causas às posições do documento recebido: a da própria declaração na primeira
     /// publicação e, na retificação, a das fases e etapas que o documento enviado traz.
@@ -220,9 +226,19 @@ internal sealed record BaseDaRetificacao(
 internal sealed record DocumentoDaRetificacao(
     AlteracoesDoDocumento Alteracoes, PeriodosRetificados Periodos, DeclaracoesDoDocumento Declaracoes, JsonObject Enviado, IReadOnlyDictionary<object, int>? PosicoesDaColeta = null)
 {
+    internal IReadOnlyList<BancaRetirada> BancasRetiradas { get; init; } = [];
+
+    internal Guid[] IdentificadoresDasBancasRetiradas => BancasRetiradas.Select(static banca => banca.Id).ToArray();
+
     /// <summary>O documento de uma retificação sobre o processo como está agora, antes de o congelamento refazer a coleta.</summary>
-    internal static DocumentoDaRetificacao DoProcesso(AlteracoesDoDocumento alteracoes, PeriodosRetificados periodos, ProcessoSeletivo processo, DeclaracoesDoDocumento declaracoes, JsonObject enviado) =>
-        new(alteracoes, periodos, declaracoes, enviado, ListasDaColeta.PosicoesNaExportacao(processo.Declaracao()));
+    internal static DocumentoDaRetificacao DoProcesso(AlteracoesDoDocumento alteracoes, PeriodosRetificados periodos, ProcessoSeletivo processo, DeclaracoesDoDocumento declaracoes, JsonObject enviado)
+    {
+        ConfiguracaoDeclarada declaracaoDoProcesso = processo.Declaracao();
+        return new(alteracoes, periodos, declaracoes, enviado, ListasDaColeta.PosicoesNaExportacao(declaracaoDoProcesso))
+        {
+            BancasRetiradas = BancaRetirada.Das(declaracoes, declaracaoDoProcesso.Cronograma.CronogramaFases, declaracaoDoProcesso.Avaliacao.Etapas, alteracoes),
+        };
+    }
 
     internal IReadOnlyList<CodigoDoFormulario> OrdemDosFormularios() =>
         [.. Declaracoes.Formularios.Select(static formulario => CodigoDoFormulario.Criar(formulario.Codigo).Value
@@ -267,8 +283,6 @@ internal sealed record RetificacaoPeloDocumento(BaseDaRetificacao Base, Document
 
     internal IReadOnlyList<MotivoComLugar> MotivosQueSaem { get; init; } = [];
 
-    internal IReadOnlyList<BancaRetirada> BancasRetiradas { get; init; } = [];
-
     public override async Task<MotivosEscolhidos> EscolhaDeMotivosAsync(
         IMotivoDeDecisaoDoProcessoRepository motivos, Guid processoId, CancellationToken cancellationToken)
     {
@@ -283,7 +297,7 @@ internal sealed record RetificacaoPeloDocumento(BaseDaRetificacao Base, Document
         Result<DocumentoAplicado> aplicada = await servico.AplicarAsync(Documento, Base.VersaoVigente, processo, instante, cancellationToken, Base.VersaoReidratada.IsSuccess ? Base.VersaoReidratada.Value!.Configuracao : null).ConfigureAwait(false);
         return aplicada.IsFailure
             ? Result<OrigemDoCongelamento>.ValidationFailure(aplicada.Errors)
-            : Result<OrigemDoCongelamento>.Success(this with { OrigemDaLeitura = aplicada.Value!.Origem, MotivosAGravar = aplicada.Value.MotivosNovos, MotivosQueSaem = aplicada.Value.MotivosQueSaem, BancasRetiradas = aplicada.Value.BancasRetiradas, Documento = Documento with { Alteracoes = aplicada.Value.Alteracoes } });
+            : Result<OrigemDoCongelamento>.Success(this with { OrigemDaLeitura = aplicada.Value!.Origem, MotivosAGravar = aplicada.Value.MotivosNovos, MotivosQueSaem = aplicada.Value.MotivosQueSaem, Documento = Documento with { Alteracoes = aplicada.Value.Alteracoes } });
     }
 
     public override ConfiguracaoDeclarada DeclaracaoConferida(ProcessoSeletivo processo) =>

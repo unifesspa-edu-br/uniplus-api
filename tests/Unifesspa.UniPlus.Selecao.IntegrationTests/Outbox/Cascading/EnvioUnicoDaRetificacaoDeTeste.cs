@@ -22,10 +22,7 @@ internal static class EnvioUnicoDaRetificacaoDeTeste
     /// </summary>
     internal static async Task<(JsonObject Documento, string ETag)> LerAVersaoVigenteAsync(HttpClient client, Guid processoId)
     {
-        using HttpRequestMessage leitura = new(HttpMethod.Get, new Uri($"/api/selecao/processos-seletivos/{processoId}/configuracao", UriKind.Relative));
-        Autenticar(leitura);
-        leitura.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue(TipoDeMidiaDaConfiguracao));
-        using HttpResponseMessage resposta = await client.SendAsync(leitura).ConfigureAwait(false);
+        using HttpResponseMessage resposta = await ExportarAsync(client, processoId).ConfigureAwait(false);
         if (resposta.StatusCode != HttpStatusCode.OK)
         {
             return (new JsonObject(), "*");
@@ -34,6 +31,15 @@ internal static class EnvioUnicoDaRetificacaoDeTeste
         string corpo = await resposta.Content.ReadAsStringAsync().ConfigureAwait(false);
 
         return (JsonNode.Parse(corpo)!.AsObject(), resposta.Headers.ETag!.Tag);
+    }
+
+    internal static async Task<HttpResponseMessage> ExportarAsync(HttpClient cliente, Guid processo, int? versao = null)
+    {
+        string consulta = versao is null ? string.Empty : $"?versao={versao}";
+        using HttpRequestMessage leitura = new(HttpMethod.Get, new Uri($"/api/selecao/processos-seletivos/{processo}/configuracao{consulta}", UriKind.Relative));
+        Autenticar(leitura);
+        leitura.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue(TipoDeMidiaDaConfiguracao));
+        return await cliente.SendAsync(leitura).ConfigureAwait(false);
     }
 
     /// <summary>
