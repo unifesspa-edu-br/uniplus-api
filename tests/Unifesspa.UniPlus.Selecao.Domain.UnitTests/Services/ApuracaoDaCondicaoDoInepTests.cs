@@ -1,9 +1,10 @@
 namespace Unifesspa.UniPlus.Selecao.Domain.UnitTests.Services;
 
 using AwesomeAssertions;
+
 using Unifesspa.UniPlus.Regras.Enums;
-using Unifesspa.UniPlus.Selecao.Domain.Services;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.HomologacaoDasInscricoes;
+using Unifesspa.UniPlus.Selecao.Domain.Services;
 using Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.HomologacaoDasInscricoes;
 
 public sealed class ApuracaoDaCondicaoDoInepTests
@@ -14,6 +15,7 @@ public sealed class ApuracaoDaCondicaoDoInepTests
         { EvidenciaDoRetornoDoInep.InscricoesAindaAbertas(2024), SituacaoDaCondicao.EmApuracao },
         { EvidenciaDoRetornoDoInep.InscricaoForaDoUltimoEnvio(2024), SituacaoDaCondicao.EmApuracao },
         { EvidenciaDoRetornoDoInep.ConsultaIncompleta(2024, 1, 2), SituacaoDaCondicao.EmApuracao },
+        { EvidenciaDoRetornoDoInep.ConsultaAindaNaoGerada(2024), SituacaoDaCondicao.EmApuracao },
         { EvidenciaDoRetornoDoInep.ConflitoPendente(2024), SituacaoDaCondicao.EmApuracao },
         { EvidenciaDoRetornoDoInep.ComResultado(2024), SituacaoDaCondicao.Cumprida },
         { EvidenciaDoRetornoDoInep.SemResultado(2024), SituacaoDaCondicao.NaoCumprida },
