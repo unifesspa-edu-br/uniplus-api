@@ -118,6 +118,7 @@ public static class SelecaoCodegenRegistration
         opts.CodeGeneration.AlwaysUseServiceLocationFor<IConferenciaEnderecoGeo>();
         opts.CodeGeneration.AlwaysUseServiceLocationFor<IInscritosDaEdicaoDoEnem>();
         opts.CodeGeneration.AlwaysUseServiceLocationFor<IGeracaoDeEnvioAoInepRepository>();
+        opts.CodeGeneration.AlwaysUseServiceLocationFor<IRecebimentoDeParteDoEnvioRepository>();
         opts.CodeGeneration.AlwaysUseServiceLocationFor<ILoteDeNotasDoEnemRepository>();
         opts.CodeGeneration.AlwaysUseServiceLocationFor<IIndiceCegoDoCpf>();
         opts.CodeGeneration.AlwaysUseServiceLocationFor<IAplicacaoDaCorrecaoNoEnvio>();

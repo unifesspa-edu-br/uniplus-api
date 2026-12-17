@@ -69,6 +69,20 @@ public sealed class InscritosDaEdicaoDoEnem : IInscritosDaEdicaoDoEnem
         return [.. cpfs.Values.Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal)];
     }
 
+    public async Task<IReadOnlyList<IndiceCegoDoCpf>> ListarIndicesDasInscricoesAsync(
+        IReadOnlyCollection<Guid> inscricaoIds, CancellationToken cancellationToken = default)
+    {
+        ConferirOLimiteDeUmaParte(inscricaoIds);
+        if (inscricaoIds.Count == 0)
+        {
+            return [];
+        }
+        Guid[] ids = [.. inscricaoIds];
+        List<byte[]> indices = await _context.Inscricoes.AsNoTracking().Where(i => ids.Contains(i.Id))
+            .Select(i => i.CpfIndice).Distinct().ToListAsync(cancellationToken).ConfigureAwait(false);
+        return [.. indices.Select(static indice => IndiceCegoDoCpf.De(indice))];
+    }
+
     private static void ConferirOLimiteDeUmaParte(IReadOnlyCollection<Guid> inscricaoIds)
     {
         ArgumentNullException.ThrowIfNull(inscricaoIds);

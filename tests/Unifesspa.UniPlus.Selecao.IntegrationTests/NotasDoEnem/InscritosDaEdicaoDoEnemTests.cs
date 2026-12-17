@@ -8,6 +8,7 @@ using Microsoft.EntityFrameworkCore;
 
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
+using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Readers;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Records;
@@ -104,6 +105,41 @@ public sealed class InscritosDaEdicaoDoEnemTests : IClassFixture<InscricaoDbFixt
         var leitor = new InscritosDaEdicaoDoEnem(contexto, _fixture.Encryption);
         Guid[] ids = [.. Enumerable.Range(0, 1001).Select(_ => Guid.NewGuid())];
         Func<Task> listar = () => leitor.ListarCpfsDasInscricoesAsync(ids);
+        await listar.Should().ThrowAsync<ArgumentException>();
+    }
+
+    [Fact]
+    public async Task ListarIndicesDasInscricoesAsync_SelecionadasECancelada_RetornaIndicesDistintos()
+    {
+        Escopo primeiro = await NovoEscopoAsync(_fixture);
+        Escopo segundo = await NovoEscopoAsync(_fixture);
+        Guid pessoa = await InscreverAsync(_fixture, primeiro, PersonasDeTeste.Candidatas[0]);
+        Guid repetida = await InscreverAsync(_fixture, segundo, PersonasDeTeste.Candidatas[0]);
+        Guid cancelada = await InscreverAsync(_fixture, primeiro, PersonasDeTeste.Candidatas[1], SituacaoInscricao.Cancelada);
+        await InscreverAsync(_fixture, primeiro, PersonasDeTeste.Candidatas[2]);
+        await using UniPlusDbContext contexto = _fixture.CreateDbContext();
+        List<byte[]> esperados = await contexto.Inscricoes.Where(i => i.Id == pessoa || i.Id == cancelada).Select(i => i.CpfIndice).ToListAsync();
+        var leitor = new InscritosDaEdicaoDoEnem(contexto, _fixture.Encryption);
+        (await leitor.ListarIndicesDasInscricoesAsync([pessoa, repetida, cancelada]))
+            .Should().BeEquivalentTo(esperados.Select(indice => IndiceCegoDoCpf.De(indice)));
+    }
+
+    [Fact]
+    public async Task ListarIndicesDasInscricoesAsync_ListaVazia_RetornaVazioSemConsultarBanco()
+    {
+        await using UniPlusDbContext contexto = _fixture.CreateDbContext();
+        await contexto.DisposeAsync();
+        var leitor = new InscritosDaEdicaoDoEnem(contexto, _fixture.Encryption);
+        (await leitor.ListarIndicesDasInscricoesAsync([])).Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task ListarIndicesDasInscricoesAsync_MaisDeMilIds_LancaArgumentException()
+    {
+        await using UniPlusDbContext contexto = _fixture.CreateDbContext();
+        var leitor = new InscritosDaEdicaoDoEnem(contexto, _fixture.Encryption);
+        Guid[] ids = [.. Enumerable.Range(0, 1001).Select(_ => Guid.NewGuid())];
+        Func<Task> listar = () => leitor.ListarIndicesDasInscricoesAsync(ids);
         await listar.Should().ThrowAsync<ArgumentException>();
     }
 
