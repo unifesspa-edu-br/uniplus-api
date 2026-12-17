@@ -50,7 +50,7 @@ public sealed class RevogarDesignacaoNaBancaCommandHandlerTests
         cenario.Acesso.ExigirAsync(default!, default, default).ReturnsForAnyArgs(acesso);
         Result resultado = await cenario.Revogar(Guid.NewGuid());
         resultado.Error!.Code.Should().Be(codigo);
-        await cenario.Repositorio.DidNotReceiveWithAnyArgs().ObterParaMutacaoAsync(default, default, default, default, default);
+        await cenario.Repositorio.DidNotReceiveWithAnyArgs().ObterParaAlterarDesignacoesESubstituicoesAsync(default, default, default, default, default);
     }
 
     [Theory]
@@ -77,6 +77,22 @@ public sealed class RevogarDesignacaoNaBancaCommandHandlerTests
         Result resultado = await cenario.Revogar(designacao.Id);
         resultado.Error!.Code.Should().Be(ComposicaoDaBancaErrorCodes.ConflitoDeConcorrencia);
         cenario.Unidade.Received(1).DescartarAlteracoesNaoSalvas();
+    }
+
+    [Fact]
+    public async Task Handle_ComposicaoCarregada_LeRelogioDepoisDoRepositorio()
+    {
+        Cenario cenario = new();
+        DesignacaoNaBanca designacao = cenario.Designacao(FuncaoNaBanca.Presidencia);
+        cenario.Composicao([designacao], []);
+        TimeProvider relogio = Substitute.For<TimeProvider>();
+        relogio.GetUtcNow().Returns(Cenario.Agora);
+        (await cenario.Revogar(designacao.Id, relogio)).IsSuccess.Should().BeTrue();
+        Received.InOrder(() =>
+        {
+            _ = cenario.Repositorio.ObterParaAlterarDesignacoesESubstituicoesAsync(Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<Guid?>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>());
+            _ = relogio.GetUtcNow();
+        });
     }
 
     private sealed class Cenario
@@ -113,10 +129,10 @@ public sealed class RevogarDesignacaoNaBancaCommandHandlerTests
                 TextoSensivelCifrado.Reidratar([1, 2]), Agora.AddDays(-2));
 
         internal void Composicao(DesignacaoNaBanca[] designacoes, SubstituicaoNaBanca[] substituicoes) =>
-            Repositorio.ObterParaMutacaoAsync(_processo, _fase, null, _banca, Arg.Any<CancellationToken>())
+            Repositorio.ObterParaAlterarDesignacoesESubstituicoesAsync(_processo, _fase, null, _banca, Arg.Any<CancellationToken>())
                 .Returns(new ComposicaoDaBanca(_banca, designacoes, substituicoes));
 
-        internal Task<Result> Revogar(Guid id) => new RevogacaoDaDesignacaoNaBancaHandler(Acesso, _fases, Repositorio, _usuario, new FakeTimeProvider(Agora), Unidade)
+        internal Task<Result> Revogar(Guid id, TimeProvider? relogio = null) => new RevogacaoDaDesignacaoNaBancaHandler(Acesso, _fases, Repositorio, _usuario, relogio ?? new FakeTimeProvider(Agora), Unidade)
             .Handle(new(_processo, _fase, null, _banca, id), CancellationToken.None);
     }
 }

@@ -34,7 +34,7 @@ public sealed class RegistroDaSubstituicaoNaBancaTests
         c.Acesso.ExigirAsync(default!, default, default).ReturnsForAnyArgs(ResultadoDoAcesso.Negado);
         Result<Guid> resultado = await c.Registrar();
         resultado.Error!.Code.Should().Be(ComposicaoDaBancaErrorCodes.ComposicaoNaoEncontrada);
-        await c.Repositorio.DidNotReceiveWithAnyArgs().ObterParaMutacaoAsync(default, default, default, default, default);
+        await c.Repositorio.DidNotReceiveWithAnyArgs().ObterParaAlterarDesignacoesESubstituicoesAsync(default, default, default, default, default);
         await c.Atuacoes.DidNotReceiveWithAnyArgs().ObterEmOutrasBancasAsync(default, default, default!, default!, default);
     }
 
@@ -138,7 +138,7 @@ public sealed class RegistroDaSubstituicaoNaBancaTests
     public async Task Registrar_BancaInexistenteComPedidoMalformado_DevolveOMesmoNaoEncontradoDoPedidoBemFormado()
     {
         Cenario c = new(comSuplente: true);
-        c.Repositorio.ObterParaMutacaoAsync(default, default, default, default, default).ReturnsForAnyArgs((ComposicaoDaBanca?)null);
+        c.Repositorio.ObterParaAlterarDesignacoesESubstituicoesAsync(default, default, default, default, default).ReturnsForAnyArgs((ComposicaoDaBanca?)null);
         Result<Guid> bemFormado = await c.Registrar();
         c.Comando = c.Comando with { Substituta = new(null, null) };
         Result<Guid> malformado = await c.Registrar();
@@ -315,7 +315,7 @@ public sealed class RegistroDaSubstituicaoNaBancaTests
         }
 
         public void Compor(params DesignacaoNaBanca[] designacoes) =>
-            Repositorio.ObterParaMutacaoAsync(_processo, _fase, null, _banca, Arg.Any<CancellationToken>()).Returns(new ComposicaoDaBanca(_banca, designacoes, []));
+            Repositorio.ObterParaAlterarDesignacoesESubstituicoesAsync(_processo, _fase, null, _banca, Arg.Any<CancellationToken>()).Returns(new ComposicaoDaBanca(_banca, designacoes, []));
 
         public DesignacaoNaBanca Criar(TitularidadeNaBanca titularidade, FuncaoNaBanca funcao)
         {

@@ -4,86 +4,74 @@ using AwesomeAssertions;
 
 using NSubstitute;
 
-using Unifesspa.UniPlus.Application.Abstractions.Authentication;
-using Unifesspa.UniPlus.Application.Abstractions.Interfaces;
 using Unifesspa.UniPlus.Authorization.Abstractions;
 using Unifesspa.UniPlus.Authorization.Contracts;
 using Unifesspa.UniPlus.Infrastructure.Core.Cryptography;
-using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
 using Unifesspa.UniPlus.Kernel.Results;
-using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Application.Commands.ComposicaoDasBancas;
 using Unifesspa.UniPlus.Selecao.Domain.ComposicaoDasBancas;
-using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
-using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Repositories;
-using Unifesspa.UniPlus.Testes.Compartilhado;
+using Unifesspa.UniPlus.Selecao.IntegrationTests.Rascunhos;
+
+using static Unifesspa.UniPlus.Selecao.IntegrationTests.ProcessosSeletivos.ApoioDoBloqueioDaBanca;
 
 public sealed class SubstituicaoNaBancaConcorrenciaTests(ProcessoSeletivoDbFixture fixture) : IClassFixture<ProcessoSeletivoDbFixture>
 {
+    private const int RepeticoesPadrao = 20;
+
+    [Theory]
+    [InlineData(5, 7)]
+    [InlineData(4, 6)]
+    public async Task Registrar_PeriodosSemSobreposicao_AmbasGravam(int inicio, int fim) => await ExecutarAsync(inicio, fim, false);
+
     [Fact]
-    public async Task Registrar_ExecucoesSimultaneasComSobreposicao_UmaGravaEOutraRecusa()
+    public async Task Registrar_PeriodosSobrepostosRepetidos_UmaGravaEOutraRecebePeriodoSobrepostoSemImpasse()
     {
-        await using CenarioDeDesignacaoParaAutorizacao cenario = await CenarioDeDesignacaoParaAutorizacao.CriarAsync(fixture);
-        await using UniPlusDbContext primeiro = fixture.CreateDbContext();
-        await using UniPlusDbContext segundo = fixture.CreateDbContext();
-        IUniPlusEncryptionService cifra = CriarCifraSincronizada();
-        RegistrarSubstituicaoNaBancaCommand comando = new(cenario.ProcessoId, cenario.Banca.FaseId, null,
-            cenario.Banca.BancaId, cenario.Presidencia.Id, new(cenario.VicePresidencia.Id, null),
-            new(CenarioDeDesignacaoParaAutorizacao.Inicio.AddDays(2), CenarioDeDesignacaoParaAutorizacao.Inicio.AddDays(4), "motivo"));
-        RegistroDaSubstituicaoNaBancaHandler servico1 = CriarServico(primeiro, cifra, comando);
-        RegistroDaSubstituicaoNaBancaHandler servico2 = CriarServico(segundo, cifra, comando);
-        Result<Guid>[] resultados = await Task.WhenAll(servico1.Handle(comando, default), servico2.Handle(comando, default));
-        resultados.Count(r => r.IsSuccess).Should().Be(1);
-        resultados.Single(r => r.IsFailure).Error!.Code.Should().Be(ComposicaoDaBancaErrorCodes.PeriodoSobreposto);
+        string? valor = Environment.GetEnvironmentVariable("UNIPLUS_REPETICOES_DA_SUBSTITUICAO");
+        int repeticoes = valor is null ? RepeticoesPadrao : int.Parse(valor, System.Globalization.CultureInfo.InvariantCulture);
+        for (int i = 0; i < repeticoes; i++) { await ExecutarAsync(2, 4, true); }
     }
 
-    private static IUniPlusEncryptionService CriarCifraSincronizada()
+    private async Task ExecutarAsync(int inicio, int fim, bool sobrepostos)
     {
+        await using CenarioDeDesignacaoParaAutorizacao cenario = await CenarioDeDesignacaoParaAutorizacao.CriarAsync(fixture);
+        await using TransacaoQueRetemBloqueios primeira = await TransacaoQueRetemBloqueios.IniciarAsync(fixture);
+        await using TransacaoQueRetemBloqueios segunda = await TransacaoQueRetemBloqueios.IniciarAsync(fixture);
+        IUniPlusEncryptionService cifra = Cifra();
+        IVerificadorDeAcesso acesso = CriarAcessoSincronizado();
+        RegistrarSubstituicaoNaBancaCommand comando1 = Comando(cenario, 2, 4);
+        RegistrarSubstituicaoNaBancaCommand comando2 = Comando(cenario, inicio, fim);
+        Result<Guid>[] resultados = await Task.WhenAll(RegistrarAsync(primeira, cifra, acesso, comando1),
+            RegistrarAsync(segunda, cifra, acesso, comando2));
+        resultados.Count(r => r.IsSuccess).Should().Be(sobrepostos ? 1 : 2);
+        if (sobrepostos) { resultados.Single(r => r.IsFailure).Error!.Code.Should().Be(ComposicaoDaBancaErrorCodes.PeriodoSobreposto); }
+        (await cenario.SubstituicoesDaBancaAsync(cenario.Banca.BancaId)).Should().Be(sobrepostos ? 1 : 2);
+    }
+
+    private static IVerificadorDeAcesso CriarAcessoSincronizado()
+    {
+        IVerificadorDeAcesso acesso = Substitute.For<IVerificadorDeAcesso>();
         TaskCompletionSource prontas = new(TaskCreationOptions.RunContinuationsAsynchronously);
         int quantidade = 0;
-        IUniPlusEncryptionService cifra = Substitute.For<IUniPlusEncryptionService>();
-        cifra.EncryptAsync(default!, default!, default).ReturnsForAnyArgs(async _ =>
+        acesso.ExigirAsync(default!, default, default).ReturnsForAnyArgs(async _ =>
         {
             if (Interlocked.Increment(ref quantidade) == 2) { prontas.SetResult(); }
             await prontas.Task.WaitAsync(TimeSpan.FromSeconds(20));
-            return new byte[] { 1, 2, 3 };
+            return ResultadoDoAcesso.Permitido;
         });
-        return cifra;
+        return acesso;
     }
 
-    private static (IVerificadorDeAcesso, IUnidadeDaFaseNaVersaoVigente) CriarAcesso(RegistrarSubstituicaoNaBancaCommand comando)
+    private static async Task<Result<Guid>> RegistrarAsync(TransacaoQueRetemBloqueios transacao, IUniPlusEncryptionService cifra,
+        IVerificadorDeAcesso acesso, RegistrarSubstituicaoNaBancaCommand comando)
     {
-        IVerificadorDeAcesso acesso = Substitute.For<IVerificadorDeAcesso>();
-        acesso.ExigirAsync(default!, default, default).ReturnsForAnyArgs(ResultadoDoAcesso.Permitido);
-        IUnidadeDaFaseNaVersaoVigente fases = Substitute.For<IUnidadeDaFaseNaVersaoVigente>();
-        fases.DaFaseAsync(comando.ProcessoId, comando.FaseId, default).ReturnsForAnyArgs(new UnidadeDaFase(comando.FaseId, Guid.NewGuid()));
-        return (acesso, fases);
+        Result<Guid> resultado = await MontarRegistro(transacao, comando, cifra, acesso).Handle(comando, default);
+        if (resultado.IsSuccess) { await transacao.ConfirmarAsync(); }
+        return resultado;
     }
 
-    private static IUserContext CriarUsuario()
-    {
-        IUserContext usuario = Substitute.For<IUserContext>();
-        usuario.Issuer.Returns("emissor");
-        usuario.UserId.Returns("conta");
-        return usuario;
-    }
+    private static RegistrarSubstituicaoNaBancaCommand Comando(CenarioDeDesignacaoParaAutorizacao cenario, int inicio, int fim) =>
+        new(cenario.ProcessoId, cenario.Banca.FaseId, null, cenario.Banca.BancaId, cenario.Presidencia.Id,
+            new(cenario.VicePresidencia.Id, null), new(CenarioDeDesignacaoParaAutorizacao.Inicio.AddDays(inicio),
+                CenarioDeDesignacaoParaAutorizacao.Inicio.AddDays(fim), "motivo"));
 
-    private static RegistroDaSubstituicaoNaBancaHandler CriarServico(UniPlusDbContext contexto, IUniPlusEncryptionService cifra,
-        RegistrarSubstituicaoNaBancaCommand comando)
-    {
-        (IVerificadorDeAcesso acesso, IUnidadeDaFaseNaVersaoVigente fases) = CriarAcesso(comando);
-        IUserContext usuario = CriarUsuario();
-        IUnitOfWork unidade = Substitute.For<IUnitOfWork>();
-        unidade.SalvarAlteracoesAsync(Arg.Any<CancellationToken>()).Returns(info => contexto.SaveChangesAsync(info.Arg<CancellationToken>()));
-        unidade.When(u => u.DescartarAlteracoesNaoSalvas()).Do(_ => contexto.ChangeTracker.Clear());
-        IProcessoSeletivoRepository processos = Substitute.For<IProcessoSeletivoRepository>();
-        IRegistroCodecsEnvelope codecs = Substitute.For<IRegistroCodecsEnvelope>();
-        AtuacoesDaPessoaNasBancas leituraDasAtuacoes = new(contexto);
-        AtuacoesDaSubstitutaNasBancas atuacoes = new(processos, codecs, leituraDasAtuacoes);
-        ComposicaoDaBancaRepository repositorio = new(contexto, cifra, Microsoft.Extensions.Options.Options.Create(new TravaDoProcessoOptions()));
-        AutoriaDoAto autoria = new(usuario, new RelogioFixo(CenarioDeDesignacaoParaAutorizacao.Inicio));
-        SubstituicaoComSuplenteDaPortaria suplenteDaPortaria = new(repositorio,
-            new LeituraDaDesignacao(processos, codecs, Substitute.For<IInscricaoDoSujeitoNoProcesso>(), leituraDasAtuacoes), autoria);
-        return new RegistroDaSubstituicaoNaBancaHandler(acesso, fases, repositorio, atuacoes, autoria, suplenteDaPortaria, unidade);
-    }
 }

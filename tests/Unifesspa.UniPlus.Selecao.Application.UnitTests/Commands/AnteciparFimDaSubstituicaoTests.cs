@@ -26,7 +26,7 @@ public sealed class AnteciparFimDaSubstituicaoTests
         Cenario c = new();
         c.Acesso.ExigirAsync(default!, default, default).ReturnsForAnyArgs(ResultadoDoAcesso.Negado);
         (await c.Executar()).Error!.Code.Should().Be(ComposicaoDaBancaErrorCodes.SubstituicaoNaoEncontrada);
-        await c.Repositorio.DidNotReceiveWithAnyArgs().ObterParaMutacaoAsync(default, default, default, default, default);
+        await c.Repositorio.DidNotReceiveWithAnyArgs().ObterParaAlterarDesignacoesESubstituicoesAsync(default, default, default, default, default);
     }
 
     [Fact]
@@ -38,7 +38,7 @@ public sealed class AnteciparFimDaSubstituicaoTests
             .Returns(new UnidadeDaFase(c.Comando.FaseId, Guid.NewGuid()));
         Result resultado = await c.Servico.Handle(c.Comando with { ProcessoId = outroProcesso }, default);
         resultado.Error!.Code.Should().Be(ComposicaoDaBancaErrorCodes.SubstituicaoNaoEncontrada);
-        await c.Repositorio.Received(1).ObterParaMutacaoAsync(outroProcesso, c.Comando.FaseId, null, c.Comando.BancaId, default);
+        await c.Repositorio.Received(1).ObterParaAlterarDesignacoesESubstituicoesAsync(outroProcesso, c.Comando.FaseId, null, c.Comando.BancaId, default);
     }
 
     [Fact]
@@ -82,7 +82,7 @@ public sealed class AnteciparFimDaSubstituicaoTests
         Cenario c = new();
         Guid etapa = Guid.NewGuid();
         c.Fases.DaEtapaAsync(c.Comando.ProcessoId, etapa, Arg.Any<CancellationToken>()).Returns(new UnidadeDaFase(c.Comando.FaseId, Guid.NewGuid()));
-        c.Repositorio.ObterParaMutacaoAsync(c.Comando.ProcessoId, c.Comando.FaseId, etapa, c.Comando.BancaId, default)
+        c.Repositorio.ObterParaAlterarDesignacoesESubstituicoesAsync(c.Comando.ProcessoId, c.Comando.FaseId, etapa, c.Comando.BancaId, default)
             .ReturnsForAnyArgs(new ComposicaoDaBanca(c.Comando.BancaId, [], [c.Substituicao]));
         (await c.Servico.Handle(c.Comando with { EtapaId = etapa }, default)).IsSuccess.Should().BeTrue();
         await c.Fases.Received(1).DaEtapaAsync(c.Comando.ProcessoId, etapa, Arg.Any<CancellationToken>());
@@ -107,7 +107,7 @@ public sealed class AnteciparFimDaSubstituicaoTests
         c.Acesso.ExigirAsync(Arg.Any<PermissionRequirement>(), Arg.Is<ResourceContext>(r => r.UnidadeProprietariaId == outra),
             Arg.Any<CancellationToken>()).Returns(ResultadoDoAcesso.Permitido);
         (await c.Executar()).Error!.Code.Should().Be(ComposicaoDaBancaErrorCodes.SubstituicaoNaoEncontrada);
-        await c.Repositorio.DidNotReceiveWithAnyArgs().ObterParaMutacaoAsync(default, default, default, default, default);
+        await c.Repositorio.DidNotReceiveWithAnyArgs().ObterParaAlterarDesignacoesESubstituicoesAsync(default, default, default, default, default);
     }
 
     private sealed class Cenario
@@ -130,7 +130,7 @@ public sealed class AnteciparFimDaSubstituicaoTests
             Comando = new(processo, fase, null, banca, Substituicao.Id);
             Fases.DaFaseAsync(processo, fase, Arg.Any<CancellationToken>()).Returns(new UnidadeDaFase(fase, Guid.NewGuid()));
             Acesso.ExigirAsync(default!, default, default).ReturnsForAnyArgs(ResultadoDoAcesso.Permitido);
-            Repositorio.ObterParaMutacaoAsync(processo, fase, null, banca, Arg.Any<CancellationToken>())
+            Repositorio.ObterParaAlterarDesignacoesESubstituicoesAsync(processo, fase, null, banca, Arg.Any<CancellationToken>())
                 .Returns(new ComposicaoDaBanca(banca, [], [Substituicao]));
             Repositorio.ObterParaLeituraAsync(processo, fase, null, banca, Arg.Any<CancellationToken>())
                 .Returns(new ComposicaoDaBanca(banca, [], [Substituicao]));
