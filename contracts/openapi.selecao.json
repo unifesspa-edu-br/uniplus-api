@@ -29086,6 +29086,7 @@
           "geradoEm",
           "totalDeCpfs",
           "totalDePartes",
+          "partesRecebidas",
           "partes"
         ],
         "type": "object",
@@ -29121,6 +29122,10 @@
             "format": "int32"
           },
           "totalDePartes": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "partesRecebidas": {
             "type": "integer",
             "format": "int32"
           },
@@ -33186,7 +33191,8 @@
       "ParteDoEnvioDto": {
         "required": [
           "numero",
-          "totalDeCpfs"
+          "totalDeCpfs",
+          "recebimentos"
         ],
         "type": "object",
         "properties": {
@@ -33197,6 +33203,12 @@
           "totalDeCpfs": {
             "type": "integer",
             "format": "int32"
+          },
+          "recebimentos": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RecebimentoDaParteDto"
+            }
           }
         }
       },
@@ -35226,6 +35238,28 @@
             "items": {
               "$ref": "#/components/schemas/ItemDeErroDeCampo"
             }
+          }
+        }
+      },
+      "RecebimentoDaParteDto": {
+        "required": [
+          "id",
+          "importacaoId",
+          "recebidoEm"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "importacaoId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "recebidoEm": {
+            "type": "string",
+            "format": "date-time"
           }
         }
       },
