@@ -12,10 +12,10 @@ using static Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.Assin
 /// <summary>A lista de assinantes de uma fase: a ordem que guarda e as recusas de cada posição.</summary>
 public sealed class RegrasDosAssinantesTests
 {
-    private const string CaminhoDaLista = "/cronograma/fases/0/assinantes";
+    private const string CaminhoDaLista = "fases[0].assinantes";
 
     private static Result Conferir(string[] codigos, Guid? unidadeDaFase, params PessoaDoCadastroDeAssinantes[] cadastro) =>
-        RegrasDosAssinantes.Conferir(codigos, unidadeDaFase, Cadastro(cadastro), Estrutura(), CaminhoDaLista);
+        RegrasDosAssinantes.Conferir(codigos, unidadeDaFase, Cadastro(cadastro), Estrutura(), CaminhoDaLista, "fases[0]");
 
     [Fact(DisplayName = "A lista guarda a ordem declarada: Betina na primeira posição e Breno na segunda")]
     public void Lista_GuardaAOrdemDeclarada()
@@ -50,7 +50,7 @@ public sealed class RegrasDosAssinantesTests
         Result resultado = Conferir(["betina", "breno", "betina"], Cga, Pessoa("betina", "Betina", Cga), Pessoa("breno", "Breno", Cga));
 
         resultado.Errors.Should().ContainSingle()
-            .Which.Should().Match<FieldError>(e => e.Field == "/cronograma/fases/0/assinantes/2" && e.Error.Code == AssinantesErrorCodes.Repetido);
+            .Which.Should().Match<FieldError>(e => e.Field == "fases[0].assinantes[2]" && e.Error.Code == AssinantesErrorCodes.Repetido);
     }
 
     [Fact(DisplayName = "Pessoa inativa é recusada pela posição, com o código de inativa")]
@@ -59,7 +59,7 @@ public sealed class RegrasDosAssinantesTests
         Result resultado = Conferir(["betina", "breno"], Cga, Pessoa("betina", "Betina", Cga), Pessoa("breno", "Breno", Cga, ativa: false));
 
         resultado.Errors.Should().ContainSingle()
-            .Which.Should().Match<FieldError>(e => e.Field == "/cronograma/fases/0/assinantes/1" && e.Error.Code == AssinantesErrorCodes.Inativo);
+            .Which.Should().Match<FieldError>(e => e.Field == "fases[0].assinantes[1]" && e.Error.Code == AssinantesErrorCodes.Inativo);
     }
 
     [Fact(DisplayName = "Pessoa com aceite pendente é recusada pela posição, com o código de sem aceite")]
@@ -68,7 +68,7 @@ public sealed class RegrasDosAssinantesTests
         Result resultado = Conferir(["isabella"], Cga, Pessoa("isabella", "Isabella", Cga, aceiteVigente: false));
 
         resultado.Errors.Should().ContainSingle()
-            .Which.Should().Match<FieldError>(e => e.Field == "/cronograma/fases/0/assinantes/0" && e.Error.Code == AssinantesErrorCodes.SemAceiteVigente);
+            .Which.Should().Match<FieldError>(e => e.Field == "fases[0].assinantes[0]" && e.Error.Code == AssinantesErrorCodes.SemAceiteVigente);
     }
 
     [Fact(DisplayName = "Pessoa inativa e sem aceite recebe só a recusa de inativa, a primeira que orienta")]
@@ -136,10 +136,39 @@ public sealed class RegrasDosAssinantesTests
         EstruturaDasUnidadesAtivas estrutura = new([new(primeira, segunda), new(segunda, primeira), new(fora, null)]);
 
         Result resultado = RegrasDosAssinantes.Conferir(
-            ["betina"], primeira, Cadastro(Pessoa("betina", "Betina", fora)), estrutura, CaminhoDaLista);
+            ["betina"], primeira, Cadastro(Pessoa("betina", "Betina", fora)), estrutura, CaminhoDaLista, "fases[0]");
 
         resultado.Errors.Should().ContainSingle()
-            .Which.Should().Match<FieldError>(e => e.Field == null && e.Error.Code == AssinantesErrorCodes.HierarquiaComCiclo);
+            .Which.Should().Match<FieldError>(e => e.Field == "fases[0]" && e.Error.Code == AssinantesErrorCodes.HierarquiaComCiclo);
+    }
+
+    [Fact]
+    public void Conferir_RecusasDePessoaEAutoridade_DevolveNaOrdemDasFamilias()
+    {
+        Result resultado = Conferir(["sem-autoridade", "ausente", "inativa", "inativa", "sem-aceite"], Cga,
+            Pessoa("sem-autoridade", "Pessoa fictícia", Ceps), Pessoa("inativa", "Pessoa fictícia", Cga, ativa: false),
+            Pessoa("sem-aceite", "Pessoa fictícia", Cga, aceiteVigente: false));
+
+        resultado.Errors.Select(e => (e.Field, e.Error.Code)).Should().Equal(
+            ("fases[0].assinantes[1]", AssinantesErrorCodes.NaoCadastrado),
+            ("fases[0].assinantes[2]", AssinantesErrorCodes.Inativo),
+            ("fases[0].assinantes[3]", AssinantesErrorCodes.Repetido),
+            ("fases[0].assinantes[4]", AssinantesErrorCodes.SemAceiteVigente),
+            ("fases[0].assinantes[0]", AssinantesErrorCodes.SemAutoridadePelaUnidadeDaFase));
+    }
+
+    [Fact]
+    public void Conferir_CicloEPessoasInaptas_PreservaAsRecusasEApontaAFase()
+    {
+        Guid unidade = Guid.NewGuid();
+        EstruturaDasUnidadesAtivas estrutura = new([new(unidade, unidade)]);
+        Result resultado = RegrasDosAssinantes.Conferir(["ausente", "ausente"], unidade,
+            Cadastro(), estrutura, CaminhoDaLista, "fases[0]");
+
+        resultado.Errors.Select(e => (e.Field, e.Error.Code)).Should().Equal(
+            ("fases[0].assinantes[0]", AssinantesErrorCodes.NaoCadastrado),
+            ("fases[0].assinantes[1]", AssinantesErrorCodes.Repetido),
+            ("fases[0]", AssinantesErrorCodes.HierarquiaComCiclo));
     }
 
     [Fact(DisplayName = "A lista não deixa recuperar o armazenamento para trocar códigos ou a ordem")]

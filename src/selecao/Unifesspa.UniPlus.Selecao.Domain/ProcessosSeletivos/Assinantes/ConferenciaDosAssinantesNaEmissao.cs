@@ -9,7 +9,7 @@ using Unifesspa.UniPlus.Kernel.Results;
 /// </summary>
 internal static class ConferenciaDosAssinantesNaEmissao
 {
-    internal const string CaminhoDaLista = "/assinantes";
+    internal const string CaminhoDaLista = "assinantes";
 
     internal static Result<AssinantesDaEmissao> Conferir(
         AssinantesDaFase assinantes,
@@ -26,7 +26,7 @@ internal static class ConferenciaDosAssinantesNaEmissao
                 AssinantesErrorCodes.EmissaoSemAssinantes, "O documento da fase não é emitido sem assinantes."));
         }
 
-        Result conferencia = RegrasDosAssinantes.Conferir(assinantes.Codigos, unidadeDaFase, cadastro, estrutura, CaminhoDaLista);
+        Result conferencia = RegrasDosAssinantes.Conferir(assinantes.Codigos, unidadeDaFase, cadastro, estrutura, CaminhoDaLista, caminhoDaFase: null);
 
         return conferencia.IsFailure
             ? Result<AssinantesDaEmissao>.ValidationFailure(conferencia.Errors)
