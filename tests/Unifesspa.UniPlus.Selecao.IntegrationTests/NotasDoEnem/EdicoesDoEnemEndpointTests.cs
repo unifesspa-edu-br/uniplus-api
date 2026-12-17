@@ -2,8 +2,11 @@ namespace Unifesspa.UniPlus.Selecao.IntegrationTests.NotasDoEnem;
 
 using System.Net;
 using System.Text.Json;
+
 using AwesomeAssertions;
+
 using Outbox.Cascading;
+
 using static ApoioDaImportacaoDeNotasDeTeste;
 
 [Collection(CascadingCollection.Name)]

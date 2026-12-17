@@ -1,6 +1,7 @@
 namespace Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Readers;
 
 using Microsoft.EntityFrameworkCore;
+
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
@@ -42,8 +43,14 @@ public sealed class LeitorDasEdicoesDoEnem(UniPlusDbContext context) : ILeitorDa
         var envios = await geracoes.Where(geracao => geracao.ProcessoSeletivoId == processoId && codigos.Contains(geracao.EdicaoCodigo)
                 && !geracoes.Any(outro => outro.ProcessoSeletivoId == processoId && outro.EdicaoCodigo == geracao.EdicaoCodigo
                     && EF.Property<long>(outro, GeracaoDeEnvioAoInepConfiguration.OrdemDeRegistro) > EF.Property<long>(geracao, GeracaoDeEnvioAoInepConfiguration.OrdemDeRegistro)))
-            .Select(geracao => new { geracao.EdicaoCodigo, geracao.Id, geracao.GeradoEm, geracao.TotalDeCpfs,
-                TotalDePartes = geracao.InscricoesNasPartes.Select(parte => parte.NumeroDaParte).Distinct().Count() })
+            .Select(geracao => new
+            {
+                geracao.EdicaoCodigo,
+                geracao.Id,
+                geracao.GeradoEm,
+                geracao.TotalDeCpfs,
+                TotalDePartes = geracao.InscricoesNasPartes.Select(parte => parte.NumeroDaParte).Distinct().Count()
+            })
             .ToListAsync(cancellationToken).ConfigureAwait(false);
         return envios.ToDictionary(static geracao => geracao.EdicaoCodigo,
             static geracao => new ResumoDoUltimoEnvio(geracao.Id, geracao.GeradoEm, geracao.TotalDeCpfs, geracao.TotalDePartes), StringComparer.Ordinal);
@@ -53,8 +60,13 @@ public sealed class LeitorDasEdicoesDoEnem(UniPlusDbContext context) : ILeitorDa
     {
         IQueryable<OcorrenciaDoLoteDeNotas> ocorrencias = context.OcorrenciasDoLoteDeNotas.AsNoTracking();
         var registros = await context.RecebimentosDePartesDoEnvio.AsNoTracking().Where(recebimento => envios.Contains(recebimento.GeracaoDeEnvioId))
-            .Select(recebimento => new { recebimento.GeracaoDeEnvioId, recebimento.NumeroDaParte, recebimento.ImportacaoId,
-                Ocorrencias = ocorrencias.Count(ocorrencia => ocorrencia.LoteId == recebimento.ImportacaoId) })
+            .Select(recebimento => new
+            {
+                recebimento.GeracaoDeEnvioId,
+                recebimento.NumeroDaParte,
+                recebimento.ImportacaoId,
+                Ocorrencias = ocorrencias.Count(ocorrencia => ocorrencia.LoteId == recebimento.ImportacaoId)
+            })
             .ToListAsync(cancellationToken).ConfigureAwait(false);
         return registros.GroupBy(static recebimento => recebimento.GeracaoDeEnvioId).ToDictionary(static grupo => grupo.Key,
             static grupo => new ResumoDosRecebimentos(grupo.Select(recebimento => recebimento.NumeroDaParte).Distinct().Count(),

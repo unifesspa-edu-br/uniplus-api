@@ -1,7 +1,9 @@
 namespace Unifesspa.UniPlus.Selecao.Application.Services.NotasDoEnem;
 
 using System.Globalization;
+
 using Domain.Errors;
+
 using Kernel.Results;
 
 /// <summary>Identifica a parte informada para o retorno recebido.</summary>

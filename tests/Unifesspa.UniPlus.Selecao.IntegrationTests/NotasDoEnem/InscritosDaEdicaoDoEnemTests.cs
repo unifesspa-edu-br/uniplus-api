@@ -148,8 +148,14 @@ public sealed class InscritosDaEdicaoDoEnemTests : IClassFixture<InscricaoDbFixt
         RespostaDaInscricaoRecord primeira = await contexto.RespostasDaInscricao.SingleAsync(r => r.InscricaoId == inscricao && r.ValorCodigo == Edicao);
         contexto.RespostasDaInscricao.Add(new RespostaDaInscricaoRecord
         {
-            Id = Guid.NewGuid(), InscricaoId = inscricao, PreenchimentoId = primeira.PreenchimentoId,
-            DadoCodigo = primeira.DadoCodigo, Origem = primeira.Origem, Tipo = primeira.Tipo, Posicao = 1, ValorCodigo = "2024",
+            Id = Guid.NewGuid(),
+            InscricaoId = inscricao,
+            PreenchimentoId = primeira.PreenchimentoId,
+            DadoCodigo = primeira.DadoCodigo,
+            Origem = primeira.Origem,
+            Tipo = primeira.Tipo,
+            Posicao = 1,
+            ValorCodigo = "2024",
         });
         await contexto.SaveChangesAsync();
     }
@@ -170,21 +176,39 @@ public sealed class InscritosDaEdicaoDoEnemTests : IClassFixture<InscricaoDbFixt
 
     private static InscricaoRecord CopiarInscricao(InscricaoRecord modelo, Guid id) => new()
     {
-        Id = id, ProcessoSeletivoId = modelo.ProcessoSeletivoId, CpfIndice = SHA256.HashData(id.ToByteArray()),
-        ContaId = $"conta-{id:N}", EmissorToken = modelo.EmissorToken, Situacao = modelo.Situacao,
-        VersaoFormularioId = modelo.VersaoFormularioId, NumeroInscricao = $"UNI-{id.ToString("N")[..16]}", Revisao = 1, CreatedAt = modelo.CreatedAt,
+        Id = id,
+        ProcessoSeletivoId = modelo.ProcessoSeletivoId,
+        CpfIndice = SHA256.HashData(id.ToByteArray()),
+        ContaId = $"conta-{id:N}",
+        EmissorToken = modelo.EmissorToken,
+        Situacao = modelo.Situacao,
+        VersaoFormularioId = modelo.VersaoFormularioId,
+        NumeroInscricao = $"UNI-{id.ToString("N")[..16]}",
+        Revisao = 1,
+        CreatedAt = modelo.CreatedAt,
     };
 
     private static PreenchimentoDoFormularioRecord CriarPreenchimento(InscricaoRecord modelo, Guid id) => new()
     {
-        Id = id, InscricaoId = id, FormularioCodigo = "INSCRICAO", FaseChave = "INSCRICAO",
-        VersaoConfiguracaoId = modelo.VersaoFormularioId, Motivo = MotivoDoPreenchimento.Formulario,
-        Situacao = SituacaoDoPreenchimento.Rascunho, CreatedAt = modelo.CreatedAt,
+        Id = id,
+        InscricaoId = id,
+        FormularioCodigo = "INSCRICAO",
+        FaseChave = "INSCRICAO",
+        VersaoConfiguracaoId = modelo.VersaoFormularioId,
+        Motivo = MotivoDoPreenchimento.Formulario,
+        Situacao = SituacaoDoPreenchimento.Rascunho,
+        CreatedAt = modelo.CreatedAt,
     };
 
     private static RespostaDaInscricaoRecord CopiarEdicao(RespostaDaInscricaoRecord modelo, Guid id) => new()
     {
-        Id = Guid.NewGuid(), InscricaoId = id, PreenchimentoId = id, DadoCodigo = modelo.DadoCodigo,
-        Origem = modelo.Origem, Tipo = modelo.Tipo, Posicao = modelo.Posicao, ValorCodigo = modelo.ValorCodigo,
+        Id = Guid.NewGuid(),
+        InscricaoId = id,
+        PreenchimentoId = id,
+        DadoCodigo = modelo.DadoCodigo,
+        Origem = modelo.Origem,
+        Tipo = modelo.Tipo,
+        Posicao = modelo.Posicao,
+        ValorCodigo = modelo.ValorCodigo,
     };
 }
