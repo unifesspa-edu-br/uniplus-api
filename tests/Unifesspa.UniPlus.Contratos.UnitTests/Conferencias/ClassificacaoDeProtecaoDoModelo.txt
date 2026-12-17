@@ -1875,6 +1875,7 @@ selecao.formularios_processo.permite_enviar_com_o_cadastro_em_analise: Interno
 selecao.formularios_processo.processo_seletivo_id: Interno
 selecao.formularios_processo.titulo: Interno
 selecao.formularios_processo.updated_at: Interno
+selecao.geracoes_de_envio_ao_inep.banca_id: Interno
 selecao.geracoes_de_envio_ao_inep.edicao_codigo: Interno
 selecao.geracoes_de_envio_ao_inep.etapa_processo_id: Interno
 selecao.geracoes_de_envio_ao_inep.gerado_em: Interno
@@ -1886,7 +1887,9 @@ selecao.geracoes_de_envio_ao_inep.leiaute_hash: Interno
 selecao.geracoes_de_envio_ao_inep.leiaute_versao: Interno
 selecao.geracoes_de_envio_ao_inep.ordem_de_registro: Interno
 selecao.geracoes_de_envio_ao_inep.processo_seletivo_id: Interno
+selecao.geracoes_de_envio_ao_inep.tipo_fase_origem_id: Interno
 selecao.geracoes_de_envio_ao_inep.total_de_cpfs: Interno
+selecao.geracoes_de_envio_ao_inep.versao_configuracao_id: Interno
 selecao.grupos_da_inscricao.grupo_codigo: Interno
 selecao.grupos_da_inscricao.id: Interno
 selecao.grupos_da_inscricao.inscricao_id: Interno

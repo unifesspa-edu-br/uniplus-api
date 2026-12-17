@@ -81,7 +81,7 @@ public sealed class GeracaoDeEnvioAoInep : IForensicEntity
         ProcessoSeletivoId = edicao.ProcessoSeletivoId;
         EtapaProcessoId = edicao.EtapaProcessoId;
         EdicaoCodigo = edicao.EdicaoCodigo;
-        Origem = origem;
+        Origem = origem with { };
         LeiauteCodigo = leiauteCodigo;
         LeiauteVersao = leiauteVersao;
         LeiauteHash = leiauteHash;

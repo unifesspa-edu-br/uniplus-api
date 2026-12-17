@@ -101,7 +101,7 @@ public sealed class ConsultaDasDesignacoesNaBancaPorVersaoTests(ProcessoSeletivo
     private async Task<(Guid VersaoId, DateTimeOffset VigenteAPartirDe)> GravarRetificacaoSemAEntrevistaAsync(Guid processoId)
     {
         await using UniPlusDbContext db = fixture.CreateDbContext();
-        ProcessoSeletivo processo = await CenarioIdentidadeDasBancas.CarregarAsync(db, processoId);
+        ProcessoSeletivo processo = (await ProcessoSeletivoRepositoryDeTeste.Criar(db).ObterComConfiguracaoAsync(processoId, CancellationToken.None))!;
         EtapaProcesso etapa = processo.Etapas.Single();
         Guid entrevista = etapa.Bancas.Single(banca => banca.Tipo.Codigo == TipoDeBanca.Entrevista).Id;
         processo.IdentidadesDasBancas.Single(identidade => identidade.Id == entrevista).RetirarNaVersao(NumeroDaVersaoQueRetiraAEntrevista);
