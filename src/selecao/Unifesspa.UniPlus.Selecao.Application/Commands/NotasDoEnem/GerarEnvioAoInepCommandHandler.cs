@@ -16,7 +16,7 @@ using Unifesspa.UniPlus.Application.Abstractions.Interfaces;
 /// <summary>Confere o leiaute, bloqueia o processo e confirma a evidência do envio ao INEP.</summary>
 public static partial class GerarEnvioAoInepCommandHandler
 {
-    public static async Task<Result<EnvioAoInepGeradoDto>> Handle(GerarEnvioAoInepCommand command,
+    public static async Task<Result<GeracaoDeEnvioDto>> Handle(GerarEnvioAoInepCommand command,
         GeracaoDoEnvioAoInep geracao, IProcessoSeletivoRepository processos, IUnitOfWork unitOfWork,
         TimeProvider relogio, ILogger logger, CancellationToken cancellationToken)
     {
@@ -27,26 +27,25 @@ public static partial class GerarEnvioAoInepCommandHandler
         ArgumentNullException.ThrowIfNull(relogio);
         ArgumentNullException.ThrowIfNull(logger);
         Result<ILeiauteDeArquivoDoInep> leiaute = ResolvedorDoEscopoDeNotasDoEnem.ObterLeiaute(command.LeiauteCodigo, command.LeiauteVersao, TipoDeLeiauteDoInep.Envio);
-        Result<EnvioAoInepGeradoDto> resultado = leiaute.IsFailure ? Result<EnvioAoInepGeradoDto>.Failure(leiaute.Error!)
-            : await GerarSobBloqueioAsync(command, leiaute.Value!, geracao, processos, relogio, cancellationToken).ConfigureAwait(false);
+        Result<GeracaoDeEnvioDto> resultado = await GerarSobBloqueioAsync(command, leiaute, geracao, processos, relogio, cancellationToken).ConfigureAwait(false);
         return await ConfirmarAsync(resultado, command.ProcessoSeletivoId, unitOfWork, logger, cancellationToken).ConfigureAwait(false);
     }
 
-    private static async Task<Result<EnvioAoInepGeradoDto>> GerarSobBloqueioAsync(GerarEnvioAoInepCommand command,
-        ILeiauteDeArquivoDoInep leiaute, GeracaoDoEnvioAoInep geracao, IProcessoSeletivoRepository processos,
+    private static async Task<Result<GeracaoDeEnvioDto>> GerarSobBloqueioAsync(GerarEnvioAoInepCommand command,
+        Result<ILeiauteDeArquivoDoInep> leiaute, GeracaoDoEnvioAoInep geracao, IProcessoSeletivoRepository processos,
         TimeProvider relogio, CancellationToken cancellationToken)
     {
         await processos.TravarAsync(command.ProcessoSeletivoId, cancellationToken).ConfigureAwait(false);
         return await geracao.GerarAsync(command, leiaute, relogio.GetUtcNow(), cancellationToken).ConfigureAwait(false);
     }
 
-    private static async Task<Result<EnvioAoInepGeradoDto>> ConfirmarAsync(Result<EnvioAoInepGeradoDto> resultado,
+    private static async Task<Result<GeracaoDeEnvioDto>> ConfirmarAsync(Result<GeracaoDeEnvioDto> resultado,
         Guid processoId, IUnitOfWork unitOfWork, ILogger logger, CancellationToken cancellationToken)
     {
         if (resultado.IsSuccess)
         {
             await unitOfWork.SalvarAlteracoesAsync(cancellationToken).ConfigureAwait(false);
-            LogEnvioGerado(logger, resultado.Value!.GeracaoId, processoId, resultado.Value.TotalDeCpfs);
+            LogEnvioGerado(logger, resultado.Value!.Id, processoId, resultado.Value.TotalDeCpfs);
         }
         return resultado;
     }

@@ -44,19 +44,6 @@ public sealed class InscritosDaEdicaoDoEnem : IInscritosDaEdicaoDoEnem
             [.. new[] { i.OfertaCursoId, i.OfertaCursoSegundaOpcaoId }.OfType<Guid>().Distinct()]))];
     }
 
-    public async Task<IReadOnlyList<string>> ListarCpfsAsync(
-        Guid processoSeletivoId, string edicaoCodigo, CancellationToken cancellationToken = default)
-    {
-        Dictionary<Guid, string> cpfs = await CpfDaInscricao
-            .LerAsync(
-                _context.RespostasDaInscricao.Where(r => DaEdicao(_context, processoSeletivoId, edicaoCodigo).Any(i => i.Id == r.InscricaoId)),
-                _encryption,
-                cancellationToken)
-            .ConfigureAwait(false);
-
-        return [.. cpfs.Values];
-    }
-
     /// <inheritdoc />
     public async Task<IReadOnlyList<Guid>> ListarIdsDasInscricoesAsync(
         Guid processoSeletivoId, string edicaoCodigo, CancellationToken cancellationToken = default) =>
