@@ -41,7 +41,8 @@ public sealed class DiagnosticoDoRascunho(
         }
 
         Result<IReadOnlyList<FieldError>> causas = await assinantes.ConferirAsync(lida.Value!, cancellationToken).ConfigureAwait(false);
-        if (causas.IsFailure) return Result<DocumentoConferidoAntesDeGravar>.ValidationFailure(causas.Errors);
+        if (causas.IsFailure) return Result<DocumentoConferidoAntesDeGravar>.ValidationFailure(
+            OrdemDasCausas.Ordenar(causas.Errors, JsonNode.Parse(documento.Conteudo)!, todasAsCausas: true));
         ProvaPresencialConferida conferida = await provaPresencial.ConferirAsync(lida.Value!.ProvaPresencial, cancellationToken).ConfigureAwait(false);
         return Result<DocumentoConferidoAntesDeGravar>.Success(new DocumentoConferidoAntesDeGravar(lida.Value, conferida, causas.Value!));
     }

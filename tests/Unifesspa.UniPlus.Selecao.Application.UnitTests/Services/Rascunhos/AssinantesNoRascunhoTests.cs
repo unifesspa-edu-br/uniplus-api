@@ -42,17 +42,63 @@ public sealed class AssinantesNoRascunhoTests
         await _cenario.UnitOfWork.DidNotReceive().SalvarAlteracoesAsync(Arg.Any<CancellationToken>());
     }
 
-    [Fact(DisplayName = "A fase com tipo desconhecido não é adotada; ao corrigir o tipo, o assinante desconhecido impede salvar")]
-    public async Task Salvar_TipoCorrigido_ConfereAssinanteDaFaseAdotada()
+    [Fact(DisplayName = "Assinante desconhecido impede salvar mesmo quando a fase não é adotada")]
+    public async Task Salvar_TipoDesconhecido_RecusaAssinanteDesconhecido()
     {
         string documento = Documento(""", "assinantes": ["conta-ficticia-a"] """);
         Result<RascunhoSalvoDto> inicial = await SalvarAsync(documento);
-        inicial.IsSuccess.Should().BeTrue();
-        inicial.Value!.Diagnosticos.Should().Contain(erro => erro.Field == "/cronograma/fases/0/tipoFaseCodigo");
+        inicial.Errors.Should().ContainSingle(erro => erro.Field == "/cronograma/fases/0/assinantes/0" && erro.Error.Code == AssinantesErrorCodes.NaoCadastrado);
+        inicial.Errors[0].Identificadores.Should().Equal(new IdentificadorDoItem("fases", "inscricao"));
+        inicial.Errors[0].Error.Message.Should().NotContain("conta-ficticia-a");
+        await _cenario.UnitOfWork.DidNotReceiveWithAnyArgs().SalvarAlteracoesAsync(default);
+    }
+
+    [Theory(DisplayName = "Fase não adotada aceita pessoa cadastrada inativa ou sem aceite")]
+    [InlineData(false, false)]
+    [InlineData(true, false)]
+    public async Task Salvar_FaseNaoAdotadaComPessoaCadastrada_NaoRecusa(bool ativa, bool aceite)
+    {
+        _cenario.Assinantes.ListarPorCodigosAsync(default!, default).ReturnsForAnyArgs(
+            [new AssinanteView("conta-ficticia-a", "Pessoa fictícia", Guid.CreateVersion7(), ativa, aceite)]);
+        Result<RascunhoSalvoDto> resultado = await SalvarAsync(Documento(""", "assinantes": ["conta-ficticia-a"] """));
+        resultado.IsSuccess.Should().BeTrue();
+        resultado.Value!.Diagnosticos.Should().NotContain(erro => erro.Error.Code == AssinantesErrorCodes.Inativo || erro.Error.Code == AssinantesErrorCodes.SemAceiteVigente);
+    }
+
+    [Fact(DisplayName = "As recusas de fases adotadas e não adotadas seguem a ordem do documento")]
+    public async Task Salvar_FasesAdotadasENaoAdotadas_RecusaNaOrdemDoDocumento()
+    {
         TipoCadastrado();
-        Result<RascunhoSalvoDto> corrigido = await SalvarAsync(documento);
-        corrigido.Errors.Should().ContainSingle(erro => erro.Error.Code == AssinantesErrorCodes.NaoCadastrado);
-        await _cenario.UnitOfWork.Received(1).SalvarAlteracoesAsync(Arg.Any<CancellationToken>());
+        string documento = Documento(""", "assinantes": ["conta-ficticia-a"] """).Replace(
+            "{ \"chave\": \"inscricao\"", "{ \"chave\": \"desconhecida\", \"tipoFaseCodigo\": \"OUTRA\", \"assinantes\": [\"conta-ficticia-b\"] }, { \"chave\": \"inscricao\"", StringComparison.Ordinal);
+        Result<RascunhoSalvoDto> resultado = await SalvarAsync(documento);
+        resultado.Errors.Select(static erro => erro.Field).Should().Equal("/cronograma/fases/0/assinantes/0", "/cronograma/fases/1/assinantes/0");
+        resultado.Errors.Select(static erro => erro.Identificadores!.Single().Identificador).Should().Equal("desconhecida", "inscricao");
+        await _cenario.UnitOfWork.DidNotReceiveWithAnyArgs().SalvarAlteracoesAsync(default);
+    }
+
+    [Fact(DisplayName = "A recusa identifica a segunda fase quando as fases têm o mesmo tipo")]
+    public async Task Salvar_FasesDoMesmoTipoComDesconhecidoNaSegunda_IdentificaSegundaFase()
+    {
+        TipoCadastrado();
+        string documento = Documento("").Replace(
+            "{ \"chave\": \"inscricao\"", "{ \"chave\": \"primeira\", \"tipoFaseCodigo\": \"INSCRICAO\" }, { \"chave\": \"segunda\", \"assinantes\": [\"conta-ficticia-a\"]", StringComparison.Ordinal);
+        Result<RascunhoSalvoDto> resultado = await SalvarAsync(documento);
+        resultado.Errors.Should().ContainSingle(erro => erro.Field == "/cronograma/fases/1/assinantes/0" && erro.Error.Code == AssinantesErrorCodes.NaoCadastrado);
+        resultado.Errors[0].Identificadores.Should().Equal(new IdentificadorDoItem("fases", "segunda"));
+    }
+
+    [Fact(DisplayName = "Substituição recusa assinante desconhecido de fase não adotada sem gravar")]
+    public async Task Substituir_FaseNaoAdotadaComAssinanteDesconhecido_NaoGrava()
+    {
+        RascunhoDeProcessoSeletivo rascunho = _cenario.ExisteUmRascunhoNaRevisao1(CenarioDoRascunho.Ceps);
+        string original = rascunho.Documento;
+        Result<RascunhoSalvoDto> resultado = await SubstituirRascunhoDeProcessoSeletivoCommandHandler.Handle(
+            new(rascunho.Id, Documento(""", "assinantes": ["conta-ficticia-a"] """), CenarioDoRascunho.Precondicao(rascunho)),
+            _cenario.Preparacao, _cenario.UnidadesDoDocumento, _cenario.Bloqueio, _cenario.UnitOfWork, _cenario.Diagnostico, CancellationToken.None);
+        resultado.Errors.Should().ContainSingle(erro => erro.Error.Code == AssinantesErrorCodes.NaoCadastrado);
+        rascunho.Documento.Should().Be(original);
+        await _cenario.UnitOfWork.DidNotReceiveWithAnyArgs().SalvarAlteracoesAsync(default);
     }
 
     [Fact(DisplayName = "Assinante inativo salva o rascunho com diagnóstico")]
@@ -64,6 +110,7 @@ public sealed class AssinantesNoRascunhoTests
         Result<RascunhoSalvoDto> resultado = await SalvarAsync(Documento(""", "assinantes": ["conta-ficticia-a"] """));
         resultado.IsSuccess.Should().BeTrue();
         resultado.Value!.Diagnosticos.Should().Contain(erro => erro.Error.Code == AssinantesErrorCodes.Inativo);
+        resultado.Value.Diagnosticos.Single(erro => erro.Error.Code == AssinantesErrorCodes.Inativo).Identificadores.Should().Equal(new IdentificadorDoItem("fases", "inscricao"));
         await _cenario.UnitOfWork.Received(1).SalvarAlteracoesAsync(Arg.Any<CancellationToken>());
     }
 

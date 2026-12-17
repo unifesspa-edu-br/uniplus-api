@@ -7,7 +7,10 @@ using Unifesspa.UniPlus.Kernel.Results;
 public sealed record AssinantesElegiveisDoRascunhoQuery(Guid Id, string Chave) : IQuery<Result<IReadOnlyList<AssinanteElegivelDto>>>;
 
 /// <summary>Pessoa elegível e unidade a que pertence.</summary>
-public sealed record AssinanteElegivelDto(string Codigo, string Nome, UnidadeDoAssinanteDto Unidade);
+public sealed record AssinanteElegivelDto(string Codigo, string Nome, UnidadeDoAssinanteDto Unidade)
+{
+    public override string ToString() => nameof(AssinanteElegivelDto);
+}
 
 /// <summary>Unidade de uma pessoa elegível.</summary>
 public sealed record UnidadeDoAssinanteDto(string Nome, string Sigla);
