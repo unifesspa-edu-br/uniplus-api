@@ -122,6 +122,7 @@ public static class SelecaoInfrastructureRegistration
         services.AddScoped<IIndiceCegoDoCpf>(static sp => sp.GetRequiredService<CalculadorDoIndiceCegoDoCpf>());
         services.AddScoped<ILoteDeNotasDoEnemRepository, LoteDeNotasDoEnemRepository>();
         services.AddScoped<IGeracaoDeEnvioAoInepRepository, GeracaoDeEnvioAoInepRepository>();
+        services.AddScoped<IRecebimentoDeParteDoEnvioRepository, RecebimentoDeParteDoEnvioRepository>();
     }
 
     private static void AddArmazenamentoDosArquivos(this IServiceCollection services)

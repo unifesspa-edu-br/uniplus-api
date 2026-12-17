@@ -32,6 +32,9 @@ internal static class ErrosDasIntegracoesExternas
     private static IEnumerable<KeyValuePair<string, DomainErrorMapping>> ErrosDosEnviosAoInep() =>
     [
         new(NotasDoEnemErrorCodes.EnvioAoInepNaoEncontrado, new DomainErrorMapping(StatusCodes.Status404NotFound, "uniplus.selecao.notas_do_enem.envio_ao_inep_nao_encontrado", "O envio ao INEP não foi encontrado")),
+        new(NotasDoEnemErrorCodes.ParteDoEnvioNaoInformada, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.notas_do_enem.parte_do_envio_nao_informada", "Informe o envio e a parte a que o arquivo responde")),
+        new(NotasDoEnemErrorCodes.RetornoNaoCorrespondeAParte, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.notas_do_enem.retorno_nao_corresponde_a_parte", "O arquivo não corresponde à parte informada")),
+        new(NotasDoEnemErrorCodes.RetornoDeEnvioSuperado, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.notas_do_enem.retorno_de_envio_superado", "O envio informado foi substituído por um envio mais recente")),
         new(NotasDoEnemErrorCodes.ParteDoEnvioNaoEncontrada, new DomainErrorMapping(StatusCodes.Status404NotFound, "uniplus.selecao.notas_do_enem.parte_do_envio_nao_encontrada", "A parte do envio não foi encontrada")),
     ];
 

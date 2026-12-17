@@ -86,6 +86,46 @@ public sealed class GeracoesDeEnvioAoInepPersistenceTests : IClassFixture<Inscri
         gravada.InscricoesNasPartes.Should().BeEmpty();
     }
 
+    [Fact]
+    public async Task ObterIdDoEnvioAtualAsync_MesmoInstante_DevolveUltimoRegistrado()
+    {
+        Escopo escopo = await NovoEscopoAsync(_fixture);
+        GeracaoDeEnvioAoInep primeira = CriarGeracao(escopo, 0);
+        GeracaoDeEnvioAoInep segunda = CriarGeracao(escopo, 0);
+        await SalvarAsync(primeira);
+        await SalvarAsync(segunda);
+        await using UniPlusDbContext contexto = _fixture.CreateDbContext();
+        (await new GeracaoDeEnvioAoInepRepository(contexto).ObterIdDoEnvioAtualAsync(escopo.ProcessoId, escopo.EtapaId, Edicao))
+            .Should().Be(segunda.Id);
+    }
+
+    [Fact]
+    public async Task ObterIdDoEnvioAtualAsync_SemEnvioNoEscopo_DevolveNulo()
+    {
+        Escopo escopo = await NovoEscopoAsync(_fixture);
+        await SalvarAsync(CriarGeracao(escopo, 0));
+        await using UniPlusDbContext contexto = _fixture.CreateDbContext();
+        (await new GeracaoDeEnvioAoInepRepository(contexto).ObterIdDoEnvioAtualAsync(escopo.ProcessoId, Guid.NewGuid(), Edicao))
+            .Should().BeNull();
+    }
+
+    [Fact]
+    public async Task ObterIdDoEnvioAtualAsync_DataInvertidaEOutroEscopo_DevolveUltimoDoEscopo()
+    {
+        Escopo escopo = await NovoEscopoAsync(_fixture);
+        Escopo outro = await NovoEscopoAsync(_fixture);
+        GeracaoDeEnvioAoInep primeira = GeracaoDeEnvioAoInep.Registrar(
+            new(escopo.ProcessoId, escopo.EtapaId, Edicao), "INEP_ENVIO", "v1", Hash,
+            new("conta-ficticia", null, DateTimeOffset.UnixEpoch.AddDays(1)), 0);
+        GeracaoDeEnvioAoInep segunda = CriarGeracao(escopo, 0);
+        await SalvarAsync(primeira);
+        await SalvarAsync(segunda);
+        await SalvarAsync(CriarGeracao(outro, 0));
+        await using UniPlusDbContext contexto = _fixture.CreateDbContext();
+        (await new GeracaoDeEnvioAoInepRepository(contexto).ObterIdDoEnvioAtualAsync(escopo.ProcessoId, escopo.EtapaId, Edicao))
+            .Should().Be(segunda.Id);
+    }
+
     private async Task<Guid[]> CriarInscricoesAsync(Escopo escopo)
     {
         Guid inscricao = await InscreverAsync(_fixture, escopo, PersonasDeTeste.Candidatas[0]);
