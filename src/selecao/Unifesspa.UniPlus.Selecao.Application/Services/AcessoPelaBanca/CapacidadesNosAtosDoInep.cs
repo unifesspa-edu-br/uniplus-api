@@ -81,11 +81,14 @@ internal static class CapacidadesNosAtosDoInep
                 return desfecho;
             }
 
-            recusa = desfecho is ResultadoDoAcesso.Negado ? recusa : desfecho;
+            recusa = RecusaMaisEspecifica(recusa, desfecho);
         }
 
         return recusa;
     }
+
+    private static ResultadoDoAcesso RecusaMaisEspecifica(ResultadoDoAcesso recusaAtual, ResultadoDoAcesso desfecho) =>
+        desfecho is ResultadoDoAcesso.Negado ? recusaAtual : desfecho;
 
     /// <summary>
     /// O desfecho da permissão num só contexto, no recurso da banca do ato e com a classe de proteção que a permissão declara.

@@ -22,16 +22,25 @@ public sealed class PreparacaoDaImportacaoDeNotas(ResolvedorDoEscopoDeNotasDoEne
     public async Task<Result<ImportacaoDeNotasPreparada>> PrepararAsync(ImportarNotasDoEnemCommand command, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(command);
-        (ParteInformadaDoRetorno? parte, IReadOnlyList<FieldError> recusasDaParte) = ParteInformadaDoRetorno.Ler(command.Parte.EnvioId, command.Parte.NumeroDaParte);
         Result<EscopoDeNotasDoEnem> escopo = await escopos.ResolverAsync(
             command.ProcessoSeletivoId, command.EtapaProcessoId, command.Edicao,
             command.VersaoConfiguracaoAutorizadaId, exigeNotaDoEnem: true, cancellationToken).ConfigureAwait(false);
+        if (ConfiguracaoMudou(escopo))
+        {
+            return Result<ImportacaoDeNotasPreparada>.ValidationFailure(escopo.Errors);
+        }
+        (ParteInformadaDoRetorno? parte, IReadOnlyList<FieldError> recusasDaParte) = ParteInformadaDoRetorno.Ler(command.Parte.EnvioId, command.Parte.NumeroDaParte);
         List<FieldError> recusas = [.. recusasDaParte, .. escopo.Errors];
         ConferirEncerramento(escopo, recusas);
         IReadOnlyList<Guid>? ids = escopo.IsSuccess && parte is not null
             ? await ObterParteAsync(command, parte, recusas, cancellationToken).ConfigureAwait(false) : null;
         return await PrepararArquivoAsync(command, parte, ids, recusas, cancellationToken).ConfigureAwait(false);
     }
+
+    // A configuração mudada vale mais que qualquer outra recusa: o que se conferiu até aqui não vale mais, então nem a parte
+    // nem o arquivo são interpretados.
+    private static bool ConfiguracaoMudou(Result<EscopoDeNotasDoEnem> escopo) =>
+        escopo.Errors.Any(static recusa => string.Equals(recusa.Error.Code, AtoDaBancaErrorCodes.ConfiguracaoMudou, StringComparison.Ordinal));
 
     private void ConferirEncerramento(Result<EscopoDeNotasDoEnem> escopo, List<FieldError> recusas)
     {
