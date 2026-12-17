@@ -34,6 +34,11 @@ internal sealed class DocumentoPublicado
         _raiz["paths"]?[caminho]?[metodo]?["parameters"]?.AsArray().FirstOrDefault(p => p?["name"]?.GetValue<string>() == nome)
         ?? throw new InvalidOperationException($"A operação {metodo} {caminho} não tem o parâmetro {nome}.");
 
+    /// <summary>O <c>requestBody</c> da operação <paramref name="metodo"/> de <paramref name="caminho"/>.</summary>
+    public JsonNode CorpoDaOperacao(string caminho, string metodo) =>
+        _raiz["paths"]?[caminho]?[metodo]?["requestBody"]
+        ?? throw new InvalidOperationException($"A operação {metodo} {caminho} não tem corpo.");
+
     /// <summary>O destino da referência <c>$ref</c> do nó, ou nada se o nó não é uma referência.</summary>
     public static string? Referencia(JsonNode no) => no["$ref"]?.GetValue<string>();
 
