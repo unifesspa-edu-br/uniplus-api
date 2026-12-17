@@ -2,7 +2,8 @@ namespace Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Assinantes;
 
 using System.Collections.Frozen;
 
-internal sealed class CadastroDosAssinantes
+/// <summary>Dados do cadastro de assinantes usados na conferência da configuração.</summary>
+public sealed class CadastroDosAssinantes
 {
     private CadastroDosAssinantes(
         IReadOnlyDictionary<string, PessoaDoCadastroDeAssinantes> pessoas, EstruturaDasUnidadesAtivas estrutura,

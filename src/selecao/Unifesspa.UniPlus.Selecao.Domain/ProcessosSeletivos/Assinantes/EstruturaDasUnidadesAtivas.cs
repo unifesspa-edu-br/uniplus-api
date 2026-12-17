@@ -4,7 +4,7 @@ namespace Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Assinantes;
 /// As unidades ativas e a superior de cada uma, no instante da conferência. Unidade fora do conjunto
 /// está inativa ou não existe; para quem confere a autoridade, as duas coisas negam do mesmo jeito.
 /// </summary>
-internal sealed record EstruturaDasUnidadesAtivas
+public sealed record EstruturaDasUnidadesAtivas
 {
     private readonly Dictionary<Guid, Guid?> _superiorPorUnidade;
 
