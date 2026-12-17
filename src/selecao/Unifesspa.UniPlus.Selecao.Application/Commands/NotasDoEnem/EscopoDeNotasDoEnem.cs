@@ -24,6 +24,13 @@ public sealed record EscopoDeNotasDoEnem(
     ConfiguracaoPublicada Configuracao,
     JanelaDaInscricao? Inscricao);
 
+public sealed record EscopoDaEtapaDoEnem(
+    Guid ProcessoSeletivoId,
+    Guid EtapaProcessoId,
+    Guid VersaoConfiguracaoId,
+    ConfiguracaoPublicada Configuracao,
+    JanelaDaInscricao? Inscricao);
+
 public sealed class ResolvedorDoEscopoDeNotasDoEnem(
 
     IProcessoSeletivoRepository processoSeletivoRepository,
@@ -37,47 +44,56 @@ public sealed class ResolvedorDoEscopoDeNotasDoEnem(
         Guid processoSeletivoId, Guid etapaProcessoId, string edicaoCodigo,
         bool exigeNotaDoEnem, CancellationToken cancellationToken)
     {
+        Result<EscopoDaEtapaDoEnem> etapa = await ResolverDaEtapaAsync(
+            processoSeletivoId, etapaProcessoId, exigeNotaDoEnem, cancellationToken).ConfigureAwait(false);
+        if (etapa.IsFailure) return Result<EscopoDeNotasDoEnem>.Failure(etapa.Error!);
+        EscopoDaEtapaDoEnem escopo = etapa.Value!;
+        DomainError? recusa = ConferirEdicao(escopo.Configuracao, edicaoCodigo);
+        if (recusa is not null) return Result<EscopoDeNotasDoEnem>.Failure(recusa);
+        if (exigeNotaDoEnem && escopo.Inscricao is null)
+        {
+            return Result<EscopoDeNotasDoEnem>.Failure(new DomainError(
+                InscricaoErrorCodes.ProcessoSemInscricao, "Este processo seletivo não recebe inscrição pelo sistema."));
+        }
+        return Result<EscopoDeNotasDoEnem>.Success(new(processoSeletivoId, etapaProcessoId, edicaoCodigo,
+            escopo.VersaoConfiguracaoId, escopo.Configuracao, exigeNotaDoEnem ? escopo.Inscricao : null));
+    }
+
+    public async Task<Result<EscopoDaEtapaDoEnem>> ResolverDaEtapaAsync(
+        Guid processoSeletivoId, Guid etapaProcessoId, bool exigeNotaDoEnem, CancellationToken cancellationToken)
+    {
         Result<VersaoConfiguracao> atual = await VersaoAtualDoProcessoResolver.ResolverAsync(
             processoSeletivoId, processoSeletivoRepository, cancellationToken).ConfigureAwait(false);
-        if (atual.IsFailure)
-        {
-            return Result<EscopoDeNotasDoEnem>.Failure(atual.Error!);
-        }
-        Result<EnvelopeReidratado> envelope = ContextoDaVersaoFixadaResolver.Reidratar(atual.Value!, registroCodecs);
-        return envelope.IsFailure
-            ? Result<EscopoDeNotasDoEnem>.Failure(envelope.Error!)
-            : Montar(processoSeletivoId, etapaProcessoId, edicaoCodigo, exigeNotaDoEnem, atual.Value!.Id, envelope.Value!);
+        if (atual.IsFailure) return Result<EscopoDaEtapaDoEnem>.Failure(atual.Error!);
+        Result<EnvelopeReidratado> reidratado = ContextoDaVersaoFixadaResolver.Reidratar(atual.Value!, registroCodecs);
+        return reidratado.IsFailure ? Result<EscopoDaEtapaDoEnem>.Failure(reidratado.Error!)
+            : Montar(processoSeletivoId, etapaProcessoId, exigeNotaDoEnem, atual.Value!.Id, reidratado.Value!);
     }
 
-    private static Result<EscopoDeNotasDoEnem> Montar(
-        Guid processoId, Guid etapaId, string edicao, bool exigeNota, Guid versaoId, EnvelopeReidratado envelope)
+    private static Result<EscopoDaEtapaDoEnem> Montar(
+        Guid processoId, Guid etapaId, bool exigeNota, Guid versaoId, EnvelopeReidratado reidratado)
     {
-        if (ConferirEtapaEEdicao(envelope.Configuracao, etapaId, edicao, exigeNota) is { } recusa)
-        {
-            return Result<EscopoDeNotasDoEnem>.Failure(recusa);
-        }
-        // O histórico também atende a processos sem inscrição pelo sistema.
-        Result<JanelaDaInscricao>? janela = exigeNota ? JanelaDaInscricao.Da(envelope.Configuracao, envelope.Dados) : null;
-        return janela is { IsFailure: true }
-            ? Result<EscopoDeNotasDoEnem>.Failure(janela.Error!)
-            : Result<EscopoDeNotasDoEnem>.Success(new(processoId, etapaId, edicao, versaoId, envelope.Configuracao, janela?.Value));
+        DomainError? recusa = ConferirEtapa(reidratado.Configuracao, etapaId, exigeNota);
+        if (recusa is not null) return Result<EscopoDaEtapaDoEnem>.Failure(recusa);
+        Result<JanelaDaInscricao> periodo = JanelaDaInscricao.Da(reidratado.Configuracao, reidratado.Dados);
+        return Result<EscopoDaEtapaDoEnem>.Success(new(processoId, etapaId, versaoId,
+            reidratado.Configuracao, periodo.IsSuccess ? periodo.Value : null));
     }
 
-    private static DomainError? ConferirEtapaEEdicao(ConfiguracaoPublicada configuracaoPublicada, Guid etapaId, string edicao, bool exigeNota)
+    private static DomainError? ConferirEtapa(ConfiguracaoPublicada configuracao, Guid etapaId, bool exigeNota)
     {
-        EtapaProcesso? etapa = configuracaoPublicada.Avaliacao.Etapas.FirstOrDefault(e => e.Id == etapaId);
+        EtapaProcesso? etapa = configuracao.Avaliacao.Etapas.FirstOrDefault(e => e.Id == etapaId);
         if (etapa is null)
-        {
             return new(NotasDoEnemErrorCodes.EtapaNaoEncontrada, "A etapa informada não pertence a este processo seletivo.");
-        }
         if (exigeNota && !etapa.DeclaraNotaDoEnem)
-        {
             return new(NotasDoEnemErrorCodes.EtapaSemNotaDoEnem, "A etapa informada não recebe a nota do ENEM.");
-        }
-        return configuracaoPublicada.Coleta.OpcoesDeclaradas.Any(o => string.Equals(o.DadoCodigo, EdicaoDoEnem.Dado, StringComparison.Ordinal)
+        return null;
+    }
+
+    private static DomainError? ConferirEdicao(ConfiguracaoPublicada configuracao, string edicao) =>
+        configuracao.Coleta.OpcoesDeclaradas.Any(o => string.Equals(o.DadoCodigo, EdicaoDoEnem.Dado, StringComparison.Ordinal)
             && string.Equals(o.Codigo, edicao, StringComparison.Ordinal))
             ? null : new(NotasDoEnemErrorCodes.EdicaoNaoAdmitida, "A edição informada não é uma das edições do ENEM que o processo admite.");
-    }
 
     public static DomainError? ConferirInscricoesEncerradas(
         EscopoDeNotasDoEnem escopo, DateTimeOffset agora, IResolvedorFusoInstitucional resolvedorFuso)
