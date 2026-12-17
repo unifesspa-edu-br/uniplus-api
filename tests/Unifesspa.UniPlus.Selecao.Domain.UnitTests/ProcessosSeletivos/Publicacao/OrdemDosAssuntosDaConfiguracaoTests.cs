@@ -25,7 +25,7 @@ public sealed class OrdemDosAssuntosDaConfiguracaoTests
         "Identificacao", "Conformidade", "Declaracoes", "ReferenciasDeRegra", "Conjunto", "Completude", "Recursos",
         "Bancas", "CorrecaoIndependente", "TiposDeAto", "Cascata", "ConsequenciasDoDescumprimento", "CondicoesParaRegistrarConfiguracao", "MotivosDeDecisao",
         "ProvaPresencial",
-        "ImportacaoDoResultado",
+        "ImportacaoDoResultado", "Assinantes",
     ];
 
 

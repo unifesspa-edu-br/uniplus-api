@@ -18,5 +18,6 @@ internal static class NomeDoAssunto
     internal const string CondicoesParaRegistrarConfiguracao = "CondicoesParaRegistrarConfiguracao";
     internal const string MotivosDeDecisao = "MotivosDeDecisao";
     internal const string ProvaPresencial = "ProvaPresencial";
+    internal const string Assinantes = "Assinantes";
     internal const string ImportacaoDoResultado = "ImportacaoDoResultado";
 }

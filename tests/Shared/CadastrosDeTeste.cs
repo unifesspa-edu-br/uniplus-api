@@ -4,6 +4,7 @@ using Unifesspa.UniPlus.Kernel.Domain.Enums;
 using Unifesspa.UniPlus.Regras.Services;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.MotivosDeDecisao;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Assinantes;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.ConceitoDaAvaliacao;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.ConferenciaDaConfiguracao;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Dados;
@@ -57,7 +58,8 @@ internal static class CadastrosDeTeste
 
     private static CadastrosDaConfiguracao Copiar(CadastrosDaConfiguracao cadastros,
         MunicipiosConferidosNoGeo? municipios = null, IReadOnlyDictionary<(string Codigo, string Versao), RegraDoCatalogoCitada>? regras = null,
-        TiposDeAtoUnicosPorObjeto? tiposDeAtoUnicos = null, IReadOnlyDictionary<string, DadoDoCandidatoCitado>? dadosDoCandidato = null) =>
+        TiposDeAtoUnicosPorObjeto? tiposDeAtoUnicos = null, IReadOnlyDictionary<string, DadoDoCandidatoCitado>? dadosDoCandidato = null,
+        CadastroDosAssinantes? assinantes = null) =>
         new(cadastros.ContagemDePrazos, cadastros.DadosDeModalidade, tiposDeAtoUnicos ?? cadastros.TiposDeAtoUnicos,
             cadastros.Corretores, cadastros.Protecao, cadastros.MotivosEscolhidos, cadastros.Historico)
         {
@@ -66,6 +68,7 @@ internal static class CadastrosDeTeste
             NomesDasFases = cadastros.NomesDasFases,
             MunicipiosDoGeo = municipios ?? cadastros.MunicipiosDoGeo,
             Precedencias = cadastros.Precedencias,
+            Assinantes = assinantes ?? cadastros.Assinantes,
             CatalogoDosDados = cadastros.CatalogoDosDados,
             DadosParaOpcoes = cadastros.DadosParaOpcoes
         };
@@ -85,7 +88,7 @@ internal static class CadastrosDeTeste
 
         return new CadastrosDaConfiguracao(cadastros.ContagemDePrazos, cadastros.DadosDeModalidade, cadastros.TiposDeAtoUnicos,
             cadastros.Corretores, cadastros.Protecao, cadastros.MotivosEscolhidos, cadastros.Historico)
-        { DadosDoCandidato = cadastros.DadosDoCandidato, Regras = todas, NomesDasFases = cadastros.NomesDasFases, MunicipiosDoGeo = cadastros.MunicipiosDoGeo, Precedencias = cadastros.Precedencias, CatalogoDosDados = cadastros.CatalogoDosDados, DadosParaOpcoes = cadastros.DadosParaOpcoes };
+        { DadosDoCandidato = cadastros.DadosDoCandidato, Regras = todas, NomesDasFases = cadastros.NomesDasFases, MunicipiosDoGeo = cadastros.MunicipiosDoGeo, Precedencias = cadastros.Precedencias, Assinantes = cadastros.Assinantes, CatalogoDosDados = cadastros.CatalogoDosDados, DadosParaOpcoes = cadastros.DadosParaOpcoes };
     }
 
     /// <summary>Os mesmos cadastros, com a precedência entre fases que o cenário declara.</summary>
@@ -95,7 +98,7 @@ internal static class CadastrosDeTeste
 
         return new CadastrosDaConfiguracao(cadastros.ContagemDePrazos, cadastros.DadosDeModalidade, cadastros.TiposDeAtoUnicos,
             cadastros.Corretores, cadastros.Protecao, cadastros.MotivosEscolhidos, cadastros.Historico)
-        { DadosDoCandidato = cadastros.DadosDoCandidato, Regras = cadastros.Regras, NomesDasFases = cadastros.NomesDasFases, MunicipiosDoGeo = cadastros.MunicipiosDoGeo, Precedencias = precedencias, CatalogoDosDados = cadastros.CatalogoDosDados, DadosParaOpcoes = cadastros.DadosParaOpcoes };
+        { DadosDoCandidato = cadastros.DadosDoCandidato, Regras = cadastros.Regras, NomesDasFases = cadastros.NomesDasFases, MunicipiosDoGeo = cadastros.MunicipiosDoGeo, Precedencias = precedencias, Assinantes = cadastros.Assinantes, CatalogoDosDados = cadastros.CatalogoDosDados, DadosParaOpcoes = cadastros.DadosParaOpcoes };
     }
 
     /// <summary>Os mesmos cadastros, com o catálogo dos dados citados que o cenário declara.</summary>
@@ -105,8 +108,11 @@ internal static class CadastrosDeTeste
 
         return new CadastrosDaConfiguracao(cadastros.ContagemDePrazos, cadastros.DadosDeModalidade, cadastros.TiposDeAtoUnicos,
             cadastros.Corretores, cadastros.Protecao, cadastros.MotivosEscolhidos, cadastros.Historico)
-        { DadosDoCandidato = cadastros.DadosDoCandidato, Regras = cadastros.Regras, NomesDasFases = cadastros.NomesDasFases, MunicipiosDoGeo = cadastros.MunicipiosDoGeo, Precedencias = cadastros.Precedencias, CatalogoDosDados = catalogo, DadosParaOpcoes = cadastros.DadosParaOpcoes };
+        { DadosDoCandidato = cadastros.DadosDoCandidato, Regras = cadastros.Regras, NomesDasFases = cadastros.NomesDasFases, MunicipiosDoGeo = cadastros.MunicipiosDoGeo, Precedencias = cadastros.Precedencias, Assinantes = cadastros.Assinantes, CatalogoDosDados = catalogo, DadosParaOpcoes = cadastros.DadosParaOpcoes };
     }
+
+    internal static CadastrosDaConfiguracao ComAssinantes(this CadastrosDaConfiguracao cadastros, CadastroDosAssinantes assinantes) =>
+        Copiar(cadastros, assinantes: assinantes);
 
     public static CadastrosDaConfiguracao ComDadosDoCandidato(this CadastrosDaConfiguracao cadastros, IReadOnlyDictionary<string, DadoDoCandidatoCitado> dados) =>
         Copiar(cadastros, dadosDoCandidato: dados);
@@ -118,7 +124,7 @@ internal static class CadastrosDeTeste
 
         return new CadastrosDaConfiguracao(cadastros.ContagemDePrazos, cadastros.DadosDeModalidade, cadastros.TiposDeAtoUnicos,
             cadastros.Corretores, cadastros.Protecao, motivosEscolhidos, cadastros.Historico)
-        { DadosDoCandidato = cadastros.DadosDoCandidato, Regras = cadastros.Regras, NomesDasFases = cadastros.NomesDasFases, MunicipiosDoGeo = cadastros.MunicipiosDoGeo, Precedencias = cadastros.Precedencias, CatalogoDosDados = cadastros.CatalogoDosDados, DadosParaOpcoes = cadastros.DadosParaOpcoes };
+        { DadosDoCandidato = cadastros.DadosDoCandidato, Regras = cadastros.Regras, NomesDasFases = cadastros.NomesDasFases, MunicipiosDoGeo = cadastros.MunicipiosDoGeo, Precedencias = cadastros.Precedencias, Assinantes = cadastros.Assinantes, CatalogoDosDados = cadastros.CatalogoDosDados, DadosParaOpcoes = cadastros.DadosParaOpcoes };
     }
 
     /// <summary>Os cadastros padrão, trocando só o que o cenário declara.</summary>

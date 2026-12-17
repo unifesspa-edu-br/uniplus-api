@@ -3,6 +3,7 @@ namespace Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using System.Collections.Frozen;
 
 using Unifesspa.UniPlus.Selecao.Domain.MotivosDeDecisao;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Assinantes;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.ConceitoDaAvaliacao;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Dados;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Opcoes;
@@ -97,6 +98,8 @@ public sealed class CadastrosDaConfiguracao
     public required CatalogoDosDadosCitados CatalogoDosDados { get; init; }
 
     public IReadOnlyDictionary<string, DadoDoCatalogoParaOpcoes> DadosParaOpcoes { get; init; } = new Dictionary<string, DadoDoCatalogoParaOpcoes>(StringComparer.Ordinal);
+
+    internal CadastroDosAssinantes Assinantes { get; init; } = CadastroDosAssinantes.NaoLido;
 
     public int LimiteDeMunicipiosDeProva { get; init; } = 100;
 

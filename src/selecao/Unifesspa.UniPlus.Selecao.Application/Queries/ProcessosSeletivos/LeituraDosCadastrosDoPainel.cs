@@ -7,6 +7,7 @@ using Commands.ProcessosSeletivos;
 using Domain.Entities;
 using Domain.Interfaces;
 using Domain.MotivosDeDecisao;
+using Domain.ProcessosSeletivos.Assinantes;
 using Domain.ProcessosSeletivos.ConceitoDaAvaliacao;
 using Domain.ProcessosSeletivos.ProvaPresencial;
 using Domain.ValueObjects;
@@ -41,7 +42,7 @@ public sealed class LeituraDosCadastrosDoPainel(
             .ConfigureAwait(false);
 
         Result<MunicipiosConferidosNoGeo> conferidos = await municipios.ConferirAsync(processo.ProvaPresencial, cancellationToken).ConfigureAwait(false);
-        return new LeiturasDoPainel(contexto, regras, tipos, escolhidos, lidas, conferidos.Value ?? MunicipiosConferidosNoGeo.Nenhum);
+        return new LeiturasDoPainel(contexto, regras, tipos, escolhidos, lidas, conferidos.Value ?? MunicipiosConferidosNoGeo.Nenhum, CadastroDosAssinantes.NaoLido);
     }
 
     private async Task<TiposDeAtoUnicosPorObjeto> LerOsTiposDeAtoUnicosAsync(
@@ -64,4 +65,5 @@ internal sealed record LeiturasDoPainel(
     TiposDeAtoUnicosPorObjeto TiposDeAtoUnicos,
     MotivosEscolhidos MotivosEscolhidos,
     PrecedenciasDosCadastros Precedencias,
-    MunicipiosConferidosNoGeo MunicipiosDoGeo);
+    MunicipiosConferidosNoGeo MunicipiosDoGeo,
+    CadastroDosAssinantes Assinantes);
