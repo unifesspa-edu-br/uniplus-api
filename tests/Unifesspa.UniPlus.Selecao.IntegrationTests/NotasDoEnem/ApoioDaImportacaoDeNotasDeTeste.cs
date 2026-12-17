@@ -1,6 +1,16 @@
 namespace Unifesspa.UniPlus.Selecao.IntegrationTests.NotasDoEnem;
 
 using System.Net.Http.Headers;
+using System.Net.Http.Json;
+
+using AwesomeAssertions;
+using Microsoft.Extensions.DependencyInjection;
+using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
+using Unifesspa.UniPlus.Selecao.IntegrationTests.Inscricoes;
+using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
+using Unifesspa.UniPlus.Selecao.Domain.Entities;
+using Unifesspa.UniPlus.Selecao.Domain.Leiautes;
+using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence;
 using System.Text.Json;
 
 using Outbox.Cascading;
@@ -23,9 +33,39 @@ internal sealed class ApoioDaImportacaoDeNotasDeTeste
 
     public ApoioDaImportacaoDeNotasDeTeste(CascadingFixture fixture) => _fixture = fixture;
 
-    public sealed record Cenario(Publicado Processo, IReadOnlyDictionary<int, Guid> Inscricoes)
+    public sealed class Cenario(Publicado processo, IReadOnlyDictionary<int, Guid> inscricoes, CascadingFixture fixture, bool inscricoesAbertas = false, Func<HttpClient>? criarCliente = null)
     {
+        private readonly Lazy<Task<Guid>> _envio = new(() => CriarEnvioAsync(processo, inscricoes, fixture, inscricoesAbertas, criarCliente));
+        public Publicado Processo { get; } = processo;
+        public IReadOnlyDictionary<int, Guid> Inscricoes { get; } = inscricoes;
         public string Base => $"/api/selecao/processos-seletivos/{Processo.ProcessoId}/etapas/{Processo.EtapaDoEnemId}/edicoes-do-enem/{Edicao}/lotes-de-notas";
+        public Task<Guid> EnvioAsync() => _envio.Value;
+    }
+
+    private static async Task<Guid> CriarEnvioAsync(Publicado processo, IReadOnlyDictionary<int, Guid> inscricoes, CascadingFixture fixture, bool abertas, Func<HttpClient>? criarCliente)
+    {
+        if (abertas) return await RegistrarEnvioParaInscricoesAbertasAsync(processo, inscricoes, fixture);
+        using HttpClient client = criarCliente?.Invoke() ?? fixture.Factory.CreateClient();
+        string rota = $"/api/selecao/processos-seletivos/{processo.ProcessoId}/etapas/{processo.EtapaDoEnemId}/edicoes-do-enem/{Edicao}/envios-ao-inep";
+        using HttpRequestMessage pedido = Requisicao(HttpMethod.Post, rota, JsonContent.Create(new { leiauteCodigo = "INEP_ENEM_ENVIO", leiauteVersao = "v1" }));
+        pedido.Headers.TryAddWithoutValidation("Idempotency-Key", Guid.NewGuid().ToString());
+        using HttpResponseMessage resposta = await client.SendAsync(pedido);
+        resposta.StatusCode.Should().Be(System.Net.HttpStatusCode.Created, await resposta.Content.ReadAsStringAsync());
+        using JsonDocument documento = await LerAsync(resposta);
+        return documento.RootElement.GetProperty("id").GetGuid();
+    }
+
+    private static async Task<Guid> RegistrarEnvioParaInscricoesAbertasAsync(Publicado processo, IReadOnlyDictionary<int, Guid> inscricoes, CascadingFixture fixture)
+    {
+        await using AsyncServiceScope escopo = fixture.Factory.Services.CreateAsyncScope();
+        UniPlusDbContext banco = escopo.ServiceProvider.GetRequiredService<UniPlusDbContext>();
+        GeracaoDeEnvioAoInep envio = GeracaoDeEnvioAoInep.Registrar(new(processo.ProcessoId, processo.EtapaDoEnemId, Edicao),
+            CatalogoDeLeiautesDoInep.CodigoDoEnvioDoEnem, "v1", CatalogoDeLeiautesDoInep.EnemEnvioV1.Hash,
+            new("conta-ficticia", null, DateTimeOffset.UnixEpoch), inscricoes.Count);
+        envio.DividirEmPartes([.. inscricoes.Values]);
+        banco.GeracoesDeEnvioAoInep.Add(envio);
+        await banco.SaveChangesAsync();
+        return envio.Id;
     }
 
     public Task<Cenario> NovoCenarioAsync(params int[] inscritas) => NovoCenarioAsync(inscritas, semSegundaOpcao: []);
@@ -35,11 +75,33 @@ internal sealed class ApoioDaImportacaoDeNotasDeTeste
         Publicado publicado = await SemearEPublicarAsync(_fixture, fimDasInscricoes);
         Dictionary<int, Guid> inscricoes = await ImportacaoDeNotasDeTeste.InscreverAsync(_fixture, publicado, inscritas, semSegundaOpcao);
 
-        return new Cenario(publicado, inscricoes);
+        return new Cenario(publicado, inscricoes, _fixture, fimDasInscricoes > DateTimeOffset.UtcNow);
+    }
+
+    public async Task CancelarAposEnvioAsync(Cenario cenario, int pessoa)
+    {
+        await cenario.EnvioAsync();
+        await using AsyncServiceScope escopo = _fixture.Factory.Services.CreateAsyncScope();
+        UniPlusDbContext banco = escopo.ServiceProvider.GetRequiredService<UniPlusDbContext>();
+        IInscricaoRepository repositorio = escopo.ServiceProvider.GetRequiredService<IInscricaoRepository>();
+        Inscricao inscricao = (await repositorio.ObterPorIdAsync(cenario.Inscricoes[pessoa]))!;
+        inscricao.Cancelar(null, "conta-ficticia", DateTimeOffset.UtcNow, CenarioDaInscricaoGravada.PrecondicaoDe(inscricao))
+            .IsSuccess.Should().BeTrue();
+        await repositorio.AtualizarAsync(inscricao);
+        await banco.SaveChangesAsync();
+    }
+
+    public static async Task<MultipartFormDataContent> FormularioAsync(
+        Cenario cenario, byte[] arquivo, string tipo = "text/plain", string? envioId = null,
+        string? numeroDaParte = "1", bool omitirEnvioId = false)
+    {
+        string? envio = omitirEnvioId ? null : envioId ?? (await cenario.EnvioAsync()).ToString();
+        return Formulario(arquivo, tipo, envioId: envio, numeroDaParte: numeroDaParte);
     }
 
     public static MultipartFormDataContent Formulario(
-        byte[] arquivo, string tipo = "text/plain", string leiaute = "INEP_ENEM_RETORNO", string versao = "v1")
+        byte[] arquivo, string tipo = "text/plain", string leiaute = "INEP_ENEM_RETORNO", string versao = "v1",
+        string? envioId = null, string? numeroDaParte = null)
     {
         MultipartFormDataContent formulario = new();
         ByteArrayContent conteudo = new(arquivo);
@@ -47,6 +109,8 @@ internal sealed class ApoioDaImportacaoDeNotasDeTeste
         formulario.Add(conteudo, "arquivo", "retorno.txt");
         formulario.Add(new StringContent(leiaute), "leiauteCodigo");
         formulario.Add(new StringContent(versao), "leiauteVersao");
+        if (envioId is not null) formulario.Add(new StringContent(envioId), "envioId");
+        if (numeroDaParte is not null) formulario.Add(new StringContent(numeroDaParte), "numeroDaParte");
         return formulario;
     }
 
@@ -64,7 +128,7 @@ internal sealed class ApoioDaImportacaoDeNotasDeTeste
 
     public static async Task<HttpResponseMessage> ImportarAsync(HttpClient client, Cenario cenario, byte[] arquivo, string tipo = "text/plain")
     {
-        using MultipartFormDataContent formulario = Formulario(arquivo, tipo);
+        using MultipartFormDataContent formulario = await FormularioAsync(cenario, arquivo, tipo);
         using HttpRequestMessage request = Requisicao(HttpMethod.Post, cenario.Base, formulario);
         return await client.SendAsync(request);
     }

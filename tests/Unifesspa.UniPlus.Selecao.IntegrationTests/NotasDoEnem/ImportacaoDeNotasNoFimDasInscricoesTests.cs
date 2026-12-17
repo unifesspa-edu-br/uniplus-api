@@ -18,6 +18,7 @@ using Unifesspa.UniPlus.Kernel.Tempo;
 using Unifesspa.UniPlus.Testes.Compartilhado;
 
 using static Unifesspa.UniPlus.Selecao.IntegrationTests.NotasDoEnem.ProcessoDoEnemPublicadoDeTeste;
+using static Unifesspa.UniPlus.Selecao.IntegrationTests.NotasDoEnem.ApoioDaImportacaoDeNotasDeTeste;
 using static Unifesspa.UniPlus.Testes.Compartilhado.ArquivoDoInepSintetico;
 
 /// <summary>
@@ -48,9 +49,11 @@ public sealed class ImportacaoDeNotasNoFimDasInscricoesTests : IDisposable
     public async Task ImportarNoUltimoInstante_ComResiduoNaFonte_Recusa()
     {
         Publicado processo = await SemearEPublicarAsync(_fixture, FimDasInscricoes);
+        Dictionary<int, Guid> inscricoes = await ImportacaoDeNotasDeTeste.InscreverAsync(_fixture, processo, [0], []);
+        Cenario cenario = new(processo, inscricoes, _fixture, inscricoesAbertas: true);
         _fonte.ParaNo(FimDasInscricoes.AddTicks(4));
 
-        using HttpResponseMessage resposta = await ImportarAsync(processo);
+        using HttpResponseMessage resposta = await ImportarAsync(cenario);
 
         resposta.StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity, await resposta.Content.ReadAsStringAsync());
         using JsonDocument corpo = JsonDocument.Parse(await resposta.Content.ReadAsStringAsync());
@@ -61,18 +64,20 @@ public sealed class ImportacaoDeNotasNoFimDasInscricoesTests : IDisposable
     public async Task ImportarUmMicrossegundoDepois_Aceita()
     {
         Publicado processo = await SemearEPublicarAsync(_fixture, FimDasInscricoes);
+        Dictionary<int, Guid> inscricoes = await ImportacaoDeNotasDeTeste.InscreverAsync(_fixture, processo, [0], []);
+        Cenario cenario = new(processo, inscricoes, _fixture, criarCliente: _host.CreateClient);
         _fonte.ParaNo(FimDasInscricoes.AddTicks(TimeSpan.TicksPerMicrosecond));
 
-        using HttpResponseMessage resposta = await ImportarAsync(processo);
+        using HttpResponseMessage resposta = await ImportarAsync(cenario);
 
         resposta.StatusCode.Should().Be(HttpStatusCode.Created, await resposta.Content.ReadAsStringAsync());
     }
 
     public void Dispose() => _host.Dispose();
 
-    private async Task<HttpResponseMessage> ImportarAsync(Publicado processo)
+    private async Task<HttpResponseMessage> ImportarAsync(Cenario cenario)
     {
         using HttpClient client = _host.CreateClient();
-        return await ImportacaoDeNotasDeTeste.ImportarAsync(client, processo, Bytes([Linha(PersonasDeTeste.Candidatas[0], 1)]));
+        return await ApoioDaImportacaoDeNotasDeTeste.ImportarAsync(client, cenario, Bytes([Linha(PersonasDeTeste.Candidatas[0], 1)]));
     }
 }

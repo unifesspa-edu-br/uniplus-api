@@ -40,6 +40,8 @@ using Unifesspa.UniPlus.Selecao.Application.Permissoes;
     Justification = "ASP.NET Core ControllerFeatureProvider só descobre controllers public; sem isso o MVC ignora a classe e nenhum endpoint é registrado.")]
 public sealed class NotasDoEnemController : ControllerBase
 {
+    private const string CampoDoEnvioId = "envioId";
+    private const string CampoDaParte = "numeroDaParte";
     private const string CampoDoLeiauteCodigo = "leiauteCodigo";
     private const string CampoDoLeiauteVersao = "leiauteVersao";
 
@@ -99,19 +101,19 @@ public sealed class NotasDoEnemController : ControllerBase
     /// é recusado inteiro, sem nenhuma nota gravada.
     /// </summary>
     /// <remarks>
-    /// Responde 201 com a importação criada, ou 200 com a importação original quando o mesmo conteúdo já foi importado no escopo, qualquer que seja a versão do edital.
+    /// Responde 201 com o lote e o recebimento criado, ou 200 com o lote e o recebimento original quando não há efeito novo. O corpo inclui <c>recebimento</c> e o Location do 201 aponta para o lote.
     /// O arquivo tem no máximo 10 MiB e a requisição inteira, com os campos do formulário, 64 KiB a mais: acima disso a recusa é
     /// do limite de corpo da operação (413, <c>uniplus.requisicao.corpo_acima_do_limite</c>). Com o tamanho declarado acima do limite, ela vem antes de
     /// verificar o acesso e de ler o conteúdo; sem tamanho declarado (conteúdo em partes), a leitura é interrompida ao passar do
     /// limite, e a verificação de acesso pode recusar antes disso. O arquivo acima dos 10 MiB dentro dessa folga é recusado pelo tamanho do arquivo. Sem <c>Idempotency-Key</c>: reenviar o mesmo arquivo é
     /// idempotente pelo hash dele. O formulário tem os campos <c>arquivo</c>, <c>leiauteCodigo</c> e
-    /// <c>leiauteVersao</c>; o nome do arquivo enviado nunca é gravado nem logado.
+    /// <c>leiauteVersao</c>, <c>envioId</c> (Guid) e <c>numeroDaParte</c> (inteiro a partir de 1); o nome do arquivo enviado nunca é gravado nem logado.
     /// </remarks>
     [HttpPost(BaseDaEdicao + "/lotes-de-notas")]
     [EndpointName("ImportarNotasDoEnem")]
     [ExigePermissaoNoProcesso(PermissaoSelecao.NotasEnemImportar, ParametroDaRota = RotaDoProcesso.ParametroAninhado)]
     [Consumes("multipart/form-data")]
-    [CorpoMultipart(LeitorDeArquivoDoInep.CampoDoArquivo, CamposDeTexto = [CampoDoLeiauteCodigo, CampoDoLeiauteVersao])]
+    [CorpoMultipart(LeitorDeArquivoDoInep.CampoDoArquivo, CamposDeTexto = [CampoDoLeiauteCodigo, CampoDoLeiauteVersao, CampoDoEnvioId, CampoDaParte])]
     [DesligaOVinculoDoFormulario]
     [RequestSizeLimit(LimitesDoArquivoDoInep.TamanhoMaximoDaRequisicaoEmBytes)]
     [RequestFormLimits(MultipartBodyLengthLimit = LimitesDoArquivoDoInep.TamanhoMaximoDaRequisicaoEmBytes)]
@@ -199,7 +201,7 @@ public sealed class NotasDoEnemController : ControllerBase
     {
         Result<ImportacaoDeNotasDto> resultado = await _commandBus.Send(
             new ImportarNotasDoEnemCommand(processoSeletivoId, etapaId, edicao,
-                formulario[CampoDoLeiauteCodigo].ToString(), formulario[CampoDoLeiauteVersao].ToString(), conteudo, new ParteDoEnvioEmTexto(null, null)),
+                formulario[CampoDoLeiauteCodigo].ToString(), formulario[CampoDoLeiauteVersao].ToString(), conteudo, new ParteDoEnvioEmTexto(formulario[CampoDoEnvioId].ToString(), formulario[CampoDaParte].ToString())),
             cancellationToken).ConfigureAwait(false);
         return resultado.IsFailure
             ? resultado.ToActionResult(_mapper)

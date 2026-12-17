@@ -16,6 +16,7 @@ using Unifesspa.UniPlus.IntegrationTests.Fixtures.Hosting;
 using Unifesspa.UniPlus.Testes.Compartilhado;
 
 using static Unifesspa.UniPlus.Selecao.IntegrationTests.NotasDoEnem.ProcessoDoEnemPublicadoDeTeste;
+using static Unifesspa.UniPlus.Selecao.IntegrationTests.NotasDoEnem.ApoioDaImportacaoDeNotasDeTeste;
 using static Unifesspa.UniPlus.Testes.Compartilhado.ArquivoDoInepSintetico;
 
 /// <summary>
@@ -35,13 +36,14 @@ public sealed class ImportacaoDeNotasSemVazamentoEmLogTests
     public async Task Importar_NaoVazaPiiEmLog()
     {
         Publicado processo = await SemearEPublicarAsync(_fixture);
-        await ImportacaoDeNotasDeTeste.InscreverAsync(_fixture, processo, [0, 1], semSegundaOpcao: []);
+        Dictionary<int, Guid> inscricoes = await ImportacaoDeNotasDeTeste.InscreverAsync(_fixture, processo, [0, 1, 5], semSegundaOpcao: []);
+        Cenario cenario = new(processo, inscricoes, _fixture);
         LogsCapturados logs = new();
         await using WebApplicationFactory<HostAssemblyMarker> comLogs = ComCapturaDeLogs(logs);
         using HttpClient client = comLogs.CreateClient();
 
-        using HttpResponseMessage invalido = await ImportacaoDeNotasDeTeste.ImportarAsync(client, processo, ArquivoComLinhaForaDoLeiaute());
-        using HttpResponseMessage valido = await ImportacaoDeNotasDeTeste.ImportarAsync(client, processo, ArquivoValido());
+        using HttpResponseMessage invalido = await ImportarAsync(client, cenario, ArquivoComLinhaForaDoLeiaute());
+        using HttpResponseMessage valido = await ImportarAsync(client, cenario, ArquivoValido());
 
         invalido.StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity);
         valido.StatusCode.Should().Be(HttpStatusCode.Created);
