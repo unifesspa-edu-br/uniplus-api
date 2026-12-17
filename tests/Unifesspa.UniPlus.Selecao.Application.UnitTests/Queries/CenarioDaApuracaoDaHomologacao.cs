@@ -1,16 +1,25 @@
 namespace Unifesspa.UniPlus.Selecao.Application.UnitTests.Queries;
 
 using System.Text.Json;
+
 using AwesomeAssertions;
+
+using Microsoft.Extensions.Time.Testing;
+
 using NSubstitute;
+
 using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Regras.ValueObjects;
+using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Application.Services;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
+using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Cronograma;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.HomologacaoDasInscricoes;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Publicacao;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Testes.Compartilhado;
 
@@ -33,6 +42,51 @@ internal sealed class CenarioDaApuracaoDaHomologacao
         _produtos.Processos.ObterVersaoPorNumeroAsync(_produtos.ProcessoId, NumeroDaVersao, Arg.Any<CancellationToken>()).Returns(versao);
         _produtos.Processos.ObterVersoesAsync(_produtos.ProcessoId, Arg.Any<CancellationToken>()).Returns([versao]);
     }
+
+    internal Guid ProcessoId => _produtos.ProcessoId;
+    internal IInscricaoRepository Inscricoes { get; } = Substitute.For<IInscricaoRepository>();
+    internal ILeitorDaEvidenciaDoRetornoDoInep Leitor { get; } = Substitute.For<ILeitorDaEvidenciaDoRetornoDoInep>();
+
+    internal ApuracaoDaHomologacao Servico() => new(
+        new(new(_produtos.Processos, _produtos.Codecs), new(_produtos.Atos, new(_produtos.Processos, _produtos.Codecs))),
+        new(Inscricoes), Leitor, new FakeTimeProvider(CenarioDosProdutosPrevistos.Agora));
+
+    internal async Task IncluirPeriodoDaInscricaoAsync()
+    {
+        VersaoConfiguracao versao = (await _produtos.Processos.ObterVersaoPorNumeroAsync(ProcessoId, NumeroDaVersao, CancellationToken.None))!;
+        EnvelopeReidratado original = _produtos.Codecs.Reidratar(versao).Value!;
+        FaseCronograma fase = FaseDeInscricao();
+        FormularioProcesso formulario = FormularioProcesso.Criar(FormularioDeTeste.DeclaradoNoPapel(PapelDoFormularioDeTeste.Inscricao, fase.Id),
+            CronogramaDoProcesso.Do([fase]), null, FormularioDeTeste.Paginas(PapelDoFormularioDeTeste.Inscricao)).Value!;
+        ConfiguracaoPublicada c = original.Configuracao;
+        ConfiguracaoPublicada configuracao = new(new(c.Cronograma.Localidade, null, [Fase, fase]), c.Avaliacao, c.Vagas,
+            c.Exigencias, new([], [], [formulario], [], [], [], null), c.DivulgacaoETaxa, null);
+        _produtos.Codecs.Reidratar(versao).Returns(Result<EnvelopeReidratado>.Success(new(configuracao, original.Dados,
+            original.HashDocumento, original.FusoHorario, null, null, original.DadosDeCatalogo)));
+    }
+
+    internal async Task IncluirVersaoVigenteComRegraVaziaAsync()
+    {
+        VersaoConfiguracao anterior = (await _produtos.Processos.ObterVersaoPorNumeroAsync(ProcessoId, NumeroDaVersao, CancellationToken.None))!;
+        EnvelopeReidratado original = _produtos.Codecs.Reidratar(anterior).Value!;
+        VersaoConfiguracao vigente = VersaoConfiguracao.Suceder(anterior, new DocumentoCongelado([2], CenarioDosProdutosPrevistos.Versao, "canonical-json/sha256@v1", new string('b', 64)), Guid.CreateVersion7(), "sub", CenarioDosProdutosPrevistos.Agora);
+        FaseCronograma fase = FaseCronograma.Criar(ChaveLocal.Criar("fase").Value!,
+            OrigensDoTipoDeFaseDeTeste.Da(Fase.TipoFaseOrigemId, "HOMOLOGACAO", OrigemDataFase.NoEdital, agrupaEtapas: false, permitePedidoDeReenvio: false, coletaInscricao: false, coletaSolicitacaoIsencao: false),
+            new DecisoesDeCronogramaDaFase(1, Inicio: CenarioDosProdutosPrevistos.Agora, Fim: CenarioDosProdutosPrevistos.Agora.AddDays(10), UnidadeResponsavel: UnidadesDeTeste.Ceps),
+            new PublicacoesDaFase([Preliminar], RegraRecurso: null, RegraDeHomologacao: Regra()), []).Value!;
+        ConfiguracaoPublicada c = original.Configuracao;
+        ConfiguracaoPublicada configuracao = new(new(c.Cronograma.Localidade, null, [fase]), c.Avaliacao, c.Vagas, c.Exigencias, c.Coleta, c.DivulgacaoETaxa, null);
+        _produtos.Codecs.Reidratar(vigente).Returns(Result<EnvelopeReidratado>.Success(new(configuracao, original.Dados, original.HashDocumento, original.FusoHorario, null, null, original.DadosDeCatalogo)));
+        _produtos.Processos.ObterVersaoVigenteAsync(ProcessoId, Arg.Any<DateTimeOffset>(), Arg.Any<CancellationToken>()).Returns(vigente);
+        _produtos.Processos.ObterVersaoPorNumeroAsync(ProcessoId, vigente.NumeroVersao, Arg.Any<CancellationToken>()).Returns(vigente);
+        _produtos.Processos.ObterVersoesAsync(ProcessoId, Arg.Any<CancellationToken>()).Returns([anterior, vigente]);
+    }
+
+    private static FaseCronograma FaseDeInscricao() => FaseCronograma.Criar(ChaveLocal.Criar("inscricao").Value!,
+        OrigensDoTipoDeFaseDeTeste.Da(Guid.CreateVersion7(), "INSCRICAO", OrigemDataFase.NoEdital, agrupaEtapas: false,
+            permitePedidoDeReenvio: false, coletaInscricao: true, coletaSolicitacaoIsencao: false),
+        new DecisoesDeCronogramaDaFase(2, Inicio: CenarioDosProdutosPrevistos.Agora, Fim: CenarioDosProdutosPrevistos.Agora.AddDays(10), UnidadeResponsavel: UnidadesDeTeste.Ceps),
+        new PublicacoesDaFase([], null), []).Value!;
 
     internal static RegraDeHomologacaoDasInscricoes Regra(params AlternativaDeCondicoes[] alternativas) =>
         RegraDeHomologacaoDasInscricoes.Declarar(CenarioDosProdutosPrevistos.Materia, alternativas);

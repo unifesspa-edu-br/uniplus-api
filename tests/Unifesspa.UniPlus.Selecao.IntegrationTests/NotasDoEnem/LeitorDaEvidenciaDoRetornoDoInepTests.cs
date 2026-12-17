@@ -1,15 +1,16 @@
 namespace Unifesspa.UniPlus.Selecao.IntegrationTests.NotasDoEnem;
 
-using AwesomeAssertions;
 using System.Security.Cryptography;
-using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
-using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence;
-using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Records;
 
+using AwesomeAssertions;
+
+using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Services;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
+using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence;
+using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Records;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.Inscricoes;
 using Unifesspa.UniPlus.Testes.Compartilhado;
 
@@ -31,17 +32,17 @@ public sealed class LeitorDaEvidenciaDoRetornoDoInepTests(InscricaoDbFixture fix
     }
 
     [Fact]
-    public async Task LerAsync_SemEnvio_ConsultaIncompletaMesmoParaEdicaoNaoIndicada()
+    public async Task LerAsync_SemEnvio_ConsultaAindaNaoGeradaMesmoParaEdicaoNaoIndicada()
     {
         Escopo escopo = await NovoEscopoAsync(fixture);
         await InscreverAsync(fixture, escopo, PersonasDeTeste.Candidatas[0], edicao: null);
         ApoioDaEvidenciaDoInepDeTeste apoio = new(fixture, escopo);
         IReadOnlyList<EvidenciasDaInscricaoDoInep> resultado = await apoio.LerAsync(Fim.AddDays(1), [Edicao]);
-        resultado.Single().Evidencias.Should().Equal(EvidenciaDoRetornoDoInep.ConsultaIncompleta(2025, 0, 0));
+        resultado.Single().Evidencias.Should().Equal(EvidenciaDoRetornoDoInep.ConsultaAindaNaoGerada(2025));
     }
 
     [Fact]
-    public async Task LerAsync_EnvioAnteriorAoEncerramento_ConsultaIncompletaMesmoParaEdicaoNaoIndicada()
+    public async Task LerAsync_EnvioAnteriorAoEncerramento_ConsultaAindaNaoGeradaMesmoParaEdicaoNaoIndicada()
     {
         Escopo escopo = await NovoEscopoAsync(fixture);
         Guid indicada = await InscreverAsync(fixture, escopo, PersonasDeTeste.Candidatas[0]);
@@ -49,7 +50,8 @@ public sealed class LeitorDaEvidenciaDoRetornoDoInepTests(InscricaoDbFixture fix
         ApoioDaEvidenciaDoInepDeTeste apoio = new(fixture, escopo);
         await apoio.EnviarAsync(Fim, indicada);
         IReadOnlyList<EvidenciasDaInscricaoDoInep> resultado = await apoio.LerAsync(Fim.AddDays(1), [Edicao]);
-        resultado.SelectMany(r => r.Evidencias).Should().OnlyContain(e => e == EvidenciaDoRetornoDoInep.ConsultaIncompleta(2025, 0, 0));
+        resultado.Should().HaveCount(2);
+        resultado.SelectMany(r => r.Evidencias).Should().HaveCount(2).And.OnlyContain(e => e == EvidenciaDoRetornoDoInep.ConsultaAindaNaoGerada(2025));
     }
 
     [Fact]
@@ -168,10 +170,19 @@ public sealed class LeitorDaEvidenciaDoRetornoDoInepTests(InscricaoDbFixture fix
         await using UniPlusDbContext contexto = fixture.CreateDbContext();
         foreach (Guid id in ids)
         {
-            contexto.Inscricoes.Add(new InscricaoRecord { Id = id, ProcessoSeletivoId = escopo.ProcessoId,
-                CpfIndice = SHA256.HashData(id.ToByteArray()), ContaId = $"conta-{id:N}", EmissorToken = "https://issuer",
-                Situacao = SituacaoInscricao.Enviada, VersaoFormularioId = Guid.CreateVersion7(), NumeroInscricao = $"UNI-{id.ToString("N")[..16]}",
-                Revisao = 1, CreatedAt = Fim });
+            contexto.Inscricoes.Add(new InscricaoRecord
+            {
+                Id = id,
+                ProcessoSeletivoId = escopo.ProcessoId,
+                CpfIndice = SHA256.HashData(id.ToByteArray()),
+                ContaId = $"conta-{id:N}",
+                EmissorToken = "https://issuer",
+                Situacao = SituacaoInscricao.Enviada,
+                VersaoFormularioId = Guid.CreateVersion7(),
+                NumeroInscricao = $"UNI-{id.ToString("N")[..16]}",
+                Revisao = 1,
+                CreatedAt = Fim
+            });
         }
         await contexto.SaveChangesAsync();
     }
