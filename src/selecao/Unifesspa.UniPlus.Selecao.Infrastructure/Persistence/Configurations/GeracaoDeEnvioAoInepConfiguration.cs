@@ -1,7 +1,5 @@
 namespace Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Configurations;
 
-using System.Diagnostics.CodeAnalysis;
-
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
@@ -10,12 +8,11 @@ using Unifesspa.UniPlus.Kernel.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 
 /// <summary>Configuração EF Core do registro de geração do arquivo de envio ao INEP. Nem o arquivo nem os CPFs são guardados.</summary>
-[SuppressMessage(
-    "Performance",
-    "CA1812:Avoid uninstantiated internal classes",
-    Justification = "Instanciada via EF Core ModelBuilder.ApplyConfigurationsFromAssembly por reflection.")]
-internal sealed class GeracaoDeEnvioAoInepConfiguration : IEntityTypeConfiguration<GeracaoDeEnvioAoInep>
+public sealed class GeracaoDeEnvioAoInepConfiguration : IEntityTypeConfiguration<GeracaoDeEnvioAoInep>
 {
+    /// <summary>Desempata envios do mesmo escopo no mesmo microssegundo; é sombra porque só a persistência ordena por ela.</summary>
+    internal const string OrdemDeRegistro = nameof(OrdemDeRegistro);
+
     private const int HashHexLength = 64;
     private const int CodigoMaxLength = 60;
     private const int VersaoMaxLength = 20;
@@ -47,6 +44,15 @@ internal sealed class GeracaoDeEnvioAoInepConfiguration : IEntityTypeConfigurati
         builder.Property(g => g.GeradoPorNome).ClassificaComo(ClassificacaoDeProtecao.Pessoal).HasMaxLength(GeradoPorMaxLength).HasComment("O nome de quem gerou, gravado no momento da ação.");
         builder.Property(g => g.GeradoEm).IsRequired();
         builder.Property(g => g.TotalDeCpfs).IsRequired();
+        builder.Property<long>(OrdemDeRegistro).UseIdentityAlwaysColumn().ValueGeneratedOnAdd().HasComment("Ordem atribuída pelo banco para desempatar envios do mesmo escopo.");
+        builder.HasIndex(OrdemDeRegistro).IsUnique().HasDatabaseName("ux_geracoes_de_envio_ao_inep_ordem_de_registro");
+
+        builder.HasMany(g => g.InscricoesNasPartes)
+            .WithOne()
+            .HasForeignKey(i => i.GeracaoDeEnvioId)
+            .HasConstraintName("fk_inscricoes_na_parte_do_envio_geracao")
+            .OnDelete(DeleteBehavior.Restrict);
+        builder.Navigation(g => g.InscricoesNasPartes).UsePropertyAccessMode(PropertyAccessMode.Field);
 
         builder.HasOne<ProcessoSeletivo>()
             .WithMany()

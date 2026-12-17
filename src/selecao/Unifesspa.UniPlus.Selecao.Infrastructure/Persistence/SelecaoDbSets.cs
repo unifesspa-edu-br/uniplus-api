@@ -109,5 +109,7 @@ public static class SelecaoDbSets
         public DbSet<OcorrenciaDoLoteDeNotas> OcorrenciasDoLoteDeNotas => contexto.Set<OcorrenciaDoLoteDeNotas>();
 
         public DbSet<GeracaoDeEnvioAoInep> GeracoesDeEnvioAoInep => contexto.Set<GeracaoDeEnvioAoInep>();
+
+        public DbSet<InscricaoNaParteDoEnvio> InscricoesNasPartesDoEnvio => contexto.Set<InscricaoNaParteDoEnvio>();
     }
 }
