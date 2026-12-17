@@ -35,9 +35,9 @@ public sealed class TotaisDasFilasDeAcessoEndpointTests : ProvidenciaEndpointTes
     {
         using HttpClient gestor = await _apoio.ClienteDeGovernancaAsync("totais.gestor", TipoDeGovernanca.GestorDeAcessos);
         using HttpClient representante = await _apoio.ClienteDeGovernancaAsync("totais.representante", TipoDeGovernanca.RepresentanteDoControlador);
-        await SemearFilasComVariasPaginasAsync();
+        (IReadOnlyList<Guid> aguardandoGestor, IReadOnlyList<Guid> aguardandoProtecao) = await SemearFilasComVariasPaginasAsync();
         Guid cancelado = await CriarPedidoCanceladoAsync();
-        await ConferirTotaisPaginadosAsync(gestor, representante, cancelado);
+        await ConferirTotaisPaginadosAsync(gestor, representante, aguardandoGestor, aguardandoProtecao, cancelado);
     }
 
     private async Task<Guid> CriarPedidoCanceladoAsync()
@@ -51,7 +51,8 @@ public sealed class TotaisDasFilasDeAcessoEndpointTests : ProvidenciaEndpointTes
         return cancelado;
     }
 
-    private static async Task ConferirTotaisPaginadosAsync(HttpClient gestor, HttpClient representante, Guid cancelado)
+    private static async Task ConferirTotaisPaginadosAsync(HttpClient gestor, HttpClient representante,
+        IReadOnlyList<Guid> aguardandoGestor, IReadOnlyList<Guid> aguardandoProtecao, Guid cancelado)
     {
         using JsonDocument totaisDoGestor = await TotaisAsync(gestor);
         using JsonDocument totaisDoRepresentante = await TotaisAsync(representante);
@@ -59,18 +60,31 @@ public sealed class TotaisDasFilasDeAcessoEndpointTests : ProvidenciaEndpointTes
         using ConsultaPaginada filaDoRepresentante = new(representante, ApoioDosCursoresDeAutorizacao.RotaDosPedidos);
         IReadOnlyList<Guid> pedidosDoGestor = await filaDoGestor.PercorrerAsync("fila=gestor", 10);
         IReadOnlyList<Guid> pedidosDoRepresentante = await filaDoRepresentante.PercorrerAsync("fila=protecao_de_dados", 10);
-        ConferirFilas(totaisDoGestor, totaisDoRepresentante, pedidosDoGestor, pedidosDoRepresentante, cancelado);
+        ConferirFilas(totaisDoGestor, totaisDoRepresentante, pedidosDoGestor, pedidosDoRepresentante,
+            aguardandoGestor, aguardandoProtecao, cancelado);
     }
 
     private static void ConferirFilas(JsonDocument gestor, JsonDocument representante,
-        IReadOnlyList<Guid> pedidosDoGestor, IReadOnlyList<Guid> pedidosDoRepresentante, Guid cancelado)
+        IReadOnlyList<Guid> pedidosDoGestor, IReadOnlyList<Guid> pedidosDoRepresentante,
+        IReadOnlyList<Guid> aguardandoGestor, IReadOnlyList<Guid> aguardandoProtecao, Guid cancelado)
     {
         pedidosDoGestor.Should().NotContain(cancelado).And.HaveCountGreaterThanOrEqualTo(25);
         pedidosDoRepresentante.Should().NotContain(cancelado).And.HaveCountGreaterThanOrEqualTo(23);
+        ConferirSeparacao(aguardandoGestor, pedidosDoGestor, pedidosDoRepresentante);
+        ConferirSeparacao(aguardandoProtecao, pedidosDoRepresentante, pedidosDoGestor);
         gestor.RootElement.GetProperty("gestaoDeAcessos").GetInt64().Should().Be(pedidosDoGestor.Count);
         gestor.RootElement.GetProperty("representanteDoControlador").ValueKind.Should().Be(JsonValueKind.Null);
         representante.RootElement.GetProperty("representanteDoControlador").GetInt64().Should().Be(pedidosDoRepresentante.Count);
         representante.RootElement.GetProperty("gestaoDeAcessos").ValueKind.Should().Be(JsonValueKind.Null);
+    }
+
+    private static void ConferirSeparacao(IReadOnlyList<Guid> semeados, IReadOnlyList<Guid> filaEsperada, IReadOnlyList<Guid> outraFila)
+    {
+        foreach (Guid pedido in semeados)
+        {
+            filaEsperada.Should().Contain(pedido);
+            outraFila.Should().NotContain(pedido);
+        }
     }
 
     [Fact(DisplayName = "Fila acessível retorna número e fila sem acesso retorna nulo")]
@@ -131,11 +145,24 @@ public sealed class TotaisDasFilasDeAcessoEndpointTests : ProvidenciaEndpointTes
         return totais.RootElement.GetProperty(campo).GetInt64();
     }
 
-    private async Task SemearFilasComVariasPaginasAsync()
+    private async Task<(IReadOnlyList<Guid> AguardandoGestor, IReadOnlyList<Guid> AguardandoProtecao)> SemearFilasComVariasPaginasAsync()
     {
         await _apoio.SemearPedidosParaSiMesmaAsync("total.gestor", 25);
         await _apoio.SemearPedidosParaSiMesmaAsync("total.representante", 23);
         await _apoio.AguardarAProtecaoDeDadosAsync("total.representante");
+
+        IReadOnlyList<Guid> aguardandoGestor = await PedidosDaContaAsync("total.gestor");
+        IReadOnlyList<Guid> aguardandoProtecao = await PedidosDaContaAsync("total.representante");
+        aguardandoGestor.Should().HaveCount(25);
+        aguardandoProtecao.Should().HaveCount(23);
+        return (aguardandoGestor, aguardandoProtecao);
+    }
+
+    private async Task<IReadOnlyList<Guid>> PedidosDaContaAsync(string conta)
+    {
+        using HttpClient solicitante = _apoio.Cliente(conta);
+        using ConsultaPaginada meus = new(solicitante, ApoioDosCursoresDeAutorizacao.RotaDosPedidos);
+        return await meus.PercorrerAsync("fila=meus", 10);
     }
 
     private int LeiturasDeOcorrencias => Fixture.Factory.Services.GetRequiredService<RegistroDeDecisoesDeTeste>()
