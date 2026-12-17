@@ -1831,6 +1831,7 @@ selecao.etapas_processo.tipo_etapa_origem_id: Interno
 selecao.etapas_processo.tipos_de_decisao: Interno
 selecao.etapas_processo.updated_at: Interno
 selecao.fases_cronograma.agrupa_etapas: Interno
+selecao.fases_cronograma.assinantes: Pessoal
 selecao.fases_cronograma.chave_local: Interno
 selecao.fases_cronograma.codigo: Interno
 selecao.fases_cronograma.coleta_inscricao: Interno
