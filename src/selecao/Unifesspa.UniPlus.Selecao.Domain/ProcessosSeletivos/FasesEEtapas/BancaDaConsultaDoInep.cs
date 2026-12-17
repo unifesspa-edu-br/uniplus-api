@@ -8,6 +8,7 @@ using Unifesspa.UniPlus.Selecao.Domain.Errors;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Conformidade;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Cronograma;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Etapas;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.HomologacaoDasInscricoes;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 internal static class BancaDaConsultaDoInep
@@ -40,9 +41,15 @@ internal static class BancaDaConsultaDoInep
         return Veredicto.Com(causas, partes);
     }
 
-    private static bool ExigeConsultaAoInep(FaseDeclarada fase) =>
-        fase.Atos.RegraDeHomologacao is { TemConfirmacaoDoInep: true, ResultadoAtoCodigo: { } resultado }
-        && fase.Atos.PublicaComPapel(resultado);
+    /// <summary>Se a fase publica o resultado da homologação com a confirmação do INEP, de qualquer edição do exame.</summary>
+    internal static bool ExigeConsultaAoInep(FaseDeclarada fase) => RegraQueConsultaOInep(fase)?.TemConfirmacaoDoInep == true;
+
+    /// <summary>Se a fase publica o resultado da homologação com a confirmação do INEP da edição do exame dada.</summary>
+    internal static bool ExigeConsultaAoInepNaEdicao(FaseDeclarada fase, int edicaoDoExame) =>
+        RegraQueConsultaOInep(fase)?.ConfirmaOInepNaEdicao(edicaoDoExame) == true;
+
+    private static RegraDeHomologacaoDasInscricoes? RegraQueConsultaOInep(FaseDeclarada fase) =>
+        fase.Atos.RegraDeHomologacao is { ResultadoAtoCodigo: { } resultado } regra && fase.Atos.PublicaComPapel(resultado) ? regra : null;
 
     private static FaseOuEtapaCitada[] PartesRecusadas(FaseDeclarada fase, EtapasDoProcesso etapas) =>
     [

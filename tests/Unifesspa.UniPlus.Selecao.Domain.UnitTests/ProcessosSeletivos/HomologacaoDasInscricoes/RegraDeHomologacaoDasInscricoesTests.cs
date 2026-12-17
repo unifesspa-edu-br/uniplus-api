@@ -87,4 +87,26 @@ public sealed class RegraDeHomologacaoDasInscricoesTests
 
         regra.ResultadoAtoCodigo.Should().Be("  RESULTADO_HOMOLOGACAO ");
     }
+
+    [Theory(DisplayName = "A regra confirma o INEP só nas edições do exame que alguma condição consulta")]
+    [InlineData(2026, true)]
+    [InlineData(2025, true)]
+    [InlineData(2024, false)]
+    public void ConfirmaOInepNaEdicao_OlhaTodasAsAlternativas(int edicao, bool esperado)
+    {
+        RegraDeHomologacaoDasInscricoes regra = RegraDeHomologacaoDasInscricoes.Declarar(
+            "RESULTADO_HOMOLOGACAO",
+            [Alternativa(ConfirmacaoDoInep(2026, "SEM_RESULTADO_INEP")), Alternativa(ConfirmacaoDoInep(2025, "SEM_RESULTADO_INEP_ANTERIOR"))]);
+
+        regra.ConfirmaOInepNaEdicao(edicao).Should().Be(esperado);
+    }
+
+    [Fact(DisplayName = "A regra sem alternativa não confirma o INEP em edição alguma")]
+    public void ConfirmaOInepNaEdicao_SemAlternativas_NaoConfirma()
+    {
+        RegraDeHomologacaoDasInscricoes regra = RegraDeHomologacaoDasInscricoes.Declarar("RESULTADO_HOMOLOGACAO", []);
+
+        regra.ConfirmaOInepNaEdicao(2026).Should().BeFalse();
+        regra.TemConfirmacaoDoInep.Should().BeFalse();
+    }
 }

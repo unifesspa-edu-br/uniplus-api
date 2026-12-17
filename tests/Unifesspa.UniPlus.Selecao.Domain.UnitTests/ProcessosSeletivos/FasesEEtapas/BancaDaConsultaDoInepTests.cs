@@ -143,4 +143,13 @@ public sealed class BancaDaConsultaDoInepTests
             "ProcessoSeletivo.ImportacaoExternaSemBancaDeImportacaoDeCandidatos");
     }
 
+    [Theory]
+    [InlineData(2026, true)]
+    [InlineData(2025, false)]
+    public void ExigeConsultaAoInepNaEdicao_SoNaEdicaoDaRegra(int edicao, bool esperado) =>
+        BancaDaConsultaDoInep.ExigeConsultaAoInepNaEdicao(Fase([Banca("primeira")], Produto()).Declarar(), edicao).Should().Be(esperado);
+
+    [Fact]
+    public void ExigeConsultaAoInepNaEdicao_FaseSemConfirmacaoDoInep_NaoExige() =>
+        BancaDaConsultaDoInep.ExigeConsultaAoInepNaEdicao(Fase([Banca("primeira")], Produto(), false).Declarar(), 2026).Should().BeFalse();
 }
