@@ -63,8 +63,7 @@ internal sealed class ApoioDaImportacaoDeNotasDeTeste
         UniPlusDbContext banco = escopo.ServiceProvider.GetRequiredService<UniPlusDbContext>();
         GeracaoDeEnvioAoInep envio = GeracaoDeEnvioAoInep.Registrar(new(processo.ProcessoId, processo.EtapaDoEnemId, Edicao),
             CatalogoDeLeiautesDoInep.CodigoDoEnvioDoEnem, "v1", CatalogoDeLeiautesDoInep.EnemEnvioV1.Hash,
-            new("conta-ficticia", null, DateTimeOffset.UnixEpoch), inscricoes.Count);
-        envio.DividirEmPartes([.. inscricoes.Values]);
+            new("conta-ficticia", null, DateTimeOffset.UnixEpoch), [.. inscricoes.Values]);
         banco.GeracoesDeEnvioAoInep.Add(envio);
         await banco.SaveChangesAsync();
         return envio.Id;

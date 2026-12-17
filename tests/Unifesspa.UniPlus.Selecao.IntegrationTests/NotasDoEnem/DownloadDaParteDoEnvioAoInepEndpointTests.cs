@@ -160,8 +160,7 @@ public sealed class DownloadDaParteDoEnvioAoInepEndpointTests(CascadingFixture f
             new(publicado.ProcessoId, PersonasDeTeste.Candidatas[0], SituacaoInscricao.Enviada, Edicao));
         GeracaoDeEnvioAoInep envio = GeracaoDeEnvioAoInep.Registrar(new(publicado.ProcessoId, publicado.EtapaDoEnemId, Edicao),
             CatalogoDeLeiautesDoInep.CodigoDoEnvioDoEnem, "v1", CatalogoDeLeiautesDoInep.EnemEnvioV1.Hash,
-            new("conta-ficticia", null, DateTimeOffset.UnixEpoch), 1);
-        envio.DividirEmPartes([inscricao]);
+            new("conta-ficticia", null, DateTimeOffset.UnixEpoch), [inscricao]);
         contexto.GeracoesDeEnvioAoInep.Add(envio);
         await contexto.SaveChangesAsync();
         return envio.Id;

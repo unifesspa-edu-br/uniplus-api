@@ -61,14 +61,6 @@ public sealed class ObterArquivoDaParteDoEnvioAoInepQueryHandlerTests
         await NaoLeuCpfAsync();
     }
 
-    [Fact]
-    public async Task Obter_ParteVazia_RecusaSemLerCpf()
-    {
-        GeracaoDeEnvioAoInep envio = PrepararEnvio(dividir: false);
-        (await ObterAsync(envio.Id, 1)).Error!.Code.Should().Be(NotasDoEnemErrorCodes.ParteDoEnvioNaoEncontrada);
-        await NaoLeuCpfAsync();
-    }
-
     [Theory]
     [InlineData("ausente", false)]
     [InlineData(CatalogoDeLeiautesDoInep.CodigoDoEnvioDoEnem, true)]
@@ -91,13 +83,12 @@ public sealed class ObterArquivoDaParteDoEnvioAoInepQueryHandlerTests
     }
 
     private GeracaoDeEnvioAoInep PrepararEnvio(string codigo = CatalogoDeLeiautesDoInep.CodigoDoEnvioDoEnem,
-        bool alterarHash = false, bool dividir = true)
+        bool alterarHash = false)
     {
         string hash = alterarHash ? new string('a', 64) : CatalogoDeLeiautesDoInep.EnemEnvioV1.Hash;
         GeracaoDeEnvioAoInep envio = GeracaoDeEnvioAoInep.Registrar(
             new(_cenario.ProcessoId, _cenario.EtapaSemEnem.Id, "2025"), codigo, "v1", hash,
-            new("conta", null, DateTimeOffset.UnixEpoch), 1);
-        if (dividir) envio.DividirEmPartes([Guid.NewGuid()]);
+            new("conta", null, DateTimeOffset.UnixEpoch), [Guid.NewGuid()]);
         _geracoes.ObterAsync(_cenario.ProcessoId, _cenario.EtapaSemEnem.Id, "2025", envio.Id, Arg.Any<CancellationToken>()).Returns(envio);
         return envio;
     }

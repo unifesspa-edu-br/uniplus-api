@@ -57,19 +57,19 @@ public sealed class GeracaoDeEnvioAoInep : IForensicEntity
 
     public static GeracaoDeEnvioAoInep Registrar(
         EdicaoDoEnemDaEtapa edicao, string leiauteCodigo, string leiauteVersao, string leiauteHash,
-        AutoriaDoRegistro autoria, int totalDeCpfs)
+        AutoriaDoRegistro autoria, IReadOnlyCollection<Guid> inscricaoIds)
     {
         ArgumentNullException.ThrowIfNull(edicao);
         ArgumentNullException.ThrowIfNull(autoria);
         ArgumentException.ThrowIfNullOrWhiteSpace(leiauteCodigo);
         ArgumentException.ThrowIfNullOrWhiteSpace(leiauteVersao);
-        ArgumentOutOfRangeException.ThrowIfNegative(totalDeCpfs);
         ConferirOLeiaute(leiauteCodigo, leiauteVersao, leiauteHash);
-        return new GeracaoDeEnvioAoInep(edicao, leiauteCodigo, leiauteVersao, leiauteHash, autoria, totalDeCpfs);
+        Guid[] idsOrdenados = OrdenarEConferirInscricoes(inscricaoIds);
+        return new GeracaoDeEnvioAoInep(edicao, leiauteCodigo, leiauteVersao, leiauteHash, autoria, idsOrdenados);
     }
 
     private GeracaoDeEnvioAoInep(EdicaoDoEnemDaEtapa edicao, string leiauteCodigo, string leiauteVersao,
-        string leiauteHash, AutoriaDoRegistro autoria, int totalDeCpfs)
+        string leiauteHash, AutoriaDoRegistro autoria, IReadOnlyCollection<Guid> inscricaoIds)
     {
         ProcessoSeletivoId = edicao.ProcessoSeletivoId;
         EtapaProcessoId = edicao.EtapaProcessoId;
@@ -80,43 +80,28 @@ public sealed class GeracaoDeEnvioAoInep : IForensicEntity
         GeradoPor = autoria.RegistradoPor;
         GeradoPorNome = autoria.RegistradoPorNome;
         GeradoEm = autoria.RegistradoEm;
-        TotalDeCpfs = totalDeCpfs;
-    }
-
-    public void DividirEmPartes(IReadOnlyList<Guid> inscricaoIds)
-    {
-        if (_inscricoesNasPartes.Count > 0)
-        {
-            throw new InvalidOperationException("O envio já foi dividido em partes.");
-        }
-
-        ConferirOsIdsDaDivisao(inscricaoIds);
+        TotalDeCpfs = inscricaoIds.Count;
         RegistrarInscricoesNasPartes(inscricaoIds);
     }
 
-    private void ConferirOsIdsDaDivisao(IReadOnlyList<Guid> inscricaoIds)
+    private static Guid[] OrdenarEConferirInscricoes(IReadOnlyCollection<Guid> inscricaoIds)
     {
         ArgumentNullException.ThrowIfNull(inscricaoIds);
-        if (inscricaoIds.Count == 0 || inscricaoIds.Count != TotalDeCpfs)
+        Guid[] ordenados = [.. inscricaoIds.Order()];
+        if (ordenados.Length == 0 || ordenados[0] == Guid.Empty || ordenados.Distinct().Count() != ordenados.Length)
         {
-            throw new ArgumentException("A quantidade de inscrições deve ser positiva e igual ao total de CPFs.", nameof(inscricaoIds));
+            throw new ArgumentException("As inscrições devem ser preenchidas e não podem se repetir.", nameof(inscricaoIds));
         }
-
-        for (int indice = 0; indice < inscricaoIds.Count; indice++)
-        {
-            if (inscricaoIds[indice] == Guid.Empty || (indice > 0 && inscricaoIds[indice - 1].CompareTo(inscricaoIds[indice]) >= 0))
-            {
-                throw new ArgumentException("Os identificadores devem ser preenchidos e estar em ordem crescente, sem repetição.", nameof(inscricaoIds));
-            }
-        }
+        return ordenados;
     }
 
-    private void RegistrarInscricoesNasPartes(IReadOnlyList<Guid> inscricaoIds)
+    private void RegistrarInscricoesNasPartes(IReadOnlyCollection<Guid> inscricaoIds)
     {
-        for (int indice = 0; indice < inscricaoIds.Count; indice++)
+        int indice = 0;
+        foreach (Guid inscricaoId in inscricaoIds)
         {
-            int numeroDaParte = (indice / LimiteDeInscricoesPorParte) + 1;
-            _inscricoesNasPartes.Add(InscricaoNaParteDoEnvio.Registrar(Id, inscricaoIds[indice], numeroDaParte));
+            int numeroDaParte = (indice++ / LimiteDeInscricoesPorParte) + 1;
+            _inscricoesNasPartes.Add(InscricaoNaParteDoEnvio.Registrar(Id, inscricaoId, numeroDaParte));
         }
     }
 

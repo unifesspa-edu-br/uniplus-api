@@ -84,8 +84,7 @@ public sealed class PreparacaoDaImportacaoDeNotasTests
         Guid inscricao = Guid.NewGuid();
         GeracaoDeEnvioAoInep geracao = GeracaoDeEnvioAoInep.Registrar(
             new(_cenario.ProcessoId, _cenario.EtapaDoEnem.Id, "2025"), "envio", "v1", new string('a', 64),
-            new("teste", null, DateTimeOffset.UtcNow), 1);
-        geracao.DividirEmPartes([inscricao]);
+            new("teste", null, DateTimeOffset.UtcNow), [inscricao]);
         Guid envio = geracao.Id;
         _geracoes.ObterAsync(_cenario.ProcessoId, _cenario.EtapaDoEnem.Id, "2025", envio, Arg.Any<CancellationToken>()).Returns(geracao);
         return envio;

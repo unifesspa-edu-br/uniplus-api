@@ -29,7 +29,8 @@ public sealed class GeracoesDeEnvioAoInepPersistenceTests : IClassFixture<Inscri
     public async Task ListarAsync_MesmoInstanteEIdentificadorMaiorGravadoPrimeiro_OrdenaPeloRegistro()
     {
         Escopo escopo = await NovoEscopoAsync(_fixture);
-        GeracaoDeEnvioAoInep[] geracoes = [CriarGeracao(escopo, 0), CriarGeracao(escopo, 0)];
+        Guid inscricao = await InscreverAsync(_fixture, escopo, PersonasDeTeste.Candidatas[0]);
+        GeracaoDeEnvioAoInep[] geracoes = [CriarGeracao(escopo, [inscricao]), CriarGeracao(escopo, [inscricao])];
         GeracaoDeEnvioAoInep[] ordem = [.. geracoes.OrderByDescending(g => g.Id)];
         await SalvarAsync(ordem[0]);
         await SalvarAsync(ordem[1]);
@@ -45,8 +46,7 @@ public sealed class GeracoesDeEnvioAoInepPersistenceTests : IClassFixture<Inscri
     {
         Escopo escopo = await NovoEscopoAsync(_fixture);
         Guid[] inscricoes = await CriarInscricoesAsync(escopo);
-        GeracaoDeEnvioAoInep geracao = CriarGeracao(escopo, inscricoes.Length);
-        geracao.DividirEmPartes(inscricoes);
+        GeracaoDeEnvioAoInep geracao = CriarGeracao(escopo, inscricoes);
         await SalvarAsync(geracao);
         await using UniPlusDbContext leitura = _fixture.CreateDbContext();
         GeracaoDeEnvioAoInep gravada = await leitura.GeracoesDeEnvioAoInep.Include(g => g.InscricoesNasPartes)
@@ -63,8 +63,7 @@ public sealed class GeracoesDeEnvioAoInepPersistenceTests : IClassFixture<Inscri
     {
         Escopo escopo = await NovoEscopoAsync(_fixture);
         Guid[] inscricoes = await CriarInscricoesAsync(escopo);
-        GeracaoDeEnvioAoInep geracao = CriarGeracao(escopo, inscricoes.Length);
-        geracao.DividirEmPartes(inscricoes);
+        GeracaoDeEnvioAoInep geracao = CriarGeracao(escopo, inscricoes);
         await SalvarAsync(geracao);
         await using UniPlusDbContext leitura = _fixture.CreateDbContext();
         IReadOnlyList<GeracaoDeEnvioAoInep> resultado = await new GeracaoDeEnvioAoInepRepository(leitura)
@@ -75,23 +74,12 @@ public sealed class GeracoesDeEnvioAoInepPersistenceTests : IClassFixture<Inscri
     }
 
     [Fact]
-    public async Task InscricoesNasPartes_EnvioNaoDividido_PersisteColecaoVazia()
-    {
-        Escopo escopo = await NovoEscopoAsync(_fixture);
-        GeracaoDeEnvioAoInep geracao = CriarGeracao(escopo, 0);
-        await SalvarAsync(geracao);
-        await using UniPlusDbContext leitura = _fixture.CreateDbContext();
-        GeracaoDeEnvioAoInep gravada = await leitura.GeracoesDeEnvioAoInep.Include(g => g.InscricoesNasPartes)
-            .SingleAsync(g => g.Id == geracao.Id);
-        gravada.InscricoesNasPartes.Should().BeEmpty();
-    }
-
-    [Fact]
     public async Task ObterIdDoEnvioAtualAsync_MesmoInstante_DevolveUltimoRegistrado()
     {
         Escopo escopo = await NovoEscopoAsync(_fixture);
-        GeracaoDeEnvioAoInep primeira = CriarGeracao(escopo, 0);
-        GeracaoDeEnvioAoInep segunda = CriarGeracao(escopo, 0);
+        Guid inscricao = await InscreverAsync(_fixture, escopo, PersonasDeTeste.Candidatas[0]);
+        GeracaoDeEnvioAoInep primeira = CriarGeracao(escopo, [inscricao]);
+        GeracaoDeEnvioAoInep segunda = CriarGeracao(escopo, [inscricao]);
         await SalvarAsync(primeira);
         await SalvarAsync(segunda);
         await using UniPlusDbContext contexto = _fixture.CreateDbContext();
@@ -103,7 +91,8 @@ public sealed class GeracoesDeEnvioAoInepPersistenceTests : IClassFixture<Inscri
     public async Task ObterIdDoEnvioAtualAsync_SemEnvioNoEscopo_DevolveNulo()
     {
         Escopo escopo = await NovoEscopoAsync(_fixture);
-        await SalvarAsync(CriarGeracao(escopo, 0));
+        Guid inscricao = await InscreverAsync(_fixture, escopo, PersonasDeTeste.Candidatas[0]);
+        await SalvarAsync(CriarGeracao(escopo, [inscricao]));
         await using UniPlusDbContext contexto = _fixture.CreateDbContext();
         (await new GeracaoDeEnvioAoInepRepository(contexto).ObterIdDoEnvioAtualAsync(escopo.ProcessoId, Guid.NewGuid(), Edicao))
             .Should().BeNull();
@@ -114,13 +103,15 @@ public sealed class GeracoesDeEnvioAoInepPersistenceTests : IClassFixture<Inscri
     {
         Escopo escopo = await NovoEscopoAsync(_fixture);
         Escopo outro = await NovoEscopoAsync(_fixture);
+        Guid inscricao = await InscreverAsync(_fixture, escopo, PersonasDeTeste.Candidatas[0]);
+        Guid outraInscricao = await InscreverAsync(_fixture, outro, PersonasDeTeste.Candidatas[1]);
         GeracaoDeEnvioAoInep primeira = GeracaoDeEnvioAoInep.Registrar(
             new(escopo.ProcessoId, escopo.EtapaId, Edicao), "INEP_ENVIO", "v1", Hash,
-            new("conta-ficticia", null, DateTimeOffset.UnixEpoch.AddDays(1)), 0);
-        GeracaoDeEnvioAoInep segunda = CriarGeracao(escopo, 0);
+            new("conta-ficticia", null, DateTimeOffset.UnixEpoch.AddDays(1)), [inscricao]);
+        GeracaoDeEnvioAoInep segunda = CriarGeracao(escopo, [inscricao]);
         await SalvarAsync(primeira);
         await SalvarAsync(segunda);
-        await SalvarAsync(CriarGeracao(outro, 0));
+        await SalvarAsync(CriarGeracao(outro, [outraInscricao]));
         await using UniPlusDbContext contexto = _fixture.CreateDbContext();
         (await new GeracaoDeEnvioAoInepRepository(contexto).ObterIdDoEnvioAtualAsync(escopo.ProcessoId, escopo.EtapaId, Edicao))
             .Should().Be(segunda.Id);
@@ -151,9 +142,9 @@ public sealed class GeracoesDeEnvioAoInepPersistenceTests : IClassFixture<Inscri
         CreatedAt = modelo.CreatedAt,
     };
 
-    private static GeracaoDeEnvioAoInep CriarGeracao(Escopo escopo, int total) => GeracaoDeEnvioAoInep.Registrar(
+    private static GeracaoDeEnvioAoInep CriarGeracao(Escopo escopo, IReadOnlyCollection<Guid> inscricoes) => GeracaoDeEnvioAoInep.Registrar(
         new(escopo.ProcessoId, escopo.EtapaId, Edicao), "INEP_ENVIO", "v1", Hash,
-        new("conta-ficticia", null, DateTimeOffset.UnixEpoch), total);
+        new("conta-ficticia", null, DateTimeOffset.UnixEpoch), inscricoes);
 
     private async Task SalvarAsync(GeracaoDeEnvioAoInep geracao)
     {
