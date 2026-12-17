@@ -68,9 +68,9 @@ public sealed class RecusasDoRetornoPorParteEndpointTests(CascadingFixture fixtu
     {
         Cenario cenario = await _apoio.NovoCenarioAsync(0);
         using HttpClient client = fixture.Factory.CreateClient();
-        Guid envio = await cenario.EnvioAsync();
+        Guid envio = await cenario.RegistrarEnvioDeOutraEdicaoAsync("2026");
         using MultipartFormDataContent formulario = Formulario(Arquivo(0), envioId: envio.ToString(), numeroDaParte: "1");
-        using HttpRequestMessage pedido = Requisicao(HttpMethod.Post, cenario.Base.Replace("/2025/", "/2026/", StringComparison.Ordinal), formulario);
+        using HttpRequestMessage pedido = Requisicao(HttpMethod.Post, cenario.Base, formulario);
         using HttpResponseMessage resposta = await client.SendAsync(pedido);
         await ConferirRecusaAsync(resposta, HttpStatusCode.NotFound, "envio_ao_inep_nao_encontrado");
     }

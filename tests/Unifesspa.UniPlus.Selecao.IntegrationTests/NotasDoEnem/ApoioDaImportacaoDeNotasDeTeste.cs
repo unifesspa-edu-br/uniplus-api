@@ -43,11 +43,14 @@ internal sealed class ApoioDaImportacaoDeNotasDeTeste
         public string Base => $"/api/selecao/processos-seletivos/{Processo.ProcessoId}/etapas/{Processo.EtapaDoEnemId}/edicoes-do-enem/{Edicao}/lotes-de-notas";
         public Task<Guid> EnvioAsync() => _envio.Value;
         public Task<Guid> GerarOutroEnvioAsync() => CriarEnvioAsync(Processo, Inscricoes, fixture, inscricoesAbertas, criarCliente);
+
+        /// <summary>Registra, direto no banco, um envio de outra edição do mesmo processo e da mesma etapa.</summary>
+        public Task<Guid> RegistrarEnvioDeOutraEdicaoAsync(string edicao) => RegistrarEnvioAsync(Processo, Inscricoes, fixture, edicao);
     }
 
     private static async Task<Guid> CriarEnvioAsync(Publicado processo, IReadOnlyDictionary<int, Guid> inscricoes, CascadingFixture fixture, bool abertas, Func<HttpClient>? criarCliente)
     {
-        if (abertas) return await RegistrarEnvioParaInscricoesAbertasAsync(processo, inscricoes, fixture);
+        if (abertas) return await RegistrarEnvioAsync(processo, inscricoes, fixture, Edicao);
         using HttpClient client = criarCliente?.Invoke() ?? fixture.Factory.CreateClient();
         string rota = $"/api/selecao/processos-seletivos/{processo.ProcessoId}/etapas/{processo.EtapaDoEnemId}/edicoes-do-enem/{Edicao}/envios-ao-inep";
         using HttpRequestMessage pedido = Requisicao(HttpMethod.Post, rota, JsonContent.Create(new { leiauteCodigo = "INEP_ENEM_ENVIO", leiauteVersao = "v1" }));
@@ -58,12 +61,12 @@ internal sealed class ApoioDaImportacaoDeNotasDeTeste
         return documento.RootElement.GetProperty("id").GetGuid();
     }
 
-    private static async Task<Guid> RegistrarEnvioParaInscricoesAbertasAsync(Publicado processo, IReadOnlyDictionary<int, Guid> inscricoes, CascadingFixture fixture)
+    private static async Task<Guid> RegistrarEnvioAsync(Publicado processo, IReadOnlyDictionary<int, Guid> inscricoes, CascadingFixture fixture, string edicao)
     {
         await using AsyncServiceScope escopo = fixture.Factory.Services.CreateAsyncScope();
         UniPlusDbContext banco = escopo.ServiceProvider.GetRequiredService<UniPlusDbContext>();
         OrigemDoAtoDaBanca origem = (await ProcessoDoEnemPublicadoDeTeste.AtoDaBancaAsync(escopo.ServiceProvider, processo.ProcessoId)).Origem;
-        GeracaoDeEnvioAoInep envio = GeracaoDeEnvioAoInep.Registrar(new(processo.ProcessoId, processo.EtapaDoEnemId, Edicao), origem,
+        GeracaoDeEnvioAoInep envio = GeracaoDeEnvioAoInep.Registrar(new(processo.ProcessoId, processo.EtapaDoEnemId, edicao), origem,
             CatalogoDeLeiautesDoInep.CodigoDoEnvioDoEnem, "v1", CatalogoDeLeiautesDoInep.EnemEnvioV1.Hash,
             new("conta-ficticia", null, DateTimeOffset.UnixEpoch), [.. inscricoes.Values]);
         banco.GeracoesDeEnvioAoInep.Add(envio);
