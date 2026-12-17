@@ -40,11 +40,10 @@ public static class ListarEdicoesDoEnemQueryHandler
     private static EdicaoDoEnemDto MontarDto(ResumoDaEdicaoDoEnem resumo, JanelaDaInscricao? periodo)
     {
         ResumoDoUltimoEnvio? envio = resumo.UltimoEnvio;
-        bool depoisDoEncerramento = envio is not null && periodo?.Encerrou(envio.GeradoEm) == true;
-        SituacaoDaConsultaAoInepDto situacao = (SituacaoDaConsultaAoInepDto)SituacaoDaConsultaAoInepRegra.Calcular(
-            resumo.TotalDeInscricoes, depoisDoEncerramento, envio?.TotalDePartes ?? 0, resumo.PartesRecebidas);
+        SituacaoDaConsultaDaEdicao consulta = ConsultaDoInepDaEdicao.Situar(resumo, periodo);
+        SituacaoDaConsultaAoInepDto situacao = (SituacaoDaConsultaAoInepDto)consulta.Situacao;
         UltimoEnvioDaEdicaoDto? ultimo = envio is null ? null : new(envio.Id, envio.GeradoEm,
-            envio.TotalDeCpfs, envio.TotalDePartes, depoisDoEncerramento);
+            envio.TotalDeCpfs, envio.TotalDePartes, consulta.UltimoEnvioDepoisDoEncerramento);
         return new(resumo.EdicaoCodigo, resumo.TotalDeInscricoes, periodo?.Fim,
             situacao, ultimo, resumo.PartesRecebidas, resumo.TotalDeOcorrencias);
     }
