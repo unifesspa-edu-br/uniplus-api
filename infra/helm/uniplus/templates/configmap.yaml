@@ -52,3 +52,5 @@ data:
   Selecao__ReconciliacaoDaVerificacao__Prazo: {{ .Values.reconciliacaoDaVerificacao.prazo | quote }}
   Selecao__ReconciliacaoDaVerificacao__Intervalo: {{ .Values.reconciliacaoDaVerificacao.intervalo | quote }}
   Selecao__ReconciliacaoDaVerificacao__TamanhoDoLote: {{ .Values.reconciliacaoDaVerificacao.tamanhoDoLote | quote }}
+  Selecao__LimiteDeConsultasDeConta__Quantidade: {{ .Values.limiteDeConsultasDeConta.quantidade | quote }}
+  Selecao__LimiteDeConsultasDeConta__Duracao: {{ .Values.limiteDeConsultasDeConta.duracao | quote }}

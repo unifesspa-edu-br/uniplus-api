@@ -104,6 +104,13 @@ reconciliacaoDaVerificacao:
   intervalo: "00:01:00"
   tamanhoDoLote: 100
 
+# Limite de consultas de conta pelo CPF na designação das bancas: quantas consultas cada pessoa faz por período e quanto
+# dura o período (TimeSpan, de mais de zero a no máximo 1 dia). Os dois são obrigatórios — sem eles, ou com valor inválido,
+# a API falha na subida. Viram Selecao__LimiteDeConsultasDeConta__Quantidade / __Duracao.
+limiteDeConsultasDeConta:
+  quantidade: 60
+  duracao: "01:00:00"
+
 # Relay de e-mail institucional (issue #2138): host, porta e remetente sao obrigatorios —
 # AddEnvioDeEmail().ValidateOnStart() rejeita vazio, sem eles o pod crashloopa no startup.
 # seguranca: Nenhuma | StartTls | TlsImplicito. Usuario e senha, quando o relay exige autenticacao,
