@@ -22840,6 +22840,22 @@
       ]
     },
     {
+      "codigo": "uniplus.selecao.homologacao_das_inscricoes.confirmacao_do_inep_sem_nota_do_enem",
+      "requisitos": [
+        "UNI-REQ-0340"
+      ],
+      "oQueAconteceu": [
+        "O processo não tem etapa com a nota do ENEM, e uma regra de homologação tem a condição de confirmação do INEP, que só vale com essa nota."
+      ],
+      "comoResolver": [
+        "Retire a condição de confirmação do INEP da regra, ou inclua no processo uma etapa com a nota do ENEM, e envie novamente a operação."
+      ],
+      "ondeAparece": [
+        "Publicação inicial (`POST /api/selecao/processos-seletivos/{id}/publicacao`)",
+        "Retificação (`POST /api/selecao/processos-seletivos/{id}/retificacoes`)"
+      ]
+    },
+    {
       "codigo": "uniplus.selecao.homologacao_das_inscricoes.edicao_do_exame_invalida",
       "requisitos": [
         "UNI-REQ-0265"
