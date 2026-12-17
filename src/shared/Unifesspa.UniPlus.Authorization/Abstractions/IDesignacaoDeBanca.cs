@@ -15,6 +15,8 @@ public interface IDesignacaoDeBanca
     /// cada banca, então o vínculo é conferido aqui, e nunca presumido pelo chamador.
     /// </summary>
     /// <remarks>
+    /// A substituição em curso, em qualquer função, retira o titular substituído e põe o substituto no lugar: os dois nunca
+    /// atuam juntos, e o titular volta quando a substituição termina.
     /// O lugar da banca é conferido na versão publicada que <see cref="VinculosDaBanca.VersaoConfiguracaoId"/> aponta; sem
     /// ela, na configuração em edição do processo. A mesma regra vale para <see cref="ExercePresidenciaAsync"/>.
     /// </remarks>
@@ -27,7 +29,10 @@ public interface IDesignacaoDeBanca
     Task<bool> TemDesignacaoVigenteAsync(
         string emissor, string contaId, Guid processoId, VinculosDaBanca banca, DateTimeOffset instante, CancellationToken cancellationToken);
 
-    /// <summary>Se a pessoa exerce a presidência, considerando a substituição em curso.</summary>
+    /// <summary>
+    /// Se a pessoa exerce a presidência: o titular da presidência enquanto não está substituído e, durante a substituição em
+    /// curso da presidência, a vice-presidência que a substitui. Quem está substituído não exerce.
+    /// </summary>
     Task<bool> ExercePresidenciaAsync(
         string emissor, string contaId, Guid processoId, VinculosDaBanca banca, DateTimeOffset instante, CancellationToken cancellationToken);
 
