@@ -31,6 +31,17 @@ internal static class CapacidadesNosAtosDoInep
         ArgumentNullException.ThrowIfNull(verificador);
         ArgumentNullException.ThrowIfNull(contextos);
 
+        Dictionary<PermissaoSelecao, ResultadoDoAcesso> desfechos =
+            await DesfechosDosAtosAsync(verificador, processoId, contextos, cancellationToken).ConfigureAwait(false);
+
+        return desfechos.ContainsValue(ResultadoDoAcesso.IdentidadeIncompleta)
+            ? Result<CapacidadesNaBancaDto>.Failure(AcessoAoProcesso.Recusa(ResultadoDoAcesso.IdentidadeIncompleta))
+            : Result<CapacidadesNaBancaDto>.Success(Montar(desfechos));
+    }
+
+    private static async Task<Dictionary<PermissaoSelecao, ResultadoDoAcesso>> DesfechosDosAtosAsync(
+        IVerificadorDeAcesso verificador, Guid processoId, IReadOnlyList<AtoAutorizadoDaBanca> contextos, CancellationToken cancellationToken)
+    {
         Dictionary<PermissaoSelecao, ResultadoDoAcesso> desfechos = [];
         foreach (PermissaoSelecao permissao in PermissoesDosAtos)
         {
@@ -38,9 +49,7 @@ internal static class CapacidadesNosAtosDoInep
                 .ConfigureAwait(false);
         }
 
-        return desfechos.ContainsValue(ResultadoDoAcesso.IdentidadeIncompleta)
-            ? Result<CapacidadesNaBancaDto>.Failure(AcessoAoProcesso.Recusa(ResultadoDoAcesso.IdentidadeIncompleta))
-            : Result<CapacidadesNaBancaDto>.Success(Montar(desfechos));
+        return desfechos;
     }
 
     private static CapacidadesNaBancaDto Montar(Dictionary<PermissaoSelecao, ResultadoDoAcesso> desfechos) => new(

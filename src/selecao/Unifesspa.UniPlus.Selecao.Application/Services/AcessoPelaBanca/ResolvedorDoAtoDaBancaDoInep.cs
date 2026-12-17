@@ -9,9 +9,12 @@ using Unifesspa.UniPlus.Kernel.Results;
 public sealed class ResolvedorDoAtoDaBancaDoInep(ConfiguracaoVigenteDoProcesso vigentes, TimeProvider relogio)
 {
     /// <summary>
-    /// O ato da banca para a etapa da nota e a edição, ou nulo quando o processo não tem versão vigente ou a configuração não
-    /// resolve uma só banca. Quem decide trata o nulo como o processo que não existe.
+    /// O ato da banca para a etapa da nota e a edição, ou nulo quando o processo não existe, não tem versão vigente ou a
+    /// configuração não resolve uma só banca. Quem decide trata o nulo como o processo que não existe. Qualquer outra falha ao
+    /// ler a configuração vigente (versão do arquivo congelado desconhecida, conteúdo que não se reconstitui) não é ausência: ela
+    /// interrompe a requisição como erro do sistema.
     /// </summary>
+    /// <exception cref="InvalidOperationException">A configuração vigente existe e não pôde ser lida.</exception>
     public async Task<AtoAutorizadoDaBanca?> ResolverAsync(
         Guid processoId, Guid etapaDaNotaId, string edicaoCodigo, CancellationToken cancellationToken)
     {
@@ -21,7 +24,7 @@ public sealed class ResolvedorDoAtoDaBancaDoInep(ConfiguracaoVigenteDoProcesso v
 
         return vigente.IsSuccess
             ? AtoAutorizadoDaBanca.DaConsultaAoInep(vigente.Value!, etapaDaNotaId, edicaoCodigo)
-            : null;
+            : AusenciaOuFalhaDeLeitura(vigente.Error!);
     }
 
     /// <summary>
@@ -41,7 +44,17 @@ public sealed class ResolvedorDoAtoDaBancaDoInep(ConfiguracaoVigenteDoProcesso v
     }
 
     private static Result<IReadOnlyList<AtoAutorizadoDaBanca>> SemContextosOuRecusa(DomainError erro) =>
-        string.Equals(erro.Code, ConfiguracaoVigenteDoProcesso.CodigoDaVersaoVigenteAusente, StringComparison.Ordinal)
+        erro.Code.EndsWith(".VigenteAusente", StringComparison.Ordinal)
             ? Result<IReadOnlyList<AtoAutorizadoDaBanca>>.Success([])
             : Result<IReadOnlyList<AtoAutorizadoDaBanca>>.Failure(erro);
+
+    private static AtoAutorizadoDaBanca? AusenciaOuFalhaDeLeitura(DomainError erro) =>
+        EhProcessoSemConfiguracaoVigente(erro)
+            ? null
+            : throw new InvalidOperationException(
+                $"A configuração vigente do processo existe e não pôde ser lida ({erro.Code}).");
+
+    private static bool EhProcessoSemConfiguracaoVigente(DomainError erro) =>
+        erro.Code.EndsWith(".VigenteAusente", StringComparison.Ordinal) ||
+        string.Equals(erro.Code, AcessoAoProcesso.NaoEncontrado().Code, StringComparison.Ordinal);
 }

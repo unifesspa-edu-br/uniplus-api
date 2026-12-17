@@ -4,6 +4,7 @@ using AwesomeAssertions;
 
 using NSubstitute;
 
+using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Application.Services;
 using Unifesspa.UniPlus.Selecao.Application.Services.AcessoPelaBanca;
@@ -17,7 +18,8 @@ using static Unifesspa.UniPlus.Selecao.Application.UnitTests.Services.AcessoPela
 
 /// <summary>
 /// Quem decide o acesso ao ato do INEP antes de ler o conteúdo da requisição resolve a banca na versão vigente do processo, a
-/// mesma que o ato confronta depois: sem versão vigente ou sem uma só banca, não há ato.
+/// mesma que o ato confronta depois: processo que não existe, sem versão vigente ou sem uma só banca, não há ato; a falha real
+/// de leitura da configuração vigente não é ausência e interrompe como erro.
 /// </summary>
 public sealed class ResolvedorDoAtoDaBancaDoInepTests
 {
@@ -70,12 +72,48 @@ public sealed class ResolvedorDoAtoDaBancaDoInepTests
         await _processos.DidNotReceiveWithAnyArgs().ObterVersaoAtualAsync(default, default);
     }
 
+    [Fact(DisplayName = "o processo que não existe não tem ato")]
+    public async Task ProcessoInexistente_SemAto()
+    {
+        _processos.ObterVersaoVigenteAsync(_processoId, Arg.Any<DateTimeOffset>(), Arg.Any<CancellationToken>()).Returns((VersaoConfiguracao?)null);
+        _processos.ExisteAsync(_processoId, Arg.Any<CancellationToken>()).Returns(false);
+
+        (await Resolver()).Should().BeNull();
+    }
+
     [Fact(DisplayName = "o processo sem versão vigente no instante não tem ato")]
     public async Task SemVersaoVigente_SemAto()
     {
         _processos.ObterVersaoVigenteAsync(_processoId, Arg.Any<DateTimeOffset>(), Arg.Any<CancellationToken>()).Returns((VersaoConfiguracao?)null);
+        _processos.ExisteAsync(_processoId, Arg.Any<CancellationToken>()).Returns(true);
 
         (await Resolver()).Should().BeNull();
+    }
+
+    [Fact(DisplayName = "a falha ao reconstituir a configuração vigente interrompe como erro, e não vira processo inexistente")]
+    public async Task FalhaDeReidratacao_Propaga()
+    {
+        VersaoConfiguracao versao = DivulgacaoDeTeste.VersaoSemReferenciaTemporal(_processoId);
+        _processos.ObterVersaoVigenteAsync(_processoId, Arg.Any<DateTimeOffset>(), Arg.Any<CancellationToken>()).Returns(versao);
+        _codecs.LeAVersao(Arg.Any<string>()).Returns(true);
+        _codecs.Reidratar(versao).Returns(Result<EnvelopeReidratado>.Failure(new DomainError("EnvelopeCodec.ConteudoInvalido", "O conteúdo congelado não pôde ser lido.")));
+
+        Func<Task> resolver = () => Resolver();
+
+        (await resolver.Should().ThrowAsync<InvalidOperationException>()).Which.Message.Should().Contain("EnvelopeCodec.ConteudoInvalido");
+    }
+
+    [Fact(DisplayName = "a versão do arquivo congelado que o sistema não reconhece interrompe como erro")]
+    public async Task VersaoDoArquivoDesconhecida_Propaga()
+    {
+        VersaoConfiguracao versao = DivulgacaoDeTeste.VersaoSemReferenciaTemporal(_processoId);
+        _processos.ObterVersaoVigenteAsync(_processoId, Arg.Any<DateTimeOffset>(), Arg.Any<CancellationToken>()).Returns(versao);
+        _codecs.LeAVersao(Arg.Any<string>()).Returns(false);
+
+        Func<Task> resolver = () => Resolver();
+
+        await resolver.Should().ThrowAsync<InvalidOperationException>();
+        _codecs.DidNotReceiveWithAnyArgs().Reidratar(default!);
     }
 
     [Fact(DisplayName = "a edição que nenhuma fase confirma, a mais de uma banca e a fase sem unidade não têm ato")]

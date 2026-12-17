@@ -49,6 +49,9 @@ public sealed class CapacidadesNaBancaEndpointTests(CascadingFixture fixture)
         }
     }
 
+    /// <summary>Um processo sem designação alguma: a banca admite uma só presidência vigente, e o teste que designa uma parte dele.</summary>
+    private Task<Publicado> ProcessoLivreAsync() => SemearEPublicarSemDesignacaoAsync(fixture);
+
     private static string Rota(Guid processoId) => $"/api/selecao/processos-seletivos/{processoId}/capacidades-na-banca";
 
     private static string NovaConta() => $"capacidades.{Guid.NewGuid():N}";
@@ -90,7 +93,7 @@ public sealed class CapacidadesNaBancaEndpointTests(CascadingFixture fixture)
     [Fact(DisplayName = "a presidência com as quatro concessões pode gerar, importar e consultar, e a decisão da homologação segue falsa")]
     public async Task Presidencia_ComTodasAsConcessoes()
     {
-        Publicado p = await PublicadoAsync();
+        Publicado p = await ProcessoLivreAsync();
         string conta = NovaConta();
         await ConcederNaUnidadeDaFaseAsync(conta, PermissaoSelecao.EnviosInepGerar, PermissaoSelecao.NotasEnemImportar,
             PermissaoSelecao.LotesDoRetornoDoInepConsultar, PermissaoSelecao.EnviosDoInepConsultar);
@@ -119,7 +122,7 @@ public sealed class CapacidadesNaBancaEndpointTests(CascadingFixture fixture)
     [Fact(DisplayName = "a concessão sem designação, e a designação sem concessão, deixam tudo falso sem erro")]
     public async Task SemDesignacaoOuSemConcessao_TudoFalso()
     {
-        Publicado p = await PublicadoAsync();
+        Publicado p = await ProcessoLivreAsync();
         string semDesignacao = NovaConta();
         await ConcederNaUnidadeDaFaseAsync(semDesignacao, PermissaoSelecao.EnviosInepGerar, PermissaoSelecao.LotesDoRetornoDoInepConsultar);
         string semConcessao = NovaConta();
@@ -146,7 +149,7 @@ public sealed class CapacidadesNaBancaEndpointTests(CascadingFixture fixture)
     [Fact(DisplayName = "a consulta não grava registro de acesso: com o registro indisponível ela segue respondendo")]
     public async Task NaoGravaRegistroDeAcesso()
     {
-        Publicado p = await PublicadoAsync();
+        Publicado p = await ProcessoLivreAsync();
         string conta = NovaConta();
         await ConcederNaUnidadeDaFaseAsync(conta, PermissaoSelecao.EnviosInepGerar);
         await DesignarAsync(conta, p, FuncaoNaBanca.Presidencia);

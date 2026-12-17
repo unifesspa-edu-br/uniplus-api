@@ -51,6 +51,9 @@ public sealed class AtosDaBancaDoInepEndpointTests(CascadingFixture fixture)
         }
     }
 
+    /// <summary>Um processo sem designação alguma: a banca admite uma só presidência e um só vice vigentes, e cada teste escolhe os seus.</summary>
+    private Task<Publicado> ProcessoLivreAsync() => SemearEPublicarSemDesignacaoAsync(fixture);
+
     private static string Edicoes(Publicado p) =>
         $"/api/selecao/processos-seletivos/{p.ProcessoId}/etapas/{p.EtapaDoEnemId}/edicoes-do-enem/{Edicao}";
 
@@ -82,13 +85,16 @@ public sealed class AtosDaBancaDoInepEndpointTests(CascadingFixture fixture)
     private async Task<DesignacaoNaBanca> DesignarAsync(string conta, Publicado p, FuncaoNaBanca funcao, TitularidadeNaBanca titularidade = TitularidadeNaBanca.Titular) =>
         await ProcessoDoEnemPublicadoDeTeste.DesignarAsync(fixture, p.ProcessoId, Pessoa(conta), funcao, titularidade);
 
-    private async Task<string> ViceSubstitutoAsync(Publicado p, DesignacaoNaBanca presidencia, TimeSpan inicio, TimeSpan fim)
+    /// <summary>Um processo próprio, com um vice que substitui a presidência no período dado: dois vices vigentes na mesma banca não cabem.</summary>
+    private async Task<(Publicado Processo, string Vice)> ProcessoComViceSubstitutoAsync(TimeSpan inicio, TimeSpan fim)
     {
+        Publicado p = await ProcessoLivreAsync();
+        DesignacaoNaBanca presidencia = await DesignarAsync(NovaConta(), p, FuncaoNaBanca.Presidencia);
         string conta = NovaConta();
         await ConcederNaUnidadeDaFaseAsync(conta, PermissaoSelecao.EnviosInepGerar);
         DesignacaoNaBanca vice = await DesignarAsync(conta, p, FuncaoNaBanca.VicePresidencia);
         await SubstituirAsync(p, presidencia, vice, inicio, fim);
-        return conta;
+        return (p, conta);
     }
 
     private async Task SubstituirAsync(Publicado p, DesignacaoNaBanca presidencia, DesignacaoNaBanca vice, TimeSpan inicio, TimeSpan fim)
@@ -116,7 +122,7 @@ public sealed class AtosDaBancaDoInepEndpointTests(CascadingFixture fixture)
     [Fact(DisplayName = "o titular da presidência sem substituição gera o envio e consulta o que foi gerado")]
     public async Task Titular_SemSubstituicao_GeraEConsulta()
     {
-        Publicado p = await PublicadoAsync();
+        Publicado p = await ProcessoLivreAsync();
         string conta = NovaConta();
         await ConcederNaUnidadeDaFaseAsync(conta, PermissaoSelecao.EnviosInepGerar, PermissaoSelecao.EnviosDoInepConsultar);
         await DesignarAsync(conta, p, FuncaoNaBanca.Presidencia);
@@ -131,13 +137,11 @@ public sealed class AtosDaBancaDoInepEndpointTests(CascadingFixture fixture)
     [Fact(DisplayName = "o vice gera o envio enquanto a substituição vale e é recusado antes e depois dela")]
     public async Task Vice_DentroEForaDoPeriodoDaSubstituicao()
     {
-        Publicado p = await PublicadoAsync();
-        DesignacaoNaBanca presidencia = await DesignarAsync(NovaConta(), p, FuncaoNaBanca.Presidencia);
-        string vigente = await ViceSubstitutoAsync(p, presidencia, TimeSpan.FromHours(-1), TimeSpan.FromDays(1));
-        string vencida = await ViceSubstitutoAsync(p, presidencia, TimeSpan.FromDays(-3), TimeSpan.FromDays(-2));
+        (Publicado comSubstituicao, string vigente) = await ProcessoComViceSubstitutoAsync(TimeSpan.FromHours(-1), TimeSpan.FromDays(1));
+        (Publicado comSubstituicaoVencida, string vencida) = await ProcessoComViceSubstitutoAsync(TimeSpan.FromDays(-3), TimeSpan.FromDays(-2));
 
-        using HttpResponseMessage dentro = await GerarAsync(vigente, p);
-        using HttpResponseMessage fora = await GerarAsync(vencida, p);
+        using HttpResponseMessage dentro = await GerarAsync(vigente, comSubstituicao);
+        using HttpResponseMessage fora = await GerarAsync(vencida, comSubstituicaoVencida);
 
         ConferirAutorizado(dentro, "o vice exerce a presidência durante a substituição");
         await ConferirNaoEncontradoAsync(fora, "a substituição do vice já terminou");
@@ -146,7 +150,7 @@ public sealed class AtosDaBancaDoInepEndpointTests(CascadingFixture fixture)
     [Fact(DisplayName = "o titular cuja presidência foi substituída não gera, mas segue consultando como designado")]
     public async Task PresidenciaSubstituida_NaoGera_MasConsulta()
     {
-        Publicado p = await PublicadoAsync();
+        Publicado p = await ProcessoLivreAsync();
         string titular = NovaConta();
         await ConcederNaUnidadeDaFaseAsync(titular, PermissaoSelecao.EnviosInepGerar, PermissaoSelecao.EnviosDoInepConsultar);
         DesignacaoNaBanca presidencia = await DesignarAsync(titular, p, FuncaoNaBanca.Presidencia);
@@ -194,7 +198,7 @@ public sealed class AtosDaBancaDoInepEndpointTests(CascadingFixture fixture)
     public async Task DesignacaoDeOutroProcesso_NaoVale()
     {
         Publicado p = await PublicadoAsync();
-        Publicado outro = await SemearEPublicarAsync(fixture);
+        Publicado outro = await ProcessoLivreAsync();
         string conta = NovaConta();
         await ConcederNaUnidadeDaFaseAsync(conta, PermissaoSelecao.EnviosInepGerar, PermissaoSelecao.EnviosDoInepConsultar);
         await DesignarAsync(conta, outro, FuncaoNaBanca.Presidencia);

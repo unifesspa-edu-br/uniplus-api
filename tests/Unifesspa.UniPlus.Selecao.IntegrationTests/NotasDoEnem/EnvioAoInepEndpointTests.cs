@@ -205,8 +205,10 @@ public sealed class EnvioAoInepEndpointTests
         doc.RootElement.GetArrayLength().Should().Be(0);
     }
 
-    [Fact(DisplayName = "edição que nenhuma banca consulta, etapa de outro processo: 404 do processo inexistente; leiaute de retorno no envio é 422")]
-    public async Task Gerar_EscopoInvalido_Recusa()
+    // A edição que nenhuma banca consulta e a etapa de outro processo não resolvem a banca, e o acesso é decidido antes de ler a
+    // configuração: quem não tem acesso à banca não deve saber o que o processo configura, então a resposta é a do processo inexistente.
+    [Fact(DisplayName = "edição que nenhuma banca consulta e etapa de outro processo respondem 404 como processo inexistente, sem revelar a configuração; leiaute de retorno no envio é 422")]
+    public async Task Gerar_EscopoSemBancaResolvida_RespondeComoProcessoInexistente()
     {
         Publicado p = await PublicadoAsync();
         using HttpClient client = _fixture.Factory.CreateClient();
