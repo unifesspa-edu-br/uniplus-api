@@ -15962,6 +15962,14 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         .HasColumnType("character varying(20)")
                         .HasColumnName("leiaute_versao");
 
+                    b.Property<long>("OrdemDeRegistro")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("ordem_de_registro")
+                        .HasComment("Ordem atribuída pelo banco para desempatar envios do mesmo escopo.");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityAlwaysColumn(b.Property<long>("OrdemDeRegistro"));
+
                     b.Property<Guid>("ProcessoSeletivoId")
                         .HasColumnType("uuid")
                         .HasColumnName("processo_seletivo_id");
@@ -15972,6 +15980,10 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
 
                     b.HasKey("Id")
                         .HasName("pk_geracoes_de_envio_ao_inep");
+
+                    b.HasIndex("OrdemDeRegistro")
+                        .IsUnique()
+                        .HasDatabaseName("ux_geracoes_de_envio_ao_inep_ordem_de_registro");
 
                     b.HasIndex("ProcessoSeletivoId", "EtapaProcessoId", "EdicaoCodigo", "GeradoEm")
                         .IsDescending(false, false, false, true)
@@ -16436,6 +16448,40 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.InscricaoNaParteDoEnvio", b =>
+                {
+                    b.Property<Guid>("GeracaoDeEnvioId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("geracao_de_envio_id")
+                        .HasComment("Identificador da geração do envio.");
+
+                    b.Property<Guid>("InscricaoId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("inscricao_id")
+                        .HasComment("Identificador da inscrição enviada.");
+
+                    b.Property<int>("NumeroDaParte")
+                        .HasColumnType("integer")
+                        .HasColumnName("numero_da_parte")
+                        .HasComment("Número da parte em que a inscrição foi enviada.");
+
+                    b.HasKey("GeracaoDeEnvioId", "InscricaoId")
+                        .HasName("pk_inscricoes_na_parte_do_envio");
+
+                    b.HasIndex("InscricaoId")
+                        .HasDatabaseName("ix_inscricoes_na_parte_do_envio_inscricao_id");
+
+                    b.HasIndex("GeracaoDeEnvioId", "NumeroDaParte")
+                        .HasDatabaseName("ix_inscricoes_na_parte_do_envio_parte");
+
+                    b.ToTable("inscricoes_na_parte_do_envio", "selecao", t =>
+                        {
+                            t.HasComment("Inscrições e respectivas partes de uma geração de envio ao INEP.");
+
+                            t.HasCheckConstraint("ck_inscricoes_na_parte_do_envio_numero", "numero_da_parte >= 1");
+                        });
+                });
+
             modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.InscritoDoLoteDeNotas", b =>
                 {
                     b.Property<Guid>("Id")
@@ -16791,6 +16837,10 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
 
                     b.HasIndex("VersaoConfiguracaoId")
                         .HasDatabaseName("ix_importacoes_de_notas_do_enem_versao_configuracao_id");
+
+                    b.HasIndex("ProcessoSeletivoId", "EtapaProcessoId", "EdicaoCodigo", "ArquivoHash")
+                        .IsUnique()
+                        .HasDatabaseName("ux_importacoes_de_notas_do_enem_arquivo_no_escopo");
 
                     b.HasIndex("ProcessoSeletivoId", "EtapaProcessoId", "EdicaoCodigo", "ImportadoEm", "OrdemDeRegistro")
                         .IsDescending(false, false, false, true, true)
@@ -17876,6 +17926,64 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                             t.HasCheckConstraint("ck_rascunhos_processos_seletivos_documento_objeto", "jsonb_typeof(documento) = 'object'");
 
                             t.HasCheckConstraint("ck_rascunhos_processos_seletivos_revisao", "revisao >= 1");
+                        });
+                });
+
+            modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.RecebimentoDeParteDoEnvio", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id")
+                        .HasComment("Identificador do recebimento.");
+
+                    b.Property<Guid>("GeracaoDeEnvioId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("geracao_de_envio_id")
+                        .HasComment("Identificador da geração do envio.");
+
+                    b.Property<Guid>("ImportacaoId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("importacao_id")
+                        .HasComment("Identificador da importação do retorno.");
+
+                    b.Property<int>("NumeroDaParte")
+                        .HasColumnType("integer")
+                        .HasColumnName("numero_da_parte")
+                        .HasComment("Número da parte do envio.");
+
+                    b.Property<DateTimeOffset>("RecebidoEm")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("recebido_em")
+                        .HasComment("Data e hora do recebimento do retorno.");
+
+                    b.Property<string>("RecebidoPor")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)")
+                        .HasColumnName("recebido_por")
+                        .HasComment("Conta de quem recebeu o retorno.");
+
+                    b.Property<string>("RecebidoPorNome")
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)")
+                        .HasColumnName("recebido_por_nome")
+                        .HasComment("Nome de quem recebeu o retorno, no momento da ação.");
+
+                    b.HasKey("Id")
+                        .HasName("pk_recebimentos_de_parte_do_envio");
+
+                    b.HasIndex("ImportacaoId")
+                        .HasDatabaseName("ix_recebimentos_de_parte_do_envio_importacao_id");
+
+                    b.HasIndex("GeracaoDeEnvioId", "NumeroDaParte", "ImportacaoId")
+                        .IsUnique()
+                        .HasDatabaseName("ux_recebimentos_de_parte_do_envio_envio_parte_importacao");
+
+                    b.ToTable("recebimentos_de_parte_do_envio", "selecao", t =>
+                        {
+                            t.HasComment("Registros acrescentados para os retornos recebidos de cada parte do envio ao INEP.");
+
+                            t.HasCheckConstraint("ck_recebimentos_de_parte_do_envio_numero", "numero_da_parte >= 1");
                         });
                 });
 
@@ -26333,6 +26441,23 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                     b.Navigation("ModalidadesDaConvocacao");
                 });
 
+            modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.InscricaoNaParteDoEnvio", b =>
+                {
+                    b.HasOne("Unifesspa.UniPlus.Selecao.Domain.Entities.GeracaoDeEnvioAoInep", null)
+                        .WithMany("InscricoesNasPartes")
+                        .HasForeignKey("GeracaoDeEnvioId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_inscricoes_na_parte_do_envio_geracao");
+
+                    b.HasOne("Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Records.InscricaoRecord", null)
+                        .WithMany()
+                        .HasForeignKey("InscricaoId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_inscricoes_na_parte_do_envio_inscricao");
+                });
+
             modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.InscritoDoLoteDeNotas", b =>
                 {
                     b.HasOne("Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Records.InscricaoRecord", null)
@@ -27106,6 +27231,23 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_publicacoes_previstas_da_fase_fase");
+                });
+
+            modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.RecebimentoDeParteDoEnvio", b =>
+                {
+                    b.HasOne("Unifesspa.UniPlus.Selecao.Domain.Entities.GeracaoDeEnvioAoInep", null)
+                        .WithMany()
+                        .HasForeignKey("GeracaoDeEnvioId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_recebimentos_de_parte_do_envio_geracao");
+
+                    b.HasOne("Unifesspa.UniPlus.Selecao.Domain.Entities.LoteDeNotasDoEnem", null)
+                        .WithMany()
+                        .HasForeignKey("ImportacaoId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_recebimentos_de_parte_do_envio_importacao");
                 });
 
             modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.RecursoDaEtapa", b =>
@@ -27965,6 +28107,11 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
             modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.FormularioProcesso", b =>
                 {
                     b.Navigation("Paginas");
+                });
+
+            modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.GeracaoDeEnvioAoInep", b =>
+                {
+                    b.Navigation("InscricoesNasPartes");
                 });
 
             modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.GrupoColetado", b =>
