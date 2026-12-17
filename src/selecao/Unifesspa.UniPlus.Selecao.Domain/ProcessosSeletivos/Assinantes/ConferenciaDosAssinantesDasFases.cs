@@ -2,9 +2,17 @@ namespace Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Assinantes;
 
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.FasesEEtapas;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.LeituraDoDocumento;
 
 internal static class ConferenciaDosAssinantesDasFases
 {
+    internal static IReadOnlyList<FieldError> ConferirNaoAdotadas(IReadOnlyList<AssinantesDeFaseNaoAdotada> fases, CadastroDosAssinantes cadastro) =>
+        [.. fases.SelectMany(fase => RegrasDosAssinantes.Conferir(fase.Codigos, null, cadastro.Pessoas, cadastro.Estrutura,
+            $"fases[{fase.PosicaoNoDocumento}].assinantes", null).Errors
+            .Where(static causa => causa.Error.Code == AssinantesErrorCodes.NaoCadastrado)
+            .Select(causa => causa with { Field = PonteiroNoDocumento.Converter(causa.Field, OrigemNoDocumento.Identidade), Identificadores = [new IdentificadorDoItem("fases", fase.Chave)] }))];
+
     internal static IReadOnlyList<FieldError> Conferir(IReadOnlyList<FaseCronograma> fases, CadastroDosAssinantes cadastro)
     {
         List<FieldError> pessoas = [];

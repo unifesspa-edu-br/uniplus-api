@@ -15,6 +15,13 @@ public sealed class AssinantesElegiveisDoRascunhoQueryHandlerTests
 {
     private readonly CenarioDoRascunho _cenario = new();
 
+    [Fact]
+    public void ToString_AssinanteElegivel_NaoExibeCodigoNemNome()
+    {
+        AssinanteElegivelDto pessoa = new("conta-ficticia-a", "Pessoa fictícia", new("Unidade fictícia", "UF"));
+        pessoa.ToString().Should().NotContain(pessoa.Codigo).And.NotContain(pessoa.Nome);
+    }
+
     [Theory]
     [InlineData("{\"chave\":\"fase\"}", "ProcessoSeletivo.FaseSemUnidadeResponsavel")]
     [InlineData("{\"chave\":\"fase\",\"unidadeResponsavelCodigo\":\"DESCONHECIDA\"}", "FaseCronograma.UnidadeResponsavelNaoEncontrada")]

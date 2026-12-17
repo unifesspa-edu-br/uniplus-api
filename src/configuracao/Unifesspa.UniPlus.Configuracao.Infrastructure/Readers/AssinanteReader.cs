@@ -68,6 +68,8 @@ internal sealed class AssinanteReader : IAssinanteReader
 
     private sealed record DadosDoAssinante(string Codigo, string Nome, Guid UnidadeId, short Situacao, AceiteDoPapelDeAssinante Aceite)
     {
+        public override string ToString() => nameof(DadosDoAssinante);
+
         public AssinanteView ParaView() => new(Codigo, Nome, UnidadeId, Situacao == Ativa, Situacao == Ativa && Aceite.Vigente);
     }
 }

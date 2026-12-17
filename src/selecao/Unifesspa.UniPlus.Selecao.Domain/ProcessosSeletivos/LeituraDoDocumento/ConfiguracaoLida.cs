@@ -15,7 +15,7 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 /// prova presencial, a importação do resultado, o cadastro de reserva com a manifestação e os motivos. O identificador de fase e de
 /// etapa só existe em memória e liga a chave citada à parte do documento. A parte que a leitura recusou fica fora e suspende só o
 /// que depende dela; a chave que nenhuma parte do documento declara recusa a parte de quem a cita. A prova presencial segue lida à
-/// parte porque a conferência dos municípios no Geo parte da leitura dela.
+/// parte porque a conferência dos municípios no Geo parte da leitura dela. Os assinantes das fases não adotadas também são preservados para conferência.
 /// </summary>
 /// <param name="Configuracao">A configuração declarada, com a origem das partes.</param>
 /// <param name="MotivosEscolhidos">Os motivos de decisão do documento, cada um com o motivo de origem do catálogo.</param>
@@ -25,6 +25,9 @@ public sealed record ConfiguracaoLida(
 {
     /// <summary>O catálogo lido para conferir as opções dos dados.</summary>
     public IReadOnlyDictionary<string, DadoDoCatalogoParaOpcoes> DadosParaOpcoes { get; init; } = new Dictionary<string, DadoDoCatalogoParaOpcoes>(StringComparer.Ordinal);
+
+    /// <summary>As listas de assinantes das fases não adotadas, nas posições e chaves do documento.</summary>
+    public IReadOnlyList<AssinantesDeFaseNaoAdotada> FasesNaoAdotadasComAssinantes { get; init; } = [];
 
     /// <summary>Lê o documento contra os cadastros citados, lidos antes num instante único, e acumula as recusas por bloco, na ordem em que os blocos são montados.</summary>
     /// <param name="numeroDaVersaoQueNasce">O número da versão do edital em que entram os motivos de decisão do documento.</param>
@@ -40,7 +43,8 @@ public sealed record ConfiguracaoLida(
         ComplementosDaConfiguracaoLidos complementos = ComplementosDaConfiguracaoLidos.Ler(declaracoes, cadastros, estrutura, numeroDaVersaoQueNasce, limiteDeMunicipiosDeProva);
         OrigemNoDocumento origem = OrigemNoDocumento.Reunir([.. estrutura.Origens(), .. corpo.Origens(), .. complementos.Origens()]);
 
-        return new(Montar(estrutura, corpo, complementos, origem), complementos.Motivos.Escolhidos, complementos.ProvaPresencial) { DadosParaOpcoes = cadastros.Catalogo.DadosParaOpcoes };
+        return new(Montar(estrutura, corpo, complementos, origem), complementos.Motivos.Escolhidos, complementos.ProvaPresencial)
+        { DadosParaOpcoes = cadastros.Catalogo.DadosParaOpcoes, FasesNaoAdotadasComAssinantes = estrutura.Fases.AssinantesDasFasesNaoAdotadas };
     }
 
     private static ConfiguracaoDeclarada Montar(

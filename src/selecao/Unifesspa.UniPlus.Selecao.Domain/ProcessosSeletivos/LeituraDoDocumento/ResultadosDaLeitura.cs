@@ -27,7 +27,10 @@ internal sealed record FaseLida(
     int PosicaoNoDocumento,
     string Chave,
     IReadOnlyList<RecusaDaParte> Recusas,
-    ItensAdotadosDaFase Itens);
+    ItensAdotadosDaFase Itens)
+{
+    internal IReadOnlyList<string>? AssinantesNoDocumento { get; init; }
+}
 
 internal sealed record DeclaracaoDaFaseLida(
     DecisoesDeCronogramaDaFase Cronograma,
@@ -75,6 +78,7 @@ internal sealed record FasesLidas(
     OrigemNoDocumento Origem)
 {
     internal ConferenciasDasBancasPorChave ConferenciasDasBancas { get; init; } = new([]);
+    internal IReadOnlyList<AssinantesDeFaseNaoAdotada> AssinantesDasFasesNaoAdotadas { get; init; } = [];
 }
 
 /// <summary>A identidade declarada, a localidade e a convenção de contagem, que ficam no cronograma, e as partes recusadas da identificação.</summary>

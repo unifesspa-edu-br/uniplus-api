@@ -24,8 +24,12 @@ internal static class LeituraDasFases
         FaseLida[] lidas = [.. fases.Select((fase, indice) => LerFase(fase, cadastros,
             posicoesExistentes is null ? ordemInicial : ordemInicial + indice - fase.PosicaoNoDocumento))];
         FasesLidas adotadas = NaOrdemDaConfiguracao(lidas, existentes, posicoesExistentes);
-        return NaOrdemDaConfiguracao([.. lidas.Select((lida, indice) => LerReferencia(lida, fases[indice], adotadas))], existentes, posicoesExistentes);
+        FaseLida[] finais = [.. lidas.Select((lida, indice) => LerReferencia(lida, fases[indice], adotadas))];
+        return NaOrdemDaConfiguracao(finais, existentes, posicoesExistentes) with { AssinantesDasFasesNaoAdotadas = AssinantesNaoAdotados(finais) };
     }
+
+    private static IReadOnlyList<AssinantesDeFaseNaoAdotada> AssinantesNaoAdotados(IEnumerable<FaseLida> fases) =>
+        [.. fases.Where(static fase => fase.Fase is null && fase.AssinantesNoDocumento is not null).Select(AssinantesDeFaseNaoAdotada.De)];
 
     private static FaseLida LerReferencia(FaseLida lida, FaseNoDocumento fase, FasesLidas adotadas)
     {
@@ -43,7 +47,7 @@ internal static class LeituraDasFases
         DeclaracaoDaFaseLida declaracao = LerDeclaracao(fase, cadastros, ordemInicial);
         if (cadastros.TipoFase(fase.Referencias.TipoFaseCodigo) is not { } tipoDeFase)
         {
-            return new(null, fase.PosicaoNoDocumento, fase.Chave, [TipoFaseNaoEncontrado(fase), .. declaracao.Recusas], ItensAdotadosDaFase.Nenhum);
+            return new(null, fase.PosicaoNoDocumento, fase.Chave, [TipoFaseNaoEncontrado(fase), .. declaracao.Recusas], ItensAdotadosDaFase.Nenhum) { AssinantesNoDocumento = fase.Assinantes };
         }
 
         FaseCronograma adotada = FaseCronograma.Adotar(ChaveLocal.Criar(fase.Chave).Value, tipoDeFase, declaracao.Cronograma, declaracao.Publicacoes, declaracao.Bancas, fase.Assinantes);

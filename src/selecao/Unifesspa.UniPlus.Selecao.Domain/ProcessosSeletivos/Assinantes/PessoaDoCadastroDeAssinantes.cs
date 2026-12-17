@@ -10,4 +10,7 @@ namespace Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Assinantes;
 /// <param name="Ativa">Se o cadastro da pessoa está ativo.</param>
 /// <param name="AceiteVigente">Se o aceite do papel de assinante está em vigor.</param>
 public sealed record PessoaDoCadastroDeAssinantes(
-    string Codigo, string Nome, Guid UnidadeId, bool Ativa, bool AceiteVigente);
+    string Codigo, string Nome, Guid UnidadeId, bool Ativa, bool AceiteVigente)
+{
+    public override string ToString() => nameof(PessoaDoCadastroDeAssinantes);
+}
