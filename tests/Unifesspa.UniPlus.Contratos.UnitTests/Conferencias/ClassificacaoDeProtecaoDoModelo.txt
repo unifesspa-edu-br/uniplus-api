@@ -1884,6 +1884,7 @@ selecao.geracoes_de_envio_ao_inep.id: Interno
 selecao.geracoes_de_envio_ao_inep.leiaute_codigo: Interno
 selecao.geracoes_de_envio_ao_inep.leiaute_hash: Interno
 selecao.geracoes_de_envio_ao_inep.leiaute_versao: Interno
+selecao.geracoes_de_envio_ao_inep.ordem_de_registro: Interno
 selecao.geracoes_de_envio_ao_inep.processo_seletivo_id: Interno
 selecao.geracoes_de_envio_ao_inep.total_de_cpfs: Interno
 selecao.grupos_da_inscricao.grupo_codigo: Interno
@@ -1993,6 +1994,9 @@ selecao.inscricoes.revisao: Interno
 selecao.inscricoes.situacao: Publico
 selecao.inscricoes.updated_at: Interno
 selecao.inscricoes.versao_formulario_id: Interno
+selecao.inscricoes_na_parte_do_envio.geracao_de_envio_id: Interno
+selecao.inscricoes_na_parte_do_envio.inscricao_id: Interno
+selecao.inscricoes_na_parte_do_envio.numero_da_parte: Interno
 selecao.inscritos_da_importacao.id: Pessoal
 selecao.inscritos_da_importacao.importacao_id: Pessoal
 selecao.inscritos_da_importacao.inscricao_id: Pessoal
@@ -2243,6 +2247,13 @@ selecao.rascunhos_processos_seletivos.nome: Interno
 selecao.rascunhos_processos_seletivos.revisao: Interno
 selecao.rascunhos_processos_seletivos.unidade_administradora_origem_id: Interno
 selecao.rascunhos_processos_seletivos.updated_at: Interno
+selecao.recebimentos_de_parte_do_envio.geracao_de_envio_id: Interno
+selecao.recebimentos_de_parte_do_envio.id: Interno
+selecao.recebimentos_de_parte_do_envio.importacao_id: Interno
+selecao.recebimentos_de_parte_do_envio.numero_da_parte: Interno
+selecao.recebimentos_de_parte_do_envio.recebido_em: Interno
+selecao.recebimentos_de_parte_do_envio.recebido_por: Pessoal
+selecao.recebimentos_de_parte_do_envio.recebido_por_nome: Pessoal
 selecao.recursos_configurados_da_etapa.admite_instancia_superior: Interno
 selecao.recursos_configurados_da_etapa.created_at: Interno
 selecao.recursos_configurados_da_etapa.efeito_suspensivo: Interno
