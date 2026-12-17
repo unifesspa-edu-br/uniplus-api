@@ -56,6 +56,22 @@ permissões dos dois alcances, a API recusa com `alcance_misto` e o roteiro para
 permissões de um perfil novo ao criá-lo; por isso, se um perfil novo for recusado, os criados antes dele ficam criados,
 e rodar `criar` de novo, depois de corrigir o arquivo, não duplica nenhum deles.
 
+## Perfil que já está em vigor e muda de composição
+
+O arquivo `scripts/perfis-de-operacao.json` não tem campo de versão: ele diz como cada perfil deve ficar, e a versão nasce na
+API quando o perfil é criado ou alterado. Por isso o roteiro só cria perfis que faltam. Num ambiente em que o perfil já está em
+vigor com outras permissões, o roteiro informa o que falta e o que sobra e para; a mudança entra como **versão nova** do perfil,
+proposta pela tela de perfis (ou por `POST /api/autorizacao/perfis/{id}/versoes`) com o documento que a institui, e segue a
+[ADR-0157](adrs/0157-perfis-de-acesso-versionados-e-aprovados.md):
+
+| Mudança | O que acontece |
+|---|---|
+| Perfil só perde permissão (por exemplo, a «Equipe de inscrições» deixa de importar as notas do ENEM) | vale na hora para todas as concessões, sem aprovação, com motivo e aviso |
+| Perfil ganha permissão pessoal, identificador ou sensível (por exemplo, o «Intercâmbio de dados com o INEP» ganha importar o retorno e consultar lotes e envios) | outra pessoa da gestão de acessos aprova e, depois, o Representante do controlador; as concessões existentes só passam à versão nova por migração em lote, em até 72 horas, e quem não migrar perde o acesso |
+
+Quem hoje importa as notas do ENEM pelo perfil «Equipe de inscrições» precisa receber o perfil «Intercâmbio de dados com o INEP»
+antes de a versão sem essa permissão entrar em vigor, e continua dependendo de ser designado à banca que consulta o INEP.
+
 ## Aprovação pela tela
 
 As versões pendentes entram em vigor quando o outro gestor de acessos as aprova pela tela de perfis. Nos perfis com
