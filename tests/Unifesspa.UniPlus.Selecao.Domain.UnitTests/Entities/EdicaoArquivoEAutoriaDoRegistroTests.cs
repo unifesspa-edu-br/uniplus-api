@@ -4,25 +4,25 @@ using AwesomeAssertions;
 
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
-public sealed class EscopoArquivoEAutoriaDaImportacaoDeNotasTests
+public sealed class EdicaoArquivoEAutoriaDoRegistroTests
 {
     private static readonly string Hash = new('a', 64);
     private static readonly Guid Id = Guid.Parse("00000000-0000-0000-0000-000000000001");
 
     [Fact]
     public void Validar_ProcessoVazio_Recusa() =>
-        ((Action)(() => new EscopoDaImportacaoDeNotas(Guid.Empty, Id, "1").ToString())).Should().Throw<ArgumentOutOfRangeException>();
+        ((Action)(() => new EdicaoDoEnemDaEtapa(Guid.Empty, Id, "1").ToString())).Should().Throw<ArgumentOutOfRangeException>();
 
     [Fact]
     public void Validar_EtapaVazia_Recusa() =>
-        ((Action)(() => new EscopoDaImportacaoDeNotas(Id, Guid.Empty, "1").ToString())).Should().Throw<ArgumentOutOfRangeException>();
+        ((Action)(() => new EdicaoDoEnemDaEtapa(Id, Guid.Empty, "1").ToString())).Should().Throw<ArgumentOutOfRangeException>();
 
     [Theory]
     [InlineData(null)]
     [InlineData("")]
     [InlineData(" ")]
     public void Validar_EdicaoEmBranco_Recusa(string? valor) =>
-        ((Action)(() => new EscopoDaImportacaoDeNotas(Id, Id, valor!).ToString())).Should().Throw<ArgumentException>();
+        ((Action)(() => new EdicaoDoEnemDaEtapa(Id, Id, valor!).ToString())).Should().Throw<ArgumentException>();
 
     [Theory]
     [InlineData(null)]
@@ -59,16 +59,23 @@ public sealed class EscopoArquivoEAutoriaDaImportacaoDeNotasTests
     [InlineData("")]
     [InlineData(" ")]
     public void Validar_AutorEmBranco_Recusa(string? valor) =>
-        ((Action)(() => new AutoriaDaImportacao(valor!, null, default).ToString())).Should().Throw<ArgumentException>();
+        ((Action)(() => new AutoriaDoRegistro(valor!, null, default).ToString())).Should().Throw<ArgumentException>();
+
+    [Theory]
+    [InlineData("  Nome fictício  ", "Nome fictício")]
+    [InlineData("   ", null)]
+    [InlineData(null, null)]
+    public void Autoria_NomeComEspacosOuEmBranco_Normaliza(string? nome, string? esperado) =>
+        new AutoriaDoRegistro("conta", nome, default).RegistradoPorNome.Should().Be(esperado);
 
     [Fact]
     public void Validar_ValoresNaBorda_Aceita()
     {
         Action validar = () =>
         {
-            new EscopoDaImportacaoDeNotas(Id, Id, "1").ToString();
+            new EdicaoDoEnemDaEtapa(Id, Id, "1").ToString();
             new ArquivoDeRetornoImportado("1", "1", new string('0', 64), new string('f', 64)).ToString();
-            new AutoriaDaImportacao("1", null, default).ToString();
+            new AutoriaDoRegistro("1", null, default).ToString();
         };
         validar.Should().NotThrow();
     }

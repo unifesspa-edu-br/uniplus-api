@@ -80,7 +80,7 @@ public sealed class LoteDeNotasDoEnem : IForensicEntity
     /// situação que o cruzamento deu a ela.
     /// </summary>
     public static LoteDeNotasDoEnem Registrar(
-        EscopoDaImportacaoDeNotas escopo, ArquivoDeRetornoImportado arquivo, AutoriaDaImportacao autoria,
+        EdicaoDoEnemDaEtapa escopo, ArquivoDeRetornoImportado arquivo, AutoriaDoRegistro autoria,
         int totalDeLinhas, Guid versaoConfiguracaoId, ResultadoDoCruzamento cruzamento, IReadOnlyList<AvaliacaoApurada> avaliacoes)
     {
         ArgumentNullException.ThrowIfNull(escopo);
@@ -97,8 +97,8 @@ public sealed class LoteDeNotasDoEnem : IForensicEntity
         return lote;
     }
 
-    private LoteDeNotasDoEnem(EscopoDaImportacaoDeNotas escopo, ArquivoDeRetornoImportado arquivo,
-        AutoriaDaImportacao autoria, int totalDeLinhas, Guid versaoConfiguracaoId, ResultadoDoCruzamento cruzamento)
+    private LoteDeNotasDoEnem(EdicaoDoEnemDaEtapa escopo, ArquivoDeRetornoImportado arquivo,
+        AutoriaDoRegistro autoria, int totalDeLinhas, Guid versaoConfiguracaoId, ResultadoDoCruzamento cruzamento)
         : this(escopo, arquivo, autoria)
     {
         VersaoConfiguracaoId = versaoConfiguracaoId;
@@ -109,7 +109,7 @@ public sealed class LoteDeNotasDoEnem : IForensicEntity
         TotalDeInscritosEmConflito = cruzamento.Conflitos.Count;
     }
 
-    private LoteDeNotasDoEnem(EscopoDaImportacaoDeNotas escopo, ArquivoDeRetornoImportado arquivo, AutoriaDaImportacao autoria)
+    private LoteDeNotasDoEnem(EdicaoDoEnemDaEtapa escopo, ArquivoDeRetornoImportado arquivo, AutoriaDoRegistro autoria)
     {
         ProcessoSeletivoId = escopo.ProcessoSeletivoId;
         EtapaProcessoId = escopo.EtapaProcessoId;
@@ -118,9 +118,9 @@ public sealed class LoteDeNotasDoEnem : IForensicEntity
         LeiauteVersao = arquivo.LeiauteVersao;
         LeiauteHash = arquivo.LeiauteHash;
         ArquivoHash = arquivo.ArquivoHash;
-        ImportadoPor = autoria.ImportadoPor;
-        ImportadoPorNome = string.IsNullOrWhiteSpace(autoria.ImportadoPorNome) ? null : autoria.ImportadoPorNome.Trim();
-        ImportadoEm = autoria.ImportadoEm;
+        ImportadoPor = autoria.RegistradoPor;
+        ImportadoPorNome = autoria.RegistradoPorNome;
+        ImportadoEm = autoria.RegistradoEm;
     }
 
     private void RegistrarInscritosELancamentos(IReadOnlyList<InscritoComNota> inscritos)

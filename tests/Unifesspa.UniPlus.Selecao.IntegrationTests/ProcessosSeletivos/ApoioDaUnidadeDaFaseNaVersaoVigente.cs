@@ -141,7 +141,7 @@ internal sealed class ApoioDaUnidadeDaFaseNaVersaoVigente
     {
         await using UniPlusDbContext semeadura = _fixture.CreateDbContext();
         semeadura.GeracoesDeEnvioAoInep.Add(GeracaoDeEnvioAoInep.Registrar(
-            processoId, etapaId, "2026", "INEP_ENEM_ENVIO", "v1", new string('d', 64), "conta-admin", DateTimeOffset.UtcNow, 0));
+            new(processoId, etapaId, "2026"), "INEP_ENEM_ENVIO", "v1", new string('d', 64), new("conta-admin", null, DateTimeOffset.UtcNow), 0));
         await semeadura.SaveChangesAsync();
     }
 }
