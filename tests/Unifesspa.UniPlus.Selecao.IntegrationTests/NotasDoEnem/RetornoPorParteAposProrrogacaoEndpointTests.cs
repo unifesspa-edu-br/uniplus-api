@@ -4,6 +4,7 @@ using System.Net;
 
 using AwesomeAssertions;
 
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
 using Outbox.Cascading;
@@ -46,7 +47,7 @@ public sealed class RetornoPorParteAposProrrogacaoEndpointTests(CascadingFixture
         await cenario.GerarOutroEnvioAsync();
         using HttpClient client = fixture.Factory.CreateClient();
         using HttpResponseMessage resposta = await ImportarAsync(client, cenario, Arquivo(0));
-        resposta.StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity);
+        resposta.StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity, await resposta.Content.ReadAsStringAsync());
         (await CodigoAsync(resposta)).Should().Be("uniplus.selecao.notas_do_enem.retorno_de_envio_superado");
     }
 
@@ -63,5 +64,14 @@ public sealed class RetornoPorParteAposProrrogacaoEndpointTests(CascadingFixture
         CertameDivulgado certame = (await new CertameDivulgadoRepository(banco).ObterParaMutacaoAsync(processoId, CancellationToken.None))!;
         DadosEdital dados = DadosEdital.Criar(certame.Numero, certame.InscricoesDe, certame.InscricoesAte.AddDays(1), Guid.CreateVersion7()).Value!;
         await PublicacaoDoProcessoDeTeste.PublicarRetificacaoAsync(banco, processoId, processo, dados);
+        await AguardarVigenciaDaVersaoMaisNovaAsync(banco, processoId);
+    }
+
+    private static async Task AguardarVigenciaDaVersaoMaisNovaAsync(UniPlusDbContext banco, Guid processoId)
+    {
+        DateTimeOffset vigenteAPartirDe = await banco.VersoesConfiguracao.AsNoTracking()
+            .Where(v => v.ProcessoSeletivoId == processoId).OrderByDescending(v => v.NumeroVersao)
+            .Select(v => v.VigenteAPartirDe).FirstAsync();
+        await AguardarVigenciaAsync(vigenteAPartirDe);
     }
 }

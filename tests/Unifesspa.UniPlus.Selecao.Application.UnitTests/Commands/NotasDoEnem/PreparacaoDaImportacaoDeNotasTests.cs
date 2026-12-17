@@ -66,6 +66,20 @@ public sealed class PreparacaoDaImportacaoDeNotasTests
         await _indices.DidNotReceiveWithAnyArgs().CalcularAsync(default!, default);
     }
 
+    [Fact(DisplayName = "a configuração mudada vale mais que a parte, o leiaute e o arquivo inválidos: devolve só ela, sem ler a parte nem o arquivo")]
+    public async Task PrepararAsync_ConfiguracaoMudouEParteLeiauteEArquivoInvalidos_DevolveSoConfiguracaoMudou()
+    {
+        _cenario.PublicarRetificacao(CenarioDoEnemDeTeste.DepoisDoEncerramento, DivulgacaoDeTeste.FimDoPeriodo);
+        ImportarNotasDoEnemCommand comando = Comando(_cenario.EtapaDoEnem.Id, "invalido", null, null) with { Conteudo = [] };
+
+        Result<ImportacaoDeNotasPreparada> resultado = await Preparacao().PrepararAsync(comando, CancellationToken.None);
+
+        resultado.Errors.Select(e => (e.Error.Code, e.Field)).Should().Equal((AtoDaBancaErrorCodes.ConfiguracaoMudou, (string?)null));
+        _fuso.DidNotReceive().Resolver();
+        await _geracoes.DidNotReceiveWithAnyArgs().ObterAsync(default, default, default!, default, default);
+        await _indices.DidNotReceiveWithAnyArgs().CalcularAsync(default!, default);
+    }
+
     [Fact]
     public async Task PrepararAsync_SemRecusas_CalculaIndicesEConservaParte()
     {

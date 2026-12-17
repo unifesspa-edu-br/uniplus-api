@@ -139,6 +139,19 @@ internal sealed class ApoioDaImportacaoDeNotasDeTeste
         return await client.SendAsync(request);
     }
 
+    /// <summary>
+    /// A importação lê a versão vigente no instante, e não a de maior número: a retificação gravada vigora um segundo depois da
+    /// versão que ela sucede, então o teste espera esse instante passar antes de enviar a requisição que a pressupõe vigente.
+    /// </summary>
+    public static async Task AguardarVigenciaAsync(DateTimeOffset vigenteAPartirDe)
+    {
+        TimeSpan falta = vigenteAPartirDe - DateTimeOffset.UtcNow;
+        if (falta > TimeSpan.Zero)
+        {
+            await Task.Delay(falta + TimeSpan.FromMilliseconds(50));
+        }
+    }
+
     public static async Task<JsonDocument> LerAsync(HttpResponseMessage resposta) =>
         JsonDocument.Parse(await resposta.Content.ReadAsStringAsync());
 

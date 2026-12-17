@@ -118,19 +118,6 @@ public sealed class ImportacaoAposRetificacaoEndpointTests
         return retificada.Id;
     }
 
-    /// <summary>
-    /// A importação lê a versão vigente no instante, e não a de maior número: a retificação gravada vigora um segundo depois da
-    /// versão que ela sucede, então o teste espera esse instante passar antes de importar de novo.
-    /// </summary>
-    private static async Task AguardarVigenciaAsync(DateTimeOffset vigenteAPartirDe)
-    {
-        TimeSpan falta = vigenteAPartirDe - DateTimeOffset.UtcNow;
-        if (falta > TimeSpan.Zero)
-        {
-            await Task.Delay(falta + TimeSpan.FromMilliseconds(50));
-        }
-    }
-
     private async Task<LoteDeNotasDoEnem> LoteAsync(Guid id)
     {
         await using AsyncServiceScope leitura = _fixture.Factory.Services.CreateAsyncScope();
