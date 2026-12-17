@@ -22,7 +22,7 @@ public sealed class AntecipacaoDoFimDaSubstituicaoHandler(IVerificadorDeAcesso a
             (acesso, fases), comando.ProcessoId, comando.FaseId, comando.EtapaId, PermissaoSelecao.BancasDesignar,
             ComposicaoDaBancaErrors.SubstituicaoNaoEncontrada(comando.SubstituicaoId), cancellationToken).ConfigureAwait(false);
         if (resultadoDoAcesso.IsFailure) { return resultadoDoAcesso; }
-        ComposicaoDaBanca? composicao = await repositorio.ObterParaMutacaoAsync(comando.ProcessoId, comando.FaseId,
+        ComposicaoDaBanca? composicao = await repositorio.ObterParaAlterarDesignacoesESubstituicoesAsync(comando.ProcessoId, comando.FaseId,
             comando.EtapaId, comando.BancaId, cancellationToken).ConfigureAwait(false);
         if (composicao is null) { return Result.Failure(ComposicaoDaBancaErrors.SubstituicaoNaoEncontrada(comando.SubstituicaoId)); }
         Result resultado = composicao.AnteciparFimDaSubstituicao(comando.SubstituicaoId, relogio.GetUtcNow());

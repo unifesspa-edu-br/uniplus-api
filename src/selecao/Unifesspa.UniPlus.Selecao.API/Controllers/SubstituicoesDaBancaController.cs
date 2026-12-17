@@ -23,6 +23,7 @@ public sealed class SubstituicoesDaBancaController(ICommandBus comandos, IDomain
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status422UnprocessableEntity)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status503ServiceUnavailable)]
     public Task<IActionResult> RegistrarNaFase(Guid processoId, Guid faseId, Guid bancaId, PedidoDeSubstituicao pedido,
         CancellationToken cancellationToken) => RegistrarAsync(processoId, faseId, null, bancaId, pedido, cancellationToken);
 
@@ -34,6 +35,7 @@ public sealed class SubstituicoesDaBancaController(ICommandBus comandos, IDomain
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status422UnprocessableEntity)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status503ServiceUnavailable)]
     public Task<IActionResult> RegistrarNaEtapa(Guid processoId, Guid faseId, Guid etapaId, Guid bancaId, PedidoDeSubstituicao pedido,
         CancellationToken cancellationToken) => RegistrarAsync(processoId, faseId, etapaId, bancaId, pedido, cancellationToken);
 
@@ -44,6 +46,7 @@ public sealed class SubstituicoesDaBancaController(ICommandBus comandos, IDomain
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status503ServiceUnavailable)]
     public Task<IActionResult> AnteciparNaFase(Guid processoId, Guid faseId, Guid bancaId, Guid substituicaoId,
         CancellationToken cancellationToken) => AnteciparAsync(new(processoId, faseId, null, bancaId, substituicaoId), cancellationToken);
 
@@ -54,6 +57,7 @@ public sealed class SubstituicoesDaBancaController(ICommandBus comandos, IDomain
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status503ServiceUnavailable)]
     public Task<IActionResult> AnteciparNaEtapa(Guid processoId, Guid faseId, Guid etapaId, Guid bancaId, Guid substituicaoId,
         CancellationToken cancellationToken) => AnteciparAsync(new(processoId, faseId, etapaId, bancaId, substituicaoId), cancellationToken);
 

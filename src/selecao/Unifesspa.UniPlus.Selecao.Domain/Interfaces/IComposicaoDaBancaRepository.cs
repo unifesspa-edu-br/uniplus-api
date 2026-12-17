@@ -16,6 +16,8 @@ public interface IComposicaoDaBancaRepository
     Task TravarParaRetiradaAsync(IReadOnlyCollection<Guid> bancas, CancellationToken cancellationToken);
     Task<ComposicaoDaBanca?> ObterParaLeituraAsync(
         Guid processoId, Guid faseId, Guid? etapaId, Guid bancaId, CancellationToken cancellationToken);
-    Task<ComposicaoDaBanca?> ObterParaMutacaoAsync(
+    Task<ComposicaoDaBanca?> ObterParaAlterarComposicaoEmMontagemAsync(
+        Guid processoId, Guid faseId, Guid? etapaId, Guid bancaId, CancellationToken cancellationToken);
+    Task<ComposicaoDaBanca?> ObterParaAlterarDesignacoesESubstituicoesAsync(
         Guid processoId, Guid faseId, Guid? etapaId, Guid bancaId, CancellationToken cancellationToken);
 }

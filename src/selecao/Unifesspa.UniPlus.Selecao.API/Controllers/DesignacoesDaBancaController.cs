@@ -52,6 +52,7 @@ public sealed class DesignacoesDaBancaController(ICommandBus comandos, IQueryBus
     [ProducesResponseType(typeof(Guid), StatusCodes.Status201Created)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status422UnprocessableEntity)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status503ServiceUnavailable)]
     public Task<IActionResult> IncluirNaFase(Guid processoId, Guid faseId, Guid bancaId, PedidoDeIntegrante pedido,
         CancellationToken cancellationToken)
     {
@@ -66,6 +67,7 @@ public sealed class DesignacoesDaBancaController(ICommandBus comandos, IQueryBus
     [ProducesResponseType(typeof(Guid), StatusCodes.Status201Created)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status422UnprocessableEntity)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status503ServiceUnavailable)]
     public Task<IActionResult> IncluirNaEtapa(Guid processoId, Guid faseId, Guid etapaId, Guid bancaId, PedidoDeIntegrante pedido,
         CancellationToken cancellationToken)
     {
@@ -79,6 +81,7 @@ public sealed class DesignacoesDaBancaController(ICommandBus comandos, IQueryBus
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status422UnprocessableEntity)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status503ServiceUnavailable)]
     public Task<IActionResult> RetirarNaFase(Guid processoId, Guid faseId, Guid bancaId, Guid designacaoId,
         CancellationToken cancellationToken) => RetirarAsync(new(processoId, faseId, null, bancaId, designacaoId), cancellationToken);
 
@@ -88,6 +91,7 @@ public sealed class DesignacoesDaBancaController(ICommandBus comandos, IQueryBus
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status422UnprocessableEntity)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status503ServiceUnavailable)]
     public Task<IActionResult> RetirarNaEtapa(Guid processoId, Guid faseId, Guid etapaId, Guid bancaId, Guid designacaoId,
         CancellationToken cancellationToken) => RetirarAsync(new(processoId, faseId, etapaId, bancaId, designacaoId), cancellationToken);
 
@@ -99,6 +103,7 @@ public sealed class DesignacoesDaBancaController(ICommandBus comandos, IQueryBus
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status422UnprocessableEntity)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status503ServiceUnavailable)]
     public Task<IActionResult> ConfirmarNaFase(Guid processoId, Guid faseId, Guid bancaId, PedidoDeConfirmacaoDaComposicao pedido,
         CancellationToken cancellationToken)
     {
@@ -114,6 +119,7 @@ public sealed class DesignacoesDaBancaController(ICommandBus comandos, IQueryBus
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status422UnprocessableEntity)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status503ServiceUnavailable)]
     public Task<IActionResult> ConfirmarNaEtapa(Guid processoId, Guid faseId, Guid etapaId, Guid bancaId, PedidoDeConfirmacaoDaComposicao pedido,
         CancellationToken cancellationToken)
     {
@@ -152,6 +158,7 @@ public sealed class DesignacoesDaBancaController(ICommandBus comandos, IQueryBus
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status422UnprocessableEntity)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status503ServiceUnavailable)]
     public Task<IActionResult> RevogarNaFase(Guid processoId, Guid faseId, Guid bancaId, Guid designacaoId,
         CancellationToken cancellationToken) =>
         RevogarAsync(new RevogarDesignacaoNaBancaCommand(processoId, faseId, null, bancaId, designacaoId), cancellationToken);
@@ -164,6 +171,7 @@ public sealed class DesignacoesDaBancaController(ICommandBus comandos, IQueryBus
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status422UnprocessableEntity)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status503ServiceUnavailable)]
     public Task<IActionResult> RevogarNaEtapa(Guid processoId, Guid faseId, Guid etapaId, Guid bancaId, Guid designacaoId,
         CancellationToken cancellationToken) =>
         RevogarAsync(new RevogarDesignacaoNaBancaCommand(processoId, faseId, etapaId, bancaId, designacaoId), cancellationToken);
