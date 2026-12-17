@@ -1,0 +1,73 @@
+namespace Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Readers;
+
+using Microsoft.EntityFrameworkCore;
+using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
+using Unifesspa.UniPlus.Selecao.Domain.Entities;
+using Unifesspa.UniPlus.Selecao.Domain.Enums;
+using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
+using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
+using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Configurations;
+using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Records;
+
+public sealed class LeitorDasEdicoesDoEnem(UniPlusDbContext context) : ILeitorDasEdicoesDoEnem
+{
+    public async Task<IReadOnlyList<ResumoDaEdicaoDoEnem>> ResumirAsync(
+        Guid processoSeletivoId, IReadOnlyCollection<string> edicoesCodigo, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(edicoesCodigo);
+        string[] codigos = [.. edicoesCodigo];
+        if (codigos.Length == 0) return [];
+        Dictionary<string, int> inscricoes = await ContarInscricoesAsync(processoSeletivoId, codigos, cancellationToken).ConfigureAwait(false);
+        Dictionary<string, ResumoDoUltimoEnvio> envios = await BuscarEnviosAsync(processoSeletivoId, codigos, cancellationToken).ConfigureAwait(false);
+        Dictionary<Guid, ResumoDosRecebimentos> recebimentos = await BuscarRecebimentosAsync(
+            [.. envios.Values.Select(static envio => envio.Id)], cancellationToken).ConfigureAwait(false);
+        return [.. codigos.Select(codigo => MontarResumo(codigo, inscricoes, envios, recebimentos))];
+    }
+
+    private async Task<Dictionary<string, int>> ContarInscricoesAsync(Guid processoId, string[] codigos, CancellationToken cancellationToken)
+    {
+        IQueryable<RespostaDaInscricaoRecord> respostas = InscritosDaEdicaoDoEnem.EdicoesEscolhidas(context.RespostasDaInscricao.AsNoTracking());
+        IQueryable<InscricaoRecord> inscricoes = context.Inscricoes.AsNoTracking();
+        var contagens = await respostas.Where(resposta => resposta.ValorCodigo != null && codigos.Contains(resposta.ValorCodigo)
+                && inscricoes.Any(inscricao => inscricao.Id == resposta.InscricaoId
+                    && inscricao.ProcessoSeletivoId == processoId && inscricao.Situacao == SituacaoInscricao.Enviada))
+            .GroupBy(resposta => resposta.ValorCodigo!).Select(grupo => new { Codigo = grupo.Key, Total = grupo.Select(resposta => resposta.InscricaoId).Distinct().Count() })
+            .ToListAsync(cancellationToken).ConfigureAwait(false);
+        return contagens.ToDictionary(static item => item.Codigo, static item => item.Total, StringComparer.Ordinal);
+    }
+
+    private async Task<Dictionary<string, ResumoDoUltimoEnvio>> BuscarEnviosAsync(Guid processoId, string[] codigos, CancellationToken cancellationToken)
+    {
+        IQueryable<GeracaoDeEnvioAoInep> geracoes = context.GeracoesDeEnvioAoInep.AsNoTracking();
+        var envios = await geracoes.Where(geracao => geracao.ProcessoSeletivoId == processoId && codigos.Contains(geracao.EdicaoCodigo)
+                && !geracoes.Any(outro => outro.ProcessoSeletivoId == processoId && outro.EdicaoCodigo == geracao.EdicaoCodigo
+                    && EF.Property<long>(outro, GeracaoDeEnvioAoInepConfiguration.OrdemDeRegistro) > EF.Property<long>(geracao, GeracaoDeEnvioAoInepConfiguration.OrdemDeRegistro)))
+            .Select(geracao => new { geracao.EdicaoCodigo, geracao.Id, geracao.GeradoEm, geracao.TotalDeCpfs,
+                TotalDePartes = geracao.InscricoesNasPartes.Select(parte => parte.NumeroDaParte).Distinct().Count() })
+            .ToListAsync(cancellationToken).ConfigureAwait(false);
+        return envios.ToDictionary(static geracao => geracao.EdicaoCodigo,
+            static geracao => new ResumoDoUltimoEnvio(geracao.Id, geracao.GeradoEm, geracao.TotalDeCpfs, geracao.TotalDePartes), StringComparer.Ordinal);
+    }
+
+    private async Task<Dictionary<Guid, ResumoDosRecebimentos>> BuscarRecebimentosAsync(Guid[] envios, CancellationToken cancellationToken)
+    {
+        IQueryable<OcorrenciaDoLoteDeNotas> ocorrencias = context.OcorrenciasDoLoteDeNotas.AsNoTracking();
+        var registros = await context.RecebimentosDePartesDoEnvio.AsNoTracking().Where(recebimento => envios.Contains(recebimento.GeracaoDeEnvioId))
+            .Select(recebimento => new { recebimento.GeracaoDeEnvioId, recebimento.NumeroDaParte, recebimento.ImportacaoId,
+                Ocorrencias = ocorrencias.Count(ocorrencia => ocorrencia.LoteId == recebimento.ImportacaoId) })
+            .ToListAsync(cancellationToken).ConfigureAwait(false);
+        return registros.GroupBy(static recebimento => recebimento.GeracaoDeEnvioId).ToDictionary(static grupo => grupo.Key,
+            static grupo => new ResumoDosRecebimentos(grupo.Select(recebimento => recebimento.NumeroDaParte).Distinct().Count(),
+                grupo.DistinctBy(recebimento => recebimento.ImportacaoId).Sum(recebimento => recebimento.Ocorrencias)));
+    }
+
+    private static ResumoDaEdicaoDoEnem MontarResumo(string codigo, Dictionary<string, int> inscricoes,
+        Dictionary<string, ResumoDoUltimoEnvio> envios, Dictionary<Guid, ResumoDosRecebimentos> recebimentos)
+    {
+        ResumoDoUltimoEnvio? envio = envios.GetValueOrDefault(codigo);
+        ResumoDosRecebimentos? recebido = envio is null ? null : recebimentos.GetValueOrDefault(envio.Id);
+        return new(codigo, inscricoes.GetValueOrDefault(codigo), envio, recebido?.Partes ?? 0, recebido?.Ocorrencias ?? 0);
+    }
+
+    private sealed record ResumoDosRecebimentos(int Partes, int Ocorrencias);
+}

@@ -117,6 +117,7 @@ public static class SelecaoInfrastructureRegistration
     private static void AddPortasDasNotasDoEnem(this IServiceCollection services)
     {
         services.AddScoped<IInscritosDaEdicaoDoEnem, InscritosDaEdicaoDoEnem>();
+        services.AddScoped<ILeitorDasEdicoesDoEnem, LeitorDasEdicoesDoEnem>();
         services.AddScoped<IInscricoesAindaSemLinhaDoEnemReader, InscricoesAindaSemLinhaDoEnemReader>();
         services.AddScoped<CalculadorDoIndiceCegoDoCpf>();
         services.AddScoped<IIndiceCegoDoCpf>(static sp => sp.GetRequiredService<CalculadorDoIndiceCegoDoCpf>());
