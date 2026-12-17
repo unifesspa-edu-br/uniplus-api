@@ -102,42 +102,48 @@ public sealed class LeitorDasEdicoesDoEnemTests(InscricaoDbFixture fixture) : IC
 
     private static void AdicionarInscricao(UniPlusDbContext contexto, InscricaoRecord modelo, RespostaDaInscricaoRecord resposta, Guid id)
     {
-        contexto.Inscricoes.Add(new InscricaoRecord
-        {
-            Id = id,
-            ProcessoSeletivoId = modelo.ProcessoSeletivoId,
-            CpfIndice = SHA256.HashData(id.ToByteArray()),
-            ContaId = $"conta-{id:N}",
-            EmissorToken = modelo.EmissorToken,
-            Situacao = modelo.Situacao,
-            VersaoFormularioId = modelo.VersaoFormularioId,
-            NumeroInscricao = $"UNI-{id.ToString("N")[..16]}",
-            Revisao = 1,
-            CreatedAt = modelo.CreatedAt
-        });
-        contexto.PreenchimentosDoFormulario.Add(new PreenchimentoDoFormularioRecord
-        {
-            Id = id,
-            InscricaoId = id,
-            FormularioCodigo = "INSCRICAO",
-            FaseChave = "INSCRICAO",
-            VersaoConfiguracaoId = modelo.VersaoFormularioId,
-            Motivo = MotivoDoPreenchimento.Formulario,
-            Situacao = SituacaoDoPreenchimento.Rascunho,
-            CreatedAt = modelo.CreatedAt
-        });
-        contexto.RespostasDaInscricao.Add(new RespostaDaInscricaoRecord
-        {
-            Id = Guid.NewGuid(),
-            InscricaoId = id,
-            PreenchimentoId = id,
-            DadoCodigo = resposta.DadoCodigo,
-            Origem = resposta.Origem,
-            Tipo = resposta.Tipo,
-            Posicao = resposta.Posicao,
-            ValorCodigo = resposta.ValorCodigo
-        });
+        contexto.Inscricoes.Add(NovaInscricao(modelo, id));
+        contexto.PreenchimentosDoFormulario.Add(NovoPreenchimento(modelo, id));
+        contexto.RespostasDaInscricao.Add(NovaResposta(resposta, id));
     }
+
+    private static InscricaoRecord NovaInscricao(InscricaoRecord modelo, Guid id) => new()
+    {
+        Id = id,
+        ProcessoSeletivoId = modelo.ProcessoSeletivoId,
+        CpfIndice = SHA256.HashData(id.ToByteArray()),
+        ContaId = $"conta-{id:N}",
+        EmissorToken = modelo.EmissorToken,
+        Situacao = modelo.Situacao,
+        VersaoFormularioId = modelo.VersaoFormularioId,
+        NumeroInscricao = $"UNI-{id.ToString("N")[..16]}",
+        Revisao = 1,
+        CreatedAt = modelo.CreatedAt
+    };
+
+    private static PreenchimentoDoFormularioRecord NovoPreenchimento(InscricaoRecord modelo, Guid id) => new()
+    {
+        Id = id,
+        InscricaoId = id,
+        FormularioCodigo = "INSCRICAO",
+        FaseChave = "INSCRICAO",
+        VersaoConfiguracaoId = modelo.VersaoFormularioId,
+        Motivo = MotivoDoPreenchimento.Formulario,
+        Situacao = SituacaoDoPreenchimento.Rascunho,
+        CreatedAt = modelo.CreatedAt
+    };
+
+    private static RespostaDaInscricaoRecord NovaResposta(RespostaDaInscricaoRecord resposta, Guid id) => new()
+    {
+        Id = Guid.NewGuid(),
+        InscricaoId = id,
+        PreenchimentoId = id,
+        DadoCodigo = resposta.DadoCodigo,
+        Origem = resposta.Origem,
+        Tipo = resposta.Tipo,
+        Posicao = resposta.Posicao,
+        ValorCodigo = resposta.ValorCodigo
+    };
 
     private static LoteDeNotasDoEnem CriarLote(Escopo escopo, string hash) => NovoLote(escopo,
         new ResultadoDoCruzamento([], [new LinhaSemInscritoNoCruzamento(1, "***.***.***-**", "Pessoa fictícia", null)], []),
