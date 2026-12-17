@@ -15442,6 +15442,22 @@
       ]
     },
     {
+      "codigo": "uniplus.selecao.banca.conta_nao_encontrada",
+      "requisitos": [
+        "UNI-REQ-0676"
+      ],
+      "oQueAconteceu": [
+        "O serviço de identidade institucional respondeu, mas não há conta disponível para o CPF informado. Isso acontece quando a pessoa ainda não acessou o Uni+ ou quando a conta não pode ser usada.",
+        "A resposta não traz o CPF consultado."
+      ],
+      "comoResolver": [
+        "Peça à pessoa que acesse o Uni+ e tente novamente. Se ela já acessou e a conta continuar indisponível, procure o suporte institucional."
+      ],
+      "ondeAparece": [
+        "Ao consultar a conta de uma pessoa pelo CPF para designá-la na banca"
+      ]
+    },
+    {
       "codigo": "uniplus.selecao.banca.criterio_obrigatorio",
       "requisitos": [
         "UNI-REQ-0275"
@@ -15924,6 +15940,22 @@
       "ondeAparece": [
         "Definição do cronograma de fases do processo seletivo",
         "Definição de etapas do processo seletivo"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.banca.limite_de_consultas_excedido",
+      "requisitos": [
+        "UNI-REQ-0676"
+      ],
+      "oQueAconteceu": [
+        "Quem consulta já fez todas as consultas de conta pelo CPF permitidas no período. O limite vale para cada pessoa que consulta, somando todas as bancas, e a consulta recusada não chegou ao serviço de identidade.",
+        "A resposta traz, no cabeçalho `Retry-After`, quantos segundos faltam para o período terminar. Ela não traz o CPF consultado."
+      ],
+      "comoResolver": [
+        "Aguarde o prazo informado em `Retry-After` e faça a consulta de novo. Se a necessidade for recorrente, procure o suporte institucional."
+      ],
+      "ondeAparece": [
+        "Ao consultar a conta de uma pessoa pelo CPF para designá-la na banca"
       ]
     },
     {
