@@ -1,6 +1,7 @@
 namespace Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Repositories;
 
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 
 using Unifesspa.UniPlus.Authorization.Contracts;
 using Unifesspa.UniPlus.Infrastructure.Core.Cryptography;
@@ -13,8 +14,10 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Authorization;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Cryptography;
 
-internal sealed class ComposicaoDaBancaRepository(UniPlusDbContext contexto, IUniPlusEncryptionService cifra, IProcessoSeletivoRepository processos) : IComposicaoDaBancaRepository
+internal sealed class ComposicaoDaBancaRepository(UniPlusDbContext contexto, IUniPlusEncryptionService cifra, IOptions<TravaDoProcessoOptions> opcoes) : IComposicaoDaBancaRepository
 {
+    private readonly BloqueioDeLinhaComEsperaLimitada _bloqueio = new(contexto, opcoes.Value);
+
     public async Task<IReadOnlyDictionary<Guid, string>> ObterNumerosDasPortariasAsync(Guid processoId, IReadOnlyCollection<Guid> ids, CancellationToken cancellationToken) =>
         await contexto.Set<PortariaDeDesignacao>().AsNoTracking().Where(p => p.ProcessoSeletivoId == processoId && ids.Contains(p.Id))
             .ToDictionaryAsync(p => p.Id, p => p.Numero, cancellationToken).ConfigureAwait(false);
@@ -50,8 +53,17 @@ internal sealed class ComposicaoDaBancaRepository(UniPlusDbContext contexto, IUn
     public async Task<ComposicaoDaBanca?> ObterParaMutacaoAsync(
         Guid processoId, Guid faseId, Guid? etapaId, Guid bancaId, CancellationToken cancellationToken)
     {
-        await processos.TravarParaLeituraAsync(processoId, cancellationToken).ConfigureAwait(false);
+        if (!await BancaNoLugarAsync(processoId, faseId, etapaId, bancaId, false, cancellationToken).ConfigureAwait(false))
+            return null;
+        await _bloqueio.AdquirirAsync(InstrucaoDeBloqueio.BancaCompartilhada, bancaId, processoId, cancellationToken).ConfigureAwait(false);
         return await BuscarComposicaoAsync(processoId, faseId, etapaId, bancaId, cancellationToken).ConfigureAwait(false);
+    }
+
+    public async Task TravarParaRetiradaAsync(IReadOnlyCollection<Guid> bancas, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(bancas);
+        foreach (Guid banca in bancas.Order())
+            await _bloqueio.AdquirirAsync(InstrucaoDeBloqueio.BancaExclusiva, banca, cancellationToken).ConfigureAwait(false);
     }
 
     public Task<ComposicaoDaBanca?> ObterParaLeituraAsync(
@@ -61,13 +73,18 @@ internal sealed class ComposicaoDaBancaRepository(UniPlusDbContext contexto, IUn
     private async Task<ComposicaoDaBanca?> BuscarComposicaoAsync(
         Guid processoId, Guid faseId, Guid? etapaId, Guid bancaId, CancellationToken cancellationToken)
     {
-        Result<VinculosDaBanca> vinculos = VinculosDaBanca.From(faseId, bancaId, etapaId);
-        if (vinculos.IsFailure) { return null; }
-        bool pertence = await contexto.Set<IdentidadeDaBanca>().AnyAsync(b => b.Id == bancaId && b.ProcessoSeletivoId == processoId, cancellationToken).ConfigureAwait(false)
-            && await BancasNoLugar.Consultar(contexto, processoId, vinculos.Value!).AnyAsync(cancellationToken).ConfigureAwait(false);
-        if (!pertence) { return null; }
+        if (!await BancaNoLugarAsync(processoId, faseId, etapaId, bancaId, true, cancellationToken).ConfigureAwait(false)) { return null; }
         List<DesignacaoNaBanca> designacoes = await contexto.Set<DesignacaoNaBanca>().Where(d => d.BancaId == bancaId).OrderBy(d => d.CreatedAt).ThenBy(d => d.Id).ToListAsync(cancellationToken).ConfigureAwait(false);
         List<SubstituicaoNaBanca> substituicoes = await contexto.Set<SubstituicaoNaBanca>().Where(s => s.BancaId == bancaId).OrderBy(s => s.CreatedAt).ThenBy(s => s.Id).ToListAsync(cancellationToken).ConfigureAwait(false);
         return new ComposicaoDaBanca(bancaId, designacoes, substituicoes);
     }
+    private async Task<bool> BancaNoLugarAsync(Guid processoId, Guid faseId, Guid? etapaId, Guid bancaId,
+        bool verificarIdentidade, CancellationToken cancellationToken)
+    {
+        Result<VinculosDaBanca> vinculos = VinculosDaBanca.From(faseId, bancaId, etapaId);
+        return vinculos.IsSuccess
+            && (!verificarIdentidade || await contexto.Set<IdentidadeDaBanca>().AnyAsync(b => b.Id == bancaId && b.ProcessoSeletivoId == processoId, cancellationToken).ConfigureAwait(false))
+            && await BancasNoLugar.Consultar(contexto, processoId, vinculos.Value!).AnyAsync(cancellationToken).ConfigureAwait(false);
+    }
+
 }

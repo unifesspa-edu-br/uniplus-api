@@ -174,7 +174,10 @@ public sealed class RecusasDoDocumentoEDoTipoDoAtoTests
 
         Received.InOrder(() =>
         {
-            _ = cenario.Servicos.Repositorio.ObterParaMutacaoAsync(cenario.Processo.Id, Arg.Any<CancellationToken>());
+            if (operacao == OperacaoQueCongela.Retificar)
+                _ = cenario.Servicos.Repositorio.ObterParaRetificacaoAsync(cenario.Processo.Id, Arg.Any<CancellationToken>());
+            else
+                _ = cenario.Servicos.Repositorio.ObterParaMutacaoAsync(cenario.Processo.Id, Arg.Any<CancellationToken>());
             _ = cenario.Servicos.Documentos.ObterPorIdAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>());
             _ = cenario.Servicos.TiposDeAto.ObterVigenteAsync("EDITAL_ABERTURA", Arg.Any<DateOnly>(), Arg.Any<CancellationToken>());
         });

@@ -1,0 +1,153 @@
+namespace Unifesspa.UniPlus.Selecao.IntegrationTests.Outbox.Cascading;
+
+using System.Globalization;
+using System.Net;
+using System.Net.Http.Headers;
+using System.Text.Json;
+using System.Text.Json.Nodes;
+
+using AwesomeAssertions;
+
+using Microsoft.EntityFrameworkCore;
+
+using Unifesspa.UniPlus.Configuracao.Domain.Entities;
+using Unifesspa.UniPlus.Configuracao.Domain.ValueObjects;
+using Unifesspa.UniPlus.Configuracao.Infrastructure.Persistence;
+using Unifesspa.UniPlus.IntegrationTests.Fixtures.Authentication;
+using Unifesspa.UniPlus.Kernel.Results;
+using Unifesspa.UniPlus.Selecao.Domain.Entities;
+using Unifesspa.UniPlus.Selecao.Domain.Enums;
+using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
+using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence;
+using Unifesspa.UniPlus.Selecao.IntegrationTests.ProcessosSeletivos;
+
+using static Unifesspa.UniPlus.Selecao.IntegrationTests.Outbox.Cascading.RetificacaoDeProcessoPublicadoDeTeste;
+
+internal sealed class CenarioDeProcessoComDuasBancas(CascadingFixture fixture)
+{
+    internal const string Fase = "fase_futura_retirada";
+    internal const string BancaMantida = "banca_mantida";
+    internal const string BancaRetirada = "banca_retirada";
+    internal const string TipoBanca = "BANCA_ANALISE_DOCUMENTAL";
+
+    internal async Task<(HttpClient Cliente, Guid ProcessoId, Guid FaseId, Guid BancaMantidaId, Guid BancaRetiradaId, JsonObject Vigente, string Hash)> PublicarComDuasBancasAsync(string nome, HttpClient? cliente = null)
+    {
+        (HttpClient clienteDaPublicacao, Guid processo, Guid documento) = await PublicarAsync(nome, cliente);
+        await SemearCatalogosAsync();
+        (JsonObject configuracao, _) = await EnvioUnicoDaRetificacaoDeTeste.LerAVersaoVigenteAsync(clienteDaPublicacao, processo);
+        AcrescentarFaseComDuasBancas(configuracao);
+        await RetificarAsync(clienteDaPublicacao, processo, documento, configuracao, "001/2026-R1");
+        (JsonObject vigente, string hash) = await EnvioUnicoDaRetificacaoDeTeste.LerAVersaoVigenteAsync(clienteDaPublicacao, processo);
+        vigente["versao"]!.GetValue<int>().Should().Be(2);
+        JsonNode fase = vigente["cronograma"]!["fases"]!.AsArray().Single(item => item!["chave"]!.GetValue<string>() == Fase)!;
+        JsonArray bancas = BancasDaFase(vigente);
+        Guid mantida = bancas.Single(banca => banca!["chave"]!.GetValue<string>() == BancaMantida)!["id"]!.GetValue<Guid>();
+        Guid retirada = bancas.Single(banca => banca!["chave"]!.GetValue<string>() == BancaRetirada)!["id"]!.GetValue<Guid>();
+        return (clienteDaPublicacao, processo, fase["id"]!.GetValue<Guid>(), mantida, retirada, vigente, hash);
+    }
+
+    private async Task<(HttpClient, Guid, Guid)> PublicarAsync(string nome, HttpClient? cliente)
+    {
+        if (cliente is null) return await PublicadoAsync(fixture, nome);
+        await TiposDeAtoSeeder.SemearAsync(fixture.Factory.Services);
+        (Guid processo, Guid abertura) = await PublicacaoPeloEndpointDeTeste.SemearProcessoAsync(fixture.Factory, nome);
+        using HttpResponseMessage publicacao = await PublicacaoPeloEndpointDeTeste.PublicarAsync(cliente, processo, abertura);
+        publicacao.StatusCode.Should().Be(HttpStatusCode.NoContent, await publicacao.Content.ReadAsStringAsync());
+        Guid documento = await PublicacaoPeloEndpointDeTeste.SemearDocumentoConfirmadoAsync(fixture.Factory, processo);
+        return (cliente, processo, documento);
+    }
+
+    internal async Task DesignarPessoaAsync(Guid processo, Guid banca)
+    {
+        await EstadoDaRetificacaoNoBanco.ConsultarAsync(fixture.Factory.Services, async contexto =>
+        {
+            Guid versao = (await VersoesEmOrdemAsync(fixture, processo))[^1].Id;
+            PessoaDaBanca pessoa = new(Guid.CreateVersion7().ToString(), Guid.CreateVersion7().ToString());
+            DateTimeOffset inicio = DateTimeOffset.UtcNow.AddDays(-1);
+            PortariaDeDesignacao portaria = PortariaDeDesignacao.Criar(processo, "1").Value!;
+            DesignacaoNaBanca designacao = CenarioDeDesignacaoEmBanca.NovaDesignacao(banca, FuncaoNaBanca.Presidencia, pessoa, inicio, inicio.AddDays(10));
+            designacao.Designar(portaria.Id, versao, pessoa, inicio.AddDays(-1));
+            contexto.AddRange(portaria, designacao);
+            await contexto.SaveChangesAsync();
+        });
+    }
+
+    internal static JsonObject SemBancaRetirada(JsonObject vigente)
+    {
+        JsonObject alterada = vigente.DeepClone().AsObject();
+        JsonArray bancas = BancasDaFase(alterada);
+        bancas.Remove(bancas.Single(banca => banca!["chave"]!.GetValue<string>() == BancaRetirada));
+        return alterada;
+    }
+
+    internal async Task SemearCatalogosAsync()
+    {
+        await CatalogosDoEnvelopeFechado.SemearCatalogosRicosAsync(fixture.Factory, Guid.CreateVersion7().ToString("N")[^8..]);
+        await EstadoDaRetificacaoNoBanco.ConsultarAsync(fixture.Factory.Services, async contexto =>
+        {
+            if ((await contexto.TiposFase.ToListAsync()).Exists(tipo => tipo.Codigo.Valor == "MATRICULA")) return;
+            Result<TipoFase> fase = TipoFase.Criar("MATRICULA", "Matrícula", null, baseLegal: null, origemData: "NO_EDITAL",
+                sinalizadores: new SinalizadoresInformados(true, false, false, false, false));
+            fase.IsSuccess.Should().BeTrue(fase.Error?.Message);
+            contexto.TiposFase.Add(fase.Value!);
+            await contexto.SaveChangesAsync();
+        });
+    }
+
+    internal static void AcrescentarFaseComDuasBancas(JsonObject configuracao)
+    {
+        DateTimeOffset inicio = DateTimeOffset.UtcNow.AddDays(30);
+        configuracao["cronograma"]!["fases"]!.AsArray().Add(new JsonObject
+        {
+            ["chave"] = Fase,
+            ["tipoFaseCodigo"] = "MATRICULA",
+            ["unidadeResponsavelCodigo"] = "CEPS",
+            ["inicio"] = Formatar(inicio),
+            ["fim"] = Formatar(inicio.AddDays(5)),
+            ["bancasRequeridas"] = new JsonArray(NovaBanca(BancaMantida), NovaBanca(BancaRetirada)),
+        });
+    }
+
+    internal static JsonObject NovaBanca(string chave) => new()
+    {
+        ["chave"] = chave,
+        ["tipoBancaCodigo"] = TipoBanca,
+        ["modalidadesDaConvocacao"] = new JsonArray("AC"),
+        ["regraDeDeliberacao"] = JsonSerializer.SerializeToNode(PayloadsDoEnvelopeFechado.RegraDeDeliberacaoDaBanca()),
+    };
+
+    private static string Formatar(DateTimeOffset instante) => instante.ToUniversalTime().ToString("yyyy-MM-dd'T'HH:mm:ss.ffffff'Z'", CultureInfo.InvariantCulture);
+
+    internal static async Task RetificarAsync(HttpClient cliente, Guid processo, Guid documento, JsonObject configuracao, string numero)
+    {
+        JsonObject corpo = CorpoDa(documento);
+        corpo["numero"] = numero;
+        corpo["configuracao"] = configuracao;
+        using HttpResponseMessage resposta = await EnvioUnicoDaRetificacaoDeTeste.EnviarAsync(cliente, processo, corpo);
+        resposta.StatusCode.Should().Be(HttpStatusCode.NoContent, await resposta.Content.ReadAsStringAsync());
+    }
+
+    internal async Task RetirarBancaAsync(HttpClient cliente, Guid processo, JsonObject versaoDois)
+    {
+        JsonObject configuracao = SemBancaRetirada(versaoDois);
+        Guid documento = await PublicacaoPeloEndpointDeTeste.SemearDocumentoConfirmadoAsync(fixture.Factory, processo);
+        await RetificarAsync(cliente, processo, documento, configuracao, "001/2026-R2");
+    }
+
+    internal static Guid[] ConferirBancasDaFase(JsonObject configuracao, params string[] chaves)
+    {
+        JsonArray bancas = BancasDaFase(configuracao);
+        bancas.Select(b => b!["chave"]!.GetValue<string>()).Should().BeEquivalentTo(chaves);
+        return [.. chaves.Select(chave => bancas.Single(b => b!["chave"]!.GetValue<string>() == chave)!["id"]!.GetValue<Guid>())];
+    }
+
+    internal static JsonArray BancasDaFase(JsonObject configuracao) => configuracao["cronograma"]!["fases"]!.AsArray()
+        .Single(fase => fase!["chave"]!.GetValue<string>() == Fase)!["bancasRequeridas"]!.AsArray();
+
+    internal static async Task<(JsonObject, string)> ExportarVersaoDoisAsync(HttpClient cliente, Guid processo)
+    {
+        using HttpResponseMessage resposta = await EnvioUnicoDaRetificacaoDeTeste.ExportarAsync(cliente, processo, 2);
+        resposta.StatusCode.Should().Be(HttpStatusCode.OK, await resposta.Content.ReadAsStringAsync());
+        return (JsonNode.Parse(await resposta.Content.ReadAsStringAsync())!.AsObject(), resposta.Headers.ETag!.Tag);
+    }
+}

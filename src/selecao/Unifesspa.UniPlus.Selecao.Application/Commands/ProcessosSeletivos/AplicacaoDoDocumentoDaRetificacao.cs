@@ -49,7 +49,7 @@ public sealed class AplicacaoDoDocumentoDaRetificacao(LeituraDasExigenciasDaReti
         {
             MotivosQueSaem = motivosQueSaem,
             NumeroDaVersaoNova = VersaoConfiguracao.NumeroDaSucessora(numeroDaVersaoBase),
-            BancasRetiradas = BancaRetirada.Das(documento.Declaracoes, configuracao.Cronograma.CronogramaFases, configuracao.Avaliacao.Etapas, documento.Alteracoes),
+            BancasRetiradas = documento.BancasRetiradas,
             BancasMantidas = BancasMantidasNaRetificacao.Ler(documento.Declaracoes, configuracao, documento.Alteracoes),
             BancasResponsaveisDosProdutos = BancasResponsaveisDosProdutosNaRetificacao.Ler(documento.Declaracoes, configuracao, documento.Alteracoes),
             Formularios = documento.Alteracoes.MudamOsFormularios ? FormulariosDaRetificacao.De(documento.Declaracoes, configuracao) : null,
@@ -98,7 +98,7 @@ public sealed class AplicacaoDoDocumentoDaRetificacao(LeituraDasExigenciasDaReti
         ConfiguracaoDeclarada configuracao = processo.Declaracao();
         OrigemNoDocumento reunida = ReunirOrigens(origem, manifestacao.Origem, documento, configuracao, plano, versaoBase);
         reunida = RegistrarRecusas(reunida, configuracao, condicoes);
-        return Result<DocumentoAplicado>.Success(new(reunida, documento.Alteracoes, plano.Inclusoes?.Motivos ?? [], plano.MotivosQueSaem) { BancasRetiradas = plano.BancasRetiradas });
+        return Result<DocumentoAplicado>.Success(new(reunida, documento.Alteracoes, plano.Inclusoes?.Motivos ?? [], plano.MotivosQueSaem));
     }
 
     private OrigemNoDocumento ReunirOrigens(OrigemNoDocumento origem, OrigemNoDocumento daManifestacao, DocumentoDaRetificacao documento,
@@ -157,7 +157,4 @@ public sealed class AplicacaoDoDocumentoDaRetificacao(LeituraDasExigenciasDaReti
         : new(null, OrigemNoDocumento.Identidade);
 }
 
-internal sealed record DocumentoAplicado(OrigemNoDocumento Origem, AlteracoesDoDocumento Alteracoes, IReadOnlyList<MotivoEscolhidoComOrigem> MotivosNovos, IReadOnlyList<MotivoComLugar> MotivosQueSaem)
-{
-    internal IReadOnlyList<BancaRetirada> BancasRetiradas { get; init; } = [];
-}
+internal sealed record DocumentoAplicado(OrigemNoDocumento Origem, AlteracoesDoDocumento Alteracoes, IReadOnlyList<MotivoEscolhidoComOrigem> MotivosNovos, IReadOnlyList<MotivoComLugar> MotivosQueSaem);

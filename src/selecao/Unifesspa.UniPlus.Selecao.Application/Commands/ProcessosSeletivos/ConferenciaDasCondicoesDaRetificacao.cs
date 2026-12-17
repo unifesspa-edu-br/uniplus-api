@@ -29,26 +29,28 @@ internal sealed record CondicoesConferidas(IReadOnlyList<FieldError> Alteracoes,
 
 public sealed class ConferenciaDasCondicoesDaRetificacao(LeituraDosDadosDaExecucao dados, ComparacaoComAVersaoBase comparacao)
 {
-    internal Task<CondicoesConferidas> ConferirAsync(
+    internal async Task<CondicoesConferidas> ConferirAsync(
         ProcessoSeletivo processo, RetificacaoPeloDocumento origem, InstanteDoComando instante, CancellationToken cancellationToken)
-        => origem.Base.VersaoReidratada.IsSuccess
-            ? ConferirContraAVersaoVigenteAsync(processo, origem, instante, cancellationToken)
-            : ConferirSemVersaoReidratadaAsync(origem, instante, cancellationToken);
+    {
+        return origem.Base.VersaoReidratada.IsSuccess
+            ? await ConferirContraAVersaoVigenteAsync(processo, origem, instante, cancellationToken).ConfigureAwait(false)
+            : await ConferirSemVersaoReidratadaAsync(origem, instante, cancellationToken).ConfigureAwait(false);
+    }
 
     private async Task<CondicoesConferidas> ConferirSemVersaoReidratadaAsync(
         RetificacaoPeloDocumento origem, InstanteDoComando instante, CancellationToken cancellationToken)
     {
         (IReadOnlySet<Guid> registradas, IReadOnlySet<Guid> emMontagem) = await dados.LerDesignacoesAsync(
-            origem.BancasRetiradas.Select(static banca => banca.Id).ToArray(), instante.Instante, cancellationToken).ConfigureAwait(false);
+            origem.Documento.IdentificadoresDasBancasRetiradas, instante.Instante, cancellationToken).ConfigureAwait(false);
         return new CondicoesConferidas([.. AlteracoesAceitasNaRetificacao.Conferir(origem.Documento.Alteracoes, null, null),
-            .. ConferenciaDasDesignacoesDasBancasRetiradas.Conferir(origem.BancasRetiradas, registradas, emMontagem)], [], []);
+            .. ConferenciaDasDesignacoesDasBancasRetiradas.Conferir(origem.Documento.BancasRetiradas, registradas, emMontagem)], [], []);
     }
 
     private async Task<CondicoesConferidas> ConferirContraAVersaoVigenteAsync(
         ProcessoSeletivo processo, RetificacaoPeloDocumento origem, InstanteDoComando instante, CancellationToken cancellationToken)
     {
         ConfiguracaoPublicada daBase = origem.Base.VersaoReidratada.Value!.Configuracao;
-        DadosDaExecucao lidos = await dados.LerAsync(processo.Id, daBase, instante.Instante, origem.BancasRetiradas.Select(static banca => banca.Id).ToArray(), cancellationToken).ConfigureAwait(false);
+        DadosDaExecucao lidos = await dados.LerAsync(processo.Id, daBase, instante.Instante, origem.Documento.IdentificadoresDasBancasRetiradas, cancellationToken).ConfigureAwait(false);
         return ConferirContraAVersao(processo, origem, daBase, lidos);
     }
 
@@ -72,7 +74,7 @@ public sealed class ConferenciaDasCondicoesDaRetificacao(LeituraDosDadosDaExecuc
         MudancaNosMotivos? mudanca = ApurarMudancaNosMotivos(origem, processo, daBase, declaracoesDaBase);
         IReadOnlyList<FieldError> alteracoesConferidas = [.. ConferirAlteracoesDoDocumento(origem, daBase, andamento),
             .. ConferenciaDasBancasEmFaseIniciada.ConferirPublico(origem.Documento.Alteracoes, andamento),
-            .. ConferenciaDasDesignacoesDasBancasRetiradas.Conferir(origem.BancasRetiradas, lidos),
+            .. ConferenciaDasDesignacoesDasBancasRetiradas.Conferir(origem.Documento.BancasRetiradas, lidos),
             .. ConferirComprovacao(origem, processo, daBase, andamento, declaracoesDaBase),
             .. (mudanca is null ? [] : ConferenciaDosMotivosDaRetificacao.Conferir(mudanca, andamento))];
         IReadOnlyList<FieldError> prazosConferidos = [.. prazosECiclos.Prazos, .. prazosECiclos.Ciclos,
@@ -94,7 +96,7 @@ public sealed class ConferenciaDasCondicoesDaRetificacao(LeituraDosDadosDaExecuc
     [
         .. AlteracoesAceitasNaRetificacao.Conferir(origem.Documento.Alteracoes, daBase.ManifestacaoDeInteresse, daBase.Coleta.FormulariosDeclarados),
         .. ConferenciaDosFormulariosDeFaseConcluida.Conferir(origem.Documento.Alteracoes, origem.Documento.Declaracoes.Formularios, daBase.Coleta.FormulariosDeclarados, andamento),
-        .. ConferenciaDasBancasEmFaseIniciada.Conferir(origem.Documento.Alteracoes, andamento, origem.BancasRetiradas),
+        .. ConferenciaDasBancasEmFaseIniciada.Conferir(origem.Documento.Alteracoes, andamento, origem.Documento.BancasRetiradas),
         .. ConferenciaDoProdutoJaPublicadoNaRetificacao.Conferir(origem.Documento.Alteracoes, andamento),
     ];
 

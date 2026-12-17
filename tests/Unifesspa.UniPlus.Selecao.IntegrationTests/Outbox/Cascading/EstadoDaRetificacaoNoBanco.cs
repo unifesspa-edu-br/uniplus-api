@@ -9,6 +9,7 @@ using Unifesspa.UniPlus.Selecao.Application.Commands.ProcessosSeletivos;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Events;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence;
+using Unifesspa.UniPlus.Selecao.IntegrationTests.TestSupport;
 
 /// <summary>
 /// O que a retificação deixou no banco, lido por outro escopo e outra conexão que a da retificação: o que outra
@@ -16,6 +17,9 @@ using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence;
 /// </summary>
 internal static class EstadoDaRetificacaoNoBanco
 {
+    // A trava do processo pode ser FOR UPDATE ou FOR NO KEY UPDATE.
+    internal const string PadraoDaConsultaDaTravaDoProcesso = "%selecao.processos_seletivos%FOR %UPDATE%";
+
     public static Task<List<VersaoConfiguracao>> VersoesAsync(IServiceProvider servicos, Guid processoId) =>
         ConsultarAsync(servicos, db => db.VersoesConfiguracao.AsNoTracking()
             .Where(v => v.ProcessoSeletivoId == processoId).OrderBy(v => v.NumeroVersao).ToListAsync());
@@ -62,10 +66,7 @@ internal static class EstadoDaRetificacaoNoBanco
         using CancellationTokenSource prazo = new(TimeSpan.FromSeconds(60));
         try
         {
-            while (!await PublicacaoTratadaAsync(servicos, processoId, atoId, prazo.Token))
-            {
-                await Task.Delay(TimeSpan.FromMilliseconds(100), prazo.Token);
-            }
+            await EsperaPorCondicao.AguardarAsync(token => PublicacaoTratadaAsync(servicos, processoId, atoId, token), prazo.Token, 100);
 
             return await MensagensPendentesDoProcessoAsync(servicos, processoId, prazo.Token);
         }
@@ -97,58 +98,40 @@ internal static class EstadoDaRetificacaoNoBanco
     public static async Task AguardarSessaoEsperandoPelaTravaDeAsync(
         IServiceProvider servicos, int pidDaQuemSegura, Func<IReadOnlyCollection<int>> processosDaEsperante, TimeSpan limite)
     {
-        using CancellationTokenSource prazo = new(limite);
-        try
-        {
-            while (await SessoesEsperandoPelaTravaDeAsync(servicos, pidDaQuemSegura, [.. processosDaEsperante()], prazo.Token) == 0)
-            {
-                await Task.Delay(TimeSpan.FromMilliseconds(50), prazo.Token);
-            }
-        }
-        catch (OperationCanceledException cancelamento) when (prazo.IsCancellationRequested)
-        {
-            throw new TimeoutException($"Nenhuma sessão da segunda retificação ficou esperando pela trava do processo seletivo retida pela conexão {pidDaQuemSegura}.", cancelamento);
-        }
+        await EsperaPorCondicao.AguardarAsync(
+            async token => await SessoesEsperandoAsync(servicos, pidDaQuemSegura, PadraoDaConsultaDaTravaDoProcesso,
+                [.. processosDaEsperante()], true, false, token) > 0, limite,
+            () => Task.FromResult($"Nenhuma sessão da segunda retificação ficou esperando pela trava do processo seletivo retida pela conexão {pidDaQuemSegura}."));
     }
 
     /// <summary>
     /// Espera o banco registrar uma sessão que pede a trava do processo seletivo para leitura (o envio da inscrição) parada atrás
     /// da conexão <paramref name="pidDaQuemSegura"/>, que é a da retificação com a confirmação retida.
     /// </summary>
-    public static async Task AguardarInscricaoEsperandoPelaRetificacaoAsync(IServiceProvider servicos, int pidDaQuemSegura, TimeSpan limite)
+    public static Task AguardarInscricaoEsperandoPelaRetificacaoAsync(IServiceProvider servicos, int pidDaQuemSegura, TimeSpan limite) =>
+        EsperaPorCondicao.AguardarAsync(
+            async token => await SessoesEsperandoAsync(servicos, pidDaQuemSegura, "%selecao.processos_seletivos%FOR SHARE%", null, true, false, token) > 0, limite,
+            () => Task.FromResult($"Nenhuma sessão de inscrição ficou esperando pela trava do processo seletivo retida pela conexão {pidDaQuemSegura}."));
+
+    internal static Task<int> SessoesEsperandoAsync(IServiceProvider servicos, int pidDaQuemSegura, string padrao,
+        int[]? processosDaEsperante, bool noBancoAtual, bool quemSeguraEstaLivre, CancellationToken cancellationToken) =>
+        ConsultarAsync(servicos, db => db.Database.SqlQuery<int>($"""
+            SELECT count(*)::int AS "Value" FROM pg_stat_activity
+            WHERE ({noBancoAtual} = false OR datname = current_database())
+              AND ({processosDaEsperante == null} OR pid = ANY({processosDaEsperante ?? []}))
+              AND {pidDaQuemSegura} = ANY(pg_blocking_pids(pid))
+              AND query LIKE {padrao}
+              AND ({quemSeguraEstaLivre} = false OR EXISTS (SELECT 1 FROM pg_stat_activity titular
+                  WHERE titular.pid = {pidDaQuemSegura} AND cardinality(pg_blocking_pids(titular.pid)) = 0))
+            """).SingleAsync(cancellationToken));
+
+    internal static async Task ConsultarAsync(IServiceProvider servicos, Func<UniPlusDbContext, Task> consulta)
     {
-        using CancellationTokenSource prazo = new(limite);
-        try
-        {
-            while (await InscricoesEsperandoAsync(servicos, pidDaQuemSegura, prazo.Token) == 0)
-            {
-                await Task.Delay(TimeSpan.FromMilliseconds(50), prazo.Token);
-            }
-        }
-        catch (OperationCanceledException cancelamento) when (prazo.IsCancellationRequested)
-        {
-            throw new TimeoutException($"Nenhuma sessão de inscrição ficou esperando pela trava do processo seletivo retida pela conexão {pidDaQuemSegura}.", cancelamento);
-        }
+        await using AsyncServiceScope escopo = servicos.CreateAsyncScope();
+        await consulta(escopo.ServiceProvider.GetRequiredService<UniPlusDbContext>());
     }
 
-    private static Task<int> InscricoesEsperandoAsync(IServiceProvider servicos, int pidDaQuemSegura, CancellationToken cancellationToken) =>
-        ConsultarAsync(servicos, db => db.Database.SqlQuery<int>($"""
-            SELECT count(*)::int AS "Value" FROM pg_stat_activity
-            WHERE datname = current_database()
-              AND {pidDaQuemSegura} = ANY(pg_blocking_pids(pid))
-              AND query LIKE '%selecao.processos_seletivos%FOR SHARE%'
-            """).SingleAsync(cancellationToken));
-
-    private static Task<int> SessoesEsperandoPelaTravaDeAsync(IServiceProvider servicos, int pidDaQuemSegura, int[] processosDaEsperante, CancellationToken cancellationToken) =>
-        ConsultarAsync(servicos, db => db.Database.SqlQuery<int>($"""
-            SELECT count(*)::int AS "Value" FROM pg_stat_activity
-            WHERE datname = current_database()
-              AND pid = ANY({processosDaEsperante})
-              AND {pidDaQuemSegura} = ANY(pg_blocking_pids(pid))
-              AND query LIKE '%selecao.processos_seletivos%FOR UPDATE%'
-            """).SingleAsync(cancellationToken));
-
-    private static async Task<T> ConsultarAsync<T>(IServiceProvider servicos, Func<UniPlusDbContext, Task<T>> consulta)
+    internal static async Task<T> ConsultarAsync<T>(IServiceProvider servicos, Func<UniPlusDbContext, Task<T>> consulta)
     {
         await using AsyncServiceScope escopo = servicos.CreateAsyncScope();
 

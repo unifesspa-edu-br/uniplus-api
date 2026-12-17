@@ -80,7 +80,7 @@ public sealed class SubstituicaoNaBancaConcorrenciaTests(ProcessoSeletivoDbFixtu
         IRegistroCodecsEnvelope codecs = Substitute.For<IRegistroCodecsEnvelope>();
         AtuacoesDaPessoaNasBancas leituraDasAtuacoes = new(contexto);
         AtuacoesDaSubstitutaNasBancas atuacoes = new(processos, codecs, leituraDasAtuacoes);
-        ComposicaoDaBancaRepository repositorio = new(contexto, cifra, processos);
+        ComposicaoDaBancaRepository repositorio = new(contexto, cifra, Microsoft.Extensions.Options.Options.Create(new TravaDoProcessoOptions()));
         AutoriaDoAto autoria = new(usuario, new RelogioFixo(CenarioDeDesignacaoParaAutorizacao.Inicio));
         SubstituicaoComSuplenteDaPortaria suplenteDaPortaria = new(repositorio,
             new LeituraDaDesignacao(processos, codecs, Substitute.For<IInscricaoDoSujeitoNoProcesso>(), leituraDasAtuacoes), autoria);

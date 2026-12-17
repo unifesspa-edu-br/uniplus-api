@@ -49,7 +49,7 @@ public sealed class PortariaDaConfirmacaoConcorrenciaTests(ProcessoSeletivoDbFix
     {
         await using UniPlusDbContext contexto = fixture.CreateDbContext();
         await using IDbContextTransaction transacao = await contexto.Database.BeginTransactionAsync();
-        ComposicaoDaBancaRepository repositorio = new(contexto, Substitute.For<IUniPlusEncryptionService>(), Substitute.For<Unifesspa.UniPlus.Selecao.Domain.Interfaces.IProcessoSeletivoRepository>());
+        ComposicaoDaBancaRepository repositorio = new(contexto, Substitute.For<IUniPlusEncryptionService>(), Microsoft.Extensions.Options.Options.Create(new TravaDoProcessoOptions()));
         Guid id = await repositorio.GarantirPortariaAsync(PortariaDeDesignacao.Criar(processoId, numero).Value!, Agora, default);
         await transacao.CommitAsync();
         return id;

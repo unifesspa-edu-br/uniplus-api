@@ -21,23 +21,11 @@ using Services.Retificacao;
 public static class RetificarProcessoSeletivoCommandHandler
 {
     public static async Task<(Result<string> Resposta, IEnumerable<object> Eventos)> Handle(
-        RetificarProcessoSeletivoCommand command,
-        IProcessoSeletivoRepository processoSeletivoRepository,
-        CongelamentoDaVersao congelamento,
-        LeituraDaBaseDaRetificacao leituraDaBase,
-        LeituraDoPedidoDaRetificacao leituraDoPedido,
-        ComparacaoComAVersaoBase comparacao,
-        CancellationToken cancellationToken)
+        RetificarProcessoSeletivoCommand command, ServicosDaRetificacao servicos, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(command);
-        ArgumentNullException.ThrowIfNull(processoSeletivoRepository);
-        ArgumentNullException.ThrowIfNull(congelamento);
-        ArgumentNullException.ThrowIfNull(leituraDaBase);
-        ArgumentNullException.ThrowIfNull(leituraDoPedido);
-        ArgumentNullException.ThrowIfNull(comparacao);
-
-        return await RetificarAsync(
-            command, new(processoSeletivoRepository, congelamento, leituraDaBase, leituraDoPedido, comparacao), cancellationToken).ConfigureAwait(false);
+        ArgumentNullException.ThrowIfNull(servicos);
+        return await RetificarAsync(command, servicos, cancellationToken).ConfigureAwait(false);
     }
 
     private static async Task<(Result<string> Resposta, IEnumerable<object> Eventos)> RetificarAsync(
@@ -50,7 +38,7 @@ public static class RetificarProcessoSeletivoCommandHandler
             return (await FormaRecusadaAsync(command, documento, ciclosNovos, servicos.LeituraDoPedido, cancellationToken).ConfigureAwait(false), []);
         }
 
-        ProcessoSeletivo? processo = await servicos.Processos.ObterParaMutacaoAsync(command.ProcessoSeletivoId, cancellationToken).ConfigureAwait(false);
+        ProcessoSeletivo? processo = await servicos.Processos.ObterParaRetificacaoAsync(command.ProcessoSeletivoId, cancellationToken).ConfigureAwait(false);
 
         return processo is null
             ? (Result<string>.Failure(AcessoAoProcesso.NaoEncontrado()), [])
@@ -101,6 +89,11 @@ public static class RetificarProcessoSeletivoCommandHandler
         RetificacaoPeloDocumento origem = PreparacaoDaRetificacao.DoDocumento(
             processo, baseDaRetificacao, lido.Documento, lido.CiclosNovos, servicos.Comparacao);
 
+        if (origem.ConferirEstadoEPrecondicao(processo).IsSuccess)
+        {
+            await servicos.Composicao.TravarParaRetiradaAsync(origem.Documento.IdentificadoresDasBancasRetiradas, cancellationToken).ConfigureAwait(false);
+        }
+
         return await servicos.Congelamento.CongelarAsync(
             processo, command.Edital, command.Ato, origem,
             pedido => Task.FromResult(processo.Retificar(pedido, baseDaRetificacao.VersaoVigente, baseDaRetificacao.Motivo)),
@@ -120,10 +113,11 @@ public static class RetificarProcessoSeletivoCommandHandler
     // O que do pedido se confere antes do bloqueio: o documento e os ciclos novos, já com a forma conferida.
     private sealed record PedidoLido(DocumentoLido Documento, CiclosNovosDeclarados CiclosNovos);
 
-    private sealed record ServicosDaRetificacao(
+    public sealed record ServicosDaRetificacao(
         IProcessoSeletivoRepository Processos,
         CongelamentoDaVersao Congelamento,
         LeituraDaBaseDaRetificacao LeituraDaBase,
         LeituraDoPedidoDaRetificacao LeituraDoPedido,
-        ComparacaoComAVersaoBase Comparacao);
+        ComparacaoComAVersaoBase Comparacao,
+        IComposicaoDaBancaRepository Composicao);
 }

@@ -8,13 +8,25 @@ internal sealed class InstrucaoDeBloqueio
 {
     private InstrucaoDeBloqueio(string comando) => Comando = comando;
 
-    /// <summary>A linha do processo, exclusiva: quem muta o processo, inclusive publicação e retificação.</summary>
+    /// <summary>A linha do processo, exclusiva: quem muta o processo, inclusive publicação.</summary>
     public static InstrucaoDeBloqueio ProcessoExclusivo { get; } =
         new("SELECT 1 FROM selecao.processos_seletivos WHERE id = {1} FOR UPDATE");
 
-    /// <summary>A linha do processo, compartilhada: quem decide sobre o processo sem mudá-lo (inscrição) e quem grava na composição de uma banca. Convive com outra compartilhada e espera a exclusiva.</summary>
+    /// <summary>Não impede a inserção de linha com chave estrangeira para o processo.</summary>
+    public static InstrucaoDeBloqueio ProcessoExclusivoQueAceitaLinhasFilhas { get; } =
+        new("SELECT 1 FROM selecao.processos_seletivos WHERE id = {1} FOR NO KEY UPDATE");
+
+    /// <summary>A linha do processo, compartilhada: quem decide sobre o processo sem mudá-lo (inscrição). Convive com outra compartilhada e espera a exclusiva.</summary>
     public static InstrucaoDeBloqueio ProcessoCompartilhado { get; } =
         new("SELECT 1 FROM selecao.processos_seletivos WHERE id = {1} FOR SHARE");
+
+    /// <summary>A linha da banca, compartilhada: quem altera sua composição.</summary>
+    public static InstrucaoDeBloqueio BancaCompartilhada { get; } =
+        new("SELECT 1 FROM selecao.bancas WHERE id = {1} AND processo_seletivo_id = {2} FOR SHARE");
+
+    /// <summary>A linha da banca, exclusiva: quem retira sua declaração.</summary>
+    public static InstrucaoDeBloqueio BancaExclusiva { get; } =
+        new("SELECT 1 FROM selecao.bancas WHERE id = {1} FOR UPDATE");
 
     /// <summary>A linha do rascunho, exclusiva: quem substitui, exclui ou publica o rascunho.</summary>
     public static InstrucaoDeBloqueio RascunhoExclusivo { get; } =

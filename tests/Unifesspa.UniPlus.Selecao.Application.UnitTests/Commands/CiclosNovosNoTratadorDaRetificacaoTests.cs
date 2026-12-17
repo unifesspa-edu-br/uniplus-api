@@ -41,7 +41,7 @@ public sealed class CiclosNovosNoTratadorDaRetificacaoTests
         recusa.Field.Should().Be("ciclosNovos[0]");
         recusa.Error.Code.Should().Be(CodigosDeValidacao.Regra);
         eventos.Should().BeEmpty();
-        await cenario.Servicos.Repositorio.DidNotReceiveWithAnyArgs().ObterParaMutacaoAsync(default, default);
+        await cenario.Servicos.Repositorio.DidNotReceiveWithAnyArgs().ObterParaRetificacaoAsync(default, default);
         await cenario.Servicos.Atos.DidNotReceiveWithAnyArgs().ListarDoProcessoAsync(default, default);
         await cenario.Servicos.UnitOfWork.DidNotReceiveWithAnyArgs().SalvarAlteracoesAsync(default);
     }
@@ -54,7 +54,7 @@ public sealed class CiclosNovosNoTratadorDaRetificacaoTests
         (Result resposta, _) = await cenario.Servicos.RetificarAsync(Comando(cenario.Processo.Id, configuracao: null, null, ItemSemLugar));
 
         resposta.Errors.Select(static recusa => recusa.Field).Should().Equal("configuracao", "ciclosNovos[0]", "ciclosNovos[1]");
-        await cenario.Servicos.Repositorio.DidNotReceiveWithAnyArgs().ObterParaMutacaoAsync(default, default);
+        await cenario.Servicos.Repositorio.DidNotReceiveWithAnyArgs().ObterParaRetificacaoAsync(default, default);
     }
 
     [Fact(DisplayName = "O ciclo novo declarado sem preliminar aberto é recusado depois do ciclo recursal aberto, e nada é salvo")]

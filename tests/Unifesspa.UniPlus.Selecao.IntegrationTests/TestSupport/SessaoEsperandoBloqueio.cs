@@ -14,24 +14,27 @@ internal static class SessaoEsperandoBloqueio
     {
         await using NpgsqlConnection conexao = new(fixture.ConnectionString);
         await conexao.OpenAsync();
-        DateTimeOffset prazo = DateTimeOffset.UtcNow + Limite;
+        await EsperaPorCondicao.AguardarAsync(_ => HaSessaoEsperandoAsync(conexao, trechoDoComando), Limite,
+            () => Task.FromResult($"Nenhuma sessão esperou o bloqueio de '{trechoDoComando}' dentro de {Limite}."));
+    }
 
-        while (!await HaSessaoEsperandoAsync(conexao, trechoDoComando))
-        {
-            if (DateTimeOffset.UtcNow > prazo)
-            {
-                throw new TimeoutException($"Nenhuma sessão esperou o bloqueio de '{trechoDoComando}' dentro de {Limite}.");
-            }
-
-            await Task.Delay(TimeSpan.FromMilliseconds(50));
-        }
+    public static async Task AguardarAsync(string conexaoDoBanco, int identificador, int intervaloEmMilissegundos)
+    {
+        await using NpgsqlConnection conexao = new(conexaoDoBanco);
+        await conexao.OpenAsync();
+        await using NpgsqlCommand comando = CriarComando(conexao, "pid = @identificador");
+        comando.Parameters.AddWithValue("identificador", identificador);
+        using CancellationTokenSource prazo = new(Limite);
+        await EsperaPorCondicao.AguardarAsync(async token => await comando.ExecuteScalarAsync(token) is true, prazo.Token, intervaloEmMilissegundos);
     }
 
     private static async Task<bool> HaSessaoEsperandoAsync(NpgsqlConnection conexao, string trechoDoComando)
     {
-        await using NpgsqlCommand comando = new(
-            "SELECT count(*) FROM pg_stat_activity WHERE wait_event_type = 'Lock' AND query LIKE '%' || @trecho || '%'", conexao);
+        await using NpgsqlCommand comando = CriarComando(conexao, "query LIKE '%' || @trecho || '%'");
         comando.Parameters.AddWithValue("trecho", trechoDoComando);
-        return (long)(await comando.ExecuteScalarAsync())! > 0;
+        return await comando.ExecuteScalarAsync() is true;
     }
+    private static NpgsqlCommand CriarComando(NpgsqlConnection conexao, string filtro) =>
+        new($"SELECT EXISTS (SELECT 1 FROM pg_stat_activity WHERE wait_event_type = 'Lock' AND {filtro})", conexao);
+
 }
