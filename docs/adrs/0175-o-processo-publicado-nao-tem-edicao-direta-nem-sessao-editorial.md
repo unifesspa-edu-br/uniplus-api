@@ -178,7 +178,7 @@ As demais partes mantidas conservam suas chaves, identificadores e posições. A
 
 **Decisão.** A retificação da versão publicada vigente pode incluir, substituir ou reordenar assinantes de item previsto ainda sem emissão registrada nem publicação, mesmo em fase iniciada ou concluída. A lista continua declarada na fase. A conferência alcança todos os itens atingidos, inclusive os de etapas que usam a fase. A retificação confere o `If-Match` e a execução dos itens sob a mesma trava do processo usada para registrar a emissão.
 
-**Consequências.** Cada emissão já registrada conserva a versão e a lista que a regeram. As condições da Emenda 7 para a banca publicadora continuam valendo.
+**Consequências.** Cada emissão já registrada conserva a versão e a lista que a regeram. As condições da Emenda 7 para a banca publicadora continuam valendo. A retirada da lista e a conferência das posições estão na Emenda 13.
 
 ## Emenda 9 (2026-12-15) — entrega faseada da regra de formulários da Emenda 3
 
@@ -215,3 +215,16 @@ Em fase iniciada ou concluída, a proteção da fase prevalece: quando uma dessa
 **Decisão.** Depois da retirada de uma banca, as bancas que ficam do mesmo tipo mantêm a chave, o identificador e a ordem relativa que tinham, e a posição de cada uma passa a ser a sequência contínua de 1 até o total. A retirada não troca a ordem entre as bancas que ficam, e a troca de ordem continua não aceita na retificação. A banca retirada não é apagada: a identidade dela guarda a versão em que saiu, e a chave local dela continua ocupada, de modo que nenhuma banca nova a reutiliza.
 
 **Consequências.** A ordem em que os recursos passam de uma banca para a outra (ADR-0158) não muda. Nenhum código de erro novo além da recusa da retirada de banca com designação de pessoa.
+
+## Emenda 13 (2026-12-16) — retirada da lista de assinantes e conferência das posições na retificação
+
+**Contexto.** A Emenda 8 permite incluir, substituir e reordenar assinantes de item previsto sem emissão registrada nem publicação, mas não diz como retirar a lista de uma fase, quais posições são conferidas nem qual recusa vale quando o item já foi executado. O documento da retificação é integral, e a forma congelada `0.0.63` omite a chave quando a fase está sem lista (ADR-0109, Emenda 19).
+
+**Decisão.** Decisão do líder técnico (16/12/2026).
+
+- **Retirada.** O documento integral retira a lista de assinantes de uma fase quando omite a chave `assinantes`. No documento editável, a lista vazia tem o mesmo efeito e é tratada como ausência. Para manter a lista, o documento a reenvia por inteiro.
+- **Mesmo limite para toda mudança.** Incluir, substituir, reordenar e retirar assinantes respeitam o mesmo limite: nenhum item atingido pode ter emissão registrada ou publicação, em qualquer situação da fase, inclusive iniciada ou concluída. A banca publicadora segue a Emenda 10.
+- **Conferência.** A configuração resultante confere todas as posições das listas alteradas. A lista mantida idêntica não é conferida de novo contra o cadastro.
+- **Recusa por item executado.** A mudança que atinge item com emissão registrada ou publicação é recusada com o código `uniplus.selecao.retificacao.item_executado_com_assinatura_alterada` (422). A recusa identifica o ato e o campo da lista, sem nome nem código de conta.
+
+**Consequências.** A versão anterior e as emissões já registradas conservam a autoridade: cada emissão guarda a versão e a lista que a regeram. Quando a retirada é aceita, a versão nova omite a chave. A recusa por item executado é código de erro novo: o contrato da API o registra, e a página dele em `docs/erros/` do portal é gerada depois do merge, sem edição à mão. Nenhuma migration.
