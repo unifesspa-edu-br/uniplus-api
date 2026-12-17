@@ -9,6 +9,7 @@ using Unifesspa.UniPlus.Application.Abstractions.Interfaces;
 using Unifesspa.UniPlus.Authorization.Abstractions;
 using Unifesspa.UniPlus.Authorization.Contracts;
 using Unifesspa.UniPlus.Kernel.Results;
+using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Application.Commands.ComposicaoDasBancas;
 using Unifesspa.UniPlus.Selecao.Application.Permissoes;
 using Unifesspa.UniPlus.Selecao.Application.Queries.ComposicaoDasBancas;
@@ -107,15 +108,58 @@ public sealed class AutorizacaoDaComposicaoDaBancaTests
         await c.UnidadeDeTrabalho.DidNotReceiveWithAnyArgs().SalvarAlteracoesAsync(default);
     }
 
-    private static string NaoEncontradoDa(string operacao) =>
-        operacao is "retirar" or "revogar" ? ComposicaoDaBancaErrorCodes.DesignacaoNaoEncontrada : ComposicaoDaBancaErrorCodes.ComposicaoNaoEncontrada;
+    [Theory]
+    [InlineData("obter")]
+    [InlineData("incluir")]
+    [InlineData("retirar")]
+    [InlineData("confirmar")]
+    [InlineData("substituir")]
+    [InlineData("revogar")]
+    [InlineData("antecipar")]
+    public async Task Operacao_ComBancaVazia_NaoConsultaVerificadorNemComposicao(string operacao)
+    {
+        Cenario c = new(Guid.Empty);
+        c.PermitirNaFase();
 
-    private sealed class Cenario
+        (await c.Executar(operacao, null)).Should().Be(NaoEncontradoDa(operacao));
+        await c.Acesso.DidNotReceiveWithAnyArgs().ExigirAsync(default!, default, default);
+        c.Acesso.ReceivedCalls().Should().BeEmpty();
+        c.Repositorio.ReceivedCalls().Should().BeEmpty();
+    }
+
+    [Theory]
+    [InlineData("obter")]
+    [InlineData("incluir")]
+    [InlineData("retirar")]
+    [InlineData("confirmar")]
+    [InlineData("substituir")]
+    [InlineData("revogar")]
+    [InlineData("antecipar")]
+    public async Task Operacao_ComBancaEPermissaoNaUnidade_ConsultaVerificadorSobreABancaDaFase(string operacao)
+    {
+        Cenario c = new();
+        c.PermitirNaFase();
+
+        await c.Executar(operacao, null);
+
+        await c.Acesso.Received(1).ExigirAsync(operacao == "obter" ? PermissaoSelecao.BancasConsultar.Requisito : PermissaoSelecao.BancasDesignar.Requisito,
+            Arg.Is<ResourceContext>(r => r.UnidadeProprietariaId == c.Unidade && r.ResourceTipo == ResourceTiposSelecao.BancaDaFase && r.ResourceId == c.Banca),
+            Arg.Any<CancellationToken>());
+    }
+
+    private static string NaoEncontradoDa(string operacao) => operacao switch
+    {
+        "retirar" or "revogar" => ComposicaoDaBancaErrorCodes.DesignacaoNaoEncontrada,
+        "antecipar" => ComposicaoDaBancaErrorCodes.SubstituicaoNaoEncontrada,
+        _ => ComposicaoDaBancaErrorCodes.ComposicaoNaoEncontrada,
+    };
+
+    private sealed class Cenario(Guid? banca = null)
     {
         public Guid Processo { get; } = Guid.NewGuid();
         public Guid Fase { get; } = Guid.NewGuid();
         public Guid Etapa { get; } = Guid.NewGuid();
-        public Guid Banca { get; } = Guid.NewGuid();
+        public Guid Banca { get; } = banca ?? Guid.NewGuid();
         public Guid Unidade { get; } = Guid.NewGuid();
         public Guid Designacao { get; } = Guid.NewGuid();
         public IUnidadeDaFaseNaVersaoVigente Fases { get; } = Substitute.For<IUnidadeDaFaseNaVersaoVigente>();
@@ -132,22 +176,54 @@ public sealed class AutorizacaoDaComposicaoDaBancaTests
 
         public Task<Result> Retirar(Guid? etapa) => Integrantes.Handle(new RetirarIntegranteDaComposicaoCommand(Processo, Fase, etapa, Banca, Designacao), CancellationToken.None);
 
-        public async Task<string?> Executar(string operacao, Guid? etapa)
+        public Task<string?> Executar(string operacao, Guid? etapa) => operacao switch
         {
-            if (operacao == "incluir")
-            {
-                Result<Guid> resultado = await Integrantes.Handle(new IncluirIntegranteNaComposicaoCommand(Processo, Fase, etapa, Banca, "emissor", "conta", null,
-                    TitularidadeNaBanca.Titular, FuncaoNaBanca.Integrante, DateTimeOffset.UtcNow, null), CancellationToken.None);
-                return resultado.Error?.Code;
-            }
-            if (operacao == "retirar") { return (await Retirar(etapa)).Error?.Code; }
-            if (operacao == "obter")
-            {
-                return (await ObterComposicaoDaBancaQueryHandler.Handle(new(Processo, Fase, etapa, Banca), Acesso, Fases,
-                    Repositorio, TimeProvider.System, CancellationToken.None)).Error?.Code;
-            }
-            return (await new RevogacaoDaDesignacaoNaBancaHandler(Acesso, Fases, Repositorio, Substitute.For<IUserContext>(), TimeProvider.System, UnidadeDeTrabalho)
-                .Handle(new(Processo, Fase, etapa, Banca, Designacao), CancellationToken.None)).Error?.Code;
+            "incluir" => Incluir(etapa),
+            "retirar" => CodigoDe(Retirar(etapa)),
+            "obter" => Obter(etapa),
+            "confirmar" => CodigoDe(Confirmar(etapa)),
+            "substituir" => Substituir(etapa),
+            "revogar" => CodigoDe(Revogar(etapa)),
+            "antecipar" => CodigoDe(Antecipar(etapa)),
+            _ => throw new ArgumentOutOfRangeException(nameof(operacao), operacao, null),
+        };
+
+        private static async Task<string?> CodigoDe(Task<Result> resultado) => (await resultado).Error?.Code;
+
+        private async Task<string?> Incluir(Guid? etapa) =>
+            (await Integrantes.Handle(new IncluirIntegranteNaComposicaoCommand(Processo, Fase, etapa, Banca, "emissor", "conta", null,
+                TitularidadeNaBanca.Titular, FuncaoNaBanca.Integrante, DateTimeOffset.UtcNow, null), CancellationToken.None)).Error?.Code;
+
+        private async Task<string?> Obter(Guid? etapa) =>
+            (await ObterComposicaoDaBancaQueryHandler.Handle(new(Processo, Fase, etapa, Banca), Acesso, Fases,
+                Repositorio, TimeProvider.System, CancellationToken.None)).Error?.Code;
+
+        private Task<Result> Revogar(Guid? etapa) =>
+            new RevogacaoDaDesignacaoNaBancaHandler(Acesso, Fases, Repositorio, Substitute.For<IUserContext>(), TimeProvider.System, UnidadeDeTrabalho)
+                .Handle(new(Processo, Fase, etapa, Banca, Designacao), CancellationToken.None);
+
+        private Task<Result> Antecipar(Guid? etapa) =>
+            new AntecipacaoDoFimDaSubstituicaoHandler(Acesso, Fases, Repositorio, TimeProvider.System, UnidadeDeTrabalho)
+                .Handle(new(Processo, Fase, etapa, Banca, Guid.NewGuid()), CancellationToken.None);
+
+        private Task<Result> Confirmar(Guid? etapa) =>
+            new ConfirmacaoDaComposicaoHandler(Acesso, Fases, Repositorio, LeituraDaDesignacaoSemDados(), AutoriaSemUsuario(), UnidadeDeTrabalho)
+                .Handle(new(Processo, Fase, etapa, Banca, "portaria 01/2026"), CancellationToken.None);
+
+        private async Task<string?> Substituir(Guid? etapa)
+        {
+            AutoriaDoAto autoria = AutoriaSemUsuario();
+            RegistroDaSubstituicaoNaBancaHandler handler = new(Acesso, Fases, Repositorio,
+                new AtuacoesDaSubstitutaNasBancas(Substitute.For<IProcessoSeletivoRepository>(), Substitute.For<IRegistroCodecsEnvelope>(), Substitute.For<IAtuacoesDaPessoaNasBancas>()),
+                autoria, new SubstituicaoComSuplenteDaPortaria(Repositorio, LeituraDaDesignacaoSemDados(), autoria), UnidadeDeTrabalho);
+            DateTimeOffset inicio = DateTimeOffset.UtcNow;
+            return (await handler.Handle(new RegistrarSubstituicaoNaBancaCommand(Processo, Fase, etapa, Banca, Designacao,
+                new SubstitutaIndicada(Guid.NewGuid(), null), new DadosDaSubstituicao(inicio, inicio.AddDays(5), "motivo fictício")), CancellationToken.None)).Error?.Code;
         }
+
+        private static AutoriaDoAto AutoriaSemUsuario() => new(Substitute.For<IUserContext>(), TimeProvider.System);
+
+        private static LeituraDaDesignacao LeituraDaDesignacaoSemDados() => new(Substitute.For<IProcessoSeletivoRepository>(),
+            Substitute.For<IRegistroCodecsEnvelope>(), Substitute.For<IInscricaoDoSujeitoNoProcesso>(), Substitute.For<IAtuacoesDaPessoaNasBancas>());
     }
 }
