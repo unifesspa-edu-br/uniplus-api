@@ -44,12 +44,9 @@ public sealed class ExportacaoDoRascunho(
             return;
         }
 
-        foreach (JsonObject fase in fases.OfType<JsonObject>())
+        foreach (JsonObject fase in fases.OfType<JsonObject>().Where(fase => fase["assinantes"] is null or JsonArray { Count: 0 }))
         {
-            if (fase["assinantes"] is null or JsonArray { Count: 0 })
-            {
-                fase.Remove("assinantes");
-            }
+            fase.Remove("assinantes");
         }
     }
 
