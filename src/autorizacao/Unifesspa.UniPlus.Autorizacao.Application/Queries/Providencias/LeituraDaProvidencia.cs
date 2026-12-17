@@ -48,6 +48,13 @@ public sealed class LeituraDaProvidencia
                 ? ErrosDoAcesso.AceiteDoTermoDeConfidencialidadePendente : ProvidenciaHandlerErros.SemPermissao());
     }
 
+    internal async Task<long?> ContarPendentesAsync(IVerificadorDeAcesso verificador, CancellationToken cancellationToken)
+    {
+        DecisaoPermitida? permitida = (await AcessoAProvidencia
+            .AvaliarLeituraAsync(verificador, cancellationToken).ConfigureAwait(false)).Permitida;
+        return permitida is null ? null : await _providencias.ContarPendentesAsync(_clock.GetUtcNow(), cancellationToken).ConfigureAwait(false);
+    }
+
     /// <param name="leitor">Quem lê, para dizer se está impedido de responder; nulo quando o token não o identifica.</param>
     internal async Task<ListarProvidenciasResult> ListarAsync(
         ListarProvidenciasQuery query, IVerificadorDeAcesso verificador, Identidade? leitor, CancellationToken cancellationToken)
