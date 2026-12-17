@@ -25151,6 +25151,23 @@
       ]
     },
     {
+      "codigo": "uniplus.selecao.notas_do_enem.envio_ao_inep_nao_encontrado",
+      "requisitos": [
+        "UNI-REQ-0174"
+      ],
+      "oQueAconteceu": [
+        "O identificador não corresponde a nenhum envio ao INEP gerado para este processo, esta etapa e esta edição. Um envio só é encontrado dentro da edição em que foi gerado."
+      ],
+      "comoResolver": [
+        "Liste os envios da edição e use um dos identificadores devolvidos."
+      ],
+      "ondeAparece": [
+        "Consulta de um envio ao INEP",
+        "Baixa do arquivo de uma parte do envio",
+        "Importação do arquivo de retorno do INEP"
+      ]
+    },
+    {
       "codigo": "uniplus.selecao.notas_do_enem.etapa_nao_encontrada",
       "requisitos": [
         "UNI-REQ-0174"
@@ -25239,6 +25256,67 @@
       ],
       "comoResolver": [
         "Confira a retificação que retirou o curso. Recoloque o mesmo curso no edital por uma nova retificação, divulgue-a e importe o arquivo de novo: as inscrições voltam a ter o curso com peso e a importação é aceita."
+      ],
+      "ondeAparece": [
+        "Importação do arquivo de retorno do INEP"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.notas_do_enem.parte_do_envio_nao_encontrada",
+      "requisitos": [
+        "UNI-REQ-0174"
+      ],
+      "oQueAconteceu": [
+        "O envio existe, mas não tem a parte pedida. O envio ao INEP é dividido em partes de até 1.000 CPFs, numeradas a partir de 1, e o número informado não corresponde a nenhuma delas."
+      ],
+      "comoResolver": [
+        "Consulte o envio e use o número de uma das partes que ele lista."
+      ],
+      "ondeAparece": [
+        "Baixa do arquivo de uma parte do envio",
+        "Importação do arquivo de retorno do INEP"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.notas_do_enem.parte_do_envio_nao_informada",
+      "requisitos": [
+        "UNI-REQ-0174"
+      ],
+      "oQueAconteceu": [
+        "A importação do retorno do INEP precisa dizer a que envio e a que parte o arquivo responde. O envio ou o número da parte não foi informado, ou não está num formato válido."
+      ],
+      "comoResolver": [
+        "Informe o identificador do envio e o número da parte, como aparecem na consulta do envio, e envie o arquivo de novo. O campo com problema vem indicado na resposta."
+      ],
+      "ondeAparece": [
+        "Importação do arquivo de retorno do INEP"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.notas_do_enem.retorno_de_envio_superado",
+      "requisitos": [
+        "UNI-REQ-0174"
+      ],
+      "oQueAconteceu": [
+        "Depois do envio informado, a edição teve um envio mais recente, que o substitui. O retorno de um envio substituído não é aceito, a não ser que o mesmo arquivo já tenha sido recebido para essa parte, caso em que o sistema só devolve o resultado anterior."
+      ],
+      "comoResolver": [
+        "Baixe o arquivo da parte do envio mais recente, consulte o INEP de novo com ele e importe o retorno novo informando o envio mais recente."
+      ],
+      "ondeAparece": [
+        "Importação do arquivo de retorno do INEP"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.notas_do_enem.retorno_nao_corresponde_a_parte",
+      "requisitos": [
+        "UNI-REQ-0174"
+      ],
+      "oQueAconteceu": [
+        "O arquivo de retorno tem mais pessoas diferentes do que a parte informada, ou tem alguma pessoa que não está nessa parte. O retorno do INEP pode trazer menos pessoas do que foram enviadas, mas nunca pessoas que não foram enviadas naquela parte. Nada foi gravado."
+      ],
+      "comoResolver": [
+        "Confira se o arquivo é o retorno da parte informada e se o número da parte está certo. Se o arquivo for de outra parte, importe-o informando a parte dele."
       ],
       "ondeAparece": [
         "Importação do arquivo de retorno do INEP"
