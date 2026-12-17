@@ -98,6 +98,7 @@ public sealed class ConferenciaDasCondicoesDaRetificacao(LeituraDosDadosDaExecuc
         .. ConferenciaDosFormulariosDeFaseConcluida.Conferir(origem.Documento.Alteracoes, origem.Documento.Declaracoes.Formularios, daBase.Coleta.FormulariosDeclarados, andamento),
         .. ConferenciaDasBancasEmFaseIniciada.Conferir(origem.Documento.Alteracoes, andamento, origem.Documento.BancasRetiradas),
         .. ConferenciaDoProdutoJaPublicadoNaRetificacao.Conferir(origem.Documento.Alteracoes, andamento),
+        .. ConferenciaDosAssinantesDeItemExecutado.Conferir(origem.Documento.Alteracoes, andamento),
     ];
 
     private static IReadOnlyList<FieldError> ConferirCiclosNovos(ProcessoSeletivo processo, RetificacaoPeloDocumento origem,

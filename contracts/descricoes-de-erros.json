@@ -30114,7 +30114,7 @@
         "UNI-REQ-0211"
       ],
       "oQueAconteceu": [
-        "O documento enviado contém uma alteração que a retificação ainda não aceita. São aceitas mudanças no início e no fim de fases e etapas, inclusão e retirada de exigência de documento em fase não concluída, inclusão de fases e etapas novas ao fim com seus motivos de decisão, inclusão e retirada de motivos de decisão em fase ou etapa cuja avaliação ainda não começou, inclusão de bancas novas em fases não concluídas, retirada de banca sem designação de pessoa em fase ou etapa não iniciada, mudança da composição, do modo de decisão, dos itens de conferência e da declaração de impedimento de quem avaliou em banca mantida de fase não iniciada, indicação, troca ou retirada da banca responsável de item de publicação prevista em fase não iniciada e sem publicação do item, inclusão de formulário ao fim, retirada de formulário facultativo e mudança de formulário facultativo para obrigatório, mudança da opção de enviar com o cadastro em análise em formulário mantido de fase não concluída e a declaração da manifestação de interesse quando o processo ainda não a previa.",
+        "O documento enviado contém uma alteração que a retificação ainda não aceita. São aceitas mudanças no início e no fim de fases e etapas, inclusão e retirada de exigência de documento em fase não concluída, inclusão de fases e etapas novas ao fim com seus motivos de decisão, inclusão e retirada de motivos de decisão em fase ou etapa cuja avaliação ainda não começou, inclusão de bancas novas em fases não concluídas, retirada de banca sem designação de pessoa em fase ou etapa não iniciada, mudança da composição, do modo de decisão, dos itens de conferência e da declaração de impedimento de quem avaliou em banca mantida de fase não iniciada, indicação, troca ou retirada da banca responsável de item de publicação prevista em fase não iniciada e sem publicação do item, inclusão, troca, reordenação ou retirada da lista de assinantes de fase enquanto nenhum item atingido tiver sido publicado nem tiver emissão registrada do documento (hoje só a publicação é conferida), inclusão de formulário ao fim, retirada de formulário facultativo e mudança de formulário facultativo para obrigatório, mudança da opção de enviar com o cadastro em análise em formulário mantido de fase não concluída e a declaração da manifestação de interesse quando o processo ainda não a previa.",
         "A recusa é **422** e aponta, no campo, o lugar do documento que foi alterado. Se houver mais de uma alteração recusada, as causas são devolvidas juntas."
       ],
       "comoResolver": [
@@ -30321,6 +30321,19 @@
       ],
       "comoResolver": [
         "Mantenha o início da fase como está na versão publicada. Se o que precisa mudar é o término, altere só o fim da fase."
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.retificacao.item_executado_com_assinatura_alterada",
+      "requisitos": [
+        "UNI-REQ-0238"
+      ],
+      "oQueAconteceu": [
+        "A lista de assinantes de uma fase mudou (inclusão, troca, reordenação ou retirada), mas algum item atingido por ela, da própria fase ou de uma etapa dela, já foi publicado.",
+        "A recusa é **422** e aponta, no campo, a lista de assinantes da fase, identificando a fase, e cita o código do ato do item publicado. Não traz nome nem código de conta."
+      ],
+      "comoResolver": [
+        "Devolva ao documento a lista de assinantes da versão publicada. A lista só muda enquanto nenhum item atingido por ela tiver sido publicado nem tiver emissão registrada do documento, em qualquer situação da fase. Hoje só a publicação é conferida; a emissão registrada passa a valer quando for entregue."
       ]
     },
     {
