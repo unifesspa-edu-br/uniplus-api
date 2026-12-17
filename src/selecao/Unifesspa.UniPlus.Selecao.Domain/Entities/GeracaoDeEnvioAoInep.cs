@@ -46,6 +46,10 @@ public sealed class GeracaoDeEnvioAoInep : IForensicEntity
 
     public int TotalDePartes => Partes.Count;
 
+    public IReadOnlyList<Guid> InscricaoIdsDaParte(int numeroDaParte) =>
+        [.. _inscricoesNasPartes.Where(inscricao => inscricao.NumeroDaParte == numeroDaParte)
+            .Select(static inscricao => inscricao.InscricaoId).Order()];
+
     // Construtor de materialização do EF Core.
     private GeracaoDeEnvioAoInep()
     {

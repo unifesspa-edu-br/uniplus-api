@@ -22,8 +22,8 @@ public sealed partial class ArquivoDaParteDoEnvioAoInep(
         {
             return Falha(NotasDoEnemErrorCodes.EnvioAoInepNaoEncontrado, "O envio informado não pertence a esta edição do processo.");
         }
-        Guid[] ids = [.. envio.InscricoesNasPartes.Where(i => i.NumeroDaParte == query.NumeroDaParte).Select(i => i.InscricaoId)];
-        return ids.Length == 0 ? Falha(NotasDoEnemErrorCodes.ParteDoEnvioNaoEncontrada, "A parte informada não foi encontrada.")
+        IReadOnlyList<Guid> ids = envio.InscricaoIdsDaParte(query.NumeroDaParte);
+        return ids.Count == 0 ? Falha(NotasDoEnemErrorCodes.ParteDoEnvioNaoEncontrada, "A parte informada não foi encontrada.")
             : await EscreverAsync(envio, query, ids, cancellationToken).ConfigureAwait(false);
     }
 
