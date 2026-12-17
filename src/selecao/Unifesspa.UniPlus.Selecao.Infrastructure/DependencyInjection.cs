@@ -142,6 +142,20 @@ public static class SelecaoInfrastructureRegistration
     {
         services.AddUniPlusArquivosVerificados();
         services.AddOpcoesDaTravaDoProcesso();
+        services.AddLimiteDeConsultasDeConta();
+    }
+
+    // Quantidade e duração vêm só da configuração do ambiente e são obrigatórias: a conferência na subida impede a API de subir sem elas.
+    private static void AddLimiteDeConsultasDeConta(this IServiceCollection services)
+    {
+        services.AddOptions<LimiteDeConsultasDeContaOptions>()
+            .BindConfiguration(LimiteDeConsultasDeContaOptions.SectionName)
+            .ValidateOnStart();
+        services.TryAddEnumerable(
+            ServiceDescriptor.Singleton<IValidateOptions<LimiteDeConsultasDeContaOptions>, LimiteDeConsultasDeContaOptionsValidator>());
+        services.AddScoped<LimiteDeConsultasDeContaNoPostgres>();
+        services.AddScoped<ILimiteDeConsultasDeConta>(static sp => sp.GetRequiredService<LimiteDeConsultasDeContaNoPostgres>());
+        services.AddScoped<IRemocaoDosLimitesDeConsultaVencidos>(static sp => sp.GetRequiredService<LimiteDeConsultasDeContaNoPostgres>());
     }
 
     private static void AddOpcoesDaTravaDoProcesso(this IServiceCollection services) =>

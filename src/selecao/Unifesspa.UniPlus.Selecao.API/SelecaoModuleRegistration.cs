@@ -51,6 +51,7 @@ public static class SelecaoModuleRegistration
         RegistrarPermissoes(services);
         RegistrarAplicacaoEInfraestrutura(services);
         RegistrarRotinasDosDocumentos(services, configuration);
+        RegistrarRemocaoDosLimitesDeConsultaVencidos(services, configuration);
 
         return services;
     }
@@ -117,6 +118,18 @@ public static class SelecaoModuleRegistration
                 $"{RemocaoDeArquivosPendentesOptions.SectionName}:Intervalo deve ficar entre {RemocaoDeArquivosPendentesOptions.IntervaloMinimo} e {RemocaoDeArquivosPendentesOptions.IntervaloMaximo}.")
             .ValidateOnStart();
         services.AddHostedService<RemocaoDeArquivosPendentesVencidosHostedService>();
+    }
+
+    private static void RegistrarRemocaoDosLimitesDeConsultaVencidos(IServiceCollection services, IConfiguration configuration)
+    {
+        services.AddOptions<RemocaoDosLimitesDeConsultaVencidosOptions>()
+            .Bind(configuration.GetSection(RemocaoDosLimitesDeConsultaVencidosOptions.SectionName))
+            .Validate(
+                static options => options.Intervalo >= RemocaoDosLimitesDeConsultaVencidosOptions.IntervaloMinimo
+                    && options.Intervalo <= RemocaoDosLimitesDeConsultaVencidosOptions.IntervaloMaximo,
+                $"{RemocaoDosLimitesDeConsultaVencidosOptions.SectionName}:Intervalo deve ficar entre {RemocaoDosLimitesDeConsultaVencidosOptions.IntervaloMinimo} e {RemocaoDosLimitesDeConsultaVencidosOptions.IntervaloMaximo}.")
+            .ValidateOnStart();
+        services.AddHostedService<RemocaoDosLimitesDeConsultaVencidosHostedService>();
     }
 
     private static void RegistrarRotinasDosDocumentos(IServiceCollection services, IConfiguration configuration)
