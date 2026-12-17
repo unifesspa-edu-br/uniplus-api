@@ -5,6 +5,7 @@ using Unifesspa.UniPlus.Regras.Errors;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.MotivosDeDecisao;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Assinantes;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Bancas;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Cascata;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Coleta;
@@ -60,6 +61,7 @@ internal static class CausasQueImpedemCongelar
             .. CidadeDeProvaNosFormularios.Conferir(c.Configuracao),
         ]),
         new(NomeDoAssunto.ImportacaoDoResultado, static c => ConferenciaDaImportacaoDoResultado.Julgar(c.Configuracao).Causas),
+        new(NomeDoAssunto.Assinantes, static c => ConferenciaDosAssinantesDasFases.Conferir(c.Configuracao.Cronograma.CronogramaFases, c.Cadastros.Assinantes)),
     ];
 
     internal static IReadOnlyList<FieldError> De(ConfiguracaoDeclarada configuracao, CadastrosDaConfiguracao cadastros, DeclaracoesAusentesEmFasesProtegidas? ausentes = null) =>
@@ -138,7 +140,8 @@ internal static class CausasQueImpedemCongelar
             .. CondicoesObrigatorias(etapas, ausentes, configuracao.Avaliacao.Etapas),
             .. etapas.RecusasDasDeclaracoes().Where(static causa => causa.Error.Code == BancaErrorCodes.PapelIncompativelComEtapaDeConferencia),
             .. Conjunto(configuracao, cronograma, etapas, PrecedenciasDosCadastros.NaoLidas),
-            .. ConferenciaDasBancas.ConferirMinimoDeBancasPorTipo(cronograma, etapas, configuracao.Cronograma.ConferenciasDasBancas, configuracao.Avaliacao.ConferenciasDasBancas)];
+            .. ConferenciaDasBancas.ConferirMinimoDeBancasPorTipo(cronograma, etapas, configuracao.Cronograma.ConferenciasDasBancas, configuracao.Avaliacao.ConferenciasDasBancas),
+            .. ConferenciaDosAssinantesDasFases.Conferir(configuracao.Cronograma.CronogramaFases, CadastroDosAssinantes.NaoLido)];
     }
 
     private static IEnumerable<FieldError> Conjunto(ConfiguracaoDeclarada configuracao, CronogramaDoProcesso cronograma, EtapasDoProcesso etapas,

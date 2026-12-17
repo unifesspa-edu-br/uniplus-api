@@ -177,6 +177,7 @@ public sealed class ParidadeDoPainelComAConferenciaTests
         ["CondicoesParaRegistrarConfiguracao"] = ["exigencia_condicional_vazia_determina_resultado"],
         ["MotivosDeDecisao"] = ["motivos_escolhidos_ativos_no_cadastro", "motivos_escolhidos_de_tipo_declarado_pelo_lugar"],
         ["ProvaPresencial"] = ["prova_presencial"],
+        ["Assinantes"] = ["Assinantes.Repetido:fases[0].assinantes[1]"],
     };
 
     private static readonly DateTimeOffset Inicio = new(2026, 3, 2, 12, 0, 0, TimeSpan.Zero);

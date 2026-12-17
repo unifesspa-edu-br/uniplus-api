@@ -17,6 +17,7 @@ internal sealed class FaseReidratadaBuilder
     private IReadOnlyList<ProdutoDaFase> _produtos;
     private IReadOnlyList<string?> _tiposDeDecisao;
     private IReadOnlyList<BancaRequerida> _bancas;
+    private IReadOnlyList<string>? _assinantes;
 
     private FaseReidratadaBuilder(FaseCronograma fase)
     {
@@ -26,6 +27,7 @@ internal sealed class FaseReidratadaBuilder
         _produtos = [.. fase.Produtos];
         _tiposDeDecisao = [.. fase.TiposDeDecisao.Select(static tipo => tipo.Codigo())];
         _bancas = [.. fase.BancasRequeridas];
+        _assinantes = fase.Assinantes?.Codigos;
     }
 
     internal static FaseReidratadaBuilder De(FaseCronograma fase)
@@ -65,14 +67,20 @@ internal sealed class FaseReidratadaBuilder
         return this;
     }
 
+    internal FaseReidratadaBuilder ComAssinantes(params string[] assinantes)
+    {
+        _assinantes = assinantes;
+        return this;
+    }
+
     // A reidratação recusa a âncora sem produto; a fase que o documento entrega sem produto passa pela adoção, que não a confere.
     internal FaseCronograma Montar() => _produtos.Count == 0 && _fase.RegraRecurso is not null ? Adotar() : Reidratar();
 
     private FaseCronograma Reidratar() =>
-        FaseCronograma.Reidratar(_fase.Chave, _fase.Id, Origem(), Decisoes(), Publicacoes(), _bancas);
+        FaseCronograma.Reidratar(_fase.Chave, _fase.Id, Origem(), Decisoes(), Publicacoes(), _bancas, _assinantes);
 
     private FaseCronograma Adotar() =>
-        FaseCronograma.Adotar(_fase.Chave, Origem(), Decisoes(), Publicacoes(), _bancas);
+        FaseCronograma.Adotar(_fase.Chave, Origem(), Decisoes(), Publicacoes(), _bancas, _assinantes);
 
     private OrigemDoTipoDeFase Origem() => new(
         _fase.TipoFaseOrigemId, _fase.Codigo, _fase.OrigemData, _fase.AgrupaEtapas, _fase.PermitePedidoDeReenvio,

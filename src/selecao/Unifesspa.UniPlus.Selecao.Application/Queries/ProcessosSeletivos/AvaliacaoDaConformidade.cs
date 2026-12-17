@@ -168,6 +168,7 @@ public sealed class AvaliacaoDaConformidade(
             MunicipiosDoGeo = leituras.MunicipiosDoGeo,
             LimiteDeMunicipiosDeProva = options.Value.LimiteDeMunicipios,
             Precedencias = leituras.Precedencias,
+            Assinantes = leituras.Assinantes,
             CatalogoDosDados = CatalogoDosDadosCitadosDoVivo.De(catalogo.Dados),
             DadosParaOpcoes = CatalogoDosDadosCitadosDoVivo.ParaOpcoes(catalogo.Dados),
             DadosDoCandidato = CatalogoDosDadosCitadosDoVivo.DadosDoCandidato(catalogo.Dados),

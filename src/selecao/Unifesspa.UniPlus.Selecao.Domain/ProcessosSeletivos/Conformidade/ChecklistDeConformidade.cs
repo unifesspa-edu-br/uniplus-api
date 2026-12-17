@@ -3,6 +3,7 @@ namespace Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Conformidade;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Errors;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Assinantes;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Bancas;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.ConferenciaDaConfiguracao;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Cronograma;
@@ -74,6 +75,7 @@ public static class ChecklistDeConformidade
             .. ItensDasReferenciasDeRegra.Avaliar(configuracao, cadastros),
             .. ItensDasCondicoesParaRegistrarConfiguracao.Avaliar(configuracao, cadastros),
             .. ItensDasEscolhasDoProcesso(configuracao, cadastros),
+            .. ItensDosAssinantes(configuracao, cadastros),
         ];
     }
 
@@ -110,6 +112,10 @@ public static class ChecklistDeConformidade
         ItensDaProvaPresencial.CidadeDeProva(configuracao),
         ItensDaImportacaoDoResultado.Avaliar(configuracao),
     ];
+
+    private static IEnumerable<ItemConformidade> ItensDosAssinantes(ConfiguracaoDeclarada configuracao, CadastrosDaConfiguracao cadastros) =>
+        ConferenciaDosAssinantesDasFases.Conferir(configuracao.Cronograma.CronogramaFases, cadastros.Assinantes)
+            .Select(static causa => new ItemConformidade($"{causa.Error.Code}:{causa.Field}", DimensaoConformidade.Cronograma, causa.Error.Message, false));
 
     /// <summary>
     /// Uma causa por item estrutural pendente, no campo do bloco do documento da dimensão do item, com a mensagem do item. O

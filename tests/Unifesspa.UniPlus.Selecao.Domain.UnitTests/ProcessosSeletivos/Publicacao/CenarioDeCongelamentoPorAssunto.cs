@@ -140,6 +140,7 @@ internal sealed class CenarioDeCongelamentoPorAssunto
         [NomeDoAssunto.ConsequenciasDoDescumprimento] = new(NaDeclaracao: static c => c.ExigirDocumento(consequencia: "RETIRA_O_ACRESCIMO")),
         [NomeDoAssunto.CondicoesParaRegistrarConfiguracao] = new(NaDeclaracao: static c => c.ExigirDocumento(aplicabilidade: Aplicabilidade.Condicional)),
         [NomeDoAssunto.MotivosDeDecisao] = new(static (cadastros, versaoQueNasce) => cadastros.ComMotivoInativo(versaoQueNasce)),
+        [NomeDoAssunto.Assinantes] = new(NaDeclaracao: static c => c.ComAssinantesRepetidos()),
         [NomeDoAssunto.ProvaPresencial] = new(NaDeclaracao: static c => c.NaLeitura(static lida => lida.SemProvaPresencial())),
     };
 
@@ -161,6 +162,13 @@ internal sealed class CenarioDeCongelamentoPorAssunto
         : _leitura.Aggregate(ConfiguracaoLidaBuilder.Do(_processo), static (lida, mudanca) => mudanca(lida)).Montar();
 
     private void NaLeitura(Func<ConfiguracaoLidaBuilder, ConfiguracaoLidaBuilder> mudanca) => _leitura.Add(mudanca);
+
+    private void ComAssinantesRepetidos()
+    {
+        FaseCronograma fase = _processo.CronogramaFases[0];
+        FaseCronograma comAssinantes = FaseReidratadaBuilder.De(fase).ComAssinantes("pessoa-ficticia", "pessoa-ficticia").Montar();
+        NaLeitura(lida => lida.TrocandoFase(fase.Codigo, comAssinantes));
+    }
 
     private void ComEtapaDeOrdemRepetida()
     {
