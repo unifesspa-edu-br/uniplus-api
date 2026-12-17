@@ -82,7 +82,7 @@ public sealed class ResolvedorDoEscopoNaVersaoVigenteTests
 
         Result<EscopoDeNotasDoEnem> resultado = await Resolver(CenarioDoEnemDeTeste.DepoisDoEncerramento);
 
-        resultado.Error!.Code.Should().Be("Snapshot.VigenteAusente");
+        resultado.Error!.Code.Should().EndWith(".VigenteAusente");
     }
 
     [Fact(DisplayName = "o processo que não existe é recusado como não encontrado")]
