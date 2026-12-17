@@ -69,6 +69,8 @@ internal sealed record AcessoDoAprovador(
 
     public ResultadoDoAcesso DesfechoDaFila(FilaDePedidos fila) => DesfechoCombinadoDoAcesso.De(DecisoesDaFila(fila));
 
+    public DecisaoPermitida? Autoriza(FilaDePedidos fila) => DecisoesDaFila(fila).OfType<DecisaoPermitida>().FirstOrDefault();
+
     private DecisaoDeAcesso[] DecisoesDaFila(FilaDePedidos fila) => fila switch
     {
         FilaDePedidos.Gestor => [DecisaoFuncional],
@@ -209,7 +211,7 @@ internal sealed record AcessoDoAprovador(
         DecisaoDeAcesso[] governantes = DecisoesDaFila(fila);
         await verificador.RegistrarDesfechoAsync(governantes, IntencaoDoRegistro.Aprovador, cancellationToken).ConfigureAwait(false);
 
-        return governantes.OfType<DecisaoPermitida>().FirstOrDefault();
+        return Autoriza(fila);
     }
 
     private static async Task<DomainError?> RegistrarPelaDecisaoAsync(

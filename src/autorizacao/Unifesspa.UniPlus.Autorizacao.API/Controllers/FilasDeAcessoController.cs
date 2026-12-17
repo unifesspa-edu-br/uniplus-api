@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 using Unifesspa.UniPlus.Application.Abstractions.Messaging;
+using Unifesspa.UniPlus.Autorizacao.Application.DTOs;
 using Unifesspa.UniPlus.Autorizacao.Application.Queries.FilasDeAcesso;
 using Unifesspa.UniPlus.Infrastructure.Core.Errors;
 using Unifesspa.UniPlus.Infrastructure.Core.Formatting;
@@ -26,6 +27,8 @@ public sealed class FilasDeAcessoController : ControllerBase
     /// <summary>Obtém os totais das filas acessíveis; um valor nulo indica ausência de acesso à fila.</summary>
     [HttpGet("filas-de-acesso/totais")]
     [EndpointName("ObterTotaisDasFilasDeAcesso")]
+    [EndpointSummary("Obtém os totais das filas de acesso")]
+    [EndpointDescription("Devolve os totais de pendências das filas de providências, gestão de acessos e representante do controlador. Cada total conta somente os itens pendentes na fila, independentemente da página das listagens. Valor nulo significa que a pessoa não tem acesso à fila; zero significa que a fila é acessível e não tem pendências. O endpoint não registra leitura dos itens. Quando há aceite de termo de confidencialidade pendente, o total da fila vem nulo.")]
     [VendorMediaType(Resource = "totais-das-filas-de-acesso", Versions = [1])]
     [ProducesResponseType(typeof(TotaisDasFilasDeAcessoDto), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
