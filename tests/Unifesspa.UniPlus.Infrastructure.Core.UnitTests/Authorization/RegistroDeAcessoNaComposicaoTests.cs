@@ -10,6 +10,7 @@ using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 
 using Unifesspa.UniPlus.Authorization.Abstractions;
+using Unifesspa.UniPlus.Authorization.Contracts;
 using Unifesspa.UniPlus.Infrastructure.Core.Authorization;
 using Unifesspa.UniPlus.Infrastructure.Core.Authorization.Avro;
 using Unifesspa.UniPlus.Infrastructure.Core.Messaging.SchemaRegistry;
@@ -76,6 +77,19 @@ public sealed class RegistroDeAcessoNaComposicaoTests
         Func<Task> acao = () => registro.RegistrarAsync([Registro()], default);
 
         await acao.Should().ThrowAsync<RegistroDeAcessoNaoGravadoException>();
+    }
+
+    [Fact(DisplayName = "Composta como a aplicação a compõe, a porta da consulta de conta falha como o registro de acesso, nas duas entradas")]
+    public async Task PortaDaConsultaDeConta_ComBrokerIndisponivel_FalhaComoORegistroDeAcesso()
+    {
+        using ServiceProvider provedor = Compor(SchemaRegistryForaDoAr);
+        IRegistroDaConsultaDeConta porta = provedor.GetRequiredService<IRegistroDaConsultaDeConta>();
+
+        Func<Task> inicio = () => porta.RegistrarInicioAsync(Registro(), default);
+        Func<Task> final = () => porta.RegistrarFinalAsync(Registro(), SituacaoDaBuscaDeConta.FalhaNaBusca, null, default);
+
+        await inicio.Should().ThrowAsync<RegistroDeAcessoNaoGravadoException>();
+        await final.Should().ThrowAsync<RegistroDeAcessoNaoGravadoException>();
     }
 
     [Fact(DisplayName = "O cliente do Schema Registry é um só, o que o módulo da Seleção registra antes da construção do container")]

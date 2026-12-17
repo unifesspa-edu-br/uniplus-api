@@ -23,6 +23,7 @@ internal static class MapeadorDoRegistroDeAcesso
         RegistroDeAcesso registro = ParaAcesso(origem);
         AplicarResource(registro, origem);
         AplicarDesfecho(registro, origem);
+        registro.ConsultaDeConta = origem.ConsultaDeConta is { } consulta ? ParaConsulta(consulta) : null;
 
         return registro;
     }
@@ -64,6 +65,14 @@ internal static class MapeadorDoRegistroDeAcesso
         registro.VersaoId = Texto(origem.VersaoId);
         registro.EscopoUnidadeId = Texto(origem.EscopoUnidadeId);
     }
+
+    private static ConsultaDeContaDoRegistro ParaConsulta(ConsultaDeContaRegistrada consulta) =>
+        new()
+        {
+            Momento = ValoresCanonicos.De(consulta.Momento),
+            Situacao = consulta.Situacao is { } situacao ? ValoresCanonicos.De(situacao) : null,
+            BancaSolicitadaId = Texto(consulta.BancaSolicitadaId),
+        };
 
     private static string Texto(Guid identificador) => identificador.ToString("D");
 

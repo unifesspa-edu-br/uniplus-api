@@ -25,7 +25,7 @@ public sealed class ConfirmacaoDaComposicaoHandler(IVerificadorDeAcesso acesso, 
     {
         ArgumentNullException.ThrowIfNull(comando);
         Result resultadoDoAcesso = await AcessoAoProcesso.ExigirNaBancaAsync(
-            (acesso, fases), comando.ProcessoId, comando.FaseId, comando.EtapaId, PermissaoSelecao.BancasDesignar,
+            (acesso, fases), (comando.ProcessoId, comando.FaseId, comando.EtapaId, comando.BancaId), PermissaoSelecao.BancasDesignar,
             ComposicaoDaBancaErrors.ComposicaoNaoEncontrada(comando.BancaId), cancellationToken).ConfigureAwait(false);
         if (resultadoDoAcesso.IsFailure) { return resultadoDoAcesso; }
         ComposicaoDaBanca? composicao = await repositorio.ObterParaAlterarDesignacoesESubstituicoesAsync(comando.ProcessoId, comando.FaseId,

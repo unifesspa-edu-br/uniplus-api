@@ -39,6 +39,7 @@ public sealed class RegistroDeAcesso : ISpecificRecord
         static registro => registro.PerfilId,
         static registro => registro.VersaoId,
         static registro => registro.EscopoUnidadeId,
+        static registro => registro.ConsultaDeConta,
     ];
 
     private static readonly Action<RegistroDeAcesso, object?>[] Escritores =
@@ -68,6 +69,7 @@ public sealed class RegistroDeAcesso : ISpecificRecord
         static (registro, valor) => registro.PerfilId = (string?)valor,
         static (registro, valor) => registro.VersaoId = (string?)valor,
         static (registro, valor) => registro.EscopoUnidadeId = (string?)valor,
+        static (registro, valor) => registro.ConsultaDeConta = (ConsultaDeContaDoRegistro?)valor,
     ];
 
     /// <summary>Instante do acesso, em UTC, na precisão de microssegundos.</summary>
@@ -144,6 +146,9 @@ public sealed class RegistroDeAcesso : ISpecificRecord
 
     /// <summary>Unidade do escopo da concessão usada.</summary>
     public string? EscopoUnidadeId { get; set; }
+
+    /// <summary>Dados da consulta de conta pelo CPF; ausente em todo acesso que não é essa consulta.</summary>
+    public ConsultaDeContaDoRegistro? ConsultaDeConta { get; set; }
 
     /// <inheritdoc />
     public Schema Schema => EsquemaDoRegistroDeAcesso.Registro;

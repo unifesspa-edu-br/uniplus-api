@@ -40,7 +40,7 @@ public sealed class RevogacaoDaDesignacaoNaBancaHandler
     {
         ArgumentNullException.ThrowIfNull(command);
         Result resultadoDoAcesso = await AcessoAoProcesso.ExigirNaBancaAsync(
-            (_acesso, _fases), command.ProcessoId, command.FaseId, command.EtapaId, PermissaoSelecao.BancasDesignar,
+            (_acesso, _fases), (command.ProcessoId, command.FaseId, command.EtapaId, command.BancaId), PermissaoSelecao.BancasDesignar,
             ComposicaoDaBancaErrors.DesignacaoNaoEncontrada(command.DesignacaoId), cancellationToken).ConfigureAwait(false);
         if (resultadoDoAcesso.IsFailure) { return resultadoDoAcesso; }
 

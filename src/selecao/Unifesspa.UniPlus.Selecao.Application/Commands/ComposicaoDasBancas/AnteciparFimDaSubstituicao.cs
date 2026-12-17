@@ -19,7 +19,7 @@ public sealed class AntecipacaoDoFimDaSubstituicaoHandler(IVerificadorDeAcesso a
     {
         ArgumentNullException.ThrowIfNull(comando);
         Result resultadoDoAcesso = await AcessoAoProcesso.ExigirNaBancaAsync(
-            (acesso, fases), comando.ProcessoId, comando.FaseId, comando.EtapaId, PermissaoSelecao.BancasDesignar,
+            (acesso, fases), (comando.ProcessoId, comando.FaseId, comando.EtapaId, comando.BancaId), PermissaoSelecao.BancasDesignar,
             ComposicaoDaBancaErrors.SubstituicaoNaoEncontrada(comando.SubstituicaoId), cancellationToken).ConfigureAwait(false);
         if (resultadoDoAcesso.IsFailure) { return resultadoDoAcesso; }
         ComposicaoDaBanca? composicao = await repositorio.ObterParaAlterarDesignacoesESubstituicoesAsync(comando.ProcessoId, comando.FaseId,

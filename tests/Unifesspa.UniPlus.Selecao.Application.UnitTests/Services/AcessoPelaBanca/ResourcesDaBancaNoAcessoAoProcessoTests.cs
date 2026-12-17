@@ -44,6 +44,26 @@ public sealed class ResourcesDaBancaNoAcessoAoProcessoTests
         resource.ProcessoId.Should().Be(Processo);
     }
 
+    [Fact(DisplayName = "A banca da fase por processo registra a própria banca como recurso, na fase e na unidade da fase")]
+    public void BancaDaFase_RecursoEABanca()
+    {
+        ResourceContext resource = AcessoAoProcesso.BancaDaFase(Fase, Processo, Banca).Value!;
+
+        resource.ResourceId.Should().Be(Banca);
+        resource.Banca!.FaseId.Should().Be(Fase.FaseId);
+        resource.Banca.BancaId.Should().Be(Banca);
+        resource.UnidadeProprietariaId.Should().Be(Fase.UnidadeId);
+    }
+
+    [Fact(DisplayName = "A banca da fase por inscrição mantém a inscrição como recurso, e não a banca")]
+    public void BancaDaFaseNaInscricao_RecursoEAInscricao()
+    {
+        ResourceContext resource = AcessoAoProcesso.BancaDaFaseNaInscricao(Fase, Processo, Banca, Inscricao).Value!;
+
+        resource.ResourceId.Should().Be(Inscricao);
+        resource.Banca!.BancaId.Should().Be(Banca);
+    }
+
     [Fact(DisplayName = "A banca da fase por inscrição leva a inscrição e é dado pessoal")]
     public void BancaDaFaseNaInscricao_LevaAInscricao()
     {

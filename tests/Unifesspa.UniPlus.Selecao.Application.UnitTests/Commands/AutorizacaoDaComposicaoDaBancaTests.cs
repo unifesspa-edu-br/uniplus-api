@@ -39,7 +39,8 @@ public sealed class AutorizacaoDaComposicaoDaBancaTests
         await c.Fases.Received(1).DaEtapaAsync(c.Processo, c.Etapa, Arg.Any<CancellationToken>());
         await c.Fases.DidNotReceiveWithAnyArgs().DaFaseAsync(default, default, default);
         await c.Acesso.Received(1).ExigirAsync(operacao == "obter" ? PermissaoSelecao.BancasConsultar.Requisito : PermissaoSelecao.BancasDesignar.Requisito,
-            Arg.Is<ResourceContext>(r => r.UnidadeProprietariaId == c.Unidade && r.ResourceId == c.Fase), Arg.Any<CancellationToken>());
+            Arg.Is<ResourceContext>(r => r.UnidadeProprietariaId == c.Unidade && r.ResourceTipo == ResourceTiposSelecao.BancaDaFase && r.ResourceId == c.Banca),
+            Arg.Any<CancellationToken>());
         await ConferirBuscaDaComposicaoAsync(c, operacao, permitido ? 1 : 0);
     }
 

@@ -41,14 +41,15 @@ public sealed class RegistroDeAcessoAvroCompletoTests
         }
     }
 
-    [Fact(DisplayName = "Entre o permitido e o negado, nenhum campo do esquema fica sem valor")]
-    public void EntreOsDois_NenhumCampoFicaNulo()
+    [Fact(DisplayName = "Entre o permitido, o negado e a consulta de conta, nenhum campo do esquema fica sem valor")]
+    public void EntreOsTres_NenhumCampoFicaNulo()
     {
-        GenericRecord[] lidos = [.. LerPorNome(MapeadorDoRegistroDeAcesso.ParaLote([Permitido(), Negado()]))];
+        RegistroDecisaoAcesso[] origem = [Permitido(), Negado(), Permitido().ComConsultaDeConta(ConsultaDeContaRegistrada.Inicio())];
+        GenericRecord[] lidos = [.. LerPorNome(MapeadorDoRegistroDeAcesso.ParaLote(origem))];
 
         foreach (global::Avro.Field campo in EsquemaDoRegistroDeAcesso.Registro.Fields)
         {
-            lidos.Should().Contain(registro => registro[campo.Name] != null, $"o campo {campo.Name} precisa de valor em algum dos dois");
+            lidos.Should().Contain(registro => registro[campo.Name] != null, $"o campo {campo.Name} precisa de valor em algum dos três");
         }
     }
 
@@ -102,6 +103,7 @@ public sealed class RegistroDeAcessoAvroCompletoTests
             ["escopoUnidadeId"] = origem.EscopoUnidadeId?.ToString("D"),
             ["codigoDoDado"] = origem.DadoCodigo,
             ["resultado"] = ValoresCanonicos.De(origem.Resultado),
+            ["consultaDeConta"] = null,
         };
 
     private static object? EmMicrossegundosSeInstante(object? valor) => valor is DateTime ? MicrossegundosDe(valor) : valor;
