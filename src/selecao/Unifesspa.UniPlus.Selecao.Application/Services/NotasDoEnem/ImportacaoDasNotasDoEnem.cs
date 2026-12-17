@@ -9,50 +9,25 @@ using Domain.Leiautes;
 using Domain.Services;
 using Domain.ValueObjects;
 
-using DTOs.NotasDoEnem;
 
 using Kernel.Results;
 
-using Microsoft.Extensions.Logging;
 
 using Unifesspa.UniPlus.Application.Abstractions.Authentication;
 using Unifesspa.UniPlus.Application.Abstractions.Interfaces;
 
 /// <summary>Confere de novo a versão divulgada sob o bloqueio e registra a importação.</summary>
-public sealed partial class ImportacaoDasNotasDoEnem(ResolvedorDoEscopoDeNotasDoEnem escopos,
+public sealed class ImportacaoDasNotasDoEnem(ResolvedorDoEscopoDeNotasDoEnem escopos,
     ILoteDeNotasDoEnemRepository lotes, IInscritosDaEdicaoDoEnem inscritos, IUserContext usuario,
-    IResolvedorFusoInstitucional fuso, ILogger<ImportacaoDasNotasDoEnem> logger)
+    IResolvedorFusoInstitucional fuso)
 {
-    public async Task<Result<(LoteDeNotasDoEnem Lote, bool Criado)>> ConcluirAsync(ImportarNotasDoEnemCommand command,
-        ImportacaoDeNotasPreparada preparada, DateTimeOffset agora, CancellationToken cancellationToken)
-    {
-        ArgumentNullException.ThrowIfNull(command);
-        ArgumentNullException.ThrowIfNull(preparada);
-        Result<EscopoDeNotasDoEnem> escopo = await escopos.ResolverAsync(
-            command.ProcessoSeletivoId, command.EtapaProcessoId, command.Edicao, true, cancellationToken).ConfigureAwait(false);
-        if (escopo.IsFailure)
-        {
-            return Result<(LoteDeNotasDoEnem, bool)>.Failure(escopo.Error!);
-        }
-        DomainError? recusa = ResolvedorDoEscopoDeNotasDoEnem.ConferirInscricoesEncerradas(escopo.Value!, agora, fuso);
-        return recusa is not null ? Result<(LoteDeNotasDoEnem, bool)>.Failure(recusa)
-            : await ObterOuRegistrarAsync(escopo.Value!, preparada, agora, cancellationToken).ConfigureAwait(false);
-    }
+    internal Task<Result<EscopoDeNotasDoEnem>> ResolverEscopoAsync(ImportarNotasDoEnemCommand command, CancellationToken cancellationToken) =>
+        escopos.ResolverAsync(command.ProcessoSeletivoId, command.EtapaProcessoId, command.Edicao, true, cancellationToken);
 
-    private async Task<Result<(LoteDeNotasDoEnem, bool)>> ObterOuRegistrarAsync(EscopoDeNotasDoEnem escopo,
-        ImportacaoDeNotasPreparada preparada, DateTimeOffset agora, CancellationToken cancellationToken)
-    {
-        LoteDeNotasDoEnem? existente = await lotes.ObterImportacaoDoMesmoArquivoAsync(
-            escopo.ProcessoSeletivoId, escopo.EtapaProcessoId, escopo.EdicaoCodigo,
-            preparada.ArquivoHash, cancellationToken).ConfigureAwait(false);
-        if (existente is not null)
-        {
-            return Result<(LoteDeNotasDoEnem, bool)>.Success((existente, false));
-        }
-        return await RegistrarAsync(escopo, preparada, agora, cancellationToken).ConfigureAwait(false);
-    }
+    internal DomainError? ConferirInscricoes(EscopoDeNotasDoEnem escopo, DateTimeOffset agora) =>
+        ResolvedorDoEscopoDeNotasDoEnem.ConferirInscricoesEncerradas(escopo, agora, fuso);
 
-    private async Task<Result<(LoteDeNotasDoEnem, bool)>> RegistrarAsync(EscopoDeNotasDoEnem escopo,
+    internal async Task<Result<LoteDeNotasDoEnem>> RegistrarAsync(EscopoDeNotasDoEnem escopo,
         ImportacaoDeNotasPreparada preparada, DateTimeOffset agora, CancellationToken cancellationToken)
     {
         IReadOnlyList<InscritoDaEdicao> daEdicao = await inscritos.ListarAsync(
@@ -60,11 +35,11 @@ public sealed partial class ImportacaoDasNotasDoEnem(ResolvedorDoEscopoDeNotasDo
         EditalParaApuracaoDaNota edital = EditalParaApuracaoDaNota.De(escopo.Configuracao);
         if (ConferirOfertas(daEdicao, edital) is { } recusa)
         {
-            return Result<(LoteDeNotasDoEnem, bool)>.Failure(recusa);
+            return Result<LoteDeNotasDoEnem>.Failure(recusa);
         }
         LoteDeNotasDoEnem lote = MontarLote(escopo, preparada, agora, daEdicao, edital);
         await lotes.AdicionarAsync(lote, cancellationToken).ConfigureAwait(false);
-        return Result<(LoteDeNotasDoEnem, bool)>.Success((lote, true));
+        return Result<LoteDeNotasDoEnem>.Success(lote);
     }
 
     private static DomainError? ConferirOfertas(IReadOnlyList<InscritoDaEdicao> inscritos, EditalParaApuracaoDaNota edital)
@@ -85,17 +60,4 @@ public sealed partial class ImportacaoDasNotasDoEnem(ResolvedorDoEscopoDeNotasDo
             escopo.VersaoConfiguracaoId, cruzamento, avaliacoes);
     }
 
-    public Result<ImportacaoDeNotasDto> Responder(LoteDeNotasDoEnem lote, bool criado)
-    {
-        ArgumentNullException.ThrowIfNull(lote);
-        RegistrarResultadoNoLog(lote, criado);
-        return Result<ImportacaoDeNotasDto>.Success(new(lote.Id, lote.TotalDeInscritosAtualizados, criado));
-    }
-
-    private void RegistrarResultadoNoLog(LoteDeNotasDoEnem lote, bool criado) =>
-        LogImportacao(lote.Id, lote.ProcessoSeletivoId,
-            criado ? lote.TotalDeInscritosAtualizados : 0);
-
-    [LoggerMessage(Level = LogLevel.Information, Message = "Importação {LoteId} de notas do ENEM no processo {ProcessoId}: {PessoasAtualizadas} pessoas atualizadas")]
-    private partial void LogImportacao(Guid loteId, Guid processoId, int pessoasAtualizadas);
 }
