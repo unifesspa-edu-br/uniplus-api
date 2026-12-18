@@ -7,13 +7,8 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 
 using Services;
 using Services.AcessoPelaBanca;
-using Services.Comprovantes;
 using Services.DocumentoDaConfiguracao;
 using Services.ExportacaoDaVersaoPublicada;
-using Services.GradeDeInscricoes;
-using Services.InscricaoAdministrativa;
-using Services.Inscricoes;
-using Services.ListagemDeInscricoes;
 using Services.NotasDoEnem;
 using Services.Rascunhos;
 using Services.Rascunhos.Descricoes;
@@ -47,7 +42,7 @@ public static class SelecaoApplicationServiceRegistration
         AddConfiguracaoDoProcesso(services);
         AddConferenciaDaObrigatoriedadeLegal(services);
         AddPublicacaoDoProcesso(services);
-        AddInscricao(services);
+        services.AddInscricoesDaSelecao();
         AddNotasDoEnem(services);
         AddRemocaoDeArquivosPendentesVencidos(services);
         AddPortaDePermissao(services);
@@ -66,10 +61,6 @@ public static class SelecaoApplicationServiceRegistration
         services.AddScoped<AcessoDaConsultaDeConta>();
         services.AddScoped<LugarDaBancaNaVersao>();
     }
-
-    // A descrição dos rascunhos recebe só as portas por construtor, e a consulta dos indicadores a recebe pronta.
-    private static void AddDescricaoDosRascunhos(IServiceCollection services) =>
-        services.AddScoped<DescricaoDosRascunhos>();
 
     private static void AddRemocaoDeArquivosPendentesVencidos(IServiceCollection services)
     {
@@ -100,87 +91,6 @@ public static class SelecaoApplicationServiceRegistration
         AddCongelamentoDaVersao(services);
         AddCopiaAoAcervo(services);
         AddAvaliacaoDaConformidade(services);
-    }
-
-    private static void AddInscricao(IServiceCollection services)
-    {
-        AddTitularPeriodoEVersaoDaInscricao(services);
-        AddInicioDescarteECancelamentoDaInscricao(services);
-        AddEnvioDaInscricao(services);
-        AddConsultaDaInscricaoPeloCandidato(services);
-        AddDocumentosDaInscricao(services);
-        AddComprovanteDaInscricao(services);
-        AddSalvamentoDoRascunho(services);
-        AddDescricaoDosRascunhos(services);
-        AddAcessoAoCampoEAoDocumentoDaInscricao(services);
-        AddConsultaAdministrativaDasInscricoes(services);
-    }
-
-    private static void AddTitularPeriodoEVersaoDaInscricao(IServiceCollection services)
-    {
-        services.AddScoped<InscricaoDoDono>();
-        services.AddScoped<PeriodoDaInscricaoResolver>();
-        services.AddScoped<PrazoDoFormularioResolver>();
-        services.AddScoped<PermissaoParaAlterarArquivosResolver>();
-        services.AddScoped<PrazosAEncerrarDoProcesso>();
-        services.AddScoped<VersaoDaInscricaoResolver>();
-        services.AddScoped<ContextoDaVersaoFixadaResolver>();
-    }
-
-    private static void AddInicioDescarteECancelamentoDaInscricao(IServiceCollection services)
-    {
-        services.AddScoped<InicioDaInscricao>();
-        services.AddScoped<DescarteDaInscricao>();
-        services.AddScoped<DescarteDaCorrecaoPendente>();
-        services.AddScoped<CancelamentoDaInscricaoPeloTitular>();
-    }
-
-    private static void AddEnvioDaInscricao(IServiceCollection services)
-    {
-        services.AddScoped<ConferenciaDoEnderecoDaInscricao>();
-        services.AddScoped<ConferenciaDosMunicipiosDaInscricao>();
-        services.AddScoped<PreparacaoDoEnvioDaInscricao>();
-        services.AddScoped<ConferenciaDoEnvioDaInscricao>();
-        services.AddScoped<RegistroDoEnvioDaInscricao>();
-        services.AddScoped<ApuracaoDaConclusaoNoEnvio>();
-        services.AddScoped<AvaliacaoDaConclusaoDaFase>();
-        services.AddScoped<SubmissaoDaInscricao>();
-    }
-
-    private static void AddConsultaDaInscricaoPeloCandidato(IServiceCollection services)
-    {
-        services.AddScoped<VisaoDaInscricaoDoCandidato>();
-        services.AddScoped<LeituraDaInscricao>();
-        services.AddScoped<RelogioDoEnvio>();
-        services.AddScoped<ConsultaDaAvaliacaoDaInscricao>();
-        services.AddScoped<PreparacaoDaAvaliacaoDaInscricao>();
-        services.AddScoped<ProcessosDasInscricoes>();
-    }
-
-    private static void AddDocumentosDaInscricao(IServiceCollection services)
-    {
-        services.AddScoped<DocumentosEnviadosDaInscricao>();
-        services.AddScoped<AcessoAoDocumentoDaInscricao>();
-        services.AddScoped<InicioDoEnvioDeDocumento>();
-        services.AddScoped<DocumentoDoArquivoNovo>();
-        services.AddScoped<ConfirmacaoDoEnvioDeDocumento>();
-        services.AddScoped<RemocaoDoArquivoDaInscricao>();
-    }
-
-    private static void AddComprovanteDaInscricao(IServiceCollection services)
-    {
-        services.AddScoped<PrazoDaCorrecaoDaInscricao>();
-        services.AddScoped<CancelamentoDoComprovante>();
-        services.AddScoped<MontadorDoComprovante>();
-    }
-
-    private static void AddConsultaAdministrativaDasInscricoes(IServiceCollection services)
-    {
-        services.AddScoped<LeituraDaGradeDoProcesso>();
-        services.AddScoped<ProjetorDaInscricaoAdministrativa>();
-        services.AddScoped<LeituraDaInscricaoAdministrativa>();
-        services.AddScoped<LeituraDosRegistrosDaInscricao>();
-        services.AddScoped<ProjetorDaListagemDeInscricoes>();
     }
 
     private static void AddNotasDoEnem(IServiceCollection services)
@@ -225,28 +135,6 @@ public static class SelecaoApplicationServiceRegistration
         services.AddScoped<DefinicaoDoCronogramaDeFases>();
         services.AddScoped<CadastrosDasEtapas>();
         services.AddScoped<DefinicaoDasEtapas>();
-    }
-
-    // A decisão e a leitura da revelação de um campo e da abertura de um documento, pela consulta administrativa, guardam
-    // só as portas por construtor, e cada handler os recebe prontos, sem service location.
-    private static void AddAcessoAoCampoEAoDocumentoDaInscricao(IServiceCollection services)
-    {
-        services.AddScoped<AcessoARevelacaoDoCampo>();
-        services.AddScoped<LeituraDoIdentificador>();
-        services.AddScoped<ClassificacaoDaExigenciaDoArquivo>();
-        services.AddScoped<DecisaoDoAcessoAoDocumento>();
-        services.AddScoped<EmissaoDoAcessoAoArquivo>();
-        services.AddScoped<AcessoARevelacaoPelaBanca>();
-    }
-
-    // Salvar o rascunho: as portas entram por construtor de cada serviço, e o handler os recebe prontos, sem service location.
-    private static void AddSalvamentoDoRascunho(IServiceCollection services)
-    {
-        services.AddScoped<InscricaoAtivaDoCandidato>();
-        services.AddScoped<RascunhoDoCandidato>();
-        services.AddScoped<ConferenciaDoPedidoDoRascunho>();
-        services.AddScoped<SalvamentoDoRascunho>();
-        services.AddScoped<RespostaDoRascunho>();
     }
 
     // A leitura do documento só guarda o esquema, que é singleton; os serviços que decidem acesso ou leem cadastro e repositório são do escopo,
