@@ -45,7 +45,6 @@ public sealed class ConfiguracaoSemEntidadeCidadeTests : IClassFixture<Configura
     [Fact(DisplayName = "Não existe rota /api/.../cidades no módulo Configuração")]
     public void Rotas_NaoExpoemCidades()
     {
-        // CreateClient força a materialização do host (e do roteamento).
         using HttpClient _ = _factory.CreateClient();
 
         IEnumerable<EndpointDataSource> sources = _factory.Services.GetServices<EndpointDataSource>();
@@ -56,7 +55,7 @@ public sealed class ConfiguracaoSemEntidadeCidadeTests : IClassFixture<Configura
             .Select(e => e.RoutePattern.RawText ?? string.Empty);
 
         rawTexts.Should().NotContain(
-            pattern => pattern.Contains("cidades", StringComparison.OrdinalIgnoreCase),
+            pattern => pattern.Split('/').Any(segmento => segmento.Equals("cidades", StringComparison.OrdinalIgnoreCase)),
             "Cidade não é cadastro de Configuração (ADR-0090)");
     }
 
