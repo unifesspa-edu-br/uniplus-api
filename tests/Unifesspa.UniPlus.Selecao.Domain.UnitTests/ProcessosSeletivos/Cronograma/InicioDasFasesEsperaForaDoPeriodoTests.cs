@@ -18,6 +18,25 @@ public sealed class InicioDasFasesEsperaForaDoPeriodoTests
 
     private static DateTimeOffset Dia(int dias) => Abertura.AddDays(dias);
 
+    [Fact(DisplayName = "A primeira fase com período encerrado antes da vigência conta como iniciada")]
+    public void PrimeiraFase_PeriodoEncerradoAntesDaVigencia_IniciaSemEspera()
+    {
+        FaseDaVersaoPublicada fase = UmaFaseComPeriodo(Dia(0), Dia(1));
+        InicioDasFases inicio = Inicio([VersaoComFases([fase], vigenteAPartirDe: Dia(2))], SemDados);
+
+        inicio.PrimeirosDados(Dia(3)).Should().ContainSingle().Which.Instante.Should().Be(Dia(2));
+        inicio.FasesIniciadas(Dia(3)).Should().Contain(fase.TipoFaseOrigemId);
+    }
+
+    [Fact(DisplayName = "A primeira fase com período encerrado começa no início do período")]
+    public void PrimeiraFase_PeriodoEncerrado_IniciaNoInicioDoPeriodo()
+    {
+        FaseDaVersaoPublicada fase = UmaFaseComPeriodo(Dia(0), Dia(1));
+        InicioDasFases inicio = Inicio([VersaoComFases([fase])], SemDados);
+
+        inicio.PrimeirosDados(Dia(3)).Should().ContainSingle().Which.Instante.Should().Be(Dia(0));
+    }
+
     [Fact(DisplayName = "A anterior que conclui depois do fim do período da seguinte não a inicia, nem muito tempo depois")]
     public void AnteriorConcluiDepoisDoFimDaSeguinte_ASeguinteNaoIniciaSemProrrogacao()
     {

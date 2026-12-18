@@ -87,18 +87,29 @@ internal sealed class ApuracaoDoInicioDasFases
         DadoQuePodeIniciarAFase dado = avaliar.Dado;
         FasesDaVersaoPublicada? versao = VersaoDoCronogramaDoDado(dado);
         IReadOnlyList<Guid> exigidas = versao?.FasesAnterioresExigidas(dado.TipoFaseOrigemId) ?? [];
+        Dictionary<Guid, DateTimeOffset> conclusoes = ConclusoesDas(exigidas, versao);
         DateTimeOffset instanteDaAvaliacao = avaliar.ChegouPeloPeriodo ? _agora : dado.Instante;
-        Result<DateTimeOffset> resposta = CondicoesDoInicioDaFase.PodeComecar(dado, exigidas, ConclusoesDas(exigidas, versao), instanteDaAvaliacao);
+        Result<DateTimeOffset> resposta = CondicoesDoInicioDaFase.PodeComecar(dado, exigidas, conclusoes, instanteDaAvaliacao);
 
-        return resposta.IsSuccess && ComecaDentroDoQueAVersaoDeclara(resposta.Value, avaliar, versao) ? resposta.Value : null;
+        return resposta.IsSuccess && ComecaDentroDoQueAVersaoDeclara(resposta.Value, avaliar, versao, conclusoes) ? resposta.Value : null;
     }
 
     // A data que espera a conclusão da anterior só inicia a fase pelo cronograma da versão que a declarou se a versão ainda
     // vigia quando a espera acabou e se a espera acabou dentro do período que a versão declara para a fase: a anterior que
     // conclui depois do fim do período deixa a fase impedida, e só a retificação que prorroga o período a libera.
-    private static bool ComecaDentroDoQueAVersaoDeclara(DateTimeOffset inicio, DadoAAvaliar avaliar, FasesDaVersaoPublicada? versao) =>
+    private static bool ComecaDentroDoQueAVersaoDeclara(
+        DateTimeOffset inicio, DadoAAvaliar avaliar, FasesDaVersaoPublicada? versao, IReadOnlyDictionary<Guid, DateTimeOffset> conclusoes) =>
         (inicio == avaliar.Dado.Instante || ComecaEnquantoAVersaoVige(inicio, versao))
-        && (!avaliar.ChegouPeloPeriodo || ComecaNoPeriodoDaFase(inicio, avaliar.Dado.TipoFaseOrigemId, versao));
+        && (!avaliar.ChegouPeloPeriodo || !EsperouPelaAnterior(avaliar.Dado, versao, conclusoes)
+            || ComecaNoPeriodoDaFase(inicio, avaliar.Dado.TipoFaseOrigemId, versao));
+
+    private static bool EsperouPelaAnterior(
+        DadoQuePodeIniciarAFase dado, FasesDaVersaoPublicada? versao, IReadOnlyDictionary<Guid, DateTimeOffset> conclusoes)
+    {
+        DateTimeOffset data = versao?.Fases.FirstOrDefault(f => f.TipoFaseOrigemId == dado.TipoFaseOrigemId)?.Periodo.Inicio ?? dado.Instante;
+        DateTimeOffset abertura = data < dado.Instante ? data : dado.Instante;
+        return conclusoes.Values.Any(conclusao => conclusao > abertura);
+    }
 
     private static bool ComecaEnquantoAVersaoVige(DateTimeOffset inicio, FasesDaVersaoPublicada? versao) =>
         versao?.SubstituidaEm is not { } substituidaEm || inicio < substituidaEm;

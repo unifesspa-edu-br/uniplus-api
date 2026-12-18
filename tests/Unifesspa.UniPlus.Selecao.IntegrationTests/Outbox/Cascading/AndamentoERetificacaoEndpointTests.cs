@@ -83,8 +83,9 @@ public sealed class AndamentoERetificacaoEndpointTests(CascadingFixture fixture)
         OpcoesDoProcessoSeletivoPublicavel opcoes = new()
         {
             Nome = $"Andamento das fases {Guid.CreateVersion7()}",
+            OrdemDaFaseDeResultado = comDefinitivo ? 1 : 2,
             FasesAdicionais = [FaseDoCronogramaPublicavelDeTeste.Criar(
-                FaseDoCronogramaPublicavelDeTeste.OrigemNoEdital("ENSALAMENTO"), 2, Inicio, Inicio.AddDays(10))],
+                FaseDoCronogramaPublicavelDeTeste.OrigemNoEdital("ENSALAMENTO"), comDefinitivo ? 2 : 1, Inicio, Inicio.AddDays(10))],
             ProdutosDaFase = comDefinitivo ? PublicarProdutoDoEditalEndpointTests.ProdutosDaHomologacao() : null,
         };
         return CenarioDaRetificacaoAtomica.PublicadoComOpcoesAsync(fixture, opcoes, instante);
