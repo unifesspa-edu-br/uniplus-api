@@ -1326,6 +1326,173 @@
         ]
       }
     },
+    "/api/selecao/processos-seletivos/{processoSeletivoId}/fases/{faseId}/bancas/{bancaId}/decisoes-da-homologacao": {
+      "post": {
+        "tags": [
+          "DecisoesDaHomologacao"
+        ],
+        "operationId": "DecidirHomologacaoDasInscricoes",
+        "parameters": [
+          {
+            "name": "processoSeletivoId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "faseId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "bancaId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Chave opaca (1-255 ASCII printable, sem \u0027,\u0027 ou \u0027;\u0027) para retry seguro do comando. Replay com mesma key \u002B mesmo body retorna response cacheada (ADR-0027).",
+            "required": true,
+            "schema": {
+              "maxLength": 255,
+              "minLength": 1,
+              "pattern": "^[\\x21-\\x2B\\x2D-\\x3A\\x3C-\\x7E]\u002B$",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DecidirHomologacaoDasInscricoesRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DecidirHomologacaoDasInscricoesRequest"
+              }
+            },
+            "application/*\u002Bjson": {
+              "schema": {
+                "$ref": "#/components/schemas/DecidirHomologacaoDasInscricoesRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/vnd.uniplus.decisao-da-homologacao.v1\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReciboDasDecisoesDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "O corpo da requisi\u00E7\u00E3o passa do limite de tamanho aceito pela opera\u00E7\u00E3o (uniplus.requisicao.corpo_acima_do_limite). Com o tamanho declarado acima do limite, a recusa vem antes de verificar o acesso e de ler o conte\u00FAdo. Sem tamanho declarado, com o conte\u00FAdo enviado em partes, a leitura \u00E9 interrompida ao passar do limite, e a verifica\u00E7\u00E3o de acesso pode recusar antes disso.",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-uniplus-idempotent": true
+      }
+    },
     "/api/selecao/processos-seletivos/{processoId}/fases/{faseId}/bancas/{bancaId}/composicao": {
       "get": {
         "tags": [
@@ -21810,6 +21977,36 @@
           }
         }
       },
+      "DecidirHomologacaoDasInscricoesRequest": {
+        "required": [
+          "resultado",
+          "motivoId",
+          "inscricaoIds"
+        ],
+        "type": "object",
+        "properties": {
+          "resultado": {
+            "$ref": "#/components/schemas/ResultadoDaDecisaoDaHomologacaoCodigo"
+          },
+          "motivoId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "inscricaoIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "textoComplementar": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
       "DeclaracaoDeParticipacaoDto": {
         "required": [
           "liberacao"
@@ -35876,6 +36073,23 @@
           }
         }
       },
+      "ReciboDasDecisoesDto": {
+        "required": [
+          "quantidadeDeDecisoes",
+          "decididoEm"
+        ],
+        "type": "object",
+        "properties": {
+          "quantidadeDeDecisoes": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "decididoEm": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
       "RecursoDaEtapaDto": {
         "required": [
           "id",
@@ -37424,6 +37638,14 @@
             ]
           }
         }
+      },
+      "ResultadoDaDecisaoDaHomologacaoCodigo": {
+        "enum": [
+          "DEFERIDA",
+          "INDEFERIDA"
+        ],
+        "type": "string",
+        "description": "- \u0060DEFERIDA\u0060: Deferida\n- \u0060INDEFERIDA\u0060: Indeferida"
       },
       "ResultadoSemUnanimidade": {
         "required": [
@@ -39266,6 +39488,9 @@
     },
     {
       "name": "ConsultaDeContaDaBanca"
+    },
+    {
+      "name": "DecisoesDaHomologacao"
     },
     {
       "name": "DesignacoesDaBanca"
