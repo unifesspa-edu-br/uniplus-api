@@ -104,21 +104,19 @@ public sealed class OpenApiEndpointTests
     {
         using JsonDocument spec = await LerSpecAsync();
 
-        List<string> declaram = [];
-        foreach (JsonProperty rota in spec.RootElement.GetProperty("paths").EnumerateObject())
-        {
-            foreach (JsonProperty operacao in rota.Value.EnumerateObject().Where(o => o.Value.ValueKind == JsonValueKind.Object))
-            {
-                declaram.AddRange(RespostasComRetryAfter(operacao.Value).Select(status => $"{operacao.Name} {rota.Name} {status}"));
-            }
-        }
-
-        declaram.Should().BeEquivalentTo(
+        DeclaracoesDeRetryAfter(spec).Should().BeEquivalentTo(
         [
             "post /api/selecao/processos-seletivos/{processoId}/fases/{faseId}/bancas/{bancaId}/consulta-de-conta 429",
             "post /api/selecao/processos-seletivos/{processoId}/fases/{faseId}/etapas/{etapaId}/bancas/{bancaId}/consulta-de-conta 429",
         ]);
     }
+
+    /// <summary>Cada resposta que declara Retry-After, no formato «método rota status».</summary>
+    private static IEnumerable<string> DeclaracoesDeRetryAfter(JsonDocument spec) =>
+        from rota in spec.RootElement.GetProperty("paths").EnumerateObject()
+        from operacao in rota.Value.EnumerateObject().Where(o => o.Value.ValueKind == JsonValueKind.Object)
+        from status in RespostasComRetryAfter(operacao.Value)
+        select $"{operacao.Name} {rota.Name} {status}";
 
     private static IEnumerable<string> RespostasComRetryAfter(JsonElement operacao) =>
         operacao.TryGetProperty("responses", out JsonElement respostas)
