@@ -50,6 +50,26 @@
       ]
     },
     {
+      "codigo": "uniplus.auth.servidor_de_identidade.indisponivel",
+      "requisitos": [
+        "UNI-REQ-0238"
+      ],
+      "oQueAconteceu": [
+        "O servidor de identidade institucional não respondeu, e por isso as contas dos assinantes não puderam ser conferidas. Este aviso é temporário e não aponta erro no documento enviado nem no cadastro de assinantes: a conferência não chegou a um resultado.",
+        "A resposta não traz o endereço do servidor de identidade. Nenhuma alteração foi gravada: o rascunho não foi criado nem substituído, e a análise, a publicação e o painel de conformidade não foram concluídos."
+      ],
+      "comoResolver": [
+        "Aguarde alguns instantes e repita a operação com o mesmo documento. Quando o servidor de identidade voltar a responder, os assinantes das fases são conferidos como de costume. Se o aviso durar mais que alguns minutos, avise a equipe de suporte do Uni+, informando o horário da tentativa."
+      ],
+      "ondeAparece": [
+        "Criação do rascunho da configuração do processo seletivo (`POST /api/selecao/rascunhos-de-processos-seletivos`)",
+        "Substituição do documento do rascunho (`PUT /api/selecao/rascunhos-de-processos-seletivos/{id}`)",
+        "Análise da retificação (`POST /api/selecao/processos-seletivos/{id}/retificacoes/analise`)",
+        "Publicação do processo seletivo e painel de conformidade",
+        "Lista de assinantes elegíveis de uma fase do rascunho"
+      ]
+    },
+    {
       "codigo": "uniplus.auth.unauthorized",
       "requisitos": [],
       "oQueAconteceu": [
