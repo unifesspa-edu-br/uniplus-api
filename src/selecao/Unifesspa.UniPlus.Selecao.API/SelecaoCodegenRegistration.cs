@@ -34,6 +34,7 @@ public static class SelecaoCodegenRegistration
         OptInDasLeiturasDosCadastrosDaInscricao(opts);
         OptInDasPortasDePublicacoes(opts);
         OptInDasPortasInternasDaSelecao(opts);
+        OptInDasDecisoesDaHomologacao(opts);
         OptInDasPortasRegistradasPorFabrica(opts);
         OptInDaConsultaDaComposicao(opts);
         opts.CodeGeneration.AlwaysUseServiceLocationFor<IUnidadeReader>();
@@ -111,6 +112,14 @@ public static class SelecaoCodegenRegistration
     // Portas cujo concreto é internal à Infrastructure do Seleção, e o codegen roda em Selecao.API. Leitores de
     // inscrição, índice cego e lotes do ENEM e do INEP também dependem de serviços de criptografia que o codegen
     // não monta em tempo de compilação.
+    private static void OptInDasDecisoesDaHomologacao(WolverineOptions opts)
+    {
+        opts.CodeGeneration.AlwaysUseServiceLocationFor<Unifesspa.UniPlus.Selecao.Application.Services.DecisaoDaHomologacao.DecisaoDaHomologacaoDasInscricoes>();
+        opts.CodeGeneration.AlwaysUseServiceLocationFor<IDecisoesDaHomologacaoRepository>();
+        opts.CodeGeneration.AlwaysUseServiceLocationFor<ICifradorDeTextoSensivel>();
+        opts.CodeGeneration.AlwaysUseServiceLocationFor<IGravacaoDosDadosCalculadosDoEnquadramento>();
+    }
+
     private static void OptInDasPortasInternasDaSelecao(WolverineOptions opts)
     {
         opts.CodeGeneration.AlwaysUseServiceLocationFor<IRegraCatalogoReader>();
