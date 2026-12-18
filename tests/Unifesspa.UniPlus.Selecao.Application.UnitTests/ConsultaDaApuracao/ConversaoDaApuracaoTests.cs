@@ -67,6 +67,21 @@ public sealed class ConversaoDaApuracaoTests
         dto.Forma.Rotulo.Should().Be(rotulo);
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Converter_Evidencia_SerializaPartesSomenteQuandoPresentes(bool presentes)
+    {
+        EvidenciaDoRetornoDoInep evidencia = presentes
+            ? EvidenciaDoRetornoDoInep.ConsultaIncompleta(2025, 1, 2)
+            : EvidenciaDoRetornoDoInep.ComResultado(2025);
+        string json = JsonSerializer.Serialize(ConverterCondicao(SituacaoDaCondicao.EmApuracao, evidencia).Evidencia, JsonSerializerOptions.Web);
+        using JsonDocument documento = JsonDocument.Parse(json);
+        documento.RootElement.TryGetProperty("partesRecebidas", out JsonElement partes).Should().Be(presentes);
+        documento.RootElement.TryGetProperty("totalDePartes", out JsonElement total).Should().Be(presentes);
+        if (presentes) { partes.GetInt32().Should().Be(1); total.GetInt32().Should().Be(2); }
+    }
+
     private static CondicaoDaApuracaoDto ConverterCondicao(SituacaoDaCondicao situacao, EvidenciaDoRetornoDoInep evidencia)
     {
         CondicaoDeHomologacao condicao = CondicaoDeHomologacao.Declarar("RESULTADO_NO_RETORNO_DO_INEP", 2025, null, null).Value!;

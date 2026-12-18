@@ -1,6 +1,11 @@
 namespace Unifesspa.UniPlus.Selecao.IntegrationTests.ApuracaoDaHomologacao;
 
 using System.Net;
+using System.Text.Json;
+using Unifesspa.UniPlus.Authorization.Projecao;
+using Unifesspa.UniPlus.Infrastructure.Core.Persistence.Protecao;
+using Unifesspa.UniPlus.Kernel.Domain.Enums;
+using Unifesspa.UniPlus.Selecao.Application.DTOs.Administrativos;
 using AwesomeAssertions;
 using Microsoft.Extensions.DependencyInjection;
 using Unifesspa.UniPlus.Infrastructure.Core.Cryptography;
@@ -33,6 +38,43 @@ public sealed class PrivacidadeDaConsultaComPostgresTests(CascadingFixture fixtu
         resposta.StatusCode.Should().Be(HttpStatusCode.OK, json);
         json.Should().Contain(inscricao.ToString()).And.NotContain(PersonasDeTeste.Candidatas[0].Nome)
             .And.NotContain(PersonasDeTeste.Candidatas[0].Cpf).And.NotContain("\"cpf\"").And.NotContain("\"nome\"");
+    }
+
+    [Theory]
+    [InlineData("", false)]
+    [InlineData("", true)]
+    [InlineData("/identificadores", false)]
+    [InlineData("/identificadores", true)]
+    public async Task Consultar_PermissaoInterna_ControlaNumeroNoJson(string sufixo, bool permitida)
+    {
+        ProcessoDoEnemPublicadoDeTeste.Publicado processo = await ProcessoDoEnemPublicadoDeTeste.SemearEPublicarAsync(fixture);
+        await using AsyncServiceScope escopo = fixture.Factory.Services.CreateAsyncScope();
+        AtoAutorizadoDaBanca ato = await ProcessoDoEnemPublicadoDeTeste.AtoDaBancaAsync(escopo.ServiceProvider, processo.ProcessoId);
+        Guid inscricao = await InscreverAsync(escopo.ServiceProvider, processo, ato.VersaoConfiguracaoId);
+        string pessoa = await AcessoDaConsultaDeTeste.ConcederAsync(fixture, processo.ProcessoId, permitida);
+        using HttpClient cliente = fixture.Factory.CreateClient();
+        using HttpRequestMessage pedido = AcessoDaConsultaDeTeste.Pedido(Rota(processo.ProcessoId, ato) + sufixo, pessoa);
+        using HttpResponseMessage resposta = await cliente.SendAsync(pedido);
+        resposta.StatusCode.Should().Be(HttpStatusCode.OK);
+        using JsonDocument json = JsonDocument.Parse(await resposta.Content.ReadAsStringAsync());
+        JsonElement item = json.RootElement.EnumerateArray().Single();
+        item.GetProperty("inscricaoId").GetGuid().Should().Be(inscricao);
+        item.TryGetProperty("numeroInscricao", out JsonElement numero).Should().Be(permitida);
+        if (permitida) numero.GetString().Should().NotBeNullOrEmpty();
+        if (sufixo == string.Empty)
+        {
+            item.GetProperty("sugestao").ValueKind.Should().Be(JsonValueKind.Object);
+            item.GetProperty("alternativas").ValueKind.Should().Be(JsonValueKind.Array);
+        }
+    }
+
+    [Fact]
+    public void Conferir_DtosDaApuracao_UsaClassificacaoDoModelo()
+    {
+        using IServiceScope escopo = fixture.Factory.Services.CreateScope();
+        UniPlusDbContext contexto = escopo.ServiceProvider.GetRequiredService<UniPlusDbContext>();
+        IReadOnlyDictionary<string, ClassificacaoDeProtecao> mapa = ConferenciaDaClassificacaoDoModelo.Classificacoes(contexto.Model);
+        ConferenciaDoDtoClassificado.Conferir([typeof(ApuracaoDaInscricaoDto), typeof(IdentificadorDaInscricaoDto)], mapa).Should().BeEmpty();
     }
 
     private static Task<Guid> InscreverAsync(IServiceProvider servicos, ProcessoDoEnemPublicadoDeTeste.Publicado processo, Guid versao) =>
