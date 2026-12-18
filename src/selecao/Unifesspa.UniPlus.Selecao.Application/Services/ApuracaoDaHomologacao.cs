@@ -17,34 +17,64 @@ public sealed class ApuracaoDaHomologacao(
     public async Task<Result<PropostasDaHomologacao>> ApurarAsync(OcorrenciaDaHomologacao ocorrencia, int numeroDaVersao,
         IReadOnlyCollection<Guid>? inscricaoIds, DateTimeOffset instante, CancellationToken cancellationToken = default)
     {
+        ArgumentNullException.ThrowIfNull(ocorrencia);
+        Result<ResultadoDaApuracao> resultado = await ApurarNucleoAsync(ocorrencia, numeroDaVersao, inscricaoIds, instante, cancellationToken).ConfigureAwait(false);
+        if (resultado.IsFailure) return Result<PropostasDaHomologacao>.ValidationFailure(resultado.Errors);
+        FieldError[] recusas = [.. resultado.Value!.Inscricoes.Where(static item => item.Proposta.IsFailure)
+            .SelectMany(static item => item.Proposta.Errors.Select(recusa => new FieldError($"inscricaoIds[{item.Posicao}]", recusa.Error)))];
+        return recusas.Length > 0 ? Result<PropostasDaHomologacao>.ValidationFailure(recusas)
+            : Result<PropostasDaHomologacao>.Success(resultado.Value.Propostas());
+    }
+
+    public async Task<Result<ApuracaoParcialDaHomologacao>> ApurarComRecusasPorInscricaoAsync(OcorrenciaDaHomologacao ocorrencia,
+        int numeroDaVersao, IReadOnlyCollection<Guid>? inscricaoIds, DateTimeOffset instante, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(ocorrencia);
+        Result<ResultadoDaApuracao> resultado = await ApurarNucleoAsync(ocorrencia, numeroDaVersao, inscricaoIds, instante, cancellationToken).ConfigureAwait(false);
+        if (resultado.IsFailure) return Result<ApuracaoParcialDaHomologacao>.ValidationFailure(resultado.Errors);
+        InscricaoNaoApurada[] recusas = [.. resultado.Value!.Inscricoes.Where(static item => item.Proposta.IsFailure)
+            .Select(static item => new InscricaoNaoApurada(item.Id, item.Proposta.Error!))];
+        return Result<ApuracaoParcialDaHomologacao>.Success(new(resultado.Value.Propostas(), recusas));
+    }
+
+    private async Task<Result<ResultadoDaApuracao>> ApurarNucleoAsync(OcorrenciaDaHomologacao ocorrencia, int numeroDaVersao,
+        IReadOnlyCollection<Guid>? inscricaoIds, DateTimeOffset instante, CancellationToken cancellationToken)
+    {
         Result<HomologacaoResolvida> resolvida = await resolvedor.ResolverAsync(ocorrencia, numeroDaVersao, cancellationToken).ConfigureAwait(false);
-        if (resolvida.IsFailure) return Result<PropostasDaHomologacao>.ValidationFailure(resolvida.Errors);
+        if (resolvida.IsFailure) return Result<ResultadoDaApuracao>.ValidationFailure(resolvida.Errors);
         Result<Guid?> etapa = RecusasDaRegraNaApuracao.Conferir(resolvida.Value!);
         Result<JanelaDaInscricao>? periodo = resolvida.Value!.Regra.TemConfirmacaoDoInep
             ? JanelaDaInscricao.Da(resolvida.Value.Configuracao.Configuracao, resolvida.Value.Configuracao.Dados) : null;
         FieldError[] recusas = [.. etapa.Errors, .. periodo?.Errors ?? []];
-        if (recusas.Length > 0 && inscricaoIds is null) return Result<PropostasDaHomologacao>.ValidationFailure(recusas);
+        if (recusas.Length > 0 && inscricaoIds is null) return Result<ResultadoDaApuracao>.ValidationFailure(recusas);
         Result<IReadOnlyList<ResumoDaInscricaoDoProcesso>> selecionadas = await inscricoes.SelecionarAsync(ocorrencia.ProcessoSeletivoId, inscricaoIds, cancellationToken).ConfigureAwait(false);
-        if (recusas.Length > 0 || selecionadas.IsFailure) return Result<PropostasDaHomologacao>.ValidationFailure([.. recusas, .. selecionadas.Errors]);
+        if (recusas.Length > 0 || selecionadas.IsFailure) return Result<ResultadoDaApuracao>.ValidationFailure([.. recusas, .. selecionadas.Errors]);
         return await ProporAsync(resolvida.Value!, new(etapa.Value, periodo?.Value, instante), selecionadas.Value!, inscricaoIds, cancellationToken).ConfigureAwait(false);
     }
 
     private sealed record LeituraDaEvidencia(Guid? Etapa, JanelaDaInscricao? Periodo, DateTimeOffset Instante);
 
-    private async Task<Result<PropostasDaHomologacao>> ProporAsync(HomologacaoResolvida homologacao, LeituraDaEvidencia evidencia,
+    private sealed record ResultadoDaInscricao(Guid Id, int Posicao, Result<PropostaDaInscricao> Proposta);
+
+    private sealed record ResultadoDaApuracao(HomologacaoResolvida Homologacao, ResultadoDaInscricao[] Inscricoes,
+        IReadOnlyList<DadoCalculadoAGravar> Calculados)
+    {
+        public PropostasDaHomologacao Propostas() => new(Homologacao.Ocorrencia, Homologacao.Configuracao.NumeroDaVersao,
+            [.. Inscricoes.Where(static item => item.Proposta.IsSuccess).Select(static item => item.Proposta.Value!)], Calculados);
+    }
+
+    private async Task<Result<ResultadoDaApuracao>> ProporAsync(HomologacaoResolvida homologacao, LeituraDaEvidencia evidencia,
         IReadOnlyList<ResumoDaInscricaoDoProcesso> selecionadas, IReadOnlyCollection<Guid>? pedidas, CancellationToken ct)
     {
         Result<Dictionary<Guid, Result<EnquadramentoDaInscricao>>> enquadrados = await enquadramentos.ApurarAsync(homologacao, selecionadas, ct).ConfigureAwait(false);
-        if (enquadrados.IsFailure) return Result<PropostasDaHomologacao>.Failure(enquadrados.Error!);
+        if (enquadrados.IsFailure) return Result<ResultadoDaApuracao>.ValidationFailure(enquadrados.Errors);
         (Guid Id, int Posicao)[] posicoes = PosicoesPedidas(pedidas, [.. selecionadas.Select(static inscricao => inscricao.Id)]);
         Dictionary<Guid, EvidenciasDaInscricaoDoInep> porId = await LerEvidenciasAsync(homologacao, evidencia, [.. posicoes.Select(static item => item.Id)], ct).ConfigureAwait(false);
-        (Guid Id, int Posicao, Result<PropostaDaInscricao> Proposta)[] propostas = [.. posicoes.Select(item =>
-            (item.Id, item.Posicao, ProporInscricao(item.Id, homologacao.Regra, porId, enquadrados.Value![item.Id])))];
-        FieldError[] recusas = [.. propostas.Where(static item => item.Proposta.IsFailure)
-            .SelectMany(static item => item.Proposta.Errors.Select(recusa => new FieldError($"inscricaoIds[{item.Posicao}]", recusa.Error)))];
-        return recusas.Length > 0 ? Result<PropostasDaHomologacao>.ValidationFailure(recusas)
-            : Result<PropostasDaHomologacao>.Success(new(homologacao.Ocorrencia, homologacao.Configuracao.NumeroDaVersao,
-                [.. propostas.Select(static item => item.Proposta.Value!)], [.. enquadrados.Value!.Values.SelectMany(static enquadrado => enquadrado.Value!.CalculadosAGravar)]));
+        ResultadoDaInscricao[] propostas = [.. posicoes.Select(item =>
+            new ResultadoDaInscricao(item.Id, item.Posicao, ProporInscricao(item.Id, homologacao.Regra, porId, enquadrados.Value![item.Id])))];
+        DadoCalculadoAGravar[] calculados = [.. enquadrados.Value!.Values.Where(static item => item.IsSuccess)
+            .SelectMany(static item => item.Value!.CalculadosAGravar)];
+        return Result<ResultadoDaApuracao>.Success(new(homologacao, propostas, calculados));
     }
 
     private async Task<Dictionary<Guid, EvidenciasDaInscricaoDoInep>> LerEvidenciasAsync(HomologacaoResolvida homologacao,
