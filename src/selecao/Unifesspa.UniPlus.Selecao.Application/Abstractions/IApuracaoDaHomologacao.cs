@@ -25,6 +25,15 @@ public interface IApuracaoDaHomologacao
     Task<Result<PropostasDaHomologacao>> ApurarAsync(
         OcorrenciaDaHomologacao ocorrencia, int numeroDaVersao, IReadOnlyCollection<Guid>? inscricaoIds,
         DateTimeOffset instante, CancellationToken cancellationToken = default);
+
+    /// <param name="ocorrencia">O item do edital e o ciclo que se apura.</param>
+    /// <param name="numeroDaVersao">O número da versão da configuração cuja regra se apura.</param>
+    /// <param name="inscricaoIds">As inscrições a apurar, ou nulo para todas as enviadas do processo.</param>
+    /// <param name="instante">O instante da apuração, lido pelo chamador sob a trava do processo.</param>
+    /// <param name="cancellationToken">Cancela a apuração.</param>
+    Task<Result<ApuracaoParcialDaHomologacao>> ApurarComRecusasPorInscricaoAsync(
+        OcorrenciaDaHomologacao ocorrencia, int numeroDaVersao, IReadOnlyCollection<Guid>? inscricaoIds,
+        DateTimeOffset instante, CancellationToken cancellationToken = default);
 }
 
 /// <summary>
