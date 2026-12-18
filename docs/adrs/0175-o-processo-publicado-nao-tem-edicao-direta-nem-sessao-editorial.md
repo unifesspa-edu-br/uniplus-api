@@ -228,3 +228,13 @@ Em fase iniciada ou concluída, a proteção da fase prevalece: quando uma dessa
 - **Recusa por item executado.** A mudança que atinge item com emissão registrada ou publicação é recusada com o código `uniplus.selecao.retificacao.item_executado_com_assinatura_alterada` (422). A recusa identifica o ato e o campo da lista, sem nome nem código de conta.
 
 **Consequências.** A versão anterior e as emissões já registradas conservam a autoridade: cada emissão guarda a versão e a lista que a regeram. Quando a retirada é aceita, a versão nova omite a chave. O código de erro da recusa por item executado está decidido e entrará no contrato da API quando a recusa for implementada (api#3759). Nenhuma migration.
+
+## Emenda 14 (2026-12-18) — motivos de decisão na retificação onde a avaliação já começou
+
+**Contexto.** A retificação de processo publicado confere a cobertura de motivos e a declaração do tipo de decisão sobre a configuração inteira, como a publicação. Onde a avaliação já começou, o motivo novo não entra mais (UNI-REQ-0124 e UNI-REQ-0285), de modo que a exigência pedia o que a regra proíbe incluir e o processo ficava sem como ser retificado, mesmo em assunto alheio aos motivos.
+
+**Decisão.** Decisão do líder técnico (18/12/2026). Na retificação, a cobertura de motivos e a declaração do tipo de decisão não são cobradas no lugar em que a avaliação já começou, pelo mesmo critério que recusa a inclusão e a retirada de motivo naquele lugar. A ausência fica como está, na mesma linha da Emenda 11. Nos demais lugares, e em toda fase ou etapa que a retificação inclui, a conferência é integral e continua recusando com `cobertura_insuficiente` e `tipo_de_decisao_nao_declarado`. A retificação que acrescenta a habilitação das inscrições a uma fase em que a avaliação não começou continua exigindo o motivo favorável no mesmo envio.
+
+A situação da avaliação é a da versão publicada vigente, lida no instante do comando, sob a mesma trava das demais conferências; a conferência do envio, a análise da retificação e o painel dão a mesma resposta. A primeira publicação do processo não muda.
+
+**Consequências.** Nenhum código de erro novo, nenhuma mudança de contrato e nenhuma migration. A ordem das demais recusas segue a ADR-0174. Fica fora desta emenda o lugar já existente, ainda sem avaliação iniciada e sem o tipo de decisão declarado: a retificação não aceita declarar o tipo numa fase existente, e nenhum processo publicado tem essa situação hoje.
