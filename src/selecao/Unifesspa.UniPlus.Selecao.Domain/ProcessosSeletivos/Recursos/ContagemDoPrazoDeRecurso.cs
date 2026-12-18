@@ -1,6 +1,7 @@
 namespace Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Recursos;
 
 using Unifesspa.UniPlus.Kernel.Extensions;
+using Unifesspa.UniPlus.Kernel.Tempo;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
@@ -9,11 +10,10 @@ public static class ContagemDoPrazoDeRecurso
 {
     /// <summary>Calcula a admissão imediata, o início da contagem e o fim exclusivo.</summary>
     /// <remarks>
-    /// Quem declara a configuração deve limitar o valor do prazo; quem recebe a configuração
-    /// deve oferecer uma recusa amigável para valores fora do limite.
     /// Um prazo que ultrapasse o calendário representável provoca <see cref="ArgumentOutOfRangeException"/>.
     /// Quando a contagem converte a duração em unidades de tempo, um valor que ultrapasse o intervalo
     /// de inteiros longos provoca <see cref="OverflowException"/>. Nem toda convenção faz essa conversão.
+    /// A recusa amigável de valor fora do limite pertence à validação da configuração do prazo, que é anterior a este cálculo.
     /// </remarks>
     public static PeriodoDoPrazoDeRecurso Calcular(DateTimeOffset divulgacao, ConvencaoDeContagemDoPrazo convencao, PrazoDoRecurso prazo, DiasUteisDaLocalidade dias)
     {
@@ -31,10 +31,10 @@ public static class ContagemDoPrazoDeRecurso
 
     private static PeriodoDoPrazoDeRecurso ExcluirDiaInicial(DateTimeOffset divulgacao, PrazoDoRecurso prazo, DiasUteisDaLocalidade dias)
     {
-        DateOnly data = DatasUteisContadas.Proxima(DiaCivilNoFuso.Data(divulgacao, dias.Fuso), dias);
+        DateOnly data = DatasUteisContadas.Proxima(dias.Fuso.DiaCivilDe(divulgacao), dias);
         DateTimeOffset inicio = DiaCivilNoFuso.MeiaNoite(data, dias.Fuso);
         DateTimeOffset fim = prazo.Unidade == UnidadePrazo.DiasUteis
-            ? DatasUteisContadas.IncluirInicio(inicio, prazo.Valor, dias)
+            ? DatasUteisContadas.FimDoUltimoDiaContado(inicio, prazo.Valor, dias)
             : HorasUteisConsumidas.Calcular(inicio, prazo, dias);
         return new PeriodoDoPrazoDeRecurso(divulgacao, inicio, fim);
     }

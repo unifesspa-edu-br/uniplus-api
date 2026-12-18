@@ -1,12 +1,13 @@
 namespace Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.Recursos;
 
+using Unifesspa.UniPlus.Kernel.Tempo;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Recursos;
 
 public sealed class DiaCivilNoFusoTests
 {
     [Fact]
     public void Data_InstanteAntesDaMeiaNoiteLocal_RetornaDiaAnterior() =>
-        Assert.Equal(new DateOnly(2026, 1, 1), DiaCivilNoFuso.Data(new DateTimeOffset(2026, 1, 2, 2, 0, 0, TimeSpan.Zero), DadosDoPrazo.Fuso()));
+        Assert.Equal(new DateOnly(2026, 1, 1), DadosDoPrazo.Fuso().DiaCivilDe(new DateTimeOffset(2026, 1, 2, 2, 0, 0, TimeSpan.Zero)));
 
     [Fact]
     public void Instante_HoraInexistente_UsaPrimeiraHoraValida() =>

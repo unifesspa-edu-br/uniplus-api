@@ -9,8 +9,6 @@ public readonly record struct PeriodoDoPrazoDeRecurso
     /// <summary>Cria o período com os limites em microssegundos.</summary>
     public PeriodoDoPrazoDeRecurso(DateTimeOffset inicioDaAdmissao, DateTimeOffset inicioDaContagem, DateTimeOffset fimExclusivo)
     {
-        ArgumentOutOfRangeException.ThrowIfGreaterThan(inicioDaAdmissao, inicioDaContagem);
-        ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(inicioDaContagem, fimExclusivo);
         inicioDaAdmissao = inicioDaAdmissao.TruncadoEmMicrossegundos();
         inicioDaContagem = inicioDaContagem.TruncadoEmMicrossegundos();
         fimExclusivo = fimExclusivo.TruncadoEmMicrossegundos();

@@ -1,5 +1,7 @@
 namespace Unifesspa.UniPlus.Selecao.Application.Commands.ProcessosSeletivos;
 
+using Unifesspa.UniPlus.Kernel.Tempo;
+
 using Abstractions;
 
 using Domain.Entities;
