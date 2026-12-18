@@ -31,7 +31,7 @@ public sealed class ExigenciaDaHomologacaoDasInscricoes : IExigenciaDeMotivos
         ArgumentNullException.ThrowIfNull(lugares);
 
         return FasesComRegra(configuracao, lugares)
-            .Where(static fase => !fase.DeclaraOTipo && !fase.TiposComParteRecusada)
+            .Where(static fase => !fase.AvaliacaoIniciada && !fase.DeclaraOTipo && !fase.TiposComParteRecusada)
             .Select(static fase => TipoNaoDeclarado(fase.Fase, fase.Posicao));
     }
 
@@ -42,7 +42,7 @@ public sealed class ExigenciaDaHomologacaoDasInscricoes : IExigenciaDeMotivos
         ArgumentNullException.ThrowIfNull(escolhidos);
 
         return FasesComRegra(configuracao, lugares)
-            .Where(static fase => fase.DeclaraOTipo)
+            .Where(static fase => !fase.AvaliacaoIniciada && fase.DeclaraOTipo)
             .SelectMany(fase => FaltasDaFase(fase.Fase, fase.Posicao, fase.Regra, escolhidos));
     }
 
@@ -107,6 +107,8 @@ public sealed class ExigenciaDaHomologacaoDasInscricoes : IExigenciaDeMotivos
     /// <summary>A fase com regra de homologação e o lugar que a sua própria declaração ocupa no retrato, não o de outra fase de mesma origem.</summary>
     private sealed record FaseComRegra(FaseDeclarada Fase, int Posicao, RegraDeHomologacaoDasInscricoes Regra, LugarNoProcesso? Lugar)
     {
+        public bool AvaliacaoIniciada => Lugar?.AvaliacaoIniciada is true;
+
         public bool DeclaraOTipo => Lugar?.Declara(Tipo) is true;
 
         public bool TiposComParteRecusada => Lugar?.TiposDeDecisaoComParteRecusada is true;

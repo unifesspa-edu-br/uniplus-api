@@ -43,7 +43,7 @@ public sealed class ExigenciaDaIsencaoDaTaxa : IExigenciaDeMotivos
 
         IReadOnlyList<FundamentoIsencao> fundamentos = FundamentosHabilitados(configuracao);
 
-        return from lugar in lugares.QueDeclaram(TipoMotivoDeDecisao.IsencaoDaTaxa)
+        return from lugar in lugares.QueDeclaram(TipoMotivoDeDecisao.IsencaoDaTaxa).Where(static lugar => !lugar.AvaliacaoIniciada)
                from fundamento in fundamentos
                from sentido in Sentidos
                where !escolhidos.Any(e => Cobre(e, lugar, fundamento.Codigo(), sentido))
