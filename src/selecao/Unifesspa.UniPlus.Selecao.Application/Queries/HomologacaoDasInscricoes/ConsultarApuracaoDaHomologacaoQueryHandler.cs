@@ -1,0 +1,17 @@
+namespace Unifesspa.UniPlus.Selecao.Application.Queries.HomologacaoDasInscricoes;
+
+using Unifesspa.UniPlus.Kernel.Results;
+using Unifesspa.UniPlus.Selecao.Application.Services.ConsultaDaApuracao;
+using Wolverine.Attributes;
+
+public static class ConsultarApuracaoDaHomologacaoQueryHandler
+{
+    [NonTransactional]
+    public static Task<Result<ConsultarApuracaoDaHomologacaoResult>> Handle(
+        ConsultarApuracaoDaHomologacaoQuery query, ConsultaDaHomologacao consulta, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(query);
+        ArgumentNullException.ThrowIfNull(consulta);
+        return consulta.ConsultarAsync(query, cancellationToken);
+    }
+}

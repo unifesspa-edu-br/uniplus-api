@@ -7,6 +7,7 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 
 using Services;
 using Services.AcessoPelaBanca;
+using Services.ConsultaDaApuracao;
 using Services.DecisaoDaHomologacao;
 using Services.DocumentoDaConfiguracao;
 using Services.ExportacaoDaVersaoPublicada;
@@ -221,6 +222,10 @@ public static class SelecaoApplicationServiceRegistration
         services.AddScoped<InscricoesDaApuracao>();
         services.AddScoped<DisponibilidadeDasInscricoes>();
         services.AddScoped<ConferenciaDasInscricoesDaDecisao>();
+        services.AddScoped<InscricoesDaBancaNaConsulta>();
+        services.AddScoped<ApuradorDaConsulta>();
+        services.AddScoped<ProjetorDaApuracao>();
+        services.AddScoped<ConsultaDaHomologacao>();
         services.AddScoped<DatasDeReferenciaDasVersoesDivulgadas>();
         services.AddScoped<ApuracaoDoEnquadramento>();
         services.AddScoped<IApuracaoDaHomologacao, ApuracaoDaHomologacao>();
