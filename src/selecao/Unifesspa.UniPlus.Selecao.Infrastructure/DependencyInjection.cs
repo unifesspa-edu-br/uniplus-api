@@ -49,6 +49,7 @@ public static class SelecaoInfrastructureRegistration
         services.AddScoped<IUnidadeDaFaseNaVersaoVigente, UnidadeDaFaseNaVersaoVigente>();
         services.AddScoped<IUnidadeDonaDoProcesso, UnidadeDonaDoProcesso>();
         services.AddScoped<IFasesIniciadasDoProcesso, FasesIniciadasDoProcesso>();
+        services.AddScoped<IFonteDaAvaliacaoIniciadaNoLugar, FonteDaAvaliacaoDaHomologacao>();
         services.AddLeitoresDoAcompanhamentoDoProcesso();
     }
 
