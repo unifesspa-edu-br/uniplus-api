@@ -337,4 +337,21 @@ public enum PermissaoSelecao
         ],
         VerificacoesDeContexto = [DesignacaoNaBancaCheck.NomeCanonico])]
     EnviosDoInepConsultar = 29,
+
+    /// <summary>Decidir, por inscrição, o resultado da homologação das inscrições.</summary>
+    [Permissao(
+        "selecao:homologacoes:decidir",
+        "Decidir a homologação das inscrições",
+        "Decide, por inscrição, o resultado da homologação, na unidade responsável pela fase, como titular da banca designada à homologação das inscrições da fase.",
+        ClassificacaoDeProtecao.Pessoal,
+        BaseLegal = "Lei nº 13.709/2018 (LGPD), art. 7º, III",
+        EscopoContextoObrigatorio =
+        [
+            CamposDeContexto.UnidadeProprietariaId,
+            "processoId",
+            CamposDeContexto.FaseId,
+            CamposDeContexto.BancaId,
+        ],
+        VerificacoesDeContexto = [DesignacaoNaBancaCheck.NomeCanonico])]
+    HomologacoesDecidir = 30,
 }
