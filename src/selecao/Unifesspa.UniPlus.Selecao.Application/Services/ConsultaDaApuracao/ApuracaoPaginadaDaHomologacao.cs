@@ -46,7 +46,7 @@ public sealed class ApuracaoPaginadaDaHomologacao(ConfiguracaoVigenteDoProcesso 
         if (ocorrencia.IsFailure) return Result<PaginaApuradaDaHomologacao>.ValidationFailure(ocorrencia.Errors);
         if (query.NumeroDaInscricao is not null && !ProjetorDaApuracao.NumeroConsultavel(decisoes))
             return Result<PaginaApuradaDaHomologacao>.ValidationFailure([new FieldError("numeroDaInscricao", NumeroNaoConsultavel)]);
-        Result<ConjuntoApurado> conjunto = await apurador.ApurarAsync(ocorrencia.Value!.Ocorrencia, vigente.NumeroDaVersao, instante, cancellationToken).ConfigureAwait(false);
+        Result<ConjuntoApurado> conjunto = await apurador.ApurarAsync(ocorrencia.Value!.Ocorrencia, vigente.NumeroDaVersao, instante, AlcanceDaBancaNasInscricoes.FiltroDa(vigente, query.Ato), cancellationToken).ConfigureAwait(false);
         if (conjunto.IsFailure) return Result<PaginaApuradaDaHomologacao>.ValidationFailure(conjunto.Errors);
         return Paginar(query, vigente, ocorrencia.Value, conjunto.Value!, decisoes);
     }

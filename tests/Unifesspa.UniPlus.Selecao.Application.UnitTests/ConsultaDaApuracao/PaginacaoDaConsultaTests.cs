@@ -3,6 +3,7 @@ namespace Unifesspa.UniPlus.Selecao.Application.UnitTests.ConsultaDaApuracao;
 using System.Text.Json;
 using AwesomeAssertions;
 using NSubstitute;
+using NSubstitute.Extensions;
 using Unifesspa.UniPlus.Authorization.Abstractions;
 using Unifesspa.UniPlus.Authorization.Contracts;
 using Unifesspa.UniPlus.Authorization.Projecao;
@@ -17,10 +18,12 @@ using Unifesspa.UniPlus.Selecao.Application.Services.AcessoPelaBanca;
 using Unifesspa.UniPlus.Selecao.Application.Services.ConsultaDaApuracao;
 using Unifesspa.UniPlus.Selecao.Application.UnitTests.Queries;
 using Unifesspa.UniPlus.Selecao.Application.UnitTests.TestSupport;
+using Unifesspa.UniPlus.Selecao.Application.UnitTests.Services.AcessoPelaBanca;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Cronograma;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Bancas;
 using Unifesspa.UniPlus.Selecao.Domain.Services;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Pagination;
@@ -29,9 +32,11 @@ public sealed class PaginacaoDaConsultaTests
 {
     private readonly CenarioDosProdutosPrevistos _cenario = new();
     private readonly IInscricaoRepository _inscricoes = Substitute.For<IInscricaoRepository>();
+    private readonly IComprovanteDaInscricaoRepository _comprovantes = Substitute.For<IComprovanteDaInscricaoRepository>();
     private readonly IApuracaoDaHomologacao _apuracao = Substitute.For<IApuracaoDaHomologacao>();
     private readonly TimeProvider _relogio = Substitute.For<TimeProvider>();
-    private readonly Guid _banca = Guid.NewGuid();
+    private readonly BancaRequerida _bancaDeclarada = ConfiguracaoComConsultaAoInepDeTeste.BancaDeHomologacao("homologacao");
+    private Guid BancaId => _bancaDeclarada.Id;
     private readonly Guid _primeira = Guid.Parse("00000000-0000-0000-0000-000000000001");
     private readonly Guid _segunda = Guid.Parse("00000000-0000-0000-0000-000000000002");
 
@@ -80,6 +85,18 @@ public sealed class PaginacaoDaConsultaTests
     }
 
     [Fact]
+    public async Task Consultar_NumeroForaDoAlcance_RetornaPaginaVaziaETotalZero()
+    {
+        (ConsultaDaApuracaoDaHomologacao servico, ConsultarApuracaoDaHomologacaoQuery query) = await PrepararAsync(Pessoa(), true);
+        PrepararAlcanceDaPrimeira();
+        Result<ConsultarApuracaoDaHomologacaoResult> resultado = await servico.ConsultarAsync(query with { NumeroDaInscricao = "B" }, CancellationToken.None);
+        resultado.Value!.Itens.Should().BeEmpty();
+        resultado.Value.Total.Should().Be(0);
+        await _apuracao.Received(1).ApurarComRecusasPorInscricaoAsync(Arg.Any<OcorrenciaDaHomologacao>(), Arg.Any<int>(),
+            Arg.Is<IReadOnlyCollection<Guid>>(ids => ids.Count == 1 && ids.Contains(_primeira)), Arg.Any<DateTimeOffset>(), CancellationToken.None);
+    }
+
+    [Fact]
     public async Task Consultar_ComDadosCalculados_NaoGravaInscricoes()
     {
         (ConsultaDaApuracaoDaHomologacao servico, ConsultarApuracaoDaHomologacaoQuery query) = await PrepararAsync(Pessoa());
@@ -91,14 +108,26 @@ public sealed class PaginacaoDaConsultaTests
         await _inscricoes.DidNotReceiveWithAnyArgs().RemoverAsync(default!, default);
     }
 
-    private DecisoesDeAcessoDeTeste Pessoa() => new DecisoesDeAcessoDeTeste("teste", PermissaoSelecao.DadosPublicosConsultar,
-        PermissaoSelecao.DadosInternosConsultar, PermissaoSelecao.LotesDoRetornoDoInepConsultar).DesignadaA(_banca);
+    private void PrepararAlcanceDaPrimeira()
+    {
+        _comprovantes.ObterModalidadesDoComprovanteMaisRecenteAsync(Arg.Any<IReadOnlyCollection<Guid>>(), CancellationToken.None)
+            .Returns(new Dictionary<Guid, CodigosDeModalidadeDaInscricao> { [_primeira] = new(["AC"], []), [_segunda] = new(["OUTRA"], []) });
+        _apuracao.Configure().ApurarComRecusasPorInscricaoAsync(default!, default, default!, default, default)
+            .ReturnsForAnyArgs(chamada => Result<ApuracaoParcialDaHomologacao>.Success(new(
+                new(chamada.ArgAt<OcorrenciaDaHomologacao>(0), chamada.ArgAt<int>(1),
+                    [new(_primeira, SugestaoDaHomologacao.Deferir, [], null)], []), [])));
+    }
 
-    private async Task<(ConsultaDaApuracaoDaHomologacao, ConsultarApuracaoDaHomologacaoQuery)> PrepararAsync(DecisoesDeAcessoDeTeste pessoa)
+    private DecisoesDeAcessoDeTeste Pessoa() => new DecisoesDeAcessoDeTeste("teste", PermissaoSelecao.DadosPublicosConsultar,
+        PermissaoSelecao.DadosInternosConsultar, PermissaoSelecao.LotesDoRetornoDoInepConsultar).DesignadaA(BancaId);
+
+    private async Task<(ConsultaDaApuracaoDaHomologacao, ConsultarApuracaoDaHomologacaoQuery)> PrepararAsync(DecisoesDeAcessoDeTeste pessoa, bool filtrarModalidade = false)
     {
         (ProdutoDaFase Preliminar, ProdutoDaFase Definitivo) produtos = CenarioDosProdutosPrevistos.Par();
-        FaseCronograma fase = CenarioDaApuracaoDaHomologacao.CriarFase(CenarioDaApuracaoDaHomologacao.Regra(), [produtos.Preliminar]);
-        _cenario.Cronograma([fase], []);
+        FaseCronograma fase = CenarioDaApuracaoDaHomologacao.CriarFase(CenarioDaApuracaoDaHomologacao.Regra(), [produtos.Preliminar], [_bancaDeclarada]);
+        ConferenciasDasBancasPorChave? conferencias = filtrarModalidade ? new([new(_bancaDeclarada.Chave,
+            [ModalidadeDaConvocacaoCopiada.Criar("AC", Guid.NewGuid())], [])]) : null;
+        _cenario.Cronograma([fase], [], conferencias: conferencias);
         ConfiguracaoVigente vigente = await _cenario.VigenteAsync();
         await PrepararVersaoAsync(vigente);
         PrepararInscricoes();
@@ -134,14 +163,14 @@ public sealed class PaginacaoDaConsultaTests
         ProjetorDaApuracao projetor = new(new ProjetorDeItens(pessoa.Verificador, Substitute.For<IDecisoesDaRequisicao>()),
             new PortaDePermissaoPorPar<PermissaoSelecao>(), pessoa.Verificador);
         _relogio.GetUtcNow().Returns(CenarioDosProdutosPrevistos.Agora);
-        return new(new(configuracoes, resolvedor, projetor, new(new(new(_inscricoes)), _apuracao), new PaginadorDaApuracaoEmMemoria(), _cenario.Processos, _relogio), projetor);
+        return new(new(configuracoes, resolvedor, projetor, new(new(new(_inscricoes), new(_comprovantes)), _apuracao), new PaginadorDaApuracaoEmMemoria(), _cenario.Processos, _relogio), projetor);
     }
 
     private ConsultarApuracaoDaHomologacaoQuery Query(FaseCronograma fase, Guid versao)
     {
         AtoAutorizadoDaBanca ato = new(versao, new UnidadeDaFase(fase.Id, DecisoesDeAcessoDeTeste.UnidadeDona),
-            fase.TipoFaseOrigemId, VinculosDaBanca.From(fase.Id, _banca).Value!);
-        return new(_cenario.ProcessoId, fase.Id, _banca, ato, SugestaoPedida.Todas, null, new(null, null, 1, PaginationDirection.Next));
+            fase.TipoFaseOrigemId, VinculosDaBanca.From(fase.Id, BancaId).Value!);
+        return new(_cenario.ProcessoId, fase.Id, BancaId, ato, SugestaoPedida.Todas, null, new(null, null, 1, PaginationDirection.Next));
     }
 
     private static ResumoDaInscricaoDoProcesso Resumo(Guid id, string numero) => new(id, numero, SituacaoInscricao.Enviada, Guid.Empty, null, null, null, null, null);
