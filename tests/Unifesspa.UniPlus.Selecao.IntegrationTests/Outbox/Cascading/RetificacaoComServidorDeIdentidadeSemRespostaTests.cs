@@ -21,7 +21,7 @@ using Unifesspa.UniPlus.IntegrationTests.Fixtures.Hosting;
 using static Unifesspa.UniPlus.Selecao.IntegrationTests.Outbox.Cascading.RetificacaoDeProcessoPublicadoDeTeste;
 
 [Collection(CascadingCollection.Name)]
-public sealed class AnaliseDaRetificacaoComServidorDeIdentidadeSemRespostaTests(CascadingFixture fixture)
+public sealed class RetificacaoComServidorDeIdentidadeSemRespostaTests(CascadingFixture fixture)
 {
     [Fact(DisplayName = "Analisar a retificação com assinantes novos e o servidor de identidade sem responder devolve 503")]
     public async Task Analisar_ServidorDeIdentidadeSemResponder_Responde503()
@@ -37,6 +37,37 @@ public sealed class AnaliseDaRetificacaoComServidorDeIdentidadeSemRespostaTests(
             using JsonDocument corpo = JsonDocument.Parse(await resposta.Content.ReadAsStringAsync());
             corpo.RootElement.GetProperty("code").GetString().Should().Be("uniplus.auth.servidor_de_identidade.indisponivel");
         }
+    }
+
+    [Fact(DisplayName = "Retificar com assinantes novos e o servidor de identidade sem responder devolve 503 e mantém a versão vigente")]
+    public async Task Retificar_ServidorDeIdentidadeSemResponder_Responde503SemGravar()
+    {
+        (HttpClient original, Guid processo, Guid documento) = await PublicadoAsync(fixture, nameof(Retificar_ServidorDeIdentidadeSemResponder_Responde503SemGravar));
+        using (original)
+        await using (WebApplicationFactory<HostAssemblyMarker> host = HostSemServidorDeIdentidade())
+        using (HttpClient cliente = host.CreateClient())
+        {
+            (JsonObject antes, string etagAntes) = await EnvioUnicoDaRetificacaoDeTeste.LerAVersaoVigenteAsync(cliente, processo);
+
+            using HttpResponseMessage resposta = await RetificarComAssinanteNovoAsync(cliente, processo, documento, antes);
+
+            resposta.StatusCode.Should().Be(HttpStatusCode.ServiceUnavailable, await resposta.Content.ReadAsStringAsync());
+            await ConferirVersaoVigenteIntactaAsync(cliente, processo, antes, etagAntes);
+        }
+    }
+
+    private static async Task<HttpResponseMessage> RetificarComAssinanteNovoAsync(HttpClient cliente, Guid processo, Guid documento, JsonObject antes)
+    {
+        JsonObject proposta = (JsonObject)antes.DeepClone();
+        Fase(proposta)["assinantes"] = new JsonArray("conta-ficticia-a");
+        return await EnviarComAConfiguracaoAsync(cliente, processo, documento, proposta);
+    }
+
+    private static async Task ConferirVersaoVigenteIntactaAsync(HttpClient cliente, Guid processo, JsonObject antes, string etagAntes)
+    {
+        (JsonObject depois, string etagDepois) = await EnvioUnicoDaRetificacaoDeTeste.LerAVersaoVigenteAsync(cliente, processo);
+        etagDepois.Should().Be(etagAntes);
+        depois.ToJsonString().Should().Be(antes.ToJsonString());
     }
 
     private static async Task<HttpResponseMessage> AnalisarComAssinanteNovoAsync(HttpClient cliente, Guid processo)
