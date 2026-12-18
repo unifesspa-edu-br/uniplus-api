@@ -76,7 +76,7 @@ internal sealed class CenarioDaApuracaoDaHomologacao
             original.HashDocumento, original.FusoHorario, null, null, original.DadosDeCatalogo)));
     }
 
-    internal async Task IncluirVersaoVigenteComRegraVaziaAsync()
+    internal async Task<VersaoConfiguracao> IncluirVersaoVigenteComRegraVaziaAsync()
     {
         VersaoConfiguracao anterior = (await _produtos.Processos.ObterVersaoPorNumeroAsync(ProcessoId, NumeroDaVersao, CancellationToken.None))!;
         EnvelopeReidratado original = _produtos.Codecs.Reidratar(anterior).Value!;
@@ -91,6 +91,7 @@ internal sealed class CenarioDaApuracaoDaHomologacao
         _produtos.Processos.ObterVersaoVigenteAsync(ProcessoId, Arg.Any<DateTimeOffset>(), Arg.Any<CancellationToken>()).Returns(vigente);
         _produtos.Processos.ObterVersaoPorNumeroAsync(ProcessoId, vigente.NumeroVersao, Arg.Any<CancellationToken>()).Returns(vigente);
         _produtos.Processos.ObterVersoesAsync(ProcessoId, Arg.Any<CancellationToken>()).Returns([anterior, vigente]);
+        return vigente;
     }
 
     private static FaseCronograma FaseDeInscricao() => FaseCronograma.Criar(ChaveLocal.Criar("inscricao").Value!,
