@@ -37,6 +37,11 @@ public static class SelecaoCodegenRegistration
         OptInDasDecisoesDaHomologacao(opts);
         OptInDasPortasRegistradasPorFabrica(opts);
         OptInDaConsultaDaComposicao(opts);
+        OptInDasPortasDeUnidadeConcessaoERespostas(opts);
+    }
+
+    private static void OptInDasPortasDeUnidadeConcessaoERespostas(WolverineOptions opts)
+    {
         opts.CodeGeneration.AlwaysUseServiceLocationFor<IUnidadeReader>();
         opts.CodeGeneration.AlwaysUseServiceLocationFor<IConcessoesAtivasDoSujeito>();
         // A leitura e a gravação compartilham a memória do escopo com as demais dependências.
