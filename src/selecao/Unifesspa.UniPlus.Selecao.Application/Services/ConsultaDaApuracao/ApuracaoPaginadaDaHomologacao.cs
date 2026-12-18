@@ -2,6 +2,7 @@ namespace Unifesspa.UniPlus.Selecao.Application.Services.ConsultaDaApuracao;
 
 using System.Globalization;
 using Unifesspa.UniPlus.Authorization.Projecao;
+using Unifesspa.UniPlus.Kernel.Domain.Enums;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Application.DTOs.Administrativos;
@@ -13,19 +14,16 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 public sealed class ApuracaoPaginadaDaHomologacao(ConfiguracaoVigenteDoProcesso configuracoes, ResolvedorDaOcorrenciaDaHomologacao resolvedor,
     ProjetorDaApuracao projetor, ApuradorDaConsulta apurador, IPaginadorDaApuracao paginador,
-    IProcessoSeletivoRepository processos, TimeProvider relogio)
+    TimeProvider relogio)
 {
-    private static readonly DomainError NumeroNaoConsultavel = new(ApuracaoDaHomologacaoErrorCodes.NumeroNaoConsultavel,
-        "Você não tem permissão para consultar o número de inscrição. Retire esse filtro.");
-
     internal async Task<Result<PaginaApuradaDaHomologacao>> ApurarPaginaAsync(PedidoDaApuracaoPaginada query, CancellationToken cancellationToken)
     {
         DateTimeOffset instante = relogio.GetUtcNow();
         Result<ConfiguracaoVigente> vigente = await configuracoes.LerAsync(query.ProcessoSeletivoId, instante, cancellationToken).ConfigureAwait(false);
         if (vigente.IsFailure) return Result<PaginaApuradaDaHomologacao>.ValidationFailure(vigente.Errors);
-        UnidadeENomeDoProcesso? processo = await processos.ObterUnidadeENomeAsync(query.ProcessoSeletivoId, cancellationToken).ConfigureAwait(false);
-        if (processo is null) return Result<PaginaApuradaDaHomologacao>.Failure(AcessoAoProcesso.NaoEncontrado());
-        DecisoesDaProjecao decisoes = await projetor.DecidirAsync(query.ProcessoSeletivoId, processo.UnidadeId, cancellationToken).ConfigureAwait(false);
+        DecisoesDaProjecao decisoes = await projetor.DecidirAsync(query.ProcessoSeletivoId, query.Ato, cancellationToken).ConfigureAwait(false);
+        if (decisoes.DecisaoDo(NaturezaDoItem.Dado, ClassificacaoDeProtecao.Interno) is null)
+            return Result<PaginaApuradaDaHomologacao>.Failure(AcessoAoProcesso.NaoEncontrado());
         FieldError[] recusas = Recusas(query, vigente.Value!);
         if (recusas.Length > 0) return Result<PaginaApuradaDaHomologacao>.ValidationFailure(recusas);
         return await ApurarAsync(query, vigente.Value!, decisoes, instante, cancellationToken).ConfigureAwait(false);
@@ -44,8 +42,6 @@ public sealed class ApuracaoPaginadaDaHomologacao(ConfiguracaoVigenteDoProcesso 
         Result<HomologacaoResolvida> ocorrencia = await resolvedor.ResolverDaFaseAsync(query.ProcessoSeletivoId,
             query.Ato.TipoFaseOrigemId, vigente.NumeroDaVersao, cancellationToken).ConfigureAwait(false);
         if (ocorrencia.IsFailure) return Result<PaginaApuradaDaHomologacao>.ValidationFailure(ocorrencia.Errors);
-        if (query.NumeroDaInscricao is not null && !ProjetorDaApuracao.NumeroConsultavel(decisoes))
-            return Result<PaginaApuradaDaHomologacao>.ValidationFailure([new FieldError("numeroDaInscricao", NumeroNaoConsultavel)]);
         Result<ConjuntoApurado> conjunto = await apurador.ApurarAsync(ocorrencia.Value!.Ocorrencia, vigente.NumeroDaVersao, instante, AlcanceDaBancaNasInscricoes.FiltroDa(vigente, query.Ato), cancellationToken).ConfigureAwait(false);
         if (conjunto.IsFailure) return Result<PaginaApuradaDaHomologacao>.ValidationFailure(conjunto.Errors);
         return Paginar(query, vigente, ocorrencia.Value, conjunto.Value!, decisoes);

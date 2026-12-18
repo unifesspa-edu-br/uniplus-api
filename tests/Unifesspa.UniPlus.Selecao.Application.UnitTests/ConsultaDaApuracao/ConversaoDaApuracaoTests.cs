@@ -13,12 +13,12 @@ using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.HomologacaoDasInscrico
 public sealed class ConversaoDaApuracaoTests
 {
     [Fact]
-    public void Converter_Recusada_OmiteSugestaoAlternativasENumeroNaoPermitido()
+    public void Converter_Recusada_OmiteSugestaoEAlternativas()
     {
         LinhaApurada linha = LinhaApurada.De("A", new InscricaoNaoApurada(Guid.NewGuid(), new DomainError("erro", "interno")));
-        ApuracaoDaInscricaoDto dto = ConversaoDaApuracao.Converter(linha, false);
+        ApuracaoDaInscricaoDto dto = ConversaoDaApuracao.Converter(linha);
         string json = JsonSerializer.Serialize(dto, JsonSerializerOptions.Web);
-        json.Should().Contain("apuracaoRecusada").And.NotContain("numeroInscricao").And.NotContain("sugestao").And.NotContain("alternativas");
+        json.Should().Contain("apuracaoRecusada").And.Contain("numeroInscricao").And.NotContain("sugestao").And.NotContain("alternativas");
     }
 
     [Theory]
@@ -27,7 +27,7 @@ public sealed class ConversaoDaApuracaoTests
     public void Converter_Sugestao_MapeiaCodigo(SugestaoDaHomologacao sugestao, string codigo, string rotulo)
     {
         LinhaApurada linha = LinhaApurada.De("A", new PropostaDaInscricao(Guid.NewGuid(), sugestao, [], null));
-        ApuracaoDaInscricaoDto dto = ConversaoDaApuracao.Converter(linha, true);
+        ApuracaoDaInscricaoDto dto = ConversaoDaApuracao.Converter(linha);
         dto.Sugestao!.Codigo.Should().Be(codigo);
         dto.Sugestao.Rotulo.Should().Be(rotulo);
         dto.NumeroInscricao.Should().Be("A");
@@ -87,7 +87,7 @@ public sealed class ConversaoDaApuracaoTests
         CondicaoDeHomologacao condicao = CondicaoDeHomologacao.Declarar("RESULTADO_NO_RETORNO_DO_INEP", 2025, null, null).Value!;
         AvaliacaoDaCondicao avaliacao = new(condicao, situacao, evidencia);
         LinhaApurada linha = LinhaApurada.De(null, new PropostaDaInscricao(Guid.NewGuid(), SugestaoDaHomologacao.Deferir, [[avaliacao]], null));
-        return ConversaoDaApuracao.Converter(linha, false).Alternativas![0].Condicoes[0];
+        return ConversaoDaApuracao.Converter(linha).Alternativas![0].Condicoes[0];
     }
     [Theory]
     [InlineData(HomologacaoDasInscricoesErrorCodes.EvidenciaDaInscricaoNaoLida, "EVIDENCIA_DA_INSCRICAO_NAO_LIDA", "A evidência do retorno do INEP não foi lida para a inscrição")]
@@ -96,7 +96,7 @@ public sealed class ConversaoDaApuracaoTests
     public void Converter_Recusa_MapeiaCodigo(string erro, string codigo, string rotulo)
     {
         LinhaApurada linha = LinhaApurada.De(null, new InscricaoNaoApurada(Guid.NewGuid(), new DomainError(erro, "interno")));
-        ApuracaoDaInscricaoDto dto = ConversaoDaApuracao.Converter(linha, false);
+        ApuracaoDaInscricaoDto dto = ConversaoDaApuracao.Converter(linha);
         dto.ApuracaoRecusada!.Codigo.Should().Be(codigo);
         dto.ApuracaoRecusada.Rotulo.Should().Be(rotulo);
     }
@@ -109,11 +109,11 @@ public sealed class ConversaoDaApuracaoTests
         AvaliacaoDaCondicao avaliacao = new(primeira, SituacaoDaCondicao.Cumprida, EvidenciaDoRetornoDoInep.ComResultado(2025));
         AvaliacaoDaCondicao outra = new(segunda, SituacaoDaCondicao.NaoCumprida, EvidenciaDoRetornoDoInep.SemResultado(2024));
         LinhaApurada linha = LinhaApurada.De(null, new PropostaDaInscricao(Guid.NewGuid(), SugestaoDaHomologacao.Deferir, [[avaliacao, outra], [outra]], null));
-        IReadOnlyList<AlternativaDaApuracaoDto> alternativas = ConversaoDaApuracao.Converter(linha, false).Alternativas!;
+        IReadOnlyList<AlternativaDaApuracaoDto> alternativas = ConversaoDaApuracao.Converter(linha).Alternativas!;
         alternativas.Select(static item => item.Posicao).Should().Equal(1, 2);
         alternativas[0].Condicoes.Select(static item => (item.Posicao, item.EdicaoDoExame)).Should().Equal((1, 2025), (2, 2024));
         alternativas[1].Condicoes.Single().EdicaoDoExame.Should().Be(2024);
-        string json = JsonSerializer.Serialize(ConversaoDaApuracao.Converter(linha, false), JsonSerializerOptions.Web);
+        string json = JsonSerializer.Serialize(ConversaoDaApuracao.Converter(linha), JsonSerializerOptions.Web);
         json.Should().NotContain("cpf").And.NotContain("nome").And.NotContain("nota").And.NotContain("descricao");
     }
     [Fact]

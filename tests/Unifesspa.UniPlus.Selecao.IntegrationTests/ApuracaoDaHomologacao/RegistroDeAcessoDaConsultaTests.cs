@@ -27,8 +27,7 @@ public sealed class RegistroDeAcessoDaConsultaTests(CascadingFixture fixture)
         Guid[] ids = Ids(corpo);
         ids.Should().HaveCount(3);
         Registros(cenario, pessoa).Select(r => r.InscricaoId!.Value).Should().BeEquivalentTo(ids);
-        string permissao = PermissaoSelecao.DadosInternosConsultar.Codigo;
-        Registros(cenario, pessoa).Should().OnlyContain(r => r.Permissao == permissao);
+        ConferirRegistro(cenario, pessoa, corpo);
     }
 
     [Fact]
@@ -42,6 +41,15 @@ public sealed class RegistroDeAcessoDaConsultaTests(CascadingFixture fixture)
         using HttpResponseMessage resposta = await cliente.SendAsync(pedido);
         resposta.IsSuccessStatusCode.Should().BeFalse();
         Registros(cenario, pessoa).Should().BeEmpty();
+    }
+
+    private void ConferirRegistro(CenarioDaConsultaComPostgres cenario, string pessoa, string corpo)
+    {
+        string permissao = PermissaoSelecao.InscricoesEmitirParecerDeHomologacaoInscricao.Codigo;
+        Registros(cenario, pessoa).Should().OnlyContain(r => r.Permissao == permissao);
+        using JsonDocument pagina = JsonDocument.Parse(corpo);
+        string numero = pagina.RootElement[0].GetProperty("numeroInscricao").GetString()!;
+        JsonSerializer.Serialize(Registros(cenario, pessoa)).Should().NotContain(numero);
     }
 
     private IReadOnlyList<RegistroDecisaoAcesso> Registros(CenarioDaConsultaComPostgres cenario, string pessoa) =>

@@ -7,8 +7,8 @@ using Unifesspa.UniPlus.Selecao.Domain.Services;
 
 internal static class ConversaoDaApuracao
 {
-    internal static ApuracaoDaInscricaoDto Converter(LinhaApurada linha, bool numeroConsultavel) =>
-        new(linha.InscricaoId, numeroConsultavel ? linha.NumeroDaInscricao : null,
+    internal static ApuracaoDaInscricaoDto Converter(LinhaApurada linha) =>
+        new(linha.InscricaoId, linha.NumeroDaInscricao,
             linha.Proposta is { } proposta ? CodigoComRotulo<SugestaoDaApuracao>.De(Sugestao(proposta.Sugestao)) : null,
             linha.Proposta is { } apurada ? [.. apurada.Alternativas.Select(Alternativa)] : null,
             linha.Causa is { } causa ? CodigoComRotulo<CausaDaRecusaDaApuracao>.De(causa) : null);
