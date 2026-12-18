@@ -2409,11 +2409,18 @@
               }
             }
           },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
           "400": {
             "description": "Idempotency-Key ausente ou malformada (uniplus.idempotency.key_ausente, uniplus.idempotency.key_malformada), ou corpo JSON inv\u00E1lido."
-          },
-          "422": {
-            "description": "Mesma Idempotency-Key reusada com corpo diferente (uniplus.idempotency.body_mismatch) \u2014 a chave identifica a requisi\u00E7\u00E3o pelo hash do corpo."
           }
         },
         "security": [
@@ -21421,6 +21428,8 @@
           "versaoDoCalendario",
           "vigente",
           "diasNaoUteis",
+          "inicioDaCobertura",
+          "fimDaCobertura",
           "criadoEm"
         ],
         "type": "object",
@@ -21440,6 +21449,20 @@
             "items": {
               "$ref": "#/components/schemas/DiaNaoUtilDto"
             }
+          },
+          "inicioDaCobertura": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "fimDaCobertura": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
           },
           "criadoEm": {
             "type": "string",
@@ -21461,6 +21484,8 @@
           "id",
           "versaoDoCalendario",
           "vigente",
+          "inicioDaCobertura",
+          "fimDaCobertura",
           "criadoEm"
         ],
         "type": "object",
@@ -21474,6 +21499,20 @@
           },
           "vigente": {
             "type": "boolean"
+          },
+          "inicioDaCobertura": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "fimDaCobertura": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
           },
           "criadoEm": {
             "type": "string",
@@ -22278,6 +22317,8 @@
       "CriarCalendarioDiasUteisCommand": {
         "required": [
           "versaoDoCalendario",
+          "inicioDaCobertura",
+          "fimDaCobertura",
           "diasNaoUteis"
         ],
         "type": "object",
@@ -22285,6 +22326,16 @@
           "versaoDoCalendario": {
             "type": "string",
             "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422)."
+          },
+          "inicioDaCobertura": {
+            "type": "string",
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422).",
+            "format": "date"
+          },
+          "fimDaCobertura": {
+            "type": "string",
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422).",
+            "format": "date"
           },
           "diasNaoUteis": {
             "type": "array",
