@@ -97,7 +97,7 @@
   },
   {
     "nome": "Equipe de inscrições",
-    "descricao": "Consulta as inscrições da unidade com os dados públicos, internos, pessoais e identificadores (mascarados) e os documentos correspondentes.",
+    "descricao": "Consulta as inscrições da unidade com os dados públicos, internos, pessoais e identificadores (mascarados) e os documentos correspondentes, e emite o comprovante de inscrição, que reúne dados do candidato, inclusive sensíveis.",
     "alcance": "UNIDADE",
     "permissoes": [
       "selecao:dados-identificadores:consultar",
@@ -109,6 +109,7 @@
       "selecao:documentos-pessoais:consultar",
       "selecao:documentos-publicos:consultar",
       "selecao:inscricoes:consultar",
+      "selecao:inscricoes:emitir-comprovante",
       "selecao:leiautes-inep:consultar-na-unidade"
     ]
   },
@@ -128,6 +129,23 @@
     "permissoes": [
       "publicacoes:atos-normativos:registrar",
       "publicacoes:tipos-ato:manter"
+    ]
+  },
+  {
+    "nome": "Publicação de documentos da fase",
+    "descricao": "Publica os documentos da fase do processo seletivo, na unidade responsável pela fase vigente, mesmo quando ela não é a proprietária do processo.",
+    "alcance": "UNIDADE",
+    "permissoes": [
+      "selecao:documentos-da-fase:publicar"
+    ]
+  },
+  {
+    "nome": "Banca de avaliação",
+    "descricao": "Alcança a avaliação de uma inscrição numa etapa, na unidade responsável pela fase, somente para quem está designado à banca da etapa ou da fase. Não libera dado nem documento: cada um depende da permissão da sua classe. Registra a decisão da homologação das inscrições pela banca designada.",
+    "alcance": "UNIDADE",
+    "permissoes": [
+      "selecao:avaliacoes:consultar",
+      "selecao:homologacoes:decidir"
     ]
   }
 ]
