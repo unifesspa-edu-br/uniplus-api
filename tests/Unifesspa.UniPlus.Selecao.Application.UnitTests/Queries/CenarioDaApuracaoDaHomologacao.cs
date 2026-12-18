@@ -139,12 +139,12 @@ internal sealed class CenarioDaApuracaoDaHomologacao
     internal async Task<HomologacaoResolvida> HomologacaoAsync() =>
         new(Ocorrencia(Fase, Preliminar), await _produtos.VigenteAsync(), Fase, 0, new(1, null, null));
 
-    internal static FaseCronograma CriarFase(RegraDeHomologacaoDasInscricoes? regra, IReadOnlyList<ProdutoDaFase> produtos)
+    internal static FaseCronograma CriarFase(RegraDeHomologacaoDasInscricoes? regra, IReadOnlyList<ProdutoDaFase> produtos, IReadOnlyList<BancaRequerida>? bancas = null)
     {
         Result<FaseCronograma> resultado = FaseCronograma.Criar(ChaveLocal.Criar("fase").Value!,
             OrigensDoTipoDeFaseDeTeste.Da(Guid.CreateVersion7(), "HOMOLOGACAO", OrigemDataFase.NoEdital, agrupaEtapas: false, permitePedidoDeReenvio: false, coletaInscricao: false, coletaSolicitacaoIsencao: false),
             new DecisoesDeCronogramaDaFase(1, Inicio: CenarioDosProdutosPrevistos.Agora, Fim: CenarioDosProdutosPrevistos.Agora.AddDays(10), UnidadeResponsavel: UnidadesDeTeste.Ceps),
-            new PublicacoesDaFase(produtos, RegraRecurso: null, RegraDeHomologacao: regra), []);
+            new PublicacoesDaFase(produtos, RegraRecurso: null, RegraDeHomologacao: regra), bancas ?? []);
         resultado.IsSuccess.Should().BeTrue($"a fase deve ser válida: {resultado.Error}");
         return resultado.Value!;
     }

@@ -7,7 +7,7 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 using BancaResolvida = Unifesspa.UniPlus.Selecao.Domain.ComposicaoDasBancas.AtuacaoEmBancaParalela.BancaResolvida;
 
-internal sealed class AlcanceDaBancaNasInscricoes(IComprovanteDaInscricaoRepository comprovantes)
+public sealed class AlcanceDaBancaNasInscricoes(IComprovanteDaInscricaoRepository comprovantes)
 {
     internal static FiltroDeModalidades? FiltroDa(ConfiguracaoVigente? versao, AtoAutorizadoDaBanca ato) =>
         versao is not null && BancasResolvidasDaConfiguracao.Das(versao.Configuracao).TryGetValue(ato.Vinculos.BancaId, out BancaResolvida? banca)

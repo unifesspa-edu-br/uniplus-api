@@ -19,6 +19,7 @@ using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Publicacao;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Bancas;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Testes.Compartilhado;
 
@@ -58,7 +59,7 @@ internal sealed class CenarioDosProdutosPrevistos
         Tipos.ListarVigentesAsync(Arg.Any<IReadOnlyCollection<string>>(), Arg.Any<DateOnly>(), Arg.Any<CancellationToken>())
             .Returns(codigos.Select(c => new TipoAtoPublicadoView(c, $"Nome de {c}", false, true, false, true)).ToList());
 
-    internal void Cronograma(IReadOnlyList<FaseCronograma> fases, IReadOnlyList<EtapaProcesso>? etapas = null, ConfiguracaoDivulgacao? divulgacao = null)
+    internal void Cronograma(IReadOnlyList<FaseCronograma> fases, IReadOnlyList<EtapaProcesso>? etapas = null, ConfiguracaoDivulgacao? divulgacao = null, ConferenciasDasBancasPorChave? conferencias = null)
     {
         ProcessoSeletivo processo = ProcessoSeletivoConformeBuilder.Criar("PS 2027 — Medicina");
         ItensDoCronograma = IdentidadeDoItemDoEdital.Dos(fases, etapas ?? [.. processo.Etapas]);
@@ -66,7 +67,7 @@ internal sealed class CenarioDosProdutosPrevistos
             ProcessoId, new DocumentoCongelado([1], Versao, "canonical-json/sha256@v1", new string('a', 64)),
             Guid.CreateVersion7(), "sub", Agora);
         Processos.ObterVersaoVigenteAsync(ProcessoId, Agora, Arg.Any<CancellationToken>()).Returns(versao);
-        Codecs.Reidratar(versao).Returns(Result<EnvelopeReidratado>.Success(Envelope(processo, fases, etapas, divulgacao)));
+        Codecs.Reidratar(versao).Returns(Result<EnvelopeReidratado>.Success(RegistroReidratado(processo, fases, etapas, divulgacao, conferencias)));
     }
 
     private Dictionary<string, TipoDeAtoCongelado> CopiasDosTiposDeclarados(IReadOnlyList<FaseCronograma> fases, IReadOnlyList<EtapaProcesso>? etapas) =>
@@ -75,10 +76,10 @@ internal sealed class CenarioDosProdutosPrevistos
             .Distinct(StringComparer.Ordinal)
             .ToDictionary(static c => c, c => new TipoDeAtoCongelado(c, NomesDasCopias.GetValueOrDefault(c) ?? $"Cópia de {c}", false, true, false), StringComparer.Ordinal);
 
-    private EnvelopeReidratado Envelope(
-        ProcessoSeletivo processo, IReadOnlyList<FaseCronograma> fases, IReadOnlyList<EtapaProcesso>? etapas, ConfiguracaoDivulgacao? divulgacao) =>
+    private EnvelopeReidratado RegistroReidratado(
+        ProcessoSeletivo processo, IReadOnlyList<FaseCronograma> fases, IReadOnlyList<EtapaProcesso>? etapas, ConfiguracaoDivulgacao? divulgacao, ConferenciasDasBancasPorChave? conferencias) =>
         new(new ConfiguracaoPublicada(
-            new CronogramaDeclarado(ConfiguracaoPublicadaDeTeste.Localidade, null, fases),
+            new CronogramaDeclarado(ConfiguracaoPublicadaDeTeste.Localidade, null, fases, conferencias),
             new AvaliacaoDeclarada(etapas ?? [.. processo.Etapas], [.. processo.CriteriosDesempate], processo.Classificacao!),
             new VagasDeclaradas([.. processo.DistribuicaoVagas], new(1, false), processo.Fada is not null,
                 processo.Fada, null, processo.AtendimentoEspecializado!),

@@ -79,7 +79,7 @@ public sealed class RecusaDoNumeroDaApuracaoTests
         ProjetorDaApuracao projetor = new(new ProjetorDeItens(_persona.Verificador, Substitute.For<IDecisoesDaRequisicao>()),
             new PortaDePermissaoPorPar<PermissaoSelecao>(), _persona.Verificador);
         return new(new(configuracoes, new(configuracoes, new(_cenario.Atos, new(_cenario.Processos, _cenario.Codecs))), projetor,
-            new(new(new(Substitute.For<IInscricaoRepository>())), Substitute.For<IApuracaoDaHomologacao>()),
+            new(new(new(Substitute.For<IInscricaoRepository>()), new(Substitute.For<IComprovanteDaInscricaoRepository>())), Substitute.For<IApuracaoDaHomologacao>()),
             Substitute.For<IPaginadorDaApuracao>(), _cenario.Processos, new Microsoft.Extensions.Time.Testing.FakeTimeProvider()), projetor);
     }
 }
