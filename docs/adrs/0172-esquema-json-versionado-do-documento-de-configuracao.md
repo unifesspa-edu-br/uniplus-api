@@ -493,3 +493,13 @@ A conferência das modalidades alcançadas pela condição e das bancas segue a 
 **Consequências.** Não muda o formato 1, a `versaoFormato` nem o registro da configuração publicada. A exportação histórica mantém as ausências.
 
 **Referências.** ADR-0158, Emenda 18. [api#3703](https://github.com/unifesspa-edu-br/uniplus-api/issues/3703)
+
+## Emenda (2026-12-18) — o atendimento especializado só é obrigatório com prova presencial
+
+**Contexto.** O item 5 da emenda de 2026-12-15 exigia ao menos um item de atendimento especializado na publicação e na retificação, sem exceção. O processo sem prova (por exemplo, o que classifica pela nota do ENEM) não oferece atendimento (UNI-REQ-0012), e a exigência impedia retificar os processos já publicados sem item.
+
+**Decisão.** (Decisão do líder técnico de 18/12/2026.) A publicação e a retificação exigem ao menos um item ofertado (condição, recurso ou tipo de deficiência) apenas quando o processo declara prova presencial. Com `provaPresencial.temProvaPresencial` falso, o bloco `atendimento` pode ficar sem item, na publicação nova e na retificação. Com a prova ainda por declarar, só a falta dessa declaração é apontada (ADR-0174, Emenda 1). O rascunho continua salvando sem item. Esta emenda substitui, no item 5 da emenda de 2026-12-15, a frase «a publicação e a retificação exigem ao menos um item» e «nenhum bloco do documento é exceção à regra»; o resto do item continua valendo: o atendimento sem item segue «não configurado» na conferência da tela e na leitura do documento.
+
+**Consequências.** Nenhum código de erro novo, nenhuma migration e nenhuma mudança no contrato REST. O registro da configuração publicada grava o bloco de atendimento vazio quando o processo não tem item, e a leitura e a exportação reproduzem o mesmo bloco. A conferência `atendimento_especializado_ausente` passa a depender da declaração da prova presencial; a retificação que passa a declarar prova presencial já exige o item.
+
+**Referências.** [api#3889](https://github.com/unifesspa-edu-br/uniplus-api/issues/3889); [api#3818](https://github.com/unifesspa-edu-br/uniplus-api/issues/3818).
