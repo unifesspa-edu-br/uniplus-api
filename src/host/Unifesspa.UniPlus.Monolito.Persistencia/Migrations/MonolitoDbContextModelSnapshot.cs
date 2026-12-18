@@ -15039,6 +15039,132 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.DecisaoDaHomologacaoDaInscricao", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id")
+                        .HasComment("Identificador da decisão.");
+
+                    b.Property<Guid>("BancaId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("banca_id")
+                        .HasComment("Banca que tomou a decisão.");
+
+                    b.Property<int>("CicloDoItem")
+                        .HasColumnType("integer")
+                        .HasColumnName("ciclo_do_item")
+                        .HasComment("Ciclo do item do edital.");
+
+                    b.Property<DateTimeOffset>("DecididoEm")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("decidido_em")
+                        .HasComment("Instante da decisão.");
+
+                    b.Property<string>("DecididoPor")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)")
+                        .HasColumnName("decidido_por_conta")
+                        .HasComment("Conta de quem decidiu.");
+
+                    b.Property<string>("DecididoPorNome")
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)")
+                        .HasColumnName("decidido_por_nome")
+                        .HasComment("Nome de quem decidiu no momento da decisão.");
+
+                    b.Property<Guid>("InscricaoId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("inscricao_id")
+                        .HasComment("Inscrição avaliada.");
+
+                    b.Property<string>("ItemDoEdital")
+                        .IsRequired()
+                        .HasMaxLength(160)
+                        .HasColumnType("character varying(160)")
+                        .HasColumnName("item_do_edital")
+                        .HasComment("Chave do item do edital.");
+
+                    b.Property<Guid>("MotivoId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("motivo_id")
+                        .HasComment("Motivo da decisão.");
+
+                    b.Property<Guid>("ProcessoSeletivoId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("processo_seletivo_id")
+                        .HasComment("Processo seletivo da decisão.");
+
+                    b.Property<string>("Resultado")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)")
+                        .HasColumnName("resultado")
+                        .HasComment("Resultado da decisão. Códigos: DEFERIDA, INDEFERIDA.");
+
+                    b.Property<Guid?>("SubstituiId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("substitui_id")
+                        .HasComment("Decisão anterior substituída.");
+
+                    b.Property<byte[]>("TextoComplementar")
+                        .HasColumnType("bytea")
+                        .HasColumnName("texto_complementar_cifrado")
+                        .HasComment("Texto complementar guardado de forma protegida.");
+
+                    b.Property<Guid>("VersaoConfiguracaoId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("versao_configuracao_id")
+                        .HasComment("Versão da configuração em que a decisão foi tomada.");
+
+                    b.HasKey("Id")
+                        .HasName("pk_decisoes_da_homologacao");
+
+                    b.HasAlternateKey("Id", "InscricaoId", "ItemDoEdital", "CicloDoItem")
+                        .HasName("uq_decisoes_da_homologacao_ocorrencia");
+
+                    b.HasIndex("MotivoId")
+                        .HasDatabaseName("ix_decisoes_da_homologacao_motivo_id");
+
+                    b.HasIndex("SubstituiId")
+                        .IsUnique()
+                        .HasDatabaseName("ux_decisoes_da_homologacao_substitui")
+                        .HasFilter("substitui_id IS NOT NULL");
+
+                    b.HasIndex("BancaId", "ProcessoSeletivoId")
+                        .HasDatabaseName("ix_decisoes_da_homologacao_banca_id_processo_seletivo_id");
+
+                    b.HasIndex("VersaoConfiguracaoId", "ProcessoSeletivoId")
+                        .HasDatabaseName("ix_decisoes_da_homologacao_versao_configuracao_id_processo_sel");
+
+                    b.HasIndex("InscricaoId", "ItemDoEdital", "CicloDoItem")
+                        .IsUnique()
+                        .HasDatabaseName("ux_decisoes_da_homologacao_primeira")
+                        .HasFilter("substitui_id IS NULL");
+
+                    b.HasIndex("ProcessoSeletivoId", "ItemDoEdital", "CicloDoItem")
+                        .HasDatabaseName("ix_decisoes_da_homologacao_processo_item_ciclo");
+
+                    b.HasIndex("SubstituiId", "InscricaoId", "ItemDoEdital", "CicloDoItem")
+                        .HasDatabaseName("ix_decisoes_da_homologacao_substitui_id_inscricao_id_item_do_e");
+
+                    b.ToTable("decisoes_da_homologacao", "selecao", t =>
+                        {
+                            t.HasComment("Decisões da banca sobre a homologação das inscrições.");
+
+                            t.HasCheckConstraint("ck_decisoes_da_homologacao_ciclo", "ciclo_do_item >= 1");
+
+                            t.HasCheckConstraint("ck_decisoes_da_homologacao_cifra", "octet_length(texto_complementar_cifrado) > 0 AND octet_length(texto_complementar_cifrado) <= 2800");
+
+                            t.HasCheckConstraint("ck_decisoes_da_homologacao_resultado", "resultado IN ('DEFERIDA', 'INDEFERIDA')");
+
+                            t.HasCheckConstraint("ck_decisoes_da_homologacao_substitui", "substitui_id <> id");
+
+                            t.HasCheckConstraint("ck_decisoes_da_homologacao_texto", "resultado <> 'DEFERIDA' OR texto_complementar_cifrado IS NULL");
+                        });
+                });
+
             modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.DeficienciaAtendida", b =>
                 {
                     b.Property<Guid>("Id")
@@ -25634,6 +25760,53 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_dados_dos_formularios_processo_seletivo_processo_seletivo_id");
+                });
+
+            modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.DecisaoDaHomologacaoDaInscricao", b =>
+                {
+                    b.HasOne("Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Records.InscricaoRecord", null)
+                        .WithMany()
+                        .HasForeignKey("InscricaoId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_decisoes_da_homologacao_inscricao");
+
+                    b.HasOne("Unifesspa.UniPlus.Selecao.Domain.Entities.MotivoDeDecisaoDoProcesso", null)
+                        .WithMany()
+                        .HasForeignKey("MotivoId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_decisoes_da_homologacao_motivo");
+
+                    b.HasOne("Unifesspa.UniPlus.Selecao.Domain.Entities.ProcessoSeletivo", null)
+                        .WithMany()
+                        .HasForeignKey("ProcessoSeletivoId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_decisoes_da_homologacao_processo");
+
+                    b.HasOne("Unifesspa.UniPlus.Selecao.Domain.Entities.IdentidadeDaBanca", null)
+                        .WithMany()
+                        .HasForeignKey("BancaId", "ProcessoSeletivoId")
+                        .HasPrincipalKey("Id", "ProcessoSeletivoId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_decisoes_da_homologacao_banca");
+
+                    b.HasOne("Unifesspa.UniPlus.Selecao.Domain.Entities.VersaoConfiguracao", null)
+                        .WithMany()
+                        .HasForeignKey("VersaoConfiguracaoId", "ProcessoSeletivoId")
+                        .HasPrincipalKey("Id", "ProcessoSeletivoId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_decisoes_da_homologacao_versao");
+
+                    b.HasOne("Unifesspa.UniPlus.Selecao.Domain.Entities.DecisaoDaHomologacaoDaInscricao", null)
+                        .WithMany()
+                        .HasForeignKey("SubstituiId", "InscricaoId", "ItemDoEdital", "CicloDoItem")
+                        .HasPrincipalKey("Id", "InscricaoId", "ItemDoEdital", "CicloDoItem")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_decisoes_da_homologacao_anterior");
                 });
 
             modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.DeficienciaAtendida", b =>

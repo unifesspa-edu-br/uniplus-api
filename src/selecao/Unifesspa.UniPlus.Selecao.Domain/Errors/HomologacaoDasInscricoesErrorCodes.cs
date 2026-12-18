@@ -7,6 +7,9 @@ namespace Unifesspa.UniPlus.Selecao.Domain.Errors;
 /// </summary>
 public static class HomologacaoDasInscricoesErrorCodes
 {
+    public const string ResultadoDaDecisaoInvalido = "uniplus.selecao.decisao_da_homologacao.resultado_invalido";
+    public const string TextoComplementarSoNoIndeferimento = "uniplus.selecao.decisao_da_homologacao.texto_complementar_so_no_indeferimento";
+
     public const string ItemNaoCorrespondeAoResultado = "HomologacaoDasInscricoes.ItemNaoCorrespondeAoResultado";
     public const string CicloNaoVigente = "HomologacaoDasInscricoes.CicloNaoVigente";
     public const string FaseSemRegra = "HomologacaoDasInscricoes.FaseSemRegra";
