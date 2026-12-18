@@ -125,10 +125,22 @@ public sealed class ParidadeDoDocumentoComATelaTests
         processo.Processo.DefinirProvaPresencial(true, [new("1504208", "PA")], LimiteDeMunicipios).IsSuccess.Should().BeTrue();
         processo.Processo.DefinirAtendimentoEspecializado(AtendimentoComOferta(especie)).IsSuccess.Should().BeTrue();
         ConfiguracaoLida lida = Ler(processo, static documento => documento);
+        ConferirOfertaLida(lida.Configuracao.Vagas.AtendimentoEspecializado!, especie);
         IReadOnlyList<ItemConformidade> tela = ChecklistDeConformidade.AvaliarConformidade(processo.Processo.Declaracao(), CadastrosDaTela(processo));
         IReadOnlyList<ItemConformidade> documento = ChecklistDeConformidade.AvaliarConformidade(lida.Configuracao, CadastrosDoDocumento(processo, lida));
         documento.Should().Equal(tela);
         documento.Should().ContainSingle(item => item.Codigo == "atendimento_especializado_ausente" && item.Ok);
+    }
+
+    private static void ConferirOfertaLida(AtendimentoEspecializado atendimento, string especie)
+    {
+        switch (especie)
+        {
+            case "condicao": atendimento.Condicoes.Should().Contain(item => item.CondicaoCodigo == "LACTANTE"); break;
+            case "recurso": atendimento.Recursos.Should().Contain(item => item.RecursoCodigo == "LEDOR"); break;
+            case "deficiencia": atendimento.TiposDeficiencia.Should().Contain(item => item.TipoDeficienciaCodigo == "VISUAL"); break;
+            default: throw new ArgumentOutOfRangeException(nameof(especie));
+        }
     }
 
     private static AtendimentoEspecializado AtendimentoComOferta(string especie) => especie switch
