@@ -20,9 +20,13 @@ internal static class DatasUteisContadas
         return dias.EhUtil(data) ? instante : DiaCivilNoFuso.Instante(Proxima(data, dias), hora, dias.Fuso);
     }
 
-    internal static DateTimeOffset Avancar(DateTimeOffset inicio, decimal quantidade, DiasUteisDaLocalidade dias)
+    internal static DateTimeOffset Avancar(DateTimeOffset divulgacao, decimal quantidade, DiasUteisDaLocalidade dias)
     {
-        (DateOnly data, TimeOnly hora) = DiaCivilNoFuso.DataEHora(inicio, dias.Fuso);
+        (DateOnly data, TimeOnly hora) = DiaCivilNoFuso.DataEHora(divulgacao, dias.Fuso);
+        if (!dias.EhUtil(data))
+        {
+            data = Proxima(data, dias);
+        }
         for (decimal indice = 0; indice < quantidade; indice++)
         {
             data = Proxima(data, dias);
