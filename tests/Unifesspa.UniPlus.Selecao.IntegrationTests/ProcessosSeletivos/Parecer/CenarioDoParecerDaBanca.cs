@@ -75,6 +75,39 @@ internal sealed class CenarioDoParecerDaBanca(
         return ids;
     }
 
+    internal async Task<IReadOnlyList<Guid>> CriarInscricoesEmLoteAsync(int quantidade)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegative(quantidade);
+        Guid[] ids = Enumerable.Range(0, quantidade).Select(_ => Guid.NewGuid()).ToArray();
+        designacoes.Contexto.Inscricoes.AddRange(ids.Select(CriarRegistro));
+        await designacoes.Contexto.SaveChangesAsync();
+        await InserirComprovantesEmLoteAsync(ids);
+        return ids;
+    }
+
+    private InscricaoRecord CriarRegistro(Guid id) => new()
+    {
+        Id = id, ProcessoSeletivoId = ProcessoId, VersaoFormularioId = designacoes.VersaoId,
+        CpfIndice = Guid.NewGuid().ToByteArray(), ContaId = id.ToString(), EmissorToken = TestAuthHandler.DefaultIssuer,
+        Situacao = SituacaoInscricao.Enviada, NumeroInscricao = id.ToString("N")[..20], Revisao = 1, CreatedAt = DateTimeOffset.UtcNow,
+    };
+
+    private async Task InserirComprovantesEmLoteAsync(Guid[] ids)
+    {
+        await using NpgsqlConnection conexao = new(fixture.ConnectionString);
+        await conexao.OpenAsync();
+        await using NpgsqlCommand comando = new("""
+            INSERT INTO selecao.comprovantes_inscricao
+                (id, inscricao_id, numero_inscricao, instante, hash_integridade, respostas, derivados, grupos, aceites, documentos, modalidades)
+            SELECT gen_random_uuid(), id, left(replace(id::text, '-', ''), 20), now(), repeat('a', 64),
+                '{}'::jsonb, '{}'::jsonb, '{}'::jsonb, '[]'::jsonb, '[]'::jsonb, @modalidades::jsonb
+            FROM unnest(@ids::uuid[]) AS id
+            """, conexao);
+        comando.Parameters.AddWithValue("ids", ids);
+        comando.Parameters.AddWithValue("modalidades", JsonSerializer.Serialize(new[] { new ModalidadeDeConcorrencia("AC", "Ampla concorrência", 1) }));
+        await comando.ExecuteNonQueryAsync();
+    }
+
     private async Task<Guid> CriarInscricaoAsync()
     {
         Guid id = Guid.NewGuid();
