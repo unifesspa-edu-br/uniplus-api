@@ -20,23 +20,37 @@ internal static class ExemploDeConfiguracao
     private static ReferenciaRegra Regra(string codigo, char semente) =>
         ReferenciaRegra.De(codigo, "v1", new string(semente, 64));
 
-    internal static EntradaCanonicalizacao Entrada()
+    internal static EntradaCanonicalizacao Entrada() => EntradaComAtendimento(AtendimentoEspecializado.Criar([], [], []).Value!);
+
+    /// <summary>O processo sem nenhum atendimento especializado declarado: o estado em que a retificação mantém a ausência da versão vigente.</summary>
+    internal static EntradaCanonicalizacao EntradaSemAtendimento() => EntradaComAtendimento(null);
+
+    private static EntradaCanonicalizacao EntradaComAtendimento(AtendimentoEspecializado? atendimento)
     {
         ProcessoSeletivo processo = ProcessoSeletivo.Criar("PS Exemplo", TiposDeProcessoDeTeste.Sisu, OrigemCandidatos.ImportacaoExterna, Guid.NewGuid(), Unifesspa.UniPlus.Selecao.Domain.ValueObjects.UnidadeAdministradoraSnapshot.Criar("CEPS", "CEPS", "ceps", "Centro de Processos Seletivos", "ADMINISTRATIVA").Value!, LocalidadeRegente.Criar("1504208", "Marabá", "PA").Value!, IdentificadoresDeTeste.Novo());
 
         DefinirEtapa(processo);
         DefinirCronograma(processo);
-        processo.DefinirAtendimentoEspecializado(AtendimentoEspecializado.Criar([], [], []).Value!);
+        DefinirAtendimento(processo, atendimento);
         DefinirVagas(processo);
         DefinirClassificacao(processo);
-        DadosEdital dados = DadosEdital.Criar(
-            numero: "001/2026",
-            periodoInscricaoInicio: new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.FromHours(-3)),
-            periodoInscricaoFim: new DateTimeOffset(2026, 1, 31, 23, 59, 59, TimeSpan.FromHours(-3)),
-            documentoEditalId: new Guid("33333333-3333-3333-3333-333333333333")).Value!;
 
-        return new EntradaCanonicalizacao(processo, dados, new string('a', 64), FusoInstitucional.ZoneId, Retificacao: null, Conformidade: null, DadosDeCatalogo: new DadosDeCatalogoDaConfiguracaoPublicada());
+        return new EntradaCanonicalizacao(processo, DadosDoEdital(), new string('a', 64), FusoInstitucional.ZoneId, Retificacao: null, Conformidade: null, DadosDeCatalogo: new DadosDeCatalogoDaConfiguracaoPublicada());
     }
+
+    private static void DefinirAtendimento(ProcessoSeletivo processo, AtendimentoEspecializado? atendimento)
+    {
+        if (atendimento is not null)
+        {
+            processo.DefinirAtendimentoEspecializado(atendimento);
+        }
+    }
+
+    private static DadosEdital DadosDoEdital() => DadosEdital.Criar(
+        numero: "001/2026",
+        periodoInscricaoInicio: new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.FromHours(-3)),
+        periodoInscricaoFim: new DateTimeOffset(2026, 1, 31, 23, 59, 59, TimeSpan.FromHours(-3)),
+        documentoEditalId: new Guid("33333333-3333-3333-3333-333333333333")).Value!;
 
     private static void DefinirEtapa(ProcessoSeletivo processo)
     {

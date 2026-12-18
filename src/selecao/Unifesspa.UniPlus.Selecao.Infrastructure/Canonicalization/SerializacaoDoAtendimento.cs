@@ -12,19 +12,17 @@ internal static class SerializacaoDoAtendimento
 {
     internal static JsonObject SerializarAtendimento(ProcessoSeletivo processo)
     {
-        AtendimentoEspecializado atendimento = AtendimentoDefinido(processo);
+        // Processo sem prova presencial pode ser publicado e retificado sem atendimento; nesse caso, o registro
+        // guarda as três listas vazias, como nos processos com atendimento sem item.
+        AtendimentoEspecializado? atendimento = processo.AtendimentoEspecializado;
 
         return new JsonObject
         {
-            ["condicoes"] = SerializarCondicoes(atendimento.Condicoes),
-            ["recursos"] = SerializarRecursos(atendimento.Recursos),
-            ["tiposDeficiencia"] = SerializarTiposDeDeficiencia(atendimento.TiposDeficiencia),
+            ["condicoes"] = SerializarCondicoes(atendimento?.Condicoes ?? []),
+            ["recursos"] = SerializarRecursos(atendimento?.Recursos ?? []),
+            ["tiposDeficiencia"] = SerializarTiposDeDeficiencia(atendimento?.TiposDeficiencia ?? []),
         };
     }
-
-    private static AtendimentoEspecializado AtendimentoDefinido(ProcessoSeletivo processo) =>
-        processo.AtendimentoEspecializado ?? throw new InvalidOperationException(
-            "Canonicalização de processo sem atendimento especializado — a verificação de conformidade deveria ter recusado a transição antes deste ponto.");
 
     private static JsonArray SerializarCondicoes(IEnumerable<CondicaoOfertada> condicoes) =>
         new([.. condicoes
