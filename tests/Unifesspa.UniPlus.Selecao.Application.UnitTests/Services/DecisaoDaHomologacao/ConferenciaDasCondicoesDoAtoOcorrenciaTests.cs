@@ -1,6 +1,7 @@
 namespace Unifesspa.UniPlus.Selecao.Application.UnitTests.Services.DecisaoDaHomologacao;
 
 using AwesomeAssertions;
+
 using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Selecao.Application.Services.DecisaoDaHomologacao;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;

@@ -1,6 +1,7 @@
 namespace Unifesspa.UniPlus.Selecao.API.Authorization;
 
 using Microsoft.AspNetCore.Mvc.Filters;
+
 using Unifesspa.UniPlus.Authorization.Abstractions;
 using Unifesspa.UniPlus.Authorization.Contracts;
 using Unifesspa.UniPlus.Infrastructure.Core.Authorization;

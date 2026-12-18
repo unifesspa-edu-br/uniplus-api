@@ -1,6 +1,7 @@
 namespace Unifesspa.UniPlus.Selecao.Application.UnitTests.Services.DecisaoDaHomologacao;
 
 using NSubstitute;
+
 using Unifesspa.UniPlus.Authorization.Abstractions;
 using Unifesspa.UniPlus.Authorization.Contracts;
 using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
@@ -63,8 +64,12 @@ internal sealed class CenarioDaConferenciaDoAto
 
     private static FaseDaVersaoPublicada Fase(Guid origem, int ordem) => new()
     {
-        Id = Guid.NewGuid(), TipoFaseOrigemId = origem, Codigo = "FASE", TipoFaseNome = "Fase",
-        Periodo = new(null, null), Posicao = new(ordem, false),
+        Id = Guid.NewGuid(),
+        TipoFaseOrigemId = origem,
+        Codigo = "FASE",
+        TipoFaseNome = "Fase",
+        Periodo = new(null, null),
+        Posicao = new(ordem, false),
     };
 
     internal Task<CondicoesDoAto> ConferirAsync(Guid motivo, string? resultado = "DEFERIDA", string? texto = null)

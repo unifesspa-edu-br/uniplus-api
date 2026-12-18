@@ -2,6 +2,7 @@ namespace Unifesspa.UniPlus.Selecao.Infrastructure.UnitTests;
 
 using AwesomeAssertions;
 
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Cronograma;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Repositories;
 
@@ -13,7 +14,7 @@ public sealed class FonteDaAvaliacaoDaHomologacaoTests
         Guid fase = Guid.NewGuid();
         Guid outraFase = Guid.NewGuid();
         DateTimeOffset instante = DateTimeOffset.UtcNow;
-        var resultado = FonteDaAvaliacaoDaHomologacao.PorFase([
+        IReadOnlyList<AvaliacaoIniciadaNoLugar> resultado = FonteDaAvaliacaoDaHomologacao.PorFase([
             (IdentidadeDoItemDoEdital.DaFase(fase, "A", null).Chave, instante.AddHours(2)),
             (IdentidadeDoItemDoEdital.DaFase(fase, "B", null).Chave, instante),
             (IdentidadeDoItemDoEdital.DaFase(outraFase, "A", null).Chave, instante.AddHours(1)),
