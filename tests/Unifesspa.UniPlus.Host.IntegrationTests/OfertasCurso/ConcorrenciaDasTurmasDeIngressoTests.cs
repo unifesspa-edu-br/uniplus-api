@@ -2,6 +2,7 @@ namespace Unifesspa.UniPlus.Host.IntegrationTests.OfertasCurso;
 
 using System.Net;
 using System.Net.Http.Json;
+using System.Text.Json;
 
 using AwesomeAssertions;
 
@@ -33,6 +34,7 @@ public sealed class ConcorrenciaDasTurmasDeIngressoTests(MonolitoPostgresFixture
         try
         {
             respostas.Select(r => r.StatusCode).Should().BeEquivalentTo([HttpStatusCode.Created, recusa]);
+            await ConferirCodigoDaDisputaAsync(respostas, disputa);
             await ConferirPersistenciaAsync(oferta.Id);
         }
         finally
@@ -40,6 +42,19 @@ public sealed class ConcorrenciaDasTurmasDeIngressoTests(MonolitoPostgresFixture
             foreach (HttpResponseMessage resposta in respostas)
                 resposta.Dispose();
         }
+    }
+
+    private static async Task ConferirCodigoDaDisputaAsync(HttpResponseMessage[] respostas, string disputa)
+    {
+        string sufixo = disputa switch
+        {
+            "vagas" => "vagas_do_ano_acima_das_autorizadas",
+            "numero" => "numero_ja_em_uso_no_ano",
+            _ => "nome_ja_em_uso_no_periodo",
+        };
+        HttpResponseMessage recusa = respostas.Single(r => r.StatusCode != HttpStatusCode.Created);
+        JsonElement problema = await recusa.Content.ReadFromJsonAsync<JsonElement>();
+        problema.GetProperty("code").GetString().Should().Be($"uniplus.configuracao.turma_de_ingresso.{sufixo}");
     }
 
     [Theory]
@@ -79,6 +94,7 @@ public sealed class ConcorrenciaDasTurmasDeIngressoTests(MonolitoPostgresFixture
         {
             respostas.Count(r => r.StatusCode == HttpStatusCode.UnprocessableEntity).Should().Be(1);
             respostas.Count(r => r.StatusCode is HttpStatusCode.Created or HttpStatusCode.NoContent).Should().Be(1);
+            await ConferirCodigoDoLimiteAsync(respostas);
             await ConferirLimitePersistidoAsync(oferta.Id);
         }
         finally
@@ -86,6 +102,15 @@ public sealed class ConcorrenciaDasTurmasDeIngressoTests(MonolitoPostgresFixture
             foreach (HttpResponseMessage resposta in respostas)
                 resposta.Dispose();
         }
+    }
+
+    private static async Task ConferirCodigoDoLimiteAsync(HttpResponseMessage[] respostas)
+    {
+        HttpResponseMessage recusa = respostas.Single(r => r.StatusCode == HttpStatusCode.UnprocessableEntity);
+        JsonElement problema = await recusa.Content.ReadFromJsonAsync<JsonElement>();
+        problema.GetProperty("code").GetString().Should().BeOneOf(
+            "uniplus.configuracao.turma_de_ingresso.vagas_do_ano_acima_das_autorizadas",
+            "uniplus.configuracao.oferta_curso.vagas_anuais_abaixo_das_turmas");
     }
 
     private async Task<HttpResponseMessage[]> DisputarLimiteAsync(OfertaCurso oferta)

@@ -33,6 +33,33 @@ public sealed class TurmasDeIngressoEndpointTests(ConfiguracaoEndpointFixture fi
     }
 
     [Fact]
+    public async Task Criar_CampoInvalidoEConflitos_AcumulaNaOrdemComStatusDaPrimeiraRecusa()
+    {
+        var apoio = new ApoioDosEndpointsDeOfertaCurso(fixture);
+        DependenciasDaOferta dependencias = await apoio.SemearDependenciasAsync("turmas-precedencia");
+        using HttpClient client = fixture.Factory.CreateClient();
+        Guid ofertaId = await CriarOfertaAsync(client, CorpoOfertaCom(dependencias, ("vagasAnuaisAutorizadas", 30)));
+        using HttpResponseMessage criada = await EnviarTurmaAsync(client, ofertaId, Corpo(1, 2, 30));
+        criada.StatusCode.Should().Be(HttpStatusCode.Created, await criada.Content.ReadAsStringAsync());
+        object corpo = new { numero = 1, nome = "Primeira entrada", anoDeIngresso = 2027, periodoDeIngresso = 2, totalDeVagas = 1, identificadorDoCurriculoNoSistemaAcademico = new string('X', 51) };
+
+        using HttpResponseMessage resposta = await EnviarTurmaAsync(client, ofertaId, corpo);
+
+        await ConferirPrecedenciaAsync(resposta);
+    }
+
+    private static async Task ConferirPrecedenciaAsync(HttpResponseMessage resposta)
+    {
+        resposta.StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity);
+        using JsonDocument problema = JsonDocument.Parse(await resposta.Content.ReadAsStringAsync());
+        problema.RootElement.GetProperty("code").GetString().Should().Be("uniplus.configuracao.turma_de_ingresso.curriculo_invalido");
+        problema.RootElement.GetProperty("detail").GetString().Should().Be("Informe no máximo 50 caracteres.");
+        JsonElement.ArrayEnumerator erros = problema.RootElement.GetProperty("errors").EnumerateArray();
+        erros.Select(e => e.GetProperty("field").GetString()).Should().Equal("identificadorDoCurriculoNoSistemaAcademico", "totalDeVagas", "numero", "nome");
+        erros.Select(e => e.GetProperty("code").GetString()).Should().Equal("uniplus.configuracao.turma_de_ingresso.curriculo_invalido", "uniplus.configuracao.turma_de_ingresso.vagas_do_ano_acima_das_autorizadas", "uniplus.configuracao.turma_de_ingresso.numero_ja_em_uso_no_ano", "uniplus.configuracao.turma_de_ingresso.nome_ja_em_uso_no_periodo");
+    }
+
+    [Fact]
     public async Task Criar_ListarEExcluir_ReutilizaNumeroENome()
     {
         var apoio = new ApoioDosEndpointsDeOfertaCurso(fixture);
@@ -171,13 +198,18 @@ public sealed class TurmasDeIngressoEndpointTests(ConfiguracaoEndpointFixture fi
             "uniplus.configuracao.turma_de_ingresso.vagas_do_ano_acima_das_autorizadas");
     }
 
-    private static async Task ConferirLeituraEExclusaoAsync(HttpClient client, Guid ofertaId, Guid turmaId)
+    private async Task ConferirLeituraEExclusaoAsync(HttpClient client, Guid ofertaId, Guid turmaId)
     {
         using HttpResponseMessage leitura = await client.GetAsync(new Uri($"/api/configuracao/ofertas-curso/{ofertaId}/turmas", UriKind.Relative));
         leitura.StatusCode.Should().Be(HttpStatusCode.OK);
         using HttpRequestMessage excluir = NovoDeleteAdmin($"/api/configuracao/admin/ofertas-curso/{ofertaId}/turmas/{turmaId}");
         using HttpResponseMessage excluida = await client.SendAsync(excluir);
         excluida.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        using JsonDocument depois = JsonDocument.Parse(await client.GetStringAsync(new Uri($"/api/configuracao/ofertas-curso/{ofertaId}/turmas", UriKind.Relative)));
+        depois.RootElement.GetArrayLength().Should().Be(0);
+        await using AsyncServiceScope escopo = fixture.Factory.Services.CreateAsyncScope();
+        UniPlusDbContext banco = escopo.ServiceProvider.GetRequiredService<UniPlusDbContext>();
+        (await banco.Set<TurmaDeIngresso>().AnyAsync(t => t.Id == turmaId)).Should().BeFalse();
     }
 
     private static object Corpo(int numero, int periodo, int vagas) => new
