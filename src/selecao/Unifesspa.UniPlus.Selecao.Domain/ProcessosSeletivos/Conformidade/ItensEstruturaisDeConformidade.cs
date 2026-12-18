@@ -25,7 +25,7 @@ internal static class ItensEstruturaisDeConformidade
 
     /// <summary>
     /// As dimensões estruturalmente obrigatórias do agregado, que <see cref="ChecklistDeConformidade.CausasDeConformidade"/>
-    /// projeta numa causa por item pendente: atendimento especializado, distribuição de vagas, classificação, taxa e as
+    /// projeta numa causa por item pendente: atendimento especializado (só com prova presencial), distribuição de vagas, classificação, taxa e as
     /// declarações do FADA e dos critérios de desempate (obrigatórios só com inscrição própria; com resultado importado
     /// a lista já vem classificada).
     /// </summary>
@@ -50,12 +50,18 @@ internal static class ItensEstruturaisDeConformidade
         .. ItensDaClassificacaoBaseadaEmEnem(configuracao),
     ];
 
+    // O atendimento especializado é oferecido para quem faz prova: só o processo que declara prova presencial precisa ter ao
+    // menos um item ofertado. Com a prova por declarar, só a falta dessa declaração é apontada.
+    private static ItemConformidade ItemDoAtendimentoEspecializado(ConfiguracaoDeclarada configuracao) =>
+        new("atendimento_especializado_ausente", DimensaoConformidade.AtendimentoEspecializado, "Atendimento especializado (processo com prova presencial)",
+            configuracao.ProvaPresencial is not { TemProvaPresencial: true } || configuracao.Vagas.AtendimentoEspecializado?.TemItemOfertado() == true);
+
     // O candidato escolhe a oferta pelo nome congelado, então a distribuição definida antes de a oferta ser nomeada
     // precisa ser redefinida. O número de opções de curso é declaração obrigatória (a ausência nunca vale "1 opção") e
     // depende da distribuição: com mais opções que cursos o candidato não teria a 2ª para escolher.
     private static List<ItemConformidade> ItensDoAtendimentoEDasVagas(ConfiguracaoDeclarada configuracao) =>
     [
-        new ItemConformidade("atendimento_especializado_ausente", DimensaoConformidade.AtendimentoEspecializado, "Atendimento especializado", configuracao.Vagas.AtendimentoEspecializado?.TemItemOfertado() == true),
+        ItemDoAtendimentoEspecializado(configuracao),
         new ItemConformidade("distribuicao_vagas_ausente", DimensaoConformidade.DistribuicaoVagas, "Distribuição de vagas", configuracao.Vagas.DistribuicaoVagas.Count > 0),
         ItemDasOfertas(
             "distribuicao_vagas_oferta_sem_nome",

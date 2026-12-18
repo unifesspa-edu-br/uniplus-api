@@ -203,14 +203,15 @@ public sealed class ConformidadePublicabilidadeEstruturalDerivacaoEContraprovaTe
         return processo;
     }
 
-    // Sem AtendimentoEspecializado, a conferência dos itens estruturais fica pendente; a fase sem coleta de inscrição, com
-    // inscrição própria, deixa pendente a do cronograma.
+    // Com prova presencial e sem AtendimentoEspecializado, a conferência dos itens estruturais fica pendente; a fase sem coleta
+    // de inscrição, com inscrição própria, deixa pendente a do cronograma.
     private static ProcessoSeletivo ProcessoComAtendimentoECronogramaPendentes()
     {
         ProcessoSeletivo processo = ProcessoSeletivo.Criar(
             "PS Precedência", TiposDeProcessoDeTeste.Sisu, OrigemCandidatos.InscricaoPropria, Guid.NewGuid(),
             UnidadeAdministradoraSnapshot.Criar("CEPS", "CEPS", "ceps", "Centro de Processos Seletivos", "ADMINISTRATIVA").Value!,
             LocalidadeRegente.Criar("1504208", "Marabá", "PA").Value!, identificadorLegivel: IdentificadoresDeTeste.Novo());
+        processo.DefinirProvaPresencial(true, [new("1504208", "PA")], 100).IsSuccess.Should().BeTrue();
         processo.DefinirDistribuicaoVagas([DistribuicaoAmpla(10)], DadosDeModalidadeDeTeste.DoCatalogo).IsSuccess.Should().BeTrue();
         processo.DefinirClassificacao(ClassificacaoImportada()).IsSuccess.Should().BeTrue();
         processo.DefinirCronogramaFases([FaseBase(coletaInscricao: false)], [], new([])).IsSuccess.Should().BeTrue();

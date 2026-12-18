@@ -63,7 +63,9 @@ public sealed class ObterConformidadeProcessoSeletivoQueryHandlerTests
     [Fact(DisplayName = "Handle com processo sem atendimento nem cronograma devolve os dois pendentes (Etapas não é item incondicional)")]
     public async Task Handle_EtapasSemAtendimento_ChecklistParcial()
     {
-        ConformidadeProcessoSeletivoDto? result = await ConformidadeAsync(SoComAsEtapas());
+        ProcessoSeletivo processo = SoComAsEtapas();
+        processo.DefinirProvaPresencial(true, [], 100).IsSuccess.Should().BeTrue();
+        ConformidadeProcessoSeletivoDto? result = await ConformidadeAsync(processo);
 
         result.Should().NotBeNull();
         // Etapa não é item do checklist: um processo sem prova

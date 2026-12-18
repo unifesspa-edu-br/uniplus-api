@@ -38,7 +38,6 @@ public sealed class ConformidadeLegalComRecusaDoEditalTests
     // A conformidade legal fica de fora porque, sem período resolvido, falta o dia de referência dela.
     private static readonly (string? Campo, string Codigo)[] RecusasDaFaseSemJanela =
     [
-        ("/atendimento", "ProcessoSeletivo.ConformidadeInsuficiente"),
         ("/distribuicaoVagas", "ProcessoSeletivo.ConformidadeInsuficiente"),
         ("/distribuicaoVagas", "ProcessoSeletivo.ConformidadeInsuficiente"),
         ("/classificacao", "ProcessoSeletivo.ConformidadeInsuficiente"),
