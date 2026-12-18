@@ -119,6 +119,7 @@ internal static class ItensDoChecklistDoEnvelopeFechado
         "cronograma_candidatos_atendidos_das_bancas",
         "cronograma_procedimento_de_recurso",
         "cronograma_formulario_do_recurso",
+        "cronograma_efeito_suspensivo_aceito",
         "cronograma_etapa_fora_da_janela_da_fase",
         "cronograma_tipo_de_ato_com_versao_vigente",
         "cronograma_resultado_declarado_com_papel",

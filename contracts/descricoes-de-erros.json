@@ -21239,6 +21239,22 @@
       ]
     },
     {
+      "codigo": "uniplus.selecao.efeito_suspensivo.ainda_nao_aceito",
+      "requisitos": [
+        "UNI-REQ-0440"
+      ],
+      "oQueAconteceu": [
+        "O recurso de uma fase ou de uma etapa declara um **efeito suspensivo** (`PARA_TODOS_OS_RECURSOS` ou `UNIDADE_DECIDE_EM_CADA_RECURSO`), e o sistema ainda não suspende as fases seguintes nem os atos que não podem ser desfeitos. Por isso a declaração não é aceita, na publicação nem na retificação. A recusa sai com **422**, nada é gravado, e o campo recusado é `fases[i].regraRecurso.efeitoSuspensivo` ou `etapas[i].recursos[j].efeitoSuspensivo`, em que `i` é a posição da fase ou da etapa e `j`, a do recurso na etapa.",
+        "A recusa acompanha as demais recusas da publicação ou da retificação: todas saem juntas, na mesma resposta."
+      ],
+      "comoResolver": [
+        "Declare, em `efeitoSuspensivo`, o código `SEM_EFEITO_SUSPENSIVO` em cada recurso apontado. A escolha volta a ser aceita quando o sistema passar a suspender as fases seguintes e os atos que não podem ser desfeitos."
+      ],
+      "ondeAparece": [
+        "Publicação e retificação do processo seletivo"
+      ]
+    },
+    {
       "codigo": "uniplus.selecao.envelope_codec.algoritmo_nao_suportado",
       "requisitos": [
         "UNI-REQ-0019"

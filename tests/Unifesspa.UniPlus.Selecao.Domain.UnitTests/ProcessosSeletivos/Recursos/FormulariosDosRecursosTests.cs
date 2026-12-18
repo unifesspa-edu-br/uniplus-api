@@ -125,13 +125,10 @@ public sealed class FormulariosDosRecursosTests
 
 internal static class ApoioDosFormulariosDosRecursos
 {
-    internal static ConfiguracaoDeclarada Configuracao(string? codigo, bool? mesmaFase, bool obrigatorio, bool criarFormulario = false)
+    internal static ConfiguracaoDeclarada Configuracao(
+        string? codigo, bool? mesmaFase, bool obrigatorio, bool criarFormulario = false, string efeitoSuspensivo = "SEM_EFEITO_SUSPENSIVO")
     {
-        RegraRecursoFase regra = RegraRecursoFase.Criar(
-            ReferenciaRegra.De(RegraDePrazoDoRecurso.ContadoDaPublicacaoDoAto.Codigo(), "v1", new string('a', 64)),
-            ParametrosDoRecursoDeTeste.Declarados(48m, UnidadePrazo.Horas) with { FormularioCodigo = codigo },
-            ProcessoConformeFactory.ProdutoPreliminarId).Value!;
-        FaseCronograma fase = ProcessoConformeFactory.FaseConforme(regra);
+        FaseCronograma fase = FaseComRecurso(codigo, efeitoSuspensivo);
         ProcessoSeletivo processo = ProcessoConformeFactory.Criar(fase: fase);
         FaseCronograma outra = new ModeloDeFase("OUTRA", 2).Criar();
         ConfiguracaoDeclarada declaracao = ComOutraFase(processo.Declaracao(), outra);
@@ -139,13 +136,22 @@ internal static class ApoioDosFormulariosDosRecursos
         return ComFormulario(declaracao, cronograma, codigo, mesmaFase, obrigatorio, criarFormulario);
     }
 
-    internal static ConfiguracaoDeclarada ComEtapa(string? codigo, bool? mesmaFase, bool obrigatorio)
+    internal static FaseCronograma FaseComRecurso(string? formularioCodigo, string efeitoSuspensivo)
+    {
+        RegraRecursoFase regra = RegraRecursoFase.Criar(
+            ReferenciaRegra.De(RegraDePrazoDoRecurso.ContadoDaPublicacaoDoAto.Codigo(), "v1", new string('a', 64)),
+            ParametrosDoRecursoDeTeste.Declarados(48m, UnidadePrazo.Horas, efeitoSuspensivo: efeitoSuspensivo) with { FormularioCodigo = formularioCodigo },
+            ProcessoConformeFactory.ProdutoPreliminarId).Value!;
+        return ProcessoConformeFactory.FaseConforme(regra);
+    }
+
+    internal static ConfiguracaoDeclarada ComEtapa(string? codigo, bool? mesmaFase, bool obrigatorio, string efeitoSuspensivo = "SEM_EFEITO_SUSPENSIVO")
     {
         ConfiguracaoDeclarada configuracao = Configuracao(codigo, mesmaFase, obrigatorio);
         EtapaProcesso etapa = PendenciasDosProcedimentosDeRecursoTests.EtapaComJanela(ProcedimentosDeRecurso.Nenhum);
         RecursoDaEtapa original = etapa.Recursos.Single();
         RecursoDaEtapa recurso = RecursoDaEtapa.Criar(original.Regra,
-            ParametrosDoRecursoDeTeste.Declarados(48m, UnidadePrazo.Horas) with { FormularioCodigo = codigo }, original.ProdutoAncoraId).Value!;
+            ParametrosDoRecursoDeTeste.Declarados(48m, UnidadePrazo.Horas, efeitoSuspensivo: efeitoSuspensivo) with { FormularioCodigo = codigo }, original.ProdutoAncoraId).Value!;
         etapa.DefinirRecursos([recurso]).IsSuccess.Should().BeTrue();
         ProcessoSeletivo processo = ProcessoConformeFactory.Criar();
         processo.DefinirEtapas([etapa], new([])).IsSuccess.Should().BeTrue();
