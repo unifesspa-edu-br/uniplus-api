@@ -32,10 +32,23 @@ public sealed class VolumeDoParecerEndpointTests(CascadingFixture fixture, ITest
     public async Task Decidir_MuitasInscricoesFavoraveis_GravaTodosOsDeferimentos(int quantidade)
     {
         await using CenarioDoParecerDaBanca c = await CenarioDoParecerDaBanca.CriarAsync(fixture, CriarContexto);
-        IReadOnlyList<Guid> ids = await c.CriarInscricoesEmLoteAsync(quantidade);
         ContadorDeComandosDoParecer contador = new();
         await using WebApplicationFactory<Unifesspa.UniPlus.Host.HostAssemblyMarker> host = CriarHost(contador);
+        await AquecerAsync(c, host);
+        contador.Reiniciar();
+        IReadOnlyList<Guid> ids = await c.CriarInscricoesEmLoteAsync(quantidade);
         await MedirEConferirAsync(c, ids, quantidade, host, contador);
+    }
+
+    private static async Task AquecerAsync(CenarioDoParecerDaBanca c,
+        WebApplicationFactory<Unifesspa.UniPlus.Host.HostAssemblyMarker> host)
+    {
+        IReadOnlyList<Guid> ids = await c.CriarInscricoesEmLoteAsync(20);
+        using HttpClient cliente = host.CreateClient();
+        using HttpRequestMessage pedido = CriarPedido(c, ids);
+        using HttpResponseMessage resposta = await cliente.SendAsync(pedido);
+        string corpo = await resposta.Content.ReadAsStringAsync();
+        resposta.StatusCode.Should().Be(HttpStatusCode.OK, corpo);
     }
 
     private async Task MedirEConferirAsync(CenarioDoParecerDaBanca c, IReadOnlyList<Guid> ids, int quantidade,
@@ -43,14 +56,13 @@ public sealed class VolumeDoParecerEndpointTests(CascadingFixture fixture, ITest
     {
         using HttpClient cliente = host.CreateClient();
         using HttpRequestMessage pedido = CriarPedido(c, ids);
-        contador.Reiniciar();
         Stopwatch relogio = Stopwatch.StartNew();
         using HttpResponseMessage resposta = await cliente.SendAsync(pedido);
         relogio.Stop();
         Imprimir(quantidade, relogio, contador);
         string corpo = await resposta.Content.ReadAsStringAsync();
         resposta.StatusCode.Should().Be(HttpStatusCode.OK, corpo);
-        (await c.LerDecisoesAsync()).Should().HaveCount(quantidade);
+        (await c.LerDecisoesAsync()).Should().HaveCount(quantidade + 20);
     }
 
     private void Imprimir(int quantidade, Stopwatch relogio, ContadorDeComandosDoParecer contador)
