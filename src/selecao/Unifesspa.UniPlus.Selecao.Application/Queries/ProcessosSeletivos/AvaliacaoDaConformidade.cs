@@ -72,7 +72,7 @@ public sealed class AvaliacaoDaConformidade(
         LeiturasDoPainel leituras = await cadastros.LerAsync(processo, publicada, escolhidos, cancellationToken).ConfigureAwait(false);
         CatalogoVivo catalogo = await catalogos.LerAsync(processo, cancellationToken).ConfigureAwait(false);
 
-        DeclaracoesAusentesEmFasesProtegidas ausentes = await versaoPublicada.LerAusenciasAsync(processo.Id, publicada, relogio.GetUtcNow(), cancellationToken).ConfigureAwait(false);
+        DeclaracoesMantidasAusentes ausentes = await versaoPublicada.LerAusenciasAsync(processo.Id, publicada, relogio.GetUtcNow(), cancellationToken).ConfigureAwait(false);
         return Projetar(processo, processo.Declaracao(), leituras, catalogo, publicada, ItensDaAprovacao(processo, catalogo), ausentes);
     }
 
@@ -99,13 +99,13 @@ public sealed class AvaliacaoDaConformidade(
         ConfiguracaoDeclarada declaracao = origem.DeclaracaoConferida(processo);
 
         VersaoPublicadaNoPainel publicada = await versaoPublicada.LerAsync(processo.Id, cancellationToken).ConfigureAwait(false);
-        DeclaracoesAusentesEmFasesProtegidas ausentes = await versaoPublicada.LerAusenciasAsync(processo.Id, publicada, origem.Instante.Instante, cancellationToken).ConfigureAwait(false);
+        DeclaracoesMantidasAusentes ausentes = await versaoPublicada.LerAusenciasAsync(processo.Id, publicada, origem.Instante.Instante, cancellationToken).ConfigureAwait(false);
         return Projetar(processo, declaracao, leituras, catalogo, VersaoPublicadaNoPainel.Nenhuma, [.. daAprovacao, .. ItensDaRecopia(recopiado, declaracao, origem)], ausentes);
     }
 
     private ConformidadeProcessoSeletivoDto Projetar(
         ProcessoSeletivo processo, ConfiguracaoDeclarada declaracao, LeiturasDoPainel leituras, CatalogoVivo catalogo, VersaoPublicadaNoPainel publicada,
-        IReadOnlyList<ItemConformidadeDto> antesDoChecklist, DeclaracoesAusentesEmFasesProtegidas ausentes)
+        IReadOnlyList<ItemConformidadeDto> antesDoChecklist, DeclaracoesMantidasAusentes ausentes)
     {
         ItemConformidadeDto[] itens =
         [
@@ -139,7 +139,7 @@ public sealed class AvaliacaoDaConformidade(
     // A mesma proteção e a mesma aprovação que a publicação e a retificação avaliam, sobre a mesma leitura dos tipos de
     // documento: o painel não aprova o que elas recusam.
     private IEnumerable<ItemConformidadeDto> ItensDoChecklist(
-        ProcessoSeletivo processo, ConfiguracaoDeclarada declaracao, LeiturasDoPainel leituras, CatalogoVivo catalogo, VersaoPublicadaNoPainel publicada, DeclaracoesAusentesEmFasesProtegidas ausentes)
+        ProcessoSeletivo processo, ConfiguracaoDeclarada declaracao, LeiturasDoPainel leituras, CatalogoVivo catalogo, VersaoPublicadaNoPainel publicada, DeclaracoesMantidasAusentes ausentes)
     {
         CadastrosDaConfiguracao conferidos = CadastrosConferidos(processo, leituras, catalogo, publicada, ausentes);
 
@@ -158,7 +158,7 @@ public sealed class AvaliacaoDaConformidade(
             Ok: ConferenciaDosDadosDosGatilhos.Conferir(processo, catalogo.PorCodigo, conferidos, new HashSet<string>(StringComparer.Ordinal)).Count == 0);
 
     private CadastrosDaConfiguracao CadastrosConferidos(
-        ProcessoSeletivo processo, LeiturasDoPainel leituras, CatalogoVivo catalogo, VersaoPublicadaNoPainel publicada, DeclaracoesAusentesEmFasesProtegidas ausentes)
+        ProcessoSeletivo processo, LeiturasDoPainel leituras, CatalogoVivo catalogo, VersaoPublicadaNoPainel publicada, DeclaracoesMantidasAusentes ausentes)
     {
         return new(leituras.Contexto, catalogo.DadosDeModalidade, leituras.TiposDeAtoUnicos, leituras.Regras.Corretores,
             Protecao(processo, catalogo, publicada), leituras.MotivosEscolhidos, publicada.Historico)
@@ -172,7 +172,7 @@ public sealed class AvaliacaoDaConformidade(
             CatalogoDosDados = CatalogoDosDadosCitadosDoVivo.De(catalogo.Dados),
             DadosParaOpcoes = CatalogoDosDadosCitadosDoVivo.ParaOpcoes(catalogo.Dados),
             DadosDoCandidato = CatalogoDosDadosCitadosDoVivo.DadosDoCandidato(catalogo.Dados),
-            DeclaracoesAusentesEmFasesProtegidas = ausentes,
+            DeclaracoesMantidasAusentes = ausentes,
         };
     }
 

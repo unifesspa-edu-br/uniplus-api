@@ -28,7 +28,7 @@ public sealed class CoberturaNaRetificacaoTests
     public void Homologacao_AvaliacaoIniciada_DispensaMotivosETipo(bool declaraTipo)
     {
         ConfiguracaoDeclarada configuracao = Homologacao(declaraTipo);
-        DeclaracoesAusentesEmFasesProtegidas ausentes = Ausencias(configuracao, true, false);
+        DeclaracoesMantidasAusentes ausentes = Ausencias(configuracao, true, false);
         LugaresDaDecisao lugares = LugaresDaDecisao.Da(configuracao).ComAvaliacoesIniciadas(ausentes);
 
         CoberturaDosMotivos.Faltas(configuracao, lugares, []).Should().BeEmpty();
@@ -42,7 +42,7 @@ public sealed class CoberturaNaRetificacaoTests
     public void Homologacao_AvaliacaoNaoIniciada_ExigeMotivoETipo(bool declaraTipo, string codigo)
     {
         ConfiguracaoDeclarada configuracao = Homologacao(declaraTipo);
-        DeclaracoesAusentesEmFasesProtegidas ausentes = Ausencias(configuracao, false, false);
+        DeclaracoesMantidasAusentes ausentes = Ausencias(configuracao, false, false);
         LugaresDaDecisao lugares = LugaresDaDecisao.Da(configuracao).ComAvaliacoesIniciadas(ausentes);
 
         CoberturaDosMotivos.Faltas(configuracao, lugares, []).Select(static falta => falta.Error.Code).Should().Contain(codigo);
@@ -56,15 +56,15 @@ public sealed class CoberturaNaRetificacaoTests
     public void AvaliarConformidade_HomologacaoSemTipo_ConsideraAvaliacaoIniciada(bool iniciada)
     {
         ConfiguracaoDeclarada configuracao = Homologacao(false);
-        DeclaracoesAusentesEmFasesProtegidas ausentes = iniciada
-            ? Ausencias(configuracao, true, false) : DeclaracoesAusentesEmFasesProtegidas.Nenhuma();
+        DeclaracoesMantidasAusentes ausentes = iniciada
+            ? Ausencias(configuracao, true, false) : DeclaracoesMantidasAusentes.Nenhuma();
         CadastrosDaConfiguracao cadastros = CadastrosCom(ausentes);
 
         ChecklistDeConformidade.AvaliarConformidade(configuracao, cadastros)
             .Single(static item => item.Codigo == CodigoDaCobertura).Ok.Should().Be(iniciada);
     }
 
-    private static CadastrosDaConfiguracao CadastrosCom(DeclaracoesAusentesEmFasesProtegidas ausentes)
+    private static CadastrosDaConfiguracao CadastrosCom(DeclaracoesMantidasAusentes ausentes)
     {
         CadastrosDaConfiguracao c = CadastrosDeTeste.Padrao;
         return new(c.ContagemDePrazos, c.DadosDeModalidade, c.TiposDeAtoUnicos, c.Corretores, c.Protecao, c.MotivosEscolhidos)
@@ -72,7 +72,7 @@ public sealed class CoberturaNaRetificacaoTests
             MunicipiosDoGeo = c.MunicipiosDoGeo,
             Precedencias = c.Precedencias,
             CatalogoDosDados = c.CatalogoDosDados,
-            DeclaracoesAusentesEmFasesProtegidas = ausentes,
+            DeclaracoesMantidasAusentes = ausentes,
         };
     }
 
@@ -93,7 +93,7 @@ public sealed class CoberturaNaRetificacaoTests
     public void AnaliseDocumental_EtapaNova_ExigeMotivoETipo(bool declaraTipo, string codigo)
     {
         ConfiguracaoDeclarada configuracao = AnaliseDocumental(declaraTipo);
-        LugaresDaDecisao lugares = LugaresDaDecisao.Da(configuracao).ComAvaliacoesIniciadas(DeclaracoesAusentesEmFasesProtegidas.Nenhuma());
+        LugaresDaDecisao lugares = LugaresDaDecisao.Da(configuracao).ComAvaliacoesIniciadas(DeclaracoesMantidasAusentes.Nenhuma());
 
         CoberturaDosMotivos.Faltas(configuracao, lugares, []).Select(static falta => falta.Error.Code).Should().Contain(codigo);
     }
@@ -102,12 +102,12 @@ public sealed class CoberturaNaRetificacaoTests
     public void DaVersao_AvaliacaoIniciada_MarcaSomenteLugaresDaVersao()
     {
         ConfiguracaoDeclarada configuracao = AnaliseDocumental(true);
-        DeclaracoesAusentesEmFasesProtegidas ausentes = Ausencias(configuracao, false, true);
+        DeclaracoesMantidasAusentes ausentes = Ausencias(configuracao, false, true);
         LugarDaDecisao etapa = LugarDaDecisao.DaEtapa(configuracao.Avaliacao.Etapas[0].Id);
 
         ausentes.AvaliacaoComecouEm(etapa).Should().BeTrue();
         ausentes.AvaliacaoComecouEm(LugarDaDecisao.DaEtapa(Guid.NewGuid())).Should().BeFalse();
-        DeclaracoesAusentesEmFasesProtegidas.Nenhuma().AvaliacaoComecouEm(etapa).Should().BeFalse();
+        DeclaracoesMantidasAusentes.Nenhuma().AvaliacaoComecouEm(etapa).Should().BeFalse();
     }
 
     [Theory]
@@ -128,7 +128,7 @@ public sealed class CoberturaNaRetificacaoTests
     {
         ConfiguracaoDeclarada configuracao = Homologacao(true);
         ConfiguracaoDeclarada versaoPublicada = Lida([], [], OrigemNoDocumento.Identidade);
-        DeclaracoesAusentesEmFasesProtegidas ausentes = Ausencias(versaoPublicada, true, false);
+        DeclaracoesMantidasAusentes ausentes = Ausencias(versaoPublicada, true, false);
         LugaresDaDecisao lugares = LugaresDaDecisao.Da(configuracao).ComAvaliacoesIniciadas(ausentes);
 
         CoberturaDosMotivos.Faltas(configuracao, lugares, []).Select(static falta => falta.Error.Code)
@@ -143,7 +143,7 @@ public sealed class CoberturaNaRetificacaoTests
         FasesIniciadas iniciadas = new([], fasesProdutoras: [primeira.TipoFaseOrigemId]);
         DadosDaExecucao dados = new() { FasesIniciadas = iniciadas, Instante = DateTimeOffset.UnixEpoch, ItensPublicados = new HashSet<IdentidadeDoItemDoEdital>() };
         AndamentoDasFases andamento = new(configuracao.Cronograma.CronogramaFases, configuracao.Avaliacao.Etapas, dados);
-        DeclaracoesAusentesEmFasesProtegidas ausentes = DeclaracoesAusentesEmFasesProtegidas.DaVersao(configuracao.Cronograma, configuracao.Avaliacao, andamento);
+        DeclaracoesMantidasAusentes ausentes = DeclaracoesMantidasAusentes.DaVersao(configuracao.Cronograma, configuracao.Avaliacao, andamento);
         LugaresDaDecisao lugares = LugaresDaDecisao.Da(configuracao).ComAvaliacoesIniciadas(ausentes);
 
         CoberturaDosMotivos.Faltas(configuracao, lugares, []).Select(static falta => (falta.Field, falta.Error.Code)).Should().Equal(
@@ -183,7 +183,7 @@ public sealed class CoberturaNaRetificacaoTests
         return Lida([], [etapa.Adotada()], OrigemNoDocumento.Identidade);
     }
 
-    private static DeclaracoesAusentesEmFasesProtegidas Ausencias(ConfiguracaoDeclarada configuracao, bool faseIniciada, bool etapaIniciada)
+    private static DeclaracoesMantidasAusentes Ausencias(ConfiguracaoDeclarada configuracao, bool faseIniciada, bool etapaIniciada)
     {
         FaseCronograma[] fases = [.. configuracao.Cronograma.CronogramaFases];
         EtapaProcesso[] etapas = [.. configuracao.Avaliacao.Etapas];
@@ -191,6 +191,6 @@ public sealed class CoberturaNaRetificacaoTests
             fasesProdutoras: faseIniciada ? fases.Select(static fase => fase.TipoFaseOrigemId) : []);
         DadosDaExecucao dados = new() { FasesIniciadas = iniciadas, Instante = DateTimeOffset.UnixEpoch, ItensPublicados = new HashSet<IdentidadeDoItemDoEdital>() };
         AndamentoDasFases andamento = new(fases, etapas, dados);
-        return DeclaracoesAusentesEmFasesProtegidas.DaVersao(configuracao.Cronograma, configuracao.Avaliacao, andamento);
+        return DeclaracoesMantidasAusentes.DaVersao(configuracao.Cronograma, configuracao.Avaliacao, andamento);
     }
 }

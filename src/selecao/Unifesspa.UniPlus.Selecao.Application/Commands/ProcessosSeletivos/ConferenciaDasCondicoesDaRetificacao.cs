@@ -19,7 +19,7 @@ using Services.Retificacao;
 /// </summary>
 internal sealed record CondicoesConferidas(IReadOnlyList<FieldError> Alteracoes, IReadOnlyList<FieldError> Prazos, IReadOnlyList<FieldError> CiclosNovos)
 {
-    internal DeclaracoesAusentesEmFasesProtegidas DeclaracoesAusentes { get; init; } = DeclaracoesAusentesEmFasesProtegidas.Nenhuma();
+    internal DeclaracoesMantidasAusentes DeclaracoesAusentes { get; init; } = DeclaracoesMantidasAusentes.Nenhuma();
 
     internal IReadOnlyList<MotivoComLugar> MotivosQueSaem { get; init; } = [];
 
@@ -82,7 +82,7 @@ public sealed class ConferenciaDasCondicoesDaRetificacao(LeituraDosDadosDaExecuc
         return new CondicoesConferidas(alteracoesConferidas, prazosConferidos, ciclosNovos)
         {
             MotivosQueSaem = mudanca?.RetiradosAceitos(lidos.FasesIniciadas) ?? [],
-            DeclaracoesAusentes = DeclaracoesAusentesEmFasesProtegidas.DaVersao(daBase.Cronograma, daBase.Avaliacao, andamento)
+            DeclaracoesAusentes = DeclaracoesMantidasAusentes.DaVersao(daBase.Cronograma, daBase.Avaliacao, andamento)
         };
     }
 

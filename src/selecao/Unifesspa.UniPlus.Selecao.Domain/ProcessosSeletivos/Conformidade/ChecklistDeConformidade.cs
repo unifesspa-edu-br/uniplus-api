@@ -81,11 +81,11 @@ public static class ChecklistDeConformidade
 
     /// <summary>Declarações cuja ausência na versão vigente é mantida em fases protegidas.</summary>
     public static IReadOnlyList<ItemConformidade> ItensDasDeclaracoesAusentes(ConfiguracaoDeclarada configuracao, CadastrosDaConfiguracao cadastros,
-        DeclaracoesAusentesEmFasesProtegidas? ausentes = null)
+        DeclaracoesMantidasAusentes? ausentes = null)
     {
         ArgumentNullException.ThrowIfNull(configuracao);
         ArgumentNullException.ThrowIfNull(cadastros);
-        ausentes ??= cadastros.DeclaracoesAusentesEmFasesProtegidas;
+        ausentes ??= cadastros.DeclaracoesMantidasAusentes;
         return
         [
             .. configuracao.Avaliacao.Etapas.Where(etapa => etapa.CondicaoDoPublico is null && ausentes.CondicaoDaEtapa(etapa.Chave))
@@ -107,7 +107,7 @@ public static class ChecklistDeConformidade
 
     private static IEnumerable<ItemConformidade> ItensDasEscolhasDoProcesso(ConfiguracaoDeclarada configuracao, CadastrosDaConfiguracao cadastros) =>
     [
-        .. ItensDosMotivosDeDecisao.Avaliar(configuracao, cadastros.MotivosEscolhidos, cadastros.DeclaracoesAusentesEmFasesProtegidas),
+        .. ItensDosMotivosDeDecisao.Avaliar(configuracao, cadastros.MotivosEscolhidos, cadastros.DeclaracoesMantidasAusentes),
         ItensDaProvaPresencial.Avaliar(configuracao, cadastros),
         ItensDaProvaPresencial.CidadeDeProva(configuracao),
         ItensDaImportacaoDoResultado.Avaliar(configuracao),

@@ -62,14 +62,14 @@ public sealed class LeituraDaVersaoPublicadaDoPainel(
         return publicada with { Historico = dados.IsFailure ? HistoricoDasVersoesPublicadas.Ilegivel(dados.Error!) : HistoricoDasVersoesPublicadas.Lido(dados.Value) };
     }
 
-    internal async Task<DeclaracoesAusentesEmFasesProtegidas> LerAusenciasAsync(Guid processoId, VersaoPublicadaNoPainel publicada, DateTimeOffset agora, CancellationToken cancellationToken)
+    internal async Task<DeclaracoesMantidasAusentes> LerAusenciasAsync(Guid processoId, VersaoPublicadaNoPainel publicada, DateTimeOffset agora, CancellationToken cancellationToken)
     {
         if (publicada.Configuracao is not { } configuracao || publicada.Versao is not { } versao)
-            return DeclaracoesAusentesEmFasesProtegidas.Nenhuma();
+            return DeclaracoesMantidasAusentes.Nenhuma();
         DateTimeOffset instante = versao.VigenciaDaSucessora(agora);
         DadosDaExecucao dados = await dadosDaExecucao.LerAsync(processoId, configuracao, instante, [], cancellationToken).ConfigureAwait(false);
         AndamentoDasFases andamento = new(configuracao.Cronograma.CronogramaFases, configuracao.Avaliacao.Etapas, dados);
-        return DeclaracoesAusentesEmFasesProtegidas.DaVersao(configuracao.Cronograma, configuracao.Avaliacao, andamento);
+        return DeclaracoesMantidasAusentes.DaVersao(configuracao.Cronograma, configuracao.Avaliacao, andamento);
     }
 
     private VersaoPublicadaNoPainel Reidratar(VersaoConfiguracao versaoAtual)

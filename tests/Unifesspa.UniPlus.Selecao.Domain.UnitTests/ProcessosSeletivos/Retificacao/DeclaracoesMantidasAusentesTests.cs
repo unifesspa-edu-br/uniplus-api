@@ -8,7 +8,7 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 using static FaseDaRetificacaoDeTeste;
 
-public sealed class DeclaracoesAusentesEmFasesProtegidasTests
+public sealed class DeclaracoesMantidasAusentesTests
 {
     [Theory]
     [InlineData(true, true)]
@@ -20,7 +20,7 @@ public sealed class DeclaracoesAusentesEmFasesProtegidasTests
         EtapaProcesso etapa = EtapaComPeso(Guid.CreateVersion7(), "Etapa", 1, fase.Codigo);
         AndamentoDasFases andamento = new([fase], [etapa], Dados(iniciada ? Iniciadas(fase) : Iniciadas()));
 
-        DeclaracoesAusentesEmFasesProtegidas ausencias = DeclaracoesAusentesEmFasesProtegidas.DaVersao(
+        DeclaracoesMantidasAusentes ausencias = DeclaracoesMantidasAusentes.DaVersao(
             new CronogramaDeclarado(null, null, [fase]), new AvaliacaoDeclarada([etapa], [], null), andamento);
 
         ausencias.CondicaoDaEtapa(etapa.Chave).Should().Be(iniciada);
@@ -29,6 +29,6 @@ public sealed class DeclaracoesAusentesEmFasesProtegidasTests
     [Fact]
     public void Nenhuma_PrimeiraPublicacao_NaoProtegeDeclaracao()
     {
-        DeclaracoesAusentesEmFasesProtegidas.Nenhuma().CondicaoDaEtapa(ChaveDe("etapa")).Should().BeFalse();
+        DeclaracoesMantidasAusentes.Nenhuma().CondicaoDaEtapa(ChaveDe("etapa")).Should().BeFalse();
     }
 }

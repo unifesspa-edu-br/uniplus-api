@@ -21,7 +21,7 @@ public sealed class PainelDasDeclaracoesAusentesTests
         FaseCronograma fase = Fase(1, "PROVA", (Instante.AddDays(-3), Instante.AddDays(1)));
         EtapaProcesso etapa = EtapaComPeso(Guid.CreateVersion7(), "Etapa", 1, fase.Codigo);
         AndamentoDasFases andamento = new([fase], [etapa], Dados(iniciada ? Iniciadas(fase) : Iniciadas()));
-        DeclaracoesAusentesEmFasesProtegidas ausencias = DeclaracoesAusentesEmFasesProtegidas.DaVersao(
+        DeclaracoesMantidasAusentes ausencias = DeclaracoesMantidasAusentes.DaVersao(
             new CronogramaDeclarado(null, null, [fase]), new AvaliacaoDeclarada([etapa], [], null), andamento);
         CadastrosDaConfiguracao cadastros = CadastrosCom(ausencias);
         ConfiguracaoDeclarada declaracao = ProcessoParaMotivos.Rascunho().Declaracao().ComPartesIncluidas([fase], [etapa]);
@@ -31,7 +31,7 @@ public sealed class PainelDasDeclaracoesAusentesTests
         itens.Count.Should().Be(iniciada ? 1 : 0);
         if (iniciada) itens[0].Should().Match<ItemConformidade>(item => item.Ok && item.Mensagem.Contains("mantida ausente", StringComparison.Ordinal));
     }
-    private static CadastrosDaConfiguracao CadastrosCom(DeclaracoesAusentesEmFasesProtegidas ausencias)
+    private static CadastrosDaConfiguracao CadastrosCom(DeclaracoesMantidasAusentes ausencias)
     {
         CadastrosDaConfiguracao c = CadastrosDeTeste.Padrao;
         return new(c.ContagemDePrazos, c.DadosDeModalidade, c.TiposDeAtoUnicos, c.Corretores, c.Protecao, c.MotivosEscolhidos)
@@ -39,7 +39,7 @@ public sealed class PainelDasDeclaracoesAusentesTests
             MunicipiosDoGeo = c.MunicipiosDoGeo,
             Precedencias = c.Precedencias,
             CatalogoDosDados = c.CatalogoDosDados,
-            DeclaracoesAusentesEmFasesProtegidas = ausencias,
+            DeclaracoesMantidasAusentes = ausencias,
         };
     }
 }

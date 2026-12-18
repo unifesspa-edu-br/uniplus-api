@@ -15,7 +15,7 @@ public sealed record ConfiguracaoAptaACongelar
     public Guid ProcessoId { get; }
 
     /// <summary>Confere o conjunto declarado quando não foi possível ler os cadastros.</summary>
-    public static IReadOnlyList<FieldError> CausasIndependentesDaLeitura(ConfiguracaoDeclarada configuracao, DeclaracoesAusentesEmFasesProtegidas? ausentes = null)
+    public static IReadOnlyList<FieldError> CausasIndependentesDaLeitura(ConfiguracaoDeclarada configuracao, DeclaracoesMantidasAusentes? ausentes = null)
     {
         ArgumentNullException.ThrowIfNull(configuracao);
         return CausasQueImpedemCongelar.IndependentesDaLeitura(configuracao, ausentes);
@@ -25,7 +25,7 @@ public sealed record ConfiguracaoAptaACongelar
     /// Julga a configuração por todos os assuntos de regra, numa ordem única, contra os cadastros lidos. Só há configuração
     /// apta quando nenhuma causa se acumula; senão a falha traz todas, e a primeira é a que orienta.
     /// </summary>
-    public static Result<ConfiguracaoAptaACongelar> Conferir(Guid processoId, ConfiguracaoDeclarada configuracao, CadastrosDaConfiguracao cadastros, DeclaracoesAusentesEmFasesProtegidas? ausentes = null)
+    public static Result<ConfiguracaoAptaACongelar> Conferir(Guid processoId, ConfiguracaoDeclarada configuracao, CadastrosDaConfiguracao cadastros, DeclaracoesMantidasAusentes? ausentes = null)
     {
         ArgumentNullException.ThrowIfNull(configuracao);
         ArgumentNullException.ThrowIfNull(cadastros);
