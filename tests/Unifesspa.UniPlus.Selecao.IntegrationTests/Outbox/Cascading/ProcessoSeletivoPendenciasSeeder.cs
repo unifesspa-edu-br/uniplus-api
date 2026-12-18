@@ -105,9 +105,8 @@ internal static class ProcessoSeletivoPendenciasSeeder
     }
 
     /// <summary>
-    /// Igual à base, exceto que <c>DefinirAtendimentoEspecializado</c> nunca é chamado — vermelho em
-    /// "Atendimento especializado"; <c>Publicar</c> recusa com o gate agregador
-    /// <c>ProcessoSeletivo.ConformidadeInsuficiente</c> (serve de regressão).
+    /// O atendimento especializado fica pendente porque é cobrado quando há prova presencial
+    /// e nenhum item de atendimento foi ofertado.
     /// </summary>
     /// <param name="documentoConfirmado">
     /// Quando <see langword="false"/>, o documento fica pendente (nunca confirmado): a
@@ -120,6 +119,7 @@ internal static class ProcessoSeletivoPendenciasSeeder
         UniPlusDbContext db, string nome, bool documentoConfirmado = true)
     {
         ProcessoSeletivo processo = ProcessoBaseConforme(db, nome, definirAtendimentoEspecializado: false);
+        processo.DefinirProvaPresencial(true, [], 100).IsSuccess.Should().BeTrue();
         DefinirCronogramaEEtapaDaFase(processo, [FaseDeResultadoFinal(coletaInscricao: true)]);
 
         return documentoConfirmado

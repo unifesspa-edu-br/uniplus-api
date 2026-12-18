@@ -122,6 +122,7 @@ public sealed class ParidadeDoDocumentoComATelaTests
     public void AtendimentoComOferta_TelaEDocumento_Conformes(string especie)
     {
         ProcessoDeParidade processo = Montar("conforme");
+        processo.Processo.DefinirProvaPresencial(true, [new("1504208", "PA")], LimiteDeMunicipios).IsSuccess.Should().BeTrue();
         processo.Processo.DefinirAtendimentoEspecializado(AtendimentoComOferta(especie)).IsSuccess.Should().BeTrue();
         ConfiguracaoLida lida = Ler(processo, static documento => documento);
         IReadOnlyList<ItemConformidade> tela = ChecklistDeConformidade.AvaliarConformidade(processo.Processo.Declaracao(), CadastrosDaTela(processo));
