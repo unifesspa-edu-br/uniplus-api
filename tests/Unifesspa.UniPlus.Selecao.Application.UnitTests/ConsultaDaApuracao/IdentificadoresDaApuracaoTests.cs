@@ -95,19 +95,19 @@ public sealed class IdentificadoresDaApuracaoTests
     }
 
     [Fact]
-    public async Task Listar_SemPermissaoDoNumero_OmiteNumeroNaResposta()
+    public async Task Listar_SemPermissaoDoParecer_RecusaConsulta()
     {
         DecisoesDeAcessoDeTeste pessoa = new DecisoesDeAcessoDeTeste("teste", PermissaoSelecao.DadosPublicosConsultar,
             PermissaoSelecao.LotesDoRetornoDoInepConsultar).DesignadaA(BancaId);
         (ConsultaDaApuracaoDaHomologacao servico, ConsultarApuracaoDaHomologacaoQuery query) = await PrepararAsync(pessoa);
         Result<ListarIdentificadoresDaApuracaoResult> resultado = await servico.ListarIdentificadoresAsync(Identificadores(query), CancellationToken.None);
-        resultado.Value!.Itens.Should().ContainSingle().Which.NumeroInscricao.Should().BeNull();
+        resultado.Error!.Code.Should().Be(AcessoAoProcesso.NaoEncontrado().Code);
     }
 
     [Fact]
-    public async Task Listar_ConfiguracaoMudouENumeroSemPermissao_DevolveMesmasRecusas()
+    public async Task Listar_ConfiguracaoMudou_DevolveMesmasRecusas()
     {
-        DecisoesDeAcessoDeTeste pessoa = new DecisoesDeAcessoDeTeste("teste", PermissaoSelecao.DadosPublicosConsultar).DesignadaA(BancaId);
+        DecisoesDeAcessoDeTeste pessoa = new DecisoesDeAcessoDeTeste("teste", PermissaoSelecao.InscricoesEmitirParecerDeHomologacaoInscricao).DesignadaA(BancaId);
         (ConsultaDaApuracaoDaHomologacao servico, ConsultarApuracaoDaHomologacaoQuery query) = await PrepararAsync(pessoa);
         query = query with { Ato = new(Guid.NewGuid(), query.Ato.Fase, query.Ato.TipoFaseOrigemId, query.Ato.Vinculos), NumeroDaInscricao = "A" };
         Result<ConsultarApuracaoDaHomologacaoResult> completa = await servico.ConsultarAsync(query, CancellationToken.None);
@@ -127,7 +127,7 @@ public sealed class IdentificadoresDaApuracaoTests
         new(query.ProcessoSeletivoId, query.FaseId, query.BancaId, query.Ato, query.Sugestao, query.NumeroDaInscricao, query.Pagina);
 
     private DecisoesDeAcessoDeTeste Pessoa() => new DecisoesDeAcessoDeTeste("teste", PermissaoSelecao.DadosPublicosConsultar,
-        PermissaoSelecao.DadosInternosConsultar, PermissaoSelecao.LotesDoRetornoDoInepConsultar).DesignadaA(BancaId);
+        PermissaoSelecao.InscricoesEmitirParecerDeHomologacaoInscricao, PermissaoSelecao.LotesDoRetornoDoInepConsultar).DesignadaA(BancaId);
 
     private async Task<(ConsultaDaApuracaoDaHomologacao, ConsultarApuracaoDaHomologacaoQuery)> PrepararAsync(DecisoesDeAcessoDeTeste pessoa)
     {
@@ -167,9 +167,9 @@ public sealed class IdentificadoresDaApuracaoTests
         ConfiguracaoVigenteDoProcesso configuracoes = new(_cenario.Processos, _cenario.Codecs);
         ResolvedorDaOcorrenciaDaHomologacao resolvedor = new(configuracoes, new(_cenario.Atos, new(_cenario.Processos, _cenario.Codecs)));
         ProjetorDaApuracao projetor = new(new ProjetorDeItens(pessoa.Verificador, Substitute.For<IDecisoesDaRequisicao>()),
-            new PortaDePermissaoPorPar<PermissaoSelecao>(), pessoa.Verificador);
+            pessoa.Verificador);
         _relogio.GetUtcNow().Returns(CenarioDosProdutosPrevistos.Agora);
-        return new(new(configuracoes, resolvedor, projetor, new(new(new(_inscricoes), new(Substitute.For<IComprovanteDaInscricaoRepository>())), _apuracao), new PaginadorDaApuracaoEmMemoria(), _cenario.Processos, _relogio), projetor);
+        return new(new(configuracoes, resolvedor, projetor, new(new(new(_inscricoes), new(Substitute.For<IComprovanteDaInscricaoRepository>())), _apuracao), new PaginadorDaApuracaoEmMemoria(), _relogio), projetor);
     }
 
     private ConsultarApuracaoDaHomologacaoQuery Query(FaseCronograma fase, Guid versao)

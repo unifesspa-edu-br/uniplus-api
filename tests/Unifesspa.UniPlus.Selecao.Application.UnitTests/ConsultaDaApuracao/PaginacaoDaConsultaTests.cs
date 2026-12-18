@@ -119,7 +119,7 @@ public sealed class PaginacaoDaConsultaTests
     }
 
     private DecisoesDeAcessoDeTeste Pessoa() => new DecisoesDeAcessoDeTeste("teste", PermissaoSelecao.DadosPublicosConsultar,
-        PermissaoSelecao.DadosInternosConsultar, PermissaoSelecao.LotesDoRetornoDoInepConsultar).DesignadaA(BancaId);
+        PermissaoSelecao.InscricoesEmitirParecerDeHomologacaoInscricao, PermissaoSelecao.LotesDoRetornoDoInepConsultar).DesignadaA(BancaId);
 
     private async Task<(ConsultaDaApuracaoDaHomologacao, ConsultarApuracaoDaHomologacaoQuery)> PrepararAsync(DecisoesDeAcessoDeTeste pessoa, bool filtrarModalidade = false)
     {
@@ -161,9 +161,9 @@ public sealed class PaginacaoDaConsultaTests
         ConfiguracaoVigenteDoProcesso configuracoes = new(_cenario.Processos, _cenario.Codecs);
         ResolvedorDaOcorrenciaDaHomologacao resolvedor = new(configuracoes, new(_cenario.Atos, new(_cenario.Processos, _cenario.Codecs)));
         ProjetorDaApuracao projetor = new(new ProjetorDeItens(pessoa.Verificador, Substitute.For<IDecisoesDaRequisicao>()),
-            new PortaDePermissaoPorPar<PermissaoSelecao>(), pessoa.Verificador);
+            pessoa.Verificador);
         _relogio.GetUtcNow().Returns(CenarioDosProdutosPrevistos.Agora);
-        return new(new(configuracoes, resolvedor, projetor, new(new(new(_inscricoes), new(_comprovantes)), _apuracao), new PaginadorDaApuracaoEmMemoria(), _cenario.Processos, _relogio), projetor);
+        return new(new(configuracoes, resolvedor, projetor, new(new(new(_inscricoes), new(_comprovantes)), _apuracao), new PaginadorDaApuracaoEmMemoria(), _relogio), projetor);
     }
 
     private ConsultarApuracaoDaHomologacaoQuery Query(FaseCronograma fase, Guid versao)

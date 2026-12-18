@@ -45,7 +45,7 @@ public sealed class PrivacidadeDaConsultaComPostgresTests(CascadingFixture fixtu
     [InlineData("", true)]
     [InlineData("/identificadores", false)]
     [InlineData("/identificadores", true)]
-    public async Task Consultar_PermissaoInterna_ControlaNumeroNoJson(string sufixo, bool permitida)
+    public async Task Consultar_PermissaoDeParecer_ControlaAcesso(string sufixo, bool permitida)
     {
         ProcessoDoEnemPublicadoDeTeste.Publicado processo = await ProcessoDoEnemPublicadoDeTeste.SemearEPublicarAsync(fixture);
         await using AsyncServiceScope escopo = fixture.Factory.Services.CreateAsyncScope();
@@ -55,12 +55,17 @@ public sealed class PrivacidadeDaConsultaComPostgresTests(CascadingFixture fixtu
         using HttpClient cliente = fixture.Factory.CreateClient();
         using HttpRequestMessage pedido = AcessoDaConsultaDeTeste.Pedido(Rota(processo.ProcessoId, ato) + sufixo, pessoa);
         using HttpResponseMessage resposta = await cliente.SendAsync(pedido);
-        resposta.StatusCode.Should().Be(HttpStatusCode.OK);
-        using JsonDocument json = JsonDocument.Parse(await resposta.Content.ReadAsStringAsync());
+        resposta.StatusCode.Should().Be(permitida ? HttpStatusCode.OK : HttpStatusCode.NotFound);
+        if (!permitida) return;
+        ConferirNumero(await resposta.Content.ReadAsStringAsync(), inscricao, sufixo);
+    }
+
+    private static void ConferirNumero(string corpo, Guid inscricao, string sufixo)
+    {
+        using JsonDocument json = JsonDocument.Parse(corpo);
         JsonElement item = json.RootElement.EnumerateArray().Single();
         item.GetProperty("inscricaoId").GetGuid().Should().Be(inscricao);
-        item.TryGetProperty("numeroInscricao", out JsonElement numero).Should().Be(permitida);
-        if (permitida) numero.GetString().Should().NotBeNullOrEmpty();
+        item.GetProperty("numeroInscricao").GetString().Should().NotBeNullOrEmpty();
         if (sufixo == string.Empty)
         {
             item.GetProperty("sugestao").ValueKind.Should().Be(JsonValueKind.Object);

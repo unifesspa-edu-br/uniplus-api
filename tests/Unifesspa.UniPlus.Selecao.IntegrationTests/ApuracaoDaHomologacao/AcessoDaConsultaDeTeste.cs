@@ -12,12 +12,11 @@ using Unifesspa.UniPlus.Testes.Compartilhado;
 
 internal static class AcessoDaConsultaDeTeste
 {
-    public static async Task<string> ConcederAsync(CascadingFixture fixture, Guid processo, bool dadosInternos = true)
+    public static async Task<string> ConcederAsync(CascadingFixture fixture, Guid processo, bool parecer = true)
     {
         string pessoa = $"consulta.apuracao.{Guid.NewGuid():N}";
         Guid perfil = await ConcessoesDeTeste.CriarPerfilAsync(fixture.Factory.Services,
-            [PermissaoSelecao.LotesDoRetornoDoInepConsultar.Codigo,
-                .. dadosInternos ? new[] { PermissaoSelecao.DadosInternosConsultar.Codigo } : Array.Empty<string>()]);
+            [parecer ? PermissaoSelecao.InscricoesEmitirParecerDeHomologacaoInscricao.Codigo : PermissaoSelecao.DadosInternosConsultar.Codigo]);
         await ConcessoesDeTeste.ConcederAsync(fixture.Factory.Services, pessoa, perfil, EscopoDaConcessao.DaUnidade(UnidadesDeTeste.Ceps.OrigemId));
         await ProcessoDoEnemPublicadoDeTeste.DesignarAsync(fixture, processo,
             new PessoaDaBanca(TestAuthHandler.DefaultIssuer, pessoa), FuncaoNaBanca.Integrante);

@@ -3,20 +3,24 @@ namespace Unifesspa.UniPlus.Selecao.Application.Services.ConsultaDaApuracao;
 using Unifesspa.UniPlus.Authorization.Abstractions;
 using Unifesspa.UniPlus.Authorization.Contracts;
 using Unifesspa.UniPlus.Authorization.Projecao;
+using Unifesspa.UniPlus.Kernel.Results;
+using Unifesspa.UniPlus.Selecao.Application.Services.AcessoPelaBanca;
 using Unifesspa.UniPlus.Selecao.Application.DTOs.Administrativos;
 using Unifesspa.UniPlus.Selecao.Application.Permissoes;
 using Unifesspa.UniPlus.Kernel.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
-public sealed class ProjetorDaApuracao(ProjetorDeItens projetor, IPortaDePermissaoPorPar porta, IVerificadorDeAcesso verificador)
+public sealed class ProjetorDaApuracao(ProjetorDeItens projetor, IVerificadorDeAcesso verificador)
 {
-    internal Task<DecisoesDaProjecao> DecidirAsync(Guid processoId, Guid unidadeId, CancellationToken cancellationToken) =>
-        projetor.DecidirAsync(porta, AcessoAoProcesso.ResourceDaInscricao(unidadeId, processoId, null),
+    internal async Task<DecisoesDaProjecao> DecidirAsync(Guid processoId, AtoAutorizadoDaBanca ato, CancellationToken cancellationToken)
+    {
+        PermissionRequirement permissao = PermissaoSelecao.InscricoesEmitirParecerDeHomologacaoInscricao.Requisito;
+        Result<ResourceContext> recurso = ato.Recurso(processoId, permissao.Sensibilidade);
+        if (recurso.IsFailure) return DecisoesDaProjecao.Vazia;
+        return await projetor.DecidirAsync(new PortaDoNumeroNaApuracao(), recurso.Value!,
             ProtecaoDeclaradaNoDto.Pares<ApuracaoDaInscricaoDto>()
-                .Concat(ProtecaoDeclaradaNoDto.Pares<IdentificadorDaInscricaoDto>()), cancellationToken);
-
-    internal static bool NumeroConsultavel(DecisoesDaProjecao decisoes) =>
-        decisoes.PermitePropriedade<ApuracaoDaInscricaoDto>(nameof(ApuracaoDaInscricaoDto.NumeroInscricao));
+                .Concat(ProtecaoDeclaradaNoDto.Pares<IdentificadorDaInscricaoDto>()), cancellationToken).ConfigureAwait(false);
+    }
 
     internal async Task RegistrarAsync(DecisoesDaProjecao decisoes, IReadOnlyList<LinhaApurada> linhas, CancellationToken cancellationToken)
     {
@@ -26,4 +30,11 @@ public sealed class ProjetorDaApuracao(ProjetorDeItens projetor, IPortaDePermiss
             await verificador.RegistrarParaCadaAsync(permitida, ResourceTiposSelecao.Inscricao,
                 inscricoes, resourceEhInscricao: true, cancellationToken).ConfigureAwait(false);
     }
+}
+
+internal sealed class PortaDoNumeroNaApuracao : IPortaDePermissaoPorPar
+{
+    public PermissionRequirement? Requisito(NaturezaDoItem natureza, ClassificacaoDeProtecao classificacao) =>
+        natureza == NaturezaDoItem.Dado && classificacao == ClassificacaoDeProtecao.Interno
+            ? PermissaoSelecao.InscricoesEmitirParecerDeHomologacaoInscricao.Requisito : null;
 }

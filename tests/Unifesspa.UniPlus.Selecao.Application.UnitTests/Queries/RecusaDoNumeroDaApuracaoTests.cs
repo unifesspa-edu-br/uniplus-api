@@ -26,34 +26,28 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 public sealed class RecusaDoNumeroDaApuracaoTests
 {
     private readonly CenarioDosProdutosPrevistos _cenario = new();
-    private readonly DecisoesDeAcessoDeTeste _persona = new("teste", PermissaoSelecao.DadosPublicosConsultar);
+    private readonly DecisoesDeAcessoDeTeste _persona = new("teste", PermissaoSelecao.InscricoesEmitirParecerDeHomologacaoInscricao);
 
     [Fact]
-    public async Task Consultar_NumeroSemPermissao_ExplicaComoCorrigir()
+    public async Task Consultar_FaseSemResultado_RetornaResultadoNaoDeclarado()
     {
-        Result<ConsultarApuracaoDaHomologacaoResult> resultado = await ConsultarAsync(true);
-        resultado.Errors.Single(erro => erro.Error.Code == ApuracaoDaHomologacaoErrorCodes.NumeroNaoConsultavel).Error.Message
-            .Should().Be("Você não tem permissão para consultar o número de inscrição. Retire esse filtro.");
-    }
-
-    [Fact]
-    public async Task Consultar_FaseSemResultadoENumeroSemPermissao_RetornaResultadoNaoDeclarado()
-    {
-        Result<ConsultarApuracaoDaHomologacaoResult> resultado = await ConsultarAsync(false);
+        Result<ConsultarApuracaoDaHomologacaoResult> resultado = await ConsultarAsync();
         resultado.Error!.Code.Should().Be(HomologacaoDasInscricoesErrorCodes.ResultadoNaoDeclarado);
     }
 
-    private async Task<Result<ConsultarApuracaoDaHomologacaoResult>> ConsultarAsync(bool comResultado)
+    private async Task<Result<ConsultarApuracaoDaHomologacaoResult>> ConsultarAsync()
     {
-        ProdutoDaFase[] produtos = comResultado ? [CenarioDosProdutosPrevistos.Par().Preliminar] : [];
+        ProdutoDaFase[] produtos = [];
         FaseCronograma fase = CriarFase(produtos);
         _cenario.Cronograma([fase], []);
         VersaoConfiguracao versao = (await _cenario.Processos.ObterVersaoVigenteAsync(_cenario.ProcessoId, CenarioDosProdutosPrevistos.Agora, CancellationToken.None))!;
         PrepararVersao(versao);
+        Guid banca = Guid.NewGuid();
+        _persona.DesignadaA(banca);
         AtoAutorizadoDaBanca ato = new(versao.Id, new UnidadeDaFase(fase.Id, DecisoesDeAcessoDeTeste.UnidadeDona), fase.TipoFaseOrigemId,
-            VinculosDaBanca.From(fase.Id, Guid.NewGuid()).Value!);
+            VinculosDaBanca.From(fase.Id, banca).Value!);
         ConsultarApuracaoDaHomologacaoQuery query = new(_cenario.ProcessoId, fase.TipoFaseOrigemId, Guid.NewGuid(), ato,
-            SugestaoPedida.Todas, "A", new(null, null, 20, PaginationDirection.Next));
+            SugestaoPedida.Todas, null, new(null, null, 20, PaginationDirection.Next));
         return await ConsultarApuracaoDaHomologacaoQueryHandler.Handle(query, Servico(), CancellationToken.None);
     }
 
@@ -77,9 +71,9 @@ public sealed class RecusaDoNumeroDaApuracaoTests
     {
         ConfiguracaoVigenteDoProcesso configuracoes = new(_cenario.Processos, _cenario.Codecs);
         ProjetorDaApuracao projetor = new(new ProjetorDeItens(_persona.Verificador, Substitute.For<IDecisoesDaRequisicao>()),
-            new PortaDePermissaoPorPar<PermissaoSelecao>(), _persona.Verificador);
+            _persona.Verificador);
         return new(new(configuracoes, new(configuracoes, new(_cenario.Atos, new(_cenario.Processos, _cenario.Codecs))), projetor,
             new(new(new(Substitute.For<IInscricaoRepository>()), new(Substitute.For<IComprovanteDaInscricaoRepository>())), Substitute.For<IApuracaoDaHomologacao>()),
-            Substitute.For<IPaginadorDaApuracao>(), _cenario.Processos, new Microsoft.Extensions.Time.Testing.FakeTimeProvider()), projetor);
+            Substitute.For<IPaginadorDaApuracao>(), new Microsoft.Extensions.Time.Testing.FakeTimeProvider()), projetor);
     }
 }
