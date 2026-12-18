@@ -19,6 +19,7 @@ using Unifesspa.UniPlus.Selecao.Application.Commands.ComposicaoDasBancas;
 using Unifesspa.UniPlus.Selecao.Domain.ComposicaoDasBancas;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
+using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Cryptography;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Repositories;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.Rascunhos;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.TestSupport;
@@ -28,8 +29,7 @@ internal static class ApoioDoBloqueioDaBanca
     internal static readonly TimeSpan EsperaMaxima = TimeSpan.FromSeconds(15);
 
     internal static ComposicaoDaBancaRepository Repositorio(TransacaoQueRetemBloqueios transacao, TimeSpan espera) =>
-        new(transacao.Contexto, Substitute.For<IUniPlusEncryptionService>(),
-            Options.Create(new TravaDoProcessoOptions { EsperaMaxima = espera }));
+        new(transacao.Contexto, Options.Create(new TravaDoProcessoOptions { EsperaMaxima = espera }));
 
     internal static IUniPlusEncryptionService Cifra()
     {
@@ -46,9 +46,10 @@ internal static class ApoioDoBloqueioDaBanca
         AtuacoesDaPessoaNasBancas leituraDasAtuacoes = new(t.Contexto);
         (ProcessoSeletivoRepository processos, LeituraDaDesignacao leitura) = MontarLeituraDaDesignacao(t, leituraDasAtuacoes);
         AtuacoesDaSubstitutaNasBancas atuacoes = new(processos, ExemploDeProcessoSeletivo.Registro, leituraDasAtuacoes);
-        ComposicaoDaBancaRepository repositorio = new(t.Contexto, cifra, Options.Create(new TravaDoProcessoOptions { EsperaMaxima = EsperaMaxima }));
+        ComposicaoDaBancaRepository repositorio = new(t.Contexto, Options.Create(new TravaDoProcessoOptions { EsperaMaxima = EsperaMaxima }));
         AutoriaDoAto autoria = new(usuario, new FakeTimeProvider(CenarioDeDesignacaoParaAutorizacao.Inicio.AddDays(1)));
-        return new(acesso ?? acessoPadrao, fases, repositorio, atuacoes, autoria, new(repositorio, leitura, autoria), unidade);
+        CifradorDeTextoSensivel cifrador = new(cifra);
+        return new(acesso ?? acessoPadrao, fases, repositorio, new(atuacoes, cifrador, autoria), new(repositorio, leitura, autoria, cifrador), unidade);
     }
 
     internal static Task<Result> ConfirmarAsync(TransacaoQueRetemBloqueios t, CenarioDeDesignacaoParaAutorizacao c, VinculosDaBanca b, DateTimeOffset instante)

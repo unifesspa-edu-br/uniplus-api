@@ -4,7 +4,6 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 
 using Unifesspa.UniPlus.Authorization.Contracts;
-using Unifesspa.UniPlus.Infrastructure.Core.Cryptography;
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Domain.ComposicaoDasBancas;
@@ -12,9 +11,8 @@ using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Authorization;
-using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Cryptography;
 
-internal sealed class ComposicaoDaBancaRepository(UniPlusDbContext contexto, IUniPlusEncryptionService cifra, IOptions<TravaDoProcessoOptions> opcoes) : IComposicaoDaBancaRepository
+internal sealed class ComposicaoDaBancaRepository(UniPlusDbContext contexto, IOptions<TravaDoProcessoOptions> opcoes) : IComposicaoDaBancaRepository
 {
     private readonly BloqueioDeLinhaComEsperaLimitada _bloqueio = new(contexto, opcoes.Value);
 
@@ -44,9 +42,6 @@ internal sealed class ComposicaoDaBancaRepository(UniPlusDbContext contexto, IUn
     public void Adicionar(DesignacaoNaBanca designacao) => contexto.Set<DesignacaoNaBanca>().Add(designacao);
 
     public void AdicionarSubstituicao(SubstituicaoNaBanca substituicao) => contexto.Set<SubstituicaoNaBanca>().Add(substituicao);
-
-    public async Task<TextoSensivelCifrado> CifrarMotivoAsync(TextoSensivel motivo, CancellationToken cancellationToken) =>
-        TextoSensivelCifrado.Reidratar(await cifra.EncryptAsync(SelecaoEncryptionKeys.SensiveisAesGcm, motivo.ParaBytes(), cancellationToken).ConfigureAwait(false));
 
     public void Remover(DesignacaoNaBanca designacao) => contexto.Set<DesignacaoNaBanca>().Remove(designacao);
 

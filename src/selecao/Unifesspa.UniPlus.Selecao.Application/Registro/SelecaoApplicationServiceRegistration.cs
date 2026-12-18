@@ -62,6 +62,7 @@ public static class SelecaoApplicationServiceRegistration
         services.AddScoped<LeituraDaDesignacao>();
         services.AddScoped<AutoriaDoAto>();
         services.AddScoped<SubstituicaoComSuplenteDaPortaria>();
+        services.AddScoped<SubstituicaoComDesignacaoExistente>();
         services.AddScoped<AcessoDaConsultaDeConta>();
         services.AddScoped<LugarDaBancaNaVersao>();
     }

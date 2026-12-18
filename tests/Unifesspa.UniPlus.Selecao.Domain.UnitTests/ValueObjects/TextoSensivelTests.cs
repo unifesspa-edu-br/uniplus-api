@@ -66,4 +66,26 @@ public sealed class TextoSensivelTests
         excecao.ParamName.Should().Be("texto");
         excecao.Message.Should().NotContain(texto);
     }
+    [Fact]
+    public void DeBytes_ComTextoValido_ReconstroiTextoAparado()
+    {
+        TextoSensivel.DeBytes(Encoding.UTF8.GetBytes("  ação  ")).ParaBytes().Should().Equal(Encoding.UTF8.GetBytes("ação"));
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("  ")]
+    [InlineData("texto\0reservado")]
+    public void DeBytes_ComTextoInvalido_Recusa(string texto)
+    {
+        Action reconstruir = () => TextoSensivel.DeBytes(Encoding.UTF8.GetBytes(texto));
+        reconstruir.Should().Throw<ArgumentException>();
+    }
+
+    [Fact]
+    public void DeBytes_ComMaisDeQuinhentosCaracteres_Recusa()
+    {
+        Action reconstruir = () => TextoSensivel.DeBytes(Encoding.UTF8.GetBytes(new string('a', 501)));
+        reconstruir.Should().Throw<ArgumentException>();
+    }
 }

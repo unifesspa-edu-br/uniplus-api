@@ -25,6 +25,8 @@ public sealed class TextoSensivel
         return !string.IsNullOrEmpty(aparado) && aparado.Length <= TamanhoMaximoEmCaracteres && !aparado.Contains('\0');
     }
 
+    public static TextoSensivel DeBytes(byte[] bytes) => Criar(Encoding.UTF8.GetString(bytes));
+
     public byte[] ParaBytes() => Encoding.UTF8.GetBytes(_texto);
 
     public override string ToString() => nameof(TextoSensivel);

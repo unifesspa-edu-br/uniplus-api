@@ -16,7 +16,7 @@ using Contexto = Unifesspa.UniPlus.Selecao.Domain.ComposicaoDasBancas.AtuacaoEmB
 /// chama grava tudo junto ou nada.
 /// </summary>
 public sealed class SubstituicaoComSuplenteDaPortaria(IComposicaoDaBancaRepository repositorio, LeituraDaDesignacao leitura,
-    AutoriaDoAto autoria)
+    AutoriaDoAto autoria, ICifradorDeTextoSensivel cifrador)
 {
     /// <summary>A designação do suplente e a substituição, prontas para gravar.</summary>
     internal sealed record Preparada(DesignacaoNaBanca Suplente, SubstituicaoNaBanca Substituicao);
@@ -133,7 +133,7 @@ public sealed class SubstituicaoComSuplenteDaPortaria(IComposicaoDaBancaReposito
     private async Task<Result<Preparada>> FinalizarAsync(RegistrarSubstituicaoNaBancaCommand comando, ComposicaoDaBanca composicao,
         (DesignacaoNaBanca Suplente, Entrada Entrada) conferida, CancellationToken cancellationToken)
     {
-        TextoSensivelCifrado motivo = await repositorio.CifrarMotivoAsync(TextoSensivel.Criar(comando.Dados.Motivo), cancellationToken).ConfigureAwait(false);
+        TextoSensivelCifrado motivo = await cifrador.CifrarAsync(TextoSensivel.Criar(comando.Dados.Motivo), cancellationToken).ConfigureAwait(false);
         Result<SubstituicaoNaBanca> substituicao = composicao.RegistrarSubstituicao(comando.SubstituidaId, conferida.Suplente.Id,
             PeriodoDaSubstituicao.Criar(comando.Dados.Inicio, comando.Dados.Fim), autoria.Autora(), motivo, conferida.Entrada.Instante);
         if (substituicao.IsFailure) { return Result<Preparada>.ValidationFailure(substituicao.Errors); }
