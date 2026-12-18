@@ -99,13 +99,33 @@ public sealed class OpenApiEndpointTests
         recusa.TryGetProperty("headers", out _).Should().BeFalse();
     }
 
-    [Fact(DisplayName = "Nenhuma operação do contrato declara o header Retry-After")]
-    public async Task Contrato_NaoDeclaraRetryAfter()
+    [Fact(DisplayName = "Só a resposta 429 das duas consultas de conta declara o header Retry-After")]
+    public async Task Contrato_DeclaraRetryAfterSoNoExcessoDaConsultaDeConta()
     {
         using JsonDocument spec = await LerSpecAsync();
 
-        spec.RootElement.GetRawText().Should().NotContain("Retry-After\":");
+        List<string> declaram = [];
+        foreach (JsonProperty rota in spec.RootElement.GetProperty("paths").EnumerateObject())
+        {
+            foreach (JsonProperty operacao in rota.Value.EnumerateObject().Where(o => o.Value.ValueKind == JsonValueKind.Object))
+            {
+                declaram.AddRange(RespostasComRetryAfter(operacao.Value).Select(status => $"{operacao.Name} {rota.Name} {status}"));
+            }
+        }
+
+        declaram.Should().BeEquivalentTo(
+        [
+            "post /api/selecao/processos-seletivos/{processoId}/fases/{faseId}/bancas/{bancaId}/consulta-de-conta 429",
+            "post /api/selecao/processos-seletivos/{processoId}/fases/{faseId}/etapas/{etapaId}/bancas/{bancaId}/consulta-de-conta 429",
+        ]);
     }
+
+    private static IEnumerable<string> RespostasComRetryAfter(JsonElement operacao) =>
+        operacao.TryGetProperty("responses", out JsonElement respostas)
+            ? respostas.EnumerateObject()
+                .Where(r => r.Value.TryGetProperty("headers", out JsonElement cabecalhos) && cabecalhos.TryGetProperty("Retry-After", out _))
+                .Select(r => r.Name)
+            : [];
 
     [Theory(DisplayName = "As consultas por POST, que não travam o processo, não declaram o 503 da espera esgotada")]
     [InlineData("/api/selecao/processos-seletivos/{id}/distribuicao-vagas/simulacao")]

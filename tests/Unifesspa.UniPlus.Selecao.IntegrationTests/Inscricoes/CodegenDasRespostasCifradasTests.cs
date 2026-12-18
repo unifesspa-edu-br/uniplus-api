@@ -96,6 +96,8 @@ public sealed class CodegenDasRespostasCifradasTests(InscricaoDbFixture fixture)
         [$"{ArquivosVerificadosOptions.SectionName}:AccessKey"] = "access-key-teste",
         [$"{ArquivosVerificadosOptions.SectionName}:SecretKey"] = "secret-key-teste",
         [$"{GeoOptions.SectionName}:BaseUrl"] = "https://geo.exemplo.test",
+        [$"{LimiteDeConsultasDeContaOptions.SectionName}:Quantidade"] = "60",
+        [$"{LimiteDeConsultasDeContaOptions.SectionName}:Duracao"] = "01:00:00",
     };
 
     private static void ConfigurarWolverine(WolverineOptions opcoes)
