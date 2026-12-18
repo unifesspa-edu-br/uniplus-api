@@ -108,3 +108,11 @@ Consumo de Kafka topics produzidos por sistemas externos (Gov.br, SIGAA, SERPRO)
 - ADR-0004 define o outbox transacional que garante atomicidade salvar + publicar.
 - ADR-0007 define PostgreSQL como persistência do outbox.
 - **Origem:** revisão da ADR interna Uni+ ADR-004 (não publicada) — split: a parte "outbox pattern" foi movida para a ADR-0004, que detalha a integração nativa Wolverine + EF Core.
+
+## Emenda (2026-12-18) — o Ingresso lê a classificação publicada; o exemplo «classificação concluída inicia as chamadas» deixa de valer
+
+**Contexto.** O contexto desta ADR cita, como exemplo de comunicação entre módulos, que o Ingresso inicia as chamadas de vagas quando a classificação é concluída em Seleção. A [ADR-0196](0196-o-calculo-da-classificacao-e-feito-por-processo-inteiro-e-fica-registrado-sem-mudar.md) decide que o Ingresso lê o cálculo publicado por leitura direta, sem mensagem.
+
+**Decisão.** A regra «comunicação entre módulos só por Kafka» deixa de impedir a leitura sem mensagem. A leitura do estado publicado de outro módulo é feita por interface de leitura no `Contracts` do módulo dono, que não grava ([ADR-0170](0170-contexto-de-persistencia-unico-para-os-modulos-do-monolito.md)). O exemplo «classificação concluída inicia as chamadas» deixa de valer: o Ingresso lê o resultado definitivo publicado por essa leitura e não recebe mensagem de classificação concluída.
+
+**Consequências.** As demais regras desta ADR (catálogo de eventos, idempotência, outbox) não mudam. A escrita entre módulos continua regida por esta ADR e pela ADR-0170, sem mudança. A ADR-0056 recebe emenda no mesmo sentido.
