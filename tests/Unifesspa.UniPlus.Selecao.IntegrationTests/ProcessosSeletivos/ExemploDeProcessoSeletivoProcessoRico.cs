@@ -54,8 +54,9 @@ internal static class ExemploDeProcessoSeletivoProcessoRico
     /// <param name="tiposDeDecisaoDaFaseFinal">Os tipos de decisão que a fase de resultado final declara; ausentes por padrão.</param>
     /// <param name="regraDeHomologacao">A regra de homologação das inscrições da fase de resultado preliminar; a do exemplo quando ausente.</param>
     /// <param name="comBancasExigidasNaPublicacao">
-    /// Opt-in: acrescenta a banca de homologação das inscrições e a de 2ª instância, sem as quais a publicação recusa o processo. Fica fora por padrão
-    /// porque a golden fixture (<c>envelope-rico.json</c>) congela as bancas de hoje do exemplo; só os testes que publicam o processo a pedem.
+    /// Opt-in: acrescenta a banca de homologação das inscrições e a de 2ª instância e declara os recursos da fase e da etapa objetiva sem efeito suspensivo
+    /// (a publicação recusa o processo sem as bancas e ainda não aceita o efeito). Fica fora por padrão porque a golden fixture
+    /// (<c>envelope-rico.json</c>) congela as bancas e os efeitos de hoje do exemplo; só os testes que publicam o processo a pedem.
     /// </param>
     internal static ProcessoSeletivo ProcessoRico(
         int variante = 0, bool permutar = false, bool comRegrasDeComprovacao = false, IReadOnlyList<string?>? tiposDeDecisaoDaFaseFinal = null,
@@ -118,7 +119,7 @@ internal static class ExemploDeProcessoSeletivoProcessoRico
             Ordem([FaseInscricao(variante), FaseResultadoPreliminarComRecurso(variante, permutar, regraDeHomologacao, comBancasExigidasNaPublicacao), FaseResultadoFinal(variante, tiposDeDecisaoDaFaseFinal)], permutar), [], new([]))
             .IsSuccess.Should().BeTrue();
         processo.DefinirEtapas(Ordem([
-            EtapaObjetiva(variante, permutar),
+            EtapaObjetiva(variante, permutar, semEfeitoSuspensivo: comBancasExigidasNaPublicacao),
             EtapaRedacao(variante),
             EtapaEntrevista(variante, permutar),
             EtapaDefesa(variante, permutar),

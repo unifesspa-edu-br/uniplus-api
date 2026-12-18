@@ -31,14 +31,14 @@ internal static class ExemploDeProcessoSeletivoEtapas
     // A objetiva carrega o recurso da ETAPA com os dois casos que o envelope congela: o prazo da 2ª
     // instância declarado e o evento que inicia o prazo por CIÊNCIA, cujo produto é ausente. Sem isto no exemplo, o
     // round-trip não exercitaria recurso de etapa nenhum.
-    internal static EtapaProcesso EtapaObjetiva(int variante, bool permutar)
+    internal static EtapaProcesso EtapaObjetiva(int variante, bool permutar, bool semEfeitoSuspensivo = false)
     {
         EtapaProcesso etapa = NovaEtapaObjetiva(variante, permutar);
         etapa.DefinirPeriodo(null, null).IsSuccess.Should().BeTrue();
         etapa.DefinirProdutos(ProdutosDaObjetiva(variante, permutar)).IsSuccess.Should().BeTrue();
         etapa.DefinirBancas(BancasDaObjetiva(variante, permutar));
         etapa.DefinirTiposDeDecisao([TipoMotivoDeDecisao.Classificacao.Codigo(), TipoMotivoDeDecisao.AnaliseDocumental.Codigo()]).IsSuccess.Should().BeTrue();
-        etapa.DefinirRecursos(RecursosDaObjetiva(variante)).IsSuccess.Should().BeTrue();
+        etapa.DefinirRecursos(RecursosDaObjetiva(variante, semEfeitoSuspensivo)).IsSuccess.Should().BeTrue();
         return etapa;
     }
 
@@ -74,19 +74,19 @@ internal static class ExemploDeProcessoSeletivoEtapas
             BancaDaEtapa.ReconstruirDosDadosSalvos(ChaveLocal.Criar("banca_objetiva_1").Value, BancaDaObjetivaId(1, variante), TiposDeBancaCopiadosDeTeste.De(TipoDeBanca.CorrecaoDeRedacoes, TipoBancaExaminadora), BancasDeTeste.Regra()),
         ], permutar);
 
-    internal static IReadOnlyList<RecursoDaEtapa> RecursosDaObjetiva(int variante) =>
+    internal static IReadOnlyList<RecursoDaEtapa> RecursosDaObjetiva(int variante, bool semEfeitoSuspensivo = false) =>
     [
-        RecursoDaObjetivaAncoradoNoPrimeiroProduto(variante),
+        RecursoDaObjetivaAncoradoNoPrimeiroProduto(variante, semEfeitoSuspensivo),
         RecursoDaObjetivaAncoradoNoSegundoProduto(variante),
     ];
 
-    internal static RecursoDaEtapa RecursoDaObjetivaAncoradoNoPrimeiroProduto(int variante) =>
+    internal static RecursoDaEtapa RecursoDaObjetivaAncoradoNoPrimeiroProduto(int variante, bool semEfeitoSuspensivo = false) =>
         RecursoDaEtapa.Reidratar(
             RecursoDaObjetivaId(1, variante),
             Regra(RegraDePrazoDoRecurso.ContadoDaPublicacaoDoAto.Codigo(), '9'),
             ParametrosDoRecursoDeTeste.Declarados(
                 3m, UnidadePrazo.DiasUteis, admiteInstanciaSuperior: true, segundaInstancia: new PrazoDoRecurso(1m, UnidadePrazo.DiasUteis),
-                efeitoSuspensivo: "PARA_TODOS_OS_RECURSOS") with
+                efeitoSuspensivo: semEfeitoSuspensivo ? "SEM_EFEITO_SUSPENSIVO" : "PARA_TODOS_OS_RECURSOS") with
             { FormularioCodigo = "RECURSO_RESULTADO" },
             ProdutoDaObjetivaId(1, variante),
             ProcedimentosDoExemploSemAlvo()).Value!;

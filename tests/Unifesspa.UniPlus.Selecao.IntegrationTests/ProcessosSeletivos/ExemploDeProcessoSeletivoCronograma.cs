@@ -66,7 +66,10 @@ internal static class ExemploDeProcessoSeletivoCronograma
     /// <param name="variante">Ver <see cref="EtapaId"/> — só distingue processos no mesmo Postgres entre testes de persistência.</param>
     /// <param name="permutar">Inverte a ordem de ENTRADA dos produtos e das bancas requeridas desta fase — nunca o conteúdo.</param>
     /// <param name="regraDeHomologacao">A regra de homologação das inscrições da fase; a do exemplo quando ausente.</param>
-    /// <param name="comBancasExigidasNaPublicacao">Opt-in: acrescenta as bancas que a publicação exige e que a golden fixture não tem (homologação das inscrições e 2ª instância).</param>
+    /// <param name="comBancasExigidasNaPublicacao">
+    /// Opt-in: acrescenta o que a publicação exige e que a golden fixture não tem (as bancas de homologação das inscrições e de 2ª instância) e
+    /// declara o recurso sem efeito suspensivo, porque a publicação ainda não aceita o efeito.
+    /// </param>
     internal static FaseCronograma FaseResultadoPreliminarComRecurso(int variante = 0, bool permutar = false, RegraDeHomologacaoDasInscricoes? regraDeHomologacao = null, bool comBancasExigidasNaPublicacao = false) => FaseCronograma.Reidratar(ChaveLocal.Criar("fase_resultado_preliminar").Value!,
         id: new Guid($"6666aaaa-000{variante:x}-4000-8000-000000000002"),
         OrigensDoTipoDeFaseDeTeste.Da(
@@ -76,7 +79,7 @@ internal static class ExemploDeProcessoSeletivoCronograma
             Ordem: 2, Inicio: new DateTimeOffset(2026, 3, 25, 0, 0, 0, TimeSpan.Zero), Fim: new DateTimeOffset(2026, 3, 25, 18, 0, 0, TimeSpan.Zero), UnidadeResponsavel: UnidadesDeTeste.Ceps)
         { NoMesmoMomentoDaAnterior = true },
         new PublicacoesDaFase(
-                Produtos: ProdutosDaFaseDeRecurso(variante, permutar), RegraRecurso: RegraDeRecursoDaFase(variante, comBancasExigidasNaPublicacao ? ProcedimentosDaFasePublicavel() : ProcedimentosDoExemploDaFase()),
+                Produtos: ProdutosDaFaseDeRecurso(variante, permutar), RegraRecurso: RegraDeRecursoDaFase(variante, comBancasExigidasNaPublicacao ? ProcedimentosDaFasePublicavel() : ProcedimentosDoExemploDaFase(), semEfeitoSuspensivo: comBancasExigidasNaPublicacao),
                 TiposDeDecisao: comBancasExigidasNaPublicacao
                     ? [TipoMotivoDeDecisao.Classificacao.Codigo(), TipoMotivoDeDecisao.HomologacaoDasInscricoes.Codigo(), TipoMotivoDeDecisao.AnaliseDocumental.Codigo()]
                     : [TipoMotivoDeDecisao.Classificacao.Codigo(), TipoMotivoDeDecisao.HomologacaoDasInscricoes.Codigo()],
@@ -172,11 +175,11 @@ internal static class ExemploDeProcessoSeletivoCronograma
             [],
             BancasDeTeste.Regra());
 
-    internal static RegraRecursoFase RegraDeRecursoDaFase(int variante, ProcedimentosDeRecurso procedimentos) =>
+    internal static RegraRecursoFase RegraDeRecursoDaFase(int variante, ProcedimentosDeRecurso procedimentos, bool semEfeitoSuspensivo = false) =>
         RegraRecursoFase.Criar(
             Regra(RegraDePrazoDoRecurso.ContadoDaPublicacaoDoAto.Codigo(), '9'),
             ParametrosDoRecursoDeTeste.Declarados(
-                48m, UnidadePrazo.Horas, efeitoSuspensivo: "UNIDADE_DECIDE_EM_CADA_RECURSO", guardaDaVaga: "NAO_GUARDA") with
+                48m, UnidadePrazo.Horas, efeitoSuspensivo: semEfeitoSuspensivo ? "SEM_EFEITO_SUSPENSIVO" : "UNIDADE_DECIDE_EM_CADA_RECURSO", guardaDaVaga: "NAO_GUARDA") with
             { FormularioCodigo = "RECURSO_RESULTADO" },
             // Ancora no resultado preliminar, não no gabarito preliminar: os dois têm o
             // mesmo papel, e é a identidade do produto que diz qual publicação abre a janela.
