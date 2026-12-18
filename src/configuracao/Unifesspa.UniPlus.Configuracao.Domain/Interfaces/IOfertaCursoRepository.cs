@@ -12,6 +12,16 @@ using Unifesspa.UniPlus.Kernel.Pagination;
 /// </summary>
 public interface IOfertaCursoRepository
 {
+    void AdicionarTurma(TurmaDeIngresso turma);
+
+    void ExcluirTurma(TurmaDeIngresso turma);
+
+    Task<OfertaCurso?> ObterParaRemocaoAsync(Guid id, CancellationToken cancellationToken);
+
+    Task<OfertaCurso?> ObterParaMutacaoAsync(Guid id, CancellationToken cancellationToken);
+
+    Task<OfertaCurso?> ObterComTurmasParaLeituraAsync(Guid id, CancellationToken cancellationToken);
+
     /// <summary>Carrega a oferta rastreada pelo contexto, para mutação.</summary>
     Task<OfertaCurso?> ObterPorIdAsync(Guid id, CancellationToken cancellationToken);
 

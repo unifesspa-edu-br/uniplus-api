@@ -33,7 +33,7 @@ public sealed class RemoverOfertaCursoCommandHandlerTests
     public async Task Handle_Inexistente_RetornaNaoEncontrada()
     {
         Guid id = Guid.CreateVersion7();
-        _repository.ObterPorIdAsync(id, Arg.Any<CancellationToken>()).Returns((OfertaCurso?)null);
+        _repository.ObterParaRemocaoAsync(id, Arg.Any<CancellationToken>()).Returns((OfertaCurso?)null);
 
         Result resultado = await RemoverOfertaCursoCommandHandler.Handle(
             new RemoverOfertaCursoCommand(id), _repository, _reader, _unitOfWork, CancellationToken.None);
@@ -48,7 +48,7 @@ public sealed class RemoverOfertaCursoCommandHandlerTests
     public async Task Handle_Existente_RemoveSemBloqueio()
     {
         OfertaCurso oferta = NovaOferta();
-        _repository.ObterPorIdAsync(oferta.Id, Arg.Any<CancellationToken>()).Returns(oferta);
+        _repository.ObterParaRemocaoAsync(oferta.Id, Arg.Any<CancellationToken>()).Returns(oferta);
 
         _reader.ListarAsync(CadastroCitadoPorProcesso.OfertaDeCurso, oferta.Id, 5, Arg.Any<CancellationToken>()).Returns(new ProcessosQueCitamCadastro([], 0, 0));
 
@@ -69,7 +69,7 @@ public sealed class RemoverOfertaCursoCommandHandlerTests
     {
         OfertaCurso oferta = NovaOferta();
         string[] identificadores = [.. new[] { "ps-a", "ps-b", "ps-c", "ps-d", "ps-e" }.Take(total)];
-        _repository.ObterPorIdAsync(oferta.Id, Arg.Any<CancellationToken>()).Returns(oferta);
+        _repository.ObterParaRemocaoAsync(oferta.Id, Arg.Any<CancellationToken>()).Returns(oferta);
         _reader.ListarAsync(CadastroCitadoPorProcesso.OfertaDeCurso, oferta.Id, 5, Arg.Any<CancellationToken>()).Returns(new ProcessosQueCitamCadastro(identificadores, total, naoPublicados));
         Result resultado = await RemoverOfertaCursoCommandHandler.Handle(new(oferta.Id), _repository, _reader, _unitOfWork, CancellationToken.None);
         resultado.Error!.Code.Should().Be(OfertaCursoErrorCodes.RemocaoBloqueadaPorProcessoSeletivo);

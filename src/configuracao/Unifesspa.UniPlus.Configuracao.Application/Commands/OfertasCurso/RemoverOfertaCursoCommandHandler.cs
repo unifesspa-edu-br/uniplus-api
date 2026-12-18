@@ -23,7 +23,7 @@ public static class RemoverOfertaCursoCommandHandler
         ArgumentNullException.ThrowIfNull(repository);
         ArgumentNullException.ThrowIfNull(reader);
         ArgumentNullException.ThrowIfNull(unitOfWork);
-        OfertaCurso? oferta = await repository.ObterPorIdAsync(command.Id, cancellationToken).ConfigureAwait(false);
+        OfertaCurso? oferta = await repository.ObterParaRemocaoAsync(command.Id, cancellationToken).ConfigureAwait(false);
         return oferta is null
             ? Result.Failure(new DomainError(OfertaCursoErrorCodes.NaoEncontrada, "Oferta de curso não encontrada."))
             : await RemoverSeNaoCitadaAsync(oferta, repository, reader, unitOfWork, cancellationToken).ConfigureAwait(false);

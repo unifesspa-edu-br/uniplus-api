@@ -352,7 +352,7 @@ setup_configuracao() {
             regimeDeFuncionamento: .regimeDeFuncionamento.codigo,
             regimeDeTurno: "INTEGRAL", turnos: ["MATUTINO", "VESPERTINO"],
             formatoPedagogico: .formatoPedagogico.codigo,
-            codigoEmec, codigoNoSistemaAcademico, vagasAnuaisAutorizadas, baseLegal, atoAutorizacaoMec
+            codigoEmec, codigoNoSistemaAcademico, identificadorDoCursoNoSistemaAcademico, vagasAnuaisAutorizadas, baseLegal, atoAutorizacaoMec
         }' <<< "$oferta")" >/dev/null
         oferta=$(api_get "/api/configuracao/ofertas-curso/$OFERTA_CURSO_ID")
     fi

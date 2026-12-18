@@ -35,10 +35,12 @@ public static class OfertaCursoErrorCodes
 
     // Invariantes de coerência.
     public const string BaseLegalObrigatoriaParaProgramaNaoRegular = "OfertaCurso.BaseLegalObrigatoriaParaProgramaNaoRegular";
+    public const string VagasAnuaisAbaixoDasTurmas = "OfertaCurso.VagasAnuaisAbaixoDasTurmas";
     public const string VagasAnuaisNegativas = "OfertaCurso.VagasAnuaisNegativas";
 
     // Tamanhos dos campos textuais opcionais.
     public const string CodigoEmecTamanho = "OfertaCurso.CodigoEmecTamanho";
+    public const string IdentificadorDoCursoTamanho = "OfertaCurso.IdentificadorDoCursoTamanho";
     public const string CodigoNoSistemaAcademicoTamanho = "OfertaCurso.CodigoNoSistemaAcademicoTamanho";
     public const string BaseLegalTamanho = "OfertaCurso.BaseLegalTamanho";
     public const string AtoAutorizacaoMecTamanho = "OfertaCurso.AtoAutorizacaoMecTamanho";

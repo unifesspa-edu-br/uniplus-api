@@ -17,12 +17,12 @@ public static class AtualizarOfertaCursoCommandHandler
         ArgumentNullException.ThrowIfNull(unitOfWork);
 
         Result validada = OfertaCurso.ValidarDeclaracao(command.Declaracao());
-        OfertaCurso? oferta = await repository.ObterPorIdAsync(command.Id, cancellationToken).ConfigureAwait(false);
+        OfertaCurso? oferta = await repository.ObterParaMutacaoAsync(command.Id, cancellationToken).ConfigureAwait(false);
         if (oferta is null)
             return RecusasDoCadastro.RegistroNaoEncontrado(validada.Errors, new DomainError(OfertaCursoErrorCodes.NaoEncontrada, "Oferta de curso não encontrada."));
 
         FieldError[] emUso = await CodigoDaOfertaEmUso.ConsultarAsync(command.Codigo, command.Id, repository, cancellationToken).ConfigureAwait(false);
-        FieldError[] recusas = [.. validada.Errors, .. emUso];
+        FieldError[] recusas = [.. validada.Errors, .. oferta.ConferirLimiteDasTurmas(command.VagasAnuaisAutorizadas), .. emUso];
         return recusas.Length > 0 ? Result.ValidationFailure(recusas)
             : await AtualizarAsync(oferta, command.Declaracao(), unitOfWork, cancellationToken).ConfigureAwait(false);
     }

@@ -14,4 +14,5 @@ internal sealed record CamposDaOfertaDeCurso(
     string? CodigoNoSistemaAcademico,
     int? VagasAnuaisAutorizadas,
     string? BaseLegal,
-    string? AtoAutorizacaoMec);
+    string? AtoAutorizacaoMec,
+    string? IdentificadorDoCursoNoSistemaAcademico);

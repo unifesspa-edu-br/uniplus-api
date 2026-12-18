@@ -111,3 +111,11 @@ A pesquisa sobre os programas itinerantes confirmou um padrão **híbrido nos qu
 **Consequências.** Desaparece a referência ambígua, e com ela o resolvedor e os dois códigos de erro que existiam só para ele. Trocar o código no cadastro depois de publicado não altera a cópia congelada. Não há migração de dado: o código é obrigatório e as ofertas já cadastradas são recadastradas.
 
 Emenda: as colunas passam a `codigo_emec` e `codigo_no_sistema_academico`; a decisão permanece inalterada.
+
+## Emenda 2 — turmas de ingresso da oferta
+
+A turma de ingresso pertence à oferta de curso e declara número, nome, ano e período de ingresso, quantidade de vagas e identificador do currículo no sistema acadêmico. O identificador da turma pertence ao Uni+. O número é único por oferta e ano; o nome, comparado sem espaços nas pontas, sem distinção de caixa ou acentos, é único por oferta, ano e período. A turma é excluída fisicamente; a exclusão lógica da oferta preserva suas turmas, que deixam de estar disponíveis nas consultas.
+
+Em cada ano, a soma das vagas das turmas não pode superar as vagas anuais autorizadas da oferta. Quando a oferta não declara vagas anuais, não há limite de soma; zero não comporta turma com vagas. A listagem apresenta as turmas por ano e número. A distribuição de pessoas pela classificação geral usa as vagas ainda livres e preenche turmas por ano, período e número, sem ultrapassar as vagas disponíveis.
+
+O código já existente no sistema acadêmico continua representando o código regulatório do curso. A oferta recebe um identificador opcional do curso no sistema acadêmico, tratado como texto opaco; cada turma declara obrigatoriamente o identificador do currículo, também texto opaco. A existência desses identificadores no sistema acadêmico é verificada no envio. O envio, o bloqueio da turma após uso e a decisão sobre sua presença na cópia congelada do processo ficam para a issue #2254.

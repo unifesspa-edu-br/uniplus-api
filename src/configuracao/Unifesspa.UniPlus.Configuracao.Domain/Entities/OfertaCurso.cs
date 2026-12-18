@@ -65,6 +65,9 @@ public sealed class OfertaCurso : SoftDeletableEntity, IAuditableEntity
     public UnidadeOfertante UnidadeOfertante { get; private set; } = null!;
 
     private List<TurnoOferta> _turnos = [];
+    private readonly List<TurmaDeIngresso> _turmasDeIngresso = [];
+
+    public IReadOnlyList<TurmaDeIngresso> TurmasDeIngresso => _turmasDeIngresso.AsReadOnly();
 
     public ProgramaDeOferta ProgramaDeOferta { get; private set; }
     public FormatoPedagogico FormatoPedagogico { get; private set; }
@@ -94,6 +97,8 @@ public sealed class OfertaCurso : SoftDeletableEntity, IAuditableEntity
 
     /// <summary>Teto de vagas anuais autorizadas no e-MEC (≥ 0) — não são vagas de certame.</summary>
     public int? VagasAnuaisAutorizadas { get; private set; }
+
+    public string? IdentificadorDoCursoNoSistemaAcademico { get; private set; }
 
     /// <summary>Base legal da oferta — obrigatória quando o programa não é Regular (ADR-0066).</summary>
     public string? BaseLegal { get; private set; }
@@ -144,9 +149,10 @@ public sealed class OfertaCurso : SoftDeletableEntity, IAuditableEntity
     public Result Atualizar(DeclaracaoDaOfertaDeCurso declaracao)
     {
         Result<CamposDaOfertaDeCurso> campos = Conferir(declaracao);
-        if (campos.IsFailure)
+        FieldError[] erros = [.. campos.Errors, .. ConferirLimiteDasTurmas(declaracao.VagasAnuaisAutorizadas)];
+        if (erros.Length > 0)
         {
-            return Result.ValidationFailure(campos.Errors);
+            return Result.ValidationFailure(erros);
         }
 
         AplicarCampos(campos.Value!);
@@ -173,6 +179,55 @@ public sealed class OfertaCurso : SoftDeletableEntity, IAuditableEntity
         return new ValidacaoDaOfertaDeCurso(declaracao).Resolver();
     }
 
+    public static Result ValidarTurma(DeclaracaoDaTurmaDeIngresso declaracao)
+    {
+        var campos = new ValidacaoDaTurmaDeIngresso(declaracao);
+        return campos.Erros.Count == 0 ? Result.Success() : Result.ValidationFailure(campos.Erros);
+    }
+
+    public Result<Guid> IncluirTurma(DeclaracaoDaTurmaDeIngresso declaracao)
+    {
+        var campos = new ValidacaoDaTurmaDeIngresso(declaracao);
+        FieldError[] erros = ConferirTurma(campos, null);
+        if (erros.Length > 0)
+            return Result<Guid>.ValidationFailure(erros);
+        TurmaDeIngresso turma = TurmaDeIngresso.Criar(Id, campos);
+        _turmasDeIngresso.Add(turma);
+        return Result<Guid>.Success(turma.Id);
+    }
+
+    public Result AlterarTurma(Guid turmaId, DeclaracaoDaTurmaDeIngresso declaracao)
+    {
+        var campos = new ValidacaoDaTurmaDeIngresso(declaracao);
+        TurmaDeIngresso? turma = _turmasDeIngresso.Find(t => t.Id == turmaId);
+        List<FieldError> erros = [.. ConferirTurma(campos, turmaId)];
+        if (turma is null)
+            erros.Add(new(null, new DomainError(TurmaDeIngressoErrorCodes.NaoEncontrada, "Turma de ingresso não encontrada.")));
+        if (erros.Count > 0)
+            return Result.ValidationFailure(erros);
+        turma!.Aplicar(campos);
+        return Result.Success();
+    }
+
+    public Result ExcluirTurma(Guid turmaId)
+    {
+        TurmaDeIngresso? turma = _turmasDeIngresso.Find(t => t.Id == turmaId);
+        if (turma is null)
+            return Result.Failure(new DomainError(TurmaDeIngressoErrorCodes.NaoEncontrada, "Turma de ingresso não encontrada."));
+        _turmasDeIngresso.Remove(turma);
+        return Result.Success();
+    }
+
+    public IReadOnlyList<FieldError> ConferirLimiteDasTurmas(int? limite)
+    {
+        if (limite is >= 0 && new TurmasDeIngressoDaOferta(_turmasDeIngresso, limite).ExcedeLimite(limite.Value))
+            return [new("vagasAnuaisAutorizadas", new DomainError(OfertaCursoErrorCodes.VagasAnuaisAbaixoDasTurmas, "As vagas anuais não podem ser inferiores à soma das turmas de um ano."))];
+        return [];
+    }
+
+    private FieldError[] ConferirTurma(ValidacaoDaTurmaDeIngresso campos, Guid? excluirId) =>
+        [.. campos.Erros, .. new TurmasDeIngressoDaOferta(_turmasDeIngresso, VagasAnuaisAutorizadas).Conferir(campos, excluirId)];
+
     private void AplicarCampos(CamposDaOfertaDeCurso campos)
     {
         Codigo = campos.Codigo;
@@ -184,6 +239,7 @@ public sealed class OfertaCurso : SoftDeletableEntity, IAuditableEntity
         CodigoEmec = campos.CodigoEmec;
         CodigoNoSistemaAcademico = campos.CodigoNoSistemaAcademico;
         VagasAnuaisAutorizadas = campos.VagasAnuaisAutorizadas;
+        IdentificadorDoCursoNoSistemaAcademico = campos.IdentificadorDoCursoNoSistemaAcademico;
         BaseLegal = campos.BaseLegal;
         AtoAutorizacaoMec = campos.AtoAutorizacaoMec;
     }

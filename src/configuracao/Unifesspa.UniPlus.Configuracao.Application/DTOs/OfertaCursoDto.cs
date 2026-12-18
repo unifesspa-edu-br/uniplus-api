@@ -31,7 +31,8 @@ public sealed record OfertaCursoDto(
     int? VagasAnuaisAutorizadas,
     string? BaseLegal,
     string? AtoAutorizacaoMec,
-    DateTimeOffset CriadoEm)
+    DateTimeOffset CriadoEm,
+    string? IdentificadorDoCursoNoSistemaAcademico = null)
 {
     [JsonPropertyName("_links")]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]

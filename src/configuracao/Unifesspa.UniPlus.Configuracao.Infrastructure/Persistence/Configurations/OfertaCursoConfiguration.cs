@@ -33,6 +33,9 @@ internal sealed class OfertaCursoConfiguration : IEntityTypeConfiguration<Oferta
         ConfigurarClassificacoes(builder);
         ConfigurarRegimes(builder);
         ConfigurarTurnos(builder);
+        builder.HasMany(o => o.TurmasDeIngresso).WithOne().HasForeignKey(t => t.OfertaCursoId)
+            .OnDelete(DeleteBehavior.Restrict).HasConstraintName("fk_turmas_de_ingresso_oferta");
+        builder.Navigation(o => o.TurmasDeIngresso).UsePropertyAccessMode(PropertyAccessMode.Field);
         ConfigurarCadastroNoMec(builder);
         ConfigurarUnidadeOfertante(builder);
         ConfigurarAuditoria(builder);
@@ -92,6 +95,7 @@ internal sealed class OfertaCursoConfiguration : IEntityTypeConfiguration<Oferta
             .HasMaxLength(CodigoEmecMaxLength);
 
         builder.Property(o => o.CodigoNoSistemaAcademico).HasColumnName("codigo_no_sistema_academico").HasMaxLength(CodigoNoSistemaAcademicoMaxLength);
+        builder.Property(o => o.IdentificadorDoCursoNoSistemaAcademico).HasMaxLength(50).HasComment("Identificador do curso no sistema acadêmico, quando informado.");
         builder.Property(o => o.VagasAnuaisAutorizadas);
         builder.Property(o => o.BaseLegal).HasMaxLength(BaseLegalMaxLength);
         builder.Property(o => o.AtoAutorizacaoMec).HasMaxLength(AtoAutorizacaoMecMaxLength);

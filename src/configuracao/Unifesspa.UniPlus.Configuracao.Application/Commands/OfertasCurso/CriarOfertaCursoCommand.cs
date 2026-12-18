@@ -54,10 +54,11 @@ public sealed record CriarOfertaCursoCommand(
     string? CodigoNoSistemaAcademico = null,
     int? VagasAnuaisAutorizadas = null,
     string? BaseLegal = null,
-    string? AtoAutorizacaoMec = null) : ICommand<Result<Guid>>
+    string? AtoAutorizacaoMec = null,
+    string? IdentificadorDoCursoNoSistemaAcademico = null) : ICommand<Result<Guid>>
 {
     /// <summary>O que a gestão declara da oferta, sem o curso, o local e a unidade, que não mudam depois de criada.</summary>
     public DeclaracaoDaOfertaDeCurso Declaracao() => new(
         Codigo, ProgramaDeOferta, FormatoPedagogico, RegimeDeFuncionamento, RegimeDeTurno, Turnos,
-        CodigoEmec, CodigoNoSistemaAcademico, VagasAnuaisAutorizadas, BaseLegal, AtoAutorizacaoMec);
+        CodigoEmec, CodigoNoSistemaAcademico, VagasAnuaisAutorizadas, BaseLegal, AtoAutorizacaoMec, IdentificadorDoCursoNoSistemaAcademico);
 }

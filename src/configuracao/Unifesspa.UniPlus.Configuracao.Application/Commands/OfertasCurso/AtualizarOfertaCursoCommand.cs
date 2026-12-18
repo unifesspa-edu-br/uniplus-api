@@ -42,10 +42,11 @@ public sealed record AtualizarOfertaCursoCommand(
     string? CodigoNoSistemaAcademico = null,
     int? VagasAnuaisAutorizadas = null,
     string? BaseLegal = null,
-    string? AtoAutorizacaoMec = null) : ICommand<Result>
+    string? AtoAutorizacaoMec = null,
+    string? IdentificadorDoCursoNoSistemaAcademico = null) : ICommand<Result>
 {
     /// <summary>O que a gestão declara da oferta, com o código que a identifica para quem a cita.</summary>
     public DeclaracaoDaOfertaDeCurso Declaracao() => new(
         Codigo, ProgramaDeOferta, FormatoPedagogico, RegimeDeFuncionamento, RegimeDeTurno, Turnos,
-        CodigoEmec, CodigoNoSistemaAcademico, VagasAnuaisAutorizadas, BaseLegal, AtoAutorizacaoMec);
+        CodigoEmec, CodigoNoSistemaAcademico, VagasAnuaisAutorizadas, BaseLegal, AtoAutorizacaoMec, IdentificadorDoCursoNoSistemaAcademico);
 }

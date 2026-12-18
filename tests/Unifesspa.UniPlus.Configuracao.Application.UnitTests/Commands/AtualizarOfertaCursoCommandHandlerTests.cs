@@ -52,7 +52,7 @@ public sealed class AtualizarOfertaCursoCommandHandlerTests
     public async Task Handle_Inexistente_RetornaNaoEncontrada()
     {
         Guid id = Guid.CreateVersion7();
-        _repository.ObterPorIdAsync(id, Arg.Any<CancellationToken>()).Returns((OfertaCurso?)null);
+        _repository.ObterParaMutacaoAsync(id, Arg.Any<CancellationToken>()).Returns((OfertaCurso?)null);
 
         Result resultado = await AtualizarOfertaCursoCommandHandler.Handle(
             Comando(id), _repository, _unitOfWork, CancellationToken.None);
@@ -66,7 +66,7 @@ public sealed class AtualizarOfertaCursoCommandHandlerTests
     public async Task Handle_AtualizacaoValida_Persiste()
     {
         OfertaCurso oferta = OfertaExistente();
-        _repository.ObterPorIdAsync(oferta.Id, Arg.Any<CancellationToken>()).Returns(oferta);
+        _repository.ObterParaMutacaoAsync(oferta.Id, Arg.Any<CancellationToken>()).Returns(oferta);
 
         Result resultado = await AtualizarOfertaCursoCommandHandler.Handle(
             Comando(oferta.Id), _repository, _unitOfWork, CancellationToken.None);
@@ -85,7 +85,7 @@ public sealed class AtualizarOfertaCursoCommandHandlerTests
     public async Task Handle_TransicaoRegularParforSemBaseLegal_RejeitaSemPersistir()
     {
         OfertaCurso oferta = OfertaExistente();
-        _repository.ObterPorIdAsync(oferta.Id, Arg.Any<CancellationToken>()).Returns(oferta);
+        _repository.ObterParaMutacaoAsync(oferta.Id, Arg.Any<CancellationToken>()).Returns(oferta);
 
         Result resultado = await AtualizarOfertaCursoCommandHandler.Handle(
             Comando(oferta.Id, programa: "PARFOR", baseLegal: null),
@@ -106,7 +106,7 @@ public sealed class AtualizarOfertaCursoCommandHandlerTests
         resultado.IsFailure.Should().BeTrue();
         resultado.Errors.Select(e => (e.Field, e.Error.Code)).Should().Equal(
             ("programaDeOferta", OfertaCursoErrorCodes.ProgramaDeOfertaInvalido), (null, OfertaCursoErrorCodes.NaoEncontrada));
-        await _repository.Received(1).ObterPorIdAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>());
+        await _repository.Received(1).ObterParaMutacaoAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>());
         await _unitOfWork.DidNotReceive().SalvarAlteracoesAsync(Arg.Any<CancellationToken>());
     }
 
@@ -115,7 +115,7 @@ public sealed class AtualizarOfertaCursoCommandHandlerTests
     {
         OfertaCurso oferta = OfertaExistente();
         Guid id = oferta.Id;
-        _repository.ObterPorIdAsync(id, Arg.Any<CancellationToken>()).Returns(oferta);
+        _repository.ObterParaMutacaoAsync(id, Arg.Any<CancellationToken>()).Returns(oferta);
 
         Result resultado = await AtualizarOfertaCursoCommandHandler.Handle(
             Comando(id, codigo: "ENF_BACH_MARABA"), _repository, _unitOfWork, CancellationToken.None);
@@ -130,7 +130,7 @@ public sealed class AtualizarOfertaCursoCommandHandlerTests
     public async Task Handle_CodigoDeOutraOferta_RetornaConflito()
     {
         OfertaCurso oferta = OfertaExistente();
-        _repository.ObterPorIdAsync(oferta.Id, Arg.Any<CancellationToken>()).Returns(oferta);
+        _repository.ObterParaMutacaoAsync(oferta.Id, Arg.Any<CancellationToken>()).Returns(oferta);
         _repository.CodigoExisteEntreVivosAsync("ENF_BACH_MARABA", oferta.Id, Arg.Any<CancellationToken>()).Returns(true);
 
         Result resultado = await AtualizarOfertaCursoCommandHandler.Handle(
@@ -146,7 +146,7 @@ public sealed class AtualizarOfertaCursoCommandHandlerTests
     public async Task Handle_CodigoEmUsoEOutraRecusa_SomaComOCodigoPorUltimo()
     {
         OfertaCurso oferta = OfertaExistente();
-        _repository.ObterPorIdAsync(oferta.Id, Arg.Any<CancellationToken>()).Returns(oferta);
+        _repository.ObterParaMutacaoAsync(oferta.Id, Arg.Any<CancellationToken>()).Returns(oferta);
         _repository.CodigoExisteEntreVivosAsync("ENF_BACH_MARABA", oferta.Id, Arg.Any<CancellationToken>()).Returns(true);
 
         Result resultado = await AtualizarOfertaCursoCommandHandler.Handle(
@@ -161,7 +161,7 @@ public sealed class AtualizarOfertaCursoCommandHandlerTests
     public async Task Handle_SoCodigoEmUso_RecusaNoCampoCodigo()
     {
         OfertaCurso oferta = OfertaExistente();
-        _repository.ObterPorIdAsync(oferta.Id, Arg.Any<CancellationToken>()).Returns(oferta);
+        _repository.ObterParaMutacaoAsync(oferta.Id, Arg.Any<CancellationToken>()).Returns(oferta);
         _repository.CodigoExisteEntreVivosAsync("ENF_BACH_MARABA", oferta.Id, Arg.Any<CancellationToken>()).Returns(true);
 
         Result resultado = await AtualizarOfertaCursoCommandHandler.Handle(
@@ -183,7 +183,7 @@ public sealed class AtualizarOfertaCursoCommandHandlerTests
     public async Task Handle_ViolacaoDoIndiceDoCodigo_RetornaConflitoEDescarta()
     {
         OfertaCurso oferta = OfertaExistente();
-        _repository.ObterPorIdAsync(oferta.Id, Arg.Any<CancellationToken>()).Returns(oferta);
+        _repository.ObterParaMutacaoAsync(oferta.Id, Arg.Any<CancellationToken>()).Returns(oferta);
         _unitOfWork.SalvarAlteracoesAsync(Arg.Any<CancellationToken>())
             .ThrowsAsync(new DbUpdateException(
                 "violação sintética de teste",
@@ -202,7 +202,7 @@ public sealed class AtualizarOfertaCursoCommandHandlerTests
     {
         UnidadeOfertante unidade = Unidade();
         OfertaCurso oferta = OfertaExistente(unidade);
-        _repository.ObterPorIdAsync(oferta.Id, Arg.Any<CancellationToken>()).Returns(oferta);
+        _repository.ObterParaMutacaoAsync(oferta.Id, Arg.Any<CancellationToken>()).Returns(oferta);
 
         Result resultado = await AtualizarOfertaCursoCommandHandler.Handle(
             Comando(oferta.Id, programa: "OUTRO", baseLegal: "Resolução CONSEPE 1/2026"),

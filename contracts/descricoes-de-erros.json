@@ -7094,6 +7094,19 @@
       ]
     },
     {
+      "codigo": "uniplus.configuracao.oferta_curso.identificador_do_curso_tamanho",
+      "requisitos": [],
+      "oQueAconteceu": [
+        "O identificador do curso no sistema acadêmico tem mais de 50 caracteres."
+      ],
+      "comoResolver": [
+        "Informe um identificador com até 50 caracteres."
+      ],
+      "ondeAparece": [
+        "Cadastro de turmas de ingresso e ofertas de curso."
+      ]
+    },
+    {
       "codigo": "uniplus.configuracao.oferta_curso.local_oferta_inexistente_ou_removido",
       "requisitos": [],
       "oQueAconteceu": [
@@ -7427,6 +7440,19 @@
       ],
       "ondeAparece": [
         "Criação de uma oferta de curso"
+      ]
+    },
+    {
+      "codigo": "uniplus.configuracao.oferta_curso.vagas_anuais_abaixo_das_turmas",
+      "requisitos": [],
+      "oQueAconteceu": [
+        "As vagas anuais são inferiores às vagas de turmas de um mesmo ano."
+      ],
+      "comoResolver": [
+        "Ajuste as vagas anuais ou as vagas das turmas."
+      ],
+      "ondeAparece": [
+        "Cadastro de turmas de ingresso e ofertas de curso."
       ]
     },
     {
@@ -10669,6 +10695,136 @@
       "ondeAparece": [
         "Criação de um tipo de processo seletivo",
         "Atualização de um tipo de processo seletivo"
+      ]
+    },
+    {
+      "codigo": "uniplus.configuracao.turma_de_ingresso.ano_de_ingresso_invalido",
+      "requisitos": [],
+      "oQueAconteceu": [
+        "O ano de ingresso está fora do intervalo permitido."
+      ],
+      "comoResolver": [
+        "Informe ano de 2000 a 2100."
+      ],
+      "ondeAparece": [
+        "Cadastro de turmas de ingresso e ofertas de curso."
+      ]
+    },
+    {
+      "codigo": "uniplus.configuracao.turma_de_ingresso.curriculo_invalido",
+      "requisitos": [],
+      "oQueAconteceu": [
+        "O identificador do currículo ultrapassa o tamanho permitido."
+      ],
+      "comoResolver": [
+        "Informe um identificador com até 50 caracteres."
+      ],
+      "ondeAparece": [
+        "Cadastro de turmas de ingresso e ofertas de curso."
+      ]
+    },
+    {
+      "codigo": "uniplus.configuracao.turma_de_ingresso.nao_encontrada",
+      "requisitos": [],
+      "oQueAconteceu": [
+        "A turma não foi encontrada na oferta."
+      ],
+      "comoResolver": [
+        "Confira a oferta e a turma informadas."
+      ],
+      "ondeAparece": [
+        "Cadastro de turmas de ingresso e ofertas de curso."
+      ]
+    },
+    {
+      "codigo": "uniplus.configuracao.turma_de_ingresso.nome_ja_em_uso_no_periodo",
+      "requisitos": [],
+      "oQueAconteceu": [
+        "Outra turma da oferta já usa esse nome no ano e período."
+      ],
+      "comoResolver": [
+        "Informe outro nome ou altere a turma existente."
+      ],
+      "ondeAparece": [
+        "Cadastro de turmas de ingresso e ofertas de curso."
+      ]
+    },
+    {
+      "codigo": "uniplus.configuracao.turma_de_ingresso.nome_tamanho",
+      "requisitos": [],
+      "oQueAconteceu": [
+        "O nome da turma ultrapassa o tamanho permitido."
+      ],
+      "comoResolver": [
+        "Informe nome com até 200 caracteres."
+      ],
+      "ondeAparece": [
+        "Cadastro de turmas de ingresso e ofertas de curso."
+      ]
+    },
+    {
+      "codigo": "uniplus.configuracao.turma_de_ingresso.numero_fora_do_intervalo",
+      "requisitos": [],
+      "oQueAconteceu": [
+        "O número da turma está fora do intervalo permitido."
+      ],
+      "comoResolver": [
+        "Informe número de 1 a 99."
+      ],
+      "ondeAparece": [
+        "Cadastro de turmas de ingresso e ofertas de curso."
+      ]
+    },
+    {
+      "codigo": "uniplus.configuracao.turma_de_ingresso.numero_ja_em_uso_no_ano",
+      "requisitos": [],
+      "oQueAconteceu": [
+        "Outra turma da oferta já usa esse número no ano."
+      ],
+      "comoResolver": [
+        "Informe outro número ou altere a turma existente."
+      ],
+      "ondeAparece": [
+        "Cadastro de turmas de ingresso e ofertas de curso."
+      ]
+    },
+    {
+      "codigo": "uniplus.configuracao.turma_de_ingresso.periodo_de_ingresso_fora_do_calendario",
+      "requisitos": [],
+      "oQueAconteceu": [
+        "O período está fora do calendário de ingresso."
+      ],
+      "comoResolver": [
+        "Informe período de 1 a 4."
+      ],
+      "ondeAparece": [
+        "Cadastro de turmas de ingresso e ofertas de curso."
+      ]
+    },
+    {
+      "codigo": "uniplus.configuracao.turma_de_ingresso.total_de_vagas_invalido",
+      "requisitos": [],
+      "oQueAconteceu": [
+        "O total de vagas não é positivo."
+      ],
+      "comoResolver": [
+        "Informe ao menos uma vaga."
+      ],
+      "ondeAparece": [
+        "Cadastro de turmas de ingresso e ofertas de curso."
+      ]
+    },
+    {
+      "codigo": "uniplus.configuracao.turma_de_ingresso.vagas_do_ano_acima_das_autorizadas",
+      "requisitos": [],
+      "oQueAconteceu": [
+        "A soma das vagas do ano supera as vagas anuais autorizadas."
+      ],
+      "comoResolver": [
+        "Reduza as vagas da turma ou ajuste as vagas anuais da oferta."
+      ],
+      "ondeAparece": [
+        "Cadastro de turmas de ingresso e ofertas de curso."
       ]
     },
     {

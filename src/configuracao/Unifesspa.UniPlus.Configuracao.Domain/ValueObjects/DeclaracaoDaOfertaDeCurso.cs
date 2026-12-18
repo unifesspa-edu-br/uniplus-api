@@ -27,4 +27,5 @@ public sealed record DeclaracaoDaOfertaDeCurso(
     string? CodigoNoSistemaAcademico = null,
     int? VagasAnuaisAutorizadas = null,
     string? BaseLegal = null,
-    string? AtoAutorizacaoMec = null);
+    string? AtoAutorizacaoMec = null,
+    string? IdentificadorDoCursoNoSistemaAcademico = null);

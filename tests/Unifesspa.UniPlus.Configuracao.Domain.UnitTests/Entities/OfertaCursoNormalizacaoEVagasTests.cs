@@ -60,6 +60,25 @@ public sealed class OfertaCursoNormalizacaoEVagasTests
         resultado.Error!.Code.Should().Be(OfertaCursoErrorCodes.CodigoNoSistemaAcademicoTamanho);
     }
 
+    [Fact]
+    public void Criar_IdentificadorAcademico_NormalizaEPermiteAusencia()
+    {
+        OfertaCurso comIdentificador = Criar(d => d with { IdentificadorDoCursoNoSistemaAcademico = "  2876500  " }).Value!;
+        OfertaCurso vazio = Criar(d => d with { IdentificadorDoCursoNoSistemaAcademico = "   " }).Value!;
+
+        comIdentificador.IdentificadorDoCursoNoSistemaAcademico.Should().Be("2876500");
+        vazio.IdentificadorDoCursoNoSistemaAcademico.Should().BeNull();
+    }
+
+    [Fact]
+    public void Criar_IdentificadorAcademicoLongo_Recusa()
+    {
+        Result<OfertaCurso> resultado = Criar(d => d with { IdentificadorDoCursoNoSistemaAcademico = new string('A', 51) });
+
+        resultado.Error!.Code.Should().Be(OfertaCursoErrorCodes.IdentificadorDoCursoTamanho);
+        resultado.Errors[0].Field.Should().Be("identificadorDoCursoNoSistemaAcademico");
+    }
+
     [Fact(DisplayName = "Base legal acima do tamanho máximo é rejeitada")]
     public void Criar_BaseLegalLonga_Falha()
     {

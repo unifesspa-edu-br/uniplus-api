@@ -2237,6 +2237,11 @@
       "titulo": "Formato pedagógico não é um dos códigos aceitos"
     },
     {
+      "codigo": "uniplus.configuracao.oferta_curso.identificador_do_curso_tamanho",
+      "status": 422,
+      "titulo": "Identificador do curso no sistema acadêmico é longo demais"
+    },
+    {
       "codigo": "uniplus.configuracao.oferta_curso.local_oferta_inexistente_ou_removido",
       "status": 422,
       "titulo": "Local de oferta informado não existe ou foi removido"
@@ -2335,6 +2340,11 @@
       "codigo": "uniplus.configuracao.oferta_curso.unidade_ofertante_tipo_tamanho",
       "status": 422,
       "titulo": "Tamanho do tipo da unidade ofertante inválido"
+    },
+    {
+      "codigo": "uniplus.configuracao.oferta_curso.vagas_anuais_abaixo_das_turmas",
+      "status": 422,
+      "titulo": "Vagas anuais inferiores às vagas das turmas"
     },
     {
       "codigo": "uniplus.configuracao.oferta_curso.vagas_anuais_negativas",
@@ -3390,6 +3400,56 @@
       "codigo": "uniplus.configuracao.tipo_processo.nome_tamanho",
       "status": 422,
       "titulo": "Tamanho do nome do tipo de processo seletivo inválido"
+    },
+    {
+      "codigo": "uniplus.configuracao.turma_de_ingresso.ano_de_ingresso_invalido",
+      "status": 422,
+      "titulo": "Ano de ingresso inválido"
+    },
+    {
+      "codigo": "uniplus.configuracao.turma_de_ingresso.curriculo_invalido",
+      "status": 422,
+      "titulo": "Currículo inválido"
+    },
+    {
+      "codigo": "uniplus.configuracao.turma_de_ingresso.nao_encontrada",
+      "status": 404,
+      "titulo": "Turma de ingresso não encontrada"
+    },
+    {
+      "codigo": "uniplus.configuracao.turma_de_ingresso.nome_ja_em_uso_no_periodo",
+      "status": 409,
+      "titulo": "Nome de turma já usado no período"
+    },
+    {
+      "codigo": "uniplus.configuracao.turma_de_ingresso.nome_tamanho",
+      "status": 422,
+      "titulo": "Nome longo demais"
+    },
+    {
+      "codigo": "uniplus.configuracao.turma_de_ingresso.numero_fora_do_intervalo",
+      "status": 422,
+      "titulo": "Número fora do intervalo"
+    },
+    {
+      "codigo": "uniplus.configuracao.turma_de_ingresso.numero_ja_em_uso_no_ano",
+      "status": 409,
+      "titulo": "Número de turma já usado no ano"
+    },
+    {
+      "codigo": "uniplus.configuracao.turma_de_ingresso.periodo_de_ingresso_fora_do_calendario",
+      "status": 422,
+      "titulo": "Período fora do calendário"
+    },
+    {
+      "codigo": "uniplus.configuracao.turma_de_ingresso.total_de_vagas_invalido",
+      "status": 422,
+      "titulo": "Total de vagas inválido"
+    },
+    {
+      "codigo": "uniplus.configuracao.turma_de_ingresso.vagas_do_ano_acima_das_autorizadas",
+      "status": 422,
+      "titulo": "Vagas do ano acima das autorizadas"
     },
     {
       "codigo": "uniplus.consulta.busca_muito_longa",

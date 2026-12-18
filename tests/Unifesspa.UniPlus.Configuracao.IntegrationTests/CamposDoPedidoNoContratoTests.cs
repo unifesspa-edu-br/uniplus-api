@@ -64,6 +64,7 @@ public sealed class CamposDoPedidoNoContratoTests : IClassFixture<ConfiguracaoAp
         ["CriarTipoProcessoCommand"] = ["codigo", "nome"],
         ["DataDeReferenciaDoDocumentoDoModeloInput"] = ["tipo"],
         ["DecidirProtecaoDoCatalogoRequest"] = ["cadastro", "ciclo", "classificacaoProtecao", "decisao", "finalidadeTratamento", "hipoteseLegal", "manifestacoesNoCiclo"],
+        ["DeclaracaoDaTurmaDeIngresso"] = ["numero", "nome", "anoDeIngresso", "periodoDeIngresso", "totalDeVagas", "identificadorDoCurriculoNoSistemaAcademico"],
         ["DeclaracaoDoModeloInput"] = ["obrigatorio", "serveAFaseDeInscricao"],
         ["DefinicaoDoTipoConceitoInput"] = ["natureza", "nome"],
         ["DescritivoDoDadoInput"] = ["descricao"],
@@ -87,6 +88,8 @@ public sealed class CamposDoPedidoNoContratoTests : IClassFixture<ConfiguracaoAp
     private static readonly Dictionary<string, string[]> Aceitos = new()
     {
         ["AtualizarCampusCommand"] = ["codigoEmec", "endereco"],
+        ["AtualizarOfertaCursoCommand"] = ["identificadorDoCursoNoSistemaAcademico"],
+        ["CriarOfertaCursoCommand"] = ["identificadorDoCursoNoSistemaAcademico"],
         ["AtualizarLocalOfertaCommand"] = ["campusResponsavelId", "codigoEmec", "endereco"],
         ["AvaliacaoSemCadastroInput"] = ["grupos", "paginasConcluidas", "pressupostos", "respostas"],
         ["BaseLegalDoModeloInput"] = ["observacao"],

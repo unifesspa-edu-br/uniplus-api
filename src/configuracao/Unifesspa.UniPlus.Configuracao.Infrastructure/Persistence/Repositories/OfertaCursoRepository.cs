@@ -35,6 +35,37 @@ public sealed class OfertaCursoRepository : IOfertaCursoRepository
         _dbContext = dbContext;
     }
 
+    public void AdicionarTurma(TurmaDeIngresso turma)
+    {
+        ArgumentNullException.ThrowIfNull(turma);
+        _dbContext.Add(turma);
+    }
+
+    public void ExcluirTurma(TurmaDeIngresso turma)
+    {
+        ArgumentNullException.ThrowIfNull(turma);
+        _dbContext.Remove(turma);
+    }
+
+    public async Task<OfertaCurso?> ObterParaMutacaoAsync(Guid id, CancellationToken cancellationToken)
+    {
+        await TravarAsync(id, cancellationToken).ConfigureAwait(false);
+        return await _dbContext.OfertasCurso.Include(o => o.TurmasDeIngresso)
+            .FirstOrDefaultAsync(o => o.Id == id, cancellationToken).ConfigureAwait(false);
+    }
+
+    public async Task<OfertaCurso?> ObterParaRemocaoAsync(Guid id, CancellationToken cancellationToken)
+    {
+        await TravarAsync(id, cancellationToken).ConfigureAwait(false);
+        return await _dbContext.OfertasCurso.FirstOrDefaultAsync(o => o.Id == id, cancellationToken).ConfigureAwait(false);
+    }
+
+    private Task<int> TravarAsync(Guid id, CancellationToken cancellationToken) => _dbContext.Database.ExecuteSqlRawAsync(
+        "SELECT 1 FROM configuracao.ofertas_de_curso WHERE id = {0} FOR NO KEY UPDATE", [id], cancellationToken);
+
+    public Task<OfertaCurso?> ObterComTurmasParaLeituraAsync(Guid id, CancellationToken cancellationToken) =>
+        _dbContext.OfertasCurso.AsNoTracking().Include(o => o.TurmasDeIngresso).AsSingleQuery().FirstOrDefaultAsync(o => o.Id == id, cancellationToken);
+
     public Task<OfertaCurso?> ObterPorIdAsync(Guid id, CancellationToken cancellationToken)
     {
         return _dbContext.OfertasCurso
