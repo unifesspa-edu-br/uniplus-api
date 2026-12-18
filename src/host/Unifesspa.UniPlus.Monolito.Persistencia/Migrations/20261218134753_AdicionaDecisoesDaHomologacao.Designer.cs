@@ -15139,7 +15139,7 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         .HasDatabaseName("ix_decisoes_da_homologacao_banca_id_processo_seletivo_id");
 
                     b.HasIndex("VersaoConfiguracaoId", "ProcessoSeletivoId")
-                        .HasDatabaseName("ix_decisoes_da_homologacao_versao_configuracao_id_processo_sel");
+                        .HasDatabaseName("ix_decisoes_da_homologacao_versao_processo");
 
                     b.HasIndex("InscricaoId", "ItemDoEdital", "CicloDoItem")
                         .IsUnique()
@@ -15150,7 +15150,7 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         .HasDatabaseName("ix_decisoes_da_homologacao_processo_item_ciclo");
 
                     b.HasIndex("SubstituiId", "InscricaoId", "ItemDoEdital", "CicloDoItem")
-                        .HasDatabaseName("ix_decisoes_da_homologacao_substitui_id_inscricao_id_item_do_e");
+                        .HasDatabaseName("ix_decisoes_da_homologacao_substitui_inscricao_item");
 
                     b.ToTable("decisoes_da_homologacao", "selecao", t =>
                         {
