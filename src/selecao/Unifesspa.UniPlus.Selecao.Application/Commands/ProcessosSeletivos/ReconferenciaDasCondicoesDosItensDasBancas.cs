@@ -11,10 +11,10 @@ using Unifesspa.UniPlus.Regras.Services;
 /// <summary>Reconfere as condições das identidades das bancas contra o catálogo vigente.</summary>
 internal static class ReconferenciaDasCondicoesDosItensDasBancas
 {
-    internal static ContextoDoCatalogo Catalogo(ProcessoSeletivo processo, CatalogoVivo catalogo) => ContextoDoCatalogo.De(
+    internal static ContextoDoCatalogo Catalogo(ProcessoSeletivo processo, CatalogoVivo catalogo, ListasVaziasJaGravadas listas) => ContextoDoCatalogo.De(
         processo, [.. catalogo.Dados.Where(static dado => dado.Ativo).Select(static dado => dado.ValoresDominioDeclarados is null ? dado :
             dado with { ValoresDominio = [.. dado.ValoresDominioDeclarados.Where(static valor => valor.Ativo).Select(static valor => valor.Codigo)] })],
-        catalogo.DescricoesDasModalidades);
+        catalogo.DescricoesDasModalidades).ComListasJaGravadas(listas);
 
     internal static FieldError[] Conferir(ProcessoSeletivo processo, ContextoDoCatalogo catalogo)
     {
@@ -27,6 +27,6 @@ internal static class ReconferenciaDasCondicoesDosItensDasBancas
 
     private static IEnumerable<FieldError> DaBanca(IdentidadeDaBanca identidade, string campo, ContextoDoCatalogo catalogo) =>
         identidade.ItensDeConferencia.OrderBy(static item => item.Posicao).SelectMany((item, indice) =>
-            item.Predicado is not { } predicado ? [] : PredicadoDnfValidador.ConferirCondicoes(predicado, catalogo.Vocabulario, null, catalogo.DominiosDinamicos, ListasVaziasJaGravadas.Todas)
+            item.Predicado is not { } predicado ? [] : PredicadoDnfValidador.ConferirCondicoes(predicado, catalogo.Vocabulario, null, catalogo.DominiosDinamicos, catalogo.ListasVaziasJaGravadas)
                 .Select(recusa => recusa.NoPredicado.NoCaminhoDoItem($"{campo}.itensDeConferencia[{indice}].condicoes")));
 }

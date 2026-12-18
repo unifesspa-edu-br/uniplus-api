@@ -26,6 +26,14 @@ public sealed class RegrasPadraoComListaVaziaGravadaTests
     }
 
     [Fact]
+    public void Conferir_OutroDadoComListaVazia_Recusa()
+    {
+        (DadoCandidato derivado, CatalogoDeDados catalogo) = Dados();
+        derivado.ConferirRegrasPadrao(Regras(Operador.AlgumDe, "OUTRO"), catalogo).Errors
+            .Should().Contain(e => e.Field == "regras[0].quando[0][0].valor" && e.Error.Message == "Informe ao menos um valor.");
+    }
+
+    [Fact]
     public void AlterarDefinicao_RegraGravadaComListaVazia_AceitaOutraFinalidade()
     {
         (DadoCandidato derivado, CatalogoDeDados catalogo) = Dados();
@@ -54,14 +62,16 @@ public sealed class RegrasPadraoComListaVaziaGravadaTests
             CatalogoDeDadosBuilder.Definicao(TipoDoDado.SimOuNao) with { Cardinalidade = default }).Value!;
         using Contexto contexto = new();
         contexto.Entry(derivado).Property(d => d.RegrasPadrao).CurrentValue = [RegraDerivacao.CriarBooleana(Predicado(Operador.AlgumDe))];
-        return (derivado, new([opcao, derivado], []));
+        DadoCandidato outro = CatalogoDeDadosBuilder.Declarado("OUTRO", TipoDoDado.Opcao, FonteValoresDado.Catalogo);
+        outro.AdicionarValorDominio("A", "A", 0, ativo: true).IsSuccess.Should().BeTrue();
+        return (derivado, new([opcao, outro, derivado], []));
     }
 
-    private static IReadOnlyList<RegraPadraoLida> Regras(Operador operador) =>
-        RegraPadraoLida.DasGravadas([RegraDerivacao.CriarBooleana(Predicado(operador))]);
+    private static IReadOnlyList<RegraPadraoLida> Regras(Operador operador, string dado = "OPCAO") =>
+        RegraPadraoLida.DasGravadas([RegraDerivacao.CriarBooleana(Predicado(operador, dado))]);
 
-    private static PredicadoDnf Predicado(Operador operador) => PredicadoDnf.CriarDeCondicoesAgrupadas(
-        [(0, CondicaoDnf.Criar("OPCAO", operador, JsonSerializer.SerializeToElement(Array.Empty<string>())).Value!)]).Value!;
+    private static PredicadoDnf Predicado(Operador operador, string dado = "OPCAO") => PredicadoDnf.CriarDeCondicoesAgrupadas(
+        [(0, CondicaoDnf.Criar(dado, operador, JsonSerializer.SerializeToElement(Array.Empty<string>())).Value!)]).Value!;
 
     private sealed class Contexto : UniPlusDbContext
     {

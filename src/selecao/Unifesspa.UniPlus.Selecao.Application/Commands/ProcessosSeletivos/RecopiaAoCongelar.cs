@@ -58,12 +58,13 @@ public sealed class RecopiaAoCongelar(
         ConfiguracaoDeclarada conferida,
         DadosDasVersoesPublicadas? publicadas, CancellationToken cancellationToken)
     {
-        Result<CopiasConferidas> copias = ReconferenciaDosItensAoCongelar.Conferir(processo, catalogo, publicadas?.DadosJaColetados, conferida);
+        ListasVaziasJaGravadas listas = origem.ListasVaziasJaGravadas();
+        Result<CopiasConferidas> copias = ReconferenciaDosItensAoCongelar.Conferir(processo, catalogo, publicadas?.DadosJaColetados, conferida, listas);
         CopiasVivas vivas = await LerCopiasVivasAsync(processo, cancellationToken).ConfigureAwait(false);
         IReadOnlyDictionary<Guid, PadraoDeArquivoDoTipo> padroes = PadroesDosTipos(catalogo.TiposVivos);
         IReadOnlyList<FieldError> formatos = ConferenciaDosFormatosHerdados.Conferir(conferida.Exigencias.DocumentosExigidos, padroes, origem.OrigemDasCausas(conferida));
-        FieldError[] condicoes = ReconferenciaDasCondicoesDosItensDasBancas.Conferir(processo, ReconferenciaDasCondicoesDosItensDasBancas.Catalogo(processo, catalogo));
-        FieldError[] publico = ConferirPublico(processo, catalogo, conferida);
+        FieldError[] condicoes = ReconferenciaDasCondicoesDosItensDasBancas.Conferir(processo, ReconferenciaDasCondicoesDosItensDasBancas.Catalogo(processo, catalogo, listas));
+        FieldError[] publico = ConferirPublico(processo, catalogo, conferida, listas);
         if (copias.IsFailure || vivas.Recusado || condicoes.Length > 0 || publico.Length > 0)
             return Result<RecopiadoAoCongelar>.ValidationFailure([.. copias.Errors, .. vivas.Recusas, .. condicoes, .. publico, .. formatos]);
         ProtecaoVigenteDoProcesso protecao = ProtecaoVigenteDasExigenciasDoProcesso.Montar(processo, catalogo.TiposVivos, catalogo.Dados, origem.CongeladoNaVersaoVigente);
@@ -72,11 +73,11 @@ public sealed class RecopiaAoCongelar(
             : Result<RecopiadoAoCongelar>.Success(new(protecao, publicadas, formatos));
     }
 
-    private static FieldError[] ConferirPublico(ProcessoSeletivo processo, CatalogoVivo catalogo, ConfiguracaoDeclarada conferida)
+    private static FieldError[] ConferirPublico(ProcessoSeletivo processo, CatalogoVivo catalogo, ConfiguracaoDeclarada conferida, ListasVaziasJaGravadas listas)
     {
-        ContextoDoCatalogo contexto = ReconferenciaDasCondicoesDosItensDasBancas.Catalogo(processo, catalogo);
+        ContextoDoCatalogo contexto = ReconferenciaDasCondicoesDosItensDasBancas.Catalogo(processo, catalogo, listas);
         return [.. conferida.Avaliacao.Etapas.SelectMany((etapa, indice) => etapa.CondicaoDoPublico is not { } predicado
-            ? [] : PredicadoDnfValidador.ConferirCondicoes(predicado, contexto.Vocabulario, null, contexto.DominiosDinamicos, ListasVaziasJaGravadas.Todas)
+            ? [] : PredicadoDnfValidador.ConferirCondicoes(predicado, contexto.Vocabulario, null, contexto.DominiosDinamicos, listas)
                 .Where(recusa => contexto.Vocabulario.ContainsKey(predicado.Clausulas[recusa.Clausula].Condicoes[recusa.Condicao].Dado))
                 .Select(recusa => recusa.NoPredicado.NoCaminhoDoItem($"etapas[{indice}].condicaoDoPublico")))];
     }

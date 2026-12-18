@@ -8,6 +8,7 @@ using Unifesspa.UniPlus.Configuracao.Contracts;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Regras.Formularios;
+using Unifesspa.UniPlus.Regras.Services;
 using Unifesspa.UniPlus.Regras.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Application.Commands.ProcessosSeletivos;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
@@ -29,7 +30,7 @@ public sealed class ListasVaziasNasConferenciasTests
         ContextoDoCatalogo contexto = Contexto(processo);
         DadoCandidatoView dado = CatalogoDoConjuntoBasico.Dados.Single(static d => d.Codigo == "DESEJA_NOME_SOCIAL");
         DadoColetado item = DadoColetadoDeTeste.Coletando("DESEJA_NOME_SOCIAL", 0).ExibidoQuando(Vazio()).Construir();
-        ConferenciaDoItemNoCatalogo.DoItemGravado(item, dado, false, contexto).Should().BeEmpty();
+        ConferenciaDoItemNoCatalogo.DoItemGravado(item, dado, false, contexto.ComListasJaGravadas(ListasVaziasJaGravadas.Todas)).Should().BeEmpty();
         ConferenciaDoItemNoCatalogo.Semantica(dado, item.TipoDeCampo, RegrasLidasDoCampo.De(item.Regras), contexto)
             .Should().ContainSingle().Which.Error.Message.Should().Be("Informe ao menos um valor.");
     }
@@ -39,7 +40,7 @@ public sealed class ListasVaziasNasConferenciasTests
     {
         ContextoDoCatalogo contexto = Contexto(Processo());
         ExibicaoEObrigatoriedade regras = new(Vazio(), Obrigatoriedade.Nunca);
-        ConferenciaDoItemNoCatalogo.DoGrupoGravado(regras, contexto).Should().BeEmpty();
+        ConferenciaDoItemNoCatalogo.DoGrupoGravado(regras, contexto.ComListasJaGravadas(ListasVaziasJaGravadas.Todas)).Should().BeEmpty();
         ConferenciaDoItemNoCatalogo.DoGrupo(regras.Exibicao, null, contexto)
             .Should().ContainSingle().Which.Error.Message.Should().Be("Informe ao menos um valor.");
     }
@@ -53,7 +54,7 @@ public sealed class ListasVaziasNasConferenciasTests
         Result definido = processo.DefinirItens([cor, item]);
         definido.IsSuccess.Should().BeTrue(definido.Error?.Message);
         DadoCandidatoView dado = CatalogoDoConjuntoBasico.Dados.Single(static d => d.Codigo == "DESEJA_NOME_SOCIAL") with { Codigo = "TEM_RENDA" };
-        ReconferenciaDasCopiasDoItem.Conferir(processo, CatalogoDoConjuntoBasico.Com([dado]), null).IsSuccess.Should().BeTrue();
+        ReconferenciaDasCopiasDoItem.Conferir(processo, CatalogoDoConjuntoBasico.Com([dado]), null, listas: ListasVaziasJaGravadas.Todas).IsSuccess.Should().BeTrue();
         ConferenciaDoItemNoCatalogo.SemanticaDoPredicado("exibicao", Vazio(), Contexto(processo))
             .Should().ContainSingle().Which.Error.Message.Should().Be("Informe ao menos um valor.");
     }

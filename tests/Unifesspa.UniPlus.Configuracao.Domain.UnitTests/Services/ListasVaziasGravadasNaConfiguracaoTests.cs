@@ -21,6 +21,13 @@ public sealed class ListasVaziasGravadasNaConfiguracaoTests
     }
 
     [Fact]
+    public void Conferir_OutroDadoComListaVazia_Recusa()
+    {
+        CatalogoDeDados catalogo = Catalogo(out _);
+        Recusa(ConferenciaDaRegraDeAplicabilidade.Conferir(Predicado(Operador.AlgumDe, "OUTRO"), Predicado(Operador.AlgumDe), catalogo), "regraDeAplicabilidade[0][0].valor");
+    }
+
+    [Fact]
     public void ConferirRegrasPadrao_CondicaoNovaComListaVazia_Recusa()
     {
         CatalogoDeDados catalogo = Catalogo(out DadoCandidato derivado);
@@ -32,14 +39,16 @@ public sealed class ListasVaziasGravadasNaConfiguracaoTests
         DadoCandidato opcao = DadoDeTesteDaAlteracao.Declarado("OPCAO", TipoDoDado.Opcao, FonteValoresDado.Catalogo);
         opcao.AdicionarValorDominio("A", "A", 0, ativo: true).IsSuccess.Should().BeTrue();
         derivado = DadoDeTesteDaAlteracao.Derivado("DERIVADO");
-        return new([opcao, derivado], []);
+        DadoCandidato outro = DadoDeTesteDaAlteracao.Declarado("OUTRO", TipoDoDado.Opcao, FonteValoresDado.Catalogo);
+        outro.AdicionarValorDominio("A", "A", 0, ativo: true).IsSuccess.Should().BeTrue();
+        return new([opcao, outro, derivado], []);
     }
 
     private static IReadOnlyList<RegraPadraoLida> Regras(Operador operador) =>
         RegraPadraoLida.DasGravadas([RegraDerivacao.CriarBooleana(Predicado(operador))]);
 
-    private static PredicadoDnf Predicado(Operador operador) => PredicadoDnf.CriarDeCondicoesAgrupadas(
-        [(0, CondicaoDnf.Criar("OPCAO", operador, JsonSerializer.SerializeToElement(Array.Empty<string>())).Value!)]).Value!;
+    private static PredicadoDnf Predicado(Operador operador, string dado = "OPCAO") => PredicadoDnf.CriarDeCondicoesAgrupadas(
+        [(0, CondicaoDnf.Criar(dado, operador, JsonSerializer.SerializeToElement(Array.Empty<string>())).Value!)]).Value!;
 
     private static void Recusa(IEnumerable<FieldError> erros, string campo) =>
         erros.Should().Contain(e => e.Field == campo && e.Error.Message == "Informe ao menos um valor.");

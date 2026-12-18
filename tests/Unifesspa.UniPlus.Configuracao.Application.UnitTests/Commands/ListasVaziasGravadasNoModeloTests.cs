@@ -26,6 +26,14 @@ public sealed class ListasVaziasGravadasNoModeloTests
     }
 
     [Fact]
+    public void Conferir_OutroDadoComListaVazia_Recusa()
+    {
+        CatalogoDoModelo catalogo = Catalogo();
+        VinculosDoModelo vinculos = ConferenciaDoModelo.VinculosGravados(Ler(catalogo, "ALGUM_DE").ParaConteudo().NaFormaGravada());
+        Recusa(Conferir(Ler(catalogo, "ALGUM_DE", dado: "OUTRO"), catalogo, vinculos));
+    }
+
+    [Fact]
     public void Conferir_ListaNovaComCondicaoVazia_RecusaNoValor()
     {
         DadoCandidato dado = Opcao();
@@ -34,18 +42,18 @@ public sealed class ListasVaziasGravadasNoModeloTests
         erros.Should().Contain(e => e.Field == "itens[0].condicoes[0][0].valor" && e.Error.Message == "O valor informado não é aceito para o dado.");
     }
 
-    private static CatalogoDoModelo Catalogo() => CatalogoDoModelo.De([Opcao()]);
+    private static CatalogoDoModelo Catalogo() => CatalogoDoModelo.De([Opcao(), Opcao("OUTRO")]);
 
-    private static DadoCandidato Opcao()
+    private static DadoCandidato Opcao(string codigo = "OPCAO")
     {
-        DadoCandidato dado = CatalogoDeDadosBuilder.Declarado("OPCAO", TipoDoDado.Opcao, FonteValoresDado.Catalogo);
+        DadoCandidato dado = CatalogoDeDadosBuilder.Declarado(codigo, TipoDoDado.Opcao, FonteValoresDado.Catalogo);
         dado.AdicionarValorDominio("A", "A", 0, ativo: true).IsSuccess.Should().BeTrue();
         return dado;
     }
 
-    private static ConteudoLido Ler(CatalogoDoModelo catalogo, string operador, string titulo = "Título")
+    private static ConteudoLido Ler(CatalogoDoModelo catalogo, string operador, string titulo = "Título", string dado = "OPCAO")
     {
-        IReadOnlyList<IReadOnlyList<CondicaoPrecondicaoInput>> condicoes = [[new("OPCAO", operador, JsonSerializer.SerializeToElement(Array.Empty<string>()))]];
+        IReadOnlyList<IReadOnlyList<CondicaoPrecondicaoInput>> condicoes = [[new(dado, operador, JsonSerializer.SerializeToElement(Array.Empty<string>()))]];
         ConteudoDoModeloInput entrada = new([EntradaDaPaginaDoFormularioDeTeste.Secao("DADOS").ComTitulo("Dados").ExibidaQuando(condicoes).Construir()], [], [], [], [], titulo);
         return new LeituraDoConteudo(catalogo.Formatos).Ler(entrada);
     }

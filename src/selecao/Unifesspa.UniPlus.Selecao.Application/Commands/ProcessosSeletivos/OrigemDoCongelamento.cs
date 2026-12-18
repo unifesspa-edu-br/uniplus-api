@@ -22,6 +22,8 @@ using Queries.ProcessosSeletivos;
 
 using Services;
 
+using Unifesspa.UniPlus.Regras.Services;
+
 /// <summary>
 /// De onde a versão que nasce parte: a primeira publicação, que não tem versão anterior, ou uma retificação, que
 /// parte da versão vigente. A conferência do congelamento é a mesma para as duas operações; o que muda vem daqui,
@@ -95,6 +97,8 @@ internal abstract record OrigemDoCongelamento
     /// <summary>A classificação dos tipos de ato que a versão vigente já congelou, ou a falha do codec ao lê-la.</summary>
     public abstract Result<IReadOnlyDictionary<string, TipoDeAtoCongelado>> TiposJaCongelados();
 
+    public abstract ListasVaziasJaGravadas ListasVaziasJaGravadas();
+
     /// <summary>As fases do cronograma da versão vigente, reidratadas do registro; nulo quando não há versão publicada.</summary>
     /// <exception cref="InvalidOperationException">A versão vigente não foi lida: a conferência já a recusou antes de chegar aqui.</exception>
     public abstract IReadOnlyCollection<FaseCronograma>? FasesDaVersaoPublicada();
@@ -166,6 +170,8 @@ internal record PrimeiraPublicacao : OrigemDoCongelamento
     public override IReadOnlyList<CodigoDoFormulario>? OrdemDosFormularios(ProcessoSeletivo processo) => null;
 
     public override CongeladoNaVersaoVigente? CongeladoNaVersaoVigente => null;
+
+    public override ListasVaziasJaGravadas ListasVaziasJaGravadas() => Unifesspa.UniPlus.Regras.Services.ListasVaziasJaGravadas.Todas;
 
     public override Result<IReadOnlyDictionary<string, TipoDeAtoCongelado>> TiposJaCongelados() =>
         Result<IReadOnlyDictionary<string, TipoDeAtoCongelado>>.Success(new Dictionary<string, TipoDeAtoCongelado>(StringComparer.Ordinal));
@@ -334,6 +340,10 @@ internal sealed record RetificacaoPeloDocumento(BaseDaRetificacao Base, Document
 
     public override CongeladoNaVersaoVigente? CongeladoNaVersaoVigente =>
         ProtecaoVigenteDasExigenciasDoProcesso.DoEnvelope(Base.VersaoReidratada);
+
+    public override ListasVaziasJaGravadas ListasVaziasJaGravadas() => Base.VersaoReidratada.IsSuccess
+        ? ListasVaziasDaVersaoPublicada.De(Base.VersaoReidratada.Value!.Configuracao)
+        : Unifesspa.UniPlus.Regras.Services.ListasVaziasJaGravadas.Nenhuma;
 
     public override Result<IReadOnlyDictionary<string, TipoDeAtoCongelado>> TiposJaCongelados() =>
         CongelamentoDosTiposDeAto.DoEnvelope(Base.VersaoReidratada);
