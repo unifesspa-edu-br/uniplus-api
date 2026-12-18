@@ -33,9 +33,7 @@ public static class RegistroDasInscricoesNaApplication
     private static void AddDecisoesDaHomologacao(IServiceCollection services)
     {
         services.AddScoped<ConferenciaDasCondicoesDoAto>();
-        services.AddScoped(sp => new DecisaoDaHomologacaoDasInscricoes(
-            sp.GetRequiredService<ConferenciaDasCondicoesDoAto>(), sp.GetRequiredService<ConferenciaDasInscricoesDaDecisao>(),
-            sp.GetRequiredService<GravacaoDasDecisoes>()));
+        services.AddScoped<IDecisaoDaHomologacaoDasInscricoes, DecisaoDaHomologacaoDasInscricoes>();
         services.AddScoped<GravacaoDasDecisoes>();
     }
 
