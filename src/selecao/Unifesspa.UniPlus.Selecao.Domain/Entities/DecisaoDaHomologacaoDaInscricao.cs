@@ -40,6 +40,13 @@ public sealed class DecisaoDaHomologacaoDaInscricao : IForensicEntity
             : Result<DecisaoDaHomologacaoDaInscricao>.Success(new(ocorrencia, inscricaoId, versaoConfiguracaoId, bancaId, decisao, autoria, substituiId));
     }
 
+    public static DecisaoDaHomologacaoDaInscricao Criar(OcorrenciaDaHomologacao ocorrencia, Guid inscricaoId,
+        Guid versaoConfiguracaoId, Guid bancaId, DecisaoDaBanca decisao, AutoriaDoRegistro autoria, Guid? substituiId)
+    {
+        Result<DecisaoDaHomologacaoDaInscricao> registro = Registrar(ocorrencia, inscricaoId, versaoConfiguracaoId, bancaId, decisao, autoria, substituiId);
+        return registro.IsSuccess ? registro.Value! : throw new ArgumentException("Decisão da banca inválida.", nameof(decisao));
+    }
+
     private DecisaoDaHomologacaoDaInscricao(OcorrenciaDaHomologacao ocorrencia, Guid inscricaoId, Guid versaoConfiguracaoId,
         Guid bancaId, DecisaoDaBanca decisao, AutoriaDoRegistro autoria, Guid? substituiId)
     {
