@@ -58,4 +58,14 @@ public sealed class ConclusaoDaFaseTests
     {
         ConclusaoDaFase.Instante(Abertura, Periodo, [null]).Should().BeNull();
     }
+
+    [Fact(DisplayName = "O definitivo publicado antes de a fase começar não a conclui antes do início: ela conclui quando começou")]
+    public void FaseComDefinitivoPublicadoAntesDeComecar_ConcluiQuandoComecou()
+    {
+        DateTimeOffset comecou = Abertura.AddDays(10);
+
+        ConclusaoDaFase.Instante(comecou, Periodo, [Abertura.AddDays(5)]).Should().Be(comecou);
+        ConclusaoDaFase.Instante(comecou, Periodo, [Abertura.AddDays(5), Abertura.AddDays(12)]).Should().Be(Abertura.AddDays(12));
+        ConclusaoDaFase.Instante(comecou, Periodo, [Abertura.AddDays(5), null]).Should().BeNull();
+    }
 }

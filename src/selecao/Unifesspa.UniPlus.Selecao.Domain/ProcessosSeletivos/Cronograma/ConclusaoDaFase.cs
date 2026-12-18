@@ -5,9 +5,10 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 /// <summary>
 /// A definição única de fase concluída, usada pelo início das fases e pela retificação. A fase que não começou não conclui.
 /// A fase que declara resultado definitivo conclui quando todos os definitivos próprios foram publicados, no instante do
-/// último. A que não declara conclui quando o período dela termina: o instante do fim ainda pertence ao período, de modo que
-/// ela conclui no primeiro instante depois dele, e nunca antes de ter começado. O fim que a versão publicada declara vale,
-/// inclusive o prorrogado; sem fim, o período não conclui a fase.
+/// último; o definitivo publicado antes de a fase começar a conclui quando ela começa, nunca antes. A que não declara
+/// conclui quando o período dela termina: o instante do fim ainda pertence ao período, de modo que ela conclui no primeiro
+/// instante depois dele, e nunca antes de ter começado. O fim que a versão publicada declara vale, inclusive o prorrogado;
+/// sem fim, o período não conclui a fase.
 /// </summary>
 internal static class ConclusaoDaFase
 {
@@ -31,12 +32,12 @@ internal static class ConclusaoDaFase
         }
 
         return publicacoesDosDefinitivos.Count > 0
-            ? DoUltimoDefinitivo(publicacoesDosDefinitivos)
+            ? DoUltimoDefinitivo(comecou, publicacoesDosDefinitivos)
             : DoFimDoPeriodo(comecou, periodo);
     }
 
-    private static DateTimeOffset? DoUltimoDefinitivo(IReadOnlyList<DateTimeOffset?> publicacoes) =>
-        publicacoes.Contains(null) ? null : publicacoes.Max();
+    private static DateTimeOffset? DoUltimoDefinitivo(DateTimeOffset inicio, IReadOnlyList<DateTimeOffset?> publicacoes) =>
+        publicacoes.Contains(null) ? null : publicacoes.Append(inicio).Max();
 
     private static DateTimeOffset? DoFimDoPeriodo(DateTimeOffset inicio, JanelaDeTempo periodo)
     {
