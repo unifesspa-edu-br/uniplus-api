@@ -96,19 +96,30 @@ public static class AvaliacaoDaInscricao
         };
     }
 
-    private static AvaliacaoFormulario AvaliarFormulario(ConfiguracaoAvaliavel configuracao, EntradaDaAvaliacaoDaInscricao entrada) =>
-        AvaliadorFormulario.Avaliar(
-            configuracao.Definicao,
-            new EntradaAvaliacaoFormulario(
-                RespostaDeCampo.DentroDaOferta(entrada.Respostas, configuracao.Ofertas),
-                entrada.PaginasConcluidas,
-                entrada.DadosConhecidos,
-                entrada.Envio,
-                entrada.Grupos.ToDictionary(
-                    static g => g.Key,
-                    g => (IReadOnlyList<OcorrenciaRespondida>)[.. g.Value.Select(o => o with { Respostas = RespostaDeCampo.DentroDaOferta(o.Respostas, configuracao.Ofertas) })],
-                    StringComparer.Ordinal))
-            { Referencias = entrada.Referencias });
+    /// <summary>
+    /// Só o formulário, sem as regras de comprovação nem os documentos: os dados resolvidos, as páginas, os itens e os grupos.
+    /// Para quem avalia uma condição sobre os dados da inscrição e não precisa do resto.
+    /// </summary>
+    public static AvaliacaoFormulario AvaliarFormulario(ConfiguracaoAvaliavel configuracao, EntradaDaAvaliacaoDaInscricao entrada)
+    {
+        ArgumentNullException.ThrowIfNull(configuracao);
+        ArgumentNullException.ThrowIfNull(entrada);
+
+        return AvaliadorFormulario.Avaliar(configuracao.Definicao, DentroDaOferta(configuracao, entrada));
+    }
+
+    /// <summary>A entrada do formulário só com as respostas dentro da oferta de valores de cada campo, na raiz e nos grupos.</summary>
+    private static EntradaAvaliacaoFormulario DentroDaOferta(ConfiguracaoAvaliavel configuracao, EntradaDaAvaliacaoDaInscricao entrada) =>
+        new EntradaAvaliacaoFormulario(
+            RespostaDeCampo.DentroDaOferta(entrada.Respostas, configuracao.Ofertas),
+            entrada.PaginasConcluidas,
+            entrada.DadosConhecidos,
+            entrada.Envio,
+            entrada.Grupos.ToDictionary(
+                static g => g.Key,
+                g => (IReadOnlyList<OcorrenciaRespondida>)[.. g.Value.Select(o => o with { Respostas = RespostaDeCampo.DentroDaOferta(o.Respostas, configuracao.Ofertas) })],
+                StringComparer.Ordinal))
+        { Referencias = entrada.Referencias };
 
     /// <summary>
     /// O que o formulário da inscrição pergunta e de que a avaliação depende, para quem consulta saber
@@ -178,8 +189,33 @@ public static class AvaliacaoDaInscricao
             alvos = alvos.Append(DadoDaModalidade);
         }
 
-        return DependenciasDaInscricao.Fechamento(configuracao.Definicao, alvos).Pressupostos.Where(DerivadosDoSistema.Dependencias.ContainsKey)
+        return DerivadosDoSistemaAlcancados(configuracao, alvos);
+    }
+
+    /// <summary>
+    /// Os derivados do sistema que os dados citados alcançam, direto ou pelas derivações e pelas condições de exibição do
+    /// formulário. A modalidade da 2ª opção fica de fora, porque quem a calcula é a avaliação por opção de curso; entram,
+    /// no lugar dela, os derivados de que a modalidade depende, como a UF de residência.
+    /// </summary>
+    public static IReadOnlySet<string> DerivadosDoSistemaAlcancados(ConfiguracaoAvaliavel configuracao, IEnumerable<string> citados)
+    {
+        ArgumentNullException.ThrowIfNull(configuracao);
+        ArgumentNullException.ThrowIfNull(citados);
+
+        return DependenciasDaInscricao.PressupostosComAsOpcoesDeCurso(configuracao.Definicao, citados).Where(DerivadosDoSistema.Dependencias.ContainsKey)
             .Except(DerivadosDoSistema.CalculadosPorOpcaoDeCurso, StringComparer.Ordinal).ToHashSet(StringComparer.Ordinal);
+    }
+
+    /// <summary>
+    /// Os campos e os grupos da inscrição de que dependem os dados citados por uma condição sobre a inscrição, como o
+    /// enquadramento da homologação: só eles precisam ser lidos para avaliá-la.
+    /// </summary>
+    public static DependenciasDaAvaliacao DependenciasDosDadosCitados(ConfiguracaoAvaliavel configuracao, IReadOnlyCollection<string> citados)
+    {
+        ArgumentNullException.ThrowIfNull(configuracao);
+        ArgumentNullException.ThrowIfNull(citados);
+
+        return DependenciasDaInscricao.DependenciasDe(configuracao, new DependenciasDaInscricao.CitacoesDosGatilhos(citados, [], []));
     }
 
     /// <summary>

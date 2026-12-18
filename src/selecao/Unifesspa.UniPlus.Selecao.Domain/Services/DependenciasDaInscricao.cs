@@ -98,6 +98,27 @@ internal static class DependenciasDaInscricao
             condicoes);
     }
 
+    /// <summary>
+    /// O que o fechamento pressupõe quando o dado calculado por opção de curso, como a modalidade da 2ª opção, entra junto com
+    /// aquilo de que ele se calcula: quem o calcula é a avaliação por opção, que precisa das mesmas dependências da 1ª opção.
+    /// </summary>
+    internal static IReadOnlyList<string> PressupostosComAsOpcoesDeCurso(DefinicaoFormulario definicao, IEnumerable<string> citados)
+    {
+        HashSet<string> alvos = new(citados, StringComparer.Ordinal);
+        int alcancados;
+        IReadOnlyList<string> pressupostos;
+        do
+        {
+            alcancados = alvos.Count;
+            pressupostos = Fechamento(definicao, alvos).Pressupostos;
+            alvos.UnionWith(pressupostos.Intersect(DerivadosDoSistema.CalculadosPorOpcaoDeCurso, StringComparer.Ordinal)
+                .SelectMany(static dado => DerivadosDoSistema.Dependencias[dado]));
+        }
+        while (alvos.Count > alcancados);
+
+        return pressupostos;
+    }
+
     private static void PreencherCondicoes(
         DefinicaoFormulario definicao, Dictionary<string, IReadOnlyCollection<string>> condicoes,
         Dictionary<string, IReadOnlyCollection<string>> condicoesDoGrupo)

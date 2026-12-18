@@ -15,6 +15,8 @@ using Unifesspa.UniPlus.Selecao.Domain.Services;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Testes.Compartilhado;
 
+using static Unifesspa.UniPlus.Selecao.Domain.UnitTests.Services.ReservaDeVagasDeTeste;
+
 /// <summary>
 /// As modalidades em que o candidato concorre, pelas regras de aplicabilidade das modalidades
 /// ofertadas (UNI-REQ-0076), com a opção pelas cotas da lei e o egresso de escola pública derivado
@@ -23,15 +25,6 @@ using Unifesspa.UniPlus.Testes.Compartilhado;
 /// </summary>
 public sealed class AvaliacaoDaInscricaoTests
 {
-    private const string Secao = "RESERVA";
-    private static readonly string Pagina = DefinicaoDoProcesso.CodigoDaPagina(FormularioDeTeste.CodigoDoPapel(PapelDoFormularioDeTeste.Inscricao), Secao);
-
-    private static readonly string[] Perguntas =
-    [
-        OrigemEscolar.DadoOndeCursou, OrigemEscolar.DadoFormaDeConclusao,
-        "CONCORRER_PCD", "CONCORRER_EP", "CONCORRER_PPI", "CONCORRER_Q", "CONCORRER_RENDA",
-    ];
-
     [Fact(DisplayName = "Egresso de escola pública que opta pelas cotas de renda e PPI concorre a AC, LI_EP, LB_EP, LI_PPI e LB_PPI")]
     public void EgressoComCotasDeRendaEPpi_ConcorreAsModalidadesDaLei()
     {
@@ -143,7 +136,7 @@ public sealed class AvaliacaoDaInscricaoTests
         DependenciasDaAvaliacao dependencias = AvaliacaoDaInscricao.DependenciasDoFator(
             Configuracao(derivaModalidade: false, municipioDoFada: true), Fada(dadoElegibilidade: null));
 
-        dependencias.Dados.Should().BeEquivalentTo([MunicipioDoFada, PedeOFator]);
+        dependencias.Dados.Should().BeEquivalentTo([ReservaDeVagasDeTeste.MunicipioDoFada, PedeOFator]);
     }
 
     [Fact(DisplayName = "O campo com os municípios do FADA dentro de um grupo repetível entra como GRUPO.DADO, com o grupo e o que o exibe")]
@@ -152,7 +145,7 @@ public sealed class AvaliacaoDaInscricaoTests
         DependenciasDaAvaliacao dependencias = AvaliacaoDaInscricao.DependenciasDoFator(
             Configuracao(derivaModalidade: false, municipioDoFada: false, municipioNoGrupo: true), Fada(dadoElegibilidade: null));
 
-        dependencias.Dados.Should().BeEquivalentTo([$"{GrupoDeMunicipios}.{MunicipioDoFada}", PedeOFator]);
+        dependencias.Dados.Should().BeEquivalentTo([$"{GrupoDeMunicipios}.{ReservaDeVagasDeTeste.MunicipioDoFada}", PedeOFator]);
         dependencias.Grupos.Should().Equal([GrupoDeMunicipios]);
     }
 
@@ -165,6 +158,54 @@ public sealed class AvaliacaoDaInscricaoTests
         dependencias.Dados.Should().BeEmpty();
         dependencias.Grupos.Should().BeEmpty();
     }
+
+    [Fact(DisplayName = "A modalidade citada por uma condição sobre a inscrição depende dos mesmos campos de que a modalidade deriva")]
+    public void DependenciasDosDadosCitados_ModalidadeCitada_SaoOsCamposDaModalidade()
+    {
+        ConfiguracaoAvaliavel configuracao = Configuracao(derivaModalidade: true);
+
+        DependenciasDaAvaliacao dependencias = AvaliacaoDaInscricao.DependenciasDosDadosCitados(configuracao, [AvaliacaoDaInscricao.DadoDaModalidade]);
+
+        dependencias.Dados.Should().Equal(AvaliacaoDaInscricao.Dependencias(configuracao).Dados);
+    }
+
+    [Fact(DisplayName = "O campo citado traz a resposta que decide se ele aparece")]
+    public void DependenciasDosDadosCitados_CampoComExibicao_TrazOQueOExibe()
+    {
+        DependenciasDaAvaliacao dependencias = AvaliacaoDaInscricao.DependenciasDosDadosCitados(
+            Configuracao(derivaModalidade: false, rendaSoParaBaixaRenda: true), ["CONCORRER_RENDA"]);
+
+        dependencias.Dados.Should().BeEquivalentTo(["CONCORRER_RENDA", BaixaRenda]);
+        dependencias.Grupos.Should().BeEmpty();
+    }
+
+    [Fact(DisplayName = "Dos dados citados, só os derivados do sistema calculados antes da avaliação são alcançados; a modalidade da 2ª opção não")]
+    public void DerivadosDoSistemaAlcancados_SoOsCalculadosAntesDaAvaliacao()
+    {
+        IReadOnlySet<string> alcancados = AvaliacaoDaInscricao.DerivadosDoSistemaAlcancados(
+            Configuracao(derivaModalidade: true), ["FAIXA_ETARIA", AvaliacaoDaInscricao.DadoDaModalidadeDaSegundaOpcao, "CONCORRER_PCD"]);
+
+        alcancados.Should().BeEquivalentTo(["FAIXA_ETARIA"]);
+    }
+
+    [Theory(DisplayName = "A modalidade da 2ª opção, citada ou na exibição de um campo citado, alcança os derivados de que a modalidade depende")]
+    [InlineData(AvaliacaoDaInscricao.DadoDaModalidadeDaSegundaOpcao)]
+    [InlineData("CAMPO_DA_SEGUNDA_OPCAO")]
+    public void DerivadosDoSistemaAlcancados_ModalidadeDaSegundaOpcao_TrazOsDerivadosDaModalidade(string citado)
+    {
+        DerivacaoDoDado modalidade = DerivacaoDoDado.Criar(
+            AvaliacaoDaInscricao.DadoDaModalidade, [RegraDerivacao.Criar(Igual("UF_RESIDENCIA", "PA"), "AC").Value!], ["UF_RESIDENCIA"], ["AC"]).Value!;
+        DefinicaoItem campo = new("CAMPO_DA_SEGUNDA_OPCAO", Igual(AvaliacaoDaInscricao.DadoDaModalidadeDaSegundaOpcao, "AC"), Obrigatoriedade.Sempre, []);
+        ConfiguracaoAvaliavel configuracao = Configuracao(derivaModalidade: false) with
+        {
+            Definicao = new DefinicaoFormulario([new DefinicaoPagina(Pagina, null, [campo], [])], [], [modalidade]),
+        };
+
+        AvaliacaoDaInscricao.DerivadosDoSistemaAlcancados(configuracao, [citado]).Should().BeEquivalentTo(["UF_RESIDENCIA"]);
+    }
+
+    private static PredicadoDnf Igual(string dado, string valor) =>
+        PredicadoDnf.CriarDeCondicoesAgrupadas([(0, CondicaoDnf.Criar(dado, Operador.Igual, JsonSerializer.SerializeToElement(valor)).Value!)]).Value!;
 
     private static ResultadoDaAvaliacaoDaInscricao Avaliar(ConfiguracaoAvaliavel configuracao, Dictionary<string, JsonElement> respostas)
     {
@@ -180,139 +221,6 @@ public sealed class AvaliacaoDaInscricaoTests
         return resultado.Value!;
     }
 
-    private static Dictionary<string, JsonElement> Respostas(string? ondeCursou, bool pcd, bool ep, bool ppi, bool q, bool renda)
-    {
-        Dictionary<string, JsonElement> respostas = new(StringComparer.Ordinal)
-        {
-            ["CONCORRER_PCD"] = JsonSerializer.SerializeToElement(pcd),
-            ["CONCORRER_EP"] = JsonSerializer.SerializeToElement(ep),
-            ["CONCORRER_PPI"] = JsonSerializer.SerializeToElement(ppi),
-            ["CONCORRER_Q"] = JsonSerializer.SerializeToElement(q),
-            ["CONCORRER_RENDA"] = JsonSerializer.SerializeToElement(renda),
-        };
-        if (ondeCursou is not null)
-        {
-            AdicionarOrigemEscolar(respostas, ondeCursou);
-        }
-
-        return respostas;
-    }
-
-    private static void AdicionarOrigemEscolar(Dictionary<string, JsonElement> respostas, string ondeCursou)
-    {
-        respostas[OrigemEscolar.DadoFormaDeConclusao] = JsonSerializer.SerializeToElement(OrigemEscolar.Regular);
-        respostas[OrigemEscolar.DadoOndeCursou] = JsonSerializer.SerializeToElement(ondeCursou);
-    }
-
-    private const string BaixaRenda = "BAIXA_RENDA";
-    private const string PedeOFator = "PEDE_O_FATOR";
-    private const string MunicipioDoFada = "MUNICIPIO_DO_FADA";
-    private const string GrupoDeMunicipios = "GRUPO_MUNICIPIOS";
-
     private static ConfiguracaoDoFada Fada(string? dadoElegibilidade) =>
         ConfiguracaoDoFada.Criar(ReferenciaRegra.De(RegraDoFada.Multiplicativo.Codigo(), "v1", new string('e', 64)), 1.20m, null, dadoElegibilidade, new BaseLegalCongelada(Guid.CreateVersion7(), "PORTARIA_UNIFESSPA_NO_2514_2023", "PORTARIA", "Portaria de teste", "Inclusão regional", [("1504208", "Marabá", "PA")])).Value!;
-
-    private static ConfiguracaoAvaliavel Configuracao(bool derivaModalidade, bool rendaSoParaBaixaRenda = false, bool municipioDoFada = false, bool municipioNoGrupo = false)
-    {
-        string[] perguntas = PerguntasDa(rendaSoParaBaixaRenda, municipioDoFada, municipioNoGrupo);
-        ModalidadeSelecionada[] ofertadas = [.. Ofertadas()];
-        List<DerivacaoDoDado> derivacoes = DerivacoesDa(derivaModalidade, ofertadas);
-        DefinicaoFormulario definicao = municipioNoGrupo
-            ? DefinicaoComGrupoDeMunicipios(perguntas, derivacoes)
-            : DefinicaoDasPerguntas(perguntas, rendaSoParaBaixaRenda, derivacoes);
-        FaseCronograma fase = LigacaoAoFormulario.FaseQueColetaAInscricao();
-        FormularioProcesso inscricao = LigacaoAoFormulario.FormularioNaFase(PapelDoFormularioDeTeste.Inscricao, fase);
-        GrupoColetado[] grupos = municipioNoGrupo ? [GrupoDeMunicipiosColetado().Em(inscricao)] : [];
-
-        return new ConfiguracaoAvaliavel(
-            definicao, new Dictionary<string, IReadOnlySet<string>>(StringComparer.Ordinal), RegrasDeComprovacaoDaVersao.DaConfiguracaoPublicada([]),
-            CamposDe(perguntas, inscricao), grupos, ofertadas, [fase], [inscricao]);
-    }
-
-    private static string[] PerguntasDa(bool rendaSoParaBaixaRenda, bool municipioDoFada, bool municipioNoGrupo) =>
-        [.. rendaSoParaBaixaRenda ? [BaixaRenda, .. Perguntas] : Perguntas, .. municipioDoFada ? new[] { PedeOFator, MunicipioDoFada } : municipioNoGrupo ? new[] { PedeOFator } : []];
-
-    private static PredicadoDnf QuandoEIgualATrue(string dado) => PredicadoDnf.CriarDeCondicoesAgrupadas(
-        [(1, CondicaoDnf.Criar(dado, Operador.Igual, JsonSerializer.SerializeToElement(true)).Value!)]).Value!;
-
-    private static DadoColetado[] CamposDe(string[] perguntas, FormularioProcesso formulario) =>
-        [.. perguntas.Select((f, ordem) => DadoColetadoDeTeste.Coletando(f, ordem)
-            .ComRotulo($"Rótulo de {f}")
-            .ComObrigatoriedade(Obrigatoriedade.Sempre)
-            .ComClassificacao("SENSIVEL")
-            .ComOrigem(f == MunicipioDoFada ? OrigemValoresColeta.MunicipiosDoFada : OrigemValoresColeta.Catalogo)
-            .NaSecao(Secao)
-            .Construir()
-            .Em(formulario))];
-
-    /// <summary>
-    /// Com a modalidade derivada, a oferta tem cota da lei e as derivações efetivas já trazem o egresso pela
-    /// regra do sistema.
-    /// </summary>
-    private static List<DerivacaoDoDado> DerivacoesDa(bool derivaModalidade, ModalidadeSelecionada[] ofertadas) =>
-        derivaModalidade
-            ? [.. DerivacoesDaOferta.Efetivas([], ofertadas).Select(static d =>
-                d.ParaDerivacaoDoDado([.. d.Regras.Select(static r => r.Contribui).OfType<string>()]).Value!)]
-            : [DerivacaoDoDado.CriarBooleana(OrigemEscolar.DadoEgresso, OrigemEscolar.RegrasDoEgresso, OrigemEscolar.DependenciasDoEgresso).Value!];
-
-    private static DefinicaoFormulario DefinicaoDasPerguntas(string[] perguntas, bool rendaSoParaBaixaRenda, List<DerivacaoDoDado> derivacoes) => new(
-        [new DefinicaoPagina(Pagina, null, [.. perguntas.Select(f => new DefinicaoItem(f, ExibicaoDe(f, rendaSoParaBaixaRenda), Obrigatoriedade.Sempre, []))])],
-        [],
-        derivacoes);
-
-    private static PredicadoDnf? ExibicaoDe(string pergunta, bool rendaSoParaBaixaRenda)
-    {
-        if (rendaSoParaBaixaRenda && pergunta == "CONCORRER_RENDA")
-        {
-            return QuandoEIgualATrue(BaixaRenda);
-        }
-
-        return pergunta == MunicipioDoFada ? QuandoEIgualATrue(PedeOFator) : null;
-    }
-
-    private static DefinicaoFormulario DefinicaoComGrupoDeMunicipios(string[] perguntas, List<DerivacaoDoDado> derivacoes) => new(
-        [new DefinicaoPagina(Pagina, null, [.. perguntas.Select(f => new DefinicaoItem(f, null, Obrigatoriedade.Sempre, []))],
-            [new DefinicaoGrupo(GrupoDeMunicipios, QuandoEIgualATrue(PedeOFator), Obrigatoriedade.Sempre, 0, 3,
-                [new DefinicaoItem(MunicipioDoFada, null, Obrigatoriedade.Sempre, [])], incluiCandidato: false)])],
-        [],
-        derivacoes);
-
-    private static GrupoColetado GrupoDeMunicipiosColetado() => GrupoColetadoDeTeste.Agrupando(GrupoDeMunicipios, 1)
-        .NaSecao(Secao)
-        .ComRotulo("Municípios")
-        .ComOcorrencias(0, 3)
-        .ComObrigatoriedade(Obrigatoriedade.Sempre)
-        .ComCampos(DadoColetadoDeTeste.Coletando(MunicipioDoFada, 0)
-            .ComRotulo("Município")
-            .ComObrigatoriedade(Obrigatoriedade.Sempre)
-            .ComClassificacao("SENSIVEL")
-            .ComOrigem(OrigemValoresColeta.MunicipiosDoFada)
-            .Construir())
-        .Construir();
-
-    /// <summary>
-    /// As modalidades da Lei de Cotas, com regras no molde das do cadastro: cada cota exige a opção
-    /// pelas cotas e, na dimensão dela, a opção por concorrer; a de renda exige também a renda.
-    /// </summary>
-    private static IEnumerable<ModalidadeSelecionada> Ofertadas()
-    {
-        (string, bool) optou = (OpcaoPelasCotasDaLei.Dado, true);
-        yield return Modalidade("AC", NaturezaLegalModalidade.Ampla);
-        yield return Modalidade("AC_PCD", NaturezaLegalModalidade.AcaoAfirmativa, ("CONCORRER_PCD", true));
-        foreach ((string sufixo, string? opcao) in new[] { ("EP", (string?)null), ("PPI", "CONCORRER_PPI"), ("Q", "CONCORRER_Q"), ("PCD", "CONCORRER_PCD") })
-        {
-            (string, bool)[] atomos = opcao is null ? [optou] : [optou, (opcao, true)];
-            yield return Modalidade($"LI_{sufixo}", NaturezaLegalModalidade.CotaReservada, atomos);
-            yield return Modalidade($"LB_{sufixo}", NaturezaLegalModalidade.CotaReservada, [.. atomos, ("CONCORRER_RENDA", true)]);
-        }
-    }
-
-    private static ModalidadeSelecionada Modalidade(string codigo, NaturezaLegalModalidade natureza, params (string Dado, bool Valor)[] atomos) =>
-        ModalidadeSelecionada.Criar(ModalidadesNoCadastroDeTeste.Da(codigo, natureza, ComposicaoVagasModalidade.RestanteDasVagasOfertadas) with
-        {
-            Descricao = $"Nome de {codigo}",
-            RegraRemanejamento = natureza == NaturezaLegalModalidade.CotaReservada ? RegraRemanejamentoModalidade.SegueOrdemDeRemanejamento : null,
-            RegraDeAplicabilidade = PredicadoDnf.CriarDeCondicoesAgrupadas([.. atomos.Select(static a => (0, CondicaoDnf.Criar(
-                a.Dado, Operador.Igual, JsonSerializer.SerializeToElement(a.Valor)).Value!))]).Value!
-        }).Value!;
 }
