@@ -19,6 +19,7 @@ using Unifesspa.UniPlus.Selecao.Application.Services.Retificacao;
 using Unifesspa.UniPlus.Selecao.Application.UnitTests.Commands;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Cronograma;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.ConceitoDaAvaliacao;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Testes.Compartilhado;
@@ -329,6 +330,7 @@ internal sealed class ServicosDoCongelamentoDeTeste
     private static IFasesIniciadasDoProcesso FasesIniciadasSemNenhuma()
     {
         IFasesIniciadasDoProcesso fases = Substitute.For<IFasesIniciadasDoProcesso>();
+        fases.ObterInicioAsync(Arg.Any<Guid>(), Arg.Any<DateTimeOffset>(), Arg.Any<CancellationToken>()).Returns(new InicioDasFases([], new DadosDoInicioDasFases([], [], [], [], [])));
         fases.ObterAsync(Arg.Any<Guid>(), Arg.Any<DateTimeOffset>(), Arg.Any<CancellationToken>()).Returns(FasesIniciadas.Nenhuma);
 
         return fases;

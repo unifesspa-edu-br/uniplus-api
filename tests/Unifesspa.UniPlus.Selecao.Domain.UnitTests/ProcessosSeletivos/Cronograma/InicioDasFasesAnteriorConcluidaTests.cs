@@ -213,6 +213,59 @@ public sealed class InicioDasFasesAnteriorConcluidaTests
         inicio.FasesProdutoras(Dia(10) + UmMicrossegundo).Should().Contain(seguinte.TipoFaseOrigemId);
     }
 
+    [Fact]
+    public void PodeIniciarPorRegistro_ConclusaoNoInstante_PermiteENoInstanteAnteriorRecusa()
+    {
+        FaseDaVersaoPublicada anterior = UmaFaseComPeriodo(Dia(0), Dia(5)).ComDefinitivos("RESULTADO");
+        FaseDaVersaoPublicada seguinte = UmaFase();
+        InicioDasFases inicio = Inicio([VersaoComFases([anterior, seguinte])], SemDados with
+        {
+            Atos = [PublicacaoDoDefinitivo(anterior, "RESULTADO", Dia(6))],
+        });
+
+        inicio.PodeIniciarPorRegistro(seguinte.TipoFaseOrigemId, Dia(6) - UmMicrossegundo).IsFailure.Should().BeTrue();
+        inicio.PodeIniciarPorRegistro(seguinte.TipoFaseOrigemId, Dia(6)).Value.Should().Be(Dia(6));
+    }
+
+    [Fact]
+    public void PodeIniciarPorRegistro_AnteriorSemFimNemDefinitivo_Recusa()
+    {
+        FaseDaVersaoPublicada anterior = UmaFase();
+        FaseDaVersaoPublicada seguinte = UmaFase();
+        InicioDasFases inicio = Inicio([VersaoComFases([anterior, seguinte])], SemDados with
+        {
+            Atos = [AtoDaFase(anterior.TipoFaseOrigemId, Dia(0))],
+        });
+
+        inicio.PodeIniciarPorRegistro(seguinte.TipoFaseOrigemId, Dia(100)).IsFailure.Should().BeTrue();
+        inicio.PodeIniciarPorRegistro(anterior.TipoFaseOrigemId, Dia(100)).IsSuccess.Should().BeTrue();
+    }
+
+    [Fact]
+    public void PodeIniciarPorRegistro_DuasAnterioresUmaPendente_Recusa()
+    {
+        FaseDaVersaoPublicada primeira = UmaFaseComPeriodo(Dia(0), Dia(5));
+        FaseDaVersaoPublicada segunda = UmaFaseComPeriodo(Dia(0), Dia(10)).NoMesmoMomentoDaAnterior();
+        FaseDaVersaoPublicada seguinte = UmaFase();
+        InicioDasFases inicio = Inicio([VersaoComFases([primeira, segunda, seguinte])], SemDados);
+
+        inicio.PodeIniciarPorRegistro(seguinte.TipoFaseOrigemId, Dia(7)).IsFailure.Should().BeTrue();
+        inicio.PodeIniciarPorRegistro(seguinte.TipoFaseOrigemId, Dia(11)).IsSuccess.Should().BeTrue();
+    }
+
+    [Fact]
+    public void PodeIniciarPorRegistro_RetificacaoMudaExigencias_UsaVersaoDoInstante()
+    {
+        FaseDaVersaoPublicada anterior = UmaFase();
+        FaseDaVersaoPublicada seguinte = UmaFase();
+        FasesDaVersaoPublicada publicada = VersaoComFases([anterior, seguinte], substituidaEm: Dia(5));
+        FasesDaVersaoPublicada retificada = VersaoComFases([anterior, seguinte.NoMesmoMomentoDaAnterior()], vigenteAPartirDe: Dia(5));
+        InicioDasFases inicio = Inicio([retificada, publicada], SemDados);
+
+        inicio.PodeIniciarPorRegistro(seguinte.TipoFaseOrigemId, Dia(4)).IsFailure.Should().BeTrue();
+        inicio.PodeIniciarPorRegistro(seguinte.TipoFaseOrigemId, Dia(5)).IsSuccess.Should().BeTrue();
+    }
+
     // O mesmo período da fase, com outros extremos, como a retificação o declara.
     private static FaseDaVersaoPublicada ComPeriodo(FaseDaVersaoPublicada fase, int inicio, int fim) =>
         fase with { Periodo = new JanelaDeTempo(Dia(inicio), Dia(fim)) };

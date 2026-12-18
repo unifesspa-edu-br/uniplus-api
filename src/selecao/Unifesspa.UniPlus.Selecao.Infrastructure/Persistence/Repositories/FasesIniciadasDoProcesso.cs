@@ -34,8 +34,8 @@ internal sealed class FasesIniciadasDoProcesso : IFasesIniciadasDoProcesso
 
     public async Task<FasesIniciadas> ObterAsync(Guid processoId, DateTimeOffset agora, CancellationToken cancellationToken = default)
     {
-        IReadOnlyList<FasesDaVersaoPublicada> versoes = await VersoesVigentesAsync(processoId, agora, cancellationToken).ConfigureAwait(false);
-        InicioDasFases inicio = new(versoes, await DadosAsync(processoId, cancellationToken).ConfigureAwait(false));
+        InicioDasFases inicio = await ObterInicioAsync(processoId, agora, cancellationToken).ConfigureAwait(false);
+        IReadOnlyList<FasesDaVersaoPublicada> versoes = inicio.Versoes;
         HashSet<Guid> iniciadas = inicio.FasesIniciadas(agora);
 
         return new FasesIniciadas(
@@ -44,6 +44,10 @@ internal sealed class FasesIniciadasDoProcesso : IFasesIniciadasDoProcesso
             EtapasIniciadas(versoes, inicio.EtapasIniciadas(agora)),
             inicio.FasesProdutoras(agora));
     }
+
+    public async Task<InicioDasFases> ObterInicioAsync(Guid processoId, DateTimeOffset agora, CancellationToken cancellationToken = default) =>
+        new(await VersoesVigentesAsync(processoId, agora, cancellationToken).ConfigureAwait(false),
+            await DadosAsync(processoId, cancellationToken).ConfigureAwait(false));
 
     private static IEnumerable<KeyValuePair<Guid, Guid?>> UnidadesPublicadas(IReadOnlyList<FasesDaVersaoPublicada> versoes, HashSet<Guid> iniciadas) =>
         versoes

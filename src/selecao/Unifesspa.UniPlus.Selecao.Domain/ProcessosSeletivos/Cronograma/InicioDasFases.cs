@@ -1,5 +1,7 @@
 namespace Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Cronograma;
 
+using Unifesspa.UniPlus.Kernel.Results;
+
 /// <summary>
 /// Quais fases e etapas começaram, lendo cada dado do processo na versão publicada que vigia quando ele aconteceu. O
 /// período só vale como início se abriu enquanto a versão que o declarava vigia; a importação de notas conta para a fase
@@ -13,6 +15,10 @@ namespace Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Cronograma;
 /// <param name="Dados">Todos os dados do processo; cada consulta usa só os que já aconteceram no instante dela.</param>
 public sealed record InicioDasFases(IReadOnlyList<FasesDaVersaoPublicada> Versoes, DadosDoInicioDasFases Dados)
 {
+    /// <summary>Verifica as anteriores exigidas no instante do registro.</summary>
+    public Result<DateTimeOffset> PodeIniciarPorRegistro(Guid tipoFaseOrigemId, DateTimeOffset instante) =>
+        ApuracaoDoInicioDasFases.PodeIniciarPorRegistro(Apuracao(instante), new DadoQuePodeIniciarAFase(tipoFaseOrigemId, null, instante));
+
     /// <summary>As fases de origem que começaram por qualquer dado.</summary>
     public HashSet<Guid> FasesIniciadas(DateTimeOffset agora) =>
         [.. PrimeirosDados(agora).Select(static d => d.TipoFaseOrigemId)];
