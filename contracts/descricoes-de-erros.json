@@ -2726,7 +2726,8 @@
         "Autorização, pedidos de concessão - `POST /api/autorizacao/pedidos-de-concessao/{id}/aceite`, `POST /api/autorizacao/pedidos-de-concessao/{id}/aprovacoes`, `POST /api/autorizacao/pedidos-de-concessao/{id}/recusa`, `POST /api/autorizacao/pedidos-de-concessao/{id}/anexos` e `POST /api/autorizacao/pedidos-de-concessao/{id}/anexos/{anexoId}/confirmacao`",
         "Autorização, concessões - `POST /api/autorizacao/concessoes/{id}/revogacao`",
         "Autorização, providências - `POST /api/autorizacao/providencias`, `POST /api/autorizacao/providencias/{id}/resposta` e `POST /api/autorizacao/providencias/{id}/atendimento`",
-        "Autorização, revisões de acessos - `POST /api/autorizacao/revisoes/{id}/itens/{item}/confirmacao` e `POST /api/autorizacao/revisoes/{id}/itens/{item}/revogacao`"
+        "Autorização, revisões de acessos - `POST /api/autorizacao/revisoes/{id}/itens/{item}/confirmacao` e `POST /api/autorizacao/revisoes/{id}/itens/{item}/revogacao`",
+        "Registro do parecer da banca sobre as inscrições na homologação"
       ]
     },
     {
@@ -15043,6 +15044,19 @@
       ]
     },
     {
+      "codigo": "uniplus.selecao.ato_da_banca.designacao_mudou",
+      "requisitos": [],
+      "oQueAconteceu": [
+        "A designação na banca mudou durante a operação. Nenhum parecer do pedido foi registrado."
+      ],
+      "comoResolver": [
+        "Repita a operação. Se o problema persistir, confira a designação na banca."
+      ],
+      "ondeAparece": [
+        "Registro do parecer da banca sobre as inscrições na homologação"
+      ]
+    },
+    {
       "codigo": "uniplus.selecao.ato_do_processo.anexo_nome_invalido",
       "requisitos": [
         "UNI-REQ-0155"
@@ -26366,6 +26380,201 @@
       "ondeAparece": [
         "Definição das opções de um dado do processo seletivo (`PUT /api/selecao/processos-seletivos/{id}/dados/{dadoCodigo}/opcoes`)",
         "Salvamento e importação do documento de configuração (recusa que impede salvar)"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.parecer_da_inscricao.deferimento_sem_sugestao",
+      "requisitos": [],
+      "oQueAconteceu": [
+        "O sistema não tem sugestão favorável de deferimento para a inscrição. A banca não pode deferi-la sem essa sugestão. Nenhum parecer do pedido foi registrado."
+      ],
+      "comoResolver": [
+        "Confira a inscrição e a sugestão disponível antes de refazer o pedido."
+      ],
+      "ondeAparece": [
+        "Registro do parecer da banca sobre as inscrições na homologação"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.parecer_da_inscricao.fase_anterior_nao_concluida",
+      "requisitos": [],
+      "oQueAconteceu": [
+        "A fase anterior do cronograma ainda não terminou. Nenhum parecer do pedido foi registrado."
+      ],
+      "comoResolver": [
+        "Aguarde o término da fase anterior e repita o pedido."
+      ],
+      "ondeAparece": [
+        "Registro do parecer da banca sobre as inscrições na homologação"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.parecer_da_inscricao.indeferimento_em_lote",
+      "requisitos": [],
+      "oQueAconteceu": [
+        "O pedido de indeferimento contém mais de uma inscrição. Cada pedido de indeferimento aceita apenas uma inscrição. Nenhum parecer do pedido foi registrado."
+      ],
+      "comoResolver": [
+        "Envie um pedido separado para cada inscrição que deseja indeferir."
+      ],
+      "ondeAparece": [
+        "Registro do parecer da banca sobre as inscrições na homologação"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.parecer_da_inscricao.inscricao_nao_disponivel",
+      "requisitos": [],
+      "oQueAconteceu": [
+        "Não foi possível usar a inscrição neste pedido. Nenhum parecer do pedido foi registrado."
+      ],
+      "comoResolver": [
+        "Confira a lista de inscrições da banca e refaça o pedido com as inscrições disponíveis."
+      ],
+      "ondeAparece": [
+        "Registro do parecer da banca sobre as inscrições na homologação"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.parecer_da_inscricao.inscricoes_repetidas",
+      "requisitos": [],
+      "oQueAconteceu": [
+        "A mesma inscrição foi informada mais de uma vez na lista de inscrições. Nenhum parecer do pedido foi registrado."
+      ],
+      "comoResolver": [
+        "Retire as repetições da lista e envie o pedido novamente."
+      ],
+      "ondeAparece": [
+        "Registro do parecer da banca sobre as inscrições na homologação"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.parecer_da_inscricao.lote_acima_do_limite",
+      "requisitos": [],
+      "oQueAconteceu": [
+        "A lista contém mais de 1.000 inscrições, acima do limite por pedido. Nenhum parecer do pedido foi registrado."
+      ],
+      "comoResolver": [
+        "Divida as inscrições em pedidos de até 1.000 inscrições e envie novamente."
+      ],
+      "ondeAparece": [
+        "Registro do parecer da banca sobre as inscrições na homologação"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.parecer_da_inscricao.motivo_com_sentido_incompativel",
+      "requisitos": [],
+      "oQueAconteceu": [
+        "O motivo não corresponde ao resultado: deve ser favorável para deferimento e desfavorável para indeferimento. Nenhum parecer do pedido foi registrado."
+      ],
+      "comoResolver": [
+        "Escolha um motivo compatível com o resultado e envie o pedido novamente."
+      ],
+      "ondeAparece": [
+        "Registro do parecer da banca sobre as inscrições na homologação"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.parecer_da_inscricao.motivo_nao_aceito",
+      "requisitos": [],
+      "oQueAconteceu": [
+        "O motivo informado não pode ser usado nesta fase. Nenhum parecer do pedido foi registrado."
+      ],
+      "comoResolver": [
+        "Escolha um motivo aceito para esta fase e envie o pedido novamente."
+      ],
+      "ondeAparece": [
+        "Registro do parecer da banca sobre as inscrições na homologação"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.parecer_da_inscricao.motivo_nao_informado",
+      "requisitos": [],
+      "oQueAconteceu": [
+        "O pedido não informou o motivo do parecer. Nenhum parecer do pedido foi registrado."
+      ],
+      "comoResolver": [
+        "Informe o motivo do parecer e envie o pedido novamente."
+      ],
+      "ondeAparece": [
+        "Registro do parecer da banca sobre as inscrições na homologação"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.parecer_da_inscricao.parecer_repetido",
+      "requisitos": [],
+      "oQueAconteceu": [
+        "A inscrição já tem este parecer, com o mesmo resultado, motivo e texto. Nenhum parecer do pedido foi registrado."
+      ],
+      "comoResolver": [
+        "Para mudar o parecer, informe outro resultado, motivo ou texto e envie o pedido novamente."
+      ],
+      "ondeAparece": [
+        "Registro do parecer da banca sobre as inscrições na homologação"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.parecer_da_inscricao.resultado_invalido",
+      "requisitos": [],
+      "oQueAconteceu": [
+        "O resultado informado não é válido. O pedido aceita DEFERIDA ou INDEFERIDA. Nenhum parecer do pedido foi registrado."
+      ],
+      "comoResolver": [
+        "Informe DEFERIDA ou INDEFERIDA no resultado e envie o pedido novamente."
+      ],
+      "ondeAparece": [
+        "Registro do parecer da banca sobre as inscrições na homologação"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.parecer_da_inscricao.resultado_ja_publicado",
+      "requisitos": [],
+      "oQueAconteceu": [
+        "A lista de resultado desta etapa já foi publicada e o parecer não pode mais ser registrado. Nenhum parecer do pedido foi registrado."
+      ],
+      "comoResolver": [
+        "Consulte o resultado publicado e as orientações do edital para os próximos passos."
+      ],
+      "ondeAparece": [
+        "Registro do parecer da banca sobre as inscrições na homologação"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.parecer_da_inscricao.sem_inscricoes",
+      "requisitos": [],
+      "oQueAconteceu": [
+        "O pedido não contém inscrições. É necessário informar ao menos uma inscrição. Nenhum parecer do pedido foi registrado."
+      ],
+      "comoResolver": [
+        "Selecione ao menos uma inscrição e envie o pedido novamente."
+      ],
+      "ondeAparece": [
+        "Registro do parecer da banca sobre as inscrições na homologação"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.parecer_da_inscricao.texto_invalido",
+      "requisitos": [],
+      "oQueAconteceu": [
+        "O texto complementar informado está vazio ou ultrapassa 500 caracteres. Nenhum parecer do pedido foi registrado."
+      ],
+      "comoResolver": [
+        "Retire o texto complementar ou informe um texto não vazio com até 500 caracteres e envie o pedido novamente."
+      ],
+      "ondeAparece": [
+        "Registro do parecer da banca sobre as inscrições na homologação"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.parecer_da_inscricao.texto_nao_admitido_no_deferimento",
+      "requisitos": [],
+      "oQueAconteceu": [
+        "O pedido de deferimento contém texto complementar, que só é permitido no indeferimento. Nenhum parecer do pedido foi registrado."
+      ],
+      "comoResolver": [
+        "Retire o texto complementar do pedido de deferimento e envie novamente."
+      ],
+      "ondeAparece": [
+        "Registro do parecer da banca sobre as inscrições na homologação"
       ]
     },
     {
