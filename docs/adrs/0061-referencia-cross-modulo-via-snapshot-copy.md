@@ -217,3 +217,7 @@ A emenda também vale para modalidade, tipo de documento, tipo de fase, base leg
 A emenda também vale para tipo de deficiência, tipo de banca, categoria de documento e termo de consentimento. A categoria de documento é citada apenas por banca de fase. A citação do termo protege o termo, não a versão, e é conferida antes da recusa por versão promovida.
 
 Não há recusa por citação para tipo de processo e modelo de formulário, pois sua exclusão apenas os desativa e o registro continua existindo; o processo recebe uma cópia do modelo ao ser criado. Também não há recusa para o quadro de pesos do ENEM, pois o processo guarda o código e uma cópia dos pesos, nem para o calendário de dias úteis, pois o processo guarda os dias por valor e a origem serve apenas para rastreio. A exclusão do calendário vigente continua recusada.
+
+## Emenda (2026-12-18) — cobertura copiada com o calendário
+
+A cópia por valor do calendário de dias úteis inclui a cobertura declarada no cadastro, e a Seleção a usa no lugar de qualquer releitura do cadastro. A decisão está na Emenda 21 da [ADR-0109](0109-envelope-canonico-v2-do-congelamento.md).

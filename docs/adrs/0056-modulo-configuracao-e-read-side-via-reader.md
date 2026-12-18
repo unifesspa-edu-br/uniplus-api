@@ -258,3 +258,7 @@ Os arquivos do Kernel são `TamanhosMaximosDosDocumentos`, `TamanhosMaximosDoAte
 **Decisão.** A leitura do estado publicado de outro módulo pode ser feita por interface de leitura no `Contracts` do módulo dono, que não grava, conforme a [ADR-0170](0170-contexto-de-persistencia-unico-para-os-modulos-do-monolito.md) e a emenda de 18/12/2026 da [ADR-0014](0014-kafka-como-bus-assincrono-inter-modulos.md). A escrita e os eventos entre módulos continuam regidos pela ADR-0014 e pela ADR-0170, sem mudança.
 
 **Consequências.** O restante desta ADR (leitura de dados de referência do módulo Configuração, com cache) não muda.
+
+## Emenda (2026-12-18) — cobertura do calendário de dias não úteis
+
+O calendário de dias não úteis passa a declarar o primeiro e o último dia em que está completo, e a leitura do calendário vigente entrega a cobertura junto com os dias. A decisão está na Emenda 21 da [ADR-0109](0109-envelope-canonico-v2-do-congelamento.md).
