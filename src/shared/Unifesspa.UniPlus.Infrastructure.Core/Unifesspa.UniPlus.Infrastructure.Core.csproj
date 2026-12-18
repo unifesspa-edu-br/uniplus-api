@@ -59,6 +59,7 @@
 
   <ItemGroup>
     <InternalsVisibleTo Include="Unifesspa.UniPlus.Infrastructure.Core.UnitTests" />
+    <InternalsVisibleTo Include="Unifesspa.UniPlus.Host.IntegrationTests" />
   </ItemGroup>
 
 </Project>

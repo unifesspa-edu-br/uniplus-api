@@ -83,10 +83,12 @@ public sealed class MonolitoComMailpitApiFactory : MonolitoApiFactory
         new("Email:Smtp:Remetente", "nao-responda@uniplus.local"),
     ];
 
-    private void RegistrarDecoradorDeEmail(IServiceCollection services) =>
+    private void RegistrarDecoradorDeEmail(IServiceCollection services)
+    {
         services.TrocarServicoDeTeste(ServiceDescriptor.Scoped<IRegistroDePedidosDeEmail>(sp =>
             new RegistroDeEmailsDeTeste(ActivatorUtilities.CreateInstance<RegistroDePedidosDeEmail>(sp),
                 EmailsRegistrados)));
+    }
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
