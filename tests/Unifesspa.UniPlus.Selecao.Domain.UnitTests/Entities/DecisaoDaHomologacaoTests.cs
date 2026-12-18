@@ -19,6 +19,32 @@ public sealed class DecisaoDaHomologacaoTests
 
     [Theory]
     [InlineData(ResultadoDaDecisaoDaHomologacao.Deferida, false)]
+    [InlineData(ResultadoDaDecisaoDaHomologacao.Indeferida, true)]
+    public void AdmiteTextoComplementar_Resultado_RespondeConformeRegra(ResultadoDaDecisaoDaHomologacao resultado, bool esperado) =>
+        DecisaoDaBanca.AdmiteTextoComplementar(resultado).Should().Be(esperado);
+
+    [Theory]
+    [InlineData(ResultadoDaDecisaoDaHomologacao.Deferida, SentidoDoMotivo.Favoravel)]
+    [InlineData(ResultadoDaDecisaoDaHomologacao.Indeferida, SentidoDoMotivo.Desfavoravel)]
+    public void SentidoDoMotivoDe_Resultado_RetornaSentido(ResultadoDaDecisaoDaHomologacao resultado, SentidoDoMotivo esperado) =>
+        DecisaoDaBanca.SentidoDoMotivoDe(resultado).Should().Be(esperado);
+
+    [Fact]
+    public void SentidoDoMotivoDe_ResultadoInvalido_LancaExcecao() =>
+        ((Action)(() => DecisaoDaBanca.SentidoDoMotivoDe((ResultadoDaDecisaoDaHomologacao)99))).Should().Throw<ArgumentOutOfRangeException>();
+
+    [Fact]
+    public void RecusaDoResultado_CampoInformado_RetornaErro() =>
+        DecisaoDaBanca.RecusaDoResultado("campo").Should().Be(new FieldError("campo",
+            new DomainError(ParecerDaInscricaoErrorCodes.ResultadoDaDecisaoInvalido, "Informe um resultado válido.")));
+
+    [Fact]
+    public void RecusaDoTextoNoDeferimento_CampoInformado_RetornaErro() =>
+        DecisaoDaBanca.RecusaDoTextoNoDeferimento("campo").Should().Be(new FieldError("campo",
+            new DomainError(ParecerDaInscricaoErrorCodes.TextoNaoAdmitidoNoDeferimento, "O texto complementar não é admitido no deferimento.")));
+
+    [Theory]
+    [InlineData(ResultadoDaDecisaoDaHomologacao.Deferida, false)]
     [InlineData(ResultadoDaDecisaoDaHomologacao.Indeferida, false)]
     [InlineData(ResultadoDaDecisaoDaHomologacao.Indeferida, true)]
     public void Conferir_DecisaoValida_NaoRetornaErros(ResultadoDaDecisaoDaHomologacao resultado, bool comTexto) =>
@@ -26,13 +52,13 @@ public sealed class DecisaoDaHomologacaoTests
 
     [Fact]
     public void Conferir_ResultadoIndefinido_RetornaErro() =>
-        new DecisaoDaBanca(default, Id, Texto).Conferir().Should().ContainSingle().Which.Error.Code
-            .Should().Be(HomologacaoDasInscricoesErrorCodes.ResultadoDaDecisaoInvalido);
+        new DecisaoDaBanca(default, Id, Texto).Conferir().Should().ContainSingle().Which
+            .Should().Be(DecisaoDaBanca.RecusaDoResultado("resultado"));
 
     [Fact]
     public void Conferir_DeferimentoComTexto_RetornaErro() =>
-        new DecisaoDaBanca(ResultadoDaDecisaoDaHomologacao.Deferida, Id, Texto).Conferir().Should().ContainSingle().Which.Error.Code
-            .Should().Be(HomologacaoDasInscricoesErrorCodes.TextoNaoAdmitidoNoDeferimento);
+        new DecisaoDaBanca(ResultadoDaDecisaoDaHomologacao.Deferida, Id, Texto).Conferir().Should().ContainSingle().Which
+            .Should().Be(DecisaoDaBanca.RecusaDoTextoNoDeferimento("textoComplementar"));
 
     [Fact]
     public void Construir_MotivoVazio_LancaExcecao() =>
@@ -54,8 +80,8 @@ public sealed class DecisaoDaHomologacaoTests
     }
 
     [Theory]
-    [InlineData(default(ResultadoDaDecisaoDaHomologacao), HomologacaoDasInscricoesErrorCodes.ResultadoDaDecisaoInvalido)]
-    [InlineData(ResultadoDaDecisaoDaHomologacao.Deferida, HomologacaoDasInscricoesErrorCodes.TextoNaoAdmitidoNoDeferimento)]
+    [InlineData(default(ResultadoDaDecisaoDaHomologacao), ParecerDaInscricaoErrorCodes.ResultadoDaDecisaoInvalido)]
+    [InlineData(ResultadoDaDecisaoDaHomologacao.Deferida, ParecerDaInscricaoErrorCodes.TextoNaoAdmitidoNoDeferimento)]
     public void Registrar_DecisaoInvalida_RetornaErroDaConferencia(ResultadoDaDecisaoDaHomologacao resultado, string codigo)
     {
         Result<DecisaoDaHomologacaoDaInscricao> registro = DecisaoDaHomologacaoDaInscricao.Registrar(Ocorrencia, Id, Id, Id, new(resultado, Id, Texto), Autoria, null);

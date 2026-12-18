@@ -50,6 +50,10 @@ public sealed record AtoAutorizadoDaBanca
         AtoDaBancaErrorCodes.ConfiguracaoMudou,
         "A configuração do processo mudou depois que o acesso foi conferido. Repita a operação.");
 
+    internal static DomainError DesignacaoMudou { get; } = new(
+        AtoDaBancaErrorCodes.DesignacaoMudou,
+        "A designação na banca mudou antes de a operação ser registrada.");
+
     /// <summary>
     /// O recurso sobre o qual a permissão do ato se decide: a banca da fase, na unidade que conduz a fase, com a classe de
     /// proteção que a própria permissão declara.
