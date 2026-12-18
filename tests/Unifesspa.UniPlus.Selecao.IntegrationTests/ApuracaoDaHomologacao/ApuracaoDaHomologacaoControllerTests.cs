@@ -1,0 +1,113 @@
+namespace Unifesspa.UniPlus.Selecao.IntegrationTests.ApuracaoDaHomologacao;
+
+using AwesomeAssertions;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.Controllers;
+using Microsoft.AspNetCore.Mvc.Infrastructure;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Time.Testing;
+using NSubstitute;
+using Unifesspa.UniPlus.Application.Abstractions.Messaging;
+using Unifesspa.UniPlus.Authorization.Contracts;
+using Unifesspa.UniPlus.Infrastructure.Core.Cryptography;
+using Unifesspa.UniPlus.Infrastructure.Core.DependencyInjection;
+using Unifesspa.UniPlus.Infrastructure.Core.Errors;
+using Unifesspa.UniPlus.Infrastructure.Core.Pagination;
+using Unifesspa.UniPlus.IntegrationTests.Fixtures.Hosting;
+using Unifesspa.UniPlus.Kernel.Pagination;
+using Unifesspa.UniPlus.Kernel.Results;
+using Unifesspa.UniPlus.Selecao.API.Authorization;
+using Unifesspa.UniPlus.Selecao.API.Controllers;
+using Unifesspa.UniPlus.Selecao.Application.DTOs.Administrativos;
+using Unifesspa.UniPlus.Selecao.Application.Queries.HomologacaoDasInscricoes;
+using Unifesspa.UniPlus.Selecao.Application.Services.AcessoPelaBanca;
+using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
+using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
+
+public sealed class ApuracaoDaHomologacaoControllerTests
+{
+    [Fact]
+    public async Task Consultar_Pagina_DevolveArrayPuro()
+    {
+        using ServiceProvider servicos = CriarServicos();
+        ApuracaoDaInscricaoDto[] itens = [];
+        ApuracaoDaHomologacaoController controller = CriarController(servicos, new(itens, null, null, 7, Guid.NewGuid(), 3));
+        IActionResult resultado = await ConsultarAsync(controller, false);
+        resultado.Should().BeOfType<OkObjectResult>().Which.Value.Should().BeSameAs(itens);
+    }
+
+    [Fact]
+    public async Task Consultar_Pagina_EmiteVersaoRegente()
+    {
+        using ServiceProvider servicos = CriarServicos();
+        Guid versao = Guid.NewGuid();
+        ApuracaoDaHomologacaoController controller = CriarController(servicos, new([], null, null, 7, versao, 3));
+        await ConsultarAsync(controller, false);
+        controller.Response.Headers["X-Versao-Regente-Id"].ToString().Should().Be(versao.ToString());
+    }
+
+    [Fact]
+    public async Task Consultar_Pagina_EmiteCicloDoItem()
+    {
+        using ServiceProvider servicos = CriarServicos();
+        ApuracaoDaHomologacaoController controller = CriarController(servicos, new([], null, null, 7, Guid.NewGuid(), 3));
+        await ConsultarAsync(controller, false);
+        controller.Response.Headers["X-Ciclo-Do-Item"].ToString().Should().Be("3");
+    }
+
+    [Fact]
+    public async Task Consultar_Pagina_ImpedeArmazenamento()
+    {
+        using ServiceProvider servicos = CriarServicos();
+        ApuracaoDaHomologacaoController controller = CriarController(servicos, new([], null, null, 7, Guid.NewGuid(), 3));
+        await ConsultarAsync(controller, false);
+        controller.Response.Headers.CacheControl.ToString().Should().Be("no-store");
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Consultar_IncluirTotal_ControlaCabecalho(bool incluirTotal)
+    {
+        using ServiceProvider servicos = CriarServicos();
+        ApuracaoDaHomologacaoController controller = CriarController(servicos, new([], null, null, 7, Guid.NewGuid(), 3));
+        await ConsultarAsync(controller, incluirTotal);
+        controller.Response.Headers.ContainsKey("X-Total-Count").Should().Be(incluirTotal);
+        if (incluirTotal) controller.Response.Headers["X-Total-Count"].ToString().Should().Be("7");
+    }
+
+    private static Task<IActionResult> ConsultarAsync(ApuracaoDaHomologacaoController controller, bool incluirTotal) =>
+        controller.Consultar(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), new PageRequest(null, 20, PaginationDirection.Next),
+            new PedidoDaApuracao { IncluirTotal = incluirTotal }, CancellationToken.None);
+
+    private static ServiceProvider CriarServicos()
+    {
+        ServiceCollection services = new();
+        services.AddLogging();
+        services.AddMvcCore().AddApiExplorer().AddApplicationPart(typeof(ApuracaoDaHomologacaoController).Assembly);
+        services.AdicionarServicoDeTeste(ServiceDescriptor.Singleton<TimeProvider>(new FakeTimeProvider(new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero))));
+        services.AdicionarServicoDeTeste(ServiceDescriptor.Singleton(Substitute.For<IUniPlusEncryptionService>()));
+        services.AddCursorPagination(new ConfigurationBuilder().Build());
+        return services.BuildServiceProvider();
+    }
+
+    private static ApuracaoDaHomologacaoController CriarController(ServiceProvider services, ConsultarApuracaoDaHomologacaoResult pagina)
+    {
+        IQueryBus bus = Substitute.For<IQueryBus>();
+        bus.Send(Arg.Any<ConsultarApuracaoDaHomologacaoQuery>(), Arg.Any<CancellationToken>())
+            .Returns(Result<ConsultarApuracaoDaHomologacaoResult>.Success(pagina));
+        ControllerActionDescriptor acao = services.GetRequiredService<IActionDescriptorCollectionProvider>().ActionDescriptors.Items
+            .OfType<ControllerActionDescriptor>().Single(a => a.ControllerTypeInfo.AsType() == typeof(ApuracaoDaHomologacaoController));
+        DefaultHttpContext contexto = new() { RequestServices = services };
+        contexto.Items[AtoDaBancaNaRequisicao.Chave] = CriarAto();
+        return new(bus, Substitute.For<IDomainErrorMapper>()) { ControllerContext = new ControllerContext { HttpContext = contexto, ActionDescriptor = acao } };
+    }
+
+    private static AtoAutorizadoDaBanca CriarAto()
+    {
+        Guid fase = Guid.NewGuid();
+        return new(Guid.NewGuid(), new UnidadeDaFase(fase, Guid.NewGuid()), fase, VinculosDaBanca.From(fase, Guid.NewGuid()).Value!);
+    }
+}
