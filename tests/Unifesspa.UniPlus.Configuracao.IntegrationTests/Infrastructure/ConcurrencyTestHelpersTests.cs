@@ -64,6 +64,7 @@ public sealed class ConcurrencyTestHelpersTests
 
     private static CalendarioDiasUteis CriarCalendario(string finalidade) => CalendarioDiasUteis.Criar(
         $"pid-{finalidade}-{Guid.NewGuid():N}"[..20],
+        CoberturaDeTeste.Inicio, CoberturaDeTeste.Fim,
         [new DiaNaoUtilCriacao("NACIONAL", null, null, null, new DateOnly(2099, 1, 1), "x")]).Value!;
 
     private static async Task VerificarBloqueioPorTransacaoAlheiaAsync(MonolitoApiFactory api, Guid targetId, Guid decoyId)

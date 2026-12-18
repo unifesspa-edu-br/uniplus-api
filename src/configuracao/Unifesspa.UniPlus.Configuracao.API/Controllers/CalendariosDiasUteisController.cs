@@ -106,7 +106,7 @@ public sealed class CalendariosDiasUteisController : ControllerBase
             : resultado.ToActionResult(_mapper);
     }
 
-    /// <summary>Cria um novo calendário (nasce não vigente). Exige a permissão de manutenção. Idempotency-Key obrigatório (ADR-0027).</summary>
+    /// <summary>Cria um novo calendário (nasce não vigente), com início e fim inclusivos da cobertura em YYYY-MM-DD. Exige a permissão de manutenção. Idempotency-Key obrigatório (ADR-0027).</summary>
     [HttpPost("admin/calendarios-dias-uteis")]
     [EndpointName("CadastrarCalendarioDeDiasUteis")]
     [ExigePermissao<PermissaoConfiguracao>(PermissaoConfiguracao.CalendariosDiasUteisManter, ResourceTipo = ResourceTiposConfiguracao.CalendarioDiasUteis)]
@@ -139,6 +139,7 @@ public sealed class CalendariosDiasUteisController : ControllerBase
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status422UnprocessableEntity)]
     public async Task<IActionResult> MarcarVigente(Guid id, CancellationToken cancellationToken)
     {
         Result resultado = await _commandBus

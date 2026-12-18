@@ -25,7 +25,7 @@ public sealed class DiaRepetidoNaCriacaoDoCalendarioTests
     [Fact(DisplayName = "Dia repetido na lista é recusado só na posição do repetido")]
     public void Criar_DiaRepetido_RecusaSoNaPosicaoDoRepetido()
     {
-        Result<CalendarioDiasUteis> resultado = CalendarioDiasUteis.Criar("2027.1", [Nacional(), Nacional()]);
+        Result<CalendarioDiasUteis> resultado = CalendarioDeTeste.Criar("2027.1", [Nacional(), Nacional()]);
 
         resultado.IsFailure.Should().BeTrue();
         resultado.Errors.Should().ContainSingle();
@@ -35,7 +35,7 @@ public sealed class DiaRepetidoNaCriacaoDoCalendarioTests
     [Fact(DisplayName = "Três dias iguais geram recusa na segunda e na terceira posição")]
     public void Criar_TresDiasIguais_RecusaSegundoETerceiro()
     {
-        Result<CalendarioDiasUteis> resultado = CalendarioDiasUteis.Criar("2027.1", [Nacional(), Nacional(), Nacional()]);
+        Result<CalendarioDiasUteis> resultado = CalendarioDeTeste.Criar("2027.1", [Nacional(), Nacional(), Nacional()]);
 
         resultado.Errors.Should().HaveCount(2);
         DeveRecusarRepeticaoEm(resultado.Errors[0], "diasNaoUteis[1]");
@@ -45,7 +45,7 @@ public sealed class DiaRepetidoNaCriacaoDoCalendarioTests
     [Fact(DisplayName = "Dia inválido não faz o igual a ele, mas válido, ser recusado por repetição")]
     public void Criar_PrimeiroInvalidoESegundoValido_RecusaSoOPrimeiro()
     {
-        Result<CalendarioDiasUteis> resultado = CalendarioDiasUteis.Criar("2027.1", [NacionalInvalido(), Nacional()]);
+        Result<CalendarioDiasUteis> resultado = CalendarioDeTeste.Criar("2027.1", [NacionalInvalido(), Nacional()]);
 
         resultado.Errors.Should().ContainSingle();
         resultado.Errors[0].Field.Should().Be("diasNaoUteis[0].descricao");
@@ -55,7 +55,7 @@ public sealed class DiaRepetidoNaCriacaoDoCalendarioTests
     [Fact(DisplayName = "Versão inválida e dia repetido se acumulam na ordem versão, depois dia")]
     public void Criar_VersaoInvalidaEDiaRepetido_AcumulaNaOrdem()
     {
-        Result<CalendarioDiasUteis> resultado = CalendarioDiasUteis.Criar(" ", [Nacional(), Nacional()]);
+        Result<CalendarioDiasUteis> resultado = CalendarioDeTeste.Criar(" ", [Nacional(), Nacional()]);
 
         resultado.Errors.Should().HaveCount(2);
         resultado.Errors[0].Field.Should().Be("versaoDoCalendario");

@@ -211,7 +211,7 @@ public sealed class CalendarioDiasUteisEndpointTests
     [Fact(DisplayName = "POST com violações em dois itens da lista acumula em errors[] com o índice de cada item")]
     public async Task Criar_ViolacoesEmDoisItens_AcumulaEmErrorsComIndiceDeCadaItem()
     {
-        object corpo = new { versaoDoCalendario = VersaoUnica(), diasNaoUteis = new[] { DiaInvalido("INVALIDO", "2027-05-08", "Item quebrado"), DiaInvalido("ESTADUAL", "2027-05-09", "Falta UF") } };
+        object corpo = CorpoComDoisDiasInvalidos();
 
         using HttpClient client = _fixture.Factory.CreateClient();
         HttpResponseMessage response = await EnviarPostAdmin(client, AdminPath, corpo);
@@ -266,6 +266,8 @@ public sealed class CalendarioDiasUteisEndpointTests
 
     private static object CorpoSemVersao() => new
     {
+        inicioDaCobertura = "2027-01-01",
+        fimDaCobertura = "2027-12-31",
         diasNaoUteis = new[] { new { abrangencia = "NACIONAL", municipioIbge = (string?)null, municipioNome = (string?)null, municipioUf = (string?)null, data = "2027-01-01", descricao = "Confraternização Universal" } },
     };
 
@@ -282,6 +284,8 @@ public sealed class CalendarioDiasUteisEndpointTests
 
     private static object CorpoValido(string? versaoDoCalendario = null) => new
     {
+        inicioDaCobertura = "2027-01-01",
+        fimDaCobertura = "2027-12-31",
         versaoDoCalendario = versaoDoCalendario ?? "2027.1",
         diasNaoUteis = new object[]
         {
@@ -293,8 +297,18 @@ public sealed class CalendarioDiasUteisEndpointTests
 
     private static object CorpoComDia(string abrangencia, string? municipioIbge, string? municipioNome, string? municipioUf, string? uf = null) => new
     {
+        inicioDaCobertura = "2027-01-01",
+        fimDaCobertura = "2027-12-31",
         versaoDoCalendario = VersaoUnica(),
         diasNaoUteis = new[] { new { abrangencia, municipioIbge, municipioNome, municipioUf, uf, data = "2027-05-08", descricao = "Dia não útil" } },
+    };
+
+    private static object CorpoComDoisDiasInvalidos() => new
+    {
+        versaoDoCalendario = VersaoUnica(),
+        inicioDaCobertura = "2027-01-01",
+        fimDaCobertura = "2027-12-31",
+        diasNaoUteis = new[] { DiaInvalido("INVALIDO", "2027-05-08", "Item quebrado"), DiaInvalido("ESTADUAL", "2027-05-09", "Falta UF") },
     };
 
     // Versão de até 60 chars, única por teste — não é chave natural, mas a

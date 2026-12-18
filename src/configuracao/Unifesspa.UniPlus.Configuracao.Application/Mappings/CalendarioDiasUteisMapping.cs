@@ -15,6 +15,8 @@ public static class CalendarioDiasUteisMapping
             calendario.VersaoDoCalendario,
             calendario.Vigente,
             [.. calendario.DiasNaoUteis.Select(ToDto)],
+            calendario.Cobertura?.Inicio,
+            calendario.Cobertura?.Fim,
             calendario.CreatedAt);
     }
 
@@ -25,6 +27,8 @@ public static class CalendarioDiasUteisMapping
             calendario.Id,
             calendario.VersaoDoCalendario,
             calendario.Vigente,
+            calendario.Cobertura?.Inicio,
+            calendario.Cobertura?.Fim,
             calendario.CreatedAt);
     }
 

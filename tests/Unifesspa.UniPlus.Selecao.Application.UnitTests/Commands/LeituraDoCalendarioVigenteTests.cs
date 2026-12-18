@@ -22,7 +22,13 @@ public sealed class LeituraDoCalendarioVigenteTests
 {
     private static readonly Guid OrigemId = Guid.Parse("01930000-0000-7000-8000-000000000001");
 
-    private static CalendarioVigenteView View(params DiaNaoUtilView[] dias) => new(OrigemId, "2026", dias);
+    private static CalendarioVigenteView View(params DiaNaoUtilView[] dias) => new(
+        OrigemId,
+        "2026",
+        dias,
+        new CoberturaDoCalendarioView(
+            dias.Select(static dia => dia.Data).Append(new DateOnly(2026, 1, 1)).Min(),
+            dias.Select(static dia => dia.Data).Append(new DateOnly(2026, 12, 31)).Max()));
 
     [Fact(DisplayName = "Sem calendário vigente, a tradução devolve ausência — não é falha")]
     public void SemVigente_DevolveNulo()
@@ -171,7 +177,8 @@ public sealed class LeituraDoCalendarioVigenteTests
         var vigente = new CalendarioVigenteView(
             OrigemId,
             new string('A', comprimento),
-            [new DiaNaoUtilView(new DateOnly(2026, 1, 1), "NACIONAL", null, null, null, null)]);
+            [new DiaNaoUtilView(new DateOnly(2026, 1, 1), "NACIONAL", null, null, null, null)],
+            new CoberturaDoCalendarioView(new DateOnly(2026, 1, 1), new DateOnly(2026, 12, 31)));
 
         Result<CalendarioDiasUteisCongelado?> resultado = LeituraDoCalendarioVigente.Traduzir(vigente);
 

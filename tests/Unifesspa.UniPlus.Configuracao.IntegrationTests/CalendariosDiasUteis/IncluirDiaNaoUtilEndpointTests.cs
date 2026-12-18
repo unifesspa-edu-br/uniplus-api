@@ -185,19 +185,10 @@ public sealed class IncluirDiaNaoUtilEndpointTests
 
     private static object CorpoValido(string versaoDoCalendario) => new
     {
+        inicioDaCobertura = "2028-01-01",
+        fimDaCobertura = "2028-12-31",
         versaoDoCalendario,
-        diasNaoUteis = new object[]
-        {
-            new
-            {
-                abrangencia = "NACIONAL",
-                municipioIbge = (string?)null,
-                municipioNome = (string?)null,
-                municipioUf = (string?)null,
-                data = "2028-01-01",
-                descricao = "Confraternização Universal",
-            },
-        },
+        diasNaoUteis = new[] { Item("NACIONAL", "2028-01-01", "Confraternização Universal") },
     };
 
     private static string VersaoUnica() => $"inc-{Guid.NewGuid():N}"[..20];

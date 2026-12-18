@@ -11,6 +11,8 @@ public sealed record CalendarioDiasUteisResumoDto(
     Guid Id,
     string VersaoDoCalendario,
     bool Vigente,
+    DateOnly? InicioDaCobertura,
+    DateOnly? FimDaCobertura,
     DateTimeOffset CriadoEm)
 {
     [JsonPropertyName("_links")]

@@ -172,6 +172,7 @@ public sealed class CalendarioDiasUteisPersistenceTests
         var reader = new CalendarioVigenteReader(readCtx);
         CalendarioVigenteView? vigente = await reader.ObterVigenteAsync();
         ConferirDiasDoVigente(vigente, calendario.Id);
+        vigente!.Cobertura.Should().Be(new CoberturaDoCalendarioView(CoberturaDeTeste.Inicio, CoberturaDeTeste.Fim));
     }
 
     [Fact(DisplayName = "Calendário carregado do banco recusa dia repetido contra os dias já gravados")]
@@ -267,6 +268,6 @@ public sealed class CalendarioDiasUteisPersistenceTests
         DiaNaoUtilCriacao[] diasNaoUteis = dias.Length == 0
             ? [new DiaNaoUtilCriacao("NACIONAL", null, null, null, new DateOnly(2027, 1, 1), "Confraternização Universal")]
             : dias;
-        return CalendarioDiasUteis.Criar(versaoDoCalendario, diasNaoUteis).ValorEsperado();
+        return CalendarioDiasUteis.Criar(versaoDoCalendario, CoberturaDeTeste.Inicio, CoberturaDeTeste.Fim, diasNaoUteis).ValorEsperado();
     }
 }

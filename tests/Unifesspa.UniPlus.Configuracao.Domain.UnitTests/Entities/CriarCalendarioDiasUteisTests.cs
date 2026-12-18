@@ -15,7 +15,7 @@ public sealed class CriarCalendarioDiasUteisTests
     [Fact(DisplayName = "Criar com dados válidos e abrangências variadas nasce não vigente")]
     public void Criar_DadosValidos_NasceNaoVigente()
     {
-        Result<CalendarioDiasUteis> resultado = CalendarioDiasUteis.Criar(
+        Result<CalendarioDiasUteis> resultado = CalendarioDeTeste.Criar(
             "2027.1", [Nacional(), Estadual(), Municipal(), Institucional()]);
 
         resultado.IsSuccess.Should().BeTrue();
@@ -29,7 +29,7 @@ public sealed class CriarCalendarioDiasUteisTests
     [Fact(DisplayName = "Criar preenche DiasNaoUteis com a contagem e os campos esperados")]
     public void Criar_DadosValidos_PreencheDiasNaoUteis()
     {
-        Result<CalendarioDiasUteis> resultado = CalendarioDiasUteis.Criar(
+        Result<CalendarioDiasUteis> resultado = CalendarioDeTeste.Criar(
             "2027.1", [Nacional(), Municipal()]);
 
         resultado.IsSuccess.Should().BeTrue();
@@ -42,7 +42,7 @@ public sealed class CriarCalendarioDiasUteisTests
     [Fact(DisplayName = "Criar normaliza código, nome e UF do snapshot municipal")]
     public void Criar_SnapshotMunicipalComEspacosENormalizacao_PersisteNormalizado()
     {
-        Result<CalendarioDiasUteis> resultado = CalendarioDiasUteis.Criar(
+        Result<CalendarioDiasUteis> resultado = CalendarioDeTeste.Criar(
             "2027.1",
             [DiaMunicipalComEspacos()]);
 
@@ -58,7 +58,7 @@ public sealed class CriarCalendarioDiasUteisTests
     [InlineData("   ")]
     public void Criar_VersaoDoCalendarioVazia_Falha(string versaoDoCalendario)
     {
-        Result<CalendarioDiasUteis> resultado = CalendarioDiasUteis.Criar(versaoDoCalendario, [Nacional()]);
+        Result<CalendarioDiasUteis> resultado = CalendarioDeTeste.Criar(versaoDoCalendario, [Nacional()]);
 
         resultado.IsFailure.Should().BeTrue();
         resultado.Error!.Code.Should().Be(CalendarioDiasUteisErrorCodes.VersaoDoCalendarioObrigatoria);
@@ -67,7 +67,7 @@ public sealed class CriarCalendarioDiasUteisTests
     [Fact(DisplayName = "Criar com versão do calendário acima de 60 caracteres falha")]
     public void Criar_VersaoDoCalendarioMuitoLonga_Falha()
     {
-        Result<CalendarioDiasUteis> resultado = CalendarioDiasUteis.Criar(new string('A', 61), [Nacional()]);
+        Result<CalendarioDiasUteis> resultado = CalendarioDeTeste.Criar(new string('A', 61), [Nacional()]);
 
         resultado.IsFailure.Should().BeTrue();
         resultado.Error!.Code.Should().Be(CalendarioDiasUteisErrorCodes.VersaoDoCalendarioTamanho);
@@ -76,7 +76,7 @@ public sealed class CriarCalendarioDiasUteisTests
     [Fact(DisplayName = "Criar sem nenhum dia não útil falha")]
     public void Criar_SemDiaNaoUtil_Falha()
     {
-        Result<CalendarioDiasUteis> resultado = CalendarioDiasUteis.Criar("2027.1", []);
+        Result<CalendarioDiasUteis> resultado = CalendarioDeTeste.Criar("2027.1", []);
 
         resultado.IsFailure.Should().BeTrue();
         resultado.Error!.Code.Should().Be(CalendarioDiasUteisErrorCodes.SemDiaNaoUtil);
@@ -85,7 +85,7 @@ public sealed class CriarCalendarioDiasUteisTests
     [Fact(DisplayName = "Criar com token de abrangência fora do domínio fechado falha")]
     public void Criar_AbrangenciaInvalida_Falha()
     {
-        Result<CalendarioDiasUteis> resultado = CalendarioDiasUteis.Criar(
+        Result<CalendarioDiasUteis> resultado = CalendarioDeTeste.Criar(
             "2027.1", [new DiaNaoUtilCriacao("INVALIDO", null, null, null, DataBase, "Dia qualquer")]);
 
         resultado.IsFailure.Should().BeTrue();
@@ -103,7 +103,7 @@ public sealed class CriarCalendarioDiasUteisTests
         string? municipioUf,
         string codigoEsperado)
     {
-        Result<CalendarioDiasUteis> resultado = CalendarioDiasUteis.Criar(
+        Result<CalendarioDiasUteis> resultado = CalendarioDeTeste.Criar(
             "2027.1", [Municipal(municipioIbge: municipioIbge, municipioNome: municipioNome, municipioUf: municipioUf)]);
 
         resultado.IsFailure.Should().BeTrue();
@@ -121,7 +121,7 @@ public sealed class CriarCalendarioDiasUteisTests
         string? municipioNome,
         string? municipioUf)
     {
-        Result<CalendarioDiasUteis> resultado = CalendarioDiasUteis.Criar(
+        Result<CalendarioDiasUteis> resultado = CalendarioDeTeste.Criar(
             "2027.1",
             [new DiaNaoUtilCriacao(
                 abrangencia,
@@ -138,7 +138,7 @@ public sealed class CriarCalendarioDiasUteisTests
     [Fact(DisplayName = "Criar com abrangência estadual sem UF falha")]
     public void Criar_EstadualSemUf_Falha()
     {
-        Result<CalendarioDiasUteis> resultado = CalendarioDiasUteis.Criar(
+        Result<CalendarioDiasUteis> resultado = CalendarioDeTeste.Criar(
             "2027.1", [new DiaNaoUtilCriacao("ESTADUAL", null, null, null, DataBase, "Data magna do estado")]);
 
         resultado.IsFailure.Should().BeTrue();
@@ -152,7 +152,7 @@ public sealed class CriarCalendarioDiasUteisTests
     [InlineData("ZZ")]
     public void Criar_UfFormatoInvalido_Falha(string uf)
     {
-        Result<CalendarioDiasUteis> resultado = CalendarioDiasUteis.Criar(
+        Result<CalendarioDiasUteis> resultado = CalendarioDeTeste.Criar(
             "2027.1", [new DiaNaoUtilCriacao("ESTADUAL", null, null, null, DataBase, "Data magna do estado", uf)]);
 
         resultado.IsFailure.Should().BeTrue();
@@ -164,7 +164,7 @@ public sealed class CriarCalendarioDiasUteisTests
     [InlineData("INSTITUCIONAL")]
     public void Criar_UfForaDeEstadual_Falha(string abrangencia)
     {
-        Result<CalendarioDiasUteis> resultado = CalendarioDiasUteis.Criar(
+        Result<CalendarioDiasUteis> resultado = CalendarioDeTeste.Criar(
             "2027.1", [new DiaNaoUtilCriacao(abrangencia, null, null, null, DataBase, "Dia qualquer", "PA")]);
 
         resultado.IsFailure.Should().BeTrue();
@@ -174,7 +174,7 @@ public sealed class CriarCalendarioDiasUteisTests
     [Fact(DisplayName = "Criar com UF em minúsculas é normalizada para maiúsculas")]
     public void Criar_UfMinuscula_Normaliza()
     {
-        Result<CalendarioDiasUteis> resultado = CalendarioDiasUteis.Criar(
+        Result<CalendarioDiasUteis> resultado = CalendarioDeTeste.Criar(
             "2027.1", [new DiaNaoUtilCriacao("ESTADUAL", null, null, null, DataBase, "Data magna do estado", "pa")]);
 
         resultado.IsSuccess.Should().BeTrue();
@@ -184,7 +184,7 @@ public sealed class CriarCalendarioDiasUteisTests
     [Fact(DisplayName = "Criar com mesma data e UFs diferentes não é duplicata")]
     public void Criar_MesmaDataUfsDiferentes_NaoEDuplicata()
     {
-        Result<CalendarioDiasUteis> resultado = CalendarioDiasUteis.Criar(
+        Result<CalendarioDiasUteis> resultado = CalendarioDeTeste.Criar(
             "2027.1",
             [
                 new DiaNaoUtilCriacao("ESTADUAL", null, null, null, DataBase, "Feriado do Pará", "PA"),
@@ -200,7 +200,7 @@ public sealed class CriarCalendarioDiasUteisTests
     [InlineData("   ")]
     public void Criar_DescricaoVazia_Falha(string descricao)
     {
-        Result<CalendarioDiasUteis> resultado = CalendarioDiasUteis.Criar(
+        Result<CalendarioDiasUteis> resultado = CalendarioDeTeste.Criar(
             "2027.1", [new DiaNaoUtilCriacao("NACIONAL", null, null, null, DataBase, descricao)]);
 
         resultado.IsFailure.Should().BeTrue();
@@ -210,7 +210,7 @@ public sealed class CriarCalendarioDiasUteisTests
     [Fact(DisplayName = "Criar com descrição acima de 200 caracteres falha")]
     public void Criar_DescricaoMuitoLonga_Falha()
     {
-        Result<CalendarioDiasUteis> resultado = CalendarioDiasUteis.Criar(
+        Result<CalendarioDiasUteis> resultado = CalendarioDeTeste.Criar(
             "2027.1", [new DiaNaoUtilCriacao("NACIONAL", null, null, null, DataBase, new string('A', 201))]);
 
         resultado.IsFailure.Should().BeTrue();
@@ -224,7 +224,7 @@ public sealed class CriarCalendarioDiasUteisTests
     [InlineData("0000000")]
     public void Criar_MunicipioIbgeFormatoInvalido_Falha(string municipioIbge)
     {
-        Result<CalendarioDiasUteis> resultado = CalendarioDiasUteis.Criar(
+        Result<CalendarioDiasUteis> resultado = CalendarioDeTeste.Criar(
             "2027.1", [Municipal(municipioIbge: municipioIbge)]);
 
         resultado.IsFailure.Should().BeTrue();
@@ -234,7 +234,7 @@ public sealed class CriarCalendarioDiasUteisTests
     [Fact(DisplayName = "Criar com data no valor default (0001-01-01) falha — é assim que uma data omitida se materializa")]
     public void Criar_DataDefault_Falha()
     {
-        Result<CalendarioDiasUteis> resultado = CalendarioDiasUteis.Criar(
+        Result<CalendarioDiasUteis> resultado = CalendarioDeTeste.Criar(
             "2027.1", [new DiaNaoUtilCriacao("NACIONAL", null, null, null, default, "Dia sem data")]);
 
         resultado.IsFailure.Should().BeTrue();
@@ -244,7 +244,7 @@ public sealed class CriarCalendarioDiasUteisTests
     [Fact(DisplayName = "Criar com item de dia não útil nulo na lista falha")]
     public void Criar_DiaNaoUtilNulo_Falha()
     {
-        Result<CalendarioDiasUteis> resultado = CalendarioDiasUteis.Criar(
+        Result<CalendarioDiasUteis> resultado = CalendarioDeTeste.Criar(
             "2027.1", [Nacional(), null!]);
 
         resultado.IsFailure.Should().BeTrue();
@@ -254,7 +254,7 @@ public sealed class CriarCalendarioDiasUteisTests
     [Fact(DisplayName = "Criar com mesma data, abrangência e município duplicados falha")]
     public void Criar_DataDuplicadaMesmaAbrangenciaEMunicipio_Falha()
     {
-        Result<CalendarioDiasUteis> resultado = CalendarioDiasUteis.Criar(
+        Result<CalendarioDiasUteis> resultado = CalendarioDeTeste.Criar(
             "2027.1",
             [
                 new DiaNaoUtilCriacao("MUNICIPAL", "1501402", "Belém", "PA", DataBase, "Aniversário do município"),
@@ -268,7 +268,7 @@ public sealed class CriarCalendarioDiasUteisTests
     [Fact(DisplayName = "Criar com mesma data e abrangências diferentes não é duplicata")]
     public void Criar_MesmaDataAbrangenciasDiferentes_NaoEDuplicata()
     {
-        Result<CalendarioDiasUteis> resultado = CalendarioDiasUteis.Criar(
+        Result<CalendarioDiasUteis> resultado = CalendarioDeTeste.Criar(
             "2027.1",
             [
                 new DiaNaoUtilCriacao("NACIONAL", null, null, null, DataBase, "Feriado nacional"),
@@ -282,7 +282,7 @@ public sealed class CriarCalendarioDiasUteisTests
     [Fact(DisplayName = "Criar com mesma data e municípios diferentes não é duplicata")]
     public void Criar_MesmaDataMunicipiosDiferentes_NaoEDuplicata()
     {
-        Result<CalendarioDiasUteis> resultado = CalendarioDiasUteis.Criar(
+        Result<CalendarioDiasUteis> resultado = CalendarioDeTeste.Criar(
             "2027.1",
             [
                 new DiaNaoUtilCriacao("MUNICIPAL", "1501402", "Belém", "PA", DataBase, "Aniversário de Belém"),
@@ -296,7 +296,7 @@ public sealed class CriarCalendarioDiasUteisTests
     [Fact(DisplayName = "Versão do calendário e lista de dias nulas não lançam — devolvem as duas violações rotuladas")]
     public void Criar_VersaoEListaNulas_NaoLancaEDevolveAsDuasViolacoesRotuladas()
     {
-        Result<CalendarioDiasUteis> resultado = CalendarioDiasUteis.Criar(null, null);
+        Result<CalendarioDiasUteis> resultado = CalendarioDeTeste.Criar(null, null);
 
         resultado.IsFailure.Should().BeTrue();
         resultado.Errors.Should().HaveCount(2);
@@ -309,7 +309,7 @@ public sealed class CriarCalendarioDiasUteisTests
     [Fact(DisplayName = "Item nulo é rotulado pela posição na lista (diasNaoUteis[i])")]
     public void Criar_ItemNulo_RotuladoPelaPosicao()
     {
-        Result<CalendarioDiasUteis> resultado = CalendarioDiasUteis.Criar("2027.1", [Nacional(), null]);
+        Result<CalendarioDiasUteis> resultado = CalendarioDeTeste.Criar("2027.1", [Nacional(), null]);
 
         resultado.IsFailure.Should().BeTrue();
         resultado.Errors.Should().ContainSingle();
@@ -320,7 +320,7 @@ public sealed class CriarCalendarioDiasUteisTests
     [Fact(DisplayName = "Abrangência inválida e descrição ausente no mesmo item acumulam as duas violações rotuladas")]
     public void Criar_AbrangenciaInvalidaEDescricaoAusenteNoMesmoItem_AcumulaAsDuasViolacoes()
     {
-        Result<CalendarioDiasUteis> resultado = CalendarioDiasUteis.Criar(
+        Result<CalendarioDiasUteis> resultado = CalendarioDeTeste.Criar(
             "2027.1", [new DiaNaoUtilCriacao("INVALIDO", null, null, null, DataBase, "")]);
 
         resultado.IsFailure.Should().BeTrue();
@@ -334,7 +334,7 @@ public sealed class CriarCalendarioDiasUteisTests
     [Fact(DisplayName = "Violações em itens distintos da lista acumulam com o índice de cada item")]
     public void Criar_ViolacoesEmItensDistintos_AcumulaComIndiceDeCadaItem()
     {
-        Result<CalendarioDiasUteis> resultado = CalendarioDiasUteis.Criar(
+        Result<CalendarioDiasUteis> resultado = CalendarioDeTeste.Criar(
             "2027.1",
             [
                 Nacional(),
@@ -353,7 +353,7 @@ public sealed class CriarCalendarioDiasUteisTests
     [Fact(DisplayName = "Item inválido ao lado de item válido na mesma lista não introduz erro espúrio para o item válido")]
     public void Criar_ItemInvalidoEItemValidoNaMesmaLista_NaoIntroduzErroEspurioNoValido()
     {
-        Result<CalendarioDiasUteis> resultado = CalendarioDiasUteis.Criar(
+        Result<CalendarioDiasUteis> resultado = CalendarioDeTeste.Criar(
             "2027.1",
             [
                 new DiaNaoUtilCriacao("INVALIDO", null, null, null, DataBase, "Item quebrado"),

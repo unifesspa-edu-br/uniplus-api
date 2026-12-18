@@ -103,6 +103,7 @@ public sealed class MarcarVigenteExclusionConstraintConcorrenciaTests
     {
         return CalendarioDiasUteis.Criar(
             $"{prefixo}-{Guid.NewGuid():N}"[..20],
+            CoberturaDeTeste.Inicio, CoberturaDeTeste.Fim,
             [new DiaNaoUtilCriacao("NACIONAL", null, null, null, new DateOnly(2099, 1, 1), "Ano novo")]).Value!;
     }
 

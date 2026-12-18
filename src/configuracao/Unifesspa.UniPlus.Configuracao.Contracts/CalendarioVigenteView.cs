@@ -11,10 +11,15 @@ namespace Unifesspa.UniPlus.Configuracao.Contracts;
 /// <param name="Id">Identificador do calendário (Guid v7 — ADR-0032).</param>
 /// <param name="VersaoDoCalendario">Versão do calendário vigente.</param>
 /// <param name="DiasNaoUteis">Todos os dias não úteis do calendário vigente, com abrangência e município preservados.</param>
+/// <param name="Cobertura">Período coberto pelo calendário, quando declarado.</param>
 public sealed record CalendarioVigenteView(
     Guid Id,
     string VersaoDoCalendario,
-    IReadOnlyList<DiaNaoUtilView> DiasNaoUteis);
+    IReadOnlyList<DiaNaoUtilView> DiasNaoUteis,
+    CoberturaDoCalendarioView? Cobertura);
+
+/// <summary>Período inclusivo coberto pelo calendário.</summary>
+public sealed record CoberturaDoCalendarioView(DateOnly Inicio, DateOnly Fim);
 
 /// <summary>
 /// Um dia não útil do calendário vigente, projetado para consumo cross-módulo.

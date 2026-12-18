@@ -26,6 +26,7 @@ internal static class CadastrosDaPublicacaoDoRetrato
     {
         if (await banco.CalendariosDiasUteis.AnyAsync(calendario => calendario.Vigente)) return;
         CalendarioDiasUteis calendario = Exigir(CalendarioDiasUteis.Criar("Calendário fictício 2026 e 2027",
+        new DateOnly(2026, 1, 1), new DateOnly(2027, 12, 31),
         [
             new DiaNaoUtilCriacao("NACIONAL", null, null, null, new DateOnly(2026, 12, 25), "Dia não útil fictício"),
             new DiaNaoUtilCriacao("NACIONAL", null, null, null, new DateOnly(2027, 1, 1), "Dia não útil fictício"),

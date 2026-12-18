@@ -14,7 +14,7 @@ public sealed class InclusaoDeDiaNaoUtilTests
     [Fact(DisplayName = "IncluirDiaNaoUtil com item válido adiciona ao agregado e preserva os demais")]
     public void IncluirDiaNaoUtil_ItemValido_AdicionaEPreservaDemais()
     {
-        CalendarioDiasUteis calendario = CalendarioDiasUteis.Criar("2027.1", [Nacional()]).Value!;
+        CalendarioDiasUteis calendario = CalendarioDeTeste.Criar("2027.1", [Nacional()]).Value!;
 
         Result<DiaNaoUtil> resultado = calendario.IncluirDiaNaoUtil(Estadual());
 
@@ -27,7 +27,7 @@ public sealed class InclusaoDeDiaNaoUtilTests
     [Fact(DisplayName = "IncluirDiaNaoUtil preserva Id, VersaoDoCalendario e Vigente do calendário")]
     public void IncluirDiaNaoUtil_ItemValido_PreservaIdentidadeDoCalendario()
     {
-        CalendarioDiasUteis calendario = CalendarioDiasUteis.Criar("2027.1", [Nacional()]).Value!;
+        CalendarioDiasUteis calendario = CalendarioDeTeste.Criar("2027.1", [Nacional()]).Value!;
         calendario.MarcarVigente();
         Guid idOriginal = calendario.Id;
 
@@ -41,7 +41,7 @@ public sealed class InclusaoDeDiaNaoUtilTests
     [Fact(DisplayName = "IncluirDiaNaoUtil em calendário vigente e em rascunho tem o mesmo comportamento")]
     public void IncluirDiaNaoUtil_CalendarioRascunho_TemSucesso()
     {
-        CalendarioDiasUteis calendario = CalendarioDiasUteis.Criar("2027.1", [Nacional()]).Value!;
+        CalendarioDiasUteis calendario = CalendarioDeTeste.Criar("2027.1", [Nacional()]).Value!;
 
         Result<DiaNaoUtil> resultado = calendario.IncluirDiaNaoUtil(Estadual());
 
@@ -52,7 +52,7 @@ public sealed class InclusaoDeDiaNaoUtilTests
     [Fact(DisplayName = "IncluirDiaNaoUtil com item nulo falha com DiaNaoUtilNulo rotulado como \"item\"")]
     public void IncluirDiaNaoUtil_ItemNulo_Falha()
     {
-        CalendarioDiasUteis calendario = CalendarioDiasUteis.Criar("2027.1", [Nacional()]).Value!;
+        CalendarioDiasUteis calendario = CalendarioDeTeste.Criar("2027.1", [Nacional()]).Value!;
 
         Result<DiaNaoUtil> resultado = calendario.IncluirDiaNaoUtil(null);
 
@@ -66,7 +66,7 @@ public sealed class InclusaoDeDiaNaoUtilTests
     [Fact(DisplayName = "IncluirDiaNaoUtil com data no valor default (0001-01-01) falha")]
     public void IncluirDiaNaoUtil_DataDefault_Falha()
     {
-        CalendarioDiasUteis calendario = CalendarioDiasUteis.Criar("2027.1", [Nacional()]).Value!;
+        CalendarioDiasUteis calendario = CalendarioDeTeste.Criar("2027.1", [Nacional()]).Value!;
 
         Result<DiaNaoUtil> resultado = calendario.IncluirDiaNaoUtil(
             new DiaNaoUtilCriacao("ESTADUAL", null, null, null, default, "Dia sem data", "PA"));
@@ -79,7 +79,7 @@ public sealed class InclusaoDeDiaNaoUtilTests
     [Fact(DisplayName = "IncluirDiaNaoUtil com abrangência inválida falha e não persiste nada")]
     public void IncluirDiaNaoUtil_AbrangenciaInvalida_Falha()
     {
-        CalendarioDiasUteis calendario = CalendarioDiasUteis.Criar("2027.1", [Nacional()]).Value!;
+        CalendarioDiasUteis calendario = CalendarioDeTeste.Criar("2027.1", [Nacional()]).Value!;
 
         Result<DiaNaoUtil> resultado = calendario.IncluirDiaNaoUtil(
             new DiaNaoUtilCriacao("INVALIDO", null, null, null, DataBase.AddDays(10), "Dia qualquer"));
@@ -92,7 +92,7 @@ public sealed class InclusaoDeDiaNaoUtilTests
     [Fact(DisplayName = "IncluirDiaNaoUtil com combinação já cadastrada no agregado falha com DataDuplicadaNoCalendario")]
     public void IncluirDiaNaoUtil_DuplicataContraAgregadoJaPersistido_Falha()
     {
-        CalendarioDiasUteis calendario = CalendarioDiasUteis.Criar(
+        CalendarioDiasUteis calendario = CalendarioDeTeste.Criar(
             "2027.1", [Municipal(municipioIbge: "1501402", municipioNome: "Belém", municipioUf: "PA")]).Value!;
 
         Result<DiaNaoUtil> resultado = calendario.IncluirDiaNaoUtil(
@@ -106,7 +106,7 @@ public sealed class InclusaoDeDiaNaoUtilTests
     [Fact(DisplayName = "IncluirDiaNaoUtil com mesma data e abrangências diferentes não é duplicata")]
     public void IncluirDiaNaoUtil_MesmaDataAbrangenciaDiferente_NaoEDuplicata()
     {
-        CalendarioDiasUteis calendario = CalendarioDiasUteis.Criar("2027.1", [Nacional()]).Value!;
+        CalendarioDiasUteis calendario = CalendarioDeTeste.Criar("2027.1", [Nacional()]).Value!;
 
         Result<DiaNaoUtil> resultado = calendario.IncluirDiaNaoUtil(
             new DiaNaoUtilCriacao("ESTADUAL", null, null, null, DataBase, "Feriado estadual", "PA"));
@@ -118,7 +118,7 @@ public sealed class InclusaoDeDiaNaoUtilTests
     [Fact(DisplayName = "IncluirDiaNaoUtil chamado duas vezes com a mesma combinação recusa a segunda")]
     public void IncluirDiaNaoUtil_ChamadoDuasVezesComMesmaCombinacao_RecusaASegunda()
     {
-        CalendarioDiasUteis calendario = CalendarioDiasUteis.Criar("2027.1", [Nacional()]).Value!;
+        CalendarioDiasUteis calendario = CalendarioDeTeste.Criar("2027.1", [Nacional()]).Value!;
         DiaNaoUtilCriacao item = Estadual();
         calendario.IncluirDiaNaoUtil(item);
 

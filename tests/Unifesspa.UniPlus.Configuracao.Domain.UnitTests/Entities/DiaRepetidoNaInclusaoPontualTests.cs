@@ -16,7 +16,7 @@ public sealed class DiaRepetidoNaInclusaoPontualTests
     private static DiaNaoUtilCriacao Estadual(string uf) => new("ESTADUAL", null, null, null, Data, "Data magna do estado", uf);
 
     private static CalendarioDiasUteis CalendarioCom(params DiaNaoUtilCriacao[] dias) =>
-        CalendarioDiasUteis.Criar("2027.1", dias).ValorEsperado();
+        CalendarioDeTeste.Criar("2027.1", dias).ValorEsperado();
 
     [Fact(DisplayName = "Dia incluído pontualmente entra no controle de repetição das inclusões seguintes")]
     public void IncluirDiaNaoUtil_MesmoDiaDuasVezes_RecusaASegunda()

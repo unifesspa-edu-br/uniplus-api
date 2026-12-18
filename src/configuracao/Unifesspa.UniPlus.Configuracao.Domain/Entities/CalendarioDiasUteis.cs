@@ -53,6 +53,7 @@ public sealed class CalendarioDiasUteis : SoftDeletableEntity, IAuditableEntity
 
     public string VersaoDoCalendario { get; private set; } = string.Empty;
     public bool Vigente { get; private set; }
+    public CoberturaDoCalendario? Cobertura { get; private set; }
     public IReadOnlyList<DiaNaoUtil> DiasNaoUteis => _diasNaoUteis.AsReadOnly();
 
     private HashSet<ChaveDoDiaNaoUtil> ChavesCadastradas =>
@@ -73,11 +74,13 @@ public sealed class CalendarioDiasUteis : SoftDeletableEntity, IAuditableEntity
     /// chega como código canônico UPPER_SNAKE (ex.: <c>NACIONAL</c>) — a análise e a
     /// validação de campo ocorrem aqui, não no chamador.
     /// </summary>
-    public static Result<CalendarioDiasUteis> Criar(string? versaoDoCalendario, IReadOnlyList<DiaNaoUtilCriacao?>? diasNaoUteis)
+    public static Result<CalendarioDiasUteis> Criar(string? versaoDoCalendario, DateOnly? inicioDaCobertura, DateOnly? fimDaCobertura, IReadOnlyList<DiaNaoUtilCriacao?>? diasNaoUteis)
     {
         var calendario = new CalendarioDiasUteis { Vigente = false };
         Result<string> versao = ConferirVersaoDoCalendario(versaoDoCalendario);
-        FieldError[] recusas = [.. versao.Errors, .. calendario.IncluirDiasDoCalendario(diasNaoUteis)];
+        Result<CoberturaDoCalendario> cobertura = CoberturaDoCalendario.Conferir(inicioDaCobertura, fimDaCobertura);
+        calendario.Cobertura = cobertura.Value;
+        FieldError[] recusas = [.. versao.Errors, .. cobertura.Errors, .. calendario.IncluirDiasDoCalendario(diasNaoUteis)];
         if (versao.Value is not { } versaoConferida || recusas.Length > 0)
         {
             return Result<CalendarioDiasUteis>.ValidationFailure(recusas);
@@ -96,13 +99,18 @@ public sealed class CalendarioDiasUteis : SoftDeletableEntity, IAuditableEntity
     /// </summary>
     public Result MarcarVigente()
     {
-        if (Vigente)
-        {
-            return Result.Failure(new DomainError(
+        List<FieldError> recusas = Vigente
+            ? [new FieldError(null, new DomainError(
                 CalendarioDiasUteisErrorCodes.JaVigente,
-                "Este calendário já é o vigente."));
+                "Este calendário já é o vigente."))] : [];
+        if (Cobertura is null)
+        {
+            recusas.Add(CoberturaDoCalendario.RecusarAusencia());
         }
-
+        if (recusas.Count > 0)
+        {
+            return Result.ValidationFailure(recusas);
+        }
         Vigente = true;
         return Result.Success();
     }
@@ -121,7 +129,8 @@ public sealed class CalendarioDiasUteis : SoftDeletableEntity, IAuditableEntity
     /// o calendário como modificado para que o <c>xmin</c> detecte uma remoção
     /// ou mudança de vigência concorrente do mesmo calendário.
     /// </summary>
-    public Result<DiaNaoUtil> IncluirDiaNaoUtil(DiaNaoUtilCriacao? item) => IncluirDia(item, "item");
+    public Result<DiaNaoUtil> IncluirDiaNaoUtil(DiaNaoUtilCriacao? item) =>
+        IncluirDia(item, "item", Cobertura is null ? CoberturaDoCalendario.RecusarAusencia() : null);
 
     private bool JaCadastrado(DiaNaoUtilResolvido dia) => ChavesCadastradas.Contains(dia.Chave);
 
@@ -149,24 +158,31 @@ public sealed class CalendarioDiasUteis : SoftDeletableEntity, IAuditableEntity
         List<FieldError> recusas = [];
         for (int indice = 0; indice < dias.Count; indice++)
         {
-            string campo = $"diasNaoUteis[{indice}]";
-            recusas.AddRange(IncluirDia(dias[indice], campo).Errors.Select(erro => erro.Field is null ? erro with { Field = campo } : erro));
+            recusas.AddRange(ConferirDiaDaLista(dias[indice], indice));
         }
 
         return recusas;
     }
 
-    private Result<DiaNaoUtil> IncluirDia(DiaNaoUtilCriacao? item, string campo)
+    private IEnumerable<FieldError> ConferirDiaDaLista(DiaNaoUtilCriacao? item, int indice)
+    {
+        string campo = $"diasNaoUteis[{indice}]";
+        return IncluirDia(item, campo).Errors.Select(erro => erro.Field is null ? erro with { Field = campo } : erro);
+    }
+
+    private Result<DiaNaoUtil> IncluirDia(DiaNaoUtilCriacao? item, string campo, FieldError? recusaDeCobertura = null)
     {
         Result<DiaNaoUtilResolvido> conferido = ConferenciaDoDiaNaoUtil.Conferir(item, campo);
-        if (conferido.Value is not { } resolvido)
+        List<FieldError> recusas = [.. conferido.Errors];
+        if (recusaDeCobertura is not null) recusas.Add(recusaDeCobertura);
+        if (item is not null && Cobertura?.ConferirDia(campo, item.Data) is { } recusa) recusas.Add(recusa);
+        if (conferido.Value is { } dia && JaCadastrado(dia))
         {
-            return Result<DiaNaoUtil>.ValidationFailure(conferido.Errors);
+            recusas.Add(new FieldError(null, DataDuplicada));
         }
-
-        return JaCadastrado(resolvido)
-            ? Result<DiaNaoUtil>.Failure(DataDuplicada)
-            : Result<DiaNaoUtil>.Success(Acrescentar(resolvido));
+        return recusas.Count > 0 || conferido.Value is null
+            ? Result<DiaNaoUtil>.ValidationFailure(recusas)
+            : Result<DiaNaoUtil>.Success(Acrescentar(conferido.Value));
     }
 
     private static Result<string> ConferirVersaoDoCalendario(string? versaoDoCalendario)

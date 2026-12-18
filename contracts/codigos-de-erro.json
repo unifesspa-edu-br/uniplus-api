@@ -1017,6 +1017,16 @@
       "titulo": "Abrangência do dia não útil não é um dos códigos aceitos"
     },
     {
+      "codigo": "uniplus.configuracao.calendario_dias_uteis.cobertura_invertida",
+      "status": 422,
+      "titulo": "Fim da cobertura anterior ao início"
+    },
+    {
+      "codigo": "uniplus.configuracao.calendario_dias_uteis.cobertura_nao_declarada",
+      "status": 422,
+      "titulo": "Calendário sem cobertura declarada"
+    },
+    {
       "codigo": "uniplus.configuracao.calendario_dias_uteis.conflito_de_concorrencia",
       "status": 409,
       "titulo": "Outra alteração concorrente modificou o mesmo calendário ou o calendário vigente"
@@ -1040,6 +1050,11 @@
       "codigo": "uniplus.configuracao.calendario_dias_uteis.descricao_tamanho",
       "status": 422,
       "titulo": "Tamanho da descrição do dia não útil inválido"
+    },
+    {
+      "codigo": "uniplus.configuracao.calendario_dias_uteis.dia_fora_da_cobertura",
+      "status": 422,
+      "titulo": "Dia não útil fora da cobertura do calendário"
     },
     {
       "codigo": "uniplus.configuracao.calendario_dias_uteis.dia_nao_util_nulo",
