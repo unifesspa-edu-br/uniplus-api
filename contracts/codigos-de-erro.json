@@ -17,6 +17,11 @@
       "titulo": "Impedido de atuar no processo seletivo"
     },
     {
+      "codigo": "uniplus.auth.servidor_de_identidade.indisponivel",
+      "status": 503,
+      "titulo": "Não foi possível conferir os assinantes agora"
+    },
+    {
       "codigo": "uniplus.auth.unauthorized",
       "status": 401,
       "titulo": "Não autenticado"
