@@ -17,7 +17,7 @@ public sealed class PontosPorVersaoDoEnvelopeTests
 
     [Theory]
     [InlineData("0.0.58")]
-    [InlineData("0.0.64")]
+    [InlineData("0.0.65")]
     public void GuardaAsDeclaracoesDaVersao0060_VersaoDesconhecida_LancaExcecao(string versao)
     {
         Action consultar = () => VersoesDoEnvelope.GuardaAsDeclaracoesDaVersao0060(versao);
@@ -35,7 +35,7 @@ public sealed class PontosPorVersaoDoEnvelopeTests
 
     [Theory]
     [InlineData("0.0.58")]
-    [InlineData("0.0.64")]
+    [InlineData("0.0.65")]
     public void AceitaOrdemDeclaradaDosFormularios_VersaoDesconhecida_LancaExcecao(string versao)
     {
         Action consultar = () => VersoesDoEnvelope.AceitaOrdemDeclaradaDosFormularios(versao);

@@ -9,7 +9,11 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
 using Unifesspa.UniPlus.ArquivosEnviados;
+using Unifesspa.UniPlus.Configuracao.Domain.Entities;
+using Unifesspa.UniPlus.Configuracao.Infrastructure.Persistence;
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
+using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
+using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
@@ -29,19 +33,60 @@ internal static class RetificacaoAposAtualizacao
         resposta.StatusCode.Should().Be(HttpStatusCode.OK, await resposta.Content.ReadAsStringAsync());
     }
 
-    internal static async Task ConferirEnvioAsync(HttpClient cliente, IServiceProvider servicos, Guid processo)
+    internal static async Task ConferirEnvioAsync(HttpClient cliente, IServiceProvider servicos, Guid processo, bool calendarioAntigo)
     {
         Guid documento = await CriarDocumentoAsync(servicos, processo);
         JsonObject corpo = RetificacaoDeProcessoPublicadoDeTeste.CorpoDa(documento, DateOnly.FromDateTime(InstanteDoRetrato.Valor.UtcDateTime));
         (JsonObject configuracao, _) = await EnvioUnicoDaRetificacaoDeTeste.LerAVersaoVigenteAsync(cliente, processo);
         await DeclararPublicoEModalidadesAsync(servicos, processo, configuracao);
         corpo["configuracao"] = configuracao;
-        await ConferirRecusaSemMotivoFavoravelAsync(cliente, servicos, processo, corpo);
-        await MotivosDaHomologacaoSemeados.NoCadastroAsync(servicos, MotivosDaHomologacaoDeTeste.CodigoFavoravel);
-        IncluirMotivoFavoravel(corpo["configuracao"]!.AsObject());
+        await PrepararMotivoFavoravelAsync(servicos, corpo);
+        if (calendarioAntigo)
+        {
+            await ConferirRecusaECadastrarCalendarioAsync(cliente, servicos, processo, corpo);
+        }
+        await ConferirEnvioComMotivoFavoravelAsync(cliente, servicos, processo, corpo);
+    }
+
+    private static async Task ConferirEnvioComMotivoFavoravelAsync(HttpClient cliente, IServiceProvider servicos, Guid processo, JsonObject corpo)
+    {
+        JsonObject semMotivo = corpo.DeepClone().AsObject();
+        semMotivo["configuracao"]!["motivosDeDecisao"]!.AsArray().RemoveAt(semMotivo["configuracao"]!["motivosDeDecisao"]!.AsArray().Count - 1);
+        await ConferirRecusaSemMotivoFavoravelAsync(cliente, servicos, processo, semMotivo);
         using HttpResponseMessage resposta = await EnvioUnicoDaRetificacaoDeTeste.EnviarAsync(cliente, processo, corpo);
         resposta.StatusCode.Should().Be(HttpStatusCode.NoContent, await resposta.Content.ReadAsStringAsync());
         resposta.Headers.ETag.Should().NotBeNull();
+    }
+
+    private static async Task PrepararMotivoFavoravelAsync(IServiceProvider servicos, JsonObject corpo)
+    {
+        await MotivosDaHomologacaoSemeados.NoCadastroAsync(servicos, MotivosDaHomologacaoDeTeste.CodigoFavoravel);
+        IncluirMotivoFavoravel(corpo["configuracao"]!.AsObject());
+    }
+
+    private static async Task ConferirRecusaECadastrarCalendarioAsync(HttpClient cliente, IServiceProvider servicos, Guid processo, JsonObject corpo)
+    {
+        using HttpResponseMessage resposta = await EnvioUnicoDaRetificacaoDeTeste.EnviarAsync(cliente, processo, corpo);
+        resposta.StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity);
+        JsonNode erro = JsonNode.Parse(await resposta.Content.ReadAsStringAsync())!;
+        erro["code"]!.GetValue<string>().Should().Be("uniplus.selecao.calendario_vigente.cobertura_nao_declarada");
+        await CadastrarCalendarioComCoberturaAsync(servicos);
+    }
+
+    private static async Task CadastrarCalendarioComCoberturaAsync(IServiceProvider servicos)
+    {
+        await using AsyncServiceScope escopo = servicos.CreateAsyncScope();
+        UniPlusDbContext banco = escopo.ServiceProvider.GetRequiredService<UniPlusDbContext>();
+        CalendarioDiasUteis anterior = await banco.CalendariosDiasUteis.Include(c => c.DiasNaoUteis).SingleAsync(c => c.Vigente);
+        anterior.Cobertura.Should().BeNull();
+        DiaNaoUtilCriacao[] dias = [.. anterior.DiasNaoUteis.Select(d => new DiaNaoUtilCriacao(d.Abrangencia.Codigo(), d.MunicipioIbge, d.MunicipioNome, d.MunicipioUf, d.Data, d.Descricao, d.Uf))];
+        Result<CalendarioDiasUteis> criacao = CalendarioDiasUteis.Criar("Calendário com cobertura 2026-2027", new DateOnly(2026, 1, 1), new DateOnly(2027, 12, 31), dias);
+        criacao.IsSuccess.Should().BeTrue();
+        CalendarioDiasUteis novo = criacao.Value!;
+        novo.MarcarVigente().IsSuccess.Should().BeTrue();
+        anterior.MarcarNaoVigente();
+        banco.CalendariosDiasUteis.Add(novo);
+        await banco.SaveChangesAsync();
     }
 
     private static async Task DeclararPublicoEModalidadesAsync(IServiceProvider servicos, Guid processoId, JsonObject configuracao)
@@ -50,14 +95,24 @@ internal static class RetificacaoAposAtualizacao
         ProcessoSeletivo processo = (await escopo.ServiceProvider.GetRequiredService<IProcessoSeletivoRepository>().ObterComConfiguracaoAsync(processoId))!;
         FasesIniciadas iniciadas = await escopo.ServiceProvider.GetRequiredService<IFasesIniciadasDoProcesso>().ObterAsync(processoId, escopo.ServiceProvider.GetRequiredService<TimeProvider>().GetUtcNow());
         string[] modalidades = [.. processo.DistribuicaoVagas.SelectMany(o => o.Modalidades).Select(m => m.Codigo).Distinct(StringComparer.Ordinal)];
-        FaseCronograma resultadoFinal = processo.CronogramaFases.Single(f => f.Codigo == "RESULTADO_FINAL");
         foreach (JsonNode? fase in configuracao["cronograma"]!["fases"]!.AsArray())
         {
-            FaseCronograma origem = processo.CronogramaFases.Single(f => f.Chave.Valor == fase!["chave"]!.GetValue<string>());
-            if (iniciadas.Contem(origem.TipoFaseOrigemId)) continue;
-            DeclararBancas(fase!["bancasRequeridas"]?.AsArray(), modalidades);
-            foreach (JsonNode? etapa in configuracao["etapas"]!.AsArray().Where(e => processo.Etapas.Any(t => t.Chave.Valor == e!["chave"]!.GetValue<string>() && t.FaseCodigo == origem.Codigo)))
-                DeclararEtapa(etapa!, modalidades, origem.Ordem < resultadoFinal.Ordem ? "MODALIDADE" : "MODALIDADE_CONVOCACAO");
+            DeclararPublicoDaFase(configuracao, fase!, processo, iniciadas, modalidades);
+        }
+    }
+
+    private static void DeclararPublicoDaFase(JsonObject configuracao, JsonNode fase, ProcessoSeletivo processo, FasesIniciadas iniciadas, string[] modalidades)
+    {
+        FaseCronograma origem = processo.CronogramaFases.Single(f => f.Chave.Valor == fase["chave"]!.GetValue<string>());
+        if (iniciadas.Contem(origem.TipoFaseOrigemId))
+        {
+            return;
+        }
+        FaseCronograma resultadoFinal = processo.CronogramaFases.Single(f => f.Codigo == "RESULTADO_FINAL");
+        DeclararBancas(fase["bancasRequeridas"]?.AsArray(), modalidades);
+        foreach (JsonNode? etapa in configuracao["etapas"]!.AsArray().Where(e => processo.Etapas.Any(t => t.Chave.Valor == e!["chave"]!.GetValue<string>() && t.FaseCodigo == origem.Codigo)))
+        {
+            DeclararEtapa(etapa!, modalidades, origem.Ordem < resultadoFinal.Ordem ? "MODALIDADE" : "MODALIDADE_CONVOCACAO");
         }
     }
 

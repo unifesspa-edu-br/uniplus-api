@@ -5,19 +5,22 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 internal static class DadosDoPrazo
 {
+    internal static CoberturaDoCalendarioCongelada Cobertura =>
+        CoberturaDoCalendarioCongelada.Criar(new DateOnly(2020, 1, 1), new DateOnly(2035, 12, 31)).Value!;
+
     internal static DiasUteisDaLocalidade Dias() => DiasUteisDaLocalidade.De(
-        CalendarioDiasUteisCongelado.Criar(Guid.NewGuid(), "1", [
+        CalendarioDiasUteisCongelado.Criar(Guid.NewGuid(), "1", Cobertura, [
             Dia(5, "NACIONAL"), Dia(6, "ESTADUAL", uf: "PA"), Dia(7, "ESTADUAL", uf: "SP"),
             Dia(8, "MUNICIPAL", "1504208", "Marabá", "PA"),
             Dia(9, "MUNICIPAL", "1501402", "Belém", "PA"), Dia(12, "INSTITUCIONAL")]).Value!,
         LocalidadeRegente.Criar("1504208", "Marabá", "PA").Value!, Fuso());
 
     internal static DiasUteisDaLocalidade DiasComFeriadoNaTerca() => DiasUteisDaLocalidade.De(
-        CalendarioDiasUteisCongelado.Criar(Guid.NewGuid(), "1", [Dia(6, "NACIONAL")]).Value!,
+        CalendarioDiasUteisCongelado.Criar(Guid.NewGuid(), "1", Cobertura, [Dia(6, "NACIONAL")]).Value!,
         LocalidadeRegente.Criar("1504208", "Marabá", "PA").Value!, Fuso());
 
     internal static DiasUteisDaLocalidade Dias(TimeZoneInfo fuso) => DiasUteisDaLocalidade.De(
-        CalendarioDiasUteisCongelado.Criar(Guid.NewGuid(), "1", [Dia(5, "NACIONAL")]).Value!,
+        CalendarioDiasUteisCongelado.Criar(Guid.NewGuid(), "1", Cobertura, [Dia(5, "NACIONAL")]).Value!,
         LocalidadeRegente.Criar("1504208", "Marabá", "PA").Value!, fuso);
 
     internal static TimeZoneInfo FusoComTransicoesEmDiasUteis()

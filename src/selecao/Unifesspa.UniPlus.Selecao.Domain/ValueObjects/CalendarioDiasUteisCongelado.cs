@@ -41,10 +41,12 @@ public sealed record CalendarioDiasUteisCongelado
     private CalendarioDiasUteisCongelado(
         Guid origemId,
         string versaoDoCalendario,
+        CoberturaDoCalendarioCongelada? cobertura,
         IReadOnlyList<DiaNaoUtilCongelado> diasNaoUteis)
     {
         OrigemId = origemId;
         VersaoDoCalendario = versaoDoCalendario;
+        Cobertura = cobertura;
         DiasNaoUteis = diasNaoUteis;
     }
 
@@ -53,6 +55,9 @@ public sealed record CalendarioDiasUteisCongelado
 
     /// <summary>Versão do calendário de origem, no mesmo regime de rastreio.</summary>
     public string VersaoDoCalendario { get; }
+
+    /// <summary>Intervalo declarado, ausente em versões históricas.</summary>
+    public CoberturaDoCalendarioCongelada? Cobertura { get; }
 
     /// <summary>Os dias não úteis copiados por valor, na ordem canônica.</summary>
     public IReadOnlyList<DiaNaoUtilCongelado> DiasNaoUteis { get; }
@@ -71,43 +76,52 @@ public sealed record CalendarioDiasUteisCongelado
     public static Result<CalendarioDiasUteisCongelado> Criar(
         Guid origemId,
         string? versaoDoCalendario,
+        CoberturaDoCalendarioCongelada? cobertura,
         IReadOnlyList<DiaNaoUtilCongelado>? diasNaoUteis)
     {
-        DomainError? erro = ValidarOrigem(origemId, versaoDoCalendario) ?? ValidarDias(diasNaoUteis);
-        if (erro is not null)
-        {
-            return Result<CalendarioDiasUteisCongelado>.Failure(erro);
-        }
-
-        List<DiaNaoUtilCongelado> ordenados = [.. Ordenar(diasNaoUteis!)];
-        DomainError? duplicado = DiaDuplicado(ordenados);
-        return duplicado is not null
-            ? Result<CalendarioDiasUteisCongelado>.Failure(duplicado)
-            : Result<CalendarioDiasUteisCongelado>.Success(new CalendarioDiasUteisCongelado(origemId, versaoDoCalendario?.Trim() ?? string.Empty, ordenados));
+        return ValidarOrigem(origemId, versaoDoCalendario).Match(
+            versao => ValidarDias(diasNaoUteis).Match(
+                dias => CriarComDiasValidados(origemId, versao, cobertura, dias),
+                Result<CalendarioDiasUteisCongelado>.Failure),
+            Result<CalendarioDiasUteisCongelado>.Failure);
     }
 
-    private static DomainError? ValidarOrigem(Guid origemId, string? versaoDoCalendario)
+    private static Result<CalendarioDiasUteisCongelado> CriarComDiasValidados(
+        Guid origemId, string versao, CoberturaDoCalendarioCongelada? cobertura, IReadOnlyList<DiaNaoUtilCongelado> dias)
+    {
+        List<DiaNaoUtilCongelado> ordenados = [.. Ordenar(dias)];
+        DomainError? falha = DiaDuplicado(ordenados);
+        falha ??= cobertura is not null && ordenados.Any(dia => !cobertura.Contem(dia.Data))
+            ? new DomainError(CalendarioDiasUteisCongeladoErrorCodes.DiaForaDaCobertura, "A data de um dia não útil está fora do período coberto pelo calendário.")
+            : null;
+        return falha is not null
+            ? Result<CalendarioDiasUteisCongelado>.Failure(falha)
+            : Result<CalendarioDiasUteisCongelado>.Success(new CalendarioDiasUteisCongelado(origemId, versao, cobertura, ordenados));
+    }
+
+    private static Result<string> ValidarOrigem(Guid origemId, string? versaoDoCalendario)
     {
         if (origemId == Guid.Empty)
         {
-            return new DomainError(CalendarioDiasUteisCongeladoErrorCodes.OrigemObrigatoria, "O identificador do calendário de origem é obrigatório.");
+            return Result<string>.Failure(new DomainError(CalendarioDiasUteisCongeladoErrorCodes.OrigemObrigatoria, "O identificador do calendário de origem é obrigatório."));
         }
 
         if (string.IsNullOrWhiteSpace(versaoDoCalendario))
         {
-            return new DomainError(CalendarioDiasUteisCongeladoErrorCodes.VersaoDoCalendarioObrigatoria, "A versão do calendário de origem é obrigatória.");
+            return Result<string>.Failure(new DomainError(CalendarioDiasUteisCongeladoErrorCodes.VersaoDoCalendarioObrigatoria, "A versão do calendário de origem é obrigatória."));
         }
 
-        return versaoDoCalendario.Trim().Length > VersaoDoCalendarioMaxLength
-            ? new DomainError(CalendarioDiasUteisCongeladoErrorCodes.VersaoDoCalendarioTamanho, $"A versão do calendário excede {VersaoDoCalendarioMaxLength} caracteres — o cadastro de origem não a gravaria.")
-            : null;
+        string versao = versaoDoCalendario.Trim();
+        return versao.Length > VersaoDoCalendarioMaxLength
+            ? Result<string>.Failure(new DomainError(CalendarioDiasUteisCongeladoErrorCodes.VersaoDoCalendarioTamanho, $"A versão do calendário excede {VersaoDoCalendarioMaxLength} caracteres — o cadastro de origem não a gravaria."))
+            : Result<string>.Success(versao);
     }
 
-    private static DomainError? ValidarDias(IReadOnlyList<DiaNaoUtilCongelado>? dias) => dias switch
+    private static Result<IReadOnlyList<DiaNaoUtilCongelado>> ValidarDias(IReadOnlyList<DiaNaoUtilCongelado>? dias) => dias switch
     {
-        null => new DomainError(CalendarioDiasUteisCongeladoErrorCodes.DiasObrigatorios, "A lista de dias não úteis é obrigatória."),
-        { Count: 0 } => new DomainError(CalendarioDiasUteisCongeladoErrorCodes.SemDiaNaoUtil, "O calendário congelado precisa de ao menos um dia não útil — um calendário vazio não conta nada."),
-        _ => null,
+        null => Result<IReadOnlyList<DiaNaoUtilCongelado>>.Failure(new DomainError(CalendarioDiasUteisCongeladoErrorCodes.DiasObrigatorios, "A lista de dias não úteis é obrigatória.")),
+        { Count: 0 } => Result<IReadOnlyList<DiaNaoUtilCongelado>>.Failure(new DomainError(CalendarioDiasUteisCongeladoErrorCodes.SemDiaNaoUtil, "O calendário congelado precisa de ao menos um dia não útil — um calendário vazio não conta nada.")),
+        _ => Result<IReadOnlyList<DiaNaoUtilCongelado>>.Success(dias),
     };
 
     private static DomainError? DiaDuplicado(List<DiaNaoUtilCongelado> dias)

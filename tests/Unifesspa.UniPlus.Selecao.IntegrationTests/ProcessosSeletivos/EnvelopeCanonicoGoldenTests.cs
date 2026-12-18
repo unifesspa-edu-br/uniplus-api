@@ -88,7 +88,7 @@ public sealed class EnvelopeCanonicoGoldenTests
     [Fact]
     public void RegistroPublicado_Versao0062_ReidrataEReproduzBytesEHash()
     {
-        string caminho = Path.Join(AppContext.BaseDirectory, "ProcessosSeletivos", "Fixtures", "envelope-rico.json");
+        string caminho = Path.Join(AppContext.BaseDirectory, "ProcessosSeletivos", "Fixtures", "documento-rico-forma-0.0.62.json");
         byte[] original = File.ReadAllBytes(caminho);
         ProcessoSeletivo processo = ExemploDeProcessoSeletivoProcessoRico.ProcessoRico();
         DocumentoCongelado documento = new(original, "0.0.62", PerfilCanonicoV1.Instancia.Algoritmo, ExemploDeProcessoSeletivo.HashDocumento);
@@ -101,10 +101,10 @@ public sealed class EnvelopeCanonicoGoldenTests
     }
 
     [Fact]
-    public void RegistroPublicado_Versao0063SemAssinantes_OmiteAChave()
+    public void RegistroPublicado_Versao0064SemAssinantes_OmiteAChave()
     {
         SnapshotCanonico documento = CanonicalizarReferencia();
-        documento.SchemaVersion.Should().Be("0.0.63");
+        documento.SchemaVersion.Should().Be("0.0.64");
         JsonArray fases = JsonNode.Parse(documento.Bytes)!["cronogramaFases"]!["fases"]!.AsArray();
         fases.Should().NotBeEmpty();
         fases.Should().OnlyContain(fase => !fase!.AsObject().ContainsKey("assinantes"));
@@ -112,10 +112,10 @@ public sealed class EnvelopeCanonicoGoldenTests
     }
 
     [Fact]
-    public void RegistroPublicado_Versao0063ComAssinantes_BateFixture()
+    public void RegistroPublicado_Versao0064ComAssinantes_BateFixture()
     {
         SnapshotCanonico documento = ColocarReferenciaComAssinantesNaFormaPadrao(["conta-ficticia-a", "conta-ficticia-b"]);
-        documento.SchemaVersion.Should().Be("0.0.63");
+        documento.SchemaVersion.Should().Be("0.0.64");
         string caminho = Path.Join(AppContext.BaseDirectory, "ProcessosSeletivos", "Fixtures", "registro-com-assinantes.json");
         string? esperado = File.Exists(caminho) ? File.ReadAllText(caminho).Trim() : null;
         ConferirFixture(NormalizarIds(documento.Bytes), "registro-com-assinantes.json", esperado);

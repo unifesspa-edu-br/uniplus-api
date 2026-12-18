@@ -5252,9 +5252,19 @@
       "titulo": "Quantidade de pessoas da reserva por vaga inválida"
     },
     {
+      "codigo": "uniplus.selecao.calendario_dias_uteis_congelado.cobertura_invertida",
+      "status": 422,
+      "titulo": "Cobertura do calendário invertida"
+    },
+    {
       "codigo": "uniplus.selecao.calendario_dias_uteis_congelado.dia_duplicado",
       "status": 422,
       "titulo": "O calendário congelado traz o mesmo dia não útil mais de uma vez"
+    },
+    {
+      "codigo": "uniplus.selecao.calendario_dias_uteis_congelado.dia_fora_da_cobertura",
+      "status": 422,
+      "titulo": "Dia não útil fora da cobertura do calendário"
     },
     {
       "codigo": "uniplus.selecao.calendario_dias_uteis_congelado.dias_obrigatorios",
@@ -5280,6 +5290,11 @@
       "codigo": "uniplus.selecao.calendario_dias_uteis_congelado.versao_do_calendario_tamanho",
       "status": 422,
       "titulo": "Versão do calendário excede o tamanho permitido"
+    },
+    {
+      "codigo": "uniplus.selecao.calendario_vigente.cobertura_nao_declarada",
+      "status": 422,
+      "titulo": "O calendário vigente não declara a cobertura"
     },
     {
       "codigo": "uniplus.selecao.calendario_vigente.forma_territorial_invalida",

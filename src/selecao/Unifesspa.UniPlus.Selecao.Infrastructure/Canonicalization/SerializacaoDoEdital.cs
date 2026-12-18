@@ -87,16 +87,18 @@ internal static class SerializacaoDoEdital
         return SerializarCalendarioPresente(calendario);
     }
 
-    private static JsonObject SerializarCalendarioPresente(CalendarioDiasUteisCongelado calendario) => new()
+    private static JsonObject SerializarCalendarioPresente(CalendarioDiasUteisCongelado calendario)
     {
-        ["presente"] = true,
-        ["origemId"] = calendario.OrigemId,
-        ["versaoDoCalendario"] = HashCanonicalComputer.NormalizeNfc(calendario.VersaoDoCalendario),
-        ["diasNaoUteis"] = new JsonArray(
-        [
-            .. CalendarioDiasUteisCongelado.Ordenar(calendario.DiasNaoUteis).Select(SerializarDiaNaoUtil),
-        ]),
-    };
+        JsonObject bloco = new()
+        {
+            ["presente"] = true,
+            ["origemId"] = calendario.OrigemId,
+            ["versaoDoCalendario"] = HashCanonicalComputer.NormalizeNfc(calendario.VersaoDoCalendario),
+            ["diasNaoUteis"] = new JsonArray([.. CalendarioDiasUteisCongelado.Ordenar(calendario.DiasNaoUteis).Select(SerializarDiaNaoUtil)]),
+        };
+        CoberturaDoCalendarioNoDocumentoPublicado.Acrescentar(bloco, calendario.Cobertura);
+        return bloco;
+    }
 
     private static JsonNode SerializarDiaNaoUtil(DiaNaoUtilCongelado dia)
     {

@@ -27,12 +27,12 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 /// e um calendário vigente incoerente não é estado alcançável pelo fluxo público. A tradução
 /// revalida assim mesmo, como defesa em profundidade: o VO é o mesmo que o decoder do envelope
 /// reconstrói, e afrouxar aqui abriria caminho para congelar o que a decodificação recusaria.
-/// A falha, se acontecer, é defeito de dado — não tem código público próprio e sobe como erro
-/// interno, que é onde bug deve cair.
+/// A ausência de cobertura segue pelo mesmo canal de falha até a conferência do processo.
 /// </para>
 /// </remarks>
 public static class LeituraDoCalendarioVigente
 {
+    public const string CoberturaNaoDeclarada = "CalendarioVigente.CoberturaNaoDeclarada";
     /// <summary>
     /// Converte a view lida do módulo Configuração, ou devolve <see langword="null"/> quando
     /// não há calendário vigente — ausência não é falha aqui: quem decide se ela impede a operação
@@ -45,21 +45,36 @@ public static class LeituraDoCalendarioVigente
             return Result<CalendarioDiasUteisCongelado?>.Success(null);
         }
 
-        Result<IReadOnlyList<DiaNaoUtilCongelado>> dias = TraduzirDias(vigente.DiasNaoUteis);
-        if (dias.IsFailure)
-        {
-            return Result<CalendarioDiasUteisCongelado?>.Failure(dias.Error!);
-        }
-
-        return CriarCalendario(vigente, dias.Value!);
+        return TraduzirPresente(vigente);
     }
 
-    private static Result<CalendarioDiasUteisCongelado?> CriarCalendario(CalendarioVigenteView vigente, IReadOnlyList<DiaNaoUtilCongelado> dias)
+    private static Result<CalendarioDiasUteisCongelado?> TraduzirPresente(CalendarioVigenteView vigente)
     {
-        Result<CalendarioDiasUteisCongelado> calendario = CalendarioDiasUteisCongelado.Criar(vigente.Id, vigente.VersaoDoCalendario, dias);
-        return calendario.IsFailure
-            ? Result<CalendarioDiasUteisCongelado?>.Failure(calendario.Error!)
-            : Result<CalendarioDiasUteisCongelado?>.Success(calendario.Value);
+        if (vigente.Cobertura is null)
+        {
+            return Result<CalendarioDiasUteisCongelado?>.Failure(new DomainError(CoberturaNaoDeclarada, "O calendário vigente não tem cobertura declarada."));
+        }
+
+        Result<CoberturaDoCalendarioCongelada> cobertura = CoberturaDoCalendarioCongelada.Criar(vigente.Cobertura.Inicio, vigente.Cobertura.Fim);
+        return cobertura.Match(
+            valor => TraduzirComCobertura(vigente, valor),
+            Result<CalendarioDiasUteisCongelado?>.Failure);
+    }
+
+    private static Result<CalendarioDiasUteisCongelado?> TraduzirComCobertura(CalendarioVigenteView vigente, CoberturaDoCalendarioCongelada cobertura)
+    {
+        Result<IReadOnlyList<DiaNaoUtilCongelado>> dias = TraduzirDias(vigente.DiasNaoUteis);
+        return dias.Match(
+            valor => CriarCalendario(vigente, cobertura, valor),
+            Result<CalendarioDiasUteisCongelado?>.Failure);
+    }
+
+    private static Result<CalendarioDiasUteisCongelado?> CriarCalendario(CalendarioVigenteView vigente, CoberturaDoCalendarioCongelada cobertura, IReadOnlyList<DiaNaoUtilCongelado> dias)
+    {
+        Result<CalendarioDiasUteisCongelado> calendario = CalendarioDiasUteisCongelado.Criar(vigente.Id, vigente.VersaoDoCalendario, cobertura, dias);
+        return calendario.Match(
+            Result<CalendarioDiasUteisCongelado?>.Success,
+            Result<CalendarioDiasUteisCongelado?>.Failure);
     }
 
     private static Result<IReadOnlyList<DiaNaoUtilCongelado>> TraduzirDias(IEnumerable<DiaNaoUtilView> origem)
@@ -67,13 +82,13 @@ public static class LeituraDoCalendarioVigente
         List<DiaNaoUtilCongelado> dias = [];
         foreach (DiaNaoUtilView dia in origem)
         {
-            Result<DiaNaoUtilCongelado> congelado = TraduzirDia(dia);
-            if (congelado.IsFailure)
+            DomainError? erro = TraduzirDia(dia).Match<DomainError?>(
+                valor => { dias.Add(valor); return null; },
+                recusa => recusa);
+            if (erro is not null)
             {
-                return Result<IReadOnlyList<DiaNaoUtilCongelado>>.Failure(congelado.Error!);
+                return Result<IReadOnlyList<DiaNaoUtilCongelado>>.Failure(erro);
             }
-
-            dias.Add(congelado.Value!);
         }
 
         return Result<IReadOnlyList<DiaNaoUtilCongelado>>.Success(dias);
@@ -84,7 +99,7 @@ public static class LeituraDoCalendarioVigente
         Result forma = ConferirFormaBruta(dia);
         if (forma.IsFailure)
         {
-            return Result<DiaNaoUtilCongelado>.Failure(forma.Error!);
+            return Result<DiaNaoUtilCongelado>.Failure(forma.Errors[0].Error);
         }
 
         string? uf = dia.Abrangencia switch

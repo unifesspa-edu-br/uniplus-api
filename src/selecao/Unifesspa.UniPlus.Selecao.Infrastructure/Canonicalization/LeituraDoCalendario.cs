@@ -61,18 +61,19 @@ internal static class LeituraDoCalendario
 
     private static CalendarioDiasUteisCongelado? LerCalendarioPresente(LeitorEnvelope leitor, JsonObject bloco)
     {
-        leitor.ExigirChaves(bloco, "calendarioDiasUteis", "presente", "origemId", "versaoDoCalendario", "diasNaoUteis");
+        leitor.ExigirChaves(bloco, "calendarioDiasUteis", ["presente", "origemId", "versaoDoCalendario", "diasNaoUteis", .. CoberturaDoCalendarioNoDocumentoPublicado.ChavesDaVersao(leitor.SchemaVersion)]);
 
         Guid origemId = leitor.Identificador(bloco, "origemId", "calendarioDiasUteis");
         string versaoDoCalendario = leitor.TextoNaoVazio(bloco, "versaoDoCalendario", "calendarioDiasUteis");
         JsonArray dias = leitor.Array(bloco, "diasNaoUteis", "calendarioDiasUteis");
+        CoberturaDoCalendarioCongelada? cobertura = CoberturaDoCalendarioNoDocumentoPublicado.Ler(leitor, bloco);
         if (leitor.Falhou)
         {
             return null;
         }
 
         List<DiaNaoUtilCongelado>? congelados = LerDiasNaoUteis(leitor, dias);
-        return congelados is null ? null : CriarCalendario(leitor, origemId, versaoDoCalendario, congelados);
+        return congelados is null ? null : CriarCalendario(leitor, origemId, versaoDoCalendario, cobertura, congelados);
     }
 
     // Nenhuma transição que gera versão publica processo com fase ou etapa que aceita recurso e sem
@@ -148,7 +149,7 @@ internal static class LeituraDoCalendario
     }
 
     private static CalendarioDiasUteisCongelado? CriarCalendario(
-        LeitorEnvelope leitor, Guid origemId, string versaoDoCalendario, List<DiaNaoUtilCongelado> congelados)
+        LeitorEnvelope leitor, Guid origemId, string versaoDoCalendario, CoberturaDoCalendarioCongelada? cobertura, List<DiaNaoUtilCongelado> congelados)
     {
         // A ordem do artedado tem de ser a canônica. Criar reordena; comparar antes distingue o envelope
         // emitido por este encoder do montado à mão.
@@ -158,13 +159,13 @@ internal static class LeituraDoCalendario
                 "'calendarioDiasUteis.diasNaoUteis' não está na ordem canônica (data, abrangência, município, UF).");
         }
 
-        return CriarCalendarioOrdenado(leitor, origemId, versaoDoCalendario, congelados);
+        return CriarCalendarioOrdenado(leitor, origemId, versaoDoCalendario, cobertura, congelados);
     }
 
     private static CalendarioDiasUteisCongelado? CriarCalendarioOrdenado(
-        LeitorEnvelope leitor, Guid origemId, string versaoDoCalendario, List<DiaNaoUtilCongelado> congelados)
+        LeitorEnvelope leitor, Guid origemId, string versaoDoCalendario, CoberturaDoCalendarioCongelada? cobertura, List<DiaNaoUtilCongelado> congelados)
     {
-        Result<CalendarioDiasUteisCongelado> calendario = CalendarioDiasUteisCongelado.Criar(origemId, versaoDoCalendario, congelados);
+        Result<CalendarioDiasUteisCongelado> calendario = CalendarioDiasUteisCongelado.Criar(origemId, versaoDoCalendario, cobertura, congelados);
         if (calendario.IsFailure)
         {
             return leitor.Recusar<CalendarioDiasUteisCongelado?>("'calendarioDiasUteis' deve ter identificador de origem, versão de até 60 caracteres e ao menos um dia não útil, sem repetir data, abrangência e território.");

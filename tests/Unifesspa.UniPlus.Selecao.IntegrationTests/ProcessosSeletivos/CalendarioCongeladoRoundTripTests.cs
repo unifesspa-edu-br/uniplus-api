@@ -128,6 +128,7 @@ public sealed class CalendarioCongeladoRoundTripTests
     {
         CalendarioDiasUteisCongelado calendarioNovo = CalendarioDiasUteisCongelado.Criar(
             Guid.Parse("01930000-0000-7000-8000-0000000000ff"), "2027",
+            CoberturaDoCalendarioCongelada.Criar(new DateOnly(2027, 1, 1), new DateOnly(2027, 12, 31)).Value!,
             [DiaNaoUtilCongelado.Criar(new DateOnly(2027, 1, 1), "NACIONAL", null, null, null).Value!]).Value!;
         EntradaCanonicalizacao entrada = ExemploDeProcessoSeletivoEntrada.Entrada(processo);
         return ExemploDeProcessoSeletivo.Canonicalizador.Canonicalizar(entrada with
