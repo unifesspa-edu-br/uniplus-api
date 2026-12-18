@@ -47,20 +47,22 @@ public sealed class ResolvedorDoAtoDaBancaDoInep(ConfiguracaoVigenteDoProcesso v
     }
 
     /// <summary>
-    /// O desfecho da permissão em ao menos uma das bancas do processo que consultam o INEP, para a rota que não aponta edição nem
-    /// banca, sem registrar acesso. O processo que não existe, sem versão vigente ou sem banca elegível é negado; a falha real de
-    /// leitura da configuração vigente interrompe a requisição como erro do sistema. A decisão sobre cada dado entregue continua
-    /// sendo de quem o entrega, pelo ato da edição.
+    /// O desfecho do pedido que exige a permissão em ao menos uma das bancas do processo que consultam o INEP, para a rota que não
+    /// aponta edição nem banca, com o registro de acesso do pedido: a banca que permitiu, ou a que deu a recusa devolvida. O
+    /// processo que não existe, sem versão vigente ou sem banca elegível é negado, sem registro, porque não há recurso a nomear; a
+    /// falha real de leitura da configuração vigente interrompe a requisição como erro do sistema. A decisão sobre cada dado
+    /// entregue continua sendo de quem o entrega, pelo ato da edição.
     /// </summary>
     /// <exception cref="InvalidOperationException">A configuração vigente existe e não pôde ser lida.</exception>
-    public async Task<ResultadoDoAcesso> PodeEmAlgumaBancaAsync(
+    /// <exception cref="RegistroDeAcessoNaoGravadoException">O registro exigido não foi gravado.</exception>
+    public async Task<ResultadoDoAcesso> ExigirEmAlgumaBancaAsync(
         IVerificadorDeAcesso verificador, Guid processoId, PermissaoSelecao permissao, CancellationToken cancellationToken)
     {
         Result<IReadOnlyList<AtoAutorizadoDaBanca>> contextos = await ContextosAsync(processoId, cancellationToken).ConfigureAwait(false);
 
         return contextos.IsSuccess
-            ? await CapacidadesNosAtosDoInep
-                .PodeEmAlgumContextoAsync(verificador, processoId, contextos.Value!, permissao, cancellationToken)
+            ? await ExigenciaEmAlgumaBancaDoInep
+                .ExigirAsync(verificador, processoId, contextos.Value!, permissao, cancellationToken)
                 .ConfigureAwait(false)
             : NegadoOuFalhaDeLeitura(contextos.Error!);
     }
