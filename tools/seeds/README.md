@@ -93,7 +93,7 @@ da API; sem isso o 401 do Keycloak vira 401 ou 403 no primeiro request.
 ```
 seeds/
   seed-tipos-ato.json                     ← dados: array flat, camelCase, um objeto por linha
-  seed-calendario-dias-uteis.json         ← idem, um objeto por calendário
+  seed-calendario-dias-uteis.json         ← um objeto por calendário, com inicioDaCobertura e fimDaCobertura
 tools/seeds/
   seed-catalogos.postman_collection.json  ← um folder por catálogo (preflight + POST + releitura)
   envs/dev.postman_environment.json        ← secret de desenvolvimento, sem valor fora da máquina local
@@ -101,6 +101,8 @@ tools/seeds/
   envs/hml.postman_environment.json        ← idem
   run.sh
 ```
+
+O rótulo da versão de um calendário nunca deve ser reutilizado.
 
 O corpo do `POST` é montado a partir da linha do arquivo, campo a campo, e o request **relê o recurso criado** pelo `Location` para conferir o que foi de fato gravado. O `POST` devolve só o `id`: sem a releitura, um corpo incompleto persistiria valores errados e o Newman reportaria sucesso.
 
