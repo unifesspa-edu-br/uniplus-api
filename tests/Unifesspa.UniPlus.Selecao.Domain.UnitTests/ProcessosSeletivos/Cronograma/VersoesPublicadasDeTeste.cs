@@ -1,5 +1,6 @@
 namespace Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.Cronograma;
 
+using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Cronograma;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
@@ -18,17 +19,47 @@ internal static class VersoesPublicadasDeTeste
 
     internal static FaseDaVersaoPublicada UmaFase(
         Guid? origem = null, DateTimeOffset? inicio = null, bool coletaInscricao = false, params EtapaDaVersaoPublicada[] etapas) =>
-        new(Guid.CreateVersion7(), origem ?? Guid.CreateVersion7(), "FASE", "Fase de teste publicada", null, new JanelaDeTempo(inicio, null), coletaInscricao, etapas);
+        new()
+        {
+            Id = Guid.CreateVersion7(),
+            TipoFaseOrigemId = origem ?? Guid.CreateVersion7(),
+            Codigo = "FASE",
+            TipoFaseNome = "Fase de teste publicada",
+            Periodo = new JanelaDeTempo(inicio, null),
+            ColetaInscricao = coletaInscricao,
+            Etapas = etapas,
+            Posicao = new PosicaoDaFaseNoCronograma(1, false),
+        };
 
     /// <summary>A fase com período de início e fim, sem etapas; a identidade de origem pode ser repetida em outra versão.</summary>
     internal static FaseDaVersaoPublicada UmaFaseComPeriodo(
         DateTimeOffset? inicio, DateTimeOffset? fim, Guid? origem = null, Guid? unidadeResponsavelOrigemId = null) =>
-        new(Guid.CreateVersion7(), origem ?? Guid.CreateVersion7(), "FASE", "Fase de teste publicada", unidadeResponsavelOrigemId, new JanelaDeTempo(inicio, fim), false, []);
+        UmaFase(origem, inicio) with { Periodo = new JanelaDeTempo(inicio, fim), UnidadeResponsavelOrigemId = unidadeResponsavelOrigemId };
 
-    /// <summary>A versão com as fases na ordem do cronograma publicado.</summary>
+    /// <summary>O resultado definitivo do tipo de ato que a fase publica, pela identidade do item do edital.</summary>
+    internal static IdentidadeDoItemDoEdital DefinitivoDaFase(FaseDaVersaoPublicada fase, string atoCodigo) =>
+        IdentidadeDoItemDoEdital.DaFase(fase.TipoFaseOrigemId, atoCodigo, PapelDaPublicacaoPrevista.Definitivo);
+
+    /// <summary>A fase que publica os resultados definitivos dos tipos de ato informados.</summary>
+    internal static FaseDaVersaoPublicada ComDefinitivos(this FaseDaVersaoPublicada fase, params string[] atosCodigos) =>
+        fase with { DefinitivosProprios = [.. atosCodigos.Select(codigo => DefinitivoDaFase(fase, codigo))] };
+
+    /// <summary>A fase marcada para acontecer no mesmo momento da anterior.</summary>
+    internal static FaseDaVersaoPublicada NoMesmoMomentoDaAnterior(this FaseDaVersaoPublicada fase) =>
+        fase with { Posicao = fase.Posicao with { NoMesmoMomentoDaAnterior = true } };
+
+    /// <summary>A publicação do resultado definitivo do tipo de ato da fase, no instante.</summary>
+    internal static AtoPublicadoNoLugar PublicacaoDoDefinitivo(FaseDaVersaoPublicada fase, string atoCodigo, DateTimeOffset instante) =>
+        new(fase.TipoFaseOrigemId, null, instante, DefinitivoDaFase(fase, atoCodigo));
+
+    /// <summary>A versão com as fases na ordem do cronograma publicado; a ordem declarada de cada fase é a posição dela na lista.</summary>
     internal static FasesDaVersaoPublicada VersaoComFases(
         IReadOnlyList<FaseDaVersaoPublicada> fases, DateTimeOffset? vigenteAPartirDe = null, DateTimeOffset? substituidaEm = null) =>
-        new(Guid.CreateVersion7(), vigenteAPartirDe ?? Vigencia, substituidaEm, fases);
+        new(
+            Guid.CreateVersion7(),
+            vigenteAPartirDe ?? Vigencia,
+            substituidaEm,
+            [.. fases.Select(static (fase, posicao) => fase with { Posicao = new PosicaoDaFaseNoCronograma(posicao + 1, fase.Posicao.NoMesmoMomentoDaAnterior) })]);
 
     internal static EtapaDaVersaoPublicada UmaEtapa(DateTimeOffset? inicio = null) =>
         new(Guid.CreateVersion7(), "Etapa", new JanelaDeTempo(inicio, null));

@@ -1,6 +1,7 @@
 namespace Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Cronograma;
 
 using Unifesspa.UniPlus.Selecao.Domain.MotivosDeDecisao;
+using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 /// <summary>
 /// Os dados do processo com o instante em que aconteceram, que podem iniciar uma fase: o ato publicado, a importação de
@@ -21,13 +22,22 @@ public sealed record DadosDoInicioDasFases(
         [.. InscricoesRecebidas.Where(i => i <= instante)],
         [.. EnviosAoInep.Where(e => e.Instante <= instante)],
         [.. AvaliacoesIniciadas.Where(a => a.Instante <= instante)]);
+
+    /// <summary>
+    /// O instante da primeira publicação do item, a que o edital considera publicada; nulo quando o item ainda não saiu. Vale
+    /// o ato que já tinha acontecido: quem filtra os dados por instante (<see cref="AteOInstante"/>) já tirou os posteriores.
+    /// </summary>
+    public DateTimeOffset? PrimeiraPublicacaoDe(IdentidadeDoItemDoEdital item) =>
+        Atos.Where(a => a.Item == item).Select(static a => (DateTimeOffset?)a.Instante).Min();
 }
 
 /// <summary>
 /// A publicação do ato de um item do edital, no lugar que o item declara: a fase de origem ou a etapa. Exatamente uma das
-/// duas identidades está preenchida; a identidade vazia é a de uma fase ou etapa cujo envelope veio sem identificador.
+/// duas identidades está preenchida; a identidade vazia é a de uma fase ou etapa cujo registro veio sem identificador. O item
+/// identifica o que foi publicado, pelo lugar, pelo tipo de ato e pelo papel, e é o que mostra que o resultado definitivo de
+/// uma fase saiu.
 /// </summary>
-public sealed record AtoPublicadoNoLugar(Guid? TipoFaseOrigemId, Guid? EtapaProcessoId, DateTimeOffset Instante);
+public sealed record AtoPublicadoNoLugar(Guid? TipoFaseOrigemId, Guid? EtapaProcessoId, DateTimeOffset Instante, IdentidadeDoItemDoEdital? Item = null);
 
 /// <summary>A importação de notas numa etapa: a importação guarda a versão divulgada contra a qual executou.</summary>
 public sealed record ImportacaoDeNotasNaEtapa(Guid EtapaId, Guid VersaoId, DateTimeOffset Instante);

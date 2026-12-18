@@ -3,6 +3,7 @@ namespace Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Repositories;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 
+using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Cronograma;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
@@ -110,16 +111,50 @@ internal static class FasesNoEnvelope
     private static FaseDaVersaoPublicada? LerFase(
         LeitorEnvelope leitor, JsonObject item, string caminho, List<(EtapaDaVersaoPublicada Etapa, string? FaseCodigo)> etapas)
     {
-        Guid id = leitor.Identificador(item, "id", caminho);
-        Guid tipoId = leitor.Identificador(item, "tipoFaseOrigemId", caminho);
-        string codigo = leitor.TextoNaoVazio(item, "codigo", caminho, LimitesDoEnvelope.FaseCodigo);
-        string nome = leitor.TextoNaoVazio(item, "tipoFaseNome", caminho, LimitesDoEnvelope.TipoFaseNome);
-        UnidadeResponsavelSnapshot? unidade = LeituraDoCronograma.LerUnidadeResponsavel(leitor, item, caminho);
-        JanelaDeTempo periodo = LerPeriodo(leitor, item, caminho);
-        bool coleta = leitor.Booleano(item, "coletaInscricao", caminho);
-        return leitor.Falhou ? null : new FaseDaVersaoPublicada(
-            id, tipoId, codigo, nome, unidade?.OrigemId, periodo, coleta,
-            [.. etapas.Where(e => string.Equals(e.FaseCodigo, codigo, StringComparison.Ordinal)).Select(static e => e.Etapa)]);
+        FaseDaVersaoPublicada fase = new()
+        {
+            Id = leitor.Identificador(item, "id", caminho),
+            TipoFaseOrigemId = leitor.Identificador(item, "tipoFaseOrigemId", caminho),
+            Codigo = leitor.TextoNaoVazio(item, "codigo", caminho, LimitesDoEnvelope.FaseCodigo),
+            TipoFaseNome = leitor.TextoNaoVazio(item, "tipoFaseNome", caminho, LimitesDoEnvelope.TipoFaseNome),
+            UnidadeResponsavelOrigemId = LeituraDoCronograma.LerUnidadeResponsavel(leitor, item, caminho)?.OrigemId,
+            Periodo = LerPeriodo(leitor, item, caminho),
+            ColetaInscricao = leitor.Booleano(item, "coletaInscricao", caminho),
+            Posicao = new(leitor.Inteiro(item, "ordem", caminho), leitor.Booleano(item, "noMesmoMomentoDaAnterior", caminho)),
+        };
+
+        return leitor.Falhou ? null : fase with { Etapas = EtapasDaFase(etapas, fase), DefinitivosProprios = LerDefinitivos(leitor, item, caminho, fase.TipoFaseOrigemId) };
+    }
+
+    private static List<EtapaDaVersaoPublicada> EtapasDaFase(List<(EtapaDaVersaoPublicada Etapa, string? FaseCodigo)> etapas, FaseDaVersaoPublicada fase) =>
+        [.. etapas.Where(e => string.Equals(e.FaseCodigo, fase.Codigo, StringComparison.Ordinal)).Select(static e => e.Etapa)];
+
+    // Os resultados definitivos que a fase mesma publica, pela identidade do item (a fase de origem, o tipo de ato e o papel),
+    // que é como o ato publicado os reconhece de uma versão para outra.
+    private static List<IdentidadeDoItemDoEdital> LerDefinitivos(LeitorEnvelope leitor, JsonObject item, string caminho, Guid tipoFaseOrigemId)
+    {
+        JsonArray publicacoes = leitor.Array(item, "publicacoesPrevistas", caminho);
+        List<IdentidadeDoItemDoEdital> definitivos = [];
+        for (int i = 0; !leitor.Falhou && i < publicacoes.Count; i++)
+        {
+            JsonObject publicacao = leitor.ItemObjeto(publicacoes, i, $"{caminho}.publicacoesPrevistas");
+            if (LerDefinitivo(leitor, publicacao, $"{caminho}.publicacoesPrevistas[{i}]", tipoFaseOrigemId) is { } definitivo)
+            {
+                definitivos.Add(definitivo);
+            }
+        }
+
+        return definitivos;
+    }
+
+    private static IdentidadeDoItemDoEdital? LerDefinitivo(LeitorEnvelope leitor, JsonObject publicacao, string caminho, Guid tipoFaseOrigemId)
+    {
+        string codigo = leitor.TextoNaoVazio(publicacao, "atoCodigo", caminho, LimitesDoEnvelope.TipoAtoCodigo);
+        PapelDaPublicacaoPrevista? papel = leitor.CodigoDeContratoOpcional<PapelDaPublicacaoPrevista>(publicacao, "papel", caminho);
+
+        return !leitor.Falhou && papel == PapelDaPublicacaoPrevista.Definitivo
+            ? IdentidadeDoItemDoEdital.DaFase(tipoFaseOrigemId, codigo, papel)
+            : null;
     }
 
     private static JanelaDeTempo LerPeriodo(LeitorEnvelope leitor, JsonObject item, string caminho) =>

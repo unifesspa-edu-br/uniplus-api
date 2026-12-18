@@ -6,7 +6,8 @@ namespace Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Cronograma;
 /// que a etapa tinha na versão que a importação fixou, e o ato de uma etapa, o envio ao INEP e a inscrição recebida, que não
 /// guardam a versão, para a fase da versão vigente no instante do dado. O que começou não deixa de ter começado: a
 /// retificação que adia o período ou muda a etapa de fase não apaga o início. A decisão de cada fase é da pergunta
-/// <see cref="CondicoesDoInicioDaFase"/>, feita uma vez por fase com o primeiro dado que a iniciaria.
+/// <see cref="CondicoesDoInicioDaFase"/>: a fase só começa com a anterior concluída, e o início de cada uma é apurado por
+/// <see cref="ApuracaoDoInicioDasFases"/>, na ordem do cronograma.
 /// </summary>
 /// <param name="Versoes">As versões já vigentes, da mais vigente para a mais antiga.</param>
 /// <param name="Dados">Todos os dados do processo; cada consulta usa só os que já aconteceram no instante dela.</param>
@@ -14,25 +15,28 @@ public sealed record InicioDasFases(IReadOnlyList<FasesDaVersaoPublicada> Versoe
 {
     /// <summary>As fases de origem que começaram por qualquer dado.</summary>
     public HashSet<Guid> FasesIniciadas(DateTimeOffset agora) =>
-        FasesQuePodemComecar(PrimeirosDados(agora));
+        [.. PrimeirosDados(agora).Select(static d => d.TipoFaseOrigemId)];
 
     /// <summary>
     /// As fases de origem que começaram por algo que pertence à própria fase: o período dela, o ato dela ou a avaliação
     /// iniciada nela. O período de uma etapa e a inscrição recebida não contam.
     /// </summary>
     public HashSet<Guid> FasesProdutoras(DateTimeOffset agora) =>
-        FasesQuePodemComecar(PrimeirosDadosDaPropriaFase(agora));
+        [.. PrimeirosDadosDaPropriaFase(agora).Select(static d => d.TipoFaseOrigemId)];
 
     /// <summary>
-    /// O primeiro dado de cada fase que algum dado iniciaria: o de menor instante; no empate, o da própria fase antes
-    /// dos demais, depois a ordem em que os dados foram listados.
+    /// O primeiro dado de cada fase que a inicia: o de menor instante de início; no empate, o da própria fase antes dos
+    /// demais, depois a ordem em que os dados foram listados.
     /// </summary>
     internal IReadOnlyList<DadoQuePodeIniciarAFase> PrimeirosDados(DateTimeOffset agora) =>
-        PrimeiroDeCadaFase([.. DadosDaPropriaFase(agora), .. DadosDeEtapaOuInscricao(agora)]);
+        Apuracao(agora).PrimeirosDeTodos();
 
-    /// <summary>O primeiro dado de cada fase entre os que pertencem à própria fase.</summary>
+    /// <summary>O primeiro dado de cada fase que a inicia, entre os que pertencem à própria fase.</summary>
     internal IReadOnlyList<DadoQuePodeIniciarAFase> PrimeirosDadosDaPropriaFase(DateTimeOffset agora) =>
-        PrimeiroDeCadaFase(DadosDaPropriaFase(agora));
+        Apuracao(agora).PrimeirosDaPropriaFase();
+
+    private ApuracaoDoInicioDasFases Apuracao(DateTimeOffset agora) =>
+        new(Versoes, Dados.AteOInstante(agora), agora, DadosAvaliaveisDaPropriaFase(agora), DadosAvaliaveisDeEtapaOuInscricao(agora));
 
     /// <summary>
     /// As etapas que começaram, pela identidade da etapa: o período próprio já abriu enquanto a versão que o declarava
@@ -55,48 +59,46 @@ public sealed record InicioDasFases(IReadOnlyList<FasesDaVersaoPublicada> Versoe
         ];
     }
 
-    private static HashSet<Guid> FasesQuePodemComecar(IEnumerable<DadoQuePodeIniciarAFase> primeirosDados) =>
-    [
-        .. primeirosDados
-            .Where(static f => CondicoesDoInicioDaFase.PodeComecar(f).IsSuccess)
-            .Select(static f => f.TipoFaseOrigemId),
-    ];
-
-    private static List<DadoQuePodeIniciarAFase> PrimeiroDeCadaFase(IEnumerable<DadoQuePodeIniciarAFase> dados) =>
-    [
-        .. dados
-            .GroupBy(static f => f.TipoFaseOrigemId)
-            .Select(static g => g.MinBy(static f => f.Instante)!),
-    ];
-
     /// <summary>Os dados que pertencem à própria fase: o período dela, o ato dela e a avaliação iniciada nela.</summary>
-    internal List<DadoQuePodeIniciarAFase> DadosDaPropriaFase(DateTimeOffset agora)
-    {
-        DadosDoInicioDasFases dados = Dados.AteOInstante(agora);
-
-        return
-        [
-            .. PeriodosDasFases(agora),
-            .. dados.Atos.SelectMany(DoAtoNoLugarDaFase),
-            .. dados.AvaliacoesIniciadas.SelectMany(static a => DaAvaliacaoNaFase(a)),
-        ];
-    }
+    internal List<DadoQuePodeIniciarAFase> DadosDaPropriaFase(DateTimeOffset agora) =>
+        [.. DadosAvaliaveisDaPropriaFase(agora).Select(static d => d.Dado)];
 
     /// <summary>Os dados que iniciam a fase sem serem dela: o de uma etapa que a contém e a inscrição recebida.</summary>
-    internal List<DadoQuePodeIniciarAFase> DadosDeEtapaOuInscricao(DateTimeOffset agora)
+    internal List<DadoQuePodeIniciarAFase> DadosDeEtapaOuInscricao(DateTimeOffset agora) =>
+        [.. DadosAvaliaveisDeEtapaOuInscricao(agora).Select(static d => d.Dado)];
+
+    private List<DadoAAvaliar> DadosAvaliaveisDaPropriaFase(DateTimeOffset agora)
     {
         DadosDoInicioDasFases dados = Dados.AteOInstante(agora);
 
         return
         [
-            .. PeriodosDasEtapas(agora),
-            .. dados.Atos.SelectMany(DoAtoNoLugarDaEtapa),
-            .. dados.Importacoes.SelectMany(DaImportacaoDeNotas),
-            .. dados.EnviosAoInep.SelectMany(e => DaEtapaNaVersaoVigente(e.EtapaId, e.Instante)),
-            .. dados.InscricoesRecebidas.SelectMany(DaInscricaoRecebida),
-            .. dados.AvaliacoesIniciadas.SelectMany(DaAvaliacaoNaEtapa),
+            .. DoPeriodo(PeriodosDasFases(agora)),
+            .. DoRegistro(dados.Atos.SelectMany(DoAtoNoLugarDaFase)),
+            .. DoRegistro(dados.AvaliacoesIniciadas.SelectMany(static a => DaAvaliacaoNaFase(a))),
         ];
     }
+
+    private List<DadoAAvaliar> DadosAvaliaveisDeEtapaOuInscricao(DateTimeOffset agora)
+    {
+        DadosDoInicioDasFases dados = Dados.AteOInstante(agora);
+
+        return
+        [
+            .. DoPeriodo(PeriodosDasEtapas(agora)),
+            .. DoRegistro(dados.Atos.SelectMany(DoAtoNoLugarDaEtapa)),
+            .. DoRegistro(dados.Importacoes.SelectMany(DaImportacaoDeNotas)),
+            .. DoRegistro(dados.EnviosAoInep.SelectMany(e => DaEtapaNaVersaoVigente(e.EtapaId, e.Instante))),
+            .. DoRegistro(dados.InscricoesRecebidas.SelectMany(DaInscricaoRecebida)),
+            .. DoRegistro(dados.AvaliacoesIniciadas.SelectMany(DaAvaliacaoNaEtapa)),
+        ];
+    }
+
+    private static IEnumerable<DadoAAvaliar> DoPeriodo(IEnumerable<DadoQuePodeIniciarAFase> dados) =>
+        dados.Select(static d => new DadoAAvaliar(d, ChegouPeloPeriodo: true));
+
+    private static IEnumerable<DadoAAvaliar> DoRegistro(IEnumerable<DadoQuePodeIniciarAFase> dados) =>
+        dados.Select(static d => new DadoAAvaliar(d, ChegouPeloPeriodo: false));
 
     private IEnumerable<DadoQuePodeIniciarAFase> PeriodosDasFases(DateTimeOffset agora) =>
         Versoes.Where(static v => v.Vigorou).SelectMany(v => v.Fases.SelectMany(f => DoPeriodoAberto(v, f, [f.Periodo.Inicio, f.Periodo.Fim], agora)));

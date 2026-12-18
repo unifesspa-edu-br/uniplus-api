@@ -153,9 +153,7 @@ internal static class EstruturaDoCronograma
     private static FieldError? SobreposicaoNaoPermitida(
         CronogramaDoProcesso cronograma, ArestaPrecedencia aresta, FaseDeclarada antecessora, FaseDeclarada sucessora) =>
         !aresta.PermiteSobreposicao
-        && !antecessora.Janela.Invertida
-        && !sucessora.Janela.Invertida
-        && antecessora.Janela.Fim > sucessora.Janela.Inicio
+        && antecessora.Janela.CoincideEmParteComAPosterior(sucessora.Janela)
             ? CronogramaDoProcesso.NaFase(
                 cronograma.PosicaoDe(sucessora),
                 "inicio",

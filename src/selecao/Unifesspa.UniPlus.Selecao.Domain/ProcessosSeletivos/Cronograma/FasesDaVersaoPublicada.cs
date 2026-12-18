@@ -42,6 +42,29 @@ public sealed record FasesDaVersaoPublicada(
     }
 
     /// <summary>
+    /// As fases de que a fase precisa esperar a conclusão: as do momento imediatamente anterior ao dela na ordem do cronograma
+    /// desta versão, menos as que têm o período coincidindo em parte com o da fase, que dispensam a espera. As fases marcadas
+    /// para acontecer no mesmo momento da anterior estão no mesmo momento e não esperam umas pelas outras. Vazia quando a fase
+    /// não tem anterior ou não está nesta versão.
+    /// </summary>
+    public IReadOnlyList<Guid> FasesAnterioresExigidas(Guid tipoFaseOrigemId)
+    {
+        if (Fases.FirstOrDefault(f => f.TipoFaseOrigemId == tipoFaseOrigemId) is not { } fase)
+        {
+            return [];
+        }
+
+        IReadOnlyDictionary<int, int> momentos = OrdemDoCronograma.MomentosPorOrdem(Fases.Select(static f => (f.Posicao.Ordem, f.Posicao.NoMesmoMomentoDaAnterior)));
+
+        return
+        [
+            .. Fases
+                .Where(f => momentos[f.Posicao.Ordem] == momentos[fase.Posicao.Ordem] - 1 && !f.Periodo.CoincideEmParteComAPosterior(fase.Periodo))
+                .Select(static f => f.TipoFaseOrigemId),
+        ];
+    }
+
+    /// <summary>
     /// A primeira das datas informadas que já chegou a <paramref name="agora"/> enquanto a versão vigia. A data que coincide
     /// com o instante da substituição não conta, e data ausente nunca conta. Nula quando nenhuma conta.
     /// </summary>
@@ -49,20 +72,41 @@ public sealed record FasesDaVersaoPublicada(
         datas.Where(d => d <= agora && (SubstituidaEm is null || d < SubstituidaEm)).Min();
 }
 
-/// <summary>Uma fase da versão publicada, com o período e as etapas que a versão declara para ela.</summary>
-public sealed record FaseDaVersaoPublicada(
-    Guid Id,
-    Guid TipoFaseOrigemId,
-    string Codigo,
-    string TipoFaseNome,
-    Guid? UnidadeResponsavelOrigemId,
-    JanelaDeTempo Periodo,
-    bool ColetaInscricao,
-    IReadOnlyList<EtapaDaVersaoPublicada> Etapas)
+/// <summary>
+/// Uma fase da versão publicada, com o período, as etapas, o lugar no cronograma e os resultados definitivos que a versão
+/// declara para ela. Os definitivos próprios são os itens que a fase mesma publica com o papel de resultado definitivo.
+/// </summary>
+public sealed record FaseDaVersaoPublicada
 {
+    public required Guid Id { get; init; }
+
+    public required Guid TipoFaseOrigemId { get; init; }
+
+    public required string Codigo { get; init; }
+
+    public required string TipoFaseNome { get; init; }
+
+    public Guid? UnidadeResponsavelOrigemId { get; init; }
+
+    public required JanelaDeTempo Periodo { get; init; }
+
+    public bool ColetaInscricao { get; init; }
+
+    public IReadOnlyList<EtapaDaVersaoPublicada> Etapas { get; init; } = [];
+
+    public required PosicaoDaFaseNoCronograma Posicao { get; init; }
+
+    public IReadOnlyList<IdentidadeDoItemDoEdital> DefinitivosProprios { get; init; } = [];
+
     /// <summary>A fase citada pelo nome que a versão publicada guardou.</summary>
     public CitacaoDaFase Citacao => new(TipoFaseNome);
 }
+
+/// <summary>
+/// Onde a fase está no cronograma que a versão declara: a ordem declarada e a marca de que ela acontece no mesmo momento da
+/// fase anterior.
+/// </summary>
+public sealed record PosicaoDaFaseNoCronograma(int Ordem, bool NoMesmoMomentoDaAnterior);
 
 /// <summary>Uma etapa da fase, com o período próprio que a versão declara.</summary>
 public sealed record EtapaDaVersaoPublicada(Guid Id, string Nome, JanelaDeTempo Periodo);
