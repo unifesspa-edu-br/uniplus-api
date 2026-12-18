@@ -3,10 +3,7 @@ namespace Unifesspa.UniPlus.Selecao.API.Authorization;
 using Microsoft.AspNetCore.Mvc.Filters;
 using Microsoft.Extensions.DependencyInjection;
 
-using Unifesspa.UniPlus.Authorization.Abstractions;
-using Unifesspa.UniPlus.Authorization.Contracts;
 using Unifesspa.UniPlus.Infrastructure.Core.Authorization;
-using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Application.Permissoes;
 using Unifesspa.UniPlus.Selecao.Application.Services.AcessoPelaBanca;
 
@@ -39,26 +36,13 @@ public sealed class ExigeAtoDaBancaAttribute : Attribute, IAsyncAuthorizationFil
     {
         ArgumentNullException.ThrowIfNull(context);
 
-        IServiceProvider servicos = context.HttpContext.RequestServices;
         Guid processoId = RotaDoProcesso.Id(context, RotaDoProcesso.ParametroAninhado);
         AtoAutorizadoDaBanca? ato = await ResolverAsync(context, processoId).ConfigureAwait(false);
-        ResultadoDoAcesso resultado = await DecidirAsync(servicos, ato, processoId, context.HttpContext.RequestAborted).ConfigureAwait(false);
-
-        context.Result = RespostaDoAcesso.Para(resultado, () => RotaDoProcesso.NaoEncontrado(servicos), () => RotaDoProcesso.Impedido(servicos));
-        context.HttpContext.Items[AtoDaBancaNaRequisicao.Chave] = ato;
+        await DecisaoDoAcessoAoAtoDaBanca.DecidirAsync(context, ato, processoId, _permissao).ConfigureAwait(false);
     }
 
     private static Task<AtoAutorizadoDaBanca?> ResolverAsync(AuthorizationFilterContext context, Guid processoId) =>
         context.HttpContext.RequestServices.GetRequiredService<ResolvedorDoAtoDaBancaDoInep>().ResolverAsync(
             processoId, RotaDoProcesso.EtapaId(context), RotaDoProcesso.Edicao(context), context.HttpContext.RequestAborted);
 
-    private async Task<ResultadoDoAcesso> DecidirAsync(
-        IServiceProvider servicos, AtoAutorizadoDaBanca? ato, Guid processoId, CancellationToken cancellationToken)
-    {
-        Result<ResourceContext>? recurso = ato?.Recurso(processoId, _permissao.Requisito.Sensibilidade);
-        return recurso is { IsSuccess: true }
-            ? await servicos.GetRequiredService<IVerificadorDeAcesso>()
-                .ExigirAsync(_permissao.Requisito, recurso.Value!, cancellationToken).ConfigureAwait(false)
-            : ResultadoDoAcesso.Negado;
-    }
 }

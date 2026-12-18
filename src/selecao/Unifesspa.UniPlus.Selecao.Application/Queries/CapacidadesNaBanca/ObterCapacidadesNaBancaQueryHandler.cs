@@ -17,20 +17,32 @@ public static class ObterCapacidadesNaBancaQueryHandler
     public static async Task<Result<CapacidadesNaBancaDto>> Handle(
         ObterCapacidadesNaBancaQuery query,
         ResolvedorDoAtoDaBancaDoInep contextos,
+        ResolvedorDoAtoDaBancaDaHomologacao homologacao,
         IVerificadorDeAcesso verificador,
         CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(query);
         ArgumentNullException.ThrowIfNull(contextos);
+        ArgumentNullException.ThrowIfNull(homologacao);
 
         Result<IReadOnlyList<AtoAutorizadoDaBanca>> doProcesso = await contextos
             .ContextosAsync(query.ProcessoSeletivoId, cancellationToken)
             .ConfigureAwait(false);
 
-        return doProcesso.IsFailure
-            ? Result<CapacidadesNaBancaDto>.Failure(doProcesso.Error!)
-            : await CapacidadesNosAtosDoInep
-                .ConsultarAsync(verificador, query.ProcessoSeletivoId, doProcesso.Value!, cancellationToken)
-                .ConfigureAwait(false);
+        if (doProcesso.IsFailure) return Result<CapacidadesNaBancaDto>.Failure(doProcesso.Error!);
+        Result<CapacidadesNaBancaDto> capacidades = await CapacidadesNosAtosDoInep
+            .ConsultarAsync(verificador, query.ProcessoSeletivoId, doProcesso.Value!, cancellationToken).ConfigureAwait(false);
+        if (capacidades.IsFailure) return capacidades;
+        return await CombinarAsync(capacidades.Value!, homologacao, verificador, query.ProcessoSeletivoId, cancellationToken).ConfigureAwait(false);
+    }
+
+    private static async Task<Result<CapacidadesNaBancaDto>> CombinarAsync(
+        CapacidadesNaBancaDto capacidades, ResolvedorDoAtoDaBancaDaHomologacao homologacao,
+        IVerificadorDeAcesso verificador, Guid processoId, CancellationToken cancellationToken)
+    {
+        Result<bool> decidir = await CapacidadeDeDecidirHomologacao
+            .ConsultarAsync(homologacao, verificador, processoId, cancellationToken).ConfigureAwait(false);
+        return decidir.IsFailure ? Result<CapacidadesNaBancaDto>.Failure(decidir.Error!)
+            : Result<CapacidadesNaBancaDto>.Success(capacidades with { DecidirHomologacao = decidir.Value });
     }
 }
