@@ -20,7 +20,7 @@ public sealed class ConferenciaDosAssinantesDoDocumento(LeituraDosAssinantesDaCo
         IReadOnlyList<FieldError> adotadas = PonteiroNoDocumento.Converter(ComChavesLocais(causasDasFases, fases), lida.Configuracao.Origem);
         IReadOnlyList<FieldError> naoAdotadas = await ConferirAsNaoAdotadasAsync(lida.FasesNaoAdotadasComAssinantes, cancellationToken).ConfigureAwait(false);
         FieldError[] causas = [.. adotadas, .. naoAdotadas];
-        FieldError[] desconhecidos = [.. causas.Where(static causa => causa.Error.Code == AssinantesErrorCodes.NaoCadastrado)];
+        FieldError[] desconhecidos = [.. causas.Where(ConferenciaDosAssinantesDasFases.RecusaAGravacao)];
         return desconhecidos.Length > 0
             ? Result<IReadOnlyList<FieldError>>.ValidationFailure(desconhecidos)
             : Result<IReadOnlyList<FieldError>>.Success(causas);
