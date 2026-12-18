@@ -35,25 +35,8 @@ internal static class ApuracaoDoInicioDasFases
             .OfType<InicioApurado>()
             .MinBy(static i => i.Instante);
 
-    // Cada início é calculado uma vez. A fase que, pelos cronogramas de versões diferentes, esperaria por si mesma não tem
-    // início apurado durante o cálculo dela.
-    private static DateTimeOffset? InicioDe(ContextoDaApuracaoDoInicio contexto, Guid tipoFaseOrigemId)
-    {
-        if (contexto.Inicios.TryGetValue(tipoFaseOrigemId, out DateTimeOffset? conhecido))
-        {
-            return conhecido;
-        }
-
-        return contexto.EmApuracao.Add(tipoFaseOrigemId) ? ApurarOInicioDe(contexto, tipoFaseOrigemId) : null;
-    }
-
-    private static DateTimeOffset? ApurarOInicioDe(ContextoDaApuracaoDoInicio contexto, Guid tipoFaseOrigemId)
-    {
-        DateTimeOffset? inicio = PrimeiroQueInicia(contexto, contexto.TodosPorFase[tipoFaseOrigemId])?.Instante;
-        contexto.EmApuracao.Remove(tipoFaseOrigemId);
-
-        return contexto.Inicios[tipoFaseOrigemId] = inicio;
-    }
+    private static DateTimeOffset? ApurarOInicioDe(ContextoDaApuracaoDoInicio contexto, Guid tipoFaseOrigemId) =>
+        PrimeiroQueInicia(contexto, contexto.TodosPorFase[tipoFaseOrigemId])?.Instante;
 
     private static DateTimeOffset? InicioPeloDado(ContextoDaApuracaoDoInicio contexto, DadoAAvaliar avaliar)
     {
@@ -109,18 +92,8 @@ internal static class ApuracaoDoInicioDasFases
     {
         FaseDaVersaoPublicada fase = versao.Fases.First(f => f.TipoFaseOrigemId == anterior);
 
-        return ConclusaoDaFase.Instante(InicioDe(contexto, anterior), fase.Periodo, [.. fase.DefinitivosProprios.Select(contexto.Dados.PrimeiraPublicacaoDe)]);
+        return ConclusaoDaFase.Instante(contexto.InicioDe(anterior, id => ApurarOInicioDe(contexto, id)), fase.Periodo, [.. fase.DefinitivosProprios.Select(contexto.Dados.PrimeiraPublicacaoDe)]);
     }
 
     private sealed record InicioApurado(DadoQuePodeIniciarAFase Dado, DateTimeOffset Instante);
 }
-
-// O contexto guarda a memória da apuração para reaproveitar os inícios e reconhecer fases em cálculo.
-internal sealed record ContextoDaApuracaoDoInicio(
-    IReadOnlyList<FasesDaVersaoPublicada> Versoes,
-    DadosDoInicioDasFases Dados,
-    DateTimeOffset Agora,
-    IReadOnlyList<DadoAAvaliar> DaPropriaFase,
-    ILookup<Guid, DadoAAvaliar> TodosPorFase,
-    Dictionary<Guid, DateTimeOffset?> Inicios,
-    HashSet<Guid> EmApuracao);
