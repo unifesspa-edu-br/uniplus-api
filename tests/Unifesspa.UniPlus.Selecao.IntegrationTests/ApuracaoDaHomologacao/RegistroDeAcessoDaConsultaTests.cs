@@ -7,6 +7,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Unifesspa.UniPlus.Authorization.Contracts;
 using Unifesspa.UniPlus.IntegrationTests.Fixtures.Hosting;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.Outbox.Cascading;
+using Unifesspa.UniPlus.Selecao.Application.Permissoes;
 
 [Collection(CascadingCollection.Name)]
 [Trait("Category", "Integration")]
@@ -26,6 +27,8 @@ public sealed class RegistroDeAcessoDaConsultaTests(CascadingFixture fixture)
         Guid[] ids = Ids(corpo);
         ids.Should().HaveCount(3);
         Registros(cenario, pessoa).Select(r => r.InscricaoId!.Value).Should().BeEquivalentTo(ids);
+        string permissao = PermissaoSelecao.DadosInternosConsultar.Codigo;
+        Registros(cenario, pessoa).Should().OnlyContain(r => r.Permissao == permissao);
     }
 
     [Fact]

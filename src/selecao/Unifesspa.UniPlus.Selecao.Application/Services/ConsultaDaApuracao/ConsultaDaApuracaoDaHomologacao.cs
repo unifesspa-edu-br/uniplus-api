@@ -19,7 +19,7 @@ public sealed class ConsultaDaApuracaoDaHomologacao(ApuracaoPaginadaDaHomologaca
         if (resultado.IsFailure) return Result<ConsultarApuracaoDaHomologacaoResult>.ValidationFailure(resultado.Errors);
         PaginaApuradaDaHomologacao apurada = resultado.Value!;
         ApuracaoDaInscricaoDto[] itens = apurada.Pagina.Itens.Select(linha => ConversaoDaApuracao.Converter(linha, apurada.NumeroConsultavel)).ToArray();
-        await projetor.RegistrarAsync(query.ProcessoSeletivoId, query.Ato, apurada.Pagina.Itens, cancellationToken).ConfigureAwait(false);
+        await projetor.RegistrarAsync(apurada.Decisoes, apurada.Pagina.Itens, cancellationToken).ConfigureAwait(false);
         return Result<ConsultarApuracaoDaHomologacaoResult>.Success(new(itens, apurada.Pagina.Anterior, apurada.Pagina.Proximo,
             apurada.Pagina.Total, apurada.VersaoRegenteId, apurada.Ciclo));
     }
@@ -31,7 +31,7 @@ public sealed class ConsultaDaApuracaoDaHomologacao(ApuracaoPaginadaDaHomologaca
         PaginaApuradaDaHomologacao apurada = resultado.Value!;
         IdentificadorDaInscricaoDto[] itens = apurada.Pagina.Itens.Select(linha =>
             new IdentificadorDaInscricaoDto(linha.InscricaoId, apurada.NumeroConsultavel ? linha.NumeroDaInscricao : null)).ToArray();
-        await projetor.RegistrarAsync(query.ProcessoSeletivoId, query.Ato, apurada.Pagina.Itens, cancellationToken).ConfigureAwait(false);
+        await projetor.RegistrarAsync(apurada.Decisoes, apurada.Pagina.Itens, cancellationToken).ConfigureAwait(false);
         return Result<ListarIdentificadoresDaApuracaoResult>.Success(new(itens, apurada.Pagina.Anterior, apurada.Pagina.Proximo,
             apurada.Pagina.Total, apurada.VersaoRegenteId, apurada.Ciclo));
     }
