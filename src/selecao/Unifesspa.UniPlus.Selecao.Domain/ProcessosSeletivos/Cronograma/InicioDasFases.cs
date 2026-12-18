@@ -41,7 +41,7 @@ public sealed record InicioDasFases(IReadOnlyList<FasesDaVersaoPublicada> Versoe
         List<DadoAAvaliar> daPropriaFase = DadosAvaliaveisDaPropriaFase(agora);
         ILookup<Guid, DadoAAvaliar> todosPorFase = daPropriaFase.Concat(DadosAvaliaveisDeEtapaOuInscricao(agora))
             .ToLookup(static dado => dado.Dado.TipoFaseOrigemId);
-        return new(Versoes, dados, agora, daPropriaFase, todosPorFase, [], []);
+        return new(Versoes, dados, agora, daPropriaFase, todosPorFase);
     }
 
     /// <summary>
