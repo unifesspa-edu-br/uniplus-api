@@ -26,6 +26,10 @@ public interface IComprovanteDaInscricaoRepository
     Task<IReadOnlyDictionary<Guid, DateTimeOffset>> ObterPrimeirosEnviosAsync(
         IReadOnlyCollection<Guid> inscricoes, CancellationToken cancellationToken = default);
 
+    /// <summary>Lê por projeção, sem decifrar, o comprovante mais recente; omite inscrições sem comprovante ou modalidade derivada.</summary>
+    Task<IReadOnlyDictionary<Guid, CodigosDeModalidadeDaInscricao>> ObterModalidadesDoComprovanteMaisRecenteAsync(
+        IReadOnlyCollection<Guid> inscricoes, CancellationToken cancellationToken = default);
+
     /// <summary>Grava o comprovante emitido por <see cref="Inscricao.Submeter"/> — nunca pela navegação do agregado.</summary>
     Task AdicionarComprovanteAsync(ComprovanteInscricao comprovante, CancellationToken cancellationToken = default);
 }

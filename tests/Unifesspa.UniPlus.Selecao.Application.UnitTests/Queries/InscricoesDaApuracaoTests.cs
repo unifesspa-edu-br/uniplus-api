@@ -54,6 +54,16 @@ public sealed class InscricoesDaApuracaoTests
             ("inscricaoIds[0]", AcessoAInscricao.NaoEncontradaNoProcesso.Code), ("inscricaoIds[1]", InscricaoErrorCodes.NaoEnviada));
     }
 
+    [Fact]
+    public async Task SelecionarComRecusas_ValidaEInexistente_RetornaAmbas()
+    {
+        Resumos(Resumo(_primeira));
+        SelecaoDasInscricoes resultado = await new InscricoesDaApuracao(_repositorio)
+            .SelecionarComRecusasAsync(_processo, [_primeira, _segunda], CancellationToken.None);
+        resultado.Resumos.Should().ContainSingle().Which.Id.Should().Be(_primeira);
+        resultado.Recusas.Should().ContainSingle();
+    }
+
     private void Resumos(params ResumoDaInscricaoDoProcesso[] resumos) =>
         _repositorio.ObterResumosAsync(_processo, Arg.Any<IReadOnlyList<Guid>>(), new(false, false), CancellationToken.None).Returns(resumos);
 

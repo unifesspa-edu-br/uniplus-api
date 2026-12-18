@@ -8,6 +8,7 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 using Services;
 using Services.AcessoPelaBanca;
 using Services.DocumentoDaConfiguracao;
+using Services.DecisaoDaHomologacao;
 using Services.ExportacaoDaVersaoPublicada;
 using Services.NotasDoEnem;
 using Services.Rascunhos;
@@ -217,6 +218,7 @@ public static class SelecaoApplicationServiceRegistration
     {
         services.AddScoped<ResolvedorDaOcorrenciaDaHomologacao>();
         services.AddScoped<InscricoesDaApuracao>();
+        services.AddScoped<DisponibilidadeDasInscricoes>();
         services.AddScoped<DatasDeReferenciaDasVersoesDivulgadas>();
         services.AddScoped<ApuracaoDoEnquadramento>();
         services.AddScoped<IApuracaoDaHomologacao, ApuracaoDaHomologacao>();

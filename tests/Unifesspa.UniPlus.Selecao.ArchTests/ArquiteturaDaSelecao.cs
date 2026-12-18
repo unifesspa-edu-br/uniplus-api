@@ -10,6 +10,7 @@ internal static class ArquiteturaDaSelecao
             typeof(global::Unifesspa.UniPlus.Application.Abstractions.Messaging.ICommandBus).Assembly,
             typeof(global::Unifesspa.UniPlus.ArquivosEnviados.NomeDeArquivoEnviado).Assembly,
             typeof(Domain.Entities.ProcessoSeletivo).Assembly,
+            typeof(Contracts.SelecaoContractsAssemblyMarker).Assembly,
             typeof(Application.Commands.ProcessosSeletivos.CriarProcessoSeletivoCommand).Assembly,
             typeof(Infrastructure.Persistence.SelecaoContribuicao).Assembly,
             typeof(API.Controllers.ProcessoSeletivoController).Assembly,

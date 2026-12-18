@@ -34,4 +34,22 @@ public sealed class FiltroDeModalidadesTests
         Conhecido.EmComumCom(FiltroDeModalidades.Ausente).Should().BeEmpty();
         FiltroDeModalidades.Ausente.EmComumCom(FiltroDeModalidades.Ausente).Should().BeEmpty();
     }
+    [Theory]
+    [InlineData(true, "AC", "", true)]
+    [InlineData(true, "OUTRA", "", false)]
+    [InlineData(true, "OUTRA", "AC", true)]
+    [InlineData(true, "", "", false)]
+    [InlineData(false, "", "", true)]
+    public void AlcancaInscricao_ConformeModalidades_DeterminaAlcance(bool declarado, string primeira, string segunda, bool esperado)
+    {
+        ArgumentNullException.ThrowIfNull(primeira);
+        ArgumentNullException.ThrowIfNull(segunda);
+        FiltroDeModalidades filtro = declarado ? Conhecido : FiltroDeModalidades.Ausente;
+        CodigosDeModalidadeDaInscricao modalidades = new(primeira.Length == 0 ? [] : [primeira], segunda.Length == 0 ? [] : [segunda]);
+        filtro.AlcancaInscricao(modalidades).Should().Be(esperado);
+    }
+
+    [Fact]
+    public void AlcancaInscricao_FiltroAusente_NaoConsultaModalidades() =>
+        FiltroDeModalidades.Ausente.AlcancaInscricao(null!).Should().BeTrue();
 }
