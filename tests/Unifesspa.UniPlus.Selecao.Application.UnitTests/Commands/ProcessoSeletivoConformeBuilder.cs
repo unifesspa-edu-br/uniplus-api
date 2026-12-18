@@ -40,6 +40,8 @@ internal static class ProcessoSeletivoConformeBuilder
 
     public static ProcessoSeletivo Criar(string nome, out Guid faseId) => Criar(nome, [], out faseId);
 
+    public static ProcessoSeletivo CriarSemAtendimento(string nome) => Criar(nome, [], null, null, out _, comAtendimento: false);
+
     /// <summary>O processo conforme cuja fase do resultado final homologa as inscrições pela regra dada.</summary>
     public static ProcessoSeletivo Criar(string nome, RegraDeHomologacaoDasInscricoes regraDeHomologacao, out Guid faseId) =>
         Criar(nome, [], regraDeHomologacao, unidadeDaFase: null, out faseId);
@@ -55,9 +57,9 @@ internal static class ProcessoSeletivoConformeBuilder
 
     private static ProcessoSeletivo Criar(
         string nome, IReadOnlyList<BancaRequerida> bancasDaFase, RegraDeHomologacaoDasInscricoes? regraDeHomologacao,
-        UnidadeResponsavelSnapshot? unidadeDaFase, out Guid faseId)
+        UnidadeResponsavelSnapshot? unidadeDaFase, out Guid faseId, bool comAtendimento = true)
     {
-        ProcessoSeletivo processo = NovoProcessoComAtendimentoEDistribuicao(nome);
+        ProcessoSeletivo processo = NovoProcessoComDistribuicao(nome, comAtendimento);
         DefinirClassificacaoImportada(processo);
 
         FaseCronograma fase = FaseDeResultadoFinal(bancasDaFase, regraDeHomologacao, unidadeDaFase);
@@ -71,15 +73,18 @@ internal static class ProcessoSeletivoConformeBuilder
         return processo;
     }
 
-    private static ProcessoSeletivo NovoProcessoComAtendimentoEDistribuicao(string nome)
+    private static ProcessoSeletivo NovoProcessoComDistribuicao(string nome, bool comAtendimento)
     {
         ProcessoSeletivo processo = ProcessoSeletivo.Criar(
             nome, TiposDeProcessoDeTeste.Sisu, OrigemCandidatos.InscricaoPropria, Guid.NewGuid(),
             UnidadeAdministradoraSnapshot.Criar("CEPS", "CEPS", "ceps", "Centro de Processos Seletivos", "ADMINISTRATIVA").Value!, LocalidadeRegente.Criar("1504208", "Marabá", "PA").Value!, identificadorLegivel: IdentificadoresDeTeste.Novo());
 
-        processo.DefinirAtendimentoEspecializado(
-            AtendimentoEspecializado.Criar([], [RecursoOfertado.Criar(Guid.CreateVersion7(), "LEDOR", "Ledor")], []).Value!)
-            .IsSuccess.Should().BeTrue();
+        if (comAtendimento)
+        {
+            processo.DefinirAtendimentoEspecializado(
+                AtendimentoEspecializado.Criar([], [RecursoOfertado.Criar(Guid.CreateVersion7(), "LEDOR", "Ledor")], []).Value!)
+                .IsSuccess.Should().BeTrue();
+        }
 
         processo.DefinirDistribuicaoVagas([DistribuicaoAmplaConcorrencia()], DadosDeModalidadeDeTeste.DoCatalogo)
             .IsSuccess.Should().BeTrue();
