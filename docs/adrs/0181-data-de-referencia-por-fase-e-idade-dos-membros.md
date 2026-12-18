@@ -111,3 +111,7 @@ Por decisão do líder técnico de 02/12/2026, o catálogo ganha o dado calculad
 ## Emenda (2026-12-14) — novo envio e arquivos preparados
 
 Para alinhar o recálculo ao modo de alteração da inscrição, depois do primeiro envio a data de nascimento só muda por novo envio aceito ou por correção autorizada. Preparar ou retirar arquivo não muda respostas nem recalcula idade ou maioridade. No ato que altera a data, o recálculo conserva a data de referência gravada e o histórico registra somente os valores que mudaram, conforme a [ADR-0141](0141-respostas-da-inscricao-em-tabela.md).
+
+## Emenda (2026-12-18) — dado calculado introduzido por retificação
+
+Quando uma retificação introduz um dado calculado para inscrição já enviada, o primeiro ato bem-sucedido que precisa dele o grava sob a trava com a data daquela retificação, conservada nas correções seguintes. Na apuração da homologação, o dado citado pelo enquadramento da condição (UNI-REQ-0265) que a inscrição ainda não gravou é calculado com a data de referência da primeira versão divulgada, a partir da versão fixada da inscrição, que traz o dado; a gravação avança a revisão da inscrição, e quem perde a disputa para outro escritor não grava. A idade na data do envio que a inscrição não gravou fica indeterminada, porque o dia do envio não se reconstrói depois.
