@@ -103,20 +103,23 @@ internal static class DependenciasDaInscricao
     /// aquilo de que ele se calcula: quem o calcula é a avaliação por opção, que precisa das mesmas dependências da 1ª opção.
     /// </summary>
     internal static IReadOnlyList<string> PressupostosComAsOpcoesDeCurso(DefinicaoFormulario definicao, IEnumerable<string> citados)
+        => Fechamento(definicao, AlvosComAsOpcoesDeCurso(definicao, citados)).Pressupostos;
+
+    /// <summary>Os dados citados e as dependências dos calculados por opção de curso que eles alcançam.</summary>
+    internal static IReadOnlySet<string> AlvosComAsOpcoesDeCurso(DefinicaoFormulario definicao, IEnumerable<string> citados)
     {
         HashSet<string> alvos = new(citados, StringComparer.Ordinal);
         int alcancados;
-        IReadOnlyList<string> pressupostos;
         do
         {
             alcancados = alvos.Count;
-            pressupostos = Fechamento(definicao, alvos).Pressupostos;
+            IReadOnlyList<string> pressupostos = Fechamento(definicao, alvos).Pressupostos;
             alvos.UnionWith(pressupostos.Intersect(DerivadosDoSistema.CalculadosPorOpcaoDeCurso, StringComparer.Ordinal)
                 .SelectMany(static dado => DerivadosDoSistema.Dependencias[dado]));
         }
         while (alvos.Count > alcancados);
 
-        return pressupostos;
+        return alvos;
     }
 
     private static void PreencherCondicoes(

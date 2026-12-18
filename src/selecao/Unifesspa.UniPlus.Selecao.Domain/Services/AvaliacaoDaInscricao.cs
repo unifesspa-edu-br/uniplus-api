@@ -215,7 +215,8 @@ public static class AvaliacaoDaInscricao
         ArgumentNullException.ThrowIfNull(configuracao);
         ArgumentNullException.ThrowIfNull(citados);
 
-        return DependenciasDaInscricao.DependenciasDe(configuracao, new DependenciasDaInscricao.CitacoesDosGatilhos(citados, [], []));
+        IReadOnlySet<string> alvos = DependenciasDaInscricao.AlvosComAsOpcoesDeCurso(configuracao.Definicao, citados);
+        return DependenciasDaInscricao.DependenciasDe(configuracao, new DependenciasDaInscricao.CitacoesDosGatilhos(alvos, [], []));
     }
 
     /// <summary>
