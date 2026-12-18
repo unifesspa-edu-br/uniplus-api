@@ -37,6 +37,13 @@ public interface IProcessoSeletivoRepository : IRepository<ProcessoSeletivo>
     /// </remarks>
     Task<ProcessoSeletivo?> ObterParaMutacaoAsync(Guid id, CancellationToken cancellationToken = default);
 
+    /// <summary>
+    /// Impede que publicação, retificação, geração do envio e importação do retorno ocorram ao mesmo tempo
+    /// para o processo. Gravações de linhas que apontam para ele continuam possíveis.
+    /// O bloqueio termina ao fim da transação.
+    /// </summary>
+    Task TravarSemImpedirLinhasFilhasAsync(Guid id, CancellationToken cancellationToken = default);
+
     /// <summary>Carrega a configuração para retificar após tomar <c>FOR NO KEY UPDATE</c> no processo.</summary>
     Task<ProcessoSeletivo?> ObterParaRetificacaoAsync(Guid id, CancellationToken cancellationToken = default);
 

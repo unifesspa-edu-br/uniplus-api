@@ -78,12 +78,15 @@ public sealed class ProcessoSeletivoRepository : IProcessoSeletivoRepository
 
     public async Task<ProcessoSeletivo?> ObterParaRetificacaoAsync(Guid id, CancellationToken cancellationToken = default)
     {
-        await _bloqueio.AdquirirAsync(InstrucaoDeBloqueio.ProcessoExclusivoQueAceitaLinhasFilhas, id, cancellationToken).ConfigureAwait(false);
+        await TravarSemImpedirLinhasFilhasAsync(id, cancellationToken).ConfigureAwait(false);
         return await CarregarParaMutacaoAsync(id, cancellationToken).ConfigureAwait(false);
     }
 
     private Task<ProcessoSeletivo?> CarregarParaMutacaoAsync(Guid id, CancellationToken cancellationToken) =>
         ComConfiguracao(_context.ProcessosSeletivos).FirstOrDefaultAsync(p => p.Id == id, cancellationToken);
+
+    public Task TravarSemImpedirLinhasFilhasAsync(Guid id, CancellationToken cancellationToken = default) =>
+        _bloqueio.AdquirirAsync(InstrucaoDeBloqueio.ProcessoExclusivoQueAceitaLinhasFilhas, id, cancellationToken);
 
     public Task TravarAsync(Guid id, CancellationToken cancellationToken = default) =>
         _bloqueio.AdquirirAsync(InstrucaoDeBloqueio.ProcessoExclusivo, id, cancellationToken);
