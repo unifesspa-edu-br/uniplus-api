@@ -17,6 +17,8 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Options;
 
+using Pagination;
+
 using Persistence;
 using Persistence.Cryptography;
 using Persistence.Interceptors;
@@ -41,6 +43,7 @@ public static class SelecaoInfrastructureRegistration
     private static void AddProcessoSeletivoEAsLeiturasDaVersaoPublicada(this IServiceCollection services)
     {
         services.Replace(ServiceDescriptor.Scoped<IDesignacaoDeBanca, ConsultaDasDesignacoesNaBanca>());
+        services.AddScoped<IPaginadorDaApuracao, PaginadorDaApuracaoEmMemoria>();
         services.AddScoped<IProcessoSeletivoRepository, ProcessoSeletivoRepository>();
         services.AddScoped<IComposicaoDaBancaRepository, ComposicaoDaBancaRepository>();
         services.AddScoped<ICifradorDeTextoSensivel, CifradorDeTextoSensivel>();
