@@ -1,16 +1,19 @@
 namespace Unifesspa.UniPlus.Selecao.Application.UnitTests.Services.DecisaoDaHomologacao;
 
 using System.Text.Json;
+
 using AwesomeAssertions;
+
 using NSubstitute;
+
 using Unifesspa.UniPlus.Application.Abstractions.Authentication;
 using Unifesspa.UniPlus.Application.Abstractions.Interfaces;
+using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Application.Abstractions;
+using Unifesspa.UniPlus.Selecao.Application.DTOs.DecisoesDaHomologacao;
 using Unifesspa.UniPlus.Selecao.Application.Services.DecisaoDaHomologacao;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
-using Unifesspa.UniPlus.Kernel.Results;
-using Unifesspa.UniPlus.Selecao.Application.DTOs.DecisoesDaHomologacao;
 
 public sealed class GravacaoDasDecisoesTests
 {

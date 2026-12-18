@@ -3,20 +3,23 @@ namespace Unifesspa.UniPlus.Selecao.IntegrationTests.ProcessosSeletivos.Parecer;
 using System.Net.Http.Headers;
 using System.Text;
 using System.Text.Json;
-using Npgsql;
+
 using Microsoft.EntityFrameworkCore;
-using Unifesspa.UniPlus.Regras.Enums;
-using Unifesspa.UniPlus.Kernel.Results;
-using Unifesspa.UniPlus.Selecao.Domain.Entities;
-using Unifesspa.UniPlus.Selecao.Domain.MotivosDeDecisao;
-using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence;
-using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Records;
+
+using Npgsql;
+
 using Unifesspa.UniPlus.Autorizacao.Domain.ValueObjects;
 using Unifesspa.UniPlus.IntegrationTests.Fixtures.Authentication;
 using Unifesspa.UniPlus.IntegrationTests.Fixtures.Hosting;
+using Unifesspa.UniPlus.Kernel.Results;
+using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Selecao.Application.Permissoes;
+using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
+using Unifesspa.UniPlus.Selecao.Domain.MotivosDeDecisao;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
+using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence;
+using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Records;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.Outbox.Cascading;
 using Unifesspa.UniPlus.Testes.Compartilhado;
 
@@ -87,9 +90,16 @@ internal sealed class CenarioDoParecerDaBanca(
 
     private InscricaoRecord CriarRegistro(Guid id) => new()
     {
-        Id = id, ProcessoSeletivoId = ProcessoId, VersaoFormularioId = designacoes.VersaoId,
-        CpfIndice = Guid.NewGuid().ToByteArray(), ContaId = id.ToString(), EmissorToken = TestAuthHandler.DefaultIssuer,
-        Situacao = SituacaoInscricao.Enviada, NumeroInscricao = id.ToString("N")[..20], Revisao = 1, CreatedAt = DateTimeOffset.UtcNow,
+        Id = id,
+        ProcessoSeletivoId = ProcessoId,
+        VersaoFormularioId = designacoes.VersaoId,
+        CpfIndice = Guid.NewGuid().ToByteArray(),
+        ContaId = id.ToString(),
+        EmissorToken = TestAuthHandler.DefaultIssuer,
+        Situacao = SituacaoInscricao.Enviada,
+        NumeroInscricao = id.ToString("N")[..20],
+        Revisao = 1,
+        CreatedAt = DateTimeOffset.UtcNow,
     };
 
     private async Task InserirComprovantesEmLoteAsync(Guid[] ids)
@@ -112,10 +122,19 @@ internal sealed class CenarioDoParecerDaBanca(
     {
         Guid id = Guid.NewGuid();
         string numero = id.ToString("N")[..20];
-        designacoes.Contexto.Inscricoes.Add(new InscricaoRecord { Id = id, ProcessoSeletivoId = ProcessoId,
-            VersaoFormularioId = designacoes.VersaoId, CpfIndice = Guid.NewGuid().ToByteArray(), ContaId = id.ToString(),
-            EmissorToken = TestAuthHandler.DefaultIssuer, Situacao = SituacaoInscricao.Enviada, NumeroInscricao = numero,
-            Revisao = 1, CreatedAt = DateTimeOffset.UtcNow });
+        designacoes.Contexto.Inscricoes.Add(new InscricaoRecord
+        {
+            Id = id,
+            ProcessoSeletivoId = ProcessoId,
+            VersaoFormularioId = designacoes.VersaoId,
+            CpfIndice = Guid.NewGuid().ToByteArray(),
+            ContaId = id.ToString(),
+            EmissorToken = TestAuthHandler.DefaultIssuer,
+            Situacao = SituacaoInscricao.Enviada,
+            NumeroInscricao = numero,
+            Revisao = 1,
+            CreatedAt = DateTimeOffset.UtcNow
+        });
         await designacoes.Contexto.SaveChangesAsync();
         Guid comprovante = Guid.NewGuid();
         string hash = new('a', 64);

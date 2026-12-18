@@ -1,7 +1,7 @@
 namespace Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 
-using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Cronograma;
+using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 /// <summary>
 /// Diz quais fases da versão publicada vigente do processo já começaram em <c>agora</c>: pela janela publicada, pelo

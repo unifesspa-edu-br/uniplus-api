@@ -2,8 +2,11 @@ namespace Unifesspa.UniPlus.Selecao.IntegrationTests.ProcessosSeletivos.Parecer;
 
 using System.Net;
 using System.Text.Json;
+
 using AwesomeAssertions;
+
 using Microsoft.EntityFrameworkCore;
+
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence.Interceptors;
 using Unifesspa.UniPlus.Monolito.Persistencia;
@@ -104,8 +107,15 @@ public sealed class RecusasDoParecerEndpointTests(CascadingFixture fixture)
 
     private static string Pedido(CenarioDoParecerDaBanca c, Guid id, string caso)
     {
-        Guid[] ids = caso switch { "vazio" => [], "limite" => [.. Enumerable.Range(0, 1001).Select(_ => Guid.NewGuid())],
-            "lote" => [id, Guid.NewGuid()], "repetidas" => [id, id], "indisponivel" => [Guid.NewGuid()], _ => [id] };
+        Guid[] ids = caso switch
+        {
+            "vazio" => [],
+            "limite" => [.. Enumerable.Range(0, 1001).Select(_ => Guid.NewGuid())],
+            "lote" => [id, Guid.NewGuid()],
+            "repetidas" => [id, id],
+            "indisponivel" => [Guid.NewGuid()],
+            _ => [id]
+        };
         string resultado = caso switch { "texto" => "DEFERIDA", "resultado" => "INVALIDO", _ => "INDEFERIDA" };
         Guid motivo = caso switch { "texto" or "sentido" => c.MotivoFavoravelId, "nao_escolhido" => c.MotivoNaoEscolhidoId, _ => c.MotivoDesfavoravelId };
         return JsonSerializer.Serialize(new { resultado, motivoId = motivo, inscricaoIds = ids, textoComplementar = caso == "texto" ? "Texto fictício" : null });

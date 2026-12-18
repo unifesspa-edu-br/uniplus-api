@@ -2,6 +2,7 @@ namespace Unifesspa.UniPlus.Selecao.IntegrationTests.ProcessosSeletivos.Parecer;
 
 using System.Data.Common;
 using System.Diagnostics;
+
 using Microsoft.EntityFrameworkCore.Diagnostics;
 
 internal sealed class ContadorDeComandosDoParecer : DbCommandInterceptor

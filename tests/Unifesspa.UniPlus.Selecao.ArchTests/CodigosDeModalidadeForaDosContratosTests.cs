@@ -2,7 +2,9 @@ namespace Unifesspa.UniPlus.Selecao.ArchTests;
 
 using ArchUnitNET.Fluent;
 using ArchUnitNET.xUnit;
+
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
+
 using static ArchUnitNET.Fluent.ArchRuleDefinition;
 
 public sealed class CodigosDeModalidadeForaDosContratosTests

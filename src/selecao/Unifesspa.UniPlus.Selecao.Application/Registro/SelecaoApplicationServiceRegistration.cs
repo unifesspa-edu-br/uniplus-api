@@ -7,8 +7,8 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 
 using Services;
 using Services.AcessoPelaBanca;
-using Services.DocumentoDaConfiguracao;
 using Services.DecisaoDaHomologacao;
+using Services.DocumentoDaConfiguracao;
 using Services.ExportacaoDaVersaoPublicada;
 using Services.NotasDoEnem;
 using Services.Rascunhos;
