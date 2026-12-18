@@ -12,6 +12,7 @@ using Domain.ValueObjects;
 
 using Kernel.Results;
 
+using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Regras.Formularios;
 using Unifesspa.UniPlus.Regras.ValueObjects;
 
@@ -151,11 +152,53 @@ public static class DerivadosDoSistemaInscricao
         ArgumentNullException.ThrowIfNull(conferencia);
         ArgumentNullException.ThrowIfNull(pedidos);
 
+        Dictionary<string, DadoResolvido> apurados = Idades(respostas, datas, pedidos, diaDaIdade, anterior);
+        await ApurarResidenciaAsync(apurados, respostas, conferencia, pedidos, cancellationToken).ConfigureAwait(false);
+        return apurados;
+    }
+
+    /// <summary>
+    /// Os derivados pedidos da inscrição enviada, sem consulta externa: o gravado vale; a faixa etária que a inscrição não
+    /// gravou se calcula da data de nascimento gravada e da data de referência de <paramref name="datas"/>; a residência só vale
+    /// a gravada, e a idade na data do envio só a gravada, porque o dia do envio é a data dela. O resto fica indeterminado.
+    /// </summary>
+    /// <param name="datas">As datas de referência da versão que introduziu cada dado para a inscrição.</param>
+    public static IReadOnlyDictionary<string, DadoResolvido> DaInscricaoEnviada(
+        FormularioDaInscricao gravado, IReadOnlyList<DatasDeReferenciaDosDados.DataDoDado> datas, IReadOnlySet<string> pedidos)
+    {
+        ArgumentNullException.ThrowIfNull(gravado);
+        ArgumentNullException.ThrowIfNull(datas);
+        ArgumentNullException.ThrowIfNull(pedidos);
+
+        DateOnly? diaDaIdade = gravado.DatasDeReferenciaDosDerivados.TryGetValue(IdadeNaDataDoEnvio, out DateOnly dia) ? dia : null;
+        Dictionary<string, DadoResolvido> apurados = Idades(gravado.Preenchimento.Respostas, datas, pedidos, diaDaIdade, gravado);
+        foreach ((string dado, DadoResolvido resolvido) in ResidenciaGravada(gravado.Derivados, pedidos)) apurados[dado] = resolvido;
+        return apurados;
+    }
+
+    /// <summary>
+    /// A faixa etária que <see cref="DaInscricaoEnviada"/> calculou porque a inscrição não a gravou, com a data de referência
+    /// usada: é o primeiro cálculo do dado, gravado pelo ato que precisar dele (ADR-0181). Vazio quando a inscrição já a gravou
+    /// ou quando não se calculou.
+    /// </summary>
+    public static IReadOnlyList<DadoCalculadoAGravar> CalculadosSemGravacao(
+        RespostasLidasParaOEnquadramento lida, IReadOnlyList<DatasDeReferenciaDosDados.DataDoDado> datas, IReadOnlyDictionary<string, DadoResolvido> apurados)
+    {
+        ArgumentNullException.ThrowIfNull(lida);
+        ArgumentNullException.ThrowIfNull(datas);
+        ArgumentNullException.ThrowIfNull(apurados);
+
+        return !lida.Formulario.Derivados.ContainsKey("FAIXA_ETARIA") && ReferenciaDaFaixaEtaria(datas, lida.Formulario) is { } data
+            && apurados.GetValueOrDefault("FAIXA_ETARIA") is { Estado: EstadoDado.Resolvido, Valor: { } valor }
+                ? [new DadoCalculadoAGravar(lida.InscricaoId, lida.Revisao, "FAIXA_ETARIA", valor, data)] : [];
+    }
+
+    private static Dictionary<string, DadoResolvido> Idades(IReadOnlyDictionary<string, JsonElement> respostas,
+        IReadOnlyList<DatasDeReferenciaDosDados.DataDoDado> datas, IReadOnlySet<string> pedidos, DateOnly? diaDaIdade, FormularioDaInscricao? anterior)
+    {
         Dictionary<string, DadoResolvido> apurados = new(StringComparer.Ordinal);
         AcrescentarFaixaEtaria(apurados, respostas, ReferenciaDaFaixaEtaria(datas, anterior), pedidos, anterior);
         AcrescentarIdadeNoEnvio(apurados, respostas, diaDaIdade, pedidos);
-
-        await ApurarResidenciaAsync(apurados, respostas, conferencia, pedidos, cancellationToken).ConfigureAwait(false);
         return apurados;
     }
 

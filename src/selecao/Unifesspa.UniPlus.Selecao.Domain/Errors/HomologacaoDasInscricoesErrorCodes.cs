@@ -9,7 +9,6 @@ public static class HomologacaoDasInscricoesErrorCodes
 {
     public const string ItemNaoCorrespondeAoResultado = "HomologacaoDasInscricoes.ItemNaoCorrespondeAoResultado";
     public const string CicloNaoVigente = "HomologacaoDasInscricoes.CicloNaoVigente";
-    public const string EnquadramentoAindaNaoApurado = "HomologacaoDasInscricoes.EnquadramentoAindaNaoApurado";
     public const string FaseSemRegra = "HomologacaoDasInscricoes.FaseSemRegra";
     public const string ResultadoNaoDeclarado = "HomologacaoDasInscricoes.ResultadoNaoDeclarado";
     public const string CondicaoNaoDisponivel = "HomologacaoDasInscricoes.CondicaoNaoDisponivel";

@@ -18,16 +18,16 @@ public sealed class ApuracaoDaHomologacaoTests
     private readonly Guid _inscricao = Guid.Parse("00000000-0000-0000-0000-000000000001");
 
     [Fact]
-    public async Task Apurar_RegraComEnquadramentoEInscricaoInexistente_RetornaAsDuasRecusasEmOrdem()
+    public async Task Apurar_RegraSemEtapaDoEnemEInscricaoInexistente_RetornaAsDuasRecusasEmOrdem()
     {
         AlternativaDeCondicoes alternativa = CenarioDaApuracaoDaHomologacao.Alternativa(CenarioDaApuracaoDaHomologacao.Condicao(2024, true));
-        await _cenario.PrepararAsync(CenarioDaApuracaoDaHomologacao.Regra(alternativa), [_cenario.Preliminar], true);
+        await _cenario.PrepararAsync(CenarioDaApuracaoDaHomologacao.Regra(alternativa), [_cenario.Preliminar], false);
         await _cenario.IncluirPeriodoDaInscricaoAsync();
         Selecionar();
         Result<PropostasDaHomologacao> resultado = await _cenario.Servico().ApurarAsync(
             _cenario.Ocorrencia(_cenario.Fase, _cenario.Preliminar), _cenario.NumeroDaVersao, [_inscricao], CenarioDosProdutosPrevistos.Agora);
         resultado.Errors.Select(e => (e.Field, e.Error.Code)).Should().Equal(
-            ("fases[0].regraDeHomologacao.alternativas[0].condicoes[0].enquadramento", HomologacaoDasInscricoesErrorCodes.EnquadramentoAindaNaoApurado),
+            ("fases[0].regraDeHomologacao.alternativas[0].condicoes[0].tipo", HomologacaoDasInscricoesErrorCodes.ConfirmacaoDoInepSemNotaDoEnem),
             ("inscricaoIds[0]", AcessoAInscricao.NaoEncontradaNoProcesso.Code));
     }
 
@@ -35,12 +35,12 @@ public sealed class ApuracaoDaHomologacaoTests
     public async Task Apurar_RegraPeriodoEInscricaoInvalidos_AcumulaRecusasEmOrdem()
     {
         AlternativaDeCondicoes alternativa = CenarioDaApuracaoDaHomologacao.Alternativa(CenarioDaApuracaoDaHomologacao.Condicao(2024, true));
-        await _cenario.PrepararAsync(CenarioDaApuracaoDaHomologacao.Regra(alternativa), [_cenario.Preliminar], true);
+        await _cenario.PrepararAsync(CenarioDaApuracaoDaHomologacao.Regra(alternativa), [_cenario.Preliminar], false);
         Selecionar();
         Result<PropostasDaHomologacao> resultado = await _cenario.Servico().ApurarAsync(
             _cenario.Ocorrencia(_cenario.Fase, _cenario.Preliminar), _cenario.NumeroDaVersao, [_inscricao], CenarioDosProdutosPrevistos.Agora);
         resultado.Errors.Select(e => (e.Field, e.Error.Code)).Should().Equal(
-            ("fases[0].regraDeHomologacao.alternativas[0].condicoes[0].enquadramento", HomologacaoDasInscricoesErrorCodes.EnquadramentoAindaNaoApurado),
+            ("fases[0].regraDeHomologacao.alternativas[0].condicoes[0].tipo", HomologacaoDasInscricoesErrorCodes.ConfirmacaoDoInepSemNotaDoEnem),
             (null, InscricaoErrorCodes.ProcessoSemInscricao),
             ("inscricaoIds[0]", AcessoAInscricao.NaoEncontradaNoProcesso.Code));
     }

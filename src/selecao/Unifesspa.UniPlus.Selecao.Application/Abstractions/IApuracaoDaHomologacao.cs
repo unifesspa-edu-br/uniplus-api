@@ -27,21 +27,29 @@ public interface IApuracaoDaHomologacao
         DateTimeOffset instante, CancellationToken cancellationToken = default);
 }
 
-/// <summary>As propostas para uma ocorrência e a versão da configuração apurada.</summary>
+/// <summary>
+/// As propostas para uma ocorrência e a versão da configuração apurada, com os dados calculados pelo enquadramento que as
+/// inscrições ainda não gravaram: quem efetiva uma decisão com base nas propostas os grava na mesma transação, pela
+/// <see cref="IGravacaoDosDadosCalculadosDoEnquadramento"/> (ADR-0181).
+/// </summary>
 public sealed record PropostasDaHomologacao
 {
-    public PropostasDaHomologacao(OcorrenciaDaHomologacao ocorrencia, int versaoApurada, IReadOnlyList<PropostaDaInscricao> propostas)
+    public PropostasDaHomologacao(OcorrenciaDaHomologacao ocorrencia, int versaoApurada, IReadOnlyList<PropostaDaInscricao> propostas,
+        IReadOnlyList<DadoCalculadoAGravar> calculadosAGravar)
     {
         ArgumentNullException.ThrowIfNull(ocorrencia);
         ArgumentNullException.ThrowIfNull(propostas);
+        ArgumentNullException.ThrowIfNull(calculadosAGravar);
         Ocorrencia = ocorrencia;
         VersaoApurada = versaoApurada;
         Propostas = Array.AsReadOnly(propostas.OrderBy(static proposta => proposta.InscricaoId).ToArray());
+        CalculadosAGravar = Array.AsReadOnly(calculadosAGravar.OrderBy(static calculado => calculado.InscricaoId).ThenBy(static calculado => calculado.DadoCodigo, StringComparer.Ordinal).ToArray());
     }
 
     public OcorrenciaDaHomologacao Ocorrencia { get; }
     public int VersaoApurada { get; }
     public IReadOnlyList<PropostaDaInscricao> Propostas { get; }
+    public IReadOnlyList<DadoCalculadoAGravar> CalculadosAGravar { get; }
     public IReadOnlyDictionary<Guid, IReadOnlyList<IReadOnlyList<string>>> DescricoesDasEvidencias =>
         Propostas.ToDictionary(static proposta => proposta.InscricaoId, static proposta =>
             (IReadOnlyList<IReadOnlyList<string>>)[.. proposta.Alternativas.Select(static alternativa =>

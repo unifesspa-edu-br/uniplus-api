@@ -6,6 +6,7 @@ using AwesomeAssertions;
 
 using NSubstitute;
 
+using Unifesspa.UniPlus.Application.Abstractions.Interfaces;
 using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Regras.Enums;
@@ -29,6 +30,7 @@ internal sealed class CenarioDaApuracaoDaHomologacao
     internal FaseCronograma Fase { get; private set; } = null!;
     internal EtapaProcesso? Etapa { get; private set; }
     internal int NumeroDaVersao { get; private set; }
+    internal Guid VersaoId { get; private set; }
 
     internal async Task PrepararAsync(RegraDeHomologacaoDasInscricoes? regra, IReadOnlyList<ProdutoDaFase> produtos, bool comEtapa = false)
     {
@@ -37,6 +39,7 @@ internal sealed class CenarioDaApuracaoDaHomologacao
         _produtos.Cronograma([Fase], Etapa is null ? [] : [Etapa]);
         VersaoConfiguracao versao = (await _produtos.Processos.ObterVersaoVigenteAsync(_produtos.ProcessoId, CenarioDosProdutosPrevistos.Agora, CancellationToken.None))!;
         NumeroDaVersao = versao.NumeroVersao;
+        VersaoId = versao.Id;
         _produtos.Processos.ObterVersaoPorNumeroAsync(_produtos.ProcessoId, NumeroDaVersao, Arg.Any<CancellationToken>()).Returns(versao);
         _produtos.Processos.ObterVersoesAsync(_produtos.ProcessoId, Arg.Any<CancellationToken>()).Returns([versao]);
     }
@@ -45,9 +48,19 @@ internal sealed class CenarioDaApuracaoDaHomologacao
     internal IInscricaoRepository Inscricoes { get; } = Substitute.For<IInscricaoRepository>();
     internal ILeitorDaEvidenciaDoRetornoDoInep Leitor { get; } = Substitute.For<ILeitorDaEvidenciaDoRetornoDoInep>();
 
+    internal ILeitorDasRespostasDoEnquadramento LeitorDasRespostas { get; } = Substitute.For<ILeitorDasRespostasDoEnquadramento>();
+
     internal ApuracaoDaHomologacao Servico() => new(
         new(new(_produtos.Processos, _produtos.Codecs), new(_produtos.Atos, new(_produtos.Processos, _produtos.Codecs))),
-        new(Inscricoes), Leitor);
+        new(Inscricoes), Leitor, new(new(_produtos.Processos, _produtos.Codecs), LeitorDasRespostas,
+            new(_produtos.Processos, _produtos.Codecs), FusoDeTeste()));
+
+    private static IResolvedorFusoInstitucional FusoDeTeste()
+    {
+        IResolvedorFusoInstitucional fuso = Substitute.For<IResolvedorFusoInstitucional>();
+        fuso.Resolver().Returns(Result<TimeZoneInfo>.Success(TimeZoneInfo.Utc));
+        return fuso;
+    }
 
     internal async Task IncluirPeriodoDaInscricaoAsync()
     {
@@ -92,10 +105,10 @@ internal sealed class CenarioDaApuracaoDaHomologacao
     internal static AlternativaDeCondicoes Alternativa(params CondicaoDeHomologacao[] condicoes) =>
         AlternativaDeCondicoes.Declarar(condicoes).Value!;
 
-    internal static CondicaoDeHomologacao Condicao(int edicao, bool comEnquadramento = false)
+    internal static CondicaoDeHomologacao Condicao(int edicao, bool comEnquadramento = false, string dadoDoEnquadramento = "MODALIDADE")
     {
         PredicadoDnf? enquadramento = comEnquadramento ? PredicadoDnf.CriarDeCondicoesAgrupadas(
-            [(0, CondicaoDnf.Criar("MODALIDADE", Operador.Igual, JsonSerializer.SerializeToElement("AMPLA")).Value!)]).Value! : null;
+            [(0, CondicaoDnf.Criar(dadoDoEnquadramento, Operador.Igual, JsonSerializer.SerializeToElement("AMPLA")).Value!)]).Value! : null;
         Result<CondicaoDeHomologacao> resultado = CondicaoDeHomologacao.Declarar("RESULTADO_NO_RETORNO_DO_INEP", edicao, null, enquadramento);
         resultado.IsSuccess.Should().BeTrue();
         return resultado.Value!;

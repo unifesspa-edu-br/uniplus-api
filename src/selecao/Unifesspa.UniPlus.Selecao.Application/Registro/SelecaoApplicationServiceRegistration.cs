@@ -318,11 +318,18 @@ public static class SelecaoApplicationServiceRegistration
         services.AddScoped<ConfiguracaoVigenteDoProcesso>();
         services.AddScoped<DeclaracoesDeCicloNovoDasVersoes>();
         services.AddScoped<LeituraDosCiclosDosItens>();
-        services.AddScoped<ResolvedorDaOcorrenciaDaHomologacao>();
-        services.AddScoped<InscricoesDaApuracao>();
-        services.AddScoped<IApuracaoDaHomologacao, ApuracaoDaHomologacao>();
         services.AddScoped<ConferenciaDoProdutoDoEdital>();
         services.AddScoped<PreparacaoDaPublicacaoDoProdutoDoEdital>();
+        AddApuracaoDaHomologacao(services);
+    }
+
+    private static void AddApuracaoDaHomologacao(IServiceCollection services)
+    {
+        services.AddScoped<ResolvedorDaOcorrenciaDaHomologacao>();
+        services.AddScoped<InscricoesDaApuracao>();
+        services.AddScoped<DatasDeReferenciaDasVersoesDivulgadas>();
+        services.AddScoped<ApuracaoDoEnquadramento>();
+        services.AddScoped<IApuracaoDaHomologacao, ApuracaoDaHomologacao>();
     }
 
     // A consulta de conformidade recebe a avaliação pronta, sem service location: as portas entram pelo construtor.

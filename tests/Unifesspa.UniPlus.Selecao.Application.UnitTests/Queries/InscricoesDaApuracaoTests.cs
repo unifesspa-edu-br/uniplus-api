@@ -27,9 +27,9 @@ public sealed class InscricoesDaApuracaoTests
         _repositorio.ListarEnviadasDoProcessoAsync(_processo, "proxima", _segunda, 100, PaginationDirection.Next, new(false, false), CancellationToken.None)
             .Returns(((IReadOnlyList<ResumoDaInscricaoDoProcesso>)[Resumo(_primeira)], null, null));
 
-        Result<IReadOnlyList<Guid>> resultado = await new InscricoesDaApuracao(_repositorio).SelecionarAsync(_processo, null, CancellationToken.None);
+        Result<IReadOnlyList<ResumoDaInscricaoDoProcesso>> resultado = await new InscricoesDaApuracao(_repositorio).SelecionarAsync(_processo, null, CancellationToken.None);
 
-        resultado.Value.Should().Equal(_primeira, _segunda);
+        resultado.Value!.Select(static resumo => resumo.Id).Should().Equal(_primeira, _segunda);
         await _repositorio.Received(1).ListarEnviadasDoProcessoAsync(_processo, "proxima", _segunda, 100, PaginationDirection.Next, new(false, false), CancellationToken.None);
     }
 
@@ -38,9 +38,9 @@ public sealed class InscricoesDaApuracaoTests
     {
         Resumos(Resumo(_primeira), Resumo(_segunda));
 
-        Result<IReadOnlyList<Guid>> resultado = await new InscricoesDaApuracao(_repositorio).SelecionarAsync(_processo, [_segunda, _primeira, _segunda], CancellationToken.None);
+        Result<IReadOnlyList<ResumoDaInscricaoDoProcesso>> resultado = await new InscricoesDaApuracao(_repositorio).SelecionarAsync(_processo, [_segunda, _primeira, _segunda], CancellationToken.None);
 
-        resultado.Value.Should().Equal(_primeira, _segunda);
+        resultado.Value!.Select(static resumo => resumo.Id).Should().Equal(_primeira, _segunda);
     }
 
     [Fact]
@@ -48,7 +48,7 @@ public sealed class InscricoesDaApuracaoTests
     {
         Resumos(Resumo(_segunda) with { Situacao = SituacaoInscricao.Rascunho });
 
-        Result<IReadOnlyList<Guid>> resultado = await new InscricoesDaApuracao(_repositorio).SelecionarAsync(_processo, [_primeira, _segunda], CancellationToken.None);
+        Result<IReadOnlyList<ResumoDaInscricaoDoProcesso>> resultado = await new InscricoesDaApuracao(_repositorio).SelecionarAsync(_processo, [_primeira, _segunda], CancellationToken.None);
 
         resultado.Errors.Select(e => (e.Field, e.Error.Code)).Should().Equal(
             ("inscricaoIds[0]", AcessoAInscricao.NaoEncontradaNoProcesso.Code), ("inscricaoIds[1]", InscricaoErrorCodes.NaoEnviada));

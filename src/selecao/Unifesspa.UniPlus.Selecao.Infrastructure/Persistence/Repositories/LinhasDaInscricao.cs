@@ -19,6 +19,12 @@ internal sealed record LinhasDaInscricao(
 {
     public static LinhasDaInscricao Vazias => new([], [], [], [], []);
 
+    /// <summary>Só as linhas de uma das inscrições lidas juntas.</summary>
+    public LinhasDaInscricao DaInscricao(Guid inscricaoId) => new(
+        [.. Respostas.Where(r => r.InscricaoId == inscricaoId)], [.. Enderecos.Where(e => e.InscricaoId == inscricaoId)],
+        [.. Ocorrencias.Where(o => o.InscricaoId == inscricaoId)], [.. Aceites.Where(a => a.InscricaoId == inscricaoId)],
+        [.. Preenchimentos.Where(p => p.InscricaoId == inscricaoId)]);
+
     public static async Task<LinhasDaInscricao> LerInscricoesAsync(
         UniPlusDbContext dbContext, IReadOnlyCollection<Guid> inscricoes, CancellationToken cancellationToken)
     {

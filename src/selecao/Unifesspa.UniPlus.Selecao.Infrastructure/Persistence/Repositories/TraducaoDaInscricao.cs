@@ -28,16 +28,22 @@ internal sealed class TraducaoDaInscricao
     public async Task<Inscricao> InscricaoAsync(InscricaoRecord record, LinhasDaInscricao linhas, CancellationToken cancellationToken)
     {
         RespostasLidasDaInscricao lidas = await LerRespostasAsync(linhas, cancellationToken).ConfigureAwait(false);
-        Dictionary<string, IReadOnlyList<OcorrenciaDeGrupoInscricao>> grupos = lidas.Grupos();
-        List<AceiteDeTermo> aceites = AceitesDoPreenchimento.Ler(linhas);
         Cpf cpf = CpfDaInscricao.Lido(record.Id, lidas.Informadas);
 
         return Inscricao.Reidratar(record.Id, record.ProcessoSeletivoId,
             TitularDaInscricao.Reidratar(cpf, record.ContaId, record.EmissorToken),
             Estado(record),
-            FormularioDaInscricao.Reidratar(record.VersaoFormularioId, PreenchimentoDoCandidato.Criar(Opcoes(record), lidas.Informadas, grupos, aceites),
-                lidas.Derivadas, lidas.Definicoes, PreenchimentosDaInscricao.Ler(linhas), lidas.DatasDeReferencia), record.Revisao, new DatasDeGravacaoDaInscricao(record.CreatedAt, record.UpdatedAt));
+            Formulario(record, linhas, lidas), record.Revisao, new DatasDeGravacaoDaInscricao(record.CreatedAt, record.UpdatedAt));
     }
+
+    /// <summary>O formulário da inscrição com as linhas lidas, que podem ser só parte das gravadas: o que não foi lido não aparece.</summary>
+    public async Task<FormularioDaInscricao> FormularioAsync(InscricaoRecord record, LinhasDaInscricao linhas, CancellationToken cancellationToken) =>
+        Formulario(record, linhas, await LerRespostasAsync(linhas, cancellationToken).ConfigureAwait(false));
+
+    private static FormularioDaInscricao Formulario(InscricaoRecord record, LinhasDaInscricao linhas, RespostasLidasDaInscricao lidas) =>
+        FormularioDaInscricao.Reidratar(record.VersaoFormularioId,
+            PreenchimentoDoCandidato.Criar(Opcoes(record), lidas.Informadas, lidas.Grupos(), AceitesDoPreenchimento.Ler(linhas)),
+            lidas.Derivadas, lidas.Definicoes, PreenchimentosDaInscricao.Ler(linhas), lidas.DatasDeReferencia);
 
     internal static EstadoDaInscricao Estado(InscricaoRecord record) =>
         EstadoDaInscricao.Reidratar(record.Situacao, record.NumeroInscricao, CancelamentoDaInscricao.Reidratar(record.CanceladaEm, record.CanceladaPor, record.MotivoDoCancelamento));
