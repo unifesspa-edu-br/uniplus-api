@@ -40,6 +40,7 @@ public sealed class AtualizacaoDosProcessosPublicadosTests : IAsyncLifetime, IDi
     private const string MigrationDaOrigemDoEnvioAoInep = "GuardaAOrigemDoEnvioAoInep";
     private const string MigrationDasTurmasDeIngresso = "AdicionaTurmasDeIngressoDaOfertaDeCurso";
     private const string MigrationDasCondicoesVazias = "RetiraAListaVaziaDeCondicoesDasExigenciasDosRascunhos";
+    private const string MigrationDasDecisoesDaHomologacao = "AdicionaDecisoesDaHomologacao";
     private const string MigrationDeOrigem = "20261210185401_DesativaOpcaoNaoInformadoDeCorOuRaca";
     private readonly BancoParadoNaMigrationAnterior _banco = new(MigrationDasBancas, UniPlusDbContext.EsquemaDaPlataforma);
 
@@ -77,6 +78,7 @@ public sealed class AtualizacaoDosProcessosPublicadosTests : IAsyncLifetime, IDi
         MigrationDaOrigemDoEnvioAoInep,
         MigrationDasTurmasDeIngresso,
         MigrationDasCondicoesVazias,
+        MigrationDasDecisoesDaHomologacao,
     ];
 
     private static void ConferirMigracoesPendentes(string[] pendentes) =>
@@ -99,8 +101,14 @@ public sealed class AtualizacaoDosProcessosPublicadosTests : IAsyncLifetime, IDi
         (await _banco.Contexto.Database.GetPendingMigrationsAsync()).Should().BeEmpty();
         await anterior.ConferirAsync(_banco);
         await ConferenciaDasBancas.ConferirAsync(_banco);
+        await ConferirEstruturasNovasAsync();
+    }
+
+    private async Task ConferirEstruturasNovasAsync()
+    {
         await ConferenciaDaConclusaoDaFase.ConferirEstruturaEVazioAsync(_banco);
         await ConferenciaDasListasEDasCondicoesDasBancas.ConferirEstruturaEVazioAsync(_banco);
+        await ConferenciaDasDecisoesDaHomologacao.ConferirEstruturaEVazioAsync(_banco);
     }
 
     [Fact]
@@ -109,6 +117,7 @@ public sealed class AtualizacaoDosProcessosPublicadosTests : IAsyncLifetime, IDi
         (HostDaAtualizacao hostIniciado, HttpClient clienteCriado, string[] versoes) = await RestaurarEIniciarAsync(LerVersoesAsync);
         await using HostDaAtualizacao host = hostIniciado;
         using HttpClient cliente = clienteCriado;
+        await ConferenciaDasDecisoesDaHomologacao.ConferirEstruturaEVazioAsync(_banco);
         foreach (string versao in versoes) await ConferirVersaoAsync(cliente, versao.Split('|'));
     }
 
