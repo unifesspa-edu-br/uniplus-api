@@ -6372,6 +6372,11 @@
       "titulo": "O efeito na análise do documento não é reconhecido"
     },
     {
+      "codigo": "uniplus.selecao.efeito_suspensivo.ainda_nao_aceito",
+      "status": 422,
+      "titulo": "O efeito suspensivo do recurso ainda não é aceito"
+    },
+    {
       "codigo": "uniplus.selecao.envelope_codec.algoritmo_nao_suportado",
       "status": 422,
       "titulo": "O algoritmo de hash da versão não é o que o codec daquela forma emite"
