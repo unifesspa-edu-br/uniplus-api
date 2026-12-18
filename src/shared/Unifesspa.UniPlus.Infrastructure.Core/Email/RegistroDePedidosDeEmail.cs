@@ -10,11 +10,11 @@ using Unifesspa.UniPlus.Application.Abstractions.Email;
 using Unifesspa.UniPlus.Infrastructure.Core.Cryptography;
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
 
-public sealed class RegistroDePedidosDeEmail(UniPlusDbContext contexto, IUniPlusEncryptionService cifra, TimeProvider relogio, CatalogoDeFinalidadesDeEmail catalogo, ILogger<RegistroDePedidosDeEmail>? logger = null) : IRegistroDePedidosDeEmail
+public sealed class RegistroDePedidosDeEmail(UniPlusDbContext contexto, IUniPlusEncryptionService cifra, TimeProvider relogio, CatalogoDeFinalidadesDeEmail catalogo, ILogger<RegistroDePedidosDeEmail>? logger = null) : IRegistroDePedidosDeEmail, IRegistroDeAceiteIncertoDeEmail
 {
     private const string Comando = """
-        INSERT INTO plataforma.pedidos_de_email (id, finalidade, situacao, criado_em, atualizado_em, tentativas, conteudo_cifrado)
-        VALUES (@id, @finalidade, @situacao, @criado, @atualizado, @tentativas, @conteudo)
+        INSERT INTO plataforma.pedidos_de_email (id, finalidade, situacao, criado_em, atualizado_em, tentativas, conteudo_cifrado, incerto_em)
+        VALUES (@id, @finalidade, @situacao, @criado, @atualizado, @tentativas, @conteudo, @incerto)
         ON CONFLICT (id) DO NOTHING RETURNING id
         """;
 
@@ -37,6 +37,20 @@ public sealed class RegistroDePedidosDeEmail(UniPlusDbContext contexto, IUniPlus
 
         return await GravarAsync(pedidos, transacao, ct).ConfigureAwait(false);
     }
+
+    internal async Task<bool> RegistrarComAceiteIncertoAsync(EnviarEmail email, CancellationToken ct)
+    {
+        ArgumentNullException.ThrowIfNull(email);
+        IDbContextTransaction transacao = ExigirTransacao();
+        ValidarFinalidades([email]);
+        DateTimeOffset instante = relogio.GetUtcNow();
+        PedidoDeEmail pedido = await PedidoDeEmail.CriarAsync(email, cifra, instante, logger, ct).ConfigureAwait(false);
+        pedido.MarcarComoAceiteIncerto(instante);
+        return await InserirAsync(pedido, transacao, ct).ConfigureAwait(false);
+    }
+
+    Task<bool> IRegistroDeAceiteIncertoDeEmail.RegistrarComAceiteIncertoAsync(EnviarEmail email, CancellationToken ct) =>
+        RegistrarComAceiteIncertoAsync(email, ct);
 
     public async Task<int> CancelarNaoIniciadosAsync(IReadOnlyCollection<Guid> pedidos, CancellationToken ct)
     {
@@ -82,7 +96,7 @@ public sealed class RegistroDePedidosDeEmail(UniPlusDbContext contexto, IUniPlus
     {
         if (emails.Any(email => !catalogo.Reconhece(email.Finalidade)))
         {
-            throw new ArgumentException("Há finalidades de e-mail fora do catálogo.", nameof(emails));
+            throw new FinalidadeDeEmailDesconhecidaException();
         }
     }
 
@@ -145,6 +159,7 @@ public sealed class RegistroDePedidosDeEmail(UniPlusDbContext contexto, IUniPlus
         Adicionar(comando, "atualizado", pedido.AtualizadoEm);
         Adicionar(comando, "tentativas", pedido.Tentativas);
         Adicionar(comando, "conteudo", pedido.ConteudoCifrado!);
+        Adicionar(comando, "incerto", (object?)pedido.IncertoEm ?? DBNull.Value);
         return comando;
     }
 
