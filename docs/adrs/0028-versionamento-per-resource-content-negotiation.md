@@ -156,6 +156,10 @@ A entrada é parte do PR de implementação da versão; PR sem entrada falha em 
 3. **Auditoria do changelog** — script no CI valida que toda entrada do changelog (`developers.uniplus.unifesspa.edu.br/changelog`) tem recurso, versão, tipo de mudança e timestamp; PR que adiciona versão sem entrada falha.
 4. **Revisão arquitetural de PR** — PR que adicione versão nova de recurso deve incluir: implementação do formatter para a versão, entrada no portal, entrada no changelog, atualização do spec OpenAPI. Critério explícito no checklist do PR template.
 
+> **Emenda (2026-12-18) — contrato sem uso em produção.** Por decisão do líder técnico, um contrato REST que ainda não está em uso na produção e não tem consumidor real, após essa condição ser conferida pelo líder técnico, pode mudar de forma incompatível sem uma versão nova do recurso. A exigência de versão nova para mudança incompatível, a coexistência mínima de 12 meses e o registro no changelog público passam a valer a partir do primeiro uso real do contrato em produção. As exigências de entrada no changelog mencionadas nesta ADR, inclusive na seção Confirmação, aplicam-se aos contratos em uso. Esta emenda não altera as regras para contratos em uso nem a exceção para endpoints administrativos internos. A política de mudança de contrato do princípio 5 da [ADR-0022](0022-contrato-rest-canonico-umbrella.md), detalhada nesta ADR, vale nessa mesma medida.
+>
+> Primeira aplicação: a geração do envio de CPFs ao INEP (`POST` em `envios-ao-inep`) e a importação de notas do ENEM (`POST` em `lotes-de-notas`, que responde com o recurso `lote-de-notas-do-enem`) mudaram de contrato sem versão nova, porque em 18/12/2026 nenhuma das duas rotas tinha uso em produção.
+
 ## Mais informações
 
 - [ADR-0022](0022-contrato-rest-canonico-umbrella.md) — umbrella (princípio 5: API pública desde o dia 1).
