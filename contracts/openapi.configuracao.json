@@ -18209,6 +18209,479 @@
         "x-uniplus-idempotent": true
       }
     },
+    "/api/configuracao/ofertas-curso/{ofertaId}/turmas": {
+      "get": {
+        "tags": [
+          "TurmasDeIngresso"
+        ],
+        "operationId": "ListarTurmasDeIngresso",
+        "parameters": [
+          {
+            "name": "ofertaId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/vnd.uniplus.turma-de-ingresso.v1\u002Bjson": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/TurmaDeIngressoDto"
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "406": {
+            "description": "Not Acceptable",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/configuracao/ofertas-curso/{ofertaId}/turmas/{turmaId}": {
+      "get": {
+        "tags": [
+          "TurmasDeIngresso"
+        ],
+        "operationId": "ObterTurmaDeIngresso",
+        "parameters": [
+          {
+            "name": "ofertaId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "turmaId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/vnd.uniplus.turma-de-ingresso.v1\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/TurmaDeIngressoDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "406": {
+            "description": "Not Acceptable",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/configuracao/admin/ofertas-curso/{ofertaId}/turmas": {
+      "post": {
+        "tags": [
+          "TurmasDeIngresso"
+        ],
+        "operationId": "CadastrarTurmaDeIngresso",
+        "parameters": [
+          {
+            "name": "ofertaId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Chave opaca (1-255 ASCII printable, sem \u0027,\u0027 ou \u0027;\u0027) para retry seguro do comando. Replay com mesma key \u002B mesmo body retorna response cacheada (ADR-0027).",
+            "required": true,
+            "schema": {
+              "maxLength": 255,
+              "minLength": 1,
+              "pattern": "^[\\x21-\\x2B\\x2D-\\x3A\\x3C-\\x7E]\u002B$",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DadosDaTurmaDeIngresso"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DadosDaTurmaDeIngresso"
+              }
+            },
+            "application/*\u002Bjson": {
+              "schema": {
+                "$ref": "#/components/schemas/DadosDaTurmaDeIngresso"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "O corpo da requisi\u00E7\u00E3o passa do limite de tamanho aceito pela opera\u00E7\u00E3o (uniplus.requisicao.corpo_acima_do_limite). Com o tamanho declarado acima do limite, a recusa vem antes de verificar o acesso e de ler o conte\u00FAdo. Sem tamanho declarado, com o conte\u00FAdo enviado em partes, a leitura \u00E9 interrompida ao passar do limite, e a verifica\u00E7\u00E3o de acesso pode recusar antes disso.",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-uniplus-idempotent": true
+      }
+    },
+    "/api/configuracao/admin/ofertas-curso/{ofertaId}/turmas/{turmaId}": {
+      "put": {
+        "tags": [
+          "TurmasDeIngresso"
+        ],
+        "operationId": "AlterarTurmaDeIngresso",
+        "parameters": [
+          {
+            "name": "ofertaId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "turmaId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Chave opaca (1-255 ASCII printable, sem \u0027,\u0027 ou \u0027;\u0027) para retry seguro do comando. Replay com mesma key \u002B mesmo body retorna response cacheada (ADR-0027).",
+            "required": true,
+            "schema": {
+              "maxLength": 255,
+              "minLength": 1,
+              "pattern": "^[\\x21-\\x2B\\x2D-\\x3A\\x3C-\\x7E]\u002B$",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DadosDaTurmaDeIngresso"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DadosDaTurmaDeIngresso"
+              }
+            },
+            "application/*\u002Bjson": {
+              "schema": {
+                "$ref": "#/components/schemas/DadosDaTurmaDeIngresso"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "O corpo da requisi\u00E7\u00E3o passa do limite de tamanho aceito pela opera\u00E7\u00E3o (uniplus.requisicao.corpo_acima_do_limite). Com o tamanho declarado acima do limite, a recusa vem antes de verificar o acesso e de ler o conte\u00FAdo. Sem tamanho declarado, com o conte\u00FAdo enviado em partes, a leitura \u00E9 interrompida ao passar do limite, e a verifica\u00E7\u00E3o de acesso pode recusar antes disso.",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-uniplus-idempotent": true
+      },
+      "delete": {
+        "tags": [
+          "TurmasDeIngresso"
+        ],
+        "operationId": "ExcluirTurmaDeIngresso",
+        "parameters": [
+          {
+            "name": "ofertaId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "turmaId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
     "/api/configuracao/vocabularios/ternarios": {
       "get": {
         "tags": [
@@ -20170,6 +20643,13 @@
               "null",
               "string"
             ]
+          },
+          "identificadorDoCursoNoSistemaAcademico": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Identificador do curso no sistema acad\u00EAmico, que o envio dos novos alunos usa, at\u00E9 50 caracteres, sem espa\u00E7os nas pontas e guardado sem interpreta\u00E7\u00E3o (por exemplo \u00222876500\u0022). Vazio \u00E9 aceito. O codigoNoSistemaAcademico continua com o c\u00F3digo do curso."
           }
         }
       },
@@ -22448,6 +22928,13 @@
               "null",
               "string"
             ]
+          },
+          "identificadorDoCursoNoSistemaAcademico": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Identificador do curso no sistema acad\u00EAmico, que o envio dos novos alunos usa, at\u00E9 50 caracteres, sem espa\u00E7os nas pontas e guardado sem interpreta\u00E7\u00E3o (por exemplo \u00222876500\u0022). Vazio \u00E9 aceito. O codigoNoSistemaAcademico continua com o c\u00F3digo do curso."
           }
         }
       },
@@ -23223,6 +23710,47 @@
             "items": {
               "type": "string"
             }
+          }
+        }
+      },
+      "DadosDaTurmaDeIngresso": {
+        "required": [
+          "numero",
+          "nome",
+          "anoDeIngresso",
+          "periodoDeIngresso",
+          "totalDeVagas",
+          "identificadorDoCurriculoNoSistemaAcademico"
+        ],
+        "type": "object",
+        "properties": {
+          "numero": {
+            "type": "integer",
+            "description": "N\u00FAmero da turma, de 1 a 99, \u00FAnico na oferta e no ano de ingresso. Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422).",
+            "format": "int32"
+          },
+          "nome": {
+            "type": "string",
+            "description": "Nome da turma, at\u00E9 200 caracteres, \u00FAnico na oferta, no ano e no per\u00EDodo de ingresso, sem diferenciar mai\u00FAsculas e acentos. Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422)."
+          },
+          "anoDeIngresso": {
+            "type": "integer",
+            "description": "Ano de ingresso, de 2000 a 2100. Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422).",
+            "format": "int32"
+          },
+          "periodoDeIngresso": {
+            "type": "integer",
+            "description": "Per\u00EDodo de ingresso no calend\u00E1rio de 4 per\u00EDodos do sistema acad\u00EAmico, de 1 a 4; os per\u00EDodos 2 e 4 s\u00E3o os semestres regulares. Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422).",
+            "format": "int32"
+          },
+          "totalDeVagas": {
+            "type": "integer",
+            "description": "Total de vagas da turma, no m\u00EDnimo 1. A soma das vagas das turmas do mesmo ano n\u00E3o passa das vagas anuais autorizadas da oferta. Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422).",
+            "format": "int32"
+          },
+          "identificadorDoCurriculoNoSistemaAcademico": {
+            "type": "string",
+            "description": "Identificador do curr\u00EDculo no sistema acad\u00EAmico, at\u00E9 50 caracteres, guardado sem interpreta\u00E7\u00E3o; nunca \u00E9 deduzido. Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422)."
           }
         }
       },
@@ -26443,6 +26971,7 @@
           "turnos",
           "codigoEmec",
           "codigoNoSistemaAcademico",
+          "identificadorDoCursoNoSistemaAcademico",
           "vagasAnuaisAutorizadas",
           "baseLegal",
           "atoAutorizacaoMec",
@@ -26493,6 +27022,12 @@
             ]
           },
           "codigoNoSistemaAcademico": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "identificadorDoCursoNoSistemaAcademico": {
             "type": [
               "null",
               "string"
@@ -29483,6 +30018,60 @@
           }
         }
       },
+      "TurmaDeIngressoDto": {
+        "required": [
+          "id",
+          "ofertaCursoId",
+          "numero",
+          "nome",
+          "anoDeIngresso",
+          "periodoDeIngresso",
+          "totalDeVagas",
+          "identificadorDoCurriculoNoSistemaAcademico"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "ofertaCursoId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "numero": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "nome": {
+            "type": "string"
+          },
+          "anoDeIngresso": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "periodoDeIngresso": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "totalDeVagas": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "identificadorDoCurriculoNoSistemaAcademico": {
+            "type": "string"
+          },
+          "_links": {
+            "type": [
+              "null",
+              "object"
+            ],
+            "additionalProperties": {
+              "type": "string"
+            }
+          }
+        }
+      },
       "TurnoOferta": {
         "required": [
           "codigo",
@@ -29959,6 +30548,9 @@
     },
     {
       "name": "TiposProcesso"
+    },
+    {
+      "name": "TurmasDeIngresso"
     },
     {
       "name": "Vocabularios"

@@ -7114,6 +7114,23 @@
       ]
     },
     {
+      "codigo": "uniplus.configuracao.oferta_curso.identificador_do_curso_tamanho",
+      "requisitos": [
+        "UNI-REQ-0351"
+      ],
+      "oQueAconteceu": [
+        "O **identificador do curso no sistema acadêmico** da oferta passou de 50 caracteres.",
+        "O Uni+ guarda o identificador como texto, sem interpretá-lo, e o usa no envio dos novos alunos."
+      ],
+      "comoResolver": [
+        "Informe o identificador exatamente como o sistema acadêmico o publica, com até 50 caracteres, ou deixe o campo vazio."
+      ],
+      "ondeAparece": [
+        "POST /api/configuracao/admin/ofertas-curso",
+        "PUT /api/configuracao/admin/ofertas-curso/`{id}`"
+      ]
+    },
+    {
       "codigo": "uniplus.configuracao.oferta_curso.local_oferta_inexistente_ou_removido",
       "requisitos": [],
       "oQueAconteceu": [
@@ -7138,7 +7155,12 @@
       ],
       "ondeAparece": [
         "Atualização de uma oferta de curso, com identificador que não resolve",
-        "Remoção de uma oferta de curso, com identificador que não resolve"
+        "Remoção de uma oferta de curso, com identificador que não resolve",
+        "GET /api/configuracao/ofertas-curso/`{ofertaId}`/turmas",
+        "GET /api/configuracao/ofertas-curso/`{ofertaId}`/turmas/`{turmaId}`",
+        "POST /api/configuracao/admin/ofertas-curso/`{ofertaId}`/turmas",
+        "PUT /api/configuracao/admin/ofertas-curso/`{ofertaId}`/turmas/`{turmaId}`",
+        "DELETE /api/configuracao/admin/ofertas-curso/`{ofertaId}`/turmas/`{turmaId}`"
       ]
     },
     {
@@ -7447,6 +7469,23 @@
       ],
       "ondeAparece": [
         "Criação de uma oferta de curso"
+      ]
+    },
+    {
+      "codigo": "uniplus.configuracao.oferta_curso.vagas_anuais_abaixo_das_turmas",
+      "requisitos": [
+        "UNI-REQ-0351"
+      ],
+      "oQueAconteceu": [
+        "As **vagas anuais autorizadas** informadas são menores que a soma das vagas das turmas de ingresso de algum ano da oferta.",
+        "A oferta não perde nem altera as turmas já cadastradas: a alteração é recusada por inteiro."
+      ],
+      "comoResolver": [
+        "Informe vagas anuais iguais ou maiores que a maior soma de vagas das turmas de um mesmo ano, ou ajuste ou exclua antes as turmas desse ano.",
+        "Deixar as vagas anuais vazias retira o limite."
+      ],
+      "ondeAparece": [
+        "PUT /api/configuracao/admin/ofertas-curso/`{id}`"
       ]
     },
     {
@@ -10689,6 +10728,176 @@
       "ondeAparece": [
         "Criação de um tipo de processo seletivo",
         "Atualização de um tipo de processo seletivo"
+      ]
+    },
+    {
+      "codigo": "uniplus.configuracao.turma_de_ingresso.ano_de_ingresso_invalido",
+      "requisitos": [
+        "UNI-REQ-0351"
+      ],
+      "oQueAconteceu": [
+        "O **ano de ingresso** da turma está fora do intervalo de 2000 a 2100."
+      ],
+      "comoResolver": [
+        "Informe o ano em que a turma ingressa, de 2000 a 2100."
+      ],
+      "ondeAparece": [
+        "POST /api/configuracao/admin/ofertas-curso/`{ofertaId}`/turmas",
+        "PUT /api/configuracao/admin/ofertas-curso/`{ofertaId}`/turmas/`{turmaId}`"
+      ]
+    },
+    {
+      "codigo": "uniplus.configuracao.turma_de_ingresso.curriculo_invalido",
+      "requisitos": [
+        "UNI-REQ-0351"
+      ],
+      "oQueAconteceu": [
+        "O **identificador do currículo** da turma, no sistema acadêmico, passou de 50 caracteres.",
+        "Cada turma tem o seu currículo; o Uni+ não o deduz da oferta nem de outra turma.",
+        "Identificador ausente ou só com espaços é outro erro: o de campo obrigatório."
+      ],
+      "comoResolver": [
+        "Informe o identificador do currículo exatamente como o sistema acadêmico o publica, com até 50 caracteres."
+      ],
+      "ondeAparece": [
+        "POST /api/configuracao/admin/ofertas-curso/`{ofertaId}`/turmas",
+        "PUT /api/configuracao/admin/ofertas-curso/`{ofertaId}`/turmas/`{turmaId}`"
+      ]
+    },
+    {
+      "codigo": "uniplus.configuracao.turma_de_ingresso.nao_encontrada",
+      "requisitos": [
+        "UNI-REQ-0351"
+      ],
+      "oQueAconteceu": [
+        "A turma de ingresso informada não existe na oferta de curso do endereço: nunca existiu, já foi excluída ou pertence a outra oferta."
+      ],
+      "comoResolver": [
+        "Confira o identificador da oferta e o da turma, listando as turmas da oferta."
+      ],
+      "ondeAparece": [
+        "GET /api/configuracao/ofertas-curso/`{ofertaId}`/turmas/`{turmaId}`",
+        "PUT /api/configuracao/admin/ofertas-curso/`{ofertaId}`/turmas/`{turmaId}`",
+        "DELETE /api/configuracao/admin/ofertas-curso/`{ofertaId}`/turmas/`{turmaId}`"
+      ]
+    },
+    {
+      "codigo": "uniplus.configuracao.turma_de_ingresso.nome_ja_em_uso_no_periodo",
+      "requisitos": [
+        "UNI-REQ-0351"
+      ],
+      "oQueAconteceu": [
+        "Já existe, na mesma oferta, no mesmo ano e no mesmo período de ingresso, uma turma com este **nome**.",
+        "A comparação ignora maiúsculas, minúsculas e acentos: \"Entrada do 1º semestre\" e \"entrada do 1º SEMESTRE\" são o mesmo nome."
+      ],
+      "comoResolver": [
+        "Use outro nome, ou altere a turma que já o tem.",
+        "O mesmo nome pode ser usado em outro ano ou em outro período."
+      ],
+      "ondeAparece": [
+        "POST /api/configuracao/admin/ofertas-curso/`{ofertaId}`/turmas",
+        "PUT /api/configuracao/admin/ofertas-curso/`{ofertaId}`/turmas/`{turmaId}`"
+      ]
+    },
+    {
+      "codigo": "uniplus.configuracao.turma_de_ingresso.nome_tamanho",
+      "requisitos": [
+        "UNI-REQ-0351"
+      ],
+      "oQueAconteceu": [
+        "O **nome** da turma passou de 200 caracteres.",
+        "Nome ausente ou só com espaços é outro erro: o de campo obrigatório."
+      ],
+      "comoResolver": [
+        "Informe um nome com até 200 caracteres."
+      ],
+      "ondeAparece": [
+        "POST /api/configuracao/admin/ofertas-curso/`{ofertaId}`/turmas",
+        "PUT /api/configuracao/admin/ofertas-curso/`{ofertaId}`/turmas/`{turmaId}`"
+      ]
+    },
+    {
+      "codigo": "uniplus.configuracao.turma_de_ingresso.numero_fora_do_intervalo",
+      "requisitos": [
+        "UNI-REQ-0351"
+      ],
+      "oQueAconteceu": [
+        "O **número** da turma está fora do intervalo de 1 a 99."
+      ],
+      "comoResolver": [
+        "Informe um número inteiro de 1 a 99."
+      ],
+      "ondeAparece": [
+        "POST /api/configuracao/admin/ofertas-curso/`{ofertaId}`/turmas",
+        "PUT /api/configuracao/admin/ofertas-curso/`{ofertaId}`/turmas/`{turmaId}`"
+      ]
+    },
+    {
+      "codigo": "uniplus.configuracao.turma_de_ingresso.numero_ja_em_uso_no_ano",
+      "requisitos": [
+        "UNI-REQ-0351"
+      ],
+      "oQueAconteceu": [
+        "Já existe, na mesma oferta e no mesmo ano de ingresso, uma turma com este **número**."
+      ],
+      "comoResolver": [
+        "Use outro número, ou altere a turma que já o tem.",
+        "O mesmo número pode ser usado em outro ano."
+      ],
+      "ondeAparece": [
+        "POST /api/configuracao/admin/ofertas-curso/`{ofertaId}`/turmas",
+        "PUT /api/configuracao/admin/ofertas-curso/`{ofertaId}`/turmas/`{turmaId}`"
+      ]
+    },
+    {
+      "codigo": "uniplus.configuracao.turma_de_ingresso.periodo_de_ingresso_fora_do_calendario",
+      "requisitos": [
+        "UNI-REQ-0351"
+      ],
+      "oQueAconteceu": [
+        "O **período de ingresso** da turma está fora do calendário de 4 períodos do sistema acadêmico, que vai de 1 a 4.",
+        "Os períodos 2 e 4 são os semestres regulares."
+      ],
+      "comoResolver": [
+        "Informe o período de 1 a 4."
+      ],
+      "ondeAparece": [
+        "POST /api/configuracao/admin/ofertas-curso/`{ofertaId}`/turmas",
+        "PUT /api/configuracao/admin/ofertas-curso/`{ofertaId}`/turmas/`{turmaId}`"
+      ]
+    },
+    {
+      "codigo": "uniplus.configuracao.turma_de_ingresso.total_de_vagas_invalido",
+      "requisitos": [
+        "UNI-REQ-0351"
+      ],
+      "oQueAconteceu": [
+        "O **total de vagas** da turma é menor que 1."
+      ],
+      "comoResolver": [
+        "Informe um total de vagas inteiro, de 1 em diante."
+      ],
+      "ondeAparece": [
+        "POST /api/configuracao/admin/ofertas-curso/`{ofertaId}`/turmas",
+        "PUT /api/configuracao/admin/ofertas-curso/`{ofertaId}`/turmas/`{turmaId}`"
+      ]
+    },
+    {
+      "codigo": "uniplus.configuracao.turma_de_ingresso.vagas_do_ano_acima_das_autorizadas",
+      "requisitos": [
+        "UNI-REQ-0351"
+      ],
+      "oQueAconteceu": [
+        "A soma das vagas das turmas do mesmo ano de ingresso, com a turma informada, passa das **vagas anuais autorizadas** da oferta.",
+        "Oferta sem vagas anuais informadas não tem limite; com vagas anuais iguais a zero, nenhuma turma cabe."
+      ],
+      "comoResolver": [
+        "Reduza o total de vagas desta turma ou das outras turmas do ano, ou aumente as vagas anuais autorizadas da oferta.",
+        "Turmas de anos diferentes não somam entre si."
+      ],
+      "ondeAparece": [
+        "POST /api/configuracao/admin/ofertas-curso/`{ofertaId}`/turmas",
+        "PUT /api/configuracao/admin/ofertas-curso/`{ofertaId}`/turmas/`{turmaId}`"
       ]
     },
     {
