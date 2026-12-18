@@ -12,6 +12,22 @@ internal static class DadosDoPrazo
             Dia(9, "MUNICIPAL", "1501402", "Belém", "PA"), Dia(12, "INSTITUCIONAL")]).Value!,
         LocalidadeRegente.Criar("1504208", "Marabá", "PA").Value!, Fuso());
 
+    internal static DiasUteisDaLocalidade DiasComFeriadoNaTerca() => DiasUteisDaLocalidade.De(
+        CalendarioDiasUteisCongelado.Criar(Guid.NewGuid(), "1", [Dia(6, "NACIONAL")]).Value!,
+        LocalidadeRegente.Criar("1504208", "Marabá", "PA").Value!, Fuso());
+
+    internal static DiasUteisDaLocalidade Dias(TimeZoneInfo fuso) => DiasUteisDaLocalidade.De(
+        CalendarioDiasUteisCongelado.Criar(Guid.NewGuid(), "1", [Dia(5, "NACIONAL")]).Value!,
+        LocalidadeRegente.Criar("1504208", "Marabá", "PA").Value!, fuso);
+
+    internal static TimeZoneInfo FusoComTransicoesEmDiasUteis()
+    {
+        TimeZoneInfo.TransitionTime inicio = TimeZoneInfo.TransitionTime.CreateFixedDateRule(new DateTime(1, 1, 1, 2, 0, 0), 3, 4);
+        TimeZoneInfo.TransitionTime fim = TimeZoneInfo.TransitionTime.CreateFixedDateRule(new DateTime(1, 1, 1, 2, 0, 0), 11, 4);
+        TimeZoneInfo.AdjustmentRule regra = TimeZoneInfo.AdjustmentRule.CreateAdjustmentRule(new DateTime(2026, 1, 1), new DateTime(2026, 12, 31), TimeSpan.FromHours(1), inicio, fim);
+        return TimeZoneInfo.CreateCustomTimeZone("Transições", TimeSpan.FromHours(-3), "Transições", "Padrão", "Verão", [regra]);
+    }
+
     private static DiaNaoUtilCongelado Dia(int dia, string abrangencia, string? codigo = null, string? nome = null, string? uf = null) =>
         DiaNaoUtilCongelado.Criar(new DateOnly(2026, 1, dia), abrangencia, codigo, nome, uf).Value!;
 
