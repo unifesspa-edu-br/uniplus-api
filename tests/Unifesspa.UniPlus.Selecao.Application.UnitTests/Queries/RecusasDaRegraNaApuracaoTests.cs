@@ -14,15 +14,14 @@ public sealed class RecusasDaRegraNaApuracaoTests
     private const string Segunda = "fases[0].regraDeHomologacao.alternativas[1].condicoes[0].";
 
     [Fact]
-    public async Task Conferir_EnquadramentoEmCadaAlternativa_RecusaCadaCampo()
+    public async Task Conferir_EnquadramentoEmCadaAlternativa_NaoRecusaERetornaAEtapa()
     {
         await PrepararAsync(comEnquadramento: true, comEtapa: true);
 
         Result<Guid?> resultado = RecusasDaRegraNaApuracao.Conferir(await _cenario.HomologacaoAsync());
 
-        resultado.Errors.Select(e => (e.Field, e.Error.Code)).Should().Equal(
-            (Primeira + "enquadramento", HomologacaoDasInscricoesErrorCodes.EnquadramentoAindaNaoApurado),
-            (Segunda + "enquadramento", HomologacaoDasInscricoesErrorCodes.EnquadramentoAindaNaoApurado));
+        resultado.IsSuccess.Should().BeTrue();
+        resultado.Value.Should().Be(_cenario.Etapa!.Id);
     }
 
     [Fact]
@@ -38,15 +37,13 @@ public sealed class RecusasDaRegraNaApuracaoTests
     }
 
     [Fact]
-    public async Task Conferir_EnquadramentosESemEtapa_AcumulaRecusasNaOrdem()
+    public async Task Conferir_EnquadramentosESemEtapa_RecusaSoAsCondicoesSemEtapa()
     {
         await PrepararAsync(comEnquadramento: true, comEtapa: false);
 
         Result<Guid?> resultado = RecusasDaRegraNaApuracao.Conferir(await _cenario.HomologacaoAsync());
 
         resultado.Errors.Select(e => (e.Field, e.Error.Code)).Should().Equal(
-            (Primeira + "enquadramento", HomologacaoDasInscricoesErrorCodes.EnquadramentoAindaNaoApurado),
-            (Segunda + "enquadramento", HomologacaoDasInscricoesErrorCodes.EnquadramentoAindaNaoApurado),
             (Primeira + "tipo", HomologacaoDasInscricoesErrorCodes.ConfirmacaoDoInepSemNotaDoEnem),
             (Segunda + "tipo", HomologacaoDasInscricoesErrorCodes.ConfirmacaoDoInepSemNotaDoEnem));
     }
