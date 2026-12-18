@@ -10,7 +10,7 @@ using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 public static partial class DecidirHomologacaoDasInscricoesCommandHandler
 {
     public static async Task<Result<ReciboDasDecisoesDto>> Handle(DecidirHomologacaoDasInscricoesCommand command,
-        DecisaoDaHomologacaoDasInscricoes decisao, IProcessoSeletivoRepository processos,
+        IDecisaoDaHomologacaoDasInscricoes decisao, IProcessoSeletivoRepository processos,
         IComposicaoDaBancaRepository composicoes, IUnitOfWork unitOfWork, TimeProvider relogio, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(command);

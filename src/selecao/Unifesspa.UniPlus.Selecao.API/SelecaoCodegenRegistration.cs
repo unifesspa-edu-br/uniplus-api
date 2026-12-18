@@ -114,7 +114,7 @@ public static class SelecaoCodegenRegistration
     // não monta em tempo de compilação.
     private static void OptInDasDecisoesDaHomologacao(WolverineOptions opts)
     {
-        opts.CodeGeneration.AlwaysUseServiceLocationFor<Unifesspa.UniPlus.Selecao.Application.Services.DecisaoDaHomologacao.DecisaoDaHomologacaoDasInscricoes>();
+        opts.CodeGeneration.AlwaysUseServiceLocationFor<Unifesspa.UniPlus.Selecao.Application.Services.DecisaoDaHomologacao.IDecisaoDaHomologacaoDasInscricoes>();
         opts.CodeGeneration.AlwaysUseServiceLocationFor<IDecisoesDaHomologacaoRepository>();
         opts.CodeGeneration.AlwaysUseServiceLocationFor<ICifradorDeTextoSensivel>();
         opts.CodeGeneration.AlwaysUseServiceLocationFor<IGravacaoDosDadosCalculadosDoEnquadramento>();
