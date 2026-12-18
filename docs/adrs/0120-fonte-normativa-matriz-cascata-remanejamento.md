@@ -143,3 +143,11 @@ insere o art. 20-A estava mal atribuída. O texto de "Fonte normativa confirmada
 Esta errata também retira `ADR-0120` da `BaseLegal` do seed: ADR é decisão de arquitetura interna, não
 base legal — a regra era a única das 25 do catálogo a citar uma ADR nesse campo. A migration
 correspondente atualiza `base_legal` e `hash` de `REMANEJAMENTO_ORDEM_LEI_12711 v1` (issue #1454).
+
+## Emenda 2 (2026-12-18) — a matriz das cotas passa a ser carregada pelos quadros de remanejamento
+
+**Contexto.** Esta ADR adota a matriz do Anexo da Portaria MEC 704/2025 como fonte do remanejamento das cotas de toda oferta que aplica `DISTRIBUICAO_LEI_12711`. A [ADR-0196](0196-o-calculo-da-classificacao-e-feito-por-processo-inteiro-e-fica-registrado-sem-mudar.md) decide que o processo declara um quadro de remanejamento por conjunto de modalidades, com uma linha para cada modalidade, e que o cálculo lê só esse quadro.
+
+**Decisão.** A matriz das cotas passa a ser carregada pelos quadros de remanejamento, um por conjunto de modalidades. A regra atual (`REMANEJAMENTO_ORDEM_LEI_12711 v1`) fica para as versões que a congelaram. A fonte normativa não muda; muda o lugar em que a matriz é declarada e lida.
+
+**Consequências.** As versões publicadas continuam regidas pela regra que congelaram, e a comparação com a matriz do Anexo (seção Consequências) e a Emenda 1 desta ADR passam a valer só para essas versões. O quadro novo cobre também as modalidades da Unifesspa, o que a matriz do Anexo não faz. A ordem de ocupação das modalidades vem da regra do catálogo citada pelo processo ([ADR-0196](0196-o-calculo-da-classificacao-e-feito-por-processo-inteiro-e-fica-registrado-sem-mudar.md)); para as modalidades da lei, essa regra segue a Portaria Normativa MEC 18/2012, art. 14, na redação da Portaria MEC 1.127/2024.
