@@ -62,7 +62,7 @@ public sealed class DecisoesDaHomologacaoRestricoesTests(ProcessoSeletivoDbFixtu
     private static async Task<Guid> RegistrarAsync(CenarioDeDesignacaoParaAutorizacao cenario)
     {
         InscricaoRecord inscricao = ApoioDaUnidadeDaFaseNaVersaoVigente.InscricaoSubmetida(cenario.ProcessoId, CenarioDeDesignacaoParaAutorizacao.Inicio);
-        MotivoDeDecisaoDoProcesso motivo = CriarMotivo(cenario.ProcessoId);
+        MotivoDeDecisao motivo = CriarMotivo();
         cenario.Contexto.AddRange(inscricao, motivo);
         DecisaoDaHomologacaoDaInscricao decisao = DecisaoDaHomologacaoDaInscricao.Registrar(
             OcorrenciaDaHomologacao.Criar(cenario.ProcessoId, "item", 1), inscricao.Id, cenario.VersaoId, cenario.Banca.BancaId,
@@ -72,14 +72,9 @@ public sealed class DecisoesDaHomologacaoRestricoesTests(ProcessoSeletivoDbFixtu
         return decisao.Id;
     }
 
-    private static MotivoDeDecisaoDoProcesso CriarMotivo(Guid processoId)
-    {
-        ProcessoSeletivo processo = ProcessoSeletivoPublicacaoSeeder.NovoProcessoConforme("Motivo fictício");
-        Guid tipo = processo.CronogramaFases.Single().TipoFaseOrigemId;
-        MotivoDeDecisao origem = MotivoDeDecisao.Criar(new CamposDoMotivo(TipoMotivoDeDecisao.HomologacaoDasInscricoes.Codigo(),
+    private static MotivoDeDecisao CriarMotivo() =>
+        MotivoDeDecisao.Criar(new CamposDoMotivo(TipoMotivoDeDecisao.HomologacaoDasInscricoes.Codigo(),
             "MOTIVO_TESTE", "Motivo fictício", null, SentidoDoMotivo.Desfavoravel)).Value!;
-        return EscolhaDosMotivos.Incluir(new(processo, LugarDaDecisao.DaFase(tipo), [], origem)).Value!.ParaOProcesso(processoId);
-    }
 
     private static async Task<PostgresException> CopiarAsync(NpgsqlConnection conexao, Guid id, string anterior, string item, string ciclo, string resultado, string texto) =>
         (await FluentActions.Awaiting(() => InserirCopiaAsync(conexao, id, anterior, item, ciclo, resultado, texto)).Should().ThrowAsync<PostgresException>()).Which;

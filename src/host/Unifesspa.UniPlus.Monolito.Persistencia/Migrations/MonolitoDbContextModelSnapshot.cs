@@ -15089,7 +15089,7 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                     b.Property<Guid>("MotivoId")
                         .HasColumnType("uuid")
                         .HasColumnName("motivo_id")
-                        .HasComment("Motivo da decisão.");
+                        .HasComment("Motivo do cadastro escolhido na decisão.");
 
                     b.Property<Guid>("ProcessoSeletivoId")
                         .HasColumnType("uuid")
@@ -25771,7 +25771,7 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         .IsRequired()
                         .HasConstraintName("fk_decisoes_da_homologacao_inscricao");
 
-                    b.HasOne("Unifesspa.UniPlus.Selecao.Domain.Entities.MotivoDeDecisaoDoProcesso", null)
+                    b.HasOne("Unifesspa.UniPlus.Selecao.Domain.Entities.MotivoDeDecisao", null)
                         .WithMany()
                         .HasForeignKey("MotivoId")
                         .OnDelete(DeleteBehavior.Restrict)

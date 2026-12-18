@@ -5,4 +5,5 @@ public static class AtoDaBancaErrorCodes
 {
     /// <summary>A configuração vigente mudou depois que o acesso ao ato foi decidido.</summary>
     public const string ConfiguracaoMudou = "AtoDaBanca.ConfiguracaoMudou";
+    public const string DesignacaoMudou = "uniplus.selecao.ato_da_banca.designacao_mudou";
 }

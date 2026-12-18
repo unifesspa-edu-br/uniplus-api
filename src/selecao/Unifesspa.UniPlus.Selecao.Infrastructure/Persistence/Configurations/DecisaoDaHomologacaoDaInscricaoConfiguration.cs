@@ -57,7 +57,7 @@ public sealed class DecisaoDaHomologacaoDaInscricaoConfiguration : IEntityTypeCo
     private static void ConfigurarDecisaoEMotivo(EntityTypeBuilder<DecisaoDaHomologacaoDaInscricao> builder)
     {
         builder.Property(d => d.Resultado).HasMaxLength(10).HasComment("Resultado da decisão.");
-        builder.Property(d => d.MotivoId).HasComment("Motivo da decisão.");
+        builder.Property(d => d.MotivoId).HasComment("Motivo do cadastro escolhido na decisão.");
         builder.Property(d => d.TextoComplementar).HasColumnName("texto_complementar_cifrado")
             .HasConversion(v => v!.ParaBytes(), v => TextoSensivelCifrado.Reidratar(v))
             .HasColumnType("bytea").ClassificaComo(ClassificacaoDeProtecao.Sensivel)
@@ -90,7 +90,7 @@ public sealed class DecisaoDaHomologacaoDaInscricaoConfiguration : IEntityTypeCo
     {
         builder.HasOne<InscricaoRecord>().WithMany().HasForeignKey(d => d.InscricaoId)
             .HasConstraintName("fk_decisoes_da_homologacao_inscricao").OnDelete(DeleteBehavior.Restrict);
-        builder.HasOne<MotivoDeDecisaoDoProcesso>().WithMany().HasForeignKey(d => d.MotivoId)
+        builder.HasOne<MotivoDeDecisao>().WithMany().HasForeignKey(d => d.MotivoId)
             .HasConstraintName("fk_decisoes_da_homologacao_motivo").OnDelete(DeleteBehavior.Restrict);
     }
 
