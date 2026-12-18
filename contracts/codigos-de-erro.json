@@ -8852,6 +8852,11 @@
       "titulo": "Sem permissão para configurar processos na unidade informada"
     },
     {
+      "codigo": "uniplus.selecao.recurso.calendario_sem_cobertura",
+      "status": 422,
+      "titulo": "O calendário não cobre o prazo de recurso"
+    },
+    {
       "codigo": "uniplus.selecao.recurso.definitivo_com_bancas_diferentes_do_preliminar",
       "status": 422,
       "titulo": "O resultado definitivo indica bancas diferentes das do resultado preliminar"

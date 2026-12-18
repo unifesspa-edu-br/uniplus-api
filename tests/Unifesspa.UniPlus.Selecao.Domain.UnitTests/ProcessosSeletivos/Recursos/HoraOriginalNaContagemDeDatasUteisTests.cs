@@ -14,7 +14,7 @@ public sealed class HoraOriginalNaContagemDeDatasUteisTests
         LocalidadeRegente localidade = LocalidadeRegente.Criar("1504208", "Marabá", "PA").Value!;
         DiasUteisDaLocalidade dias = DiasUteisDaLocalidade.De(calendario, localidade, DadosDoPrazo.FusoComTransicoesEmDiasUteis());
         DateTimeOffset divulgacao = new(2026, 3, 3, 2, 30, 0, TimeSpan.FromHours(-3));
-        PeriodoDoPrazoDeRecurso periodo = ContagemDoPrazoDeRecurso.Calcular(divulgacao, ConvencaoDeContagemDoPrazo.AvancaDataUtil, new(1, UnidadePrazo.DiasUteis), dias);
+        PeriodoDoPrazoDeRecurso periodo = ContagemDoPrazoDeRecurso.Calcular(divulgacao, ConvencaoDeContagemDoPrazo.AvancaDataUtil, new(1, UnidadePrazo.DiasUteis), dias).Value!;
         Assert.True(periodo.InicioDaContagem.EqualsExact(new DateTimeOffset(2026, 3, 4, 3, 0, 0, TimeSpan.FromHours(-2))));
         Assert.True(periodo.FimExclusivo.EqualsExact(new DateTimeOffset(2026, 3, 5, 2, 30, 0, TimeSpan.FromHours(-2))));
     }
@@ -26,7 +26,7 @@ public sealed class HoraOriginalNaContagemDeDatasUteisTests
     {
         DateTimeOffset divulgacao = new(2026, 3, 3, 2, 30, 0, TimeSpan.FromHours(-3));
         DiasUteisDaLocalidade dias = DadosDoPrazo.Dias(DadosDoPrazo.FusoComTransicoesEmDiasUteis());
-        PeriodoDoPrazoDeRecurso periodo = ContagemDoPrazoDeRecurso.Calcular(divulgacao, ConvencaoDeContagemDoPrazo.AvancaDataUtil, new(quantidade, UnidadePrazo.DiasUteis), dias);
+        PeriodoDoPrazoDeRecurso periodo = ContagemDoPrazoDeRecurso.Calcular(divulgacao, ConvencaoDeContagemDoPrazo.AvancaDataUtil, new(quantidade, UnidadePrazo.DiasUteis), dias).Value!;
         Assert.True(periodo.InicioDaContagem.EqualsExact(divulgacao));
         Assert.True(periodo.FimExclusivo.EqualsExact(new DateTimeOffset(2026, 3, dia, hora, minuto, 0, TimeSpan.FromHours(-2))));
     }
@@ -36,7 +36,7 @@ public sealed class HoraOriginalNaContagemDeDatasUteisTests
     {
         DateTimeOffset divulgacao = new(2026, 11, 3, 1, 30, 0, TimeSpan.FromHours(-2));
         DiasUteisDaLocalidade dias = DadosDoPrazo.Dias(DadosDoPrazo.FusoComTransicoesEmDiasUteis());
-        PeriodoDoPrazoDeRecurso periodo = ContagemDoPrazoDeRecurso.Calcular(divulgacao, ConvencaoDeContagemDoPrazo.AvancaDataUtil, new(1, UnidadePrazo.DiasUteis), dias);
+        PeriodoDoPrazoDeRecurso periodo = ContagemDoPrazoDeRecurso.Calcular(divulgacao, ConvencaoDeContagemDoPrazo.AvancaDataUtil, new(1, UnidadePrazo.DiasUteis), dias).Value!;
         Assert.True(periodo.FimExclusivo.EqualsExact(new DateTimeOffset(2026, 11, 4, 1, 30, 0, TimeSpan.FromHours(-2))));
     }
 }

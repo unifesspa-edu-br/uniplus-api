@@ -5,6 +5,10 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 internal static class DadosDoPrazo
 {
+    internal static DiasUteisDaLocalidade DiasComCobertura(CoberturaDoCalendarioCongelada? cobertura, TimeZoneInfo fuso) =>
+        DiasUteisDaLocalidade.De(CalendarioDiasUteisCongelado.Criar(Guid.NewGuid(), "1", cobertura, [Dia(2, "NACIONAL")]).Value!,
+            LocalidadeRegente.Criar("1504208", "Marabá", "PA").Value!, fuso);
+
     internal static CoberturaDoCalendarioCongelada Cobertura =>
         CoberturaDoCalendarioCongelada.Criar(new DateOnly(2020, 1, 1), new DateOnly(2035, 12, 31)).Value!;
 

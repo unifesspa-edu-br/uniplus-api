@@ -29623,6 +29623,21 @@
       ]
     },
     {
+      "codigo": "uniplus.selecao.recurso.calendario_sem_cobertura",
+      "requisitos": [
+        "UNI-REQ-0679"
+      ],
+      "oQueAconteceu": [
+        "O calendário da versão que rege o resultado não cobre todo o prazo de recurso."
+      ],
+      "comoResolver": [
+        "Atualize o calendário e retifique o edital antes de divulgar o resultado."
+      ],
+      "ondeAparece": [
+        "Divulgação de resultado com prazo de recurso"
+      ]
+    },
+    {
       "codigo": "uniplus.selecao.recurso.definitivo_com_bancas_diferentes_do_preliminar",
       "requisitos": [
         "UNI-REQ-0660",
