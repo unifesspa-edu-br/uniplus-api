@@ -11,7 +11,6 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 internal sealed record PedidoDaDecisao(ResultadoDaDecisaoDaHomologacao? Resultado, Guid MotivoId, IReadOnlyList<Guid> InscricaoIds, string? Texto)
 {
     public const int LimiteDeInscricoes = 1000;
-    public const int LimiteDoTexto = 500;
 
     internal static PedidoDaDecisao De(string? resultado, Guid motivoId, IReadOnlyList<Guid>? inscricaoIds, string? texto) =>
         new(CatalogoDe<ResultadoDaDecisaoDaHomologacao>.TentarObter(resultado?.Trim().ToUpperInvariant(), out ResultadoDaDecisaoDaHomologacao valor) ? valor : null,
@@ -54,7 +53,7 @@ internal sealed record PedidoDaDecisao(ResultadoDaDecisaoDaHomologacao? Resultad
         if (Texto is null) return;
         if (Resultado is { } resultado && !DecisaoDaBanca.AdmiteTextoComplementar(resultado))
             recusas.Add(DecisaoDaBanca.RecusaDoTextoNoDeferimento("textoComplementar"));
-        else if (Texto.Length > LimiteDoTexto || !TextoSensivel.EhValido(Texto))
+        else if (Texto.Length > TextoSensivel.TamanhoMaximoEmCaracteres || !TextoSensivel.EhValido(Texto))
             recusas.Add(Recusa("textoComplementar", ParecerDaInscricaoErrorCodes.TextoInvalido, "O texto complementar está vazio ou acima do tamanho permitido."));
     }
 
