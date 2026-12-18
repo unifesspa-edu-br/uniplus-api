@@ -250,3 +250,11 @@ Nenhum outro trecho desta ADR muda.
 O tamanho máximo e a escala de campo que a Seleção ou o Ingresso copiam de cadastro da Configuração ou da Autorização vivem como constantes primitivas no Kernel, lidas pelo cadastro e pelas cópias. O cadastro continua dono do valor, a coluna da cópia nunca é menor que a do cadastro, e a cópia não referencia o projeto de contratos da Configuração só para ler um número.
 
 Os arquivos do Kernel são `TamanhosMaximosDosDocumentos`, `TamanhosMaximosDoAtendimento`, `TamanhosMaximosDoPesoPorAreaDoEnem` e `CodigoDaClassificacaoDeProtecao`. São constantes primitivas, em acordo com a [ADR-0186](0186-pecas-genericas-de-arquivo-enviado-em-projeto-compartilhado.md), que reserva o Kernel a tipos primitivos.
+
+## Emenda (2026-12-18) — leitura do estado publicado de outro módulo
+
+**Contexto.** Esta ADR mantém «queries de aggregate state» só por Kafka. A [ADR-0196](0196-o-calculo-da-classificacao-e-feito-por-processo-inteiro-e-fica-registrado-sem-mudar.md) decide que o Ingresso lê o cálculo publicado da classificação por leitura direta, sem mensagem.
+
+**Decisão.** A leitura do estado publicado de outro módulo pode ser feita por interface de leitura no `Contracts` do módulo dono, que não grava, conforme a [ADR-0170](0170-contexto-de-persistencia-unico-para-os-modulos-do-monolito.md) e a emenda de 18/12/2026 da [ADR-0014](0014-kafka-como-bus-assincrono-inter-modulos.md). A escrita e os eventos entre módulos continuam regidos pela ADR-0014 e pela ADR-0170, sem mudança.
+
+**Consequências.** O restante desta ADR (leitura de dados de referência do módulo Configuração, com cache) não muda.
