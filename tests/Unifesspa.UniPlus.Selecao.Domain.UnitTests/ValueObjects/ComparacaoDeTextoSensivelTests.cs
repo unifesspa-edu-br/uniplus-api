@@ -16,7 +16,7 @@ public sealed class ComparacaoDeTextoSensivelTests
     [Fact]
     public void ToString_DecisaoVigente_NaoRevelaDados()
     {
-        DecisaoVigenteDaInscricao decisao = new(Guid.NewGuid(), ResultadoDaDecisaoDaHomologacao.Indeferida, Guid.NewGuid(), TextoSensivelCifrado.Reidratar([1]));
+        DecisaoVigenteDaInscricao decisao = new(Guid.NewGuid(), ResultadoDaDecisaoDaHomologacao.Indeferida, Guid.NewGuid(), TextoSensivelCifrado.Reidratar([1]), default);
         decisao.ToString().Should().Be(nameof(DecisaoVigenteDaInscricao));
     }
 }

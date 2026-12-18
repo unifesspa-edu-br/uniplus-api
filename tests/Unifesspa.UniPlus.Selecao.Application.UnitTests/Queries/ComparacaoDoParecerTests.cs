@@ -25,7 +25,7 @@ public sealed class ComparacaoDoParecerTests
         if (cifra is not null)
             cifrador.DecifrarAsync(cifra, Arg.Any<CancellationToken>()).Returns(TextoSensivel.Criar(anterior));
         Guid motivo = Guid.NewGuid();
-        DecisaoVigenteDaInscricao vigente = new(Guid.NewGuid(), ResultadoDaDecisaoDaHomologacao.Indeferida, motivo, cifra);
+        DecisaoVigenteDaInscricao vigente = new(Guid.NewGuid(), ResultadoDaDecisaoDaHomologacao.Indeferida, motivo, cifra, default);
         bool resultado = await new ComparacaoDoParecer(cifrador).EhRepeticaoAsync(vigente.Resultado, motivo,
             novo is null ? null : TextoSensivel.Criar(novo), vigente, CancellationToken.None);
         resultado.Should().Be(esperado);
@@ -38,7 +38,7 @@ public sealed class ComparacaoDoParecerTests
     {
         ICifradorDeTextoSensivel cifrador = Substitute.For<ICifradorDeTextoSensivel>();
         Guid motivo = Guid.NewGuid();
-        DecisaoVigenteDaInscricao vigente = new(Guid.NewGuid(), ResultadoDaDecisaoDaHomologacao.Indeferida, motivo, TextoSensivelCifrado.Reidratar([1]));
+        DecisaoVigenteDaInscricao vigente = new(Guid.NewGuid(), ResultadoDaDecisaoDaHomologacao.Indeferida, motivo, TextoSensivelCifrado.Reidratar([1]), default);
         bool resultado = await new ComparacaoDoParecer(cifrador).EhRepeticaoAsync(
             mudaResultado ? ResultadoDaDecisaoDaHomologacao.Deferida : vigente.Resultado,
             mudaResultado ? motivo : Guid.NewGuid(), TextoSensivel.Criar("texto"), vigente, CancellationToken.None);

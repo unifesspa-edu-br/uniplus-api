@@ -32,7 +32,7 @@ public sealed class GravacaoDasDecisoesCenariosTests
     {
         CenarioGravacao c = await CenarioGravacao.CriarAsync();
         Guid anterior = Guid.NewGuid();
-        c.Vigentes[c.Ids[0]] = new(anterior, ResultadoDaDecisaoDaHomologacao.Indeferida, Guid.NewGuid(), null);
+        c.Vigentes[c.Ids[0]] = new(anterior, ResultadoDaDecisaoDaHomologacao.Indeferida, Guid.NewGuid(), null, default);
         await c.GravarAsync();
         c.Registros.Single(x => x.InscricaoId == c.Ids[0]).SubstituiId.Should().Be(anterior);
     }
