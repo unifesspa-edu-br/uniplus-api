@@ -25046,7 +25046,8 @@
       ],
       "oQueAconteceu": [
         "A fase ou etapa com banca que avalia a análise documental precisa declarar esse tipo de decisão para poder escolher motivos de indeferimento.",
-        "A lista de motivos inclui um tipo de decisão que a fase ou etapa não declara produzir."
+        "A lista de motivos inclui um tipo de decisão que a fase ou etapa não declara produzir.",
+        "Na retificação, a declaração do tipo de decisão não é cobrada na fase ou etapa em que a avaliação já começou na versão publicada vigente, pelo mesmo critério da recusa `avaliacao_iniciada`; ali a ausência fica como está. Nas demais fases e etapas, e em toda fase ou etapa que a retificação inclui, a conferência é integral."
       ],
       "comoResolver": [
         "Declare o tipo `ANALISE_DOCUMENTAL` na fase ou etapa indicada e escolha nela um motivo desfavorável desse tipo.",
