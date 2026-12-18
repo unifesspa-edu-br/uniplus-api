@@ -183,7 +183,6 @@ public sealed class PublicarRascunhoDeProcessoSeletivoCommandHandlerTests
             ("/identificacao/origemCandidatos", ProcessoSeletivoErrorCodes.OrigemCandidatosAusente),
             ("/identificacao/identificadorLegivel", ProcessoSeletivoErrorCodes.IdentificadorLegivelAusente),
             ("/identificacao/localidadeCodigoIbge", ProcessoSeletivoErrorCodes.LocalidadeAusente),
-            ("/atendimento", ConformidadeInsuficiente),
             ("/distribuicaoVagas", ConformidadeInsuficiente),
             ("/distribuicaoVagas", ConformidadeInsuficiente),
             ("/classificacao", ConformidadeInsuficiente),

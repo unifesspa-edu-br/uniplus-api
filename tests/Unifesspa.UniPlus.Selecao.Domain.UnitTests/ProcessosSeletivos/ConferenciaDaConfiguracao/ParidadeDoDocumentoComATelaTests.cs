@@ -77,12 +77,13 @@ public sealed class ParidadeDoDocumentoComATelaTests
         doDocumento.Select(static causa => (causa.Codigo, causa.Mensagem)).Should().Equal(daTela.Select(static causa => (causa.Codigo, causa.Mensagem)));
     }
 
-    [Theory(DisplayName = "Atendimento vazio ou ausente fica pendente na tela e no documento")]
+    [Theory(DisplayName = "Com prova presencial, atendimento vazio ou ausente fica pendente na tela e no documento")]
     [InlineData(false)]
     [InlineData(true)]
-    public void AtendimentoSemItens_TelaEDocumento_PendemIgualmente(bool incluirBlocoVazio)
+    public void AtendimentoSemItens_ComProva_TelaEDocumento_PendemIgualmente(bool incluirBlocoVazio)
     {
         ProcessoDeParidade processo = Montar("conforme");
+        processo.Processo.DefinirProvaPresencial(true, [new("1504208", "PA")], LimiteDeMunicipios).IsSuccess.Should().BeTrue();
         processo.Processo.DefinirAtendimentoEspecializado(AtendimentoEspecializado.Criar([], [], []).Value!).IsSuccess.Should().BeTrue();
         ConfiguracaoLida lida = Ler(processo, documento =>
         {
@@ -93,6 +94,25 @@ public sealed class ParidadeDoDocumentoComATelaTests
         IReadOnlyList<ItemConformidade> documento = ChecklistDeConformidade.AvaliarConformidade(lida.Configuracao, CadastrosDoDocumento(processo, lida));
         documento.Should().Equal(tela);
         documento.Should().ContainSingle(item => item.Codigo == "atendimento_especializado_ausente" && !item.Ok);
+    }
+
+    [Theory(DisplayName = "Sem prova presencial, atendimento vazio ou ausente é aceito na tela e no documento")]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void AtendimentoSemItens_SemProva_TelaEDocumento_Conformes(bool incluirBlocoVazio)
+    {
+        ProcessoDeParidade processo = Montar("conforme");
+        processo.Processo.DefinirProvaPresencial(false, [], LimiteDeMunicipios).IsSuccess.Should().BeTrue();
+        processo.Processo.DefinirAtendimentoEspecializado(AtendimentoEspecializado.Criar([], [], []).Value!).IsSuccess.Should().BeTrue();
+        ConfiguracaoLida lida = Ler(processo, documento =>
+        {
+            if (incluirBlocoVazio) documento["atendimento"] = new JsonObject();
+            return documento;
+        });
+        IReadOnlyList<ItemConformidade> tela = ChecklistDeConformidade.AvaliarConformidade(processo.Processo.Declaracao(), CadastrosDaTela(processo));
+        IReadOnlyList<ItemConformidade> documento = ChecklistDeConformidade.AvaliarConformidade(lida.Configuracao, CadastrosDoDocumento(processo, lida));
+        documento.Should().Equal(tela);
+        documento.Should().ContainSingle(item => item.Codigo == "atendimento_especializado_ausente" && item.Ok);
     }
 
     [Theory(DisplayName = "Cada espécie de item ofertado deixa o atendimento conforme na tela e no documento")]
