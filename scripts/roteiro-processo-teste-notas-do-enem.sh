@@ -82,7 +82,8 @@ setup_ofertas_por_grupo() {
             \"programaDeOferta\": \"REGULAR\",
             \"regimeDeFuncionamento\": \"EXTENSIVO\", \"formatoPedagogico\": \"PRESENCIAL\",
             \"regimeDeTurno\": \"REGULAR\", \"turnos\": [\"NOTURNO\"],
-            \"codigoEmec\": null, \"codigoNoSistemaAcademico\": null, \"vagasAnuaisAutorizadas\": null,
+            \"codigoEmec\": null, \"codigoNoSistemaAcademico\": null, \"identificadorDoCursoNoSistemaAcademico\": \"2876511\",
+            \"vagasAnuaisAutorizadas\": null,
             \"baseLegal\": null, \"atoAutorizacaoMec\": null
         }")
     fi
