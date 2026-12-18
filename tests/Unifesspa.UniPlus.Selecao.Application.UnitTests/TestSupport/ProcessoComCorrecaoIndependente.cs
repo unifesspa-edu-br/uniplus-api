@@ -104,7 +104,7 @@ internal static class ProcessoComCorrecaoIndependente
     {
         ContextoDeContagemDePrazos contexto = new(
             CalendarioDiasUteisCongelado.Criar(
-                Guid.CreateVersion7(), "2026", [DiaNaoUtilCongelado.Criar(new DateOnly(2026, 1, 1), "NACIONAL", null, null, null).Value!]).Value,
+                Guid.CreateVersion7(), "2026", CoberturaDoCalendarioCongelada.Criar(new DateOnly(2026, 1, 1), new DateOnly(2026, 12, 31)).Value, [DiaNaoUtilCongelado.Criar(new DateOnly(2026, 1, 1), "NACIONAL", null, null, null).Value!]).Value,
             FusoInstitucional: TimeZoneInfo.Utc);
         Result<ConfiguracaoAptaACongelar> conferida = ConfiguracaoAptaACongelar.Conferir(
             processo.Id, processo.Declaracao(), CadastrosDeTeste.Com(contexto, corretores: corretores, motivosEscolhidos: MotivosDeDecisaoDoProcessoDeTeste.Cobrindo(processo)).ComRegrasDo(processo));

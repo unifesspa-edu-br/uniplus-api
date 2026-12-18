@@ -184,6 +184,7 @@ internal static class ExemploDeProcessoSeletivoDadosDoEdital
         CalendarioDiasUteisCongelado.Criar(
             Guid.Parse("01930000-0000-7000-8000-0000000000ca"),
             "2026",
+            CoberturaDoCalendarioCongelada.Criar(new DateOnly(2026, 1, 1), new DateOnly(2026, 12, 31)).Value!,
             [
                 DiaNaoUtilCongelado.Criar(new DateOnly(2026, 1, 1), "NACIONAL", null, null, null).Value!,
                 DiaNaoUtilCongelado.Criar(new DateOnly(2026, 4, 5), "MUNICIPAL", "1504208", "Marabá", "PA").Value!,

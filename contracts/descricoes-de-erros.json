@@ -17015,6 +17015,22 @@
       ]
     },
     {
+      "codigo": "uniplus.selecao.calendario_dias_uteis_congelado.cobertura_invertida",
+      "requisitos": [
+        "UNI-REQ-0679"
+      ],
+      "oQueAconteceu": [
+        "O último dia coberto é anterior ao primeiro dia coberto."
+      ],
+      "comoResolver": [
+        "Corrija o período de cobertura no calendário vigente."
+      ],
+      "ondeAparece": [
+        "Publicação inicial do processo seletivo",
+        "Retificação em ato único"
+      ]
+    },
+    {
       "codigo": "uniplus.selecao.calendario_dias_uteis_congelado.dia_duplicado",
       "requisitos": [
         "UNI-REQ-0080"
@@ -17029,6 +17045,22 @@
       "comoResolver": [
         "A causa não está na configuração do processo, e nada nela corrige a recusa: o dado vem do\ncalendário de dias úteis vigente, cadastrado no módulo Configuração. Como a versão publicada\ncongela o calendário por valor, a correção é na origem, antes de publicar ou retificar:\ncadastre um calendário corrigido, que o cadastro confere ao criar, coloque-o em vigência\ne repita a operação.",
         "O cadastro recusa a repetição ao criar o calendário ([`data_duplicada_no_calendario`](/erros/uniplus.configuracao.calendario_dias_uteis.data_duplicada_no_calendario)).\nUm calendário vigente nessa condição indica dado gravado por caminho que não passou por essa\nconferência, e a causa é investigada pela equipe técnica do Uni+."
+      ],
+      "ondeAparece": [
+        "Publicação inicial do processo seletivo",
+        "Retificação em ato único"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.calendario_dias_uteis_congelado.dia_fora_da_cobertura",
+      "requisitos": [
+        "UNI-REQ-0679"
+      ],
+      "oQueAconteceu": [
+        "Uma data de dia não útil está fora do período de cobertura."
+      ],
+      "comoResolver": [
+        "Corrija a data ou o período de cobertura no calendário vigente."
       ],
       "ondeAparece": [
         "Publicação inicial do processo seletivo",
@@ -17121,6 +17153,22 @@
       "comoResolver": [
         "A causa não está na configuração do processo, e nada nela corrige a recusa: o dado vem do\ncalendário de dias úteis vigente, cadastrado no módulo Configuração. Como a versão publicada\ncongela o calendário por valor, a correção é na origem, antes de publicar ou retificar:\ncadastre um calendário corrigido, que o cadastro confere ao criar, coloque-o em vigência\ne repita a operação.",
         "O cadastro recusa a versão fora do limite ao criar o calendário ([`versao_do_calendario_tamanho`](/erros/uniplus.configuracao.calendario_dias_uteis.versao_do_calendario_tamanho)). Um\ncalendário vigente nessa condição indica dado gravado por caminho que não passou por essa\nconferência, e a causa é investigada pela equipe técnica do Uni+."
+      ],
+      "ondeAparece": [
+        "Publicação inicial do processo seletivo",
+        "Retificação em ato único"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.calendario_vigente.cobertura_nao_declarada",
+      "requisitos": [
+        "UNI-REQ-0679"
+      ],
+      "oQueAconteceu": [
+        "O calendário vigente não tem cobertura declarada."
+      ],
+      "comoResolver": [
+        "Declare a cobertura no calendário vigente."
       ],
       "ondeAparece": [
         "Publicação inicial do processo seletivo",

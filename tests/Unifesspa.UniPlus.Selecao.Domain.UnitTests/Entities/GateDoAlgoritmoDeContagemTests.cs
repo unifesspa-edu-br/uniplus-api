@@ -62,6 +62,7 @@ public sealed class GateDoAlgoritmoDeContagemTests
         CalendarioDiasUteisCongelado.Criar(
             Guid.CreateVersion7(),
             "2026",
+            CoberturaDeTeste.Para2026,
             [DiaNaoUtilCongelado.Criar(new DateOnly(2026, 1, 1), "NACIONAL", null, null, null).Value!]).Value,
         FusoInstitucional: TimeZoneInfo.FindSystemTimeZoneById(FusoInstitucional.ZoneId));
 

@@ -7,6 +7,8 @@ namespace Unifesspa.UniPlus.Selecao.Domain.Errors;
 /// </summary>
 public static class CalendarioDiasUteisCongeladoErrorCodes
 {
+    public const string CoberturaInvertida = "CalendarioDiasUteisCongelado.CoberturaInvertida";
+    public const string DiaForaDaCobertura = "CalendarioDiasUteisCongelado.DiaForaDaCobertura";
     public const string OrigemObrigatoria = "CalendarioDiasUteisCongelado.OrigemObrigatoria";
     public const string VersaoDoCalendarioObrigatoria = "CalendarioDiasUteisCongelado.VersaoDoCalendarioObrigatoria";
     public const string VersaoDoCalendarioTamanho = "CalendarioDiasUteisCongelado.VersaoDoCalendarioTamanho";

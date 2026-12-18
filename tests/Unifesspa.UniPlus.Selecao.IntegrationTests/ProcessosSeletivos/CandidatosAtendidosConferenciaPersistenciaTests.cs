@@ -166,6 +166,7 @@ public sealed class CandidatosAtendidosConferenciaPersistenciaTests : IClassFixt
         CalendarioDiasUteisCongelado.Criar(
             Guid.CreateVersion7(),
             "2026",
+            CoberturaDoCalendarioCongelada.Criar(new DateOnly(2026, 1, 1), new DateOnly(2026, 12, 31)).Value!,
             [DiaNaoUtilCongelado.Criar(new DateOnly(2026, 1, 1), "NACIONAL", null, null, null).Value!]).Value,
         FusoInstitucional: TimeZoneInfo.FindSystemTimeZoneById(FusoInstitucional.ZoneId));
 

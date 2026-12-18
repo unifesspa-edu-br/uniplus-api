@@ -18,6 +18,7 @@ internal static class ContagemDePrazosDeTeste
         CalendarioDiasUteisCongelado.Criar(
             Guid.CreateVersion7(),
             "2026",
+            CoberturaDoCalendarioCongelada.Criar(DateOnly.MinValue, DateOnly.MaxValue).Value!,
             [DiaNaoUtilCongelado.Criar(new DateOnly(2026, 1, 1), "NACIONAL", null, null, null).Value!]).Value,
         FusoInstitucional: TimeZoneInfo.FindSystemTimeZoneById(FusoInstitucional.ZoneId));
 

@@ -10,7 +10,7 @@ public sealed class HoraOriginalNaContagemDeDatasUteisTests
     public void Calcular_DivulgacaoEmFeriadoAntesDoSalto_PreservaHoraOriginalNoFim()
     {
         DiaNaoUtilCongelado feriado = DiaNaoUtilCongelado.Criar(new DateOnly(2026, 3, 3), "NACIONAL", null, null, null).Value!;
-        CalendarioDiasUteisCongelado calendario = CalendarioDiasUteisCongelado.Criar(Guid.NewGuid(), "1", [feriado]).Value!;
+        CalendarioDiasUteisCongelado calendario = CalendarioDiasUteisCongelado.Criar(Guid.NewGuid(), "1", DadosDoPrazo.Cobertura, [feriado]).Value!;
         LocalidadeRegente localidade = LocalidadeRegente.Criar("1504208", "Marabá", "PA").Value!;
         DiasUteisDaLocalidade dias = DiasUteisDaLocalidade.De(calendario, localidade, DadosDoPrazo.FusoComTransicoesEmDiasUteis());
         DateTimeOffset divulgacao = new(2026, 3, 3, 2, 30, 0, TimeSpan.FromHours(-3));

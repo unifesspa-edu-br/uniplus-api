@@ -29,7 +29,7 @@ public sealed class CaminhosDeRecusaNoEnvelopeTests
     [Fact]
     public void LerCalendarioDiasUteis_VersaoForaDaFormaCanonica_RecusaComCaminhoDoDocumento()
     {
-        CalendarioDiasUteisCongelado calendario = CalendarioDiasUteisCongelado.Criar(Guid.NewGuid(), "2026", [DiaNaoUtilCongelado.Criar(new DateOnly(2026, 1, 1), "NACIONAL", null, null, null).Value!]).Value!;
+        CalendarioDiasUteisCongelado calendario = CalendarioDiasUteisCongelado.Criar(Guid.NewGuid(), "2026", CoberturaDoCalendarioCongelada.Criar(new DateOnly(2026, 1, 1), new DateOnly(2026, 12, 31)).Value!, [DiaNaoUtilCongelado.Criar(new DateOnly(2026, 1, 1), "NACIONAL", null, null, null).Value!]).Value!;
         JsonObject bloco = JsonNode.Parse(SerializacaoDoEdital.SerializarCalendarioDiasUteis(calendario).ToJsonString())!.AsObject();
         bloco["versaoDoCalendario"] = " 2026 ";
         LeitorEnvelope leitor = new();

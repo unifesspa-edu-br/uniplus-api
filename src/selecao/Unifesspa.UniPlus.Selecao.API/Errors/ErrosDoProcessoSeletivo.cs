@@ -3,6 +3,7 @@ namespace Unifesspa.UniPlus.Selecao.API.Errors;
 using Microsoft.AspNetCore.Http;
 
 using Unifesspa.UniPlus.Infrastructure.Core.Errors;
+using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Application.Commands.ProcessosSeletivos;
 using Unifesspa.UniPlus.Selecao.Application.Queries.ProcessosSeletivos;
 using Unifesspa.UniPlus.Selecao.Domain.Errors;
@@ -61,6 +62,8 @@ internal static class ErrosDoProcessoSeletivo
 
     private static IEnumerable<KeyValuePair<string, DomainErrorMapping>> CalendarioDeDiasUteisCongelado() =>
     [
+        new(CalendarioDiasUteisCongeladoErrorCodes.CoberturaInvertida, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.calendario_dias_uteis_congelado.cobertura_invertida", "Cobertura do calendário invertida")),
+        new(CalendarioDiasUteisCongeladoErrorCodes.DiaForaDaCobertura, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.calendario_dias_uteis_congelado.dia_fora_da_cobertura", "Dia não útil fora da cobertura do calendário")),
         new(CalendarioDiasUteisCongeladoErrorCodes.OrigemObrigatoria, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.calendario_dias_uteis_congelado.origem_obrigatoria", "Identificador do calendário de origem é obrigatório")),
         new(CalendarioDiasUteisCongeladoErrorCodes.VersaoDoCalendarioObrigatoria, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.calendario_dias_uteis_congelado.versao_do_calendario_obrigatoria", "Versão do calendário é obrigatória")),
         new(CalendarioDiasUteisCongeladoErrorCodes.VersaoDoCalendarioTamanho, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.calendario_dias_uteis_congelado.versao_do_calendario_tamanho", "Versão do calendário excede o tamanho permitido")),
@@ -86,6 +89,7 @@ internal static class ErrosDoProcessoSeletivo
 
     private static IEnumerable<KeyValuePair<string, DomainErrorMapping>> CatalogosDeApoio() =>
     [
+        new(LeituraDoCalendarioVigente.CoberturaNaoDeclarada, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.calendario_vigente.cobertura_nao_declarada", "O calendário vigente não declara a cobertura")),
         new("GrupoAreaEnemSnapshot.CodigoObrigatorio", new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.grupo_area_enem_snapshot.codigo_obrigatorio", "Código do grupo de área do ENEM é obrigatório")),
         new("GrupoAreaEnemSnapshot.RotuloObrigatorio", new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.grupo_area_enem_snapshot.rotulo_obrigatorio", "Rótulo do grupo de área do ENEM é obrigatório")),
         new("GrupoAreaEnemSnapshot.CaractereInvalido", new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.grupo_area_enem_snapshot.caractere_invalido", "Grupo de área do ENEM contém caractere nulo, de controle, de formatação ou que não é texto")),

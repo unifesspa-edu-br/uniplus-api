@@ -38,6 +38,8 @@ public sealed class CalendarioRecusadoNoEnvelopeTests
             ["presente"] = true,
             ["origemId"] = "11111111-1111-1111-1111-111111111111",
             ["versaoDoCalendario"] = "exemplo",
+            ["inicioDaCobertura"] = "2026-01-01",
+            ["fimDaCobertura"] = "2026-12-31",
             ["diasNaoUteis"] = dias,
         }
     };
