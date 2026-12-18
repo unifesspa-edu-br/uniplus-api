@@ -34,6 +34,13 @@ public sealed class PedidoDeEmail
     public int Tentativas { get; set; }
     public byte[]? ConteudoCifrado { get; set; }
 
+    internal void MarcarComoAceiteIncerto(DateTimeOffset instante)
+    {
+        Situacao = SituacaoDoPedidoDeEmail.AceiteIncerto;
+        IncertoEm = instante;
+        AtualizadoEm = instante;
+    }
+
     public static Task<PedidoDeEmail> CriarAsync(EnviarEmail email, IUniPlusEncryptionService cifra, DateTimeOffset instante, CancellationToken ct) =>
         CriarAsync(email, cifra, instante, NullLogger.Instance, ct);
 

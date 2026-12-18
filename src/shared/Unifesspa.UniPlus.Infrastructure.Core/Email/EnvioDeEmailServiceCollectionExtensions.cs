@@ -58,6 +58,7 @@ public static class EnvioDeEmailServiceCollectionExtensions
     private static void AddRegistroDePedidosDeEmail(IServiceCollection services, IConfiguration configuration)
     {
         services.TryAddScoped<IRegistroDePedidosDeEmail, RegistroDePedidosDeEmail>();
+        services.TryAddScoped<IRegistroDeAceiteIncertoDeEmail, RegistroDePedidosDeEmail>();
         services.AddOptions<EmailEntregaOptions>()
             .Bind(configuration.GetSection(EmailEntregaOptions.SectionName))
             .ValidateOnStart();
@@ -91,11 +92,14 @@ public static class EnvioDeEmailServiceCollectionExtensions
         ArgumentNullException.ThrowIfNull(opts);
         ArgumentNullException.ThrowIfNull(configuration);
 
-        // Explícito, e não pela varredura do assembly compartilhado: o handler só pode existir nos
+        // Descoberta explícita: os tratadores só podem existir nos
         // hosts que registram o transporte (AddEnvioDeEmail).
         opts.Discovery.IncludeType<EntregaDeEmail>();
+        opts.Discovery.IncludeType<ConversaoDoPedidoAntigoDeEmail>();
         opts.PublishMessage<EntregarEmail>().ToPostgresqlQueue(FilaDeEnvio);
         opts.ListenToPostgresqlQueue(FilaDeEnvio).MaximumParallelMessages(EnviosSimultaneos(configuration));
+        opts.Policies.Add<TransacaoDaConversaoDoPedidoAntigo>();
+        opts.CodeGeneration.AlwaysUseServiceLocationFor<IRegistroDeAceiteIncertoDeEmail>();
     }
 
     internal static int EnviosSimultaneos(IConfiguration configuration)
