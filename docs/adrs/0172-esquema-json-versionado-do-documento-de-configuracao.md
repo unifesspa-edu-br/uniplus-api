@@ -503,3 +503,11 @@ A conferência das modalidades alcançadas pela condição e das bancas segue a 
 **Consequências.** Nenhum código de erro novo, nenhuma migration e nenhuma mudança no contrato REST. O registro da configuração publicada grava o bloco de atendimento vazio quando o processo não tem item, e a leitura e a exportação reproduzem o mesmo bloco. A conferência `atendimento_especializado_ausente` passa a depender da declaração da prova presencial; a retificação que passa a declarar prova presencial já exige o item.
 
 **Referências.** [api#3889](https://github.com/unifesspa-edu-br/uniplus-api/issues/3889); [api#3818](https://github.com/unifesspa-edu-br/uniplus-api/issues/3818).
+
+## Emenda (2026-12-18) — o documento declara a importação das notas do INEP, a fase que contém a etapa e o bloco de preenchimento das vagas
+
+**Contexto.** Os documentos de configuração precisam declarar o tipo novo de fase «Importação das notas do INEP» e referenciar a fase que contém a etapa de nota ([ADR-0158](0158-recurso-quem-recorre-ciclo-banca-e-decisoes.md), Emenda 20). A [ADR-0196](0196-o-calculo-da-classificacao-e-feito-por-processo-inteiro-e-fica-registrado-sem-mudar.md) cria o bloco único de preenchimento das vagas e limita a precisão da nota.
+
+**Decisão.** O formato vigente usa `tipoFaseCodigo`, `faseChave`, `bancasRequeridas` e `motivosDeDecisao` para declarar o tipo novo, a fase que contém a etapa, as bancas exigidas e os motivos. A retificação altera os valores e os vínculos autorizados (ADR-0175, Emenda 15) e preserva a identidade da etapa. O bloco novo `preenchimentoDasVagas` declara a ordem de ocupação, o quadro de remanejamento e o momento do remanejamento, cada um citando uma regra do catálogo, e a lista de modalidades quando o conjunto é fechado. A precisão da nota admite no máximo 4 casas.
+
+**Consequências.** Os documentos de configuração dos editais ganham revisão nova com essas declarações; esta ADR não fixa o número da revisão. O esquema do formato só muda quando houver mudança de contrato, como a prevista para `preenchimentoDasVagas`, e a chave nova entra na próxima forma da versão publicada (ADR-0109, Emenda 20).
