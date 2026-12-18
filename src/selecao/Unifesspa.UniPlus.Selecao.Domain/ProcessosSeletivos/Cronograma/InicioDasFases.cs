@@ -29,14 +29,20 @@ public sealed record InicioDasFases(IReadOnlyList<FasesDaVersaoPublicada> Versoe
     /// demais, depois a ordem em que os dados foram listados.
     /// </summary>
     internal IReadOnlyList<DadoQuePodeIniciarAFase> PrimeirosDados(DateTimeOffset agora) =>
-        Apuracao(agora).PrimeirosDeTodos();
+        ApuracaoDoInicioDasFases.PrimeirosDeTodos(Apuracao(agora));
 
     /// <summary>O primeiro dado de cada fase que a inicia, entre os que pertencem à própria fase.</summary>
     internal IReadOnlyList<DadoQuePodeIniciarAFase> PrimeirosDadosDaPropriaFase(DateTimeOffset agora) =>
-        Apuracao(agora).PrimeirosDaPropriaFase();
+        ApuracaoDoInicioDasFases.PrimeirosDaPropriaFase(Apuracao(agora));
 
-    private ApuracaoDoInicioDasFases Apuracao(DateTimeOffset agora) =>
-        new(Versoes, Dados.AteOInstante(agora), agora, DadosAvaliaveisDaPropriaFase(agora), DadosAvaliaveisDeEtapaOuInscricao(agora));
+    private ContextoDaApuracaoDoInicio Apuracao(DateTimeOffset agora)
+    {
+        DadosDoInicioDasFases dados = Dados.AteOInstante(agora);
+        List<DadoAAvaliar> daPropriaFase = DadosAvaliaveisDaPropriaFase(agora);
+        ILookup<Guid, DadoAAvaliar> todosPorFase = daPropriaFase.Concat(DadosAvaliaveisDeEtapaOuInscricao(agora))
+            .ToLookup(static dado => dado.Dado.TipoFaseOrigemId);
+        return new(Versoes, dados, agora, daPropriaFase, todosPorFase, [], []);
+    }
 
     /// <summary>
     /// As etapas que começaram, pela identidade da etapa: o período próprio já abriu enquanto a versão que o declarava
