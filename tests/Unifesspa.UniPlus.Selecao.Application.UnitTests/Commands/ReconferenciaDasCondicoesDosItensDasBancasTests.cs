@@ -7,6 +7,7 @@ using AwesomeAssertions;
 using Unifesspa.UniPlus.Configuracao.Contracts;
 using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
 using Unifesspa.UniPlus.Kernel.Results;
+using Unifesspa.UniPlus.Regras.Services;
 using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Regras.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Application.Commands.ProcessosSeletivos;
@@ -46,7 +47,7 @@ public sealed class ReconferenciaDasCondicoesDosItensDasBancasTests
         DadoCandidatoView dado = CatalogoDoConjuntoBasico.Dados.First(static dado => dado.DominioValor == TipoDoDado.SimOuNao);
         ProcessoSeletivo processo = Processo(Predicado(dado.Codigo, Operador.Igual, true));
         CatalogoVivo catalogo = Catalogo([dado with { Ativo = false }]);
-        FieldError recusa = ReconferenciaDasCondicoesDosItensDasBancas.Conferir(processo, ReconferenciaDasCondicoesDosItensDasBancas.Catalogo(processo, catalogo)).Should().ContainSingle().Which;
+        FieldError recusa = ReconferenciaDasCondicoesDosItensDasBancas.Conferir(processo, ReconferenciaDasCondicoesDosItensDasBancas.Catalogo(processo, catalogo, ListasVaziasJaGravadas.Todas)).Should().ContainSingle().Which;
         recusa.Field.Should().Be("fases[0].bancasRequeridas[0].itensDeConferencia[0].condicoes[0][0].dado");
         recusa.Error.Code.Should().Be("PredicadoDnf.DadoDesconhecido");
     }
@@ -70,7 +71,7 @@ public sealed class ReconferenciaDasCondicoesDosItensDasBancasTests
             valor.Codigo == "PRETA" ? valor with { Ativo = false } : valor)];
         ProcessoSeletivo processo = Processo(Predicado("COR_RACA", Operador.Igual, "PRETA"));
         CatalogoVivo catalogo = Catalogo([dado with { ValoresDominioDeclarados = valores }]);
-        FieldError recusa = ReconferenciaDasCondicoesDosItensDasBancas.Conferir(processo, ReconferenciaDasCondicoesDosItensDasBancas.Catalogo(processo, catalogo)).Should().ContainSingle().Which;
+        FieldError recusa = ReconferenciaDasCondicoesDosItensDasBancas.Conferir(processo, ReconferenciaDasCondicoesDosItensDasBancas.Catalogo(processo, catalogo, ListasVaziasJaGravadas.Todas)).Should().ContainSingle().Which;
         recusa.Field.Should().EndWith(".condicoes[0][0].valor");
         recusa.Error.Code.Should().Be("PredicadoDnf.ValorForaDoDominio");
     }
@@ -81,8 +82,8 @@ public sealed class ReconferenciaDasCondicoesDosItensDasBancasTests
         ProcessoSeletivo semCondicoes = Processo(null);
         ProcessoSeletivo vazio = Processo(PredicadoDnf.SemClausula);
         CatalogoVivo catalogo = Catalogo([]);
-        ReconferenciaDasCondicoesDosItensDasBancas.Conferir(semCondicoes, ReconferenciaDasCondicoesDosItensDasBancas.Catalogo(semCondicoes, catalogo)).Should().BeEmpty();
-        ReconferenciaDasCondicoesDosItensDasBancas.Conferir(vazio, ReconferenciaDasCondicoesDosItensDasBancas.Catalogo(vazio, catalogo)).Should().BeEmpty();
+        ReconferenciaDasCondicoesDosItensDasBancas.Conferir(semCondicoes, ReconferenciaDasCondicoesDosItensDasBancas.Catalogo(semCondicoes, catalogo, ListasVaziasJaGravadas.Todas)).Should().BeEmpty();
+        ReconferenciaDasCondicoesDosItensDasBancas.Conferir(vazio, ReconferenciaDasCondicoesDosItensDasBancas.Catalogo(vazio, catalogo, ListasVaziasJaGravadas.Todas)).Should().BeEmpty();
     }
 
     [Fact]
@@ -90,7 +91,7 @@ public sealed class ReconferenciaDasCondicoesDosItensDasBancasTests
     {
         DadoCandidatoView dado = CatalogoDoConjuntoBasico.Dados.First(static dado => dado.DominioValor == TipoDoDado.SimOuNao);
         ProcessoSeletivo processo = Processo(Predicado(dado.Codigo, Operador.Igual, true));
-        ReconferenciaDasCondicoesDosItensDasBancas.Conferir(processo, ReconferenciaDasCondicoesDosItensDasBancas.Catalogo(processo, Catalogo([dado]))).Should().BeEmpty();
+        ReconferenciaDasCondicoesDosItensDasBancas.Conferir(processo, ReconferenciaDasCondicoesDosItensDasBancas.Catalogo(processo, Catalogo([dado]), ListasVaziasJaGravadas.Todas)).Should().BeEmpty();
     }
 
     [Fact]

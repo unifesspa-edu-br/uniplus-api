@@ -9,6 +9,7 @@ using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
 using Unifesspa.UniPlus.Regras.Entradas;
 using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Regras.Formularios;
+using Unifesspa.UniPlus.Regras.Services;
 using Unifesspa.UniPlus.Regras.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Application.Commands.ProcessosSeletivos;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
@@ -23,7 +24,7 @@ public sealed class ListasVaziasDasBancasTests
     {
         ContextoDoCatalogo catalogo = Catalogo();
         ProcessoSeletivo processo = Processo();
-        ReconferenciaDasCondicoesDosItensDasBancas.Conferir(processo, catalogo).Should().BeEmpty();
+        ReconferenciaDasCondicoesDosItensDasBancas.Conferir(processo, catalogo.ComListasJaGravadas(ListasVaziasJaGravadas.Todas)).Should().BeEmpty();
         ItemDeConferenciaInput item = new("item", "Texto", [[new CondicaoPrecondicaoInput("COR", "ALGUM_DE", JsonSerializer.SerializeToElement(Array.Empty<string>()))]]);
         ConferenciaDasCondicoesDosItensDaBanca.Conferir([item], "banca", catalogo)
             .Should().ContainSingle().Which.Error.Message.Should().Contain("Informe ao menos um valor.");

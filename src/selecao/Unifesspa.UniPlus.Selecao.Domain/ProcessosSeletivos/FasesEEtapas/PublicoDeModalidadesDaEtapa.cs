@@ -131,7 +131,7 @@ public sealed record PublicoDeModalidadesDaEtapa
         Dictionary<string, DescritorDadoCandidato> vocabulario = new(StringComparer.Ordinal) { [dado.Codigo] = descritor };
         Dictionary<string, DominioDeValores> dominios = new(StringComparer.Ordinal) { [dado.Codigo] = DominioDeValores.PorFormato(static _ => true) };
         return PredicadoDnfValidador.Validar(PredicadoDnf.CriarDeCondicoesAgrupadas([.. comparacoes.Condicoes.Select(static c => (0, c))]).Value!,
-            vocabulario, dominiosDinamicos: dominios).IsSuccess;
+            vocabulario, dominiosDinamicos: dominios, listasVaziasJaGravadas: ListasVaziasJaGravadas.Todas).IsSuccess;
     }
 
     internal static DescritorDadoCandidato? Descritor(DadoDoCatalogo dado)

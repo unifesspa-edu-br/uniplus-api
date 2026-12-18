@@ -95,7 +95,7 @@ internal static class ConferenciaDoItemNoCatalogo
     /// envelope guardam o grupo plano, e a recusa aponta o campo plano: <c>exibicao</c> e <c>predicadoObrigatoriedade</c>.
     /// </summary>
     public static List<FieldError> DoGrupoGravado(ExibicaoEObrigatoriedade regras, ContextoDoCatalogo contexto) =>
-        [.. DoGrupo(regras.Exibicao, regras.Obrigatoriedade.Predicado, contexto.ComTudoJaGravado()).Select(static erro => NoPlano(erro, RegrasNoGrupo, CamposPlanosDoGrupo))];
+        [.. DoGrupo(regras.Exibicao, regras.Obrigatoriedade.Predicado, contexto).Select(static erro => NoPlano(erro, RegrasNoGrupo, CamposPlanosDoGrupo))];
 
     private static FieldError NoPlano(FieldError erro, string regrasNaParte, (string NasRegras, string NoPlano)[] camposPlanos) =>
         erro.Field is { } campo && campo.StartsWith(regrasNaParte, StringComparison.Ordinal)
@@ -124,7 +124,7 @@ internal static class ConferenciaDoItemNoCatalogo
             return erros;
         }
 
-        erros.AddRange(Semantica(dado, item.TipoDeCampo, RegrasLidasDoCampo.De(item.Regras), contexto.ComTudoJaGravado())
+        erros.AddRange(Semantica(dado, item.TipoDeCampo, RegrasLidasDoCampo.De(item.Regras), contexto)
             .Select(static erro => NoPlano(erro, RegrasNoItem, CamposPlanosDoItem)));
         return erros;
     }

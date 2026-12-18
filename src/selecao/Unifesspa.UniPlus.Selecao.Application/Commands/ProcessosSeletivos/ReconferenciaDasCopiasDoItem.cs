@@ -10,6 +10,7 @@ using Kernel.Results;
 
 using Unifesspa.UniPlus.Configuracao.Contracts;
 using Unifesspa.UniPlus.Regras.Formularios;
+using Unifesspa.UniPlus.Regras.Services;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Coleta;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Edicao;
 
@@ -48,12 +49,12 @@ internal static class ReconferenciaDasCopiasDoItem
     /// </summary>
     public static Result<CopiasConferidas> Conferir(
         ProcessoSeletivo processo, IReadOnlyList<DadoCandidatoView> catalogoDeDados, IReadOnlySet<string>? dadosJaColetados,
-        IReadOnlyDictionary<string, string>? descricoesDasModalidades = null, IReadOnlySet<DadoColetado>? substituidos = null)
+        IReadOnlyDictionary<string, string>? descricoesDasModalidades = null, IReadOnlySet<DadoColetado>? substituidos = null, ListasVaziasJaGravadas? listas = null)
     {
         ArgumentNullException.ThrowIfNull(processo);
         ArgumentNullException.ThrowIfNull(catalogoDeDados);
 
-        ContextoDoCatalogo contexto = ContextoDoCatalogo.De(processo, catalogoDeDados, descricoesDasModalidades);
+        ContextoDoCatalogo contexto = ContextoDoCatalogo.De(processo, catalogoDeDados, descricoesDasModalidades).ComListasJaGravadas(listas ?? ListasVaziasJaGravadas.Nenhuma);
         IReadOnlySet<DadoColetado> trocados = substituidos ?? new HashSet<DadoColetado>();
 
         return DadoNaoColetavel(processo, contexto, trocados)

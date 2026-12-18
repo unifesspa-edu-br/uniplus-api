@@ -31,7 +31,7 @@ internal sealed record ContextoDoCatalogo(
 {
     public ListasVaziasJaGravadas ListasVaziasJaGravadas { get; init; } = ListasVaziasJaGravadas.Nenhuma;
 
-    public ContextoDoCatalogo ComTudoJaGravado() => this with { ListasVaziasJaGravadas = ListasVaziasJaGravadas.Todas };
+    public ContextoDoCatalogo ComListasJaGravadas(ListasVaziasJaGravadas listas) => this with { ListasVaziasJaGravadas = listas };
 
     public IReadOnlySet<string> DadosDeModalidadeSemConferenciaDeValor { get; init; } = new HashSet<string>(StringComparer.Ordinal);
 
