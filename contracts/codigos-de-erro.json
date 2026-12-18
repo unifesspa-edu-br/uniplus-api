@@ -4637,6 +4637,11 @@
       "titulo": "A configuração do processo mudou durante a operação"
     },
     {
+      "codigo": "uniplus.selecao.ato_da_banca.designacao_mudou",
+      "status": 409,
+      "titulo": "Designação da banca mudou"
+    },
+    {
       "codigo": "uniplus.selecao.ato_do_processo.anexo_nome_invalido",
       "status": 422,
       "titulo": "Nome do anexo do ato inválido"
@@ -7865,6 +7870,81 @@
       "codigo": "uniplus.selecao.opcoes_do_dado.rotulo_invalido",
       "status": 422,
       "titulo": "Informe um rótulo válido para a opção"
+    },
+    {
+      "codigo": "uniplus.selecao.parecer_da_inscricao.deferimento_sem_sugestao",
+      "status": 422,
+      "titulo": "Deferimento sem sugestão favorável"
+    },
+    {
+      "codigo": "uniplus.selecao.parecer_da_inscricao.fase_anterior_nao_concluida",
+      "status": 409,
+      "titulo": "Fase anterior não concluída"
+    },
+    {
+      "codigo": "uniplus.selecao.parecer_da_inscricao.indeferimento_em_lote",
+      "status": 422,
+      "titulo": "Indeferimento de uma inscrição por vez"
+    },
+    {
+      "codigo": "uniplus.selecao.parecer_da_inscricao.inscricao_nao_disponivel",
+      "status": 422,
+      "titulo": "Inscrição indisponível"
+    },
+    {
+      "codigo": "uniplus.selecao.parecer_da_inscricao.inscricoes_repetidas",
+      "status": 422,
+      "titulo": "Inscrição repetida no pedido"
+    },
+    {
+      "codigo": "uniplus.selecao.parecer_da_inscricao.lote_acima_do_limite",
+      "status": 422,
+      "titulo": "Quantidade de inscrições acima do limite"
+    },
+    {
+      "codigo": "uniplus.selecao.parecer_da_inscricao.motivo_com_sentido_incompativel",
+      "status": 422,
+      "titulo": "Motivo incompatível com o resultado"
+    },
+    {
+      "codigo": "uniplus.selecao.parecer_da_inscricao.motivo_nao_aceito",
+      "status": 422,
+      "titulo": "Motivo não aceito nesta fase"
+    },
+    {
+      "codigo": "uniplus.selecao.parecer_da_inscricao.motivo_nao_informado",
+      "status": 422,
+      "titulo": "Motivo não informado"
+    },
+    {
+      "codigo": "uniplus.selecao.parecer_da_inscricao.parecer_repetido",
+      "status": 422,
+      "titulo": "Parecer já registrado"
+    },
+    {
+      "codigo": "uniplus.selecao.parecer_da_inscricao.resultado_invalido",
+      "status": 422,
+      "titulo": "Resultado inválido"
+    },
+    {
+      "codigo": "uniplus.selecao.parecer_da_inscricao.resultado_ja_publicado",
+      "status": 409,
+      "titulo": "Resultado já publicado"
+    },
+    {
+      "codigo": "uniplus.selecao.parecer_da_inscricao.sem_inscricoes",
+      "status": 422,
+      "titulo": "Nenhuma inscrição informada"
+    },
+    {
+      "codigo": "uniplus.selecao.parecer_da_inscricao.texto_invalido",
+      "status": 422,
+      "titulo": "Texto complementar inválido"
+    },
+    {
+      "codigo": "uniplus.selecao.parecer_da_inscricao.texto_nao_admitido_no_deferimento",
+      "status": 422,
+      "titulo": "Texto complementar não admitido"
     },
     {
       "codigo": "uniplus.selecao.prazo_de_emissao.detalhes_sem_prazo",
