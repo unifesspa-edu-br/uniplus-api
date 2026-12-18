@@ -74,7 +74,7 @@ public sealed class DecisoesDaHomologacaoRestricoesTests(ProcessoSeletivoDbFixtu
 
     private static MotivoDeDecisao CriarMotivo() =>
         MotivoDeDecisao.Criar(new CamposDoMotivo(TipoMotivoDeDecisao.HomologacaoDasInscricoes.Codigo(),
-            "MOTIVO_TESTE", "Motivo fictício", null, SentidoDoMotivo.Desfavoravel)).Value!;
+            $"TESTE_{Guid.NewGuid():N}".ToUpperInvariant(), "Motivo fictício", null, SentidoDoMotivo.Desfavoravel)).Value!;
 
     private static async Task<PostgresException> CopiarAsync(NpgsqlConnection conexao, Guid id, string anterior, string item, string ciclo, string resultado, string texto) =>
         (await FluentActions.Awaiting(() => InserirCopiaAsync(conexao, id, anterior, item, ciclo, resultado, texto)).Should().ThrowAsync<PostgresException>()).Which;

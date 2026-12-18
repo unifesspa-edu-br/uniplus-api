@@ -14,7 +14,7 @@ using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Repositories;
 /// </summary>
 public sealed class FontesDaAvaliacaoIniciadaNoLugarCompoeOHostTests : IClassFixture<SelecaoApiFactory>
 {
-    private static readonly Type[] FontesEsperadas = [];
+    private static readonly Type[] FontesEsperadas = [typeof(FonteDaAvaliacaoDaHomologacao)];
 
     private readonly SelecaoApiFactory _factory;
 
