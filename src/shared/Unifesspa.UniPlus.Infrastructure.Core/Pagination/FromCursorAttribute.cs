@@ -30,6 +30,24 @@ public sealed class FromCursorAttribute : ModelBinderAttribute
         BindingSource = Microsoft.AspNetCore.Mvc.ModelBinding.BindingSource.Query;
     }
 
+    private int? _limiteDaAcao;
+
+    /// <summary>
+    /// Permite que cada endpoint defina o máximo de itens por página adequado à sua consulta;
+    /// quando ausente, vale o máximo global da paginação por cursor (ADR-0026).
+    /// </summary>
+    public int LimiteMaximo
+    {
+        get => _limiteDaAcao ?? 0;
+        init
+        {
+            ArgumentOutOfRangeException.ThrowIfLessThan(value, 1);
+            _limiteDaAcao = value;
+        }
+    }
+
+    internal int? LimiteDaAcao => _limiteDaAcao;
+
     /// <summary>Identificador do recurso embutido no payload do cursor (ex.: <c>"editais"</c>).</summary>
     public string Resource { get; }
 
