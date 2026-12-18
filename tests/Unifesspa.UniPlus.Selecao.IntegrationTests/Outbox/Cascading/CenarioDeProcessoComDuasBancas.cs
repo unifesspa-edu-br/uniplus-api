@@ -113,17 +113,21 @@ internal sealed class CenarioDeProcessoComDuasBancas(CascadingFixture fixture)
 
     internal async Task ConcluirFaseAnteriorAsync(CenarioDaRetificacaoAtomica cenario)
     {
-        cenario.Relogio!.Advance(TimeSpan.FromDays(11));
+        var relogio = cenario.Relogio ?? throw new InvalidOperationException("O cenário exige um relógio controlado.");
+        relogio.Advance(TimeSpan.FromDays(11));
         PublicarProdutoDoEditalEndpointTests.ItensDoTeste itens =
             await PublicarProdutoDoEditalEndpointTests.ConsultarPreliminarEDefinitivoAsync(cenario.Cliente, cenario.ProcessoId);
         foreach (Guid item in new[] { itens.Preliminar, itens.Definitivo })
-        {
-            Guid documento = await PublicarAtoAvulsoEndpointTests.SemearDocumentoAsync(fixture.Factory, cenario.ProcessoId, TiposDeMidiaDeArquivo.Pdf, "lista.pdf");
-            var opcoes = new PublicarProdutoDoEditalEndpointTests.OpcoesDaPublicacao { DataDoAto = cenario.Relogio.GetUtcNow().ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) };
-            using HttpResponseMessage resposta = await PublicarProdutoDoEditalEndpointTests.PublicarAsync(cenario.Cliente, cenario.ProcessoId, item, documento, opcoes);
-            resposta.StatusCode.Should().Be(HttpStatusCode.Created, await resposta.Content.ReadAsStringAsync());
-        }
-        cenario.Relogio.Advance(TimeSpan.FromDays(20));
+            await PublicarProdutoAsync(cenario, item, relogio.GetUtcNow());
+        relogio.Advance(TimeSpan.FromDays(20));
+    }
+
+    private async Task PublicarProdutoAsync(CenarioDaRetificacaoAtomica cenario, Guid item, DateTimeOffset instante)
+    {
+        Guid documento = await PublicarAtoAvulsoEndpointTests.SemearDocumentoAsync(fixture.Factory, cenario.ProcessoId, TiposDeMidiaDeArquivo.Pdf, "lista.pdf");
+        var opcoes = new PublicarProdutoDoEditalEndpointTests.OpcoesDaPublicacao { DataDoAto = instante.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) };
+        using HttpResponseMessage resposta = await PublicarProdutoDoEditalEndpointTests.PublicarAsync(cenario.Cliente, cenario.ProcessoId, item, documento, opcoes);
+        resposta.StatusCode.Should().Be(HttpStatusCode.Created, await resposta.Content.ReadAsStringAsync());
     }
 
     private static JsonObject NovaFaseComDuasBancas()

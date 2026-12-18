@@ -37,21 +37,30 @@ public sealed class RetificacaoComRetiradaDeBancaTests(CascadingFixture fixture)
         OpcoesDoProcessoSeletivoPublicavel opcoes = CenarioDeProcessoComDuasBancas.ProcessoComAnteriorConcluivel(
             nameof(Retificar_RetiradaDeBancaEmFaseIniciada_Recusa), agora);
         await using CenarioDaRetificacaoAtomica cenario = await CenarioDaRetificacaoAtomica.PublicadoComOpcoesAsync(fixture, opcoes, agora);
+        JsonObject vigente = await AcrescentarFaseAsync(cenario);
+        await _cenario.ConcluirFaseAnteriorAsync(cenario);
+        await ConferirFaseEmAndamentoAsync(cenario.Cliente, cenario.ProcessoId);
+        var relogio = cenario.Relogio ?? throw new InvalidOperationException("O cenário exige um relógio controlado.");
+        await ConferirRecusaSemGravacaoAsync(cenario.Cliente, cenario.ProcessoId, SemBancaRetirada(vigente),
+            "uniplus.selecao.retificacao.fase_em_andamento_alterada", DateOnly.FromDateTime(relogio.GetUtcNow().UtcDateTime));
+    }
+
+    private async Task<JsonObject> AcrescentarFaseAsync(CenarioDaRetificacaoAtomica cenario)
+    {
         await _cenario.SemearCatalogosAsync();
         (JsonObject configuracao, _) = await EnvioUnicoDaRetificacaoDeTeste.LerAVersaoVigenteAsync(cenario.Cliente, cenario.ProcessoId);
         await _cenario.AcrescentarFaseComDuasBancasAsync(configuracao);
         await RetificarAsync(cenario.Cliente, cenario.ProcessoId, await cenario.SemearDocumentoAsync(), configuracao, "001/2026-R1");
         (JsonObject vigente, _) = await EnvioUnicoDaRetificacaoDeTeste.LerAVersaoVigenteAsync(cenario.Cliente, cenario.ProcessoId);
-        await _cenario.ConcluirFaseAnteriorAsync(cenario);
-        await ConferirFaseEmAndamentoAsync(cenario.Cliente, cenario.ProcessoId);
-        await ConferirRecusaSemGravacaoAsync(cenario.Cliente, cenario.ProcessoId, SemBancaRetirada(vigente),
-            "uniplus.selecao.retificacao.fase_em_andamento_alterada", DateOnly.FromDateTime(cenario.Relogio.GetUtcNow().UtcDateTime));
+        return vigente;
     }
 
     private static async Task ConferirFaseEmAndamentoAsync(HttpClient cliente, Guid processo)
     {
         JsonObject andamento = await ConsultaDoAndamentoDeTeste.ConsultarAsync(cliente, processo);
-        JsonNode fase = andamento["fases"]!.AsArray().Single(item => item!["chave"]!.GetValue<string>() == Fase)!;
+        JsonNode fase = andamento["fases"]!.AsArray()
+            .Select(item => item ?? throw new InvalidOperationException("A fase não pode ser nula."))
+            .Single(item => item["chave"]!.GetValue<string>() == Fase);
         fase["andamento"]!["codigo"]!.GetValue<string>().Should().Be("EM_ANDAMENTO");
     }
 
