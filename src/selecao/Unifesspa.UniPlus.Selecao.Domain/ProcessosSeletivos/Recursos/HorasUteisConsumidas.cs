@@ -1,5 +1,6 @@
 namespace Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Recursos;
 
+using Unifesspa.UniPlus.Kernel.Tempo;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
@@ -21,7 +22,7 @@ internal static class HorasUteisConsumidas
     {
         while (true)
         {
-            DateOnly data = DiaCivilNoFuso.Data(inicio, dias.Fuso);
+            DateOnly data = dias.Fuso.DiaCivilDe(inicio);
             DateTimeOffset seguinte = DiaCivilNoFuso.MeiaNoite(data.AddDays(1), dias.Fuso);
             long disponiveis = dias.EhUtil(data) ? (seguinte - inicio).Ticks : 0;
             if (ticks <= disponiveis)
