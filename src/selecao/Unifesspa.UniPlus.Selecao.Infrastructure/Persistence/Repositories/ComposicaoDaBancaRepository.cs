@@ -62,6 +62,9 @@ internal sealed class ComposicaoDaBancaRepository(UniPlusDbContext contexto, IOp
         return await BuscarComposicaoAsync(processoId, faseId, etapaId, bancaId, cancellationToken).ConfigureAwait(false);
     }
 
+    public Task TravarParaDecidirAsync(Guid processoId, Guid bancaId, CancellationToken cancellationToken) =>
+        _bloqueio.AdquirirAsync(InstrucaoDeBloqueio.BancaCompartilhada, bancaId, processoId, cancellationToken);
+
     public async Task TravarParaRetiradaAsync(IReadOnlyCollection<Guid> bancas, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(bancas);

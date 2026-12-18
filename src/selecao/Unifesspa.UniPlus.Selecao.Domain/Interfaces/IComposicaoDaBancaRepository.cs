@@ -12,6 +12,7 @@ public interface IComposicaoDaBancaRepository
     void Adicionar(DesignacaoNaBanca designacao);
     void AdicionarSubstituicao(SubstituicaoNaBanca substituicao);
     void Remover(DesignacaoNaBanca designacao);
+    Task TravarParaDecidirAsync(Guid processoId, Guid bancaId, CancellationToken cancellationToken);
     Task TravarParaRetiradaAsync(IReadOnlyCollection<Guid> bancas, CancellationToken cancellationToken);
     Task<ComposicaoDaBanca?> ObterParaLeituraAsync(
         Guid processoId, Guid faseId, Guid? etapaId, Guid bancaId, CancellationToken cancellationToken);
