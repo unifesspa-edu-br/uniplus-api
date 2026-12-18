@@ -32,13 +32,17 @@ internal sealed class GravacaoDasDecisoes(ICifradorDeTextoSensivel cifrador, IDe
     private void AdicionarDecisoes(CondicoesDoAto condicoes, InscricoesAptas aptas, AtoAutorizadoDaBanca ato,
         AutoriaDoRegistro autoria, DecisaoDaBanca parecer)
     {
-        foreach (InscricaoDoPedido inscricao in aptas.Aptas)
-        {
-            Guid id = inscricao.Resumo.Id;
-            Result<DecisaoDaHomologacaoDaInscricao> registro = DecisaoDaHomologacaoDaInscricao.Registrar(condicoes.Homologacao!.Ocorrencia, id,
-                ato.VersaoConfiguracaoId, ato.Vinculos.BancaId, parecer, autoria, aptas.Vigentes.GetValueOrDefault(id)?.Id);
-            decisoes.Adicionar(registro.Value ?? throw new InvalidOperationException("A decisão conferida é inválida."));
-        }
+        IEnumerable<DecisaoDaHomologacaoDaInscricao> registros = aptas.Aptas.Select(inscricao => Registrar(condicoes, aptas, ato, autoria, parecer, inscricao));
+        foreach (DecisaoDaHomologacaoDaInscricao registro in registros) decisoes.Adicionar(registro);
+    }
+
+    private static DecisaoDaHomologacaoDaInscricao Registrar(CondicoesDoAto condicoes, InscricoesAptas aptas,
+        AtoAutorizadoDaBanca ato, AutoriaDoRegistro autoria, DecisaoDaBanca parecer, InscricaoDoPedido inscricao)
+    {
+        Guid id = inscricao.Resumo.Id;
+        Result<DecisaoDaHomologacaoDaInscricao> registro = DecisaoDaHomologacaoDaInscricao.Registrar(condicoes.Homologacao!.Ocorrencia, id,
+            ato.VersaoConfiguracaoId, ato.Vinculos.BancaId, parecer, autoria, aptas.Vigentes.GetValueOrDefault(id)?.Id);
+        return registro.Value ?? throw new InvalidOperationException("A decisão conferida é inválida.");
     }
 
     internal static DomainError Conflito() => new("uniplus.concorrencia.conflito", "A inscrição mudou antes de o parecer ser registrado. Repita a operação.");

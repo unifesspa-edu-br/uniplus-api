@@ -83,8 +83,11 @@ internal sealed class ConferenciaDasInscricoesDaDecisao(DisponibilidadeDasInscri
         HashSet<string?> campos = [.. indisponiveis.Select(static r => r.Field)];
         List<FieldError> recusas = [];
         foreach (InscricaoDoPedido item in disponiveis.Where(i => !campos.Contains(Campo(i.Posicao))))
-            if (await comparacao.EhRepeticaoAsync(pedido.Resultado.Value, pedido.MotivoId, pedido.TextoParaGravar(), vigentes.GetValueOrDefault(item.Resumo.Id), ct).ConfigureAwait(false))
+        {
+            bool repeticao = await comparacao.EhRepeticaoAsync(pedido.Resultado.Value, pedido.MotivoId, pedido.TextoParaGravar(), vigentes.GetValueOrDefault(item.Resumo.Id), ct).ConfigureAwait(false);
+            if (repeticao)
                 recusas.Add(Recusa(item.Posicao, ParecerDaInscricaoErrorCodes.ParecerRepetido, "A inscrição já tem este parecer, com o mesmo conteúdo."));
+        }
         return recusas;
     }
 
