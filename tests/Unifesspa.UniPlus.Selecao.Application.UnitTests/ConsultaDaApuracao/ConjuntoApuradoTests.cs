@@ -11,6 +11,13 @@ using Unifesspa.UniPlus.Selecao.Domain.Services;
 
 public sealed class ConjuntoApuradoTests
 {
+    [Fact]
+    public void Filtrar_LinhaSemNumero_NaoCorrespondeAoNumeroPedido()
+    {
+        LinhaApurada linha = LinhaApurada.De(null, new InscricaoNaoApurada(Guid.NewGuid(), new DomainError("erro", "interno")));
+        new FiltroDaApuracao(SugestaoPedida.Todas, "A").Admite(linha).Should().BeFalse();
+    }
+
     [Theory]
     [InlineData(SugestaoPedida.Todas, 3)]
     [InlineData(SugestaoPedida.Deferir, 1)]
