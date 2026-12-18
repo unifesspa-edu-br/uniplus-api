@@ -24,7 +24,7 @@ public sealed record DecisaoDaBanca
         if (!Enum.IsDefined(Resultado))
             erros.Add(new("resultado", new DomainError(HomologacaoDasInscricoesErrorCodes.ResultadoDaDecisaoInvalido, "Informe um resultado válido.")));
         if (Resultado == ResultadoDaDecisaoDaHomologacao.Deferida && TextoComplementar is not null)
-            erros.Add(new("textoComplementar", new DomainError(HomologacaoDasInscricoesErrorCodes.TextoComplementarSoNoIndeferimento, "O texto complementar só é permitido no indeferimento.")));
+            erros.Add(new("textoComplementar", new DomainError(HomologacaoDasInscricoesErrorCodes.TextoNaoAdmitidoNoDeferimento, "O texto complementar não é admitido no deferimento.")));
         return erros;
     }
 }

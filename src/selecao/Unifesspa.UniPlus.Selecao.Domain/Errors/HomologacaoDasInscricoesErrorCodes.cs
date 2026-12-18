@@ -8,7 +8,7 @@ namespace Unifesspa.UniPlus.Selecao.Domain.Errors;
 public static class HomologacaoDasInscricoesErrorCodes
 {
     public const string ResultadoDaDecisaoInvalido = "uniplus.selecao.parecer_da_inscricao.resultado_invalido";
-    public const string TextoComplementarSoNoIndeferimento = "uniplus.selecao.parecer_da_inscricao.texto_complementar_so_no_indeferimento";
+    public const string TextoNaoAdmitidoNoDeferimento = "uniplus.selecao.parecer_da_inscricao.texto_nao_admitido_no_deferimento";
 
     public const string ItemNaoCorrespondeAoResultado = "HomologacaoDasInscricoes.ItemNaoCorrespondeAoResultado";
     public const string CicloNaoVigente = "HomologacaoDasInscricoes.CicloNaoVigente";
