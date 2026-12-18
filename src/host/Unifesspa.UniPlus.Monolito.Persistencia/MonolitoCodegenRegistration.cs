@@ -3,6 +3,7 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia;
 using Unifesspa.UniPlus.Application.Abstractions.Email;
 using Unifesspa.UniPlus.Application.Abstractions.Interfaces;
 using Unifesspa.UniPlus.Application.Abstractions.Messaging;
+using Unifesspa.UniPlus.Infrastructure.Core.Email;
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
 using Unifesspa.UniPlus.OrganizacaoInstitucional.Domain.Interfaces;
 using Unifesspa.UniPlus.Selecao.Contracts;
@@ -11,8 +12,8 @@ using Wolverine;
 
 /// <summary>
 /// Opt-in de codegen Wolverine da persistência do monólito (ADR-0098). Declara que <see cref="IUnitOfWork"/> usa service
-/// location <em>intencionalmente</em>, sob a política <c>ServiceLocationPolicy.NotAllowed</c>. Os outros quatro serviços
-/// são trocados em testes e precisam ser buscados no contêiner pelo código gerado (ADR-0180).
+/// location <em>intencionalmente</em>, sob a política <c>ServiceLocationPolicy.NotAllowed</c>. Os registros de pedidos
+/// e de aceite incerto também usam service location; outros serviços são trocados em testes (ADR-0180).
 /// </summary>
 /// <remarks>
 /// A unidade de trabalho encaminha para a MESMA instância do contexto, registrada como lambda scoped, opaca ao codegen. Registrá-la
@@ -28,6 +29,7 @@ public static class MonolitoCodegenRegistration
 
         opts.CodeGeneration.AlwaysUseServiceLocationFor<IUnitOfWork>();
         opts.CodeGeneration.AlwaysUseServiceLocationFor<IRegistroDePedidosDeEmail>();
+        opts.CodeGeneration.AlwaysUseServiceLocationFor<IRegistroDeAceiteIncertoDeEmail>();
         opts.CodeGeneration.AlwaysUseServiceLocationFor<IProcessosQueCitamCadastroReader>();
 
         // Trocados em teste; o código gerado deve buscá-los no contêiner (ADR-0180).
