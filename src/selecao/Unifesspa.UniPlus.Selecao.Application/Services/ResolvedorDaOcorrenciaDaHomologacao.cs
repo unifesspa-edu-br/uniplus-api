@@ -13,9 +13,9 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 /// <param name="Configuracao">A versão da configuração em que a fase foi lida.</param>
 /// <param name="Fase">A fase que declara a regra.</param>
 /// <param name="PosicaoDaFase">A posição da fase no cronograma da versão.</param>
-/// <param name="CicloVigenteDoItem">O número do ciclo vigente do item na versão lida.</param>
+/// <param name="Ciclo">O ciclo vigente do item e suas publicações na versão lida.</param>
 internal sealed record HomologacaoResolvida(
-    OcorrenciaDaHomologacao Ocorrencia, ConfiguracaoVigente Configuracao, FaseCronograma Fase, int PosicaoDaFase, int CicloVigenteDoItem)
+    OcorrenciaDaHomologacao Ocorrencia, ConfiguracaoVigente Configuracao, FaseCronograma Fase, int PosicaoDaFase, CicloVigenteDoItem Ciclo)
 {
     internal RegraDeHomologacaoDasInscricoes Regra => Fase.RegraDeHomologacao!;
 }
@@ -32,9 +32,9 @@ public sealed class ResolvedorDaOcorrenciaDaHomologacao(ConfiguracaoVigenteDoPro
         Result<FaseComRegra> fase = await LerFaseAsync(ocorrencia.ProcessoSeletivoId, faseId, numeroDaVersao, cancellationToken).ConfigureAwait(false);
         if (fase.IsFailure) return Result<HomologacaoResolvida>.Failure(fase.Error!);
         if (!ChavesDoResultado(fase.Value!).Contains(ocorrencia.ItemDoEdital, StringComparer.Ordinal)) return Result<HomologacaoResolvida>.Failure(ItemForaDoResultado());
-        Result<int> ciclo = await CicloVigenteAsync(ocorrencia.ProcessoSeletivoId, ocorrencia.ItemDoEdital, numeroDaVersao, cancellationToken).ConfigureAwait(false);
+        Result<CicloVigenteDoItem> ciclo = await CicloVigenteAsync(ocorrencia.ProcessoSeletivoId, ocorrencia.ItemDoEdital, numeroDaVersao, cancellationToken).ConfigureAwait(false);
         if (ciclo.IsFailure) return Result<HomologacaoResolvida>.Failure(ciclo.Error!);
-        return ciclo.Value == ocorrencia.CicloDoItem ? Result<HomologacaoResolvida>.Success(Montar(ocorrencia, fase.Value!, ciclo.Value))
+        return ciclo.Value!.Numero == ocorrencia.CicloDoItem ? Result<HomologacaoResolvida>.Success(Montar(ocorrencia, fase.Value!, ciclo.Value!))
             : Result<HomologacaoResolvida>.Failure(new DomainError(HomologacaoDasInscricoesErrorCodes.CicloNaoVigente,
                 "O ciclo informado não é o vigente do item na versão apurada."));
     }
@@ -49,12 +49,12 @@ public sealed class ResolvedorDaOcorrenciaDaHomologacao(ConfiguracaoVigenteDoPro
         if (fase.IsFailure) return Result<HomologacaoResolvida>.Failure(fase.Error!);
         Result<string> item = ItemDaPrimeiraDivulgacao(fase.Value!);
         if (item.IsFailure) return Result<HomologacaoResolvida>.Failure(item.Error!);
-        Result<int> ciclo = await CicloVigenteAsync(processoSeletivoId, item.Value!, numeroDaVersao, cancellationToken).ConfigureAwait(false);
+        Result<CicloVigenteDoItem> ciclo = await CicloVigenteAsync(processoSeletivoId, item.Value!, numeroDaVersao, cancellationToken).ConfigureAwait(false);
         return ciclo.IsFailure ? Result<HomologacaoResolvida>.Failure(ciclo.Error!)
-            : Result<HomologacaoResolvida>.Success(Montar(OcorrenciaDaHomologacao.Criar(processoSeletivoId, item.Value!, ciclo.Value), fase.Value!, ciclo.Value));
+            : Result<HomologacaoResolvida>.Success(Montar(OcorrenciaDaHomologacao.Criar(processoSeletivoId, item.Value!, ciclo.Value!.Numero), fase.Value!, ciclo.Value!));
     }
 
-    private static HomologacaoResolvida Montar(OcorrenciaDaHomologacao ocorrencia, FaseComRegra fase, int ciclo) =>
+    private static HomologacaoResolvida Montar(OcorrenciaDaHomologacao ocorrencia, FaseComRegra fase, CicloVigenteDoItem ciclo) =>
         new(ocorrencia, fase.Configuracao, fase.Fase, fase.Posicao, ciclo);
 
     private async Task<Result<FaseComRegra>> LerFaseAsync(Guid processoSeletivoId, Guid? tipoFaseOrigemId, int numeroDaVersao, CancellationToken cancellationToken)
@@ -63,11 +63,11 @@ public sealed class ResolvedorDaOcorrenciaDaHomologacao(ConfiguracaoVigenteDoPro
         return lida.IsFailure ? Result<FaseComRegra>.Failure(lida.Error!) : Localizar(tipoFaseOrigemId, lida.Value!);
     }
 
-    private async Task<Result<int>> CicloVigenteAsync(Guid processoSeletivoId, string itemDoEdital, int numeroDaVersao, CancellationToken cancellationToken)
+    private async Task<Result<CicloVigenteDoItem>> CicloVigenteAsync(Guid processoSeletivoId, string itemDoEdital, int numeroDaVersao, CancellationToken cancellationToken)
     {
         Result<CiclosDosItensDoEdital> lidos = await ciclos.LerAsync(processoSeletivoId, numeroDaVersao, cancellationToken).ConfigureAwait(false);
-        return lidos.IsFailure ? Result<int>.Failure(lidos.Error!)
-            : Result<int>.Success(lidos.Value!.CicloVigenteDe(OcorrenciaDaPublicacao.DoItem(itemDoEdital)).Numero);
+        return lidos.IsFailure ? Result<CicloVigenteDoItem>.Failure(lidos.Error!)
+            : Result<CicloVigenteDoItem>.Success(lidos.Value!.CicloVigenteDe(OcorrenciaDaPublicacao.DoItem(itemDoEdital)));
     }
 
     private static Result<FaseComRegra> Localizar(Guid? tipoFaseOrigemId, ConfiguracaoVigente configuracao)
