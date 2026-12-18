@@ -116,5 +116,8 @@ public sealed class FasesNoEnvelopeTests
             ["inicio"] = inicio,
             ["fim"] = fim,
             ["coletaInscricao"] = false,
+            ["ordem"] = 1,
+            ["noMesmoMomentoDaAnterior"] = false,
+            ["publicacoesPrevistas"] = new JsonArray(),
         };
 }

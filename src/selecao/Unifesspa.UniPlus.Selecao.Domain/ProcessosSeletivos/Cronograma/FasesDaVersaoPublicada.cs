@@ -47,13 +47,11 @@ public sealed record FasesDaVersaoPublicada(
     /// para acontecer no mesmo momento da anterior estão no mesmo momento e não esperam umas pelas outras. Vazia quando a fase
     /// não tem anterior ou não está nesta versão.
     /// </summary>
-    public IReadOnlyList<Guid> FasesAnterioresExigidas(Guid tipoFaseOrigemId)
-    {
-        if (Fases.FirstOrDefault(f => f.TipoFaseOrigemId == tipoFaseOrigemId) is not { } fase)
-        {
-            return [];
-        }
+    public IReadOnlyList<Guid> FasesAnterioresExigidas(Guid tipoFaseOrigemId) =>
+        Fases.FirstOrDefault(f => f.TipoFaseOrigemId == tipoFaseOrigemId) is { } fase ? AnterioresDaFase(fase) : [];
 
+    private IReadOnlyList<Guid> AnterioresDaFase(FaseDaVersaoPublicada fase)
+    {
         IReadOnlyDictionary<int, int> momentos = OrdemDoCronograma.MomentosPorOrdem(Fases.Select(static f => (f.Posicao.Ordem, f.Posicao.NoMesmoMomentoDaAnterior)));
 
         return

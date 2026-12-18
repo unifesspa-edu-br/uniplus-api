@@ -111,7 +111,13 @@ internal static class FasesNoEnvelope
     private static FaseDaVersaoPublicada? LerFase(
         LeitorEnvelope leitor, JsonObject item, string caminho, List<(EtapaDaVersaoPublicada Etapa, string? FaseCodigo)> etapas)
     {
-        FaseDaVersaoPublicada fase = new()
+        FaseDaVersaoPublicada fase = LerCamposDaFase(leitor, item, caminho);
+
+        return leitor.Falhou ? null : fase with { Etapas = EtapasDaFase(etapas, fase), DefinitivosProprios = LerDefinitivos(leitor, item, caminho, fase.TipoFaseOrigemId) };
+    }
+
+    private static FaseDaVersaoPublicada LerCamposDaFase(LeitorEnvelope leitor, JsonObject item, string caminho) =>
+        new()
         {
             Id = leitor.Identificador(item, "id", caminho),
             TipoFaseOrigemId = leitor.Identificador(item, "tipoFaseOrigemId", caminho),
@@ -122,9 +128,6 @@ internal static class FasesNoEnvelope
             ColetaInscricao = leitor.Booleano(item, "coletaInscricao", caminho),
             Posicao = new(leitor.Inteiro(item, "ordem", caminho), leitor.Booleano(item, "noMesmoMomentoDaAnterior", caminho)),
         };
-
-        return leitor.Falhou ? null : fase with { Etapas = EtapasDaFase(etapas, fase), DefinitivosProprios = LerDefinitivos(leitor, item, caminho, fase.TipoFaseOrigemId) };
-    }
 
     private static List<EtapaDaVersaoPublicada> EtapasDaFase(List<(EtapaDaVersaoPublicada Etapa, string? FaseCodigo)> etapas, FaseDaVersaoPublicada fase) =>
         [.. etapas.Where(e => string.Equals(e.FaseCodigo, fase.Codigo, StringComparison.Ordinal)).Select(static e => e.Etapa)];

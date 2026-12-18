@@ -31,11 +31,16 @@ public static class CondicoesDoInicioDaFase
         ArgumentNullException.ThrowIfNull(fasesAnterioresExigidas);
         ArgumentNullException.ThrowIfNull(conclusoesDasFases);
 
-        bool anterioresConcluidas = fasesAnterioresExigidas.All(
-            fase => conclusoesDasFases.TryGetValue(fase, out DateTimeOffset conclusao) && conclusao <= instanteDaAvaliacao);
-
-        return anterioresConcluidas
-            ? Result<DateTimeOffset>.Success(fasesAnterioresExigidas.Select(fase => conclusoesDasFases[fase]).Append(primeiroDado.Instante).Max())
+        return AnterioresConcluidas(fasesAnterioresExigidas, conclusoesDasFases, instanteDaAvaliacao)
+            ? Result<DateTimeOffset>.Success(InicioDaFase(primeiroDado, fasesAnterioresExigidas, conclusoesDasFases))
             : Result<DateTimeOffset>.Failure(new DomainError(FaseAnteriorNaoConcluida, "A fase só começa quando a fase anterior, na ordem do cronograma, está concluída."));
     }
+
+    private static bool AnterioresConcluidas(
+        IReadOnlyList<Guid> exigidas, IReadOnlyDictionary<Guid, DateTimeOffset> conclusoes, DateTimeOffset instante) =>
+        exigidas.All(fase => conclusoes.TryGetValue(fase, out DateTimeOffset conclusao) && conclusao <= instante);
+
+    private static DateTimeOffset InicioDaFase(
+        DadoQuePodeIniciarAFase primeiroDado, IReadOnlyList<Guid> exigidas, IReadOnlyDictionary<Guid, DateTimeOffset> conclusoes) =>
+        exigidas.Select(fase => conclusoes[fase]).Append(primeiroDado.Instante).Max();
 }

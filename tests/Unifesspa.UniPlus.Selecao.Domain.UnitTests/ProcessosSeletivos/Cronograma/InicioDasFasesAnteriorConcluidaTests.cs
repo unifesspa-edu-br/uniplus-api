@@ -43,16 +43,13 @@ public sealed class InicioDasFasesAnteriorConcluidaTests
     [Fact(DisplayName = "A prorrogação do fim da anterior sem definitivo adia a conclusão, e o ato feito durante o prazo prorrogado não inicia a seguinte")]
     public void AnteriorSemDefinitivo_Prorrogada_AdiaAConclusao()
     {
-        Guid origemDaAnterior = Guid.CreateVersion7();
+        FaseDaVersaoPublicada anterior = UmaFaseComPeriodo(Dia(0), Dia(5));
         FaseDaVersaoPublicada seguinte = UmaFase();
-        AtoPublicadoNoLugar ato = AtoDaFase(seguinte.TipoFaseOrigemId, Dia(7));
-        FasesDaVersaoPublicada semProrrogacao = VersaoComFases([UmaFaseComPeriodo(Dia(0), Dia(5), origemDaAnterior), seguinte]);
-        FasesDaVersaoPublicada publicada = VersaoComFases([UmaFaseComPeriodo(Dia(0), Dia(5), origemDaAnterior), seguinte], substituidaEm: Dia(3));
-        FasesDaVersaoPublicada prorrogada = VersaoComFases([UmaFaseComPeriodo(Dia(0), Dia(10), origemDaAnterior), seguinte], vigenteAPartirDe: Dia(3));
+        DadosDoInicioDasFases comAto = SemDados with { Atos = [AtoDaFase(seguinte.TipoFaseOrigemId, Dia(7))] };
 
-        Inicio([semProrrogacao], SemDados with { Atos = [ato] }).FasesIniciadas(Dia(8)).Should().Contain(seguinte.TipoFaseOrigemId);
+        Inicio([VersaoComFases([anterior, seguinte])], comAto).FasesIniciadas(Dia(8)).Should().Contain(seguinte.TipoFaseOrigemId);
 
-        InicioDasFases comProrrogacao = Inicio([prorrogada, publicada], SemDados with { Atos = [ato] });
+        InicioDasFases comProrrogacao = Inicio(AnteriorProrrogadaNoDia3(anterior, seguinte), comAto);
         comProrrogacao.FasesIniciadas(Dia(8)).Should().NotContain(seguinte.TipoFaseOrigemId);
         comProrrogacao.FasesIniciadas(Dia(10)).Should().NotContain(seguinte.TipoFaseOrigemId);
         comProrrogacao.FasesIniciadas(Dia(11)).Should().NotContain(seguinte.TipoFaseOrigemId);
@@ -77,10 +74,7 @@ public sealed class InicioDasFasesAnteriorConcluidaTests
     {
         FaseDaVersaoPublicada anterior = UmaFaseComPeriodo(Dia(0), Dia(5));
         FaseDaVersaoPublicada seguinte = UmaFase();
-        DadosDoInicioDasFases dados = SemDados with
-        {
-            Atos = [AtoDaFase(seguinte.TipoFaseOrigemId, Dia(3)), AtoDaFase(seguinte.TipoFaseOrigemId, Dia(8))],
-        };
+        DadosDoInicioDasFases dados = SemDados with { Atos = [AtoDaFase(seguinte.TipoFaseOrigemId, Dia(3)), AtoDaFase(seguinte.TipoFaseOrigemId, Dia(8))] };
         InicioDasFases inicio = Inicio([VersaoComFases([anterior, seguinte])], dados);
 
         inicio.FasesIniciadas(Dia(4)).Should().NotContain(seguinte.TipoFaseOrigemId);
@@ -120,19 +114,15 @@ public sealed class InicioDasFasesAnteriorConcluidaTests
     [Fact(DisplayName = "A retificação que prorroga a anterior preserva o início que a seguinte já tinha por versão anterior")]
     public void InicioValidoEmVersaoAnterior_ContinuaDepoisDaRetificacao()
     {
-        Guid origemDaAnterior = Guid.CreateVersion7();
-        Guid origemDaSeguinte = Guid.CreateVersion7();
-        FasesDaVersaoPublicada publicada = VersaoComFases(
-            [UmaFaseComPeriodo(Dia(0), Dia(5), origemDaAnterior), UmaFaseComPeriodo(Dia(6), Dia(9), origemDaSeguinte)],
-            substituidaEm: Dia(10));
-        FasesDaVersaoPublicada retificada = VersaoComFases(
-            [UmaFaseComPeriodo(Dia(0), Dia(20), origemDaAnterior), UmaFaseComPeriodo(Dia(21), Dia(25), origemDaSeguinte)],
-            vigenteAPartirDe: Dia(10));
+        FaseDaVersaoPublicada anterior = UmaFaseComPeriodo(Dia(0), Dia(5));
+        FaseDaVersaoPublicada seguinte = UmaFaseComPeriodo(Dia(6), Dia(9));
+        FasesDaVersaoPublicada publicada = VersaoComFases([anterior, seguinte], substituidaEm: Dia(10));
+        FasesDaVersaoPublicada retificada = VersaoComFases([ComPeriodo(anterior, 0, 20), ComPeriodo(seguinte, 21, 25)], vigenteAPartirDe: Dia(10));
         InicioDasFases inicio = Inicio([retificada, publicada], SemDados);
 
-        inicio.FasesIniciadas(Dia(7)).Should().Contain([origemDaAnterior, origemDaSeguinte]);
-        inicio.FasesIniciadas(Dia(12)).Should().Contain([origemDaAnterior, origemDaSeguinte]);
-        inicio.FasesProdutoras(Dia(12)).Should().Contain([origemDaAnterior, origemDaSeguinte]);
+        inicio.FasesIniciadas(Dia(7)).Should().Contain([anterior.TipoFaseOrigemId, seguinte.TipoFaseOrigemId]);
+        inicio.FasesIniciadas(Dia(12)).Should().Contain([anterior.TipoFaseOrigemId, seguinte.TipoFaseOrigemId]);
+        inicio.FasesProdutoras(Dia(12)).Should().Contain([anterior.TipoFaseOrigemId, seguinte.TipoFaseOrigemId]);
     }
 
     [Fact(DisplayName = "A data que chega com a anterior pendente não inicia a fase, e por isso não aciona a recusa de trocar a unidade por fase iniciada")]
@@ -222,6 +212,14 @@ public sealed class InicioDasFasesAnteriorConcluidaTests
         inicio.FasesIniciadas(Dia(10) + UmMicrossegundo).Should().Contain(seguinte.TipoFaseOrigemId);
         inicio.FasesProdutoras(Dia(10) + UmMicrossegundo).Should().Contain(seguinte.TipoFaseOrigemId);
     }
+
+    // O mesmo período da fase, com outros extremos, como a retificação o declara.
+    private static FaseDaVersaoPublicada ComPeriodo(FaseDaVersaoPublicada fase, int inicio, int fim) =>
+        fase with { Periodo = new JanelaDeTempo(Dia(inicio), Dia(fim)) };
+
+    // A versão que, a partir do dia 3, prorroga a anterior até o dia 10, e a publicada que ela substitui.
+    private static FasesDaVersaoPublicada[] AnteriorProrrogadaNoDia3(FaseDaVersaoPublicada anterior, FaseDaVersaoPublicada seguinte) =>
+        [VersaoComFases([ComPeriodo(anterior, 0, 10), seguinte], vigenteAPartirDe: Dia(3)), VersaoComFases([anterior, seguinte], substituidaEm: Dia(3))];
 
     // As unidades publicadas das fases iniciadas, como a leitura do processo as entrega à retificação.
     private static FasesIniciadas Iniciadas(FasesDaVersaoPublicada versao, DadosDoInicioDasFases dados, DateTimeOffset agora)
