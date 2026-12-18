@@ -32,7 +32,7 @@ public sealed class DecisaoDaHomologacaoTests
     [Fact]
     public void Conferir_DeferimentoComTexto_RetornaErro() =>
         new DecisaoDaBanca(ResultadoDaDecisaoDaHomologacao.Deferida, Id, Texto).Conferir().Should().ContainSingle().Which.Error.Code
-            .Should().Be(HomologacaoDasInscricoesErrorCodes.TextoComplementarSoNoIndeferimento);
+            .Should().Be(HomologacaoDasInscricoesErrorCodes.TextoNaoAdmitidoNoDeferimento);
 
     [Fact]
     public void Construir_MotivoVazio_LancaExcecao() =>
@@ -55,7 +55,7 @@ public sealed class DecisaoDaHomologacaoTests
 
     [Theory]
     [InlineData(default(ResultadoDaDecisaoDaHomologacao), HomologacaoDasInscricoesErrorCodes.ResultadoDaDecisaoInvalido)]
-    [InlineData(ResultadoDaDecisaoDaHomologacao.Deferida, HomologacaoDasInscricoesErrorCodes.TextoComplementarSoNoIndeferimento)]
+    [InlineData(ResultadoDaDecisaoDaHomologacao.Deferida, HomologacaoDasInscricoesErrorCodes.TextoNaoAdmitidoNoDeferimento)]
     public void Registrar_DecisaoInvalida_RetornaErroDaConferencia(ResultadoDaDecisaoDaHomologacao resultado, string codigo)
     {
         Result<DecisaoDaHomologacaoDaInscricao> registro = DecisaoDaHomologacaoDaInscricao.Registrar(Ocorrencia, Id, Id, Id, new(resultado, Id, Texto), Autoria, null);
