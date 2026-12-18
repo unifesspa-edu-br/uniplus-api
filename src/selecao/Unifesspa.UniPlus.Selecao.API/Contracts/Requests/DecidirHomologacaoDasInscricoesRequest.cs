@@ -8,4 +8,4 @@ public sealed record DecidirHomologacaoDasInscricoesRequest(
     [property: ObrigatorioNoContrato, AceitaCodigosDe<ResultadoDaDecisaoDaHomologacao>] string? Resultado,
     [property: ObrigatorioNoContrato] Guid MotivoId,
     [property: ObrigatorioNoContrato] IReadOnlyList<Guid>? InscricaoIds,
-    string? TextoComplementar);
+    string? TextoComplementar = null);
