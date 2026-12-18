@@ -1,7 +1,9 @@
 namespace Unifesspa.UniPlus.Selecao.Application.UnitTests.Commands;
 
 using System.Text.Json;
+
 using AwesomeAssertions;
+
 using Unifesspa.UniPlus.Configuracao.Contracts;
 using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
 using Unifesspa.UniPlus.Kernel.Results;
@@ -35,9 +37,11 @@ public sealed class ListasVaziasDasBancasNaRetificacaoTests
 
     private static ContextoDoCatalogo Catalogo() => new(
         new Dictionary<string, DadoCandidatoView>(), new Dictionary<string, DadoDoCatalogo>(),
-        new Dictionary<string, DescritorDadoCandidato> {
+        new Dictionary<string, DescritorDadoCandidato>
+        {
             ["COR"] = DescritorDadoCandidato.Criar("COR", TipoDominioDado.CategoricoEstatico, ["PRETA"]).Value!,
-            ["SEXO"] = DescritorDadoCandidato.Criar("SEXO", TipoDominioDado.CategoricoEstatico, ["F"]).Value! },
+            ["SEXO"] = DescritorDadoCandidato.Criar("SEXO", TipoDominioDado.CategoricoEstatico, ["F"]).Value!
+        },
         new Dictionary<string, DominioDeValores>());
 
     private static ProcessoSeletivo Processo()

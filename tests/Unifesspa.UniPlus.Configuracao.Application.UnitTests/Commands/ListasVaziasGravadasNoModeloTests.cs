@@ -1,7 +1,9 @@
 namespace Unifesspa.UniPlus.Configuracao.Application.UnitTests.Commands;
 
 using System.Text.Json;
+
 using AwesomeAssertions;
+
 using Unifesspa.UniPlus.Configuracao.Application.Commands.ListasDeConferencia;
 using Unifesspa.UniPlus.Configuracao.Application.Commands.ModelosFormulario;
 using Unifesspa.UniPlus.Configuracao.Application.UnitTests.Cenarios;

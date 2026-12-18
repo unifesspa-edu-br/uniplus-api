@@ -1,7 +1,9 @@
 namespace Unifesspa.UniPlus.Configuracao.Domain.UnitTests.Services;
 
 using System.Text.Json;
+
 using AwesomeAssertions;
+
 using Unifesspa.UniPlus.Configuracao.Domain.Entities;
 using Unifesspa.UniPlus.Configuracao.Domain.Services;
 using Unifesspa.UniPlus.Kernel.Results;
