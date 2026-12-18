@@ -5,6 +5,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Services;
 using Services.AcessoPelaBanca;
 using Services.Comprovantes;
+using Services.DecisaoDaHomologacao;
 using Services.GradeDeInscricoes;
 using Services.InscricaoAdministrativa;
 using Services.Inscricoes;
@@ -15,6 +16,7 @@ public static class RegistroDasInscricoesNaApplication
     public static IServiceCollection AddInscricoesDaSelecao(this IServiceCollection services)
     {
         ArgumentNullException.ThrowIfNull(services);
+        services.AddScoped<ConferenciaDasCondicoesDoAto>();
         AddTitularPeriodoEVersaoDaInscricao(services);
         AddInicioDescarteECancelamentoDaInscricao(services);
         AddEnvioDaInscricao(services);

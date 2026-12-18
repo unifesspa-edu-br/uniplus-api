@@ -32,9 +32,9 @@ internal sealed class CenarioDaApuracaoDaHomologacao
     internal int NumeroDaVersao { get; private set; }
     internal Guid VersaoId { get; private set; }
 
-    internal async Task PrepararAsync(RegraDeHomologacaoDasInscricoes? regra, IReadOnlyList<ProdutoDaFase> produtos, bool comEtapa = false)
+    internal async Task PrepararAsync(RegraDeHomologacaoDasInscricoes? regra, IReadOnlyList<ProdutoDaFase> produtos, bool comEtapa = false, bool semValidacao = false)
     {
-        Fase = CriarFase(regra, produtos);
+        Fase = semValidacao ? CriarFaseSemValidacao(regra, produtos) : CriarFase(regra, produtos);
         Etapa = comEtapa ? CriarEtapaDoEnem() : null;
         _produtos.Cronograma([Fase], Etapa is null ? [] : [Etapa]);
         VersaoConfiguracao versao = (await _produtos.Processos.ObterVersaoVigenteAsync(_produtos.ProcessoId, CenarioDosProdutosPrevistos.Agora, CancellationToken.None))!;
@@ -131,7 +131,9 @@ internal sealed class CenarioDaApuracaoDaHomologacao
         _produtos.Publicar(CenarioDosProdutosPrevistos.Materia, produto.Id, publicacao: PublicacaoDoItemDoEdital.Original(item, 2, primeiro.Id));
     }
 
-    private ResolvedorDaOcorrenciaDaHomologacao Resolvedor() =>
+    internal CenarioDosProdutosPrevistos Produtos => _produtos;
+
+    internal ResolvedorDaOcorrenciaDaHomologacao Resolvedor() =>
         new(new(_produtos.Processos, _produtos.Codecs), new(_produtos.Atos, new(_produtos.Processos, _produtos.Codecs)));
 
     internal async Task<HomologacaoResolvida> HomologacaoAsync() =>
@@ -146,6 +148,12 @@ internal sealed class CenarioDaApuracaoDaHomologacao
         resultado.IsSuccess.Should().BeTrue($"a fase deve ser válida: {resultado.Error}");
         return resultado.Value!;
     }
+
+    private static FaseCronograma CriarFaseSemValidacao(RegraDeHomologacaoDasInscricoes? regra, IReadOnlyList<ProdutoDaFase> produtos) =>
+        FaseCronograma.Adotar(ChaveLocal.Criar("fase").Value!,
+            OrigensDoTipoDeFaseDeTeste.Da(Guid.CreateVersion7(), "HOMOLOGACAO", OrigemDataFase.NoEdital, agrupaEtapas: false, permitePedidoDeReenvio: false, coletaInscricao: false, coletaSolicitacaoIsencao: false),
+            new DecisoesDeCronogramaDaFase(1, Inicio: CenarioDosProdutosPrevistos.Agora, Fim: CenarioDosProdutosPrevistos.Agora.AddDays(10), UnidadeResponsavel: UnidadesDeTeste.Ceps),
+            new PublicacoesDaFase(produtos, RegraRecurso: null, RegraDeHomologacao: regra), []);
 
     private static EtapaProcesso CriarEtapaDoEnem() => EtapaProcesso.Criar(ChaveLocal.Criar("etapa").Value!,
         new IdentificacaoDaEtapa("ENEM", CaraterEtapa.Classificatoria,
