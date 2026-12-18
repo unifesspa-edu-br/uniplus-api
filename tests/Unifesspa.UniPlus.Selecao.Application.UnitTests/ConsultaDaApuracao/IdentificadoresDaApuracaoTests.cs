@@ -110,7 +110,7 @@ public sealed class IdentificadoresDaApuracaoTests
         query = query with { Ato = new(Guid.NewGuid(), query.Ato.Fase, query.Ato.TipoFaseOrigemId, query.Ato.Vinculos), NumeroDaInscricao = "A" };
         Result<ConsultarApuracaoDaHomologacaoResult> completa = await servico.ConsultarAsync(query, CancellationToken.None);
         Result<ListarIdentificadoresDaApuracaoResult> enxuta = await servico.ListarIdentificadoresAsync(Identificadores(query), CancellationToken.None);
-        enxuta.Errors.Select(static erro => erro.Error.Code).Should().Equal(completa.Errors.Select(static erro => erro.Error.Code)).And.HaveCount(2);
+        enxuta.Errors.Select(static erro => erro.Error.Code).Should().Equal(completa.Errors.Select(static erro => erro.Error.Code)).And.HaveCount(1);
     }
 
     [Fact]

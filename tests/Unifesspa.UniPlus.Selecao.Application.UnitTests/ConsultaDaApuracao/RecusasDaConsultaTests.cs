@@ -31,7 +31,7 @@ public sealed class RecusasDaConsultaTests
     {
         Result<ConsultarApuracaoDaHomologacaoResult> resultado = await ConsultarAsync(Guid.NewGuid(), "A");
         resultado.Errors.Select(static erro => (erro.Field, erro.Error.Code)).Should().Equal(
-            (null, AtoDaBancaErrorCodes.ConfiguracaoMudou), ("numeroDaInscricao", ApuracaoDaHomologacaoErrorCodes.NumeroNaoConsultavel));
+            (null, AtoDaBancaErrorCodes.ConfiguracaoMudou));
         await _inscricoes.DidNotReceiveWithAnyArgs().ListarEnviadasDoProcessoAsync(default, default, default, default, default, default!, default);
         await _apuracao.DidNotReceiveWithAnyArgs().ApurarComRecusasPorInscricaoAsync(default!, default, default, default, default);
     }

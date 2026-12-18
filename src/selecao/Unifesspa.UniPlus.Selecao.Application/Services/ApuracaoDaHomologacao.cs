@@ -72,8 +72,9 @@ public sealed class ApuracaoDaHomologacao(
         Dictionary<Guid, EvidenciasDaInscricaoDoInep> porId = await LerEvidenciasAsync(homologacao, evidencia, [.. posicoes.Select(static item => item.Id)], ct).ConfigureAwait(false);
         ResultadoDaInscricao[] propostas = [.. posicoes.Select(item =>
             new ResultadoDaInscricao(item.Id, item.Posicao, ProporInscricao(item.Id, homologacao.Regra, porId, enquadrados.Value![item.Id])))];
-        DadoCalculadoAGravar[] calculados = [.. enquadrados.Value!.Values.Where(static item => item.IsSuccess)
-            .SelectMany(static item => item.Value!.CalculadosAGravar)];
+        HashSet<Guid> apuradas = propostas.Where(static item => item.Proposta.IsSuccess).Select(static item => item.Id).ToHashSet();
+        DadoCalculadoAGravar[] calculados = [.. enquadrados.Value!.Where(item => apuradas.Contains(item.Key))
+            .SelectMany(static item => item.Value.Value!.CalculadosAGravar)];
         return Result<ResultadoDaApuracao>.Success(new(homologacao, propostas, calculados));
     }
 

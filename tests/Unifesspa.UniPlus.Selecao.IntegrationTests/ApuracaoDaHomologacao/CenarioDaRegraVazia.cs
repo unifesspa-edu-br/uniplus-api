@@ -37,9 +37,9 @@ internal static class CenarioDaRegraVazia
 
     internal static AtoAutorizadoDaBanca Ato(IServiceProvider servicos, VersaoConfiguracao versao)
     {
-        Result<EnvelopeReidratado> envelope = servicos.GetRequiredService<IRegistroCodecsEnvelope>().Reidratar(versao);
-        envelope.IsSuccess.Should().BeTrue(envelope.Error?.Message);
-        FaseCronograma fase = envelope.Value!.Configuracao.Cronograma.CronogramaFases.Single(f => f.RegraDeHomologacao is not null);
+        Result<EnvelopeReidratado> configuracaoReidratada = servicos.GetRequiredService<IRegistroCodecsEnvelope>().Reidratar(versao);
+        configuracaoReidratada.IsSuccess.Should().BeTrue(configuracaoReidratada.Error?.Message);
+        FaseCronograma fase = configuracaoReidratada.Value!.Configuracao.Cronograma.CronogramaFases.Single(f => f.RegraDeHomologacao is not null);
         Guid banca = Guid.CreateVersion7();
         return new(versao.Id, new UnidadeDaFase(fase.Id, fase.UnidadeResponsavel!.OrigemId), fase.TipoFaseOrigemId,
             VinculosDaBanca.From(fase.Id, banca).Value!);

@@ -96,6 +96,36 @@ public sealed class ApuracaoParcialDaHomologacaoTests
     }
 
     [Fact]
+    public async Task Apurar_EvidenciaNaoLida_NaoRetornaCalculadosDaInscricao()
+    {
+        Guid segunda = Guid.Parse("00000000-0000-0000-0000-000000000002");
+        await PrepararEnquadramentoAsync(segunda, "FAIXA_ETARIA");
+        _cenario.LeitorDasRespostas.LerAsync(Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<RespostasPedidas>(), Arg.Any<CancellationToken>())
+            .Returns(chamada => (IReadOnlyList<RespostasLidasParaOEnquadramento>)[.. chamada.Arg<IReadOnlyCollection<Guid>>().Select(LidaComNascimento)]);
+        _cenario.Leitor.LerAsync(Arg.Any<PedidoDaEvidenciaDoRetornoDoInep>(), Arg.Any<CancellationToken>())
+            .Returns((IReadOnlyList<EvidenciasDaInscricaoDoInep>)[]);
+        Result<ApuracaoParcialDaHomologacao> resultado = await ApurarDuasAsync(segunda);
+        resultado.Value!.Propostas.CalculadosAGravar.Should().BeEmpty();
+        resultado.Value.NaoApuradas.Should().Contain(item => item.InscricaoId == segunda && item.Causa.Code == HomologacaoDasInscricoesErrorCodes.EvidenciaDaInscricaoNaoLida);
+    }
+
+    [Fact]
+    public async Task Apurar_EstritaBemSucedida_PreservaCalculados()
+    {
+        Guid segunda = Guid.Parse("00000000-0000-0000-0000-000000000002");
+        await PrepararEnquadramentoAsync(segunda, "FAIXA_ETARIA");
+        _cenario.LeitorDasRespostas.LerAsync(Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<RespostasPedidas>(), Arg.Any<CancellationToken>())
+            .Returns(chamada => (IReadOnlyList<RespostasLidasParaOEnquadramento>)[.. chamada.Arg<IReadOnlyCollection<Guid>>().Select(LidaComNascimento)]);
+        _cenario.Inscricoes.ObterResumosAsync(_cenario.ProcessoId, Arg.Any<IReadOnlyList<Guid>>(), new(false, false), Arg.Any<CancellationToken>())
+            .Returns([InscricoesDaApuracaoTests.Resumo(segunda) with { VersaoFormularioId = _cenario.VersaoId }]);
+        Result<PropostasDaHomologacao> resultado = await _cenario.Servico().ApurarAsync(
+            _cenario.Ocorrencia(_cenario.Fase, _cenario.Preliminar), _cenario.NumeroDaVersao, [segunda], CenarioDosProdutosPrevistos.Agora);
+        resultado.IsSuccess.Should().BeTrue();
+        resultado.Value!.CalculadosAGravar.Single().InscricaoId.Should().Be(segunda);
+        resultado.Value.CalculadosAGravar.Single().Valor.GetInt32().Should().Be(26);
+    }
+
+    [Fact]
     public async Task Apurar_DuasRecusasEmOrdemInversa_OrdenaPorInscricao()
     {
         Guid segunda = Guid.Parse("00000000-0000-0000-0000-000000000002");
