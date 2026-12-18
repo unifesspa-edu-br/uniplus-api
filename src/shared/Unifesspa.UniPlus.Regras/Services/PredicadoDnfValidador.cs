@@ -37,22 +37,26 @@ public static class PredicadoDnfValidador
     /// <c>CONDICAO_ATENDIMENTO</c>). O chamador (Application) o deriva da oferta do próprio
     /// processo — este validador não sabe de onde vem, só que precisa ser fornecido.
     /// </param>
+    /// <param name="listasVaziasJaGravadas">Listas vazias aceitas por já estarem gravadas.</param>
     public static Result Validar(
         PredicadoDnf predicado,
         IReadOnlyDictionary<string, DescritorDadoCandidato> vocabularioFechado,
         IReadOnlySet<string>? dadosColetadosPeloProcesso = null,
-        IReadOnlyDictionary<string, DominioDeValores>? dominiosDinamicos = null) =>
-        ResultadoDasRecusas(ConferirCondicoes(predicado, vocabularioFechado, dadosColetadosPeloProcesso, dominiosDinamicos));
+        IReadOnlyDictionary<string, DominioDeValores>? dominiosDinamicos = null,
+        ListasVaziasJaGravadas? listasVaziasJaGravadas = null) =>
+        ResultadoDasRecusas(ConferirCondicoes(predicado, vocabularioFechado, dadosColetadosPeloProcesso, dominiosDinamicos, listasVaziasJaGravadas));
 
     /// <summary>Confere cada condição em ordem, com a causa e o tipo esperado de cada recusa.</summary>
     public static IReadOnlyList<RecusaDaCondicao> ConferirCondicoes(
         PredicadoDnf predicado, IReadOnlyDictionary<string, DescritorDadoCandidato> vocabularioFechado,
-        IReadOnlySet<string>? dadosColetadosPeloProcesso = null, IReadOnlyDictionary<string, DominioDeValores>? dominiosDinamicos = null)
+        IReadOnlySet<string>? dadosColetadosPeloProcesso = null, IReadOnlyDictionary<string, DominioDeValores>? dominiosDinamicos = null,
+        ListasVaziasJaGravadas? listasVaziasJaGravadas = null)
     {
         ArgumentNullException.ThrowIfNull(predicado);
         ArgumentNullException.ThrowIfNull(vocabularioFechado);
         return [.. predicado.NasPosicoes
-            .Select(posicao => ConferirCondicao(posicao.Condicao, posicao.Clausula, posicao.Posicao, vocabularioFechado, dadosColetadosPeloProcesso, dominiosDinamicos))
+            .Select(posicao => ConferirCondicao(posicao.Condicao, posicao.Clausula, posicao.Posicao, vocabularioFechado, dadosColetadosPeloProcesso, dominiosDinamicos)
+                ?? RecusaDaListaVazia(posicao.Condicao, posicao.Clausula, posicao.Posicao, listasVaziasJaGravadas ?? ListasVaziasJaGravadas.Nenhuma))
             .OfType<RecusaDaCondicao>()];
     }
 
@@ -83,12 +87,18 @@ public static class PredicadoDnfValidador
         Result<CondicaoDnf> lida = CondicaoDnf.CriarInformada(dado, entrada.Operador, entrada.Valor);
         if (lida.IsFailure) return null;
         CondicaoDnf condicao = lida.Value!;
-        if (!cadastro || descritor.TipoDominio != TipoDominioDado.CategoricoDinamico || dominios?.ContainsKey(dado) == true)
-            return ConferirCondicao(condicao, indices.Clausula, indices.Posicao, vocabulario, null, dominios);
+        RecusaDaCondicao? recusa = cadastro && descritor.TipoDominio == TipoDominioDado.CategoricoDinamico && dominios?.ContainsKey(dado) != true
+            ? ConferirCategoricoSemOferta(condicao, indices.Clausula, indices.Posicao)
+            : ConferirCondicao(condicao, indices.Clausula, indices.Posicao, vocabulario, null, dominios);
+        return recusa ?? RecusaDaListaVazia(condicao, indices.Clausula, indices.Posicao, ListasVaziasJaGravadas.Nenhuma);
+    }
+
+    private static RecusaDaCondicao? ConferirCategoricoSemOferta(CondicaoDnf condicao, int clausula, int posicao)
+    {
         (Result resultado, TipoDeValorEsperado? tipo) = ComTipoEsperado(
             ValidarValorCategorico(condicao, static _ => true, ForaDoDominioDeclarado, static valor => valor), TipoCategorico(condicao));
         return resultado.Error is { } erroValor
-            ? new(indices.Clausula, indices.Posicao, new FieldError(CampoDaRecusa(erroValor.Code), erroValor, CausaDaRecusa(condicao, erroValor.Code)), tipo)
+            ? new(clausula, posicao, new FieldError(CampoDaRecusa(erroValor.Code), erroValor, CausaDaRecusa(condicao, erroValor.Code)), tipo)
             : null;
     }
 
@@ -122,6 +132,14 @@ public static class PredicadoDnfValidador
         if (resultado.Error is not { } erro) return null;
         FieldError recusa = new(CampoDaRecusa(erro.Code), erro, CausaDaRecusa(condicao, erro.Code));
         return new RecusaDaCondicao(clausula, indice, recusa, tipoEsperado);
+    }
+
+    private static RecusaDaCondicao? RecusaDaListaVazia(CondicaoDnf condicao, int clausula, int posicao, ListasVaziasJaGravadas gravadas)
+    {
+        if (condicao.Operador is not (Operador.AlgumDe or Operador.NenhumDe) || condicao.Valor.GetArrayLength() != 0 || gravadas.Aceita(condicao))
+            return null;
+        DomainError erro = new(PredicadoDnfErrorCodes.ValorIncompativelComTipo, "Informe ao menos um valor.");
+        return new(clausula, posicao, new FieldError(CondicaoDnf.CampoValor, erro, CausaDaRecusa(condicao, erro.Code)), TipoDeValorEsperado.ListaDeTextos);
     }
 
     private static string CampoDaRecusa(string codigo) => codigo switch
@@ -294,9 +312,6 @@ public static class PredicadoDnfValidador
 
     private static Result ValidarValorDeAlgumDe(CondicaoDnf condicao, Func<string, bool> pertence, string foraDoDominio, Func<string, string> descrever)
     {
-        if (condicao.Valor.GetArrayLength() == 0)
-            return Result.Failure(new DomainError(PredicadoDnfErrorCodes.ValorIncompativelComTipo, "Informe ao menos um valor."));
-
         bool possuiItemNaoString = condicao.Valor.EnumerateArray()
             .Any(static item => item.ValueKind != JsonValueKind.String);
 
