@@ -57,7 +57,8 @@ internal static class CapacidadesNosAtosDoInep
         ImportarRetornoDoInep: Permitida(desfechos, PermissaoSelecao.NotasEnemImportar),
         ConsultarRetornoDoInep: Permitida(desfechos, PermissaoSelecao.LotesDoRetornoDoInepConsultar),
         ConsultarEnviosDoInep: Permitida(desfechos, PermissaoSelecao.EnviosDoInepConsultar),
-        DecidirHomologacao: false);
+        DecidirHomologacao: false,
+        BancasDeHomologacao: []);
 
     private static bool Permitida(Dictionary<PermissaoSelecao, ResultadoDoAcesso> desfechos, PermissaoSelecao permissao) =>
         desfechos[permissao] == ResultadoDoAcesso.Permitido;

@@ -7,6 +7,7 @@ using System.Text.Json;
 using AwesomeAssertions;
 
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
 using Outbox.Cascading;
@@ -16,6 +17,10 @@ using Unifesspa.UniPlus.Authorization.Abstractions;
 using Unifesspa.UniPlus.Authorization.Contracts;
 using Unifesspa.UniPlus.Autorizacao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Host;
+using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
+using Unifesspa.UniPlus.Infrastructure.Core.Persistence.Interceptors;
+using Unifesspa.UniPlus.Monolito.Persistencia;
+using Unifesspa.UniPlus.Selecao.IntegrationTests.ProcessosSeletivos.Parecer;
 using Unifesspa.UniPlus.IntegrationTests.Fixtures.Authentication;
 using Unifesspa.UniPlus.IntegrationTests.Fixtures.Hosting;
 using Unifesspa.UniPlus.Selecao.Application.Permissoes;
@@ -90,6 +95,39 @@ public sealed class CapacidadesNaBancaEndpointTests(CascadingFixture fixture)
     private Task<DesignacaoNaBanca> DesignarAsync(string conta, Publicado p, FuncaoNaBanca funcao) =>
         ProcessoDoEnemPublicadoDeTeste.DesignarAsync(fixture, p.ProcessoId, new PessoaDaBanca(TestAuthHandler.DefaultIssuer, conta), funcao);
 
+    [Fact]
+    public async Task Consultar_TitularDaHomologacao_ListaBancaAceitaNoParecer()
+    {
+        await using CenarioDoParecerDaBanca cenario = await CenarioDoParecerDaBanca.CriarAsync(fixture, CriarContexto);
+        using HttpResponseMessage resposta = await ConsultarAsync(cenario.Conta, cenario.ProcessoId);
+        resposta.StatusCode.Should().Be(HttpStatusCode.OK);
+        using JsonDocument json = JsonDocument.Parse(await resposta.Content.ReadAsStringAsync());
+        json.RootElement.GetProperty("decidirHomologacao").GetBoolean().Should().BeTrue();
+        JsonElement[] bancas = [.. json.RootElement.GetProperty("bancasDeHomologacao").EnumerateArray()];
+        bancas.Should().ContainSingle();
+        bancas[0].GetProperty("faseId").GetGuid().Should().Be(cenario.FaseId);
+        bancas[0].GetProperty("bancaId").GetGuid().Should().Be(cenario.BancaId);
+        bancas[0].GetProperty("nome").GetString().Should().NotBeNullOrWhiteSpace();
+        await ConferirParecerAsync(cenario);
+    }
+
+    private static async Task ConferirParecerAsync(CenarioDoParecerDaBanca cenario)
+    {
+        Guid inscricao = (await cenario.CriarInscricoesAsync(1)).Single();
+        string pedido = JsonSerializer.Serialize(new { resultado = "INDEFERIDA", motivoId = cenario.MotivoDesfavoravelId, inscricaoIds = new[] { inscricao } });
+        using HttpResponseMessage parecer = await cenario.PostarAsync(pedido, Guid.NewGuid().ToString());
+        parecer.StatusCode.Should().Be(HttpStatusCode.OK, await parecer.Content.ReadAsStringAsync());
+    }
+
+    private UniPlusDbContext CriarContexto()
+    {
+        DbContextOptions<MonolitoDbContext> options = new DbContextOptionsBuilder<MonolitoDbContext>()
+            .UseNpgsql(fixture.ConnectionString).UseSnakeCaseNamingConvention()
+            .AddInterceptors(new SoftDeleteInterceptor(TimeProvider.System, userContext: null),
+                new AuditableInterceptor(TimeProvider.System, userContext: null)).Options;
+        return new MonolitoDbContext(options);
+    }
+
     [Fact(DisplayName = "a presidência com as quatro concessões do INEP pode gerar, importar e consultar; sem concessão para homologar, não pode decidir")]
     public async Task Presidencia_ComTodasAsConcessoes()
     {
@@ -132,6 +170,8 @@ public sealed class CapacidadesNaBancaEndpointTests(CascadingFixture fixture)
         using HttpResponseMessage segunda = await ConsultarAsync(semConcessao, p.ProcessoId);
 
         (await LerAsync(primeira)).Should().Be((false, false, false, false, false));
+        using JsonDocument corpo = JsonDocument.Parse(await primeira.Content.ReadAsStringAsync());
+        corpo.RootElement.GetProperty("bancasDeHomologacao").GetArrayLength().Should().Be(0);
         (await LerAsync(segunda)).Should().Be((false, false, false, false, false));
     }
 
