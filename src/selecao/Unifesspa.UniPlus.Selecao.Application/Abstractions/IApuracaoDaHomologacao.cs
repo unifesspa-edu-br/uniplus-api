@@ -11,11 +11,20 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 /// (<see cref="Unifesspa.UniPlus.Selecao.Domain.Interfaces.IProcessoSeletivoRepository.TravarAsync"/>) durante a
 /// apuração e a gravação, para que a importação do retorno e a geração do envio não mudem a evidência no meio.
 /// </summary>
+/// <remarks>
+/// O instante da apuração vem do chamador, lido depois de segurar a trava do processo: ele decide se o período de
+/// inscrição já encerrou e é o mesmo que o chamador usa no resto da operação. A apuração não lê o relógio por conta própria.
+/// </remarks>
 public interface IApuracaoDaHomologacao
 {
+    /// <param name="ocorrencia">O item do edital e o ciclo que se apura.</param>
+    /// <param name="numeroDaVersao">O número da versão da configuração cuja regra se apura.</param>
+    /// <param name="inscricaoIds">As inscrições a apurar, ou nulo para todas as enviadas do processo.</param>
+    /// <param name="instante">O instante da apuração, lido pelo chamador sob a trava do processo.</param>
+    /// <param name="cancellationToken">Cancela a apuração.</param>
     Task<Result<PropostasDaHomologacao>> ApurarAsync(
         OcorrenciaDaHomologacao ocorrencia, int numeroDaVersao, IReadOnlyCollection<Guid>? inscricaoIds,
-        CancellationToken cancellationToken = default);
+        DateTimeOffset instante, CancellationToken cancellationToken = default);
 }
 
 /// <summary>As propostas para uma ocorrência e a versão da configuração apurada.</summary>

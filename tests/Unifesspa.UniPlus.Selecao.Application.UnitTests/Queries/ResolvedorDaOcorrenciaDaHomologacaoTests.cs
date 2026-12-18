@@ -89,6 +89,18 @@ public sealed class ResolvedorDaOcorrenciaDaHomologacaoTests
         Result<HomologacaoResolvida> resultado = await _cenario.ResolverAsync(_cenario.Ocorrencia(_cenario.Fase, _cenario.Preliminar, 1));
 
         resultado.IsSuccess.Should().BeTrue();
+        resultado.Value!.CicloVigenteDoItem.Should().Be(1);
+    }
+
+    [Fact]
+    public async Task ResolverAsync_ItemNoSegundoCiclo_CarregaOCicloVigente()
+    {
+        await PrepararAsync();
+        _cenario.PublicarOCicloSeguinteDe(_cenario.Preliminar);
+
+        Result<HomologacaoResolvida> resultado = await _cenario.ResolverAsync(_cenario.Ocorrencia(_cenario.Fase, _cenario.Preliminar, 2));
+
+        resultado.Value!.CicloVigenteDoItem.Should().Be(2);
     }
 
     private async Task PrepararAsync() => await _cenario.PrepararAsync(CenarioDaApuracaoDaHomologacao.Regra(), [_cenario.Preliminar, _cenario.Definitivo]);

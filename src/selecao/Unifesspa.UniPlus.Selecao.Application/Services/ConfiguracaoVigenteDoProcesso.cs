@@ -7,12 +7,18 @@ using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
-/// <summary>A versão vigente e sua configuração publicada.</summary>
-/// <param name="NumeroDaVersao">Número da versão vigente.</param>
+/// <summary>A versão da configuração lida e sua configuração publicada.</summary>
+/// <param name="VersaoConfiguracaoId">Identificador da versão de configuração lida.</param>
+/// <param name="NumeroDaVersao">Número da versão lida.</param>
 /// <param name="Configuracao">A configuração congelada na versão.</param>
-/// <param name="TiposDeAto">A classificação, congelada na versão, de cada tipo de ato que o cronograma declara, por código.</param>
 /// <param name="Dados">Dados do edital congelados na versão.</param>
-internal sealed record ConfiguracaoVigente(int NumeroDaVersao, ConfiguracaoPublicada Configuracao, IReadOnlyDictionary<string, TipoDeAtoCongelado> TiposDeAto, DadosEdital Dados);
+/// <param name="TiposDeAto">A classificação, congelada na versão, de cada tipo de ato que o cronograma declara, por código.</param>
+internal sealed record ConfiguracaoVigente(
+    Guid VersaoConfiguracaoId,
+    int NumeroDaVersao,
+    ConfiguracaoPublicada Configuracao,
+    DadosEdital Dados,
+    IReadOnlyDictionary<string, TipoDeAtoCongelado> TiposDeAto);
 
 /// <summary>
 /// Lê a configuração congelada que vigora no processo: é onde o produto do edital tem o <c>Id</c> que
@@ -60,8 +66,11 @@ public sealed class ConfiguracaoVigenteDoProcesso(
         Result<EnvelopeReidratado> reidratado = registroCodecs.Reidratar(versao);
         return reidratado.IsFailure
             ? Result<ConfiguracaoVigente>.Failure(reidratado.Error!)
-            : Result<ConfiguracaoVigente>.Success(new ConfiguracaoVigente(versao.NumeroVersao, reidratado.Value!.Configuracao, reidratado.Value!.DadosDeCatalogo.TiposDeAtoCongelados!, reidratado.Value!.Dados));
+            : Result<ConfiguracaoVigente>.Success(Vigente(versao, reidratado.Value!));
     }
+
+    private static ConfiguracaoVigente Vigente(VersaoConfiguracao versao, EnvelopeReidratado reidratado) =>
+        new(versao.Id, versao.NumeroVersao, reidratado.Configuracao, reidratado.Dados, reidratado.DadosDeCatalogo.TiposDeAtoCongelados!);
 
     // Só quando não há versão vigente se distingue 404 de 422: o caminho comum não paga essa consulta.
     private async Task<Result<ConfiguracaoVigente>> SemVersaoVigenteAsync(

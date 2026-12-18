@@ -4,8 +4,6 @@ using System.Text.Json;
 
 using AwesomeAssertions;
 
-using Microsoft.Extensions.Time.Testing;
-
 using NSubstitute;
 
 using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
@@ -49,7 +47,7 @@ internal sealed class CenarioDaApuracaoDaHomologacao
 
     internal ApuracaoDaHomologacao Servico() => new(
         new(new(_produtos.Processos, _produtos.Codecs), new(_produtos.Atos, new(_produtos.Processos, _produtos.Codecs))),
-        new(Inscricoes), Leitor, new FakeTimeProvider(CenarioDosProdutosPrevistos.Agora));
+        new(Inscricoes), Leitor);
 
     internal async Task IncluirPeriodoDaInscricaoAsync()
     {
@@ -107,12 +105,23 @@ internal sealed class CenarioDaApuracaoDaHomologacao
         OcorrenciaDaHomologacao.Criar(_produtos.ProcessoId, IdentidadeDoItemDoEdital.DaFase(fase, produto).Chave, ciclo);
 
     internal async Task<Result<HomologacaoResolvida>> ResolverAsync(OcorrenciaDaHomologacao ocorrencia, int? numeroDaVersao = null) =>
-        await new ResolvedorDaOcorrenciaDaHomologacao(new(_produtos.Processos, _produtos.Codecs),
-            new(_produtos.Atos, new(_produtos.Processos, _produtos.Codecs)))
-            .ResolverAsync(ocorrencia, numeroDaVersao ?? NumeroDaVersao, CancellationToken.None);
+        await Resolvedor().ResolverAsync(ocorrencia, numeroDaVersao ?? NumeroDaVersao, CancellationToken.None);
+
+    internal async Task<Result<HomologacaoResolvida>> ResolverDaFaseAsync(Guid tipoFaseOrigemId, int? numeroDaVersao = null) =>
+        await Resolvedor().ResolverDaFaseAsync(ProcessoId, tipoFaseOrigemId, numeroDaVersao ?? NumeroDaVersao, CancellationToken.None);
+
+    internal void PublicarOCicloSeguinteDe(ProdutoDaFase produto)
+    {
+        IdentidadeDoItemDoEdital item = _produtos.ItensDoCronograma[produto.Id];
+        AtoDoProcesso primeiro = _produtos.Publicar(CenarioDosProdutosPrevistos.Materia, produto.Id);
+        _produtos.Publicar(CenarioDosProdutosPrevistos.Materia, produto.Id, publicacao: PublicacaoDoItemDoEdital.Original(item, 2, primeiro.Id));
+    }
+
+    private ResolvedorDaOcorrenciaDaHomologacao Resolvedor() =>
+        new(new(_produtos.Processos, _produtos.Codecs), new(_produtos.Atos, new(_produtos.Processos, _produtos.Codecs)));
 
     internal async Task<HomologacaoResolvida> HomologacaoAsync() =>
-        new(Ocorrencia(Fase, Preliminar), await _produtos.VigenteAsync(), Fase, 0);
+        new(Ocorrencia(Fase, Preliminar), await _produtos.VigenteAsync(), Fase, 0, 1);
 
     internal static FaseCronograma CriarFase(RegraDeHomologacaoDasInscricoes? regra, IReadOnlyList<ProdutoDaFase> produtos)
     {

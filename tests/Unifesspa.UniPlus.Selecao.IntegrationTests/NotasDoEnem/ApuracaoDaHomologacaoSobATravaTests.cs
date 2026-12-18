@@ -130,7 +130,7 @@ public sealed class ApuracaoDaHomologacaoSobATravaTests(CascadingFixture fixture
     private static async Task<EvidenciaDoRetornoDoInep> ApurarAsync(IApuracaoDaHomologacao apuracao,
         OcorrenciaDaHomologacao ocorrencia, int versao, Guid inscricao, CancellationToken ct)
     {
-        Result<PropostasDaHomologacao> resultado = await apuracao.ApurarAsync(ocorrencia, versao, [inscricao], ct);
+        Result<PropostasDaHomologacao> resultado = await apuracao.ApurarAsync(ocorrencia, versao, [inscricao], FimDasInscricoes.AddDays(1), ct);
         resultado.IsSuccess.Should().BeTrue(resultado.Error?.Message);
         resultado.Value!.VersaoApurada.Should().Be(versao);
         PropostaDaInscricao proposta = resultado.Value.Propostas.Should().ContainSingle().Which;
