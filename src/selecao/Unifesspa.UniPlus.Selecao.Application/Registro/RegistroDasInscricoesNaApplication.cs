@@ -16,7 +16,7 @@ public static class RegistroDasInscricoesNaApplication
     public static IServiceCollection AddInscricoesDaSelecao(this IServiceCollection services)
     {
         ArgumentNullException.ThrowIfNull(services);
-        services.AddScoped<ConferenciaDasCondicoesDoAto>();
+        AddDecisoesDaHomologacao(services);
         AddTitularPeriodoEVersaoDaInscricao(services);
         AddInicioDescarteECancelamentoDaInscricao(services);
         AddEnvioDaInscricao(services);
@@ -28,6 +28,15 @@ public static class RegistroDasInscricoesNaApplication
         AddAcessoAoCampoEAoDocumentoDaInscricao(services);
         AddConsultaAdministrativaDasInscricoes(services);
         return services;
+    }
+
+    private static void AddDecisoesDaHomologacao(IServiceCollection services)
+    {
+        services.AddScoped<ConferenciaDasCondicoesDoAto>();
+        services.AddScoped(sp => new DecisaoDaHomologacaoDasInscricoes(
+            sp.GetRequiredService<ConferenciaDasCondicoesDoAto>(), sp.GetRequiredService<ConferenciaDasInscricoesDaDecisao>(),
+            sp.GetRequiredService<GravacaoDasDecisoes>()));
+        services.AddScoped<GravacaoDasDecisoes>();
     }
 
     private static void AddTitularPeriodoEVersaoDaInscricao(IServiceCollection services)
