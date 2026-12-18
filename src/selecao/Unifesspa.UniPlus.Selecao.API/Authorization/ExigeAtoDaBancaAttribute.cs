@@ -3,6 +3,7 @@ namespace Unifesspa.UniPlus.Selecao.API.Authorization;
 using Microsoft.AspNetCore.Mvc.Filters;
 using Microsoft.Extensions.DependencyInjection;
 
+using Unifesspa.UniPlus.Authorization.Abstractions;
 using Unifesspa.UniPlus.Infrastructure.Core.Authorization;
 using Unifesspa.UniPlus.Selecao.Application.Permissoes;
 using Unifesspa.UniPlus.Selecao.Application.Services.AcessoPelaBanca;
@@ -38,7 +39,7 @@ public sealed class ExigeAtoDaBancaAttribute : Attribute, IAsyncAuthorizationFil
 
         Guid processoId = RotaDoProcesso.Id(context, RotaDoProcesso.ParametroAninhado);
         AtoAutorizadoDaBanca? ato = await ResolverAsync(context, processoId).ConfigureAwait(false);
-        await DecisaoDoAcessoAoAtoDaBanca.DecidirAsync(context, ato, processoId, _permissao).ConfigureAwait(false);
+        await DecisaoDoAcessoAoAtoDaBanca.DecidirAsync(context, ato, processoId, _permissao, () => context.HttpContext.RequestServices.GetRequiredService<IVerificadorDeAcesso>()).ConfigureAwait(false);
     }
 
     private static Task<AtoAutorizadoDaBanca?> ResolverAsync(AuthorizationFilterContext context, Guid processoId) =>
