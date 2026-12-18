@@ -14,10 +14,10 @@ internal static class CapacidadeDeDecidirHomologacao
         if (contextos.IsFailure) return Result<bool>.Failure(contextos.Error!);
         foreach (AtoAutorizadoDaBanca ato in contextos.Value!)
         {
-            Result<ResourceContext> recurso = ato.Recurso(processoId, PermissaoSelecao.InscricoesEmitirParecer.Requisito.Sensibilidade);
+            Result<ResourceContext> recurso = ato.Recurso(processoId, PermissaoSelecao.InscricoesEmitirParecerDeHomologacaoInscricao.Requisito.Sensibilidade);
             if (recurso.IsFailure) continue;
             ResultadoDoAcesso resultado = await verificador.PodeAsync(
-                PermissaoSelecao.InscricoesEmitirParecer.Requisito, recurso.Value!, cancellationToken).ConfigureAwait(false);
+                PermissaoSelecao.InscricoesEmitirParecerDeHomologacaoInscricao.Requisito, recurso.Value!, cancellationToken).ConfigureAwait(false);
             if (resultado is ResultadoDoAcesso.IdentidadeIncompleta) return Result<bool>.Failure(AcessoAoProcesso.Recusa(resultado));
             if (resultado is ResultadoDoAcesso.Permitido) return Result<bool>.Success(true);
         }

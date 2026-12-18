@@ -340,8 +340,8 @@ public enum PermissaoSelecao
 
     /// <summary>Emitir, por inscrição, o parecer da homologação das inscrições.</summary>
     [Permissao(
-        "selecao:inscricoes:emitir-parecer",
-        "Emitir o parecer sobre a inscrição",
+        "selecao:inscricoes:emitir-parecer-de-homologacao-inscricao",
+        "Emitir o parecer sobre a inscrição na homologação das inscrições",
         "Emite, por inscrição, o parecer da homologação das inscrições, na unidade responsável pela fase, como titular da banca designada à homologação das inscrições da fase.",
         ClassificacaoDeProtecao.Pessoal,
         BaseLegal = "Lei nº 13.709/2018 (LGPD), art. 7º, III",
@@ -353,5 +353,5 @@ public enum PermissaoSelecao
             CamposDeContexto.BancaId,
         ],
         VerificacoesDeContexto = [DesignacaoNaBancaCheck.NomeCanonico])]
-    InscricoesEmitirParecer = 30,
+    InscricoesEmitirParecerDeHomologacaoInscricao = 30,
 }
