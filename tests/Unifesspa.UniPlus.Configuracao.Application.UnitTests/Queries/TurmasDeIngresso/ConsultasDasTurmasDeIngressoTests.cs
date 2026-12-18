@@ -34,19 +34,20 @@ public sealed class ConsultasDasTurmasDeIngressoTests
         Result<IReadOnlyList<TurmaDeIngressoDto>> resultado = await ListarTurmasDeIngressoQueryHandler.Handle(
             new ListarTurmasDeIngressoQuery(oferta.Id), _repository, CancellationToken.None);
 
-        TurmaDeIngressoDto dto = resultado.Value!.Should().ContainSingle().Subject;
-        dto.Should().BeEquivalentTo(new
-        {
-            turma.Id,
-            OfertaCursoId = oferta.Id,
-            Numero = 1,
-            Nome = "Entrada do 1º semestre",
-            AnoDeIngresso = 2027,
-            PeriodoDeIngresso = 2,
-            TotalDeVagas = 15,
-            IdentificadorDoCurriculoNoSistemaAcademico = OfertaComTurmasDeTeste.Curriculo,
-        });
+        resultado.Value!.Should().ContainSingle().Which.Should().BeEquivalentTo(DtoEsperado(turma.Id, oferta.Id));
     }
+
+    private static object DtoEsperado(Guid turmaId, Guid ofertaId) => new
+    {
+        Id = turmaId,
+        OfertaCursoId = ofertaId,
+        Numero = 1,
+        Nome = "Entrada do 1º semestre",
+        AnoDeIngresso = 2027,
+        PeriodoDeIngresso = 2,
+        TotalDeVagas = 15,
+        IdentificadorDoCurriculoNoSistemaAcademico = OfertaComTurmasDeTeste.Curriculo,
+    };
 
     [Fact(DisplayName = "Listar oferta sem turmas devolve lista vazia, não erro")]
     public async Task Listar_SemTurmas_ListaVazia()

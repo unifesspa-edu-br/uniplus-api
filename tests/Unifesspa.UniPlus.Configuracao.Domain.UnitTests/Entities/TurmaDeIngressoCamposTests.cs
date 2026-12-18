@@ -26,7 +26,7 @@ public sealed class TurmaDeIngressoCamposTests
         oferta.TurmasDeIngresso.Should().ContainSingle().Which.Should().BeSameAs(turma);
     }
 
-    [Theory(DisplayName = "Número, ano, período e vagas fora do limite recebem o código próprio do campo")]
+    [Theory(DisplayName = "Número fora de 1 a 99 recebe o código próprio do campo")]
     [InlineData(0, "numero", TurmaDeIngressoErrorCodes.NumeroForaDoIntervalo)]
     [InlineData(100, "numero", TurmaDeIngressoErrorCodes.NumeroForaDoIntervalo)]
     [InlineData(-1, "numero", TurmaDeIngressoErrorCodes.NumeroForaDoIntervalo)]

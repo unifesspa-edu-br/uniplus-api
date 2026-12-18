@@ -1,6 +1,5 @@
 namespace Unifesspa.UniPlus.Configuracao.IntegrationTests.TurmasDeIngresso;
 
-using System.Diagnostics.CodeAnalysis;
 using System.Net;
 using System.Text.Json;
 
@@ -13,10 +12,6 @@ using static Unifesspa.UniPlus.Configuracao.IntegrationTests.TurmasDeIngresso.Ap
 
 /// <summary>O identificador do curso no sistema acadêmico e a conferência das vagas anuais contra as turmas, na criação e na alteração da oferta.</summary>
 [Collection(ConfiguracaoEndpointCollection.Name)]
-[SuppressMessage(
-    "Performance",
-    "CA1515:Consider making public types internal",
-    Justification = "xUnit collection fixture exige tipo de teste público.")]
 public sealed class OfertaDeCursoComTurmasDeIngressoEndpointTests
 {
     private readonly ApoioDosEndpointsDeTurmaDeIngresso _apoio;
@@ -57,7 +52,22 @@ public sealed class OfertaDeCursoComTurmasDeIngressoEndpointTests
         alterada.RootElement.GetProperty("identificadorDoCursoNoSistemaAcademico").GetString().Should().Be("1234567");
     }
 
-    [Fact(DisplayName = "Identificador do curso com mais de 50 caracteres é 422 na criação e na alteração")]
+    [Fact(DisplayName = "Identificador do curso com mais de 50 caracteres é 422 na criação")]
+    public async Task Identificador_LongoDemaisNaCriacao_422()
+    {
+        ApoioDosEndpointsDeOfertaCurso.DependenciasDaOferta dependencias = await new ApoioDosEndpointsDeOfertaCurso(_apoio.Fixture).SemearDependenciasAsync("turmas");
+        Dictionary<string, object?> corpo = ApoioDosEndpointsDeOfertaCurso.CorpoOferta(dependencias);
+        corpo["identificadorDoCursoNoSistemaAcademico"] = new string('9', 51);
+        using HttpClient client = _apoio.Fixture.Factory.CreateClient();
+
+        using HttpResponseMessage resposta = await ApoioDosEndpointsDeOfertaCurso.EnviarPostAdmin(client, corpo);
+
+        (int status, _, (string? Campo, string Codigo)[] erros) = await LerRecusaAsync(resposta);
+        status.Should().Be(422);
+        erros.Should().ContainSingle().Which.Should().Be(("identificadorDoCursoNoSistemaAcademico", "uniplus.configuracao.oferta_curso.identificador_do_curso_tamanho"));
+    }
+
+    [Fact(DisplayName = "Identificador do curso com mais de 50 caracteres é 422 na alteração")]
     public async Task Identificador_LongoDemais_422()
     {
         Guid ofertaId = await _apoio.CriarOfertaAsync(30);
