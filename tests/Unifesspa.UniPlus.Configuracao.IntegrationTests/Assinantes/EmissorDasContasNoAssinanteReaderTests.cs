@@ -58,13 +58,7 @@ public sealed class EmissorDasContasNoAssinanteReaderTests(ConfiguracaoDbFixture
         outra.UnidadeId = aceita.UnidadeId;
         contexto.CadastroDeAssinantes.AddRange(aceita, outra);
         await contexto.SaveChangesAsync();
-        using ConfigurationManager configuracao = new()
-        {
-            ["Auth:Authority"] = Authority,
-            ["Auth:Audience"] = "publico-teste",
-            ["Auth:ClientId"] = "aplicacao-teste",
-        };
-        using ServiceProvider servicos = CriarServicosDeProducao(contexto, configuracao);
+        using ServiceProvider servicos = CriarServicosDeProducao(contexto, ConfiguracaoDeAutenticacao());
         using IServiceScope escopo = servicos.CreateScope();
         IAssinanteReader leitor = escopo.ServiceProvider.GetRequiredService<IAssinanteReader>();
         IReadOnlyList<AssinanteView> porCodigos = await leitor.ListarPorCodigosAsync(["conta-ficticia-publicada", "conta-ficticia-interna"]);
@@ -73,7 +67,37 @@ public sealed class EmissorDasContasNoAssinanteReaderTests(ConfiguracaoDbFixture
         aptos.Select(pessoa => pessoa.Codigo).Should().Equal("conta-ficticia-publicada");
     }
 
-    private static ServiceProvider CriarServicosDeProducao(UniPlusDbContext contexto, IConfiguration configuracao)
+    [Fact(DisplayName = "Com o servidor de identidade sem responder, as duas consultas falham com a indisponibilidade e não devolvem lista vazia")]
+    public async Task Consultas_ServidorDeIdentidadeSemResponder_FalhamComIndisponibilidade()
+    {
+        await using UniPlusDbContext contexto = fixture.CreateDbContext(userId: "admin-teste");
+        CadastroDeAssinanteRecord aceita = RegistrosDeAssinanteDeTeste.ComAceite(45, Emissor, "conta-ficticia-aceita", Instante);
+        contexto.CadastroDeAssinantes.Add(aceita);
+        await contexto.SaveChangesAsync();
+        using ServiceProvider servicos = CriarServicosDeProducao(contexto, ConfiguracaoDeAutenticacao(), GerenciadorSemResposta());
+        using IServiceScope escopo = servicos.CreateScope();
+        IAssinanteReader leitor = escopo.ServiceProvider.GetRequiredService<IAssinanteReader>();
+
+        Func<Task> porCodigos = () => leitor.ListarPorCodigosAsync(["conta-ficticia-aceita"]);
+        Func<Task> aptos = () => leitor.ListarAptosDasUnidadesAsync([aceita.UnidadeId]);
+
+        await porCodigos.Should().ThrowAsync<EmissorDasContasIndisponivelException>();
+        await aptos.Should().ThrowAsync<EmissorDasContasIndisponivelException>();
+    }
+
+    private static IConfigurationManager<OpenIdConnectConfiguration> GerenciadorSemResposta()
+    {
+        IConfigurationManager<OpenIdConnectConfiguration> semResposta = Substitute.For<IConfigurationManager<OpenIdConnectConfiguration>>();
+        semResposta.GetConfigurationAsync(Arg.Any<CancellationToken>()).Returns<Task<OpenIdConnectConfiguration>>(
+            _ => throw new InvalidOperationException("IDX20803: Unable to obtain configuration from 'http://identidade-interna/.well-known/openid-configuration'."));
+        return semResposta;
+    }
+
+    private static ConfigurationManager ConfiguracaoDeAutenticacao() =>
+        new() { ["Auth:Authority"] = Authority, ["Auth:Audience"] = "publico-teste", ["Auth:ClientId"] = "aplicacao-teste" };
+
+    private static ServiceProvider CriarServicosDeProducao(
+        UniPlusDbContext contexto, IConfiguration configuracao, IConfigurationManager<OpenIdConnectConfiguration>? gerenciador = null)
     {
         IHostEnvironment ambiente = new HostApplicationBuilder(new HostApplicationBuilderSettings { DisableDefaults = true, EnvironmentName = Environments.Development }).Environment;
         IServiceCollection servicos = new ServiceCollection().AddLogging();
@@ -81,7 +105,7 @@ public sealed class EmissorDasContasNoAssinanteReaderTests(ConfiguracaoDbFixture
         servicos.AddConfiguracaoInfrastructure();
         servicos.AddOidcAuthentication(configuracao, ambiente);
         servicos.PostConfigure<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme, opcoes =>
-            opcoes.ConfigurationManager = new StaticConfigurationManager<OpenIdConnectConfiguration>(new OpenIdConnectConfiguration { Issuer = Emissor }));
+            opcoes.ConfigurationManager = gerenciador ?? new StaticConfigurationManager<OpenIdConnectConfiguration>(new OpenIdConnectConfiguration { Issuer = Emissor }));
         return servicos.BuildServiceProvider();
     }
 
