@@ -3,6 +3,10 @@ namespace Unifesspa.UniPlus.Selecao.Domain.Errors;
 /// <summary>Códigos do parecer da banca sobre a inscrição na homologação.</summary>
 public static class ParecerDaInscricaoErrorCodes
 {
+    public const string MotivoNaoInformado = "uniplus.selecao.parecer_da_inscricao.motivo_nao_informado";
+    public const string MotivoNaoAceito = "uniplus.selecao.parecer_da_inscricao.motivo_nao_aceito";
+    public const string MotivoComSentidoIncompativel = "uniplus.selecao.parecer_da_inscricao.motivo_com_sentido_incompativel";
+    public const string ResultadoJaPublicado = "uniplus.selecao.parecer_da_inscricao.resultado_ja_publicado";
     public const string SemInscricoes = "uniplus.selecao.parecer_da_inscricao.sem_inscricoes";
     public const string LoteAcimaDoLimite = "uniplus.selecao.parecer_da_inscricao.lote_acima_do_limite";
     public const string InscricoesRepetidas = "uniplus.selecao.parecer_da_inscricao.inscricoes_repetidas";
