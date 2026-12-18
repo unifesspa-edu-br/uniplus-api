@@ -20,6 +20,8 @@ public sealed class DecisaoDaHomologacaoDasInscricoes
         Guid processoId, DateTimeOffset instante, CancellationToken ct)
     {
         IReadOnlyList<FieldError> declaracao = pedido.RecusasDaDeclaracao();
+        if (pedido.InscricaoIds.Count > PedidoDaDecisao.LimiteDeInscricoes)
+            return Result<ReciboDasDecisoesDto>.ValidationFailure(declaracao);
         CondicoesDoAto condicoes = await _condicoes
             .ConferirAsync(pedido, ato, processoId, instante, ct).ConfigureAwait(false);
         InscricoesAptas aptas = await _inscricoes
