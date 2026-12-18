@@ -160,3 +160,20 @@ A recusa de código de catálogo inexistente no cadastro segue a regra vigente. 
 
 - O painel de conformidade ganha um item de «Assinantes», derivado da mesma conferência.
 - Os testes fixam a sequência completa das causas entre fases e a paridade do painel com a conferência.
+
+## Emenda (2026-12-18) — ordem das conferências da importação das notas do INEP, da retificação com troca de fase ou etapa e do ciclo da homologação das inscrições
+
+**Contexto.** A escolha da banca do INEP deixa de depender da homologação das inscrições (ADR-0158, Emenda 20). A retificação passa a conferir a retirada de fase ou etapa que não começou, a inserção de fase futura e o novo vínculo de uma etapa com outra fase (ADR-0175, Emenda 15). A homologação das inscrições passa a exigir preliminar, regra de recurso e definitivo sempre que existe.
+
+**Decisão.**
+
+- **Importação das notas do INEP.** Na conferência da configuração resultante, a existência e a edição da etapa vêm antes da conferência de precedência entre a fase que importa e a fase que lê a evidência. A existência, a unicidade e o alcance da banca entram no assunto de bancas, na posição do item já existente sobre a definição da banca do INEP. A precedência fica indeterminada se o lugar de importação não puder ser resolvido.
+- **«Alterações» na retificação.** Depois das recusas de alcance, vêm a situação do lugar retirado ou movido e as permissões de mudança do cronograma. O vínculo impeditivo mantém sua posição, depois das conferências de banca e de produto. A referência remanescente e a cobertura são conferidas na configuração resultante. Dentro de cada família, vale a posição do pedido e, para as retiradas, a ordem da versão base.
+- **Completude da homologação das inscrições.** Depois da exigência da fase na importação externa, a conferência da homologação das inscrições devolve, nesta ordem, as causas de falta de condição, falta de preliminar, falta de regra de recurso e recurso ligado a outro resultado, cada uma pela posição da fase no documento. A validade da declaração e da publicação de referência mantém a ordem vigente. A falta de definitivo para preliminar declarado continua no fechamento geral do ciclo. Uma causa já emitida pela conferência da declaração não se repete na completude.
+
+**Consequências.**
+
+- Painel, análise, publicação e envio da retificação usam os mesmos predicados e a mesma ordem.
+- Uma entrada recusada suspende somente a conferência que depende dela.
+- As respostas 422 preservam ordem, campo e identificadores previstos na [ADR-0023](0023-wire-formato-erro-rfc-9457.md).
+- A prova compara a sequência inteira de causas independentes.
