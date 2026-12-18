@@ -142,3 +142,11 @@ Quem declara várias edições do ENEM tem, em cada opção de curso, a nota da 
 - **A escolha acontece no cálculo da nota, com o edital vigente.** A edição escolhida não fica gravada na importação do arquivo. Em empate, valem, na ordem, os critérios de desempate de nota do edital vigente, a favor da pessoa candidata; persistindo o empate, vale a edição mais recente.
 - **Não há recálculo automático por retificação.** As notas só chegam depois do fim das inscrições, e a retificação dos pesos e dos critérios de desempate de nota só vale enquanto as inscrições estão abertas (UNI-REQ-0212). Depois disso, a mudança é recusada com erro nomeado, e não há novo prazo de recurso por ela.
 - **O arquivo do INEP de uma edição não muda.** A nota de cada pessoa continua vindo da última linha aceita para ela, por processo, etapa e edição (Emenda 2).
+
+## Emenda 5 (2026-12-18) — fim da fase e conclusão da consulta ao INEP são fatos distintos; a escolha da edição vale depois da precisão
+
+**Contexto.** O encerramento da fase que importa as notas do INEP e a conclusão da consulta são fatos distintos, e a importação das notas é independente da homologação das inscrições ([ADR-0158](0158-recurso-quem-recorre-ciclo-banca-e-decisoes.md), Emenda 20). A [ADR-0196](0196-o-calculo-da-classificacao-e-feito-por-processo-inteiro-e-fica-registrado-sem-mudar.md) define o cálculo da classificação, que lê a avaliação por inscrição.
+
+**Decisão.** A evidência continua por inscrição, edição e partes do último envio válido. A ausência de nota só se conclui depois da consulta completa, e não pelo fim da fase. A leitura da avaliação entrega a edição e as notas por área. A classificação aplica a validade e escolhe a edição de cada oferta segundo a precisão da configuração: a comparação entre as edições é feita depois da precisão. Esta emenda complementa a Emenda 4 e não muda os critérios de empate dela.
+
+**Consequências.** As tabelas de notas e de recebimentos são reutilizadas. A escolha da edição fica no cálculo registrado, e não na importação. O valor comparado entre as edições, quando houver o Fator de Atenuação das Desigualdades de Acesso, fica para decisão do líder técnico. O texto do UNI-REQ-0174 e o da Emenda 4 não dizem que a comparação é feita depois da precisão; a divergência está registrada na ADR-0196.
