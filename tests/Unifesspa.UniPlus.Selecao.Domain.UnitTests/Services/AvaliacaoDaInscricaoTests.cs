@@ -204,6 +204,25 @@ public sealed class AvaliacaoDaInscricaoTests
         AvaliacaoDaInscricao.DerivadosDoSistemaAlcancados(configuracao, [citado]).Should().BeEquivalentTo(["UF_RESIDENCIA"]);
     }
 
+    [Fact(DisplayName = "A modalidade da segunda opção traz o grupo de que a regra da modalidade depende")]
+    public void DependenciasDosDadosCitados_ModalidadeDaSegundaOpcao_TrazGrupoDoAgregado()
+    {
+        DefinicaoGrupo grupo = new("FAMILIA_INSCRICAO", null, Obrigatoriedade.Sempre, 0, null,
+            [new DefinicaoItem("PROPRIEDADE_RURAL", null, Obrigatoriedade.Sempre, [])], incluiCandidato: false);
+        DerivacaoDoDado modalidade = DerivacaoDoDado.Criar(AvaliacaoDaInscricao.DadoDaModalidade,
+            [RegraDerivacao.Criar(Igual("PROPRIEDADE_NA_FAMILIA", "SIM"), "AC").Value!], ["PROPRIEDADE_NA_FAMILIA"], ["AC"]).Value!;
+        ConfiguracaoAvaliavel configuracao = Configuracao(derivaModalidade: false) with
+        {
+            Definicao = new DefinicaoFormulario([new DefinicaoPagina(Pagina, null, [], [grupo])], [], [modalidade],
+                [new DefinicaoAgregado("PROPRIEDADE_NA_FAMILIA", "FAMILIA_INSCRICAO", "PROPRIEDADE_RURAL", OperacaoAgregado.Existe)]),
+        };
+
+        DependenciasDaAvaliacao dependencias = AvaliacaoDaInscricao.DependenciasDosDadosCitados(configuracao, [AvaliacaoDaInscricao.DadoDaModalidadeDaSegundaOpcao]);
+
+        dependencias.Grupos.Should().Contain("FAMILIA_INSCRICAO");
+        dependencias.Dados.Should().Contain("FAMILIA_INSCRICAO.PROPRIEDADE_RURAL");
+    }
+
     private static PredicadoDnf Igual(string dado, string valor) =>
         PredicadoDnf.CriarDeCondicoesAgrupadas([(0, CondicaoDnf.Criar(dado, Operador.Igual, JsonSerializer.SerializeToElement(valor)).Value!)]).Value!;
 
