@@ -67,14 +67,14 @@ proposta pela tela de perfis (ou por `POST /api/autorizacao/perfis/{id}/versoes`
 | Mudança | O que acontece |
 |---|---|
 | Perfil só perde permissão (por exemplo, a «Equipe de inscrições» deixa de importar as notas do ENEM) | vale na hora para todas as concessões, sem aprovação, com motivo e aviso |
-| Perfil ganha permissão pessoal, identificador ou sensível (por exemplo, o «Intercâmbio de dados com o INEP» ganha importar o retorno e consultar lotes e envios; a «Equipe de inscrições» ganha emitir o comprovante de inscrição; a «Banca de avaliação» ganha decidir a homologação das inscrições) | outra pessoa da gestão de acessos aprova e, depois, o Representante do controlador; as concessões existentes só passam à versão nova por migração em lote, em até 72 horas, e quem não migrar perde o acesso |
+| Perfil ganha permissão pessoal, identificador ou sensível (por exemplo, o «Intercâmbio de dados com o INEP» ganha importar o retorno e consultar lotes e envios; a «Equipe de inscrições» ganha emitir o comprovante de inscrição; a «Banca de avaliação» ganha emitir o parecer sobre as inscrições na homologação) | outra pessoa da gestão de acessos aprova e, depois, o Representante do controlador; as concessões existentes só passam à versão nova por migração em lote, em até 72 horas, e quem não migrar perde o acesso |
 
 Quem hoje importa as notas do ENEM pelo perfil «Equipe de inscrições» precisa receber o perfil «Intercâmbio de dados com o INEP»
 antes de a versão sem essa permissão entrar em vigor, e continua dependendo de ser designado à banca que consulta o INEP.
 
 Os perfis «Publicação de documentos da fase» e «Banca de avaliação» são perfis novos: o roteiro `criar` os cria como os demais.
 A «Banca de avaliação» tem permissão pessoal e por isso também exige a aprovação do Representante do controlador. Num ambiente em
-que ela já está em vigor só com a consulta das avaliações, a decisão da homologação entra como versão nova, pelo caminho da tabela
+que ela já está em vigor só com a consulta das avaliações, a permissão para emitir o parecer sobre as inscrições na homologação entra como versão nova, pelo caminho da tabela
 acima.
 
 ## Aprovação pela tela
