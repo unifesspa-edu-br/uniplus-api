@@ -7,6 +7,7 @@ using AwesomeAssertions;
 
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Time.Testing;
 
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
@@ -40,7 +41,7 @@ public sealed class RetificacaoComRetiradaDeBancaTests(CascadingFixture fixture)
         JsonObject vigente = await AcrescentarFaseAsync(cenario);
         await _cenario.ConcluirFaseAnteriorAsync(cenario);
         await ConferirFaseEmAndamentoAsync(cenario.Cliente, cenario.ProcessoId);
-        var relogio = cenario.Relogio ?? throw new InvalidOperationException("O cenário exige um relógio controlado.");
+        FakeTimeProvider relogio = cenario.Relogio ?? throw new InvalidOperationException("O cenário exige um relógio controlado.");
         await ConferirRecusaSemGravacaoAsync(cenario.Cliente, cenario.ProcessoId, SemBancaRetirada(vigente),
             "uniplus.selecao.retificacao.fase_em_andamento_alterada", DateOnly.FromDateTime(relogio.GetUtcNow().UtcDateTime));
     }

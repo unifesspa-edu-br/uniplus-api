@@ -9,6 +9,7 @@ using System.Text.Json.Nodes;
 using AwesomeAssertions;
 
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Time.Testing;
 
 using Unifesspa.UniPlus.ArquivosEnviados;
 using Unifesspa.UniPlus.Configuracao.Domain.Entities;
@@ -113,7 +114,7 @@ internal sealed class CenarioDeProcessoComDuasBancas(CascadingFixture fixture)
 
     internal async Task ConcluirFaseAnteriorAsync(CenarioDaRetificacaoAtomica cenario)
     {
-        var relogio = cenario.Relogio ?? throw new InvalidOperationException("O cenário exige um relógio controlado.");
+        FakeTimeProvider relogio = cenario.Relogio ?? throw new InvalidOperationException("O cenário exige um relógio controlado.");
         relogio.Advance(TimeSpan.FromDays(11));
         PublicarProdutoDoEditalEndpointTests.ItensDoTeste itens =
             await PublicarProdutoDoEditalEndpointTests.ConsultarPreliminarEDefinitivoAsync(cenario.Cliente, cenario.ProcessoId);
