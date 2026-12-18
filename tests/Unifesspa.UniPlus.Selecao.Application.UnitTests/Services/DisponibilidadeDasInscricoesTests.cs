@@ -5,6 +5,7 @@ using AwesomeAssertions;
 using NSubstitute;
 
 using Unifesspa.UniPlus.Selecao.Application.Services;
+using Unifesspa.UniPlus.Selecao.Application.Services.AcessoPelaBanca;
 using Unifesspa.UniPlus.Selecao.Application.Services.DecisaoDaHomologacao;
 using Unifesspa.UniPlus.Selecao.Application.UnitTests.Queries;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
@@ -55,5 +56,5 @@ public sealed class DisponibilidadeDasInscricoesTests
         resultado.Recusas.Should().ContainSingle().Which.Field.Should().Be("inscricaoIds[0]");
     }
 
-    private DisponibilidadeDasInscricoes Servico() => new(new InscricoesDaApuracao(_inscricoes), _comprovantes);
+    private DisponibilidadeDasInscricoes Servico() => new(new InscricoesDaApuracao(_inscricoes), new AlcanceDaBancaNasInscricoes(_comprovantes));
 }

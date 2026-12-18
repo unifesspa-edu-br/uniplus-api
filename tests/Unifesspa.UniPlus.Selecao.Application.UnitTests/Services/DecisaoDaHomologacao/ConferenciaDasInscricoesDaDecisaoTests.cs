@@ -217,7 +217,7 @@ internal sealed class CenarioInscricoes
 
     internal Task<InscricoesAptas> ConferirAsync(string? resultado = "DEFERIDA", Guid? motivo = null, string? texto = null)
     {
-        DisponibilidadeDasInscricoes disponibilidade = new(new InscricoesDaApuracao(Inscricoes), Substitute.For<IComprovanteDaInscricaoRepository>());
+        DisponibilidadeDasInscricoes disponibilidade = new(new InscricoesDaApuracao(Inscricoes), new(Substitute.For<IComprovanteDaInscricaoRepository>()));
         ConferenciaDasInscricoesDaDecisao servico = new(disponibilidade, Apuracao, _decisoes, new(Cifrador));
         return servico.ConferirAsync(PedidoDaDecisao.De(resultado, motivo ?? Motivo, Ids, texto), Condicoes, CenarioDosProdutosPrevistos.Agora, CancellationToken.None);
     }
