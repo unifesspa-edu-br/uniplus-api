@@ -343,13 +343,17 @@ builder.OwnsOne(c => c.Cpf, cpf =>
 
 ### Script SQL (quando o EF não basta)
 
-Se precisar de índice especial (parcial, GIN sobre jsonb, de expressão) ou de qualquer objeto que o EF não modela, escreva um script idempotente em `Persistence/Scripts/` do módulo, nunca `migrationBuilder.Sql` à mão:
+Se precisar de índice especial (parcial, GIN sobre jsonb, de expressão) ou de qualquer objeto que o EF não modela, escreva um script idempotente em `Persistence/Scripts/` do módulo:
 
 ```sql
 -- Persistence/Scripts/001_busca_por_metadados_do_edital.sql
 CREATE INDEX IF NOT EXISTS ix_editais_metadata_gin
     ON selecao.editais USING GIN (metadata jsonb_path_ops);
 ```
+
+A migration somada que muda dado semeado pode usar SQL escrito à mão, localizando a linha pelo código, conforme a Emenda 4 da ADR-0170 (§ 16). A migration que converte dado já gravado também pode usar `migrationBuilder.Sql` escrito à mão, desde que mude só o que a conversão pede, sem apagar nem reescrever outras partes da linha; possa rodar duas vezes sem repetir o efeito, de modo que a segunda execução não mude nada (ADR-0170, Emenda 9).
+
+A `20261208042154_RenomeiaFaseDaListaDeEsperaParaConfirmacaoDeInteresse` troca o código da fase em processos em rascunho, documentos de rascunho e modelos de formulário, e também no catálogo de tipos de fase, nas precedências e na disponibilidade de dados do candidato, e aumenta a revisão apenas dos documentos de rascunho alterados.
 
 ## 11. FKs e cascade
 

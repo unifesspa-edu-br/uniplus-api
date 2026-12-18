@@ -246,3 +246,14 @@ Decisão do líder técnico (14/12/2026).
 **Consequências.** Impasse (`40P01`) não é convertido em conflito: a causa é removida. A espera esgotada pela trava devolve 503, declarado no contrato das operações afetadas. Sem migration.
 
 **Referências.** [api#3853](https://github.com/unifesspa-edu-br/uniplus-api/issues/3853).
+
+## Emenda 9 (2026-12-18) — conversão de dado gravado em migration
+
+**Contexto.** Decisão do líder técnico (18/12/2026). Dezessete migrations somadas já usam `migrationBuilder.Sql` escrito à mão, muitas para converter dado já gravado. A regra escrita não descrevia essa prática.
+
+**Decisão.** A migration que converte dado já gravado pode usar `migrationBuilder.Sql` escrito à mão, desde que:
+
+- Mude só o que a conversão pede, sem apagar nem reescrever outras partes da linha.
+- Possa rodar duas vezes sem repetir o efeito: a segunda execução não muda nada.
+
+Esta emenda complementa as Emendas 2 e 3 quanto à preservação do dado e a Emenda 4 quanto ao uso de SQL escrito à mão. A exceção do dado semeado da Emenda 4 não muda. O que o EF não representa, como extensões, funções, gatilhos e índices de expressão, continua em script SQL do módulo (`Persistence/Scripts/`). A migration continua só de um sentido e preserva o dado gravado.
