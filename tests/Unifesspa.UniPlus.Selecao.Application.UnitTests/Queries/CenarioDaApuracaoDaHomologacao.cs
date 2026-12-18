@@ -135,7 +135,7 @@ internal sealed class CenarioDaApuracaoDaHomologacao
         new(new(_produtos.Processos, _produtos.Codecs), new(_produtos.Atos, new(_produtos.Processos, _produtos.Codecs)));
 
     internal async Task<HomologacaoResolvida> HomologacaoAsync() =>
-        new(Ocorrencia(Fase, Preliminar), await _produtos.VigenteAsync(), Fase, 0, 1);
+        new(Ocorrencia(Fase, Preliminar), await _produtos.VigenteAsync(), Fase, 0, new(1, null, null));
 
     internal static FaseCronograma CriarFase(RegraDeHomologacaoDasInscricoes? regra, IReadOnlyList<ProdutoDaFase> produtos)
     {

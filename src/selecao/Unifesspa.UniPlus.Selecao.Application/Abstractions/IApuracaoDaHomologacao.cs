@@ -6,10 +6,10 @@ using Unifesspa.UniPlus.Selecao.Domain.Services;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 /// <summary>
-/// Apura as propostas de homologação sem registrar decisões. A apuração só lê e não trava o processo: quem a chama e
-/// grava algo que depende do resultado deve segurar a trava exclusiva do processo
-/// (<see cref="Unifesspa.UniPlus.Selecao.Domain.Interfaces.IProcessoSeletivoRepository.TravarAsync"/>) durante a
-/// apuração e a gravação, para que a importação do retorno e a geração do envio não mudem a evidência no meio.
+/// Apura as propostas de homologação sem registrar decisões. A apuração só lê e não bloqueia o processo: quem grava
+/// com base no resultado deve manter, durante a apuração e até confirmar a gravação, um bloqueio do processo que espere
+/// a geração do envio, a importação do retorno e a resolução de conflitos do INEP. O bloqueio deve ser exclusivo do
+/// processo e permitir linhas filhas (FOR NO KEY UPDATE), ou ser mais forte.
 /// </summary>
 /// <remarks>
 /// O instante da apuração vem do chamador, lido depois de segurar a trava do processo: ele decide se o período de

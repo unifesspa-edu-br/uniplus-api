@@ -39,7 +39,7 @@ public sealed class ResolvedorDaFaseDaHomologacaoTests
 
         Result<HomologacaoResolvida> resultado = await _cenario.ResolverDaFaseAsync(_cenario.Fase.TipoFaseOrigemId);
 
-        resultado.Value!.CicloVigenteDoItem.Should().Be(1);
+        resultado.Value!.Ciclo.Numero.Should().Be(1);
         resultado.Value.Ocorrencia.CicloDoItem.Should().Be(1);
     }
 
@@ -51,8 +51,33 @@ public sealed class ResolvedorDaFaseDaHomologacaoTests
 
         Result<HomologacaoResolvida> resultado = await _cenario.ResolverDaFaseAsync(_cenario.Fase.TipoFaseOrigemId);
 
-        resultado.Value!.CicloVigenteDoItem.Should().Be(2);
+        resultado.Value!.Ciclo.Numero.Should().Be(2);
         resultado.Value.Ocorrencia.CicloDoItem.Should().Be(2);
+    }
+
+    [Fact]
+    public async Task ResolverDaFaseAsync_CicloPublicado_ExibeSituacaoENumero()
+    {
+        await _cenario.PrepararAsync(CenarioDaApuracaoDaHomologacao.Regra(), [_cenario.Preliminar, _cenario.Definitivo]);
+        _cenario.PublicarOCicloSeguinteDe(_cenario.Preliminar);
+
+        Result<HomologacaoResolvida> resultado = await _cenario.ResolverDaFaseAsync(_cenario.Fase.TipoFaseOrigemId);
+
+        resultado.IsSuccess.Should().BeTrue();
+        resultado.Value!.Ciclo.EstaPublicado.Should().BeTrue();
+        resultado.Value.Ciclo.Numero.Should().Be(2);
+    }
+
+    [Fact]
+    public async Task ResolverDaFaseAsync_CicloSemPublicacao_ExibeSituacaoENumero()
+    {
+        await _cenario.PrepararAsync(CenarioDaApuracaoDaHomologacao.Regra(), [_cenario.Preliminar]);
+
+        Result<HomologacaoResolvida> resultado = await _cenario.ResolverDaFaseAsync(_cenario.Fase.TipoFaseOrigemId);
+
+        resultado.IsSuccess.Should().BeTrue();
+        resultado.Value!.Ciclo.EstaPublicado.Should().BeFalse();
+        resultado.Value.Ciclo.Numero.Should().Be(1);
     }
 
     [Fact]
