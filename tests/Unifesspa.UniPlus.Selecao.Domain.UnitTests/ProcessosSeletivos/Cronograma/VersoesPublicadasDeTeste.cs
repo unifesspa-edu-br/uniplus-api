@@ -20,6 +20,16 @@ internal static class VersoesPublicadasDeTeste
         Guid? origem = null, DateTimeOffset? inicio = null, bool coletaInscricao = false, params EtapaDaVersaoPublicada[] etapas) =>
         new(Guid.CreateVersion7(), origem ?? Guid.CreateVersion7(), "FASE", "Fase de teste publicada", null, new JanelaDeTempo(inicio, null), coletaInscricao, etapas);
 
+    /// <summary>A fase com período de início e fim, sem etapas; a identidade de origem pode ser repetida em outra versão.</summary>
+    internal static FaseDaVersaoPublicada UmaFaseComPeriodo(
+        DateTimeOffset? inicio, DateTimeOffset? fim, Guid? origem = null, Guid? unidadeResponsavelOrigemId = null) =>
+        new(Guid.CreateVersion7(), origem ?? Guid.CreateVersion7(), "FASE", "Fase de teste publicada", unidadeResponsavelOrigemId, new JanelaDeTempo(inicio, fim), false, []);
+
+    /// <summary>A versão com as fases na ordem do cronograma publicado.</summary>
+    internal static FasesDaVersaoPublicada VersaoComFases(
+        IReadOnlyList<FaseDaVersaoPublicada> fases, DateTimeOffset? vigenteAPartirDe = null, DateTimeOffset? substituidaEm = null) =>
+        new(Guid.CreateVersion7(), vigenteAPartirDe ?? Vigencia, substituidaEm, fases);
+
     internal static EtapaDaVersaoPublicada UmaEtapa(DateTimeOffset? inicio = null) =>
         new(Guid.CreateVersion7(), "Etapa", new JanelaDeTempo(inicio, null));
 
