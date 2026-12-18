@@ -31,6 +31,12 @@ internal sealed class PageRequestReader
         CursorEncoder encoder,
         CursorPaginationOptions options)
     {
+        if (attribute.LimiteDaAcao is int maximo && maximo < options.LimitMin)
+        {
+            throw new InvalidOperationException(
+                $"O limite máximo da ação ({maximo}) não pode ser menor que o mínimo global ({options.LimitMin}).");
+        }
+
         _context = context;
         _attribute = attribute;
         _encoder = encoder;
@@ -76,6 +82,8 @@ internal sealed class PageRequestReader
         return cursorPage is null || requestedLimit is not { } request ? cursorPage : cursorPage with { Limit = request };
     }
 
+    private int LimiteMaximo => _attribute.LimiteDaAcao ?? _options.LimitMax;
+
     private bool TryReadLimit(StringValues raw, out int? limit)
     {
         limit = null;
@@ -87,7 +95,7 @@ internal sealed class PageRequestReader
 
         bool parsed = int.TryParse(first, NumberStyles.Integer, CultureInfo.InvariantCulture, out int value);
         limit = parsed ? value : int.MinValue;
-        return limit >= _options.LimitMin && limit <= _options.LimitMax;
+        return limit >= _options.LimitMin && limit <= LimiteMaximo;
     }
 
     private static bool TryReadDirection(StringValues raw, out PaginationDirection direction)
@@ -126,7 +134,7 @@ internal sealed class PageRequestReader
         }
 
         // O limite do cursor é a memória do tamanho da página: ajustado se a configuração apertou o intervalo.
-        int limit = Math.Clamp(payload.Limit, _options.LimitMin, _options.LimitMax);
+        int limit = Math.Clamp(payload.Limit, _options.LimitMin, LimiteMaximo);
         return new PageRequest(pontoDeContinuacao, limit, direction, payload.SortKey);
     }
 
@@ -161,7 +169,7 @@ internal sealed class PageRequestReader
 
     private void RejectLimitOutOfRange() => Reject(
         CursorBindingErrorCodes.LimitInvalido,
-        $"O parâmetro 'limit' deve estar entre {_options.LimitMin} e {_options.LimitMax}.");
+        $"O parâmetro 'limit' deve estar entre {_options.LimitMin} e {LimiteMaximo}.");
 
     private void RejectUnknownDirection() => Reject(
         CursorBindingErrorCodes.DirecaoInvalida,
