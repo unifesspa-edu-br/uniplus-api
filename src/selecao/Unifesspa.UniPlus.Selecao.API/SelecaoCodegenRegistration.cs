@@ -123,6 +123,7 @@ public static class SelecaoCodegenRegistration
         opts.CodeGeneration.AlwaysUseServiceLocationFor<IDecisoesDaHomologacaoRepository>();
         opts.CodeGeneration.AlwaysUseServiceLocationFor<ICifradorDeTextoSensivel>();
         opts.CodeGeneration.AlwaysUseServiceLocationFor<IGravacaoDosDadosCalculadosDoEnquadramento>();
+        opts.CodeGeneration.AlwaysUseServiceLocationFor<ILeitorDasRespostasDoEnquadramento>();
     }
 
     private static void OptInDasPortasInternasDaSelecao(WolverineOptions opts)

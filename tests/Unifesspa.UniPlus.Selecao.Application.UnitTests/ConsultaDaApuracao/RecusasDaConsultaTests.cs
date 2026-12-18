@@ -48,12 +48,12 @@ public sealed class RecusasDaConsultaTests
         return ConsultarApuracaoDaHomologacaoQueryHandler.Handle(query, Servico(), CancellationToken.None);
     }
 
-    private ConsultaDaHomologacao Servico()
+    private ConsultaDaApuracaoDaHomologacao Servico()
     {
         ConfiguracaoVigenteDoProcesso configuracoes = new(_cenario.Processos, _cenario.Codecs);
         ProjetorDaApuracao projetor = new(new ProjetorDeItens(_persona.Verificador, Substitute.For<IDecisoesDaRequisicao>()),
             new PortaDePermissaoPorPar<PermissaoSelecao>(), _persona.Verificador);
-        return new(configuracoes, new(configuracoes, null!), projetor, new(new(new(_inscricoes)), _apuracao),
-            Substitute.For<IPaginadorDaApuracao>(), _cenario.Processos, TimeProvider.System);
+        return new(new(configuracoes, new(configuracoes, null!), projetor, new(new(new(_inscricoes)), _apuracao),
+            Substitute.For<IPaginadorDaApuracao>(), _cenario.Processos, TimeProvider.System), projetor);
     }
 }

@@ -39,13 +39,13 @@ public sealed class RecusaDoNumeroDaApuracaoTests
             .Should().Be("Você não tem permissão para consultar o número de inscrição. Retire esse filtro.");
     }
 
-    private ConsultaDaHomologacao Servico()
+    private ConsultaDaApuracaoDaHomologacao Servico()
     {
         ConfiguracaoVigenteDoProcesso configuracoes = new(_cenario.Processos, _cenario.Codecs);
         ProjetorDaApuracao projetor = new(new ProjetorDeItens(_persona.Verificador, Substitute.For<IDecisoesDaRequisicao>()),
             new PortaDePermissaoPorPar<PermissaoSelecao>(), _persona.Verificador);
-        return new(configuracoes, new(configuracoes, null!), projetor,
+        return new(new(configuracoes, new(configuracoes, null!), projetor,
             new(new(new(Substitute.For<IInscricaoRepository>())), Substitute.For<IApuracaoDaHomologacao>()),
-            Substitute.For<IPaginadorDaApuracao>(), _cenario.Processos, new Microsoft.Extensions.Time.Testing.FakeTimeProvider());
+            Substitute.For<IPaginadorDaApuracao>(), _cenario.Processos, new Microsoft.Extensions.Time.Testing.FakeTimeProvider()), projetor);
     }
 }

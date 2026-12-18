@@ -52,6 +52,49 @@ public sealed class ApuracaoDaHomologacaoController(IQueryBus queryBus, IDomainE
         return await ResponderAsync(resultado.Value!, page, pedido.IncluirTotal, cancellationToken).ConfigureAwait(false);
     }
 
+    /// <summary>Lista os identificadores das inscrições apuradas.</summary>
+    [HttpGet("apuracao-da-homologacao/identificadores")]
+    [EndpointName("ListarIdentificadoresDaApuracaoDaHomologacao")]
+    [ExigeAtoDaBancaDaHomologacao]
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+    [VendorMediaType(Resource = "identificador-da-inscricao-na-apuracao", Versions = [1])]
+    [EmiteHeader("X-Versao-Regente-Id", "Identificador da versão regente.")]
+    [EmiteHeader("X-Ciclo-Do-Item", "Ciclo do item.", Inteiro = true)]
+    [ProducesResponseType(typeof(IEnumerable<IdentificadorDaInscricaoDto>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status406NotAcceptable)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status410Gone)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status422UnprocessableEntity)]
+    public async Task<IActionResult> ListarIdentificadores(Guid processoSeletivoId, Guid faseId, Guid bancaId,
+        [FromCursor("identificadores-da-apuracao-da-homologacao", "processoSeletivoId", "faseId", "bancaId", LimiteMaximo = 1000)] PageRequest page,
+        [FromQuery] PedidoDaApuracao pedido, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(pedido);
+        ArgumentNullException.ThrowIfNull(page);
+        Result<FiltroDaApuracao> filtro = FiltroPedidoDaApuracao.Resolver(pedido.Sugestao, pedido.NumeroDaInscricao);
+        if (filtro.IsFailure) return filtro.ToActionResult(mapper);
+        if (page.AfterId is null && string.IsNullOrWhiteSpace(Request.Query["limit"].FirstOrDefault())) page = page with { Limit = 1000 };
+        Result<ListarIdentificadoresDaApuracaoResult> resultado = await queryBus.Send(
+            new ListarIdentificadoresDaApuracaoQuery(processoSeletivoId, faseId, bancaId, AtoDaBancaNaRequisicao.Ato(HttpContext),
+                filtro.Value!.Sugestao, filtro.Value.NumeroDaInscricao, new PedidoDaPaginaDaApuracao(page.AfterId, page.AfterSortKey, page.Limit, page.Direction)), cancellationToken).ConfigureAwait(false);
+        if (resultado.IsFailure) return resultado.ToActionResult(mapper);
+        return await ResponderIdentificadoresAsync(resultado.Value!, page, pedido.IncluirTotal, cancellationToken).ConfigureAwait(false);
+    }
+
+    private async Task<IActionResult> ResponderIdentificadoresAsync(ListarIdentificadoresDaApuracaoResult pagina, PageRequest page,
+        bool incluirTotal, CancellationToken cancellationToken)
+    {
+        Response.Headers.CacheControl = "no-store";
+        Response.Headers["X-Versao-Regente-Id"] = pagina.VersaoRegenteId.ToString();
+        Response.Headers["X-Ciclo-Do-Item"] = pagina.Ciclo.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        return await this.OkPaginatedAsync(pagina.Itens, pagina.Anterior, pagina.Proximo, page,
+            total: incluirTotal ? pagina.Total : null, cancellationToken: cancellationToken).ConfigureAwait(false);
+    }
+
     private async Task<IActionResult> ResponderAsync(ConsultarApuracaoDaHomologacaoResult pagina, PageRequest page,
         bool incluirTotal, CancellationToken cancellationToken)
     {
