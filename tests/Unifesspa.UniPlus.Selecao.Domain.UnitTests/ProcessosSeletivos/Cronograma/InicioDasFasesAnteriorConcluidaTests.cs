@@ -140,8 +140,7 @@ public sealed class InicioDasFasesAnteriorConcluidaTests
     {
         FaseCronograma proposta = FaseDaRetificacaoDeTeste.Fase(2, "CLASSIFICACAO");
         FaseDaVersaoPublicada anteriorPendente = UmaFase();
-        FaseDaVersaoPublicada seguinte = new(
-            Guid.CreateVersion7(), proposta.TipoFaseOrigemId, "FASE", "Fase de teste publicada", UnidadesDeTeste.Cga.OrigemId, new JanelaDeTempo(Dia(1), Dia(10)), false, []);
+        FaseDaVersaoPublicada seguinte = UmaFaseComPeriodo(Dia(1), Dia(10), proposta.TipoFaseOrigemId, UnidadesDeTeste.Cga.OrigemId);
         FasesDaVersaoPublicada pendente = VersaoComFases([anteriorPendente, seguinte]);
 
         FasesIniciadas comAnteriorPendente = Iniciadas(pendente, SemDados, Dia(5));
@@ -151,6 +150,77 @@ public sealed class InicioDasFasesAnteriorConcluidaTests
         comAnteriorPendente.Contem(seguinte.TipoFaseOrigemId).Should().BeFalse();
         comAnteriorPendente.UnidadeTrocada(proposta).Should().BeFalse();
         comAnteriorConcluida.UnidadeTrocada(proposta).Should().BeTrue();
+    }
+
+    [Fact(DisplayName = "A anterior com dois definitivos só conclui no último, e a data da seguinte que chegou antes espera até lá")]
+    public void AnteriorComDoisDefinitivos_EsperaOUltimo()
+    {
+        FaseDaVersaoPublicada anterior = UmaFaseComPeriodo(Dia(0), Dia(5)).ComDefinitivos("RESULTADO_A", "RESULTADO_B");
+        FaseDaVersaoPublicada seguinte = UmaFaseComPeriodo(Dia(6), Dia(20));
+        DadosDoInicioDasFases dados = SemDados with
+        {
+            Atos = [PublicacaoDoDefinitivo(anterior, "RESULTADO_A", Dia(8)), PublicacaoDoDefinitivo(anterior, "RESULTADO_B", Dia(10))],
+        };
+        InicioDasFases inicio = Inicio([VersaoComFases([anterior, seguinte])], dados);
+
+        inicio.FasesIniciadas(Dia(7)).Should().NotContain(seguinte.TipoFaseOrigemId);
+        inicio.FasesIniciadas(Dia(9)).Should().NotContain(seguinte.TipoFaseOrigemId);
+        inicio.FasesIniciadas(Dia(10)).Should().Contain(seguinte.TipoFaseOrigemId);
+        inicio.FasesProdutoras(Dia(10)).Should().Contain(seguinte.TipoFaseOrigemId);
+    }
+
+    [Fact(DisplayName = "A anterior com definitivo pendente não conclui pelo fim do período, e o definitivo publicado a conclui no instante dele")]
+    public void AnteriorComDefinitivoPendente_NaoConcluiPeloFimDoPeriodo()
+    {
+        FaseDaVersaoPublicada anterior = UmaFaseComPeriodo(Dia(0), Dia(5)).ComDefinitivos("RESULTADO");
+        FaseDaVersaoPublicada seguinte = UmaFase();
+        DadosDoInicioDasFases comAto = SemDados with { Atos = [AtoDaFase(seguinte.TipoFaseOrigemId, Dia(7))] };
+        DadosDoInicioDasFases comDefinitivo = comAto with { Atos = [.. comAto.Atos, PublicacaoDoDefinitivo(anterior, "RESULTADO", Dia(6))] };
+
+        Inicio([VersaoComFases([anterior, seguinte])], comAto).FasesIniciadas(Dia(9)).Should().NotContain(seguinte.TipoFaseOrigemId);
+        Inicio([VersaoComFases([anterior, seguinte])], comDefinitivo).FasesIniciadas(Dia(9)).Should().Contain(seguinte.TipoFaseOrigemId);
+    }
+
+    [Fact(DisplayName = "A fase marcada para acontecer no mesmo momento da anterior não espera a conclusão dela")]
+    public void FaseNoMesmoMomentoDaAnterior_NaoEsperaAConclusao()
+    {
+        FaseDaVersaoPublicada primeira = UmaFaseComPeriodo(Dia(0), Dia(10)).ComDefinitivos("RESULTADO");
+        FaseDaVersaoPublicada junta = UmaFaseComPeriodo(Dia(11), Dia(20)).NoMesmoMomentoDaAnterior();
+        FaseDaVersaoPublicada separada = junta with { Posicao = new PosicaoDaFaseNoCronograma(2, false) };
+
+        InicioDasFases comMarca = Inicio([VersaoComFases([primeira, junta])], SemDados);
+        InicioDasFases semMarca = Inicio([VersaoComFases([primeira, separada])], SemDados);
+
+        comMarca.FasesIniciadas(Dia(12)).Should().Contain([primeira.TipoFaseOrigemId, junta.TipoFaseOrigemId]);
+        semMarca.FasesIniciadas(Dia(12)).Should().Contain(primeira.TipoFaseOrigemId).And.NotContain(separada.TipoFaseOrigemId);
+    }
+
+    [Fact(DisplayName = "Com duas fases no momento anterior, a seguinte espera as duas concluírem")]
+    public void GrupoAnteriorComDuasFases_EsperaAsDuas()
+    {
+        FaseDaVersaoPublicada primeira = UmaFaseComPeriodo(Dia(0), Dia(5));
+        FaseDaVersaoPublicada juntaComAPrimeira = UmaFaseComPeriodo(Dia(0), Dia(8)).NoMesmoMomentoDaAnterior();
+        FaseDaVersaoPublicada seguinte = UmaFase();
+        DadosDoInicioDasFases dados = SemDados with
+        {
+            Atos = [AtoDaFase(seguinte.TipoFaseOrigemId, Dia(7)), AtoDaFase(seguinte.TipoFaseOrigemId, Dia(9))],
+        };
+        InicioDasFases inicio = Inicio([VersaoComFases([primeira, juntaComAPrimeira, seguinte])], dados);
+
+        inicio.FasesIniciadas(Dia(7)).Should().Contain([primeira.TipoFaseOrigemId, juntaComAPrimeira.TipoFaseOrigemId]).And.NotContain(seguinte.TipoFaseOrigemId);
+        inicio.FasesIniciadas(Dia(9)).Should().Contain(seguinte.TipoFaseOrigemId);
+    }
+
+    [Fact(DisplayName = "O período da seguinte que só encosta no fim da anterior não é sobreposição: ela espera o instante depois do fim")]
+    public void PeriodoQueSoEncostaNoFimDaAnterior_NaoDispensaAEspera()
+    {
+        FaseDaVersaoPublicada anterior = UmaFaseComPeriodo(Dia(0), Dia(10));
+        FaseDaVersaoPublicada seguinte = UmaFaseComPeriodo(Dia(10), Dia(20));
+        InicioDasFases inicio = Inicio([VersaoComFases([anterior, seguinte])], SemDados);
+
+        inicio.FasesIniciadas(Dia(10)).Should().Contain(anterior.TipoFaseOrigemId).And.NotContain(seguinte.TipoFaseOrigemId);
+        inicio.FasesIniciadas(Dia(10) + UmMicrossegundo).Should().Contain(seguinte.TipoFaseOrigemId);
+        inicio.FasesProdutoras(Dia(10) + UmMicrossegundo).Should().Contain(seguinte.TipoFaseOrigemId);
     }
 
     // As unidades publicadas das fases iniciadas, como a leitura do processo as entrega à retificação.

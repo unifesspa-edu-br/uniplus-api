@@ -135,7 +135,8 @@ internal sealed class FasesIniciadasDoProcesso : IFasesIniciadasDoProcesso
     }
 
     // O ato conta como início do lugar pelo instante da divulgação, gravado uma só vez no registro: nenhum estado
-    // posterior do ato retira o dado nem muda o instante. A chave que não declara um lugar reconhecível é descartada.
+    // posterior do ato retira o dado nem muda o instante. O ato guarda também o item que publicou, que mostra se o resultado
+    // definitivo de uma fase já saiu. A chave que não declara um lugar reconhecível é descartada.
     private async Task<IReadOnlyList<AtoPublicadoNoLugar>> AtosAsync(Guid processoId, CancellationToken cancellationToken)
     {
         var atos = await _context.AtosDoProcesso
@@ -150,6 +151,6 @@ internal sealed class FasesIniciadasDoProcesso : IFasesIniciadasDoProcesso
 
     private static AtoPublicadoNoLugar? AtoNoLugarDaChave(string chave, DateTimeOffset publicadoEm) =>
         IdentidadeDoItemDoEdital.LugarGravadoNaChave(chave) is { } lugar
-            ? new AtoPublicadoNoLugar(lugar.TipoFaseOrigemId, lugar.EtapaProcessoId, publicadoEm)
+            ? new AtoPublicadoNoLugar(lugar.TipoFaseOrigemId, lugar.EtapaProcessoId, publicadoEm, IdentidadeDoItemDoEdital.TentarDaChaveGravada(chave))
             : null;
 }

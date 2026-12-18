@@ -54,7 +54,15 @@ public sealed record IdentidadeDoItemDoEdital
         ArgumentNullException.ThrowIfNull(fase);
         ArgumentNullException.ThrowIfNull(produto);
 
-        return new($"{PrefixoDaFase}{fase.TipoFaseOrigemId:D}", produto.AtoCodigo, produto.Papel);
+        return DaFase(fase.TipoFaseOrigemId, produto.AtoCodigo, produto.Papel);
+    }
+
+    /// <summary>O item que a fase de origem publica, pelo tipo de ato e pelo papel, sem precisar da fase nem do produto.</summary>
+    public static IdentidadeDoItemDoEdital DaFase(Guid tipoFaseOrigemId, string atoCodigo, PapelDaPublicacaoPrevista? papel)
+    {
+        ArgumentNullException.ThrowIfNull(atoCodigo);
+
+        return new($"{PrefixoDaFase}{tipoFaseOrigemId:D}", atoCodigo, papel);
     }
 
     public static IdentidadeDoItemDoEdital DaEtapa(EtapaProcesso etapa, ProdutoDaEtapa produto)
@@ -65,34 +73,27 @@ public sealed record IdentidadeDoItemDoEdital
         return new($"{PrefixoDaEtapa}{etapa.Id:D}", produto.AtoCodigo, produto.Papel);
     }
 
-    public static IdentidadeDoItemDoEdital DaChaveGravada(string chave)
+    public static IdentidadeDoItemDoEdital DaChaveGravada(string chave) =>
+        TentarDaChaveGravada(chave) ?? throw new ArgumentException("A chave do item do edital é inválida.", nameof(chave));
+
+    /// <summary>A identidade que a chave gravada escreve, ou nula quando a chave não tem a forma de <see cref="Chave"/>.</summary>
+    public static IdentidadeDoItemDoEdital? TentarDaChaveGravada(string chave)
     {
         ArgumentNullException.ThrowIfNull(chave);
         string[] partes = chave.Split(SeparadorDaChave);
         if (partes.Length != 3 || LugarGravadoNaChave(chave) is null || partes[1].Length == 0 || partes[1].Any(char.IsWhiteSpace) || chave.Length > ChaveMaxLength)
         {
-            throw new ArgumentException("A chave do item do edital é inválida.", nameof(chave));
-        }
-
-        return new(partes[0], partes[1], PapelGravado(partes[2]));
-    }
-
-    private static PapelDaPublicacaoPrevista? PapelGravado(string papel)
-    {
-        if (papel == SemPapel)
-        {
             return null;
         }
 
-        foreach (PapelDaPublicacaoPrevista valor in Enum.GetValues<PapelDaPublicacaoPrevista>())
-        {
-            if (valor.Codigo() == papel)
-            {
-                return valor;
-            }
-        }
+        return TentarPapelGravado(partes[2], out PapelDaPublicacaoPrevista? papel) ? new(partes[0], partes[1], papel) : null;
+    }
 
-        throw new ArgumentException("O papel do item do edital é inválido.", nameof(papel));
+    private static bool TentarPapelGravado(string texto, out PapelDaPublicacaoPrevista? papel)
+    {
+        papel = Enum.GetValues<PapelDaPublicacaoPrevista>().Cast<PapelDaPublicacaoPrevista?>().FirstOrDefault(valor => valor!.Value.Codigo() == texto);
+
+        return texto == SemPapel || papel is not null;
     }
 
     /// <summary>

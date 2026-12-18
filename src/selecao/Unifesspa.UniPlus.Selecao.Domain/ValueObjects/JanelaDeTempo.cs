@@ -31,6 +31,18 @@ public sealed record JanelaDeTempo
     public static DateTimeOffset? EmUtc(DateTimeOffset? instante) =>
         instante?.ToUniversalTime().TruncadoEmMicrossegundos();
 
+    /// <summary>
+    /// Se este período, de uma fase que vem antes, coincide em parte com o da fase que vem depois: o término dela é posterior ao
+    /// início da outra. O término que só encosta no início da outra não coincide, e o período invertido não tem extremos
+    /// confiáveis, de modo que não se avalia.
+    /// </summary>
+    public bool CoincideEmParteComAPosterior(JanelaDeTempo posterior)
+    {
+        ArgumentNullException.ThrowIfNull(posterior);
+
+        return !Invertida && !posterior.Invertida && Fim > posterior.Inicio;
+    }
+
     public PosicaoNaJanela PosicaoDe(DateTimeOffset instante)
     {
         if (Inicio is { } inicio && instante < inicio)

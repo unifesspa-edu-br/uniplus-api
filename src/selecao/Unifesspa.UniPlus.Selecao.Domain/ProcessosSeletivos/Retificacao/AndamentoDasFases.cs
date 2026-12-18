@@ -2,6 +2,7 @@ namespace Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Retificacao;
 
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Cronograma;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 /// <summary>
@@ -31,18 +32,20 @@ public sealed record AndamentoDasFases(
         FasesDaBase.Any(fase => (fase.Id == faseId || fase.Chave.Valor == chaveDaFase)
             && Da(fase) == AndamentoDaFase.Concluida);
 
+    // A definição de conclusão é a mesma do início das fases (ConclusaoDaFase). Aqui só se sabe que a fase já começou e que os
+    // itens publicados saíram até o instante da leitura, e é nesse instante que se pergunta se ela já está concluída.
     private bool EstaConcluida(FaseCronograma fase) =>
-        fase.PublicaResultadoDefinitivo ? TodosOsDefinitivosPublicados(fase) : PeriodoEncerrado(fase);
+        ConclusaoDaFase.Instante(Dados.Instante, new JanelaDeTempo(fase.Inicio, fase.Fim), PublicacoesDosDefinitivos(fase)) <= Dados.Instante;
 
-    private bool PeriodoEncerrado(FaseCronograma fase) =>
-        new JanelaDeTempo(fase.Inicio, fase.Fim).PosicaoDe(Dados.Instante) == PosicaoNaJanela.Depois;
-
-    private bool TodosOsDefinitivosPublicados(FaseCronograma fase)
+    private List<DateTimeOffset?> PublicacoesDosDefinitivos(FaseCronograma fase)
     {
         Dictionary<Guid, IdentidadeDoItemDoEdital> identidades = IdentidadeDoItemDoEdital.Dos(FasesDaBase, EtapasDaBase);
 
-        return fase.Produtos
-            .Where(static produto => produto.Papel == PapelDaPublicacaoPrevista.Definitivo)
-            .All(definitivo => Dados.ItensPublicados.Contains(identidades[definitivo.Id]));
+        return
+        [
+            .. fase.Produtos
+                .Where(static produto => produto.Papel == PapelDaPublicacaoPrevista.Definitivo)
+                .Select(definitivo => Dados.ItensPublicados.Contains(identidades[definitivo.Id]) ? (DateTimeOffset?)Dados.Instante : null),
+        ];
     }
 }

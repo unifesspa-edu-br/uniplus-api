@@ -8,14 +8,34 @@ using Unifesspa.UniPlus.Kernel.Results;
 /// </summary>
 public static class CondicoesDoInicioDaFase
 {
+    internal const string FaseAnteriorNaoConcluida = "CondicoesDoInicioDaFase.FaseAnteriorNaoConcluida";
+
     /// <summary>
-    /// Se a fase pode começar com o primeiro dado que a iniciaria. Responde sim, com o instante em que a fase começa, ou
-    /// não, com o motivo da recusa. Hoje nenhuma condição impede o início, e o instante é o do primeiro dado.
+    /// Se a fase pode começar com o primeiro dado que a iniciaria. A fase só começa com todas as fases anteriores exigidas
+    /// concluídas no instante da avaliação: responde sim, com o instante em que a fase começa, o maior entre o do dado e o da
+    /// conclusão das anteriores, ou não, com o motivo da recusa. Fase anterior que não consta das conclusões não está
+    /// concluída, e a que concluiu depois do instante da avaliação ainda não estava concluída nele. O dado registrado é
+    /// avaliado no instante dele, e o período que chegou, no instante em que a fase é consultada.
     /// </summary>
-    public static Result<DateTimeOffset> PodeComecar(DadoQuePodeIniciarAFase primeiroDado)
+    /// <param name="primeiroDado">O primeiro dado que iniciaria a fase.</param>
+    /// <param name="fasesAnterioresExigidas">As fases, pelo tipo de fase de origem, que precisam estar concluídas.</param>
+    /// <param name="conclusoesDasFases">O instante de conclusão de cada fase já concluída, pelo tipo de fase de origem.</param>
+    /// <param name="instanteDaAvaliacao">O instante em que as conclusões das anteriores precisam já valer.</param>
+    public static Result<DateTimeOffset> PodeComecar(
+        DadoQuePodeIniciarAFase primeiroDado,
+        IReadOnlyList<Guid> fasesAnterioresExigidas,
+        IReadOnlyDictionary<Guid, DateTimeOffset> conclusoesDasFases,
+        DateTimeOffset instanteDaAvaliacao)
     {
         ArgumentNullException.ThrowIfNull(primeiroDado);
+        ArgumentNullException.ThrowIfNull(fasesAnterioresExigidas);
+        ArgumentNullException.ThrowIfNull(conclusoesDasFases);
 
-        return Result<DateTimeOffset>.Success(primeiroDado.Instante);
+        bool anterioresConcluidas = fasesAnterioresExigidas.All(
+            fase => conclusoesDasFases.TryGetValue(fase, out DateTimeOffset conclusao) && conclusao <= instanteDaAvaliacao);
+
+        return anterioresConcluidas
+            ? Result<DateTimeOffset>.Success(fasesAnterioresExigidas.Select(fase => conclusoesDasFases[fase]).Append(primeiroDado.Instante).Max())
+            : Result<DateTimeOffset>.Failure(new DomainError(FaseAnteriorNaoConcluida, "A fase só começa quando a fase anterior, na ordem do cronograma, está concluída."));
     }
 }

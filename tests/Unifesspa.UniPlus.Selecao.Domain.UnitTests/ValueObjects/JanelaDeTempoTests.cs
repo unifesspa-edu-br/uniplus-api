@@ -119,4 +119,33 @@ public sealed class JanelaDeTempoTests
         new JanelaDeTempo(null, Encerramento).PosicaoDe(Encerramento.AddYears(-5)).Should().Be(PosicaoNaJanela.Dentro);
         new JanelaDeTempo(null, null).PosicaoDe(Abertura).Should().Be(PosicaoNaJanela.Dentro);
     }
+
+    [Fact(DisplayName = "O período da fase anterior coincide em parte com o posterior quando termina depois do início dela")]
+    public void CoincideEmParteComAPosterior_TerminaDepoisDoInicio_Coincide()
+    {
+        JanelaDeTempo anterior = new(Abertura, Encerramento);
+
+        anterior.CoincideEmParteComAPosterior(new JanelaDeTempo(Encerramento.AddTicks(-1), Encerramento.AddDays(5))).Should().BeTrue();
+        anterior.CoincideEmParteComAPosterior(new JanelaDeTempo(Abertura.AddDays(1), Encerramento.AddDays(5))).Should().BeTrue();
+    }
+
+    [Fact(DisplayName = "O término que só encosta no início da posterior, ou vem antes dele, não coincide")]
+    public void CoincideEmParteComAPosterior_SoEncosta_NaoCoincide()
+    {
+        JanelaDeTempo anterior = new(Abertura, Encerramento);
+
+        anterior.CoincideEmParteComAPosterior(new JanelaDeTempo(Encerramento, Encerramento.AddDays(5))).Should().BeFalse();
+        anterior.CoincideEmParteComAPosterior(new JanelaDeTempo(Encerramento.AddDays(1), Encerramento.AddDays(5))).Should().BeFalse();
+    }
+
+    [Fact(DisplayName = "Extremo ausente ou período invertido não coincide com ninguém")]
+    public void CoincideEmParteComAPosterior_ExtremoAusenteOuInvertida_NaoCoincide()
+    {
+        JanelaDeTempo posterior = new(Abertura, Encerramento);
+
+        new JanelaDeTempo(Abertura, null).CoincideEmParteComAPosterior(posterior).Should().BeFalse();
+        new JanelaDeTempo(Encerramento, Abertura).CoincideEmParteComAPosterior(posterior).Should().BeFalse();
+        new JanelaDeTempo(Abertura, Encerramento).CoincideEmParteComAPosterior(new JanelaDeTempo(null, null)).Should().BeFalse();
+        new JanelaDeTempo(Abertura, Encerramento).CoincideEmParteComAPosterior(new JanelaDeTempo(Encerramento.AddDays(-1), Abertura)).Should().BeFalse();
+    }
 }
