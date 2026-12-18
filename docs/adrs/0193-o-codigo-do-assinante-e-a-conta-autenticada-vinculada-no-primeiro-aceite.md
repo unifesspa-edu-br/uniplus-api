@@ -141,3 +141,7 @@ A ADR-0167 continua valendo: a ordem das recusas do congelamento permanece. Na e
 ## Emenda (2026-12-17) — consulta da conta pelo CPF para designar na banca
 
 A restrição sobre onde o identificador da conta circula vale para o cadastro de assinantes. A consulta da conta pelo CPF para designar integrante de banca (ADR-0194) também o devolve, só a quem tem a permissão de designar na unidade responsável pela fase, junto com o nome para exibição e o CPF informado.
+
+## Emenda (2026-12-18) — servidor de identidade sem resposta na leitura dos assinantes
+
+A leitura do cadastro de assinantes (`IAssinanteReader`) pede ao servidor de identidade o emissor das contas antes de consultar o banco. Quando o servidor de identidade não responde, a leitura não decide nada sobre a pessoa: a operação que pediu a conferência (criar ou substituir o rascunho, analisar a retificação, publicar, painel de conformidade, lista de assinantes elegíveis) responde 503 com o código `uniplus.auth.servidor_de_identidade.indisponivel`, nada é gravado e o envio pode ser repetido. A falha do servidor de identidade nunca vira «assinante não cadastrado» nem lista vazia, no mesmo sentido do item 2 da ADR-0194. A «autenticação não configurada» é defeito de implantação e continua erro interno. Issue: [api#3876](https://github.com/unifesspa-edu-br/uniplus-api/issues/3876).
