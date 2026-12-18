@@ -2,24 +2,28 @@ namespace Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Retificacao;
 
 using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
+using Unifesspa.UniPlus.Selecao.Domain.MotivosDeDecisao;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 /// <summary>As declarações que a versão vigente não tinha em fases já protegidas pela execução.</summary>
 public sealed record DeclaracoesAusentesEmFasesProtegidas
 {
+    private readonly HashSet<LugarDaDecisao> _avaliacoesIniciadas;
     private readonly HashSet<ChaveLocal> _etapas;
     private readonly HashSet<(ChaveLocal Lugar, ChaveLocal Banca)> _bancasDasFases;
     private readonly HashSet<(ChaveLocal Lugar, ChaveLocal Banca)> _bancasDasEtapas;
 
     private DeclaracoesAusentesEmFasesProtegidas(HashSet<ChaveLocal> etapas,
-        HashSet<(ChaveLocal, ChaveLocal)> bancasDasFases, HashSet<(ChaveLocal, ChaveLocal)> bancasDasEtapas)
+        HashSet<(ChaveLocal, ChaveLocal)> bancasDasFases, HashSet<(ChaveLocal, ChaveLocal)> bancasDasEtapas,
+        HashSet<LugarDaDecisao> avaliacoesIniciadas)
     {
+        _avaliacoesIniciadas = avaliacoesIniciadas;
         _etapas = etapas;
         _bancasDasFases = bancasDasFases;
         _bancasDasEtapas = bancasDasEtapas;
     }
 
-    public static DeclaracoesAusentesEmFasesProtegidas Nenhuma() => new([], [], []);
+    public static DeclaracoesAusentesEmFasesProtegidas Nenhuma() => new([], [], [], []);
 
     /// <summary>Usa o andamento calculado para a versão vigente no instante da operação.</summary>
     public static DeclaracoesAusentesEmFasesProtegidas DaVersao(
@@ -35,8 +39,13 @@ public sealed record DeclaracoesAusentesEmFasesProtegidas
             [.. fases.SelectMany(fase => fase.BancasRequeridas.Where(banca => cronograma.ConferenciasDasBancas.Buscar(banca.Chave)?.Modalidades is null)
                 .Select(banca => (fase.Chave, banca.Chave)))],
             [.. etapas.SelectMany(etapa => etapa.Bancas.Where(banca => avaliacao.ConferenciasDasBancas.Buscar(banca.Chave)?.Modalidades is null)
-                .Select(banca => (etapa.Chave, banca.Chave)))]);
+                .Select(banca => (etapa.Chave, banca.Chave)))],
+            [.. cronograma.CronogramaFases.Select(static fase => LugarDaDecisao.DaFase(fase.TipoFaseOrigemId))
+                .Concat(avaliacao.Etapas.Select(static etapa => LugarDaDecisao.DaEtapa(etapa.Id)))
+                .Where(andamento.Dados.FasesIniciadas.AvaliacaoComecou)]);
     }
+
+    public bool AvaliacaoComecouEm(LugarDaDecisao lugar) => _avaliacoesIniciadas.Contains(lugar);
 
     public bool CondicaoDaEtapa(ChaveLocal etapa) => _etapas.Contains(etapa);
 

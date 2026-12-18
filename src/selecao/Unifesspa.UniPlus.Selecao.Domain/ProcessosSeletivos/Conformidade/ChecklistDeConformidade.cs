@@ -107,7 +107,7 @@ public static class ChecklistDeConformidade
 
     private static IEnumerable<ItemConformidade> ItensDasEscolhasDoProcesso(ConfiguracaoDeclarada configuracao, CadastrosDaConfiguracao cadastros) =>
     [
-        .. ItensDosMotivosDeDecisao.Avaliar(configuracao, cadastros.MotivosEscolhidos),
+        .. ItensDosMotivosDeDecisao.Avaliar(configuracao, cadastros.MotivosEscolhidos, cadastros.DeclaracoesAusentesEmFasesProtegidas),
         ItensDaProvaPresencial.Avaliar(configuracao, cadastros),
         ItensDaProvaPresencial.CidadeDeProva(configuracao),
         ItensDaImportacaoDoResultado.Avaliar(configuracao),

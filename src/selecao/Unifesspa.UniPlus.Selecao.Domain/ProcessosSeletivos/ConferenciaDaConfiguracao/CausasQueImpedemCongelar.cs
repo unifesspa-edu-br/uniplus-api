@@ -54,7 +54,7 @@ internal static class CausasQueImpedemCongelar
         new(NomeDoAssunto.Cascata, static c => CausasDaRecusa.NoCampo(CoberturaDaCascata.CausasDaCascata(c.Configuracao), "ordemDeRemanejamento")),
         new(NomeDoAssunto.ConsequenciasDoDescumprimento, static c => CoerenciaDaConsequenciaDoDescumprimento.Causas(c.Configuracao, c.Cadastros.DadosDeModalidade, c.Cronograma, c.Etapas)),
         new(NomeDoAssunto.CondicoesParaRegistrarConfiguracao, static c => CondicoesParaRegistrarConfiguracao.Causas(c.Configuracao, c.Cadastros)),
-        new(NomeDoAssunto.MotivosDeDecisao, static c => MotivosDasDecisoes(c.Configuracao, c.Cadastros.MotivosEscolhidos)),
+        new(NomeDoAssunto.MotivosDeDecisao, static c => MotivosDasDecisoes(c.Configuracao, c.Cadastros.MotivosEscolhidos, c.DeclaracoesAusentes)),
         new(NomeDoAssunto.ProvaPresencial, static c =>
         [
             .. ConferenciaDaProvaPresencial.Conferir(c.Configuracao.ProvaPresencial, c.Cadastros.MunicipiosDoGeo, c.Cadastros.LimiteDeMunicipiosDeProva),
@@ -222,10 +222,10 @@ internal static class CausasQueImpedemCongelar
     ];
 
     // O motivo recusado por estar desativado ou por ter o tipo não declarado não conta para a cobertura. A avaliação que já
-    // começou depende do instante da operação e fica na conferência da retificação.
-    private static IEnumerable<FieldError> MotivosDasDecisoes(ConfiguracaoDeclarada configuracao, MotivosEscolhidos motivos)
+    // começou é considerada somente para as exigências de cobertura e declaração.
+    private static IEnumerable<FieldError> MotivosDasDecisoes(ConfiguracaoDeclarada configuracao, MotivosEscolhidos motivos, DeclaracoesAusentesEmFasesProtegidas ausentes)
     {
-        LugaresDaDecisao lugares = LugaresDaDecisao.Da(configuracao);
+        LugaresDaDecisao lugares = LugaresDaDecisao.Da(configuracao).ComAvaliacoesIniciadas(ausentes);
 
         return
         [

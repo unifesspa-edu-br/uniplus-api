@@ -1,6 +1,7 @@
 namespace Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Conformidade;
 
 using Unifesspa.UniPlus.Selecao.Domain.MotivosDeDecisao;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Retificacao;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 /// <summary>
@@ -10,9 +11,9 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 /// </summary>
 internal static class ItensDosMotivosDeDecisao
 {
-    internal static IReadOnlyList<ItemConformidade> Avaliar(ConfiguracaoDeclarada configuracao, MotivosEscolhidos motivos)
+    internal static IReadOnlyList<ItemConformidade> Avaliar(ConfiguracaoDeclarada configuracao, MotivosEscolhidos motivos, DeclaracoesAusentesEmFasesProtegidas? ausentes = null)
     {
-        LugaresDaDecisao lugares = LugaresDaDecisao.Da(configuracao);
+        LugaresDaDecisao lugares = LugaresDaDecisao.Da(configuracao).ComAvaliacoesIniciadas(ausentes ?? DeclaracoesAusentesEmFasesProtegidas.Nenhuma());
         FaseOuEtapaCitada[] partesDaCobertura = [.. CoberturaDosMotivos.PartesRecusadasQueImpedemConhecer(configuracao, lugares)];
 
         return

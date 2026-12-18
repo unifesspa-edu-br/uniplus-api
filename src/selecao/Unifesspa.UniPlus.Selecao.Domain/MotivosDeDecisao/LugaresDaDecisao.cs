@@ -7,6 +7,7 @@ using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Cronograma;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Etapas;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.FasesEEtapas;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Ordenacao;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Retificacao;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 /// <summary>
@@ -17,12 +18,15 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 /// </summary>
 public sealed class LugaresDaDecisao
 {
+    private readonly IReadOnlyList<FaseOuEtapaCitada> _partesRecusadas;
+
     private const string ListaDasFases = "fases";
     private const string ListaDasEtapas = "etapas";
 
     private LugaresDaDecisao(IReadOnlyList<LugarNoProcesso> lugares, IReadOnlyList<FaseOuEtapaCitada> partesRecusadas)
     {
         Lugares = lugares;
+        _partesRecusadas = partesRecusadas;
         PartesRecusadasNaDeclaracaoDosTipos = [.. partesRecusadas, .. lugares.Where(static l => l.TiposDeDecisaoComParteRecusada).Select(static l => l.Citada)];
     }
 
@@ -72,6 +76,12 @@ public sealed class LugaresDaDecisao
             LugarDaDecisao.DaEtapa(etapa.Id), etapa.Id, $"A etapa '{etapa.Nome}'", etapa.TiposDeDecisao.ToHashSet(),
             TiposRecusadosEm(origem, ListaDasEtapas, posicao), avaliacao.Etapas[posicao].Citada));
 
+    public LugaresDaDecisao ComAvaliacoesIniciadas(DeclaracoesAusentesEmFasesProtegidas ausentes)
+    {
+        ArgumentNullException.ThrowIfNull(ausentes);
+        return new([.. Lugares.Select(lugar => lugar with { AvaliacaoIniciada = ausentes.AvaliacaoComecouEm(lugar.Lugar) })], _partesRecusadas);
+    }
+
     public bool Contem(LugarDaDecisao lugar) => Lugares.Any(l => l.Lugar == lugar);
 
     /// <summary>Se o lugar existe no processo e declara produzir decisões do tipo.</summary>
@@ -106,5 +116,7 @@ public sealed class LugaresDaDecisao
 internal sealed record LugarNoProcesso(
     LugarDaDecisao Lugar, Guid Linha, string Descricao, IReadOnlySet<TipoMotivoDeDecisao> TiposDeDecisao, bool TiposDeDecisaoComParteRecusada, FaseOuEtapaCitada Citada)
 {
+    internal bool AvaliacaoIniciada { get; init; }
+
     internal bool Declara(TipoMotivoDeDecisao tipo) => TiposDeDecisao.Contains(tipo);
 }

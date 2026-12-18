@@ -20,7 +20,7 @@ public sealed class ExigenciaDaAnaliseDocumental : IExigenciaDeMotivos
     {
         ArgumentNullException.ThrowIfNull(configuracao);
         ArgumentNullException.ThrowIfNull(lugares);
-        return Lugares(configuracao, lugares).Where(static l => !l.DeclaraOTipo && !l.Lugar.TiposDeDecisaoComParteRecusada)
+        return Lugares(configuracao, lugares).Where(static l => !l.Lugar.AvaliacaoIniciada && !l.DeclaraOTipo && !l.Lugar.TiposDeDecisaoComParteRecusada)
             .Select(static l => l.NoCampo(new DomainError(MotivoDeDecisaoErrorCodes.TipoDeDecisaoNaoDeclarado,
                 $"{l.Lugar.Descricao} tem banca que avalia a análise documental, mas não declara o tipo de decisão '{Tipo.Rotulo()}'. Declare esse tipo para poder escolher os motivos de indeferimento.")));
     }
@@ -30,7 +30,7 @@ public sealed class ExigenciaDaAnaliseDocumental : IExigenciaDeMotivos
         ArgumentNullException.ThrowIfNull(configuracao);
         ArgumentNullException.ThrowIfNull(lugares);
         ArgumentNullException.ThrowIfNull(escolhidos);
-        return Lugares(configuracao, lugares).Where(l => l.DeclaraOTipo && !escolhidos.Any(m =>
+        return Lugares(configuracao, lugares).Where(l => !l.Lugar.AvaliacaoIniciada && l.DeclaraOTipo && !escolhidos.Any(m =>
             m.Lugar == l.Lugar.Lugar && m.Tipo == Tipo && m.Sentido == SentidoDoMotivo.Desfavoravel))
             .Select(static l => new FieldError(MotivosEscolhidos.CampoDosMotivos, new DomainError(MotivoDeDecisaoErrorCodes.CoberturaInsuficiente,
                 $"{l.Lugar.Descricao} tem banca que avalia a análise documental e precisa de ao menos um motivo desfavorável de '{Tipo.Rotulo()}' para justificar o indeferimento. Escolha, nela, um motivo desfavorável desse tipo.")));
