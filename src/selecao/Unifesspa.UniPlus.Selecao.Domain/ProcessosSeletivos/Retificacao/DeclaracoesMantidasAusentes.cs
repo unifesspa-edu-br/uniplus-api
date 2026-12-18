@@ -5,15 +5,15 @@ using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.MotivosDeDecisao;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
-/// <summary>As declarações que a versão vigente não tinha em fases protegidas e os lugares cuja avaliação já começou nessa versão.</summary>
-public sealed record DeclaracoesAusentesEmFasesProtegidas
+/// <summary>As declarações que a versão vigente não tinha e que a retificação mantém ausentes, e os lugares cuja avaliação já começou nessa versão.</summary>
+public sealed record DeclaracoesMantidasAusentes
 {
     private readonly HashSet<LugarDaDecisao> _avaliacoesIniciadas;
     private readonly HashSet<ChaveLocal> _etapas;
     private readonly HashSet<(ChaveLocal Lugar, ChaveLocal Banca)> _bancasDasFases;
     private readonly HashSet<(ChaveLocal Lugar, ChaveLocal Banca)> _bancasDasEtapas;
 
-    private DeclaracoesAusentesEmFasesProtegidas(HashSet<ChaveLocal> etapas,
+    private DeclaracoesMantidasAusentes(HashSet<ChaveLocal> etapas,
         HashSet<(ChaveLocal, ChaveLocal)> bancasDasFases, HashSet<(ChaveLocal, ChaveLocal)> bancasDasEtapas,
         HashSet<LugarDaDecisao> avaliacoesIniciadas)
     {
@@ -23,10 +23,10 @@ public sealed record DeclaracoesAusentesEmFasesProtegidas
         _bancasDasEtapas = bancasDasEtapas;
     }
 
-    public static DeclaracoesAusentesEmFasesProtegidas Nenhuma() => new([], [], [], []);
+    public static DeclaracoesMantidasAusentes Nenhuma() => new([], [], [], []);
 
     /// <summary>Usa o andamento calculado para a versão vigente no instante da operação.</summary>
-    public static DeclaracoesAusentesEmFasesProtegidas DaVersao(
+    public static DeclaracoesMantidasAusentes DaVersao(
         CronogramaDeclarado cronograma, AvaliacaoDeclarada avaliacao, AndamentoDasFases andamento)
     {
         ArgumentNullException.ThrowIfNull(cronograma);

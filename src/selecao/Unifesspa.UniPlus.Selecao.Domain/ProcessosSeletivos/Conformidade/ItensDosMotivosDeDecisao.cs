@@ -11,9 +11,9 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 /// </summary>
 internal static class ItensDosMotivosDeDecisao
 {
-    internal static IReadOnlyList<ItemConformidade> Avaliar(ConfiguracaoDeclarada configuracao, MotivosEscolhidos motivos, DeclaracoesAusentesEmFasesProtegidas? ausentes = null)
+    internal static IReadOnlyList<ItemConformidade> Avaliar(ConfiguracaoDeclarada configuracao, MotivosEscolhidos motivos, DeclaracoesMantidasAusentes? ausentes = null)
     {
-        LugaresDaDecisao lugares = LugaresDaDecisao.Da(configuracao).ComAvaliacoesIniciadas(ausentes ?? DeclaracoesAusentesEmFasesProtegidas.Nenhuma());
+        LugaresDaDecisao lugares = LugaresDaDecisao.Da(configuracao).ComAvaliacoesIniciadas(ausentes ?? DeclaracoesMantidasAusentes.Nenhuma());
         FaseOuEtapaCitada[] partesDaCobertura = [.. CoberturaDosMotivos.PartesRecusadasQueImpedemConhecer(configuracao, lugares)];
 
         return

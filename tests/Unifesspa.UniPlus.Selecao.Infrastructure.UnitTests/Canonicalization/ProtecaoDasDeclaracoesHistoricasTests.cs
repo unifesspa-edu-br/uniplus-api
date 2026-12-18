@@ -22,20 +22,20 @@ public sealed class ProtecaoDasDeclaracoesHistoricasTests
         DateTimeOffset instante = new(2026, 1, 1, 12, 0, 0, TimeSpan.Zero);
         FasesIniciadas iniciadas = new(fases.Take(1).Select(static f => KeyValuePair.Create(f.TipoFaseOrigemId, f.UnidadeResponsavel?.OrigemId)));
         AndamentoDasFases andamento = new(fases, configuracao.Avaliacao.Etapas, new DadosDaExecucao { Instante = instante, FasesIniciadas = iniciadas, ItensPublicados = new HashSet<IdentidadeDoItemDoEdital>() });
-        DeclaracoesAusentesEmFasesProtegidas ausencias = DeclaracoesAusentesEmFasesProtegidas.DaVersao(configuracao.Cronograma, configuracao.Avaliacao, andamento);
+        DeclaracoesMantidasAusentes ausencias = DeclaracoesMantidasAusentes.DaVersao(configuracao.Cronograma, configuracao.Avaliacao, andamento);
 
         ConferirFases(fases, iniciadas, ausencias);
         ConferirEtapas(configuracao, fases, iniciadas, ausencias);
     }
 
-    private static void ConferirFases(FaseCronograma[] fases, FasesIniciadas iniciadas, DeclaracoesAusentesEmFasesProtegidas ausencias)
+    private static void ConferirFases(FaseCronograma[] fases, FasesIniciadas iniciadas, DeclaracoesMantidasAusentes ausencias)
     {
         foreach (FaseCronograma fase in fases)
             foreach (BancaRequerida banca in fase.BancasRequeridas)
                 ausencias.ModalidadesDaBancaDaFase(fase.Chave, banca.Chave).Should().Be(iniciadas.Contem(fase.TipoFaseOrigemId));
     }
 
-    private static void ConferirEtapas(ConfiguracaoPublicada configuracao, FaseCronograma[] fases, FasesIniciadas iniciadas, DeclaracoesAusentesEmFasesProtegidas ausencias)
+    private static void ConferirEtapas(ConfiguracaoPublicada configuracao, FaseCronograma[] fases, FasesIniciadas iniciadas, DeclaracoesMantidasAusentes ausencias)
     {
         foreach (EtapaProcesso etapa in configuracao.Avaliacao.Etapas)
         {

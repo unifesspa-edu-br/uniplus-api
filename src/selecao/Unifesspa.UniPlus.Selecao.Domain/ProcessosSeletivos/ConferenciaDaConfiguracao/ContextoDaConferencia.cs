@@ -27,15 +27,15 @@ internal sealed record ContextoDaConferencia(
             etapa, Configuracao.Vagas.ModalidadesOferecidas, conhecimento, Cadastros.DadosDoCandidato))];
     }
 
-    internal DeclaracoesAusentesEmFasesProtegidas DeclaracoesAusentes { get; init; } = Cadastros.DeclaracoesAusentesEmFasesProtegidas;
+    internal DeclaracoesMantidasAusentes DeclaracoesAusentes { get; init; } = Cadastros.DeclaracoesMantidasAusentes;
 
-    internal static ContextoDaConferencia De(ConfiguracaoDeclarada configuracao, CadastrosDaConfiguracao cadastros, DeclaracoesAusentesEmFasesProtegidas? ausentes = null) =>
+    internal static ContextoDaConferencia De(ConfiguracaoDeclarada configuracao, CadastrosDaConfiguracao cadastros, DeclaracoesMantidasAusentes? ausentes = null) =>
         new(
             configuracao,
             cadastros,
             CronogramaDoProcesso.Do(configuracao.Cronograma.CronogramaFases, configuracao.Origem),
             EtapasDoProcesso.Das(configuracao.Avaliacao.Etapas, configuracao.Origem))
         {
-            DeclaracoesAusentes = ausentes ?? cadastros.DeclaracoesAusentesEmFasesProtegidas,
+            DeclaracoesAusentes = ausentes ?? cadastros.DeclaracoesMantidasAusentes,
         };
 }

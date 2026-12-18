@@ -64,7 +64,7 @@ internal static class CausasQueImpedemCongelar
         new(NomeDoAssunto.Assinantes, static c => ConferenciaDosAssinantesDasFases.Conferir(c.Configuracao.Cronograma.CronogramaFases, c.Cadastros.Assinantes)),
     ];
 
-    internal static IReadOnlyList<FieldError> De(ConfiguracaoDeclarada configuracao, CadastrosDaConfiguracao cadastros, DeclaracoesAusentesEmFasesProtegidas? ausentes = null) =>
+    internal static IReadOnlyList<FieldError> De(ConfiguracaoDeclarada configuracao, CadastrosDaConfiguracao cadastros, DeclaracoesMantidasAusentes? ausentes = null) =>
         De(ContextoDaConferencia.De(configuracao, cadastros, ausentes));
 
     internal static IReadOnlyList<FieldError> De(ContextoDaConferencia contexto) =>
@@ -90,7 +90,7 @@ internal static class CausasQueImpedemCongelar
     ];
 
     // A parte que a leitura recusou já traz a causa como ponteiro do documento; vem na frente das recusas das declarações que ficaram.
-    internal static IEnumerable<FieldError> Declaracoes(OrigemNoDocumento origem, CronogramaDoProcesso cronograma, EtapasDoProcesso etapas, DeclaracoesAusentesEmFasesProtegidas? ausentes = null, IReadOnlyList<EtapaProcesso>? etapasOriginais = null) =>
+    internal static IEnumerable<FieldError> Declaracoes(OrigemNoDocumento origem, CronogramaDoProcesso cronograma, EtapasDoProcesso etapas, DeclaracoesMantidasAusentes? ausentes = null, IReadOnlyList<EtapaProcesso>? etapasOriginais = null) =>
     [
         .. origem.PartesRecusadas.Select(static parte => parte.Causa),
         .. cronograma.RecusasDasDeclaracoes(),
@@ -99,7 +99,7 @@ internal static class CausasQueImpedemCongelar
         .. etapas.RecusasDasDeclaracoes(),
     ];
 
-    private static IEnumerable<FieldError> CondicoesObrigatorias(EtapasDoProcesso etapas, DeclaracoesAusentesEmFasesProtegidas? ausentes, IReadOnlyList<EtapaProcesso>? etapasOriginais) =>
+    private static IEnumerable<FieldError> CondicoesObrigatorias(EtapasDoProcesso etapas, DeclaracoesMantidasAusentes? ausentes, IReadOnlyList<EtapaProcesso>? etapasOriginais) =>
         etapas.Etapas.Select((etapa, posicao) => (etapa, posicao))
             .Where(par => par.etapa.CondicaoDoPublico is null && !par.etapa.ParteRecusadaEm("condicaoDoPublico") && (etapasOriginais is null || ausentes?.CondicaoDaEtapa(etapasOriginais[par.posicao].Chave) != true))
             .Select(static par => new FieldError($"etapas[{par.posicao}].condicaoDoPublico", CondicaoDoPublicoDaEtapa.Obrigatoria()));
@@ -137,7 +137,7 @@ internal static class CausasQueImpedemCongelar
     internal static IEnumerable<FieldError> ConjuntoDoCadastro(ConfiguracaoDeclarada configuracao, CronogramaDoProcesso cronograma, EtapasDoProcesso etapas, PrecedenciasDosCadastros precedencias) =>
         Conjunto(configuracao, cronograma, etapas, precedencias, cronograma.ConferirEstruturaDasFasesDeclaradas(), []);
 
-    internal static IReadOnlyList<FieldError> IndependentesDaLeitura(ConfiguracaoDeclarada configuracao, DeclaracoesAusentesEmFasesProtegidas? ausentes)
+    internal static IReadOnlyList<FieldError> IndependentesDaLeitura(ConfiguracaoDeclarada configuracao, DeclaracoesMantidasAusentes? ausentes)
     {
         CronogramaDoProcesso cronograma = CronogramaDoProcesso.Do(configuracao.Cronograma.CronogramaFases, configuracao.Origem);
         EtapasDoProcesso etapas = EtapasDoProcesso.Das(configuracao.Avaliacao.Etapas, configuracao.Origem);
@@ -223,7 +223,7 @@ internal static class CausasQueImpedemCongelar
 
     // O motivo recusado por estar desativado ou por ter o tipo não declarado não conta para a cobertura. A avaliação que já
     // começou é considerada somente para as exigências de cobertura e declaração.
-    private static IEnumerable<FieldError> MotivosDasDecisoes(ConfiguracaoDeclarada configuracao, MotivosEscolhidos motivos, DeclaracoesAusentesEmFasesProtegidas ausentes)
+    private static IEnumerable<FieldError> MotivosDasDecisoes(ConfiguracaoDeclarada configuracao, MotivosEscolhidos motivos, DeclaracoesMantidasAusentes ausentes)
     {
         LugaresDaDecisao lugares = LugaresDaDecisao.Da(configuracao).ComAvaliacoesIniciadas(ausentes);
 

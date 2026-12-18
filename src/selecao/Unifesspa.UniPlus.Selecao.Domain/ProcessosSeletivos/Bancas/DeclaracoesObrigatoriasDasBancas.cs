@@ -10,7 +10,7 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 /// <summary>As bancas da configuração que ainda não declaram as modalidades atendidas.</summary>
 internal static class DeclaracoesObrigatoriasDasBancas
 {
-    internal static IEnumerable<FieldError> Conferir(ConfiguracaoDeclarada configuracao, DeclaracoesAusentesEmFasesProtegidas? ausentes = null) =>
+    internal static IEnumerable<FieldError> Conferir(ConfiguracaoDeclarada configuracao, DeclaracoesMantidasAusentes? ausentes = null) =>
         Decisoes(configuracao, ausentes).Where(static decisao => decisao.Obrigatoria)
             .Select(static decisao => ModalidadesDaBanca.Obrigatoria(decisao.Campo));
 
@@ -21,7 +21,7 @@ internal static class DeclaracoesObrigatoriasDasBancas
         decisoes.Where(static decisao => decisao.Mantida)
             .Select(static decisao => new ItemConformidade(decisao.Codigo, decisao.Dimensao, decisao.Mensagem, true));
 
-    internal static IReadOnlyList<Decisao> Decisoes(ConfiguracaoDeclarada configuracao, DeclaracoesAusentesEmFasesProtegidas? ausentes) =>
+    internal static IReadOnlyList<Decisao> Decisoes(ConfiguracaoDeclarada configuracao, DeclaracoesMantidasAusentes? ausentes) =>
     [
         .. configuracao.Cronograma.CronogramaFases.SelectMany((fase, indice) => fase.BancasRequeridas.Select((banca, posicao) =>
             Criar(configuracao.Cronograma.ConferenciasDasBancas.Buscar(banca.Chave)?.Modalidades,

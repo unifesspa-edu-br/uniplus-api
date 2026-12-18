@@ -104,8 +104,8 @@ public sealed class CadastrosDaConfiguracao
 
     public int LimiteDeMunicipiosDeProva { get; init; } = 100;
 
-    /// <summary>Declarações ausentes na versão vigente em fases protegidas pela execução.</summary>
-    public DeclaracoesAusentesEmFasesProtegidas DeclaracoesAusentesEmFasesProtegidas { get; init; } = DeclaracoesAusentesEmFasesProtegidas.Nenhuma();
+    /// <summary>Declarações que a versão vigente não tinha e que a retificação mantém ausentes.</summary>
+    public DeclaracoesMantidasAusentes DeclaracoesMantidasAusentes { get; init; } = DeclaracoesMantidasAusentes.Nenhuma();
 
     /// <summary>A leitura do que os formulários coletaram nas versões publicadas.</summary>
     public HistoricoDasVersoesPublicadas Historico { get; }
