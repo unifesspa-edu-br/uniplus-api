@@ -7,6 +7,8 @@ using Domain.ValueObjects;
 
 using Kernel.Results;
 
+using Unifesspa.UniPlus.Regras.Services;
+
 /// <summary>Define as regras de documentos preservando as regras existentes indicadas.</summary>
 internal static class DefinicaoDosDocumentosExigidos
 {
@@ -15,11 +17,13 @@ internal static class DefinicaoDosDocumentosExigidos
         IReadOnlyList<RegraDeComprovacaoInformada> entradas,
         IReadOnlyList<RegraDeComprovacao> mantidas,
         CadastrosDosDocumentosExigidos cadastros,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        ListasVaziasJaGravadas? listasVaziasJaGravadas = null)
     {
         List<RegraInformadaConferida> conferidos = EscritaDasRegrasDeComprovacao.Conferir(entradas, processo.GruposColetados);
         List<RegraDeComprovacaoInformada> regrasDeDocumento = EscritaDasRegrasDeComprovacao.RegrasDeDocumentoConferidas(conferidos);
         ContextoDaMontagemDasExigencias contexto = await LerContextoAsync(processo, regrasDeDocumento, EscritaDasRegrasDeComprovacao.RegrasParaLeituraDeDados(conferidos), mantidas, cadastros, cancellationToken).ConfigureAwait(false);
+        contexto = contexto with { ListasVaziasJaGravadas = listasVaziasJaGravadas };
         MontagemDasRegrasDeComprovacao.Montadas montadas = await new MontagemDasRegrasDeComprovacao(new MontagemDoDocumentoExigido(contexto))
             .MontarRegrasSemGrupoAsync(conferidos, ProximaOrdemDasRegras(mantidas), cancellationToken).ConfigureAwait(false);
         return DefinirNoProcesso(processo, mantidas, montadas, contexto.Dados);

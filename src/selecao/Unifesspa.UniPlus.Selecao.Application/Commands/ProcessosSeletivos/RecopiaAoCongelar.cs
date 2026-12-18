@@ -76,7 +76,7 @@ public sealed class RecopiaAoCongelar(
     {
         ContextoDoCatalogo contexto = ReconferenciaDasCondicoesDosItensDasBancas.Catalogo(processo, catalogo);
         return [.. conferida.Avaliacao.Etapas.SelectMany((etapa, indice) => etapa.CondicaoDoPublico is not { } predicado
-            ? [] : PredicadoDnfValidador.ConferirCondicoes(predicado, contexto.Vocabulario, null, contexto.DominiosDinamicos)
+            ? [] : PredicadoDnfValidador.ConferirCondicoes(predicado, contexto.Vocabulario, null, contexto.DominiosDinamicos, ListasVaziasJaGravadas.Todas)
                 .Where(recusa => contexto.Vocabulario.ContainsKey(predicado.Clausulas[recusa.Clausula].Condicoes[recusa.Condicao].Dado))
                 .Select(recusa => recusa.NoPredicado.NoCaminhoDoItem($"etapas[{indice}].condicaoDoPublico")))];
     }

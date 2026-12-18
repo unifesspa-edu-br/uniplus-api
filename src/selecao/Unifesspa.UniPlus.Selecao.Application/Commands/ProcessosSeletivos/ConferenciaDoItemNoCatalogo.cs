@@ -65,13 +65,13 @@ internal static class ConferenciaDoItemNoCatalogo
         RegrasLidasDoCampo regras, ContextoDoCatalogo contexto) =>
         ConferenciaNoCatalogo.SemanticaDasRestricoes(
             dado is not null ? contexto.DadosDasRegras.GetValueOrDefault(dado.Codigo) : null,
-            tipo, regras, contexto.DadosDasRegras, contexto.Vocabulario, contexto.DominiosDinamicos);
+            tipo, regras, contexto.DadosDasRegras, contexto.Vocabulario, contexto.DominiosDinamicos, contexto.ListasVaziasJaGravadas);
 
     /// <summary>O predicado, quando há, confere com o vocabulário e os domínios do catálogo; cada recusa aponta a condição.</summary>
     internal static IEnumerable<FieldError> SemanticaDoPredicado(string caminho, PredicadoDnf? predicado, ContextoDoCatalogo contexto)
     {
         if (predicado is null) return [];
-        Result resultado = PredicadoDnfValidador.Validar(predicado, contexto.Vocabulario, null, contexto.DominiosDinamicos);
+        Result resultado = PredicadoDnfValidador.Validar(predicado, contexto.Vocabulario, null, contexto.DominiosDinamicos, contexto.ListasVaziasJaGravadas);
         return resultado.Errors.Select(erro => erro.NoCaminhoDe(caminho) with { Origem = CodigoDoDado(erro.Origem) });
     }
 
@@ -95,7 +95,7 @@ internal static class ConferenciaDoItemNoCatalogo
     /// envelope guardam o grupo plano, e a recusa aponta o campo plano: <c>exibicao</c> e <c>predicadoObrigatoriedade</c>.
     /// </summary>
     public static List<FieldError> DoGrupoGravado(ExibicaoEObrigatoriedade regras, ContextoDoCatalogo contexto) =>
-        [.. DoGrupo(regras.Exibicao, regras.Obrigatoriedade.Predicado, contexto).Select(static erro => NoPlano(erro, RegrasNoGrupo, CamposPlanosDoGrupo))];
+        [.. DoGrupo(regras.Exibicao, regras.Obrigatoriedade.Predicado, contexto.ComTudoJaGravado()).Select(static erro => NoPlano(erro, RegrasNoGrupo, CamposPlanosDoGrupo))];
 
     private static FieldError NoPlano(FieldError erro, string regrasNaParte, (string NasRegras, string NoPlano)[] camposPlanos) =>
         erro.Field is { } campo && campo.StartsWith(regrasNaParte, StringComparison.Ordinal)
@@ -124,7 +124,7 @@ internal static class ConferenciaDoItemNoCatalogo
             return erros;
         }
 
-        erros.AddRange(Semantica(dado, item.TipoDeCampo, RegrasLidasDoCampo.De(item.Regras), contexto)
+        erros.AddRange(Semantica(dado, item.TipoDeCampo, RegrasLidasDoCampo.De(item.Regras), contexto.ComTudoJaGravado())
             .Select(static erro => NoPlano(erro, RegrasNoItem, CamposPlanosDoItem)));
         return erros;
     }

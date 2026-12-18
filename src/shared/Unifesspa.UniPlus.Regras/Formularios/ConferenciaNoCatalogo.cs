@@ -122,13 +122,14 @@ public static class ConferenciaNoCatalogo
         RegrasLidasDoCampo regras,
         IReadOnlyDictionary<string, DadoDoCatalogo> catalogo,
         IReadOnlyDictionary<string, DescritorDadoCandidato> vocabulario,
-        IReadOnlyDictionary<string, DominioDeValores> dominiosDinamicos)
+        IReadOnlyDictionary<string, DominioDeValores> dominiosDinamicos,
+        ListasVaziasJaGravadas? listasVaziasJaGravadas = null)
     {
         ArgumentNullException.ThrowIfNull(regras);
         ArgumentNullException.ThrowIfNull(catalogo);
         ArgumentNullException.ThrowIfNull(vocabulario);
         ArgumentNullException.ThrowIfNull(dominiosDinamicos);
-        return Semantica(alvo, tipoDeCampo, regras, catalogo, vocabulario, dominiosDinamicos);
+        return Semantica(alvo, tipoDeCampo, regras, catalogo, vocabulario, dominiosDinamicos, listasVaziasJaGravadas);
     }
 
     /// <summary>
@@ -206,11 +207,11 @@ public static class ConferenciaNoCatalogo
         RegrasLidasDoCampo regras,
         IReadOnlyDictionary<string, DadoDoCatalogo> catalogo,
         IReadOnlyDictionary<string, DescritorDadoCandidato> vocabulario,
-        IReadOnlyDictionary<string, DominioDeValores> dominiosDinamicos)
+        IReadOnlyDictionary<string, DominioDeValores> dominiosDinamicos, ListasVaziasJaGravadas? listasVaziasJaGravadas)
     {
         return regras.Restricoes.SelectMany((restricao, indice) => restricao is null
-            ? SemanticaDosGruposRecusados(regras, indice, AlvoCompativel(alvo, tipoDeCampo, TipoRestricaoValor.OpcoesPermitidas), vocabulario, dominiosDinamicos)
-            : SemanticaDaRestricao(restricao, $"restricoes[{indice}]", AlvoCompativel(alvo, tipoDeCampo, restricao.Tipo), catalogo, vocabulario, dominiosDinamicos));
+            ? SemanticaDosGruposRecusados(regras, indice, AlvoCompativel(alvo, tipoDeCampo, TipoRestricaoValor.OpcoesPermitidas), vocabulario, dominiosDinamicos, listasVaziasJaGravadas)
+            : SemanticaDaRestricao(restricao, $"restricoes[{indice}]", AlvoCompativel(alvo, tipoDeCampo, restricao.Tipo), catalogo, vocabulario, dominiosDinamicos, listasVaziasJaGravadas));
     }
 
     private static DadoDoCatalogo? AlvoCompativel(DadoDoCatalogo? alvo, TipoDeCampo? tipo, TipoRestricaoValor restricao) =>
@@ -218,17 +219,17 @@ public static class ConferenciaNoCatalogo
 
     private static IEnumerable<FieldError> SemanticaDosGruposRecusados(
         RegrasLidasDoCampo regras, int indice, DadoDoCatalogo? alvo,
-        IReadOnlyDictionary<string, DescritorDadoCandidato> vocabulario, IReadOnlyDictionary<string, DominioDeValores> dominios) =>
+        IReadOnlyDictionary<string, DescritorDadoCandidato> vocabulario, IReadOnlyDictionary<string, DominioDeValores> dominios, ListasVaziasJaGravadas? listasVaziasJaGravadas) =>
         regras.GruposDasOpcoesRecusadas.Where(g => g.Restricao == indice)
-            .SelectMany(g => ConferirGrupoDeOpcoes(g, $"restricoes[{indice}]", alvo, vocabulario, dominios));
+            .SelectMany(g => ConferirGrupoDeOpcoes(g, $"restricoes[{indice}]", alvo, vocabulario, dominios, listasVaziasJaGravadas));
 
     private static IEnumerable<FieldError> SemanticaDaRestricao(
         RestricaoValor restricao, string campo, DadoDoCatalogo? alvo, IReadOnlyDictionary<string, DadoDoCatalogo> catalogo,
-        IReadOnlyDictionary<string, DescritorDadoCandidato> vocabulario, IReadOnlyDictionary<string, DominioDeValores> dominiosDinamicos)
+        IReadOnlyDictionary<string, DescritorDadoCandidato> vocabulario, IReadOnlyDictionary<string, DominioDeValores> dominiosDinamicos, ListasVaziasJaGravadas? listasVaziasJaGravadas)
     {
         if (restricao is OpcoesPermitidas opcoes)
         {
-            return ConferirOpcoes(opcoes, campo, alvo, vocabulario, dominiosDinamicos);
+            return ConferirOpcoes(opcoes, campo, alvo, vocabulario, dominiosDinamicos, listasVaziasJaGravadas);
         }
 
         if (restricao is OpcoesDasRespostas respostas)
@@ -268,13 +269,13 @@ public static class ConferenciaNoCatalogo
 
     private static IEnumerable<FieldError> ConferirOpcoes(
         OpcoesPermitidas opcoes, string campo, DadoDoCatalogo? alvo,
-        IReadOnlyDictionary<string, DescritorDadoCandidato> vocabulario, IReadOnlyDictionary<string, DominioDeValores> dominios)
+        IReadOnlyDictionary<string, DescritorDadoCandidato> vocabulario, IReadOnlyDictionary<string, DominioDeValores> dominios, ListasVaziasJaGravadas? listasVaziasJaGravadas)
     {
         for (int entrada = 0; entrada < opcoes.Entradas.Count; entrada++)
         {
             OpcoesCondicionadas entradaLida = opcoes.Entradas[entrada];
             GrupoDeOpcoesLido grupo = new(0, entrada, entradaLida.Quando, entradaLida.Valores);
-            foreach (FieldError erro in ConferirGrupoDeOpcoes(grupo, campo, alvo, vocabulario, dominios))
+            foreach (FieldError erro in ConferirGrupoDeOpcoes(grupo, campo, alvo, vocabulario, dominios, listasVaziasJaGravadas))
             {
                 yield return erro;
             }
@@ -282,28 +283,28 @@ public static class ConferenciaNoCatalogo
     }
 
     private static IEnumerable<FieldError> ConferirGrupoDeOpcoes(GrupoDeOpcoesLido grupo, string campo, DadoDoCatalogo? alvo,
-        IReadOnlyDictionary<string, DescritorDadoCandidato> vocabulario, IReadOnlyDictionary<string, DominioDeValores> dominios)
+        IReadOnlyDictionary<string, DescritorDadoCandidato> vocabulario, IReadOnlyDictionary<string, DominioDeValores> dominios, ListasVaziasJaGravadas? listasVaziasJaGravadas)
     {
         if (grupo.Quando is { } quando)
         {
-            foreach (FieldError recusa in PredicadoDnfValidador.Validar(quando, vocabulario, null, dominios).Errors)
+            foreach (FieldError recusa in PredicadoDnfValidador.Validar(quando, vocabulario, null, dominios, listasVaziasJaGravadas).Errors)
             {
                 yield return recusa.NoCaminhoDe($"{campo}.entradas[{grupo.Entrada}].quando");
             }
         }
 
-        if (alvo is not null && grupo.Valores is { } valores && ConferirValores(valores, campo, grupo.Entrada, alvo, vocabulario, dominios) is { } erro)
+        if (alvo is not null && grupo.Valores is { } valores && ConferirValores(valores, campo, grupo.Entrada, alvo, vocabulario, dominios, listasVaziasJaGravadas) is { } erro)
         {
             yield return erro;
         }
     }
 
     private static FieldError? ConferirValores(IReadOnlyCollection<string> valores, string campo, int entrada, DadoDoCatalogo alvo,
-        IReadOnlyDictionary<string, DescritorDadoCandidato> vocabulario, IReadOnlyDictionary<string, DominioDeValores> dominios)
+        IReadOnlyDictionary<string, DescritorDadoCandidato> vocabulario, IReadOnlyDictionary<string, DominioDeValores> dominios, ListasVaziasJaGravadas? listasVaziasJaGravadas)
     {
         PredicadoDnf pertinencia = PredicadoDnf.CriarDeCondicoesAgrupadas([(0, CondicaoDnf.Criar(
             alvo.Codigo, Operador.AlgumDe, JsonSerializer.SerializeToElement(valores.Order(StringComparer.Ordinal))).Value!)]).Value!;
-        IReadOnlyList<RecusaDaCondicao> recusas = PredicadoDnfValidador.ConferirCondicoes(pertinencia, vocabulario, null, dominios);
+        IReadOnlyList<RecusaDaCondicao> recusas = PredicadoDnfValidador.ConferirCondicoes(pertinencia, vocabulario, null, dominios, listasVaziasJaGravadas);
         RecusaDaCondicao? recusa = recusas.Count == 0 ? null : recusas[0];
         return recusa is null ? null : new($"{campo}.entradas[{entrada}].valores", recusa.NaCondicao.Error, recusa.NaCondicao.Origem);
     }

@@ -84,7 +84,7 @@ internal sealed class MontagemDoDocumentoExigido(ContextoDaMontagemDasExigencias
 
     private Result<IReadOnlyList<CondicaoGatilho>> Condicoes(ItemDocumentoExigidoInput documentoInformado, string? grupoDaRepeticao) =>
         contexto.Dados is { } dados
-            ? ConferenciaDasCondicoesDaExigencia.Resolver(documentoInformado, contexto.Processo, dados, grupoDaRepeticao)
+            ? ConferenciaDasCondicoesDaExigencia.Resolver(documentoInformado, contexto.Processo, dados, grupoDaRepeticao, contexto.ListasVaziasJaGravadas)
             : Result<IReadOnlyList<CondicaoGatilho>>.Success([]);
 
     private static Result<IReadOnlyList<DocumentoExigidoBaseLegal>> BasesLegais(ItemDocumentoExigidoInput documentoInformado) =>
