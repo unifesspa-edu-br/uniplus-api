@@ -1,12 +1,13 @@
 namespace Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Recursos;
 
 using System.Collections.Frozen;
+
 using Unifesspa.UniPlus.Kernel.Domain.Cidades;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 /// <summary>Dias úteis de uma localidade segundo o calendário congelado.</summary>
-public sealed class DiasUteisDaLocalidade
+public sealed record DiasUteisDaLocalidade
 {
     private static readonly FrozenSet<DayOfWeek> DiasDaSemanaNaoUteis =
         new[] { DayOfWeek.Saturday, DayOfWeek.Sunday }.ToFrozenSet();

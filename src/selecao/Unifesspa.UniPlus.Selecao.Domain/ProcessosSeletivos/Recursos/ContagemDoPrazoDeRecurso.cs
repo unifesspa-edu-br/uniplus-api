@@ -50,7 +50,7 @@ public static class ContagemDoPrazoDeRecurso
         }
 
         DateTimeOffset inicio = DatasUteisContadas.AjustarInicio(divulgacao, dias);
-        return new PeriodoDoPrazoDeRecurso(divulgacao, inicio, DatasUteisContadas.Avancar(inicio, prazo.Valor, dias));
+        return new PeriodoDoPrazoDeRecurso(divulgacao, inicio, DatasUteisContadas.Avancar(divulgacao, prazo.Valor, dias));
     }
 
     private static void Validar(ConvencaoDeContagemDoPrazo convencao, PrazoDoRecurso prazo)
