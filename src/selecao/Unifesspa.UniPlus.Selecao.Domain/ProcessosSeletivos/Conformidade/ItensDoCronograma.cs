@@ -55,6 +55,7 @@ internal static class ItensDoCronograma
         cronograma.ItemDosCandidatosAtendidos(),
         ItemDosProcedimentos(configuracao),
         ItemDosFormularios(configuracao, cronograma),
+        ItemDoEfeitoSuspensivo(configuracao),
     ];
 
     private static ItemConformidade ItemDosProcedimentos(ConfiguracaoDeclarada configuracao)
@@ -72,6 +73,14 @@ internal static class ItensDoCronograma
             "Cronograma: cada recurso indica formulário adequado", partes),
             FormulariosDosRecursos.Causas(configuracao, cronograma).Count == 0 && partes.Count == 0
                 && !configuracao.Origem.TemParteRecusadaEm("formularios"));
+    }
+
+    private static ItemConformidade ItemDoEfeitoSuspensivo(ConfiguracaoDeclarada configuracao)
+    {
+        IReadOnlyList<FaseOuEtapaCitada> partes = PendenciasDosProcedimentosDeRecurso.FasesEEtapasQueImpedemConferirProcedimentos(configuracao);
+        return Item("cronograma_efeito_suspensivo_aceito", FaseOuEtapaCitada.ComParteRecusada(
+            "Cronograma: nenhum recurso declara efeito suspensivo, que o sistema ainda não aceita", partes),
+            EfeitoSuspensivoAindaNaoAceito.Causas(configuracao).Count == 0 && partes.Count == 0);
     }
 
     private static ItemConformidade[] DasBancasEDaJanelaDasEtapas(

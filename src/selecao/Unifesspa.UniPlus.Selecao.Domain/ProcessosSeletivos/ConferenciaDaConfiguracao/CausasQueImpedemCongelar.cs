@@ -192,6 +192,7 @@ internal static class CausasQueImpedemCongelar
     [
         .. PendenciasDosProcedimentosDeRecurso.CausasDosProcedimentosDeRecurso(configuracao),
         .. FormulariosDosRecursos.Causas(configuracao, cronograma),
+        .. EfeitoSuspensivoAindaNaoAceito.Causas(configuracao),
     ];
 
     // Os candidatos atendidos são recusa da declaração da banca e já saem junto das declarações.
