@@ -99,7 +99,6 @@ public static class EnvioDeEmailServiceCollectionExtensions
         opts.PublishMessage<EntregarEmail>().ToPostgresqlQueue(FilaDeEnvio);
         opts.ListenToPostgresqlQueue(FilaDeEnvio).MaximumParallelMessages(EnviosSimultaneos(configuration));
         opts.Policies.Add<TransacaoDaConversaoDoPedidoAntigo>();
-        opts.CodeGeneration.AlwaysUseServiceLocationFor<IRegistroDeAceiteIncertoDeEmail>();
     }
 
     internal static int EnviosSimultaneos(IConfiguration configuration)
