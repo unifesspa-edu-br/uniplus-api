@@ -38,7 +38,7 @@ public sealed record RegistrarSubstituicaoNaBancaCommand(Guid ProcessoId, Guid F
 }
 
 public sealed class RegistroDaSubstituicaoNaBancaHandler(IVerificadorDeAcesso acesso, IUnidadeDaFaseNaVersaoVigente fases,
-    IComposicaoDaBancaRepository repositorio, AtuacoesDaSubstitutaNasBancas atuacoes, AutoriaDoAto autoria,
+    IComposicaoDaBancaRepository repositorio, SubstituicaoComDesignacaoExistente designacaoExistente,
     SubstituicaoComSuplenteDaPortaria suplenteDaPortaria, IUnitOfWork unidade)
 {
     public async Task<Result<Guid>> Handle(RegistrarSubstituicaoNaBancaCommand comando, CancellationToken cancellationToken)
@@ -73,19 +73,10 @@ public sealed class RegistroDaSubstituicaoNaBancaHandler(IVerificadorDeAcesso ac
     private async Task<Result<Guid>> RegistrarAposAcessoAsync(RegistrarSubstituicaoNaBancaCommand comando,
         ComposicaoDaBanca composicao, CancellationToken cancellationToken)
     {
-        DateTimeOffset instante = autoria.Agora();
-        Guid substituta = comando.Substituta.DesignacaoId!.Value;
-        Result<AtuacaoEmBancaParalela.Contexto?> paralelas = await atuacoes.LerAsync(comando, composicao, cancellationToken).ConfigureAwait(false);
-        if (paralelas.IsFailure) { return Result<Guid>.Failure(paralelas.Error!); }
-        Result<PeriodoDaSubstituicao> conferencia = composicao.ConferirSubstituicao(comando.SubstituidaId,
-            substituta, comando.Dados.Inicio, comando.Dados.Fim, comando.Dados.Motivo, paralelas.Value);
-        if (conferencia.IsFailure) { return Result<Guid>.ValidationFailure(conferencia.Errors); }
-        TextoSensivelCifrado cifrado = await repositorio.CifrarMotivoAsync(TextoSensivel.Criar(comando.Dados.Motivo), cancellationToken).ConfigureAwait(false);
-        Result<SubstituicaoNaBanca> resultado = composicao.RegistrarSubstituicao(comando.SubstituidaId, substituta,
-            conferencia.Value!, autoria.Autora(), cifrado, instante);
-        if (resultado.IsFailure) { return Result<Guid>.ValidationFailure(resultado.Errors); }
-        repositorio.AdicionarSubstituicao(resultado.Value!);
-        return await SalvarAsync((comando.SubstituidaId, substituta), resultado.Value!.Id, cancellationToken).ConfigureAwait(false);
+        Result<SubstituicaoNaBanca> preparada = await designacaoExistente.PrepararAsync(comando, composicao, cancellationToken).ConfigureAwait(false);
+        if (preparada.IsFailure) { return Result<Guid>.ValidationFailure(preparada.Errors); }
+        repositorio.AdicionarSubstituicao(preparada.Value!);
+        return await SalvarAsync((comando.SubstituidaId, comando.Substituta.DesignacaoId!.Value), preparada.Value!.Id, cancellationToken).ConfigureAwait(false);
     }
 
 

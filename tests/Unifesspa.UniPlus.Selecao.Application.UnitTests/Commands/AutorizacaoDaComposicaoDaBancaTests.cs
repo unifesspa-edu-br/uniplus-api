@@ -213,9 +213,11 @@ public sealed class AutorizacaoDaComposicaoDaBancaTests
         private async Task<string?> Substituir(Guid? etapa)
         {
             AutoriaDoAto autoria = AutoriaSemUsuario();
+            ICifradorDeTextoSensivel cifrador = Substitute.For<ICifradorDeTextoSensivel>();
+            AtuacoesDaSubstitutaNasBancas atuacoes = new(Substitute.For<IProcessoSeletivoRepository>(), Substitute.For<IRegistroCodecsEnvelope>(), Substitute.For<IAtuacoesDaPessoaNasBancas>());
             RegistroDaSubstituicaoNaBancaHandler handler = new(Acesso, Fases, Repositorio,
-                new AtuacoesDaSubstitutaNasBancas(Substitute.For<IProcessoSeletivoRepository>(), Substitute.For<IRegistroCodecsEnvelope>(), Substitute.For<IAtuacoesDaPessoaNasBancas>()),
-                autoria, new SubstituicaoComSuplenteDaPortaria(Repositorio, LeituraDaDesignacaoSemDados(), autoria), UnidadeDeTrabalho);
+                new SubstituicaoComDesignacaoExistente(atuacoes, cifrador, autoria),
+                new SubstituicaoComSuplenteDaPortaria(Repositorio, LeituraDaDesignacaoSemDados(), autoria, cifrador), UnidadeDeTrabalho);
             DateTimeOffset inicio = DateTimeOffset.UtcNow;
             return (await handler.Handle(new RegistrarSubstituicaoNaBancaCommand(Processo, Fase, etapa, Banca, Designacao,
                 new SubstitutaIndicada(Guid.NewGuid(), null), new DadosDaSubstituicao(inicio, inicio.AddDays(5), "motivo fictício")), CancellationToken.None)).Error?.Code;

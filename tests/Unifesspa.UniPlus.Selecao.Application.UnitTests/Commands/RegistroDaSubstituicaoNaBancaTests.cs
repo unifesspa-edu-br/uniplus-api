@@ -57,7 +57,7 @@ public sealed class RegistroDaSubstituicaoNaBancaTests
         Result<Guid> resultado = await c.Servico.Handle(comando, CancellationToken.None);
         resultado.Error!.Code.Should().Be(ComposicaoDaBancaErrorCodes.MotivoInvalido);
         resultado.Error.ToString().Should().NotContain(comando.Dados.Motivo);
-        await c.Repositorio.DidNotReceiveWithAnyArgs().CifrarMotivoAsync(default!, default);
+        await c.Cifrador.DidNotReceiveWithAnyArgs().CifrarAsync(default!, default);
     }
 
     [Theory]
@@ -108,7 +108,7 @@ public sealed class RegistroDaSubstituicaoNaBancaTests
         Result<Guid> resultado = await c.Registrar();
         resultado.Errors.Select(e => e.Error.Code).Should().Equal(ComposicaoDaBancaErrorCodes.AtuaEmBancaParalelaNoPeriodo);
         resultado.Errors[0].Error.Message.Should().NotContain(c.OutraBanca.ToString());
-        await c.Repositorio.DidNotReceiveWithAnyArgs().CifrarMotivoAsync(default!, default);
+        await c.Cifrador.DidNotReceiveWithAnyArgs().CifrarAsync(default!, default);
         await c.Unidade.DidNotReceiveWithAnyArgs().SalvarAlteracoesAsync(default);
     }
 
@@ -265,6 +265,7 @@ public sealed class RegistroDaSubstituicaoNaBancaTests
         private readonly IUserContext _usuario = Substitute.For<IUserContext>();
         public IVerificadorDeAcesso Acesso { get; } = Substitute.For<IVerificadorDeAcesso>();
         public IComposicaoDaBancaRepository Repositorio { get; } = Substitute.For<IComposicaoDaBancaRepository>();
+        public ICifradorDeTextoSensivel Cifrador { get; } = Substitute.For<ICifradorDeTextoSensivel>();
         public IUnitOfWork Unidade { get; } = Substitute.For<IUnitOfWork>();
         public IAtuacoesDaPessoaNasBancas Atuacoes { get; } = Substitute.For<IAtuacoesDaPessoaNasBancas>();
         public IProcessoSeletivoRepository Processos { get; } = Substitute.For<IProcessoSeletivoRepository>();
@@ -284,7 +285,7 @@ public sealed class RegistroDaSubstituicaoNaBancaTests
             _fases.DaFaseAsync(_processo, _fase, Arg.Any<CancellationToken>()).Returns(new UnidadeDaFase(_fase, Guid.NewGuid()));
             Acesso.ExigirAsync(default!, default, default).ReturnsForAnyArgs(ResultadoDoAcesso.Permitido);
             Compor(substituida, substituta);
-            Repositorio.CifrarMotivoAsync(Arg.Any<TextoSensivel>(), Arg.Any<CancellationToken>()).Returns(TextoSensivelCifrado.Reidratar([1]));
+            Cifrador.CifrarAsync(Arg.Any<TextoSensivel>(), Arg.Any<CancellationToken>()).Returns(TextoSensivelCifrado.Reidratar([1]));
             Atuacoes.ObterEmOutrasBancasAsync(default, default, default!, default!, default).ReturnsForAnyArgs([]);
             Servico = MontarServico();
         }
@@ -294,8 +295,8 @@ public sealed class RegistroDaSubstituicaoNaBancaTests
             _usuario.Issuer.Returns("emissor");
             _usuario.UserId.Returns("conta");
             AutoriaDoAto autoria = new(_usuario, TimeProvider.System);
-            return new(Acesso, _fases, Repositorio, new AtuacoesDaSubstitutaNasBancas(Processos, Codecs, Atuacoes), autoria,
-                new SubstituicaoComSuplenteDaPortaria(Repositorio, new LeituraDaDesignacao(Processos, Codecs, Inscricoes, Atuacoes), autoria), Unidade);
+            return new(Acesso, _fases, Repositorio, new SubstituicaoComDesignacaoExistente(new AtuacoesDaSubstitutaNasBancas(Processos, Codecs, Atuacoes), Cifrador, autoria),
+                new SubstituicaoComSuplenteDaPortaria(Repositorio, new LeituraDaDesignacao(Processos, Codecs, Inscricoes, Atuacoes), autoria, Cifrador), Unidade);
         }
 
         public static async Task<Cenario> ComBancaParaleraAsync(bool comSuplente)

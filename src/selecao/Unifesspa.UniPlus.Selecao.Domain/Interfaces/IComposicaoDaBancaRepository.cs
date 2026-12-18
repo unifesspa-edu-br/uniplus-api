@@ -11,7 +11,6 @@ public interface IComposicaoDaBancaRepository
     Task<Guid> GarantirPortariaAsync(PortariaDeDesignacao candidata, DateTimeOffset instante, CancellationToken cancellationToken);
     void Adicionar(DesignacaoNaBanca designacao);
     void AdicionarSubstituicao(SubstituicaoNaBanca substituicao);
-    Task<TextoSensivelCifrado> CifrarMotivoAsync(TextoSensivel motivo, CancellationToken cancellationToken);
     void Remover(DesignacaoNaBanca designacao);
     Task TravarParaRetiradaAsync(IReadOnlyCollection<Guid> bancas, CancellationToken cancellationToken);
     Task<ComposicaoDaBanca?> ObterParaLeituraAsync(
