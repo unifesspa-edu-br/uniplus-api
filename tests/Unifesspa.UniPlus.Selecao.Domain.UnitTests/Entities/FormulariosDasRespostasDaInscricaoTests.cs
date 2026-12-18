@@ -1,7 +1,10 @@
 namespace Unifesspa.UniPlus.Selecao.Domain.UnitTests.Entities;
 
+using System.Text.Json;
+
 using AwesomeAssertions;
 
+using Unifesspa.UniPlus.Regras.Formularios;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
@@ -60,4 +63,33 @@ public sealed class FormulariosDasRespostasDaInscricaoTests
         SalvarOpcoes(inscricao, null, null, Admitidas with { Formularios = formularios }).IsSuccess.Should().BeTrue();
         inscricao.Formulario.FormulariosDasRespostas.Should().Be(formularios);
     }
+
+    [Fact]
+    public void ComFormulariosDasRespostas_CalculadoGravadoQueAVersaoNaoDeclara_ContinuaNoFormularioQueOGravou()
+    {
+        FormularioDaInscricao gravado = ComFaixaEtariaGravada(new Dictionary<string, JsonElement> { ["FAIXA_ETARIA"] = JsonSerializer.SerializeToElement(30) });
+
+        FormularioDaInscricao novo = gravado.ComFormulariosDasRespostas(Formularios());
+
+        novo.FormulariosDasRespostas.FormularioDoDado("FAIXA_ETARIA").Should().Be("INSCRICAO");
+        novo.FormulariosDasRespostas.FormularioDoDado("NOME").Should().Be("INSCRICAO");
+    }
+
+    [Fact]
+    public void ComFormulariosDasRespostas_CalculadoQueNaoFicouGravado_NaoGanhaFormulario()
+    {
+        FormularioDaInscricao gravado = ComFaixaEtariaGravada(new Dictionary<string, JsonElement>());
+
+        FormularioDaInscricao novo = gravado.ComFormulariosDasRespostas(Formularios());
+
+        novo.FormulariosDasRespostas.FormularioDoDado("FAIXA_ETARIA").Should().BeNull();
+    }
+
+    private static FormularioDaInscricao ComFaixaEtariaGravada(Dictionary<string, JsonElement> derivados) => FormularioDaInscricao.Reidratar(
+        Guid.CreateVersion7(),
+        PreenchimentoDoCandidato.Criar(OpcoesDeCursoDaInscricao.Reidratar(null, null), new Dictionary<string, JsonElement>(),
+            new Dictionary<string, IReadOnlyList<OcorrenciaDeGrupoInscricao>>(), []),
+        derivados, new Dictionary<string, DefinicaoDaResposta>(),
+        new FormulariosDasRespostas(new Dictionary<string, string> { ["NOME"] = "INSCRICAO", ["FAIXA_ETARIA"] = "INSCRICAO" }, [],
+            new Dictionary<string, string> { ["INSCRICAO"] = "inscricao" }));
 }

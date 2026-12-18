@@ -32,6 +32,18 @@ public sealed class FormulariosDasRespostas : IEquatable<FormulariosDasRespostas
         Retirados = anterior.Retirados.Concat(anterior._fases.Keys).Except(_fases.Keys, StringComparer.Ordinal)
             .ToFrozenSet(StringComparer.Ordinal),
     };
+
+    /// <summary>
+    /// O dado calculado já gravado que a versão não declara continua no formulário que o gravou: é o calculado depois do
+    /// envio, porque uma retificação passou a citá-lo (ADR-0181), e um novo envio o conserva.
+    /// </summary>
+    internal FormulariosDasRespostas ComOsCalculadosGravadosDe(FormulariosDasRespostas anterior, IEnumerable<string> calculados) =>
+        new(_dados.Concat(calculados.Where(c => !_dados.ContainsKey(c) && anterior._dados.ContainsKey(c))
+            .Select(c => KeyValuePair.Create(c, anterior._dados[c]))), _grupos, _fases)
+        {
+            Retirados = Retirados,
+        };
+
     public string? FormularioDoDado(string codigo) => _dados.GetValueOrDefault(codigo);
     public string? FormularioDoGrupo(string codigo) => _grupos.GetValueOrDefault(codigo);
     public string? FaseDoFormulario(string codigo) => _fases.GetValueOrDefault(codigo);

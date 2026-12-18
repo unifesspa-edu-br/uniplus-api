@@ -192,7 +192,8 @@ public sealed class FormularioDaInscricao : IEquatable<FormularioDaInscricao>
     internal FormularioDaInscricao ComDefinicoes(IEnumerable<KeyValuePair<string, DefinicaoDaResposta>> definicoes) => new(VersaoFormularioId, Preenchimento, Derivados, CopiarDefinicoes(ComIdentificadoresCifrados(definicoes)), FormulariosDasRespostas, DatasDeReferenciaDosDerivados);
 
     internal FormularioDaInscricao ComFormulariosDasRespostas(FormulariosDasRespostas formularios) =>
-        new(VersaoFormularioId, Preenchimento, Derivados, DefinicoesDasRespostas, formularios.ComRetiradosDe(FormulariosDasRespostas), DatasDeReferenciaDosDerivados);
+        new(VersaoFormularioId, Preenchimento, Derivados, DefinicoesDasRespostas,
+            formularios.ComRetiradosDe(FormulariosDasRespostas).ComOsCalculadosGravadosDe(FormulariosDasRespostas, Derivados.Keys), DatasDeReferenciaDosDerivados);
 
     /// <summary>Separa as respostas cifradas e omite CPF e número da CIN do comprovante.</summary>
     internal PreenchimentoDoCandidato PreenchimentoParaOComprovante()
