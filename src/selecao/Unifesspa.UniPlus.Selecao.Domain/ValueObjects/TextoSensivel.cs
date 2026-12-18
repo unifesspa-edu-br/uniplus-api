@@ -27,6 +27,12 @@ public sealed class TextoSensivel
 
     public static TextoSensivel DeBytes(byte[] bytes) => Criar(Encoding.UTF8.GetString(bytes));
 
+    public bool MesmoTexto(TextoSensivel outro)
+    {
+        ArgumentNullException.ThrowIfNull(outro);
+        return string.Equals(_texto, outro._texto, StringComparison.Ordinal);
+    }
+
     public byte[] ParaBytes() => Encoding.UTF8.GetBytes(_texto);
 
     public override string ToString() => nameof(TextoSensivel);
