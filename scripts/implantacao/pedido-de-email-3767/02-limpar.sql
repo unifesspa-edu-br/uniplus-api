@@ -17,7 +17,7 @@ SELECT (
   + (SELECT count(*) FROM wolverine.wolverine_incoming_envelopes WHERE message_type = :'tipo' AND status <> 'Handled')
 ) > 0 AS ha_pedido_a_processar \gset
 \if :ha_pedido_a_processar
-  \echo 'PARE: ainda há pedido antigo de e-mail a processar. Use a conversão retomável. Nada foi alterado.'
+  \echo 'PARE: ainda há pedido antigo de e-mail a processar. Consulte o líder técnico. Nada foi alterado.'
   ROLLBACK;
   \quit 1
 \endif
@@ -27,7 +27,7 @@ SELECT 'mortas' AS onde, count(*) FROM wolverine.wolverine_dead_letters WHERE me
 UNION ALL SELECT 'recebidos_tratados', count(*) FROM wolverine.wolverine_incoming_envelopes WHERE message_type = :'tipo' AND status = 'Handled';
 
 -- Mortas: apaga a linha inteira (o corpo e o texto da exceção podem trazer endereço). Só entra aqui o que a coordenação
--- liberou para descarte; se alguma morta precisa ser reapresentada, PARE e use a conversão retomável.
+-- liberou para descarte; se alguma morta precisa ser reapresentada, PARE e consulte o líder técnico.
 DELETE FROM wolverine.wolverine_dead_letters WHERE message_type = :'tipo';
 
 -- Recebidos já tratados: o Wolverine mantém a linha como marca de "já processado"; só o corpo é esvaziado.
