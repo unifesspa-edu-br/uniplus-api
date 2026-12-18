@@ -73,7 +73,8 @@ internal sealed partial class ContasPorCpfNoKeycloak : IContasPorCpf
         falha switch
         {
             OperationCanceledException => !cancellationToken.IsCancellationRequested,
-            HttpRequestException or JsonException or NotSupportedException or IOException or InvalidOperationException => true,
+            HttpRequestException or JsonException or NotSupportedException or IOException or InvalidOperationException
+                or EmissorDasContasIndisponivelException => true,
             _ => false,
         };
 

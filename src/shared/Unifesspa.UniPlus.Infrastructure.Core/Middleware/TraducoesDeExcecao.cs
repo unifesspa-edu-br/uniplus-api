@@ -19,6 +19,7 @@ using Persistence;
 
 using Unifesspa.UniPlus.Application.Abstractions.Authentication;
 using Unifesspa.UniPlus.Authorization.Abstractions;
+using Unifesspa.UniPlus.Infrastructure.Core.Authentication;
 using Unifesspa.UniPlus.Kernel.Results;
 
 /// <summary>
@@ -60,6 +61,10 @@ internal static partial class TraducoesDeExcecao
             static e => e is ContasIndisponiveisException,
             static (l, p, e) => LogConsultaDeContaIndisponivel(l, p, e),
             static (c, _, f, _) => EscreverRespostaConsultaDeContaIndisponivel(c, f)),
+        new(
+            static e => e is EmissorDasContasIndisponivelException,
+            static (l, p, e) => LogServidorDeIdentidadeIndisponivel(l, p, e),
+            static (c, _, f, _) => EscreverRespostaServidorDeIdentidadeIndisponivel(c, f)),
         new(
             static e => e is BadHttpRequestException { StatusCode: StatusCodes.Status413PayloadTooLarge },
             static (l, p, _) => LogCorpoAcimaDoLimite(l, p),
@@ -165,6 +170,14 @@ internal static partial class TraducoesDeExcecao
             ErrosDaFronteiraHttp.ConsultaDeContaIndisponivel,
             "A consulta de conta não pôde ser concluída agora. Tente novamente em instantes.");
 
+    // O servidor de identidade é do shared e a recusa não traz o endereço dele; vale para toda rota que confere contas nele.
+    private static Task EscreverRespostaServidorDeIdentidadeIndisponivel(HttpContext context, IProblemTypeUriFactory problemTypeUriFactory) =>
+        ProblemaNaResposta.EscreverAsync(
+            context,
+            problemTypeUriFactory,
+            ErrosDaFronteiraHttp.ServidorDeIdentidadeIndisponivel,
+            "O servidor de identidade não respondeu e as contas dos assinantes não puderam ser conferidas. Nenhuma alteração foi gravada. Tente de novo em instantes.");
+
     // O limite é do servidor e vale para qualquer módulo; a resposta não depende do registro de erros de um módulo e não traz o
     // corpo recebido.
     private static Task EscreverRespostaCorpoAcimaDoLimite(HttpContext context, IProblemTypeUriFactory problemTypeUriFactory) =>
@@ -197,6 +210,9 @@ internal static partial class TraducoesDeExcecao
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "Consulta de conta indisponível no request {Path}")]
     private static partial void LogConsultaDeContaIndisponivel(ILogger logger, PathString path, Exception ex);
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Servidor de identidade indisponível no request {Path}")]
+    private static partial void LogServidorDeIdentidadeIndisponivel(ILogger logger, PathString path, Exception ex);
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "Corpo da requisição acima do limite no request {Path}")]
     private static partial void LogCorpoAcimaDoLimite(ILogger logger, PathString path);

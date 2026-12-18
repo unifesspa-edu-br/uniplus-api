@@ -7,6 +7,7 @@ using AwesomeAssertions;
 using NSubstitute;
 
 using Unifesspa.UniPlus.Application.Abstractions.Authentication;
+using Unifesspa.UniPlus.Infrastructure.Core.Authentication;
 using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
 
 using static Unifesspa.UniPlus.Infrastructure.Core.UnitTests.Authentication.ManipuladorDeRespostasSimulado;
@@ -85,6 +86,15 @@ public sealed class ContasPorCpfNoKeycloakTests : IDisposable
     {
         _cenario.Rede.DaConsulta = _ => Resposta(HttpStatusCode.OK, """{ "contaId": "conta-1", "nome": "Pessoa Exemplo" }""");
         _cenario.EmissorSimulado.ObterAsync(Arg.Any<CancellationToken>()).Returns<string>(_ => throw new InvalidOperationException("sem configuração"));
+
+        await ConferirFalhaSemDadoSensivelAsync();
+    }
+
+    [Fact(DisplayName = "Servidor de identidade sem responder ao obter o emissor continua sendo falha da consulta de conta")]
+    public async Task ObterAsync_EmissorSemResposta_LancaFalhaDaConsulta()
+    {
+        _cenario.Rede.DaConsulta = _ => Resposta(HttpStatusCode.OK, """{ "contaId": "conta-1", "nome": "Pessoa Exemplo" }""");
+        _cenario.EmissorSimulado.ObterAsync(Arg.Any<CancellationToken>()).Returns<string>(_ => throw new EmissorDasContasIndisponivelException());
 
         await ConferirFalhaSemDadoSensivelAsync();
     }

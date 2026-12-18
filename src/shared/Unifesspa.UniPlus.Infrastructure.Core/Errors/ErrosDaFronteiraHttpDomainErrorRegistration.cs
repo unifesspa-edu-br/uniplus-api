@@ -16,6 +16,7 @@ internal sealed class ErrosDaFronteiraHttpDomainErrorRegistration : IDomainError
         ErrosDaFronteiraHttp.CatalogoDePermissoesDesatualizado,
         ErrosDaFronteiraHttp.EsperaPelaTravaEsgotada,
         ErrosDaFronteiraHttp.ConsultaDeContaIndisponivel,
+        ErrosDaFronteiraHttp.ServidorDeIdentidadeIndisponivel,
         ErrosDaFronteiraHttp.CaminhoInexistente,
         ErrosDaFronteiraHttp.MetodoNaoAceito,
         ErrosDaFronteiraHttp.CorpoAcimaDoLimite,

@@ -53,6 +53,11 @@ public static class ErrosDaFronteiraHttp
         "uniplus.selecao.banca.consulta_de_conta_indisponivel",
         "Consulta de conta indisponível");
 
+    public static readonly DomainErrorMapping ServidorDeIdentidadeIndisponivel = new(
+        StatusCodes.Status503ServiceUnavailable,
+        "uniplus.auth.servidor_de_identidade.indisponivel",
+        "Não foi possível conferir os assinantes agora");
+
     public static readonly DomainErrorMapping CaminhoInexistente = new(
         StatusCodes.Status404NotFound, "uniplus.requisicao.caminho_inexistente", "A requisição pede um caminho que a API não oferece");
 

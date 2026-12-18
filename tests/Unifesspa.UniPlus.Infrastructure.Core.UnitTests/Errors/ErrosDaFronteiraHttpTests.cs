@@ -44,6 +44,7 @@ public sealed class ErrosDaFronteiraHttpTests
         ErrosDaFronteiraHttp.RegistroDeAcessoNaoGravado.Code,
         ErrosDaFronteiraHttp.CatalogoDePermissoesDesatualizado.Code,
         ErrosDaFronteiraHttp.ConsultaDeContaIndisponivel.Code,
+        ErrosDaFronteiraHttp.ServidorDeIdentidadeIndisponivel.Code,
         ErrosDaFronteiraHttp.ErroInesperado.Code,
     ];
 
@@ -153,6 +154,7 @@ public sealed class ErrosDaFronteiraHttpTests
         _ when codigo == ErrosDaFronteiraHttp.RegistroDeAcessoNaoGravado.Code => new RegistroDeAcessoNaoGravadoException(new InvalidOperationException("causa")),
         _ when codigo == ErrosDaFronteiraHttp.CatalogoDePermissoesDesatualizado.Code => new CatalogoDesatualizadoException("catálogo"),
         _ when codigo == ErrosDaFronteiraHttp.ConsultaDeContaIndisponivel.Code => new ContasIndisponiveisException(),
+        _ when codigo == ErrosDaFronteiraHttp.ServidorDeIdentidadeIndisponivel.Code => new EmissorDasContasIndisponivelException(),
         _ => new InvalidOperationException("erro"),
     };
 
