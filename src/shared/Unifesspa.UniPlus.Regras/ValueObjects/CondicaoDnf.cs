@@ -20,7 +20,7 @@ using Unifesspa.UniPlus.Regras.Enums;
 /// <see cref="Valor"/> coerente com o operador — <see cref="Regras.Enums.Operador.AlgumDe"/> e
 /// <see cref="Regras.Enums.Operador.NenhumDe"/> exigem array JSON, sem itens de
 /// texto em branco; array vazio é aceito nesta fábrica para ler dados já gravados ou congelados,
-/// mas recusado na validação do cadastro. Os
+/// mas recusado quando a condição é nova ou alterada e aceito ao reexaminar o que já estava gravado. Os
 /// demais operadores (<see cref="Regras.Enums.Operador.Igual"/>, <see cref="Regras.Enums.Operador.Diferente"/>,
 /// <see cref="Regras.Enums.Operador.MaiorIgual"/>, <see cref="Regras.Enums.Operador.MenorIgual"/>) exigem
 /// escalar (rejeitam array e objeto). A validação <b>semântica</b> (dado existe no
