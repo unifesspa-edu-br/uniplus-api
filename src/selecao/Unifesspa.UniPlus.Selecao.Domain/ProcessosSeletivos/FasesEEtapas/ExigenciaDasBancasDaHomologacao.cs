@@ -16,7 +16,7 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 /// avalia o mérito e julga a homologação das inscrições (<see cref="TipoDeBancaCopiado.AvaliaODecisao"/>); a de importação
 /// é reconhecida pelo papel. A parte recusada na leitura pode deixar a exigência sem julgar e o item pendente.
 /// </summary>
-internal static class ExigenciaDasBancasDaHomologacao
+public static class ExigenciaDasBancasDaHomologacao
 {
     private static readonly DomainError ImportacaoExternaSemBanca = new(
         ProcessoSeletivoErrorCodes.ImportacaoExternaSemBancaDeImportacaoDeCandidatos,
@@ -84,9 +84,14 @@ internal static class ExigenciaDasBancasDaHomologacao
     private static bool TemBancaDeHomologacao(FaseDeclarada fase, EtapasDoProcesso etapas) =>
         BancasDeHomologacaoDasInscricoes(fase, etapas).Any();
 
-    internal static IEnumerable<BancaDeclarada> BancasDeHomologacaoDasInscricoes(FaseDeclarada fase, EtapasDoProcesso etapas) =>
-        fase.Bancas.Declaradas.Concat(etapas.DaFase(fase).SelectMany(static etapa => etapa.Bancas.Declaradas))
+    /// <summary>As bancas da fase e de suas etapas que avaliam a homologação das inscrições.</summary>
+    public static IEnumerable<BancaDeclarada> BancasDeHomologacaoDasInscricoes(FaseDeclarada fase, EtapasDoProcesso etapas)
+    {
+        ArgumentNullException.ThrowIfNull(fase);
+        ArgumentNullException.ThrowIfNull(etapas);
+        return fase.Bancas.Declaradas.Concat(etapas.DaFase(fase).SelectMany(static etapa => etapa.Bancas.Declaradas))
             .Where(static banca => banca.Tipo.AvaliaODecisao(TipoMotivoDeDecisao.HomologacaoDasInscricoes));
+    }
 
     private static BancaDeclarada[] BancasDoProcesso(CronogramaDoProcesso cronograma, EtapasDoProcesso etapas) =>
         [.. cronograma.Fases.SelectMany(static fase => fase.Bancas.Declaradas), .. etapas.Etapas.SelectMany(static etapa => etapa.Bancas.Declaradas)];

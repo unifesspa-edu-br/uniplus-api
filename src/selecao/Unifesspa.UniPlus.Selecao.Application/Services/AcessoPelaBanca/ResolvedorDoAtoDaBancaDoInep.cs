@@ -67,12 +67,12 @@ public sealed class ResolvedorDoAtoDaBancaDoInep(ConfiguracaoVigenteDoProcesso v
             : NegadoOuFalhaDeLeitura(contextos.Error!);
     }
 
-    private static Result<IReadOnlyList<AtoAutorizadoDaBanca>> SemContextosOuRecusa(DomainError erro) =>
+    internal static Result<IReadOnlyList<AtoAutorizadoDaBanca>> SemContextosOuRecusa(DomainError erro) =>
         erro.Code.EndsWith(".VigenteAusente", StringComparison.Ordinal)
             ? Result<IReadOnlyList<AtoAutorizadoDaBanca>>.Success([])
             : Result<IReadOnlyList<AtoAutorizadoDaBanca>>.Failure(erro);
 
-    private static AtoAutorizadoDaBanca? AusenciaOuFalhaDeLeitura(DomainError erro) =>
+    internal static AtoAutorizadoDaBanca? AusenciaOuFalhaDeLeitura(DomainError erro) =>
         EhProcessoSemConfiguracaoVigente(erro) ? null : throw FalhaDeLeitura(erro);
 
     private static ResultadoDoAcesso NegadoOuFalhaDeLeitura(DomainError erro) =>

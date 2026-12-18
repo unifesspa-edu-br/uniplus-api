@@ -2,10 +2,13 @@ namespace Unifesspa.UniPlus.Selecao.Application.UnitTests.Services.AcessoPelaBan
 
 using AwesomeAssertions;
 
+using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Selecao.Application.Abstractions;
+using Unifesspa.UniPlus.Selecao.Application.UnitTests.TestSupport;
 using Unifesspa.UniPlus.Selecao.Application.Services;
 using Unifesspa.UniPlus.Selecao.Application.Services.AcessoPelaBanca;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
+using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Testes.Compartilhado;
@@ -129,4 +132,91 @@ public sealed class AtoAutorizadoDaBancaTests
         AtoAutorizadoDaBanca.ContextosDaConsultaAoInep(Vigente(Configuracao([resolvida, ambigua, semUnidade], _etapaDaNota)))
             .Select(ato => ato.Fase.FaseId).Should().Equal(resolvida.Id);
     }
+    [Fact]
+    public void DaHomologacao_BancaDaFase_LevaVinculosEVersao()
+    {
+        BancaRequerida banca = BancaDeHomologacao("homologacao");
+        FaseCronograma fase = FaseQueConfirmaOInep(Fase, 1, 2026, [banca]);
+        ConfiguracaoVigente vigente = Vigente(Configuracao([fase], _etapaDaNota));
+
+        AtoAutorizadoDaBanca ato = AtoAutorizadoDaBanca.DaHomologacao(vigente, fase.Id, banca.Id)!;
+
+        ato.Vinculos.BancaId.Should().Be(banca.Id);
+        ato.Vinculos.EtapaId.Should().BeNull();
+        ato.TipoFaseOrigemId.Should().Be(fase.TipoFaseOrigemId);
+        ato.VersaoConfiguracaoId.Should().Be(vigente.VersaoConfiguracaoId);
+    }
+
+    [Fact]
+    public void DaHomologacao_BancaDaEtapa_LevaEtapa()
+    {
+        BancaDaEtapa banca = BancaDeHomologacaoNaEtapa("homologacao_etapa");
+        FaseCronograma fase = FaseQueConfirmaOInep(Fase, 1, 2026, []);
+        EtapaProcesso etapa = Etapa("analise", "ANALISE", false, Fase, [banca]);
+        ConfiguracaoVigente vigente = Vigente(Configuracao([fase], _etapaDaNota, etapa));
+
+        AtoAutorizadoDaBanca.DaHomologacao(vigente, fase.Id, banca.Id)!.Vinculos.EtapaId.Should().Be(etapa.Id);
+    }
+
+    [Fact]
+    public void DaHomologacao_FaseOuBancaNaoCorrespondem_ResultadoNulo()
+    {
+        BancaRequerida banca = BancaDeHomologacao("homologacao");
+        FaseCronograma fase = FaseQueConfirmaOInep(Fase, 1, 2026, [banca]);
+        FaseCronograma outra = FaseQueConfirmaOInep("OUTRA", 2, 2026, []);
+        ConfiguracaoVigente vigente = Vigente(Configuracao([fase, outra], _etapaDaNota));
+
+        AtoAutorizadoDaBanca.DaHomologacao(vigente, Guid.NewGuid(), banca.Id).Should().BeNull();
+        AtoAutorizadoDaBanca.DaHomologacao(vigente, outra.Id, banca.Id).Should().BeNull();
+        AtoAutorizadoDaBanca.DaHomologacao(vigente, fase.Id, Guid.NewGuid()).Should().BeNull();
+    }
+
+    [Fact]
+    public void DaHomologacao_FaseSemUnidade_ResultadoNulo()
+    {
+        BancaRequerida banca = BancaDeHomologacao("homologacao");
+        FaseCronograma fase = FaseQueConfirmaOInep(Fase, 1, 2026, [banca], semUnidade: true);
+        ConfiguracaoVigente vigente = Vigente(Configuracao([fase], _etapaDaNota));
+
+        AtoAutorizadoDaBanca.DaHomologacao(vigente, fase.Id, banca.Id).Should().BeNull();
+    }
+
+    [Fact]
+    public void ContextosDaHomologacao_BancasDaFaseEDaEtapa_RetornaAmbas()
+    {
+        BancaRequerida bancaDaFase = BancaDeHomologacao("homologacao_fase");
+        BancaDaEtapa bancaDaEtapa = BancaDeHomologacaoNaEtapa("homologacao_etapa");
+        FaseCronograma fase = FaseQueConfirmaOInep(Fase, 1, 2026, [bancaDaFase]);
+        EtapaProcesso etapa = Etapa("analise", "ANALISE", false, Fase, [bancaDaEtapa]);
+        ConfiguracaoVigente vigente = Vigente(Configuracao([fase], _etapaDaNota, etapa));
+
+        AtoAutorizadoDaBanca.ContextosDaHomologacao(vigente).Select(ato => ato.Vinculos.BancaId)
+            .Should().BeEquivalentTo([bancaDaFase.Id, bancaDaEtapa.Id]);
+    }
+
+    [Fact]
+    public void DaHomologacao_BancaDeOutraFinalidade_ResultadoNulo()
+    {
+        BancaRequerida banca = BancaRequerida.Criar(Chave("documental"),
+            TiposDeBancaCopiadosDeTeste.De(TipoDeBanca.AnaliseDocumental), [], BancasDeTeste.Regra());
+        FaseCronograma fase = FaseQueConfirmaOInep(Fase, 1, 2026, [banca]);
+        ConfiguracaoVigente vigente = Vigente(Configuracao([fase], _etapaDaNota));
+
+        AtoAutorizadoDaBanca.DaHomologacao(vigente, fase.Id, banca.Id).Should().BeNull();
+    }
+
+    [Fact]
+    public void DaHomologacao_FaseSemRegra_ResultadoNulo()
+    {
+        BancaRequerida banca = BancaDeHomologacao("homologacao");
+        FaseCronograma fase = FaseCronograma.Criar(Chave("fase_sem_regra"),
+            OrigensDoTipoDeFaseDeTeste.Da(Guid.CreateVersion7(), Fase, OrigemDataFase.NaExecucao,
+                agrupaEtapas: false, permitePedidoDeReenvio: false, coletaInscricao: false, coletaSolicitacaoIsencao: false),
+            new DecisoesDeCronogramaDaFase(1, null, null, UnidadesDeTeste.Ceps), new PublicacoesDaFase([], null), [banca]).Value!;
+        ConfiguracaoVigente vigente = Vigente(Configuracao([fase], _etapaDaNota));
+
+        AtoAutorizadoDaBanca.DaHomologacao(vigente, fase.Id, banca.Id).Should().BeNull();
+        AtoAutorizadoDaBanca.ContextosDaHomologacao(vigente).Should().BeEmpty();
+    }
+
 }

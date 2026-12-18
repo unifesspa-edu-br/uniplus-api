@@ -65,6 +65,7 @@ public sealed class ObterCapacidadesNaBancaQueryHandlerTests
         ObterCapacidadesNaBancaQueryHandler.Handle(
             new ObterCapacidadesNaBancaQuery(_processoId),
             new ResolvedorDoAtoDaBancaDoInep(new ConfiguracaoVigenteDoProcesso(_processos, _codecs), new RelogioFixo(DivulgacaoDeTeste.DentroDoPeriodo)),
+            new ResolvedorDoAtoDaBancaDaHomologacao(new ConfiguracaoVigenteDoProcesso(_processos, _codecs), new RelogioFixo(DivulgacaoDeTeste.DentroDoPeriodo)),
             _verificador,
             CancellationToken.None);
 
@@ -95,15 +96,15 @@ public sealed class ObterCapacidadesNaBancaQueryHandlerTests
         resultado.Value.Should().Be(new CapacidadesNaBancaDto(false, false, true, true, false));
     }
 
-    [Fact(DisplayName = "decidir a homologação vem falso mesmo quando todas as permissões são concedidas")]
-    public async Task DecidirHomologacao_SempreFalso()
+    [Fact(DisplayName = "decidir a homologação vem verdadeiro quando a permissão é concedida")]
+    public async Task DecidirHomologacao_ComPermissao_ResultadoVerdadeiro()
     {
         Vigente(FaseComUmaBanca("homologacao"));
         Responder(ResultadoDoAcesso.Permitido);
 
         Result<CapacidadesNaBancaDto> resultado = await ConsultarAsync();
 
-        resultado.Value.Should().Be(new CapacidadesNaBancaDto(true, true, true, true, false));
+        resultado.Value.Should().Be(new CapacidadesNaBancaDto(true, true, true, true, true));
     }
 
     [Fact(DisplayName = "basta uma banca elegível: a permissão concedida só na segunda banca liga a capacidade")]
@@ -185,16 +186,33 @@ public sealed class ObterCapacidadesNaBancaQueryHandlerTests
         resultado.Error!.Code.Should().Be(ProcessoSeletivoErrorCodes.IdentidadeIncompleta);
     }
 
-    [Fact(DisplayName = "a fase com mais de uma banca possível não tem contexto: tudo falso, sem perguntar ao acesso")]
-    public async Task BancaAmbigua_SemContexto()
+    [Fact(DisplayName = "a fase com mais de uma banca não tem contexto para os atos do INEP, mas permite decidir a homologação")]
+    public async Task MaisDeUmaBanca_ComPermissao_PermiteDecidirHomologacao()
     {
         Vigente(FaseQueConfirmaOInep(Fase, 1, 2026, [BancaDeHomologacao("homologacao_a"), BancaDeHomologacao("homologacao_b")]));
         Responder(ResultadoDoAcesso.Permitido);
 
         Result<CapacidadesNaBancaDto> resultado = await ConsultarAsync();
 
+        resultado.Value.Should().Be(new CapacidadesNaBancaDto(false, false, false, false, true));
+        string permissao = PermissaoSelecao.HomologacoesDecidir.Requisito.Permissao;
+        await _verificador.Received().PodeAsync(
+            Arg.Is<PermissionRequirement>(requisito => requisito.Permissao == permissao),
+            Arg.Any<ResourceContext?>(), Arg.Any<CancellationToken>());
+        await _verificador.DidNotReceive().PodeAsync(
+            Arg.Is<PermissionRequirement>(requisito => requisito.Permissao != permissao),
+            Arg.Any<ResourceContext?>(), Arg.Any<CancellationToken>());
+    }
+
+    [Fact(DisplayName = "a fase com mais de uma banca e sem permissão não permite decidir a homologação")]
+    public async Task MaisDeUmaBanca_SemPermissao_NaoPermiteDecidirHomologacao()
+    {
+        Vigente(FaseQueConfirmaOInep(Fase, 1, 2026, [BancaDeHomologacao("homologacao_a"), BancaDeHomologacao("homologacao_b")]));
+        Responder(ResultadoDoAcesso.Negado);
+
+        Result<CapacidadesNaBancaDto> resultado = await ConsultarAsync();
+
         resultado.Value.Should().Be(new CapacidadesNaBancaDto(false, false, false, false, false));
-        await _verificador.DidNotReceiveWithAnyArgs().PodeAsync(default!, default, default);
     }
 
     [Fact(DisplayName = "o processo sem versão vigente responde tudo falso, sem perguntar ao acesso")]

@@ -2,8 +2,12 @@ namespace Unifesspa.UniPlus.Selecao.Application.Services.AcessoPelaBanca;
 
 using Unifesspa.UniPlus.Authorization.Contracts;
 using Unifesspa.UniPlus.Kernel.Domain.Enums;
+using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
 using Unifesspa.UniPlus.Kernel.Results;
+using Unifesspa.UniPlus.Selecao.Application.Commands.ComposicaoDasBancas;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Etapas;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.FasesEEtapas;
 using Unifesspa.UniPlus.Selecao.Domain.Errors;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
@@ -75,7 +79,7 @@ public sealed record AtoAutorizadoDaBanca
         ArgumentNullException.ThrowIfNull(configuracao);
 
         return ResolvedorDaBancaDaConsultaDoInep.Resolver(configuracao, etapaDaNotaId, edicaoCodigo) is { } banca
-            ? Montar(versaoConfiguracaoId, configuracao, banca)
+            ? Montar(versaoConfiguracaoId, configuracao, banca.FaseId, banca.BancaId, banca.EtapaId)
             : null;
     }
 
@@ -88,17 +92,46 @@ public sealed record AtoAutorizadoDaBanca
         ArgumentNullException.ThrowIfNull(vigente);
 
         return [.. ResolvedorDaBancaDaConsultaDoInep.DasFasesQueConsultamOInep(vigente.Configuracao)
-            .Select(banca => Montar(vigente.VersaoConfiguracaoId, vigente.Configuracao, banca))
+            .Select(banca => Montar(vigente.VersaoConfiguracaoId, vigente.Configuracao, banca.FaseId, banca.BancaId, banca.EtapaId))
             .OfType<AtoAutorizadoDaBanca>()];
     }
 
-    private static AtoAutorizadoDaBanca? Montar(Guid versaoConfiguracaoId, ConfiguracaoPublicada configuracao, BancaDaConsultaDoInepResolvida banca)
+    internal static AtoAutorizadoDaBanca? DaHomologacao(ConfiguracaoVigente vigente, Guid faseId, Guid bancaId)
     {
-        FaseCronograma? fase = configuracao.Cronograma.CronogramaFases.FirstOrDefault(candidata => candidata.Id == banca.FaseId);
-        Result<VinculosDaBanca> vinculos = VinculosDaBanca.From(banca.FaseId, banca.BancaId, banca.EtapaId, versaoConfiguracaoId);
+        ArgumentNullException.ThrowIfNull(vigente);
+        return ContextosDaHomologacao(vigente).FirstOrDefault(ato => ato.Fase.FaseId == faseId && ato.Vinculos.BancaId == bancaId);
+    }
+
+    internal static IReadOnlyList<AtoAutorizadoDaBanca> ContextosDaHomologacao(ConfiguracaoVigente vigente)
+    {
+        ArgumentNullException.ThrowIfNull(vigente);
+        ConfiguracaoPublicada configuracao = vigente.Configuracao;
+        EtapasDoProcesso etapas = EtapasDoProcesso.Das(configuracao.Avaliacao.Etapas);
+        return [.. configuracao.Cronograma.CronogramaFases.Where(static fase => fase.RegraDeHomologacao is not null)
+            .SelectMany(fase => BancasDaHomologacao(vigente.VersaoConfiguracaoId, configuracao, fase, etapas))];
+    }
+
+    private static IEnumerable<AtoAutorizadoDaBanca> BancasDaHomologacao(
+        Guid versaoId, ConfiguracaoPublicada configuracao, FaseCronograma fase, EtapasDoProcesso etapas)
+    {
+        HashSet<ChaveLocal> chaves = ExigenciaDasBancasDaHomologacao.BancasDeHomologacaoDasInscricoes(fase.Declaracao(), etapas)
+            .Select(static banca => banca.Chave).ToHashSet();
+        IEnumerable<Guid> ids = fase.BancasRequeridas.Where(banca => chaves.Contains(banca.Chave)).Select(static banca => banca.Id)
+            .Concat(configuracao.Avaliacao.Etapas.Where(etapa => string.Equals(etapa.FaseCodigo, fase.Codigo, StringComparison.Ordinal))
+                .SelectMany(etapa => etapa.Bancas.Where(banca => chaves.Contains(banca.Chave)).Select(static banca => banca.Id)));
+        return ids.Distinct().Select(id => BancasResolvidasDaConfiguracao.Das(configuracao).GetValueOrDefault(id))
+            .Where(banca => banca is not null && banca.FaseId == fase.Id)
+            .Select(banca => Montar(versaoId, configuracao, banca!.FaseId, banca.BancaId, banca.EtapaId))
+            .OfType<AtoAutorizadoDaBanca>();
+    }
+
+    private static AtoAutorizadoDaBanca? Montar(Guid versaoConfiguracaoId, ConfiguracaoPublicada configuracao, Guid faseId, Guid bancaId, Guid? etapaId)
+    {
+        FaseCronograma? fase = configuracao.Cronograma.CronogramaFases.FirstOrDefault(candidata => candidata.Id == faseId);
+        Result<VinculosDaBanca> vinculos = VinculosDaBanca.From(faseId, bancaId, etapaId, versaoConfiguracaoId);
 
         return fase?.UnidadeResponsavel?.OrigemId is { } unidadeId && vinculos.IsSuccess
-            ? new(versaoConfiguracaoId, new UnidadeDaFase(banca.FaseId, unidadeId), fase.TipoFaseOrigemId, vinculos.Value!)
+            ? new(versaoConfiguracaoId, new UnidadeDaFase(faseId, unidadeId), fase.TipoFaseOrigemId, vinculos.Value!)
             : null;
     }
 }

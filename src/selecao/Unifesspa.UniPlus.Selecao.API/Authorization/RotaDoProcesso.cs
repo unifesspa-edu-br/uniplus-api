@@ -32,6 +32,10 @@ internal static class RotaDoProcesso
     // A etapa é {etapaId:guid}; o valor que não seja Guid nem chega ao filtro.
     public static Guid EtapaId(AuthorizationFilterContext context) => Id(context, ParametroDaEtapa);
 
+    public static Guid FaseId(AuthorizationFilterContext context) => Id(context, "faseId");
+
+    public static Guid BancaId(AuthorizationFilterContext context) => Id(context, "bancaId");
+
     public static string Edicao(AuthorizationFilterContext context) =>
         context.RouteData.Values.TryGetValue(ParametroDaEdicao, out object? edicao) ? edicao?.ToString() ?? string.Empty : string.Empty;
 

@@ -90,7 +90,7 @@ public sealed class CapacidadesNaBancaEndpointTests(CascadingFixture fixture)
     private Task<DesignacaoNaBanca> DesignarAsync(string conta, Publicado p, FuncaoNaBanca funcao) =>
         ProcessoDoEnemPublicadoDeTeste.DesignarAsync(fixture, p.ProcessoId, new PessoaDaBanca(TestAuthHandler.DefaultIssuer, conta), funcao);
 
-    [Fact(DisplayName = "a presidência com as quatro concessões pode gerar, importar e consultar, e a decisão da homologação segue falsa")]
+    [Fact(DisplayName = "a presidência com as quatro concessões do INEP pode gerar, importar e consultar; sem concessão para homologar, não pode decidir")]
     public async Task Presidencia_ComTodasAsConcessoes()
     {
         Publicado p = await ProcessoLivreAsync();
