@@ -13,6 +13,8 @@ public static class ParecerDaInscricaoErrorCodes
     public const string IndeferimentoEmLote = "uniplus.selecao.parecer_da_inscricao.indeferimento_em_lote";
     public const string TextoInvalido = "uniplus.selecao.parecer_da_inscricao.texto_invalido";
     public const string FaseAnteriorNaoConcluida = "uniplus.selecao.parecer_da_inscricao.fase_anterior_nao_concluida";
+    public const string DeferimentoSemSugestao = "uniplus.selecao.parecer_da_inscricao.deferimento_sem_sugestao";
+    public const string ParecerRepetido = "uniplus.selecao.parecer_da_inscricao.parecer_repetido";
     public const string InscricaoNaoDisponivel = "uniplus.selecao.parecer_da_inscricao.inscricao_nao_disponivel";
     public const string ResultadoDaDecisaoInvalido = "uniplus.selecao.parecer_da_inscricao.resultado_invalido";
     public const string TextoNaoAdmitidoNoDeferimento = "uniplus.selecao.parecer_da_inscricao.texto_nao_admitido_no_deferimento";

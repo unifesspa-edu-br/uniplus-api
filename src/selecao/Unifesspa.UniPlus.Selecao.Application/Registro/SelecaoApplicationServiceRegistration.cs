@@ -220,6 +220,7 @@ public static class SelecaoApplicationServiceRegistration
         services.AddScoped<ResolvedorDaOcorrenciaDaHomologacao>();
         services.AddScoped<InscricoesDaApuracao>();
         services.AddScoped<DisponibilidadeDasInscricoes>();
+        services.AddScoped<ConferenciaDasInscricoesDaDecisao>();
         services.AddScoped<DatasDeReferenciaDasVersoesDivulgadas>();
         services.AddScoped<ApuracaoDoEnquadramento>();
         services.AddScoped<IApuracaoDaHomologacao, ApuracaoDaHomologacao>();
