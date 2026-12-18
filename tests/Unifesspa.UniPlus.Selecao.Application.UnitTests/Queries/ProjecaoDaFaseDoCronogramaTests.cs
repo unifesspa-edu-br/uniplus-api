@@ -241,4 +241,15 @@ public sealed class ProjecaoDaFaseDoCronogramaTests
         CodigoComRotulo<EfeitoSuspensivo>.De(EfeitoSuspensivo.SemEfeitoSuspensivo),
         CodigoComRotulo<QuemPodeRecorrer>.De(QuemPodeRecorrer.TodosOsParticipantesDoAto),
         CodigoComRotulo<GuardaDaVaga>.De(GuardaDaVaga.AteOResultadoDefinitivo));
+
+    [Fact(DisplayName = "A fase projeta os assinantes na ordem gravada, e a fase sem lista projeta lista vazia")]
+    public void ProjetarFase_Assinantes_NaOrdemGravadaOuVazia()
+    {
+        FaseCronograma comLista = FaseCronograma.Reidratar(Unifesspa.UniPlus.Kernel.Domain.ValueObjects.ChaveLocal.Criar("fase").Value!,
+            FaseId, Origem(false, false, false, false), Cronograma(unidade: null), new PublicacoesDaFase(Produtos: [], RegraRecurso: null), [],
+            ["conta-ficticia-b", "conta-ficticia-a"]);
+
+        ApoioDaProjecaoDasBancas.ProjetarFase(comLista, QuantidadesDeTeste.Nenhuma).Assinantes.Should().Equal("conta-ficticia-b", "conta-ficticia-a");
+        ApoioDaProjecaoDasBancas.ProjetarFase(FaseSemUnidadeNemPublicacoes(), QuantidadesDeTeste.Nenhuma).Assinantes.Should().BeEmpty();
+    }
 }

@@ -276,7 +276,8 @@ internal sealed class FasesEmMontagem
             chave, OrigemDoTipoDeFaseDoCadastro.De(insumos.TipoDeFase),
             new(input.Ordem, input.Inicio, input.Fim, insumos.Unidade) { NoMesmoMomentoDaAnterior = input.NoMesmoMomentoDaAnterior.GetValueOrDefault(), EtapaDePreAnaliseChave = input.EtapaDePreAnaliseChave },
             new(produtos, regraRecurso, input.TiposDeDecisao, regraDeHomologacao),
-            [.. insumos.Bancas.Select(static montada => montada.Banca)]);
+            [.. insumos.Bancas.Select(static montada => montada.Banca)],
+            input.Assinantes);
         Acumular(fase, indice, RecusasDosCamposAusentes(input).Any(), insumos.Bancas);
     }
 

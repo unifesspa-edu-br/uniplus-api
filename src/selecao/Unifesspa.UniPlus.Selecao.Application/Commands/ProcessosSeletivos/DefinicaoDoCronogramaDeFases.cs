@@ -26,7 +26,8 @@ public sealed class DefinicaoDoCronogramaDeFases(
     ITipoAtoPublicadoReader tipoAtoPublicadoReader,
     IProcessoSeletivoRepository processoSeletivoRepository,
     IRegistroCodecsEnvelope registroCodecs,
-    MotivosDosLugaresQueSaem motivosDosLugaresQueSaem)
+    MotivosDosLugaresQueSaem motivosDosLugaresQueSaem,
+    ConferenciaDosAssinantesDoCronograma assinantes)
 {
     internal async Task<Result> DefinirAsync(
         ProcessoSeletivo processo, DefinirCronogramaFasesCommand command, DateOnly hoje, CancellationToken cancellationToken)
@@ -47,9 +48,10 @@ public sealed class DefinicaoDoCronogramaDeFases(
     {
         AtosConsultadosNaEdicao atos = new(tipoAtoPublicadoReader, processoSeletivoRepository, registroCodecs, command.ProcessoSeletivoId, hoje);
         Result<FasesMontadas> fases = await montagem.MontarAsync(processo, command.Fases, atos, cancellationToken).ConfigureAwait(false);
-        if (fases.IsFailure)
+        IReadOnlyList<FieldError> pessoasDesconhecidas = await assinantes.ConferirAsync(command.Fases, cancellationToken).ConfigureAwait(false);
+        if (fases.IsFailure || pessoasDesconhecidas.Count > 0)
         {
-            return Result.ValidationFailure(fases.Errors);
+            return Result.ValidationFailure([.. fases.Errors, .. pessoasDesconhecidas]);
         }
 
         IReadOnlyList<ArestaPrecedencia> vivas = await precedencias.ListarVivasAsync(cancellationToken).ConfigureAwait(false);

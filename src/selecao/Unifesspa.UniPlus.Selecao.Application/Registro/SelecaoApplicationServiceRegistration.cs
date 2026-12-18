@@ -220,6 +220,7 @@ public static class SelecaoApplicationServiceRegistration
     {
         services.AddScoped<MontagemDasFases>();
         services.AddScoped<MotivosDosLugaresQueSaem>();
+        services.AddScoped<ConferenciaDosAssinantesDoCronograma>();
         services.AddScoped<DefinicaoDoCronogramaDeFases>();
         services.AddScoped<CadastrosDasEtapas>();
         services.AddScoped<DefinicaoDasEtapas>();

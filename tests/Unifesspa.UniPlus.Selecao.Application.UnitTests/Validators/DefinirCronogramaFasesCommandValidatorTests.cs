@@ -190,4 +190,18 @@ public sealed class DefinirCronogramaFasesCommandValidatorTests
             "Fases[0].RegraRecurso.AtoAncoraCodigo",
         ]);
     }
+
+    [Fact(DisplayName = "Validator recusa o item nulo da lista de assinantes na posição dele, e aceita a lista ausente")]
+    public void Rejeita_ItemNuloNosAssinantes_NaPosicao()
+    {
+        FaseCronogramaInput fase = FaseValida() with { Assinantes = ["conta-ficticia-a", null!] };
+
+        ValidationResult recusado = new DefinirCronogramaFasesCommandValidator()
+            .Validate(new DefinirCronogramaFasesCommand(Guid.CreateVersion7(), [fase]));
+        ValidationResult ausente = new DefinirCronogramaFasesCommandValidator()
+            .Validate(new DefinirCronogramaFasesCommand(Guid.CreateVersion7(), [FaseValida()]));
+
+        recusado.Errors.Select(static e => e.PropertyName).Should().Equal("Fases[0].Assinantes[1]");
+        ausente.IsValid.Should().BeTrue();
+    }
 }

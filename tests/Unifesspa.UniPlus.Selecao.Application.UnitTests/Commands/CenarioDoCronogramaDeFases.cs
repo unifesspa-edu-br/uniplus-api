@@ -6,6 +6,7 @@ using NSubstitute;
 
 using Unifesspa.UniPlus.Application.Abstractions.Interfaces;
 using Unifesspa.UniPlus.Configuracao.Contracts;
+using Unifesspa.UniPlus.Governance.Contracts;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Publicacoes.Contracts;
 using Unifesspa.UniPlus.Selecao.Application.Abstractions;
@@ -53,6 +54,10 @@ internal sealed class CenarioDoCronogramaDeFases
     public IRegraCatalogoReader RegraCatalogoReader { get; } = Substitute.For<IRegraCatalogoReader>();
 
     public IDadoCandidatoReader DadoCandidatoReader { get; } = Substitute.For<IDadoCandidatoReader>();
+
+    public IAssinanteReader Assinantes { get; } = SemAssinantesNoCadastro();
+
+    public IUnidadeReader Unidades { get; } = Substitute.For<IUnidadeReader>();
 
     public IModalidadeReader Modalidades { get; } = CadastrosVivos.Modalidades();
 
@@ -128,6 +133,23 @@ internal sealed class CenarioDoCronogramaDeFases
         return this;
     }
 
+    /// <summary>O cadastro de assinantes passa a ter as pessoas dos códigos dados, ativas e com aceite vigente.</summary>
+    public CenarioDoCronogramaDeFases ComAssinantesNoCadastro(params string[] codigos)
+    {
+        Assinantes.ListarPorCodigosAsync(Arg.Any<IReadOnlyCollection<string>>(), Arg.Any<CancellationToken>()).Returns(chamada =>
+            (IReadOnlyList<AssinanteView>)[.. chamada.Arg<IReadOnlyCollection<string>>().Where(codigos.Contains)
+                .Select(codigo => new AssinanteView(codigo, "Pessoa fictícia", UnidadesDeTeste.Cga.OrigemId, true, true))]);
+        return this;
+    }
+
+    /// <summary>O cadastro de assinantes tem a pessoa do código dado, mas inativa e sem aceite vigente.</summary>
+    public CenarioDoCronogramaDeFases ComAssinanteInativoNoCadastro(string codigo)
+    {
+        Assinantes.ListarPorCodigosAsync(Arg.Any<IReadOnlyCollection<string>>(), Arg.Any<CancellationToken>())
+            .Returns((IReadOnlyList<AssinanteView>)[new AssinanteView(codigo, "Pessoa fictícia", UnidadesDeTeste.Cga.OrigemId, false, false)]);
+        return this;
+    }
+
     public CenarioDoCronogramaDeFases SemAUnidadeNoCadastro(Guid unidadeId)
     {
         UnidadeResponsavel.ResolverAsync(unidadeId, Arg.Any<CancellationToken>()).Returns((UnidadeResponsavelSnapshot?)null);
@@ -195,7 +217,15 @@ internal sealed class CenarioDoCronogramaDeFases
 
     private DefinicaoDoCronogramaDeFases DefinicaoSobre(IProcessoSeletivoRepository repositorio) => new(
         new MontagemDasFases(TipoFaseReader, UnidadeResponsavel, TipoBancaReader, CategoriaDocumentoReader, RegraCatalogoReader, DadoCandidatoReader, Modalidades),
-        new LeituraDasPrecedenciasDosCadastros(PrecedenciaFaseReader), TipoAtoPublicadoReader, repositorio, Codecs, new MotivosDosLugaresQueSaem(MotivosEscolhidos));
+        new LeituraDasPrecedenciasDosCadastros(PrecedenciaFaseReader), TipoAtoPublicadoReader, repositorio, Codecs, new MotivosDosLugaresQueSaem(MotivosEscolhidos),
+        new ConferenciaDosAssinantesDoCronograma(new LeituraDosAssinantesDaConfiguracao(Assinantes, Unidades)));
+
+    private static IAssinanteReader SemAssinantesNoCadastro()
+    {
+        IAssinanteReader leitor = Substitute.For<IAssinanteReader>();
+        leitor.ListarPorCodigosAsync(Arg.Any<IReadOnlyCollection<string>>(), Arg.Any<CancellationToken>()).Returns((IReadOnlyList<AssinanteView>)[]);
+        return leitor;
+    }
 
     private static IProcessoSeletivoRepository RepositorioQueDevolve(ProcessoSeletivo processo)
     {

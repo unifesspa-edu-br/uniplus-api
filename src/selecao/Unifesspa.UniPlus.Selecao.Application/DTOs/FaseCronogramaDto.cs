@@ -104,6 +104,9 @@ public sealed record FaseCronogramaDto(
 {
     /// <summary>Chave da etapa de conferência que antecede a fase, quando declarada.</summary>
     public string? EtapaDePreAnaliseChave { get; init; }
+
+    /// <summary>Quem assina o documento da fase, em ordem, pelo identificador da conta de cada pessoa; vazia quando a fase não tem assinantes.</summary>
+    public IReadOnlyList<string> Assinantes { get; init; } = [];
 }
 
 /// <summary>Referência temporal própria da fase, com a fase citada pela identidade do tipo de fase.</summary>
