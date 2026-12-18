@@ -47,6 +47,15 @@ acervoPublico:
 autorizacao:
   enderecoDaConfiguracao: ""
 
+# Endereço da tela de aceite do convite de assinante da fase; o e-mail acrescenta a referência.
+# Vira Configuracao__ConviteDeAssinante__BaseUrl. Obrigatório fora de Development, sem padrão:
+# sem o endereço, a API não sobe e o chart falha. Use endereço absoluto https, sem parâmetros ou fragmento, por exemplo
+# https://uniplus-hml.unifesspa.edu.br/assinantes/aceite.
+# helm lint e helm template falham sem valor. Para conferir:
+# helm template x infra/helm/uniplus --set conviteDeAssinante.baseUrl=https://uniplus-hml.unifesspa.edu.br/assinantes/aceite
+conviteDeAssinante:
+  baseUrl: ""
+
 # Registro de acesso a dado pessoal (ADR-0153): a aplicação publica cada acesso num tópico Kafka próprio, fora da
 # base da aplicação, e só entrega o dado depois da confirmação do broker. Por isso bootstrapServers é obrigatório:
 # AddAutorizacao().ValidateOnStart() rejeita vazio no Host, e sem ele o pod crashloopa no startup. O produtor não cria
