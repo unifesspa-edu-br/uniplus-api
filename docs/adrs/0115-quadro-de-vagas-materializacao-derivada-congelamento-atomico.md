@@ -136,3 +136,11 @@ códigos cada caminho reconhece.
 ## Emenda 4 (2026-11-26) — o cadastro de reserva entra no resumo da versão como bloco próprio
 
 A emenda 2 afirma que o cadastro de reserva por chamada não altera o bloco `vagas` nem o hash do congelamento. Isso vale para o quadro: o cadastro não é insumo nem saída dele, e mudá-lo não muda o bloco `vagas`. Mas o cadastro de reserva é declaração do processo e, como toda declaração, vai ao documento congelado no bloco próprio `cadastroDeReserva` (ADR-0109, emenda 10). Por ser bloco do documento, ele entra nos bytes e no resumo da versão: alterar o cadastro de reserva muda o resumo da versão, e o quadro de vagas segue sem depender dele.
+
+## Emenda 5 (2026-12-18) — a regra de distribuição define o conjunto de modalidades
+
+**Contexto.** A [ADR-0196](0196-o-calculo-da-classificacao-e-feito-por-processo-inteiro-e-fica-registrado-sem-mudar.md) decide que a ordem de ocupação, o quadro de remanejamento e as ofertas tratam das mesmas modalidades, e que o cadastro de modalidades só admite alterar nome, descrição e base legal.
+
+**Decisão.** A regra de distribuição de vagas define o conjunto de modalidades do processo. A ordem de ocupação e o quadro de remanejamento tratam do mesmo conjunto, e o quadro tem uma linha para cada modalidade, seja da lei, seja da Unifesspa. O cálculo lê só o quadro do processo.
+
+**Consequências.** A regra de distribuição, a ordem de ocupação, o quadro e as ofertas devem tratar do mesmo conjunto de modalidades. A coerência com o cadastro de modalidades é conferida por teste sobre os dados semeados. O quadro de vagas e a materialização desta ADR não mudam.
