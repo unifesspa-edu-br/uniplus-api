@@ -100,6 +100,8 @@ Esta emenda altera a consequência negativa “Até a retificação pelo documen
 
 ## Emenda 3 (2026-12-12) — alcance da retificação do processo publicado
 
+*A Emenda 15 (2026-12-18) acrescenta a retirada e a mudança de posição de fase e de etapa que não começaram e a conferência da homologação das inscrições na retificação.*
+
 **Contexto.** A unidade precisa completar o cronograma de um processo publicado antes das fases futuras. A retificação deve permitir que a unidade acrescente uma fase e todas as suas dependências no mesmo envio, com preservação do que já foi publicado, executado e enviado.
 
 **Decisão.** A unidade autorizada retifica o processo por um envio único do documento integral da configuração. A retificação admite acrescentar fases futuras, cada uma com a unidade responsável declarada, e as etapas, os atos previstos, as matérias de recurso, as bancas e os formulários que compõem a configuração. Admite também acrescentar declarações de reserva por número da chamada e de manifestação de interesse para chamadas futuras. Cada inclusão entra ao fim da lista a que pertence. As partes mantidas conservam suas chaves, identificadores e posições. As referências entre partes incluídas no mesmo envio são resolvidas no conjunto resultante, dentro do próprio processo.
@@ -238,3 +240,19 @@ Em fase iniciada ou concluída, a proteção da fase prevalece: quando uma dessa
 A situação da avaliação é a da versão publicada vigente, lida no instante do comando, sob a mesma trava das demais conferências; a conferência do envio, a análise da retificação e o painel dão a mesma resposta. A primeira publicação do processo não muda.
 
 **Consequências.** Nenhum código de erro novo, nenhuma mudança de contrato e nenhuma migration. A ordem das demais recusas segue a ADR-0174. Fica fora desta emenda o lugar já existente, ainda sem avaliação iniciada e sem o tipo de decisão declarado: a retificação não aceita declarar o tipo numa fase existente, e nenhum processo publicado tem essa situação hoje.
+
+## Emenda 15 (2026-12-18) — retirada e posicionamento de fase e etapa que não começaram, e conferência da homologação das inscrições
+
+**Contexto.** Uma retificação precisa substituir uma fase futura por outra anterior à classificação e mudar o vínculo de uma etapa que ainda não começou, como na troca da homologação das inscrições pela importação das notas do INEP no PSR e na Medicina de 2027 (decisão do líder técnico de 18/12/2026, [uniplus-developers#975](https://github.com/unifesspa-edu-br/uniplus-developers/issues/975)). Além disso, a homologação das inscrições passa a ter sempre preliminar, recurso e definitivo (ADR-0158, Emenda 20), e a retificação precisa conferir essa regra.
+
+**Decisão.** Esta emenda complementa a Emenda 3.
+
+- **Retirada e inserção.** O documento integral pode retirar fase ou etapa ainda não iniciada, inserir fase futura na posição exigida pelo cronograma e ligar uma etapa não iniciada a outra fase também futura. As fases mantidas conservam identidade e ordem relativa. A etapa movida conserva chave e identificador.
+- **Posição das partes.** Nesse ponto, esta emenda prevalece sobre a regra da Emenda 3 de que cada inclusão entra ao fim da lista e de que as partes mantidas conservam as posições: a fase futura incluída entra na posição que o cronograma exige, e as partes mantidas conservam identidade e ordem relativa.
+- **Ordem de remanejamento.** A retificação aceita trocar a ordem de remanejamento publicada (`ordemDeRemanejamento`) pelo bloco `preenchimentoDasVagas` da [ADR-0196](0196-o-calculo-da-classificacao-e-feito-por-processo-inteiro-e-fica-registrado-sem-mudar.md), sem alterar o remanejamento já publicado: as versões que o congelaram continuam regidas por ele.
+- **Condições da retirada.** A retirada exige ausência de período já aberto, atos, registros, emissões, divulgações e vínculos impeditivos. Banca retirada segue o registro de saída e as travas da [ADR-0170](0170-contexto-de-persistencia-unico-para-os-modulos-do-monolito.md). Os motivos do lugar retirado deixam de valer na nova versão. O conjunto resultante é conferido por inteiro.
+- **Homologação das inscrições.** A retificação confere a homologação das inscrições em todas as fases da configuração resultante, inclusive as mantidas. A fase cuja retirada for autorizada deixa de integrar a conferência da nova versão. As versões anteriores permanecem consultáveis. A conferência não autoriza alteração em parte cujo estado ou vínculo impeça a mudança.
+
+**Consequências.** A análise é indicativa, e o envio reconfere a versão, o início e os vínculos sob as travas vigentes. Versão, ato, divulgação e efeitos sobre as declarações são confirmados juntos. As leituras da versão anterior conservam o cronograma e os motivos que ela publicou. A proteção de fase ou etapa iniciada abrange a encerrada e vale mesmo sem resultado divulgado. A ordem das recusas segue a [ADR-0174](0174-conferencia-unica-da-configuracao-do-processo-com-todas-as-causas.md), emenda de 18/12/2026.
+
+**Referências.** [api#3920](https://github.com/unifesspa-edu-br/uniplus-api/issues/3920), [api#3960](https://github.com/unifesspa-edu-br/uniplus-api/issues/3960).
