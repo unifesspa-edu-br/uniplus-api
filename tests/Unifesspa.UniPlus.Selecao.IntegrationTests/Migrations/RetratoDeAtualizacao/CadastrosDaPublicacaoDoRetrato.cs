@@ -24,7 +24,10 @@ internal static class CadastrosDaPublicacaoDoRetrato
 
     private static async Task SemearCalendarioAsync(UniPlusDbContext banco)
     {
-        if (await banco.CalendariosDiasUteis.AnyAsync(calendario => calendario.Vigente)) return;
+        if (await banco.CalendariosDiasUteis.AnyAsync(calendario => calendario.Vigente))
+        {
+            return;
+        }
         CalendarioDiasUteis calendario = Exigir(CalendarioDiasUteis.Criar("Calendário fictício 2026 e 2027",
         new DateOnly(2026, 1, 1), new DateOnly(2027, 12, 31),
         [
@@ -63,7 +66,10 @@ internal static class CadastrosDaPublicacaoDoRetrato
     private static async Task SemearJustificativaAsync(UniPlusDbContext banco)
     {
         const string codigo = "JUSTIFICATIVA_RECURSO_CLASSIFICACAO";
-        if (await banco.DadosCandidato.AnyAsync(dado => dado.Codigo == codigo)) return;
+        if (await banco.DadosCandidato.AnyAsync(dado => dado.Codigo == codigo))
+        {
+            return;
+        }
         DadoCandidato dado = Exigir(CriacaoDoDado.CriarDoAdministrador(
             new DescritivoDoDado(codigo, "Justificativa do recurso", "Fundamentação fictícia do recurso."),
             new DefinicaoDoDado(TipoDoDado.Texto, QuantidadeDeValores.ValorUnico, null, FormatoTexto.Livre, "RESULTADO_FINAL",
@@ -81,6 +87,9 @@ internal static class CadastrosDaPublicacaoDoRetrato
 
     private static void Exigir(Result resultado)
     {
-        if (resultado.IsFailure) throw new InvalidOperationException(string.Join("; ", resultado.Errors.Select(erro => erro.Error.Message)));
+        if (resultado.IsFailure)
+        {
+            throw new InvalidOperationException(string.Join("; ", resultado.Errors.Select(erro => erro.Error.Message)));
+        }
     }
 }

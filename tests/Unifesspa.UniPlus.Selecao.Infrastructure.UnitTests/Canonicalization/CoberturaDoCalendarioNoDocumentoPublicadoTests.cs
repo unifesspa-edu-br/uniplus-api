@@ -25,18 +25,25 @@ public sealed class CoberturaDoCalendarioNoDocumentoPublicadoTests
         PerfilCanonicoV1.Instancia.HashHex(bytes).Should().NotBe(PerfilCanonicoV1.Instancia.HashHex(PerfilCanonicoV1.Instancia.Serializar(reescrito)));
     }
 
-    [Fact]
-    public void LerCalendarioDiasUteis_Versao0063SemCobertura_DevolveCoberturaNula()
+    [Theory]
+    [InlineData("0.0.59")]
+    [InlineData("0.0.60")]
+    [InlineData("0.0.61")]
+    [InlineData("0.0.62")]
+    [InlineData("0.0.63")]
+    public void LerCalendarioDiasUteis_VersaoAntigaSemCobertura_PreservaBytesEHash(string versao)
     {
         JsonObject documento = Documento();
         documento["calendarioDiasUteis"]!.AsObject().Remove("inicioDaCobertura");
         documento["calendarioDiasUteis"]!.AsObject().Remove("fimDaCobertura");
-        LeitorEnvelope leitor = new("0.0.63");
+        LeitorEnvelope leitor = new(versao);
         CalendarioDiasUteisCongelado calendario = LeituraDoCalendario.LerCalendarioDiasUteis(leitor, documento, [], [])!;
         leitor.Falhou.Should().BeFalse();
         calendario.Cobertura.Should().BeNull();
-        PerfilCanonicoV1.Instancia.Serializar(SerializacaoDoEdital.SerializarCalendarioDiasUteis(calendario))
-            .Should().Equal(PerfilCanonicoV1.Instancia.Serializar(documento["calendarioDiasUteis"]!.AsObject()));
+        byte[] original = PerfilCanonicoV1.Instancia.Serializar(documento["calendarioDiasUteis"]!.AsObject());
+        byte[] reescrito = PerfilCanonicoV1.Instancia.Serializar(SerializacaoDoEdital.SerializarCalendarioDiasUteis(calendario));
+        reescrito.Should().Equal(original);
+        PerfilCanonicoV1.Instancia.HashHex(reescrito).Should().Be(PerfilCanonicoV1.Instancia.HashHex(original));
     }
 
     [Theory]

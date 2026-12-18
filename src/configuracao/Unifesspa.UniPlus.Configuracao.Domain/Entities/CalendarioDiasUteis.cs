@@ -174,8 +174,8 @@ public sealed class CalendarioDiasUteis : SoftDeletableEntity, IAuditableEntity
     {
         Result<DiaNaoUtilResolvido> conferido = ConferenciaDoDiaNaoUtil.Conferir(item, campo);
         List<FieldError> recusas = [.. conferido.Errors];
-        if (recusaDeCobertura is not null) recusas.Add(recusaDeCobertura);
-        if (item is not null && Cobertura?.ConferirDia(campo, item.Data) is { } recusa) recusas.Add(recusa);
+        if (recusaDeCobertura is not null) { recusas.Add(recusaDeCobertura); }
+        if (item is not null && Cobertura?.ConferirDia(campo, item.Data) is { } recusa) { recusas.Add(recusa); }
         if (conferido.Value is { } dia && JaCadastrado(dia))
         {
             recusas.Add(new FieldError(null, DataDuplicada));

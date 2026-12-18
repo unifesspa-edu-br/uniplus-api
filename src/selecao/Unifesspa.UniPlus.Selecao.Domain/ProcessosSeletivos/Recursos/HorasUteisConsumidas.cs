@@ -6,7 +6,7 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 internal static class HorasUteisConsumidas
 {
-    internal static DateTimeOffset Calcular(DateTimeOffset inicio, PrazoDoRecurso prazo, DiasUteisDaLocalidade dias)
+    internal static DateTimeOffset? Calcular(DateTimeOffset inicio, PrazoDoRecurso prazo, DiasUteisDaLocalidade dias)
     {
         decimal horas = prazo.Unidade == UnidadePrazo.DiasUteis ? prazo.Valor * 24 : prazo.Valor;
         long ticks = decimal.ToInt64(decimal.Truncate(horas * TimeSpan.TicksPerHour / 10) * 10);
@@ -18,21 +18,33 @@ internal static class HorasUteisConsumidas
         return Consumir(inicio, ticks, dias);
     }
 
-    private static DateTimeOffset Consumir(DateTimeOffset inicio, long ticks, DiasUteisDaLocalidade dias)
+    private static DateTimeOffset? Consumir(DateTimeOffset inicio, long ticks, DiasUteisDaLocalidade dias)
     {
         while (true)
         {
-            DateOnly data = dias.Fuso.DiaCivilDe(inicio);
-            DateTimeOffset seguinte = DiaCivilNoFuso.MeiaNoite(data.AddDays(1), dias.Fuso);
-            long disponiveis = dias.EhUtil(data) ? (seguinte - inicio).Ticks : 0;
-            if (ticks <= disponiveis)
+            (DateTimeOffset Seguinte, long Disponiveis)? dia = DiaDaContagem(inicio, dias);
+            if (dia is null)
+            {
+                return null;
+            }
+            if (ticks <= dia.Value.Disponiveis)
             {
                 return TimeZoneInfo.ConvertTime(inicio.AddTicks(ticks), dias.Fuso);
             }
-
-            ticks -= disponiveis;
-
-            inicio = seguinte;
+            ticks -= dia.Value.Disponiveis;
+            inicio = dia.Value.Seguinte;
         }
+    }
+
+    private static (DateTimeOffset Seguinte, long Disponiveis)? DiaDaContagem(DateTimeOffset inicio, DiasUteisDaLocalidade dias)
+    {
+        DateOnly data = dias.Fuso.DiaCivilDe(inicio);
+        SituacaoDaData situacao = dias.Situacao(data);
+        if (situacao == SituacaoDaData.ForaDaCobertura)
+        {
+            return null;
+        }
+        DateTimeOffset seguinte = DiaCivilNoFuso.MeiaNoite(data.AddDays(1), dias.Fuso);
+        return (seguinte, situacao == SituacaoDaData.Util ? (seguinte - inicio).Ticks : 0);
     }
 }
