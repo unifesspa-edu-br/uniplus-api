@@ -27,5 +27,5 @@ public sealed class NumeroDaConsultaEndpointTests(CascadingFixture fixture)
     }
 
     private static string Rota(CenarioDaConsultaComPostgres cenario, string numero) =>
-        $"/api/selecao/processos-seletivos/{cenario.Processo.ProcessoId}/fases/{cenario.Ato.Fase.FaseId}/bancas/{cenario.Ato.Vinculos.BancaId}/apuracao-da-homologacao?numeroDaInscricao={numero}&incluirTotal=true";
+        $"/api/selecao/processos-seletivos/{cenario.Processo.ProcessoId}/fases/{cenario.Ato.Fase.FaseId}/bancas/{cenario.Ato.Vinculos.BancaId}/apuracao-da-homologacao?numeroDaInscricao={numero}&include_total=true";
 }
