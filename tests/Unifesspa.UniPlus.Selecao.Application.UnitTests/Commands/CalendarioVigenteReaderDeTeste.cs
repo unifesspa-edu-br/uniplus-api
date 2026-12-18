@@ -36,7 +36,8 @@ internal sealed class CalendarioVigenteReaderDeTeste(CalendarioVigenteView? vige
             new DiaNaoUtilView(new DateOnly(2026, 8, 15), "ESTADUAL", null, null, null, "PA"),
             new DiaNaoUtilView(new DateOnly(2026, 4, 5), "MUNICIPAL", "1504208", "Marabá", "PA", null),
             new DiaNaoUtilView(new DateOnly(2026, 10, 28), "INSTITUCIONAL", null, null, null, null),
-        ]);
+        ],
+        new CoberturaDoCalendarioView(new DateOnly(2026, 1, 1), new DateOnly(2026, 12, 31)));
 
     public Task<CalendarioVigenteView?> ObterVigenteAsync(CancellationToken cancellationToken = default)
     {

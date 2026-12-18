@@ -26,6 +26,8 @@ public sealed class MarcarVigenteCalendarioDiasUteisCommandHandlerTests
     private static CalendarioDiasUteis Novo(string versaoDoCalendario = "2027.1") =>
         CalendarioDiasUteis.Criar(
             versaoDoCalendario,
+            CoberturaDeTeste.Inicio,
+            CoberturaDeTeste.Fim,
             [new DiaNaoUtilCriacao("NACIONAL", null, null, null, new DateOnly(2027, 1, 1), "Confraternização Universal")]).Value!;
 
     [Fact(DisplayName = "Id inexistente retorna NaoEncontrado")]

@@ -38,8 +38,16 @@ internal sealed class CalendarioVigenteReader : ICalendarioVigenteReader
             return null;
         }
 
+        return ParaView(calendario);
+    }
+
+    private static CalendarioVigenteView ParaView(CalendarioDiasUteis calendario)
+    {
         DiaNaoUtilView[] dias = [.. calendario.DiasNaoUteis.Select(ParaView)];
-        return new CalendarioVigenteView(calendario.Id, calendario.VersaoDoCalendario, dias);
+        CoberturaDoCalendarioView? cobertura = calendario.Cobertura is { } periodo
+            ? new(periodo.Inicio, periodo.Fim)
+            : null;
+        return new CalendarioVigenteView(calendario.Id, calendario.VersaoDoCalendario, dias, cobertura);
     }
 
     private static DiaNaoUtilView ParaView(DiaNaoUtil dia) =>

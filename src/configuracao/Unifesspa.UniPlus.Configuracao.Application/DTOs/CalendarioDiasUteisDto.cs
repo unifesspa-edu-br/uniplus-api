@@ -12,6 +12,8 @@ public sealed record CalendarioDiasUteisDto(
     string VersaoDoCalendario,
     bool Vigente,
     IReadOnlyList<DiaNaoUtilDto> DiasNaoUteis,
+    DateOnly? InicioDaCobertura,
+    DateOnly? FimDaCobertura,
     DateTimeOffset CriadoEm)
 {
     [JsonPropertyName("_links")]

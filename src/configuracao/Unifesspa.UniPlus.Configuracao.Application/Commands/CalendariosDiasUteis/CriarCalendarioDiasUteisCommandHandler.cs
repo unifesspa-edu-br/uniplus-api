@@ -44,6 +44,8 @@ public static class CriarCalendarioDiasUteisCommandHandler
     private static Result<CalendarioDiasUteis> CriarCalendario(CriarCalendarioDiasUteisCommand command) =>
         CalendarioDiasUteis.Criar(
             command.VersaoDoCalendario,
+            command.InicioDaCobertura,
+            command.FimDaCobertura,
             command.DiasNaoUteis?.Select(d => d is null
                 ? null
                 : new DiaNaoUtilCriacao(

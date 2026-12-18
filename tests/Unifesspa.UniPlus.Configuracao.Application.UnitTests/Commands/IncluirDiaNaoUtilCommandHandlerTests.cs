@@ -20,6 +20,8 @@ public sealed class IncluirDiaNaoUtilCommandHandlerTests
     private static CalendarioDiasUteis CalendarioExistente() =>
         CalendarioDiasUteis.Criar(
             "2027.1",
+            CoberturaDeTeste.Inicio,
+            CoberturaDeTeste.Fim,
             [new DiaNaoUtilCriacao("NACIONAL", null, null, null, new DateOnly(2027, 1, 1), "Confraternização Universal")]).Value!;
 
     private static DiaNaoUtilCommandItem ItemValido() =>

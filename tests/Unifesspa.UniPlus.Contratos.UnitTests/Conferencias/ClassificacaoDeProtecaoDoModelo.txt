@@ -541,7 +541,9 @@ configuracao.calendarios_de_dias_uteis.created_at: Interno
 configuracao.calendarios_de_dias_uteis.created_by: Pessoal
 configuracao.calendarios_de_dias_uteis.deleted_at: Interno
 configuracao.calendarios_de_dias_uteis.deleted_by: Pessoal
+configuracao.calendarios_de_dias_uteis.fim_da_cobertura: Interno
 configuracao.calendarios_de_dias_uteis.id: Interno
+configuracao.calendarios_de_dias_uteis.inicio_da_cobertura: Interno
 configuracao.calendarios_de_dias_uteis.is_deleted: Interno
 configuracao.calendarios_de_dias_uteis.updated_at: Interno
 configuracao.calendarios_de_dias_uteis.updated_by: Pessoal

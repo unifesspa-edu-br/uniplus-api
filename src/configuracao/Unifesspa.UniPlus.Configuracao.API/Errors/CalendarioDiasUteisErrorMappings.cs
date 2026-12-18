@@ -10,6 +10,24 @@ internal static class CalendarioDiasUteisErrorMappings
 {
     internal static readonly IReadOnlyList<KeyValuePair<string, DomainErrorMapping>> Todos =
     [
+        new(CalendarioDiasUteisErrorCodes.CoberturaInvertida,
+            new DomainErrorMapping(
+                StatusCodes.Status422UnprocessableEntity,
+                "uniplus.configuracao.calendario_dias_uteis.cobertura_invertida",
+                "Fim da cobertura anterior ao início")),
+
+        new(CalendarioDiasUteisErrorCodes.DiaForaDaCobertura,
+            new DomainErrorMapping(
+                StatusCodes.Status422UnprocessableEntity,
+                "uniplus.configuracao.calendario_dias_uteis.dia_fora_da_cobertura",
+                "Dia não útil fora da cobertura do calendário")),
+
+        new(CalendarioDiasUteisErrorCodes.CoberturaNaoDeclarada,
+            new DomainErrorMapping(
+                StatusCodes.Status422UnprocessableEntity,
+                "uniplus.configuracao.calendario_dias_uteis.cobertura_nao_declarada",
+                "Calendário sem cobertura declarada")),
+
         new(CalendarioDiasUteisErrorCodes.VersaoDoCalendarioObrigatoria,
             new DomainErrorMapping(
                 StatusCodes.Status422UnprocessableEntity,

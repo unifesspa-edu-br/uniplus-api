@@ -13,7 +13,7 @@ public sealed class VigenciaDoCalendarioDiasUteisTests
     [Fact(DisplayName = "MarcarVigente em calendário recém-criado tem sucesso")]
     public void MarcarVigente_CalendarioRecemCriado_Sucesso()
     {
-        CalendarioDiasUteis calendario = CalendarioDiasUteis.Criar("2027.1", [Nacional()]).Value!;
+        CalendarioDiasUteis calendario = CalendarioDeTeste.Criar("2027.1", [Nacional()]).Value!;
 
         Result resultado = calendario.MarcarVigente();
 
@@ -24,7 +24,7 @@ public sealed class VigenciaDoCalendarioDiasUteisTests
     [Fact(DisplayName = "MarcarVigente chamado duas vezes falha na segunda chamada (JaVigente)")]
     public void MarcarVigente_ChamadoDuasVezes_FalhaNaSegunda()
     {
-        CalendarioDiasUteis calendario = CalendarioDiasUteis.Criar("2027.1", [Nacional()]).Value!;
+        CalendarioDiasUteis calendario = CalendarioDeTeste.Criar("2027.1", [Nacional()]).Value!;
         calendario.MarcarVigente();
 
         Result resultado = calendario.MarcarVigente();
@@ -37,7 +37,7 @@ public sealed class VigenciaDoCalendarioDiasUteisTests
     [Fact(DisplayName = "MarcarNaoVigente volta Vigente para false")]
     public void MarcarNaoVigente_VoltaParaFalse()
     {
-        CalendarioDiasUteis calendario = CalendarioDiasUteis.Criar("2027.1", [Nacional()]).Value!;
+        CalendarioDiasUteis calendario = CalendarioDeTeste.Criar("2027.1", [Nacional()]).Value!;
         calendario.MarcarVigente();
 
         calendario.MarcarNaoVigente();

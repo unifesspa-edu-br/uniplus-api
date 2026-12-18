@@ -109,6 +109,7 @@ internal static partial class ProcessoSeletivoPublicavelSeeder
 
         CalendarioDiasUteis calendario = CalendarioDiasUteis.Criar(
             "Calendário do período de recurso de teste",
+            new DateOnly(2026, 1, 1), new DateOnly(2027, 12, 31),
             [new DiaNaoUtilCriacao("NACIONAL", null, null, null, new DateOnly(2027, 1, 1), "Confraternização Universal")]).ValorEsperado();
         calendario.MarcarVigente().IsSuccess.Should().BeTrue();
         db.Add(calendario);

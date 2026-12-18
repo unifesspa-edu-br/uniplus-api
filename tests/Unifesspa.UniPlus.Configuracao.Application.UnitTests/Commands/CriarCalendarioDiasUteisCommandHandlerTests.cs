@@ -19,6 +19,8 @@ public sealed class CriarCalendarioDiasUteisCommandHandlerTests
     private static CriarCalendarioDiasUteisCommand ComandoValido() =>
         new(
             "2027.1",
+            new DateOnly(2027, 1, 1),
+            new DateOnly(2027, 12, 31),
             [new DiaNaoUtilCommandItem(
                 "MUNICIPAL",
                 new DateOnly(2027, 5, 8),
@@ -60,7 +62,7 @@ public sealed class CriarCalendarioDiasUteisCommandHandlerTests
     [Fact(DisplayName = "Comando com versão e lista de dias nulas não lança — devolve violação de domínio sem persistir")]
     public async Task Handle_VersaoEListaNulas_NaoLancaEDevolveViolacaoDeDominio()
     {
-        var comando = new CriarCalendarioDiasUteisCommand(null, null);
+        var comando = new CriarCalendarioDiasUteisCommand(null, new DateOnly(2027, 1, 1), new DateOnly(2027, 12, 31), null);
 
         Result<Guid> resultado = await CriarCalendarioDiasUteisCommandHandler.Handle(
             comando, _repository, _unitOfWork, CancellationToken.None);

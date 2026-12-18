@@ -21,11 +21,20 @@ internal sealed class CalendarioDiasUteisConfiguration : IEntityTypeConfiguratio
 
         builder.ClassificaPorPadrao(ClassificacaoDeProtecao.Interno);
 
-        builder.ToTable("calendarios_de_dias_uteis");
+        builder.ToTable("calendarios_de_dias_uteis", table => table.HasCheckConstraint(
+            "ck_calendarios_de_dias_uteis_cobertura_completa_e_ordenada",
+            "(inicio_da_cobertura IS NULL AND fim_da_cobertura IS NULL) OR (inicio_da_cobertura IS NOT NULL AND fim_da_cobertura IS NOT NULL AND inicio_da_cobertura <= fim_da_cobertura)"));
         builder.HasKey(c => c.Id);
 
         builder.Property(c => c.VersaoDoCalendario).HasColumnName("versao_do_calendario").HasMaxLength(VersaoDoCalendarioMaxLength).IsRequired();
         builder.Property(c => c.Vigente).IsRequired();
+
+        builder.OwnsOne(c => c.Cobertura, cobertura =>
+        {
+            cobertura.ClassificaPorPadrao(ClassificacaoDeProtecao.Interno);
+            cobertura.Property(c => c.Inicio).HasColumnName("inicio_da_cobertura").HasColumnType("date");
+            cobertura.Property(c => c.Fim).HasColumnName("fim_da_cobertura").HasColumnType("date");
+        });
 
         // Token de concorrência otimista mapeado para a coluna de sistema `xmin` do
         // Postgres (shadow property `uint` + IsRowVersion — convenção do provider

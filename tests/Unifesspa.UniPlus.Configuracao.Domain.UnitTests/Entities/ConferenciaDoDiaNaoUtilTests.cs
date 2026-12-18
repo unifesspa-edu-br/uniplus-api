@@ -17,7 +17,7 @@ public sealed class ConferenciaDoDiaNaoUtilTests
 
     private static IReadOnlyList<FieldError> Recusas(DiaNaoUtilCriacao? item)
     {
-        CalendarioDiasUteis calendario = CalendarioDiasUteis.Criar(
+        CalendarioDiasUteis calendario = CalendarioDeTeste.Criar(
             "2027.1", [new DiaNaoUtilCriacao("NACIONAL", null, null, null, Data.AddDays(30), "Dia base")]).ValorEsperado();
 
         return calendario.IncluirDiaNaoUtil(item).Errors;

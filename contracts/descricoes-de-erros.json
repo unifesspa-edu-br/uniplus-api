@@ -3318,6 +3318,33 @@
       ]
     },
     {
+      "codigo": "uniplus.configuracao.calendario_dias_uteis.cobertura_invertida",
+      "requisitos": [],
+      "oQueAconteceu": [
+        "O fim da cobertura é anterior ao início."
+      ],
+      "comoResolver": [
+        "Informe um fim igual ou posterior ao início da cobertura."
+      ],
+      "ondeAparece": [
+        "Criação de um calendário de dias úteis"
+      ]
+    },
+    {
+      "codigo": "uniplus.configuracao.calendario_dias_uteis.cobertura_nao_declarada",
+      "requisitos": [],
+      "oQueAconteceu": [
+        "O calendário não declara o período que cobre."
+      ],
+      "comoResolver": [
+        "Cadastre um novo calendário com a cobertura e marque-o como vigente."
+      ],
+      "ondeAparece": [
+        "Marcar um calendário como vigente",
+        "Inclusão de um dia não útil"
+      ]
+    },
+    {
       "codigo": "uniplus.configuracao.calendario_dias_uteis.conflito_de_concorrencia",
       "requisitos": [],
       "oQueAconteceu": [
@@ -3398,6 +3425,20 @@
       "ondeAparece": [
         "Criação de um calendário de dias úteis",
         "Inclusão de um dia não útil avulso"
+      ]
+    },
+    {
+      "codigo": "uniplus.configuracao.calendario_dias_uteis.dia_fora_da_cobertura",
+      "requisitos": [],
+      "oQueAconteceu": [
+        "A data do dia não útil está fora do período coberto pelo calendário."
+      ],
+      "comoResolver": [
+        "Informe uma data dentro do período coberto pelo calendário."
+      ],
+      "ondeAparece": [
+        "Criação de um calendário de dias úteis",
+        "Inclusão de um dia não útil"
       ]
     },
     {

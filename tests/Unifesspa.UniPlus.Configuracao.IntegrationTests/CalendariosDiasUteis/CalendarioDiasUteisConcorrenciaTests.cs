@@ -173,6 +173,7 @@ public sealed class CalendarioDiasUteisConcorrenciaTests
         UniPlusDbContext db = scope.ServiceProvider.GetRequiredService<UniPlusDbContext>();
         CalendarioDiasUteis criado = CalendarioDiasUteis.Criar(
             $"conc-{Guid.NewGuid():N}"[..20],
+            CoberturaDeTeste.Inicio, CoberturaDeTeste.Fim,
             [new DiaNaoUtilCriacao("NACIONAL", null, null, null, new DateOnly(2099, 1, 1), "Ano novo")]).Value!;
         db.CalendariosDiasUteis.Add(criado);
         await db.SaveChangesAsync();

@@ -3226,7 +3226,10 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         .HasDatabaseName("ix_calendarios_de_dias_uteis_versao_do_calendario")
                         .HasFilter("is_deleted = false");
 
-                    b.ToTable("calendarios_de_dias_uteis", "configuracao");
+                    b.ToTable("calendarios_de_dias_uteis", "configuracao", t =>
+                        {
+                            t.HasCheckConstraint("ck_calendarios_de_dias_uteis_cobertura_completa_e_ordenada", "(inicio_da_cobertura IS NULL AND fim_da_cobertura IS NULL) OR (inicio_da_cobertura IS NOT NULL AND fim_da_cobertura IS NOT NULL AND inicio_da_cobertura <= fim_da_cobertura)");
+                        });
                 });
 
             modelBuilder.Entity("Unifesspa.UniPlus.Configuracao.Domain.Entities.Campus", b =>
@@ -21340,6 +21343,34 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         });
 
                     b.Navigation("Municipios");
+                });
+
+            modelBuilder.Entity("Unifesspa.UniPlus.Configuracao.Domain.Entities.CalendarioDiasUteis", b =>
+                {
+                    b.OwnsOne("Unifesspa.UniPlus.Configuracao.Domain.ValueObjects.CoberturaDoCalendario", "Cobertura", b1 =>
+                        {
+                            b1.Property<Guid>("CalendarioDiasUteisId")
+                                .HasColumnType("uuid")
+                                .HasColumnName("id");
+
+                            b1.Property<DateOnly>("Fim")
+                                .HasColumnType("date")
+                                .HasColumnName("fim_da_cobertura");
+
+                            b1.Property<DateOnly>("Inicio")
+                                .HasColumnType("date")
+                                .HasColumnName("inicio_da_cobertura");
+
+                            b1.HasKey("CalendarioDiasUteisId");
+
+                            b1.ToTable("calendarios_de_dias_uteis", "configuracao");
+
+                            b1.WithOwner()
+                                .HasForeignKey("CalendarioDiasUteisId")
+                                .HasConstraintName("fk_calendarios_de_dias_uteis_calendarios_de_dias_uteis_id");
+                        });
+
+                    b.Navigation("Cobertura");
                 });
 
             modelBuilder.Entity("Unifesspa.UniPlus.Configuracao.Domain.Entities.Campus", b =>
