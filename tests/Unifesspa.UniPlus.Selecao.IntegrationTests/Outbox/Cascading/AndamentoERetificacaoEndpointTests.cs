@@ -84,6 +84,8 @@ public sealed class AndamentoERetificacaoEndpointTests(CascadingFixture fixture)
         {
             Nome = $"Andamento das fases {Guid.CreateVersion7()}",
             OrdemDaFaseDeResultado = comDefinitivo ? 1 : 2,
+            InicioDaFaseDeResultado = comDefinitivo ? null : Inicio.AddDays(40),
+            FimDasInscricoes = comDefinitivo ? null : Inicio.AddDays(50),
             FasesAdicionais = [FaseDoCronogramaPublicavelDeTeste.Criar(
                 FaseDoCronogramaPublicavelDeTeste.OrigemNoEdital("ENSALAMENTO"), comDefinitivo ? 2 : 1, Inicio, Inicio.AddDays(10))],
             ProdutosDaFase = comDefinitivo ? PublicarProdutoDoEditalEndpointTests.ProdutosDaHomologacao() : null,
