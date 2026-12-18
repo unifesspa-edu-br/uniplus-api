@@ -104,13 +104,13 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                 columns: new[] { "processo_seletivo_id", "item_do_edital", "ciclo_do_item" });
 
             migrationBuilder.CreateIndex(
-                name: "ix_decisoes_da_homologacao_substitui_id_inscricao_id_item_do_e",
+                name: "ix_decisoes_da_homologacao_substitui_inscricao_item",
                 schema: "selecao",
                 table: "decisoes_da_homologacao",
                 columns: new[] { "substitui_id", "inscricao_id", "item_do_edital", "ciclo_do_item" });
 
             migrationBuilder.CreateIndex(
-                name: "ix_decisoes_da_homologacao_versao_configuracao_id_processo_sel",
+                name: "ix_decisoes_da_homologacao_versao_processo",
                 schema: "selecao",
                 table: "decisoes_da_homologacao",
                 columns: new[] { "versao_configuracao_id", "processo_seletivo_id" });

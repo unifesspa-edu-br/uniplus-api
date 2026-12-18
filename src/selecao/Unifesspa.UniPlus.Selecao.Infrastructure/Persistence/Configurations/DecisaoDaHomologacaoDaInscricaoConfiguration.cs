@@ -112,5 +112,9 @@ public sealed class DecisaoDaHomologacaoDaInscricaoConfiguration : IEntityTypeCo
             .HasDatabaseName("ux_decisoes_da_homologacao_substitui");
         builder.HasIndex(d => new { d.ProcessoSeletivoId, d.ItemDoEdital, d.CicloDoItem })
             .HasDatabaseName("ix_decisoes_da_homologacao_processo_item_ciclo");
+        builder.HasIndex(d => new { d.SubstituiId, d.InscricaoId, d.ItemDoEdital, d.CicloDoItem })
+            .HasDatabaseName("ix_decisoes_da_homologacao_substitui_inscricao_item");
+        builder.HasIndex(d => new { d.VersaoConfiguracaoId, d.ProcessoSeletivoId })
+            .HasDatabaseName("ix_decisoes_da_homologacao_versao_processo");
     }
 }
