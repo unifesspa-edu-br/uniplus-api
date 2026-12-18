@@ -7,7 +7,7 @@ using Unifesspa.UniPlus.Selecao.Application.DTOs.DecisoesDaHomologacao;
 using Unifesspa.UniPlus.Selecao.Application.Services.DecisaoDaHomologacao;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 
-public static partial class DecidirHomologacaoDasInscricoesCommandHandler
+public static class DecidirHomologacaoDasInscricoesCommandHandler
 {
     public static async Task<Result<ReciboDasDecisoesDto>> Handle(DecidirHomologacaoDasInscricoesCommand command,
         IDecisaoDaHomologacaoDasInscricoes decisao, IProcessoSeletivoRepository processos,
