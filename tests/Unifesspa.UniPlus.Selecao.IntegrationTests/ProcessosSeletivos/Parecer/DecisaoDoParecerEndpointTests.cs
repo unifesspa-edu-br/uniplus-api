@@ -22,11 +22,27 @@ public sealed class DecisaoDoParecerEndpointTests(CascadingFixture fixture)
         string pedido = JsonSerializer.Serialize(new { resultado = "INDEFERIDA", motivoId = cenario.MotivoDesfavoravelId, inscricaoIds = new[] { inscricao }, textoComplementar = texto });
         using HttpResponseMessage resposta = await cenario.PostarAsync(pedido, Guid.NewGuid().ToString());
         string corpo = await resposta.Content.ReadAsStringAsync();
-        resposta.StatusCode.Should().Be(HttpStatusCode.OK, corpo);
+        string diagnostico = resposta.StatusCode == HttpStatusCode.OK ? "" : await cenario.DiagnosticoDaInscricaoAsync(inscricao);
+        resposta.StatusCode.Should().Be(HttpStatusCode.OK, $"{corpo}\n{diagnostico}");
         using JsonDocument recibo = JsonDocument.Parse(corpo);
         recibo.RootElement.GetProperty("quantidadeDeDecisoes").GetInt32().Should().Be(1);
         LinhaDaDecisao linha = (await cenario.LerDecisoesAsync()).Should().ContainSingle().Subject;
         Conferir(linha, inscricao, cenario, texto);
+    }
+
+    [Fact]
+    public async Task Decidir_SemTextoComplementar_GravaADecisao()
+    {
+        await using CenarioDoParecerDaBanca cenario = await CenarioDoParecerDaBanca.CriarAsync(fixture, CriarContexto);
+        Guid inscricao = (await cenario.CriarInscricoesAsync(1)).Single();
+        string pedido = JsonSerializer.Serialize(new { resultado = "INDEFERIDA", motivoId = cenario.MotivoDesfavoravelId, inscricaoIds = new[] { inscricao } });
+        using HttpResponseMessage resposta = await cenario.PostarAsync(pedido, Guid.NewGuid().ToString());
+        string corpo = await resposta.Content.ReadAsStringAsync();
+        string diagnostico = resposta.StatusCode == HttpStatusCode.OK ? "" : await cenario.DiagnosticoDaInscricaoAsync(inscricao);
+        resposta.StatusCode.Should().Be(HttpStatusCode.OK, $"{corpo}\n{diagnostico}");
+        LinhaDaDecisao linha = (await cenario.LerDecisoesAsync()).Should().ContainSingle().Subject;
+        linha.InscricaoId.Should().Be(inscricao);
+        linha.TextoCifrado.Should().BeNull();
     }
 
     private static void Conferir(LinhaDaDecisao linha, Guid inscricao, CenarioDoParecerDaBanca cenario, string texto)

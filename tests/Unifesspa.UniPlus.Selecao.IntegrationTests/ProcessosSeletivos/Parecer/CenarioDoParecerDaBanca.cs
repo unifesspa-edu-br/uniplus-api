@@ -2,9 +2,11 @@ namespace Unifesspa.UniPlus.Selecao.IntegrationTests.ProcessosSeletivos.Parecer;
 
 using System.Net.Http.Headers;
 using System.Text;
+using System.Text.Json;
 using Npgsql;
 using Microsoft.EntityFrameworkCore;
 using Unifesspa.UniPlus.Regras.Enums;
+using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.MotivosDeDecisao;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence;
@@ -48,9 +50,11 @@ internal sealed class CenarioDoParecerDaBanca(
 
     private async Task<Guid> SemearMotivoAsync(SentidoDoMotivo sentido)
     {
-        MotivoDeDecisao motivo = MotivoDeDecisao.Criar(new CamposDoMotivo(
-            Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato.CodigoDeContratoExtensions.Codigo(TipoMotivoDeDecisao.HomologacaoDasInscricoes), $"TEST_PARECER_{Guid.NewGuid():N}",
-            "Condições da inscrição conferidas pela banca", null, sentido)).Value!;
+        Result<MotivoDeDecisao> resultado = MotivoDeDecisao.Criar(new CamposDoMotivo(
+            Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato.CodigoDeContratoExtensions.Codigo(TipoMotivoDeDecisao.HomologacaoDasInscricoes), $"PARECER_{Guid.NewGuid():N}".ToUpperInvariant(),
+            "Condições da inscrição conferidas pela banca", null, sentido));
+        MotivoDeDecisao motivo = resultado.Value ?? throw new InvalidOperationException(
+            $"Motivo inválido: {string.Join(", ", resultado.Errors.Select(e => e.Error.Code))}");
         designacoes.Contexto.MotivosDeDecisao.Add(motivo);
         await designacoes.Contexto.SaveChangesAsync();
         Guid faseOrigem = await designacoes.Contexto.FasesCronograma.Where(f => f.Id == FaseId).Select(f => f.TipoFaseOrigemId).SingleAsync();
@@ -79,9 +83,26 @@ internal sealed class CenarioDoParecerDaBanca(
         await designacoes.Contexto.SaveChangesAsync();
         Guid comprovante = Guid.NewGuid();
         string hash = new('a', 64);
-        string modalidades = "[{\"codigo\":\"AC\",\"nome\":\"Ampla concorrência\",\"ordem\":1}]";
+        string modalidades = JsonSerializer.Serialize(new[] { new ModalidadeDeConcorrencia("AC", "Ampla concorrência", 1) });
         await designacoes.Contexto.Database.ExecuteSqlAsync($"INSERT INTO selecao.comprovantes_inscricao (id, inscricao_id, numero_inscricao, instante, hash_integridade, respostas, derivados, grupos, aceites, documentos, modalidades) VALUES ({comprovante}, {id}, {numero}, now(), {hash}, '{{}}'::jsonb, '{{}}'::jsonb, '{{}}'::jsonb, '[]'::jsonb, '[]'::jsonb, {modalidades}::jsonb)");
         return id;
+    }
+
+    internal async Task<string> DiagnosticoDaInscricaoAsync(Guid inscricao)
+    {
+        await using NpgsqlConnection conexao = new(fixture.ConnectionString);
+        await conexao.OpenAsync();
+        await using NpgsqlCommand comando = new("""
+            SELECT i.situacao::text, c.modalidades::text, c.modalidades_segunda_opcao::text
+            FROM selecao.inscricoes i
+            LEFT JOIN LATERAL (SELECT modalidades, modalidades_segunda_opcao FROM selecao.comprovantes_inscricao
+                WHERE inscricao_id = i.id ORDER BY instante DESC, id DESC LIMIT 1) c ON true
+            WHERE i.id = @id
+            """, conexao);
+        comando.Parameters.AddWithValue("id", inscricao);
+        await using NpgsqlDataReader leitor = await comando.ExecuteReaderAsync();
+        if (!await leitor.ReadAsync()) return "Inscrição não encontrada no banco.";
+        return $"Situação: {leitor.GetValue(0)}; modalidades: {leitor.GetValue(1)}; modalidades da segunda opção: {leitor.GetValue(2)}";
     }
 
     internal async Task<HttpResponseMessage> PostarAsync(string corpoJson, string idempotencyKey)
@@ -117,7 +138,9 @@ internal sealed class CenarioDoParecerDaBanca(
     {
         Guid[] ids = [MotivoDesfavoravelId, MotivoFavoravelId];
         await designacoes.Contexto.MotivosDeDecisaoDoProcesso.Where(m => ids.Contains(m.MotivoDeDecisaoOrigemId)).ExecuteDeleteAsync();
-        await designacoes.Contexto.MotivosDeDecisao.Where(m => ids.Contains(m.Id)).ExecuteDeleteAsync();
+        DbSet<DecisaoDaHomologacaoDaInscricao> decisoes = designacoes.Contexto.DecisoesDaHomologacao;
+        await designacoes.Contexto.MotivosDeDecisao.Where(m => ids.Contains(m.Id) &&
+            !decisoes.Any(d => d.MotivoId == m.Id)).ExecuteDeleteAsync();
         await designacoes.DisposeAsync();
     }
 }
