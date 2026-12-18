@@ -23,17 +23,17 @@ public static class ConferenciaDaRegraDeAplicabilidade
         ArgumentNullException.ThrowIfNull(regra);
         ArgumentNullException.ThrowIfNull(catalogo);
 
-        return ConferirRegra(regra, Vinculos(vigente), catalogo);
+        return ConferirRegra(regra, Vinculos(vigente), catalogo, ListasVaziasJaGravadas.De(vigente?.NasPosicoes.Select(static p => p.Condicao) ?? []));
     }
 
     public static IReadOnlyList<FieldError> ConferirSemARegraVigente(PredicadoDnf regra, CatalogoDeDados catalogo)
     {
         ArgumentNullException.ThrowIfNull(regra);
         ArgumentNullException.ThrowIfNull(catalogo);
-        return ConferirRegra(regra, null, catalogo);
+        return ConferirRegra(regra, null, catalogo, ListasVaziasJaGravadas.Nenhuma);
     }
 
-    private static List<FieldError> ConferirRegra(PredicadoDnf regra, VinculosDeDados? existentes, CatalogoDeDados catalogo)
+    private static List<FieldError> ConferirRegra(PredicadoDnf regra, VinculosDeDados? existentes, CatalogoDeDados catalogo, ListasVaziasJaGravadas listas)
     {
         Dictionary<string, DadoCandidato> dados = catalogo.Dados.ToDictionary(static f => f.Codigo, StringComparer.Ordinal);
         Dictionary<string, DescritorDadoCandidato> vocabulario = VocabularioDoCatalogo.Descritores(dados.Values);
@@ -42,7 +42,7 @@ public static class ConferenciaDaRegraDeAplicabilidade
             erros.Add(new(campo, new DomainError(codigo, mensagem), origem));
 
         HashSet<(int Clausula, int Posicao)> naoCitaveis = ConferirDados(regra, catalogo, dados, vocabulario, existentes, Recusar);
-        ConferirPredicado(regra, dados, vocabulario, naoCitaveis, Recusar);
+        ConferirPredicado(regra, dados, vocabulario, naoCitaveis, Recusar, listas);
         if (existentes is not null) ConferirValores(regra, dados, existentes, Recusar);
         ConferirCiclo(regra, dados.Values, Recusar);
         return erros;
@@ -54,10 +54,10 @@ public static class ConferenciaDaRegraDeAplicabilidade
     private static void ConferirPredicado(
         PredicadoDnf regra, Dictionary<string, DadoCandidato> dados,
         Dictionary<string, DescritorDadoCandidato> vocabulario, HashSet<(int Clausula, int Posicao)> naoCitaveis,
-        Action<string, string, string, string> recusar)
+        Action<string, string, string, string> recusar, ListasVaziasJaGravadas listas)
     {
         foreach (RecusaDaCondicao recusa in PredicadoDnfValidador.ConferirCondicoes(
-            regra, vocabulario, dominiosDinamicos: VocabularioDoCatalogo.DominiosDinamicos(dados.Values)))
+            regra, vocabulario, dominiosDinamicos: VocabularioDoCatalogo.DominiosDinamicos(dados.Values), listasVaziasJaGravadas: listas))
         {
             if (naoCitaveis.Contains((recusa.Clausula, recusa.Condicao))) continue;
             FieldError erro = recusa.NoPredicado.NoCaminhoDe(Campo);

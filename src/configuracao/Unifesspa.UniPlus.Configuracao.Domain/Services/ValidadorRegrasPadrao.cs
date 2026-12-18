@@ -25,8 +25,9 @@ public static class ValidadorRegrasPadrao
 {
     private delegate void Recusa(string campo, string codigo, string mensagem, string? origem = null);
 
-    private sealed record ContextoDoCatalogo(Dictionary<string, DadoCandidato> Dados,
-        Dictionary<string, DescritorDadoCandidato> Vocabulario, Dictionary<string, DominioDeValores> Dominios);
+    private sealed record ContextoDaConferencia(Dictionary<string, DadoCandidato> Dados,
+        Dictionary<string, DescritorDadoCandidato> Vocabulario, Dictionary<string, DominioDeValores> Dominios,
+        ListasVaziasJaGravadas ListasVazias);
 
     public static Result Validar(DadoCandidato derivado, IReadOnlyList<RegraPadraoLida> regras, CatalogoDeDados catalogo)
     {
@@ -65,8 +66,9 @@ public static class ValidadorRegrasPadrao
         IReadOnlyList<RegraPadraoLida> regras, CatalogoDeDados catalogo, List<FieldError> erros)
     {
         Dictionary<string, DadoCandidato> dados = catalogo.Dados.ToDictionary(static f => f.Codigo, StringComparer.Ordinal);
-        ContextoDoCatalogo contexto = new(dados, VocabularioDoCatalogo.Descritores(dados.Values),
-            VocabularioDoCatalogo.DominiosDinamicos(dados.Values));
+        ContextoDaConferencia contexto = new(dados, VocabularioDoCatalogo.Descritores(dados.Values),
+            VocabularioDoCatalogo.DominiosDinamicos(dados.Values),
+            ListasVaziasJaGravadas.De(derivado?.RegrasPadrao.SelectMany(static r => r.Quando.NasPosicoes.Select(static p => p.Condicao)) ?? []));
         for (int i = 0; i < regras.Count; i++)
         {
             if (regras[i].Quando is not null)
@@ -77,21 +79,20 @@ public static class ValidadorRegrasPadrao
     }
 
     private static void ConferirRegra(DadoCandidato? derivado, string? codigoDoDerivado, RegraPadraoLida regra,
-        CatalogoDeDados catalogo, ContextoDoCatalogo contexto, string campo, List<FieldError> erros)
+        CatalogoDeDados catalogo, ContextoDaConferencia contexto, string campo, List<FieldError> erros)
     {
         void Recusar(string caminho, string codigo, string mensagem, string? origem = null) =>
             erros.Add(new(caminho, new DomainError(codigo, mensagem), origem ?? caminho));
         PredicadoDnf quando = regra.Quando!;
         HashSet<string> naoCitaveis = ConferirDependencias(derivado, codigoDoDerivado, quando, catalogo, contexto, campo, Recusar);
-        erros.AddRange(RecusasDasCondicoes(quando, contexto.Vocabulario, contexto.Dominios, naoCitaveis, campo));
+        erros.AddRange(RecusasDasCondicoes(quando, contexto, naoCitaveis, campo));
     }
 
     private static IEnumerable<FieldError> RecusasDasCondicoes(PredicadoDnf quando,
-        Dictionary<string, DescritorDadoCandidato> vocabulario, Dictionary<string, DominioDeValores> dominios,
-        HashSet<string> naoCitaveis, string campo)
+        ContextoDaConferencia contexto, HashSet<string> naoCitaveis, string campo)
     {
         Dictionary<(int, int), string> dadosPorPosicao = quando.NasPosicoes.ToDictionary(p => (p.Clausula, p.Posicao), p => p.Condicao.Dado);
-        return PredicadoDnfValidador.ConferirCondicoes(quando, vocabulario, dominiosDinamicos: dominios)
+        return PredicadoDnfValidador.ConferirCondicoes(quando, contexto.Vocabulario, dominiosDinamicos: contexto.Dominios, listasVaziasJaGravadas: contexto.ListasVazias)
             .Where(recusa => !naoCitaveis.Contains(dadosPorPosicao[(recusa.Clausula, recusa.Condicao)]))
             .Select(recusa => recusa.NoPredicado.NoCaminhoDe($"{campo}.quando") with
             { Origem = $"{campo}.{recusa.NaCondicao.Origem}" });
@@ -99,7 +100,7 @@ public static class ValidadorRegrasPadrao
 
     private static HashSet<string> ConferirDependencias(
         DadoCandidato? derivado, string? codigoDoDerivado, PredicadoDnf quando, CatalogoDeDados catalogo,
-        ContextoDoCatalogo contexto, string campo, Recusa recusar)
+        ContextoDaConferencia contexto, string campo, Recusa recusar)
     {
         HashSet<string> naoCitaveis = new(StringComparer.Ordinal);
         IEnumerable<string> citados = quando.DadosCitados.Where(c => c != codigoDoDerivado && contexto.Dados.ContainsKey(c));

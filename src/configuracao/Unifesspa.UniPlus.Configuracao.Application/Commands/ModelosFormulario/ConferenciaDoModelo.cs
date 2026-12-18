@@ -28,6 +28,8 @@ internal sealed record CatalogoDoModelo(
     DadosCalculadosDoCatalogo Calculados,
     IReadOnlyDictionary<string, string> Formatos)
 {
+    public ListasVaziasJaGravadas ListasVazias { get; init; } = ListasVaziasJaGravadas.Nenhuma;
+
     public static CatalogoDoModelo De(IReadOnlyList<DadoCandidato> dados) => new(
         VocabularioDoCatalogo.ParaRegras(dados),
         VocabularioDoCatalogo.DescritoresDoFormulario(dados),
@@ -39,6 +41,8 @@ internal sealed record CatalogoDoModelo(
 /// <summary>O que o modelo gravado já vincula no catálogo: o vínculo existente não é recusado ao ser desativado.</summary>
 internal sealed record VinculosDoModelo(VinculosDeDados Dados, IReadOnlySet<(Guid TermoId, Guid VersaoId)> Termos)
 {
+    public ListasVaziasJaGravadas ListasVazias { get; init; } = ListasVaziasJaGravadas.Nenhuma;
+
     public static VinculosDoModelo Nenhum { get; } = new(
         new VinculosDeDados(new HashSet<string>(), new HashSet<(string, string)>()), new HashSet<(Guid, Guid)>());
 }
@@ -67,6 +71,7 @@ internal static class ConferenciaDoModelo
         ArgumentNullException.ThrowIfNull(catalogo);
         ArgumentNullException.ThrowIfNull(versoes);
         ArgumentNullException.ThrowIfNull(existentes);
+        catalogo = catalogo with { ListasVazias = existentes.ListasVazias };
         return [
             .. ConferirItens(conteudo, catalogo),
             .. ConferirGrupos(conteudo, catalogo),
@@ -82,7 +87,8 @@ internal static class ConferenciaDoModelo
     public static VinculosDoModelo VinculosGravados(ConteudoDoModelo conteudo)
     {
         ArgumentNullException.ThrowIfNull(conteudo);
-        return new(Vinculos(conteudo), conteudo.Termos.Select(static t => (t.TermoId, t.VersaoId)).ToHashSet());
+        return new(Vinculos(conteudo), conteudo.Termos.Select(static t => (t.TermoId, t.VersaoId)).ToHashSet())
+        { ListasVazias = ListasVaziasJaGravadas.De(conteudo.CondicoesDasRegras()) };
     }
 
     /// <summary>
@@ -208,7 +214,7 @@ internal static class ConferenciaDoModelo
         [
             .. ConferirPredicado($"{prefixo}.exibicao", regras.Exibicao, catalogo),
             .. ConferirPredicado($"{prefixo}.obrigatoriedade.predicado", regras.PredicadoDaObrigatoriedadeParaConferencia, catalogo),
-            .. ConferenciaNoCatalogo.SemanticaDasRestricoes(dado, tipo, regras, catalogo.Dados, catalogo.Vocabulario, catalogo.DominiosDinamicos)
+            .. ConferenciaNoCatalogo.SemanticaDasRestricoes(dado, tipo, regras, catalogo.Dados, catalogo.Vocabulario, catalogo.DominiosDinamicos, catalogo.ListasVazias)
                 .Select(restricao => restricao.NoCaminhoDe(prefixo)),
             .. ConferirPredicado($"{prefixo}.impedimento.quando", regras.QuandoDoImpedimentoParaConferencia, catalogo),
         ];
@@ -240,7 +246,7 @@ internal static class ConferenciaDoModelo
         predicados.SelectMany(predicado => ConferirPredicado($"{caminhoDaParte}.{predicado.Caminho}", predicado.Predicado, catalogo));
 
     private static IEnumerable<FieldError> ConferirPredicado(string campo, PredicadoDnf? predicado, CatalogoDoModelo catalogo) =>
-        predicado is null ? [] : PredicadoDnfValidador.Validar(predicado, catalogo.Vocabulario, null, catalogo.DominiosDinamicos)
+        predicado is null ? [] : PredicadoDnfValidador.Validar(predicado, catalogo.Vocabulario, null, catalogo.DominiosDinamicos, catalogo.ListasVazias)
             .Errors.Select(recusa => recusa.NoCaminhoDe(campo));
 
     private static IEnumerable<FieldError> ConferirExigenciaPorOpcao(string? dadoCodigo, string caminho, CatalogoDoModelo catalogo) =>
