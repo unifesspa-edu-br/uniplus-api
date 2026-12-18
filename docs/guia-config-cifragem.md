@@ -18,7 +18,7 @@ A combinação de provider + campos dependentes é validada **no boot**. Configu
 | `BlindIndexKeyVersion` | ignorado | opcional | Versão **fixa** da chave HMAC do índice cego (`transit/hmac/<keyName>/sha2-256`) para a chave que não consta em `BlindIndexKeyVersions`. Default: `1`. Não tem efeito no provider `local` — a derivação por HKDF não versiona. |
 | `BlindIndexKeyVersions` | ignorado | opcional | Mapa `nome da chave no Vault → versão fixa` (ex.: `UniPlus:Encryption:BlindIndexKeyVersions:<keyName>=2`). A chave listada usa a versão do mapa; a não listada usa `BlindIndexKeyVersion`. Cada nome e cada versão (>= 1) são validados na inicialização. |
 
-Quando `Provider=vault`, exatamente um entre `KubernetesRole` e `VaultToken` precisa estar definido. A exclusividade é deliberada: o auth method de `VaultTransitEncryptionService` é determinado pela configuração — `KubernetesRole` ativa Kubernetes auth (lê o JWT do Service Account em `KubernetesJwtPath`); `VaultToken` ativa token auth. Não há heurística silenciosa de fallback. Se a configuração disser "K8s" mas o JWT não estiver disponível em disco (ou estiver vazio), o serviço falha no primeiro resolve com mensagem específica citando o path esperado, em vez de cair para outro auth method.
+Quando `Provider=vault`, exatamente um entre `KubernetesRole` e `VaultToken` precisa estar definido. A exclusividade é deliberada: o auth method de `VaultTransitEncryptionService` é determinado pela configuração — `KubernetesRole` ativa Kubernetes auth (lê o JWT do Service Account em `KubernetesJwtPath`); `VaultToken` ativa token auth. Não há escolha silenciosa de outro método de autenticação. Se a configuração disser "K8s" mas o JWT não estiver disponível em disco (ou estiver vazio), o serviço falha no primeiro resolve com mensagem específica citando o path esperado, em vez de cair para outro auth method.
 
 ## Variáveis de ambiente equivalentes
 
@@ -41,7 +41,7 @@ head -c 32 /dev/urandom | base64
 
 A chave gerada nunca deve ser commitada. Em CI vive como segredo do runner; em ambientes Kubernetes, custodiada no Vault em `secret/<env>/uniplus-api/encryption-local` e materializada como Secret K8s via External Secrets Operator.
 
-## Diagnóstico — todos os erros estouram no boot
+## Diagnóstico — os erros de configuração estouram no boot
 
 Qualquer config inválida derruba o pod com `CrashLoopBackOff` no startup, antes do app aceitar tráfego. Dois mecanismos cooperam para isso:
 
@@ -76,8 +76,16 @@ A escolha do `IUniPlusEncryptionService` (`LocalAesEncryptionService` vs `VaultT
 
 A trilha Vault Transit em produção depende de:
 
-1. Mount `transit/` + chaves `uniplus-idempotency-aesgcm` e `uniplus-email-aesgcm` + policy + role K8s auth no Vault (uniplus-infra#219). A chave de e-mail protege o conteúdo dos pedidos de envio.
-2. Wire-up dos values dos charts `uniplus-api-{portal,selecao,ingresso}` (uniplus-infra#220).
+1. Mount do Transit do ambiente, chaves, política e role de autenticação no Vault. A lista completa das chaves do cofre está em `docs/vault-caminhos.md` do repositório de infraestrutura.
+2. Valores do chart `uniplus-api-host` no repositório de infraestrutura. O portal não cifra e não depende do cofre.
+
+O cadastro de assinantes usa estas três chaves:
+
+- `uniplus-configuracao-identificadores-aesgcm`: cifra o CPF.
+- `uniplus-configuracao-identificadores-hmac`: cria o índice que localiza o CPF sem decifrá-lo.
+- `uniplus-configuracao-contatos-aesgcm`: cifra o e-mail e o telefone.
+
+A API sobe sem conferir a existência das chaves no cofre. Se uma delas faltar ou a política não permitir seu uso, o erro aparece no primeiro cadastro de assinante ou aceite de convite. Antes de subir a versão nova, siga o [roteiro de conferência das chaves do cofre](../scripts/implantacao/conferencia-das-chaves-do-cofre/roteiro.md).
 
 Enquanto o Transit não está disponível em um environment, o provider default `local` permanece adequado para dev/CI desde que a chave esteja presente.
 
@@ -101,7 +109,7 @@ Rotacionar a chave HMAC no Vault, ou trocar `Provider` de `local` para `vault` (
 3. Recalcular o índice de cada uma com a chave/versão nova.
 4. Só então atualizar `BlindIndexKeyVersion` (ou `Provider`) na configuração do deploy, depois que todas as linhas tiverem o índice novo gravado — nunca antes, senão o período de transição tem linhas com índices de duas gerações e nenhuma query cobre as duas ao mesmo tempo.
 
-**Os passos 2-4 não convivem com escrita concorrente nem com deploy incremental.** Entre regravar a primeira linha (passo 3) e atualizar a configuração de todas as instâncias (passo 4), toda instância ainda calculando pela versão antiga deixa de encontrar as linhas já migradas — uma checagem de unicidade concorrente nesse intervalo pode admitir duplicata. Um deploy rolling piora isso: instâncias velha e nova convivem, cada uma calculando uma versão diferente, para a mesma tabela. Este procedimento só é seguro com escrita pausada durante a janela de regravação **e** troca de configuração atômica em todas as instâncias (nunca rolling) — ou com um desenho que consulte as duas versões até a migração e o deploy terminarem, o que este plano ainda não detalha.
+**Os passos 2-4 não convivem com escrita concorrente nem com deploy incremental.** Entre regravar a primeira linha (passo 3) e atualizar a configuração de todas as instâncias (passo 4), toda instância ainda calculando pela versão antiga deixa de encontrar as linhas já migradas — uma checagem de unicidade concorrente nesse intervalo pode admitir duplicata. Um deploy rolling piora isso: instâncias velha e nova convivem, cada uma calculando uma versão diferente, para a mesma tabela. Este procedimento só é seguro com escrita pausada durante o período de regravação **e** troca de configuração atômica em todas as instâncias (nunca rolling) — ou com um desenho que consulte as duas versões até a migração e o deploy terminarem, o que este plano ainda não detalha.
 
 Sem um consumidor com volume de dados em produção ainda, este procedimento continua sendo plano, não ferramenta — a primeira aplicação real (unicidade de CPF na inscrição) é o gatilho para detalhá-lo e automatizá-lo.
 
