@@ -1,0 +1,136 @@
+---
+status: "accepted"
+date: "2026-12-18"
+decision-makers:
+  - "Líder técnico"
+consulted:
+  - "Arquiteto sênior"
+informed:
+  - "Equipe Seleção"
+  - "Equipe Ingresso"
+---
+
+# ADR-0196: O cálculo da classificação é feito por processo inteiro, sobre a versão publicada, e fica registrado como lista que não muda
+
+## Contexto e enunciado do problema
+
+A [ADR-0013](0013-classificacao-dos-candidatos-como-servicos-de-dominio-puros.md) decidiu que a classificação é feita por funções puras, sem acesso a banco, e deixou para uma ADR própria a execução e o registro do resultado. Essa ADR não foi escrita, e as entregas da classificação ([api#3920](https://github.com/unifesspa-edu-br/uniplus-api/issues/3920)) precisam dela para não contrariar as ADRs 0013, 0109, 0120, 0144, 0149 e 0175.
+
+Em 17 e 18/12/2026 o líder técnico decidiu:
+
+- a ordem em que as modalidades são ocupadas vem de regra do catálogo, uma por conjunto de modalidades (Portaria Normativa MEC 18/2012, art. 14, com a redação da Portaria MEC 1.127/2024);
+- o quadro de remanejamento tem uma linha para cada modalidade do processo, seja da lei, seja da Unifesspa, e o cálculo lê só esse quadro;
+- o cadastro de modalidades só admite alterar nome, descrição e base legal;
+- entre as edições do ENEM, a comparação é feita depois da precisão ([api#2615](https://github.com/unifesspa-edu-br/uniplus-api/issues/2615));
+- a importação das notas do INEP é independente da homologação das inscrições, e o PSR 2027 e a Medicina 2027 deixam de ter a fase de homologação das inscrições (decisão registrada em [uniplus-developers#975](https://github.com/unifesspa-edu-br/uniplus-developers/issues/975)).
+
+Esta ADR registra como o cálculo é pedido, o que ele lê, o que grava e como o resultado é publicado e lido pelo Ingresso. As emendas às demais ADRs estão nos arquivos delas, datadas de 18/12/2026.
+
+Requisitos: UNI-REQ-0232, 0233, 0174, 0504, 0496 a 0500, 0056 e 0141.
+
+## Drivers da decisão
+
+- O resultado publicado tem de poder ser reproduzido e explicado: quem calculou, sobre que lista de pessoas e sob qual configuração.
+- A classificação decide pela configuração publicada, nunca pelo cadastro vivo (UNI-REQ-0019, [ADR-0109](0109-envelope-canonico-v2-do-congelamento.md)).
+- Cada processo declara a própria ordem de ocupação e o próprio quadro de remanejamento, sem regra por tipo de processo (UNI-REQ-0015).
+- A posição de uma pessoa depende de todas as outras: o cálculo é por processo inteiro, não por inscrição.
+- O resultado definitivo leva em conta os julgamentos dos recursos, e a posição de quem não recorreu pode mudar.
+- O Ingresso lê o resultado sem depender de mensagem entre módulos ([ADR-0170](0170-contexto-de-persistencia-unico-para-os-modulos-do-monolito.md); [ADR-0014](0014-kafka-como-bus-assincrono-inter-modulos.md), emenda de 18/12/2026).
+
+## Opções consideradas
+
+1. **Calcular na leitura, sem registrar.** Cada consulta recalcula a lista. Rejeitada: o resultado publicado mudaria com o cadastro e não haveria prova do que foi divulgado.
+2. **Gravar só a posição final na inscrição.** Rejeitada: sobrescreve o resultado anterior, perde as causas e impede comparar o preliminar com o definitivo.
+3. **Cálculo como registro completo, que só recebe linhas.** Escolhida.
+
+## Resultado da decisão
+
+**Escolhida:** a opção 3. O cálculo é um registro completo, por processo inteiro, e nunca é alterado depois de gravado.
+
+1. **Pedido.** O cálculo é pedido para um item de resultado do edital, na fase que decide a classificação, e usa a versão vigente do processo, lida sob a trava do processo.
+2. **Uma função para cada regra.** Cada regra citada na configuração, por código e versão, tem uma função pura. Regra citada sem função impede o cálculo.
+3. **Bloco único de preenchimento das vagas.** O processo declara, num bloco só, a ordem de ocupação, o quadro de remanejamento e o momento do remanejamento, cada um citando uma regra do catálogo. Nos conjuntos fechados, a regra traz a lista de modalidades e o processo a repete. A ordem de ocupação, o quadro e as ofertas tratam das mesmas modalidades.
+4. **Só o quadro do processo.** O cálculo lê apenas o quadro de remanejamento do processo. A coerência desse quadro com o cadastro de modalidades é conferida por teste sobre os dados semeados, não pelo cálculo.
+5. **Quem entra no cálculo.** A fonte de participantes vem da configuração publicada: as inscrições deferidas no resultado definitivo da homologação das inscrições, quando a fase existe; senão, as inscrições enviadas até o fim das inscrições, exceto as canceladas.
+6. **Um só corte da nota final.** A nota final é cortada uma única vez, sobre o valor exato da conta, na precisão e pelo método do edital (UNI-REQ-0504). A precisão admite no máximo 4 casas.
+7. **Registro que não muda.** Cada cálculo é um registro completo, que só recebe linhas. Calcular de novo cria outro registro e não altera o anterior. O cálculo registra as causas de cada posição e de cada eliminação.
+8. **Parecer da banca.** Na fase que publica o resultado da classificação, a banca avaliadora registra, para cada inscrição, o parecer sobre aquele cálculo, com um único motivo escolhido entre os motivos cadastrados na configuração publicada. O motivo não é digitado nem vem do cálculo.
+9. **Ato de resultado.** O ato de resultado aponta para o cálculo que publica e para os pareceres conferidos. A publicação é recusada quando as entradas mudaram depois do cálculo. Recalcular antes do preliminar exige conferir os pareceres de novo.
+10. **Preliminar.** O preliminar inclui as pessoas eliminadas, com o motivo cadastrado no anexo, e abre o prazo de recurso. A pessoa consulta o próprio parecer depois da divulgação.
+11. **Definitivo.** O resultado definitivo é um cálculo novo, com as decisões dos recursos aplicadas. A posição de quem não recorreu pode mudar.
+12. **Leitura pelo Ingresso.** O Ingresso lê o cálculo publicado por leitura direta, sem mensagem ([ADR-0170](0170-contexto-de-persistencia-unico-para-os-modulos-do-monolito.md); [ADR-0014](0014-kafka-como-bus-assincrono-inter-modulos.md), emenda de 18/12/2026).
+13. **Cadastro de modalidades.** O cadastro só admite alterar nome, descrição e base legal. Modalidade nova entra por entrega do sistema.
+
+**Pendências abertas (decisão de negócio ainda não tomada):**
+
+- Momento do remanejamento: quais das três formas são válidas.
+- Como a segunda opção de curso ocupa a vaga que sobra.
+- Empate que persiste depois de todos os critérios.
+- Forma de deliberação da banca sobre o parecer e efeito de eventual divergência da banca em relação ao cálculo.
+- Valor comparado entre as edições do ENEM quando há Fator de Atenuação das Desigualdades de Acesso.
+
+A pendência sobre a origem do motivo de cada eliminação fica resolvida pelo item 8.
+
+## Consequências
+
+### Positivas
+
+- O resultado publicado é reproduzível: o cálculo, o parecer e a configuração que o geraram ficam registrados.
+- O preliminar e o definitivo podem ser comparados, porque nenhum cálculo é sobrescrito.
+- O Ingresso lê o definitivo sem acoplamento por mensagem.
+- A homologação das inscrições deixa de ser pré-condição fixa: a classificação lê a fonte que a configuração indica.
+
+### Negativas
+
+- Cada novo cálculo guarda o conjunto inteiro de posições, o que aumenta o volume gravado.
+- Recalcular antes do preliminar obriga a conferir os pareceres de novo.
+- A posição de quem não recorreu pode mudar no definitivo, o que contraria o texto atual do UNI-REQ-0280.
+- O risco de pressão de memória em processos com muitos cursos, citado na ADR-0013, continua aberto: o cálculo por processo inteiro não trata do particionamento da execução.
+
+### Neutras
+
+- A [ADR-0013](0013-classificacao-dos-candidatos-como-servicos-de-dominio-puros.md) continua valendo: as funções seguem puras, e a camada de aplicação lê os dados antes e grava o resultado depois.
+
+## Confirmação
+
+- Teste de cada função pura por regra do catálogo, incluindo o corte único e a ordem de ocupação.
+- Teste que compara a sequência inteira de causas de eliminação do cálculo.
+- Teste sobre os dados semeados que confere a coerência entre o quadro de remanejamento e o cadastro de modalidades.
+- Teste que recusa a publicação quando as entradas mudaram e quando falta parecer conferido.
+- Teste de que o cálculo gravado não é alterado por um segundo cálculo e de que o Ingresso lê só o definitivo publicado.
+
+## Prós e contras das opções
+
+### Calcular na leitura, sem registrar
+
+- Bom, porque não grava nada.
+- Ruim, porque o resultado publicado muda com o cadastro e não há prova do que foi divulgado.
+
+### Gravar só a posição final na inscrição
+
+- Bom, porque é simples de ler.
+- Ruim, porque perde as causas e o resultado anterior.
+
+### Cálculo como registro completo, que só recebe linhas
+
+- Bom, porque é reproduzível e auditável.
+- Ruim, porque cada cálculo ocupa mais espaço.
+
+## Mais informações
+
+- Emendas de 18/12/2026 que decorrem desta ADR: [0013](0013-classificacao-dos-candidatos-como-servicos-de-dominio-puros.md), [0014](0014-kafka-como-bus-assincrono-inter-modulos.md), [0056](0056-modulo-configuracao-e-read-side-via-reader.md), [0109](0109-envelope-canonico-v2-do-congelamento.md), [0113](0113-fase-x-etapa-eixo-temporal-e-eixo-de-pontuacao.md), [0115](0115-quadro-de-vagas-materializacao-derivada-congelamento-atomico.md), [0120](0120-fonte-normativa-matriz-cascata-remanejamento.md), [0144](0144-regra-de-aplicabilidade-pertence-a-modalidade.md), [0149](0149-nota-da-etapa-por-inscricao.md), [0158](0158-recurso-quem-recorre-ciclo-banca-e-decisoes.md), [0172](0172-esquema-json-versionado-do-documento-de-configuracao.md), [0174](0174-conferencia-unica-da-configuracao-do-processo-com-todas-as-causas.md) e [0175](0175-o-processo-publicado-nao-tem-edicao-direta-nem-sessao-editorial.md).
+- Divergências entre o portal e estas decisões, registradas aqui sem alterar nenhum requisito (decisão do líder técnico de 18/12/2026):
+  - UNI-REQ-0044, 0045, 0046, 0047 e 0048 ainda tratam a classificação como «futuro».
+  - UNI-REQ-0266 e 0268 põem a AC_PCD depois das cotas da lei; a definição de 17/12/2026 a põe logo depois da ampla concorrência.
+  - UNI-REQ-0174 e a Emenda 4 da ADR-0149 não dizem que a comparação entre edições é feita depois da precisão.
+  - UNI-REQ-0280 diz que só muda a situação de quem teve recurso deferido; no definitivo da classificação, a posição de quem não recorreu pode mudar.
+  - UNI-REQ-0584 diz que a Medicina não tem lista de espera; o Edital 51/2026 tem.
+  - UNI-REQ-0032 diz que as listas de classificação trazem o nome abreviado; a configuração publicada dos dois processos declara o nome completo.
+  - UNI-REQ-0056 e a ADR-0120 tratam a ordem de remanejamento só das cotas, com o destino final à parte.
+  - UNI-REQ-0011 e 0140 tratam o cadastro de modalidades como conjunto aberto.
+  - UNI-REQ-0175 não traz o limite de casas nem a escala comum.
+  - O catálogo de eliminação diz zero «em qualquer área»; o edital fala em quatro áreas e trata a Redação por nota mínima.
+  - A Portaria MEC 1.127/2024 alterou de novo o art. 14 da Portaria Normativa MEC 18/2012 (mesma ordem; inclui as escolas comunitárias do campo conveniadas); os editais citam só a alteração de 2023.
+  - UNI-REQ-0233 e 0339 atribuem à banca de homologação das inscrições os atos e a decisão sobre as divergências do retorno do INEP; na decisão de 18/12/2026, a importação das notas do INEP é independente da homologação e tem banca própria (Emenda 20 da ADR-0158).
+  - UNI-REQ-0232 trata a eliminação de quem não é homologado; o PSR 2027 e a Medicina 2027 deixam de ter a fase de homologação das inscrições.
+- Origem: [api#3920](https://github.com/unifesspa-edu-br/uniplus-api/issues/3920).
