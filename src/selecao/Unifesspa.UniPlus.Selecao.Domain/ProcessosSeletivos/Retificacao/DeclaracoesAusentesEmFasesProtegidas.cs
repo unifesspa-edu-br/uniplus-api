@@ -5,7 +5,7 @@ using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.MotivosDeDecisao;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
-/// <summary>As declarações que a versão vigente não tinha em fases já protegidas pela execução.</summary>
+/// <summary>As declarações que a versão vigente não tinha em fases protegidas e os lugares cuja avaliação já começou nessa versão.</summary>
 public sealed record DeclaracoesAusentesEmFasesProtegidas
 {
     private readonly HashSet<LugarDaDecisao> _avaliacoesIniciadas;
@@ -40,10 +40,13 @@ public sealed record DeclaracoesAusentesEmFasesProtegidas
                 .Select(banca => (fase.Chave, banca.Chave)))],
             [.. etapas.SelectMany(etapa => etapa.Bancas.Where(banca => avaliacao.ConferenciasDasBancas.Buscar(banca.Chave)?.Modalidades is null)
                 .Select(banca => (etapa.Chave, banca.Chave)))],
-            [.. cronograma.CronogramaFases.Select(static fase => LugarDaDecisao.DaFase(fase.TipoFaseOrigemId))
-                .Concat(avaliacao.Etapas.Select(static etapa => LugarDaDecisao.DaEtapa(etapa.Id)))
-                .Where(andamento.Dados.FasesIniciadas.AvaliacaoComecou)]);
+            LugaresComAvaliacaoIniciada(cronograma, avaliacao, andamento));
     }
+
+    private static HashSet<LugarDaDecisao> LugaresComAvaliacaoIniciada(
+        CronogramaDeclarado cronograma, AvaliacaoDeclarada avaliacao, AndamentoDasFases andamento) =>
+        [.. LugaresDaDecisao.Das(cronograma.CronogramaFases, avaliacao.Etapas).Lugares
+            .Select(static lugar => lugar.Lugar).Where(andamento.Dados.FasesIniciadas.AvaliacaoComecou)];
 
     public bool AvaliacaoComecouEm(LugarDaDecisao lugar) => _avaliacoesIniciadas.Contains(lugar);
 
