@@ -79,8 +79,9 @@ public sealed class RetificacaoDosAssinantesDaFaseTests(CascadingFixture fixture
     public async Task Retificar_AssinantesDeFaseIniciadaSemItemPublicado_AceitaMudanca()
     {
         DateTimeOffset agora = DateTimeOffset.UtcNow;
-        await using CenarioDaRetificacaoAtomica cenario = await CenarioDaRetificacaoAtomica.PublicadoComInscricaoAsync(
-            fixture, nameof(Retificar_AssinantesDeFaseIniciadaSemItemPublicado_AceitaMudanca), agora, agora.AddDays(10));
+        OpcoesDoProcessoSeletivoPublicavel opcoes = CenarioDeProcessoComDuasBancas.ProcessoComAnteriorConcluivel(
+            nameof(Retificar_AssinantesDeFaseIniciadaSemItemPublicado_AceitaMudanca), agora);
+        await using CenarioDaRetificacaoAtomica cenario = await CenarioDaRetificacaoAtomica.PublicadoComOpcoesAsync(fixture, opcoes, agora);
         await PrepararFaseIniciadaAsync(cenario);
         await using WebApplicationFactory<HostAssemblyMarker> host = CriarHost(cenario.Relogio);
         using HttpClient cliente = host.CreateClient();
@@ -109,7 +110,7 @@ public sealed class RetificacaoDosAssinantesDaFaseTests(CascadingFixture fixture
         (JsonObject configuracao, _) = await EnvioUnicoDaRetificacaoDeTeste.LerAVersaoVigenteAsync(cenario.Cliente, cenario.ProcessoId);
         await apoio.AcrescentarFaseComDuasBancasAsync(configuracao);
         await CenarioDeProcessoComDuasBancas.RetificarAsync(cenario.Cliente, cenario.ProcessoId, await cenario.SemearDocumentoAsync(), configuracao, "001/2026-R1");
-        cenario.Relogio!.Advance(TimeSpan.FromDays(31));
+        await apoio.ConcluirFaseAnteriorAsync(cenario);
         JsonObject andamento = await ConsultaDoAndamentoDeTeste.ConsultarAsync(cenario.Cliente, cenario.ProcessoId);
         JsonNode fase = andamento["fases"]!.AsArray().Single(item => item!["chave"]!.GetValue<string>() == CenarioDeProcessoComDuasBancas.Fase)!;
         fase["andamento"]!["codigo"]!.GetValue<string>().Should().Be("EM_ANDAMENTO");
@@ -285,8 +286,9 @@ public sealed class RetificacaoDosAssinantesDaFaseTests(CascadingFixture fixture
     private static OpcoesDoProcessoSeletivoPublicavel ProcessoComFaseDeEnsalamento(DateTimeOffset inicio) => new()
     {
         Nome = $"Fase concluída {Guid.CreateVersion7()}",
+        OrdemDaFaseDeResultado = 2,
         FasesAdicionais = [FaseDoCronogramaPublicavelDeTeste.Criar(
-            FaseDoCronogramaPublicavelDeTeste.OrigemNoEdital("ENSALAMENTO"), 2, inicio, inicio.AddDays(10))],
+            FaseDoCronogramaPublicavelDeTeste.OrigemNoEdital("ENSALAMENTO"), 1, inicio, inicio.AddDays(10))],
     };
 
     private static JsonObject FaseDeEnsalamento(JsonObject configuracao) => configuracao["cronograma"]!["fases"]!.AsArray()

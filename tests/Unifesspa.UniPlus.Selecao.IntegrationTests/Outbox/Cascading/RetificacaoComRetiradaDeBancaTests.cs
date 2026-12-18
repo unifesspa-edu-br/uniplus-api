@@ -34,14 +34,15 @@ public sealed class RetificacaoComRetiradaDeBancaTests(CascadingFixture fixture)
     public async Task Retificar_RetiradaDeBancaEmFaseIniciada_Recusa()
     {
         DateTimeOffset agora = DateTimeOffset.UtcNow;
-        await using CenarioDaRetificacaoAtomica cenario = await CenarioDaRetificacaoAtomica.PublicadoComInscricaoAsync(
-            fixture, nameof(Retificar_RetiradaDeBancaEmFaseIniciada_Recusa), agora, agora.AddDays(10));
+        OpcoesDoProcessoSeletivoPublicavel opcoes = CenarioDeProcessoComDuasBancas.ProcessoComAnteriorConcluivel(
+            nameof(Retificar_RetiradaDeBancaEmFaseIniciada_Recusa), agora);
+        await using CenarioDaRetificacaoAtomica cenario = await CenarioDaRetificacaoAtomica.PublicadoComOpcoesAsync(fixture, opcoes, agora);
         await _cenario.SemearCatalogosAsync();
         (JsonObject configuracao, _) = await EnvioUnicoDaRetificacaoDeTeste.LerAVersaoVigenteAsync(cenario.Cliente, cenario.ProcessoId);
         await _cenario.AcrescentarFaseComDuasBancasAsync(configuracao);
         await RetificarAsync(cenario.Cliente, cenario.ProcessoId, await cenario.SemearDocumentoAsync(), configuracao, "001/2026-R1");
         (JsonObject vigente, _) = await EnvioUnicoDaRetificacaoDeTeste.LerAVersaoVigenteAsync(cenario.Cliente, cenario.ProcessoId);
-        cenario.Relogio!.Advance(TimeSpan.FromDays(31));
+        await _cenario.ConcluirFaseAnteriorAsync(cenario);
         await ConferirFaseEmAndamentoAsync(cenario.Cliente, cenario.ProcessoId);
         await ConferirRecusaSemGravacaoAsync(cenario.Cliente, cenario.ProcessoId, SemBancaRetirada(vigente),
             "uniplus.selecao.retificacao.fase_em_andamento_alterada", DateOnly.FromDateTime(cenario.Relogio.GetUtcNow().UtcDateTime));

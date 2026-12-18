@@ -10,6 +10,7 @@ using AwesomeAssertions;
 
 using Microsoft.EntityFrameworkCore;
 
+using Unifesspa.UniPlus.ArquivosEnviados;
 using Unifesspa.UniPlus.Configuracao.Domain.Entities;
 using Unifesspa.UniPlus.Configuracao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Configuracao.Infrastructure.Persistence;
@@ -30,6 +31,14 @@ internal sealed class CenarioDeProcessoComDuasBancas(CascadingFixture fixture)
     internal const string BancaMantida = "banca_mantida";
     internal const string BancaRetirada = "banca_retirada";
     internal const string TipoBanca = "BANCA_ANALISE_DOCUMENTAL";
+
+    internal static OpcoesDoProcessoSeletivoPublicavel ProcessoComAnteriorConcluivel(string nome, DateTimeOffset agora) => new()
+    {
+        Nome = nome,
+        InicioDaFaseDeResultado = agora.AddDays(-1),
+        FimDasInscricoes = agora.AddDays(10),
+        ProdutosDaFase = PublicarProdutoDoEditalEndpointTests.ProdutosDaHomologacao(),
+    };
 
     internal async Task<(HttpClient Cliente, Guid ProcessoId, Guid FaseId, Guid BancaMantidaId, Guid BancaRetiradaId, JsonObject Vigente, string Hash)> PublicarComDuasBancasAsync(string nome, HttpClient? cliente = null)
     {
@@ -100,6 +109,21 @@ internal sealed class CenarioDeProcessoComDuasBancas(CascadingFixture fixture)
         JsonObject fase = NovaFaseComDuasBancas();
         configuracao["cronograma"]!["fases"]!.AsArray().Add(fase);
         MotivoDoCadastroDeTeste.IncluirNaFaseDeProcessoPublicado(configuracao, fase, await MotivoDoCadastroDeTeste.SemearAsync(fixture.Factory.Services));
+    }
+
+    internal async Task ConcluirFaseAnteriorAsync(CenarioDaRetificacaoAtomica cenario)
+    {
+        cenario.Relogio!.Advance(TimeSpan.FromDays(11));
+        PublicarProdutoDoEditalEndpointTests.ItensDoTeste itens =
+            await PublicarProdutoDoEditalEndpointTests.ConsultarPreliminarEDefinitivoAsync(cenario.Cliente, cenario.ProcessoId);
+        foreach (Guid item in new[] { itens.Preliminar, itens.Definitivo })
+        {
+            Guid documento = await PublicarAtoAvulsoEndpointTests.SemearDocumentoAsync(fixture.Factory, cenario.ProcessoId, TiposDeMidiaDeArquivo.Pdf, "lista.pdf");
+            var opcoes = new PublicarProdutoDoEditalEndpointTests.OpcoesDaPublicacao { DataDoAto = cenario.Relogio.GetUtcNow().ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) };
+            using HttpResponseMessage resposta = await PublicarProdutoDoEditalEndpointTests.PublicarAsync(cenario.Cliente, cenario.ProcessoId, item, documento, opcoes);
+            resposta.StatusCode.Should().Be(HttpStatusCode.Created, await resposta.Content.ReadAsStringAsync());
+        }
+        cenario.Relogio.Advance(TimeSpan.FromDays(20));
     }
 
     private static JsonObject NovaFaseComDuasBancas()
