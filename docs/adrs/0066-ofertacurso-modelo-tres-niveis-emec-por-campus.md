@@ -62,7 +62,7 @@ Como catálogo cross-módulo, `Curso` e `OfertaCurso` vivem no módulo **Paramet
 - `AtoAutorizacaoMec` — **opcional** (ato específico da oferta, ex.: "Carta de aceite Prefeitura de Almeirim 2024").
 - `VigenciaInicio`, `VigenciaFim`, `Ativo`.
 
-**`Turma`** é o terceiro nível e fica **fora do MVP** (integração SIGAA futura).
+**`Turma`** é o terceiro nível e ficava **fora do MVP** (integração SIGAA futura); superado pela Emenda 2, que cadastra as turmas de ingresso da oferta.
 
 O edital referencia `OfertaCurso` (estável entre semestres), não `Curso`. A junção edital↔oferta carrega `VagasOfertadas ≤ OfertaCurso.VagasAnuaisAutorizadas`.
 
@@ -84,7 +84,7 @@ A pesquisa sobre os programas itinerantes confirmou um padrão **híbrido nos qu
 
 ### Neutras
 
-- O terceiro nível (`Turma`) fica reservado mas não implementado no MVP.
+- O terceiro nível (`Turma`) ficava reservado mas não implementado no MVP; superado pela Emenda 2, que cadastra as turmas de ingresso da oferta.
 
 ## Confirmação
 
@@ -111,3 +111,21 @@ A pesquisa sobre os programas itinerantes confirmou um padrão **híbrido nos qu
 **Consequências.** Desaparece a referência ambígua, e com ela o resolvedor e os dois códigos de erro que existiam só para ele. Trocar o código no cadastro depois de publicado não altera a cópia congelada. Não há migração de dado: o código é obrigatório e as ofertas já cadastradas são recadastradas.
 
 Emenda: as colunas passam a `codigo_emec` e `codigo_no_sistema_academico`; a decisão permanece inalterada.
+
+## Emenda 2 (2026-12-17) — turma de ingresso e identificador do curso no sistema acadêmico
+
+**Contexto.** O envio dos novos alunos ao sistema acadêmico (UNI-REQ-0351) precisa dizer em qual turma cada pessoa entra, e o sistema acadêmico não tem turma: ele guarda o curso, o currículo, o ano e o período de ingresso. A turma de ingresso, que a ADR reservava para depois, passa a ser cadastrada no Uni+, e a oferta ganha o identificador que o envio usa para citar o curso.
+
+**Decisão.**
+
+- A oferta de curso tem turmas de ingresso, cadastradas pela configuração. A turma existe só no Uni+ e diz quantas vagas há em cada entrada.
+- Campos da turma: número (de 1 a 99, único na oferta e no ano, e recomeça a cada ano); nome (único na oferta, no ano e no período, sem diferenciar maiúsculas e acentos); ano de ingresso (de 2000 a 2100); período de ingresso (de 1 a 4, do calendário de 4 períodos do sistema acadêmico, em que o 2 e o 4 são os semestres regulares); total de vagas (no mínimo 1); e identificador do currículo no sistema acadêmico (até 50 caracteres), informado pela gestão, nunca deduzido e não conferido no cadastro.
+- A soma das vagas das turmas de um mesmo ano não passa das vagas anuais autorizadas da oferta. Vagas anuais não informadas significam sem limite declarado; zero significa que nenhuma turma cabe. A regra vale também quando se altera a oferta: baixar as vagas anuais abaixo da maior soma de um ano é recusado.
+- A oferta ganha `identificador_do_curso_no_sistema_academico` (texto de até 50 caracteres, opcional), que o envio usa para citar o curso. O `codigo_no_sistema_academico` continua com o código do curso.
+- A distribuição das pessoas pelas turmas é regra de domínio do envio ao sistema acadêmico: as pessoas seguem a ordem da classificação geral e preenchem as turmas por ano, período e número, sem passar do total de vagas de cada uma; quem não cabe fica sem turma.
+
+**Consequências.**
+
+- A turma é excluída fisicamente: o número e o nome voltam a ficar livres. Fica com o envio decidir o bloqueio da exclusão de turma já usada, a cópia congelada da turma e a conferência do currículo no sistema acadêmico.
+- A soma das vagas e a unicidade de número e de nome são garantidas contra cadastros simultâneos pela trava da linha da oferta, que faz os pedidos passarem um de cada vez; os índices únicos ficam como segunda barreira, e a violação responde conflito, nunca erro interno.
+- A consulta das turmas é pública, como a da oferta; cadastrar, alterar e excluir exigem a permissão de manter as ofertas de curso.
