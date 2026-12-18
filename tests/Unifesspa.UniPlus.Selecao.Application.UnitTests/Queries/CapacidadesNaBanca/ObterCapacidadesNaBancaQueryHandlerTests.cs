@@ -96,7 +96,7 @@ public sealed class ObterCapacidadesNaBancaQueryHandlerTests
         resultado.Value.Should().Be(new CapacidadesNaBancaDto(false, false, true, true, false));
     }
 
-    [Fact(DisplayName = "decidir a homologação vem verdadeiro quando a permissão é concedida")]
+    [Fact(DisplayName = "emitir o parecer sobre a inscrição vem verdadeiro quando a permissão é concedida")]
     public async Task DecidirHomologacao_ComPermissao_ResultadoVerdadeiro()
     {
         Vigente(FaseComUmaBanca("homologacao"));
@@ -186,7 +186,7 @@ public sealed class ObterCapacidadesNaBancaQueryHandlerTests
         resultado.Error!.Code.Should().Be(ProcessoSeletivoErrorCodes.IdentidadeIncompleta);
     }
 
-    [Fact(DisplayName = "a fase com mais de uma banca não tem contexto para os atos do INEP, mas permite decidir a homologação")]
+    [Fact(DisplayName = "a fase com mais de uma banca não tem contexto para os atos do INEP, mas permite emitir o parecer sobre a inscrição")]
     public async Task MaisDeUmaBanca_ComPermissao_PermiteDecidirHomologacao()
     {
         Vigente(FaseQueConfirmaOInep(Fase, 1, 2026, [BancaDeHomologacao("homologacao_a"), BancaDeHomologacao("homologacao_b")]));
@@ -195,7 +195,7 @@ public sealed class ObterCapacidadesNaBancaQueryHandlerTests
         Result<CapacidadesNaBancaDto> resultado = await ConsultarAsync();
 
         resultado.Value.Should().Be(new CapacidadesNaBancaDto(false, false, false, false, true));
-        string permissao = PermissaoSelecao.HomologacoesDecidir.Requisito.Permissao;
+        string permissao = PermissaoSelecao.InscricoesEmitirParecer.Requisito.Permissao;
         await _verificador.Received().PodeAsync(
             Arg.Is<PermissionRequirement>(requisito => requisito.Permissao == permissao),
             Arg.Any<ResourceContext?>(), Arg.Any<CancellationToken>());
@@ -204,7 +204,7 @@ public sealed class ObterCapacidadesNaBancaQueryHandlerTests
             Arg.Any<ResourceContext?>(), Arg.Any<CancellationToken>());
     }
 
-    [Fact(DisplayName = "a fase com mais de uma banca e sem permissão não permite decidir a homologação")]
+    [Fact(DisplayName = "a fase com mais de uma banca e sem permissão não permite emitir o parecer sobre a inscrição")]
     public async Task MaisDeUmaBanca_SemPermissao_NaoPermiteDecidirHomologacao()
     {
         Vigente(FaseQueConfirmaOInep(Fase, 1, 2026, [BancaDeHomologacao("homologacao_a"), BancaDeHomologacao("homologacao_b")]));
