@@ -6,6 +6,8 @@ using System.Text.Json;
 
 using AwesomeAssertions;
 
+using Unifesspa.UniPlus.Configuracao.Domain.Entities;
+
 
 /// <summary>
 /// Guarda o arquivo de seed do calendário de dias úteis
@@ -26,10 +28,10 @@ public sealed class SeedCalendarioDiasUteisTests
     private static readonly string[] AbrangenciasValidas = ["NACIONAL", "ESTADUAL", "MUNICIPAL", "INSTITUCIONAL"];
     private static readonly JsonSerializerOptions Opcoes = new(JsonSerializerDefaults.Web);
 
-    [Fact(DisplayName = "O arquivo de seed existe e traz os 31 dias não úteis do calendário de referência de 2026 e 2027")]
-    public void Seed_TrazOsTrintaEUmDiasDe2026E2027()
+    [Fact(DisplayName = "O arquivo de seed existe e traz os 20 dias não úteis do calendário de referência de 2026")]
+    public void Seed_TrazOsVinteDiasDe2026()
     {
-        Carregar().DiasNaoUteis.Should().HaveCount(31);
+        Carregar().DiasNaoUteis.Should().HaveCount(20);
     }
 
     [Fact(DisplayName = "Toda abrangência do seed está no vocabulário fechado, em UPPER_SNAKE")]
@@ -87,11 +89,11 @@ public sealed class SeedCalendarioDiasUteisTests
 
         IReadOnlyList<string> municipais =
             [.. calendario.DiasNaoUteis.Where(d => d.Abrangencia == "MUNICIPAL").Select(d => d.Data).Order(StringComparer.Ordinal)];
-        municipais.Should().BeEquivalentTo(["2026-04-05", "2026-11-20", "2027-11-20"]);
+        municipais.Should().BeEquivalentTo(["2026-04-05", "2026-11-20"]);
 
         IReadOnlyList<string> estaduais =
             [.. calendario.DiasNaoUteis.Where(d => d.Abrangencia == "ESTADUAL").Select(d => d.Data).Order(StringComparer.Ordinal)];
-        estaduais.Should().BeEquivalentTo(["2026-08-15", "2027-08-15"]);
+        estaduais.Should().BeEquivalentTo(["2026-08-15"]);
     }
 
     [Fact(DisplayName = "Nenhum dia não útil está duplicado")]
@@ -114,14 +116,33 @@ public sealed class SeedCalendarioDiasUteisTests
         }
     }
 
-    [Fact(DisplayName = "Toda data do calendário pertence aos anos de referência 2026 ou 2027")]
-    public void Seed_TodaDataEm2026Ou2027()
+    [Fact(DisplayName = "O seed declara uma versão nova, cobertura de 2026 e apenas datas de 2026")]
+    public void Seed_VersaoCoberturaEDatas_SaoDe2026()
     {
-        foreach (DiaSeed dia in Carregar().DiasNaoUteis)
+        CalendarioSeed calendario = Carregar();
+        calendario.VersaoDoCalendario.Should().Be("2026-referencia-selecao");
+        calendario.VersaoDoCalendario.Should().NotBe("2026-2027-referencia-selecao");
+        calendario.InicioDaCobertura.Should().Be("2026-01-01");
+        calendario.FimDaCobertura.Should().Be("2026-12-31");
+        foreach (DiaSeed dia in calendario.DiasNaoUteis)
         {
-            DateOnly.Parse(dia.Data, CultureInfo.InvariantCulture).Year.Should().BeOneOf(
-                [2026, 2027], $"{dia.Data} deveria pertencer ao calendário de referência 2026 ou 2027");
+            DateOnly.Parse(dia.Data, CultureInfo.InvariantCulture).Year.Should().Be(2026);
         }
+    }
+
+    [Fact(DisplayName = "O agregado aceita o calendário de referência do arquivo")]
+    public void Seed_CalendarioDoArquivo_AgregadoAceita()
+    {
+        CalendarioSeed calendario = Carregar();
+        DiaNaoUtilCriacao[] dias = [.. calendario.DiasNaoUteis.Select(dia => new DiaNaoUtilCriacao(
+            dia.Abrangencia, dia.MunicipioIbge, dia.MunicipioNome, dia.MunicipioUf,
+            DateOnly.Parse(dia.Data, CultureInfo.InvariantCulture), dia.Descricao, dia.Uf))];
+
+        CalendarioDiasUteis.Criar(
+            calendario.VersaoDoCalendario,
+            DateOnly.Parse(calendario.InicioDaCobertura, CultureInfo.InvariantCulture),
+            DateOnly.Parse(calendario.FimDaCobertura, CultureInfo.InvariantCulture),
+            dias).IsSuccess.Should().BeTrue();
     }
 
     private static CalendarioSeed Carregar()
@@ -137,7 +158,7 @@ public sealed class SeedCalendarioDiasUteisTests
         return calendarios[0];
     }
 
-    public sealed record CalendarioSeed(string VersaoDoCalendario, DiaSeed[] DiasNaoUteis);
+    public sealed record CalendarioSeed(string VersaoDoCalendario, string InicioDaCobertura, string FimDaCobertura, DiaSeed[] DiasNaoUteis);
 
     public sealed record DiaSeed(
         string Abrangencia,

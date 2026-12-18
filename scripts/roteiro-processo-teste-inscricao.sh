@@ -567,8 +567,11 @@ JSON
     local calendario_id
     calendario_id=$(api_get "/api/configuracao/calendarios-dias-uteis?limit=100" | jq -r '.[] | select(.vigente==true) | .id' | head -1)
     if [ -z "$calendario_id" ]; then
+        # Cobertura fictícia, apenas para a base local.
         calendario_id=$(post_tolerante "/api/configuracao/admin/calendarios-dias-uteis" "" '{
             "versaoDoCalendario": "roteiro-base",
+            "inicioDaCobertura": "2026-01-01",
+            "fimDaCobertura": "2027-12-31",
             "diasNaoUteis": [
                 {"abrangencia": "NACIONAL", "municipioIbge": null, "municipioNome": null,
                  "municipioUf": null, "data": "2026-12-25", "descricao": "Natal", "uf": null}
