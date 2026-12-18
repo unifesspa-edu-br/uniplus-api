@@ -121,25 +121,9 @@ internal sealed class CenarioDoParecerDaBanca(
     private async Task<Guid> CriarInscricaoAsync()
     {
         Guid id = Guid.NewGuid();
-        string numero = id.ToString("N")[..20];
-        designacoes.Contexto.Inscricoes.Add(new InscricaoRecord
-        {
-            Id = id,
-            ProcessoSeletivoId = ProcessoId,
-            VersaoFormularioId = designacoes.VersaoId,
-            CpfIndice = Guid.NewGuid().ToByteArray(),
-            ContaId = id.ToString(),
-            EmissorToken = TestAuthHandler.DefaultIssuer,
-            Situacao = SituacaoInscricao.Enviada,
-            NumeroInscricao = numero,
-            Revisao = 1,
-            CreatedAt = DateTimeOffset.UtcNow
-        });
+        designacoes.Contexto.Inscricoes.Add(CriarRegistro(id));
         await designacoes.Contexto.SaveChangesAsync();
-        Guid comprovante = Guid.NewGuid();
-        string hash = new('a', 64);
-        string modalidades = JsonSerializer.Serialize(new[] { new ModalidadeDeConcorrencia("AC", "Ampla concorrência", 1) });
-        await designacoes.Contexto.Database.ExecuteSqlAsync($"INSERT INTO selecao.comprovantes_inscricao (id, inscricao_id, numero_inscricao, instante, hash_integridade, respostas, derivados, grupos, aceites, documentos, modalidades) VALUES ({comprovante}, {id}, {numero}, now(), {hash}, '{{}}'::jsonb, '{{}}'::jsonb, '{{}}'::jsonb, '[]'::jsonb, '[]'::jsonb, {modalidades}::jsonb)");
+        await InserirComprovantesEmLoteAsync([id]);
         return id;
     }
 
