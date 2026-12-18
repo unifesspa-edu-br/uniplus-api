@@ -10,12 +10,12 @@ using Unifesspa.UniPlus.Selecao.Application.Permissoes;
 
 public sealed class PermissoesDaHomologacaoTests
 {
-    [Fact(DisplayName = "Emitir o parecer sobre a inscrição exige a banca da fase, a designação a ela e protege como dado pessoal")]
+    [Fact(DisplayName = "Emitir o parecer sobre a inscrição na homologação exige a banca da fase, a designação a ela e protege como dado pessoal")]
     public void Catalogo_EmitirParecer_ExigeBancaDaFaseEDesignacao()
     {
-        DefinicaoDePermissao definicao = CatalogoDePermissoes<PermissaoSelecao>.Obter(PermissaoSelecao.InscricoesEmitirParecer);
+        DefinicaoDePermissao definicao = CatalogoDePermissoes<PermissaoSelecao>.Obter(PermissaoSelecao.InscricoesEmitirParecerDeHomologacaoInscricao);
 
-        definicao.Codigo.Should().Be("selecao:inscricoes:emitir-parecer");
+        definicao.Codigo.Should().Be("selecao:inscricoes:emitir-parecer-de-homologacao-inscricao");
         definicao.Requisito.Sensibilidade.Should().Be(ClassificacaoDeProtecao.Pessoal);
         definicao.Requisito.EscopoContextoObrigatorio.Should().Equal(
             CamposDeContexto.UnidadeProprietariaId, "processoId", CamposDeContexto.FaseId, CamposDeContexto.BancaId);

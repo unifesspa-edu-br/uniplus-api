@@ -145,7 +145,7 @@
     "alcance": "UNIDADE",
     "permissoes": [
       "selecao:avaliacoes:consultar",
-      "selecao:inscricoes:emitir-parecer"
+      "selecao:inscricoes:emitir-parecer-de-homologacao-inscricao"
     ]
   }
 ]

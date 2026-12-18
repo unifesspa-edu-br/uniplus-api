@@ -18,6 +18,6 @@ public sealed class ExigeAtoDaBancaDaHomologacaoAttribute : Attribute, IAsyncAut
         AtoAutorizadoDaBanca? ato = await context.HttpContext.RequestServices.GetRequiredService<ResolvedorDoAtoDaBancaDaHomologacao>()
             .ResolverAsync(processoId, RotaDoProcesso.FaseId(context), RotaDoProcesso.BancaId(context), context.HttpContext.RequestAborted)
             .ConfigureAwait(false);
-        await DecisaoDoAcessoAoAtoDaBanca.DecidirAsync(context, ato, processoId, PermissaoSelecao.InscricoesEmitirParecer).ConfigureAwait(false);
+        await DecisaoDoAcessoAoAtoDaBanca.DecidirAsync(context, ato, processoId, PermissaoSelecao.InscricoesEmitirParecerDeHomologacaoInscricao).ConfigureAwait(false);
     }
 }
