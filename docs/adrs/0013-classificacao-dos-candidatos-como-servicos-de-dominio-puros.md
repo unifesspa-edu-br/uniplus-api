@@ -146,3 +146,11 @@ Ficam superados os seguintes pontos do desenho original:
 - A referência RN08: o congelamento da configuração é tratado pela UNI-REQ-0019 e pela [ADR-0109](0109-envelope-canonico-v2-do-congelamento.md).
 
 Os nomes figurados do texto original foram trocados por nomes que dizem o que a parte faz, por decisão do líder técnico em 25/11/2026, sem mudar a decisão.
+
+## Emenda 2 (2026-12-18) — a execução e o registro do resultado estão na ADR-0196
+
+**Contexto.** Esta ADR deixou para uma ADR própria a orquestração e a execução da classificação (seção Riscos). Essa ADR é a [ADR-0196](0196-o-calculo-da-classificacao-e-feito-por-processo-inteiro-e-fica-registrado-sem-mudar.md).
+
+**Decisão.** A decisão permanece: a classificação é feita por funções puras. A execução do cálculo por processo inteiro, sobre a versão publicada, o registro que só recebe linhas, o parecer da banca, o ato de resultado e a leitura pelo Ingresso passam a ser regidos pela [ADR-0196](0196-o-calculo-da-classificacao-e-feito-por-processo-inteiro-e-fica-registrado-sem-mudar.md). A ordem de ocupação das modalidades e o quadro de remanejamento vêm da configuração publicada, e não da `ConfiguracaoCascataRemanejamento` registrada na Emenda 1.
+
+**Consequências.** A referência a «ADR própria sobre orquestração da classificação» fica cumprida quanto à execução e ao registro; o risco de pressão de memória em processos com muitos cursos continua aberto. A parte do desenho original sobre o remanejamento fica subordinada à [ADR-0196](0196-o-calculo-da-classificacao-e-feito-por-processo-inteiro-e-fica-registrado-sem-mudar.md) no que ela decide.
