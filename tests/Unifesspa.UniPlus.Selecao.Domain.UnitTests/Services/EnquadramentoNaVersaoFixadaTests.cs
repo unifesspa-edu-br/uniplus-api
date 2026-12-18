@@ -144,6 +144,78 @@ public sealed class EnquadramentoNaVersaoFixadaTests
         pedidas.Dados.Should().Contain("DATA_NASCIMENTO");
     }
 
+    [Fact(DisplayName = "O parentesco pede também o subitem que decide sua exibição")]
+    public void Pedidas_ParentescoComExibicaoCondicional_PedeOSubitemCitado()
+    {
+        PredicadoDnf quandoMora = PredicadoDnf.CriarDeCondicoesAgrupadas([(0, CondicaoDnf.Criar(
+            "MORA_COM_O_CANDIDATO", Operador.Igual, JsonSerializer.SerializeToElement(true)).Value!)]).Value!;
+        DefinicaoGrupo familia = new("FAMILIA_INSCRICAO", null, Obrigatoriedade.Sempre, 1, null,
+            [new("MORA_COM_O_CANDIDATO", null, Obrigatoriedade.Sempre, []), new(CandidatoComoMembro.DadoParentesco, quandoMora, Obrigatoriedade.Sempre, []),
+                new("PROPRIEDADE_RURAL", null, Obrigatoriedade.Sempre, [])], incluiCandidato: true);
+        DefinicaoFormulario definicao = new([new DefinicaoPagina(Pagina, null, [], [familia])], [], [],
+            [new DefinicaoAgregado("PROPRIEDADE_NA_FAMILIA", "FAMILIA_INSCRICAO", "PROPRIEDADE_RURAL", OperacaoAgregado.Existe)]);
+        ContextoDaVersaoFixada contexto = Contexto() with { Configuracao = Configuracao(derivaModalidade: false) with { Definicao = definicao } };
+        RespostasPedidas pedidas = new EnquadramentoNaVersaoFixada(contexto, Regra(Condicao("PROPRIEDADE_NA_FAMILIA", Operador.Igual, true))).Pedidas;
+
+        pedidas.SubitensPorGrupo["FAMILIA_INSCRICAO"].Should().BeEquivalentTo(["MORA_COM_O_CANDIDATO", CandidatoComoMembro.DadoParentesco, "PROPRIEDADE_RURAL"]);
+    }
+
+    [Fact(DisplayName = "O agregado considera os subitens lidos sem exigir os demais")]
+    public void Avaliar_GrupoComSubitemObrigatorioNaoLido_ApuraOAgregado()
+    {
+        PredicadoDnf quandoTrabalha = PredicadoDnf.CriarDeCondicoesAgrupadas([(0, CondicaoDnf.Criar(
+            "TRABALHA_NO_CAMPO", Operador.Igual, JsonSerializer.SerializeToElement(true)).Value!)]).Value!;
+        DefinicaoGrupo familia = new("FAMILIA_INSCRICAO", null, Obrigatoriedade.Sempre, 0, null,
+            [new DefinicaoItem("TRABALHA_NO_CAMPO", null, Obrigatoriedade.Sempre, []),
+                new DefinicaoItem("PROPRIEDADE_RURAL", quandoTrabalha, Obrigatoriedade.Sempre, []),
+                new DefinicaoItem("NOME_MEMBRO_FAMILIA", null, Obrigatoriedade.Sempre, [])], incluiCandidato: false);
+        DefinicaoFormulario definicao = new([new DefinicaoPagina(Pagina, null, [], [familia])], [],
+            [], [new DefinicaoAgregado("PROPRIEDADE_NA_FAMILIA", "FAMILIA_INSCRICAO", "PROPRIEDADE_RURAL", OperacaoAgregado.Existe)]);
+        ContextoDaVersaoFixada contexto = Contexto() with { Configuracao = Configuracao(derivaModalidade: false) with { Definicao = definicao } };
+
+        EnquadramentoDaInscricao apurado = Avaliar(contexto, Condicao("PROPRIEDADE_NA_FAMILIA", Operador.Igual, true), LidaComFamilia());
+
+        apurado.PorCondicao[0][0].Should().Be(Ternario.Verdadeiro);
+    }
+
+    [Fact(DisplayName = "O grupo reconhece o candidato ao apurar propriedade sem pedir nascimento")]
+    public void Avaliar_GrupoComCandidatoEPropriedade_ApuraSemNascimento()
+    {
+        DefinicaoGrupo familia = new("FAMILIA_INSCRICAO", null, Obrigatoriedade.Sempre, 1, null,
+            [new(CandidatoComoMembro.DadoParentesco, null, Obrigatoriedade.Sempre, []),
+                new("PROPRIEDADE_RURAL", null, Obrigatoriedade.Sempre, []), new("NOME_MEMBRO_FAMILIA", null, Obrigatoriedade.Sempre, [])], true);
+        DefinicaoFormulario definicao = new([new DefinicaoPagina(Pagina, null, [], [familia])], [], [],
+            [new DefinicaoAgregado("PROPRIEDADE_NA_FAMILIA", "FAMILIA_INSCRICAO", "PROPRIEDADE_RURAL", OperacaoAgregado.Existe)]);
+        ContextoDaVersaoFixada contexto = Contexto() with { Configuracao = Configuracao(derivaModalidade: false) with { Definicao = definicao } };
+        EnquadramentoNaVersaoFixada enquadramento = new(contexto, Regra(Condicao("PROPRIEDADE_NA_FAMILIA", Operador.Igual, true)));
+
+        enquadramento.Pedidas.SubitensPorGrupo["FAMILIA_INSCRICAO"].Should().BeEquivalentTo(["PROPRIEDADE_RURAL", CandidatoComoMembro.DadoParentesco]);
+        enquadramento.Pedidas.Dados.Should().NotContain("DATA_NASCIMENTO");
+        enquadramento.Avaliar(LidaComCandidato(), null, []).PorCondicao[0][0].Should().Be(Ternario.Verdadeiro);
+    }
+
+    private static RespostasLidasParaOEnquadramento LidaComCandidato()
+    {
+        Dictionary<string, JsonElement> respostas = new()
+        {
+            [CandidatoComoMembro.DadoParentesco] = JsonSerializer.SerializeToElement(CandidatoComoMembro.ProprioCandidato),
+            ["PROPRIEDADE_RURAL"] = JsonSerializer.SerializeToElement(true)
+        };
+        Dictionary<string, IReadOnlyList<OcorrenciaDeGrupoInscricao>> grupos = new() { ["FAMILIA_INSCRICAO"] = [new("1", respostas)] };
+        return new(Guid.CreateVersion7(), 3, FormularioDaInscricao.Reidratar(Guid.CreateVersion7(),
+            PreenchimentoDoCandidato.Criar(OpcoesDeCursoDaInscricao.Reidratar(null, null), new Dictionary<string, JsonElement>(), grupos, []),
+            new Dictionary<string, JsonElement>(), new Dictionary<string, DefinicaoDaResposta>(), FormulariosDasRespostas.Vazio, null));
+    }
+
+    private static RespostasLidasParaOEnquadramento LidaComFamilia()
+    {
+        Dictionary<string, JsonElement> respostas = new() { ["TRABALHA_NO_CAMPO"] = JsonSerializer.SerializeToElement(true), ["PROPRIEDADE_RURAL"] = JsonSerializer.SerializeToElement(true) };
+        Dictionary<string, IReadOnlyList<OcorrenciaDeGrupoInscricao>> grupos = new() { ["FAMILIA_INSCRICAO"] = [new("1", respostas)] };
+        return new(Guid.CreateVersion7(), 3, FormularioDaInscricao.Reidratar(Guid.CreateVersion7(),
+            PreenchimentoDoCandidato.Criar(OpcoesDeCursoDaInscricao.Reidratar(null, null), new Dictionary<string, JsonElement>(), grupos, []), new Dictionary<string, JsonElement>(),
+            new Dictionary<string, DefinicaoDaResposta>(), FormulariosDasRespostas.Vazio, null));
+    }
+
     private static EnquadramentoDaInscricao Avaliar(ContextoDaVersaoFixada contexto, CondicaoDeHomologacao condicao,
         RespostasLidasParaOEnquadramento lida, IReadOnlyList<DatasDeReferenciaDosDados.DataDoDado>? datas = null) =>
         new EnquadramentoNaVersaoFixada(contexto, Regra(condicao)).Avaliar(lida, envio: null, datas ?? []);

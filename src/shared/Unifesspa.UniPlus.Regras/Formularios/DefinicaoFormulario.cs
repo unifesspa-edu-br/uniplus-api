@@ -44,7 +44,7 @@ public sealed record DefinicaoFormulario
         Agregados = [.. sobreGrupos];
     }
 
-    public IReadOnlyList<DefinicaoPagina> Paginas { get; }
+    public IReadOnlyList<DefinicaoPagina> Paginas { get; private init; }
 
     public IReadOnlyList<DefinicaoTermo> Termos { get; }
 
@@ -52,6 +52,13 @@ public sealed record DefinicaoFormulario
 
     /// <summary>Os dados agregados sobre os grupos repetíveis, citáveis fora do grupo (ADR-0138).</summary>
     public IReadOnlyList<DefinicaoAgregado> Agregados { get; }
+
+    /// <summary>Limita os subitens para avaliar o que foi lido sem exigir respostas não buscadas.</summary>
+    public DefinicaoFormulario ComOsSubitensDosGrupos(IReadOnlyDictionary<string, IReadOnlySet<string>> subitensPorGrupo)
+    {
+        ArgumentNullException.ThrowIfNull(subitensPorGrupo);
+        return this with { Paginas = [.. Paginas.Select(pagina => pagina.ComOsSubitensDosGrupos(subitensPorGrupo))] };
+    }
 
     internal List<(DefinicaoPagina Pagina, DefinicaoItem Item)> ItensDasPaginas() =>
         [.. Paginas.SelectMany(static pagina => pagina.Itens.Select(item => (pagina, item)))];
@@ -142,7 +149,10 @@ public sealed record DefinicaoPagina
     public IReadOnlyList<DefinicaoItem> Itens { get; }
 
     /// <summary>Os grupos repetíveis da página, cada um uma lista de ocorrências (UNI-REQ-0146).</summary>
-    public IReadOnlyList<DefinicaoGrupo> Grupos { get; }
+    public IReadOnlyList<DefinicaoGrupo> Grupos { get; private init; }
+
+    internal DefinicaoPagina ComOsSubitensDosGrupos(IReadOnlyDictionary<string, IReadOnlySet<string>> subitensPorGrupo) =>
+        this with { Grupos = [.. Grupos.Select(grupo => grupo.ComOsSubitensDosGrupos(subitensPorGrupo))] };
 }
 
 /// <summary>
@@ -194,7 +204,12 @@ public sealed record DefinicaoGrupo
 
     /// <summary>O máximo de ocorrências; nulo quando o grupo aceita qualquer quantidade.</summary>
     public int? Maximo { get; }
-    public IReadOnlyList<DefinicaoItem> Subitens { get; }
+    public IReadOnlyList<DefinicaoItem> Subitens { get; private init; }
+
+    internal DefinicaoGrupo ComOsSubitensDosGrupos(IReadOnlyDictionary<string, IReadOnlySet<string>> subitensPorGrupo) =>
+        subitensPorGrupo.TryGetValue(Codigo, out IReadOnlySet<string>? pedidos)
+            ? this with { Subitens = [.. Subitens.Where(item => pedidos.Contains(item.DadoCodigo))] }
+            : this;
 
     /// <summary>O próprio candidato é um dos membros: a lista tem exatamente uma ocorrência dele.</summary>
     public bool IncluiCandidato { get; }

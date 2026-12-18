@@ -32,14 +32,24 @@ internal sealed class EnquadramentoNaVersaoFixada
     private readonly RegraDeHomologacaoDasInscricoes _regra;
     private readonly DependenciasDaAvaliacao _dependencias;
     private readonly IReadOnlySet<string> _derivados;
+    private readonly Dictionary<string, IReadOnlySet<string>> _subitens;
+    private readonly bool _precisaDoNascimentoDoCandidato;
 
     internal EnquadramentoNaVersaoFixada(ContextoDaVersaoFixada contexto, RegraDeHomologacaoDasInscricoes regra)
     {
-        _contexto = contexto;
         _regra = regra;
         string[] citados = DadosCitados(regra);
         _dependencias = AvaliacaoDaInscricao.DependenciasDosDadosCitados(contexto.Configuracao, citados);
         _derivados = AvaliacaoDaInscricao.DerivadosDoSistemaAlcancados(contexto.Configuracao, citados);
+        _subitens = _dependencias.Grupos.ToDictionary(grupo => grupo, grupo => (IReadOnlySet<string>)SubitensPedidos(contexto.Configuracao.Definicao, grupo), StringComparer.Ordinal);
+        _precisaDoNascimentoDoCandidato = contexto.Configuracao.Definicao.Paginas.SelectMany(static pagina => pagina.Grupos)
+            .Any(grupo => grupo.IncluiCandidato && _subitens.TryGetValue(grupo.Codigo, out IReadOnlySet<string>? pedidos) && pedidos.Contains(IdadeDoMembro.Nascimento));
+        _contexto = contexto with
+        {
+            Configuracao = contexto.Configuracao with { Definicao = contexto.Configuracao.Definicao.ComOsSubitensDosGrupos(_subitens) },
+            ConfiguracaoDaPrimeiraOpcao = contexto.ConfiguracaoDaPrimeiraOpcao with { Definicao = contexto.ConfiguracaoDaPrimeiraOpcao.Definicao.ComOsSubitensDosGrupos(_subitens) },
+            ConfiguracaoDaSegundaOpcao = contexto.ConfiguracaoDaSegundaOpcao is { } segunda ? segunda with { Definicao = segunda.Definicao.ComOsSubitensDosGrupos(_subitens) } : null,
+        };
     }
 
     internal static string[] DadosCitados(RegraDeHomologacaoDasInscricoes regra) =>
@@ -61,26 +71,25 @@ internal sealed class EnquadramentoNaVersaoFixada
     {
         get
         {
-            Dictionary<string, IReadOnlySet<string>> subitens = _dependencias.Grupos.ToDictionary(static grupo => grupo, SubitensPedidos, StringComparer.Ordinal);
-            IEnumerable<string> doCandidato = subitens.Values.Any(static pedidos => pedidos.Contains(CandidatoComoMembro.DadoParentesco)) ? [NascimentoDoCandidato] : [];
+            IEnumerable<string> doCandidato = _precisaDoNascimentoDoCandidato ? [NascimentoDoCandidato] : [];
             return new(new HashSet<string>(_dependencias.Dados.Where(static dado => !dado.Contains('.', StringComparison.Ordinal)).Concat(_derivados).Concat(doCandidato),
-                StringComparer.Ordinal), subitens);
+                StringComparer.Ordinal), _subitens);
         }
     }
 
-    private IReadOnlySet<string> SubitensPedidos(string grupo)
+    private HashSet<string> SubitensPedidos(DefinicaoFormulario formulario, string grupo)
     {
-        DefinicaoGrupo? definicao = _contexto.Configuracao.Definicao.Paginas.SelectMany(static pagina => pagina.Grupos).FirstOrDefault(g => g.Codigo == grupo);
+        DefinicaoGrupo? definicao = formulario.Paginas.SelectMany(static pagina => pagina.Grupos).FirstOrDefault(g => g.Codigo == grupo);
         IReadOnlyList<DefinicaoItem> subitens = definicao?.Subitens ?? [];
         Queue<string> pendentes = new(_dependencias.Dados.Where(dado => dado.StartsWith(grupo + ".", StringComparison.Ordinal))
             .Select(dado => dado[(grupo.Length + 1)..]).SelectMany(DerivadosDoSistema.DependenciasDoMembro));
+        if (definicao?.IncluiCandidato == true) pendentes.Enqueue(CandidatoComoMembro.DadoParentesco);
         HashSet<string> pedidos = new(StringComparer.Ordinal);
         while (pendentes.TryDequeue(out string? subitem))
         {
             if (!pedidos.Add(subitem)) continue;
             foreach (string citado in subitens.Where(s => s.DadoCodigo == subitem).SelectMany(static s => s.DadosCitados).SelectMany(DerivadosDoSistema.DependenciasDoMembro)) pendentes.Enqueue(citado);
         }
-        if (definicao?.IncluiCandidato == true && pedidos.Contains(IdadeDoMembro.Nascimento)) pedidos.Add(CandidatoComoMembro.DadoParentesco);
         return pedidos;
     }
 
