@@ -19310,6 +19310,27 @@
           }
         }
       },
+      "BancaDeHomologacaoDto": {
+        "required": [
+          "faseId",
+          "bancaId",
+          "nome"
+        ],
+        "type": "object",
+        "properties": {
+          "faseId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "bancaId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "nome": {
+            "type": "string"
+          }
+        }
+      },
       "BancaRequeridaDto": {
         "required": [
           "id",
@@ -19943,7 +19964,8 @@
           "importarRetornoDoInep",
           "consultarRetornoDoInep",
           "consultarEnviosDoInep",
-          "decidirHomologacao"
+          "decidirHomologacao",
+          "bancasDeHomologacao"
         ],
         "type": "object",
         "properties": {
@@ -19961,6 +19983,12 @@
           },
           "decidirHomologacao": {
             "type": "boolean"
+          },
+          "bancasDeHomologacao": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BancaDeHomologacaoDto"
+            }
           }
         }
       },
