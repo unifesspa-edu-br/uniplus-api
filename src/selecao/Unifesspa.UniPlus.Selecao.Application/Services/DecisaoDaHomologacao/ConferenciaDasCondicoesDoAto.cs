@@ -3,7 +3,6 @@ namespace Unifesspa.UniPlus.Selecao.Application.Services.DecisaoDaHomologacao;
 using Unifesspa.UniPlus.Authorization.Abstractions;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Regras.Enums;
-using Unifesspa.UniPlus.Selecao.Application.Commands.ComposicaoDasBancas;
 using Unifesspa.UniPlus.Selecao.Application.Services.AcessoPelaBanca;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Errors;
@@ -12,8 +11,6 @@ using Unifesspa.UniPlus.Selecao.Domain.MotivosDeDecisao;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Bancas;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Cronograma;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
-
-using BancaResolvida = Unifesspa.UniPlus.Selecao.Domain.ComposicaoDasBancas.AtuacaoEmBancaParalela.BancaResolvida;
 
 internal sealed record CondicoesDoAto(HomologacaoResolvida? Homologacao, IReadOnlyList<FieldError> Recusas,
     ConfiguracaoVigente? Versao = null, Guid ProcessoId = default, FiltroDeModalidades? FiltroDaBanca = null);
@@ -38,12 +35,8 @@ internal sealed class ConferenciaDasCondicoesDoAto(
             await ConferirFaseAnteriorAsync(ato, processoId, instante, recusas, ct).ConfigureAwait(false);
         }
         await ConferirDesignacaoAsync(ato, processoId, recusas, ct).ConfigureAwait(false);
-        return new(homologacao, recusas, versao, processoId, FiltroDaBanca(versao, ato));
+        return new(homologacao, recusas, versao, processoId, AlcanceDaBancaNasInscricoes.FiltroDa(versao, ato));
     }
-
-    private static FiltroDeModalidades? FiltroDaBanca(ConfiguracaoVigente? versao, AtoAutorizadoDaBanca ato) =>
-        versao is not null && BancasResolvidasDaConfiguracao.Das(versao.Configuracao).TryGetValue(ato.Vinculos.BancaId, out BancaResolvida? banca)
-            ? banca.Filtro : null;
 
     private async Task<ConfiguracaoVigente?> ConferirVersaoAsync(AtoAutorizadoDaBanca ato, Guid processoId, DateTimeOffset instante, List<FieldError> recusas, CancellationToken ct)
     {
