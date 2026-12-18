@@ -81,6 +81,10 @@ public sealed class DefinirCronogramaFasesCommandValidator : AbstractValidator<D
         fase.RuleForEach(f => f.Produtos)
             .NotNull()
             .WithMessage("Item de produto da fase não pode ser nulo.");
+
+        fase.RuleForEach(f => f.Assinantes)
+            .NotNull()
+            .WithMessage("Item da lista de assinantes não pode ser nulo.");
     }
 
     // Forma do item, e só ela. Quando os candidatos atendidos pela banca precisam ser declarados e quando duas bancas atendem os
