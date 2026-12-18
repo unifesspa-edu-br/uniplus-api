@@ -129,6 +129,45 @@ public sealed class ComprovanteGravadoDaInscricaoTests
         await ConferirComprovanteDaSegundaOpcaoAsync(original.Id, segundaOferta, daSegunda);
     }
 
+    [Fact]
+    public async Task ModalidadesMaisRecentes_DesempataPorInstanteEId_EmUmaConsultaComMilIds()
+    {
+        Inscricao inscricao = NovaInscricao(PersonasDeTeste.FernandaDrumond, Guid.CreateVersion7());
+        DateTimeOffset instante = new(2026, 10, 10, 12, 0, 0, TimeSpan.Zero);
+        ComprovanteInscricao antigo = Enviar(inscricao, "000903", EnvioComModalidade("ANTIGA", instante.AddMinutes(-1))).Value!;
+        ComprovanteInscricao primeiro = Enviar(inscricao, "000903", EnvioComModalidade("PRIMEIRA", instante)).Value!;
+        ComprovanteInscricao segundo = Enviar(inscricao, "000903", EnvioComModalidade("SEGUNDA", instante)).Value!;
+        await _cenario.GravarAsync(inscricao, antigo, primeiro, segundo);
+        Guid[] ids = Enumerable.Range(0, 999).Select(_ => Guid.NewGuid()).Append(inscricao.Id).ToArray();
+        await using UniPlusDbContext contexto = _cenario.CriarDbContext();
+        IReadOnlyDictionary<Guid, CodigosDeModalidadeDaInscricao> resultado = await _cenario.Comprovantes(contexto)
+            .ObterModalidadesDoComprovanteMaisRecenteAsync(ids);
+        string esperado = primeiro.Id.CompareTo(segundo.Id) > 0 ? "PRIMEIRA" : "SEGUNDA";
+        resultado.Should().ContainSingle().Which.Value.Primeira.Should().Equal(esperado);
+    }
+
+    [Fact]
+    public async Task ModalidadesMaisRecentes_SemModalidade_NaoRetornaInscricao()
+    {
+        Inscricao inscricao = NovaInscricao(PersonasDeTeste.KevinCarvalho, Guid.CreateVersion7());
+        DateTimeOffset instante = new(2026, 10, 10, 12, 0, 0, TimeSpan.Zero);
+        ComprovanteInscricao antigo = Enviar(inscricao, "000904", EnvioComModalidade("AC", instante)).Value!;
+        ComprovanteInscricao envio = Enviar(inscricao, "000904", new ConteudoDoEnvio { Instante = instante.AddMinutes(1) }).Value!;
+        await _cenario.GravarAsync(inscricao, antigo, envio);
+        await using UniPlusDbContext contexto = _cenario.CriarDbContext();
+        IReadOnlyDictionary<Guid, CodigosDeModalidadeDaInscricao> resultado = await _cenario.Comprovantes(contexto).ObterModalidadesDoComprovanteMaisRecenteAsync([inscricao.Id]);
+        resultado.Should().BeEmpty();
+    }
+
+    private static ConteudoDoEnvio EnvioComModalidade(string codigo, DateTimeOffset instante) => new()
+    {
+        Instante = instante,
+        Avaliacao = FormularioDeTeste.AvaliacaoSemOcultos with
+        {
+            Modalidades = ModalidadesConcorrendo([new(codigo, codigo, 0)]),
+        },
+    };
+
     private static ConteudoDoEnvio ComNomeSocial(string nomeSocial, DateTimeOffset instante) =>
         new() { Respostas = Respostas(("NOME_SOCIAL", nomeSocial)), Instante = instante };
 

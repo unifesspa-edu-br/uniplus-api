@@ -13,17 +13,22 @@ public sealed class InscricoesDaApuracao(IInscricaoRepository inscricoes)
     internal async Task<Result<IReadOnlyList<ResumoDaInscricaoDoProcesso>>> SelecionarAsync(Guid processoId, IReadOnlyCollection<Guid>? ids, CancellationToken ct)
     {
         if (ids is null) return Result<IReadOnlyList<ResumoDaInscricaoDoProcesso>>.Success(await ListarAsync(processoId, ct).ConfigureAwait(false));
-        Guid[] pedidos = [.. ids];
-        IReadOnlyList<ResumoDaInscricaoDoProcesso> resumos = await inscricoes.ObterResumosAsync(processoId, pedidos, new(false, false), ct).ConfigureAwait(false);
+        SelecaoDasInscricoes selecao = await SelecionarComRecusasAsync(processoId, [.. ids], ct).ConfigureAwait(false);
+        return selecao.Recusas.Count > 0 ? Result<IReadOnlyList<ResumoDaInscricaoDoProcesso>>.ValidationFailure(selecao.Recusas)
+            : Result<IReadOnlyList<ResumoDaInscricaoDoProcesso>>.Success(selecao.Resumos);
+    }
+
+    internal async Task<SelecaoDasInscricoes> SelecionarComRecusasAsync(Guid processoId, IReadOnlyList<Guid> ids, CancellationToken ct)
+    {
+        IReadOnlyList<ResumoDaInscricaoDoProcesso> resumos = await inscricoes.ObterResumosAsync(processoId, ids, new(false, false), ct).ConfigureAwait(false);
         Dictionary<Guid, ResumoDaInscricaoDoProcesso> porId = resumos.DistinctBy(static resumo => resumo.Id).ToDictionary(static resumo => resumo.Id);
         List<FieldError> recusas = [];
-        for (int i = 0; i < pedidos.Length; i++)
+        for (int i = 0; i < ids.Count; i++)
         {
-            DomainError? recusa = Recusa(porId.GetValueOrDefault(pedidos[i]));
+            DomainError? recusa = Recusa(porId.GetValueOrDefault(ids[i]));
             if (recusa is not null) recusas.Add(new FieldError($"inscricaoIds[{i}]", recusa));
         }
-        return recusas.Count > 0 ? Result<IReadOnlyList<ResumoDaInscricaoDoProcesso>>.ValidationFailure(recusas)
-            : Result<IReadOnlyList<ResumoDaInscricaoDoProcesso>>.Success([.. porId.Values.OrderBy(static resumo => resumo.Id)]);
+        return new([.. porId.Values.Where(r => Recusa(r) is null).OrderBy(static r => r.Id)], recusas);
     }
 
     private static DomainError? Recusa(ResumoDaInscricaoDoProcesso? inscricao) => inscricao is null
@@ -47,3 +52,5 @@ public sealed class InscricoesDaApuracao(IInscricaoRepository inscricoes)
         return [.. enviadas.DistinctBy(static item => item.Id).OrderBy(static item => item.Id)];
     }
 }
+
+internal sealed record SelecaoDasInscricoes(IReadOnlyList<ResumoDaInscricaoDoProcesso> Resumos, IReadOnlyList<FieldError> Recusas);

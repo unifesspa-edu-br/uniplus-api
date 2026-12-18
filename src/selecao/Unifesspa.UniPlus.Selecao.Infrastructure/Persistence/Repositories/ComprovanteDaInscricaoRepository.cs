@@ -38,6 +38,21 @@ public sealed class ComprovanteDaInscricaoRepository : IComprovanteDaInscricaoRe
             .ConfigureAwait(false);
     }
 
+    public async Task<IReadOnlyDictionary<Guid, CodigosDeModalidadeDaInscricao>> ObterModalidadesDoComprovanteMaisRecenteAsync(
+        IReadOnlyCollection<Guid> inscricoes, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(inscricoes);
+        var comprovantes = await _dbContext.ComprovantesInscricao.AsNoTracking()
+            .Where(c => inscricoes.Contains(c.InscricaoId))
+            .GroupBy(c => c.InscricaoId)
+            .Select(g => g.OrderByDescending(c => c.Instante).ThenByDescending(c => c.Id)
+                .Select(c => new { c.InscricaoId, c.Modalidades, c.ModalidadesSegundaOpcao }).First())
+            .ToListAsync(cancellationToken).ConfigureAwait(false);
+        return comprovantes.Where(c => c.Modalidades is not null || c.ModalidadesSegundaOpcao is not null)
+            .ToDictionary(c => c.InscricaoId, c => new CodigosDeModalidadeDaInscricao(
+                [.. (c.Modalidades ?? []).Select(m => m.Codigo)], [.. (c.ModalidadesSegundaOpcao ?? []).Select(m => m.Codigo)]));
+    }
+
     public async Task<ComprovanteNaPosicao?> ObterComprovanteAsync(
         Guid inscricaoId, int numero, CancellationToken cancellationToken = default)
     {

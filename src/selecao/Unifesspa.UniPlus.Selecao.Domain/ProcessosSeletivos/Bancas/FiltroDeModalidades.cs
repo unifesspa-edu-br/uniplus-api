@@ -18,6 +18,8 @@ internal sealed record FiltroDeModalidades(bool Declarado, IReadOnlyList<string>
         return new(declarado, [.. modalidades.Select(static modalidade => modalidade.Codigo).Distinct(StringComparer.Ordinal)]);
     }
 
+    internal bool AlcancaInscricao(CodigosDeModalidadeDaInscricao modalidades) => !Declarado || modalidades.Todos.Any(Atende);
+
     internal bool Atende(string codigo) => Declarado && Codigos.Contains(codigo, StringComparer.Ordinal);
 
     /// <summary>Se as duas bancas atendem exatamente o mesmo público, caso em que julgam em paralelo.</summary>
