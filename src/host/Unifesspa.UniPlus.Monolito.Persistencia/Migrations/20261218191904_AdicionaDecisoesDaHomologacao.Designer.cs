@@ -13,7 +13,7 @@ using Unifesspa.UniPlus.Monolito.Persistencia;
 namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
 {
     [DbContext(typeof(MonolitoDbContext))]
-    [Migration("20261218134753_AdicionaDecisoesDaHomologacao")]
+    [Migration("20261218191904_AdicionaDecisoesDaHomologacao")]
     partial class AdicionaDecisoesDaHomologacao
     {
         /// <inheritdoc />
