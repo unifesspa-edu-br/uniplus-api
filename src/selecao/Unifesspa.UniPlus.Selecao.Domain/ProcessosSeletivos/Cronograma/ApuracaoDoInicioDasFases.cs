@@ -29,6 +29,14 @@ internal static class ApuracaoDoInicioDasFases
     internal static IReadOnlyList<DadoQuePodeIniciarAFase> PrimeirosDaPropriaFase(ContextoDaApuracaoDoInicio contexto) =>
         [.. contexto.DaPropriaFase.GroupBy(static d => d.Dado.TipoFaseOrigemId).Select(dados => PrimeiroQueInicia(contexto, dados)).OfType<InicioApurado>().Select(static i => i.Dado)];
 
+    internal static Result<DateTimeOffset> PodeIniciarPorRegistro(ContextoDaApuracaoDoInicio contexto, DadoQuePodeIniciarAFase dado)
+    {
+        FasesDaVersaoPublicada? versao = VersaoDoCronogramaDoDado(contexto, dado);
+        IReadOnlyList<Guid> exigidas = versao?.FasesAnterioresExigidas(dado.TipoFaseOrigemId) ?? [];
+        Dictionary<Guid, DateTimeOffset> conclusoes = ConclusoesDas(contexto, exigidas, versao);
+        return CondicoesDoInicioDaFase.PodeComecar(dado, exigidas, conclusoes, dado.Instante);
+    }
+
     private static InicioApurado? PrimeiroQueInicia(ContextoDaApuracaoDoInicio contexto, IEnumerable<DadoAAvaliar> dadosDaFase) =>
         dadosDaFase
             .Select(dado => InicioPeloDado(contexto, dado) is { } inicio ? new InicioApurado(dado.Dado, inicio) : null)
