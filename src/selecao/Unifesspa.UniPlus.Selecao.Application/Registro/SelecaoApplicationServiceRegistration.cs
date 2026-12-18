@@ -225,7 +225,8 @@ public static class SelecaoApplicationServiceRegistration
         services.AddScoped<InscricoesDaBancaNaConsulta>();
         services.AddScoped<ApuradorDaConsulta>();
         services.AddScoped<ProjetorDaApuracao>();
-        services.AddScoped<ConsultaDaHomologacao>();
+        services.AddScoped<ApuracaoPaginadaDaHomologacao>();
+        services.AddScoped<ConsultaDaApuracaoDaHomologacao>();
         services.AddScoped<DatasDeReferenciaDasVersoesDivulgadas>();
         services.AddScoped<ApuracaoDoEnquadramento>();
         services.AddScoped<IApuracaoDaHomologacao, ApuracaoDaHomologacao>();

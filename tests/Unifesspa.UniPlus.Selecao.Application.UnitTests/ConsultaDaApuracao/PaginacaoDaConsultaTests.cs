@@ -39,7 +39,7 @@ public sealed class PaginacaoDaConsultaTests
     public async Task Consultar_CursorDeOutraForma_RecusaAntesDeRegistrarAcesso()
     {
         DecisoesDeAcessoDeTeste pessoa = Pessoa();
-        (ConsultaDaHomologacao servico, ConsultarApuracaoDaHomologacaoQuery query) = await PrepararAsync(pessoa);
+        (ConsultaDaApuracaoDaHomologacao servico, ConsultarApuracaoDaHomologacaoQuery query) = await PrepararAsync(pessoa);
         query = query with { Pagina = new(_primeira, "outra-forma", 1, PaginationDirection.Next) };
         Func<Task> consultar = async () => await servico.ConsultarAsync(query, CancellationToken.None);
         await consultar.Should().ThrowAsync<CursorAnchorMismatchException>();
@@ -50,7 +50,7 @@ public sealed class PaginacaoDaConsultaTests
     public async Task Consultar_LimiteDeUmaInscricao_RegistraSomenteAPagina()
     {
         DecisoesDeAcessoDeTeste pessoa = Pessoa();
-        (ConsultaDaHomologacao servico, ConsultarApuracaoDaHomologacaoQuery query) = await PrepararAsync(pessoa);
+        (ConsultaDaApuracaoDaHomologacao servico, ConsultarApuracaoDaHomologacaoQuery query) = await PrepararAsync(pessoa);
         Result<ConsultarApuracaoDaHomologacaoResult> resultado = await servico.ConsultarAsync(query, CancellationToken.None);
         resultado.Value!.Itens.Select(static item => item.InscricaoId).Should().Equal(_primeira);
         resultado.Value.Total.Should().Be(2);
@@ -62,7 +62,7 @@ public sealed class PaginacaoDaConsultaTests
     public async Task Consultar_FiltroDeSugestao_ApresentaTotalFiltrado()
     {
         DecisoesDeAcessoDeTeste pessoa = Pessoa();
-        (ConsultaDaHomologacao servico, ConsultarApuracaoDaHomologacaoQuery query) = await PrepararAsync(pessoa);
+        (ConsultaDaApuracaoDaHomologacao servico, ConsultarApuracaoDaHomologacaoQuery query) = await PrepararAsync(pessoa);
         Result<ConsultarApuracaoDaHomologacaoResult> resultado = await servico.ConsultarAsync(query with { Sugestao = SugestaoPedida.NaoDeferir }, CancellationToken.None);
         resultado.Value!.Itens.Select(static item => item.InscricaoId).Should().Equal(_segunda);
         resultado.Value.Total.Should().Be(1);
@@ -73,7 +73,7 @@ public sealed class PaginacaoDaConsultaTests
     public async Task Consultar_FiltroDeNumero_RetornaSomenteInscricaoCorrespondente()
     {
         DecisoesDeAcessoDeTeste pessoa = Pessoa();
-        (ConsultaDaHomologacao servico, ConsultarApuracaoDaHomologacaoQuery query) = await PrepararAsync(pessoa);
+        (ConsultaDaApuracaoDaHomologacao servico, ConsultarApuracaoDaHomologacaoQuery query) = await PrepararAsync(pessoa);
         Result<ConsultarApuracaoDaHomologacaoResult> resultado = await servico.ConsultarAsync(query with { NumeroDaInscricao = "B" }, CancellationToken.None);
         resultado.Value!.Itens.Select(static item => item.InscricaoId).Should().Equal(_segunda);
         resultado.Value.Total.Should().Be(1);
@@ -82,7 +82,7 @@ public sealed class PaginacaoDaConsultaTests
     [Fact]
     public async Task Consultar_ComDadosCalculados_NaoGravaInscricoes()
     {
-        (ConsultaDaHomologacao servico, ConsultarApuracaoDaHomologacaoQuery query) = await PrepararAsync(Pessoa());
+        (ConsultaDaApuracaoDaHomologacao servico, ConsultarApuracaoDaHomologacaoQuery query) = await PrepararAsync(Pessoa());
         Result<ConsultarApuracaoDaHomologacaoResult> resultado = await servico.ConsultarAsync(query, CancellationToken.None);
         resultado.IsSuccess.Should().BeTrue();
         await _inscricoes.DidNotReceiveWithAnyArgs().AdicionarAsync(default!, default);
@@ -94,7 +94,7 @@ public sealed class PaginacaoDaConsultaTests
     private DecisoesDeAcessoDeTeste Pessoa() => new DecisoesDeAcessoDeTeste("teste", PermissaoSelecao.DadosPublicosConsultar,
         PermissaoSelecao.DadosInternosConsultar, PermissaoSelecao.LotesDoRetornoDoInepConsultar).DesignadaA(_banca);
 
-    private async Task<(ConsultaDaHomologacao, ConsultarApuracaoDaHomologacaoQuery)> PrepararAsync(DecisoesDeAcessoDeTeste pessoa)
+    private async Task<(ConsultaDaApuracaoDaHomologacao, ConsultarApuracaoDaHomologacaoQuery)> PrepararAsync(DecisoesDeAcessoDeTeste pessoa)
     {
         (ProdutoDaFase Preliminar, ProdutoDaFase Definitivo) produtos = CenarioDosProdutosPrevistos.Par();
         FaseCronograma fase = CenarioDaApuracaoDaHomologacao.CriarFase(CenarioDaApuracaoDaHomologacao.Regra(), [produtos.Preliminar]);
@@ -127,14 +127,14 @@ public sealed class PaginacaoDaConsultaTests
             [new(_primeira, SugestaoDaHomologacao.Deferir, [], null), new(_segunda, SugestaoDaHomologacao.NaoDeferir, [], null)],
             [new(_primeira, 1, "IDADE", JsonSerializer.SerializeToElement(20), new DateOnly(2027, 1, 1))]), [])));
 
-    private ConsultaDaHomologacao Servico(DecisoesDeAcessoDeTeste pessoa)
+    private ConsultaDaApuracaoDaHomologacao Servico(DecisoesDeAcessoDeTeste pessoa)
     {
         ConfiguracaoVigenteDoProcesso configuracoes = new(_cenario.Processos, _cenario.Codecs);
         ResolvedorDaOcorrenciaDaHomologacao resolvedor = new(configuracoes, new(_cenario.Atos, new(_cenario.Processos, _cenario.Codecs)));
         ProjetorDaApuracao projetor = new(new ProjetorDeItens(pessoa.Verificador, Substitute.For<IDecisoesDaRequisicao>()),
             new PortaDePermissaoPorPar<PermissaoSelecao>(), pessoa.Verificador);
         _relogio.GetUtcNow().Returns(CenarioDosProdutosPrevistos.Agora);
-        return new(configuracoes, resolvedor, projetor, new(new(new(_inscricoes)), _apuracao), new PaginadorDaApuracaoEmMemoria(), _cenario.Processos, _relogio);
+        return new(new(configuracoes, resolvedor, projetor, new(new(new(_inscricoes)), _apuracao), new PaginadorDaApuracaoEmMemoria(), _cenario.Processos, _relogio), projetor);
     }
 
     private ConsultarApuracaoDaHomologacaoQuery Query(FaseCronograma fase, Guid versao)

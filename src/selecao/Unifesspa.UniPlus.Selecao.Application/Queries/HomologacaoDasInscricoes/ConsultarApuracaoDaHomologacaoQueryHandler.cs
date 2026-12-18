@@ -8,7 +8,7 @@ public static class ConsultarApuracaoDaHomologacaoQueryHandler
 {
     [NonTransactional]
     public static Task<Result<ConsultarApuracaoDaHomologacaoResult>> Handle(
-        ConsultarApuracaoDaHomologacaoQuery query, ConsultaDaHomologacao consulta, CancellationToken cancellationToken)
+        ConsultarApuracaoDaHomologacaoQuery query, ConsultaDaApuracaoDaHomologacao consulta, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(query);
         ArgumentNullException.ThrowIfNull(consulta);

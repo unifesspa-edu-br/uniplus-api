@@ -99,7 +99,8 @@ public sealed class ApuracaoDaHomologacaoControllerTests
         bus.Send(Arg.Any<ConsultarApuracaoDaHomologacaoQuery>(), Arg.Any<CancellationToken>())
             .Returns(Result<ConsultarApuracaoDaHomologacaoResult>.Success(pagina));
         ControllerActionDescriptor acao = services.GetRequiredService<IActionDescriptorCollectionProvider>().ActionDescriptors.Items
-            .OfType<ControllerActionDescriptor>().Single(a => a.ControllerTypeInfo.AsType() == typeof(ApuracaoDaHomologacaoController));
+            .OfType<ControllerActionDescriptor>().Single(a => a.ControllerTypeInfo.AsType() == typeof(ApuracaoDaHomologacaoController)
+                && a.ActionName == nameof(ApuracaoDaHomologacaoController.Consultar));
         DefaultHttpContext contexto = new() { RequestServices = services };
         contexto.Items[AtoDaBancaNaRequisicao.Chave] = CriarAto();
         return new(bus, Substitute.For<IDomainErrorMapper>()) { ControllerContext = new ControllerContext { HttpContext = contexto, ActionDescriptor = acao } };
