@@ -20,7 +20,7 @@ internal sealed class DecisoesDaHomologacaoRepository(UniPlusDbContext context) 
                 && d.ItemDoEdital == ocorrencia.ItemDoEdital && d.CicloDoItem == ocorrencia.CicloDoItem
                 && inscricaoIds.Contains(d.InscricaoId)
                 && !decisoes.Any(o => o.SubstituiId == d.Id))
-            .Select(d => new { d.InscricaoId, Decisao = new DecisaoVigenteDaInscricao(d.Id, d.Resultado, d.MotivoId, d.TextoComplementar) })
+            .Select(d => new { d.InscricaoId, Decisao = new DecisaoVigenteDaInscricao(d.Id, d.Resultado, d.MotivoId, d.TextoComplementar, d.DecididoEm) })
             .ToDictionaryAsync(d => d.InscricaoId, d => d.Decisao, cancellationToken).ConfigureAwait(false);
     }
 

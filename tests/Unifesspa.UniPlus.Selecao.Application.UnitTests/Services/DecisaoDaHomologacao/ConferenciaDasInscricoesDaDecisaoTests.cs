@@ -206,13 +206,13 @@ internal sealed class CenarioInscricoes
             [new(Ids[0], SugestaoDaHomologacao.Deferir, [], null), new(Ids[2], SugestaoDaHomologacao.Deferir, [], null)], [dado])));
 
     internal void Vigente(Guid id, ResultadoDaDecisaoDaHomologacao resultado) => _decisoes.ObterVigentesAsync(default!, default!, default)
-        .ReturnsForAnyArgs(new Dictionary<Guid, DecisaoVigenteDaInscricao> { [id] = new(Guid.NewGuid(), resultado, Motivo, null) });
+        .ReturnsForAnyArgs(new Dictionary<Guid, DecisaoVigenteDaInscricao> { [id] = new(Guid.NewGuid(), resultado, Motivo, null, default) });
 
     internal void VigentesComTexto(TextoSensivelCifrado indisponivel, TextoSensivelCifrado disponivel) =>
         _decisoes.ObterVigentesAsync(default!, default!, default).ReturnsForAnyArgs(new Dictionary<Guid, DecisaoVigenteDaInscricao>
         {
-            [Ids[1]] = new(Guid.NewGuid(), ResultadoDaDecisaoDaHomologacao.Indeferida, Motivo, indisponivel),
-            [Ids[2]] = new(Guid.NewGuid(), ResultadoDaDecisaoDaHomologacao.Indeferida, Motivo, disponivel),
+            [Ids[1]] = new(Guid.NewGuid(), ResultadoDaDecisaoDaHomologacao.Indeferida, Motivo, indisponivel, default),
+            [Ids[2]] = new(Guid.NewGuid(), ResultadoDaDecisaoDaHomologacao.Indeferida, Motivo, disponivel, default),
         });
 
     internal Task<InscricoesAptas> ConferirAsync(string? resultado = "DEFERIDA", Guid? motivo = null, string? texto = null)
