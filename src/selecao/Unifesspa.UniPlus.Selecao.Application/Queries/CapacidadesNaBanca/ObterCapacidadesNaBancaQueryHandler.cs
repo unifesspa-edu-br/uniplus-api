@@ -40,9 +40,9 @@ public static class ObterCapacidadesNaBancaQueryHandler
         CapacidadesNaBancaDto capacidades, ResolvedorDoAtoDaBancaDaHomologacao homologacao,
         IVerificadorDeAcesso verificador, Guid processoId, CancellationToken cancellationToken)
     {
-        Result<bool> decidir = await CapacidadeDeDecidirHomologacao
+        Result<IReadOnlyList<BancaDeHomologacaoDto>> decidir = await CapacidadeDeDecidirHomologacao
             .ConsultarAsync(homologacao, verificador, processoId, cancellationToken).ConfigureAwait(false);
         return decidir.IsFailure ? Result<CapacidadesNaBancaDto>.Failure(decidir.Error!)
-            : Result<CapacidadesNaBancaDto>.Success(capacidades with { DecidirHomologacao = decidir.Value });
+            : Result<CapacidadesNaBancaDto>.Success(capacidades with { DecidirHomologacao = decidir.Value!.Count > 0, BancasDeHomologacao = decidir.Value });
     }
 }
