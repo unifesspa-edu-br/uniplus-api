@@ -1,5 +1,6 @@
 namespace Unifesspa.UniPlus.Selecao.IntegrationTests.NotasDoEnem;
 
+using System.Globalization;
 using System.Net;
 using System.Net.Http.Json;
 
@@ -28,7 +29,8 @@ using Unifesspa.UniPlus.Testes.Compartilhado;
 [Trait("Category", "Integration")]
 public sealed class ApuracaoDaHomologacaoSobATravaTests(CascadingFixture fixture)
 {
-    private const string Edicao = "2026";
+    private const string Edicao = ProcessoDoEnemPublicadoDeTeste.Edicao;
+    private static readonly int EdicaoDoExame = int.Parse(Edicao, CultureInfo.InvariantCulture);
     private static readonly DateTimeOffset FimDasInscricoes = new(2026, 1, 31, 0, 0, 0, TimeSpan.Zero);
 
     [Fact]
@@ -84,13 +86,13 @@ public sealed class ApuracaoDaHomologacaoSobATravaTests(CascadingFixture fixture
         await transacao.DisposeAsync();
         using HttpResponseMessage resposta = await geracao.WaitAsync(ct);
         resposta.StatusCode.Should().Be(HttpStatusCode.Created, await resposta.Content.ReadAsStringAsync(ct));
-        (await ApurarAsync(apuracao, ocorrencia, versao, inscricao, ct)).Should().Be(EvidenciaDoRetornoDoInep.ConsultaIncompleta(2026, 0, 1));
+        (await ApurarAsync(apuracao, ocorrencia, versao, inscricao, ct)).Should().Be(EvidenciaDoRetornoDoInep.ConsultaIncompleta(EdicaoDoExame, 0, 1));
     }
 
     private static async Task ConferirApuracaoAntesAsync(IApuracaoDaHomologacao apuracao,
         OcorrenciaDaHomologacao ocorrencia, int versao, Guid inscricao, Task geracao, CancellationToken ct)
     {
-        (await ApurarAsync(apuracao, ocorrencia, versao, inscricao, ct)).Should().Be(EvidenciaDoRetornoDoInep.ConsultaAindaNaoGerada(2026));
+        (await ApurarAsync(apuracao, ocorrencia, versao, inscricao, ct)).Should().Be(EvidenciaDoRetornoDoInep.ConsultaAindaNaoGerada(EdicaoDoExame));
         geracao.IsCompleted.Should().BeFalse();
     }
 
