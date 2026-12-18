@@ -19,6 +19,8 @@ using Unifesspa.UniPlus.Selecao.Application.Services.AcessoPelaBanca;
 /// Processo inexistente, sem versão vigente, sem banca que consulte o INEP ou negado respondem o mesmo <c>404</c> do processo
 /// inexistente. A identidade incompleta responde <c>401</c> e o impedimento por inscrição no processo responde <c>403</c>,
 /// como em <see cref="ExigeAtoDaBancaAttribute"/>. Roda como filtro de autorização, antes de ler o corpo e os parâmetros da requisição.
+/// O pedido entra no registro de acesso como o de um só recurso: com a banca que permitiu, ou, na recusa, a que deu a recusa devolvida.
+/// O processo sem banca que consulte o INEP não tem recurso a nomear e não gera registro.
 /// </remarks>
 [AttributeUsage(AttributeTargets.Method, AllowMultiple = false)]
 public sealed class ExigeAtoEmAlgumaBancaDoInepAttribute : Attribute, IAsyncAuthorizationFilter, IExigeAutorizacaoAlemDoLogin
@@ -35,7 +37,7 @@ public sealed class ExigeAtoEmAlgumaBancaDoInepAttribute : Attribute, IAsyncAuth
         ArgumentNullException.ThrowIfNull(context);
 
         IServiceProvider servicos = context.HttpContext.RequestServices;
-        ResultadoDoAcesso resultado = await servicos.GetRequiredService<ResolvedorDoAtoDaBancaDoInep>().PodeEmAlgumaBancaAsync(
+        ResultadoDoAcesso resultado = await servicos.GetRequiredService<ResolvedorDoAtoDaBancaDoInep>().ExigirEmAlgumaBancaAsync(
             servicos.GetRequiredService<IVerificadorDeAcesso>(),
             RotaDoProcesso.Id(context, RotaDoProcesso.ParametroAninhado),
             _permissao,

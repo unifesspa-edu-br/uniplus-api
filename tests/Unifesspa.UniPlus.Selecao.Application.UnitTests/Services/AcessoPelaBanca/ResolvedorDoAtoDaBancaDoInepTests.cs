@@ -147,14 +147,15 @@ public sealed class ResolvedorDoAtoDaBancaDoInepTests
     }
 
     private void Responder(ResultadoDoAcesso resultado, Guid? bancaId = null) => _verificador
-        .PodeAsync(
+        .AvaliarAsync(
             Arg.Any<PermissionRequirement>(),
             Arg.Is<ResourceContext?>(recurso => bancaId == null || recurso!.Banca!.BancaId == bancaId),
             Arg.Any<CancellationToken>())
-        .Returns(resultado);
+        .Returns(chamada => DecisaoDeAcessoDeTeste.Tomada(
+            resultado, chamada.Arg<PermissionRequirement>(), chamada.Arg<ResourceContext?>()));
 
-    private Task<ResultadoDoAcesso> PodeEmAlgumaBanca() =>
-        Resolvedor().PodeEmAlgumaBancaAsync(_verificador, _processoId, PermissaoSelecao.EnviosDoInepConsultar, CancellationToken.None);
+    private Task<ResultadoDoAcesso> ExigirEmAlgumaBanca() =>
+        Resolvedor().ExigirEmAlgumaBancaAsync(_verificador, _processoId, PermissaoSelecao.EnviosDoInepConsultar, CancellationToken.None);
 
     private void VigenteComDuasBancas(out BancaRequerida primeira, out BancaRequerida segunda)
     {
@@ -164,71 +165,120 @@ public sealed class ResolvedorDoAtoDaBancaDoInepTests
             [FaseQueConfirmaOInep("HOMOLOGACAO_A", 1, 2026, [primeira]), FaseQueConfirmaOInep("HOMOLOGACAO_B", 2, 2025, [segunda])], _etapaDaNota));
     }
 
-    [Fact(DisplayName = "a permissão concedida só numa das bancas do processo basta, sem apontar edição")]
-    public async Task PodeEmAlgumaBanca_PermitidaSoNaSegundaBanca_Permitido()
+    private static ResourceContext RecursoDaDecisao(DecisaoDeAcesso decisao) => decisao switch
+    {
+        DecisaoPermitida permitida => permitida.Resource,
+        DecisaoNegada negada => negada.Resource,
+        _ => throw new InvalidOperationException("A decisão sem sujeito não tem recurso."),
+    };
+
+    private Task ConferirUmUnicoRegistroDoPedidoAsync(Guid banca, ResultadoDoAcesso resultado) =>
+        _verificador.Received(1).RegistrarDesfechoAsync(
+            Arg.Is<IReadOnlyCollection<DecisaoDeAcesso>>(decisoes => decisoes.Count == 1
+                && decisoes.Single().Resultado == resultado
+                && RecursoDaDecisao(decisoes.Single()).Banca!.BancaId == banca),
+            IntencaoDoRegistro.Pedido,
+            Arg.Any<CancellationToken>());
+
+    [Fact(DisplayName = "a permissão concedida só numa das bancas do processo basta, e o pedido registra a banca que permitiu")]
+    public async Task ExigirEmAlgumaBanca_PermitidaSoNaSegundaBanca_PermitidoERegistraASegunda()
     {
         VigenteComDuasBancas(out _, out BancaRequerida segunda);
         Responder(ResultadoDoAcesso.Negado);
         Responder(ResultadoDoAcesso.Permitido, segunda.Id);
 
-        (await PodeEmAlgumaBanca()).Should().Be(ResultadoDoAcesso.Permitido);
+        (await ExigirEmAlgumaBanca()).Should().Be(ResultadoDoAcesso.Permitido);
+
+        await ConferirUmUnicoRegistroDoPedidoAsync(segunda.Id, ResultadoDoAcesso.Permitido);
     }
 
-    [Fact(DisplayName = "a pessoa sem permissão em nenhuma banca é negada")]
-    public async Task PodeEmAlgumaBanca_SemPermissao_Negado()
+    [Fact(DisplayName = "a pessoa sem permissão em nenhuma banca é negada, e o pedido registra a recusa da primeira banca avaliada")]
+    public async Task ExigirEmAlgumaBanca_SemPermissao_NegadoERegistraAPrimeiraBanca()
     {
-        VigenteComDuasBancas(out _, out _);
+        VigenteComDuasBancas(out BancaRequerida primeira, out _);
         Responder(ResultadoDoAcesso.Negado);
 
-        (await PodeEmAlgumaBanca()).Should().Be(ResultadoDoAcesso.Negado);
+        (await ExigirEmAlgumaBanca()).Should().Be(ResultadoDoAcesso.Negado);
+
+        await ConferirUmUnicoRegistroDoPedidoAsync(primeira.Id, ResultadoDoAcesso.Negado);
     }
 
-    [Fact(DisplayName = "o processo sem banca que consulte o INEP, sem versão vigente ou inexistente é negado sem perguntar a permissão")]
-    public async Task PodeEmAlgumaBanca_SemContexto_NegadoSemPerguntar()
+    [Fact(DisplayName = "o processo sem banca que consulte o INEP, sem versão vigente ou inexistente é negado sem decidir nem registrar")]
+    public async Task ExigirEmAlgumaBanca_SemContexto_NegadoSemDecidirNemRegistrar()
     {
         Vigente(Configuracao([], _etapaDaNota));
-        (await PodeEmAlgumaBanca()).Should().Be(ResultadoDoAcesso.Negado);
+        (await ExigirEmAlgumaBanca()).Should().Be(ResultadoDoAcesso.Negado);
 
         _processos.ObterVersaoVigenteAsync(_processoId, Arg.Any<DateTimeOffset>(), Arg.Any<CancellationToken>()).Returns((VersaoConfiguracao?)null);
         _processos.ExisteAsync(_processoId, Arg.Any<CancellationToken>()).Returns(true);
-        (await PodeEmAlgumaBanca()).Should().Be(ResultadoDoAcesso.Negado);
+        (await ExigirEmAlgumaBanca()).Should().Be(ResultadoDoAcesso.Negado);
 
         _processos.ExisteAsync(_processoId, Arg.Any<CancellationToken>()).Returns(false);
-        (await PodeEmAlgumaBanca()).Should().Be(ResultadoDoAcesso.Negado);
-        await _verificador.DidNotReceiveWithAnyArgs().PodeAsync(default!, default, default);
+        (await ExigirEmAlgumaBanca()).Should().Be(ResultadoDoAcesso.Negado);
+        await _verificador.DidNotReceiveWithAnyArgs().AvaliarAsync(default!, default, default);
+        await _verificador.DidNotReceiveWithAnyArgs().RegistrarDesfechoAsync(default!, default, default);
     }
 
-    [Theory(DisplayName = "a identidade incompleta e o impedimento por inscrição chegam a quem decide a resposta")]
-    [InlineData(ResultadoDoAcesso.IdentidadeIncompleta)]
-    [InlineData(ResultadoDoAcesso.Impedido)]
-    public async Task PodeEmAlgumaBanca_RecusaEspecifica_Propaga(ResultadoDoAcesso recusa)
+    [Fact(DisplayName = "o impedimento por inscrição de uma banca vale como recusa quando nenhuma permite, e é a recusa registrada")]
+    public async Task ExigirEmAlgumaBanca_ImpedidaNaPrimeiraENegadaNaSegunda_ImpedidoERegistraAPrimeira()
+    {
+        VigenteComDuasBancas(out BancaRequerida primeira, out BancaRequerida segunda);
+        Responder(ResultadoDoAcesso.Impedido, primeira.Id);
+        Responder(ResultadoDoAcesso.Negado, segunda.Id);
+
+        (await ExigirEmAlgumaBanca()).Should().Be(ResultadoDoAcesso.Impedido);
+
+        await ConferirUmUnicoRegistroDoPedidoAsync(primeira.Id, ResultadoDoAcesso.Impedido);
+    }
+
+    [Fact(DisplayName = "a identidade incompleta chega a quem decide a resposta, sem avaliar as outras bancas")]
+    public async Task ExigirEmAlgumaBanca_IdentidadeIncompleta_Propaga()
     {
         VigenteComDuasBancas(out _, out _);
-        Responder(recusa);
+        _verificador.AvaliarAsync(Arg.Any<PermissionRequirement>(), Arg.Any<ResourceContext?>(), Arg.Any<CancellationToken>())
+            .Returns(SemSujeito.Instancia);
 
-        (await PodeEmAlgumaBanca()).Should().Be(recusa);
+        (await ExigirEmAlgumaBanca()).Should().Be(ResultadoDoAcesso.IdentidadeIncompleta);
+
+        await _verificador.Received(1).AvaliarAsync(Arg.Any<PermissionRequirement>(), Arg.Any<ResourceContext?>(), Arg.Any<CancellationToken>());
     }
 
-    [Fact(DisplayName = "a permissão numa banca vale mesmo quando outra banca antes dela deu impedimento")]
-    public async Task PodeEmAlgumaBanca_PermitidaDepoisDeImpedimento_Permitido()
+    [Fact(DisplayName = "a permissão numa banca vale mesmo quando outra banca antes dela deu impedimento, e só a permitida é registrada")]
+    public async Task ExigirEmAlgumaBanca_PermitidaDepoisDeImpedimento_PermitidoERegistraAPermitida()
     {
         VigenteComDuasBancas(out BancaRequerida primeira, out BancaRequerida segunda);
         Responder(ResultadoDoAcesso.Impedido, primeira.Id);
         Responder(ResultadoDoAcesso.Permitido, segunda.Id);
 
-        (await PodeEmAlgumaBanca()).Should().Be(ResultadoDoAcesso.Permitido);
+        (await ExigirEmAlgumaBanca()).Should().Be(ResultadoDoAcesso.Permitido);
+
+        await ConferirUmUnicoRegistroDoPedidoAsync(segunda.Id, ResultadoDoAcesso.Permitido);
+    }
+
+    [Fact(DisplayName = "o registro do pedido que não foi gravado interrompe a requisição, como no pedido sobre um só recurso")]
+    public async Task ExigirEmAlgumaBanca_RegistroNaoGravado_Propaga()
+    {
+        VigenteComDuasBancas(out _, out _);
+        Responder(ResultadoDoAcesso.Permitido);
+        _verificador.RegistrarDesfechoAsync(Arg.Any<IReadOnlyCollection<DecisaoDeAcesso>>(), Arg.Any<IntencaoDoRegistro>(), Arg.Any<CancellationToken>())
+            .Returns(Task.FromException(new RegistroDeAcessoNaoGravadoException(new InvalidOperationException("sem registro"))));
+
+        Func<Task> decidir = () => ExigirEmAlgumaBanca();
+
+        await decidir.Should().ThrowAsync<RegistroDeAcessoNaoGravadoException>();
     }
 
     [Fact(DisplayName = "a falha real de leitura da configuração vigente interrompe como erro, e não vira recusa de acesso")]
-    public async Task PodeEmAlgumaBanca_FalhaDeLeitura_Propaga()
+    public async Task ExigirEmAlgumaBanca_FalhaDeLeitura_Propaga()
     {
         VersaoConfiguracao versao = DivulgacaoDeTeste.VersaoSemReferenciaTemporal(_processoId);
         _processos.ObterVersaoVigenteAsync(_processoId, Arg.Any<DateTimeOffset>(), Arg.Any<CancellationToken>()).Returns(versao);
         _codecs.LeAVersao(Arg.Any<string>()).Returns(true);
         _codecs.Reidratar(versao).Returns(Result<EnvelopeReidratado>.Failure(new DomainError("EnvelopeCodec.ConteudoInvalido", "O conteúdo congelado não pôde ser lido.")));
 
-        Func<Task> decidir = () => PodeEmAlgumaBanca();
+        Func<Task> decidir = () => ExigirEmAlgumaBanca();
 
         (await decidir.Should().ThrowAsync<InvalidOperationException>()).Which.Message.Should().Contain("EnvelopeCodec.ConteudoInvalido");
+        await _verificador.DidNotReceiveWithAnyArgs().RegistrarDesfechoAsync(default!, default, default);
     }
 }
