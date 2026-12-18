@@ -24,6 +24,7 @@ public sealed class DecisaoDoParecerEndpointTests(CascadingFixture fixture)
         string corpo = await resposta.Content.ReadAsStringAsync();
         string diagnostico = resposta.StatusCode == HttpStatusCode.OK ? "" : await cenario.DiagnosticoDaInscricaoAsync(inscricao);
         resposta.StatusCode.Should().Be(HttpStatusCode.OK, $"{corpo}\n{diagnostico}");
+        corpo.Should().NotContain(texto);
         using JsonDocument recibo = JsonDocument.Parse(corpo);
         recibo.RootElement.GetProperty("quantidadeDeDecisoes").GetInt32().Should().Be(1);
         LinhaDaDecisao linha = (await cenario.LerDecisoesAsync()).Should().ContainSingle().Subject;

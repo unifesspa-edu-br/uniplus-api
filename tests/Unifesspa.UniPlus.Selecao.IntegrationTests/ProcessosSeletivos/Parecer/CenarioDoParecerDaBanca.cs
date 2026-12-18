@@ -29,6 +29,7 @@ internal sealed class CenarioDoParecerDaBanca(
     internal string Conta => conta;
     internal Guid MotivoDesfavoravelId { get; private set; }
     internal Guid MotivoFavoravelId { get; private set; }
+    internal Guid MotivoNaoEscolhidoId { get; private set; }
 
     internal static async Task<CenarioDoParecerDaBanca> CriarAsync(CascadingFixture fixture, Func<Unifesspa.UniPlus.Infrastructure.Core.Persistence.UniPlusDbContext> criarContexto)
     {
@@ -46,9 +47,10 @@ internal sealed class CenarioDoParecerDaBanca(
     {
         MotivoDesfavoravelId = await SemearMotivoAsync(SentidoDoMotivo.Desfavoravel);
         MotivoFavoravelId = await SemearMotivoAsync(SentidoDoMotivo.Favoravel);
+        MotivoNaoEscolhidoId = await SemearMotivoAsync(SentidoDoMotivo.Desfavoravel, escolher: false);
     }
 
-    private async Task<Guid> SemearMotivoAsync(SentidoDoMotivo sentido)
+    private async Task<Guid> SemearMotivoAsync(SentidoDoMotivo sentido, bool escolher = true)
     {
         Result<MotivoDeDecisao> resultado = MotivoDeDecisao.Criar(new CamposDoMotivo(
             Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato.CodigoDeContratoExtensions.Codigo(TipoMotivoDeDecisao.HomologacaoDasInscricoes), $"PARECER_{Guid.NewGuid():N}".ToUpperInvariant(),
@@ -57,6 +59,7 @@ internal sealed class CenarioDoParecerDaBanca(
             $"Motivo inválido: {string.Join(", ", resultado.Errors.Select(e => e.Error.Code))}");
         designacoes.Contexto.MotivosDeDecisao.Add(motivo);
         await designacoes.Contexto.SaveChangesAsync();
+        if (!escolher) return motivo.Id;
         Guid faseOrigem = await designacoes.Contexto.FasesCronograma.Where(f => f.Id == FaseId).Select(f => f.TipoFaseOrigemId).SingleAsync();
         Guid escolhaId = Guid.NewGuid();
         await designacoes.Contexto.Database.ExecuteSqlAsync($"INSERT INTO selecao.motivos_de_decisao_do_processo (id, processo_seletivo_id, motivo_de_decisao_origem_id, tipo, codigo, descricao, subclassificacao, sentido, tipo_fase_origem_id, versao_do_edital_de_entrada, created_at) SELECT {escolhaId}, {ProcessoId}, id, tipo, codigo, descricao, subclassificacao, sentido, {faseOrigem}, 1, now() FROM selecao.motivos_de_decisao WHERE id = {motivo.Id}");
@@ -105,12 +108,12 @@ internal sealed class CenarioDoParecerDaBanca(
         return $"Situação: {leitor.GetValue(0)}; modalidades: {leitor.GetValue(1)}; modalidades da segunda opção: {leitor.GetValue(2)}";
     }
 
-    internal async Task<HttpResponseMessage> PostarAsync(string corpoJson, string idempotencyKey)
+    internal async Task<HttpResponseMessage> PostarAsync(string corpoJson, string? idempotencyKey)
     {
         using HttpClient cliente = fixture.Factory.CreateClient();
         using HttpRequestMessage pedido = new(HttpMethod.Post, new Uri($"/api/selecao/processos-seletivos/{ProcessoId}/fases/{FaseId}/bancas/{BancaId}/decisoes-da-homologacao", UriKind.Relative));
         pedido.Content = new StringContent(corpoJson, Encoding.UTF8, "application/json");
-        pedido.Headers.TryAddWithoutValidation("Idempotency-Key", idempotencyKey);
+        if (idempotencyKey is not null) pedido.Headers.TryAddWithoutValidation("Idempotency-Key", idempotencyKey);
         pedido.Headers.Authorization = new AuthenticationHeaderValue(TestAuthHandler.AuthorizationScheme, TestAuthHandler.TokenValue);
         pedido.Headers.TryAddWithoutValidation(TestAuthHandler.UserIdHeader, conta);
         return await cliente.SendAsync(pedido);
@@ -136,7 +139,7 @@ internal sealed class CenarioDoParecerDaBanca(
 
     public async ValueTask DisposeAsync()
     {
-        Guid[] ids = [MotivoDesfavoravelId, MotivoFavoravelId];
+        Guid[] ids = [MotivoDesfavoravelId, MotivoFavoravelId, MotivoNaoEscolhidoId];
         await designacoes.Contexto.MotivosDeDecisaoDoProcesso.Where(m => ids.Contains(m.MotivoDeDecisaoOrigemId)).ExecuteDeleteAsync();
         DbSet<DecisaoDaHomologacaoDaInscricao> decisoes = designacoes.Contexto.DecisoesDaHomologacao;
         await designacoes.Contexto.MotivosDeDecisao.Where(m => ids.Contains(m.Id) &&
