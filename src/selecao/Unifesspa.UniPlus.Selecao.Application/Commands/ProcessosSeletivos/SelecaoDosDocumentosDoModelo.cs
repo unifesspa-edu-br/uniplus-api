@@ -51,7 +51,7 @@ internal sealed class SelecaoDosDocumentosDoModelo(
     public async Task<Result> DefinirAsync(IReadOnlyList<RegraCopiadaDoModelo> copiadas, CancellationToken cancellationToken)
     {
         Result definida = await DefinicaoDosDocumentosExigidos.DefinirAsync(
-                processo, [.. copiadas.Select(static c => c.Regra)], RegrasSemGrupoQueOModeloNaoSubstitui(), cadastros, cancellationToken)
+                processo, [.. copiadas.Select(static c => c.Regra)], RegrasSemGrupoQueOModeloNaoSubstitui(), cadastros, cancellationToken, ListasVaziasJaGravadas.Todas)
             .ConfigureAwait(false);
         return definida.IsSuccess
             ? definida
@@ -199,7 +199,7 @@ internal sealed class SelecaoDosDocumentosDoModelo(
         Result<CondicaoDnf> lida = CondicaoDnf.CriarInformada(condicao.Dado, condicao.Operador, condicao.Valor);
         if (lida.IsFailure) return null;
         PredicadoDnf predicado = PredicadoDnf.CriarDeCondicoesAgrupadas([(0, lida.Value!)]).Value!;
-        Result resultado = PredicadoDnfValidador.Validar(predicado, catalogo.Vocabulario, null, catalogo.DominiosDinamicos);
+        Result resultado = PredicadoDnfValidador.Validar(predicado, catalogo.Vocabulario, null, catalogo.DominiosDinamicos, ListasVaziasJaGravadas.Todas);
         if (resultado.Error?.Code != PredicadoDnfErrorCodes.ValorForaDoDominio) return null;
         bool modalidade = VocabularioDeDados.ComValoresDeModalidade(catalogo.Dados.Values).Contem(condicao.Dado);
         DomainError erro = modalidade ? resultado.Error : new DomainError(resultado.Error.Code, "O valor informado não está entre os valores permitidos para o dado.");

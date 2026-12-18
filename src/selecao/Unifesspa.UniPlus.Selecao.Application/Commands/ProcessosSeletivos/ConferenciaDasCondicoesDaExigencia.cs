@@ -29,7 +29,8 @@ internal static class ConferenciaDasCondicoesDaExigencia
     /// como já estar resolvido para o candidato (UNI-REQ-0077, UNI-REQ-0144).
     /// </summary>
     public static Result<IReadOnlyList<CondicaoGatilho>> Resolver(
-        ItemDocumentoExigidoInput documento, ProcessoSeletivo processo, DadosDoGatilho dados, string? grupoDaRepeticao)
+        ItemDocumentoExigidoInput documento, ProcessoSeletivo processo, DadosDoGatilho dados, string? grupoDaRepeticao,
+        ListasVaziasJaGravadas? listasVaziasJaGravadas = null)
     {
         List<(int Posicao, int Clausula, CondicaoDnf Condicao)> linhas = [];
         List<(int Posicao, CondicaoGatilho Condicao)> gatilhos = [];
@@ -40,7 +41,7 @@ internal static class ConferenciaDasCondicoesDaExigencia
         }
 
         IReadOnlySet<string> universo = UniversoDaRegraDeDocumento(processo, dados, grupoDaRepeticao);
-        recusas.AddRange(Conferidas(linhas, dados, universo));
+        recusas.AddRange(Conferidas(linhas, dados, universo, listasVaziasJaGravadas ?? ListasGravadas(processo)));
         recusas.AddRange(ConferirFaseDoGatilho(linhas, documento, processo, dados, universo));
         return recusas.Count > 0 ? Result<IReadOnlyList<CondicaoGatilho>>.ValidationFailure(recusas)
             : Result<IReadOnlyList<CondicaoGatilho>>.Success([.. gatilhos.Select(static gatilho => gatilho.Condicao)]);
@@ -52,17 +53,23 @@ internal static class ConferenciaDasCondicoesDaExigencia
     private static HashSet<string> UniversoDaRegraDeDocumento(ProcessoSeletivo processo, DadosDoGatilho dados, string? grupoDaRepeticao) =>
         new(dados.Resolviveis.Concat(RegrasDasExigencias.CamposDoGrupo(processo.Declaracao(), grupoDaRepeticao)), StringComparer.Ordinal);
 
+    private static ListasVaziasJaGravadas ListasGravadas(ProcessoSeletivo processo) =>
+        ListasVaziasJaGravadas.De(processo.Declaracao().Exigencias.DocumentosExigidos
+            .SelectMany(static documento => documento.Condicoes)
+            .Select(static condicao => CondicaoDnf.Criar(condicao.Dado, condicao.Operador, condicao.Valor).Value!));
+
     // O universo de dados que o processo resolve entra aqui, e não nulo: um gatilho que cita dado que o
     // certame não coleta, não deriva e não obtém do candidato nunca se resolve para ninguém, e a exigência
     // ficaria pendente para sempre — pior que recusar, porque parece funcionar.
     private static IReadOnlyList<FieldError> Conferidas(
-        List<(int Posicao, int Clausula, CondicaoDnf Condicao)> linhas, DadosDoGatilho dados, IReadOnlySet<string> universo)
+        List<(int Posicao, int Clausula, CondicaoDnf Condicao)> linhas, DadosDoGatilho dados, IReadOnlySet<string> universo,
+        ListasVaziasJaGravadas listasGravadas)
     {
         var ordenadas = linhas.OrderBy(static linha => linha.Clausula).ToList();
         Result<PredicadoDnf> predicado = PredicadoDnf.CriarDeCondicoesAgrupadas([.. ordenadas.Select(static linha => (linha.Clausula, linha.Condicao))]);
         if (predicado.IsFailure) return predicado.Errors;
         var grupos = ordenadas.GroupBy(static linha => linha.Clausula).ToList();
-        return [.. PredicadoDnfValidador.ConferirCondicoes(predicado.Value!, dados.Vocabulario, universo, dados.DominiosDinamicos)
+        return [.. PredicadoDnfValidador.ConferirCondicoes(predicado.Value!, dados.Vocabulario, universo, dados.DominiosDinamicos, listasGravadas)
             .Select(recusa => (Recusa: recusa, Posicao: grupos[recusa.Clausula].ElementAt(recusa.Condicao).Posicao))
             .OrderBy(static item => item.Posicao)
             .Select(static item => item.Recusa.NaCondicao.NoCaminhoDoItem(CaminhoDaCondicao(item.Posicao)))];

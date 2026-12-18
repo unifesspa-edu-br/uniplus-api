@@ -29,6 +29,10 @@ internal sealed record ContextoDoCatalogo(
     IReadOnlyDictionary<string, DescritorDadoCandidato> Vocabulario,
     IReadOnlyDictionary<string, DominioDeValores> DominiosDinamicos)
 {
+    public ListasVaziasJaGravadas ListasVaziasJaGravadas { get; init; } = ListasVaziasJaGravadas.Nenhuma;
+
+    public ContextoDoCatalogo ComTudoJaGravado() => this with { ListasVaziasJaGravadas = ListasVaziasJaGravadas.Todas };
+
     public IReadOnlySet<string> DadosDeModalidadeSemConferenciaDeValor { get; init; } = new HashSet<string>(StringComparer.Ordinal);
 
     public ContextoDoCatalogo ComModalidadesSemConferenciaDeValor()

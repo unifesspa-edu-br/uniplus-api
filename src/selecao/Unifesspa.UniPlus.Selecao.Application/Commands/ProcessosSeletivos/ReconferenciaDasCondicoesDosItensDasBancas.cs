@@ -27,6 +27,6 @@ internal static class ReconferenciaDasCondicoesDosItensDasBancas
 
     private static IEnumerable<FieldError> DaBanca(IdentidadeDaBanca identidade, string campo, ContextoDoCatalogo catalogo) =>
         identidade.ItensDeConferencia.OrderBy(static item => item.Posicao).SelectMany((item, indice) =>
-            item.Predicado is not { } predicado ? [] : PredicadoDnfValidador.ConferirCondicoes(predicado, catalogo.Vocabulario, null, catalogo.DominiosDinamicos)
+            item.Predicado is not { } predicado ? [] : PredicadoDnfValidador.ConferirCondicoes(predicado, catalogo.Vocabulario, null, catalogo.DominiosDinamicos, ListasVaziasJaGravadas.Todas)
                 .Select(recusa => recusa.NoPredicado.NoCaminhoDoItem($"{campo}.itensDeConferencia[{indice}].condicoes")));
 }
