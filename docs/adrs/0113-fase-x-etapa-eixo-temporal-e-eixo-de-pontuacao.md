@@ -340,6 +340,14 @@ Com elas saem as duas arestas de precedência que as ligavam, `RESULTADO_PRELIMI
 
 Não há dado a migrar: a migration única é gerada de novo com o catálogo e as arestas já na forma nova, e os dois códigos deixam de ser válidos, de modo que o cadastro de fases os recusa.
 
+## Emenda 8 (2026-12-18) — a etapa de nota do ENEM numa fase própria de importação das notas do INEP
+
+**Contexto.** A importação das notas do INEP deixa de depender da homologação das inscrições (decisão do líder técnico de 18/12/2026, [ADR-0158](0158-recurso-quem-recorre-ciclo-banca-e-decisoes.md), Emenda 20). Uma etapa de nota pode, portanto, ocorrer numa fase de operação própria, a fase «Importação das notas do INEP», antes da classificação, como no PSR e na Medicina de 2027.
+
+**Decisão.** O tipo de fase admitido para a importação das notas do INEP tem `AgrupaEtapas` falso. A necessidade da banca e a relação com a homologação das inscrições vêm da etapa de nota e da condição declarada, e não do tipo da fase.
+
+**Consequências.** Conserva-se a regra de agrupamento da fase de Avaliação. Nenhuma precedência global é criada só para esses editais: a ordem entre as fases continua a do cronograma publicado (Emenda 6).
+
 ## Mais informações
 
 - ADR-0056 — Módulo Configuração e read-side cross-módulo via `IXxxReader`.
