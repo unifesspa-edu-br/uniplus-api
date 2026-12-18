@@ -18,4 +18,16 @@ public static class HomologacaoDasInscricoesErrorCodes
     public const string AlternativaSemCondicao = "HomologacaoDasInscricoes.AlternativaSemCondicao";
     public const string ConfirmacaoDoInepAusente = "HomologacaoDasInscricoes.ConfirmacaoDoInepAusente";
     public const string ConfirmacaoDoInepSemNotaDoEnem = "HomologacaoDasInscricoes.ConfirmacaoDoInepSemNotaDoEnem";
+
+    /// <summary>
+    /// Recusa interna da apuração, sem rota: a leitura da evidência do INEP não devolveu a inscrição, que deixou de
+    /// estar enviada entre a seleção e a leitura.
+    /// </summary>
+    public const string EvidenciaDaInscricaoNaoLida = "HomologacaoDasInscricoes.EvidenciaDaInscricaoNaoLida";
+
+    /// <summary>
+    /// Recusa interna da apuração, sem rota: a leitura da evidência do INEP devolveu a inscrição sem a evidência de uma
+    /// edição que a regra de homologação exige.
+    /// </summary>
+    public const string EvidenciaDaEdicaoNaoLida = "HomologacaoDasInscricoes.EvidenciaDaEdicaoNaoLida";
 }
