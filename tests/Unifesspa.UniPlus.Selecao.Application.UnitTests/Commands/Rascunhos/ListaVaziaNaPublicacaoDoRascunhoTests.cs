@@ -1,8 +1,11 @@
 namespace Unifesspa.UniPlus.Selecao.Application.UnitTests.Commands.Rascunhos;
 
 using System.Text.Json.Nodes;
+
 using AwesomeAssertions;
+
 using NSubstitute;
+
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Application.Commands.ProcessosSeletivos;
 using Unifesspa.UniPlus.Selecao.Application.Commands.Rascunhos;
@@ -11,6 +14,7 @@ using Unifesspa.UniPlus.Selecao.Application.Services.Rascunhos;
 using Unifesspa.UniPlus.Selecao.Application.UnitTests.TestSupport;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Testes.Compartilhado;
+
 using static Unifesspa.UniPlus.Selecao.Application.UnitTests.Commands.DublesDoCongelamentoDeTeste;
 
 public sealed class ListaVaziaNaPublicacaoDoRascunhoTests

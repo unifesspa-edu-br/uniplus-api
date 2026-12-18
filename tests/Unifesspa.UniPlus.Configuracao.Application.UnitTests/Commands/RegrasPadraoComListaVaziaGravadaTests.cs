@@ -1,8 +1,11 @@
 namespace Unifesspa.UniPlus.Configuracao.Application.UnitTests.Commands;
 
 using System.Text.Json;
+
 using AwesomeAssertions;
+
 using Microsoft.EntityFrameworkCore;
+
 using Unifesspa.UniPlus.Configuracao.Application.Commands.DadosCandidato;
 using Unifesspa.UniPlus.Configuracao.Application.UnitTests.Cenarios;
 using Unifesspa.UniPlus.Configuracao.Domain.Entities;
