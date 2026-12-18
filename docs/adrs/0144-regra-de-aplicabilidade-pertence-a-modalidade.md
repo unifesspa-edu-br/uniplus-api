@@ -65,3 +65,11 @@ O conjunto de modalidades em que o candidato concorre é derivado das respostas 
 ## Emenda (2026-12-05) — regra única por modalidade
 
 O processo guarda uma regra de aplicabilidade por código de modalidade. Cópias diferentes da mesma modalidade são recusadas na gravação e na publicação com `RegraDeAplicabilidadeDivergente`.
+
+## Emenda (2026-12-18) — modalidade nova entra por entrega do sistema
+
+**Contexto.** A [ADR-0196](0196-o-calculo-da-classificacao-e-feito-por-processo-inteiro-e-fica-registrado-sem-mudar.md) decide que o cadastro de modalidades só admite alterar nome, descrição e base legal.
+
+**Decisão.** A regra de aplicabilidade continua pertencendo à modalidade. Modalidade nova, com a sua regra de aplicabilidade, entra por entrega do sistema, e não por cadastro na tela. O cadastro só admite alterar nome, descrição e base legal.
+
+**Consequências.** O conjunto de modalidades deixa de ser aberto, e a criação pela tela prevista na ADR-0056 e no código deixa de valer. A regra única por modalidade da emenda de 05/12/2026 continua valendo.
