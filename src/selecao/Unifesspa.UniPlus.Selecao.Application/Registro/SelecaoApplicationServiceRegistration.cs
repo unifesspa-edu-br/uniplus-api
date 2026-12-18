@@ -216,6 +216,7 @@ public static class SelecaoApplicationServiceRegistration
 
     private static void AddApuracaoDaHomologacao(IServiceCollection services)
     {
+        services.AddScoped<ComparacaoDoParecer>();
         services.AddScoped<ResolvedorDaOcorrenciaDaHomologacao>();
         services.AddScoped<InscricoesDaApuracao>();
         services.AddScoped<DisponibilidadeDasInscricoes>();
