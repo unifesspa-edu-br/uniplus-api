@@ -76,7 +76,7 @@ public sealed class LugaresDaDecisao
             LugarDaDecisao.DaEtapa(etapa.Id), etapa.Id, $"A etapa '{etapa.Nome}'", etapa.TiposDeDecisao.ToHashSet(),
             TiposRecusadosEm(origem, ListaDasEtapas, posicao), avaliacao.Etapas[posicao].Citada));
 
-    public LugaresDaDecisao ComAvaliacoesIniciadas(DeclaracoesAusentesEmFasesProtegidas ausentes)
+    internal LugaresDaDecisao ComAvaliacoesIniciadas(DeclaracoesAusentesEmFasesProtegidas ausentes)
     {
         ArgumentNullException.ThrowIfNull(ausentes);
         return new([.. Lugares.Select(lugar => lugar with { AvaliacaoIniciada = ausentes.AvaliacaoComecouEm(lugar.Lugar) })], _partesRecusadas);
