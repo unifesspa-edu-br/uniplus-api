@@ -336,7 +336,8 @@ setup_configuracao() {
             \"programaDeOferta\": \"REGULAR\",
             \"regimeDeFuncionamento\": \"EXTENSIVO\", \"formatoPedagogico\": \"PRESENCIAL\",
             \"regimeDeTurno\": \"INTEGRAL\", \"turnos\": [\"MATUTINO\", \"VESPERTINO\"],
-            \"codigoEmec\": null, \"codigoNoSistemaAcademico\": null, \"vagasAnuaisAutorizadas\": null,
+            \"codigoEmec\": null, \"codigoNoSistemaAcademico\": null, \"identificadorDoCursoNoSistemaAcademico\": \"2876500\",
+            \"vagasAnuaisAutorizadas\": null,
             \"baseLegal\": null, \"atoAutorizacaoMec\": null
         }")
         [ -z "$OFERTA_CURSO_ID" ] && OFERTA_CURSO_ID=$(api_get "/api/configuracao/ofertas-curso?limit=100" | jq -r --arg c "$CURSO_ID" --arg l "$LOCAL_OFERTA_ID" --arg u "$UNIDADE_OFERTANTE_ID" '.[] | select(.cursoId==$c and .localOfertaId==$l and .unidadeOfertante.origemId==$u) | .id' | head -1)
@@ -352,7 +353,7 @@ setup_configuracao() {
             regimeDeFuncionamento: .regimeDeFuncionamento.codigo,
             regimeDeTurno: "INTEGRAL", turnos: ["MATUTINO", "VESPERTINO"],
             formatoPedagogico: .formatoPedagogico.codigo,
-            codigoEmec, codigoNoSistemaAcademico, vagasAnuaisAutorizadas, baseLegal, atoAutorizacaoMec
+            codigoEmec, codigoNoSistemaAcademico, identificadorDoCursoNoSistemaAcademico, vagasAnuaisAutorizadas, baseLegal, atoAutorizacaoMec
         }' <<< "$oferta")" >/dev/null
         oferta=$(api_get "/api/configuracao/ofertas-curso/$OFERTA_CURSO_ID")
     fi
