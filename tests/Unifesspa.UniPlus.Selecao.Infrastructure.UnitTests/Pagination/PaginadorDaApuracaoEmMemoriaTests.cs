@@ -70,7 +70,7 @@ public sealed class PaginadorDaApuracaoEmMemoriaTests
     }
 
     [Fact]
-    public void Paginar_AncoraForaDoConjunto_UsaPosicaoDoId()
+    public void Paginar_InscricaoDoCursorForaDoConjunto_UsaPosicaoDoId()
     {
         ConjuntoApurado conjunto = Criar();
         PaginadorDaApuracaoEmMemoria paginador = new();

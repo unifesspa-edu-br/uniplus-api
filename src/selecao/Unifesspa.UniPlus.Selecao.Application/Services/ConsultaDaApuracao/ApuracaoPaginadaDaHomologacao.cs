@@ -26,16 +26,15 @@ public sealed class ApuracaoPaginadaDaHomologacao(ConfiguracaoVigenteDoProcesso 
         UnidadeENomeDoProcesso? processo = await processos.ObterUnidadeENomeAsync(query.ProcessoSeletivoId, cancellationToken).ConfigureAwait(false);
         if (processo is null) return Result<PaginaApuradaDaHomologacao>.Failure(AcessoAoProcesso.NaoEncontrado());
         DecisoesDaProjecao decisoes = await projetor.DecidirAsync(query.ProcessoSeletivoId, processo.UnidadeId, cancellationToken).ConfigureAwait(false);
-        FieldError[] recusas = Recusas(query, vigente.Value!, decisoes);
+        FieldError[] recusas = Recusas(query, vigente.Value!);
         if (recusas.Length > 0) return Result<PaginaApuradaDaHomologacao>.ValidationFailure(recusas);
         return await ApurarAsync(query, vigente.Value!, decisoes, instante, cancellationToken).ConfigureAwait(false);
     }
 
-    private static FieldError[] Recusas(PedidoDaApuracaoPaginada query, ConfiguracaoVigente vigente, DecisoesDaProjecao decisoes)
+    private static FieldError[] Recusas(PedidoDaApuracaoPaginada query, ConfiguracaoVigente vigente)
     {
         List<FieldError> recusas = [];
         if (vigente.VersaoConfiguracaoId != query.Ato.VersaoConfiguracaoId) recusas.Add(new FieldError(null, AtoAutorizadoDaBanca.ConfiguracaoMudou));
-        if (query.NumeroDaInscricao is not null && !ProjetorDaApuracao.NumeroConsultavel(decisoes)) recusas.Add(new FieldError("numeroDaInscricao", NumeroNaoConsultavel));
         return [.. recusas];
     }
 
@@ -45,6 +44,8 @@ public sealed class ApuracaoPaginadaDaHomologacao(ConfiguracaoVigenteDoProcesso 
         Result<HomologacaoResolvida> ocorrencia = await resolvedor.ResolverDaFaseAsync(query.ProcessoSeletivoId,
             query.Ato.TipoFaseOrigemId, vigente.NumeroDaVersao, cancellationToken).ConfigureAwait(false);
         if (ocorrencia.IsFailure) return Result<PaginaApuradaDaHomologacao>.ValidationFailure(ocorrencia.Errors);
+        if (query.NumeroDaInscricao is not null && !ProjetorDaApuracao.NumeroConsultavel(decisoes))
+            return Result<PaginaApuradaDaHomologacao>.ValidationFailure([new FieldError("numeroDaInscricao", NumeroNaoConsultavel)]);
         Result<ConjuntoApurado> conjunto = await apurador.ApurarAsync(ocorrencia.Value!.Ocorrencia, vigente.NumeroDaVersao, instante, cancellationToken).ConfigureAwait(false);
         if (conjunto.IsFailure) return Result<PaginaApuradaDaHomologacao>.ValidationFailure(conjunto.Errors);
         return Paginar(query, vigente, ocorrencia.Value, conjunto.Value!, decisoes);
