@@ -15,6 +15,7 @@ internal static class ItensDasReferenciasDeRegra
     private static string Dimensao(string campo) => campo switch
     {
         var c when c.StartsWith("distribuicaoVagas", StringComparison.Ordinal) => DimensaoConformidade.DistribuicaoVagas,
+        string c when c.StartsWith("preenchimentoDasVagas.", StringComparison.Ordinal) => DimensaoConformidade.PreenchimentoDasVagas,
         var c when c.StartsWith("ordemDeRemanejamento", StringComparison.Ordinal) => DimensaoConformidade.CascataRemanejamento,
         var c when c.StartsWith("fases", StringComparison.Ordinal) => DimensaoConformidade.Cronograma,
         var c when c.StartsWith("etapas", StringComparison.Ordinal) => DimensaoConformidade.Etapas,
