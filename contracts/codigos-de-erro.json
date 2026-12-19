@@ -4432,6 +4432,16 @@
       "titulo": "O modelo é de outro tipo de processo"
     },
     {
+      "codigo": "uniplus.selecao.apuracao_da_homologacao.filtro_de_situacao_do_parecer_invalido",
+      "status": 400,
+      "titulo": "Situação do parecer do filtro da apuração inválida"
+    },
+    {
+      "codigo": "uniplus.selecao.apuracao_da_homologacao.filtro_de_sugestao_invalido",
+      "status": 400,
+      "titulo": "Sugestão do filtro da apuração inválida"
+    },
+    {
       "codigo": "uniplus.selecao.assinantes.hierarquia_com_ciclo",
       "status": 422,
       "titulo": "Hierarquia de unidades com ciclo"
