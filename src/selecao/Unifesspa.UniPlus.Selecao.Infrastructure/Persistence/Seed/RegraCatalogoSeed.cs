@@ -46,10 +46,10 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 public static class RegraCatalogoSeed
 {
     /// <summary>Primeira versão das regras do catálogo.</summary>
-    public const string VersaoV1 = "v1";
+    public const string VersaoV1 = VersoesDasRegrasDoCatalogo.Primeira;
 
     /// <summary>Segunda versão das regras do catálogo.</summary>
-    public const string VersaoV2 = "v2";
+    public const string VersaoV2 = VersoesDasRegrasDoCatalogo.Segunda;
 
     private const string BaseLegalDeclaradaPeloEdital =
         "O edital de abertura é o fundamento normativo do prazo de interposição e declara a convenção "
