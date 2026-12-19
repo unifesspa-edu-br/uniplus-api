@@ -15,4 +15,4 @@ public sealed record ListarIdentificadoresDaApuracaoQuery(Guid ProcessoSeletivoI
 }
 
 public sealed record ListarIdentificadoresDaApuracaoResult(IReadOnlyList<IdentificadorDaInscricaoDto> Itens,
-    (string SortKey, Guid Id)? Anterior, (string SortKey, Guid Id)? Proximo, int Total, Guid VersaoRegenteId, int Ciclo);
+    (string SortKey, Guid Id)? Anterior, (string SortKey, Guid Id)? Proximo, int Total, Guid VersaoRegenteId, int Ciclo, bool ResultadoPublicado);

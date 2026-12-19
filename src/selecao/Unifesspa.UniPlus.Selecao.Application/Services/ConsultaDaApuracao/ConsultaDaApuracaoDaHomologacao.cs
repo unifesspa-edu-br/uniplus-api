@@ -21,7 +21,7 @@ public sealed class ConsultaDaApuracaoDaHomologacao(ApuracaoPaginadaDaHomologaca
         ApuracaoDaInscricaoDto[] itens = apurada.Pagina.Itens.Select(linha => ConversaoDaApuracao.Converter(linha)).ToArray();
         await projetor.RegistrarAsync(apurada.Decisoes, apurada.Pagina.Itens, cancellationToken).ConfigureAwait(false);
         return Result<ConsultarApuracaoDaHomologacaoResult>.Success(new(itens, apurada.Pagina.Anterior, apurada.Pagina.Proximo,
-            apurada.Pagina.Total, apurada.VersaoRegenteId, apurada.Ciclo));
+            apurada.Pagina.Total, apurada.VersaoRegenteId, apurada.Ciclo, apurada.ResultadoPublicado));
     }
 
     internal async Task<Result<ListarIdentificadoresDaApuracaoResult>> ListarIdentificadoresAsync(ListarIdentificadoresDaApuracaoQuery query, CancellationToken cancellationToken)
@@ -33,6 +33,6 @@ public sealed class ConsultaDaApuracaoDaHomologacao(ApuracaoPaginadaDaHomologaca
             new IdentificadorDaInscricaoDto(linha.InscricaoId, linha.NumeroDaInscricao)).ToArray();
         await projetor.RegistrarAsync(apurada.Decisoes, apurada.Pagina.Itens, cancellationToken).ConfigureAwait(false);
         return Result<ListarIdentificadoresDaApuracaoResult>.Success(new(itens, apurada.Pagina.Anterior, apurada.Pagina.Proximo,
-            apurada.Pagina.Total, apurada.VersaoRegenteId, apurada.Ciclo));
+            apurada.Pagina.Total, apurada.VersaoRegenteId, apurada.Ciclo, apurada.ResultadoPublicado));
     }
 }

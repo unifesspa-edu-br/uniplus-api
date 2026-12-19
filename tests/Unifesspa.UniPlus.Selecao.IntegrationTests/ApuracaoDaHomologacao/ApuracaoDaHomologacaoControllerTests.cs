@@ -33,7 +33,7 @@ public sealed class ApuracaoDaHomologacaoControllerTests
     {
         using ServiceProvider servicos = CriarServicos();
         ApuracaoDaInscricaoDto[] itens = [];
-        ApuracaoDaHomologacaoController controller = CriarController(servicos, new(itens, null, null, 7, Guid.NewGuid(), 3));
+        ApuracaoDaHomologacaoController controller = CriarController(servicos, new(itens, null, null, 7, Guid.NewGuid(), 3, false));
         IActionResult resultado = await ConsultarAsync(controller, false);
         resultado.Should().BeOfType<OkObjectResult>().Which.Value.Should().BeSameAs(itens);
     }
@@ -43,7 +43,7 @@ public sealed class ApuracaoDaHomologacaoControllerTests
     {
         using ServiceProvider servicos = CriarServicos();
         Guid versao = Guid.NewGuid();
-        ApuracaoDaHomologacaoController controller = CriarController(servicos, new([], null, null, 7, versao, 3));
+        ApuracaoDaHomologacaoController controller = CriarController(servicos, new([], null, null, 7, versao, 3, false));
         await ConsultarAsync(controller, false);
         controller.Response.Headers["X-Versao-Regente-Id"].ToString().Should().Be(versao.ToString());
     }
@@ -52,7 +52,7 @@ public sealed class ApuracaoDaHomologacaoControllerTests
     public async Task Consultar_Pagina_EmiteCicloDoItem()
     {
         using ServiceProvider servicos = CriarServicos();
-        ApuracaoDaHomologacaoController controller = CriarController(servicos, new([], null, null, 7, Guid.NewGuid(), 3));
+        ApuracaoDaHomologacaoController controller = CriarController(servicos, new([], null, null, 7, Guid.NewGuid(), 3, false));
         await ConsultarAsync(controller, false);
         controller.Response.Headers["X-Ciclo-Do-Item"].ToString().Should().Be("3");
     }
@@ -61,7 +61,7 @@ public sealed class ApuracaoDaHomologacaoControllerTests
     public async Task Consultar_Pagina_ImpedeArmazenamento()
     {
         using ServiceProvider servicos = CriarServicos();
-        ApuracaoDaHomologacaoController controller = CriarController(servicos, new([], null, null, 7, Guid.NewGuid(), 3));
+        ApuracaoDaHomologacaoController controller = CriarController(servicos, new([], null, null, 7, Guid.NewGuid(), 3, false));
         await ConsultarAsync(controller, false);
         controller.Response.Headers.CacheControl.ToString().Should().Be("no-store");
     }
@@ -72,7 +72,7 @@ public sealed class ApuracaoDaHomologacaoControllerTests
     public async Task Consultar_IncluirTotal_ControlaCabecalho(bool incluirTotal)
     {
         using ServiceProvider servicos = CriarServicos();
-        ApuracaoDaHomologacaoController controller = CriarController(servicos, new([], null, null, 7, Guid.NewGuid(), 3));
+        ApuracaoDaHomologacaoController controller = CriarController(servicos, new([], null, null, 7, Guid.NewGuid(), 3, false));
         await ConsultarAsync(controller, incluirTotal);
         controller.Response.Headers.ContainsKey("X-Total-Count").Should().Be(incluirTotal);
         if (incluirTotal) controller.Response.Headers["X-Total-Count"].ToString().Should().Be("7");

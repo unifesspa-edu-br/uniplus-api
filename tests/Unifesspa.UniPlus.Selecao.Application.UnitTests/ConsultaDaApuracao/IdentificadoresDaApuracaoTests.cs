@@ -38,6 +38,19 @@ public sealed class IdentificadoresDaApuracaoTests
     private readonly Guid _primeira = Guid.Parse("00000000-0000-0000-0000-000000000001");
     private readonly Guid _segunda = Guid.Parse("00000000-0000-0000-0000-000000000002");
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Consultar_EstadoDaPublicacao_InformaNasDuasRespostas(bool publicado)
+    {
+        (ConsultaDaApuracaoDaHomologacao servico, ConsultarApuracaoDaHomologacaoQuery query) = await PrepararAsync(Pessoa());
+        if (publicado) _cenario.Publicar(CenarioDosProdutosPrevistos.Materia, _cenario.ItensDoCronograma.Keys.First());
+        Result<ConsultarApuracaoDaHomologacaoResult> completa = await servico.ConsultarAsync(query, CancellationToken.None);
+        Result<ListarIdentificadoresDaApuracaoResult> enxuta = await servico.ListarIdentificadoresAsync(Identificadores(query), CancellationToken.None);
+        completa.Value!.ResultadoPublicado.Should().Be(publicado);
+        enxuta.Value!.ResultadoPublicado.Should().Be(publicado);
+    }
+
     [Fact]
     public async Task Listar_MesmoFiltro_RetornaMesmosIdentificadoresETotal()
     {

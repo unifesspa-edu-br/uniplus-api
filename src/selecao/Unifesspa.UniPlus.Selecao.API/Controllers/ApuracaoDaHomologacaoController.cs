@@ -28,6 +28,7 @@ public sealed class ApuracaoDaHomologacaoController(IQueryBus queryBus, IDomainE
     [VendorMediaType(Resource = "apuracao-da-homologacao", Versions = [1])]
     [EmiteHeader("X-Versao-Regente-Id", "Identificador da versão regente.")]
     [EmiteHeader("X-Ciclo-Do-Item", "Ciclo do item.", Inteiro = true)]
+    [EmiteHeader("X-Resultado-Publicado", "Indica se o resultado do ciclo está publicado.")]
     [ProducesResponseType(typeof(IEnumerable<ApuracaoDaInscricaoDto>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
@@ -60,6 +61,7 @@ public sealed class ApuracaoDaHomologacaoController(IQueryBus queryBus, IDomainE
     [VendorMediaType(Resource = "identificador-da-inscricao-na-apuracao", Versions = [1])]
     [EmiteHeader("X-Versao-Regente-Id", "Identificador da versão regente.")]
     [EmiteHeader("X-Ciclo-Do-Item", "Ciclo do item.", Inteiro = true)]
+    [EmiteHeader("X-Resultado-Publicado", "Indica se o resultado do ciclo está publicado.")]
     [ProducesResponseType(typeof(IEnumerable<IdentificadorDaInscricaoDto>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
@@ -91,6 +93,7 @@ public sealed class ApuracaoDaHomologacaoController(IQueryBus queryBus, IDomainE
         Response.Headers.CacheControl = "no-store";
         Response.Headers["X-Versao-Regente-Id"] = pagina.VersaoRegenteId.ToString();
         Response.Headers["X-Ciclo-Do-Item"] = pagina.Ciclo.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        Response.Headers["X-Resultado-Publicado"] = pagina.ResultadoPublicado ? "true" : "false";
         return await this.OkPaginatedAsync(pagina.Itens, pagina.Anterior, pagina.Proximo, page,
             total: incluirTotal ? pagina.Total : null, cancellationToken: cancellationToken).ConfigureAwait(false);
     }
@@ -101,6 +104,7 @@ public sealed class ApuracaoDaHomologacaoController(IQueryBus queryBus, IDomainE
         Response.Headers.CacheControl = "no-store";
         Response.Headers["X-Versao-Regente-Id"] = pagina.VersaoRegenteId.ToString();
         Response.Headers["X-Ciclo-Do-Item"] = pagina.Ciclo.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        Response.Headers["X-Resultado-Publicado"] = pagina.ResultadoPublicado ? "true" : "false";
         return await this.OkPaginatedAsync(pagina.Itens, pagina.Anterior, pagina.Proximo, page,
             total: incluirTotal ? pagina.Total : null, cancellationToken: cancellationToken).ConfigureAwait(false);
     }
