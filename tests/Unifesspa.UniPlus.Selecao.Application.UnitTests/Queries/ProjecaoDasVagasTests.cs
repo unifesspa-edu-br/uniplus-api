@@ -55,8 +55,8 @@ public sealed class ProjecaoDasVagasTests
         ConfiguracaoDistribuicaoVagas oferta = DistribuicaoFixadaNoEdital(
             ReferenciaRegra.De(RegraDeDistribuicaoDeVagas.Institucional.Codigo(), "v1", new string('a', 64)));
         PreenchimentoDeclarado declarado = new(
-            new(RegraDeTeste("OCUPACAO", TipoRegra.RegraOcupacaoVagas, "{\"ordem_de_ocupacao\":[\"AC\"]}")),
-            new(RegraDeTeste("QUADRO", TipoRegra.RegraQuadroRemanejamento, "{\"quadro_de_remanejamento\":[{\"modalidade\":\"AC\"}]}")),
+            new(RegraDoCatalogoCitada.De(RegraDeTeste("OCUPACAO", TipoRegra.RegraOcupacaoVagas, "{\"ordem_de_ocupacao\":[\"AC\"]}"))),
+            new(RegraDoCatalogoCitada.De(RegraDeTeste("QUADRO", TipoRegra.RegraQuadroRemanejamento, "{\"quadro_de_remanejamento\":[{\"modalidade\":\"AC\"}]}"))),
             null, ["AC"], [new("AC", null)]);
         PreenchimentoDasVagas preenchimento = RegrasDoPreenchimentoDasVagas.Planejar([oferta], declarado).Value!;
         PreenchimentoDasVagasDto dto = ProjecaoDasVagas.ProjetarPreenchimento(preenchimento)!;

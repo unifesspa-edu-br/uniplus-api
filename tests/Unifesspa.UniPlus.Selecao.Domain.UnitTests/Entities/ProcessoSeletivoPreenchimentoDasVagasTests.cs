@@ -14,7 +14,7 @@ using static Unifesspa.UniPlus.Selecao.Domain.UnitTests.Entities.ApoioDoPreenchi
 public sealed class ProcessoSeletivoPreenchimentoDasVagasTests
 {
     private static PreenchimentoDeclarado Declarado(bool invertido = false) => new(
-        new(RegraDaSemente(TipoRegra.RegraOcupacaoVagas, 4)), new(RegraDaSemente(TipoRegra.RegraQuadroRemanejamento, 4)), null,
+        new(RegraDoCatalogoCitada.De(RegraDaSemente(TipoRegra.RegraOcupacaoVagas, 4))), new(RegraDoCatalogoCitada.De(RegraDaSemente(TipoRegra.RegraQuadroRemanejamento, 4))), null,
         invertido ? ["PCD", "AC"] : ["AC", "PCD"],
         invertido ? [new("PCD", ["AC"]), new("AC", null)] : [new("AC", null), new("PCD", ["AC"])]);
 

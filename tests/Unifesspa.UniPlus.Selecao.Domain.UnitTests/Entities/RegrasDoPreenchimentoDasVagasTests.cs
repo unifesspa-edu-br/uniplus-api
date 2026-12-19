@@ -1,5 +1,6 @@
 namespace Unifesspa.UniPlus.Selecao.Domain.UnitTests.Entities;
 
+using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using System.Text.Json;
 using AwesomeAssertions;
 using Unifesspa.UniPlus.Kernel.Results;
@@ -16,8 +17,8 @@ using static Unifesspa.UniPlus.Selecao.Domain.UnitTests.Entities.ApoioDoPreenchi
 public sealed class RegrasDoPreenchimentoDasVagasTests
 {
     private static PreenchimentoDeclarado Declarado(int indice, string?[] ordem, IReadOnlyList<LinhaDeclarada> linhas) =>
-        new(new RegraCitada(RegraDaSemente(TipoRegra.RegraOcupacaoVagas, indice)),
-            new RegraCitada(RegraDaSemente(TipoRegra.RegraQuadroRemanejamento, indice)), null, ordem, linhas);
+        new(new RegraCitada(RegraDoCatalogoCitada.De(RegraDaSemente(TipoRegra.RegraOcupacaoVagas, indice))),
+            new RegraCitada(RegraDoCatalogoCitada.De(RegraDaSemente(TipoRegra.RegraQuadroRemanejamento, indice))), null, ordem, linhas);
 
     [Fact]
     public void Planejar_RecusasCompativeis_AcumulaCodigosECamposNaOrdem()
@@ -97,7 +98,7 @@ public sealed class RegrasDoPreenchimentoDasVagasTests
     [Fact]
     public void Planejar_MomentoDeOutroTipo_Recusa()
     {
-        PreenchimentoDeclarado declarado = Declarado(4, ["AC", "PCD"], [new LinhaDeclarada("AC", null), new LinhaDeclarada("PCD", ["AC"])]) with { Momento = new RegraCitada(RegraDaSemente(TipoRegra.RegraOcupacaoVagas, 4)) };
+        PreenchimentoDeclarado declarado = Declarado(4, ["AC", "PCD"], [new LinhaDeclarada("AC", null), new LinhaDeclarada("PCD", ["AC"])]) with { Momento = new RegraCitada(RegraDoCatalogoCitada.De(RegraDaSemente(TipoRegra.RegraOcupacaoVagas, 4))) };
         Result<PreenchimentoDasVagas> resultado = RegrasDoPreenchimentoDasVagas.Planejar([Oferta()], declarado);
         resultado.Errors.Select(erro => (erro.Error.Code, erro.Field)).Should().Equal((PreenchimentoDasVagasErrorCodes.RegraDeTipoDiferente, "regraDoMomentoDoRemanejamento"));
     }
@@ -108,10 +109,38 @@ public sealed class RegrasDoPreenchimentoDasVagasTests
     public void Planejar_MomentoOpcionalOuValido_MontaReferencia(bool citado)
     {
         RegraCatalogo momento = RegraCatalogo.Criar("MOMENTO", "v1", TipoRegra.RegraMomentoRemanejamento, JsonSerializer.Deserialize<JsonElement>("{}"), JsonSerializer.Deserialize<JsonElement>("[]"), "Base legal");
-        PreenchimentoDeclarado declarado = Declarado(4, ["AC", "PCD"], [new LinhaDeclarada("AC", null), new LinhaDeclarada("PCD", ["AC"])]) with { Momento = citado ? new RegraCitada(momento) : null };
+        PreenchimentoDeclarado declarado = Declarado(4, ["AC", "PCD"], [new LinhaDeclarada("AC", null), new LinhaDeclarada("PCD", ["AC"])]) with { Momento = citado ? new RegraCitada(RegraDoCatalogoCitada.De(momento)) : null };
         Result<PreenchimentoDasVagas> resultado = RegrasDoPreenchimentoDasVagas.Planejar([Oferta()], declarado);
         resultado.IsSuccess.Should().BeTrue();
         resultado.Value!.RegraDoMomento.Should().Be(citado ? momento.Referencia() : null);
+    }
+
+    [Fact]
+    public void ConferirSemAsOfertas_ComRecusasDasPrimeirasConferencias_PreservaOrdemECampos()
+    {
+        PreenchimentoDeclarado declarado = Declarado(3, ["!", "AC"], [new LinhaDeclarada("AC", ["COTA"])]) with { Ocupacao = new RegraCitada(null), Momento = new RegraCitada(null) };
+        IReadOnlyList<FieldError> recusas = RegrasDoPreenchimentoDasVagas.ConferirSemAsOfertas(declarado);
+        Result<PreenchimentoDasVagas> planejado = RegrasDoPreenchimentoDasVagas.Planejar([], declarado);
+        recusas.Should().NotBeEmpty();
+        planejado.Errors.Take(recusas.Count).Should().Equal(recusas);
+    }
+
+    [Fact]
+    public void ConferirSemAsOfertas_ComRegraAbertaSemOferta_NaoRecusaPorOferta()
+    {
+        PreenchimentoDeclarado declarado = Declarado(4, ["PCD", "AC"], [new LinhaDeclarada("PCD", ["AC"]), new LinhaDeclarada("AC", null)]);
+        RegrasDoPreenchimentoDasVagas.ConferirSemAsOfertas(declarado).Should().BeEmpty();
+        RegrasDoPreenchimentoDasVagas.Planejar([], declarado).Errors.Should().NotBeEmpty();
+    }
+
+    [Fact]
+    public void De_RegraCatalogo_CopiaDadosCitados()
+    {
+        RegraCatalogo regra = RegraDaSemente(TipoRegra.RegraOcupacaoVagas, 3);
+        RegraDoCatalogoCitada citada = RegraDoCatalogoCitada.De(regra);
+        citada.Tipo.Should().Be(regra.Tipo);
+        citada.Referencia.Should().BeEquivalentTo(regra.Referencia());
+        citada.DeclaracaoDaRegra.Should().Be(regra.DeclaracaoDaRegra);
     }
 
 }
