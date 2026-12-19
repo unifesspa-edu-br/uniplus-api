@@ -3,6 +3,7 @@ namespace Unifesspa.UniPlus.Selecao.Application.Services.DocumentoDaConfiguracao
 using System.Text.Json.Nodes;
 
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.LeituraDoDocumento;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Vagas;
 
 using static LeituraDoJsonDoDocumento;
 
@@ -23,6 +24,7 @@ internal static class VagasDoDocumentoLidas
         {
             IndicaCursoDaListaDeEspera = Valor<bool>(Objeto(documento, "opcoesDeCurso"), "indicaCursoDaListaDeEspera") ?? false,
             Cascata = Cascata(Objeto(documento, "ordemDeRemanejamento")),
+            Preenchimento = Preenchimento(Objeto(documento, "preenchimentoDasVagas")),
             Fada = Fada(Objeto(documento, "fada")),
             Atendimento = Atendimento(Objeto(documento, "atendimento")),
         };
@@ -57,6 +59,13 @@ internal static class VagasDoDocumentoLidas
 
     private static DestinoDaCascataNoDocumento Destino(int posicao, JsonObject destino) =>
         new(posicao, Texto(destino, "modalidadeOrigemCodigo"), Texto(destino, "modalidadeDestinoCodigo"));
+
+    private static PreenchimentoNoDocumento? Preenchimento(JsonObject? bloco) => bloco is null ? null : new(
+        Referencia(Objeto(bloco, "regraDeOcupacao")), Textos(bloco, "ordemDeOcupacao"),
+        Referencia(Objeto(bloco, "regraDoQuadroDeRemanejamento")),
+        [.. Itens(bloco, "quadroDeRemanejamento").Select(static item =>
+            new LinhaDeclarada(Texto(item.Item, "modalidadeCodigo"), Textos(item.Item, "destinos")))],
+        Referencia(Objeto(bloco, "regraDoMomentoDoRemanejamento")));
 
     private static FadaNoDocumento? Fada(JsonObject? fada) => fada is null
         ? null

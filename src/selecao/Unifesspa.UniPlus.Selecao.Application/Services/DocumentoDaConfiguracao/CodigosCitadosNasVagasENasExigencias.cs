@@ -50,7 +50,7 @@ internal static class CodigosCitadosNasVagasENasExigencias
 
         return new(
             CodigosDistintos.De(distribuicoes.Select(static distribuicao => distribuicao.OfertaCursoCodigo)),
-            CodigosDistintos.De([.. ModalidadesDasDistribuicoes(distribuicoes), .. ModalidadesDaCascata(vagas.Cascata)]),
+            CodigosDistintos.De([.. ModalidadesDasDistribuicoes(distribuicoes), .. ModalidadesDaCascata(vagas.Cascata), .. ModalidadesDoPreenchimento(vagas.Preenchimento)]),
             CodigosDistintos.De(distribuicoes.Select(static distribuicao => distribuicao.ReferenciaDemograficaCodigo)),
             CodigosDistintos.DasRegras(Regras(vagas, distribuicoes)))
         {
@@ -79,11 +79,20 @@ internal static class CodigosCitadosNasVagasENasExigencias
             .. cascata.Destinos.SelectMany(static destino => (string?[])[destino.ModalidadeOrigemCodigo, destino.ModalidadeDestinoCodigo]),
         ];
 
+    private static IEnumerable<string?> ModalidadesDoPreenchimento(PreenchimentoNoDocumento? preenchimento) => preenchimento is null
+        ? []
+        : [.. preenchimento.OrdemDeOcupacao, .. preenchimento.QuadroDeRemanejamento.OfType<Domain.ProcessosSeletivos.Vagas.LinhaDeclarada>()
+            .SelectMany(static linha => (string?[])[linha.ModalidadeCodigo, .. linha.Destinos ?? []])];
+
+    private static IEnumerable<ReferenciaDeRegraNoDocumento?> RegrasDoPreenchimento(PreenchimentoNoDocumento? preenchimento) =>
+        [preenchimento?.RegraDeOcupacao, preenchimento?.RegraDoQuadroDeRemanejamento, preenchimento?.RegraDoMomentoDoRemanejamento];
+
     private static IEnumerable<ReferenciaDeRegraNoDocumento?> Regras(VagasNoDocumento? vagas, DistribuicaoNoDocumento[] distribuicoes) =>
     [
         .. distribuicoes.Select(static distribuicao => distribuicao.RegraDeDistribuicao),
         .. distribuicoes.Select(static distribuicao => distribuicao.RegraDeAjuste),
         vagas?.Cascata?.Regra,
+        .. RegrasDoPreenchimento(vagas?.Preenchimento),
         vagas?.Fada?.Regra,
     ];
 }

@@ -12,6 +12,8 @@ public sealed record VagasNoDocumento(int? OpcoesDeCurso, IReadOnlyList<Distribu
 
     public CascataNoDocumento? Cascata { get; init; }
 
+    public PreenchimentoNoDocumento? Preenchimento { get; init; }
+
     public FadaNoDocumento? Fada { get; init; }
 
     public AtendimentoNoDocumento? Atendimento { get; init; }
@@ -75,3 +77,11 @@ public sealed record CascataNoDocumento(
 
 /// <summary>Um destino da cascata, com a posição dele na lista enviada: a modalidade de origem e a de destino, como foram escritas.</summary>
 public sealed record DestinoDaCascataNoDocumento(int PosicaoNoDocumento, string? ModalidadeOrigemCodigo, string? ModalidadeDestinoCodigo);
+
+/// <summary>O preenchimento das vagas declarado no documento.</summary>
+public sealed record PreenchimentoNoDocumento(
+    ReferenciaDeRegraNoDocumento? RegraDeOcupacao,
+    IReadOnlyList<string?> OrdemDeOcupacao,
+    ReferenciaDeRegraNoDocumento? RegraDoQuadroDeRemanejamento,
+    IReadOnlyList<Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Vagas.LinhaDeclarada?> QuadroDeRemanejamento,
+    ReferenciaDeRegraNoDocumento? RegraDoMomentoDoRemanejamento);
