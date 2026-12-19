@@ -25103,18 +25103,36 @@
       ]
     },
     {
+      "codigo": "uniplus.selecao.notas_do_enem.conflito_de_importacao_que_nao_vale",
+      "requisitos": [
+        "UNI-REQ-0174"
+      ],
+      "oQueAconteceu": [
+        "O conflito pertence a uma importação que já não vale para esta inscrição."
+      ],
+      "comoResolver": [
+        "Consulte o conflito da importação vigente."
+      ],
+      "ondeAparece": [
+        "Escolha da linha do retorno do INEP de um curso"
+      ]
+    },
+    {
       "codigo": "uniplus.selecao.notas_do_enem.conflito_nao_encontrado",
       "requisitos": [
         "UNI-REQ-0174"
       ],
       "oQueAconteceu": [
-        "O conflito informado não pertence à edição do processo e da etapa informados."
+        "O conflito informado não pertence à edição do processo e da etapa informados.",
+        "Na escolha da linha, o curso informado não é um dos cursos atuais da inscrição ou não foi avaliado neste conflito."
       ],
       "comoResolver": [
-        "Liste os conflitos da edição e use um dos identificadores devolvidos."
+        "Liste os conflitos da edição e use um dos identificadores devolvidos.",
+        "Na escolha da linha, use um dos cursos devolvidos na consulta do conflito."
       ],
       "ondeAparece": [
-        "Consulta de um conflito do retorno do INEP"
+        "Consulta de um conflito do retorno do INEP",
+        "Escolha da linha do conflito do retorno do INEP"
       ]
     },
     {
@@ -25167,6 +25185,21 @@
       ]
     },
     {
+      "codigo": "uniplus.selecao.notas_do_enem.escolha_repetida",
+      "requisitos": [
+        "UNI-REQ-0174"
+      ],
+      "oQueAconteceu": [
+        "A mesma linha e justificativa já são a decisão vigente deste curso."
+      ],
+      "comoResolver": [
+        "Altere a linha ou a justificativa se for necessário registrar outra decisão."
+      ],
+      "ondeAparece": [
+        "Escolha da linha do retorno do INEP de um curso"
+      ]
+    },
+    {
       "codigo": "uniplus.selecao.notas_do_enem.etapa_nao_encontrada",
       "requisitos": [
         "UNI-REQ-0174"
@@ -25206,15 +25239,16 @@
         "UNI-REQ-0649"
       ],
       "oQueAconteceu": [
-        "A geração do envio, o download do arquivo e a importação do retorno só são permitidos dentro do período publicado da fase da banca de importação das notas do INEP. Uma fase sem início ou sem fim não admite esses atos. A consulta não depende desse período."
+        "A geração do envio, o download do arquivo, a importação do retorno e a escolha da linha por curso só são permitidos dentro do período publicado da fase da banca de importação das notas do INEP. Uma fase sem início ou sem fim não admite esses atos. A consulta não depende desse período."
       ],
       "comoResolver": [
-        "Confira as datas publicadas da fase e realize o ato dentro do período definido."
+        "Confira as datas publicadas da fase. Gere, baixe, importe ou resolva as divergências dentro do período da fase."
       ],
       "ondeAparece": [
         "Geração do envio ao INEP",
         "Download do arquivo de envio",
-        "Importação do retorno do INEP"
+        "Importação do retorno do INEP",
+        "Escolha da linha do retorno do INEP de um curso"
       ]
     },
     {
@@ -25233,6 +25267,21 @@
       ]
     },
     {
+      "codigo": "uniplus.selecao.notas_do_enem.justificativa_da_escolha_invalida",
+      "requisitos": [
+        "UNI-REQ-0174"
+      ],
+      "oQueAconteceu": [
+        "A justificativa é obrigatória e deve ter no máximo 500 caracteres."
+      ],
+      "comoResolver": [
+        "Informe uma justificativa com até 500 caracteres."
+      ],
+      "ondeAparece": [
+        "Escolha da linha do retorno do INEP de um curso"
+      ]
+    },
+    {
       "codigo": "uniplus.selecao.notas_do_enem.leiaute_indisponivel",
       "requisitos": [
         "UNI-REQ-0174"
@@ -25246,6 +25295,21 @@
       "ondeAparece": [
         "Geração do arquivo de envio ao INEP",
         "Importação do arquivo de retorno do INEP"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.notas_do_enem.linha_fora_do_conflito",
+      "requisitos": [
+        "UNI-REQ-0174"
+      ],
+      "oQueAconteceu": [
+        "A linha informada não foi avaliada neste conflito e curso."
+      ],
+      "comoResolver": [
+        "Escolha uma das linhas avaliadas neste curso."
+      ],
+      "ondeAparece": [
+        "Escolha da linha do retorno do INEP de um curso"
       ]
     },
     {

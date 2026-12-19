@@ -24,4 +24,8 @@ public static class NotasDoEnemErrorCodes
     public const string CodigoDeSituacaoDesconhecido = "NotasDoEnem.CodigoDeSituacaoDesconhecido";
     public const string InscricoesEmAndamento = "NotasDoEnem.InscricoesEmAndamento";
     public const string OfertaDeInscricaoForaDoEdital = "NotasDoEnem.OfertaDeInscricaoForaDoEdital";
+    public const string ConflitoDeImportacaoQueNaoVale = "NotasDoEnem.ConflitoDeImportacaoQueNaoVale";
+    public const string EscolhaRepetida = "NotasDoEnem.EscolhaRepetida";
+    public const string JustificativaDaEscolhaInvalida = "NotasDoEnem.JustificativaDaEscolhaInvalida";
+    public const string LinhaForaDoConflito = "NotasDoEnem.LinhaForaDoConflito";
 }

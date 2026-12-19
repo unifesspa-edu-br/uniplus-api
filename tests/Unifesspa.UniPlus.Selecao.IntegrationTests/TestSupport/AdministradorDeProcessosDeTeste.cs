@@ -59,7 +59,8 @@ internal static partial class AdministradorDeProcessosDeTeste
                     PermissaoSelecao.EnviosInepGerar.Codigo,
                     PermissaoSelecao.NotasEnemImportar.Codigo,
                     PermissaoSelecao.EnviosDoInepConsultar.Codigo,
-                    PermissaoSelecao.LotesDoRetornoDoInepConsultar.Codigo);
+                    PermissaoSelecao.LotesDoRetornoDoInepConsultar.Codigo,
+                    PermissaoSelecao.NotasEnemResolverConflito.Codigo);
             }
         }
     }

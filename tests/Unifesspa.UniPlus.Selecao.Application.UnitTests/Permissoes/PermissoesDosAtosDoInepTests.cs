@@ -21,6 +21,7 @@ public sealed class PermissoesDosAtosDoInepTests
     [InlineData(PermissaoSelecao.NotasEnemImportar, "selecao:notas-enem:importar", ClassificacaoDeProtecao.Pessoal, ExercicioDaPresidenciaDaBancaCheck.NomeDaVerificacao)]
     [InlineData(PermissaoSelecao.LotesDoRetornoDoInepConsultar, "selecao:lotes-notas-enem:consultar", ClassificacaoDeProtecao.Pessoal, DesignacaoNaBancaCheck.NomeCanonico)]
     [InlineData(PermissaoSelecao.EnviosDoInepConsultar, "selecao:envios-inep:consultar", ClassificacaoDeProtecao.Pessoal, DesignacaoNaBancaCheck.NomeCanonico)]
+    [InlineData(PermissaoSelecao.NotasEnemResolverConflito, "selecao:notas-enem:resolver-conflito", ClassificacaoDeProtecao.Pessoal, DesignacaoNaBancaCheck.NomeCanonico)]
     public void Catalogo_AtoDoInep_ExigeBancaDaFaseEAVerificacaoDaFuncao(
         PermissaoSelecao permissao, string codigo, ClassificacaoDeProtecao classificacao, string verificacao)
     {
@@ -33,7 +34,10 @@ public sealed class PermissoesDosAtosDoInepTests
         definicao.Requisito.VerificacoesDeContexto.Should().Equal(verificacao);
         definicao.Requisito.BaseLegalPadrao.Should().NotBeNullOrWhiteSpace();
         definicao.Nome.Should().NotBeNullOrWhiteSpace();
-        definicao.Descricao.Should().Contain("unidade responsável pela fase");
+        if (permissao == PermissaoSelecao.NotasEnemResolverConflito)
+            definicao.Descricao.Should().Be("Escolher a linha do retorno do INEP de cada curso quando a mesma pessoa tem duas linhas");
+        else
+            definicao.Descricao.Should().Contain("unidade responsável pela fase");
     }
 
     [Fact(DisplayName = "importar só importa: a consulta dos lotes e dos envios saiu para permissões próprias")]
