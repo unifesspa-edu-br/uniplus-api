@@ -2,6 +2,7 @@ namespace Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.LeituraDoDocumento
 
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Etapas;
 
 /// <summary>
 /// Lê a fase que a etapa cita pela chave e devolve o código da fase que a etapa guarda. A fase que a leitura adotou dá o código; a
@@ -10,7 +11,8 @@ using Unifesspa.UniPlus.Selecao.Domain.Entities;
 /// </summary>
 internal static class LeituraDaFaseDaEtapa
 {
-    private const string CampoDaFase = "faseCodigo";
+    internal static ValorLido<string?> LerDaEtapaMantida(EtapaNoDocumento etapa, string nomeDaEtapa, FasesLidas fases) =>
+        etapa.Identificacao.FaseChave is null ? new(null, [SemFase(etapa, nomeDaEtapa)]) : Ler(etapa, fases);
 
     /// <summary>O código da fase que a etapa cita, nulo quando ela não cita fase ou a fase foi recusada, e a recusa da chave que nenhuma fase tem.</summary>
     internal static ValorLido<string?> Ler(EtapaNoDocumento etapa, FasesLidas fases)
@@ -28,9 +30,13 @@ internal static class LeituraDaFaseDaEtapa
     }
 
     private static RecusaDaParte Recusa(EtapaNoDocumento etapa) => new(
-        CampoDaFase,
-        CampoDaFase,
+        EtapasDoProcesso.CampoDaFase,
+        EtapasDoProcesso.CampoDaFase,
         etapa.PosicaoNoDocumento,
         etapa.Chave,
         ChaveCitadaInexistente.DaFase());
+
+    private static RecusaDaParte SemFase(EtapaNoDocumento etapa, string nomeDaEtapa) => new(
+        EtapasDoProcesso.CampoDaFase, EtapasDoProcesso.CampoDaFase, etapa.PosicaoNoDocumento, etapa.Chave,
+        EtapasDoProcesso.EtapaSemFaseDeclarada(nomeDaEtapa));
 }

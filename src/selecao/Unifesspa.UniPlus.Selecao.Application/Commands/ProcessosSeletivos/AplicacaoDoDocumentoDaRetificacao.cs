@@ -43,7 +43,7 @@ public sealed class AplicacaoDoDocumentoDaRetificacao(LeituraDasExigenciasDaReti
     }
 
     private static bool PrecisaLerOsCadastros(DocumentoDaRetificacao documento, IReadOnlyList<MotivoNoDocumento> publicados) =>
-        documento.Alteracoes.IncluemPartes || documento.Alteracoes.MudamAsModalidadesDasBancasMantidas
+        documento.Alteracoes.IncluemPartes || documento.Alteracoes.MudamAFaseDasEtapas || documento.Alteracoes.MudamAsModalidadesDasBancasMantidas
         || documento.Alteracoes.MudaOPreenchimento
         || MudancaNosMotivos.Separar(publicados, documento.Declaracoes.MotivosDeDecisao).Incluidos.Count > 0;
 

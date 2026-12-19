@@ -53,11 +53,17 @@ internal static class ApoioDaRetificacaoDeProduto
         documento["cronograma"]!["fases"]![0]!["inicio"] = "2026-01-01T00:00:00Z";
         documento["cronograma"]!["fases"]![0]!["fim"] = "2026-01-31T00:00:00Z";
         documento["etapas"]![0]!["chave"] = etapa.Chave.Valor;
+        documento["etapas"]![0]!["faseChave"] = fase.Chave.Valor;
         documento["cronograma"]!["fases"]![0]!["bancasRequeridas"]!.AsArray().Add(BancaDeclarada(fase.BancasRequeridas.Single(b => b.Tipo.Codigo == TipoDeBanca.HomologacaoDasInscricoes).Chave.Valor, "BANCA_HOMOLOGACAO_INSCRICOES"));
         documento["etapas"]![0]!["bancas"]!.AsArray().Add(BancaDeclarada(etapa.Bancas.Single().Chave.Valor));
+        DeclararPublicacoes(documento);
+        return documento;
+    }
+
+    private static void DeclararPublicacoes(JsonObject documento)
+    {
         documento["cronograma"]!["fases"]![0]!["publicacoesPrevistas"] = JsonNode.Parse("""[{"atoCodigo":"RESULTADO_CLASSIFICACAO","papel":"DEFINITIVO"}]""");
         documento["etapas"]![0]!["publicacoesPrevistas"] = JsonNode.Parse("""[{"atoCodigo":"RESULTADO_CLASSIFICACAO","papel":"DEFINITIVO"}]""");
-        return documento;
     }
 
     internal static JsonObject BancaDeclarada(string chave, string tipo = "BANCA_ENTREVISTA") => new()

@@ -7,6 +7,9 @@ using AwesomeAssertions;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Application.Services.DocumentoDaConfiguracao;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
+using Unifesspa.UniPlus.Selecao.Domain.Errors;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Etapas;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.FasesEEtapas;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.LeituraDoDocumento;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Retificacao;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
@@ -19,6 +22,90 @@ using static Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.Leitu
 
 public sealed class InclusoesDaRetificacaoTests
 {
+    [Fact]
+    public void Ler_EtapaMantidaSemFase_RecusaNoCampoDaFase()
+    {
+        EtapaProcesso etapa = EtapasLidasDeTeste.Ler([Etapa(0, "anterior", fase: "existente")], Fase(0, "existente")).Etapas.Single();
+        ConfiguracaoDeclarada configuracao = ConfiguracaoExistente().ComPartesIncluidas([], [etapa]);
+        DeclaracoesDoDocumento documento = Documento(Fase(0, "existente")) with { Etapas = [Etapa(3, "anterior")] };
+        InclusoesLidas lidas = InclusoesDaRetificacao.Ler(documento, CadastrosCompletos(), configuracao);
+        ParteRecusada recusa = lidas.Recusas.Should().ContainSingle().Which;
+        recusa.Causa.Field.Should().Be("/etapas/3/faseChave");
+        recusa.Causa.Error.Code.Should().Be("ProcessoSeletivo.EtapaSemFaseDeclarada");
+        recusa.Causa.Error.Message.Should().Be(EtapasDoProcesso.EtapaSemFaseDeclarada(etapa.Nome).Message);
+        lidas.FasesDasEtapasMantidas.Should().NotContainKey(etapa.Id);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void Ler_EtapasNovaEMantidaComFasesInexistentes_RecusaNaOrdemDaLeitura(bool mantidaPrimeiro)
+    {
+        EtapaProcesso etapa = EtapasLidasDeTeste.Ler([Etapa(0, "anterior", fase: "existente")], Fase(0, "existente")).Etapas.Single();
+        ConfiguracaoDeclarada configuracao = ConfiguracaoExistente().ComPartesIncluidas([], [etapa]);
+        DeclaracoesDoDocumento documento = Documento(Fase(0, "existente")) with
+        { Etapas = mantidaPrimeiro ? [Etapa(0, "anterior", fase: "ausente"), Etapa(1, "nova", fase: "ausente")] : [Etapa(0, "nova", fase: "ausente"), Etapa(1, "anterior", fase: "ausente")] };
+        InclusoesLidas lidas = InclusoesDaRetificacao.Ler(documento, CadastrosCompletos(), configuracao);
+        lidas.Recusas.Select(r => (r.Causa.Field, r.Causa.Error.Code)).Should().Equal(
+            ("/etapas/0/faseChave", DocumentoDaConfiguracaoErrorCodes.ChaveInexistente),
+            ("/etapas/1/faseChave", DocumentoDaConfiguracaoErrorCodes.ChaveInexistente));
+    }
+
+    [Fact]
+    public void Ler_EtapaMantidaComFaseInexistente_RecusaNoCampoDaFase()
+    {
+        EtapaProcesso etapa = EtapasLidasDeTeste.Ler([Etapa(0, "anterior", fase: "existente")], Fase(0, "existente")).Etapas.Single();
+        ConfiguracaoDeclarada configuracao = ConfiguracaoExistente().ComPartesIncluidas([], [etapa]);
+        DeclaracoesDoDocumento documento = Documento(Fase(0, "existente")) with { Etapas = [Etapa(3, "anterior", fase: "ausente")] };
+        InclusoesLidas lidas = InclusoesDaRetificacao.Ler(documento, CadastrosCompletos(), configuracao);
+        ParteRecusada recusa = lidas.Recusas.Should().ContainSingle().Which;
+        recusa.Causa.Field.Should().Be("/etapas/3/faseChave");
+        recusa.Causa.Error.Code.Should().Be(DocumentoDaConfiguracaoErrorCodes.ChaveInexistente);
+        recusa.Causa.Error.Message.Should().Be("A chave citada não é de nenhuma fase do cronograma deste documento.");
+        lidas.FasesDasEtapasMantidas.Should().NotContainKey(etapa.Id);
+    }
+
+    [Fact]
+    public void Ler_FaseAntigaEmAndamentoEDestinoInexistente_RecusaSomenteAChave()
+    {
+        ConfiguracaoDeclarada configuracao = ConfiguracaoExistente();
+        FaseCronograma fase = configuracao.Cronograma.CronogramaFases.Single();
+        EtapaProcesso etapa = EtapasLidasDeTeste.Ler([Etapa(0, "anterior", fase: "existente")], Fase(0, "existente")).Etapas.Single();
+        configuracao = configuracao.ComPartesIncluidas([], [etapa]);
+        DeclaracoesDoDocumento documento = Documento(Fase(0, "existente")) with { Etapas = [Etapa(0, "anterior", fase: "ausente")] };
+        InclusoesLidas lidas = InclusoesDaRetificacao.Ler(documento, CadastrosCompletos(), configuracao);
+        AndamentoDasFases andamento = new([fase], [etapa], new() { Instante = LidoEm, FasesIniciadas = new([KeyValuePair.Create(fase.TipoFaseOrigemId, fase.UnidadeResponsavel?.OrigemId)]), ItensPublicados = new HashSet<IdentidadeDoItemDoEdital>() });
+        AlteracoesDoDocumento alteracoes = new([new("/etapas", etapa.Chave.Valor, "faseChave", "/etapas/0/faseChave", TipoDaAlteracao.CampoAlterado)]);
+        FieldError[] erros = [.. lidas.Recusas.Select(r => r.Causa), .. ConferenciaDaMudancaDeFaseDaEtapa.Conferir(alteracoes, andamento, [etapa])];
+        erros.Select(e => (e.Field, e.Error.Code)).Should().Equal(("/etapas/0/faseChave", DocumentoDaConfiguracaoErrorCodes.ChaveInexistente));
+    }
+
+    [Theory]
+    [InlineData("existente", "INSCRICAO")]
+    [InlineData("nova", "RESULTADO")]
+    [InlineData("ausente", null)]
+    public void Ler_EtapaMantidaComFaseDeclarada_RegistraCodigoResolvido(string fase, string? codigo)
+    {
+        EtapaProcesso etapa = EtapasLidasDeTeste.Ler([Etapa(0, "anterior", fase: "existente")], Fase(0, "existente")).Etapas.Single();
+        ConfiguracaoDeclarada configuracao = ConfiguracaoExistente().ComPartesIncluidas([], [etapa]);
+        DeclaracoesDoDocumento documento = Documento(Fase(0, "existente"), Fase(1, "nova", "RESULTADO")) with
+        { Etapas = [Etapa(0, "anterior", fase: fase)] };
+        InclusoesLidas lidas = InclusoesDaRetificacao.Ler(documento, CadastrosCompletos(), configuracao);
+        Dictionary<Guid, string> esperado = codigo is null || codigo == etapa.FaseCodigo ? [] : new() { [etapa.Id] = codigo };
+        lidas.FasesDasEtapasMantidas.Should().BeEquivalentTo(esperado);
+    }
+
+    [Fact]
+    public void Ler_EtapaMantidaEmOutraFaseExistente_RegistraNovoCodigo()
+    {
+        FaseNoDocumento[] fases = [Fase(0, "existente"), Fase(1, "outra", "RESULTADO")];
+        ConfiguracaoDeclarada configuracao = Configuracao(DocumentoLidoDeTeste.Ler(Documento(fases)));
+        EtapaProcesso etapa = EtapasLidasDeTeste.Ler([Etapa(0, "anterior", fase: "existente")], fases).Etapas.Single();
+        configuracao = configuracao.ComPartesIncluidas([], [etapa]);
+        DeclaracoesDoDocumento documento = Documento(fases) with { Etapas = [Etapa(0, "anterior", fase: "outra")] };
+        InclusoesLidas lidas = InclusoesDaRetificacao.Ler(documento, CadastrosCompletos(), configuracao);
+        lidas.FasesDasEtapasMantidas.Should().BeEquivalentTo(new Dictionary<Guid, string> { [etapa.Id] = "RESULTADO" });
+    }
     [Fact]
     public void Ler_SemPartesNovas_NaoIncluiPartes()
     {
@@ -124,10 +211,10 @@ public sealed class InclusoesDaRetificacaoTests
     [Fact]
     public void Ler_EtapaNovaAntesDaExistente_ReordenaEPreservaPonteiro()
     {
-        EtapaProcesso existente = EtapasLidasDeTeste.Ler(Etapa(0, "anterior")).Etapas.Single();
+        EtapaProcesso existente = EtapasLidasDeTeste.Ler([Etapa(0, "anterior", fase: "existente")], Fase(0, "existente")).Etapas.Single();
         ConfiguracaoDeclarada configuracao = ConfiguracaoExistente().ComPartesIncluidas([], [existente]);
         DeclaracoesDoDocumento documento = Documento(Fase(0, "existente")) with
-        { Etapas = [Etapa(0, "nova", fase: "ausente"), Etapa(1, "anterior")] };
+        { Etapas = [Etapa(0, "nova", fase: "ausente"), Etapa(1, "anterior", fase: "existente")] };
         InclusoesLidas lidas = InclusoesDaRetificacao.Ler(documento, CadastrosCompletos(), configuracao);
         lidas.Etapas.Single().Ordem.Should().Be(2);
         lidas.Recusas.Single().Caminho.Should().Be("etapas[1].faseCodigo");

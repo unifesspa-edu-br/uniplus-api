@@ -60,6 +60,9 @@ public sealed record AlteracoesDoDocumento(IReadOnlyList<AlteracoesDoDocumento.A
     /// <summary>Indica se os motivos de decisão mudaram, inclusive por retirada.</summary>
     public bool MudamOsMotivos => Itens.Any(static item => item.Bloco == "/motivosDeDecisao");
 
+    /// <summary>Indica se alguma etapa mudou de fase.</summary>
+    public bool MudamAFaseDasEtapas => Itens.Any(AlteracoesAceitasNaRetificacao.FaseDaEtapa);
+
     /// <summary>Chaves das fases retiradas.</summary>
     public IReadOnlySet<string> ChavesDasFasesRetiradas => ChavesRetiradas(BlocoDasFases);
 

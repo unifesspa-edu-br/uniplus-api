@@ -43,6 +43,7 @@ internal sealed record PlanoAplicadoDaRetificacao(
         RetificarImpedimentosDasBancas();
         RetificarPeriodos();
         RetificarOrdensDasFases();
+        RetificarFasesDasEtapas();
         RetificarObrigatoriedades();
         RetificarOpcoesDeEnvio();
     }
@@ -52,6 +53,13 @@ internal sealed record PlanoAplicadoDaRetificacao(
         if (Plano.Inclusoes is not { } inclusoes) return;
         foreach (FaseCronograma fase in Declaracao.Cronograma.CronogramaFases.Where(fase => inclusoes.OrdensDasFasesMantidas.ContainsKey(fase.Id)))
             fase.RetificarOrdem(inclusoes.OrdensDasFasesMantidas[fase.Id]);
+    }
+
+    private void RetificarFasesDasEtapas()
+    {
+        if (Plano.Inclusoes is not { } inclusoes) return;
+        foreach (EtapaProcesso etapa in Declaracao.Avaliacao.Etapas.Where(etapa => inclusoes.FasesDasEtapasMantidas.ContainsKey(etapa.Id)))
+            etapa.LigarAFase(inclusoes.FasesDasEtapasMantidas[etapa.Id]);
     }
 
     private void RetificarAssinantesDasFases()

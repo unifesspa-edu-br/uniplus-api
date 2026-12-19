@@ -177,6 +177,10 @@ public sealed record OrigemNoDocumento
     internal OrigemNoDocumento SoComPartesEPosicoes() =>
         new(new Dictionary<string, IReadOnlyList<int>>(StringComparer.Ordinal), PartesRecusadas, [], _posicoesDasPartes);
 
+    internal OrigemNoDocumento ComRecusasNaOrdemDeOrigem() =>
+        new(_posicoesDeOrigem, [.. PartesRecusadas.OrderBy(static parte => parte.PosicaoDeOrigem)], _procedimentosInformados,
+            _posicoesDasPartes, _chavesCitadasPorRegra, _exigenciasDeixadasDeForaSemCausaPropria);
+
     /// <summary>A origem das chaves citadas e das exigências deixadas de fora pela leitura.</summary>
     internal static OrigemNoDocumento DaLeituraDasExigencias(IEnumerable<string> chavesCitadasPorRegra, int exigenciasDeixadasDeForaSemCausaPropria) =>
         new(new Dictionary<string, IReadOnlyList<int>>(StringComparer.Ordinal), [], [], null, chavesCitadasPorRegra.ToHashSet(StringComparer.Ordinal), exigenciasDeixadasDeForaSemCausaPropria);

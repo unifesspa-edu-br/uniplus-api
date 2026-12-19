@@ -15,7 +15,7 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 public sealed record EtapasDoProcesso
 {
     private const string ListaDasEtapas = "etapas";
-    private const string CampoDaFase = "faseCodigo";
+    internal const string CampoDaFase = "faseCodigo";
 
     public EtapasDoProcesso(IReadOnlyList<EtapaDeclarada> etapas, bool leituraRecusouEtapa = false)
     {

@@ -9,7 +9,7 @@ using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Manifestacao;
 /// <summary>Confere as diferenças aceitas na retificação.</summary>
 public static class AlteracoesAceitasNaRetificacao
 {
-    public const string ListaDasAlteracoesAceitas = "mudanças no início e no fim de fases e etapas, retirada de fase e de etapa que ainda não começaram, pré-análise e público de etapa em fase não iniciada, inclusão e retirada de exigências de documento, inclusão de novas fases e etapas ao fim com seus motivos, inclusão de bancas novas, retirada de banca sem designação de pessoa em fase ou etapa não iniciada, composição, modo de decisão, itens de conferência e declaração de impedimento de quem avaliou de bancas mantidas em fase não iniciada, modalidades da convocação atendidas por essas bancas, banca responsável de item de publicação prevista em fase não iniciada e sem publicação do item, lista de assinantes de fase, enquanto nenhum item atingido tiver sido publicado, inclusão de formulário ao fim, retirada de formulário facultativo e mudança de formulário facultativo para obrigatório, mudança da opção de enviar com o cadastro em análise em formulário de fase não concluída e declaração de manifestação de interesse quando não prevista, troca da ordem de remanejamento pela declaração do preenchimento das vagas e mudança do preenchimento das vagas já publicado enquanto nenhum resultado da classificação tiver sido publicado";
+    public const string ListaDasAlteracoesAceitas = "mudanças no início e no fim de fases e etapas, mudança de fase de etapa que ainda não começou, retirada de fase e de etapa que ainda não começaram, pré-análise e público de etapa em fase não iniciada, inclusão e retirada de exigências de documento, inclusão de nova fase e de nova etapa com seus motivos, inclusão de bancas novas, retirada de banca sem designação de pessoa em fase ou etapa não iniciada, composição, modo de decisão, itens de conferência e declaração de impedimento de quem avaliou de bancas mantidas em fase não iniciada, modalidades da convocação atendidas por essas bancas, banca responsável de item de publicação prevista em fase não iniciada e sem publicação do item, lista de assinantes de fase, enquanto nenhum item atingido tiver sido publicado, inclusão de formulário ao fim, retirada de formulário facultativo e mudança de formulário facultativo para obrigatório, mudança da opção de enviar com o cadastro em análise em formulário de fase não concluída e declaração de manifestação de interesse quando não prevista, troca da ordem de remanejamento pela declaração do preenchimento das vagas e mudança do preenchimento das vagas já publicado enquanto nenhum resultado da classificação tiver sido publicado";
     private const string Inicio = "inicio";
     private const string Fim = "fim";
 
@@ -66,7 +66,11 @@ public static class AlteracoesAceitasNaRetificacao
         alteracao.Bloco == AlteracoesDoDocumento.BlocoDasFases && alteracao.Chave is not null && alteracao.Campo == "etapaDePreAnaliseChave";
 
     private static bool DeclaracaoDaFaseOuEtapa(AlteracoesDoDocumento.Alteracao alteracao) =>
-        ChaveDePreAnaliseDaFase(alteracao) || CondicaoDoPublicoDaEtapa(alteracao);
+        ChaveDePreAnaliseDaFase(alteracao) || CondicaoDoPublicoDaEtapa(alteracao) || FaseDaEtapa(alteracao);
+
+    internal static bool FaseDaEtapa(AlteracoesDoDocumento.Alteracao alteracao) =>
+        alteracao.Bloco == AlteracoesDoDocumento.BlocoDasEtapas && alteracao.Chave is not null
+        && alteracao.Campo == "faseChave" && alteracao.Tipo == TipoDaAlteracao.CampoAlterado;
 
     internal static bool CondicaoDoPublicoDaEtapa(AlteracoesDoDocumento.Alteracao alteracao) =>
         alteracao.Bloco == AlteracoesDoDocumento.BlocoDasEtapas && alteracao.Chave is not null
