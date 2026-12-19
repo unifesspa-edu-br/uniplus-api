@@ -4,6 +4,7 @@ using System.Globalization;
 
 using Unifesspa.UniPlus.Authorization.Projecao;
 using Unifesspa.UniPlus.Kernel.Domain.Enums;
+using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Application.DTOs.Administrativos;
@@ -44,8 +45,8 @@ public sealed class ApuracaoPaginadaDaHomologacao(ConfiguracaoVigenteDoProcesso 
     private Result<PaginaApuradaDaHomologacao> Paginar(PedidoDaApuracaoPaginada query,
         ConfiguracaoVigente vigente, HomologacaoResolvida ocorrencia, ConjuntoApurado conjunto, DecisoesDaProjecao decisoes)
     {
-        string[] forma = [vigente.VersaoConfiguracaoId.ToString("D"), ocorrencia.Ciclo.Numero.ToString(CultureInfo.InvariantCulture),
-            query.Filtro.Sugestao.ToString(), query.Filtro.SituacaoDoParecer.ToString(), query.Filtro.NumeroDaInscricao is null ? "ausente" : $"presente:{query.Filtro.NumeroDaInscricao}"];
+        string?[] forma = [vigente.VersaoConfiguracaoId.ToString("D"), ocorrencia.Ciclo.Numero.ToString(CultureInfo.InvariantCulture),
+            query.Filtro.Sugestao?.Codigo(), query.Filtro.SituacaoDoParecer?.Codigo(), query.Filtro.NumeroDaInscricao];
         PaginaDaApuracao pagina = paginador.Paginar(conjunto.Filtrar(query.Filtro), query.Pagina, forma);
         return Result<PaginaApuradaDaHomologacao>.Success(new(pagina, vigente.VersaoConfiguracaoId,
             ocorrencia.Ciclo.Numero, decisoes, ocorrencia.Ciclo.EstaPublicado));

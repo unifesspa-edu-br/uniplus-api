@@ -193,7 +193,7 @@ public sealed class IdentificadoresDaApuracaoTests
     {
         AtoAutorizadoDaBanca ato = new(versao, new UnidadeDaFase(fase.Id, DecisoesDeAcessoDeTeste.UnidadeDona),
             fase.TipoFaseOrigemId, VinculosDaBanca.From(fase.Id, BancaId).Value!);
-        return new(new(_cenario.ProcessoId, fase.Id, BancaId, ato, new(SugestaoPedida.Todas, SituacaoDoParecerPedida.Todas, null), new(null, null, 1, PaginationDirection.Next)));
+        return new(new(_cenario.ProcessoId, fase.Id, BancaId, ato, new(null, null, null), new(null, null, 1, PaginationDirection.Next)));
     }
 
     private static ResumoDaInscricaoDoProcesso Resumo(Guid id, string numero) => new(id, numero, SituacaoInscricao.Enviada, Guid.Empty, null, null, null, null, null);

@@ -16,26 +16,26 @@ public sealed class ConjuntoApuradoTests
     public void Filtrar_LinhaSemNumero_NaoCorrespondeAoNumeroPedido()
     {
         LinhaApurada linha = LinhaApurada.De(null, new InscricaoNaoApurada(Guid.NewGuid(), new DomainError("erro", "interno")));
-        new FiltroDaApuracao(SugestaoPedida.Todas, SituacaoDoParecerPedida.Todas, "A").Admite(linha).Should().BeFalse();
+        new FiltroDaApuracao(null, null, "A").Admite(linha).Should().BeFalse();
     }
 
     [Theory]
-    [InlineData(SugestaoPedida.Todas, 3)]
+    [InlineData(null, 3)]
     [InlineData(SugestaoPedida.Deferir, 1)]
     [InlineData(SugestaoPedida.NaoDeferir, 1)]
     [InlineData(SugestaoPedida.SemSugestao, 1)]
-    public void Filtrar_Sugestao_SelecionaCorrespondentes(SugestaoPedida sugestao, int total)
+    public void Filtrar_Sugestao_SelecionaCorrespondentes(SugestaoPedida? sugestao, int total)
     {
         ConjuntoApurado conjunto = Criar();
-        conjunto.Filtrar(new(sugestao, SituacaoDoParecerPedida.Todas, null)).Total.Should().Be(total);
+        conjunto.Filtrar(new(sugestao, null, null)).Total.Should().Be(total);
     }
 
     [Fact]
     public void Filtrar_NumeroComSugestao_ExigeCorrespondenciaOrdinal()
     {
         ConjuntoApurado conjunto = Criar();
-        conjunto.Filtrar(new(SugestaoPedida.Deferir, SituacaoDoParecerPedida.Todas, "A")).Total.Should().Be(1);
-        conjunto.Filtrar(new(SugestaoPedida.Deferir, SituacaoDoParecerPedida.Todas, "a")).Total.Should().Be(0);
+        conjunto.Filtrar(new(SugestaoPedida.Deferir, null, "A")).Total.Should().Be(1);
+        conjunto.Filtrar(new(SugestaoPedida.Deferir, null, "a")).Total.Should().Be(0);
     }
 
     [Fact]
@@ -99,9 +99,9 @@ public sealed class ConjuntoApuradoTests
     }
 
     [Theory]
-    [InlineData(SugestaoPedida.Todas, "A", true)]
-    [InlineData(SugestaoPedida.Todas, "B", true)]
-    [InlineData(SugestaoPedida.Todas, "C", true)]
+    [InlineData(null, "A", true)]
+    [InlineData(null, "B", true)]
+    [InlineData(null, "C", true)]
     [InlineData(SugestaoPedida.Deferir, "A", true)]
     [InlineData(SugestaoPedida.Deferir, "B", false)]
     [InlineData(SugestaoPedida.Deferir, "C", false)]
@@ -111,10 +111,10 @@ public sealed class ConjuntoApuradoTests
     [InlineData(SugestaoPedida.SemSugestao, "A", false)]
     [InlineData(SugestaoPedida.SemSugestao, "B", false)]
     [InlineData(SugestaoPedida.SemSugestao, "C", true)]
-    public void Admite_SugestaoENumero_SelecionaLinhaEsperada(SugestaoPedida sugestao, string numero, bool esperada)
+    public void Admite_SugestaoENumero_SelecionaLinhaEsperada(SugestaoPedida? sugestao, string numero, bool esperada)
     {
         LinhaApurada linha = Criar().Itens.Single(item => item.NumeroDaInscricao == numero);
-        new FiltroDaApuracao(sugestao, SituacaoDoParecerPedida.Todas, numero).Admite(linha).Should().Be(esperada);
+        new FiltroDaApuracao(sugestao, null, numero).Admite(linha).Should().Be(esperada);
     }
 
     [Theory]

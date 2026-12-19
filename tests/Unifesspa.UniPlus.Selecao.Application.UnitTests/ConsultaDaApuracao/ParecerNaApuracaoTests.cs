@@ -22,7 +22,7 @@ public sealed class ParecerNaApuracaoTests
     public void Admite_SituacaoDoParecer_SelecionaLinhaComProposta(SituacaoDoParecerPedida situacao, bool existe, bool esperado)
     {
         LinhaApurada linha = Proposta(existe ? Parecer() : null);
-        new FiltroDaApuracao(SugestaoPedida.Todas, situacao, null).Admite(linha).Should().Be(esperado);
+        new FiltroDaApuracao(null, situacao, null).Admite(linha).Should().Be(esperado);
     }
 
     [Theory]
@@ -35,7 +35,7 @@ public sealed class ParecerNaApuracaoTests
         LinhaApurada linha = Recusa(existe ? Parecer() : null);
         linha.Causa.Should().NotBeNull();
         linha.Proposta.Should().BeNull();
-        new FiltroDaApuracao(SugestaoPedida.Todas, situacao, null).Admite(linha).Should().Be(esperado);
+        new FiltroDaApuracao(null, situacao, null).Admite(linha).Should().Be(esperado);
     }
 
     [Fact]
