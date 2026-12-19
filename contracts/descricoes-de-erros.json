@@ -25103,6 +25103,21 @@
       ]
     },
     {
+      "codigo": "uniplus.selecao.notas_do_enem.conflito_nao_encontrado",
+      "requisitos": [
+        "UNI-REQ-0174"
+      ],
+      "oQueAconteceu": [
+        "O conflito informado não pertence à edição do processo e da etapa informados."
+      ],
+      "comoResolver": [
+        "Liste os conflitos da edição e use um dos identificadores devolvidos."
+      ],
+      "ondeAparece": [
+        "Consulta de um conflito do retorno do INEP"
+      ]
+    },
+    {
       "codigo": "uniplus.selecao.notas_do_enem.edicao_nao_admitida",
       "requisitos": [
         "UNI-REQ-0174"

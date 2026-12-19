@@ -1,0 +1,33 @@
+namespace Unifesspa.UniPlus.Selecao.Application.UnitTests.Services.AcessoPelaBanca;
+
+using AwesomeAssertions;
+
+using NSubstitute;
+
+using Unifesspa.UniPlus.Authorization.Abstractions;
+using Unifesspa.UniPlus.Authorization.Contracts;
+using Unifesspa.UniPlus.Selecao.Application.Commands.NotasDoEnem;
+using Unifesspa.UniPlus.Selecao.Application.Permissoes;
+using Unifesspa.UniPlus.Selecao.Application.Queries.NotasDoEnem;
+using Unifesspa.UniPlus.Selecao.Domain.Entities;
+
+using static Unifesspa.UniPlus.Selecao.Application.UnitTests.Services.AcessoPelaBanca.ConfiguracaoComConsultaAoInepDeTeste;
+
+public sealed class AcessoAIdentificadoresDoConflitoTests
+{
+    [Theory]
+    [InlineData(ResultadoDoAcesso.Permitido, true)]
+    [InlineData(ResultadoDoAcesso.Negado, false)]
+    public async Task PodeConsultar_NoContextoDaBanca_UsaPermissaoDeIdentificadores(ResultadoDoAcesso acesso, bool esperado)
+    {
+        EtapaProcesso etapa = EtapaDaNota("NOTA");
+        FaseCronograma fase = FaseSemHomologacao("NOTA", BancaDeImportacao("importacao"));
+        EscopoDeNotasDoEnem escopo = new(Guid.NewGuid(), etapa.Id, "2025", Guid.NewGuid(), Configuracao([fase], etapa), null);
+        IVerificadorDeAcesso verificador = Substitute.For<IVerificadorDeAcesso>();
+        verificador.PodeAsync(default!, default, default).ReturnsForAnyArgs(acesso);
+        bool resultado = await ListarConflitosDoRetornoDoInepQueryHandler.PodeConsultarAsync(escopo, verificador, CancellationToken.None);
+        resultado.Should().Be(esperado);
+        await verificador.Received(1).PodeAsync(PermissaoSelecao.DadosIdentificadoresConsultar.Requisito,
+            Arg.Any<ResourceContext?>(), Arg.Any<CancellationToken>());
+    }
+}

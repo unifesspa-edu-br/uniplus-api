@@ -19,6 +19,7 @@ public static class NotasDoEnemErrorCodes
 
     public const string EnvioAoInepNaoEncontrado = "NotasDoEnem.EnvioAoInepNaoEncontrado";
     public const string LoteNaoEncontrado = "NotasDoEnem.LoteNaoEncontrado";
+    public const string ConflitoNaoEncontrado = "NotasDoEnem.ConflitoNaoEncontrado";
     public const string ArquivoForaDoLeiaute = "NotasDoEnem.ArquivoForaDoLeiaute";
     public const string CodigoDeSituacaoDesconhecido = "NotasDoEnem.CodigoDeSituacaoDesconhecido";
     public const string InscricoesEmAndamento = "NotasDoEnem.InscricoesEmAndamento";

@@ -8,6 +8,11 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 public sealed record PrecisaoDaNotaDoEdital(RegraDeArredondamentoDaNota Regra, int Casas)
 {
+    public static PrecisaoDaNotaDoEdital MaisPrecisaDoSistema { get; } = new(RegraDeArredondamentoDaNota.ArredondarAPartirDeCinco, NotaFinal.Escala);
+
+    public static PrecisaoDaNotaDoEdital DaOuMaisPrecisa(ConfiguracaoClassificacao? classificacao) =>
+        Da(classificacao) ?? MaisPrecisaDoSistema;
+
     public static PrecisaoDaNotaDoEdital? Da(ConfiguracaoClassificacao? classificacao)
     {
         if (classificacao?.RegraArredondamento is not { } referencia
