@@ -7,7 +7,7 @@ using Domain.Enums;
 public sealed record EdicaoDoEnemDto(
     string Edicao, int TotalDeInscricoes, DateTimeOffset? EncerramentoDasInscricoes,
     SituacaoDaConsultaAoInepDto Situacao, UltimoEnvioDaEdicaoDto? UltimoEnvio,
-    int PartesRecebidas, int TotalDeOcorrencias);
+    int PartesRecebidas, int TotalDeOcorrencias, int ConflitosPendentes);
 
 public sealed record UltimoEnvioDaEdicaoDto(
     Guid Id, DateTimeOffset GeradoEm, int TotalDeCpfs, int TotalDePartes, bool GeradoDepoisDoEncerramento);

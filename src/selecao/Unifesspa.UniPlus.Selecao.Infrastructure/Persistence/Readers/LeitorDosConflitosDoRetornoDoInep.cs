@@ -33,8 +33,7 @@ public sealed class LeitorDosConflitosDoRetornoDoInep(UniPlusDbContext context) 
         return from ocorrencia in context.Set<OcorrenciaDoLoteDeNotas>().AsNoTracking()
                join lote in context.LotesDeNotasDoEnem.AsNoTracking() on ocorrencia.LoteId equals lote.Id
                join inscricao in context.Set<InscricaoRecord>().AsNoTracking() on ocorrencia.InscricaoId equals inscricao.Id
-               where lote.ProcessoSeletivoId == processoSeletivoId && lote.EtapaProcessoId == etapaProcessoId
-                   && lote.EdicaoCodigo == edicaoCodigo && ocorrencia.Tipo == TipoDeOcorrenciaDoLote.Conflito
+               where lote.ProcessoSeletivoId == processoSeletivoId && lote.EtapaProcessoId == etapaProcessoId && lote.EdicaoCodigo == edicaoCodigo && ocorrencia.Tipo == TipoDeOcorrenciaDoLote.Conflito
                select new Cabecalho
                {
                    OcorrenciaId = ocorrencia.Id,
@@ -57,7 +56,9 @@ public sealed class LeitorDosConflitosDoRetornoDoInep(UniPlusDbContext context) 
         List<AvaliacaoDoConflito> avaliacoes = await context.Set<AvaliacaoDoConflito>().AsNoTracking()
             .Where(a => ids.Contains(a.OcorrenciaId)).ToListAsync(cancellationToken).ConfigureAwait(false);
         List<DecisaoDaOcorrencia> decisoes = await ConsultarDecisoes(ids).ToListAsync(cancellationToken).ConfigureAwait(false);
-        return Montar(cabecalhos, linhas, notas, avaliacoes, decisoes);
+        List<Guid> pendentes = await ConflitosPendentesDoRetornoDoInep.Consultar(context)
+            .Where(id => ids.Contains(id)).ToListAsync(cancellationToken).ConfigureAwait(false);
+        return Montar(cabecalhos, linhas, notas, avaliacoes, decisoes, pendentes);
     }
 
     private IQueryable<DecisaoDaOcorrencia> ConsultarDecisoes(Guid[] ids) =>
@@ -69,7 +70,7 @@ public sealed class LeitorDosConflitosDoRetornoDoInep(UniPlusDbContext context) 
 
     private static IReadOnlyList<ConflitoDoRetornoDoInep> Montar(List<Cabecalho> cabecalhos,
         List<LinhaDoConflitoDoRetorno> linhas, List<NotaDaLinhaDoConflito> notas,
-        List<AvaliacaoDoConflito> avaliacoes, List<DecisaoDaOcorrencia> decisoes)
+        List<AvaliacaoDoConflito> avaliacoes, List<DecisaoDaOcorrencia> decisoes, List<Guid> pendentes)
     {
         ILookup<Guid, NotaDaLinhaDoConflito> notasPorLinha = notas.ToLookup(n => n.LinhaDoConflitoId);
         ILookup<Guid, AvaliacaoDoConflito> avaliacoesPorLinha = avaliacoes.ToLookup(a => a.LinhaDoConflitoId);
@@ -77,7 +78,7 @@ public sealed class LeitorDosConflitosDoRetornoDoInep(UniPlusDbContext context) 
         ILookup<Guid, DecisaoVigenteDoConflito> decisoesPorOcorrencia = decisoes.ToLookup(d => d.OcorrenciaId, d => d.Decisao);
         return [.. cabecalhos.Select(c => MontarConflito(c, linhasPorOcorrencia[c.OcorrenciaId],
             notasPorLinha, avaliacoesPorLinha, decisoesPorOcorrencia[c.OcorrenciaId]))
-            .OrderBy(c => !Pendente(c)).ThenBy(c => c.NumeroDeInscricao, StringComparer.Ordinal)];
+            .OrderBy(c => !pendentes.Contains(c.OcorrenciaId)).ThenBy(c => c.NumeroDeInscricao, StringComparer.Ordinal)];
     }
 
     private static ConflitoDoRetornoDoInep MontarConflito(Cabecalho cabecalho, IEnumerable<LinhaDoConflitoDoRetorno> linhas,
@@ -89,10 +90,6 @@ public sealed class LeitorDosConflitosDoRetornoDoInep(UniPlusDbContext context) 
                 [.. avaliacoes[l.Id].Where(a => cabecalho.IncluiCurso(a.OfertaCursoId))
                     .Select(a => new AvaliacaoDaLinhaDoConflito(a.OfertaCursoId, a.GrupoAreaEnemCodigo, a.SomaPonderada, a.SomaDosPesos))]))],
             [.. decisoes.Where(d => cabecalho.IncluiCurso(d.OfertaCursoId))]);
-
-    private static bool Pendente(ConflitoDoRetornoDoInep conflito) =>
-        conflito.CursosAtuais
-            .Any(id => conflito.Decisoes.All(d => d.OfertaCursoId != id));
 
     private sealed class Cabecalho
     {

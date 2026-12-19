@@ -29278,7 +29278,8 @@
           "situacao",
           "ultimoEnvio",
           "partesRecebidas",
-          "totalDeOcorrencias"
+          "totalDeOcorrencias",
+          "conflitosPendentes"
         ],
         "type": "object",
         "properties": {
@@ -29314,6 +29315,10 @@
             "format": "int32"
           },
           "totalDeOcorrencias": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "conflitosPendentes": {
             "type": "integer",
             "format": "int32"
           }

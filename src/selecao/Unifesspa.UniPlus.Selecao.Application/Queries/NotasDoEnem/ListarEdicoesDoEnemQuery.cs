@@ -93,6 +93,6 @@ public static class ListarEdicoesDoEnemQueryHandler
         UltimoEnvioDaEdicaoDto? ultimo = envio is null ? null : new(envio.Id, envio.GeradoEm,
             envio.TotalDeCpfs, envio.TotalDePartes, consulta.UltimoEnvioDepoisDoEncerramento);
         return new(resumo.EdicaoCodigo, resumo.TotalDeInscricoes, periodo?.Fim,
-            situacao, ultimo, resumo.PartesRecebidas, resumo.TotalDeOcorrencias);
+            situacao, ultimo, resumo.PartesRecebidas, resumo.TotalDeOcorrencias, resumo.ConflitosPendentes);
     }
 }
