@@ -21,6 +21,7 @@ using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Repositories;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Seed;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.Cenarios;
+using Unifesspa.UniPlus.Selecao.IntegrationTests.Outbox.Cascading;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.TestSupport;
 using Unifesspa.UniPlus.Testes.Compartilhado;
 
@@ -58,6 +59,7 @@ internal static class ProcessoSeletivoPublicacaoSeeder
         ProcessoSeletivo processo = ProcessoVazio(nome);
         DefinirAtendimentoEspecializadoVazio(processo);
         processo.DefinirDistribuicaoVagas([DistribuicaoDaModalidadeAmpla()], DadosDeModalidadeDeTeste.DoCatalogo).IsSuccess.Should().BeTrue();
+        processo.DefinirPreenchimentoDasVagas(PreenchimentoFederalDeTeste.CriarParaAmpla()).IsSuccess.Should().BeTrue();
         DefinirClassificacaoImportadaEFaseDeResultadoFinal(processo, inicioDaFase, fase);
 
         DefinirTaxaEFormularioDeInscricao(processo);
@@ -182,7 +184,7 @@ internal static class ProcessoSeletivoPublicacaoSeeder
         PublicoDasEtapasDeTeste.Declarar(processo, processo.Etapas.Single(), "MODALIDADE_CONVOCACAO");
     }
 
-    private static ConfiguracaoDistribuicaoVagas OfertaFederalCompleta()
+    internal static ConfiguracaoDistribuicaoVagas OfertaFederalCompleta()
     {
         IReadOnlyList<ModalidadeSelecionada> modalidades = ModalidadesDaOfertaFederal();
 
@@ -244,6 +246,7 @@ internal static class ProcessoSeletivoPublicacaoSeeder
 
     internal static async Task<Resultado> PublicarAsync(Func<UniPlusDbContext> criarContexto, ProcessoSeletivo processo)
     {
+        PreenchimentoFederalDeTeste.DeclararParaOfertaInstitucionalAmpla(processo);
         DocumentoAPublicar documento = DocumentoDoEditalConfirmado(processo);
         VersaoConfiguracao versao = PublicarProcesso(processo, documento);
 

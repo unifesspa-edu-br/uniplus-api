@@ -1,7 +1,9 @@
 namespace Unifesspa.UniPlus.Selecao.Infrastructure.UnitTests;
 
 using System.Text.Json;
+
 using AwesomeAssertions;
+
 using Unifesspa.UniPlus.Configuracao.Infrastructure.Persistence.Seed;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Vagas;

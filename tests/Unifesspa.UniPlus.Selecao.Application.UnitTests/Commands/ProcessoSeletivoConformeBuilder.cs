@@ -1,8 +1,8 @@
 namespace Unifesspa.UniPlus.Selecao.Application.UnitTests.Commands;
 
-using AwesomeAssertions;
-
 using System.Text.Json;
+
+using AwesomeAssertions;
 
 using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
 using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;

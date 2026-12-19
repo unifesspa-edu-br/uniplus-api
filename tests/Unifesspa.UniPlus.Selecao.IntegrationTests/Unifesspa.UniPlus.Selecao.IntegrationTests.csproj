@@ -57,7 +57,7 @@
     configuração como JsonNode).
   -->
   <ItemGroup>
-    <Content Include="ProcessosSeletivos/Fixtures/*.json" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="ProcessosSeletivos/Fixtures/**/*.json" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="ProcessosSeletivos/Fixtures/schema-version.txt" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 

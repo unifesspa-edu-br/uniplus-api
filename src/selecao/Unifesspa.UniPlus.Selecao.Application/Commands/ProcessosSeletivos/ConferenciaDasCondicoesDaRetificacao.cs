@@ -1,8 +1,8 @@
 namespace Unifesspa.UniPlus.Selecao.Application.Commands.ProcessosSeletivos;
 
 using Domain.Entities;
-using Domain.ProcessosSeletivos.LeituraDoDocumento;
 using Domain.ProcessosSeletivos.FasesEEtapas;
+using Domain.ProcessosSeletivos.LeituraDoDocumento;
 using Domain.ProcessosSeletivos.Retificacao;
 using Domain.ProcessosSeletivos.Vagas;
 using Domain.ValueObjects;

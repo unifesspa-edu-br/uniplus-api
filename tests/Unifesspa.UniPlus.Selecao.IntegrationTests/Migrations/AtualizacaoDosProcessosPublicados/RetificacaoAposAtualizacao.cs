@@ -46,6 +46,7 @@ internal static class RetificacaoAposAtualizacao
         {
             await ConferirRecusaECadastrarCalendarioAsync(cliente, servicos, processo, corpo);
         }
+        await TrocaDoRemanejamentoNoRetrato.ConferirEPrepararAsync(cliente, processo, corpo);
         await ConferirEnvioComMotivoFavoravelAsync(cliente, servicos, processo, corpo);
     }
 
@@ -69,6 +70,7 @@ internal static class RetificacaoAposAtualizacao
         using HttpResponseMessage resposta = await EnvioUnicoDaRetificacaoDeTeste.EnviarAsync(cliente, processo, corpo);
         resposta.StatusCode.Should().Be(HttpStatusCode.NoContent, await resposta.Content.ReadAsStringAsync());
         resposta.Headers.ETag.Should().NotBeNull();
+        await TrocaDoRemanejamentoNoRetrato.ConferirVersaoAsync(servicos, processo);
     }
 
     private static async Task PrepararMotivoFavoravelAsync(IServiceProvider servicos, JsonObject corpo)

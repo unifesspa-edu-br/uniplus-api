@@ -10,6 +10,9 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 public sealed class PreenchimentoDasVagas : EntityBase, IParteDoProcesso
 {
+    /// <summary>Comprimento máximo do código da modalidade.</summary>
+    public const int CodigoDaModalidadeMaxLength = 60;
+
     private readonly List<PosicaoDaOrdemDeOcupacao> _ordemDeOcupacao = [];
     private readonly List<LinhaDeRemanejamento> _linhas = [];
     public Guid ProcessoSeletivoId { get; private set; }
@@ -161,7 +164,7 @@ public sealed class PreenchimentoDasVagas : EntityBase, IParteDoProcesso
 
     private static bool ValidarCodigo(string? codigo, string campo, List<FieldError> erros)
     {
-        if (FormatoDoCodigo.TemFormatoValido(codigo, 60)) return true;
+        if (FormatoDoCodigo.TemFormatoValido(codigo, CodigoDaModalidadeMaxLength)) return true;
         Adicionar(erros, campo, PreenchimentoDasVagasErrorCodes.CodigoDeModalidadeInvalido, "Código de modalidade inválido.");
         return false;
     }

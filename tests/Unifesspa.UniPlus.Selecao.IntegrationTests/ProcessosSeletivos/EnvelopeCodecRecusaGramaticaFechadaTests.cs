@@ -58,9 +58,6 @@ public sealed class EnvelopeCodecRecusaGramaticaFechadaTests
     [InlineData("atendimento.tiposDeficiencia.0")]
     [InlineData("fada.regra")]
     [InlineData("vagas.0")]
-    [InlineData("ordemDeRemanejamento")]
-    [InlineData("ordemDeRemanejamento.regra")]
-    [InlineData("ordemDeRemanejamento.ordens.0")]
     [InlineData("identidadesUnidade")]
     [InlineData("identidadesUnidade.administradora")]
     [InlineData("divulgacao")]
@@ -86,6 +83,30 @@ public sealed class EnvelopeCodecRecusaGramaticaFechadaTests
         resultado.Error!.Code.Should().Be(ErrosCodecEnvelope.EnvelopeMalformado);
     }
 
+    [Theory]
+    [InlineData("ordemDeRemanejamento")]
+    [InlineData("ordemDeRemanejamento.regra")]
+    [InlineData("ordemDeRemanejamento.ordens.0")]
+    public void ChaveDesconhecidaNaCascataHistorica_Recusa(string caminho)
+    {
+        LeitorEnvelope leitor = LerCascataHistorica(envelope => Navegar(envelope, caminho)["chaveIntrusa"] = "x");
+        leitor.Falhou.Should().BeTrue();
+        leitor.Erro.Code.Should().Be(ErrosCodecEnvelope.EnvelopeMalformado);
+    }
+
+    internal static LeitorEnvelope LerCascataHistorica(Action<JsonObject> adulterar)
+    {
+        string caminho = Path.Join(AppContext.BaseDirectory, "ProcessosSeletivos", "Fixtures", "envelope-cascata.json");
+        byte[] bytes = File.ReadAllBytes(caminho);
+        // A versão publicada não é reescrita.
+        Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData(bytes)).Should().Be("893c962fefdc5eb7b44b73771baa21ee54c83b7cfa77b615f4d75e527cae3dec");
+        JsonObject envelope = JsonNode.Parse(bytes)!.AsObject();
+        adulterar(envelope);
+        LeitorEnvelope leitor = new(VersoesDoEnvelope.Versao0064);
+        LeituraDaCascata.LerCascataRemanejamento(leitor, envelope);
+        return leitor;
+    }
+
     [Fact(DisplayName = "O caso crítico: {presente:false} com parâmetros do FADA é RECUSADO, não lido como 'sem FADA'")]
     public void FadaPresenteFalsoComParametros_Recusa()
     {
@@ -107,18 +128,9 @@ public sealed class EnvelopeCodecRecusaGramaticaFechadaTests
     [Fact(DisplayName = "O caso crítico: {presente:false} com parâmetros de cascata é RECUSADO, não lido como 'sem cascata'")]
     public void CascataPresenteFalsoComParametros_Recusa()
     {
-        Result<EnvelopeReidratado> resultado = ReidratarComEnvelopeAdulterado(envelope =>
-        {
-            JsonObject cascata = envelope["ordemDeRemanejamento"]!.AsObject();
-            cascata["presente"] = false;
-            // Sobra `regra`, `fallbackCodigo` e `ordens` — a forma "ausente" só admite `presente`.
-        });
-
-        resultado.IsFailure.Should().BeTrue(
-            "uma cascata 'ausente' que ainda carrega regra/fallback/ordens é envelope contraditório. Lê-la como " +
-            "'sem cascata' descartaria a sequência legal de remanejamento (cascata de remanejamento de cotas, UNI-REQ-0056) de um certame publicado, " +
-            "e ninguém veria.");
-        resultado.Error!.Code.Should().Be(ErrosCodecEnvelope.EnvelopeMalformado);
+        LeitorEnvelope leitor = LerCascataHistorica(envelope => envelope["ordemDeRemanejamento"]!["presente"] = false);
+        leitor.Falhou.Should().BeTrue();
+        leitor.Erro.Code.Should().Be(ErrosCodecEnvelope.EnvelopeMalformado);
     }
 
     [Fact(DisplayName = "Chave desconhecida DENTRO do 18º bloco (retificacao) é recusada")]
@@ -137,7 +149,6 @@ public sealed class EnvelopeCodecRecusaGramaticaFechadaTests
     [Theory(DisplayName = "Bloco real com chaves de um formato de stub extinto é forma intrusa — recusado, não tolerado")]
     [InlineData("vagas")]
     [InlineData("documentosExigidos")]
-    [InlineData("ordemDeRemanejamento")]
     public void BlocoRealComFormaDeStubExtinto_Recusa(string bloco)
     {
         Result<EnvelopeReidratado> resultado = ReidratarComEnvelopeAdulterado(envelope =>
@@ -159,15 +170,23 @@ public sealed class EnvelopeCodecRecusaGramaticaFechadaTests
     [Fact]
     public void ChaveAntigaDoRemanejamento_Recusa()
     {
-        Result<EnvelopeReidratado> resultado = ReidratarComEnvelopeAdulterado(envelope =>
+        LeitorEnvelope leitor = LerCascataHistorica(envelope =>
         {
             JsonNode? bloco = envelope["ordemDeRemanejamento"]!.DeepClone();
             envelope.Remove("ordemDeRemanejamento");
             envelope["cascata" + "Remanejamento"] = bloco;
         });
+        leitor.Falhou.Should().BeTrue();
+        leitor.Erro.Code.Should().Be(ErrosCodecEnvelope.EnvelopeMalformado);
+    }
 
-        resultado.IsFailure.Should().BeTrue();
-        resultado.Error!.Code.Should().Be(ErrosCodecEnvelope.EnvelopeMalformado);
+    [Fact]
+    public void CascataHistoricaComFormaDeStubExtinto_Recusa()
+    {
+        LeitorEnvelope leitor = LerCascataHistorica(envelope =>
+            envelope["ordemDeRemanejamento"] = new JsonObject { ["status"] = "construido", ["itens"] = new JsonArray() });
+        leitor.Falhou.Should().BeTrue();
+        leitor.Erro.Code.Should().Be(ErrosCodecEnvelope.EnvelopeMalformado);
     }
 
     // ── Identificador legível congelado: o decoder aplica a mesma regra do cadastro. Um valor que

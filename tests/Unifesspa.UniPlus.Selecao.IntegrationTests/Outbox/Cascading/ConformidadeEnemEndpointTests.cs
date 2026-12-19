@@ -98,6 +98,7 @@ public sealed class ConformidadeEnemEndpointTests
 
     private static async Task PubliqueAsync(HttpClient client, Guid processoId, Guid documentoId)
     {
+        await PreenchimentoHttpDeTeste.DeclararAmplaAsync(client, processoId);
         using HttpResponseMessage response = await PostAsync(client, $"{processoId}/publicacao", NovoCorpoPublicacao(documentoId));
         response.StatusCode.Should().Be(HttpStatusCode.NoContent);
     }

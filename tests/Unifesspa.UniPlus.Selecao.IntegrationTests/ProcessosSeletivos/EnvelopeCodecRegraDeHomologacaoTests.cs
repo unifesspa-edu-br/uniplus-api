@@ -38,6 +38,7 @@ public sealed class EnvelopeCodecRegraDeHomologacaoTests
     {
         ProcessoSeletivo processo = ExemploDeProcessoSeletivoProcessoRico.ProcessoRico(comBancasExigidasNaPublicacao: true);
         IsencaoDaTaxaDeTeste.GarantirOFormularioDeQuemCobraTaxa(processo);
+        Outbox.Cascading.PreenchimentoFederalDeTeste.DeclararConformeDistribuicao(processo);
         SnapshotCanonico congelado = Codificar(processo);
         ExemploDeProcessoSeletivoEntrada.Publicar(processo);
         VersaoConfiguracao versao = ExemploDeProcessoSeletivoEntrada.VersaoDeAbertura(processo, congelado.Bytes);

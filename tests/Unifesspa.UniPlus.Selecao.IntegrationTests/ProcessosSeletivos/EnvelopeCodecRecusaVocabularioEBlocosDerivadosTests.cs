@@ -6,6 +6,7 @@ using AwesomeAssertions;
 
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Application.Abstractions;
+using Unifesspa.UniPlus.Selecao.Infrastructure.Canonicalization;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.TestSupport;
 
 using Xunit;
@@ -54,7 +55,6 @@ public sealed class EnvelopeCodecRecusaVocabularioEBlocosDerivadosTests
     [InlineData("fada.regra", "FADA-XPTO")]
     [InlineData("criteriosDesempate.0.regra", "DESEMPATE-XPTO")]
     [InlineData("classificacao.regrasEliminacao.0.regra", "ELIMINACAO-XPTO")]
-    [InlineData("ordemDeRemanejamento.regra", "REMANEJ-XPTO")]
     public void CodigoDeRegraForaDoRol_Recusa(string caminho, string codigo)
     {
         Result<EnvelopeReidratado> resultado = ReidratarComEnvelopeAdulterado(envelope =>
@@ -64,6 +64,15 @@ public sealed class EnvelopeCodecRecusaVocabularioEBlocosDerivadosTests
             $"'{codigo}' não pertence ao rol. As factories do domínio não fecham o vocabulário — um código " +
             "desconhecido cairia no ramo default delas e reconstruiria configuração diferente da congelada.");
         resultado.Error!.Code.Should().Be(ErrosCodecEnvelope.RegraDesconhecida);
+    }
+
+    [Fact]
+    public void CodigoDeRegraDaCascataHistoricaForaDoRol_Recusa()
+    {
+        LeitorEnvelope leitor = EnvelopeCodecRecusaGramaticaFechadaTests.LerCascataHistorica(envelope =>
+            Navegar(envelope, "ordemDeRemanejamento.regra")["codigo"] = "REMANEJ-XPTO");
+        leitor.Falhou.Should().BeTrue();
+        leitor.Erro.Code.Should().Be(ErrosCodecEnvelope.RegraDesconhecida);
     }
 
     [Fact(DisplayName = "Componente de exibição fora do vocabulário é recusado com o erro do domínio, e não com recusa genérica do decoder")]

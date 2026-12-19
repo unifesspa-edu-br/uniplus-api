@@ -2,6 +2,7 @@ namespace Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Configurations;
 
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
+
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence.Protecao;
 using Unifesspa.UniPlus.Kernel.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
@@ -18,7 +19,7 @@ public sealed class DestinoDaVagaRemanejadaConfiguration : IEntityTypeConfigurat
         builder.Property(item => item.Id).ValueGeneratedNever().HasComment("Identificador da destino da vaga remanejada.");
         builder.Property(item => item.LinhaDeRemanejamentoId).HasComment("Identificador do registro ao qual pertence.");
         builder.Property(item => item.Ordem).IsRequired().HasComment("Posição na sequência.");
-        builder.Property(item => item.ModalidadeCodigo).HasMaxLength(60).IsRequired().HasComment("Código da modalidade.");
+        builder.Property(item => item.ModalidadeCodigo).HasMaxLength(PreenchimentoDasVagas.CodigoDaModalidadeMaxLength).IsRequired().HasComment("Código da modalidade.");
         ConfigurarRestricoes(builder);
     }
 

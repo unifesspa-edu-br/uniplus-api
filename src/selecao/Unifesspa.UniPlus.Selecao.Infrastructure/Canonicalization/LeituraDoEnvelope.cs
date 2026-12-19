@@ -76,7 +76,7 @@ internal static class LeituraDoEnvelope
     }
 
     private static BlocosDaConfiguracao LerConfiguracaoDoProcesso(
-        LeitorEnvelope leitor, JsonObject payload, DadosEdital? dados, string hashDocumento, List<ConferenciaDaBancaDeclarada> conferenciasDasFases, List<ConferenciaDaBancaDeclarada> conferenciasDasEtapas) => new()
+        LeitorEnvelope leitor, JsonObject payload, DadosEdital? dados, string hashDocumento, List<ConferenciaDaBancaDeclarada> conferenciasDasFases, List<ConferenciaDaBancaDeclarada> conferenciasDasEtapas) => LerClassificacaoECronograma(leitor, payload, conferenciasDasFases, new()
         {
             Dados = dados,
             HashDocumento = hashDocumento,
@@ -85,13 +85,28 @@ internal static class LeituraDoEnvelope
             ConferenciasDasEtapas = conferenciasDasEtapas,
             Distribuicao = LeituraDasVagas.LerDistribuicao(leitor, payload),
             Atendimento = LeituraDoAtendimento.LerAtendimento(leitor, payload),
-            Fada = LeituraDoFada.LerFada(leitor, payload), Cascata = leitor.SchemaVersion == VersoesDoEnvelope.Versao0065 ? null : LeituraDaCascata.LerCascataRemanejamento(leitor, payload),
-            Preenchimento = leitor.SchemaVersion == VersoesDoEnvelope.Versao0065 ? LeituraDoPreenchimentoPublicado.Ler(leitor, payload) : null,
+            Fada = LeituraDoFada.LerFada(leitor, payload),
+            Cascata = LerCascata(leitor, payload),
+            Preenchimento = LerPreenchimento(leitor, payload),
+            Desempate = [],
+            Classificacao = null,
+            CronogramaFases = [],
+        });
+
+    private static BlocosDaConfiguracao LerClassificacaoECronograma(
+        LeitorEnvelope leitor, JsonObject payload, List<ConferenciaDaBancaDeclarada> conferenciasDasFases, BlocosDaConfiguracao configuracao) => configuracao with
+        {
             Desempate = LeituraDoDesempate.LerCriteriosDesempate(leitor, payload),
             Classificacao = LeituraDaClassificacao.LerClassificacao(leitor, payload),
             CronogramaFases = LeituraDoCronograma.LerCronogramaFases(leitor, payload, conferenciasDasFases),
             ConferenciasDasFases = conferenciasDasFases,
         };
+
+    private static ConfiguracaoCascataRemanejamento? LerCascata(LeitorEnvelope leitor, JsonObject payload) =>
+        leitor.SchemaVersion == VersoesDoEnvelope.Versao0065 ? null : LeituraDaCascata.LerCascataRemanejamento(leitor, payload);
+
+    private static PreenchimentoDasVagas? LerPreenchimento(LeitorEnvelope leitor, JsonObject payload) =>
+        leitor.SchemaVersion == VersoesDoEnvelope.Versao0065 ? LeituraDoPreenchimentoPublicado.Ler(leitor, payload) : null;
 
     private static BlocosDosDocumentos LerDocumentos(LeitorEnvelope leitor, JsonObject payload, CronogramaDoProcesso cronograma)
     {

@@ -14,9 +14,9 @@ using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.ConferenciaDaConfigura
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Conformidade;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.FasesEEtapas;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Publicacao;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Vagas;
 using Unifesspa.UniPlus.Selecao.Domain.UnitTests.Cenarios;
 using Unifesspa.UniPlus.Selecao.Domain.UnitTests.Entities;
-using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Vagas;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Testes.Compartilhado;
 
@@ -174,7 +174,7 @@ internal sealed class CenarioDeCongelamentoPorAssunto
         PreenchimentoDeclarado declarado = new(
             new(RegraDoCatalogoCitada.De(ApoioDoPreenchimentoDasVagas.RegraDaSemente(TipoRegra.RegraOcupacaoVagas, 4))),
             new(RegraDoCatalogoCitada.De(ApoioDoPreenchimentoDasVagas.RegraDaSemente(TipoRegra.RegraQuadroRemanejamento, 4))), null,
-            ["AC", "PCD"], [new("AC", null), new("PCD", ["AC"]) ]);
+            ["AC", "PCD"], [new("AC", null), new("PCD", ["AC"])]);
         Gravar(_processo.DefinirPreenchimentoDasVagas(declarado));
         Gravar(_processo.DefinirDistribuicaoVagas(ofertas, DadosDeModalidadeDeTeste.DoCatalogo));
     }
