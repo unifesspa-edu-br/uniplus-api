@@ -25,7 +25,7 @@ public sealed class PreenchimentoNoDocumentoTests
     }
 
     [Fact]
-    public void Cascata_Sozinha_PreservaLeituraDoBlocoAntigo()
+    public void RemanejamentoAntigo_Sozinho_PreservaLeituraDoBlocoAntigo()
     {
         VagasNoDocumento vagas = Lidas("""{ "ordemDeRemanejamento": { "regra": { "codigo": "CRITERIO_FEDERAL", "versao": "v1" }, "destinoFinalCodigo": "AMPLA", "destinos": [{ "modalidadeOrigemCodigo": "COTA_B", "modalidadeDestinoCodigo": "COTA_A" }, { "modalidadeOrigemCodigo": "COTA_B", "modalidadeDestinoCodigo": "AMPLA" }] } }""");
 

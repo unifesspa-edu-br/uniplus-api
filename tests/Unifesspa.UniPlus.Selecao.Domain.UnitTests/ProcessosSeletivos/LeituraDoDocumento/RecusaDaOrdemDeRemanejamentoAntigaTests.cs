@@ -12,7 +12,7 @@ using static Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.Leitu
 public sealed class RecusaDaOrdemDeRemanejamentoAntigaTests
 {
     [Fact]
-    public void Ler_OrdemAntiga_RecusaOCaminhoENaoMontaCascata()
+    public void Ler_OrdemAntiga_RecusaOCaminhoENaoMontaRemanejamento()
     {
         VagasNoDocumento vagas = Vagas(Distribuicao(0)) with { Cascata = Cascata(DestinosConformes()) };
         VagasLidas lidas = VagasLidas.Ler(Declaracoes(vagas), Cadastros());

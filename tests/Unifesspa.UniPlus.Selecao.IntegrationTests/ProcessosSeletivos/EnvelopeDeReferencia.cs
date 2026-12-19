@@ -119,8 +119,8 @@ internal static class EnvelopeDeReferencia
     internal static SnapshotCanonico ColocarReferenciaComAssinantesNaFormaPadrao(IReadOnlyList<string> assinantes) =>
         Canonicalizer.Canonicalizar(new EntradaCanonicalizacao(ProcessoDeReferencia(assinantes: assinantes), DadosDeReferencia(), HashFixo, FusoInstitucional.ZoneId, Retificacao: null, Conformidade: null, DadosDeCatalogo: new DadosDeCatalogoDaConfiguracaoPublicada(MetadadosDadosCongelados: MetadadosDadosDeReferencia(), ValoresSelecionaveisCongelados: ValoresSelecionaveisDeReferencia(), ApresentacaoDosPressupostos: ExemploDeProcessoSeletivoEntrada.ApresentacaoRica, TiposDeAtoCongelados: TiposDeAtoCongeladosDeTeste.Dos(ProcessoDeReferencia()), DadosDerivadosCongelados: DadosDerivadosCongeladosDeTeste.Padrao)));
 
-    /// <summary>Referência institucional com cascata e preenchimento declarado para as ofertas.</summary>
-    internal static SnapshotCanonico CanonicalizarReferenciaComPreenchimento() =>
+    /// <summary>Referência institucional com remanejamento antigo e preenchimento declarado para as ofertas.</summary>
+    internal static SnapshotCanonico GerarReferenciaComPreenchimento() =>
         Canonicalizer.Canonicalizar(new EntradaCanonicalizacao(ProcessoDeReferenciaComPreenchimento(), DadosDeReferencia(), HashFixo, FusoInstitucional.ZoneId, Retificacao: null, Conformidade: null, DadosDeCatalogo: new DadosDeCatalogoDaConfiguracaoPublicada(MetadadosDadosCongelados: MetadadosDadosDeReferencia(), ValoresSelecionaveisCongelados: ValoresSelecionaveisDeReferencia(), TiposDeAtoCongelados: TiposDeAtoCongeladosDeTeste.Dos(ProcessoDeReferenciaComPreenchimento()), DadosDerivadosCongelados: DadosDerivadosCongeladosDeTeste.Padrao)));
 
     internal static JsonObject EnvelopeComoObjeto() =>

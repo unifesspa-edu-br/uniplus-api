@@ -12,6 +12,7 @@ using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Retificacao;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Vagas;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
+using Unifesspa.UniPlus.Testes.Compartilhado;
 
 using static Unifesspa.UniPlus.Selecao.Domain.UnitTests.Entities.ApoioDaPublicacaoDoProcessoSeletivo;
 using static Unifesspa.UniPlus.Selecao.Domain.UnitTests.Entities.ApoioDaRetificacaoDoProcessoSeletivo;
@@ -20,9 +21,9 @@ using static Unifesspa.UniPlus.Selecao.Domain.UnitTests.Entities.ApoioDoPreenchi
 public sealed class ProcessoSeletivoRetificacaoComPreenchimentoTests
 {
     [Fact]
-    public void AplicarDocumentoDaRetificacao_ComPreenchimento_SubstituiCascata()
+    public void AplicarDocumentoDaRetificacao_ComPreenchimento_SubstituiRemanejamentoAntigo()
     {
-        ProcessoSeletivo processo = PublicadoComCascataEPreenchimento();
+        ProcessoSeletivo processo = PublicadoComRemanejamentoAntigoEPreenchimento();
         PreenchimentoDasVagas? anterior = processo.Preenchimento;
         PreenchimentoDasVagas preenchimento = NovoPreenchimento();
         processo.Cascata.Should().NotBeNull();
@@ -33,20 +34,20 @@ public sealed class ProcessoSeletivoRetificacaoComPreenchimentoTests
     }
 
     [Fact]
-    public void AplicarDocumentoDaRetificacao_SemPreenchimento_PreservaCascataEPreenchimento()
+    public void AplicarDocumentoDaRetificacao_SemPreenchimento_PreservaRemanejamentoAntigoEPreenchimento()
     {
-        ProcessoSeletivo processo = PublicadoComCascataEPreenchimento();
-        ConfiguracaoCascataRemanejamento? cascata = processo.Cascata;
+        ProcessoSeletivo processo = PublicadoComRemanejamentoAntigoEPreenchimento();
+        ConfiguracaoCascataRemanejamento? remanejamentoAntigo = processo.Cascata;
         PreenchimentoDasVagas? anterior = processo.Preenchimento;
         processo.AplicarDocumentoDaRetificacao(Plano(null)).IsSuccess.Should().BeTrue();
-        processo.Cascata.Should().BeSameAs(cascata);
+        processo.Cascata.Should().BeSameAs(remanejamentoAntigo);
         processo.Preenchimento.Should().BeSameAs(anterior);
     }
 
     [Fact]
     public void AplicarDocumentoDaRetificacao_SemPreenchimento_PreservaPreenchimentoAnterior()
     {
-        ProcessoSeletivo processo = PublicadoComCascataEPreenchimento();
+        ProcessoSeletivo processo = PublicadoComRemanejamentoAntigoEPreenchimento();
         processo.AplicarDocumentoDaRetificacao(Plano(NovoPreenchimento())).IsSuccess.Should().BeTrue();
         PreenchimentoDasVagas? anterior = processo.Preenchimento;
         processo.AplicarDocumentoDaRetificacao(Plano(null)).IsSuccess.Should().BeTrue();
@@ -57,7 +58,7 @@ public sealed class ProcessoSeletivoRetificacaoComPreenchimentoTests
     [Fact]
     public void AplicarDocumentoDaRetificacao_ComPreenchimento_PreservaVagasEModalidades()
     {
-        ProcessoSeletivo processo = PublicadoComCascataEPreenchimento();
+        ProcessoSeletivo processo = PublicadoComRemanejamentoAntigoEPreenchimento();
         ConfiguracaoDistribuicaoVagas[] vagas = [.. processo.DistribuicaoVagas];
         ModalidadeSelecionada[] modalidades = [.. vagas.SelectMany(vaga => vaga.Modalidades)];
         processo.AplicarDocumentoDaRetificacao(Plano(NovoPreenchimento())).IsSuccess.Should().BeTrue();
@@ -79,17 +80,10 @@ public sealed class ProcessoSeletivoRetificacaoComPreenchimentoTests
     private static PlanoDaRetificacao Plano(PreenchimentoDasVagas? preenchimento) =>
         PlanoDaRetificacao.DosPeriodos(new([], [])) with { Preenchimento = preenchimento };
 
-    private static ProcessoSeletivo PublicadoComCascataEPreenchimento()
+    private static ProcessoSeletivo PublicadoComRemanejamentoAntigoEPreenchimento()
     {
         ProcessoSeletivo processo = ApoioDasCotasFederaisNaConformidade.ProcessoComCotasEAcoesAfirmativas(ApoioDasCotasFederaisNaConformidade.Exige((OpcaoPelasCotasDaLei.Dado, true)));
-        RegraCatalogo ocupacao = RegraDaSemente(TipoRegra.RegraOcupacaoVagas, 0);
-        RegraCatalogo quadro = RegraDaSemente(TipoRegra.RegraQuadroRemanejamento, 0);
-        string?[] ordem = [.. ocupacao.DeclaracaoDaRegra.GetProperty("ordem_de_ocupacao").EnumerateArray().Select(item => item.GetString())];
-        LinhaDeclarada[] linhas = [.. quadro.DeclaracaoDaRegra.GetProperty("quadro_de_remanejamento").EnumerateArray()
-            .Select(item => new LinhaDeclarada(item.GetProperty("modalidade").GetString(),
-                item.TryGetProperty("destinos", out JsonElement destinos) ? [.. destinos.EnumerateArray().Select(destino => destino.GetString())] : null))];
-        Result definido = processo.DefinirPreenchimentoDasVagas(new(new(RegraDoCatalogoCitada.De(ocupacao)),
-            new(RegraDoCatalogoCitada.De(quadro)), null, ordem, linhas));
+        Result definido = processo.DefinirPreenchimentoDasVagas(RegrasDoPreenchimentoDeTeste.Federal());
         definido.IsSuccess.Should().BeTrue(string.Join(", ", definido.Errors.Select(erro => erro.Error.Code)));
         Result<VersaoConfiguracao> resultado = PublicarComDadosPadrao(processo, Relogio());
         resultado.IsSuccess.Should().BeTrue(string.Join(", ", resultado.Errors.Select(erro => erro.Error.Code)));
@@ -98,10 +92,7 @@ public sealed class ProcessoSeletivoRetificacaoComPreenchimentoTests
 
     private static PreenchimentoDasVagas NovoPreenchimento()
     {
-        PreenchimentoDeclarado declarado = new(
-            new(RegraDoCatalogoCitada.De(RegraDaSemente(TipoRegra.RegraOcupacaoVagas, 4))),
-            new(RegraDoCatalogoCitada.De(RegraDaSemente(TipoRegra.RegraQuadroRemanejamento, 4))), null,
-            ["AC", "PCD"], [new("AC", null), new("PCD", ["AC"])]);
+        PreenchimentoDeclarado declarado = ApoioDoPreenchimentoDasVagas.DeclaradoAcEPcd();
         return RegrasDoPreenchimentoDasVagas.Planejar([Oferta()], declarado).Value!;
     }
 }
