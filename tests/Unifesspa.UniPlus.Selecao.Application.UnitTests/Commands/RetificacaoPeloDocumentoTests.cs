@@ -207,15 +207,19 @@ public sealed class RetificacaoPeloDocumentoTests
         await cenario.Servicos.UnitOfWork.DidNotReceiveWithAnyArgs().SalvarAlteracoesAsync(default);
     }
 
-    [Fact(DisplayName = "Retirar a fase do documento é recusado pelo corte, no ponteiro da lista de fases")]
+    [Fact(DisplayName = "Retirar fase iniciada é recusado no ponteiro da lista de fases")]
     public async Task FaseRetiradaDoDocumento_RecusaNoPonteiroDaLista()
     {
         CenarioDeRetificacaoPublicada cenario = Publicado();
+        FaseCronograma fase = cenario.Processo.CronogramaFases.Single();
+        cenario.Servicos.LeitorDeFasesIniciadas.ObterAsync(Arg.Any<Guid>(), Arg.Any<DateTimeOffset>(), Arg.Any<CancellationToken>())
+            .Returns(new FasesIniciadas([new(fase.TipoFaseOrigemId, fase.UnidadeResponsavel?.OrigemId)]));
 
         (Result resposta, _) = await RetificarAsync(cenario, """{"cronograma":{"fases":[]}}""");
 
-        resposta.Errors.Select(causa => causa.Field).Should().Contain("/cronograma/fases");
-        resposta.Errors.Select(causa => causa.Error.Code).Should().Contain(RetificacaoErrorCodes.AlteracaoAindaNaoAceita);
+        resposta.Errors.Should().Contain(causa => causa.Field == "/cronograma/fases" && causa.Error.Code == FaseCronogramaErrorCodes.FaseIniciadaNaoSaiDoCronograma);
+        resposta.Errors.Should().NotContain(causa => causa.Error.Code == RetificacaoErrorCodes.AlteracaoAindaNaoAceita);
+        await cenario.Servicos.UnitOfWork.DidNotReceiveWithAnyArgs().SalvarAlteracoesAsync(default);
     }
 
     [Fact(DisplayName = "O motivo obrigatório precede o If-Match: motivo em branco com If-Match de outra versão recusa o motivo, e não a precondição")]

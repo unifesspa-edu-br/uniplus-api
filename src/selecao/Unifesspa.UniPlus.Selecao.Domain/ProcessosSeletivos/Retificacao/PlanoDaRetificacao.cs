@@ -22,6 +22,9 @@ public sealed record PlanoDaRetificacao(PeriodosRetificados Periodos, Exigencias
     /// <summary>Bancas ausentes do documento enviado.</summary>
     public IReadOnlyList<BancaRetirada> BancasRetiradas { get; init; } = [];
 
+    /// <summary>Fases e etapas retiradas da configuração.</summary>
+    public CronogramaRetificado? Cronograma { get; init; }
+
     /// <summary>Número da versão que será criada pela retificação.</summary>
     public int NumeroDaVersaoNova { get; init; }
 
@@ -56,11 +59,21 @@ public sealed record PlanoDaRetificacao(PeriodosRetificados Periodos, Exigencias
             MudancaDaConfiguracao retirada = Formularios.Mudanca(declaracao, Inclusoes?.FormulariosNovos?.Coleta);
             mudanca = mudanca with { Formularios = retirada.Formularios, Campos = retirada.Campos, GruposColetados = retirada.GruposColetados, TermosExigidos = retirada.TermosExigidos };
         }
-        return PlanoAplicadoDaRetificacao.Planejar(declaracao, ComInclusoes(mudanca), this);
+        return PlanoAplicadoDaRetificacao.Planejar(declaracao, ComCronograma(mudanca), this);
     }
-    private MudancaDaConfiguracao ComInclusoes(MudancaDaConfiguracao mudanca) => Inclusoes is null ? mudanca : mudanca with
+    private MudancaDaConfiguracao ComCronograma(MudancaDaConfiguracao mudanca)
     {
-        CronogramaFases = Troca.Acrescentando(Inclusoes.Fases),
-        Etapas = Troca.Acrescentando(Inclusoes.Etapas),
-    };
+        if (Inclusoes is null && Cronograma?.HaRetiradas != true) return mudanca;
+        return mudanca with
+        {
+            CronogramaFases = TrocaDasFases(),
+            Etapas = TrocaDasEtapas(),
+        };
+    }
+
+    private Troca<FaseCronograma> TrocaDasFases() =>
+        Cronograma?.TrocaDasFases(Inclusoes?.Fases ?? []) ?? Troca.Substituindo([], Inclusoes?.Fases ?? []);
+
+    private Troca<EtapaProcesso> TrocaDasEtapas() =>
+        Cronograma?.TrocaDasEtapas(Inclusoes?.Etapas ?? []) ?? Troca.Substituindo([], Inclusoes?.Etapas ?? []);
 }

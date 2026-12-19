@@ -12,6 +12,22 @@ using static Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.Leitu
 public sealed class BancaRetiradaTests
 {
     [Theory]
+    [InlineData(false, "/cronograma/fases")]
+    [InlineData(true, "/etapas")]
+    public void DosLugaresRetiradosNaRetificacao_LugarComBancas_DevolveTodas(bool naEtapa, string bloco)
+    {
+        DeclaracoesDoDocumento documento = DocumentoComBancas(naEtapa);
+        ConfiguracaoDeclarada configuracao = ConfiguracaoLidaDeTeste.LerConfiguracao(documento).Configuracao;
+        string chave = naEtapa ? documento.Etapas[0].Chave : documento.Fases[0].Chave;
+        AlteracoesDoDocumento alteracoes = new([new(bloco, chave, null, bloco, TipoDaAlteracao.ParteRetirada)]);
+        IReadOnlyList<BancaRetirada> esperadas = naEtapa
+            ? configuracao.Avaliacao.Etapas[0].Bancas.Select(b => new BancaRetirada(LugarDaBanca.Etapa, chave, b.Chave, b.Id, bloco)).ToArray()
+            : configuracao.Cronograma.CronogramaFases[0].BancasRequeridas.Select(b => new BancaRetirada(LugarDaBanca.Fase, chave, b.Chave, b.Id, bloco)).ToArray();
+        BancaRetirada.DosLugaresRetirados(alteracoes, configuracao).Should().Equal(esperadas);
+        esperadas.Should().HaveCount(3);
+    }
+
+    [Theory]
     [InlineData(false, "/cronograma/fases", "bancasRequeridas", "/cronograma/fases/0/bancasRequeridas")]
     [InlineData(true, "/etapas", "bancas", "/etapas/0/bancas")]
     public void Das_DuasBancasRetiradasNoMesmoLugar_IdentificaCadaBanca(bool naEtapa, string bloco, string campo, string ponteiro)

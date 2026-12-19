@@ -77,8 +77,7 @@ public sealed class ConferenciaDasCondicoesDaRetificacao(LeituraDosDadosDaExecuc
     {
         DeclaracoesDoDocumento? declaracoesDaBase = DeclaracoesDaBase(origem);
         MudancaNosMotivos? mudanca = ApurarMudancaNosMotivos(origem, processo, daBase, declaracoesDaBase);
-        IReadOnlyList<FieldError> alteracoesConferidas = [.. ConferirAlteracoesDoDocumento(origem, daBase, andamento),
-            .. ConferenciaDasBancasEmFaseIniciada.ConferirPublico(origem.Documento.Alteracoes, andamento),
+        IReadOnlyList<FieldError> alteracoesConferidas = [.. ConferirAlteracoesDoDocumento(origem, daBase, andamento, processo),
             .. ConferenciaDosVinculosDasBancasRetiradas.Conferir(origem.Documento.BancasRetiradas, lidos,
                 CronogramaDoProcesso.Do(daBase.Cronograma.CronogramaFases), EtapasDoProcesso.Das(daBase.Avaliacao.Etapas)),
             .. ConferirComprovacao(origem, processo, daBase, andamento, declaracoesDaBase),
@@ -94,14 +93,17 @@ public sealed class ConferenciaDasCondicoesDaRetificacao(LeituraDosDadosDaExecuc
 
     private static MudancaNosMotivos? ApurarMudancaNosMotivos(RetificacaoPeloDocumento origem, ProcessoSeletivo processo,
         ConfiguracaoPublicada daBase, DeclaracoesDoDocumento? declaracoesDaBase) =>
-        declaracoesDaBase is null || !origem.Documento.Alteracoes.MudamOsMotivos ? null : MudancaNosMotivos.Apurar(
-            declaracoesDaBase.MotivosDeDecisao, origem.Documento.Declaracoes.MotivosDeDecisao, processo.Declaracao(), daBase);
+        declaracoesDaBase is null || !(origem.Documento.Alteracoes.MudamOsMotivos || origem.Documento.Alteracoes.HaLugaresRetirados) ? null : MudancaNosMotivos.Apurar(
+            declaracoesDaBase.MotivosDeDecisao, origem.Documento.Declaracoes.MotivosDeDecisao, processo.Declaracao(), daBase, origem.Documento.Alteracoes);
 
     private static IReadOnlyList<FieldError> ConferirAlteracoesDoDocumento(
-        RetificacaoPeloDocumento origem, ConfiguracaoPublicada daBase, AndamentoDasFases andamento) =>
+        RetificacaoPeloDocumento origem, ConfiguracaoPublicada daBase, AndamentoDasFases andamento, ProcessoSeletivo processo) =>
     [
-        .. AlteracoesAceitasNaRetificacao.Conferir(origem.Documento.Alteracoes, daBase.ManifestacaoDeInteresse, daBase.Coleta.FormulariosDeclarados, SituacaoDoPreenchimento(daBase, andamento)),
+        .. AlteracoesAceitasNaRetificacao.Conferir(origem.Documento.Alteracoes, daBase.ManifestacaoDeInteresse, daBase.Coleta.FormulariosDeclarados, SituacaoDoPreenchimento(daBase, andamento),
+            daBase.Cronograma.CronogramaFases.Where(f => origem.Documento.Alteracoes.ChavesDasFasesRetiradas.Contains(f.Chave.Valor)).Select(static f => f.Id).ToHashSet()),
         .. ConferirRemanejamento(origem, daBase),
+        .. ConferenciaDoCronogramaRetificado.Conferir(origem.Documento.Alteracoes, andamento, processo.CronogramaFases, processo.Etapas),
+        .. ConferenciaDasBancasEmFaseIniciada.ConferirPublico(origem.Documento.Alteracoes, andamento),
         .. ConferenciaDosFormulariosDeFaseConcluida.Conferir(origem.Documento.Alteracoes, origem.Documento.Declaracoes.Formularios, daBase.Coleta.FormulariosDeclarados, andamento),
         .. ConferenciaDasBancasEmFaseIniciada.Conferir(origem.Documento.Alteracoes, andamento, origem.Documento.BancasRetiradas),
         .. ConferenciaDoProdutoJaPublicadoNaRetificacao.Conferir(origem.Documento.Alteracoes, andamento),
@@ -127,7 +129,7 @@ public sealed class ConferenciaDasCondicoesDaRetificacao(LeituraDosDadosDaExecuc
     private DeclaracoesDoDocumento? DeclaracoesDaBase(RetificacaoPeloDocumento origem)
     {
         AlteracoesDoDocumento alteracoes = origem.Documento.Alteracoes;
-        return alteracoes.MudamAsExigencias || alteracoes.MudamOsMotivos
+        return alteracoes.MudamAsExigencias || alteracoes.MudamOsMotivos || alteracoes.HaLugaresRetirados
             ? DeclaracoesDoDocumentoLidas.De(comparacao.Projetar(origem.Base.VersaoVigente)) : null;
     }
 

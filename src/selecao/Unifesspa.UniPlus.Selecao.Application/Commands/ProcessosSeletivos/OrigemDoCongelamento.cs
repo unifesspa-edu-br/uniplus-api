@@ -242,7 +242,8 @@ internal sealed record DocumentoDaRetificacao(
         ConfiguracaoDeclarada declaracaoDoProcesso = processo.Declaracao();
         return new(alteracoes, periodos, declaracoes, enviado, ListasDaColeta.PosicoesNaExportacao(declaracaoDoProcesso))
         {
-            BancasRetiradas = BancaRetirada.Das(declaracoes, declaracaoDoProcesso.Cronograma.CronogramaFases, declaracaoDoProcesso.Avaliacao.Etapas, alteracoes),
+            BancasRetiradas = BancaRetirada.Das(declaracoes, declaracaoDoProcesso.Cronograma.CronogramaFases, declaracaoDoProcesso.Avaliacao.Etapas, alteracoes)
+                .Concat(BancaRetirada.DosLugaresRetirados(alteracoes, declaracaoDoProcesso)).DistinctBy(static banca => banca.Id).ToArray(),
         };
     }
 

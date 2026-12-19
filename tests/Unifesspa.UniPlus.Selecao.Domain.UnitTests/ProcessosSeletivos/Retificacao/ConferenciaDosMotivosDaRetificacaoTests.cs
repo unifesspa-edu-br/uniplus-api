@@ -20,6 +20,15 @@ using static FaseDaRetificacaoDeTeste;
 /// </summary>
 public sealed class ConferenciaDosMotivosDaRetificacaoTests
 {
+    [Fact]
+    public void Conferir_LugarRetiradoComAvaliacaoIniciada_NaoRecusaMotivo()
+    {
+        MotivoComLugar motivo = new(new MotivoNoDocumento(0, "fase", null, "TIPO", "A", null), LugarDaDecisao.DaFase(FaseDeIsencao));
+        MudancaNosMotivos mudanca = new([], [], []) { DoLugarRetirado = [motivo] };
+
+        ConferenciaDosMotivosDaRetificacao.Conferir(mudanca, Andamento(ComAAvaliacaoIniciadaNaFase(FaseDeIsencao))).Should().BeEmpty();
+    }
+
     private const string Justificativa = "Ajuste pedido pela comissão.";
 
     private static readonly Guid FaseDeIsencao = Guid.CreateVersion7();

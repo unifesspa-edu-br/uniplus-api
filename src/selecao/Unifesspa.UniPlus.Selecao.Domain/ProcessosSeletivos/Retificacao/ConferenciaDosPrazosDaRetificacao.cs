@@ -14,7 +14,7 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 /// pelo fim do período não é prorrogada depois que uma fase posterior começou, e o período que ainda corre ou a fase que
 /// nunca começou se prorrogam sempre. O período de isenção não se reduz e, iniciada e encerrada, não reabre. Na fase que
 /// ainda não começou, o início e o término mudam livremente, e o que o período de isenção precisa cumprir é conferido pelas
-/// regras de publicação sobre o cronograma novo. A fase retirada é recusa da conferência da configuração.
+/// regras de publicação sobre o cronograma novo. A retirada de lugar iniciado é conferida nas alterações do documento.
 /// A fase se identifica pelo tipo de fase de origem e a etapa pelo <c>Id</c>. As recusas se acumulam, cada uma no
 /// campo do prazo (ADR-0125), e o campo aponta a fase ou a etapa pela posição dela na ordem canônica do documento novo, e não
 /// na lista como veio; no término vale a primeira, do mais específico ao mais geral.

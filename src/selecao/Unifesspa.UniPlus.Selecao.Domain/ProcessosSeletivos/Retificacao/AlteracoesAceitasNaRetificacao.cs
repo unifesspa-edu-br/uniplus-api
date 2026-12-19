@@ -9,18 +9,18 @@ using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Manifestacao;
 /// <summary>Confere as diferenças aceitas na retificação.</summary>
 public static class AlteracoesAceitasNaRetificacao
 {
-    public const string ListaDasAlteracoesAceitas = "mudanças no início e no fim de fases e etapas, pré-análise e público de etapa em fase não iniciada, inclusão e retirada de exigências de documento, inclusão de novas fases e etapas ao fim com seus motivos, inclusão de bancas novas, retirada de banca sem designação de pessoa em fase ou etapa não iniciada, composição, modo de decisão, itens de conferência e declaração de impedimento de quem avaliou de bancas mantidas em fase não iniciada, modalidades da convocação atendidas por essas bancas, banca responsável de item de publicação prevista em fase não iniciada e sem publicação do item, lista de assinantes de fase, enquanto nenhum item atingido tiver sido publicado, inclusão de formulário ao fim, retirada de formulário facultativo e mudança de formulário facultativo para obrigatório, mudança da opção de enviar com o cadastro em análise em formulário de fase não concluída e declaração de manifestação de interesse quando não prevista, troca da ordem de remanejamento pela declaração do preenchimento das vagas e mudança do preenchimento das vagas já publicado enquanto nenhum resultado da classificação tiver sido publicado";
+    public const string ListaDasAlteracoesAceitas = "mudanças no início e no fim de fases e etapas, retirada de fase e de etapa que ainda não começaram, pré-análise e público de etapa em fase não iniciada, inclusão e retirada de exigências de documento, inclusão de novas fases e etapas ao fim com seus motivos, inclusão de bancas novas, retirada de banca sem designação de pessoa em fase ou etapa não iniciada, composição, modo de decisão, itens de conferência e declaração de impedimento de quem avaliou de bancas mantidas em fase não iniciada, modalidades da convocação atendidas por essas bancas, banca responsável de item de publicação prevista em fase não iniciada e sem publicação do item, lista de assinantes de fase, enquanto nenhum item atingido tiver sido publicado, inclusão de formulário ao fim, retirada de formulário facultativo e mudança de formulário facultativo para obrigatório, mudança da opção de enviar com o cadastro em análise em formulário de fase não concluída e declaração de manifestação de interesse quando não prevista, troca da ordem de remanejamento pela declaração do preenchimento das vagas e mudança do preenchimento das vagas já publicado enquanto nenhum resultado da classificação tiver sido publicado";
     private const string Inicio = "inicio";
     private const string Fim = "fim";
 
-    public static IReadOnlyList<FieldError> Conferir(AlteracoesDoDocumento alteracoes, ManifestacaoDeInteresse? manifestacaoPublicada = null, IReadOnlyList<FormularioDeclarado>? formulariosDaBase = null, SituacaoDoPreenchimentoPublicado? situacao = null)
+    public static IReadOnlyList<FieldError> Conferir(AlteracoesDoDocumento alteracoes, ManifestacaoDeInteresse? manifestacaoPublicada = null, IReadOnlyList<FormularioDeclarado>? formulariosDaBase = null, SituacaoDoPreenchimentoPublicado? situacao = null, IReadOnlySet<Guid>? fasesRetiradas = null)
     {
         ArgumentNullException.ThrowIfNull(alteracoes);
 
         return
         [
             .. alteracoes.Itens
-                .Where(alteracao => !Aceita(alteracao, alteracoes, manifestacaoPublicada, formulariosDaBase, situacao) && !DentroDeParteIncluida(alteracao, alteracoes))
+                .Where(alteracao => !Aceita(alteracao, alteracoes, manifestacaoPublicada, formulariosDaBase, situacao, fasesRetiradas) && !DentroDeParteIncluida(alteracao, alteracoes))
                 .DistinctBy(static alteracao => (alteracao.Ponteiro, alteracao.Bloco == AlteracoesDoDocumento.PonteiroDosFormularios ? alteracao.Chave : null))
                 .Select(alteracao => new FieldError(alteracao.Ponteiro, Recusa(alteracao, formulariosDaBase, situacao),
                     Identificadores: IdentificadoresDoFormulario(alteracao))),
@@ -31,7 +31,7 @@ public static class AlteracoesAceitasNaRetificacao
         alteracao is { Bloco: AlteracoesDoDocumento.PonteiroDosFormularios, Chave: not null }
             ? [IdentificacaoDosItensDaCausa.IdentificadorDoFormulario(alteracao.Chave)] : null;
 
-    private static bool Aceita(AlteracoesDoDocumento.Alteracao alteracao, AlteracoesDoDocumento alteracoes, ManifestacaoDeInteresse? manifestacaoPublicada, IReadOnlyList<FormularioDeclarado>? formulariosDaBase, SituacaoDoPreenchimentoPublicado? situacao) =>
+    private static bool Aceita(AlteracoesDoDocumento.Alteracao alteracao, AlteracoesDoDocumento alteracoes, ManifestacaoDeInteresse? manifestacaoPublicada, IReadOnlyList<FormularioDeclarado>? formulariosDaBase, SituacaoDoPreenchimentoPublicado? situacao, IReadOnlySet<Guid>? fasesRetiradas) =>
         MudancaDoPreenchimentoNaRetificacao.Aceita(alteracao, alteracoes, situacao)
         || MudancaDeFaseOuEtapaAceita(alteracao)
         || alteracao.Bloco == "/motivosDeDecisao"
@@ -39,10 +39,10 @@ public static class AlteracoesAceitasNaRetificacao
         || MudancaDeBancaAceita(alteracao)
         || DocumentosExigidos(alteracao)
         || EnvioComOCadastroEmAnalise(alteracao)
-        || FormulariosAceitosNaRetificacao.Aceita(alteracao, formulariosDaBase);
+        || FormulariosAceitosNaRetificacao.Aceita(alteracao, formulariosDaBase, fasesRetiradas);
 
     private static bool MudancaDeFaseOuEtapaAceita(AlteracoesDoDocumento.Alteracao alteracao) =>
-        PrazoDaParte(alteracao) || DeclaracaoDaFaseOuEtapa(alteracao) || ParteIncluida(alteracao) || AssinantesDaFase(alteracao);
+        PrazoDaParte(alteracao) || DeclaracaoDaFaseOuEtapa(alteracao) || ParteIncluida(alteracao) || ParteRetirada(alteracao) || AssinantesDaFase(alteracao);
 
     private static bool AssinantesDaFase(AlteracoesDoDocumento.Alteracao alteracao) => MudancaNosAssinantesDaFase.De(alteracao) is not null;
 
@@ -75,6 +75,10 @@ public static class AlteracoesAceitasNaRetificacao
     internal static bool ParteIncluida(AlteracoesDoDocumento.Alteracao alteracao) =>
         alteracao.Bloco is AlteracoesDoDocumento.BlocoDasFases or AlteracoesDoDocumento.BlocoDasEtapas && alteracao.Chave is not null
         && alteracao.Campo is null && alteracao.Tipo == TipoDaAlteracao.ParteIncluida;
+
+    internal static bool ParteRetirada(AlteracoesDoDocumento.Alteracao alteracao) =>
+        alteracao.Bloco is AlteracoesDoDocumento.BlocoDasFases or AlteracoesDoDocumento.BlocoDasEtapas && alteracao.Chave is not null
+        && alteracao.Campo is null && alteracao.Tipo == TipoDaAlteracao.ParteRetirada;
 
     /// <summary>Indica a inclusão de banca em fase ou etapa existente.</summary>
     public static bool BancaIncluida(AlteracoesDoDocumento.Alteracao alteracao)
