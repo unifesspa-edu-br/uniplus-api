@@ -69,6 +69,9 @@ internal sealed class ApoioDaPublicacaoDoProcessoSeletivo
         doc.RootElement.GetProperty("pendencias").EnumerateArray()
             .Select(e => e.GetProperty("codigo").GetString())
             .Should().Contain(codigoDoItemVermelho);
+        if (codigoEsperado.StartsWith("uniplus.selecao.preenchimento_das_vagas.", StringComparison.Ordinal))
+            doc.RootElement.GetProperty("pendencias").EnumerateArray().Single(e => e.GetProperty("codigo").GetString() == codigoDoItemVermelho)
+                .GetProperty("dimensao").GetString().Should().Be("preenchimento_das_vagas");
     }
 
     private async Task<HttpResponseMessage> SemearEPublicarAsync(

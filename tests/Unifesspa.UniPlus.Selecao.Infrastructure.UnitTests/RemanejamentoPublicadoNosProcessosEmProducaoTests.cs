@@ -1,7 +1,9 @@
 namespace Unifesspa.UniPlus.Selecao.Infrastructure.UnitTests;
 
 using System.Text.Json.Nodes;
+
 using AwesomeAssertions;
+
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;

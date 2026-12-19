@@ -1,6 +1,7 @@
 namespace Unifesspa.UniPlus.Selecao.Infrastructure.Canonicalization;
 
 using System.Text.Json.Nodes;
+
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 
 internal static class SerializacaoDoPreenchimentoDasVagas

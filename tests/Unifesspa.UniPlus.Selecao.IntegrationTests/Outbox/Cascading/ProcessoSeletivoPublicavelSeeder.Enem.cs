@@ -30,7 +30,7 @@ internal static partial class ProcessoSeletivoPublicavelSeeder
         Exigir(processo.DefinirOpcoesDoDado(EdicaoDoEnem.Dado,
             [new OpcaoNoDocumento(0, "2025", "ENEM 2025"), new OpcaoNoDocumento(1, "2026", "ENEM 2026")],
             null, 2, new(true, true, [], "Edições do ENEM"), CatalogoDeLeiautesDoInep.Padrao));
-        Exigir(processo.DefinirCascataRemanejamento(CascataFederal(regras)));
+        Exigir(processo.DefinirPreenchimentoDasVagas(PreenchimentoFederalDeTeste.Criar()));
     }
 
     private static ConfiguracaoDistribuicaoVagas DistribuicaoParaOEnem(Dictionary<string, ReferenciaRegra> regras) =>
@@ -54,11 +54,6 @@ internal static partial class ProcessoSeletivoPublicavelSeeder
             ampla ? ComposicaoVagasModalidade.RestanteDasVagasOfertadas : ComposicaoVagasModalidade.DentroDaReservaLegal) with
         { RegraRemanejamento = ampla ? null : RegraRemanejamentoModalidade.SegueOrdemDeRemanejamento, RegraDeAplicabilidade = regra }).Value!;
     }
-
-    private static ConfiguracaoCascataRemanejamento CascataFederal(Dictionary<string, ReferenciaRegra> regras) =>
-        ConfiguracaoCascataRemanejamento.Criar(regras[CriterioDeRemanejamento.OrdemDaLei12711.Codigo()], "AC",
-            [.. ModalidadesFederaisLei12711.Codigos.SelectMany(static origem => ModalidadesFederaisLei12711.Codigos
-                .Where(destino => destino != origem).Select((destino, ordem) => DestinoRemanejamento.Criar(origem, ordem + 1, destino).Value!))]).Value!;
 
     private static ConfiguracaoClassificacao ClassificacaoPeloEnem(Dictionary<string, ReferenciaRegra> regras) =>
         ConfiguracaoClassificacao.Criar(new DeclaracaoDaClassificacao

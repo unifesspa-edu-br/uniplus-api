@@ -1,6 +1,7 @@
 namespace Unifesspa.UniPlus.Selecao.Infrastructure.UnitTests;
 
 using AwesomeAssertions;
+
 using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Seed;
 using Unifesspa.UniPlus.Testes.Compartilhado;
 

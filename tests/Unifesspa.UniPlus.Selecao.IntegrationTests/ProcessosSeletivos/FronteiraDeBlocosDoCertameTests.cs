@@ -52,7 +52,7 @@ public sealed class FronteiraDeBlocosDoCertameTests
     public void Classificacao_QuandoEnvelopeTemBlocosCondicionais_NaoDeveTerBlocoSemClassificar()
     {
         // Cascata e FADA alternam presença; sem a variante em que existem, escapam.
-        SnapshotCanonico canonico = EnvelopeDeReferencia.CanonicalizarReferenciaComCascata();
+        SnapshotCanonico canonico = EnvelopeDeReferencia.CanonicalizarReferenciaComPreenchimento();
         IReadOnlyCollection<string> naoClassificados = NaoClassificados(ChavesDe(canonico));
 
         naoClassificados.Should().BeEmpty(
@@ -94,10 +94,12 @@ public sealed class FronteiraDeBlocosDoCertameTests
         // A lista envelhece nos dois sentidos.
         HashSet<string> emitidos = [
             .. ChavesDoEnvelopeDeReferencia(),
-            .. ChavesDe(EnvelopeDeReferencia.CanonicalizarReferenciaComCascata()),
+            .. ChavesDe(EnvelopeDeReferencia.CanonicalizarReferenciaComPreenchimento()),
             // Condicional da retificação: só existe depois que o edital é emendado, e a
             // canonicalização de referência publica pela primeira vez.
             "retificacao",
+            // A classificação também protege documentos já publicados na forma anterior.
+            "ordemDeRemanejamento",
         ];
 
         ClassificacaoDosBlocosDoCertame.Classificados.Except(emitidos, StringComparer.Ordinal)

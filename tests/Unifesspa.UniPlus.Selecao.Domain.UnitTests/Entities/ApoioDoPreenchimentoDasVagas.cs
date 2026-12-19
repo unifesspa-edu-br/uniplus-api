@@ -1,18 +1,20 @@
 namespace Unifesspa.UniPlus.Selecao.Domain.UnitTests.Entities;
 
 using System.Text.Json;
+
 using AwesomeAssertions;
+
 using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
-using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Seed;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Regras.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Cascata;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Vagas;
 using Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.Dados;
 using Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.Vagas;
-using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Vagas;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
+using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Seed;
 using Unifesspa.UniPlus.Testes.Compartilhado;
 
 internal static class ApoioDoPreenchimentoDasVagas
@@ -26,9 +28,12 @@ internal static class ApoioDoPreenchimentoDasVagas
     internal static ConfiguracaoDistribuicaoVagas OfertaFederal(ModalidadeSelecionada[] modalidades) =>
         ConfiguracaoDistribuicaoVagas.Criar(Guid.CreateVersion7(), new DistribuicaoDeVagasDeclarada
         {
-            VagasOfertadasBase = 10 * modalidades.Length, PercentualDaReservaLegal = 0.5m,
-            ReferenciaDemografica = DistribuicaoDeVagasDeTeste.Demografica(), RegraDeAjuste = DistribuicaoDeVagasDeTeste.Regra("AJUSTE_VAGAS_ARTIGO_11_PARAGRAFO_UNICO"),
-            RegraDeDistribuicao = ReferenciaRegra.De(RegraDeDistribuicaoDeVagas.Lei12711.Codigo(), "v1", new string('a', 64)), Modalidades = modalidades,
+            VagasOfertadasBase = 10 * modalidades.Length,
+            PercentualDaReservaLegal = 0.5m,
+            ReferenciaDemografica = DistribuicaoDeVagasDeTeste.Demografica(),
+            RegraDeAjuste = DistribuicaoDeVagasDeTeste.Regra("AJUSTE_VAGAS_ARTIGO_11_PARAGRAFO_UNICO"),
+            RegraDeDistribuicao = ReferenciaRegra.De(RegraDeDistribuicaoDeVagas.Lei12711.Codigo(), "v1", new string('a', 64)),
+            Modalidades = modalidades,
         }, new DadosDaOfertaNoCadastro { OfertaCurso = OfertaCursoDeTeste.Medicina }).Value!;
 
     internal static ModalidadeSelecionada ModalidadeDoConjunto(string codigo) => codigo switch

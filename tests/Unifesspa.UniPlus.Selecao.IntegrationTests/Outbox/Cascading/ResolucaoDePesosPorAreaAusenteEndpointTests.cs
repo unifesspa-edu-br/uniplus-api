@@ -84,6 +84,7 @@ public sealed class ResolucaoDePesosPorAreaAusenteEndpointTests
         await provocarAFalta(db, processo);
 
         using HttpClient client = _fixture.Factory.CreateClient();
+        await PreenchimentoHttpDeTeste.DeclararAmplaAsync(client, processo.Id);
         string[] itens = await ConferirSoOItemDaResolucaoVermelhoAsync(client, processo.Id);
         await ConferirPublicacaoRecusadaAsync(client, processo.Id, documento.Id);
 

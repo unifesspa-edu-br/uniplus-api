@@ -10,7 +10,9 @@ using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Leiautes;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Formularios;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.LeituraDoDocumento;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Vagas;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
+using Unifesspa.UniPlus.Selecao.IntegrationTests.Outbox.Cascading;
 using Unifesspa.UniPlus.Testes.Compartilhado;
 
 internal static class ProcessoDoGrafoLidoDeTeste
@@ -48,10 +50,27 @@ internal static class ProcessoDoGrafoLidoDeTeste
         Aceita(processo.DefinirClassificacao(grafo.Avaliacao.Classificacao!));
         Aceita(processo.DefinirCriteriosDesempate(grafo.Avaliacao.CriteriosDesempate));
         Aceita(processo.DefinirFada(grafo.Vagas.Fada is not null, grafo.Vagas.Fada));
-        Aceita(processo.DefinirCascataRemanejamento(grafo.Vagas.Cascata));
+        if (grafo.Vagas.Cascata is not null) Aceita(processo.DefinirCascataRemanejamento(grafo.Vagas.Cascata));
+        if (grafo.Vagas.Preenchimento is { } preenchimento) DefinirPreenchimento(processo, preenchimento);
         Aceita(processo.DefinirConfiguracaoDivulgacao(grafo.DivulgacaoETaxa.ConfiguracaoDivulgacao));
         Aceita(processo.DefinirTaxaInscricao(grafo.DivulgacaoETaxa.ConfiguracaoTaxaInscricao));
         Aceita(processo.DefinirRegrasDerivacao(grafo.Coleta.RegrasDerivacao));
+    }
+
+    private static void DefinirPreenchimento(ProcessoSeletivo processo, PreenchimentoDasVagas preenchimento)
+    {
+        string?[] ordem = [.. preenchimento.OrdemDeOcupacao.Select(item => item.ModalidadeCodigo)];
+        LinhaDeclarada?[] linhas = [.. preenchimento.Linhas.Select(linha => new LinhaDeclarada(
+            linha.ModalidadeCodigo, [.. linha.Destinos.Select(destino => destino.ModalidadeCodigo)]))];
+        Aceita(processo.DefinirPreenchimentoDasVagas(new(Citar(preenchimento.RegraDeOcupacao),
+            Citar(preenchimento.RegraDoQuadro), preenchimento.RegraDoMomento is null ? null : Citar(preenchimento.RegraDoMomento), ordem, linhas)));
+    }
+
+    private static RegraCitada Citar(ReferenciaRegra referencia)
+    {
+        RegraDoCatalogoCitada regra = PreenchimentoFederalDeTeste.Regra(referencia.Codigo, referencia.Versao);
+        regra.Referencia.Hash.Should().Be(referencia.Hash);
+        return new(regra);
     }
 
     // Cada formulário entra depois dos de fase anterior, porque a regra de um formulário só cita o que um anterior já coleta.

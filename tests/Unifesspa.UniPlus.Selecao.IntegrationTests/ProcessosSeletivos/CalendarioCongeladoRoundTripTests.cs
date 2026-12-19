@@ -59,6 +59,7 @@ public sealed class CalendarioCongeladoRoundTripTests
     {
         ProcessoSeletivo processo = ExemploDeProcessoSeletivoProcessoRico.ProcessoRico(comBancasExigidasNaPublicacao: true);
         IsencaoDaTaxaDeTeste.GarantirOFormularioDeQuemCobraTaxa(processo);
+        Outbox.Cascading.PreenchimentoFederalDeTeste.DeclararConformeDistribuicao(processo);
         SnapshotCanonico congelado = ExemploDeProcessoSeletivo.Canonicalizador.Canonicalizar(ExemploDeProcessoSeletivoEntrada.Entrada(processo));
         EnvelopeReidratado envelope = PublicarEReidratar(processo, congelado);
 
@@ -90,6 +91,7 @@ public sealed class CalendarioCongeladoRoundTripTests
     {
         ProcessoSeletivo processo = ExemploDeProcessoSeletivoProcessoRico.ProcessoRico(comBancasExigidasNaPublicacao: true);
         IsencaoDaTaxaDeTeste.GarantirOFormularioDeQuemCobraTaxa(processo);
+        Outbox.Cascading.PreenchimentoFederalDeTeste.DeclararConformeDistribuicao(processo);
         SnapshotCanonico congelado = ExemploDeProcessoSeletivo.Canonicalizador.Canonicalizar(ExemploDeProcessoSeletivoEntrada.Entrada(processo));
 
         // Nada aqui consulta cadastro nenhum: a reidratação parte só dos bytes persistidos. É
@@ -114,7 +116,8 @@ public sealed class CalendarioCongeladoRoundTripTests
     private static byte[] Recodificar(ProcessoSeletivo processo, EnvelopeReidratado envelope) =>
         new SnapshotPublicacaoCanonicalizer().Canonicalizar(
             new EntradaCanonicalizacao(processo, envelope.Dados, envelope.HashDocumento, envelope.FusoHorario,
-                envelope.Retificacao, envelope.Conformidade, envelope.DadosDeCatalogo)).Bytes;
+                envelope.Retificacao, envelope.Conformidade, envelope.DadosDeCatalogo)
+            { ConfiguracaoPublicada = envelope.Configuracao }).Bytes;
 
     private static void ConferirCalendarioPublicado(ProcessoSeletivo processo, SnapshotCanonico congelado)
     {

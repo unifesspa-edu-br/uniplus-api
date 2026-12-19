@@ -23,6 +23,7 @@ public sealed class EnvelopeLidoRegrasDeComprovacaoTests
     public void Reidratar_ProcessoDeReferencia_ReproduzOsBytes()
     {
         ProcessoSeletivo processo = EnvelopeDeReferencia.ProcessoDeReferencia(comRequisitosDaPublicacao: true);
+        Outbox.Cascading.PreenchimentoFederalDeTeste.DeclararConformeDistribuicao(processo);
         EntradaCanonicalizacao entrada = EntradaDeReferencia(processo);
         SnapshotCanonico congelado = new SnapshotPublicacaoCanonicalizer().Canonicalizar(entrada);
         ConferirSchemaCorrente(congelado);

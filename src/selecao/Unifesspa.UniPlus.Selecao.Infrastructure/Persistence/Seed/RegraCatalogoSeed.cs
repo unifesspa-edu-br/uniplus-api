@@ -367,13 +367,16 @@ public sealed record RegraCatalogoSeedItem(
     string BaseLegal)
 {
     /// <summary>Computa o hash canônico da definição (<see cref="HashCanonicalComputer.ComputeRegraCatalogo"/>).</summary>
-    public string ComputarHash() => RegraCatalogo.Criar(
+    public string ComputarHash() => ParaRegraDoCatalogo().Hash;
+
+    /// <summary>Cria a regra descrita por este item.</summary>
+    public RegraCatalogo ParaRegraDoCatalogo() => RegraCatalogo.Criar(
         Codigo,
         Versao,
         Tipo,
         ParseElemento(DeclaracaoDaRegraJson),
         ParseElemento(InvariantesJson),
-        BaseLegal).Hash;
+        BaseLegal);
 
     private static JsonElement ParseElemento(string json)
     {

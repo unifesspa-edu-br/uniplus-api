@@ -1,7 +1,9 @@
 namespace Unifesspa.UniPlus.Selecao.Domain.UnitTests.Entities;
 
 using System.Text;
+
 using AwesomeAssertions;
+
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
@@ -9,6 +11,7 @@ using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Publicacao;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Vagas;
 using Unifesspa.UniPlus.Selecao.Domain.UnitTests.Cenarios;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
+
 using static Unifesspa.UniPlus.Selecao.Domain.UnitTests.Entities.ApoioDoPreenchimentoDasVagas;
 
 public sealed class ProcessoSeletivoPreenchimentoDasVagasTests
@@ -72,8 +75,10 @@ public sealed class ProcessoSeletivoPreenchimentoDasVagasTests
         ProcessoSeletivo processo = ProcessoConformeFactory.Criar();
         Result<VersaoConfiguracao> publicacao = processo.Publicar(new CenarioDeCongelamento
         {
-            Dados = ProcessoConformeFactory.Dados(), Documento = new DocumentoCongelado(Encoding.UTF8.GetBytes("{\"status\":\"ok\"}"), "1.1", "canonical-json/sha256@v1", new string('a', 64)),
-            AtorUsuarioContaId = "user-conta-1", Relogio = new RelogioFixo(),
+            Dados = ProcessoConformeFactory.Dados(),
+            Documento = new DocumentoCongelado(Encoding.UTF8.GetBytes("{\"status\":\"ok\"}"), "1.1", "canonical-json/sha256@v1", new string('a', 64)),
+            AtorUsuarioContaId = "user-conta-1",
+            Relogio = new RelogioFixo(),
         });
         publicacao.IsSuccess.Should().BeTrue();
         PreenchimentoDasVagas? anterior = processo.Preenchimento;

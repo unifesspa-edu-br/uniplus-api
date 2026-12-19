@@ -18,6 +18,7 @@ using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.HomologacaoDasInscrico
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.LeituraDoDocumento;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Canonicalization;
+using Unifesspa.UniPlus.Selecao.IntegrationTests.Outbox.Cascading;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.TestSupport;
 using Unifesspa.UniPlus.Testes.Compartilhado;
 
@@ -68,6 +69,7 @@ internal static class ExemploDeProcessoSeletivoProcessoRico
             ReferenciaTemporalDados.Criar(ReferenciaTipo.DataEspecifica, new DateOnly(2026, 1, 31), null).Value!).IsSuccess.Should().BeTrue();
         DefinirCronogramaEEtapas(processo, variante, permutar, tiposDeDecisaoDaFaseFinal, regraDeHomologacao, comBancasExigidasNaPublicacao);
         DefinirOfertaEClassificacao(processo, variante, permutar, vagasOfertadasBaseDaLeiDeCotas);
+        processo.DefinirPreenchimentoDasVagas(PreenchimentoFederalDeTeste.Criar()).IsSuccess.Should().BeTrue();
         DefinirFormularioDeInscricao(processo, permutar);
         FormularioDoRecursoDeTeste.Definir(processo, processo.CronogramaFases.Single(f => f.Codigo == "RESULTADO_PRELIMINAR").Id);
         DefinirCascataEDocumentos(processo, variante, permutar, comRegrasDeComprovacao);
@@ -339,8 +341,7 @@ internal static class ExemploDeProcessoSeletivoProcessoRico
         ]).Value!;
 
     // Cascata de remanejamento: as 8 modalidades federais de
-    // DistribuicaoLei12711 já são SegueCascata — sem uma cascata que as cubra,
-    // Publicar() recusa com ProcessoSeletivo.CascataOrigemAusente (PendenciaDaCascata).
+    // DistribuicaoLei12711 já são SegueCascata.
     // A matriz legal completa (8×7, fallback AC) é o que mantém este exemplo PUBLICÁVEL.
     internal static void DefinirCascataEDocumentos(ProcessoSeletivo processo, int variante, bool permutar, bool comRegrasDeComprovacao)
     {

@@ -1,13 +1,16 @@
 namespace Unifesspa.UniPlus.Selecao.Application.UnitTests.Services.ExportacaoDaVersaoPublicada;
 
 using System.Text.Json.Nodes;
+
 using AwesomeAssertions;
+
 using Microsoft.Extensions.Logging.Abstractions;
-using Unifesspa.UniPlus.Selecao.Infrastructure.DocumentoDaConfiguracao;
+
 using Unifesspa.UniPlus.Selecao.Application.Services.DocumentoDaConfiguracao;
 using Unifesspa.UniPlus.Selecao.Application.Services.ExportacaoDaVersaoPublicada;
 using Unifesspa.UniPlus.Selecao.Application.Services.Retificacao;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Retificacao;
+using Unifesspa.UniPlus.Selecao.Infrastructure.DocumentoDaConfiguracao;
 
 public sealed class PreenchimentoNaExportacaoTests
 {

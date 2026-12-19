@@ -26,6 +26,7 @@ internal static class ProcessoBaseDeEnvelope
         processo.DefinirAtendimentoEspecializado(
             RecursoDeAtendimentoDeTeste.Criar()).IsSuccess.Should().BeTrue();
         DefinirDistribuicaoDaModalidadeAmpla(processo);
+        PreenchimentoFederalDeTeste.DeclararConformeDistribuicao(processo);
         DefinirClassificacaoImportada(processo);
         processo.DefinirCronogramaFases([fase], [], new([])).IsSuccess.Should().BeTrue();
         DefinirEtapaDeProvaObjetiva(processo, fase.Codigo);

@@ -159,6 +159,7 @@ internal static class PassosDoEnvelopeFechado
             (await resposta.Content.ReadFromJsonAsync<IReadOnlyList<ConfiguracaoDistribuicaoVagasDto>>())!;
         persistida.Should().ContainSingle();
         persistida.Single().Quadro.Should().NotBeEmpty("o quadro é calculado pela Lei 12.711 na mesma operação que persiste (issue #848/#1283)");
+        await ExecutarPassoAsync(() => c.Ctx.PutPreenchimentoDasVagasAsync(), HttpStatusCode.NoContent, "PUT preenchimento das vagas", "/preenchimento-das-vagas");
         await ExecutarPassoAsync(() => c.Ctx.PutOpcoesDeCursoAsync(), HttpStatusCode.NoContent, "PUT opcoes-de-curso", "/opcoes-de-curso");
     }
 

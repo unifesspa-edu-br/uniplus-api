@@ -44,10 +44,38 @@ public sealed class VersoesDoEnvelopeTests
         PerfilCanonicoV1.Instancia.Serializar(objeto).Should().Equal(bytes);
         VersaoConfiguracao versao = CriarVersao(bytes, objeto, "0.0.59");
         ConferirLeitura(versao, reidratavel);
-        JsonNode.DeepEquals(Exportar(historico), Exportar(atual)).Should().BeTrue();
+        ConferirExportacoes(arquivo, historico, atual);
         byte[] convertido = EnvelopeDaVersao0060ComDeclaracoesNulas.De(bytes);
         ConferirLeitura(CriarVersao(convertido, objeto, "0.0.60"), reidratavel);
         ConferirLeitura(CriarVersao(convertido, objeto, "0.0.61"), reidratavel);
+    }
+
+    private static void ConferirExportacoes(string arquivo, string historico, string atual)
+    {
+        JsonObject exportacaoHistorica = Exportar(historico);
+        JsonObject exportacaoAtual = Exportar(atual);
+        if (arquivo == "envelope-rico.json")
+        {
+            ConferirRemanejamento(exportacaoHistorica, exportacaoAtual);
+        }
+        JsonNode.DeepEquals(exportacaoHistorica, exportacaoAtual).Should().BeTrue();
+    }
+
+    private static void ConferirRemanejamento(JsonObject exportacaoHistorica, JsonObject exportacaoAtual)
+    {
+        exportacaoHistorica["ordemDeRemanejamento"].Should().NotBeNull();
+        exportacaoHistorica["ordemDeRemanejamento"]!["destinos"]!.AsArray().Count.Should().Be(56);
+        exportacaoAtual["preenchimentoDasVagas"].Should().NotBeNull();
+        JsonArray ordem = exportacaoAtual["preenchimentoDasVagas"]!["ordemDeOcupacao"]!.AsArray();
+        ordem.Select(item => item!.GetValue<string>()).Should().Equal(
+            "AC", "LI_EP", "LI_PCD", "LI_Q", "LI_PPI", "LB_EP", "LB_PCD", "LB_Q", "LB_PPI");
+        exportacaoAtual["preenchimentoDasVagas"]!["quadroDeRemanejamento"]!.AsArray().Count.Should().Be(9);
+
+        // O remanejamento mudou de forma na versão 0.0.65.
+        exportacaoHistorica.Remove("ordemDeRemanejamento");
+        exportacaoHistorica.Remove("preenchimentoDasVagas");
+        exportacaoAtual.Remove("ordemDeRemanejamento");
+        exportacaoAtual.Remove("preenchimentoDasVagas");
     }
 
     private static void ConferirLeitura(VersaoConfiguracao versao, bool reidratavel)

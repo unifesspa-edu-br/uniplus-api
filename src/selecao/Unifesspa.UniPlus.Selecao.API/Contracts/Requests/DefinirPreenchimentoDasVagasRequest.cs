@@ -1,6 +1,7 @@
 namespace Unifesspa.UniPlus.Selecao.API.Contracts.Requests;
 
 using System.ComponentModel;
+
 using Unifesspa.UniPlus.Selecao.Application.Commands.ProcessosSeletivos;
 
 /// <summary>Substitui integralmente o preenchimento das vagas: campo omitido é apagado.

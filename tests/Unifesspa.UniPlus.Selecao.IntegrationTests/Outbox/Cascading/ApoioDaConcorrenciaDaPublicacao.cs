@@ -98,47 +98,6 @@ internal static class ApoioDaConcorrenciaDaPublicacao
         etapas[0]!["nome"]!.GetValue<string>().Should().Be("Prova Discursiva (revisada)");
     }
 
-    internal static async Task ConferirCascataAsync(CascadingApiFactory api, Guid id, Result definir, Result publicar)
-    {
-        await using AsyncServiceScope scope = api.Services.CreateAsyncScope();
-        UniPlusDbContext db = scope.ServiceProvider.GetRequiredService<UniPlusDbContext>();
-        ProcessoSeletivo processo = await db.ProcessosSeletivos.AsNoTracking()
-            .Include(p => p.Cascata!).ThenInclude(c => c.Destinos).FirstAsync(p => p.Id == id);
-        ConferirCascataDoProcesso(processo, definir);
-        if (publicar.IsFailure)
-        {
-            await ConferirPublicacaoRecusadaAsync(db, id, processo, publicar);
-        }
-        else
-        {
-            processo.Situacao.Should().Be(SituacaoDoProcessoSeletivo.Publicado);
-            await ConferirCascataCongeladaAsync(db, id);
-        }
-    }
-
-    private static void ConferirCascataDoProcesso(ProcessoSeletivo processo, Result definir)
-    {
-        definir.IsSuccess.Should().BeTrue(definir.Error?.Message);
-        processo.Cascata.Should().NotBeNull();
-        processo.Cascata!.Destinos.Should().HaveCount(56);
-    }
-
-    private static async Task ConferirPublicacaoRecusadaAsync(UniPlusDbContext db, Guid id, ProcessoSeletivo processo, Result publicar)
-    {
-        publicar.Error!.Code.Should().Be("ProcessoSeletivo.CascataOrigemAusente");
-        processo.Situacao.Should().Be(SituacaoDoProcessoSeletivo.Rascunho);
-        bool existe = await db.VersoesConfiguracao.AsNoTracking().AnyAsync(v => v.ProcessoSeletivoId == id);
-        existe.Should().BeFalse();
-    }
-
-    private static async Task ConferirCascataCongeladaAsync(UniPlusDbContext db, Guid id)
-    {
-        VersaoConfiguracao versao = await db.VersoesConfiguracao.AsNoTracking().SingleAsync(v => v.ProcessoSeletivoId == id);
-        JsonObject cascata = JsonNode.Parse(versao.ConfiguracaoCongelada)!["ordemDeRemanejamento"]!.AsObject();
-        cascata["presente"]!.GetValue<bool>().Should().BeTrue();
-        cascata["ordens"]!.AsArray().Should().HaveCount(8);
-    }
-
     /// <summary>
     /// A oferta federal completa (Lei 12.711), SEM a cascata que ela exige —
     /// <c>ProcessoSeletivoPublicacaoSeeder.NovoProcessoComOfertaFederalECascata(nome,
