@@ -150,3 +150,14 @@ Quem declara várias edições do ENEM tem, em cada opção de curso, a nota da 
 **Decisão.** A evidência continua por inscrição, edição e partes do último envio válido. A ausência de nota só se conclui depois da consulta completa, e não pelo fim da fase. A leitura da avaliação entrega a edição e as notas por área. A classificação aplica a validade e escolhe a edição de cada oferta segundo a precisão da configuração: a comparação entre as edições é feita depois da precisão. Esta emenda complementa a Emenda 4 e não muda os critérios de empate dela.
 
 **Consequências.** As tabelas de notas e de recebimentos são reutilizadas. A escolha da edição fica no cálculo registrado, e não na importação. O valor comparado entre as edições, quando houver o Fator de Atenuação das Desigualdades de Acesso, fica para decisão do líder técnico. O texto do UNI-REQ-0174 e o da Emenda 4 não dizem que a comparação é feita depois da precisão; a divergência está registrada na ADR-0196.
+
+## Emenda 6 (2026-12-18) — a avaliação grava a soma ponderada e a soma dos pesos
+
+A decisão permanece: a nota é apurada por inscrição a partir dos lançamentos, e a avaliação é sempre derivada deles. Muda só o que a avaliação grava e o que a leitura entrega à classificação.
+
+- **Duas somas gravadas.** A avaliação do ENEM grava a soma ponderada das notas das áreas e a soma dos pesos da oferta. A nota gravada é a divisão da primeira pela segunda. As três ficam vazias juntas, só quando a avaliação não tem nota, e a falta nunca vira zero. A soma dos pesos é sempre maior que zero.
+- **Vale para toda origem.** A avaliação da importação grava as duas somas. A reapuração por decisão de recurso (Emenda 1) também vai gravá-las, pela mesma conta. A avaliação da importação continua registrando de que importação veio, só como origem: a leitura não depende disso.
+- **O que a leitura entrega.** Para cada inscrição, oferta e edição do ENEM: o código e o ano da edição, as duas somas, a nota, a situação e a nota e a situação de cada área, em ordem fixa. A leitura não entrega a importação de origem. A escolha da edição continua no cálculo (Emendas 4 e 5).
+- **Precisão.** A nota final é calculada sobre as duas somas e cortada uma só vez, na precisão do edital, que admite no máximo 4 casas ([ADR-0196](0196-o-calculo-da-classificacao-e-feito-por-processo-inteiro-e-fica-registrado-sem-mudar.md), item 6). O valor com mais casas que a precisão é recusado, e não arredondado.
+
+**Consequências.** A classificação faz a conta exata sem abrir a configuração da importação e sem repetir a fórmula da média. Cada avaliação grava duas colunas a mais. Os pesos copiados não mudam depois do fim das inscrições (Emenda 4), por isso a cópia não fica desatualizada.
