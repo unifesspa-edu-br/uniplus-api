@@ -1,18 +1,20 @@
 namespace Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.ConferenciaDaConfiguracao;
 
 using AwesomeAssertions;
+
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Regras.ValueObjects;
-using Unifesspa.UniPlus.Selecao.Domain.UnitTests.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.ConferenciaDaConfiguracao;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.FasesEEtapas;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Vagas;
+using Unifesspa.UniPlus.Selecao.Domain.UnitTests.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.Dados;
 using Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.Vagas;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Testes.Compartilhado;
+
 using static Unifesspa.UniPlus.Selecao.Domain.UnitTests.Entities.ApoioDoPreenchimentoDasVagas;
 
 public sealed class CausasDoPreenchimentoDasVagasTests
@@ -92,8 +94,10 @@ public sealed class CausasDoPreenchimentoDasVagasTests
         string?[] ordem = caso switch { 0 => ["AC"], 2 => ["AC", "PCD", "OUTRA"], 5 => ["AC", "COTA"], _ => ["AC", "PCD"] };
         LinhaDeclarada[] linhas = caso switch
         {
-            1 => [new("AC", null)], 3 => [new("AC", null), new("PCD", ["OUTRA"])],
-            4 => [new("AC", null), new("PCD", null)], 5 => [new("AC", null), new("COTA", null)],
+            1 => [new("AC", null)],
+            3 => [new("AC", null), new("PCD", ["OUTRA"])],
+            4 => [new("AC", null), new("PCD", null)],
+            5 => [new("AC", null), new("COTA", null)],
             _ => [new("AC", null), new("PCD", ["AC"])],
         };
         return (Declarado(ordem, linhas), caso == 5 ? OfertaComCota() : Oferta());

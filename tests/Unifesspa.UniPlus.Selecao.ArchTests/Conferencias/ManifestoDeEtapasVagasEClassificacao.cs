@@ -14,10 +14,19 @@ internal static class ManifestoDeEtapasVagasEClassificacao
         [typeof(AvaliacaoDeclarada)] = (["Etapas", "CriteriosDesempate", "Classificacao", "ConferenciasDasBancas"],
             [("ChavesDasBancasRetiradas", "As chaves das bancas retiradas só reservam o nome na conferência da retificação e não entram na configuração publicada.")]),
         [typeof(VagasDeclaradas)] = (
-            ["DistribuicaoVagas", "OpcoesDeCurso", "Fada", "Cascata", "AtendimentoEspecializado"],
+            ["DistribuicaoVagas", "OpcoesDeCurso", "Fada", "Cascata", "Preenchimento", "AtendimentoEspecializado"],
             [("AplicaFada", "A configuração publicada deriva o sinalizador da presença do FADA congelado."),
              ("HaVagasOfertadas", "Derivada das quantidades de vagas declaradas nas ofertas."),
              ("ModalidadesOferecidas", "Derivada das modalidades das vagas declaradas.")]),
+        [typeof(PreenchimentoDasVagas)] = (
+            ["RegraDeOcupacao", "RegraDoQuadro", "RegraDoMomento", "OrdemDeOcupacao", "Linhas"],
+            [("ProcessoSeletivoId", "FK interna.")]),
+        [typeof(PosicaoDaOrdemDeOcupacao)] = (
+            ["Posicao", "ModalidadeCodigo"], [("PreenchimentoDasVagasId", "FK interna.")]),
+        [typeof(LinhaDeRemanejamento)] = (
+            ["Posicao", "ModalidadeCodigo", "Destinos"], [("PreenchimentoDasVagasId", "FK interna.")]),
+        [typeof(DestinoDaVagaRemanejada)] = (
+            ["Ordem", "ModalidadeCodigo"], [("LinhaDeRemanejamentoId", "FK interna.")]),
         [typeof(OpcoesDeCursoDoProcesso)] = (["Numero", "IndicaCursoDaListaDeEspera"], []),
 
         [typeof(BancaDaEtapa)] = (

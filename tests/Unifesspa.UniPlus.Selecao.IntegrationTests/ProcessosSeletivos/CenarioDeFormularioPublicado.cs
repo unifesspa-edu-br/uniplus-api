@@ -50,7 +50,11 @@ internal sealed class CenarioDeFormularioPublicado
 
     public UniPlusDbContext CriarDbContext() => _fixture.CreateDbContext();
 
-    public static SnapshotCanonico Canonicalizar(EntradaCanonicalizacao entrada) => Canonicalizer.Canonicalizar(entrada);
+    public static SnapshotCanonico Canonicalizar(EntradaCanonicalizacao entrada)
+    {
+        Outbox.Cascading.PreenchimentoFederalDeTeste.DeclararConformeDistribuicao(entrada.Processo);
+        return Canonicalizer.Canonicalizar(entrada);
+    }
 
     public static DadosEdital DadosDoEdital(Guid documentoId) => DadosEdital.Criar(
         "001/2026", new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.FromHours(-3)), new DateTimeOffset(2026, 1, 31, 23, 59, 59, TimeSpan.FromHours(-3)), documentoId).Value!;

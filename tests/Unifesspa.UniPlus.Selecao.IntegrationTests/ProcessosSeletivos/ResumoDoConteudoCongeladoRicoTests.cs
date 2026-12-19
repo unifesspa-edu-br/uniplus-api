@@ -22,9 +22,9 @@ using static Unifesspa.UniPlus.Selecao.IntegrationTests.ProcessosSeletivos.Norma
 /// </summary>
 public sealed class ResumoDoConteudoCongeladoRicoTests
 {
-    private const string ResumoDoExemploRico = "2e56f55d659b8d5144f6043327620852099f387ec9ba753f51e2ef7cf9cbb128";
-    private const string ResumoDoExemploDeReferencia = "d1e3d32f762b9f6a225b9d7a844c2f8a57ae8d98227f8811029d2a39dee27ab4";
-    private const string ResumoDoExemploComCascata = "ce3e27b49e04896960387f28060c8b884133c506382ad712e0501224b9a2932c";
+    private const string ResumoDoExemploRico = "db841e70d718d8079bf4e0d03dd102ff616faa6e9ff542612fac251c838af644";
+    private const string ResumoDoExemploDeReferencia = "83496795a09399ed6c8afd0c8a8af09dec56638ac2692a66343b3aabf3448e55";
+    private const string ResumoDoExemploComPreenchimento = "918d7b9ae7be942a624fda0997df6e9c8bfe22c3c8441fdf9a27fe670a5c4bba";
 
     [Fact(DisplayName = "Exemplo rico, com dois termos exigidos, tem o resumo do conteúdo congelado igual ao literal")]
     public void ExemploRico_ResumoDoConteudoCongelado_IgualAoLiteral()
@@ -39,9 +39,9 @@ public sealed class ResumoDoConteudoCongeladoRicoTests
     public void ExemploDeReferencia_ResumoDoConteudoCongelado_IgualAoLiteral() =>
         ConferirResumo(ResumoDoEnvelopeNormalizado(CanonicalizarReferencia()), ResumoDoExemploDeReferencia, nameof(ResumoDoExemploDeReferencia));
 
-    [Fact(DisplayName = "Exemplo de referência com cascata tem o resumo do conteúdo congelado igual ao literal")]
-    public void ExemploComCascata_ResumoDoConteudoCongelado_IgualAoLiteral() =>
-        ConferirResumo(ResumoDoEnvelopeNormalizado(CanonicalizarReferenciaComCascata()), ResumoDoExemploComCascata, nameof(ResumoDoExemploComCascata));
+    [Fact(DisplayName = "Exemplo de referência com preenchimento das vagas tem o resumo do conteúdo congelado igual ao literal")]
+    public void ExemploComPreenchimento_ResumoDoConteudoCongelado_IgualAoLiteral() =>
+        ConferirResumo(ResumoDoEnvelopeNormalizado(CanonicalizarReferenciaComPreenchimento()), ResumoDoExemploComPreenchimento, nameof(ResumoDoExemploComPreenchimento));
 
     private static void ConferirResumo(string obtido, string esperado, string literal) =>
         obtido.Should().Be(esperado, $"para aprovar {literal}, copie o resumo completo: {obtido}");

@@ -115,9 +115,15 @@ public sealed class EnvelopeCodecQuadroDeVagasTests
                 Modalidades = [ModalidadeDoQuadroFixado("AC", 25, null), ModalidadeDoQuadroFixado("IND", 10, "AC"), ModalidadeDoQuadroFixado("QUI", 9, "AC")],
             },
             new DadosDaOfertaNoCadastro { OfertaCurso = OfertaCursoDeTeste.Medicina }).Value!;
-        processo.DefinirDistribuicaoVagas([distribuicao], DadosDeModalidadeDeTeste.DoCatalogo).IsSuccess.Should().BeTrue();
+        DefinirVagas(processo, distribuicao);
         Cenarios.PublicoDasEtapasDeTeste.DeclararPublicoEBancas(processo, processo.Etapas[0], substituir: true);
         return processo;
+    }
+
+    private static void DefinirVagas(ProcessoSeletivo processo, ConfiguracaoDistribuicaoVagas distribuicao)
+    {
+        processo.DefinirDistribuicaoVagas([distribuicao], DadosDeModalidadeDeTeste.DoCatalogo).IsSuccess.Should().BeTrue();
+        processo.DefinirPreenchimentoDasVagas(Outbox.Cascading.PreenchimentoFederalDeTeste.CriarParaOfertas(processo)).IsSuccess.Should().BeTrue();
     }
 
     private static ModalidadeSelecionada ModalidadeDoQuadroFixado(string codigo, int quantidade, string? origem) =>

@@ -53,8 +53,11 @@ public sealed class EnvelopeCodecFidelidadePorBlocoTests
     {
         (ConfiguracaoDeclarada d, ConfiguracaoPublicada g) = Ler();
 
-        Conferir(new { d.Vagas.DistribuicaoVagas, d.Vagas.OpcoesDeCurso.Numero, d.Vagas.Fada, d.Vagas.Cascata, d.Vagas.AtendimentoEspecializado },
-            new { g.Vagas.DistribuicaoVagas, g.Vagas.OpcoesDeCurso.Numero, g.Vagas.Fada, Cascata = g.Vagas.Cascata, g.Vagas.AtendimentoEspecializado });
+        Conferir(new { d.Vagas.DistribuicaoVagas, d.Vagas.OpcoesDeCurso.Numero, d.Vagas.Fada, d.Vagas.AtendimentoEspecializado },
+            new { g.Vagas.DistribuicaoVagas, g.Vagas.OpcoesDeCurso.Numero, g.Vagas.Fada, g.Vagas.AtendimentoEspecializado });
+        g.Vagas.Preenchimento.Should().BeEquivalentTo(d.Vagas.Preenchimento, opcoes => opcoes
+            .ExcludingMembersNamed(MetadadosInternos.Concat(["PreenchimentoDasVagasId", "LinhaDeRemanejamentoId"]).ToArray())
+            .WithStrictOrdering());
     }
 
     [Fact]

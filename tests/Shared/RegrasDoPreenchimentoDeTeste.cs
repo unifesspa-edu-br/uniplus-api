@@ -1,7 +1,8 @@
 namespace Unifesspa.UniPlus.Testes.Compartilhado;
 
-using System.Text.Json;
 using System.Collections.Concurrent;
+using System.Text.Json;
+
 using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;

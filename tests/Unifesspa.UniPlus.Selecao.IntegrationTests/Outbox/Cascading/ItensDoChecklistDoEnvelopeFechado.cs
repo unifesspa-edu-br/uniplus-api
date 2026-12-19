@@ -97,7 +97,6 @@ internal static class ItensDoChecklistDoEnvelopeFechado
         "algoritmo_contagem_prazo_nao_declarado",
         "calendario_vigente_ausente",
         "fuso_institucional_nao_reconhecido",
-        "cascata_pendente",
         // ── PendenciaDoCronograma ──
         "cronograma_fases_declaradas",
         "cronograma_fases_em_conjunto",
@@ -146,12 +145,6 @@ internal static class ItensDoChecklistDoEnvelopeFechado
         "etapa_correcao_independente_com_dois_corretores",
         "etapas_declaradas",
         "etapas_em_conjunto",
-        // ── PendenciaDaCascata, detalhamento por razão ──
-        "cascata_modalidade_fora_do_regime_federal",
-        "cascata_origem_ausente",
-        "cascata_fallback_nao_ofertado",
-        "cascata_origem_nao_segue_cascata",
-        "cascata_destino_desconhecido",
         // ── PendenciaPreCanonicalizacao ──
         "exigencia_condicional_vazia_determina_resultado",
         "exigencia_no_formulario_da_sua_fase",

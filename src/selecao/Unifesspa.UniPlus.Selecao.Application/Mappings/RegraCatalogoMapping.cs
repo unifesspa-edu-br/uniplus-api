@@ -24,9 +24,9 @@ public static class RegraCatalogoMapping
             Hash: regra.Hash,
             ModalidadesAdmitidas: ModalidadesAdmitidasDaDeclaracaoDaRegra.Extrair(regra.DeclaracaoDaRegra),
             RamoDaDistribuicao: regra.Tipo == TipoRegra.RegraDistribuicaoVagas ? PoliticaDaDistribuicaoDeVagas.ModoDeMontagemDe(regra.Codigo) : null)
-        {
-            Rotulo = RotuloDaRegra.Obter(regra),
-            OrdemDeOcupacao = regra.Tipo == TipoRegra.RegraOcupacaoVagas ? DeclaracaoDoPreenchimentoNaRegra.OrdemDeOcupacao(regra.DeclaracaoDaRegra) : null,
-            QuadroDeRemanejamento = regra.Tipo == TipoRegra.RegraQuadroRemanejamento ? DeclaracaoDoPreenchimentoNaRegra.QuadroDeRemanejamento(regra.DeclaracaoDaRegra) : null,
-        };
+    {
+        Rotulo = RotuloDaRegra.Obter(regra),
+        OrdemDeOcupacao = regra.Tipo == TipoRegra.RegraOcupacaoVagas ? DeclaracaoDoPreenchimentoNaRegra.OrdemDeOcupacao(regra.DeclaracaoDaRegra) : null,
+        QuadroDeRemanejamento = regra.Tipo == TipoRegra.RegraQuadroRemanejamento ? DeclaracaoDoPreenchimentoNaRegra.QuadroDeRemanejamento(regra.DeclaracaoDaRegra) : null,
+    };
 }

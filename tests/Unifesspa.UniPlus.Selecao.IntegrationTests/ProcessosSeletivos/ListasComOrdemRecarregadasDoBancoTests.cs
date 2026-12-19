@@ -29,9 +29,11 @@ public sealed class ListasComOrdemRecarregadasDoBancoTests(ProcessoSeletivoDbFix
     private async Task<ProcessoSeletivo> GravarProcessoComTodasAsListasAsync()
     {
         ProcessoSeletivo origem = ExemploDeProcessoSeletivoProcessoRico.ProcessoRico(1, comRegrasDeComprovacao: true);
+        Outbox.Cascading.PreenchimentoFederalDeTeste.DeclararConformeDistribuicao(origem);
         SnapshotCanonico congelado = ExemploDeProcessoSeletivo.Canonicalizador.Canonicalizar(ExemploDeProcessoSeletivoEntrada.Entrada(origem));
         EnvelopeReidratado lido = ApoioDoEnvelopeCodec.Reidratado(ExemploDeProcessoSeletivoEntrada.VersaoDeAbertura(origem, congelado.Bytes));
         ProcessoSeletivo candidato = ProcessoDoGrafoLidoDeTeste.Criar(origem, lido.Configuracao);
+        Outbox.Cascading.PreenchimentoFederalDeTeste.DeclararConformeDistribuicao(candidato);
         await using UniPlusDbContext db = fixture.CreateDbContext();
         db.Add(candidato);
         await db.SaveChangesAsync();
@@ -57,9 +59,10 @@ public sealed class ListasComOrdemRecarregadasDoBancoTests(ProcessoSeletivoDbFix
         ConferirPorPai(recarregado.GruposColetados, gravado.GruposColetados, static g => g.Id, static g => g.Subitens, static c => c.Id, "Subitens dos grupos");
         ConferirPorPai(recarregado.RegrasDeComprovacao, gravado.RegrasDeComprovacao, static r => r.Id, static r => r.Itens, static r => r.Id, "Itens das regras de comprovação");
         ConferirPorPai(recarregado.RegrasDerivacao, gravado.RegrasDerivacao, static c => c.Id, static c => c.Regras, static r => r.Id, "Regras de cálculo");
-        ConferirPorPai(
-            new[] { recarregado.Cascata }.OfType<ConfiguracaoCascataRemanejamento>(), new[] { gravado.Cascata }.OfType<ConfiguracaoCascataRemanejamento>(),
-            static c => c.Id, static c => c.Destinos, static d => d.Id, "Destinos da cascata");
+        ConferirLista(recarregado.Preenchimento!.OrdemDeOcupacao, gravado.Preenchimento!.OrdemDeOcupacao, static p => p.Id, "Ordem de ocupação");
+        ConferirLista(recarregado.Preenchimento.Linhas, gravado.Preenchimento.Linhas, static l => l.Id, "Linhas do preenchimento");
+        ConferirPorPai(recarregado.Preenchimento.Linhas, gravado.Preenchimento.Linhas,
+            static l => l.Id, static l => l.Destinos, static d => d.Id, "Destinos do preenchimento");
     }
 
     private static void ConferirPorPai<TPai, TFilho>(

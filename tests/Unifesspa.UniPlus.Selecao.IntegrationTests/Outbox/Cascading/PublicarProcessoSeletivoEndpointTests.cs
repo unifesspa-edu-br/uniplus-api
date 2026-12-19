@@ -127,13 +127,13 @@ public sealed class PublicarProcessoSeletivoEndpointTests
             nameof(Publicar_QuandoFaseSemUnidadeResponsavel_Retorna422ComPendencias));
 
     [Fact(DisplayName =
-        "POST /processos-seletivos/{id}/publicacao com cascata não conforme (fora do regime federal) — 422 inclui pendencias (CA-02)")]
-    public async Task Publicar_QuandoCascataNaoConforme_Retorna422ComPendencias() =>
+        "POST /processos-seletivos/{id}/publicacao com preenchimento das vagas não conforme — 422 inclui pendências (CA-02)")]
+    public async Task Publicar_QuandoPreenchimentoNaoConforme_Retorna422ComPendencias() =>
         await _apoio.AssertGateEstruturalNaoConformeAsync(
-            ProcessoSeletivoPendenciasSeeder.SemearComCascataNaoConformeAsync,
-            "uniplus.selecao.processo_seletivo.cascata_fora_do_regime_federal",
-            "cascata_modalidade_fora_do_regime_federal",
-            nameof(Publicar_QuandoCascataNaoConforme_Retorna422ComPendencias));
+            ProcessoSeletivoPendenciasSeeder.SemearComPreenchimentoNaoConformeAsync,
+            "uniplus.selecao.preenchimento_das_vagas.modalidade_ofertada_sem_posicao",
+            "uniplus.selecao.preenchimento_das_vagas.modalidade_ofertada_sem_posicao:preenchimentoDasVagas.ordemDeOcupacao",
+            nameof(Publicar_QuandoPreenchimentoNaoConforme_Retorna422ComPendencias));
 
     [Fact(DisplayName =
         "POST /processos-seletivos/{id}/publicacao com pré-canonicalização não conforme (CONDICIONAL vazia) — 422 inclui pendencias (CA-03)")]

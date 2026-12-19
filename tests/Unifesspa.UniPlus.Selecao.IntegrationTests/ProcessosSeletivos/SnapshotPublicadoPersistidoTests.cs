@@ -34,7 +34,7 @@ public sealed class SnapshotPublicadoPersistidoTests
     [
         "tipoProcesso", "periodo", "etapas", "vagas", "distribuicao", "modalidades", "ofertas",
         "atendimento", "fada", "criteriosDesempate", "classificacao", "hashesEdital",
-        "documentosExigidos", "regrasDeComprovacao", "formularios", "ordemDeRemanejamento", "divulgacao",
+        "documentosExigidos", "regrasDeComprovacao", "formularios", "preenchimentoDasVagas", "divulgacao",
         "cronogramaFases", "identidadesUnidade",
         // Coleta de dados, cálculos, dependências entre itens, versão das regras de cálculo e
         // conjunto de modalidades ofertadas.
@@ -173,10 +173,8 @@ public sealed class SnapshotPublicadoPersistidoTests
         objeto["fada"]!["presente"]!.GetValue<bool>().Should().BeFalse();
         objeto["cronogramaFases"]!["fases"]!.AsArray().Should().NotBeEmpty();
 
-        // ordemDeRemanejamento: bloco real, ausência congela `{"presente":false}`,
-        // NUNCA o stub `nao_construido` — este fixture não tem nenhuma modalidade SegueCascata
-        // (é a mesma AC institucional de fada acima).
-        objeto["ordemDeRemanejamento"]!.AsObject().Should().NotContainKey("status");
-        objeto["ordemDeRemanejamento"]!["presente"]!.GetValue<bool>().Should().BeFalse();
+        objeto["preenchimentoDasVagas"]!.AsObject().Should().NotContainKey("status");
+        objeto["preenchimentoDasVagas"]!["ordemDeOcupacao"]!.AsArray()
+            .Select(item => item!.GetValue<string>()).Should().Equal("AC");
     }
 }

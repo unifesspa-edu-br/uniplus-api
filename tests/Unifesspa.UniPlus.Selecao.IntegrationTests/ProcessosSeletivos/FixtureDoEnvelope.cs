@@ -10,16 +10,16 @@ internal static class FixtureDoEnvelope
     /// </summary>
     private const string NomeDaFixture = "envelope.json";
 
-    // A variante COM cascata (Story #575) é uma segunda fixture da MESMA versão de schema, não
+    // A variante com preenchimento é uma segunda fixture da MESMA versão de schema, não
     // uma versão nova: nome próprio, fora da chave por schema_version.
-    private const string NomeDaFixtureCascata = "envelope-cascata.json";
+    private const string NomeDaFixturePreenchimento = "envelope-preenchimento.json";
 
     /// <summary>Versão de schema que as golden fixtures congelam, declarada ao lado delas.</summary>
     private const string NomeDaVersaoDeclarada = "schema-version.txt";
 
     internal static string? LerFixture() => LerSeExistir(CaminhoDaFixture());
 
-    internal static string? LerFixtureCascata() => LerSeExistir(CaminhoDaFixtureCascata());
+    internal static string? LerFixturePreenchimento() => LerSeExistir(CaminhoDaFixturePreenchimento());
 
     internal static string CaminhoDaVersaoDeclarada() => CaminhoNoBinario(NomeDaVersaoDeclarada);
 
@@ -27,7 +27,7 @@ internal static class FixtureDoEnvelope
 
     private static string CaminhoDaFixture() => CaminhoNoBinario(NomeDaFixture);
 
-    private static string CaminhoDaFixtureCascata() => CaminhoNoBinario(NomeDaFixtureCascata);
+    private static string CaminhoDaFixturePreenchimento() => CaminhoNoBinario(NomeDaFixturePreenchimento);
 
     private static string CaminhoNoBinario(string nome) => Path.Join(
         AppContext.BaseDirectory,

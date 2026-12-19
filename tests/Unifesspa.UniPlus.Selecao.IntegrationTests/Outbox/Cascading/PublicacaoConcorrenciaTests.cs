@@ -126,39 +126,6 @@ public sealed class PublicacaoConcorrenciaTests
         etapas[0]!["nome"]!.GetValue<string>().Should().Be("Prova Discursiva (revisada)");
     }
 
-    private async Task ConferirCascataAsync(Guid processoId, Result definicao, Result publicacao)
-    {
-        await using AsyncServiceScope escopo = _fixture.Factory.Services.CreateAsyncScope();
-        UniPlusDbContext db = escopo.ServiceProvider.GetRequiredService<UniPlusDbContext>();
-        ProcessoSeletivo processo = await db.ProcessosSeletivos.AsNoTracking().Include(p => p.Cascata!).ThenInclude(c => c.Destinos).FirstAsync(p => p.Id == processoId);
-        definicao.IsSuccess.Should().BeTrue(definicao.Error?.Message);
-        processo.Cascata.Should().NotBeNull();
-        processo.Cascata!.Destinos.Should().HaveCount(56);
-        if (publicacao.IsFailure)
-        {
-            await ConferirPublicacaoSemCascataRecusadaAsync(db, processo, publicacao);
-            return;
-        }
-        await ConferirCascataPublicadaAsync(db, processo);
-    }
-
-    private static async Task ConferirPublicacaoSemCascataRecusadaAsync(UniPlusDbContext db, ProcessoSeletivo processo, Result publicacao)
-    {
-        publicacao.Error!.Code.Should().Be("ProcessoSeletivo.CascataOrigemAusente");
-        processo.Situacao.Should().Be(SituacaoDoProcessoSeletivo.Rascunho);
-        bool existeVersao = await db.VersoesConfiguracao.AsNoTracking().AnyAsync(versao => versao.ProcessoSeletivoId == processo.Id);
-        existeVersao.Should().BeFalse("a publicação recusada não deixa uma versão congelada");
-    }
-
-    private static async Task ConferirCascataPublicadaAsync(UniPlusDbContext db, ProcessoSeletivo processo)
-    {
-        processo.Situacao.Should().Be(SituacaoDoProcessoSeletivo.Publicado);
-        JsonNode configuracao = await ConfiguracaoPublicadaAsync(db, processo.Id);
-        JsonObject cascata = configuracao["ordemDeRemanejamento"]!.AsObject();
-        cascata["presente"]!.GetValue<bool>().Should().BeTrue();
-        cascata["ordens"]!.AsArray().Should().HaveCount(8);
-    }
-
     private static async Task<JsonNode> ConfiguracaoPublicadaAsync(UniPlusDbContext db, Guid processoId)
     {
         VersaoConfiguracao versao = await db.VersoesConfiguracao.AsNoTracking().SingleAsync(versao => versao.ProcessoSeletivoId == processoId);

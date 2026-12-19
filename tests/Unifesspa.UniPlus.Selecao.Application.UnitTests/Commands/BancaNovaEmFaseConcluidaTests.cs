@@ -8,22 +8,22 @@ using AwesomeAssertions;
 using NSubstitute;
 
 using Unifesspa.UniPlus.Configuracao.Contracts;
-using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
+using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Regras.Services;
 using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Application.UnitTests.TestSupport;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
-using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Vagas;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Bancas;
-using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Seed;
-using Unifesspa.UniPlus.Testes.Compartilhado;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Publicacao;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Retificacao;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Vagas;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Canonicalization;
+using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Seed;
+using Unifesspa.UniPlus.Testes.Compartilhado;
 
 public sealed class BancaNovaEmFaseConcluidaTests
 {
@@ -170,10 +170,12 @@ public sealed class BancaNovaEmFaseConcluidaTests
     {
         return ConfiguracaoDistribuicaoVagas.Criar(Guid.CreateVersion7(), new DistribuicaoDeVagasDeclarada
         {
-            VagasOfertadasBase = 90, PercentualDaReservaLegal = 0.5m,
+            VagasOfertadasBase = 90,
+            PercentualDaReservaLegal = 0.5m,
             ReferenciaDemografica = ReferenciaReservaDemograficaSnapshot.Criar(Guid.CreateVersion7(), "Censo IBGE 2022", 78.55m, 1.20m, 8.40m, "Lei 12.711/2012").Value!,
             RegraDeAjuste = RegraPorCodigo(RegraDeAjusteDaDistribuicaoDeVagas.AjusteDoTotalPeloArtigo11.Codigo()).Referencia(),
-            RegraDeDistribuicao = RegraPorCodigo(RegraDeDistribuicaoDeVagas.Lei12711.Codigo()).Referencia(), Modalidades = modalidades,
+            RegraDeDistribuicao = RegraPorCodigo(RegraDeDistribuicaoDeVagas.Lei12711.Codigo()).Referencia(),
+            Modalidades = modalidades,
         }, new DadosDaOfertaNoCadastro { OfertaCurso = OfertaCursoDeTeste.Medicina }).Value!;
     }
 

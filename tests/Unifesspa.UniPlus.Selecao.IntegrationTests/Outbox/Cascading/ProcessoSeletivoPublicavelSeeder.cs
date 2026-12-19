@@ -181,6 +181,7 @@ internal static partial class ProcessoSeletivoPublicavelSeeder
         PublicoDasEtapasDeTeste.DeclararBancas(processo);
         DeclararAConvencaoDeContagemDoRecurso(processo, opcoes, regras);
         opcoes.Complementar?.Invoke(processo);
+        PreenchimentoFederalDeTeste.DeclararParaOfertaInstitucionalAmpla(processo);
     }
 
     private static void DefinirDistribuicaoEClassificacao(

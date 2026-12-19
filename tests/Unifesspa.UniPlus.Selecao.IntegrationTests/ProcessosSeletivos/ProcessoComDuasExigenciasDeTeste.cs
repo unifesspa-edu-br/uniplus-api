@@ -57,6 +57,7 @@ internal static class ProcessoComDuasExigenciasDeTeste
     {
         ProcessoSeletivo processo = NovoProcesso();
         DefinirOfertaEDistribuicao(processo);
+        PreenchimentoFederalDeTeste.DeclararConformeDistribuicao(processo);
         DefinirClassificacao(processo);
         FaseCronograma fase = DefinirCronograma(processo);
         DefinirEtapasFormularioETaxa(processo);

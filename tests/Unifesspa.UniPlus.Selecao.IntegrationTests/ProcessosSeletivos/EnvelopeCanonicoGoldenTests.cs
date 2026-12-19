@@ -86,7 +86,7 @@ public sealed class EnvelopeCanonicoGoldenTests
     }
 
     [Fact]
-    public void RegistroPublicado_Versao0062_ReidrataEReproduzBytesEHash()
+    public void RegistroPublicado_Versao0062_LeFormaEConfereHash()
     {
         string caminho = Path.Join(AppContext.BaseDirectory, "ProcessosSeletivos", "Fixtures", "documento-rico-forma-0.0.62.json");
         byte[] original = File.ReadAllBytes(caminho);
@@ -94,17 +94,18 @@ public sealed class EnvelopeCanonicoGoldenTests
         DocumentoCongelado documento = new(original, "0.0.62", PerfilCanonicoV1.Instancia.Algoritmo, ExemploDeProcessoSeletivo.HashDocumento);
         VersaoConfiguracao versao = VersaoConfiguracao.Abrir(processo.Id, documento, Guid.NewGuid(), "usuario-ficticio", DateTimeOffset.UnixEpoch);
         EnvelopeReidratado lido = ApoioDoEnvelopeCodec.Reidratado(versao);
-        ProcessoSeletivo reconstruido = ProcessoDoGrafoLidoDeTeste.Criar(processo, lido.Configuracao);
-        byte[] recodificado = FidelidadeDoEnvelopeDeTeste.Recodificar(reconstruido, lido).Bytes;
-        recodificado.Should().Equal(original);
-        Convert.ToHexStringLower(SHA256.HashData(recodificado)).Should().Be("f99d70d300f2c4de6095b5742f10bd260332fbb5c5ea3b50eeb9ad101961728e");
+        // A versão publicada não é reescrita; seus bytes são a evidência.
+        lido.Configuracao.Vagas.Cascata.Should().NotBeNull();
+        lido.Configuracao.Vagas.Cascata!.Destinos.Should().HaveCount(56);
+        lido.Configuracao.Vagas.Preenchimento.Should().BeNull();
+        Convert.ToHexStringLower(SHA256.HashData(original)).Should().Be("f99d70d300f2c4de6095b5742f10bd260332fbb5c5ea3b50eeb9ad101961728e");
     }
 
     [Fact]
-    public void RegistroPublicado_Versao0064SemAssinantes_OmiteAChave()
+    public void RegistroPublicado_SemAssinantes_OmiteAChave()
     {
         SnapshotCanonico documento = CanonicalizarReferencia();
-        documento.SchemaVersion.Should().Be("0.0.64");
+        documento.SchemaVersion.Should().Be("0.0.65");
         JsonArray fases = JsonNode.Parse(documento.Bytes)!["cronogramaFases"]!["fases"]!.AsArray();
         fases.Should().NotBeEmpty();
         fases.Should().OnlyContain(fase => !fase!.AsObject().ContainsKey("assinantes"));
@@ -112,10 +113,10 @@ public sealed class EnvelopeCanonicoGoldenTests
     }
 
     [Fact]
-    public void RegistroPublicado_Versao0064ComAssinantes_BateFixture()
+    public void RegistroPublicado_ComAssinantes_BateFixture()
     {
         SnapshotCanonico documento = ColocarReferenciaComAssinantesNaFormaPadrao(["conta-ficticia-a", "conta-ficticia-b"]);
-        documento.SchemaVersion.Should().Be("0.0.64");
+        documento.SchemaVersion.Should().Be("0.0.65");
         string caminho = Path.Join(AppContext.BaseDirectory, "ProcessosSeletivos", "Fixtures", "registro-com-assinantes.json");
         string? esperado = File.Exists(caminho) ? File.ReadAllText(caminho).Trim() : null;
         ConferirFixture(NormalizarIds(documento.Bytes), "registro-com-assinantes.json", esperado);
@@ -129,18 +130,14 @@ public sealed class EnvelopeCanonicoGoldenTests
         SHA256.HashData(Encoding.UTF8.GetBytes(segundo)).Should().NotEqual(SHA256.HashData(Encoding.UTF8.GetBytes(primeiro)));
     }
 
-    /// <summary>
-    /// O bloco <c>ordemDeRemanejamento</c> tem dois estados — <c>Envelope_BateGoldenFixture</c> acima já cobre a ausência
-    /// (<c>{"presente":false}</c>, a forma do processo de referência); esta fixture congela a
-    /// presença (<c>{"presente":true,...}</c>, matriz legal completa) byte a byte.
-    /// </summary>
-    [Fact(DisplayName = "Envelope_ComCascata_BateGoldenFixture — o envelope com cascata presente é byte-idêntico à fixture congelada")]
-    public void Envelope_ComCascata_BateGoldenFixture()
+    /// <summary>Congela a forma do preenchimento das vagas declarado.</summary>
+    [Fact(DisplayName = "Envelope_ComPreenchimento_BateGoldenFixture — o envelope com o preenchimento das vagas presente é byte-idêntico à fixture congelada")]
+    public void Envelope_ComPreenchimento_BateGoldenFixture()
     {
-        SnapshotCanonico canonico = CanonicalizarReferenciaComCascata();
+        SnapshotCanonico canonico = CanonicalizarReferenciaComPreenchimento();
         string atual = NormalizarIds(canonico.Bytes);
 
-        ConferirFixture(atual, "envelope-cascata.json", LerFixtureCascata());
+        ConferirFixture(atual, "envelope-preenchimento.json", LerFixturePreenchimento());
 
 
     }

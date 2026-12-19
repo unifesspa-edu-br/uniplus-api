@@ -1,10 +1,10 @@
 namespace Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Vagas;
 
-using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
-using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Cascata;
+using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Cascata;
 
 public static class CoerenciaDoPreenchimentoComAsOfertas
 {
@@ -18,7 +18,7 @@ public static class CoerenciaDoPreenchimentoComAsOfertas
     }
 
     private static IEnumerable<FieldError> ConferirOfertas(ItensAceitosDoPreenchimento preenchimento, IReadOnlyList<ModalidadeSelecionada> modalidades) =>
-        [.. modalidades.Select(m => m.Codigo).Distinct(StringComparer.Ordinal).SelectMany(c => Ausencias(preenchimento, c)),
+        [.. modalidades.Select(m => m.Codigo).Distinct(StringComparer.Ordinal).OrderBy(c => c, StringComparer.Ordinal).SelectMany(c => Ausencias(preenchimento, c)),
          .. preenchimento.Ordem.Select(p => Posicao(p.Codigo, p.Indice, modalidades)).OfType<FieldError>(),
          .. preenchimento.Linhas.SelectMany(l => Linha(l, modalidades))];
 

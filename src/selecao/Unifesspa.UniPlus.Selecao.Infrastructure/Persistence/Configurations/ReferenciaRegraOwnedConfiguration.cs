@@ -41,6 +41,15 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 /// </remarks>
 internal static class ReferenciaRegraOwnedConfiguration
 {
+    internal static void ComentarRegra<TDono>(this OwnedNavigationBuilder<TDono, ReferenciaRegra> regra,
+        string finalidade, string sufixoCodigo, string sufixoVersao, string nomeHash, string sufixoHash)
+        where TDono : class
+    {
+        regra.Property(r => r.Codigo).HasComment($"Código da regra {finalidade}{sufixoCodigo}");
+        regra.Property(r => r.Versao).HasComment($"Versão da regra {finalidade}{sufixoVersao}");
+        regra.Property(r => r.Hash).HasComment($"{nomeHash} da regra {finalidade}{sufixoHash}");
+    }
+
     private const int CodigoMaxLength = 128;
     private const int VersaoMaxLength = 16;
     private const int HashLength = 64;

@@ -136,6 +136,7 @@ public sealed class AncoraDoRecursoPersistenciaTests : IClassFixture<ProcessoSel
             .Should().ContainSingle(i => i.Codigo == "cronograma_ancora_do_recurso")
             .Which.Ok.Should().BeTrue();
 
+        Outbox.Cascading.PreenchimentoFederalDeTeste.DeclararConformeDistribuicao(processo);
         Result<VersaoConfiguracao> publicacao = Publicar(processo);
 
         publicacao.IsSuccess.Should().BeTrue(publicacao.Error?.Message);

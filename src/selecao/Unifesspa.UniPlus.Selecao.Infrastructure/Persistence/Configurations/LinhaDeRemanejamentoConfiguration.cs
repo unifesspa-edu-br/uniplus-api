@@ -2,6 +2,7 @@ namespace Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Configurations;
 
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
+
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence.Protecao;
 using Unifesspa.UniPlus.Kernel.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
@@ -18,7 +19,7 @@ public sealed class LinhaDeRemanejamentoConfiguration : IEntityTypeConfiguration
         builder.Property(item => item.Id).ValueGeneratedNever().HasComment("Identificador da linha de remanejamento.");
         builder.Property(item => item.PreenchimentoDasVagasId).HasComment("Identificador do registro ao qual pertence.");
         builder.Property(item => item.Posicao).IsRequired().HasComment("Posição na sequência.");
-        builder.Property(item => item.ModalidadeCodigo).HasMaxLength(60).IsRequired().HasComment("Código da modalidade.");
+        builder.Property(item => item.ModalidadeCodigo).HasMaxLength(PreenchimentoDasVagas.CodigoDaModalidadeMaxLength).IsRequired().HasComment("Código da modalidade.");
         ConfigurarRestricoes(builder);
         builder.HasMany(item => item.Destinos).WithOne().HasForeignKey(item => item.LinhaDeRemanejamentoId).HasConstraintName("fk_destinos_da_vaga_remanejada_linha").OnDelete(DeleteBehavior.Cascade);
         builder.Navigation(item => item.Destinos).UsePropertyAccessMode(PropertyAccessMode.Field);

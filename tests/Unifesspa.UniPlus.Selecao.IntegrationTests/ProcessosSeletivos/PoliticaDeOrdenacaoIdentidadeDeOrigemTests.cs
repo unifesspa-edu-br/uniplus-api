@@ -158,44 +158,6 @@ public sealed class PoliticaDeOrdenacaoIdentidadeDeOrigemTests
         regrasJson.Select(static r => r!["contribui"]!.GetValue<string>()).Should().Equal(["ZETA_VALOR", "ALFA_VALOR"]);
     }
 
-    [Fact(DisplayName = "ordemDeRemanejamento.ordens[].destinos: Ordem governa sobre o conteúdo, dentro da mesma origem — oráculo de sequência exata")]
-    public void CascataRemanejamento_DestinosDaMesmaOrigem_OrdemGovernaSobreConteudo()
-    {
-        DestinoRemanejamento destinoZeta = DestinoRemanejamento.Criar("ORIGEM_TESTE", 1, "ZETA_DEST").Value!;
-        DestinoRemanejamento destinoAlfa = DestinoRemanejamento.Criar("ORIGEM_TESTE", 2, "ALFA_DEST").Value!;
-
-        ConferirDestinosContrarios(destinoZeta, destinoAlfa);
-
-        ConfiguracaoCascataRemanejamento cascata = ConfiguracaoCascataRemanejamento.Criar(
-            Regra(CriterioDeRemanejamento.OrdemDaLei12711.Codigo(), 'e'), "FALLBACK_TESTE", [destinoAlfa, destinoZeta]).Value!;
-
-        ProcessoSeletivo processo = MontarComCascata(cascata);
-
-        JsonArray destinosJson = ApoioDoEnvelopeCodec.Envelope(Canonicalizador.Canonicalizar(Entrada(processo)))
-            ["ordemDeRemanejamento"]!["ordens"]![0]!["destinos"]!.AsArray();
-
-        destinosJson.Select(static d => d!.GetValue<string>()).Should().Equal(["ZETA_DEST", "ALFA_DEST"]);
-    }
-
-    [Fact(DisplayName = "ordemDeRemanejamento.ordens: as origens ordenam pelo código, ordinal — não pela ordem física de entrada")]
-    public void CascataRemanejamento_Origens_OrdenaAlfabeticamentePorCodigo()
-    {
-        DestinoRemanejamento destinoDaZeta = DestinoRemanejamento.Criar("ZETA_ORIGEM", 1, "DESTINO_COMUM_A").Value!;
-        DestinoRemanejamento destinoDaAlfa = DestinoRemanejamento.Criar("ALFA_ORIGEM", 1, "DESTINO_COMUM_B").Value!;
-
-        // Inserida fisicamente na ordem ERRADA (ZETA_ORIGEM antes de ALFA_ORIGEM) — um canonicalizador
-        // que preservasse a ordem de ENTRADA reproduziria esta mesma sequência errada.
-        ConfiguracaoCascataRemanejamento cascata = ConfiguracaoCascataRemanejamento.Criar(
-            Regra(CriterioDeRemanejamento.OrdemDaLei12711.Codigo(), 'f'), "FALLBACK_TESTE", [destinoDaZeta, destinoDaAlfa]).Value!;
-
-        ProcessoSeletivo processo = MontarComCascata(cascata);
-
-        JsonArray ordensJson = ApoioDoEnvelopeCodec.Envelope(Canonicalizador.Canonicalizar(Entrada(processo)))["ordemDeRemanejamento"]!["ordens"]!.AsArray();
-
-        ordensJson.Should().HaveCount(2, "pré-condição: duas origens distintas sob teste");
-        ordensJson.Select(static o => o!["origem"]!.GetValue<string>()).Should().Equal(["ALFA_ORIGEM", "ZETA_ORIGEM"]);
-    }
-
     // Duas regras sem grupo e dois itens permitem observar as duas ordenações.
     [Fact(DisplayName = "A ordem declarada governa as regras sem grupo e os itens do grupo")]
     public void RegrasDeComprovacao_OrdemDeclaradaPrevalece()
@@ -256,12 +218,6 @@ public sealed class PoliticaDeOrdenacaoIdentidadeDeOrigemTests
             .Should().Equal(["ALFA_FASE", "ZETA_FASE"]);
         new[] { faseZeta, faseAlfa }.OrderBy(static f => f.Id).Select(static f => f.Codigo)
             .Should().Equal(["ALFA_FASE", "ZETA_FASE"]);
-
-    }
-    private static void ConferirDestinosContrarios(DestinoRemanejamento destinoZeta, DestinoRemanejamento destinoAlfa)
-    {
-        new[] { destinoZeta, destinoAlfa }.OrderBy(static d => d.ModalidadeDestinoCodigo, StringComparer.Ordinal).Select(static d => d.ModalidadeDestinoCodigo)
-            .Should().Equal(["ALFA_DEST", "ZETA_DEST"]);
 
     }
 }

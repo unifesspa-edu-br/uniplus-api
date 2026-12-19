@@ -2,6 +2,7 @@ namespace Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Configurations;
 
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
+
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence.Protecao;
 using Unifesspa.UniPlus.Kernel.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
@@ -29,9 +30,9 @@ public sealed class PreenchimentoDasVagasConfiguration : IEntityTypeConfiguratio
 
     private static void ConfigurarRegras(EntityTypeBuilder<PreenchimentoDasVagas> builder)
     {
-        builder.OwnsOne(item => item.RegraDeOcupacao, regra => { regra.ConfigurarReferenciaRegra("regra_de_ocupacao"); regra.Property(item => item.Codigo).HasComment("Código da regra de ocupação."); regra.Property(item => item.Versao).HasComment("Versão da regra de ocupação."); regra.Property(item => item.Hash).HasComment("Resumo da regra de ocupação."); });
-        builder.OwnsOne(item => item.RegraDoQuadro, regra => { regra.ConfigurarReferenciaRegra("regra_do_quadro"); regra.Property(item => item.Codigo).HasComment("Código da regra do quadro."); regra.Property(item => item.Versao).HasComment("Versão da regra do quadro."); regra.Property(item => item.Hash).HasComment("Resumo da regra do quadro."); });
-        builder.OwnsOne(item => item.RegraDoMomento, regra => { regra.ConfigurarReferenciaRegra("regra_do_momento"); regra.Property(item => item.Codigo).HasComment("Código da regra do momento."); regra.Property(item => item.Versao).HasComment("Versão da regra do momento."); regra.Property(item => item.Hash).HasComment("Resumo da regra do momento."); });
+        builder.OwnsOne(item => item.RegraDeOcupacao, regra => { regra.ConfigurarReferenciaRegra("regra_de_ocupacao").ComentarRegra("de ocupação", ".", ".", "Resumo", "."); });
+        builder.OwnsOne(item => item.RegraDoQuadro, regra => { regra.ConfigurarReferenciaRegra("regra_do_quadro").ComentarRegra("do quadro", ".", ".", "Resumo", "."); });
+        builder.OwnsOne(item => item.RegraDoMomento, regra => { regra.ConfigurarReferenciaRegra("regra_do_momento").ComentarRegra("do momento", ".", ".", "Resumo", "."); });
         builder.Navigation(item => item.RegraDeOcupacao).IsRequired();
         builder.Navigation(item => item.RegraDoQuadro).IsRequired();
     }

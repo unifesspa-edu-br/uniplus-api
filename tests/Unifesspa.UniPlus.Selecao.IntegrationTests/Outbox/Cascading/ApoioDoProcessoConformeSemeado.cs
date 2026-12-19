@@ -39,6 +39,8 @@ internal static class ApoioDoProcessoConformeSemeado
         Result distribuicaoDefinirResult = processo.DefinirDistribuicaoVagas(distribuicaoEfetiva, DadosDeModalidadeDeTeste.DoCatalogo);
         distribuicaoDefinirResult.IsSuccess.Should().BeTrue(distribuicaoDefinirResult.Error?.Message);
 
+        if (distribuicao is null) PreenchimentoFederalDeTeste.DeclararParaOfertaInstitucionalAmpla(processo);
+
         DefinirClassificacaoImportada(processo, db);
 
         DefinirTaxaSemCobranca(processo);

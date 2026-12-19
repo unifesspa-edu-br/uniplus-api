@@ -2,8 +2,8 @@ namespace Unifesspa.UniPlus.Selecao.Application.Commands.ProcessosSeletivos;
 
 using Domain.Entities;
 using Domain.Interfaces;
-using Domain.ValueObjects;
 using Domain.ProcessosSeletivos.Vagas;
+using Domain.ValueObjects;
 
 internal static class ResolucaoDasRegrasDoPreenchimento
 {

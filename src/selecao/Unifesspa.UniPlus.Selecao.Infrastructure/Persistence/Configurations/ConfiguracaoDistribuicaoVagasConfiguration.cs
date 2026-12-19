@@ -9,7 +9,6 @@ using Unifesspa.UniPlus.Infrastructure.Core.Persistence.Configurations;
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence.Protecao;
 using Unifesspa.UniPlus.Kernel.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
-using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Canonicalization;
 
 /// <summary>
@@ -64,18 +63,11 @@ internal sealed class ConfiguracaoDistribuicaoVagasConfiguration : IEntityTypeCo
     // em que o admin configurou. A regra de ajuste é obrigatória na Lei de Cotas e opcional no quadro fixado.
     private static void ConfigurarRegras(EntityTypeBuilder<ConfiguracaoDistribuicaoVagas> builder)
     {
-        builder.OwnsOne(c => c.RegraDistribuicao, regra => ComentarRegra(regra.ConfigurarReferenciaRegra("regra_distribuicao"), "distribuição"));
+        builder.OwnsOne(c => c.RegraDistribuicao, regra => regra.ConfigurarReferenciaRegra("regra_distribuicao").ComentarRegra("de distribuição", ", copiado do catálogo na definição.", ", copiada do catálogo na definição.", "Hash", ", copiado do catálogo na definição."));
         builder.Navigation(c => c.RegraDistribuicao).IsRequired();
 
-        builder.OwnsOne(c => c.RegraAjuste, regraAjuste => ComentarRegra(regraAjuste.ConfigurarReferenciaRegra("regra_ajuste"), "ajuste"));
+        builder.OwnsOne(c => c.RegraAjuste, regraAjuste => regraAjuste.ConfigurarReferenciaRegra("regra_ajuste").ComentarRegra("de ajuste", ", copiado do catálogo na definição.", ", copiada do catálogo na definição.", "Hash", ", copiado do catálogo na definição."));
         builder.Navigation(c => c.RegraAjuste).IsRequired(false);
-    }
-
-    private static void ComentarRegra(OwnedNavigationBuilder<ConfiguracaoDistribuicaoVagas, ReferenciaRegra> regra, string finalidade)
-    {
-        regra.Property(r => r.Codigo).HasComment($"Código da regra de {finalidade}, copiado do catálogo na definição.");
-        regra.Property(r => r.Versao).HasComment($"Versão da regra de {finalidade}, copiada do catálogo na definição.");
-        regra.Property(r => r.Hash).HasComment($"Hash da regra de {finalidade}, copiado do catálogo na definição.");
     }
 
     private static void ConfigurarSnapshots(EntityTypeBuilder<ConfiguracaoDistribuicaoVagas> builder)

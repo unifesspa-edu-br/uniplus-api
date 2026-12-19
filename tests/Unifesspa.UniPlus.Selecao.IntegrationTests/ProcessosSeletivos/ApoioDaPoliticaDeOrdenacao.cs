@@ -100,13 +100,6 @@ internal static class ApoioDaPoliticaDeOrdenacao
         return processo;
     }
 
-    internal static ProcessoSeletivo MontarComCascata(ConfiguracaoCascataRemanejamento cascata)
-    {
-        ProcessoSeletivo processo = Montar();
-        processo.DefinirCascataRemanejamento(cascata).IsSuccess.Should().BeTrue();
-        return processo;
-    }
-
     private static void ConfigurarClassificacao(
         ProcessoSeletivo processo, AtendimentoEspecializado? atendimentoEspecializado,
         IReadOnlyList<CriterioDesempate>? criteriosDesempate)
