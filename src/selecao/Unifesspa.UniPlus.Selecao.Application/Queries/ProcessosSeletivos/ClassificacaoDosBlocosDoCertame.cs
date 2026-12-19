@@ -73,6 +73,7 @@ public static class ClassificacaoDosBlocosDoCertame
         "criteriosDesempate",
         "fada",
         "ordemDeRemanejamento",
+        "preenchimentoDasVagas",
         "distribuicao",
         "modalidades",
         "regrasDeComprovacao",
