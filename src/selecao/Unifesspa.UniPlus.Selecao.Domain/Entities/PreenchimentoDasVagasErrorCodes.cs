@@ -16,4 +16,9 @@ public static class PreenchimentoDasVagasErrorCodes
     public const string OrdemDivergeDaRegra = "uniplus.selecao.preenchimento_das_vagas.ordem_diverge_da_regra";
     public const string LinhaDivergeDaRegra = "uniplus.selecao.preenchimento_das_vagas.linha_diverge_da_regra";
     public const string RegraDeConjuntoAbertoSemOfertaAberta = "uniplus.selecao.preenchimento_das_vagas.regra_de_conjunto_aberto_sem_oferta_aberta";
+    public const string ModalidadeOfertadaSemPosicao = "uniplus.selecao.preenchimento_das_vagas.modalidade_ofertada_sem_posicao";
+    public const string ModalidadeOfertadaSemLinha = "uniplus.selecao.preenchimento_das_vagas.modalidade_ofertada_sem_linha";
+    public const string ModalidadeNaoOfertada = "uniplus.selecao.preenchimento_das_vagas.modalidade_nao_ofertada";
+    public const string DestinoForaDoConjunto = "uniplus.selecao.preenchimento_das_vagas.destino_fora_do_conjunto";
+    public const string LinhaDivergeDoCadastroDaModalidade = "uniplus.selecao.preenchimento_das_vagas.linha_diverge_do_cadastro_da_modalidade";
 }
