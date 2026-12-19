@@ -14367,6 +14367,32 @@
       ]
     },
     {
+      "codigo": "uniplus.selecao.apuracao_da_homologacao.filtro_de_situacao_do_parecer_invalido",
+      "requisitos": [],
+      "oQueAconteceu": [
+        "O código do filtro não é um dos publicados."
+      ],
+      "comoResolver": [
+        "Use um dos códigos publicados: SEM_PARECER, COM_PARECER, ou retire o filtro para ver tudo."
+      ],
+      "ondeAparece": [
+        "Consulta da apuração da homologação das inscrições e leitura dos identificadores."
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.apuracao_da_homologacao.filtro_de_sugestao_invalido",
+      "requisitos": [],
+      "oQueAconteceu": [
+        "O código do filtro não é um dos publicados."
+      ],
+      "comoResolver": [
+        "Use um dos códigos publicados: DEFERIR, NAO_DEFERIR, SEM_SUGESTAO, ou retire o filtro para ver tudo."
+      ],
+      "ondeAparece": [
+        "Consulta da apuração da homologação das inscrições e leitura dos identificadores."
+      ]
+    },
+    {
       "codigo": "uniplus.selecao.assinantes.hierarquia_com_ciclo",
       "requisitos": [
         "UNI-REQ-0238"
