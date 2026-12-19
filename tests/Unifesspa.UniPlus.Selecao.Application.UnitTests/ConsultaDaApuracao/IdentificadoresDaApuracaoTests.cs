@@ -59,7 +59,7 @@ public sealed class IdentificadoresDaApuracaoTests
     public async Task Listar_MesmoFiltro_RetornaMesmosIdentificadoresETotal()
     {
         (ConsultaDaApuracaoDaHomologacao servico, ConsultarApuracaoDaHomologacaoQuery query) = await PrepararAsync(Pessoa());
-        query = query with { Filtro = query.Filtro with { Sugestao = SugestaoPedida.Deferir } };
+        query = query with { Pedido = query.Pedido with { Filtro = query.Pedido.Filtro with { Sugestao = SugestaoPedida.Deferir } } };
         Result<ResultadoDaApuracaoPaginada<ApuracaoDaInscricaoDto>> completa = await servico.ConsultarAsync(query, CancellationToken.None);
         Result<ResultadoDaApuracaoPaginada<IdentificadorDaInscricaoDto>> enxuta = await servico.ListarIdentificadoresAsync(Identificadores(query), CancellationToken.None);
         enxuta.Value!.Itens.Select(static item => item.InscricaoId).Should().Equal(completa.Value!.Itens.Select(static item => item.InscricaoId));
@@ -73,7 +73,7 @@ public sealed class IdentificadoresDaApuracaoTests
         Guid recusada = Guid.Parse("00000000-0000-0000-0000-000000000003");
         PrepararInscricaoRecusada(recusada);
         Result<ResultadoDaApuracaoPaginada<IdentificadorDaInscricaoDto>> resultado = await servico.ListarIdentificadoresAsync(
-            Identificadores(query with { Filtro = query.Filtro with { Sugestao = SugestaoPedida.Deferir } }), CancellationToken.None);
+            Identificadores(query with { Pedido = query.Pedido with { Filtro = query.Pedido.Filtro with { Sugestao = SugestaoPedida.Deferir } } }), CancellationToken.None);
         resultado.Value!.Itens.Select(static item => item.InscricaoId).Should().Equal(_primeira);
         resultado.Value.Total.Should().Be(1);
     }
@@ -94,7 +94,7 @@ public sealed class IdentificadoresDaApuracaoTests
     {
         DecisoesDeAcessoDeTeste pessoa = Pessoa();
         (ConsultaDaApuracaoDaHomologacao servico, ConsultarApuracaoDaHomologacaoQuery query) = await PrepararAsync(pessoa);
-        query = query with { Pagina = new(_primeira, "outra-forma", 1, PaginationDirection.Next) };
+        query = query with { Pedido = query.Pedido with { Pagina = new(_primeira, "outra-forma", 1, PaginationDirection.Next) } };
         Func<Task> consultar = async () => await servico.ListarIdentificadoresAsync(Identificadores(query), CancellationToken.None);
         await consultar.Should().ThrowAsync<CursorAnchorMismatchException>();
         await pessoa.Verificador.DidNotReceiveWithAnyArgs().RegistrarParaCadaAsync(default!, default!, default!, default, default);
@@ -126,7 +126,7 @@ public sealed class IdentificadoresDaApuracaoTests
     {
         DecisoesDeAcessoDeTeste pessoa = new DecisoesDeAcessoDeTeste("teste", PermissaoSelecao.InscricoesEmitirParecerDeHomologacaoInscricao).DesignadaA(BancaId);
         (ConsultaDaApuracaoDaHomologacao servico, ConsultarApuracaoDaHomologacaoQuery query) = await PrepararAsync(pessoa);
-        query = query with { Ato = new(Guid.NewGuid(), query.Ato.Fase, query.Ato.TipoFaseOrigemId, query.Ato.Vinculos), Filtro = query.Filtro with { NumeroDaInscricao = "A" } };
+        query = query with { Pedido = query.Pedido with { Ato = new(Guid.NewGuid(), query.Pedido.Ato.Fase, query.Pedido.Ato.TipoFaseOrigemId, query.Pedido.Ato.Vinculos), Filtro = query.Pedido.Filtro with { NumeroDaInscricao = "A" } } };
         Result<ResultadoDaApuracaoPaginada<ApuracaoDaInscricaoDto>> completa = await servico.ConsultarAsync(query, CancellationToken.None);
         Result<ResultadoDaApuracaoPaginada<IdentificadorDaInscricaoDto>> enxuta = await servico.ListarIdentificadoresAsync(Identificadores(query), CancellationToken.None);
         enxuta.Errors.Select(static erro => erro.Error.Code).Should().Equal(completa.Errors.Select(static erro => erro.Error.Code)).And.HaveCount(1);
@@ -141,7 +141,7 @@ public sealed class IdentificadoresDaApuracaoTests
     }
 
     private static ListarIdentificadoresDaApuracaoQuery Identificadores(ConsultarApuracaoDaHomologacaoQuery query) =>
-        new(query.ProcessoSeletivoId, query.FaseId, query.BancaId, query.Ato, query.Filtro, query.Pagina);
+        new(query.Pedido);
 
     private DecisoesDeAcessoDeTeste Pessoa() => new DecisoesDeAcessoDeTeste("teste", PermissaoSelecao.DadosPublicosConsultar,
         PermissaoSelecao.InscricoesEmitirParecerDeHomologacaoInscricao, PermissaoSelecao.LotesDoRetornoDoInepConsultar).DesignadaA(BancaId);
@@ -193,7 +193,7 @@ public sealed class IdentificadoresDaApuracaoTests
     {
         AtoAutorizadoDaBanca ato = new(versao, new UnidadeDaFase(fase.Id, DecisoesDeAcessoDeTeste.UnidadeDona),
             fase.TipoFaseOrigemId, VinculosDaBanca.From(fase.Id, BancaId).Value!);
-        return new(_cenario.ProcessoId, fase.Id, BancaId, ato, new(SugestaoPedida.Todas, SituacaoDoParecerPedida.Todas, null), new(null, null, 1, PaginationDirection.Next));
+        return new(new(_cenario.ProcessoId, fase.Id, BancaId, ato, new(SugestaoPedida.Todas, SituacaoDoParecerPedida.Todas, null), new(null, null, 1, PaginationDirection.Next)));
     }
 
     private static ResumoDaInscricaoDoProcesso Resumo(Guid id, string numero) => new(id, numero, SituacaoInscricao.Enviada, Guid.Empty, null, null, null, null, null);

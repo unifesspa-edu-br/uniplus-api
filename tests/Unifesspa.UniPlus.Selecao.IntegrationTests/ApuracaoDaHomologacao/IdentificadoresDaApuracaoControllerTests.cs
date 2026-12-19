@@ -88,7 +88,7 @@ public sealed class IdentificadoresDaApuracaoControllerTests
         IQueryBus bus = Substitute.For<IQueryBus>();
         ApuracaoDaHomologacaoController controller = CriarController(servicos, new([], null, null, 0, Guid.NewGuid(), 1, false), bus);
         await ConsultarAsync(controller, false);
-        await bus.Received(1).Send(Arg.Is<ListarIdentificadoresDaApuracaoQuery>(pedido => pedido.Pagina.Limit == 1000), Arg.Any<CancellationToken>());
+        await bus.Received(1).Send(Arg.Is<ListarIdentificadoresDaApuracaoQuery>(pedido => pedido.Pedido.Pagina.Limit == 1000), Arg.Any<CancellationToken>());
     }
 
     [Theory]
@@ -101,7 +101,7 @@ public sealed class IdentificadoresDaApuracaoControllerTests
         ApuracaoDaHomologacaoController controller = CriarController(servicos, new([], null, null, 0, Guid.NewGuid(), 1, false), bus);
         controller.Request.QueryString = new QueryString(consulta);
         await ConsultarAsync(controller, false);
-        await bus.Received(1).Send(Arg.Is<ListarIdentificadoresDaApuracaoQuery>(pedido => pedido.Pagina.Limit == 1000), Arg.Any<CancellationToken>());
+        await bus.Received(1).Send(Arg.Is<ListarIdentificadoresDaApuracaoQuery>(pedido => pedido.Pedido.Pagina.Limit == 1000), Arg.Any<CancellationToken>());
     }
 
     [Fact]
@@ -112,7 +112,7 @@ public sealed class IdentificadoresDaApuracaoControllerTests
         ApuracaoDaHomologacaoController controller = CriarController(servicos, new([], null, null, 0, Guid.NewGuid(), 1, false), bus);
         await controller.ListarIdentificadores(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(),
             new PageRequest(Guid.NewGuid(), 20, PaginationDirection.Next, "chave"), new PedidoDaApuracao(), CancellationToken.None);
-        await bus.Received(1).Send(Arg.Is<ListarIdentificadoresDaApuracaoQuery>(pedido => pedido.Pagina.Limit == 20), Arg.Any<CancellationToken>());
+        await bus.Received(1).Send(Arg.Is<ListarIdentificadoresDaApuracaoQuery>(pedido => pedido.Pedido.Pagina.Limit == 20), Arg.Any<CancellationToken>());
     }
 
     private static Task<IActionResult> ConsultarAsync(ApuracaoDaHomologacaoController controller, bool incluirTotal) =>

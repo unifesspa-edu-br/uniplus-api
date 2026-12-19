@@ -41,8 +41,8 @@ public sealed class ConsultaDaApuracaoComPostgresTests(CascadingFixture fixture)
     private static Task<Result<ResultadoDaApuracaoPaginada<ApuracaoDaInscricaoDto>>> ConsultarAsync(
         IServiceProvider servicos, Guid processo, AtoAutorizadoDaBanca ato)
     {
-        ConsultarApuracaoDaHomologacaoQuery pedido = new(processo, ato.Fase.FaseId, ato.Vinculos.BancaId, ato,
-            new(SugestaoPedida.Todas, SituacaoDoParecerPedida.Todas, null), new PedidoDaPaginaDaApuracao(null, null, 3, PaginationDirection.Next));
+        ConsultarApuracaoDaHomologacaoQuery pedido = new(new(processo, ato.Fase.FaseId, ato.Vinculos.BancaId, ato,
+            new(SugestaoPedida.Todas, SituacaoDoParecerPedida.Todas, null), new PedidoDaPaginaDaApuracao(null, null, 3, PaginationDirection.Next)));
         return ConsultaDeTeste.ConsultarAsync(servicos, pedido);
     }
 
