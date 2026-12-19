@@ -1,0 +1,63 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://uniplus.unifesspa.edu.br/contracts/selecao/configuracao/v1/preenchimento-das-vagas.schema.json",
+  "title": "Preenchimento das vagas",
+  "description": "Regras e ordem de ocupação das vagas, quadro de remanejamento entre modalidades e regra para o momento do remanejamento.",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "regraDeOcupacao": {
+      "title": "Regra de ocupação",
+      "description": "Regra do catálogo que define a ordem de ocupação das modalidades.",
+      "$ref": "comuns.schema.json#/$defs/referenciaDeRegra"
+    },
+    "ordemDeOcupacao": {
+      "title": "Ordem de ocupação",
+      "description": "Códigos das modalidades na ordem em que suas vagas são ocupadas.",
+      "type": "array",
+      "items": {
+        "$ref": "comuns.schema.json#/$defs/codigoDeCadastro",
+        "maxLength": 60
+      }
+    },
+    "regraDoQuadroDeRemanejamento": {
+      "title": "Regra do quadro de remanejamento",
+      "description": "Regra do catálogo que define o quadro de remanejamento entre modalidades.",
+      "$ref": "comuns.schema.json#/$defs/referenciaDeRegra"
+    },
+    "quadroDeRemanejamento": {
+      "title": "Quadro de remanejamento",
+      "description": "Linhas que associam cada modalidade de origem às modalidades que podem receber suas vagas.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "modalidadeCodigo"
+        ],
+        "properties": {
+          "modalidadeCodigo": {
+            "title": "Modalidade de origem",
+            "description": "Código da modalidade de origem das vagas na linha do quadro.",
+            "$ref": "comuns.schema.json#/$defs/codigoDeCadastro",
+            "maxLength": 60
+          },
+          "destinos": {
+            "title": "Destinos",
+            "description": "Códigos das modalidades que recebem as vagas da modalidade de origem, na ordem de remanejamento.",
+            "type": "array",
+            "items": {
+              "$ref": "comuns.schema.json#/$defs/codigoDeCadastro",
+              "maxLength": 60
+            }
+          }
+        }
+      }
+    },
+    "regraDoMomentoDoRemanejamento": {
+      "title": "Regra do momento do remanejamento",
+      "description": "Regra do catálogo que define o momento do remanejamento das vagas.",
+      "$ref": "comuns.schema.json#/$defs/referenciaDeRegra"
+    }
+  }
+}

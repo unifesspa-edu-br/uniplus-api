@@ -44,6 +44,7 @@ public sealed record ProcessoSeletivoDto(
     // Como o edital prevê a manifestação de interesse: null é a manifestação não prevista, e o rótulo é só de leitura.
     CodigoComRotulo<ManifestacaoDeInteresse>? ManifestacaoDeInteresse,
     ConfiguracaoCascataRemanejamentoDto? Cascata,
+    PreenchimentoDasVagasDto? PreenchimentoDasVagas,
     IReadOnlyList<CriterioDesempateDto> CriteriosDesempate,
     ConfiguracaoClassificacaoDto? Classificacao,
     IReadOnlyList<FaseCronogramaDto> CronogramaFases,

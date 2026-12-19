@@ -19,7 +19,7 @@
 # Sequência:
 #   Setup (Publicações/Organização/Configuração) →
 #   Criar ProcessoSeletivo → Atendimento Especializado → Distribuição de Vagas
-#   (Anexo II) → Cascata de Remanejamento (Quadro 3) → FADA (item
+#   (Anexo II) → Preenchimento das Vagas (Quadro 3) → FADA (item
 #   1.6) → Critério de Desempate → Classificação pela média ponderada → Taxa de Inscrição
 #   (gratuita, item 2.2) → Cronograma de Fases → declarar os formulários de
 #   inscrição e de habilitação e aplicar os modelos → documentos comuns e do FADA → Documento do
@@ -781,15 +781,14 @@ definir_opcoes_de_curso() {
     ok "número de opções de curso definido ($NUMERO_OPCOES_DE_CURSO)"
 }
 
-definir_cascata_remanejamento() {
-    log "Definir Cascata de Remanejamento (REMANEJAMENTO_ORDEM_LEI_12711)"
-    # A matriz tem de coincidir com a declaração da regra congelada
-    # REMANEJAMENTO_ORDEM_LEI_12711/v1 (Portaria MEC 704/2025, art. 2º e Anexo) —
-    # ver RegraCatalogoSeed.cs, SeedId(19), e é a do Quadro 3 da minuta. Oito
-    # origens, sete destinos cada, ordem fixa, terminal sempre AC (fallback,
-    # não listado nos destinos).
-    local destinos
-    destinos=$(jq -nc '
+definir_preenchimento_das_vagas() {
+    log "Definir preenchimento das vagas (Quadro 3)"
+    local corpo
+    corpo=$(jq -nc --argjson modalidades "$MODALIDADES_DA_OFERTA" '
+        ($modalidades | map(.codigo)) as $ofertadas |
+        ["AC", "AC_PCD", "LI_EP", "LI_PCD", "LI_Q", "LI_PPI", "LB_EP", "LB_PCD", "LB_Q", "LB_PPI"]
+        | map(select(. as $codigo | $ofertadas | index($codigo))) as $ordem |
+        ($ofertadas | index("AC_PCD") != null) as $pcd |
         {
             "LB_PPI": ["LB_Q","LB_PCD","LB_EP","LI_PPI","LI_Q","LI_PCD","LI_EP"],
             "LB_Q": ["LB_PPI","LB_PCD","LB_EP","LI_PPI","LI_Q","LI_PCD","LI_EP"],
@@ -799,19 +798,18 @@ definir_cascata_remanejamento() {
             "LI_Q": ["LB_PPI","LB_Q","LB_PCD","LB_EP","LI_PPI","LI_PCD","LI_EP"],
             "LI_PCD": ["LB_PPI","LB_Q","LB_PCD","LB_EP","LI_PPI","LI_Q","LI_EP"],
             "LI_EP": ["LB_PPI","LB_Q","LB_PCD","LB_EP","LI_PPI","LI_Q","LI_PCD"]
+        } as $matriz |
+        (if $pcd then "_COM_AMPLA_CONCORRENCIA_E_PESSOA_COM_DEFICIENCIA" else "" end) as $sufixo |
+        {
+            regraDeOcupacao: {codigo: ("OCUPACAO_LEI_12711" + $sufixo), versao: "v1"},
+            ordemDeOcupacao: $ordem,
+            regraDoQuadroDeRemanejamento: {codigo: ("QUADRO_REMANEJAMENTO_LEI_12711" + $sufixo), versao: "v1"},
+            quadroDeRemanejamento: [$ordem[] | . as $codigo |
+                {modalidadeCodigo: $codigo, destinos: (if $codigo == "AC" then [] elif $codigo == "AC_PCD" then ["AC"] else $matriz[$codigo] + ["AC"] end)}]
         }
-        | to_entries
-        | map(.key as $origem | .value | to_entries | map({
-              modalidadeOrigemCodigo: $origem, ordem: (.key + 1), modalidadeDestinoCodigo: .value
-          }))
-        | flatten
     ')
-
-    api PUT "/api/selecao/processos-seletivos/$PROCESSO_ID/cascata-remanejamento" "{
-        \"regraCodigo\": \"REMANEJAMENTO_ORDEM_LEI_12711\", \"regraVersao\": \"v1\",
-        \"fallbackCodigo\": \"AC\", \"destinos\": $destinos
-    }" >/dev/null
-    ok "cascata de remanejamento definida (Quadro 3)"
+    api PUT "/api/selecao/processos-seletivos/$PROCESSO_ID/preenchimento-das-vagas" "$corpo" >/dev/null
+    ok "preenchimento das vagas definido (Quadro 3)"
 }
 
 definir_fada() {
@@ -1522,7 +1520,7 @@ main() {
     definir_atendimento_especializado
     definir_distribuicao_vagas
     definir_opcoes_de_curso
-    definir_cascata_remanejamento
+    definir_preenchimento_das_vagas
     definir_fada
     definir_criterios_desempate
     definir_referencia_temporal_dos_dados

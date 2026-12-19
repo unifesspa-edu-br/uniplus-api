@@ -286,7 +286,7 @@ main() {
     definir_atendimento_especializado
     definir_distribuicao_vagas
     definir_opcoes_de_curso
-    definir_cascata_remanejamento
+    definir_preenchimento_das_vagas
     definir_fada
     definir_criterios_desempate
     definir_referencia_temporal_dos_dados
