@@ -50,6 +50,9 @@ public sealed record AtoAutorizadoDaBanca
         AtoDaBancaErrorCodes.ConfiguracaoMudou,
         "A configuração do processo mudou depois que o acesso foi conferido. Repita a operação.");
 
+    internal DomainError? RecusaPorConfiguracaoAlterada(Guid versaoVigenteId) =>
+        versaoVigenteId == VersaoConfiguracaoId ? null : ConfiguracaoMudou;
+
     internal static DomainError DesignacaoMudou { get; } = new(
         AtoDaBancaErrorCodes.DesignacaoMudou,
         "A designação na banca mudou antes de a operação ser registrada.");

@@ -25,16 +25,9 @@ public sealed class ApuracaoPaginadaDaHomologacao(ConfiguracaoVigenteDoProcesso 
         DecisoesDaProjecao decisoes = await projetor.DecidirAsync(query.ProcessoSeletivoId, query.Ato, cancellationToken).ConfigureAwait(false);
         if (decisoes.DecisaoDo(NaturezaDoItem.Dado, ClassificacaoDeProtecao.Interno) is null)
             return Result<PaginaApuradaDaHomologacao>.Failure(AcessoAoProcesso.NaoEncontrado());
-        FieldError[] recusas = Recusas(query, vigente.Value!);
-        if (recusas.Length > 0) return Result<PaginaApuradaDaHomologacao>.ValidationFailure(recusas);
+        if (query.Ato.RecusaPorConfiguracaoAlterada(vigente.Value!.VersaoConfiguracaoId) is { } recusa)
+            return Result<PaginaApuradaDaHomologacao>.ValidationFailure([new FieldError(null, recusa)]);
         return await ApurarAsync(query, vigente.Value!, decisoes, instante, cancellationToken).ConfigureAwait(false);
-    }
-
-    private static FieldError[] Recusas(PedidoDaApuracaoPaginada query, ConfiguracaoVigente vigente)
-    {
-        List<FieldError> recusas = [];
-        if (vigente.VersaoConfiguracaoId != query.Ato.VersaoConfiguracaoId) recusas.Add(new FieldError(null, AtoAutorizadoDaBanca.ConfiguracaoMudou));
-        return [.. recusas];
     }
 
     private async Task<Result<PaginaApuradaDaHomologacao>> ApurarAsync(PedidoDaApuracaoPaginada query,
