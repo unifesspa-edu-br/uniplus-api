@@ -32,7 +32,7 @@ internal static class ProjecaoDoProcessoSeletivo
         ProjecaoDasVagas.ProjetarFada(processo.Fada), processo.AplicaFada,
         processo.OpcoesDeCurso.Numero is { } numero ? new OpcoesDeCursoDto(numero, processo.OpcoesDeCurso.IndicaCursoDaListaDeEspera) : null,
         ProjetarProvaPresencial(processo.ProvaPresencial), ProjetarImportacaoDoResultado(processo.ImportacaoDoResultado), ProjetarCadastroDeReserva(processo.CadastroDeReserva),
-        ProjetarManifestacaoDeInteresse(processo.ManifestacaoDeInteresse), ProjecaoDasVagas.ProjetarCascata(processo.Cascata),
+        ProjetarManifestacaoDeInteresse(processo.ManifestacaoDeInteresse), ProjecaoDasVagas.ProjetarCascata(processo.Cascata), ProjecaoDasVagas.ProjetarPreenchimento(processo.Preenchimento),
         ProjecaoDaClassificacao.ProjetarCriteriosDeDesempate(processo, quantidades), ProjecaoDaClassificacao.Projetar(processo),
         ProjecaoDaFaseDoCronograma.ProjetarCronograma(processo, quantidades),
         ProjecaoDaColeta.ProjetarDocumentosExigidos(processo, quantidades), ProjecaoDaColeta.ProjetarRegrasDeComprovacaoSemGrupo(processo, quantidades),
@@ -53,7 +53,7 @@ internal static class ProjecaoDoProcessoSeletivo
         processo.Id, identidade.Nome, IdentificadorLegivel: null, ProjetarTipoDoProcesso(identidade.TipoProcesso), CodigoComRotulo<SituacaoDoProcessoSeletivo>.De(processo.Situacao),
         CodigoComRotulo<OrigemCandidatos>.De(identidade.OrigemCandidatos), ProjetarUnidadeAdministradora(processo.UnidadeAdministradoraOrigemId, identidade.UnidadeAdministradora), localidade,
         Etapas: [], AtendimentoEspecializado: null, DistribuicaoVagas: [], Fada: null, AplicaFada: null, OpcoesDeCurso: null,
-        ProvaPresencial: null, ImportacaoDoResultado: null, CadastroDeReserva: [], ManifestacaoDeInteresse: null, Cascata: null,
+        ProvaPresencial: null, ImportacaoDoResultado: null, CadastroDeReserva: [], ManifestacaoDeInteresse: null, Cascata: null, PreenchimentoDasVagas: null,
         CriteriosDesempate: [], Classificacao: null, CronogramaFases: [], DocumentosExigidos: [], RegrasDeComprovacao: [],
         ReferenciaTemporalDados: null, RegrasDerivacao: [], DerivacoesDaOferta: [], Formularios: [], OpcoesDosDados: [], ConfiguracaoDivulgacao: null,
         ConfiguracaoTaxaInscricao: null, AlgoritmoContagemPrazo: null, processo.CreatedAt);

@@ -108,4 +108,12 @@ internal static class ProjecaoDasVagas
                 cascata.FallbackCodigo,
                 [.. cascata.Destinos
                     .Select(d => new DestinoRemanejamentoDto(d.Id, d.ModalidadeOrigemCodigo, d.Ordem, d.ModalidadeDestinoCodigo))]);
+    internal static PreenchimentoDasVagasDto? ProjetarPreenchimento(PreenchimentoDasVagas? preenchimento) =>
+        preenchimento is null ? null : new PreenchimentoDasVagasDto(
+            ProjecaoDoProcessoSeletivo.Referencia(preenchimento.RegraDeOcupacao),
+            [.. preenchimento.OrdemDeOcupacao.Select(item => item.ModalidadeCodigo)],
+            ProjecaoDoProcessoSeletivo.Referencia(preenchimento.RegraDoQuadro),
+            [.. preenchimento.Linhas.Select(linha => new LinhaDeRemanejamentoDto(linha.ModalidadeCodigo,
+                [.. linha.Destinos.Select(destino => destino.ModalidadeCodigo)]))],
+            preenchimento.RegraDoMomento is { } momento ? ProjecaoDoProcessoSeletivo.Referencia(momento) : null);
 }

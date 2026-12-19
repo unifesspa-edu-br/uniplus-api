@@ -258,6 +258,27 @@ public sealed class ProcessoSeletivoOfertaEClassificacaoController : ControllerB
         return resultado.IsSuccess ? NoContent() : resultado.ToActionResult(_mapper);
     }
 
+    /// <summary>Substitui integralmente o preenchimento das vagas; campos omitidos são apagados.</summary>
+    [ExigePermissaoNoProcesso(PermissaoSelecao.ProcessosConfigurar)]
+    [HttpPut("{id:guid}/preenchimento-das-vagas")]
+    [EndpointName("DefinirPreenchimentoDasVagas")]
+    [RequiresIdempotencyKey]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status422UnprocessableEntity)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status503ServiceUnavailable)]
+    public async Task<IActionResult> DefinirPreenchimentoDasVagas(
+        Guid id, [FromBody] DefinirPreenchimentoDasVagasRequest request, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        Result resultado = await _commandBus.Send(request.ParaComando(id), cancellationToken);
+        return resultado.IsSuccess ? NoContent() : resultado.ToActionResult(_mapper);
+    }
+
     /// <summary>
     /// Substitui integralmente a configuração de classificação do processo
     /// — o 15º bloco canônico, que compõe

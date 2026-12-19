@@ -26375,6 +26375,253 @@
       ]
     },
     {
+      "codigo": "uniplus.selecao.preenchimento_das_vagas.codigo_de_modalidade_invalido",
+      "requisitos": [],
+      "oQueAconteceu": [
+        "Informe um código de modalidade válido."
+      ],
+      "comoResolver": [
+        "Revise o preenchimento das vagas e corrija os dados indicados."
+      ],
+      "ondeAparece": [
+        "Configuração do preenchimento das vagas do processo seletivo."
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.preenchimento_das_vagas.destino_fora_do_conjunto",
+      "requisitos": [],
+      "oQueAconteceu": [
+        "O destino não pertence ao conjunto de modalidades ofertadas."
+      ],
+      "comoResolver": [
+        "Revise o preenchimento das vagas e corrija os dados indicados."
+      ],
+      "ondeAparece": [
+        "Configuração do preenchimento das vagas do processo seletivo."
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.preenchimento_das_vagas.destino_igual_a_modalidade",
+      "requisitos": [],
+      "oQueAconteceu": [
+        "A modalidade não pode ser destino dela mesma."
+      ],
+      "comoResolver": [
+        "Revise o preenchimento das vagas e corrija os dados indicados."
+      ],
+      "ondeAparece": [
+        "Configuração do preenchimento das vagas do processo seletivo."
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.preenchimento_das_vagas.destino_repetido",
+      "requisitos": [],
+      "oQueAconteceu": [
+        "O destino aparece mais de uma vez na linha."
+      ],
+      "comoResolver": [
+        "Revise o preenchimento das vagas e corrija os dados indicados."
+      ],
+      "ondeAparece": [
+        "Configuração do preenchimento das vagas do processo seletivo."
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.preenchimento_das_vagas.linha_diverge_da_regra",
+      "requisitos": [],
+      "oQueAconteceu": [
+        "A linha diverge da regra escolhida."
+      ],
+      "comoResolver": [
+        "Revise o preenchimento das vagas e corrija os dados indicados."
+      ],
+      "ondeAparece": [
+        "Configuração do preenchimento das vagas do processo seletivo."
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.preenchimento_das_vagas.linha_diverge_do_cadastro_da_modalidade",
+      "requisitos": [],
+      "oQueAconteceu": [
+        "No conjunto aberto, a linha deve seguir a regra de remanejamento da modalidade."
+      ],
+      "comoResolver": [
+        "Revise o preenchimento das vagas e corrija os dados indicados."
+      ],
+      "ondeAparece": [
+        "Configuração do preenchimento das vagas do processo seletivo."
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.preenchimento_das_vagas.linha_repetida",
+      "requisitos": [],
+      "oQueAconteceu": [
+        "A modalidade aparece mais de uma vez no quadro."
+      ],
+      "comoResolver": [
+        "Revise o preenchimento das vagas e corrija os dados indicados."
+      ],
+      "ondeAparece": [
+        "Configuração do preenchimento das vagas do processo seletivo."
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.preenchimento_das_vagas.modalidade_nao_ofertada",
+      "requisitos": [],
+      "oQueAconteceu": [
+        "A modalidade não está entre as ofertadas."
+      ],
+      "comoResolver": [
+        "Revise o preenchimento das vagas e corrija os dados indicados."
+      ],
+      "ondeAparece": [
+        "Configuração do preenchimento das vagas do processo seletivo."
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.preenchimento_das_vagas.modalidade_ofertada_sem_linha",
+      "requisitos": [],
+      "oQueAconteceu": [
+        "Uma modalidade ofertada não tem linha no quadro de remanejamento."
+      ],
+      "comoResolver": [
+        "Revise o preenchimento das vagas e corrija os dados indicados."
+      ],
+      "ondeAparece": [
+        "Configuração do preenchimento das vagas do processo seletivo."
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.preenchimento_das_vagas.modalidade_ofertada_sem_posicao",
+      "requisitos": [],
+      "oQueAconteceu": [
+        "Uma modalidade ofertada não tem posição na ordem de ocupação."
+      ],
+      "comoResolver": [
+        "Revise o preenchimento das vagas e corrija os dados indicados."
+      ],
+      "ondeAparece": [
+        "Configuração do preenchimento das vagas do processo seletivo."
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.preenchimento_das_vagas.modalidade_repetida_na_ordem",
+      "requisitos": [],
+      "oQueAconteceu": [
+        "A modalidade aparece mais de uma vez na ordem de ocupação."
+      ],
+      "comoResolver": [
+        "Revise o preenchimento das vagas e corrija os dados indicados."
+      ],
+      "ondeAparece": [
+        "Configuração do preenchimento das vagas do processo seletivo."
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.preenchimento_das_vagas.ordem_de_ocupacao_obrigatoria",
+      "requisitos": [],
+      "oQueAconteceu": [
+        "Lista ausente ou vazia não declara a ordem de ocupação."
+      ],
+      "comoResolver": [
+        "Revise o preenchimento das vagas e corrija os dados indicados."
+      ],
+      "ondeAparece": [
+        "Configuração do preenchimento das vagas do processo seletivo."
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.preenchimento_das_vagas.ordem_diverge_da_regra",
+      "requisitos": [],
+      "oQueAconteceu": [
+        "A ordem de ocupação diverge da regra escolhida."
+      ],
+      "comoResolver": [
+        "Revise o preenchimento das vagas e corrija os dados indicados."
+      ],
+      "ondeAparece": [
+        "Configuração do preenchimento das vagas do processo seletivo."
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.preenchimento_das_vagas.quadro_de_remanejamento_obrigatorio",
+      "requisitos": [],
+      "oQueAconteceu": [
+        "Lista ausente ou vazia não declara o quadro de remanejamento."
+      ],
+      "comoResolver": [
+        "Revise o preenchimento das vagas e corrija os dados indicados."
+      ],
+      "ondeAparece": [
+        "Configuração do preenchimento das vagas do processo seletivo."
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.preenchimento_das_vagas.regra_de_conjunto_aberto_sem_oferta_aberta",
+      "requisitos": [],
+      "oQueAconteceu": [
+        "A regra de conjunto aberto só vale em processo com oferta de distribuição sem conjunto fechado."
+      ],
+      "comoResolver": [
+        "Revise o preenchimento das vagas e corrija os dados indicados."
+      ],
+      "ondeAparece": [
+        "Configuração do preenchimento das vagas do processo seletivo."
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.preenchimento_das_vagas.regra_de_ocupacao_obrigatoria",
+      "requisitos": [],
+      "oQueAconteceu": [
+        "Escolha no catálogo a regra da ordem de ocupação das modalidades."
+      ],
+      "comoResolver": [
+        "Revise o preenchimento das vagas e corrija os dados indicados."
+      ],
+      "ondeAparece": [
+        "Configuração do preenchimento das vagas do processo seletivo."
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.preenchimento_das_vagas.regra_de_tipo_diferente",
+      "requisitos": [],
+      "oQueAconteceu": [
+        "A regra citada não é do tipo esperado."
+      ],
+      "comoResolver": [
+        "Revise o preenchimento das vagas e corrija os dados indicados."
+      ],
+      "ondeAparece": [
+        "Configuração do preenchimento das vagas do processo seletivo."
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.preenchimento_das_vagas.regra_do_quadro_obrigatoria",
+      "requisitos": [],
+      "oQueAconteceu": [
+        "Escolha no catálogo a regra do quadro de remanejamento."
+      ],
+      "comoResolver": [
+        "Revise o preenchimento das vagas e corrija os dados indicados."
+      ],
+      "ondeAparece": [
+        "Configuração do preenchimento das vagas do processo seletivo."
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.preenchimento_das_vagas.regra_nao_encontrada",
+      "requisitos": [],
+      "oQueAconteceu": [
+        "A regra citada não existe no catálogo."
+      ],
+      "comoResolver": [
+        "Revise o preenchimento das vagas e corrija os dados indicados."
+      ],
+      "ondeAparece": [
+        "Configuração do preenchimento das vagas do processo seletivo."
+      ]
+    },
+    {
       "codigo": "uniplus.selecao.processo_seletivo.acao_quando_indeferido_divergente",
       "requisitos": [],
       "oQueAconteceu": [
