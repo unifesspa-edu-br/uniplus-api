@@ -5,6 +5,7 @@ using System.Text.Json.Serialization;
 
 using Unifesspa.UniPlus.Application.Abstractions.Respostas;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Vagas;
 
 /// <summary>
 /// Uma entrada do <c>regras_do_catalogo</c> como o cliente administrativo a enxerga: a identidade
@@ -47,6 +48,10 @@ public sealed record RegraCatalogoDto(
     string? RamoDaDistribuicao)
 {
     public string? Rotulo { get; init; }
+
+    public IReadOnlyList<string>? OrdemDeOcupacao { get; init; }
+
+    public IReadOnlyList<LinhaDoQuadroDeRemanejamento>? QuadroDeRemanejamento { get; init; }
 
     /// <summary>
     /// Hypermedia links (HATEOAS Level 1, ADR-0029) — opt-in, populado no boundary HTTP para

@@ -254,7 +254,7 @@ public sealed class IniciarInscricaoCommandHandlerTests
             new CronogramaDeclarado(ConfiguracaoPublicadaDeTeste.Localidade, null, [.. processoBase.CronogramaFases]),
             new AvaliacaoDeclarada([.. processoBase.Etapas], [.. processoBase.CriteriosDesempate], processoBase.Classificacao!),
             new VagasDeclaradas([.. processoBase.DistribuicaoVagas], new(1, false), processoBase.Fada is not null,
-                processoBase.Fada, null, processoBase.AtendimentoEspecializado!),
+                processoBase.Fada, null, processoBase.AtendimentoEspecializado!, null),
             new ExigenciasDeclaradas([.. processoBase.DocumentosExigidos], []),
             new ColetaDeclarada(ConfiguracaoPublicadaDeTeste.CamposDaColeta([
             .. incluirCpf ? [DadoColetadoDeTeste.Coletando("CPF", 2).DeTexto("LIVRE").NoFormulario(processoBase.Formularios.Single()).Construir()] : Array.Empty<DadoColetado>(),

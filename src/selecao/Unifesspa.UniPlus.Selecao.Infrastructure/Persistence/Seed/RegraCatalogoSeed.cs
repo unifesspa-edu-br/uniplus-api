@@ -349,6 +349,7 @@ public static class RegraCatalogoSeed
             """{"revisa":"cálculo sobre insumos já conferidos (gabarito, média ponderada do ENEM, classificação)","evidencia":"os dados registrados na versão publicada e o boletim","corretores":"nenhum"}""",
             """["o recálculo parte dos dados registrados na versão publicada, sem nova correção","a nota do ENEM é recalculada à vista do boletim"]""",
             "UNI-REQ-0383 (procedimento de recurso por matéria)"),
+        .. SementeDasRegrasDoPreenchimentoDasVagas.Itens,
     ];
 }
 

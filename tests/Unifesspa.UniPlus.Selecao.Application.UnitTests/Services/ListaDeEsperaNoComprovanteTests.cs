@@ -46,7 +46,7 @@ public sealed class ListaDeEsperaNoComprovanteTests
     private static EnvelopeReidratado ComPergunta(EnvelopeReidratado anterior)
     {
         VagasDeclaradas vagas = anterior.Configuracao.Vagas;
-        VagasDeclaradas alteradas = new(vagas.DistribuicaoVagas, new(1, true), vagas.AplicaFada, vagas.Fada, vagas.Cascata, vagas.AtendimentoEspecializado);
+        VagasDeclaradas alteradas = new(vagas.DistribuicaoVagas, new(1, true), vagas.AplicaFada, vagas.Fada, vagas.Cascata, vagas.AtendimentoEspecializado, null);
         ConfiguracaoPublicada configuracao = ConfiguracaoPublicadaDeTeste.ComVagas(anterior.Configuracao, alteradas);
         return new(configuracao, anterior.Dados, anterior.HashDocumento, anterior.FusoHorario, anterior.Retificacao, anterior.Conformidade, anterior.DadosDeCatalogo);
     }

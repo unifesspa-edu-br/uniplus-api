@@ -27,6 +27,13 @@ internal static class RotuloDaRegra
         TipoRegra.RegraPrazoRecurso => Obter<RegraDePrazoDoRecurso>(regra.Codigo),
         TipoRegra.ConvencaoContagemPrazo => Obter<ConvencaoDeContagemDoPrazo>(regra.Codigo),
         TipoRegra.RegraApuracaoAvaliacao => Obter<RegraDeApuracaoDaAvaliacao>(regra.Codigo),
+        _ => ObterDoPreenchimento(regra),
+    };
+
+    private static string? ObterDoPreenchimento(RegraCatalogo regra) => regra.Tipo switch
+    {
+        TipoRegra.RegraOcupacaoVagas => Obter<RegraDeOcupacaoDasVagas>(regra.Codigo),
+        TipoRegra.RegraQuadroRemanejamento => Obter<RegraDoQuadroDeRemanejamento>(regra.Codigo),
         _ => null,
     };
 

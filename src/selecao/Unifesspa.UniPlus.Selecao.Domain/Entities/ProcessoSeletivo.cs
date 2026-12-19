@@ -194,6 +194,8 @@ public sealed class ProcessoSeletivo : SoftDeletableEntity
     /// <summary>Cascata de remanejamento das cotas (UNI-REQ-0056); uma por processo, ausente significa nenhuma.</summary>
     public ConfiguracaoCascataRemanejamento? Cascata { get; private set; }
 
+    public PreenchimentoDasVagas? Preenchimento { get; private set; }
+
     private readonly List<CriterioDesempate> _criteriosDesempate = [];
     public IReadOnlyList<CriterioDesempate> CriteriosDesempate => [.. OrdemDaConfiguracao.CriteriosDeDesempate(_criteriosDesempate)];
 
@@ -217,7 +219,7 @@ public sealed class ProcessoSeletivo : SoftDeletableEntity
         Identidade,
         CronogramaDeclarado.DasIdentidades(Localidade, AlgoritmoContagemPrazo, CronogramaFases, _identidadesDasBancas),
         AvaliacaoDeclarada.DasIdentidades(Etapas, CriteriosDesempate, Classificacao, _identidadesDasBancas),
-        new VagasDeclaradas([.. _distribuicaoVagas], OpcoesDeCurso, AplicaFada, Fada, Cascata, AtendimentoEspecializado),
+        new VagasDeclaradas([.. _distribuicaoVagas], OpcoesDeCurso, AplicaFada, Fada, Cascata, AtendimentoEspecializado, Preenchimento),
         new ExigenciasDeclaradas([.. _documentosExigidos], RegrasDeComprovacao),
         ColetaDeclarada.ComOpcoesDosDados(OpcoesDosDados, Campos, GruposColetados, Formularios, TermosExigidos, [.. _regrasDerivacao], ReferenciaTemporalDados),
         new DivulgacaoETaxaDeclaradas(ConfiguracaoDivulgacao, ConfiguracaoTaxaInscricao))
@@ -274,7 +276,7 @@ public sealed class ProcessoSeletivo : SoftDeletableEntity
     {
         (Localidade, AlgoritmoContagemPrazo) = (declarada.Cronograma.Localidade, declarada.Cronograma.AlgoritmoContagemPrazo);
         (OpcoesDeCurso, AplicaFada, Fada) = (declarada.Vagas.OpcoesDeCurso, declarada.Vagas.AplicaFada, Vincular(declarada.Vagas.Fada));
-        (Cascata, AtendimentoEspecializado) = (Vincular(declarada.Vagas.Cascata), Vincular(declarada.Vagas.AtendimentoEspecializado));
+        (Cascata, AtendimentoEspecializado, Preenchimento) = (Vincular(declarada.Vagas.Cascata), Vincular(declarada.Vagas.AtendimentoEspecializado), Vincular(declarada.Vagas.Preenchimento));
         (ConfiguracaoDivulgacao, ConfiguracaoTaxaInscricao) = (Vincular(declarada.DivulgacaoETaxa.ConfiguracaoDivulgacao), Vincular(declarada.DivulgacaoETaxa.ConfiguracaoTaxaInscricao));
         (Classificacao, ReferenciaTemporalDados) = (Vincular(declarada.Avaliacao.Classificacao), declarada.Coleta.ReferenciaTemporalDados);
         (ProvaPresencial, ImportacaoDoResultado, ManifestacaoDeInteresse) = (declarada.ProvaPresencial, declarada.ImportacaoDoResultado, declarada.ManifestacaoDeInteresse);
@@ -365,7 +367,11 @@ public sealed class ProcessoSeletivo : SoftDeletableEntity
     public Result DefinirTaxaInscricao(ConfiguracaoTaxaInscricao? configuracao) =>
         Editar(() => PlanejamentoDaEdicao.Livre(configuracao), nova => ConfiguracaoTaxaInscricao = Vincular(nova));
 
-    /// <summary>Define ou remove a cascata de remanejamento.</summary>
+    /// <summary>Define ou troca, em rascunho, a ordem de ocupação e o quadro de remanejamento das vagas.</summary>
+    public Result DefinirPreenchimentoDasVagas(PreenchimentoDeclarado declarado) =>
+        Editar(() => RegrasDoPreenchimentoDasVagas.Planejar(DistribuicaoVagas, declarado), novo => Preenchimento = Vincular(novo));
+
+    /// <summary>Define ou remove a ordem antiga de remanejamento, usada por versões anteriores e pela retificação.</summary>
     public Result DefinirCascataRemanejamento(ConfiguracaoCascataRemanejamento? cascata) =>
         Editar(() => PlanejamentoDaEdicao.Livre(cascata), nova => Cascata = Vincular(nova));
 

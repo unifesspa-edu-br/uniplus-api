@@ -11,7 +11,8 @@ public sealed class VagasDeclaradas
         bool? aplicaFada,
         ConfiguracaoDoFada? fada,
         ConfiguracaoCascataRemanejamento? cascata,
-        AtendimentoEspecializado? atendimentoEspecializado)
+        AtendimentoEspecializado? atendimentoEspecializado,
+        PreenchimentoDasVagas? preenchimento)
     {
         ArgumentNullException.ThrowIfNull(distribuicaoVagas);
         DistribuicaoVagas = [.. distribuicaoVagas];
@@ -20,6 +21,7 @@ public sealed class VagasDeclaradas
         Fada = fada;
         Cascata = cascata;
         AtendimentoEspecializado = atendimentoEspecializado;
+        Preenchimento = preenchimento;
     }
 
     public IReadOnlyList<ConfiguracaoDistribuicaoVagas> DistribuicaoVagas { get; }
@@ -33,6 +35,8 @@ public sealed class VagasDeclaradas
     public ConfiguracaoCascataRemanejamento? Cascata { get; }
 
     public AtendimentoEspecializado? AtendimentoEspecializado { get; }
+
+    public PreenchimentoDasVagas? Preenchimento { get; }
 
     /// <summary>Os códigos das modalidades que alguma oferta do processo seleciona, sem repetição e na ordem em que aparecem.</summary>
     public IReadOnlyList<string> ModalidadesOferecidas =>

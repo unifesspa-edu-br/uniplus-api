@@ -113,6 +113,7 @@ public sealed class ProcessoSeletivoRepository : IProcessoSeletivoRepository
         carregada = ComTermosEFormularios(carregada);
         carregada = ComRegrasDeDerivacao(carregada);
         carregada = ComCascata(carregada);
+        carregada = ComPreenchimento(carregada);
         return carregada.AsSplitQuery();
     }
 
@@ -186,6 +187,10 @@ public sealed class ProcessoSeletivoRepository : IProcessoSeletivoRepository
     private static IQueryable<ProcessoSeletivo> ComCascata(IQueryable<ProcessoSeletivo> query) =>
         query
             .Include(p => p.Cascata!).ThenInclude(c => c.Destinos);
+
+    private static IQueryable<ProcessoSeletivo> ComPreenchimento(IQueryable<ProcessoSeletivo> query) =>
+        query.Include(item => item.Preenchimento!).ThenInclude(item => item.OrdemDeOcupacao)
+            .Include(item => item.Preenchimento!).ThenInclude(item => item.Linhas).ThenInclude(item => item.Destinos);
 
     public async Task AdicionarVersaoConfiguracaoAsync(VersaoConfiguracao versao, CancellationToken cancellationToken = default)
     {

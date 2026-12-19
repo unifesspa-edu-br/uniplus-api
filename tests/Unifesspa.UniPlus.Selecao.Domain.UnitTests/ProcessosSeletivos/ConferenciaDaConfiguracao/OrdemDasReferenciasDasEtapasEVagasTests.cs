@@ -243,7 +243,7 @@ public sealed class OrdemDasReferenciasDasEtapasEVagasTests
         ConfiguracaoDoFada fada = ConfiguracaoDoFada.Criar(
             ProcessoConformeFactory.Regra(RegraDoFada.Multiplicativo.Codigo(), "b"), 1.2m, null, null,
             new BaseLegalCongelada(Guid.CreateVersion7(), "PORTARIA", "PORTARIA", "Portaria", "Inclusão regional", [("1504208", "Marabá", "PA")])).Value!;
-        VagasDeclaradas vagas = new([oferta], new(null, false), true, fada, cascata, null);
+        VagasDeclaradas vagas = new([oferta], new(null, false), true, fada, cascata, null, null);
         return new ConfiguracaoDeclarada(original.Identidade, original.Cronograma, original.Avaliacao, vagas,
             original.Exigencias, original.Coleta, original.DivulgacaoETaxa);
     }

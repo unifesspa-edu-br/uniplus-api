@@ -69,7 +69,7 @@ public sealed class JanelaDaInscricaoTests
             new CronogramaDeclarado(localidade, null, fases),
             new AvaliacaoDeclarada([], [], VersoesPublicadasDeTeste.Versao([], []).Avaliacao.Classificacao),
             new VagasDeclaradas([], new(1, false), false,
-                null, null, AtendimentoEspecializado.Criar([], [], []).Value!),
+                null, null, AtendimentoEspecializado.Criar([], [], []).Value!, null),
             new ExigenciasDeclaradas([], []),
             new ColetaDeclarada([], [], formularios, [],
                 [], [], null),

@@ -66,7 +66,7 @@ internal static class VersaoPublicadaDeTeste
                 RegraOrdemAlocacao = RegrasDoCatalogoDeTeste.PrimeiraOpcaoPrioritaria.Referencia(),
             }).Value!),
             new VagasDeclaradas([.. processoDeOrigem.DistribuicaoVagas], new(1, false), processoDeOrigem.Fada is not null,
-                processoDeOrigem.Fada, null, AtendimentoEspecializado.Criar([], [], []).Value!),
+                processoDeOrigem.Fada, null, AtendimentoEspecializado.Criar([], [], []).Value!, null),
             new ExigenciasDeclaradas([.. processoDeOrigem.DocumentosExigidos], []),
             new ColetaDeclarada([], [], [], [],
                 [], [], null),

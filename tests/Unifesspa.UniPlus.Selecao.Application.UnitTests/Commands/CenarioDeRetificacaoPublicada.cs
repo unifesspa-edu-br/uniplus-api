@@ -201,7 +201,7 @@ internal sealed class CenarioDeRetificacaoPublicada
             new CronogramaDeclarado(ConfiguracaoPublicadaDeTeste.Localidade, null, fases),
             new AvaliacaoDeclarada([.. Processo.Etapas], [.. Processo.CriteriosDesempate], Processo.Classificacao!),
             new VagasDeclaradas([.. Processo.DistribuicaoVagas], new(1, false), Processo.Fada is not null,
-                Processo.Fada, null, Processo.AtendimentoEspecializado!),
+                Processo.Fada, null, Processo.AtendimentoEspecializado!, null),
             new ExigenciasDeclaradas([.. Processo.DocumentosExigidos], []),
             new ColetaDeclarada([], [], [], [],
                 [], [], null),
