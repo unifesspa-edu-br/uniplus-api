@@ -168,7 +168,7 @@ public sealed class BlocosDoDocumentoDasCausasTests
         DimensaoConformidade.Identificacao, DimensaoConformidade.AtendimentoEspecializado,
         DimensaoConformidade.DistribuicaoVagas, DimensaoConformidade.Classificacao, DimensaoConformidade.Cronograma,
         DimensaoConformidade.Etapas, DimensaoConformidade.TaxaInscricao, DimensaoConformidade.ExigenciasDocumentais,
-        DimensaoConformidade.CascataRemanejamento, DimensaoConformidade.ColetaDeDados, DimensaoConformidade.Fada,
+        DimensaoConformidade.CascataRemanejamento, DimensaoConformidade.PreenchimentoDasVagas, DimensaoConformidade.ColetaDeDados, DimensaoConformidade.Fada,
         DimensaoConformidade.Desempate, DimensaoConformidade.ContagemDePrazos, DimensaoConformidade.Divulgacao,
         DimensaoConformidade.CadastroDeReserva, DimensaoConformidade.ManifestacaoDeInteresse,
     ];

@@ -57,9 +57,18 @@ internal static class ConferenciaDasReferenciasDeRegra
     {
         "distribuicaoVagas" => $"na {int.Parse(partes[1], System.Globalization.CultureInfo.InvariantCulture) + 1}ª oferta de vagas, na regra de {(partes[2] == "regraAjuste" ? "ajuste" : "distribuição")}",
         "ordemDeRemanejamento" => "na cascata de remanejamento",
+        "preenchimentoDasVagas" => LocalizacaoNoPreenchimento(partes[1]),
         "fada" => "no Fator de Atenuação das Desigualdades de Acesso (FADA)",
         "classificacao" => LocalizacaoNaClassificacao(partes),
         _ => "na contagem de prazo",
+    };
+
+    private static string LocalizacaoNoPreenchimento(string campo) => campo switch
+    {
+        "regraDeOcupacao" => "na ordem de ocupação das modalidades",
+        "regraDoQuadroDeRemanejamento" => "no quadro de remanejamento",
+        "regraDoMomentoDoRemanejamento" => "no momento do remanejamento",
+        _ => throw new ArgumentOutOfRangeException(nameof(campo)),
     };
 
     private static string LocalizacaoNaEtapa(string campo, string[] partes, ConfiguracaoDeclarada configuracao)
