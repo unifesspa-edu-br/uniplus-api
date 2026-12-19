@@ -44,7 +44,7 @@ public sealed class ListarEdicoesDoEnemQueryHandlerTests
     {
         CenarioDoEnemDeTeste cenario = new("2025", "2024");
         _leitor.ResumirAsync(cenario.ProcessoId, cenario.EtapaDoEnem.Id, Arg.Any<IReadOnlyCollection<string>>(), Arg.Any<CancellationToken>())
-            .Returns([new ResumoDaEdicaoDoEnem("2024", 1, null, 0, 0), new ResumoDaEdicaoDoEnem("2025", 0, null, 0, 0)]);
+            .Returns([new ResumoDaEdicaoDoEnem("2024", 1, null, 0, 0, 0), new ResumoDaEdicaoDoEnem("2025", 0, null, 0, 0, 0)]);
         Result<IReadOnlyList<EdicaoDoEnemDto>> resultado = await Consultar(cenario, cenario.EtapaDoEnem.Id, dias);
         resultado.Value!.Select(e => e.Edicao).Should().Equal("2025", "2024");
         resultado.Value!.Select(e => e.Situacao).Should().Equal(SituacaoDaConsultaAoInepDto.NaoExigida, SituacaoDaConsultaAoInepDto.PorFazer);
@@ -62,11 +62,12 @@ public sealed class ListarEdicoesDoEnemQueryHandlerTests
         CenarioDoEnemDeTeste cenario = new("2025");
         ResumoDoUltimoEnvio envio = new(Guid.NewGuid(), CenarioDoEnemDeTeste.DepoisDoEncerramento, 1, 2);
         _leitor.ResumirAsync(Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<IReadOnlyCollection<string>>(), Arg.Any<CancellationToken>())
-            .Returns([new ResumoDaEdicaoDoEnem("2025", inscricoes, envio, partes, 3)]);
+            .Returns([new ResumoDaEdicaoDoEnem("2025", inscricoes, envio, partes, 3, 2)]);
         EdicaoDoEnemDto item = (await Consultar(cenario, cenario.EtapaDoEnem.Id)).Value!.Single();
         item.Situacao.Should().Be(esperada);
         item.UltimoEnvio!.GeradoDepoisDoEncerramento.Should().BeTrue();
         item.TotalDeOcorrencias.Should().Be(3);
+        item.ConflitosPendentes.Should().Be(2);
     }
 
     [Theory]
@@ -83,7 +84,7 @@ public sealed class ListarEdicoesDoEnemQueryHandlerTests
         CenarioDoEnemDeTeste cenario = new("2025");
         cenario.ProrrogarInscricoesAte(CenarioDoEnemDeTeste.DepoisDoEncerramento.AddDays(1));
         _leitor.ResumirAsync(Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<IReadOnlyCollection<string>>(), Arg.Any<CancellationToken>())
-            .Returns([new ResumoDaEdicaoDoEnem("2025", 1, new(Guid.NewGuid(), CenarioDoEnemDeTeste.DepoisDoEncerramento, 1, 1), 1, 0)]);
+            .Returns([new ResumoDaEdicaoDoEnem("2025", 1, new(Guid.NewGuid(), CenarioDoEnemDeTeste.DepoisDoEncerramento, 1, 1), 1, 0, 0)]);
         EdicaoDoEnemDto item = (await Consultar(cenario, cenario.EtapaDoEnem.Id)).Value!.Single();
         item.Situacao.Should().Be(SituacaoDaConsultaAoInepDto.PorFazer);
         item.UltimoEnvio!.GeradoDepoisDoEncerramento.Should().BeFalse();
@@ -96,7 +97,7 @@ public sealed class ListarEdicoesDoEnemQueryHandlerTests
     {
         CenarioDoEnemDeTeste cenario = new(true, "2025");
         _leitor.ResumirAsync(Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<IReadOnlyCollection<string>>(), Arg.Any<CancellationToken>())
-            .Returns([new ResumoDaEdicaoDoEnem("2025", total, null, 0, 0)]);
+            .Returns([new ResumoDaEdicaoDoEnem("2025", total, null, 0, 0, 0)]);
         EdicaoDoEnemDto item = (await Consultar(cenario, cenario.EtapaDoEnem.Id)).Value!.Single();
         item.EncerramentoDasInscricoes.Should().BeNull();
         item.Situacao.Should().Be(esperada);
@@ -120,7 +121,7 @@ public sealed class ListarEdicoesDoEnemQueryHandlerTests
         CenarioDoEnemDeTeste cenario = new("2025", "2024");
         PermitirSoNasBancas(cenario.BancaDaEdicao("2024"));
         _leitor.ResumirAsync(cenario.ProcessoId, cenario.EtapaDoEnem.Id, Arg.Any<IReadOnlyCollection<string>>(), Arg.Any<CancellationToken>())
-            .Returns([new ResumoDaEdicaoDoEnem("2025", 0, null, 0, 0), new ResumoDaEdicaoDoEnem("2024", 1, null, 0, 4)]);
+            .Returns([new ResumoDaEdicaoDoEnem("2025", 0, null, 0, 0, 0), new ResumoDaEdicaoDoEnem("2024", 1, null, 0, 4, 0)]);
 
         Result<IReadOnlyList<EdicaoDoEnemDto>> resultado = await Consultar(cenario, cenario.EtapaDoEnem.Id);
 
@@ -148,7 +149,7 @@ public sealed class ListarEdicoesDoEnemQueryHandlerTests
     {
         CenarioDoEnemDeTeste cenario = new("2025", "2024");
         _leitor.ResumirAsync(cenario.ProcessoId, cenario.EtapaDoEnem.Id, Arg.Any<IReadOnlyCollection<string>>(), Arg.Any<CancellationToken>())
-            .Returns([new ResumoDaEdicaoDoEnem("2025", 0, null, 0, 0), new ResumoDaEdicaoDoEnem("2024", 0, null, 0, 0)]);
+            .Returns([new ResumoDaEdicaoDoEnem("2025", 0, null, 0, 0, 0), new ResumoDaEdicaoDoEnem("2024", 0, null, 0, 0, 0)]);
 
         Result<IReadOnlyList<EdicaoDoEnemDto>> resultado = await Consultar(cenario, cenario.EtapaDoEnem.Id);
 
@@ -162,7 +163,7 @@ public sealed class ListarEdicoesDoEnemQueryHandlerTests
     {
         CenarioDoEnemDeTeste cenario = new("2025", "2024");
         _leitor.ResumirAsync(Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<IReadOnlyCollection<string>>(), Arg.Any<CancellationToken>())
-            .Returns([new ResumoDaEdicaoDoEnem("2025", 0, null, 0, 0), new ResumoDaEdicaoDoEnem("2024", 0, null, 0, 0)]);
+            .Returns([new ResumoDaEdicaoDoEnem("2025", 0, null, 0, 0, 0), new ResumoDaEdicaoDoEnem("2024", 0, null, 0, 0, 0)]);
 
         await Consultar(cenario, cenario.EtapaDoEnem.Id);
 
