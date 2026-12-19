@@ -122,6 +122,7 @@ public static class SelecaoCodegenRegistration
     {
         opts.CodeGeneration.AlwaysUseServiceLocationFor<Unifesspa.UniPlus.Selecao.Application.Services.DecisaoDaHomologacao.IDecisaoDaHomologacaoDasInscricoes>();
         opts.CodeGeneration.AlwaysUseServiceLocationFor<IDecisoesDaHomologacaoRepository>();
+        opts.CodeGeneration.AlwaysUseServiceLocationFor<IDecisoesDoConflitoDoInepRepository>();
         opts.CodeGeneration.AlwaysUseServiceLocationFor<ICifradorDeTextoSensivel>();
         opts.CodeGeneration.AlwaysUseServiceLocationFor<IGravacaoDosDadosCalculadosDoEnquadramento>();
         opts.CodeGeneration.AlwaysUseServiceLocationFor<ILeitorDasRespostasDoEnquadramento>();
