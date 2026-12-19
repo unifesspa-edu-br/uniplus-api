@@ -15,7 +15,7 @@ public sealed class ConjuntoApuradoTests
     public void Filtrar_LinhaSemNumero_NaoCorrespondeAoNumeroPedido()
     {
         LinhaApurada linha = LinhaApurada.De(null, new InscricaoNaoApurada(Guid.NewGuid(), new DomainError("erro", "interno")));
-        new FiltroDaApuracao(SugestaoPedida.Todas, "A").Admite(linha).Should().BeFalse();
+        new FiltroDaApuracao(SugestaoPedida.Todas, SituacaoDoParecerPedida.Todas, "A").Admite(linha).Should().BeFalse();
     }
 
     [Theory]
@@ -26,15 +26,15 @@ public sealed class ConjuntoApuradoTests
     public void Filtrar_Sugestao_SelecionaCorrespondentes(SugestaoPedida sugestao, int total)
     {
         ConjuntoApurado conjunto = Criar();
-        conjunto.Filtrar(new(sugestao, null)).Total.Should().Be(total);
+        conjunto.Filtrar(new(sugestao, SituacaoDoParecerPedida.Todas, null)).Total.Should().Be(total);
     }
 
     [Fact]
     public void Filtrar_NumeroComSugestao_ExigeCorrespondenciaOrdinal()
     {
         ConjuntoApurado conjunto = Criar();
-        conjunto.Filtrar(new(SugestaoPedida.Deferir, "A")).Total.Should().Be(1);
-        conjunto.Filtrar(new(SugestaoPedida.Deferir, "a")).Total.Should().Be(0);
+        conjunto.Filtrar(new(SugestaoPedida.Deferir, SituacaoDoParecerPedida.Todas, "A")).Total.Should().Be(1);
+        conjunto.Filtrar(new(SugestaoPedida.Deferir, SituacaoDoParecerPedida.Todas, "a")).Total.Should().Be(0);
     }
 
     [Fact]
@@ -105,7 +105,7 @@ public sealed class ConjuntoApuradoTests
     public void Admite_SugestaoENumero_SelecionaLinhaEsperada(SugestaoPedida sugestao, string numero, bool esperada)
     {
         LinhaApurada linha = Criar().Itens.Single(item => item.NumeroDaInscricao == numero);
-        new FiltroDaApuracao(sugestao, numero).Admite(linha).Should().Be(esperada);
+        new FiltroDaApuracao(sugestao, SituacaoDoParecerPedida.Todas, numero).Admite(linha).Should().Be(esperada);
     }
 
     [Theory]

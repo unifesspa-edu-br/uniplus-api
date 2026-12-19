@@ -22,12 +22,53 @@ public sealed class ApuradorDaConsultaTests
     private readonly IApuracaoDaHomologacao _apuracao = Substitute.For<IApuracaoDaHomologacao>();
 
     [Fact]
+    public async Task Apurar_PareceresVigentes_AssociaParecerAPropostaERecusa()
+    {
+        OcorrenciaDaHomologacao ocorrencia = OcorrenciaDaHomologacao.Criar(_processo, "resultado", 1);
+        PrepararInscricoes();
+        PrepararApuracao(ocorrencia);
+        DecisaoVigenteDaInscricao primeiro = new(Guid.NewGuid(), ResultadoDaDecisaoDaHomologacao.Deferida, Guid.NewGuid(), null, DateTimeOffset.UnixEpoch);
+        DecisaoVigenteDaInscricao segundo = new(Guid.NewGuid(), ResultadoDaDecisaoDaHomologacao.Indeferida, Guid.NewGuid(), null, DateTimeOffset.UnixEpoch.AddDays(1));
+        IDecisoesDaHomologacaoRepository decisoes = DecisoesVazias();
+        decisoes.ObterVigentesAsync(ocorrencia, Arg.Any<IReadOnlyCollection<Guid>>(), CancellationToken.None)
+            .Returns(new Dictionary<Guid, DecisaoVigenteDaInscricao> { [_primeira] = primeiro, [_segunda] = segundo });
+        ApuradorDaConsulta servico = new(new(new(_repositorio), new(Substitute.For<IComprovanteDaInscricaoRepository>())), _apuracao, decisoes);
+        Result<ConjuntoApurado> resultado = await servico.ApurarAsync(ocorrencia, 1, DateTimeOffset.UnixEpoch, FiltroDeModalidades.Ausente, CancellationToken.None);
+        resultado.Value!.Itens.Single(item => item.InscricaoId == _primeira).Parecer.Should().Be(primeiro);
+        resultado.Value.Itens.Single(item => item.InscricaoId == _segunda).Parecer.Should().Be(segundo);
+    }
+
+    [Fact]
+    public async Task Apurar_AlcanceDaBanca_ConsultaPareceresUmaVezSomenteParaInscricoesAlcancadas()
+    {
+        OcorrenciaDaHomologacao ocorrencia = OcorrenciaDaHomologacao.Criar(_processo, "resultado", 1);
+        PrepararInscricoes();
+        PrepararApuracaoDaPrimeira(ocorrencia);
+        IComprovanteDaInscricaoRepository comprovantes = Substitute.For<IComprovanteDaInscricaoRepository>();
+        comprovantes.ObterModalidadesDoComprovanteMaisRecenteAsync(Arg.Any<IReadOnlyCollection<Guid>>(), CancellationToken.None)
+            .Returns(new Dictionary<Guid, CodigosDeModalidadeDaInscricao> { [_primeira] = new(["AC"], []), [_segunda] = new(["OUTRA"], []) });
+        IDecisoesDaHomologacaoRepository decisoes = DecisoesVazias();
+        ApuradorDaConsulta servico = new(new(new(_repositorio), new(comprovantes)), _apuracao, decisoes);
+        await servico.ApurarAsync(ocorrencia, 1, DateTimeOffset.UnixEpoch, new FiltroDeModalidades(true, ["AC"]), CancellationToken.None);
+        await decisoes.Received(1).ObterVigentesAsync(ocorrencia,
+            Arg.Is<IReadOnlyCollection<Guid>>(ids => ids.Count == 1 && ids.Contains(_primeira)), CancellationToken.None);
+        await decisoes.Received(1).ObterVigentesAsync(Arg.Any<OcorrenciaDaHomologacao>(), Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>());
+    }
+
+    private void PrepararApuracaoDaPrimeira(OcorrenciaDaHomologacao ocorrencia)
+    {
+        ApuracaoParcialDaHomologacao parcial = new(new(ocorrencia, 1, [new(_primeira, SugestaoDaHomologacao.Deferir, [], null)], []), []);
+        _apuracao.ApurarComRecusasPorInscricaoAsync(ocorrencia, 1, Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<DateTimeOffset>(), CancellationToken.None)
+            .Returns(Result<ApuracaoParcialDaHomologacao>.Success(parcial));
+    }
+
+    [Fact]
     public async Task Apurar_PropostaERecusa_ReuneAsInscricoesComOsNumeros()
     {
         OcorrenciaDaHomologacao ocorrencia = OcorrenciaDaHomologacao.Criar(_processo, "resultado", 1);
         PrepararInscricoes();
         PrepararApuracao(ocorrencia);
-        ApuradorDaConsulta servico = new(new(new(_repositorio), new(Substitute.For<IComprovanteDaInscricaoRepository>())), _apuracao);
+        ApuradorDaConsulta servico = new(new(new(_repositorio), new(Substitute.For<IComprovanteDaInscricaoRepository>())), _apuracao, DecisoesVazias());
         Result<ConjuntoApurado> resultado = await servico.ApurarAsync(ocorrencia, 1, DateTimeOffset.UnixEpoch, Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Bancas.FiltroDeModalidades.Ausente, CancellationToken.None);
         resultado.Value!.Itens.Select(static item => item.NumeroDaInscricao).Should().BeEquivalentTo("A", "B");
         resultado.Value.Itens.Single(item => item.InscricaoId == _segunda).Causa.Should().NotBeNull();
@@ -39,7 +80,7 @@ public sealed class ApuradorDaConsultaTests
     public async Task ApurarAsync_BancaAusente_RetornaVazioSemApurar()
     {
         OcorrenciaDaHomologacao ocorrencia = OcorrenciaDaHomologacao.Criar(_processo, "resultado", 1);
-        ApuradorDaConsulta servico = new(new(new(_repositorio), new(Substitute.For<IComprovanteDaInscricaoRepository>())), _apuracao);
+        ApuradorDaConsulta servico = new(new(new(_repositorio), new(Substitute.For<IComprovanteDaInscricaoRepository>())), _apuracao, DecisoesVazias());
         Result<ConjuntoApurado> resultado = await servico.ApurarAsync(ocorrencia, 1, DateTimeOffset.UnixEpoch, null, CancellationToken.None);
         resultado.Value!.Itens.Should().BeEmpty();
         await _apuracao.DidNotReceiveWithAnyArgs().ApurarComRecusasPorInscricaoAsync(default!, default, default!, default, default);
@@ -52,7 +93,7 @@ public sealed class ApuradorDaConsultaTests
         IComprovanteDaInscricaoRepository comprovantes = Substitute.For<IComprovanteDaInscricaoRepository>();
         comprovantes.ObterModalidadesDoComprovanteMaisRecenteAsync(Arg.Any<IReadOnlyCollection<Guid>>(), CancellationToken.None)
             .Returns(new Dictionary<Guid, CodigosDeModalidadeDaInscricao> { [_primeira] = new(["OUTRA"], []), [_segunda] = new(["OUTRA"], []) });
-        ApuradorDaConsulta servico = new(new(new(_repositorio), new(comprovantes)), _apuracao);
+        ApuradorDaConsulta servico = new(new(new(_repositorio), new(comprovantes)), _apuracao, DecisoesVazias());
         OcorrenciaDaHomologacao ocorrencia = OcorrenciaDaHomologacao.Criar(_processo, "resultado", 1);
         Result<ConjuntoApurado> resultado = await servico.ApurarAsync(ocorrencia, 1, DateTimeOffset.UnixEpoch, new FiltroDeModalidades(true, ["AC"]), CancellationToken.None);
         resultado.Value!.Itens.Should().BeEmpty();
@@ -76,4 +117,12 @@ public sealed class ApuradorDaConsultaTests
 
     private static ResumoDaInscricaoDoProcesso Resumo(Guid id, string numero) =>
         new(id, numero, SituacaoInscricao.Enviada, Guid.Empty, null, null, null, null, null);
+
+    private static IDecisoesDaHomologacaoRepository DecisoesVazias()
+    {
+        IDecisoesDaHomologacaoRepository decisoes = Substitute.For<IDecisoesDaHomologacaoRepository>();
+        decisoes.ObterVigentesAsync(Arg.Any<OcorrenciaDaHomologacao>(), Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>())
+            .Returns(new Dictionary<Guid, DecisaoVigenteDaInscricao>());
+        return decisoes;
+    }
 }

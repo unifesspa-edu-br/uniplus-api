@@ -43,11 +43,11 @@ public sealed class ApuracaoDaHomologacaoController(IQueryBus queryBus, IDomainE
     {
         ArgumentNullException.ThrowIfNull(pedido);
         ArgumentNullException.ThrowIfNull(page);
-        Result<FiltroDaApuracao> filtro = FiltroPedidoDaApuracao.Resolver(pedido.Sugestao, pedido.NumeroDaInscricao);
+        Result<FiltroDaApuracao> filtro = FiltroPedidoDaApuracao.Resolver(pedido.Sugestao, pedido.SituacaoDoParecer, pedido.NumeroDaInscricao);
         if (filtro.IsFailure) return filtro.ToActionResult(mapper);
         Result<ConsultarApuracaoDaHomologacaoResult> resultado = await queryBus.Send(
             new ConsultarApuracaoDaHomologacaoQuery(processoSeletivoId, faseId, bancaId, AtoDaBancaNaRequisicao.Ato(HttpContext),
-                filtro.Value!.Sugestao, filtro.Value.NumeroDaInscricao, new PedidoDaPaginaDaApuracao(page.AfterId, page.AfterSortKey, page.Limit, page.Direction)), cancellationToken).ConfigureAwait(false);
+                filtro.Value!, new PedidoDaPaginaDaApuracao(page.AfterId, page.AfterSortKey, page.Limit, page.Direction)), cancellationToken).ConfigureAwait(false);
         if (resultado.IsFailure) return resultado.ToActionResult(mapper);
         return await ResponderAsync(resultado.Value!, page, pedido.IncluirTotal, cancellationToken).ConfigureAwait(false);
     }
@@ -75,12 +75,12 @@ public sealed class ApuracaoDaHomologacaoController(IQueryBus queryBus, IDomainE
     {
         ArgumentNullException.ThrowIfNull(pedido);
         ArgumentNullException.ThrowIfNull(page);
-        Result<FiltroDaApuracao> filtro = FiltroPedidoDaApuracao.Resolver(pedido.Sugestao, pedido.NumeroDaInscricao);
+        Result<FiltroDaApuracao> filtro = FiltroPedidoDaApuracao.Resolver(pedido.Sugestao, pedido.SituacaoDoParecer, pedido.NumeroDaInscricao);
         if (filtro.IsFailure) return filtro.ToActionResult(mapper);
         if (page.AfterId is null && string.IsNullOrWhiteSpace(Request.Query["limit"].FirstOrDefault())) page = page with { Limit = 1000 };
         Result<ListarIdentificadoresDaApuracaoResult> resultado = await queryBus.Send(
             new ListarIdentificadoresDaApuracaoQuery(processoSeletivoId, faseId, bancaId, AtoDaBancaNaRequisicao.Ato(HttpContext),
-                filtro.Value!.Sugestao, filtro.Value.NumeroDaInscricao, new PedidoDaPaginaDaApuracao(page.AfterId, page.AfterSortKey, page.Limit, page.Direction)), cancellationToken).ConfigureAwait(false);
+                filtro.Value!, new PedidoDaPaginaDaApuracao(page.AfterId, page.AfterSortKey, page.Limit, page.Direction)), cancellationToken).ConfigureAwait(false);
         if (resultado.IsFailure) return resultado.ToActionResult(mapper);
         return await ResponderIdentificadoresAsync(resultado.Value!, page, pedido.IncluirTotal, cancellationToken).ConfigureAwait(false);
     }
