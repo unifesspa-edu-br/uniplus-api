@@ -3,9 +3,9 @@ namespace Unifesspa.UniPlus.Selecao.Application.DTOs.Administrativos;
 using System.Text.Json.Serialization;
 
 using Unifesspa.UniPlus.Application.Abstractions.Respostas;
-using Unifesspa.UniPlus.Selecao.Domain.Services;
 using Unifesspa.UniPlus.Authorization.Projecao;
 using Unifesspa.UniPlus.Kernel.Domain.Enums;
+using Unifesspa.UniPlus.Selecao.Domain.Services;
 
 public sealed record ApuracaoDaInscricaoDto(
     Guid InscricaoId,

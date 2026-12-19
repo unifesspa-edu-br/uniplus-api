@@ -1,6 +1,5 @@
 namespace Unifesspa.UniPlus.Selecao.Application.UnitTests.ConsultaDaApuracao;
 
-using Unifesspa.UniPlus.Selecao.Application.DTOs.Administrativos;
 using System.Text.Json;
 
 using AwesomeAssertions;
@@ -15,6 +14,7 @@ using Unifesspa.UniPlus.Infrastructure.Core.Pagination;
 using Unifesspa.UniPlus.Kernel.Pagination;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Application.Abstractions;
+using Unifesspa.UniPlus.Selecao.Application.DTOs.Administrativos;
 using Unifesspa.UniPlus.Selecao.Application.Permissoes;
 using Unifesspa.UniPlus.Selecao.Application.Queries.HomologacaoDasInscricoes;
 using Unifesspa.UniPlus.Selecao.Application.Services;
@@ -65,8 +65,11 @@ public sealed class PaginacaoDaConsultaTests
         (string chave, Guid id) = primeira.Value!.Proximo!.Value;
         query = query with
         {
-            Pedido = query.Pedido with { Filtro = query.Pedido.Filtro with { SituacaoDoParecer = SituacaoDoParecerPedida.SemParecer },
-                Pagina = new(id, chave, 1, PaginationDirection.Next) }
+            Pedido = query.Pedido with
+            {
+                Filtro = query.Pedido.Filtro with { SituacaoDoParecer = SituacaoDoParecerPedida.SemParecer },
+                Pagina = new(id, chave, 1, PaginationDirection.Next)
+            }
         };
         Func<Task> consultar = async () => await servico.ConsultarAsync(query, CancellationToken.None);
         await consultar.Should().ThrowAsync<CursorAnchorMismatchException>();

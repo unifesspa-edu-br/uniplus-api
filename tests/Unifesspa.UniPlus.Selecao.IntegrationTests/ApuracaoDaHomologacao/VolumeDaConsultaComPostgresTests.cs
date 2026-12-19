@@ -1,10 +1,10 @@
 namespace Unifesspa.UniPlus.Selecao.IntegrationTests.ApuracaoDaHomologacao;
 
-using Unifesspa.UniPlus.Selecao.Application.DTOs.Administrativos;
 using System.Diagnostics;
 
 using AwesomeAssertions;
 
+using Unifesspa.UniPlus.Selecao.Application.DTOs.Administrativos;
 using Unifesspa.UniPlus.Selecao.Application.Queries.HomologacaoDasInscricoes;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.Outbox.Cascading;
 
