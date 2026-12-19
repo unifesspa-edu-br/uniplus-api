@@ -34,6 +34,24 @@ public sealed class AtoAutorizadoDaBancaTests
     private AtoAutorizadoDaBanca? Resolver(ConfiguracaoVigente vigente, string edicao = Edicao) =>
         AtoAutorizadoDaBanca.DaConsultaAoInep(vigente, _etapaDaNota.Id, edicao);
 
+    [Fact]
+    public void RecusaPorConfiguracaoAlterada_VersaoIgual_NaoRecusa()
+    {
+        ConfiguracaoVigente vigente = Vigente(Configuracao([FaseQueConfirmaOInep(Fase, 1, 2026, [BancaDeHomologacao("homologacao")])], _etapaDaNota));
+        AtoAutorizadoDaBanca ato = Resolver(vigente)!;
+
+        ato.RecusaPorConfiguracaoAlterada(vigente.VersaoConfiguracaoId).Should().BeNull();
+    }
+
+    [Fact]
+    public void RecusaPorConfiguracaoAlterada_VersaoDiferente_RecusaConfiguracaoMudou()
+    {
+        ConfiguracaoVigente vigente = Vigente(Configuracao([FaseQueConfirmaOInep(Fase, 1, 2026, [BancaDeHomologacao("homologacao")])], _etapaDaNota));
+        AtoAutorizadoDaBanca ato = Resolver(vigente)!;
+
+        ato.RecusaPorConfiguracaoAlterada(Guid.NewGuid()).Should().Be(AtoAutorizadoDaBanca.ConfiguracaoMudou);
+    }
+
     [Fact(DisplayName = "O ato leva a versão, a fase com a unidade dela e os vínculos da banca da fase")]
     public void UmaBancaNaFase_LevaVersaoUnidadeEVinculos()
     {

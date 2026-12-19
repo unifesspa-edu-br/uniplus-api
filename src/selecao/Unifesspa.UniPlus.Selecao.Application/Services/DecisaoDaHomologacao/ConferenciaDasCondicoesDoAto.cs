@@ -41,7 +41,7 @@ internal sealed class ConferenciaDasCondicoesDoAto(
     private async Task<ConfiguracaoVigente?> ConferirVersaoAsync(AtoAutorizadoDaBanca ato, Guid processoId, DateTimeOffset instante, List<FieldError> recusas, CancellationToken ct)
     {
         Result<ConfiguracaoVigente> lida = await configuracoes.LerAsync(processoId, instante, ct).ConfigureAwait(false);
-        if (lida.IsSuccess && lida.Value!.VersaoConfiguracaoId == ato.VersaoConfiguracaoId) return lida.Value;
+        if (lida.IsSuccess && ato.RecusaPorConfiguracaoAlterada(lida.Value!.VersaoConfiguracaoId) is null) return lida.Value;
         recusas.Add(new(null, AtoAutorizadoDaBanca.ConfiguracaoMudou));
         return null;
     }
