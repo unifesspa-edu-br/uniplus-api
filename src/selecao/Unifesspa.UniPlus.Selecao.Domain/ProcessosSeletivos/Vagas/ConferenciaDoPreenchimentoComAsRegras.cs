@@ -8,6 +8,7 @@ public static class ConferenciaDoPreenchimentoComAsRegras
 {
     private const string CampoOcupacao = "regraDeOcupacao";
     private const string CampoQuadro = "regraDoQuadroDeRemanejamento";
+    private const string CampoMomento = "regraDoMomentoDoRemanejamento";
 
     public static IReadOnlyList<FieldError> Conferir(PreenchimentoDeclarado declarado,
         ItensAceitosDoPreenchimento itens, bool temOfertaAberta)
@@ -16,13 +17,14 @@ public static class ConferenciaDoPreenchimentoComAsRegras
         ArgumentNullException.ThrowIfNull(itens);
         RegraCatalogo? ocupacao = declarado.Ocupacao?.Encontrada;
         RegraCatalogo? quadro = declarado.Quadro?.Encontrada;
-        return [.. ConferirRegras(declarado.Ocupacao, declarado.Quadro), .. ConferirConteudo(itens, ocupacao, quadro),
+        return [.. ConferirRegras(declarado.Ocupacao, declarado.Quadro, declarado.Momento), .. ConferirConteudo(itens, ocupacao, quadro),
             .. ConferirConjuntoAberto(ocupacao, quadro, temOfertaAberta)];
     }
 
-    private static IEnumerable<FieldError> ConferirRegras(RegraCitada? ocupacao, RegraCitada? quadro) =>
+    private static IEnumerable<FieldError> ConferirRegras(RegraCitada? ocupacao, RegraCitada? quadro, RegraCitada? momento) =>
         new[] { RecusaDaRegra(ocupacao, TipoRegra.RegraOcupacaoVagas, CampoOcupacao, "ocupação de vagas"),
-            RecusaDaRegra(quadro, TipoRegra.RegraQuadroRemanejamento, CampoQuadro, "quadro de remanejamento") }.OfType<FieldError>();
+            RecusaDaRegra(quadro, TipoRegra.RegraQuadroRemanejamento, CampoQuadro, "quadro de remanejamento"),
+            RecusaDaRegra(momento, TipoRegra.RegraMomentoRemanejamento, CampoMomento, "momento do remanejamento") }.OfType<FieldError>();
 
     private static FieldError? RecusaDaRegra(RegraCitada? citada, TipoRegra tipo, string campo, string nome) =>
         citada is null ? null : citada.Encontrada is null ? Recusa(campo, PreenchimentoDasVagasErrorCodes.RegraNaoEncontrada, "A regra citada não existe no catálogo.")
