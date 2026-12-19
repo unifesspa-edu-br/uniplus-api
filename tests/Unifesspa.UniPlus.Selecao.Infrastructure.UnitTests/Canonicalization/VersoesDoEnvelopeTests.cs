@@ -25,7 +25,8 @@ public sealed class VersoesDoEnvelopeTests
     [InlineData("0.0.62", true)]
     [InlineData("0.0.63", true)]
     [InlineData("0.0.64", true)]
-    [InlineData("0.0.65", false)]
+    [InlineData("0.0.65", true)]
+    [InlineData("0.0.66", false)]
     public void LeAVersao_VersaoInformada_ReconheceSomenteVersoesAceitas(string versao, bool aceita) =>
         new EnvelopeCodec().LeAVersao(versao).Should().Be(aceita);
 
@@ -75,6 +76,21 @@ public sealed class VersoesDoEnvelopeTests
 
         lido.IsSuccess.Should().BeFalse();
         lido.Error!.Message.Should().Contain("regraDeDivisaoDeVotos").And.Contain("está ausente");
+    }
+
+    [Theory]
+    [InlineData("0.0.64", "preenchimentoDasVagas")]
+    [InlineData("0.0.65", "ordemDeRemanejamento")]
+    public void Reidratar_BlocoDaOutraVersao_Recusa(string versao, string intruso)
+    {
+        SnapshotCanonico snapshot = new SnapshotPublicacaoCanonicalizer().Canonicalizar(ExemploDeConfiguracao.Entrada());
+        JsonObject payload = JsonNode.Parse(snapshot.Bytes)!.AsObject();
+        if (versao == "0.0.65") payload["preenchimentoDasVagas"] = null;
+        else payload[intruso] = null;
+        byte[] bytes = PerfilCanonicoV1.Instancia.Serializar(payload);
+        Result<EnvelopeReidratado> resultado = new EnvelopeCodec().Reidratar(CriarVersao(bytes, payload, versao));
+        resultado.IsFailure.Should().BeTrue();
+        resultado.Error!.Message.Should().Contain(intruso);
     }
 
     private static VersaoConfiguracao CriarVersao(byte[] bytes, JsonObject objeto, string versao)
