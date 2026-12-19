@@ -2,12 +2,15 @@ namespace Unifesspa.UniPlus.Selecao.API.Controllers;
 
 using Microsoft.AspNetCore.Mvc;
 
+using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
+using Unifesspa.UniPlus.Selecao.Application.Services.ConsultaDaApuracao;
+
 /// <summary>Parâmetros da consulta da apuração.</summary>
 public sealed class PedidoDaApuracao
 {
-    [FromQuery(Name = "sugestao")]
+    [FromQuery(Name = "sugestao"), AceitaCodigosDe<SugestaoPedida>]
     public string? Sugestao { get; set; }
-    [FromQuery(Name = "situacaoDoParecer")]
+    [FromQuery(Name = "situacaoDoParecer"), AceitaCodigosDe<SituacaoDoParecerPedida>]
     public string? SituacaoDoParecer { get; set; }
     [FromQuery(Name = "numeroDaInscricao")]
     public string? NumeroDaInscricao { get; set; }
