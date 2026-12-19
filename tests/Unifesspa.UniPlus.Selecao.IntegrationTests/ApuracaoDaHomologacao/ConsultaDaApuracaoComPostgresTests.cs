@@ -1,5 +1,6 @@
 namespace Unifesspa.UniPlus.Selecao.IntegrationTests.ApuracaoDaHomologacao;
 
+using Unifesspa.UniPlus.Selecao.Application.DTOs.Administrativos;
 using AwesomeAssertions;
 
 using Microsoft.Extensions.DependencyInjection;
@@ -30,14 +31,14 @@ public sealed class ConsultaDaApuracaoComPostgresTests(CascadingFixture fixture)
         IServiceProvider servicos = escopo.ServiceProvider;
         AtoAutorizadoDaBanca ato = await ProcessoDoEnemPublicadoDeTeste.AtoDaBancaAsync(servicos, processo.ProcessoId);
         Guid inscricao = await InscreverAsync(servicos, processo, ato.VersaoConfiguracaoId);
-        Result<ConsultarApuracaoDaHomologacaoResult> resultado = await ConsultarAsync(servicos, processo.ProcessoId, ato);
+        Result<ResultadoDaApuracaoPaginada<ApuracaoDaInscricaoDto>> resultado = await ConsultarAsync(servicos, processo.ProcessoId, ato);
         resultado.IsSuccess.Should().BeTrue(resultado.Error?.Message);
         resultado.Value!.Total.Should().Be(1);
         resultado.Value.Itens.Should().ContainSingle().Which.InscricaoId.Should().Be(inscricao);
         resultado.Value.VersaoRegenteId.Should().Be(ato.VersaoConfiguracaoId);
     }
 
-    private static Task<Result<ConsultarApuracaoDaHomologacaoResult>> ConsultarAsync(
+    private static Task<Result<ResultadoDaApuracaoPaginada<ApuracaoDaInscricaoDto>>> ConsultarAsync(
         IServiceProvider servicos, Guid processo, AtoAutorizadoDaBanca ato)
     {
         ConsultarApuracaoDaHomologacaoQuery pedido = new(processo, ato.Fase.FaseId, ato.Vinculos.BancaId, ato,

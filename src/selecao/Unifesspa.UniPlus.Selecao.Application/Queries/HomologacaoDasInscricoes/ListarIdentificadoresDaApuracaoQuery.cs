@@ -9,10 +9,7 @@ using Unifesspa.UniPlus.Selecao.Application.Services.ConsultaDaApuracao;
 
 public sealed record ListarIdentificadoresDaApuracaoQuery(Guid ProcessoSeletivoId, Guid FaseId, Guid BancaId,
     AtoAutorizadoDaBanca Ato, FiltroDaApuracao Filtro, PedidoDaPaginaDaApuracao Pagina)
-    : IQuery<Result<ListarIdentificadoresDaApuracaoResult>>
+    : IQuery<Result<ResultadoDaApuracaoPaginada<IdentificadorDaInscricaoDto>>>
 {
     internal PedidoDaApuracaoPaginada ParaPedido() => new(ProcessoSeletivoId, FaseId, BancaId, Ato, Filtro, Pagina);
 }
-
-public sealed record ListarIdentificadoresDaApuracaoResult(IReadOnlyList<IdentificadorDaInscricaoDto> Itens,
-    (string SortKey, Guid Id)? Anterior, (string SortKey, Guid Id)? Proximo, int Total, Guid VersaoRegenteId, int Ciclo, bool ResultadoPublicado);

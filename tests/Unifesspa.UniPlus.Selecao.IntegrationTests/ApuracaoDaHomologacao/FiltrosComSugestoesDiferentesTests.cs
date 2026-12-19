@@ -1,5 +1,6 @@
 namespace Unifesspa.UniPlus.Selecao.IntegrationTests.ApuracaoDaHomologacao;
 
+using Unifesspa.UniPlus.Selecao.Application.DTOs.Administrativos;
 using AwesomeAssertions;
 
 using Unifesspa.UniPlus.Selecao.Application.Queries.HomologacaoDasInscricoes;
@@ -22,7 +23,7 @@ public sealed class FiltrosComSugestoesDiferentesTests(CascadingFixture fixture)
     {
         await using CenarioDaConsultaComPostgres cenario = await CenarioDaConsultaComPostgres.CriarAsync(fixture);
         Guid[] ids = await SemearRetornoMistoAsync(cenario);
-        ConsultarApuracaoDaHomologacaoResult pagina = await cenario.ConsultarAsync(cenario.Pedido(sugestao: sugestao));
+        ResultadoDaApuracaoPaginada<ApuracaoDaInscricaoDto> pagina = await cenario.ConsultarAsync(cenario.Pedido(sugestao: sugestao));
         pagina.Total.Should().Be(total);
         pagina.Itens.Select(item => item.InscricaoId).Should().BeEquivalentTo(Esperados(ids, sugestao));
     }

@@ -1,5 +1,6 @@
 namespace Unifesspa.UniPlus.Selecao.IntegrationTests.ApuracaoDaHomologacao;
 
+using Unifesspa.UniPlus.Selecao.Application.DTOs.Administrativos;
 using System.Security.Cryptography;
 
 using AwesomeAssertions;
@@ -116,14 +117,14 @@ internal sealed class CenarioDaConsultaComPostgres(AsyncServiceScope escopo,
         new(processo.ProcessoId, ato.Fase.FaseId, ato.Vinculos.BancaId, ato, new(sugestao, SituacaoDoParecerPedida.Todas, numero),
             pagina ?? new(null, null, 3, PaginationDirection.Next));
 
-    public async Task<ConsultarApuracaoDaHomologacaoResult> ConsultarAsync(ConsultarApuracaoDaHomologacaoQuery? pedido = null)
+    public async Task<ResultadoDaApuracaoPaginada<ApuracaoDaInscricaoDto>> ConsultarAsync(ConsultarApuracaoDaHomologacaoQuery? pedido = null)
     {
-        Result<ConsultarApuracaoDaHomologacaoResult> resultado = await ConsultarResultadoAsync(pedido ?? Pedido());
+        Result<ResultadoDaApuracaoPaginada<ApuracaoDaInscricaoDto>> resultado = await ConsultarResultadoAsync(pedido ?? Pedido());
         resultado.IsSuccess.Should().BeTrue(resultado.Error?.Message);
         return resultado.Value!;
     }
 
-    public Task<Result<ConsultarApuracaoDaHomologacaoResult>> ConsultarResultadoAsync(ConsultarApuracaoDaHomologacaoQuery pedido) =>
+    public Task<Result<ResultadoDaApuracaoPaginada<ApuracaoDaInscricaoDto>>> ConsultarResultadoAsync(ConsultarApuracaoDaHomologacaoQuery pedido) =>
         ConsultaDeTeste.ConsultarAsync(Servicos, pedido);
 
     public ValueTask DisposeAsync() => escopo.DisposeAsync();

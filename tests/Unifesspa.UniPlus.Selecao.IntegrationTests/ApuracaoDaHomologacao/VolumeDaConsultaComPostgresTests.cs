@@ -1,5 +1,6 @@
 namespace Unifesspa.UniPlus.Selecao.IntegrationTests.ApuracaoDaHomologacao;
 
+using Unifesspa.UniPlus.Selecao.Application.DTOs.Administrativos;
 using System.Diagnostics;
 
 using AwesomeAssertions;
@@ -20,7 +21,7 @@ public sealed class VolumeDaConsultaComPostgresTests(CascadingFixture fixture, I
         await cenario.InscreverAsync(5000);
         using ContadorDeComandosDaConsulta contador = new(cenario.Banco.ContextId.InstanceId);
         Stopwatch tempo = Stopwatch.StartNew();
-        ConsultarApuracaoDaHomologacaoResult pagina = await cenario.ConsultarAsync();
+        ResultadoDaApuracaoPaginada<ApuracaoDaInscricaoDto> pagina = await cenario.ConsultarAsync();
         tempo.Stop();
         pagina.Total.Should().Be(5000);
         pagina.Itens.Should().HaveCount(3);

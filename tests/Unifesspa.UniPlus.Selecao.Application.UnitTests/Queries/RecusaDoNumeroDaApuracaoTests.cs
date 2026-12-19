@@ -1,5 +1,6 @@
 namespace Unifesspa.UniPlus.Selecao.Application.UnitTests.Queries;
 
+using Unifesspa.UniPlus.Selecao.Application.DTOs.Administrativos;
 using AwesomeAssertions;
 
 using NSubstitute;
@@ -33,11 +34,11 @@ public sealed class RecusaDoNumeroDaApuracaoTests
     [Fact]
     public async Task Consultar_FaseSemResultado_RetornaResultadoNaoDeclarado()
     {
-        Result<ConsultarApuracaoDaHomologacaoResult> resultado = await ConsultarAsync();
+        Result<ResultadoDaApuracaoPaginada<ApuracaoDaInscricaoDto>> resultado = await ConsultarAsync();
         resultado.Error!.Code.Should().Be(HomologacaoDasInscricoesErrorCodes.ResultadoNaoDeclarado);
     }
 
-    private async Task<Result<ConsultarApuracaoDaHomologacaoResult>> ConsultarAsync()
+    private async Task<Result<ResultadoDaApuracaoPaginada<ApuracaoDaInscricaoDto>>> ConsultarAsync()
     {
         ProdutoDaFase[] produtos = [];
         FaseCronograma fase = CriarFase(produtos);

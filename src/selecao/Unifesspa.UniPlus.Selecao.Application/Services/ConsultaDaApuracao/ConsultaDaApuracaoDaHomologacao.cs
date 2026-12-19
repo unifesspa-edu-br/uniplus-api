@@ -14,26 +14,26 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 public sealed class ConsultaDaApuracaoDaHomologacao(ApuracaoPaginadaDaHomologacao apuracao, ProjetorDaApuracao projetor)
 {
-    internal async Task<Result<ConsultarApuracaoDaHomologacaoResult>> ConsultarAsync(ConsultarApuracaoDaHomologacaoQuery query, CancellationToken cancellationToken)
+    internal async Task<Result<ResultadoDaApuracaoPaginada<ApuracaoDaInscricaoDto>>> ConsultarAsync(ConsultarApuracaoDaHomologacaoQuery query, CancellationToken cancellationToken)
     {
         Result<PaginaApuradaDaHomologacao> resultado = await apuracao.ApurarPaginaAsync(query.ParaPedido(), cancellationToken).ConfigureAwait(false);
-        if (resultado.IsFailure) return Result<ConsultarApuracaoDaHomologacaoResult>.ValidationFailure(resultado.Errors);
+        if (resultado.IsFailure) return Result<ResultadoDaApuracaoPaginada<ApuracaoDaInscricaoDto>>.ValidationFailure(resultado.Errors);
         PaginaApuradaDaHomologacao apurada = resultado.Value!;
         ApuracaoDaInscricaoDto[] itens = apurada.Pagina.Itens.Select(linha => ConversaoDaApuracao.Converter(linha)).ToArray();
         await projetor.RegistrarAsync(apurada.Decisoes, apurada.Pagina.Itens, cancellationToken).ConfigureAwait(false);
-        return Result<ConsultarApuracaoDaHomologacaoResult>.Success(new(itens, apurada.Pagina.Anterior, apurada.Pagina.Proximo,
+        return Result<ResultadoDaApuracaoPaginada<ApuracaoDaInscricaoDto>>.Success(new(itens, apurada.Pagina.Anterior, apurada.Pagina.Proximo,
             apurada.Pagina.Total, apurada.VersaoRegenteId, apurada.Ciclo, apurada.ResultadoPublicado));
     }
 
-    internal async Task<Result<ListarIdentificadoresDaApuracaoResult>> ListarIdentificadoresAsync(ListarIdentificadoresDaApuracaoQuery query, CancellationToken cancellationToken)
+    internal async Task<Result<ResultadoDaApuracaoPaginada<IdentificadorDaInscricaoDto>>> ListarIdentificadoresAsync(ListarIdentificadoresDaApuracaoQuery query, CancellationToken cancellationToken)
     {
         Result<PaginaApuradaDaHomologacao> resultado = await apuracao.ApurarPaginaAsync(query.ParaPedido(), cancellationToken).ConfigureAwait(false);
-        if (resultado.IsFailure) return Result<ListarIdentificadoresDaApuracaoResult>.ValidationFailure(resultado.Errors);
+        if (resultado.IsFailure) return Result<ResultadoDaApuracaoPaginada<IdentificadorDaInscricaoDto>>.ValidationFailure(resultado.Errors);
         PaginaApuradaDaHomologacao apurada = resultado.Value!;
         IdentificadorDaInscricaoDto[] itens = apurada.Pagina.Itens.Select(linha =>
             new IdentificadorDaInscricaoDto(linha.InscricaoId, linha.NumeroDaInscricao)).ToArray();
         await projetor.RegistrarAsync(apurada.Decisoes, apurada.Pagina.Itens, cancellationToken).ConfigureAwait(false);
-        return Result<ListarIdentificadoresDaApuracaoResult>.Success(new(itens, apurada.Pagina.Anterior, apurada.Pagina.Proximo,
+        return Result<ResultadoDaApuracaoPaginada<IdentificadorDaInscricaoDto>>.Success(new(itens, apurada.Pagina.Anterior, apurada.Pagina.Proximo,
             apurada.Pagina.Total, apurada.VersaoRegenteId, apurada.Ciclo, apurada.ResultadoPublicado));
     }
 }

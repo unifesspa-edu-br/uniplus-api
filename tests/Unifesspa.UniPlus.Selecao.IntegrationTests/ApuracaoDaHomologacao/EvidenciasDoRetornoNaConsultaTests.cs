@@ -40,7 +40,7 @@ public sealed class EvidenciasDoRetornoNaConsultaTests(CascadingFixture fixture)
         await using CenarioDaConsultaComPostgres cenario = await CenarioDaConsultaComPostgres.CriarAsync(fixture);
         Guid[] ids = await cenario.InscreverAsync(1);
         await new ApoioDoRetornoNaConsulta(cenario).EnviarAsync(ids);
-        ConsultarApuracaoDaHomologacaoResult pagina = await cenario.ConsultarAsync();
+        ResultadoDaApuracaoPaginada<ApuracaoDaInscricaoDto> pagina = await cenario.ConsultarAsync();
         EvidenciaDaCondicaoDto evidencia = pagina.Itens.Single().Alternativas!.Single().Condicoes.Single().Evidencia;
         evidencia.Forma.Codigo.Should().Be("CONSULTA_INCOMPLETA");
         evidencia.PartesRecebidas.Should().Be(0);
@@ -88,7 +88,7 @@ public sealed class EvidenciasDoRetornoNaConsultaTests(CascadingFixture fixture)
 
     private static async Task ConferirAsync(CenarioDaConsultaComPostgres cenario, Guid id, string codigo)
     {
-        ConsultarApuracaoDaHomologacaoResult pagina = await cenario.ConsultarAsync();
+        ResultadoDaApuracaoPaginada<ApuracaoDaInscricaoDto> pagina = await cenario.ConsultarAsync();
         pagina.Itens.Single(item => item.InscricaoId == id).Alternativas!.Single().Condicoes.Single()
             .Evidencia.Forma.Codigo.Should().Be(codigo);
     }
