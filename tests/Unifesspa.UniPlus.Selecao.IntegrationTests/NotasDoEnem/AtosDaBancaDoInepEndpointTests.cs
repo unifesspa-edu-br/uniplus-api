@@ -73,6 +73,7 @@ public sealed class AtosDaBancaDoInepEndpointTests(CascadingFixture fixture)
         using HttpRequestMessage request = new(metodo, new Uri(url, UriKind.Relative)) { Content = corpo };
         request.Headers.Authorization = new AuthenticationHeaderValue(TestAuthHandler.AuthorizationScheme, TestAuthHandler.TokenValue);
         request.Headers.TryAddWithoutValidation(TestAuthHandler.UserIdHeader, conta);
+        request.Headers.TryAddWithoutValidation("Idempotency-Key", Guid.CreateVersion7().ToString("N"));
         return await client.SendAsync(request);
     }
 
@@ -275,21 +276,37 @@ public sealed class AtosDaBancaDoInepEndpointTests(CascadingFixture fixture)
         await ConferirNaoEncontradoAsync(resposta, "quem não pode não chega ao arquivo");
     }
 
-    [Fact(DisplayName = "a edição que nenhuma fase confirma com o INEP é recusada em todos os atos, com o mesmo 404, mesmo para a presidência")]
-    public async Task EdicaoSemFaseQueConsulteOInep_SequenciaDeRecusas()
+    [Fact(DisplayName = "a edição não prevista é recusada em todos os atos com 422, mesmo para a presidência")]
+    public async Task EdicaoNaoPrevista_SequenciaDeRecusas()
     {
         Publicado p = await ProcessoLivreAsync();
         string conta = await ContaNaPresidenciaComAsPermissoesDoInepAsync(p);
-        string edicaoSemFase = Edicoes(p).Replace($"/edicoes-do-enem/{Edicao}", "/edicoes-do-enem/2026", StringComparison.Ordinal);
+        string edicaoSemFase = Edicoes(p).Replace($"/edicoes-do-enem/{Edicao}", "/edicoes-do-enem/2024", StringComparison.Ordinal);
 
         foreach ((HttpMethod metodo, string rota) in AtosDoInep())
         {
-            using HttpResponseMessage resposta = await EnviarAsync(conta, metodo, edicaoSemFase + rota);
-            await ConferirNaoEncontradoAsync(resposta, $"{metodo} {rota}");
+            using HttpResponseMessage resposta = await EnviarAsync(conta, metodo, edicaoSemFase + rota, CorpoDoAto(metodo, rota));
+            await ConferirEdicaoNaoAdmitidaAsync(resposta);
         }
 
         using HttpResponseMessage naEdicaoDaFase = await ListarEnviosAsync(conta, p);
         naEdicaoDaFase.StatusCode.Should().Be(HttpStatusCode.OK);
+    }
+
+    private static HttpContent? CorpoDoAto(HttpMethod metodo, string rota)
+    {
+        if (metodo != HttpMethod.Post) return null;
+        if (rota == "/envios-ao-inep")
+            return JsonContent.Create(new { leiauteCodigo = "INEP_ENEM_ENVIO", leiauteVersao = "v1" });
+        return ApoioDaImportacaoDeNotasDeTeste.Formulario([65], envioId: Guid.CreateVersion7().ToString(), numeroDaParte: "1");
+    }
+
+    private static async Task ConferirEdicaoNaoAdmitidaAsync(HttpResponseMessage resposta)
+    {
+        string corpo = await resposta.Content.ReadAsStringAsync();
+        resposta.StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity, corpo);
+        using JsonDocument documento = JsonDocument.Parse(corpo);
+        documento.RootElement.GetProperty("code").GetString().Should().Be("uniplus.selecao.notas_do_enem.edicao_nao_admitida");
     }
 
     private async Task<string> ContaNaPresidenciaComAsPermissoesDoInepAsync(Publicado p)
@@ -320,8 +337,8 @@ public sealed class AtosDaBancaDoInepEndpointTests(CascadingFixture fixture)
         semLogin.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
     }
 
-    [Fact(DisplayName = "a pessoa designada à banca lista só as edições dessa banca: a edição que nenhuma banca resolve fica de fora")]
-    public async Task ListarEdicoes_DesignadaAUmaBanca_VeSoAsEdicoesDela()
+    [Fact(DisplayName = "a pessoa designada à banca lista as edições previstas pela etapa")]
+    public async Task ListarEdicoes_DesignadaAUmaBanca_VeAsEdicoesDaEtapa()
     {
         Publicado p = await ProcessoLivreAsync();
         string conta = NovaConta();
@@ -330,7 +347,7 @@ public sealed class AtosDaBancaDoInepEndpointTests(CascadingFixture fixture)
 
         using HttpResponseMessage resposta = await ListarEdicoesAsync(conta, p);
 
-        (await CodigosDasEdicoesAsync(resposta)).Should().Equal(Edicao);
+        (await CodigosDasEdicoesAsync(resposta)).Should().Equal(Edicao, "2026");
     }
 
     [Fact(DisplayName = "o titular cuja presidência foi substituída não lista as edições enquanto a substituição vale, e volta a listar quando ela termina")]
@@ -343,7 +360,7 @@ public sealed class AtosDaBancaDoInepEndpointTests(CascadingFixture fixture)
         using HttpResponseMessage depois = await ListarEdicoesAsync(titular, p);
 
         await ConferirNaoEncontradoAsync(durante, "o titular substituído não atua enquanto a substituição vale");
-        (await CodigosDasEdicoesAsync(depois)).Should().Equal(Edicao);
+        (await CodigosDasEdicoesAsync(depois)).Should().Equal(Edicao, "2026");
     }
 
     private async Task RevogarAsync(DesignacaoNaBanca designacao)

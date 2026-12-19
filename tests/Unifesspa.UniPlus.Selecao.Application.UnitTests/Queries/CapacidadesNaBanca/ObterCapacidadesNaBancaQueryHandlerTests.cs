@@ -35,7 +35,6 @@ public sealed class ObterCapacidadesNaBancaQueryHandlerTests
     private readonly IProcessoSeletivoRepository _processos = Substitute.For<IProcessoSeletivoRepository>();
     private readonly IRegistroCodecsEnvelope _codecs = Substitute.For<IRegistroCodecsEnvelope>();
     private readonly IVerificadorDeAcesso _verificador = Substitute.For<IVerificadorDeAcesso>();
-    private readonly EtapaProcesso _etapaDaNota = EtapaDaNota();
 
     public ObterCapacidadesNaBancaQueryHandlerTests() => Responder(ResultadoDoAcesso.Negado);
 
@@ -57,7 +56,7 @@ public sealed class ObterCapacidadesNaBancaQueryHandlerTests
     private void Vigente(params FaseCronograma[] fases)
     {
         VersaoConfiguracao versao = DivulgacaoDeTeste.VersaoSemReferenciaTemporal(_processoId);
-        DivulgacaoDeTeste.ConfigurarDivulgada(_processos, _codecs, versao, Configuracao(fases, _etapaDaNota));
+        DivulgacaoDeTeste.ConfigurarDivulgada(_processos, _codecs, versao, Configuracao(fases, [.. fases.Select(fase => EtapaDaNota(fase.Codigo))]));
         _processos.ObterVersaoVigenteAsync(_processoId, Arg.Any<DateTimeOffset>(), Arg.Any<CancellationToken>()).Returns(versao);
     }
 
@@ -70,7 +69,7 @@ public sealed class ObterCapacidadesNaBancaQueryHandlerTests
             CancellationToken.None);
 
     private static FaseCronograma FaseComUmaBanca(string chave, int ordem = 1) =>
-        FaseQueConfirmaOInep(Fase + ordem, ordem, 2026, [BancaDeHomologacao(chave)]);
+        FaseQueConfirmaOInep(Fase + ordem, ordem, 2026, [BancaDeHomologacao(chave), BancaDeImportacao(chave + "_inep")]);
 
     [Fact(DisplayName = "a presidência concedida liga só gerar e importar; consultar e decidir ficam falsos")]
     public async Task Presidencia_LigaGerarEImportar()
@@ -113,7 +112,7 @@ public sealed class ObterCapacidadesNaBancaQueryHandlerTests
         FaseCronograma primeira = FaseComUmaBanca("homologacao_a", 1);
         FaseCronograma segunda = FaseComUmaBanca("homologacao_b", 2);
         Vigente(primeira, segunda);
-        Guid bancaDaSegunda = segunda.BancasRequeridas.Single().Id;
+        Guid bancaDaSegunda = segunda.BancasRequeridas.Last().Id;
         Permitir(PermissaoSelecao.EnviosInepGerar, bancaDaSegunda);
 
         Result<CapacidadesNaBancaDto> resultado = await ConsultarAsync();
@@ -135,7 +134,7 @@ public sealed class ObterCapacidadesNaBancaQueryHandlerTests
         resultado.Value!.DecidirHomologacao.Should().BeTrue();
         resultado.Value.BancasDeHomologacao.Select(b => b.FaseId).Should().Equal(primeira.Id, segunda.Id);
         resultado.Value.BancasDeHomologacao.Select(b => b.BancaId).Should().Equal(
-            primeira.BancasRequeridas.Single().Id, segunda.BancasRequeridas.Single().Id);
+            primeira.BancasRequeridas.First().Id, segunda.BancasRequeridas.First().Id);
         resultado.Value.BancasDeHomologacao.Should().OnlyContain(b => !string.IsNullOrWhiteSpace(b.Nome));
     }
 
@@ -145,11 +144,11 @@ public sealed class ObterCapacidadesNaBancaQueryHandlerTests
         FaseCronograma primeira = FaseComUmaBanca("homologacao_a", 1);
         FaseCronograma segunda = FaseComUmaBanca("homologacao_b", 2);
         Vigente(primeira, segunda);
-        Permitir(PermissaoSelecao.InscricoesEmitirParecerDeHomologacaoInscricao, segunda.BancasRequeridas.Single().Id);
+        Permitir(PermissaoSelecao.InscricoesEmitirParecerDeHomologacaoInscricao, segunda.BancasRequeridas.First().Id);
 
         Result<CapacidadesNaBancaDto> resultado = await ConsultarAsync();
 
-        resultado.Value!.BancasDeHomologacao.Should().ContainSingle().Which.BancaId.Should().Be(segunda.BancasRequeridas.Single().Id);
+        resultado.Value!.BancasDeHomologacao.Should().ContainSingle().Which.BancaId.Should().Be(segunda.BancasRequeridas.First().Id);
         resultado.Value.DecidirHomologacao.Should().BeTrue();
     }
 
@@ -176,7 +175,7 @@ public sealed class ObterCapacidadesNaBancaQueryHandlerTests
 
     private bool DaBancaDaFase(ResourceContext recurso, FaseCronograma fase) =>
         recurso.ProcessoId == _processoId && recurso.UnidadeProprietariaId == UnidadesDeTeste.Ceps.OrigemId
-        && recurso.Banca!.FaseId == fase.Id && recurso.Banca.BancaId == fase.BancasRequeridas.Single().Id;
+        && recurso.Banca!.FaseId == fase.Id && recurso.Banca.BancaId == fase.BancasRequeridas.Last().Id;
 
     [Fact(DisplayName = "a consulta de capacidade não pede nem registra decisão de acesso")]
     public async Task NaoRegistraAcesso()

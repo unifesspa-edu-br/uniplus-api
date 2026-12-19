@@ -126,9 +126,12 @@ public sealed class MotivosDasFasesNovasNaRetificacaoTests
 
     private static CenarioDeRetificacaoPublicada PublicadoComNotaDoEnem()
     {
-        ProcessoSeletivo processo = DadoCitadoDeTeste.ProcessoQueColetaODado(comItemNovo: false, regraDeHomologacao: HomologacaoDasInscricoesDeTeste.Regra());
+        ProcessoSeletivo processo = DadoCitadoDeTeste.ProcessoQueColetaODado(comItemNovo: false);
         processo.DefinirClassificacao(EtapaDaNotaDoEnemDeTeste.ClassificacaoPelosPesosDoEnem()).IsSuccess.Should().BeTrue();
         EtapaDaNotaDoEnemDeTeste.SubstituirEtapasPorNotaDoEnem(processo);
+        processo.Etapas.Single().DefinirBancas([BancasDeTeste.DaEtapa(TipoDeBanca.ImportacaoDasNotasDoInep)]);
+        processo = ProcessoSeletivo.NascerDoDocumentoDoRascunho(processo.Id, processo.UnidadeAdministradoraOrigemId, processo.Declaracao());
+        ApoioDaRetificacaoDeProduto.DeclararModalidadeDaBancaDaEtapa(processo);
         EtapaDaNotaDoEnemDeTeste.DeclararEdicoesDoEnem(processo, "2025", "2026");
 
         return CenarioDeRetificacaoPublicada.DaVersaoPublicada(processo, Publicar(processo));

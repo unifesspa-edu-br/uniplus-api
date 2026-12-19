@@ -28,6 +28,17 @@ internal static class ConfiguracaoComConsultaAoInepDeTeste
                 [produto ?? ProdutoDaFase.Criar(HomologacaoDasInscricoesDeTeste.ResultadoDaFase, PapelDaPublicacaoPrevista.Definitivo)], edicaoDoExame: edicao, comConfirmacaoDoInep: true),
             bancas).Value!;
 
+    internal static FaseCronograma FaseSemHomologacao(string codigo, BancaRequerida banca) =>
+        FaseCronograma.Criar(Chave("fase_nota"),
+            OrigensDoTipoDeFaseDeTeste.Da(Guid.CreateVersion7(), codigo, OrigemDataFase.NaExecucao, agrupaEtapas: false, permitePedidoDeReenvio: false, coletaInscricao: false, coletaSolicitacaoIsencao: false),
+            new DecisoesDeCronogramaDaFase(1, null, null, UnidadesDeTeste.Ceps), new PublicacoesDaFase([], null), [banca]).Value!;
+
+    internal static BancaRequerida BancaDeImportacao(string chave) =>
+        BancaRequerida.Criar(Chave(chave), TiposDeBancaCopiadosDeTeste.De(TipoDeBanca.ImportacaoDasNotasDoInep), [], BancasDeTeste.Regra());
+
+    internal static BancaDaEtapa BancaDeImportacaoNaEtapa(string chave) =>
+        BancaDaEtapa.Criar(Chave(chave), TiposDeBancaCopiadosDeTeste.De(TipoDeBanca.ImportacaoDasNotasDoInep), BancasDeTeste.Regra());
+
     internal static BancaRequerida BancaDeHomologacao(string chave) =>
         BancaRequerida.Criar(Chave(chave), TiposDeBancaCopiadosDeTeste.De(TipoDeBanca.HomologacaoDasInscricoes), [], BancasDeTeste.Regra());
 

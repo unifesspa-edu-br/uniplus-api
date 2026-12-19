@@ -42,6 +42,7 @@ internal static class ItensDoCronograma
         EtapasNoCronograma.ItemDaFaseDeclaradaPelaEtapa(cronograma, etapas),
         cronograma.ItemDaInscricaoPropria(configuracao.Identidade.OrigemCandidatos),
         .. ExigenciaDaHomologacaoPorOrigem.Itens(configuracao.Identidade.OrigemCandidatos, cronograma, etapas),
+        PrecedenciaDaImportacaoDoInep.Conferir(cronograma, etapas, configuracao.Coleta.OpcoesDeclaradas).NoItem("cronograma_importacao_do_inep_antes_da_homologacao", DimensaoConformidade.Cronograma, "Cronograma: a fase que importa as notas do INEP termina antes da fase que homologa as inscrições"),
         .. cronograma.ItensDaCompletude(contexto.FusoInstitucional),
         cronograma.ItemDasVagasOfertadas(configuracao.Vagas.HaVagasOfertadas),
     ];

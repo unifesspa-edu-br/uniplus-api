@@ -163,6 +163,14 @@ public sealed class EnvelopeCodecEnemEOpcoesTests
         HomologacaoDasInscricoesDeTeste.PublicacoesDaFaseQueHomologa(comConfirmacaoDoInep: comConfirmacaoDoInep),
         bancasRequeridas: [BancasDeTeste.DaHomologacaoDasInscricoesDaFase()]).Value!;
 
+    private static FaseCronograma FaseDeImportacaoDoInep() => FaseCronograma.Criar(
+        Unifesspa.UniPlus.Kernel.Domain.ValueObjects.ChaveLocal.Criar("fase_importacao_inep").Value!,
+        OrigensDoTipoDeFaseDeTeste.Da(Guid.CreateVersion7(), "IMPORTACAO_NOTAS_INEP", OrigemDataFase.NoEdital,
+            agrupaEtapas: true, permitePedidoDeReenvio: false, coletaInscricao: false, coletaSolicitacaoIsencao: false),
+        new DecisoesDeCronogramaDaFase(2, new DateTimeOffset(2025, 12, 1, 0, 0, 0, TimeSpan.Zero),
+            new DateTimeOffset(2025, 12, 31, 0, 0, 0, TimeSpan.Zero), UnidadesDeTeste.Ceps),
+        new PublicacoesDaFase([], null), [BancasDeTeste.DaFase(TipoDeBanca.ImportacaoDasNotasDoInep)]).Value!;
+
     /// <summary>
     /// O menor processo publicável, com a classificação informada e uma etapa só, que é a de nota
     /// do ENEM quando <paramref name="etapaDeNotaDoEnem"/> é verdadeiro.
@@ -189,10 +197,11 @@ public sealed class EnvelopeCodecEnemEOpcoesTests
     {
         processo.DefinirCronogramaFases([
             FaseDeResultadoFinal(comConfirmacaoDoInep: etapaDeNotaDoEnem),
+            .. etapaDeNotaDoEnem ? [FaseDeImportacaoDoInep()] : Array.Empty<FaseCronograma>(),
         ], [], new([])).IsSuccess.Should().BeTrue();
         processo.DefinirEtapas([
             EtapaProcesso.Criar(Unifesspa.UniPlus.Kernel.Domain.ValueObjects.ChaveLocal.Criar("etapa").Value!,
-                new IdentificacaoDaEtapa(Nome: "Prova Objetiva", Carater: CaraterEtapa.Classificatoria, TipoEtapa: TipoEtapaSnapshot.Criar(new Guid("019fee1e-7000-7000-8000-000000000001"), "PROVA_OBJETIVA", "Prova Objetiva", admitePontuacao: true, admiteEliminacao: true, notaDeOrigemNoEnem: etapaDeNotaDoEnem, exigeCorrecaoIndependente: false).Value!, Ordem: 1, FaseCodigo: "RESULTADO_FINAL"),
+                new IdentificacaoDaEtapa(Nome: "Prova Objetiva", Carater: CaraterEtapa.Classificatoria, TipoEtapa: TipoEtapaSnapshot.Criar(new Guid("019fee1e-7000-7000-8000-000000000001"), "PROVA_OBJETIVA", "Prova Objetiva", admitePontuacao: true, admiteEliminacao: true, notaDeOrigemNoEnem: etapaDeNotaDoEnem, exigeCorrecaoIndependente: false).Value!, Ordem: 1, FaseCodigo: etapaDeNotaDoEnem ? "IMPORTACAO_NOTAS_INEP" : "RESULTADO_FINAL"),
                 new DeclaracaoDaAvaliacaoDaEtapa(Peso: 1m, NotaMinima: null, NotaMaxima: etapaDeNotaDoEnem ? null : 10m, PassoDoLancamento: null, FormaDeAvaliacao: etapaDeNotaDoEnem ? null : FormaDeAvaliacao.Objetiva, RegraConsolidacao: null, EscalaDeAtendimento: null)).Value!,
         ], new([])).IsSuccess.Should().BeTrue();
     }

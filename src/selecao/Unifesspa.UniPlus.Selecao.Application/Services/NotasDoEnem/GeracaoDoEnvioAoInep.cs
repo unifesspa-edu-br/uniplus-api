@@ -27,21 +27,22 @@ public sealed class GeracaoDoEnvioAoInep(ResolvedorDoEscopoDeNotasDoEnem escopos
         Result<EscopoDeNotasDoEnem> escopo = await escopos.ResolverAsync(
             command.ProcessoSeletivoId, command.EtapaProcessoId, command.Edicao,
             command.AtoAutorizado.VersaoConfiguracaoId, exigeNotaDoEnem: true, cancellationToken).ConfigureAwait(false);
-        List<FieldError> recusas = ConferirAsRecusas(escopo, leiaute, agora);
+        List<FieldError> recusas = ConferirAsRecusas(escopo, leiaute, command.AtoAutorizado.Fase.FaseId, agora);
         return recusas.Count > 0 ? Result<GeracaoDeEnvioDto>.ValidationFailure(recusas)
             : await RegistrarAGeracaoAsync(command, leiaute.Value!, agora, cancellationToken).ConfigureAwait(false);
     }
 
     private List<FieldError> ConferirAsRecusas(Result<EscopoDeNotasDoEnem> escopo,
-        Result<ILeiauteDeArquivoDoInep> leiaute, DateTimeOffset agora)
+        Result<ILeiauteDeArquivoDoInep> leiaute, Guid faseId, DateTimeOffset agora)
     {
-        List<FieldError> recusas = [.. escopo.Errors, .. leiaute.Errors];
+        List<FieldError> recusas = [.. escopo.Errors];
+        DomainError? periodo = escopo.IsSuccess
+            ? ResolvedorDoEscopoDeNotasDoEnem.ConferirPeriodoDaFase(escopo.Value!, faseId, agora) : null;
+        if (periodo is not null) recusas.Add(new FieldError(null, periodo));
+        recusas.AddRange(leiaute.Errors);
         DomainError? encerramento = escopo.IsSuccess
             ? ResolvedorDoEscopoDeNotasDoEnem.ConferirInscricoesEncerradas(escopo.Value!, agora, fuso) : null;
-        if (encerramento is not null)
-        {
-            recusas.Add(new FieldError(null, encerramento));
-        }
+        if (encerramento is not null) recusas.Add(new FieldError(null, encerramento));
         return recusas;
     }
 

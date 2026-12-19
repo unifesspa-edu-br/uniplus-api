@@ -24,7 +24,6 @@ public sealed class ParteRecusadaNomeadaNasBancasTests
     [Theory]
     [InlineData(null, "cronograma_homologacao_das_inscricoes_com_banca")]
     [InlineData(null, "cronograma_importacao_externa_com_banca_de_importacao_de_candidatos")]
-    [InlineData(OrigemCandidatos.InscricaoPropria, "cronograma_homologacao_das_inscricoes_com_banca")]
     [InlineData(OrigemCandidatos.ImportacaoExterna, "cronograma_importacao_externa_com_banca_de_importacao_de_candidatos")]
     public void Item_SemParteRecusada_NaoNomeiaDeclaracao(OrigemCandidatos? origem, string codigo)
     {
@@ -33,6 +32,16 @@ public sealed class ParteRecusadaNomeadaNasBancasTests
 
         item.Ok.Should().BeFalse();
         item.Mensagem.Should().NotContain("com declaração recusada");
+    }
+
+    [Fact]
+    public void Item_InscricaoPropriaSemHomologacao_Atendido()
+    {
+        ItemConformidade item = ConferenciaDasBancas.Itens(OrigemCandidatos.InscricaoPropria,
+            CronogramaDoProcesso.Do([]), EtapasDoProcesso.Das([]), NenhumLido)
+            .Single(static item => item.Codigo == "cronograma_homologacao_das_inscricoes_com_banca");
+
+        item.Ok.Should().BeTrue();
     }
 
     [Theory]

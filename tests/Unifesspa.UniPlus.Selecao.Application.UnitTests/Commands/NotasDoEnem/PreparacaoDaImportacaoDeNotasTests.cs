@@ -28,7 +28,7 @@ public sealed class PreparacaoDaImportacaoDeNotasTests
         _fuso, new RelogioFixo(CenarioDoEnemDeTeste.DepoisDoEncerramento), new(_geracoes), _inscritos);
 
     private ImportarNotasDoEnemCommand Comando(Guid etapa, string leiaute, string? envio, string? parte) =>
-        new(_cenario.ProcessoId, etapa, "2025", _cenario.VersaoId, leiaute, "v1", Bytes([Linha(PersonasDeTeste.Candidatas[0], 1)]), new(envio, parte));
+        new(_cenario.ProcessoId, etapa, "2025", _cenario.AtoAutorizado(), leiaute, "v1", Bytes([Linha(PersonasDeTeste.Candidatas[0], 1)]), new(envio, parte));
 
     [Fact]
     public async Task PrepararAsync_ParteAusenteEEscopoInvalido_AcumulaESaltaEncerramento()
@@ -92,6 +92,18 @@ public sealed class PreparacaoDaImportacaoDeNotasTests
         resultado.IsSuccess.Should().BeTrue(resultado.Error?.Message);
         resultado.Value!.Parte.Should().Be(new ParteInformadaDoRetorno(envio, 1));
         await _indices.Received(1).CalcularAsync(Arg.Any<IReadOnlyCollection<string>>(), Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task PrepararAsync_ForaDoPeriodoEInscricoesAbertas_RecusaPeloPeriodo()
+    {
+        DateTimeOffset agora = CenarioDoEnemDeTeste.DepoisDoEncerramento.AddDays(31);
+        _cenario.ProrrogarInscricoesAte(agora.AddDays(1));
+        _fuso.Resolver().Returns(Result<TimeZoneInfo>.Success(TimeZoneInfo.Utc));
+        PreparacaoDaImportacaoDeNotas preparacao = new(_cenario.Escopos(agora), _indices, _fuso, new RelogioFixo(agora), new(_geracoes), _inscritos);
+        Result<ImportacaoDeNotasPreparada> resultado = await preparacao.PrepararAsync(
+            Comando(_cenario.EtapaDoEnem.Id, "INEP_ENEM_RETORNO", ConfigurarEnvio().ToString(), "1"), CancellationToken.None);
+        resultado.Errors.Select(erro => erro.Error.Code).Should().Equal(NotasDoEnemErrorCodes.ForaDoPeriodoDaFase, NotasDoEnemErrorCodes.InscricoesEmAndamento);
     }
     private Guid ConfigurarEnvio()
     {

@@ -24,7 +24,7 @@ public sealed class AtoAutorizadoDaBancaTests
     private const string Fase = "HOMOLOGACAO";
     private const string Edicao = "2026";
 
-    private readonly EtapaProcesso _etapaDaNota = EtapaDaNota();
+    private readonly EtapaProcesso _etapaDaNota = EtapaDaNota(Fase);
 
     private static ConfiguracaoVigente Vigente(ConfiguracaoPublicada configuracao, Guid? versaoId = null) => new(
         versaoId ?? Guid.CreateVersion7(), 1, configuracao,
@@ -32,12 +32,12 @@ public sealed class AtoAutorizadoDaBancaTests
         new Dictionary<string, TipoDeAtoCongelado>());
 
     private AtoAutorizadoDaBanca? Resolver(ConfiguracaoVigente vigente, string edicao = Edicao) =>
-        AtoAutorizadoDaBanca.DaConsultaAoInep(vigente, _etapaDaNota.Id, edicao);
+        AtoAutorizadoDaBanca.DaConsultaAoInep(vigente, _etapaDaNota.Id);
 
     [Fact]
     public void RecusaPorConfiguracaoAlterada_VersaoIgual_NaoRecusa()
     {
-        ConfiguracaoVigente vigente = Vigente(Configuracao([FaseQueConfirmaOInep(Fase, 1, 2026, [BancaDeHomologacao("homologacao")])], _etapaDaNota));
+        ConfiguracaoVigente vigente = Vigente(Configuracao([FaseQueConfirmaOInep(Fase, 1, 2026, [BancaDeImportacao("importacao")])], _etapaDaNota));
         AtoAutorizadoDaBanca ato = Resolver(vigente)!;
 
         ato.RecusaPorConfiguracaoAlterada(vigente.VersaoConfiguracaoId).Should().BeNull();
@@ -46,7 +46,7 @@ public sealed class AtoAutorizadoDaBancaTests
     [Fact]
     public void RecusaPorConfiguracaoAlterada_VersaoDiferente_RecusaConfiguracaoMudou()
     {
-        ConfiguracaoVigente vigente = Vigente(Configuracao([FaseQueConfirmaOInep(Fase, 1, 2026, [BancaDeHomologacao("homologacao")])], _etapaDaNota));
+        ConfiguracaoVigente vigente = Vigente(Configuracao([FaseQueConfirmaOInep(Fase, 1, 2026, [BancaDeImportacao("importacao")])], _etapaDaNota));
         AtoAutorizadoDaBanca ato = Resolver(vigente)!;
 
         ato.RecusaPorConfiguracaoAlterada(Guid.NewGuid()).Should().Be(AtoAutorizadoDaBanca.ConfiguracaoMudou);
@@ -55,7 +55,7 @@ public sealed class AtoAutorizadoDaBancaTests
     [Fact(DisplayName = "O ato leva a versão, a fase com a unidade dela e os vínculos da banca da fase")]
     public void UmaBancaNaFase_LevaVersaoUnidadeEVinculos()
     {
-        BancaRequerida banca = BancaDeHomologacao("homologacao");
+        BancaRequerida banca = BancaDeImportacao("homologacao");
         FaseCronograma fase = FaseQueConfirmaOInep(Fase, 1, 2026, [banca]);
         ConfiguracaoVigente vigente = Vigente(Configuracao([fase], _etapaDaNota));
 
@@ -71,11 +71,11 @@ public sealed class AtoAutorizadoDaBancaTests
     [Fact(DisplayName = "A banca da etapa leva a etapa nos vínculos")]
     public void BancaDaEtapa_LevaAEtapa()
     {
-        BancaDaEtapa banca = BancaDeHomologacaoNaEtapa("homologacao_da_etapa");
-        EtapaProcesso etapaDaBanca = Etapa("analise", "ANALISE", notaDeOrigemNoEnem: false, Fase, [banca]);
-        ConfiguracaoVigente vigente = Vigente(Configuracao([FaseQueConfirmaOInep(Fase, 1, 2026, [])], _etapaDaNota, etapaDaBanca));
+        BancaDaEtapa banca = BancaDeImportacaoNaEtapa("homologacao_da_etapa");
+        EtapaProcesso etapaDaBanca = EtapaDaNota(Fase, banca);
+        ConfiguracaoVigente vigente = Vigente(Configuracao([FaseQueConfirmaOInep(Fase, 1, 2026, [])], etapaDaBanca));
 
-        AtoAutorizadoDaBanca ato = Resolver(vigente)!;
+        AtoAutorizadoDaBanca ato = AtoAutorizadoDaBanca.DaConsultaAoInep(vigente, etapaDaBanca.Id)!;
 
         ato.Vinculos.BancaId.Should().Be(banca.Id);
         ato.Vinculos.EtapaId.Should().Be(etapaDaBanca.Id);
@@ -84,38 +84,25 @@ public sealed class AtoAutorizadoDaBancaTests
     [Fact(DisplayName = "A unidade é a da fase na versão, mesmo quando outra unidade conduz outra fase")]
     public void UnidadeEDaFaseDaBanca()
     {
-        FaseCronograma fase = FaseQueConfirmaOInep(Fase, 1, 2026, [BancaDeHomologacao("homologacao")], unidade: UnidadesDeTeste.Cga);
-        FaseCronograma outra = FaseQueConfirmaOInep("HOMOLOGACAO_FINAL", 2, 2025, [BancaDeHomologacao("homologacao_b")], unidade: UnidadesDeTeste.Ceps);
+        FaseCronograma fase = FaseQueConfirmaOInep(Fase, 1, 2026, [BancaDeImportacao("homologacao")], unidade: UnidadesDeTeste.Cga);
+        FaseCronograma outra = FaseQueConfirmaOInep("HOMOLOGACAO_FINAL", 2, 2025, [BancaDeImportacao("homologacao_b")], unidade: UnidadesDeTeste.Ceps);
 
         Resolver(Vigente(Configuracao([fase, outra], _etapaDaNota)))!.Fase.UnidadeId.Should().Be(UnidadesDeTeste.Cga.OrigemId);
     }
 
     [Fact(DisplayName = "A fase sem unidade deixa o ato sem contexto")]
     public void FaseSemUnidade_NaoResolve() =>
-        Resolver(Vigente(Configuracao([FaseQueConfirmaOInep(Fase, 1, 2026, [BancaDeHomologacao("homologacao")], semUnidade: true)], _etapaDaNota))).Should().BeNull();
-
-    [Fact(DisplayName = "A edição sem fase que confirme o INEP deixa o ato sem contexto")]
-    public void EdicaoSemFase_NaoResolve() =>
-        Resolver(Vigente(Configuracao([FaseQueConfirmaOInep(Fase, 1, 2026, [BancaDeHomologacao("homologacao")])], _etapaDaNota)), "2025").Should().BeNull();
-
-    [Fact(DisplayName = "A edição em duas fases deixa o ato sem contexto")]
-    public void EdicaoEmDuasFases_NaoResolve()
-    {
-        FaseCronograma primeira = FaseQueConfirmaOInep(Fase, 1, 2026, [BancaDeHomologacao("homologacao_a")]);
-        FaseCronograma segunda = FaseQueConfirmaOInep("HOMOLOGACAO_FINAL", 2, 2026, [BancaDeHomologacao("homologacao_b")]);
-
-        Resolver(Vigente(Configuracao([primeira, segunda], _etapaDaNota))).Should().BeNull();
-    }
+        Resolver(Vigente(Configuracao([FaseQueConfirmaOInep(Fase, 1, 2026, [BancaDeImportacao("homologacao")], semUnidade: true)], _etapaDaNota))).Should().BeNull();
 
     [Fact(DisplayName = "A ambiguidade entre bancas deixa o ato sem contexto")]
     public void Ambiguidade_NaoResolve() =>
-        Resolver(Vigente(Configuracao([FaseQueConfirmaOInep(Fase, 1, 2026, [BancaDeHomologacao("homologacao_a"), BancaDeHomologacao("homologacao_b")])], _etapaDaNota))).Should().BeNull();
+        Resolver(Vigente(Configuracao([FaseQueConfirmaOInep(Fase, 1, 2026, [BancaDeImportacao("homologacao_a"), BancaDeImportacao("homologacao_b")])], _etapaDaNota))).Should().BeNull();
 
     [Fact(DisplayName = "A versão retificada depois da preparação resolve pela própria configuração, e o ato leva a versão dela")]
     public void VersaoRetificada_ResolveOutraBancaEOutraVersao()
     {
-        BancaRequerida antes = BancaDeHomologacao("homologacao_a");
-        BancaRequerida depois = BancaDeHomologacao("homologacao_b");
+        BancaRequerida antes = BancaDeImportacao("homologacao_a");
+        BancaRequerida depois = BancaDeImportacao("homologacao_b");
         ConfiguracaoVigente preparada = Vigente(Configuracao([FaseQueConfirmaOInep(Fase, 1, 2026, [antes])], _etapaDaNota));
         ConfiguracaoVigente retificada = Vigente(Configuracao([FaseQueConfirmaOInep(Fase, 1, 2026, [depois])], _etapaDaNota));
         ConfiguracaoVigente ambigua = Vigente(Configuracao([FaseQueConfirmaOInep(Fase, 1, 2026, [antes, depois])], _etapaDaNota));
@@ -129,9 +116,9 @@ public sealed class AtoAutorizadoDaBancaTests
     [Fact(DisplayName = "Os contextos elegíveis são um por banca de fase que consulta o INEP, cada um com a unidade da própria fase")]
     public void Contextos_UmPorBancaComAUnidadeDaFase()
     {
-        FaseCronograma primeira = FaseQueConfirmaOInep(Fase, 1, 2025, [BancaDeHomologacao("homologacao_a")], unidade: UnidadesDeTeste.Ceps);
-        FaseCronograma segunda = FaseQueConfirmaOInep("HOMOLOGACAO_FINAL", 2, 2026, [BancaDeHomologacao("homologacao_b")], unidade: UnidadesDeTeste.Cga);
-        ConfiguracaoVigente vigente = Vigente(Configuracao([primeira, segunda], _etapaDaNota));
+        FaseCronograma primeira = FaseQueConfirmaOInep(Fase, 1, 2025, [BancaDeImportacao("homologacao_a")], unidade: UnidadesDeTeste.Ceps);
+        FaseCronograma segunda = FaseQueConfirmaOInep("HOMOLOGACAO_FINAL", 2, 2026, [BancaDeImportacao("homologacao_b")], unidade: UnidadesDeTeste.Cga);
+        ConfiguracaoVigente vigente = Vigente(Configuracao([primeira, segunda], _etapaDaNota, EtapaDaNota("HOMOLOGACAO_FINAL")));
 
         IReadOnlyList<AtoAutorizadoDaBanca> contextos = AtoAutorizadoDaBanca.ContextosDaConsultaAoInep(vigente);
 
@@ -143,9 +130,9 @@ public sealed class AtoAutorizadoDaBancaTests
     [Fact(DisplayName = "Os contextos elegíveis deixam de fora a fase ambígua e a fase sem unidade")]
     public void Contextos_SemAAmbiguaENemASemUnidade()
     {
-        FaseCronograma resolvida = FaseQueConfirmaOInep(Fase, 1, 2025, [BancaDeHomologacao("homologacao_a")]);
-        FaseCronograma ambigua = FaseQueConfirmaOInep("HOMOLOGACAO_B", 2, 2026, [BancaDeHomologacao("homologacao_b"), BancaDeHomologacao("homologacao_c")]);
-        FaseCronograma semUnidade = FaseQueConfirmaOInep("HOMOLOGACAO_C", 3, 2027, [BancaDeHomologacao("homologacao_d")], semUnidade: true);
+        FaseCronograma resolvida = FaseQueConfirmaOInep(Fase, 1, 2025, [BancaDeImportacao("homologacao_a")]);
+        FaseCronograma ambigua = FaseQueConfirmaOInep("HOMOLOGACAO_B", 2, 2026, [BancaDeImportacao("homologacao_b"), BancaDeImportacao("homologacao_c")]);
+        FaseCronograma semUnidade = FaseQueConfirmaOInep("HOMOLOGACAO_C", 3, 2027, [BancaDeImportacao("homologacao_d")], semUnidade: true);
 
         AtoAutorizadoDaBanca.ContextosDaConsultaAoInep(Vigente(Configuracao([resolvida, ambigua, semUnidade], _etapaDaNota)))
             .Select(ato => ato.Fase.FaseId).Should().Equal(resolvida.Id);

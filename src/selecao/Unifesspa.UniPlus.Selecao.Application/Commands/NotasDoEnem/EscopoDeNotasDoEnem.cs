@@ -1,6 +1,7 @@
 namespace Unifesspa.UniPlus.Selecao.Application.Commands.NotasDoEnem;
 
 using Domain.Entities;
+using Domain.Enums;
 using Domain.Errors;
 using Domain.Leiautes;
 using Domain.Services;
@@ -96,7 +97,17 @@ public sealed class ResolvedorDoEscopoDeNotasDoEnem(ConfiguracaoVigenteDoProcess
     private static DomainError? ConferirEdicao(ConfiguracaoPublicada configuracao, string edicao) =>
         configuracao.Coleta.OpcoesDeclaradas.Any(o => string.Equals(o.DadoCodigo, EdicaoDoEnem.Dado, StringComparison.Ordinal)
             && string.Equals(o.Codigo, edicao, StringComparison.Ordinal))
-            ? null : new(NotasDoEnemErrorCodes.EdicaoNaoAdmitida, "A edição informada não é uma das edições do ENEM que o processo admite.");
+            ? null : new(NotasDoEnemErrorCodes.EdicaoNaoAdmitida, "A edição do exame não está entre as edições previstas para a etapa.");
+
+    public static DomainError? ConferirPeriodoDaFase(EscopoDeNotasDoEnem escopo, Guid faseId, DateTimeOffset agora)
+    {
+        ArgumentNullException.ThrowIfNull(escopo);
+        FaseCronograma? fase = escopo.Configuracao.Cronograma.CronogramaFases.FirstOrDefault(fase => fase.Id == faseId);
+        JanelaDeTempo periodo = new(fase?.Inicio, fase?.Fim);
+        return periodo.Completa && periodo.PosicaoDe(agora) == PosicaoNaJanela.Dentro
+            ? null : new(NotasDoEnemErrorCodes.ForaDoPeriodoDaFase,
+                "A fase da banca de importação das notas do INEP está fora do período publicado. Gere, baixe ou importe dentro do período da fase.");
+    }
 
     public static DomainError? ConferirInscricoesEncerradas(
         EscopoDeNotasDoEnem escopo, DateTimeOffset agora, IResolvedorFusoInstitucional resolvedorFuso)

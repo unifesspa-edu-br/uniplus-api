@@ -78,20 +78,20 @@ public sealed class ExigenciaDaHomologacaoPorOrigemTests
         Itens(null, cronograma, SemEtapas).Should().Equal(false, false, true);
     }
 
-    [Fact(DisplayName = "Inscrição própria sem fase que tem a regra é recusada em fases, mesmo com a fase de coleta")]
-    public void InscricaoPropria_SemFaseComARegra_Recusa()
+    [Fact(DisplayName = "Inscrição própria sem fase que tem a regra é aceita")]
+    public void InscricaoPropria_SemFaseComARegra_Aceita()
     {
         CronogramaDoProcesso cronograma = Cronograma(Coleta(1), new ModeloDeFase("CLASSIFICACAO", 2));
 
         Causas(OrigemCandidatos.InscricaoPropria, cronograma, SemEtapas)
-            .Should().Equal(("fases", ProcessoSeletivoErrorCodes.InscricaoPropriaSemHomologacaoDasInscricoes));
+            .Should().BeEmpty();
     }
 
-    [Fact(DisplayName = "Inscrição própria que usa a nota do ENEM e não tem fase com a regra sai com o código da importação de exame")]
-    public void ImportacaoDeExame_SemFaseComARegra_RecusaComOCodigoDoExame()
+    [Fact(DisplayName = "Inscrição própria com nota do ENEM sem fase com a regra é aceita")]
+    public void ImportacaoDeExame_SemFaseComARegra_Aceita()
     {
         Causas(OrigemCandidatos.InscricaoPropria, Cronograma(Coleta(1)), ComNotaDoEnem)
-            .Should().Equal(("fases", ProcessoSeletivoErrorCodes.ImportacaoDeExameSemHomologacaoDasInscricoes));
+            .Should().BeEmpty();
     }
 
     [Fact(DisplayName = "Importação externa sem fase com a regra é recusada sem exigir fase de coleta")]
@@ -112,13 +112,13 @@ public sealed class ExigenciaDaHomologacaoPorOrigemTests
         Causas(OrigemCandidatos.InscricaoPropria, cronograma, SemEtapas).Should().BeEmpty();
     }
 
-    [Fact(DisplayName = "A fase HOMOLOGACAO_RESULTADO_FINAL sem a regra não satisfaz: o que vale é a regra, e não o nome")]
-    public void InscricaoPropria_FaseDoResultadoFinalSemARegra_NaoSatisfaz()
+    [Fact(DisplayName = "Na inscrição própria a fase do resultado final sem regra é aceita")]
+    public void InscricaoPropria_FaseDoResultadoFinalSemARegra_Aceita()
     {
         CronogramaDoProcesso cronograma = Cronograma(Coleta(1), new ModeloDeFase("HOMOLOGACAO_RESULTADO_FINAL", 2));
 
         Causas(OrigemCandidatos.InscricaoPropria, cronograma, SemEtapas)
-            .Should().Equal(("fases", ProcessoSeletivoErrorCodes.InscricaoPropriaSemHomologacaoDasInscricoes));
+            .Should().BeEmpty();
     }
 
     [Fact(DisplayName = "A fase que tem a regra sem declarar o tipo de decisão satisfaz: a falta do tipo é conferida na cobertura dos motivos")]
@@ -268,8 +268,8 @@ public sealed class ExigenciaDaHomologacaoPorOrigemTests
     {
         CronogramaDoProcesso cronograma = CronogramaLido(ComPartesRecusadas("fases"), Coleta(1));
 
-        Causas(OrigemCandidatos.InscricaoPropria, cronograma, SemEtapas).Should().BeEmpty();
-        Itens(OrigemCandidatos.InscricaoPropria, cronograma, SemEtapas)[ItemDaFase].Should().BeFalse();
+        Causas(OrigemCandidatos.ImportacaoExterna, cronograma, SemEtapas).Should().BeEmpty();
+        Itens(OrigemCandidatos.ImportacaoExterna, cronograma, SemEtapas)[ItemDaFase].Should().BeFalse();
     }
 
     [Fact(DisplayName = "A leitura que recusou fase inteira não impede aceitar a regra que alguma fase aceita já tem")]
@@ -280,14 +280,14 @@ public sealed class ExigenciaDaHomologacaoPorOrigemTests
         Itens(OrigemCandidatos.InscricaoPropria, cronograma, SemEtapas)[ItemDaFase].Should().BeTrue();
     }
 
-    [Fact(DisplayName = "Com nota do ENEM e nenhuma condição de retorno do INEP, a regra é recusada em alternativas da fase")]
-    public void NotaDoEnem_SemConfirmacaoDoInep_Recusa()
+    [Fact(DisplayName = "Com nota do ENEM a confirmação do INEP é opcional")]
+    public void NotaDoEnem_SemConfirmacaoDoInep_Aceita()
     {
         ModeloDeFase comInep = Homologa(1, RegraComInep());
         ModeloDeFase semInep = Homologa(2, RegraVazia());
 
         Causas(OrigemCandidatos.InscricaoPropria, Cronograma(Coleta(1), comInep, semInep), ComNotaDoEnem)
-            .Should().Equal(("fases[2].regraDeHomologacao.alternativas", HomologacaoDasInscricoesErrorCodes.ConfirmacaoDoInepAusente));
+            .Should().BeEmpty();
     }
 
     [Fact(DisplayName = "Com nota do ENEM, a confirmação do INEP basta, com ou sem enquadramento na alternativa")]
@@ -301,13 +301,13 @@ public sealed class ExigenciaDaHomologacaoPorOrigemTests
         Causas(OrigemCandidatos.InscricaoPropria, Cronograma(Coleta(1), Homologa(2, comEnquadramentoNasDuasAlternativas)), ComNotaDoEnem).Should().BeEmpty();
     }
 
-    [Fact(DisplayName = "Com nota do ENEM, a regra vazia é recusada por não ter a confirmação do INEP")]
-    public void NotaDoEnem_RegraVazia_Recusa()
+    [Fact(DisplayName = "Com nota do ENEM, a regra vazia é aceita")]
+    public void NotaDoEnem_RegraVazia_Aceita()
     {
         CronogramaDoProcesso cronograma = Cronograma(Coleta(1), Homologa(2, RegraVazia()));
 
         Causas(OrigemCandidatos.InscricaoPropria, cronograma, ComNotaDoEnem)
-            .Should().Equal(("fases[1].regraDeHomologacao.alternativas", HomologacaoDasInscricoesErrorCodes.ConfirmacaoDoInepAusente));
+            .Should().BeEmpty();
     }
 
     [Fact(DisplayName = "Sem nota do ENEM o processo não é obrigado a ter a confirmação do INEP, nem com a regra vazia")]
@@ -337,13 +337,13 @@ public sealed class ExigenciaDaHomologacaoPorOrigemTests
         Itens(OrigemCandidatos.ImportacaoExterna, cronograma, ComNotaDoEnem).Should().Equal(false, false, false);
     }
 
-    [Fact(DisplayName = "A etapa recusada pela leitura, sem etapa aceita com a nota do ENEM, deixa a fase ausente e o INEP sem julgar")]
-    public void EtapaRecusadaInteira_SemEtapaAceitaComEnem_NaoJulgaAFaseAusenteNemOInep()
+    [Fact(DisplayName = "A etapa recusada pela leitura, sem etapa aceita com a nota do ENEM, aceita a ausência da fase e deixa o INEP sem julgar")]
+    public void EtapaRecusadaInteira_SemEtapaAceitaComEnem_AceitaFaseAusenteENaoJulgaOInep()
     {
         EtapasDoProcesso etapas = new([], leituraRecusouEtapa: true);
 
         Causas(OrigemCandidatos.InscricaoPropria, Cronograma(Coleta(1)), etapas).Should().BeEmpty();
-        Itens(OrigemCandidatos.InscricaoPropria, Cronograma(Coleta(1)), etapas)[ItemDaFase].Should().BeFalse();
+        Itens(OrigemCandidatos.InscricaoPropria, Cronograma(Coleta(1)), etapas)[ItemDaFase].Should().BeTrue();
         Causas(OrigemCandidatos.ImportacaoExterna, Cronograma(Coleta(1)), etapas)
             .Should().Equal(("fases", ProcessoSeletivoErrorCodes.ImportacaoExternaSemHomologacaoDasInscricoes));
         Itens(OrigemCandidatos.InscricaoPropria, Cronograma(Coleta(1), Homologa(2, RegraVazia())), etapas)[ItemDoInep].Should().BeFalse();
@@ -355,19 +355,18 @@ public sealed class ExigenciaDaHomologacaoPorOrigemTests
         EtapasDoProcesso etapas = new([new ModeloDeEtapa("Nota do ENEM").DoEnem().Declarar()], leituraRecusouEtapa: true);
 
         Causas(OrigemCandidatos.InscricaoPropria, Cronograma(Coleta(1), Homologa(2, RegraVazia())), etapas)
-            .Should().Equal(("fases[1].regraDeHomologacao.alternativas", HomologacaoDasInscricoesErrorCodes.ConfirmacaoDoInepAusente));
+            .Should().BeEmpty();
         Causas(OrigemCandidatos.InscricaoPropria, Cronograma(Coleta(1)), etapas)
-            .Should().Equal(("fases", ProcessoSeletivoErrorCodes.ImportacaoDeExameSemHomologacaoDasInscricoes));
+            .Should().BeEmpty();
     }
 
-    [Fact(DisplayName = "As causas saem na ordem do ciclo da importação externa e depois da confirmação do INEP")]
-    public void Causas_SaemNaOrdemDoCicloEDoInep()
+    [Fact(DisplayName = "Com nota do ENEM, a ausência da confirmação não acrescenta causa à recusa do ciclo")]
+    public void Causas_ComNotaDoEnem_RecusaSomenteOCiclo()
     {
         ModeloDeFase incompletaSemInep = Homologa(1, RegraVazia()).Publicando(ModeloDeFase.Preliminar(Resultado));
 
         Causas(OrigemCandidatos.ImportacaoExterna, Cronograma(incompletaSemInep), ComNotaDoEnem).Should().Equal(
-            ("fases[0].regraDeHomologacao", ProcessoSeletivoErrorCodes.ImportacaoExternaSemJanelaDeRecurso),
-            ("fases[0].regraDeHomologacao.alternativas", HomologacaoDasInscricoesErrorCodes.ConfirmacaoDoInepAusente));
+            ("fases[0].regraDeHomologacao", ProcessoSeletivoErrorCodes.ImportacaoExternaSemJanelaDeRecurso));
     }
 
     [Fact(DisplayName = "Os itens do painel saem na ordem da fase, do ciclo e do INEP, com os códigos de item que a conferência deriva")]
@@ -379,7 +378,7 @@ public sealed class ExigenciaDaHomologacaoPorOrigemTests
             "cronograma_homologacao_das_inscricoes_exigida",
             "cronograma_homologacao_das_inscricoes_com_ciclo_recursal",
             "cronograma_homologacao_das_inscricoes_com_confirmacao_do_inep");
-        itens.Select(static item => item.Ok).Should().Equal(false, true, true);
+        itens.Select(static item => item.Ok).Should().Equal(true, true, true);
         itens.Should().OnlyContain(static item => item.Dimensao == DimensaoConformidade.Cronograma);
     }
 }

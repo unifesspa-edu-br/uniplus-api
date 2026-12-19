@@ -66,32 +66,30 @@ public sealed record AtoAutorizadoDaBanca
             Fase, processoId, Vinculos.BancaId, classe, Vinculos.EtapaId, VersaoConfiguracaoId);
 
     /// <summary>
-    /// A banca do ato para a etapa da nota e a edição, ou nulo quando a configuração não a resolve: nenhuma fase, mais de
-    /// uma fase ou mais de uma banca possível, fase sem unidade.
+    /// A banca do ato para a etapa da nota, ou nulo quando a configuração não a resolve ou a fase não tem unidade.
     /// </summary>
-    internal static AtoAutorizadoDaBanca? DaConsultaAoInep(ConfiguracaoVigente vigente, Guid etapaDaNotaId, string edicaoCodigo)
+    internal static AtoAutorizadoDaBanca? DaConsultaAoInep(ConfiguracaoVigente vigente, Guid etapaDaNotaId)
     {
         ArgumentNullException.ThrowIfNull(vigente);
 
-        return DaConsultaAoInep(vigente.VersaoConfiguracaoId, vigente.Configuracao, etapaDaNotaId, edicaoCodigo);
+        return DaConsultaAoInep(vigente.VersaoConfiguracaoId, vigente.Configuracao, etapaDaNotaId);
     }
 
     /// <summary>
-    /// A banca do ato para a etapa da nota e a edição, na configuração já lida da versão dada: para quem decide várias edições
-    /// sobre uma só leitura da versão vigente.
+    /// A banca do ato para a etapa da nota, na configuração já lida da versão dada.
     /// </summary>
     internal static AtoAutorizadoDaBanca? DaConsultaAoInep(
-        Guid versaoConfiguracaoId, ConfiguracaoPublicada configuracao, Guid etapaDaNotaId, string edicaoCodigo)
+        Guid versaoConfiguracaoId, ConfiguracaoPublicada configuracao, Guid etapaDaNotaId)
     {
         ArgumentNullException.ThrowIfNull(configuracao);
 
-        return ResolvedorDaBancaDaConsultaDoInep.Resolver(configuracao, etapaDaNotaId, edicaoCodigo) is { } banca
+        return ResolvedorDaBancaDaConsultaDoInep.Resolver(configuracao, etapaDaNotaId) is { } banca
             ? Montar(versaoConfiguracaoId, configuracao, banca.FaseId, banca.BancaId, banca.EtapaId)
             : null;
     }
 
     /// <summary>
-    /// Os contextos elegíveis do processo para os atos do INEP, um por banca que alguma fase da configuração aponta para
+    /// Os contextos elegíveis do processo para os atos do INEP, um por banca que alguma etapa da configuração aponta para
     /// consultar o INEP: onde a pessoa pode atuar, sem apontar edição, etapa ou ocorrência.
     /// </summary>
     internal static IReadOnlyList<AtoAutorizadoDaBanca> ContextosDaConsultaAoInep(ConfiguracaoVigente vigente)

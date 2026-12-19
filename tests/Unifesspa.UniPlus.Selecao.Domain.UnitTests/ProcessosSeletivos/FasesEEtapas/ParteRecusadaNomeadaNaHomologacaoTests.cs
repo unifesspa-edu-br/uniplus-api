@@ -84,7 +84,6 @@ public sealed class ParteRecusadaNomeadaNaHomologacaoTests
     }
 
     [Theory]
-    [InlineData(Exigida)]
     [InlineData(Inep)]
     public void Item_ComListaDeEtapasRecusada_NomeiaLista(string codigo)
     {
@@ -113,7 +112,6 @@ public sealed class ParteRecusadaNomeadaNaHomologacaoTests
     [InlineData(Importacao)]
     [InlineData(Exigida)]
     [InlineData(Ciclo)]
-    [InlineData(Inep)]
     public void Item_SemRecusaDaLeitura_NaoNomeiaParte(string codigo)
     {
         ModeloDeFase fase = new ModeloDeFase("HOMOLOGACAO", 1).Homologando(RegraDeHomologacaoDasInscricoes.Declarar("RESULTADO", []));

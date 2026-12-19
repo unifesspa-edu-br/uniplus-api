@@ -25,7 +25,7 @@ internal static class SubstituicaoDaConsultaDeTeste
 
     private static Task<DesignacaoNaBanca> DesignarAsync(CascadingFixture fixture, CenarioDaConsultaComPostgres cenario,
         string pessoa, TitularidadeNaBanca titularidade) =>
-        ProcessoDoEnemPublicadoDeTeste.DesignarAsync(fixture, cenario.Processo.ProcessoId,
+        ProcessoDoEnemPublicadoDeTeste.DesignarAsync(fixture, (cenario.Processo.ProcessoId, cenario.Ato),
             new PessoaDaBanca(TestAuthHandler.DefaultIssuer, pessoa), FuncaoNaBanca.Integrante, titularidade);
 
     private static async Task GravarAsync(CascadingFixture fixture, DesignacaoNaBanca titular, DesignacaoNaBanca substituta)

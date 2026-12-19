@@ -90,11 +90,12 @@ public sealed class ConfirmacaoDoInepNaHomologacaoTests
     }
 
     [Fact]
-    public void ComNota_SemConfirmacao_RecusaSomenteAAusencia()
+    public void ComNota_SemConfirmacao_AceitaEItemConforme()
     {
         CronogramaDoProcesso cronograma = Cronograma(Fase(1, Regra()));
 
-        Causas(cronograma, ComNota).Should().Equal(("fases[0].regraDeHomologacao.alternativas", HomologacaoDasInscricoesErrorCodes.ConfirmacaoDoInepAusente));
+        Causas(cronograma, ComNota).Should().BeEmpty();
+        ItemConforme(cronograma, ComNota).Should().BeTrue();
     }
 
     [Fact]

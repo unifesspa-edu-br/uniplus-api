@@ -39,6 +39,7 @@ internal static class RetificacaoAposAtualizacao
         JsonObject corpo = RetificacaoDeProcessoPublicadoDeTeste.CorpoDa(documento, DateOnly.FromDateTime(InstanteDoRetrato.Valor.UtcDateTime));
         (JsonObject configuracao, _) = await EnvioUnicoDaRetificacaoDeTeste.LerAVersaoVigenteAsync(cliente, processo);
         await DeclararPublicoEModalidadesAsync(servicos, processo, configuracao);
+        AjustarImportacaoDoInep(configuracao);
         corpo["configuracao"] = configuracao;
         await PrepararMotivoFavoravelAsync(servicos, corpo);
         if (calendarioAntigo)
@@ -46,6 +47,18 @@ internal static class RetificacaoAposAtualizacao
             await ConferirRecusaECadastrarCalendarioAsync(cliente, servicos, processo, corpo);
         }
         await ConferirEnvioComMotivoFavoravelAsync(cliente, servicos, processo, corpo);
+    }
+
+    private static void AjustarImportacaoDoInep(JsonObject configuracao)
+    {
+        JsonArray fases = configuracao["cronograma"]!["fases"]!.AsArray();
+        JsonNode inscricao = fases.Single(fase => fase!["tipoFaseCodigo"]!.GetValue<string>() == "INSCRICAO")!;
+        JsonNode homologacao = fases.Single(fase => fase!["tipoFaseCodigo"]!.GetValue<string>() == "HOMOLOGACAO_INSCRICOES")!;
+        JsonNode classificacao = fases.Single(fase => fase!["tipoFaseCodigo"]!.GetValue<string>() == "CLASSIFICACAO")!;
+        DateTimeOffset fimDaInscricao = inscricao["fim"]!.GetValue<DateTimeOffset>();
+        DateTimeOffset inicioDaHomologacao = homologacao["inicio"]!.GetValue<DateTimeOffset>();
+        classificacao["inicio"] = fimDaInscricao.AddSeconds(1).ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ss.ffffff'Z'", System.Globalization.CultureInfo.InvariantCulture);
+        classificacao["fim"] = inicioDaHomologacao.AddSeconds(-1).ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ss.ffffff'Z'", System.Globalization.CultureInfo.InvariantCulture);
     }
 
     private static async Task ConferirEnvioComMotivoFavoravelAsync(HttpClient cliente, IServiceProvider servicos, Guid processo, JsonObject corpo)

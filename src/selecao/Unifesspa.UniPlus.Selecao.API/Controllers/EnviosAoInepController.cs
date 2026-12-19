@@ -128,7 +128,7 @@ public sealed class EnviosAoInepController : ControllerBase
         Guid processoSeletivoId, Guid etapaId, string edicao, Guid envioId, int numero, CancellationToken cancellationToken)
     {
         Result<ArquivoDaParteDoEnvioDto> resultado = await _queryBus.Send(
-            new ObterArquivoDaParteDoEnvioAoInepQuery(processoSeletivoId, etapaId, edicao, VersaoAutorizada(), envioId, numero), cancellationToken)
+            new ObterArquivoDaParteDoEnvioAoInepQuery(processoSeletivoId, etapaId, edicao, AtoDaBancaNaRequisicao.Ato(HttpContext), envioId, numero), cancellationToken)
             .ConfigureAwait(false);
         if (resultado.IsFailure)
         {

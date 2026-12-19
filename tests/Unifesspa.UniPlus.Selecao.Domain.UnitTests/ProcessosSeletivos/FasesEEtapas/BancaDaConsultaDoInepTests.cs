@@ -3,6 +3,7 @@ namespace Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.FasesEEt
 using AwesomeAssertions;
 
 using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
+using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
@@ -10,7 +11,6 @@ using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Conformidade;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Cronograma;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Etapas;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.FasesEEtapas;
-using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.HomologacaoDasInscricoes;
 using Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.Cronograma;
 using Unifesspa.UniPlus.Testes.Compartilhado;
 
@@ -18,200 +18,91 @@ using Xunit;
 
 using static Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.FasesEEtapas.CenarioDeProcesso;
 using static Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.FasesEEtapas.DeclaracoesAdotadasDeTeste;
-using static Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.HomologacaoDasInscricoes.CondicoesDeHomologacaoParaTestes;
 
 public sealed class BancaDaConsultaDoInepTests
 {
-    private const string Codigo = "ProcessoSeletivo.BancaDaConsultaDoInepAmbigua";
-    private const string CodigoDaEdicaoRepetida = "ProcessoSeletivo.EdicaoDoExameConsultadaEmMaisDeUmaFase";
-    private static readonly EtapasDoProcesso SemEtapas = Etapas();
     private static BancaRequerida Banca(string chave) => BancaRequerida.Criar(ChaveLocal.Criar(chave).Value,
-        TiposDeBancaCopiadosDeTeste.De(TipoDeBanca.HomologacaoDasInscricoes), [], BancasDeTeste.Regra());
+        TiposDeBancaCopiadosDeTeste.De(TipoDeBanca.ImportacaoDasNotasDoInep), [], BancasDeTeste.Regra());
     private static BancaDaEtapa BancaNaEtapa(string chave) => BancaDaEtapa.Criar(ChaveLocal.Criar(chave).Value,
-        TiposDeBancaCopiadosDeTeste.De(TipoDeBanca.HomologacaoDasInscricoes), BancasDeTeste.Regra());
-    private static ProdutoDaFase Produto(string? responsavel = null, params string[] publicadoras)
+        TiposDeBancaCopiadosDeTeste.De(TipoDeBanca.ImportacaoDasNotasDoInep), BancasDeTeste.Regra());
+    private static CronogramaDoProcesso Cronograma(params BancaRequerida[] bancas) => Fases(new ModeloDeFase("NOTA", 1) { Bancas = bancas });
+    private static EtapasDoProcesso Etapa(params BancaDaEtapa[] bancas) => Etapas(EtapaNaFase("NOTA") with { NotaDoEnem = true, Bancas = bancas });
+    private static Veredicto Conferir(CronogramaDoProcesso cronograma, EtapasDoProcesso etapas) =>
+        BancaDaConsultaDoInep.Conferir(cronograma, etapas);
+
+    [Fact]
+    public void Resolver_BancaNaEtapa_RetornaBancaDaEtapa()
     {
-        ProdutoDaFase produto = ProdutoDaFase.Criar("RESULTADO", PapelDaPublicacaoPrevista.Definitivo, responsavel);
-        produto.DefinirBancasQuePublicam([.. publicadoras.Select(static chave => ChaveLocal.Criar(chave).Value)]);
-        return produto;
-    }
-    private static ModeloDeFase Fase(BancaRequerida[] bancas, ProdutoDaFase produto, bool confirma = true, int ordem = 1, int edicao = 2026) =>
-        new ModeloDeFase("HOMOLOGACAO", ordem).Homologando(RegraDeHomologacaoDasInscricoes.Declarar("RESULTADO",
-            confirma ? [Alternativa(ConfirmacaoDoInep(edicao, "SEM_RESULTADO_INEP"))] : [])) with
-        { Bancas = bancas, Produtos = [produto] };
-    private static string[] Causas(CronogramaDoProcesso cronograma, EtapasDoProcesso? etapas = null) =>
-        [.. BancaDaConsultaDoInep.Conferir(OrigemCandidatos.InscricaoPropria, cronograma, etapas ?? SemEtapas).Causas.Select(static causa => causa.Error.Code)];
-
-    [Theory]
-    [InlineData(null)]
-    [InlineData("outra")]
-    public void UmaBanca_ComOuSemIndicacao_NaoRecusa(string? indicacao) =>
-        Causas(Fases(Fase([Banca("primeira")], Produto(indicacao)))).Should().BeEmpty();
-
-    [Fact]
-    public void DuasBancas_SemIndicacao_Recusa() =>
-        Causas(Fases(Fase([Banca("primeira"), Banca("segunda")], Produto()))).Should().Equal(Codigo);
-
-    [Fact]
-    public void DuasBancas_UmaIndicada_NaoRecusa() =>
-        Causas(Fases(Fase([Banca("primeira"), Banca("segunda")], Produto("primeira")))).Should().BeEmpty();
-
-    [Fact]
-    public void DuasBancas_AmbasIndicadas_Recusa() =>
-        Causas(Fases(Fase([Banca("primeira"), Banca("segunda")], Produto("primeira", "segunda")))).Should().Equal(Codigo);
-
-    [Fact]
-    public void DuasBancas_IndicadaUmaEOutraFora_NaoRecusa() =>
-        Causas(Fases(Fase([Banca("primeira"), Banca("segunda")], Produto("primeira", "outra")))).Should().BeEmpty();
-
-    [Fact]
-    public void DuasBancas_SemConfirmacaoDoInep_NaoRecusa() =>
-        Causas(Fases(Fase([Banca("primeira"), Banca("segunda")], Produto(), false))).Should().BeEmpty();
-
-    [Fact]
-    public void BancasNaFaseENaEtapa_IndicadaADaFase_NaoRecusa()
-    {
-        BancaDaEtapa bancaDaEtapa = BancaDaEtapa.Criar(ChaveLocal.Criar("segunda").Value,
-            TiposDeBancaCopiadosDeTeste.De(TipoDeBanca.HomologacaoDasInscricoes), BancasDeTeste.Regra());
-        EtapasDoProcesso etapas = Etapas(EtapaNaFase("HOMOLOGACAO") with { Bancas = [bancaDaEtapa] });
-        Causas(Fases(Fase([Banca("primeira")], Produto("primeira"))), etapas).Should().BeEmpty();
-    }
-
-    [Fact]
-    public void DuasBancasSoNaEtapa_SemIndicacao_NaoRecusa()
-    {
-        EtapasDoProcesso etapas = Etapas(EtapaNaFase("HOMOLOGACAO") with { Bancas = [BancaNaEtapa("primeira"), BancaNaEtapa("segunda")] });
-        Causas(Fases(Fase([], Produto())), etapas).Should().BeEmpty();
-        BancaDaConsultaDoInep.Resolver(Fase([], Produto()).Declarar(), etapas).Situacao.Should().Be(BancaDaConsultaDoInep.SituacaoDaBanca.SoNasEtapas);
-    }
-
-    [Fact]
-    public void UmaBancaSoNaEtapa_Resolver_RetornaResolvida()
-    {
-        EtapasDoProcesso etapas = Etapas(EtapaNaFase("HOMOLOGACAO") with { Bancas = [BancaNaEtapa("primeira")] });
-        BancaDaConsultaDoInep.ResultadoDaBanca resultado = BancaDaConsultaDoInep.Resolver(Fase([], Produto()).Declarar(), etapas);
+        BancaDaConsultaDoInep.ResultadoDaBanca resultado = BancaDaConsultaDoInep.Resolver(Etapa(BancaNaEtapa("a")).Etapas[0], Cronograma().Fases[0]);
         resultado.Situacao.Should().Be(BancaDaConsultaDoInep.SituacaoDaBanca.Resolvida);
-        resultado.Chave.Should().Be(ChaveLocal.Criar("primeira").Value);
+        resultado.NaEtapa.Should().BeTrue();
     }
 
     [Fact]
-    public void BancasNaFaseENaEtapa_SemIndicacao_Recusa()
+    public void Resolver_BancaNaFase_RetornaBancaDaFase()
     {
-        EtapasDoProcesso etapas = Etapas(EtapaNaFase("HOMOLOGACAO") with { Bancas = [BancaNaEtapa("segunda")] });
-        Causas(Fases(Fase([Banca("primeira")], Produto())), etapas).Should().Equal(Codigo);
+        BancaDaConsultaDoInep.ResultadoDaBanca resultado = BancaDaConsultaDoInep.Resolver(Etapa().Etapas[0], Cronograma(Banca("a")).Fases[0]);
+        resultado.Situacao.Should().Be(BancaDaConsultaDoInep.SituacaoDaBanca.Resolvida);
+        resultado.NaEtapa.Should().BeFalse();
     }
 
     [Fact]
-    public void BancasDaEtapaRecusadas_FicaSemJulgar()
+    public void Conferir_SemBanca_RecusaNaEtapa() =>
+        Conferir(Cronograma(), Etapa()).Causas.Should().ContainSingle().Which.Field.Should().Be("etapas[0].bancas");
+
+    [Fact]
+    public void Conferir_DuasBancas_RecusaAmbiguidade()
     {
-        EtapasDoProcesso etapas = EtapasDoProcesso.Das([EtapaNaFase("HOMOLOGACAO").Adotada()], ComPartesRecusadas("etapas[0].bancas"));
-        Veredicto veredicto = BancaDaConsultaDoInep.Conferir(OrigemCandidatos.InscricaoPropria,
-            Fases(Fase([Banca("primeira"), Banca("segunda")], Produto())), etapas);
-        veredicto.Causas.Should().BeEmpty();
-        veredicto.Indeterminado.Should().BeTrue();
+        DomainError erro = Conferir(Cronograma(Banca("a")), Etapa(BancaNaEtapa("b"))).Causas.Should().ContainSingle().Which.Error;
+        erro.Code.Should().Be("ProcessoSeletivo.BancaDaConsultaDoInepAmbigua");
+        erro.Message.Should().Be("Duas ou mais bancas de importação das notas do INEP servem à mesma etapa. Deixe uma.");
     }
 
     [Fact]
-    public void NenhumaBanca_RetornaSemBanca() =>
-        BancaDaConsultaDoInep.Resolver(Fase([], Produto()).Declarar(), SemEtapas).Situacao.Should().Be(BancaDaConsultaDoInep.SituacaoDaBanca.SemBanca);
-
-    [Theory]
-    [InlineData("fases[0].regraDeHomologacao")]
-    [InlineData("fases[0].produtos")]
-    [InlineData("fases[0].bancasRequeridas")]
-    public void ParteRecusada_FicaSemJulgar(string caminho)
+    public void Conferir_BancasRecusadas_FicaSemJulgar()
     {
-        CronogramaDoProcesso cronograma = CronogramaDoProcesso.Do([Fase([Banca("primeira"), Banca("segunda")], Produto()).Adotada()], ComPartesRecusadas(caminho));
-        Veredicto veredicto = BancaDaConsultaDoInep.Conferir(OrigemCandidatos.InscricaoPropria, cronograma, SemEtapas);
-        veredicto.Causas.Should().BeEmpty();
-        veredicto.Indeterminado.Should().BeTrue();
-    }
-
-    [Fact]
-    public void DuasFases_SomenteAmbigua_Recusada()
-    {
-        Veredicto veredicto = BancaDaConsultaDoInep.Conferir(OrigemCandidatos.InscricaoPropria,
-            Fases(Fase([Banca("primeira")], Produto()), Fase([Banca("segunda"), Banca("terceira")], Produto(), ordem: 2, edicao: 2025)), SemEtapas);
-        veredicto.Causas.Should().ContainSingle().Which.Field.Should().Be("fases[1].produtos");
+        EtapasDoProcesso etapas = EtapasDoProcesso.Das([(EtapaNaFase("NOTA") with { NotaDoEnem = true }).Adotada()], ComPartesRecusadas("etapas[0].bancas"));
+        Veredicto resultado = Conferir(Cronograma(), etapas);
+        resultado.Indeterminado.Should().BeTrue();
+        resultado.Causas.Should().BeEmpty();
     }
     [Fact]
-    public void Causas_ComFaltaAmbiguidadeEImportacao_AcumulamNaOrdem()
-    {
-        CronogramaDoProcesso cronograma = Fases(Fase([], Produto()), Fase([Banca("primeira"), Banca("segunda")], Produto(), ordem: 2, edicao: 2025));
-        IReadOnlyList<Unifesspa.UniPlus.Kernel.Results.FieldError> causas = ExigenciaDasBancasDaHomologacao.Causas(OrigemCandidatos.ImportacaoExterna, cronograma, SemEtapas);
-        causas.Select(static causa => causa.Error.Code).Should().Equal(
-            "ProcessoSeletivo.HomologacaoDasInscricoesSemBanca", Codigo,
-            "ProcessoSeletivo.ImportacaoExternaSemBancaDeImportacaoDeCandidatos");
-    }
-
-    [Fact]
-    public void DuasFases_NaMesmaEdicao_RecusaSoNaSegunda()
-    {
-        Veredicto veredicto = BancaDaConsultaDoInep.Conferir(OrigemCandidatos.InscricaoPropria,
-            Fases(Fase([Banca("primeira")], Produto()), Fase([Banca("segunda")], Produto(), ordem: 2)), SemEtapas);
-        veredicto.Causas.Should().ContainSingle().Which.Should().Match<Unifesspa.UniPlus.Kernel.Results.FieldError>(causa =>
-            causa.Error.Code == CodigoDaEdicaoRepetida
-            && causa.Field == "fases[1].regraDeHomologacao.alternativas[0].condicoes[0].edicaoDoExame"
-            && causa.Error.Message.Contains("2026", StringComparison.Ordinal));
-        veredicto.Indeterminado.Should().BeFalse();
-    }
-
-    [Fact]
-    public void DuasFases_EmEdicoesDiferentes_NaoRecusa() =>
-        Causas(Fases(Fase([Banca("primeira")], Produto()), Fase([Banca("segunda")], Produto(), ordem: 2, edicao: 2025))).Should().BeEmpty();
-
-    [Fact]
-    public void DuasFases_UmaSemConfirmacaoDoInep_NaoRecusa() =>
-        Causas(Fases(Fase([Banca("primeira")], Produto()), Fase([Banca("segunda")], Produto(), confirma: false, ordem: 2))).Should().BeEmpty();
-
-    [Fact]
-    public void TresFasesNaMesmaEdicao_RecusaSegundaETerceira()
-    {
-        Veredicto veredicto = BancaDaConsultaDoInep.Conferir(OrigemCandidatos.InscricaoPropria,
-            Fases(Fase([Banca("a")], Produto()), Fase([Banca("b")], Produto(), ordem: 2), Fase([Banca("c")], Produto(), ordem: 3)), SemEtapas);
-        veredicto.Causas.Select(static causa => causa.Field).Should().Equal(
-            "fases[1].regraDeHomologacao.alternativas[0].condicoes[0].edicaoDoExame",
-            "fases[2].regraDeHomologacao.alternativas[0].condicoes[0].edicaoDoExame");
-    }
-
-    [Fact]
-    public void MesmaEdicaoRepetidaNaMesmaFase_NaoRecusa() =>
-        Causas(Fases(new ModeloDeFase("HOMOLOGACAO", 1).Homologando(RegraDeHomologacaoDasInscricoes.Declarar("RESULTADO",
-            [Alternativa(ConfirmacaoDoInep(2026, "SEM_RESULTADO_INEP")), Alternativa(ConfirmacaoDoInep(2026, "COM_RESULTADO_INEP"))])) with
-        { Bancas = [Banca("primeira")], Produtos = [Produto()] })).Should().BeEmpty();
-
-    [Theory]
-    [InlineData("fases[1].regraDeHomologacao")]
-    [InlineData("fases[1].produtos")]
-    public void MesmaEdicao_ComAFaseRepetidoraRecusadaNaLeitura_FicaSemJulgar(string caminho)
+    public void Conferir_BancasDaFaseRecusadas_FicaSemJulgar()
     {
         CronogramaDoProcesso cronograma = CronogramaDoProcesso.Do(
-            [Fase([Banca("primeira")], Produto()).Adotada(), Fase([Banca("segunda")], Produto(), ordem: 2).Adotada()], ComPartesRecusadas(caminho));
-        Veredicto veredicto = BancaDaConsultaDoInep.Conferir(OrigemCandidatos.InscricaoPropria, cronograma, SemEtapas);
-        veredicto.Causas.Should().BeEmpty();
-        veredicto.Indeterminado.Should().BeTrue();
+            [new ModeloDeFase("NOTA", 1).Adotada()], ComPartesRecusadas("fases[0].bancasRequeridas"));
+        Veredicto resultado = Conferir(cronograma, Etapa());
+        resultado.Indeterminado.Should().BeTrue();
+        resultado.Causas.Should().BeEmpty();
     }
 
     [Fact]
-    public void Causas_IndependentesDaHomologacao_AcumulamNaOrdemDoCronograma()
+    public void Conferir_FaseAusente_FicaSemJulgar()
     {
-        CronogramaDoProcesso cronograma = Fases(
-            Fase([], Produto()),
-            Fase([Banca("primeira"), Banca("segunda")], Produto(), ordem: 2, edicao: 2025),
-            Fase([Banca("terceira")], Produto(), ordem: 3, edicao: 2025));
-        IReadOnlyList<Unifesspa.UniPlus.Kernel.Results.FieldError> causas = ExigenciaDasBancasDaHomologacao.Causas(OrigemCandidatos.ImportacaoExterna, cronograma, SemEtapas);
-        causas.Select(static causa => causa.Error.Code).Should().Equal(
-            "ProcessoSeletivo.HomologacaoDasInscricoesSemBanca", Codigo, CodigoDaEdicaoRepetida,
-            "ProcessoSeletivo.ImportacaoExternaSemBancaDeImportacaoDeCandidatos");
+        Veredicto resultado = Conferir(Fases(new ModeloDeFase("OUTRA", 1)), Etapa());
+        resultado.Indeterminado.Should().BeTrue();
+        resultado.Conforme.Should().BeFalse();
+        resultado.FasesEEtapasRecusadas.Should().BeEmpty();
+        resultado.Causas.Should().BeEmpty();
     }
 
-    [Theory]
-    [InlineData(2026, true)]
-    [InlineData(2025, false)]
-    public void ExigeConsultaAoInepNaEdicao_SoNaEdicaoDaRegra(int edicao, bool esperado) =>
-        BancaDaConsultaDoInep.ExigeConsultaAoInepNaEdicao(Fase([Banca("primeira")], Produto()).Declarar(), edicao).Should().Be(esperado);
+    [Fact]
+    public void Conferir_FaseRecusadaEInexistente_FicaSemJulgar()
+    {
+        EtapasDoProcesso etapas = EtapasDoProcesso.Das([(EtapaNaFase("NOTA") with { NotaDoEnem = true }).Adotada()], ComPartesRecusadas("etapas[0].faseCodigo"));
+        Veredicto resultado = Conferir(Fases(new ModeloDeFase("OUTRA", 1)), etapas);
+        resultado.Conforme.Should().BeFalse();
+        resultado.FasesEEtapasRecusadas.Should().ContainSingle();
+        resultado.Causas.Should().BeEmpty();
+    }
 
     [Fact]
-    public void ExigeConsultaAoInepNaEdicao_FaseSemConfirmacaoDoInep_NaoExige() =>
-        BancaDaConsultaDoInep.ExigeConsultaAoInepNaEdicao(Fase([Banca("primeira")], Produto(), false).Declarar(), 2026).Should().BeFalse();
+    public void Conferir_EtapaAnteriorRecusada_ConverteParaPosicaoDoDocumento()
+    {
+        OrigemNoDocumento origem = new(new Dictionary<string, IReadOnlyList<int>> { ["etapas"] = [1] }, [Recusada("etapas", 0)]);
+        EtapasDoProcesso etapas = EtapasDoProcesso.Das([(EtapaNaFase("NOTA") with { NotaDoEnem = true }).Adotada()], origem);
+        Veredicto resultado = Conferir(Cronograma(), etapas);
+        PonteiroNoDocumento.Converter(resultado.Causas, origem).Should().ContainSingle().Which.Field.Should().Be("/etapas/1/bancas");
+    }
+
 }

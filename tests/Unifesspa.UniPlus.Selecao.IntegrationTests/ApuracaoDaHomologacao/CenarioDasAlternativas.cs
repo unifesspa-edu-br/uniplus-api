@@ -40,7 +40,7 @@ internal static class CenarioDasAlternativas
     private static async Task<OpcoesDoProcessoSeletivoPublicavel> OpcoesAsync(UniPlusDbContext banco, bool comEnquadramento)
     {
         OpcoesDoProcessoSeletivoPublicavel opcoes = await ProcessoDoEnemPublicadoDeTeste.ComNotaDoEnemAsync(banco,
-            new() { Nome = $"Processo {Guid.NewGuid():N}", ComBancaDeImportacaoDasNotas = true, EdicaoDoExameDaRegraDeHomologacao = 2025 });
+            new() { Nome = $"Processo {Guid.NewGuid():N}", ComBancaDeImportacaoDasNotas = true, ImportacaoDoInepJaEncerrada = true, EdicaoDoExameDaRegraDeHomologacao = 2025 });
         Action<ProcessoSeletivo>? configurarEnem = opcoes.Complementar;
         return opcoes with { Complementar = processo => { configurarEnem!(processo); DefinirAlternativas(processo, comEnquadramento); } };
     }

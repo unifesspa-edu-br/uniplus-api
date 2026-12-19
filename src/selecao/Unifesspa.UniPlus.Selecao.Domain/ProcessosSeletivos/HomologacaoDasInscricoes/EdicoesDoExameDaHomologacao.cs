@@ -33,7 +33,7 @@ internal static class EdicoesDoExameDaHomologacao
                 .SelectMany(par => CausasDaRegra(par.Fase.Atos.RegraDeHomologacao!, par.Posicao, declaradas))];
     }
 
-    private static HashSet<string> EdicoesDeclaradas(IReadOnlyList<OpcaoDoDado> opcoesDeclaradas) =>
+    internal static HashSet<string> EdicoesDeclaradas(IReadOnlyList<OpcaoDoDado> opcoesDeclaradas) =>
         [.. opcoesDeclaradas
             .Where(static opcao => string.Equals(opcao.DadoCodigo, EdicaoDoEnem.Dado, StringComparison.Ordinal))
             .Select(static opcao => opcao.Codigo)];

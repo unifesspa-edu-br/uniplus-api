@@ -18,15 +18,17 @@ public sealed class ErroDaBancaDaConsultaDoInepTests
         mapeada.Should().BeTrue();
         erro!.Status.Should().Be(StatusCodes.Status422UnprocessableEntity);
         erro.Code.Should().Be("uniplus.selecao.processo_seletivo.banca_da_consulta_do_inep_ambigua");
+        erro.Title.Should().Be("A banca da consulta ao INEP é ambígua");
     }
 
     [Fact]
-    public void EdicaoDoExameEmMaisDeUmaFase_MapeadaPara422_ComCodigoPublico()
+    public void NotaDoEnemSemBancaDeImportacao_MapeadaPara422_ComCodigoPublico()
     {
         IDomainErrorMapper mapper = MapperDoModuloDeTeste.Criar();
-        bool mapeada = mapper.TryGetMapping("ProcessoSeletivo.EdicaoDoExameConsultadaEmMaisDeUmaFase", out DomainErrorMapping? erro);
+        bool mapeada = mapper.TryGetMapping("ProcessoSeletivo.NotaDoEnemSemBancaDeImportacao", out DomainErrorMapping? erro);
         mapeada.Should().BeTrue();
         erro!.Status.Should().Be(StatusCodes.Status422UnprocessableEntity);
-        erro.Code.Should().Be("uniplus.selecao.processo_seletivo.edicao_do_exame_consultada_em_mais_de_uma_fase");
+        erro.Code.Should().Be("uniplus.selecao.processo_seletivo.nota_do_enem_sem_banca_de_importacao");
+        erro.Title.Should().Be("A etapa da nota do ENEM não tem banca de importação das notas do INEP");
     }
 }

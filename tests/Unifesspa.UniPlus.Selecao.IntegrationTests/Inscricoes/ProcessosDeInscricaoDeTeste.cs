@@ -14,6 +14,7 @@ using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Vagas;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.Cenarios;
+using Unifesspa.UniPlus.Selecao.IntegrationTests.Outbox.Cascading;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.ProcessosSeletivos;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.TestSupport;
 using Unifesspa.UniPlus.Testes.Compartilhado;
@@ -23,10 +24,10 @@ internal static class ProcessosDeInscricaoDeTeste
 {
     private static FaseCronograma FaseDeResultadoFinal(int? edicaoDoEnem) => FaseCronograma.Criar(Unifesspa.UniPlus.Kernel.Domain.ValueObjects.ChaveLocal.Criar("fase_resultado_final").Value!,
         OrigensDoTipoDeFaseDeTeste.Da(
-            origemId: Guid.CreateVersion7(), codigo: "RESULTADO_FINAL", origemData: OrigemDataFase.NoEdital, agrupaEtapas: true, permitePedidoDeReenvio: false, coletaInscricao: true,
+            origemId: Guid.CreateVersion7(), codigo: "RESULTADO_FINAL", origemData: OrigemDataFase.NoEdital, agrupaEtapas: edicaoDoEnem is null, permitePedidoDeReenvio: false, coletaInscricao: edicaoDoEnem is null,
             coletaSolicitacaoIsencao: false),
         new DecisoesDeCronogramaDaFase(
-            Ordem: 1, Inicio: new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero), Fim: new DateTimeOffset(2026, 1, 31, 0, 0, 0, TimeSpan.Zero), UnidadeResponsavel: UnidadesDeTeste.Ceps),
+            Ordem: edicaoDoEnem is null ? 1 : 3, Inicio: new DateTimeOffset(edicaoDoEnem is null ? 2026 : 2101, 1, 1, 0, 0, 0, TimeSpan.Zero), Fim: new DateTimeOffset(edicaoDoEnem is null ? 2026 : 2101, 1, 31, 0, 0, 0, TimeSpan.Zero), UnidadeResponsavel: UnidadesDeTeste.Ceps),
         HomologacaoDasInscricoesDeTeste.PublicacoesDaFaseQueHomologa(edicaoDoExame: edicaoDoEnem ?? 2026, comConfirmacaoDoInep: edicaoDoEnem is not null),
         bancasRequeridas: [BancasDeTeste.DaHomologacaoDasInscricoesDaFase()]).Value!;
 
@@ -163,22 +164,29 @@ internal static class ProcessosDeInscricaoDeTeste
     private static void DefinirCronogramaEEtapas(ProcessoSeletivo processo, bool comIsencao, int? edicaoDoEnem)
     {
         processo.DefinirCronogramaFases(FasesDoCronograma(comIsencao, edicaoDoEnem), [], new([])).IsSuccess.Should().BeTrue();
-        EtapaProcesso etapa = edicaoDoEnem is null ? EtapaDaProvaObjetiva() : EtapaDaNotaDoEnemDeTeste.Criar("etapa", 1, "RESULTADO_FINAL");
+        EtapaProcesso etapa = edicaoDoEnem is null ? EtapaDaProvaObjetiva() : EtapaDaNotaDoEnemDeTeste.Criar("etapa", 1, "IMPORTACAO_NOTAS_INEP");
         processo.DefinirEtapas([etapa], new([])).IsSuccess.Should().BeTrue();
     }
 
     private static List<FaseCronograma> FasesDoCronograma(bool comIsencao, int? edicaoDoEnem)
     {
         List<FaseCronograma> fases = [FaseDeResultadoFinal(edicaoDoEnem)];
+        if (edicaoDoEnem is not null)
+        {
+            fases.Add(FaseDeInscricaoDoEnem());
+            fases.Add(ProcessoSeletivoPublicavelSeeder.FaseDeImportacaoDoInep());
+        }
         if (comIsencao)
         {
             // O período de isenção abre com a inscrição e fecha antes dela: é fase à parte.
             fases.Add(IsencaoDaTaxaDeTeste.FaseDeIsencaoDaTaxa(
-                ordem: 2, inicio: new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero), fim: new DateTimeOffset(2026, 1, 15, 0, 0, 0, TimeSpan.Zero)));
+                ordem: edicaoDoEnem is null ? 2 : 4, inicio: new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero), fim: new DateTimeOffset(2026, 1, 15, 0, 0, 0, TimeSpan.Zero)));
         }
-
         return fases;
     }
+
+    private static FaseCronograma FaseDeInscricaoDoEnem() => FormularioDeTeste.FaseDeInscricao(1,
+        new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero), new DateTimeOffset(2026, 1, 31, 0, 0, 0, TimeSpan.Zero), comPublicacao: false);
 
     private static EtapaProcesso EtapaDaProvaObjetiva() =>
         EtapaProcesso.Criar(Unifesspa.UniPlus.Kernel.Domain.ValueObjects.ChaveLocal.Criar("etapa").Value!,

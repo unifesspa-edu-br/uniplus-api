@@ -107,6 +107,7 @@ internal static class ItensDoChecklistDoEnvelopeFechado
         "cronograma_homologacao_das_inscricoes_exigida",
         "cronograma_homologacao_das_inscricoes_com_ciclo_recursal",
         "cronograma_homologacao_das_inscricoes_com_confirmacao_do_inep",
+        "cronograma_importacao_do_inep_antes_da_homologacao",
         "cronograma_fase_que_coleta_inscricao_sem_janela",
         "cronograma_fase_sem_unidade_responsavel",
         "cronograma_janela_de_isencao",

@@ -6,6 +6,7 @@ public static class NotasDoEnemErrorCodes
     public const string EtapaNaoEncontrada = "NotasDoEnem.EtapaNaoEncontrada";
     public const string EtapaSemNotaDoEnem = "NotasDoEnem.EtapaSemNotaDoEnem";
     public const string EdicaoNaoAdmitida = "NotasDoEnem.EdicaoNaoAdmitida";
+    public const string ForaDoPeriodoDaFase = "NotasDoEnem.ForaDoPeriodoDaFase";
     public const string LeiauteIndisponivel = "NotasDoEnem.LeiauteIndisponivel";
     public const string EdicaoSemInscritos = "NotasDoEnem.EdicaoSemInscritos";
     public const string ArquivoVazio = "NotasDoEnem.ArquivoVazio";

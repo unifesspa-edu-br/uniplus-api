@@ -24,14 +24,14 @@ public sealed class PreparacaoDaImportacaoDeNotas(ResolvedorDoEscopoDeNotasDoEne
         ArgumentNullException.ThrowIfNull(command);
         Result<EscopoDeNotasDoEnem> escopo = await escopos.ResolverAsync(
             command.ProcessoSeletivoId, command.EtapaProcessoId, command.Edicao,
-            command.VersaoConfiguracaoAutorizadaId, exigeNotaDoEnem: true, cancellationToken).ConfigureAwait(false);
+            command.AtoAutorizado.VersaoConfiguracaoId, exigeNotaDoEnem: true, cancellationToken).ConfigureAwait(false);
         if (ConfiguracaoMudou(escopo))
         {
             return Result<ImportacaoDeNotasPreparada>.ValidationFailure(escopo.Errors);
         }
         (ParteInformadaDoRetorno? parte, IReadOnlyList<FieldError> recusasDaParte) = ParteInformadaDoRetorno.Ler(command.Parte.EnvioId, command.Parte.NumeroDaParte);
         List<FieldError> recusas = [.. recusasDaParte, .. escopo.Errors];
-        ConferirEncerramento(escopo, recusas);
+        ConferirEncerramento(escopo, command.AtoAutorizado.Fase.FaseId, recusas);
         IReadOnlyList<Guid>? ids = escopo.IsSuccess && parte is not null
             ? await ObterParteAsync(command, parte, recusas, cancellationToken).ConfigureAwait(false) : null;
         return await PrepararArquivoAsync(command, parte, ids, recusas, cancellationToken).ConfigureAwait(false);
@@ -42,10 +42,21 @@ public sealed class PreparacaoDaImportacaoDeNotas(ResolvedorDoEscopoDeNotasDoEne
     private static bool ConfiguracaoMudou(Result<EscopoDeNotasDoEnem> escopo) =>
         escopo.Errors.Any(static recusa => string.Equals(recusa.Error.Code, AtoDaBancaErrorCodes.ConfiguracaoMudou, StringComparison.Ordinal));
 
-    private void ConferirEncerramento(Result<EscopoDeNotasDoEnem> escopo, List<FieldError> recusas)
+    private void ConferirEncerramento(Result<EscopoDeNotasDoEnem> escopo, Guid faseId, List<FieldError> recusas)
     {
-        DomainError? recusa = escopo.IsSuccess
-            ? ResolvedorDoEscopoDeNotasDoEnem.ConferirInscricoesEncerradas(escopo.Value!, relogio.GetUtcNow(), fuso) : null;
+        if (!escopo.IsSuccess)
+        {
+            return;
+        }
+        DateTimeOffset agora = relogio.GetUtcNow();
+        DomainError? periodo = ResolvedorDoEscopoDeNotasDoEnem.ConferirPeriodoDaFase(escopo.Value!, faseId, agora);
+        AdicionarRecusa(recusas, periodo);
+        DomainError? recusa = ResolvedorDoEscopoDeNotasDoEnem.ConferirInscricoesEncerradas(escopo.Value!, agora, fuso);
+        AdicionarRecusa(recusas, recusa);
+    }
+
+    private static void AdicionarRecusa(List<FieldError> recusas, DomainError? recusa)
+    {
         if (recusa is not null)
         {
             recusas.Add(new FieldError(null, recusa));
