@@ -86,8 +86,9 @@ public sealed class ConferenciaDoPreenchimentoComAsRegrasTests
     [Fact]
     public void Conferir_RecusasDeConferenciasCompativeis_MantemSequencia()
     {
-        IReadOnlyList<FieldError> erros = Conferir(Preenchimento(["AC_PCD", "AC"]), Ocupacao(), null, false);
-        erros.Select(e => (e.Error.Code, e.Field)).Should().Equal((PreenchimentoDasVagasErrorCodes.RegraNaoEncontrada, "regraDoQuadroDeRemanejamento"), (PreenchimentoDasVagasErrorCodes.OrdemDivergeDaRegra, "ordemDeOcupacao"));
+        IReadOnlyList<FieldError> erros = Conferir(Preenchimento(["AC_PCD", "AC"]) with { Momento = new RegraCitada(null) }, Ocupacao(), null, false);
+        erros.Select(e => (e.Error.Code, e.Field)).Should().Equal((PreenchimentoDasVagasErrorCodes.RegraNaoEncontrada, "regraDoQuadroDeRemanejamento"),
+            (PreenchimentoDasVagasErrorCodes.RegraNaoEncontrada, "regraDoMomentoDoRemanejamento"), (PreenchimentoDasVagasErrorCodes.OrdemDivergeDaRegra, "ordemDeOcupacao"));
     }
     [Fact]
     public void Conferir_LinhaSemModalidadeNaRegra_RecusaLinha()
@@ -102,4 +103,18 @@ public sealed class ConferenciaDoPreenchimentoComAsRegrasTests
         IReadOnlyList<FieldError> erros = Conferir(Preenchimento(["AC_PCD", "AC"]), Ocupacao(), QuadroRegra("""{"quadro_de_remanejamento":null}"""), false);
         erros.Select(e => (e.Error.Code, e.Field)).Should().Equal((PreenchimentoDasVagasErrorCodes.OrdemDivergeDaRegra, "ordemDeOcupacao"), (PreenchimentoDasVagasErrorCodes.RegraDeConjuntoAbertoSemOfertaAberta, "regraDoQuadroDeRemanejamento"));
     }
+    [Fact]
+    public void Conferir_MomentoDeOutroTipo_RecusaComMensagem()
+    {
+        PreenchimentoDeclarado declarado = Preenchimento() with { Momento = new RegraCitada(Ocupacao()) };
+        FieldError erro = Conferir(declarado, Ocupacao(), QuadroRegra(), false).Should().ContainSingle().Subject;
+        erro.Field.Should().Be("regraDoMomentoDoRemanejamento");
+        erro.Error.Code.Should().Be(PreenchimentoDasVagasErrorCodes.RegraDeTipoDiferente);
+        erro.Error.Message.Should().Be("A regra citada não é de momento do remanejamento.");
+    }
+
+    [Fact]
+    public void Conferir_MomentoDoTipoEsperado_Aceita() =>
+        Conferir(Preenchimento() with { Momento = new RegraCitada(Regra(TipoRegra.RegraMomentoRemanejamento, "{}")) }, Ocupacao(), QuadroRegra(), false).Should().BeEmpty();
+
 }
