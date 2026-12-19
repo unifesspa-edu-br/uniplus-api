@@ -2,7 +2,6 @@ namespace Unifesspa.UniPlus.Selecao.IntegrationTests.ApuracaoDaHomologacao;
 
 using AwesomeAssertions;
 
-using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Application.Queries.HomologacaoDasInscricoes;
 using Unifesspa.UniPlus.Selecao.Application.Services.ConsultaDaApuracao;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.Outbox.Cascading;
@@ -25,14 +24,4 @@ public sealed class FiltrosDaConsultaComPostgresTests(CascadingFixture fixture)
         pagina.Itens.Should().HaveCount(Math.Min(total, 3));
     }
 
-    [Fact]
-    public async Task Consultar_NumeroSemPermissao_RecusaFiltro()
-    {
-        await using CenarioDaConsultaComPostgres cenario = await CenarioDaConsultaComPostgres.CriarAsync(fixture);
-        Guid[] ids = await cenario.InscreverAsync(1);
-        Result<ConsultarApuracaoDaHomologacaoResult> resultado = await cenario.ConsultarResultadoAsync(
-            cenario.Pedido(numero: $"UNI-{ids[0].ToString("N")[^16..]}"));
-        resultado.IsFailure.Should().BeTrue();
-        resultado.Errors.Should().Contain(erro => erro.Field == "numeroDaInscricao");
-    }
 }

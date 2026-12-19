@@ -42,13 +42,17 @@ public sealed class ConsultaDaApuracaoComPostgresTests(CascadingFixture fixture)
     {
         ConsultarApuracaoDaHomologacaoQuery pedido = new(processo, ato.Fase.FaseId, ato.Vinculos.BancaId, ato,
             new(SugestaoPedida.Todas, SituacaoDoParecerPedida.Todas, null), new PedidoDaPaginaDaApuracao(null, null, 3, PaginationDirection.Next));
-        return ConsultarApuracaoDaHomologacaoQueryHandler.Handle(pedido,
-            servicos.GetRequiredService<ConsultaDaApuracaoDaHomologacao>(), CancellationToken.None);
+        return ConsultaDeTeste.ConsultarAsync(servicos, pedido);
     }
 
-    private static Task<Guid> InscreverAsync(IServiceProvider servicos, ProcessoDoEnemPublicadoDeTeste.Publicado processo, Guid versao) =>
-        InscricoesDoEnemDeTeste.NovaInscricaoAsync(servicos.GetRequiredService<UniPlusDbContext>(),
+    private static async Task<Guid> InscreverAsync(IServiceProvider servicos, ProcessoDoEnemPublicadoDeTeste.Publicado processo, Guid versao)
+    {
+        UniPlusDbContext banco = servicos.GetRequiredService<UniPlusDbContext>();
+        Guid inscricao = await InscricoesDoEnemDeTeste.NovaInscricaoAsync(banco,
             servicos.GetRequiredService<IUniPlusEncryptionService>(), servicos.GetRequiredService<IUniPlusBlindIndexService>(),
             new(processo.ProcessoId, PersonasDeTeste.Candidatas[0], SituacaoInscricao.Enviada, ProcessoDoEnemPublicadoDeTeste.Edicao)
             { VersaoFormularioId = versao, OfertaCursoId = processo.OfertaTecnologicaId, Nome = PersonasDeTeste.Candidatas[0].Nome });
+        await ComprovanteDeTeste.InserirAsync(banco, [inscricao]);
+        return inscricao;
+    }
 }

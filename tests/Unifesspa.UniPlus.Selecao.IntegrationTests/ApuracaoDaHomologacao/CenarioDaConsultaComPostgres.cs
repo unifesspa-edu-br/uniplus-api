@@ -7,12 +7,15 @@ using AwesomeAssertions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
+using Unifesspa.UniPlus.Authorization.Abstractions;
+using Unifesspa.UniPlus.Authorization.Projecao;
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
 using Unifesspa.UniPlus.Kernel.Pagination;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Regras.Services;
 using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Application.Queries.HomologacaoDasInscricoes;
+using Unifesspa.UniPlus.Selecao.Application.Services;
 using Unifesspa.UniPlus.Selecao.Application.Services.AcessoPelaBanca;
 using Unifesspa.UniPlus.Selecao.Application.Services.ConsultaDaApuracao;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
@@ -42,6 +45,7 @@ internal sealed class CenarioDaConsultaComPostgres(AsyncServiceScope escopo,
         Guid[] ids = [.. Enumerable.Range(0, quantidade).Select(_ => Guid.CreateVersion7())];
         foreach (Guid id in ids) Adicionar(id);
         await Banco.SaveChangesAsync();
+        await ComprovanteDeTeste.InserirAsync(Banco, ids);
         Banco.ChangeTracker.Clear();
         return ids;
     }
@@ -51,6 +55,7 @@ internal sealed class CenarioDaConsultaComPostgres(AsyncServiceScope escopo,
         Guid id = Guid.Parse($"ffffffff-{processo.ProcessoId.ToString()[9..]}");
         Adicionar(id);
         await Banco.SaveChangesAsync();
+        await ComprovanteDeTeste.InserirAsync(Banco, [id]);
         Banco.ChangeTracker.Clear();
         return id;
     }
@@ -119,7 +124,7 @@ internal sealed class CenarioDaConsultaComPostgres(AsyncServiceScope escopo,
     }
 
     public Task<Result<ConsultarApuracaoDaHomologacaoResult>> ConsultarResultadoAsync(ConsultarApuracaoDaHomologacaoQuery pedido) =>
-        ConsultarApuracaoDaHomologacaoQueryHandler.Handle(pedido, Servicos.GetRequiredService<ConsultaDaApuracaoDaHomologacao>(), CancellationToken.None);
+        ConsultaDeTeste.ConsultarAsync(Servicos, pedido);
 
     public ValueTask DisposeAsync() => escopo.DisposeAsync();
 }
