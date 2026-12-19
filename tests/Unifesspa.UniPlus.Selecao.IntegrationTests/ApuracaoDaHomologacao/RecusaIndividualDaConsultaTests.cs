@@ -1,5 +1,6 @@
 namespace Unifesspa.UniPlus.Selecao.IntegrationTests.ApuracaoDaHomologacao;
 
+using Unifesspa.UniPlus.Selecao.Application.DTOs.Administrativos;
 using AwesomeAssertions;
 
 using Microsoft.EntityFrameworkCore;
@@ -18,7 +19,7 @@ public sealed class RecusaIndividualDaConsultaTests(CascadingFixture fixture)
     {
         await using CenarioDaConsultaComPostgres cenario = await CenarioDasAlternativas.CriarAsync(fixture, comEnquadramento: true);
         Guid[] ids = await InscricoesComVersaoAusenteAsync(cenario);
-        ConsultarApuracaoDaHomologacaoResult pagina = await cenario.ConsultarAsync();
+        ResultadoDaApuracaoPaginada<ApuracaoDaInscricaoDto> pagina = await cenario.ConsultarAsync();
         pagina.Itens.Single(i => i.InscricaoId == ids[0]).ApuracaoRecusada.Should().BeNull();
         pagina.Itens.Single(i => i.InscricaoId == ids[1]).ApuracaoRecusada!.Codigo.Should().Be("ENQUADRAMENTO_INDISPONIVEL");
     }
@@ -28,7 +29,7 @@ public sealed class RecusaIndividualDaConsultaTests(CascadingFixture fixture)
     {
         await using CenarioDaConsultaComPostgres cenario = await CenarioDasAlternativas.CriarAsync(fixture, comEnquadramento: true);
         Guid[] ids = await InscricoesComVersaoAusenteAsync(cenario);
-        ConsultarApuracaoDaHomologacaoResult pagina = await cenario.ConsultarAsync(cenario.Pedido(sugestao: SugestaoPedida.SemSugestao));
+        ResultadoDaApuracaoPaginada<ApuracaoDaInscricaoDto> pagina = await cenario.ConsultarAsync(cenario.Pedido(sugestao: SugestaoPedida.SemSugestao));
         pagina.Total.Should().Be(1);
         pagina.Itens.Should().ContainSingle().Which.InscricaoId.Should().Be(ids[1]);
     }

@@ -1,5 +1,6 @@
 namespace Unifesspa.UniPlus.Selecao.IntegrationTests.ApuracaoDaHomologacao;
 
+using Unifesspa.UniPlus.Selecao.Application.DTOs.Administrativos;
 using Microsoft.Extensions.DependencyInjection;
 
 using Unifesspa.UniPlus.Authorization.Abstractions;
@@ -13,7 +14,7 @@ using Unifesspa.UniPlus.Selecao.Application.Services.ConsultaDaApuracao;
 
 internal static class ConsultaDeTeste
 {
-    internal static Task<Result<ConsultarApuracaoDaHomologacaoResult>> ConsultarAsync(
+    internal static Task<Result<ResultadoDaApuracaoPaginada<ApuracaoDaInscricaoDto>>> ConsultarAsync(
         IServiceProvider servicos, ConsultarApuracaoDaHomologacaoQuery pedido)
     {
         IVerificadorDeAcesso verificador = VerificadorQuePermiteDeTeste.Criar();

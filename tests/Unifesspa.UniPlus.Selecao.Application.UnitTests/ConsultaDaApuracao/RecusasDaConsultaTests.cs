@@ -1,5 +1,6 @@
 namespace Unifesspa.UniPlus.Selecao.Application.UnitTests.ConsultaDaApuracao;
 
+using Unifesspa.UniPlus.Selecao.Application.DTOs.Administrativos;
 using AwesomeAssertions;
 
 using NSubstitute;
@@ -31,7 +32,7 @@ public sealed class RecusasDaConsultaTests
     [Fact]
     public async Task Consultar_VersaoAlterada_RecusaAntesDeLerInscricoes()
     {
-        Result<ConsultarApuracaoDaHomologacaoResult> resultado = await ConsultarAsync(Guid.NewGuid(), "A");
+        Result<ResultadoDaApuracaoPaginada<ApuracaoDaInscricaoDto>> resultado = await ConsultarAsync(Guid.NewGuid(), "A");
         resultado.Errors.Select(static erro => (erro.Field, erro.Error.Code)).Should().Equal(
             (null, AtoDaBancaErrorCodes.ConfiguracaoMudou));
         await _inscricoes.DidNotReceiveWithAnyArgs().ListarEnviadasDoProcessoAsync(default, default, default, default, default, default!, default);
@@ -41,12 +42,12 @@ public sealed class RecusasDaConsultaTests
     [Fact]
     public async Task Consultar_DesignacaoRevogada_NaoEncontraProcessoNemLeInscricoes()
     {
-        Result<ConsultarApuracaoDaHomologacaoResult> resultado = await ConsultarSemDesignacaoAsync();
+        Result<ResultadoDaApuracaoPaginada<ApuracaoDaInscricaoDto>> resultado = await ConsultarSemDesignacaoAsync();
         resultado.Error!.Code.Should().Be(AcessoAoProcesso.NaoEncontrado().Code);
         await _inscricoes.DidNotReceiveWithAnyArgs().ListarEnviadasDoProcessoAsync(default, default, default, default, default, default!, default);
     }
 
-    private Task<Result<ConsultarApuracaoDaHomologacaoResult>> ConsultarSemDesignacaoAsync()
+    private Task<Result<ResultadoDaApuracaoPaginada<ApuracaoDaInscricaoDto>>> ConsultarSemDesignacaoAsync()
     {
         Guid banca = Guid.NewGuid(), fase = Guid.NewGuid();
         AtoAutorizadoDaBanca ato = new(Guid.NewGuid(), new UnidadeDaFase(fase, DecisoesDeAcessoDeTeste.UnidadeDona), fase,
@@ -56,7 +57,7 @@ public sealed class RecusasDaConsultaTests
         return ConsultarApuracaoDaHomologacaoQueryHandler.Handle(query, Servico(), CancellationToken.None);
     }
 
-    private Task<Result<ConsultarApuracaoDaHomologacaoResult>> ConsultarAsync(Guid versao, string numero)
+    private Task<Result<ResultadoDaApuracaoPaginada<ApuracaoDaInscricaoDto>>> ConsultarAsync(Guid versao, string numero)
     {
         Guid banca = Guid.NewGuid(), fase = Guid.NewGuid();
         _persona.DesignadaA(banca);

@@ -47,7 +47,7 @@ public sealed class ApuracaoDaHomologacaoController(IQueryBus queryBus, IDomainE
         ArgumentNullException.ThrowIfNull(page);
         Result<FiltroDaApuracao> filtro = FiltroPedidoDaApuracao.Resolver(pedido.Sugestao, pedido.SituacaoDoParecer, pedido.NumeroDaInscricao);
         if (filtro.IsFailure) return filtro.ToActionResult(mapper);
-        Result<ConsultarApuracaoDaHomologacaoResult> resultado = await queryBus.Send(
+        Result<ResultadoDaApuracaoPaginada<ApuracaoDaInscricaoDto>> resultado = await queryBus.Send(
             new ConsultarApuracaoDaHomologacaoQuery(processoSeletivoId, faseId, bancaId, AtoDaBancaNaRequisicao.Ato(HttpContext),
                 filtro.Value!, new PedidoDaPaginaDaApuracao(page.AfterId, page.AfterSortKey, page.Limit, page.Direction)), cancellationToken).ConfigureAwait(false);
         if (resultado.IsFailure) return resultado.ToActionResult(mapper);
@@ -81,25 +81,14 @@ public sealed class ApuracaoDaHomologacaoController(IQueryBus queryBus, IDomainE
         Result<FiltroDaApuracao> filtro = FiltroPedidoDaApuracao.Resolver(pedido.Sugestao, pedido.SituacaoDoParecer, pedido.NumeroDaInscricao);
         if (filtro.IsFailure) return filtro.ToActionResult(mapper);
         if (page.AfterId is null && string.IsNullOrWhiteSpace(Request.Query["limit"].FirstOrDefault())) page = page with { Limit = 1000 };
-        Result<ListarIdentificadoresDaApuracaoResult> resultado = await queryBus.Send(
+        Result<ResultadoDaApuracaoPaginada<IdentificadorDaInscricaoDto>> resultado = await queryBus.Send(
             new ListarIdentificadoresDaApuracaoQuery(processoSeletivoId, faseId, bancaId, AtoDaBancaNaRequisicao.Ato(HttpContext),
                 filtro.Value!, new PedidoDaPaginaDaApuracao(page.AfterId, page.AfterSortKey, page.Limit, page.Direction)), cancellationToken).ConfigureAwait(false);
         if (resultado.IsFailure) return resultado.ToActionResult(mapper);
-        return await ResponderIdentificadoresAsync(resultado.Value!, page, pedido.IncluirTotal, cancellationToken).ConfigureAwait(false);
+        return await ResponderAsync(resultado.Value!, page, pedido.IncluirTotal, cancellationToken).ConfigureAwait(false);
     }
 
-    private async Task<IActionResult> ResponderIdentificadoresAsync(ListarIdentificadoresDaApuracaoResult pagina, PageRequest page,
-        bool incluirTotal, CancellationToken cancellationToken)
-    {
-        Response.Headers.CacheControl = "no-store";
-        Response.Headers["X-Versao-Regente-Id"] = pagina.VersaoRegenteId.ToString();
-        Response.Headers["X-Ciclo-Do-Item"] = pagina.Ciclo.ToString(System.Globalization.CultureInfo.InvariantCulture);
-        Response.Headers["X-Resultado-Publicado"] = pagina.ResultadoPublicado ? "true" : "false";
-        return await this.OkPaginatedAsync(pagina.Itens, pagina.Anterior, pagina.Proximo, page,
-            total: incluirTotal ? pagina.Total : null, cancellationToken: cancellationToken).ConfigureAwait(false);
-    }
-
-    private async Task<IActionResult> ResponderAsync(ConsultarApuracaoDaHomologacaoResult pagina, PageRequest page,
+    private async Task<IActionResult> ResponderAsync<TItem>(ResultadoDaApuracaoPaginada<TItem> pagina, PageRequest page,
         bool incluirTotal, CancellationToken cancellationToken)
     {
         Response.Headers.CacheControl = "no-store";

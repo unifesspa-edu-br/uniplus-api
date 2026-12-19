@@ -96,11 +96,11 @@ public sealed class ApuracaoDaHomologacaoControllerTests
         return services.BuildServiceProvider();
     }
 
-    private static ApuracaoDaHomologacaoController CriarController(ServiceProvider services, ConsultarApuracaoDaHomologacaoResult pagina)
+    private static ApuracaoDaHomologacaoController CriarController(ServiceProvider services, ResultadoDaApuracaoPaginada<ApuracaoDaInscricaoDto> pagina)
     {
         IQueryBus bus = Substitute.For<IQueryBus>();
         bus.Send(Arg.Any<ConsultarApuracaoDaHomologacaoQuery>(), Arg.Any<CancellationToken>())
-            .Returns(Result<ConsultarApuracaoDaHomologacaoResult>.Success(pagina));
+            .Returns(Result<ResultadoDaApuracaoPaginada<ApuracaoDaInscricaoDto>>.Success(pagina));
         ControllerActionDescriptor acao = services.GetRequiredService<IActionDescriptorCollectionProvider>().ActionDescriptors.Items
             .OfType<ControllerActionDescriptor>().Single(a => a.ControllerTypeInfo.AsType() == typeof(ApuracaoDaHomologacaoController)
                 && a.ActionName == nameof(ApuracaoDaHomologacaoController.Consultar));

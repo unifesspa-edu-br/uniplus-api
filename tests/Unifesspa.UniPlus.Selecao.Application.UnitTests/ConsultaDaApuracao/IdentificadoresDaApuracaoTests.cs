@@ -1,5 +1,6 @@
 namespace Unifesspa.UniPlus.Selecao.Application.UnitTests.ConsultaDaApuracao;
 
+using Unifesspa.UniPlus.Selecao.Application.DTOs.Administrativos;
 using System.Text.Json;
 
 using AwesomeAssertions;
@@ -48,8 +49,8 @@ public sealed class IdentificadoresDaApuracaoTests
     {
         (ConsultaDaApuracaoDaHomologacao servico, ConsultarApuracaoDaHomologacaoQuery query) = await PrepararAsync(Pessoa());
         if (publicado) _cenario.Publicar(CenarioDosProdutosPrevistos.Materia, _cenario.ItensDoCronograma.Keys.First());
-        Result<ConsultarApuracaoDaHomologacaoResult> completa = await servico.ConsultarAsync(query, CancellationToken.None);
-        Result<ListarIdentificadoresDaApuracaoResult> enxuta = await servico.ListarIdentificadoresAsync(Identificadores(query), CancellationToken.None);
+        Result<ResultadoDaApuracaoPaginada<ApuracaoDaInscricaoDto>> completa = await servico.ConsultarAsync(query, CancellationToken.None);
+        Result<ResultadoDaApuracaoPaginada<IdentificadorDaInscricaoDto>> enxuta = await servico.ListarIdentificadoresAsync(Identificadores(query), CancellationToken.None);
         completa.Value!.ResultadoPublicado.Should().Be(publicado);
         enxuta.Value!.ResultadoPublicado.Should().Be(publicado);
     }
@@ -59,8 +60,8 @@ public sealed class IdentificadoresDaApuracaoTests
     {
         (ConsultaDaApuracaoDaHomologacao servico, ConsultarApuracaoDaHomologacaoQuery query) = await PrepararAsync(Pessoa());
         query = query with { Filtro = query.Filtro with { Sugestao = SugestaoPedida.Deferir } };
-        Result<ConsultarApuracaoDaHomologacaoResult> completa = await servico.ConsultarAsync(query, CancellationToken.None);
-        Result<ListarIdentificadoresDaApuracaoResult> enxuta = await servico.ListarIdentificadoresAsync(Identificadores(query), CancellationToken.None);
+        Result<ResultadoDaApuracaoPaginada<ApuracaoDaInscricaoDto>> completa = await servico.ConsultarAsync(query, CancellationToken.None);
+        Result<ResultadoDaApuracaoPaginada<IdentificadorDaInscricaoDto>> enxuta = await servico.ListarIdentificadoresAsync(Identificadores(query), CancellationToken.None);
         enxuta.Value!.Itens.Select(static item => item.InscricaoId).Should().Equal(completa.Value!.Itens.Select(static item => item.InscricaoId));
         enxuta.Value.Total.Should().Be(completa.Value.Total).And.Be(1);
     }
@@ -71,7 +72,7 @@ public sealed class IdentificadoresDaApuracaoTests
         (ConsultaDaApuracaoDaHomologacao servico, ConsultarApuracaoDaHomologacaoQuery query) = await PrepararAsync(Pessoa());
         Guid recusada = Guid.Parse("00000000-0000-0000-0000-000000000003");
         PrepararInscricaoRecusada(recusada);
-        Result<ListarIdentificadoresDaApuracaoResult> resultado = await servico.ListarIdentificadoresAsync(
+        Result<ResultadoDaApuracaoPaginada<IdentificadorDaInscricaoDto>> resultado = await servico.ListarIdentificadoresAsync(
             Identificadores(query with { Filtro = query.Filtro with { Sugestao = SugestaoPedida.Deferir } }), CancellationToken.None);
         resultado.Value!.Itens.Select(static item => item.InscricaoId).Should().Equal(_primeira);
         resultado.Value.Total.Should().Be(1);
@@ -104,7 +105,7 @@ public sealed class IdentificadoresDaApuracaoTests
     {
         DecisoesDeAcessoDeTeste pessoa = Pessoa();
         (ConsultaDaApuracaoDaHomologacao servico, ConsultarApuracaoDaHomologacaoQuery query) = await PrepararAsync(pessoa);
-        Result<ListarIdentificadoresDaApuracaoResult> resultado = await servico.ListarIdentificadoresAsync(Identificadores(query), CancellationToken.None);
+        Result<ResultadoDaApuracaoPaginada<IdentificadorDaInscricaoDto>> resultado = await servico.ListarIdentificadoresAsync(Identificadores(query), CancellationToken.None);
         resultado.Value!.Itens.Select(static item => item.InscricaoId).Should().Equal(_primeira);
         await pessoa.Verificador.Received(1).RegistrarParaCadaAsync(Arg.Any<DecisaoPermitida>(), ResourceTiposSelecao.Inscricao,
             Arg.Is<IReadOnlyCollection<Guid>>(ids => ids.SequenceEqual(new[] { _primeira })), true, CancellationToken.None);
@@ -116,7 +117,7 @@ public sealed class IdentificadoresDaApuracaoTests
         DecisoesDeAcessoDeTeste pessoa = new DecisoesDeAcessoDeTeste("teste", PermissaoSelecao.DadosPublicosConsultar,
             PermissaoSelecao.LotesDoRetornoDoInepConsultar).DesignadaA(BancaId);
         (ConsultaDaApuracaoDaHomologacao servico, ConsultarApuracaoDaHomologacaoQuery query) = await PrepararAsync(pessoa);
-        Result<ListarIdentificadoresDaApuracaoResult> resultado = await servico.ListarIdentificadoresAsync(Identificadores(query), CancellationToken.None);
+        Result<ResultadoDaApuracaoPaginada<IdentificadorDaInscricaoDto>> resultado = await servico.ListarIdentificadoresAsync(Identificadores(query), CancellationToken.None);
         resultado.Error!.Code.Should().Be(AcessoAoProcesso.NaoEncontrado().Code);
     }
 
@@ -126,8 +127,8 @@ public sealed class IdentificadoresDaApuracaoTests
         DecisoesDeAcessoDeTeste pessoa = new DecisoesDeAcessoDeTeste("teste", PermissaoSelecao.InscricoesEmitirParecerDeHomologacaoInscricao).DesignadaA(BancaId);
         (ConsultaDaApuracaoDaHomologacao servico, ConsultarApuracaoDaHomologacaoQuery query) = await PrepararAsync(pessoa);
         query = query with { Ato = new(Guid.NewGuid(), query.Ato.Fase, query.Ato.TipoFaseOrigemId, query.Ato.Vinculos), Filtro = query.Filtro with { NumeroDaInscricao = "A" } };
-        Result<ConsultarApuracaoDaHomologacaoResult> completa = await servico.ConsultarAsync(query, CancellationToken.None);
-        Result<ListarIdentificadoresDaApuracaoResult> enxuta = await servico.ListarIdentificadoresAsync(Identificadores(query), CancellationToken.None);
+        Result<ResultadoDaApuracaoPaginada<ApuracaoDaInscricaoDto>> completa = await servico.ConsultarAsync(query, CancellationToken.None);
+        Result<ResultadoDaApuracaoPaginada<IdentificadorDaInscricaoDto>> enxuta = await servico.ListarIdentificadoresAsync(Identificadores(query), CancellationToken.None);
         enxuta.Errors.Select(static erro => erro.Error.Code).Should().Equal(completa.Errors.Select(static erro => erro.Error.Code)).And.HaveCount(1);
     }
 

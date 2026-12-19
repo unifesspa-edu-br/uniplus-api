@@ -130,11 +130,11 @@ public sealed class IdentificadoresDaApuracaoControllerTests
         return services.BuildServiceProvider();
     }
 
-    private static ApuracaoDaHomologacaoController CriarController(ServiceProvider services, ListarIdentificadoresDaApuracaoResult pagina, IQueryBus? queryBus = null)
+    private static ApuracaoDaHomologacaoController CriarController(ServiceProvider services, ResultadoDaApuracaoPaginada<IdentificadorDaInscricaoDto> pagina, IQueryBus? queryBus = null)
     {
         IQueryBus bus = queryBus ?? Substitute.For<IQueryBus>();
         bus.Send(Arg.Any<ListarIdentificadoresDaApuracaoQuery>(), Arg.Any<CancellationToken>())
-            .Returns(Result<ListarIdentificadoresDaApuracaoResult>.Success(pagina));
+            .Returns(Result<ResultadoDaApuracaoPaginada<IdentificadorDaInscricaoDto>>.Success(pagina));
         ControllerActionDescriptor acao = services.GetRequiredService<IActionDescriptorCollectionProvider>().ActionDescriptors.Items
             .OfType<ControllerActionDescriptor>().Single(a => a.ControllerTypeInfo.AsType() == typeof(ApuracaoDaHomologacaoController) && a.ActionName == "ListarIdentificadores");
         DefaultHttpContext contexto = new() { RequestServices = services };

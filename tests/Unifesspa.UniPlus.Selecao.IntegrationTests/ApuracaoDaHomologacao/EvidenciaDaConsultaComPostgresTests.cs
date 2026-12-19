@@ -24,7 +24,7 @@ public sealed class EvidenciaDaConsultaComPostgresTests(CascadingFixture fixture
     {
         await using CenarioDaConsultaComPostgres cenario = await CenarioDaConsultaComPostgres.CriarAsync(fixture);
         await cenario.InscreverAsync(1);
-        ConsultarApuracaoDaHomologacaoResult resultado = await cenario.ConsultarAsync();
+        ResultadoDaApuracaoPaginada<ApuracaoDaInscricaoDto> resultado = await cenario.ConsultarAsync();
         ApuracaoDaInscricaoDto inscricao = resultado.Itens.Should().ContainSingle().Which;
         AlternativaDaApuracaoDto alternativa = inscricao.Alternativas.Should().ContainSingle().Which;
         CondicaoDaApuracaoDto condicao = alternativa.Condicoes.Should().ContainSingle().Which;
