@@ -2682,7 +2682,7 @@
       "oQueAconteceu": [
         "Um predicado (a regra de exibição, a obrigatoriedade condicional, a regra de aplicabilidade e as demais condições do Uni+) é uma lista de cláusulas: as cláusulas são alternativas (OU), e cada cláusula é uma lista de condições que valem juntas (E). Uma das cláusulas veio vazia, ou nula, no lugar da lista de condições, e a API a recusa porque a cláusula sem condição não diz o que testar. Na Seleção, a mensagem é `Uma cláusula deve ter ao menos uma condição.`; na lista de conferência, é `Uma alternativa deve ter ao menos uma condição.`.",
         "A lista de cláusulas vazia, `[]`, não é esta recusa. A recusa vem na lista `errors` da resposta com `field` apontando a cláusula `[c]` sob o caminho do predicado:",
-        "- Nos modelos de formulário (criação e atualização): `paginas[i].exibicao`, `itens[i].precondicao`, `itens[i].predicadoObrigatoriedade`, `itens[i].impedimento.quando`, `itens[i].restricoes[j]` (a condição de um grupo de opções), `grupos[g].exibicao`, `grupos[g].predicadoObrigatoriedade`, `termos[i].exibicao`, `termos[i].predicadoObrigatoriedade` e `documentosExigidos[i].quando`, mais os mesmos caminhos do item sob `grupos[g].subitens[j]`.\n- Na gravação dos termos do formulário: `termos[i].exibicao` e `termos[i].predicadoObrigatoriedade`.\n- Na gravação das páginas do formulário: `paginas[i].exibicao`.\n- Na gravação dos itens do formulário: `itens[i].impedimento.quando` e `itens[i].restricoes[j]`, e os mesmos caminhos sob `grupos[g].subitens[j]` nos campos de grupo. Nos demais predicados do item e do grupo (pré-condição, obrigatoriedade condicional e exibição do grupo), a lista vazia, a cláusula vazia e a condição nula são recusadas antes, pela validação do corpo da requisição, sem código deste catálogo.\n- Na criação e na atualização de uma modalidade de concorrência: `regraDeAplicabilidade`.\n- Na definição das regras padrão de um dado derivado por regra: `regras[i]`.",
+        "- Nos modelos de formulário (criação e atualização): `paginas[i].exibicao`, `itens[i].precondicao`, `itens[i].predicadoObrigatoriedade`, `itens[i].impedimento.quando`, `itens[i].restricoes[j]` (a condição de um grupo de opções), `grupos[g].exibicao`, `grupos[g].predicadoObrigatoriedade`, `termos[i].exibicao`, `termos[i].predicadoObrigatoriedade` e `documentosExigidos[i].quando`, mais os mesmos caminhos do item sob `grupos[g].subitens[j]`.\n- Na gravação dos termos do formulário: `termos[i].exibicao` e `termos[i].predicadoObrigatoriedade`.\n- Na gravação das páginas do formulário: `paginas[i].exibicao`.\n- Na gravação dos itens do formulário: `itens[i].impedimento.quando` e `itens[i].restricoes[j]`, e os mesmos caminhos sob `grupos[g].subitens[j]` nos campos de grupo. Nos demais predicados do item e do grupo (pré-condição, obrigatoriedade condicional e exibição do grupo), a lista vazia, a cláusula vazia e a condição nula são recusadas antes, pela validação do corpo da requisição, sem código deste catálogo.\n- Na definição das regras padrão de um dado derivado por regra: `regras[i]`.",
         "Na leitura de forma que preserva as recusas, as cláusulas e condições são conferidas na ordem em que foram enviadas e suas recusas são acumuladas. Em grupos de opções, todos os grupos são lidos e as recusas de todos voltam juntas, na ordem dos grupos, salvo na leitura do documento de configuração do processo seletivo, que para no primeiro grupo recusado, e na avaliação de formulário sem cadastro quando há defeito de estrutura nas regras enviadas, caso em que voltam só as recusas de estrutura. Quando o pedido traz mais de um predicado, a criação e a atualização de modelo de formulário, a gravação dos termos, das páginas e dos itens do formulário e a definição das regras padrão de um dado derivado conferem todos e devolvem as recusas juntas em `errors`. Nos modelos de formulário, o `field` começa por `conteudo.`. A parte do modelo (item, grupo, página, termo ou documento) com recusa de forma não segue para as conferências contra o catálogo de dados, e na atualização um `{id}` que não existe é recusado antes, como [modelo de formulário não encontrado](/erros/uniplus.configuracao.modelo_formulario.nao_encontrado). Nada é gravado."
       ],
       "comoResolver": [
@@ -2696,8 +2696,6 @@
         "Gravação dos termos do formulário",
         "Gravação das páginas do formulário",
         "Gravação dos itens do formulário",
-        "Criação de uma modalidade de concorrência",
-        "Atualização de uma modalidade de concorrência",
         "Definição das regras padrão de um dado derivado por regra"
       ]
     },
@@ -2762,7 +2760,7 @@
       "oQueAconteceu": [
         "Uma condição de um predicado tem o campo `dado` vazio ou só com espaços. A condição compara um dado do candidato com um valor, e sem o código do dado não há o que comparar. Nesses usos, a mensagem é `O dado da condição é obrigatório.` Nos usos da Seleção descritos abaixo, o `dado` ausente ou nulo é recusado antes, na leitura do corpo da requisição, sem código deste catálogo. A recusa do dado pode vir junto com a de [operador inválido](/erros/uniplus.condicao_dnf.operador_invalido) ou com a da forma do valor; a forma só é conferida quando o operador é reconhecido.",
         "A recusa vem na lista `errors` da resposta, com `field` apontando `[c][i].dado` sob o caminho do predicado:",
-        "- Nos modelos de formulário (criação e atualização): `paginas[i].exibicao`, `itens[i].precondicao`, `itens[i].predicadoObrigatoriedade`, `itens[i].impedimento.quando`, `itens[i].restricoes[j]` (a condição de um grupo de opções), `grupos[g].exibicao`, `grupos[g].predicadoObrigatoriedade`, `termos[i].exibicao`, `termos[i].predicadoObrigatoriedade` e `documentosExigidos[i].quando`, mais os mesmos caminhos do item sob `grupos[g].subitens[j]`.\n- Na gravação dos termos do formulário: `termos[i].exibicao` e `termos[i].predicadoObrigatoriedade`.\n- Na gravação das páginas do formulário: `paginas[i].exibicao`.\n- Na gravação dos itens do formulário: `itens[i].predicadoObrigatoriedade`, `itens[i].impedimento.quando`, `itens[i].restricoes[j]`, `grupos[g].exibicao` e `grupos[g].predicadoObrigatoriedade`, e os mesmos caminhos do item sob `grupos[g].subitens[j]` nos campos de grupo. A pré-condição do item tem recusas próprias, que não são as deste catálogo.\n- Na criação e na atualização de uma modalidade de concorrência: `regraDeAplicabilidade`.\n- Na definição das regras padrão de um dado derivado por regra: `regras[i]`.",
+        "- Nos modelos de formulário (criação e atualização): `paginas[i].exibicao`, `itens[i].precondicao`, `itens[i].predicadoObrigatoriedade`, `itens[i].impedimento.quando`, `itens[i].restricoes[j]` (a condição de um grupo de opções), `grupos[g].exibicao`, `grupos[g].predicadoObrigatoriedade`, `termos[i].exibicao`, `termos[i].predicadoObrigatoriedade` e `documentosExigidos[i].quando`, mais os mesmos caminhos do item sob `grupos[g].subitens[j]`.\n- Na gravação dos termos do formulário: `termos[i].exibicao` e `termos[i].predicadoObrigatoriedade`.\n- Na gravação das páginas do formulário: `paginas[i].exibicao`.\n- Na gravação dos itens do formulário: `itens[i].predicadoObrigatoriedade`, `itens[i].impedimento.quando`, `itens[i].restricoes[j]`, `grupos[g].exibicao` e `grupos[g].predicadoObrigatoriedade`, e os mesmos caminhos do item sob `grupos[g].subitens[j]` nos campos de grupo. A pré-condição do item tem recusas próprias, que não são as deste catálogo.\n- Na definição das regras padrão de um dado derivado por regra: `regras[i]`.",
         "Na leitura de forma que preserva as recusas, as condições são conferidas na ordem de cláusula e posição, e suas recusas são devolvidas juntas. Em grupos de opções, todos os grupos são lidos e as recusas de todos voltam juntas, na ordem dos grupos, salvo na leitura do documento de configuração do processo seletivo, que para no primeiro grupo recusado, e na avaliação de formulário sem cadastro quando há defeito de estrutura nas regras enviadas, caso em que voltam só as recusas de estrutura. Quando o pedido traz mais de um predicado, a criação e a atualização de modelo de formulário, a gravação dos termos, das páginas e dos itens do formulário e a definição das regras padrão de um dado derivado conferem todos e devolvem as recusas juntas em `errors`. Nos modelos de formulário, o `field` começa por `conteudo.`. A parte do modelo (item, grupo, página, termo ou documento) com recusa de forma não segue para as conferências contra o catálogo de dados, e na atualização um `{id}` que não existe é recusado antes, como [modelo de formulário não encontrado](/erros/uniplus.configuracao.modelo_formulario.nao_encontrado). Nada é gravado.",
         "Nas demais operações que recebem condições, a falta do dado tem outra resposta: a pré-condição do item e a condição das regras de derivação têm recusas próprias, o gatilho dos documentos exigidos é recusado antes pela validação do corpo, e o critério de desempate sobre dado devolve a recusa de predicado incompleto."
       ],
@@ -2776,8 +2774,6 @@
         "Gravação dos termos do formulário",
         "Gravação das páginas do formulário",
         "Gravação dos itens do formulário",
-        "Criação de uma modalidade de concorrência",
-        "Atualização de uma modalidade de concorrência",
         "Definição das regras padrão de um dado derivado por regra"
       ]
     },
@@ -2791,7 +2787,7 @@
         "- com `ALGUM_DE` ou `NENHUM_DE`, o valor precisa ser uma lista de textos, sem textos em branco; a mensagem é `Os operadores ALGUM_DE e NENHUM_DE exigem uma lista de textos, sem textos em branco.`\n- com `IGUAL`, `DIFERENTE`, `MAIOR_IGUAL` ou `MENOR_IGUAL`, o valor precisa ser um valor único (texto, número ou verdadeiro/falso), sem lista nem objeto e sem texto em branco. O tratamento de `null` depende da entrada que recebe a condição; a mensagem é `Os operadores IGUAL, DIFERENTE, MAIOR_IGUAL e MENOR_IGUAL exigem um valor JSON escalar não branco.`",
         "A forma é conferida quando o operador é reconhecido e sua recusa pode vir junto com a de [dado](/erros/uniplus.condicao_dnf.dado_obrigatorio). Só a forma é conferida aqui: o tipo do valor contra o tipo do dado é outra recusa, de [valor incompatível com o tipo do dado](/erros/uniplus.predicado_dnf.valor_incompativel_com_tipo).",
         "A recusa vem na lista `errors` da resposta, com `field` apontando `[c][i].valor` sob o caminho do predicado ou, no critério de desempate, o campo do critério:",
-        "- Nos modelos de formulário (criação e atualização): `paginas[i].exibicao`, `itens[i].precondicao`, `itens[i].predicadoObrigatoriedade`, `itens[i].impedimento.quando`, `itens[i].restricoes[j]` (a condição de um grupo de opções), `grupos[g].exibicao`, `grupos[g].predicadoObrigatoriedade`, `termos[i].exibicao`, `termos[i].predicadoObrigatoriedade` e `documentosExigidos[i].quando`, mais os mesmos caminhos do item sob `grupos[g].subitens[j]`.\n- Na gravação dos termos do formulário: `termos[i].exibicao` e `termos[i].predicadoObrigatoriedade`.\n- Na gravação das páginas do formulário: `paginas[i].exibicao`.\n- Na gravação dos itens do formulário: `itens[i].predicadoObrigatoriedade`, `itens[i].impedimento.quando`, `itens[i].restricoes[j]`, `grupos[g].exibicao` e `grupos[g].predicadoObrigatoriedade`, e os mesmos caminhos do item sob `grupos[g].subitens[j]` nos campos de grupo. A pré-condição do item tem recusas próprias, que não são as deste catálogo.\n- Na criação e na atualização de uma modalidade de concorrência: `regraDeAplicabilidade`.\n- Na definição das regras padrão de um dado derivado por regra: `regras[i]`.\n- Na definição dos critérios de desempate, no critério que testa um dado (regra de predicado sobre dado): `criterios[i].valor`. O valor do critério é um texto: se ele é um JSON válido (como `[\"A\",\"B\"]`), é lido como tal, e o texto que não é JSON vale como texto simples.\n- Na definição de documentos exigidos do processo seletivo, na condição do gatilho da exigência: as recusas de forma vêm em `errors`, com o campo da condição e de seu valor.",
+        "- Nos modelos de formulário (criação e atualização): `paginas[i].exibicao`, `itens[i].precondicao`, `itens[i].predicadoObrigatoriedade`, `itens[i].impedimento.quando`, `itens[i].restricoes[j]` (a condição de um grupo de opções), `grupos[g].exibicao`, `grupos[g].predicadoObrigatoriedade`, `termos[i].exibicao`, `termos[i].predicadoObrigatoriedade` e `documentosExigidos[i].quando`, mais os mesmos caminhos do item sob `grupos[g].subitens[j]`.\n- Na gravação dos termos do formulário: `termos[i].exibicao` e `termos[i].predicadoObrigatoriedade`.\n- Na gravação das páginas do formulário: `paginas[i].exibicao`.\n- Na gravação dos itens do formulário: `itens[i].predicadoObrigatoriedade`, `itens[i].impedimento.quando`, `itens[i].restricoes[j]`, `grupos[g].exibicao` e `grupos[g].predicadoObrigatoriedade`, e os mesmos caminhos do item sob `grupos[g].subitens[j]` nos campos de grupo. A pré-condição do item tem recusas próprias, que não são as deste catálogo.\n- Na definição das regras padrão de um dado derivado por regra: `regras[i]`.\n- Na definição dos critérios de desempate, no critério que testa um dado (regra de predicado sobre dado): `criterios[i].valor`. O valor do critério é um texto: se ele é um JSON válido (como `[\"A\",\"B\"]`), é lido como tal, e o texto que não é JSON vale como texto simples.\n- Na definição de documentos exigidos do processo seletivo, na condição do gatilho da exigência: as recusas de forma vêm em `errors`, com o campo da condição e de seu valor.",
         "Na regra de homologação, o campo aponta `…regraDeHomologacao.alternativas[a].condicoes[k].enquadramento[c][i].valor`.",
         "Na leitura de forma que preserva as recusas, as condições são conferidas na ordem de cláusula e posição, e suas recusas são devolvidas juntas. Em grupos de opções, todos os grupos são lidos e as recusas de todos voltam juntas, na ordem dos grupos, salvo na leitura do documento de configuração do processo seletivo, que para no primeiro grupo recusado, e na avaliação de formulário sem cadastro quando há defeito de estrutura nas regras enviadas, caso em que voltam só as recusas de estrutura. Quando o pedido traz mais de um predicado, a criação e a atualização de modelo de formulário, a gravação dos termos, das páginas e dos itens do formulário, a definição das regras padrão de um dado derivado e a definição dos critérios de desempate conferem todos e devolvem as recusas juntas em `errors`; a definição de documentos exigidos também reúne as recusas de forma das condições. Nos modelos de formulário, o `field` começa por `conteudo.`. A parte do modelo (item, grupo, página, termo ou documento) com recusa de forma não segue para as conferências contra o catálogo de dados, e na atualização um `{id}` que não existe é recusado antes, como [modelo de formulário não encontrado](/erros/uniplus.configuracao.modelo_formulario.nao_encontrado). Nada é gravado."
       ],
@@ -2809,8 +2805,6 @@
         "Gravação dos itens do formulário",
         "Definição de documentos exigidos do processo seletivo",
         "Definição de critérios de desempate do processo seletivo",
-        "Criação de uma modalidade de concorrência",
-        "Atualização de uma modalidade de concorrência",
         "Definição das regras padrão de um dado derivado por regra",
         "Leitura da configuração publicada do processo seletivo"
       ]
@@ -2823,7 +2817,7 @@
       "oQueAconteceu": [
         "O `operador` de uma condição não é um dos seis operadores que o Uni+ reconhece: `IGUAL`, `DIFERENTE`, `ALGUM_DE`, `NENHUM_DE`, `MAIOR_IGUAL` e `MENOR_IGUAL` (UNI-REQ-0064). A comparação é exata: o texto precisa estar em maiúsculas e sem espaços, e o texto vazio também é recusado. Na Seleção, a mensagem é `O operador da condição não é reconhecido.` seguida da lista dos operadores aceitos. Esta recusa pode vir junto com a de [dado obrigatório](/erros/uniplus.condicao_dnf.dado_obrigatorio); a [forma do valor](/erros/uniplus.condicao_dnf.forma_incoerente_com_operador) só é conferida quando o operador é reconhecido. O operador que existe, mas não combina com o tipo do dado, é outra recusa, de [operador incompatível com o domínio](/erros/uniplus.predicado_dnf.operador_incompativel_com_dominio).",
         "A recusa vem na lista `errors` da resposta, com `field` apontando `[c][i].operador` sob o caminho do predicado ou, no critério de desempate, o campo do critério:",
-        "- Nos modelos de formulário (criação e atualização): `paginas[i].exibicao`, `itens[i].precondicao`, `itens[i].predicadoObrigatoriedade`, `itens[i].impedimento.quando`, `itens[i].restricoes[j]` (a condição de um grupo de opções), `grupos[g].exibicao`, `grupos[g].predicadoObrigatoriedade`, `termos[i].exibicao`, `termos[i].predicadoObrigatoriedade` e `documentosExigidos[i].quando`, mais os mesmos caminhos do item sob `grupos[g].subitens[j]`.\n- Na gravação dos termos do formulário: `termos[i].exibicao` e `termos[i].predicadoObrigatoriedade`.\n- Na gravação das páginas do formulário: `paginas[i].exibicao`.\n- Na gravação dos itens do formulário: `itens[i].predicadoObrigatoriedade`, `itens[i].impedimento.quando`, `itens[i].restricoes[j]`, `grupos[g].exibicao` e `grupos[g].predicadoObrigatoriedade`, e os mesmos caminhos do item sob `grupos[g].subitens[j]` nos campos de grupo. A pré-condição do item tem recusas próprias, que não são as deste catálogo.\n- Na criação e na atualização de uma modalidade de concorrência: `regraDeAplicabilidade`.\n- Na definição das regras padrão de um dado derivado por regra: `regras[i]`.\n- Na definição dos critérios de desempate, no critério que testa um dado (regra de predicado sobre dado): `criterios[i].operador`.",
+        "- Nos modelos de formulário (criação e atualização): `paginas[i].exibicao`, `itens[i].precondicao`, `itens[i].predicadoObrigatoriedade`, `itens[i].impedimento.quando`, `itens[i].restricoes[j]` (a condição de um grupo de opções), `grupos[g].exibicao`, `grupos[g].predicadoObrigatoriedade`, `termos[i].exibicao`, `termos[i].predicadoObrigatoriedade` e `documentosExigidos[i].quando`, mais os mesmos caminhos do item sob `grupos[g].subitens[j]`.\n- Na gravação dos termos do formulário: `termos[i].exibicao` e `termos[i].predicadoObrigatoriedade`.\n- Na gravação das páginas do formulário: `paginas[i].exibicao`.\n- Na gravação dos itens do formulário: `itens[i].predicadoObrigatoriedade`, `itens[i].impedimento.quando`, `itens[i].restricoes[j]`, `grupos[g].exibicao` e `grupos[g].predicadoObrigatoriedade`, e os mesmos caminhos do item sob `grupos[g].subitens[j]` nos campos de grupo. A pré-condição do item tem recusas próprias, que não são as deste catálogo.\n- Na definição das regras padrão de um dado derivado por regra: `regras[i]`.\n- Na definição dos critérios de desempate, no critério que testa um dado (regra de predicado sobre dado): `criterios[i].operador`.",
         "Na leitura de forma que preserva as recusas, as condições são conferidas na ordem de cláusula e posição, e suas recusas são devolvidas juntas. Em grupos de opções, todos os grupos são lidos e as recusas de todos voltam juntas, na ordem dos grupos, salvo na leitura do documento de configuração do processo seletivo, que para no primeiro grupo recusado, e na avaliação de formulário sem cadastro quando há defeito de estrutura nas regras enviadas, caso em que voltam só as recusas de estrutura. Quando o pedido traz mais de um predicado, a criação e a atualização de modelo de formulário, a gravação dos termos, das páginas e dos itens do formulário, a definição das regras padrão de um dado derivado e a definição dos critérios de desempate conferem todos e devolvem as recusas juntas em `errors`. Nos modelos de formulário, o `field` começa por `conteudo.`. A parte do modelo (item, grupo, página, termo ou documento) com recusa de forma não segue para as conferências contra o catálogo de dados, e na atualização um `{id}` que não existe é recusado antes, como [modelo de formulário não encontrado](/erros/uniplus.configuracao.modelo_formulario.nao_encontrado). Nada é gravado."
       ],
       "comoResolver": [
@@ -2837,8 +2831,6 @@
         "Gravação das páginas do formulário",
         "Gravação dos itens do formulário",
         "Definição de critérios de desempate do processo seletivo",
-        "Criação de uma modalidade de concorrência",
-        "Atualização de uma modalidade de concorrência",
         "Definição das regras padrão de um dado derivado por regra"
       ]
     },
@@ -4306,7 +4298,7 @@
         "A recusa vem na lista `errors` da resposta, com `field` igual a `citacoes.modalidades.<código da modalidade>`, uma entrada por modalidade afetada. A mensagem cita o que deixaria de valer."
       ],
       "comoResolver": [
-        "Escolha uma das saídas. Ajuste a regra de aplicabilidade da modalidade citada para que ela valha com a definição nova, ou retire dela a condição que cita este dado, e reenvie a alteração; ou escolha uma definição que a mantenha válida. Todas as modalidades vivas são conferidas, sem exceção: só a modalidade excluída deixa de ser conferida.",
+        "Escolha uma definição que mantenha válida a regra de aplicabilidade da modalidade citada e reenvie a alteração. A regra é entregue pelo sistema e não pode ser alterada pelo cadastro; se precisar de correção, solicite a verificação à equipe técnica do Uni+. Todas as modalidades ativas são conferidas.",
         "A definição corrigida vale para os rascunhos e para os processos novos; a versão já publicada de um processo não muda."
       ],
       "ondeAparece": [
@@ -5753,177 +5745,17 @@
       ]
     },
     {
-      "codigo": "uniplus.configuracao.modalidade.acao_afirmativa_com_opcao_pelas_cotas_da_lei",
-      "requisitos": [
-        "UNI-REQ-0076",
-        "UNI-REQ-0142",
-        "UNI-REQ-0266"
-      ],
-      "oQueAconteceu": [
-        "A regra de aplicabilidade da ação afirmativa não tem a forma exigida para essa modalidade. Nada foi gravado.",
-        "Em uma ação afirmativa em geral, quem optou pelas cotas da Lei 12.711 não concorre a ela. Cada alternativa da regra deve exigir que o candidato não tenha optado.",
-        "A reserva de vagas para pessoa com deficiência se soma às cotas da lei: sua regra deve ter condições e valer tanto para quem optou pelas cotas quanto para quem não optou (UNI-REQ-0142 e UNI-REQ-0266).",
-        "Na atualização, esta recusa pode aparecer junto com outras recusas do pedido. Se a modalidade não existir, o aviso de modalidade não encontrada aparece por último, sem campo."
-      ],
-      "comoResolver": [
-        "Para uma ação afirmativa em geral, inclua em cada alternativa da regra a condição de que o candidato não optou pelas cotas da Lei 12.711.",
-        "Para a reserva de vagas para pessoa com deficiência, inclua as condições de deficiência sem restringir a regra pela opção pelas cotas da lei."
-      ],
-      "ondeAparece": [
-        "Criação de uma modalidade (POST /api/configuracao/admin/modalidades)",
-        "Atualização de uma modalidade encontrada, inclusive do catálogo legal fixo (PUT /api/configuracao/admin/modalidades/`{id}`)."
-      ]
-    },
-    {
-      "codigo": "uniplus.configuracao.modalidade.acao_indeferimento_invalida",
-      "requisitos": [],
-      "oQueAconteceu": [
-        "A ação de indeferimento informada não é reconhecida. A ação é opcional; quando declarada, o código aceito é `RETIRA_A_MODALIDADE`."
-      ],
-      "comoResolver": [
-        "Informe `RETIRA_A_MODALIDADE` ou omita a ação quando a modalidade não declarar uma ação."
-      ],
-      "ondeAparece": [
-        "Criação de uma modalidade de concorrência",
-        "Atualização de uma modalidade de concorrência"
-      ]
-    },
-    {
-      "codigo": "uniplus.configuracao.modalidade.ampla_concorrencia_com_condicao",
-      "requisitos": [
-        "UNI-REQ-0076",
-        "UNI-REQ-0141"
-      ],
-      "oQueAconteceu": [
-        "A modalidade tem natureza **ampla concorrência** (`AMPLA`, que é o valor assumido quando `naturezaLegal` é omitida) e, ainda assim, traz cláusulas em `regraDeAplicabilidade`. A ampla concorrência vale para todo candidato: toda pessoa inscrita concorre a ela, e por isso ela não pode filtrar ninguém. Nada foi gravado.",
-        "Na atualização, esta recusa pode aparecer junto com outras recusas do pedido. Se a modalidade não existir, o aviso de modalidade não encontrada aparece por último, sem campo."
-      ],
-      "comoResolver": [
-        "Envie `regraDeAplicabilidade` como `[]` na ampla concorrência. Se a modalidade deve valer só para um grupo de candidatos, ela não é ampla concorrência: ajuste `naturezaLegal` para a natureza correta."
-      ],
-      "ondeAparece": [
-        "Criação de uma modalidade (POST /api/configuracao/admin/modalidades)",
-        "Atualização de uma modalidade (PUT /api/configuracao/admin/modalidades/`{id}`)"
-      ]
-    },
-    {
       "codigo": "uniplus.configuracao.modalidade.base_legal_tamanho",
       "requisitos": [],
       "oQueAconteceu": [
         "A **base legal** da modalidade excede o tamanho máximo aceito: 500\ncaracteres.",
-        "A base legal é um dos três campos editáveis mesmo numa modalidade do catálogo legal fixo; os outros são o nome e a descrição. Este limite vale para todas as modalidades, fixas ou não."
+        "A base legal é um dos três campos editáveis de qualquer modalidade; os outros são nome e descrição."
       ],
       "comoResolver": [
         "Reduza a base legal para até 500 caracteres."
       ],
       "ondeAparece": [
-        "Criação de uma modalidade de concorrência",
         "Atualização de uma modalidade de concorrência"
-      ]
-    },
-    {
-      "codigo": "uniplus.configuracao.modalidade.codigo_formato_invalido",
-      "requisitos": [],
-      "oQueAconteceu": [
-        "O código da modalidade ou uma referência a outra modalidade não respeita o formato: letra maiúscula inicial, seguida de letras maiúsculas ou dígitos separados por sublinhados isolados, com até 60 caracteres. O código é conferido como recebido; espaços nas pontas são recusados.",
-        "A referência de composição e os destinos e par de remanejamento são conferidos individualmente. Referências bem formadas também precisam apontar para modalidades existentes e ativas (ver [referência inexistente ou inativa](/erros/uniplus.configuracao.modalidade.referencia_inexistente_ou_inativa))."
-      ],
-      "comoResolver": [
-        "Use o código exato, com letra maiúscula inicial, letras maiúsculas, dígitos e sublinhados isolados, sem espaços e com até 60 caracteres."
-      ],
-      "ondeAparece": [
-        "Criação de uma modalidade de concorrência, quando o código próprio é inválido",
-        "Criação ou atualização de uma modalidade de concorrência, quando uma referência de composição ou remanejamento tem formato inválido"
-      ]
-    },
-    {
-      "codigo": "uniplus.configuracao.modalidade.codigo_ja_existe",
-      "requisitos": [],
-      "oQueAconteceu": [
-        "Já existe uma modalidade **viva** com o código informado.",
-        "A unicidade é sobre modalidades vivas — um código de uma modalidade removida\n(soft delete) pode ser reutilizado. A conferência cobre tanto o caminho comum\n(consulta prévia) quanto a corrida entre duas criações concorrentes com o\nmesmo código: o índice único parcial do banco garante a exclusividade, e uma\nviolação nele é traduzida para este mesmo erro."
-      ],
-      "comoResolver": [
-        "Use um código diferente, ou — se a intenção é a modalidade que já existe —\natualize a modalidade viva existente em vez de criar uma nova."
-      ],
-      "ondeAparece": [
-        "Criação de uma modalidade de concorrência"
-      ]
-    },
-    {
-      "codigo": "uniplus.configuracao.modalidade.codigo_obrigatorio",
-      "requisitos": [],
-      "oQueAconteceu": [
-        "A operação foi recusada porque o **código** da modalidade não foi\npreenchido.",
-        "O código (ex.: `AC`, `LB_PPI`, `LI_Q`) é a chave natural da modalidade —\núnico entre modalidades vivas e imutável após a criação: a cascata de\nremanejamento e as referências de composição de outras modalidades apontam\npara ela por código, e trocá-lo depois quebraria essa integridade\nreferencial."
-      ],
-      "comoResolver": [
-        "Informe um código para a modalidade."
-      ],
-      "ondeAparece": [
-        "Criação de uma modalidade de concorrência"
-      ]
-    },
-    {
-      "codigo": "uniplus.configuracao.modalidade.composicao_origem_circular",
-      "requisitos": [],
-      "oQueAconteceu": [
-        "O campo `composicaoOrigem` aponta para a própria modalidade: ele traz o mesmo código que a modalidade está recebendo (a comparação é exata, letra por letra). Esse campo indica de qual modalidade as vagas são retiradas, na composição \"retira de\". Uma modalidade que depende de si mesma não tem para onde remanejar nem de onde compor vagas, e formaria um laço. Nada foi gravado.",
-        "Na atualização, esta recusa pode aparecer junto com outras recusas do pedido. Se a modalidade não existir, o aviso de modalidade não encontrada aparece por último, sem campo."
-      ],
-      "comoResolver": [
-        "Informe em `composicaoOrigem` o código de **outra** modalidade ativa, ou omita o campo se a regra declarada não o exige. Consulte também [origem obrigatória para \"retira de\"](/erros/uniplus.configuracao.modalidade.origem_obrigatoria_para_retirada_de_outra_modalidade), [origem só para \"retira de\"](/erros/uniplus.configuracao.modalidade.origem_apenas_para_retirada_de_outra_modalidade), [referência inexistente ou inativa](/erros/uniplus.configuracao.modalidade.referencia_inexistente_ou_inativa), [regra de remanejamento incoerente com a natureza](/erros/uniplus.configuracao.modalidade.natureza_remanejamento_incoerente) e [argumentos de remanejamento obrigatórios](/erros/uniplus.configuracao.modalidade.parametros_remanejamento_obrigatorio)."
-      ],
-      "ondeAparece": [
-        "Criação de uma modalidade (POST /api/configuracao/admin/modalidades)",
-        "Atualização de uma modalidade encontrada (PUT /api/configuracao/admin/modalidades/`{id}`)"
-      ]
-    },
-    {
-      "codigo": "uniplus.configuracao.modalidade.composicao_vagas_invalida",
-      "requisitos": [],
-      "oQueAconteceu": [
-        "A **composição de vagas** informada não é um dos quatro códigos aceitos: `RESTANTE_DAS_VAGAS_OFERTADAS`, `DENTRO_DA_RESERVA_LEGAL`, `RETIRADA_DE_OUTRA_MODALIDADE` ou\n`SUPLEMENTAR_AO_TOTAL`.",
-        "A composição de vagas tem valor padrão: se omitida, a modalidade assume\n`RESTANTE_DAS_VAGAS_OFERTADAS` silenciosamente. Este erro só dispara quando um código é\ninformado e não é um dos quatro válidos."
-      ],
-      "comoResolver": [
-        "Informe um dos quatro códigos válidos — `RESTANTE_DAS_VAGAS_OFERTADAS`, `DENTRO_DA_RESERVA_LEGAL`,\n`RETIRADA_DE_OUTRA_MODALIDADE` ou `SUPLEMENTAR_AO_TOTAL` — ou omita o campo para aceitar o\npadrão `RESTANTE_DAS_VAGAS_OFERTADAS`."
-      ],
-      "ondeAparece": [
-        "Criação de uma modalidade de concorrência",
-        "Atualização de uma modalidade de concorrência"
-      ]
-    },
-    {
-      "codigo": "uniplus.configuracao.modalidade.cota_sem_opcao_pelas_cotas_da_lei",
-      "requisitos": [
-        "UNI-REQ-0076",
-        "UNI-REQ-0142"
-      ],
-      "oQueAconteceu": [
-        "Uma alternativa da regra de aplicabilidade da cota reservada não exige que o candidato tenha optado pelas cotas da Lei 12.711. Uma regra sem alternativas também é recusada, pois deixaria a cota aberta a todo candidato. Nada foi gravado.",
-        "Na atualização, esta recusa pode aparecer junto com outras recusas do pedido. Se a modalidade não existir, o aviso de modalidade não encontrada aparece por último, sem campo."
-      ],
-      "comoResolver": [
-        "Inclua, em cada alternativa da regra, a condição de que o candidato optou pelas cotas da Lei 12.711, junto das demais condições que definem o grupo da cota (renda, origem escolar, raça ou etnia, deficiência)."
-      ],
-      "ondeAparece": [
-        "Criação de uma modalidade (POST /api/configuracao/admin/modalidades)",
-        "Atualização de uma modalidade (PUT /api/configuracao/admin/modalidades/`{id}`)"
-      ]
-    },
-    {
-      "codigo": "uniplus.configuracao.modalidade.criacao_bloqueada_codigo_protegido",
-      "requisitos": [],
-      "oQueAconteceu": [
-        "O código informado é um dos doze do **catálogo legal fixo** — `AC`,\n`LB_PPI`, `LB_Q`, `LB_PCD`, `LB_EP`, `LI_PPI`, `LI_Q`, `LI_PCD`, `LI_EP`,\n`AC_PCD`, `AC_I` e `AC_Q` — e a criação por cadastro foi recusada.",
-        "Essa reserva precede até a conferência de unicidade de código: é propriedade do\npróprio código, não do estado atual do banco. Isso importa porque o índice\nde unicidade é parcial (só considera modalidades vivas) — sem esta reserva,\nremover uma dessas doze liberaria o código para ser recriado por cadastro com\numa estrutura de vagas arbitrária, quando a estrutura das doze é ditada pela\nnorma que institui cada uma, não pelo cadastro administrativo."
-      ],
-      "comoResolver": [
-        "Não é possível criar uma modalidade com um destes doze códigos por cadastro.\nSe uma dessas doze está ausente ou foi corrompida, o canal de correção é o\nseed e uma migração — não a criação administrativa."
-      ],
-      "ondeAparece": [
-        "Criação de uma modalidade de concorrência"
       ]
     },
     {
@@ -5931,13 +5763,12 @@
       "requisitos": [],
       "oQueAconteceu": [
         "A **descrição** da modalidade excede o tamanho máximo aceito: 300\ncaracteres.",
-        "A descrição é um dos três campos editáveis mesmo numa modalidade do catálogo\nlegal fixo (os outros são o nome e a base legal) — esta validação de tamanho vale para\ntodas as modalidades, fixas ou não."
+        "A descrição é um dos três campos editáveis de qualquer modalidade; os outros são nome e base legal."
       ],
       "comoResolver": [
         "Reduza a descrição para até 300 caracteres."
       ],
       "ondeAparece": [
-        "Criação de uma modalidade de concorrência",
         "Atualização de uma modalidade de concorrência"
       ]
     },
@@ -5945,77 +5776,39 @@
       "codigo": "uniplus.configuracao.modalidade.estrutura_protegida_nao_editavel",
       "requisitos": [],
       "oQueAconteceu": [
-        "A modalidade é uma das doze do **catálogo legal fixo** — as oito cotas da Lei 12.711/2012 (redação da Lei 14.723/2023), a ampla\nconcorrência (`AC`) e as três ações afirmativas institucionais da\nResolução nº 967/2026 (`AC_PCD`, `AC_I` e `AC_Q`) — e a atualização tentou mudar um campo além de nome,\ndescrição e base legal.",
-        "Nessas doze, a estrutura de vagas — natureza legal, composição, remanejamento, critérios cumulativos e ação no indeferimento — vem da norma que institui a modalidade, a lei de cotas ou a resolução do conselho superior, e nasce da carga inicial, não do cadastro administrativo. Só nome, descrição e base legal permanecem editáveis por cadastro; uma tentativa de mudar a estrutura pode ser recusada junto com outras recusas do pedido."
+        "O pedido traz campo além de nome, descrição e base legal. Só esses três campos mudam pelo cadastro; natureza, composição das vagas, remanejamento, regra de aplicabilidade e ação no indeferimento são entregues pelo sistema."
       ],
       "comoResolver": [
-        "Envie a atualização só com nome, descrição e/ou base legal. Mudar a estrutura de\numa modalidade legal fixa exige alteração no seed e migração — o mesmo canal\nque a criou, não o cadastro administrativo."
+        "Envie o id no corpo igual ao da rota e informe somente nome, descrição e base legal como campos de cadastro. O nome é obrigatório; omitir descrição ou base legal apaga o valor gravado."
       ],
       "ondeAparece": [
-        "Atualização de uma modalidade do catálogo legal fixo"
+        "Atualização de uma modalidade de concorrência"
       ]
     },
     {
       "codigo": "uniplus.configuracao.modalidade.nao_encontrada",
       "requisitos": [],
       "oQueAconteceu": [
-        "O identificador informado não corresponde a nenhuma modalidade de\nconcorrência existente — ou porque nunca existiu, ou porque já foi removida\n(soft delete)."
+        "O identificador informado não corresponde a nenhuma modalidade de\nconcorrência existente."
       ],
       "comoResolver": [
-        "Confira o identificador da modalidade. Se ela foi removida, cadastre uma\nnova ou use outra já existente."
+        "Confira o identificador da modalidade e use uma modalidade existente."
       ],
       "ondeAparece": [
-        "Atualização de uma modalidade de concorrência, com identificador que não resolve",
-        "Remoção de uma modalidade de concorrência, com identificador que não resolve"
-      ]
-    },
-    {
-      "codigo": "uniplus.configuracao.modalidade.natureza_invalida",
-      "requisitos": [
-        "UNI-REQ-0141"
-      ],
-      "oQueAconteceu": [
-        "A **natureza legal** informada não é um dos três códigos aceitos: `AMPLA` (ampla concorrência), `COTA_RESERVADA` (cota da Lei\n12.711/2012) ou `ACAO_AFIRMATIVA` (ação afirmativa institucional). Os códigos\n`SUPLEMENTAR` e `OUTRA_MODALIDADE` deixaram de existir e também são recusados.",
-        "A natureza legal tem valor padrão: se omitida, a modalidade assume `AMPLA`\nsilenciosamente. Este erro só dispara quando um código é informado e não é um\ndos três válidos."
-      ],
-      "comoResolver": [
-        "Informe um dos três códigos válidos — `AMPLA`, `COTA_RESERVADA` ou\n`ACAO_AFIRMATIVA` — ou omita o campo para aceitar o padrão `AMPLA`. Uma\nmodalidade institucional que antes seria `SUPLEMENTAR` ou `OUTRA_MODALIDADE`,\ncomo a reserva para pessoa com deficiência ou as vagas por acréscimo do\nprocesso indígena e quilombola, é `ACAO_AFIRMATIVA`."
-      ],
-      "ondeAparece": [
-        "Criação de uma modalidade de concorrência",
-        "Atualização de uma modalidade de concorrência"
-      ]
-    },
-    {
-      "codigo": "uniplus.configuracao.modalidade.natureza_remanejamento_incoerente",
-      "requisitos": [
-        "UNI-REQ-0141"
-      ],
-      "oQueAconteceu": [
-        "A combinação entre **natureza legal** e **regra de remanejamento**\ninformadas não é uma das combinações válidas:",
-        "| Natureza legal | Regra de remanejamento exigida |\n|---|---|\n| `COTA_RESERVADA` | `SEGUE_ORDEM_DE_REMANEJAMENTO` — nenhuma outra é aceita |\n| `AMPLA` | Nenhuma — informar qualquer regra é recusado |\n| `ACAO_AFIRMATIVA` | `DESTINO_UNICO` ou `CRUZADO` |",
-        "Vagas ociosas de uma cota reservada sempre seguem a cascata legal de\nremanejamento entre modalidades — não há escolha. A ampla concorrência é o\ndestino final da cascata, não a origem de mais um remanejamento. A ação\nafirmativa nunca segue a cascata da lei: a vaga não preenchida vai para um\ndestino que a própria modalidade declara. A reserva para pessoa com\ndeficiência (`AC_PCD`) usa `DESTINO_UNICO` e devolve a vaga à ampla\nconcorrência, de onde ela saiu. As vagas por acréscimo do processo indígena e\nquilombola (`AC_I` e `AC_Q`) usam `CRUZADO`: a vaga de uma passa à outra,\nporque nesse processo não há ampla concorrência para recebê-la."
-      ],
-      "comoResolver": [
-        "Ajuste a regra de remanejamento conforme a natureza legal da modalidade, de\nacordo com a tabela acima."
-      ],
-      "ondeAparece": [
-        "Criação de uma modalidade de concorrência",
-        "Atualização de uma modalidade de concorrência"
+        "Atualização de uma modalidade de concorrência, com identificador que não resolve"
       ]
     },
     {
       "codigo": "uniplus.configuracao.modalidade.nome_ja_existe",
       "requisitos": [],
       "oQueAconteceu": [
-        "Já existe uma modalidade **viva** com o nome informado. O nome é aparado (espaços no início e no fim são ignorados) e a comparação é exata, letra por letra.",
-        "A unicidade é sobre modalidades vivas: o nome de uma modalidade removida pode ser reutilizado. A conferência cobre o caminho comum (consulta prévia) e a corrida entre duas gravações concorrentes com o mesmo nome: o índice único parcial do banco garante a exclusividade, e uma violação nele é traduzida para este mesmo erro. Na atualização, a própria modalidade pode manter o seu nome. Nada foi gravado."
+        "Já existe uma modalidade **ativa** com o nome informado. O nome é aparado (espaços no início e no fim são ignorados) e a comparação é exata, letra por letra.",
+        "A unicidade é sobre modalidades ativas. A conferência cobre o caminho comum (consulta prévia) e a corrida entre duas gravações concorrentes com o mesmo nome: o índice único parcial do banco garante a exclusividade, e uma violação nele é traduzida para este mesmo erro. Na atualização, a própria modalidade pode manter o seu nome. Nada foi gravado."
       ],
       "comoResolver": [
         "Use um nome diferente para a modalidade."
       ],
       "ondeAparece": [
-        "Criação de uma modalidade de concorrência",
         "Atualização de uma modalidade de concorrência"
       ]
     },
@@ -6024,13 +5817,12 @@
       "requisitos": [],
       "oQueAconteceu": [
         "O **nome** da modalidade não foi informado, está vazio ou tem só espaços. O nome é o texto que as pessoas veem ao lado do código da modalidade. Nada foi gravado.",
-        "O nome é obrigatório também na atualização, que substitui a modalidade inteira: reenvie o nome mesmo quando ele não muda."
+        "O nome é obrigatório também na atualização: reenvie o nome mesmo quando ele não muda."
       ],
       "comoResolver": [
         "Informe o nome da modalidade, com até 200 caracteres."
       ],
       "ondeAparece": [
-        "Criação de uma modalidade de concorrência",
         "Atualização de uma modalidade de concorrência"
       ]
     },
@@ -6039,298 +5831,13 @@
       "requisitos": [],
       "oQueAconteceu": [
         "O **nome** da modalidade excede o tamanho máximo aceito: 200 caracteres, contados depois de aparar os espaços do início e do fim.",
-        "O nome é editável mesmo numa modalidade do catálogo legal fixo, e esta validação de tamanho vale para todas as modalidades, fixas ou não. Nada foi gravado."
+        "O nome é editável em qualquer modalidade. Nada foi gravado."
       ],
       "comoResolver": [
         "Reduza o nome para até 200 caracteres."
       ],
       "ondeAparece": [
-        "Criação de uma modalidade de concorrência",
         "Atualização de uma modalidade de concorrência"
-      ]
-    },
-    {
-      "codigo": "uniplus.configuracao.modalidade.origem_apenas_para_retirada_de_outra_modalidade",
-      "requisitos": [],
-      "oQueAconteceu": [
-        "O pedido informa `composicaoOrigem`, mas a composição de vagas não é `RETIRADA_DE_OUTRA_MODALIDADE`."
-      ],
-      "comoResolver": [
-        "Retire `composicaoOrigem` ou informe a composição de retirada de outra modalidade, conforme a configuração desejada."
-      ],
-      "ondeAparece": [
-        "POST /api/configuracao/admin/modalidades",
-        "PUT /api/configuracao/admin/modalidades/`{id}`"
-      ]
-    },
-    {
-      "codigo": "uniplus.configuracao.modalidade.origem_obrigatoria_para_retirada_de_outra_modalidade",
-      "requisitos": [],
-      "oQueAconteceu": [
-        "A composição de vagas é `RETIRADA_DE_OUTRA_MODALIDADE`, mas `composicaoOrigem` não foi informado."
-      ],
-      "comoResolver": [
-        "Informe o código da modalidade de origem ou escolha uma composição que não exija origem."
-      ],
-      "ondeAparece": [
-        "POST /api/configuracao/admin/modalidades",
-        "PUT /api/configuracao/admin/modalidades/`{id}`"
-      ]
-    },
-    {
-      "codigo": "uniplus.configuracao.modalidade.parametros_remanejamento_obrigatorio",
-      "requisitos": [
-        "UNI-REQ-0141"
-      ],
-      "oQueAconteceu": [
-        "Os parâmetros de remanejamento não correspondem à regra: `DESTINO_UNICO` exige destino e não admite par ou fallback; `CRUZADO` exige par, admite fallback e não admite destino; `SEGUE_ORDEM_DE_REMANEJAMENTO` ou ausência de regra não admite esses parâmetros."
-      ],
-      "comoResolver": [
-        "Ajuste destino, par e fallback conforme a regra informada."
-      ],
-      "ondeAparece": [
-        "POST /api/configuracao/admin/modalidades",
-        "PUT /api/configuracao/admin/modalidades/`{id}`"
-      ]
-    },
-    {
-      "codigo": "uniplus.configuracao.modalidade.referencia_inexistente_ou_inativa",
-      "requisitos": [],
-      "oQueAconteceu": [
-        "Um ou mais códigos de modalidade referenciados — como origem da composição\n`RETIRADA_DE_OUTRA_MODALIDADE`, ou como destino/par/fallback do remanejamento — não\ncorrespondem a nenhuma modalidade **viva**.",
-        "O sistema confere se todos os códigos informados correspondem a modalidades ativas."
-      ],
-      "comoResolver": [
-        "Confira os códigos referenciados. Se algum foi digitado errado ou aponta\npara uma modalidade removida, corrija-o ou cadastre a modalidade referenciada\nprimeiro."
-      ],
-      "ondeAparece": [
-        "Criação de uma modalidade de concorrência",
-        "Atualização de uma modalidade de concorrência"
-      ]
-    },
-    {
-      "codigo": "uniplus.configuracao.modalidade.regra_cita_dado_desativado",
-      "requisitos": [
-        "UNI-REQ-0143"
-      ],
-      "oQueAconteceu": [
-        "Há uma recusa por condição, no campo `regraDeAplicabilidade[c][i].dado`, com cláusula e condição contadas a partir de zero.",
-        "Alguma condição de `regraDeAplicabilidade` cita um dado do candidato que foi **desativado**. Dado desativado não pode entrar em regra nova. Na atualização, uma citação que já existia na regra vigente é tolerada: a recusa vale para citações novas. Nada foi gravado.",
-        "Na atualização, esta recusa pode aparecer junto com outras recusas do pedido. Se a modalidade não existir, o aviso de modalidade não encontrada aparece por último, sem campo."
-      ],
-      "comoResolver": [
-        "Remova a citação do dado desativado, use outro dado, ou reative o dado em `POST /api/configuracao/admin/dados-candidato/{id}/ativacao`. A reativação só existe para dados criados pela administração; um dado de sistema não é desativado nem reativado."
-      ],
-      "ondeAparece": [
-        "Criação de uma modalidade (POST /api/configuracao/admin/modalidades)",
-        "Atualização de uma modalidade encontrada (PUT /api/configuracao/admin/modalidades/`{id}`)"
-      ]
-    },
-    {
-      "codigo": "uniplus.configuracao.modalidade.regra_cita_dado_nao_citavel",
-      "requisitos": [
-        "UNI-REQ-0143"
-      ],
-      "oQueAconteceu": [
-        "Há uma recusa por condição, no campo `regraDeAplicabilidade[c][i].dado`, com cláusula e condição contadas a partir de zero.",
-        "Alguma condição de `regraDeAplicabilidade` cita um dado que o Uni+ não admite em regra: dados de **texto livre**, de **data**, de **endereço**, dados de **membro de grupo** e dados **categóricos sem valores cadastrados**. Esses dados não têm comparação objetiva possível numa regra de aplicabilidade. Nada foi gravado.",
-        "Na atualização, esta recusa pode aparecer junto com outras recusas do pedido. Se a modalidade não existir, o aviso de modalidade não encontrada aparece por último, sem campo."
-      ],
-      "comoResolver": [
-        "Use um dado derivado que traduza a informação, como a UF ou o município do endereço, ou a faixa etária no lugar da data de nascimento. Se o dado é categórico, cadastre os valores admitidos antes de citá-lo."
-      ],
-      "ondeAparece": [
-        "Criação de uma modalidade (POST /api/configuracao/admin/modalidades)",
-        "Atualização de uma modalidade (PUT /api/configuracao/admin/modalidades/`{id}`)"
-      ]
-    },
-    {
-      "codigo": "uniplus.configuracao.modalidade.regra_cita_dado_posterior_a_inscricao",
-      "requisitos": [],
-      "oQueAconteceu": [
-        "Há uma recusa por condição, no campo `regraDeAplicabilidade[c][i].dado`, com cláusula e condição contadas a partir de zero.",
-        "Alguma condição de `regraDeAplicabilidade` cita um dado que o Uni+ não consegue afirmar que já é conhecido **na inscrição**. A regra de aplicabilidade decide a quais modalidades o candidato concorre no momento em que ele se inscreve, e só aceita dado cujo ponto de resolução é a própria inscrição ou uma fase que a precede. A recusa fecha por padrão e vale em dois casos:",
-        "- o dado é resolvido numa fase posterior à inscrição, como o resultado final;\n- não há precedência declarada, entre as fases, que comprove que o ponto de resolução do dado vem antes da inscrição: a fase sem essa precedência não conta como anterior.",
-        "Nada foi gravado.",
-        "Na atualização, esta recusa pode aparecer junto com outras recusas do pedido. Se a modalidade não existir, o aviso de modalidade não encontrada aparece por último, sem campo."
-      ],
-      "comoResolver": [
-        "Troque a condição por um dado conhecido na inscrição, ou retire-a da regra. Se o dado deveria ser conhecido na inscrição, confira o ponto de resolução do dado e as precedências entre as fases, que dizem quais fases vêm antes da inscrição."
-      ],
-      "ondeAparece": [
-        "Criação de uma modalidade (POST /api/configuracao/admin/modalidades)",
-        "Atualização de uma modalidade (PUT /api/configuracao/admin/modalidades/`{id}`)"
-      ]
-    },
-    {
-      "codigo": "uniplus.configuracao.modalidade.regra_cita_valor_desativado",
-      "requisitos": [
-        "UNI-REQ-0143"
-      ],
-      "oQueAconteceu": [
-        "Há uma recusa por condição, no campo `regraDeAplicabilidade[c][i].valor`, com cláusula e condição contadas a partir de zero.",
-        "Alguma condição de `regraDeAplicabilidade` compara um dado categórico com um valor que foi **desativado** no cadastro do dado. Desativar um valor impede vínculos novos e preserva os que já existem (UNI-REQ-0143): por isso só o vínculo **novo** é recusado. Na atualização, o par dado/valor que a regra vigente da modalidade já citava pode ser mantido; a recusa vale para um par que a regra vigente não citava. Nada foi gravado.",
-        "Na atualização, esta recusa pode aparecer junto com outras recusas do pedido. Se a modalidade não existir, o aviso de modalidade não encontrada aparece por último, sem campo."
-      ],
-      "comoResolver": [
-        "Escolha outro valor do dado, remova a condição, ou reative o valor em `POST /api/configuracao/admin/dados-candidato/{id}/valores/{codigo}/ativacao`. Na atualização, para manter um valor desativado que a regra já usava, reenvie a condição como está na regra vigente."
-      ],
-      "ondeAparece": [
-        "Criação de uma modalidade (POST /api/configuracao/admin/modalidades)",
-        "Atualização de uma modalidade encontrada (PUT /api/configuracao/admin/modalidades/`{id}`)"
-      ]
-    },
-    {
-      "codigo": "uniplus.configuracao.modalidade.regra_de_aplicabilidade_malformada",
-      "requisitos": [],
-      "oQueAconteceu": [
-        "A regra de aplicabilidade traz uma condição nula, como em `[[null]]`. Uma cláusula sem nenhuma condição ou nula é recusada com outro código; este aparece quando a cláusula existe mas uma das suas condições está vazia. Nada foi gravado.",
-        "Na atualização, esta recusa aparece junto com as demais recusas do pedido. Se o cadastro não existir, o aviso de inexistência aparece por último, sem campo; quando ele é a única causa, a resposta é 404."
-      ],
-      "comoResolver": [
-        "Preencha cada condição com `dado`, `operador` e `valor`, ou retire a condição nula da cláusula."
-      ],
-      "ondeAparece": [
-        "Criação de uma modalidade (POST /api/configuracao/admin/modalidades)",
-        "Atualização de uma modalidade, inclusive as do catálogo legal fixo (PUT /api/configuracao/admin/modalidades/`{id}`)"
-      ]
-    },
-    {
-      "codigo": "uniplus.configuracao.modalidade.regra_de_aplicabilidade_obrigatoria",
-      "requisitos": [
-        "UNI-REQ-0076"
-      ],
-      "oQueAconteceu": [
-        "A modalidade chegou sem `regraDeAplicabilidade`. Toda modalidade precisa dizer quem concorre a ela, e essa regra não tem valor padrão: o campo ausente é recusado para que a omissão não passe por uma escolha.",
-        "A regra é uma lista de cláusulas, e cada cláusula é uma lista de condições. Uma lista vazia (`[]`) é válida e significa \"todo candidato\", que é a regra incondicional da ampla concorrência. Na atualização, a regra é substituída por inteiro: o campo precisa ser reenviado mesmo que não mude, inclusive para modalidades do catálogo legal fixo. Nada foi gravado.",
-        "Na atualização, esta recusa aparece junto com as demais recusas do pedido. Se o cadastro não existir, o aviso de inexistência aparece por último, sem campo; quando ele é a única causa, a resposta é 404."
-      ],
-      "comoResolver": [
-        "Envie `regraDeAplicabilidade`. Para a ampla concorrência use `[]`; para as demais, as cláusulas que dizem quem concorre, por exemplo `[[{\"dado\":\"OPTOU_PELAS_COTAS_DA_LEI\",\"operador\":\"IGUAL\",\"valor\":true}]]` na cota da lei."
-      ],
-      "ondeAparece": [
-        "Criação de uma modalidade (POST /api/configuracao/admin/modalidades)",
-        "Atualização de uma modalidade, inclusive as do catálogo legal fixo (PUT /api/configuracao/admin/modalidades/`{id}`)"
-      ]
-    },
-    {
-      "codigo": "uniplus.configuracao.modalidade.regra_depende_da_modalidade",
-      "requisitos": [
-        "UNI-REQ-0076"
-      ],
-      "oQueAconteceu": [
-        "Alguma condição de `regraDeAplicabilidade` cita o dado `MODALIDADE`, ou um dado derivado cujas regras padrão chegam à modalidade. Isso faria a modalidade depender de si mesma: para saber a quais modalidades o candidato concorre, seria preciso já saber a que modalidades ele concorre. Nada foi gravado.",
-        "Na atualização, esta recusa pode aparecer junto com outras recusas do pedido. Se a modalidade não existir, o aviso de modalidade não encontrada aparece por último, sem campo."
-      ],
-      "comoResolver": [
-        "Retire a citação e descreva o grupo por dados de origem do candidato (renda, origem escolar, raça ou etnia, deficiência), sem passar pela modalidade."
-      ],
-      "ondeAparece": [
-        "Criação de uma modalidade (POST /api/configuracao/admin/modalidades)",
-        "Atualização de uma modalidade (PUT /api/configuracao/admin/modalidades/`{id}`)"
-      ]
-    },
-    {
-      "codigo": "uniplus.configuracao.modalidade.regra_remanejamento_invalida",
-      "requisitos": [],
-      "oQueAconteceu": [
-        "A **regra de remanejamento** informada não é um dos três códigos aceitos: `SEGUE_ORDEM_DE_REMANEJAMENTO`, `DESTINO_UNICO` ou `CRUZADO`.",
-        "A regra de remanejamento é opcional (a modalidade pode não declarar\nnenhuma). Este erro só dispara quando um código é informado e não é um dos\ntrês válidos — para saber qual regra é exigida ou proibida conforme a\nnatureza legal da modalidade, veja\n[natureza e remanejamento incoerentes](/erros/uniplus.configuracao.modalidade.natureza_remanejamento_incoerente)."
-      ],
-      "comoResolver": [
-        "Informe um dos três códigos válidos — `SEGUE_ORDEM_DE_REMANEJAMENTO`, `DESTINO_UNICO` ou\n`CRUZADO` — coerente com a natureza legal da modalidade, ou omita o campo se\nela não remaneja."
-      ],
-      "ondeAparece": [
-        "Criação de uma modalidade de concorrência",
-        "Atualização de uma modalidade de concorrência"
-      ]
-    },
-    {
-      "codigo": "uniplus.configuracao.modalidade.remanejamento_destino_circular",
-      "requisitos": [],
-      "oQueAconteceu": [
-        "O campo `remanejamento.destino` aponta para a própria modalidade: ele traz o mesmo código que a modalidade está recebendo (a comparação é exata, letra por letra). Esse campo indica para onde as vagas ociosas passam, na regra de remanejamento de destino único. Uma modalidade que depende de si mesma não tem para onde remanejar nem de onde compor vagas, e formaria um laço. Nada foi gravado.",
-        "Na atualização, esta recusa pode aparecer junto com outras recusas do pedido. Se a modalidade não existir, o aviso de modalidade não encontrada aparece por último, sem campo."
-      ],
-      "comoResolver": [
-        "Informe em `remanejamento.destino` o código de **outra** modalidade ativa, ou omita o campo se a regra declarada não o exige. Consulte também [origem obrigatória para \"retira de\"](/erros/uniplus.configuracao.modalidade.origem_obrigatoria_para_retirada_de_outra_modalidade), [origem só para \"retira de\"](/erros/uniplus.configuracao.modalidade.origem_apenas_para_retirada_de_outra_modalidade), [referência inexistente ou inativa](/erros/uniplus.configuracao.modalidade.referencia_inexistente_ou_inativa), [regra de remanejamento incoerente com a natureza](/erros/uniplus.configuracao.modalidade.natureza_remanejamento_incoerente) e [argumentos de remanejamento obrigatórios](/erros/uniplus.configuracao.modalidade.parametros_remanejamento_obrigatorio)."
-      ],
-      "ondeAparece": [
-        "Criação de uma modalidade (POST /api/configuracao/admin/modalidades)",
-        "Atualização de uma modalidade encontrada (PUT /api/configuracao/admin/modalidades/`{id}`)"
-      ]
-    },
-    {
-      "codigo": "uniplus.configuracao.modalidade.remanejamento_fallback_circular",
-      "requisitos": [],
-      "oQueAconteceu": [
-        "O campo `remanejamento.fallback` aponta para a própria modalidade: ele traz o mesmo código que a modalidade está recebendo (a comparação é exata, letra por letra). Esse campo indica para onde as vagas passam quando a modalidade par não as absorve, na regra de remanejamento cruzado. Uma modalidade que depende de si mesma não tem para onde remanejar nem de onde compor vagas, e formaria um laço. Nada foi gravado.",
-        "Na atualização, esta recusa pode aparecer junto com outras recusas do pedido. Se a modalidade não existir, o aviso de modalidade não encontrada aparece por último, sem campo."
-      ],
-      "comoResolver": [
-        "Informe em `remanejamento.fallback` o código de **outra** modalidade ativa, ou omita o campo se a regra declarada não o exige. Consulte também [origem obrigatória para \"retira de\"](/erros/uniplus.configuracao.modalidade.origem_obrigatoria_para_retirada_de_outra_modalidade), [origem só para \"retira de\"](/erros/uniplus.configuracao.modalidade.origem_apenas_para_retirada_de_outra_modalidade), [referência inexistente ou inativa](/erros/uniplus.configuracao.modalidade.referencia_inexistente_ou_inativa), [regra de remanejamento incoerente com a natureza](/erros/uniplus.configuracao.modalidade.natureza_remanejamento_incoerente) e [argumentos de remanejamento obrigatórios](/erros/uniplus.configuracao.modalidade.parametros_remanejamento_obrigatorio)."
-      ],
-      "ondeAparece": [
-        "Criação de uma modalidade (POST /api/configuracao/admin/modalidades)",
-        "Atualização de uma modalidade encontrada (PUT /api/configuracao/admin/modalidades/`{id}`)"
-      ]
-    },
-    {
-      "codigo": "uniplus.configuracao.modalidade.remanejamento_par_circular",
-      "requisitos": [],
-      "oQueAconteceu": [
-        "O campo `remanejamento.par` aponta para a própria modalidade: ele traz o mesmo código que a modalidade está recebendo (a comparação é exata, letra por letra). Esse campo indica a modalidade com a qual as vagas ociosas são trocadas, na regra de remanejamento cruzado. Uma modalidade que depende de si mesma não tem para onde remanejar nem de onde compor vagas, e formaria um laço. Nada foi gravado.",
-        "Na atualização, esta recusa pode aparecer junto com outras recusas do pedido. Se a modalidade não existir, o aviso de modalidade não encontrada aparece por último, sem campo."
-      ],
-      "comoResolver": [
-        "Informe em `remanejamento.par` o código de **outra** modalidade ativa, ou omita o campo se a regra declarada não o exige. Consulte também [origem obrigatória para \"retira de\"](/erros/uniplus.configuracao.modalidade.origem_obrigatoria_para_retirada_de_outra_modalidade), [origem só para \"retira de\"](/erros/uniplus.configuracao.modalidade.origem_apenas_para_retirada_de_outra_modalidade), [referência inexistente ou inativa](/erros/uniplus.configuracao.modalidade.referencia_inexistente_ou_inativa), [regra de remanejamento incoerente com a natureza](/erros/uniplus.configuracao.modalidade.natureza_remanejamento_incoerente) e [argumentos de remanejamento obrigatórios](/erros/uniplus.configuracao.modalidade.parametros_remanejamento_obrigatorio)."
-      ],
-      "ondeAparece": [
-        "Criação de uma modalidade (POST /api/configuracao/admin/modalidades)",
-        "Atualização de uma modalidade encontrada (PUT /api/configuracao/admin/modalidades/`{id}`)"
-      ]
-    },
-    {
-      "codigo": "uniplus.configuracao.modalidade.remocao_bloqueada_codigo_protegido",
-      "requisitos": [],
-      "oQueAconteceu": [
-        "A modalidade que a operação tentou remover é uma das doze do **catálogo\nlegal fixo** — as oito cotas da Lei 12.711/2012 (redação da Lei 14.723/2023), a ampla\nconcorrência (`AC`) e as três ações afirmativas institucionais da\nResolução nº 967/2026 (`AC_PCD`, `AC_I` e `AC_Q`).",
-        "Sem essas doze, não há como configurar a distribuição de vagas de um edital\nque aplique a lei de cotas ou as ações afirmativas da instituição. Esta conferência precede a de referência por outra\nmodalidade — é determinística e não depende de consultar o banco."
-      ],
-      "comoResolver": [
-        "Uma modalidade do catálogo legal fixo não é removível por cadastro. Se a\nintenção é que ela não apareça mais em novos editais, isso é decisão de\nconfiguração do processo seletivo, não de remoção do cadastro."
-      ],
-      "ondeAparece": [
-        "Remoção de uma modalidade do catálogo legal fixo"
-      ]
-    },
-    {
-      "codigo": "uniplus.configuracao.modalidade.remocao_bloqueada_por_processo_seletivo",
-      "requisitos": [
-        "UNI-REQ-0599"
-      ],
-      "oQueAconteceu": [
-        "A exclusão de modalidade foi recusada porque sua identidade é citada em qualquer um destes lugares de pelo menos um processo seletivo não excluído: modalidades selecionadas ou distribuição de vagas. O processo guarda essa identidade para definir a concorrência e a distribuição das vagas; excluí-la deixaria o processo apontando para um cadastro inexistente, e um novo cadastro com o mesmo código teria outra identidade. O rascunho de processo seletivo ainda não publicado, documento de configuração em elaboração, não impede a exclusão; impedem os processos seletivos registrados que a mensagem identifica ou conta."
-      ],
-      "comoResolver": [
-        "A mensagem mostra, pelo identificador, até cinco processos já publicados que citam a modalidade, e informa quantos outros a citam. Os processos ainda não publicados são apenas contados, porque só quem configura processos na unidade dona pode vê-los. Num processo ainda não publicado e não cancelado, quem configura na unidade dona retira a modalidade das modalidades selecionadas e da distribuição de vagas. Num processo publicado, a retirada só é possível por retificação. Num processo encerrado ou cancelado, publicado antes ou não, não há retificação nem outra alteração: a modalidade faz parte do histórico dele e não pode ser excluída. Depois que nenhum processo não excluído citar a modalidade, tente excluir de novo."
-      ],
-      "ondeAparece": [
-        "Exclusão de modalidade"
-      ]
-    },
-    {
-      "codigo": "uniplus.configuracao.modalidade.remocao_bloqueada_por_referencia",
-      "requisitos": [],
-      "oQueAconteceu": [
-        "A modalidade que a operação tentou remover é referenciada por outra\nmodalidade **viva** — como código de origem de uma composição `RETIRADA_DE_OUTRA_MODALIDADE`,\nou como destino, par ou fallback de remanejamento.",
-        "Removê-la deixaria a modalidade que referencia apontando para um código\ninexistente. A conferência exclui a própria modalidade — uma modalidade que\nreferencia a si mesma não bloqueia a própria remoção por essa causa."
-      ],
-      "comoResolver": [
-        "Atualize (ou remova) primeiro a modalidade que faz a referência, para que\nela deixe de apontar para esta — só então remova esta."
-      ],
-      "ondeAparece": [
-        "Remoção de uma modalidade de concorrência"
       ]
     },
     {
@@ -10599,7 +10106,7 @@
       ],
       "oQueAconteceu": [
         "O código informado já foi reservado por outro tipo de processo seletivo.",
-        "Diferente de cadastros com soft-delete (modalidade, tipo de fase), o tipo\nde processo seletivo nunca é removido, só desativado — e a conferência de\nunicidade considera **todos** os registros, ativos ou não. Um código já\nusado por um tipo desativado continua indisponível para reuso."
+        "Diferente de cadastros com soft-delete (como tipo de fase), o tipo\nde processo seletivo nunca é removido, só desativado — e a conferência de\nunicidade considera **todos** os registros, ativos ou não. Um código já\nusado por um tipo desativado continua indisponível para reuso."
       ],
       "comoResolver": [
         "Use um código diferente. Um tipo de processo desativado não libera o código\npara uma nova criação."
@@ -13548,7 +13055,7 @@
         "Uma cláusula do predicado traz `null` no lugar de uma condição. A mensagem é `O predicado contém uma condição nula.` A API não completa a condição em silêncio. A recusa vem na lista `errors` da resposta, com `field` apontando a condição `[c][i]` sob o caminho do predicado:",
         "- Nos modelos de formulário (criação e atualização): `paginas[i].exibicao`, `itens[i].precondicao`, `itens[i].predicadoObrigatoriedade`, `itens[i].impedimento.quando`, `itens[i].restricoes[j]` (a condição de um grupo de opções), `grupos[g].exibicao`, `grupos[g].predicadoObrigatoriedade`, `termos[i].exibicao`, `termos[i].predicadoObrigatoriedade` e `documentosExigidos[i].quando`, mais os mesmos caminhos do item sob `grupos[g].subitens[j]`.\n- Na gravação dos termos do formulário: `termos[i].exibicao` e `termos[i].predicadoObrigatoriedade`.\n- Na gravação das páginas do formulário: `paginas[i].exibicao`.\n- Na gravação dos itens do formulário: `itens[i].impedimento.quando` e `itens[i].restricoes[j]`, e os mesmos caminhos sob `grupos[g].subitens[j]` nos campos de grupo. Nos demais predicados do item e do grupo (pré-condição, obrigatoriedade condicional e exibição do grupo), a lista vazia, a cláusula vazia e a condição nula são recusadas antes, pela validação do corpo da requisição, sem código deste catálogo.",
         "Na leitura de forma que preserva as recusas, as cláusulas e condições são conferidas na ordem em que foram enviadas e suas recusas são acumuladas. Em grupos de opções, todos os grupos são lidos e as recusas de todos voltam juntas, na ordem dos grupos, salvo na leitura do documento de configuração do processo seletivo, que para no primeiro grupo recusado, e na avaliação de formulário sem cadastro quando há defeito de estrutura nas regras enviadas, caso em que voltam só as recusas de estrutura. Nessas operações, quando o pedido traz mais de um predicado, todos são conferidos e as recusas vêm juntas em `errors`. Nos modelos de formulário, o `field` começa por `conteudo.`. A parte do modelo (item, grupo, página, termo ou documento) com recusa de forma não segue para as conferências contra o catálogo de dados, e na atualização um `{id}` que não existe é recusado antes, como [modelo de formulário não encontrado](/erros/uniplus.configuracao.modelo_formulario.nao_encontrado). Nada é gravado.",
-        "A regra de aplicabilidade da modalidade e as regras padrão do dado derivado têm recusas próprias para a condição nula: [regra de aplicabilidade malformada](/erros/uniplus.configuracao.modalidade.regra_de_aplicabilidade_malformada) e [regra padrão ou condição nula](/erros/uniplus.configuracao.dado_candidato.regra_padrao_malformada)."
+        "As regras padrão do dado derivado têm recusa própria para condição nula: [regra padrão ou condição nula](/erros/uniplus.configuracao.dado_candidato.regra_padrao_malformada)."
       ],
       "comoResolver": [
         "Retire os `null` das cláusulas: cada cláusula é uma lista de objetos com `dado`, `operador` e `valor`."
@@ -13565,10 +13072,10 @@
       "codigo": "uniplus.predicado_dnf.dado_desconhecido",
       "requisitos": [],
       "oQueAconteceu": [
-        "Uma condição cita um dado que não está no vocabulário de dados que podem entrar em regra. Na Seleção, a mensagem é `O dado '{dado}' não pertence ao vocabulário fechado.`, com o código enviado no lugar de `{dado}`. Isso ocorre em dois casos: o código não existe no catálogo de dados do candidato; ou o dado existe, mas é de um tipo que não entra em regra (texto, data e endereço, além do categórico sem lista de valores). Na criação e na atualização de uma modalidade e na definição das regras padrão de um dado derivado, o dado que existe mas não pode ser citado recebe outra recusa ([dado não citável na regra da modalidade](/erros/uniplus.configuracao.modalidade.regra_cita_dado_nao_citavel) e [dado não citável na regra padrão](/erros/uniplus.configuracao.dado_candidato.regra_cita_dado_nao_citavel)), e só o código que não existe chega a esta.",
+        "Uma condição cita um dado que não está no vocabulário de dados que podem entrar em regra. Na Seleção, a mensagem é `O dado '{dado}' não pertence ao vocabulário fechado.`, com o código enviado no lugar de `{dado}`. Isso ocorre em dois casos: o código não existe no catálogo de dados do candidato; ou o dado existe, mas é de um tipo que não entra em regra (texto, data e endereço, além do categórico sem lista de valores). Na definição das regras padrão de um dado derivado, o dado que existe mas não pode ser citado recebe a recusa de [dado não citável na regra padrão](/erros/uniplus.configuracao.dado_candidato.regra_cita_dado_nao_citavel), e só o código que não existe chega a esta.",
         "No critério de desempate, o vocabulário não tem o dado categórico cujas opções não estão no catálogo (as opções do processo, as modalidades ofertadas, os municípios da base legal do Fator de Atenuação das Desigualdades de Acesso (FADA) e as UFs e os municípios do Geo): citá-lo também devolve esta recusa.",
         "A recusa vem na lista `errors`. Nos predicados, `field` aponta a condição com `[c][k].dado`, `[c][k].operador` ou `[c][k].valor`, conforme a recusa. Os caminhos abaixo indicam exceções e exemplos.",
-        "- Nos modelos de formulário, o caminho começa por `conteudo.`; por exemplo, `conteudo.termos[i].regras.exibicao[c][k].dado`.\n- Na gravação dos termos, `termos[i].regras.exibicao[c][k].dado` ou `termos[i].regras.obrigatoriedade.predicado[c][k].dado`.\n- Na gravação das páginas, `paginas[i].exibicao[c][k].dado`. Nos itens e grupos, o caminho da regra recebe o mesmo sufixo da condição.\n- Na definição de regras de derivação, `configuracoes[i].regras[j].quando[c][k].dado`.\n- Na definição de documentos exigidos, `regrasDeComprovacao[a].documento.aplicabilidade.condicoes[j].dado`; em documento de item de grupo, o caminho inclui `itens[b]`. A posição `j` é a da condição no pedido.\n- No critério de desempate, `criterios[i].dado`.\n- Na criação e atualização de modalidade, `regraDeAplicabilidade[c][k].dado`.\n- Nas regras padrão de dado derivado, `regras[i].quando[c][k].dado`.\n- Na publicação e na retificação em ato único, as regras dos itens e grupos são novamente conferidas contra o catálogo. O caminho começa por `formularios[f].itens[i]` ou `formularios[f].grupos[g]`, em que `f` é a posição do formulário e aponta a condição; o item já coletado por alguma versão publicada não tem as regras conferidas de novo.",
+        "- Nos modelos de formulário, o caminho começa por `conteudo.`; por exemplo, `conteudo.termos[i].regras.exibicao[c][k].dado`.\n- Na gravação dos termos, `termos[i].regras.exibicao[c][k].dado` ou `termos[i].regras.obrigatoriedade.predicado[c][k].dado`.\n- Na gravação das páginas, `paginas[i].exibicao[c][k].dado`. Nos itens e grupos, o caminho da regra recebe o mesmo sufixo da condição.\n- Na definição de regras de derivação, `configuracoes[i].regras[j].quando[c][k].dado`.\n- Na definição de documentos exigidos, `regrasDeComprovacao[a].documento.aplicabilidade.condicoes[j].dado`; em documento de item de grupo, o caminho inclui `itens[b]`. A posição `j` é a da condição no pedido.\n- No critério de desempate, `criterios[i].dado`.\n- Nas regras padrão de dado derivado, `regras[i].quando[c][k].dado`.\n- Na publicação e na retificação em ato único, as regras dos itens e grupos são novamente conferidas contra o catálogo. O caminho começa por `formularios[f].itens[i]` ou `formularios[f].grupos[g]`, em que `f` é a posição do formulário e aponta a condição; o item já coletado por alguma versão publicada não tem as regras conferidas de novo.",
         "Na conferência de cada predicado aceito quanto à forma, todas as condições são examinadas, na ordem em que foram enviadas. Cada condição pode produzir uma recusa: nela, a conferência segue a ordem de dado conhecido, dado coletado pelo processo (onde essa conferência existe), operador e valor. As recusas das condições conferidas vêm juntas em `errors`. Nos modelos de formulário, o dado recusado nesta conferência não recebe também a recusa de [dado não conhecido no formulário](/erros/uniplus.grafo_formulario.cita_dado_nao_conhecido). Uma recusa de forma pode impedir a conferência do predicado inteiro; ela não é apresentada como se o predicado tivesse sido conferido. Nada é gravado. Nos modelos de formulário, o `field` começa por `conteudo.`; na atualização, um `{id}` inexistente é recusado antes, como [modelo de formulário não encontrado](/erros/uniplus.configuracao.modelo_formulario.nao_encontrado)."
       ],
       "comoResolver": [
@@ -13584,8 +13091,6 @@
         "Definição de regras de derivação de dados do processo seletivo",
         "Definição de documentos exigidos do processo seletivo",
         "Definição de critérios de desempate do processo seletivo",
-        "Criação de uma modalidade de concorrência",
-        "Atualização de uma modalidade de concorrência",
         "Definição das regras padrão de um dado derivado por regra",
         "Publicação inicial do processo seletivo",
         "Retificação em ato único",
@@ -13633,7 +13138,7 @@
         "- dado booleano: `IGUAL` e `DIFERENTE`;\n- dado numérico: `IGUAL`, `DIFERENTE`, `MAIOR_IGUAL` e `MENOR_IGUAL`;\n- dado categórico (lista de valores): `IGUAL`, `DIFERENTE`, `ALGUM_DE` e `NENHUM_DE`.",
         "Na Seleção, a mensagem tem a forma `O operador {operador} não é compatível com o dado '{dado}', de domínio {domínio}. Os operadores admitidos são {operadores}.`, com o operador em código de contrato e o domínio como booleano, numérico ou categórico. O operador que não é um dos seis do Uni+ recebe antes a recusa de [operador não reconhecido](/erros/uniplus.condicao_dnf.operador_invalido).",
         "A recusa vem na lista `errors`. Nos predicados, `field` aponta a condição com `[c][k].dado`, `[c][k].operador` ou `[c][k].valor`, conforme a recusa. Os caminhos abaixo indicam exceções e exemplos.",
-        "- Nos modelos de formulário, o caminho começa por `conteudo.`; por exemplo, `conteudo.termos[i].regras.exibicao[c][k].operador`.\n- Na gravação dos termos, `termos[i].regras.exibicao[c][k].operador` ou `termos[i].regras.obrigatoriedade.predicado[c][k].operador`.\n- Na gravação das páginas, `paginas[i].exibicao[c][k].operador`. Nos itens e grupos, o caminho da regra recebe o mesmo sufixo da condição.\n- Na definição de regras de derivação, `configuracoes[i].regras[j].quando[c][k].operador`.\n- Na definição de documentos exigidos, `regrasDeComprovacao[a].documento.aplicabilidade.condicoes[j].operador`; em documento de item de grupo, o caminho inclui `itens[b]`. A posição `j` é a da condição no pedido.\n- No critério de desempate, `criterios[i].operador`.\n- Na criação e atualização de modalidade, `regraDeAplicabilidade[c][k].operador`.\n- Nas regras padrão de dado derivado, `regras[i].quando[c][k].operador`.\n- Na publicação e na retificação em ato único, as regras dos itens e grupos são novamente conferidas contra o catálogo. O caminho começa por `formularios[f].itens[i]` ou `formularios[f].grupos[g]`, em que `f` é a posição do formulário e aponta a condição; o item já coletado por alguma versão publicada não tem as regras conferidas de novo.",
+        "- Nos modelos de formulário, o caminho começa por `conteudo.`; por exemplo, `conteudo.termos[i].regras.exibicao[c][k].operador`.\n- Na gravação dos termos, `termos[i].regras.exibicao[c][k].operador` ou `termos[i].regras.obrigatoriedade.predicado[c][k].operador`.\n- Na gravação das páginas, `paginas[i].exibicao[c][k].operador`. Nos itens e grupos, o caminho da regra recebe o mesmo sufixo da condição.\n- Na definição de regras de derivação, `configuracoes[i].regras[j].quando[c][k].operador`.\n- Na definição de documentos exigidos, `regrasDeComprovacao[a].documento.aplicabilidade.condicoes[j].operador`; em documento de item de grupo, o caminho inclui `itens[b]`. A posição `j` é a da condição no pedido.\n- No critério de desempate, `criterios[i].operador`.\n- Nas regras padrão de dado derivado, `regras[i].quando[c][k].operador`.\n- Na publicação e na retificação em ato único, as regras dos itens e grupos são novamente conferidas contra o catálogo. O caminho começa por `formularios[f].itens[i]` ou `formularios[f].grupos[g]`, em que `f` é a posição do formulário e aponta a condição; o item já coletado por alguma versão publicada não tem as regras conferidas de novo.",
         "Na conferência de cada predicado aceito quanto à forma, todas as condições são examinadas, na ordem em que foram enviadas. Cada condição pode produzir uma recusa: nela, a conferência segue a ordem de dado conhecido, dado coletado pelo processo (onde essa conferência existe), operador e valor. As recusas das condições conferidas vêm juntas em `errors`. Uma recusa de forma pode impedir a conferência do predicado inteiro; ela não é apresentada como se o predicado tivesse sido conferido. Nada é gravado. Nos modelos de formulário, o `field` começa por `conteudo.`; na atualização, um `{id}` inexistente é recusado antes, como [modelo de formulário não encontrado](/erros/uniplus.configuracao.modelo_formulario.nao_encontrado)."
       ],
       "comoResolver": [
@@ -13649,8 +13154,6 @@
         "Definição de regras de derivação de dados do processo seletivo",
         "Definição de documentos exigidos do processo seletivo",
         "Definição de critérios de desempate do processo seletivo",
-        "Criação de uma modalidade de concorrência",
-        "Atualização de uma modalidade de concorrência",
         "Definição das regras padrão de um dado derivado por regra",
         "Publicação inicial do processo seletivo",
         "Retificação em ato único",
@@ -13667,7 +13170,7 @@
         "- `O valor '{valor}' da condição sobre '{dado}' não pertence ao domínio declarado.`, para o dado cujos valores estão no catálogo;\n- `O valor '{valor}' da condição sobre '{dado}' não é um valor admitido para o dado.`, para o dado de UF ou de município do Geo (a UF fora da lista de UFs, ou o código de município fora do formato);\n- `O valor '{valor}' da condição sobre '{dado}' não está entre os valores que o processo oferece para o dado; oferte o valor no processo ou ajuste a condição.`, para o dado cujas opções o processo define (as opções do processo, as modalidades ofertadas e os municípios da base legal do Fator de Atenuação das Desigualdades de Acesso (FADA)). Esta forma ocorre nas gravações e na aplicação de modelo quando a condição é conferida contra um processo.",
         "Com `ALGUM_DE` ou `NENHUM_DE`, a mensagem lista todos os valores da condição que estão fora do domínio, em uma única recusa, usando o plural quando há vários. Na aplicação do modelo e nas gravações do processo, a modalidade é citada como `código — nome` quando o cadastro vivo contém seu nome; caso contrário, apenas o código aparece. O tipo errado do valor (número onde se espera texto, por exemplo) recebe antes a recusa de [valor incompatível com o tipo do dado](/erros/uniplus.predicado_dnf.valor_incompativel_com_tipo).",
         "A recusa vem na lista `errors`. Nos predicados, `field` aponta a condição com `[c][k].dado`, `[c][k].operador` ou `[c][k].valor`, conforme a recusa. Os caminhos abaixo indicam exceções e exemplos.",
-        "- Nos modelos de formulário, o caminho começa por `conteudo.`; por exemplo, `conteudo.termos[i].regras.exibicao[c][k].valor`.\n- Na gravação dos termos, `termos[i].regras.exibicao[c][k].valor` ou `termos[i].regras.obrigatoriedade.predicado[c][k].valor`.\n- Na gravação das páginas, `paginas[i].exibicao[c][k].valor`. Nos itens e grupos, o caminho da regra recebe o mesmo sufixo da condição.\n- Na definição de regras de derivação, `configuracoes[i].regras[j].quando[c][k].valor`.\n- Na definição de documentos exigidos, `regrasDeComprovacao[a].documento.aplicabilidade.condicoes[j].valor`; em documento de item de grupo, o caminho inclui `itens[b]`. A posição `j` é a da condição no pedido.\n- No critério de desempate, `criterios[i].valor`.\n- Na criação e atualização de modalidade, `regraDeAplicabilidade[c][k].valor`.\n- Nas regras padrão de dado derivado, `regras[i].quando[c][k].valor`.\n- Na publicação e na retificação em ato único, as regras dos itens e grupos são novamente conferidas contra o catálogo. O caminho começa por `formularios[f].itens[i]` ou `formularios[f].grupos[g]`, em que `f` é a posição do formulário e aponta a condição; o item já coletado por alguma versão publicada não tem as regras conferidas de novo.\n- Nos itens e modelos, a lista de valores de um grupo de opções também pode receber esta recusa em `itens[i].regras.restricoes[j].entradas[k].valores`, com prefixo `conteudo.` no modelo.",
+        "- Nos modelos de formulário, o caminho começa por `conteudo.`; por exemplo, `conteudo.termos[i].regras.exibicao[c][k].valor`.\n- Na gravação dos termos, `termos[i].regras.exibicao[c][k].valor` ou `termos[i].regras.obrigatoriedade.predicado[c][k].valor`.\n- Na gravação das páginas, `paginas[i].exibicao[c][k].valor`. Nos itens e grupos, o caminho da regra recebe o mesmo sufixo da condição.\n- Na definição de regras de derivação, `configuracoes[i].regras[j].quando[c][k].valor`.\n- Na definição de documentos exigidos, `regrasDeComprovacao[a].documento.aplicabilidade.condicoes[j].valor`; em documento de item de grupo, o caminho inclui `itens[b]`. A posição `j` é a da condição no pedido.\n- No critério de desempate, `criterios[i].valor`.\n- Nas regras padrão de dado derivado, `regras[i].quando[c][k].valor`.\n- Na publicação e na retificação em ato único, as regras dos itens e grupos são novamente conferidas contra o catálogo. O caminho começa por `formularios[f].itens[i]` ou `formularios[f].grupos[g]`, em que `f` é a posição do formulário e aponta a condição; o item já coletado por alguma versão publicada não tem as regras conferidas de novo.\n- Nos itens e modelos, a lista de valores de um grupo de opções também pode receber esta recusa em `itens[i].regras.restricoes[j].entradas[k].valores`, com prefixo `conteudo.` no modelo.",
         "Na conferência de cada predicado aceito quanto à forma, todas as condições são examinadas, na ordem em que foram enviadas. Cada condição pode produzir uma recusa: nela, a conferência segue a ordem de dado conhecido, dado coletado pelo processo (onde essa conferência existe), operador e valor. As recusas das condições conferidas vêm juntas em `errors`. Uma recusa de forma pode impedir a conferência do predicado inteiro; ela não é apresentada como se o predicado tivesse sido conferido. Nada é gravado. Nos modelos de formulário, o `field` começa por `conteudo.`; na atualização, um `{id}` inexistente é recusado antes, como [modelo de formulário não encontrado](/erros/uniplus.configuracao.modelo_formulario.nao_encontrado)."
       ],
       "comoResolver": [
@@ -13685,8 +13188,6 @@
         "Definição de regras de derivação de dados do processo seletivo",
         "Definição de documentos exigidos do processo seletivo",
         "Definição de critérios de desempate do processo seletivo",
-        "Criação de uma modalidade de concorrência",
-        "Atualização de uma modalidade de concorrência",
         "Definição das regras padrão de um dado derivado por regra",
         "Publicação inicial do processo seletivo",
         "Retificação em ato único",
@@ -13703,7 +13204,7 @@
         "- dado booleano: `O valor da condição sobre '{dado}' deve ser um booleano JSON.` (verdadeiro ou falso, sem aspas);\n- dado numérico: `O valor da condição sobre '{dado}' deve ser um número JSON.`, ou `O valor da condição sobre '{dado}' deve ser um número inteiro (decimal é rejeitado).`;\n- dado categórico com `IGUAL` ou `DIFERENTE`: `O valor da condição sobre '{dado}' deve ser uma string JSON.` (texto entre aspas);\n- dado categórico com `ALGUM_DE` ou `NENHUM_DE`: `Os valores da condição ALGUM_DE sobre '{dado}' devem ser strings JSON.`, quando algum item da lista não é texto.",
         "Esta conferência vem depois da de [operador incompatível com o tipo do dado](/erros/uniplus.predicado_dnf.operador_incompativel_com_dominio), e só confere o tipo: um texto que não está entre os valores do dado recebe a recusa de [valor fora do domínio](/erros/uniplus.predicado_dnf.valor_fora_do_dominio). A forma do valor contra o operador (lista ou valor único) é conferida antes, em [valor que não combina com o operador](/erros/uniplus.condicao_dnf.forma_incoerente_com_operador).",
         "A recusa vem na lista `errors`. Nos predicados, `field` aponta a condição com `[c][k].dado`, `[c][k].operador` ou `[c][k].valor`, conforme a recusa. Os caminhos abaixo indicam exceções e exemplos.",
-        "- Nos modelos de formulário, o caminho começa por `conteudo.`; por exemplo, `conteudo.termos[i].regras.exibicao[c][k].valor`.\n- Na gravação dos termos, `termos[i].regras.exibicao[c][k].valor` ou `termos[i].regras.obrigatoriedade.predicado[c][k].valor`.\n- Na gravação das páginas, `paginas[i].exibicao[c][k].valor`. Nos itens e grupos, o caminho da regra recebe o mesmo sufixo da condição.\n- Na definição de regras de derivação, `configuracoes[i].regras[j].quando[c][k].valor`.\n- Na definição de documentos exigidos, `regrasDeComprovacao[a].documento.aplicabilidade.condicoes[j].valor`; em documento de item de grupo, o caminho inclui `itens[b]`. A posição `j` é a da condição no pedido.\n- No critério de desempate, `criterios[i].valor`.\n- Na criação e atualização de modalidade, `regraDeAplicabilidade[c][k].valor`.\n- Nas regras padrão de dado derivado, `regras[i].quando[c][k].valor`.\n- Na publicação e na retificação em ato único, as regras dos itens e grupos são novamente conferidas contra o catálogo. O caminho começa por `formularios[f].itens[i]` ou `formularios[f].grupos[g]`, em que `f` é a posição do formulário e aponta a condição; o item já coletado por alguma versão publicada não tem as regras conferidas de novo.",
+        "- Nos modelos de formulário, o caminho começa por `conteudo.`; por exemplo, `conteudo.termos[i].regras.exibicao[c][k].valor`.\n- Na gravação dos termos, `termos[i].regras.exibicao[c][k].valor` ou `termos[i].regras.obrigatoriedade.predicado[c][k].valor`.\n- Na gravação das páginas, `paginas[i].exibicao[c][k].valor`. Nos itens e grupos, o caminho da regra recebe o mesmo sufixo da condição.\n- Na definição de regras de derivação, `configuracoes[i].regras[j].quando[c][k].valor`.\n- Na definição de documentos exigidos, `regrasDeComprovacao[a].documento.aplicabilidade.condicoes[j].valor`; em documento de item de grupo, o caminho inclui `itens[b]`. A posição `j` é a da condição no pedido.\n- No critério de desempate, `criterios[i].valor`.\n- Nas regras padrão de dado derivado, `regras[i].quando[c][k].valor`.\n- Na publicação e na retificação em ato único, as regras dos itens e grupos são novamente conferidas contra o catálogo. O caminho começa por `formularios[f].itens[i]` ou `formularios[f].grupos[g]`, em que `f` é a posição do formulário e aponta a condição; o item já coletado por alguma versão publicada não tem as regras conferidas de novo.",
         "Na conferência de cada predicado aceito quanto à forma, todas as condições são examinadas, na ordem em que foram enviadas. Cada condição pode produzir uma recusa: nela, a conferência segue a ordem de dado conhecido, dado coletado pelo processo (onde essa conferência existe), operador e valor. As recusas das condições conferidas vêm juntas em `errors`. Uma recusa de forma pode impedir a conferência do predicado inteiro; ela não é apresentada como se o predicado tivesse sido conferido. Nada é gravado. Nos modelos de formulário, o `field` começa por `conteudo.`; na atualização, um `{id}` inexistente é recusado antes, como [modelo de formulário não encontrado](/erros/uniplus.configuracao.modelo_formulario.nao_encontrado)."
       ],
       "comoResolver": [
@@ -13720,8 +13221,6 @@
         "Definição de regras de derivação de dados do processo seletivo",
         "Definição de documentos exigidos do processo seletivo",
         "Definição de critérios de desempate do processo seletivo",
-        "Criação de uma modalidade de concorrência",
-        "Atualização de uma modalidade de concorrência",
         "Definição das regras padrão de um dado derivado por regra",
         "Publicação inicial do processo seletivo",
         "Retificação em ato único",
@@ -18113,7 +17612,7 @@
         "A recusa também pode aparecer na leitura da configuração publicada, nas operações listadas acima. Nesse caso, ela se refere à configuração publicada, e não aos dados enviados na operação."
       ],
       "comoResolver": [
-        "Inclua a modalidade de origem em `modalidadeIds`, na mesma distribuição, ou\ncorrija, no cadastro de modalidades de Configuração, o código de origem\ndeclarado para apontar a uma modalidade que de dado está sendo selecionada\nnesta oferta.",
+        "Inclua a modalidade de origem em `modalidadeIds`, na mesma distribuição. Se isso não for adequado à oferta, revise as modalidades selecionadas ou procure a equipe técnica do Uni+.",
         "Se a recusa vier da leitura da configuração publicada, procure a equipe técnica do Uni+."
       ],
       "ondeAparece": [
@@ -18229,11 +17728,11 @@
       "codigo": "uniplus.selecao.configuracao_distribuicao_vagas.modalidade_nao_encontrada",
       "requisitos": [],
       "oQueAconteceu": [
-        "Uma das modalidades de `modalidadeIds`, numa distribuição de vagas do pedido, não existe no cadastro de modalidades de Configuração ou foi removida. A recusa aponta o item (`modalidadeIds[n]`, na posição em que foi enviado) e a mensagem não repete o identificador. Sem essa resolução, os campos que o catálogo documenta como vindos do cadastro (`codigo`, `naturezaLegal`, `composicaoVagas`, `baseLegal` e a coerência de composição e remanejamento) não existem para conferir.",
+        "Uma das modalidades de `modalidadeIds`, numa distribuição de vagas do pedido, não existe no cadastro de modalidades de Configuração. A recusa aponta o item (`modalidadeIds[n]`, na posição em que foi enviado) e a mensagem não repete o identificador. Sem essa resolução, os campos que o catálogo documenta como vindos do cadastro (`codigo`, `naturezaLegal`, `composicaoVagas`, `baseLegal` e a coerência de composição e remanejamento) não existem para conferir.",
         "Todas as modalidades do pedido são conferidas: cada modalidade não encontrada vira uma recusa própria em `errors`, e as recusas de todas as distribuições saem juntas."
       ],
       "comoResolver": [
-        "Confirme, no cadastro de modalidades de Configuração, que cada modalidade indicada em `modalidadeIds` existe. Se uma modalidade foi removida ou escolhida por engano, corrija o pedido antes de reenviar. Corrija também as demais recusas que a resposta trouxer."
+        "Confirme, no cadastro de modalidades de Configuração, que cada modalidade indicada em `modalidadeIds` existe. Se uma modalidade foi escolhida por engano, corrija o pedido antes de reenviar. Corrija também as demais recusas que a resposta trouxer."
       ],
       "ondeAparece": [
         "Definição de distribuição de vagas do processo seletivo",
@@ -18313,13 +17812,13 @@
       "oQueAconteceu": [
         "Uma modalidade selecionada na oferta usa remanejamento cruzado (`CRUZADO`) com um par que não\ncumpre a reciprocidade. O remanejamento cruzado troca vagas entre duas modalidades da mesma\noferta, e cada uma precisa apontar para a outra. A mensagem do erro distingue duas formas:",
         "- **Par consigo mesma:** o par da modalidade é ela própria. Isso não remaneja para lugar\n  nenhum.\n- **Par que não aponta de volta:** o par está selecionado na oferta, mas não usa remanejamento\n  cruzado, ou usa com outra modalidade como par.",
-        "A reciprocidade é conferida aqui, sobre o conjunto da oferta, porque no cadastro a primeira\nmodalidade de um par não teria a quem apontar quando fosse criada. O par ausente da oferta tem\nrecusa própria, conferida antes\n([`remanejamento_par_nao_selecionado`](/erros/uniplus.selecao.configuracao_distribuicao_vagas.remanejamento_par_nao_selecionado)).",
+        "A reciprocidade é conferida sobre o conjunto das modalidades da oferta. A ausência do par tem recusa própria, conferida antes ([`remanejamento_par_nao_selecionado`](/erros/uniplus.selecao.configuracao_distribuicao_vagas.remanejamento_par_nao_selecionado)).",
         "A recusa vem no campo `distribuicaoVagas[<índice>].modalidadeIds` e acumula, no array `errors[]`, com as\ndemais violações da mesma distribuição que o domínio confere em conjunto. A conferência de\nreferências entre modalidades devolve todas as violações encontradas, na ordem das\nmodalidades da oferta, e as recusas das outras distribuições do pedido saem na mesma resposta. A\nsimulação da distribuição devolve a mesma recusa, sem gravar nada.",
         "Esta mesma conferência também roda quando o sistema relê a configuração congelada da\nversão publicada, na retificação em ato único e nas demais operações listadas acima. Na retificação, a resposta traz uma\nviolação única (sem a lista `errors[]`): a primeira causa encontrada na releitura, que se\nrefere à versão congelada, não ao pedido enviado."
       ],
       "comoResolver": [
-        "No cadastro de modalidades, em Configuração, conforme a causa:",
-        "- **Par consigo mesma:** aponte o par para a outra modalidade do cruzamento.\n- **Par que não cruza de volta:** faça a modalidade par usar remanejamento cruzado e apontar para\n  esta; ou, se o remanejamento não deve ser cruzado, mude a regra de remanejamento da primeira.",
+        "Revise as modalidades selecionadas na oferta e solicite à equipe técnica do Uni+ a verificação do remanejamento cruzado.",
+        "A regra e o par de remanejamento são entregues pelo sistema e não podem ser alterados pelo cadastro.",
         "Depois, envie a distribuição de novo. Se a oferta não deve ter nenhuma das duas modalidades,\nretire-a de `modalidadeIds`.",
         "Se o erro apareceu na retificação em ato único ou em outra operação que lê a configuração congelada, o pedido enviado agora não é a causa: o sistema recusou a\nconfiguração congelada da versão publicada, e regravar a configuração do processo não a\ncorrige. A causa é investigada pela equipe técnica do Uni+."
       ],
@@ -18455,14 +17954,14 @@
       "requisitos": [],
       "oQueAconteceu": [
         "Este código dispara em duas situações distintas, ambas sobre a mesma\nfronteira entre o que é calculado e o que é declarado:",
-        "- **Distribuição de quadro fixado pelo edital.** Numa distribuição de vagas cuja\n  `regraDistribuicaoCodigo` não é da Lei 12.711 (a institucional, a de acréscimo indígena e quilombola ou a\n  de ampla concorrência e pessoa com deficiência), uma das modalidades selecionadas não tem linha\n  em `quadro`. Nessas distribuições não há cálculo — o quadro é inteiramente declarado pelo\n  edital, então toda modalidade selecionada precisa ter sua quantidade\n  explícita; não há valor padrão nem fórmula que preencha a lacuna.\n  Se a linha existe em `quadro` mas sem `quantidade`, a recusa é a do campo obrigatório\n  `quadro[n].quantidade`, e não esta.\n- **Distribuição pela Lei 12.711, modalidade com código fora do vocabulário legal.** Numa\n  distribuição pela Lei 12.711, uma modalidade selecionada tem composição\n  `DENTRO_DA_RESERVA_LEGAL` ou `RESTANTE_DAS_VAGAS_OFERTADAS` (as composições que a fórmula do art.\n  10 calcula), mas o código dela não é um dos 9 códigos federais fixos (as\n  8 sub-reservas mais `AC` — ver\n  [`modalidades_federais_incompletas`](/erros/uniplus.selecao.configuracao_distribuicao_vagas.modalidades_federais_incompletas)).\n  O cadastro de modalidades de Configuração não impede essa combinação —\n  nada impede cadastrar, por exemplo, uma modalidade de código próprio com\n  composição `DENTRO_DA_RESERVA_LEGAL` —, mas a fórmula legal só calcula quantidade\n  para os 9 códigos que ela conhece; uma modalidade calculada com outro\n  código nunca aparece no quadro que a fórmula produz. Nas regras da Lei 12.711 cadastradas hoje, que declaram\n  `modalidades_admitidas`, essa modalidade extra é recusada antes por\n  [`modalidade_nao_admitida_pela_regra`](/erros/uniplus.selecao.configuracao_distribuicao_vagas.modalidade_nao_admitida_pela_regra);\n  este código só chega a ocorrer se a versão da regra no catálogo de regras não declarar esse rol.",
+        "- **Distribuição de quadro fixado pelo edital.** Numa distribuição de vagas cuja\n  `regraDistribuicaoCodigo` não é da Lei 12.711 (a institucional, a de acréscimo indígena e quilombola ou a\n  de ampla concorrência e pessoa com deficiência), uma das modalidades selecionadas não tem linha\n  em `quadro`. Nessas distribuições não há cálculo — o quadro é inteiramente declarado pelo\n  edital, então toda modalidade selecionada precisa ter sua quantidade\n  explícita; não há valor padrão nem fórmula que preencha a lacuna.\n  Se a linha existe em `quadro` mas sem `quantidade`, a recusa é a do campo obrigatório\n  `quadro[n].quantidade`, e não esta.\n- **Distribuição pela Lei 12.711, modalidade com código fora do vocabulário legal.** Numa\n  distribuição pela Lei 12.711, uma modalidade selecionada tem composição\n  `DENTRO_DA_RESERVA_LEGAL` ou `RESTANTE_DAS_VAGAS_OFERTADAS` (as composições que a fórmula do art.\n  10 calcula), mas o código dela não é um dos 9 códigos federais fixos (as\n  8 sub-reservas mais `AC` — ver\n  [`modalidades_federais_incompletas`](/erros/uniplus.selecao.configuracao_distribuicao_vagas.modalidades_federais_incompletas)).\n  A fórmula legal só calcula quantidade\n  para os 9 códigos que ela conhece; uma modalidade calculada com outro\n  código nunca aparece no quadro que a fórmula produz. Nas regras da Lei 12.711 cadastradas hoje, que declaram\n  `modalidades_admitidas`, essa modalidade extra é recusada antes por\n  [`modalidade_nao_admitida_pela_regra`](/erros/uniplus.selecao.configuracao_distribuicao_vagas.modalidade_nao_admitida_pela_regra);\n  este código só chega a ocorrer se a versão da regra no catálogo de regras não declarar esse rol.",
         "Nos dois casos, as operações emissoras são as mesmas, mas a remediação é\ndiferente — leia com atenção qual dos dois cenários corresponde ao seu caso\nantes de agir. A recusa também sai de modo diferente: no quadro fixado pelo edital, cada modalidade sem linha em `quadro`\nvira uma recusa própria, no campo `distribuicaoVagas[<índice>].modalidadeIds`, e acumula com as demais recusas do pedido;\nna Lei 12.711, a recusa é a da primeira modalidade com o problema, na ordem em que foram selecionadas, vem sem campo\nespecífico e só ocorre para a distribuição que passou por todas as demais verificações.",
         "A **simulação** da distribuição de vagas devolve a mesma recusa que a\ndefinição, sem gravar nada.",
         "Este código também aparece quando o sistema relê a configuração congelada da\nversão publicada: em toda operação que lê essa configuração e devolve a violação ao chamador (a retificação, a consulta dos formulários,\nas operações da inscrição, entre outras; a lista completa está no cabeçalho da página). Em todas\nelas o quadro de cada oferta é recalculado a partir dos insumos congelados (e\nnão lido do que foi congelado), e a mesma montagem do quadro roda de novo.\nAntes disso, o sistema confere a integridade dos bytes congelados: bytes\nalterados depois do congelamento são recusados por\n[`integridade_violada`](/erros/uniplus.selecao.envelope_codec.integridade_violada)\ne não chegam a esta causa. Nessas operações a recusa sai como uma violação\núnica (sem a lista `errors[]`) e se refere à versão congelada, não ao pedido\nenviado."
       ],
       "comoResolver": [
         "**Se a distribuição é de quadro fixado pelo edital:** informe a quantidade de vagas\n(`quantidade`, em cada item do bloco `quadro` do corpo do pedido) para toda\nmodalidade selecionada.",
-        "**Se a distribuição é pela Lei 12.711:** o problema não é falta de\nquantidade no corpo do pedido — informar uma produziria\n[`quantidade_calculada_nao_informavel`](/erros/uniplus.selecao.configuracao_distribuicao_vagas.quantidade_calculada_nao_informavel),\nnão este código. A modalidade ofensora nunca é uma das 9 federais mal\ncodificada — a conferência de\n[`modalidades_federais_incompletas`](/erros/uniplus.selecao.configuracao_distribuicao_vagas.modalidades_federais_incompletas)\njá garante que as 9 estão presentes com seus códigos corretos antes de\nchegar aqui; é sempre uma modalidade **extra**, selecionada além delas.\nRemova essa modalidade da seleção da oferta, ou corrija sua composição no\ncadastro de Configuração para `RETIRADA_DE_OUTRA_MODALIDADE`/`SUPLEMENTAR_AO_TOTAL` (que\nexigem quantidade declarada, não calculada) se ela deveria mesmo compor\nesta oferta federal — na distribuição pela Lei 12.711, `RETIRADA_DE_OUTRA_MODALIDADE` só é aceita com origem\n`AC` (ver\n[`retirada_federal_deve_ser_de_ampla_concorrencia`](/erros/uniplus.selecao.configuracao_distribuicao_vagas.retirada_federal_deve_ser_de_ampla_concorrencia)).\nO código da modalidade, em si, não pode ser alterado — é imutável no\ncadastro.",
+        "**Se a distribuição é pela Lei 12.711:** o problema não é falta de\nquantidade no corpo do pedido — informar uma produziria\n[`quantidade_calculada_nao_informavel`](/erros/uniplus.selecao.configuracao_distribuicao_vagas.quantidade_calculada_nao_informavel),\nnão este código. A modalidade ofensora nunca é uma das 9 federais mal\ncodificada — a conferência de\n[`modalidades_federais_incompletas`](/erros/uniplus.selecao.configuracao_distribuicao_vagas.modalidades_federais_incompletas)\njá garante que as 9 estão presentes com seus códigos corretos antes de\nchegar aqui; é sempre uma modalidade **extra**, selecionada além delas.\nRetire essa modalidade da seleção da oferta. Se ela for necessária, procure a equipe técnica do Uni+: a composição é entregue pelo sistema e não pode ser alterada pelo cadastro.",
         "Na simulação, os mesmos caminhos de correção valem, e nada foi gravado.",
         "Se o erro apareceu em uma operação que lê a configuração congelada (qualquer uma das listadas no cabeçalho, exceto a definição da própria configuração e a simulação), o pedido enviado\nagora não é a causa: o sistema recusou a configuração congelada da versão\npublicada, e regravar a distribuição de vagas do processo não a corrige. A\ncausa é investigada pela equipe técnica do Uni+."
       ],
@@ -18803,7 +18302,7 @@
         "A recusa também pode aparecer na leitura da configuração publicada, nas operações listadas acima. Nesse caso, ela se refere à configuração publicada, e não aos dados enviados na operação."
       ],
       "comoResolver": [
-        "Inclua a modalidade de destino em `modalidadeIds`, na mesma distribuição, ou\ncorrija, no cadastro de modalidades de Configuração, o código de destino\ndeclarado para apontar a uma modalidade que de dado está sendo selecionada\nnesta oferta.",
+        "Inclua a modalidade de destino em `modalidadeIds`, na mesma distribuição. Se isso não for adequado à oferta, revise as modalidades selecionadas ou procure a equipe técnica do Uni+.",
         "Se a recusa vier da leitura da configuração publicada, procure a equipe técnica do Uni+."
       ],
       "ondeAparece": [
@@ -18831,7 +18330,7 @@
         "A recusa também pode aparecer na leitura da configuração publicada, nas operações listadas acima. Nesse caso, ela se refere à configuração publicada, e não aos dados enviados na operação."
       ],
       "comoResolver": [
-        "Inclua a modalidade de fallback em `modalidadeIds`, na mesma distribuição,\nou corrija, no cadastro de modalidades de Configuração, o código de\nfallback declarado para apontar a uma modalidade que de dado está sendo\nselecionada nesta oferta.",
+        "Inclua a modalidade de destino final em `modalidadeIds`, na mesma distribuição. Se isso não for adequado à oferta, revise as modalidades selecionadas ou procure a equipe técnica do Uni+.",
         "Se a recusa vier da leitura da configuração publicada, procure a equipe técnica do Uni+."
       ],
       "ondeAparece": [
@@ -18859,7 +18358,7 @@
         "A recusa também pode aparecer na leitura da configuração publicada, nas operações listadas acima. Nesse caso, ela se refere à configuração publicada, e não aos dados enviados na operação."
       ],
       "comoResolver": [
-        "Inclua a modalidade par em `modalidadeIds`, na mesma distribuição, ou\ncorrija, no cadastro de modalidades de Configuração, o código do par\ndeclarado para apontar a uma modalidade que de dado está sendo selecionada\nnesta oferta.",
+        "Inclua a modalidade de par em `modalidadeIds`, na mesma distribuição. Se isso não for adequado à oferta, revise as modalidades selecionadas ou procure a equipe técnica do Uni+.",
         "Se a recusa vier da leitura da configuração publicada, procure a equipe técnica do Uni+."
       ],
       "ondeAparece": [
@@ -18888,7 +18387,7 @@
         "A recusa também pode aparecer na leitura da configuração publicada, nas operações listadas acima. Nesse caso, ela se refere à configuração publicada, e não aos dados enviados na operação."
       ],
       "comoResolver": [
-        "O campo não está no corpo do pedido que você enviou — está na modalidade cadastrada\nem Configuração. Para uma modalidade de retirada usada numa oferta da Lei\n12.711, corrija lá o código de origem da modalidade para `AC`, ou remova a\nmodalidade da seleção desta oferta se a intenção era retirar de uma\nsub-reserva específica — isso não é suportado pela fórmula do art. 10 no\nramo federal.",
+        "Revise as modalidades selecionadas e retire da oferta a modalidade com origem incompatível, se ela não for necessária. Se precisar dela, procure a equipe técnica do Uni+: a origem é entregue pelo sistema e não pode ser alterada pelo cadastro.",
         "Se a recusa vier da leitura da configuração publicada, procure a equipe técnica do Uni+."
       ],
       "ondeAparece": [
@@ -24693,7 +24192,7 @@
       "requisitos": [],
       "oQueAconteceu": [
         "Uma modalidade selecionada não tem `baseLegal`, ou tem o campo vazio. A base\nlegal identifica o dispositivo — lei, decreto, resolução — que fundamenta a\nexistência da modalidade, seja ela ampla concorrência, cota reservada da Lei\n12.711, ou uma modalidade institucional própria da Unifesspa.",
-        "**`baseLegal` não vem do corpo do pedido da definição de distribuição de vagas** —\né copiada do cadastro de modalidades de Configuração, no momento em que a\nmodalidade é selecionada. Diferente da maioria dos outros campos obrigatórios desta série, **o cadastro de Configuração não\nexige base legal** — o campo é opcional lá e tem apenas limite de tamanho.\nUma modalidade cadastrada sem base legal é aceita normalmente em\nConfiguração; é só ao ser **selecionada** numa distribuição de vagas que a\nausência é recusada. Este não é um cenário de dado corrompido — é o\ncaminho comum para quem cadastrou uma modalidade sem preencher esse campo.",
+        "**`baseLegal` não vem do corpo do pedido da definição de distribuição de vagas** —\né copiada do cadastro de modalidades de Configuração, no momento em que a\nmodalidade é selecionada. Diferente da maioria dos outros campos obrigatórios desta série, **o cadastro de Configuração não\nexige base legal** — o campo é opcional lá e tem apenas limite de tamanho.\nUma modalidade cadastrada sem base legal é aceita normalmente em\nConfiguração; é só ao ser **selecionada** numa distribuição de vagas que a\nausência é recusada. Este não é um cenário de dado corrompido — é o\ncaminho comum para uma modalidade cuja base legal não foi preenchida.",
         "Esta recusa sai junto com as demais recusas da modalidade; corrija todas antes de selecionar de novo."
       ],
       "comoResolver": [
@@ -24709,11 +24208,11 @@
       "requisitos": [],
       "oQueAconteceu": [
         "Uma modalidade selecionada não tem `codigo`, ou tem o campo vazio ou só com\nespaços em branco. O código também identifica a modalidade dentro da oferta: é ele que\n`composicaoOrigemCodigo`, `remanejamentoDestino`, `remanejamentoPar` e\n`remanejamentoFallback` de outras modalidades referenciam.",
-        "**`codigo` não vem do corpo do pedido da definição de distribuição de vagas** — é\ncopiado do cadastro de modalidades de Configuração, no momento em que a\nmodalidade é selecionada.\nO próprio cadastro já exige\nesse campo na escrita; pela definição de distribuição de vagas, este código\nsó aparece se a modalidade estiver gravada no cadastro de um jeito que\ncontorna essa validação.",
+        "O código é copiado do cadastro de modalidades de Configuração quando a modalidade é selecionada.",
         "Esta recusa sai junto com as demais recusas da modalidade; corrija todas antes de selecionar de novo."
       ],
       "comoResolver": [
-        "O campo que falta não está no corpo do pedido que você enviou — está na modalidade\ncadastrada em Configuração. Diferente de outros campos desta série, o\n`codigo` de uma modalidade é **imutável**: o comando de atualização do\ncadastro não o aceita como campo editável, então não há como corrigi-lo na\nmesma modalidade. Investigue como ela foi gravada sem esse campo; a\ncorreção provável é recriar a modalidade com o código preenchido, em vez de\ntentar editar a existente."
+        "Investigue a ausência do código no cadastro de modalidades e solicite a correção pelos responsáveis pelo sistema."
       ],
       "ondeAparece": [
         "Definição de distribuição de vagas do processo seletivo",
@@ -24726,11 +24225,11 @@
       "oQueAconteceu": [
         "Uma modalidade selecionada declarou `composicaoOrigemCodigo` sem ter\n`composicaoVagas: RETIRADA_DE_OUTRA_MODALIDADE`. O código de origem só tem sentido quando a\nmodalidade retira vagas de outra — nas demais composições (ampla\nconcorrência residual, sub-reserva da Lei 12.711, suplemento ao total), a\nmodalidade tem seu próprio quadro, sem depender de outra.",
         "Este é o par simétrico de\n[`composicao_origem_obrigatoria`](/erros/uniplus.selecao.modalidade_selecionada.composicao_origem_obrigatoria):\na mesma coerência, olhada do lado oposto — lá, o campo faltando quando devia\nestar presente; aqui, presente quando devia faltar. Esta recusa sai junto com as demais recusas da modalidade; corrija todas antes de selecionar de novo.",
-        "**`composicaoVagas` e `composicaoOrigemCodigo` não vêm do corpo do pedido da\ndefinição de distribuição de vagas** — são copiados do cadastro de\nmodalidades de Configuração, no momento em que a modalidade é selecionada.\nNo cadastro, o código de origem é informado em `composicaoOrigem`.\nO próprio cadastro já impede esta incoerência na\nescrita, tanto na criação quanto na atualização; pela definição de\ndistribuição de vagas, este código só aparece se a modalidade estiver\ngravada no cadastro de um jeito que contorna essa validação.",
+        "**`composicaoVagas` e `composicaoOrigemCodigo` não vêm do corpo do pedido da\ndefinição de distribuição de vagas** — são copiados do cadastro de\nmodalidades de Configuração, no momento em que a modalidade é selecionada. Esses campos são entregues pelo sistema e não podem ser alterados pelo cadastro.",
         "Este código também aparece na **retificação em ato único**: antes de\ncongelar a versão nova, o sistema lê as versões já publicadas do processo,\ne essa leitura recria cada modalidade selecionada a partir do que foi\ncongelado — a mesma criação é conferida de novo."
       ],
       "comoResolver": [
-        "O campo em excesso não está no corpo do pedido que você enviou — está na modalidade\ncadastrada em Configuração. Corrija lá a composição de vagas ou remova o\ncódigo de origem indevido, ou investigue como a modalidade foi gravada sem\nessa coerência.",
+        "Solicite à equipe técnica do Uni+ a verificação dos dados da modalidade. Esses campos são entregues pelo sistema e não podem ser alterados pelo cadastro.",
         "Se o erro apareceu na retificação em ato único, o problema também não está\nno que foi enviado agora — está em uma versão já publicada, que reflete\numa modalidade já incoerente no momento em que foi selecionada."
       ],
       "ondeAparece": [
@@ -24745,12 +24244,12 @@
       "oQueAconteceu": [
         "Uma modalidade selecionada declarou `composicaoVagas: RETIRADA_DE_OUTRA_MODALIDADE` sem\ndeclarar `composicaoOrigemCodigo`. A composição de vagas é a dimensão que\ndecide como a modalidade entra na aritmética do quadro de vagas — `RETIRADA_DE_OUTRA_MODALIDADE`\nsignifica que ela não tem quadro próprio, ela **subtrai** vagas de outra\nmodalidade selecionada na mesma oferta; sem saber de qual, a subtração não\ntem como ser calculada.",
         "Composição de vagas (`RETIRADA_DE_OUTRA_MODALIDADE`, entre outras) e regra de remanejamento\n(`DESTINO_UNICO`, `CRUZADO`, entre outras — ver\n[`remanejamento_destino_obrigatorio`](/erros/uniplus.selecao.modalidade_selecionada.remanejamento_destino_obrigatorio))\nsão duas dimensões independentes da mesma modalidade: a primeira decide como\nela entra no cálculo do quadro; a segunda, o que acontece com as vagas dela\nque sobram sem candidato aprovado. Este código é só sobre a primeira.",
-        "Esta conferência roda dentro da criação da modalidade, verificando só os campos\ndela mesma — não confere se o código de origem declarado de dado corresponde\na outra modalidade selecionada nesta oferta (essa é uma conferência separada, ver\n[`configuracao_distribuicao_vagas.composicao_origem_nao_selecionada`](/erros/uniplus.selecao.configuracao_distribuicao_vagas.composicao_origem_nao_selecionada)).\nEsta recusa sai junto com as demais recusas da modalidade; corrija todas antes de selecionar de novo.",
-        "**`composicaoVagas` e `composicaoOrigemCodigo` não vêm do corpo do pedido da\ndefinição de distribuição de vagas** — são copiados do cadastro de\nmodalidades de Configuração, no momento em que a modalidade é selecionada.\nNo cadastro, o código de origem é informado em `composicaoOrigem`.\nO próprio cadastro já impede esta incoerência na\nescrita, tanto na criação quanto na atualização; pela definição de\ndistribuição de vagas, este código só aparece se a modalidade estiver\ngravada no cadastro de um jeito que contorna essa validação.",
+        "Esta conferência roda ao selecionar a modalidade, verificando só os campos\ndela mesma — não confere se o código de origem declarado de dado corresponde\na outra modalidade selecionada nesta oferta (essa é uma conferência separada, ver\n[`configuracao_distribuicao_vagas.composicao_origem_nao_selecionada`](/erros/uniplus.selecao.configuracao_distribuicao_vagas.composicao_origem_nao_selecionada)).\nEsta recusa sai junto com as demais recusas da modalidade; corrija todas antes de selecionar de novo.",
+        "**`composicaoVagas` e `composicaoOrigemCodigo` não vêm do corpo do pedido da\ndefinição de distribuição de vagas** — são copiados do cadastro de\nmodalidades de Configuração, no momento em que a modalidade é selecionada. Esses campos são entregues pelo sistema e não podem ser alterados pelo cadastro.",
         "Este código também aparece na **retificação em ato único**: antes de\ncongelar a versão nova, o sistema lê as versões já publicadas do processo,\ne essa leitura recria cada modalidade selecionada a partir do que foi\ncongelado — a mesma criação é conferida de novo."
       ],
       "comoResolver": [
-        "O campo que falta não está no corpo do pedido que você enviou — está na modalidade\ncadastrada em Configuração. Corrija lá o vínculo entre `composicaoVagas:\nRETIRADA_DE_OUTRA_MODALIDADE` e o código de origem da modalidade indicada, ou investigue como\nela foi gravada sem essa coerência.",
+        "Solicite à equipe técnica do Uni+ a verificação dos dados da modalidade. Esses campos são entregues pelo sistema e não podem ser alterados pelo cadastro.",
         "Se o erro apareceu na retificação em ato único, o problema também não está\nno que foi enviado agora — está em uma versão já publicada, que reflete\numa modalidade já incoerente no momento em que foi selecionada."
       ],
       "ondeAparece": [
@@ -24764,11 +24263,11 @@
       "requisitos": [],
       "oQueAconteceu": [
         "Uma modalidade selecionada não declarou `composicaoVagas`. A composição de\nvagas decide como a modalidade entra na aritmética do quadro de vagas —\nampla concorrência residual, sub-reserva da Lei 12.711, retirada de outra\nmodalidade (`RETIRADA_DE_OUTRA_MODALIDADE`, ver\n[`composicao_origem_obrigatoria`](/erros/uniplus.selecao.modalidade_selecionada.composicao_origem_obrigatoria)),\nou suplemento ao total publicado. Roda antes das conferências de coerência de\n`RETIRADA_DE_OUTRA_MODALIDADE` — sem uma composição declarada, não há como avaliar se o código\nde origem é coerente com ela.",
-        "**`composicaoVagas` não vem do corpo do pedido da definição de distribuição de\nvagas** — é copiada do cadastro de modalidades de Configuração, no momento\nem que a modalidade é selecionada. O cadastro nunca grava uma modalidade sem esse campo — quando ele é omitido no cadastro, um\nvalor padrão (`RESTANTE_DAS_VAGAS_OFERTADAS`) é aplicado; não existe modalidade cadastrada\ncom composição de vagas literalmente vazia. O que dispara este código, na\nprática, é o valor de composição do cadastro **não ser reconhecido** pelo\nvocabulário do módulo Seleção — hoje os dois vocabulários coincidem, então\no cenário real é uma divergência futura entre eles (o cadastro evoluindo\nantes deste módulo), não um dado corrompido.",
+        "O campo de composição de vagas é copiado do cadastro de modalidades quando a modalidade é selecionada. Seu valor é entregue pelo sistema e não pode ser alterado pelo cadastro. A recusa pode indicar ausência do valor ou um valor não reconhecido pela Seleção.",
         "Sem composição reconhecida, o código de origem não é conferido. Esta recusa sai junto com as demais recusas da modalidade; corrija todas antes de selecionar de novo."
       ],
       "comoResolver": [
-        "O campo não está no corpo do pedido que você enviou — está na modalidade cadastrada\nem Configuração. Confira lá a composição de vagas cadastrada; se ela\nparecer correta e o erro persistir, é sinal de que o valor cadastrado não é mais reconhecido pelo módulo Seleção — um\nproblema de sincronização entre os dois vocabulários, não de dado ausente."
+        "Solicite à equipe técnica do Uni+ a verificação dos dados da modalidade. Esses campos são entregues pelo sistema e não podem ser alterados pelo cadastro."
       ],
       "ondeAparece": [
         "Definição de distribuição de vagas do processo seletivo",
@@ -24781,11 +24280,11 @@
       "oQueAconteceu": [
         "Uma modalidade selecionada tem `naturezaLegal: COTA_RESERVADA` (é uma das\nsub-reservas da Lei 12.711) mas declara `regraRemanejamento` diferente de\n`SEGUE_ORDEM_DE_REMANEJAMENTO`. Para modalidades de cota reservada, a lei já fixa para onde\nas vagas ociosas vão — a sequência ordenada de destinos e o destino final\n(cascata legal, configurada à parte) —,\ne essa não é uma escolha administrativa que o cadastro possa substituir por\n`DESTINO_UNICO` ou `CRUZADO`.",
         "Natureza legal (`COTA_RESERVADA`, entre outras) descreve **o que** a\nmodalidade é perante a lei; regra de remanejamento descreve **o que\nacontece** com as vagas ociosas dela. Este código é a ponte entre as duas: a\nprimeira restringe os valores válidos da segunda. Nesse caso, os parâmetros do remanejamento não são conferidos. Esta recusa sai junto com as demais recusas da modalidade; corrija todas antes de selecionar de novo.",
-        "**`naturezaLegal` e `regraRemanejamento` não vêm do corpo do pedido da definição de\ndistribuição de vagas** — são copiados do cadastro de modalidades de\nConfiguração, no momento em que a modalidade é selecionada.\nO próprio cadastro já impede esta incoerência na\nescrita, tanto na criação quanto na atualização; pela definição de\ndistribuição de vagas, este código só aparece se a modalidade estiver\ngravada no cadastro de um jeito que contorna essa validação.",
+        "**`naturezaLegal` e `regraRemanejamento` não vêm do corpo do pedido da definição de\ndistribuição de vagas** — são copiados do cadastro de modalidades de\nConfiguração, no momento em que a modalidade é selecionada. Esses campos são entregues pelo sistema e não podem ser alterados pelo cadastro.",
         "Este código também aparece na **retificação em ato único**: antes de\ncongelar a versão nova, o sistema lê as versões já publicadas do processo,\ne essa leitura recria cada modalidade selecionada a partir do que foi\ncongelado — a mesma criação é conferida de novo."
       ],
       "comoResolver": [
-        "O vínculo incoerente não está no corpo do pedido que você enviou — está na\nmodalidade cadastrada em Configuração. Corrija lá: para uma modalidade de\ncota reservada, `remanejamento.regra` precisa ser `SEGUE_ORDEM_DE_REMANEJAMENTO`, com a\ncascata legal correspondente configurada; se a intenção era uma modalidade\nsem vínculo com a Lei 12.711, reveja a `naturezaLegal` cadastrada.",
+        "Solicite à equipe técnica do Uni+ a verificação dos dados da modalidade. Esses campos são entregues pelo sistema e não podem ser alterados pelo cadastro.",
         "Se o erro apareceu na retificação em ato único, o problema também não está\nno que foi enviado agora — está em uma versão já publicada, que reflete\numa modalidade já incoerente no momento em que foi selecionada."
       ],
       "ondeAparece": [
@@ -24815,11 +24314,11 @@
       "requisitos": [],
       "oQueAconteceu": [
         "Uma modalidade selecionada não declarou `naturezaLegal`. A natureza legal\ndescreve **o que** a modalidade é perante a lei (ampla concorrência, cota\nreservada da Lei 12.711, entre outras) — é dela que depende, por exemplo, a\nobrigatoriedade de seguir a cascata legal de remanejamento (ver\n[`cota_reservada_exige_cascata`](/erros/uniplus.selecao.modalidade_selecionada.cota_reservada_exige_cascata)).\nSem natureza legal reconhecida, apenas a conferência da cota reservada deixa de ser feita.",
-        "**`naturezaLegal` não vem do corpo do pedido da definição de distribuição de\nvagas** — é copiado do cadastro de modalidades de Configuração, no momento\nem que a modalidade é selecionada. O cadastro nunca grava uma modalidade sem esse campo — quando ele é omitido no cadastro, um\nvalor padrão (`AMPLA`) é aplicado; não existe modalidade cadastrada com\nnatureza legal literalmente vazia. O que dispara este código, na prática, é\no valor de natureza legal do cadastro **não ser reconhecido** pelo\nvocabulário do módulo Seleção — hoje os dois vocabulários coincidem, então\no cenário real é uma divergência futura entre eles (o cadastro evoluindo\nantes deste módulo), não um dado corrompido.",
+        "O campo de natureza legal é copiado do cadastro de modalidades quando a modalidade é selecionada. Seu valor é entregue pelo sistema e não pode ser alterado pelo cadastro. A recusa pode indicar ausência do valor ou um valor não reconhecido pela Seleção.",
         "Esta recusa sai junto com as demais recusas da modalidade; corrija todas antes de selecionar de novo."
       ],
       "comoResolver": [
-        "O campo não está no corpo do pedido que você enviou — está na modalidade cadastrada\nem Configuração. Confira lá a natureza legal cadastrada; se ela parecer\ncorreta e o erro persistir, é sinal de que o valor cadastrado não\né mais reconhecido pelo módulo Seleção — um problema de sincronização entre\nos dois vocabulários, não de dado ausente."
+        "Solicite à equipe técnica do Uni+ a verificação dos dados da modalidade. Esses campos são entregues pelo sistema e não podem ser alterados pelo cadastro."
       ],
       "ondeAparece": [
         "Definição de distribuição de vagas do processo seletivo",
@@ -24833,12 +24332,12 @@
         "Uma modalidade selecionada declarou `regraRemanejamento: CRUZADO` sem\ndeclarar `remanejamentoPar`. Diferente de `DESTINO_UNICO` (ver\n[`remanejamento_destino_obrigatorio`](/erros/uniplus.selecao.modalidade_selecionada.remanejamento_destino_obrigatorio)),\nque precisa de um único destino, `CRUZADO` é o remanejamento recíproco entre\nduas modalidades (ex.: `AC_I`↔`AC_Q`, no processo seletivo indígena e\nquilombola): a vaga que sobra numa migra para a outra. O **par** é a outra\nmodalidade do cruzamento, e sem ele não há o que cruzar.",
         "O `remanejamentoFallback` — para onde a vaga vai quando nem a modalidade nem\no par tiverem candidato aprovado — é **opcional**, e a ausência dele é uma\ndeclaração, não uma omissão: o par não tem destino final, e a vaga que\nnenhuma das duas modalidades preencher permanece ociosa. É o caso do certame\nisolado, que não oferta ampla concorrência para receber essa sobra. Declarar\n`remanejamentoFallback` sem `regraRemanejamento: CRUZADO`, esse sim, é\nrecusado — por\n[`remanejamento_cruzado_indevido`](/erros/uniplus.selecao.modalidade_selecionada.remanejamento_cruzado_indevido).",
         "Esta recusa sai junto com as demais recusas da modalidade; corrija todas antes de selecionar de novo.",
-        "**Os campos `regraRemanejamento`, `remanejamentoPar` e\n`remanejamentoFallback` não vêm\ndo corpo do pedido da definição de distribuição de vagas** — são copiados do\ncadastro de modalidades de Configuração, no momento em que a modalidade é\nselecionada. No cadastro, esses campos são `remanejamento.regra`,\n`remanejamento.par` e `remanejamento.fallback`. O próprio cadastro já impede esta\nincoerência na escrita, tanto na criação quanto na atualização; pela\ndefinição de distribuição de vagas, este código só aparece se a modalidade\nestiver gravada no cadastro de um jeito que contorna essa validação.",
+        "**Os campos `regraRemanejamento`, `remanejamentoPar` e\n`remanejamentoFallback` não vêm\ndo corpo do pedido da definição de distribuição de vagas** — são copiados do\ncadastro de modalidades de Configuração, no momento em que a modalidade é\nselecionada. Esses campos são entregues pelo sistema e não podem ser alterados pelo cadastro.",
         "Este código também aparece na **retificação em ato único**: antes de\ncongelar a versão nova, o sistema lê as versões já publicadas do processo,\ne essa leitura recria cada modalidade selecionada a partir do que foi\ncongelado — a mesma criação é conferida de novo.",
-        "Enquanto houver a recusa de [cota reservada fora da ordem legal](/erros/uniplus.selecao.modalidade_selecionada.cota_reservada_exige_cascata), os parâmetros do remanejamento não são conferidos. Corrija primeiro a cota para que essa conferência aconteça."
+        "Enquanto houver a recusa de [cota reservada fora da ordem legal](/erros/uniplus.selecao.modalidade_selecionada.cota_reservada_exige_cascata), os parâmetros do remanejamento não são conferidos. Solicite à equipe técnica a verificação da incoerência antes de repetir a operação."
       ],
       "comoResolver": [
-        "O campo que falta não está no corpo do pedido que você enviou — está na modalidade\ncadastrada em Configuração. Corrija lá o vínculo entre\n`remanejamento.regra: CRUZADO` e o par, ou investigue como a modalidade foi\ngravada sem essa coerência.",
+        "Solicite à equipe técnica do Uni+ a verificação dos dados da modalidade. Esses campos são entregues pelo sistema e não podem ser alterados pelo cadastro.",
         "Se o erro apareceu na retificação em ato único, o problema também não está\nno que foi enviado agora — está em uma versão já publicada, que reflete\numa modalidade já incoerente no momento em que foi selecionada."
       ],
       "ondeAparece": [
@@ -24853,12 +24352,12 @@
       "oQueAconteceu": [
         "Uma modalidade selecionada declarou `remanejamentoPar`, `remanejamentoFallback`,\nou os dois, sem ter `regraRemanejamento: CRUZADO`. Este é o par simétrico de\n[`remanejamento_cruzado_incompleto`](/erros/uniplus.selecao.modalidade_selecionada.remanejamento_cruzado_incompleto):\na mesma coerência, olhada do lado oposto — lá, o par faltando quando devia\nestar presente; aqui, par ou destino final presentes quando deviam faltar. Basta\num dos dois campos estar preenchido fora da regra `CRUZADO` para causar esta recusa quando os parâmetros forem conferidos,\ninclusive o destino final, que dentro do `CRUZADO` é opcional.",
         "Esta recusa sai junto com as demais recusas da modalidade; corrija todas antes de selecionar de novo.",
-        "**Os campos `regraRemanejamento`, `remanejamentoPar` e\n`remanejamentoFallback` não vêm\ndo corpo do pedido da definição de distribuição de vagas** — são copiados do\ncadastro de modalidades de Configuração, no momento em que a modalidade é\nselecionada. No cadastro, esses campos são `remanejamento.regra`,\n`remanejamento.par` e `remanejamento.fallback`. O próprio cadastro já impede esta\nincoerência na escrita, tanto na criação quanto na atualização; pela\ndefinição de distribuição de vagas, este código só aparece se a modalidade\nestiver gravada no cadastro de um jeito que contorna essa validação.",
+        "**Os campos `regraRemanejamento`, `remanejamentoPar` e\n`remanejamentoFallback` não vêm\ndo corpo do pedido da definição de distribuição de vagas** — são copiados do\ncadastro de modalidades de Configuração, no momento em que a modalidade é\nselecionada. Esses campos são entregues pelo sistema e não podem ser alterados pelo cadastro.",
         "Este código também aparece na **retificação em ato único**: antes de\ncongelar a versão nova, o sistema lê as versões já publicadas do processo,\ne essa leitura recria cada modalidade selecionada a partir do que foi\ncongelado — a mesma criação é conferida de novo.",
-        "Enquanto houver a recusa de [cota reservada fora da ordem legal](/erros/uniplus.selecao.modalidade_selecionada.cota_reservada_exige_cascata), os parâmetros do remanejamento não são conferidos. Corrija primeiro a cota para que essa conferência aconteça."
+        "Enquanto houver a recusa de [cota reservada fora da ordem legal](/erros/uniplus.selecao.modalidade_selecionada.cota_reservada_exige_cascata), os parâmetros do remanejamento não são conferidos. Solicite à equipe técnica a verificação da incoerência antes de repetir a operação."
       ],
       "comoResolver": [
-        "Os campos em excesso não estão no corpo do pedido que você enviou — estão na\nmodalidade cadastrada em Configuração. Corrija lá a regra de remanejamento\nou remova o par ou destino final indevido, ou investigue como a modalidade foi\ngravada sem essa coerência.",
+        "Solicite à equipe técnica do Uni+ a verificação dos dados da modalidade. Esses campos são entregues pelo sistema e não podem ser alterados pelo cadastro.",
         "Se o erro apareceu na retificação em ato único, o problema também não está\nno que foi enviado agora — está em uma versão já publicada, que reflete\numa modalidade já incoerente no momento em que foi selecionada."
       ],
       "ondeAparece": [
@@ -24873,12 +24372,12 @@
       "oQueAconteceu": [
         "Uma modalidade selecionada declarou `remanejamentoDestino` sem ter\n`regraRemanejamento: DESTINO_UNICO`. Este é o par simétrico de\n[`remanejamento_destino_obrigatorio`](/erros/uniplus.selecao.modalidade_selecionada.remanejamento_destino_obrigatorio):\na mesma coerência, olhada do lado oposto — lá, o campo faltando quando devia\nestar presente; aqui, presente quando devia faltar. Nenhuma outra regra de\nremanejamento (`CRUZADO`, `SEGUE_ORDEM_DE_REMANEJAMENTO`, ou modalidade sem regra de\nremanejamento declarada) usa este campo.",
         "Esta recusa sai junto com as demais recusas da modalidade; corrija todas antes de selecionar de novo.",
-        "**`regraRemanejamento` e `remanejamentoDestino` não vêm do corpo do pedido da\ndefinição de distribuição de vagas** — são copiados do cadastro de\nmodalidades de Configuração, no momento em que a modalidade é selecionada.\nO próprio cadastro já impede esta incoerência na\nescrita, tanto na criação quanto na atualização; pela definição de\ndistribuição de vagas, este código só aparece se a modalidade estiver\ngravada no cadastro de um jeito que contorna essa validação.",
+        "**`regraRemanejamento` e `remanejamentoDestino` não vêm do corpo do pedido da\ndefinição de distribuição de vagas** — são copiados do cadastro de\nmodalidades de Configuração, no momento em que a modalidade é selecionada. Esses campos são entregues pelo sistema e não podem ser alterados pelo cadastro.",
         "Este código também aparece na **retificação em ato único**: antes de\ncongelar a versão nova, o sistema lê as versões já publicadas do processo,\ne essa leitura recria cada modalidade selecionada a partir do que foi\ncongelado — a mesma criação é conferida de novo.",
-        "Enquanto houver a recusa de [cota reservada fora da ordem legal](/erros/uniplus.selecao.modalidade_selecionada.cota_reservada_exige_cascata), os parâmetros do remanejamento não são conferidos. Corrija primeiro a cota para que essa conferência aconteça."
+        "Enquanto houver a recusa de [cota reservada fora da ordem legal](/erros/uniplus.selecao.modalidade_selecionada.cota_reservada_exige_cascata), os parâmetros do remanejamento não são conferidos. Solicite à equipe técnica a verificação da incoerência antes de repetir a operação."
       ],
       "comoResolver": [
-        "O campo em excesso não está no corpo do pedido que você enviou — está na modalidade\ncadastrada em Configuração. Corrija lá a regra de remanejamento ou remova o\ndestino indevido, ou investigue como a modalidade foi gravada sem essa\ncoerência.",
+        "Solicite à equipe técnica do Uni+ a verificação dos dados da modalidade. Esses campos são entregues pelo sistema e não podem ser alterados pelo cadastro.",
         "Se o erro apareceu na retificação em ato único, o problema também não está\nno que foi enviado agora — está em uma versão já publicada, que reflete\numa modalidade já incoerente no momento em que foi selecionada."
       ],
       "ondeAparece": [
@@ -24893,12 +24392,12 @@
       "oQueAconteceu": [
         "Uma modalidade selecionada declarou `regraRemanejamento: DESTINO_UNICO` sem\ndeclarar `remanejamentoDestino`. Ao contrário da cascata legal (obrigatória\npara cota reservada, ver\n[`cota_reservada_exige_cascata`](/erros/uniplus.selecao.modalidade_selecionada.cota_reservada_exige_cascata)),\n`DESTINO_UNICO` é um remanejamento simples, de uma modalidade para uma única\noutra — mas precisa dizer qual; sem o destino, as vagas ociosas não têm para\nonde ir.",
         "Regra de remanejamento (`DESTINO_UNICO`, `CRUZADO`, `SEGUE_ORDEM_DE_REMANEJAMENTO` — o\nvocabulário inteiro) é independente da composição de vagas (`RETIRADA_DE_OUTRA_MODALIDADE`, ver\n[`composicao_origem_obrigatoria`](/erros/uniplus.selecao.modalidade_selecionada.composicao_origem_obrigatoria))\n— a primeira decide o destino das vagas ociosas da modalidade; a segunda,\ncomo ela entra no cálculo do quadro. Esta recusa sai junto com as demais recusas da modalidade; corrija todas antes de selecionar de novo.",
-        "**`regraRemanejamento` e `remanejamentoDestino` não vêm do corpo do pedido da\ndefinição de distribuição de vagas** — são copiados do cadastro de\nmodalidades de Configuração, no momento em que a modalidade é selecionada.\nO próprio cadastro já impede esta incoerência na\nescrita, tanto na criação quanto na atualização; pela definição de\ndistribuição de vagas, este código só aparece se a modalidade estiver\ngravada no cadastro de um jeito que contorna essa validação.",
+        "**`regraRemanejamento` e `remanejamentoDestino` não vêm do corpo do pedido da\ndefinição de distribuição de vagas** — são copiados do cadastro de\nmodalidades de Configuração, no momento em que a modalidade é selecionada. Esses campos são entregues pelo sistema e não podem ser alterados pelo cadastro.",
         "Este código também aparece na **retificação em ato único**: antes de\ncongelar a versão nova, o sistema lê as versões já publicadas do processo,\ne essa leitura recria cada modalidade selecionada a partir do que foi\ncongelado — a mesma criação é conferida de novo.",
-        "Enquanto houver a recusa de [cota reservada fora da ordem legal](/erros/uniplus.selecao.modalidade_selecionada.cota_reservada_exige_cascata), os parâmetros do remanejamento não são conferidos. Corrija primeiro a cota para que essa conferência aconteça."
+        "Enquanto houver a recusa de [cota reservada fora da ordem legal](/erros/uniplus.selecao.modalidade_selecionada.cota_reservada_exige_cascata), os parâmetros do remanejamento não são conferidos. Solicite à equipe técnica a verificação da incoerência antes de repetir a operação."
       ],
       "comoResolver": [
-        "O campo que falta não está no corpo do pedido que você enviou — está na modalidade\ncadastrada em Configuração. Corrija lá o vínculo entre `remanejamento.regra:\nDESTINO_UNICO` e o destino, ou investigue como a modalidade foi gravada sem\nessa coerência.",
+        "Solicite à equipe técnica do Uni+ a verificação dos dados da modalidade. Esses campos são entregues pelo sistema e não podem ser alterados pelo cadastro.",
         "Se o erro apareceu na retificação em ato único, o problema também não está\nno que foi enviado agora — está em uma versão já publicada, que reflete\numa modalidade já incoerente no momento em que foi selecionada."
       ],
       "ondeAparece": [
@@ -25955,7 +25454,7 @@
         "UNI-REQ-0018"
       ],
       "oQueAconteceu": [
-        "O predicado da regra legal cita uma **modalidade** por código, e esse código não\ncorresponde a nenhuma modalidade do cadastro. Costuma ser erro de digitação\nou referência a uma modalidade que foi removida.",
+        "O predicado da regra legal cita uma **modalidade** por código, e esse código não\ncorresponde a nenhuma modalidade do cadastro. Pode ser um erro de digitação.",
         "Uma regra que cita modalidade inexistente nunca poderia ser satisfeita — nenhuma\noferta jamais casaria com aquele código. Antes desta validação, a regra era\naceita e a consequência aparecia lá adiante, na avaliação de conformidade do\nedital, longe de onde o erro foi cometido.",
         "Recusar no cadastro põe a mensagem onde o operador pode agir: no momento em que\nele escreve o código."
       ],
@@ -26808,10 +26307,10 @@
       "requisitos": [],
       "oQueAconteceu": [
         "Duas ofertas de curso do mesmo processo trazem a mesma modalidade de concorrência\ncom ações de vaga diferentes para o caso de a inscrição ser indeferida. O processo\ntrata a modalidade como uma só, qualquer que seja o curso; por isso a ação que se\naplica ao candidato indeferido não pode mudar de uma oferta para outra. A recusa\nsai com **422** e nada foi gravado.",
-        "A ação vem do cadastro de modalidades e é copiada para o processo junto com o resto\nda modalidade, todas as ofertas na mesma gravação. Por isso a divergência não nasce\ndo que a pessoa digita: só aparece se o cadastro mudou no meio da gravação."
+        "A ação vem do cadastro de modalidades e é copiada para o processo junto com o resto\nda modalidade na definição da distribuição de vagas."
       ],
       "comoResolver": [
-        "Na definição da distribuição de vagas, repita o pedido: as ofertas são copiadas do\ncadastro de novo. Se a recusa persistir, a gestão do cadastro de modalidades deve\nconferir a ação de vaga ao indeferir da modalidade citada, que precisa ser uma só."
+        "Na definição da distribuição de vagas, repita o pedido para copiar novamente as\nmodalidades do cadastro. Se a recusa persistir, procure o suporte do sistema."
       ],
       "ondeAparece": [
         "Definição de distribuição de vagas do processo seletivo"
@@ -26999,7 +26498,7 @@
         "Roda na conferência da configuração feita ao congelar a versão do processo (publicação inicial e retificação),\navaliada oferta por oferta, em ordem determinística\n(por `ofertaCursoOrigemId`). É a primeira condição conferida para cada\noferta com ao menos uma modalidade com a opção 'Segue a ordem de remanejamento' — antes de checar se o\nprocesso tem cascata configurada. Cada oferta com essa inconsistência gera uma causa e, para ela, as demais conferências da\ncascata não se aplicam; as causas de todas as ofertas e modalidades se acumulam em `errors[]`, com as demais desta série. A mensagem diz que a oferta tem modalidade\ncom a regra 'Segue a ordem de remanejamento', pelo nome legível da opção, mas não usa regra de distribuição do ramo federal, sem nomear a oferta nem a modalidade."
       ],
       "comoResolver": [
-        "Se a modalidade de dado pertence a uma cota reservada da Lei 12.711/2012,\nconfirme que a oferta está configurada com a regra de distribuição de\nvagas correspondente. Se a oferta não segue esse regime, corrija o\n`remanejamento.regra` da modalidade para `DESTINO_UNICO` ou `CRUZADO`."
+        "Se a modalidade pertence a uma cota reservada da Lei 12.711/2012,\nconfirme que a oferta está configurada com a regra de distribuição de\nvagas correspondente. Se a modalidade não deveria estar na oferta, ajuste a distribuição de vagas. Se a regra de remanejamento precisar de correção, solicite a verificação à equipe técnica do Uni+."
       ],
       "ondeAparece": [
         "Publicação inicial do processo seletivo",
@@ -27017,7 +26516,7 @@
         "O primeiro cenário é conferido uma vez por oferta, antes de examinar cada\nmodalidade individualmente — a partir daí, se o processo tiver cascata, o\nsegundo cenário é conferido para cada modalidade com a opção 'Segue a ordem de remanejamento' da\noferta, em ordem determinística (por código). Cada oferta ou modalidade com essa\ninconsistência gera uma causa na conferência da configuração feita ao congelar a versão do processo (publicação inicial e retificação), e\nas causas de todas as ofertas e modalidades se acumulam em `errors[]`, com as demais desta série. A mensagem diz qual dos dois cenários ocorreu (o processo não\ntem cascata, ou a cascata não declara destino para a modalidade), citando a opção pelo nome legível 'Segue a ordem de remanejamento', sem nomear a oferta nem a\nmodalidade."
       ],
       "comoResolver": [
-        "Configure a cascata de remanejamento do processo, se ainda não existir, ou\nadicione na cascata já configurada, como origem, cada modalidade com a opção 'Segue a ordem de remanejamento' que ainda\nnão consta nela (a mensagem não nomeia a modalidade) —\ncom ao menos um destino em sua fila. Se a modalidade não deveria seguir a\ncascata, corrija o `remanejamento.regra` dela."
+        "Configure a cascata de remanejamento do processo, se ainda não existir, ou\nadicione na cascata já configurada, como origem, cada modalidade com a opção 'Segue a ordem de remanejamento' que ainda\nnão consta nela (a mensagem não nomeia a modalidade) —\ncom ao menos um destino em sua fila. Se a modalidade não deveria estar na oferta, ajuste a distribuição de vagas. Se a regra de remanejamento precisar de correção, solicite a verificação à equipe técnica do Uni+."
       ],
       "ondeAparece": [
         "Publicação inicial do processo seletivo",
@@ -27034,7 +26533,7 @@
         "Diferente das causas anteriores desta série, que são avaliadas oferta por oferta, esta é avaliada\nsobre o conjunto do processo: percorre os destinos da cascata, em ordem determinística, e confere\na origem de cada um contra o conjunto de todos os códigos de modalidade com a opção 'Segue a ordem de remanejamento' do\nprocesso, somando todas as ofertas. Cada destino cuja origem tem essa inconsistência gera uma causa, e as\ncausas se acumulam em `errors[]`, com as demais desta série. A mensagem diz que a cascata declara\numa origem que nenhuma oferta do processo marca com a regra 'Segue a ordem de remanejamento', pelo nome legível da opção, sem trazer o código da\norigem."
       ],
       "comoResolver": [
-        "Como a mensagem não traz o código da origem, confira as origens da cascata contra as modalidades\ncom a opção 'Segue a ordem de remanejamento' das ofertas. Remova da cascata a origem que nenhuma modalidade usa, ou configure alguma modalidade do\nprocesso com a opção 'Segue a ordem de remanejamento' no `remanejamento.regra` e o mesmo código\ndessa origem."
+        "Como a mensagem não traz o código da origem, confira as origens da cascata contra as modalidades\ncom a opção 'Segue a ordem de remanejamento' das ofertas. Remova da cascata a origem que nenhuma modalidade usa, ou ajuste a distribuição de vagas para selecionar uma modalidade adequada que use essa origem."
       ],
       "ondeAparece": [
         "Publicação inicial do processo seletivo",
@@ -27128,7 +26627,7 @@
         "Ofertar as duas no mesmo processo continua válido. A exclusividade é por\ninscrição, não por oferta."
       ],
       "comoResolver": [
-        "Corrija a regra de aplicabilidade da ação afirmativa diferente da `AC_PCD`\nque a mensagem nomeia, para que ela recuse quem optou pelas cotas da lei, o que\nas regras de cota exigem. A `AC_PCD` não precisa dessa correção: ela vale para\na pessoa com deficiência que deseja concorrer como tal, tenha ou não optado\npelas cotas da lei.",
+        "Solicite à equipe técnica do Uni+ a verificação da regra de aplicabilidade da ação afirmativa diferente da `AC_PCD` que a mensagem nomeia. A regra é entregue pelo sistema e não pode ser alterada pelo cadastro. A `AC_PCD` vale para a pessoa com deficiência que deseja concorrer como tal, tenha ou não optado pelas cotas da lei.",
         "O item correspondente no checklist de conformidade do processo mostra a mesma\npendência, o que permite conferir a correção antes de tentar publicar de novo."
       ],
       "ondeAparece": [
@@ -27378,7 +26877,7 @@
         "O pedido tentou configurar, no processo, uma regra de derivação para um dado que o\npróprio sistema deriva das modalidades que o processo oferta: a modalidade de\nconcorrência da pessoa candidata (`MODALIDADE`) ou a opção pelas cotas da lei\n(`OPTOU_PELAS_COTAS_DA_LEI`). Esses dados saem da distribuição de vagas e das regras de\ncada modalidade ofertada; uma segunda regra, no processo, criaria uma definição\nconcorrente. A recusa sai com **422**, no campo `configuracoes[i].codigoDado` da\nconfiguração que cita o dado, e nada foi gravado. A mensagem diz que o dado é derivado das modalidades que o processo oferta e\nnão se configura no processo; ela não traz o código do dado."
       ],
       "comoResolver": [
-        "Retire do pedido a configuração desse dado e reenvie as demais regras de derivação\n(`PUT /api/selecao/processos-seletivos/{id}/regras-derivacao`). Para mudar quem concorre\na cada modalidade, ajuste a distribuição de vagas e a regra de aplicabilidade das\nmodalidades ofertadas\n(`PUT /api/selecao/processos-seletivos/{id}/distribuicao-vagas`), e não uma regra de\nderivação à parte."
+        "Retire do pedido a configuração desse dado e reenvie as demais regras de derivação\n(`PUT /api/selecao/processos-seletivos/{id}/regras-derivacao`). Para mudar as modalidades ofertadas, ajuste a distribuição de vagas\n(`PUT /api/selecao/processos-seletivos/{id}/distribuicao-vagas`). As regras de aplicabilidade das modalidades são entregues pelo sistema; se alguma precisar de correção, solicite a verificação à equipe técnica do Uni+."
       ],
       "ondeAparece": [
         "Definição de regras de derivação de dados do processo seletivo"
@@ -28872,8 +28371,8 @@
       "codigo": "uniplus.selecao.processo_seletivo.regra_de_aplicabilidade_divergente",
       "requisitos": [],
       "oQueAconteceu": [
-        "Cada modalidade tem uma regra, própria do processo, que decide quem concorre a\nela. Na distribuição de vagas, todas as ofertas de curso copiam as modalidades\ndo cadastro na mesma gravação; por isso a mesma modalidade deve chegar com a\nmesma regra em todas as ofertas. A distribuição enviada traz a mesma modalidade\ncom regras diferentes em ofertas distintas.",
-        "Em condições normais isso só acontece quando o cadastro da modalidade foi\nalterado no meio da gravação. Na definição da distribuição, a recusa não grava\nnada e a distribuição anterior continua como estava. A mensagem da resposta\nindica a modalidade."
+        "Cada modalidade tem uma regra de aplicabilidade que decide quem concorre a\nela. Na distribuição de vagas, todas as ofertas de curso copiam as modalidades\ndo cadastro na mesma gravação; por isso a mesma modalidade deve chegar com a\nmesma regra em todas as ofertas. A distribuição enviada traz a mesma modalidade\ncom regras diferentes em ofertas distintas.",
+        "Na definição da distribuição, a recusa não grava nada e a distribuição anterior\ncontinua como estava. A mensagem da resposta indica a modalidade."
       ],
       "comoResolver": [
         "Repita a definição da distribuição de vagas: a nova gravação copia de novo as\nmodalidades do cadastro, já no estado em que ele está."
@@ -28906,7 +28405,7 @@
       ],
       "comoResolver": [
         "Escolha uma das saídas, conforme o caso:",
-        "- inclua o dado apontado entre os que o formulário de inscrição pergunta;\n- crie uma derivação que calcule o dado a partir de dados que a inscrição\n  pergunta;\n- retire da distribuição de vagas a modalidade cuja regra não pode ser avaliada\n  na inscrição;\n- se a regra da modalidade no cadastro está errada, peça a correção a quem\n  mantém o cadastro de modalidades e grave de novo a distribuição de vagas do\n  processo, para que ela copie a regra corrigida.",
+        "- inclua o dado apontado entre os que o formulário de inscrição pergunta;\n- crie uma derivação que calcule o dado a partir de dados que a inscrição\n  pergunta;\n- retire da distribuição de vagas a modalidade cuja regra não pode ser avaliada\n  na inscrição;\n- se a regra da modalidade estiver errada, solicite a verificação à equipe técnica do Uni+.",
         "Em processo já publicado, as alterações são feitas numa retificação. Depois,\nrepita a operação recusada."
       ],
       "ondeAparece": [
@@ -28937,7 +28436,7 @@
         "UNI-REQ-0018"
       ],
       "oQueAconteceu": [
-        "Ao conferir as regras legais vigentes para publicar o processo, o sistema\nencontrou uma cujo predicado referencia um cadastro que **não existe mais** —\numa modalidade, um tipo de documento ou um tipo de etapa removido depois que a\nregra foi escrita.",
+        "Ao conferir as regras legais vigentes para publicar o processo, o sistema\nencontrou uma cujo predicado referencia um cadastro inexistente — uma modalidade,\num tipo de documento ou um tipo de etapa. Um tipo de documento ou de etapa pode\nter sido removido depois que a regra foi escrita.",
         "A regra não é aprovada nem reprovada por mérito: ela não pode ser avaliada, e a\npublicação é recusada por isso.",
         "Ignorar a regra inavaliável seria aprovar por omissão. O edital seria publicado\nsob a aparência de conformidade com uma cláusula legal que ninguém chegou a\nconferir — e a publicação congela essa aparência no registro imutável do\nprocesso.",
         "Recusar deixa o problema visível enquanto ele ainda é corrigível."
@@ -31748,7 +31247,6 @@
         "Alteração de um tipo de fase",
         "POST /api/publicacoes/admin/tipos-ato",
         "PUT /api/publicacoes/admin/tipos-ato/`{id}`",
-        "POST /api/configuracao/admin/modalidades",
         "PUT /api/configuracao/admin/modalidades/`{id}`",
         "POST /api/configuracao/admin/avaliacoes-de-formulario",
         "PUT /api/configuracao/admin/dados-candidato/`{id}`/regras-padrao",
