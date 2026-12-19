@@ -106,6 +106,43 @@ public sealed class CruzamentoDasNotasComInscritosTests
         conflito.NumerosDasLinhas.Should().Equal(1, 2);
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Cruzar_LinhasDistintasComRepeticao_GuardaPrimeiraDeCada(bool repeticaoAntesDaDiferente)
+    {
+        string primeira = Linha(Pessoas[0], 1);
+        string diferente = Linha(Pessoas[0], 2);
+        string[] arquivo = repeticaoAntesDaDiferente
+            ? [primeira, primeira, diferente]
+            : [primeira, diferente, primeira];
+        IReadOnlyList<LinhaDeRetorno> linhas = LeitorDeArquivoDoInep
+            .Ler(Bytes(arquivo), CatalogoDeLeiautesDoInep.EnemRetornoV1).Value!.Linhas;
+
+        ConflitoDeLinhas conflito = Cruzar(arquivo, 0).Conflitos.Should().ContainSingle().Subject;
+
+        conflito.Linhas.Should().BeEquivalentTo(
+            new[] { linhas[0], linhas[repeticaoAntesDaDiferente ? 2 : 1] }.Select(LinhaEmConflito.De),
+            opcoes => opcoes.WithStrictOrdering());
+        conflito.NumerosDasLinhas.Should().Equal(1, repeticaoAntesDaDiferente ? 3 : 2);
+    }
+
+    [Fact]
+    public void Cruzar_LinhasForaDeOrdem_GuardaMenorNumeroDeCadaLinhaDistinta()
+    {
+        IReadOnlyList<LinhaDeRetorno> linhas = LeitorDeArquivoDoInep
+            .Ler(Bytes([Linha(Pessoas[0], 1), Linha(Pessoas[0], 2), Linha(Pessoas[0], 1)]),
+                CatalogoDeLeiautesDoInep.EnemRetornoV1).Value!.Linhas;
+        string cpf = Pessoas[0].Cpf;
+        ResultadoDoCruzamento resultado = CruzamentoDasNotasComInscritos.Cruzar(
+            [linhas[2], linhas[1], linhas[0]], new Dictionary<string, IndiceCegoDoCpf> { [cpf] = Indice(cpf) },
+            [new(Inscricoes[cpf], Indice(cpf), [])]);
+
+        ConflitoDeLinhas conflito = resultado.Conflitos.Should().ContainSingle().Subject;
+        conflito.NumerosDasLinhas.Should().Equal(1, 2);
+        conflito.Linhas.Should().BeEquivalentTo(linhas.Take(2).Select(LinhaEmConflito.De), opcoes => opcoes.WithStrictOrdering());
+    }
+
     [Fact(DisplayName = "CPF repetido com linhas diferentes que não é inscrito vira uma ocorrência por linha, não conflito")]
     public void Cruzar_RepetidoNaoInscrito_UmaOcorrenciaPorLinha()
     {

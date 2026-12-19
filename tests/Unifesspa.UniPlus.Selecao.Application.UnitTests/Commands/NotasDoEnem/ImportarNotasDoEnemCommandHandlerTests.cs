@@ -101,7 +101,7 @@ public sealed class ImportarNotasDoEnemCommandHandlerTests
     private LoteDeNotasDoEnem LoteComHash(string hash, Guid processo, Guid etapa, Guid? versao = null) =>
         LoteDeNotasDoEnem.Registrar(
             new(processo, etapa, Edicao), new("INEP_ENEM_RETORNO", "v1", new string('a', 64), hash), new("sub", null, CenarioDoEnemDeTeste.DepoisDoEncerramento), 0,
-            versao ?? _cenario.VersaoId, new ResultadoDoCruzamento([], [], []), []);
+            versao ?? _cenario.VersaoId, new ResultadoDoCruzamento([], [], []), new([], []));
 
     [Fact(DisplayName = "arquivo fora do leiaute é recusado sem calcular índice, sem travar o processo e sem gravar")]
     public async Task Importar_EstruturaInvalida_NaoToca()
@@ -329,5 +329,38 @@ public sealed class ImportarNotasDoEnemCommandHandlerTests
         resultado.Error.Message.Should().StartWith("1 ");
         await _lotes.DidNotReceiveWithAnyArgs().AdicionarAsync(default!, default);
         await _unitOfWork.DidNotReceiveWithAnyArgs().SalvarAlteracoesAsync(default);
+    }
+    [Fact]
+    public async Task Importar_LinhasEmConflito_GravaAvaliacoesPorLinhaECurso()
+    {
+        LoteDeNotasDoEnem? gravado = null;
+        await _lotes.AdicionarAsync(Arg.Do<LoteDeNotasDoEnem>(lote => gravado = lote), Arg.Any<CancellationToken>());
+        byte[] arquivo = Bytes([Linha(Pessoas[0], 1), Linha(Pessoas[0], 2, notas: ["500", "500", "500", "500", "500"])]);
+
+        Result<ImportacaoDeNotasDto> resultado = await Importar(arquivo);
+
+        resultado.IsSuccess.Should().BeTrue(resultado.Error?.Message);
+        gravado.Should().NotBeNull();
+        ConferirAvaliacoesDasLinhas(gravado!);
+        gravado!.Avaliacoes.Should().HaveCount(2).And.OnlyContain(a => a.Situacao == SituacaoDaAvaliacao.EmConflito);
+    }
+
+    private void ConferirAvaliacoesDasLinhas(LoteDeNotasDoEnem lote)
+    {
+        LinhaDoConflitoDoRetorno[] linhas = [.. lote.Ocorrencias.SelectMany(o => o.LinhasDoConflito)];
+        linhas.Select(linha => linha.NumeroDaLinha).Should().BeEquivalentTo([1, 2]);
+        ConferirAvaliacao(linhas, 1, _cenario.OfertaTecnologica, 6292.05m, 8.5m);
+        ConferirAvaliacao(linhas, 1, _cenario.OfertaHumanistica, 7958.65m, 10.5m);
+        ConferirAvaliacao(linhas, 2, _cenario.OfertaTecnologica, 4250m, 8.5m);
+        ConferirAvaliacao(linhas, 2, _cenario.OfertaHumanistica, 5250m, 10.5m);
+    }
+
+    private static void ConferirAvaliacao(LinhaDoConflitoDoRetorno[] linhas, int numero, Guid curso, decimal soma, decimal pesos)
+    {
+        LinhaDoConflitoDoRetorno linha = linhas.Single(item => item.NumeroDaLinha == numero);
+        linha.Avaliacoes.Should().HaveCount(2);
+        AvaliacaoDoConflito avaliacao = linha.Avaliacoes.Single(item => item.OfertaCursoId == curso);
+        avaliacao.SomaPonderada.Should().Be(soma);
+        avaliacao.SomaDosPesos.Should().Be(pesos);
     }
 }

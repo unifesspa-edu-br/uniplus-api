@@ -31,7 +31,7 @@ public sealed class LoteDeNotasDoEnemTests
             new(Guid.CreateVersion7(), Guid.CreateVersion7(), "2025"),
             new("INEP_ENEM_RETORNO", "v1", Hash, arquivoHash.Length == 0 ? Hash : arquivoHash),
             new("conta-admin", null, em ?? new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero)), totalDeLinhas,
-            Guid.CreateVersion7(), cruzamento, avaliacoes ?? []);
+            Guid.CreateVersion7(), cruzamento, new(avaliacoes ?? [], []));
 
     [Fact(DisplayName = "os totais saem do cruzamento e cada inscrito com nota gera cinco lançamentos")]
     public void Registrar_TotaisBatemComOCruzamento()
@@ -82,7 +82,7 @@ public sealed class LoteDeNotasDoEnemTests
     [Fact(DisplayName = "conflito com menos de duas linhas é recusado")]
     public void OcorrenciaConflito_ComUmaLinha_Recusa()
     {
-        Action registrar = () => OcorrenciaDoLoteDeNotas.Conflito(Guid.CreateVersion7(), new(Guid.CreateVersion7(), LotesDoEnemDeTeste.LinhasEmConflito(Areas(), 3)));
+        Action registrar = () => OcorrenciaDoLoteDeNotas.Conflito(Guid.CreateVersion7(), new(Guid.CreateVersion7(), LotesDoEnemDeTeste.LinhasEmConflito(Areas(), 3)), []);
 
         registrar.Should().Throw<ArgumentException>();
     }
@@ -95,13 +95,12 @@ public sealed class LoteDeNotasDoEnemTests
         IReadOnlyList<AvaliacaoApurada> avaliacoes =
         [
             new(cruzamento.ComNota[0].InscricaoId, oferta, "TECNOLOGICA", SituacaoDaAvaliacao.Apurada, new MediaPonderada(674.5m, 1m)),
-            new(cruzamento.Conflitos[0].InscricaoId, oferta, "TECNOLOGICA", SituacaoDaAvaliacao.EmConflito, null),
         ];
 
         LoteDeNotasDoEnem lote = Registrar(cruzamento, avaliacoes: avaliacoes);
 
         lote.VersaoConfiguracaoId.Should().NotBeEmpty();
-        lote.Avaliacoes.Should().HaveCount(2).And.OnlyContain(a => a.LoteId == lote.Id && a.EtapaProcessoId == lote.EtapaProcessoId);
+        lote.Avaliacoes.Should().HaveCount(1).And.OnlyContain(a => a.LoteId == lote.Id && a.EtapaProcessoId == lote.EtapaProcessoId);
     }
 
     [Fact(DisplayName = "avaliação de inscrição fora do cruzamento, ou com situação que o cruzamento não deu, é recusada")]
@@ -143,5 +142,94 @@ public sealed class LoteDeNotasDoEnemTests
 
         registrar.Should().Throw<ArgumentException>();
     }
+
+    [Fact]
+    public void Registrar_LinhasEmConflito_GuardaAvaliacoesPorCurso()
+    {
+        ResultadoDoCruzamento cruzamento = Cruzamento();
+        Guid inscricao = cruzamento.Conflitos[0].InscricaoId;
+        Guid[] cursos = [Guid.CreateVersion7(), Guid.CreateVersion7()];
+        AvaliacaoDaLinhaEmConflito[] linhas = [.. new[] { 3, 4 }.SelectMany(numero => cursos.Select((curso, indice) =>
+            new AvaliacaoDaLinhaEmConflito(inscricao, numero, curso, "TECNOLOGICA", new(numero * 100m + indice, 1m))))];
+        AvaliacaoApurada[] gerais = [.. cursos.Select(curso => new AvaliacaoApurada(
+            inscricao, curso, "TECNOLOGICA", SituacaoDaAvaliacao.EmConflito, null))];
+
+        LoteDeNotasDoEnem lote = RegistrarComApuracao(cruzamento, new(gerais, linhas));
+
+        lote.Avaliacoes.Should().HaveCount(2).And.OnlyContain(a => a.Situacao == SituacaoDaAvaliacao.EmConflito && a.Nota == null);
+        lote.Avaliacoes.Select(a => a.OfertaCursoId).Should().BeEquivalentTo(cursos);
+        ConferirLinhasDoConflito(lote, linhas);
+    }
+
+    private static void ConferirLinhasDoConflito(LoteDeNotasDoEnem lote, AvaliacaoDaLinhaEmConflito[] esperadas)
+    {
+        LinhaDoConflitoDoRetorno[] gravadas = [.. lote.Ocorrencias.SelectMany(o => o.LinhasDoConflito)];
+        gravadas.Select(linha => linha.NumeroDaLinha).Should().BeEquivalentTo([3, 4]);
+        System.Text.Json.JsonSerializer.Serialize(gravadas).Should().NotContain("Cpf").And.NotContain("Nome").And.NotContain("Sexo");
+        foreach (LinhaDoConflitoDoRetorno linha in gravadas)
+        {
+            linha.Avaliacoes.Should().HaveCount(2);
+            foreach (AvaliacaoDaLinhaEmConflito esperada in esperadas.Where(a => a.NumeroDaLinha == linha.NumeroDaLinha))
+            {
+                AvaliacaoDoConflito gravada = linha.Avaliacoes.Single(a => a.OfertaCursoId == esperada.OfertaCursoId);
+                gravada.SomaPonderada.Should().Be(esperada.Media.SomaPonderada);
+                gravada.SomaDosPesos.Should().Be(esperada.Media.SomaDosPesos);
+            }
+        }
+    }
+
+    [Fact]
+    public void Registrar_AvaliacaoDeLinhaForaDoConflito_Recusa()
+    {
+        ResultadoDoCruzamento cruzamento = Cruzamento();
+        AvaliacaoDaLinhaEmConflito avaliacao = new(cruzamento.Conflitos[0].InscricaoId, 9, Guid.CreateVersion7(), "TECNOLOGICA", new(600m, 1m));
+        Action registrar = () => RegistrarComApuracao(cruzamento, new([], [avaliacao]));
+        registrar.Should().Throw<ArgumentException>();
+    }
+
+    [Fact]
+    public void Registrar_AvaliacaoRepetidaNaLinhaECurso_Recusa()
+    {
+        ResultadoDoCruzamento cruzamento = Cruzamento();
+        AvaliacaoDaLinhaEmConflito avaliacao = new(cruzamento.Conflitos[0].InscricaoId, 3, Guid.CreateVersion7(), "TECNOLOGICA", new(600m, 1m));
+        Action registrar = () => RegistrarComApuracao(cruzamento, new([], [avaliacao, avaliacao]));
+        registrar.Should().Throw<ArgumentException>();
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void Registrar_CursosDasLinhasDiferentesDosCursosDaInscricao_Recusa(bool faltaCurso)
+    {
+        ResultadoDoCruzamento cruzamento = Cruzamento();
+        Guid inscricao = cruzamento.Conflitos[0].InscricaoId;
+        Guid primeiroCurso = Guid.CreateVersion7();
+        Guid segundoCurso = Guid.CreateVersion7();
+        Guid[] cursosDaInscricao = faltaCurso ? [primeiroCurso, segundoCurso] : [primeiroCurso];
+        Guid[] cursosDasLinhas = faltaCurso ? [primeiroCurso] : [primeiroCurso, segundoCurso];
+        AvaliacaoApurada[] gerais = [.. cursosDaInscricao.Select(curso => new AvaliacaoApurada(inscricao, curso, "TECNOLOGICA", SituacaoDaAvaliacao.EmConflito, null))];
+        AvaliacaoDaLinhaEmConflito[] linhas = [.. new[] { 3, 4 }.SelectMany(numero => cursosDasLinhas.Select(curso => new AvaliacaoDaLinhaEmConflito(inscricao, numero, curso, "TECNOLOGICA", new(600m, 1m))))];
+        Action registrar = () => RegistrarComApuracao(cruzamento, new(gerais, linhas));
+        registrar.Should().Throw<ArgumentException>().WithMessage("As avaliações das linhas do conflito devem cobrir os mesmos cursos da inscrição.*");
+    }
+
+    [Fact]
+    public void Registrar_InscricaoEmConflitoSemCurso_AceitaLinhasSemAvaliacoes()
+    {
+        LoteDeNotasDoEnem lote = RegistrarComApuracao(Cruzamento(), new([], []));
+        lote.Ocorrencias.SelectMany(ocorrencia => ocorrencia.LinhasDoConflito).Should().HaveCount(2).And.OnlyContain(linha => linha.Avaliacoes.Count == 0);
+    }
+
+    [Fact]
+    public void Registrar_SemConflito_NaoGuardaLinhas()
+    {
+        LoteDeNotasDoEnem lote = RegistrarComApuracao(new([], [], []), new([], []));
+        lote.Ocorrencias.SelectMany(o => o.LinhasDoConflito).Should().BeEmpty();
+    }
+
+    private static LoteDeNotasDoEnem RegistrarComApuracao(ResultadoDoCruzamento cruzamento, ApuracaoDoLote apuracao) =>
+        LoteDeNotasDoEnem.Registrar(
+            new(Guid.CreateVersion7(), Guid.CreateVersion7(), "2025"), new("INEP_ENEM_RETORNO", "v1", Hash, Hash),
+            new("conta-admin", null, DateTimeOffset.UtcNow), 20, Guid.CreateVersion7(), cruzamento, apuracao);
 
 }

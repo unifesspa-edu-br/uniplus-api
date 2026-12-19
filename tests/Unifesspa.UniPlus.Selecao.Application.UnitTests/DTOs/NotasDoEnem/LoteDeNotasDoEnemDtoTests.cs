@@ -19,7 +19,7 @@ public sealed class LoteDeNotasDoEnemDtoTests
             new(Guid.CreateVersion7(), Guid.CreateVersion7(), "2025"),
             new("INEP_ENEM_RETORNO", "v1", new string('a', 64), new string('b', 64)),
             new("conta-admin", "Operador de Teste", new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero)), 0, Guid.CreateVersion7(),
-            new ResultadoDoCruzamento([], [], []), []);
+            new ResultadoDoCruzamento([], [], []), new([], []));
 
     private static DetalheDoLoteDeNotas DetalheDosAusentes(Guid parcial, Guid total) => new(
         new Dictionary<Guid, InscritoDoLote>

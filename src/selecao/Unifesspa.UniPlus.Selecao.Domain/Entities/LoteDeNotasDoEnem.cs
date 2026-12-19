@@ -81,19 +81,20 @@ public sealed class LoteDeNotasDoEnem : IForensicEntity
     /// </summary>
     public static LoteDeNotasDoEnem Registrar(
         EdicaoDoEnemDaEtapa escopo, ArquivoDeRetornoImportado arquivo, AutoriaDoRegistro autoria,
-        int totalDeLinhas, Guid versaoConfiguracaoId, ResultadoDoCruzamento cruzamento, IReadOnlyList<AvaliacaoApurada> avaliacoes)
+        int totalDeLinhas, Guid versaoConfiguracaoId, ResultadoDoCruzamento cruzamento, ApuracaoDoLote apuracao)
     {
         ArgumentNullException.ThrowIfNull(escopo);
         ArgumentNullException.ThrowIfNull(arquivo);
         ArgumentNullException.ThrowIfNull(autoria);
         ArgumentOutOfRangeException.ThrowIfEqual(versaoConfiguracaoId, Guid.Empty);
         ArgumentNullException.ThrowIfNull(cruzamento);
-        ArgumentNullException.ThrowIfNull(avaliacoes);
+        ArgumentNullException.ThrowIfNull(apuracao);
         cruzamento.ConferirLinhas(totalDeLinhas);
-        cruzamento.ConferirAvaliacoes(avaliacoes);
+        cruzamento.ConferirAvaliacoes(apuracao.Avaliacoes);
+        cruzamento.ConferirAvaliacoesDasLinhas(apuracao.LinhasEmConflito, apuracao.Avaliacoes);
         LoteDeNotasDoEnem lote = new(escopo, arquivo, autoria, totalDeLinhas, versaoConfiguracaoId, cruzamento);
         lote.RegistrarInscritosELancamentos(cruzamento.ComNota);
-        lote.RegistrarAvaliacoesEOcorrencias(cruzamento, avaliacoes);
+        lote.RegistrarAvaliacoesEOcorrencias(cruzamento, apuracao);
         return lote;
     }
 
@@ -133,10 +134,11 @@ public sealed class LoteDeNotasDoEnem : IForensicEntity
         }
     }
 
-    private void RegistrarAvaliacoesEOcorrencias(ResultadoDoCruzamento cruzamento, IReadOnlyList<AvaliacaoApurada> avaliacoes)
+    private void RegistrarAvaliacoesEOcorrencias(ResultadoDoCruzamento cruzamento, ApuracaoDoLote apuracao)
     {
-        _avaliacoes.AddRange(avaliacoes.Select(a => AvaliacaoDaEtapa.Registrar(Id, EtapaProcessoId, a)));
+        _avaliacoes.AddRange(apuracao.Avaliacoes.Select(a => AvaliacaoDaEtapa.Registrar(Id, EtapaProcessoId, a)));
         _ocorrencias.AddRange(cruzamento.LinhasSemInscrito.Select(linha => OcorrenciaDoLoteDeNotas.LinhaSemInscrito(Id, linha.NumeroDaLinha, linha.CpfMascarado, linha.Nome, linha.Sexo)));
-        _ocorrencias.AddRange(cruzamento.Conflitos.Select(c => OcorrenciaDoLoteDeNotas.Conflito(Id, c)));
+        _ocorrencias.AddRange(cruzamento.Conflitos.Select(c => OcorrenciaDoLoteDeNotas.Conflito(
+            Id, c, [.. apuracao.LinhasEmConflito.Where(a => a.InscricaoId == c.InscricaoId)])));
     }
 }

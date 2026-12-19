@@ -53,7 +53,14 @@ internal static class LotesDoEnemDeTeste
         string edicao = Edicao) =>
         LoteDeNotasDoEnem.Registrar(
             new(escopo.ProcessoId, escopo.EtapaId, edicao), new(leiaute, "v1", Hash, arquivoHash), new("conta-admin", null, em),
-            cruzamento.ComNota.Count + cruzamento.LinhasSemInscrito.Count + cruzamento.Conflitos.Sum(c => c.NumerosDasLinhas.Count), escopo.VersaoId, cruzamento, avaliacoes ?? []);
+            cruzamento.ComNota.Count + cruzamento.LinhasSemInscrito.Count + cruzamento.Conflitos.Sum(c => c.NumerosDasLinhas.Count), escopo.VersaoId, cruzamento, new(avaliacoes ?? [], AvaliarLinhas(cruzamento, avaliacoes ?? [])));
+
+    private static AvaliacaoDaLinhaEmConflito[] AvaliarLinhas(
+        ResultadoDoCruzamento cruzamento, IReadOnlyList<AvaliacaoApurada> avaliacoes) =>
+        [.. cruzamento.Conflitos.SelectMany(conflito => conflito.Linhas.SelectMany(linha =>
+            avaliacoes.Where(a => a.InscricaoId == conflito.InscricaoId && a.Situacao == SituacaoDaAvaliacao.EmConflito)
+                .Select(a => new AvaliacaoDaLinhaEmConflito(conflito.InscricaoId, linha.NumeroDaLinha,
+                    a.OfertaCursoId, a.GrupoAreaEnemCodigo, new MediaPonderada(600m, 1m)))))];
 
     public static ResultadoDoCruzamento ComNota(params (Guid Inscricao, string NumeroEnem, decimal Nota)[] inscritos) =>
         new([.. inscritos.Select(i => new InscritoComNota(i.Inscricao, i.NumeroEnem, Areas(i.Nota)))], [], []);

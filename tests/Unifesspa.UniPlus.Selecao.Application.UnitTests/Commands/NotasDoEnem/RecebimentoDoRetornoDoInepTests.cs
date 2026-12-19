@@ -115,7 +115,7 @@ public sealed class RecebimentoDoRetornoDoInepTests
     private LoteDeNotasDoEnem LoteComHash(string hash, Guid processo, Guid etapa, Guid? versao = null) =>
         LoteDeNotasDoEnem.Registrar(
             new(processo, etapa, Edicao), new("INEP_ENEM_RETORNO", "v1", new string('a', 64), hash), new("sub", null, CenarioDoEnemDeTeste.DepoisDoEncerramento), 0,
-            versao ?? _cenario.VersaoId, new ResultadoDoCruzamento([], [], []), []);
+            versao ?? _cenario.VersaoId, new ResultadoDoCruzamento([], [], []), new([], []));
 
     [Fact]
     public async Task Importar_ArquivoJaImportado_RegistraSomenteRecebimento()

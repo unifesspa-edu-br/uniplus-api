@@ -81,10 +81,65 @@ public sealed class ConflitoDoRetornoTests
     [Fact]
     public void Conflito_ComDuasLinhas_CriaLinhasNaOrdem()
     {
-        OcorrenciaDoLoteDeNotas ocorrencia = OcorrenciaDoLoteDeNotas.Conflito(Guid.CreateVersion7(), new(Guid.CreateVersion7(), [Linha(3), Linha(2)]));
+        OcorrenciaDoLoteDeNotas ocorrencia = OcorrenciaDoLoteDeNotas.Conflito(Guid.CreateVersion7(), new(Guid.CreateVersion7(), [Linha(3), Linha(2)]), []);
         ocorrencia.NumerosDasLinhas.Should().Equal(3, 2);
         ocorrencia.LinhasDoConflito.Select(l => l.NumeroDaLinha).Should().Equal(3, 2);
         ocorrencia.LinhasDoConflito.Should().OnlyContain(l => l.OcorrenciaId == ocorrencia.Id);
+    }
+
+    [Fact]
+    public void Conflito_AvaliacaoDeOutraInscricao_Recusa()
+    {
+        ConflitoDeLinhas conflito = new(Guid.CreateVersion7(), [Linha(1), Linha(2)]);
+        AvaliacaoDaLinhaEmConflito avaliacao = new(Guid.CreateVersion7(), 1, Guid.CreateVersion7(), "TECNOLOGICA", new(600m, 1m));
+        Action criar = () => OcorrenciaDoLoteDeNotas.Conflito(Guid.CreateVersion7(), conflito, [avaliacao]);
+        criar.Should().Throw<ArgumentException>();
+    }
+
+    [Fact]
+    public void Conflito_AvaliacaoDeOutraLinha_Recusa()
+    {
+        ConflitoDeLinhas conflito = new(Guid.CreateVersion7(), [Linha(1), Linha(2)]);
+        AvaliacaoDaLinhaEmConflito avaliacao = new(conflito.InscricaoId, 3, Guid.CreateVersion7(), "TECNOLOGICA", new(600m, 1m));
+        Action criar = () => OcorrenciaDoLoteDeNotas.Conflito(Guid.CreateVersion7(), conflito, [avaliacao]);
+        criar.Should().Throw<ArgumentException>();
+    }
+
+    [Theory]
+    [InlineData(0, true)]
+    [InlineData(1, false)]
+    [InlineData(2, false)]
+    [InlineData(3, true)]
+    public void Conflito_CursosDasAvaliacoes_ConfereTodasAsLinhas(int situacao, bool aceito)
+    {
+        ConflitoDeLinhas conflito = new(Guid.CreateVersion7(), [Linha(1), Linha(2)]);
+        List<AvaliacaoDaLinhaEmConflito> avaliacoes = AvaliacoesDosCursos(conflito, situacao);
+        Action criar = () => OcorrenciaDoLoteDeNotas.Conflito(Guid.CreateVersion7(), conflito, avaliacoes);
+        if (aceito)
+        {
+            criar.Should().NotThrow();
+        }
+        else
+        {
+            criar.Should().Throw<ArgumentException>().WithMessage("Todas as linhas do conflito devem ser avaliadas nos mesmos cursos.*");
+        }
+    }
+
+    private static List<AvaliacaoDaLinhaEmConflito> AvaliacoesDosCursos(ConflitoDeLinhas conflito, int situacao)
+    {
+        Guid primeiroCurso = Guid.CreateVersion7();
+        Guid segundoCurso = Guid.CreateVersion7();
+        List<AvaliacaoDaLinhaEmConflito> avaliacoes = [];
+        if (situacao != 3)
+            avaliacoes.Add(new(conflito.InscricaoId, 1, primeiroCurso, "TECNOLOGICA", new(600m, 1m)));
+        if (situacao == 0)
+        {
+            avaliacoes.Add(new(conflito.InscricaoId, 1, segundoCurso, "TECNOLOGICA", new(600m, 1m)));
+            avaliacoes.Add(new(conflito.InscricaoId, 2, primeiroCurso, "TECNOLOGICA", new(600m, 1m)));
+        }
+        if (situacao is 0 or 2)
+            avaliacoes.Add(new(conflito.InscricaoId, 2, segundoCurso, "TECNOLOGICA", new(600m, 1m)));
+        return avaliacoes;
     }
 
     [Fact]
@@ -176,6 +231,17 @@ public sealed class ConflitoDoRetornoTests
         linha.AcrescentarAvaliacao(new(Guid.CreateVersion7(), 1, Guid.CreateVersion7(), "TECNOLOGICA", new(600m, 1m)));
         linha.Avaliacoes.Should().ContainSingle().Which.LinhaDoConflitoId.Should().Be(linha.Id);
     }
+    [Fact]
+    public void AcrescentarAvaliacao_CursoRepetido_Recusa()
+    {
+        LinhaDoConflitoDoRetorno linha = LinhaDoConflitoDoRetorno.Criar(Guid.CreateVersion7(), Linha());
+        AvaliacaoDaLinhaEmConflito avaliacao = new(Guid.CreateVersion7(), 1, Guid.CreateVersion7(), "TECNOLOGICA", new(600m, 1m));
+        linha.AcrescentarAvaliacao(avaliacao);
+        Action acrescentar = () => linha.AcrescentarAvaliacao(avaliacao);
+        acrescentar.Should().Throw<ArgumentException>().WithMessage("A linha já tem avaliação neste curso.*");
+        linha.Avaliacoes.Should().ContainSingle();
+    }
+
     [Theory]
     [InlineData(0)]
     [InlineData(1)]

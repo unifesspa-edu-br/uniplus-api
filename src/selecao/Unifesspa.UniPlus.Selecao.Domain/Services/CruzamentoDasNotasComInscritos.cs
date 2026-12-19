@@ -64,7 +64,14 @@ public static class CruzamentoDasNotasComInscritos
                 _comNota.Add(new InscritoComNota(inscricaoId, linha.NumeroDeInscricaoNoEnem, linha.Areas));
                 return;
             }
-            _conflitos.Add(new ConflitoDeLinhas(inscricaoId, [.. linhas.OrderBy(static l => l.NumeroDaLinha).Select(LinhaEmConflito.De)]));
+            RegistrarConflito(inscricaoId, linhas);
+        }
+
+        private void RegistrarConflito(Guid inscricaoId, LinhaDeRetorno[] linhas)
+        {
+            _conflitos.Add(new ConflitoDeLinhas(inscricaoId, [.. linhas.GroupBy(static l => l.ChaveDeIgualdade, StringComparer.Ordinal)
+                .Select(static grupo => grupo.MinBy(static l => l.NumeroDaLinha)!)
+                .OrderBy(static l => l.NumeroDaLinha).Select(LinhaEmConflito.De)]));
         }
     }
 }
