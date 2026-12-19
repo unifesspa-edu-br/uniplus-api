@@ -1,7 +1,9 @@
 namespace Unifesspa.UniPlus.Selecao.Application.UnitTests.ConsultaDaApuracao;
 
 using AwesomeAssertions;
+
 using NSubstitute;
+
 using Unifesspa.UniPlus.Kernel.Pagination;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Application.Abstractions;

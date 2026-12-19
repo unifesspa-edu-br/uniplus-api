@@ -1,9 +1,12 @@
 namespace Unifesspa.UniPlus.Selecao.IntegrationTests.ApuracaoDaHomologacao;
 
 using System.Security.Cryptography;
+
 using AwesomeAssertions;
+
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
 using Unifesspa.UniPlus.Kernel.Pagination;
 using Unifesspa.UniPlus.Kernel.Results;
@@ -54,28 +57,52 @@ internal sealed class CenarioDaConsultaComPostgres(AsyncServiceScope escopo,
 
     private void Adicionar(Guid id)
     {
-        Banco.Inscricoes.Add(new InscricaoRecord
-        {
-            Id = id, ProcessoSeletivoId = processo.ProcessoId, CpfIndice = SHA256.HashData(id.ToByteArray()),
-            ContaId = $"conta-{id:N}", EmissorToken = "https://issuer", Situacao = SituacaoInscricao.Enviada,
-            VersaoFormularioId = ato.VersaoConfiguracaoId, OfertaCursoId = processo.OfertaTecnologicaId == Guid.Empty ? null : processo.OfertaTecnologicaId,
-            NumeroInscricao = $"UNI-{id.ToString("N")[^16..]}", Revisao = 1, CreatedAt = DateTimeOffset.UnixEpoch
-        });
+        Banco.Inscricoes.Add(CriarInscricao(id));
         AdicionarRespostasEPreenchimento(id);
     }
+
+    private InscricaoRecord CriarInscricao(Guid id) => new()
+    {
+        Id = id,
+        ProcessoSeletivoId = processo.ProcessoId,
+        CpfIndice = SHA256.HashData(id.ToByteArray()),
+        ContaId = $"conta-{id:N}",
+        EmissorToken = "https://issuer",
+        Situacao = SituacaoInscricao.Enviada,
+        VersaoFormularioId = ato.VersaoConfiguracaoId,
+        OfertaCursoId = processo.OfertaTecnologicaId == Guid.Empty ? null : processo.OfertaTecnologicaId,
+        NumeroInscricao = $"UNI-{id.ToString("N")[^16..]}",
+        Revisao = 1,
+        CreatedAt = DateTimeOffset.UnixEpoch
+    };
 
     private void AdicionarRespostasEPreenchimento(Guid id)
     {
         Banco.RespostasDaInscricao.Add(new RespostaDaInscricaoRecord
         {
-            Id = Guid.CreateVersion7(), InscricaoId = id, PreenchimentoId = id, DadoCodigo = EdicoesDoEnem.Dado,
-            Origem = OrigemDaResposta.Informada, Tipo = TipoDoValorDeResposta.Opcao, ValorCodigo = ProcessoDoEnemPublicadoDeTeste.Edicao
+            Id = Guid.CreateVersion7(),
+            InscricaoId = id,
+            PreenchimentoId = id,
+            DadoCodigo = EdicoesDoEnem.Dado,
+            Origem = OrigemDaResposta.Informada,
+            Tipo = TipoDoValorDeResposta.Opcao,
+            ValorCodigo = ProcessoDoEnemPublicadoDeTeste.Edicao
         });
+        AdicionarPreenchimento(id);
+    }
+
+    private void AdicionarPreenchimento(Guid id)
+    {
         Banco.PreenchimentosDoFormulario.Add(new PreenchimentoDoFormularioRecord
         {
-            Id = id, InscricaoId = id, FormularioCodigo = "INSCRICAO", FaseChave = "INSCRICAO",
-            VersaoConfiguracaoId = ato.VersaoConfiguracaoId, Motivo = MotivoDoPreenchimento.Formulario,
-            Situacao = SituacaoDoPreenchimento.Rascunho, CreatedAt = DateTimeOffset.UnixEpoch
+            Id = id,
+            InscricaoId = id,
+            FormularioCodigo = "INSCRICAO",
+            FaseChave = "INSCRICAO",
+            VersaoConfiguracaoId = ato.VersaoConfiguracaoId,
+            Motivo = MotivoDoPreenchimento.Formulario,
+            Situacao = SituacaoDoPreenchimento.Rascunho,
+            CreatedAt = DateTimeOffset.UnixEpoch
         });
     }
 

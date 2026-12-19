@@ -1,15 +1,18 @@
 namespace Unifesspa.UniPlus.Selecao.IntegrationTests.ApuracaoDaHomologacao;
 
 using System.Text.Json;
+
 using AwesomeAssertions;
-using Unifesspa.UniPlus.Regras.Enums;
-using Unifesspa.UniPlus.Regras.Services;
-using Unifesspa.UniPlus.Regras.ValueObjects;
+
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
 using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
 using Unifesspa.UniPlus.Kernel.Results;
+using Unifesspa.UniPlus.Regras.Enums;
+using Unifesspa.UniPlus.Regras.Services;
+using Unifesspa.UniPlus.Regras.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.HomologacaoDasInscricoes;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
@@ -54,7 +57,8 @@ internal static class CenarioDasAlternativas
     private static FaseCronograma CopiarComRegra(FaseCronograma fase, bool comEnquadramento)
     {
         OrigemDoTipoDeFase origem = new(fase.TipoFaseOrigemId, fase.Codigo, fase.OrigemData, fase.AgrupaEtapas,
-            fase.PermitePedidoDeReenvio, fase.ColetaInscricao, fase.ColetaSolicitacaoIsencao, fase.OrganizadaEmChamadas) { Nome = fase.TipoFaseNome };
+            fase.PermitePedidoDeReenvio, fase.ColetaInscricao, fase.ColetaSolicitacaoIsencao, fase.OrganizadaEmChamadas)
+        { Nome = fase.TipoFaseNome };
         DecisoesDeCronogramaDaFase cronograma = new(fase.Ordem, fase.Inicio, fase.Fim, fase.UnidadeResponsavel)
         { NoMesmoMomentoDaAnterior = fase.NoMesmoMomentoDaAnterior, ReferenciaTemporalDosDados = fase.ReferenciaTemporalDosDados, EtapaDePreAnaliseChave = fase.EtapaDePreAnaliseChave };
         PublicacoesDaFase publicacoes = new([.. fase.Produtos], fase.RegraRecurso,

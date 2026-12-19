@@ -2,12 +2,15 @@ namespace Unifesspa.UniPlus.Selecao.IntegrationTests.ApuracaoDaHomologacao;
 
 using System.Net;
 using System.Text.Json;
+
 using AwesomeAssertions;
+
 using Microsoft.Extensions.DependencyInjection;
+
 using Unifesspa.UniPlus.Authorization.Contracts;
 using Unifesspa.UniPlus.IntegrationTests.Fixtures.Hosting;
-using Unifesspa.UniPlus.Selecao.IntegrationTests.Outbox.Cascading;
 using Unifesspa.UniPlus.Selecao.Application.Permissoes;
+using Unifesspa.UniPlus.Selecao.IntegrationTests.Outbox.Cascading;
 
 [Collection(CascadingCollection.Name)]
 [Trait("Category", "Integration")]

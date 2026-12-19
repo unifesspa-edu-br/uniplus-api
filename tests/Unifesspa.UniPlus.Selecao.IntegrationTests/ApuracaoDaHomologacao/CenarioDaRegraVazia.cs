@@ -3,13 +3,16 @@ namespace Unifesspa.UniPlus.Selecao.IntegrationTests.ApuracaoDaHomologacao;
 using System.Globalization;
 using System.Net;
 using System.Net.Http.Json;
+
 using AwesomeAssertions;
+
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
-using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
+
 using Unifesspa.UniPlus.Authorization.Contracts;
-using Unifesspa.UniPlus.Selecao.Application.Abstractions;
+using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
 using Unifesspa.UniPlus.Kernel.Results;
+using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Application.Services.AcessoPelaBanca;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
@@ -48,15 +51,23 @@ internal static class CenarioDaRegraVazia
     internal static async Task PublicarAsync(CascadingFixture fixture, Guid processo, Guid documento)
     {
         using HttpClient cliente = fixture.Factory.CreateClient();
-        object ato = new { orgao = "CEPS", serie = "EDITAL", ano = 2027,
-            dataDoAto = DateOnly.FromDateTime(DateTime.UtcNow).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
-            assinante = "Diretor do CEPS", tipoAtoCodigo = DadosDoAtoDeTeste.TipoAbertura };
+        object ato = CriarAtoDePublicacao();
         using HttpRequestMessage pedido = ApoioDaImportacaoDeNotasDeTeste.Requisicao(HttpMethod.Post,
             $"/api/selecao/processos-seletivos/{processo}/publicacao", JsonContent.Create(new { numero = "001/2027", documentoEditalId = documento, ato }));
         pedido.Headers.TryAddWithoutValidation("Idempotency-Key", Guid.NewGuid().ToString("N"));
         using HttpResponseMessage resposta = await cliente.SendAsync(pedido);
         resposta.StatusCode.Should().Be(HttpStatusCode.NoContent, await resposta.Content.ReadAsStringAsync());
     }
+
+    private static object CriarAtoDePublicacao() => new
+    {
+        orgao = "CEPS",
+        serie = "EDITAL",
+        ano = 2027,
+        dataDoAto = DateOnly.FromDateTime(DateTime.UtcNow).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+        assinante = "Diretor do CEPS",
+        tipoAtoCodigo = DadosDoAtoDeTeste.TipoAbertura
+    };
 
     internal static async Task AguardarDivulgacaoAsync(CascadingFixture fixture, Guid processo)
     {

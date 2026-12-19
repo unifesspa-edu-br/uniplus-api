@@ -1,13 +1,16 @@
 namespace Unifesspa.UniPlus.Infrastructure.Core.UnitTests.Pagination;
 
 using AwesomeAssertions;
+
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.ModelBinding;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
-using Unifesspa.UniPlus.Infrastructure.Core.Pagination;
+
 using Unifesspa.UniPlus.Infrastructure.Core.DependencyInjection;
+using Unifesspa.UniPlus.Infrastructure.Core.Pagination;
 using Unifesspa.UniPlus.Kernel.Pagination;
+
 using static CursorBinderTestSupport;
 
 public sealed class LimiteDaAcaoTests
