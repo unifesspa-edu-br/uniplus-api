@@ -62,7 +62,17 @@ public sealed class VersoesDoEnvelopeTests
 
     [Fact]
     public void Canonicalizar_Entrada_GravaVersaoAtual() =>
-        new SnapshotPublicacaoCanonicalizer().Canonicalizar(ExemploDeConfiguracao.Entrada()).SchemaVersion.Should().Be("0.0.64");
+        new SnapshotPublicacaoCanonicalizer().Canonicalizar(ExemploDeConfiguracao.Entrada()).SchemaVersion.Should().Be("0.0.65");
+
+    [Fact]
+    public void Canonicalizar_ProcessoSemPreenchimento_EmiteBlocoNulo()
+    {
+        SnapshotCanonico snapshot = new SnapshotPublicacaoCanonicalizer().Canonicalizar(ExemploDeConfiguracao.Entrada());
+        JsonObject payload = JsonNode.Parse(snapshot.Bytes)!.AsObject();
+        payload.ContainsKey("preenchimentoDasVagas").Should().BeTrue();
+        payload["preenchimentoDasVagas"].Should().BeNull();
+        payload.ContainsKey("ordemDeRemanejamento").Should().BeFalse();
+    }
 
     [Theory]
     [InlineData("0.0.60")]
@@ -85,8 +95,8 @@ public sealed class VersoesDoEnvelopeTests
     {
         SnapshotCanonico snapshot = new SnapshotPublicacaoCanonicalizer().Canonicalizar(ExemploDeConfiguracao.Entrada());
         JsonObject payload = JsonNode.Parse(snapshot.Bytes)!.AsObject();
-        if (versao == "0.0.65") payload["preenchimentoDasVagas"] = null;
-        else payload[intruso] = null;
+        payload[intruso] = null;
+        if (versao == "0.0.64") payload["ordemDeRemanejamento"] = null;
         byte[] bytes = PerfilCanonicoV1.Instancia.Serializar(payload);
         Result<EnvelopeReidratado> resultado = new EnvelopeCodec().Reidratar(CriarVersao(bytes, payload, versao));
         resultado.IsFailure.Should().BeTrue();

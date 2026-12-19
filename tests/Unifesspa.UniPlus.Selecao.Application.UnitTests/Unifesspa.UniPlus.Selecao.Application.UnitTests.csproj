@@ -103,6 +103,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <None Include="../Unifesspa.UniPlus.Selecao.Infrastructure.UnitTests/Canonicalization/Fixtures/historicos-prd/*.json" Link="historicos-prd/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../seeds/seed-tipos-ato.json" Link="seeds/seed-tipos-ato.json" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../contracts/selecao/configuracao/exemplos/*.json" Link="Contratos/selecao-configuracao/exemplos/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>

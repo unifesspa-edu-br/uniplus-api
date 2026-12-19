@@ -60,7 +60,7 @@ public sealed class RetificacaoComPreenchimentoDasVagasTests
     }
 
     [Fact]
-    public async Task Retificar_TrocaDoBlocoPublicado_RecusaPeloPortaoSemGravar()
+    public async Task Retificar_InclusaoDoBloco_ConferePreenchimentoSemRecusaDoPortao()
     {
         CenarioDeRetificacaoPublicada cenario = CenarioDeRetificacaoPublicada.Publicado();
         cenario.ComCronogramaPublicadoIgualAoDoProcesso();
@@ -68,7 +68,8 @@ public sealed class RetificacaoComPreenchimentoDasVagasTests
         const string enviado = """{"cronograma":{"fases":[{"chave":"fase","inicio":"2026-01-01T00:00:00Z","fim":"2026-01-31T00:00:00Z"}]},"preenchimentoDasVagas":{"ordemDeOcupacao":["PCD"]}}""";
         RetificarProcessoSeletivoCommand comando = new(cenario.Processo.Id, PrecondicaoIfMatch.Curinga, enviado, "Correção", new EditalDeclarado("001/2026-R1", null, null, Guid.CreateVersion7(), null), NovoAto());
         (Result resposta, _) = await cenario.Servicos.RetificarAsync(comando, EsquemaDoDocumentoDeTeste.ComFasesEEtapasPorChave(), JsonNode.Parse(anterior)!.AsObject());
-        resposta.Errors.Should().Contain(e => e.Field!.StartsWith("/preenchimentoDasVagas", StringComparison.Ordinal) && e.Error.Code == RetificacaoErrorCodes.AlteracaoAindaNaoAceita);
+        resposta.Errors.Should().NotContain(e => e.Field!.StartsWith("/preenchimentoDasVagas", StringComparison.Ordinal) && e.Error.Code == RetificacaoErrorCodes.AlteracaoAindaNaoAceita);
+        resposta.Errors.Should().Contain(e => e.Error.Code == PreenchimentoDasVagasErrorCodes.ModalidadeNaoOfertada);
         await cenario.Servicos.NadaFoiGravadoAsync();
     }
 
