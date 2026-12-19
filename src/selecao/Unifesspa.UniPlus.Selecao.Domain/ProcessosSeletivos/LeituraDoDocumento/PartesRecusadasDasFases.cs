@@ -11,10 +11,8 @@ using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.FasesEEtapas;
 /// </summary>
 internal static class PartesRecusadasDasFases
 {
-    internal static IReadOnlyList<ParteRecusada> De(IReadOnlyList<FaseLida> lidas, OrigemNoDocumento posicoes, int anteriores = 0)
+    internal static IReadOnlyList<ParteRecusada> De(IReadOnlyList<FaseLida> lidas, OrigemNoDocumento posicoes, IReadOnlyDictionary<int, int> canonicaPorOrigem)
     {
-        Dictionary<int, int> canonicaPorOrigem = PosicoesCanonicas(lidas, posicoes, anteriores);
-
         return
         [
             .. lidas.SelectMany(lida => lida.Recusas.Select(recusa => lida.Fase is null

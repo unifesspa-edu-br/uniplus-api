@@ -14,6 +14,8 @@ public sealed record InclusoesLidas(
 {
     public ColetaLida? FormulariosNovos { get; init; }
 
+    public IReadOnlyDictionary<Guid, int> OrdensDasFasesMantidas { get; init; } = new Dictionary<Guid, int>();
+
     public BancasIncluidasLidas? BancasIncluidas { get; init; }
 
     internal ConferenciasDasBancasPorChave ConferenciasDasFasesLidas { get; init; } = new([]);
@@ -30,8 +32,8 @@ public sealed record InclusoesLidas(
 
     public IReadOnlyList<ParteRecusada> Recusas => Origem.PartesRecusadas;
 
-    internal static InclusoesLidas Reunir(int fasesQueOProcessoJaTem, FasesLidas fases, EtapasLidas etapas, MotivosLidos motivos, ColetaLida coleta) =>
-        new([.. fases.Fases.Skip(fasesQueOProcessoJaTem)], etapas.Etapas,
+    internal static InclusoesLidas Reunir(IReadOnlyList<FaseCronograma> fasesQueOProcessoJaTem, FasesLidas fases, EtapasLidas etapas, MotivosLidos motivos, ColetaLida coleta) =>
+        new([.. fases.Fases.Where(fase => !fasesQueOProcessoJaTem.Any(existente => existente.Id == fase.Id))], etapas.Etapas,
             OrigemNoDocumento.Reunir([fases.Origem, .. etapas.Origens, OrigemNoDocumento.SoComPartesRecusadas(motivos.Origem.PartesRecusadas), coleta.Origem.SoComPartesEPosicoes()]))
         {
             FormulariosNovos = coleta,
@@ -61,15 +63,15 @@ public static class InclusoesDaRetificacao
         OrigemNoDocumento origemAnterior = PeriodosRetificados.Das(declaracoes).OrigemDasPosicoes(configuracao);
         FasesLidas existentes = FasesExistentes(fases);
         PartesNovasDaRetificacao novas = PartesNovasDaRetificacao.De(declaracoes, configuracao);
-        IReadOnlyList<FaseNoDocumento> novasFases = novas.Fases;
-        FasesLidas lidas = LeituraDasFases.Ler(novasFases, cadastros, fases.Select(f => f.Ordem).DefaultIfEmpty(0).Max() + 1,
-            existentes, Posicoes(origemAnterior, CronogramaDoProcesso.ListaDasFases, fases.Count));
-        IReadOnlyList<EtapaNoDocumento> novasEtapas = novas.Etapas;
-        EtapasLidas etapasLidas = LeituraDasEtapas.Ler(novasEtapas, lidas, cadastros, etapas.Select(e => e.Ordem).DefaultIfEmpty(0).Max() + 1,
+        OrdensDasFasesDaRetificacao? ordens = OrdensDasFasesDaRetificacao.Calcular(declaracoes.Fases, fases);
+        FasesLidas lidas = LeituraDasFases.Ler(novas.Fases, cadastros, fases.Select(f => f.Ordem).DefaultIfEmpty(0).Max() + 1,
+            existentes, Posicoes(origemAnterior, CronogramaDoProcesso.ListaDasFases, fases.Count), ordens);
+        EtapasLidas etapasLidas = LeituraDasEtapas.Ler(novas.Etapas, lidas, cadastros, etapas.Select(e => e.Ordem).DefaultIfEmpty(0).Max() + 1,
             Posicoes(origemAnterior, ListasDasEtapas.ListaDasEtapas, etapas.Count));
         (IReadOnlyList<MotivoNoDocumento> Incluidos, IReadOnlyList<MotivoNoDocumento> Retirados, IReadOnlyList<MotivoNoDocumento> Mantidos) mudanca = MudancaNosMotivos.Separar(publicados, declaracoes.MotivosDeDecisao);
         MotivosLidos motivos = LerMotivos(declaracoes with { MotivosDeDecisao = mudanca.Incluidos }, cadastros, lidas, etapasLidas with { Etapas = [.. etapas, .. etapasLidas.Etapas] }, numeroDaVersaoQueNasce, mudanca.Mantidos);
-        return InclusoesLidas.Reunir(fases.Count, lidas, etapasLidas, motivos, LerFormulariosNovos(novas, declaracoes, cadastros, configuracao, lidas));
+        return InclusoesLidas.Reunir(fases, lidas, etapasLidas, motivos, LerFormulariosNovos(novas, declaracoes, cadastros, configuracao, lidas))
+            with { OrdensDasFasesMantidas = ordens?.Mantidas ?? new Dictionary<Guid, int>() };
     }
 
     private static ColetaLida LerFormulariosNovos(PartesNovasDaRetificacao novas, DeclaracoesDoDocumento declaracoes,

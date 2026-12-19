@@ -33,7 +33,9 @@ public sealed class PlanoComInclusoesDaRetificacaoTests
         ProcessoSeletivo processo = NovoProcessoPublicado(Relogio(), out _);
         FaseCronograma[] fases = [.. processo.CronogramaFases];
         EtapaProcesso[] etapas = [.. processo.Etapas];
-        InclusoesLidas inclusoes = LerInclusoes(processo.Declaracao());
+        ConfiguracaoDeclarada configuracao = processo.Declaracao();
+        FaseNoDocumento[] declaradas = [.. fases.Select((f, i) => Fase(i, f.Chave.Valor)), Fase(fases.Length, "fase_nova", "RESULTADO")];
+        InclusoesLidas inclusoes = InclusoesDaRetificacao.Ler(Documento(declaradas) with { Etapas = [Etapa(0, "etapa_nova", fase: "fase_nova")] }, CadastrosCompletos(), configuracao);
         processo.AplicarDocumentoDaRetificacao(new(new([], []), null, inclusoes)).IsSuccess.Should().BeTrue();
         processo.CronogramaFases.Should().Equal([.. fases, .. inclusoes.Fases]);
         processo.Etapas.Should().Equal([.. etapas, .. inclusoes.Etapas]);
