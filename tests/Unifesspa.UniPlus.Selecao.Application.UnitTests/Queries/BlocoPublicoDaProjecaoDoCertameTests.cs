@@ -33,6 +33,10 @@ public sealed class BlocoPublicoDaProjecaoDoCertameTests
             .Should().Throw<InvalidOperationException>().WithMessage("*'opcoesDosDados'*não está classificado como público*");
     }
 
+    [Fact]
+    public void Internos_BlocosDeVagas_ContemFormasAntigaENova() =>
+        ClassificacaoDosBlocosDoCertame.Internos.Should().Contain(["ordemDeRemanejamento", "preenchimentoDasVagas"]);
+
     [Fact(DisplayName = "O bloco que a classificação não conhece falha")]
     public void BlocoPublico_BlocoNaoClassificado_Falha() =>
         FluentActions.Invoking(static () => ProjecaoDoCertamePublicado.BlocoPublico("blocoNovo"))

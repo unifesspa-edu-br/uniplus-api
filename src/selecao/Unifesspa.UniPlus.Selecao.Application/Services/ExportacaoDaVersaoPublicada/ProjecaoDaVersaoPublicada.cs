@@ -24,6 +24,7 @@ public sealed class ProjecaoDaVersaoPublicada(IEsquemaDoDocumentoDaConfiguracao 
         ("opcoesDeCurso", ProjecaoDeOpcoesDeCurso.Projetar),
         ("distribuicaoVagas", ProjecaoDeDistribuicaoVagas.Projetar),
         ("ordemDeRemanejamento", ProjecaoDeCascataRemanejamento.Projetar),
+        ("preenchimentoDasVagas", ProjecaoDoPreenchimentoDasVagas.Projetar),
         ("taxaDeInscricao", ProjecaoDeTaxaDeInscricao.Projetar),
         ("divulgacao", ProjecaoDeDivulgacao.Projetar),
         ("tiposDeAto", ProjecaoDeTiposDeAto.Projetar),
