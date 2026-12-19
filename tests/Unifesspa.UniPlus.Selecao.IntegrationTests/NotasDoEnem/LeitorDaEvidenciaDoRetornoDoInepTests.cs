@@ -77,7 +77,7 @@ public sealed class LeitorDaEvidenciaDoRetornoDoInepTests(InscricaoDbFixture fix
         Guid conflito = await InscreverAsync(fixture, escopo, PersonasDeTeste.Candidatas[2]);
         ApoioDaEvidenciaDoInepDeTeste apoio = new(fixture, escopo);
         GeracaoDeEnvioAoInep envio = await apoio.EnviarAsync(Fim.AddDays(1), comResultado, semResultado, conflito);
-        LoteDeNotasDoEnem importacao = NovoLote(escopo, new([new InscritoComNota(comResultado, "240000000001", Areas())], [], [new ConflitoDeLinhas(conflito, [2, 3])]), Hash, Fim.AddDays(2));
+        LoteDeNotasDoEnem importacao = NovoLote(escopo, ResultadoComNotaEConflito(comResultado, conflito), Hash, Fim.AddDays(2));
         await SalvarAsync(fixture, importacao);
         await apoio.ReceberAsync(envio, 1, importacao);
         IReadOnlyList<EvidenciasDaInscricaoDoInep> resultado = await apoio.LerAsync(Fim.AddDays(3), [Edicao]);
@@ -110,7 +110,8 @@ public sealed class LeitorDaEvidenciaDoRetornoDoInepTests(InscricaoDbFixture fix
         Guid[] inscricoes = await apoio.AcrescentarInscricoesAsync(inscricao);
         GeracaoDeEnvioAoInep envio = await apoio.EnviarAsync(Fim.AddDays(1), inscricoes);
         LoteDeNotasDoEnem anterior = NovoLote(escopo, ComNota((inscricao, "240000000001", 600m)), Hash, Fim.AddDays(2));
-        LoteDeNotasDoEnem posterior = NovoLote(escopo, new([], [], [new ConflitoDeLinhas(inscricao, [1, 2])]), new string('b', 64), Fim.AddDays(3));
+        LoteDeNotasDoEnem posterior = NovoLote(
+            escopo, new([], [], [new ConflitoDeLinhas(inscricao, LotesDoEnemDeTeste.LinhasEmConflito(1, 2))]), new string('b', 64), Fim.AddDays(3));
         await SalvarAsync(fixture, anterior, posterior);
         await apoio.ReceberAsync(envio, 1, anterior);
         await apoio.ReceberAsync(envio, 1, posterior);
@@ -165,25 +166,31 @@ public sealed class LeitorDaEvidenciaDoRetornoDoInepTests(InscricaoDbFixture fix
         resultado.Select(r => r.InscricaoId).Should().Equal(primeira, segunda);
         resultado.Should().OnlyContain(r => r.Evidencias.Select(e => e.EdicaoDoExame).SequenceEqual(new[] { 2025, 2024 }));
     }
+    private static ResultadoDoCruzamento ResultadoComNotaEConflito(Guid comResultado, Guid conflito) =>
+        new([new InscritoComNota(comResultado, "240000000001", Areas())], [],
+            [new ConflitoDeLinhas(conflito, LotesDoEnemDeTeste.LinhasEmConflito(2, 3))]);
+
     private async Task CriarInscricoesComIdsAsync(Escopo escopo, params Guid[] ids)
     {
         await using UniPlusDbContext contexto = fixture.CreateDbContext();
         foreach (Guid id in ids)
         {
-            contexto.Inscricoes.Add(new InscricaoRecord
-            {
-                Id = id,
-                ProcessoSeletivoId = escopo.ProcessoId,
-                CpfIndice = SHA256.HashData(id.ToByteArray()),
-                ContaId = $"conta-{id:N}",
-                EmissorToken = "https://issuer",
-                Situacao = SituacaoInscricao.Enviada,
-                VersaoFormularioId = Guid.CreateVersion7(),
-                NumeroInscricao = $"UNI-{id.ToString("N")[..16]}",
-                Revisao = 1,
-                CreatedAt = Fim
-            });
+            contexto.Inscricoes.Add(InscricaoEnviada(id, escopo));
         }
         await contexto.SaveChangesAsync();
     }
+    private static InscricaoRecord InscricaoEnviada(Guid id, Escopo escopo) => new()
+    {
+        Id = id,
+        ProcessoSeletivoId = escopo.ProcessoId,
+        CpfIndice = SHA256.HashData(id.ToByteArray()),
+        ContaId = $"conta-{id:N}",
+        EmissorToken = "https://issuer",
+        Situacao = SituacaoInscricao.Enviada,
+        VersaoFormularioId = Guid.CreateVersion7(),
+        NumeroInscricao = $"UNI-{id.ToString("N")[..16]}",
+        Revisao = 1,
+        CreatedAt = Fim
+    };
+
 }

@@ -24,7 +24,8 @@ public sealed class VigenciaDasNotasDoEnemComRecorteTests(InscricaoDbFixture fix
         Guid inscricao = await InscreverAsync(fixture, escopo, PersonasDeTeste.Candidatas[0]);
         DateTimeOffset instante = ApoioDaEvidenciaDoInepDeTeste.Encerramento;
         LoteDeNotasDoEnem anterior = NovoLote(escopo, ComNota((inscricao, "240000000001", 600m)), Hash, instante);
-        LoteDeNotasDoEnem posterior = NovoLote(escopo, new([], [], [new ConflitoDeLinhas(inscricao, [1, 2])]), new string('b', 64), instante.AddDays(1));
+        LoteDeNotasDoEnem posterior = NovoLote(
+            escopo, new([], [], [new ConflitoDeLinhas(inscricao, LotesDoEnemDeTeste.LinhasEmConflito(1, 2))]), new string('b', 64), instante.AddDays(1));
         await SalvarAsync(fixture, anterior, posterior);
         await using UniPlusDbContext contexto = fixture.CreateDbContext();
         PresencaNoLote semRecorte = await VigenciaDasNotasDoEnem.InscricoesVigentes(contexto).SingleAsync(p => p.InscricaoId == inscricao);

@@ -162,7 +162,7 @@ public sealed class ApuracaoDaNotaDoEnemTests
         Guid oferta = Guid.CreateVersion7();
 
         IReadOnlyList<AvaliacaoApurada> avaliacoes = ApuracaoDaNotaDoEnem.ApurarDoLote(
-            Cruzamento(conflitos: [new ConflitoDeLinhas(emConflito, [2, 3])]),
+            Cruzamento(conflitos: [new ConflitoDeLinhas(emConflito, LotesDoEnemDeTeste.LinhasEmConflito(Areas(600, 600, 600, 600, 600), 2, 3))]),
             [new InscritoDaEdicao(semLinha, Indice("a"), [oferta]),
                 new InscritoDaEdicao(emConflito, Indice("b"), [oferta])],
             new Dictionary<Guid, string> { [oferta] = Tecnologica },

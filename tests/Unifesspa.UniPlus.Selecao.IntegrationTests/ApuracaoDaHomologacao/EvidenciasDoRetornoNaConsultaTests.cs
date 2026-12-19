@@ -56,7 +56,7 @@ public sealed class EvidenciasDoRetornoNaConsultaTests(CascadingFixture fixture)
         Guid[] ids = await cenario.InscreverAsync(1);
         ApoioDoRetornoNaConsulta apoio = new(cenario);
         GeracaoDeEnvioAoInep envio = await apoio.EnviarAsync(ids);
-        ResultadoDoCruzamento cruzamento = conflito ? new([], [], [new ConflitoDeLinhas(ids[0], [2, 3])])
+        ResultadoDoCruzamento cruzamento = conflito ? new([], [], [new ConflitoDeLinhas(ids[0], LotesDoEnemDeTeste.LinhasEmConflito(2, 3))])
             : new([new InscritoComNota(ids[0], "240000000001", LotesDoEnemDeTeste.Areas())], [], []);
         await apoio.ReceberAsync(envio, cruzamento);
         await ConferirAsync(cenario, ids[0], codigo);

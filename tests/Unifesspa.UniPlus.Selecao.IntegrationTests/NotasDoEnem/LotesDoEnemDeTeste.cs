@@ -40,6 +40,9 @@ internal static class LotesDoEnemDeTeste
     public static ResultadoDaAreaNoRetorno[] Areas(decimal nota = 600m, SituacaoDaProvaNoEnem situacao = SituacaoDaProvaNoEnem.Presente) =>
         [.. AreaDoEnem.Todas.Select(a => new ResultadoDaAreaNoRetorno(a, nota, situacao))];
 
+    public static IReadOnlyList<LinhaEmConflito> LinhasEmConflito(params int[] numerosDasLinhas) =>
+        [.. numerosDasLinhas.Select(numero => new LinhaEmConflito(numero, $"24{(uint)numero:D10}", Areas()))];
+
     public static LoteDeNotasDoEnem NovoLote(
         Escopo escopo,
         ResultadoDoCruzamento cruzamento,

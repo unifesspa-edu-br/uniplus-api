@@ -282,15 +282,19 @@ public sealed class NotasDoEnemPersistenceTests : IClassFixture<InscricaoDbFixtu
         Guid fernanda = await InscreverAsync(_fixture, escopo, Fernanda);
         Guid kevin = await InscreverAsync(_fixture, escopo, Kevin);
         LoteDeNotasDoEnem lote = NovoLote(
-            escopo, new([new InscritoComNota(fernanda, "240000000001", Areas(600m))], [], [new ConflitoDeLinhas(kevin, [2, 3])]), Hash, new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero),
-            avaliacoes:
-            [
-                new AvaliacaoApurada(fernanda, oferta, "TECNOLOGICA", SituacaoDaAvaliacao.Apurada, new MediaPonderada(Dizima, 1m)),
-                new AvaliacaoApurada(kevin, oferta, "TECNOLOGICA", SituacaoDaAvaliacao.EmConflito, null),
-            ]);
+            escopo, new([new InscritoComNota(fernanda, "240000000001", Areas(600m))], [],
+                [new ConflitoDeLinhas(kevin, LotesDoEnemDeTeste.LinhasEmConflito(2, 3))]),
+            Hash, new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero),
+            avaliacoes: AvaliacoesComNotaEConflito(fernanda, kevin, oferta));
         await SalvarAsync(_fixture, lote);
         return new LoteComAvaliacoes(escopo, lote, fernanda, kevin, oferta);
     }
+
+    private static AvaliacaoApurada[] AvaliacoesComNotaEConflito(Guid fernanda, Guid kevin, Guid oferta) =>
+    [
+        new(fernanda, oferta, "TECNOLOGICA", SituacaoDaAvaliacao.Apurada, new MediaPonderada(Dizima, 1m)),
+        new(kevin, oferta, "TECNOLOGICA", SituacaoDaAvaliacao.EmConflito, null),
+    ];
 
     private static string InsereInscritoSemLancamento(Guid loteId, Guid inscricao) =>
         $"INSERT INTO selecao.inscritos_da_importacao (id, importacao_id, inscricao_id, numero_de_inscricao_no_enem) VALUES ('{Guid.CreateVersion7()}', '{loteId}', '{inscricao}', '240000000003')";
