@@ -28,15 +28,6 @@ public sealed class RecusasAcumuladasDasCondicoesDoPredicadoTests
     private static CondicaoDoPredicadoInput Condicao(string dado, string operador) =>
         new(dado, operador, JsonSerializer.SerializeToElement(true));
 
-    private static async Task<Result<Guid>> CriarModalidadeAsync(IReadOnlyList<IReadOnlyList<CondicaoDoPredicadoInput>> regra) =>
-        await CriarModalidadeCommandHandler.Handle(
-            new CriarModalidadeCommand("PSVR_AMPLA", Nome: ModalidadesDeTeste.Nome, NaturezaLegal: "AMPLA", RegraDeAplicabilidade: regra),
-            Substitute.For<IModalidadeRepository>(),
-            Substitute.For<IDadoCandidatoRepository>(),
-            Substitute.For<IPrecedenciaFaseRepository>(),
-            Substitute.For<IUnitOfWork>(),
-            CancellationToken.None);
-
     private static Task<Result> DefinirRegrasPadraoAsync(IReadOnlyList<IReadOnlyList<CondicaoDoPredicadoInput>>?[] regras)
     {
         IDadoCandidatoRepository repositorio = Substitute.For<IDadoCandidatoRepository>();
@@ -44,42 +35,6 @@ public sealed class RecusasAcumuladasDasCondicoesDoPredicadoTests
         return DefinirRegrasPadraoCommandHandler.Handle(
             new DefinirRegrasPadraoCommand(Guid.CreateVersion7(), [.. regras.Select(static quando => new RegraPadraoInput(null, quando))]),
             repositorio, Substitute.For<IPrecedenciaFaseRepository>(), Substitute.For<IUnitOfWork>(), CancellationToken.None);
-    }
-
-    [Fact(DisplayName = "Regra de aplicabilidade com dado vazio e operador desconhecido na mesma condição recusa os dois campos")]
-    public async Task Criar_RegraComDadoVazioEOperadorDesconhecido_AcumulaOsDoisCampos()
-    {
-        Result<Guid> resultado = await CriarModalidadeAsync([[Condicao("", "XPTO")]]);
-
-        resultado.Errors.Select(static e => (e.Field, e.Error.Code)).Should().BeEquivalentTo(
-        [
-            ("regraDeAplicabilidade[0][0].dado", DadoVazioNaoInformado),
-            ("regraDeAplicabilidade[0][0].operador", OperadorDesconhecido),
-        ]);
-    }
-
-    [Fact(DisplayName = "Regra de aplicabilidade com duas condições inválidas recusa cada uma na sua posição")]
-    public async Task Criar_RegraComDuasCondicoesInvalidas_RecusaCadaUmaNaSuaPosicao()
-    {
-        Result<Guid> resultado = await CriarModalidadeAsync([[Condicao("", "IGUAL")], [Condicao("COR_RACA", "XPTO")]]);
-
-        resultado.Errors.Select(static e => (e.Field, e.Error.Code)).Should().BeEquivalentTo(
-        [
-            ("regraDeAplicabilidade[0][0].dado", DadoVazioNaoInformado),
-            ("regraDeAplicabilidade[1][0].operador", OperadorDesconhecido),
-        ]);
-    }
-
-    [Fact(DisplayName = "Regra de aplicabilidade com condição nula mantém o código próprio do módulo, na posição da condição")]
-    public async Task Criar_RegraComCondicaoNulaEOutraInvalida_TraduzSoACondicaoNula()
-    {
-        Result<Guid> resultado = await CriarModalidadeAsync([[null!, Condicao("COR_RACA", "XPTO")]]);
-
-        resultado.Errors.Select(static e => (e.Field, e.Error.Code)).Should().BeEquivalentTo(
-        [
-            ("regraDeAplicabilidade[0][0]", ModalidadeErrorCodes.RegraDeAplicabilidadeMalformada),
-            ("regraDeAplicabilidade[0][1].operador", OperadorDesconhecido),
-        ]);
     }
 
     [Fact(DisplayName = "Regras padrão com condições inválidas em duas regras recusam cada uma na posição da regra e da condição")]

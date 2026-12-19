@@ -22,7 +22,7 @@ using static Unifesspa.UniPlus.Configuracao.Application.UnitTests.TestSupport.De
 internal static class CitacoesDoDadoBuilder
 {
     public const string CodigoDoModelo = "HABILITACAO_MEDICINA";
-    public const string CodigoDaModalidade = "PSVR_AMPLA";
+    public const string CodigoDaModalidade = "AC_I";
 
     public static ModeloFormulario ModeloComCertificado() =>
         ModeloAtivo(Conteudo([ItemBooleano("CERTIFICADO", 0, "Certificado")]));
@@ -42,22 +42,9 @@ internal static class CitacoesDoDadoBuilder
             [ItemBooleano(primeiro, 0), ItemBooleano(segundo, 1), ItemBooleano("CERTIFICADO", 2, "Certificado", precondicao)]));
     }
 
-    public static Modalidade ModalidadeQueCitaOptou() =>
-        ModalidadeComRegra(Predicado(
-            [(0, Condicao(OpcaoPelasCotasDaLei.Dado, false)), (0, Condicao("OPTOU", true))]));
+    public static Modalidade ModalidadeQueCitaOptou() => ModalidadesEntregues.PorCodigo("AC_I");
 
-    public static Modalidade ModalidadeQueCitaDuasVezes() =>
-        ModalidadeComRegra(Predicado(
-        [
-            (0, Condicao(OpcaoPelasCotasDaLei.Dado, false)),
-            (0, Condicao("OPTOU", true)),
-            (1, Condicao(OpcaoPelasCotasDaLei.Dado, false)),
-            (1, Condicao("OPTOU", true)),
-        ]));
-
-    private static Modalidade ModalidadeComRegra(PredicadoDnf regra) =>
-        Conferido(Modalidade.Criar(CodigoDaModalidade, new DeclaracaoDaModalidade(
-            ModalidadesDeTeste.Nome, "Ampla", "ACAO_AFIRMATIVA", "SUPLEMENTAR_AO_TOTAL", null, "DESTINO_UNICO", "AC", null, null, regra, null, null)));
+    public static Modalidade ModalidadeQueCitaDuasVezes() => ModalidadesEntregues.PorCodigo("LI_PPI");
 
     private static ModeloFormulario ModeloAtivo(ConteudoDoModelo conteudo)
     {

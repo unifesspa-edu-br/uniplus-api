@@ -53,7 +53,7 @@ internal sealed class CatalogoDeDadosBuilder
         DadoCandidato membro = Declarado("CATEGORIA_RENDA_MEMBRO_FAMILIA", TipoDoDado.Opcao, FonteValoresDado.Catalogo, EscopoDado.MembroGrupo, _pontoDoMembro);
         List<DadoCandidato> dados =
         [
-            Declarado("CERTIFICADO"), renda, Declarado("OPTOU"), Declarado(OpcaoPelasCotasDaLei.Dado), membro,
+            Declarado("CERTIFICADO"), renda, Declarado("OPTOU"), Declarado("INDIGENA"), Declarado("CONCORRER_PPI"), Declarado(OpcaoPelasCotasDaLei.Dado), membro,
             PerfilDerivadoDe(renda), AgregadoDeCategoriasDe(membro), .. _dadosDeOpcao.Select(f => Declarado(f.Codigo, TipoDoDado.Opcao, f.Fonte)),
         ];
         PrecedenciaFase[] precedencias =
