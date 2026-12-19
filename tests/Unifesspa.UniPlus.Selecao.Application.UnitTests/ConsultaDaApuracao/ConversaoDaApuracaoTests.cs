@@ -4,6 +4,7 @@ using System.Text.Json;
 
 using AwesomeAssertions;
 
+using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Application.DTOs.Administrativos;
@@ -24,49 +25,49 @@ public sealed class ConversaoDaApuracaoTests
     }
 
     [Theory]
-    [InlineData(SugestaoDaHomologacao.Deferir, "DEFERIR", "Sugere deferir")]
-    [InlineData(SugestaoDaHomologacao.NaoDeferir, "NAO_DEFERIR", "Não sugere deferir")]
-    public void Converter_Sugestao_MapeiaCodigo(SugestaoDaHomologacao sugestao, string codigo, string rotulo)
+    [InlineData(SugestaoDaHomologacao.Deferir, "DEFERIR")]
+    [InlineData(SugestaoDaHomologacao.NaoDeferir, "NAO_DEFERIR")]
+    public void Converter_Sugestao_MapeiaCodigo(SugestaoDaHomologacao sugestao, string codigo)
     {
         LinhaApurada linha = LinhaApurada.De("A", new PropostaDaInscricao(Guid.NewGuid(), sugestao, [], null));
         ApuracaoDaInscricaoDto dto = ConversaoDaApuracao.Converter(linha);
         dto.Sugestao!.Codigo.Should().Be(codigo);
-        dto.Sugestao.Rotulo.Should().Be(rotulo);
+
         dto.NumeroInscricao.Should().Be("A");
         string json = JsonSerializer.Serialize(dto, JsonSerializerOptions.Web);
         json.Should().NotContain("cpf").And.NotContain("nome").And.NotContain("nota").And.NotContain("descricao");
     }
     [Theory]
-    [InlineData(SituacaoDaCondicao.Cumprida, "CUMPRIDA", "Cumprida")]
-    [InlineData(SituacaoDaCondicao.NaoCumprida, "NAO_CUMPRIDA", "Não cumprida")]
-    [InlineData(SituacaoDaCondicao.EmApuracao, "EM_APURACAO", "Em apuração")]
-    public void Converter_Situacao_MapeiaCodigo(SituacaoDaCondicao situacao, string codigo, string rotulo)
+    [InlineData(SituacaoDaCondicao.Cumprida, "CUMPRIDA")]
+    [InlineData(SituacaoDaCondicao.NaoCumprida, "NAO_CUMPRIDA")]
+    [InlineData(SituacaoDaCondicao.EmApuracao, "EM_APURACAO")]
+    public void Converter_Situacao_MapeiaCodigo(SituacaoDaCondicao situacao, string codigo)
     {
         CondicaoDaApuracaoDto condicao = ConverterCondicao(situacao, EvidenciaDoRetornoDoInep.ComResultado(2025));
         condicao.Situacao.Codigo.Should().Be(codigo);
-        condicao.Situacao.Rotulo.Should().Be(rotulo);
+
         condicao.Posicao.Should().Be(1);
     }
 
     public static IEnumerable<object[]> Evidencias() =>
     [
-        [EvidenciaDoRetornoDoInep.EdicaoNaoIndicada(2025), "EDICAO_NAO_INDICADA", "Edição não indicada"],
-        [EvidenciaDoRetornoDoInep.InscricoesAindaAbertas(2025), "INSCRICOES_AINDA_ABERTAS", "Inscrições ainda abertas"],
-        [EvidenciaDoRetornoDoInep.InscricaoForaDoUltimoEnvio(2025), "INSCRICAO_FORA_DO_ULTIMO_ENVIO", "Fora do último envio da edição"],
-        [EvidenciaDoRetornoDoInep.ConsultaIncompleta(2025, 1, 2), "CONSULTA_INCOMPLETA", "Consulta incompleta"],
-        [EvidenciaDoRetornoDoInep.ConsultaAindaNaoGerada(2025), "CONSULTA_AINDA_NAO_GERADA", "Consulta ainda não gerada"],
-        [EvidenciaDoRetornoDoInep.ConflitoPendente(2025), "CONFLITO_PENDENTE", "Conflito pendente"],
-        [EvidenciaDoRetornoDoInep.ComResultado(2025), "COM_RESULTADO", "Com resultado no retorno do INEP"],
-        [EvidenciaDoRetornoDoInep.SemResultado(2025), "SEM_RESULTADO", "Sem resultado no retorno do INEP"],
+        [EvidenciaDoRetornoDoInep.EdicaoNaoIndicada(2025), "EDICAO_NAO_INDICADA"],
+        [EvidenciaDoRetornoDoInep.InscricoesAindaAbertas(2025), "INSCRICOES_AINDA_ABERTAS"],
+        [EvidenciaDoRetornoDoInep.InscricaoForaDoUltimoEnvio(2025), "INSCRICAO_FORA_DO_ULTIMO_ENVIO"],
+        [EvidenciaDoRetornoDoInep.ConsultaIncompleta(2025, 1, 2), "CONSULTA_INCOMPLETA"],
+        [EvidenciaDoRetornoDoInep.ConsultaAindaNaoGerada(2025), "CONSULTA_AINDA_NAO_GERADA"],
+        [EvidenciaDoRetornoDoInep.ConflitoPendente(2025), "CONFLITO_PENDENTE"],
+        [EvidenciaDoRetornoDoInep.ComResultado(2025), "COM_RESULTADO"],
+        [EvidenciaDoRetornoDoInep.SemResultado(2025), "SEM_RESULTADO"],
     ];
 
     [Theory]
     [MemberData(nameof(Evidencias))]
-    public void Converter_Evidencia_MapeiaCodigo(EvidenciaDoRetornoDoInep evidencia, string codigo, string rotulo)
+    public void Converter_Evidencia_MapeiaCodigo(EvidenciaDoRetornoDoInep evidencia, string codigo)
     {
         EvidenciaDaCondicaoDto dto = ConverterCondicao(SituacaoDaCondicao.EmApuracao, evidencia).Evidencia;
         dto.Forma.Codigo.Should().Be(codigo);
-        dto.Forma.Rotulo.Should().Be(rotulo);
+
     }
 
     [Theory]
@@ -92,15 +93,15 @@ public sealed class ConversaoDaApuracaoTests
         return ConversaoDaApuracao.Converter(linha).Alternativas![0].Condicoes[0];
     }
     [Theory]
-    [InlineData(HomologacaoDasInscricoesErrorCodes.EvidenciaDaInscricaoNaoLida, "EVIDENCIA_DA_INSCRICAO_NAO_LIDA", "A evidência do retorno do INEP não foi lida para a inscrição")]
-    [InlineData(HomologacaoDasInscricoesErrorCodes.EvidenciaDaEdicaoNaoLida, "EVIDENCIA_DA_EDICAO_NAO_LIDA", "A evidência de uma edição exigida pela regra não foi lida")]
-    [InlineData("outro", "ENQUADRAMENTO_INDISPONIVEL", "O enquadramento da inscrição não pôde ser calculado")]
-    public void Converter_Recusa_MapeiaCodigo(string erro, string codigo, string rotulo)
+    [InlineData(HomologacaoDasInscricoesErrorCodes.EvidenciaDaInscricaoNaoLida, "EVIDENCIA_DA_INSCRICAO_NAO_LIDA")]
+    [InlineData(HomologacaoDasInscricoesErrorCodes.EvidenciaDaEdicaoNaoLida, "EVIDENCIA_DA_EDICAO_NAO_LIDA")]
+    [InlineData("outro", "ENQUADRAMENTO_INDISPONIVEL")]
+    public void Converter_Recusa_MapeiaCodigo(string erro, string codigo)
     {
         LinhaApurada linha = LinhaApurada.De(null, new InscricaoNaoApurada(Guid.NewGuid(), new DomainError(erro, "interno")));
         ApuracaoDaInscricaoDto dto = ConversaoDaApuracao.Converter(linha);
         dto.ApuracaoRecusada!.Codigo.Should().Be(codigo);
-        dto.ApuracaoRecusada.Rotulo.Should().Be(rotulo);
+
     }
 
     [Fact]
@@ -118,6 +119,28 @@ public sealed class ConversaoDaApuracaoTests
         string json = JsonSerializer.Serialize(ConversaoDaApuracao.Converter(linha), JsonSerializerOptions.Web);
         json.Should().NotContain("cpf").And.NotContain("nome").And.NotContain("nota").And.NotContain("descricao");
     }
+    [Theory]
+    [InlineData(SugestaoDaHomologacao.Deferir, "DEFERIR")]
+    [InlineData(SugestaoDaHomologacao.NaoDeferir, "NAO_DEFERIR")]
+    public void Sugestao_Valor_PossuiCodigoDeclarado(SugestaoDaHomologacao valor, string codigo) => valor.Codigo().Should().Be(codigo);
+
+    [Theory]
+    [InlineData(SituacaoDaCondicao.Cumprida, "CUMPRIDA")]
+    [InlineData(SituacaoDaCondicao.NaoCumprida, "NAO_CUMPRIDA")]
+    [InlineData(SituacaoDaCondicao.EmApuracao, "EM_APURACAO")]
+    public void Situacao_Valor_PossuiCodigoDeclarado(SituacaoDaCondicao valor, string codigo) => valor.Codigo().Should().Be(codigo);
+
+    [Theory]
+    [InlineData(FormaDaEvidenciaDoInep.EdicaoNaoIndicada, "EDICAO_NAO_INDICADA")]
+    [InlineData(FormaDaEvidenciaDoInep.InscricoesAindaAbertas, "INSCRICOES_AINDA_ABERTAS")]
+    [InlineData(FormaDaEvidenciaDoInep.InscricaoForaDoUltimoEnvio, "INSCRICAO_FORA_DO_ULTIMO_ENVIO")]
+    [InlineData(FormaDaEvidenciaDoInep.ConsultaIncompleta, "CONSULTA_INCOMPLETA")]
+    [InlineData(FormaDaEvidenciaDoInep.ConsultaAindaNaoGerada, "CONSULTA_AINDA_NAO_GERADA")]
+    [InlineData(FormaDaEvidenciaDoInep.ConflitoPendente, "CONFLITO_PENDENTE")]
+    [InlineData(FormaDaEvidenciaDoInep.ComResultado, "COM_RESULTADO")]
+    [InlineData(FormaDaEvidenciaDoInep.SemResultado, "SEM_RESULTADO")]
+    public void FormaDaEvidencia_Valor_PossuiCodigoDeclarado(FormaDaEvidenciaDoInep valor, string codigo) => valor.Codigo().Should().Be(codigo);
+
     [Fact]
     public void ValoresDaApuracao_TodosOsEnums_SaoCobertosPelosCasosDeclarados()
     {

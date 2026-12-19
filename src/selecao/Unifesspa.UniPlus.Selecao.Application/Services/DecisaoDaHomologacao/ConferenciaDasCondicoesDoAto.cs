@@ -41,9 +41,17 @@ internal sealed class ConferenciaDasCondicoesDoAto(
     private async Task<ConfiguracaoVigente?> ConferirVersaoAsync(AtoAutorizadoDaBanca ato, Guid processoId, DateTimeOffset instante, List<FieldError> recusas, CancellationToken ct)
     {
         Result<ConfiguracaoVigente> lida = await configuracoes.LerAsync(processoId, instante, ct).ConfigureAwait(false);
-        if (lida.IsSuccess && ato.RecusaPorConfiguracaoAlterada(lida.Value!.VersaoConfiguracaoId) is null) return lida.Value;
-        recusas.Add(new(null, AtoAutorizadoDaBanca.ConfiguracaoMudou));
-        return null;
+        if (lida.IsFailure)
+        {
+            recusas.Add(new(null, AtoAutorizadoDaBanca.ConfiguracaoMudou));
+            return null;
+        }
+        if (ato.RecusaPorConfiguracaoAlterada(lida.Value!.VersaoConfiguracaoId) is { } recusa)
+        {
+            recusas.Add(new(null, recusa));
+            return null;
+        }
+        return lida.Value;
     }
 
     private async Task<HomologacaoResolvida?> ConferirOcorrenciaAsync(AtoAutorizadoDaBanca ato, Guid processoId, ConfiguracaoVigente versao, List<FieldError> recusas, CancellationToken ct)
