@@ -30,6 +30,14 @@ public static class SelecaoDbSets
 
         public DbSet<ConfiguracaoCascataRemanejamento> ConfiguracoesCascataRemanejamento => contexto.Set<ConfiguracaoCascataRemanejamento>();
 
+        public DbSet<PreenchimentoDasVagas> PreenchimentosDasVagas => contexto.Set<PreenchimentoDasVagas>();
+
+        public DbSet<PosicaoDaOrdemDeOcupacao> PosicoesDaOrdemDeOcupacao => contexto.Set<PosicaoDaOrdemDeOcupacao>();
+
+        public DbSet<LinhaDeRemanejamento> LinhasDeRemanejamento => contexto.Set<LinhaDeRemanejamento>();
+
+        public DbSet<DestinoDaVagaRemanejada> DestinosDaVagaRemanejada => contexto.Set<DestinoDaVagaRemanejada>();
+
         public DbSet<DestinoRemanejamento> DestinosRemanejamento => contexto.Set<DestinoRemanejamento>();
 
         public DbSet<ConfiguracaoClassificacao> ConfiguracoesClassificacao => contexto.Set<ConfiguracaoClassificacao>();

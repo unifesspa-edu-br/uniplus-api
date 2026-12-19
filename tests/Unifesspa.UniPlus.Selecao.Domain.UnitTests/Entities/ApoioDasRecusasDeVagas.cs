@@ -23,7 +23,7 @@ internal static class ApoioDasRecusasDeVagas
 
     internal static ConfiguracaoDeclarada ComOfertas(ConfiguracaoDeclarada original, ConfiguracaoDistribuicaoVagas[] ofertas) =>
         original.ComVagas(new VagasDeclaradas(ofertas, original.Vagas.OpcoesDeCurso, original.Vagas.AplicaFada,
-            original.Vagas.Fada, original.Vagas.Cascata, original.Vagas.AtendimentoEspecializado));
+            original.Vagas.Fada, original.Vagas.Cascata, original.Vagas.AtendimentoEspecializado, null));
 
     internal static ModalidadeSelecionada SemRemanejamento(string codigo) => ModalidadeSelecionada.Criar(
         ModalidadesNoCadastroDeTeste.Da(codigo, NaturezaLegalModalidade.AcaoAfirmativa, ComposicaoVagasModalidade.SuplementarAoTotal)

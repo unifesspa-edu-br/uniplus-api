@@ -54,7 +54,7 @@ internal static class ComprovanteDeTeste
             new CronogramaDeclarado(ConfiguracaoPublicadaDeTeste.Localidade, null, [.. processo.CronogramaFases]),
             new AvaliacaoDeclarada([.. processo.Etapas], [.. processo.CriteriosDesempate], processo.Classificacao!),
             new VagasDeclaradas([.. ofertas ?? [.. processo.DistribuicaoVagas]], new(numeroDeOpcoes, false), processo.Fada is not null,
-                processo.Fada, null, processo.AtendimentoEspecializado!),
+                processo.Fada, null, processo.AtendimentoEspecializado!, null),
             new ExigenciasDeclaradas([.. processo.DocumentosExigidos], []),
             new ColetaDeclarada(ConfiguracaoPublicadaDeTeste.CamposDaColeta([.. processo.DadosColetados], [.. processo.GruposColetados]), [.. processo.GruposColetados], [.. processo.Formularios], [],
                 [], [], null),

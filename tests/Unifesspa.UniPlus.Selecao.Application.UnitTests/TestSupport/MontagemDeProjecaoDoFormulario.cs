@@ -90,7 +90,7 @@ internal static class MontagemDeProjecaoDoFormulario
                 new CronogramaDeclarado(ConfiguracaoPublicadaDeTeste.Localidade, null, [.. cenario.Fases]),
                 new AvaliacaoDeclarada([.. estrutura.Etapas], [.. estrutura.CriteriosDesempate], estrutura.Classificacao!),
                 new VagasDeclaradas([.. estrutura.DistribuicaoVagas], new(1, false), estrutura.Fada is not null,
-                    estrutura.Fada, null, estrutura.AtendimentoEspecializado!),
+                    estrutura.Fada, null, estrutura.AtendimentoEspecializado!, null),
                 new ExigenciasDeclaradas([.. estrutura.DocumentosExigidos], []),
                 new ColetaDeclarada(ConfiguracaoPublicadaDeTeste.CamposDaColeta(Dados, Grupos), Grupos, Formularios, Termos,
                     Opcoes, [], null),

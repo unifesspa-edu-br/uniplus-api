@@ -107,7 +107,7 @@ internal static class FormulariosDaInscricaoDeTeste
             new CronogramaDeclarado(ConfiguracaoPublicadaDeTeste.Localidade, null, [.. processoBase.CronogramaFases]),
             new AvaliacaoDeclarada([.. processoBase.Etapas], [.. processoBase.CriteriosDesempate], processoBase.Classificacao!),
             new VagasDeclaradas([.. processoBase.DistribuicaoVagas], new(1, false), processoBase.Fada is not null,
-                processoBase.Fada, null, processoBase.AtendimentoEspecializado!),
+                processoBase.Fada, null, processoBase.AtendimentoEspecializado!, null),
             new ExigenciasDeclaradas([.. processoBase.DocumentosExigidos], []),
             new ColetaDeclarada([], [], [.. formularios], [],
                 [], [], null),

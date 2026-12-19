@@ -45,4 +45,13 @@ public enum TipoRegra
 
     [CodigoDeContrato("REGRA_PROCEDIMENTO_RECURSO", "Procedimento de recurso", Descricao = "Procedimento de recurso.")]
     RegraProcedimentoRecurso = 14,
+
+    [CodigoDeContrato("REGRA_OCUPACAO_VAGAS", "Ocupação das vagas", Descricao = "Ordem de ocupação das vagas.")]
+    RegraOcupacaoVagas = 15,
+
+    [CodigoDeContrato("REGRA_QUADRO_REMANEJAMENTO", "Quadro de remanejamento", Descricao = "Destinos das vagas remanejadas.")]
+    RegraQuadroRemanejamento = 16,
+
+    [CodigoDeContrato("REGRA_MOMENTO_REMANEJAMENTO", "Momento do remanejamento", Descricao = "Momento em que as vagas são remanejadas.")]
+    RegraMomentoRemanejamento = 17,
 }

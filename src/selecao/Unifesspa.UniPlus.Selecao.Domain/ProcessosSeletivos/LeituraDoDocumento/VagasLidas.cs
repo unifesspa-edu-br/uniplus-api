@@ -20,7 +20,7 @@ public sealed record VagasLidas(VagasDeclaradas Vagas, OrigemNoDocumento Origem)
 
         return declaracoes.Vagas is { } vagas
             ? LerBloco(vagas, cadastros)
-            : new(new([], new(null, false), null, null, null, null), OrigemNoDocumento.Identidade);
+            : new(new([], new(null, false), null, null, null, null, null), OrigemNoDocumento.Identidade);
     }
 
     /// <summary>
@@ -50,5 +50,5 @@ public sealed record VagasLidas(VagasDeclaradas Vagas, OrigemNoDocumento Origem)
         fada.Aplica,
         fada.Fada,
         cascata.Cascata,
-        atendimento.Atendimento);
+        atendimento.Atendimento, null);
 }
