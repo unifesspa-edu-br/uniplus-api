@@ -1,7 +1,5 @@
 namespace Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Readers;
 
-using System.Globalization;
-
 using Microsoft.EntityFrameworkCore;
 
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
@@ -37,7 +35,7 @@ public sealed class LeitorDaEvidenciaDoRetornoDoInep(UniPlusDbContext context, I
     private async Task<List<(Guid InscricaoId, EvidenciaDoRetornoDoInep Evidencia)>> EvidenciasDaEdicaoAsync(
         PedidoDaEvidenciaDoRetornoDoInep pedido, ResumoDaEdicaoDoEnem resumo, IReadOnlyList<Guid> ids, CancellationToken cancellationToken)
     {
-        int edicao = int.Parse(resumo.EdicaoCodigo, CultureInfo.InvariantCulture);
+        int edicao = EdicaoDoEnemDaNota.De(resumo.EdicaoCodigo).Ano;
         SituacaoDaConsultaDaEdicao situacao = ConsultaDoInepDaEdicao.Situar(resumo, pedido.PeriodoDaInscricao);
         HashSet<Guid> indicadas = (await InscritosDaEdicaoDoEnem.DaEdicao(context, pedido.ProcessoSeletivoId, resumo.EdicaoCodigo)
             .Select(i => i.Id).ToListAsync(cancellationToken).ConfigureAwait(false)).ToHashSet();

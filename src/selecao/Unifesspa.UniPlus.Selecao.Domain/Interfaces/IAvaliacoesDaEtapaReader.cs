@@ -1,6 +1,22 @@
 namespace Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 
+using System.Globalization;
+
 using Enums;
+
+using ValueObjects;
+
+public sealed record AreaDaAvaliacao(string AreaCodigo, decimal Nota, SituacaoDaProvaNoEnem Situacao);
+
+public sealed record EdicaoDoEnemDaNota(string Codigo, int Ano)
+{
+    public static EdicaoDoEnemDaNota De(string codigo)
+    {
+        if (!int.TryParse(codigo, NumberStyles.None, CultureInfo.InvariantCulture, out int ano))
+            throw new ArgumentException("O código da edição do ENEM deve ser numérico.", nameof(codigo));
+        return new EdicaoDoEnemDaNota(codigo, ano);
+    }
+}
 
 /// <summary>
 /// A nota da etapa de uma inscrição numa oferta de curso que ela concorre, como a classificação a lê.
@@ -8,12 +24,12 @@ using Enums;
 /// </summary>
 public sealed record AvaliacaoVigente(
     Guid InscricaoId,
-    Guid EtapaProcessoId,
     Guid OfertaCursoId,
     string GrupoAreaEnemCodigo,
+    EdicaoDoEnemDaNota Edicao,
     SituacaoDaAvaliacao Situacao,
-    decimal? Nota,
-    Guid LoteId);
+    MediaPonderada? Media,
+    IReadOnlyList<AreaDaAvaliacao> Areas);
 
 /// <summary>
 /// O contrato de leitura das avaliações da etapa. Só leitura: nenhum caminho altera ou apaga uma
@@ -22,8 +38,9 @@ public sealed record AvaliacaoVigente(
 public interface IAvaliacoesDaEtapaReader
 {
     /// <summary>
-    /// As avaliações do lote mais recente que contém a inscrição, no processo, etapa e edição escolhidos,
-    /// só das ofertas que a inscrição ainda concorre. Inscrição enviada depois do lote não aparece:
+    /// Uma avaliação por inscrição, oferta e edição escolhida na inscrição, da importação mais recente
+    /// que contém a inscrição, para as ofertas a que ela ainda concorre. A escolha da edição para o
+    /// cálculo não é feita nesta leitura. Inscrição enviada depois da importação não aparece:
     /// a ausência significa "aguarda importação", nunca nota zero. A falta de nota aparece como situação.
     /// </summary>
     Task<IReadOnlyList<AvaliacaoVigente>> ListarVigentesAsync(

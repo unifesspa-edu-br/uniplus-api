@@ -3,10 +3,12 @@ namespace Unifesspa.UniPlus.Selecao.IntegrationTests.NotasDoEnem;
 using AwesomeAssertions;
 
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
+using Unifesspa.UniPlus.Regras.Services;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 using Unifesspa.UniPlus.Selecao.Domain.Services;
+using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Readers;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Repositories;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.Inscricoes;
@@ -51,7 +53,11 @@ public sealed class VigenciaDosLotesDoEnemEmEmpateTests : IClassFixture<Inscrica
         IReadOnlyList<AvaliacaoVigente> avaliacoes = await new AvaliacoesDaEtapaReader(leitura).ListarVigentesAsync(cenario.Escopo.EtapaId, [cenario.InscricaoId]);
 
         lancamentos.Should().NotBeEmpty().And.OnlyContain(l => l.LoteId == cenario.RegistradoDepois.Id);
-        avaliacoes.Should().ContainSingle().Which.LoteId.Should().Be(cenario.RegistradoDepois.Id);
+        avaliacoes.Should().ContainSingle().Which.Media!.Valor.Should().Be(cenario.RegistradoDepois.Avaliacoes.Single().Nota);
+        IReadOnlyList<AreaDaAvaliacao> areas = avaliacoes.Single().Areas;
+        areas.Select(a => a.AreaCodigo).Should().Equal(AreaDoEnem.Todas);
+        areas.Select(a => a.Nota).Should().Equal(AreaDoEnem.Todas.Select(codigo =>
+            cenario.RegistradoDepois.Lancamentos.Single(l => l.ItemCodigo == codigo).Nota));
     }
 
     [Fact(DisplayName = "O último lote gravado prevalece mesmo com data de importação anterior")]
@@ -66,7 +72,7 @@ public sealed class VigenciaDosLotesDoEnemEmEmpateTests : IClassFixture<Inscrica
         (await new LancamentosDeNotaReader(leitura).ListarVigentesAsync(cenario.Escopo.EtapaId, [cenario.InscricaoId]))
             .Should().NotBeEmpty().And.OnlyContain(l => l.LoteId == cenario.RegistradoDepois.Id);
         (await new AvaliacoesDaEtapaReader(leitura).ListarVigentesAsync(cenario.Escopo.EtapaId, [cenario.InscricaoId]))
-            .Should().ContainSingle().Which.LoteId.Should().Be(cenario.RegistradoDepois.Id);
+            .Should().ContainSingle().Which.Media!.Valor.Should().Be(cenario.RegistradoDepois.Avaliacoes.Single().Nota);
     }
 
     private async Task<Cenario> RegistrarEmEmpateAsync(bool dataAnteriorNoUltimo = false)
@@ -82,7 +88,7 @@ public sealed class VigenciaDosLotesDoEnemEmEmpateTests : IClassFixture<Inscrica
             LoteCom(escopo, inscricao, oferta, 500m, new string('b', 64)),
             LoteCom(escopo, inscricao, oferta, 700m, new string('c', 64)));
         deIdMaior = dataAnteriorNoUltimo
-            ? LoteCom(escopo, inscricao, oferta, 500m, new string('d', 64), MesmoInstante.AddDays(1)) : deIdMaior;
+            ? LoteCom(escopo, inscricao, oferta, 900m, new string('d', 64), MesmoInstante.AddDays(1)) : deIdMaior;
         await SalvarAsync(_fixture, deIdMaior, deIdMenor);
         return new Cenario(escopo, inscricao, RegistradoAntes: deIdMaior, RegistradoDepois: deIdMenor);
     }
@@ -93,6 +99,7 @@ public sealed class VigenciaDosLotesDoEnemEmEmpateTests : IClassFixture<Inscrica
 
     private static LoteDeNotasDoEnem LoteCom(Escopo escopo, Guid inscricaoId, Guid ofertaId, decimal nota, string arquivoHash, DateTimeOffset? instante = null) =>
         NovoLote(
-            escopo, ComNota((inscricaoId, "240000000001", nota)), arquivoHash, instante ?? MesmoInstante,
-            avaliacoes: [new AvaliacaoApurada(inscricaoId, ofertaId, "TECNOLOGICA", SituacaoDaAvaliacao.Apurada, nota)]);
+            escopo, new([new InscritoComNota(inscricaoId, "240000000001", [.. AreaDoEnem.Todas.Select((codigo, indice) =>
+                new ResultadoDaAreaNoRetorno(codigo, nota + indice, SituacaoDaProvaNoEnem.Presente))])], [], []), arquivoHash, instante ?? MesmoInstante,
+            avaliacoes: [new AvaliacaoApurada(inscricaoId, ofertaId, "TECNOLOGICA", SituacaoDaAvaliacao.Apurada, new MediaPonderada((nota * 5m) + 10m, 5m))]);
 }
