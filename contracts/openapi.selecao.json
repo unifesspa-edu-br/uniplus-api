@@ -24337,7 +24337,8 @@
           "casasArredondamento": {
             "$ref": "#/components/schemas/DocumentoDaConfiguracaoComunsInteiroDe32Bits",
             "title": "Casas de arredondamento",
-            "description": "Casas decimais da nota arredondada. Ausente quando a classifica\u00E7\u00E3o \u00E9 importada.",
+            "maximum": 4,
+            "description": "Casas decimais da nota arredondada, no m\u00E1ximo 4. Ausente quando a classifica\u00E7\u00E3o \u00E9 importada.",
             "type": "integer",
             "minimum": 1
           },

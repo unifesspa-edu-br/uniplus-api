@@ -44,6 +44,7 @@ internal static class ErrosDaClassificacao
     [
         new("ConfiguracaoClassificacao.ArredondamentoObrigatorio", new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.configuracao_classificacao.arredondamento_obrigatorio", "Cálculo local exige regra de arredondamento")),
         new("ConfiguracaoClassificacao.CasasArredondamentoObrigatorio", new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.configuracao_classificacao.casas_arredondamento_obrigatorio", "Cálculo local exige casas decimais de arredondamento maior que zero")),
+        new("ConfiguracaoClassificacao.CasasArredondamentoAcimaDoMaximo", new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.configuracao_classificacao.casas_arredondamento_acima_do_maximo", "A precisão do arredondamento da classificação aceita no máximo 4 casas decimais.")),
         new("ConfiguracaoClassificacao.RegraNaoEncontrada", new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.configuracao_classificacao.regra_nao_encontrada", "Regra não encontrada no catálogo de regras")),
         new("ConfiguracaoClassificacao.RegraTipoInvalido", new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.configuracao_classificacao.regra_tipo_invalido", "A regra referenciada não é do tipo esperado")),
     ];

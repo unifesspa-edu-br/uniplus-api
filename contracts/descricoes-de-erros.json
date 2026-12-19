@@ -12367,11 +12367,24 @@
       ]
     },
     {
+      "codigo": "uniplus.nota_final.casas_alem_da_escala",
+      "requisitos": [],
+      "oQueAconteceu": [
+        "A nota final informada tem mais de quatro casas decimais."
+      ],
+      "comoResolver": [
+        "Informe uma nota com no máximo quatro casas decimais."
+      ],
+      "ondeAparece": [
+        "Operações que registram nota final"
+      ]
+    },
+    {
       "codigo": "uniplus.nota_final.negativa",
       "requisitos": [],
       "oQueAconteceu": [
         "A operação foi recusada porque a **nota final** informada é negativa.",
-        "A nota final não pode ser negativa e é arredondada para quatro casas decimais. Sua escala e seu significado dependem da forma como foi calculada."
+        "A nota final não pode ser negativa e aceita até quatro casas decimais. Sua escala e seu significado dependem da forma como foi calculada."
       ],
       "comoResolver": [
         "Informe um valor de nota final maior ou igual a zero. Se o valor negativo\nveio de um cálculo — subtração de pontos, por exemplo —, a causa provável\nestá na fórmula que produziu o resultado, não no registro da nota em si:\nconfira se o cálculo deveria ter aplicado um piso em zero antes de chegar\naqui."
@@ -17141,6 +17154,19 @@
       ],
       "comoResolver": [
         "Remova as declarações repetidas e mantenha uma para cada etapa."
+      ],
+      "ondeAparece": [
+        "Definição de classificação do processo seletivo"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.configuracao_classificacao.casas_arredondamento_acima_do_maximo",
+      "requisitos": [],
+      "oQueAconteceu": [
+        "A precisão do arredondamento da classificação aceita no máximo 4 casas decimais."
+      ],
+      "comoResolver": [
+        "Informe até 4 casas decimais para o arredondamento."
       ],
       "ondeAparece": [
         "Definição de classificação do processo seletivo"

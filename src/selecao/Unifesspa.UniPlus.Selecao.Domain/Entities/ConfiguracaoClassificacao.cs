@@ -49,6 +49,8 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 /// </remarks>
 public sealed class ConfiguracaoClassificacao : EntityBase, IParteDoProcesso
 {
+    public const int CasasArredondamentoMaximo = NotaFinal.Escala;
+
     public Guid ProcessoSeletivoId { get; private set; }
 
     /// <summary>Fórmula da nota final (<c>FORMULA_MEDIA_PONDERADA</c> ou <c>CLASSIFICACAO_IMPORTADA</c>).</summary>

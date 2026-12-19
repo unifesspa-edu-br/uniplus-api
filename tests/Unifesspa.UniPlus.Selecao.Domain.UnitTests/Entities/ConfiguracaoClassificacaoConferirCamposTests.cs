@@ -30,6 +30,23 @@ public sealed class ConfiguracaoClassificacaoConferirCamposTests
     private static (string? Campo, string Codigo)[] Recusas(CamposDaClassificacao campos) =>
         [.. ConfiguracaoClassificacao.ConferirCampos(campos).Select(static erro => (erro.Field, erro.Error.Code))];
 
+    [Fact]
+    public void CasasArredondamento_NoMaximo_Aceita() =>
+        Recusas(Local() with { CasasArredondamento = 4 }).Should().BeEmpty();
+
+    [Fact]
+    public void CasasArredondamento_AcimaDoMaximo_Recusa() =>
+        Recusas(Local() with { CasasArredondamento = 5 }).Should().Equal(
+            ("casasArredondamento", "ConfiguracaoClassificacao.CasasArredondamentoAcimaDoMaximo"));
+
+    [Fact]
+    public void CamposInvalidos_RecusaTodasAsCausasNaOrdem() =>
+        Recusas(Local() with { ArredondamentoDeclarado = false, CasasArredondamento = 5, EscalaNotaFinal = 0m })
+            .Should().Equal(
+                ("regraArredondamentoCodigo", "ConfiguracaoClassificacao.ArredondamentoObrigatorio"),
+                ("casasArredondamento", "ConfiguracaoClassificacao.CasasArredondamentoAcimaDoMaximo"),
+                ("escalaNotaFinal", "ConfiguracaoClassificacao.EscalaNotaFinalInvalida"));
+
     [Fact(DisplayName = "Campos coerentes não têm recusa")]
     public void CamposCoerentes_NaoRecusam() =>
         Recusas(Local()).Should().BeEmpty();

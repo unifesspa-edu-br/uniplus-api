@@ -30,12 +30,20 @@ public sealed class NotaFinalTests
     }
 
     [Fact]
-    public void Criar_DeveArredondarParaQuatroDecimais()
+    public void Criar_ComMaisDeQuatroCasas_Recusa()
     {
-        Result<NotaFinal> resultado = NotaFinal.Criar(7.123456789m);
+        Result<NotaFinal> resultado = NotaFinal.Criar(1.23456m);
 
-        resultado.IsSuccess.Should().BeTrue();
-        resultado.Value!.Valor.Should().Be(7.1235m);
+        resultado.Error!.Code.Should().Be("NotaFinal.CasasAlemDaEscala");
+    }
+
+    [Theory]
+    [InlineData("1.2345")]
+    [InlineData("1.23450")]
+    public void Criar_ComAteQuatroCasas_Aceita(string texto)
+    {
+        decimal valor = decimal.Parse(texto, System.Globalization.CultureInfo.InvariantCulture);
+        NotaFinal.Criar(valor).Value!.Valor.Should().Be(valor);
     }
 
     [Fact]

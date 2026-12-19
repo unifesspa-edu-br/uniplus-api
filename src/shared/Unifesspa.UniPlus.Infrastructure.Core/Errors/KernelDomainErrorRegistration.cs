@@ -50,6 +50,7 @@ internal sealed class KernelDomainErrorRegistration : IDomainErrorRegistration
         new("Email.Invalido", new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.email.invalido", "E-mail inválido")),
         new("NomeSocial.NomeCivilVazio", new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.nome_social.nome_civil_vazio", "Nome civil obrigatório")),
         new("NotaFinal.Negativa", new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.nota_final.negativa", "Nota final inválida")),
+        new("NotaFinal.CasasAlemDaEscala", new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.nota_final.casas_alem_da_escala", "Nota final inválida")),
         new("Percentual.ForaDeFaixa", new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.percentual.fora_de_faixa", "Percentual fora do intervalo permitido")),
     ];
 
