@@ -82,7 +82,7 @@ public sealed class LoteDeNotasDoEnemTests
     [Fact(DisplayName = "conflito com menos de duas linhas é recusado")]
     public void OcorrenciaConflito_ComUmaLinha_Recusa()
     {
-        Action registrar = () => OcorrenciaDoLoteDeNotas.Conflito(Guid.CreateVersion7(), Guid.CreateVersion7(), [3]);
+        Action registrar = () => OcorrenciaDoLoteDeNotas.Conflito(Guid.CreateVersion7(), new(Guid.CreateVersion7(), LotesDoEnemDeTeste.LinhasEmConflito(Areas(), 3)));
 
         registrar.Should().Throw<ArgumentException>();
     }

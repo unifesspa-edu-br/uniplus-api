@@ -3,6 +3,7 @@ namespace Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Kernel.Domain.Interfaces;
 using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
+using Unifesspa.UniPlus.Selecao.Domain.Services;
 
 /// <summary>
 /// O que não virou nota ao importar um lote. O inscrito é identificado pela inscrição. A linha de quem
@@ -13,6 +14,10 @@ public sealed class OcorrenciaDoLoteDeNotas : IForensicEntity
 {
     /// <summary>O tamanho máximo do nome gravado na linha sem inscrito.</summary>
     public const int TamanhoMaximoDoNome = 200;
+
+    private readonly List<LinhaDoConflitoDoRetorno> _linhasDoConflito = [];
+
+    public IReadOnlyCollection<LinhaDoConflitoDoRetorno> LinhasDoConflito => _linhasDoConflito.AsReadOnly();
 
     public Guid Id { get; private init; } = Guid.CreateVersion7();
 
@@ -55,19 +60,21 @@ public sealed class OcorrenciaDoLoteDeNotas : IForensicEntity
         };
     }
 
-    public static OcorrenciaDoLoteDeNotas Conflito(Guid loteId, Guid inscricaoId, IReadOnlyList<int> numerosDasLinhas)
+    public static OcorrenciaDoLoteDeNotas Conflito(Guid loteId, ConflitoDeLinhas conflito)
     {
         ArgumentOutOfRangeException.ThrowIfEqual(loteId, Guid.Empty);
-        ArgumentOutOfRangeException.ThrowIfEqual(inscricaoId, Guid.Empty);
-        ConferirLinhasEmConflito(numerosDasLinhas);
-
-        return new OcorrenciaDoLoteDeNotas
+        ArgumentNullException.ThrowIfNull(conflito);
+        ArgumentOutOfRangeException.ThrowIfEqual(conflito.InscricaoId, Guid.Empty, nameof(conflito));
+        ConferirLinhasEmConflito(conflito.NumerosDasLinhas);
+        OcorrenciaDoLoteDeNotas ocorrencia = new()
         {
             LoteId = loteId,
             Tipo = TipoDeOcorrenciaDoLote.Conflito,
-            InscricaoId = inscricaoId,
-            NumerosDasLinhas = [.. numerosDasLinhas],
+            InscricaoId = conflito.InscricaoId,
+            NumerosDasLinhas = [.. conflito.NumerosDasLinhas],
         };
+        ocorrencia._linhasDoConflito.AddRange(conflito.Linhas.Select(linha => LinhaDoConflitoDoRetorno.Criar(ocorrencia.Id, linha)));
+        return ocorrencia;
     }
 
     private static void ConferirCpfMascarado(string cpfMascarado)

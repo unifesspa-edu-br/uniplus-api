@@ -137,6 +137,6 @@ public sealed class LoteDeNotasDoEnem : IForensicEntity
     {
         _avaliacoes.AddRange(avaliacoes.Select(a => AvaliacaoDaEtapa.Registrar(Id, EtapaProcessoId, a)));
         _ocorrencias.AddRange(cruzamento.LinhasSemInscrito.Select(linha => OcorrenciaDoLoteDeNotas.LinhaSemInscrito(Id, linha.NumeroDaLinha, linha.CpfMascarado, linha.Nome, linha.Sexo)));
-        _ocorrencias.AddRange(cruzamento.Conflitos.Select(c => OcorrenciaDoLoteDeNotas.Conflito(Id, c.InscricaoId, c.NumerosDasLinhas)));
+        _ocorrencias.AddRange(cruzamento.Conflitos.Select(c => OcorrenciaDoLoteDeNotas.Conflito(Id, c)));
     }
 }
