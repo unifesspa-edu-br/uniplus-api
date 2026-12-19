@@ -1,0 +1,62 @@
+namespace Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Retificacao;
+
+using Unifesspa.UniPlus.Kernel.Results;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Cronograma;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Etapas;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.FasesEEtapas;
+
+/// <summary>Impede a retirada de bancas com designação ou ato praticado.</summary>
+public static class ConferenciaDosVinculosDasBancasRetiradas
+{
+    public static IReadOnlyList<FieldError> Conferir(IEnumerable<BancaRetirada> retiradas, DadosDaExecucao dados, CronogramaDoProcesso? cronograma = null, EtapasDoProcesso? etapas = null)
+    {
+        ArgumentNullException.ThrowIfNull(retiradas);
+        ArgumentNullException.ThrowIfNull(dados);
+        return Conferir(retiradas, dados.BancasComDesignacaoRegistrada, dados.BancasComDesignacaoEmMontagem, dados.AtosDasBancas, cronograma, etapas);
+    }
+
+    public static IReadOnlyList<FieldError> Conferir(IEnumerable<BancaRetirada> retiradas, IReadOnlySet<Guid> registradas, IReadOnlySet<Guid> emMontagem, AtosDasBancas atos, CronogramaDoProcesso? cronograma = null, EtapasDoProcesso? etapas = null)
+    {
+        ArgumentNullException.ThrowIfNull(retiradas);
+        ArgumentNullException.ThrowIfNull(registradas);
+        ArgumentNullException.ThrowIfNull(emMontagem);
+        ArgumentNullException.ThrowIfNull(atos);
+        List<FieldError> recusas = [];
+        foreach (BancaRetirada banca in retiradas)
+        {
+            if (registradas.Contains(banca.Id) || emMontagem.Contains(banca.Id))
+                recusas.Add(Recusa(banca, registradas, emMontagem));
+            List<string> tipos = TiposDeAto(banca, atos, cronograma, etapas);
+            if (tipos.Count > 0)
+                recusas.Add(RecusaPorAto(banca, tipos));
+        }
+        return recusas;
+    }
+
+    private static FieldError RecusaPorAto(BancaRetirada banca, List<string> tipos) =>
+        new(banca.Ponteiro, new DomainError(RetificacaoErrorCodes.BancaComAtoPraticadoNaoSai,
+            $"A {banca.Citacao} não pode ser retirada, pois já praticou ato: {string.Join(", ", tipos)}."));
+
+    private static List<string> TiposDeAto(BancaRetirada banca, AtosDasBancas atos, CronogramaDoProcesso? cronograma, EtapasDoProcesso? etapas)
+    {
+        List<string> tipos = [];
+        if (atos.ComDecisaoDaHomologacao.Contains(banca.Id)) tipos.Add("decisão da homologação das inscrições");
+        if (atos.ComPublicacao.Contains(banca.Id)) tipos.Add("publicação");
+        if (atos.ComEnvioAoInepGravado.Contains(banca.Id)) tipos.Add("envio ao INEP gerado");
+        if (cronograma is null || etapas is null) return tipos;
+        foreach ((_, Guid bancaId, Guid id) in BancaDaConsultaDoInep.EtapasAtendidas(cronograma, etapas))
+            if (bancaId == banca.Id && atos.EtapasComEnvioOuNotaDoInep.Contains(id))
+                tipos.Add($"envio ao INEP ou nota importada na etapa '{etapas.Etapas.First(e => e.Id == id).Nome}'");
+        return tipos;
+    }
+
+    private static FieldError Recusa(BancaRetirada banca, IReadOnlySet<Guid> registradas, IReadOnlySet<Guid> emMontagem)
+    {
+        bool registrada = registradas.Contains(banca.Id);
+        bool montagem = emMontagem.Contains(banca.Id);
+        string designacoes = registrada && montagem ? "designação registrada vigente ou futura e designação em montagem"
+            : registrada ? "designação registrada vigente ou futura" : "designação em montagem";
+        return new FieldError(banca.Ponteiro, new DomainError(RetificacaoErrorCodes.BancaComDesignacaoNaoSai,
+            $"A {banca.Citacao} não pode ser retirada, pois possui {designacoes}."));
+    }
+}

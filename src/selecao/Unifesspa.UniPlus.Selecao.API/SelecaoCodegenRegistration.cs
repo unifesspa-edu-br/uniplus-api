@@ -52,6 +52,7 @@ public static class SelecaoCodegenRegistration
     {
         opts.CodeGeneration.AlwaysUseServiceLocationFor<IComposicaoDaBancaRepository>();
         opts.CodeGeneration.AlwaysUseServiceLocationFor<IAtuacoesDaPessoaNasBancas>();
+        opts.CodeGeneration.AlwaysUseServiceLocationFor<IAtosPraticadosPelasBancas>();
         opts.CodeGeneration.AlwaysUseServiceLocationFor<IUnidadeDaFaseNaVersaoVigente>();
         opts.CodeGeneration.AlwaysUseServiceLocationFor<IVerificadorDeAcesso>();
         opts.CodeGeneration.AlwaysUseServiceLocationFor<IRegistroDaConsultaDeConta>();

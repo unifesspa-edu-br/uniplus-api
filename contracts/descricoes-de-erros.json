@@ -30586,6 +30586,20 @@
       ]
     },
     {
+      "codigo": "uniplus.selecao.retificacao.banca_com_ato_praticado_nao_sai",
+      "requisitos": [
+        "UNI-REQ-0106",
+        "UNI-REQ-0211"
+      ],
+      "oQueAconteceu": [
+        "A banca já decidiu a homologação de inscrições, gerou envio ao INEP ou publicou item do edital, ou houve envio ao INEP ou importação de nota na etapa que ela atende. Esses atos precisam continuar ligados à banca.",
+        "A recusa é **422**."
+      ],
+      "comoResolver": [
+        "Mantenha a banca no documento."
+      ]
+    },
+    {
       "codigo": "uniplus.selecao.retificacao.banca_com_designacao_nao_sai",
       "requisitos": [
         "UNI-REQ-0106",
