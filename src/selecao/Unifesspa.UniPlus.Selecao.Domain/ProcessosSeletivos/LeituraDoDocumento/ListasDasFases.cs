@@ -13,10 +13,8 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 /// </summary>
 internal static class ListasDasFases
 {
-    internal static IEnumerable<OrigemNoDocumento> Origens(IReadOnlyList<FaseLida> lidas, OrigemNoDocumento posicoes, int anteriores = 0)
+    internal static IEnumerable<OrigemNoDocumento> Origens(IReadOnlyList<FaseLida> lidas, IReadOnlyDictionary<int, int> canonicaPorOrigem)
     {
-        Dictionary<int, int> canonicaPorOrigem = PartesRecusadasDasFases.PosicoesCanonicas(lidas, posicoes, anteriores);
-
         return lidas
             .Where(static lida => lida.Fase is not null)
             .SelectMany(lida => Listas($"fases[{canonicaPorOrigem[lida.PosicaoNoDocumento]}]", lida.Itens)

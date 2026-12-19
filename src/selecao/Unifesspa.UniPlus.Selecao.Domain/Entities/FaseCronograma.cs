@@ -297,6 +297,9 @@ public sealed class FaseCronograma : EntityBase, IParteDoProcesso, IPeriodoDaFas
     internal void RetificarPeriodo(DateTimeOffset? inicio, DateTimeOffset? fim) =>
         DefinirCronograma(DecisoesDeCronograma() with { Inicio = inicio, Fim = fim });
 
+    internal void RetificarOrdem(int ordem) =>
+        DefinirCronograma(DecisoesDeCronograma() with { Ordem = ordem });
+
     private OrigemDoTipoDeFase OrigemDoTipoDeFase() => new(
         TipoFaseOrigemId, Codigo, OrigemData, AgrupaEtapas, PermitePedidoDeReenvio, ColetaInscricao, ColetaSolicitacaoIsencao, OrganizadaEmChamadas)
     { Nome = TipoFaseNome };

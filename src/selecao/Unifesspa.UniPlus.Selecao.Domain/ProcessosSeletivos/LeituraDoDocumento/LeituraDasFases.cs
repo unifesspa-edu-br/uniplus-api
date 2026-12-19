@@ -19,14 +19,17 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 internal static class LeituraDasFases
 {
     internal static FasesLidas Ler(IReadOnlyList<FaseNoDocumento> fases, CadastrosCitadosNoDocumento cadastros, int ordemInicial = 1,
-        FasesLidas? existentes = null, IReadOnlyList<int>? posicoesExistentes = null)
+        FasesLidas? existentes = null, IReadOnlyList<int>? posicoesExistentes = null, OrdensDasFasesDaRetificacao? ordens = null)
     {
-        FaseLida[] lidas = [.. fases.Select((fase, indice) => LerFase(fase, cadastros,
-            posicoesExistentes is null ? ordemInicial : ordemInicial + indice - fase.PosicaoNoDocumento))];
-        FasesLidas adotadas = NaOrdemDaConfiguracao(lidas, existentes, posicoesExistentes);
+        FaseLida[] lidas = [.. fases.Select((fase, indice) => LerFase(fase, cadastros, OrdemInicial(fase, indice, ordemInicial, posicoesExistentes, ordens)))];
+        FasesLidas adotadas = NaOrdemDaConfiguracao(lidas, existentes, posicoesExistentes, ordens);
         FaseLida[] finais = [.. lidas.Select((lida, indice) => LerReferencia(lida, fases[indice], adotadas))];
-        return NaOrdemDaConfiguracao(finais, existentes, posicoesExistentes) with { AssinantesDasFasesNaoAdotadas = AssinantesNaoAdotados(finais) };
+        return NaOrdemDaConfiguracao(finais, existentes, posicoesExistentes, ordens) with { AssinantesDasFasesNaoAdotadas = AssinantesNaoAdotados(finais) };
     }
+
+    private static int OrdemInicial(FaseNoDocumento fase, int indice, int inicial, IReadOnlyList<int>? posicoes, OrdensDasFasesDaRetificacao? ordens) =>
+        ordens is not null && ordens.Novas.TryGetValue(fase.Chave, out int ordem)
+            ? ordem - fase.PosicaoNoDocumento : posicoes is null ? inicial : inicial + indice - fase.PosicaoNoDocumento;
 
     private static IReadOnlyList<AssinantesDeFaseNaoAdotada> AssinantesNaoAdotados(IEnumerable<FaseLida> fases) =>
         [.. fases.Where(static fase => fase.Fase is null && fase.AssinantesNoDocumento is not null).Select(AssinantesDeFaseNaoAdotada.De)];
@@ -79,27 +82,39 @@ internal static class LeituraDasFases
             FaseCronogramaErrorCodes.TipoFaseNaoEncontrado,
             "O tipo de fase citado pela fase não existe no catálogo ou foi removido."));
 
-    private static FasesLidas NaOrdemDaConfiguracao(IReadOnlyList<FaseLida> lidas, FasesLidas? existentes, IReadOnlyList<int>? posicoesExistentes)
+    private static FasesLidas NaOrdemDaConfiguracao(FaseLida[] lidas, FasesLidas? existentes, IReadOnlyList<int>? posicoesExistentes, OrdensDasFasesDaRetificacao? ordens)
     {
         (FaseCronograma Fase, int Posicao)[] adotadas = [.. lidas.Where(static lida => lida.Fase is not null).Select(static lida => (lida.Fase!, lida.PosicaoNoDocumento))];
         IReadOnlyList<FaseCronograma> mantidas = existentes is null ? [] : existentes.Fases;
-        OrigemNoDocumento posicoes = PosicoesDasInclusoes.Montar(CronogramaDoProcesso.ListaDasFases, adotadas, OrdemDaConfiguracao.Fases, posicoesExistentes);
+        (IReadOnlyList<FaseCronograma> Fases, IReadOnlyList<int> Posicoes)? alinhadas = ordens?.Alinhar(mantidas, adotadas);
+        OrigemNoDocumento posicoes = alinhadas is null ? PosicoesDasInclusoes.Montar(CronogramaDoProcesso.ListaDasFases, adotadas, OrdemDaConfiguracao.Fases, posicoesExistentes)
+            : OrigemNoDocumento.DasPosicoes(new Dictionary<string, IReadOnlyList<int>>(StringComparer.Ordinal) { [CronogramaDoProcesso.ListaDasFases] = alinhadas.Value.Posicoes });
 
+        return ReunirFases(lidas, existentes, adotadas, mantidas, alinhadas, posicoes);
+    }
+
+    private static FasesLidas ReunirFases(FaseLida[] lidas, FasesLidas? existentes, (FaseCronograma Fase, int Posicao)[] adotadas,
+        IReadOnlyList<FaseCronograma> mantidas, (IReadOnlyList<FaseCronograma> Fases, IReadOnlyList<int> Posicoes)? alinhadas, OrigemNoDocumento posicoes)
+    {
         Dictionary<string, string> codigoPelaChave = CodigoPelaChave(adotadas, existentes);
         return new(
-            [.. mantidas, .. OrdemDaConfiguracao.Fases(adotadas.Select(static par => par.Fase))],
+            alinhadas?.Fases ?? [.. mantidas, .. OrdemDaConfiguracao.Fases(adotadas.Select(static par => par.Fase))],
             codigoPelaChave,
             ChavesDasPartesLidas.IdPelaChave(mantidas.Select(static fase => (fase.Chave.Valor, fase.Id)).Concat(adotadas.Select(static par => (par.Fase.Chave.Valor, par.Fase.Id)))),
             ChavesRecusadas(lidas, codigoPelaChave),
-            OrigemDasFases(lidas, posicoes, mantidas.Count))
+            OrigemDasFases(lidas, posicoes, alinhadas is null
+                ? PartesRecusadasDasFases.PosicoesCanonicas(lidas, posicoes, mantidas.Count) : PosicoesPorOrigem(alinhadas.Value.Posicoes)))
         {
             ConferenciasDasBancas = new([.. lidas.Where(static lida => lida.Fase is not null).SelectMany(static lida => lida.Itens.Bancas.Select(static banca => banca.Conferencia))]),
         };
     }
 
-    private static OrigemNoDocumento OrigemDasFases(IReadOnlyList<FaseLida> lidas, OrigemNoDocumento posicoes, int anteriores) =>
-        OrigemNoDocumento.Reunir([posicoes, OrigemNoDocumento.SoComPartesRecusadas(PartesRecusadasDasFases.De(lidas, posicoes, anteriores)),
-            .. ListasDasFases.Origens(lidas, posicoes, anteriores)]);
+    private static Dictionary<int, int> PosicoesPorOrigem(IReadOnlyList<int> finais) =>
+        finais.Select(static (posicao, indice) => (posicao, indice)).ToDictionary(static par => par.posicao, static par => par.indice);
+
+    private static OrigemNoDocumento OrigemDasFases(IReadOnlyList<FaseLida> lidas, OrigemNoDocumento posicoes, IReadOnlyDictionary<int, int> posicoesPorOrigem) =>
+        OrigemNoDocumento.Reunir([posicoes, OrigemNoDocumento.SoComPartesRecusadas(PartesRecusadasDasFases.De(lidas, posicoes, posicoesPorOrigem)),
+            .. ListasDasFases.Origens(lidas, posicoesPorOrigem)]);
 
     private static Dictionary<string, string> CodigoPelaChave(IEnumerable<(FaseCronograma Fase, int Posicao)> adotadas, FasesLidas? existentes)
     {

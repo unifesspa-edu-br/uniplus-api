@@ -42,8 +42,16 @@ internal sealed record PlanoAplicadoDaRetificacao(
         RetificarRegrasDasBancas();
         RetificarImpedimentosDasBancas();
         RetificarPeriodos();
+        RetificarOrdensDasFases();
         RetificarObrigatoriedades();
         RetificarOpcoesDeEnvio();
+    }
+
+    private void RetificarOrdensDasFases()
+    {
+        if (Plano.Inclusoes is not { } inclusoes) return;
+        foreach (FaseCronograma fase in Declaracao.Cronograma.CronogramaFases.Where(fase => inclusoes.OrdensDasFasesMantidas.ContainsKey(fase.Id)))
+            fase.RetificarOrdem(inclusoes.OrdensDasFasesMantidas[fase.Id]);
     }
 
     private void RetificarAssinantesDasFases()

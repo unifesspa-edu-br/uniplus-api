@@ -33,8 +33,37 @@ public sealed class InclusoesDaRetificacaoTests
     {
         InclusoesLidas lidas = Ler(Documento(Fase(0, "existente"), Fase(1, "nova", "RESULTADO")));
         lidas.Fases.Should().ContainSingle().Which.Ordem.Should().Be(2);
+        lidas.OrdensDasFasesMantidas.Should().BeEmpty();
         lidas.Origem.PosicaoDeOrigem("fases", 1).Should().Be(1);
     }
+
+    [Theory]
+    [InlineData("a,b,c,d", "a,n,c,d", "a:1,n:2,c:3,d:4", "")]
+    [InlineData("a,b", "a,n,b", "a:1,n:2,b:3", "b:3")]
+    [InlineData("a,b", "n,a,b", "n:1,a:2,b:3", "a:2,b:3")]
+    [InlineData("a,b", "a,n,m,b", "a:1,n:2,m:3,b:4", "b:4")]
+    [InlineData("a,b", "b,n,a", "b:2,n:3,a:1", "")]
+    public void Ler_FasesNoDocumento_CalculaOrdensDasNovasEDasMantidas(string baseTexto, string documentoTexto, string esperado, string alteradas)
+    {
+        ArgumentNullException.ThrowIfNull(baseTexto);
+        ArgumentNullException.ThrowIfNull(documentoTexto);
+        ArgumentNullException.ThrowIfNull(esperado);
+        ArgumentNullException.ThrowIfNull(alteradas);
+        FaseNoDocumento[] baseFases = Declarar(baseTexto);
+        ConfiguracaoDeclarada configuracao = Configuracao(DocumentoLidoDeTeste.Ler(Documento(baseFases)));
+        FaseCronograma[] existentes = [.. configuracao.Cronograma.CronogramaFases];
+        InclusoesLidas lidas = InclusoesDaRetificacao.Ler(Documento(Declarar(documentoTexto)), CadastrosCompletos(), configuracao);
+        Dictionary<string, int> ordens = existentes.Concat(lidas.Fases).Where(f => documentoTexto.Split(',').Contains(f.Chave.Valor, StringComparer.Ordinal))
+            .ToDictionary(f => f.Chave.Valor, f => lidas.OrdensDasFasesMantidas.GetValueOrDefault(f.Id, f.Ordem), StringComparer.Ordinal);
+        ordens.Should().BeEquivalentTo(Interpretar(esperado));
+        lidas.OrdensDasFasesMantidas.Should().BeEquivalentTo(Interpretar(alteradas).ToDictionary(p => existentes.Single(f => f.Chave.Valor == p.Key).Id, p => p.Value));
+    }
+
+    private static FaseNoDocumento[] Declarar(string texto) =>
+        [.. texto.Split(',').Select((chave, posicao) => Fase(posicao, chave, posicao == 0 ? "INSCRICAO" : "RESULTADO"))];
+
+    private static Dictionary<string, int> Interpretar(string texto) => texto.Length == 0 ? new(StringComparer.Ordinal) :
+        texto.Split(',').Select(par => par.Split(':')).ToDictionary(par => par[0], par => int.Parse(par[1], System.Globalization.CultureInfo.InvariantCulture), StringComparer.Ordinal);
 
     [Fact]
     public void Ler_FaseNovaComAssinantes_LevaListaAInclusao()
@@ -45,12 +74,14 @@ public sealed class InclusoesDaRetificacaoTests
     }
 
     [Fact]
-    public void Ler_FaseNovaNoMeio_ReposicionaAoFim()
+    public void Ler_FaseNovaNoMeio_OcupaAPosicaoDoDocumento()
     {
-        InclusoesLidas lidas = Ler(Documento(Fase(0, "nova", "RESULTADO"), Fase(1, "existente")));
-        lidas.Fases.Should().ContainSingle().Which.Ordem.Should().Be(2);
-        lidas.Origem.PosicaoDeOrigem("fases", 1).Should().Be(0);
-        lidas.Origem.PosicaoDeOrigem("fases", 0).Should().Be(1);
+        ConfiguracaoDeclarada configuracao = ConfiguracaoExistente();
+        InclusoesLidas lidas = InclusoesDaRetificacao.Ler(Documento(Fase(0, "nova", "RESULTADO"), Fase(1, "existente")), CadastrosCompletos(), configuracao);
+        lidas.Fases.Should().ContainSingle().Which.Ordem.Should().Be(1);
+        lidas.OrdensDasFasesMantidas.Should().ContainSingle().Which.Should().Be(new KeyValuePair<Guid, int>(configuracao.Cronograma.CronogramaFases.Single().Id, 2));
+        lidas.Origem.PosicaoDeOrigem("fases", 1).Should().Be(1);
+        lidas.Origem.PosicaoDeOrigem("fases", 0).Should().Be(0);
     }
 
     [Theory]
@@ -86,7 +117,7 @@ public sealed class InclusoesDaRetificacaoTests
     public void Ler_ParteNovaComUnidadeInexistente_UsaPosicoesCanonicaEEnviada()
     {
         InclusoesLidas lidas = Ler(Documento(Fase(0, "nova", "RESULTADO", "AUSENTE"), Fase(1, "existente")));
-        lidas.Recusas.Should().ContainSingle().Which.Caminho.Should().Be("fases[1].unidadeResponsavel");
+        lidas.Recusas.Should().ContainSingle().Which.Caminho.Should().Be("fases[0].unidadeResponsavel");
         lidas.Recusas.Single().Causa.Field.Should().Be("/cronograma/fases/0/unidadeResponsavelCodigo");
     }
 
@@ -148,6 +179,8 @@ public sealed class InclusoesDaRetificacaoTests
         InclusoesLidas lidas = InclusoesDaRetificacao.Ler(Documento(nova, Fase(1, "existente")), CadastrosCompletos(), basePublicada);
         AndamentoDasFases andamento = new(
             basePublicada.Cronograma.CronogramaFases, [], new() { Instante = LidoEm, FasesIniciadas = new([]), ItensPublicados = new HashSet<IdentidadeDoItemDoEdital>() });
+        foreach (FaseCronograma fase in basePublicada.Cronograma.CronogramaFases.Where(fase => lidas.OrdensDasFasesMantidas.ContainsKey(fase.Id)))
+            fase.RetificarOrdem(lidas.OrdensDasFasesMantidas[fase.Id]);
         IReadOnlyList<FieldError> erros = ConferenciaDosPrazosDaRetificacao.Conferir(
             [.. basePublicada.Cronograma.CronogramaFases, .. lidas.Fases], [], andamento);
         Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.FasesEEtapas.PonteiroNoDocumento.Converter(erros, lidas.Origem)
