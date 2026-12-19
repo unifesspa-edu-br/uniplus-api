@@ -55,6 +55,14 @@ public sealed class ConjuntoApuradoTests
     }
 
     [Fact]
+    public void De_CondicaoNaoDisponivel_IndicaEnquadramentoIndisponivel()
+    {
+        LinhaApurada linha = LinhaApurada.De("C", new InscricaoNaoApurada(Guid.NewGuid(),
+            new DomainError(HomologacaoDasInscricoesErrorCodes.CondicaoNaoDisponivel, "interno")));
+        linha.Causa.Should().Be(CausaDaRecusaDaApuracao.EnquadramentoIndisponivel);
+    }
+
+    [Fact]
     public void De_EvidenciaNaoLida_TraduzCodigo()
     {
         LinhaApurada linha = LinhaApurada.De("C", new InscricaoNaoApurada(Guid.NewGuid(),
