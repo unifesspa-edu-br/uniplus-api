@@ -29,7 +29,7 @@ public sealed class RecusaIndividualDaConsultaTests(CascadingFixture fixture)
     {
         await using CenarioDaConsultaComPostgres cenario = await CenarioDasAlternativas.CriarAsync(fixture, comEnquadramento: true);
         Guid[] ids = await InscricoesComVersaoAusenteAsync(cenario);
-        ResultadoDaApuracaoPaginada<ApuracaoDaInscricaoDto> pagina = await cenario.ConsultarAsync(cenario.Pedido(sugestao: SugestaoPedida.SemSugestao));
+        ResultadoDaApuracaoPaginada<ApuracaoDaInscricaoDto> pagina = await cenario.ConsultarAsync(cenario.Pedido(sugestao: SugestaoNaApuracao.SemSugestao));
         pagina.Total.Should().Be(1);
         pagina.Itens.Should().ContainSingle().Which.InscricaoId.Should().Be(ids[1]);
     }

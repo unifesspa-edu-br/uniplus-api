@@ -8,9 +8,9 @@ using Unifesspa.UniPlus.Selecao.Application.Services.ConsultaDaApuracao;
 /// <summary>Parâmetros da consulta da apuração.</summary>
 public sealed class PedidoDaApuracao
 {
-    [FromQuery(Name = "sugestao"), AceitaCodigosDe<SugestaoPedida>]
+    [FromQuery(Name = "sugestao"), AceitaCodigosDe<SugestaoNaApuracao>]
     public string? Sugestao { get; set; }
-    [FromQuery(Name = "situacaoDoParecer"), AceitaCodigosDe<SituacaoDoParecerPedida>]
+    [FromQuery(Name = "situacaoDoParecer"), AceitaCodigosDe<SituacaoDoParecerNaApuracao>]
     public string? SituacaoDoParecer { get; set; }
     [FromQuery(Name = "numeroDaInscricao")]
     public string? NumeroDaInscricao { get; set; }

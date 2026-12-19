@@ -13,10 +13,10 @@ public sealed class FiltrosDaConsultaComPostgresTests(CascadingFixture fixture)
 {
     [Theory]
     [InlineData(null, 5)]
-    [InlineData(SugestaoPedida.NaoDeferir, 5)]
-    [InlineData(SugestaoPedida.Deferir, 0)]
-    [InlineData(SugestaoPedida.SemSugestao, 0)]
-    public async Task Consultar_SugestaoFiltrada_RetornaTotalCorrespondente(SugestaoPedida? sugestao, int total)
+    [InlineData(SugestaoNaApuracao.NaoDeferir, 5)]
+    [InlineData(SugestaoNaApuracao.Deferir, 0)]
+    [InlineData(SugestaoNaApuracao.SemSugestao, 0)]
+    public async Task Consultar_SugestaoFiltrada_RetornaTotalCorrespondente(SugestaoNaApuracao? sugestao, int total)
     {
         await using CenarioDaConsultaComPostgres cenario = await CenarioDaConsultaComPostgres.CriarAsync(fixture);
         await cenario.InscreverAsync(5);

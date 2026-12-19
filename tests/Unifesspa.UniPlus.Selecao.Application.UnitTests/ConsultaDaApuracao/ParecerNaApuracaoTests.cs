@@ -15,22 +15,22 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 public sealed class ParecerNaApuracaoTests
 {
     [Theory]
-    [InlineData(SituacaoDoParecerPedida.ComParecer, true, true)]
-    [InlineData(SituacaoDoParecerPedida.ComParecer, false, false)]
-    [InlineData(SituacaoDoParecerPedida.SemParecer, true, false)]
-    [InlineData(SituacaoDoParecerPedida.SemParecer, false, true)]
-    public void Admite_SituacaoDoParecer_SelecionaLinhaComProposta(SituacaoDoParecerPedida situacao, bool existe, bool esperado)
+    [InlineData(SituacaoDoParecerNaApuracao.ComParecer, true, true)]
+    [InlineData(SituacaoDoParecerNaApuracao.ComParecer, false, false)]
+    [InlineData(SituacaoDoParecerNaApuracao.SemParecer, true, false)]
+    [InlineData(SituacaoDoParecerNaApuracao.SemParecer, false, true)]
+    public void Admite_SituacaoDoParecer_SelecionaLinhaComProposta(SituacaoDoParecerNaApuracao situacao, bool existe, bool esperado)
     {
         LinhaApurada linha = Proposta(existe ? Parecer() : null);
         new FiltroDaApuracao(null, situacao, null).Admite(linha).Should().Be(esperado);
     }
 
     [Theory]
-    [InlineData(SituacaoDoParecerPedida.ComParecer, true, true)]
-    [InlineData(SituacaoDoParecerPedida.ComParecer, false, false)]
-    [InlineData(SituacaoDoParecerPedida.SemParecer, true, false)]
-    [InlineData(SituacaoDoParecerPedida.SemParecer, false, true)]
-    public void Admite_SituacaoDoParecer_SelecionaLinhaRecusada(SituacaoDoParecerPedida situacao, bool existe, bool esperado)
+    [InlineData(SituacaoDoParecerNaApuracao.ComParecer, true, true)]
+    [InlineData(SituacaoDoParecerNaApuracao.ComParecer, false, false)]
+    [InlineData(SituacaoDoParecerNaApuracao.SemParecer, true, false)]
+    [InlineData(SituacaoDoParecerNaApuracao.SemParecer, false, true)]
+    public void Admite_SituacaoDoParecer_SelecionaLinhaRecusada(SituacaoDoParecerNaApuracao situacao, bool existe, bool esperado)
     {
         LinhaApurada linha = Recusa(existe ? Parecer() : null);
         linha.Causa.Should().NotBeNull();

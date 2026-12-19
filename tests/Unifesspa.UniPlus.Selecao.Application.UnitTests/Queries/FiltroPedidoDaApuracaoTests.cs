@@ -12,18 +12,18 @@ public sealed class FiltroPedidoDaApuracaoTests
     [Theory]
     [InlineData(null, null)]
     [InlineData("", null)]
-    [InlineData("DEFERIR", SugestaoPedida.Deferir)]
-    [InlineData("NAO_DEFERIR", SugestaoPedida.NaoDeferir)]
-    [InlineData("SEM_SUGESTAO", SugestaoPedida.SemSugestao)]
-    public void Resolver_SugestaoValida_DevolveFiltro(string? texto, SugestaoPedida? esperado) =>
+    [InlineData("DEFERIR", SugestaoNaApuracao.Deferir)]
+    [InlineData("NAO_DEFERIR", SugestaoNaApuracao.NaoDeferir)]
+    [InlineData("SEM_SUGESTAO", SugestaoNaApuracao.SemSugestao)]
+    public void Resolver_SugestaoValida_DevolveFiltro(string? texto, SugestaoNaApuracao? esperado) =>
         FiltroPedidoDaApuracao.Resolver(texto, null, null).Value!.Sugestao.Should().Be(esperado);
 
     [Theory]
     [InlineData(null, null)]
     [InlineData("", null)]
-    [InlineData("SEM_PARECER", SituacaoDoParecerPedida.SemParecer)]
-    [InlineData("COM_PARECER", SituacaoDoParecerPedida.ComParecer)]
-    public void Resolver_SituacaoValida_DevolveFiltro(string? texto, SituacaoDoParecerPedida? esperado) =>
+    [InlineData("SEM_PARECER", SituacaoDoParecerNaApuracao.SemParecer)]
+    [InlineData("COM_PARECER", SituacaoDoParecerNaApuracao.ComParecer)]
+    public void Resolver_SituacaoValida_DevolveFiltro(string? texto, SituacaoDoParecerNaApuracao? esperado) =>
         FiltroPedidoDaApuracao.Resolver(null, texto, null).Value!.SituacaoDoParecer.Should().Be(esperado);
 
     [Theory]
@@ -56,10 +56,10 @@ public sealed class FiltroPedidoDaApuracaoTests
     [Fact]
     public void Codigos_ValoresDosFiltros_CorrespondemAoContrato()
     {
-        SugestaoPedida.Deferir.Codigo().Should().Be("DEFERIR");
-        SugestaoPedida.NaoDeferir.Codigo().Should().Be("NAO_DEFERIR");
-        SugestaoPedida.SemSugestao.Codigo().Should().Be("SEM_SUGESTAO");
-        SituacaoDoParecerPedida.SemParecer.Codigo().Should().Be("SEM_PARECER");
-        SituacaoDoParecerPedida.ComParecer.Codigo().Should().Be("COM_PARECER");
+        SugestaoNaApuracao.Deferir.Codigo().Should().Be("DEFERIR");
+        SugestaoNaApuracao.NaoDeferir.Codigo().Should().Be("NAO_DEFERIR");
+        SugestaoNaApuracao.SemSugestao.Codigo().Should().Be("SEM_SUGESTAO");
+        SituacaoDoParecerNaApuracao.SemParecer.Codigo().Should().Be("SEM_PARECER");
+        SituacaoDoParecerNaApuracao.ComParecer.Codigo().Should().Be("COM_PARECER");
     }
 }

@@ -59,7 +59,7 @@ public sealed class IdentificadoresDaApuracaoTests
     public async Task Listar_MesmoFiltro_RetornaMesmosIdentificadoresETotal()
     {
         (ConsultaDaApuracaoDaHomologacao servico, ConsultarApuracaoDaHomologacaoQuery query) = await PrepararAsync(Pessoa());
-        query = query with { Pedido = query.Pedido with { Filtro = query.Pedido.Filtro with { Sugestao = SugestaoPedida.Deferir } } };
+        query = query with { Pedido = query.Pedido with { Filtro = query.Pedido.Filtro with { Sugestao = SugestaoNaApuracao.Deferir } } };
         Result<ResultadoDaApuracaoPaginada<ApuracaoDaInscricaoDto>> completa = await servico.ConsultarAsync(query, CancellationToken.None);
         Result<ResultadoDaApuracaoPaginada<IdentificadorDaInscricaoDto>> enxuta = await servico.ListarIdentificadoresAsync(Identificadores(query), CancellationToken.None);
         enxuta.Value!.Itens.Select(static item => item.InscricaoId).Should().Equal(completa.Value!.Itens.Select(static item => item.InscricaoId));
@@ -73,7 +73,7 @@ public sealed class IdentificadoresDaApuracaoTests
         Guid recusada = Guid.Parse("00000000-0000-0000-0000-000000000003");
         PrepararInscricaoRecusada(recusada);
         Result<ResultadoDaApuracaoPaginada<IdentificadorDaInscricaoDto>> resultado = await servico.ListarIdentificadoresAsync(
-            Identificadores(query with { Pedido = query.Pedido with { Filtro = query.Pedido.Filtro with { Sugestao = SugestaoPedida.Deferir } } }), CancellationToken.None);
+            Identificadores(query with { Pedido = query.Pedido with { Filtro = query.Pedido.Filtro with { Sugestao = SugestaoNaApuracao.Deferir } } }), CancellationToken.None);
         resultado.Value!.Itens.Select(static item => item.InscricaoId).Should().Equal(_primeira);
         resultado.Value.Total.Should().Be(1);
     }
