@@ -3,6 +3,9 @@ namespace Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Retificacao;
 /// <summary>Os códigos de recusa das condições da retificação (UNI-REQ-0211, UNI-REQ-0212).</summary>
 public static class RetificacaoErrorCodes
 {
+    /// <summary>A linha de remanejamento diverge da publicada.</summary>
+    public const string RemanejamentoPublicadoAlterado = "Retificacao.RemanejamentoPublicadoAlterado";
+
     public const string PrazoVencidoAindaEmEncerramento = "Retificacao.PrazoVencidoAindaEmEncerramento";
 
     /// <summary>Uma configuração de fase em andamento que não pode mudar foi alterada.</summary>

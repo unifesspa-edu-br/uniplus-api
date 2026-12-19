@@ -30966,6 +30966,19 @@
       ]
     },
     {
+      "codigo": "uniplus.selecao.retificacao.remanejamento_publicado_alterado",
+      "requisitos": [
+        "UNI-REQ-0106",
+        "UNI-REQ-0211"
+      ],
+      "oQueAconteceu": [
+        "O remanejamento já publicado foi alterado na retificação. A recusa é 422 e aponta a linha alterada ou a lista quando uma linha está ausente."
+      ],
+      "comoResolver": [
+        "Para cada origem já publicada, mantenha os destinos antigos na mesma ordem, seguidos do destino final."
+      ]
+    },
+    {
       "codigo": "uniplus.selecao.retificacao.termino_da_inscricao_antecipado",
       "requisitos": [
         "UNI-REQ-0106",
