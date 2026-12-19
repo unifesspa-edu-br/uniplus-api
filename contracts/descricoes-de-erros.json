@@ -25187,7 +25187,7 @@
     {
       "codigo": "uniplus.selecao.notas_do_enem.fora_do_periodo_da_fase",
       "requisitos": [
-        "UNI-REQ-0341",
+        "UNI-REQ-0339",
         "UNI-REQ-0649"
       ],
       "oQueAconteceu": [
