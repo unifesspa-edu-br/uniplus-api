@@ -114,8 +114,8 @@ internal sealed class CenarioDaConsultaComPostgres(AsyncServiceScope escopo,
 
     public ConsultarApuracaoDaHomologacaoQuery Pedido(PedidoDaPaginaDaApuracao? pagina = null,
         SugestaoPedida sugestao = SugestaoPedida.Todas, string? numero = null) =>
-        new(processo.ProcessoId, ato.Fase.FaseId, ato.Vinculos.BancaId, ato, new(sugestao, SituacaoDoParecerPedida.Todas, numero),
-            pagina ?? new(null, null, 3, PaginationDirection.Next));
+        new(new(processo.ProcessoId, ato.Fase.FaseId, ato.Vinculos.BancaId, ato, new(sugestao, SituacaoDoParecerPedida.Todas, numero),
+            pagina ?? new(null, null, 3, PaginationDirection.Next)));
 
     public async Task<ResultadoDaApuracaoPaginada<ApuracaoDaInscricaoDto>> ConsultarAsync(ConsultarApuracaoDaHomologacaoQuery? pedido = null)
     {

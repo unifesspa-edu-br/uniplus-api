@@ -52,8 +52,8 @@ public sealed class PaginacaoDaConsultaTests
         (string chave, Guid id) = primeira.Value!.Proximo!.Value;
         query = query with
         {
-            Filtro = query.Filtro with { SituacaoDoParecer = SituacaoDoParecerPedida.SemParecer },
-            Pagina = new(id, chave, 1, PaginationDirection.Next)
+            Pedido = query.Pedido with { Filtro = query.Pedido.Filtro with { SituacaoDoParecer = SituacaoDoParecerPedida.SemParecer },
+                Pagina = new(id, chave, 1, PaginationDirection.Next) }
         };
         Func<Task> consultar = async () => await servico.ConsultarAsync(query, CancellationToken.None);
         await consultar.Should().ThrowAsync<CursorAnchorMismatchException>();
@@ -64,7 +64,7 @@ public sealed class PaginacaoDaConsultaTests
     {
         DecisoesDeAcessoDeTeste pessoa = Pessoa();
         (ConsultaDaApuracaoDaHomologacao servico, ConsultarApuracaoDaHomologacaoQuery query) = await PrepararAsync(pessoa);
-        query = query with { Pagina = new(_primeira, "outra-forma", 1, PaginationDirection.Next) };
+        query = query with { Pedido = query.Pedido with { Pagina = new(_primeira, "outra-forma", 1, PaginationDirection.Next) } };
         Func<Task> consultar = async () => await servico.ConsultarAsync(query, CancellationToken.None);
         await consultar.Should().ThrowAsync<CursorAnchorMismatchException>();
         await pessoa.Verificador.DidNotReceiveWithAnyArgs().RegistrarParaCadaAsync(default!, default!, default!, default, default);
@@ -87,7 +87,7 @@ public sealed class PaginacaoDaConsultaTests
     {
         DecisoesDeAcessoDeTeste pessoa = Pessoa();
         (ConsultaDaApuracaoDaHomologacao servico, ConsultarApuracaoDaHomologacaoQuery query) = await PrepararAsync(pessoa);
-        Result<ResultadoDaApuracaoPaginada<ApuracaoDaInscricaoDto>> resultado = await servico.ConsultarAsync(query with { Filtro = query.Filtro with { Sugestao = SugestaoPedida.NaoDeferir } }, CancellationToken.None);
+        Result<ResultadoDaApuracaoPaginada<ApuracaoDaInscricaoDto>> resultado = await servico.ConsultarAsync(query with { Pedido = query.Pedido with { Filtro = query.Pedido.Filtro with { Sugestao = SugestaoPedida.NaoDeferir } } }, CancellationToken.None);
         resultado.Value!.Itens.Select(static item => item.InscricaoId).Should().Equal(_segunda);
         resultado.Value.Total.Should().Be(1);
         _relogio.Received(1).GetUtcNow();
@@ -98,7 +98,7 @@ public sealed class PaginacaoDaConsultaTests
     {
         DecisoesDeAcessoDeTeste pessoa = Pessoa();
         (ConsultaDaApuracaoDaHomologacao servico, ConsultarApuracaoDaHomologacaoQuery query) = await PrepararAsync(pessoa);
-        Result<ResultadoDaApuracaoPaginada<ApuracaoDaInscricaoDto>> resultado = await servico.ConsultarAsync(query with { Filtro = query.Filtro with { NumeroDaInscricao = "B" } }, CancellationToken.None);
+        Result<ResultadoDaApuracaoPaginada<ApuracaoDaInscricaoDto>> resultado = await servico.ConsultarAsync(query with { Pedido = query.Pedido with { Filtro = query.Pedido.Filtro with { NumeroDaInscricao = "B" } } }, CancellationToken.None);
         resultado.Value!.Itens.Select(static item => item.InscricaoId).Should().Equal(_segunda);
         resultado.Value.Total.Should().Be(1);
     }
@@ -108,7 +108,7 @@ public sealed class PaginacaoDaConsultaTests
     {
         (ConsultaDaApuracaoDaHomologacao servico, ConsultarApuracaoDaHomologacaoQuery query) = await PrepararAsync(Pessoa(), true);
         PrepararAlcanceDaPrimeira();
-        Result<ResultadoDaApuracaoPaginada<ApuracaoDaInscricaoDto>> resultado = await servico.ConsultarAsync(query with { Filtro = query.Filtro with { NumeroDaInscricao = "B" } }, CancellationToken.None);
+        Result<ResultadoDaApuracaoPaginada<ApuracaoDaInscricaoDto>> resultado = await servico.ConsultarAsync(query with { Pedido = query.Pedido with { Filtro = query.Pedido.Filtro with { NumeroDaInscricao = "B" } } }, CancellationToken.None);
         resultado.Value!.Itens.Should().BeEmpty();
         resultado.Value.Total.Should().Be(0);
         await _apuracao.Received(1).ApurarComRecusasPorInscricaoAsync(Arg.Any<OcorrenciaDaHomologacao>(), Arg.Any<int>(),
@@ -189,7 +189,7 @@ public sealed class PaginacaoDaConsultaTests
     {
         AtoAutorizadoDaBanca ato = new(versao, new UnidadeDaFase(fase.Id, DecisoesDeAcessoDeTeste.UnidadeDona),
             fase.TipoFaseOrigemId, VinculosDaBanca.From(fase.Id, BancaId).Value!);
-        return new(_cenario.ProcessoId, fase.Id, BancaId, ato, new(SugestaoPedida.Todas, SituacaoDoParecerPedida.Todas, null), new(null, null, 1, PaginationDirection.Next));
+        return new(new(_cenario.ProcessoId, fase.Id, BancaId, ato, new(SugestaoPedida.Todas, SituacaoDoParecerPedida.Todas, null), new(null, null, 1, PaginationDirection.Next)));
     }
 
     private static ResumoDaInscricaoDoProcesso Resumo(Guid id, string numero) => new(id, numero, SituacaoInscricao.Enviada, Guid.Empty, null, null, null, null, null);

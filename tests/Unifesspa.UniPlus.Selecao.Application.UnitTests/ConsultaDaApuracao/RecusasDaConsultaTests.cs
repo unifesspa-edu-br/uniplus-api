@@ -52,8 +52,8 @@ public sealed class RecusasDaConsultaTests
         Guid banca = Guid.NewGuid(), fase = Guid.NewGuid();
         AtoAutorizadoDaBanca ato = new(Guid.NewGuid(), new UnidadeDaFase(fase, DecisoesDeAcessoDeTeste.UnidadeDona), fase,
             VinculosDaBanca.From(fase, banca).Value!);
-        ConsultarApuracaoDaHomologacaoQuery query = new(_cenario.ProcessoId, fase, banca, ato, new(SugestaoPedida.Todas, SituacaoDoParecerPedida.Todas, null),
-            new(null, null, 20, PaginationDirection.Next));
+        ConsultarApuracaoDaHomologacaoQuery query = new(new(_cenario.ProcessoId, fase, banca, ato, new(SugestaoPedida.Todas, SituacaoDoParecerPedida.Todas, null),
+            new(null, null, 20, PaginationDirection.Next)));
         return ConsultarApuracaoDaHomologacaoQueryHandler.Handle(query, Servico(), CancellationToken.None);
     }
 
@@ -63,8 +63,8 @@ public sealed class RecusasDaConsultaTests
         _persona.DesignadaA(banca);
         AtoAutorizadoDaBanca ato = new(versao, new UnidadeDaFase(fase, DecisoesDeAcessoDeTeste.UnidadeDona), fase,
             VinculosDaBanca.From(fase, banca).Value!);
-        ConsultarApuracaoDaHomologacaoQuery query = new(_cenario.ProcessoId, fase, banca, ato, new(SugestaoPedida.Todas, SituacaoDoParecerPedida.Todas, numero),
-            new(null, null, 20, PaginationDirection.Next));
+        ConsultarApuracaoDaHomologacaoQuery query = new(new(_cenario.ProcessoId, fase, banca, ato, new(SugestaoPedida.Todas, SituacaoDoParecerPedida.Todas, numero),
+            new(null, null, 20, PaginationDirection.Next)));
         _cenario.Processos.ObterUnidadeENomeAsync(_cenario.ProcessoId, Arg.Any<CancellationToken>())
             .Returns(new UnidadeENomeDoProcesso(DecisoesDeAcessoDeTeste.UnidadeDona, "Processo"));
         return ConsultarApuracaoDaHomologacaoQueryHandler.Handle(query, Servico(), CancellationToken.None);

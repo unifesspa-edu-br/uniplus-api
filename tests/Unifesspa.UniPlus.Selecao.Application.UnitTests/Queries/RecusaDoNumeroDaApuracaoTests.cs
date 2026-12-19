@@ -49,8 +49,8 @@ public sealed class RecusaDoNumeroDaApuracaoTests
         _persona.DesignadaA(banca);
         AtoAutorizadoDaBanca ato = new(versao.Id, new UnidadeDaFase(fase.Id, DecisoesDeAcessoDeTeste.UnidadeDona), fase.TipoFaseOrigemId,
             VinculosDaBanca.From(fase.Id, banca).Value!);
-        ConsultarApuracaoDaHomologacaoQuery query = new(_cenario.ProcessoId, fase.TipoFaseOrigemId, Guid.NewGuid(), ato,
-            new(SugestaoPedida.Todas, SituacaoDoParecerPedida.Todas, null), new(null, null, 20, PaginationDirection.Next));
+        ConsultarApuracaoDaHomologacaoQuery query = new(new(_cenario.ProcessoId, fase.TipoFaseOrigemId, Guid.NewGuid(), ato,
+            new(SugestaoPedida.Todas, SituacaoDoParecerPedida.Todas, null), new(null, null, 20, PaginationDirection.Next)));
         return await ConsultarApuracaoDaHomologacaoQueryHandler.Handle(query, Servico(), CancellationToken.None);
     }
 
