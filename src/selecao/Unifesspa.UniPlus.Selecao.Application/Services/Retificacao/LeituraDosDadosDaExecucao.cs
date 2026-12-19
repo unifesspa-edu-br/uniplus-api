@@ -21,26 +21,37 @@ using Unifesspa.UniPlus.Application.Abstractions.Interfaces;
 /// </summary>
 public sealed class LeituraDosDadosDaExecucao(IFasesIniciadasDoProcesso fasesIniciadas, IAtoDoProcessoRepository atos,
     ICertameDivulgadoRepository certames, PrazosAEncerrarDoProcesso prazos, IResolvedorFusoInstitucional fusos,
-    IConsultaDaComposicaoDasBancas composicaoDasBancas)
+    IConsultaDaComposicaoDasBancas composicaoDasBancas, IAtosPraticadosPelasBancas atosDasBancas)
 {
     internal async Task<DadosDaExecucao> LerAsync(
         Guid processoId, ConfiguracaoPublicada configuracaoDaBase, DateTimeOffset instante, IReadOnlyCollection<Guid> bancas, CancellationToken cancellationToken)
     {
         FasesIniciadas iniciadas = await fasesIniciadas.ObterAsync(processoId, instante, cancellationToken).ConfigureAwait(false);
         IReadOnlyList<AtoDoProcesso> atosDoProcesso = await atos.ListarDoProcessoAsync(processoId, cancellationToken).ConfigureAwait(false);
-        IReadOnlyDictionary<CodigoDoFormulario, DateTimeOffset> pendentes = await PrazosPendentesAsync(processoId, instante, cancellationToken).ConfigureAwait(false);
-        (IReadOnlySet<Guid> registradas, IReadOnlySet<Guid> emMontagem) = await LerDesignacoesAsync(bancas, instante, cancellationToken).ConfigureAwait(false);
+        (IReadOnlySet<Guid> Registradas, IReadOnlySet<Guid> EmMontagem, AtosDasBancas Atos) vinculos = await LerVinculosDasBancasAsync(processoId, bancas, instante, cancellationToken).ConfigureAwait(false);
         return new DadosDaExecucao
         {
-            BancasComDesignacaoRegistrada = registradas,
-            BancasComDesignacaoEmMontagem = emMontagem,
+            AtosDasBancas = vinculos.Atos,
+            BancasComDesignacaoRegistrada = vinculos.Registradas,
+            BancasComDesignacaoEmMontagem = vinculos.EmMontagem,
             Instante = instante,
             FusoInstitucional = FusoInstitucional(),
-            PrazosVencidosAEncerrar = pendentes,
+            PrazosVencidosAEncerrar = await PrazosPendentesAsync(processoId, instante, cancellationToken).ConfigureAwait(false),
             FasesIniciadas = iniciadas,
             ItensPublicados = CadeiasDosProdutosPrevistos.De(atosDoProcesso).ItensPublicados(configuracaoDaBase),
         };
     }
+
+    private async Task<(IReadOnlySet<Guid> Registradas, IReadOnlySet<Guid> EmMontagem, AtosDasBancas Atos)> LerVinculosDasBancasAsync(
+        Guid processoId, IReadOnlyCollection<Guid> bancas, DateTimeOffset instante, CancellationToken cancellationToken)
+    {
+        (IReadOnlySet<Guid> Registradas, IReadOnlySet<Guid> EmMontagem) designacoes = await LerDesignacoesAsync(bancas, instante, cancellationToken).ConfigureAwait(false);
+        AtosDasBancas atos = await LerAtosAsync(processoId, bancas, cancellationToken).ConfigureAwait(false);
+        return (designacoes.Registradas, designacoes.EmMontagem, atos);
+    }
+
+    internal async Task<AtosDasBancas> LerAtosAsync(Guid processoId, IReadOnlyCollection<Guid> bancas, CancellationToken cancellationToken) =>
+        await atosDasBancas.LerAsync(processoId, bancas, cancellationToken).ConfigureAwait(false);
 
     internal async Task<(IReadOnlySet<Guid> Registradas, IReadOnlySet<Guid> EmMontagem)> LerDesignacoesAsync(
         IReadOnlyCollection<Guid> bancas, DateTimeOffset instante, CancellationToken cancellationToken)

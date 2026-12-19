@@ -3,6 +3,7 @@ namespace Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Repositories;
 using Microsoft.EntityFrameworkCore;
 
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
+using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Cronograma;
@@ -106,9 +107,7 @@ internal sealed class FasesIniciadasDoProcesso : IFasesIniciadasDoProcesso
 
     private async Task<IReadOnlyList<EnvioAoInepDaEtapa>> EnviosAoInepAsync(Guid processoId, CancellationToken cancellationToken)
     {
-        var envios = await _context.GeracoesDeEnvioAoInep
-            .AsNoTracking()
-            .Where(g => g.ProcessoSeletivoId == processoId)
+        var envios = await GeracoesDoProcesso(_context, processoId)
             .Select(g => new { g.EtapaProcessoId, g.GeradoEm })
             .ToListAsync(cancellationToken)
             .ConfigureAwait(false);
@@ -128,9 +127,7 @@ internal sealed class FasesIniciadasDoProcesso : IFasesIniciadasDoProcesso
     // A importação das notas do ENEM numa etapa é execução dela: a avaliação nasce no lote, que guarda a versão e o instante da importação.
     private async Task<IReadOnlyList<ImportacaoDeNotasNaEtapa>> ExecucoesDeEtapaAsync(Guid processoId, CancellationToken cancellationToken)
     {
-        var importacoes = await _context.LotesDeNotasDoEnem
-            .AsNoTracking()
-            .Where(l => l.ProcessoSeletivoId == processoId)
+        var importacoes = await NotasDoProcesso(_context, processoId)
             .Select(l => new { l.EtapaProcessoId, l.VersaoConfiguracaoId, l.ImportadoEm })
             .ToListAsync(cancellationToken)
             .ConfigureAwait(false);
@@ -138,14 +135,22 @@ internal sealed class FasesIniciadasDoProcesso : IFasesIniciadasDoProcesso
         return [.. importacoes.Select(static i => new ImportacaoDeNotasNaEtapa(i.EtapaProcessoId, i.VersaoConfiguracaoId, i.ImportadoEm))];
     }
 
+    internal static IQueryable<GeracaoDeEnvioAoInep> GeracoesDoProcesso(UniPlusDbContext context, Guid processoId) =>
+        context.GeracoesDeEnvioAoInep.AsNoTracking().Where(g => g.ProcessoSeletivoId == processoId);
+
+    internal static IQueryable<AtoDoProcesso> AtosDoProcesso(UniPlusDbContext context, Guid processoId) =>
+        context.AtosDoProcesso.AsNoTracking().Where(a => a.ProcessoSeletivoId == processoId);
+
+    internal static IQueryable<LoteDeNotasDoEnem> NotasDoProcesso(UniPlusDbContext context, Guid processoId) =>
+        context.LotesDeNotasDoEnem.AsNoTracking().Where(l => l.ProcessoSeletivoId == processoId);
+
     // O ato conta como início do lugar pelo instante da divulgação, gravado uma só vez no registro: nenhum estado
     // posterior do ato retira o dado nem muda o instante. O ato guarda também o item que publicou, que mostra se o resultado
     // definitivo de uma fase já saiu. A chave que não declara um lugar reconhecível é descartada.
     private async Task<IReadOnlyList<AtoPublicadoNoLugar>> AtosAsync(Guid processoId, CancellationToken cancellationToken)
     {
-        var atos = await _context.AtosDoProcesso
-            .AsNoTracking()
-            .Where(a => a.ProcessoSeletivoId == processoId && (a.ItemDoEdital != null || a.PublicacaoComContexto != null))
+        var atos = await AtosDoProcesso(_context, processoId)
+            .Where(a => a.ItemDoEdital != null || a.PublicacaoComContexto != null)
             .Select(a => new { a.ItemDoEdital, ItemComContexto = a.PublicacaoComContexto != null ? a.PublicacaoComContexto.Item : null, a.PublicadoEm })
             .ToListAsync(cancellationToken)
             .ConfigureAwait(false);

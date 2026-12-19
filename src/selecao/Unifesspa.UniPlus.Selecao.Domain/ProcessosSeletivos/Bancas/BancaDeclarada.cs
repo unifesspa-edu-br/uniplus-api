@@ -15,6 +15,9 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 /// <param name="Regra">Nula enquanto o rascunho não a declara.</param>
 public sealed record BancaDeclarada(int Posicao, int PosicaoNoTipo, TipoDeBancaCopiado Tipo, RegraDeDeliberacao? Regra, ConsequenciaDoDescumprimento? ConsequenciaDaAusencia = null)
 {
+    /// <summary>Identificador da banca declarada.</summary>
+    public Guid Id { get; init; }
+
     /// <summary>A chave local que identifica a banca no processo.</summary>
     public ChaveLocal Chave { get; init; }
 

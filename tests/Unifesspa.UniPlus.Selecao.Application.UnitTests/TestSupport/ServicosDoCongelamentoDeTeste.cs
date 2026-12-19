@@ -322,8 +322,17 @@ internal sealed class ServicosDoCongelamentoDeTeste
 
     public IConsultaDaComposicaoDasBancas ComposicaoDasBancas { get; } = Substitute.For<IConsultaDaComposicaoDasBancas>();
 
+    public IAtosPraticadosPelasBancas AtosDasBancas { get; } = AtosDasBancasSemNenhum();
+
     public LeituraDosDadosDaExecucao DadosDaExecucao() => new(LeitorDeFasesIniciadas, Atos, Certames,
-        new PrazosAEncerrarDoProcesso(new PrazoDoFormularioResolver(Repositorio, Codecs), EncerramentosDePrazo), Fuso, ComposicaoDasBancas);
+        new PrazosAEncerrarDoProcesso(new PrazoDoFormularioResolver(Repositorio, Codecs), EncerramentosDePrazo), Fuso, ComposicaoDasBancas, AtosDasBancas);
+
+    private static IAtosPraticadosPelasBancas AtosDasBancasSemNenhum()
+    {
+        IAtosPraticadosPelasBancas atos = Substitute.For<IAtosPraticadosPelasBancas>();
+        atos.LerAsync(Arg.Any<Guid>(), Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>()).Returns(Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Retificacao.AtosDasBancas.Nenhum);
+        return atos;
+    }
 
     public ConferenciaDaOperacaoAoCongelar Operacao() => new(DocumentosDaOperacao(), new ConferenciaDasCondicoesDaRetificacao(DadosDaExecucao(), Comparacao));
 

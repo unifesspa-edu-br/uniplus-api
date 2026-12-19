@@ -19,10 +19,8 @@ internal static class ResolvedorDaBancaDaConsultaDoInep
             string.Equals(fase.Codigo, etapa?.FaseCodigo, StringComparison.Ordinal));
         if (etapa is null || fase is null || !etapa.Declaracao().NotaVemDoEnem) return null;
         BancaDaConsultaDoInep.ResultadoDaBanca resultado = BancaDaConsultaDoInep.Resolver(etapa.Declaracao(), fase.Declaracao());
-        if (resultado is not { Situacao: BancaDaConsultaDoInep.SituacaoDaBanca.Resolvida, Chave: { } chave }) return null;
-        Guid id = resultado.NaEtapa ? etapa.Bancas.First(banca => banca.Chave == chave).Id
-            : fase.BancasRequeridas.First(banca => banca.Chave == chave).Id;
-        return BancasResolvidasDaConfiguracao.Das(configuracao).GetValueOrDefault(id) is { } banca
+        if (resultado is not { Situacao: BancaDaConsultaDoInep.SituacaoDaBanca.Resolvida, Chave: { } }) return null;
+        return BancasResolvidasDaConfiguracao.Das(configuracao).GetValueOrDefault(resultado.Id) is { } banca
             ? new(banca.BancaId, banca.FaseId, banca.EtapaId) : null;
     }
 

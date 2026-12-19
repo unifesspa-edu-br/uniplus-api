@@ -29,6 +29,9 @@ public sealed record DadosDaExecucao
     /// <summary>As bancas com designação em montagem.</summary>
     public IReadOnlySet<Guid> BancasComDesignacaoEmMontagem { get; init; } = new HashSet<Guid>();
 
+    /// <summary>Os atos praticados pelas bancas e nas etapas atendidas por elas.</summary>
+    public AtosDasBancas AtosDasBancas { get; init; } = AtosDasBancas.Nenhum;
+
     /// <summary>
     /// Por oferta de curso (pela origem), as modalidades de concorrência (pela origem) em que alguma inscrição
     /// enviada concorre, na primeira e na segunda opção. O rascunho não conta.

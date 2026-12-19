@@ -14,7 +14,7 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 internal static class BancaDaConsultaDoInep
 {
     internal enum SituacaoDaBanca { Resolvida, Ambigua, SemBanca, Indeterminada }
-    internal readonly record struct ResultadoDaBanca(SituacaoDaBanca Situacao, ChaveLocal? Chave, FaseDeclarada? Fase, EtapaDeclarada? Etapa)
+    internal readonly record struct ResultadoDaBanca(SituacaoDaBanca Situacao, ChaveLocal? Chave, FaseDeclarada? Fase, EtapaDeclarada? Etapa, Guid Id = default)
     {
         internal bool NaEtapa => Etapa is not null;
     }
@@ -31,13 +31,25 @@ internal static class BancaDaConsultaDoInep
         {
             0 => new(SituacaoDaBanca.SemBanca, null, null, null),
             > 1 => new(SituacaoDaBanca.Ambigua, null, null, null),
-            _ when daEtapa.Length == 1 => new(SituacaoDaBanca.Resolvida, daEtapa[0].Chave, fase, etapa),
-            _ => new(SituacaoDaBanca.Resolvida, daFase[0].Chave, fase, null),
+            _ when daEtapa.Length == 1 => new(SituacaoDaBanca.Resolvida, daEtapa[0].Chave, fase, etapa, daEtapa[0].Id),
+            _ => new(SituacaoDaBanca.Resolvida, daFase[0].Chave, fase, null, daFase[0].Id),
         };
     }
 
     private static IEnumerable<BancaDeclarada> Importadoras(IEnumerable<BancaDeclarada> bancas) =>
         bancas.Where(static banca => banca.Tipo.Papel == PapelDaBanca.ImportaAsNotasDoInep);
+
+    internal static IReadOnlyList<(ChaveLocal Banca, Guid BancaId, Guid Etapa)> EtapasAtendidas(CronogramaDoProcesso cronograma, EtapasDoProcesso etapas)
+    {
+        List<(ChaveLocal, Guid, Guid)> atendidas = [];
+        foreach (EtapaDeclarada etapa in etapas.Etapas.Where(static e => e.NotaVemDoEnem))
+        {
+            FaseDeclarada? fase = FaseDaEtapa(etapa, cronograma);
+            if (fase is not null && Resolver(etapa, fase) is { Situacao: SituacaoDaBanca.Resolvida, Chave: { } chave } resultado)
+                atendidas.Add((chave, resultado.Id, etapa.Id));
+        }
+        return atendidas;
+    }
 
     internal static Veredicto Conferir(CronogramaDoProcesso cronograma, EtapasDoProcesso etapas)
     {

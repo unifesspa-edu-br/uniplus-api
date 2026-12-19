@@ -38,7 +38,7 @@ public sealed class RetiradaConcorrenteDaBancaTests(ProcessoSeletivoDbFixture fi
         bool existe = await contexto.Set<DesignacaoNaBanca>().AnyAsync(item => item.BancaId == banca.Id);
         HashSet<Guid> emMontagem = existe ? [banca.Id] : [];
         BancaRetirada retirada = new(LugarDaBanca.Fase, fase.Chave.Valor, banca.Chave, banca.Id, "/bancas");
-        ConferenciaDasDesignacoesDasBancasRetiradas.Conferir([retirada], new HashSet<Guid>(), emMontagem)
+        ConferenciaDosVinculosDasBancasRetiradas.Conferir([retirada], new HashSet<Guid>(), emMontagem, AtosDasBancas.Nenhum)
             .Should().Contain(item => item.Error.Code == RetificacaoErrorCodes.BancaComDesignacaoNaoSai);
     }
 

@@ -70,6 +70,7 @@ public static class RetificacaoErrorCodes
 
     /// <summary>A banca com designação de pessoa não pode ser retirada.</summary>
     public const string BancaComDesignacaoNaoSai = "Retificacao.BancaComDesignacaoNaoSai";
+    public const string BancaComAtoPraticadoNaoSai = "Retificacao.BancaComAtoPraticadoNaoSai";
 
     /// <summary>A retificação muda no documento algo além do início e do fim de fases e etapas, que é o que ela aceita hoje.</summary>
     public const string AlteracaoAindaNaoAceita = "Retificacao.AlteracaoAindaNaoAceita";
