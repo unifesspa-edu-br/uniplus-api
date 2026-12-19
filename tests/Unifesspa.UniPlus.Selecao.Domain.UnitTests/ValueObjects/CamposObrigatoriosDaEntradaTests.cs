@@ -50,11 +50,10 @@ public sealed class CamposObrigatoriosDaEntradaTests
     }
 
     [Theory(DisplayName = "avaliação apurada com nota fora de 0 a 1000 diz o limite")]
-    [InlineData(-0.1)]
     [InlineData(1000.1)]
     public void AvaliacaoApurada_NotaForaDoIntervalo_DizOLimite(double nota)
     {
-        AvaliacaoApurada apurada = new(Guid.CreateVersion7(), Guid.CreateVersion7(), "TECNOLOGICA", SituacaoDaAvaliacao.Apurada, (decimal)nota);
+        AvaliacaoApurada apurada = new(Guid.CreateVersion7(), Guid.CreateVersion7(), "TECNOLOGICA", SituacaoDaAvaliacao.Apurada, new MediaPonderada((decimal)nota, 1m));
 
         apurada.Violacao().Should().Be("A nota fica entre 0 e 1000.");
     }

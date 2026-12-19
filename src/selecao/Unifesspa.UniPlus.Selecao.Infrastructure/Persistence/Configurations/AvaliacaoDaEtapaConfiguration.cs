@@ -32,13 +32,16 @@ internal sealed class AvaliacaoDaEtapaConfiguration : IEntityTypeConfiguration<A
 
         builder.ToTable("avaliacoes_da_etapa", t =>
         {
-            t.HasComment("A nota da etapa de uma inscrição numa oferta de curso concorrida (1ª ou 2ª opção), apurada pelos pesos do grupo de área do curso quando o lote foi importado. Os registros não são alterados ou excluídos; a avaliação vale com o lote. A nota por área está nos lançamentos do mesmo lote.");
+            t.HasComment("A nota da etapa de uma inscrição numa oferta de curso concorrida (1ª ou 2ª opção), apurada pelos pesos do grupo de área do curso quando o lote foi importado. Os registros não são alterados ou excluídos; a avaliação vale com o lote. A nota por área está nos lançamentos do mesmo lote. Guarda também a soma ponderada e a soma dos pesos das cinco áreas, com as quais a nota foi calculada; a nota é a divisão das duas, sem arredondar.");
             t.HasCheckConstraint(
                 "ck_avaliacoes_da_etapa_situacao",
                 $"situacao IN ({SqlDosCodigosDeContrato.Lista<SituacaoDaAvaliacao>()})");
             t.HasCheckConstraint(
                 "ck_avaliacoes_da_etapa_nota",
                 $"(situacao = {SqlDosCodigosDeContrato.Literal(SituacaoDaAvaliacao.Apurada)}) = (nota IS NOT NULL) AND (nota IS NULL OR nota BETWEEN 0 AND 1000)");
+            t.HasCheckConstraint(
+                "ck_avaliacoes_da_etapa_somas",
+                "(nota IS NULL) = (soma_ponderada IS NULL) AND (nota IS NULL) = (soma_dos_pesos IS NULL) AND soma_dos_pesos > 0 AND soma_ponderada >= 0 AND soma_ponderada <= soma_dos_pesos * 1000");
         });
 
         builder.HasKey(a => a.Id);
@@ -71,6 +74,11 @@ internal sealed class AvaliacaoDaEtapaConfiguration : IEntityTypeConfiguration<A
         builder.Property(a => a.Nota)
             .HasColumnType("numeric")
             .HasComment("Σ(nota × peso) ÷ Σ(pesos) das cinco áreas, sem arredondar. Nulo quando não há nota. Não vai para log.");
+
+        builder.Property(a => a.SomaPonderada).HasColumnName("soma_ponderada").HasColumnType("numeric")
+            .HasComment("Soma de (nota da área × peso da área) das cinco áreas do ENEM, sem arredondar. Nula quando não há nota. Não vai para log.");
+        builder.Property(a => a.SomaDosPesos).HasColumnName("soma_dos_pesos").HasColumnType("numeric")
+            .HasComment("Soma dos pesos das cinco áreas do grupo de área que apurou a nota. Nula quando não há nota.");
 
         builder.HasIndex(a => new { a.LoteId, a.InscricaoId, a.OfertaCursoId })
             .IsUnique()

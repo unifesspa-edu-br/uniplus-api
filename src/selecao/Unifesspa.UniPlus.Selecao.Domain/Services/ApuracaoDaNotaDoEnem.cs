@@ -20,7 +20,7 @@ public static class ApuracaoDaNotaDoEnem
     /// ou que somam zero, violam o que o cadastro e o congelamento do quadro já recusam: por isso
     /// lançam, em vez de virar uma nota que parece válida.
     /// </summary>
-    public static decimal Apurar(IReadOnlyList<ResultadoDaAreaNoRetorno> areas, IReadOnlyList<PesoDaArea> pesosDoGrupo)
+    public static MediaPonderada Apurar(IReadOnlyList<ResultadoDaAreaNoRetorno> areas, IReadOnlyList<PesoDaArea> pesosDoGrupo)
     {
         ArgumentNullException.ThrowIfNull(areas);
         ArgumentNullException.ThrowIfNull(pesosDoGrupo);
@@ -30,7 +30,7 @@ public static class ApuracaoDaNotaDoEnem
         {
             throw new InvalidOperationException("Os pesos do grupo de área somam zero: o quadro de pesos não pode chegar à apuração assim.");
         }
-        return somaPonderada / somaDosPesos;
+        return new MediaPonderada(somaPonderada, somaDosPesos);
     }
 
     private static (decimal Pesos, decimal Ponderada) SomarNotasEPesos(
@@ -40,16 +40,23 @@ public static class ApuracaoDaNotaDoEnem
         decimal somaPonderada = 0m;
         foreach (string area in AreaDoEnem.Todas)
         {
-            PesoDaArea? peso = pesosDoGrupo.FirstOrDefault(p => string.Equals(p.AreaCodigo, area, StringComparison.Ordinal));
-            ResultadoDaAreaNoRetorno? lancamento = areas.FirstOrDefault(a => string.Equals(a.Area, area, StringComparison.Ordinal));
-            if (peso is null || lancamento is null)
-            {
-                throw new InvalidOperationException($"A apuração exige o peso e a nota das cinco áreas do ENEM; falta a área {area}.");
-            }
-            somaDosPesos += peso.Peso;
-            somaPonderada += lancamento.Nota * peso.Peso;
+            (decimal nota, decimal peso) = NotaEPesoDaArea(area, areas, pesosDoGrupo);
+            somaDosPesos += peso;
+            somaPonderada += nota * peso;
         }
         return (somaDosPesos, somaPonderada);
+    }
+
+    private static (decimal Nota, decimal Peso) NotaEPesoDaArea(
+        string area, IReadOnlyList<ResultadoDaAreaNoRetorno> areas, IReadOnlyList<PesoDaArea> pesos)
+    {
+        PesoDaArea? peso = pesos.FirstOrDefault(p => string.Equals(p.AreaCodigo, area, StringComparison.Ordinal));
+        ResultadoDaAreaNoRetorno? lancamento = areas.FirstOrDefault(a => string.Equals(a.Area, area, StringComparison.Ordinal));
+        if (peso is null || lancamento is null)
+        {
+            throw new InvalidOperationException($"A apuração exige o peso e a nota das cinco áreas do ENEM; falta a área {area}.");
+        }
+        return (lancamento.Nota, peso.Peso);
     }
 
     /// <summary>
@@ -93,7 +100,7 @@ public static class ApuracaoDaNotaDoEnem
             foreach (Guid oferta in OfertasDe(ofertasPorInscricao, inscrito.InscricaoId))
             {
                 string grupo = GrupoDa(grupoPorOferta, oferta);
-                decimal nota = Apurar(inscrito.Areas, PesosDo(quadro, grupo));
+                MediaPonderada nota = Apurar(inscrito.Areas, PesosDo(quadro, grupo));
                 avaliacoes.Add(new AvaliacaoApurada(inscrito.InscricaoId, oferta, grupo, SituacaoDaAvaliacao.Apurada, nota));
             }
         }
@@ -109,7 +116,7 @@ public static class ApuracaoDaNotaDoEnem
         {
             foreach (Guid oferta in OfertasDe(ofertasPorInscricao, inscricaoId))
             {
-                avaliacoes.Add(new AvaliacaoApurada(inscricaoId, oferta, GrupoDa(grupoPorOferta, oferta), SituacaoDaAvaliacao.EmConflito, Nota: null));
+                avaliacoes.Add(new AvaliacaoApurada(inscricaoId, oferta, GrupoDa(grupoPorOferta, oferta), SituacaoDaAvaliacao.EmConflito, Media: null));
             }
         }
     }

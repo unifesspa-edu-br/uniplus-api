@@ -43,6 +43,7 @@ public sealed class AtualizacaoDosProcessosPublicadosTests : IAsyncLifetime, IDi
     private const string MigrationDasDecisoesDaHomologacao = "AdicionaDecisoesDaHomologacao";
     private const string MigrationDaCoberturaDoCalendario = "DeclaraACoberturaDoCalendario";
     private const string MigrationDosTiposDeImportacaoDoInep = "AdmiteTiposDeImportacaoDoInepEDeBancaDaClassificacao";
+    private const string MigrationDasSomasDaAvaliacao = "GravaASomaPonderadaEASomaDosPesosDaAvaliacao";
     private const string MigrationDeOrigem = "20261210185401_DesativaOpcaoNaoInformadoDeCorOuRaca";
     private readonly BancoParadoNaMigrationAnterior _banco = new(MigrationDasBancas, UniPlusDbContext.EsquemaDaPlataforma);
 
@@ -83,6 +84,7 @@ public sealed class AtualizacaoDosProcessosPublicadosTests : IAsyncLifetime, IDi
         MigrationDasDecisoesDaHomologacao,
         MigrationDaCoberturaDoCalendario,
         MigrationDosTiposDeImportacaoDoInep,
+        MigrationDasSomasDaAvaliacao,
     ];
 
     private static void ConferirMigracoesPendentes(string[] pendentes) =>

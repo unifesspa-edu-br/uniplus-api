@@ -16,8 +16,10 @@ public sealed record AvaliacaoApurada(
     Guid OfertaCursoId,
     string GrupoAreaEnemCodigo,
     SituacaoDaAvaliacao Situacao,
-    decimal? Nota)
+    MediaPonderada? Media)
 {
+    public decimal? Nota => Media?.Valor;
+
     /// <summary>A primeira incoerência da avaliação, nomeando o campo; nula quando ela pode ser registrada.</summary>
     internal string? Violacao() => ViolacaoDaIdentificacao() ?? ViolacaoDaNota();
 

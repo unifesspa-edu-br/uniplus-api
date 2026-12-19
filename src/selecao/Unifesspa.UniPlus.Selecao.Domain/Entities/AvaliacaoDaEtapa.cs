@@ -11,7 +11,7 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 /// tem linha no arquivo ou tem linhas em conflito: a situação diz o motivo, e a falta nunca vira zero.
 /// </summary>
 /// <remarks>
-/// Evidência append-only, filha do lote: vale enquanto o lote for o mais recente que contém a inscrição.
+/// Evidência append-only; a importação identifica a origem da avaliação.
 /// A nota e a situação de cada área ficam nos lançamentos do mesmo lote, não aqui.
 /// </remarks>
 public sealed class AvaliacaoDaEtapa : IForensicEntity
@@ -38,6 +38,10 @@ public sealed class AvaliacaoDaEtapa : IForensicEntity
     /// <summary>Sem arredondamento; nula quando a situação não é <see cref="SituacaoDaAvaliacao.Apurada"/>.</summary>
     public decimal? Nota { get; private init; }
 
+    public decimal? SomaPonderada { get; private init; }
+
+    public decimal? SomaDosPesos { get; private init; }
+
     // Construtor de materialização do EF Core.
     private AvaliacaoDaEtapa()
     {
@@ -55,6 +59,8 @@ public sealed class AvaliacaoDaEtapa : IForensicEntity
             GrupoAreaEnemCodigo = apurada.GrupoAreaEnemCodigo,
             Situacao = apurada.Situacao,
             Nota = apurada.Nota,
+            SomaPonderada = apurada.Media?.SomaPonderada,
+            SomaDosPesos = apurada.Media?.SomaDosPesos,
         };
     }
 
