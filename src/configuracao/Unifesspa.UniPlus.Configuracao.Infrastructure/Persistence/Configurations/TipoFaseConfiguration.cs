@@ -54,7 +54,7 @@ internal sealed class TipoFaseConfiguration : IEntityTypeConfiguration<TipoFase>
 
     // Codigo é value object imutável — persistido por valor como varchar via
     // CodigoFaseValueConverter (reidratação falha de imediato se o código gravado for inválido). O CHECK de formato, o
-    // CHECK de conjunto canônico e o índice único parcial protegem a coluna.
+    // CHECK de conjunto do vocabulário e o índice único parcial protegem a coluna.
     private static void ConfigurarIdentificacao(EntityTypeBuilder<TipoFase> builder)
     {
         builder.Property(f => f.Codigo)
@@ -184,7 +184,7 @@ internal sealed class TipoFaseConfiguration : IEntityTypeConfiguration<TipoFase>
             $"codigo ~ '{FormatoDoCodigo.ExpressaoNoBanco}'");
 
         table.HasCheckConstraint(
-            "ck_tipos_de_fase_codigo_canonico",
+            "ck_tipos_de_fase_codigo_do_vocabulario",
             $"codigo IN ({SqlDosCodigosDeContrato.Lista(TipoFaseCatalogo.Codigos)})");
 
         table.HasCheckConstraint(

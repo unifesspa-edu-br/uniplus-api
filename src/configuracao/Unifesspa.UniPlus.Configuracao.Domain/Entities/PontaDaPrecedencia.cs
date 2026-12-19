@@ -40,14 +40,14 @@ internal sealed record PontaDaPrecedencia(
             : Result<string>.ValidationFailure([new FieldError(Campo, recusa)]);
     }
 
-    // A mensagem de fora do conjunto canônico é genérica de propósito (ADR-0023): nunca ecoa o dado rejeitado.
+    // A mensagem de fora do vocabulário é genérica de propósito (ADR-0023): nunca ecoa o dado rejeitado.
     private DomainError? Recusar(string normalizado) => normalizado switch
     {
         { Length: 0 } => Recusa(CodigoObrigatorio, "é obrigatório."),
         _ when !CodigoFase.EhValido(normalizado) => Recusa(
             CodigoFormatoInvalido,
             "deve iniciar com letra maiúscula e conter letras maiúsculas, dígitos e sublinhados separados."),
-        _ when !TipoFaseCatalogo.EhCanonico(normalizado) => Recusa(
+        _ when !TipoFaseCatalogo.EhDoVocabulario(normalizado) => Recusa(
             CodigoForaDoConjuntoCanonico,
             "não pertence ao conjunto canônico."),
         _ => null,

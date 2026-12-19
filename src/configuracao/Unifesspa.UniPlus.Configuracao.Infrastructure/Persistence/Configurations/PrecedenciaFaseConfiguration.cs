@@ -68,11 +68,11 @@ internal sealed class PrecedenciaFaseConfiguration : IEntityTypeConfiguration<Pr
 
         // Domínio fechado dos tipos de fase (defesa em profundidade).
         table.HasCheckConstraint(
-            "ck_precedencias_entre_fases_antecessora_canonica",
+            "ck_precedencias_entre_fases_antecessora_do_vocabulario",
             $"antecessora_codigo IN ({SqlDosCodigosDeContrato.Lista(TipoFaseCatalogo.Codigos)})");
 
         table.HasCheckConstraint(
-            "ck_precedencias_entre_fases_sucessora_canonica",
+            "ck_precedencias_entre_fases_sucessora_do_vocabulario",
             $"sucessora_codigo IN ({SqlDosCodigosDeContrato.Lista(TipoFaseCatalogo.Codigos)})");
 
         // Defesa em profundidade contra self-loop via insert cru (a guarda

@@ -17,14 +17,14 @@ using Unifesspa.UniPlus.Regras.ValueObjects;
 using static Unifesspa.UniPlus.Configuracao.Domain.Entities.ConferenciaDaDefinicaoDoDado;
 
 /// <summary>
-/// Monta o dado do candidato novo: a factory canônica e os três cadastros do administrador (declarado,
+/// Monta o dado do candidato novo: a factory do vocabulário e os três cadastros do administrador (declarado,
 /// derivado por regra e agregado sobre grupo repetível), com os eixos que cada um infere e a
 /// conferência do agregado contra o dado de membro. As violações independentes acumulam (ADR-0125).
 /// </summary>
 public static class CriacaoDoDado
 {
     /// <summary>
-    /// Factory canônica: valida o código, o nome, o domínio, a cardinalidade, a fonte
+    /// Factory do vocabulário: valida o código, o nome, o domínio, a cardinalidade, a fonte
     /// dos valores, o formato, o ponto de resolução, o vínculo, o escopo e a proteção de dados. As
     /// violações independentes são acumuladas (ADR-0125); a que depende de outro campo só é
     /// conferida quando esse campo é válido.
@@ -211,7 +211,7 @@ public static class CriacaoDoDado
             : null;
 
     private static (string Codigo, string Mensagem)? RecusaDoPontoAnteriorAoMembro(DadoCandidato membro, string ponto, CatalogoDeDados catalogo) =>
-        TipoFaseCatalogo.EhCanonico(ponto) && ValidadorRegrasPadrao.Precede(ponto, membro.PontoResolucao, catalogo.Precedencias)
+        TipoFaseCatalogo.EhDoVocabulario(ponto) && ValidadorRegrasPadrao.Precede(ponto, membro.PontoResolucao, catalogo.Precedencias)
             ? (DadoCandidatoErrorCodes.PontoResolucaoAnteriorADependencia,
                 $"O agregado resolve em {ponto}, antes de '{membro.Codigo}', que só é conhecido em {membro.PontoResolucao}.")
             : null;

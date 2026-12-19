@@ -267,7 +267,7 @@ internal static class ConferenciaDaDefinicaoDoDado
     }
 
     internal static FieldError? RecusaDoPontoForaDoConjunto(string? ponto) =>
-        string.IsNullOrWhiteSpace(ponto) || TipoFaseCatalogo.EhCanonico(ponto.Trim())
+        string.IsNullOrWhiteSpace(ponto) || TipoFaseCatalogo.EhDoVocabulario(ponto.Trim())
             ? null
             : new FieldError("pontoResolucao", new DomainError(DadoCandidatoErrorCodes.PontoResolucaoInvalido,
                 "Ponto de resolução do dado fora do conjunto canônico de fases."));

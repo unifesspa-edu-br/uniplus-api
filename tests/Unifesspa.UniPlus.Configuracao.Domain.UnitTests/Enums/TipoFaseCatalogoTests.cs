@@ -6,14 +6,19 @@ using Unifesspa.UniPlus.Configuracao.Domain.Enums;
 
 public sealed class TipoFaseCatalogoTests
 {
-    [Fact(DisplayName = "Constante da solicitação de isenção pertence ao rol canônico")]
-    public void Catalogo_CodigoSolicitacaoIsencao_EhCanonico()
+    [Fact(DisplayName = "Constante da solicitação de isenção pertence ao vocabulário")]
+    public void Catalogo_CodigoSolicitacaoIsencao_EhDoVocabulario()
     {
         TipoFaseCatalogo.Codigos.Should().Contain(TipoFaseCatalogo.CodigoSolicitacaoIsencao);
-        TipoFaseCatalogo.EhCanonico(TipoFaseCatalogo.CodigoSolicitacaoIsencao).Should().BeTrue();
+        TipoFaseCatalogo.EhDoVocabulario(TipoFaseCatalogo.CodigoSolicitacaoIsencao).Should().BeTrue();
     }
 
+    [Fact(DisplayName = "A importação das notas do INEP pertence ao vocabulário")]
+    public void Catalogo_ImportacaoNotasInep_PertenceAoVocabulario() =>
+        TipoFaseCatalogo.EhDoVocabulario("IMPORTACAO_NOTAS_INEP").Should().BeTrue();
+
     [Theory(DisplayName = "Só a fase de avaliação admite agrupar Etapas")]
+    [InlineData("IMPORTACAO_NOTAS_INEP", false)]
     [InlineData("AVALIACAO", true)]
     [InlineData("INSCRICAO", false)]
     [InlineData("HOMOLOGACAO_INSCRICOES", false)]

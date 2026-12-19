@@ -44,7 +44,7 @@ public sealed class VocabulariosEndpointTests
             new GrupoAreaEnemDto("SAUDE_E_BIOLOGICAS", "Saúde e Biológicas"));
     }
 
-    [Fact(DisplayName = "GET /vocabularios/tipos-banca devolve os onze códigos com rótulo, na ordem publicada, sem exigir autenticação")]
+    [Fact(DisplayName = "GET /vocabularios/tipos-banca devolve os doze códigos com rótulo, na ordem publicada, sem exigir autenticação")]
     public async Task ListarCodigosTipoBanca_DevolveVocabularioCompleto()
     {
         using HttpClient client = _fixture.Factory.CreateClient();
@@ -113,6 +113,7 @@ public sealed class VocabulariosEndpointTests
         "BANCA_IMPORTACAO_CANDIDATOS",
         "BANCA_ANALISE_RECURSOS_SEGUNDA_INSTANCIA",
         "BANCA_PRE_ANALISE_DOCUMENTAL",
+        "BANCA_AVALIACAO_CLASSIFICACAO",
     ];
 
     private static readonly string[] CodigosDeFaseNaOrdemPublicada =
@@ -122,6 +123,7 @@ public sealed class VocabulariosEndpointTests
         "HOMOLOGACAO_INSCRICOES",
         "ENSALAMENTO",
         "AVALIACAO",
+        "IMPORTACAO_NOTAS_INEP",
         "CLASSIFICACAO",
         "RESULTADO_FINAL",
         "HABILITACAO",
@@ -144,7 +146,7 @@ public sealed class VocabulariosEndpointTests
         naturezas.Select(static n => (n.Codigo, n.Rotulo)).Should().Equal(("NUMERICO", "Numérico"), ("POR_OPCOES", "Por opções"));
     }
 
-    [Fact(DisplayName = "GET /vocabularios/tipos-de-fase devolve os quatorze códigos com nome, na ordem publicada, sem exigir autenticação")]
+    [Fact(DisplayName = "GET /vocabularios/tipos-de-fase devolve os quinze códigos com nome, na ordem publicada, sem exigir autenticação")]
     public async Task ListarCodigosTipoFase_DevolveVocabularioCompleto()
     {
         using HttpClient client = _fixture.Factory.CreateClient();

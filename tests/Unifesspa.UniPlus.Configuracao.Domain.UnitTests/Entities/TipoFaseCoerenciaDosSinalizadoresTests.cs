@@ -12,6 +12,18 @@ using static Unifesspa.UniPlus.Configuracao.Domain.UnitTests.Entities.ApoioDosTe
 
 public sealed class TipoFaseCoerenciaDosSinalizadoresTests
 {
+    [Fact(DisplayName = "Importação das notas aceita os sinalizadores falsos")]
+    public void Criar_ImportacaoNotasComSinalizadoresFalsos_Aceita() =>
+        Criar(codigo: "IMPORTACAO_NOTAS_INEP", sinalizadores: Sinalizadores()).IsSuccess.Should().BeTrue();
+
+    [Fact(DisplayName = "Importação das notas não agrupa etapas")]
+    public void Criar_ImportacaoNotasAgrupandoEtapas_Falha()
+    {
+        Result<TipoFase> resultado = Criar(codigo: "IMPORTACAO_NOTAS_INEP", sinalizadores: Sinalizadores(agrupaEtapas: true));
+        resultado.IsFailure.Should().BeTrue();
+        resultado.Error!.Code.Should().Be(TipoFaseErrorCodes.AgrupaEtapasApenasAvaliacao);
+    }
+
     // ── Solicitação de isenção (UNI-REQ-0106) ──────────────────────────────────
 
     [Fact(DisplayName = "Solicitação de isenção não coleta inscrição — são janelas distintas")]
@@ -142,7 +154,7 @@ public sealed class TipoFaseCoerenciaDosSinalizadoresTests
         r.Error!.Code.Should().Be(TipoFaseErrorCodes.AgrupaEtapasApenasAvaliacao);
     }
 
-    [Fact(DisplayName = "Código fora do conjunto canônico com AgrupaEtapas=true não soma a coerência dependente do código")]
+    [Fact(DisplayName = "Código fora do vocabulário com AgrupaEtapas=true não soma a coerência dependente do código")]
     public void Criar_CodigoInvalidoComAgrupaEtapas_NaoSomaCoerenciaDependente()
     {
         Result<TipoFase> resultado = Criar(

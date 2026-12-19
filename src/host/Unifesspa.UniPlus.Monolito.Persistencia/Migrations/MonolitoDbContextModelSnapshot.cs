@@ -18,7 +18,7 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "10.0.15")
+                .HasAnnotation("ProductVersion", "10.0.16")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.HasPostgresExtension(modelBuilder, "pg_trgm");
@@ -8358,13 +8358,13 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
 
                     b.ToTable("precedencias_entre_fases", "configuracao", t =>
                         {
-                            t.HasCheckConstraint("ck_precedencias_entre_fases_antecessora_canonica", "antecessora_codigo IN ('INSCRICAO', 'SOLICITACAO_ISENCAO', 'HOMOLOGACAO_INSCRICOES', 'ENSALAMENTO', 'AVALIACAO', 'CLASSIFICACAO', 'RESULTADO_FINAL', 'HABILITACAO', 'HETEROIDENTIFICACAO', 'AVALIACAO_BIOPSICOSSOCIAL', 'MATRICULA', 'HOMOLOGACAO_RESULTADO_FINAL', 'CONFIRMACAO_INTERESSE_LISTA_ESPERA', 'CHAMADA')");
+                            t.HasCheckConstraint("ck_precedencias_entre_fases_antecessora_do_vocabulario", "antecessora_codigo IN ('INSCRICAO', 'SOLICITACAO_ISENCAO', 'HOMOLOGACAO_INSCRICOES', 'ENSALAMENTO', 'AVALIACAO', 'IMPORTACAO_NOTAS_INEP', 'CLASSIFICACAO', 'RESULTADO_FINAL', 'HABILITACAO', 'HETEROIDENTIFICACAO', 'AVALIACAO_BIOPSICOSSOCIAL', 'MATRICULA', 'HOMOLOGACAO_RESULTADO_FINAL', 'CONFIRMACAO_INTERESSE_LISTA_ESPERA', 'CHAMADA')");
 
                             t.HasCheckConstraint("ck_precedencias_entre_fases_antecessora_formato", "antecessora_codigo ~ '^[A-Z][A-Z0-9]*(_[A-Z0-9]+)*$'");
 
                             t.HasCheckConstraint("ck_precedencias_entre_fases_sem_self_loop", "antecessora_codigo <> sucessora_codigo");
 
-                            t.HasCheckConstraint("ck_precedencias_entre_fases_sucessora_canonica", "sucessora_codigo IN ('INSCRICAO', 'SOLICITACAO_ISENCAO', 'HOMOLOGACAO_INSCRICOES', 'ENSALAMENTO', 'AVALIACAO', 'CLASSIFICACAO', 'RESULTADO_FINAL', 'HABILITACAO', 'HETEROIDENTIFICACAO', 'AVALIACAO_BIOPSICOSSOCIAL', 'MATRICULA', 'HOMOLOGACAO_RESULTADO_FINAL', 'CONFIRMACAO_INTERESSE_LISTA_ESPERA', 'CHAMADA')");
+                            t.HasCheckConstraint("ck_precedencias_entre_fases_sucessora_do_vocabulario", "sucessora_codigo IN ('INSCRICAO', 'SOLICITACAO_ISENCAO', 'HOMOLOGACAO_INSCRICOES', 'ENSALAMENTO', 'AVALIACAO', 'IMPORTACAO_NOTAS_INEP', 'CLASSIFICACAO', 'RESULTADO_FINAL', 'HABILITACAO', 'HETEROIDENTIFICACAO', 'AVALIACAO_BIOPSICOSSOCIAL', 'MATRICULA', 'HOMOLOGACAO_RESULTADO_FINAL', 'CONFIRMACAO_INTERESSE_LISTA_ESPERA', 'CHAMADA')");
 
                             t.HasCheckConstraint("ck_precedencias_entre_fases_sucessora_formato", "sucessora_codigo ~ '^[A-Z][A-Z0-9]*(_[A-Z0-9]+)*$'");
                         });
@@ -8751,7 +8751,7 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         .HasMaxLength(60)
                         .HasColumnType("character varying(60)")
                         .HasColumnName("codigo")
-                        .HasComment("Códigos: BANCA_ANALISE_DOCUMENTAL, BANCA_ENTREVISTA, BANCA_CORRECAO_REDACOES, BANCA_ANALISE_RECURSOS, BANCA_HETEROIDENTIFICACAO, BANCA_BIOPSICOSSOCIAL, BANCA_HOMOLOGACAO_INSCRICOES, BANCA_IMPORTACAO_NOTAS_INEP, BANCA_IMPORTACAO_CANDIDATOS, BANCA_ANALISE_RECURSOS_SEGUNDA_INSTANCIA, BANCA_PRE_ANALISE_DOCUMENTAL.");
+                        .HasComment("Códigos: BANCA_ANALISE_DOCUMENTAL, BANCA_ENTREVISTA, BANCA_CORRECAO_REDACOES, BANCA_ANALISE_RECURSOS, BANCA_HETEROIDENTIFICACAO, BANCA_BIOPSICOSSOCIAL, BANCA_HOMOLOGACAO_INSCRICOES, BANCA_IMPORTACAO_NOTAS_INEP, BANCA_IMPORTACAO_CANDIDATOS, BANCA_ANALISE_RECURSOS_SEGUNDA_INSTANCIA, BANCA_PRE_ANALISE_DOCUMENTAL, BANCA_AVALIACAO_CLASSIFICACAO.");
 
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("timestamp with time zone")
@@ -8818,7 +8818,7 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         {
                             t.HasComment("Tipos de banca disponíveis e suas atribuições no processo seletivo.");
 
-                            t.HasCheckConstraint("ck_tipos_de_banca_codigo_canonico", "codigo IN ('BANCA_ANALISE_DOCUMENTAL', 'BANCA_ENTREVISTA', 'BANCA_CORRECAO_REDACOES', 'BANCA_ANALISE_RECURSOS', 'BANCA_HETEROIDENTIFICACAO', 'BANCA_BIOPSICOSSOCIAL', 'BANCA_HOMOLOGACAO_INSCRICOES', 'BANCA_IMPORTACAO_NOTAS_INEP', 'BANCA_IMPORTACAO_CANDIDATOS', 'BANCA_ANALISE_RECURSOS_SEGUNDA_INSTANCIA', 'BANCA_PRE_ANALISE_DOCUMENTAL')");
+                            t.HasCheckConstraint("ck_tipos_de_banca_codigo_do_vocabulario", "codigo IN ('BANCA_ANALISE_DOCUMENTAL', 'BANCA_ENTREVISTA', 'BANCA_CORRECAO_REDACOES', 'BANCA_ANALISE_RECURSOS', 'BANCA_HETEROIDENTIFICACAO', 'BANCA_BIOPSICOSSOCIAL', 'BANCA_HOMOLOGACAO_INSCRICOES', 'BANCA_IMPORTACAO_NOTAS_INEP', 'BANCA_IMPORTACAO_CANDIDATOS', 'BANCA_ANALISE_RECURSOS_SEGUNDA_INSTANCIA', 'BANCA_PRE_ANALISE_DOCUMENTAL', 'BANCA_AVALIACAO_CLASSIFICACAO')");
 
                             t.HasCheckConstraint("ck_tipos_de_banca_conferencia_sem_decisoes_e_marcas", "papel <> 'CONFERE_E_PEDE_REENVIO' OR (cardinality(tipos_de_decisao_julgados) = 0 AND NOT exige_duas_ou_mais_bancas AND NOT encerra_recurso_na_primeira_instancia)");
 
@@ -10654,7 +10654,7 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
 
                             t.HasCheckConstraint("ck_tipos_de_fase_agrupa_etapas", "agrupa_etapas = false OR codigo = 'AVALIACAO'");
 
-                            t.HasCheckConstraint("ck_tipos_de_fase_codigo_canonico", "codigo IN ('INSCRICAO', 'SOLICITACAO_ISENCAO', 'HOMOLOGACAO_INSCRICOES', 'ENSALAMENTO', 'AVALIACAO', 'CLASSIFICACAO', 'RESULTADO_FINAL', 'HABILITACAO', 'HETEROIDENTIFICACAO', 'AVALIACAO_BIOPSICOSSOCIAL', 'MATRICULA', 'HOMOLOGACAO_RESULTADO_FINAL', 'CONFIRMACAO_INTERESSE_LISTA_ESPERA', 'CHAMADA')");
+                            t.HasCheckConstraint("ck_tipos_de_fase_codigo_do_vocabulario", "codigo IN ('INSCRICAO', 'SOLICITACAO_ISENCAO', 'HOMOLOGACAO_INSCRICOES', 'ENSALAMENTO', 'AVALIACAO', 'IMPORTACAO_NOTAS_INEP', 'CLASSIFICACAO', 'RESULTADO_FINAL', 'HABILITACAO', 'HETEROIDENTIFICACAO', 'AVALIACAO_BIOPSICOSSOCIAL', 'MATRICULA', 'HOMOLOGACAO_RESULTADO_FINAL', 'CONFIRMACAO_INTERESSE_LISTA_ESPERA', 'CHAMADA')");
 
                             t.HasCheckConstraint("ck_tipos_de_fase_codigo_formato", "codigo ~ '^[A-Z][A-Z0-9]*(_[A-Z0-9]+)*$'");
 
@@ -24822,7 +24822,7 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                                 .HasMaxLength(60)
                                 .HasColumnType("character varying(60)")
                                 .HasColumnName("codigo")
-                                .HasComment("Código do tipo de banca copiado do cadastro. Códigos: BANCA_ANALISE_DOCUMENTAL, BANCA_ENTREVISTA, BANCA_CORRECAO_REDACOES, BANCA_ANALISE_RECURSOS, BANCA_HETEROIDENTIFICACAO, BANCA_BIOPSICOSSOCIAL, BANCA_HOMOLOGACAO_INSCRICOES, BANCA_IMPORTACAO_NOTAS_INEP, BANCA_IMPORTACAO_CANDIDATOS, BANCA_ANALISE_RECURSOS_SEGUNDA_INSTANCIA, BANCA_PRE_ANALISE_DOCUMENTAL.");
+                                .HasComment("Código do tipo de banca copiado do cadastro. Códigos: BANCA_ANALISE_DOCUMENTAL, BANCA_ENTREVISTA, BANCA_CORRECAO_REDACOES, BANCA_ANALISE_RECURSOS, BANCA_HETEROIDENTIFICACAO, BANCA_BIOPSICOSSOCIAL, BANCA_HOMOLOGACAO_INSCRICOES, BANCA_IMPORTACAO_NOTAS_INEP, BANCA_IMPORTACAO_CANDIDATOS, BANCA_ANALISE_RECURSOS_SEGUNDA_INSTANCIA, BANCA_PRE_ANALISE_DOCUMENTAL, BANCA_AVALIACAO_CLASSIFICACAO.");
 
                             b1.Property<bool>("EncerraRecursoNaPrimeiraInstancia")
                                 .HasColumnType("boolean")
@@ -25103,7 +25103,7 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                                 .HasMaxLength(60)
                                 .HasColumnType("character varying(60)")
                                 .HasColumnName("codigo")
-                                .HasComment("Código do tipo de banca copiado do cadastro. Códigos: BANCA_ANALISE_DOCUMENTAL, BANCA_ENTREVISTA, BANCA_CORRECAO_REDACOES, BANCA_ANALISE_RECURSOS, BANCA_HETEROIDENTIFICACAO, BANCA_BIOPSICOSSOCIAL, BANCA_HOMOLOGACAO_INSCRICOES, BANCA_IMPORTACAO_NOTAS_INEP, BANCA_IMPORTACAO_CANDIDATOS, BANCA_ANALISE_RECURSOS_SEGUNDA_INSTANCIA, BANCA_PRE_ANALISE_DOCUMENTAL.");
+                                .HasComment("Código do tipo de banca copiado do cadastro. Códigos: BANCA_ANALISE_DOCUMENTAL, BANCA_ENTREVISTA, BANCA_CORRECAO_REDACOES, BANCA_ANALISE_RECURSOS, BANCA_HETEROIDENTIFICACAO, BANCA_BIOPSICOSSOCIAL, BANCA_HOMOLOGACAO_INSCRICOES, BANCA_IMPORTACAO_NOTAS_INEP, BANCA_IMPORTACAO_CANDIDATOS, BANCA_ANALISE_RECURSOS_SEGUNDA_INSTANCIA, BANCA_PRE_ANALISE_DOCUMENTAL, BANCA_AVALIACAO_CLASSIFICACAO.");
 
                             b1.Property<bool>("EncerraRecursoNaPrimeiraInstancia")
                                 .HasColumnType("boolean")

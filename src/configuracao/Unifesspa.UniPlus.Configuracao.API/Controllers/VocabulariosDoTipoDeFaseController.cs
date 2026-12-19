@@ -14,7 +14,7 @@ using Unifesspa.UniPlus.Configuracao.Domain.Enums;
 using Unifesspa.UniPlus.Infrastructure.Core.Formatting;
 
 /// <summary>
-/// Vocabulários fechados de <c>TipoFase</c>: as fases do conjunto canônico (UNI-REQ-0139) e as origens da data da fase.
+/// Vocabulários fechados de <c>TipoFase</c>: as fases do vocabulário (UNI-REQ-0139) e as origens da data da fase.
 /// Somente leitura: o conjunto é governado por código e muda por versão da API, não por cadastro
 /// administrativo. Sem paginação, sem <c>_links</c> e sem cache.
 /// </summary>
@@ -29,7 +29,7 @@ public sealed class VocabulariosDoTipoDeFaseController : ControllerBase
         _queryBus = queryBus;
     }
 
-    /// <summary>Lista as quatorze fases do conjunto canônico, com código e rótulo.</summary>
+    /// <summary>Lista as fases do vocabulário, com código e rótulo.</summary>
     [HttpGet("vocabularios/tipos-de-fase")]
     [EndpointName("ListarCodigosDeTipoDeFase")]
     [AllowAnonymous]

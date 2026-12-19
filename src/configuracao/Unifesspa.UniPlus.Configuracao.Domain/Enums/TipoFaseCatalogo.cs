@@ -7,7 +7,7 @@ using Unifesspa.UniPlus.Regras.Formularios;
 /// Catálogo do domínio fechado das <b>tipos de fase</b> do ciclo de vida
 /// de um processo seletivo (UNI-REQ-0139) e das constantes de coerência associadas.
 /// Fonte única dos códigos aceitos na guarda de domínio (<c>TipoFase.Criar</c>),
-/// no validator e no CHECK de banco <c>ck_tipos_de_fase_codigo_canonico</c>.
+/// no validator e no CHECK de banco <c>ck_tipos_de_fase_codigo_do_vocabulario</c>.
 /// </summary>
 /// <remarks>
 /// Tratar o vocabulário de fases como catálogo (e não como enumerado compilado)
@@ -17,21 +17,21 @@ using Unifesspa.UniPlus.Regras.Formularios;
 /// </remarks>
 public static class TipoFaseCatalogo
 {
-    /// <summary>Código canônico da fase de inscrição, em que o candidato responde ao formulário.</summary>
+    /// <summary>Código do vocabulário da fase de inscrição, em que o candidato responde ao formulário.</summary>
     public const string CodigoInscricao = PontoDeResolucaoDaInscricao.Codigo;
 
-    /// <summary>Código canônico da fase de avaliação — a única que agrupa Etapas pontuadas.</summary>
+    /// <summary>Código do vocabulário da fase de avaliação — a única que agrupa Etapas pontuadas.</summary>
     public const string CodigoAvaliacao = "AVALIACAO";
 
     /// <summary>
-    /// Código canônico da janela em que o candidato pede isenção da taxa (UNI-REQ-0106).
-    /// Nomeado porque o Módulo Seleção o referencia nas invariantes da janela — que abre
+    /// Código do vocabulário do período em que o candidato pede isenção da taxa (UNI-REQ-0106).
+    /// Nomeado porque o Módulo Seleção o referencia nas invariantes desse período — que abre
     /// junto com as inscrições e termina antes delas.
     /// </summary>
     public const string CodigoSolicitacaoIsencao = "SOLICITACAO_ISENCAO";
 
     /// <summary>
-    /// As quatorze fases, com o rótulo canônico do código, em ordem cronológica
+    /// As fases do vocabulário, com o rótulo do vocabulário do código, em ordem cronológica
     /// aproximada — fonte do endpoint de vocabulário
     /// (<c>GET /api/configuracao/vocabularios/tipos-de-fase</c>). Ordem de declaração
     /// não é semântica para unicidade (que é por código), mas é a ordem em que o
@@ -44,6 +44,7 @@ public static class TipoFaseCatalogo
         new("HOMOLOGACAO_INSCRICOES", "Homologação das inscrições"),
         new("ENSALAMENTO", "Ensalamento"),
         new(CodigoAvaliacao, "Avaliação"),
+        new("IMPORTACAO_NOTAS_INEP", "Importação das notas do INEP"),
         new("CLASSIFICACAO", "Classificação"),
         new("RESULTADO_FINAL", "Resultado final"),
         new("HABILITACAO", "Habilitação"),
@@ -56,7 +57,7 @@ public static class TipoFaseCatalogo
     ];
 
     /// <summary>
-    /// Os códigos canônicos das fases do ciclo, derivados de <see cref="Descritos"/> — uma
+    /// Os códigos do vocabulário das fases do ciclo, derivados de <see cref="Descritos"/> — uma
     /// segunda lista escrita à mão envelheceria sem avisar quando um código novo entrasse
     /// só num dos dois lugares.
     /// </summary>
@@ -64,8 +65,8 @@ public static class TipoFaseCatalogo
 
     private static readonly HashSet<string> CodigosSet = new(Codigos, StringComparer.Ordinal);
 
-    /// <summary>Indica se <paramref name="codigo"/> pertence ao conjunto canônico de fases.</summary>
-    public static bool EhCanonico(string? codigo) =>
+    /// <summary>Indica se <paramref name="codigo"/> pertence ao conjunto do vocabulário de fases.</summary>
+    public static bool EhDoVocabulario(string? codigo) =>
         codigo is not null && CodigosSet.Contains(codigo);
 
     /// <summary>Indica se a fase <paramref name="codigo"/> é a única que agrupa Etapas pontuadas — a de avaliação.</summary>
