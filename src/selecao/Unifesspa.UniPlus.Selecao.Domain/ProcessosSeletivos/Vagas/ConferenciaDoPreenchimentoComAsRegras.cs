@@ -9,48 +9,51 @@ public static class ConferenciaDoPreenchimentoComAsRegras
     private const string CampoOcupacao = "regraDeOcupacao";
     private const string CampoQuadro = "regraDoQuadroDeRemanejamento";
 
-    public static IReadOnlyList<FieldError> Conferir(PreenchimentoDasVagas preenchimento,
-        RegraCatalogo? ocupacao, RegraCatalogo? quadro, bool temOfertaAberta)
+    public static IReadOnlyList<FieldError> Conferir(PreenchimentoDeclarado declarado,
+        ItensAceitosDoPreenchimento itens, bool temOfertaAberta)
     {
-        ArgumentNullException.ThrowIfNull(preenchimento);
-        return [.. ConferirRegras(ocupacao, quadro), .. ConferirConteudo(preenchimento, ocupacao, quadro),
+        ArgumentNullException.ThrowIfNull(declarado);
+        ArgumentNullException.ThrowIfNull(itens);
+        RegraCatalogo? ocupacao = declarado.Ocupacao?.Encontrada;
+        RegraCatalogo? quadro = declarado.Quadro?.Encontrada;
+        return [.. ConferirRegras(declarado.Ocupacao, declarado.Quadro), .. ConferirConteudo(itens, ocupacao, quadro),
             .. ConferirConjuntoAberto(ocupacao, quadro, temOfertaAberta)];
     }
 
-    private static IEnumerable<FieldError> ConferirRegras(RegraCatalogo? ocupacao, RegraCatalogo? quadro) =>
+    private static IEnumerable<FieldError> ConferirRegras(RegraCitada? ocupacao, RegraCitada? quadro) =>
         new[] { RecusaDaRegra(ocupacao, TipoRegra.RegraOcupacaoVagas, CampoOcupacao, "ocupação de vagas"),
             RecusaDaRegra(quadro, TipoRegra.RegraQuadroRemanejamento, CampoQuadro, "quadro de remanejamento") }.OfType<FieldError>();
 
-    private static FieldError? RecusaDaRegra(RegraCatalogo? regra, TipoRegra tipo, string campo, string nome) =>
-        regra is null ? Recusa(campo, PreenchimentoDasVagasErrorCodes.RegraNaoEncontrada, "A regra citada não existe no catálogo.")
-        : regra.Tipo != tipo ? Recusa(campo, PreenchimentoDasVagasErrorCodes.RegraDeTipoDiferente, $"A regra citada não é de {nome}.") : null;
+    private static FieldError? RecusaDaRegra(RegraCitada? citada, TipoRegra tipo, string campo, string nome) =>
+        citada is null ? null : citada.Encontrada is null ? Recusa(campo, PreenchimentoDasVagasErrorCodes.RegraNaoEncontrada, "A regra citada não existe no catálogo.")
+        : citada.Encontrada.Tipo != tipo ? Recusa(campo, PreenchimentoDasVagasErrorCodes.RegraDeTipoDiferente, $"A regra citada não é de {nome}.") : null;
 
-    private static IEnumerable<FieldError> ConferirConteudo(PreenchimentoDasVagas preenchimento, RegraCatalogo? ocupacao, RegraCatalogo? quadro) =>
+    private static IEnumerable<FieldError> ConferirConteudo(ItensAceitosDoPreenchimento preenchimento, RegraCatalogo? ocupacao, RegraCatalogo? quadro) =>
         [.. ConferirOrdem(preenchimento, ocupacao), .. ConferirLinhas(preenchimento, quadro)];
 
-    private static IEnumerable<FieldError> ConferirOrdem(PreenchimentoDasVagas preenchimento, RegraCatalogo? regra)
+    private static IEnumerable<FieldError> ConferirOrdem(ItensAceitosDoPreenchimento preenchimento, RegraCatalogo? regra)
     {
         IReadOnlyList<string>? ordem = regra?.Tipo == TipoRegra.RegraOcupacaoVagas
             ? DeclaracaoDoPreenchimentoNaRegra.OrdemDeOcupacao(regra.DeclaracaoDaRegra) : null;
-        return ordem is not null && !preenchimento.OrdemDeOcupacao.Select(static p => p.ModalidadeCodigo).SequenceEqual(ordem, StringComparer.Ordinal)
+        return preenchimento.OrdemCompleta && ordem is not null && !preenchimento.Ordem.Select(static p => p.Codigo).SequenceEqual(ordem, StringComparer.Ordinal)
             ? [Recusa("ordemDeOcupacao", PreenchimentoDasVagasErrorCodes.OrdemDivergeDaRegra, "A ordem de ocupação diverge da regra escolhida.")] : [];
     }
 
-    private static IEnumerable<FieldError> ConferirLinhas(PreenchimentoDasVagas preenchimento, RegraCatalogo? regra)
+    private static IEnumerable<FieldError> ConferirLinhas(ItensAceitosDoPreenchimento preenchimento, RegraCatalogo? regra)
     {
         IReadOnlyList<LinhaDoQuadroDeRemanejamento>? esperadas = regra?.Tipo == TipoRegra.RegraQuadroRemanejamento
             ? DeclaracaoDoPreenchimentoNaRegra.QuadroDeRemanejamento(regra.DeclaracaoDaRegra) : null;
         if (esperadas is null) return [];
-        return [.. preenchimento.Linhas.Select((linha, indice) => RecusaDaLinha(linha, indice, esperadas)).OfType<FieldError>(),
-            .. esperadas.Where(e => !preenchimento.Linhas.Any(l => l.ModalidadeCodigo == e.ModalidadeCodigo))
+        return [.. preenchimento.Linhas.Where(linha => linha.Completa).Select(linha => RecusaDaLinha(linha, esperadas)).OfType<FieldError>(),
+            .. esperadas.Where(e => preenchimento.QuadroCompleto && !preenchimento.Linhas.Any(l => l.Codigo == e.ModalidadeCodigo))
                 .Select(static _ => RecusaLinha("quadroDeRemanejamento"))];
     }
 
-    private static FieldError? RecusaDaLinha(LinhaDeRemanejamento linha, int indice, IReadOnlyList<LinhaDoQuadroDeRemanejamento> esperadas)
+    private static FieldError? RecusaDaLinha(LinhaAceita linha, IReadOnlyList<LinhaDoQuadroDeRemanejamento> esperadas)
     {
-        LinhaDoQuadroDeRemanejamento? esperada = esperadas.FirstOrDefault(e => e.ModalidadeCodigo == linha.ModalidadeCodigo);
-        return esperada is null || !linha.Destinos.Select(static d => d.ModalidadeCodigo).SequenceEqual(esperada.Destinos, StringComparer.Ordinal)
-            ? RecusaLinha($"quadroDeRemanejamento[{indice}].destinos") : null;
+        LinhaDoQuadroDeRemanejamento? esperada = esperadas.FirstOrDefault(e => e.ModalidadeCodigo == linha.Codigo);
+        return esperada is null || !linha.Destinos.Select(static d => d.Codigo).SequenceEqual(esperada.Destinos, StringComparer.Ordinal)
+            ? RecusaLinha($"quadroDeRemanejamento[{linha.Indice}].destinos") : null;
     }
 
     private static IEnumerable<FieldError> ConferirConjuntoAberto(RegraCatalogo? ocupacao, RegraCatalogo? quadro, bool temOfertaAberta)

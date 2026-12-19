@@ -17,23 +17,37 @@ using Unifesspa.UniPlus.Testes.Compartilhado;
 
 public sealed class CoerenciaDoPreenchimentoComAsOfertasTests
 {
-    private static PreenchimentoDasVagas CriarPreenchimento(ReferenciaRegra regra, IReadOnlyList<string?> ordem,
-        IReadOnlyList<(string? ModalidadeCodigo, IReadOnlyList<string?>? Destinos)> linhas)
+    private static ItensAceitosDoPreenchimento Preenchimento(string?[] ordem, (string? ModalidadeCodigo, IReadOnlyList<string?>? Destinos)[] linhas)
     {
-        PreenchimentoDeclarado declarado = new(new RegraCitada(null), new RegraCitada(null), null, ordem,
+        PreenchimentoDeclarado declarado = new(null, null, null, ordem,
             linhas.Select(linha => new LinhaDeclarada(linha.ModalidadeCodigo, linha.Destinos)).ToList());
-        FormaDoPreenchimento forma = PreenchimentoDasVagas.ConferirForma(declarado);
-        return PreenchimentoDasVagas.Criar(regra, regra, null, forma.Itens);
-    }
-
-    private static PreenchimentoDasVagas Preenchimento(string?[] ordem, (string? ModalidadeCodigo, IReadOnlyList<string?>? Destinos)[] linhas)
-    {
-        ReferenciaRegra regra = ReferenciaRegra.De("REGRA", "v1", new string('a', 64));
-        return CriarPreenchimento(regra, ordem, linhas);
+        return PreenchimentoDasVagas.ConferirForma(declarado).Itens;
     }
 
     private static ConfiguracaoDistribuicaoVagas Oferta() => ApoioDasModalidadesOfertadas.Oferta(
         [ApoioDasModalidadesOfertadas.Ampla(), ApoioDasModalidadesOfertadas.AcaoAfirmativa("PCD", PredicadoDnf.SemClausula)], OfertaCursoDeTeste.Medicina);
+
+    [Fact]
+    public void Planejar_ItemInvalido_NaoRecusaComoNaoOfertado()
+    {
+        PreenchimentoDeclarado declarado = new(null, null, null, ["!", "AC", "PCD"],
+            [new LinhaDeclarada("AC", null), new LinhaDeclarada("PCD", ["AC"])]);
+        Result<PreenchimentoDasVagas> resultado = RegrasDoPreenchimentoDasVagas.Planejar([Oferta()], declarado);
+        resultado.Errors.Select(erro => erro.Error.Code).Should().Contain(PreenchimentoDasVagasErrorCodes.CodigoDeModalidadeInvalido);
+        resultado.Errors.Select(erro => erro.Error.Code).Should().NotContain(PreenchimentoDasVagasErrorCodes.ModalidadeNaoOfertada);
+    }
+
+    [Fact]
+    public void Planejar_ConjuntoAberto_PreservaOrdemDeclarada()
+    {
+        PreenchimentoDeclarado declarado = new(new RegraCitada(RegraDaSemente(TipoRegra.RegraOcupacaoVagas, 4)),
+            new RegraCitada(RegraDaSemente(TipoRegra.RegraQuadroRemanejamento, 4)), null, ["PCD", "AC"],
+            [new LinhaDeclarada("PCD", ["AC"]), new LinhaDeclarada("AC", null)]);
+        Result<PreenchimentoDasVagas> resultado = RegrasDoPreenchimentoDasVagas.Planejar([Oferta()], declarado);
+        resultado.IsSuccess.Should().BeTrue();
+        resultado.Value!.OrdemDeOcupacao.Select(item => item.ModalidadeCodigo).Should().Equal("PCD", "AC");
+        resultado.Value.Linhas.Select(item => item.ModalidadeCodigo).Should().Equal("PCD", "AC");
+    }
 
     [Fact]
     public void Conferir_OfertaCoerente_NaoRecusa() =>
@@ -170,5 +184,25 @@ public sealed class CoerenciaDoPreenchimentoComAsOfertasTests
         ModalidadeSelecionada[] modalidades = [.. ordem.Select(c => indice < 2 && c == "AC" ? DistribuicaoDeVagasDeTeste.AmplaConcorrencia() : indice < 2 && c != "AC_PCD" ? DistribuicaoDeVagasDeTeste.Federal(c!) : ModalidadeDoConjunto(c!))];
         ConfiguracaoDistribuicaoVagas oferta = indice < 2 ? OfertaFederal(modalidades) : ApoioDasModalidadesOfertadas.Oferta(modalidades, OfertaCursoDeTeste.Medicina);
         CoerenciaDoPreenchimentoComAsOfertas.Conferir(Preenchimento(ordem, linhas), [oferta], false).Should().BeEmpty();
+        PlanejarConjuntoFechado(ordem, linhas, indice, oferta);
+    }
+
+    private static void PlanejarConjuntoFechado(string?[] ordem, (string? ModalidadeCodigo, IReadOnlyList<string?>? Destinos)[] linhas,
+        int indice, ConfiguracaoDistribuicaoVagas oferta)
+    {
+        PreenchimentoDeclarado declarado = new(new RegraCitada(RegraDaSemente(TipoRegra.RegraOcupacaoVagas, indice)),
+            new RegraCitada(RegraDaSemente(TipoRegra.RegraQuadroRemanejamento, indice)), null, ordem,
+            linhas.Select(linha => new LinhaDeclarada(linha.ModalidadeCodigo, linha.Destinos)).ToList());
+        Result<PreenchimentoDasVagas> resultado = RegrasDoPreenchimentoDasVagas.Planejar([oferta], declarado);
+        resultado.IsSuccess.Should().BeTrue();
+        resultado.Value!.OrdemDeOcupacao.Select(item => item.ModalidadeCodigo).Should().Equal(ordem);
+        resultado.Value.Linhas.Select(item => item.ModalidadeCodigo).Should().Equal(linhas.Select(item => item.ModalidadeCodigo));
+    }
+
+    private static RegraCatalogo RegraDaSemente(TipoRegra tipo, int indice)
+    {
+        RegraCatalogoSeedItem item = RegraCatalogoSeed.Itens.Where(regra => regra.Tipo == tipo).ElementAt(indice);
+        return RegraCatalogo.Criar(item.Codigo, item.Versao, item.Tipo, JsonSerializer.Deserialize<JsonElement>(item.DeclaracaoDaRegraJson),
+            JsonSerializer.Deserialize<JsonElement>(item.InvariantesJson), item.BaseLegal);
     }
 }
