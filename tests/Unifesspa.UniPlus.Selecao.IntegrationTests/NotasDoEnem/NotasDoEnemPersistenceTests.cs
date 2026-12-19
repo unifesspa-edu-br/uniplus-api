@@ -120,11 +120,48 @@ public sealed class NotasDoEnemPersistenceTests : IClassFixture<InscricaoDbFixtu
 
         await Recusa(InsereAvaliacao(cenario, etapa, outraOferta, "INSCRITO_SEM_LINHA", "500"), PostgresErrorCodes.CheckViolation);
         await Recusa(InsereAvaliacao(cenario, etapa, outraOferta, "APURADA", "NULL"), PostgresErrorCodes.CheckViolation);
-        await Recusa(InsereAvaliacao(cenario, etapa, outraOferta, "APURADA", "1000.001"), PostgresErrorCodes.CheckViolation);
+        await Recusa(InsereAvaliacao(cenario, etapa, outraOferta, "APURADA", "1000.001", "10000.01", "10"), PostgresErrorCodes.CheckViolation, "ck_avaliacoes_da_etapa_nota");
         await Recusa(InsereAvaliacao(cenario, etapa, outraOferta, "invalida", "NULL"), PostgresErrorCodes.CheckViolation);
         await Recusa(InsereAvaliacao(cenario, etapa, cenario.Oferta, "INSCRITO_SEM_LINHA", "NULL"), PostgresErrorCodes.UniqueViolation);
         await Recusa(InsereAvaliacao(cenario, Guid.CreateVersion7(), outraOferta, "INSCRITO_SEM_LINHA", "NULL"), PostgresErrorCodes.ForeignKeyViolation);
         await ExecutarAsync(InsereAvaliacao(cenario, etapa, outraOferta, "APURADA", "1000"));
+    }
+
+    [Fact]
+    public async Task Avaliacoes_NotaAcimaDoLimiteComSomasValidas_BancoRecusa()
+    {
+        LoteComAvaliacoes cenario = await GravarLoteComAvaliacoesAsync();
+        await Recusa(InsereAvaliacao(cenario, cenario.Escopo.EtapaId, Guid.CreateVersion7(), "APURADA", "1000.001", "10000", "10"),
+            PostgresErrorCodes.CheckViolation, "ck_avaliacoes_da_etapa_nota");
+    }
+
+    [Theory]
+    [InlineData("500", "NULL", "NULL")]
+    [InlineData("NULL", "5000", "10")]
+    [InlineData("500", "NULL", "10")]
+    [InlineData("500", "5000", "NULL")]
+    [InlineData("NULL", "5000", "NULL")]
+    [InlineData("NULL", "NULL", "10")]
+    [InlineData("500", "0", "0")]
+    [InlineData("500", "-1", "10")]
+    [InlineData("500", "10001", "10")]
+    public async Task Avaliacoes_SomasIncoerentes_BancoRecusa(string nota, string soma, string pesos)
+    {
+        LoteComAvaliacoes cenario = await GravarLoteComAvaliacoesAsync();
+        string situacao = nota == "NULL" ? "INSCRITO_SEM_LINHA" : "APURADA";
+        string sql = InsereAvaliacao(cenario, cenario.Escopo.EtapaId, Guid.CreateVersion7(), situacao, nota, soma, pesos);
+
+        Func<Task> executar = () => ExecutarAsync(sql);
+        PostgresException erro = (await executar.Should().ThrowAsync<PostgresException>()).Which;
+        erro.SqlState.Should().Be(PostgresErrorCodes.CheckViolation);
+        erro.ConstraintName.Should().Be("ck_avaliacoes_da_etapa_somas");
+    }
+
+    [Fact]
+    public async Task Avaliacoes_SomasCoerentes_BancoAceita()
+    {
+        LoteComAvaliacoes cenario = await GravarLoteComAvaliacoesAsync();
+        await ExecutarAsync(InsereAvaliacao(cenario, cenario.Escopo.EtapaId, Guid.CreateVersion7(), "APURADA", "500", "5000", "10"));
     }
 
     [Fact(DisplayName = "o banco recusa o lote de uma versão da configuração inexistente")]
@@ -248,7 +285,7 @@ public sealed class NotasDoEnemPersistenceTests : IClassFixture<InscricaoDbFixtu
             escopo, new([new InscritoComNota(fernanda, "240000000001", Areas(600m))], [], [new ConflitoDeLinhas(kevin, [2, 3])]), Hash, new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero),
             avaliacoes:
             [
-                new AvaliacaoApurada(fernanda, oferta, "TECNOLOGICA", SituacaoDaAvaliacao.Apurada, Dizima),
+                new AvaliacaoApurada(fernanda, oferta, "TECNOLOGICA", SituacaoDaAvaliacao.Apurada, new MediaPonderada(Dizima, 1m)),
                 new AvaliacaoApurada(kevin, oferta, "TECNOLOGICA", SituacaoDaAvaliacao.EmConflito, null),
             ]);
         await SalvarAsync(_fixture, lote);
@@ -261,8 +298,9 @@ public sealed class NotasDoEnemPersistenceTests : IClassFixture<InscricaoDbFixtu
     private static string InsereLancamento(Guid loteId, Guid inscricao, Guid etapa, string nota) =>
         $"INSERT INTO selecao.lancamentos_de_nota (id, importacao_id, inscricao_id, etapa_processo_id, item_codigo, nota, situacao) VALUES ('{Guid.CreateVersion7()}', '{loteId}', '{inscricao}', '{etapa}', 'MATEMATICA', {nota}, 'PRESENTE')";
 
-    private static string InsereAvaliacao(LoteComAvaliacoes cenario, Guid etapa, Guid oferta, string situacao, string nota) =>
-        $"INSERT INTO selecao.avaliacoes_da_etapa (id, importacao_id, etapa_processo_id, inscricao_id, oferta_curso_id, grupo_area_enem_codigo, situacao, nota) VALUES ('{Guid.CreateVersion7()}', '{cenario.Lote.Id}', '{etapa}', '{cenario.Kevin}', '{oferta}', 'TECNOLOGICA', '{situacao}', {nota})";
+    private static string InsereAvaliacao(LoteComAvaliacoes cenario, Guid etapa, Guid oferta, string situacao, string nota,
+        string? soma = null, string? pesos = null) =>
+        $"INSERT INTO selecao.avaliacoes_da_etapa (id, importacao_id, etapa_processo_id, inscricao_id, oferta_curso_id, grupo_area_enem_codigo, situacao, nota, soma_ponderada, soma_dos_pesos) VALUES ('{Guid.CreateVersion7()}', '{cenario.Lote.Id}', '{etapa}', '{cenario.Kevin}', '{oferta}', 'TECNOLOGICA', '{situacao}', {nota}, {soma ?? (nota == "NULL" ? "NULL" : $"({nota} * 10)")}, {pesos ?? (nota == "NULL" ? "NULL" : "10")})";
 
     private static string InsereOcorrencia(Guid loteId, string tipo, string inscricaoId, string linhas) =>
         $"INSERT INTO selecao.ocorrencias_da_importacao (id, importacao_id, tipo, inscricao_id, numeros_das_linhas) VALUES ('{Guid.CreateVersion7()}', '{loteId}', '{tipo}', {inscricaoId}, {linhas})";
@@ -273,10 +311,15 @@ public sealed class NotasDoEnemPersistenceTests : IClassFixture<InscricaoDbFixtu
         await context.Database.ExecuteSqlRawAsync(sql);
     }
 
-    private async Task Recusa(string sql, string estado)
+    private async Task Recusa(string sql, string estado, string? constraint = null)
     {
         Func<Task> executar = () => ExecutarAsync(sql);
 
-        (await executar.Should().ThrowAsync<PostgresException>()).Which.SqlState.Should().Be(estado);
+        PostgresException erro = (await executar.Should().ThrowAsync<PostgresException>()).Which;
+        erro.SqlState.Should().Be(estado);
+        if (constraint is not null)
+        {
+            erro.ConstraintName.Should().Be(constraint);
+        }
     }
 }

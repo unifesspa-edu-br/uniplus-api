@@ -94,7 +94,7 @@ public sealed class LoteDeNotasDoEnemTests
         Guid oferta = Guid.CreateVersion7();
         IReadOnlyList<AvaliacaoApurada> avaliacoes =
         [
-            new(cruzamento.ComNota[0].InscricaoId, oferta, "TECNOLOGICA", SituacaoDaAvaliacao.Apurada, 674.5m),
+            new(cruzamento.ComNota[0].InscricaoId, oferta, "TECNOLOGICA", SituacaoDaAvaliacao.Apurada, new MediaPonderada(674.5m, 1m)),
             new(cruzamento.Conflitos[0].InscricaoId, oferta, "TECNOLOGICA", SituacaoDaAvaliacao.EmConflito, null),
         ];
 
@@ -110,7 +110,7 @@ public sealed class LoteDeNotasDoEnemTests
         ResultadoDoCruzamento cruzamento = Cruzamento();
         Guid oferta = Guid.CreateVersion7();
         AvaliacaoApurada deQuemNaoEDoCruzamento = new(Guid.CreateVersion7(), oferta, "TECNOLOGICA", SituacaoDaAvaliacao.InscritoSemLinha, null);
-        AvaliacaoApurada comSituacaoErrada = new(cruzamento.Conflitos[0].InscricaoId, oferta, "TECNOLOGICA", SituacaoDaAvaliacao.Apurada, 600m);
+        AvaliacaoApurada comSituacaoErrada = new(cruzamento.Conflitos[0].InscricaoId, oferta, "TECNOLOGICA", SituacaoDaAvaliacao.Apurada, new MediaPonderada(600m, 1m));
 
         Action fora = () => Registrar(cruzamento, avaliacoes: [deQuemNaoEDoCruzamento]);
         Action errada = () => Registrar(cruzamento, avaliacoes: [comSituacaoErrada]);
@@ -119,14 +119,25 @@ public sealed class LoteDeNotasDoEnemTests
         errada.Should().Throw<ArgumentException>();
     }
 
+    [Fact]
+    public void Registrar_MediaApurada_GuardaAsSomasEANota()
+    {
+        AvaliacaoApurada apurada = new(Guid.CreateVersion7(), Guid.CreateVersion7(), "TECNOLOGICA", SituacaoDaAvaliacao.Apurada, new MediaPonderada(13807m, 23m));
+
+        AvaliacaoDaEtapa avaliacao = AvaliacaoDaEtapa.Registrar(Guid.CreateVersion7(), Guid.CreateVersion7(), apurada);
+
+        avaliacao.SomaPonderada.Should().Be(13807m);
+        avaliacao.SomaDosPesos.Should().Be(23m);
+        avaliacao.Nota.Should().Be(13807m / 23m);
+    }
+
     [Theory(DisplayName = "só a avaliação apurada tem nota, e a nota fica entre 0 e 1000")]
     [InlineData(SituacaoDaAvaliacao.Apurada, null)]
     [InlineData(SituacaoDaAvaliacao.EmConflito, 0.0)]
     [InlineData(SituacaoDaAvaliacao.Apurada, 1000.1)]
-    [InlineData(SituacaoDaAvaliacao.Apurada, -0.1)]
     public void AvaliacaoDaEtapa_NotaIncoerenteComASituacao_Recusa(SituacaoDaAvaliacao situacao, double? nota)
     {
-        AvaliacaoApurada apurada = new(Guid.CreateVersion7(), Guid.CreateVersion7(), "TECNOLOGICA", situacao, (decimal?)nota);
+        AvaliacaoApurada apurada = new(Guid.CreateVersion7(), Guid.CreateVersion7(), "TECNOLOGICA", situacao, nota.HasValue ? new MediaPonderada((decimal)nota.Value, 1m) : null);
 
         Action registrar = () => AvaliacaoDaEtapa.Registrar(Guid.CreateVersion7(), Guid.CreateVersion7(), apurada);
 

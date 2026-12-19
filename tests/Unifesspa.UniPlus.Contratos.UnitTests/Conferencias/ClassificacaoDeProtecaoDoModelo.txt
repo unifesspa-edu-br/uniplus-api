@@ -1380,6 +1380,8 @@ selecao.avaliacoes_da_etapa.inscricao_id: Pessoal
 selecao.avaliacoes_da_etapa.nota: Pessoal
 selecao.avaliacoes_da_etapa.oferta_curso_id: Pessoal
 selecao.avaliacoes_da_etapa.situacao: Pessoal
+selecao.avaliacoes_da_etapa.soma_dos_pesos: Pessoal
+selecao.avaliacoes_da_etapa.soma_ponderada: Pessoal
 selecao.bancas.chave_local: Interno
 selecao.bancas.filtro_de_modalidades_declarado: Interno
 selecao.bancas.id: Interno

@@ -63,9 +63,21 @@ public sealed class ApuracaoDaNotaDoEnemTests
     [Fact(DisplayName = "a nota é a média das áreas ponderada pelos pesos do grupo: Tecnológica dá 674,5")]
     public void Apurar_MediaPonderada()
     {
-        decimal nota = ApuracaoDaNotaDoEnem.Apurar(Areas(redacao: 800m, natureza: 650m, humanas: 580m, linguagens: 600m, matematica: 700m), PesosTecnologica);
+        decimal nota = ApuracaoDaNotaDoEnem.Apurar(Areas(redacao: 800m, natureza: 650m, humanas: 580m, linguagens: 600m, matematica: 700m), PesosTecnologica).Valor;
 
         nota.Should().Be(674.5m);
+    }
+
+    [Fact]
+    public void Apurar_NotasEPesosDasCincoAreas_PreservaAsSomas()
+    {
+        decimal[] valores = [5m, 5m, 5m, 4m, 4m];
+        PesoDaArea[] pesos = [.. AreaDoEnem.Todas.Select((area, indice) => new PesoDaArea(area, valores[indice]))];
+
+        MediaPonderada media = ApuracaoDaNotaDoEnem.Apurar(Areas(600m, 600m, 599m, 601m, 602m), pesos);
+
+        media.SomaPonderada.Should().Be(13807m);
+        media.SomaDosPesos.Should().Be(23m);
     }
 
     [Fact(DisplayName = "a nota não é arredondada")]
@@ -80,7 +92,7 @@ public sealed class ApuracaoDaNotaDoEnemTests
             new(AreaDoEnem.Matematica, 0m),
         ];
 
-        decimal nota = ApuracaoDaNotaDoEnem.Apurar(Areas(100m, 100m, 101m, 900m, 900m), pesos);
+        decimal nota = ApuracaoDaNotaDoEnem.Apurar(Areas(100m, 100m, 101m, 900m, 900m), pesos).Valor;
 
         nota.Should().Be(301m / 3m);
         nota.Should().NotBe(Math.Round(nota, 3));
@@ -92,7 +104,7 @@ public sealed class ApuracaoDaNotaDoEnemTests
         ResultadoDaAreaNoRetorno[] areas = Areas(redacao: 800m, natureza: 650m, humanas: 580m, linguagens: 600m, matematica: 0m);
         areas[4] = areas[4] with { Situacao = SituacaoDaProvaNoEnem.Ausente };
 
-        decimal nota = ApuracaoDaNotaDoEnem.Apurar(areas, PesosTecnologica);
+        decimal nota = ApuracaoDaNotaDoEnem.Apurar(areas, PesosTecnologica).Valor;
 
         nota.Should().Be(((800m * 2m) + (650m * 2.5m) + (580m * 1.5m) + (600m * 1.5m)) / 10m);
     }
@@ -138,7 +150,7 @@ public sealed class ApuracaoDaNotaDoEnemTests
         daPrimeira.Situacao.Should().Be(SituacaoDaAvaliacao.Apurada);
         daPrimeira.Nota.Should().Be(674.5m);
         daSegunda.GrupoAreaEnemCodigo.Should().Be(HumanisticaI);
-        daSegunda.Nota.Should().Be(ApuracaoDaNotaDoEnem.Apurar(areas, PesosHumanisticaI));
+        daSegunda.Nota.Should().Be(ApuracaoDaNotaDoEnem.Apurar(areas, PesosHumanisticaI).Valor);
         daSegunda.Nota.Should().NotBe(daPrimeira.Nota);
     }
 
