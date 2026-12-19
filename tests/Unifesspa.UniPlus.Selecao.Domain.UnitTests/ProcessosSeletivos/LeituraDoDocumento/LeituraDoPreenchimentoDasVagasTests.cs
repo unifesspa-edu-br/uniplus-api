@@ -124,6 +124,30 @@ public sealed class LeituraDoPreenchimentoDasVagasTests
     }
 
     [Fact]
+    public void ComOfertas_OfertaValida_MantemResultadoDoRascunho()
+    {
+        VagasNoDocumento vagas = VagasComPreenchimento(["AC", "AC_PCD"]);
+        CadastrosCitadosNoDocumento cadastros = CadastrosComRegras();
+        DistribuicoesLidas distribuicoes = LeituraDasDistribuicoesDeVagas.Ler(vagas.Distribuicoes, cadastros);
+        PreenchimentoLido rascunho = LeituraDoPreenchimentoDasVagas.Ler(vagas, distribuicoes, cadastros);
+        PreenchimentoLido retificacao = LeituraDoPreenchimentoDasVagas.ComOfertas(vagas, [.. distribuicoes.Adotadas.Select(d => d.Distribuicao!)], cadastros);
+
+        retificacao.Preenchimento.Should().BeEquivalentTo(rascunho.Preenchimento, opcoes => opcoes.Excluding(membro => membro.Name.EndsWith("Id", StringComparison.Ordinal)));
+        retificacao.Recusadas.Should().BeEquivalentTo(rascunho.Recusadas);
+        retificacao.Preenchimento.Should().NotBeNull();
+    }
+
+    [Fact]
+    public void ComOfertas_SemOferta_RecusaModalidadesNaoOfertadas()
+    {
+        VagasNoDocumento vagas = VagasComPreenchimento(["AC", "AC_PCD"]);
+        PreenchimentoLido lido = LeituraDoPreenchimentoDasVagas.ComOfertas(vagas, [], CadastrosComRegras());
+
+        lido.Preenchimento.Should().BeNull();
+        Causas(lido.Recusadas).Should().Contain(causa => causa.Codigo == PreenchimentoDasVagasErrorCodes.ModalidadeNaoOfertada);
+    }
+
+    [Fact]
     public void Ler_OrdemDivergente_ApontaOrdemDeOcupacao()
     {
         VagasNoDocumento vagas = VagasComPreenchimento(["AC_PCD", "AC"]);

@@ -41,6 +41,9 @@ public sealed record AlteracoesDoDocumento(IReadOnlyList<AlteracoesDoDocumento.A
     /// <summary>Indica se os formulários mudaram.</summary>
     public bool MudamOsFormularios => Itens.Any(static item => item.Bloco == PonteiroDosFormularios);
 
+    /// <summary>Indica se o preenchimento das vagas mudou.</summary>
+    public bool MudaOPreenchimento => Itens.Any(static item => item.Bloco == "/preenchimentoDasVagas" || item.Bloco.StartsWith("/preenchimentoDasVagas/", StringComparison.Ordinal));
+
     /// <summary>Indica se a manifestação de interesse mudou.</summary>
     public bool MudaAManifestacao => Itens.Any(static item => item.Bloco == "/manifestacaoDeInteresse");
 
