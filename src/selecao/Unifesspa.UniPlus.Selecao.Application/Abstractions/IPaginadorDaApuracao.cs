@@ -10,5 +10,5 @@ public sealed record PaginaDaApuracao(IReadOnlyList<LinhaApurada> Itens, (string
 
 public interface IPaginadorDaApuracao
 {
-    PaginaDaApuracao Paginar(ConjuntoApurado conjunto, PedidoDaPaginaDaApuracao pedido, IReadOnlyList<string> forma);
+    PaginaDaApuracao Paginar(ConjuntoApurado conjunto, PedidoDaPaginaDaApuracao pedido, IReadOnlyList<string?> forma);
 }

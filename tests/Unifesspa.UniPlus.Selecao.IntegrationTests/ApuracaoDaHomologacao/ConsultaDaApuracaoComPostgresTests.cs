@@ -42,7 +42,7 @@ public sealed class ConsultaDaApuracaoComPostgresTests(CascadingFixture fixture)
         IServiceProvider servicos, Guid processo, AtoAutorizadoDaBanca ato)
     {
         ConsultarApuracaoDaHomologacaoQuery pedido = new(new(processo, ato.Fase.FaseId, ato.Vinculos.BancaId, ato,
-            new(SugestaoPedida.Todas, SituacaoDoParecerPedida.Todas, null), new PedidoDaPaginaDaApuracao(null, null, 3, PaginationDirection.Next)));
+            new(null, null, null), new PedidoDaPaginaDaApuracao(null, null, 3, PaginationDirection.Next)));
         return ConsultaDeTeste.ConsultarAsync(servicos, pedido);
     }
 

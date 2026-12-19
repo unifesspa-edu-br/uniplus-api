@@ -7,7 +7,7 @@ using Unifesspa.UniPlus.Selecao.Application.Services.ConsultaDaApuracao;
 
 public sealed class PaginadorDaApuracaoEmMemoria : IPaginadorDaApuracao
 {
-    public PaginaDaApuracao Paginar(ConjuntoApurado conjunto, PedidoDaPaginaDaApuracao pedido, IReadOnlyList<string> forma)
+    public PaginaDaApuracao Paginar(ConjuntoApurado conjunto, PedidoDaPaginaDaApuracao pedido, IReadOnlyList<string?> forma)
     {
         ArgumentNullException.ThrowIfNull(conjunto);
         ArgumentNullException.ThrowIfNull(pedido);

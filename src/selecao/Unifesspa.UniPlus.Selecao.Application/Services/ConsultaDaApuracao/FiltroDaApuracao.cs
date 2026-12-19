@@ -1,11 +1,26 @@
 namespace Unifesspa.UniPlus.Selecao.Application.Services.ConsultaDaApuracao;
 
+using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
 using Unifesspa.UniPlus.Selecao.Domain.Services;
 
-public enum SugestaoPedida { Todas, Deferir, NaoDeferir, SemSugestao }
-public enum SituacaoDoParecerPedida { Todas, SemParecer, ComParecer }
+public enum SugestaoPedida
+{
+    [CodigoDeContrato("DEFERIR", "Sugere deferir")]
+    Deferir,
+    [CodigoDeContrato("NAO_DEFERIR", "Não sugere deferir")]
+    NaoDeferir,
+    [CodigoDeContrato("SEM_SUGESTAO", "Sem sugestão")]
+    SemSugestao,
+}
+public enum SituacaoDoParecerPedida
+{
+    [CodigoDeContrato("SEM_PARECER", "Sem parecer")]
+    SemParecer,
+    [CodigoDeContrato("COM_PARECER", "Com parecer")]
+    ComParecer,
+}
 
-public sealed record FiltroDaApuracao(SugestaoPedida Sugestao, SituacaoDoParecerPedida SituacaoDoParecer, string? NumeroDaInscricao)
+public sealed record FiltroDaApuracao(SugestaoPedida? Sugestao, SituacaoDoParecerPedida? SituacaoDoParecer, string? NumeroDaInscricao)
 {
     public bool Admite(LinhaApurada linha)
     {
@@ -18,7 +33,7 @@ public sealed record FiltroDaApuracao(SugestaoPedida Sugestao, SituacaoDoParecer
 
     private bool AdmiteSugestao(LinhaApurada linha) => Sugestao switch
     {
-        SugestaoPedida.Todas => true,
+        null => true,
         SugestaoPedida.SemSugestao => linha.Proposta is null,
         SugestaoPedida.Deferir => linha.Proposta?.Sugestao == SugestaoDaHomologacao.Deferir,
         SugestaoPedida.NaoDeferir => linha.Proposta?.Sugestao == SugestaoDaHomologacao.NaoDeferir,
@@ -27,7 +42,7 @@ public sealed record FiltroDaApuracao(SugestaoPedida Sugestao, SituacaoDoParecer
 
     private bool AdmiteParecer(LinhaApurada linha) => SituacaoDoParecer switch
     {
-        SituacaoDoParecerPedida.Todas => true,
+        null => true,
         SituacaoDoParecerPedida.SemParecer => linha.Parecer is null,
         SituacaoDoParecerPedida.ComParecer => linha.Parecer is not null,
         _ => false,

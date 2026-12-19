@@ -45,6 +45,19 @@ public sealed class PaginacaoDaConsultaTests
     private readonly Guid _segunda = Guid.Parse("00000000-0000-0000-0000-000000000002");
 
     [Fact]
+    public async Task Consultar_FiltrosAusentesOuVazios_ProduzemMesmaChave()
+    {
+        (ConsultaDaApuracaoDaHomologacao servico, ConsultarApuracaoDaHomologacaoQuery query) = await PrepararAsync(Pessoa());
+        FiltroDaApuracao ausentes = FiltroPedidoDaApuracao.Resolver(null, null, null).Value!;
+        FiltroDaApuracao vazios = FiltroPedidoDaApuracao.Resolver("", "", "").Value!;
+        Result<ResultadoDaApuracaoPaginada<ApuracaoDaInscricaoDto>> primeira = await servico.ConsultarAsync(
+            query with { Pedido = query.Pedido with { Filtro = ausentes } }, CancellationToken.None);
+        Result<ResultadoDaApuracaoPaginada<ApuracaoDaInscricaoDto>> segunda = await servico.ConsultarAsync(
+            query with { Pedido = query.Pedido with { Filtro = vazios } }, CancellationToken.None);
+        primeira.Value!.Proximo!.Value.SortKey.Should().Be(segunda.Value!.Proximo!.Value.SortKey);
+    }
+
+    [Fact]
     public async Task Consultar_CursorDeTodasAsSituacoes_RecusaFiltroSemParecer()
     {
         (ConsultaDaApuracaoDaHomologacao servico, ConsultarApuracaoDaHomologacaoQuery query) = await PrepararAsync(Pessoa());
@@ -189,7 +202,7 @@ public sealed class PaginacaoDaConsultaTests
     {
         AtoAutorizadoDaBanca ato = new(versao, new UnidadeDaFase(fase.Id, DecisoesDeAcessoDeTeste.UnidadeDona),
             fase.TipoFaseOrigemId, VinculosDaBanca.From(fase.Id, BancaId).Value!);
-        return new(new(_cenario.ProcessoId, fase.Id, BancaId, ato, new(SugestaoPedida.Todas, SituacaoDoParecerPedida.Todas, null), new(null, null, 1, PaginationDirection.Next)));
+        return new(new(_cenario.ProcessoId, fase.Id, BancaId, ato, new(null, null, null), new(null, null, 1, PaginationDirection.Next)));
     }
 
     private static ResumoDaInscricaoDoProcesso Resumo(Guid id, string numero) => new(id, numero, SituacaoInscricao.Enviada, Guid.Empty, null, null, null, null, null);
