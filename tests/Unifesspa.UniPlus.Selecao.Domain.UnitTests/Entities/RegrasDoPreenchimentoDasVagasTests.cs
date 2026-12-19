@@ -23,11 +23,12 @@ public sealed class RegrasDoPreenchimentoDasVagasTests
     public void Planejar_RecusasCompativeis_AcumulaCodigosECamposNaOrdem()
     {
         ConfiguracaoDistribuicaoVagas oferta = ApoioDasModalidadesOfertadas.Oferta([ApoioDasModalidadesOfertadas.Ampla(), ApoioDasModalidadesOfertadas.CotaDaLei("COTA", PredicadoDnf.SemClausula)], OfertaCursoDeTeste.Medicina);
-        PreenchimentoDeclarado declarado = Declarado(3, ["!", "AC"], [new LinhaDeclarada("AC", ["COTA"])]) with { Ocupacao = new RegraCitada(null) };
+        PreenchimentoDeclarado declarado = Declarado(3, ["!", "AC"], [new LinhaDeclarada("AC", ["COTA"])]) with { Ocupacao = new RegraCitada(null), Momento = new RegraCitada(null) };
         Result<PreenchimentoDasVagas> resultado = RegrasDoPreenchimentoDasVagas.Planejar([oferta], declarado);
         resultado.Errors.Select(erro => (erro.Error.Code, erro.Field)).Should().Equal(
             (PreenchimentoDasVagasErrorCodes.CodigoDeModalidadeInvalido, "ordemDeOcupacao[0]"),
             (PreenchimentoDasVagasErrorCodes.RegraNaoEncontrada, "regraDeOcupacao"),
+            (PreenchimentoDasVagasErrorCodes.RegraNaoEncontrada, "regraDoMomentoDoRemanejamento"),
             (PreenchimentoDasVagasErrorCodes.LinhaDivergeDaRegra, "quadroDeRemanejamento[0].destinos"),
             (PreenchimentoDasVagasErrorCodes.LinhaDivergeDaRegra, "quadroDeRemanejamento"), (PreenchimentoDasVagasErrorCodes.LinhaDivergeDaRegra, "quadroDeRemanejamento"),
             (PreenchimentoDasVagasErrorCodes.ModalidadeOfertadaSemPosicao, "ordemDeOcupacao"),
@@ -93,4 +94,24 @@ public sealed class RegrasDoPreenchimentoDasVagasTests
         resultado.Value.Linhas.Select(item => item.ModalidadeCodigo).Should().Equal("PCD", "AC");
         resultado.Value.Linhas[0].Destinos.Select(destino => destino.ModalidadeCodigo).Should().Equal("AC");
     }
+    [Fact]
+    public void Planejar_MomentoDeOutroTipo_Recusa()
+    {
+        PreenchimentoDeclarado declarado = Declarado(4, ["AC", "PCD"], [new LinhaDeclarada("AC", null), new LinhaDeclarada("PCD", ["AC"])]) with { Momento = new RegraCitada(RegraDaSemente(TipoRegra.RegraOcupacaoVagas, 4)) };
+        Result<PreenchimentoDasVagas> resultado = RegrasDoPreenchimentoDasVagas.Planejar([Oferta()], declarado);
+        resultado.Errors.Select(erro => (erro.Error.Code, erro.Field)).Should().Equal((PreenchimentoDasVagasErrorCodes.RegraDeTipoDiferente, "regraDoMomentoDoRemanejamento"));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Planejar_MomentoOpcionalOuValido_MontaReferencia(bool citado)
+    {
+        RegraCatalogo momento = RegraCatalogo.Criar("MOMENTO", "v1", TipoRegra.RegraMomentoRemanejamento, JsonSerializer.Deserialize<JsonElement>("{}"), JsonSerializer.Deserialize<JsonElement>("[]"), "Base legal");
+        PreenchimentoDeclarado declarado = Declarado(4, ["AC", "PCD"], [new LinhaDeclarada("AC", null), new LinhaDeclarada("PCD", ["AC"])]) with { Momento = citado ? new RegraCitada(momento) : null };
+        Result<PreenchimentoDasVagas> resultado = RegrasDoPreenchimentoDasVagas.Planejar([Oferta()], declarado);
+        resultado.IsSuccess.Should().BeTrue();
+        resultado.Value!.RegraDoMomento.Should().Be(citado ? momento.Referencia() : null);
+    }
+
 }
