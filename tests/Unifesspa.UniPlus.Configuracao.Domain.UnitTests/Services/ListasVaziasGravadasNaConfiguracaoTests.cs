@@ -19,7 +19,7 @@ public sealed class ListasVaziasGravadasNaConfiguracaoTests
         PredicadoDnf gravado = Predicado(Operador.AlgumDe);
         ConferenciaDaRegraDeAplicabilidade.Conferir(gravado, gravado, catalogo).Should().BeEmpty();
         Recusa(ConferenciaDaRegraDeAplicabilidade.Conferir(Predicado(Operador.NenhumDe), gravado, catalogo), "regraDeAplicabilidade[0][0].valor");
-        Recusa(ConferenciaDaRegraDeAplicabilidade.ConferirSemARegraVigente(gravado, catalogo), "regraDeAplicabilidade[0][0].valor");
+        Recusa(ConferenciaDaRegraDeAplicabilidade.Conferir(gravado, null, catalogo), "regraDeAplicabilidade[0][0].valor");
     }
 
     [Fact]

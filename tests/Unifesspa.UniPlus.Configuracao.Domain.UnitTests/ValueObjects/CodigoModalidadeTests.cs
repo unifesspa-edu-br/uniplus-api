@@ -2,6 +2,7 @@ namespace Unifesspa.UniPlus.Configuracao.Domain.UnitTests.ValueObjects;
 
 using AwesomeAssertions;
 
+using Unifesspa.UniPlus.Configuracao.Domain.Errors;
 using Unifesspa.UniPlus.Configuracao.Domain.ValueObjects;
 
 public sealed class CodigoModalidadeTests
@@ -24,10 +25,10 @@ public sealed class CodigoModalidadeTests
         CodigoModalidade vo = CodigoModalidade.Criar(codigo).Value!;
 
         vo.EhLegalFixa.Should().BeTrue();
-        CodigoModalidade.EhCodigoLegalFixo(codigo).Should().BeTrue();
     }
 
     [Theory(DisplayName = "Código institucional não é protegido")]
+    [InlineData("PCD_PURO")]
     [InlineData("PSIQ_INDIGENA")]
     [InlineData("PSVR_AMPLA")]
     [InlineData("SUP")]
@@ -38,24 +39,21 @@ public sealed class CodigoModalidadeTests
         CodigoModalidade vo = CodigoModalidade.Criar(codigo).Value!;
 
         vo.EhLegalFixa.Should().BeFalse();
-        CodigoModalidade.EhCodigoLegalFixo(codigo).Should().BeFalse();
     }
 
-    [Theory(DisplayName = "A reserva recusa código com espaços à volta")]
-    [InlineData(" LB_PPI ")]
-    [InlineData("\tAC")]
-    [InlineData("AC_PCD\n")]
-    public void EhCodigoLegalFixo_ComEspacos_Falso(string codigo) =>
-        CodigoModalidade.EhCodigoLegalFixo(codigo).Should().BeFalse();
-
-    [Theory(DisplayName = "Valor nulo ou em branco não é código protegido")]
+    [Theory]
     [InlineData(null)]
     [InlineData("")]
-    [InlineData("   ")]
-    public void EhCodigoLegalFixo_NuloOuBranco_Falso(string? codigo) =>
-        CodigoModalidade.EhCodigoLegalFixo(codigo).Should().BeFalse();
+    [InlineData("  ")]
+    public void Criar_SemCodigo_RecusaComoObrigatorio(string? codigo) =>
+        CodigoModalidade.Criar(codigo).Error!.Code.Should().Be(ModalidadeErrorCodes.CodigoObrigatorio);
+
+    [Fact]
+    public void Criar_CodigoAcimaDoLimite_Recusa() =>
+        CodigoModalidade.Criar(new string('A', 61)).Error!.Code.Should().Be(ModalidadeErrorCodes.CodigoFormatoInvalido);
 
     [Theory]
+    [InlineData("lb_ppi")]
     [InlineData("1X")]
     [InlineData("_X")]
     [InlineData(" X ")]
@@ -72,13 +70,4 @@ public sealed class CodigoModalidadeTests
             "as oito modalidades da Lei 12.711/2012, a ampla concorrência, a reserva de "
             + "pessoa com deficiência e as duas vagas por acréscimo do PSIQ");
 
-    [Fact(DisplayName = "PCD_PURO deixou de ser código protegido — a reserva de PcD é AC_PCD")]
-    public void EhCodigoLegalFixo_PcdPuro_Falso() =>
-        CodigoModalidade.EhCodigoLegalFixo("PCD_PURO").Should().BeFalse(
-            "a reserva de pessoa com deficiência sem as cotas da lei passou a ser AC_PCD");
-
-    [Fact(DisplayName = "A comparação do catálogo é case-sensitive")]
-    public void EhCodigoLegalFixo_Minusculas_Falso() =>
-        CodigoModalidade.EhCodigoLegalFixo("lb_ppi").Should().BeFalse(
-            "o formato canônico do código é maiúsculo — 'lb_ppi' nem sequer é um código válido");
 }

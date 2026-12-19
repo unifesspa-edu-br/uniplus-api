@@ -63,21 +63,21 @@ public sealed class ConferenciaDasCitacoesDoDadoTests
     [Fact(DisplayName = "Domínio novo que a regra de aplicabilidade de uma modalidade não comporta é recusado, listando a modalidade")]
     public void Conferir_QuebraRegraDeAplicabilidade_RecusaListandoAModalidade()
     {
-        List<FieldError> erros = Conferir(new CatalogoDeDadosBuilder(), "OPTOU", Categorica);
+        List<FieldError> erros = Conferir(new CatalogoDeDadosBuilder(), "INDIGENA", Categorica);
 
         erros.Should().ContainSingle().Which.Should().Match<FieldError>(static e =>
-            e.Field == "citacoes.modalidades.PSVR_AMPLA" && e.Error.Code == DadoCandidatoErrorCodes.AlteracaoQuebraRegraDeAplicabilidade);
+            e.Field == "citacoes.modalidades.AC_I" && e.Error.Code == DadoCandidatoErrorCodes.AlteracaoQuebraRegraDeAplicabilidade);
     }
 
     [Fact(DisplayName = "Dado citado duas vezes pela mesma regra de aplicabilidade gera uma recusa só")]
     public void Conferir_DadoRepetidoQuePassaASerPosterior_RecusaModalidadeUmaVez()
     {
         List<FieldError> erros = Conferir(
-            new CatalogoDeDadosBuilder(), "OPTOU", Definicao(TipoDoDado.SimOuNao, ponto: "RESULTADO_FINAL"),
+            new CatalogoDeDadosBuilder(), "CONCORRER_PPI", Definicao(TipoDoDado.SimOuNao, ponto: "RESULTADO_FINAL"),
             modalidades: [CitacoesDoDadoBuilder.ModalidadeQueCitaDuasVezes()]);
 
         FieldError erro = erros.Should().ContainSingle().Which;
-        erro.Field.Should().Be("citacoes.modalidades.PSVR_AMPLA");
+        erro.Field.Should().Be("citacoes.modalidades.LI_PPI");
         erro.Error.Code.Should().Be(DadoCandidatoErrorCodes.AlteracaoQuebraRegraDeAplicabilidade);
         erro.Error.Message.Split("O dado só é conhecido", StringSplitOptions.None).Should().HaveCount(2);
     }
