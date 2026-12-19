@@ -48,6 +48,40 @@ public sealed record ResultadoDoCruzamento(
         }
     }
 
+    internal void ConferirAvaliacoesDasLinhas(IReadOnlyList<AvaliacaoDaLinhaEmConflito> avaliacoes, IReadOnlyList<AvaliacaoApurada> avaliacoesDaInscricao)
+    {
+        HashSet<(Guid InscricaoId, int NumeroDaLinha)> linhas = Conflitos
+            .SelectMany(c => c.Linhas.Select(l => (c.InscricaoId, l.NumeroDaLinha))).ToHashSet();
+        HashSet<(Guid InscricaoId, int NumeroDaLinha, Guid OfertaCursoId)> avaliadas = [];
+        foreach (AvaliacaoDaLinhaEmConflito avaliacao in avaliacoes)
+        {
+            if (!linhas.Contains((avaliacao.InscricaoId, avaliacao.NumeroDaLinha)) ||
+                !avaliadas.Add((avaliacao.InscricaoId, avaliacao.NumeroDaLinha, avaliacao.OfertaCursoId)))
+            {
+                throw new ArgumentException("Cada avaliação deve pertencer a uma linha em conflito e ser única por curso.", nameof(avaliacoes));
+            }
+        }
+        ConferirCursosDasLinhas(avaliacoes, avaliacoesDaInscricao);
+    }
+
+    private void ConferirCursosDasLinhas(IReadOnlyList<AvaliacaoDaLinhaEmConflito> avaliacoes, IReadOnlyList<AvaliacaoApurada> avaliacoesDaInscricao)
+    {
+        foreach (ConflitoDeLinhas conflito in Conflitos)
+        {
+            HashSet<Guid> cursos = avaliacoesDaInscricao.Where(a => a.InscricaoId == conflito.InscricaoId && a.Situacao == SituacaoDaAvaliacao.EmConflito)
+                .Select(a => a.OfertaCursoId).ToHashSet();
+            foreach (LinhaEmConflito linha in conflito.Linhas)
+            {
+                IEnumerable<Guid> cursosDaLinha = avaliacoes.Where(a => a.InscricaoId == conflito.InscricaoId && a.NumeroDaLinha == linha.NumeroDaLinha)
+                    .Select(a => a.OfertaCursoId);
+                if (!cursos.SetEquals(cursosDaLinha))
+                {
+                    throw new ArgumentException("As avaliações das linhas do conflito devem cobrir os mesmos cursos da inscrição.", nameof(avaliacoes));
+                }
+            }
+        }
+    }
+
     private Dictionary<Guid, SituacaoDaAvaliacao> SituacoesEsperadas()
     {
         Dictionary<Guid, SituacaoDaAvaliacao> esperada = [];

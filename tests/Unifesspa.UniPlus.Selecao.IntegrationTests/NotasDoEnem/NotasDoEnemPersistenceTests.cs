@@ -78,7 +78,7 @@ public sealed class NotasDoEnemPersistenceTests : IClassFixture<InscricaoDbFixtu
     private static LoteDeNotasDoEnem LoteVazio(Escopo escopo, string edicao) =>
         LoteDeNotasDoEnem.Registrar(new(escopo.ProcessoId, escopo.EtapaId, edicao),
             new("INEP_ENEM_RETORNO", "v1", Hash, Hash), new("conta-admin", null, DateTimeOffset.UtcNow),
-            0, escopo.VersaoId, ComNota(), []);
+            0, escopo.VersaoId, ComNota(), new([], []));
 
     [Fact(DisplayName = "o banco recusa nota fora de 0 a 1000, lançamento repetido, etapa divergente do lote e inscrito fora do lote")]
     public async Task Constraints_RecusamLancamentosIncoerentes()

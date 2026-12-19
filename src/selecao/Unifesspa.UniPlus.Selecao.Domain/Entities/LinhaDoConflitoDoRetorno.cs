@@ -29,12 +29,16 @@ public sealed class LinhaDoConflitoDoRetorno : IForensicEntity
         return criada;
     }
 
-    public void AcrescentarAvaliacao(AvaliacaoDaLinhaEmConflito avaliacao)
+    internal void AcrescentarAvaliacao(AvaliacaoDaLinhaEmConflito avaliacao)
     {
         ArgumentNullException.ThrowIfNull(avaliacao);
         if (avaliacao.NumeroDaLinha != NumeroDaLinha)
         {
             throw new ArgumentException("A avaliação deve pertencer à linha.", nameof(avaliacao));
+        }
+        if (_avaliacoes.Any(item => item.OfertaCursoId == avaliacao.OfertaCursoId))
+        {
+            throw new ArgumentException("A linha já tem avaliação neste curso.", nameof(avaliacao));
         }
         _avaliacoes.Add(AvaliacaoDoConflito.Criar(Id, OcorrenciaId, avaliacao));
     }

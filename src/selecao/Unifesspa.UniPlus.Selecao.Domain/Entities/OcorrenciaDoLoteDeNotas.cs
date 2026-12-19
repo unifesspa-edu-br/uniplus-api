@@ -60,12 +60,14 @@ public sealed class OcorrenciaDoLoteDeNotas : IForensicEntity
         };
     }
 
-    public static OcorrenciaDoLoteDeNotas Conflito(Guid loteId, ConflitoDeLinhas conflito)
+    public static OcorrenciaDoLoteDeNotas Conflito(
+        Guid loteId, ConflitoDeLinhas conflito, IReadOnlyList<AvaliacaoDaLinhaEmConflito> avaliacoes)
     {
         ArgumentOutOfRangeException.ThrowIfEqual(loteId, Guid.Empty);
         ArgumentNullException.ThrowIfNull(conflito);
-        ArgumentOutOfRangeException.ThrowIfEqual(conflito.InscricaoId, Guid.Empty, nameof(conflito));
+        ArgumentNullException.ThrowIfNull(avaliacoes);
         ConferirLinhasEmConflito(conflito.NumerosDasLinhas);
+        ConferirAvaliacoesDoConflito(conflito, avaliacoes);
         OcorrenciaDoLoteDeNotas ocorrencia = new()
         {
             LoteId = loteId,
@@ -73,8 +75,45 @@ public sealed class OcorrenciaDoLoteDeNotas : IForensicEntity
             InscricaoId = conflito.InscricaoId,
             NumerosDasLinhas = [.. conflito.NumerosDasLinhas],
         };
-        ocorrencia._linhasDoConflito.AddRange(conflito.Linhas.Select(linha => LinhaDoConflitoDoRetorno.Criar(ocorrencia.Id, linha)));
+        ocorrencia.RegistrarLinhasEmConflito(conflito.Linhas, avaliacoes);
         return ocorrencia;
+    }
+
+    private static void ConferirAvaliacoesDoConflito(
+        ConflitoDeLinhas conflito, IReadOnlyList<AvaliacaoDaLinhaEmConflito> avaliacoes)
+    {
+        ArgumentOutOfRangeException.ThrowIfEqual(conflito.InscricaoId, Guid.Empty, nameof(conflito));
+        HashSet<(int NumeroDaLinha, Guid OfertaCursoId)> avaliadas = [];
+        foreach (AvaliacaoDaLinhaEmConflito avaliacao in avaliacoes)
+        {
+            if (avaliacao.InscricaoId != conflito.InscricaoId ||
+                !conflito.NumerosDasLinhas.Contains(avaliacao.NumeroDaLinha) ||
+                !avaliadas.Add((avaliacao.NumeroDaLinha, avaliacao.OfertaCursoId)))
+            {
+                throw new ArgumentException("Cada avaliação deve pertencer ao conflito e ser única por linha e curso.", nameof(avaliacoes));
+            }
+        }
+        ConferirCursosDasLinhasEmConflito(conflito, avaliacoes);
+    }
+
+    private static void ConferirCursosDasLinhasEmConflito(
+        ConflitoDeLinhas conflito, IReadOnlyList<AvaliacaoDaLinhaEmConflito> avaliacoes)
+    {
+        int quantidadeDeCursos = avaliacoes.Select(avaliacao => avaliacao.OfertaCursoId).Distinct().Count();
+        if (conflito.NumerosDasLinhas.Any(numero => avaliacoes.Count(avaliacao => avaliacao.NumeroDaLinha == numero) != quantidadeDeCursos))
+        {
+            throw new ArgumentException("Todas as linhas do conflito devem ser avaliadas nos mesmos cursos.", nameof(avaliacoes));
+        }
+    }
+
+    private void RegistrarLinhasEmConflito(
+        IReadOnlyList<ValueObjects.LinhaEmConflito> linhas, IReadOnlyList<AvaliacaoDaLinhaEmConflito> avaliacoes)
+    {
+        _linhasDoConflito.AddRange(linhas.Select(linha => LinhaDoConflitoDoRetorno.Criar(Id, linha)));
+        foreach (AvaliacaoDaLinhaEmConflito avaliacao in avaliacoes)
+        {
+            _linhasDoConflito.Single(linha => linha.NumeroDaLinha == avaliacao.NumeroDaLinha).AcrescentarAvaliacao(avaliacao);
+        }
     }
 
     private static void ConferirCpfMascarado(string cpfMascarado)
