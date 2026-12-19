@@ -2,105 +2,63 @@ namespace Unifesspa.UniPlus.Configuracao.IntegrationTests.Modalidades;
 
 using AwesomeAssertions;
 
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage;
+
 using Unifesspa.UniPlus.Configuracao.Contracts;
 using Unifesspa.UniPlus.Configuracao.Domain.Entities;
+using Unifesspa.UniPlus.Configuracao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Configuracao.Infrastructure.Persistence;
 using Unifesspa.UniPlus.Configuracao.Infrastructure.Readers;
 using Unifesspa.UniPlus.Configuracao.IntegrationTests.Infrastructure;
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
 
-/// <summary>
-/// A leitura em lote de modalidades por código (ADR-0056), contra Postgres real. É ela que diz ao documento da
-/// configuração quais cadastros citados existem: um cadastro removido que continuasse respondendo faria o documento
-/// citar algo que saiu do catálogo. Cada teste cria os próprios cadastros, com código único.
-/// </summary>
 [Collection(ConfiguracaoDbCollection.Name)]
-public sealed class ModalidadeReaderPorCodigosTests
+public sealed class ModalidadeReaderPorCodigosTests(ConfiguracaoDbFixture fixture)
 {
-    private const string Admin = "admin-a";
-
-    private readonly ConfiguracaoDbFixture _fixture;
-    private readonly string _prefixo = $"MOD_{Guid.NewGuid().ToString("N")[..10].ToUpperInvariant()}";
-
-    public ModalidadeReaderPorCodigosTests(ConfiguracaoDbFixture fixture)
-    {
-        _fixture = fixture;
-    }
-
-    [Fact(DisplayName = "ListarVivosPorCodigosAsync devolve só os cadastros vivos pedidos, ordenados por código")]
+    [Fact(DisplayName = "A leitura devolve somente os códigos pedidos, em ordem")]
     public async Task ListarVivosPorCodigosAsync_DevolveSoOsPedidosOrdenados()
     {
-        (string a, string b, string naoPedido) = (Codigo("A"), Codigo("B"), Codigo("C"));
-        await CadastrarAsync(vivos: [b, a, naoPedido], removidos: []);
-
-        IReadOnlyList<ModalidadeView> cadastros = await ListarAsync(b, a);
-
-        cadastros.Select(c => c.Codigo).Should().Equal(a, b);
+        IReadOnlyList<ModalidadeView> cadastros = await ListarAsync("LB_PPI", "AC");
+        cadastros.Select(c => c.Codigo).Should().Equal("AC", "LB_PPI");
         cadastros.Should().OnlyContain(c => c.Id != Guid.Empty);
     }
 
-    [Fact(DisplayName = "ListarVivosPorCodigosAsync não devolve código inexistente, escrito de outra forma, vazio nem com caractere nulo")]
+    [Fact(DisplayName = "A leitura não devolve código inexistente ou inválido")]
     public async Task ListarVivosPorCodigosAsync_CodigoSemCadastro_NaoVolta()
     {
-        string vivo = Codigo("A");
-        await CadastrarAsync(vivos: [vivo], removidos: []);
-
-        IReadOnlyList<ModalidadeView> cadastros =
-            await ListarAsync(vivo, Codigo("INEXISTENTE"), $" {vivo} ", string.Empty, $"{vivo}\0");
-
-        cadastros.Select(c => c.Codigo).Should().Equal(vivo);
+        IReadOnlyList<ModalidadeView> cadastros = await ListarAsync("AC", "INEXISTENTE", " AC ", string.Empty, "AC\0");
+        cadastros.Select(c => c.Codigo).Should().Equal("AC");
     }
 
-    [Fact(DisplayName = "ListarVivosPorCodigosAsync não devolve cadastro removido")]
+    [Fact(DisplayName = "A leitura não devolve cadastro removido")]
     public async Task ListarVivosPorCodigosAsync_CadastroRemovido_NaoVolta()
     {
-        (string vivo, string removido) = (Codigo("A"), Codigo("B"));
-        await CadastrarAsync(vivos: [vivo], removidos: [removido]);
-
-        IReadOnlyList<ModalidadeView> cadastros = await ListarAsync(vivo, removido);
-
-        cadastros.Select(c => c.Codigo).Should().Equal(vivo);
+        await using UniPlusDbContext context = fixture.CreateDbContext("admin-a");
+        await using IDbContextTransaction transacao = await context.Database.BeginTransactionAsync();
+        Modalidade removida = await context.Modalidades.SingleAsync(m => m.Codigo == CodigoModalidade.Criar("AC_PCD").Value!);
+        context.Modalidades.Remove(removida);
+        await context.SaveChangesAsync();
+        IReadOnlyList<ModalidadeView> cadastros = await new ModalidadeReader(context).ListarVivosPorCodigosAsync(["AC", "AC_PCD"]);
+        cadastros.Select(c => c.Codigo).Should().Equal("AC");
     }
 
-    [Fact(DisplayName = "ListarVivosPorCodigosAsync com códigos repetidos devolve cada cadastro uma só vez")]
-    public async Task ListarVivosPorCodigosAsync_LoteComRepetidos_DevolveUmaVezCadaCadastro()
+    [Fact(DisplayName = "Códigos repetidos devolvem cada cadastro uma só vez")]
+    public async Task ListarVivosPorCodigosAsync_CodigosRepetidos_DevolveUmaVezCadaCadastro()
     {
-        (string a, string b) = (Codigo("A"), Codigo("B"));
-        await CadastrarAsync(vivos: [a, b], removidos: []);
-
-        IReadOnlyList<ModalidadeView> cadastros = await ListarAsync(a, b, a);
-
-        cadastros.Select(c => c.Codigo).Should().Equal(a, b);
+        IReadOnlyList<ModalidadeView> cadastros = await ListarAsync("AC", "LB_PPI", "AC");
+        cadastros.Select(c => c.Codigo).Should().Equal("AC", "LB_PPI");
     }
 
-    [Fact(DisplayName = "ListarVivosPorCodigosAsync com lote vazio não devolve cadastro")]
-    public async Task ListarVivosPorCodigosAsync_LoteVazio_DevolveListaVazia()
+    [Fact(DisplayName = "A leitura sem códigos não devolve cadastro")]
+    public async Task ListarVivosPorCodigosAsync_SemCodigos_DevolveListaVazia()
     {
-        await CadastrarAsync(vivos: [Codigo("A")], removidos: []);
-
-        IReadOnlyList<ModalidadeView> cadastros = await ListarAsync();
-
-        cadastros.Should().BeEmpty();
+        (await ListarAsync()).Should().BeEmpty();
     }
 
     private async Task<IReadOnlyList<ModalidadeView>> ListarAsync(params string[] codigos)
     {
-        await using UniPlusDbContext leitura = _fixture.CreateDbContext(userId: null);
-        return await new ModalidadeReader(leitura).ListarVivosPorCodigosAsync(codigos);
+        await using UniPlusDbContext context = fixture.CreateDbContext(userId: null);
+        return await new ModalidadeReader(context).ListarVivosPorCodigosAsync(codigos);
     }
-
-    private async Task CadastrarAsync(string[] vivos, string[] removidos)
-    {
-        await using UniPlusDbContext escrita = _fixture.CreateDbContext(Admin);
-        List<Modalidade> cadastros = [.. vivos.Concat(removidos).Select(Novo)];
-        escrita.Modalidades.AddRange(cadastros);
-        await escrita.SaveChangesAsync();
-
-        escrita.Modalidades.RemoveRange(cadastros.Where(c => removidos.Contains(c.Codigo.Valor)));
-        await escrita.SaveChangesAsync();
-    }
-
-    private static Modalidade Novo(string codigo) => ApoioDaPersistenciaDeModalidades.Ampla(codigo);
-
-    private string Codigo(string sufixo) => $"{_prefixo}_{sufixo}";
 }

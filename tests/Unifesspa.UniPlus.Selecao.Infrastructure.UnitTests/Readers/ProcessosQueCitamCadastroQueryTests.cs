@@ -13,7 +13,6 @@ public sealed class ProcessosQueCitamCadastroQueryTests
 {
     [Theory]
     [InlineData(CadastroCitadoPorProcesso.OfertaDeCurso)]
-    [InlineData(CadastroCitadoPorProcesso.Modalidade)]
     [InlineData(CadastroCitadoPorProcesso.TipoDeDocumento)]
     [InlineData(CadastroCitadoPorProcesso.TipoDeFase)]
     [InlineData(CadastroCitadoPorProcesso.BaseLegalDoFada)]

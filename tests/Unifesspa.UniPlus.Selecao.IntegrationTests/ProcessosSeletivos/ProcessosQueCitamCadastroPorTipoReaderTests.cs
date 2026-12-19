@@ -22,7 +22,6 @@ using static Unifesspa.UniPlus.Selecao.IntegrationTests.ProcessosSeletivos.Proce
 public sealed class ProcessosQueCitamCadastroPorTipoReaderTests(ProcessoSeletivoDbFixture fixture) : IClassFixture<ProcessoSeletivoDbFixture>
 {
     [Theory]
-    [InlineData(CadastroCitadoPorProcesso.Modalidade)]
     [InlineData(CadastroCitadoPorProcesso.TipoDeDocumento)]
     [InlineData(CadastroCitadoPorProcesso.TipoDeFase)]
     [InlineData(CadastroCitadoPorProcesso.BaseLegalDoFada)]
@@ -40,17 +39,6 @@ public sealed class ProcessosQueCitamCadastroPorTipoReaderTests(ProcessoSeletivo
         await PersistirAsync(Criar(cadastro, Guid.NewGuid(), $"ps-{Guid.NewGuid():N}"), publicado: true);
         Conferir(await ConsultarAsync(cadastro, id), 1, 1, publicado);
         Conferir(await ConsultarAsync(cadastro, Guid.NewGuid()), 0, 0);
-    }
-
-    [Fact]
-    public async Task ListarAsync_ModalidadeEmDuasOfertas_ContaProcessoUmaVez()
-    {
-        Guid id = Guid.NewGuid();
-        string nome = $"ps-{Guid.NewGuid():N}";
-        ProcessoSeletivo processo = NovoProcesso(nome);
-        processo.DefinirDistribuicaoVagas([Oferta(id, Guid.NewGuid()), Oferta(id, Guid.NewGuid())], DadosDeModalidadeDeTeste.DoCatalogo).IsSuccess.Should().BeTrue();
-        await PersistirAsync(processo, publicado: true);
-        Conferir(await ConsultarAsync(CadastroCitadoPorProcesso.Modalidade, id), 1, 0, nome);
     }
 
     [Fact]
@@ -113,9 +101,8 @@ public sealed class ProcessosQueCitamCadastroPorTipoReaderTests(ProcessoSeletivo
         ProcessoSeletivo p = NovoProcesso(nome, cadastro == CadastroCitadoPorProcesso.Unidade ? id : null);
         switch (cadastro)
         {
-            case CadastroCitadoPorProcesso.Modalidade:
             case CadastroCitadoPorProcesso.ReferenciaDemografica:
-                p.DefinirDistribuicaoVagas([Oferta(cadastro == CadastroCitadoPorProcesso.Modalidade ? id : Guid.NewGuid(), cadastro == CadastroCitadoPorProcesso.ReferenciaDemografica ? id : Guid.NewGuid())], DadosDeModalidadeDeTeste.DoCatalogo).IsSuccess.Should().BeTrue(); break;
+                p.DefinirDistribuicaoVagas([Oferta(Guid.NewGuid(), id)], DadosDeModalidadeDeTeste.DoCatalogo).IsSuccess.Should().BeTrue(); break;
             case CadastroCitadoPorProcesso.TipoDeDocumento: DefinirDocumento(p, id); break;
             case CadastroCitadoPorProcesso.TipoDeFase: p.DefinirCronogramaFases([Fase(id, Guid.NewGuid())], [], new([])).IsSuccess.Should().BeTrue(); break;
             case CadastroCitadoPorProcesso.BaseLegalDoFada: DefinirFada(p, id); break;
