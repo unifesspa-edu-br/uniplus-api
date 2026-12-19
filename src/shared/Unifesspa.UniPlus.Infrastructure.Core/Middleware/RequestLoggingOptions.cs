@@ -42,7 +42,7 @@ public sealed class RequestLoggingOptions
     public string ValorMascarado { get; set; } = "***";
 
     public static IList<string> DefaultsNomesParametrosSensiveis() =>
-        ["cpf", "email", "senha", "password", "token", "q", "busca", "contaId", "ocorrencia", "categoria", "numeroDaInscricao", "sugestao"];
+        ["cpf", "email", "senha", "password", "token", "q", "busca", "contaId", "ocorrencia", "categoria", "numeroDaInscricao", "sugestao", "situacaoDoParecer"];
 
     public static IList<string> DefaultsPrefixosSilenciados() =>
         ["/health", "/metrics"];
