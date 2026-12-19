@@ -107,7 +107,7 @@ internal static class CodigosCitadosNoDocumento
         PartesNovasDaRetificacao novas = PartesNovasDaRetificacao.De(declaracoes, configuracao);
         DeclaracoesDoDocumento partes = new(new(null, null, null, null, null, null, null), novas.Fases) { Etapas = novas.Etapas };
         CodigosDaAvaliacaoCitados avaliacao = CodigosCitadosNaAvaliacao.Em(partes);
-        CodigosCitadosPorCadastro citados = Unir(DaIdentificacaoEDasFases(partes), avaliacao, CodigosCitadosNasVagasENasExigencias.Em(partes));
+        CodigosCitadosPorCadastro citados = Unir(DaIdentificacaoEDasFases(partes), avaliacao, CodigosCitadosNasVagasENasExigencias.Em(partes with { Vagas = new(null, []) { Preenchimento = declaracoes.Vagas?.Preenchimento } }));
         citados = CitadosPelasBancasDasInclusoes(novas, citados);
         citados = mudamAsExigencias ? Unir(citados, NasExigencias(declaracoes)) : citados;
         CodigosDaColetaCitados coleta = CodigosCitadosNaColeta.Em(partes with { Formularios = novas.FormulariosNovos });

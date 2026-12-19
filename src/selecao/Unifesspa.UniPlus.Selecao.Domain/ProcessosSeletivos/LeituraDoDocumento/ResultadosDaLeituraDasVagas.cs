@@ -79,7 +79,8 @@ internal sealed record OpcoesDeCursoLidas(int? Numero, IReadOnlyList<ParteRecusa
     internal OrigemNoDocumento Origem() => OrigemNoDocumento.SoComPartesRecusadas(Recusadas);
 }
 
-internal sealed record PreenchimentoLido(PreenchimentoDasVagas? Preenchimento, IReadOnlyList<ParteRecusada> Recusadas)
+/// <summary>O preenchimento lido e as recusas de sua leitura.</summary>
+public sealed record PreenchimentoLido(PreenchimentoDasVagas? Preenchimento, IReadOnlyList<ParteRecusada> Recusadas)
 {
-    internal OrigemNoDocumento Origem() => OrigemNoDocumento.SoComPartesRecusadas(Recusadas);
+    public OrigemNoDocumento Origem() => OrigemNoDocumento.SoComPartesRecusadas(Recusadas);
 }

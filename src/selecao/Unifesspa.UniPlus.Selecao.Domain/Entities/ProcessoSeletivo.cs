@@ -561,7 +561,15 @@ public sealed class ProcessoSeletivo : SoftDeletableEntity
                 plano.RetirarBancas(_identidadesDasBancas);
                 Aplicar(planejado, plano.ConferenciasDasBancas(_identidadesDasBancas));
                 ManifestacaoDeInteresse = plano.Manifestacao ?? ManifestacaoDeInteresse;
+                AplicarPreenchimentoDaRetificacao(plano.Preenchimento);
             });
+    }
+
+    private void AplicarPreenchimentoDaRetificacao(PreenchimentoDasVagas? preenchimento)
+    {
+        if (preenchimento is null) return;
+        Preenchimento = Vincular(preenchimento);
+        Cascata = null;
     }
 
     /// <summary>
