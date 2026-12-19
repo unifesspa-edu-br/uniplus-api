@@ -168,6 +168,7 @@ A recusa de código de catálogo inexistente no cadastro segue a regra vigente. 
 **Decisão.**
 
 - **Importação das notas do INEP.** Na conferência da configuração resultante, a existência e a edição da etapa vêm antes da conferência de precedência entre a fase que importa e a fase que lê a evidência. A existência, a unicidade e o alcance da banca entram no assunto de bancas, na posição do item já existente sobre a definição da banca do INEP. A precedência fica indeterminada se o lugar de importação não puder ser resolvido.
+- **Leitura das etapas na retificação.** As recusas da leitura das etapas novas e das etapas já existentes seguem juntas a ordem das etapas no documento enviado. Ao reenviar uma etapa já publicada, o documento deve informar `faseChave`, mesmo que a etapa continue na mesma fase. Se o campo for omitido, a leitura aponta a falta no campo `faseChave` da etapa, com a mesma causa usada na conferência de completude para uma etapa nova sem fase. A referência a uma fase inexistente é recusada no campo `faseChave` da etapa. Se a fase citada já foi recusada na leitura, vale a causa da própria fase e só deixam de ser feitas as conferências que dependem dela. Quando a etapa mantida e a etapa nova são enviadas sem `faseChave`, a recusa da mantida sai na leitura e vem antes da recusa da nova, que sai na completude, mesmo que a etapa nova apareça primeiro no documento.
 - **«Alterações» na retificação.** Depois das recusas de alcance, vêm a situação do lugar retirado ou movido e as permissões de mudança do cronograma. O vínculo impeditivo mantém sua posição, depois das conferências de banca e de produto. A referência remanescente e a cobertura são conferidas na configuração resultante. Dentro de cada família, vale a posição do pedido e, para as retiradas, a ordem da versão base.
 - **Completude da homologação das inscrições.** Depois da exigência da fase na importação externa, a conferência da homologação das inscrições devolve, nesta ordem, as causas de falta de condição, falta de preliminar, falta de regra de recurso e recurso ligado a outro resultado, cada uma pela posição da fase no documento. A validade da declaração e da publicação de referência mantém a ordem vigente. A falta de definitivo para preliminar declarado continua no fechamento geral do ciclo. Uma causa já emitida pela conferência da declaração não se repete na completude.
 
@@ -177,3 +178,13 @@ A recusa de código de catálogo inexistente no cadastro segue a regra vigente. 
 - Uma entrada recusada suspende somente a conferência que depende dela.
 - As respostas 422 preservam ordem, campo e identificadores previstos na [ADR-0023](0023-wire-formato-erro-rfc-9457.md).
 - A prova compara a sequência inteira de causas independentes.
+
+## Emenda (2026-12-19) — causas da completude da homologação das inscrições
+
+**Contexto.** A Emenda de 18/12 lista, para a completude da homologação das inscrições, as causas de falta de condição, falta de preliminar, falta de regra de recurso e recurso ligado a outro resultado. A condição declarada pelo edital do SISU ainda não existe na configuração; a regra de recurso e os resultados já existem.
+
+**Decisão.** A completude devolve, nesta ordem e cada uma pela posição da fase no documento, as causas `homologacao_das_inscricoes.resultado_preliminar_ausente`, `homologacao_das_inscricoes.regra_de_recurso_ausente` e `homologacao_das_inscricoes.recurso_de_outro_resultado`. A causa de falta de condição só entra quando a condição do SISU existir na configuração; até lá, não é emitida e não há código para ela.
+
+A completude vale para toda fase que homologa as inscrições, qualquer que seja a origem dos candidatos. Cada fase é conferida separadamente: uma fase completa não supre outra incompleta. O código `processo_seletivo.importacao_externa_sem_janela_de_recurso` deixa de existir, pois a completude o substitui. A falta de definitivo continua no fechamento geral do ciclo.
+
+**Consequências.** A ordem das causas estabelecida pela Emenda de 18/12 continua valendo para as três causas existentes. A causa de falta de condição fica para quando a condição do SISU for criada.

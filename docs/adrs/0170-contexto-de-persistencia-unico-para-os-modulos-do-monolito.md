@@ -257,3 +257,21 @@ Decisão do líder técnico (14/12/2026).
 - Possa rodar duas vezes sem repetir o efeito: a segunda execução não muda nada.
 
 Esta emenda complementa as Emendas 2 e 3 quanto à preservação do dado e a Emenda 4 quanto ao uso de SQL escrito à mão. A exceção do dado semeado da Emenda 4 não muda. O que o EF não representa, como extensões, funções, gatilhos e índices de expressão, continua em script SQL do módulo (`Persistence/Scripts/`). A migration continua só de um sentido e preserva o dado gravado.
+
+## Emenda 10 (2026-12-19) — saída da fase e da etapa que não começaram
+
+**Contexto.** A retificação do processo publicado precisa retirar do cronograma e das etapas a fase e a etapa que ainda não começaram e recusar a retirada daquelas que já começaram. No PSR e na Medicina 2027, é preciso retirar a homologação das inscrições e incluir a fase de importação das notas do INEP. A Emenda 6 preservou a identidade da banca com a marcação da versão de saída, pois designações, atos e versões apontam para ela por chave estrangeira. A fase e a etapa que não começaram não têm período, ato nem registro apontando para elas.
+
+**Decisão.** A retificação remove efetivamente as linhas da fase e da etapa que não começaram, assim como as linhas dependentes cuja exclusão decorre da retirada. Não há exclusão lógica nem migration. O histórico permanece no registro congelado da versão anterior, que só recebe acréscimos e continua mostrando a fase e a etapa.
+
+Os documentos exigidos ligados ao lugar retirado devem sair no mesmo envio. O formulário obrigatório da fase também sai quando o documento o retira, assim como o formulário facultativo ligado à fase. Se uma referência permanecer, a recusa é de domínio: `documento_exigido.fase_nao_pertence_ao_processo`, `documento_exigido.etapa_nao_pertence_ao_processo` ou `formulario_processo.fase_fora_do_cronograma`, sem depender de violação de chave estrangeira do banco.
+
+A retirada de fase ou etapa iniciada, de etapa com item emitido ou de banca que já praticou ato é recusada sem gravar nada. Contam como ato a decisão da homologação, a publicação, o envio ou a nota do INEP, inclusive quando ligados somente pela etapa. As recusas são `fase_cronograma.fase_iniciada_nao_sai_do_cronograma`, `fase_cronograma.etapa_iniciada_nao_sai_do_cronograma` e `retificacao.banca_com_ato_praticado_nao_sai`.
+
+Ao mudar a fase de uma etapa que não começou, mantém-se a mesma linha e o mesmo `Id`, alterando apenas a fase. A fase nova entra na posição indicada pelo documento e as ordens são renumeradas. A restrição única imediata `ux_fases_cronograma_processo_ordem` continua como está.
+
+**Consequências.** Não há migration. Quem relê a versão anterior vê a fase e a etapa retiradas; as tabelas atuais deixam de mostrá-las. A reinclusão da mesma chave cria uma nova linha, com outro `Id`.
+
+A leitura do andamento e a remoção ocorrem na mesma transação, sob a trava do processo da Emenda 7. A importação das notas e a geração do envio ao INEP também tomam trava exclusiva do processo antes de concluir a operação, impedindo que concorram com essa retificação.
+
+**Referências.** [api#3761](https://github.com/unifesspa-edu-br/uniplus-api/issues/3761), [api#3709](https://github.com/unifesspa-edu-br/uniplus-api/issues/3709), [api#3959](https://github.com/unifesspa-edu-br/uniplus-api/issues/3959).
