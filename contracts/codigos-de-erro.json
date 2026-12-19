@@ -7502,6 +7502,11 @@
       "titulo": "O arquivo traz um código de situação que o leiaute não conhece"
     },
     {
+      "codigo": "uniplus.selecao.notas_do_enem.conflito_de_importacao_que_nao_vale",
+      "status": 422,
+      "titulo": "O conflito pertence a uma importação que já não vale para esta inscrição; consulte o conflito da importação vigente."
+    },
+    {
       "codigo": "uniplus.selecao.notas_do_enem.conflito_nao_encontrado",
       "status": 404,
       "titulo": "O conflito não foi encontrado"
@@ -7520,6 +7525,11 @@
       "codigo": "uniplus.selecao.notas_do_enem.envio_ao_inep_nao_encontrado",
       "status": 404,
       "titulo": "O envio ao INEP não foi encontrado"
+    },
+    {
+      "codigo": "uniplus.selecao.notas_do_enem.escolha_repetida",
+      "status": 422,
+      "titulo": "Esta mesma linha, com esta mesma justificativa, já é a decisão vigente deste curso."
     },
     {
       "codigo": "uniplus.selecao.notas_do_enem.etapa_nao_encontrada",
@@ -7542,9 +7552,19 @@
       "titulo": "As inscrições do processo ainda não terminaram"
     },
     {
+      "codigo": "uniplus.selecao.notas_do_enem.justificativa_da_escolha_invalida",
+      "status": 422,
+      "titulo": "A justificativa da escolha é obrigatória e deve ter no máximo 500 caracteres."
+    },
+    {
       "codigo": "uniplus.selecao.notas_do_enem.leiaute_indisponivel",
       "status": 422,
       "titulo": "O leiaute escolhido não está disponível"
+    },
+    {
+      "codigo": "uniplus.selecao.notas_do_enem.linha_fora_do_conflito",
+      "status": 422,
+      "titulo": "A linha informada não é uma das linhas deste conflito avaliadas neste curso."
     },
     {
       "codigo": "uniplus.selecao.notas_do_enem.lote_nao_encontrado",

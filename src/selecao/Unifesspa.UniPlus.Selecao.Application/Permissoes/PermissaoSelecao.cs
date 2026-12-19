@@ -354,4 +354,22 @@ public enum PermissaoSelecao
         ],
         VerificacoesDeContexto = [DesignacaoNaBancaCheck.NomeCanonico])]
     InscricoesEmitirParecerDeHomologacaoInscricao = 30,
+
+    /// <summary>Escolher a linha do retorno do INEP por curso.</summary>
+    [Permissao(
+        "selecao:notas-enem:resolver-conflito",
+        "Resolver conflito das notas do ENEM",
+        "Escolher a linha do retorno do INEP de cada curso quando a mesma pessoa tem duas linhas",
+        ClassificacaoDeProtecao.Pessoal,
+        BaseLegal = "Lei nº 13.709/2018 (LGPD), art. 7º, III",
+        EscopoContextoObrigatorio =
+        [
+            CamposDeContexto.UnidadeProprietariaId,
+            "processoId",
+            CamposDeContexto.FaseId,
+            CamposDeContexto.BancaId,
+        ],
+        VerificacoesDeContexto = [DesignacaoNaBancaCheck.NomeCanonico])]
+    NotasEnemResolverConflito = 31,
+
 }

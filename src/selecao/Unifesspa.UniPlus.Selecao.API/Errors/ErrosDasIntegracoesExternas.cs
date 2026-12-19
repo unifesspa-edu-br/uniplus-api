@@ -6,6 +6,7 @@ using Unifesspa.UniPlus.Infrastructure.Core.Errors;
 using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Application.Queries.NotasDoEnem;
 using Unifesspa.UniPlus.Selecao.Domain.Errors;
+using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 /// <summary>
 /// Recusas da conferência de endereço no Geo e da importação das notas do ENEM.
@@ -32,6 +33,10 @@ internal static class ErrosDasIntegracoesExternas
 
     private static IEnumerable<KeyValuePair<string, DomainErrorMapping>> ErrosDosConflitosDoInep() =>
     [
+        new(NotasDoEnemErrorCodes.ConflitoDeImportacaoQueNaoVale, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.notas_do_enem.conflito_de_importacao_que_nao_vale", "O conflito pertence a uma importação que já não vale para esta inscrição; consulte o conflito da importação vigente.")),
+        new(NotasDoEnemErrorCodes.EscolhaRepetida, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.notas_do_enem.escolha_repetida", "Esta mesma linha, com esta mesma justificativa, já é a decisão vigente deste curso.")),
+        new(NotasDoEnemErrorCodes.JustificativaDaEscolhaInvalida, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.notas_do_enem.justificativa_da_escolha_invalida", $"A justificativa da escolha é obrigatória e deve ter no máximo {TextoSensivel.TamanhoMaximoEmCaracteres} caracteres.")),
+        new(NotasDoEnemErrorCodes.LinhaForaDoConflito, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.notas_do_enem.linha_fora_do_conflito", "A linha informada não é uma das linhas deste conflito avaliadas neste curso.")),
         new(NotasDoEnemErrorCodes.ConflitoNaoEncontrado, new DomainErrorMapping(StatusCodes.Status404NotFound, "uniplus.selecao.notas_do_enem.conflito_nao_encontrado", "O conflito não foi encontrado")),
     ];
 

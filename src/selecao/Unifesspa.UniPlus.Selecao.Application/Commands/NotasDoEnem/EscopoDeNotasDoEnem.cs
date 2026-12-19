@@ -106,7 +106,7 @@ public sealed class ResolvedorDoEscopoDeNotasDoEnem(ConfiguracaoVigenteDoProcess
         JanelaDeTempo periodo = new(fase?.Inicio, fase?.Fim);
         return periodo.Completa && periodo.PosicaoDe(agora) == PosicaoNaJanela.Dentro
             ? null : new(NotasDoEnemErrorCodes.ForaDoPeriodoDaFase,
-                "A fase da banca de importação das notas do INEP está fora do período publicado. Gere, baixe ou importe dentro do período da fase.");
+                "A fase da banca de importação das notas do INEP está fora do período publicado. Gere, baixe, importe ou resolva as divergências dentro do período da fase.");
     }
 
     public static DomainError? ConferirInscricoesEncerradas(
