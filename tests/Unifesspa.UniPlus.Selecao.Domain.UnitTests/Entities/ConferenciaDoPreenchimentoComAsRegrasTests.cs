@@ -16,10 +16,19 @@ public sealed class ConferenciaDoPreenchimentoComAsRegrasTests
     private static RegraCatalogo Regra(TipoRegra tipo, string json) => RegraCatalogo.Criar("REGRA", "v1", tipo, JsonSerializer.Deserialize<JsonElement>(json), JsonSerializer.Deserialize<JsonElement>("[]"), "Base legal");
     private static RegraCatalogo Ocupacao(string json = Ordem) => Regra(TipoRegra.RegraOcupacaoVagas, json);
     private static RegraCatalogo QuadroRegra(string json = Quadro) => Regra(TipoRegra.RegraQuadroRemanejamento, json);
+    private static PreenchimentoDasVagas CriarPreenchimento(ReferenciaRegra regra, IReadOnlyList<string?> ordem,
+        IReadOnlyList<(string? ModalidadeCodigo, IReadOnlyList<string?>? Destinos)> linhas)
+    {
+        PreenchimentoDeclarado declarado = new(new RegraCitada(null), new RegraCitada(null), null, ordem,
+            linhas.Select(linha => new LinhaDeclarada(linha.ModalidadeCodigo, linha.Destinos)).ToList());
+        FormaDoPreenchimento forma = PreenchimentoDasVagas.ConferirForma(declarado);
+        return PreenchimentoDasVagas.Criar(regra, regra, null, forma.Itens);
+    }
+
     private static PreenchimentoDasVagas Preenchimento(string?[]? ordem = null, (string? ModalidadeCodigo, IReadOnlyList<string?>? Destinos)[]? linhas = null)
     {
         ReferenciaRegra referencia = ReferenciaRegra.De("REGRA", "v1", new string('a', 64));
-        return PreenchimentoDasVagas.Criar(referencia, referencia, null, ordem ?? ["AC", "AC_PCD"], linhas ?? [("AC", null), ("AC_PCD", new string?[] { "AC" })]).Value!;
+        return CriarPreenchimento(referencia, ordem ?? ["AC", "AC_PCD"], linhas ?? [("AC", null), ("AC_PCD", new string?[] { "AC" })]);
     }
 
     [Fact]

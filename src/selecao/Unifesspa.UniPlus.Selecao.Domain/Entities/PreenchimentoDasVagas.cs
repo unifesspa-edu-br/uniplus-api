@@ -5,6 +5,7 @@ using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.FasesEEtapas;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Ordenacao;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Vagas;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 public sealed class PreenchimentoDasVagas : EntityBase, IParteDoProcesso
@@ -20,53 +21,64 @@ public sealed class PreenchimentoDasVagas : EntityBase, IParteDoProcesso
 
     private PreenchimentoDasVagas() { }
 
-    public static Result<PreenchimentoDasVagas> Criar(
-        ReferenciaRegra? regraDeOcupacao, ReferenciaRegra? regraDoQuadro, ReferenciaRegra? regraDoMomento,
-        IReadOnlyList<string?>? ordemDeOcupacao,
-        IReadOnlyList<(string? ModalidadeCodigo, IReadOnlyList<string?>? Destinos)>? quadroDeRemanejamento)
+    public static FormaDoPreenchimento ConferirForma(PreenchimentoDeclarado declarado)
     {
-        List<FieldError> erros = Validar(regraDeOcupacao, regraDoQuadro, ordemDeOcupacao, quadroDeRemanejamento);
-        if (erros.Count > 0)
+        ArgumentNullException.ThrowIfNull(declarado);
+        List<FieldError> recusas = [];
+        if (declarado.Ocupacao is null) ValidarRegraDeOcupacao(null, recusas);
+        if (declarado.Quadro is null) ValidarRegraDoQuadro(null, recusas);
+        IReadOnlyList<LinhaDeclarada?>? linhas = declarado.Linhas;
+        ValidarOrdemObrigatoria(declarado.Ordem, recusas);
+        ValidarQuadroObrigatorio(linhas, recusas);
+        ValidarOrdem(declarado.Ordem, recusas);
+        ValidarLinhas(linhas, recusas);
+        return new FormaDoPreenchimento(recusas, MontarItens(declarado, recusas));
+    }
+
+    private static ItensAceitosDoPreenchimento MontarItens(PreenchimentoDeclarado declarado, List<FieldError> recusas)
+    {
+        IReadOnlyList<ItemAceito> ordem = AceitarItens(declarado.Ordem, "ordemDeOcupacao", recusas);
+        List<LinhaAceita> linhas = [];
+        for (int indice = 0; indice < (declarado.Linhas?.Count ?? 0); indice++)
         {
-            return Result<PreenchimentoDasVagas>.ValidationFailure(erros);
+            LinhaDeclarada? linha = declarado.Linhas![indice];
+            string campo = $"quadroDeRemanejamento[{indice}]";
+            if (TemRecusa(recusas, campo + ".modalidadeCodigo") || linha?.ModalidadeCodigo is null) continue;
+            linhas.Add(new LinhaAceita(indice, linha.ModalidadeCodigo, AceitarItens(linha.Destinos, campo + ".destinos", recusas), !TemRecusa(recusas, campo)));
         }
-
-        PreenchimentoDasVagas preenchimento = new() { RegraDeOcupacao = regraDeOcupacao!, RegraDoQuadro = regraDoQuadro!, RegraDoMomento = regraDoMomento };
-        preenchimento.AdicionarItens(ordemDeOcupacao ?? [], quadroDeRemanejamento ?? []);
-        return Result<PreenchimentoDasVagas>.Success(preenchimento);
+        return new ItensAceitosDoPreenchimento(ordem, !TemRecusa(recusas, "ordemDeOcupacao"), linhas, !TemRecusa(recusas, "quadroDeRemanejamento"));
     }
 
-    private void AdicionarItens(IReadOnlyList<string?> ordem, IReadOnlyList<(string? ModalidadeCodigo, IReadOnlyList<string?>? Destinos)> quadro)
+    private static List<ItemAceito> AceitarItens(IReadOnlyList<string?>? codigos, string campo, List<FieldError> recusas)
     {
-        for (int indice = 0; indice < ordem.Count; indice++)
+        List<ItemAceito> itens = [];
+        for (int indice = 0; indice < (codigos?.Count ?? 0); indice++)
         {
-            _ordemDeOcupacao.Add(new PosicaoDaOrdemDeOcupacao(Id, indice + 1, ordem[indice]!));
+            if (!TemRecusa(recusas, $"{campo}[{indice}]") && codigos![indice] is string codigo)
+                itens.Add(new ItemAceito(indice, codigo));
         }
-
-        for (int indice = 0; indice < quadro.Count; indice++)
-        {
-            _linhas.Add(new LinhaDeRemanejamento(Id, indice + 1, quadro[indice].ModalidadeCodigo!, quadro[indice].Destinos));
-        }
+        return itens;
     }
 
-    private static List<FieldError> Validar(ReferenciaRegra? ocupacao, ReferenciaRegra? quadro,
-        IReadOnlyList<string?>? ordem, IReadOnlyList<(string? ModalidadeCodigo, IReadOnlyList<string?>? Destinos)>? linhas)
+    private static bool TemRecusa(List<FieldError> recusas, string campo) => recusas.Any(recusa =>
+        recusa.Field == campo || (recusa.Field?.StartsWith(campo + ".", StringComparison.Ordinal) ?? false)
+        || (recusa.Field?.StartsWith(campo + "[", StringComparison.Ordinal) ?? false));
+
+    internal static PreenchimentoDasVagas Criar(ReferenciaRegra ocupacao, ReferenciaRegra quadro,
+        ReferenciaRegra? momento, ItensAceitosDoPreenchimento itens)
     {
-        List<FieldError> erros = [];
-        ValidarObrigatorios(ocupacao, quadro, ordem, linhas, erros);
-        ValidarOrdem(ordem, erros);
-        ValidarLinhas(linhas, erros);
-        return erros;
+        PreenchimentoDasVagas preenchimento = new() { RegraDeOcupacao = ocupacao, RegraDoQuadro = quadro, RegraDoMomento = momento };
+        foreach (ItemAceito item in itens.Ordem)
+            preenchimento._ordemDeOcupacao.Add(new PosicaoDaOrdemDeOcupacao(preenchimento.Id, item.Indice + 1, item.Codigo));
+        foreach (LinhaAceita linha in itens.Linhas)
+            preenchimento._linhas.Add(new LinhaDeRemanejamento(preenchimento.Id, linha.Indice + 1, linha.Codigo, linha.Destinos.Select(destino => (string?)destino.Codigo).ToList()));
+        return preenchimento;
     }
 
-    private static void ValidarObrigatorios(ReferenciaRegra? ocupacao, ReferenciaRegra? quadro,
-        IReadOnlyList<string?>? ordem, IReadOnlyList<(string? ModalidadeCodigo, IReadOnlyList<string?>? Destinos)>? linhas, List<FieldError> erros)
-    {
-        ValidarRegraDeOcupacao(ocupacao, erros);
-        ValidarRegraDoQuadro(quadro, erros);
-        ValidarOrdemObrigatoria(ordem, erros);
-        ValidarQuadroObrigatorio(linhas, erros);
-    }
+    public ItensAceitosDoPreenchimento ItensAceitos() => new(
+        OrdemDeOcupacao.Select(item => new ItemAceito(item.Posicao - 1, item.ModalidadeCodigo)).ToList(), true,
+        Linhas.Select(linha => new LinhaAceita(linha.Posicao - 1, linha.ModalidadeCodigo,
+            linha.Destinos.Select(destino => new ItemAceito(destino.Ordem - 1, destino.ModalidadeCodigo)).ToList(), true)).ToList(), true);
 
     private static void ValidarRegraDeOcupacao(ReferenciaRegra? regra, List<FieldError> erros)
     {
@@ -83,7 +95,7 @@ public sealed class PreenchimentoDasVagas : EntityBase, IParteDoProcesso
         if (ordem is null || ordem.Count == 0) Adicionar(erros, "ordemDeOcupacao", PreenchimentoDasVagasErrorCodes.OrdemDeOcupacaoObrigatoria, "Lista ausente ou vazia não declara a ordem de ocupação.");
     }
 
-    private static void ValidarQuadroObrigatorio(IReadOnlyList<(string? ModalidadeCodigo, IReadOnlyList<string?>? Destinos)>? linhas, List<FieldError> erros)
+    private static void ValidarQuadroObrigatorio(IReadOnlyList<LinhaDeclarada?>? linhas, List<FieldError> erros)
     {
         if (linhas is null || linhas.Count == 0) Adicionar(erros, "quadroDeRemanejamento", PreenchimentoDasVagasErrorCodes.QuadroDeRemanejamentoObrigatorio, "Lista ausente ou vazia não declara o quadro de remanejamento.");
     }
@@ -99,17 +111,17 @@ public sealed class PreenchimentoDasVagas : EntityBase, IParteDoProcesso
         }
     }
 
-    private static void ValidarLinhas(IReadOnlyList<(string? ModalidadeCodigo, IReadOnlyList<string?>? Destinos)>? linhas, List<FieldError> erros)
+    private static void ValidarLinhas(IReadOnlyList<LinhaDeclarada?>? linhas, List<FieldError> erros)
     {
         if (linhas is null) return;
         HashSet<string> encontrados = new(StringComparer.Ordinal);
         for (int indice = 0; indice < linhas.Count; indice++)
         {
             string campo = $"quadroDeRemanejamento[{indice}]";
-            string? codigo = linhas[indice].ModalidadeCodigo;
+            string? codigo = linhas[indice]?.ModalidadeCodigo;
             bool valido = ValidarCodigo(codigo, campo + ".modalidadeCodigo", erros);
             if (valido) ValidarLinhaRepetida(codigo!, campo + ".modalidadeCodigo", encontrados, erros);
-            ValidarDestinos(codigo, valido, linhas[indice].Destinos, campo, erros);
+            ValidarDestinos(codigo, valido, linhas[indice]?.Destinos, campo, erros);
         }
     }
 

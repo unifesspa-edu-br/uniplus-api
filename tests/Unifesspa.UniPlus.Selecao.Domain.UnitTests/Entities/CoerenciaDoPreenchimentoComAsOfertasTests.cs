@@ -17,10 +17,19 @@ using Unifesspa.UniPlus.Testes.Compartilhado;
 
 public sealed class CoerenciaDoPreenchimentoComAsOfertasTests
 {
+    private static PreenchimentoDasVagas CriarPreenchimento(ReferenciaRegra regra, IReadOnlyList<string?> ordem,
+        IReadOnlyList<(string? ModalidadeCodigo, IReadOnlyList<string?>? Destinos)> linhas)
+    {
+        PreenchimentoDeclarado declarado = new(new RegraCitada(null), new RegraCitada(null), null, ordem,
+            linhas.Select(linha => new LinhaDeclarada(linha.ModalidadeCodigo, linha.Destinos)).ToList());
+        FormaDoPreenchimento forma = PreenchimentoDasVagas.ConferirForma(declarado);
+        return PreenchimentoDasVagas.Criar(regra, regra, null, forma.Itens);
+    }
+
     private static PreenchimentoDasVagas Preenchimento(string?[] ordem, (string? ModalidadeCodigo, IReadOnlyList<string?>? Destinos)[] linhas)
     {
         ReferenciaRegra regra = ReferenciaRegra.De("REGRA", "v1", new string('a', 64));
-        return PreenchimentoDasVagas.Criar(regra, regra, null, ordem, linhas).Value!;
+        return CriarPreenchimento(regra, ordem, linhas);
     }
 
     private static ConfiguracaoDistribuicaoVagas Oferta() => ApoioDasModalidadesOfertadas.Oferta(
