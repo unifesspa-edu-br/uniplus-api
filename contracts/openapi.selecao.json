@@ -12626,12 +12626,12 @@
         "x-uniplus-idempotent": true
       }
     },
-    "/api/selecao/processos-seletivos/{id}/cascata-remanejamento": {
+    "/api/selecao/processos-seletivos/{id}/preenchimento-das-vagas": {
       "put": {
         "tags": [
           "ProcessoSeletivo"
         ],
-        "operationId": "DefinirCascataDeRemanejamento",
+        "operationId": "DefinirPreenchimentoDasVagas",
         "parameters": [
           {
             "name": "id",
@@ -12659,17 +12659,17 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/DefinirCascataRemanejamentoRequest"
+                "$ref": "#/components/schemas/DefinirPreenchimentoDasVagasRequest"
               }
             },
             "text/json": {
               "schema": {
-                "$ref": "#/components/schemas/DefinirCascataRemanejamentoRequest"
+                "$ref": "#/components/schemas/DefinirPreenchimentoDasVagasRequest"
               }
             },
             "application/*\u002Bjson": {
               "schema": {
-                "$ref": "#/components/schemas/DefinirCascataRemanejamentoRequest"
+                "$ref": "#/components/schemas/DefinirPreenchimentoDasVagasRequest"
               }
             }
           },
@@ -22838,44 +22838,6 @@
           }
         }
       },
-      "DefinirCascataRemanejamentoRequest": {
-        "required": [
-          "regraCodigo",
-          "regraVersao",
-          "fallbackCodigo",
-          "destinos"
-        ],
-        "type": "object",
-        "properties": {
-          "regraCodigo": {
-            "type": [
-              "null",
-              "string"
-            ]
-          },
-          "regraVersao": {
-            "type": [
-              "null",
-              "string"
-            ]
-          },
-          "fallbackCodigo": {
-            "type": [
-              "null",
-              "string"
-            ]
-          },
-          "destinos": {
-            "type": [
-              "null",
-              "array"
-            ],
-            "items": {
-              "$ref": "#/components/schemas/DestinoRemanejamentoInput"
-            }
-          }
-        }
-      },
       "DefinirClassificacaoRequest": {
         "required": [
           "regraCalculoCodigo",
@@ -23247,6 +23209,64 @@
           }
         }
       },
+      "DefinirPreenchimentoDasVagasRequest": {
+        "type": "object",
+        "properties": {
+          "regraDeOcupacao": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "Regra da ordem de ocupa\u00E7\u00E3o escolhida no cat\u00E1logo.",
+                "$ref": "#/components/schemas/ReferenciaRegraInput"
+              }
+            ]
+          },
+          "ordemDeOcupacao": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string"
+            },
+            "description": "C\u00F3digos das modalidades na ordem de ocupa\u00E7\u00E3o."
+          },
+          "regraDoQuadroDeRemanejamento": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "Regra do quadro de remanejamento escolhida no cat\u00E1logo.",
+                "$ref": "#/components/schemas/ReferenciaRegraInput"
+              }
+            ]
+          },
+          "quadroDeRemanejamento": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/LinhaDoQuadroInput"
+            },
+            "description": "Linhas do quadro; destinos ausentes ou vazios indicam que a linha n\u00E3o tem destino."
+          },
+          "regraDoMomentoDoRemanejamento": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "Regra do momento do remanejamento, quando houver.",
+                "$ref": "#/components/schemas/ReferenciaRegraInput"
+              }
+            ]
+          }
+        }
+      },
       "DefinirProvaPresencialRequest": {
         "required": [
           "temProvaPresencial",
@@ -23501,28 +23521,6 @@
           },
           "modalidadeDestinoCodigo": {
             "type": "string"
-          }
-        }
-      },
-      "DestinoRemanejamentoInput": {
-        "required": [
-          "modalidadeOrigemCodigo",
-          "ordem",
-          "modalidadeDestinoCodigo"
-        ],
-        "type": "object",
-        "properties": {
-          "modalidadeOrigemCodigo": {
-            "type": "string",
-            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422)."
-          },
-          "ordem": {
-            "type": "integer",
-            "format": "int32"
-          },
-          "modalidadeDestinoCodigo": {
-            "type": "string",
-            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422)."
           }
         }
       },
@@ -23803,6 +23801,9 @@
             "title": "Cascata de remanejamento",
             "description": "A cascata de remanejamento entre modalidades. Ausente quando o processo n\u00E3o tem cascata.",
             "$ref": "#/components/schemas/DocumentoDaConfiguracaoOrdemDeRemanejamento"
+          },
+          "preenchimentoDasVagas": {
+            "$ref": "#/components/schemas/DocumentoDaConfiguracaoPreenchimentoDasVagas"
           },
           "cronograma": {
             "$ref": "#/components/schemas/DocumentoDaConfiguracaoCronograma"
@@ -27861,6 +27862,67 @@
             "minimum": 0,
             "multipleOf": 0.001,
             "maximum": 1000
+          }
+        }
+      },
+      "DocumentoDaConfiguracaoPreenchimentoDasVagas": {
+        "title": "Preenchimento das vagas",
+        "description": "Regras e ordem de ocupa\u00E7\u00E3o das vagas, quadro de remanejamento entre modalidades e regra para o momento do remanejamento.",
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "regraDeOcupacao": {
+            "title": "Regra de ocupa\u00E7\u00E3o",
+            "description": "Regra do cat\u00E1logo que define a ordem de ocupa\u00E7\u00E3o das modalidades.",
+            "$ref": "#/components/schemas/DocumentoDaConfiguracaoComunsReferenciaDeRegra"
+          },
+          "ordemDeOcupacao": {
+            "title": "Ordem de ocupa\u00E7\u00E3o",
+            "description": "C\u00F3digos das modalidades na ordem em que suas vagas s\u00E3o ocupadas.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DocumentoDaConfiguracaoComunsCodigoDeCadastro",
+              "maxLength": 60
+            }
+          },
+          "regraDoQuadroDeRemanejamento": {
+            "title": "Regra do quadro de remanejamento",
+            "description": "Regra do cat\u00E1logo que define o quadro de remanejamento entre modalidades.",
+            "$ref": "#/components/schemas/DocumentoDaConfiguracaoComunsReferenciaDeRegra"
+          },
+          "quadroDeRemanejamento": {
+            "title": "Quadro de remanejamento",
+            "description": "Linhas que associam cada modalidade de origem \u00E0s modalidades que podem receber suas vagas.",
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "modalidadeCodigo"
+              ],
+              "properties": {
+                "modalidadeCodigo": {
+                  "title": "Modalidade de origem",
+                  "description": "C\u00F3digo da modalidade de origem das vagas na linha do quadro.",
+                  "$ref": "#/components/schemas/DocumentoDaConfiguracaoComunsCodigoDeCadastro",
+                  "maxLength": 60
+                },
+                "destinos": {
+                  "title": "Destinos",
+                  "description": "C\u00F3digos das modalidades que recebem as vagas da modalidade de origem, na ordem de remanejamento.",
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/DocumentoDaConfiguracaoComunsCodigoDeCadastro",
+                    "maxLength": 60
+                  }
+                }
+              }
+            }
+          },
+          "regraDoMomentoDoRemanejamento": {
+            "title": "Regra do momento do remanejamento",
+            "description": "Regra do cat\u00E1logo que define o momento do remanejamento das vagas.",
+            "$ref": "#/components/schemas/DocumentoDaConfiguracaoComunsReferenciaDeRegra"
           }
         }
       },
@@ -32441,6 +32503,68 @@
           }
         }
       },
+      "LinhaDeRemanejamentoDto": {
+        "required": [
+          "modalidadeCodigo",
+          "destinos"
+        ],
+        "type": "object",
+        "properties": {
+          "modalidadeCodigo": {
+            "type": "string"
+          },
+          "destinos": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "LinhaDoQuadroDeRemanejamento": {
+        "required": [
+          "modalidadeCodigo",
+          "destinos"
+        ],
+        "type": "object",
+        "properties": {
+          "modalidadeCodigo": {
+            "type": "string"
+          },
+          "destinos": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "LinhaDoQuadroInput": {
+        "required": [
+          "modalidadeCodigo",
+          "destinos"
+        ],
+        "type": "object",
+        "properties": {
+          "modalidadeCodigo": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "C\u00F3digo da modalidade; ausente ou nulo \u00E9 recusado pelo dom\u00EDnio."
+          },
+          "destinos": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string"
+            },
+            "description": "Destinos em ordem; ausente ou vazio indica que n\u00E3o h\u00E1 destinos."
+          }
+        }
+      },
       "LocalidadeCertameDto": {
         "required": [
           "codigoIbge",
@@ -35403,6 +35527,46 @@
           }
         }
       },
+      "PreenchimentoDasVagasDto": {
+        "required": [
+          "regraDeOcupacao",
+          "ordemDeOcupacao",
+          "regraDoQuadroDeRemanejamento",
+          "quadroDeRemanejamento",
+          "regraDoMomentoDoRemanejamento"
+        ],
+        "type": "object",
+        "properties": {
+          "regraDeOcupacao": {
+            "$ref": "#/components/schemas/ReferenciaRegraDto"
+          },
+          "ordemDeOcupacao": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "regraDoQuadroDeRemanejamento": {
+            "$ref": "#/components/schemas/ReferenciaRegraDto"
+          },
+          "quadroDeRemanejamento": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LinhaDeRemanejamentoDto"
+            }
+          },
+          "regraDoMomentoDoRemanejamento": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ReferenciaRegraDto"
+              }
+            ]
+          }
+        }
+      },
       "PressupostosDoFormulario": {
         "required": [
           "dados",
@@ -35749,6 +35913,7 @@
           "cadastroDeReserva",
           "manifestacaoDeInteresse",
           "cascata",
+          "preenchimentoDasVagas",
           "criteriosDesempate",
           "classificacao",
           "cronogramaFases",
@@ -35885,6 +36050,16 @@
               },
               {
                 "$ref": "#/components/schemas/ConfiguracaoCascataRemanejamentoDto"
+              }
+            ]
+          },
+          "preenchimentoDasVagas": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/PreenchimentoDasVagasDto"
               }
             ]
           },
@@ -37382,6 +37557,24 @@
               "null",
               "string"
             ]
+          },
+          "ordemDeOcupacao": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string"
+            }
+          },
+          "quadroDeRemanejamento": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/LinhaDoQuadroDeRemanejamento"
+            }
           },
           "_links": {
             "type": [
@@ -39793,10 +39986,13 @@
           "REGRA_PRAZO_RECURSO",
           "CONVENCAO_CONTAGEM_PRAZO",
           "REGRA_APURACAO_AVALIACAO",
-          "REGRA_PROCEDIMENTO_RECURSO"
+          "REGRA_PROCEDIMENTO_RECURSO",
+          "REGRA_OCUPACAO_VAGAS",
+          "REGRA_QUADRO_REMANEJAMENTO",
+          "REGRA_MOMENTO_REMANEJAMENTO"
         ],
         "type": "string",
-        "description": "- \u0060REGRA_CALCULO\u0060: C\u00E1lculo da nota \u2014 C\u00E1lculo da nota.\n- \u0060REGRA_ARREDONDAMENTO\u0060: Arredondamento da nota \u2014 Arredondamento da nota.\n- \u0060REGRA_ELIMINACAO\u0060: Elimina\u00E7\u00E3o \u2014 Elimina\u00E7\u00E3o.\n- \u0060REGRA_FADA\u0060: Fator de Atenua\u00E7\u00E3o das Desigualdades de Acesso (FADA) \u2014 Regra do Fator de Atenua\u00E7\u00E3o das Desigualdades de Acesso (FADA).\n- \u0060CRITERIO_DESEMPATE\u0060: Crit\u00E9rio de desempate \u2014 Crit\u00E9rio de desempate.\n- \u0060CRITERIO_REMANEJAMENTO\u0060: Crit\u00E9rio de remanejamento \u2014 Crit\u00E9rio de remanejamento.\n- \u0060REGRA_ORDEM_ALOCACAO\u0060: Ordem de aloca\u00E7\u00E3o \u2014 Ordem de aloca\u00E7\u00E3o.\n- \u0060REGRA_ELEGIBILIDADE\u0060: Elegibilidade \u2014 Elegibilidade.\n- \u0060REGRA_DISTRIBUICAO_VAGAS\u0060: Distribui\u00E7\u00E3o de vagas \u2014 Distribui\u00E7\u00E3o de vagas.\n- \u0060REGRA_AJUSTE_DISTRIBUICAO_VAGAS\u0060: Ajuste da distribui\u00E7\u00E3o de vagas \u2014 Ajuste da distribui\u00E7\u00E3o de vagas.\n- \u0060REGRA_PRAZO_RECURSO\u0060: Prazo de recurso \u2014 Prazo de recurso.\n- \u0060CONVENCAO_CONTAGEM_PRAZO\u0060: Conven\u00E7\u00E3o de contagem do prazo \u2014 Conven\u00E7\u00E3o de contagem do prazo.\n- \u0060REGRA_APURACAO_AVALIACAO\u0060: Apura\u00E7\u00E3o da avalia\u00E7\u00E3o \u2014 Apura\u00E7\u00E3o da avalia\u00E7\u00E3o.\n- \u0060REGRA_PROCEDIMENTO_RECURSO\u0060: Procedimento de recurso \u2014 Procedimento de recurso."
+        "description": "- \u0060REGRA_CALCULO\u0060: C\u00E1lculo da nota \u2014 C\u00E1lculo da nota.\n- \u0060REGRA_ARREDONDAMENTO\u0060: Arredondamento da nota \u2014 Arredondamento da nota.\n- \u0060REGRA_ELIMINACAO\u0060: Elimina\u00E7\u00E3o \u2014 Elimina\u00E7\u00E3o.\n- \u0060REGRA_FADA\u0060: Fator de Atenua\u00E7\u00E3o das Desigualdades de Acesso (FADA) \u2014 Regra do Fator de Atenua\u00E7\u00E3o das Desigualdades de Acesso (FADA).\n- \u0060CRITERIO_DESEMPATE\u0060: Crit\u00E9rio de desempate \u2014 Crit\u00E9rio de desempate.\n- \u0060CRITERIO_REMANEJAMENTO\u0060: Crit\u00E9rio de remanejamento \u2014 Crit\u00E9rio de remanejamento.\n- \u0060REGRA_ORDEM_ALOCACAO\u0060: Ordem de aloca\u00E7\u00E3o \u2014 Ordem de aloca\u00E7\u00E3o.\n- \u0060REGRA_ELEGIBILIDADE\u0060: Elegibilidade \u2014 Elegibilidade.\n- \u0060REGRA_DISTRIBUICAO_VAGAS\u0060: Distribui\u00E7\u00E3o de vagas \u2014 Distribui\u00E7\u00E3o de vagas.\n- \u0060REGRA_AJUSTE_DISTRIBUICAO_VAGAS\u0060: Ajuste da distribui\u00E7\u00E3o de vagas \u2014 Ajuste da distribui\u00E7\u00E3o de vagas.\n- \u0060REGRA_PRAZO_RECURSO\u0060: Prazo de recurso \u2014 Prazo de recurso.\n- \u0060CONVENCAO_CONTAGEM_PRAZO\u0060: Conven\u00E7\u00E3o de contagem do prazo \u2014 Conven\u00E7\u00E3o de contagem do prazo.\n- \u0060REGRA_APURACAO_AVALIACAO\u0060: Apura\u00E7\u00E3o da avalia\u00E7\u00E3o \u2014 Apura\u00E7\u00E3o da avalia\u00E7\u00E3o.\n- \u0060REGRA_PROCEDIMENTO_RECURSO\u0060: Procedimento de recurso \u2014 Procedimento de recurso.\n- \u0060REGRA_OCUPACAO_VAGAS\u0060: Ocupa\u00E7\u00E3o das vagas \u2014 Ordem de ocupa\u00E7\u00E3o das vagas.\n- \u0060REGRA_QUADRO_REMANEJAMENTO\u0060: Quadro de remanejamento \u2014 Destinos das vagas remanejadas.\n- \u0060REGRA_MOMENTO_REMANEJAMENTO\u0060: Momento do remanejamento \u2014 Momento em que as vagas s\u00E3o remanejadas."
       },
       "TipoRestricaoValor": {
         "required": [
