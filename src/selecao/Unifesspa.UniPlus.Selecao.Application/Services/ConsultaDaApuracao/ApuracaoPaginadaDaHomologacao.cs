@@ -36,7 +36,7 @@ public sealed class ApuracaoPaginadaDaHomologacao(ConfiguracaoVigenteDoProcesso 
     {
         Result<HomologacaoResolvida> ocorrencia = await resolvedor.ResolverDaFaseAsync(query.ProcessoSeletivoId,
             query.Ato.TipoFaseOrigemId, vigente.NumeroDaVersao, cancellationToken).ConfigureAwait(false);
-        if (ocorrencia.IsFailure) return Result<PaginaApuradaDaHomologacao>.ValidationFailure(ocorrencia.Errors);
+        if (ocorrencia.IsFailure) throw new InvalidOperationException("A ocorrência da homologação é inconsistente.");
         Result<ConjuntoApurado> conjunto = await apurador.ApurarAsync(ocorrencia.Value!.Ocorrencia, vigente.NumeroDaVersao, instante, AlcanceDaBancaNasInscricoes.FiltroDa(vigente, query.Ato), cancellationToken).ConfigureAwait(false);
         if (conjunto.IsFailure) return Result<PaginaApuradaDaHomologacao>.ValidationFailure(conjunto.Errors);
         return Paginar(query, vigente, ocorrencia.Value, conjunto.Value!, decisoes);

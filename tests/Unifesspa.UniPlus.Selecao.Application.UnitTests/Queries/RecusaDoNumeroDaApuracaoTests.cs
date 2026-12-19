@@ -32,10 +32,11 @@ public sealed class RecusaDoNumeroDaApuracaoTests
     private readonly DecisoesDeAcessoDeTeste _persona = new("teste", PermissaoSelecao.InscricoesEmitirParecerDeHomologacaoInscricao);
 
     [Fact]
-    public async Task Consultar_FaseSemResultado_RetornaResultadoNaoDeclarado()
+    public async Task Consultar_FaseSemResultado_LancaExcecaoDeInconsistencia()
     {
-        Result<ResultadoDaApuracaoPaginada<ApuracaoDaInscricaoDto>> resultado = await ConsultarAsync();
-        resultado.Error!.Code.Should().Be(HomologacaoDasInscricoesErrorCodes.ResultadoNaoDeclarado);
+        Func<Task> acao = async () => await ConsultarAsync();
+        (await acao.Should().ThrowAsync<InvalidOperationException>()).Which.Message
+            .Should().Be("A ocorrência da homologação é inconsistente.");
     }
 
     private async Task<Result<ResultadoDaApuracaoPaginada<ApuracaoDaInscricaoDto>>> ConsultarAsync()
