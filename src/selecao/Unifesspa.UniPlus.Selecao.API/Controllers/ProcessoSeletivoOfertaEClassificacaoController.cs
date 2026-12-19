@@ -232,29 +232,20 @@ public sealed class ProcessoSeletivoOfertaEClassificacaoController : ControllerB
         return resultado.IsSuccess ? NoContent() : resultado.ToActionResult(_mapper);
     }
 
-    /// <summary>
-    /// Define (ou remove) a cascata de remanejamento do processo
-    /// (cascata de remanejamento de cotas, UNI-REQ-0056). <c>RegraCodigo</c> nulo remove a
-    /// cascata — a ausência já é o toggle "sem cascata".
-    /// </summary>
+    /// <summary>Substitui integralmente o preenchimento das vagas; campos omitidos são apagados.</summary>
     [ExigePermissaoNoProcesso(PermissaoSelecao.ProcessosConfigurar)]
-    [HttpPut("{id:guid}/cascata-remanejamento")]
-    [EndpointName("DefinirCascataDeRemanejamento")]
+    [HttpPut("{id:guid}/preenchimento-das-vagas")]
+    [EndpointName("DefinirPreenchimentoDasVagas")]
     [RequiresIdempotencyKey]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status422UnprocessableEntity)]
-    public async Task<IActionResult> DefinirCascataRemanejamento(
-        Guid id,
-        [FromBody] DefinirCascataRemanejamentoRequest request,
-        CancellationToken cancellationToken)
+    public async Task<IActionResult> DefinirPreenchimentoDasVagas(
+        Guid id, [FromBody] DefinirPreenchimentoDasVagasRequest request, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(request);
-
-        Result resultado = await _commandBus.Send(
-            new DefinirCascataRemanejamentoCommand(id, request.RegraCodigo, request.RegraVersao, request.FallbackCodigo, request.Destinos),
-            cancellationToken);
+        Result resultado = await _commandBus.Send(request.ParaComando(id), cancellationToken);
         return resultado.IsSuccess ? NoContent() : resultado.ToActionResult(_mapper);
     }
 

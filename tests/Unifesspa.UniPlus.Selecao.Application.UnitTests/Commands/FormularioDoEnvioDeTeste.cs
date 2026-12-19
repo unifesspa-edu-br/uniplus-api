@@ -142,7 +142,7 @@ internal static class FormularioDoEnvioDeTeste
             new CronogramaDeclarado(ConfiguracaoPublicadaDeTeste.Localidade, null, [.. processoBase.CronogramaFases]),
             new AvaliacaoDeclarada([.. processoBase.Etapas], [.. processoBase.CriteriosDesempate], processoBase.Classificacao!),
             new VagasDeclaradas([.. processoBase.DistribuicaoVagas], new(1, false), processoBase.Fada is not null,
-                processoBase.Fada, null, processoBase.AtendimentoEspecializado!),
+                processoBase.Fada, null, processoBase.AtendimentoEspecializado!, null),
             new ExigenciasDeclaradas(documentos, nos),
             new ColetaDeclarada(ConfiguracaoPublicadaDeTeste.CamposDaColeta([.. processoBase.DadosColetados], [.. processoBase.GruposColetados]), [.. processoBase.GruposColetados], [.. processoBase.Formularios], [.. processoBase.TermosExigidos],
                 [], [], null),

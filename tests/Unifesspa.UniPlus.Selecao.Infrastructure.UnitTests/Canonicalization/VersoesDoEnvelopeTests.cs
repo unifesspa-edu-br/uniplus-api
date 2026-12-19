@@ -25,7 +25,8 @@ public sealed class VersoesDoEnvelopeTests
     [InlineData("0.0.62", true)]
     [InlineData("0.0.63", true)]
     [InlineData("0.0.64", true)]
-    [InlineData("0.0.65", false)]
+    [InlineData("0.0.65", true)]
+    [InlineData("0.0.66", false)]
     public void LeAVersao_VersaoInformada_ReconheceSomenteVersoesAceitas(string versao, bool aceita) =>
         new EnvelopeCodec().LeAVersao(versao).Should().Be(aceita);
 
@@ -43,10 +44,38 @@ public sealed class VersoesDoEnvelopeTests
         PerfilCanonicoV1.Instancia.Serializar(objeto).Should().Equal(bytes);
         VersaoConfiguracao versao = CriarVersao(bytes, objeto, "0.0.59");
         ConferirLeitura(versao, reidratavel);
-        JsonNode.DeepEquals(Exportar(historico), Exportar(atual)).Should().BeTrue();
+        ConferirExportacoes(arquivo, historico, atual);
         byte[] convertido = EnvelopeDaVersao0060ComDeclaracoesNulas.De(bytes);
         ConferirLeitura(CriarVersao(convertido, objeto, "0.0.60"), reidratavel);
         ConferirLeitura(CriarVersao(convertido, objeto, "0.0.61"), reidratavel);
+    }
+
+    private static void ConferirExportacoes(string arquivo, string historico, string atual)
+    {
+        JsonObject exportacaoHistorica = Exportar(historico);
+        JsonObject exportacaoAtual = Exportar(atual);
+        if (arquivo == "envelope-rico.json")
+        {
+            ConferirRemanejamento(exportacaoHistorica, exportacaoAtual);
+        }
+        JsonNode.DeepEquals(exportacaoHistorica, exportacaoAtual).Should().BeTrue();
+    }
+
+    private static void ConferirRemanejamento(JsonObject exportacaoHistorica, JsonObject exportacaoAtual)
+    {
+        exportacaoHistorica["ordemDeRemanejamento"].Should().NotBeNull();
+        exportacaoHistorica["ordemDeRemanejamento"]!["destinos"]!.AsArray().Count.Should().Be(56);
+        exportacaoAtual["preenchimentoDasVagas"].Should().NotBeNull();
+        JsonArray ordem = exportacaoAtual["preenchimentoDasVagas"]!["ordemDeOcupacao"]!.AsArray();
+        ordem.Select(item => item!.GetValue<string>()).Should().Equal(
+            "AC", "LI_EP", "LI_PCD", "LI_Q", "LI_PPI", "LB_EP", "LB_PCD", "LB_Q", "LB_PPI");
+        exportacaoAtual["preenchimentoDasVagas"]!["quadroDeRemanejamento"]!.AsArray().Count.Should().Be(9);
+
+        // O remanejamento mudou de forma na versão 0.0.65.
+        exportacaoHistorica.Remove("ordemDeRemanejamento");
+        exportacaoHistorica.Remove("preenchimentoDasVagas");
+        exportacaoAtual.Remove("ordemDeRemanejamento");
+        exportacaoAtual.Remove("preenchimentoDasVagas");
     }
 
     private static void ConferirLeitura(VersaoConfiguracao versao, bool reidratavel)
@@ -61,7 +90,17 @@ public sealed class VersoesDoEnvelopeTests
 
     [Fact]
     public void Canonicalizar_Entrada_GravaVersaoAtual() =>
-        new SnapshotPublicacaoCanonicalizer().Canonicalizar(ExemploDeConfiguracao.Entrada()).SchemaVersion.Should().Be("0.0.64");
+        new SnapshotPublicacaoCanonicalizer().Canonicalizar(ExemploDeConfiguracao.Entrada()).SchemaVersion.Should().Be("0.0.65");
+
+    [Fact]
+    public void Emitir_ProcessoSemPreenchimento_EmiteBlocoNulo()
+    {
+        SnapshotCanonico versaoPublicada = new SnapshotPublicacaoCanonicalizer().Canonicalizar(ExemploDeConfiguracao.Entrada());
+        JsonObject payload = JsonNode.Parse(versaoPublicada.Bytes)!.AsObject();
+        payload.ContainsKey("preenchimentoDasVagas").Should().BeTrue();
+        payload["preenchimentoDasVagas"].Should().BeNull();
+        payload.ContainsKey("ordemDeRemanejamento").Should().BeFalse();
+    }
 
     [Theory]
     [InlineData("0.0.60")]
@@ -77,6 +116,21 @@ public sealed class VersoesDoEnvelopeTests
         lido.Error!.Message.Should().Contain("regraDeDivisaoDeVotos").And.Contain("está ausente");
     }
 
+    [Theory]
+    [InlineData("0.0.64", "preenchimentoDasVagas")]
+    [InlineData("0.0.65", "ordemDeRemanejamento")]
+    public void Reidratar_BlocoDaOutraVersao_Recusa(string versao, string intruso)
+    {
+        SnapshotCanonico versaoPublicada = new SnapshotPublicacaoCanonicalizer().Canonicalizar(ExemploDeConfiguracao.Entrada());
+        JsonObject payload = JsonNode.Parse(versaoPublicada.Bytes)!.AsObject();
+        payload[intruso] = null;
+        if (versao == "0.0.64") payload["ordemDeRemanejamento"] = null;
+        byte[] bytes = PerfilCanonicoV1.Instancia.Serializar(payload);
+        Result<EnvelopeReidratado> resultado = new EnvelopeCodec().Reidratar(CriarVersao(bytes, payload, versao));
+        resultado.IsFailure.Should().BeTrue();
+        resultado.Error!.Message.Should().Contain(intruso);
+    }
+
     private static VersaoConfiguracao CriarVersao(byte[] bytes, JsonObject objeto, string versao)
     {
         string hashDoAto = objeto["hashesEdital"]!["hashSha256"]!.GetValue<string>();
@@ -84,6 +138,6 @@ public sealed class VersoesDoEnvelopeTests
         return VersaoConfiguracao.Abrir(Guid.NewGuid(), documento, Guid.NewGuid(), "usuario-ficticio", DateTimeOffset.UnixEpoch);
     }
 
-    private static JsonObject Exportar(string envelope) => ApoioDaProjecaoDaVersaoPublicada.CriarProjecao()
-        .Projetar(new VersaoPublicada(Guid.Empty, 1, DateTimeOffset.UnixEpoch, envelope)).Value!;
+    private static JsonObject Exportar(string documentoPublicado) => ApoioDaProjecaoDaVersaoPublicada.CriarProjecao()
+        .Projetar(new VersaoPublicada(Guid.Empty, 1, DateTimeOffset.UnixEpoch, documentoPublicado)).Value!;
 }

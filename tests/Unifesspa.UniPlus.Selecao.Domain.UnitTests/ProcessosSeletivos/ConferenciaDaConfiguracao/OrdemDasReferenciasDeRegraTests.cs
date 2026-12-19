@@ -33,6 +33,8 @@ public sealed class OrdemDasReferenciasDeRegraTests
         campos.Should().Equal(
             "identificacao.algoritmoContagemPrazo",
             "distribuicaoVagas[0].regraDistribuicao",
+            "preenchimentoDasVagas.regraDeOcupacao",
+            "preenchimentoDasVagas.regraDoQuadroDeRemanejamento",
             "classificacao.regraCalculo",
             "classificacao.regraOrdemAlocacao",
             "classificacao.criteriosDeDesempate[0].regra");
@@ -138,7 +140,7 @@ public sealed class OrdemDasReferenciasDeRegraTests
     private static ConfiguracaoDeclarada ComOfertasEmOutraOrdem()
     {
         ConfiguracaoDeclarada original = ProcessoConformeFactory.Criar().Declaracao();
-        VagasDeclaradas vagas = new([ProcessoConformeFactory.Oferta(), ProcessoConformeFactory.Oferta()], new(null, false), false, null, null, null);
+        VagasDeclaradas vagas = new([ProcessoConformeFactory.Oferta(), ProcessoConformeFactory.Oferta()], new(null, false), false, null, null, null, null);
         return new ConfiguracaoDeclarada(original.Identidade, original.Cronograma, original.Avaliacao, vagas,
             original.Exigencias, original.Coleta, original.DivulgacaoETaxa)
         {

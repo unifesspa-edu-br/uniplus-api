@@ -23,7 +23,7 @@ public sealed class OrdemDosAssuntosDaConfiguracaoTests
     private static readonly string[] SequenciaEsperada =
     [
         "Identificacao", "Conformidade", "Declaracoes", "ReferenciasDeRegra", "Conjunto", "Completude", "Recursos",
-        "Bancas", "CorrecaoIndependente", "TiposDeAto", "Cascata", "ConsequenciasDoDescumprimento", "CondicoesParaRegistrarConfiguracao", "MotivosDeDecisao",
+        "Bancas", "CorrecaoIndependente", "TiposDeAto", "PreenchimentoDasVagas", "ConsequenciasDoDescumprimento", "CondicoesParaRegistrarConfiguracao", "MotivosDeDecisao",
         "ProvaPresencial",
         "ImportacaoDoResultado", "Assinantes",
     ];

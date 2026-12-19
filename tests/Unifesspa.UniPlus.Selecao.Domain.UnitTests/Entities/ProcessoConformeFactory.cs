@@ -70,6 +70,7 @@ internal static class ProcessoConformeFactory
             LocalidadeRegente.Criar("1504208", "Marabá", "PA").Value!, identificadorLegivel: IdentificadoresDeTeste.Novo());
         DefinirFaseEtapaEAtendimento(processo, fase);
         processo.DefinirDistribuicaoVagas([Oferta(regraDeAplicabilidade: regraDeAplicabilidade)], DadosDeModalidadeDeTeste.DoCatalogo).IsSuccess.Should().BeTrue();
+        DefinirPreenchimento(processo);
         DefinirClassificacaoImportada(processo);
         DefinirTaxa(processo, declararTaxa);
         DeclaracoesObrigatoriasDeTeste.Declarar(processo, declararFada, desempate: comDesempate, opcoesDeCurso: declararOpcoesDeCurso);
@@ -77,6 +78,8 @@ internal static class ProcessoConformeFactory
         FormularioDeTeste.GarantirFormularioDeInscricaoPropria(processo);
         return processo;
     }
+
+    internal static void DefinirPreenchimento(ProcessoSeletivo processo) => RegrasDoPreenchimentoDeTeste.DefinirAmpla(processo);
 
     /// <summary>
     /// Produto preliminar da fase conforme — a âncora que as regras de recurso montadas por

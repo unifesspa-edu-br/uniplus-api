@@ -97,6 +97,7 @@ public sealed class CandidatosAtendidosConferenciaPersistenciaTests : IClassFixt
         ConferirQueAsBancasDocumentaisSeguemComCandidatosAtendidos(processo);
 
         ItemDosCandidatosAtendidosDasBancas(processo).Ok.Should().BeTrue();
+        Outbox.Cascading.PreenchimentoFederalDeTeste.DeclararConformeDistribuicao(processo);
         Result<VersaoConfiguracao> publicacao = Publicar(processo);
         publicacao.IsSuccess.Should().BeTrue(publicacao.Error?.Message);
     }
@@ -111,6 +112,7 @@ public sealed class CandidatosAtendidosConferenciaPersistenciaTests : IClassFixt
 
         ItemDosCandidatosAtendidosDasBancas(processo).Ok.Should().BeTrue();
 
+        Outbox.Cascading.PreenchimentoFederalDeTeste.DeclararConformeDistribuicao(processo);
         Result<VersaoConfiguracao> publicacao = Publicar(processo);
 
         publicacao.IsSuccess.Should().BeTrue(publicacao.Error?.Message);

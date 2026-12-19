@@ -51,7 +51,7 @@ internal static class CausasQueImpedemCongelar
         new(NomeDoAssunto.Bancas, static c => Bancas(c)),
         new(NomeDoAssunto.CorrecaoIndependente, static c => CorrecaoIndependente(c.Configuracao, c.Cadastros.Corretores)),
         new(NomeDoAssunto.TiposDeAto, static c => TiposDeAto(c.Cronograma, c.Etapas, c.Cadastros.TiposDeAtoUnicos)),
-        new(NomeDoAssunto.Cascata, static c => CausasDaRecusa.NoCampo(CoberturaDaCascata.CausasDaCascata(c.Configuracao), "ordemDeRemanejamento")),
+        new(NomeDoAssunto.PreenchimentoDasVagas, static c => CausasDoPreenchimentoDasVagas.Causas(c.Configuracao, c.Cadastros)),
         new(NomeDoAssunto.ConsequenciasDoDescumprimento, static c => CoerenciaDaConsequenciaDoDescumprimento.Causas(c.Configuracao, c.Cadastros.DadosDeModalidade, c.Cronograma, c.Etapas)),
         new(NomeDoAssunto.CondicoesParaRegistrarConfiguracao, static c => CondicoesParaRegistrarConfiguracao.Causas(c.Configuracao, c.Cadastros)),
         new(NomeDoAssunto.MotivosDeDecisao, static c => MotivosDasDecisoes(c.Configuracao, c.Cadastros.MotivosEscolhidos, c.DeclaracoesAusentes)),

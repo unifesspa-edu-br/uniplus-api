@@ -57,7 +57,6 @@ public sealed class CamposDoPedidoNoContratoTests
         ["DefinirAlgoritmoContagemPrazoRequest"] = ["codigo", "versao"],
         ["DefinirIdentificadorLegivelRequest"] = ["identificadorLegivel"],
         ["DefinirLocalidadeRequest"] = ["codigoIbge", "nome", "uf"],
-        ["DestinoRemanejamentoInput"] = ["modalidadeDestinoCodigo", "modalidadeOrigemCodigo"],
         ["EtapaProcessoInput"] = ["carater", "ordem"],
         ["GerarEnvioAoInepRequest"] = ["leiauteCodigo", "leiauteVersao"],
         ["IndeferimentoDoDocumentoInput"] = ["obrigatorio"],
@@ -133,7 +132,6 @@ public sealed class CamposDoPedidoNoContratoTests
 
     private static readonly Dictionary<string, string[]> NuloComSentidoDeNegocio = new()
     {
-        ["DefinirCascataRemanejamentoRequest"] = ["destinos", "fallbackCodigo", "regraCodigo", "regraVersao"],
         ["DefinirConfiguracaoDivulgacaoRequest"] = ["camposPublicos"],
         ["DefinirManifestacaoDeInteresseRequest"] = ["manifestacaoDeInteresse"],
         ["DefinirReferenciaTemporalDadosRequest"] = ["tipo"],

@@ -83,6 +83,18 @@ internal sealed record ContextoDoEnvelopeFechado(CascadingApiFactory Api, HttpCl
         return EnviarAsync(HttpMethod.Put, $"{Rota}/{ProcessoId}/distribuicao-vagas", distribuicao);
     }
 
+    public Task<HttpResponseMessage> PutPreenchimentoDasVagasAsync()
+    {
+        Domain.ProcessosSeletivos.Vagas.PreenchimentoDeclarado preenchimento = PreenchimentoFederalDeTeste.Criar();
+        return EnviarAsync(HttpMethod.Put, $"{Rota}/{ProcessoId}/preenchimento-das-vagas", new
+        {
+            regraDeOcupacao = new { codigo = RegraDeOcupacaoDasVagas.Lei12711.Codigo(), versao = "v1" },
+            ordemDeOcupacao = preenchimento.Ordem,
+            regraDoQuadroDeRemanejamento = new { codigo = RegraDoQuadroDeRemanejamento.Lei12711.Codigo(), versao = "v1" },
+            quadroDeRemanejamento = preenchimento.Linhas,
+        });
+    }
+
     public Task<HttpResponseMessage> PutMotivoNaFaseAsync(Guid tipoFaseOrigemId, Guid motivoId) => EnviarAsync(
         HttpMethod.Put, LugaresDoProcessoDeTeste.RotaDaFase(ProcessoId, tipoFaseOrigemId, motivoId), new { justificativa = (string?)null });
 

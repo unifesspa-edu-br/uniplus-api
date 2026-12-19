@@ -15358,6 +15358,59 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.DestinoDaVagaRemanejada", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id")
+                        .HasComment("Identificador da destino da vaga remanejada.");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at")
+                        .HasComment("Data e hora de criação do registro.");
+
+                    b.Property<Guid>("LinhaDeRemanejamentoId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("linha_de_remanejamento_id")
+                        .HasComment("Identificador do registro ao qual pertence.");
+
+                    b.Property<string>("ModalidadeCodigo")
+                        .IsRequired()
+                        .HasMaxLength(60)
+                        .HasColumnType("character varying(60)")
+                        .HasColumnName("modalidade_codigo")
+                        .HasComment("Código da modalidade.");
+
+                    b.Property<int>("Ordem")
+                        .HasColumnType("integer")
+                        .HasColumnName("ordem")
+                        .HasComment("Posição na sequência.");
+
+                    b.Property<DateTimeOffset?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at")
+                        .HasComment("Data e hora da última alteração, quando houver.");
+
+                    b.HasKey("Id")
+                        .HasName("pk_destinos_da_vaga_remanejada");
+
+                    b.HasIndex("LinhaDeRemanejamentoId", "ModalidadeCodigo")
+                        .IsUnique()
+                        .HasDatabaseName("ux_destinos_da_vaga_remanejada_modalidade");
+
+                    b.HasIndex("LinhaDeRemanejamentoId", "Ordem")
+                        .IsUnique()
+                        .HasDatabaseName("ux_destinos_da_vaga_remanejada_posicao");
+
+                    b.ToTable("destinos_da_vaga_remanejada", "selecao", t =>
+                        {
+                            t.HasComment("Registro de destino da vaga remanejada.");
+
+                            t.HasCheckConstraint("ck_destinos_da_vaga_remanejada_positiva", "ordem >= 1");
+                        });
+                });
+
             modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.DestinoRemanejamento", b =>
                 {
                     b.Property<Guid>("Id")
@@ -16966,6 +17019,59 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.LinhaDeRemanejamento", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id")
+                        .HasComment("Identificador da linha de remanejamento.");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at")
+                        .HasComment("Data e hora de criação do registro.");
+
+                    b.Property<string>("ModalidadeCodigo")
+                        .IsRequired()
+                        .HasMaxLength(60)
+                        .HasColumnType("character varying(60)")
+                        .HasColumnName("modalidade_codigo")
+                        .HasComment("Código da modalidade.");
+
+                    b.Property<int>("Posicao")
+                        .HasColumnType("integer")
+                        .HasColumnName("posicao")
+                        .HasComment("Posição na sequência.");
+
+                    b.Property<Guid>("PreenchimentoDasVagasId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("preenchimento_das_vagas_id")
+                        .HasComment("Identificador do registro ao qual pertence.");
+
+                    b.Property<DateTimeOffset?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at")
+                        .HasComment("Data e hora da última alteração, quando houver.");
+
+                    b.HasKey("Id")
+                        .HasName("pk_linhas_de_remanejamento");
+
+                    b.HasIndex("PreenchimentoDasVagasId", "ModalidadeCodigo")
+                        .IsUnique()
+                        .HasDatabaseName("ux_linhas_de_remanejamento_modalidade");
+
+                    b.HasIndex("PreenchimentoDasVagasId", "Posicao")
+                        .IsUnique()
+                        .HasDatabaseName("ux_linhas_de_remanejamento_posicao");
+
+                    b.ToTable("linhas_de_remanejamento", "selecao", t =>
+                        {
+                            t.HasComment("Registro de linha de remanejamento.");
+
+                            t.HasCheckConstraint("ck_linhas_de_remanejamento_positiva", "posicao >= 1");
+                        });
+                });
+
             modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.LoteDeNotasDoEnem", b =>
                 {
                     b.Property<Guid>("Id")
@@ -17923,6 +18029,94 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.PosicaoDaOrdemDeOcupacao", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id")
+                        .HasComment("Identificador da posição na ordem de ocupação.");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at")
+                        .HasComment("Data e hora de criação do registro.");
+
+                    b.Property<string>("ModalidadeCodigo")
+                        .IsRequired()
+                        .HasMaxLength(60)
+                        .HasColumnType("character varying(60)")
+                        .HasColumnName("modalidade_codigo")
+                        .HasComment("Código da modalidade.");
+
+                    b.Property<int>("Posicao")
+                        .HasColumnType("integer")
+                        .HasColumnName("posicao")
+                        .HasComment("Posição na sequência.");
+
+                    b.Property<Guid>("PreenchimentoDasVagasId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("preenchimento_das_vagas_id")
+                        .HasComment("Identificador do registro ao qual pertence.");
+
+                    b.Property<DateTimeOffset?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at")
+                        .HasComment("Data e hora da última alteração, quando houver.");
+
+                    b.HasKey("Id")
+                        .HasName("pk_posicoes_da_ordem_de_ocupacao");
+
+                    b.HasIndex("PreenchimentoDasVagasId", "ModalidadeCodigo")
+                        .IsUnique()
+                        .HasDatabaseName("ux_posicoes_da_ordem_de_ocupacao_modalidade");
+
+                    b.HasIndex("PreenchimentoDasVagasId", "Posicao")
+                        .IsUnique()
+                        .HasDatabaseName("ux_posicoes_da_ordem_de_ocupacao_posicao");
+
+                    b.ToTable("posicoes_da_ordem_de_ocupacao", "selecao", t =>
+                        {
+                            t.HasComment("Registro de posição na ordem de ocupação.");
+
+                            t.HasCheckConstraint("ck_posicoes_da_ordem_de_ocupacao_positiva", "posicao >= 1");
+                        });
+                });
+
+            modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.PreenchimentoDasVagas", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id")
+                        .HasComment("Identificador do preenchimento das vagas.");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at")
+                        .HasComment("Data e hora de criação do registro.");
+
+                    b.Property<Guid>("ProcessoSeletivoId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("processo_seletivo_id")
+                        .HasComment("Identificador do processo seletivo.");
+
+                    b.Property<DateTimeOffset?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at")
+                        .HasComment("Data e hora da última alteração, quando houver.");
+
+                    b.HasKey("Id")
+                        .HasName("pk_preenchimentos_das_vagas");
+
+                    b.HasIndex("ProcessoSeletivoId")
+                        .IsUnique()
+                        .HasDatabaseName("ux_preenchimentos_das_vagas_processo");
+
+                    b.ToTable("preenchimentos_das_vagas", "selecao", t =>
+                        {
+                            t.HasComment("Preenchimento das vagas do processo seletivo.");
+                        });
+                });
+
             modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.ProcessoSeletivo", b =>
                 {
                     b.Property<Guid>("Id")
@@ -18395,7 +18589,7 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         .HasMaxLength(48)
                         .HasColumnType("character varying(48)")
                         .HasColumnName("tipo")
-                        .HasComment("Tipo da regra no catálogo. Códigos: REGRA_CALCULO, REGRA_ARREDONDAMENTO, REGRA_ELIMINACAO, REGRA_FADA, CRITERIO_DESEMPATE, CRITERIO_REMANEJAMENTO, REGRA_ORDEM_ALOCACAO, REGRA_ELEGIBILIDADE, REGRA_DISTRIBUICAO_VAGAS, REGRA_AJUSTE_DISTRIBUICAO_VAGAS, REGRA_PRAZO_RECURSO, CONVENCAO_CONTAGEM_PRAZO, REGRA_APURACAO_AVALIACAO, REGRA_PROCEDIMENTO_RECURSO.");
+                        .HasComment("Tipo da regra no catálogo. Códigos: REGRA_CALCULO, REGRA_ARREDONDAMENTO, REGRA_ELIMINACAO, REGRA_FADA, CRITERIO_DESEMPATE, CRITERIO_REMANEJAMENTO, REGRA_ORDEM_ALOCACAO, REGRA_ELEGIBILIDADE, REGRA_DISTRIBUICAO_VAGAS, REGRA_AJUSTE_DISTRIBUICAO_VAGAS, REGRA_PRAZO_RECURSO, CONVENCAO_CONTAGEM_PRAZO, REGRA_APURACAO_AVALIACAO, REGRA_PROCEDIMENTO_RECURSO, REGRA_OCUPACAO_VAGAS, REGRA_QUADRO_REMANEJAMENTO, REGRA_MOMENTO_REMANEJAMENTO.");
 
                     b.Property<DateTimeOffset?>("UpdatedAt")
                         .HasColumnType("timestamp with time zone")
@@ -18420,7 +18614,7 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
 
                     b.ToTable("regras_do_catalogo", "selecao", t =>
                         {
-                            t.HasCheckConstraint("ck_regras_do_catalogo_tipo", "tipo IN ('REGRA_CALCULO', 'REGRA_ARREDONDAMENTO', 'REGRA_ELIMINACAO', 'REGRA_FADA', 'CRITERIO_DESEMPATE', 'CRITERIO_REMANEJAMENTO', 'REGRA_ORDEM_ALOCACAO', 'REGRA_ELEGIBILIDADE', 'REGRA_DISTRIBUICAO_VAGAS', 'REGRA_AJUSTE_DISTRIBUICAO_VAGAS', 'REGRA_PRAZO_RECURSO', 'CONVENCAO_CONTAGEM_PRAZO', 'REGRA_APURACAO_AVALIACAO', 'REGRA_PROCEDIMENTO_RECURSO')");
+                            t.HasCheckConstraint("ck_regras_do_catalogo_tipo", "tipo IN ('REGRA_CALCULO', 'REGRA_ARREDONDAMENTO', 'REGRA_ELIMINACAO', 'REGRA_FADA', 'CRITERIO_DESEMPATE', 'CRITERIO_REMANEJAMENTO', 'REGRA_ORDEM_ALOCACAO', 'REGRA_ELEGIBILIDADE', 'REGRA_DISTRIBUICAO_VAGAS', 'REGRA_AJUSTE_DISTRIBUICAO_VAGAS', 'REGRA_PRAZO_RECURSO', 'CONVENCAO_CONTAGEM_PRAZO', 'REGRA_APURACAO_AVALIACAO', 'REGRA_PROCEDIMENTO_RECURSO', 'REGRA_OCUPACAO_VAGAS', 'REGRA_QUADRO_REMANEJAMENTO', 'REGRA_MOMENTO_REMANEJAMENTO')");
                         });
 
                     b.HasData(
@@ -18890,6 +19084,126 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                             Hash = "4b79e746dda9247af7589a48e6908a4e2fd333da257fcb4015f3fafc6467f4d2",
                             Invariantes = "[\"o recálculo parte dos dados registrados na versão publicada, sem nova correção\",\"a nota do ENEM é recalculada à vista do boletim\"]",
                             Tipo = "REGRA_PROCEDIMENTO_RECURSO",
+                            Versao = "v1"
+                        },
+                        new
+                        {
+                            Id = new Guid("d0a00000-0000-7000-8000-000000000042"),
+                            BaseLegal = "Portaria Normativa MEC nº 18/2012, art. 14, § 3º (red. Portarias Normativas MEC nº 2.027/2023 e nº 1.127/2024)",
+                            Codigo = "OCUPACAO_LEI_12711",
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            DeclaracaoDaRegra = "{\"ordem_de_ocupacao\":[\"AC\",\"LI_EP\",\"LI_PCD\",\"LI_Q\",\"LI_PPI\",\"LB_EP\",\"LB_PCD\",\"LB_Q\",\"LB_PPI\"]}",
+                            Hash = "bebfbcc51ee145959cd190264bc1e2d587582b392c95327fdffc973d2e4e9c0d",
+                            Invariantes = "[\"cada modalidade aparece uma única vez\",\"a ordem cobre exatamente as modalidades da distribuição\",\"o Quadro 3 do edital não é ordem de ocupação\"]",
+                            Tipo = "REGRA_OCUPACAO_VAGAS",
+                            Versao = "v1"
+                        },
+                        new
+                        {
+                            Id = new Guid("d0a00000-0000-7000-8000-000000000043"),
+                            BaseLegal = "Portaria Normativa MEC nº 18/2012, art. 14, § 3º (red. Portarias Normativas MEC nº 2.027/2023 e nº 1.127/2024); AC_PCD logo depois da ampla concorrência, por definição do CEPS e da CGA em 17/12/2026",
+                            Codigo = "OCUPACAO_LEI_12711_COM_AMPLA_CONCORRENCIA_E_PESSOA_COM_DEFICIENCIA",
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            DeclaracaoDaRegra = "{\"ordem_de_ocupacao\":[\"AC\",\"AC_PCD\",\"LI_EP\",\"LI_PCD\",\"LI_Q\",\"LI_PPI\",\"LB_EP\",\"LB_PCD\",\"LB_Q\",\"LB_PPI\"]}",
+                            Hash = "8f3c12b1e367ae4436af2b95b91a26ae8df54772f7879d7a2f0c8432ddd013c0",
+                            Invariantes = "[\"cada modalidade aparece uma única vez\",\"a ordem cobre exatamente as modalidades da distribuição\",\"o Quadro 3 do edital não é ordem de ocupação\"]",
+                            Tipo = "REGRA_OCUPACAO_VAGAS",
+                            Versao = "v1"
+                        },
+                        new
+                        {
+                            Id = new Guid("d0a00000-0000-7000-8000-000000000044"),
+                            BaseLegal = "Portaria Normativa MEC nº 18/2012, art. 14, § 3º (red. Portarias Normativas MEC nº 2.027/2023 e nº 1.127/2024); AC_PCD logo depois da ampla concorrência, por definição do CEPS e da CGA em 17/12/2026",
+                            Codigo = "OCUPACAO_COM_AMPLA_CONCORRENCIA_E_PESSOA_COM_DEFICIENCIA",
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            DeclaracaoDaRegra = "{\"ordem_de_ocupacao\":[\"AC\",\"AC_PCD\"]}",
+                            Hash = "8e03204f01305f9630fdc2033c4e1e0b689949d76e7901571c9cbed2ae0b7693",
+                            Invariantes = "[\"cada modalidade aparece uma única vez\",\"a ordem cobre exatamente as modalidades da distribuição\",\"o Quadro 3 do edital não é ordem de ocupação\"]",
+                            Tipo = "REGRA_OCUPACAO_VAGAS",
+                            Versao = "v1"
+                        },
+                        new
+                        {
+                            Id = new Guid("d0a00000-0000-7000-8000-000000000045"),
+                            BaseLegal = "Definição do CEPS e da CGA em 17/12/2026 (ordem de ocupação do conjunto por acréscimo: AC_I e AC_Q)",
+                            Codigo = "OCUPACAO_POR_ACRESCIMO_INDIGENA_E_QUILOMBOLA",
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            DeclaracaoDaRegra = "{\"ordem_de_ocupacao\":[\"AC_I\",\"AC_Q\"]}",
+                            Hash = "fe016cf0dd83b99d2cd28f1c32bc3d4938a891fe7b24a3097ec6d03a4a95beb6",
+                            Invariantes = "[\"cada modalidade aparece uma única vez\",\"a ordem cobre exatamente as modalidades da distribuição\",\"o Quadro 3 do edital não é ordem de ocupação\"]",
+                            Tipo = "REGRA_OCUPACAO_VAGAS",
+                            Versao = "v1"
+                        },
+                        new
+                        {
+                            Id = new Guid("d0a00000-0000-7000-8000-000000000046"),
+                            BaseLegal = "Ordem declarada pelo processo, no edital",
+                            Codigo = "OCUPACAO_NA_ORDEM_DECLARADA",
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            DeclaracaoDaRegra = "{\"ordem_de_ocupacao\":null}",
+                            Hash = "f507fc542468f58782790f95ea4a84dce6b31e37c72818dcbbcb20a0fbb4c97b",
+                            Invariantes = "[\"cada modalidade aparece uma única vez\",\"a ordem é declarada pelo processo e cobre exatamente as modalidades ofertadas\",\"o Quadro 3 do edital não é ordem de ocupação\"]",
+                            Tipo = "REGRA_OCUPACAO_VAGAS",
+                            Versao = "v1"
+                        },
+                        new
+                        {
+                            Id = new Guid("d0a00000-0000-7000-8000-000000000047"),
+                            BaseLegal = "Portaria MEC nº 704/2025 (DOU 20/10/2025, Seção 1, p. 36-37), art. 2º e Anexo — insere o art. 20-A na Portaria Normativa MEC nº 21/2012; Lei 12.711/2012 art. 3º §1º (red. Lei 14.723/2023)",
+                            Codigo = "QUADRO_REMANEJAMENTO_LEI_12711",
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            DeclaracaoDaRegra = "{\"quadro_de_remanejamento\":[{\"modalidade\":\"AC\"},{\"modalidade\":\"LI_EP\",\"destinos\":[\"LB_PPI\",\"LB_Q\",\"LB_PCD\",\"LB_EP\",\"LI_PPI\",\"LI_Q\",\"LI_PCD\",\"AC\"]},{\"modalidade\":\"LI_PCD\",\"destinos\":[\"LB_PPI\",\"LB_Q\",\"LB_PCD\",\"LB_EP\",\"LI_PPI\",\"LI_Q\",\"LI_EP\",\"AC\"]},{\"modalidade\":\"LI_Q\",\"destinos\":[\"LB_PPI\",\"LB_Q\",\"LB_PCD\",\"LB_EP\",\"LI_PPI\",\"LI_PCD\",\"LI_EP\",\"AC\"]},{\"modalidade\":\"LI_PPI\",\"destinos\":[\"LB_PPI\",\"LB_Q\",\"LB_PCD\",\"LB_EP\",\"LI_Q\",\"LI_PCD\",\"LI_EP\",\"AC\"]},{\"modalidade\":\"LB_EP\",\"destinos\":[\"LB_PPI\",\"LB_Q\",\"LB_PCD\",\"LI_PPI\",\"LI_Q\",\"LI_PCD\",\"LI_EP\",\"AC\"]},{\"modalidade\":\"LB_PCD\",\"destinos\":[\"LB_PPI\",\"LB_Q\",\"LB_EP\",\"LI_PPI\",\"LI_Q\",\"LI_PCD\",\"LI_EP\",\"AC\"]},{\"modalidade\":\"LB_Q\",\"destinos\":[\"LB_PPI\",\"LB_PCD\",\"LB_EP\",\"LI_PPI\",\"LI_Q\",\"LI_PCD\",\"LI_EP\",\"AC\"]},{\"modalidade\":\"LB_PPI\",\"destinos\":[\"LB_Q\",\"LB_PCD\",\"LB_EP\",\"LI_PPI\",\"LI_Q\",\"LI_PCD\",\"LI_EP\",\"AC\"]}]}",
+                            Hash = "7f77d7d5e26b53b9dfb98c673f0dfdef90ff8f255cb37bcc89e4b2cc81616081",
+                            Invariantes = "[\"cada modalidade aparece em exatamente uma linha\",\"os destinos não se repetem e são diferentes da própria modalidade\",\"todo destino pertence ao conjunto de modalidades\",\"o último destino de cada linha das cotas da lei é AC\"]",
+                            Tipo = "REGRA_QUADRO_REMANEJAMENTO",
+                            Versao = "v1"
+                        },
+                        new
+                        {
+                            Id = new Guid("d0a00000-0000-7000-8000-000000000048"),
+                            BaseLegal = "Portaria MEC nº 704/2025 (DOU 20/10/2025, Seção 1, p. 36-37), art. 2º e Anexo — insere o art. 20-A na Portaria Normativa MEC nº 21/2012; Lei 12.711/2012 art. 3º §1º (red. Lei 14.723/2023); Res. CONSEPE 967/2026, art. 1º (AC_PCD com destino AC)",
+                            Codigo = "QUADRO_REMANEJAMENTO_LEI_12711_COM_AMPLA_CONCORRENCIA_E_PESSOA_COM_DEFICIENCIA",
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            DeclaracaoDaRegra = "{\"quadro_de_remanejamento\":[{\"modalidade\":\"AC\"},{\"modalidade\":\"AC_PCD\",\"destinos\":[\"AC\"]},{\"modalidade\":\"LI_EP\",\"destinos\":[\"LB_PPI\",\"LB_Q\",\"LB_PCD\",\"LB_EP\",\"LI_PPI\",\"LI_Q\",\"LI_PCD\",\"AC\"]},{\"modalidade\":\"LI_PCD\",\"destinos\":[\"LB_PPI\",\"LB_Q\",\"LB_PCD\",\"LB_EP\",\"LI_PPI\",\"LI_Q\",\"LI_EP\",\"AC\"]},{\"modalidade\":\"LI_Q\",\"destinos\":[\"LB_PPI\",\"LB_Q\",\"LB_PCD\",\"LB_EP\",\"LI_PPI\",\"LI_PCD\",\"LI_EP\",\"AC\"]},{\"modalidade\":\"LI_PPI\",\"destinos\":[\"LB_PPI\",\"LB_Q\",\"LB_PCD\",\"LB_EP\",\"LI_Q\",\"LI_PCD\",\"LI_EP\",\"AC\"]},{\"modalidade\":\"LB_EP\",\"destinos\":[\"LB_PPI\",\"LB_Q\",\"LB_PCD\",\"LI_PPI\",\"LI_Q\",\"LI_PCD\",\"LI_EP\",\"AC\"]},{\"modalidade\":\"LB_PCD\",\"destinos\":[\"LB_PPI\",\"LB_Q\",\"LB_EP\",\"LI_PPI\",\"LI_Q\",\"LI_PCD\",\"LI_EP\",\"AC\"]},{\"modalidade\":\"LB_Q\",\"destinos\":[\"LB_PPI\",\"LB_PCD\",\"LB_EP\",\"LI_PPI\",\"LI_Q\",\"LI_PCD\",\"LI_EP\",\"AC\"]},{\"modalidade\":\"LB_PPI\",\"destinos\":[\"LB_Q\",\"LB_PCD\",\"LB_EP\",\"LI_PPI\",\"LI_Q\",\"LI_PCD\",\"LI_EP\",\"AC\"]}]}",
+                            Hash = "231f1f179e59d9dea989f8c3a42c1c0596ef16ea09c87e0242132984b1356cb5",
+                            Invariantes = "[\"cada modalidade aparece em exatamente uma linha\",\"os destinos não se repetem e são diferentes da própria modalidade\",\"todo destino pertence ao conjunto de modalidades\",\"o último destino de cada linha das cotas da lei é AC\"]",
+                            Tipo = "REGRA_QUADRO_REMANEJAMENTO",
+                            Versao = "v1"
+                        },
+                        new
+                        {
+                            Id = new Guid("d0a00000-0000-7000-8000-000000000049"),
+                            BaseLegal = "Portaria MEC nº 704/2025 (DOU 20/10/2025, Seção 1, p. 36-37), art. 2º e Anexo — insere o art. 20-A na Portaria Normativa MEC nº 21/2012; Lei 12.711/2012 art. 3º §1º (red. Lei 14.723/2023); Res. CONSEPE 967/2026, art. 1º (AC_PCD com destino AC)",
+                            Codigo = "QUADRO_REMANEJAMENTO_COM_AMPLA_CONCORRENCIA_E_PESSOA_COM_DEFICIENCIA",
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            DeclaracaoDaRegra = "{\"quadro_de_remanejamento\":[{\"modalidade\":\"AC\"},{\"modalidade\":\"AC_PCD\",\"destinos\":[\"AC\"]}]}",
+                            Hash = "cfe86345e399b1bac33b1d5969e65deb5bfd237f7595e158c5218b04edf1ab44",
+                            Invariantes = "[\"cada modalidade aparece em exatamente uma linha\",\"os destinos não se repetem e são diferentes da própria modalidade\",\"todo destino pertence ao conjunto de modalidades\"]",
+                            Tipo = "REGRA_QUADRO_REMANEJAMENTO",
+                            Versao = "v1"
+                        },
+                        new
+                        {
+                            Id = new Guid("d0a00000-0000-7000-8000-000000000050"),
+                            BaseLegal = "Res. CONSEPE 967/2026, art. 2º, I e II; AC_I e AC_Q remanejam somente entre si (UNI-REQ-0141)",
+                            Codigo = "QUADRO_REMANEJAMENTO_POR_ACRESCIMO_INDIGENA_E_QUILOMBOLA",
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            DeclaracaoDaRegra = "{\"quadro_de_remanejamento\":[{\"modalidade\":\"AC_I\",\"destinos\":[\"AC_Q\"]},{\"modalidade\":\"AC_Q\",\"destinos\":[\"AC_I\"]}]}",
+                            Hash = "c1be39bea8a3c2de75878c717e49fe252a37c3feea877451cf65a3698ee3e7f2",
+                            Invariantes = "[\"cada modalidade aparece em exatamente uma linha\",\"os destinos não se repetem e são diferentes da própria modalidade\",\"todo destino pertence ao conjunto de modalidades\"]",
+                            Tipo = "REGRA_QUADRO_REMANEJAMENTO",
+                            Versao = "v1"
+                        },
+                        new
+                        {
+                            Id = new Guid("d0a00000-0000-7000-8000-000000000051"),
+                            BaseLegal = "Regra de remanejamento do cadastro da modalidade ofertada",
+                            Codigo = "QUADRO_REMANEJAMENTO_DO_CADASTRO_DAS_MODALIDADES",
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            DeclaracaoDaRegra = "{\"quadro_de_remanejamento\":null}",
+                            Hash = "3161c81de9f7d1b821570c3c5faf5af0fe6d763d21cf65e67685a1379d2935cb",
+                            Invariantes = "[\"cada modalidade aparece em exatamente uma linha\",\"os destinos não se repetem e são diferentes da própria modalidade\",\"todo destino pertence ao conjunto de modalidades\",\"cada linha corresponde à regra de remanejamento do cadastro da modalidade ofertada\"]",
+                            Tipo = "REGRA_QUADRO_REMANEJAMENTO",
                             Versao = "v1"
                         });
                 });
@@ -25922,6 +26236,16 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.DestinoDaVagaRemanejada", b =>
+                {
+                    b.HasOne("Unifesspa.UniPlus.Selecao.Domain.Entities.LinhaDeRemanejamento", null)
+                        .WithMany("Destinos")
+                        .HasForeignKey("LinhaDeRemanejamentoId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_destinos_da_vaga_remanejada_linha");
+                });
+
             modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.DestinoRemanejamento", b =>
                 {
                     b.HasOne("Unifesspa.UniPlus.Selecao.Domain.Entities.ConfiguracaoCascataRemanejamento", null)
@@ -26954,6 +27278,16 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         .HasConstraintName("fk_limites_de_escolhas_do_dado_processo_seletivo_processo_sele");
                 });
 
+            modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.LinhaDeRemanejamento", b =>
+                {
+                    b.HasOne("Unifesspa.UniPlus.Selecao.Domain.Entities.PreenchimentoDasVagas", null)
+                        .WithMany("Linhas")
+                        .HasForeignKey("PreenchimentoDasVagasId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_linhas_de_remanejamento_preenchimento");
+                });
+
             modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.LoteDeNotasDoEnem", b =>
                 {
                     b.HasOne("Unifesspa.UniPlus.Selecao.Domain.Entities.ProcessoSeletivo", null)
@@ -27104,6 +27438,145 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_portarias_de_designacao_processo");
+                });
+
+            modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.PosicaoDaOrdemDeOcupacao", b =>
+                {
+                    b.HasOne("Unifesspa.UniPlus.Selecao.Domain.Entities.PreenchimentoDasVagas", null)
+                        .WithMany("OrdemDeOcupacao")
+                        .HasForeignKey("PreenchimentoDasVagasId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_posicoes_da_ordem_de_ocupacao_preenchimento");
+                });
+
+            modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.PreenchimentoDasVagas", b =>
+                {
+                    b.HasOne("Unifesspa.UniPlus.Selecao.Domain.Entities.ProcessoSeletivo", null)
+                        .WithOne("Preenchimento")
+                        .HasForeignKey("Unifesspa.UniPlus.Selecao.Domain.Entities.PreenchimentoDasVagas", "ProcessoSeletivoId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_preenchimentos_das_vagas_processo");
+
+                    b.OwnsOne("Unifesspa.UniPlus.Selecao.Domain.ValueObjects.ReferenciaRegra", "RegraDeOcupacao", b1 =>
+                        {
+                            b1.Property<Guid>("PreenchimentoDasVagasId")
+                                .HasColumnType("uuid")
+                                .HasColumnName("id");
+
+                            b1.Property<string>("Codigo")
+                                .IsRequired()
+                                .HasMaxLength(128)
+                                .HasColumnType("character varying(128)")
+                                .HasColumnName("regra_de_ocupacao_codigo")
+                                .HasComment("Código da regra de ocupação.");
+
+                            b1.Property<string>("Hash")
+                                .IsRequired()
+                                .HasMaxLength(64)
+                                .HasColumnType("character(64)")
+                                .HasColumnName("regra_de_ocupacao_hash")
+                                .IsFixedLength()
+                                .HasComment("Resumo da regra de ocupação.");
+
+                            b1.Property<string>("Versao")
+                                .IsRequired()
+                                .HasMaxLength(16)
+                                .HasColumnType("character varying(16)")
+                                .HasColumnName("regra_de_ocupacao_versao")
+                                .HasComment("Versão da regra de ocupação.");
+
+                            b1.HasKey("PreenchimentoDasVagasId");
+
+                            b1.ToTable("preenchimentos_das_vagas", "selecao");
+
+                            b1.WithOwner()
+                                .HasForeignKey("PreenchimentoDasVagasId")
+                                .HasConstraintName("fk_preenchimentos_das_vagas_preenchimentos_das_vagas_id");
+                        });
+
+                    b.OwnsOne("Unifesspa.UniPlus.Selecao.Domain.ValueObjects.ReferenciaRegra", "RegraDoMomento", b1 =>
+                        {
+                            b1.Property<Guid>("PreenchimentoDasVagasId")
+                                .HasColumnType("uuid")
+                                .HasColumnName("id");
+
+                            b1.Property<string>("Codigo")
+                                .IsRequired()
+                                .HasMaxLength(128)
+                                .HasColumnType("character varying(128)")
+                                .HasColumnName("regra_do_momento_codigo")
+                                .HasComment("Código da regra do momento.");
+
+                            b1.Property<string>("Hash")
+                                .IsRequired()
+                                .HasMaxLength(64)
+                                .HasColumnType("character(64)")
+                                .HasColumnName("regra_do_momento_hash")
+                                .IsFixedLength()
+                                .HasComment("Resumo da regra do momento.");
+
+                            b1.Property<string>("Versao")
+                                .IsRequired()
+                                .HasMaxLength(16)
+                                .HasColumnType("character varying(16)")
+                                .HasColumnName("regra_do_momento_versao")
+                                .HasComment("Versão da regra do momento.");
+
+                            b1.HasKey("PreenchimentoDasVagasId");
+
+                            b1.ToTable("preenchimentos_das_vagas", "selecao");
+
+                            b1.WithOwner()
+                                .HasForeignKey("PreenchimentoDasVagasId")
+                                .HasConstraintName("fk_preenchimentos_das_vagas_preenchimentos_das_vagas_id");
+                        });
+
+                    b.OwnsOne("Unifesspa.UniPlus.Selecao.Domain.ValueObjects.ReferenciaRegra", "RegraDoQuadro", b1 =>
+                        {
+                            b1.Property<Guid>("PreenchimentoDasVagasId")
+                                .HasColumnType("uuid")
+                                .HasColumnName("id");
+
+                            b1.Property<string>("Codigo")
+                                .IsRequired()
+                                .HasMaxLength(128)
+                                .HasColumnType("character varying(128)")
+                                .HasColumnName("regra_do_quadro_codigo")
+                                .HasComment("Código da regra do quadro.");
+
+                            b1.Property<string>("Hash")
+                                .IsRequired()
+                                .HasMaxLength(64)
+                                .HasColumnType("character(64)")
+                                .HasColumnName("regra_do_quadro_hash")
+                                .IsFixedLength()
+                                .HasComment("Resumo da regra do quadro.");
+
+                            b1.Property<string>("Versao")
+                                .IsRequired()
+                                .HasMaxLength(16)
+                                .HasColumnType("character varying(16)")
+                                .HasColumnName("regra_do_quadro_versao")
+                                .HasComment("Versão da regra do quadro.");
+
+                            b1.HasKey("PreenchimentoDasVagasId");
+
+                            b1.ToTable("preenchimentos_das_vagas", "selecao");
+
+                            b1.WithOwner()
+                                .HasForeignKey("PreenchimentoDasVagasId")
+                                .HasConstraintName("fk_preenchimentos_das_vagas_preenchimentos_das_vagas_id");
+                        });
+
+                    b.Navigation("RegraDeOcupacao")
+                        .IsRequired();
+
+                    b.Navigation("RegraDoMomento");
+
+                    b.Navigation("RegraDoQuadro")
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.ProcessoSeletivo", b =>
@@ -28569,6 +29042,11 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                     b.Navigation("Areas");
                 });
 
+            modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.LinhaDeRemanejamento", b =>
+                {
+                    b.Navigation("Destinos");
+                });
+
             modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.LoteDeNotasDoEnem", b =>
                 {
                     b.Navigation("Avaliacoes");
@@ -28578,6 +29056,13 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                     b.Navigation("Lancamentos");
 
                     b.Navigation("Ocorrencias");
+                });
+
+            modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.PreenchimentoDasVagas", b =>
+                {
+                    b.Navigation("Linhas");
+
+                    b.Navigation("OrdemDeOcupacao");
                 });
 
             modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.ProcessoSeletivo", b =>
@@ -28615,6 +29100,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                     b.Navigation("LimitesDeEscolhas");
 
                     b.Navigation("OpcoesDeclaradas");
+
+                    b.Navigation("Preenchimento");
 
                     b.Navigation("RegrasDeComprovacao");
 

@@ -58,9 +58,6 @@ public sealed class EnvelopeCodecRecusaGramaticaFechadaTests
     [InlineData("atendimento.tiposDeficiencia.0")]
     [InlineData("fada.regra")]
     [InlineData("vagas.0")]
-    [InlineData("ordemDeRemanejamento")]
-    [InlineData("ordemDeRemanejamento.regra")]
-    [InlineData("ordemDeRemanejamento.ordens.0")]
     [InlineData("identidadesUnidade")]
     [InlineData("identidadesUnidade.administradora")]
     [InlineData("divulgacao")]
@@ -72,11 +69,11 @@ public sealed class EnvelopeCodecRecusaGramaticaFechadaTests
     [InlineData("algoritmoContagemPrazo")]
     public void ChaveDesconhecida_Recusa(string caminho)
     {
-        Result<EnvelopeReidratado> resultado = ReidratarComEnvelopeAdulterado(envelope =>
+        Result<EnvelopeReidratado> resultado = ReidratarComEnvelopeAdulterado(documentoPublicado =>
         {
             JsonObject alvo = caminho == "$"
-                ? envelope
-                : Navegar(envelope, caminho);
+                ? documentoPublicado
+                : Navegar(documentoPublicado, caminho);
             alvo["chaveIntrusa"] = "x";
         });
 
@@ -84,6 +81,30 @@ public sealed class EnvelopeCodecRecusaGramaticaFechadaTests
             $"uma chave desconhecida em '{caminho}' significa que o envelope tem uma forma que este codec não " +
             "conhece — ignorá-la é a definição de perder dado em silêncio");
         resultado.Error!.Code.Should().Be(ErrosCodecEnvelope.EnvelopeMalformado);
+    }
+
+    [Theory]
+    [InlineData("ordemDeRemanejamento")]
+    [InlineData("ordemDeRemanejamento.regra")]
+    [InlineData("ordemDeRemanejamento.ordens.0")]
+    public void ChaveDesconhecidaNoRemanejamentoAntigo_Recusa(string caminho)
+    {
+        LeitorEnvelope leitor = LerRemanejamentoAntigo(documentoPublicado => Navegar(documentoPublicado, caminho)["chaveIntrusa"] = "x");
+        leitor.Falhou.Should().BeTrue();
+        leitor.Erro.Code.Should().Be(ErrosCodecEnvelope.EnvelopeMalformado);
+    }
+
+    internal static LeitorEnvelope LerRemanejamentoAntigo(Action<JsonObject> adulterar)
+    {
+        string caminho = Path.Join(AppContext.BaseDirectory, "ProcessosSeletivos", "Fixtures", "envelope-cascata.json");
+        byte[] bytes = File.ReadAllBytes(caminho);
+        // A versão publicada não é reescrita.
+        Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData(bytes)).Should().Be("893c962fefdc5eb7b44b73771baa21ee54c83b7cfa77b615f4d75e527cae3dec");
+        JsonObject documentoPublicado = JsonNode.Parse(bytes)!.AsObject();
+        adulterar(documentoPublicado);
+        LeitorEnvelope leitor = new(VersoesDoEnvelope.Versao0064);
+        LeituraDaCascata.LerCascataRemanejamento(leitor, documentoPublicado);
+        return leitor;
     }
 
     [Fact(DisplayName = "O caso crítico: {presente:false} com parâmetros do FADA é RECUSADO, não lido como 'sem FADA'")]
@@ -107,27 +128,18 @@ public sealed class EnvelopeCodecRecusaGramaticaFechadaTests
     [Fact(DisplayName = "O caso crítico: {presente:false} com parâmetros de cascata é RECUSADO, não lido como 'sem cascata'")]
     public void CascataPresenteFalsoComParametros_Recusa()
     {
-        Result<EnvelopeReidratado> resultado = ReidratarComEnvelopeAdulterado(envelope =>
-        {
-            JsonObject cascata = envelope["ordemDeRemanejamento"]!.AsObject();
-            cascata["presente"] = false;
-            // Sobra `regra`, `fallbackCodigo` e `ordens` — a forma "ausente" só admite `presente`.
-        });
-
-        resultado.IsFailure.Should().BeTrue(
-            "uma cascata 'ausente' que ainda carrega regra/fallback/ordens é envelope contraditório. Lê-la como " +
-            "'sem cascata' descartaria a sequência legal de remanejamento (cascata de remanejamento de cotas, UNI-REQ-0056) de um certame publicado, " +
-            "e ninguém veria.");
-        resultado.Error!.Code.Should().Be(ErrosCodecEnvelope.EnvelopeMalformado);
+        LeitorEnvelope leitor = LerRemanejamentoAntigo(documentoPublicado => documentoPublicado["ordemDeRemanejamento"]!["presente"] = false);
+        leitor.Falhou.Should().BeTrue();
+        leitor.Erro.Code.Should().Be(ErrosCodecEnvelope.EnvelopeMalformado);
     }
 
     [Fact(DisplayName = "Chave desconhecida DENTRO do 18º bloco (retificacao) é recusada")]
     public void ChaveDesconhecidaNaRetificacao_Recusa()
     {
-        JsonObject envelope = EnvelopeDosBytes(BytesComRetificacaoDe(ExemploDeProcessoSeletivo.AtoAbertura, "motivo"));
-        envelope["retificacao"]!.AsObject()["chaveIntrusa"] = "x";
+        JsonObject documentoPublicado = EnvelopeDosBytes(BytesComRetificacaoDe(ExemploDeProcessoSeletivo.AtoAbertura, "motivo"));
+        documentoPublicado["retificacao"]!.AsObject()["chaveIntrusa"] = "x";
 
-        byte[] retificada = PerfilCanonicoV1.Instancia.Serializar(envelope);
+        byte[] retificada = PerfilCanonicoV1.Instancia.Serializar(documentoPublicado);
         Result<EnvelopeReidratado> resultado = ReidratarComoSucessora(BytesDoExemplo(), retificada);
 
         resultado.IsFailure.Should().BeTrue();
@@ -137,11 +149,10 @@ public sealed class EnvelopeCodecRecusaGramaticaFechadaTests
     [Theory(DisplayName = "Bloco real com chaves de um formato de stub extinto é forma intrusa — recusado, não tolerado")]
     [InlineData("vagas")]
     [InlineData("documentosExigidos")]
-    [InlineData("ordemDeRemanejamento")]
     public void BlocoRealComFormaDeStubExtinto_Recusa(string bloco)
     {
-        Result<EnvelopeReidratado> resultado = ReidratarComEnvelopeAdulterado(envelope =>
-            envelope[bloco] = new JsonObject { ["status"] = "construido", ["itens"] = new JsonArray() });
+        Result<EnvelopeReidratado> resultado = ReidratarComEnvelopeAdulterado(documentoPublicado =>
+            documentoPublicado[bloco] = new JsonObject { ["status"] = "construido", ["itens"] = new JsonArray() });
 
         resultado.IsFailure.Should().BeTrue();
         resultado.Error!.Code.Should().Be(ErrosCodecEnvelope.EnvelopeMalformado);
@@ -150,7 +161,7 @@ public sealed class EnvelopeCodecRecusaGramaticaFechadaTests
     [Fact(DisplayName = "Bloco obrigatório ausente é recusado")]
     public void BlocoAusente_Recusa()
     {
-        Result<EnvelopeReidratado> resultado = ReidratarComEnvelopeAdulterado(envelope => envelope.Remove("atendimento"));
+        Result<EnvelopeReidratado> resultado = ReidratarComEnvelopeAdulterado(documentoPublicado => documentoPublicado.Remove("atendimento"));
 
         resultado.IsFailure.Should().BeTrue();
         resultado.Error!.Code.Should().Be(ErrosCodecEnvelope.EnvelopeMalformado);
@@ -159,15 +170,23 @@ public sealed class EnvelopeCodecRecusaGramaticaFechadaTests
     [Fact]
     public void ChaveAntigaDoRemanejamento_Recusa()
     {
-        Result<EnvelopeReidratado> resultado = ReidratarComEnvelopeAdulterado(envelope =>
+        LeitorEnvelope leitor = LerRemanejamentoAntigo(documentoPublicado =>
         {
-            JsonNode? bloco = envelope["ordemDeRemanejamento"]!.DeepClone();
-            envelope.Remove("ordemDeRemanejamento");
-            envelope["cascata" + "Remanejamento"] = bloco;
+            JsonNode? bloco = documentoPublicado["ordemDeRemanejamento"]!.DeepClone();
+            documentoPublicado.Remove("ordemDeRemanejamento");
+            documentoPublicado["cascata" + "Remanejamento"] = bloco;
         });
+        leitor.Falhou.Should().BeTrue();
+        leitor.Erro.Code.Should().Be(ErrosCodecEnvelope.EnvelopeMalformado);
+    }
 
-        resultado.IsFailure.Should().BeTrue();
-        resultado.Error!.Code.Should().Be(ErrosCodecEnvelope.EnvelopeMalformado);
+    [Fact]
+    public void RemanejamentoAntigoComFormaDeStubExtinto_Recusa()
+    {
+        LeitorEnvelope leitor = LerRemanejamentoAntigo(documentoPublicado =>
+            documentoPublicado["ordemDeRemanejamento"] = new JsonObject { ["status"] = "construido", ["itens"] = new JsonArray() });
+        leitor.Falhou.Should().BeTrue();
+        leitor.Erro.Code.Should().Be(ErrosCodecEnvelope.EnvelopeMalformado);
     }
 
     // ── Identificador legível congelado: o decoder aplica a mesma regra do cadastro. Um valor que
@@ -177,7 +196,7 @@ public sealed class EnvelopeCodecRecusaGramaticaFechadaTests
     [Fact(DisplayName = "Identificador legível ausente do envelope é recusado")]
     public void IdentificadorLegivelAusente_Recusa()
     {
-        Result<EnvelopeReidratado> resultado = ReidratarComEnvelopeAdulterado(envelope => envelope.Remove("identificadorLegivel"));
+        Result<EnvelopeReidratado> resultado = ReidratarComEnvelopeAdulterado(documentoPublicado => documentoPublicado.Remove("identificadorLegivel"));
 
         resultado.IsFailure.Should().BeTrue();
         resultado.Error!.Code.Should().Be(ErrosCodecEnvelope.EnvelopeMalformado);
@@ -187,7 +206,7 @@ public sealed class EnvelopeCodecRecusaGramaticaFechadaTests
     [Fact(DisplayName = "Identificador legível que não é texto é recusado")]
     public void IdentificadorLegivelNaoTexto_Recusa()
     {
-        Result<EnvelopeReidratado> resultado = ReidratarComEnvelopeAdulterado(envelope => envelope["identificadorLegivel"] = 2026);
+        Result<EnvelopeReidratado> resultado = ReidratarComEnvelopeAdulterado(documentoPublicado => documentoPublicado["identificadorLegivel"] = 2026);
 
         resultado.IsFailure.Should().BeTrue();
         resultado.Error!.Code.Should().Be(ErrosCodecEnvelope.EnvelopeMalformado);
@@ -200,7 +219,7 @@ public sealed class EnvelopeCodecRecusaGramaticaFechadaTests
     [InlineData("a1b2c3d4-e5f6-4789-8abc-def012345678", ProcessoSeletivoErrorCodes.IdentificadorLegivelComFormatoDeGuid)]
     public void IdentificadorLegivelInvalido_Recusa(string valor, string codigoEsperado)
     {
-        Result<EnvelopeReidratado> resultado = ReidratarComEnvelopeAdulterado(envelope => envelope["identificadorLegivel"] = valor);
+        Result<EnvelopeReidratado> resultado = ReidratarComEnvelopeAdulterado(documentoPublicado => documentoPublicado["identificadorLegivel"] = valor);
 
         resultado.IsFailure.Should().BeTrue(
             "o endereço público congelado tem de obedecer à mesma regra que o cadastro impõe");
@@ -216,8 +235,8 @@ public sealed class EnvelopeCodecRecusaGramaticaFechadaTests
     [InlineData("TERMINA_EM_QUEBRA\n")]
     public void Fada_CodigoDaBaseLegalForaDaGramatica_RecusaOEnvelope(string codigo)
     {
-        Result<EnvelopeReidratado> resultado = ReidratarComEnvelopeAdulterado(envelope =>
-            envelope["fada"]!["baseLegalCodigo"] = codigo);
+        Result<EnvelopeReidratado> resultado = ReidratarComEnvelopeAdulterado(documentoPublicado =>
+            documentoPublicado["fada"]!["baseLegalCodigo"] = codigo);
 
         resultado.IsFailure.Should().BeTrue("o código congelado tem de obedecer à gramática que o cadastro impõe");
     }
@@ -227,9 +246,9 @@ public sealed class EnvelopeCodecRecusaGramaticaFechadaTests
     [InlineData(false)]
     public void Fada_CodigoDaBaseLegalAusenteOuVazio_RecusaOEnvelope(bool removerChave)
     {
-        Result<EnvelopeReidratado> resultado = ReidratarComEnvelopeAdulterado(envelope =>
+        Result<EnvelopeReidratado> resultado = ReidratarComEnvelopeAdulterado(documentoPublicado =>
         {
-            JsonObject fada = envelope["fada"]!.AsObject();
+            JsonObject fada = documentoPublicado["fada"]!.AsObject();
             if (removerChave)
             {
                 fada.Remove("baseLegalCodigo");
@@ -253,9 +272,9 @@ public sealed class EnvelopeCodecRecusaGramaticaFechadaTests
     [InlineData("versaoNumero", false, "1")]
     public void Termo_CodigoENumeroDaVersaoInvalidos_RecusaOEnvelope(string chave, bool removerChave, object? valor)
     {
-        Result<EnvelopeReidratado> resultado = ReidratarComEnvelopeAdulterado(envelope =>
+        Result<EnvelopeReidratado> resultado = ReidratarComEnvelopeAdulterado(documentoPublicado =>
         {
-            JsonObject termo = envelope["formularios"]!.AsArray().First(f => f!["termos"]!.AsArray().Count > 0)!["termos"]![0]!.AsObject();
+            JsonObject termo = documentoPublicado["formularios"]!.AsArray().First(f => f!["termos"]!.AsArray().Count > 0)!["termos"]![0]!.AsObject();
             if (removerChave)
             {
                 termo.Remove(chave);
@@ -275,9 +294,9 @@ public sealed class EnvelopeCodecRecusaGramaticaFechadaTests
     ];
 
     /// <summary>Sobra `fator` — a forma "ausente" só admite `presente`.</summary>
-    private static void DeclararFadaAusenteMantendoOFator(JsonObject envelope)
+    private static void DeclararFadaAusenteMantendoOFator(JsonObject documentoPublicado)
     {
-        JsonObject fada = envelope["fada"]!.AsObject();
+        JsonObject fada = documentoPublicado["fada"]!.AsObject();
         fada["presente"] = false;
         foreach (string chave in ParametrosDoFadaAlemDoFator)
         {

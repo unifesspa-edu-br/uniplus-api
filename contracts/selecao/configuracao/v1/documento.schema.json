@@ -90,6 +90,9 @@
       "description": "A cascata de remanejamento entre modalidades. Ausente quando o processo não tem cascata.",
       "$ref": "ordem-de-remanejamento.schema.json"
     },
+    "preenchimentoDasVagas": {
+      "$ref": "preenchimento-das-vagas.schema.json"
+    },
     "cronograma": {
       "$ref": "cronograma.schema.json"
     },

@@ -349,6 +349,7 @@ public static class RegraCatalogoSeed
             """{"revisa":"cálculo sobre insumos já conferidos (gabarito, média ponderada do ENEM, classificação)","evidencia":"os dados registrados na versão publicada e o boletim","corretores":"nenhum"}""",
             """["o recálculo parte dos dados registrados na versão publicada, sem nova correção","a nota do ENEM é recalculada à vista do boletim"]""",
             "UNI-REQ-0383 (procedimento de recurso por matéria)"),
+        .. SementeDasRegrasDoPreenchimentoDasVagas.Itens,
     ];
 }
 
@@ -366,13 +367,16 @@ public sealed record RegraCatalogoSeedItem(
     string BaseLegal)
 {
     /// <summary>Computa o hash canônico da definição (<see cref="HashCanonicalComputer.ComputeRegraCatalogo"/>).</summary>
-    public string ComputarHash() => RegraCatalogo.Criar(
+    public string ComputarHash() => ParaRegraDoCatalogo().Hash;
+
+    /// <summary>Cria a regra descrita por este item.</summary>
+    public RegraCatalogo ParaRegraDoCatalogo() => RegraCatalogo.Criar(
         Codigo,
         Versao,
         Tipo,
         ParseElemento(DeclaracaoDaRegraJson),
         ParseElemento(InvariantesJson),
-        BaseLegal).Hash;
+        BaseLegal);
 
     private static JsonElement ParseElemento(string json)
     {

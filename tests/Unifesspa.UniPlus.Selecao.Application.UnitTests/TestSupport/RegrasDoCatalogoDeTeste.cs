@@ -5,6 +5,7 @@ using System.Text.Json;
 using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
+using Unifesspa.UniPlus.Testes.Compartilhado;
 
 /// <summary>
 /// As regras que os processos de teste citam, criadas como o catálogo as cria. Quem monta um processo cita
@@ -27,6 +28,10 @@ internal static class RegrasDoCatalogoDeTeste
     public static RegraCatalogo DistribuicaoInstitucional { get; } =
         Criar(RegraDeDistribuicaoDeVagas.Institucional.Codigo(), TipoRegra.RegraDistribuicaoVagas);
 
+    public static RegraCatalogo Ocupacao { get; } = RegrasDoPreenchimentoDeTeste.Ocupacao;
+
+    public static RegraCatalogo Quadro { get; } = RegrasDoPreenchimentoDeTeste.Quadro;
+
     public static RegraCatalogo MaiorIdade { get; } =
         Criar(RegraDeDesempate.MaiorIdade.Codigo(), TipoRegra.CriterioDesempate);
 
@@ -42,7 +47,7 @@ internal static class RegrasDoCatalogoDeTeste
     public static IReadOnlyList<RegraCatalogo> Todas { get; } =
     [
         ClassificacaoImportada, MediaPonderada, Truncar, PrimeiraOpcaoPrioritaria, DistribuicaoInstitucional,
-        MaiorIdade, AvancaDataUtil, PrazoContadoDaPublicacaoDoAto, FadaMultiplicativo,
+        Ocupacao, Quadro, .. Unifesspa.UniPlus.Selecao.Application.UnitTests.Commands.ProcessoSeletivoConformeBuilder.RegrasDeDuasModalidades, MaiorIdade, AvancaDataUtil, PrazoContadoDaPublicacaoDoAto, FadaMultiplicativo,
     ];
 
     private static RegraCatalogo Criar(string codigo, TipoRegra tipo)

@@ -19,6 +19,7 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Canonicalization;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Repositories;
+using Unifesspa.UniPlus.Selecao.IntegrationTests.Outbox.Cascading;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.ProcessosSeletivos;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.TestSupport;
 using Unifesspa.UniPlus.Testes.Compartilhado;
@@ -109,6 +110,7 @@ internal static class PublicacaoDoProcessoDeTeste
 
     private static void DeclararPublicoEBancas(ProcessoSeletivo processo)
     {
+        PreenchimentoFederalDeTeste.DeclararConformeDistribuicao(processo);
         foreach (EtapaProcesso etapa in processo.Etapas.Where(static etapa => etapa.CondicaoDoPublico is null))
             Cenarios.PublicoDasEtapasDeTeste.Declarar(processo, etapa);
         Cenarios.PublicoDasEtapasDeTeste.DeclararBancas(processo);

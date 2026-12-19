@@ -86,12 +86,19 @@ internal static class LeituraDoEnvelope
             Distribuicao = LeituraDasVagas.LerDistribuicao(leitor, payload),
             Atendimento = LeituraDoAtendimento.LerAtendimento(leitor, payload),
             Fada = LeituraDoFada.LerFada(leitor, payload),
-            Cascata = LeituraDaCascata.LerCascataRemanejamento(leitor, payload),
+            Cascata = LerCascata(leitor, payload),
+            Preenchimento = LerPreenchimento(leitor, payload),
             Desempate = LeituraDoDesempate.LerCriteriosDesempate(leitor, payload),
             Classificacao = LeituraDaClassificacao.LerClassificacao(leitor, payload),
             CronogramaFases = LeituraDoCronograma.LerCronogramaFases(leitor, payload, conferenciasDasFases),
             ConferenciasDasFases = conferenciasDasFases,
         };
+
+    private static ConfiguracaoCascataRemanejamento? LerCascata(LeitorEnvelope leitor, JsonObject payload) =>
+        leitor.SchemaVersion == VersoesDoEnvelope.Versao0065 ? null : LeituraDaCascata.LerCascataRemanejamento(leitor, payload);
+
+    private static PreenchimentoDasVagas? LerPreenchimento(LeitorEnvelope leitor, JsonObject payload) =>
+        leitor.SchemaVersion == VersoesDoEnvelope.Versao0065 ? LeituraDoPreenchimentoPublicado.Ler(leitor, payload) : null;
 
     private static BlocosDosDocumentos LerDocumentos(LeitorEnvelope leitor, JsonObject payload, CronogramaDoProcesso cronograma)
     {

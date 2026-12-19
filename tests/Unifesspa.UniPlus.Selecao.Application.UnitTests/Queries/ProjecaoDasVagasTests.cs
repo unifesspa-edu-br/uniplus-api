@@ -1,5 +1,7 @@
 namespace Unifesspa.UniPlus.Selecao.Application.UnitTests.Queries;
 
+using System.Text.Json;
+
 using AwesomeAssertions;
 
 using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
@@ -41,6 +43,48 @@ public sealed class ProjecaoDasVagasTests
 
         dto.RamoDaDistribuicao.Should().Be(ModoDeMontagemDoQuadroDeVagas.LeiDeCotas.Codigo());
         dto.RegraDistribuicao.Codigo.Should().Be(codigoCongelado);
+    }
+
+    [Fact]
+    public void ProjetarPreenchimento_SemDeclaracao_RetornaNulo() =>
+        ProjecaoDasVagas.ProjetarPreenchimento(null).Should().BeNull();
+
+    [Fact]
+    public void ProjetarPreenchimento_DeclaracaoValida_PreservaRegrasEListas()
+    {
+        ConfiguracaoDistribuicaoVagas oferta = DistribuicaoFixadaNoEdital(
+            ReferenciaRegra.De(RegraDeDistribuicaoDeVagas.Institucional.Codigo(), "v1", new string('a', 64)));
+        PreenchimentoDeclarado declarado = RegrasDoPreenchimentoDeTeste.Ampla(RegrasDoPreenchimentoDeTeste.Ocupacao, RegrasDoPreenchimentoDeTeste.Quadro);
+        PreenchimentoDasVagas preenchimento = RegrasDoPreenchimentoDasVagas.Planejar([oferta], declarado).Value!;
+        PreenchimentoDasVagasDto dto = ProjecaoDasVagas.ProjetarPreenchimento(preenchimento)!;
+        dto.RegraDeOcupacao.Codigo.Should().Be("OCUPACAO_AC_DE_TESTE");
+        dto.RegraDoQuadroDeRemanejamento.Codigo.Should().Be("QUADRO_AC_DE_TESTE");
+        dto.RegraDoMomentoDoRemanejamento.Should().BeNull();
+        dto.OrdemDeOcupacao.Should().Equal("AC");
+        dto.QuadroDeRemanejamento.Should().ContainSingle().Which.Destinos.Should().BeEmpty();
+    }
+
+    [Fact]
+    public void ProjetarPreenchimento_Serializado_PreservaNomesEOrdem()
+    {
+        ReferenciaRegra regra = ReferenciaRegra.De("REGRA", "v1", new string('a', 64));
+        PreenchimentoDeclarado declarado = new(new(null), new(null), null, ["PCD", "AC"], [new("PCD", ["AC"]), new("AC", null)]);
+        PreenchimentoDasVagas preenchimento = PreenchimentoDasVagas.Criar(regra, regra, regra, PreenchimentoDasVagas.ConferirForma(declarado).Itens);
+        JsonElement json = JsonSerializer.SerializeToElement(ProjecaoDasVagas.ProjetarPreenchimento(preenchimento), JsonSerializerOptions.Web);
+        json.EnumerateObject().Select(p => p.Name).Should().Equal("regraDeOcupacao", "ordemDeOcupacao", "regraDoQuadroDeRemanejamento", "quadroDeRemanejamento", "regraDoMomentoDoRemanejamento");
+        foreach (string nome in new[] { "regraDeOcupacao", "regraDoQuadroDeRemanejamento", "regraDoMomentoDoRemanejamento" })
+            json.GetProperty(nome).EnumerateObject().Select(p => p.Name).Should().Equal("codigo", "versao", "hash");
+        json.GetProperty("ordemDeOcupacao").EnumerateArray().Select(e => e.GetString()).Should().Equal("PCD", "AC");
+        ConferirLinhas(json);
+    }
+
+    private static void ConferirLinhas(JsonElement json)
+    {
+        JsonElement[] linhas = json.GetProperty("quadroDeRemanejamento").EnumerateArray().ToArray();
+        linhas.Select(l => l.GetProperty("modalidadeCodigo").GetString()).Should().Equal("PCD", "AC");
+        foreach (JsonElement linha in linhas) linha.EnumerateObject().Select(p => p.Name).Should().Equal("modalidadeCodigo", "destinos");
+        linhas[0].GetProperty("destinos").EnumerateArray().Select(e => e.GetString()).Should().Equal("AC");
+        linhas[1].GetProperty("destinos").GetArrayLength().Should().Be(0);
     }
 
     private static ConfiguracaoDistribuicaoVagas DistribuicaoFixadaNoEdital(ReferenciaRegra regraDistribuicao) =>

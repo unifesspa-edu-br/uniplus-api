@@ -66,12 +66,11 @@ public static class ChecklistDeConformidade
         ArgumentNullException.ThrowIfNull(configuracao);
         ArgumentNullException.ThrowIfNull(cadastros);
 
-        return
-        [
+        return [
             .. ItensDaIdentificacaoEDasDeclaracoes(configuracao, cadastros),
             .. ItensDoCronograma.Avaliar(configuracao, cadastros),
             .. ItensDasDeclaracoesAusentes(configuracao, cadastros),
-            .. ItensDaCascata.Avaliar(configuracao),
+            .. ItensDoPreenchimentoDasVagas.Avaliar(configuracao, cadastros),
             .. ItensDasReferenciasDeRegra.Avaliar(configuracao, cadastros),
             .. ItensDasCondicoesParaRegistrarConfiguracao.Avaliar(configuracao, cadastros),
             .. ItensDasEscolhasDoProcesso(configuracao, cadastros),
@@ -102,7 +101,7 @@ public static class ChecklistDeConformidade
         .. ItensEstruturaisDeConformidade.Avaliar(configuracao),
         .. ItensDasPartesRecusadas.Itens(configuracao),
             .. PonteiroNoDocumento.Converter(ConferenciaDasOpcoesAoCongelar.Conferir(configuracao, cadastros.DadosParaOpcoes), configuracao.Origem)
-                .Select(static causa => new ItemConformidade($"{causa.Error.Code}:{causa.Field}", DimensaoConformidade.ColetaDeDados, causa.Error.Message, false)),
+                .Select(static causa => ItemConformidade.DaCausa(causa, DimensaoConformidade.ColetaDeDados)),
     ];
 
     private static IEnumerable<ItemConformidade> ItensDasEscolhasDoProcesso(ConfiguracaoDeclarada configuracao, CadastrosDaConfiguracao cadastros) =>
@@ -115,7 +114,7 @@ public static class ChecklistDeConformidade
 
     private static IEnumerable<ItemConformidade> ItensDosAssinantes(ConfiguracaoDeclarada configuracao, CadastrosDaConfiguracao cadastros) =>
         ConferenciaDosAssinantesDasFases.Conferir(configuracao.Cronograma.CronogramaFases, cadastros.Assinantes)
-            .Select(static causa => new ItemConformidade($"{causa.Error.Code}:{causa.Field}", DimensaoConformidade.Cronograma, causa.Error.Message, false));
+            .Select(static causa => ItemConformidade.DaCausa(causa, DimensaoConformidade.Cronograma));
 
     /// <summary>
     /// Uma causa por item estrutural pendente, no campo do bloco do documento da dimensão do item, com a mensagem do item. O

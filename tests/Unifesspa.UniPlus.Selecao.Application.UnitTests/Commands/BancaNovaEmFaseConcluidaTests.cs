@@ -1,5 +1,6 @@
 namespace Unifesspa.UniPlus.Selecao.Application.UnitTests.Commands;
 
+using System.Text.Json;
 using System.Text.Json.Nodes;
 
 using AwesomeAssertions;
@@ -7,15 +8,22 @@ using AwesomeAssertions;
 using NSubstitute;
 
 using Unifesspa.UniPlus.Configuracao.Contracts;
+using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Regras.Enums;
+using Unifesspa.UniPlus.Regras.Services;
 using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Application.UnitTests.TestSupport;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
+using Unifesspa.UniPlus.Selecao.Domain.Enums;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Bancas;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Publicacao;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Retificacao;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Vagas;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Canonicalization;
+using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Seed;
+using Unifesspa.UniPlus.Testes.Compartilhado;
 
 public sealed class BancaNovaEmFaseConcluidaTests
 {
@@ -66,6 +74,7 @@ public sealed class BancaNovaEmFaseConcluidaTests
         resposta.Errors.Select(e => (e.Field, e.Error.Code)).Should().Equal(
             ("/etapas", "ProcessoSeletivo.ConformidadeInsuficiente"),
             ("/etapas/0/bancas/0/tipoBancaCodigo", "EtapaProcesso.TipoBancaNaoEncontradoOuInativo"),
+            ("/etapas/0/condicaoDoPublico/0/0/codigoDoDado", "DocumentoExigido.DadoDeFormularioNaoAlcancado"),
             ("/etapas/0/bancas/0", RetificacaoErrorCodes.BancaNovaEmFaseConcluida),
             ("/classificacao/casasArredondamento", RetificacaoErrorCodes.AlteracaoAindaNaoAceita));
         await cenario.Servicos.NadaFoiGravadoAsync();
@@ -98,10 +107,17 @@ public sealed class BancaNovaEmFaseConcluidaTests
         await cenario.Servicos.NadaFoiGravadoAsync();
     }
 
+    private static readonly RegraCatalogo OcupacaoFederal = RegrasDoPreenchimentoDeTeste.RegraDaSemente(TipoRegra.RegraOcupacaoVagas, 0);
+    private static readonly RegraCatalogo QuadroFederal = RegrasDoPreenchimentoDeTeste.RegraDaSemente(TipoRegra.RegraQuadroRemanejamento, 0);
+
     private static CenarioDasExigenciasNaRetificacao Cenario()
     {
-        CenarioDasExigenciasNaRetificacao cenario = CenarioDasExigenciasNaRetificacao.Criar();
+        CenarioDasExigenciasNaRetificacao cenario = CenarioDasExigenciasNaRetificacao.Criar(preparar: PrepararOfertaFederal);
         cenario.ConcluirFase();
+        ConfigurarDados(cenario);
+        cenario.Servicos.Modalidades.ListarVivosPorCodigosAsync(Arg.Any<IReadOnlyCollection<string>>(), Arg.Any<CancellationToken>()).Returns(
+            [CadastrosVivos.Modalidade("AC"), .. ModalidadesFederaisLei12711.Codigos.Select(CadastrosVivos.Modalidade)]);
+        cenario.Servicos.ComRegrasDeConsolidacao(RegrasDeConsolidacaoDeTeste.Catalogo([.. RegrasDoCatalogoDeTeste.Todas, OcupacaoFederal, QuadroFederal, RegraPorCodigo(RegraDeDistribuicaoDeVagas.Lei12711.Codigo()), RegraPorCodigo(RegraDeAjusteDaDistribuicaoDeVagas.AjusteDoTotalPeloArtigo11.Codigo())]));
         cenario.Servicos.Codecs.Reidratar(Arg.Any<VersaoConfiguracao>())
             .Returns(chamada => LerVersao(chamada.Arg<VersaoConfiguracao>()));
         cenario.Servicos.CadastrosDaRetificacao.TiposDeBanca.ListarVivosPorCodigosAsync(default!, default).ReturnsForAnyArgs(
@@ -109,9 +125,63 @@ public sealed class BancaNovaEmFaseConcluidaTests
         return cenario;
     }
 
+    private static void ConfigurarDados(CenarioDasExigenciasNaRetificacao cenario)
+    {
+        IReadOnlyList<DadoCandidatoView> dados = CatalogoDoConjuntoBasico.Com(CadastrosVivos.DadosDeModalidade());
+        DadoCandidatoView modelo = dados.Single(dado => dado.Codigo == "DESEJA_NOME_SOCIAL");
+        DadoCandidatoView[] catalogo = [.. dados, .. OpcaoPelasCotasDaLei.DependenciasDaOpcao.Append(OpcaoPelasCotasDaLei.Dado).Select(codigo => modelo with { Codigo = codigo })];
+        cenario.Servicos.CadastrosDaRetificacao.DadosDoCandidato.ListarAsync(Arg.Any<CancellationToken>()).Returns(catalogo);
+        IDadoCandidatoReader reader = Substitute.For<IDadoCandidatoReader>();
+        reader.ListarAsync(Arg.Any<CancellationToken>()).Returns(catalogo);
+        cenario.Servicos.ComCatalogoDeDados(reader);
+    }
+
+    private static void PrepararOfertaFederal(ProcessoSeletivo processo)
+    {
+        (string?[] ordem, LinhaDeclarada[] linhas) = RegrasDoPreenchimentoDeTeste.Itens(QuadroFederal.DeclaracaoDaRegra);
+        ModalidadeSelecionada[] modalidades = ModalidadesFederais(ordem);
+        ConfiguracaoDistribuicaoVagas oferta = CriarOfertaFederal(modalidades);
+        processo.DefinirDistribuicaoVagas([oferta], DadosDeModalidadeDeTeste.DoCatalogo).IsSuccess.Should().BeTrue();
+        processo.DefinirPreenchimentoDasVagas(RegrasDoPreenchimentoDeTeste.DaSemente(0, ordem, linhas)).IsSuccess.Should().BeTrue();
+        RegrasDeAplicabilidadeDeTeste.DerivarOQueAOpcaoPelasCotasCita(processo);
+        AjustarBancaDaFase(processo, ordem);
+    }
+
+    private static ModalidadeSelecionada[] ModalidadesFederais(string?[] ordem)
+    {
+        return [.. ordem.Select(codigo => ModalidadeSelecionada.Criar(
+            ModalidadesNoCadastroDeTeste.Da(codigo!, codigo == "AC" ? NaturezaLegalModalidade.Ampla : NaturezaLegalModalidade.CotaReservada,
+                codigo == "AC" ? ComposicaoVagasModalidade.RestanteDasVagasOfertadas : ComposicaoVagasModalidade.DentroDaReservaLegal) with
+            { RegraRemanejamento = codigo == "AC" ? null : RegraRemanejamentoModalidade.SegueOrdemDeRemanejamento,
+                AcaoQuandoIndeferido = codigo == "AC" ? null : "RETIRA_A_MODALIDADE", BaseLegal = "Lei 12.711/2012" }).Value!)];
+    }
+
+    private static void AjustarBancaDaFase(ProcessoSeletivo processo, string?[] ordem)
+    {
+        FaseCronograma fase = processo.CronogramaFases.Single();
+        ModalidadeDaConvocacaoCopiada[] convocacao = [.. ordem.Select(codigo => ModalidadeDaConvocacaoCopiada.Criar(codigo!, CadastrosVivos.IdentidadeDe(codigo!)))];
+        ConferenciasDasBancasPorChave conferencias = new(fase.BancasRequeridas.Select(banca => new ConferenciaDaBancaDeclarada(banca.Chave, convocacao, [])));
+        processo.DefinirCronogramaFases([fase], [], conferencias).IsSuccess.Should().BeTrue();
+    }
+
+    private static ConfiguracaoDistribuicaoVagas CriarOfertaFederal(ModalidadeSelecionada[] modalidades)
+    {
+        return ConfiguracaoDistribuicaoVagas.Criar(Guid.CreateVersion7(), new DistribuicaoDeVagasDeclarada
+        {
+            VagasOfertadasBase = 90,
+            PercentualDaReservaLegal = 0.5m,
+            ReferenciaDemografica = ReferenciaReservaDemograficaSnapshot.Criar(Guid.CreateVersion7(), "Censo IBGE 2022", 78.55m, 1.20m, 8.40m, "Lei 12.711/2012").Value!,
+            RegraDeAjuste = RegraPorCodigo(RegraDeAjusteDaDistribuicaoDeVagas.AjusteDoTotalPeloArtigo11.Codigo()).Referencia(),
+            RegraDeDistribuicao = RegraPorCodigo(RegraDeDistribuicaoDeVagas.Lei12711.Codigo()).Referencia(),
+            Modalidades = modalidades,
+        }, new DadosDaOfertaNoCadastro { OfertaCurso = OfertaCursoDeTeste.Medicina }).Value!;
+    }
+
+    private static RegraCatalogo RegraPorCodigo(string codigo) => RegraCatalogoSeed.Itens.First(item => item.Codigo == codigo).ParaRegraDoCatalogo();
+
     private static Result<EnvelopeReidratado> LerVersao(VersaoConfiguracao versao)
     {
-        DocumentoCongelado documento = new(versao.ConfiguracaoCongeladaCanonica, "0.0.62", versao.AlgoritmoHash, versao.AtoCriadorHash);
+        DocumentoCongelado documento = new(versao.ConfiguracaoCongeladaCanonica, "0.0.65", versao.AlgoritmoHash, versao.AtoCriadorHash);
         VersaoConfiguracao copia = VersaoConfiguracao.Abrir(versao.ProcessoSeletivoId, documento, versao.AtoCriadorId,
             versao.AtorUsuarioContaId, versao.VigenteAPartirDe);
         return new EnvelopeCodec().Reidratar(copia);
@@ -153,6 +223,7 @@ public sealed class BancaNovaEmFaseConcluidaTests
     private static void ConferirCausas(Result resposta, string campo, string codigo) =>
         resposta.Errors.Select(e => (e.Field, e.Error.Code)).Should().Equal(
             ($"{campo}/tipoBancaCodigo", codigo),
+            ("/etapas/0/condicaoDoPublico/0/0/codigoDoDado", "DocumentoExigido.DadoDeFormularioNaoAlcancado"),
             (campo, RetificacaoErrorCodes.BancaNovaEmFaseConcluida),
             ("/classificacao/casasArredondamento", RetificacaoErrorCodes.AlteracaoAindaNaoAceita));
 

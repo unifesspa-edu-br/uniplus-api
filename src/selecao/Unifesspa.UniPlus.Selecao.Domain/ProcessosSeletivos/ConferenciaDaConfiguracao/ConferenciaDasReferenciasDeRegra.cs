@@ -56,10 +56,18 @@ internal static class ConferenciaDasReferenciasDeRegra
     private static string LocalizacaoNosDemaisBlocos(string[] partes) => partes[0] switch
     {
         "distribuicaoVagas" => $"na {int.Parse(partes[1], System.Globalization.CultureInfo.InvariantCulture) + 1}ª oferta de vagas, na regra de {(partes[2] == "regraAjuste" ? "ajuste" : "distribuição")}",
-        "ordemDeRemanejamento" => "na cascata de remanejamento",
+        "preenchimentoDasVagas" => LocalizacaoNoPreenchimento(partes[1]),
         "fada" => "no Fator de Atenuação das Desigualdades de Acesso (FADA)",
         "classificacao" => LocalizacaoNaClassificacao(partes),
         _ => "na contagem de prazo",
+    };
+
+    private static string LocalizacaoNoPreenchimento(string campo) => campo switch
+    {
+        "regraDeOcupacao" => "na ordem de ocupação das modalidades",
+        "regraDoQuadroDeRemanejamento" => "no quadro de remanejamento",
+        "regraDoMomentoDoRemanejamento" => "no momento do remanejamento",
+        _ => throw new ArgumentOutOfRangeException(nameof(campo)),
     };
 
     private static string LocalizacaoNaEtapa(string campo, string[] partes, ConfiguracaoDeclarada configuracao)
@@ -90,6 +98,9 @@ internal static class ConferenciaDasReferenciasDeRegra
     };
 
     private static bool Diverge(ReferenciaRegra referencia, IReadOnlyDictionary<(string Codigo, string Versao), RegraDoCatalogoCitada> catalogo) =>
-        !catalogo.TryGetValue((referencia.Codigo, referencia.Versao), out RegraDoCatalogoCitada? regra)
-        || !string.Equals(referencia.Hash, regra.Referencia.Hash, StringComparison.Ordinal);
+        Vigente(referencia, catalogo) is null;
+
+    internal static RegraDoCatalogoCitada? Vigente(ReferenciaRegra referencia, IReadOnlyDictionary<(string Codigo, string Versao), RegraDoCatalogoCitada> catalogo) =>
+        catalogo.TryGetValue((referencia.Codigo, referencia.Versao), out RegraDoCatalogoCitada? regra)
+        && string.Equals(referencia.Hash, regra.Referencia.Hash, StringComparison.Ordinal) ? regra : null;
 }

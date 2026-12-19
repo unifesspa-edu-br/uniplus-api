@@ -52,8 +52,8 @@ public sealed class FronteiraDeBlocosDoCertameTests
     public void Classificacao_QuandoEnvelopeTemBlocosCondicionais_NaoDeveTerBlocoSemClassificar()
     {
         // Cascata e FADA alternam presença; sem a variante em que existem, escapam.
-        SnapshotCanonico canonico = EnvelopeDeReferencia.CanonicalizarReferenciaComCascata();
-        IReadOnlyCollection<string> naoClassificados = NaoClassificados(ChavesDe(canonico));
+        SnapshotCanonico versaoPublicada = EnvelopeDeReferencia.GerarReferenciaComPreenchimento();
+        IReadOnlyCollection<string> naoClassificados = NaoClassificados(ChavesDe(versaoPublicada));
 
         naoClassificados.Should().BeEmpty(
             "os blocos condicionais também precisam de classificação — os não classificados são: {0}",
@@ -94,10 +94,12 @@ public sealed class FronteiraDeBlocosDoCertameTests
         // A lista envelhece nos dois sentidos.
         HashSet<string> emitidos = [
             .. ChavesDoEnvelopeDeReferencia(),
-            .. ChavesDe(EnvelopeDeReferencia.CanonicalizarReferenciaComCascata()),
+            .. ChavesDe(EnvelopeDeReferencia.GerarReferenciaComPreenchimento()),
             // Condicional da retificação: só existe depois que o edital é emendado, e a
             // canonicalização de referência publica pela primeira vez.
             "retificacao",
+            // A classificação também protege documentos já publicados na forma anterior.
+            "ordemDeRemanejamento",
         ];
 
         ClassificacaoDosBlocosDoCertame.Classificados.Except(emitidos, StringComparer.Ordinal)
@@ -342,9 +344,9 @@ public sealed class FronteiraDeBlocosDoCertameTests
     private static IReadOnlyCollection<string> ChavesDoEnvelopeDeReferencia() =>
         ChavesDe(EnvelopeDeReferencia.CanonicalizarReferencia());
 
-    private static IReadOnlyCollection<string> ChavesDe(SnapshotCanonico canonico)
+    private static IReadOnlyCollection<string> ChavesDe(SnapshotCanonico versaoPublicada)
     {
-        JsonObject envelope = (JsonObject)JsonNode.Parse(canonico.Bytes)!;
+        JsonObject envelope = (JsonObject)JsonNode.Parse(versaoPublicada.Bytes)!;
         return [.. envelope.Select(static par => par.Key)];
     }
 

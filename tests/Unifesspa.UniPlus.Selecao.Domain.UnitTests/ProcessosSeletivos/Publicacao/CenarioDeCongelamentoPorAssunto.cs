@@ -14,7 +14,9 @@ using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.ConferenciaDaConfigura
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Conformidade;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.FasesEEtapas;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Publicacao;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Vagas;
 using Unifesspa.UniPlus.Selecao.Domain.UnitTests.Cenarios;
+using Unifesspa.UniPlus.Selecao.Domain.UnitTests.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Testes.Compartilhado;
 
@@ -102,6 +104,8 @@ internal sealed class CenarioDeCongelamentoPorAssunto
     internal IReadOnlyList<ItemConformidade> Painel() =>
         ChecklistDeConformidade.AvaliarConformidade(Declaracao(), _cadastros.Montar());
 
+    internal void SemPreenchimento(bool semOfertas = false) => NaLeitura(lida => lida.SemPreenchimento(semOfertas));
+
     internal IReadOnlyList<(string Assunto, IReadOnlyList<FieldError> Causas)> CausasPorAssunto()
     {
         ContextoDaConferencia contexto = ContextoDaConferencia.De(Declaracao(), _cadastros.Montar());
@@ -136,7 +140,7 @@ internal sealed class CenarioDeCongelamentoPorAssunto
             .ComTipoDeAtoUnico(ProcessoParaCongelarPorAssunto.ResultadoClassificacao)
             .ComAtoDeResultadoSemPapel(ProcessoParaCongelarPorAssunto.AtoSemPapel)
             .ComTipoQueCongelaDeclaradoComoResultado(ProcessoParaCongelarPorAssunto.ResultadoClassificacao)),
-        [NomeDoAssunto.Cascata] = new(NaDeclaracao: static c => ProcessoParaCongelarPorAssunto.ComModalidadeQueSegueACascataSemCascata(c._processo)),
+        [NomeDoAssunto.PreenchimentoDasVagas] = new(NaDeclaracao: static c => c.ComPreenchimentoIncoerente()),
         [NomeDoAssunto.ConsequenciasDoDescumprimento] = new(NaDeclaracao: static c => c.ExigirDocumento(consequencia: "RETIRA_O_ACRESCIMO")),
         [NomeDoAssunto.CondicoesParaRegistrarConfiguracao] = new(NaDeclaracao: static c => c.ExigirDocumento(aplicabilidade: Aplicabilidade.Condicional)),
         [NomeDoAssunto.MotivosDeDecisao] = new(static (cadastros, versaoQueNasce) => cadastros.ComMotivoInativo(versaoQueNasce)),
@@ -162,6 +166,15 @@ internal sealed class CenarioDeCongelamentoPorAssunto
         : _leitura.Aggregate(ConfiguracaoLidaBuilder.Do(_processo), static (lida, mudanca) => mudanca(lida)).Montar();
 
     private void NaLeitura(Func<ConfiguracaoLidaBuilder, ConfiguracaoLidaBuilder> mudanca) => _leitura.Add(mudanca);
+
+    private void ComPreenchimentoIncoerente()
+    {
+        ConfiguracaoDistribuicaoVagas[] ofertas = [.. _processo.DistribuicaoVagas];
+        Gravar(_processo.DefinirDistribuicaoVagas([ApoioDoPreenchimentoDasVagas.Oferta()], DadosDeModalidadeDeTeste.DoCatalogo));
+        PreenchimentoDeclarado declarado = ApoioDoPreenchimentoDasVagas.DeclaradoAcEPcd();
+        Gravar(_processo.DefinirPreenchimentoDasVagas(declarado));
+        Gravar(_processo.DefinirDistribuicaoVagas(ofertas, DadosDeModalidadeDeTeste.DoCatalogo));
+    }
 
     private void ComAssinantesRepetidos()
     {

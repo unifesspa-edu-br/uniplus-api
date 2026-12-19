@@ -1,5 +1,7 @@
 namespace Unifesspa.UniPlus.Selecao.Application.UnitTests.Commands;
 
+using System.Text.Json;
+
 using AwesomeAssertions;
 
 using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
@@ -86,10 +88,26 @@ internal static class ProcessoSeletivoConformeBuilder
                 .IsSuccess.Should().BeTrue();
         }
 
-        processo.DefinirDistribuicaoVagas([DistribuicaoAmplaConcorrencia()], DadosDeModalidadeDeTeste.DoCatalogo)
-            .IsSuccess.Should().BeTrue();
+        DefinirVagas(processo);
         return processo;
     }
+
+    private static void DefinirVagas(ProcessoSeletivo processo)
+    {
+        processo.DefinirDistribuicaoVagas([DistribuicaoAmplaConcorrencia()], DadosDeModalidadeDeTeste.DoCatalogo)
+            .IsSuccess.Should().BeTrue();
+        DefinirPreenchimento(processo);
+    }
+
+    internal static void DefinirPreenchimento(ProcessoSeletivo processo) => RegrasDoPreenchimentoDeTeste.DefinirAmpla(processo);
+
+    private static readonly PreenchimentoDeclarado DuasModalidades = RegrasDoPreenchimentoDeTeste.Personalizado(["AC", "LB_PPI"]);
+
+    internal static IReadOnlyList<RegraCatalogo> RegrasDeDuasModalidades =>
+        [RegrasDoPreenchimentoDeTeste.Gerada(DuasModalidades.Ocupacao!), RegrasDoPreenchimentoDeTeste.Gerada(DuasModalidades.Quadro!)];
+
+    internal static void DefinirPreenchimentoDeDuasModalidades(ProcessoSeletivo processo) =>
+        processo.DefinirPreenchimentoDasVagas(DuasModalidades).IsSuccess.Should().BeTrue();
 
     private static void DefinirClassificacaoImportada(ProcessoSeletivo processo)
     {

@@ -139,7 +139,7 @@ internal sealed class ApoioDaListaDeInscricoes(TimeProvider relogio)
             new CronogramaDeclarado(ConfiguracaoPublicadaDeTeste.Localidade, null, [.. processoBase.CronogramaFases]),
             new AvaliacaoDeclarada([.. processoBase.Etapas], [.. processoBase.CriteriosDesempate], processoBase.Classificacao!),
             new VagasDeclaradas(distribuicao, new(2, false), processoBase.Fada is not null,
-                processoBase.Fada, null, processoBase.AtendimentoEspecializado!),
+                processoBase.Fada, null, processoBase.AtendimentoEspecializado!, null),
             new ExigenciasDeclaradas([.. processoBase.DocumentosExigidos], []),
             new ColetaDeclarada([], [], [], [],
                 [], [], null),

@@ -50,6 +50,7 @@ internal sealed class CenarioDeRetificacaoPersistida
         ProcessoSeletivo processo = ProcessoSeletivo.Criar(nome, TiposDeProcessoDeTeste.Sisu, OrigemCandidatos.InscricaoPropria, Guid.NewGuid(), Unifesspa.UniPlus.Selecao.Domain.ValueObjects.UnidadeAdministradoraSnapshot.Criar("CEPS", "CEPS", "ceps", "Centro de Processos Seletivos", "ADMINISTRATIVA").Value!, LocalidadeRegente.Criar("1504208", "Marabá", "PA").Value!, identificadorLegivel: IdentificadoresDeTeste.Novo());
         DefinirCronogramaEAtendimento(processo);
         DefinirVagas(processo);
+        Outbox.Cascading.PreenchimentoFederalDeTeste.DeclararParaOfertaInstitucionalAmpla(processo);
         Cenarios.PublicoDasEtapasDeTeste.Declarar(processo, processo.Etapas[0]);
         Cenarios.PublicoDasEtapasDeTeste.DeclararBancas(processo);
         DefinirClassificacao(processo);

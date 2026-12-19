@@ -8,11 +8,17 @@ using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Seed;
 
 public sealed class CompletudeDasRegrasDoCatalogoTests
 {
+    private const TipoRegra TipoSemSementeAteDefinicaoDoMomento = TipoRegra.RegraMomentoRemanejamento;
+
     [Fact]
-    public void TipoRegra_SementeV1_ContemTodosOsTipos() =>
+    public void TipoRegra_SementeV1_ContemTodosOsTiposExcetoMomentoDoRemanejamento() =>
         RegraCatalogoSeed.Itens.Where(item => item.Versao == RegraCatalogoSeed.VersaoV1)
             .Select(static item => item.Tipo).Distinct()
-            .Should().BeEquivalentTo(CatalogoDe<TipoRegra>.Valores());
+            .Should().BeEquivalentTo(CatalogoDe<TipoRegra>.Valores().Where(tipo => tipo != TipoSemSementeAteDefinicaoDoMomento));
+
+    [Fact]
+    public void TipoRegra_MomentoDoRemanejamento_NaoPossuiSemente() =>
+        RegraCatalogoSeed.Itens.Should().NotContain(item => item.Tipo == TipoSemSementeAteDefinicaoDoMomento);
 
     [Fact]
     public void RegraDoFada_SementeV1_ContemExatamenteOsCodigosDoEnum() =>
@@ -65,6 +71,14 @@ public sealed class CompletudeDasRegrasDoCatalogoTests
     [Fact]
     public void RegraDeDistribuicaoDeVagas_SementeV1_ContemExatamenteOsCodigosDoEnum() =>
         Conferir<RegraDeDistribuicaoDeVagas>(TipoRegra.RegraDistribuicaoVagas);
+
+    [Fact]
+    public void RegraDeOcupacaoDasVagas_SementeV1_ContemExatamenteOsCodigosDoEnum() =>
+        Conferir<RegraDeOcupacaoDasVagas>(TipoRegra.RegraOcupacaoVagas);
+
+    [Fact]
+    public void RegraDoQuadroDeRemanejamento_SementeV1_ContemExatamenteOsCodigosDoEnum() =>
+        Conferir<RegraDoQuadroDeRemanejamento>(TipoRegra.RegraQuadroRemanejamento);
 
     private static void Conferir<TRegra>(TipoRegra tipo)
         where TRegra : struct, Enum =>

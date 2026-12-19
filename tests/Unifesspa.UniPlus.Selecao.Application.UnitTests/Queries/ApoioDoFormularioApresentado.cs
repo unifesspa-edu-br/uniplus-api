@@ -130,7 +130,7 @@ internal static class ApoioDoFormularioApresentado
             CronogramaDeclarado.DasIdentidades(ConfiguracaoPublicadaDeTeste.Localidade, null, [.. processo.CronogramaFases], processo.IdentidadesDasBancas),
             new AvaliacaoDeclarada([.. processo.Etapas], [.. processo.CriteriosDesempate], processo.Classificacao!),
             new VagasDeclaradas([.. processo.DistribuicaoVagas], new(1, false), processo.Fada is not null,
-                processo.Fada, null, processo.AtendimentoEspecializado!),
+                processo.Fada, null, processo.AtendimentoEspecializado!, null),
             new ExigenciasDeclaradas([.. processo.DocumentosExigidos], []),
             new ColetaDeclarada([], [], formularios, [], [], [], null),
             new DivulgacaoETaxaDeclaradas(null, null), null)

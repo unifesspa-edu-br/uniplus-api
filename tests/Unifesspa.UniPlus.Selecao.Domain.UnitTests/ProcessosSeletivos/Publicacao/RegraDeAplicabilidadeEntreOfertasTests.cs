@@ -54,7 +54,7 @@ public sealed class RegraDeAplicabilidadeEntreOfertasTests
         ModalidadeSelecionada segunda = divergente
             ? Modalidade("AC", Domain.Enums.NaturezaLegalModalidade.Ampla, ExigeTodos("PCD")) : Ampla();
         VagasDeclaradas vagas = new([Oferta([primeira], OfertaCursoDeTeste.Medicina), Oferta([segunda], OfertaCursoDeTeste.Pedagogia)],
-            original.Vagas.OpcoesDeCurso, original.Vagas.AplicaFada, original.Vagas.Fada, original.Vagas.Cascata, original.Vagas.AtendimentoEspecializado);
+            original.Vagas.OpcoesDeCurso, original.Vagas.AplicaFada, original.Vagas.Fada, original.Vagas.Cascata, original.Vagas.AtendimentoEspecializado, null);
         return new ConfiguracaoDeclarada(original.Identidade, original.Cronograma, original.Avaliacao, vagas,
             original.Exigencias, original.Coleta, original.DivulgacaoETaxa);
     }

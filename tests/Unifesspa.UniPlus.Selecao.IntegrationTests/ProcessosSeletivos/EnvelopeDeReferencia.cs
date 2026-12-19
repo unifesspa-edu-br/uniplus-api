@@ -119,23 +119,18 @@ internal static class EnvelopeDeReferencia
     internal static SnapshotCanonico ColocarReferenciaComAssinantesNaFormaPadrao(IReadOnlyList<string> assinantes) =>
         Canonicalizer.Canonicalizar(new EntradaCanonicalizacao(ProcessoDeReferencia(assinantes: assinantes), DadosDeReferencia(), HashFixo, FusoInstitucional.ZoneId, Retificacao: null, Conformidade: null, DadosDeCatalogo: new DadosDeCatalogoDaConfiguracaoPublicada(MetadadosDadosCongelados: MetadadosDadosDeReferencia(), ValoresSelecionaveisCongelados: ValoresSelecionaveisDeReferencia(), ApresentacaoDosPressupostos: ExemploDeProcessoSeletivoEntrada.ApresentacaoRica, TiposDeAtoCongelados: TiposDeAtoCongeladosDeTeste.Dos(ProcessoDeReferencia()), DadosDerivadosCongelados: DadosDerivadosCongeladosDeTeste.Padrao)));
 
-    /// <summary>
-    /// O agregado de referência COM a cascata de remanejamento configurada — a matriz
-    /// legal completa (8×7, fallback AC). A oferta de referência é institucional (não federal): a
-    /// canonicalização é pura (ADR-0109 D6) e não valida <c>PendenciaDaCascata</c>, então este
-    /// agregado não precisa ser publicável — ele só existe para congelar a forma
-    /// <c>presente:true</c> do bloco <c>ordemDeRemanejamento</c>.
-    /// </summary>
-    internal static SnapshotCanonico CanonicalizarReferenciaComCascata() =>
-        Canonicalizer.Canonicalizar(new EntradaCanonicalizacao(ProcessoDeReferenciaComCascata(), DadosDeReferencia(), HashFixo, FusoInstitucional.ZoneId, Retificacao: null, Conformidade: null, DadosDeCatalogo: new DadosDeCatalogoDaConfiguracaoPublicada(MetadadosDadosCongelados: MetadadosDadosDeReferencia(), ValoresSelecionaveisCongelados: ValoresSelecionaveisDeReferencia(), TiposDeAtoCongelados: TiposDeAtoCongeladosDeTeste.Dos(ProcessoDeReferenciaComCascata()), DadosDerivadosCongelados: DadosDerivadosCongeladosDeTeste.Padrao)));
+    /// <summary>Referência institucional com remanejamento antigo e preenchimento declarado para as ofertas.</summary>
+    internal static SnapshotCanonico GerarReferenciaComPreenchimento() =>
+        Canonicalizer.Canonicalizar(new EntradaCanonicalizacao(ProcessoDeReferenciaComPreenchimento(), DadosDeReferencia(), HashFixo, FusoInstitucional.ZoneId, Retificacao: null, Conformidade: null, DadosDeCatalogo: new DadosDeCatalogoDaConfiguracaoPublicada(MetadadosDadosCongelados: MetadadosDadosDeReferencia(), ValoresSelecionaveisCongelados: ValoresSelecionaveisDeReferencia(), TiposDeAtoCongelados: TiposDeAtoCongeladosDeTeste.Dos(ProcessoDeReferenciaComPreenchimento()), DadosDerivadosCongelados: DadosDerivadosCongeladosDeTeste.Padrao)));
 
     internal static JsonObject EnvelopeComoObjeto() =>
         JsonNode.Parse(Encoding.UTF8.GetString(CanonicalizarReferencia().Bytes))!.AsObject();
 
-    private static ProcessoSeletivo ProcessoDeReferenciaComCascata()
+    private static ProcessoSeletivo ProcessoDeReferenciaComPreenchimento()
     {
         ProcessoSeletivo processo = ProcessoDeReferencia();
         processo.DefinirCascataRemanejamento(CascataDeReferencia()).IsSuccess.Should().BeTrue();
+        Outbox.Cascading.PreenchimentoFederalDeTeste.DeclararParaOfertasInstitucionais(processo);
         return processo;
     }
 

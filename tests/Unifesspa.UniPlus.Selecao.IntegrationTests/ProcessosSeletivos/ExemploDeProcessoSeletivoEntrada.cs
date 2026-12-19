@@ -19,6 +19,7 @@ using Unifesspa.UniPlus.Selecao.Domain.MotivosDeDecisao;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Publicacao;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Canonicalization;
+using Unifesspa.UniPlus.Selecao.IntegrationTests.Outbox.Cascading;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.TestSupport;
 using Unifesspa.UniPlus.Testes.Compartilhado;
 
@@ -91,6 +92,10 @@ internal static class ExemploDeProcessoSeletivoEntrada
     internal static void Publicar(ProcessoSeletivo processo, EntradaCanonicalizacao? entrada = null)
     {
         IsencaoDaTaxaDeTeste.GarantirOFormularioDeQuemCobraTaxa(processo);
+        if (processo.Preenchimento is null && processo.DistribuicaoVagas.Count > 0
+            && processo.DistribuicaoVagas.All(oferta => oferta.RegraDistribuicao.Codigo == RegraDeDistribuicaoDeVagas.Lei12711.Codigo()))
+            processo.DefinirPreenchimentoDasVagas(PreenchimentoFederalDeTeste.Criar()).IsSuccess.Should().BeTrue();
+        PreenchimentoFederalDeTeste.DeclararParaOfertasInstitucionais(processo);
         SnapshotCanonico snapshot = Canonicalizador.Canonicalizar(entrada ?? Entrada(processo));
         Result<VersaoConfiguracao> publicacao = processo.Publicar(
             new CenarioDeCongelamento { Dados = DadosRicos(), Documento = new DocumentoCongelado(snapshot.Bytes, snapshot.SchemaVersion, snapshot.AlgoritmoHash, HashDocumento), AtorUsuarioContaId = Ator, Contagem = ContextoRico(), MotivosEscolhidos = MotivosDeDecisaoDoProcessoDeTeste.Cobrindo(processo) });

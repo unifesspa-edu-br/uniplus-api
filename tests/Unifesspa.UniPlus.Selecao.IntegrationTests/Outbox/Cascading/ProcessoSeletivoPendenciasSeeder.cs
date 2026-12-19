@@ -68,22 +68,25 @@ internal static class ProcessoSeletivoPendenciasSeeder
         return await PersistirComDocumentoConfirmadoAsync(db, processo);
     }
 
-    /// <summary>
-    /// Igual à base, exceto que a distribuição de vagas usa a regra Institucional (fora do
-    /// regime da Lei 12.711) com uma modalidade <c>SegueCascata</c> — vermelho em "Cascata de
-    /// remanejamento" e no detalhamento "Cascata: modalidade SegueCascata usa a regra de
-    /// distribuição federal"; <c>Publicar</c> recusa com
-    /// <c>ProcessoSeletivo.CascataForaDoRegimeFederal</c>.
-    /// </summary>
-    public static async Task<(ProcessoSeletivo Processo, DocumentoAPublicar Documento)> SemearComCascataNaoConformeAsync(
+    internal static async Task<(ProcessoSeletivo Processo, DocumentoAPublicar Documento)> SemearComPreenchimentoAusenteAsync(
         UniPlusDbContext db, string nome)
     {
-        ConfiguracaoDistribuicaoVagas distribuicao = DistribuicaoComCascataForaDoRegimeFederal(db);
-
-        ProcessoSeletivo processo = ProcessoBaseConforme(db, nome, distribuicao: [distribuicao]);
-
+        ConfiguracaoDistribuicaoVagas oferta = DistribuicaoAmplaPadrao(db);
+        ProcessoSeletivo processo = ProcessoBaseConforme(db, nome, distribuicao: [oferta]);
         DefinirCronogramaEEtapaDaFase(processo, [FaseDeResultadoFinal(coletaInscricao: true)]);
+        return await PersistirComDocumentoConfirmadoAsync(db, processo);
+    }
 
+    /// <summary>Declara o par federal e depois acrescenta uma oferta com modalidade não declarada.</summary>
+    public static async Task<(ProcessoSeletivo Processo, DocumentoAPublicar Documento)> SemearComPreenchimentoNaoConformeAsync(
+        UniPlusDbContext db, string nome)
+    {
+        ConfiguracaoDistribuicaoVagas federal = Unifesspa.UniPlus.Selecao.IntegrationTests.ProcessosSeletivos.ProcessoSeletivoPublicacaoSeeder.OfertaFederalCompleta();
+        ProcessoSeletivo processo = ProcessoBaseConforme(db, nome, distribuicao: [federal]);
+        PreenchimentoFederalDeTeste.DeclararConformeDistribuicao(processo);
+        Result alteracao = processo.DefinirDistribuicaoVagas([federal, DistribuicaoAdicional(db)], DadosDeModalidadeDeTeste.DoCatalogo);
+        alteracao.IsSuccess.Should().BeTrue(alteracao.Error?.Message);
+        DefinirCronogramaEEtapaDaFase(processo, [FaseDeResultadoFinal(coletaInscricao: true)]);
         return await PersistirComDocumentoConfirmadoAsync(db, processo);
     }
 
@@ -127,27 +130,15 @@ internal static class ProcessoSeletivoPendenciasSeeder
             : await PersistirComDocumentoPendenteAsync(db, processo);
     }
 
-    private static ConfiguracaoDistribuicaoVagas DistribuicaoComCascataForaDoRegimeFederal(UniPlusDbContext db)
+    private static ConfiguracaoDistribuicaoVagas DistribuicaoAdicional(UniPlusDbContext db)
     {
-        ModalidadeSelecionada ampla = AmplaDaOfertaNaoFederal();
-        ModalidadeSelecionada cotaSegueCascataForaDoFederal = CotaComCascataForaDoRegimeFederal();
-        Result<ConfiguracaoDistribuicaoVagas> distribuicaoResult = ConfiguracaoDistribuicaoVagas.Criar(Guid.CreateVersion7(),
-            new DistribuicaoDeVagasDeclarada { VagasOfertadasBase = 10, PercentualDaReservaLegal = 1m, RegraDeDistribuicao = RegraDoCatalogo(db, RegraDeDistribuicaoDeVagas.Institucional.Codigo()), Modalidades = [ampla, cotaSegueCascataForaDoFederal] },
-            new DadosDaOfertaNoCadastro { OfertaCurso = OfertaCursoDeTeste.Medicina });
-        distribuicaoResult.IsSuccess.Should().BeTrue(distribuicaoResult.Error?.Message);
-        return distribuicaoResult.Value!;
-    }
-
-    private static ModalidadeSelecionada AmplaDaOfertaNaoFederal()
-    {
-        ModalidadeSelecionada ampla = ModalidadeSelecionada.Criar(ModalidadesNoCadastroDeTeste.Da("AC", NaturezaLegalModalidade.Ampla, ComposicaoVagasModalidade.RestanteDasVagasOfertadas) with { Descricao = "Ampla concorrência", RegraRemanejamento = null, BaseLegal = "Res. Unifesspa 532/2021" }, 8).Value!;
-        return ampla;
-    }
-
-    private static ModalidadeSelecionada CotaComCascataForaDoRegimeFederal()
-    {
-        ModalidadeSelecionada cotaSegueCascataForaDoFederal = ModalidadeSelecionada.Criar(ModalidadesNoCadastroDeTeste.Da("LB_PPI", NaturezaLegalModalidade.CotaReservada, ComposicaoVagasModalidade.DentroDaReservaLegal) with { Descricao = "Baixa renda PPI", RegraRemanejamento = RegraRemanejamentoModalidade.SegueOrdemDeRemanejamento, BaseLegal = "Res. Unifesspa 532/2021" }, 2).Value!;
-        return cotaSegueCascataForaDoFederal;
+        ModalidadeSelecionada ampla = ModalidadeSelecionada.Criar(ModalidadesNoCadastroDeTeste.Da("AC", NaturezaLegalModalidade.Ampla, ComposicaoVagasModalidade.RestanteDasVagasOfertadas), 8).Value!;
+        ModalidadeSelecionada adicional = ModalidadeSelecionada.Criar(ModalidadesNoCadastroDeTeste.Da("AC_PCD", NaturezaLegalModalidade.AcaoAfirmativa, ComposicaoVagasModalidade.RetiradaDeOutraModalidade) with { ComposicaoOrigemCodigo = "AC", RegraRemanejamento = RegraRemanejamentoModalidade.DestinoUnico, RemanejamentoDestino = "AC" }, 2).Value!;
+        Result<ConfiguracaoDistribuicaoVagas> resultado = ConfiguracaoDistribuicaoVagas.Criar(Guid.CreateVersion7(),
+            new DistribuicaoDeVagasDeclarada { VagasOfertadasBase = 10, PercentualDaReservaLegal = 1m, RegraDeDistribuicao = RegraDoCatalogo(db, RegraDeDistribuicaoDeVagas.Institucional.Codigo()), Modalidades = [ampla, adicional] },
+            new DadosDaOfertaNoCadastro { OfertaCurso = OfertaCursoDeTeste.Pedagogia });
+        resultado.IsSuccess.Should().BeTrue(resultado.Error?.Message);
+        return resultado.Value!;
     }
 
     private static void ExigirCertidaoComCondicionalVazia(ProcessoSeletivo processo)

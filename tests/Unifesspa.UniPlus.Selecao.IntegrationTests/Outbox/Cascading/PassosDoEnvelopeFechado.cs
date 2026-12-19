@@ -159,6 +159,7 @@ internal static class PassosDoEnvelopeFechado
             (await resposta.Content.ReadFromJsonAsync<IReadOnlyList<ConfiguracaoDistribuicaoVagasDto>>())!;
         persistida.Should().ContainSingle();
         persistida.Single().Quadro.Should().NotBeEmpty("o quadro é calculado pela Lei 12.711 na mesma operação que persiste (issue #848/#1283)");
+        await ExecutarPassoAsync(() => c.Ctx.PutPreenchimentoDasVagasAsync(), HttpStatusCode.NoContent, "PUT preenchimento das vagas", "/preenchimento-das-vagas");
         await ExecutarPassoAsync(() => c.Ctx.PutOpcoesDeCursoAsync(), HttpStatusCode.NoContent, "PUT opcoes-de-curso", "/opcoes-de-curso");
     }
 
@@ -217,7 +218,6 @@ internal static class PassosDoEnvelopeFechado
     internal static async Task DeclararRegrasEDocumentosAsync(Cenario c)
     {
         await ExecutarPassoAsync(() => c.Ctx.PutRegrasDerivacaoAsync(), HttpStatusCode.NoContent, "PUT regras-derivacao", "/regras-derivacao");
-        await ExecutarPassoAsync(() => c.Ctx.PutCascataRemanejamentoAsync(), HttpStatusCode.NoContent, "PUT cascata-remanejamento", "/cascata-remanejamento");
         await ExecutarPassoAsync(() => c.Ctx.PutDocumentosExigidosAsync([]), HttpStatusCode.NoContent, "PUT documentos-exigidos", "/documentos-exigidos");
         await ExecutarPassoAsync(
             () => c.Ctx.PutDivulgacaoAsync(["NUMERO_INSCRICAO", "NOME_ABREVIADO"], justificativa: null),

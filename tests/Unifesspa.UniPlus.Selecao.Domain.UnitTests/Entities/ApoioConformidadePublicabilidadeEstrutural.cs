@@ -1,5 +1,7 @@
 namespace Unifesspa.UniPlus.Selecao.Domain.UnitTests.Entities;
 
+using System.Text.Json;
+
 using AwesomeAssertions;
 
 using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
@@ -200,6 +202,28 @@ internal static class ApoioConformidadePublicabilidadeEstrutural
     internal static bool Painel(ConfiguracaoDeclarada configuracao, string codigo) =>
         Item(configuracao, CadastrosDeTeste.Para(ProcessoConformeFactory.Criar()), codigo).Ok;
 
+    private static void DefinirPreenchimentoPadrao(ProcessoSeletivo processo, IReadOnlyList<ConfiguracaoDistribuicaoVagas>? distribuicao)
+    {
+        if (distribuicao is null)
+        {
+            ProcessoConformeFactory.DefinirPreenchimento(processo);
+            return;
+        }
+
+        DefinirPreenchimentoPersonalizado(processo, distribuicao);
+    }
+
+    internal static void DefinirPreenchimentoPersonalizado(ProcessoSeletivo processo, IReadOnlyList<ConfiguracaoDistribuicaoVagas> distribuicao)
+    {
+        string[] codigos = [.. distribuicao.SelectMany(static oferta => oferta.Modalidades)
+            .Select(static modalidade => modalidade.Codigo).Distinct(StringComparer.Ordinal)];
+        string[] federais = ["AC", "LI_EP", "LI_PCD", "LI_Q", "LI_PPI", "LB_EP", "LB_PCD", "LB_Q", "LB_PPI"];
+        PreenchimentoDeclarado declarado = codigos.Length == federais.Length && codigos.ToHashSet(StringComparer.Ordinal).SetEquals(federais)
+            ? RegrasDoPreenchimentoDeTeste.Federal() : RegrasDoPreenchimentoDeTeste.Personalizado(codigos);
+        Result resultado = processo.DefinirPreenchimentoDasVagas(declarado);
+        resultado.IsSuccess.Should().BeTrue(string.Join(", ", resultado.Errors.Select(static erro => erro.Error.Code)));
+    }
+
     internal static ProcessoSeletivo ProcessoConforme(
         IReadOnlyList<ConfiguracaoDistribuicaoVagas>? distribuicao = null,
         OrigemCandidatos origem = OrigemCandidatos.ImportacaoExterna)
@@ -210,6 +234,7 @@ internal static class ApoioConformidadePublicabilidadeEstrutural
             .IsSuccess.Should().BeTrue();
         processo.DefinirDistribuicaoVagas(distribuicao ?? [DistribuicaoAmpla(10)], DadosDeModalidadeDeTeste.DoCatalogo)
             .IsSuccess.Should().BeTrue();
+        DefinirPreenchimentoPadrao(processo, distribuicao);
         processo.DefinirClassificacao(ClassificacaoImportada()).IsSuccess.Should().BeTrue();
         DeclararCronogramaDaImportacao(processo);
         DeclararTaxaSemCobranca(processo);

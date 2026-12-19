@@ -59,18 +59,44 @@ public sealed class PublicacaoConcorrenciaTests
         await ConferirEtapasAsync(processoId, definicao, publicacao);
     }
 
-    [Fact(DisplayName = "Definir a cascata junto da publicação nunca publica sem a cascata exigida pela oferta")]
-    public async Task DefinirCascataRemanejamentoConcorrenteComPublicar_NuncaPublicaSnapshotSemCascata()
+    [Fact(DisplayName = "Definir preenchimento junto da publicação mantém o documento coerente")]
+    public async Task DefinirPreenchimentoConcorrenteComPublicar_NuncaDeixaEstadoInconsistente()
     {
-        CascadingApiFactory api = _fixture.Factory;
-        await TiposDeAtoSeeder.SemearAsync(api.Services);
-        using HttpClient cliente = api.CreateClient();
+        await TiposDeAtoSeeder.SemearAsync(_fixture.Factory.Services);
+        using HttpClient cliente = _fixture.Factory.CreateClient();
         (Guid processoId, Guid documentoId) = await SemearProcessoFederalAsync();
-        DefinirCascataRemanejamentoCommand cascata = new(processoId, "REMANEJAMENTO_ORDEM_LEI_12711", "v1", "AC", MatrizLegalCompletaComoInput());
+        Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Vagas.PreenchimentoDeclarado declarado = PreenchimentoFederalDeTeste.Criar();
+        DefinirPreenchimentoDasVagasCommand comando = new(processoId,
+            new(RegraDeOcupacaoDasVagas.Lei12711.Codigo(), "v1"), declarado.Ordem,
+            new(RegraDoQuadroDeRemanejamento.Lei12711.Codigo(), "v1"),
+            [.. declarado.Linhas!.Reverse().Select(linha => new LinhaDoQuadroInput(linha!.ModalidadeCodigo, linha.Destinos))], null);
+        (Result definicao, Result publicacao) = await DefinirEPublicarAsync(comando, Publicacao(processoId, documentoId));
+        await ConferirPreenchimentoAsync(processoId, declarado, definicao, publicacao);
+    }
 
-        (Result definicao, Result publicacao) = await DefinirEPublicarAsync(cascata, Publicacao(processoId, documentoId));
+    private async Task ConferirPreenchimentoAsync(Guid processoId,
+        Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Vagas.PreenchimentoDeclarado declarado, Result definicao, Result publicacao)
+    {
+        await using AsyncServiceScope escopo = _fixture.Factory.Services.CreateAsyncScope();
+        UniPlusDbContext db = escopo.ServiceProvider.GetRequiredService<UniPlusDbContext>();
+        ProcessoSeletivo processo = await db.ProcessosSeletivos.AsNoTracking()
+            .Include(p => p.Preenchimento!).ThenInclude(p => p.Linhas)
+            .FirstAsync(p => p.Id == processoId);
+        publicacao.IsSuccess.Should().BeTrue(publicacao.Error?.Message);
+        processo.Situacao.Should().Be(SituacaoDoProcessoSeletivo.Publicado);
+        if (definicao.IsFailure) definicao.Error!.Code.Should().Be("ProcessoSeletivo.MutacaoPosPublicacaoBloqueada");
+        string[] esperado = definicao.IsSuccess
+            ? [.. declarado.Linhas!.Reverse().Select(linha => linha!.ModalidadeCodigo!)]
+            : [.. declarado.Linhas!.Select(linha => linha!.ModalidadeCodigo!)];
+        processo.Preenchimento!.Linhas.Select(linha => linha.ModalidadeCodigo).Should().Equal(esperado);
+        await ConferirPreenchimentoPublicadoAsync(db, processoId, esperado);
+    }
 
-        await ConferirCascataAsync(processoId, definicao, publicacao);
+    private static async Task ConferirPreenchimentoPublicadoAsync(UniPlusDbContext db, Guid processoId, string[] esperado)
+    {
+        JsonNode configuracao = await ConfiguracaoPublicadaAsync(db, processoId);
+        configuracao["preenchimentoDasVagas"]!["quadroDeRemanejamento"]!.AsArray()
+            .Select(linha => linha!["modalidadeCodigo"]!.GetValue<string>()).Should().Equal(esperado);
     }
 
     private static DefinirEtapasCommand EtapasRevisadas(Guid processoId) => new(
@@ -140,39 +166,6 @@ public sealed class PublicacaoConcorrenciaTests
         etapas[0]!["nome"]!.GetValue<string>().Should().Be("Prova Discursiva (revisada)");
     }
 
-    private async Task ConferirCascataAsync(Guid processoId, Result definicao, Result publicacao)
-    {
-        await using AsyncServiceScope escopo = _fixture.Factory.Services.CreateAsyncScope();
-        UniPlusDbContext db = escopo.ServiceProvider.GetRequiredService<UniPlusDbContext>();
-        ProcessoSeletivo processo = await db.ProcessosSeletivos.AsNoTracking().Include(p => p.Cascata!).ThenInclude(c => c.Destinos).FirstAsync(p => p.Id == processoId);
-        definicao.IsSuccess.Should().BeTrue(definicao.Error?.Message);
-        processo.Cascata.Should().NotBeNull();
-        processo.Cascata!.Destinos.Should().HaveCount(56);
-        if (publicacao.IsFailure)
-        {
-            await ConferirPublicacaoSemCascataRecusadaAsync(db, processo, publicacao);
-            return;
-        }
-        await ConferirCascataPublicadaAsync(db, processo);
-    }
-
-    private static async Task ConferirPublicacaoSemCascataRecusadaAsync(UniPlusDbContext db, ProcessoSeletivo processo, Result publicacao)
-    {
-        publicacao.Error!.Code.Should().Be("ProcessoSeletivo.CascataOrigemAusente");
-        processo.Situacao.Should().Be(SituacaoDoProcessoSeletivo.Rascunho);
-        bool existeVersao = await db.VersoesConfiguracao.AsNoTracking().AnyAsync(versao => versao.ProcessoSeletivoId == processo.Id);
-        existeVersao.Should().BeFalse("a publicação recusada não deixa uma versão congelada");
-    }
-
-    private static async Task ConferirCascataPublicadaAsync(UniPlusDbContext db, ProcessoSeletivo processo)
-    {
-        processo.Situacao.Should().Be(SituacaoDoProcessoSeletivo.Publicado);
-        JsonNode configuracao = await ConfiguracaoPublicadaAsync(db, processo.Id);
-        JsonObject cascata = configuracao["ordemDeRemanejamento"]!.AsObject();
-        cascata["presente"]!.GetValue<bool>().Should().BeTrue();
-        cascata["ordens"]!.AsArray().Should().HaveCount(8);
-    }
-
     private static async Task<JsonNode> ConfiguracaoPublicadaAsync(UniPlusDbContext db, Guid processoId)
     {
         VersaoConfiguracao versao = await db.VersoesConfiguracao.AsNoTracking().SingleAsync(versao => versao.ProcessoSeletivoId == processoId);
@@ -184,12 +177,12 @@ public sealed class PublicacaoConcorrenciaTests
     {
         ProcessoSeletivo processo = Unifesspa.UniPlus.Selecao.IntegrationTests.ProcessosSeletivos
             .ProcessoSeletivoPublicacaoSeeder.NovoProcessoComOfertaFederalECascata(nome, comCascata: false);
+        PreenchimentoFederalDeTeste.DeclararConformeDistribuicao(processo);
         await db.ProcessosSeletivos.AddAsync(processo);
         await MotivosDaHomologacaoSemeados.EscolherAsync(db, processo);
 
-        string hashFixo = string.Concat(Enumerable.Repeat("ab01234567", 7))[..64];
         DocumentoAPublicar documento = DocumentoAPublicar.IniciarPendente(processo.Id, FinalidadeDoDocumento.DocumentoDoEdital, "edital.pdf", TiposDeMidiaDeArquivo.Pdf, TimeProvider.System, TimeSpan.FromMinutes(15)).Value!;
-        new Unifesspa.UniPlus.Testes.Compartilhado.DocumentoAPublicarConfirmadoDeTeste(documento).Confirmar(1024, hashFixo, TimeProvider.System).IsSuccess.Should().BeTrue();
+        new Unifesspa.UniPlus.Testes.Compartilhado.DocumentoAPublicarConfirmadoDeTeste(documento).Confirmar(1024, string.Concat(Enumerable.Repeat("ab01234567", 7))[..64], TimeProvider.System).IsSuccess.Should().BeTrue();
         await db.DocumentosAPublicar.AddAsync(documento);
 
         await db.SaveChangesAsync();
@@ -198,25 +191,4 @@ public sealed class PublicacaoConcorrenciaTests
         return (processo.Id, documento.Id);
     }
 
-    /// <summary>
-    /// A matriz legal completa (8×7), fallback AC, como <c>DestinoRemanejamentoInput</c> —
-    /// mesma forma exigida pela declaração da regra de <c>REMANEJAMENTO_ORDEM_LEI_12711
-    /// v1</c> (cascata de remanejamento de cotas, UNI-REQ-0056, validada pelo handler): cada origem lista as outras 7 federais,
-    /// na ordem de <see cref="ModalidadesFederaisLei12711.Codigos"/>.
-    /// </summary>
-    private static List<DestinoRemanejamentoInput> MatrizLegalCompletaComoInput()
-    {
-        IReadOnlyList<string> origens = ModalidadesFederaisLei12711.Codigos;
-        List<DestinoRemanejamentoInput> destinos = [];
-        foreach (string origem in origens)
-        {
-            string[] destinosDaOrigem = [.. origens.Where(o => o != origem)];
-            for (int i = 0; i < destinosDaOrigem.Length; i++)
-            {
-                destinos.Add(new DestinoRemanejamentoInput(origem, i + 1, destinosDaOrigem[i]));
-            }
-        }
-
-        return destinos;
-    }
 }

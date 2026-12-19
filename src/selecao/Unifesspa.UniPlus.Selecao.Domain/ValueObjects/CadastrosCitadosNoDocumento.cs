@@ -191,6 +191,12 @@ public sealed record CategoriaDeDocumentoCitada(Guid OrigemId, string Codigo, st
 /// </summary>
 public sealed record RegraDoCatalogoCitada(TipoRegra Tipo, ReferenciaRegra Referencia, JsonElement DeclaracaoDaRegra)
 {
+    public static RegraDoCatalogoCitada De(RegraCatalogo regra)
+    {
+        ArgumentNullException.ThrowIfNull(regra);
+        return new(regra.Tipo, regra.Referencia(), regra.DeclaracaoDaRegra);
+    }
+
     internal RegraDoCatalogoCitada NovaCopia() => this with { Referencia = Referencia.NovaCopia() };
 }
 

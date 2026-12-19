@@ -50,7 +50,7 @@ internal static class CodigosCitadosNasVagasENasExigencias
 
         return new(
             CodigosDistintos.De(distribuicoes.Select(static distribuicao => distribuicao.OfertaCursoCodigo)),
-            CodigosDistintos.De([.. ModalidadesDasDistribuicoes(distribuicoes), .. ModalidadesDaCascata(vagas.Cascata)]),
+            CodigosDistintos.De([.. ModalidadesDasDistribuicoes(distribuicoes), .. ModalidadesDoPreenchimento(vagas.Preenchimento)]),
             CodigosDistintos.De(distribuicoes.Select(static distribuicao => distribuicao.ReferenciaDemograficaCodigo)),
             CodigosDistintos.DasRegras(Regras(vagas, distribuicoes)))
         {
@@ -71,19 +71,19 @@ internal static class CodigosCitadosNasVagasENasExigencias
             .SelectMany(static ajuste => (string?[])[ajuste.ModalidadeCodigo, .. ajuste.ModalidadeCodigos]),
     ];
 
-    private static IEnumerable<string?> ModalidadesDaCascata(CascataNoDocumento? cascata) => cascata is null
+    private static IEnumerable<string?> ModalidadesDoPreenchimento(PreenchimentoNoDocumento? preenchimento) => preenchimento is null
         ? []
-        :
-        [
-            cascata.DestinoFinalCodigo,
-            .. cascata.Destinos.SelectMany(static destino => (string?[])[destino.ModalidadeOrigemCodigo, destino.ModalidadeDestinoCodigo]),
-        ];
+        : [.. preenchimento.OrdemDeOcupacao, .. preenchimento.QuadroDeRemanejamento.OfType<Domain.ProcessosSeletivos.Vagas.LinhaDeclarada>()
+            .SelectMany(static linha => (string?[])[linha.ModalidadeCodigo, .. linha.Destinos ?? []])];
+
+    private static IEnumerable<ReferenciaDeRegraNoDocumento?> RegrasDoPreenchimento(PreenchimentoNoDocumento? preenchimento) =>
+        [preenchimento?.RegraDeOcupacao, preenchimento?.RegraDoQuadroDeRemanejamento, preenchimento?.RegraDoMomentoDoRemanejamento];
 
     private static IEnumerable<ReferenciaDeRegraNoDocumento?> Regras(VagasNoDocumento? vagas, DistribuicaoNoDocumento[] distribuicoes) =>
     [
         .. distribuicoes.Select(static distribuicao => distribuicao.RegraDeDistribuicao),
         .. distribuicoes.Select(static distribuicao => distribuicao.RegraDeAjuste),
-        vagas?.Cascata?.Regra,
+        .. RegrasDoPreenchimento(vagas?.Preenchimento),
         vagas?.Fada?.Regra,
     ];
 }

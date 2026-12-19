@@ -216,7 +216,7 @@ internal sealed class CenarioDosDocumentosDaInscricaoDeTeste
             new CronogramaDeclarado(ConfiguracaoPublicadaDeTeste.Localidade, null, [faseDaInscricao, outraFase]),
             new AvaliacaoDeclarada(conforme.Avaliacao.Etapas, conforme.Avaliacao.CriteriosDesempate, conforme.Avaliacao.Classificacao),
             new VagasDeclaradas(conforme.Vagas.DistribuicaoVagas, new(1, false), conforme.Vagas.Fada is not null,
-                conforme.Vagas.Fada, null, conforme.Vagas.AtendimentoEspecializado),
+                conforme.Vagas.Fada, null, conforme.Vagas.AtendimentoEspecializado, null),
             new ExigenciasDeclaradas([Laudo, Certidao, DeOutraFase], [regraDeLaudo, regraDeCertidao, regraDeOutraFase]),
             new ColetaDeclarada(ConfiguracaoPublicadaDeTeste.CamposDaColeta(conforme.Coleta.Itens, grupos), grupos, conforme.Coleta.Formularios, [],
                 [], [], null),

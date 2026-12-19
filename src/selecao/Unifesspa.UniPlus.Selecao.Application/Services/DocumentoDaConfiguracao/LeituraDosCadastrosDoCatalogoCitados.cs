@@ -41,7 +41,7 @@ public sealed class LeituraDosCadastrosDoCatalogoCitados(
         citadas.Count == 0
             ? new Dictionary<(string Codigo, string Versao), RegraDoCatalogoCitada>()
             : (await regras.ListarPorReferenciasAsync(citadas, cancellationToken).ConfigureAwait(false))
-                .ToDictionary(static regra => (regra.Codigo, regra.Versao), static regra => new RegraDoCatalogoCitada(regra.Tipo, regra.Referencia(), regra.DeclaracaoDaRegra));
+                .ToDictionary(static regra => (regra.Codigo, regra.Versao), static regra => RegraDoCatalogoCitada.De(regra));
 
     private async Task<HashSet<string>> TiposDeAtoAsync(IReadOnlyList<string> codigos, DateOnly dia, CancellationToken cancellationToken) =>
         codigos.Count == 0

@@ -97,6 +97,12 @@ internal static class CadastrosCitadosDoProcessoDeTeste
 
     private static RegraDoCatalogoCitada RegraDoCatalogo(ReferenciaRegra referencia)
     {
+        if (referencia.Codigo == RegrasDoPreenchimentoDeTeste.Ocupacao.Codigo || referencia.Codigo == RegrasDoPreenchimentoDeTeste.Quadro.Codigo
+            || RegrasDoPreenchimentoDeTeste.EhGerada(referencia.Codigo))
+        {
+            return RegrasDoPreenchimentoDeTeste.Citada(referencia);
+        }
+
         RegraCatalogoSeedItem regra = RegraCatalogoSeed.Itens.Single(item => item.Codigo == referencia.Codigo && item.Versao == referencia.Versao);
         using JsonDocument declaracao = JsonDocument.Parse(regra.DeclaracaoDaRegraJson);
 

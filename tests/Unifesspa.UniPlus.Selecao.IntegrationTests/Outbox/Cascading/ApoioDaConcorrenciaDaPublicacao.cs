@@ -48,10 +48,6 @@ internal static class ApoioDaConcorrenciaDaPublicacao
             Peso: 1m, NotaMinima: null, Ordem: 1, Produtos: [], Bancas: [], Recursos: [],
             NotaMaxima: 10m, FormaDeAvaliacao: "OBJETIVA", FaseCodigo: "RESULTADO_FINAL")]);
 
-    internal static DefinirCascataRemanejamentoCommand ComandoCascata(Guid processoId) => new(
-        processoId, RegraCodigo: "REMANEJAMENTO_ORDEM_LEI_12711", RegraVersao: "v1",
-        FallbackCodigo: "AC", Destinos: MatrizLegalCompletaComoInput());
-
     internal static PublicarProcessoSeletivoCommand ComandoPublicar(Guid processoId, Guid documentoId) => new(
         processoId, Numero: null, PeriodoInscricaoInicio: null, PeriodoInscricaoFim: null,
         DocumentoEditalId: documentoId, Ato: DadosDoAtoDeTeste.Padrao);
@@ -102,47 +98,6 @@ internal static class ApoioDaConcorrenciaDaPublicacao
         etapas[0]!["nome"]!.GetValue<string>().Should().Be("Prova Discursiva (revisada)");
     }
 
-    internal static async Task ConferirCascataAsync(CascadingApiFactory api, Guid id, Result definir, Result publicar)
-    {
-        await using AsyncServiceScope scope = api.Services.CreateAsyncScope();
-        UniPlusDbContext db = scope.ServiceProvider.GetRequiredService<UniPlusDbContext>();
-        ProcessoSeletivo processo = await db.ProcessosSeletivos.AsNoTracking()
-            .Include(p => p.Cascata!).ThenInclude(c => c.Destinos).FirstAsync(p => p.Id == id);
-        ConferirCascataDoProcesso(processo, definir);
-        if (publicar.IsFailure)
-        {
-            await ConferirPublicacaoRecusadaAsync(db, id, processo, publicar);
-        }
-        else
-        {
-            processo.Situacao.Should().Be(SituacaoDoProcessoSeletivo.Publicado);
-            await ConferirCascataCongeladaAsync(db, id);
-        }
-    }
-
-    private static void ConferirCascataDoProcesso(ProcessoSeletivo processo, Result definir)
-    {
-        definir.IsSuccess.Should().BeTrue(definir.Error?.Message);
-        processo.Cascata.Should().NotBeNull();
-        processo.Cascata!.Destinos.Should().HaveCount(56);
-    }
-
-    private static async Task ConferirPublicacaoRecusadaAsync(UniPlusDbContext db, Guid id, ProcessoSeletivo processo, Result publicar)
-    {
-        publicar.Error!.Code.Should().Be("ProcessoSeletivo.CascataOrigemAusente");
-        processo.Situacao.Should().Be(SituacaoDoProcessoSeletivo.Rascunho);
-        bool existe = await db.VersoesConfiguracao.AsNoTracking().AnyAsync(v => v.ProcessoSeletivoId == id);
-        existe.Should().BeFalse();
-    }
-
-    private static async Task ConferirCascataCongeladaAsync(UniPlusDbContext db, Guid id)
-    {
-        VersaoConfiguracao versao = await db.VersoesConfiguracao.AsNoTracking().SingleAsync(v => v.ProcessoSeletivoId == id);
-        JsonObject cascata = JsonNode.Parse(versao.ConfiguracaoCongelada)!["ordemDeRemanejamento"]!.AsObject();
-        cascata["presente"]!.GetValue<bool>().Should().BeTrue();
-        cascata["ordens"]!.AsArray().Should().HaveCount(8);
-    }
-
     /// <summary>
     /// A oferta federal completa (Lei 12.711), SEM a cascata que ela exige —
     /// <c>ProcessoSeletivoPublicacaoSeeder.NovoProcessoComOfertaFederalECascata(nome,
@@ -175,14 +130,4 @@ internal static class ApoioDaConcorrenciaDaPublicacao
         return documento;
     }
 
-    /// <summary>
-    /// A matriz legal completa (8×7), fallback AC, como <c>DestinoRemanejamentoInput</c> —
-    /// mesma forma exigida pelo <c>declaracao_da_regra</c> congelado de <c>REMANEJAMENTO_ORDEM_LEI_12711
-    /// v1</c> (cascata de remanejamento de cotas, UNI-REQ-0056, validada pelo handler): cada origem lista as outras 7 federais,
-    /// na ordem de <see cref="ModalidadesFederaisLei12711.Codigos"/>.
-    /// </summary>
-    private static List<DestinoRemanejamentoInput> MatrizLegalCompletaComoInput() =>
-        [.. ModalidadesFederaisLei12711.Codigos.SelectMany(static origem =>
-            ModalidadesFederaisLei12711.Codigos.Where(destino => destino != origem)
-                .Select((destino, indice) => new DestinoRemanejamentoInput(origem, indice + 1, destino)))];
 }

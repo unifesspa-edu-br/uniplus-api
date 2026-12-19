@@ -31,15 +31,6 @@ using static Unifesspa.UniPlus.Selecao.Domain.UnitTests.Entities.ApoioDosItensAc
 
 public sealed class ConformidadePublicabilidadeEstruturalDerivacaoEContraprovaTests
 {
-    private static readonly string[] ItensDeCascata =
-    [
-        "cascata_modalidade_fora_do_regime_federal",
-        "cascata_origem_ausente",
-        "cascata_fallback_nao_ofertado",
-        "cascata_origem_nao_segue_cascata",
-        "cascata_destino_desconhecido",
-    ];
-
     [Fact(DisplayName = "Pré-canonicalização: o derivado booleano é escalar, e IGUAL a verdadeiro e a falso separa cota de ação afirmativa")]
     public void PreCanon_DerivadoBooleano_ProvaExclusao()
     {
@@ -311,15 +302,4 @@ public sealed class ConformidadePublicabilidadeEstruturalDerivacaoEContraprovaTe
         resultado.IsSuccess.Should().BeTrue(resultado.Error?.Message);
     }
 
-    [Fact(DisplayName = "Contraprova: cascata não aplicável (nenhuma modalidade SegueCascata) mantém os cinco itens de cascata Ok")]
-    public void Contraprova_CascataNaoAplicavel_ChecklistVerde()
-    {
-        ProcessoSeletivo processo = ProcessoConforme(); // modalidade única AC, null
-
-        IReadOnlyList<ItemConformidade> checklist = Checklist(processo);
-        foreach (string item in ItensDeCascata)
-        {
-            checklist.Should().Contain(i => i.Codigo == item && i.Ok, $"cascata não se aplica — \"{item}\" não pode ficar vermelho");
-        }
-    }
 }

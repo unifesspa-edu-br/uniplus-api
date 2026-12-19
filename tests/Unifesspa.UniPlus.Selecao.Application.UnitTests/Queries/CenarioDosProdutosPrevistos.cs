@@ -82,7 +82,7 @@ internal sealed class CenarioDosProdutosPrevistos
             new CronogramaDeclarado(ConfiguracaoPublicadaDeTeste.Localidade, null, fases, conferencias),
             new AvaliacaoDeclarada(etapas ?? [.. processo.Etapas], [.. processo.CriteriosDesempate], processo.Classificacao!),
             new VagasDeclaradas([.. processo.DistribuicaoVagas], new(1, false), processo.Fada is not null,
-                processo.Fada, null, processo.AtendimentoEspecializado!),
+                processo.Fada, null, processo.AtendimentoEspecializado!, null),
             new ExigenciasDeclaradas([.. processo.DocumentosExigidos], []),
             new ColetaDeclarada([], [], [], [],
                 [], [], null),

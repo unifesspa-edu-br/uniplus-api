@@ -133,10 +133,7 @@ public sealed class DerivacoesDaOfertaPublicadaEndpointTests(CascadingFixture fi
         PredicadoDnf regra = PredicadoDnf.CriarDeCondicoesAgrupadas(condicoes).Value!;
         ConfiguracaoDistribuicaoVagas oferta = OfertaFederal(processo.DistribuicaoVagas.Single().OfertaCursoOrigemId, regra, regras);
         processo.DefinirDistribuicaoVagas([oferta], DadosDeModalidadeDeTeste.DoCatalogo).IsSuccess.Should().BeTrue();
-        ConfiguracaoCascataRemanejamento cascata = ConfiguracaoCascataRemanejamento.Criar(regras[CriterioDeRemanejamento.OrdemDaLei12711.Codigo()], "AC",
-            [.. ModalidadesFederaisLei12711.Codigos.SelectMany(static origem => ModalidadesFederaisLei12711.Codigos.Where(destino => destino != origem)
-                .Select((destino, ordem) => DestinoRemanejamento.Criar(origem, ordem + 1, destino).Value!))]).Value!;
-        processo.DefinirCascataRemanejamento(cascata).IsSuccess.Should().BeTrue();
+        processo.DefinirPreenchimentoDasVagas(PreenchimentoFederalDeTeste.Criar()).IsSuccess.Should().BeTrue();
         PublicoDasEtapasDeTeste.DeclararBancas(processo, substituir: true);
     }
 

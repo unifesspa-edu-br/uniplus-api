@@ -31,7 +31,7 @@ using Xunit;
 
 internal static class ApoioDoEnvelopeCodec
 {
-    internal const string SchemaCorrente = "0.0.64";
+    internal const string SchemaCorrente = "0.0.65";
 
     internal static (ProcessoSeletivo Processo, FaseCronograma Fase) ProcessoDeInscricao(string titulo)
     {
@@ -164,6 +164,7 @@ internal static class ApoioDoEnvelopeCodec
             new EntradaCanonicalizacao(processo, envelope.Dados, envelope.HashDocumento, FusoInstitucional.ZoneId, envelope.Retificacao, envelope.Conformidade, DadosDeCatalogo: envelope.DadosDeCatalogo)
             {
                 OrdemDosFormularios = [.. envelope.Configuracao.Coleta.Formularios.Select(formulario => formulario.Codigo)],
+                ConfiguracaoPublicada = envelope.Configuracao,
             });
 
         return recodificado;

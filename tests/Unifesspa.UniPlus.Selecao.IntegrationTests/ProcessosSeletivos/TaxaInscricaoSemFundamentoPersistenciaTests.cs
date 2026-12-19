@@ -108,6 +108,7 @@ public sealed class TaxaInscricaoSemFundamentoPersistenciaTests : IClassFixture<
             .Should().ContainSingle(i => i.Codigo == "taxa_inscricao_sem_fundamento_de_isencao")
             .Which.Ok.Should().BeTrue();
 
+        Outbox.Cascading.PreenchimentoFederalDeTeste.DeclararConformeDistribuicao(processo);
         Result<VersaoConfiguracao> publicacao = Publicar(processo);
 
         publicacao.IsSuccess.Should().BeTrue(publicacao.Error?.Message);

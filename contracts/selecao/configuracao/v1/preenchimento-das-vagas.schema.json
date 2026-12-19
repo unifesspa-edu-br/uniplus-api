@@ -1,0 +1,48 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://uniplus.unifesspa.edu.br/contracts/selecao/configuracao/v1/preenchimento-das-vagas.schema.json",
+  "title": "Preenchimento das vagas",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "regraDeOcupacao": {
+      "$ref": "comuns.schema.json#/$defs/referenciaDeRegra"
+    },
+    "ordemDeOcupacao": {
+      "type": "array",
+      "items": {
+        "$ref": "comuns.schema.json#/$defs/codigoDeCadastro",
+        "maxLength": 60
+      }
+    },
+    "regraDoQuadroDeRemanejamento": {
+      "$ref": "comuns.schema.json#/$defs/referenciaDeRegra"
+    },
+    "quadroDeRemanejamento": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "modalidadeCodigo"
+        ],
+        "properties": {
+          "modalidadeCodigo": {
+            "$ref": "comuns.schema.json#/$defs/codigoDeCadastro",
+            "maxLength": 60
+          },
+          "destinos": {
+            "type": "array",
+            "items": {
+              "$ref": "comuns.schema.json#/$defs/codigoDeCadastro",
+              "maxLength": 60
+            }
+          }
+        }
+      }
+    },
+    "regraDoMomentoDoRemanejamento": {
+      "$ref": "comuns.schema.json#/$defs/referenciaDeRegra"
+    }
+  }
+}
