@@ -5217,11 +5217,6 @@
       "titulo": "O município informado não existe no Geo"
     },
     {
-      "codigo": "uniplus.selecao.configuracao_cascata_remanejamento.campos_obrigatorios",
-      "status": 422,
-      "titulo": "RegraCodigo, RegraVersao, FallbackCodigo e Destinos precisam estar todos presentes ou todos ausentes"
-    },
-    {
       "codigo": "uniplus.selecao.configuracao_cascata_remanejamento.codigo_invalido",
       "status": 422,
       "titulo": "Código de modalidade fora do formato aceito ou acima de 60 caracteres"
@@ -5247,11 +5242,6 @@
       "titulo": "O código de fallback é obrigatório e precisa casar com o vocabulário de modalidade"
     },
     {
-      "codigo": "uniplus.selecao.configuracao_cascata_remanejamento.matriz_divergente_da_regra",
-      "status": 422,
-      "titulo": "A ordem de remanejamento informada diverge da declaração da regra referenciada"
-    },
-    {
       "codigo": "uniplus.selecao.configuracao_cascata_remanejamento.ordem_duplicada_na_origem",
       "status": 422,
       "titulo": "A mesma origem tem mais de um destino na mesma posição de ordem"
@@ -5270,16 +5260,6 @@
       "codigo": "uniplus.selecao.configuracao_cascata_remanejamento.origem_igual_ao_destino",
       "status": 422,
       "titulo": "Uma modalidade não pode remanejar para si mesma"
-    },
-    {
-      "codigo": "uniplus.selecao.configuracao_cascata_remanejamento.regra_nao_encontrada",
-      "status": 422,
-      "titulo": "Regra de remanejamento não encontrada no catálogo de regras"
-    },
-    {
-      "codigo": "uniplus.selecao.configuracao_cascata_remanejamento.regra_tipo_invalido",
-      "status": 422,
-      "titulo": "A regra referenciada não é uma regra de remanejamento"
     },
     {
       "codigo": "uniplus.selecao.configuracao_cascata_remanejamento.sem_destinos",
@@ -7892,6 +7872,111 @@
       "titulo": "Não foi possível conferir se o processo seletivo está atualizado"
     },
     {
+      "codigo": "uniplus.selecao.preenchimento_das_vagas.codigo_de_modalidade_invalido",
+      "status": 422,
+      "titulo": "Código de modalidade inválido"
+    },
+    {
+      "codigo": "uniplus.selecao.preenchimento_das_vagas.destino_fora_do_conjunto",
+      "status": 422,
+      "titulo": "Destino fora do conjunto"
+    },
+    {
+      "codigo": "uniplus.selecao.preenchimento_das_vagas.destino_igual_a_modalidade",
+      "status": 422,
+      "titulo": "Destino igual à modalidade"
+    },
+    {
+      "codigo": "uniplus.selecao.preenchimento_das_vagas.destino_repetido",
+      "status": 422,
+      "titulo": "Destino repetido na linha"
+    },
+    {
+      "codigo": "uniplus.selecao.preenchimento_das_vagas.linha_diverge_da_regra",
+      "status": 422,
+      "titulo": "Linha diferente da regra"
+    },
+    {
+      "codigo": "uniplus.selecao.preenchimento_das_vagas.linha_diverge_do_cadastro_da_modalidade",
+      "status": 422,
+      "titulo": "Linha diferente do cadastro da modalidade"
+    },
+    {
+      "codigo": "uniplus.selecao.preenchimento_das_vagas.linha_repetida",
+      "status": 422,
+      "titulo": "Modalidade repetida no quadro"
+    },
+    {
+      "codigo": "uniplus.selecao.preenchimento_das_vagas.modalidade_nao_ofertada",
+      "status": 422,
+      "titulo": "Modalidade não ofertada"
+    },
+    {
+      "codigo": "uniplus.selecao.preenchimento_das_vagas.modalidade_ofertada_sem_linha",
+      "status": 422,
+      "titulo": "Modalidade ofertada sem linha"
+    },
+    {
+      "codigo": "uniplus.selecao.preenchimento_das_vagas.modalidade_ofertada_sem_posicao",
+      "status": 422,
+      "titulo": "Modalidade ofertada sem posição"
+    },
+    {
+      "codigo": "uniplus.selecao.preenchimento_das_vagas.modalidade_repetida_na_ordem",
+      "status": 422,
+      "titulo": "Modalidade repetida na ordem de ocupação"
+    },
+    {
+      "codigo": "uniplus.selecao.preenchimento_das_vagas.nao_declarado",
+      "status": 422,
+      "titulo": "Declare o preenchimento das vagas"
+    },
+    {
+      "codigo": "uniplus.selecao.preenchimento_das_vagas.ordem_de_ocupacao_obrigatoria",
+      "status": 422,
+      "titulo": "Informe a ordem de ocupação"
+    },
+    {
+      "codigo": "uniplus.selecao.preenchimento_das_vagas.ordem_de_remanejamento_antiga_nao_aceita",
+      "status": 422,
+      "titulo": "Ordem de remanejamento antiga não aceita"
+    },
+    {
+      "codigo": "uniplus.selecao.preenchimento_das_vagas.ordem_diverge_da_regra",
+      "status": 422,
+      "titulo": "Ordem de ocupação diferente da regra"
+    },
+    {
+      "codigo": "uniplus.selecao.preenchimento_das_vagas.quadro_de_remanejamento_obrigatorio",
+      "status": 422,
+      "titulo": "Informe o quadro de remanejamento"
+    },
+    {
+      "codigo": "uniplus.selecao.preenchimento_das_vagas.regra_de_conjunto_aberto_sem_oferta_aberta",
+      "status": 422,
+      "titulo": "Regra incompatível com as ofertas"
+    },
+    {
+      "codigo": "uniplus.selecao.preenchimento_das_vagas.regra_de_ocupacao_obrigatoria",
+      "status": 422,
+      "titulo": "Informe a regra de ocupação"
+    },
+    {
+      "codigo": "uniplus.selecao.preenchimento_das_vagas.regra_de_tipo_diferente",
+      "status": 422,
+      "titulo": "Regra de tipo diferente"
+    },
+    {
+      "codigo": "uniplus.selecao.preenchimento_das_vagas.regra_do_quadro_obrigatoria",
+      "status": 422,
+      "titulo": "Informe a regra do quadro de remanejamento"
+    },
+    {
+      "codigo": "uniplus.selecao.preenchimento_das_vagas.regra_nao_encontrada",
+      "status": 422,
+      "titulo": "Regra não encontrada"
+    },
+    {
       "codigo": "uniplus.selecao.processo_seletivo.acao_quando_indeferido_divergente",
       "status": 422,
       "titulo": "O mesmo código de modalidade não pode ter ações divergentes de vaga quando indeferido em ofertas distintas do processo"
@@ -7932,29 +8017,9 @@
       "titulo": "Não há calendário de dias úteis vigente cadastrado"
     },
     {
-      "codigo": "uniplus.selecao.processo_seletivo.cascata_destino_desconhecido",
-      "status": 422,
-      "titulo": "A cascata declara destino que não é modalidade selecionada em nenhuma oferta do processo"
-    },
-    {
-      "codigo": "uniplus.selecao.processo_seletivo.cascata_fallback_nao_selecionado_na_oferta",
-      "status": 422,
-      "titulo": "O fallback (ou o destino resolvível) da cascata não é modalidade selecionada na oferta"
-    },
-    {
       "codigo": "uniplus.selecao.processo_seletivo.cascata_fora_do_regime_federal",
       "status": 422,
       "titulo": "Uma modalidade com a regra 'Segue a ordem de remanejamento' está numa oferta que não usa regra de distribuição do ramo federal (Lei 12.711)"
-    },
-    {
-      "codigo": "uniplus.selecao.processo_seletivo.cascata_origem_ausente",
-      "status": 422,
-      "titulo": "Uma modalidade com a regra 'Segue a ordem de remanejamento' não tem sequência de destinos declarada na cascata do processo"
-    },
-    {
-      "codigo": "uniplus.selecao.processo_seletivo.cascata_origem_nao_segue_cascata",
-      "status": 422,
-      "titulo": "A cascata declara origem que nenhuma oferta do processo marca com a regra 'Segue a ordem de remanejamento'"
     },
     {
       "codigo": "uniplus.selecao.processo_seletivo.condicao_atendimento_referenciada_por_exigencia_viva",
@@ -9089,7 +9154,7 @@
     {
       "codigo": "uniplus.selecao.retificacao.alteracao_ainda_nao_aceita",
       "status": 422,
-      "titulo": "A retificação aceita mudanças no início e no fim de fases e etapas, pré-análise e público de etapa em fase não iniciada, inclusão e retirada de exigências de documento, inclusão de novas fases e etapas ao fim com seus motivos, inclusão de bancas novas, retirada de banca sem designação de pessoa em fase ou etapa não iniciada, composição, modo de decisão, itens de conferência e declaração de impedimento de quem avaliou de bancas mantidas em fase não iniciada, modalidades da convocação atendidas por essas bancas, banca responsável de item de publicação prevista em fase não iniciada e sem publicação do item, lista de assinantes de fase, enquanto nenhum item atingido tiver sido publicado, inclusão de formulário ao fim, retirada de formulário facultativo e mudança de formulário facultativo para obrigatório, mudança da opção de enviar com o cadastro em análise em formulário de fase não concluída e declaração de manifestação de interesse quando não prevista"
+      "titulo": "A retificação aceita mudanças no início e no fim de fases e etapas, pré-análise e público de etapa em fase não iniciada, inclusão e retirada de exigências de documento, inclusão de novas fases e etapas ao fim com seus motivos, inclusão de bancas novas, retirada de banca sem designação de pessoa em fase ou etapa não iniciada, composição, modo de decisão, itens de conferência e declaração de impedimento de quem avaliou de bancas mantidas em fase não iniciada, modalidades da convocação atendidas por essas bancas, banca responsável de item de publicação prevista em fase não iniciada e sem publicação do item, lista de assinantes de fase, enquanto nenhum item atingido tiver sido publicado, inclusão de formulário ao fim, retirada de formulário facultativo e mudança de formulário facultativo para obrigatório, mudança da opção de enviar com o cadastro em análise em formulário de fase não concluída e declaração de manifestação de interesse quando não prevista e troca da ordem de remanejamento pela declaração do preenchimento das vagas"
     },
     {
       "codigo": "uniplus.selecao.retificacao.banca_com_designacao_nao_sai",
@@ -9180,6 +9245,11 @@
       "codigo": "uniplus.selecao.retificacao.prorrogacao_com_fase_posterior_iniciada",
       "status": 422,
       "titulo": "A fase concluída não é prorrogada depois que uma fase posterior começou"
+    },
+    {
+      "codigo": "uniplus.selecao.retificacao.remanejamento_publicado_alterado",
+      "status": 422,
+      "titulo": "Remanejamento publicado alterado"
     },
     {
       "codigo": "uniplus.selecao.retificacao.termino_da_inscricao_antecipado",
