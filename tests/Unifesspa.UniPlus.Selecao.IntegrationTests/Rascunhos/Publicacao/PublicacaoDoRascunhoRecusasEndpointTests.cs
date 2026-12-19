@@ -103,17 +103,18 @@ public sealed class PublicacaoDoRascunhoRecusasEndpointTests : IAsyncLifetime, I
           {"codigo":"2023","rotulo":"2023"},{"codigo":"2023","rotulo":"2023"}],"quantidadeMaximaDeEscolhas":3}]
         """);
 
-    [Fact(DisplayName = "A cascata de remanejamento com regra inexistente responde 422 sem repetir o mesmo problema no mesmo ponteiro, e o rascunho continua")]
-    public async Task Publicar_CascataInvalida_422SemCausaRepetida()
+    [Fact(DisplayName = "A ordem de remanejamento antiga é recusada sem repetir a causa, e o rascunho continua")]
+    public async Task Publicar_OrdemAntiga_422SemCausaRepetida()
     {
         RascunhoPronto rascunho = await _cenario.CriarRascunhoCompletoAsync(
-            Diogo, ComRegraDeRemanejamentoInexistente);
+            Diogo, ComOrdemDeRemanejamentoAntiga);
 
         using HttpResponseMessage resposta = await _cenario.PublicarAsync(Diogo, rascunho);
 
         resposta.StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity);
         JsonElement[] erros = [.. (await Corpo(resposta)).GetProperty("errors").EnumerateArray()];
-        erros.Should().NotBeEmpty();
+        erros.Should().ContainSingle(erro => Campo(erro, "field") == "/ordemDeRemanejamento"
+            && Campo(erro, "code") == "uniplus.selecao.preenchimento_das_vagas.ordem_de_remanejamento_antiga_nao_aceita");
         erros.GroupBy(erro => (Campo(erro, "field"), Campo(erro, "code")))
             .Where(grupo => grupo.Count() > 1)
             .Select(grupo => grupo.Key)
@@ -166,10 +167,10 @@ public sealed class PublicacaoDoRascunhoRecusasEndpointTests : IAsyncLifetime, I
         await RascunhoDeveContinuarNaRevisao1Async(rascunho);
     }
 
-    private static void ComRegraDeRemanejamentoInexistente(JsonObject documento) =>
+    private static void ComOrdemDeRemanejamentoAntiga(JsonObject documento) =>
         documento["ordemDeRemanejamento"] = new JsonObject
         {
-            ["regra"] = new JsonObject { ["codigo"] = "REGRA_QUE_NAO_EXISTE", ["versao"] = "v1" },
+            ["regra"] = new JsonObject { ["codigo"] = "REMANEJAMENTO_ORDEM_LEI_12711", ["versao"] = "v1" },
             ["destinoFinalCodigo"] = "AC",
             ["destinos"] = new JsonArray(),
         };

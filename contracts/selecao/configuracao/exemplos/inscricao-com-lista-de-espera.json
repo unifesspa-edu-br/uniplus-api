@@ -132,8 +132,7 @@
       "regraAjuste": {"codigo": "AJUSTE_VAGAS_ARTIGO_11_PARAGRAFO_UNICO", "versao": "v1"},
       "referenciaDemograficaCodigo": "CENSO_2022",
       "modalidades": [
-        {"codigo": "AC", "descricao": "Ampla concorrência"},
-        {"codigo": "LB_PPI", "descricao": "Escola pública, baixa renda, pretos, pardos e indígenas"}
+        {"codigo": "AC", "descricao": "Ampla concorrência"}, {"codigo": "LB_PPI", "descricao": "Escola pública, baixa renda, pretos, pardos e indígenas"}, {"codigo": "LI_EP"}, {"codigo": "LI_PCD"}, {"codigo": "LI_Q"}, {"codigo": "LI_PPI"}, {"codigo": "LB_EP"}, {"codigo": "LB_PCD"}, {"codigo": "LB_Q"}
       ],
       "cursoNome": "Engenharia Civil",
       "cursoGrau": "Bacharelado",
@@ -143,10 +142,13 @@
       "totalDeVagasDoEdital": 40
     }
   ],
-  "ordemDeRemanejamento": {
-    "regra": {"codigo": "REMANEJAMENTO_ORDEM_LEI_12711", "versao": "v1"},
-    "destinoFinalCodigo": "AC",
-    "destinos": [{"modalidadeOrigemCodigo": "LB_PPI", "modalidadeDestinoCodigo": "AC"}]
+  "preenchimentoDasVagas": {
+    "regraDeOcupacao": {"codigo": "OCUPACAO_LEI_12711", "versao": "v1"},
+    "ordemDeOcupacao": ["AC", "LI_EP", "LI_PCD", "LI_Q", "LI_PPI", "LB_EP", "LB_PCD", "LB_Q", "LB_PPI"],
+    "regraDoQuadroDeRemanejamento": {"codigo": "QUADRO_REMANEJAMENTO_LEI_12711", "versao": "v1"},
+    "quadroDeRemanejamento": [
+      {"modalidadeCodigo": "AC"}, {"modalidadeCodigo": "LI_EP", "destinos": ["LB_PPI", "LB_Q", "LB_PCD", "LB_EP", "LI_PPI", "LI_Q", "LI_PCD", "AC"]}, {"modalidadeCodigo": "LI_PCD", "destinos": ["LB_PPI", "LB_Q", "LB_PCD", "LB_EP", "LI_PPI", "LI_Q", "LI_EP", "AC"]}, {"modalidadeCodigo": "LI_Q", "destinos": ["LB_PPI", "LB_Q", "LB_PCD", "LB_EP", "LI_PPI", "LI_PCD", "LI_EP", "AC"]}, {"modalidadeCodigo": "LI_PPI", "destinos": ["LB_PPI", "LB_Q", "LB_PCD", "LB_EP", "LI_Q", "LI_PCD", "LI_EP", "AC"]}, {"modalidadeCodigo": "LB_EP", "destinos": ["LB_PPI", "LB_Q", "LB_PCD", "LI_PPI", "LI_Q", "LI_PCD", "LI_EP", "AC"]}, {"modalidadeCodigo": "LB_PCD", "destinos": ["LB_PPI", "LB_Q", "LB_EP", "LI_PPI", "LI_Q", "LI_PCD", "LI_EP", "AC"]}, {"modalidadeCodigo": "LB_Q", "destinos": ["LB_PPI", "LB_PCD", "LB_EP", "LI_PPI", "LI_Q", "LI_PCD", "LI_EP", "AC"]}, {"modalidadeCodigo": "LB_PPI", "destinos": ["LB_Q", "LB_PCD", "LB_EP", "LI_PPI", "LI_Q", "LI_PCD", "LI_EP", "AC"]}
+    ]
   },
   "cronograma": {
     "fases": [
