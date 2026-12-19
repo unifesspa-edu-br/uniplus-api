@@ -64,7 +64,7 @@ public sealed class TipoBancaTests
         r.Error!.Code.Should().Be(TipoBancaErrorCodes.CodigoObrigatorio);
     }
 
-    // ── Domínio canônico ───────────────────────────────────────────────────────
+    // ── Domínio do vocabulário ───────────────────────────────────────────────────────
 
     [Fact(DisplayName = "Código bem-formado fora do vocabulário é rejeitado")]
     public void Criar_CodigoForaDoConjuntoCanonico_Falha()
@@ -75,7 +75,7 @@ public sealed class TipoBancaTests
         r.Error!.Code.Should().Be(TipoBancaErrorCodes.CodigoForaDoConjuntoCanonico);
     }
 
-    [Fact(DisplayName = "Mensagem de código fora do conjunto canônico não ecoa o valor submetido")]
+    [Fact(DisplayName = "Mensagem de código fora do vocabulário não ecoa o valor submetido")]
     public void Criar_CodigoForaDoConjuntoCanonico_NaoEcoaValorSubmetidoNaMensagem()
     {
         Result<TipoBanca> r = Criar(codigo: "BANCA_LOGISTICA_MUITO_ESPECIFICA");
@@ -95,6 +95,7 @@ public sealed class TipoBancaTests
     [InlineData("BANCA_IMPORTACAO_NOTAS_INEP", TipoDeBanca.ImportacaoDasNotasDoInep)]
     [InlineData("BANCA_IMPORTACAO_CANDIDATOS", TipoDeBanca.ImportacaoDeCandidatos)]
     [InlineData("BANCA_ANALISE_RECURSOS_SEGUNDA_INSTANCIA", TipoDeBanca.AnaliseDeRecursosDeSegundaInstancia)]
+    [InlineData("BANCA_AVALIACAO_CLASSIFICACAO", TipoDeBanca.AvaliadoraDaClassificacao)]
     [InlineData("BANCA_PRE_ANALISE_DOCUMENTAL", TipoDeBanca.PreAnaliseDocumental)]
     public void Criar_CodigoDoVocabulario_Aceita(string codigo, TipoDeBanca esperado)
     {
@@ -115,7 +116,7 @@ public sealed class TipoBancaTests
             + "Banca de análise de recursos; Banca de heteroidentificação; "
             + "Banca de avaliação biopsicossocial; Banca de homologação das inscrições; "
             + "Banca de importação das notas do INEP; Banca de importação de candidatos; "
-            + "Banca de análise de recursos de 2ª instância; Banca de pré-análise documental.");
+            + "Banca de análise de recursos de 2ª instância; Banca de pré-análise documental; Banca avaliadora da classificação.");
         r.Error!.Message.Should().NotContain("BANCA_LOGISTICA");
     }
 
@@ -198,7 +199,7 @@ public sealed class TipoBancaTests
     /// demais violações — paridade com o FluentValidation removido, que reportava
     /// cada campo em separado.
     /// </summary>
-    [Fact(DisplayName = "Código fora do canônico e nome ausente ao mesmo tempo acumulam as duas violações rotuladas")]
+    [Fact(DisplayName = "Código fora do vocabulário e nome ausente ao mesmo tempo acumulam as duas violações rotuladas")]
     public void Criar_CodigoForaDoCanonicoENomeAusente_AcumulaAsDuasViolacoesRotuladas()
     {
         Result<TipoBanca> r = TipoBanca.Criar("BANCA_LOGISTICA", Declaracao(nome: ""));
@@ -251,6 +252,17 @@ public sealed class TipoBancaTests
         b.Id.Should().Be(idOriginal, "o Id é imutável");
         b.Nome.Should().Be("Banca de recursos (novo)");
         b.FaseTipica.Should().Be("Recursos");
+    }
+
+    [Fact(DisplayName = "A banca avaliadora da classificação julga a classificação")]
+    public void Criar_AvaliadoraDaClassificacao_Aceita()
+    {
+        DeclaracaoDoTipoDeBanca declaracao = new(
+            "Banca avaliadora da classificação", Papel: "AVALIA_O_MERITO", ExigeDuasOuMaisBancas: false,
+            EncerraRecursoNaPrimeiraInstancia: false, TiposDeDecisaoJulgados: ["CLASSIFICACAO"]);
+        Result<TipoBanca> resultado = TipoBanca.Criar("BANCA_AVALIACAO_CLASSIFICACAO", declaracao);
+        resultado.IsSuccess.Should().BeTrue();
+        resultado.Value!.Atuacao.TiposDeDecisaoJulgados.Should().Contain(TipoMotivoDeDecisao.Classificacao);
     }
 
     // ── Papel, marcas e tipos de decisão ───────────────────────────────────────

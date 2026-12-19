@@ -92,9 +92,9 @@ Limite da classificação por linha nas seções 3.6 e 3.10: ela foi feita por p
 
 ## 3. Vocabulário 1: tipo de fase
 
-### 3.1 Os quatorze códigos
+### 3.1 Levantamento histórico dos quatorze códigos
 
-Origem única do conjunto: `TipoFaseCatalogo.Descritos` (`src/configuracao/Unifesspa.UniPlus.Configuracao.Domain/Enums/TipoFaseCatalogo.cs`), que deriva `Codigos`. O cadastro (`configuracao.tipos_de_fase`, semeado por `TipoFaseSeed` e pela migração `SemeiaTiposFase`) referencia cada um deles; nome, descrição e sinalizadores são editáveis, e o código não é.
+Origem única do conjunto: `TipoFaseCatalogo.Descritos` (`src/configuracao/Unifesspa.UniPlus.Configuracao.Domain/Enums/TipoFaseCatalogo.cs`), que deriva `Codigos`. O vocabulário atual tem quinze códigos. O cadastro (`configuracao.tipos_de_fase`) é semeado por `TipoFaseSeed` e pela migração `SemeiaTiposFase`; `IMPORTACAO_NOTAS_INEP` é cadastrado pelo endpoint administrativo, sem semente. Nome, descrição e sinalizadores são editáveis, e o código não é.
 
 | Código atual | Código novo ou mantido | Ação |
 |---|---|---|
@@ -119,7 +119,7 @@ Origem única do conjunto: `TipoFaseCatalogo.Descritos` (`src/configuracao/Unife
 
 | O que | Natureza | Observação |
 |---|---|---|
-| Conjunto de códigos de fase (`TipoFaseCatalogo.Codigos`) | fechado em código | Guarda do domínio (`TipoFase.EhCanonico`), validator e CHECKs do banco derivam dele. Renomear o código é mudar o catálogo e uma migração nova |
+| Conjunto de códigos de fase (`TipoFaseCatalogo.Codigos`) | fechado em código | Guarda do domínio (`TipoFase.EhDoVocabulario`), validator e CHECKs do banco derivam dele. Renomear o código é mudar o catálogo e uma migração nova |
 | Linha do cadastro (`tipos_de_fase`: nome, descrição, unidade sugerida, `permite_pedido_de_reenvio`, `coleta_inscricao` e demais sinalizadores) | cadastro configurável | Edita-se sem deploy. O sinalizador `permite_pedido_de_reenvio` vale para qualquer tipo de fase; não há lista fixa de códigos |
 | Aresta de precedência (`precedencias_entre_fases`) | cadastro configurável, com seed de quatro arestas | Cita códigos de fase por valor, sem chave estrangeira |
 | Fase do cronograma de um processo (`fases_cronograma`) | snapshot congelado na publicação | Copia o código por valor; a decisão de publicação lê o snapshot, nunca o cadastro vivo |
@@ -138,8 +138,8 @@ O mapa não cria regra por código de fase. As regras por código que já existe
 | 5 | idem | linhas 113 e 119 | seed de `HABILITACAO` e `HOMOLOGACAO_RESULTADO_FINAL` | manter (PA-1 para o primeiro) |
 | 6 | `.../Persistence/Seed/PrecedenciaFaseSeed.cs` | linha 30 | aresta `INSCRICAO` para `HOMOLOGACAO` | renomear a sucessora; a aresta continua existindo |
 | 7 | idem | linhas 33, 34 e 35 | arestas com `HABILITACAO` e `HOMOLOGACAO_RESULTADO_FINAL` | manter (PA-1 para as duas primeiras) |
-| 8 | `.../Persistence/Configurations/TipoFaseConfiguration.cs` | `ConfigurarChecks`, `HasData` | CHECK `ck_tipos_de_fase_codigo_canonico` e a semente (o CHECK da complementação saiu), todos gerados do catálogo e do `TipoFaseSeed` | derivado; a #2322 traz a migração que troca o código em dados e CHECKs |
-| 9 | `.../Persistence/Configurations/PrecedenciaFaseConfiguration.cs` | `ConfigurarChecks`, `HasData` | CHECKs `ck_precedencias_entre_fases_antecessora_canonica` e `ck_precedencias_entre_fases_sucessora_canonica` e a semente | derivado; mesma migração |
+| 8 | `.../Persistence/Configurations/TipoFaseConfiguration.cs` | `ConfigurarChecks`, `HasData` | CHECK `ck_tipos_de_fase_codigo_do_vocabulario` e a semente (o CHECK da complementação saiu), todos gerados do catálogo e do `TipoFaseSeed` | derivado; a #2322 traz a migração que troca o código em dados e CHECKs |
+| 9 | `.../Persistence/Configurations/PrecedenciaFaseConfiguration.cs` | `ConfigurarChecks`, `HasData` | CHECKs `ck_precedencias_entre_fases_antecessora_do_vocabulario` e `ck_precedencias_entre_fases_sucessora_do_vocabulario` e a semente | derivado; mesma migração |
 | 10 | `src/configuracao/Unifesspa.UniPlus.Configuracao.Contracts/TipoFaseSnapshot.cs` | comentário do parâmetro `Codigo` (linha 20) | exemplo `"HOMOLOGACAO"` | renomear o exemplo |
 | 11 | `src/selecao/Unifesspa.UniPlus.Selecao.Domain/Entities/FaseCronograma.cs` | comentário de `Codigo` (linha 62) | exemplo `"HOMOLOGACAO"` | renomear o exemplo |
 | 12 | idem | `FinalidadesQueAtende` (linha 112) | compara `Codigo` com `FormularioProcesso.CodigoFaseHabilitacao` para decidir que a fase atende a finalidade `Habilitacao` | manter; ponto em aberto para o líder técnico (PA-3) |
@@ -149,7 +149,7 @@ O mapa não cria regra por código de fase. As regras por código que já existe
 | 16 | idem | `PoliticaDaHeteroidentificacao`, `PoliticaDaAvaliacaoBiopsicossocial`, `PoliticaDaClassificacao` | `HETEROIDENTIFICACAO`, `AVALIACAO_BIOPSICOSSOCIAL`, `CLASSIFICACAO` | manter; PA-3 |
 | 17 | `src/configuracao/Unifesspa.UniPlus.Configuracao.Infrastructure/Persistence/Seed/SementePsrMedicina2027.cs` | `PontoHabilitacao` (linha 47) | `"HABILITACAO"` como ponto de resolução de cinco fatos semeados da habilitação (linhas 198 a 225) | manter; PA-1. O ponto de resolução é um código de fase gravado em `fato_candidato.ponto_resolucao` (seção 7) |
 | 18 | `.../Persistence/Seed/DadoCandidatoSeed.cs` | `PontoResolucaoInscricao` (linha 61) | `"INSCRICAO"` | manter |
-| 19 | `src/configuracao/Unifesspa.UniPlus.Configuracao.Domain/Entities/DadoCandidato.cs` | `ValidarPontoResolucao` (linha 259) e checagem de precedência (linha 554) | valida o ponto contra `TipoFaseCatalogo.EhCanonico`; sem literal | derivado |
+| 19 | `src/configuracao/Unifesspa.UniPlus.Configuracao.Domain/Entities/DadoCandidato.cs` | `ValidarPontoResolucao` (linha 259) e checagem de precedência (linha 554) | valida o ponto contra `TipoFaseCatalogo.EhDoVocabulario`; sem literal | derivado |
 | 20 | `src/configuracao/.../Entities/ModeloFormulario.cs`, `.../Converters/ConteudoDoModeloJson.cs`, `src/configuracao/.../Application/Commands/ModelosFormulario/ConteudoLido.cs`, `.../Mappings/ModeloFormularioMapping.cs`, `Configuracao.Contracts/ModeloFormularioView.cs` | `FaseCodigo` do documento exigido do modelo (linhas 94, 636 e 686; 71; 115 e 142; 45; 35) | o modelo cita a fase por código, em JSON, sem literal no código | derivado; o dado fica no cadastro de modelos (seção 7) |
 | 21 | `src/selecao/.../Application/Commands/ProcessosSeletivos/SelecaoDosDocumentosDoModelo.cs` | linhas 150 a 155 | resolve a fase do modelo pelo código no cronograma do processo e **recusa com mensagem** se não a encontra; sem literal | derivado; o modelo com código antigo é recusado ao aplicar, e não ignorado |
 | 22 | `src/selecao/.../Domain/Entities/EtapaProcesso.cs` e `Infrastructure/Persistence/Configurations/EtapaProcessoConfiguration.cs` | `FaseCodigo` / coluna `fase_codigo` | etapa ligada à fase por código; sem literal | derivado; dado (seção 7) |

@@ -7,23 +7,26 @@ using Unifesspa.UniPlus.Regras.Enums;
 
 public sealed class TipoDeBancaCodigosTests
 {
+    private static readonly Dictionary<TipoDeBanca, string> CodigosPublicados = new()
+    {
+        [TipoDeBanca.AnaliseDocumental] = "BANCA_ANALISE_DOCUMENTAL",
+        [TipoDeBanca.Entrevista] = "BANCA_ENTREVISTA",
+        [TipoDeBanca.CorrecaoDeRedacoes] = "BANCA_CORRECAO_REDACOES",
+        [TipoDeBanca.AnaliseDeRecursos] = "BANCA_ANALISE_RECURSOS",
+        [TipoDeBanca.Heteroidentificacao] = "BANCA_HETEROIDENTIFICACAO",
+        [TipoDeBanca.AvaliacaoBiopsicossocial] = "BANCA_BIOPSICOSSOCIAL",
+        [TipoDeBanca.HomologacaoDasInscricoes] = "BANCA_HOMOLOGACAO_INSCRICOES",
+        [TipoDeBanca.ImportacaoDasNotasDoInep] = "BANCA_IMPORTACAO_NOTAS_INEP",
+        [TipoDeBanca.ImportacaoDeCandidatos] = "BANCA_IMPORTACAO_CANDIDATOS",
+        [TipoDeBanca.AnaliseDeRecursosDeSegundaInstancia] = "BANCA_ANALISE_RECURSOS_SEGUNDA_INSTANCIA",
+        [TipoDeBanca.PreAnaliseDocumental] = "BANCA_PRE_ANALISE_DOCUMENTAL",
+        [TipoDeBanca.AvaliadoraDaClassificacao] = "BANCA_AVALIACAO_CLASSIFICACAO",
+    };
+
     [Fact(DisplayName = "Cada tipo de banca tem o código que o contrato publica")]
     public void Codigo_DeCadaTipo_EOQueOContratoPublica() =>
         Enum.GetValues<TipoDeBanca>().ToDictionary(static v => v, static v => v.Codigo())
-            .Should().Equal(new Dictionary<TipoDeBanca, string>
-            {
-                [TipoDeBanca.AnaliseDocumental] = "BANCA_ANALISE_DOCUMENTAL",
-                [TipoDeBanca.Entrevista] = "BANCA_ENTREVISTA",
-                [TipoDeBanca.CorrecaoDeRedacoes] = "BANCA_CORRECAO_REDACOES",
-                [TipoDeBanca.AnaliseDeRecursos] = "BANCA_ANALISE_RECURSOS",
-                [TipoDeBanca.Heteroidentificacao] = "BANCA_HETEROIDENTIFICACAO",
-                [TipoDeBanca.AvaliacaoBiopsicossocial] = "BANCA_BIOPSICOSSOCIAL",
-                [TipoDeBanca.HomologacaoDasInscricoes] = "BANCA_HOMOLOGACAO_INSCRICOES",
-                [TipoDeBanca.ImportacaoDasNotasDoInep] = "BANCA_IMPORTACAO_NOTAS_INEP",
-                [TipoDeBanca.ImportacaoDeCandidatos] = "BANCA_IMPORTACAO_CANDIDATOS",
-                [TipoDeBanca.AnaliseDeRecursosDeSegundaInstancia] = "BANCA_ANALISE_RECURSOS_SEGUNDA_INSTANCIA",
-                [TipoDeBanca.PreAnaliseDocumental] = "BANCA_PRE_ANALISE_DOCUMENTAL",
-            });
+            .Should().Equal(CodigosPublicados);
 
     [Fact(DisplayName = "O vocabulário de tipos de banca é publicado na ordem de exibição")]
     public void Valores_SaemNaOrdemDeDeclaracao() =>
@@ -38,7 +41,12 @@ public sealed class TipoDeBancaCodigosTests
             TipoDeBanca.ImportacaoDasNotasDoInep,
             TipoDeBanca.ImportacaoDeCandidatos,
             TipoDeBanca.AnaliseDeRecursosDeSegundaInstancia,
-            TipoDeBanca.PreAnaliseDocumental);
+            TipoDeBanca.PreAnaliseDocumental,
+            TipoDeBanca.AvaliadoraDaClassificacao);
+
+    [Fact(DisplayName = "A banca avaliadora da classificação tem o rótulo publicado")]
+    public void Rotulo_DaAvaliadoraDaClassificacao_EOQueOContratoPublica() =>
+        TipoDeBanca.AvaliadoraDaClassificacao.Rotulo().Should().Be("Banca avaliadora da classificação");
 
     [Fact(DisplayName = "Todo tipo de banca tem rótulo")]
     public void Rotulo_DeCadaTipo_NaoEstaVazio() =>

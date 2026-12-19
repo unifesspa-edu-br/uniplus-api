@@ -79,13 +79,13 @@ public sealed class TipoBancaPersistenceTests : IAsyncLifetime
         await act.Should().NotThrowAsync("o slot do código foi liberado pelo soft-delete");
     }
 
-    [Fact(DisplayName = "CHECK de banco rejeita código fora do conjunto canônico via SQL cru")]
+    [Fact(DisplayName = "CHECK de banco rejeita código fora do vocabulário via SQL cru")]
     public async Task Check_RejeitaCodigoForaDoCanonicoViaSqlCru()
     {
         Func<Task> act = () => InserirViaSqlCruAsync("BANCA_LOGISTICA", "AVALIA_O_MERITO", ["NOTA_DA_ETAPA"]);
 
-        (await act.Should().ThrowAsync<Npgsql.PostgresException>("o CHECK de conjunto canônico impede o INSERT direto"))
-            .Which.ConstraintName.Should().Be("ck_tipos_de_banca_codigo_canonico");
+        (await act.Should().ThrowAsync<Npgsql.PostgresException>("o CHECK de vocabulário impede o INSERT direto"))
+            .Which.ConstraintName.Should().Be("ck_tipos_de_banca_codigo_do_vocabulario");
     }
 
     [Fact(DisplayName = "CHECK de banco rejeita papel fora do vocabulário via SQL cru")]
@@ -173,6 +173,7 @@ public sealed class TipoBancaPersistenceTests : IAsyncLifetime
     [InlineData("BANCA_IMPORTACAO_NOTAS_INEP", TipoDeBanca.ImportacaoDasNotasDoInep)]
     [InlineData("BANCA_IMPORTACAO_CANDIDATOS", TipoDeBanca.ImportacaoDeCandidatos)]
     [InlineData("BANCA_ANALISE_RECURSOS_SEGUNDA_INSTANCIA", TipoDeBanca.AnaliseDeRecursosDeSegundaInstancia)]
+    [InlineData("BANCA_AVALIACAO_CLASSIFICACAO", TipoDeBanca.AvaliadoraDaClassificacao)]
     public async Task Insert_TipoAcrescentadoAoVocabulario_GravaOCodigoELeOTipo(string codigo, TipoDeBanca esperado)
     {
         TipoBanca banca = Banca(codigo, $"Banca {codigo}", null);

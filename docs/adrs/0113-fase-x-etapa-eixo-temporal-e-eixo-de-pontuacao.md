@@ -170,9 +170,9 @@ nunca por literal solto.
   (CA-05): o seed materializa as seis arestas e o `IPrecedenciaFaseReader` as
   devolve.
 - CHECKs de banco espelhando as guardas de domínio (defesa em profundidade):
-  `ck_tipos_de_fase_codigo_canonico`, `ck_tipos_de_fase_origem_data`,
-  `ck_precedencias_entre_fases_sem_self_loop`, `ck_precedencias_entre_fases_antecessora_canonica`,
-  `ck_precedencias_entre_fases_sucessora_canonica`.
+  `ck_tipos_de_fase_codigo_do_vocabulario`, `ck_tipos_de_fase_origem_data`,
+  `ck_precedencias_entre_fases_sem_self_loop`, `ck_precedencias_entre_fases_antecessora_do_vocabulario`,
+  `ck_precedencias_entre_fases_sucessora_do_vocabulario`.
 - O consumo do grafo pela verificação de `FaseCronograma` (bicondicional Fase × Etapa,
   piso mínimo por `OrigemCandidatos`, precedência sem ramificação por tipo) é
   escopo de PR posterior sobre o Módulo Seleção; esta ADR fixa o contrato de

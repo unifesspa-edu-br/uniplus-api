@@ -82,8 +82,8 @@ origem nunca alimenta a avaliação do predicado (invariante que a ADR-0111 já
 estabelecia para o eixo `Natureza`); o efeito é só descritivo/de binding.
 
 **Ponto de resolução:** `DadoCandidato.PontoResolucao: string`, validado
-contra `TipoFaseCatalogo.EhCanonico(...)` (o conjunto fechado de catorze
-códigos, sem depender de linha viva em `tipos_de_fase` — decopla do dado de a
+contra `TipoFaseCatalogo.EhDoVocabulario(...)` (o conjunto fechado dos
+códigos do vocabulário, sem depender de linha viva em `tipos_de_fase` — decopla do dado de a
 tabela ser povoada operacionalmente pós-deploy). Todos os fatos desta colheita
 (os nove existentes + `NACIONALIDADE`/`TIPO_DEFICIENCIA`) resolvem em
 `INSCRICAO`. A verificação que recusa uma condição citando fato de fase posterior

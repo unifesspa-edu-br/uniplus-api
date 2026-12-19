@@ -67,6 +67,7 @@ internal static class TiposDeBancaCopiadosDeTeste
 
     private static TipoMotivoDeDecisao TipoDeDecisaoNatural(TipoDeBanca codigo) => codigo switch
     {
+        TipoDeBanca.AvaliadoraDaClassificacao => TipoMotivoDeDecisao.Classificacao,
         TipoDeBanca.AnaliseDocumental => TipoMotivoDeDecisao.AnaliseDocumental,
         TipoDeBanca.Heteroidentificacao => TipoMotivoDeDecisao.Heteroidentificacao,
         TipoDeBanca.AvaliacaoBiopsicossocial => TipoMotivoDeDecisao.AvaliacaoBiopsicossocial,

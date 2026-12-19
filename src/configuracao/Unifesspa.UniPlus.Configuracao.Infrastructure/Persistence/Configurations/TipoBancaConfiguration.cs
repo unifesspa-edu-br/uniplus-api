@@ -86,7 +86,7 @@ internal sealed class TipoBancaConfiguration : IEntityTypeConfiguration<TipoBanc
         table.HasComment("Tipos de banca disponíveis e suas atribuições no processo seletivo.");
         // Domínio fechado do vocabulário de tipos de banca (defesa em profundidade).
         table.HasCheckConstraint(
-            "ck_tipos_de_banca_codigo_canonico",
+            "ck_tipos_de_banca_codigo_do_vocabulario",
             $"codigo IN ({SqlDosCodigosDeContrato.Lista<TipoDeBanca>()})");
         table.HasCheckConstraint(
             "ck_tipos_de_banca_papel",

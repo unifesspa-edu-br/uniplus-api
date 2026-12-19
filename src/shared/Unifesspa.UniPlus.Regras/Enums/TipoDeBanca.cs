@@ -42,4 +42,7 @@ public enum TipoDeBanca
 
     [CodigoDeContrato("BANCA_PRE_ANALISE_DOCUMENTAL", "Banca de pré-análise documental")]
     PreAnaliseDocumental = 11,
+
+    [CodigoDeContrato("BANCA_AVALIACAO_CLASSIFICACAO", "Banca avaliadora da classificação")]
+    AvaliadoraDaClassificacao = 12,
 }

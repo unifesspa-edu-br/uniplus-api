@@ -19,8 +19,8 @@ using Unifesspa.UniPlus.Kernel.Results;
 /// <para>O <see cref="Codigo"/> (value object <see cref="CodigoFase"/>) é a chave
 /// natural, único entre fases vivas (índice único parcial <c>WHERE is_deleted =
 /// false</c>) e <b>imutável</b>: o comando de atualização não o aceita — o
-/// vocabulário canônico é fixo. Além do formato, o código deve pertencer ao
-/// conjunto canônico de fases (<see cref="TipoFaseCatalogo"/>).</para>
+/// vocabulário é fixo. Além do formato, o código deve pertencer ao
+/// vocabulário de fases (<see cref="TipoFaseCatalogo"/>).</para>
 /// <para>As invariantes de coerência dos <see cref="Sinalizadores"/> com o código (agrupamento
 /// de etapas só para a fase de avaliação,
 /// marca de solicitação de isenção só na fase de isenção) e entre eles (coletar inscrição e
@@ -89,7 +89,7 @@ public sealed class TipoFase : SoftDeletableEntity, IAuditableEntity
 
     /// <summary>
     /// Valida o código: formato fechado (<see cref="CodigoFase.Criar"/>) e pertença
-    /// ao conjunto canônico de fases. Sem mutar nada — existe para
+    /// ao vocabulário de fases. Sem mutar nada — existe para
     /// <see cref="Criar"/> decidir se as coerências dos <see cref="SinalizadoresDaFase"/> que
     /// dependem do código fazem sentido de avaliar, e para o handler consultar unicidade só com
     /// um código já confiável.
@@ -102,7 +102,7 @@ public sealed class TipoFase : SoftDeletableEntity, IAuditableEntity
             return Result<CodigoFase>.ValidationFailure([new("codigo", codigoResult.Error!)]);
         }
 
-        if (!TipoFaseCatalogo.EhCanonico(codigoResult.Value!.Valor))
+        if (!TipoFaseCatalogo.EhDoVocabulario(codigoResult.Value!.Valor))
         {
             return Result<CodigoFase>.ValidationFailure([new("codigo", new DomainError(
                 TipoFaseErrorCodes.CodigoForaDoConjuntoCanonico,
@@ -157,7 +157,7 @@ public sealed class TipoFase : SoftDeletableEntity, IAuditableEntity
 
     /// <summary>
     /// Cria um novo tipo de fase. Valida o código (formato + pertença ao conjunto
-    /// canônico), os quatro campos comuns e os <paramref name="sinalizadores"/> — a coerência
+    /// do vocabulário), os quatro campos comuns e os <paramref name="sinalizadores"/> — a coerência
     /// deles com o código só é conferida quando o código é reconhecido —, acumulando toda
     /// violação na mesma resposta. A unicidade do código entre vivos é responsabilidade do handler.
     /// </summary>

@@ -22,15 +22,15 @@ using Unifesspa.UniPlus.Kernel.Results;
 /// </remarks>
 public sealed class CatalogoDeTiposFaseTests
 {
-    [Fact(DisplayName = "O seed é exatamente o vocabulário fechado — nem a mais, nem a menos")]
-    public void Seed_CobreTodoOVocabularioFechado()
-    {
-        // A fase é vocabulário estrutural: o rol do catálogo e o do seed são o mesmo
-        // conjunto por construção. Uma fase no catálogo sem linha no seed volta a
-        // produzir o estado que esta issue corrige — código aceito, registro ausente.
-        TipoFaseSeed.Itens.Select(item => item.Codigo)
-            .Should().BeEquivalentTo(TipoFaseCatalogo.Codigos);
-    }
+    [Fact(DisplayName = "A importação das notas do INEP é o único código fora do seed")]
+    public void Vocabulario_ForaDoSeed_ContemApenasImportacaoDasNotas() =>
+        TipoFaseCatalogo.Codigos.Except(TipoFaseSeed.Itens.Select(static item => item.Codigo))
+            .Should().Equal("IMPORTACAO_NOTAS_INEP");
+
+    [Fact(DisplayName = "Todos os códigos do seed pertencem ao vocabulário")]
+    public void Seed_Codigos_PertencemAoVocabulario() =>
+        TipoFaseSeed.Itens.Select(static item => item.Codigo).Except(TipoFaseCatalogo.Codigos)
+            .Should().BeEmpty();
 
     /// <summary>
     /// O HasData escreve direto no banco. Submeter cada item à factory é o que impede o seed de materializar um
@@ -157,15 +157,15 @@ public sealed class CatalogoDeTiposFaseTests
         Dictionary<string, string> nomesDoSeed = TipoFaseSeed.Itens
             .ToDictionary(static item => item.Codigo, static item => item.Nome, StringComparer.Ordinal);
 
-        TipoFaseCatalogo.Descritos.Should().AllSatisfy(descrito =>
+        TipoFaseCatalogo.Descritos.Where(descrito => nomesDoSeed.ContainsKey(descrito.Codigo)).Should().AllSatisfy(descrito =>
             nomesDoSeed[descrito.Codigo].Should().Be(descrito.Nome,
                 $"o rótulo do vocabulário para {descrito.Codigo} deveria coincidir com o Nome inicial do seed"));
     }
 
-    [Fact(DisplayName = "O vocabulário tem quatorze fases, sem as de resultado preliminar e de recursos: o recurso corre dentro da fase que publica o resultado")]
-    public void Catalogo_TemQuatorzeFasesSemAsRetiradas()
+    [Fact(DisplayName = "O vocabulário tem quinze fases, sem as de resultado preliminar e de recursos: o recurso corre dentro da fase que publica o resultado")]
+    public void Catalogo_TemQuinzeFasesSemAsRetiradas()
     {
-        TipoFaseCatalogo.Codigos.Should().HaveCount(14);
+        TipoFaseCatalogo.Codigos.Should().HaveCount(15);
         TipoFaseCatalogo.Codigos.Should().NotContain(["RESULTADO_PRELIMINAR", "RECURSOS"]);
         TipoFaseCatalogo.Codigos.Should().Contain("RESULTADO_FINAL");
     }
@@ -175,6 +175,6 @@ public sealed class CatalogoDeTiposFaseTests
     {
         PrecedenciaFaseSeed.Itens.Should().HaveCount(4);
         PrecedenciaFaseSeed.Itens.SelectMany(static aresta => new[] { aresta.AntecessoraCodigo, aresta.SucessoraCodigo })
-            .Should().OnlyContain(static codigo => TipoFaseCatalogo.EhCanonico(codigo));
+            .Should().OnlyContain(static codigo => TipoFaseCatalogo.EhDoVocabulario(codigo));
     }
 }

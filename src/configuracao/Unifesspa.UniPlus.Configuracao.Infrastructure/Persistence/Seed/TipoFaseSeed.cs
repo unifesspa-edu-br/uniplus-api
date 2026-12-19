@@ -3,14 +3,16 @@ namespace Unifesspa.UniPlus.Configuracao.Infrastructure.Persistence.Seed;
 using Unifesspa.UniPlus.Configuracao.Domain.Enums;
 
 /// <summary>
-/// Fonte única do seed das quatorze tipos de fase do ciclo de vida de um processo
+/// Fonte única do seed dos quatorze tipos de fase do ciclo de vida de um processo
 /// seletivo. Consumida pela configuração EF Core (que materializa as linhas na
 /// migration) e pelos testes (que conferem o seed contra esta lista), garantindo
 /// uma única definição por fase.
 /// </summary>
 /// <remarks>
 /// <para>
-/// A fase é <b>vocabulário estrutural</b>: as quatorze existem porque o ciclo do
+/// O seed tem quatorze fases estruturais; o vocabulário tem quinze. A importação das notas do INEP
+/// é cadastrada pelo endpoint administrativo, sem semente (ADR-0062, Emenda 2), primeiro em HML
+/// e depois em PRD apenas por ordem do LT. As quatorze existem porque o ciclo do
 /// certame as tem, não porque alguém as escolheu. Não há autor a registrar, e por
 /// isso entram por migration em vez de endpoint admin — critério da ADR-0062,
 /// Emenda 2. O CRUD admin permanece disponível para editar o que é de dado
