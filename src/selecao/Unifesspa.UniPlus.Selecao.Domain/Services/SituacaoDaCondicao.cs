@@ -1,3 +1,10 @@
 namespace Unifesspa.UniPlus.Selecao.Domain.Services;
 
-public enum SituacaoDaCondicao { Cumprida, NaoCumprida, EmApuracao }
+using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
+
+public enum SituacaoDaCondicao
+{
+    [CodigoDeContrato("CUMPRIDA", "Cumprida")] Cumprida,
+    [CodigoDeContrato("NAO_CUMPRIDA", "Não cumprida")] NaoCumprida,
+    [CodigoDeContrato("EM_APURACAO", "Em apuração")] EmApuracao,
+}
