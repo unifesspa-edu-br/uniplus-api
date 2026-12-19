@@ -256,6 +256,9 @@ public static class RegrasDoDesempate
         return [.. AreasCitadasPorOutroCriterio(criterios), .. contraOQuadro];
     }
 
+    internal static IReadOnlyList<string> AreasNaOrdemDoDesempate(IReadOnlyList<CriterioDesempateInformado> criterios) =>
+        [.. CitacaoDeArea.NaOrdemDoDesempate(criterios).Select(static citacao => citacao.Codigo).Distinct(StringComparer.Ordinal)];
+
     internal static List<CriterioDesempateInformado> EmOrdem(IEnumerable<CriterioDesempate> criterios) =>
         [.. criterios.OrderBy(static c => c.Ordem).Select(CriterioDesempateInformado.De)];
 }
