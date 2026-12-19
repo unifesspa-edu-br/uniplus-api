@@ -161,3 +161,20 @@ A decisão permanece: a nota é apurada por inscrição a partir dos lançamento
 - **Precisão.** A nota final é calculada sobre as duas somas e cortada uma só vez, na precisão do edital, que admite no máximo 4 casas ([ADR-0196](0196-o-calculo-da-classificacao-e-feito-por-processo-inteiro-e-fica-registrado-sem-mudar.md), item 6). O valor com mais casas que a precisão é recusado, e não arredondado.
 
 **Consequências.** A classificação faz a conta exata sem abrir a configuração da importação e sem repetir a fórmula da média. Cada avaliação grava duas colunas a mais. Os pesos copiados não mudam depois do fim das inscrições (Emenda 4), por isso a cópia não fica desatualizada.
+
+## Emenda 7 (2026-12-19) — escolha da linha do retorno do INEP por curso
+
+**Contexto.** O retorno do INEP pode trazer duas linhas da mesma pessoa, e os pesos por área mudam de curso para curso. A escolha da linha e a escolha da edição do ENEM precisam do mesmo critério.
+
+**Decisão.** Vale uma linha por curso: a 1ª e a 2ª opção podem ficar com linhas diferentes.
+
+- **Indicação.** É calculada na leitura e nunca gravada. Para cada linha e curso, a nota é a média ponderada com os pesos do curso, cortada na precisão do edital a partir da soma ponderada e da soma dos pesos, com uma só divisão. A função única `EscolhaDaNotaMaisVantajosa`, usada também na escolha da edição, escolhe a linha de maior nota e, no empate, desempata pelas áreas do ENEM na ordem do edital. Se nada desempata, não há indicação e quem decide é o avaliador; o número da linha nunca desempata. Se só uma linha tem notas, ela é a indicada.
+- **Decisão por curso.** O avaliador designado da banca de importação das notas do INEP confirma a escolha de cada curso, com justificativa cifrada. A indicação nunca decide sozinha.
+- **Eliminação.** A linha atingida por regra de eliminação num curso não concorre nesse curso. Sem linha restante, a pessoa fica sem nota válida nesse curso, e esse curso não conta como pendente. A escolha de uma linha eliminada no curso é recusada.
+- **Validade e histórico.** A decisão só vale enquanto a importação a que se liga vale (Emenda 3). Um arquivo de conteúdo diferente reabre só a análise afetada. A decisão anterior fica no histórico, que só recebe acréscimos, e deixa de valer quando a importação dela deixa de valer. Na sequência A, B, A, vale o B. Isso ajusta a Emenda 2.
+- **Novo curso.** A pessoa que passa a concorrer a outro curso depois da decisão fica pendente nesse curso.
+- **Período.** Resolver só é aceito dentro do período da fase; consultar não depende do período (Emenda 23 da [ADR-0158](0158-recurso-quem-recorre-ciclo-banca-e-decisoes.md)).
+
+**Consequências.** Há tabelas novas para as linhas, as avaliações por linha e curso e as decisões por curso, com migration própria. A leitura da classificação recebe, por curso, a linha decidida. O código de erro novo `uniplus.selecao.notas_do_enem.linha_eliminada_no_curso` recusa a escolha de linha eliminada no curso, além dos listados na issue.
+
+**Referências.** [api#2614](https://github.com/unifesspa-edu-br/uniplus-api/issues/2614), [api#2256](https://github.com/unifesspa-edu-br/uniplus-api/issues/2256), [api#2615](https://github.com/unifesspa-edu-br/uniplus-api/issues/2615).

@@ -460,3 +460,7 @@ A contagem do prazo de recurso só classifica datas dentro do período coberto p
 **Consequências.** Saem os códigos `inscricao_propria_sem_homologacao_das_inscricoes`, `importacao_de_exame_sem_homologacao_das_inscricoes`, `confirmacao_do_inep_ausente` e `edicao_do_exame_consultada_em_mais_de_uma_fase`, com emissores, testes e catálogo. A implantação na produção acompanha a retificação dos processos já publicados que tenham homologação das inscrições com condição do INEP, para que a fase que importa passe a terminar antes da que homologa.
 
 **Referências.** [api#3958](https://github.com/unifesspa-edu-br/uniplus-api/issues/3958), [api#2322](https://github.com/unifesspa-edu-br/uniplus-api/issues/2322), [uniplus-developers#975](https://github.com/unifesspa-edu-br/uniplus-developers/issues/975).
+
+## Emenda 23 (2026-12-19) — período da fase para resolver divergências do retorno do INEP
+
+Resolver a divergência das linhas do retorno do INEP depende do período publicado da fase da banca de importação das notas do INEP, como gerar, baixar e importar. Esta decisão substitui a frase da Emenda 22 que diz que só esses três atos dependem do período. A conferência do período da fase continua num único ponto, agora usado pelos quatro atos. Consultar os conflitos não depende do período. A decisão consta da [api#2614](https://github.com/unifesspa-edu-br/uniplus-api/issues/2614).
