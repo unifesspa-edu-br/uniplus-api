@@ -232,32 +232,6 @@ public sealed class ProcessoSeletivoOfertaEClassificacaoController : ControllerB
         return resultado.IsSuccess ? NoContent() : resultado.ToActionResult(_mapper);
     }
 
-    /// <summary>
-    /// Define (ou remove) a cascata de remanejamento do processo
-    /// (cascata de remanejamento de cotas, UNI-REQ-0056). <c>RegraCodigo</c> nulo remove a
-    /// cascata — a ausência já é o toggle "sem cascata".
-    /// </summary>
-    [ExigePermissaoNoProcesso(PermissaoSelecao.ProcessosConfigurar)]
-    [HttpPut("{id:guid}/cascata-remanejamento")]
-    [EndpointName("DefinirCascataDeRemanejamento")]
-    [RequiresIdempotencyKey]
-    [ProducesResponseType(StatusCodes.Status204NoContent)]
-    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
-    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
-    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status422UnprocessableEntity)]
-    public async Task<IActionResult> DefinirCascataRemanejamento(
-        Guid id,
-        [FromBody] DefinirCascataRemanejamentoRequest request,
-        CancellationToken cancellationToken)
-    {
-        ArgumentNullException.ThrowIfNull(request);
-
-        Result resultado = await _commandBus.Send(
-            new DefinirCascataRemanejamentoCommand(id, request.RegraCodigo, request.RegraVersao, request.FallbackCodigo, request.Destinos),
-            cancellationToken);
-        return resultado.IsSuccess ? NoContent() : resultado.ToActionResult(_mapper);
-    }
-
     /// <summary>Substitui integralmente o preenchimento das vagas; campos omitidos são apagados.</summary>
     [ExigePermissaoNoProcesso(PermissaoSelecao.ProcessosConfigurar)]
     [HttpPut("{id:guid}/preenchimento-das-vagas")]

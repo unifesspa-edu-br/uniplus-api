@@ -71,6 +71,16 @@ public sealed class ReferenciasDoPreenchimentoTests
         CausasDoPreenchimentoDasVagas.Causas(Configuracao(null), CadastrosDeTeste.Padrao).Should().BeEmpty();
 
     [Fact]
+    public void Causas_ComOfertaESemPreenchimento_ExigeDeclaracao()
+    {
+        ConfiguracaoDeclarada original = Configuracao(null);
+        VagasDeclaradas vagas = new([ApoioDoPreenchimentoDasVagas.Oferta()], new(null, false), null, null, null, null, null);
+        ConfiguracaoDeclarada configuracao = new(original.Identidade, original.Cronograma, original.Avaliacao, vagas, original.Exigencias, original.Coleta, original.DivulgacaoETaxa);
+        CausasDoPreenchimentoDasVagas.Causas(configuracao, CadastrosDeTeste.Padrao)
+            .Select(erro => (erro.Error.Code, erro.Field)).Should().Equal((PreenchimentoDasVagasErrorCodes.PreenchimentoNaoDeclarado, "preenchimentoDasVagas"));
+    }
+
+    [Fact]
     public void Causas_SemRegrasResolvidas_PreservaCausasDasOfertasComPrefixo()
     {
         ConfiguracaoDeclarada configuracao = Configuracao(Preenchimento(false));

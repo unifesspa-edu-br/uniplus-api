@@ -76,8 +76,9 @@ public sealed class ProcessoSeletivoPreenchimentoDasVagasTests
             AtorUsuarioContaId = "user-conta-1", Relogio = new RelogioFixo(),
         });
         publicacao.IsSuccess.Should().BeTrue();
+        PreenchimentoDasVagas? anterior = processo.Preenchimento;
         processo.DefinirPreenchimentoDasVagas(Declarado()).Error!.Code.Should().Be("ProcessoSeletivo.MutacaoPosPublicacaoBloqueada");
-        processo.Preenchimento.Should().BeNull();
+        processo.Preenchimento.Should().BeSameAs(anterior);
     }
 
     private sealed class RelogioFixo : TimeProvider

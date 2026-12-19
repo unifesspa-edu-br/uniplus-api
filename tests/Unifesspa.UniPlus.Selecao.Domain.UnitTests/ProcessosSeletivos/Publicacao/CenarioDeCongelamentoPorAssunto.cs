@@ -104,6 +104,8 @@ internal sealed class CenarioDeCongelamentoPorAssunto
     internal IReadOnlyList<ItemConformidade> Painel() =>
         ChecklistDeConformidade.AvaliarConformidade(Declaracao(), _cadastros.Montar());
 
+    internal void SemPreenchimento(bool semOfertas = false) => NaLeitura(lida => lida.SemPreenchimento(semOfertas));
+
     internal IReadOnlyList<(string Assunto, IReadOnlyList<FieldError> Causas)> CausasPorAssunto()
     {
         ContextoDaConferencia contexto = ContextoDaConferencia.De(Declaracao(), _cadastros.Montar());
@@ -138,7 +140,6 @@ internal sealed class CenarioDeCongelamentoPorAssunto
             .ComTipoDeAtoUnico(ProcessoParaCongelarPorAssunto.ResultadoClassificacao)
             .ComAtoDeResultadoSemPapel(ProcessoParaCongelarPorAssunto.AtoSemPapel)
             .ComTipoQueCongelaDeclaradoComoResultado(ProcessoParaCongelarPorAssunto.ResultadoClassificacao)),
-        [NomeDoAssunto.Cascata] = new(NaDeclaracao: static c => ProcessoParaCongelarPorAssunto.ComModalidadeQueSegueACascataSemCascata(c._processo)),
         [NomeDoAssunto.PreenchimentoDasVagas] = new(NaDeclaracao: static c => c.ComPreenchimentoIncoerente()),
         [NomeDoAssunto.ConsequenciasDoDescumprimento] = new(NaDeclaracao: static c => c.ExigirDocumento(consequencia: "RETIRA_O_ACRESCIMO")),
         [NomeDoAssunto.CondicoesParaRegistrarConfiguracao] = new(NaDeclaracao: static c => c.ExigirDocumento(aplicabilidade: Aplicabilidade.Condicional)),

@@ -1,6 +1,7 @@
 namespace Unifesspa.UniPlus.Selecao.Domain.UnitTests.Entities;
 
 using AwesomeAssertions;
+using System.Text.Json;
 
 using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
 using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
@@ -200,6 +201,48 @@ internal static class ApoioConformidadePublicabilidadeEstrutural
     internal static bool Painel(ConfiguracaoDeclarada configuracao, string codigo) =>
         Item(configuracao, CadastrosDeTeste.Para(ProcessoConformeFactory.Criar()), codigo).Ok;
 
+    private static void DefinirPreenchimentoPadrao(ProcessoSeletivo processo, IReadOnlyList<ConfiguracaoDistribuicaoVagas>? distribuicao)
+    {
+        if (distribuicao is null)
+        {
+            ProcessoConformeFactory.DefinirPreenchimento(processo);
+            return;
+        }
+
+        DefinirPreenchimentoPersonalizado(processo, distribuicao);
+    }
+
+    internal static void DefinirPreenchimentoPersonalizado(ProcessoSeletivo processo, IReadOnlyList<ConfiguracaoDistribuicaoVagas> distribuicao)
+    {
+        string[] codigos = [.. distribuicao.SelectMany(static oferta => oferta.Modalidades)
+            .Select(static modalidade => modalidade.Codigo).Distinct(StringComparer.Ordinal)];
+        string[] federais = ["AC", "LI_EP", "LI_PCD", "LI_Q", "LI_PPI", "LB_EP", "LB_PCD", "LB_Q", "LB_PPI"];
+        PreenchimentoDeclarado declarado = codigos.Length == federais.Length && codigos.ToHashSet(StringComparer.Ordinal).SetEquals(federais)
+            ? PreenchimentoFederal() : PreenchimentoPersonalizado(codigos);
+        Result resultado = processo.DefinirPreenchimentoDasVagas(declarado);
+        resultado.IsSuccess.Should().BeTrue(string.Join(", ", resultado.Errors.Select(static erro => erro.Error.Code)));
+    }
+
+    private static PreenchimentoDeclarado PreenchimentoFederal()
+    {
+        RegraCatalogo ocupacao = ApoioDoPreenchimentoDasVagas.RegraDaSemente(TipoRegra.RegraOcupacaoVagas, 0);
+        RegraCatalogo quadro = ApoioDoPreenchimentoDasVagas.RegraDaSemente(TipoRegra.RegraQuadroRemanejamento, 0);
+        string?[] ordem = [.. ocupacao.DeclaracaoDaRegra.GetProperty("ordem_de_ocupacao").EnumerateArray().Select(static item => item.GetString())];
+        LinhaDeclarada[] linhas = [.. quadro.DeclaracaoDaRegra.GetProperty("quadro_de_remanejamento").EnumerateArray().Select(static item =>
+            new LinhaDeclarada(item.GetProperty("modalidade").GetString(), item.TryGetProperty("destinos", out JsonElement destinos)
+                ? [.. destinos.EnumerateArray().Select(static destino => destino.GetString())] : null))];
+        return new(new(RegraDoCatalogoCitada.De(ocupacao)), new(RegraDoCatalogoCitada.De(quadro)), null, ordem, linhas);
+    }
+
+    private static PreenchimentoDeclarado PreenchimentoPersonalizado(string[] codigos)
+    {
+        LinhaDeclarada[] linhas = [.. codigos.Select(static codigo => new LinhaDeclarada(codigo, null))];
+        RegraCatalogo ocupacao = RegrasDoPreenchimentoDeTeste.Gerar(TipoRegra.RegraOcupacaoVagas, JsonSerializer.Serialize(new { ordem_de_ocupacao = codigos }));
+        RegraCatalogo quadro = RegrasDoPreenchimentoDeTeste.Gerar(TipoRegra.RegraQuadroRemanejamento,
+            JsonSerializer.Serialize(new { quadro_de_remanejamento = codigos.Select(static codigo => new { modalidade = codigo }) }));
+        return new(new(RegraDoCatalogoCitada.De(ocupacao)), new(RegraDoCatalogoCitada.De(quadro)), null, codigos, linhas);
+    }
+
     internal static ProcessoSeletivo ProcessoConforme(
         IReadOnlyList<ConfiguracaoDistribuicaoVagas>? distribuicao = null,
         OrigemCandidatos origem = OrigemCandidatos.ImportacaoExterna)
@@ -210,6 +253,7 @@ internal static class ApoioConformidadePublicabilidadeEstrutural
             .IsSuccess.Should().BeTrue();
         processo.DefinirDistribuicaoVagas(distribuicao ?? [DistribuicaoAmpla(10)], DadosDeModalidadeDeTeste.DoCatalogo)
             .IsSuccess.Should().BeTrue();
+        DefinirPreenchimentoPadrao(processo, distribuicao);
         processo.DefinirClassificacao(ClassificacaoImportada()).IsSuccess.Should().BeTrue();
         DeclararCronogramaDaImportacao(processo);
         DeclararTaxaSemCobranca(processo);

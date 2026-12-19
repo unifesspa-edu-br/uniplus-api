@@ -72,6 +72,7 @@ internal static class ProcessosDoPainelDeConformidade
             "Story #851 §3.5: lista vazia é estado válido sob CLASSIFICACAO_IMPORTADA — sem etapa, não precisamos de fase que agrupe etapas");
         processo.DefinirAtendimentoEspecializado(AtendimentoEspecializado.Criar([], [RecursoOfertado.Criar(Guid.CreateVersion7(), "LEDOR", "Ledor")], []).Value!).IsSuccess.Should().BeTrue();
         processo.DefinirDistribuicaoVagas([DistribuicaoComAmpla()], DadosDeModalidadeDeTeste.DoCatalogo).IsSuccess.Should().BeTrue();
+        ProcessoSeletivoConformeBuilder.DefinirPreenchimento(processo);
         processo.DefinirClassificacao(ClassificacaoImportada()).IsSuccess.Should().BeTrue();
         DefinirFaseComModalidades(processo, FaseQueProduzResultadoSemColetarInscricao());
         processo.DefinirTaxaInscricao(TaxaSemCobranca()).IsSuccess.Should().BeTrue();
@@ -86,6 +87,7 @@ internal static class ProcessosDoPainelDeConformidade
         ProcessoSeletivo processo = ProcessosDeTeste.SemConfiguracao("PS 2026 — SiSU", OrigemCandidatos.InscricaoPropria);
         processo.DefinirAtendimentoEspecializado(AtendimentoEspecializado.Criar([], [RecursoOfertado.Criar(Guid.CreateVersion7(), "LEDOR", "Ledor")], []).Value!);
         processo.DefinirDistribuicaoVagas([DistribuicaoComAmpla()], DadosDeModalidadeDeTeste.DoCatalogo);
+        ProcessoSeletivoConformeBuilder.DefinirPreenchimento(processo);
         processo.DefinirClassificacao(ClassificacaoPorMediaPonderada());
         DefinirFaseComModalidades(processo, FaseConforme());
         EtapaProcesso etapa = EtapaDaProvaObjetivaNoResultadoFinal();

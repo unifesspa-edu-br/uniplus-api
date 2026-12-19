@@ -5,29 +5,25 @@ using Microsoft.AspNetCore.Http;
 using Unifesspa.UniPlus.Infrastructure.Core.Errors;
 using Unifesspa.UniPlus.Selecao.Domain.Errors;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Cascata;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Vagas;
 
 /// <summary>
 /// Recusas da cascata de remanejamento de cotas (UNI-REQ-0056) e da coerência dela com as ofertas do processo.
 /// </summary>
 internal static class ErrosDaCascataDeRemanejamento
 {
-    private static string Opcao => CoberturaDaCascata.OpcaoDaCascataCitada;
+    private static string Opcao => CoerenciaDoPreenchimentoComAsOfertas.OpcaoDaCascataCitada;
 
     internal static IEnumerable<KeyValuePair<string, DomainErrorMapping>> Mapeamentos() =>
     [
         .. DaRegraDaCascata(),
         .. DaSequenciaDeDestinos(),
-        .. DaCascataNoProcesso(),
         .. DaAplicabilidadeDasModalidades(),
     ];
 
     /// <summary>Campos, regra e matriz da cascata e o fallback dela.</summary>
     private static IEnumerable<KeyValuePair<string, DomainErrorMapping>> DaRegraDaCascata() =>
     [
-        new("ConfiguracaoCascataRemanejamento.CamposObrigatorios", new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.configuracao_cascata_remanejamento.campos_obrigatorios", "RegraCodigo, RegraVersao, FallbackCodigo e Destinos precisam estar todos presentes ou todos ausentes")),
-        new("ConfiguracaoCascataRemanejamento.RegraNaoEncontrada", new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.configuracao_cascata_remanejamento.regra_nao_encontrada", "Regra de remanejamento não encontrada no catálogo de regras")),
-        new("ConfiguracaoCascataRemanejamento.RegraTipoInvalido", new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.configuracao_cascata_remanejamento.regra_tipo_invalido", "A regra referenciada não é uma regra de remanejamento")),
-        new("ConfiguracaoCascataRemanejamento.MatrizDivergenteDaRegra", new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.configuracao_cascata_remanejamento.matriz_divergente_da_regra", "A ordem de remanejamento informada diverge da declaração da regra referenciada")),
         new("ConfiguracaoCascataRemanejamento.FallbackObrigatorio", new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.configuracao_cascata_remanejamento.fallback_obrigatorio", "O código de fallback é obrigatório e precisa casar com o vocabulário de modalidade")),
     ];
 
@@ -43,15 +39,6 @@ internal static class ErrosDaCascataDeRemanejamento
         new("ConfiguracaoCascataRemanejamento.OrdemNaoContigua", new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.configuracao_cascata_remanejamento.ordem_nao_contigua", "A sequência de ordens de uma origem não é contígua a partir de 1")),
         new("ConfiguracaoCascataRemanejamento.DestinoDuplicado", new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.configuracao_cascata_remanejamento.destino_duplicado", "A mesma origem repete o mesmo destino mais de uma vez")),
         new("ConfiguracaoCascataRemanejamento.OrigemIgualAoDestino", new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.configuracao_cascata_remanejamento.origem_igual_ao_destino", "Uma modalidade não pode remanejar para si mesma")),
-    ];
-
-    /// <summary>Origem, fallback e destino da cascata diante das ofertas do processo.</summary>
-    private static IEnumerable<KeyValuePair<string, DomainErrorMapping>> DaCascataNoProcesso() =>
-    [
-        new(CascataDeRemanejamentoErrorCodes.OrigemAusente, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.processo_seletivo.cascata_origem_ausente", $"Uma modalidade com a regra {Opcao} não tem sequência de destinos declarada na cascata do processo")),
-        new(CascataDeRemanejamentoErrorCodes.FallbackNaoSelecionadoNaOferta, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.processo_seletivo.cascata_fallback_nao_selecionado_na_oferta", "O fallback (ou o destino resolvível) da cascata não é modalidade selecionada na oferta")),
-        new(CascataDeRemanejamentoErrorCodes.DestinoDesconhecido, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.processo_seletivo.cascata_destino_desconhecido", "A cascata declara destino que não é modalidade selecionada em nenhuma oferta do processo")),
-        new(CascataDeRemanejamentoErrorCodes.OrigemNaoSegueCascata, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.processo_seletivo.cascata_origem_nao_segue_cascata", $"A cascata declara origem que nenhuma oferta do processo marca com a regra {Opcao}")),
     ];
 
     /// <summary>Coerência das regras de aplicabilidade e de remanejamento com a natureza da modalidade e com a lei.</summary>

@@ -33,6 +33,8 @@ public sealed class OrdemDasReferenciasDeRegraTests
         campos.Should().Equal(
             "identificacao.algoritmoContagemPrazo",
             "distribuicaoVagas[0].regraDistribuicao",
+            "preenchimentoDasVagas.regraDeOcupacao",
+            "preenchimentoDasVagas.regraDoQuadroDeRemanejamento",
             "classificacao.regraCalculo",
             "classificacao.regraOrdemAlocacao",
             "classificacao.criteriosDeDesempate[0].regra");

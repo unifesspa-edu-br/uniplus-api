@@ -33,7 +33,6 @@ public static class DimensaoConformidade
     public const string TaxaInscricao = "taxa_inscricao";
     public const string ExigenciasDocumentais = "exigencias_documentais";
     public const string PreenchimentoDasVagas = "preenchimento_das_vagas";
-    public const string CascataRemanejamento = "cascata_remanejamento";
     public const string ColetaDeDados = "coleta_de_dados";
     public const string Fada = "fada";
     public const string Desempate = "desempate";
@@ -63,7 +62,6 @@ public static class DimensaoConformidade
         [Etapas] = "etapas",
         [TaxaInscricao] = "taxaDeInscricao",
         [ExigenciasDocumentais] = "documentosExigidos",
-        [CascataRemanejamento] = "ordemDeRemanejamento",
         [PreenchimentoDasVagas] = "preenchimentoDasVagas",
         [ColetaDeDados] = "coleta",
         [Fada] = "fada",
@@ -82,8 +80,9 @@ public static class DimensaoConformidade
         ["manifestacaoDeInteresse"] = ManifestacaoDeInteresse,
         ["importacao"] = ImportacaoDoResultado,
         ["taxaDeInscricao"] = TaxaInscricao,
-        ["ordemDeRemanejamento"] = CascataRemanejamento,
         ["preenchimentoDasVagas"] = PreenchimentoDasVagas,
+        // A retificação retira a ordem antiga, que trata do mesmo assunto do preenchimento.
+        ["ordemDeRemanejamento"] = PreenchimentoDasVagas,
         ["atendimento"] = AtendimentoEspecializado,
         ["fada"] = Fada,
         ["provaPresencial"] = ProvaPresencial,
@@ -110,7 +109,6 @@ public static class DimensaoConformidade
         [Etapas] = "Etapas",
         [TaxaInscricao] = "Taxa de inscrição",
         [ExigenciasDocumentais] = "Documentos exigidos",
-        [CascataRemanejamento] = "Ordem de remanejamento",
         [PreenchimentoDasVagas] = "Preenchimento das vagas",
         [ColetaDeDados] = "Formulário de inscrição",
         [Fada] = "Fator de Atenuação das Desigualdades de Acesso",

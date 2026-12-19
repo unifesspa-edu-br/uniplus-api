@@ -9,6 +9,18 @@ using Xunit;
 
 public sealed class DimensoesDasPartesAlteradasTests
 {
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void PartesAlteradas_TrocaDaOrdemPorPreenchimento_RetornaUmaParte(bool retiradaPrimeiro)
+    {
+        AlteracoesDoDocumento.Alteracao retirada = new("/ordemDeRemanejamento", null, null, "/ordemDeRemanejamento", TipoDaAlteracao.ParteRetirada);
+        AlteracoesDoDocumento.Alteracao inclusao = new("/preenchimentoDasVagas", null, null, "/preenchimentoDasVagas", TipoDaAlteracao.ParteIncluida);
+        AlteracoesDoDocumento alteracoes = new(retiradaPrimeiro ? [retirada, inclusao] : [inclusao, retirada]);
+
+        alteracoes.PartesAlteradas().Should().Equal(new ParteAlterada(DimensaoConformidade.PreenchimentoDasVagas, "Preenchimento das vagas", "/preenchimentoDasVagas"));
+    }
+
     [Fact]
     public void PartesAlteradas_IdentificacaoEContagemDePrazos_RetornaDuasDimensoes()
     {

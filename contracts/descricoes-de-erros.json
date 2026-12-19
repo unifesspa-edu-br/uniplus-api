@@ -16881,22 +16881,6 @@
       ]
     },
     {
-      "codigo": "uniplus.selecao.configuracao_cascata_remanejamento.campos_obrigatorios",
-      "requisitos": [
-        "UNI-REQ-0056"
-      ],
-      "oQueAconteceu": [
-        "O corpo do pedido de definição de cascata de remanejamento tem uma mistura de\ncampos presentes e ausentes entre `regraCodigo`, `regraVersao`,\n`fallbackCodigo` e `destinos`. Só duas combinações são válidas: os quatro\nausentes (remove a cascata configurada, se houver) ou os quatro presentes\n(define uma cascata nova, substituindo a anterior por inteiro). Qualquer\noutra combinação não corresponde a nenhuma das duas operações.",
-        "Este código também cobre, separadamente, um item nulo dentro da própria\nlista `destinos` — um corpo do pedido malformado que não pode desreferenciar\n`null` e virar erro 500. Nesse caso, o erro vem com o índice do item\nprefixado (`destinos[2]`, por exemplo) e **acumula**, no mesmo lote, com os\ndemais erros de item da mesma lista **e** com as causas de fallback\nausente/inválido ou de excesso de origens/destinos, que não dependem de os\nitens serem válidos e continuam sendo conferidas mesmo quando algum item é\ninválido demais para participar das conferências de coerência entre origens\n(a causa de lista totalmente vazia não entra nesse lote — havendo ao menos\num item nulo, a lista já não está vazia). É diferente da violação de nível\nsuperior\n(mistura entre os quatro campos), que é sempre um erro isolado, retornado\nsozinho."
-      ],
-      "comoResolver": [
-        "Envie os quatro campos preenchidos para definir a cascata, ou os quatro\nausentes para removê-la. Se o erro veio com um índice de item\n(`destinos[N]`), remova o item nulo da lista ou preencha seus campos."
-      ],
-      "ondeAparece": [
-        "Definição de cascata de remanejamento do processo seletivo"
-      ]
-    },
-    {
       "codigo": "uniplus.selecao.configuracao_cascata_remanejamento.codigo_invalido",
       "requisitos": [
         "UNI-REQ-0056"
@@ -16983,23 +16967,6 @@
       ]
     },
     {
-      "codigo": "uniplus.selecao.configuracao_cascata_remanejamento.matriz_divergente_da_regra",
-      "requisitos": [
-        "UNI-REQ-0056"
-      ],
-      "oQueAconteceu": [
-        "O `fallbackCodigo` e/ou os `destinos` declarados no corpo do pedido de definição da\ncascata não reproduzem, célula a célula, a declaração da versão da regra referenciada no catálogo de regras. A regra de remanejamento não\né só uma referência solta — a versão do catálogo já traz a matriz completa\nde fallback e destinos por origem, e o corpo do pedido da definição precisa\ndeclará-la de volta, igual, não apenas em uma forma válida qualquer.",
-        "É a distinção entre **forma** e **conteúdo** que a série inteira desta\nsub-fatia carrega: as demais causas conferem se a matriz é internamente\ncoerente (fallback presente, destinos não vazios, ordens únicas e\ncontíguas por origem, sem destino repetido) — esta confere se, além de\ncoerente, a matriz é a **mesma** que a regra do catálogo já define. Uma\nmatriz pode passar por todas as conferências de forma e ainda assim divergir\ndo conteúdo esperado.",
-        "Roda por último, depois de a regra já ter sido resolvida e confirmada como\n`CRITERIO_REMANEJAMENTO` — é a única conferência desta série que depende da\ndeclaração da regra, então não pode rodar antes dela ser resolvida.\nSequencial: não acumula com nenhuma outra causa."
-      ],
-      "comoResolver": [
-        "Confira, no catálogo de regras, a declaração da versão referenciada —\nela lista o fallback e a matriz de destinos por origem esperados. Ajuste o\ncorpo do pedido de definição da cascata para reproduzir exatamente essa matriz,\ninclusive a ordem dos destinos dentro de cada origem."
-      ],
-      "ondeAparece": [
-        "Definição de cascata de remanejamento do processo seletivo"
-      ]
-    },
-    {
       "codigo": "uniplus.selecao.configuracao_cascata_remanejamento.ordem_duplicada_na_origem",
       "requisitos": [
         "UNI-REQ-0056"
@@ -17059,38 +17026,6 @@
       ],
       "comoResolver": [
         "Corrija `modalidadeDestinoCodigo` (ou `modalidadeOrigemCodigo`) para uma\nmodalidade diferente. Se a intenção era declarar que a modalidade não\nremaneja — fica com a vaga vazia até o fallback —, remova a posição da\ncascata em vez de apontá-la para si mesma."
-      ],
-      "ondeAparece": [
-        "Definição de cascata de remanejamento do processo seletivo"
-      ]
-    },
-    {
-      "codigo": "uniplus.selecao.configuracao_cascata_remanejamento.regra_nao_encontrada",
-      "requisitos": [
-        "UNI-REQ-0056"
-      ],
-      "oQueAconteceu": [
-        "O `regraCodigo`/`regraVersao` declarado para a cascata de remanejamento não\nexiste no catálogo de regras. Roda depois de a forma da cascata (fallback,\nformato de cada destino, coerência entre os destinos de uma mesma origem)\njá ter sido confirmada — a resolução contra o catálogo é a última etapa\nantes de a cascata ser efetivamente construída (primeiro a forma, depois o conteúdo, conforme a cascata de remanejamento de cotas, UNI-REQ-0056).",
-        "É sequencial: não acumula com nenhuma outra causa desta série — a\nresolução da regra é a primeira coisa que pode falhar depois de a forma já\nestar confirmada, e a falha aqui interrompe o processamento antes mesmo de\n[`regra_tipo_invalido`](/erros/uniplus.selecao.configuracao_cascata_remanejamento.regra_tipo_invalido)\nser conferida."
-      ],
-      "comoResolver": [
-        "Confirme, no catálogo de regras, que o código e a versão declarados para a\nregra de remanejamento existem e correspondem a uma regra do tipo\n`CRITERIO_REMANEJAMENTO`."
-      ],
-      "ondeAparece": [
-        "Definição de cascata de remanejamento do processo seletivo"
-      ]
-    },
-    {
-      "codigo": "uniplus.selecao.configuracao_cascata_remanejamento.regra_tipo_invalido",
-      "requisitos": [
-        "UNI-REQ-0056"
-      ],
-      "oQueAconteceu": [
-        "O `regraCodigo`/`regraVersao` da cascata de remanejamento existe no\ncatálogo de regras, mas o tipo cadastrado da regra não é\n`CRITERIO_REMANEJAMENTO`. O catálogo é compartilhado por vários tipos de\nregra do módulo Seleção — o código sozinho não garante o tipo certo.",
-        "Roda logo depois de\n[`regra_nao_encontrada`](/erros/uniplus.selecao.configuracao_cascata_remanejamento.regra_nao_encontrada)\nresolver a existência da regra, na mesma passada sequencial — a primeira\nfalha interrompe o processamento; não acumula com nenhuma outra causa\ndesta série."
-      ],
-      "comoResolver": [
-        "Confirme, no catálogo de regras, que o código e a versão declarados são de\ndado uma regra do tipo `CRITERIO_REMANEJAMENTO`. Se a intenção era outra\nregra (cálculo, arredondamento, ordem de alocação, desempate, eliminação,\ndistribuição de vagas), reveja qual referência pertence a qual campo do\ncorpo do pedido."
       ],
       "ondeAparece": [
         "Definição de cascata de remanejamento do processo seletivo"
@@ -26570,6 +26505,13 @@
       ]
     },
     {
+      "codigo": "uniplus.selecao.preenchimento_das_vagas.nao_declarado",
+      "requisitos": [],
+      "oQueAconteceu": ["O preenchimento das vagas não foi declarado."],
+      "comoResolver": ["Declare o preenchimento das vagas: a ordem de ocupação e o quadro de remanejamento."],
+      "ondeAparece": ["Configuração do preenchimento das vagas do processo seletivo."]
+    },
+    {
       "codigo": "uniplus.selecao.preenchimento_das_vagas.ordem_de_remanejamento_antiga_nao_aceita",
       "requisitos": [],
       "oQueAconteceu": ["A ordem de remanejamento antiga não é mais aceita."],
@@ -26780,41 +26722,6 @@
       ]
     },
     {
-      "codigo": "uniplus.selecao.processo_seletivo.cascata_destino_desconhecido",
-      "requisitos": [
-        "UNI-REQ-0056"
-      ],
-      "oQueAconteceu": [
-        "A cascata do processo declara, como destino de alguma origem, um código\nde modalidade que não é modalidade selecionada em nenhuma oferta do\nprocesso — nem na oferta específica onde a origem `SEGUE_ORDEM_DE_REMANEJAMENTO` está\n(coberto por\n[`cascata_fallback_nao_selecionado_na_oferta`](/erros/uniplus.selecao.processo_seletivo.cascata_fallback_nao_selecionado_na_oferta),\nquando é o único destino que resolveria ali), nem em oferta nenhuma. Um\ndestino que não existe em lugar algum do processo é sempre um destino\nmorto, mesmo que outra posição da mesma fila resolva numa oferta\nespecífica.",
-        "É avaliada na mesma passada, sobre o conjunto do processo, de\n[`cascata_origem_nao_segue_cascata`](/erros/uniplus.selecao.processo_seletivo.cascata_origem_nao_segue_cascata)\n— por origem, em ordem determinística, e para cada origem, por destino,\ntambém em ordem. Cada destino com essa inconsistência gera uma causa, e as causas se acumulam em\n`errors[]`, com as demais desta série. A mensagem diz que a cascata declara um destino que não é\nmodalidade selecionada em nenhuma oferta do processo, sem trazer o código do destino."
-      ],
-      "comoResolver": [
-        "Como a mensagem não traz o código do destino, confira os destinos da cascata e corrija o código que não corresponde a modalidade ofertada, para uma modalidade que de dado está\nselecionada em alguma oferta do processo, ou remova a posição da fila se\nela não corresponde a nenhuma modalidade real."
-      ],
-      "ondeAparece": [
-        "Publicação inicial do processo seletivo",
-        "Retificação em ato único"
-      ]
-    },
-    {
-      "codigo": "uniplus.selecao.processo_seletivo.cascata_fallback_nao_selecionado_na_oferta",
-      "requisitos": [
-        "UNI-REQ-0056"
-      ],
-      "oQueAconteceu": [
-        "A cascata do processo é única, mas cada oferta de curso seleciona seu\npróprio subconjunto de modalidades — a fila de destinos de uma origem e o\nfallback só resolvem, numa oferta específica, se pelo menos uma das\nmodalidades que a cascata cita ali estiver de dado selecionada. Esta causa\ncobre dois cenários:",
-        "- O **fallback** da cascata não é modalidade selecionada na oferta — sem\n  ele, uma vaga que percorresse toda a fila de qualquer origem sem\n  preenchimento não teria onde parar.\n- **Nenhum destino da fila de uma origem** é modalidade selecionada na\n  oferta — a fila inteira é resolvida contra as modalidades daquela oferta\n  específica, e se nenhuma posição resolver, o remanejamento também não\n  tem para onde ir.",
-        "O primeiro cenário é conferido uma vez por oferta (depois de confirmar que\no processo tem cascata — ver\n[`cascata_origem_ausente`](/erros/uniplus.selecao.processo_seletivo.cascata_origem_ausente));\no segundo é conferido para cada modalidade `SEGUE_ORDEM_DE_REMANEJAMENTO` da oferta, em\nordem determinística. Cada oferta ou modalidade com essa inconsistência gera uma causa, e as causas de todas as ofertas e modalidades se acumulam em `errors[]`, com as demais desta série. A\nmensagem diz qual dos dois cenários ocorreu (o destino alternativo, o fallback, não está entre as\nmodalidades selecionadas da oferta, ou nenhum destino de uma origem está), sem nomear a oferta, a\nmodalidade nem o código."
-      ],
-      "comoResolver": [
-        "Como a mensagem não nomeia a oferta, confira cada oferta do processo que segue a cascata. Se o\ncaso é o fallback, confirme que a modalidade de fallback da cascata está selecionada na oferta.\nSe é uma origem, revise\na fila de destinos dela na cascata — pelo menos um dos códigos precisa\ncorresponder a uma modalidade selecionada naquela oferta."
-      ],
-      "ondeAparece": [
-        "Publicação inicial do processo seletivo",
-        "Retificação em ato único"
-      ]
-    },
-    {
       "codigo": "uniplus.selecao.processo_seletivo.cascata_fora_do_regime_federal",
       "requisitos": [
         "UNI-REQ-0056"
@@ -26825,41 +26732,6 @@
       ],
       "comoResolver": [
         "Se a modalidade pertence a uma cota reservada da Lei 12.711/2012,\nconfirme que a oferta está configurada com a regra de distribuição de\nvagas correspondente. Se a modalidade não deveria estar na oferta, ajuste a distribuição de vagas. Se a regra de remanejamento precisar de correção, solicite a verificação à equipe técnica do Uni+."
-      ],
-      "ondeAparece": [
-        "Publicação inicial do processo seletivo",
-        "Retificação em ato único"
-      ]
-    },
-    {
-      "codigo": "uniplus.selecao.processo_seletivo.cascata_origem_ausente",
-      "requisitos": [
-        "UNI-REQ-0056"
-      ],
-      "oQueAconteceu": [
-        "Uma modalidade com a opção de remanejamento 'Segue a ordem de remanejamento' não tem\nnenhuma sequência de destinos declarada para ela na cascata do processo\n(cascata de remanejamento de cotas, UNI-REQ-0056). Essa causa cobre dois cenários distintos:",
-        "- O processo **não tem cascata de remanejamento configurada** —\n  nenhuma modalidade pode seguir uma cascata que não existe.\n- O processo **tem** cascata, mas ela não declara o código dessa\n  modalidade específica como origem — ela cobre outras origens, mas não\n  esta.",
-        "O primeiro cenário é conferido uma vez por oferta, antes de examinar cada\nmodalidade individualmente — a partir daí, se o processo tiver cascata, o\nsegundo cenário é conferido para cada modalidade com a opção 'Segue a ordem de remanejamento' da\noferta, em ordem determinística (por código). Cada oferta ou modalidade com essa\ninconsistência gera uma causa na conferência da configuração feita ao congelar a versão do processo (publicação inicial e retificação), e\nas causas de todas as ofertas e modalidades se acumulam em `errors[]`, com as demais desta série. A mensagem diz qual dos dois cenários ocorreu (o processo não\ntem cascata, ou a cascata não declara destino para a modalidade), citando a opção pelo nome legível 'Segue a ordem de remanejamento', sem nomear a oferta nem a\nmodalidade."
-      ],
-      "comoResolver": [
-        "Configure a cascata de remanejamento do processo, se ainda não existir, ou\nadicione na cascata já configurada, como origem, cada modalidade com a opção 'Segue a ordem de remanejamento' que ainda\nnão consta nela (a mensagem não nomeia a modalidade) —\ncom ao menos um destino em sua fila. Se a modalidade não deveria estar na oferta, ajuste a distribuição de vagas. Se a regra de remanejamento precisar de correção, solicite a verificação à equipe técnica do Uni+."
-      ],
-      "ondeAparece": [
-        "Publicação inicial do processo seletivo",
-        "Retificação em ato único"
-      ]
-    },
-    {
-      "codigo": "uniplus.selecao.processo_seletivo.cascata_origem_nao_segue_cascata",
-      "requisitos": [
-        "UNI-REQ-0056"
-      ],
-      "oQueAconteceu": [
-        "A cascata do processo declara, como origem, um código de modalidade que\nnenhuma oferta do processo marca com a opção de remanejamento\n'Segue a ordem de remanejamento'. É a conferência inversa de\n[`cascata_origem_ausente`](/erros/uniplus.selecao.processo_seletivo.cascata_origem_ausente):\nlá, a modalidade com essa opção existe mas a cascata não a cobre; aqui, a\ncascata cobre uma origem que nenhuma modalidade com essa opção de dado\nusa — a fila de destinos daquela origem não tem para quê existir.",
-        "Diferente das causas anteriores desta série, que são avaliadas oferta por oferta, esta é avaliada\nsobre o conjunto do processo: percorre os destinos da cascata, em ordem determinística, e confere\na origem de cada um contra o conjunto de todos os códigos de modalidade com a opção 'Segue a ordem de remanejamento' do\nprocesso, somando todas as ofertas. Cada destino cuja origem tem essa inconsistência gera uma causa, e as\ncausas se acumulam em `errors[]`, com as demais desta série. A mensagem diz que a cascata declara\numa origem que nenhuma oferta do processo marca com a regra 'Segue a ordem de remanejamento', pelo nome legível da opção, sem trazer o código da\norigem."
-      ],
-      "comoResolver": [
-        "Como a mensagem não traz o código da origem, confira as origens da cascata contra as modalidades\ncom a opção 'Segue a ordem de remanejamento' das ofertas. Remova da cascata a origem que nenhuma modalidade usa, ou ajuste a distribuição de vagas para selecionar uma modalidade adequada que use essa origem."
       ],
       "ondeAparece": [
         "Publicação inicial do processo seletivo",
@@ -28253,7 +28125,6 @@
         "PUT /api/selecao/processos-seletivos/`{id}`/opcoes-de-curso",
         "PUT /api/selecao/processos-seletivos/`{id}`/taxa-inscricao",
         "PUT /api/selecao/processos-seletivos/`{id}`/divulgacao",
-        "PUT /api/selecao/processos-seletivos/`{id}`/cascata-remanejamento",
         "PUT /api/selecao/processos-seletivos/`{id}`/classificacao",
         "PUT /api/selecao/processos-seletivos/`{id}`/cronograma-fases",
         "PUT /api/selecao/processos-seletivos/`{id}`/documentos-exigidos",

@@ -14,6 +14,7 @@ using Unifesspa.UniPlus.Selecao.Application.Queries.ProcessosSeletivos.Retificac
 using Unifesspa.UniPlus.Selecao.Application.Services;
 using Unifesspa.UniPlus.Selecao.Application.Services.ExportacaoDaVersaoPublicada;
 using Unifesspa.UniPlus.Selecao.Application.Services.Retificacao;
+using Unifesspa.UniPlus.Selecao.Application.UnitTests.Services.DocumentoDaConfiguracao;
 using Unifesspa.UniPlus.Selecao.Application.UnitTests.TestSupport;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
@@ -112,6 +113,28 @@ public sealed class AnaliseDaRetificacaoTests
         resultado.IsSuccess.Should().BeTrue();
         resultado.Value!.PartesAlteradas.Select(parte => parte.Nome).Should().Equal("Cronograma", "Distribuição de vagas");
         await AfirmarDescarteSemGravacaoAsync(servicos);
+    }
+
+    [Fact]
+    public async Task Analisar_TrocaDaOrdemPorPreenchimento_RetornaUmaParte()
+    {
+        CenarioDeRetificacaoPublicada cenario = CenarioDeRetificacaoPublicada.Publicado();
+        ServicosDoCongelamentoDeTeste servicos = cenario.Servicos;
+        servicos.Repositorio.ObterComConfiguracaoAsync(cenario.Processo.Id, Arg.Any<CancellationToken>()).Returns(cenario.Processo);
+        IEsquemaDoDocumentoDaConfiguracao esquema = EsquemaDaTroca();
+        servicos.Comparacao = ComparacaoComBase(esquema, """{"ordemDeRemanejamento":{"destinoFinalCodigo":"AC"}}""");
+        JsonElement documento = JsonSerializer.Deserialize<JsonElement>("""{"preenchimentoDasVagas":{"codigo":"AC"}}""");
+        Result<AnaliseDaRetificacaoDto> resultado = await Criar(servicos, esquema).AnalisarAsync(Consulta(documento) with { ProcessoId = cenario.Processo.Id }, CancellationToken.None);
+        resultado.IsSuccess.Should().BeTrue();
+        resultado.Value!.PartesAlteradas.Select(parte => (parte.Codigo, parte.Nome, parte.Ponteiro)).Should().Equal(("preenchimento_das_vagas", "Preenchimento das vagas", "/preenchimentoDasVagas"));
+    }
+
+    private static IEsquemaDoDocumentoDaConfiguracao EsquemaDaTroca()
+    {
+        IEsquemaDoDocumentoDaConfiguracao esquema = Substitute.For<IEsquemaDoDocumentoDaConfiguracao>();
+        esquema.Forma.Returns(FormaDeTeste.Objeto(new() { ["ordemDeRemanejamento"] = FormaDeTeste.Objeto(new() { ["destinoFinalCodigo"] = FormaDeTeste.Valor() }), ["preenchimentoDasVagas"] = FormaDeTeste.Objeto(new() { ["codigo"] = FormaDeTeste.Valor() }) }));
+        esquema.Avaliar(Arg.Any<JsonObject>()).Returns([]);
+        return esquema;
     }
 
     private static IEsquemaDoDocumentoDaConfiguracao EsquemaComDescritivos()
