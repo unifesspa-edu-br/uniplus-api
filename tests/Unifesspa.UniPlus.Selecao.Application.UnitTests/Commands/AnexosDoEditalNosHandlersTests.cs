@@ -233,5 +233,5 @@ public sealed class AnexosDoEditalNosHandlersTests
             .ComDocumentos(documentos)
             .ComCanonicalizer(canonicalizer)
             .ComObrigatoriedadesLegais(RepositorioCom(RegraQueAprova()))
-            .ComCalendario(Substitute.For<ICalendarioVigenteReader>());
+            .ComCalendario(CalendarioVigenteReaderDeTeste.ComVigente());
 }

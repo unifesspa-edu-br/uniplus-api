@@ -116,6 +116,8 @@ public sealed class MotivosDasFasesNovasNaRetificacaoTests
         cenario.Servicos.MotivosEscolhidos.ListarEscolhaAtualAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns([.. escolhasPublicadas.Select(static escolha => escolha.Escolhido)]);
         cenario.ComCronogramaPublicadoIgualAoDoProcesso();
         cenario.Servicos.TiposDeAto.ComQualquerTipoDeclarado();
+        cenario.Servicos.CadastrosDaRetificacao.Regras.ListarPorReferenciasAsync(default!, default)
+            .ReturnsForAnyArgs(RegrasDoCatalogoDeTeste.Todas);
         cenario.ComUnidadesVivas(cenario.Processo.CronogramaFases.Single().UnidadeResponsavel!,
             new UnidadeResponsavelSnapshot(CenarioDoRascunho.Ceps.Id, "CEPS", "CEPS", "Centro de Processos Seletivos"));
         cenario.Servicos.CadastrosDaRetificacao.TiposFase.ListarVivasPorCodigosAsync(default!, default).ReturnsForAnyArgs(
@@ -153,9 +155,21 @@ public sealed class MotivosDasFasesNovasNaRetificacaoTests
         await cenario.Servicos.MotivosEscolhidos.DidNotReceiveWithAnyArgs().AdicionarAsync(default!, default);
     }
 
-    private static Task<(Result Resposta, IEnumerable<object> Eventos)> Retificar(CenarioDeRetificacaoPublicada cenario, string motivos) =>
-        cenario.Servicos.RetificarAsync(new RetificarProcessoSeletivoCommand(cenario.Processo.Id, PrecondicaoIfMatch.Curinga,
-            Fases[..^1] + ",\"motivosDeDecisao\":[" + motivos + "]}", "Inclusão de fase",
+    private static Task<(Result Resposta, IEnumerable<object> Eventos)> Retificar(CenarioDeRetificacaoPublicada cenario, string motivos)
+    {
+        JsonObject documento = JsonNode.Parse(Fases)!.AsObject();
+        JsonObject fase = documento["cronograma"]!["fases"]![0]!.AsObject();
+        fase["publicacoesPrevistas"]!.AsArray().Insert(0, JsonNode.Parse("""{"atoCodigo":"RESULTADO_HOMOLOGACAO","papel":"PRELIMINAR"}"""));
+        fase["regraRecurso"] = JsonNode.Parse("""{"regraCodigo":"RECURSO_PRAZO_CONTADO_DA_PUBLICACAO_DO_ATO","regraVersao":"v1","prazoValor":2,"prazoUnidade":"DIAS_UTEIS","publicacaoDeReferenciaAtoCodigo":"RESULTADO_HOMOLOGACAO","admiteInstanciaSuperior":false,"efeitoSuspensivo":"SEM_EFEITO_SUSPENSIVO","quemPodeRecorrer":"TODOS_OS_PARTICIPANTES_DO_ATO","formularioCodigo":"RECURSO_RESULTADO","procedimentosDeRecurso":[{"tipoDeDecisao":"HOMOLOGACAO_DAS_INSCRICOES","regra":{"codigo":"PROCEDIMENTO_RECURSO_RECORRECAO","versao":"v1"}}]}""");
+        fase["regraRecurso"]!["formularioCodigo"] = "RECURSO_NOVA";
+        documento["formularios"] = new JsonArray(
+            new JsonObject { ["codigo"] = FormularioDeTeste.DaInscricao(cenario.Processo).Codigo.Valor },
+            new JsonObject { ["codigo"] = HomologacaoDasInscricoesDeTeste.FormularioDoRecurso },
+            JsonNode.Parse("""{"codigo":"RECURSO_NOVA","faseChave":"nova","obrigatorio":false,"titulo":"Recurso","paginas":[{"codigo":"DADOS","tipo":"SECAO","titulo":"Dados"},{"codigo":"REVISAO","tipo":"BLOCO","bloco":"REVISAO_E_ACEITE","titulo":"Revisão"}]}"""));
+        documento["motivosDeDecisao"] = JsonNode.Parse("[" + motivos + "]");
+        return cenario.Servicos.RetificarAsync(new RetificarProcessoSeletivoCommand(cenario.Processo.Id, PrecondicaoIfMatch.Curinga,
+            documento.ToJsonString(), "Inclusão de fase",
             new EditalDeclarado("001/2026-R1", null, null, Guid.CreateVersion7(), null), NovoAto()),
             EsquemaDoDocumentoDeTeste.ComFasesEEtapasPorChave(), JsonNode.Parse(Base)!.AsObject());
+    }
 }

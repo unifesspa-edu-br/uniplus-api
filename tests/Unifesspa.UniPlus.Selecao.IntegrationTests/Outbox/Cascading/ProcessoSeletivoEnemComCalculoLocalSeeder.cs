@@ -38,7 +38,7 @@ internal static class ProcessoSeletivoEnemComCalculoLocalSeeder
 
         AdmitirEdicaoDoEnem(processo);
 
-        DefinirCronogramaEEtapaDaFase(processo, [FaseDeResultadoFinal(coletaInscricao: true)]);
+        DefinirCronogramaEEtapaDaFase(processo, [FaseDeResultadoFinal(db, coletaInscricao: true)]);
 
         Result itensResult = processo.DefinirItens([FormularioDeTeste.CampoDaEdicaoDoEnem(0)]);
         itensResult.IsSuccess.Should().BeTrue(itensResult.Error?.Message);

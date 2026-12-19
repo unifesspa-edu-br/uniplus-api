@@ -47,8 +47,9 @@ public sealed class RetiradaConjuntaDeFormularioEExigenciaTests
         JsonObject configuracao = JsonNode.Parse(versao.ConfiguracaoCongelada)!.AsObject();
         JsonArray formularios = configuracao["formularios"]!.AsArray();
         formularios.Should().NotContain(f => f!["codigo"]!.GetValue<string>() == codigo);
-        formularios.Should().ContainSingle();
-        JsonNode formulario = formularios[0]!;
+        formularios.Should().HaveCount(2);
+        formularios.Should().Contain(f => f!["codigo"]!.GetValue<string>() == "RECURSO_RESULTADO");
+        JsonNode formulario = formularios.Single(f => f!["codigo"]!.GetValue<string>() == "AAA")!;
         formulario["codigo"]!.GetValue<string>().Should().Be("AAA");
         formulario["obrigatorio"]!.GetValue<bool>().Should().BeTrue();
         configuracao["documentosExigidos"]!["exigencias"]!.AsArray().Should().BeEmpty();
@@ -67,7 +68,7 @@ public sealed class RetiradaConjuntaDeFormularioEExigenciaTests
 
     private static void PrepararFormularios(ProcessoSeletivo processo)
     {
-        FormularioProcesso original = processo.Formularios.Single();
+        FormularioProcesso original = FormularioDeTeste.DaInscricao(processo);
         processo.RemoverFormulario(original.Codigo, FormularioDeTeste.CatalogoDeTeste).IsSuccess.Should().BeTrue();
         foreach ((string codigo, bool obrigatorio) in new[] { (original.Codigo.Valor, false), ("AAA", true) })
         {

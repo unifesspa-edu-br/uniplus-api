@@ -77,6 +77,8 @@ public sealed class ParteRecusadaNomeadaNaHomologacaoTests
     public void Item_ComParteDaFaseRecusada_NomeiaFase(string codigo, string parte)
     {
         ModeloDeFase fase = new ModeloDeFase("HOMOLOGACAO", 1).Homologando(RegraDeHomologacaoDasInscricoes.Declarar("RESULTADO", []));
+        if (codigo == Ciclo)
+            fase = fase.Publicando(ModeloDeFase.Preliminar("RESULTADO"), ModeloDeFase.Definitivo("RESULTADO"));
         CronogramaDoProcesso cronograma = CronogramaDoProcesso.Do([fase.Adotada()], ComPartesRecusadas($"fases[0].{parte}"));
         ItemConformidade item = Item(codigo, OrigemCandidatos.ImportacaoExterna, cronograma, ComEnem());
         item.Ok.Should().BeFalse();
@@ -104,7 +106,10 @@ public sealed class ParteRecusadaNomeadaNaHomologacaoTests
         CronogramaDoProcesso cronograma = CronogramaDoProcesso.Do([], ComPartesRecusadas("fases"));
         ItemConformidade item = Item(codigo, null, cronograma, EtapasDoProcesso.Das([]));
         item.Ok.Should().BeFalse();
-        item.Mensagem.Should().NotContain("com declaração recusada");
+        if (codigo == Ciclo)
+            item.Mensagem.Should().Contain("fases com declaração recusada");
+        else
+            item.Mensagem.Should().NotContain("com declaração recusada");
     }
 
     [Theory]
@@ -115,6 +120,8 @@ public sealed class ParteRecusadaNomeadaNaHomologacaoTests
     public void Item_SemRecusaDaLeitura_NaoNomeiaParte(string codigo)
     {
         ModeloDeFase fase = new ModeloDeFase("HOMOLOGACAO", 1).Homologando(RegraDeHomologacaoDasInscricoes.Declarar("RESULTADO", []));
+        if (codigo == Ciclo)
+            fase = fase.Publicando(ModeloDeFase.Preliminar("RESULTADO"), ModeloDeFase.Definitivo("RESULTADO"));
         CronogramaDoProcesso cronograma = CronogramaDoProcesso.Do(codigo == Exigida ? [] : [fase.Adotada()]);
         ItemConformidade item = Item(codigo, OrigemCandidatos.ImportacaoExterna, cronograma, ComEnem());
         item.Ok.Should().BeFalse();

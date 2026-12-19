@@ -49,15 +49,20 @@ internal static class ApoioDoProcessoConformeSemeado
         return processo;
     }
 
-    internal static FaseCronograma FaseDeResultadoFinal(bool coletaInscricao) => FaseCronograma.Criar(Unifesspa.UniPlus.Kernel.Domain.ValueObjects.ChaveLocal.Criar("fase").Value!,
+    internal static FaseCronograma FaseDeResultadoFinal(UniPlusDbContext db, bool coletaInscricao) => FaseCronograma.Criar(Unifesspa.UniPlus.Kernel.Domain.ValueObjects.ChaveLocal.Criar("fase").Value!,
         OrigensDoTipoDeFaseDeTeste.Da(
             origemId: Guid.CreateVersion7(), codigo: "RESULTADO_FINAL", origemData: OrigemDataFase.NoEdital, agrupaEtapas: true, permitePedidoDeReenvio: false, coletaInscricao: coletaInscricao,
             coletaSolicitacaoIsencao: false),
         new DecisoesDeCronogramaDaFase(
             Ordem: 1, Inicio: new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero), Fim: new DateTimeOffset(2026, 1, 31, 0, 0, 0, TimeSpan.Zero),
             UnidadeResponsavel: UnidadesDeTeste.Ceps),
-        HomologacaoDasInscricoesDeTeste.PublicacoesDaFaseQueHomologa(),
-        bancasRequeridas: [BancasDeTeste.DaHomologacaoDasInscricoesDaFase()]).Value!;
+        PublicacoesDaHomologacao(db),
+        bancasRequeridas: [BancasDeTeste.DaHomologacaoDasInscricoesDaFase(), BancasDeTeste.DeRecursosDaFase()]).Value!;
+
+    internal static PublicacoesDaFase PublicacoesDaHomologacao(UniPlusDbContext db) =>
+        HomologacaoDasInscricoesDeTeste.PublicacoesDaFaseQueHomologa(
+            prazoDoCatalogo: RegraDoCatalogo(db, RegraDePrazoDoRecurso.ContadoDaPublicacaoDoAto.Codigo()),
+            procedimentoDoCatalogo: RegraDoCatalogo(db, RegraDeProcedimentoDoRecurso.Recorrecao.Codigo()));
 
     internal static void DefinirCronogramaEEtapaDaFase(ProcessoSeletivo processo, IReadOnlyList<FaseCronograma> fases)
     {
@@ -92,6 +97,7 @@ internal static class ApoioDoProcessoConformeSemeado
     internal static async Task<(ProcessoSeletivo Processo, DocumentoAPublicar Documento)> PersistirComDocumentoConfirmadoAsync(
         UniPlusDbContext db, ProcessoSeletivo processo)
     {
+        await CompletarRecursoAsync(db, processo);
         FormularioDeTeste.GarantirFormularioDeInscricaoPropria(processo);
         await db.ProcessosSeletivos.AddAsync(processo);
         await MotivosDaHomologacaoSemeados.EscolherAsync(db, processo);
@@ -110,6 +116,7 @@ internal static class ApoioDoProcessoConformeSemeado
     internal static async Task<(ProcessoSeletivo Processo, DocumentoAPublicar Documento)> PersistirComDocumentoPendenteAsync(
         UniPlusDbContext db, ProcessoSeletivo processo)
     {
+        await CompletarRecursoAsync(db, processo);
         FormularioDeTeste.GarantirFormularioDeInscricaoPropria(processo);
         await db.ProcessosSeletivos.AddAsync(processo);
         await MotivosDaHomologacaoSemeados.EscolherAsync(db, processo);
@@ -121,6 +128,13 @@ internal static class ApoioDoProcessoConformeSemeado
         processo.DequeueDomainEvents();
 
         return (processo, documento);
+    }
+
+    private static async Task CompletarRecursoAsync(UniPlusDbContext db, ProcessoSeletivo processo)
+    {
+        await ProcessoSeletivoPublicavelSeeder.GarantirCalendarioVigenteDoRecursoAsync(db, new() { Nome = "Processo de teste" });
+        processo.DefinirAlgoritmoContagemPrazo(RegraDoCatalogo(db, ConvencaoDeContagemDoPrazo.ExcluiDiaInicial.Codigo())).IsSuccess.Should().BeTrue();
+        FormularioDoRecursoDeTeste.Definir(processo, processo.CronogramaFases.Single(fase => fase.Codigo == "RESULTADO_FINAL").Id);
     }
 
     private static void DefinirClassificacaoImportada(ProcessoSeletivo processo, UniPlusDbContext db)

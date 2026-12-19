@@ -44,6 +44,7 @@ public sealed class EnvelopeCodecQuadroDeVagasTests
         ConfiguracaoDistribuicaoVagas publicada = processo.DistribuicaoVagas.Single();
         publicada.Quadro.TotalDeVagasDoEdital.Should().Be(VagasOfertadasBaseDoQuadroFixado);
         publicada.Quadro.QuantidadeDe("AC").Should().Be(21, "a regra de ajuste do quadro retirou da ampla as 4 vagas que passavam do total");
+        ExemploDeProcessoSeletivoEntrada.Preparar(processo);
         SnapshotCanonico congelado = ExemploDeProcessoSeletivo.Canonicalizador.Canonicalizar(ExemploDeProcessoSeletivoEntrada.Entrada(processo));
         ExemploDeProcessoSeletivoEntrada.Publicar(processo);
 
@@ -74,6 +75,7 @@ public sealed class EnvelopeCodecQuadroDeVagasTests
         ArgumentNullException.ThrowIfNull(caminho);
 
         ProcessoSeletivo processo = ProcessoComQuadroFixadoReduzido(new ParametrosReduzirDe("AC"));
+        ExemploDeProcessoSeletivoEntrada.Preparar(processo);
         SnapshotCanonico congelado = ExemploDeProcessoSeletivo.Canonicalizador.Canonicalizar(ExemploDeProcessoSeletivoEntrada.Entrada(processo));
         ExemploDeProcessoSeletivoEntrada.Publicar(processo);
         JsonObject adulterado = Envelope(congelado);
@@ -90,6 +92,7 @@ public sealed class EnvelopeCodecQuadroDeVagasTests
     public void Reidratar_QuantidadeDeclaradaNegativa_Recusa()
     {
         ProcessoSeletivo processo = ProcessoComQuadroFixadoReduzido(new ParametrosReduzirDe("AC"));
+        ExemploDeProcessoSeletivoEntrada.Preparar(processo);
         SnapshotCanonico congelado = ExemploDeProcessoSeletivo.Canonicalizador.Canonicalizar(ExemploDeProcessoSeletivoEntrada.Entrada(processo));
         ExemploDeProcessoSeletivoEntrada.Publicar(processo);
         JsonObject adulterado = Envelope(congelado);

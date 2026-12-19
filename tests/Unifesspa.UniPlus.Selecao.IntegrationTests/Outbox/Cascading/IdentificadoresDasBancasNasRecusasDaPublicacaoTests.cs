@@ -215,7 +215,7 @@ public sealed partial class IdentificadoresDasBancasNasRecusasDaPublicacaoTests
         ProdutoDaFase definitivo = ProdutoDaFase.Criar(HomologacaoDasInscricoesDeTeste.ResultadoDaFase, PapelDaPublicacaoPrevista.Definitivo);
         RegraRecursoFase regra = RegraRecursoFase.Criar(regraDoCatalogo, ParametrosDoRecursoDeTeste.Declarados(48m, UnidadePrazo.Horas), preliminar.Id).Value!;
 
-        return new() { Nome = string.Empty, ProdutosDaFase = [preliminar, definitivo], RegraDeRecursoDaFase = regra };
+        return new() { Nome = string.Empty, ComCicloDeRecurso = false, ProdutosDaFase = [preliminar, definitivo], RegraDeRecursoDaFase = regra };
     }
 
     // O que outra pessoa faria ao editar a etapa: declara de novo as bancas que ficam, cada uma apontando a banca gravada que substitui,

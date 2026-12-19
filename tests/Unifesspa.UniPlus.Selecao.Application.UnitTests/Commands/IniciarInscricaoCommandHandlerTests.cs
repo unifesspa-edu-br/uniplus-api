@@ -257,7 +257,7 @@ public sealed class IniciarInscricaoCommandHandlerTests
                 processoBase.Fada, null, processoBase.AtendimentoEspecializado!, null),
             new ExigenciasDeclaradas([.. processoBase.DocumentosExigidos], []),
             new ColetaDeclarada(ConfiguracaoPublicadaDeTeste.CamposDaColeta([
-            .. incluirCpf ? [DadoColetadoDeTeste.Coletando("CPF", 2).DeTexto("LIVRE").NoFormulario(processoBase.Formularios.Single()).Construir()] : Array.Empty<DadoColetado>(),
+            .. incluirCpf ? [DadoColetadoDeTeste.Coletando("CPF", 2).DeTexto("LIVRE").NoFormulario(FormularioDeTeste.DaInscricao(processoBase)).Construir()] : Array.Empty<DadoColetado>(),
             Dado("RG_NUMERO", 0, "RG", Obrigatoriedade.Sempre, "IDENTIFICADOR"),
             Dado("NOME_SOCIAL", 1, "Nome social", Obrigatoriedade.Nunca, "PESSOAL"),
         ], [GrupoComDocumento()]), [GrupoComDocumento()], [.. processoBase.Formularios], [],

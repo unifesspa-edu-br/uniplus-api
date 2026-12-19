@@ -11,6 +11,9 @@ public static class HomologacaoDasInscricoesErrorCodes
     public const string CicloNaoVigente = "HomologacaoDasInscricoes.CicloNaoVigente";
     public const string FaseSemRegra = "HomologacaoDasInscricoes.FaseSemRegra";
     public const string ResultadoNaoDeclarado = "HomologacaoDasInscricoes.ResultadoNaoDeclarado";
+    public const string ResultadoPreliminarAusente = "HomologacaoDasInscricoes.ResultadoPreliminarAusente";
+    public const string RegraDeRecursoAusente = "HomologacaoDasInscricoes.RegraDeRecursoAusente";
+    public const string RecursoDeOutroResultado = "HomologacaoDasInscricoes.RecursoDeOutroResultado";
     public const string CondicaoNaoDisponivel = "HomologacaoDasInscricoes.CondicaoNaoDisponivel";
     public const string EdicaoDoExameInvalida = "HomologacaoDasInscricoes.EdicaoDoExameInvalida";
     public const string EdicaoDoExameNaoDeclarada = "HomologacaoDasInscricoes.EdicaoDoExameNaoDeclarada";

@@ -258,7 +258,7 @@ public sealed partial class IdentificadoresDasRecusasDaPublicacaoTests
             .. depois.CronogramaFases.Where(f => f.Publicacoes.RegraRecurso is not null).Select(f => f.Publicacoes.RegraRecurso!.Id),
         ];
 
-        recursos.Should().HaveCount(3).And.NotContain(recursoAntigoId, "o recurso gravado de novo ganhou identificador novo, e o antigo não aponta nenhum outro");
+        recursos.Should().HaveCount(4).And.NotContain(recursoAntigoId, "o recurso gravado de novo ganhou identificador novo, e o antigo não aponta nenhum outro");
     }
 
     private sealed record PosicoesLidas(int Fase, int Etapa, int Recurso);

@@ -39,7 +39,7 @@ internal static class ProcessoSeletivoPendenciasSeeder
     {
         ProcessoSeletivo processo = ProcessoBaseConforme(db, nome);
 
-        DefinirCronogramaEEtapaDaFase(processo, [FaseDeResultadoFinal(coletaInscricao: false)]);
+        DefinirCronogramaEEtapaDaFase(processo, [FaseDeResultadoFinal(db, coletaInscricao: false)]);
 
         return await PersistirComDocumentoConfirmadoAsync(db, processo);
     }
@@ -61,8 +61,8 @@ internal static class ProcessoSeletivoPendenciasSeeder
             new DecisoesDeCronogramaDaFase(
                 Ordem: 1, Inicio: new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero), Fim: new DateTimeOffset(2026, 1, 31, 0, 0, 0, TimeSpan.Zero),
                 UnidadeResponsavel: null),
-            HomologacaoDasInscricoesDeTeste.PublicacoesDaFaseQueHomologa(),
-            bancasRequeridas: [BancasDeTeste.DaHomologacaoDasInscricoesDaFase()]).Value!;
+            PublicacoesDaHomologacao(db),
+            bancasRequeridas: [BancasDeTeste.DaHomologacaoDasInscricoesDaFase(), BancasDeTeste.DeRecursosDaFase()]).Value!;
         DefinirCronogramaEEtapaDaFase(processo, [faseSemUnidade]);
 
         return await PersistirComDocumentoConfirmadoAsync(db, processo);
@@ -73,7 +73,7 @@ internal static class ProcessoSeletivoPendenciasSeeder
     {
         ConfiguracaoDistribuicaoVagas oferta = DistribuicaoAmplaPadrao(db);
         ProcessoSeletivo processo = ProcessoBaseConforme(db, nome, distribuicao: [oferta]);
-        DefinirCronogramaEEtapaDaFase(processo, [FaseDeResultadoFinal(coletaInscricao: true)]);
+        DefinirCronogramaEEtapaDaFase(processo, [FaseDeResultadoFinal(db, coletaInscricao: true)]);
         return await PersistirComDocumentoConfirmadoAsync(db, processo);
     }
 
@@ -86,7 +86,7 @@ internal static class ProcessoSeletivoPendenciasSeeder
         PreenchimentoFederalDeTeste.DeclararConformeDistribuicao(processo);
         Result alteracao = processo.DefinirDistribuicaoVagas([federal, DistribuicaoAdicional(db)], DadosDeModalidadeDeTeste.DoCatalogo);
         alteracao.IsSuccess.Should().BeTrue(alteracao.Error?.Message);
-        DefinirCronogramaEEtapaDaFase(processo, [FaseDeResultadoFinal(coletaInscricao: true)]);
+        DefinirCronogramaEEtapaDaFase(processo, [FaseDeResultadoFinal(db, coletaInscricao: true)]);
         return await PersistirComDocumentoConfirmadoAsync(db, processo);
     }
 
@@ -100,7 +100,7 @@ internal static class ProcessoSeletivoPendenciasSeeder
         UniPlusDbContext db, string nome)
     {
         ProcessoSeletivo processo = ProcessoBaseConforme(db, nome);
-        DefinirCronogramaEEtapaDaFase(processo, [FaseDeResultadoFinal(coletaInscricao: true)]);
+        DefinirCronogramaEEtapaDaFase(processo, [FaseDeResultadoFinal(db, coletaInscricao: true)]);
 
         ExigirCertidaoComCondicionalVazia(processo);
 
@@ -123,7 +123,7 @@ internal static class ProcessoSeletivoPendenciasSeeder
     {
         ProcessoSeletivo processo = ProcessoBaseConforme(db, nome, definirAtendimentoEspecializado: false);
         processo.DefinirProvaPresencial(true, [], 100).IsSuccess.Should().BeTrue();
-        DefinirCronogramaEEtapaDaFase(processo, [FaseDeResultadoFinal(coletaInscricao: true)]);
+        DefinirCronogramaEEtapaDaFase(processo, [FaseDeResultadoFinal(db, coletaInscricao: true)]);
 
         return documentoConfirmado
             ? await PersistirComDocumentoConfirmadoAsync(db, processo)

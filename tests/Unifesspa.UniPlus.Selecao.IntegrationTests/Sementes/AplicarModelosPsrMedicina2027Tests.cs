@@ -52,7 +52,7 @@ public sealed partial class AplicarModelosPsrMedicina2027Tests
         ProcessoSeletivo processo = await AplicarInscricaoEHabilitacaoAsync(SementePsrMedicina2027.ModeloDeInscricaoComProva);
 
         processo.Formularios.Select(static f => f.Codigo.Valor)
-            .Should().BeEquivalentTo([FormulariosDoProcessoDeTeste.Inscricao, FormulariosDoProcessoDeTeste.Habilitacao]);
+            .Should().BeEquivalentTo([FormulariosDoProcessoDeTeste.Inscricao, FormulariosDoProcessoDeTeste.Habilitacao, "RECURSO_RESULTADO"]);
         processo.GruposColetados.Should().ContainSingle(static g => g.Codigo == "COMPOSICAO_FAMILIAR");
         AfirmarDocumentosDoAtendimento(processo);
         AfirmarCamposDoFadaEDoAtendimento(processo);
@@ -75,7 +75,7 @@ public sealed partial class AplicarModelosPsrMedicina2027Tests
         ProcessoSeletivo processo = await AplicarInscricaoEHabilitacaoAsync(SementePsrMedicina2027.ModeloDeInscricaoSemProva);
 
         processo.Formularios.Select(static f => f.Codigo.Valor)
-            .Should().BeEquivalentTo([FormulariosDoProcessoDeTeste.Inscricao, FormulariosDoProcessoDeTeste.Habilitacao]);
+            .Should().BeEquivalentTo([FormulariosDoProcessoDeTeste.Inscricao, FormulariosDoProcessoDeTeste.Habilitacao, "RECURSO_RESULTADO"]);
         processo.DocumentosExigidos.Should().BeEmpty();
         processo.Campos.Select(static c => c.DadoCodigo).Should().NotContain(
             ["SOLICITA_ATENDIMENTO_ESPECIALIZADO", "CONDICAO_ATENDIMENTO", "DESCRICAO_OUTRA_CONDICAO_ATENDIMENTO", "RECURSO_ACESSIBILIDADE"]);

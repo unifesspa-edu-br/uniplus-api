@@ -5,6 +5,7 @@ using AwesomeAssertions;
 using NSubstitute;
 
 using Unifesspa.UniPlus.Configuracao.Contracts;
+using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
 using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Regras.Enums;
@@ -50,6 +51,32 @@ public sealed class MinimoESobreposicaoAoCongelarTests
         servicos.ComModalidades(leitor);
     }
 
+    private static IReadOnlyList<MotivoEscolhidoComOrigem> DeclararAnaliseDocumental(ProcessoSeletivo processo)
+    {
+        IReadOnlyList<MotivoEscolhidoComOrigem> motivos = AnaliseDocumentalDeTeste.Declarar(processo);
+        FaseCronograma fase = processo.CronogramaFases[0];
+        FaseCronograma alterada = ComProcedimentoDeAnalise(fase);
+        processo.DefinirCronogramaFases([alterada], [], new([])).IsSuccess.Should().BeTrue();
+        return motivos;
+    }
+
+    private static FaseCronograma ComProcedimentoDeAnalise(FaseCronograma fase)
+    {
+        RegraRecursoFase recurso = fase.RegraRecurso!;
+        RegraRecursoFase regra = RegraRecursoFase.Criar(recurso.Regra,
+            ParametrosDoRecursoDeTeste.Declarados() with { FormularioCodigo = HomologacaoDasInscricoesDeTeste.FormularioDoRecurso }, recurso.ProdutoAncoraId,
+            ProcedimentosDeRecurso.De([
+                .. recurso.Procedimentos.Itens,
+                ProcedimentoDeRecursoDeclarado.De(TipoMotivoDeDecisao.AnaliseDocumental, null, RegrasDoCatalogoDeTeste.Recorrecao.Referencia()),
+            ])).Value!;
+        return FaseCronograma.Reidratar(fase.Chave, fase.Id,
+            OrigensDoTipoDeFaseDeTeste.Da(fase.TipoFaseOrigemId, fase.Codigo, fase.OrigemData, fase.AgrupaEtapas,
+                fase.PermitePedidoDeReenvio, fase.ColetaInscricao, fase.ColetaSolicitacaoIsencao).ComNome(fase.TipoFaseNome),
+            new(fase.Ordem, fase.Inicio, fase.Fim, fase.UnidadeResponsavel),
+            new([.. fase.Produtos], regra, [.. fase.TiposDeDecisao.Select(static tipo => tipo.Codigo())], fase.RegraDeHomologacao),
+            [.. fase.BancasRequeridas]);
+    }
+
     private static void ConferirRecusas(Result resultado)
     {
         resultado.IsFailure.Should().BeTrue();
@@ -71,7 +98,7 @@ public sealed class MinimoESobreposicaoAoCongelarTests
     public async Task Publicacao_MinimoSobreposicaoECobertura_AcumulamNaOrdem()
     {
         ProcessoSeletivo processo = Processo(out EtapaProcesso etapa);
-        AnaliseDocumentalDeTeste.Declarar(processo);
+        DeclararAnaliseDocumental(processo);
         DefinirCompetencias(processo, etapa);
         ServicosDoCongelamentoDeTeste servicos = ServicosDoCongelamentoDeTeste.Para(processo);
         ConfigurarModalidades(servicos);
@@ -83,7 +110,7 @@ public sealed class MinimoESobreposicaoAoCongelarTests
     public async Task Retificacao_MinimoSobreposicaoECobertura_AcumulamNaOrdem()
     {
         ProcessoSeletivo processo = Processo(out EtapaProcesso etapa);
-        IReadOnlyList<MotivoEscolhidoComOrigem> motivos = AnaliseDocumentalDeTeste.Declarar(processo);
+        IReadOnlyList<MotivoEscolhidoComOrigem> motivos = DeclararAnaliseDocumental(processo);
         CadastrosDaConfiguracao cadastros = CadastrosDeTeste.Para(processo).ComMotivosEscolhidos(new(motivos, 1));
         CenarioDeRetificacaoPublicada cenario = CenarioDeRetificacaoPublicada.DaVersaoPublicada(processo, PublicacaoDeTeste.Publicar(processo, cadastros: cadastros));
         DefinirCompetencias(processo, etapa);
@@ -98,7 +125,7 @@ public sealed class MinimoESobreposicaoAoCongelarTests
     public async Task Congelar_DeclaracoesAusentes_RecusaEmCadaLugar(bool retificacao)
     {
         ProcessoSeletivo processo = Processo(out EtapaProcesso etapa);
-        IReadOnlyList<MotivoEscolhidoComOrigem> motivos = AnaliseDocumentalDeTeste.Declarar(processo);
+        IReadOnlyList<MotivoEscolhidoComOrigem> motivos = DeclararAnaliseDocumental(processo);
         CadastrosDaConfiguracao cadastros = CadastrosDeTeste.Para(processo).ComMotivosEscolhidos(new(motivos, 1));
         CenarioDeRetificacaoPublicada? cenario = retificacao
             ? CenarioDeRetificacaoPublicada.DaVersaoPublicada(processo, PublicacaoDeTeste.Publicar(processo, cadastros: cadastros)) : null;

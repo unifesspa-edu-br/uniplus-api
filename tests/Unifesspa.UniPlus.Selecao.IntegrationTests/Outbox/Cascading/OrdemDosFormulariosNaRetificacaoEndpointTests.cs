@@ -28,8 +28,8 @@ public sealed class OrdemDosFormulariosNaRetificacaoEndpointTests(CascadingFixtu
         using HttpClient cliente = fixture.Factory.CreateClient();
         await IncluirFormularioAsync(cliente, processo);
 
-        Codigos(await ExportarAsync(cliente, processo)).Should().Equal("F_B", "F_C", "F_A");
-        Codigos(await ExportarAsync(cliente, processo, "?versao=1")).Should().Equal("F_B", "F_C");
+        Codigos(await ExportarAsync(cliente, processo)).Should().Equal("F_B", "RECURSO_RESULTADO", "F_C", "F_A");
+        Codigos(await ExportarAsync(cliente, processo, "?versao=1")).Should().Equal("F_B", "RECURSO_RESULTADO", "F_C");
     }
 
     [Fact]
@@ -45,7 +45,7 @@ public sealed class OrdemDosFormulariosNaRetificacaoEndpointTests(CascadingFixtu
 
         resposta.StatusCode.Should().Be(HttpStatusCode.NoContent, await resposta.Content.ReadAsStringAsync());
         JsonObject exportado = await ExportarAsync(cliente, processo);
-        Codigos(exportado).Should().Equal("F_B", "F_C", "F_A");
+        Codigos(exportado).Should().Equal("F_B", "RECURSO_RESULTADO", "F_C", "F_A");
         FimDaPrimeiraFase(exportado).Should().Be(FimDaPrimeiraFase(documento));
     }
 
@@ -81,8 +81,11 @@ public sealed class OrdemDosFormulariosNaRetificacaoEndpointTests(CascadingFixtu
             ProjetarPrazo(fase!, "inicio", "fim");
         }
         JsonArray formularios = documento["formularios"]!.AsArray();
-        JsonObject inscricao = formularios.Single()!.AsObject();
-        ProjetarPrazo(inscricao, "inicioDoEnvio", "fimDoEnvio");
+        JsonObject inscricao = formularios.Single(f => f!["codigo"]!.GetValue<string>() == "INSCRICAO")!.AsObject();
+        foreach (JsonNode? formulario in formularios)
+        {
+            ProjetarPrazo(formulario!, "inicioDoEnvio", "fimDoEnvio");
+        }
         inscricao["codigo"] = "F_B";
         formularios.Add(FormularioFacultativo(inscricao, "F_C"));
     }
@@ -111,8 +114,9 @@ public sealed class OrdemDosFormulariosNaRetificacaoEndpointTests(CascadingFixtu
     private async Task IncluirFormularioAsync(HttpClient cliente, Guid processo)
     {
         JsonObject documento = await ExportarAsync(cliente, processo);
-        Codigos(documento).Should().Equal("F_B", "F_C");
-        documento["formularios"]!.AsArray().Add(FormularioFacultativo(documento["formularios"]![1]!, "F_A"));
+        Codigos(documento).Should().Equal("F_B", "RECURSO_RESULTADO", "F_C");
+        JsonNode modelo = documento["formularios"]!.AsArray().Single(f => f!["codigo"]!.GetValue<string>() == "F_C")!;
+        documento["formularios"]!.AsArray().Add(FormularioFacultativo(modelo, "F_A"));
         using HttpResponseMessage resposta = await RetificarAsync(cliente, processo, documento, "001/2026-R1");
         resposta.StatusCode.Should().Be(HttpStatusCode.NoContent, await resposta.Content.ReadAsStringAsync());
     }

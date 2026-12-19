@@ -39,7 +39,7 @@ public sealed class GateDoAlgoritmoDeContagemTests
     /// convenção, e ela só é atribuível se nenhuma outra dimensão estiver pendente.
     /// </summary>
     private static ProcessoSeletivo Processo(RegraRecursoFase? regraRecurso) =>
-        ProcessoConformeFactory.Criar(fase: ProcessoConformeFactory.FaseConforme(regraRecurso));
+        ProcessoConformeFactory.Criar(fase: regraRecurso is null ? ProcessoConformeFactory.FaseSemRecurso() : ProcessoConformeFactory.FaseConforme(regraRecurso), declararConvencao: false);
 
     private static ReferenciaRegra Algoritmo() => ReferenciaRegra.De(
         ConvencaoDeContagemDoPrazo.ExcluiDiaInicial.Codigo(), "v1", new string('b', 64));

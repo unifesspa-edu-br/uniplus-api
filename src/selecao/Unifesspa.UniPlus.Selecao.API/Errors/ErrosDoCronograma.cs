@@ -52,7 +52,6 @@ internal static class ErrosDoCronograma
     private static IEnumerable<KeyValuePair<string, DomainErrorMapping>> HomologacaoDasInscricoesPorOrigem() =>
     [
         new("ProcessoSeletivo.ImportacaoExternaSemHomologacaoDasInscricoes", new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.processo_seletivo.importacao_externa_sem_homologacao_das_inscricoes", "O processo de importação externa não tem fase que homologa as inscrições")),
-        new("ProcessoSeletivo.ImportacaoExternaSemJanelaDeRecurso", new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.processo_seletivo.importacao_externa_sem_janela_de_recurso", "A homologação da importação externa não tem preliminar, período de recurso e definitivo")),
     ];
 
     /// <summary>

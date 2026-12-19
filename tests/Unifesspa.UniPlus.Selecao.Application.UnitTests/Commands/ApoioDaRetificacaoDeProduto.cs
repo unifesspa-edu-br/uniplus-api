@@ -90,11 +90,10 @@ internal static class ApoioDaRetificacaoDeProduto
         processo.Etapas.Single().DefinirBancas([BancasDeTeste.DaEtapa(TipoDeBanca.Entrevista, ChaveLocal.Criar("entrevista_da_etapa").Value!)]);
         processo.Etapas.Single().DefinirTiposDeDecisao(["NOTA_DA_ETAPA"]).IsSuccess.Should().BeTrue();
         FaseCronograma fase = processo.CronogramaFases.Single();
-        fase.AtualizarDe(fase, [ProdutoDaFase.Criar("RESULTADO_CLASSIFICACAO", PapelDaPublicacaoPrevista.Definitivo)]);
         processo.Etapas.Single().DefinirProdutos([ProdutoDaEtapa.Criar("RESULTADO_CLASSIFICACAO", PapelDaPublicacaoPrevista.Definitivo)]);
         if (comBanca)
         {
-            ((IProdutoPublicado)fase.Produtos.Single()).AtualizarBanca(fase.BancasRequeridas.Single(banca => banca.Tipo.Codigo == TipoDeBanca.HomologacaoDasInscricoes).Chave.Valor);
+            ((IProdutoPublicado)fase.Produtos.Single(produto => produto.Papel == PapelDaPublicacaoPrevista.Definitivo)).AtualizarBanca(fase.BancasRequeridas.Single(banca => banca.Tipo.Codigo == TipoDeBanca.HomologacaoDasInscricoes).Chave.Valor);
             ((IProdutoPublicado)processo.Etapas.Single().Produtos.Single()).AtualizarBanca(processo.Etapas.Single().Bancas.Single().Chave.Valor);
         }
         processo = ProcessoSeletivo.NascerDoDocumentoDoRascunho(processo.Id, processo.UnidadeAdministradoraOrigemId, processo.Declaracao());

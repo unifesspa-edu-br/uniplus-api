@@ -51,7 +51,7 @@ public sealed class ConhecimentoDosDadosDaConfiguracaoTests
     public void Coletas_VemNaOrdemOrdinalDoCodigo()
     {
         Conhecimento().Coletas.Select(static coleta => coleta.Formulario.Codigo.Valor)
-            .Should().Equal("HABILITACAO", "INSCRICAO", "ISENCAO_TAXA");
+            .Should().Equal("HABILITACAO", "INSCRICAO", "ISENCAO_TAXA", "RECURSO_RESULTADO");
     }
 
     [Fact(DisplayName = "O cronograma e o catálogo são os da configuração e os informados")]

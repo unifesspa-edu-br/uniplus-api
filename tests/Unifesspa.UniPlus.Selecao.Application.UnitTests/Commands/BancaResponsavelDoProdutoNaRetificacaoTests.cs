@@ -91,13 +91,13 @@ public sealed class BancaResponsavelDoProdutoNaRetificacaoTests
         : processo.CronogramaFases.Single().BancasRequeridas.Single(banca => banca.Tipo.Codigo == TipoDeBanca.HomologacaoDasInscricoes).Chave.Valor;
 
     private static IProdutoPublicado Produto(ProcessoSeletivo processo, bool naEtapa) => naEtapa
-        ? processo.Etapas.Single().Produtos.Single() : processo.CronogramaFases.Single().Produtos.Single();
+        ? processo.Etapas.Single().Produtos.Single() : processo.CronogramaFases.Single().Produtos.Single(p => p.Papel == PapelDaPublicacaoPrevista.Definitivo);
 
     private static void PublicarItem(CenarioDeRetificacaoPublicada cenario, bool naEtapa)
     {
         FaseCronograma fase = cenario.Processo.CronogramaFases.Single();
         EtapaProcesso etapa = cenario.Processo.Etapas.Single();
-        IdentidadeDoItemDoEdital item = naEtapa ? IdentidadeDoItemDoEdital.DaEtapa(etapa, etapa.Produtos.Single()) : IdentidadeDoItemDoEdital.DaFase(fase, fase.Produtos.Single());
+        IdentidadeDoItemDoEdital item = naEtapa ? IdentidadeDoItemDoEdital.DaEtapa(etapa, etapa.Produtos.Single()) : IdentidadeDoItemDoEdital.DaFase(fase, fase.Produtos.Single(p => p.Papel == PapelDaPublicacaoPrevista.Definitivo));
         AtoDoProcesso ato = AtoDoProcesso.Registrar(new NovoAtoDoProcesso(Guid.CreateVersion7(), cenario.Processo.Id, item.AtoCodigo, "Resultado", "1/2026", new DateOnly(2026, 1, 1), "Direção", "ceps", "processo", Guid.CreateVersion7(), [], PublicacaoDoItem: PublicacaoDoItemDoEdital.Original(item, 1)), Agora).Value!;
         cenario.Servicos.Atos.ListarDoProcessoAsync(cenario.Processo.Id, Arg.Any<CancellationToken>()).Returns([ato]);
     }

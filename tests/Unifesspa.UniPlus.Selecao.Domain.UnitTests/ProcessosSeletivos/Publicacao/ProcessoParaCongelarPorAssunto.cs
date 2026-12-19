@@ -31,6 +31,7 @@ internal static class ProcessoParaCongelarPorAssunto
 
     private static readonly DateTimeOffset Agora = new(2026, 1, 1, 12, 0, 0, TimeSpan.Zero);
     private static readonly Guid ProdutoPreliminar = new("77770000-0000-4000-8000-000000000003");
+    private static readonly Guid ProdutoPreliminarFinal = new("77770000-0000-4000-8000-000000000004");
 
     internal static ProcessoSeletivo Criar()
     {
@@ -39,6 +40,7 @@ internal static class ProcessoParaCongelarPorAssunto
         RegrasDeAplicabilidadeDeTeste.DerivarOQueAOpcaoPelasCotasCita(processo);
         FormularioDeTeste.TrocarCronograma(processo, Cronograma()).IsSuccess.Should().BeTrue();
         DeclararFormularioDoRecurso(processo);
+        FormularioDoRecursoDeTeste.Definir(processo, processo.CronogramaFases[2].Id);
         processo.DefinirAlgoritmoContagemPrazo(Regra(ConvencaoDeContagemDoPrazo.AvancaDataUtil.Codigo(), 'e')).IsSuccess.Should().BeTrue();
         EtapaProcesso etapa = EtapaDeCorrecaoIndependenteDeTeste.Criar();
         ConferenciasDasBancasPorChave conferencias = new(etapa.Bancas.Select(static banca =>
@@ -133,11 +135,12 @@ internal static class ProcessoParaCongelarPorAssunto
         new DecisoesDeCronogramaDaFase(3, Inicio: null, Fim: null, UnidadeResponsavel: UnidadesDeTeste.Ceps),
         new PublicacoesDaFase(
             Produtos: [
+                ProdutoDaFase.Reidratar(ProdutoPreliminarFinal, ResultadoClassificacao, PapelDaPublicacaoPrevista.Preliminar),
                 ProdutoDaFase.Criar(ResultadoClassificacao, PapelDaPublicacaoPrevista.Definitivo),
                 ProdutoDaFase.Criar(AtoSemPapel, null),
             ],
-            RegraRecurso: null,
+            RegraRecurso: HomologacaoDasInscricoesDeTeste.RegraDeRecurso(ProdutoPreliminarFinal, formularioCodigo: HomologacaoDasInscricoesDeTeste.FormularioDoRecurso),
             HomologacaoDasInscricoesDeTeste.TiposDeDecisao,
             HomologacaoDasInscricoesDeTeste.RegraSemCondicao(ResultadoClassificacao)),
-        bancasRequeridas: [BancasDeTeste.DaHomologacaoDasInscricoesDaFase()]).Value!;
+        bancasRequeridas: [BancasDeTeste.DaHomologacaoDasInscricoesDaFase(), BancasDeTeste.DeRecursosDaFase()]).Value!;
 }

@@ -52,8 +52,9 @@ internal static class ApoioDoEnvelopeCodec
     internal static VersaoConfiguracao Publicado(
         ProcessoSeletivo processo, EntradaCanonicalizacao entrada, SnapshotCanonico congelado, string contaId)
     {
+        ContagemDePrazosDeTeste.DeclararConvencao(processo);
         Result<VersaoConfiguracao> publicacao = processo.Publicar(
-            new CenarioDeCongelamento { Dados = entrada.Dados, Documento = new DocumentoCongelado(congelado.Bytes, congelado.SchemaVersion, congelado.AlgoritmoHash, entrada.HashDocumento), AtorUsuarioContaId = contaId, Contagem = ExemploDeProcessoSeletivoDadosDoEdital.ContextoRico() });
+            new CenarioDeCongelamento { Dados = entrada.Dados, Documento = new DocumentoCongelado(congelado.Bytes, congelado.SchemaVersion, congelado.AlgoritmoHash, entrada.HashDocumento), AtorUsuarioContaId = contaId, Contagem = ContagemDePrazosDeTeste.ComCalendarioVigente });
         publicacao.IsSuccess.Should().BeTrue(publicacao.Error?.Message);
         return publicacao.Value!;
     }

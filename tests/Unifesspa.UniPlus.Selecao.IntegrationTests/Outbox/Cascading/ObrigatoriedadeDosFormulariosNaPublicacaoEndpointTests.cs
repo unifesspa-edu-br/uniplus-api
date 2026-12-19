@@ -14,6 +14,9 @@ using Kernel.Results;
 using Microsoft.Extensions.DependencyInjection;
 
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
+using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
+using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
+using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.TestSupport;
 
 using static Unifesspa.UniPlus.Selecao.IntegrationTests.Outbox.Cascading.PublicacaoPeloEndpointDeTeste;
@@ -48,7 +51,7 @@ public sealed class ObrigatoriedadeDosFormulariosNaPublicacaoEndpointTests
     {
         IReadOnlySet<string> recusas = await PublicarEListarRecusasAsync(
             nameof(QuemCobraTaxaSemFormularioDeIsencao_RecusaAPublicacao),
-            new OpcoesDoProcessoSeletivoPublicavel { Nome = string.Empty, ColetaSolicitacaoIsencao = true, Complementar = static p => CobrarTaxa(p) });
+            new OpcoesDoProcessoSeletivoPublicavel { Nome = string.Empty, OrdemDaFaseDeResultado = 2, FasesAdicionais = [FaseDeIsencaoSemFormulario()], Complementar = static p => CobrarTaxa(p) });
 
         recusas.Should().Contain(TaxaSemFormularioDeIsencao);
     }
@@ -175,6 +178,13 @@ public sealed class ObrigatoriedadeDosFormulariosNaPublicacaoEndpointTests
         ordem: 1,
         new DateTimeOffset(2025, 11, 1, 0, 0, 0, TimeSpan.Zero),
         new DateTimeOffset(2025, 11, 10, 0, 0, 0, TimeSpan.Zero));
+
+    private static FaseCronograma FaseDeIsencaoSemFormulario() => FaseCronograma.Criar(
+        ChaveLocal.Criar("fase_isencao").Value!,
+        FaseDoCronogramaPublicavelDeTeste.OrigemNoEdital(FaseDeIsencao) with { ColetaSolicitacaoIsencao = true },
+        new DecisoesDeCronogramaDaFase(1, new DateTimeOffset(2025, 11, 1, 0, 0, 0, TimeSpan.Zero),
+            new DateTimeOffset(2025, 11, 10, 0, 0, 0, TimeSpan.Zero), UnidadesDeTeste.Ceps),
+        new PublicacoesDaFase([], null, TiposDeDecisao: [TipoMotivoDeDecisao.IsencaoDaTaxa.Codigo()]), []).Value!;
 
     private static OpcoesDoProcessoSeletivoPublicavel ProcessoComFaseSoDeIsencao(bool obrigatorio) => new()
     {

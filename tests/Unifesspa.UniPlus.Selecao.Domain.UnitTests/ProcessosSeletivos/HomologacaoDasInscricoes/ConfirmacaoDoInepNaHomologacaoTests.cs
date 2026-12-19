@@ -124,7 +124,7 @@ public sealed class ConfirmacaoDoInepNaHomologacaoTests
         ModeloDeFase fase = Fase(1, Regra(ComInep())).Publicando(ModeloDeFase.Preliminar(Resultado));
 
         Causas(Cronograma(fase), SemNota, OrigemCandidatos.ImportacaoExterna).Should().Equal(
-            ("fases[0].regraDeHomologacao", ProcessoSeletivoErrorCodes.ImportacaoExternaSemJanelaDeRecurso),
+            ("fases[0].regraRecurso", HomologacaoDasInscricoesErrorCodes.RegraDeRecursoAusente),
             ("fases[0].regraDeHomologacao.alternativas[0].condicoes[0].tipo", Codigo));
     }
 }

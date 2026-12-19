@@ -22,13 +22,37 @@ public sealed class CadastroDoProcessoEquivalenciaEndpointTests(CascadingFixture
 {
     private const string Conta = "conta_ficticia_equivalencia";
 
-    [Theory]
-    [InlineData(false, false)]
-    [InlineData(true, false)]
-    [InlineData(false, true)]
-    public async Task Publicar_AposCadastroOuDiretamente_CongelaMesmaConfiguracao(bool comCicloDeRecurso, bool comMotivo)
+    [Fact(DisplayName = "Publicar sem recurso da homologação recusa a configuração")]
+    public async Task Publicar_SemCicloDeRecurso_RecusaComOsCodigosDaHomologacao()
     {
-        await using CenarioDaPublicacaoDoRascunho cenario = new(fixture, comCicloDeRecurso: comCicloDeRecurso);
+        await using CenarioDaPublicacaoDoRascunho cenario = new(fixture, comCicloDeRecurso: false);
+        await cenario.ConcederConfigurarEPublicarAsync(Conta, UnidadesDeTeste.Ceps.OrigemId);
+        RascunhoPronto rascunho = await cenario.CriarRascunhoCompletoAsync(Conta);
+        using HttpResponseMessage resposta = await cenario.PublicarAsync(Conta, rascunho);
+        string conteudo = await resposta.Content.ReadAsStringAsync();
+        resposta.StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity, conteudo);
+        ConferirRecusaDaHomologacao(JsonNode.Parse(conteudo)!, rascunho.Documento);
+    }
+
+    private static void ConferirRecusaDaHomologacao(JsonNode resposta, JsonObject documento)
+    {
+        const string prefixo = "uniplus.selecao.homologacao_das_inscricoes.";
+        JsonArray fases = documento["cronograma"]!["fases"]!.AsArray();
+        int indice = fases.ToList().FindIndex(f => f!["regraDeHomologacao"] is not null);
+        indice.Should().BeGreaterThanOrEqualTo(0);
+        resposta["code"]!.ToString().Should().Be(prefixo + "resultado_preliminar_ausente");
+        resposta["detail"]!.ToString().Should().Be("A fase 'Resultado final' homologa as inscrições e precisa publicar o resultado preliminar do ato 'RESULTADO_CLASSIFICACAO'.");
+        JsonArray erros = resposta["errors"]!.AsArray();
+        erros.Should().Contain(e => e!["code"]!.ToString() == prefixo + "resultado_preliminar_ausente" && e["field"]!.ToString() == $"/cronograma/fases/{indice}/publicacoesPrevistas");
+        erros.Should().Contain(e => e!["code"]!.ToString() == prefixo + "regra_de_recurso_ausente" && e["field"]!.ToString() == $"/cronograma/fases/{indice}/regraRecurso");
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Publicar_AposCadastroOuDiretamente_CongelaMesmaConfiguracao(bool comMotivo)
+    {
+        await using CenarioDaPublicacaoDoRascunho cenario = new(fixture, comCicloDeRecurso: true);
         await cenario.ConcederConfigurarEPublicarAsync(Conta, UnidadesDeTeste.Ceps.OrigemId);
         string? codigo = comMotivo ? await MotivoDoCadastroDeTeste.SemearAsync(fixture.Factory.Services) : null;
         RascunhoPronto direto = await CriarDiretoAsync(cenario, codigo);
@@ -47,8 +71,20 @@ public sealed class CadastroDoProcessoEquivalenciaEndpointTests(CascadingFixture
         cenario.CriarRascunhoCompletoAsync(Conta, documento =>
         {
             if (codigo is not null)
+            {
                 MotivoDoCadastroDeTeste.IncluirParaPublicacao(documento, codigo);
+                IncluirProcedimentoDaAnalise(documento);
+            }
         });
+
+    private static void IncluirProcedimentoDaAnalise(JsonObject documento)
+    {
+        JsonNode fase = documento["cronograma"]!["fases"]!.AsArray().Single(f => f!["regraDeHomologacao"] is not null)!;
+        JsonArray procedimentos = fase["regraRecurso"]!["procedimentosDeRecurso"]!.AsArray();
+        JsonNode procedimento = procedimentos[0]!.DeepClone();
+        procedimento["tipoDeDecisao"] = "ANALISE_DOCUMENTAL";
+        procedimentos.Add(procedimento);
+    }
 
     private static void CopiarDocumento(JsonObject origem, JsonObject destino)
     {

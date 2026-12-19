@@ -10,6 +10,7 @@ using Unifesspa.UniPlus.Configuracao.Contracts;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Application.Services.ComposicaoDasBancas;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
+using Unifesspa.UniPlus.Selecao.Domain.Enums;
 
 using static Unifesspa.UniPlus.Selecao.Application.UnitTests.Commands.ApoioDaRetificacaoDeProduto;
 
@@ -47,6 +48,7 @@ public sealed class OrdemDasRecusasDosAssinantesNaRetificacaoTests
         resposta.Errors.Select(erro => (erro.Field, erro.Error.Code)).Should().Equal(
             ("/cronograma/fases/0/publicacoesPrevistas/0/bancaResponsavelChave", "DocumentoDaConfiguracao.ChaveInexistente"),
             ("/cronograma/fases/0/publicacoesPrevistas/0/bancasQuePublicamChaves/0", "DocumentoDaConfiguracao.ChaveInexistente"),
+            ("/cronograma/fases/0/bancasRequeridas", "Cronograma.RecursoSemBanca"),
             ("/cronograma/fases/0/bancasRequeridas", "ProcessoSeletivo.HomologacaoDasInscricoesSemBanca"),
             ("/cronograma/fases/0/assinantes/0", "Assinantes.Inativo"),
             ("/etapas/0/nome", "Retificacao.AlteracaoAindaNaoAceita"),
@@ -58,6 +60,7 @@ public sealed class OrdemDasRecusasDosAssinantesNaRetificacaoTests
         resposta.Errors.Select(erro => (erro.Field, erro.Error.Code)).Should().Equal(
             ("/cronograma/fases/0/publicacoesPrevistas/0/bancaResponsavelChave", "DocumentoDaConfiguracao.ChaveInexistente"),
             ("/cronograma/fases/0/publicacoesPrevistas/0/bancasQuePublicamChaves/0", "DocumentoDaConfiguracao.ChaveInexistente"),
+            ("/cronograma/fases/0/bancasRequeridas", "Cronograma.RecursoSemBanca"),
             ("/cronograma/fases/0/bancasRequeridas", "ProcessoSeletivo.HomologacaoDasInscricoesSemBanca"),
             ("/cronograma/fases/0/assinantes/0", "Assinantes.NaoCadastrado"),
             ("/etapas/0/nome", "Retificacao.AlteracaoAindaNaoAceita"),
@@ -69,8 +72,8 @@ public sealed class OrdemDasRecusasDosAssinantesNaRetificacaoTests
     {
         FaseCronograma fase = cenario.Processo.CronogramaFases.Single();
         BancaRequerida banca = fase.BancasRequeridas.Single();
-        ((IProdutoPublicado)fase.Produtos.Single()).AtualizarBanca(banca.Chave.Valor);
-        fase.Produtos.Single().DefinirBancasQuePublicam([banca.Chave]);
+        ((IProdutoPublicado)fase.Produtos.Single(p => p.Papel == PapelDaPublicacaoPrevista.Definitivo)).AtualizarBanca(banca.Chave.Valor);
+        fase.Produtos.Single(p => p.Papel == PapelDaPublicacaoPrevista.Definitivo).DefinirBancasQuePublicam([banca.Chave]);
         FaseCronograma publicada = FasesDoCronogramaDeTeste.CopiaDaFase(fase);
         publicada.IncluirBancas([banca]);
         cenario.ComCronogramaPublicado([publicada]);

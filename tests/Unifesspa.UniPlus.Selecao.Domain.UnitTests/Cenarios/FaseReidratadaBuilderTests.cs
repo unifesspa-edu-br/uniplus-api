@@ -63,7 +63,7 @@ public sealed class FaseReidratadaBuilderTests
         ProcessoSeletivo processo = ProcessoConformeFactory.Criar();
         FaseCronograma fase = processo.CronogramaFases.Single();
 
-        FaseCronograma copia = FaseReidratadaBuilder.De(fase).SemProdutos().Montar();
+        FaseCronograma copia = FaseReidratadaBuilder.De(fase).SemRegraDeRecurso().SemProdutos().Montar();
 
         copia.Id.Should().Be(fase.Id);
         copia.Produtos.Should().BeEmpty();
@@ -91,9 +91,9 @@ public sealed class FaseReidratadaBuilderTests
         FaseCronograma fase = processo.CronogramaFases.Single();
         int bancas = fase.BancasRequeridas.Count;
 
-        FaseCronograma copia = FaseReidratadaBuilder.De(fase).SemBancasExigidas().Montar();
+        FaseCronograma copia = FaseReidratadaBuilder.De(fase).ComBancas(BancasDeTeste.DeRecursosDaFase()).Montar();
 
-        copia.BancasRequeridas.Should().BeEmpty();
+        copia.BancasRequeridas.Should().ContainSingle();
         fase.BancasRequeridas.Should().HaveCount(bancas);
         CausasDaFaseTrocada(processo, copia).Should().Equal("ProcessoSeletivo.HomologacaoDasInscricoesSemBanca");
     }

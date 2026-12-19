@@ -102,13 +102,13 @@ public sealed class MinimoDeIntegrantesNoCongelamentoTests
     }
 
     private static IRegraCatalogoReader CatalogoSemACorrecaoIndependente() =>
-        RegrasDeConsolidacaoDeTeste.Catalogo(RegrasDeConsolidacaoDeTeste.AvaliacaoUnica);
+        RegrasDeConsolidacaoDeTeste.Catalogo([RegrasDeConsolidacaoDeTeste.AvaliacaoUnica, .. RegrasDoCatalogoDeTeste.Todas]);
 
     private static Task<(Result Resposta, IEnumerable<object> Eventos)> Retificar(Func<ServicosDoCongelamentoDeTeste, ServicosDoCongelamentoDeTeste> ajusta)
     {
         (ProcessoSeletivo processo, VersaoConfiguracao versao) = ProcessoComCorrecaoIndependente.PublicadoComBancaRedeclarada(integrantes: 3);
 
-        return ajusta(ProcessoComCorrecaoIndependente.ServicosSemCalendario(processo)).ComVersaoVigente(processo, versao).RetificarAsync(processo.Id);
+        return ajusta(ProcessoComCorrecaoIndependente.ServicosSemCalendario(processo).ComCalendario(CalendarioVigenteReaderDeTeste.SemVigente())).ComVersaoVigente(processo, versao).RetificarAsync(processo.Id);
     }
 
     [Fact(DisplayName = "Publicar recusa com a regra de consolidação não resolvida quando o catálogo não a tem, em vez de lançar")]
@@ -141,6 +141,7 @@ public sealed class MinimoDeIntegrantesNoCongelamentoTests
         ProcessoSeletivo processo = ProcessoComCorrecaoIndependente.ComBancaDaEtapa(integrantes: 5);
 
         (Result resposta, _) = await ProcessoComCorrecaoIndependente.ServicosSemCalendario(processo)
+            .ComCalendario(CalendarioVigenteReaderDeTeste.SemVigente())
             .ComRegrasDeConsolidacao(CatalogoSemACorrecaoIndependente())
             .PublicarAsync(processo.Id);
 

@@ -10,10 +10,14 @@ using Microsoft.Extensions.DependencyInjection;
 
 using Unifesspa.UniPlus.ArquivosEnviados;
 using Unifesspa.UniPlus.Configuracao.Domain.Entities;
+using Unifesspa.UniPlus.Configuracao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Configuracao.Infrastructure.Persistence;
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
 using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
+using Unifesspa.UniPlus.Kernel.Domain.Enums;
 using Unifesspa.UniPlus.Kernel.Results;
+using Unifesspa.UniPlus.Regras.Enums;
+using Unifesspa.UniPlus.Regras.Formularios;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
@@ -25,6 +29,40 @@ using Unifesspa.UniPlus.Testes.Compartilhado;
 
 internal static class RetificacaoAposAtualizacao
 {
+    internal static string RetirarFaseDeHomologacao(JsonObject configuracao)
+    {
+        JsonArray fases = configuracao["cronograma"]!["fases"]!.AsArray();
+        JsonNode fase = fases.Single(item => item!["tipoFaseCodigo"]!.GetValue<string>() == "HOMOLOGACAO_INSCRICOES")!;
+        string chave = fase["chave"]!.GetValue<string>();
+        fases.Remove(fase);
+        foreach (string nome in new[] { "etapas", "formularios", "motivosDeDecisao" })
+            RetirarItensDaFase(configuracao[nome]?.AsArray(), chave);
+        JsonObject anterior = configuracao["ordemDeRemanejamento"]!.AsObject();
+        configuracao["preenchimentoDasVagas"] = TrocaDoRemanejamentoNoRetrato.CriarPreenchimento(anterior);
+        configuracao.Remove("ordemDeRemanejamento");
+        return chave;
+    }
+
+    private static void RetirarItensDaFase(JsonArray? itens, string chave)
+    {
+        if (itens is null) return;
+        foreach (JsonNode? item in itens.Where(item => item?["faseChave"]?.GetValue<string>() == chave).ToArray())
+            itens.Remove(item);
+    }
+
+    internal static async Task<JsonObject> PrepararSemCicloAsync(HttpClient cliente, IServiceProvider servicos, Guid processo)
+    {
+        Guid documento = await CriarDocumentoAsync(servicos, processo);
+        JsonObject corpo = RetificacaoDeProcessoPublicadoDeTeste.CorpoDa(documento, DateOnly.FromDateTime(InstanteDoRetrato.Valor.UtcDateTime));
+        (JsonObject configuracao, _) = await EnvioUnicoDaRetificacaoDeTeste.LerAVersaoVigenteAsync(cliente, processo);
+        await DeclararPublicoEModalidadesAsync(servicos, processo, configuracao);
+        AjustarImportacaoDoInep(configuracao);
+        corpo["configuracao"] = configuracao;
+        await PrepararMotivoFavoravelAsync(servicos, corpo);
+        await CadastrarCalendarioComCoberturaAsync(servicos);
+        return corpo;
+    }
+
     internal static async Task ConferirAnaliseAsync(HttpClient cliente, Guid processo)
     {
         using HttpRequestMessage pedido = await PedidoDeAnaliseDeTeste.PedidoAsync(cliente, processo);
@@ -40,6 +78,7 @@ internal static class RetificacaoAposAtualizacao
         (JsonObject configuracao, _) = await EnvioUnicoDaRetificacaoDeTeste.LerAVersaoVigenteAsync(cliente, processo);
         await DeclararPublicoEModalidadesAsync(servicos, processo, configuracao);
         AjustarImportacaoDoInep(configuracao);
+        await PrepararRecursoDaHomologacaoAsync(servicos, configuracao);
         corpo["configuracao"] = configuracao;
         await PrepararMotivoFavoravelAsync(servicos, corpo);
         if (calendarioAntigo)
@@ -48,6 +87,118 @@ internal static class RetificacaoAposAtualizacao
         }
         await TrocaDoRemanejamentoNoRetrato.ConferirEPrepararAsync(cliente, processo, corpo);
         await ConferirEnvioComMotivoFavoravelAsync(cliente, servicos, processo, corpo);
+    }
+
+    private static async Task PrepararRecursoDaHomologacaoAsync(IServiceProvider servicos, JsonObject configuracao)
+    {
+        await CadastrarDadoDoRecursoAsync(servicos);
+        CompletarRecursoDaHomologacao(configuracao);
+    }
+
+    private static void CompletarRecursoDaHomologacao(JsonObject configuracao)
+    {
+        JsonArray fases = configuracao["cronograma"]!["fases"]!.AsArray();
+        JsonNode antiga = fases.Single(f => f!["regraDeHomologacao"] is not null)!;
+        JsonNode resultado = fases.Single(f => f!["tipoFaseCodigo"]!.GetValue<string>() == "RESULTADO_FINAL")!;
+        JsonNode homologacao = SubstituirHomologacao(configuracao, fases, antiga);
+        CompletarCiclo(configuracao, homologacao, resultado);
+    }
+
+    internal static async Task CompletarFasePublicadaAsync(IServiceProvider servicos, JsonObject configuracao)
+    {
+        await CadastrarDadoDoRecursoAsync(servicos);
+        JsonArray fases = configuracao["cronograma"]!["fases"]!.AsArray();
+        CompletarCiclo(configuracao, fases.Single(f => f!["regraDeHomologacao"] is not null)!,
+            fases.Single(f => f!["tipoFaseCodigo"]!.GetValue<string>() == "RESULTADO_FINAL")!);
+    }
+
+    private static void CompletarCiclo(JsonObject configuracao, JsonNode homologacao, JsonNode resultado)
+    {
+        AcrescentarPreliminar(homologacao);
+        JsonObject recurso = resultado["regraRecurso"]!.DeepClone().AsObject();
+        recurso["publicacaoDeReferenciaAtoCodigo"] = homologacao["regraDeHomologacao"]!["resultadoAtoCodigo"]!.DeepClone();
+        recurso["formularioCodigo"] = "RECURSO_HOMOLOGACAO";
+        recurso["procedimentosDeRecurso"] = new JsonArray(new JsonObject { ["tipoDeDecisao"] = "HOMOLOGACAO_DAS_INSCRICOES", ["regra"] = new JsonObject { ["codigo"] = "PROCEDIMENTO_RECURSO_RECORRECAO", ["versao"] = "v1" } });
+        homologacao["regraRecurso"] = recurso;
+        AcrescentarFormularioEBanca(configuracao, homologacao, resultado);
+    }
+
+    private static void AcrescentarPreliminar(JsonNode homologacao)
+    {
+        JsonArray publicacoes = homologacao["publicacoesPrevistas"]!.AsArray();
+        JsonObject preliminar = publicacoes.Single(p => p!["papel"]!.GetValue<string>() == "DEFINITIVO")!.DeepClone().AsObject();
+        preliminar["papel"] = "PRELIMINAR";
+        publicacoes.Add(preliminar);
+    }
+
+    private static JsonNode SubstituirHomologacao(JsonObject configuracao, JsonArray fases, JsonNode antiga)
+    {
+        string chave = antiga["chave"]!.GetValue<string>();
+        string novaChave = ChavesDaHomologacao.Nova(configuracao, chave);
+        JsonNode nova = antiga.DeepClone();
+        nova["chave"] = novaChave;
+        int posicao = fases.IndexOf(antiga);
+        fases.RemoveAt(posicao);
+        fases.Insert(posicao, nova);
+        RetirarItensDaFase(configuracao["formularios"]?.AsArray(), chave);
+        foreach (string nome in new[] { "etapas", "motivosDeDecisao" })
+            CopiarItensDaFase(configuracao[nome]?.AsArray(), chave, novaChave, nova);
+        ChavesDaHomologacao.Renovar(configuracao, nova, chave, novaChave);
+        return nova;
+    }
+
+    private static void CopiarItensDaFase(JsonArray? itens, string chave, string novaChave, JsonNode nova)
+    {
+        if (itens is null) return;
+        foreach (JsonNode item in itens.Where(item => item?["faseChave"]?.GetValue<string>() == chave).ToArray()!)
+        {
+            JsonNode copia = item.DeepClone();
+            copia["faseChave"] = novaChave;
+            if (copia["tipoDeDecisaoCodigo"] is not null)
+                copia["justificativaDaInclusao"] = "Inclusão prevista na retificação.";
+            int posicao = itens.IndexOf(item);
+            itens.RemoveAt(posicao);
+            itens.Insert(posicao, copia);
+        }
+    }
+
+    private static void AcrescentarFormularioEBanca(JsonObject configuracao, JsonNode homologacao, JsonNode resultado)
+    {
+        JsonArray formularios = configuracao["formularios"]!.AsArray();
+        string codigo = resultado["regraRecurso"]!["formularioCodigo"]!.GetValue<string>();
+        JsonObject formulario = formularios.Single(f => f!["codigo"]!.GetValue<string>() == codigo)!.DeepClone().AsObject();
+        formulario["codigo"] = "RECURSO_HOMOLOGACAO";
+        formulario["itens"]!.AsArray()[0]!["codigoDoDado"] = "JUSTIFICATIVA_RECURSO_HOMOLOGACAO";
+        formulario["faseChave"] = homologacao["chave"]!.DeepClone();
+        formulario.Remove("inicioDoEnvio");
+        formulario.Remove("fimDoEnvio");
+        formularios.Add(formulario);
+        JsonObject banca = resultado["bancasRequeridas"]!.AsArray().Single(b => b!["tipoBancaCodigo"]!.GetValue<string>() == "BANCA_ANALISE_RECURSOS")!.DeepClone().AsObject();
+        banca["chave"] = ChavesDaHomologacao.Nova(configuracao, "banca_recurso_homologacao");
+        homologacao["bancasRequeridas"]!.AsArray().Add(banca);
+    }
+
+    private static async Task CadastrarDadoDoRecursoAsync(IServiceProvider servicos)
+    {
+        await using AsyncServiceScope escopo = servicos.CreateAsyncScope();
+        UniPlusDbContext banco = escopo.ServiceProvider.GetRequiredService<UniPlusDbContext>();
+        const string codigo = "JUSTIFICATIVA_RECURSO_HOMOLOGACAO";
+        if (await banco.DadosCandidato.AnyAsync(dado => dado.Codigo == codigo)) return;
+        banco.DadosCandidato.Add(CriarDadoDoRecurso(codigo));
+        await banco.SaveChangesAsync();
+    }
+
+    private static DadoCandidato CriarDadoDoRecurso(string codigo)
+    {
+        Result<DadoCandidato> criacao = CriacaoDoDado.CriarDoAdministrador(
+            new DescritivoDoDado(codigo, "Justificativa do recurso", "Fundamentação fictícia do recurso."),
+            new DefinicaoDoDado(TipoDoDado.Texto, QuantidadeDeValores.ValorUnico, null, FormatoTexto.Livre, "HOMOLOGACAO_INSCRICOES",
+                EscopoDado.Candidato, ClassificacaoDeProtecao.Pessoal, "Análise do recurso", HipoteseLegalTratamento.CumprimentoObrigacaoLegal));
+        criacao.IsSuccess.Should().BeTrue();
+        DadoCandidato dado = criacao.Value!;
+        dado.SolicitarAprovacaoDaProtecao("solicitante-ficticio", InstanteDoRetrato.Valor.AddDays(-1)).IsSuccess.Should().BeTrue();
+        dado.AprovarProtecao("aprovador-ficticio", InstanteDoRetrato.Valor).IsSuccess.Should().BeTrue();
+        return dado;
     }
 
     private static void AjustarImportacaoDoInep(JsonObject configuracao)
@@ -64,6 +215,7 @@ internal static class RetificacaoAposAtualizacao
 
     private static async Task ConferirEnvioComMotivoFavoravelAsync(HttpClient cliente, IServiceProvider servicos, Guid processo, JsonObject corpo)
     {
+        (JsonObject anterior, _) = await EnvioUnicoDaRetificacaoDeTeste.LerAVersaoVigenteAsync(cliente, processo);
         JsonObject semMotivo = corpo.DeepClone().AsObject();
         semMotivo["configuracao"]!["motivosDeDecisao"]!.AsArray().RemoveAt(semMotivo["configuracao"]!["motivosDeDecisao"]!.AsArray().Count - 1);
         await ConferirRecusaSemMotivoFavoravelAsync(cliente, servicos, processo, semMotivo);
@@ -71,7 +223,43 @@ internal static class RetificacaoAposAtualizacao
         resposta.StatusCode.Should().Be(HttpStatusCode.NoContent, await resposta.Content.ReadAsStringAsync());
         resposta.Headers.ETag.Should().NotBeNull();
         await TrocaDoRemanejamentoNoRetrato.ConferirVersaoAsync(servicos, processo);
+        await ConferirHomologacaoGravadaAsync(cliente, processo, anterior, corpo["configuracao"]!.AsObject());
         await MudancaDoPreenchimentoPublicado.ConferirAsync(cliente, servicos, processo);
+    }
+
+    private static async Task ConferirHomologacaoGravadaAsync(HttpClient cliente, Guid processo, JsonObject anterior, JsonObject enviada)
+    {
+        string chaveAntiga = FaseDeHomologacao(anterior)["chave"]!.GetValue<string>();
+        JsonNode nova = FaseDeHomologacao(enviada);
+        string chaveNova = nova["chave"]!.GetValue<string>();
+        (JsonObject gravada, _) = await EnvioUnicoDaRetificacaoDeTeste.LerAVersaoVigenteAsync(cliente, processo);
+        JsonArray fases = gravada["cronograma"]!["fases"]!.AsArray();
+        fases.Should().NotContain(f => f!["chave"]!.GetValue<string>() == chaveAntiga);
+        JsonNode fase = fases.Single(f => f!["chave"]!.GetValue<string>() == chaveNova)!;
+        fase["regraDeHomologacao"].Should().NotBeNull();
+        fase["regraRecurso"].Should().NotBeNull();
+        JsonNode.DeepEquals(SemRotulos(fase["regraDeHomologacao"]), SemRotulos(nova["regraDeHomologacao"])).Should().BeTrue($"gravada: {fase["regraDeHomologacao"]} | enviada: {nova["regraDeHomologacao"]}");
+        JsonNode.DeepEquals(SemRotulos(fase["regraRecurso"]), SemRotulos(nova["regraRecurso"])).Should().BeTrue($"gravada: {fase["regraRecurso"]} | enviada: {nova["regraRecurso"]}");
+        ConferirPublicacoesDaHomologacao(fase);
+    }
+
+    private static JsonNode? SemRotulos(JsonNode? node) => node switch
+    {
+        JsonObject objeto => new JsonObject(objeto.Where(p => !p.Key.EndsWith("Rotulo", StringComparison.Ordinal))
+            .Select(p => KeyValuePair.Create(p.Key, SemRotulos(p.Value)))),
+        JsonArray array => new JsonArray([.. array.Select(SemRotulos)]),
+        _ => node?.DeepClone(),
+    };
+
+    private static JsonNode FaseDeHomologacao(JsonObject configuracao) => configuracao["cronograma"]!["fases"]!.AsArray()
+        .Single(f => f!["regraDeHomologacao"] is not null)!;
+
+    private static void ConferirPublicacoesDaHomologacao(JsonNode fase)
+    {
+        string ato = fase["regraDeHomologacao"]!["resultadoAtoCodigo"]!.GetValue<string>();
+        JsonArray publicacoes = fase["publicacoesPrevistas"]!.AsArray();
+        publicacoes.Should().Contain(p => p!["papel"]!.GetValue<string>() == "PRELIMINAR" && p["atoCodigo"]!.GetValue<string>() == ato);
+        publicacoes.Should().Contain(p => p!["papel"]!.GetValue<string>() == "DEFINITIVO" && p["atoCodigo"]!.GetValue<string>() == ato);
     }
 
     private static async Task PrepararMotivoFavoravelAsync(IServiceProvider servicos, JsonObject corpo)

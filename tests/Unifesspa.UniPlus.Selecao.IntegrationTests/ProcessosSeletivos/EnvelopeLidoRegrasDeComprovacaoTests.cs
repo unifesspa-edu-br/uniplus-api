@@ -23,7 +23,7 @@ public sealed class EnvelopeLidoRegrasDeComprovacaoTests
     public void Reidratar_ProcessoDeReferencia_ReproduzOsBytes()
     {
         ProcessoSeletivo processo = EnvelopeDeReferencia.ProcessoDeReferencia(comRequisitosDaPublicacao: true);
-        Outbox.Cascading.PreenchimentoFederalDeTeste.DeclararConformeDistribuicao(processo);
+        ExemploDeProcessoSeletivoEntrada.Preparar(processo);
         EntradaCanonicalizacao entrada = EntradaDeReferencia(processo);
         SnapshotCanonico congelado = new SnapshotPublicacaoCanonicalizer().Canonicalizar(entrada);
         ConferirSchemaCorrente(congelado);
@@ -36,6 +36,7 @@ public sealed class EnvelopeLidoRegrasDeComprovacaoTests
             processo, EnvelopeDeReferencia.DadosDeReferencia(), EnvelopeDeReferencia.HashFixo,
             FusoInstitucional.ZoneId,
             null, null, new DadosDeCatalogoDaConfiguracaoPublicada(
+            CalendarioDiasUteis: ExemploDeProcessoSeletivoDadosDoEdital.CalendarioRico(),
             MetadadosDadosCongelados: EnvelopeDeReferencia.MetadadosDadosDeReferencia(),
             ValoresSelecionaveisCongelados: EnvelopeDeReferencia.ValoresSelecionaveisDeReferencia(),
             TiposDeAtoCongelados: TiposDeAtoCongeladosDeTeste.Dos(processo),
@@ -46,6 +47,7 @@ public sealed class EnvelopeLidoRegrasDeComprovacaoTests
         (ProcessoSeletivo processo, FaseCronograma fase) = ProcessoDeInscricao("PS Regras de Comprovação");
         DocumentoExigido comprovanteRenda = ComprovanteDeRenda(fase);
         DefinirRegrasDeComprovacao(processo, fase, comprovanteRenda);
+        ExemploDeProcessoSeletivoEntrada.Preparar(processo);
         EntradaCanonicalizacao entrada = EntradaDasRegras(processo);
         SnapshotCanonico congelado = new SnapshotPublicacaoCanonicalizer().Canonicalizar(entrada);
         ConferirSchemaCorrente(congelado);
@@ -64,7 +66,7 @@ public sealed class EnvelopeLidoRegrasDeComprovacaoTests
     private static EntradaCanonicalizacao EntradaDasRegras(ProcessoSeletivo processo) =>
         new(
             processo, DadosDeEditalDoEnvelope(), "2222222222222222222222222222222222222222222222222222222222222222", FusoInstitucional.ZoneId,
-            null, null, new DadosDeCatalogoDaConfiguracaoPublicada(ValoresSelecionaveisCongelados: CatalogoDoConjuntoBasico.ComValoresCongelados(),
+            null, null, new DadosDeCatalogoDaConfiguracaoPublicada(CalendarioDiasUteis: ExemploDeProcessoSeletivoDadosDoEdital.CalendarioRico(), ValoresSelecionaveisCongelados: CatalogoDoConjuntoBasico.ComValoresCongelados(),
             TiposDeAtoCongelados: TiposDeAtoCongeladosDeTeste.Dos(processo), DadosDerivadosCongelados: DadosDerivadosCongeladosDeTeste.Padrao));
     private static DocumentoExigido DocumentoDeRgSemObrigatoriedade(FaseCronograma fase) =>
         DocumentoExigido.Criar(

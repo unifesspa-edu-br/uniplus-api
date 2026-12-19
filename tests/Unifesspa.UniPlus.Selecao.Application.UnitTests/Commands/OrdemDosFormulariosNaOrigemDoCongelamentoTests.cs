@@ -70,7 +70,7 @@ public sealed class OrdemDosFormulariosNaOrigemDoCongelamentoTests
     private static CenarioDeRetificacaoPublicada CenarioPublicado()
     {
         ProcessoSeletivo processo = PublicacaoDeTeste.NovoProcessoConforme();
-        processo.RemoverFormulario(processo.Formularios.Single().Codigo, FormularioDeTeste.CatalogoDeTeste).IsSuccess.Should().BeTrue();
+        processo.RemoverFormulario(FormularioDeTeste.DaInscricao(processo).Codigo, FormularioDeTeste.CatalogoDeTeste).IsSuccess.Should().BeTrue();
         AdicionarFormulario(processo, "ZZZ");
         AdicionarFormulario(processo, "AAA");
         VersaoConfiguracao versao = PublicacaoDeTeste.Publicar(processo);

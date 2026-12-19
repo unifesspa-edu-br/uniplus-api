@@ -27,7 +27,7 @@ internal static class AvaliacaoDaHomologacaoIniciadaDeTeste
         FaseCronograma fase = processoPublicado.CronogramaFases.Single(f => f.Chave.Valor == "fase_resultado_final");
         DocumentoAPublicar documento = CriarDocumento(processo);
         db.DocumentosAPublicar.Add(documento);
-        IdentidadeDoItemDoEdital item = IdentidadeDoItemDoEdital.DaFase(fase, fase.Produtos.Single());
+        IdentidadeDoItemDoEdital item = IdentidadeDoItemDoEdital.DaFase(fase, fase.Produtos.Single(p => p.Papel == PapelDaPublicacaoPrevista.Definitivo));
         await new AtoDoProcessoRepository(db).AdicionarAsync(CriarAto(processo, documento.Id, item));
         await db.SaveChangesAsync();
         FasesIniciadas iniciadas = (await escopo.ServiceProvider.GetRequiredService<IFasesIniciadasDoProcesso>().ObterAgoraAsync(processo)).Fases;

@@ -107,7 +107,7 @@ internal sealed class CenarioDoCicloNovoNaConferencia
         OrigensDoTipoDeFaseDeTeste.Da(
             fase.TipoFaseOrigemId, fase.Codigo, fase.OrigemData, fase.AgrupaEtapas, fase.PermitePedidoDeReenvio, fase.ColetaInscricao, fase.ColetaSolicitacaoIsencao),
         new DecisoesDeCronogramaDaFase(fase.Ordem, fase.Inicio, fim, fase.UnidadeResponsavel),
-        HomologacaoDasInscricoesDeTeste.PublicacoesDaFaseQueHomologa() with { Produtos = [.. fase.Produtos, .. produtos] },
+        HomologacaoDasInscricoesDeTeste.PublicacoesDaFaseQueHomologa([.. fase.Produtos, .. produtos], fase.RegraRecurso),
         [.. fase.BancasRequeridas]).Value!;
 
     private static Result<EnvelopeReidratado> Envelope(ProcessoSeletivo processo, FaseCronograma faseDaBase)

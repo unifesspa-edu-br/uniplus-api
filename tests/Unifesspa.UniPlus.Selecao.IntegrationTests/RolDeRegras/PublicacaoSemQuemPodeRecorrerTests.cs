@@ -70,7 +70,11 @@ public sealed class PublicacaoSemQuemPodeRecorrerTests(CascadingFixture fixture)
     {
         JsonArray publicacoes = lugar["publicacoesPrevistas"] as JsonArray ?? new JsonArray();
         if (lugar["publicacoesPrevistas"] is null) { lugar["publicacoesPrevistas"] = publicacoes; }
-        publicacoes.Add(new JsonObject { ["atoCodigo"] = "RESULTADO_CLASSIFICACAO", ["papel"] = "PRELIMINAR" });
+        if (!publicacoes.Any(p => p!["atoCodigo"]!.GetValue<string>() == "RESULTADO_CLASSIFICACAO"
+            && p["papel"]!.GetValue<string>() == "PRELIMINAR"))
+        {
+            publicacoes.Add(new JsonObject { ["atoCodigo"] = "RESULTADO_CLASSIFICACAO", ["papel"] = "PRELIMINAR" });
+        }
     }
 
     private static JsonObject Recurso() => new()
@@ -80,6 +84,7 @@ public sealed class PublicacaoSemQuemPodeRecorrerTests(CascadingFixture fixture)
         ["prazoValor"] = 48,
         ["prazoUnidade"] = "HORAS",
         ["publicacaoDeReferenciaAtoCodigo"] = "RESULTADO_CLASSIFICACAO",
+        ["formularioCodigo"] = "RECURSO_RESULTADO",
         ["admiteInstanciaSuperior"] = false,
         ["efeitoSuspensivo"] = "SEM_EFEITO_SUSPENSIVO",
         ["guardaDaVaga"] = "NAO_GUARDA",

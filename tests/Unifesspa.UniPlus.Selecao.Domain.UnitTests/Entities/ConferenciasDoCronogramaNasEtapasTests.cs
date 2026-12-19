@@ -29,7 +29,7 @@ public sealed class ConferenciasDoCronogramaNasEtapasTests
     private static readonly string HashFixo = new('a', 64);
 
     private static ProcessoSeletivo ProcessoConforme(FaseCronograma? fase = null) =>
-        ProcessoConformeFactory.Criar(fase: fase);
+        ProcessoConformeFactory.Criar(fase: fase, declararConvencao: false);
 
     private static ReferenciaRegra Algoritmo() => ReferenciaRegra.De(
         ConvencaoDeContagemDoPrazo.ExcluiDiaInicial.Codigo(), "v1", new string('b', 64));
@@ -53,7 +53,7 @@ public sealed class ConferenciasDoCronogramaNasEtapasTests
             .Where(static i => !i.Ok).Select(static i => i.Codigo);
 
     private static RecursoDaEtapa Janela(Guid produtoAncoraId) => RecursoDaEtapa.Criar(
-        ReferenciaRegra.De(RegraDePrazoDoRecurso.ContadoDaPublicacaoDoAto.Codigo(), "v1", new string('c', 64)),
+        ReferenciaRegra.De(RegraDePrazoDoRecurso.ContadoDaPublicacaoDoAto.Codigo(), "v1", new string('d', 64)),
         ParametrosDoRecursoDeTeste.Declarados(2m, UnidadePrazo.DiasUteis) with { FormularioCodigo = ApoioConformidadePublicabilidadeEstrutural.FormularioDoRecurso },
         produtoAncoraId).Value!;
 
@@ -155,6 +155,7 @@ public sealed class ConferenciasDoCronogramaNasEtapasTests
     public void EtapaComPreliminarSemDefinitivo_PublicacaoRecusa()
     {
         ProcessoSeletivo processo = ProcessoConforme();
+        ContagemDePrazosDeTeste.DeclararConvencao(processo);
         processo.Etapas.Single().DefinirProdutos(
         [
             ProdutoDaEtapa.Criar("GABARITO", PapelDaPublicacaoPrevista.Preliminar),
@@ -180,15 +181,19 @@ public sealed class ConferenciasDoCronogramaNasEtapasTests
             },
             new Dictionary<string, string>(StringComparer.Ordinal) { ["RESULTADO_CLASSIFICACAO"] = "Resultado", [codigo] = "Tipo de ato de teste" });
 
-    private static FaseCronograma FaseComProdutos(params ProdutoDaFase[] produtos) => FaseCronograma.Criar(Unifesspa.UniPlus.Kernel.Domain.ValueObjects.ChaveLocal.Criar("fase").Value!,
+    private static FaseCronograma FaseComProdutos(params ProdutoDaFase[] produtos)
+    {
+        PublicacoesDaFase publicacoes = HomologacaoDasInscricoesDeTeste.PublicacoesDaFaseQueHomologa();
+        return FaseCronograma.Criar(Unifesspa.UniPlus.Kernel.Domain.ValueObjects.ChaveLocal.Criar("fase").Value!,
         OrigensDoTipoDeFaseDeTeste.Da(
             Guid.CreateVersion7(), "RESULTADO_FINAL", OrigemDataFase.NaExecucao, agrupaEtapas: true, permitePedidoDeReenvio: false,
             coletaInscricao: true, coletaSolicitacaoIsencao: false),
         new DecisoesDeCronogramaDaFase(
             1, Inicio: new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero), Fim: new DateTimeOffset(2026, 1, 31, 0, 0, 0, TimeSpan.Zero),
             UnidadeResponsavel: UnidadesDeTeste.Ceps),
-        HomologacaoDasInscricoesDeTeste.PublicacoesDaFaseQueHomologa(produtos),
-        bancasRequeridas: [BancasDeTeste.DaHomologacaoDasInscricoesDaFase()]).Value!;
+        publicacoes with { Produtos = [publicacoes.Produtos[0], .. produtos] },
+        bancasRequeridas: [BancasDeTeste.DaHomologacaoDasInscricoesDaFase(), BancasDeTeste.DeRecursosDaFase()]).Value!;
+    }
 
     [Fact(DisplayName = "Tipo classificado como resultado declarado sem papel: item vermelho e a publicação recusa")]
     public void ResultadoSemPapel_Recusa()
@@ -196,6 +201,7 @@ public sealed class ConferenciasDoCronogramaNasEtapasTests
         ProcessoSeletivo processo = ProcessoConforme(FaseComProdutos(
             ProdutoDaFase.Criar("RESULTADO_CLASSIFICACAO", PapelDaPublicacaoPrevista.Definitivo),
             ProdutoDaFase.Criar("GABARITO", papel: null)));
+        ContagemDePrazosDeTeste.DeclararConvencao(processo);
         TiposDeAtoUnicosPorObjeto tipos = Catalogo("GABARITO", ehResultado: true, congela: false);
 
         Vermelhos(processo, ContagemDePrazosDeTeste.ComCalendarioVigente, tipos).Should().Equal("cronograma_resultado_declarado_com_papel");
@@ -210,6 +216,7 @@ public sealed class ConferenciasDoCronogramaNasEtapasTests
     public void TipoQueCongelaComoResultado_Recusa()
     {
         ProcessoSeletivo processo = ProcessoConforme(FaseComProdutos(ProdutoDaFase.Criar("RESULTADO_CLASSIFICACAO", PapelDaPublicacaoPrevista.Definitivo)));
+        ContagemDePrazosDeTeste.DeclararConvencao(processo);
         TiposDeAtoUnicosPorObjeto tipos = Catalogo("RESULTADO_CLASSIFICACAO", ehResultado: true, congela: true);
 
         Vermelhos(processo, ContagemDePrazosDeTeste.ComCalendarioVigente, tipos).Should().Equal("cronograma_tipo_que_congela_nao_eh_resultado");
@@ -226,6 +233,7 @@ public sealed class ConferenciasDoCronogramaNasEtapasTests
         ProcessoSeletivo processo = ProcessoConforme(FaseComProdutos(
             ProdutoDaFase.Criar("RESULTADO_CLASSIFICACAO", PapelDaPublicacaoPrevista.Definitivo),
             ProdutoDaFase.Criar("COMUNICADO", papel: null)));
+        ContagemDePrazosDeTeste.DeclararConvencao(processo);
 
         Vermelhos(processo, ContagemDePrazosDeTeste.ComCalendarioVigente, Catalogo("COMUNICADO", ehResultado: false, congela: false))
             .Should().BeEmpty();

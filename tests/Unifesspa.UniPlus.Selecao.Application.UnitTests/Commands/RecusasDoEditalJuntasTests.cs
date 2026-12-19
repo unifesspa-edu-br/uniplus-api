@@ -309,6 +309,6 @@ public sealed class RecusasDoEditalJuntasTests
             .ComDocumentos(RepositorioDeDocumento(processo.Id, documentos))
             .ComCanonicalizer(CanonicalizerSubstituto())
             .ComObrigatoriedadesLegais(RepositorioCom(RegraQueAprova()))
-            .ComCalendario(Substitute.For<ICalendarioVigenteReader>())
+            .ComCalendario(CalendarioVigenteReaderDeTeste.ComVigente())
             .ComAtos(Substitute.For<IAtoDoProcessoRepository>());
 }

@@ -21584,7 +21584,7 @@
         "A conferência recusa a retirada ou mudança de fase de uma etapa que já começou, mesmo que a\nfase dela continue no cronograma. A etapa começou quando o período dela já\ncomeçou, quando tem ato ou registro próprio, como a avaliação lançada, ou quando há item do edital emitido para ela. A abertura de uma etapa não inicia as outras etapas da mesma fase. A\ncomparação é feita com a versão publicada vigente."
       ],
       "comoResolver": [
-        "Hoje não há o que corrigir, porque nenhuma operação chega a esta recusa: o pedido\nde retificação em ato único não traz as etapas. Pela regra, a etapa iniciada\npermanece. A etapa que ainda não começou, sem período iniciado e sem ato ou\nregistro, não é alcançada por esta recusa."
+        "Mantenha no documento a etapa que já começou e, se tiver mudado sua fase,\ndeixe a fase como está na versão publicada. Só uma etapa que ainda não começou,\nsem período iniciado e sem ato ou registro, pode ser retirada ou mudar de fase."
       ],
       "ondeAparece": [
         "Retificação em ato único"
@@ -21600,7 +21600,7 @@
         "A conferência recusa a retirada, do cronograma, de uma fase que já está\niniciada. A fase está iniciada desde o início do período publicado ou desde o\nprimeiro ato ou registro dela, o que vier primeiro, mesmo quando tem período. A\nfase encerrada também conta como iniciada. A comparação é feita com a versão\npublicada vigente."
       ],
       "comoResolver": [
-        "Hoje não há o que corrigir, porque nenhuma operação chega a esta recusa: o pedido\nde retificação em ato único não traz o cronograma. Pela regra, a fase iniciada\npermanece no cronograma, com a unidade que ela tem na versão publicada. A fase\nque ainda não começou, sem período iniciado e sem ato ou registro, não é alcançada\npor esta recusa."
+        "Mantenha no documento a fase que já começou, com a unidade que ela tem na\nversão publicada. Só uma fase que ainda não começou, sem período iniciado e sem\nato ou registro, pode ser retirada."
       ],
       "ondeAparece": [
         "Retificação em ato único"
@@ -21698,7 +21698,7 @@
         "A conferência recusa a troca da unidade responsável por uma fase que já está\niniciada. A fase está iniciada desde o início do período publicado ou desde o\nprimeiro ato ou registro dela, o que vier primeiro, mesmo quando tem período. A\nfase encerrada também conta como iniciada. A comparação é feita com a unidade da\nversão publicada vigente."
       ],
       "comoResolver": [
-        "Hoje não há o que corrigir, porque nenhuma operação chega a esta recusa: o pedido\nde retificação em ato único não traz o cronograma. Pela regra, a fase iniciada\nmantém a unidade que tem na versão publicada. A troca continua permitida para a\nfase que ainda não começou: sem período iniciado e sem ato ou registro."
+        "Mantenha para a fase iniciada a unidade que ela tem na versão publicada. A troca\ncontinua permitida para a fase que ainda não começou: sem período iniciado e sem\nato ou registro."
       ],
       "ondeAparece": [
         "Retificação em ato único"
@@ -22791,6 +22791,40 @@
       ]
     },
     {
+      "codigo": "uniplus.selecao.homologacao_das_inscricoes.recurso_de_outro_resultado",
+      "requisitos": [
+        "UNI-REQ-0342"
+      ],
+      "oQueAconteceu": [
+        "O prazo do recurso em `fases[i].regraRecurso.publicacaoDeReferenciaAtoCodigo` não começa no resultado preliminar da própria homologação das inscrições."
+      ],
+      "comoResolver": [
+        "Informe o resultado preliminar da homologação como referência do recurso e envie novamente a operação."
+      ],
+      "ondeAparece": [
+        "Definição do cronograma (`PUT /api/selecao/processos-seletivos/{id}/cronograma-fases`)",
+        "Publicação inicial (`POST /api/selecao/processos-seletivos/{id}/publicacao`)",
+        "Retificação (`POST /api/selecao/processos-seletivos/{id}/retificacoes`)"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.homologacao_das_inscricoes.regra_de_recurso_ausente",
+      "requisitos": [
+        "UNI-REQ-0342"
+      ],
+      "oQueAconteceu": [
+        "A fase que homologa as inscrições não declara a regra de recurso em `fases[i].regraRecurso`."
+      ],
+      "comoResolver": [
+        "Inclua a regra de recurso a partir do resultado preliminar da homologação e envie novamente a operação."
+      ],
+      "ondeAparece": [
+        "Definição do cronograma (`PUT /api/selecao/processos-seletivos/{id}/cronograma-fases`)",
+        "Publicação inicial (`POST /api/selecao/processos-seletivos/{id}/publicacao`)",
+        "Retificação (`POST /api/selecao/processos-seletivos/{id}/retificacoes`)"
+      ]
+    },
+    {
       "codigo": "uniplus.selecao.homologacao_das_inscricoes.resultado_nao_declarado",
       "requisitos": [
         "UNI-REQ-0265"
@@ -22800,6 +22834,23 @@
       ],
       "comoResolver": [
         "Informe na regra um resultado que seja produto da própria fase, com seu papel."
+      ],
+      "ondeAparece": [
+        "Definição do cronograma (`PUT /api/selecao/processos-seletivos/{id}/cronograma-fases`)",
+        "Publicação inicial (`POST /api/selecao/processos-seletivos/{id}/publicacao`)",
+        "Retificação (`POST /api/selecao/processos-seletivos/{id}/retificacoes`)"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.homologacao_das_inscricoes.resultado_preliminar_ausente",
+      "requisitos": [
+        "UNI-REQ-0342"
+      ],
+      "oQueAconteceu": [
+        "Em `fases[i].publicacoesPrevistas`, a fase declara a regra de homologação das inscrições e não publica o resultado apontado pela regra com o papel preliminar. Toda homologação das inscrições tem resultado preliminar, prazo de recurso e resultado definitivo, qualquer que seja a origem dos candidatos."
+      ],
+      "comoResolver": [
+        "Inclua na fase a publicação preliminar desse resultado, com o definitivo e a regra de recurso. Depois, envie novamente a operação."
       ],
       "ondeAparece": [
         "Definição do cronograma (`PUT /api/selecao/processos-seletivos/{id}/cronograma-fases`)",
@@ -27447,7 +27498,7 @@
       ],
       "comoResolver": [
         "Na publicação, declare em cada etapa a fase do cronograma em que ela acontece e\npublique de novo.",
-        "Na retificação em ato único, o pedido não traz as etapas: elas vêm da versão já\npublicada, que só foi publicada com a fase declarada. Se a recusa aparecer ali,\na causa não está no pedido enviado, e a equipe técnica do Uni+ deve investigar."
+        "Na retificação em ato único, declare no documento a fase do cronograma em que\ncada etapa acontece e envie a retificação novamente."
       ],
       "ondeAparece": [
         "Publicação do processo seletivo",
@@ -27882,22 +27933,6 @@
       ],
       "comoResolver": [
         "Declare a regra de homologação das inscrições em uma fase do cronograma. Depois, envie novamente a operação."
-      ],
-      "ondeAparece": [
-        "Publicação inicial (`POST /api/selecao/processos-seletivos/{id}/publicacao`)",
-        "Retificação (`POST /api/selecao/processos-seletivos/{id}/retificacoes`)"
-      ]
-    },
-    {
-      "codigo": "uniplus.selecao.processo_seletivo.importacao_externa_sem_janela_de_recurso",
-      "requisitos": [
-        "UNI-REQ-0342"
-      ],
-      "oQueAconteceu": [
-        "Na importação externa, a fase que homologa as inscrições precisa publicar os resultados preliminar e definitivo do resultado apontado pela regra, com período de recurso vinculado ao preliminar."
-      ],
-      "comoResolver": [
-        "Configure os resultados preliminar e definitivo e vincule o período de recurso ao preliminar. Depois, envie novamente a operação."
       ],
       "ondeAparece": [
         "Publicação inicial (`POST /api/selecao/processos-seletivos/{id}/publicacao`)",
@@ -30577,8 +30612,7 @@
         "UNI-REQ-0211"
       ],
       "oQueAconteceu": [
-        "O documento enviado contém uma alteração que a retificação ainda não aceita. São aceitas mudanças no início e no fim de fases e etapas, mudança de fase de etapa que ainda não começou, inclusão e retirada de exigência de documento em fase não concluída, inclusão de fases e etapas novas ao fim com seus motivos de decisão, inclusão e retirada de motivos de decisão em fase ou etapa cuja avaliação ainda não começou, inclusão de bancas novas em fases não concluídas, retirada de banca sem designação de pessoa em fase ou etapa não iniciada, mudança da composição, do modo de decisão, dos itens de conferência e da declaração de impedimento de quem avaliou em banca mantida de fase não iniciada, indicação, troca ou retirada da banca responsável de item de publicação prevista em fase não iniciada e sem publicação do item, inclusão, troca, reordenação ou retirada da lista de assinantes de fase enquanto nenhum item atingido tiver sido publicado nem tiver emissão registrada do documento (hoje só a publicação é conferida), inclusão de formulário ao fim, retirada de formulário facultativo e mudança de formulário facultativo para obrigatório, mudança da opção de enviar com o cadastro em análise em formulário mantido de fase não concluída e a declaração da manifestação de interesse quando o processo ainda não a previa.",
-        "Também são aceitas a troca da ordem de remanejamento pela declaração do preenchimento das vagas e a mudança do preenchimento já publicado enquanto nenhum resultado da classificação tiver sido publicado.",
+        "O documento enviado contém uma alteração que a retificação ainda não aceita. São aceitas mudanças no início e no fim de fases e etapas, mudança de fase de etapa que ainda não começou, retirada de fase e de etapa que ainda não começaram, pré-análise e público de etapa em fase não iniciada, inclusão e retirada de exigências de documento, inclusão de nova fase e de nova etapa com seus motivos, inclusão de bancas novas, retirada de banca sem designação de pessoa em fase ou etapa não iniciada, composição, modo de decisão, itens de conferência e declaração de impedimento de quem avaliou de bancas mantidas em fase não iniciada, modalidades da convocação atendidas por essas bancas, banca responsável de item de publicação prevista em fase não iniciada e sem publicação do item, lista de assinantes de fase, enquanto nenhum item atingido tiver sido publicado, inclusão de formulário ao fim, retirada de formulário facultativo e mudança de formulário facultativo para obrigatório, mudança da opção de enviar com o cadastro em análise em formulário de fase não concluída e declaração de manifestação de interesse quando não prevista e troca da ordem de remanejamento pela declaração do preenchimento das vagas e mudança do preenchimento das vagas já publicado enquanto nenhum resultado da classificação tiver sido publicado.",
         "A recusa é **422** e aponta, no campo, o lugar do documento que foi alterado. Se houver mais de uma alteração recusada, as causas são devolvidas juntas."
       ],
       "comoResolver": [

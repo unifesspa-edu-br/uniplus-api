@@ -30,15 +30,20 @@ public sealed class OrdemDasReferenciasDeRegraTests
 
         string[] campos = [.. ReferenciasDeRegraDaConfiguracao.De(processo.Declaracao()).Select(static item => item.Campo)];
 
+        ConferirOrdemDosCampos(campos);
+    }
+
+    private static void ConferirOrdemDosCampos(string[] campos) =>
         campos.Should().Equal(
             "identificacao.algoritmoContagemPrazo",
             "distribuicaoVagas[0].regraDistribuicao",
             "preenchimentoDasVagas.regraDeOcupacao",
             "preenchimentoDasVagas.regraDoQuadroDeRemanejamento",
+            "fases[0].regraRecurso.regraCodigo",
+            "fases[0].regraRecurso.procedimentos[0].regra",
             "classificacao.regraCalculo",
             "classificacao.regraOrdemAlocacao",
             "classificacao.criteriosDeDesempate[0].regra");
-    }
 
     [Fact]
     public void De_OfertasEmOrdemDiferenteDaOrigem_PreservaCadaOcorrenciaNaOrdemDeEntrada()
@@ -58,7 +63,7 @@ public sealed class OrdemDasReferenciasDeRegraTests
     [Fact]
     public void De_ConfiguracaoSemReferenciasOpcionais_NaoInventaOcorrencias()
     {
-        ConfiguracaoDeclarada configuracao = ProcessoConformeFactory.Criar().Declaracao();
+        ConfiguracaoDeclarada configuracao = ProcessoConformeFactory.Criar(declararConvencao: false).Declaracao();
 
         string[] campos = [.. ReferenciasDeRegraDaConfiguracao.De(configuracao).Select(static item => item.Campo)];
 

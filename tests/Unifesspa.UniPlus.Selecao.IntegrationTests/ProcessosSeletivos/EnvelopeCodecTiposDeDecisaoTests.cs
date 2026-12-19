@@ -97,8 +97,7 @@ public sealed class EnvelopeCodecTiposDeDecisaoTests
     {
         ProcessoSeletivo processo = ExemploDeProcessoSeletivoProcessoRico.ProcessoRico(tiposDeDecisaoDaFaseFinal: [Classificacao, IsencaoDaTaxa], comBancasExigidasNaPublicacao: true);
         ProvaObjetivaDe(processo).DefinirTiposDeDecisao([Classificacao, AnaliseDocumental]).IsSuccess.Should().BeTrue();
-        IsencaoDaTaxaDeTeste.GarantirOFormularioDeQuemCobraTaxa(processo);
-        Outbox.Cascading.PreenchimentoFederalDeTeste.DeclararConformeDistribuicao(processo);
+        ExemploDeProcessoSeletivoEntrada.Preparar(processo);
         SnapshotCanonico congelado = Codificar(processo);
         ExemploDeProcessoSeletivoEntrada.Publicar(processo);
         VersaoConfiguracao versao = ExemploDeProcessoSeletivoEntrada.VersaoDeAbertura(processo, congelado.Bytes);

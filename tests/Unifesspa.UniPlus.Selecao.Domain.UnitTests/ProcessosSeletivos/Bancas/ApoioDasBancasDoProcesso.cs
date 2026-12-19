@@ -30,7 +30,7 @@ internal static class ApoioDasBancasDoProcesso
     internal static readonly Guid Tipo = new("0197d6f0-0000-7000-8000-00000000b4c1");
 
     internal static RegraRecursoFase RegraDeRecurso() => RegraRecursoFase.Criar(
-        ReferenciaRegra.De(RegraDePrazoDoRecurso.ContadoDaPublicacaoDoAto.Codigo(), "v1", new string('c', 64)),
+        ReferenciaRegra.De(RegraDePrazoDoRecurso.ContadoDaPublicacaoDoAto.Codigo(), "v1", new string('d', 64)),
         ParametrosDoRecursoDeTeste.Declarados(2m, UnidadePrazo.DiasUteis) with { FormularioCodigo = ApoioConformidadePublicabilidadeEstrutural.FormularioDoRecurso },
         ProcessoConformeFactory.ProdutoPreliminarId).Value!;
 

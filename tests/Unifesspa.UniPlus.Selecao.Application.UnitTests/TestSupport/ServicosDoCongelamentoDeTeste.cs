@@ -80,7 +80,7 @@ internal sealed class ServicosDoCongelamentoDeTeste
 
     public IDadoCandidatoReader CatalogoDeDados { get; private set; } = CadastrosVivos.CatalogoDeDados();
 
-    public ICalendarioVigenteReader Calendario { get; private set; } = CalendarioVigenteReaderDeTeste.SemVigente();
+    public ICalendarioVigenteReader Calendario { get; private set; } = CalendarioVigenteReaderDeTeste.ComVigente();
 
     public IResolvedorDaUnidadeResponsavel Unidades { get; private set; } = ResolvedorDeUnidadeDeTeste.ComAsUnidadesDeTeste();
 

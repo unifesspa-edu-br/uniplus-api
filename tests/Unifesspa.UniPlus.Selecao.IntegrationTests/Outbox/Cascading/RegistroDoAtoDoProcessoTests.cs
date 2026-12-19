@@ -120,10 +120,10 @@ public sealed class RegistroDoAtoDoProcessoTests
         const string tipoDoItem = "RESULTADO_CLASSIFICACAO";
         CascadingApiFactory api = _fixture.Factory;
         using HttpClient client = api.CreateClient();
-        await TiposDeAtoSeeder.SemearAsync(api.Services);
-        await SemearTipoDeResultadoAsync(api, tipoDoItem);
+        await SemearTiposDeAtoAsync(api, tipoDoItem);
         (Guid processoId, Guid documentoId) = await SemearAsync(api);
         await PublicarEditalAsync(client, processoId, documentoId, "001/2027", 2027);
+        await PublicarPreliminarAsync(api, client, processoId, tipoDoItem);
 
         JsonElement item = await ItemPrevistoUnicoAsync(client, processoId);
         AfirmarItemAberto(item, tipoDoItem);
@@ -131,6 +131,21 @@ public sealed class RegistroDoAtoDoProcessoTests
 
         JsonElement publicado = await ItemPrevistoUnicoAsync(client, processoId);
         AfirmarItemPublicado(publicado, atoId, documentoId);
+    }
+
+    private static async Task SemearTiposDeAtoAsync(CascadingApiFactory api, string tipoDoItem)
+    {
+        await TiposDeAtoSeeder.SemearAsync(api.Services);
+        await SemearTipoDeResultadoAsync(api, tipoDoItem);
+    }
+
+    private static async Task PublicarPreliminarAsync(CascadingApiFactory api, HttpClient client, Guid processoId, string tipoDoItem)
+    {
+        JsonElement itens = await ConsultarItensPrevistosAsync(client, processoId);
+        Guid preliminar = itens.GetProperty("fases").EnumerateArray().Single().GetProperty("produtos").EnumerateArray()
+            .Single(p => p.GetProperty("tipoCodigo").GetString() == tipoDoItem
+                && p.GetProperty("papel").GetProperty("codigo").GetString() == "PRELIMINAR").GetProperty("id").GetGuid();
+        await RegistrarAtoDoItemAsync(api, processoId, await SemearDocumentoAsync(api, processoId), tipoDoItem, preliminar);
     }
 
     private static void AfirmarItemAberto(JsonElement item, string tipoDoItem)
@@ -153,7 +168,9 @@ public sealed class RegistroDoAtoDoProcessoTests
     private static async Task<JsonElement> ItemPrevistoUnicoAsync(HttpClient client, Guid processoId)
     {
         JsonElement itens = await ConsultarItensPrevistosAsync(client, processoId);
-        return itens.GetProperty("fases").EnumerateArray().Single().GetProperty("produtos").EnumerateArray().Single();
+        return itens.GetProperty("fases").EnumerateArray().Single().GetProperty("produtos").EnumerateArray()
+            .Single(p => p.GetProperty("tipoCodigo").GetString() == "RESULTADO_CLASSIFICACAO"
+                && p.GetProperty("papel").GetProperty("codigo").GetString() == "DEFINITIVO");
     }
 
     private static async Task<Guid> RegistrarAtoDoItemAsync(CascadingApiFactory api, Guid processoId, Guid documentoId, string tipoDoItem, Guid itemId)

@@ -30,6 +30,14 @@ using static Unifesspa.UniPlus.Selecao.Domain.UnitTests.Entities.ApoioDaPublicac
 
 public sealed class ProcessoSeletivoPublicarCoerenciaDaConsequenciaTests
 {
+    private static ProcessoSeletivo NovoProcessoComModalidade(ModalidadeSelecionada modalidade)
+    {
+        ProcessoSeletivo processo = ApoioDaCoerenciaDaConsequencia.NovoProcessoComModalidade(modalidade);
+        ContagemDePrazosDeTeste.DeclararConvencao(processo);
+        FormularioDoRecursoDeTeste.Definir(processo, processo.CronogramaFases.Single().Id);
+        return processo;
+    }
+
     [Fact]
     public void Publicar_ExigenciaSemEfeitoEmModalidadeQueRetira_Aceita()
     {

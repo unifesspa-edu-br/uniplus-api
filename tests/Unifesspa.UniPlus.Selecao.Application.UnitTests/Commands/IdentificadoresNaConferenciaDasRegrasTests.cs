@@ -39,7 +39,9 @@ public sealed class IdentificadoresNaConferenciaDasRegrasTests
         processo.DefinirItens([DadoColetadoDeTeste.Coletando("ALVO", 0).Construir()], papel: PapelDoFormularioDeTeste.Habilitacao).IsSuccess.Should().BeTrue();
         DadosDasVersoesPublicadas publicadas = VersoesPublicadasDeTeste.SoAVigente(processo);
         FaseCronograma posterior = FasePosterior();
-        ColetaDoFormulario[] coletas = [.. OrdemDaConfiguracao.Formularios(processo.Declaracao().Coleta.Formularios).Select(f => ColetaParaVersao(f, posterior))];
+        ColetaDoFormulario[] coletas = [.. OrdemDaConfiguracao.Formularios(processo.Declaracao().Coleta.Formularios)
+            .Where(f => f.Codigo.Valor is "INSCRICAO" or "HABILITACAO")
+            .Select(f => ColetaParaVersao(f, posterior))];
         ConhecimentoDosDados conhecimento = new(coletas, CatalogoDosDadosCitados.Vazio, [.. processo.CronogramaFases, posterior])
         { Publicadas = HistoricoDasVersoesPublicadas.Lido(publicadas) };
         IReadOnlyList<FieldError> causas = ConferenciaDasRegrasDosFormularios.Conferir(conhecimento);
@@ -69,6 +71,6 @@ public sealed class IdentificadoresNaConferenciaDasRegrasTests
         };
         GrupoDoGrafo[] grupos = caso == 3 ? [new("GRUPO", 0, null, [], [new("B", 0, null, [])])] : [];
         RegraDoFormulario[] regras = [new("itens[0]", [new("B", "exibicao[0][0].codigoDoDado")], null, 1)];
-        return new(processo.Declaracao().Coleta.Formularios.Single().Declarado, itens, grupos, [], [], Regras: regras);
+        return new(FormularioDeTeste.DaInscricao(processo).Declarado, itens, grupos, [], [], Regras: regras);
     }
 }

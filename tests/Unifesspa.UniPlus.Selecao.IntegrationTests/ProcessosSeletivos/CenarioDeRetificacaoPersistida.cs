@@ -54,12 +54,18 @@ internal sealed class CenarioDeRetificacaoPersistida
         Cenarios.PublicoDasEtapasDeTeste.Declarar(processo, processo.Etapas[0]);
         Cenarios.PublicoDasEtapasDeTeste.DeclararBancas(processo);
         DefinirClassificacao(processo);
-        // Publicar sem declarar cobrança de taxa é recusado (CA-01).
+        DeclararInscricao(processo);
+        return processo;
+    }
+
+    private static void DeclararInscricao(ProcessoSeletivo processo)
+    {
         processo.DefinirTaxaInscricao(
             ConfiguracaoTaxaInscricao.Criar(cobra: false, valor: null, fundamentosCodigos: null).Value!).IsSuccess.Should().BeTrue();
         DeclaracoesObrigatoriasDeTeste.Declarar(processo);
         FormularioDeTeste.GarantirFormularioDeInscricaoPropria(processo);
-        return processo;
+        FormularioDoRecursoDeTeste.Definir(processo, processo.CronogramaFases.Single().Id);
+        ContagemDePrazosDeTeste.DeclararConvencao(processo);
     }
 
     private static void DefinirCronogramaEAtendimento(ProcessoSeletivo processo)

@@ -23,7 +23,7 @@ public sealed class ResultadoPorBancaAoCongelarTests
         MontagemDoResultadoPorBanca.DeclararSemDefinitivo(processo);
         Result resultado = await MontagemDoResultadoPorBanca.Publicar(processo);
         resultado.IsFailure.Should().BeTrue();
-        resultado.Errors.Should().Contain(e => e.Field == "/cronograma/fases/0/publicacoesPrevistas/1/bancasQuePublicamChaves"
+        resultado.Errors.Should().Contain(e => e.Field == "/cronograma/fases/0/publicacoesPrevistas/2/bancasQuePublicamChaves"
             && e.Error.Code == "Recurso.PreliminarPorBancaSemBancasQuePublicam");
     }
 
@@ -44,7 +44,7 @@ public sealed class ResultadoPorBancaAoCongelarTests
         AnaliseDocumentalDeTeste.Declarar(processo);
         MontagemDoResultadoPorBanca.Declarar(processo, "RESULTADO_POR_BANCA", ["primeira"], ["segunda"]);
         Result resultado = await MontagemDoResultadoPorBanca.Publicar(processo);
-        resultado.Errors.Should().Contain(e => e.Field == "/cronograma/fases/0/publicacoesPrevistas/1/bancasQuePublicamChaves"
+        resultado.Errors.Should().Contain(e => e.Field == "/cronograma/fases/0/publicacoesPrevistas/2/bancasQuePublicamChaves"
             && e.Error.Code == "Recurso.DefinitivoComBancasDiferentesDoPreliminar");
     }
 
@@ -78,8 +78,7 @@ internal static class MontagemDoResultadoPorBanca
         FaseCronograma fase = processo.CronogramaFases[0];
         ProdutoDaFase preliminar = Produto(PapelDaPublicacaoPrevista.Preliminar, preliminares);
         ProdutoDaFase[] produtos = definitivos is null ? [preliminar] : [preliminar, Produto(PapelDaPublicacaoPrevista.Definitivo, definitivos)];
-        RegraRecursoFase regra = RegraRecursoFase.Criar(ReferenciaRegra.De(RegraDePrazoDoRecurso.ContadoDaPublicacaoDoAto.Codigo(), "v1", new string('a', 64)),
-            ParametrosDoRecursoDeTeste.Declarados() with { FormaDeAberturaDoRecurso = forma }, preliminar.Id).Value!;
+        RegraRecursoFase regra = CriarRegra(forma, preliminar.Id);
         FaseCronograma alterada = FaseCronograma.Reidratar(fase.Chave, fase.Id,
             OrigensDoTipoDeFaseDeTeste.Da(fase.TipoFaseOrigemId, fase.Codigo, fase.OrigemData, fase.AgrupaEtapas,
                 fase.PermitePedidoDeReenvio, fase.ColetaInscricao, fase.ColetaSolicitacaoIsencao).ComNome(fase.TipoFaseNome),
@@ -88,6 +87,14 @@ internal static class MontagemDoResultadoPorBanca
             [.. fase.BancasRequeridas]);
         processo.DefinirCronogramaFases([alterada], [], new([])).IsSuccess.Should().BeTrue();
     }
+
+    private static RegraRecursoFase CriarRegra(string forma, Guid preliminarId) =>
+        RegraRecursoFase.Criar(RegrasDoCatalogoDeTeste.PrazoContadoDaPublicacaoDoAto.Referencia(),
+            ParametrosDoRecursoDeTeste.Declarados() with { FormaDeAberturaDoRecurso = forma, FormularioCodigo = HomologacaoDasInscricoesDeTeste.FormularioDoRecurso }, preliminarId,
+            ProcedimentosDeRecurso.De([
+                ProcedimentoDeRecursoDeclarado.De(TipoMotivoDeDecisao.HomologacaoDasInscricoes, null, RegrasDoCatalogoDeTeste.Recorrecao.Referencia()),
+                ProcedimentoDeRecursoDeclarado.De(TipoMotivoDeDecisao.AnaliseDocumental, null, RegrasDoCatalogoDeTeste.Recorrecao.Referencia()),
+            ])).Value!;
 
     private static ProdutoDaFase Produto(PapelDaPublicacaoPrevista papel, string[] chaves)
     {

@@ -64,7 +64,7 @@ internal sealed class CenarioDeDesignacaoParaAutorizacao(UniPlusDbContext contex
 
     private static void DeclararModalidadesDaBancaDaFase(ProcessoSeletivo processo)
     {
-        ChaveLocal banca = processo.CronogramaFases.Single().BancasRequeridas.Single().Chave;
+        ChaveLocal banca = processo.CronogramaFases.Single().BancasRequeridas.Single(b => b.Tipo.Codigo == TipoDeBanca.HomologacaoDasInscricoes).Chave;
         Result resultado = processo.DefinirCronogramaFases([.. processo.CronogramaFases], [], ConferenciasComModalidadeAc([banca]));
         resultado.IsSuccess.Should().BeTrue(resultado.Error?.Message);
     }
@@ -88,7 +88,7 @@ internal sealed class CenarioDeDesignacaoParaAutorizacao(UniPlusDbContext contex
     {
         FaseCronograma fase = await Contexto.Set<FaseCronograma>().Include(item => item.BancasRequeridas)
             .SingleAsync(item => item.ProcessoSeletivoId == ProcessoId);
-        Banca = VinculosDaBanca.From(fase.Id, fase.BancasRequeridas.Single().Id).Value!;
+        Banca = VinculosDaBanca.From(fase.Id, fase.BancasRequeridas.Single(b => b.Tipo.Codigo == TipoDeBanca.HomologacaoDasInscricoes).Id).Value!;
         PortariaDeDesignacao portaria = PortariaDeDesignacao.Criar(ProcessoId, "1").Value!;
         Contexto.Set<PortariaDeDesignacao>().Add(portaria);
         Presidencia = CriarDesignacao(Presidente, FuncaoNaBanca.Presidencia, portaria.Id, diasDeVigencia);

@@ -47,7 +47,7 @@ internal static class PublicacaoDoProcessoDeTeste
 
         AcrescentarOpcoesDoProcesso(processo, valoresDoConjuntoBasico);
         return Canonicalizer.Canonicalizar(
-            new EntradaCanonicalizacao(processo, dados, hash64, FusoInstitucional.ZoneId, Retificacao: retificacao, Conformidade: null, DadosDeCatalogo: new DadosDeCatalogoDaConfiguracaoPublicada(ValoresSelecionaveisCongelados: valoresDoConjuntoBasico, TiposDeAtoCongelados: TiposDeAtoCongeladosDeTeste.Dos(processo), DadosDerivadosCongelados: DadosDerivadosCongeladosDeTeste.Padrao))
+            new EntradaCanonicalizacao(processo, dados, hash64, FusoInstitucional.ZoneId, Retificacao: retificacao, Conformidade: null, DadosDeCatalogo: new DadosDeCatalogoDaConfiguracaoPublicada(ValoresSelecionaveisCongelados: valoresDoConjuntoBasico, TiposDeAtoCongelados: TiposDeAtoCongeladosDeTeste.Dos(processo), DadosDerivadosCongelados: DadosDerivadosCongeladosDeTeste.Padrao, CalendarioDiasUteis: ExemploDeProcessoSeletivoDadosDoEdital.CalendarioRico()))
             {
                 // Como a publicação faz: o formulário dono de cada dado calculado é resolvido antes de congelar.
                 DonosDosDadosCalculados = FormulariosDonosDosDadosCalculados.Resolver(processo.Declaracao(), CadastrosDeTeste.Para(processo)),
@@ -93,6 +93,7 @@ internal static class PublicacaoDoProcessoDeTeste
         bool processoJaGravado = false,
         TimeProvider? relogio = null)
     {
+        DeclararRecurso(processo);
         DeclararPublicoEBancas(processo);
         await AdicionarSeNovoAsync(db, processo, processoJaGravado);
         await db.SaveChangesAsync();
@@ -106,6 +107,13 @@ internal static class PublicacaoDoProcessoDeTeste
         await db.SaveChangesAsync();
 
         return (processo.Id, dados);
+    }
+
+    private static void DeclararRecurso(ProcessoSeletivo processo)
+    {
+        ContagemDePrazosDeTeste.DeclararConvencao(processo);
+        if (!processo.Formularios.Any(f => f.Codigo.Valor == "RECURSO_RESULTADO"))
+            FormularioDoRecursoDeTeste.Definir(processo, processo.CronogramaFases.Single(f => f.Codigo == "RESULTADO_FINAL").Id);
     }
 
     private static void DeclararPublicoEBancas(ProcessoSeletivo processo)

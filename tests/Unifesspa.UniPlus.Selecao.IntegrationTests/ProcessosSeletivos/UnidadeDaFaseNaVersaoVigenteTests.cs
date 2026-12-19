@@ -86,7 +86,7 @@ public sealed class UnidadeDaFaseNaVersaoVigenteTests : IClassFixture<ProcessoSe
     public async Task Iniciadas_ContaPeloAtoDoItemDaFase()
     {
         (Guid processoId, FaseCronograma fase, _) = await _cenario.PublicadoAsync("PS ato da fase", Abertura);
-        await _cenario.SemearAtoAsync(processoId, IdentidadeDoItemDoEdital.DaFase(fase, fase.Produtos.Single()));
+        await _cenario.SemearAtoAsync(processoId, IdentidadeDoItemDoEdital.DaFase(fase, fase.Produtos.Single(p => p.Papel == PapelDaPublicacaoPrevista.Definitivo)));
 
         FasesIniciadas iniciadas = await _cenario.IniciadasAsync(processoId, DateTimeOffset.UtcNow);
 
@@ -121,7 +121,7 @@ public sealed class UnidadeDaFaseNaVersaoVigenteTests : IClassFixture<ProcessoSe
     {
         (Guid processoId, FaseCronograma fase, _) = await _cenario.PublicadoAsync("PS ato de outra fase", Abertura);
         (_, FaseCronograma faseDeOutroProcesso, _) = await _cenario.PublicadoAsync("PS outra fase", Abertura);
-        IdentidadeDoItemDoEdital deOutraFase = IdentidadeDoItemDoEdital.DaFase(faseDeOutroProcesso, fase.Produtos.Single());
+        IdentidadeDoItemDoEdital deOutraFase = IdentidadeDoItemDoEdital.DaFase(faseDeOutroProcesso, fase.Produtos.Single(p => p.Papel == PapelDaPublicacaoPrevista.Definitivo));
         await _cenario.SemearAtoAsync(processoId, deOutraFase);
 
         FasesIniciadas iniciadas = await _cenario.IniciadasAsync(processoId, DateTimeOffset.UtcNow);

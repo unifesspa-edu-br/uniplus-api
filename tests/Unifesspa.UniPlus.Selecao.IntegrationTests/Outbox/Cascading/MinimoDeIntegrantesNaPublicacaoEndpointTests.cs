@@ -127,7 +127,7 @@ public sealed class MinimoDeIntegrantesNaPublicacaoEndpointTests
             new DeclaracaoDaAvaliacaoDaEtapa(
                 Peso: 1m, NotaMinima: null, NotaMaxima: 10m, PassoDoLancamento: 0.5m,
                 FormaDeAvaliacao: FormaDeAvaliacao.Humana, RegraConsolidacao: consolidacao, EscalaDeAtendimento: null)).Value!;
-        etapa.DefinirBancas([BancasDeTeste.DeRecursosDaEtapa(BancasDeTeste.Regra(integrantes, quorum: 2))]);
+        etapa.DefinirBancas([BancaDaEtapa.Criar(ChaveLocal.Criar("banca_recursos_etapa").Value!, TiposDeBancaCopiadosDeTeste.DeRecursos(new Guid("0197d6f0-0000-7000-8000-00000000b4c0")), BancasDeTeste.Regra(integrantes, quorum: 2))]);
 
         processo.DefinirEtapas([etapa], new([])).IsSuccess.Should().BeTrue();
         PublicoDasEtapasDeTeste.DeclararPublicoEBancas(processo, etapa);

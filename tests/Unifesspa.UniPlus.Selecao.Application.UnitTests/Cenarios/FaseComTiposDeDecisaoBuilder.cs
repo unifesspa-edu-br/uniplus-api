@@ -8,9 +8,9 @@ using Unifesspa.UniPlus.Testes.Compartilhado;
 
 internal static class FaseComTiposDeDecisaoBuilder
 {
-    internal static FaseCronograma Reconstituir(FaseCronograma fase, IReadOnlyList<string?> tipos) =>
+    internal static FaseCronograma Reconstituir(FaseCronograma fase, IReadOnlyList<string?> tipos, RegraRecursoFase? regra = null) =>
         FaseCronograma.Reidratar(Unifesspa.UniPlus.Kernel.Domain.ValueObjects.ChaveLocal.Criar("fase").Value!, fase.Id, Origem(fase), Cronograma(fase),
-            new PublicacoesDaFase([.. fase.Produtos], fase.RegraRecurso, tipos, fase.RegraDeHomologacao),
+            new PublicacoesDaFase([.. fase.Produtos], regra ?? fase.RegraRecurso, tipos, fase.RegraDeHomologacao),
             [.. fase.BancasRequeridas]);
 
     private static OrigemDoTipoDeFase Origem(FaseCronograma fase) =>

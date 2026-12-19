@@ -53,7 +53,7 @@ internal sealed class CenarioDeFormularioPublicado
     public static SnapshotCanonico Canonicalizar(EntradaCanonicalizacao entrada)
     {
         Outbox.Cascading.PreenchimentoFederalDeTeste.DeclararConformeDistribuicao(entrada.Processo);
-        return Canonicalizer.Canonicalizar(entrada);
+        return Canonicalizer.Canonicalizar(entrada with { DadosDeCatalogo = entrada.DadosDeCatalogo with { CalendarioDiasUteis = ExemploDeProcessoSeletivoDadosDoEdital.CalendarioRico() } });
     }
 
     public static DadosEdital DadosDoEdital(Guid documentoId) => DadosEdital.Criar(
@@ -98,7 +98,7 @@ internal sealed class CenarioDeFormularioPublicado
     {
         IsencaoDaTaxaDeTeste.GarantirOFormularioDeQuemCobraTaxa(processo);
         Result<VersaoConfiguracao> publicar = processo.Publicar(
-            new CenarioDeCongelamento { Dados = dados, Documento = new DocumentoCongelado(congelado.Bytes, congelado.SchemaVersion, congelado.AlgoritmoHash, hashDocumento), AtorUsuarioContaId = ator, Contagem = ExemploDeProcessoSeletivoDadosDoEdital.ContextoRico(), MotivosEscolhidos = MotivosDeDecisaoDoProcessoDeTeste.Cobrindo(processo) });
+            new CenarioDeCongelamento { Dados = dados, Documento = new DocumentoCongelado(congelado.Bytes, congelado.SchemaVersion, congelado.AlgoritmoHash, hashDocumento), AtorUsuarioContaId = ator, Contagem = ContagemDePrazosDeTeste.ComCalendarioVigente, MotivosEscolhidos = MotivosDeDecisaoDoProcessoDeTeste.Cobrindo(processo) });
         publicar.IsSuccess.Should().BeTrue(publicar.Error?.Message);
         await PersistirDivulgadoAsync(processo, publicar.Value!, dados);
         return publicar.Value!;

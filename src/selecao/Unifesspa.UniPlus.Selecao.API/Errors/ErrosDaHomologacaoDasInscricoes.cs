@@ -5,14 +5,16 @@ using Microsoft.AspNetCore.Http;
 using Unifesspa.UniPlus.Infrastructure.Core.Errors;
 
 /// <summary>
-/// Recusas da regra de homologação das inscrições que a fase declara: o resultado que a regra aponta, a forma das
-/// condições, a confirmação do INEP entre elas e a edição do exame que ela consulta. Os códigos são literais porque o
+/// Recusas da homologação das inscrições, incluindo resultados, recurso e condições. Os códigos são literais porque o
 /// registro de erros só enxerga literal.
 /// </summary>
 internal static class ErrosDaHomologacaoDasInscricoes
 {
     internal static IEnumerable<KeyValuePair<string, DomainErrorMapping>> Mapeamentos() =>
     [
+        new("HomologacaoDasInscricoes.ResultadoPreliminarAusente", new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.homologacao_das_inscricoes.resultado_preliminar_ausente", "A fase que homologa as inscrições não publica o resultado preliminar")),
+        new("HomologacaoDasInscricoes.RegraDeRecursoAusente", new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.homologacao_das_inscricoes.regra_de_recurso_ausente", "A fase que homologa as inscrições não tem regra de recurso")),
+        new("HomologacaoDasInscricoes.RecursoDeOutroResultado", new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.homologacao_das_inscricoes.recurso_de_outro_resultado", "O recurso da fase que homologa as inscrições não começa no resultado preliminar da homologação")),
         new("HomologacaoDasInscricoes.ResultadoNaoDeclarado", new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.homologacao_das_inscricoes.resultado_nao_declarado", "A regra de homologação das inscrições não aponta um resultado da fase")),
         new("HomologacaoDasInscricoes.CondicaoNaoDisponivel", new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.homologacao_das_inscricoes.condicao_nao_disponivel", "A condição de homologação ainda não é apurada pelo sistema")),
         new("HomologacaoDasInscricoes.EdicaoDoExameInvalida", new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.homologacao_das_inscricoes.edicao_do_exame_invalida", "A edição do exame da condição é inválida (de 1998 a 2100)")),

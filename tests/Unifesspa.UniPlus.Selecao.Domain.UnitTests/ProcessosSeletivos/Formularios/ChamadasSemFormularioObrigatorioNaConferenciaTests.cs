@@ -86,6 +86,7 @@ public sealed class ChamadasSemFormularioObrigatorioNaConferenciaTests
     {
         ProcessoSeletivo processo = ProcessoConformeFactory.Criar(fase: ProcessoConformeFactory.FaseConforme(coletaSolicitacaoIsencao: true));
         processo.RemoverFormulario(PapelDoFormularioDeTeste.Inscricao).IsSuccess.Should().BeTrue();
+        processo.RemoverFormulario(CodigoDoFormulario.Criar("RECURSO_RESULTADO").Value!, FormularioDeTeste.CatalogoDeTeste).IsSuccess.Should().BeTrue();
         processo.DefinirTaxaInscricao(ConfiguracaoTaxaInscricao.Criar(cobra: true, valor: 100m, fundamentosCodigos: ["CARENCIA_SOCIOECONOMICA"]).Value!)
             .IsSuccess.Should().BeTrue();
         processo.DefinirCronogramaFases(

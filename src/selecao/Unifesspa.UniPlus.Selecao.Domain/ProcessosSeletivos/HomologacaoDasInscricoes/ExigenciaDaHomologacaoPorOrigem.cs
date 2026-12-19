@@ -17,10 +17,9 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 internal static class ExigenciaDaHomologacaoPorOrigem
 {
     private const string CampoDasFases = "fases";
-    private const string CampoDaRegra = "regraDeHomologacao";
 
     /// <summary>
-    /// As causas da exigência, na ordem em que o autor as corrige: a fase ausente, o ciclo da importação externa e a confirmação
+    /// As causas da exigência, na ordem em que o autor as corrige: a fase ausente, o ciclo de cada homologação e a confirmação
     /// do INEP. A falta da fase de coleta é conferida antes, pelo cronograma.
     /// </summary>
     internal static IReadOnlyList<FieldError> Causas(OrigemCandidatos? origem, CronogramaDoProcesso cronograma, EtapasDoProcesso etapas)
@@ -31,7 +30,7 @@ internal static class ExigenciaDaHomologacaoPorOrigem
         return
         [
             .. FaseQueHomologa(origem, cronograma).Causas,
-            .. CicloDaImportacaoExterna(origem, cronograma).Causas,
+            .. CicloDaHomologacaoDasInscricoes.Conferir(cronograma).Causas,
             .. ConfirmacaoDoInep(cronograma, etapas).Causas,
         ];
     }
@@ -45,7 +44,7 @@ internal static class ExigenciaDaHomologacaoPorOrigem
         return
         [
             FaseQueHomologa(origem, cronograma).NoItem("cronograma_homologacao_das_inscricoes_exigida", DimensaoConformidade.Cronograma, "Cronograma: a importação externa tem a fase que homologa as inscrições"),
-            CicloDaImportacaoExterna(origem, cronograma).NoItem("cronograma_homologacao_das_inscricoes_com_ciclo_recursal", DimensaoConformidade.Cronograma, "Cronograma: a homologação da importação externa tem o resultado preliminar, o período de recurso e o definitivo"),
+            CicloDaHomologacaoDasInscricoes.Conferir(cronograma).NoItem("cronograma_homologacao_das_inscricoes_com_ciclo_recursal", DimensaoConformidade.Cronograma, "Cronograma: cada homologação das inscrições tem resultado preliminar, recurso e resultado definitivo"),
             ConfirmacaoDoInep(cronograma, etapas).NoItem("cronograma_homologacao_das_inscricoes_com_confirmacao_do_inep", DimensaoConformidade.Cronograma, "Cronograma: a condição do INEP só consta na homologação das inscrições se o processo usa a nota do ENEM"),
         ];
     }
@@ -83,42 +82,6 @@ internal static class ExigenciaDaHomologacaoPorOrigem
         ProcessoSeletivoErrorCodes.ImportacaoExternaSemHomologacaoDasInscricoes,
         "O processo importa candidatos de fora, e nenhuma fase do cronograma tem a regra de homologação das inscrições.");
 
-    // Basta uma fase completa. A fase que pode estar completa sem que se saiba, por parte recusada na leitura, impede concluir
-    // que nenhuma está.
-    private static Veredicto CicloDaImportacaoExterna(OrigemCandidatos? origem, CronogramaDoProcesso cronograma)
-    {
-        if (origem != OrigemCandidatos.ImportacaoExterna)
-        {
-            return origem is null ? Veredicto.SemJulgar : Veredicto.Atendido;
-        }
-
-        CicloDaFase[] fases = [.. cronograma.Fases.Select(CicloDaFase.De).Where(static ciclo => HomologaAsInscricoes(ciclo.Fase))];
-
-        FaseOuEtapaCitada[] recusadas = [.. FasesRecusadasQueImpedemConhecerHomologacao(cronograma),
-            .. fases.Where(static ciclo => ciclo.Estado == EstadoDoCiclo.Indeterminado).Select(static ciclo => ciclo.Fase.Citada)];
-        return fases.Any(static ciclo => ciclo.Estado == EstadoDoCiclo.Completo) ? Veredicto.Atendido
-            : recusadas.Length > 0 ? Veredicto.SemJulgarPor(recusadas) : PrimeiraFaseIncompleta(fases);
-    }
-
-    // Sem nenhuma completa, a recusa é a da primeira na ordem do cronograma, para o veredicto não depender da ordem da coleção.
-    private static Veredicto PrimeiraFaseIncompleta(CicloDaFase[] fases)
-    {
-        FieldError[] recusa =
-        [
-            .. fases
-                .Where(static ciclo => ciclo.Estado == EstadoDoCiclo.Incompleto)
-                .OrderBy(static ciclo => ciclo.Fase.Ordem)
-                .Take(1)
-                .Select(static ciclo => CronogramaDoProcesso.NaFase(ciclo.Posicao, CampoDaRegra, CicloIncompleto(ciclo.Fase))),
-        ];
-
-        return recusa.Length == 0 ? Veredicto.SemJulgar : Veredicto.Recusado(recusa);
-    }
-
-    private static DomainError CicloIncompleto(FaseDeclarada fase) => new(
-        ProcessoSeletivoErrorCodes.ImportacaoExternaSemJanelaDeRecurso,
-        $"A fase {fase.Citacao} homologa as inscrições e precisa publicar o resultado preliminar e o definitivo do resultado que a regra aponta, com o período de recurso iniciado pelo preliminar.");
-
     private static Veredicto ConfirmacaoDoInep(CronogramaDoProcesso cronograma, EtapasDoProcesso etapas) =>
         etapas.UsoDaNotaDoEnemIndeterminado ? Veredicto.SemJulgarPor(etapas.EtapasRecusadasPelaLeitura)
         : InepDasFases(cronograma, etapas.UsaNotaDoEnem);
@@ -139,35 +102,4 @@ internal static class ExigenciaDaHomologacaoPorOrigem
         fase.Atos.RegraDeHomologacao!.CondicoesDoInep()
             .Select(par => RecusaDaConfirmacaoDoInepSemNotaDoEnem.Criar(posicao, fase.Citacao, par.Alternativa, par.Posicao));
 
-    private enum EstadoDoCiclo
-    {
-        Completo,
-        Incompleto,
-        JaRecusada,
-        Indeterminado,
-    }
-
-    // O resultado ausente ou que não é produto da fase já é recusa da declaração dela: aqui a fase não se julga, e não conta como completa.
-    private readonly record struct CicloDaFase(FaseDeclarada Fase, int Posicao, EstadoDoCiclo Estado)
-    {
-        internal static CicloDaFase De(FaseDeclarada fase, int posicao) => new(fase, posicao, EstadoDe(fase));
-
-        private static EstadoDoCiclo EstadoDe(FaseDeclarada fase)
-        {
-            if (fase.Atos.RegraDeHomologacao?.ResultadoAtoCodigo is not { } resultado)
-            {
-                return EstadoDoCiclo.JaRecusada;
-            }
-
-            return fase.ParteRecusadaEm(FaseDeclarada.CampoDaRegraDeRecurso) ? EstadoDoCiclo.Indeterminado
-                : Completo(fase.Atos, resultado) ? EstadoDoCiclo.Completo
-                : fase.ParteRecusadaEm(FaseDeclarada.ListaDosProdutos) ? EstadoDoCiclo.Indeterminado
-                : fase.Atos.PublicaComPapel(resultado) ? EstadoDoCiclo.Incompleto
-                : EstadoDoCiclo.JaRecusada;
-        }
-
-        private static bool Completo(AtosDaFase atos, string resultado) =>
-            atos.TiposFechadosNaPropriaFase().Contains(resultado, StringComparer.Ordinal)
-            && string.Equals(atos.AtoDaAncoraDoRecurso, resultado, StringComparison.Ordinal);
-    }
 }

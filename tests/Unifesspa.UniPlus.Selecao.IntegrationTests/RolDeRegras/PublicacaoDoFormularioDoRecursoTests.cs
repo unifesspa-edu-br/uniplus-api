@@ -67,6 +67,7 @@ public sealed class PublicacaoDoFormularioDoRecursoTests(CascadingFixture fixtur
         CenarioDaPublicacaoDoRascunho.RascunhoPronto rascunho = await _cenario.CriarRascunhoCompletoAsync(Conta, documento =>
         {
             Preparar(documento, fase, "RECURSO_RESULTADO");
+            if (!fase) { PreservarFormularioDaFase(documento); }
             AjustarFormulario(documento, obrigatorio);
         });
         using HttpResponseMessage resposta = await _cenario.PublicarAsync(Conta, rascunho);
@@ -91,6 +92,7 @@ public sealed class PublicacaoDoFormularioDoRecursoTests(CascadingFixture fixtur
     {
         JsonObject faseDoRecurso = documento["cronograma"]!["fases"]![0]!.AsObject();
         JsonObject recurso = faseDoRecurso["regraRecurso"]!.AsObject();
+        if (!fase) { recurso = recurso.DeepClone().AsObject(); }
         if (codigo is null) { recurso.Remove("formularioCodigo"); }
         else { recurso["formularioCodigo"] = codigo; }
         if (!fase) { MoverParaEtapa(documento, faseDoRecurso, recurso); }
@@ -101,7 +103,6 @@ public sealed class PublicacaoDoFormularioDoRecursoTests(CascadingFixture fixtur
         JsonObject etapa = documento["etapas"]![0]!.AsObject();
         JsonObject copia = recurso.DeepClone().AsObject();
         copia.Remove("procedimentosDeRecurso");
-        fase.Remove("regraRecurso");
         etapa["publicacoesPrevistas"] = new JsonArray(
             new JsonObject { ["atoCodigo"] = copia["publicacaoDeReferenciaAtoCodigo"]!.GetValue<string>(), ["papel"] = "PRELIMINAR" },
             new JsonObject { ["atoCodigo"] = copia["publicacaoDeReferenciaAtoCodigo"]!.GetValue<string>(), ["papel"] = "DEFINITIVO" });
@@ -113,6 +114,15 @@ public sealed class PublicacaoDoFormularioDoRecursoTests(CascadingFixture fixtur
         JsonObject formulario = documento["formularios"]!.AsArray().Single(f => f!["codigo"]!.GetValue<string>() == "RECURSO_RESULTADO")!.AsObject();
         formulario["obrigatorio"] = obrigatorio;
         if (!obrigatorio) { formulario["faseChave"] = documento["cronograma"]!["fases"]![1]!["chave"]!.GetValue<string>(); }
+    }
+
+    private static void PreservarFormularioDaFase(JsonObject documento)
+    {
+        JsonArray formularios = documento["formularios"]!.AsArray();
+        JsonObject copia = formularios.Single(f => f!["codigo"]!.GetValue<string>() == "RECURSO_RESULTADO")!.DeepClone().AsObject();
+        copia["codigo"] = "RECURSO_DA_FASE";
+        formularios.Add(copia);
+        documento["cronograma"]!["fases"]![0]!["regraRecurso"]!["formularioCodigo"] = "RECURSO_DA_FASE";
     }
 
     private static string Campo(bool fase) => fase ? "/cronograma/fases/0/regraRecurso/formularioCodigo" : "/etapas/0/recursos/0/formularioCodigo";

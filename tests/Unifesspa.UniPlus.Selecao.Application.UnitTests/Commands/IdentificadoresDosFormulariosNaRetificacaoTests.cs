@@ -77,7 +77,7 @@ public sealed class IdentificadoresDosFormulariosNaRetificacaoTests
 
     private static void PrepararFacultativo(ProcessoSeletivo processo)
     {
-        FormularioProcesso original = processo.Formularios.Single();
+        FormularioProcesso original = FormularioDeTeste.DaInscricao(processo);
         processo.RemoverFormulario(original.Codigo, FormularioDeTeste.CatalogoDeTeste).IsSuccess.Should().BeTrue();
         foreach ((string codigo, bool obrigatorio) in new[] { (original.Codigo.Valor, false), ("AAA", true) })
         {
@@ -88,7 +88,7 @@ public sealed class IdentificadoresDosFormulariosNaRetificacaoTests
 
     private static void Preparar(ProcessoSeletivo processo)
     {
-        processo.RemoverFormulario(processo.Formularios.Single().Codigo, FormularioDeTeste.CatalogoDeTeste).IsSuccess.Should().BeTrue();
+        processo.RemoverFormulario(FormularioDeTeste.DaInscricao(processo).Codigo, FormularioDeTeste.CatalogoDeTeste).IsSuccess.Should().BeTrue();
         foreach (string codigo in new[] { "AAA", "BBB", "CCC", "INSCRICAO" })
         {
             FormularioDeclarado formulario = new(CodigoDoFormulario.Criar(codigo).Value!, processo.CronogramaFases.Single().Id, true);

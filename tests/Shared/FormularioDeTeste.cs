@@ -26,6 +26,9 @@ using static Unifesspa.UniPlus.Testes.Compartilhado.AjustesDoFormularioDeTeste;
 /// </summary>
 internal static class FormularioDeTeste
 {
+    public static FormularioProcesso DaInscricao(ProcessoSeletivo processo) =>
+        processo.Formularios.Single(f => f.Codigo.Valor != HomologacaoDasInscricoesDeTeste.FormularioDoRecurso);
+
     private static PosicoesEnviadas PosicoesDasPaginas(IEnumerable<PaginaDoFormulario> paginas) =>
         PosicoesEnviadas.DasPaginasEnviadas([.. paginas.Select(static (pagina, indice) => new OcorrenciaEnviada(pagina.Codigo, pagina.Ordem, indice))], PaginasNaoMontadas.Nenhuma);
 
@@ -254,19 +257,37 @@ internal static class FormularioDeTeste
     /// </summary>
     public static Result TrocarCronograma(ProcessoSeletivo processo, IReadOnlyList<FaseCronograma> fases)
     {
+        Result removido = RemoverFormularioDoRecurso(processo);
+        if (removido.IsFailure)
+            return removido;
+
+        Result trocado = TrocarCronogramaRepondoInscricao(processo, fases);
+        if (trocado.IsSuccess)
+            ReporFormularioDoRecurso(processo);
+        return trocado;
+    }
+
+    private static Result TrocarCronogramaRepondoInscricao(ProcessoSeletivo processo, IReadOnlyList<FaseCronograma> fases)
+    {
         bool tinhaFormulario = processo.FormularioDe(PapelDoFormularioDeTeste.Inscricao) is not null;
         if (tinhaFormulario)
-        {
             processo.RemoverFormulario(CodigoDoPapel(PapelDoFormularioDeTeste.Inscricao), CatalogoDosDadosCitados.Vazio);
-        }
-
         Result trocado = DefinirCronogramaRepondoEtapas(processo, fases);
         if (tinhaFormulario)
-        {
             GarantirFormulario(processo, PapelDoFormularioDeTeste.Inscricao);
-        }
-
         return trocado;
+    }
+
+    private static Result RemoverFormularioDoRecurso(ProcessoSeletivo processo)
+    {
+        CodigoDoFormulario codigo = CodigoDoFormulario.Criar(HomologacaoDasInscricoesDeTeste.FormularioDoRecurso).Value!;
+        return processo.FormularioDe(codigo) is null ? Result.Success() : processo.RemoverFormulario(codigo, CatalogoDosDadosCitados.Vazio);
+    }
+
+    private static void ReporFormularioDoRecurso(ProcessoSeletivo processo)
+    {
+        if (processo.CronogramaFases.FirstOrDefault(fase => fase.RegraRecurso?.Parametros.FormularioCodigo?.Valor == HomologacaoDasInscricoesDeTeste.FormularioDoRecurso) is { } fase)
+            FormularioDoRecursoDeTeste.Definir(processo, fase.Id);
     }
 
     private static Result DefinirCronogramaRepondoEtapas(

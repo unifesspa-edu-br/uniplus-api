@@ -47,13 +47,13 @@ public sealed class AtualizacaoDosProcessosPublicadosTests : IAsyncLifetime, IDi
     private const string MigrationDosTiposDeImportacaoDoInep = "AdmiteTiposDeImportacaoDoInepEDeBancaDaClassificacao";
     private const string MigrationDasSomasDaAvaliacao = "GravaASomaPonderadaEASomaDosPesosDaAvaliacao";
     private const string MigrationDeOrigem = "20261210185401_DesativaOpcaoNaoInformadoDeCorOuRaca";
-    private readonly BancoParadoNaMigrationAnterior _banco = new(MigrationDasBancas, UniPlusDbContext.EsquemaDaPlataforma);
+    private readonly ApoioDaAtualizacaoDosProcessos _apoio = new();
+    private BancoParadoNaMigrationAnterior _banco => _apoio.Banco;
 
     public async Task InitializeAsync()
     {
-        await _banco.InitializeAsync(false);
+        await _apoio.InitializeAsync();
         string[] migracoes = [.. _banco.Contexto.Database.GetMigrations()];
-        await _banco.MigrarParaAnteriorAsync();
         _banco.Anterior.Should().Be(MigrationDeOrigem, "o retrato exige a migration de origem");
         string[] pendentes = [.. migracoes.SkipWhile(migration => migration != _banco.Atual)];
         ConferirMigracoesPendentes(pendentes);
@@ -93,8 +93,8 @@ public sealed class AtualizacaoDosProcessosPublicadosTests : IAsyncLifetime, IDi
     private static void ConferirMigracoesPendentes(string[] pendentes) =>
         pendentes.Select(migracao => migracao[(migracao.IndexOf('_', StringComparison.Ordinal) + 1)..]).Should().Equal(MigracoesEsperadas);
 
-    public Task DisposeAsync() => _banco.DisposeAsync();
-    public void Dispose() => _banco.Dispose();
+    public Task DisposeAsync() => _apoio.DisposeAsync();
+    public void Dispose() => _apoio.Dispose();
 
     [Fact]
     public async Task Atualizar_ProcessosPublicados_PreservaDadosEBancasECriaTabelaDeConclusoesDeFase()
@@ -163,7 +163,7 @@ public sealed class AtualizacaoDosProcessosPublicadosTests : IAsyncLifetime, IDi
     }
 
     private Task<(HostDaAtualizacao Host, HttpClient Cliente, string[] Processos)> PrepararProcessosAsync() =>
-        RestaurarEIniciarAsync(LerProcessosAsync);
+        _apoio.PrepararProcessosAsync();
 
     private async Task<(HostDaAtualizacao Host, HttpClient Cliente, T Dados)> RestaurarEIniciarAsync<T>(Func<Task<T>> lerDados)
     {
@@ -172,13 +172,6 @@ public sealed class AtualizacaoDosProcessosPublicadosTests : IAsyncLifetime, IDi
         HostDaAtualizacao host = new();
         await host.IniciarAsync(_banco.ConnectionString);
         return (host, host.CriarCliente(), dados);
-    }
-
-    private async Task<string[]> LerProcessosAsync()
-    {
-        string[] processos = await _banco.LerStringsAsync("SELECT id::text FROM selecao.processos_seletivos ORDER BY id");
-        processos.Should().HaveCount(2);
-        return processos;
     }
 
     private async Task<string[]> LerVersoesAsync()
@@ -241,12 +234,14 @@ public sealed class AtualizacaoDosProcessosPublicadosTests : IAsyncLifetime, IDi
             ("/cronograma/fases/2/bancasRequeridas/0/modalidadesDaConvocacao", "uniplus.selecao.banca.modalidade_da_convocacao_obrigatoria"),
             ("/cronograma/fases/3/bancasRequeridas/0/modalidadesDaConvocacao", "uniplus.selecao.banca.modalidade_da_convocacao_obrigatoria"),
             ("/etapas/0/condicaoDoPublico", "uniplus.selecao.etapa.condicao_do_publico_obrigatoria"),
+            ("/cronograma/fases/1/publicacoesPrevistas", "uniplus.selecao.homologacao_das_inscricoes.resultado_preliminar_ausente"),
+            ("/cronograma/fases/1/regraRecurso", "uniplus.selecao.homologacao_das_inscricoes.regra_de_recurso_ausente"),
             ("/cronograma/fases/1/regraDeHomologacao/alternativas/0/condicoes/0", "uniplus.selecao.homologacao_das_inscricoes.fase_de_importacao_do_inep_nao_anterior"),
             ("/cronograma/fases/1/regraDeHomologacao/alternativas/1/condicoes/0", "uniplus.selecao.homologacao_das_inscricoes.fase_de_importacao_do_inep_nao_anterior"),
             ("/cronograma/fases/1/regraDeHomologacao/alternativas/2/condicoes/0", "uniplus.selecao.homologacao_das_inscricoes.fase_de_importacao_do_inep_nao_anterior"),
             ("/cronograma/fases/1/regraDeHomologacao", "uniplus.selecao.motivo_de_decisao.cobertura_insuficiente")
         ];
-        erros.EnumerateArray().Select(ParDeErro).Should().BeEquivalentTo(esperados, "o retrato migrado mudou");
+        erros.EnumerateArray().Select(ParDeErro).Should().Equal(esperados, "o retrato migrado mudou: a homologação das inscrições do retrato não tem preliminar nem regra de recurso");
     }
 
     [Fact]
@@ -258,6 +253,52 @@ public sealed class AtualizacaoDosProcessosPublicadosTests : IAsyncLifetime, IDi
         foreach (string identificador in processos)
             await RetificacaoAposAtualizacao.ConferirAnaliseAsync(cliente, Guid.Parse(identificador));
     }
+
+    [Fact(DisplayName = "Retificar mantendo homologação sem recurso recusa a configuração")]
+    public async Task Atualizar_ProcessosPublicados_RetificacaoQueMantemAHomologacaoSemCicloRecusa()
+    {
+        (HostDaAtualizacao hostIniciado, HttpClient clienteCriado, string[] processos) = await PrepararProcessosAsync();
+        await using HostDaAtualizacao host = hostIniciado;
+        using HttpClient cliente = clienteCriado;
+        Guid processo = Guid.Parse(processos[0]);
+        JsonObject corpo = await RetificacaoAposAtualizacao.PrepararSemCicloAsync(cliente, host.Servicos, processo);
+        int antes = await ContarVersoesAsync(processo);
+        using HttpResponseMessage resposta = await EnvioUnicoDaRetificacaoDeTeste.EnviarAsync(cliente, processo, corpo);
+        string conteudo = await resposta.Content.ReadAsStringAsync();
+        resposta.StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity, conteudo);
+        conteudo.Should().Contain("resultado_preliminar_ausente").And.Contain("regra_de_recurso_ausente");
+        (await ContarVersoesAsync(processo)).Should().Be(antes);
+    }
+
+    private async Task<int> ContarVersoesAsync(Guid processo) =>
+        await _apoio.ContarVersoesAsync(processo);
+
+    [Fact(DisplayName = "Retificar retirando a fase de homologação das inscrições grava uma nova versão")]
+    public async Task Atualizar_ProcessosPublicados_RetificacaoQueRetiraAFaseDeHomologacaoPassa()
+    {
+        (HostDaAtualizacao hostIniciado, HttpClient clienteCriado, string[] processos) = await PrepararProcessosAsync();
+        await using HostDaAtualizacao host = hostIniciado;
+        using HttpClient cliente = clienteCriado;
+        Guid processo = Guid.Parse(processos[0]);
+        JsonObject corpo = await RetificacaoAposAtualizacao.PrepararSemCicloAsync(cliente, host.Servicos, processo);
+        string chave = RetificacaoAposAtualizacao.RetirarFaseDeHomologacao(corpo["configuracao"]!.AsObject());
+        int antes = await ContarVersoesAsync(processo);
+        using HttpResponseMessage resposta = await EnvioUnicoDaRetificacaoDeTeste.EnviarAsync(cliente, processo, corpo);
+        resposta.StatusCode.Should().Be(HttpStatusCode.NoContent, await resposta.Content.ReadAsStringAsync());
+        (await ContarVersoesAsync(processo)).Should().Be(antes + 1);
+        await ConferirFaseDasVersoesAsync(processo, chave);
+    }
+
+    private async Task ConferirFaseDasVersoesAsync(Guid processo, string chave)
+    {
+        string[] registros = await _banco.LerStringsAsync($"SELECT conteudo_da_configuracao::text FROM selecao.versoes_configuracao WHERE processo_seletivo_id = '{processo}' ORDER BY numero_versao");
+        registros.Should().HaveCount(2);
+        TemFaseNaVersao(JsonNode.Parse(registros[0])!, chave).Should().BeTrue();
+        TemFaseNaVersao(JsonNode.Parse(registros[1])!, chave).Should().BeFalse();
+    }
+
+    private static bool TemFaseNaVersao(JsonNode configuracao, string chave) => configuracao["cronogramaFases"]!["fases"]!.AsArray()
+        .Any(fase => fase!["chave"]!.GetValue<string>() == chave);
 
     [Fact]
     public async Task Atualizar_ProcessosPublicados_AceitaRetificacaoComVersaoVigente()

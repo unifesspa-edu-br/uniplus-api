@@ -117,7 +117,7 @@ public sealed class ApuracaoDaHomologacaoSobATravaTests(CascadingFixture fixture
         Result<EnvelopeReidratado> configuracao = servicos.GetRequiredService<IRegistroCodecsEnvelope>().Reidratar(versao);
         configuracao.IsSuccess.Should().BeTrue(configuracao.Error?.Message);
         FaseCronograma fase = configuracao.Value!.Configuracao.Cronograma.CronogramaFases.Single(f => f.RegraDeHomologacao is not null);
-        ProdutoDaFase produto = fase.Produtos.Single(p => p.AtoCodigo == fase.RegraDeHomologacao!.ResultadoAtoCodigo);
+        ProdutoDaFase produto = fase.Produtos.Single(p => p.AtoCodigo == fase.RegraDeHomologacao!.ResultadoAtoCodigo && p.Papel == PapelDaPublicacaoPrevista.Definitivo);
         OcorrenciaDaHomologacao ocorrencia = OcorrenciaDaHomologacao.Criar(processo.ProcessoId, IdentidadeDoItemDoEdital.DaFase(fase, produto).Chave, 1);
         Guid inscricao = await InscreverAsync(servicos, banco, processo, versao.Id);
         return new(ocorrencia, numero, inscricao);
