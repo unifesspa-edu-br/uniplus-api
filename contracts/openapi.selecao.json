@@ -326,6 +326,13 @@
             }
           },
           {
+            "name": "situacaoDoParecer",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
             "name": "numeroDaInscricao",
             "in": "query",
             "schema": {
@@ -405,6 +412,12 @@
                 "schema": {
                   "type": "integer",
                   "format": "int32"
+                }
+              },
+              "X-Resultado-Publicado": {
+                "description": "Indica se o resultado do ciclo est\u00E1 publicado.",
+                "schema": {
+                  "type": "string"
                 }
               }
             },
@@ -550,6 +563,13 @@
             }
           },
           {
+            "name": "situacaoDoParecer",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
             "name": "numeroDaInscricao",
             "in": "query",
             "schema": {
@@ -629,6 +649,12 @@
                 "schema": {
                   "type": "integer",
                   "format": "int32"
+                }
+              },
+              "X-Resultado-Publicado": {
+                "description": "Indica se o resultado do ciclo est\u00E1 publicado.",
+                "schema": {
+                  "type": "string"
                 }
               }
             },
@@ -18887,6 +18913,16 @@
                 "$ref": "#/components/schemas/CausaDaRecusaDaApuracao"
               }
             ]
+          },
+          "parecerVigente": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ParecerVigenteDaApuracaoDto"
+              }
+            ]
           }
         }
       },
@@ -34571,6 +34607,22 @@
           }
         }
       },
+      "ParecerVigenteDaApuracaoDto": {
+        "type": "object",
+        "properties": {
+          "resultado": {
+            "$ref": "#/components/schemas/ResultadoDaDecisaoDaHomologacao"
+          },
+          "motivoId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "decididoEm": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
       "ParteAlterada": {
         "required": [
           "codigo",
@@ -38303,6 +38355,21 @@
                 "$ref": "#/components/schemas/LimiteDeDataInput"
               }
             ]
+          }
+        }
+      },
+      "ResultadoDaDecisaoDaHomologacao": {
+        "required": [
+          "codigo",
+          "rotulo"
+        ],
+        "type": "object",
+        "properties": {
+          "codigo": {
+            "$ref": "#/components/schemas/ResultadoDaDecisaoDaHomologacaoCodigo"
+          },
+          "rotulo": {
+            "type": "string"
           }
         }
       },
