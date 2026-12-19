@@ -3,10 +3,10 @@ namespace Unifesspa.UniPlus.Configuracao.IntegrationTests.Modalidades;
 using AwesomeAssertions;
 
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage;
 
 using Npgsql;
 
-using Unifesspa.UniPlus.Configuracao.Domain.Entities;
 using Unifesspa.UniPlus.Configuracao.IntegrationTests.Infrastructure;
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
 
@@ -24,12 +24,17 @@ public sealed class ModalidadeRestricoesDeRemanejamentoTests(ConfiguracaoDbFixtu
         string? regra, string? destino, string? par, string? destinoFinal, string restricao)
     {
         await using UniPlusDbContext contexto = fixture.CreateDbContext(AdminA);
-        Modalidade modalidade = Ampla(CodigoUnico());
-        contexto.Set<Modalidade>().Add(modalidade);
-        await contexto.SaveChangesAsync();
+        await using IDbContextTransaction transacao = await contexto.Database.BeginTransactionAsync();
+        Guid id = Guid.CreateVersion7();
+        string codigo = CodigoUnico();
+        await contexto.Database.ExecuteSqlInterpolatedAsync($"""
+            INSERT INTO configuracao.modalidades (id, codigo, nome, natureza_legal, composicao_vagas, regra_de_aplicabilidade, created_at, is_deleted)
+            SELECT {id}, {codigo}, {NomeDe(codigo)}, natureza_legal, composicao_vagas, regra_de_aplicabilidade, {DateTimeOffset.UtcNow}, false
+            FROM configuracao.modalidades WHERE codigo = 'AC'
+            """);
         Func<Task> alterar = () => contexto.Database.ExecuteSqlInterpolatedAsync($"""
             UPDATE configuracao.modalidades SET regra_remanejamento = {regra}, remanejamento_destino = {destino},
-                remanejamento_par = {par}, remanejamento_destino_final = {destinoFinal} WHERE id = {modalidade.Id}
+                remanejamento_par = {par}, remanejamento_destino_final = {destinoFinal} WHERE id = {id}
             """);
         (await alterar.Should().ThrowAsync<PostgresException>()).Which.ConstraintName.Should().Be(restricao);
     }
@@ -38,12 +43,17 @@ public sealed class ModalidadeRestricoesDeRemanejamentoTests(ConfiguracaoDbFixtu
     public async Task AlterarParametros_CruzadoSemDestinoFinal_BancoAceita()
     {
         await using UniPlusDbContext contexto = fixture.CreateDbContext(AdminA);
-        Modalidade modalidade = Ampla(CodigoUnico());
-        contexto.Set<Modalidade>().Add(modalidade);
-        await contexto.SaveChangesAsync();
+        await using IDbContextTransaction transacao = await contexto.Database.BeginTransactionAsync();
+        Guid id = Guid.CreateVersion7();
+        string codigo = CodigoUnico();
+        await contexto.Database.ExecuteSqlInterpolatedAsync($"""
+            INSERT INTO configuracao.modalidades (id, codigo, nome, natureza_legal, composicao_vagas, regra_de_aplicabilidade, created_at, is_deleted)
+            SELECT {id}, {codigo}, {NomeDe(codigo)}, natureza_legal, composicao_vagas, regra_de_aplicabilidade, {DateTimeOffset.UtcNow}, false
+            FROM configuracao.modalidades WHERE codigo = 'AC'
+            """);
         int alteradas = await contexto.Database.ExecuteSqlInterpolatedAsync($"""
             UPDATE configuracao.modalidades SET regra_remanejamento = 'CRUZADO', remanejamento_par = 'PAR'
-            WHERE id = {modalidade.Id}
+            WHERE id = {id}
             """);
         alteradas.Should().Be(1);
     }

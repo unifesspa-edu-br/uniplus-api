@@ -53,14 +53,16 @@ public sealed class AtualizacaoDeModalidadeInexistenteEndpointTests
         using HttpClient client = _fixture.Factory.CreateClient();
         Guid id = Guid.NewGuid();
         using HttpResponseMessage resposta = await ModalidadeRecusasJuntasEndpointTests.EnviarAsync(
-            client, HttpMethod.Put, $"{Raiz}/{id}", new { id, nome = (string?)null, naturezaLegal = "XPTO", regraDeAplicabilidade = Array.Empty<object>() });
+            client, HttpMethod.Put, $"{Raiz}/{id}", new { id, nome = new string('n', 201), descricao = new string('d', 301), baseLegal = new string('b', 501), remanejamento = new { destino = "AC" } });
         resposta.StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity);
         using JsonDocument doc = JsonDocument.Parse(await resposta.Content.ReadAsStringAsync());
-        doc.RootElement.GetProperty("code").GetString().Should().Be("uniplus.configuracao.modalidade.nome_obrigatorio");
+        doc.RootElement.GetProperty("code").GetString().Should().Be("uniplus.configuracao.modalidade.nome_tamanho");
         JsonElement[] erros = doc.RootElement.GetProperty("errors").EnumerateArray().ToArray();
         erros.Select(e => (e.TryGetProperty("field", out JsonElement campo) ? campo.GetString() : null, e.GetProperty("code").GetString()))
-            .Should().Equal(("nome", "uniplus.configuracao.modalidade.nome_obrigatorio"),
-                ("naturezaLegal", "uniplus.configuracao.modalidade.natureza_invalida"),
+            .Should().Equal(("nome", "uniplus.configuracao.modalidade.nome_tamanho"),
+                ("descricao", "uniplus.configuracao.modalidade.descricao_tamanho"),
+                ("baseLegal", "uniplus.configuracao.modalidade.base_legal_tamanho"),
+                (null, "uniplus.configuracao.modalidade.estrutura_protegida_nao_editavel"),
                 (null, "uniplus.configuracao.modalidade.nao_encontrada"));
     }
 

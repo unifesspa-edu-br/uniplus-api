@@ -1,31 +1,16 @@
 namespace Unifesspa.UniPlus.Configuracao.IntegrationTests.Modalidades;
 
-using System.Text.Json;
-
 using AwesomeAssertions;
 
 using Microsoft.EntityFrameworkCore;
 
-using Unifesspa.UniPlus.Configuracao.Application.Persistence;
-using Unifesspa.UniPlus.Configuracao.Contracts;
 using Unifesspa.UniPlus.Configuracao.Domain.Entities;
 using Unifesspa.UniPlus.Configuracao.Domain.Enums;
-using Unifesspa.UniPlus.Configuracao.Domain.Errors;
-using Unifesspa.UniPlus.Configuracao.Domain.Services;
 using Unifesspa.UniPlus.Configuracao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Configuracao.Infrastructure.Persistence;
-using Unifesspa.UniPlus.Configuracao.Infrastructure.Persistence.Repositories;
 using Unifesspa.UniPlus.Configuracao.Infrastructure.Persistence.Seed;
-using Unifesspa.UniPlus.Configuracao.Infrastructure.Readers;
 using Unifesspa.UniPlus.Configuracao.IntegrationTests.Infrastructure;
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
-using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
-using Unifesspa.UniPlus.Kernel.Results;
-using Unifesspa.UniPlus.Regras.Enums;
-using Unifesspa.UniPlus.Regras.Serializacao;
-using Unifesspa.UniPlus.Regras.ValueObjects;
-
-using static Unifesspa.UniPlus.Configuracao.IntegrationTests.Modalidades.ApoioDaPersistenciaDeModalidades;
 
 [Collection(ConfiguracaoDbCollection.Name)]
 public sealed class ModalidadeCadastroInicialTests(ConfiguracaoDbFixture fixture)
@@ -153,33 +138,14 @@ public sealed class ModalidadeCadastroInicialTests(ConfiguracaoDbFixture fixture
             .And.Contain(normaEsperada);
     }
 
-    [Fact(DisplayName = "Seed: o conjunto semeado é exatamente o catálogo legal fixo protegido")]
+    [Fact(DisplayName = "Seed: os códigos semeados são os entregues pelo sistema")]
     public void Seed_Codigos_CoincidemComOCatalogoProtegido()
     {
         string[] semeados = [.. ModalidadeSeed.Itens.Select(i => i.Codigo).Order(StringComparer.Ordinal)];
-        string[] protegidos = [.. CodigoModalidade.CodigosLegaisFixos.Order(StringComparer.Ordinal)];
+        string[] entregues = [.. CodigoModalidade.CodigosLegaisFixos.Order(StringComparer.Ordinal)];
 
-        semeados.Should().Equal(protegidos,
-            "acrescentar uma linha ao seed sem protegê-la (ou proteger um código que ninguém semeia) "
-            + "deixaria o catálogo legal incoerente");
+        semeados.Should().Equal(entregues,
+            "os códigos semeados devem coincidir com os entregues pelo sistema");
     }
 
-    [Fact(DisplayName = "Seed: cada item satisfaz as invariantes de Modalidade.Criar (natureza × composição × remanejamento × parâmetros)")]
-    public void Seed_CadaItem_SatisfazInvariantesDoAgregado()
-    {
-        foreach (ModalidadeSeedItem item in ModalidadeSeed.Itens)
-        {
-            Result<Modalidade> resultado = CriarModalidade(item);
-            resultado.IsSuccess.Should().BeTrue($"o item '{item.Codigo}' deve ser válido — {resultado.Error?.Message}");
-        }
-    }
-
-    private static Result<Modalidade> CriarModalidade(ModalidadeSeedItem item) => Modalidade.Criar(
-        item.Codigo,
-        new DeclaracaoDaModalidade(
-            item.Nome, item.Descricao, item.Natureza.Codigo(),
-            item.Composicao.Codigo(), item.ComposicaoOrigem,
-            item.Regra?.Codigo(),
-            item.RemanejamentoParametros.Destino, item.RemanejamentoParametros.Par, item.RemanejamentoParametros.DestinoFinal,
-            item.RegraDeAplicabilidade, CodigoDaAcaoQuandoIndeferido: null, item.BaseLegal));
 }

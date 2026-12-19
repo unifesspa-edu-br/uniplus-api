@@ -57,6 +57,18 @@ public sealed class CodigosDeErroPublicadosTests
         }
     }
 
+    [Fact(DisplayName = "O catálogo publica somente os sete erros de modalidade em uso pela API")]
+    public void CodigosDeModalidade_SaoOsSetePublicados()
+    {
+        string[] codigos = [.. Gerado.Value.Codigos.Select(e => e.Codigo)
+            .Where(c => c.StartsWith("uniplus.configuracao.modalidade.", StringComparison.Ordinal))];
+        codigos.Should().BeEquivalentTo(
+            "uniplus.configuracao.modalidade.nome_obrigatorio", "uniplus.configuracao.modalidade.nome_tamanho",
+            "uniplus.configuracao.modalidade.descricao_tamanho", "uniplus.configuracao.modalidade.base_legal_tamanho",
+            "uniplus.configuracao.modalidade.estrutura_protegida_nao_editavel", "uniplus.configuracao.modalidade.nome_ja_existe",
+            "uniplus.configuracao.modalidade.nao_encontrada");
+    }
+
     [Fact(DisplayName = "Todo código de erro da API começa com o prefixo uniplus.")]
     public void TodoCodigoComecaComOPrefixoDaPlataforma()
     {

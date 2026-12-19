@@ -177,25 +177,24 @@ public sealed class OpenApiEndpointTests : IClassFixture<ConfiguracaoApiFactory>
     public Task RespostaDaModalidade_ReferenciaOComponenteDoEnum(string resposta, string campo, string componente) =>
         ConferirReferenciaDaRespostaAsync(resposta, campo, componente, "ModalidadeDto");
 
-    [Theory(DisplayName = "Os pedidos de criação e de atualização da modalidade documentam os enums com o componente dos códigos")]
-    [InlineData("CriarModalidadeCommand")]
-    [InlineData("AtualizarModalidadeCommand")]
-    public async Task PedidosDaModalidade_ReferenciamOsComponentesDosEnums(string pedido)
+    [Fact(DisplayName = "O pedido de alteração da modalidade publica somente os quatro campos aceitos")]
+    public async Task PedidoDaModalidade_PublicaSomenteOsCamposAceitos()
     {
         JsonElement schemas = await ObterSchemasAsync();
-        JsonElement propriedades = schemas.GetProperty(pedido).GetProperty("properties");
+        JsonElement propriedades = schemas.GetProperty("AtualizarModalidadeCommand").GetProperty("properties");
 
-        ReferenciasDe(propriedades.GetProperty("naturezaLegal")).Should().Contain("#/components/schemas/NaturezaLegalCodigo");
-        ReferenciasDe(propriedades.GetProperty("composicaoVagas")).Should().Contain("#/components/schemas/ComposicaoVagasCodigo");
-        ReferenciasDe(propriedades.GetProperty("acaoQuandoIndeferido")).Should().Contain("#/components/schemas/AcaoQuandoIndeferidoCodigo");
+        propriedades.EnumerateObject().Select(p => p.Name).Should().BeEquivalentTo("id", "nome", "descricao", "baseLegal");
+        schemas.TryGetProperty("CriarModalidadeCommand", out _).Should().BeFalse();
     }
 
-    [Fact(DisplayName = "O bloco de remanejamento do pedido da modalidade documenta a regra com o componente dos códigos")]
-    public async Task PedidoDoRemanejamento_ReferenciaOComponenteDaRegra()
+    [Fact(DisplayName = "O contrato de modalidades não publica criação nem remoção")]
+    public async Task OperacoesDaModalidade_NaoPublicamCriacaoOuRemocao()
     {
-        JsonElement bloco = (await ObterSchemasAsync()).GetProperty("RemanejamentoDasVagasInformado").GetProperty("properties");
-
-        ReferenciasDe(bloco.GetProperty("regra")).Should().Contain("#/components/schemas/RegraRemanejamentoCodigo");
+        using JsonDocument doc = JsonDocument.Parse(await ObterDocumentoAsync());
+        JsonElement paths = doc.RootElement.GetProperty("paths");
+        paths.TryGetProperty("/api/configuracao/admin/modalidades", out _).Should().BeFalse();
+        paths.GetProperty("/api/configuracao/admin/modalidades/{id}").TryGetProperty("delete", out _).Should().BeFalse();
+        paths.GetProperty("/api/configuracao/admin/modalidades/{id}").TryGetProperty("put", out _).Should().BeTrue();
     }
 
     [Theory(DisplayName = "O grupo de área do ENEM dos pedidos lista os quatro códigos, na ordem de exibição")]

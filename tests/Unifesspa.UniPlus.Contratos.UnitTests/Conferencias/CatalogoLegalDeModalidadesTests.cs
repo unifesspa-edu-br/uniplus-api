@@ -7,8 +7,7 @@ using Unifesspa.UniPlus.Selecao.Domain.Enums;
 
 /// <summary>
 /// Amarra as duas listas de códigos de modalidade legal que a solução mantém: o catálogo
-/// protegido em Configuração (<see cref="CodigoModalidade.CodigosLegaisFixos"/>), que
-/// recusa edição e remoção por cadastro, e o conjunto exigido em Seleção
+/// entregue pelo sistema em Configuração (<see cref="CodigoModalidade.CodigosLegaisFixos"/>), e o conjunto exigido em Seleção
 /// (<see cref="ModalidadesFederaisLei12711"/>), que a distribuição de vagas obriga quando
 /// o edital aplica a Lei 12.711/2012.
 /// </summary>
@@ -21,15 +20,15 @@ using Unifesspa.UniPlus.Selecao.Domain.Enums;
 /// </remarks>
 public sealed class CatalogoLegalDeModalidadesTests
 {
-    [Fact(DisplayName = "Todo código exigido pela distribuição da Lei 12.711 está protegido no catálogo")]
-    public void CodigosDeSelecao_SaoSubconjuntoDoCatalogoProtegido() =>
+    [Fact(DisplayName = "Todo código exigido pela distribuição da Lei 12.711 está no catálogo entregue pelo sistema")]
+    public void CodigosDeSelecao_SaoSubconjuntoDoCatalogoEntreguePeloSistema() =>
         ModalidadesFederaisLei12711.CodigosComAc.Should().BeSubsetOf(
             CodigoModalidade.CodigosLegaisFixos,
-            "um código que a distribuição de vagas exige mas o catálogo não protege pode "
-            + "ser apagado por cadastro, inviabilizando configurar a lei depois");
+            "um código exigido pela distribuição precisa ser entregue pelo sistema "
+            + "para permitir configurar a lei");
 
-    [Fact(DisplayName = "O catálogo protegido acrescenta as três ações afirmativas institucionais")]
-    public void CatalogoProtegido_ExcedeSelecaoNasModalidadesInstitucionais()
+    [Fact(DisplayName = "O catálogo entregue pelo sistema acrescenta as três ações afirmativas institucionais")]
+    public void CatalogoEntreguePeloSistema_ExcedeSelecaoNasModalidadesInstitucionais()
     {
         string[] exclusivosDoCatalogo = [.. CodigoModalidade.CodigosLegaisFixos
             .Except(ModalidadesFederaisLei12711.CodigosComAc, StringComparer.Ordinal)
@@ -37,8 +36,8 @@ public sealed class CatalogoLegalDeModalidadesTests
 
         exclusivosDoCatalogo.Should().Equal(
             [CodigoModalidade.AcI, CodigoModalidade.AcPcd, CodigoModalidade.AcQ],
-            "nenhuma das três entra na cascata das oito federais — AC_PCD retira vaga da ampla "
+            "nenhuma das três integra as oito modalidades federais — AC_PCD retira vaga da ampla "
             + "concorrência, AC_I e AC_Q somam ao total do curso —, mas todas são ação afirmativa "
-            + "fixada por norma institucional, e a proteção do catálogo vale para as três");
+            + "fixada por norma institucional, e as três são entregues pelo sistema");
     }
 }

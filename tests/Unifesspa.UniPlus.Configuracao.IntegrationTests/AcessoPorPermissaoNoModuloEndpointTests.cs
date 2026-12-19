@@ -23,7 +23,7 @@ using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
 /// Cada cadastro do módulo decide o acesso pela permissão concedida, e não pelo papel do token: quem tem a concessão
 /// passa, o administrador da plataforma sem concessão e quem só tem a permissão de outro cadastro recebem 403, e sem
 /// login é 401. A rota administrativa de cada recurso sai do código da permissão (<c>configuracao:{recurso}:{ação}</c>):
-/// a manutenção é exercida por um POST, a consulta por um GET e a manifestação pelo POST da sub-rota de manifestações.
+/// a manutenção é exercida por POST (ou PUT para modalidades), a consulta por GET e a manifestação pelo POST da sub-rota de manifestações.
 /// </summary>
 [Collection(ConfiguracaoEndpointCollection.Name)]
 public sealed class AcessoPorPermissaoNoModuloEndpointTests : IAsyncLifetime
@@ -95,6 +95,15 @@ public sealed class AcessoPorPermissaoNoModuloEndpointTests : IAsyncLifetime
         }
     }
 
+    [Fact(DisplayName = "A permissão de manter modalidades alcança a atualização")]
+    public async Task ComPermissao_ModalidadeInexistente_RetornaNaoEncontrada()
+    {
+        await ConcederAsync(PermissaoConfiguracao.ModalidadesManter);
+        using HttpResponseMessage resposta = await EnviarAsync(Leandro, PermissaoConfiguracao.ModalidadesManter);
+
+        await RespostaDeNaoEncontrado.ConferirAsync(resposta, "uniplus.configuracao.modalidade.nao_encontrada");
+    }
+
     // A permissão reservada à governança só chega pelo perfil de governança que a reúne: a aprovação, pelo de Representante
     // do controlador, e a consulta, pelo de Gestor de proteção de dados. As demais, por perfil comum.
     private async Task<Guid> ConcederAsync(PermissaoConfiguracao permissao)
@@ -143,18 +152,30 @@ public sealed class AcessoPorPermissaoNoModuloEndpointTests : IAsyncLifetime
 
     private async Task<HttpResponseMessage> EnviarAsync(string? contaId, PermissaoConfiguracao permissao, string? papel = null)
     {
-        bool consulta = permissao.Acao == "consultar" || permissao == PermissaoConfiguracao.ListasDeConferenciaConsultarNaUnidade;
         using HttpClient client = _fixture.Factory.CreateClient();
-        using HttpRequestMessage request = new(consulta ? HttpMethod.Get : HttpMethod.Post, Rota(permissao))
-        {
-            Content = consulta ? null : JsonContent.Create(new { }),
-        };
+        using HttpRequestMessage request = CriarPedido(permissao);
         if (contaId is not null)
         {
             Autenticar(request, contaId, papel);
         }
 
         return await client.SendAsync(request);
+    }
+
+    private static HttpRequestMessage CriarPedido(PermissaoConfiguracao permissao)
+    {
+        bool consulta = permissao.Acao == "consultar" || permissao == PermissaoConfiguracao.ListasDeConferenciaConsultarNaUnidade;
+        bool modalidade = permissao == PermissaoConfiguracao.ModalidadesManter;
+        Guid id = Guid.NewGuid();
+        HttpRequestMessage request = new(consulta ? HttpMethod.Get : modalidade ? HttpMethod.Put : HttpMethod.Post,
+            modalidade ? new Uri($"/api/configuracao/admin/modalidades/{id}", UriKind.Relative) : Rota(permissao));
+        request.Content = consulta ? null : modalidade ? JsonContent.Create(new { id, nome = "Modalidade de teste" }) : JsonContent.Create(new { });
+        if (modalidade)
+        {
+            request.Headers.Add("Idempotency-Key", Guid.NewGuid().ToString());
+        }
+
+        return request;
     }
 
     // A manifestação tem a sub-rota própria; sem ela, o POST cairia na decisão, que confere a permissão de aprovar.
