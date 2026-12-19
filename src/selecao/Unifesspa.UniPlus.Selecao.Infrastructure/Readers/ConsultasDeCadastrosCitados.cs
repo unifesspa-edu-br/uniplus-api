@@ -13,7 +13,6 @@ internal static class ConsultasDeCadastrosCitados
     {
         [CadastroCitadoPorProcesso.Unidade] = Unidade,
         [CadastroCitadoPorProcesso.OfertaDeCurso] = Oferta,
-        [CadastroCitadoPorProcesso.Modalidade] = Modalidade,
         [CadastroCitadoPorProcesso.TipoDeDocumento] = Documento,
         [CadastroCitadoPorProcesso.TipoDeFase] = Fase,
         [CadastroCitadoPorProcesso.BaseLegalDoFada] = Fada,
@@ -33,12 +32,6 @@ internal static class ConsultasDeCadastrosCitados
 
     private static IQueryable<Guid> Oferta(UniPlusDbContext c, Guid id) =>
         c.Set<ConfiguracaoDistribuicaoVagas>().AsNoTracking().Where(v => v.OfertaCursoOrigemId == id).Select(v => v.ProcessoSeletivoId);
-
-    private static IQueryable<Guid> Modalidade(UniPlusDbContext c, Guid id) =>
-        from v in c.Set<ConfiguracaoDistribuicaoVagas>().AsNoTracking()
-        join m in c.Set<ModalidadeSelecionada>().AsNoTracking() on v.Id equals m.ConfiguracaoDistribuicaoVagasId
-        where m.ModalidadeOrigemId == id
-        select v.ProcessoSeletivoId;
 
     private static IQueryable<Guid> Documento(UniPlusDbContext c, Guid id) =>
         c.Set<DocumentoExigido>().AsNoTracking().Where(d => d.TipoDocumentoOrigemId == id).Select(d => d.ProcessoSeletivoId);

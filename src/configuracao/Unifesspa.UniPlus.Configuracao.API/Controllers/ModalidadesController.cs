@@ -22,7 +22,7 @@ using Unifesspa.UniPlus.Kernel.Results;
 /// <summary>
 /// Endpoints públicos de leitura (<c>GET /api/configuracao/modalidades</c>,
 /// <c>GET /api/configuracao/modalidades/{id}</c>) e endpoints admin
-/// (<c>POST/PUT/DELETE /api/configuracao/admin/modalidades</c>) restritos à
+/// (<c>PUT /api/configuracao/admin/modalidades/{id}</c>) restritos à
 /// permissão de manutenção (UNI-REQ-0011).
 /// </summary>
 [ApiController]
@@ -103,31 +103,7 @@ public sealed class ModalidadesController : ControllerBase
             : resultado.ToActionResult(_mapper);
     }
 
-    /// <summary>Cria uma nova modalidade. Exige a permissão de manutenção. Idempotency-Key obrigatório (ADR-0027).</summary>
-    [HttpPost("admin/modalidades")]
-    [EndpointName("CadastrarModalidade")]
-    [ExigePermissao<PermissaoConfiguracao>(PermissaoConfiguracao.ModalidadesManter, ResourceTipo = ResourceTiposConfiguracao.Modalidade)]
-    [RequiresIdempotencyKey]
-    [ProducesResponseType(typeof(Guid), StatusCodes.Status201Created)]
-    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
-    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
-    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
-    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
-    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status422UnprocessableEntity)]
-    public async Task<IActionResult> Criar(
-        [FromBody] CriarModalidadeCommand command,
-        CancellationToken cancellationToken)
-    {
-        ArgumentNullException.ThrowIfNull(command);
-
-        Result<Guid> resultado = await _commandBus
-            .Send(command, cancellationToken)
-            .ConfigureAwait(false);
-
-        return resultado.ToCreatedResult(this, nameof(ObterPorId), _mapper);
-    }
-
-    /// <summary>Atualiza uma modalidade existente. O código é imutável. Exige a permissão de manutenção.</summary>
+    /// <summary>Altera apenas nome, descrição e base legal. Omitir descrição ou base legal apaga o valor gravado. Exige a permissão de manutenção.</summary>
     [HttpPut("admin/modalidades/{id:guid}")]
     [EndpointName("AlterarModalidade")]
     [ExigePermissao<PermissaoConfiguracao>(PermissaoConfiguracao.ModalidadesManter, ResourceTipo = ResourceTiposConfiguracao.Modalidade)]
@@ -137,6 +113,7 @@ public sealed class ModalidadesController : ControllerBase
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status422UnprocessableEntity)]
     public async Task<IActionResult> Atualizar(
         Guid id,
@@ -152,24 +129,6 @@ public sealed class ModalidadesController : ControllerBase
 
         Result resultado = await _commandBus
             .Send(command, cancellationToken)
-            .ConfigureAwait(false);
-
-        return resultado.IsSuccess ? NoContent() : resultado.ToActionResult(_mapper);
-    }
-
-    /// <summary>Remove uma modalidade. Recusa a exclusão quando ela é citada por processo seletivo. Exige a permissão de manutenção.</summary>
-    [HttpDelete("admin/modalidades/{id:guid}")]
-    [EndpointName("ExcluirModalidade")]
-    [ExigePermissao<PermissaoConfiguracao>(PermissaoConfiguracao.ModalidadesManter, ResourceTipo = ResourceTiposConfiguracao.Modalidade)]
-    [ProducesResponseType(StatusCodes.Status204NoContent)]
-    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
-    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
-    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
-    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
-    public async Task<IActionResult> Remover(Guid id, CancellationToken cancellationToken)
-    {
-        Result resultado = await _commandBus
-            .Send(new RemoverModalidadeCommand(id), cancellationToken)
             .ConfigureAwait(false);
 
         return resultado.IsSuccess ? NoContent() : resultado.ToActionResult(_mapper);

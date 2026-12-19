@@ -17,16 +17,15 @@ using Unifesspa.UniPlus.Regras.Services;
 /// </summary>
 /// <remarks>
 /// <para>Diferente do <c>TipoDocumento</c>, o código da Modalidade é <b>imutável</b>: o
-/// comando de atualização não o aceita como campo editável, pois a cascata de
+/// comando de atualização não o aceita como campo editável, pois a ordem de
 /// remanejamento e as referências de composição (<c>ComposicaoOrigem</c>,
 /// <c>RemanejamentoParametros</c>) apontam para modalidades por código — renomear
 /// quebraria a integridade referencial intra-banco.</para>
-/// <para>Doze códigos são <b>reservados</b> ao catálogo legal fixo (ver
+/// <para>Doze códigos integram o conjunto legal fixo (ver
 /// <see cref="CodigosLegaisFixos"/>): as oito modalidades da Lei 12.711/2012 (red. Lei
 /// 14.723/2023), a ampla concorrência, a reserva de pessoa com deficiência na ampla concorrência
-/// e as duas vagas por acréscimo do PSIQ. A proteção é exposta por
-/// <see cref="EhLegalFixa"/> e aplicada pelo agregado (atualização) e pelos handlers (criação
-/// e remoção), não pelo banco.</para>
+/// e as duas vagas por acréscimo do PSIQ. A identificação é exposta por
+/// <see cref="EhLegalFixa"/>.</para>
 /// </remarks>
 public sealed record CodigoModalidade
 {
@@ -75,14 +74,12 @@ public sealed record CodigoModalidade
     public const string AcQ = "AC_Q";
 
     /// <summary>
-    /// Os doze códigos do catálogo legal fixo — as oito cotas da Lei 12.711/2012 (red. Lei
+    /// Os doze códigos do conjunto legal fixo — as oito cotas da Lei 12.711/2012 (red. Lei
     /// 14.723/2023), a ampla concorrência e as três ações afirmativas da Resolução Unifesspa
     /// 967/2026 (UNI-REQ-0141): a reserva de pessoa com deficiência (<see cref="AcPcd"/>, a
     /// mesma com ou sem as cotas da lei no processo) e as duas vagas por acréscimo do PSIQ
-    /// (<see cref="AcI"/> e <see cref="AcQ"/>, par cruzado uma da outra). Não são cadastro: nascem do seed, e a estrutura de vagas de cada um
-    /// (natureza, composição, remanejamento) é ditada por norma, não pela universidade.
-    /// Alterá-la exige mudança no seed e migração — o que, no par cruzado, é também o que
-    /// mantém a reciprocidade: um lado editado sozinho quebraria o cruzamento em silêncio.
+    /// (<see cref="AcI"/> e <see cref="AcQ"/>, par cruzado uma da outra). As modalidades são
+    /// entregues pelo sistema; no cadastro, só nome, descrição e base legal são editáveis.
     /// </summary>
     public static FrozenSet<string> CodigosLegaisFixos { get; } = FrozenSet.ToFrozenSet(
         [Ac, AcPcd, LbPpi, LbQ, LbPcd, LbEp, LiPpi, LiQ, LiPcd, LiEp, AcI, AcQ],
@@ -93,18 +90,11 @@ public sealed record CodigoModalidade
     private CodigoModalidade(string valor) => Valor = valor;
 
     /// <summary>
-    /// Indica se este código pertence ao catálogo legal fixo — comparação case-sensitive
-    /// (<see cref="StringComparison.Ordinal"/>), alinhada ao formato canônico do value
+    /// Indica se este código pertence ao conjunto legal fixo — comparação case-sensitive
+    /// (<see cref="StringComparison.Ordinal"/>), alinhada ao formato padrão do value
     /// object (maiúsculas).
     /// </summary>
     public bool EhLegalFixa => CodigosLegaisFixos.Contains(Valor);
-
-    /// <summary>
-    /// Indica se <paramref name="valor"/> é um código do catálogo legal fixo, sem alocar
-    /// código. Compara o texto como recebido.
-    /// </summary>
-    public static bool EhCodigoLegalFixo(string? valor) =>
-        !string.IsNullOrWhiteSpace(valor) && CodigosLegaisFixos.Contains(valor);
 
     /// <summary>
     /// Cria um <see cref="CodigoModalidade"/> validando o formato fechado. Valor
