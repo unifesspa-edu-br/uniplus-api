@@ -72,7 +72,7 @@ public sealed class ImportacaoPorPessoaTests(CascadingFixture fixture)
 
         (await NotasAsync(cenario)).Should().HaveCount(5).And.OnlyContain(n => n.InscricaoId == cenario.Inscricoes[1]);
         (await AvaliacoesAsync(cenario)).Where(a => a.InscricaoId == cenario.Inscricoes[0])
-            .Should().HaveCount(2).And.OnlyContain(a => a.Situacao == SituacaoDaAvaliacao.EmConflito);
+            .Should().HaveCount(2).And.OnlyContain(a => a.Situacao == SituacaoDaAvaliacao.EmConflito && a.Media == null && a.Areas.Count == 0);
     }
 
     private async Task<IReadOnlyList<LancamentoVigente>> NotasAsync(Cenario cenario)

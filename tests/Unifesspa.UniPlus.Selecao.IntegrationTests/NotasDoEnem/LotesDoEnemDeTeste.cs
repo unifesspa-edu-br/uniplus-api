@@ -46,9 +46,10 @@ internal static class LotesDoEnemDeTeste
         string arquivoHash,
         DateTimeOffset em,
         string leiaute = "INEP_ENEM_RETORNO",
-        IReadOnlyList<AvaliacaoApurada>? avaliacoes = null) =>
+        IReadOnlyList<AvaliacaoApurada>? avaliacoes = null,
+        string edicao = Edicao) =>
         LoteDeNotasDoEnem.Registrar(
-            new(escopo.ProcessoId, escopo.EtapaId, Edicao), new(leiaute, "v1", Hash, arquivoHash), new("conta-admin", null, em),
+            new(escopo.ProcessoId, escopo.EtapaId, edicao), new(leiaute, "v1", Hash, arquivoHash), new("conta-admin", null, em),
             cruzamento.ComNota.Count + cruzamento.LinhasSemInscrito.Count + cruzamento.Conflitos.Sum(c => c.NumerosDasLinhas.Count), escopo.VersaoId, cruzamento, avaliacoes ?? []);
 
     public static ResultadoDoCruzamento ComNota(params (Guid Inscricao, string NumeroEnem, decimal Nota)[] inscritos) =>

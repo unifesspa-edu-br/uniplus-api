@@ -69,6 +69,9 @@ public sealed class AvaliacoesGravadasPelaImportacaoDeNotasTests
         naTecnologica.Situacao.Should().Be(SituacaoDaAvaliacao.Apurada);
         naTecnologica.GrupoAreaEnemCodigo.Should().Be("TECNOLOGICA");
         naTecnologica.Nota.Should().Be(NotaDeFernandaNaTecnologica);
+        naTecnologica.SomaPonderada.Should().Be(SomaPonderadaSemLinguagens + (833.3m * 1m));
+        naTecnologica.SomaDosPesos.Should().Be(8.5m);
+        naTecnologica.Nota.Should().Be(naTecnologica.SomaPonderada / naTecnologica.SomaDosPesos);
         naHumanistica.GrupoAreaEnemCodigo.Should().Be("HUMANISTICA_I");
         naHumanistica.Nota.Should().Be(NotaDeFernandaNaHumanistica);
         avaliacoes.Should().NotContain(a => a.InscricaoId == cenario.Inscricoes[1]);
@@ -81,7 +84,6 @@ public sealed class AvaliacoesGravadasPelaImportacaoDeNotasTests
         using HttpClient client = _fixture.Factory.CreateClient();
         HttpResponseMessage resposta = await ImportarAsync(client, cenario, Bytes([Linha(Pessoas[0], 1), LinhaDeAusente(Pessoas[1], 2), Linha(Pessoas[2], 3)]));
         resposta.StatusCode.Should().Be(HttpStatusCode.Created, await resposta.Content.ReadAsStringAsync());
-        Guid lote = await IdDoLoteAsync(resposta);
         await using AsyncServiceScope scope = _fixture.Factory.Services.CreateAsyncScope();
         UniPlusDbContext db = scope.ServiceProvider.GetRequiredService<UniPlusDbContext>();
         await AlterarEdicaoEOfertaAsync(db, cenario);
@@ -90,13 +92,13 @@ public sealed class AvaliacoesGravadasPelaImportacaoDeNotasTests
         IReadOnlyList<AvaliacaoVigente> vigentes = await leitor.ListarVigentesAsync(
             cenario.Processo.EtapaDoEnemId, [.. cenario.Inscricoes.Values]);
 
-        ConferirAvaliacoesVigentes(vigentes, cenario, lote);
+        ConferirAvaliacoesVigentes(vigentes, cenario);
     }
 
-    private static void ConferirAvaliacoesVigentes(IReadOnlyList<AvaliacaoVigente> vigentes, Cenario cenario, Guid lote)
+    private static void ConferirAvaliacoesVigentes(IReadOnlyList<AvaliacaoVigente> vigentes, Cenario cenario)
     {
-        vigentes.Should().OnlyContain(a => a.LoteId == lote && a.InscricaoId != cenario.Inscricoes[2]);
-        vigentes.Where(a => a.InscricaoId == cenario.Inscricoes[0]).Should().HaveCount(2).And.OnlyContain(a => a.Nota != null);
+        vigentes.Should().OnlyContain(a => a.InscricaoId != cenario.Inscricoes[2]);
+        vigentes.Where(a => a.InscricaoId == cenario.Inscricoes[0]).Should().HaveCount(2).And.OnlyContain(a => a.Media != null);
         vigentes.Where(a => a.InscricaoId == cenario.Inscricoes[1]).Should().ContainSingle()
             .Which.OfertaCursoId.Should().Be(cenario.Processo.OfertaTecnologicaId);
     }
@@ -121,7 +123,7 @@ public sealed class AvaliacoesGravadasPelaImportacaoDeNotasTests
 
         resposta.StatusCode.Should().Be(HttpStatusCode.Created, await resposta.Content.ReadAsStringAsync());
         IReadOnlyList<AvaliacaoDaEtapa> avaliacoes = await AvaliacoesDoLoteAsync(await IdDoLoteAsync(resposta));
-        avaliacoes.Should().HaveCount(2).And.OnlyContain(a => a.Situacao == SituacaoDaAvaliacao.EmConflito && a.Nota == null);
+        avaliacoes.Should().HaveCount(2).And.OnlyContain(a => a.Situacao == SituacaoDaAvaliacao.EmConflito && a.Nota == null && a.SomaPonderada == null && a.SomaDosPesos == null);
     }
 
     [Fact(DisplayName = "o lote novo não contém avaliações de quem não aparece e a repetição retorna o lote anterior")]
