@@ -205,7 +205,7 @@ public sealed class OpcoesDeCursoTests
         VagasDeclaradas vagas = original.Vagas;
         VagasDeclaradas inconsistentes = new(
             [vagas.DistribuicaoVagas[0]], new(2, false), vagas.AplicaFada,
-            vagas.Fada, vagas.Cascata, vagas.AtendimentoEspecializado);
+            vagas.Fada, vagas.Cascata, vagas.AtendimentoEspecializado, null);
         return new ConfiguracaoDeclarada(original.Identidade, original.Cronograma, original.Avaliacao,
             inconsistentes, original.Exigencias, original.Coleta, original.DivulgacaoETaxa)
         {

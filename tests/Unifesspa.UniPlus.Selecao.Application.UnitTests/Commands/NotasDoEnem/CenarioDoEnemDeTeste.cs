@@ -106,7 +106,7 @@ internal sealed class CenarioDoEnemDeTeste
         [
             ProcessoSeletivoConformeBuilder.DistribuicaoAmplaConcorrencia(grupoAreaEnem: ("TECNOLOGICA", "Tecnológica"), ofertaCursoOrigemId: OfertaTecnologica),
             ProcessoSeletivoConformeBuilder.DistribuicaoAmplaConcorrencia(grupoAreaEnem: ("HUMANISTICA_I", "Humanística I"), ofertaCursoOrigemId: OfertaHumanistica),
-        ], new(1, false), modelo.Vagas.Fada is not null, modelo.Vagas.Fada, null, modelo.Vagas.AtendimentoEspecializado);
+        ], new(1, false), modelo.Vagas.Fada is not null, modelo.Vagas.Fada, null, modelo.Vagas.AtendimentoEspecializado, null);
 
     /// <summary>
     /// O ato da banca autorizado na versão dada, ou na divulgada: a primeira fase do cronograma, a unidade que a conduz e uma

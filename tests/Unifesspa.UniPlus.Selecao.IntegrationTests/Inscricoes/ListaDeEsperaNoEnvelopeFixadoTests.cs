@@ -49,7 +49,7 @@ public sealed class ListaDeEsperaNoEnvelopeFixadoTests(InscricaoDbFixture fixtur
     private static IRegistroCodecsEnvelope CodecComIndicacao(EnvelopeReidratado original, VersaoConfiguracao versao)
     {
         VagasDeclaradas vagas = original.Configuracao.Vagas;
-        VagasDeclaradas fixadas = new(vagas.DistribuicaoVagas, new(vagas.OpcoesDeCurso.Numero, true), vagas.AplicaFada, vagas.Fada, vagas.Cascata, vagas.AtendimentoEspecializado);
+        VagasDeclaradas fixadas = new(vagas.DistribuicaoVagas, new(vagas.OpcoesDeCurso.Numero, true), vagas.AplicaFada, vagas.Fada, vagas.Cascata, vagas.AtendimentoEspecializado, null);
         ConfiguracaoPublicada configuracao = ConfiguracaoPublicadaDeTeste.ComVagas(original.Configuracao, fixadas);
         EnvelopeReidratado envelope = new(configuracao, original.Dados, original.HashDocumento, original.FusoHorario, original.Retificacao, original.Conformidade, original.DadosDeCatalogo);
         IRegistroCodecsEnvelope codec = Substitute.For<IRegistroCodecsEnvelope>();

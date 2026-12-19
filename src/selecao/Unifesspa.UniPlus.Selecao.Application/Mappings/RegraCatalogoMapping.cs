@@ -14,11 +14,8 @@ using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Vagas;
 public static class RegraCatalogoMapping
 {
     /// <summary>Projeta a regra usando o código textual de tipo aceito pelo filtro e usado no hash.</summary>
-    public static RegraCatalogoDto ToDto(RegraCatalogo regra)
-    {
-        ArgumentNullException.ThrowIfNull(regra);
-        return new RegraCatalogoDto(
-            Codigo: regra.Codigo,
+    public static RegraCatalogoDto ToDto(RegraCatalogo regra) => new(
+            Codigo: (regra ?? throw new ArgumentNullException(nameof(regra))).Codigo,
             Versao: regra.Versao,
             Tipo: CodigoComRotulo<TipoRegra>.De(regra.Tipo),
             DeclaracaoDaRegra: regra.DeclaracaoDaRegra,
@@ -29,6 +26,7 @@ public static class RegraCatalogoMapping
             RamoDaDistribuicao: regra.Tipo == TipoRegra.RegraDistribuicaoVagas ? PoliticaDaDistribuicaoDeVagas.ModoDeMontagemDe(regra.Codigo) : null)
         {
             Rotulo = RotuloDaRegra.Obter(regra),
+            OrdemDeOcupacao = regra.Tipo == TipoRegra.RegraOcupacaoVagas ? DeclaracaoDoPreenchimentoNaRegra.OrdemDeOcupacao(regra.DeclaracaoDaRegra) : null,
+            QuadroDeRemanejamento = regra.Tipo == TipoRegra.RegraQuadroRemanejamento ? DeclaracaoDoPreenchimentoNaRegra.QuadroDeRemanejamento(regra.DeclaracaoDaRegra) : null,
         };
-    }
 }

@@ -25,7 +25,7 @@ internal static class VersoesPublicadasDeTeste
             new CronogramaDeclarado(ConfiguracaoPublicadaDeTeste.Localidade, null, [.. fases ?? []]),
             new AvaliacaoDeclarada([], [], ClassificacaoMinima),
             new VagasDeclaradas([], new(null, false), false,
-                null, null, AtendimentoEspecializado.Criar([], [], []).Value!),
+                null, null, AtendimentoEspecializado.Criar([], [], []).Value!, null),
             new ExigenciasDeclaradas([], []),
             new ColetaDeclarada(ConfiguracaoPublicadaDeTeste.CamposDaColeta([.. itens], [.. grupos ?? []]), [.. grupos ?? []], [.. formularios], [],
                 [], [], null),

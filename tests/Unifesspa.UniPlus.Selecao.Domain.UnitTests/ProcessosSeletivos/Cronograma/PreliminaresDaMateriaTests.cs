@@ -50,7 +50,7 @@ public sealed class PreliminaresDaMateriaTests
             new CronogramaDeclarado(ConfiguracaoPublicadaDeTeste.Localidade, null, fases),
             new AvaliacaoDeclarada(etapas, [], Classificacao()),
             new VagasDeclaradas([], new(1, false), false,
-                null, null, AtendimentoEspecializado.Criar([], [], []).Value!),
+                null, null, AtendimentoEspecializado.Criar([], [], []).Value!, null),
             new ExigenciasDeclaradas([], []),
             new ColetaDeclarada([], [], [], [],
                 [], [], null),

@@ -62,5 +62,5 @@ public sealed class GradeDeInscricoesDaConfiguracaoTests
     }
 
     private static VagasDeclaradas Vagas(IReadOnlyList<ConfiguracaoDistribuicaoVagas> ofertas, int? numero) =>
-        new(ofertas, new(numero, false), null, null, null, null);
+        new(ofertas, new(numero, false), null, null, null, null, null);
 }
