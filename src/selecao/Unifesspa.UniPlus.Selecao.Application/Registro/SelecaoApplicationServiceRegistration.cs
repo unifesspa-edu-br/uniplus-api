@@ -7,6 +7,7 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 
 using Services;
 using Services.AcessoPelaBanca;
+using Services.ConflitosDoInep;
 using Services.ConsultaDaApuracao;
 using Services.DecisaoDaHomologacao;
 using Services.DocumentoDaConfiguracao;
@@ -21,6 +22,7 @@ using Unifesspa.UniPlus.Authorization.Projecao;
 using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Application.Commands.AtosDoProcesso;
 using Unifesspa.UniPlus.Selecao.Application.Commands.ComposicaoDasBancas;
+using Unifesspa.UniPlus.Selecao.Application.Commands.ConflitosDoInep;
 using Unifesspa.UniPlus.Selecao.Application.Commands.NotasDoEnem;
 using Unifesspa.UniPlus.Selecao.Application.Commands.ObrigatoriedadesLegais;
 using Unifesspa.UniPlus.Selecao.Application.Commands.ProcessosSeletivos;
@@ -103,6 +105,8 @@ public static class SelecaoApplicationServiceRegistration
         services.AddScoped<ResolvedorDoAtoDaBancaDoInep>();
         services.AddScoped<ResolvedorDoAtoDaBancaDaHomologacao>();
         services.AddScoped<PreparacaoDaImportacaoDeNotas>();
+        services.AddScoped<GravacaoDaDecisaoDoConflito>();
+        services.AddScoped<OrquestradorDaDecisaoDoConflito>();
         services.AddScoped<ImportacaoDasNotasDoEnem>();
         services.AddScoped<RecebimentoDoRetornoDoInep>();
         services.AddScoped<DetalheDoLoteDeNotasMontador>();
