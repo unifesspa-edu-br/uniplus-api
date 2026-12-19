@@ -39,7 +39,7 @@ internal static class ConferenciaDasListasEDasCondicoesDasBancas
         "selecao.condicoes_do_item_da_banca.ck_condicoes_do_item_da_banca_valor",
         "selecao.valores_da_condicao_do_item.ck_valores_da_condicao_do_item_posicao",
         "configuracao.tipos_etapa.ck_tipos_etapa_carater_admitido",
-        "configuracao.tipos_de_banca.ck_tipos_de_banca_codigo_canonico",
+        "configuracao.tipos_de_banca.ck_tipos_de_banca_codigo_do_vocabulario",
         "configuracao.tipos_de_banca.ck_tipos_de_banca_conferencia_sem_decisoes_e_marcas",
         "configuracao.tipos_de_banca.ck_tipos_de_banca_papel",
         "selecao.recursos_configurados_da_fase.ck_recursos_configurados_da_fase_forma_de_abertura_do_recurso",
