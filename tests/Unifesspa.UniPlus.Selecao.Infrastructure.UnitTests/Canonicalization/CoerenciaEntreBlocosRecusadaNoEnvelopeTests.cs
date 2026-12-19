@@ -50,13 +50,38 @@ public sealed class CoerenciaEntreBlocosRecusadaNoEnvelopeTests
         lido.IsSuccess.Should().BeTrue(lido.Error?.Message);
     }
 
-    private static VersaoConfiguracao VersaoComTermo(JsonObject documento, EntradaCanonicalizacao entrada, SnapshotCanonico snapshot, bool retificacao)
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void Reidratar_Versao0065ComPreenchimento_PreservaBloco(bool presente)
+    {
+        EntradaCanonicalizacao entrada = EntradaParaVersao0065();
+        SnapshotCanonico snapshot = new SnapshotPublicacaoCanonicalizer().Canonicalizar(entrada);
+        JsonObject documento = JsonNode.Parse(snapshot.Bytes)!.AsObject();
+        IncluirTermoEDadoCalculado(documento, entrada.Processo);
+        documento.Remove("ordemDeRemanejamento");
+        documento["preenchimentoDasVagas"] = presente ? PreenchimentoPublicadoTests.Bloco() : null;
+        Result<EnvelopeReidratado> lido = new EnvelopeCodec().Reidratar(VersaoComTermo(documento, entrada, snapshot, false, "0.0.65"));
+        lido.IsSuccess.Should().BeTrue(lido.Error?.Message);
+        (lido.Value!.Configuracao.Vagas.Preenchimento is not null).Should().Be(presente);
+        lido.Value.Configuracao.Vagas.Cascata.Should().BeNull();
+    }
+
+    private static EntradaCanonicalizacao EntradaParaVersao0065()
+    {
+        EntradaCanonicalizacao entrada = ExemploDeConfiguracao.Entrada();
+        entrada.Processo.DefinirTaxaInscricao(ConfiguracaoTaxaInscricao.Criar(false, null, null).Value!).IsSuccess.Should().BeTrue();
+        TipoDeAtoCongelado ato = new("RESULTADO_CLASSIFICACAO", "Resultado da classificação", true, true, false);
+        return entrada with { DadosDeCatalogo = new(TiposDeAtoCongelados: new Dictionary<string, TipoDeAtoCongelado> { [ato.Codigo] = ato }) };
+    }
+
+    private static VersaoConfiguracao VersaoComTermo(JsonObject documento, EntradaCanonicalizacao entrada, SnapshotCanonico snapshot, bool retificacao, string? schemaVersion = null)
     {
         Guid ato = Guid.NewGuid();
         if (retificacao)
             documento["retificacao"] = new JsonObject { ["editalRetificadoId"] = ato, ["motivo"] = "Correção", ["ciclosNovos"] = new JsonArray() };
         byte[] bytes = PerfilCanonicoV1.Instancia.Serializar(documento);
-        DocumentoCongelado congelado = new(bytes, snapshot.SchemaVersion, snapshot.AlgoritmoHash, entrada.HashDocumento);
+        DocumentoCongelado congelado = new(bytes, schemaVersion ?? snapshot.SchemaVersion, snapshot.AlgoritmoHash, entrada.HashDocumento);
         VersaoConfiguracao primeira = VersaoConfiguracao.Abrir(entrada.Processo.Id, congelado, ato, "usuario-ficticio", DateTimeOffset.UnixEpoch);
         return retificacao ? VersaoConfiguracao.Suceder(primeira, congelado, Guid.NewGuid(), "usuario-ficticio", DateTimeOffset.UnixEpoch) : primeira;
     }

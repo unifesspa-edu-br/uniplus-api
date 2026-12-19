@@ -39,6 +39,8 @@ internal sealed record BlocosDaConfiguracao
 
     public required ConfiguracaoDoFada? Fada { get; init; }
 
+    public PreenchimentoDasVagas? Preenchimento { get; init; }
+
     public required ConfiguracaoCascataRemanejamento? Cascata { get; init; }
 
     public required IReadOnlyList<CriterioDesempate> Desempate { get; init; }
