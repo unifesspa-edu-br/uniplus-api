@@ -2,6 +2,7 @@ namespace Unifesspa.UniPlus.Selecao.Domain.Entities;
 
 public static class PreenchimentoDasVagasErrorCodes
 {
+    public const string OrdemDeRemanejamentoAntigaNaoAceita = "uniplus.selecao.preenchimento_das_vagas.ordem_de_remanejamento_antiga_nao_aceita";
     public const string RegraDeOcupacaoObrigatoria = "uniplus.selecao.preenchimento_das_vagas.regra_de_ocupacao_obrigatoria";
     public const string RegraDoQuadroObrigatoria = "uniplus.selecao.preenchimento_das_vagas.regra_do_quadro_obrigatoria";
     public const string OrdemDeOcupacaoObrigatoria = "uniplus.selecao.preenchimento_das_vagas.ordem_de_ocupacao_obrigatoria";

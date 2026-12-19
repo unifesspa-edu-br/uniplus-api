@@ -108,6 +108,17 @@ public sealed class LeituraDoPreenchimentoDasVagasTests
     };
 
     [Fact]
+    public void Ler_PreenchimentoValidoEOrdemAntiga_LePreenchimentoERecusaOrdem()
+    {
+        VagasNoDocumento vagas = VagasComPreenchimento(["AC", "AC_PCD"]) with { Cascata = Cascata(DestinosConformes()) };
+        VagasLidas lidas = VagasLidas.Ler(Declaracoes(vagas), CadastrosComRegras());
+
+        lidas.Vagas.Preenchimento.Should().NotBeNull();
+        lidas.Vagas.Preenchimento!.OrdemDeOcupacao.Select(item => item.ModalidadeCodigo).Should().Equal("AC", "AC_PCD");
+        Causas(lidas.Origem.PartesRecusadas).Should().Equal(("/ordemDeRemanejamento", PreenchimentoDasVagasErrorCodes.OrdemDeRemanejamentoAntigaNaoAceita));
+    }
+
+    [Fact]
     public void Ler_BlocosValidos_DeclaraPreenchimentoCompleto()
     {
         VagasLidas lidas = VagasLidas.Ler(Declaracoes(VagasComPreenchimento(["AC", "AC_PCD"])), CadastrosComRegras());
