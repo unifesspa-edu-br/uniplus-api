@@ -100,9 +100,27 @@ public sealed class ParidadeDoPainelComAConferenciaTests
     }
 
     [Fact]
-    public void SemPreenchimento_PainelNaoIncluiItensDaDimensao() =>
-        CenarioDeCongelamentoPorAssunto.Para("Publicar").Painel()
+    public void SemVagasESemPreenchimento_PainelNaoIncluiItensDaDimensao()
+    {
+        CenarioDeCongelamentoPorAssunto cenario = CenarioDeCongelamentoPorAssunto.Para("Publicar");
+        cenario.SemPreenchimento(semOfertas: true);
+        cenario.Painel()
             .Should().NotContain(static item => item.Dimensao == DimensaoConformidade.PreenchimentoDasVagas);
+    }
+
+    [Fact]
+    public void ComVagasESemPreenchimento_PainelEConferenciaApontamPendencia()
+    {
+        CenarioDeCongelamentoPorAssunto cenario = CenarioDeCongelamentoPorAssunto.Para("Publicar");
+        cenario.SemPreenchimento();
+        ItemConformidade item = cenario.Painel().Single(static item => item.Dimensao == DimensaoConformidade.PreenchimentoDasVagas);
+        Unifesspa.UniPlus.Kernel.Results.FieldError causa = cenario.CausasPorAssunto()
+            .Single(static assunto => assunto.Assunto == "PreenchimentoDasVagas").Causas.Should().ContainSingle().Subject;
+        causa.Error.Code.Should().Be(PreenchimentoDasVagasErrorCodes.PreenchimentoNaoDeclarado);
+        causa.Field.Should().Be("preenchimentoDasVagas");
+        item.Ok.Should().BeFalse();
+        item.Codigo.Should().Be($"{causa.Error.Code}:{causa.Field}");
+    }
 
     [Fact(DisplayName = "O assunto de conformidade por item tem uma causa para cada item pendente do painel, com o mesmo código e o bloco da dimensão dele")]
     public void AssuntoDeConformidade_TemUmaCausaPorItemPendenteNoMesmoBloco()
@@ -190,7 +208,6 @@ public sealed class ParidadeDoPainelComAConferenciaTests
         ["Bancas"] = ["cronograma_recurso_com_banca_que_julga"],
         ["CorrecaoIndependente"] = ["etapa_correcao_independente_com_dois_corretores"],
         ["TiposDeAto"] = ["cronograma_resultado_declarado_com_papel", "cronograma_tipo_que_congela_nao_eh_resultado", "cronograma_tipo_de_ato_unico_declarado_uma_vez"],
-        ["Cascata"] = ["cascata_pendente", "cascata_modalidade_fora_do_regime_federal"],
         ["PreenchimentoDasVagas"] = ["uniplus.selecao.preenchimento_das_vagas.modalidade_nao_ofertada:preenchimentoDasVagas.ordemDeOcupacao[1]", "uniplus.selecao.preenchimento_das_vagas.modalidade_nao_ofertada:preenchimentoDasVagas.quadroDeRemanejamento[1].modalidadeCodigo"],
         ["ConsequenciasDoDescumprimento"] = ["exigencia_acrescimo_nao_oferecido"],
         ["CondicoesParaRegistrarConfiguracao"] = ["exigencia_condicional_vazia_determina_resultado"],

@@ -109,6 +109,7 @@ internal static class ApoioDaPublicacaoDoProcessoSeletivo
             new DistribuicaoDeVagasDeclarada { VagasOfertadasBase = 40, PercentualDaReservaLegal = 1m, RegraDeDistribuicao = regraDistribuicao, Modalidades = [modalidade] },
             new DadosDaOfertaNoCadastro { OfertaCurso = OfertaCursoDeTeste.Medicina }).Value!;
         processo.DefinirDistribuicaoVagas([distribuicao], DadosDeModalidadeDeTeste.DoCatalogo).IsSuccess.Should().BeTrue();
+        ProcessoConformeFactory.DefinirPreenchimento(processo);
     }
 
 

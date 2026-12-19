@@ -34,7 +34,6 @@ public sealed class IdentidadeDosItensDeConformidadeTests
         DimensaoConformidade.Etapas,
         DimensaoConformidade.TaxaInscricao,
         DimensaoConformidade.ExigenciasDocumentais,
-        DimensaoConformidade.CascataRemanejamento,
         DimensaoConformidade.ColetaDeDados,
         DimensaoConformidade.Fada,
         DimensaoConformidade.Desempate,

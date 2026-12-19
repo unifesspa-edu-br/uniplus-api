@@ -29,11 +29,11 @@ public sealed class OrdemDasReferenciasDasEtapasEVagasTests
         (string Campo, ReferenciaRegra Regra)[] referencias = [.. ReferenciasDeRegraDaConfiguracao.De(configuracao)];
 
         referencias.Select(static item => item.Campo).Should().Equal(
-            "distribuicaoVagas[0].regraDistribuicao", "distribuicaoVagas[0].regraAjuste", "ordemDeRemanejamento.regra",
+            "distribuicaoVagas[0].regraDistribuicao", "distribuicaoVagas[0].regraAjuste",
             "classificacao.regraCalculo", "classificacao.regraOrdemAlocacao", "classificacao.criteriosDeDesempate[0].regra", "fada.regra");
         referencias[0].Regra.Should().Be(oferta.RegraDistribuicao);
         referencias[1].Regra.Should().Be(oferta.RegraAjuste);
-        referencias[2].Regra.Should().Be(cascata.Regra);
+        referencias.Select(static item => item.Regra).Should().NotContain(cascata.Regra);
         referencias[^1].Regra.Should().Be(fada.Regra);
     }
 
@@ -67,7 +67,7 @@ public sealed class OrdemDasReferenciasDasEtapasEVagasTests
 
         recusas.Select(static r => (r.Field!, r.Error.Code)).Should().Equal(
             CamposRecusados().Select(static campo => (campo, ProcessoSeletivoErrorCodes.RegraCitadaNaoCorrespondeAoCatalogo)));
-        referencias[7].Regra.Should().Be(referencias[11].Regra);
+        referencias[6].Regra.Should().Be(referencias[10].Regra);
     }
 
     [Fact]
@@ -177,8 +177,7 @@ public sealed class OrdemDasReferenciasDasEtapasEVagasTests
         Dictionary<(string, string), RegraDoCatalogoCitada> catalogo = [];
         AdicionarAoCatalogo(catalogo, referencias[0].Regra, divergente: true);
         AdicionarAoCatalogo(catalogo, referencias[2].Regra, divergente: false);
-        AdicionarAoCatalogo(catalogo, referencias[3].Regra, divergente: true);
-        AdicionarAoCatalogo(catalogo, referencias[7].Regra, divergente: true);
+        AdicionarAoCatalogo(catalogo, referencias[6].Regra, divergente: true);
         return catalogo;
     }
 
@@ -194,7 +193,7 @@ public sealed class OrdemDasReferenciasDasEtapasEVagasTests
     private static string[] CamposRecusados() =>
     [
         "identificacao.algoritmoContagemPrazo", "distribuicaoVagas[0].regraDistribuicao",
-        "ordemDeRemanejamento.regra", "fases[0].regraRecurso.regraCodigo",
+        "fases[0].regraRecurso.regraCodigo",
         "fases[0].regraRecurso.procedimentos[0].regra", "fases[0].regraRecurso.procedimentos[1].regra",
         "etapas[1].regraConsolidacao", "etapas[1].recursos[0].regraCodigo",
         "etapas[1].recursos[0].procedimentos[1].regra", "etapas[1].recursos[0].procedimentos[0].regra",
@@ -223,7 +222,7 @@ public sealed class OrdemDasReferenciasDasEtapasEVagasTests
 
     private static void ConferirOrdemDosBlocos(string[] campos) =>
         campos.Should().Equal("identificacao.algoritmoContagemPrazo", "distribuicaoVagas[0].regraDistribuicao",
-            "distribuicaoVagas[0].regraAjuste", "ordemDeRemanejamento.regra", "fases[0].regraRecurso.regraCodigo",
+            "distribuicaoVagas[0].regraAjuste", "fases[0].regraRecurso.regraCodigo",
             "fases[0].regraRecurso.procedimentos[0].regra", "fases[0].regraRecurso.procedimentos[1].regra",
             "etapas[0].regraConsolidacao", "etapas[0].recursos[0].regraCodigo",
             "etapas[0].recursos[0].procedimentos[0].regra", "etapas[0].recursos[0].procedimentos[1].regra",

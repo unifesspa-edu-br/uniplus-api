@@ -11,6 +11,7 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 /// <param name="Itens">As diferenças, na ordem do documento enviado; o que o documento retirou vem no fim da lista que o continha.</param>
 public sealed record AlteracoesDoDocumento(IReadOnlyList<AlteracoesDoDocumento.Alteracao> Itens)
 {
+    internal const string BlocoDoPreenchimento = "/preenchimentoDasVagas";
     internal const string BlocoDasFases = "/cronograma/fases";
     internal const string BlocoDasEtapas = "/etapas";
     internal const string CampoDasBancasDaFase = "bancasRequeridas";
@@ -42,7 +43,10 @@ public sealed record AlteracoesDoDocumento(IReadOnlyList<AlteracoesDoDocumento.A
     public bool MudamOsFormularios => Itens.Any(static item => item.Bloco == PonteiroDosFormularios);
 
     /// <summary>Indica se o preenchimento das vagas mudou.</summary>
-    public bool MudaOPreenchimento => Itens.Any(static item => item.Bloco == "/preenchimentoDasVagas" || item.Bloco.StartsWith("/preenchimentoDasVagas/", StringComparison.Ordinal));
+    public bool MudaOPreenchimento => Itens.Any(DoPreenchimento);
+
+    internal static bool DoPreenchimento(Alteracao item) =>
+        item.Bloco == BlocoDoPreenchimento || item.Bloco.StartsWith(BlocoDoPreenchimento + "/", StringComparison.Ordinal);
 
     /// <summary>Indica se a manifestação de interesse mudou.</summary>
     public bool MudaAManifestacao => Itens.Any(static item => item.Bloco == "/manifestacaoDeInteresse");

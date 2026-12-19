@@ -19,7 +19,6 @@ public sealed class ItensDasPartesRecusadasTests
         ("/manifestacaoDeInteresse/x", DimensaoConformidade.ManifestacaoDeInteresse),
         ("/importacao/x", DimensaoConformidade.ImportacaoDoResultado),
         ("/taxaDeInscricao/x", DimensaoConformidade.TaxaInscricao),
-        ("/ordemDeRemanejamento/x", DimensaoConformidade.CascataRemanejamento),
         ("/preenchimentoDasVagas/x", DimensaoConformidade.PreenchimentoDasVagas),
         ("/atendimento/x", DimensaoConformidade.AtendimentoEspecializado),
         ("/fada/x", DimensaoConformidade.Fada),

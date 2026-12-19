@@ -127,6 +127,7 @@ internal static class ApoioDaCoerenciaDaConsequencia
             Guid.CreateVersion7(), declarada, new DadosDaOfertaNoCadastro { OfertaCurso = OfertaCursoDeTeste.Medicina });
         resultado.IsSuccess.Should().BeTrue("{0}", string.Join(", ", resultado.Errors));
         processo.DefinirDistribuicaoVagas([resultado.Value!], DadosDeModalidadeDeTeste.DoCatalogo).IsSuccess.Should().BeTrue();
+        ApoioConformidadePublicabilidadeEstrutural.DefinirPreenchimentoPersonalizado(processo, [resultado.Value!]);
     }
 
     /// <summary>A distribuição pela Lei 12.711, com a modalidade do chamador no lugar da federal padrão.</summary>

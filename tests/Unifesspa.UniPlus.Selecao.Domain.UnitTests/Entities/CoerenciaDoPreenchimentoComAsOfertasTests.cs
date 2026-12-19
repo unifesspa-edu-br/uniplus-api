@@ -117,6 +117,28 @@ public sealed class CoerenciaDoPreenchimentoComAsOfertasTests
     }
 
     [Fact]
+    public void Conferir_DestinoDesconhecido_RecusaDestinoForaDoConjunto()
+    {
+        ConfiguracaoDistribuicaoVagas oferta = Oferta();
+        IReadOnlyList<FieldError> erros = CoerenciaDoPreenchimentoComAsOfertas.Conferir(
+            Preenchimento(["AC", "PCD"], [("AC", null), ("PCD", new string?[] { "DESCONHECIDA" })]), [oferta], false);
+        erros.Select(static erro => (erro.Error.Code, erro.Field)).Should().Equal(
+            (PreenchimentoDasVagasErrorCodes.DestinoForaDoConjunto, "quadroDeRemanejamento[1].destinos[0]"));
+    }
+
+    [Fact]
+    public void Conferir_DestinoConhecidoForaDaOferta_RecusaDestinoForaDoConjunto()
+    {
+        ModalidadeSelecionada conhecida = ModalidadeDoConjunto("AC_PCD");
+        ConfiguracaoDistribuicaoVagas oferta = Oferta();
+        oferta.Modalidades.Select(static modalidade => modalidade.Codigo).Should().NotContain(conhecida.Codigo);
+        IReadOnlyList<FieldError> erros = CoerenciaDoPreenchimentoComAsOfertas.Conferir(
+            Preenchimento(["AC", "PCD"], [("AC", null), ("PCD", new string?[] { conhecida.Codigo })]), [oferta], false);
+        erros.Select(static erro => (erro.Error.Code, erro.Field)).Should().Equal(
+            (PreenchimentoDasVagasErrorCodes.DestinoForaDoConjunto, "quadroDeRemanejamento[1].destinos[0]"));
+    }
+
+    [Fact]
     public void Conferir_LinhaNaoOfertada_NaoRepeteRecusaDeCadastro()
     {
         IReadOnlyList<FieldError> erros = CoerenciaDoPreenchimentoComAsOfertas.Conferir(Preenchimento(["AC", "PCD"], [("AC", null), ("PCD", new string?[] { "AC" }), ("OUTRA", null)]), [Oferta()], true);

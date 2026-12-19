@@ -11,14 +11,17 @@ internal static class CausasDoPreenchimentoDasVagas
     internal static IReadOnlyList<FieldError> Causas(ConfiguracaoDeclarada configuracao, CadastrosDaConfiguracao cadastros)
     {
         PreenchimentoDasVagas? preenchimento = configuracao.Vagas.Preenchimento;
-        if (preenchimento is null) return [];
+        if (preenchimento is null) return configuracao.Vagas.HaVagasOfertadas ? [NaoDeclarado()] : [];
         return CausasDaRecusa.ComPrefixo(RegrasDoPreenchimentoDasVagas.ConferirCoerencia(
             preenchimento.ItensAceitos(), configuracao.Vagas.DistribuicaoVagas,
             Resolver(preenchimento.RegraDeOcupacao, cadastros), Resolver(preenchimento.RegraDoQuadro, cadastros)),
             "preenchimentoDasVagas.");
     }
 
+    private static FieldError NaoDeclarado() => new("preenchimentoDasVagas", new DomainError(
+        PreenchimentoDasVagasErrorCodes.PreenchimentoNaoDeclarado,
+        "Declare o preenchimento das vagas: a ordem de ocupação e o quadro de remanejamento."));
+
     private static RegraDoCatalogoCitada? Resolver(ReferenciaRegra referencia, CadastrosDaConfiguracao cadastros) =>
-        cadastros.Regras.TryGetValue((referencia.Codigo, referencia.Versao), out RegraDoCatalogoCitada? regra)
-        && string.Equals(referencia.Hash, regra.Referencia.Hash, StringComparison.Ordinal) ? regra : null;
+        ConferenciaDasReferenciasDeRegra.Vigente(referencia, cadastros.Regras);
 }

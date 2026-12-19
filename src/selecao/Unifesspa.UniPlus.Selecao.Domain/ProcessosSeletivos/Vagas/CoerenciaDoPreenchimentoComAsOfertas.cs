@@ -1,9 +1,10 @@
 namespace Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Vagas;
 
 using Unifesspa.UniPlus.Kernel.Results;
+using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Cascata;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
-using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Cascata;
 
 public static class CoerenciaDoPreenchimentoComAsOfertas
 {
@@ -49,10 +50,15 @@ public static class CoerenciaDoPreenchimentoComAsOfertas
             : Recusa($"quadroDeRemanejamento[{linha.Indice}].destinos", PreenchimentoDasVagasErrorCodes.LinhaDivergeDoCadastroDaModalidade, "No conjunto aberto, a linha repete a regra de remanejamento da modalidade.");
     }
 
+    public static string OpcaoDaCascataCitada { get; } = $"'{RegraRemanejamentoModalidade.SegueOrdemDeRemanejamento.Rotulo()}'";
+
+    private static bool OfertaExigeCascata(ConfiguracaoDistribuicaoVagas oferta) =>
+        oferta.Modalidades.Any(static m => m.RegraRemanejamento == RegraRemanejamentoModalidade.SegueOrdemDeRemanejamento);
+
     private static IEnumerable<FieldError> ConferirRegime(IReadOnlyList<ConfiguracaoDistribuicaoVagas> ofertas) =>
-        ofertas.OrderBy(o => o.OfertaCursoOrigemId).Where(o => CoberturaDaCascata.OfertaExigeCascata(o) && !PoliticaDaDistribuicaoDeVagas.EhRegraFederal(o.RegraDistribuicao.Codigo))
+        ofertas.OrderBy(o => o.OfertaCursoOrigemId).Where(o => OfertaExigeCascata(o) && !PoliticaDaDistribuicaoDeVagas.EhRegraFederal(o.RegraDistribuicao.Codigo))
             .Select(_ => Recusa("quadroDeRemanejamento", CascataDeRemanejamentoErrorCodes.ForaDoRegimeFederal,
-                $"A oferta tem modalidade com a regra {CoberturaDaCascata.OpcaoDaCascataCitada}, mas não usa regra de distribuição do ramo federal (Lei 12.711)."));
+                $"A oferta tem modalidade com a regra {OpcaoDaCascataCitada}, mas não usa regra de distribuição do ramo federal (Lei 12.711)."));
 
     private static bool RecusadaNoRegime(string codigo, IReadOnlyList<ConfiguracaoDistribuicaoVagas> ofertas) =>
         ofertas.Any(o => !PoliticaDaDistribuicaoDeVagas.EhRegraFederal(o.RegraDistribuicao.Codigo) && o.Modalidades.Any(m => m.Codigo == codigo && m.RegraRemanejamento == Enums.RegraRemanejamentoModalidade.SegueOrdemDeRemanejamento));

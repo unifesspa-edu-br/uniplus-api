@@ -55,10 +55,6 @@ internal static class CronogramaEFormularioDoContextoDoEnvelope
     public static Task<HttpResponseMessage> PutRegrasDerivacaoAsync(this ContextoDoEnvelopeFechado contexto) =>
         contexto.EnviarAsync(HttpMethod.Put, $"{ContextoDoEnvelopeFechado.Rota}/{contexto.ProcessoId}/regras-derivacao", RegrasDeDerivacao());
 
-    public static Task<HttpResponseMessage> PutCascataRemanejamentoAsync(this ContextoDoEnvelopeFechado contexto) =>
-        contexto.EnviarAsync(
-            HttpMethod.Put, $"{ContextoDoEnvelopeFechado.Rota}/{contexto.ProcessoId}/cascata-remanejamento", Cascata());
-
     public static Task<HttpResponseMessage> PutDocumentosExigidosAsync(this ContextoDoEnvelopeFechado contexto, object[] raizes) =>
         contexto.EnviarAsync(HttpMethod.Put, $"{ContextoDoEnvelopeFechado.Rota}/{contexto.ProcessoId}/documentos-exigidos", raizes);
 

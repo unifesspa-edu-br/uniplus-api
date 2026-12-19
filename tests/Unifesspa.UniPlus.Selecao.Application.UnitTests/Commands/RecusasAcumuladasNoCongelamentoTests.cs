@@ -64,7 +64,7 @@ public sealed class RecusasAcumuladasNoCongelamentoTests
 
         CenarioDeRetificacaoPublicada alterado = CenarioDeRetificacaoPublicada.Publicado();
         alterado.ComTipoDaExigenciaPendente();
-        alterado.Servicos.ComRegrasDeConsolidacao(existeNoCatalogo ? CatalogoComHashDivergente() : RegrasDeConsolidacaoDeTeste.Catalogo(Array.Empty<RegraCatalogo>()));
+        alterado.Servicos.ComRegrasDeConsolidacao(existeNoCatalogo ? CatalogoComHashDivergente() : RegrasDeConsolidacaoDeTeste.Catalogo(RegrasDoCatalogoDeTeste.Ocupacao, RegrasDoCatalogoDeTeste.Quadro));
         (Result resposta, IEnumerable<object> eventos) = await alterado.RetificarAsync();
 
         resposta.Errors.Select(static e => e.Error.Code).Should().Equal(
@@ -77,7 +77,8 @@ public sealed class RecusasAcumuladasNoCongelamentoTests
     {
         IRegraCatalogoReader reader = Substitute.For<IRegraCatalogoReader>();
         reader.ObterAsync(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
-            .Returns(chamada => RegrasDeConsolidacaoDeTeste.Regra(chamada.ArgAt<string>(0), """{"declaracao_alterada":true}""", chamada.ArgAt<string>(1)));
+            .Returns(chamada => new[] { RegrasDoCatalogoDeTeste.Ocupacao, RegrasDoCatalogoDeTeste.Quadro }.FirstOrDefault(regra => regra.Codigo == chamada.ArgAt<string>(0))
+                ?? RegrasDeConsolidacaoDeTeste.Regra(chamada.ArgAt<string>(0), """{"declaracao_alterada":true}""", chamada.ArgAt<string>(1)));
 
         return reader;
     }

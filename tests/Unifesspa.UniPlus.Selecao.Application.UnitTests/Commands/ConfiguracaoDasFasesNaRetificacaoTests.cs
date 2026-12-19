@@ -72,7 +72,7 @@ public sealed class ConfiguracaoDasFasesNaRetificacaoTests
             OrigemCandidatos.ImportacaoExterna, Guid.CreateVersion7(), original.Identidade.UnidadeAdministradora!,
             original.Localidade!, IdentificadoresDeTeste.Novo());
         processo.DefinirAtendimentoEspecializado(original.AtendimentoEspecializado!).IsSuccess.Should().BeTrue();
-        processo.DefinirDistribuicaoVagas([.. original.DistribuicaoVagas], DadosDeModalidadeDeTeste.DoCatalogo).IsSuccess.Should().BeTrue();
+        DefinirVagas(processo, original);
         processo.DefinirClassificacao(original.Classificacao!).IsSuccess.Should().BeTrue();
         FaseCronograma fase = CriarFaseImportada(original.CronogramaFases.Single().Inicio, original.CronogramaFases.Single().Fim);
         processo.DefinirCronogramaFases([fase], [], ConferenciasDasBancas(processo, fase)).IsSuccess.Should().BeTrue();
@@ -81,6 +81,12 @@ public sealed class ConfiguracaoDasFasesNaRetificacaoTests
         processo.DefinirImportacaoDoResultado([new("RELATORIO_DE_TESTE", "v1")], fase.Id).IsSuccess.Should().BeTrue();
         DeclararConfiguracaoImportada(processo);
         return processo;
+    }
+
+    private static void DefinirVagas(ProcessoSeletivo processo, ProcessoSeletivo original)
+    {
+        processo.DefinirDistribuicaoVagas([.. original.DistribuicaoVagas], DadosDeModalidadeDeTeste.DoCatalogo).IsSuccess.Should().BeTrue();
+        ProcessoSeletivoConformeBuilder.DefinirPreenchimento(processo);
     }
 
     private static ConferenciasDasBancasPorChave ConferenciasDasBancas(ProcessoSeletivo processo, FaseCronograma fase)

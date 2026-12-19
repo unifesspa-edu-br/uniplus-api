@@ -107,6 +107,7 @@ public sealed class ConformidadePublicabilidadeEstruturalTests
         processo.DefinirAtendimentoEspecializado(AtendimentoEspecializado.Criar([], [RecursoOfertado.Criar(Guid.CreateVersion7(), "LEDOR", "Ledor")], []).Value!)
             .IsSuccess.Should().BeTrue();
         processo.DefinirDistribuicaoVagas([DistribuicaoAmpla(10)], DadosDeModalidadeDeTeste.DoCatalogo).IsSuccess.Should().BeTrue();
+        ProcessoConformeFactory.DefinirPreenchimento(processo);
         processo.DefinirClassificacao(ClassificacaoImportada()).IsSuccess.Should().BeTrue();
         return processo;
     }

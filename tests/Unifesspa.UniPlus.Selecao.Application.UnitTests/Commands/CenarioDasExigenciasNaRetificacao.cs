@@ -55,6 +55,7 @@ internal sealed class CenarioDasExigenciasNaRetificacao
         VersaoConfiguracao versao = Publicar(processo, snapshot.Bytes);
         CenarioDeRetificacaoPublicada cenario = CenarioDeRetificacaoPublicada.DaVersaoPublicada(processo, versao);
         cenario.ComConfiguracaoPublicadaDoProcesso();
+        cenario.Servicos.ComRegrasDeConsolidacao(RegrasDeConsolidacaoDeTeste.Catalogo());
         IEsquemaDoDocumentoDaConfiguracao esquema = new EsquemaDoDocumentoDaConfiguracao();
         return new(cenario, esquema, Projetar(processo, versao, esquema));
     }

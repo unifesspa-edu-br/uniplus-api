@@ -2,6 +2,8 @@ namespace Unifesspa.UniPlus.Selecao.Application.UnitTests.Commands;
 
 using AwesomeAssertions;
 
+using System.Text.Json;
+
 using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
 using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
 using Unifesspa.UniPlus.Regras.Enums;
@@ -86,10 +88,34 @@ internal static class ProcessoSeletivoConformeBuilder
                 .IsSuccess.Should().BeTrue();
         }
 
-        processo.DefinirDistribuicaoVagas([DistribuicaoAmplaConcorrencia()], DadosDeModalidadeDeTeste.DoCatalogo)
-            .IsSuccess.Should().BeTrue();
+        DefinirVagas(processo);
         return processo;
     }
+
+    private static void DefinirVagas(ProcessoSeletivo processo)
+    {
+        processo.DefinirDistribuicaoVagas([DistribuicaoAmplaConcorrencia()], DadosDeModalidadeDeTeste.DoCatalogo)
+            .IsSuccess.Should().BeTrue();
+        DefinirPreenchimento(processo);
+    }
+
+    internal static void DefinirPreenchimento(ProcessoSeletivo processo) =>
+        processo.DefinirPreenchimentoDasVagas(new PreenchimentoDeclarado(
+            new(RegraDoCatalogoCitada.De(RegrasDoCatalogoDeTeste.Ocupacao)),
+            new(RegraDoCatalogoCitada.De(RegrasDoCatalogoDeTeste.Quadro)), null, ["AC"], [new("AC", null)]))
+            .IsSuccess.Should().BeTrue();
+
+    private static readonly RegraCatalogo OcupacaoDeDuasModalidades = RegrasDoPreenchimentoDeTeste.Gerar(
+        TipoRegra.RegraOcupacaoVagas, JsonSerializer.Serialize(new { ordem_de_ocupacao = new[] { "AC", "LB_PPI" } }));
+    private static readonly RegraCatalogo QuadroDeDuasModalidades = RegrasDoPreenchimentoDeTeste.Gerar(
+        TipoRegra.RegraQuadroRemanejamento, JsonSerializer.Serialize(new { quadro_de_remanejamento = new[] { new { modalidade = "AC" }, new { modalidade = "LB_PPI" } } }));
+
+    internal static IReadOnlyList<RegraCatalogo> RegrasDeDuasModalidades => [OcupacaoDeDuasModalidades, QuadroDeDuasModalidades];
+
+    internal static void DefinirPreenchimentoDeDuasModalidades(ProcessoSeletivo processo) =>
+        processo.DefinirPreenchimentoDasVagas(new PreenchimentoDeclarado(
+            new(RegraDoCatalogoCitada.De(OcupacaoDeDuasModalidades)), new(RegraDoCatalogoCitada.De(QuadroDeDuasModalidades)),
+            null, ["AC", "LB_PPI"], [new("AC", null), new("LB_PPI", null)])).IsSuccess.Should().BeTrue();
 
     private static void DefinirClassificacaoImportada(ProcessoSeletivo processo)
     {
