@@ -58,18 +58,18 @@ public sealed class CodigosCitadosNasVagasENasExigenciasTests
         codigos.Modalidades.Should().Equal("AMPLA", "COTA_A", "COTA_B");
     }
 
-    [Fact(DisplayName = "O ajuste do quadro e a cascata também citam modalidades, depois das da distribuição")]
-    public void AjusteECascata_CitamModalidades()
+    [Fact(DisplayName = "O ajuste cita modalidades, mas a ordem antiga não")]
+    public void AjusteEOrdemAntiga_CitaApenasModalidadesDoAjuste()
     {
         VagasNoDocumento vagas = new(null, [Distribuicao(0, "OFERTA", modalidades: ["AMPLA"]) with { AjusteDoQuadro = new("reduzirProporcionalEm", null, ["COTA_A", "AMPLA"]) }])
         {
             Cascata = new(null, "FINAL", [new(0, "COTA_B", "COTA_C"), new(1, null, "COTA_A")]),
         };
 
-        Codigos(vagas).Modalidades.Should().Equal("AMPLA", "COTA_A", "FINAL", "COTA_B", "COTA_C");
+        Codigos(vagas).Modalidades.Should().Equal("AMPLA", "COTA_A");
     }
 
-    [Fact(DisplayName = "As regras da distribuição, do ajuste, da cascata e do FADA entram sem repetição, e a citação incompleta fica de fora")]
+    [Fact(DisplayName = "As regras da distribuição, do ajuste e do FADA entram sem repetição; a ordem antiga não cita regra")]
     public void Regras_EntramSemRepeticaoEOIncompletoFicaDeFora()
     {
         ReferenciaDeRegraNoDocumento distribuicao = new("DISTRIBUICAO", "v1");
@@ -82,7 +82,7 @@ public sealed class CodigosCitadosNasVagasENasExigenciasTests
             Fada = new(true, new("FADA", "v2"), null, null, null, null),
         };
 
-        Codigos(vagas).Regras.Should().Equal(("DISTRIBUICAO", "v1"), ("AJUSTE", "v1"), ("CASCATA", "v1"), ("FADA", "v2"));
+        Codigos(vagas).Regras.Should().Equal(("DISTRIBUICAO", "v1"), ("AJUSTE", "v1"), ("FADA", "v2"));
     }
 
     [Fact(DisplayName = "O atendimento cita cada condição, recurso e tipo de deficiência uma vez, e o FADA cita a base legal")]
