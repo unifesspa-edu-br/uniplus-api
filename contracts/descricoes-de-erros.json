@@ -2725,7 +2725,8 @@
         "Autorização, concessões - `POST /api/autorizacao/concessoes/{id}/revogacao`",
         "Autorização, providências - `POST /api/autorizacao/providencias`, `POST /api/autorizacao/providencias/{id}/resposta` e `POST /api/autorizacao/providencias/{id}/atendimento`",
         "Autorização, revisões de acessos - `POST /api/autorizacao/revisoes/{id}/itens/{item}/confirmacao` e `POST /api/autorizacao/revisoes/{id}/itens/{item}/revogacao`",
-        "Registro do parecer da banca sobre as inscrições na homologação"
+        "Registro do parecer da banca sobre as inscrições na homologação",
+        "Seleção, escolha da linha do retorno do INEP por curso - `POST /api/selecao/processos-seletivos/{processoSeletivoId}/etapas/{etapaId}/edicoes-do-enem/{edicao}/conflitos/{ocorrenciaId}/cursos/{ofertaCursoId}/decisoes`"
       ]
     },
     {
