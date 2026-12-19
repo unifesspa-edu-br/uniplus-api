@@ -322,14 +322,14 @@
             "name": "sugestao",
             "in": "query",
             "schema": {
-              "type": "string"
+              "$ref": "#/components/schemas/SugestaoPedidaCodigo"
             }
           },
           {
             "name": "situacaoDoParecer",
             "in": "query",
             "schema": {
-              "type": "string"
+              "$ref": "#/components/schemas/SituacaoDoParecerPedidaCodigo"
             }
           },
           {
@@ -559,14 +559,14 @@
             "name": "sugestao",
             "in": "query",
             "schema": {
-              "type": "string"
+              "$ref": "#/components/schemas/SugestaoPedidaCodigo"
             }
           },
           {
             "name": "situacaoDoParecer",
             "in": "query",
             "schema": {
-              "type": "string"
+              "$ref": "#/components/schemas/SituacaoDoParecerPedidaCodigo"
             }
           },
           {
@@ -18891,7 +18891,7 @@
                 "type": "null"
               },
               {
-                "$ref": "#/components/schemas/SugestaoDaApuracao"
+                "$ref": "#/components/schemas/SugestaoDaHomologacao"
               }
             ]
           },
@@ -21121,7 +21121,7 @@
             "format": "int32"
           },
           "situacao": {
-            "$ref": "#/components/schemas/SituacaoDaApuracao"
+            "$ref": "#/components/schemas/SituacaoDaCondicao"
           },
           "evidencia": {
             "$ref": "#/components/schemas/EvidenciaDaCondicaoDto"
@@ -29293,7 +29293,7 @@
         "type": "object",
         "properties": {
           "forma": {
-            "$ref": "#/components/schemas/FormaDaEvidenciaDaApuracao"
+            "$ref": "#/components/schemas/FormaDaEvidenciaDoInep"
           },
           "partesRecebidas": {
             "type": [
@@ -29779,7 +29779,7 @@
         "type": "string",
         "description": "- \u0060DOCUMENTO_DO_EDITAL\u0060: Documento do edital \u2014 Documento principal do edital.\n- \u0060ANEXO_DO_EDITAL\u0060: Anexo do edital \u2014 Documento que acompanha o edital.\n- \u0060DOCUMENTO_DE_ATO\u0060: Documento de ato \u2014 Documento de um ato do processo."
       },
-      "FormaDaEvidenciaDaApuracao": {
+      "FormaDaEvidenciaDoInep": {
         "required": [
           "codigo",
           "rotulo"
@@ -29787,26 +29787,26 @@
         "type": "object",
         "properties": {
           "codigo": {
-            "$ref": "#/components/schemas/FormaDaEvidenciaDaApuracaoCodigo"
+            "$ref": "#/components/schemas/FormaDaEvidenciaDoInepCodigo"
           },
           "rotulo": {
             "type": "string"
           }
         }
       },
-      "FormaDaEvidenciaDaApuracaoCodigo": {
+      "FormaDaEvidenciaDoInepCodigo": {
         "enum": [
           "EDICAO_NAO_INDICADA",
           "INSCRICOES_AINDA_ABERTAS",
           "INSCRICAO_FORA_DO_ULTIMO_ENVIO",
           "CONSULTA_INCOMPLETA",
-          "CONSULTA_AINDA_NAO_GERADA",
           "CONFLITO_PENDENTE",
           "COM_RESULTADO",
-          "SEM_RESULTADO"
+          "SEM_RESULTADO",
+          "CONSULTA_AINDA_NAO_GERADA"
         ],
         "type": "string",
-        "description": "- \u0060EDICAO_NAO_INDICADA\u0060: Edi\u00E7\u00E3o n\u00E3o indicada\n- \u0060INSCRICOES_AINDA_ABERTAS\u0060: Inscri\u00E7\u00F5es ainda abertas\n- \u0060INSCRICAO_FORA_DO_ULTIMO_ENVIO\u0060: Fora do \u00FAltimo envio da edi\u00E7\u00E3o\n- \u0060CONSULTA_INCOMPLETA\u0060: Consulta incompleta\n- \u0060CONSULTA_AINDA_NAO_GERADA\u0060: Consulta ainda n\u00E3o gerada\n- \u0060CONFLITO_PENDENTE\u0060: Conflito pendente\n- \u0060COM_RESULTADO\u0060: Com resultado no retorno do INEP\n- \u0060SEM_RESULTADO\u0060: Sem resultado no retorno do INEP"
+        "description": "- \u0060EDICAO_NAO_INDICADA\u0060: Edi\u00E7\u00E3o n\u00E3o indicada\n- \u0060INSCRICOES_AINDA_ABERTAS\u0060: Inscri\u00E7\u00F5es ainda abertas\n- \u0060INSCRICAO_FORA_DO_ULTIMO_ENVIO\u0060: Fora do \u00FAltimo envio da edi\u00E7\u00E3o\n- \u0060CONSULTA_INCOMPLETA\u0060: Consulta incompleta\n- \u0060CONFLITO_PENDENTE\u0060: Conflito pendente\n- \u0060COM_RESULTADO\u0060: Com resultado no retorno do INEP\n- \u0060SEM_RESULTADO\u0060: Sem resultado no retorno do INEP\n- \u0060CONSULTA_AINDA_NAO_GERADA\u0060: Consulta ainda n\u00E3o gerada"
       },
       "FormaDaSessao": {
         "required": [
@@ -38640,7 +38640,7 @@
           }
         }
       },
-      "SituacaoDaApuracao": {
+      "SituacaoDaCondicao": {
         "required": [
           "codigo",
           "rotulo"
@@ -38648,14 +38648,14 @@
         "type": "object",
         "properties": {
           "codigo": {
-            "$ref": "#/components/schemas/SituacaoDaApuracaoCodigo"
+            "$ref": "#/components/schemas/SituacaoDaCondicaoCodigo"
           },
           "rotulo": {
             "type": "string"
           }
         }
       },
-      "SituacaoDaApuracaoCodigo": {
+      "SituacaoDaCondicaoCodigo": {
         "enum": [
           "CUMPRIDA",
           "NAO_CUMPRIDA",
@@ -38775,6 +38775,14 @@
         ],
         "type": "string",
         "description": "- \u0060NAO_EXIGIDO\u0060: N\u00E3o exigido \u2014 A exig\u00EAncia n\u00E3o se aplica.\n- \u0060PENDENTE\u0060: Pendente \u2014 A exig\u00EAncia ainda n\u00E3o foi atendida.\n- \u0060PODE_SER_EXIGIDO\u0060: Pode ser exigido \u2014 Uma resposta pendente decide a exig\u00EAncia.\n- \u0060DEPENDE_DE_FASE_POSTERIOR\u0060: Depende de fase posterior \u2014 A exig\u00EAncia depende de uma fase posterior.\n- \u0060SATISFEITA\u0060: Satisfeita \u2014 A exig\u00EAncia foi atendida."
+      },
+      "SituacaoDoParecerPedidaCodigo": {
+        "enum": [
+          "SEM_PARECER",
+          "COM_PARECER"
+        ],
+        "type": "string",
+        "description": "- \u0060SEM_PARECER\u0060: Sem parecer\n- \u0060COM_PARECER\u0060: Com parecer"
       },
       "SituacaoDoProcessoSeletivo": {
         "required": [
@@ -39003,7 +39011,7 @@
           }
         }
       },
-      "SugestaoDaApuracao": {
+      "SugestaoDaHomologacao": {
         "required": [
           "codigo",
           "rotulo"
@@ -39011,20 +39019,29 @@
         "type": "object",
         "properties": {
           "codigo": {
-            "$ref": "#/components/schemas/SugestaoDaApuracaoCodigo"
+            "$ref": "#/components/schemas/SugestaoDaHomologacaoCodigo"
           },
           "rotulo": {
             "type": "string"
           }
         }
       },
-      "SugestaoDaApuracaoCodigo": {
+      "SugestaoDaHomologacaoCodigo": {
         "enum": [
           "DEFERIR",
           "NAO_DEFERIR"
         ],
         "type": "string",
         "description": "- \u0060DEFERIR\u0060: Sugere deferir\n- \u0060NAO_DEFERIR\u0060: N\u00E3o sugere deferir"
+      },
+      "SugestaoPedidaCodigo": {
+        "enum": [
+          "DEFERIR",
+          "NAO_DEFERIR",
+          "SEM_SUGESTAO"
+        ],
+        "type": "string",
+        "description": "- \u0060DEFERIR\u0060: Sugere deferir\n- \u0060NAO_DEFERIR\u0060: N\u00E3o sugere deferir\n- \u0060SEM_SUGESTAO\u0060: Sem sugest\u00E3o"
       },
       "TaxaInscricaoCertameDto": {
         "required": [
