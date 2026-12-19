@@ -3,11 +3,11 @@ namespace Unifesspa.UniPlus.Selecao.Application.Services.ConsultaDaApuracao;
 using Unifesspa.UniPlus.Authorization.Abstractions;
 using Unifesspa.UniPlus.Authorization.Contracts;
 using Unifesspa.UniPlus.Authorization.Projecao;
+using Unifesspa.UniPlus.Kernel.Domain.Enums;
 using Unifesspa.UniPlus.Kernel.Results;
-using Unifesspa.UniPlus.Selecao.Application.Services.AcessoPelaBanca;
 using Unifesspa.UniPlus.Selecao.Application.DTOs.Administrativos;
 using Unifesspa.UniPlus.Selecao.Application.Permissoes;
-using Unifesspa.UniPlus.Kernel.Domain.Enums;
+using Unifesspa.UniPlus.Selecao.Application.Services.AcessoPelaBanca;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 public sealed class ProjetorDaApuracao(ProjetorDeItens projetor, IVerificadorDeAcesso verificador)

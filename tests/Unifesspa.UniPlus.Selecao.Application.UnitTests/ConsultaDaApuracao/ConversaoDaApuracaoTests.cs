@@ -1,14 +1,16 @@
 namespace Unifesspa.UniPlus.Selecao.Application.UnitTests.ConsultaDaApuracao;
 
 using System.Text.Json;
+
 using AwesomeAssertions;
+
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Application.DTOs.Administrativos;
 using Unifesspa.UniPlus.Selecao.Application.Services.ConsultaDaApuracao;
-using Unifesspa.UniPlus.Selecao.Domain.Services;
 using Unifesspa.UniPlus.Selecao.Domain.Errors;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.HomologacaoDasInscricoes;
+using Unifesspa.UniPlus.Selecao.Domain.Services;
 
 public sealed class ConversaoDaApuracaoTests
 {

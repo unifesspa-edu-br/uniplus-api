@@ -1,8 +1,9 @@
 namespace Unifesspa.UniPlus.Selecao.IntegrationTests.ApuracaoDaHomologacao;
 
 using AwesomeAssertions;
-using Unifesspa.UniPlus.Selecao.Application.Queries.HomologacaoDasInscricoes;
+
 using Unifesspa.UniPlus.Selecao.Application.DTOs.Administrativos;
+using Unifesspa.UniPlus.Selecao.Application.Queries.HomologacaoDasInscricoes;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Services;

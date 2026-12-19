@@ -1,15 +1,18 @@
 namespace Unifesspa.UniPlus.Selecao.IntegrationTests.ApuracaoDaHomologacao;
 
 using AwesomeAssertions;
+
 using Microsoft.EntityFrameworkCore;
+
 using Npgsql;
-using Unifesspa.UniPlus.Selecao.IntegrationTests.Outbox.Cascading;
-using Unifesspa.UniPlus.Selecao.Domain.Enums;
+
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
+using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Services;
-using Unifesspa.UniPlus.Selecao.IntegrationTests.NotasDoEnem;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Records;
+using Unifesspa.UniPlus.Selecao.IntegrationTests.NotasDoEnem;
+using Unifesspa.UniPlus.Selecao.IntegrationTests.Outbox.Cascading;
 
 [Collection(CascadingCollection.Name)]
 [Trait("Category", "Integration")]
@@ -40,9 +43,14 @@ public sealed class EstadoDaConsultaComPostgresTests(CascadingFixture fixture)
     {
         cenario.Banco.RespostasDaInscricao.Add(new RespostaDaInscricaoRecord
         {
-            Id = Guid.CreateVersion7(), InscricaoId = id, PreenchimentoId = id, DadoCodigo = "IDADE",
-            Origem = OrigemDaResposta.Calculada, Tipo = TipoDoValorDeResposta.Numero,
-            ValorNumero = 20, DataDeReferencia = new DateOnly(2026, 1, 1)
+            Id = Guid.CreateVersion7(),
+            InscricaoId = id,
+            PreenchimentoId = id,
+            DadoCodigo = "IDADE",
+            Origem = OrigemDaResposta.Calculada,
+            Tipo = TipoDoValorDeResposta.Numero,
+            ValorNumero = 20,
+            DataDeReferencia = new DateOnly(2026, 1, 1)
         });
         await cenario.Banco.SaveChangesAsync();
         cenario.Banco.ChangeTracker.Clear();

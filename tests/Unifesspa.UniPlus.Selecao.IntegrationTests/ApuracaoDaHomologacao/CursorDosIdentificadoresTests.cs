@@ -1,6 +1,7 @@
 namespace Unifesspa.UniPlus.Selecao.IntegrationTests.ApuracaoDaHomologacao;
 
 using AwesomeAssertions;
+
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Controllers;
@@ -11,7 +12,9 @@ using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Time.Testing;
+
 using NSubstitute;
+
 using Unifesspa.UniPlus.Infrastructure.Core.Cryptography;
 using Unifesspa.UniPlus.Infrastructure.Core.DependencyInjection;
 using Unifesspa.UniPlus.Infrastructure.Core.Pagination;
@@ -70,7 +73,12 @@ public sealed class CursorDosIdentificadoresTests
         http.Request.QueryString = new QueryString(consulta);
         ControllerActionDescriptor descritor = servicos.GetRequiredService<IActionDescriptorCollectionProvider>().ActionDescriptors.Items
             .OfType<ControllerActionDescriptor>().Single(a => a.ControllerTypeInfo.AsType() == typeof(ApuracaoDaHomologacaoController) && a.ActionName == acao);
-        return new DefaultModelBindingContext { ActionContext = new ActionContext(http, new RouteData(), descritor),
-            ModelMetadata = new EmptyModelMetadataProvider().GetMetadataForType(typeof(PageRequest)), ModelName = "page", ModelState = new ModelStateDictionary() };
+        return new DefaultModelBindingContext
+        {
+            ActionContext = new ActionContext(http, new RouteData(), descritor),
+            ModelMetadata = new EmptyModelMetadataProvider().GetMetadataForType(typeof(PageRequest)),
+            ModelName = "page",
+            ModelState = new ModelStateDictionary()
+        };
     }
 }

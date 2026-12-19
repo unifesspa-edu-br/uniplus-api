@@ -1,6 +1,7 @@
 namespace Unifesspa.UniPlus.Selecao.Application.UnitTests.Queries;
 
 using AwesomeAssertions;
+
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Application.Queries.HomologacaoDasInscricoes;
 using Unifesspa.UniPlus.Selecao.Application.Services.ConsultaDaApuracao;

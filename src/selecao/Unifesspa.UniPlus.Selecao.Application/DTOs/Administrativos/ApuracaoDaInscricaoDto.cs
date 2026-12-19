@@ -1,6 +1,7 @@
 namespace Unifesspa.UniPlus.Selecao.Application.DTOs.Administrativos;
 
 using System.Text.Json.Serialization;
+
 using Unifesspa.UniPlus.Application.Abstractions.Respostas;
 using Unifesspa.UniPlus.Authorization.Projecao;
 using Unifesspa.UniPlus.Kernel.Domain.Enums;

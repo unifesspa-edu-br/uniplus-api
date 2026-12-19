@@ -1,9 +1,12 @@
 namespace Unifesspa.UniPlus.Selecao.Application.UnitTests.ConsultaDaApuracao;
 
 using System.Text.Json;
+
 using AwesomeAssertions;
+
 using NSubstitute;
 using NSubstitute.Extensions;
+
 using Unifesspa.UniPlus.Authorization.Abstractions;
 using Unifesspa.UniPlus.Authorization.Contracts;
 using Unifesspa.UniPlus.Authorization.Projecao;
@@ -17,13 +20,13 @@ using Unifesspa.UniPlus.Selecao.Application.Services;
 using Unifesspa.UniPlus.Selecao.Application.Services.AcessoPelaBanca;
 using Unifesspa.UniPlus.Selecao.Application.Services.ConsultaDaApuracao;
 using Unifesspa.UniPlus.Selecao.Application.UnitTests.Queries;
-using Unifesspa.UniPlus.Selecao.Application.UnitTests.TestSupport;
 using Unifesspa.UniPlus.Selecao.Application.UnitTests.Services.AcessoPelaBanca;
-using Unifesspa.UniPlus.Selecao.Domain.Enums;
+using Unifesspa.UniPlus.Selecao.Application.UnitTests.TestSupport;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
+using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
-using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Cronograma;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Bancas;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Cronograma;
 using Unifesspa.UniPlus.Selecao.Domain.Services;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Pagination;
@@ -46,8 +49,11 @@ public sealed class PaginacaoDaConsultaTests
         (ConsultaDaApuracaoDaHomologacao servico, ConsultarApuracaoDaHomologacaoQuery query) = await PrepararAsync(Pessoa());
         Result<ConsultarApuracaoDaHomologacaoResult> primeira = await servico.ConsultarAsync(query, CancellationToken.None);
         (string chave, Guid id) = primeira.Value!.Proximo!.Value;
-        query = query with { Filtro = query.Filtro with { SituacaoDoParecer = SituacaoDoParecerPedida.SemParecer },
-            Pagina = new(id, chave, 1, PaginationDirection.Next) };
+        query = query with
+        {
+            Filtro = query.Filtro with { SituacaoDoParecer = SituacaoDoParecerPedida.SemParecer },
+            Pagina = new(id, chave, 1, PaginationDirection.Next)
+        };
         Func<Task> consultar = async () => await servico.ConsultarAsync(query, CancellationToken.None);
         await consultar.Should().ThrowAsync<CursorAnchorMismatchException>();
     }

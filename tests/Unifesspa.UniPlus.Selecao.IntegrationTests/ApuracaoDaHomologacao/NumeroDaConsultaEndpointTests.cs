@@ -2,7 +2,9 @@ namespace Unifesspa.UniPlus.Selecao.IntegrationTests.ApuracaoDaHomologacao;
 
 using System.Net;
 using System.Text.Json;
+
 using AwesomeAssertions;
+
 using Unifesspa.UniPlus.Selecao.IntegrationTests.Outbox.Cascading;
 
 [Collection(CascadingCollection.Name)]

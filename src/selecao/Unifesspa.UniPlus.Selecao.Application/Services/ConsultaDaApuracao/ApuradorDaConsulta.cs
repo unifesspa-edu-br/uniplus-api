@@ -2,9 +2,9 @@ namespace Unifesspa.UniPlus.Selecao.Application.Services.ConsultaDaApuracao;
 
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Application.Abstractions;
-using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Bancas;
+using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 public sealed class ApuradorDaConsulta(InscricoesDaBancaNaConsulta inscricoes, IApuracaoDaHomologacao apuracao, IDecisoesDaHomologacaoRepository decisoes)
 {

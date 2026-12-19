@@ -1,13 +1,14 @@
 namespace Unifesspa.UniPlus.Selecao.Infrastructure.UnitTests.Pagination;
 
 using AwesomeAssertions;
+
 using Unifesspa.UniPlus.Infrastructure.Core.Pagination;
 using Unifesspa.UniPlus.Kernel.Pagination;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Application.Services.ConsultaDaApuracao;
-using Unifesspa.UniPlus.Selecao.Infrastructure.Pagination;
 using Unifesspa.UniPlus.Selecao.Domain.Services;
+using Unifesspa.UniPlus.Selecao.Infrastructure.Pagination;
 
 public sealed class PaginadorDaApuracaoEmMemoriaTests
 {
@@ -108,7 +109,7 @@ public sealed class PaginadorDaApuracaoEmMemoriaTests
     public void Paginar_InscricaoSaiDoFiltro_ContinuaSemRepetirOuOmitir()
     {
         ConjuntoApurado original = CriarComSugestao();
-        FiltroDaApuracao filtro = new(SugestaoPedida.Deferir, null);
+        FiltroDaApuracao filtro = new(SugestaoPedida.Deferir, SituacaoDoParecerPedida.Todas, null);
         PaginadorDaApuracaoEmMemoria paginador = new();
         PaginaDaApuracao primeira = paginador.Paginar(original.Filtrar(filtro), new(null, null, 1, PaginationDirection.Next), ["v", "c", "DEFERIR", ""]);
         ConjuntoApurado atualizado = new(original.Itens.Skip(1));
