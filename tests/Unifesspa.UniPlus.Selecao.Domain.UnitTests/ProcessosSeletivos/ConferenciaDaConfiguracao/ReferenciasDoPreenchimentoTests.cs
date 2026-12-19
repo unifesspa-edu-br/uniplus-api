@@ -66,6 +66,45 @@ public sealed class ReferenciasDoPreenchimentoTests
         ConferenciaDasReferenciasDeRegra.Conferir([referencias[indice]], new Dictionary<(string, string), RegraDoCatalogoCitada>()).Should().ContainSingle();
     }
 
+    [Fact]
+    public void Causas_SemPreenchimento_RetornaVazia() =>
+        CausasDoPreenchimentoDasVagas.Causas(Configuracao(null), CadastrosDeTeste.Padrao).Should().BeEmpty();
+
+    [Fact]
+    public void Causas_SemRegrasResolvidas_PreservaCausasDasOfertasComPrefixo()
+    {
+        ConfiguracaoDeclarada configuracao = Configuracao(Preenchimento(false));
+        IReadOnlyList<FieldError> esperado = RegrasDoPreenchimentoDasVagas.ConferirCoerencia(
+            configuracao.Vagas.Preenchimento!.ItensAceitos(), configuracao.Vagas.DistribuicaoVagas, null, null);
+        CausasDoPreenchimentoDasVagas.Causas(configuracao, CadastrosDeTeste.Padrao)
+            .Should().Equal(esperado.Select(erro => erro with { Field = Prefixo + erro.Field }));
+    }
+
+    [Fact]
+    public void Causas_OfertaSemItens_IdentificaAusenciasComPrefixo()
+    {
+        ConfiguracaoDeclarada original = Configuracao(Preenchimento(false));
+        VagasDeclaradas vagas = new([ApoioDoPreenchimentoDasVagas.Oferta()], new(null, false), null, null, null, null, original.Vagas.Preenchimento);
+        ConfiguracaoDeclarada configuracao = new(original.Identidade, original.Cronograma, original.Avaliacao, vagas, original.Exigencias, original.Coleta, original.DivulgacaoETaxa);
+        IReadOnlyList<FieldError> erros = CausasDoPreenchimentoDasVagas.Causas(configuracao, CadastrosDeTeste.Padrao);
+        erros.Select(erro => (erro.Error.Code, erro.Field)).Should().Equal(
+            (PreenchimentoDasVagasErrorCodes.ModalidadeOfertadaSemPosicao, Prefixo + "ordemDeOcupacao"),
+            (PreenchimentoDasVagasErrorCodes.ModalidadeOfertadaSemLinha, Prefixo + "quadroDeRemanejamento"),
+            (PreenchimentoDasVagasErrorCodes.ModalidadeOfertadaSemPosicao, Prefixo + "ordemDeOcupacao"),
+            (PreenchimentoDasVagasErrorCodes.ModalidadeOfertadaSemLinha, Prefixo + "quadroDeRemanejamento"));
+    }
+
+    [Fact]
+    public void Causas_HashDivergente_IgnoraDeclaracaoDaRegra()
+    {
+        ConfiguracaoDeclarada configuracao = Configuracao(Preenchimento(false));
+        (string Campo, ReferenciaRegra Regra)[] referencias = Referencias(configuracao);
+        IReadOnlyList<FieldError> resolvida = CausasDoPreenchimentoDasVagas.Causas(configuracao, Cadastros(referencias, -1));
+        IReadOnlyList<FieldError> divergente = CausasDoPreenchimentoDasVagas.Causas(configuracao, Cadastros(referencias, 0));
+        resolvida.Should().Contain(erro => erro.Error.Code == PreenchimentoDasVagasErrorCodes.RegraDeConjuntoAbertoSemOfertaAberta);
+        divergente.Should().NotContain(erro => erro.Error.Code == PreenchimentoDasVagasErrorCodes.RegraDeConjuntoAbertoSemOfertaAberta);
+    }
+
     private static CadastrosDaConfiguracao Cadastros((string Campo, ReferenciaRegra Regra)[] referencias, int divergente)
     {
         CadastrosDaConfiguracao original = CadastrosDeTeste.Padrao;

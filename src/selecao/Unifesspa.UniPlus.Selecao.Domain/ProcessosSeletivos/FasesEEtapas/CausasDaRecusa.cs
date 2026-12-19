@@ -15,6 +15,9 @@ internal static class CausasDaRecusa
         return [.. recusas.Select(recusa => new FieldError(campo, recusa))];
     }
 
+    internal static IReadOnlyList<FieldError> ComPrefixo(IEnumerable<FieldError> causas, string prefixo) =>
+        [.. causas.Select(causa => causa with { Field = prefixo + causa.Field })];
+
     internal static IReadOnlyList<FieldError> NoCampo(IEnumerable<FieldError> causas, string campo)
     {
         ArgumentNullException.ThrowIfNull(causas);

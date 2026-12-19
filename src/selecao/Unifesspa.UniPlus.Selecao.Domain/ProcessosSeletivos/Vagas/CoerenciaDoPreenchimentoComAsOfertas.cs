@@ -2,6 +2,7 @@ namespace Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Vagas;
 
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
+using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Cascata;
 
 public static class CoerenciaDoPreenchimentoComAsOfertas
@@ -49,12 +50,12 @@ public static class CoerenciaDoPreenchimentoComAsOfertas
     }
 
     private static IEnumerable<FieldError> ConferirRegime(IReadOnlyList<ConfiguracaoDistribuicaoVagas> ofertas) =>
-        ofertas.OrderBy(o => o.OfertaCursoOrigemId).Where(o => CoberturaDaCascata.OfertaExigeCascata(o) && CoberturaDaCascata.OfertaForaDoRegimeFederal(o))
+        ofertas.OrderBy(o => o.OfertaCursoOrigemId).Where(o => CoberturaDaCascata.OfertaExigeCascata(o) && !PoliticaDaDistribuicaoDeVagas.EhRegraFederal(o.RegraDistribuicao.Codigo))
             .Select(_ => Recusa("quadroDeRemanejamento", CascataDeRemanejamentoErrorCodes.ForaDoRegimeFederal,
                 $"A oferta tem modalidade com a regra {CoberturaDaCascata.OpcaoDaCascataCitada}, mas não usa regra de distribuição do ramo federal (Lei 12.711)."));
 
     private static bool RecusadaNoRegime(string codigo, IReadOnlyList<ConfiguracaoDistribuicaoVagas> ofertas) =>
-        ofertas.Any(o => CoberturaDaCascata.OfertaForaDoRegimeFederal(o) && o.Modalidades.Any(m => m.Codigo == codigo && m.RegraRemanejamento == Enums.RegraRemanejamentoModalidade.SegueOrdemDeRemanejamento));
+        ofertas.Any(o => !PoliticaDaDistribuicaoDeVagas.EhRegraFederal(o.RegraDistribuicao.Codigo) && o.Modalidades.Any(m => m.Codigo == codigo && m.RegraRemanejamento == Enums.RegraRemanejamentoModalidade.SegueOrdemDeRemanejamento));
 
     private static bool Ofertada(string codigo, IReadOnlyList<ModalidadeSelecionada> modalidades) => modalidades.Any(m => m.Codigo == codigo);
     private static FieldError Recusa(string campo, string codigo, string mensagem) => new(campo, new DomainError(codigo, mensagem));

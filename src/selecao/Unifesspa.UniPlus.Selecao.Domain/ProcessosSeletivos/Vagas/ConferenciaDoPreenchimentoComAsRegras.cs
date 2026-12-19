@@ -66,7 +66,7 @@ public static class ConferenciaDoPreenchimentoComAsRegras
     internal static IEnumerable<FieldError> ConferirConjuntoAberto(PreenchimentoDeclarado declarado, bool temOfertaAberta) =>
         ConferirConjuntoAberto(declarado.Ocupacao?.Encontrada, declarado.Quadro?.Encontrada, temOfertaAberta);
 
-    private static IEnumerable<FieldError> ConferirConjuntoAberto(RegraDoCatalogoCitada? ocupacao, RegraDoCatalogoCitada? quadro, bool temOfertaAberta)
+    internal static IEnumerable<FieldError> ConferirConjuntoAberto(RegraDoCatalogoCitada? ocupacao, RegraDoCatalogoCitada? quadro, bool temOfertaAberta)
     {
         if (temOfertaAberta) return [];
         return new[] {
