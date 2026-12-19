@@ -1423,6 +1423,244 @@
         }
       }
     },
+    "/api/selecao/processos-seletivos/{processoSeletivoId}/etapas/{etapaId}/edicoes-do-enem/{edicao}/conflitos": {
+      "get": {
+        "tags": [
+          "ConflitosDoRetornoDoInep"
+        ],
+        "operationId": "ListarConflitosDoRetornoDoInep",
+        "parameters": [
+          {
+            "name": "processoSeletivoId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "etapaId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "edicao",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/vnd.uniplus.conflito-do-retorno-do-inep.v1\u002Bjson": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ConflitoDoRetornoDoInepDto"
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "406": {
+            "description": "Not Acceptable",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Requisi\u00E7\u00E3o n\u00E3o autenticada \u2014 token ausente ou inv\u00E1lido (a rota exige autentica\u00E7\u00E3o). Tamb\u00E9m emitido quando o principal \u00E9 exigido e n\u00E3o est\u00E1 presente (uniplus.idempotency.principal_requerido).",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Autenticado, mas sem a autoriza\u00E7\u00E3o exigida pela rota (ex.: a role plataforma-admin).",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/api/selecao/processos-seletivos/{processoSeletivoId}/etapas/{etapaId}/edicoes-do-enem/{edicao}/conflitos/{ocorrenciaId}": {
+      "get": {
+        "tags": [
+          "ConflitosDoRetornoDoInep"
+        ],
+        "operationId": "ObterConflitoDoRetornoDoInep",
+        "parameters": [
+          {
+            "name": "processoSeletivoId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "etapaId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "edicao",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "ocorrenciaId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/vnd.uniplus.conflito-do-retorno-do-inep.v1\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConflitoDoRetornoDoInepDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "406": {
+            "description": "Not Acceptable",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Requisi\u00E7\u00E3o n\u00E3o autenticada \u2014 token ausente ou inv\u00E1lido (a rota exige autentica\u00E7\u00E3o). Tamb\u00E9m emitido quando o principal \u00E9 exigido e n\u00E3o est\u00E1 presente (uniplus.idempotency.principal_requerido).",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Autenticado, mas sem a autoriza\u00E7\u00E3o exigida pela rota (ex.: a role plataforma-admin).",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
     "/api/selecao/processos-seletivos/{processoId}/fases/{faseId}/bancas/{bancaId}/consulta-de-conta": {
       "post": {
         "tags": [
@@ -17872,6 +18110,39 @@
         }
       }
     },
+    "/api/selecao/vocabularios/motivos-da-indicacao-da-nota": {
+      "get": {
+        "tags": [
+          "Vocabularios"
+        ],
+        "operationId": "ListarMotivosDaIndicacaoDaNota",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/vnd.uniplus.motivo-da-indicacao-da-nota.v1\u002Bjson": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/MotivoDaIndicacaoDaNota"
+                  }
+                }
+              }
+            }
+          },
+          "406": {
+            "description": "Not Acceptable",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/selecao/vocabularios/formas-comprovacao": {
       "get": {
         "tags": [
@@ -21895,6 +22166,52 @@
           }
         }
       },
+      "ConflitoDoRetornoDoInepDto": {
+        "required": [
+          "ocorrenciaId",
+          "inscricaoId",
+          "numeroDeInscricao",
+          "vigente",
+          "pendente",
+          "linhas",
+          "cursos"
+        ],
+        "type": "object",
+        "properties": {
+          "ocorrenciaId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "inscricaoId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "numeroDeInscricao": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "vigente": {
+            "type": "boolean"
+          },
+          "pendente": {
+            "type": "boolean"
+          },
+          "linhas": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LinhaDoConflitoDto"
+            }
+          },
+          "cursos": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CursoDoConflitoDto"
+            }
+          }
+        }
+      },
       "ConformidadeLegalProcessoSeletivoDto": {
         "required": [
           "processoSeletivoId",
@@ -22424,6 +22741,55 @@
           }
         }
       },
+      "CursoDoConflitoDto": {
+        "required": [
+          "ofertaCursoId",
+          "valoresDasLinhas",
+          "linhaIndicada",
+          "motivo",
+          "areaQueDecidiu",
+          "decisaoVigente"
+        ],
+        "type": "object",
+        "properties": {
+          "ofertaCursoId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "valoresDasLinhas": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ValorDaLinhaDoConflitoDto"
+            }
+          },
+          "linhaIndicada": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "motivo": {
+            "$ref": "#/components/schemas/MotivoDaIndicacaoDaNota"
+          },
+          "areaQueDecidiu": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "decisaoVigente": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/DecisaoVigenteDoConflitoDto"
+              }
+            ]
+          }
+        }
+      },
       "DadoColetadoDto": {
         "required": [
           "dadoCodigo",
@@ -22701,6 +23067,35 @@
               "null",
               "string"
             ]
+          }
+        }
+      },
+      "DecisaoVigenteDoConflitoDto": {
+        "required": [
+          "id",
+          "numeroDaLinha",
+          "decididoPorNome",
+          "decididoEm"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "numeroDaLinha": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "decididoPorNome": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "decididoEm": {
+            "type": "string",
+            "format": "date-time"
           }
         }
       },
@@ -32521,6 +32916,39 @@
           }
         }
       },
+      "LinhaDoConflitoDto": {
+        "required": [
+          "numeroDaLinha",
+          "mesmoNumeroDoEnemQue",
+          "notas"
+        ],
+        "type": "object",
+        "properties": {
+          "numeroDaLinha": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "numeroDeInscricaoNoEnemMascarado": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "mesmoNumeroDoEnemQue": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          "notas": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/NotaDoConflitoDto"
+            }
+          }
+        }
+      },
       "LinhaDoQuadroDeRemanejamento": {
         "required": [
           "modalidadeCodigo",
@@ -33157,6 +33585,32 @@
           }
         }
       },
+      "MotivoDaIndicacaoDaNota": {
+        "required": [
+          "codigo",
+          "rotulo"
+        ],
+        "type": "object",
+        "properties": {
+          "codigo": {
+            "$ref": "#/components/schemas/MotivoDaIndicacaoDaNotaCodigo"
+          },
+          "rotulo": {
+            "type": "string"
+          }
+        }
+      },
+      "MotivoDaIndicacaoDaNotaCodigo": {
+        "enum": [
+          "SO_UMA_NOTA",
+          "MAIOR_NOTA",
+          "DESEMPATE_POR_AREA",
+          "EMPATE",
+          "NENHUMA_LINHA_CONCORRE"
+        ],
+        "type": "string",
+        "description": "- \u0060SO_UMA_NOTA\u0060: S\u00F3 uma nota\n- \u0060MAIOR_NOTA\u0060: Maior nota\n- \u0060DESEMPATE_POR_AREA\u0060: Desempate por \u00E1rea\n- \u0060EMPATE\u0060: Empate\n- \u0060NENHUMA_LINHA_CONCORRE\u0060: Nenhuma linha concorre neste curso"
+      },
       "MotivoDasInscricoesFechadas": {
         "required": [
           "codigo",
@@ -33500,6 +33954,26 @@
               "number"
             ],
             "format": "double"
+          }
+        }
+      },
+      "NotaDoConflitoDto": {
+        "required": [
+          "areaCodigo",
+          "nota",
+          "situacao"
+        ],
+        "type": "object",
+        "properties": {
+          "areaCodigo": {
+            "type": "string"
+          },
+          "nota": {
+            "type": "number",
+            "format": "double"
+          },
+          "situacao": {
+            "$ref": "#/components/schemas/SituacaoDaProvaNoEnem"
           }
         }
       },
@@ -38933,6 +39407,29 @@
         ],
         "type": "string"
       },
+      "SituacaoDaProvaNoEnem": {
+        "required": [
+          "codigo",
+          "rotulo"
+        ],
+        "type": "object",
+        "properties": {
+          "codigo": {
+            "$ref": "#/components/schemas/SituacaoDaProvaNoEnemCodigo"
+          },
+          "rotulo": {
+            "type": "string"
+          }
+        }
+      },
+      "SituacaoDaProvaNoEnemCodigo": {
+        "enum": [
+          "PRESENTE",
+          "AUSENTE"
+        ],
+        "type": "string",
+        "description": "- \u0060PRESENTE\u0060: Presente \u2014 O candidato fez a prova da \u00E1rea.\n- \u0060AUSENTE\u0060: Ausente \u2014 O candidato faltou \u00E0 prova da \u00E1rea."
+      },
       "SituacaoDasModalidades": {
         "required": [
           "codigo",
@@ -40454,6 +40951,23 @@
           }
         }
       },
+      "ValorDaLinhaDoConflitoDto": {
+        "required": [
+          "numeroDaLinha",
+          "valorNaPrecisao"
+        ],
+        "type": "object",
+        "properties": {
+          "numeroDaLinha": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "valorNaPrecisao": {
+            "type": "number",
+            "format": "double"
+          }
+        }
+      },
       "ValorSelecionavel": {
         "required": [
           "codigo",
@@ -40580,6 +41094,9 @@
     },
     {
       "name": "CertamePublicado"
+    },
+    {
+      "name": "ConflitosDoRetornoDoInep"
     },
     {
       "name": "ConsultaDeContaDaBanca"
