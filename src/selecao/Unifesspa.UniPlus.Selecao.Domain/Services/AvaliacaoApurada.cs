@@ -47,3 +47,7 @@ public sealed record AvaliacaoApurada(
             : null;
     }
 }
+
+/// <summary>A avaliação de uma linha divergente em uma oferta concorrida.</summary>
+public sealed record AvaliacaoDaLinhaEmConflito(
+    Guid InscricaoId, int NumeroDaLinha, Guid OfertaCursoId, string GrupoAreaEnemCodigo, MediaPonderada Media);

@@ -89,6 +89,27 @@ public static class ApuracaoDaNotaDoEnem
         return avaliacoes;
     }
 
+    /// <summary>Apura cada linha divergente em cada oferta concorrida pela inscrição.</summary>
+    public static IReadOnlyList<AvaliacaoDaLinhaEmConflito> ApurarAsLinhasEmConflito(
+        ResultadoDoCruzamento cruzamento, IReadOnlyList<InscritoDaEdicao> inscritosDaEdicao,
+        IReadOnlyDictionary<Guid, string> grupoPorOferta, IReadOnlyDictionary<string, IReadOnlyList<PesoDaArea>> quadro)
+    {
+        ArgumentNullException.ThrowIfNull(cruzamento);
+        ArgumentNullException.ThrowIfNull(inscritosDaEdicao);
+        ArgumentNullException.ThrowIfNull(grupoPorOferta);
+        ArgumentNullException.ThrowIfNull(quadro);
+        Dictionary<Guid, IReadOnlyList<Guid>> ofertas = inscritosDaEdicao.ToDictionary(static i => i.InscricaoId, static i => i.OfertasConcorridas);
+        List<AvaliacaoDaLinhaEmConflito> avaliacoes = [];
+        foreach (ConflitoDeLinhas conflito in cruzamento.Conflitos)
+            foreach (LinhaEmConflito linha in conflito.Linhas)
+                foreach (Guid oferta in OfertasDe(ofertas, conflito.InscricaoId))
+                {
+                    string grupo = GrupoDa(grupoPorOferta, oferta);
+                    avaliacoes.Add(new(conflito.InscricaoId, linha.NumeroDaLinha, oferta, grupo, Apurar(linha.Areas, PesosDo(quadro, grupo))));
+                }
+        return avaliacoes;
+    }
+
     private static void AdicionarComNota(
         List<AvaliacaoApurada> avaliacoes, IReadOnlyList<InscritoComNota> inscritos,
         Dictionary<Guid, IReadOnlyList<Guid>> ofertasPorInscricao,
