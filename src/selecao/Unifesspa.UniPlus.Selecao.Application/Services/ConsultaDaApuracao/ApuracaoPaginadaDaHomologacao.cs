@@ -54,6 +54,6 @@ public sealed class ApuracaoPaginadaDaHomologacao(ConfiguracaoVigenteDoProcesso 
             query.Filtro.Sugestao.ToString(), query.Filtro.SituacaoDoParecer.ToString(), query.Filtro.NumeroDaInscricao is null ? "ausente" : $"presente:{query.Filtro.NumeroDaInscricao}"];
         PaginaDaApuracao pagina = paginador.Paginar(conjunto.Filtrar(query.Filtro), query.Pagina, forma);
         return Result<PaginaApuradaDaHomologacao>.Success(new(pagina, vigente.VersaoConfiguracaoId,
-            ocorrencia.Ciclo.Numero, decisoes));
+            ocorrencia.Ciclo.Numero, decisoes, ocorrencia.Ciclo.EstaPublicado));
     }
 }
