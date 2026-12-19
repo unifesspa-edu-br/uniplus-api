@@ -19,6 +19,7 @@ using Unifesspa.UniPlus.ArquivosEnviados;
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
 using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
 using Unifesspa.UniPlus.Regras.Entradas;
+using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Selecao.Application.DTOs;
 using Unifesspa.UniPlus.Selecao.Domain.Services;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
@@ -177,18 +178,45 @@ public sealed class PublicacaoConcorrenciaTests
     {
         ProcessoSeletivo processo = Unifesspa.UniPlus.Selecao.IntegrationTests.ProcessosSeletivos
             .ProcessoSeletivoPublicacaoSeeder.NovoProcessoComOfertaFederalECascata(nome, comCascata: false);
-        PreenchimentoFederalDeTeste.DeclararConformeDistribuicao(processo);
+        await PrepararConfiguracaoAsync(processo, db, nome);
         await db.ProcessosSeletivos.AddAsync(processo);
         await MotivosDaHomologacaoSemeados.EscolherAsync(db, processo);
 
-        DocumentoAPublicar documento = DocumentoAPublicar.IniciarPendente(processo.Id, FinalidadeDoDocumento.DocumentoDoEdital, "edital.pdf", TiposDeMidiaDeArquivo.Pdf, TimeProvider.System, TimeSpan.FromMinutes(15)).Value!;
-        new Unifesspa.UniPlus.Testes.Compartilhado.DocumentoAPublicarConfirmadoDeTeste(documento).Confirmar(1024, string.Concat(Enumerable.Repeat("ab01234567", 7))[..64], TimeProvider.System).IsSuccess.Should().BeTrue();
+        DocumentoAPublicar documento = CriarDocumentoConfirmado(processo.Id);
         await db.DocumentosAPublicar.AddAsync(documento);
 
         await db.SaveChangesAsync();
         processo.DequeueDomainEvents();
 
         return (processo.Id, documento.Id);
+    }
+
+    private static async Task PrepararConfiguracaoAsync(ProcessoSeletivo processo, UniPlusDbContext db, string nome)
+    {
+        PreenchimentoFederalDeTeste.DeclararConformeDistribuicao(processo);
+        await ProcessoSeletivoPublicavelSeeder.GarantirCalendarioVigenteDoRecursoAsync(db, new() { Nome = nome });
+        processo.DefinirAlgoritmoContagemPrazo(db.RolDeRegras.Single(r => r.Codigo == ConvencaoDeContagemDoPrazo.ExcluiDiaInicial.Codigo() && r.Versao == "v1").Referencia()).IsSuccess.Should().BeTrue();
+        CorrigirRecurso(processo, db);
+    }
+
+    private static DocumentoAPublicar CriarDocumentoConfirmado(Guid processoId)
+    {
+        DocumentoAPublicar documento = DocumentoAPublicar.IniciarPendente(processoId, FinalidadeDoDocumento.DocumentoDoEdital, "edital.pdf", TiposDeMidiaDeArquivo.Pdf, TimeProvider.System, TimeSpan.FromMinutes(15)).Value!;
+        new Unifesspa.UniPlus.Testes.Compartilhado.DocumentoAPublicarConfirmadoDeTeste(documento).Confirmar(1024, string.Concat(Enumerable.Repeat("ab01234567", 7))[..64], TimeProvider.System).IsSuccess.Should().BeTrue();
+        return documento;
+    }
+
+    private static void CorrigirRecurso(ProcessoSeletivo processo, UniPlusDbContext db)
+    {
+        FaseCronograma fase = processo.CronogramaFases.Single(f => f.Codigo == "RESULTADO_FINAL");
+        ReferenciaRegra prazo = db.RolDeRegras.Single(r => r.Codigo == RegraDePrazoDoRecurso.ContadoDaPublicacaoDoAto.Codigo() && r.Versao == "v1").Referencia();
+        ReferenciaRegra procedimento = db.RolDeRegras.Single(r => r.Codigo == RegraDeProcedimentoDoRecurso.Recorrecao.Codigo() && r.Versao == "v1").Referencia();
+        Guid preliminar = fase.Produtos.Single(p => p.Papel == PapelDaPublicacaoPrevista.Preliminar).Id;
+        RegraRecursoFase recurso = Unifesspa.UniPlus.Testes.Compartilhado.HomologacaoDasInscricoesDeTeste.RegraDeRecurso(preliminar, prazo, procedimento, "RECURSO_RESULTADO");
+        PublicacoesDaFase publicacoes = Unifesspa.UniPlus.Testes.Compartilhado.HomologacaoDasInscricoesDeTeste.PublicacoesDaFaseQueHomologa([.. fase.Produtos], recurso);
+        OrigemDoTipoDeFase origem = new(fase.TipoFaseOrigemId, fase.Codigo, fase.OrigemData, fase.AgrupaEtapas, fase.PermitePedidoDeReenvio, fase.ColetaInscricao, fase.ColetaSolicitacaoIsencao, fase.OrganizadaEmChamadas) { Nome = fase.TipoFaseNome };
+        FaseCronograma atualizada = FaseCronograma.Criar(fase.Chave, origem, new(fase.Ordem, fase.Inicio, fase.Fim, fase.UnidadeResponsavel), publicacoes, [.. fase.BancasRequeridas]).Value!;
+        processo.DefinirCronogramaFases([.. processo.CronogramaFases.Where(f => f.Id != fase.Id), atualizada], [], new([])).IsSuccess.Should().BeTrue();
     }
 
 }

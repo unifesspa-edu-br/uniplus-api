@@ -116,7 +116,7 @@ public sealed class ExigenciaDeBancaDeRecursoDoProcessoTests
     public void BancaDaFaseSemRegra_Recusa()
     {
         BancaRequerida semRegra = BancaRequerida.Criar(ChaveLocal.Criar("banca").Value, TiposDeBancaCopiadosDeTeste.De(TipoDeBanca.AnaliseDocumental, Tipo), []);
-        ProcessoSeletivo processo = ProcessoConformeFactory.Criar(fase: ProcessoConformeFactory.FaseConforme(bancas: [semRegra]));
+        ProcessoSeletivo processo = ProcessoConformeFactory.Criar(fase: ProcessoConformeFactory.FaseConforme(bancas: [semRegra, BancasDeTeste.DeRecursosDaFase()]));
 
         Pendencia(processo)!.Code.Should().Be("Banca.RegraDeDeliberacaoObrigatoria");
     }

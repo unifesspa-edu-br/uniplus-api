@@ -43,7 +43,7 @@ public sealed class UnidadeDaFaseNaVersaoVigenteRemocaoDeFaseEEtapaTests : IClas
     public async Task Remocao_FaseIniciadaSoPeloAto_Recusa()
     {
         (Guid processoId, FaseCronograma fase, _) = await _cenario.PublicadoAsync("PS remocao pelo ato", Abertura);
-        await _cenario.SemearAtoAsync(processoId, IdentidadeDoItemDoEdital.DaFase(fase, fase.Produtos.Single()));
+        await _cenario.SemearAtoAsync(processoId, IdentidadeDoItemDoEdital.DaFase(fase, fase.Produtos.Single(p => p.Papel == PapelDaPublicacaoPrevista.Definitivo)));
 
         FasesIniciadas iniciadas = await _cenario.IniciadasAsync(processoId, DateTimeOffset.UtcNow);
 

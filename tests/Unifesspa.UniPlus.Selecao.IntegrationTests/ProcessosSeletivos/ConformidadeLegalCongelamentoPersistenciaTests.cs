@@ -67,6 +67,7 @@ public sealed class ConformidadeLegalCongelamentoPersistenciaTests : IClassFixtu
     private static ProcessoSeletivo NovoProcessoConforme(string nome)
     {
         ProcessoSeletivo processo = ProcessoSeletivo.Criar(nome, TiposDeProcessoDeTeste.Sisu, OrigemCandidatos.InscricaoPropria, Guid.NewGuid(), Unifesspa.UniPlus.Selecao.Domain.ValueObjects.UnidadeAdministradoraSnapshot.Criar("CEPS", "CEPS", "ceps", "Centro de Processos Seletivos", "ADMINISTRATIVA").Value!, LocalidadeRegente.Criar("1504208", "Marabá", "PA").Value!, identificadorLegivel: IdentificadoresDeTeste.Novo());
+        ContagemDePrazosDeTeste.DeclararConvencao(processo);
 
         processo.DefinirAtendimentoEspecializado(
             AtendimentoEspecializado.Criar([], [RecursoOfertado.Criar(Guid.NewGuid(), "LEDOR", "Ledor")], []).Value!).IsSuccess.Should().BeTrue();
@@ -74,6 +75,7 @@ public sealed class ConformidadeLegalCongelamentoPersistenciaTests : IClassFixtu
         DefinirDistribuicao(processo);
         DefinirClassificacaoECronograma(processo);
         PrepararPublicacao(processo);
+        FormularioDoRecursoDeTeste.Definir(processo, processo.CronogramaFases.Single().Id);
         Cenarios.PublicoDasEtapasDeTeste.DeclararPublicoEBancas(processo, processo.Etapas.Single());
         return processo;
     }
@@ -207,7 +209,7 @@ public sealed class ConformidadeLegalCongelamentoPersistenciaTests : IClassFixtu
             new EntradaCanonicalizacao(processo, dados, documento.HashSha256!, FusoInstitucional.ZoneId, Conformidade: conformidade, Retificacao: null, DadosDeCatalogo: new DadosDeCatalogoDaConfiguracaoPublicada(ValoresSelecionaveisCongelados: CatalogoDoConjuntoBasico.ComValoresCongelados(), TiposDeAtoCongelados: TiposDeAtoCongeladosDeTeste.Dos(processo), DadosDerivadosCongelados: DadosDerivadosCongeladosDeTeste.Padrao)));
 
         Result<VersaoConfiguracao> publicarResult = processo.Publicar(
-            new CenarioDeCongelamento { Dados = dados, Documento = new DocumentoCongelado(canonico.Bytes, canonico.SchemaVersion, canonico.AlgoritmoHash, documento.HashSha256!), AtorUsuarioContaId = "integration-test-user", Contagem = ExemploDeProcessoSeletivoDadosDoEdital.ContextoRico() });
+            new CenarioDeCongelamento { Dados = dados, Documento = new DocumentoCongelado(canonico.Bytes, canonico.SchemaVersion, canonico.AlgoritmoHash, documento.HashSha256!), AtorUsuarioContaId = "integration-test-user", Contagem = ContagemDePrazosDeTeste.ComCalendarioVigente });
         publicarResult.IsSuccess.Should().BeTrue(publicarResult.Error?.Message);
 
         return publicarResult.Value!;

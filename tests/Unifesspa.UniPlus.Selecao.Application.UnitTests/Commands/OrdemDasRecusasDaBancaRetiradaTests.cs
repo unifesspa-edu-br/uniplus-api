@@ -10,6 +10,7 @@ using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Application.Services.ComposicaoDasBancas;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
+using Unifesspa.UniPlus.Selecao.Domain.Enums;
 
 using static Unifesspa.UniPlus.Selecao.Application.UnitTests.Commands.ApoioDaRetificacaoDeProduto;
 
@@ -42,6 +43,7 @@ public sealed class OrdemDasRecusasDaBancaRetiradaTests
         resposta.Errors.Select(erro => (erro.Field, erro.Error.Code)).Should().Equal(
             ("/cronograma/fases/0/publicacoesPrevistas/0/bancaResponsavelChave", "DocumentoDaConfiguracao.ChaveInexistente"),
             ("/cronograma/fases/0/publicacoesPrevistas/0/bancasQuePublicamChaves/0", "DocumentoDaConfiguracao.ChaveInexistente"),
+            ("/cronograma/fases/0/bancasRequeridas", "Cronograma.RecursoSemBanca"),
             ("/cronograma/fases/0/bancasRequeridas", "ProcessoSeletivo.HomologacaoDasInscricoesSemBanca"),
             ("/etapas/0/nome", "Retificacao.AlteracaoAindaNaoAceita"),
             ("/cronograma/fases/0/bancasRequeridas", "Retificacao.FaseEmAndamentoAlterada"),
@@ -52,8 +54,8 @@ public sealed class OrdemDasRecusasDaBancaRetiradaTests
     {
         FaseCronograma fase = cenario.Processo.CronogramaFases.Single();
         BancaRequerida banca = fase.BancasRequeridas.Single();
-        ((IProdutoPublicado)fase.Produtos.Single()).AtualizarBanca(banca.Chave.Valor);
-        fase.Produtos.Single().DefinirBancasQuePublicam([banca.Chave]);
+        ((IProdutoPublicado)fase.Produtos.Single(p => p.Papel == PapelDaPublicacaoPrevista.Definitivo)).AtualizarBanca(banca.Chave.Valor);
+        fase.Produtos.Single(p => p.Papel == PapelDaPublicacaoPrevista.Definitivo).DefinirBancasQuePublicam([banca.Chave]);
         FaseCronograma publicada = FasesDoCronogramaDeTeste.CopiaDaFase(fase);
         publicada.IncluirBancas([banca]);
         cenario.ComCronogramaPublicado([publicada]);

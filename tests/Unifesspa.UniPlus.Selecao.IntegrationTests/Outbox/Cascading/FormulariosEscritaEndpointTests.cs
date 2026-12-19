@@ -14,6 +14,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.TestSupport;
+using Unifesspa.UniPlus.Testes.Compartilhado;
 
 using static Unifesspa.UniPlus.Selecao.IntegrationTests.Outbox.Cascading.ApoioDoFormularioPeloEndpoint;
 
@@ -121,7 +122,7 @@ public sealed class FormulariosEscritaEndpointTests
 
         resposta.StatusCode.Should().Be(HttpStatusCode.NoContent, await resposta.Content.ReadAsStringAsync());
         ProcessoSeletivo processo = await LerProcessoAsync(ctx);
-        processo.Formularios.Select(static f => (f.Codigo.Valor, f.Obrigatorio, f.FaseId))
+        processo.Formularios.Where(static f => f.Codigo.Valor != "RECURSO_RESULTADO").Select(static f => (f.Codigo.Valor, f.Obrigatorio, f.FaseId))
             .Should().BeEquivalentTo([("INSCRICAO", true, (Guid?)fase), ("DADOS_COMPLEMENTARES", false, (Guid?)fase)]);
     }
 
@@ -134,7 +135,7 @@ public sealed class FormulariosEscritaEndpointTests
 
         (await ctx.PutFormularioAsync("Segundo título")).StatusCode.Should().Be(HttpStatusCode.NoContent);
 
-        FormularioProcesso formulario = (await LerProcessoAsync(ctx)).Formularios.Should().ContainSingle().Which;
+        FormularioProcesso formulario = FormularioDeTeste.DaInscricao(await LerProcessoAsync(ctx));
         formulario.Id.Should().Be(identificador);
         formulario.Titulo.Should().Be("Segundo título");
     }

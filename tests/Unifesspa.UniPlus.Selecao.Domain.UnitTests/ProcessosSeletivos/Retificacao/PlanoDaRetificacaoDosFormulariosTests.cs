@@ -19,13 +19,13 @@ public sealed class PlanoDaRetificacaoDosFormulariosTests
     public void AplicarDocumentoDaRetificacao_ObrigatoriedadeAlterada_MantemInstanciaEOutrasPropriedades()
     {
         ProcessoSeletivo processo = NovoProcessoPublicado(Relogio(), out _);
-        FormularioProcesso formulario = processo.Declaracao().Coleta.Formularios.Single();
+        FormularioProcesso formulario = FormularioDeTeste.DaInscricao(processo);
         (Guid id, string? titulo, Guid? fase, PaginaDoFormulario[] paginas) = (formulario.Id, formulario.Titulo, formulario.FaseId, formulario.Paginas.ToArray());
         bool obrigatorio = !formulario.Obrigatorio;
         FormulariosDaRetificacao mudanca = new(new HashSet<string>(), new Dictionary<string, bool> { [formulario.Codigo.Valor] = obrigatorio });
         Result resultado = processo.AplicarDocumentoDaRetificacao(PlanoDaRetificacao.DosPeriodos(new([], [])) with { Formularios = mudanca });
         resultado.IsSuccess.Should().BeTrue(resultado.Error?.Message);
-        FormularioProcesso mantido = processo.Declaracao().Coleta.Formularios.Single();
+        FormularioProcesso mantido = FormularioDeTeste.DaInscricao(processo);
         mantido.Should().BeSameAs(formulario);
         ConferirPropriedades(mantido, id, titulo, fase, paginas, obrigatorio);
     }
@@ -43,7 +43,7 @@ public sealed class PlanoDaRetificacaoDosFormulariosTests
     public void AplicarDocumentoDaRetificacao_FormularioRetirado_RemoveSuaColeta()
     {
         ProcessoSeletivo processo = ProcessoPublicadoComColeta();
-        FormularioProcesso formulario = processo.Declaracao().Coleta.Formularios.Single();
+        FormularioProcesso formulario = FormularioDeTeste.DaInscricao(processo);
         formulario.Paginas.Should().NotBeEmpty();
         processo.Campos.Should().NotBeEmpty();
         processo.GruposColetados.Should().NotBeEmpty();
@@ -51,7 +51,7 @@ public sealed class PlanoDaRetificacaoDosFormulariosTests
         FormulariosDaRetificacao mudanca = new(new HashSet<string> { formulario.Codigo.Valor }, new Dictionary<string, bool>());
         Result resultado = processo.AplicarDocumentoDaRetificacao(PlanoDaRetificacao.DosPeriodos(new([], [])) with { Formularios = mudanca });
         resultado.IsSuccess.Should().BeTrue(resultado.Error?.Message);
-        processo.Declaracao().Coleta.Formularios.Should().BeEmpty();
+        processo.Declaracao().Coleta.Formularios.Should().NotContain(f => f.Id == formulario.Id);
         processo.Campos.Should().NotContain(c => c.FormularioId == formulario.Id);
         processo.GruposColetados.Should().NotContain(g => g.FormularioId == formulario.Id);
         processo.TermosExigidos.Should().NotContain(t => t.FormularioId == formulario.Id);
@@ -61,7 +61,7 @@ public sealed class PlanoDaRetificacaoDosFormulariosTests
     {
         ProcessoSeletivo processo = ProcessoPublicadoComDoisFormularios();
         FormularioProcesso alterado = processo.Declaracao().Coleta.Formularios.Single(f => f.Codigo.Valor == "NOVO");
-        FormularioProcesso outro = processo.Declaracao().Coleta.Formularios.Single(f => f.Codigo.Valor != "NOVO");
+        FormularioProcesso outro = processo.Declaracao().Coleta.Formularios.Single(f => f.Codigo.Valor != "NOVO" && f.Codigo.Valor != "RECURSO_RESULTADO");
         bool anterior = outro.Obrigatorio;
         FormulariosDaRetificacao mudanca = new(new HashSet<string>(), new Dictionary<string, bool> { [alterado.Codigo.Valor] = !alterado.Obrigatorio });
         Result resultado = processo.AplicarDocumentoDaRetificacao(PlanoDaRetificacao.DosPeriodos(new([], [])) with { Formularios = mudanca });

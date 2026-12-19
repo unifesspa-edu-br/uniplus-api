@@ -18,7 +18,7 @@ public sealed class ColetaDosFormulariosDaConfiguracaoTests
 
     [Fact(DisplayName = "A configuração com os formulários em ordem não canônica traz as coletas pela ordem ordinal do código")]
     public void OrdemNaoCanonica_TrazAsColetasPelaOrdemOrdinalDoCodigo() =>
-        Coletas.Select(static coleta => coleta.Formulario.Codigo.Valor).Should().Equal("HABILITACAO", "INSCRICAO", "ISENCAO_TAXA");
+        Coletas.Select(static coleta => coleta.Formulario.Codigo.Valor).Should().Equal("HABILITACAO", "INSCRICAO", "ISENCAO_TAXA", "RECURSO_RESULTADO");
 
     [Fact(DisplayName = "Cada coleta traz só os campos do próprio formulário")]
     public void CadaColeta_TrazSoOsCamposDoProprioFormulario()

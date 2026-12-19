@@ -104,7 +104,8 @@ internal static class ApoioDaCascataDeRemanejamento
         DefinirOCronogramaEAEtapa(processo);
         DefinirATaxaEAsDeclaracoes(processo);
         FormularioDeTeste.GarantirFormularioDeInscricaoPropria(processo);
-        processo.Publicar(new CenarioDeCongelamento { Dados = DadosDoEdital(), Documento = DocumentoDoEdital() }).IsSuccess.Should().BeTrue();
+        Unifesspa.UniPlus.Kernel.Results.Result<VersaoConfiguracao> resultado = processo.Publicar(new CenarioDeCongelamento { Dados = DadosDoEdital(), Documento = DocumentoDoEdital() });
+        resultado.IsSuccess.Should().BeTrue("{0}", string.Join(", ", resultado.Errors.Select(e => $"{e.Error.Code}: {e.Error.Message}")));
 
         return processo;
     }
@@ -136,9 +137,11 @@ internal static class ApoioDaCascataDeRemanejamento
     private static void DefinirOCronogramaEAEtapa(ProcessoSeletivo processo)
     {
         FaseCronograma faseConforme = FaseDeResultadoFinal();
+        processo.DefinirAlgoritmoContagemPrazo(RegrasDoCatalogoDeTeste.AvancaDataUtil.Referencia()).IsSuccess.Should().BeTrue();
         ConferenciasDasBancasPorChave conferencias = new(faseConforme.BancasRequeridas.Select(static banca =>
             new ConferenciaDaBancaDeclarada(banca.Chave, [ModalidadeDaConvocacaoCopiada.Criar("AC", CadastrosVivos.IdentidadeDe("AC"))], [])));
         processo.DefinirCronogramaFases([faseConforme], [], conferencias).IsSuccess.Should().BeTrue();
+        FormularioDoRecursoDeTeste.Definir(processo, faseConforme.Id);
         EtapaProcesso etapa = EtapaProcesso.Criar(Unifesspa.UniPlus.Kernel.Domain.ValueObjects.ChaveLocal.Criar("etapa").Value!,
                 new IdentificacaoDaEtapa(Nome: "Prova Objetiva", Carater: CaraterEtapa.Classificatoria, TipoEtapa: TipoEtapaSnapshot.Criar(Guid.CreateVersion7(), "PROVA_OBJETIVA", "Prova Objetiva", admitePontuacao: true, admiteEliminacao: true, notaDeOrigemNoEnem: false, exigeCorrecaoIndependente: false).Value!, Ordem: 1, FaseCodigo: "RESULTADO_FINAL"),
                 new DeclaracaoDaAvaliacaoDaEtapa(Peso: 1m, NotaMinima: null, NotaMaxima: 10m, PassoDoLancamento: null, FormaDeAvaliacao: FormaDeAvaliacao.Objetiva, RegraConsolidacao: null, EscalaDeAtendimento: null)).Value!;

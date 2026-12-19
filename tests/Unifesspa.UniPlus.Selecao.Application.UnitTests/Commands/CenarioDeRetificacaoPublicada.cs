@@ -38,6 +38,7 @@ internal sealed class CenarioDeRetificacaoPublicada
     private CenarioDeRetificacaoPublicada(ProcessoSeletivo processo, VersaoConfiguracao versao, ConfiguracaoPublicada configuracaoPublicada, EixosDeVersaoPublicada congelado)
     {
         _handlers = DependenciasDosHandlersQueCongelam.Para(processo);
+        _handlers.Servicos.ComCalendario(CalendarioVigenteReaderDeTeste.ComVigente());
         _versao = versao;
         _configuracaoPublicada = configuracaoPublicada;
         _congelado = congelado;

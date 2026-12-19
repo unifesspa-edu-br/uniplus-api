@@ -89,13 +89,23 @@ internal static class ExemploDeProcessoSeletivoEntrada
     /// Publica o processo para que ele fique em <see cref="SituacaoDoProcessoSeletivo.Publicado"/>, com
     /// a versão congelada. O processo que cobra taxa recebe, antes, o formulário facultativo de isenção que a publicação exige.
     /// </summary>
-    internal static void Publicar(ProcessoSeletivo processo, EntradaCanonicalizacao? entrada = null)
+    internal static void Preparar(ProcessoSeletivo processo)
     {
+        if (processo.AlgoritmoContagemPrazo is null)
+            ContagemDePrazosDeTeste.DeclararConvencao(processo);
+        FaseCronograma? fase = processo.CronogramaFases.FirstOrDefault(static f => f.RegraRecurso is not null);
+        if (fase is not null && !processo.Formularios.Any(static f => f.Codigo.Valor == "RECURSO_RESULTADO"))
+            FormularioDoRecursoDeTeste.Definir(processo, fase.Id);
         IsencaoDaTaxaDeTeste.GarantirOFormularioDeQuemCobraTaxa(processo);
         if (processo.Preenchimento is null && processo.DistribuicaoVagas.Count > 0
             && processo.DistribuicaoVagas.All(oferta => oferta.RegraDistribuicao.Codigo == RegraDeDistribuicaoDeVagas.Lei12711.Codigo()))
             processo.DefinirPreenchimentoDasVagas(PreenchimentoFederalDeTeste.Criar()).IsSuccess.Should().BeTrue();
         PreenchimentoFederalDeTeste.DeclararParaOfertasInstitucionais(processo);
+    }
+
+    internal static void Publicar(ProcessoSeletivo processo, EntradaCanonicalizacao? entrada = null)
+    {
+        Preparar(processo);
         SnapshotCanonico snapshot = Canonicalizador.Canonicalizar(entrada ?? Entrada(processo));
         Result<VersaoConfiguracao> publicacao = processo.Publicar(
             new CenarioDeCongelamento { Dados = DadosRicos(), Documento = new DocumentoCongelado(snapshot.Bytes, snapshot.SchemaVersion, snapshot.AlgoritmoHash, HashDocumento), AtorUsuarioContaId = Ator, Contagem = ContextoRico(), MotivosEscolhidos = MotivosDeDecisaoDoProcessoDeTeste.Cobrindo(processo) });

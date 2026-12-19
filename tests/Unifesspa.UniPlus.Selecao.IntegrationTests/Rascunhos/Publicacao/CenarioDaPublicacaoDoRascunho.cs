@@ -35,7 +35,7 @@ using Unifesspa.UniPlus.Testes.Compartilhado;
 /// cenário o descarta ao fim de cada teste, para que cada host feche as conexões com o banco. Com cliente informado, o host
 /// é de quem o criou.
 /// </remarks>
-internal sealed class CenarioDaPublicacaoDoRascunho(CascadingFixture fixture, ClienteDoRascunhoDeTeste? cliente = null, bool comCicloDeRecurso = false, bool comNotaDoEnem = false) : IAsyncDisposable
+internal sealed class CenarioDaPublicacaoDoRascunho(CascadingFixture fixture, ClienteDoRascunhoDeTeste? cliente = null, bool comCicloDeRecurso = true, bool comNotaDoEnem = false) : IAsyncDisposable
 {
     private static readonly string HashDoDocumento = string.Concat(Enumerable.Repeat("cd01234567", 7))[..64];
 
@@ -129,10 +129,25 @@ internal sealed class CenarioDaPublicacaoDoRascunho(CascadingFixture fixture, Cl
         return documento;
     }
 
+    private static void RetirarRecursoDaHomologacao(JsonObject documento)
+    {
+        JsonNode fase = documento["cronograma"]!["fases"]!.AsArray().Single(f => f!["regraDeHomologacao"] is not null)!;
+        string formulario = fase["regraRecurso"]!["formularioCodigo"]!.GetValue<string>();
+        fase.AsObject().Remove("regraRecurso");
+        JsonArray publicacoes = fase["publicacoesPrevistas"]!.AsArray();
+        publicacoes.Remove(publicacoes.Single(p => p!["papel"]!.GetValue<string>() == "PRELIMINAR"));
+        JsonArray bancas = fase["bancasRequeridas"]!.AsArray();
+        bancas.Remove(bancas.Single(b => b!["tipoBancaCodigo"]!.GetValue<string>() == "BANCA_ANALISE_RECURSOS"));
+        JsonArray formularios = documento["formularios"]!.AsArray();
+        formularios.Remove(formularios.Single(f => f!["codigo"]!.GetValue<string>() == formulario));
+    }
+
     private async Task PrepararCadastrosDoDocumentoAsync(JsonObject documento, string codigo)
     {
         DeclararRecursoDeAtendimento(documento, codigo);
         await VincularOfertaDoCadastroAsync(documento);
+        if (!comCicloDeRecurso)
+            RetirarRecursoDaHomologacao(documento);
     }
 
     private static void DeclararRecursoDeAtendimento(JsonObject documento, string codigo) =>
@@ -169,7 +184,7 @@ internal sealed class CenarioDaPublicacaoDoRascunho(CascadingFixture fixture, Cl
             UnidadeAdministradoraOrigemId = UnidadesDeTeste.Ceps.OrigemId,
             ComDadosDaInscricao = true,
             FasesAdicionais = comNotaDoEnem ? [] : [FaseDeInscricaoNoMesmoMomento()],
-            ComCicloDeRecurso = comCicloDeRecurso,
+            ComCicloDeRecurso = true,
         };
 
         return comNotaDoEnem ? await ProcessoDoEnemPublicadoDeTeste.ComNotaDoEnemAsync(banco, opcoes) : opcoes;

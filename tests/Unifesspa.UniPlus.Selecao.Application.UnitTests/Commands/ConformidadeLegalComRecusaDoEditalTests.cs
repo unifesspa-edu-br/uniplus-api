@@ -181,7 +181,6 @@ public sealed class ConformidadeLegalComRecusaDoEditalTests
             .ComDocumentos(RepositorioDeDocumento(processo.Id, documentos))
             .ComCanonicalizer(CanonicalizerSubstituto())
             .ComObrigatoriedadesLegais(regras)
-            .ComCalendario(Substitute.For<ICalendarioVigenteReader>())
             .ComAtos(Substitute.For<IAtoDoProcessoRepository>());
     }
 

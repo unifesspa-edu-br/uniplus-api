@@ -42,12 +42,12 @@ public sealed class CausasQueImpedemCongelarTests
         OrigensDoTipoDeFaseDeTeste.Da(
             Guid.CreateVersion7(), "INSCRICAO", OrigemDataFase.NoEdital, agrupaEtapas: true, permitePedidoDeReenvio: false, coletaInscricao: true, coletaSolicitacaoIsencao: false),
         new DecisoesDeCronogramaDaFase(1, Abertura, Abertura.AddDays(30), UnidadeResponsavel: UnidadesDeTeste.Ceps),
-        new PublicacoesDaFase(
+        regra is not null ? HomologacaoDasInscricoesDeTeste.PublicacoesDaFaseQueHomologa() with { RegraDeHomologacao = regra } : new PublicacoesDaFase(
             [ProdutoDaFase.Criar(HomologacaoDasInscricoesDeTeste.ResultadoDaFase, PapelDaPublicacaoPrevista.Definitivo)],
             RegraRecurso: null,
-            regra is null ? null : HomologacaoDasInscricoesDeTeste.TiposDeDecisao,
-            regra),
-        bancasRequeridas: bancas ?? []).Value!;
+            null,
+            null),
+        bancasRequeridas: bancas ?? (regra is null ? [] : [BancasDeTeste.DaHomologacaoDasInscricoesDaFase(), BancasDeTeste.DeRecursosDaFase()])).Value!;
 
     private static FaseCronograma FaseSemColeta() => FaseCronograma.Criar(Unifesspa.UniPlus.Kernel.Domain.ValueObjects.ChaveLocal.Criar("fase").Value!,
         OrigensDoTipoDeFaseDeTeste.Da(
@@ -126,11 +126,22 @@ public sealed class CausasQueImpedemCongelarTests
     {
         ProcessoSeletivo processo = ApoioConformidadePublicabilidadeEstrutural.ProcessoConforme();
         processo.RemoverFormulario(CodigoDoFormulario.Criar(ApoioConformidadePublicabilidadeEstrutural.FormularioDoRecurso).Value!, Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Dados.CatalogoDosDadosCitados.Vazio).IsSuccess.Should().BeTrue();
-        FormularioDeTeste.TrocarCronograma(processo, [ApoioConformidadePublicabilidadeEstrutural.FaseBase()]).IsSuccess.Should().BeTrue();
+        FormularioDeTeste.TrocarCronograma(processo, [FaseSemCiclo()]).IsSuccess.Should().BeTrue();
 
         VermelhosDaHomologacao(processo).Should().Equal(ItemDoCiclo);
-        CausasDaCompletude(processo).Select(static causa => causa.Error.Code).Should().Equal(ProcessoSeletivoErrorCodes.ImportacaoExternaSemJanelaDeRecurso);
+        CausasDaCompletude(processo).Select(static causa => (causa.Field, causa.Error.Code)).Should().Equal(
+            ("fases[0].produtos", HomologacaoDasInscricoesErrorCodes.ResultadoPreliminarAusente),
+            ("fases[0].regraRecurso", HomologacaoDasInscricoesErrorCodes.RegraDeRecursoAusente));
     }
+
+    private static FaseCronograma FaseSemCiclo() => FaseCronograma.Criar(
+        Unifesspa.UniPlus.Kernel.Domain.ValueObjects.ChaveLocal.Criar("fase").Value!,
+        OrigensDoTipoDeFaseDeTeste.Da(Guid.CreateVersion7(), "RESULTADO_FINAL", OrigemDataFase.NaExecucao,
+            agrupaEtapas: false, permitePedidoDeReenvio: false, coletaInscricao: false, coletaSolicitacaoIsencao: false),
+        new DecisoesDeCronogramaDaFase(1, Inicio: null, Fim: null, UnidadeResponsavel: UnidadesDeTeste.Ceps),
+        HomologacaoDasInscricoesDeTeste.PublicacoesDaFaseQueHomologa(
+            [ProdutoDaFase.Criar(HomologacaoDasInscricoesDeTeste.ResultadoDaFase, PapelDaPublicacaoPrevista.Definitivo)]),
+        [BancasDeTeste.DaHomologacaoDasInscricoesDaFase()]).Value!;
 
     [Fact(DisplayName = "Com a nota do ENEM, a confirmação do INEP é opcional")]
     public void Paridade_ConfirmacaoDoInep()

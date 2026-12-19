@@ -5,6 +5,7 @@ using AwesomeAssertions;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.LeituraDoDocumento;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Retificacao;
+using Unifesspa.UniPlus.Testes.Compartilhado;
 
 using static Unifesspa.UniPlus.Selecao.Domain.UnitTests.Entities.ApoioDaPublicacaoDoProcessoSeletivo;
 
@@ -25,9 +26,9 @@ public sealed class FormulariosDaRetificacaoTests
     public void De_ObrigatoriedadeDiferente_Altera(bool obrigatorio)
     {
         ProcessoSeletivo processo = NovoProcessoConforme();
-        FormularioProcesso formulario = processo.Declaracao().Coleta.Formularios.Single();
+        FormularioProcesso formulario = FormularioDeTeste.DaInscricao(processo);
         formulario.RetificarObrigatoriedade(!obrigatorio);
-        FormulariosDaRetificacao plano = FormulariosDaRetificacao.De(Documento([new(0, formulario.Codigo.Valor, null) { Obrigatorio = obrigatorio }]), processo.Declaracao());
+        FormulariosDaRetificacao plano = FormulariosDaRetificacao.De(Documento([new(0, formulario.Codigo.Valor, null) { Obrigatorio = obrigatorio }, new(1, HomologacaoDasInscricoesDeTeste.FormularioDoRecurso, null)]), processo.Declaracao());
         plano.Obrigatoriedades.Should().Contain(formulario.Codigo.Valor, obrigatorio);
         plano.Retirados.Should().BeEmpty();
     }
@@ -38,8 +39,8 @@ public sealed class FormulariosDaRetificacaoTests
     public void De_ObrigatoriedadeNulaOuIgual_Ignora(bool nula)
     {
         ProcessoSeletivo processo = NovoProcessoConforme();
-        FormularioProcesso formulario = processo.Declaracao().Coleta.Formularios.Single();
-        FormulariosDaRetificacao plano = FormulariosDaRetificacao.De(Documento([new(0, formulario.Codigo.Valor, null) { Obrigatorio = nula ? null : formulario.Obrigatorio }, new(1, null, null) { Obrigatorio = true }]), processo.Declaracao());
+        FormularioProcesso formulario = FormularioDeTeste.DaInscricao(processo);
+        FormulariosDaRetificacao plano = FormulariosDaRetificacao.De(Documento([new(0, formulario.Codigo.Valor, null) { Obrigatorio = nula ? null : formulario.Obrigatorio }, new(1, null, null) { Obrigatorio = true }, new(2, HomologacaoDasInscricoesDeTeste.FormularioDoRecurso, null)]), processo.Declaracao());
         plano.Retirados.Should().BeEmpty();
         plano.Obrigatoriedades.Should().BeEmpty();
     }

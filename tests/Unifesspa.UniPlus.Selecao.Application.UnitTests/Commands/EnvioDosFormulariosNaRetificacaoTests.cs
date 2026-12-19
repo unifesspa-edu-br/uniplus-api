@@ -11,6 +11,7 @@ using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Formularios;
 using Unifesspa.UniPlus.Selecao.Domain.UnitTests.Cenarios;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
+using Unifesspa.UniPlus.Testes.Compartilhado;
 
 public sealed class EnvioDosFormulariosNaRetificacaoTests
 {
@@ -39,7 +40,7 @@ public sealed class EnvioDosFormulariosNaRetificacaoTests
     private static ProcessoSeletivo Processo(bool valor)
     {
         ProcessoSeletivo processo = PublicacaoDeTeste.NovoProcessoConforme();
-        processo.RemoverFormulario(processo.Formularios.Single().Codigo, FormularioDeTeste.CatalogoDeTeste).IsSuccess.Should().BeTrue();
+        processo.RemoverFormulario(FormularioDeTeste.DaInscricao(processo).Codigo, FormularioDeTeste.CatalogoDeTeste).IsSuccess.Should().BeTrue();
         foreach (string codigo in new[] { "ALTERADO", "IGUAL", "RETIRADO" })
         {
             FormularioDeclarado declarado = new(CodigoDoFormulario.Criar(codigo).Value!, processo.CronogramaFases.Single().Id, codigo == "IGUAL");
@@ -55,6 +56,7 @@ public sealed class EnvioDosFormulariosNaRetificacaoTests
         JsonObject igual = Formulario("IGUAL", anterior);
         JsonArray formularios = new(primeiro, igual);
         if (incluirRetirado) formularios.Add(Formulario("RETIRADO", alterado));
+        formularios.Add(new JsonObject { ["codigo"] = HomologacaoDasInscricoesDeTeste.FormularioDoRecurso });
         return new JsonObject { ["formularios"] = formularios };
     }
 

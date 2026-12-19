@@ -62,13 +62,13 @@ internal static class ProcessoConformeFactory
     /// <param name="fase">Fase do cronograma; a omissão usa a mínima e conforme, sem recurso.</param>
     internal static ProcessoSeletivo Criar(
         bool declararTaxa = true, FaseCronograma? fase = null, bool declararFada = true, bool comDesempate = true,
-        bool declararOpcoesDeCurso = true, PredicadoDnf? regraDeAplicabilidade = null)
+        bool declararOpcoesDeCurso = true, PredicadoDnf? regraDeAplicabilidade = null, bool declararConvencao = true)
     {
         ProcessoSeletivo processo = ProcessoSeletivo.Criar(
             "PS Gate", TiposDeProcessoDeTeste.Sisu, OrigemCandidatos.InscricaoPropria, Guid.NewGuid(),
             UnidadeAdministradoraSnapshot.Criar("CEPS", "CEPS", "ceps", "Centro de Processos Seletivos", "ADMINISTRATIVA").Value!,
             LocalidadeRegente.Criar("1504208", "Marabá", "PA").Value!, identificadorLegivel: IdentificadoresDeTeste.Novo());
-        DefinirFaseEtapaEAtendimento(processo, fase);
+        DefinirFaseEtapaEAtendimento(processo, fase, declararConvencao);
         processo.DefinirDistribuicaoVagas([Oferta(regraDeAplicabilidade: regraDeAplicabilidade)], DadosDeModalidadeDeTeste.DoCatalogo).IsSuccess.Should().BeTrue();
         DefinirPreenchimento(processo);
         DefinirClassificacaoImportada(processo);
@@ -76,6 +76,7 @@ internal static class ProcessoConformeFactory
         DeclaracoesObrigatoriasDeTeste.Declarar(processo, declararFada, desempate: comDesempate, opcoesDeCurso: declararOpcoesDeCurso);
 
         FormularioDeTeste.GarantirFormularioDeInscricaoPropria(processo);
+        FormularioDoRecursoDeTeste.Definir(processo, processo.CronogramaFases.Single().Id);
         return processo;
     }
 
@@ -87,6 +88,15 @@ internal static class ProcessoConformeFactory
     /// </summary>
     internal static readonly Guid ProdutoPreliminarId = new("77770000-0000-4000-8000-000000000001");
 
+    internal static FaseCronograma FaseSemRecurso() => FaseCronograma.Criar(
+        ChaveLocal.Criar("fase").Value!,
+        OrigensDoTipoDeFaseDeTeste.Da(Guid.CreateVersion7(), "RESULTADO_FINAL", OrigemDataFase.NoEdital,
+            agrupaEtapas: true, permitePedidoDeReenvio: false, coletaInscricao: true, coletaSolicitacaoIsencao: false),
+        new DecisoesDeCronogramaDaFase(1, new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero),
+            new DateTimeOffset(2026, 1, 31, 0, 0, 0, TimeSpan.Zero), UnidadeResponsavel: UnidadesDeTeste.Ceps),
+        new PublicacoesDaFase([ProdutoDaFase.Criar("RESULTADO_CLASSIFICACAO", PapelDaPublicacaoPrevista.Definitivo)], null),
+        bancasRequeridas: []).Value!;
+
     /// <summary>
     /// Fase mínima e conforme: agrupa etapas (há uma), produz resultado, coleta inscrição (há
     /// vagas e a origem é inscrição própria; coleta também o pedido de isenção quando pedido) e homologa as inscrições, com a regra que aponta o resultado dela. A asserção de sucesso impede que uma fase recusada
@@ -96,6 +106,7 @@ internal static class ProcessoConformeFactory
         RegraRecursoFase? regraRecurso = null, bool semUnidadeResponsavel = false, IReadOnlyList<BancaRequerida>? bancas = null,
         bool coletaSolicitacaoIsencao = false, bool comConfirmacaoDoInep = false)
     {
+        regraRecurso ??= HomologacaoDasInscricoesDeTeste.RegraDeRecurso(ProdutoPreliminarId, formularioCodigo: HomologacaoDasInscricoesDeTeste.FormularioDoRecurso);
         Result<FaseCronograma> fase = FaseCronograma.Criar(Unifesspa.UniPlus.Kernel.Domain.ValueObjects.ChaveLocal.Criar("fase").Value!,
             OrigensDoTipoDeFaseDeTeste.Da(
                 origemId: Guid.CreateVersion7(), codigo: "RESULTADO_FINAL", origemData: OrigemDataFase.NoEdital, agrupaEtapas: true, permitePedidoDeReenvio: false, coletaInscricao: true,
@@ -161,9 +172,13 @@ internal static class ProcessoConformeFactory
         fase.BancasRequeridas.Select(static banca => new ConferenciaDaBancaDeclarada(
             banca.Chave, [ModalidadeDaConvocacaoCopiada.Criar("AC", Guid.CreateVersion7())], [])));
 
-    private static void DefinirFaseEtapaEAtendimento(ProcessoSeletivo processo, FaseCronograma? fase)
+    private static void DefinirFaseEtapaEAtendimento(ProcessoSeletivo processo, FaseCronograma? fase, bool declararConvencao)
     {
         FaseCronograma faseDoProcesso = fase ?? FaseConforme();
+        if (declararConvencao && faseDoProcesso.RegraRecurso is not null && processo.AlgoritmoContagemPrazo is null)
+        {
+            ContagemDePrazosDeTeste.DeclararConvencao(processo);
+        }
         processo.DefinirCronogramaFases([faseDoProcesso], [], ConferenciasDaFase(faseDoProcesso)).IsSuccess.Should().BeTrue();
         EtapaProcesso etapa = EtapaDaProvaObjetiva(faseDoProcesso.Codigo);
         etapa.DefinirCondicaoDoPublico(ExibicaoDeTeste.Quando("MODALIDADE", Operador.Igual, "AC"));

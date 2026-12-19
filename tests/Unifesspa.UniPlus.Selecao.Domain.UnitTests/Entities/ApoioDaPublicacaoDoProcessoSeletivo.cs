@@ -76,12 +76,17 @@ internal static class ApoioDaPublicacaoDoProcessoSeletivo
             AtendimentoEspecializado.Criar([], [RecursoOfertado.Criar(Guid.CreateVersion7(), "LEDOR", "Ledor")], []).Value!).IsSuccess.Should().BeTrue();
         DefinirOfertaDeAmplaConcorrencia(processo);
         DefinirClassificacaoImportada(processo);
+        DeclararInscricao(processo);
+        return processo;
+    }
+
+    private static void DeclararInscricao(ProcessoSeletivo processo)
+    {
         processo.DefinirTaxaInscricao(
             ConfiguracaoTaxaInscricao.Criar(cobra: false, valor: null, fundamentosCodigos: null).Value!).IsSuccess.Should().BeTrue();
         DeclaracoesObrigatoriasDeTeste.Declarar(processo);
-
         FormularioDeTeste.GarantirFormularioDeInscricaoPropria(processo);
-        return processo;
+        FormularioDoRecursoDeTeste.Definir(processo, processo.CronogramaFases.Single().Id);
     }
 
     /// <summary>Fase mínima e conforme: agrupa etapas (há 1 acima), produz resultado e coleta inscrição (há vagas e a origem é InscricaoPropria).</summary>
@@ -138,6 +143,10 @@ internal static class ApoioDaPublicacaoDoProcessoSeletivo
     private static void DefinirCronogramaEEtapas(ProcessoSeletivo processo)
     {
         FaseCronograma fase = FaseConforme();
+        if (fase.RegraRecurso is not null && processo.AlgoritmoContagemPrazo is null)
+        {
+            ContagemDePrazosDeTeste.DeclararConvencao(processo);
+        }
         ConferenciasDasBancasPorChave conferencias = new(fase.BancasRequeridas.Select(static banca => new ConferenciaDaBancaDeclarada(
             banca.Chave, [ModalidadeDaConvocacaoCopiada.Criar("AC", Guid.CreateVersion7())], [])));
         processo.DefinirCronogramaFases([fase], [], conferencias).IsSuccess.Should().BeTrue();

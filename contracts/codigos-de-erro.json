@@ -6802,9 +6802,24 @@
       "titulo": "A fase de importação do INEP precisa terminar antes da homologação"
     },
     {
+      "codigo": "uniplus.selecao.homologacao_das_inscricoes.recurso_de_outro_resultado",
+      "status": 422,
+      "titulo": "O recurso da fase que homologa as inscrições não começa no resultado preliminar da homologação"
+    },
+    {
+      "codigo": "uniplus.selecao.homologacao_das_inscricoes.regra_de_recurso_ausente",
+      "status": 422,
+      "titulo": "A fase que homologa as inscrições não tem regra de recurso"
+    },
+    {
       "codigo": "uniplus.selecao.homologacao_das_inscricoes.resultado_nao_declarado",
       "status": 422,
       "titulo": "A regra de homologação das inscrições não aponta um resultado da fase"
+    },
+    {
+      "codigo": "uniplus.selecao.homologacao_das_inscricoes.resultado_preliminar_ausente",
+      "status": 422,
+      "titulo": "A fase que homologa as inscrições não publica o resultado preliminar"
     },
     {
       "codigo": "uniplus.selecao.importacao_resultado.em_inscricao_pelo_sistema",
@@ -8362,11 +8377,6 @@
       "titulo": "O processo de importação externa não tem fase que homologa as inscrições"
     },
     {
-      "codigo": "uniplus.selecao.processo_seletivo.importacao_externa_sem_janela_de_recurso",
-      "status": 422,
-      "titulo": "A homologação da importação externa não tem preliminar, período de recurso e definitivo"
-    },
-    {
       "codigo": "uniplus.selecao.processo_seletivo.inscricao_propria_sem_fase_de_coleta",
       "status": 422,
       "titulo": "A origem dos candidatos é inscrição própria, e nenhuma fase coleta inscrição"
@@ -9154,7 +9164,12 @@
     {
       "codigo": "uniplus.selecao.retificacao.alteracao_ainda_nao_aceita",
       "status": 422,
-      "titulo": "A retificação aceita mudanças no início e no fim de fases e etapas, pré-análise e público de etapa em fase não iniciada, inclusão e retirada de exigências de documento, inclusão de novas fases e etapas ao fim com seus motivos, inclusão de bancas novas, retirada de banca sem designação de pessoa em fase ou etapa não iniciada, composição, modo de decisão, itens de conferência e declaração de impedimento de quem avaliou de bancas mantidas em fase não iniciada, modalidades da convocação atendidas por essas bancas, banca responsável de item de publicação prevista em fase não iniciada e sem publicação do item, lista de assinantes de fase, enquanto nenhum item atingido tiver sido publicado, inclusão de formulário ao fim, retirada de formulário facultativo e mudança de formulário facultativo para obrigatório, mudança da opção de enviar com o cadastro em análise em formulário de fase não concluída e declaração de manifestação de interesse quando não prevista, troca da ordem de remanejamento pela declaração do preenchimento das vagas e mudança do preenchimento das vagas já publicado enquanto nenhum resultado da classificação tiver sido publicado"
+      "titulo": "A retificação aceita mudanças no início e no fim de fases e etapas, mudança de fase de etapa que ainda não começou, retirada de fase e de etapa que ainda não começaram, pré-análise e público de etapa em fase não iniciada, inclusão e retirada de exigências de documento, inclusão de nova fase e de nova etapa com seus motivos, inclusão de bancas novas, retirada de banca sem designação de pessoa em fase ou etapa não iniciada, composição, modo de decisão, itens de conferência e declaração de impedimento de quem avaliou de bancas mantidas em fase não iniciada, modalidades da convocação atendidas por essas bancas, banca responsável de item de publicação prevista em fase não iniciada e sem publicação do item, lista de assinantes de fase, enquanto nenhum item atingido tiver sido publicado, inclusão de formulário ao fim, retirada de formulário facultativo e mudança de formulário facultativo para obrigatório, mudança da opção de enviar com o cadastro em análise em formulário de fase não concluída e declaração de manifestação de interesse quando não prevista, troca da ordem de remanejamento pela declaração do preenchimento das vagas e mudança do preenchimento das vagas já publicado enquanto nenhum resultado da classificação tiver sido publicado"
+    },
+    {
+      "codigo": "uniplus.selecao.retificacao.banca_com_ato_praticado_nao_sai",
+      "status": 422,
+      "titulo": "A banca já praticou ato e não pode ser retirada."
     },
     {
       "codigo": "uniplus.selecao.retificacao.banca_com_designacao_nao_sai",
@@ -9194,7 +9209,7 @@
     {
       "codigo": "uniplus.selecao.retificacao.etapa_nova_em_fase_iniciada",
       "status": 422,
-      "titulo": "A etapa nova não pode entrar numa fase que já começou"
+      "titulo": "A etapa não pode entrar nem mudar para uma fase que já começou"
     },
     {
       "codigo": "uniplus.selecao.retificacao.fase_concluida_alterada",

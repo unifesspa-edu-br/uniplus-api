@@ -24,16 +24,17 @@ public sealed class OrdemDasReferenciasDasEtapasEVagasTests
     {
         ConfiguracaoDeclarada configuracao = ConfiguracaoComVagas();
         ConfiguracaoDistribuicaoVagas oferta = configuracao.Vagas.DistribuicaoVagas[0];
-        ConfiguracaoCascataRemanejamento cascata = configuracao.Vagas.Cascata!;
+        ConfiguracaoCascataRemanejamento remanejamento = configuracao.Vagas.Cascata!;
         ConfiguracaoDoFada fada = configuracao.Vagas.Fada!;
         (string Campo, ReferenciaRegra Regra)[] referencias = [.. ReferenciasDeRegraDaConfiguracao.De(configuracao)];
 
         referencias.Select(static item => item.Campo).Should().Equal(
-            "distribuicaoVagas[0].regraDistribuicao", "distribuicaoVagas[0].regraAjuste",
+            "identificacao.algoritmoContagemPrazo", "distribuicaoVagas[0].regraDistribuicao", "distribuicaoVagas[0].regraAjuste",
+            "fases[0].regraRecurso.regraCodigo", "fases[0].regraRecurso.procedimentos[0].regra",
             "classificacao.regraCalculo", "classificacao.regraOrdemAlocacao", "classificacao.criteriosDeDesempate[0].regra", "fada.regra");
-        referencias[0].Regra.Should().Be(oferta.RegraDistribuicao);
-        referencias[1].Regra.Should().Be(oferta.RegraAjuste);
-        referencias.Select(static item => item.Regra).Should().NotContain(cascata.Regra);
+        referencias[1].Regra.Should().Be(oferta.RegraDistribuicao);
+        referencias[2].Regra.Should().Be(oferta.RegraAjuste);
+        referencias.Select(static item => item.Regra).Should().NotContain(remanejamento.Regra);
         referencias[^1].Regra.Should().Be(fada.Regra);
     }
 
@@ -236,13 +237,13 @@ public sealed class OrdemDasReferenciasDasEtapasEVagasTests
     {
         ConfiguracaoDeclarada original = ProcessoConformeFactory.Criar().Declaracao();
         ConfiguracaoDistribuicaoVagas oferta = ApoioDasCotasFederaisNaConformidade.OfertaFederalCompleta();
-        ConfiguracaoCascataRemanejamento cascata = ConfiguracaoCascataRemanejamento.Criar(
+        ConfiguracaoCascataRemanejamento remanejamento = ConfiguracaoCascataRemanejamento.Criar(
             ProcessoConformeFactory.Regra(CriterioDeRemanejamento.OrdemDaLei12711.Codigo(), "a"), "AC",
             [DestinoRemanejamento.Criar("LB_PPI", 1, "LB_Q").Value!]).Value!;
         ConfiguracaoDoFada fada = ConfiguracaoDoFada.Criar(
             ProcessoConformeFactory.Regra(RegraDoFada.Multiplicativo.Codigo(), "b"), 1.2m, null, null,
             new BaseLegalCongelada(Guid.CreateVersion7(), "PORTARIA", "PORTARIA", "Portaria", "Inclusão regional", [("1504208", "Marabá", "PA")])).Value!;
-        VagasDeclaradas vagas = new([oferta], new(null, false), true, fada, cascata, null, null);
+        VagasDeclaradas vagas = new([oferta], new(null, false), true, fada, remanejamento, null, null);
         return new ConfiguracaoDeclarada(original.Identidade, original.Cronograma, original.Avaliacao, vagas,
             original.Exigencias, original.Coleta, original.DivulgacaoETaxa);
     }

@@ -67,7 +67,10 @@ public sealed class OrdemDasRecusasDoCongelamentoTests
 
         (Result resposta, IEnumerable<object> eventos) = await cenario.ExecutarAsync();
 
-        resposta.Errors.Select(static e => e.Error.Code).Should().Equal(CausasDo(defeito));
+        IReadOnlyList<string> causas = defeito == DefeitoDoCongelamento.TiposDeAtoCongelados
+            ? [.. CausasDo(defeito), .. CausasDo(defeito)]
+            : CausasDo(defeito);
+        resposta.Errors.Select(static e => e.Error.Code).Should().Equal(causas);
         eventos.Should().BeEmpty();
         await cenario.Servicos.NadaFoiGravadoAsync();
         cenario.AfirmarQueNaoTransitou();

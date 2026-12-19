@@ -106,10 +106,10 @@ public sealed class ConferenciaDoCalendarioVigenteTests
 
     private static ProcessoSeletivo ProcessoSemConvencaoComRecurso(UnidadePrazo unidade)
     {
-        ProcessoSeletivo processo = ProcessoConformeFactory.Criar();
+        ProcessoSeletivo processo = ProcessoConformeFactory.Criar(declararConvencao: false);
         IReadOnlyList<FaseCronograma> fases = CronogramaComRecurso(unidade);
         FormularioDeTeste.TrocarCronograma(processo, fases).IsSuccess.Should().BeTrue();
-        ApoioConformidadePublicabilidadeEstrutural.DeclararFormularioDoRecurso(processo, fases.Single(f => f.RegraRecurso is not null));
+        ApoioConformidadePublicabilidadeEstrutural.DeclararFormularioDoRecurso(processo, fases.Single(f => f.Codigo == "RESULTADO_PRELIMINAR"));
 
         return processo;
     }
@@ -155,7 +155,7 @@ public sealed class ConferenciaDoCalendarioVigenteTests
     [Fact(DisplayName = "Processo sem fase que aceite recurso publica sem calendário vigente")]
     public void SemRecurso_NaoExigeCalendario()
     {
-        ProcessoSeletivo processo = ProcessoConformeFactory.Criar();
+        ProcessoSeletivo processo = ProcessoConformeFactory.Criar(fase: ProcessoConformeFactory.FaseSemRecurso());
 
         Result<VersaoConfiguracao> resultado = Publicar(processo, SemCalendario);
 
@@ -214,7 +214,7 @@ public sealed class ConferenciaDoCalendarioVigenteTests
 
             FalhaDoCalendarioVigente: new DomainError("CalendarioVigente.FormaTerritorialInvalida", "incoerente"));
 
-        ProcessoSeletivo semRecurso = ProcessoConformeFactory.Criar();
+        ProcessoSeletivo semRecurso = ProcessoConformeFactory.Criar(fase: ProcessoConformeFactory.FaseSemRecurso());
 
         Publicar(semRecurso, contexto).IsSuccess.Should().BeTrue(
             "o processo não tem contagem que distinga dia útil — o dado quebrado não é dele");

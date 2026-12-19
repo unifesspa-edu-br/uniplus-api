@@ -30,7 +30,7 @@ public sealed class AvaliacaoIniciadaNoLugarDasFasesIniciadasTests : IClassFixtu
     {
         (Guid daFaseId, FaseCronograma fase, _) = await _cenario.PublicadoAsync("PS ato produz a fase", Abertura);
         (Guid daEtapaId, FaseCronograma outraFase, EtapaProcesso etapa) = await _cenario.PublicadoAsync("PS ato da etapa nao produz a fase", Abertura);
-        await _cenario.SemearAtoAsync(daFaseId, IdentidadeDoItemDoEdital.DaFase(fase, fase.Produtos.Single()));
+        await _cenario.SemearAtoAsync(daFaseId, IdentidadeDoItemDoEdital.DaFase(fase, fase.Produtos.Single(p => p.Papel == PapelDaPublicacaoPrevista.Definitivo)));
         await _cenario.SemearAtoAsync(daEtapaId, IdentidadeDoItemDoEdital.DaEtapa(etapa, ProdutoDaEtapa.Criar("RESULTADO_CLASSIFICACAO", PapelDaPublicacaoPrevista.Definitivo)));
 
         FasesIniciadas daFase = await _cenario.IniciadasAsync(daFaseId, DateTimeOffset.UtcNow);
@@ -86,7 +86,7 @@ public sealed class AvaliacaoIniciadaNoLugarDasFasesIniciadasTests : IClassFixtu
     {
         (Guid processoId, FaseCronograma fase, _) = await _cenario.PublicadoAsync("PS ato posterior ao instante", Abertura);
         DateTimeOffset antesDoAto = DateTimeOffset.UtcNow;
-        await _cenario.SemearAtoAsync(processoId, IdentidadeDoItemDoEdital.DaFase(fase, fase.Produtos.Single()));
+        await _cenario.SemearAtoAsync(processoId, IdentidadeDoItemDoEdital.DaFase(fase, fase.Produtos.Single(p => p.Papel == PapelDaPublicacaoPrevista.Definitivo)));
         LugarDaDecisao lugar = LugarDaDecisao.DaFase(fase.TipoFaseOrigemId);
 
         FasesIniciadas noPassado = await _cenario.IniciadasAsync(processoId, antesDoAto);

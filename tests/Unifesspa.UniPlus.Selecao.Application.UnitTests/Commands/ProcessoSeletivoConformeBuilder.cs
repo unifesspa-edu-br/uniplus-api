@@ -37,7 +37,7 @@ internal static class ProcessoSeletivoConformeBuilder
             coletaSolicitacaoIsencao: false),
         new DecisoesDeCronogramaDaFase(
             Ordem: 1, Inicio: new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero), Fim: new DateTimeOffset(2026, 1, 31, 0, 0, 0, TimeSpan.Zero), UnidadeResponsavel: unidadeDaFase ?? UnidadesDeTeste.Ceps),
-        HomologacaoDasInscricoesDeTeste.PublicacoesDaFaseQueHomologa() with { RegraDeHomologacao = regraDeHomologacao ?? HomologacaoDasInscricoesDeTeste.RegraSemCondicao() },
+        HomologacaoDasInscricoesDeTeste.PublicacoesDaFaseQueHomologa(prazoDoCatalogo: RegrasDoCatalogoDeTeste.PrazoContadoDaPublicacaoDoAto.Referencia(), procedimentoDoCatalogo: RegrasDoCatalogoDeTeste.Recorrecao.Referencia()) with { RegraDeHomologacao = regraDeHomologacao ?? HomologacaoDasInscricoesDeTeste.RegraSemCondicao() },
         [BancasDeTeste.DaHomologacaoDasInscricoesDaFase(), .. bancasRequeridas]).Value!;
 
     public static ProcessoSeletivo Criar(string nome, out Guid faseId) => Criar(nome, [], out faseId);
@@ -65,6 +65,7 @@ internal static class ProcessoSeletivoConformeBuilder
         DefinirClassificacaoImportada(processo);
 
         FaseCronograma fase = FaseDeResultadoFinal(bancasDaFase, regraDeHomologacao, unidadeDaFase);
+        DeclararConvencaoSeNecessaria(processo, fase);
         processo.DefinirCronogramaFases([fase], [], ConferenciasDaFase(fase)).IsSuccess.Should().BeTrue();
         faseId = fase.Id;
 
@@ -72,7 +73,16 @@ internal static class ProcessoSeletivoConformeBuilder
         DefinirTaxaSemCobranca(processo);
 
         FormularioDeTeste.GarantirFormularioDeInscricaoPropria(processo);
+        FormularioDoRecursoDeTeste.Definir(processo, fase.Id);
         return processo;
+    }
+
+    private static void DeclararConvencaoSeNecessaria(ProcessoSeletivo processo, FaseCronograma fase)
+    {
+        if (fase.RegraRecurso is not null && processo.AlgoritmoContagemPrazo is null)
+        {
+            processo.DefinirAlgoritmoContagemPrazo(RegrasDoCatalogoDeTeste.AvancaDataUtil.Referencia()).IsSuccess.Should().BeTrue();
+        }
     }
 
     private static ProcessoSeletivo NovoProcessoComDistribuicao(string nome, bool comAtendimento)

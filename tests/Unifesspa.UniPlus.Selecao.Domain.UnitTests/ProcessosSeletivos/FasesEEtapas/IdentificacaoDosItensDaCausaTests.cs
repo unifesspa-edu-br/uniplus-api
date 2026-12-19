@@ -92,9 +92,9 @@ public sealed class IdentificacaoDosItensDaCausaTests
         FormularioDeTeste.GarantirFormulario(processo, PapelDoFormularioDeTeste.Habilitacao);
         ConfiguracaoDeclarada configuracao = processo.Declaracao();
 
-        configuracao.Coleta.Formularios.Select(static f => f.Codigo.Valor).Should().Equal("HABILITACAO", "INSCRICAO");
-        Identificar(configuracao, "formularios[0].codigo", "formularios[1].codigo")
-            .Select(static causa => causa.Identificadores!.Single().Identificador).Should().Equal("HABILITACAO", "INSCRICAO");
+        configuracao.Coleta.Formularios.Select(static f => f.Codigo.Valor).Should().Equal("HABILITACAO", "INSCRICAO", "RECURSO_RESULTADO");
+        Identificar(configuracao, "formularios[0].codigo", "formularios[1].codigo", "formularios[2].codigo")
+            .Select(static causa => causa.Identificadores!.Single().Identificador).Should().Equal("HABILITACAO", "INSCRICAO", "RECURSO_RESULTADO");
     }
 
     [Fact(DisplayName = "A causa em uma fase leva o código do tipo de fase dela")]

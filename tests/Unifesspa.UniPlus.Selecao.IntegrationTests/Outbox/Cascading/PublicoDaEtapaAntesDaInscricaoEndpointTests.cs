@@ -38,12 +38,23 @@ public sealed class PublicoDaEtapaAntesDaInscricaoEndpointTests(CascadingFixture
             {
                 Nome = $"Público antes da inscrição {Guid.CreateVersion7()}",
                 ComDadosDaInscricao = true,
-                ColetaSolicitacaoIsencao = true,
-                InicioDaFaseDeResultado = new DateTimeOffset(2026, 3, 1, 0, 0, 0, TimeSpan.Zero),
-                FimDasInscricoes = new DateTimeOffset(2026, 3, 7, 0, 0, 0, TimeSpan.Zero),
-                FasesAdicionais = [FaseDeInscricao(mesmoMomento)],
+                OrdemDaFaseDeResultado = 3,
+                CodigoDaFaseDaEtapa = "ISENCAO",
+                InicioDaFaseDeResultado = new DateTimeOffset(2026, 3, 21, 0, 0, 0, TimeSpan.Zero),
+                FimDasInscricoes = new DateTimeOffset(2026, 3, 27, 0, 0, 0, TimeSpan.Zero),
+                FasesAdicionais = [FaseDeIsencao(), FaseDeInscricao(mesmoMomento)],
             });
         return (processo.Id, documento.Id);
+    }
+
+    private static FaseCronograma FaseDeIsencao()
+    {
+        OrigemDoTipoDeFase origem = OrigensDoTipoDeFaseDeTeste.Da(
+            Guid.CreateVersion7(), "ISENCAO", OrigemDataFase.NoEdital, agrupaEtapas: true,
+            permitePedidoDeReenvio: false, coletaInscricao: false, coletaSolicitacaoIsencao: true);
+        return FaseDoCronogramaPublicavelDeTeste.Criar(origem, 1,
+            new DateTimeOffset(2026, 3, 1, 0, 0, 0, TimeSpan.Zero),
+            new DateTimeOffset(2026, 3, 7, 0, 0, 0, TimeSpan.Zero));
     }
 
     private static FaseCronograma FaseDeInscricao(bool mesmoMomento)

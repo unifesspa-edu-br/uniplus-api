@@ -150,7 +150,8 @@ public sealed class CodigoERotuloNaColetaDoProcessoTests
 
         processo.DefinirFormulario(PapelDoFormularioDeTeste.Inscricao, faseDaInscricao, null, paginas).IsSuccess.Should().BeTrue();
 
-        return ProjecaoDaColeta.ProjetarFormularios(processo, QuantidadesDosDadosDoProcessoDeTeste(processo)).Single().Paginas;
+        return ProjecaoDaColeta.ProjetarFormularios(processo, QuantidadesDosDadosDoProcessoDeTeste(processo))
+            .Single(f => f.Codigo == FormularioDeTeste.DaInscricao(processo).Codigo.Valor).Paginas;
     }
 
     private static PaginaDoFormulario Bloco(BlocoSistema bloco, int ordem) =>

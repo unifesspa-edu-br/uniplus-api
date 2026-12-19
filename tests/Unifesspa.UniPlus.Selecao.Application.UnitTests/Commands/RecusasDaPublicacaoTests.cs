@@ -229,7 +229,6 @@ public sealed class RecusasDaPublicacaoTests
                     .ComTiposDeAto(tipoDeAtoReader)
                     .ComObrigatoriedadesLegais(ObrigatoriedadesSemRegraVigente())
                     .ComCatalogoDeDados(CadastrosVivos.CatalogoDeDados())
-                    .ComCalendario(Substitute.For<ICalendarioVigenteReader>())
                     .ComRelogio(TimeProvider.System);
         }
 

@@ -26,6 +26,7 @@ public sealed class EnvelopeLidoConjuntosOrdenadosTests
     public void RoundTrip_SeisConjuntosDaIssue1067Povoados_PreservaSequenciaImediatamenteDecodificada()
     {
         (ProcessoSeletivo processo, FaseCronograma fase) = ProcessoDeInscricao("PS Seis Conjuntos");
+        FormularioDoRecursoDeTeste.Definir(processo, fase.Id);
         DefinirRegraComOcorrenciasEFormatos(processo, fase);
         EntradaCanonicalizacao entrada = EntradaDosSeisConjuntos(processo);
         SnapshotCanonico congelado = new SnapshotPublicacaoCanonicalizer().Canonicalizar(entrada);
@@ -40,7 +41,7 @@ public sealed class EnvelopeLidoConjuntosOrdenadosTests
     private static EntradaCanonicalizacao EntradaDosSeisConjuntos(ProcessoSeletivo processo) =>
         new(
             processo, DadosDeEditalDoEnvelope(), "3333333333333333333333333333333333333333333333333333333333333333", FusoInstitucional.ZoneId,
-            null, ConformidadeComArgumentosEmOrdemNaoAlfabetica(), new DadosDeCatalogoDaConfiguracaoPublicada(MetadadosDadosCongelados: MetadadosComValoresEmOrdemNaoAlfabetica(),
+            null, ConformidadeComArgumentosEmOrdemNaoAlfabetica(), new DadosDeCatalogoDaConfiguracaoPublicada(CalendarioDiasUteis: ExemploDeProcessoSeletivoDadosDoEdital.CalendarioRico(), MetadadosDadosCongelados: MetadadosComValoresEmOrdemNaoAlfabetica(),
             ValoresSelecionaveisCongelados: CatalogoDoConjuntoBasico.ComValoresCongelados(),
             TiposDeAtoCongelados: TiposDeAtoCongeladosDeTeste.Dos(processo), DadosDerivadosCongelados: DadosDerivadosCongeladosDeTeste.Padrao));
 

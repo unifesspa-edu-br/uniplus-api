@@ -109,6 +109,7 @@ public sealed class ConformidadePublicabilidadeEstruturalTests
         processo.DefinirDistribuicaoVagas([DistribuicaoAmpla(10)], DadosDeModalidadeDeTeste.DoCatalogo).IsSuccess.Should().BeTrue();
         ProcessoConformeFactory.DefinirPreenchimento(processo);
         processo.DefinirClassificacao(ClassificacaoImportada()).IsSuccess.Should().BeTrue();
+        ContagemDePrazosDeTeste.DeclararConvencao(processo);
         return processo;
     }
 

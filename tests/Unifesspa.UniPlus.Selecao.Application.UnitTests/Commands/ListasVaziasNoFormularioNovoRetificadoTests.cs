@@ -93,9 +93,9 @@ public sealed class ListasVaziasNoFormularioNovoRetificadoTests
         JsonObject documento = Documento(cenario);
         documento["formularios"] = new JsonArray(new JsonObject
         {
-            ["codigo"] = cenario.Processo.Formularios.Single().Codigo.Valor,
+            ["codigo"] = FormularioDeTeste.DaInscricao(cenario.Processo).Codigo.Valor,
             ["faseChave"] = cenario.Processo.CronogramaFases.Single().Chave.Valor,
-        });
+        }, new JsonObject { ["codigo"] = HomologacaoDasInscricoesDeTeste.FormularioDoRecurso });
         return documento;
     }
 

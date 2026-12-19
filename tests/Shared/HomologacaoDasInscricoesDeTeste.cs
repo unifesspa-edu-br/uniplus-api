@@ -16,6 +16,7 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 internal static class HomologacaoDasInscricoesDeTeste
 {
     internal const string ResultadoDaFase = "RESULTADO_CLASSIFICACAO";
+    internal const string FormularioDoRecurso = "RECURSO_RESULTADO";
     internal const string MotivoSemResultadoNoInep = "SEM_RESULTADO_INEP";
     internal const string CodigoDaConfirmacaoDoInep = "RESULTADO_NO_RETORNO_DO_INEP";
 
@@ -35,7 +36,20 @@ internal static class HomologacaoDasInscricoesDeTeste
     /// o resultado dela.
     /// </summary>
     internal static PublicacoesDaFase PublicacoesDaFaseQueHomologa(
-        IReadOnlyList<ProdutoDaFase>? produtos = null, RegraRecursoFase? regraRecurso = null, string resultado = ResultadoDaFase, int edicaoDoExame = 2026, bool comConfirmacaoDoInep = false) => new(
+        IReadOnlyList<ProdutoDaFase>? produtos = null, RegraRecursoFase? regraRecurso = null, string resultado = ResultadoDaFase, int edicaoDoExame = 2026, bool comConfirmacaoDoInep = false, ReferenciaRegra? prazoDoCatalogo = null, ReferenciaRegra? procedimentoDoCatalogo = null)
+    {
+        if (produtos is null && regraRecurso is null)
+        {
+            return PublicacoesDaFaseQueHomologaComRecurso(resultado, prazoDoCatalogo, procedimentoDoCatalogo,
+                FormularioDoRecurso, comConfirmacaoDoInep, edicaoDoExame);
+        }
+
+        return CriarPublicacoes(produtos, regraRecurso, resultado, edicaoDoExame, comConfirmacaoDoInep);
+    }
+
+    private static PublicacoesDaFase CriarPublicacoes(
+        IReadOnlyList<ProdutoDaFase>? produtos, RegraRecursoFase? regraRecurso, string resultado, int edicaoDoExame, bool comConfirmacaoDoInep) =>
+        new(
             produtos ?? [ProdutoDaFase.Criar(resultado, PapelDaPublicacaoPrevista.Definitivo)],
             regraRecurso,
             TiposDeDecisao,
@@ -47,18 +61,30 @@ internal static class HomologacaoDasInscricoesDeTeste
     /// </summary>
     internal static PublicacoesDaFase PublicacoesDaFaseQueHomologaComRecurso(
         string resultado = ResultadoDaFase, ReferenciaRegra? prazoDoCatalogo = null, ReferenciaRegra? procedimentoDoCatalogo = null, string? formularioCodigo = null,
-        bool comConfirmacaoDoInep = false)
+        bool comConfirmacaoDoInep = false, int edicaoDoExame = 2026, (IReadOnlyList<ProdutoDaFase>? Produtos, RegraRecursoFase? Regra) informados = default)
     {
-        Guid preliminarId = Guid.CreateVersion7();
+        List<ProdutoDaFase> completos = [.. informados.Produtos ?? []];
+        ProdutoDaFase preliminar = CompletarProdutos(completos, resultado);
 
-        return PublicacoesDaFaseQueHomologa(
-            [
-                ProdutoDaFase.Reidratar(preliminarId, resultado, PapelDaPublicacaoPrevista.Preliminar),
-                ProdutoDaFase.Criar(resultado, PapelDaPublicacaoPrevista.Definitivo),
-            ],
-            RegraDeRecurso(preliminarId, prazoDoCatalogo, procedimentoDoCatalogo, formularioCodigo),
+        return CriarPublicacoes(
+            completos,
+            informados.Regra ?? RegraDeRecurso(preliminar.Id, prazoDoCatalogo, procedimentoDoCatalogo, formularioCodigo),
             resultado,
+            edicaoDoExame,
             comConfirmacaoDoInep: comConfirmacaoDoInep);
+    }
+
+    private static ProdutoDaFase CompletarProdutos(List<ProdutoDaFase> produtos, string resultado)
+    {
+        ProdutoDaFase? preliminar = produtos.FirstOrDefault(p => p.AtoCodigo == resultado && p.Papel == PapelDaPublicacaoPrevista.Preliminar);
+        if (preliminar is null)
+        {
+            preliminar = ProdutoDaFase.Criar(resultado, PapelDaPublicacaoPrevista.Preliminar);
+            produtos.Add(preliminar);
+        }
+        if (!produtos.Any(p => p.AtoCodigo == resultado && p.Papel == PapelDaPublicacaoPrevista.Definitivo))
+            produtos.Add(ProdutoDaFase.Criar(resultado, PapelDaPublicacaoPrevista.Definitivo));
+        return preliminar;
     }
 
     /// <summary>A fase que homologa as inscrições de quem importa os candidatos, com o ciclo de recurso completo, na ordem dada.</summary>

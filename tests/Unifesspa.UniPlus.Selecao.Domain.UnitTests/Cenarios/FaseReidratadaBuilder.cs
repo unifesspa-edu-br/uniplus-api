@@ -18,6 +18,7 @@ internal sealed class FaseReidratadaBuilder
     private IReadOnlyList<string?> _tiposDeDecisao;
     private IReadOnlyList<BancaRequerida> _bancas;
     private IReadOnlyList<string>? _assinantes;
+    private RegraRecursoFase? _regraRecurso;
 
     private FaseReidratadaBuilder(FaseCronograma fase)
     {
@@ -28,6 +29,7 @@ internal sealed class FaseReidratadaBuilder
         _tiposDeDecisao = [.. fase.TiposDeDecisao.Select(static tipo => tipo.Codigo())];
         _bancas = [.. fase.BancasRequeridas];
         _assinantes = fase.Assinantes?.Codigos;
+        _regraRecurso = fase.RegraRecurso;
     }
 
     internal static FaseReidratadaBuilder De(FaseCronograma fase)
@@ -53,6 +55,12 @@ internal sealed class FaseReidratadaBuilder
         return this;
     }
 
+    internal FaseReidratadaBuilder SemRegraDeRecurso()
+    {
+        _regraRecurso = null;
+        return this;
+    }
+
     internal FaseReidratadaBuilder ComTiposDeDecisao(params TipoMotivoDeDecisao[] tipos)
     {
         _tiposDeDecisao = [.. tipos.Select(static tipo => tipo.Codigo())];
@@ -67,6 +75,12 @@ internal sealed class FaseReidratadaBuilder
         return this;
     }
 
+    internal FaseReidratadaBuilder ComBancas(params BancaRequerida[] bancas)
+    {
+        _bancas = bancas;
+        return this;
+    }
+
     internal FaseReidratadaBuilder ComAssinantes(params string[] assinantes)
     {
         _assinantes = assinantes;
@@ -74,7 +88,7 @@ internal sealed class FaseReidratadaBuilder
     }
 
     // A reidratação recusa a âncora sem produto; a fase que o documento entrega sem produto passa pela adoção, que não a confere.
-    internal FaseCronograma Montar() => _produtos.Count == 0 && _fase.RegraRecurso is not null ? Adotar() : Reidratar();
+    internal FaseCronograma Montar() => _produtos.Count == 0 && _regraRecurso is not null ? Adotar() : Reidratar();
 
     private FaseCronograma Reidratar() =>
         FaseCronograma.Reidratar(_fase.Chave, _fase.Id, Origem(), Decisoes(), Publicacoes(), _bancas, _assinantes);
@@ -91,5 +105,5 @@ internal sealed class FaseReidratadaBuilder
         new(_fase.Ordem, _inicio, _fim, _fase.UnidadeResponsavel) { NoMesmoMomentoDaAnterior = _fase.NoMesmoMomentoDaAnterior };
 
     private PublicacoesDaFase Publicacoes() =>
-        new(_produtos, _fase.RegraRecurso, _tiposDeDecisao, _fase.RegraDeHomologacao);
+        new(_produtos, _regraRecurso, _tiposDeDecisao, _fase.RegraDeHomologacao);
 }

@@ -50,7 +50,6 @@ public static class ProcessoSeletivoErrorCodes
     public const string ImportacaoExternaSemHomologacaoDasInscricoes = "ProcessoSeletivo.ImportacaoExternaSemHomologacaoDasInscricoes";
 
     /// <summary>Importação externa cuja fase que homologa as inscrições não tem o período de recurso entre o preliminar e o definitivo.</summary>
-    public const string ImportacaoExternaSemJanelaDeRecurso = "ProcessoSeletivo.ImportacaoExternaSemJanelaDeRecurso";
 
     /// <summary>A fase que homologa as inscrições não prevê a banca de homologação das inscrições, nela nem nas etapas dela.</summary>
     public const string HomologacaoDasInscricoesSemBanca = "ProcessoSeletivo.HomologacaoDasInscricoesSemBanca";

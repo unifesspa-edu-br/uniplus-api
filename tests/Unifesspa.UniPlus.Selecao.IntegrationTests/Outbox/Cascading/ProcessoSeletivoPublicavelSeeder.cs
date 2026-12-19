@@ -40,14 +40,10 @@ internal static partial class ProcessoSeletivoPublicavelSeeder
     // recomputado, só precisa satisfazer o formato).
     private static readonly string HashFixo = string.Concat(Enumerable.Repeat("ab01234567", 7))[..64];
 
-    // O que a fase única declara decidir: os motivos escolhidos nela nos testes são deste tipo, e o motivo só vale no lugar que
-    // declara o tipo dele.
-    private static readonly string[] TiposDeDecisaoDaFaseUnica = [TipoMotivoDeDecisao.HomologacaoDasInscricoes.Codigo()];
-
     /// <summary>A fase que coleta a inscrição, agrupa as etapas e publica o resultado que homologa as inscrições.</summary>
     internal static FaseCronograma FaseDeResultadoFinal(OpcoesDoProcessoSeletivoPublicavel opcoes, Dictionary<string, ReferenciaRegra>? regras = null) => FaseCronograma.Criar(Unifesspa.UniPlus.Kernel.Domain.ValueObjects.ChaveLocal.Criar("fase_resultado_final").Value!,
         OrigensDoTipoDeFaseDeTeste.Da(
-            origemId: opcoes.OrigemDaFaseDeResultado ?? Guid.CreateVersion7(), codigo: "RESULTADO_FINAL", origemData: OrigemDataFase.NoEdital, agrupaEtapas: !opcoes.SemEtapas && !opcoes.ConfirmaORetornoDoInep, permitePedidoDeReenvio: false, coletaInscricao: !opcoes.ConfirmaORetornoDoInep && (opcoes.ComInscricaoNaFaseDeResultado || (opcoes.Origem == OrigemCandidatos.InscricaoPropria && !opcoes.ComDadosDaInscricao)),
+            origemId: opcoes.OrigemDaFaseDeResultado ?? Guid.CreateVersion7(), codigo: "RESULTADO_FINAL", origemData: OrigemDataFase.NoEdital, agrupaEtapas: !opcoes.SemEtapas && !opcoes.ConfirmaORetornoDoInep && (opcoes.CodigoDaFaseDaEtapa is null or "RESULTADO_FINAL"), permitePedidoDeReenvio: false, coletaInscricao: !opcoes.ConfirmaORetornoDoInep && (opcoes.ComInscricaoNaFaseDeResultado || (opcoes.Origem == OrigemCandidatos.InscricaoPropria && !opcoes.ComDadosDaInscricao)),
             coletaSolicitacaoIsencao: opcoes.ColetaSolicitacaoIsencao),
         new DecisoesDeCronogramaDaFase(
             Ordem: opcoes.ConfirmaORetornoDoInep ? 3 : opcoes.OrdemDaFaseDeResultado, Inicio: opcoes.ConfirmaORetornoDoInep && !opcoes.ImportacaoDoInepJaEncerrada ? new DateTimeOffset(2101, 1, 1, 0, 0, 0, TimeSpan.Zero) : opcoes.InicioDaFaseDeResultado ?? new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero), Fim: opcoes.ConfirmaORetornoDoInep && !opcoes.ImportacaoDoInepJaEncerrada ? new DateTimeOffset(2101, 1, 31, 0, 0, 0, TimeSpan.Zero) : opcoes.FimDasInscricoes ?? new DateTimeOffset(2026, 1, 31, 0, 0, 0, TimeSpan.Zero), UnidadeResponsavel: opcoes.UnidadeResponsavel ?? UnidadesDeTeste.Ceps),
@@ -94,31 +90,21 @@ internal static partial class ProcessoSeletivoPublicavelSeeder
     }
 
     private static PublicacoesDaFase PublicacoesDaFaseDeResultado(
-        OpcoesDoProcessoSeletivoPublicavel opcoes, Dictionary<string, ReferenciaRegra>? regras) =>
-        opcoes.ComCicloDeRecurso
-            ? HomologacaoDasInscricoesDeTeste.PublicacoesDaFaseQueHomologaComRecurso(
-                prazoDoCatalogo: regras?[RegraDePrazoDoRecurso.ContadoDaPublicacaoDoAto.Codigo()],
-                procedimentoDoCatalogo: regras?[RegraDeProcedimentoDoRecurso.Recorrecao.Codigo()],
-                formularioCodigo: "RECURSO_RESULTADO",
-                comConfirmacaoDoInep: opcoes.ConfirmaORetornoDoInep)
-            : new PublicacoesDaFase(
-            Produtos: opcoes.ProdutosDaFase ?? [ProdutoDaFase.Criar(HomologacaoDasInscricoesDeTeste.ResultadoDaFase, PapelDaPublicacaoPrevista.Definitivo)],
-            RegraRecurso: opcoes.RegraDeRecursoDaFase,
-            TiposDeDecisao: TiposDeDecisaoDaFaseUnica,
-            RegraDeHomologacao: RegraDeHomologacaoDaFaseUnica(opcoes));
-
-    // A confirmação do INEP só vale em processo com etapa de nota do ENEM; nos demais a regra homologa toda inscrição enviada.
-    private static RegraDeHomologacaoDasInscricoes RegraDeHomologacaoDaFaseUnica(OpcoesDoProcessoSeletivoPublicavel opcoes)
+        OpcoesDoProcessoSeletivoPublicavel opcoes, Dictionary<string, ReferenciaRegra>? regras)
     {
         string resultado = opcoes.ProdutosDaFase is { Count: > 0 } ? opcoes.ProdutosDaFase[0].AtoCodigo : HomologacaoDasInscricoesDeTeste.ResultadoDaFase;
-
-        return opcoes.ConfirmaORetornoDoInep
-            ? HomologacaoDasInscricoesDeTeste.Regra(resultado, opcoes.EdicaoDoExameDaRegraDeHomologacao)
-            : HomologacaoDasInscricoesDeTeste.RegraSemCondicao(resultado);
+        return opcoes.ComCicloDeRecurso
+            ? HomologacaoDasInscricoesDeTeste.PublicacoesDaFaseQueHomologaComRecurso(resultado,
+                regras?[RegraDePrazoDoRecurso.ContadoDaPublicacaoDoAto.Codigo()], regras?[RegraDeProcedimentoDoRecurso.Recorrecao.Codigo()],
+                HomologacaoDasInscricoesDeTeste.FormularioDoRecurso, opcoes.ConfirmaORetornoDoInep,
+                opcoes.EdicaoDoExameDaRegraDeHomologacao, (opcoes.ProdutosDaFase, opcoes.RegraDeRecursoDaFase))
+            : HomologacaoDasInscricoesDeTeste.PublicacoesDaFaseQueHomologa(
+                opcoes.ProdutosDaFase ?? [ProdutoDaFase.Criar(HomologacaoDasInscricoesDeTeste.ResultadoDaFase, PapelDaPublicacaoPrevista.Definitivo)],
+                opcoes.RegraDeRecursoDaFase, resultado, opcoes.EdicaoDoExameDaRegraDeHomologacao, opcoes.ConfirmaORetornoDoInep);
     }
 
     // O período de recurso conta em dias úteis: quem o declara precisa do calendário de dias úteis vigente no cadastro.
-    private static async Task GarantirCalendarioVigenteDoRecursoAsync(UniPlusDbContext db, OpcoesDoProcessoSeletivoPublicavel opcoes)
+    internal static async Task GarantirCalendarioVigenteDoRecursoAsync(UniPlusDbContext db, OpcoesDoProcessoSeletivoPublicavel opcoes)
     {
         if (!opcoes.ComCicloDeRecurso || await db.Set<CalendarioDiasUteis>().AnyAsync(static calendario => calendario.Vigente))
         {
@@ -293,7 +279,7 @@ internal static partial class ProcessoSeletivoPublicavelSeeder
     {
         Result etapasResult = processo.DefinirEtapas([
             EtapaProcesso.Criar(Unifesspa.UniPlus.Kernel.Domain.ValueObjects.ChaveLocal.Criar("etapa_prova_objetiva").Value!,
-                new IdentificacaoDaEtapa(Nome: "Prova Objetiva", Carater: CaraterEtapa.Classificatoria, TipoEtapa: TipoEtapaSnapshot.Criar(Guid.CreateVersion7(), "PROVA_OBJETIVA", "Prova Objetiva", admitePontuacao: true, admiteEliminacao: true, notaDeOrigemNoEnem: false, exigeCorrecaoIndependente: false).Value!, Ordem: 1, FaseCodigo: opcoes.ConfirmaORetornoDoInep ? "IMPORTACAO_NOTAS_INEP" : "RESULTADO_FINAL"),
+                new IdentificacaoDaEtapa(Nome: "Prova Objetiva", Carater: CaraterEtapa.Classificatoria, TipoEtapa: TipoEtapaSnapshot.Criar(Guid.CreateVersion7(), "PROVA_OBJETIVA", "Prova Objetiva", admitePontuacao: true, admiteEliminacao: true, notaDeOrigemNoEnem: false, exigeCorrecaoIndependente: false).Value!, Ordem: 1, FaseCodigo: opcoes.CodigoDaFaseDaEtapa ?? (opcoes.ConfirmaORetornoDoInep ? "IMPORTACAO_NOTAS_INEP" : "RESULTADO_FINAL")),
                 new DeclaracaoDaAvaliacaoDaEtapa(Peso: 1m, NotaMinima: null, NotaMaxima: 10m, PassoDoLancamento: null, FormaDeAvaliacao: FormaDeAvaliacao.Objetiva, RegraConsolidacao: null, EscalaDeAtendimento: null)).Value!,
             .. opcoes.EtapasAdicionais,
         ], new([]));
@@ -341,7 +327,7 @@ internal sealed record OpcoesDoProcessoSeletivoPublicavel
     public bool ComBancaDeImportacaoDeCandidatos { get; init; }
 
     /// <summary>Faz a fase de resultado publicar o resultado preliminar e o definitivo, com o período de recurso e a banca de recursos, como o processo de resultado importado exige.</summary>
-    public bool ComCicloDeRecurso { get; init; }
+    public bool ComCicloDeRecurso { get; init; } = true;
 
     /// <summary>No processo de resultado importado a fase de resultado não coleta inscrição; com isto ela coleta, para o teste que a recusa.</summary>
     public bool ComInscricaoNaFaseDeResultado { get; init; }
@@ -367,6 +353,7 @@ internal sealed record OpcoesDoProcessoSeletivoPublicavel
     public Guid? UnidadeAdministradoraOrigemId { get; init; }
     public DateTimeOffset? FimDasInscricoes { get; init; }
     public DateTimeOffset? InicioDaFaseDeResultado { get; init; }
+    public string? CodigoDaFaseDaEtapa { get; init; }
     public Guid? ProcessoSeletivoId { get; init; }
 
     /// <summary>A posição da fase de resultado no cronograma; a das fases adicionais é a que elas mesmas declaram.</summary>

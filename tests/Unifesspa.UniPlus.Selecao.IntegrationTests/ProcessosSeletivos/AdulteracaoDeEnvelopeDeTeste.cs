@@ -44,6 +44,8 @@ internal static class AdulteracaoDeEnvelopeDeTeste
     {
         ProcessoSeletivo processo = EnvelopeDeReferencia.ProcessoDeReferencia(comRequisitosDaPublicacao: true);
         PreenchimentoFederalDeTeste.DeclararConformeDistribuicao(processo);
+        ContagemDePrazosDeTeste.DeclararConvencao(processo);
+        FormularioDoRecursoDeTeste.Definir(processo, processo.CronogramaFases.Single().Id);
         DadosEdital dados = EnvelopeDeReferencia.DadosDeReferencia();
         SnapshotCanonico congelado = CongelarReferencia(processo, dados);
 
@@ -85,13 +87,13 @@ internal static class AdulteracaoDeEnvelopeDeTeste
     }
 
     private static SnapshotCanonico CongelarReferencia(ProcessoSeletivo processo, DadosEdital dados) =>
-        new SnapshotPublicacaoCanonicalizer().Canonicalizar(new EntradaCanonicalizacao(processo, dados, EnvelopeDeReferencia.HashFixo, FusoInstitucional.ZoneId, Retificacao: null, Conformidade: null, DadosDeCatalogo: new DadosDeCatalogoDaConfiguracaoPublicada(MetadadosDadosCongelados: EnvelopeDeReferencia.MetadadosDadosDeReferencia(), ValoresSelecionaveisCongelados: EnvelopeDeReferencia.ValoresSelecionaveisDeReferencia(), TiposDeAtoCongelados: TiposDeAtoCongeladosDeTeste.Dos(processo), DadosDerivadosCongelados: DadosDerivadosCongeladosDeTeste.Padrao)));
+        new SnapshotPublicacaoCanonicalizer().Canonicalizar(new EntradaCanonicalizacao(processo, dados, EnvelopeDeReferencia.HashFixo, FusoInstitucional.ZoneId, Retificacao: null, Conformidade: null, DadosDeCatalogo: new DadosDeCatalogoDaConfiguracaoPublicada(CalendarioDiasUteis: ExemploDeProcessoSeletivoDadosDoEdital.CalendarioRico(), MetadadosDadosCongelados: EnvelopeDeReferencia.MetadadosDadosDeReferencia(), ValoresSelecionaveisCongelados: EnvelopeDeReferencia.ValoresSelecionaveisDeReferencia(), TiposDeAtoCongelados: TiposDeAtoCongeladosDeTeste.Dos(processo), DadosDerivadosCongelados: DadosDerivadosCongeladosDeTeste.Padrao)));
 
     private static VersaoConfiguracao PublicarSobreBytes(
         ProcessoSeletivo processo, DadosEdital dados, SnapshotCanonico congelado, byte[] bytes)
     {
         Result<VersaoConfiguracao> publicacao = processo.Publicar(
-            new CenarioDeCongelamento { Dados = dados, Documento = new DocumentoCongelado(bytes, congelado.SchemaVersion, congelado.AlgoritmoHash, EnvelopeDeReferencia.HashFixo), AtorUsuarioContaId = ExemploDeProcessoSeletivo.Ator, Contagem = ExemploDeProcessoSeletivoDadosDoEdital.ContextoRico() });
+            new CenarioDeCongelamento { Dados = dados, Documento = new DocumentoCongelado(bytes, congelado.SchemaVersion, congelado.AlgoritmoHash, EnvelopeDeReferencia.HashFixo), AtorUsuarioContaId = ExemploDeProcessoSeletivo.Ator, Contagem = ContagemDePrazosDeTeste.ComCalendarioVigente });
         publicacao.IsSuccess.Should().BeTrue(publicacao.Error?.Message);
         processo.ClearDomainEvents();
 

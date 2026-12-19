@@ -143,7 +143,7 @@ public sealed class CodigosCitadosNoDocumentoTests
     public void NasInclusoes_FormulariosNovos_CitaApenasDadosEVersoesNovas()
     {
         ConfiguracaoDeclarada configuracao = PublicacaoDeTeste.NovoProcessoConforme().Declaracao();
-        string mantido = configuracao.Coleta.Formularios.Single().Codigo.Valor;
+        string mantido = configuracao.Coleta.Formularios.Single(f => f.Codigo.Valor != "RECURSO_RESULTADO").Codigo.Valor;
         DeclaracoesDoDocumento documento = new(Identificacao, [])
         {
             Formularios = [Formulario(0, mantido, "DADO_MANTIDO", "TERMO_MANTIDO"), Formulario(1, "NOVO", "DADO_NOVO", "TERMO_NOVO")],

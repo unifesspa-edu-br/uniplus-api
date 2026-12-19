@@ -180,14 +180,28 @@ public sealed class PublicarProdutoDoEditalEndpointTests
         HttpClient client = api.CreateClient();
         (Guid processoId, _) = await PublicarAtoAvulsoEndpointTests.PublicarEditalAsync(
             api, client, [ProdutoDaFase.Criar(DadosDoAtoDeTeste.TipoResultado, PapelDaPublicacaoPrevista.Definitivo), ProdutoDaFase.Criar(DadosDoAtoDeTeste.TipoResultadoDoRecurso, PapelDaPublicacaoPrevista.Definitivo)]);
-        Guid[] itens = [.. (await ConsultarItensAsync(client, processoId)).GetProperty("fases").EnumerateArray()
-            .SelectMany(static f => f.GetProperty("produtos").EnumerateArray()).Select(static p => p.GetProperty("id").GetGuid())];
+        Guid preliminar = await ConsultarPreliminarDoResultadoAsync(client, processoId);
+        await PublicarEObterOAtoAsync(api, client, processoId, preliminar);
+        Guid[] itens = await ConsultarDefinitivosDoResultadoAsync(client, processoId);
         Guid documento = await DocumentoAsync(api, processoId);
 
         HttpResponseMessage[] respostas = await Task.WhenAll(itens.Select(item => PublicarAsync(client, processoId, item, documento)));
 
         await PublicarAtoAvulsoEndpointTests.ExigirUmaAceitaEUmaRecusadaAsync(respostas, "uniplus.selecao.ato_do_processo.documento_ja_usado_em_outro_ato");
     }
+
+    private static async Task<Guid> ConsultarPreliminarDoResultadoAsync(HttpClient client, Guid processoId) =>
+        (await ConsultarItensAsync(client, processoId)).GetProperty("fases").EnumerateArray()
+            .SelectMany(static f => f.GetProperty("produtos").EnumerateArray())
+            .Single(static p => p.GetProperty("papel").GetProperty("codigo").GetString() == "PRELIMINAR"
+                && p.GetProperty("tipoCodigo").GetString() == DadosDoAtoDeTeste.TipoResultado).GetProperty("id").GetGuid();
+    private static async Task<Guid[]> ConsultarDefinitivosDoResultadoAsync(HttpClient client, Guid processoId) =>
+        [.. (await ConsultarItensAsync(client, processoId)).GetProperty("fases").EnumerateArray()
+            .SelectMany(static f => f.GetProperty("produtos").EnumerateArray())
+            .Where(static p => p.GetProperty("papel").GetProperty("codigo").GetString() == "DEFINITIVO"
+                && (p.GetProperty("tipoCodigo").GetString() == DadosDoAtoDeTeste.TipoResultado
+                    || p.GetProperty("tipoCodigo").GetString() == DadosDoAtoDeTeste.TipoResultadoDoRecurso))
+            .Select(static p => p.GetProperty("id").GetGuid())];
 
     private async Task<(CascadingApiFactory Api, HttpClient Client, Guid ProcessoId, ItensDoTeste Itens)> Preparar()
     {

@@ -18,6 +18,7 @@ using Unifesspa.UniPlus.IntegrationTests.Fixtures.Hosting;
 using Unifesspa.UniPlus.Regras.Conferencia;
 using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
+using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.MotivosDeDecisao;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence;
@@ -26,6 +27,8 @@ using Unifesspa.UniPlus.Testes.Compartilhado;
 
 using static Unifesspa.UniPlus.Selecao.IntegrationTests.Outbox.Cascading.PublicacaoPeloEndpointDeTeste;
 using static Unifesspa.UniPlus.Selecao.IntegrationTests.Outbox.Cascading.RetificacaoDeProcessoPublicadoDeTeste;
+
+using CodigoDeContratoExtensions = Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato.CodigoDeContratoExtensions;
 
 [Collection(CascadingCollection.Name)]
 public sealed class CopiaDaListaNaBancaIncluidaPelaRetificacaoTests(CascadingFixture fixture) : IAsyncLifetime
@@ -86,7 +89,7 @@ public sealed class CopiaDaListaNaBancaIncluidaPelaRetificacaoTests(CascadingFix
         await using AsyncServiceScope escopo = fixture.Factory.Services.CreateAsyncScope();
         UniPlusDbContext db = escopo.ServiceProvider.GetRequiredService<UniPlusDbContext>();
         (ProcessoSeletivo processo, DocumentoAPublicar abertura) = await ProcessoSeletivoPublicavelSeeder.SemearAsync(db,
-            OpcoesDaPublicacao());
+            OpcoesDaPublicacao(db));
         await EscolherMotivoDaAnaliseAsync(db, processo);
         HttpClient cliente = fixture.Factory.CreateClient();
         using HttpResponseMessage resposta = await PublicarAsync(cliente, processo.Id, abertura.Id);
@@ -94,7 +97,7 @@ public sealed class CopiaDaListaNaBancaIncluidaPelaRetificacaoTests(CascadingFix
         return (cliente, processo.Id, await SemearDocumentoConfirmadoAsync(fixture.Factory, processo.Id));
     }
 
-    private static OpcoesDoProcessoSeletivoPublicavel OpcoesDaPublicacao()
+    private static OpcoesDoProcessoSeletivoPublicavel OpcoesDaPublicacao(UniPlusDbContext db)
     {
         DateTimeOffset inicio = new(2026, 1, 1, 0, 0, 0, TimeSpan.Zero);
         return new OpcoesDoProcessoSeletivoPublicavel
@@ -105,21 +108,32 @@ public sealed class CopiaDaListaNaBancaIncluidaPelaRetificacaoTests(CascadingFix
             InicioDaFaseDeResultado = inicio.AddDays(20),
             FimDasInscricoes = inicio.AddDays(21),
             FasesAdicionais = [FormularioDeTeste.FaseDeInscricao(1, inicio.AddDays(1), inicio.AddDays(10), comPublicacao: false)],
-            Complementar = DeclararAnaliseDocumental,
+            Complementar = processo => DeclararAnaliseDocumental(processo, db),
         };
     }
 
-    private static void DeclararAnaliseDocumental(ProcessoSeletivo processo)
+    private static void DeclararAnaliseDocumental(ProcessoSeletivo processo, UniPlusDbContext db)
     {
         FaseCronograma fase = processo.CronogramaFases.Single(f => f.Chave.Valor == Fase);
         OrigemDoTipoDeFase origem = new(fase.TipoFaseOrigemId, fase.Codigo, fase.OrigemData, fase.AgrupaEtapas,
             fase.PermitePedidoDeReenvio, fase.ColetaInscricao, fase.ColetaSolicitacaoIsencao, fase.OrganizadaEmChamadas)
         { Nome = fase.TipoFaseNome };
-        PublicacoesDaFase publicacoes = HomologacaoDasInscricoesDeTeste.PublicacoesDaFaseQueHomologa() with
+        RegraRecursoFase recurso = CriarRecurso(fase, db);
+        PublicacoesDaFase publicacoes = HomologacaoDasInscricoesDeTeste.PublicacoesDaFaseQueHomologa([.. fase.Produtos], recurso) with
         { TiposDeDecisao = ["HOMOLOGACAO_DAS_INSCRICOES", "ANALISE_DOCUMENTAL"] };
         FaseCronograma atualizada = FaseCronograma.Criar(fase.Chave, origem,
-            new DecisoesDeCronogramaDaFase(fase.Ordem, fase.Inicio, fase.Fim, fase.UnidadeResponsavel), publicacoes, [BancasDeTeste.DaHomologacaoDasInscricoesDaFase()]).Value!;
+            new DecisoesDeCronogramaDaFase(fase.Ordem, fase.Inicio, fase.Fim, fase.UnidadeResponsavel), publicacoes, [BancasDeTeste.DaHomologacaoDasInscricoesDaFase(), BancasDeTeste.DeRecursosDaFase()]).Value!;
         processo.DefinirCronogramaFases([.. processo.CronogramaFases.Where(f => f.Id != fase.Id), atualizada], [], new([])).IsSuccess.Should().BeTrue();
+    }
+
+    private static RegraRecursoFase CriarRecurso(FaseCronograma fase, UniPlusDbContext db)
+    {
+        ReferenciaRegra prazo = db.RolDeRegras.Single(r => r.Codigo == CodigoDeContratoExtensions.Codigo(RegraDePrazoDoRecurso.ContadoDaPublicacaoDoAto) && r.Versao == "v1").Referencia();
+        ReferenciaRegra procedimento = db.RolDeRegras.Single(r => r.Codigo == CodigoDeContratoExtensions.Codigo(RegraDeProcedimentoDoRecurso.Recorrecao) && r.Versao == "v1").Referencia();
+        ReferenciaRegra conferencia = db.RolDeRegras.Single(r => r.Codigo == CodigoDeContratoExtensions.Codigo(RegraDeProcedimentoDoRecurso.Conferencia) && r.Versao == "v1").Referencia();
+        Guid preliminar = fase.Produtos.Single(p => p.Papel == PapelDaPublicacaoPrevista.Preliminar).Id;
+        return RegraRecursoFase.Criar(prazo, ParametrosDoRecursoDeTeste.Declarados(2m, UnidadePrazo.DiasUteis) with { FormularioCodigo = HomologacaoDasInscricoesDeTeste.FormularioDoRecurso }, preliminar,
+            ProcedimentosDeRecurso.De([ProcedimentoDeRecursoDeclarado.De(TipoMotivoDeDecisao.HomologacaoDasInscricoes, null, procedimento), ProcedimentoDeRecursoDeclarado.De(TipoMotivoDeDecisao.AnaliseDocumental, null, conferencia)])).Value!;
     }
 
     private async Task EscolherMotivoDaAnaliseAsync(UniPlusDbContext db, ProcessoSeletivo processo)

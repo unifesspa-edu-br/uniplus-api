@@ -251,7 +251,7 @@ public sealed partial class PublicarProcessoSeletivoCommandHandlerTests
         ServicosDosMocks(mocks)
             .ComUnitOfWork(unitOfWork ?? Substitute.For<IUnitOfWork>())
             .ComTiposDocumento(tipos ?? CadastrosVivos.TiposDocumento())
-            .ComCalendario(calendarioReader ?? CalendarioVigenteReaderDeTeste.SemVigente())
+            .ComCalendario(calendarioReader ?? CalendarioVigenteReaderDeTeste.ComVigente())
             .ComUnidades(unidades ?? ResolvedorDeUnidadeDeTeste.ComAsUnidadesDeTeste());
 
     private static ServicosDoCongelamentoDeTeste ServicosDosMocks(Mocks mocks) =>

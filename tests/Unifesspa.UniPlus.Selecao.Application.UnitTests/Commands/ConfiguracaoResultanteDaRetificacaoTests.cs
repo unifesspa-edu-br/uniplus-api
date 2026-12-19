@@ -21,8 +21,7 @@ public sealed class ConfiguracaoResultanteDaRetificacaoTests
     public async Task Retificar_FormularioObrigatorioRetirado_AcumulaRecusasComOuSemCiclo(bool comCiclo)
     {
         CenarioDasExigenciasNaRetificacao cenario = CenarioDasExigenciasNaRetificacao.Criar(preparar: PrepararObrigatorio);
-        JsonObject enviado = (JsonObject)cenario.Documento.DeepClone();
-        enviado["formularios"]!.AsArray().Clear();
+        JsonObject enviado = SemFormularioFacultativo(cenario);
         CicloNovoNoPedido[] ciclos = comCiclo ? [new("inexistente", null, "RESULTADO_PROVA", "DEFINITIVO")] : [];
         RetificarProcessoSeletivoCommand comando = new(cenario.Processo.Id, PrecondicaoIfMatch.Curinga, enviado.ToJsonString(), "Correção",
             new EditalDeclarado("001/2026-R1", null, null, Guid.CreateVersion7(), null), PublicacaoDeTeste.NovoAto(), ciclos);
@@ -75,7 +74,7 @@ public sealed class ConfiguracaoResultanteDaRetificacaoTests
 
     private static void PrepararObrigatorio(ProcessoSeletivo processo)
     {
-        FormularioProcesso original = processo.Formularios.Single();
+        FormularioProcesso original = FormularioDeTeste.DaInscricao(processo);
         processo.RemoverFormulario(original.Codigo, FormularioDeTeste.CatalogoDeTeste).IsSuccess.Should().BeTrue();
         FormularioDeclarado declarado = new(original.Codigo, processo.CronogramaFases.Single().Id, true);
         processo.DefinirFormulario(declarado, null, FormularioDeTeste.Paginas(), null, new(null, null), FormularioDeTeste.CatalogoDeTeste).IsSuccess.Should().BeTrue();
@@ -83,7 +82,7 @@ public sealed class ConfiguracaoResultanteDaRetificacaoTests
 
     private static void PrepararFacultativo(ProcessoSeletivo processo)
     {
-        FormularioProcesso original = processo.Formularios.Single();
+        FormularioProcesso original = FormularioDeTeste.DaInscricao(processo);
         processo.RemoverFormulario(original.Codigo, FormularioDeTeste.CatalogoDeTeste).IsSuccess.Should().BeTrue();
         foreach ((string codigo, bool obrigatorio) in new[] { (original.Codigo.Valor, false), ("AAA", true) })
         {
@@ -115,7 +114,7 @@ public sealed class ConfiguracaoResultanteDaRetificacaoTests
                 "/documentosExigidos/exigencias/2/formularioCodigo",
                 "/documentosExigidos/exigencias/3/formularioCodigo");
         resultado.Errors.Should().HaveCount(3);
-        resultado.Errors.Should().Contain(e => e.Field == "/formularios/1/faseChave");
+        resultado.Errors.Should().Contain(e => e.Field == "/formularios/2/faseChave");
     }
     private static void AcrescentarFormularioRecusado(JsonObject enviado)
     {

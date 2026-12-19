@@ -21,6 +21,7 @@ using Unifesspa.UniPlus.Selecao.Application.UnitTests.TestSupport;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Bancas;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Cronograma;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Publicacao;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
@@ -83,6 +84,7 @@ public sealed class ObterConformidadeProcessoSeletivoQueryHandlerTests
     public async Task Handle_InscricaoPropriaSemFaseDeColeta_NaoDeclaraChecklistTodoVerde()
     {
         ProcessoSeletivo processo = DeInscricaoPropriaSemFaseDeColeta();
+        CompletarRecurso(processo);
 
         ConformidadeProcessoSeletivoDto? result = await ConformidadeAsync(processo);
 
@@ -147,6 +149,7 @@ public sealed class ObterConformidadeProcessoSeletivoQueryHandlerTests
     public async Task Handle_TodosOsItens_SemPendencia()
     {
         ProcessoSeletivo processo = ComTodosOsItensObrigatorios();
+        CompletarRecurso(processo);
 
         ConformidadeProcessoSeletivoDto? result = await ConformidadeAsync(processo);
 
@@ -232,6 +235,28 @@ public sealed class ObterConformidadeProcessoSeletivoQueryHandlerTests
 
         result!.Itens.Should().ContainSingle(i => i.Codigo == AvaliacaoDaConformidade.CodigoDoItemDosGatilhos).Which.Ok.Should().Be(cumprido);
     }
+
+    private static void CompletarRecurso(ProcessoSeletivo processo)
+    {
+        FaseCronograma fase = processo.CronogramaFases[0];
+        RegraRecursoFase recurso = HomologacaoDasInscricoesDeTeste.RegraDeRecurso(fase.RegraRecurso!.ProdutoAncoraId,
+            RegrasDoCatalogoDeTeste.PrazoContadoDaPublicacaoDoAto.Referencia(), RegrasDoCatalogoDeTeste.Recorrecao.Referencia(),
+            HomologacaoDasInscricoesDeTeste.FormularioDoRecurso);
+        FaseCronograma alterada = ComRegraDeRecurso(fase, recurso);
+        ConferenciasDasBancasPorChave conferencias = new(alterada.BancasRequeridas.Select(static banca =>
+            new ConferenciaDaBancaDeclarada(banca.Chave, [ModalidadeDaConvocacaoCopiada.Criar("AC", CadastrosVivos.IdentidadeDe("AC"))], [])));
+        processo.DefinirCronogramaFases([alterada], [], conferencias).IsSuccess.Should().BeTrue();
+        processo.DefinirAlgoritmoContagemPrazo(RegrasDoCatalogoDeTeste.AvancaDataUtil.Referencia()).IsSuccess.Should().BeTrue();
+        FormularioDoRecursoDeTeste.Definir(processo, fase.Id);
+    }
+
+    private static FaseCronograma ComRegraDeRecurso(FaseCronograma fase, RegraRecursoFase recurso) =>
+        FaseCronograma.Reidratar(fase.Chave, fase.Id,
+            OrigensDoTipoDeFaseDeTeste.Da(fase.TipoFaseOrigemId, fase.Codigo, fase.OrigemData, fase.AgrupaEtapas,
+                fase.PermitePedidoDeReenvio, fase.ColetaInscricao, fase.ColetaSolicitacaoIsencao).ComNome(fase.TipoFaseNome),
+            new(fase.Ordem, fase.Inicio, fase.Fim, fase.UnidadeResponsavel),
+            new([.. fase.Produtos], recurso, [.. fase.TiposDeDecisao.Select(static tipo => tipo.Codigo())], fase.RegraDeHomologacao),
+            [.. fase.BancasRequeridas]);
 
     private static async Task<ConformidadeProcessoSeletivoDto?> ConformidadeAsync(ProcessoSeletivo processo) =>
         (await ServicosNeutros(RepositorioDo(processo)).ComTiposDeAto(CatalogoDoProcesso(processo)).ComMotivosDeDecisaoDoProcesso(processo).ConformidadeAsync(new ObterConformidadeProcessoSeletivoQuery(processo.Id))).Value;

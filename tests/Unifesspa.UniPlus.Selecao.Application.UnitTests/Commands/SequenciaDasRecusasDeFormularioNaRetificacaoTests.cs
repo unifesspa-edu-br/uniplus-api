@@ -21,6 +21,7 @@ using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Retificacao;
 using Unifesspa.UniPlus.Selecao.Domain.UnitTests.Cenarios;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Infrastructure.DocumentoDaConfiguracao;
+using Unifesspa.UniPlus.Testes.Compartilhado;
 
 public sealed class SequenciaDasRecusasDeFormularioNaRetificacaoTests
 {
@@ -68,7 +69,7 @@ public sealed class SequenciaDasRecusasDeFormularioNaRetificacaoTests
 
     private static void PrepararFormularios(ProcessoSeletivo processo)
     {
-        processo.RemoverFormulario(processo.Formularios.Single().Codigo, FormularioDeTeste.CatalogoDeTeste).IsSuccess.Should().BeTrue();
+        processo.RemoverFormulario(FormularioDeTeste.DaInscricao(processo).Codigo, FormularioDeTeste.CatalogoDeTeste).IsSuccess.Should().BeTrue();
         foreach (string codigo in new[] { "AAA", "BBB", "CCC", "DDD", FormularioDeTeste.CodigoDoPapel(PapelDoFormularioDeTeste.Inscricao).Valor })
         {
             FormularioDeclarado formulario = new(CodigoDoFormulario.Criar(codigo).Value!, processo.CronogramaFases.Single().Id, true);
@@ -80,6 +81,7 @@ public sealed class SequenciaDasRecusasDeFormularioNaRetificacaoTests
     {
         JsonObject enviado = (JsonObject)anterior.DeepClone();
         AlterarFormularios(enviado["formularios"]!.AsArray());
+        enviado["formularios"]!.AsArray().Add(anterior["formularios"]!.AsArray().Single(f => f!["codigo"]!.GetValue<string>() == HomologacaoDasInscricoesDeTeste.FormularioDoRecurso)!.DeepClone());
         enviado["documentosExigidos"]!["exigencias"]![0]!["obrigatorio"] = false;
         enviado["motivosDeDecisao"] = new JsonArray(new JsonObject
         {

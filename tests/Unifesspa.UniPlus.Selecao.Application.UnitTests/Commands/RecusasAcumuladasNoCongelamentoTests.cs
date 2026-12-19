@@ -68,7 +68,7 @@ public sealed class RecusasAcumuladasNoCongelamentoTests
         (Result resposta, IEnumerable<object> eventos) = await alterado.RetificarAsync();
 
         resposta.Errors.Select(static e => e.Error.Code).Should().Equal(
-            ["ProcessoSeletivo.TipoDocumentoComProtecaoPendente", .. Enumerable.Repeat("ProcessoSeletivo.RegraCitadaNaoCorrespondeAoCatalogo", 4)]);
+            ["ProcessoSeletivo.TipoDocumentoComProtecaoPendente", .. Enumerable.Repeat("ProcessoSeletivo.RegraCitadaNaoCorrespondeAoCatalogo", 7)]);
         eventos.Should().BeEmpty();
         await alterado.Servicos.NadaFoiGravadoAsync();
     }

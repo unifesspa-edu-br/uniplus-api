@@ -206,6 +206,7 @@ public sealed class ConformidadePublicabilidadeEstruturalDerivacaoEContraprovaTe
         processo.DefinirDistribuicaoVagas([DistribuicaoAmpla(10)], DadosDeModalidadeDeTeste.DoCatalogo).IsSuccess.Should().BeTrue();
         processo.DefinirClassificacao(ClassificacaoImportada()).IsSuccess.Should().BeTrue();
         processo.DefinirCronogramaFases([FaseBase(coletaInscricao: false)], [], new([])).IsSuccess.Should().BeTrue();
+        ContagemDePrazosDeTeste.DeclararConvencao(processo);
 
         return processo;
     }

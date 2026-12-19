@@ -1,7 +1,10 @@
 namespace Unifesspa.UniPlus.Selecao.Infrastructure.UnitTests.Canonicalization;
 
+using System.Globalization;
 using System.Text;
+using System.Text.Json;
 using System.Text.Json.Nodes;
+using System.Text.RegularExpressions;
 
 using AwesomeAssertions;
 
@@ -53,13 +56,51 @@ public sealed class VersoesDoEnvelopeTests
     private static void ConferirExportacoes(string arquivo, string historico, string atual)
     {
         JsonObject exportacaoHistorica = Exportar(historico);
-        JsonObject exportacaoAtual = Exportar(atual);
+        JsonObject exportacaoAtual = Exportar(arquivo == "envelope.json" ? AjustarIdentificadores(atual) : atual);
         if (arquivo == "envelope-rico.json")
         {
             ConferirRemanejamento(exportacaoHistorica, exportacaoAtual);
         }
-        JsonNode.DeepEquals(exportacaoHistorica, exportacaoAtual).Should().BeTrue();
+        if (arquivo == "envelope.json")
+        {
+            ConferirHomologacaoDasInscricoes(exportacaoHistorica, exportacaoAtual);
+        }
+        ConferirIgualdade(exportacaoHistorica, exportacaoAtual);
     }
+
+    private static void ConferirIgualdade(JsonObject exportacaoHistorica, JsonObject exportacaoAtual) =>
+        JsonNode.DeepEquals(exportacaoHistorica, exportacaoAtual).Should().BeTrue(
+            "as exportações devem coincidir. Anterior: {0}\nAtual: {1}",
+            exportacaoHistorica.ToJsonString(new JsonSerializerOptions { WriteIndented = true }),
+            exportacaoAtual.ToJsonString(new JsonSerializerOptions { WriteIndented = true }));
+
+    // O texto já chega com os identificadores trocados por GUID, e a regra de recurso desloca os seguintes.
+    private static string AjustarIdentificadores(string documento) => Regex.Replace(documento, @"([0-9a-f]{8})-0000-0000-0000-000000000000", static correspondencia =>
+    {
+        uint numero = uint.Parse(correspondencia.Groups[1].Value, NumberStyles.HexNumber, CultureInfo.InvariantCulture);
+        return numero < 4 ? correspondencia.Value : $"{(numero - 1).ToString("x8", CultureInfo.InvariantCulture)}-0000-0000-0000-000000000000";
+    });
+
+    private static void ConferirHomologacaoDasInscricoes(JsonObject historica, JsonObject atual)
+    {
+        JsonObject faseHistorica = FaseDeInscricao(historica);
+        JsonObject faseAtual = FaseDeInscricao(atual);
+        faseHistorica["regraRecurso"].Should().BeNull();
+        faseAtual["regraRecurso"].Should().NotBeNull();
+        JsonArray publicacoesHistoricas = faseHistorica["publicacoesPrevistas"]!.AsArray();
+        JsonArray publicacoesAtuais = faseAtual["publicacoesPrevistas"]!.AsArray();
+        publicacoesHistoricas.Count(p => p!["papel"]!.GetValue<string>() == "PRELIMINAR").Should().Be(0);
+        JsonNode preliminar = publicacoesAtuais.Single(p => p!["papel"]!.GetValue<string>() == "PRELIMINAR")!;
+        preliminar["atoCodigo"]!.GetValue<string>().Should().Be("INSCRICAO");
+
+        // A regra de recurso e o resultado preliminar da homologação das inscrições entraram no exemplo; o objeto novo desloca os identificadores seguintes.
+        faseHistorica.Remove("regraRecurso");
+        faseAtual.Remove("regraRecurso");
+        publicacoesAtuais.Remove(preliminar);
+    }
+
+    private static JsonObject FaseDeInscricao(JsonObject exportacao) => exportacao["cronograma"]!["fases"]!.AsArray()
+        .Select(fase => fase!.AsObject()).Single(fase => fase["tipoFaseCodigo"]!.GetValue<string>() == "INSCRICAO");
 
     private static void ConferirRemanejamento(JsonObject exportacaoHistorica, JsonObject exportacaoAtual)
     {

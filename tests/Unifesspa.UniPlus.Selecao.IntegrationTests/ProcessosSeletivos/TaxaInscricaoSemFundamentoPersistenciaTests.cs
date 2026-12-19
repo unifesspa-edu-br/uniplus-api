@@ -115,7 +115,7 @@ public sealed class TaxaInscricaoSemFundamentoPersistenciaTests : IClassFixture<
     }
 
     private static Result<VersaoConfiguracao> Publicar(ProcessoSeletivo processo) => processo.Publicar(
-        new CenarioDeCongelamento { Dados = DadosEdital.Criar("001/2026", new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.FromHours(-3)), new DateTimeOffset(2026, 1, 31, 23, 59, 59, TimeSpan.FromHours(-3)), Guid.CreateVersion7()).Value!, Documento = new DocumentoCongelado("{}"u8.ToArray(), "1.1", "canonical-json/sha256@v1", HashFixo), AtorUsuarioContaId = "integration-test-user", MotivosEscolhidos = MotivosDeDecisaoDoProcessoDeTeste.Cobrindo(processo) });
+        new CenarioDeCongelamento { Dados = DadosEdital.Criar("001/2026", new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.FromHours(-3)), new DateTimeOffset(2026, 1, 31, 23, 59, 59, TimeSpan.FromHours(-3)), Guid.CreateVersion7()).Value!, Documento = new DocumentoCongelado("{}"u8.ToArray(), "1.1", "canonical-json/sha256@v1", HashFixo), AtorUsuarioContaId = "integration-test-user", MotivosEscolhidos = MotivosDeDecisaoDoProcessoDeTeste.Cobrindo(processo), Contagem = ContagemDePrazosDeTeste.ComCalendarioVigente });
 
     /// <summary>
     /// Processo estruturalmente publicável cuja taxa é declarada pelo caminho legítimo — com
@@ -162,7 +162,12 @@ AtualizacaoDosFundamentos,
     }
 
     private static async Task<ProcessoSeletivo> CarregarAsync(UniPlusDbContext db, Guid processoId) =>
-        await db.ProcessosSeletivos
+        await IncluirConfiguracao(db.ProcessosSeletivos)
+            .AsSplitQuery()
+            .FirstAsync(p => p.Id == processoId);
+
+    private static IQueryable<ProcessoSeletivo> IncluirConfiguracao(IQueryable<ProcessoSeletivo> processos) =>
+        processos
             .Include(p => p.IdentidadesDasBancas).ThenInclude(b => b.ModalidadesDaConvocacao)
             .Include(p => p.IdentidadesDasBancas).ThenInclude(b => b.ItensDeConferencia)
             .Include(p => p.Etapas)
@@ -172,11 +177,10 @@ AtualizacaoDosFundamentos,
             .Include(p => p.Campos).ThenInclude(f => f.Precondicoes)
             .Include(p => p.AtendimentoEspecializado).ThenInclude(a => a!.Recursos)
             .Include(p => p.CronogramaFases).ThenInclude(f => f.Produtos)
+            .Include(p => p.CronogramaFases).ThenInclude(f => f.RegraRecurso)
             .Include(p => p.CronogramaFases).ThenInclude(f => f.BancasRequeridas).ThenInclude(b => b.CandidatosAtendidos)
             .Include(p => p.ConfiguracaoTaxaInscricao)
-            .Include(p => p.CriteriosDesempate)
-            .AsSplitQuery()
-            .FirstAsync(p => p.Id == processoId);
+            .Include(p => p.CriteriosDesempate);
 
     private static ReferenciaRegra Regra(string codigo, char semente) =>
         ReferenciaRegra.De(codigo, "v1", new string(semente, 64));
@@ -187,12 +191,22 @@ AtualizacaoDosFundamentos,
             coletaSolicitacaoIsencao: false),
         new DecisoesDeCronogramaDaFase(
             Ordem: 1, Inicio: new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero), Fim: new DateTimeOffset(2026, 1, 31, 0, 0, 0, TimeSpan.Zero), UnidadeResponsavel: UnidadesDeTeste.Ceps),
-        new PublicacoesDaFase(
-            Produtos: [ProdutoDaFase.Criar(HomologacaoDasInscricoesDeTeste.ResultadoDaFase, PapelDaPublicacaoPrevista.Definitivo)],
-            RegraRecurso: null,
-            TiposDeDecisao: [TipoMotivoDeDecisao.IsencaoDaTaxa.Codigo(), TipoMotivoDeDecisao.HomologacaoDasInscricoes.Codigo()],
-            RegraDeHomologacao: HomologacaoDasInscricoesDeTeste.RegraSemCondicao()),
-        bancasRequeridas: [BancasDeTeste.DaHomologacaoDasInscricoesDaFase()]).Value!;
+        PublicacoesComProcedimentos(),
+        bancasRequeridas: [BancasDeTeste.DaHomologacaoDasInscricoesDaFase(), BancasDeTeste.DeRecursosDaFase()]).Value!;
+
+    private static PublicacoesDaFase PublicacoesComProcedimentos()
+    {
+        PublicacoesDaFase publicacoes = HomologacaoDasInscricoesDeTeste.PublicacoesDaFaseQueHomologa();
+        Guid preliminar = publicacoes.Produtos.Single(p => p.Papel == PapelDaPublicacaoPrevista.Preliminar).Id;
+        ReferenciaRegra procedimento = Regra(RegraDeProcedimentoDoRecurso.Recorrecao.Codigo(), 'a');
+        RegraRecursoFase recurso = RegraRecursoFase.Criar(
+            Regra(RegraDePrazoDoRecurso.ContadoDaPublicacaoDoAto.Codigo(), 'd'),
+            ParametrosDoRecursoDeTeste.Declarados(2m, UnidadePrazo.DiasUteis) with { FormularioCodigo = HomologacaoDasInscricoesDeTeste.FormularioDoRecurso },
+            preliminar, ProcedimentosDeRecurso.De([
+                ProcedimentoDeRecursoDeclarado.De(TipoMotivoDeDecisao.IsencaoDaTaxa, null, procedimento),
+                ProcedimentoDeRecursoDeclarado.De(TipoMotivoDeDecisao.HomologacaoDasInscricoes, null, procedimento)])).Value!;
+        return publicacoes with { RegraRecurso = recurso, TiposDeDecisao = [TipoMotivoDeDecisao.IsencaoDaTaxa.Codigo(), TipoMotivoDeDecisao.HomologacaoDasInscricoes.Codigo()] };
+    }
 
     private const string AtualizacaoDosFundamentos =
             """

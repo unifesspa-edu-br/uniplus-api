@@ -35,7 +35,7 @@ public sealed class AplicacaoDosFormulariosDaRetificacaoTests
     public async Task AplicarAsync_ComOuSemExigenciasOuInclusao_AplicaFormularioEOrigem(int caminho)
     {
         ProcessoSeletivo processo = PublicacaoDeTeste.NovoProcessoConforme();
-        FormularioProcesso formulario = processo.Declaracao().Coleta.Formularios.Single();
+        FormularioProcesso formulario = FormularioDeTeste.DaInscricao(processo);
         bool obrigatorio = !formulario.Obrigatorio;
         VersaoConfiguracao versao = PublicacaoDeTeste.Publicar(processo);
         CenarioDoRascunho cadastros = CadastrosParaFase();
@@ -43,7 +43,7 @@ public sealed class AplicacaoDosFormulariosDaRetificacaoTests
         Result<DocumentoAplicado> resultado = await Servico(cadastros).AplicarAsync(documento, versao, processo,
             new InstanteDoComando(DateTimeOffset.UtcNow, DateOnly.FromDateTime(DateTime.UtcNow)), CancellationToken.None);
         resultado.IsSuccess.Should().BeTrue(resultado.Error?.Message);
-        processo.Declaracao().Coleta.Formularios.Single().Should().BeSameAs(formulario);
+        FormularioDeTeste.DaInscricao(processo).Should().BeSameAs(formulario);
         formulario.Obrigatorio.Should().Be(obrigatorio);
         resultado.Value!.Origem.PosicaoDeOrigem("formularios", 0).Should().Be(4);
         if (caminho == 2) processo.CronogramaFases.Should().Contain(f => f.Chave.Valor == "nova_fase");
@@ -53,7 +53,7 @@ public sealed class AplicacaoDosFormulariosDaRetificacaoTests
     public async Task AplicarAsync_FormularioNovoEExigencias_ConservaPonteirosDasRecusas()
     {
         ProcessoSeletivo processo = PublicacaoDeTeste.NovoProcessoConforme();
-        FormularioProcesso mantido = processo.Declaracao().Coleta.Formularios.Single();
+        FormularioProcesso mantido = FormularioDeTeste.DaInscricao(processo);
         string fase = processo.CronogramaFases.Single().Chave.Valor;
         DeclararFormularios(processo);
         VersaoConfiguracao versao = PublicacaoDeTeste.Publicar(processo);
@@ -69,7 +69,7 @@ public sealed class AplicacaoDosFormulariosDaRetificacaoTests
     public async Task AplicarAoProcessoAsync_ItemAdotadoEmFormularioNovo_ApontaPosicaoEnviadaNaConferencia()
     {
         ProcessoSeletivo processo = PublicacaoDeTeste.NovoProcessoConforme();
-        FormularioProcesso mantido = processo.Declaracao().Coleta.Formularios.Single();
+        FormularioProcesso mantido = FormularioDeTeste.DaInscricao(processo);
         VersaoConfiguracao versao = PublicacaoDeTeste.Publicar(processo);
         DocumentoDaRetificacao documento = DocumentoComPaginaNova(mantido, processo.CronogramaFases.Single().Chave.Valor);
         BaseDaRetificacao baseDaRetificacao = new(versao, PrecondicaoIfMatch.Curinga, "Correção", CodecsDeTeste.QueReidrataSemTiposDeAto().Reidratar(versao));

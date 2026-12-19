@@ -161,6 +161,7 @@ public sealed class PublicacaoDaOcorrenciaEndpointTests(CascadingFixture fixture
             FROM selecao.bancas_requeridas b
             JOIN selecao.fases_cronograma f ON f.id = b.fase_cronograma_id
             WHERE b.processo_seletivo_id = {processo} AND f.chave_local = {ProcessoComResultadosPreliminares.ChaveDaFase}
+            ORDER BY b.id LIMIT 1
             """);
         declaracoes.Should().Be(1);
     }

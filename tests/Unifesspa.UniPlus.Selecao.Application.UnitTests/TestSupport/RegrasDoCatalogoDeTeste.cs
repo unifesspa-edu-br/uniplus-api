@@ -41,13 +41,17 @@ internal static class RegrasDoCatalogoDeTeste
     public static RegraCatalogo PrazoContadoDaPublicacaoDoAto { get; } =
         Criar(RegraDePrazoDoRecurso.ContadoDaPublicacaoDoAto.Codigo(), TipoRegra.RegraPrazoRecurso);
 
+    public static RegraCatalogo Recorrecao { get; } =
+        Criar(RegraDeProcedimentoDoRecurso.Recorrecao.Codigo(), TipoRegra.RegraProcedimentoRecurso);
+
     public static RegraCatalogo FadaMultiplicativo { get; } =
         Criar(RegraDoFada.Multiplicativo.Codigo(), TipoRegra.RegraFada);
 
     public static IReadOnlyList<RegraCatalogo> Todas { get; } =
     [
         ClassificacaoImportada, MediaPonderada, Truncar, PrimeiraOpcaoPrioritaria, DistribuicaoInstitucional,
-        Ocupacao, Quadro, .. Unifesspa.UniPlus.Selecao.Application.UnitTests.Commands.ProcessoSeletivoConformeBuilder.RegrasDeDuasModalidades, MaiorIdade, AvancaDataUtil, PrazoContadoDaPublicacaoDoAto, FadaMultiplicativo,
+        Ocupacao, Quadro, .. Unifesspa.UniPlus.Selecao.Application.UnitTests.Commands.ProcessoSeletivoConformeBuilder.RegrasDeDuasModalidades,
+        MaiorIdade, AvancaDataUtil, PrazoContadoDaPublicacaoDoAto, Recorrecao, FadaMultiplicativo,
     ];
 
     private static RegraCatalogo Criar(string codigo, TipoRegra tipo)
