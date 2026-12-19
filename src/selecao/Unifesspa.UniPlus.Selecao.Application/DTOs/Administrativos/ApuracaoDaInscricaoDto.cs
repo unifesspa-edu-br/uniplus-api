@@ -11,4 +11,5 @@ public sealed record ApuracaoDaInscricaoDto(
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? NumeroInscricao,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] CodigoComRotulo<SugestaoDaApuracao>? Sugestao,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] IReadOnlyList<AlternativaDaApuracaoDto>? Alternativas,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] CodigoComRotulo<CausaDaRecusaDaApuracao>? ApuracaoRecusada);
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] CodigoComRotulo<CausaDaRecusaDaApuracao>? ApuracaoRecusada,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] ParecerVigenteDaApuracaoDto? ParecerVigente);

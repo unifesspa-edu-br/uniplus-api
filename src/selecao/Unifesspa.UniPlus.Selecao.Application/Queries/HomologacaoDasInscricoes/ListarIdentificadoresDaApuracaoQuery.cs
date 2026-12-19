@@ -8,10 +8,10 @@ using Unifesspa.UniPlus.Selecao.Application.Services.AcessoPelaBanca;
 using Unifesspa.UniPlus.Selecao.Application.Services.ConsultaDaApuracao;
 
 public sealed record ListarIdentificadoresDaApuracaoQuery(Guid ProcessoSeletivoId, Guid FaseId, Guid BancaId,
-    AtoAutorizadoDaBanca Ato, SugestaoPedida Sugestao, string? NumeroDaInscricao, PedidoDaPaginaDaApuracao Pagina)
+    AtoAutorizadoDaBanca Ato, FiltroDaApuracao Filtro, PedidoDaPaginaDaApuracao Pagina)
     : IQuery<Result<ListarIdentificadoresDaApuracaoResult>>
 {
-    internal PedidoDaApuracaoPaginada ParaPedido() => new(ProcessoSeletivoId, FaseId, BancaId, Ato, Sugestao, NumeroDaInscricao, Pagina);
+    internal PedidoDaApuracaoPaginada ParaPedido() => new(ProcessoSeletivoId, FaseId, BancaId, Ato, Filtro, Pagina);
 }
 
 public sealed record ListarIdentificadoresDaApuracaoResult(IReadOnlyList<IdentificadorDaInscricaoDto> Itens,

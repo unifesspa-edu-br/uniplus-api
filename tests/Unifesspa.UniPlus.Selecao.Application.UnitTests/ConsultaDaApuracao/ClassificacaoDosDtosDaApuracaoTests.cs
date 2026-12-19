@@ -23,7 +23,7 @@ public sealed class ClassificacaoDosDtosDaApuracaoTests
         IModel modelo = contexto.GetService<IDesignTimeModel>().Model;
         IReadOnlyDictionary<string, ClassificacaoDeProtecao> mapa = ConferenciaDaClassificacaoDoModelo.Classificacoes(modelo);
         mapa["selecao.inscricoes.numero_inscricao"].Should().Be(ClassificacaoDeProtecao.Interno);
-        ConferenciaDoDtoClassificado.Conferir([typeof(ApuracaoDaInscricaoDto), typeof(IdentificadorDaInscricaoDto)], mapa).Should().BeEmpty();
+        ConferenciaDoDtoClassificado.Conferir([typeof(ApuracaoDaInscricaoDto), typeof(IdentificadorDaInscricaoDto), typeof(ParecerVigenteDaApuracaoDto)], mapa).Should().BeEmpty();
     }
 
     private sealed class Contexto(DbContextOptions<Contexto> opcoes) : UniPlusDbContext(opcoes)

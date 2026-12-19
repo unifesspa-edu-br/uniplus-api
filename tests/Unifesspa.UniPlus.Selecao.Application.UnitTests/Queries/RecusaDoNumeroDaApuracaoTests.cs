@@ -47,7 +47,7 @@ public sealed class RecusaDoNumeroDaApuracaoTests
         AtoAutorizadoDaBanca ato = new(versao.Id, new UnidadeDaFase(fase.Id, DecisoesDeAcessoDeTeste.UnidadeDona), fase.TipoFaseOrigemId,
             VinculosDaBanca.From(fase.Id, banca).Value!);
         ConsultarApuracaoDaHomologacaoQuery query = new(_cenario.ProcessoId, fase.TipoFaseOrigemId, Guid.NewGuid(), ato,
-            SugestaoPedida.Todas, null, new(null, null, 20, PaginationDirection.Next));
+            new(SugestaoPedida.Todas, SituacaoDoParecerPedida.Todas, null), new(null, null, 20, PaginationDirection.Next));
         return await ConsultarApuracaoDaHomologacaoQueryHandler.Handle(query, Servico(), CancellationToken.None);
     }
 
@@ -73,7 +73,7 @@ public sealed class RecusaDoNumeroDaApuracaoTests
         ProjetorDaApuracao projetor = new(new ProjetorDeItens(_persona.Verificador, Substitute.For<IDecisoesDaRequisicao>()),
             _persona.Verificador);
         return new(new(configuracoes, new(configuracoes, new(_cenario.Atos, new(_cenario.Processos, _cenario.Codecs))), projetor,
-            new(new(new(Substitute.For<IInscricaoRepository>()), new(Substitute.For<IComprovanteDaInscricaoRepository>())), Substitute.For<IApuracaoDaHomologacao>()),
+            new(new(new(Substitute.For<IInscricaoRepository>()), new(Substitute.For<IComprovanteDaInscricaoRepository>())), Substitute.For<IApuracaoDaHomologacao>(), Substitute.For<IDecisoesDaHomologacaoRepository>()),
             Substitute.For<IPaginadorDaApuracao>(), new Microsoft.Extensions.Time.Testing.FakeTimeProvider()), projetor);
     }
 }

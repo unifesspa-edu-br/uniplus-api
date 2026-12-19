@@ -6,13 +6,14 @@ using Unifesspa.UniPlus.Selecao.Application.Services.ConsultaDaApuracao;
 /// <summary>Filtros da consulta da apuração.</summary>
 public static class FiltroPedidoDaApuracao
 {
-    public static Result<FiltroDaApuracao> Resolver(string? sugestao, string? numeroDaInscricao)
+    public static Result<FiltroDaApuracao> Resolver(string? sugestao, string? situacaoDoParecer, string? numeroDaInscricao)
     {
         SugestaoPedida? sugestaoLida = LerSugestao(sugestao);
-        List<FieldError> recusas = Recusas(sugestaoLida, numeroDaInscricao);
+        SituacaoDoParecerPedida? parecerLido = LerParecer(situacaoDoParecer);
+        List<FieldError> recusas = Recusas(sugestaoLida, parecerLido, numeroDaInscricao);
         return recusas.Count > 0
             ? Result<FiltroDaApuracao>.ValidationFailure(recusas)
-            : Result<FiltroDaApuracao>.Success(new(sugestaoLida!.Value, string.IsNullOrEmpty(numeroDaInscricao) ? null : numeroDaInscricao));
+            : Result<FiltroDaApuracao>.Success(new(sugestaoLida!.Value, parecerLido!.Value, string.IsNullOrEmpty(numeroDaInscricao) ? null : numeroDaInscricao));
     }
 
     private static SugestaoPedida? LerSugestao(string? sugestao) => sugestao switch
@@ -24,12 +25,24 @@ public static class FiltroPedidoDaApuracao
         _ => null,
     };
 
-    private static List<FieldError> Recusas(SugestaoPedida? sugestao, string? numeroDaInscricao)
+    private static SituacaoDoParecerPedida? LerParecer(string? valor) => valor switch
+    {
+        null or "todas" => SituacaoDoParecerPedida.Todas,
+        "sem-parecer" => SituacaoDoParecerPedida.SemParecer,
+        "com-parecer" => SituacaoDoParecerPedida.ComParecer,
+        _ => null,
+    };
+
+    private static List<FieldError> Recusas(SugestaoPedida? sugestao, SituacaoDoParecerPedida? parecer, string? numeroDaInscricao)
     {
         List<FieldError> recusas = [];
         if (sugestao is null)
         {
             recusas.Add(new("sugestao", new(CodigosDeValidacao.Formato, "Sugestão inválida.")));
+        }
+        if (parecer is null)
+        {
+            recusas.Add(new("situacaoDoParecer", new(CodigosDeValidacao.Formato, "Situação do parecer inválida.")));
         }
         if (numeroDaInscricao?.Length > 20)
         {
