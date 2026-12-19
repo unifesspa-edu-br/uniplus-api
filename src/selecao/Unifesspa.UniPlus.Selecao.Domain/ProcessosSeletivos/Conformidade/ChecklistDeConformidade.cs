@@ -66,12 +66,12 @@ public static class ChecklistDeConformidade
         ArgumentNullException.ThrowIfNull(configuracao);
         ArgumentNullException.ThrowIfNull(cadastros);
 
-        return
-        [
+        return [
             .. ItensDaIdentificacaoEDasDeclaracoes(configuracao, cadastros),
             .. ItensDoCronograma.Avaliar(configuracao, cadastros),
             .. ItensDasDeclaracoesAusentes(configuracao, cadastros),
             .. ItensDaCascata.Avaliar(configuracao),
+            .. ItensDoPreenchimentoDasVagas.Avaliar(configuracao, cadastros),
             .. ItensDasReferenciasDeRegra.Avaliar(configuracao, cadastros),
             .. ItensDasCondicoesParaRegistrarConfiguracao.Avaliar(configuracao, cadastros),
             .. ItensDasEscolhasDoProcesso(configuracao, cadastros),
