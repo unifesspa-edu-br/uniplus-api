@@ -13602,6 +13602,62 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.AvaliacaoDoConflito", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id")
+                        .HasComment("Identificador da avaliação.");
+
+                    b.Property<string>("GrupoAreaEnemCodigo")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("grupo_area_enem_codigo")
+                        .HasComment("Código do grupo de área do curso no edital divulgado, que define os pesos das áreas do ENEM na média.");
+
+                    b.Property<Guid>("LinhaDoConflitoId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("linha_do_conflito_id")
+                        .HasComment("Linha em conflito avaliada.");
+
+                    b.Property<Guid>("OcorrenciaId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("ocorrencia_id")
+                        .HasComment("Ocorrência de conflito da importação das notas do INEP à qual a linha pertence.");
+
+                    b.Property<Guid>("OfertaCursoId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("oferta_curso_id")
+                        .HasComment("Oferta de curso para a qual a linha foi avaliada.");
+
+                    b.Property<decimal>("SomaDosPesos")
+                        .HasColumnType("numeric")
+                        .HasColumnName("soma_dos_pesos")
+                        .HasComment("Soma dos pesos das cinco áreas do ENEM no grupo de área do curso, usada para dividir a soma ponderada e obter a média.");
+
+                    b.Property<decimal>("SomaPonderada")
+                        .HasColumnType("numeric")
+                        .HasColumnName("soma_ponderada")
+                        .HasComment("Soma das notas das cinco áreas do ENEM, cada uma multiplicada pelo peso da área no grupo de área do curso.");
+
+                    b.HasKey("Id")
+                        .HasName("pk_avaliacoes_do_conflito");
+
+                    b.HasAlternateKey("LinhaDoConflitoId", "OfertaCursoId")
+                        .HasName("uq_avaliacoes_do_conflito_linha_curso");
+
+                    b.HasIndex("LinhaDoConflitoId", "OcorrenciaId")
+                        .HasDatabaseName("ix_avaliacoes_do_conflito_linha_ocorrencia");
+
+                    b.ToTable("avaliacoes_do_conflito", "selecao", t =>
+                        {
+                            t.HasComment("Média ponderada de cada linha em conflito, apurada para cada oferta de curso da inscrição.");
+
+                            t.HasCheckConstraint("ck_avaliacoes_do_conflito_somas", "soma_dos_pesos > 0 AND soma_ponderada >= 0 AND soma_ponderada <= soma_dos_pesos * 1000");
+                        });
+                });
+
             modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.BancaDaEtapa", b =>
                 {
                     b.Property<Guid>("Id")
@@ -15177,6 +15233,102 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                             t.HasCheckConstraint("ck_decisoes_da_homologacao_substitui", "substitui_id <> id");
 
                             t.HasCheckConstraint("ck_decisoes_da_homologacao_texto", "resultado <> 'DEFERIDA' OR texto_complementar_cifrado IS NULL");
+                        });
+                });
+
+            modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.DecisaoDoConflitoDoInep", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id")
+                        .HasComment("Identificador da decisão.");
+
+                    b.Property<Guid>("BancaId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("banca_id")
+                        .HasComment("Banca que tomou a decisão.");
+
+                    b.Property<DateTimeOffset>("DecididoEm")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("decidido_em")
+                        .HasComment("Data e hora da decisão.");
+
+                    b.Property<string>("DecididoPor")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)")
+                        .HasColumnName("decidido_por")
+                        .HasComment("Conta de quem tomou a decisão.");
+
+                    b.Property<string>("DecididoPorNome")
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)")
+                        .HasColumnName("decidido_por_nome")
+                        .HasComment("Nome de quem tomou a decisão, quando informado.");
+
+                    b.Property<byte[]>("Justificativa")
+                        .IsRequired()
+                        .HasColumnType("bytea")
+                        .HasColumnName("justificativa_cifrada")
+                        .HasComment("Justificativa da escolha, guardada cifrada.");
+
+                    b.Property<Guid>("LinhaDoConflitoId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("linha_do_conflito_id")
+                        .HasComment("Linha escolhida, cujas notas valem para a oferta de curso.");
+
+                    b.Property<Guid>("OcorrenciaId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("ocorrencia_id")
+                        .HasComment("Ocorrência de conflito à qual a escolha se refere.");
+
+                    b.Property<Guid>("OfertaCursoId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("oferta_curso_id")
+                        .HasComment("Oferta de curso para a qual foi feita a escolha.");
+
+                    b.Property<Guid?>("SubstituiId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("substitui_id")
+                        .HasComment("Decisão vigente que esta substitui, para a mesma ocorrência e oferta de curso, vazia na primeira decisão.");
+
+                    b.Property<Guid>("VersaoConfiguracaoId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("versao_configuracao_id")
+                        .HasComment("Versão da configuração do processo em que a decisão foi tomada.");
+
+                    b.HasKey("Id")
+                        .HasName("pk_decisoes_do_conflito_do_inep");
+
+                    b.HasAlternateKey("Id", "OcorrenciaId", "OfertaCursoId")
+                        .HasName("uq_decisoes_do_conflito_do_inep_ocorrencia_curso");
+
+                    b.HasIndex("LinhaDoConflitoId", "OcorrenciaId")
+                        .HasDatabaseName("ix_decisoes_do_conflito_do_inep_linha_ocorrencia");
+
+                    b.HasIndex("LinhaDoConflitoId", "OfertaCursoId")
+                        .HasDatabaseName("ix_decisoes_do_conflito_do_inep_linha_curso");
+
+                    b.HasIndex("SubstituiId", "OcorrenciaId", "OfertaCursoId")
+                        .IsUnique()
+                        .HasDatabaseName("ux_decisoes_do_conflito_do_inep_substitui")
+                        .HasFilter("substitui_id IS NOT NULL");
+
+                    b.HasIndex(new[] { "OcorrenciaId", "OfertaCursoId" }, "DecisoesPorOcorrenciaECurso")
+                        .HasDatabaseName("ix_decisoes_do_conflito_do_inep_ocorrencia_curso");
+
+                    b.HasIndex(new[] { "OcorrenciaId", "OfertaCursoId" }, "PrimeiraDecisao")
+                        .IsUnique()
+                        .HasDatabaseName("ux_decisoes_do_conflito_do_inep_primeira")
+                        .HasFilter("substitui_id IS NULL");
+
+                    b.ToTable("decisoes_do_conflito_do_inep", "selecao", t =>
+                        {
+                            t.HasComment("Escolha da linha que vale para cada oferta de curso em um conflito do retorno do INEP, nunca alterada nem apagada, só substituída por uma escolha nova.");
+
+                            t.HasCheckConstraint("ck_decisoes_do_conflito_do_inep_cifra", "octet_length(justificativa_cifrada) > 0 AND octet_length(justificativa_cifrada) <= 2800");
+
+                            t.HasCheckConstraint("ck_decisoes_do_conflito_do_inep_substitui", "substitui_id <> id");
                         });
                 });
 
@@ -17072,6 +17224,50 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.LinhaDoConflitoDoRetorno", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id")
+                        .HasComment("Identificador da linha em conflito.");
+
+                    b.Property<int>("NumeroDaLinha")
+                        .HasColumnType("integer")
+                        .HasColumnName("numero_da_linha")
+                        .HasComment("Número da linha no arquivo de retorno do INEP, a partir de 1.");
+
+                    b.Property<string>("NumeroDeInscricaoNoEnem")
+                        .IsRequired()
+                        .HasMaxLength(12)
+                        .HasColumnType("character varying(12)")
+                        .HasColumnName("numero_de_inscricao_no_enem")
+                        .HasComment("Número de inscrição no ENEM informado na linha.");
+
+                    b.Property<Guid>("OcorrenciaId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("ocorrencia_id")
+                        .HasComment("Ocorrência de conflito da importação das notas do INEP à qual a linha pertence.");
+
+                    b.HasKey("Id")
+                        .HasName("pk_linhas_do_conflito_do_retorno");
+
+                    b.HasAlternateKey("Id", "OcorrenciaId")
+                        .HasName("uq_linhas_do_conflito_do_retorno_id_ocorrencia");
+
+                    b.HasIndex("OcorrenciaId", "NumeroDaLinha")
+                        .IsUnique()
+                        .HasDatabaseName("ux_linhas_do_conflito_do_retorno_ocorrencia_numero");
+
+                    b.ToTable("linhas_do_conflito_do_retorno", "selecao", t =>
+                        {
+                            t.HasComment("Linhas do arquivo de retorno do INEP em conflito, isto é, mais de uma linha para a mesma inscrição.");
+
+                            t.HasCheckConstraint("ck_linhas_do_conflito_do_retorno_numero", "numero_da_linha >= 1");
+
+                            t.HasCheckConstraint("ck_linhas_do_conflito_do_retorno_numero_enem", "numero_de_inscricao_no_enem ~ '^[0-9]{12}$'");
+                        });
+                });
+
             modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.LoteDeNotasDoEnem", b =>
                 {
                     b.Property<Guid>("Id")
@@ -17595,6 +17791,55 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.NotaDaLinhaDoConflito", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id")
+                        .HasComment("Identificador da nota.");
+
+                    b.Property<string>("AreaCodigo")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)")
+                        .HasColumnName("area_codigo")
+                        .HasComment("Código da área do ENEM: REDACAO, CIENCIAS_DA_NATUREZA, CIENCIAS_HUMANAS, LINGUAGENS ou MATEMATICA.");
+
+                    b.Property<Guid>("LinhaDoConflitoId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("linha_do_conflito_id")
+                        .HasComment("Linha em conflito à qual a nota pertence.");
+
+                    b.Property<decimal>("Nota")
+                        .HasPrecision(7, 3)
+                        .HasColumnType("numeric(7,3)")
+                        .HasColumnName("nota")
+                        .HasComment("Nota da área do ENEM, de 0 a 1000 pontos, que vem zerada quando o candidato faltou à prova.");
+
+                    b.Property<string>("Situacao")
+                        .IsRequired()
+                        .HasMaxLength(8)
+                        .HasColumnType("character varying(8)")
+                        .HasColumnName("situacao")
+                        .HasComment("Situação do candidato na prova da área: PRESENTE se fez a prova, AUSENTE se faltou. Códigos: PRESENTE, AUSENTE.");
+
+                    b.HasKey("Id")
+                        .HasName("pk_notas_da_linha_do_conflito");
+
+                    b.HasIndex("LinhaDoConflitoId", "AreaCodigo")
+                        .IsUnique()
+                        .HasDatabaseName("ux_notas_da_linha_do_conflito_linha_area");
+
+                    b.ToTable("notas_da_linha_do_conflito", "selecao", t =>
+                        {
+                            t.HasComment("Nota e situação de cada uma das cinco áreas do ENEM em cada linha em conflito.");
+
+                            t.HasCheckConstraint("ck_notas_da_linha_do_conflito_nota", "nota BETWEEN 0 AND 1000");
+
+                            t.HasCheckConstraint("ck_notas_da_linha_do_conflito_situacao", "situacao IN ('PRESENTE', 'AUSENTE')");
+                        });
+                });
+
             modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.ObrigatoriedadeLegal", b =>
                 {
                     b.Property<Guid>("Id")
@@ -17834,6 +18079,10 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
 
                     b.HasIndex("LoteId")
                         .HasDatabaseName("ix_ocorrencias_da_importacao_importacao");
+
+                    b.HasIndex("LoteId", "InscricaoId")
+                        .HasDatabaseName("ix_ocorrencias_da_importacao_conflito")
+                        .HasFilter("tipo = 'CONFLITO'");
 
                     b.ToTable("ocorrencias_da_importacao", "selecao", t =>
                         {
@@ -24960,6 +25209,17 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         .HasConstraintName("fk_avaliacoes_da_etapa_importacao_de_notas_do_enem");
                 });
 
+            modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.AvaliacaoDoConflito", b =>
+                {
+                    b.HasOne("Unifesspa.UniPlus.Selecao.Domain.Entities.LinhaDoConflitoDoRetorno", null)
+                        .WithMany("Avaliacoes")
+                        .HasForeignKey("LinhaDoConflitoId", "OcorrenciaId")
+                        .HasPrincipalKey("Id", "OcorrenciaId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_avaliacoes_do_conflito_linha_ocorrencia");
+                });
+
             modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.BancaDaEtapa", b =>
                 {
                     b.HasOne("Unifesspa.UniPlus.Selecao.Domain.Entities.EtapaProcesso", null)
@@ -26166,6 +26426,32 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         .HasConstraintName("fk_decisoes_da_homologacao_anterior");
                 });
 
+            modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.DecisaoDoConflitoDoInep", b =>
+                {
+                    b.HasOne("Unifesspa.UniPlus.Selecao.Domain.Entities.LinhaDoConflitoDoRetorno", null)
+                        .WithMany()
+                        .HasForeignKey("LinhaDoConflitoId", "OcorrenciaId")
+                        .HasPrincipalKey("Id", "OcorrenciaId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_decisoes_do_conflito_do_inep_linha_ocorrencia");
+
+                    b.HasOne("Unifesspa.UniPlus.Selecao.Domain.Entities.AvaliacaoDoConflito", null)
+                        .WithMany()
+                        .HasForeignKey("LinhaDoConflitoId", "OfertaCursoId")
+                        .HasPrincipalKey("LinhaDoConflitoId", "OfertaCursoId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_decisoes_do_conflito_do_inep_avaliacao");
+
+                    b.HasOne("Unifesspa.UniPlus.Selecao.Domain.Entities.DecisaoDoConflitoDoInep", null)
+                        .WithMany()
+                        .HasForeignKey("SubstituiId", "OcorrenciaId", "OfertaCursoId")
+                        .HasPrincipalKey("Id", "OcorrenciaId", "OfertaCursoId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_decisoes_do_conflito_do_inep_anterior");
+                });
+
             modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.DeficienciaAtendida", b =>
                 {
                     b.HasOne("Unifesspa.UniPlus.Selecao.Domain.Entities.AtendimentoEspecializado", null)
@@ -27288,6 +27574,16 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         .HasConstraintName("fk_linhas_de_remanejamento_preenchimento");
                 });
 
+            modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.LinhaDoConflitoDoRetorno", b =>
+                {
+                    b.HasOne("Unifesspa.UniPlus.Selecao.Domain.Entities.OcorrenciaDoLoteDeNotas", null)
+                        .WithMany("LinhasDoConflito")
+                        .HasForeignKey("OcorrenciaId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_linhas_do_conflito_do_retorno_ocorrencia");
+                });
+
             modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.LoteDeNotasDoEnem", b =>
                 {
                     b.HasOne("Unifesspa.UniPlus.Selecao.Domain.Entities.ProcessoSeletivo", null)
@@ -27382,6 +27678,16 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_municipios_do_fada_configuracao_do_fada_id");
+                });
+
+            modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.NotaDaLinhaDoConflito", b =>
+                {
+                    b.HasOne("Unifesspa.UniPlus.Selecao.Domain.Entities.LinhaDoConflitoDoRetorno", null)
+                        .WithMany("Notas")
+                        .HasForeignKey("LinhaDoConflitoId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_notas_da_linha_do_conflito_linha");
                 });
 
             modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.ObrigatoriedadeLegalHistorico", b =>
@@ -29047,6 +29353,13 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                     b.Navigation("Destinos");
                 });
 
+            modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.LinhaDoConflitoDoRetorno", b =>
+                {
+                    b.Navigation("Avaliacoes");
+
+                    b.Navigation("Notas");
+                });
+
             modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.LoteDeNotasDoEnem", b =>
                 {
                     b.Navigation("Avaliacoes");
@@ -29056,6 +29369,11 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                     b.Navigation("Lancamentos");
 
                     b.Navigation("Ocorrencias");
+                });
+
+            modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.OcorrenciaDoLoteDeNotas", b =>
+                {
+                    b.Navigation("LinhasDoConflito");
                 });
 
             modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.PreenchimentoDasVagas", b =>

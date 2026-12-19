@@ -116,6 +116,14 @@ public static class SelecaoDbSets
 
         public DbSet<OcorrenciaDoLoteDeNotas> OcorrenciasDoLoteDeNotas => contexto.Set<OcorrenciaDoLoteDeNotas>();
 
+        public DbSet<LinhaDoConflitoDoRetorno> LinhasDoConflitoDoRetorno => contexto.Set<LinhaDoConflitoDoRetorno>();
+
+        public DbSet<NotaDaLinhaDoConflito> NotasDaLinhaDoConflito => contexto.Set<NotaDaLinhaDoConflito>();
+
+        public DbSet<AvaliacaoDoConflito> AvaliacoesDoConflito => contexto.Set<AvaliacaoDoConflito>();
+
+        public DbSet<DecisaoDoConflitoDoInep> DecisoesDoConflitoDoInep => contexto.Set<DecisaoDoConflitoDoInep>();
+
         public DbSet<DecisaoDaHomologacaoDaInscricao> DecisoesDaHomologacao => contexto.Set<DecisaoDaHomologacaoDaInscricao>();
 
         public DbSet<GeracaoDeEnvioAoInep> GeracoesDeEnvioAoInep => contexto.Set<GeracaoDeEnvioAoInep>();
