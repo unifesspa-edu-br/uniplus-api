@@ -31,7 +31,7 @@ public sealed class ConferenciasPublicadasNoEnvelopeTests
         entrada.Processo.Etapas.Single().DefinirCondicaoDoPublico(Predicado());
         SnapshotCanonico registro = new SnapshotPublicacaoCanonicalizer().Canonicalizar(entrada);
 
-        ConfiguracaoPublicada publicada = Reidratar(entrada, registro with { SchemaVersion = versao });
+        ConfiguracaoPublicada publicada = Reidratar(entrada, ConverterParaVersaoAntiga(registro, versao));
 
         CondicaoDnf condicao = publicada.Avaliacao.Etapas.Single().CondicaoDoPublico!.Clausulas.Single().Condicoes.Single();
         condicao.Dado.Should().Be("DADO");
@@ -139,8 +139,18 @@ public sealed class ConferenciasPublicadasNoEnvelopeTests
     private static DocumentoCongelado DocumentoDaVersaoAntiga(SnapshotCanonico snapshot, string hashDocumento)
     {
         JsonObject envelope = JsonNode.Parse(snapshot.Bytes)!.AsObject();
+        envelope.Remove("preenchimentoDasVagas");
+        envelope["ordemDeRemanejamento"] = new JsonObject { ["presente"] = false };
         envelope["etapas"]![0]!.AsObject().Remove("condicaoDoPublico");
         return new(PerfilCanonicoV1.Instancia.Serializar(envelope), "0.0.60", snapshot.AlgoritmoHash, hashDocumento);
+    }
+
+    private static SnapshotCanonico ConverterParaVersaoAntiga(SnapshotCanonico snapshot, string versao)
+    {
+        JsonObject envelope = JsonNode.Parse(snapshot.Bytes)!.AsObject();
+        envelope.Remove("preenchimentoDasVagas");
+        envelope["ordemDeRemanejamento"] = new JsonObject { ["presente"] = false };
+        return snapshot with { Bytes = PerfilCanonicoV1.Instancia.Serializar(envelope), SchemaVersion = versao };
     }
 
     private static ConfiguracaoPublicada Reidratar(EntradaCanonicalizacao entrada, SnapshotCanonico snapshot)

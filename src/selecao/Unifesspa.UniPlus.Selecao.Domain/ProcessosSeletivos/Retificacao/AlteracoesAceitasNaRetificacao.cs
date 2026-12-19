@@ -9,20 +9,20 @@ using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Manifestacao;
 /// <summary>Confere as diferenças aceitas na retificação.</summary>
 public static class AlteracoesAceitasNaRetificacao
 {
-    public const string ListaDasAlteracoesAceitas = "mudanças no início e no fim de fases e etapas, pré-análise e público de etapa em fase não iniciada, inclusão e retirada de exigências de documento, inclusão de novas fases e etapas ao fim com seus motivos, inclusão de bancas novas, retirada de banca sem designação de pessoa em fase ou etapa não iniciada, composição, modo de decisão, itens de conferência e declaração de impedimento de quem avaliou de bancas mantidas em fase não iniciada, modalidades da convocação atendidas por essas bancas, banca responsável de item de publicação prevista em fase não iniciada e sem publicação do item, lista de assinantes de fase, enquanto nenhum item atingido tiver sido publicado, inclusão de formulário ao fim, retirada de formulário facultativo e mudança de formulário facultativo para obrigatório, mudança da opção de enviar com o cadastro em análise em formulário de fase não concluída e declaração de manifestação de interesse quando não prevista";
+    public const string ListaDasAlteracoesAceitas = "mudanças no início e no fim de fases e etapas, pré-análise e público de etapa em fase não iniciada, inclusão e retirada de exigências de documento, inclusão de novas fases e etapas ao fim com seus motivos, inclusão de bancas novas, retirada de banca sem designação de pessoa em fase ou etapa não iniciada, composição, modo de decisão, itens de conferência e declaração de impedimento de quem avaliou de bancas mantidas em fase não iniciada, modalidades da convocação atendidas por essas bancas, banca responsável de item de publicação prevista em fase não iniciada e sem publicação do item, lista de assinantes de fase, enquanto nenhum item atingido tiver sido publicado, inclusão de formulário ao fim, retirada de formulário facultativo e mudança de formulário facultativo para obrigatório, mudança da opção de enviar com o cadastro em análise em formulário de fase não concluída e declaração de manifestação de interesse quando não prevista e troca da ordem de remanejamento pela declaração do preenchimento das vagas";
     private const string Inicio = "inicio";
     private const string Fim = "fim";
 
-    public static IReadOnlyList<FieldError> Conferir(AlteracoesDoDocumento alteracoes, ManifestacaoDeInteresse? manifestacaoPublicada = null, IReadOnlyList<FormularioDeclarado>? formulariosDaBase = null)
+    public static IReadOnlyList<FieldError> Conferir(AlteracoesDoDocumento alteracoes, ManifestacaoDeInteresse? manifestacaoPublicada = null, IReadOnlyList<FormularioDeclarado>? formulariosDaBase = null, SituacaoDoPreenchimentoPublicado? situacao = null)
     {
         ArgumentNullException.ThrowIfNull(alteracoes);
 
         return
         [
             .. alteracoes.Itens
-                .Where(alteracao => !Aceita(alteracao, manifestacaoPublicada, formulariosDaBase) && !DentroDeParteIncluida(alteracao, alteracoes))
+                .Where(alteracao => !Aceita(alteracao, alteracoes, manifestacaoPublicada, formulariosDaBase, situacao) && !DentroDeParteIncluida(alteracao, alteracoes))
                 .DistinctBy(static alteracao => (alteracao.Ponteiro, alteracao.Bloco == AlteracoesDoDocumento.PonteiroDosFormularios ? alteracao.Chave : null))
-                .Select(alteracao => new FieldError(alteracao.Ponteiro, Recusa(alteracao, formulariosDaBase),
+                .Select(alteracao => new FieldError(alteracao.Ponteiro, Recusa(alteracao, formulariosDaBase, situacao),
                     Identificadores: IdentificadoresDoFormulario(alteracao))),
         ];
     }
@@ -31,8 +31,9 @@ public static class AlteracoesAceitasNaRetificacao
         alteracao is { Bloco: AlteracoesDoDocumento.PonteiroDosFormularios, Chave: not null }
             ? [IdentificacaoDosItensDaCausa.IdentificadorDoFormulario(alteracao.Chave)] : null;
 
-    private static bool Aceita(AlteracoesDoDocumento.Alteracao alteracao, ManifestacaoDeInteresse? manifestacaoPublicada, IReadOnlyList<FormularioDeclarado>? formulariosDaBase) =>
-        MudancaDeFaseOuEtapaAceita(alteracao)
+    private static bool Aceita(AlteracoesDoDocumento.Alteracao alteracao, AlteracoesDoDocumento alteracoes, ManifestacaoDeInteresse? manifestacaoPublicada, IReadOnlyList<FormularioDeclarado>? formulariosDaBase, SituacaoDoPreenchimentoPublicado? situacao) =>
+        TrocaDoPreenchimentoNaRetificacao.Aceita(alteracao, alteracoes, situacao)
+        || MudancaDeFaseOuEtapaAceita(alteracao)
         || alteracao.Bloco == "/motivosDeDecisao"
         || (manifestacaoPublicada is null && alteracao.Ponteiro == "/manifestacaoDeInteresse")
         || MudancaDeBancaAceita(alteracao)
@@ -90,9 +91,9 @@ public static class AlteracoesAceitasNaRetificacao
         alteracao.Bloco == AlteracoesDoDocumento.PonteiroDasExigencias && alteracao.Chave is not null
         && alteracao.Tipo is TipoDaAlteracao.ParteIncluida or TipoDaAlteracao.ParteRetirada;
 
-    private static DomainError Recusa(AlteracoesDoDocumento.Alteracao alteracao, IReadOnlyList<FormularioDeclarado>? daBase) => new(
+    private static DomainError Recusa(AlteracoesDoDocumento.Alteracao alteracao, IReadOnlyList<FormularioDeclarado>? daBase, SituacaoDoPreenchimentoPublicado? situacao) => new(
         RetificacaoErrorCodes.AlteracaoAindaNaoAceita,
-        (alteracao.Tipo == TipoDaAlteracao.ParteRetirada || FormulariosAceitosNaRetificacao.CampoDoFormulario(alteracao, "obrigatorio")
+        TrocaDoPreenchimentoNaRetificacao.Orientacao(alteracao, situacao) ?? (alteracao.Tipo == TipoDaAlteracao.ParteRetirada || FormulariosAceitosNaRetificacao.CampoDoFormulario(alteracao, "obrigatorio")
             ? daBase?.Any(f => f.Codigo.Valor == alteracao.Chave && f.Obrigatorio) == true ? FormulariosAceitosNaRetificacao.Orientacao(alteracao) : null
             : FormulariosAceitosNaRetificacao.Orientacao(alteracao)) ?? (alteracao.Campo is null
             ? $"A retificação aceita {ListaDasAlteracoesAceitas}."

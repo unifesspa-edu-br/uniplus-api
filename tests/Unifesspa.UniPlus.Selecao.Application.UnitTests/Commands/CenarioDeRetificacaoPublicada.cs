@@ -105,6 +105,14 @@ internal sealed class CenarioDeRetificacaoPublicada
         ConfigurarCodecs(reidratavel: true);
     }
 
+    public void ComCascataPublicada(ConfiguracaoCascataRemanejamento cascata)
+    {
+        VagasDeclaradas vagas = _configuracaoPublicada.Vagas;
+        _configuracaoPublicada = ConfiguracaoPublicadaDeTeste.ComVagas(_configuracaoPublicada,
+            new VagasDeclaradas(vagas.DistribuicaoVagas, vagas.OpcoesDeCurso, vagas.AplicaFada, vagas.Fada, cascata, vagas.AtendimentoEspecializado, null));
+        ConfigurarCodecs(reidratavel: true);
+    }
+
     public void ComCronogramaPublicado(IReadOnlyList<FaseCronograma> fases)
     {
         _configuracaoPublicada = ConfiguracaoPublicadaDeTeste.ComCronograma(
