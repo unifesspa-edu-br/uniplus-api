@@ -28,5 +28,8 @@ public sealed class TipoRegraCodigoTests
                 (TipoRegra.ConvencaoContagemPrazo, "CONVENCAO_CONTAGEM_PRAZO", "Convenção de contagem do prazo"),
                 (TipoRegra.RegraApuracaoAvaliacao, "REGRA_APURACAO_AVALIACAO", "Apuração da avaliação"),
                 (TipoRegra.RegraProcedimentoRecurso, "REGRA_PROCEDIMENTO_RECURSO", "Procedimento de recurso"),
+                (TipoRegra.RegraOcupacaoVagas, "REGRA_OCUPACAO_VAGAS", "Ocupação das vagas"),
+                (TipoRegra.RegraQuadroRemanejamento, "REGRA_QUADRO_REMANEJAMENTO", "Quadro de remanejamento"),
+                (TipoRegra.RegraMomentoRemanejamento, "REGRA_MOMENTO_REMANEJAMENTO", "Momento do remanejamento"),
     ];
 }
