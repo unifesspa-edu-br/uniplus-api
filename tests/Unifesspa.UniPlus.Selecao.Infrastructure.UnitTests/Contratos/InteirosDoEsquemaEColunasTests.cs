@@ -52,10 +52,18 @@ public sealed class InteirosDoEsquemaEColunasTests
             // A pessoa candidata pode escolher somente uma ou duas opções de curso.
             if (campo.Caminho == "/properties/opcoesDeCurso/properties/numero")
                 ConferirOpcoesDeCurso(maximo, tipo, nome);
+            else if (campo.Caminho == "/properties/casasArredondamento")
+                ConferirCasasArredondamento(maximo, tipo, nome);
             else
                 maximo.Should().Be(MaximoDaColuna(tipo, nome), nome);
         }
         ConferirLimiteParaDocumento();
+    }
+
+    private static void ConferirCasasArredondamento(long maximo, string tipo, string nome)
+    {
+        maximo.Should().Be(ConfiguracaoClassificacao.CasasArredondamentoMaximo, nome);
+        maximo.Should().BeLessThan(MaximoDaColuna(tipo, nome), nome);
     }
 
     private static void ConferirOpcoesDeCurso(long maximo, string tipo, string nome)

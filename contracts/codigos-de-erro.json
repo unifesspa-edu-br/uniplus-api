@@ -3847,6 +3847,11 @@
       "titulo": "Nome civil obrigatório"
     },
     {
+      "codigo": "uniplus.nota_final.casas_alem_da_escala",
+      "status": 422,
+      "titulo": "Nota final inválida"
+    },
+    {
       "codigo": "uniplus.nota_final.negativa",
       "status": 422,
       "titulo": "Nota final inválida"
@@ -5295,6 +5300,11 @@
       "codigo": "uniplus.selecao.configuracao_classificacao.ausencia_na_etapa_repetida",
       "status": 422,
       "titulo": "A eliminação por ausência só pode ser declarada uma vez para cada etapa"
+    },
+    {
+      "codigo": "uniplus.selecao.configuracao_classificacao.casas_arredondamento_acima_do_maximo",
+      "status": 422,
+      "titulo": "A precisão do arredondamento da classificação aceita no máximo 4 casas decimais."
     },
     {
       "codigo": "uniplus.selecao.configuracao_classificacao.casas_arredondamento_indevido",

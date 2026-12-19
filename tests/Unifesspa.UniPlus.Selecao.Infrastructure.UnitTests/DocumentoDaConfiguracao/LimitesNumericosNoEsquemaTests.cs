@@ -5,6 +5,8 @@ using System.Text.Json.Nodes;
 using AwesomeAssertions;
 
 using Unifesspa.UniPlus.Kernel.Results;
+using Unifesspa.UniPlus.Selecao.Application.Services;
+using Unifesspa.UniPlus.Selecao.Application.Services.DocumentoDaConfiguracao;
 using Unifesspa.UniPlus.Selecao.Domain.Errors;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Infrastructure.DocumentoDaConfiguracao;
@@ -34,9 +36,18 @@ public sealed class LimitesNumericosNoEsquemaTests
     [Fact]
     public void Inteiro_AcimaDoLimiteReferenciado_IndicaOMaximo()
     {
-        FieldError erro = Avaliar("\"classificacao\":{\"casasArredondamento\":2147483648}").Should().ContainSingle().Subject;
-        erro.Field.Should().Be("/classificacao/casasArredondamento");
+        FieldError erro = Avaliar("\"distribuicaoVagas\":[{\"ofertaCursoCodigo\":\"CURSO\",\"vagasOfertadasBase\":2147483648}]").Should().ContainSingle().Subject;
+        erro.Field.Should().Be("/distribuicaoVagas/0/vagasOfertadasBase");
         erro.Error.Message.Should().Be("O número passa do maior valor aceito. Use no máximo 2.147.483.647.");
+    }
+
+    [Fact]
+    public void CasasArredondamento_AcimaDoMaximo_RecusaUmaVez()
+    {
+        var leitura = new LeituraDoDocumentoDaConfiguracao(new EsquemaDoDocumentoDaConfiguracao());
+        Result<DocumentoLido> resultado = leitura.Ler("""{"formato":"uniplus.selecao.configuracao","versaoFormato":1,"classificacao":{"casasArredondamento":5}}""");
+        FieldError erro = resultado.Errors.Should().ContainSingle().Subject;
+        erro.Field.Should().Be("/classificacao/casasArredondamento");
     }
 
     [Fact]

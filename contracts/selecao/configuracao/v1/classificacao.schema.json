@@ -19,7 +19,8 @@
     "casasArredondamento": {
       "$ref": "comuns.schema.json#/$defs/inteiroDe32Bits",
       "title": "Casas de arredondamento",
-      "description": "Casas decimais da nota arredondada. Ausente quando a classificação é importada.",
+      "maximum": 4,
+      "description": "Casas decimais da nota arredondada, no máximo 4. Ausente quando a classificação é importada.",
       "type": "integer",
       "minimum": 1
     },

@@ -1,6 +1,7 @@
 namespace Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Classificacao;
 
 using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
+using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
 
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
@@ -63,6 +64,9 @@ internal static class ConferenciasDoCalculoDaNota
         .. RecusaSe(campos.CasasArredondamento is not > 0, "casasArredondamento",
             "ConfiguracaoClassificacao.CasasArredondamentoObrigatorio",
             "Cálculo local exige casas decimais de arredondamento maior que zero."),
+        .. RecusaSe(campos.CasasArredondamento > ConfiguracaoClassificacao.CasasArredondamentoMaximo, "casasArredondamento",
+            "ConfiguracaoClassificacao.CasasArredondamentoAcimaDoMaximo",
+            $"A precisão do arredondamento da classificação aceita no máximo {ConfiguracaoClassificacao.CasasArredondamentoMaximo} casas decimais."),
     ];
 
     private static IEnumerable<FieldError> RecusaSe(bool condicao, string campo, string codigo, string mensagem) =>
@@ -92,6 +96,6 @@ internal static class ConferenciasDoCalculoDaNota
         $"A escala da nota final deve ter no máximo {ConfiguracaoClassificacao.EscalaNotaFinalPrecisao - ConfiguracaoClassificacao.EscalaNotaFinalEscala} dígitos inteiros e {ConfiguracaoClassificacao.EscalaNotaFinalEscala} casas decimais.";
 
     private static bool CabeNaNotaFinal(decimal escala) =>
-        Math.Round(escala, ConfiguracaoClassificacao.EscalaNotaFinalEscala) == escala
+        !NotaFinal.TemCasasAlemDaEscala(escala)
         && escala < (decimal)Math.Pow(10, ConfiguracaoClassificacao.EscalaNotaFinalPrecisao - ConfiguracaoClassificacao.EscalaNotaFinalEscala);
 }
