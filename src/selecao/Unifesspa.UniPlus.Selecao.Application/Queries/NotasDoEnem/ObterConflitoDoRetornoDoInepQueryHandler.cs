@@ -31,6 +31,6 @@ public static class ObterConflitoDoRetornoDoInepQueryHandler
             query.Edicao, query.OcorrenciaId, cancellationToken).ConfigureAwait(false);
         return conflito is null ? Result<ConflitoDoRetornoDoInepDto>.Failure(new DomainError(NotasDoEnemErrorCodes.ConflitoNaoEncontrado,
             "O conflito informado não pertence a esta edição do processo."))
-            : Result<ConflitoDoRetornoDoInepDto>.Success(ConflitoDoRetornoDoInepMontador.Montar([conflito], escopo.Value!.Configuracao, pode)[0]);
+            : Result<ConflitoDoRetornoDoInepDto>.Success(ConflitoDoRetornoDoInepMontador.Montar([conflito], escopo.Value!.Configuracao, pode, escopo.Value.EtapaProcessoId, EdicaoDoEnemDaNota.De(escopo.Value.EdicaoCodigo).Ano)[0]);
     }
 }

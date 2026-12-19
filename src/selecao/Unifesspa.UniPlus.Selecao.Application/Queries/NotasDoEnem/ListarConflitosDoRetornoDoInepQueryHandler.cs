@@ -33,7 +33,7 @@ public static class ListarConflitosDoRetornoDoInepQueryHandler
         bool pode = await PodeConsultarAsync(escopo.Value!, verificador, cancellationToken).ConfigureAwait(false);
         IReadOnlyList<ConflitoDoRetornoDoInep> conflitos = await leitor.ListarAsync(query.ProcessoSeletivoId,
             query.EtapaProcessoId, query.Edicao, cancellationToken).ConfigureAwait(false);
-        return Result<IReadOnlyList<ConflitoDoRetornoDoInepDto>>.Success(ConflitoDoRetornoDoInepMontador.Montar(conflitos, escopo.Value!.Configuracao, pode));
+        return Result<IReadOnlyList<ConflitoDoRetornoDoInepDto>>.Success(ConflitoDoRetornoDoInepMontador.Montar(conflitos, escopo.Value!.Configuracao, pode, escopo.Value.EtapaProcessoId, EdicaoDoEnemDaNota.De(escopo.Value.EdicaoCodigo).Ano));
     }
 
     internal static async Task<bool> PodeConsultarAsync(EscopoDeNotasDoEnem escopo, IVerificadorDeAcesso verificador, CancellationToken cancellationToken)
