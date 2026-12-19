@@ -2,7 +2,7 @@ namespace Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Edicao;
 
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 
-/// <summary>O que sai e o que entra numa coleção da raiz. É dado: quem aplica é a raiz, que conhece a lista.</summary>
+/// <summary>Troca de uma coleção, aplicada pela raiz a uma lista com vínculo das partes ao processo.</summary>
 internal readonly struct Troca<T>
     where T : class, IParteDoProcesso
 {
@@ -19,6 +19,16 @@ internal readonly struct Troca<T>
 
     /// <summary>Na ordem em que chegam à coleção.</summary>
     internal IReadOnlyList<T> Entram => _entram ?? [];
+
+    internal void AplicarEm(List<T> lista, Guid processoId)
+    {
+        lista.RemoveAll(Saem.Contains);
+        foreach (T parte in Entram)
+        {
+            parte.VincularProcesso(processoId);
+            lista.Add(parte);
+        }
+    }
 }
 
 internal static class Troca

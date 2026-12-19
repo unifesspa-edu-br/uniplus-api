@@ -579,36 +579,25 @@ public sealed class ProcessoSeletivo : SoftDeletableEntity
 
     private void AplicarMudanca(MudancaDaConfiguracao mudanca, ConferenciasDasBancasPorChave? conferencias = null, LugarDaBanca? lugar = null)
     {
-        Trocar(_etapas, mudanca.Etapas);
-        Trocar(_cronogramaFases, mudanca.CronogramaFases);
-        Trocar(_documentosExigidos, mudanca.DocumentosExigidos);
-        Trocar(_regrasDeComprovacao, mudanca.RegrasDeComprovacao);
+        mudanca.Etapas.AplicarEm(_etapas, Id);
+        mudanca.CronogramaFases.AplicarEm(_cronogramaFases, Id);
+        mudanca.DocumentosExigidos.AplicarEm(_documentosExigidos, Id);
+        mudanca.RegrasDeComprovacao.AplicarEm(_regrasDeComprovacao, Id);
         TrocarColeta(mudanca);
-        Trocar(_distribuicaoVagas, mudanca.DistribuicaoVagas);
-        Trocar(_criteriosDesempate, mudanca.CriteriosDesempate);
-        Trocar(_identidadesDasBancas, PlanoDasIdentidadesDasBancas.Conciliar(_identidadesDasBancas, _cronogramaFases, _etapas, (conferencias ?? new([])).Com(ConferenciasDasBancasPorChave.DasIdentidades(_identidadesDasBancas)), lugar));
+        mudanca.DistribuicaoVagas.AplicarEm(_distribuicaoVagas, Id);
+        mudanca.CriteriosDesempate.AplicarEm(_criteriosDesempate, Id);
+        PlanoDasIdentidadesDasBancas.Conciliar(_identidadesDasBancas, _cronogramaFases, _etapas, (conferencias ?? new([])).Com(ConferenciasDasBancasPorChave.DasIdentidades(_identidadesDasBancas)), lugar).AplicarEm(_identidadesDasBancas, Id);
     }
 
     private void TrocarColeta(MudancaDaConfiguracao mudanca)
     {
-        Trocar(_campos, mudanca.Campos);
-        Trocar(_gruposColetados, mudanca.GruposColetados);
-        Trocar(_formularios, mudanca.Formularios);
-        Trocar(_termosExigidos, mudanca.TermosExigidos);
-        Trocar(_opcoesDeclaradas, mudanca.OpcoesDeclaradas);
-        Trocar(_limitesDeEscolhas, mudanca.LimitesDeEscolhas);
-        Trocar(_regrasDerivacao, mudanca.RegrasDerivacao);
-    }
-
-    private void Trocar<T>(List<T> lista, Troca<T> troca)
-        where T : class, IParteDoProcesso
-    {
-        lista.RemoveAll(troca.Saem.Contains);
-        foreach (T parte in troca.Entram)
-        {
-            parte.VincularProcesso(Id);
-            lista.Add(parte);
-        }
+        mudanca.Campos.AplicarEm(_campos, Id);
+        mudanca.GruposColetados.AplicarEm(_gruposColetados, Id);
+        mudanca.Formularios.AplicarEm(_formularios, Id);
+        mudanca.TermosExigidos.AplicarEm(_termosExigidos, Id);
+        mudanca.OpcoesDeclaradas.AplicarEm(_opcoesDeclaradas, Id);
+        mudanca.LimitesDeEscolhas.AplicarEm(_limitesDeEscolhas, Id);
+        mudanca.RegrasDerivacao.AplicarEm(_regrasDerivacao, Id);
     }
 
     private void SubstituirCadastroDeReserva(CadastroDeReservaPorChamada declarado)
@@ -626,5 +615,5 @@ public sealed class ProcessoSeletivo : SoftDeletableEntity
 
     private void Substituir<T>(List<T> lista, IEnumerable<T> novas)
         where T : class, IParteDoProcesso =>
-        Trocar(lista, Troca.Substituindo(lista, novas));
+        Troca.Substituindo(lista, novas).AplicarEm(lista, Id);
 }
