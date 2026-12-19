@@ -2,6 +2,7 @@ namespace Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.LeituraD
 
 using AwesomeAssertions;
 
+using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.LeituraDoDocumento;
 
 using Xunit;
@@ -14,12 +15,11 @@ public sealed class VagasLidasTests
 
     private static VagasNoDocumento Completas() => Vagas(Distribuicao(0), Distribuicao(1, OfertaDeMedicina)) with
     {
-        Cascata = Cascata(DestinosConformes()),
         Fada = FadaConforme(),
         Atendimento = AtendimentoConforme(),
     };
 
-    [Fact(DisplayName = "As vagas conformes viram a declaração com as opções de curso, a distribuição, a cascata, o FADA e o atendimento")]
+    [Fact(DisplayName = "As vagas conformes viram a declaração com as opções de curso, a distribuição, o FADA e o atendimento")]
     public void VagasConformes_ViramADeclaracao()
     {
         VagasLidas lidas = Ler(Completas());
@@ -29,7 +29,7 @@ public sealed class VagasLidasTests
         lidas.Vagas.DistribuicaoVagas.Should().HaveCount(2);
         lidas.Vagas.AplicaFada.Should().BeTrue();
         lidas.Vagas.Fada.Should().NotBeNull();
-        lidas.Vagas.Cascata.Should().NotBeNull();
+        lidas.Vagas.Cascata.Should().BeNull();
         lidas.Vagas.AtendimentoEspecializado.Should().NotBeNull();
     }
 
@@ -89,7 +89,7 @@ public sealed class VagasLidasTests
         Causas(lidas.Origem.PartesRecusadas).Should().Equal(
             ("/opcoesDeCurso/numero", "ProcessoSeletivo.OpcoesDeCursoInvalido"),
             ("/distribuicaoVagas/0/ofertaCursoCodigo", "ConfiguracaoDistribuicaoVagas.OfertaCursoNaoEncontrada"),
-            ("/ordemDeRemanejamento/regra/codigo", "ConfiguracaoCascataRemanejamento.RegraNaoEncontrada"),
+            ("/ordemDeRemanejamento", PreenchimentoDasVagasErrorCodes.OrdemDeRemanejamentoAntigaNaoAceita),
             ("/atendimento/condicoes/0/condicaoCodigo", "AtendimentoEspecializado.CondicaoNaoEncontrada"),
             ("/fada", "ProcessoSeletivo.FadaNaoAplicaComConfiguracao"));
         lidas.Vagas.DistribuicaoVagas.Should().ContainSingle();
@@ -109,9 +109,8 @@ public sealed class VagasLidasTests
         Domain.ProcessosSeletivos.FasesEEtapas.OrigemNoDocumento origem = Ler(vagas).Origem;
 
         origem.PosicaoDeOrigem(LeituraDasDistribuicoesDeVagas.Lista, 0).Should().Be(6);
-        origem.PosicaoDeOrigem(LeituraDaCascataDeRemanejamento.Lista, 1).Should().Be(9);
         origem.TemParteRecusadaEm(LeituraDasDistribuicoesDeVagas.Lista).Should().BeTrue();
-        origem.TemParteRecusadaEm(LeituraDaCascataDeRemanejamento.Caminho).Should().BeFalse();
+        origem.TemParteRecusadaEm(LeituraDaCascataDeRemanejamento.Caminho).Should().BeTrue();
     }
 
     [Fact(DisplayName = "A leitura recusa o documento sem lançar exceção quando os campos vêm vazios ou nulos")]

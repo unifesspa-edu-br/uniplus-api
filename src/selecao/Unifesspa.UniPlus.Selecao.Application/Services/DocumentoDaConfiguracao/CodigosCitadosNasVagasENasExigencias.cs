@@ -50,7 +50,7 @@ internal static class CodigosCitadosNasVagasENasExigencias
 
         return new(
             CodigosDistintos.De(distribuicoes.Select(static distribuicao => distribuicao.OfertaCursoCodigo)),
-            CodigosDistintos.De([.. ModalidadesDasDistribuicoes(distribuicoes), .. ModalidadesDaCascata(vagas.Cascata), .. ModalidadesDoPreenchimento(vagas.Preenchimento)]),
+            CodigosDistintos.De([.. ModalidadesDasDistribuicoes(distribuicoes), .. ModalidadesDoPreenchimento(vagas.Preenchimento)]),
             CodigosDistintos.De(distribuicoes.Select(static distribuicao => distribuicao.ReferenciaDemograficaCodigo)),
             CodigosDistintos.DasRegras(Regras(vagas, distribuicoes)))
         {
@@ -71,14 +71,6 @@ internal static class CodigosCitadosNasVagasENasExigencias
             .SelectMany(static ajuste => (string?[])[ajuste.ModalidadeCodigo, .. ajuste.ModalidadeCodigos]),
     ];
 
-    private static IEnumerable<string?> ModalidadesDaCascata(CascataNoDocumento? cascata) => cascata is null
-        ? []
-        :
-        [
-            cascata.DestinoFinalCodigo,
-            .. cascata.Destinos.SelectMany(static destino => (string?[])[destino.ModalidadeOrigemCodigo, destino.ModalidadeDestinoCodigo]),
-        ];
-
     private static IEnumerable<string?> ModalidadesDoPreenchimento(PreenchimentoNoDocumento? preenchimento) => preenchimento is null
         ? []
         : [.. preenchimento.OrdemDeOcupacao, .. preenchimento.QuadroDeRemanejamento.OfType<Domain.ProcessosSeletivos.Vagas.LinhaDeclarada>()
@@ -91,7 +83,6 @@ internal static class CodigosCitadosNasVagasENasExigencias
     [
         .. distribuicoes.Select(static distribuicao => distribuicao.RegraDeDistribuicao),
         .. distribuicoes.Select(static distribuicao => distribuicao.RegraDeAjuste),
-        vagas?.Cascata?.Regra,
         .. RegrasDoPreenchimento(vagas?.Preenchimento),
         vagas?.Fada?.Regra,
     ];

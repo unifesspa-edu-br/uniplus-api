@@ -26570,6 +26570,13 @@
       ]
     },
     {
+      "codigo": "uniplus.selecao.preenchimento_das_vagas.ordem_de_remanejamento_antiga_nao_aceita",
+      "requisitos": [],
+      "oQueAconteceu": ["A ordem de remanejamento antiga não é mais aceita."],
+      "comoResolver": ["Declare o preenchimento das vagas."],
+      "ondeAparece": ["Configuração do preenchimento das vagas do processo seletivo."]
+    },
+    {
       "codigo": "uniplus.selecao.preenchimento_das_vagas.regra_de_ocupacao_obrigatoria",
       "requisitos": [],
       "oQueAconteceu": [
