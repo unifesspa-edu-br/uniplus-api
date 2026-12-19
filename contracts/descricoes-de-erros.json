@@ -14367,19 +14367,6 @@
       ]
     },
     {
-      "codigo": "uniplus.selecao.apuracao_da_homologacao.numero_nao_consultavel",
-      "requisitos": [],
-      "oQueAconteceu": [
-        "A consulta por número de inscrição não é permitida para o acesso atual."
-      ],
-      "comoResolver": [
-        "Retire o filtro de número de inscrição e consulte novamente."
-      ],
-      "ondeAparece": [
-        "Consulta da apuração da homologação das inscrições."
-      ]
-    },
-    {
       "codigo": "uniplus.selecao.assinantes.hierarquia_com_ciclo",
       "requisitos": [
         "UNI-REQ-0238"
