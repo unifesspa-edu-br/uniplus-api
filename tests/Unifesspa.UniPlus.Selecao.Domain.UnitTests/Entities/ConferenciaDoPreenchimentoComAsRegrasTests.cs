@@ -22,14 +22,14 @@ public sealed class ConferenciaDoPreenchimentoComAsRegrasTests
 
     private static IReadOnlyList<FieldError> Conferir(PreenchimentoDeclarado declarado, RegraCatalogo? ocupacao, RegraCatalogo? quadro, bool aberta)
     {
-        declarado = declarado with { Ocupacao = new RegraCitada(ocupacao), Quadro = new RegraCitada(quadro) };
+        declarado = declarado with { Ocupacao = new RegraCitada(ocupacao is null ? null : RegraDoCatalogoCitada.De(ocupacao)), Quadro = new RegraCitada(quadro is null ? null : RegraDoCatalogoCitada.De(quadro)) };
         return ConferenciaDoPreenchimentoComAsRegras.Conferir(declarado, PreenchimentoDasVagas.ConferirForma(declarado).Itens, aberta);
     }
 
     [Fact]
     public void Planejar_RegraNaoCitada_NaoRecusaComoNaoEncontrada()
     {
-        PreenchimentoDeclarado declarado = Preenchimento() with { Quadro = new RegraCitada(QuadroRegra()) };
+        PreenchimentoDeclarado declarado = Preenchimento() with { Quadro = new RegraCitada(RegraDoCatalogoCitada.De(QuadroRegra())) };
         Result<PreenchimentoDasVagas> resultado = RegrasDoPreenchimentoDasVagas.Planejar([], declarado);
         resultado.Errors.Select(erro => erro.Error.Code).Should().Contain(PreenchimentoDasVagasErrorCodes.RegraDeOcupacaoObrigatoria);
         resultado.Errors.Select(erro => erro.Error.Code).Should().NotContain(PreenchimentoDasVagasErrorCodes.RegraNaoEncontrada);
@@ -41,7 +41,7 @@ public sealed class ConferenciaDoPreenchimentoComAsRegrasTests
         PreenchimentoDeclarado declarado = Preenchimento(["!", "AC"]) with
         {
             Ocupacao = new RegraCitada(null),
-            Quadro = new RegraCitada(QuadroRegra("""{"quadro_de_remanejamento":null}""")),
+            Quadro = new RegraCitada(RegraDoCatalogoCitada.De(QuadroRegra("""{"quadro_de_remanejamento":null}"""))),
         };
         Result<PreenchimentoDasVagas> resultado = RegrasDoPreenchimentoDasVagas.Planejar([], declarado);
         resultado.Errors.Select(erro => erro.Error.Code).Should().ContainInOrder(
@@ -106,7 +106,7 @@ public sealed class ConferenciaDoPreenchimentoComAsRegrasTests
     [Fact]
     public void Conferir_MomentoDeOutroTipo_RecusaComMensagem()
     {
-        PreenchimentoDeclarado declarado = Preenchimento() with { Momento = new RegraCitada(Ocupacao()) };
+        PreenchimentoDeclarado declarado = Preenchimento() with { Momento = new RegraCitada(RegraDoCatalogoCitada.De(Ocupacao())) };
         FieldError erro = Conferir(declarado, Ocupacao(), QuadroRegra(), false).Should().ContainSingle().Subject;
         erro.Field.Should().Be("regraDoMomentoDoRemanejamento");
         erro.Error.Code.Should().Be(PreenchimentoDasVagasErrorCodes.RegraDeTipoDiferente);
@@ -115,6 +115,6 @@ public sealed class ConferenciaDoPreenchimentoComAsRegrasTests
 
     [Fact]
     public void Conferir_MomentoDoTipoEsperado_Aceita() =>
-        Conferir(Preenchimento() with { Momento = new RegraCitada(Regra(TipoRegra.RegraMomentoRemanejamento, "{}")) }, Ocupacao(), QuadroRegra(), false).Should().BeEmpty();
+        Conferir(Preenchimento() with { Momento = new RegraCitada(RegraDoCatalogoCitada.De(Regra(TipoRegra.RegraMomentoRemanejamento, "{}"))) }, Ocupacao(), QuadroRegra(), false).Should().BeEmpty();
 
 }

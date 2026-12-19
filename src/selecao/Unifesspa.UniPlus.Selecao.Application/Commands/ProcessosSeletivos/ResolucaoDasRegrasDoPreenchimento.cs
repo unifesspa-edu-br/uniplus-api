@@ -2,6 +2,7 @@ namespace Unifesspa.UniPlus.Selecao.Application.Commands.ProcessosSeletivos;
 
 using Domain.Entities;
 using Domain.Interfaces;
+using Domain.ValueObjects;
 using Domain.ProcessosSeletivos.Vagas;
 
 internal static class ResolucaoDasRegrasDoPreenchimento
@@ -27,6 +28,6 @@ internal static class ResolucaoDasRegrasDoPreenchimento
 
         RegraCatalogo? regra = referencia.Codigo is null || referencia.Versao is null ? null
             : await catalogo.ObterAsync(referencia.Codigo, referencia.Versao, cancellationToken).ConfigureAwait(false);
-        return new RegraCitada(regra);
+        return new RegraCitada(regra is null ? null : RegraDoCatalogoCitada.De(regra));
     }
 }

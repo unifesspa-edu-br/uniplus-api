@@ -38,8 +38,8 @@ public sealed class CoerenciaDoPreenchimentoComAsOfertasTests
     [Fact]
     public void Planejar_ConjuntoAberto_PreservaOrdemDeclarada()
     {
-        PreenchimentoDeclarado declarado = new(new RegraCitada(RegraDaSemente(TipoRegra.RegraOcupacaoVagas, 4)),
-            new RegraCitada(RegraDaSemente(TipoRegra.RegraQuadroRemanejamento, 4)), null, ["PCD", "AC"],
+        PreenchimentoDeclarado declarado = new(new RegraCitada(RegraDoCatalogoCitada.De(RegraDaSemente(TipoRegra.RegraOcupacaoVagas, 4))),
+            new RegraCitada(RegraDoCatalogoCitada.De(RegraDaSemente(TipoRegra.RegraQuadroRemanejamento, 4))), null, ["PCD", "AC"],
             [new LinhaDeclarada("PCD", ["AC"]), new LinhaDeclarada("AC", null)]);
         Result<PreenchimentoDasVagas> resultado = RegrasDoPreenchimentoDasVagas.Planejar([Oferta()], declarado);
         resultado.IsSuccess.Should().BeTrue();
@@ -170,8 +170,8 @@ public sealed class CoerenciaDoPreenchimentoComAsOfertasTests
     private static void PlanejarConjuntoFechado(string?[] ordem, (string? ModalidadeCodigo, IReadOnlyList<string?>? Destinos)[] linhas,
         int indice, ConfiguracaoDistribuicaoVagas oferta)
     {
-        PreenchimentoDeclarado declarado = new(new RegraCitada(RegraDaSemente(TipoRegra.RegraOcupacaoVagas, indice)),
-            new RegraCitada(RegraDaSemente(TipoRegra.RegraQuadroRemanejamento, indice)), null, ordem,
+        PreenchimentoDeclarado declarado = new(new RegraCitada(RegraDoCatalogoCitada.De(RegraDaSemente(TipoRegra.RegraOcupacaoVagas, indice))),
+            new RegraCitada(RegraDoCatalogoCitada.De(RegraDaSemente(TipoRegra.RegraQuadroRemanejamento, indice))), null, ordem,
             linhas.Select(linha => new LinhaDeclarada(linha.ModalidadeCodigo, linha.Destinos)).ToList());
         Result<PreenchimentoDasVagas> resultado = RegrasDoPreenchimentoDasVagas.Planejar([oferta], declarado);
         resultado.IsSuccess.Should().BeTrue();

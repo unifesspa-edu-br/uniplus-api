@@ -1,6 +1,7 @@
 namespace Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Vagas;
 
 using Unifesspa.UniPlus.Kernel.Results;
+using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 
@@ -15,11 +16,15 @@ public static class ConferenciaDoPreenchimentoComAsRegras
     {
         ArgumentNullException.ThrowIfNull(declarado);
         ArgumentNullException.ThrowIfNull(itens);
-        RegraCatalogo? ocupacao = declarado.Ocupacao?.Encontrada;
-        RegraCatalogo? quadro = declarado.Quadro?.Encontrada;
-        return [.. ConferirRegras(declarado.Ocupacao, declarado.Quadro, declarado.Momento), .. ConferirConteudo(itens, ocupacao, quadro),
+        RegraDoCatalogoCitada? ocupacao = declarado.Ocupacao?.Encontrada;
+        RegraDoCatalogoCitada? quadro = declarado.Quadro?.Encontrada;
+        return [.. ConferirSemAsOfertas(declarado, itens),
             .. ConferirConjuntoAberto(ocupacao, quadro, temOfertaAberta)];
     }
+
+    internal static IReadOnlyList<FieldError> ConferirSemAsOfertas(PreenchimentoDeclarado declarado, ItensAceitosDoPreenchimento itens) =>
+        [.. ConferirRegras(declarado.Ocupacao, declarado.Quadro, declarado.Momento),
+            .. ConferirConteudo(itens, declarado.Ocupacao?.Encontrada, declarado.Quadro?.Encontrada)];
 
     private static IEnumerable<FieldError> ConferirRegras(RegraCitada? ocupacao, RegraCitada? quadro, RegraCitada? momento) =>
         new[] { RecusaDaRegra(ocupacao, TipoRegra.RegraOcupacaoVagas, CampoOcupacao, "ocupação de vagas"),
@@ -30,10 +35,10 @@ public static class ConferenciaDoPreenchimentoComAsRegras
         citada is null ? null : citada.Encontrada is null ? Recusa(campo, PreenchimentoDasVagasErrorCodes.RegraNaoEncontrada, "A regra citada não existe no catálogo.")
         : citada.Encontrada.Tipo != tipo ? Recusa(campo, PreenchimentoDasVagasErrorCodes.RegraDeTipoDiferente, $"A regra citada não é de {nome}.") : null;
 
-    private static IEnumerable<FieldError> ConferirConteudo(ItensAceitosDoPreenchimento preenchimento, RegraCatalogo? ocupacao, RegraCatalogo? quadro) =>
+    private static IEnumerable<FieldError> ConferirConteudo(ItensAceitosDoPreenchimento preenchimento, RegraDoCatalogoCitada? ocupacao, RegraDoCatalogoCitada? quadro) =>
         [.. ConferirOrdem(preenchimento, ocupacao), .. ConferirLinhas(preenchimento, quadro)];
 
-    private static IEnumerable<FieldError> ConferirOrdem(ItensAceitosDoPreenchimento preenchimento, RegraCatalogo? regra)
+    private static IEnumerable<FieldError> ConferirOrdem(ItensAceitosDoPreenchimento preenchimento, RegraDoCatalogoCitada? regra)
     {
         IReadOnlyList<string>? ordem = regra?.Tipo == TipoRegra.RegraOcupacaoVagas
             ? DeclaracaoDoPreenchimentoNaRegra.OrdemDeOcupacao(regra.DeclaracaoDaRegra) : null;
@@ -41,7 +46,7 @@ public static class ConferenciaDoPreenchimentoComAsRegras
             ? [Recusa("ordemDeOcupacao", PreenchimentoDasVagasErrorCodes.OrdemDivergeDaRegra, "A ordem de ocupação diverge da regra escolhida.")] : [];
     }
 
-    private static IEnumerable<FieldError> ConferirLinhas(ItensAceitosDoPreenchimento preenchimento, RegraCatalogo? regra)
+    private static IEnumerable<FieldError> ConferirLinhas(ItensAceitosDoPreenchimento preenchimento, RegraDoCatalogoCitada? regra)
     {
         IReadOnlyList<LinhaDoQuadroDeRemanejamento>? esperadas = regra?.Tipo == TipoRegra.RegraQuadroRemanejamento
             ? DeclaracaoDoPreenchimentoNaRegra.QuadroDeRemanejamento(regra.DeclaracaoDaRegra) : null;
@@ -58,7 +63,10 @@ public static class ConferenciaDoPreenchimentoComAsRegras
             ? RecusaLinha($"quadroDeRemanejamento[{linha.Indice}].destinos") : null;
     }
 
-    private static IEnumerable<FieldError> ConferirConjuntoAberto(RegraCatalogo? ocupacao, RegraCatalogo? quadro, bool temOfertaAberta)
+    internal static IEnumerable<FieldError> ConferirConjuntoAberto(PreenchimentoDeclarado declarado, bool temOfertaAberta) =>
+        ConferirConjuntoAberto(declarado.Ocupacao?.Encontrada, declarado.Quadro?.Encontrada, temOfertaAberta);
+
+    private static IEnumerable<FieldError> ConferirConjuntoAberto(RegraDoCatalogoCitada? ocupacao, RegraDoCatalogoCitada? quadro, bool temOfertaAberta)
     {
         if (temOfertaAberta) return [];
         return new[] {
