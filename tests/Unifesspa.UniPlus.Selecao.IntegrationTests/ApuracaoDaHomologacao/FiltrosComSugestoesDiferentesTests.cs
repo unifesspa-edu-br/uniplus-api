@@ -16,10 +16,10 @@ public sealed class FiltrosComSugestoesDiferentesTests(CascadingFixture fixture)
 {
     [Theory]
     [InlineData(null, 3)]
-    [InlineData(SugestaoPedida.Deferir, 1)]
-    [InlineData(SugestaoPedida.NaoDeferir, 2)]
-    [InlineData(SugestaoPedida.SemSugestao, 0)]
-    public async Task Consultar_ResultadosDistintos_FiltraSomenteSugestaoPedida(SugestaoPedida? sugestao, int total)
+    [InlineData(SugestaoNaApuracao.Deferir, 1)]
+    [InlineData(SugestaoNaApuracao.NaoDeferir, 2)]
+    [InlineData(SugestaoNaApuracao.SemSugestao, 0)]
+    public async Task Consultar_ResultadosDistintos_FiltraSomenteSugestaoNaApuracao(SugestaoNaApuracao? sugestao, int total)
     {
         await using CenarioDaConsultaComPostgres cenario = await CenarioDaConsultaComPostgres.CriarAsync(fixture);
         Guid[] ids = await SemearRetornoMistoAsync(cenario);
@@ -39,11 +39,11 @@ public sealed class FiltrosComSugestoesDiferentesTests(CascadingFixture fixture)
         return ids;
     }
 
-    private static Guid[] Esperados(Guid[] ids, SugestaoPedida? sugestao) => sugestao switch
+    private static Guid[] Esperados(Guid[] ids, SugestaoNaApuracao? sugestao) => sugestao switch
     {
         null => ids,
-        SugestaoPedida.Deferir => [ids[0]],
-        SugestaoPedida.NaoDeferir => [ids[1], ids[2]],
+        SugestaoNaApuracao.Deferir => [ids[0]],
+        SugestaoNaApuracao.NaoDeferir => [ids[1], ids[2]],
         _ => []
     };
 }

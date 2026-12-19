@@ -21,10 +21,10 @@ public sealed class RegraVaziaNaConsultaTests(CascadingFixture fixture)
         inscricao.ApuracaoRecusada.Should().BeNull();
     }
     [Theory]
-    [InlineData(SugestaoPedida.Deferir, 1)]
-    [InlineData(SugestaoPedida.NaoDeferir, 0)]
-    [InlineData(SugestaoPedida.SemSugestao, 0)]
-    public async Task Consultar_RegraSemCondicoes_FiltraPelaSugestao(SugestaoPedida sugestao, int total)
+    [InlineData(SugestaoNaApuracao.Deferir, 1)]
+    [InlineData(SugestaoNaApuracao.NaoDeferir, 0)]
+    [InlineData(SugestaoNaApuracao.SemSugestao, 0)]
+    public async Task Consultar_RegraSemCondicoes_FiltraPelaSugestao(SugestaoNaApuracao sugestao, int total)
     {
         await using CenarioDaConsultaComPostgres cenario = await CenarioDaRegraVazia.CriarAsync(fixture);
         await cenario.InscreverAsync(1);

@@ -35,7 +35,7 @@ public sealed class PaginacaoDaConsultaComPostgresTests(CascadingFixture fixture
         await cenario.InscreverAsync(4);
         ResultadoDaApuracaoPaginada<ApuracaoDaInscricaoDto> primeira = await cenario.ConsultarAsync();
         (string chave, Guid id) = primeira.Proximo!.Value;
-        ConsultarApuracaoDaHomologacaoQuery pedido = cenario.Pedido(new(id, chave, 3, PaginationDirection.Next), SugestaoPedida.SemSugestao);
+        ConsultarApuracaoDaHomologacaoQuery pedido = cenario.Pedido(new(id, chave, 3, PaginationDirection.Next), SugestaoNaApuracao.SemSugestao);
         Func<Task> consultar = async () => await cenario.ConsultarAsync(pedido);
         await consultar.Should().ThrowAsync<CursorAnchorMismatchException>();
     }

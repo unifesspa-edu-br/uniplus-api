@@ -67,7 +67,7 @@ public sealed class PaginacaoDaConsultaTests
         {
             Pedido = query.Pedido with
             {
-                Filtro = query.Pedido.Filtro with { SituacaoDoParecer = SituacaoDoParecerPedida.SemParecer },
+                Filtro = query.Pedido.Filtro with { SituacaoDoParecer = SituacaoDoParecerNaApuracao.SemParecer },
                 Pagina = new(id, chave, 1, PaginationDirection.Next)
             }
         };
@@ -103,7 +103,7 @@ public sealed class PaginacaoDaConsultaTests
     {
         DecisoesDeAcessoDeTeste pessoa = Pessoa();
         (ConsultaDaApuracaoDaHomologacao servico, ConsultarApuracaoDaHomologacaoQuery query) = await PrepararAsync(pessoa);
-        Result<ResultadoDaApuracaoPaginada<ApuracaoDaInscricaoDto>> resultado = await servico.ConsultarAsync(query with { Pedido = query.Pedido with { Filtro = query.Pedido.Filtro with { Sugestao = SugestaoPedida.NaoDeferir } } }, CancellationToken.None);
+        Result<ResultadoDaApuracaoPaginada<ApuracaoDaInscricaoDto>> resultado = await servico.ConsultarAsync(query with { Pedido = query.Pedido with { Filtro = query.Pedido.Filtro with { Sugestao = SugestaoNaApuracao.NaoDeferir } } }, CancellationToken.None);
         resultado.Value!.Itens.Select(static item => item.InscricaoId).Should().Equal(_segunda);
         resultado.Value.Total.Should().Be(1);
         _relogio.Received(1).GetUtcNow();

@@ -322,14 +322,14 @@
             "name": "sugestao",
             "in": "query",
             "schema": {
-              "$ref": "#/components/schemas/SugestaoPedidaCodigo"
+              "$ref": "#/components/schemas/SugestaoNaApuracaoCodigo"
             }
           },
           {
             "name": "situacaoDoParecer",
             "in": "query",
             "schema": {
-              "$ref": "#/components/schemas/SituacaoDoParecerPedidaCodigo"
+              "$ref": "#/components/schemas/SituacaoDoParecerNaApuracaoCodigo"
             }
           },
           {
@@ -559,14 +559,14 @@
             "name": "sugestao",
             "in": "query",
             "schema": {
-              "$ref": "#/components/schemas/SugestaoPedidaCodigo"
+              "$ref": "#/components/schemas/SugestaoNaApuracaoCodigo"
             }
           },
           {
             "name": "situacaoDoParecer",
             "in": "query",
             "schema": {
-              "$ref": "#/components/schemas/SituacaoDoParecerPedidaCodigo"
+              "$ref": "#/components/schemas/SituacaoDoParecerNaApuracaoCodigo"
             }
           },
           {
@@ -17788,6 +17788,72 @@
                   "type": "array",
                   "items": {
                     "$ref": "#/components/schemas/ResultadoSemUnanimidade"
+                  }
+                }
+              }
+            }
+          },
+          "406": {
+            "description": "Not Acceptable",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/selecao/vocabularios/sugestoes-apuracao": {
+      "get": {
+        "tags": [
+          "Vocabularios"
+        ],
+        "operationId": "ListarSugestoesNaApuracao",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/vnd.uniplus.sugestao-apuracao.v1\u002Bjson": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/SugestaoNaApuracao"
+                  }
+                }
+              }
+            }
+          },
+          "406": {
+            "description": "Not Acceptable",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/selecao/vocabularios/situacoes-parecer-apuracao": {
+      "get": {
+        "tags": [
+          "Vocabularios"
+        ],
+        "operationId": "ListarSituacoesDoParecerNaApuracao",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/vnd.uniplus.situacao-parecer-apuracao.v1\u002Bjson": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/SituacaoDoParecerNaApuracao"
                   }
                 }
               }
@@ -38777,7 +38843,22 @@
         "type": "string",
         "description": "- \u0060NAO_EXIGIDO\u0060: N\u00E3o exigido \u2014 A exig\u00EAncia n\u00E3o se aplica.\n- \u0060PENDENTE\u0060: Pendente \u2014 A exig\u00EAncia ainda n\u00E3o foi atendida.\n- \u0060PODE_SER_EXIGIDO\u0060: Pode ser exigido \u2014 Uma resposta pendente decide a exig\u00EAncia.\n- \u0060DEPENDE_DE_FASE_POSTERIOR\u0060: Depende de fase posterior \u2014 A exig\u00EAncia depende de uma fase posterior.\n- \u0060SATISFEITA\u0060: Satisfeita \u2014 A exig\u00EAncia foi atendida."
       },
-      "SituacaoDoParecerPedidaCodigo": {
+      "SituacaoDoParecerNaApuracao": {
+        "required": [
+          "codigo",
+          "rotulo"
+        ],
+        "type": "object",
+        "properties": {
+          "codigo": {
+            "$ref": "#/components/schemas/SituacaoDoParecerNaApuracaoCodigo"
+          },
+          "rotulo": {
+            "type": "string"
+          }
+        }
+      },
+      "SituacaoDoParecerNaApuracaoCodigo": {
         "enum": [
           "SEM_PARECER",
           "COM_PARECER"
@@ -39035,7 +39116,22 @@
         "type": "string",
         "description": "- \u0060DEFERIR\u0060: Sugere deferir\n- \u0060NAO_DEFERIR\u0060: N\u00E3o sugere deferir"
       },
-      "SugestaoPedidaCodigo": {
+      "SugestaoNaApuracao": {
+        "required": [
+          "codigo",
+          "rotulo"
+        ],
+        "type": "object",
+        "properties": {
+          "codigo": {
+            "$ref": "#/components/schemas/SugestaoNaApuracaoCodigo"
+          },
+          "rotulo": {
+            "type": "string"
+          }
+        }
+      },
+      "SugestaoNaApuracaoCodigo": {
         "enum": [
           "DEFERIR",
           "NAO_DEFERIR",

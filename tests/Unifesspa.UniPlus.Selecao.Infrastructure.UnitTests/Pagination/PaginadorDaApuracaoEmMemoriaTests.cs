@@ -109,7 +109,7 @@ public sealed class PaginadorDaApuracaoEmMemoriaTests
     public void Paginar_InscricaoSaiDoFiltro_ContinuaSemRepetirOuOmitir()
     {
         ConjuntoApurado original = CriarComSugestao();
-        FiltroDaApuracao filtro = new(SugestaoPedida.Deferir, null, null);
+        FiltroDaApuracao filtro = new(SugestaoNaApuracao.Deferir, null, null);
         PaginadorDaApuracaoEmMemoria paginador = new();
         PaginaDaApuracao primeira = paginador.Paginar(original.Filtrar(filtro), new(null, null, 1, PaginationDirection.Next), ["v", "c", "DEFERIR", ""]);
         ConjuntoApurado atualizado = new(original.Itens.Skip(1));

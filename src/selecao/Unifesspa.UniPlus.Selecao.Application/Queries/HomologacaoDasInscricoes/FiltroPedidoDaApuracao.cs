@@ -12,9 +12,9 @@ public static class FiltroPedidoDaApuracao
 
     public static Result<FiltroDaApuracao> Resolver(string? sugestao, string? situacaoDoParecer, string? numeroDaInscricao)
     {
-        Result<SugestaoPedida?> sugestaoLida = FiltroPorCodigoPedido.Ler<SugestaoPedida>(sugestao,
+        Result<SugestaoNaApuracao?> sugestaoLida = FiltroPorCodigoPedido.Ler<SugestaoNaApuracao>(sugestao,
             new DomainError(SugestaoInvalida, "Sugestão inválida. Use um dos códigos publicados para a sugestão da homologação."));
-        Result<SituacaoDoParecerPedida?> parecerLido = FiltroPorCodigoPedido.Ler<SituacaoDoParecerPedida>(situacaoDoParecer,
+        Result<SituacaoDoParecerNaApuracao?> parecerLido = FiltroPorCodigoPedido.Ler<SituacaoDoParecerNaApuracao>(situacaoDoParecer,
             new DomainError(SituacaoDoParecerInvalida, "Situação do parecer inválida. Use um dos códigos publicados para a situação do parecer."));
         List<FieldError> recusas = Recusas(sugestaoLida, parecerLido, numeroDaInscricao);
         return recusas.Count > 0
@@ -22,7 +22,7 @@ public static class FiltroPedidoDaApuracao
             : Result<FiltroDaApuracao>.Success(new(sugestaoLida.Value, parecerLido.Value, string.IsNullOrEmpty(numeroDaInscricao) ? null : numeroDaInscricao));
     }
 
-    private static List<FieldError> Recusas(Result<SugestaoPedida?> sugestao, Result<SituacaoDoParecerPedida?> parecer, string? numeroDaInscricao)
+    private static List<FieldError> Recusas(Result<SugestaoNaApuracao?> sugestao, Result<SituacaoDoParecerNaApuracao?> parecer, string? numeroDaInscricao)
     {
         List<FieldError> recusas = [];
         if (sugestao.IsFailure) recusas.Add(new("sugestao", sugestao.Error!));
