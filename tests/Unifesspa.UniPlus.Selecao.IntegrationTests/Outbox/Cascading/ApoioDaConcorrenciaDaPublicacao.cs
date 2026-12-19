@@ -48,10 +48,6 @@ internal static class ApoioDaConcorrenciaDaPublicacao
             Peso: 1m, NotaMinima: null, Ordem: 1, Produtos: [], Bancas: [], Recursos: [],
             NotaMaxima: 10m, FormaDeAvaliacao: "OBJETIVA", FaseCodigo: "RESULTADO_FINAL")]);
 
-    internal static DefinirCascataRemanejamentoCommand ComandoCascata(Guid processoId) => new(
-        processoId, RegraCodigo: "REMANEJAMENTO_ORDEM_LEI_12711", RegraVersao: "v1",
-        FallbackCodigo: "AC", Destinos: MatrizLegalCompletaComoInput());
-
     internal static PublicarProcessoSeletivoCommand ComandoPublicar(Guid processoId, Guid documentoId) => new(
         processoId, Numero: null, PeriodoInscricaoInicio: null, PeriodoInscricaoFim: null,
         DocumentoEditalId: documentoId, Ato: DadosDoAtoDeTeste.Padrao);
@@ -175,14 +171,4 @@ internal static class ApoioDaConcorrenciaDaPublicacao
         return documento;
     }
 
-    /// <summary>
-    /// A matriz legal completa (8×7), fallback AC, como <c>DestinoRemanejamentoInput</c> —
-    /// mesma forma exigida pelo <c>declaracao_da_regra</c> congelado de <c>REMANEJAMENTO_ORDEM_LEI_12711
-    /// v1</c> (cascata de remanejamento de cotas, UNI-REQ-0056, validada pelo handler): cada origem lista as outras 7 federais,
-    /// na ordem de <see cref="ModalidadesFederaisLei12711.Codigos"/>.
-    /// </summary>
-    private static List<DestinoRemanejamentoInput> MatrizLegalCompletaComoInput() =>
-        [.. ModalidadesFederaisLei12711.Codigos.SelectMany(static origem =>
-            ModalidadesFederaisLei12711.Codigos.Where(destino => destino != origem)
-                .Select((destino, indice) => new DestinoRemanejamentoInput(origem, indice + 1, destino)))];
 }

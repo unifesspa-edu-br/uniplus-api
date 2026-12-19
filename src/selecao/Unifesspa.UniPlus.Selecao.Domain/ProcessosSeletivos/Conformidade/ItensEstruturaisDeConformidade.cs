@@ -7,7 +7,6 @@ using Unifesspa.UniPlus.Regras.Errors;
 using Unifesspa.UniPlus.Regras.Services;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
-using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Cascata;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Coleta;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Cronograma;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Dados;
@@ -34,9 +33,7 @@ internal static class ItensEstruturaisDeConformidade
     /// etapa, e a coincidência entre a fase que agrupa etapas e a etapa pontuada é regra de completude do cronograma
     /// (<see cref="CronogramaDoProcesso"/>). Sob a média ponderada, o divisor
     /// (<see cref="ConfiguracaoDeclarada.CalcularDivisorMedia"/>) tem de ser maior que zero; sob a classificação
-    /// importada, etapa, fórmula e precisão locais são dispensadas. A cascata de remanejamento tem erro
-    /// nomeado próprio (<see cref="CoberturaDaCascata.CausasDaCascata"/>) e fica fora desta lista: a conformidade
-    /// insuficiente interceptaria o erro específico.
+    /// importada, etapa, fórmula e precisão locais são dispensadas.
     /// </remarks>
     internal static List<ItemConformidade> Avaliar(ConfiguracaoDeclarada configuracao) =>
     [

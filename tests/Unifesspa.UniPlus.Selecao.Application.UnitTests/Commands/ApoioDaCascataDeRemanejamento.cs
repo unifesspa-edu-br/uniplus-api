@@ -85,20 +85,6 @@ internal static class ApoioDaCascataDeRemanejamento
         return processo;
     }
 
-    internal static DefinirCascataRemanejamentoCommand Comando(Guid processoId, int ordem = 1) => new(
-        processoId, CriterioDeRemanejamento.OrdemDaLei12711.Codigo(), "v1", "AC", [new DestinoRemanejamentoInput("LB_PPI", ordem, "LB_Q")]);
-
-    public static TheoryData<string?, string?, string?, IReadOnlyList<DestinoRemanejamentoInput>?> CombinacoesParciais() =>
-        new()
-        {
-            { CriterioDeRemanejamento.OrdemDaLei12711.Codigo(), null, null, null },
-            { null, "v1", null, null },
-            { null, null, "AC", null },
-            { null, null, null, [new DestinoRemanejamentoInput("LB_PPI", 1, "LB_Q")] },
-            { CriterioDeRemanejamento.OrdemDaLei12711.Codigo(), "v1", null, null },
-            { CriterioDeRemanejamento.OrdemDaLei12711.Codigo(), "v1", "AC", null },
-        };
-
     internal static FaseCronograma FaseDeResultadoFinal() => FaseCronograma.Criar(Unifesspa.UniPlus.Kernel.Domain.ValueObjects.ChaveLocal.Criar("fase").Value!,
         OrigensDoTipoDeFaseDeTeste.Da(
             origemId: Guid.CreateVersion7(), codigo: "RESULTADO_FINAL", origemData: OrigemDataFase.NoEdital, agrupaEtapas: true, permitePedidoDeReenvio: false, coletaInscricao: true,
@@ -134,6 +120,7 @@ internal static class ApoioDaCascataDeRemanejamento
             new DistribuicaoDeVagasDeclarada { VagasOfertadasBase = 40, PercentualDaReservaLegal = 1m, RegraDeDistribuicao = regraDistribuicao, Modalidades = [modalidade] },
             new DadosDaOfertaNoCadastro { OfertaCurso = OfertaCursoDeTeste.Medicina }).Value!;
         processo.DefinirDistribuicaoVagas([distribuicao], DadosDeModalidadeDeTeste.DoCatalogo).IsSuccess.Should().BeTrue();
+        ProcessoSeletivoConformeBuilder.DefinirPreenchimento(processo);
     }
 
     private static void DefinirAClassificacaoImportada(ProcessoSeletivo processo)

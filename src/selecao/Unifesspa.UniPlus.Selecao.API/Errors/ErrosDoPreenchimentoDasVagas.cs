@@ -10,6 +10,7 @@ internal static class ErrosDoPreenchimentoDasVagas
 
     private static IEnumerable<KeyValuePair<string, DomainErrorMapping>> MapeamentosObrigatorios() =>
     [
+        new(PreenchimentoDasVagasErrorCodes.PreenchimentoNaoDeclarado, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, PreenchimentoDasVagasErrorCodes.PreenchimentoNaoDeclarado, "Declare o preenchimento das vagas")),
         new(PreenchimentoDasVagasErrorCodes.OrdemDeRemanejamentoAntigaNaoAceita, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, PreenchimentoDasVagasErrorCodes.OrdemDeRemanejamentoAntigaNaoAceita, "Ordem de remanejamento antiga não aceita")),
         new(PreenchimentoDasVagasErrorCodes.RegraDeOcupacaoObrigatoria, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, PreenchimentoDasVagasErrorCodes.RegraDeOcupacaoObrigatoria, "Informe a regra de ocupação")),
         new(PreenchimentoDasVagasErrorCodes.RegraDoQuadroObrigatoria, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, PreenchimentoDasVagasErrorCodes.RegraDoQuadroObrigatoria, "Informe a regra do quadro de remanejamento")),

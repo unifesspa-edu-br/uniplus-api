@@ -1,5 +1,7 @@
 namespace Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
+using Unifesspa.UniPlus.Kernel.Results;
+
 /// <summary>
 /// Veredicto de um item do checklist de conformidade ESTRUTURAL do <c>ProcessoSeletivo</c>
 /// (<see cref="ProcessosSeletivos.Conformidade.ChecklistDeConformidade.AvaliarConformidade"/>). Tipo de Domain: a
@@ -26,4 +28,8 @@ namespace Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 /// <param name="Dimensao">Seção do agregado onde a pendência se corrige — um valor de <see cref="DimensaoConformidade"/>.</param>
 /// <param name="Mensagem">Texto humano do item. Pode mudar sem que código ou dimensão mudem.</param>
 /// <param name="Ok">Veredicto do item no estado atual do agregado.</param>
-public sealed record ItemConformidade(string Codigo, string Dimensao, string Mensagem, bool Ok);
+public sealed record ItemConformidade(string Codigo, string Dimensao, string Mensagem, bool Ok)
+{
+    internal static ItemConformidade DaCausa(FieldError causa, string dimensao) =>
+        new($"{causa.Error.Code}:{causa.Field}", dimensao, causa.Error.Message, false);
+}

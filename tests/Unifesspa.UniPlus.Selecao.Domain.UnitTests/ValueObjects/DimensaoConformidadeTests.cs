@@ -9,6 +9,13 @@ using Xunit;
 public sealed class DimensaoConformidadeTests
 {
     [Theory]
+    [InlineData("/ordemDeRemanejamento")]
+    [InlineData("/ordemDeRemanejamento/destinoFinalCodigo")]
+    [InlineData("/preenchimentoDasVagas")]
+    public void DoBlocoDoDocumento_RemanejamentoOuPreenchimento_RetornaPreenchimentoDasVagas(string ponteiro) =>
+        DimensaoConformidade.DoBlocoDoDocumento(ponteiro).Should().Be(DimensaoConformidade.PreenchimentoDasVagas);
+
+    [Theory]
     [InlineData(null)]
     [InlineData("/blocoDesconhecido/campo")]
     public void DoBlocoDoDocumento_PonteiroInvalido_LancaArgumentOutOfRangeException(string? ponteiro)

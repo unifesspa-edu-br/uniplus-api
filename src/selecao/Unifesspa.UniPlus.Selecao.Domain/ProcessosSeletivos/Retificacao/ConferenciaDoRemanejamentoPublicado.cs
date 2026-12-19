@@ -20,7 +20,7 @@ public static class ConferenciaDoRemanejamentoPublicado
     }
 
     private static IEnumerable<FieldError> Divergencias(IReadOnlyList<LinhaAceita> linhas, ILookup<string, DestinoRemanejamento> origens, string final) =>
-        linhas.Where(linha => origens.Contains(linha.Codigo) && !Igual(linha, origens[linha.Codigo], final))
+        linhas.Where(linha => linha.Completa && origens.Contains(linha.Codigo) && !Igual(linha, origens[linha.Codigo], final))
             .OrderBy(linha => linha.Indice).Select(linha => Recusa($"{Campo}[{linha.Indice}].destinos"));
 
     private static bool Igual(LinhaAceita linha, IEnumerable<DestinoRemanejamento> destinos, string final) =>

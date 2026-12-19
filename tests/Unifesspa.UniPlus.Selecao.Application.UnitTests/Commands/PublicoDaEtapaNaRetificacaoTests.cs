@@ -183,6 +183,7 @@ public sealed class PublicoDaEtapaNaRetificacaoTests
         ProcessoSeletivo processo = ProcessoSeletivoConformeBuilder.Criar("Processo");
         RegrasDeAplicabilidadeDeTeste.DerivarOQueAOpcaoPelasCotasCita(processo);
         processo.DefinirDistribuicaoVagas([OfertaComDuasModalidades()], DadosDeModalidadeDeTeste.DoCatalogo).IsSuccess.Should().BeTrue();
+        ProcessoSeletivoConformeBuilder.DefinirPreenchimentoDeDuasModalidades(processo);
         processo.Etapas.Single().DefinirBancas([BancasDeTeste.DaEtapa(TipoDeBanca.Entrevista)]);
         processo = ProcessoSeletivo.NascerDoDocumentoDoRascunho(processo.Id, processo.UnidadeAdministradoraOrigemId, processo.Declaracao());
         IdentidadeDaBanca banca = processo.IdentidadesDasBancas.Single(i => i.Chave == processo.Etapas.Single().Bancas.Single().Chave);

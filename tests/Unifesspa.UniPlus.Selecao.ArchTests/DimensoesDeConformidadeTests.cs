@@ -26,7 +26,6 @@ public sealed class DimensoesDeConformidadeTests
             nameof(DimensaoConformidade.Etapas),
             nameof(DimensaoConformidade.TaxaInscricao),
             nameof(DimensaoConformidade.ExigenciasDocumentais),
-            nameof(DimensaoConformidade.CascataRemanejamento),
             nameof(DimensaoConformidade.PreenchimentoDasVagas),
             nameof(DimensaoConformidade.ColetaDeDados),
             nameof(DimensaoConformidade.Fada),

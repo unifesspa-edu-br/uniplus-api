@@ -42,6 +42,7 @@ public sealed class OrdemDasRecusasDasModalidadesNaRetificacaoTests
     {
         ProcessoSeletivo processo = ProcessoSeletivoConformeBuilder.Criar("Processo seletivo", [BancasDeTeste.DaFase(TipoDeBanca.Entrevista)], out _);
         processo.DefinirDistribuicaoVagas([PublicoDaEtapaNaRetificacaoTests.OfertaComDuasModalidades()], DadosDeModalidadeDeTeste.DoCatalogo).IsSuccess.Should().BeTrue();
+        ProcessoSeletivoConformeBuilder.DefinirPreenchimentoDeDuasModalidades(processo);
         FaseCronograma segunda = SegundaFase();
         processo.DefinirCronogramaFases([.. processo.CronogramaFases, segunda], [], new([])).IsSuccess.Should().BeTrue();
         processo = ProcessoSeletivo.NascerDoDocumentoDoRascunho(processo.Id, processo.UnidadeAdministradoraOrigemId, processo.Declaracao());

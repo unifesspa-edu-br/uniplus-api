@@ -59,20 +59,6 @@ public sealed class PublicacaoConcorrenciaTests
         await ConferirEtapasAsync(processoId, definicao, publicacao);
     }
 
-    [Fact(DisplayName = "Definir a cascata junto da publicação nunca publica sem a cascata exigida pela oferta")]
-    public async Task DefinirCascataRemanejamentoConcorrenteComPublicar_NuncaPublicaSnapshotSemCascata()
-    {
-        CascadingApiFactory api = _fixture.Factory;
-        await TiposDeAtoSeeder.SemearAsync(api.Services);
-        using HttpClient cliente = api.CreateClient();
-        (Guid processoId, Guid documentoId) = await SemearProcessoFederalAsync();
-        DefinirCascataRemanejamentoCommand cascata = new(processoId, "REMANEJAMENTO_ORDEM_LEI_12711", "v1", "AC", MatrizLegalCompletaComoInput());
-
-        (Result definicao, Result publicacao) = await DefinirEPublicarAsync(cascata, Publicacao(processoId, documentoId));
-
-        await ConferirCascataAsync(processoId, definicao, publicacao);
-    }
-
     private static DefinirEtapasCommand EtapasRevisadas(Guid processoId) => new(
         processoId,
         [new EtapaProcessoInput(
@@ -198,25 +184,4 @@ public sealed class PublicacaoConcorrenciaTests
         return (processo.Id, documento.Id);
     }
 
-    /// <summary>
-    /// A matriz legal completa (8×7), fallback AC, como <c>DestinoRemanejamentoInput</c> —
-    /// mesma forma exigida pela declaração da regra de <c>REMANEJAMENTO_ORDEM_LEI_12711
-    /// v1</c> (cascata de remanejamento de cotas, UNI-REQ-0056, validada pelo handler): cada origem lista as outras 7 federais,
-    /// na ordem de <see cref="ModalidadesFederaisLei12711.Codigos"/>.
-    /// </summary>
-    private static List<DestinoRemanejamentoInput> MatrizLegalCompletaComoInput()
-    {
-        IReadOnlyList<string> origens = ModalidadesFederaisLei12711.Codigos;
-        List<DestinoRemanejamentoInput> destinos = [];
-        foreach (string origem in origens)
-        {
-            string[] destinosDaOrigem = [.. origens.Where(o => o != origem)];
-            for (int i = 0; i < destinosDaOrigem.Length; i++)
-            {
-                destinos.Add(new DestinoRemanejamentoInput(origem, i + 1, destinosDaOrigem[i]));
-            }
-        }
-
-        return destinos;
-    }
 }

@@ -217,7 +217,6 @@ internal static class PassosDoEnvelopeFechado
     internal static async Task DeclararRegrasEDocumentosAsync(Cenario c)
     {
         await ExecutarPassoAsync(() => c.Ctx.PutRegrasDerivacaoAsync(), HttpStatusCode.NoContent, "PUT regras-derivacao", "/regras-derivacao");
-        await ExecutarPassoAsync(() => c.Ctx.PutCascataRemanejamentoAsync(), HttpStatusCode.NoContent, "PUT cascata-remanejamento", "/cascata-remanejamento");
         await ExecutarPassoAsync(() => c.Ctx.PutDocumentosExigidosAsync([]), HttpStatusCode.NoContent, "PUT documentos-exigidos", "/documentos-exigidos");
         await ExecutarPassoAsync(
             () => c.Ctx.PutDivulgacaoAsync(["NUMERO_INSCRICAO", "NOME_ABREVIADO"], justificativa: null),

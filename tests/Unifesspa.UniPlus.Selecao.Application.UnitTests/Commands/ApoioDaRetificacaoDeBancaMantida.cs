@@ -76,6 +76,7 @@ internal static class ApoioDaRetificacaoDeBancaMantida
     private static void PrepararDuasModalidades(ProcessoSeletivo processo)
     {
         processo.DefinirDistribuicaoVagas([PublicoDaEtapaNaRetificacaoTests.OfertaComDuasModalidades()], DadosDeModalidadeDeTeste.DoCatalogo);
+        ProcessoSeletivoConformeBuilder.DefinirPreenchimentoDeDuasModalidades(processo);
         processo.Etapas.Single().DefinirCondicaoDoPublico(PredicadoDnf.CriarDeCondicoesAgrupadas([
             (0, CondicaoDnf.Criar("MODALIDADE", Operador.Igual, JsonSerializer.SerializeToElement("AC")).Value!),
             (1, CondicaoDnf.Criar("MODALIDADE", Operador.Igual, JsonSerializer.SerializeToElement("LB_PPI")).Value!),

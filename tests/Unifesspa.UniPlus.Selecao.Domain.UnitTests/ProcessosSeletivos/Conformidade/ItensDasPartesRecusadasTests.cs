@@ -3,6 +3,7 @@ namespace Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.Conformi
 using AwesomeAssertions;
 
 using Unifesspa.UniPlus.Kernel.Results;
+using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Conformidade;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.FasesEEtapas;
 using Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.Edicao;
@@ -19,7 +20,6 @@ public sealed class ItensDasPartesRecusadasTests
         ("/manifestacaoDeInteresse/x", DimensaoConformidade.ManifestacaoDeInteresse),
         ("/importacao/x", DimensaoConformidade.ImportacaoDoResultado),
         ("/taxaDeInscricao/x", DimensaoConformidade.TaxaInscricao),
-        ("/ordemDeRemanejamento/x", DimensaoConformidade.CascataRemanejamento),
         ("/preenchimentoDasVagas/x", DimensaoConformidade.PreenchimentoDasVagas),
         ("/atendimento/x", DimensaoConformidade.AtendimentoEspecializado),
         ("/fada/x", DimensaoConformidade.Fada),
@@ -45,6 +45,15 @@ public sealed class ItensDasPartesRecusadasTests
         IReadOnlyList<ItemConformidade> itens = ItensDasPartesRecusadas.Itens(ComPartes(Causa(ponteiro, "A.Codigo", "mensagem da causa")));
 
         itens.Should().Equal(new ItemConformidade($"A.Codigo:{ponteiro}", dimensao, "mensagem da causa", Ok: false));
+    }
+
+    [Fact]
+    public void Itens_OrdemDeRemanejamentoAntigaRecusada_RetornaDimensaoDoPreenchimento()
+    {
+        const string ponteiro = "/ordemDeRemanejamento";
+        const string codigo = PreenchimentoDasVagasErrorCodes.OrdemDeRemanejamentoAntigaNaoAceita;
+        IReadOnlyList<ItemConformidade> itens = ItensDasPartesRecusadas.Itens(ComPartes(Causa(ponteiro, codigo, "mensagem")));
+        itens.Should().Equal(new ItemConformidade($"{codigo}:{ponteiro}", DimensaoConformidade.PreenchimentoDasVagas, "mensagem", Ok: false));
     }
 
     [Fact(DisplayName = "Os itens seguem a ordem das partes recusadas")]

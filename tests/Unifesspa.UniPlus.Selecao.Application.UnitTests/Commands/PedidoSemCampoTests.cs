@@ -48,7 +48,6 @@ public sealed class PedidoSemCampoTests
 
     public static TheoryData<string> CamposDoMotivoRecusados => new() { "tipo", "codigo", "descricao", "sentido" };
 
-    public static TheoryData<string> CamposDoDestinoRecusados => new() { "modalidadeOrigemCodigo", "modalidadeDestinoCodigo" };
 
     [Theory(DisplayName = "A etapa sem o campo que o contrato exige é recusada no campo, ausente ou nula")]
     [MemberData(nameof(CamposDaEtapaRecusados))]
@@ -116,22 +115,8 @@ public sealed class PedidoSemCampoTests
         semCampo.Should().Be(comNulo);
     }
 
-    [Theory(DisplayName = "O destino do remanejamento sem o campo que o contrato exige é recusado no campo, ausente ou nulo")]
-    [MemberData(nameof(CamposDoDestinoRecusados))]
-    public void Destino_SemCampoObrigatorio_RecusaNoCampo(string campo)
-    {
-        Result<DestinoRemanejamento> ausente = Criar(CorpoJsonDeTeste.LerSem(DestinoValido(), campo));
-        Result<DestinoRemanejamento> nulo = Criar(CorpoJsonDeTeste.LerComNulo(DestinoValido(), campo));
-
-        ausente.Errors.Should().Contain(e => e.Field == campo);
-        Recusas(nulo.Errors).Should().Equal(Recusas(ausente.Errors));
-    }
-
     private static (string?, string)[] Recusas(IEnumerable<FieldError> erros) =>
         [.. erros.Select(static e => (e.Field, e.Error.Code))];
-
-    private static Result<DestinoRemanejamento> Criar(DestinoRemanejamentoInput destino) =>
-        DestinoRemanejamento.Criar(destino.ModalidadeOrigemCodigo, destino.Ordem, destino.ModalidadeDestinoCodigo);
 
     private static ParametrosDeclaradosDoRecurso ParametrosDe(RecursoDaEtapaInput recurso) => new(
         new PrazoDeclarado(recurso.PrazoValor, recurso.PrazoUnidade),
@@ -157,5 +142,4 @@ public sealed class PedidoSemCampoTests
         TipoMotivoDeDecisao.IsencaoDaTaxa.Codigo(), "RENDA_ACIMA_DO_LIMITE", "Renda familiar per capita acima do limite legal.",
         SentidoDoMotivo.Desfavoravel.Codigo(), "CADASTRO_UNICO");
 
-    private static DestinoRemanejamentoInput DestinoValido() => new("LB_PPI", 1, "LB_Q");
 }

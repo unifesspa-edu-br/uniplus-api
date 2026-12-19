@@ -100,7 +100,7 @@ internal static class ItensDoCronograma
             Completar(configuracao.Cronograma.ConferenciasDasBancas, cronograma.Fases.SelectMany(static fase => fase.Bancas.Declaradas)),
             Completar(configuracao.Avaliacao.ConferenciasDasBancas, etapas.Etapas.SelectMany(static etapa => etapa.Bancas.Declaradas)),
             configuracao.Vagas.ModalidadesOferecidas, ConhecimentoDosDados.Da(configuracao, cadastros), cadastros.DadosDoCandidato), configuracao.Origem)
-            .Select(static causa => new ItemConformidade($"{causa.Error.Code}:{causa.Field}", DimensaoConformidade.Cronograma, causa.Error.Message, false));
+            .Select(static causa => ItemConformidade.DaCausa(causa, DimensaoConformidade.Cronograma));
 
     private static ConferenciasDasBancasPorChave Completar(ConferenciasDasBancasPorChave indice, IEnumerable<BancaDeclarada> bancas) =>
         new(bancas.Select(banca => indice.Buscar(banca.Chave) ?? new ConferenciaDaBancaDeclarada(banca.Chave, null, [])));

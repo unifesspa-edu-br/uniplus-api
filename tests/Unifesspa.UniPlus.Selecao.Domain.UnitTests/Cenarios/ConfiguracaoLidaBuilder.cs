@@ -20,6 +20,8 @@ internal sealed class ConfiguracaoLidaBuilder
     private ReferenciaRegra? _algoritmoDeContagem;
     private bool _comProvaPresencial = true;
     private bool _comModalidades = true;
+    private bool _semPreenchimento;
+    private bool _semOfertas;
     private OrigemNoDocumento _origem = OrigemNoDocumento.Identidade;
 
     private ConfiguracaoLidaBuilder(ConfiguracaoDeclarada declaracao)
@@ -103,6 +105,13 @@ internal sealed class ConfiguracaoLidaBuilder
         return this;
     }
 
+    internal ConfiguracaoLidaBuilder SemPreenchimento(bool semOfertas = false)
+    {
+        _semPreenchimento = true;
+        _semOfertas = semOfertas;
+        return this;
+    }
+
     internal ConfiguracaoLidaBuilder SemProvaPresencial()
     {
         _comProvaPresencial = false;
@@ -121,7 +130,7 @@ internal sealed class ConfiguracaoLidaBuilder
         _identidade,
         CronogramaLido(),
         AvaliacaoLida(),
-        _base.Vagas,
+        VagasLidas(),
         _base.Exigencias,
         _base.Coleta,
         _base.DivulgacaoETaxa)
@@ -133,6 +142,10 @@ internal sealed class ConfiguracaoLidaBuilder
         MotivosDeDecisao = _base.MotivosDeDecisao,
         Origem = _origem,
     };
+    private VagasDeclaradas VagasLidas() => !_semPreenchimento ? _base.Vagas : new(
+        _semOfertas ? [] : _base.Vagas.DistribuicaoVagas, _base.Vagas.OpcoesDeCurso, _base.Vagas.AplicaFada,
+        _base.Vagas.Fada, _base.Vagas.Cascata, _base.Vagas.AtendimentoEspecializado, null);
+
     private CronogramaDeclarado CronogramaLido() => new(_localidade, _algoritmoDeContagem, _fases)
     {
         ConferenciasDasBancas = new(_fases.SelectMany(static parte => parte.BancasRequeridas).Select(banca => new ConferenciaDaBancaDeclarada(

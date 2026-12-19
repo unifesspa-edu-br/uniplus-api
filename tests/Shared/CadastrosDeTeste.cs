@@ -47,10 +47,10 @@ internal static class CadastrosDeTeste
     /// <summary>Usa as referências do processo como regras vigentes nos testes de outras causas.</summary>
     public static CadastrosDaConfiguracao ComRegrasDo(this CadastrosDaConfiguracao cadastros, ProcessoSeletivo processo, string? regraAusente = null)
     {
-        var regras = ReferenciasDeRegraDaConfiguracao.De(processo.Declaracao()).Select(referencia => referencia.Regra)
+        Dictionary<(string Codigo, string Versao), RegraDoCatalogoCitada> regras = ReferenciasDeRegraDaConfiguracao.De(processo.Declaracao()).Select(referencia => referencia.Regra)
             .Where(regra => regra.Codigo != regraAusente)
             .DistinctBy(regra => (regra.Codigo, regra.Versao))
-            .ToDictionary(regra => (regra.Codigo, regra.Versao), regra => new RegraDoCatalogoCitada(default, regra, default));
+            .ToDictionary(regra => (regra.Codigo, regra.Versao), regra => RegrasDoPreenchimentoDeTeste.Citada(regra));
         TiposDeAtoUnicosPorObjeto tipos = ReferenceEquals(cadastros.TiposDeAtoUnicos, TiposDeAtoUnicosDeTeste.Nenhum)
             ? TiposDeAtoUnicosDeTeste.Do(processo) : cadastros.TiposDeAtoUnicos;
         return Copiar(cadastros, regras: regras, tiposDeAtoUnicos: tipos);
