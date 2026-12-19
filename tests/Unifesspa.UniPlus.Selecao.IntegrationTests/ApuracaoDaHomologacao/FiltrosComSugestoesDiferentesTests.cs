@@ -34,7 +34,7 @@ public sealed class FiltrosComSugestoesDiferentesTests(CascadingFixture fixture)
         ApoioDoRetornoNaConsulta apoio = new(cenario);
         GeracaoDeEnvioAoInep envio = await apoio.EnviarAsync(ids);
         ResultadoDoCruzamento retorno = new([new InscritoComNota(ids[0], "240000000001", LotesDoEnemDeTeste.Areas())],
-            [], [new ConflitoDeLinhas(ids[2], [2, 3])]);
+            [], [new ConflitoDeLinhas(ids[2], LotesDoEnemDeTeste.LinhasEmConflito(2, 3))]);
         await apoio.ReceberAsync(envio, retorno);
         return ids;
     }

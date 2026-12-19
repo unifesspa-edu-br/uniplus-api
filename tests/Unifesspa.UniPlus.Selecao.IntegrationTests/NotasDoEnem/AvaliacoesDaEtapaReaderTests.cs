@@ -46,7 +46,7 @@ public sealed class AvaliacoesDaEtapaReaderTests(InscricaoDbFixture fixture) : I
         Guid oferta = Guid.CreateVersion7();
         Guid inscricao = await InscricoesDoEnemDeTeste.NovaInscricaoAsync(fixture,
             new(escopo.ProcessoId, PersonasDeTeste.Candidatas[0], SituacaoInscricao.Enviada, Edicao) { OfertaCursoId = oferta });
-        ResultadoDoCruzamento cruzamento = new([], [], [new ConflitoDeLinhas(inscricao, [1, 2])]);
+        ResultadoDoCruzamento cruzamento = new([], [], [new ConflitoDeLinhas(inscricao, LotesDoEnemDeTeste.LinhasEmConflito(1, 2))]);
         LoteDeNotasDoEnem lote = NovoLote(escopo, cruzamento, Hash, new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero),
             avaliacoes: [new AvaliacaoApurada(inscricao, oferta, "TECNOLOGICA", SituacaoDaAvaliacao.EmConflito, null)]);
         await SalvarAsync(fixture, lote);

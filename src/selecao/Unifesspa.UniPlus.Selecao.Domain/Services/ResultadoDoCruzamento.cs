@@ -10,7 +10,10 @@ public sealed record InscritoComNota(
     IReadOnlyList<ResultadoDaAreaNoRetorno> Areas);
 
 /// <summary>Uma inscrição com mais de uma linha diferente no arquivo, e quais são.</summary>
-public sealed record ConflitoDeLinhas(Guid InscricaoId, IReadOnlyList<int> NumerosDasLinhas);
+public sealed record ConflitoDeLinhas(Guid InscricaoId, IReadOnlyList<LinhaEmConflito> Linhas)
+{
+    public IReadOnlyList<int> NumerosDasLinhas => [.. Linhas.Select(static linha => linha.NumeroDaLinha)];
+}
 
 /// <summary>Uma linha do arquivo cujo CPF não é de nenhuma inscrição: o número da linha, o CPF já mascarado, o nome e o sexo que o arquivo traz.</summary>
 public sealed record LinhaSemInscritoNoCruzamento(int NumeroDaLinha, string CpfMascarado, string? Nome, string? Sexo);

@@ -93,6 +93,19 @@ public sealed class CruzamentoDasNotasComInscritosTests
         resultado.ComNota.Select(c => c.InscricaoId).Should().Equal(Inscricoes[Pessoas[1].Cpf]);
     }
 
+    [Fact]
+    public void Cruzar_LinhasDivergentes_PreservaConteudoNaOrdemDoArquivo()
+    {
+        string[] arquivo = [Linha(Pessoas[0], 1), Linha(Pessoas[0], 2)];
+        IReadOnlyList<LinhaDeRetorno> linhas = LeitorDeArquivoDoInep
+            .Ler(Bytes(arquivo), CatalogoDeLeiautesDoInep.EnemRetornoV1).Value!.Linhas;
+
+        ConflitoDeLinhas conflito = Cruzar(arquivo, 0).Conflitos.Should().ContainSingle().Subject;
+
+        conflito.Linhas.Should().BeEquivalentTo(linhas.Select(LinhaEmConflito.De), opcoes => opcoes.WithStrictOrdering());
+        conflito.NumerosDasLinhas.Should().Equal(1, 2);
+    }
+
     [Fact(DisplayName = "CPF repetido com linhas diferentes que não é inscrito vira uma ocorrência por linha, não conflito")]
     public void Cruzar_RepetidoNaoInscrito_UmaOcorrenciaPorLinha()
     {
