@@ -26,6 +26,7 @@ using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.ProvaPresencial;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Publicacao;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Recursos;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Retificacao;
+using Unifesspa.UniPlus.Selecao.Domain.Services;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 /// <summary>
@@ -162,6 +163,7 @@ internal static class CausasQueImpedemCongelar
         IReadOnlyList<FieldError> estruturaDoCronograma, IEnumerable<FieldError> causasDasBancas) =>
     [
         .. DatasDeReferenciaNoCronograma.ConferirConjunto(configuracao.Cronograma.CronogramaFases, configuracao.Exigencias.DocumentosExigidos, CaminhosDasExigencias.NaLista("exigencias", configuracao.Exigencias.DocumentosExigidos.Count)),
+        .. ValidadorVinculoDaExigencia.RecusasDosVinculos(configuracao.Exigencias.DocumentosExigidos, CaminhosDasExigencias.NaLista("exigencias", configuracao.Exigencias.DocumentosExigidos.Count), configuracao.Cronograma.CronogramaFases, configuracao.Avaliacao.Etapas),
         .. estruturaDoCronograma,
         .. ConferenciaDosVinculosDePreAnalise.Conferir(configuracao),
         .. causasDasBancas,
