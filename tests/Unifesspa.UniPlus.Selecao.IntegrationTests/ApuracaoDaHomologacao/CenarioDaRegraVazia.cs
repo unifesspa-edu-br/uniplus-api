@@ -12,6 +12,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Unifesspa.UniPlus.Authorization.Contracts;
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
 using Unifesspa.UniPlus.Kernel.Results;
+using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Application.Services.AcessoPelaBanca;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
@@ -43,7 +44,7 @@ internal static class CenarioDaRegraVazia
         Result<EnvelopeReidratado> configuracaoReidratada = servicos.GetRequiredService<IRegistroCodecsEnvelope>().Reidratar(versao);
         configuracaoReidratada.IsSuccess.Should().BeTrue(configuracaoReidratada.Error?.Message);
         FaseCronograma fase = configuracaoReidratada.Value!.Configuracao.Cronograma.CronogramaFases.Single(f => f.RegraDeHomologacao is not null);
-        Guid banca = Guid.CreateVersion7();
+        Guid banca = fase.BancasRequeridas.Single(b => b.Tipo.Codigo == TipoDeBanca.HomologacaoDasInscricoes).Id;
         return new(versao.Id, new UnidadeDaFase(fase.Id, fase.UnidadeResponsavel!.OrigemId), fase.TipoFaseOrigemId,
             VinculosDaBanca.From(fase.Id, banca).Value!);
     }

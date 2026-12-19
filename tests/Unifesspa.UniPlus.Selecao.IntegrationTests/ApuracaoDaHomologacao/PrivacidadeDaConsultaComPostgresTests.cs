@@ -85,11 +85,16 @@ public sealed class PrivacidadeDaConsultaComPostgresTests(CascadingFixture fixtu
         ConferenciaDoDtoClassificado.Conferir([typeof(ApuracaoDaInscricaoDto), typeof(IdentificadorDaInscricaoDto)], mapa).Should().BeEmpty();
     }
 
-    private static Task<Guid> InscreverAsync(IServiceProvider servicos, ProcessoDoEnemPublicadoDeTeste.Publicado processo, Guid versao) =>
-        InscricoesDoEnemDeTeste.NovaInscricaoAsync(servicos.GetRequiredService<UniPlusDbContext>(),
+    private static async Task<Guid> InscreverAsync(IServiceProvider servicos, ProcessoDoEnemPublicadoDeTeste.Publicado processo, Guid versao)
+    {
+        UniPlusDbContext banco = servicos.GetRequiredService<UniPlusDbContext>();
+        Guid inscricao = await InscricoesDoEnemDeTeste.NovaInscricaoAsync(banco,
             servicos.GetRequiredService<IUniPlusEncryptionService>(), servicos.GetRequiredService<IUniPlusBlindIndexService>(),
             new(processo.ProcessoId, PersonasDeTeste.Candidatas[0], SituacaoInscricao.Enviada, ProcessoDoEnemPublicadoDeTeste.Edicao)
             { VersaoFormularioId = versao, OfertaCursoId = processo.OfertaTecnologicaId, Nome = PersonasDeTeste.Candidatas[0].Nome });
+        await ComprovanteDeTeste.InserirAsync(banco, [inscricao]);
+        return inscricao;
+    }
 
     private static string Rota(Guid processo, AtoAutorizadoDaBanca ato) =>
         $"/api/selecao/processos-seletivos/{processo}/fases/{ato.Fase.FaseId}/bancas/{ato.Vinculos.BancaId}/apuracao-da-homologacao";
