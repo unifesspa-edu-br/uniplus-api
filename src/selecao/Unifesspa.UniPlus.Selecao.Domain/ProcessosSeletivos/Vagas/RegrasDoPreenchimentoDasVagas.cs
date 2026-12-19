@@ -13,13 +13,19 @@ public static class RegrasDoPreenchimentoDasVagas
         ArgumentNullException.ThrowIfNull(ofertas);
         ArgumentNullException.ThrowIfNull(declarado);
         FormaDoPreenchimento forma = PreenchimentoDasVagas.ConferirForma(declarado);
-        RegraDoCatalogoCitada? quadro = declarado.Quadro?.Encontrada;
+        IReadOnlyList<FieldError> recusas = [.. ConferirSemAsOfertas(declarado, forma),
+            .. ConferirCoerencia(forma.Itens, ofertas.ToList(), declarado.Ocupacao?.Encontrada, declarado.Quadro?.Encontrada)];
+        return recusas.Count > 0 ? Result<PreenchimentoDasVagas>.ValidationFailure(recusas) : Montar(declarado, forma.Itens);
+    }
+
+    internal static IReadOnlyList<FieldError> ConferirCoerencia(ItensAceitosDoPreenchimento itens,
+        IReadOnlyList<ConfiguracaoDistribuicaoVagas> ofertas, RegraDoCatalogoCitada? ocupacao, RegraDoCatalogoCitada? quadro)
+    {
+        bool temOfertaAberta = ofertas.Any(o => PoliticaDaDistribuicaoDeVagas.RolFechado(o.RegraDistribuicao.Codigo) is null);
         bool quadroAberto = quadro?.Tipo == TipoRegra.RegraQuadroRemanejamento
             && DeclaracaoDoPreenchimentoNaRegra.QuadroDeRemanejamento(quadro.DeclaracaoDaRegra) is null;
-        IReadOnlyList<FieldError> recusas = [.. ConferirSemAsOfertas(declarado, forma),
-            .. ConferenciaDoPreenchimentoComAsRegras.ConferirConjuntoAberto(declarado, ofertas.Any(o => PoliticaDaDistribuicaoDeVagas.RolFechado(o.RegraDistribuicao.Codigo) is null)),
-            .. CoerenciaDoPreenchimentoComAsOfertas.Conferir(forma.Itens, ofertas.ToList(), quadroAberto)];
-        return recusas.Count > 0 ? Result<PreenchimentoDasVagas>.ValidationFailure(recusas) : Montar(declarado, forma.Itens);
+        return [.. ConferenciaDoPreenchimentoComAsRegras.ConferirConjuntoAberto(ocupacao, quadro, temOfertaAberta),
+            .. CoerenciaDoPreenchimentoComAsOfertas.Conferir(itens, ofertas, quadroAberto)];
     }
 
     public static IReadOnlyList<FieldError> ConferirSemAsOfertas(PreenchimentoDeclarado declarado)
