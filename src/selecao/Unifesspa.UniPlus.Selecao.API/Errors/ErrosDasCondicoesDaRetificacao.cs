@@ -21,7 +21,7 @@ internal static class ErrosDasCondicoesDaRetificacao
         new(RetificacaoErrorCodes.ProrrogacaoComFasePosteriorIniciada, Recusa("prorrogacao_com_fase_posterior_iniciada", "A fase concluída não é prorrogada depois que uma fase posterior começou")),
         new(RetificacaoErrorCodes.PeriodoDeIsencaoReduzido, Recusa("periodo_de_isencao_reduzido", "O período de isenção da taxa não se reduz")),
         new(RetificacaoErrorCodes.FaseNovaJaIniciada, Recusa("fase_nova_ja_iniciada", "A fase nova precisa começar depois do momento da retificação")),
-        new(RetificacaoErrorCodes.EtapaNovaEmFaseIniciada, Recusa("etapa_nova_em_fase_iniciada", "A etapa nova não pode entrar numa fase que já começou")),
+        new(RetificacaoErrorCodes.EtapaNovaEmFaseIniciada, Recusa("etapa_nova_em_fase_iniciada", "A etapa não pode entrar nem mudar para uma fase que já começou")),
         .. MapeamentosDeBanca(),
         new(RetificacaoErrorCodes.PeriodoDeIsencaoEncerradoReaberto, Recusa("periodo_de_isencao_encerrado_reaberto", "O período de isenção da taxa já encerrado não reabre")),
     ];

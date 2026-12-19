@@ -21,7 +21,7 @@ using static Unifesspa.UniPlus.Selecao.Application.UnitTests.Commands.Publicacao
 
 public sealed class BancasAcrescentadasNaRetificacaoTests
 {
-    private const string Base = """{"cronograma":{"fases":[{"chave":"fase","inicio":"2026-01-01T00:00:00Z","fim":"2026-01-31T00:00:00Z","bancasRequeridas":[]}]},"etapas":[{"chave":"etapa","bancas":[]}]}""";
+    private const string Base = """{"cronograma":{"fases":[{"chave":"fase","inicio":"2026-01-01T00:00:00Z","fim":"2026-01-31T00:00:00Z","bancasRequeridas":[]}]},"etapas":[{"chave":"etapa","faseChave":"fase","bancas":[]}]}""";
     private const string Votacao = """{"modo":"COLEGIADA_COM_VOTACAO","integrantes":3,"suplentes":1,"quorum":2,"criterio":"MAIORIA_ABSOLUTA","desempate":"VOTO_DA_PRESIDENCIA","encerramento":"PRESIDENCIA_NO_QUORUM"}""";
 
     [Fact]

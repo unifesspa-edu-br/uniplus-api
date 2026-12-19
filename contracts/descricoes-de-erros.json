@@ -21581,7 +21581,7 @@
         "UNI-REQ-0333"
       ],
       "oQueAconteceu": [
-        "A conferência recusa a retirada de uma etapa que já está iniciada, mesmo que a\nfase dela continue no cronograma. A etapa está iniciada quando o período dela já\ncomeçou, quando tem ato ou registro próprio, como a avaliação lançada, ou quando já\nterminou. A abertura de uma etapa não inicia as outras etapas da mesma fase. A\ncomparação é feita com a versão publicada vigente."
+        "A conferência recusa a retirada ou mudança de fase de uma etapa que já começou, mesmo que a\nfase dela continue no cronograma. A etapa começou quando o período dela já\ncomeçou, quando tem ato ou registro próprio, como a avaliação lançada, ou quando há item do edital emitido para ela. A abertura de uma etapa não inicia as outras etapas da mesma fase. A\ncomparação é feita com a versão publicada vigente."
       ],
       "comoResolver": [
         "Hoje não há o que corrigir, porque nenhuma operação chega a esta recusa: o pedido\nde retificação em ato único não traz as etapas. Pela regra, a etapa iniciada\npermanece. A etapa que ainda não começou, sem período iniciado e sem ato ou\nregistro, não é alcançada por esta recusa."
@@ -30577,12 +30577,12 @@
         "UNI-REQ-0211"
       ],
       "oQueAconteceu": [
-        "O documento enviado contém uma alteração que a retificação ainda não aceita. São aceitas mudanças no início e no fim de fases e etapas, inclusão e retirada de exigência de documento em fase não concluída, inclusão de fases e etapas novas ao fim com seus motivos de decisão, inclusão e retirada de motivos de decisão em fase ou etapa cuja avaliação ainda não começou, inclusão de bancas novas em fases não concluídas, retirada de banca sem designação de pessoa em fase ou etapa não iniciada, mudança da composição, do modo de decisão, dos itens de conferência e da declaração de impedimento de quem avaliou em banca mantida de fase não iniciada, indicação, troca ou retirada da banca responsável de item de publicação prevista em fase não iniciada e sem publicação do item, inclusão, troca, reordenação ou retirada da lista de assinantes de fase enquanto nenhum item atingido tiver sido publicado nem tiver emissão registrada do documento (hoje só a publicação é conferida), inclusão de formulário ao fim, retirada de formulário facultativo e mudança de formulário facultativo para obrigatório, mudança da opção de enviar com o cadastro em análise em formulário mantido de fase não concluída e a declaração da manifestação de interesse quando o processo ainda não a previa.",
+        "O documento enviado contém uma alteração que a retificação ainda não aceita. São aceitas mudanças no início e no fim de fases e etapas, mudança de fase de etapa que ainda não começou, inclusão e retirada de exigência de documento em fase não concluída, inclusão de fases e etapas novas ao fim com seus motivos de decisão, inclusão e retirada de motivos de decisão em fase ou etapa cuja avaliação ainda não começou, inclusão de bancas novas em fases não concluídas, retirada de banca sem designação de pessoa em fase ou etapa não iniciada, mudança da composição, do modo de decisão, dos itens de conferência e da declaração de impedimento de quem avaliou em banca mantida de fase não iniciada, indicação, troca ou retirada da banca responsável de item de publicação prevista em fase não iniciada e sem publicação do item, inclusão, troca, reordenação ou retirada da lista de assinantes de fase enquanto nenhum item atingido tiver sido publicado nem tiver emissão registrada do documento (hoje só a publicação é conferida), inclusão de formulário ao fim, retirada de formulário facultativo e mudança de formulário facultativo para obrigatório, mudança da opção de enviar com o cadastro em análise em formulário mantido de fase não concluída e a declaração da manifestação de interesse quando o processo ainda não a previa.",
         "Também são aceitas a troca da ordem de remanejamento pela declaração do preenchimento das vagas e a mudança do preenchimento já publicado enquanto nenhum resultado da classificação tiver sido publicado.",
         "A recusa é **422** e aponta, no campo, o lugar do documento que foi alterado. Se houver mais de uma alteração recusada, as causas são devolvidas juntas."
       ],
       "comoResolver": [
-        "Devolva ao documento os valores da versão publicada nos lugares apontados. Exigências mantidas devem permanecer idênticas, e as regras de comprovação só podem mudar conforme a inclusão ou retirada de exigências. A reserva por número da chamada e a retirada de fases ou etapas já publicadas ainda não são aceitas."
+        "Devolva ao documento os valores da versão publicada nos lugares apontados. Exigências mantidas devem permanecer idênticas, e as regras de comprovação só podem mudar conforme a inclusão ou retirada de exigências. A reserva por número da chamada ainda não pode ser alterada."
       ]
     },
     {
@@ -30725,8 +30725,8 @@
         "UNI-REQ-0211"
       ],
       "oQueAconteceu": [
-        "O documento enviado inclui uma etapa nova em uma fase que já foi concluída ou está em andamento. Uma etapa nova só pode ser incluída em uma fase que ainda não começou ou em uma fase incluída no mesmo envio.",
-        "A recusa é **422** e aponta a fase da etapa no documento, em `/etapas/N/faseCodigo`, em que N é a posição da etapa enviada."
+        "O documento enviado inclui uma etapa nova ou muda uma etapa para uma fase que já foi concluída ou está em andamento. A fase de destino precisa ser futura ou incluída no mesmo envio.",
+        "A recusa é **422** e aponta a fase da etapa no documento, em `/etapas/N/faseChave`, em que N é a posição da etapa enviada."
       ],
       "comoResolver": [
         "Inclua a etapa em uma fase que ainda não começou ou em uma fase nova do mesmo envio."

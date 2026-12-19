@@ -6,6 +6,7 @@ using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
+using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Leiautes;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Bancas;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Conformidade;
@@ -27,6 +28,20 @@ using static Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.Leitu
 public sealed class PlanoComInclusoesDaRetificacaoTests
 {
     private const string DadoComOpcoes = "EDICOES_DO_ENEM";
+    [Fact]
+    public void AplicarDocumentoDaRetificacao_FaseDaEtapaAlterada_ConservaEntidadesEDados()
+    {
+        ProcessoSeletivo processo = NovoProcessoPublicado(Relogio(), out _);
+        EtapaProcesso[] etapas = [.. processo.Etapas];
+        EtapaProcesso etapa = etapas[0];
+        (Guid, ChaveLocal, TipoEtapaSnapshot, CaraterEtapa, ReferenciaRegra?) dados = (etapa.Id, etapa.Chave, etapa.TipoEtapa, etapa.Carater, etapa.RegraConsolidacao);
+        string?[] fases = [.. etapas.Select(e => e.FaseCodigo)];
+        InclusoesLidas inclusoes = new([], [], OrigemNoDocumento.Identidade) { FasesDasEtapasMantidas = new Dictionary<Guid, string> { [etapa.Id] = "RESULTADO" } };
+        processo.AplicarDocumentoDaRetificacao(new(new([], []), null, inclusoes)).IsSuccess.Should().BeTrue();
+        processo.Etapas.Should().Equal(etapas);
+        (etapa.Id, etapa.Chave, etapa.TipoEtapa, etapa.Carater, etapa.RegraConsolidacao).Should().Be(dados);
+        processo.Etapas.Select(e => e.FaseCodigo).Should().Equal(["RESULTADO", .. fases.Skip(1)]);
+    }
     [Fact]
     public void AplicarDocumentoDaRetificacao_PartesNovas_AcrescentaSemAlterarExistentes()
     {

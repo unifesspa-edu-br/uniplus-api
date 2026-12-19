@@ -15,6 +15,11 @@ public sealed class AlteracoesAceitasNaRetificacaoTests
     private static IReadOnlyList<FieldError> Conferir(params AlteracoesDoDocumento.Alteracao[] alteracoes) =>
         AlteracoesAceitasNaRetificacao.Conferir(new AlteracoesDoDocumento(alteracoes));
 
+    [Fact]
+    public void Conferir_FaseDaEtapaAlterada_AceitaSomenteAFase() =>
+        Conferir(Alt(Etapas, "etapa", "faseChave", "/etapas/0/faseChave"), Alt(Etapas, "etapa", "peso", "/etapas/0/peso"))
+            .Select(e => (e.Field, e.Error.Code)).Should().Equal(("/etapas/0/peso", RetificacaoErrorCodes.AlteracaoAindaNaoAceita));
+
     [Theory(DisplayName = "O início e o fim de fase e de etapa existentes são aceitos")]
     [InlineData(Fases, "inicio")]
     [InlineData(Fases, "fim")]
@@ -134,7 +139,7 @@ public sealed class AlteracoesAceitasNaRetificacaoTests
     {
         FieldError recusa = Conferir(new AlteracoesDoDocumento.Alteracao(Etapas, "etapa", campo, "/etapas/0/peso", TipoDaAlteracao.CampoAlterado)).Should().ContainSingle().Which;
         recusa.Error.Message.Should().Contain("composição, modo de decisão, itens de conferência e declaração de impedimento de quem avaliou de bancas mantidas em fase não iniciada");
-        recusa.Error.Message.Should().Contain("inclusão de novas fases e etapas ao fim");
+        recusa.Error.Message.Should().Contain("inclusão de nova fase e de nova etapa");
         recusa.Error.Message.Should().Contain("banca responsável de item de publicação prevista em fase não iniciada e sem publicação do item");
     }
 

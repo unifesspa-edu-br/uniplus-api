@@ -28,7 +28,7 @@ public sealed class InclusoesAceitasNaRetificacaoTests
         AlteracoesDoDocumento alteracoes = new([new(bloco, "existente", campo, bloco + "/0/" + campo, TipoDaAlteracao.CampoAlterado)]);
         FieldError recusa = AlteracoesAceitasNaRetificacao.Conferir(alteracoes).Should().ContainSingle().Subject;
         recusa.Error.Code.Should().Be(RetificacaoErrorCodes.AlteracaoAindaNaoAceita);
-        recusa.Error.Message.Should().Contain("inclusão de novas fases e etapas ao fim");
+        recusa.Error.Message.Should().Contain("inclusão de nova fase e de nova etapa");
         alteracoes.IncluemPartes.Should().BeFalse();
     }
 

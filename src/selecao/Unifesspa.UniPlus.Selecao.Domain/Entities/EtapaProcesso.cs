@@ -367,6 +367,8 @@ public sealed class EtapaProcesso : EntityBase, IParteDoProcesso
     internal void RetificarPeriodo(DateTimeOffset? inicio, DateTimeOffset? fim) =>
         AplicarPeriodo(inicio, fim);
 
+    internal void LigarAFase(string faseCodigo) => FaseCodigo = faseCodigo;
+
     private void AplicarPeriodo(DateTimeOffset? inicio, DateTimeOffset? fim)
     {
         Inicio = JanelaDeTempo.EmUtc(inicio);

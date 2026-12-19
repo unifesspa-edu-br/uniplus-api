@@ -103,6 +103,7 @@ public sealed class ConferenciaDasCondicoesDaRetificacao(LeituraDosDadosDaExecuc
             daBase.Cronograma.CronogramaFases.Where(f => origem.Documento.Alteracoes.ChavesDasFasesRetiradas.Contains(f.Chave.Valor)).Select(static f => f.Id).ToHashSet()),
         .. ConferirRemanejamento(origem, daBase),
         .. ConferenciaDoCronogramaRetificado.Conferir(origem.Documento.Alteracoes, andamento, processo.CronogramaFases, processo.Etapas),
+        .. ConferenciaDaMudancaDeFaseDaEtapa.Conferir(origem.Documento.Alteracoes, andamento, processo.Etapas),
         .. ConferenciaDasBancasEmFaseIniciada.ConferirPublico(origem.Documento.Alteracoes, andamento),
         .. ConferenciaDosFormulariosDeFaseConcluida.Conferir(origem.Documento.Alteracoes, origem.Documento.Declaracoes.Formularios, daBase.Coleta.FormulariosDeclarados, andamento),
         .. ConferenciaDasBancasEmFaseIniciada.Conferir(origem.Documento.Alteracoes, andamento, origem.Documento.BancasRetiradas),

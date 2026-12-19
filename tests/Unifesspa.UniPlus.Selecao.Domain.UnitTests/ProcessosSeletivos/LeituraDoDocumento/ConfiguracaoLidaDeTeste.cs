@@ -39,7 +39,7 @@ internal static class ConfiguracaoLidaDeTeste
 
     internal static DeclaracoesDoDocumento DocumentoComMotivos(params MotivoNoDocumento[] motivos) => new(Identificacao(), [Fase(0, "inscricao", "INSCRICAO"), Fase(1, "resultado", "RESULTADO")])
     {
-        Etapas = [Etapa(0, "prova_objetiva")],
+        Etapas = [Etapa(0, "prova_objetiva", fase: "resultado")],
         MotivosDeDecisao = motivos,
     };
 

@@ -41,7 +41,7 @@ internal static class ConferenciaDoCronogramaRetificado
     private static bool TemItemDaFase(FaseCronograma fase, AndamentoDasFases andamento) =>
         andamento.Dados.ItensPublicados.Any(item => IdentidadeDoItemDoEdital.LugarGravadoNaChave(item.Chave)?.TipoFaseOrigemId == fase.TipoFaseOrigemId);
 
-    private static bool TemItemDaEtapa(EtapaProcesso etapa, AndamentoDasFases andamento) =>
+    internal static bool TemItemDaEtapa(EtapaProcesso etapa, AndamentoDasFases andamento) =>
         andamento.Dados.ItensPublicados.Any(item => IdentidadeDoItemDoEdital.LugarGravadoNaChave(item.Chave)?.EtapaProcessoId == etapa.Id);
 
     private static FieldError Recusa(AlteracoesDoDocumento alteracoes, string bloco, string chave, string codigo, string mensagem)
