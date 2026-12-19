@@ -7,11 +7,14 @@ using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Formularios;
 
 internal static class FormulariosAceitosNaRetificacao
 {
-    internal static bool Aceita(AlteracoesDoDocumento.Alteracao a, IReadOnlyList<FormularioDeclarado>? daBase) =>
+    internal static bool Aceita(AlteracoesDoDocumento.Alteracao a, IReadOnlyList<FormularioDeclarado>? daBase, IReadOnlySet<Guid>? fasesRetiradas) =>
         a.Bloco == "/formularios" && a.Chave is not null
         && ((a.Campo is null && a.Tipo == TipoDaAlteracao.ParteIncluida)
             || ((a.Tipo == TipoDaAlteracao.ParteRetirada || CampoDoFormulario(a, "obrigatorio"))
-                && daBase?.Any(f => f.Codigo.Valor == a.Chave && !f.Obrigatorio) == true));
+                && daBase?.Any(f => f.Codigo.Valor == a.Chave && (!f.Obrigatorio || RetiradoComAFase(a, f, fasesRetiradas))) == true));
+
+    private static bool RetiradoComAFase(AlteracoesDoDocumento.Alteracao alteracao, FormularioDeclarado formulario, IReadOnlySet<Guid>? fasesRetiradas) =>
+        alteracao.Tipo == TipoDaAlteracao.ParteRetirada && formulario.FaseId is Guid fase && fasesRetiradas?.Contains(fase) == true;
 
     internal static bool CampoDoFormulario(AlteracoesDoDocumento.Alteracao a, string campo) =>
         a.Tipo == TipoDaAlteracao.CampoAlterado

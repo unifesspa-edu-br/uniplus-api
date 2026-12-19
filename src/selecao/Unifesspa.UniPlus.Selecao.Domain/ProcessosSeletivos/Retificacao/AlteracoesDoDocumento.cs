@@ -60,6 +60,22 @@ public sealed record AlteracoesDoDocumento(IReadOnlyList<AlteracoesDoDocumento.A
     /// <summary>Indica se os motivos de decisão mudaram, inclusive por retirada.</summary>
     public bool MudamOsMotivos => Itens.Any(static item => item.Bloco == "/motivosDeDecisao");
 
+    /// <summary>Chaves das fases retiradas.</summary>
+    public IReadOnlySet<string> ChavesDasFasesRetiradas => ChavesRetiradas(BlocoDasFases);
+
+    /// <summary>Chaves das etapas retiradas.</summary>
+    public IReadOnlySet<string> ChavesDasEtapasRetiradas => ChavesRetiradas(BlocoDasEtapas);
+
+    /// <summary>Indica se alguma fase ou etapa foi retirada.</summary>
+    public bool HaLugaresRetirados => Itens.Any(static item => AlteracoesAceitasNaRetificacao.ParteRetirada(item));
+
+    private HashSet<string> ChavesRetiradas(string bloco) =>
+        Itens.Where(item => AlteracoesAceitasNaRetificacao.ParteRetirada(item) && item.Bloco == bloco)
+            .Select(static item => item.Chave!).ToHashSet(StringComparer.Ordinal);
+
+    internal Alteracao? Retirada(string bloco, string chave) =>
+        Itens.FirstOrDefault(item => AlteracoesAceitasNaRetificacao.ParteRetirada(item) && item.Bloco == bloco && item.Chave == chave);
+
     /// <summary>Indica se foram incluídos motivos de decisão.</summary>
     public bool IncluemMotivos => Itens.Any(static item => item.Bloco == "/motivosDeDecisao" && item.Tipo == TipoDaAlteracao.ParteIncluida);
 

@@ -15,6 +15,31 @@ public sealed class FormulariosAceitosNaRetificacaoTests
         new("/formularios", codigo, campo, ponteiro, tipo);
 
     [Fact]
+    public void Conferir_FormularioObrigatorioDeFaseRetirada_AceitaRetirada()
+    {
+        Guid fase = Guid.NewGuid();
+        FormularioDeclarado formulario = new(CodigoDoFormulario.Criar("BASE").Value!, fase, true);
+        AlteracoesDoDocumento alteracoes = new([
+            new(AlteracoesDoDocumento.BlocoDasFases, "FASE", null, "/cronograma/fases", TipoDaAlteracao.ParteRetirada),
+            Alteracao("BASE", null, "/formularios", TipoDaAlteracao.ParteRetirada)]);
+        AlteracoesAceitasNaRetificacao.Conferir(alteracoes, null, [formulario], null, new HashSet<Guid> { fase }).Should().BeEmpty();
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void Conferir_FormularioObrigatorioSemFaseRetirada_Recusa(bool temFase)
+    {
+        Guid fase = Guid.NewGuid();
+        FormularioDeclarado formulario = new(CodigoDoFormulario.Criar("BASE").Value!, temFase ? fase : null, true);
+        AlteracoesDoDocumento alteracoes = new([Alteracao("BASE", null, "/formularios", TipoDaAlteracao.ParteRetirada)]);
+        IReadOnlyList<FieldError> recusas = AlteracoesAceitasNaRetificacao.Conferir(alteracoes, null, [formulario], null, new HashSet<Guid> { Guid.NewGuid() });
+        recusas.Should().BeEquivalentTo(AlteracoesAceitasNaRetificacao.Conferir(alteracoes, null, [formulario]));
+        recusas.Select(static r => (r.Field, r.Error.Code, r.Error.Message)).Should().Equal(
+            ("/formularios", RetificacaoErrorCodes.AlteracaoAindaNaoAceita, "O formulário 'BASE' é obrigatório e não pode ser retirado; só o facultativo pode."));
+    }
+
+    [Fact]
     public void Conferir_InclusaoReordenacaoMudancaERetiradas_RecusaCadaAlteracaoNaOrdem()
     {
         AlteracoesDoDocumento alteracoes = new([

@@ -18,10 +18,9 @@ public sealed class RetiradaAceitaNaRetificacaoTests
     [Theory]
     [InlineData("/cronograma/fases")]
     [InlineData("/etapas")]
-    public void Conferir_RetiradaDeFaseOuEtapa_RecusaForma(string bloco)
+    public void Conferir_RetiradaDeFaseOuEtapa_AceitaForma(string bloco)
     {
         AlteracoesDoDocumento alteracoes = new([new(bloco, "lugar", null, "/parte", TipoDaAlteracao.ParteRetirada)]);
-        AlteracoesAceitasNaRetificacao.Conferir(alteracoes).Should().ContainSingle()
-            .Which.Error.Code.Should().Be(RetificacaoErrorCodes.AlteracaoAindaNaoAceita);
+        AlteracoesAceitasNaRetificacao.Conferir(alteracoes).Should().BeEmpty();
     }
 }

@@ -22,7 +22,7 @@ public sealed class AplicacaoDoDocumentoDaRetificacao(LeituraDasExigenciasDaReti
         Result<ReinclusoesLidas> reincluidas = await reinclusoes.LerAsync(documento, versaoBase, processo.Id, cancellationToken).ConfigureAwait(false);
         if (reincluidas.IsFailure) return Result<DocumentoAplicado>.Failure(reincluidas.Error!);
         documento = reincluidas.Value!.Documento;
-        IReadOnlyList<MotivoComLugar> motivosQueSaem = basePublicada is not null && documento.Alteracoes.MudamOsMotivos
+        IReadOnlyList<MotivoComLugar> motivosQueSaem = basePublicada is not null && (documento.Alteracoes.MudamOsMotivos || documento.Alteracoes.HaLugaresRetirados)
             ? MotivosQueSaem(documento, versaoBase, processo, basePublicada) : [];
         ConfiguracaoDeclarada configuracao = processo.Declaracao();
         PlanoDaRetificacao plano = PlanoLidoDoDocumento(documento, configuracao, motivosQueSaem, versaoBase.NumeroVersao);
@@ -58,6 +58,7 @@ public sealed class AplicacaoDoDocumentoDaRetificacao(LeituraDasExigenciasDaReti
             MotivosQueSaem = motivosQueSaem,
             NumeroDaVersaoNova = VersaoConfiguracao.NumeroDaSucessora(numeroDaVersaoBase),
             BancasRetiradas = documento.BancasRetiradas,
+            Cronograma = new CronogramaRetificado(documento.Alteracoes, configuracao),
             BancasMantidas = BancasMantidasNaRetificacao.Ler(documento.Declaracoes, configuracao, documento.Alteracoes),
             BancasResponsaveisDosProdutos = BancasResponsaveisDosProdutosNaRetificacao.Ler(documento.Declaracoes, configuracao, documento.Alteracoes),
             AssinantesDasFases = AssinantesDasFasesNaRetificacao.Ler(documento.Declaracoes, configuracao, documento.Alteracoes),
@@ -68,7 +69,8 @@ public sealed class AplicacaoDoDocumentoDaRetificacao(LeituraDasExigenciasDaReti
         ProcessoSeletivo processo, ConfiguracaoPublicada basePublicada)
     {
         IReadOnlyList<MotivoNoDocumento> publicados = PublicadosDe(versaoBase);
-        return MudancaNosMotivos.Apurar(publicados, documento.Declaracoes.MotivosDeDecisao, processo.Declaracao(), basePublicada).Retirados;
+        MudancaNosMotivos mudanca = MudancaNosMotivos.Apurar(publicados, documento.Declaracoes.MotivosDeDecisao, processo.Declaracao(), basePublicada, documento.Alteracoes);
+        return [.. mudanca.Retirados, .. mudanca.DoLugarRetirado];
     }
 
     private async Task<Result<DocumentoAplicado>> AplicarSemInclusoesAsync(ReinclusoesLidas reincluidas, VersaoConfiguracao versaoBase,

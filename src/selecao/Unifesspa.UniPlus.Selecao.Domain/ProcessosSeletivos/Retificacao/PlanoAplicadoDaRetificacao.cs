@@ -128,9 +128,9 @@ internal sealed record PlanoAplicadoDaRetificacao(
     {
         ILookup<(LugarDaBanca Lugar, string ChaveDoLugar), ChaveLocal> porLugar = Plano.BancasRetiradas
             .ToLookup(static banca => (banca.Lugar, banca.ChaveDoLugar), static banca => banca.Banca);
-        foreach (FaseCronograma fase in Declaracao.Cronograma.CronogramaFases.Where(fase => porLugar.Contains((LugarDaBanca.Fase, fase.Chave.Valor))))
+        foreach (FaseCronograma fase in Declaracao.Cronograma.CronogramaFases.Where(fase => porLugar.Contains((LugarDaBanca.Fase, fase.Chave.Valor)) && !Mudanca.CronogramaFases.Saem.Contains(fase)))
             fase.RetirarBancas([.. porLugar[(LugarDaBanca.Fase, fase.Chave.Valor)]]);
-        foreach (EtapaProcesso etapa in Declaracao.Avaliacao.Etapas.Where(etapa => porLugar.Contains((LugarDaBanca.Etapa, etapa.Chave.Valor))))
+        foreach (EtapaProcesso etapa in Declaracao.Avaliacao.Etapas.Where(etapa => porLugar.Contains((LugarDaBanca.Etapa, etapa.Chave.Valor)) && !Mudanca.Etapas.Saem.Contains(etapa)))
             etapa.RetirarBancas([.. porLugar[(LugarDaBanca.Etapa, etapa.Chave.Valor)]]);
     }
 

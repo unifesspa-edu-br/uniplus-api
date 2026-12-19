@@ -42,10 +42,10 @@ public sealed class AlteracoesAceitasNaRetificacaoTests
     [Fact(DisplayName = "Retirar parte existente é recusado com a mensagem de parte")]
     public void Conferir_ParteRetirada_RecusaDizendoQueNaoSeIncluiNemRetira()
     {
-        IReadOnlyList<FieldError> causas = Conferir(new AlteracoesDoDocumento.Alteracao(Fases, "ficha", null, Fases, TipoDaAlteracao.ParteRetirada));
+        IReadOnlyList<FieldError> causas = Conferir(new AlteracoesDoDocumento.Alteracao("/classificacao", "ficha", null, "/classificacao", TipoDaAlteracao.ParteRetirada));
 
         causas.Should().ContainSingle();
-        causas[0].Error.Message.Should().Contain("inclusão de novas fases e etapas ao fim");
+        causas[0].Error.Message.Should().Contain("retirada de fase e de etapa que ainda não começaram");
     }
 
     [Theory]

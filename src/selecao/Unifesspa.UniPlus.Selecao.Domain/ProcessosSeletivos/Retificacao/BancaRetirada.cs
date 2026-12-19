@@ -7,11 +7,24 @@ using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.FasesEEtapas;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.LeituraDoDocumento;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
-/// <summary>Uma banca ausente do lugar que continua no documento enviado, identificada pela versão base.</summary>
+/// <summary>Uma banca ausente do documento enviado, identificada pela versão base.</summary>
 public sealed record BancaRetirada(LugarDaBanca Lugar, string ChaveDoLugar, ChaveLocal Banca, Guid Id, string Ponteiro)
 {
     /// <summary>Identifica a banca nas mensagens de recusa.</summary>
     public string Citacao => $"banca de nome-chave '{ValorCitadoNaRecusa.De(Banca.Valor)}'";
+
+    /// <summary>Encontra as bancas das fases e etapas retiradas.</summary>
+    public static IReadOnlyList<BancaRetirada> DosLugaresRetirados(AlteracoesDoDocumento alteracoes, ConfiguracaoDeclarada configuracao)
+    {
+        ArgumentNullException.ThrowIfNull(alteracoes);
+        ArgumentNullException.ThrowIfNull(configuracao);
+        return [.. alteracoes.Itens.Where(AlteracoesAceitasNaRetificacao.ParteRetirada).SelectMany(alteracao =>
+            alteracao.Bloco == AlteracoesDoDocumento.BlocoDasFases
+                ? configuracao.Cronograma.CronogramaFases.Where(f => f.Chave.Valor == alteracao.Chave)
+                    .SelectMany(f => f.BancasRequeridas.Select(b => new BancaRetirada(LugarDaBanca.Fase, f.Chave.Valor, b.Chave, b.Id, alteracao.Ponteiro)))
+                : configuracao.Avaliacao.Etapas.Where(e => e.Chave.Valor == alteracao.Chave)
+                    .SelectMany(e => e.Bancas.Select(b => new BancaRetirada(LugarDaBanca.Etapa, e.Chave.Valor, b.Chave, b.Id, alteracao.Ponteiro))))];
+    }
 
     /// <summary>Encontra as bancas retiradas das fases e etapas que permanecem no documento.</summary>
     public static IReadOnlyList<BancaRetirada> Das(DeclaracoesDoDocumento documento, IReadOnlyList<FaseCronograma> fases, IReadOnlyList<EtapaProcesso> etapas, AlteracoesDoDocumento alteracoes)

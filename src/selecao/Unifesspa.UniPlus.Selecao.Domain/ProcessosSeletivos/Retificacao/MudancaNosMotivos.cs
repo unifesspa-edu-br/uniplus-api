@@ -14,18 +14,27 @@ internal sealed record MotivoComLugar(MotivoNoDocumento Motivo, LugarDaDecisao L
 
 internal sealed record MudancaNosMotivos(IReadOnlyList<MotivoComLugar> Incluidos, IReadOnlyList<MotivoComLugar> Retirados, IReadOnlyList<MotivoNoDocumento> SemLugar)
 {
+    internal IReadOnlyList<MotivoComLugar> DoLugarRetirado { get; init; } = [];
+
     internal IReadOnlyList<MotivoComLugar> RetiradosAceitos(FasesIniciadas fasesIniciadas) =>
-        [.. Retirados.Where(m => AceitaRetirada(m, fasesIniciadas))];
+        [.. Retirados.Where(m => AceitaRetirada(m, fasesIniciadas)), .. DoLugarRetirado];
 
     internal static bool AceitaRetirada(MotivoComLugar motivo, FasesIniciadas fasesIniciadas) =>
         !fasesIniciadas.AvaliacaoComecou(motivo.Lugar);
 
     internal static MudancaNosMotivos Apurar(IReadOnlyList<MotivoNoDocumento> publicados,
-        IReadOnlyList<MotivoNoDocumento> enviados, ConfiguracaoDeclarada configuracao, ConfiguracaoPublicada basePublicada)
+        IReadOnlyList<MotivoNoDocumento> enviados, ConfiguracaoDeclarada configuracao, ConfiguracaoPublicada basePublicada,
+        AlteracoesDoDocumento? alteracoes = null)
     {
-        (IReadOnlyList<MotivoNoDocumento> incluidos, IReadOnlyList<MotivoNoDocumento> retirados, _) = Separar(publicados, enviados);
+        IReadOnlySet<string> fases = alteracoes?.ChavesDasFasesRetiradas ?? new HashSet<string>(StringComparer.Ordinal);
+        IReadOnlySet<string> etapas = alteracoes?.ChavesDasEtapasRetiradas ?? new HashSet<string>(StringComparer.Ordinal);
+        bool LugarRetirado(MotivoNoDocumento m) => (m.FaseChave is not null && fases.Contains(m.FaseChave))
+            || (m.EtapaChave is not null && etapas.Contains(m.EtapaChave));
+        (IReadOnlyList<MotivoNoDocumento> incluidos, IReadOnlyList<MotivoNoDocumento> retirados, _) =
+            Separar([.. publicados.Where(m => !LugarRetirado(m))], [.. enviados.Where(m => !LugarRetirado(m))]);
         return new(Resolver(incluidos, configuracao.Cronograma, configuracao.Avaliacao), ResolverPublicados(retirados, basePublicada),
-            [.. incluidos.Where(m => m.LugarEm(configuracao.Cronograma, configuracao.Avaliacao) is null)]);
+            [.. incluidos.Where(m => m.LugarEm(configuracao.Cronograma, configuracao.Avaliacao) is null)])
+        { DoLugarRetirado = ResolverPublicados(publicados.Where(LugarRetirado), basePublicada) };
     }
 
     internal static (IReadOnlyList<MotivoNoDocumento> Incluidos, IReadOnlyList<MotivoNoDocumento> Retirados, IReadOnlyList<MotivoNoDocumento> Mantidos) Separar(
