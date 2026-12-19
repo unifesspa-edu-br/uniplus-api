@@ -14,7 +14,6 @@ public sealed class ApuradorDaConsulta(InscricoesDaBancaNaConsulta inscricoes, I
         if (filtro is null) return Result<ConjuntoApurado>.Success(new([]));
         Result<IReadOnlyList<ResumoDaInscricaoDoProcesso>> lidas = await inscricoes.ListarAsync(ocorrencia.ProcessoSeletivoId, filtro, cancellationToken).ConfigureAwait(false);
         if (lidas.IsFailure) return Result<ConjuntoApurado>.ValidationFailure(lidas.Errors);
-        if (lidas.Value!.Count == 0) return Result<ConjuntoApurado>.Success(new([]));
         Guid[] ids = [.. lidas.Value!.Select(static inscricao => inscricao.Id)];
         Result<ApuracaoParcialDaHomologacao> resultado = await apuracao.ApurarComRecusasPorInscricaoAsync(
             ocorrencia, numeroDaVersao, ids, instante, cancellationToken).ConfigureAwait(false);
