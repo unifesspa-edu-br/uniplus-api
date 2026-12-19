@@ -7502,6 +7502,11 @@
       "titulo": "O arquivo traz um código de situação que o leiaute não conhece"
     },
     {
+      "codigo": "uniplus.selecao.notas_do_enem.conflito_nao_encontrado",
+      "status": 404,
+      "titulo": "O conflito não foi encontrado"
+    },
+    {
       "codigo": "uniplus.selecao.notas_do_enem.edicao_nao_admitida",
       "status": 422,
       "titulo": "A edição do exame não está entre as edições previstas para a etapa"

@@ -26,7 +26,13 @@ internal static class ErrosDasIntegracoesExternas
         new(FiltroDeTipoDosLeiautesDoInep.CodigoDeErro, new DomainErrorMapping(StatusCodes.Status400BadRequest, "uniplus.selecao.leiaute_do_inep.filtro_de_tipo_invalido", "Tipo do filtro de leiautes do INEP inválido")),
         .. ErrosDasNotasDoEnem(),
         .. ErrosDosEnviosAoInep(),
+        .. ErrosDosConflitosDoInep(),
         new(NotasDoEnemErrorCodes.OfertaDeInscricaoForaDoEdital, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.notas_do_enem.oferta_de_inscricao_fora_do_edital", "Há inscrição que concorre a um curso que não está no edital divulgado")),
+    ];
+
+    private static IEnumerable<KeyValuePair<string, DomainErrorMapping>> ErrosDosConflitosDoInep() =>
+    [
+        new(NotasDoEnemErrorCodes.ConflitoNaoEncontrado, new DomainErrorMapping(StatusCodes.Status404NotFound, "uniplus.selecao.notas_do_enem.conflito_nao_encontrado", "O conflito não foi encontrado")),
     ];
 
     private static IEnumerable<KeyValuePair<string, DomainErrorMapping>> ErrosDosEnviosAoInep() =>
