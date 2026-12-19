@@ -38,6 +38,7 @@ public sealed class PropriedadesDeReferenciaDeRegraTests
             "DeclaracaoDaClassificacao.RegraOrdemAlocacao",
             "DistribuicaoDeVagasDeclarada.RegraDeAjuste",
             "DistribuicaoDeVagasDeclarada.RegraDeDistribuicao",
+            "EliminacaoAtingida.Regra",
             "EtapaDeclarada.RegraConsolidacao",
             "EtapaProcesso.RegraConsolidacao",
             "IdentificacaoLida.AlgoritmoDeContagem",
