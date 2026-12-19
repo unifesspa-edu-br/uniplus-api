@@ -25,6 +25,9 @@ public static class ReferenciasDeRegraDaConfiguracao
         .. configuracao.Origem.NaOrdemDeOrigem("distribuicaoVagas", configuracao.Vagas.DistribuicaoVagas.Count)
             .SelectMany(i => DaOferta(configuracao.Vagas.DistribuicaoVagas[i], i)),
         .. Referencia("ordemDeRemanejamento.regra", configuracao.Vagas.Cascata?.Regra),
+        .. Referencia("preenchimentoDasVagas.regraDeOcupacao", configuracao.Vagas.Preenchimento?.RegraDeOcupacao),
+        .. Referencia("preenchimentoDasVagas.regraDoQuadroDeRemanejamento", configuracao.Vagas.Preenchimento?.RegraDoQuadro),
+        .. Referencia("preenchimentoDasVagas.regraDoMomentoDoRemanejamento", configuracao.Vagas.Preenchimento?.RegraDoMomento),
     ];
 
     private static IEnumerable<(string Campo, ReferenciaRegra Regra)> DaOferta(ConfiguracaoDistribuicaoVagas oferta, int i) =>

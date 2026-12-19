@@ -32,6 +32,7 @@ public static class DimensaoConformidade
     public const string Etapas = "etapas";
     public const string TaxaInscricao = "taxa_inscricao";
     public const string ExigenciasDocumentais = "exigencias_documentais";
+    public const string PreenchimentoDasVagas = "preenchimento_das_vagas";
     public const string CascataRemanejamento = "cascata_remanejamento";
     public const string ColetaDeDados = "coleta_de_dados";
     public const string Fada = "fada";
@@ -63,6 +64,7 @@ public static class DimensaoConformidade
         [TaxaInscricao] = "taxaDeInscricao",
         [ExigenciasDocumentais] = "documentosExigidos",
         [CascataRemanejamento] = "ordemDeRemanejamento",
+        [PreenchimentoDasVagas] = "preenchimentoDasVagas",
         [ColetaDeDados] = "coleta",
         [Fada] = "fada",
         [ProvaPresencial] = "provaPresencial",
@@ -81,6 +83,7 @@ public static class DimensaoConformidade
         ["importacao"] = ImportacaoDoResultado,
         ["taxaDeInscricao"] = TaxaInscricao,
         ["ordemDeRemanejamento"] = CascataRemanejamento,
+        ["preenchimentoDasVagas"] = PreenchimentoDasVagas,
         ["atendimento"] = AtendimentoEspecializado,
         ["fada"] = Fada,
         ["provaPresencial"] = ProvaPresencial,
@@ -108,6 +111,7 @@ public static class DimensaoConformidade
         [TaxaInscricao] = "Taxa de inscrição",
         [ExigenciasDocumentais] = "Documentos exigidos",
         [CascataRemanejamento] = "Ordem de remanejamento",
+        [PreenchimentoDasVagas] = "Preenchimento das vagas",
         [ColetaDeDados] = "Formulário de inscrição",
         [Fada] = "Fator de Atenuação das Desigualdades de Acesso",
         [ProvaPresencial] = "Prova presencial",
