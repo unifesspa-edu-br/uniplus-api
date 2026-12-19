@@ -89,17 +89,40 @@ public sealed class ApuradorDaConsultaTests
     }
 
     [Fact]
-    public async Task ApurarAsync_FiltroDeclaradoSemInscricoesAlcancadas_RetornaVazioSemApurar()
+    public async Task ApurarAsync_SemInscricoesAlcancadasEComRecusaGeral_RetornaAsMesmasRecusas()
+    {
+        OcorrenciaDaHomologacao ocorrencia = OcorrenciaDaHomologacao.Criar(_processo, "resultado", 1);
+        FieldError[] recusas = [new("regra", new DomainError("erro", "Regra inválida."))];
+        _apuracao.ApurarComRecusasPorInscricaoAsync(ocorrencia, 1, Arg.Any<IReadOnlyCollection<Guid>>(), DateTimeOffset.UnixEpoch, CancellationToken.None)
+            .Returns(Result<ApuracaoParcialDaHomologacao>.ValidationFailure(recusas));
+        Result<ConjuntoApurado> resultado = await ApuradorSemInscricoesAlcancadas().ApurarAsync(
+            ocorrencia, 1, DateTimeOffset.UnixEpoch, new FiltroDeModalidades(true, ["AC"]), CancellationToken.None);
+        resultado.IsFailure.Should().BeTrue();
+        resultado.Errors.Should().Equal(recusas);
+    }
+
+    [Fact]
+    public async Task ApurarAsync_SemInscricoesAlcancadasEComRegraValida_ApuraERetornaVazio()
+    {
+        OcorrenciaDaHomologacao ocorrencia = OcorrenciaDaHomologacao.Criar(_processo, "resultado", 1);
+        ApuracaoParcialDaHomologacao parcial = new(new(ocorrencia, 1, [], []), []);
+        _apuracao.ApurarComRecusasPorInscricaoAsync(ocorrencia, 1, Arg.Any<IReadOnlyCollection<Guid>>(), DateTimeOffset.UnixEpoch, CancellationToken.None)
+            .Returns(Result<ApuracaoParcialDaHomologacao>.Success(parcial));
+        Result<ConjuntoApurado> resultado = await ApuradorSemInscricoesAlcancadas().ApurarAsync(
+            ocorrencia, 1, DateTimeOffset.UnixEpoch, new FiltroDeModalidades(true, ["AC"]), CancellationToken.None);
+        resultado.IsSuccess.Should().BeTrue();
+        resultado.Value!.Itens.Should().BeEmpty();
+        await _apuracao.Received(1).ApurarComRecusasPorInscricaoAsync(ocorrencia, 1,
+            Arg.Is<IReadOnlyCollection<Guid>>(ids => ids.Count == 0), DateTimeOffset.UnixEpoch, CancellationToken.None);
+    }
+
+    private ApuradorDaConsulta ApuradorSemInscricoesAlcancadas()
     {
         PrepararInscricoes();
         IComprovanteDaInscricaoRepository comprovantes = Substitute.For<IComprovanteDaInscricaoRepository>();
         comprovantes.ObterModalidadesDoComprovanteMaisRecenteAsync(Arg.Any<IReadOnlyCollection<Guid>>(), CancellationToken.None)
             .Returns(new Dictionary<Guid, CodigosDeModalidadeDaInscricao> { [_primeira] = new(["OUTRA"], []), [_segunda] = new(["OUTRA"], []) });
-        ApuradorDaConsulta servico = new(new(new(_repositorio), new(comprovantes)), _apuracao, DecisoesVazias());
-        OcorrenciaDaHomologacao ocorrencia = OcorrenciaDaHomologacao.Criar(_processo, "resultado", 1);
-        Result<ConjuntoApurado> resultado = await servico.ApurarAsync(ocorrencia, 1, DateTimeOffset.UnixEpoch, new FiltroDeModalidades(true, ["AC"]), CancellationToken.None);
-        resultado.Value!.Itens.Should().BeEmpty();
-        await _apuracao.DidNotReceiveWithAnyArgs().ApurarComRecusasPorInscricaoAsync(default!, default, default!, default, default);
+        return new(new(new(_repositorio), new(comprovantes)), _apuracao, DecisoesVazias());
     }
 
     private void PrepararInscricoes()
