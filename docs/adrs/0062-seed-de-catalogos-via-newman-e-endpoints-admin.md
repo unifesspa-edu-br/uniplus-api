@@ -231,7 +231,7 @@ As URLs admin alvo dos POSTs do Newman seguem a ADR-0064:
 
 | Recurso | URL admin |
 |---|---|
-| Modalidade | `POST /api/parametrizacao/admin/modalidades` |
+| Modalidade | Sem criação ou remoção pela API; só `PUT /api/configuracao/admin/modalidades/{id}`, para nome, descrição e base legal (decisão do LT de 18/12/2026, na emenda da [ADR-0144](0144-regra-de-aplicabilidade-pertence-a-modalidade.md): o cadastro de modalidades é só para consulta, exceto nome, descrição e base legal). |
 | NecessidadeEspecial | `POST /api/parametrizacao/admin/necessidades-especiais` |
 | TipoDocumento | `POST /api/parametrizacao/admin/tipos-documento` |
 | Endereco | `POST /api/parametrizacao/admin/enderecos` |
@@ -415,7 +415,7 @@ preenche em qualquer escrita pela API.
 **A forma exata da guarda depende do agregado, e não cabe nesta emenda.** O levantamento feito ao
 redigi-la mostrou que cada cadastro tem contrato próprio:
 
-- `Modalidade` legal fixa admite edição administrativa de `Descricao` e `BaseLegal`, mas tem
+- `Modalidade` admite edição administrativa apenas de `Nome`, `Descricao` e `BaseLegal`, por decisão do LT de 18/12/2026 (cadastro de modalidades só para consulta, com nome, descrição e base legal alteráveis; registrada na emenda da ADR-0144). Sua estrutura é entregue por seed e migration e não há criação ou remoção pela API. Ela tem
   estrutura de vagas que vem de norma — uma guarda por **linha** bloquearia corrigir a estrutura só
   porque alguém editou a descrição; ali a guarda é por **campo**.
 - `CategoriaDocumento` **não** bloqueia remoção por referência, por decisão explícita: o consumo

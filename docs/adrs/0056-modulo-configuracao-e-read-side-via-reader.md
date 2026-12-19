@@ -262,3 +262,11 @@ Os arquivos do Kernel são `TamanhosMaximosDosDocumentos`, `TamanhosMaximosDoAte
 ## Emenda (2026-12-18) — cobertura do calendário de dias não úteis
 
 O calendário de dias não úteis passa a declarar o primeiro e o último dia em que está completo, e a leitura do calendário vigente entrega a cobertura junto com os dias. A decisão está na Emenda 21 da [ADR-0109](0109-envelope-canonico-v2-do-congelamento.md).
+
+## Emenda (2026-12-18) — modalidade não é criada nem removida pela API
+
+**Contexto.** A [ADR-0144](0144-regra-de-aplicabilidade-pertence-a-modalidade.md) decide, por determinação do líder técnico em 18/12/2026, que o cadastro de modalidades é só para consulta, exceto nome, descrição e base legal, e que modalidade nova entra por entrega do sistema.
+
+**Decisão.** A modalidade não tem criação nem remoção pela API. Dos pontos de escrita de administração previstos nesta ADR, ela só tem `PUT /api/configuracao/admin/modalidades/{id}`, para nome, descrição e base legal.
+
+**Consequências.** A leitura da modalidade por outros módulos, pela interface de leitura, não muda.
