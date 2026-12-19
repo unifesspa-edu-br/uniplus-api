@@ -3,6 +3,7 @@ namespace Unifesspa.UniPlus.Selecao.IntegrationTests.Migrations.AtualizacaoDosPr
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 
 using AwesomeAssertions;
 
@@ -12,6 +13,7 @@ using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
 using Unifesspa.UniPlus.Monolito.TestSupport.Migracoes;
 using Unifesspa.UniPlus.Selecao.Application.DTOs;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.Migrations.RetratoDeAtualizacao;
+using Unifesspa.UniPlus.Selecao.IntegrationTests.Outbox.Cascading;
 using Unifesspa.UniPlus.Testes.Compartilhado;
 
 [CollectionDefinition("Atualizacao dos processos publicados", DisableParallelization = true)]
@@ -195,6 +197,56 @@ public sealed class AtualizacaoDosProcessosPublicadosTests : IAsyncLifetime, IDi
         pedido.Content = JsonContent.Create(new { conteudo.Respostas, conteudo.Grupos });
         using HttpResponseMessage resposta = await cliente.SendAsync(pedido);
         resposta.StatusCode.Should().Be(HttpStatusCode.OK, await resposta.Content.ReadAsStringAsync());
+    }
+
+    [Fact]
+    public async Task Analisar_TrocaDaOrdemPorPreenchimento_RetornaUmaParte()
+    {
+        (HostDaAtualizacao hostIniciado, HttpClient clienteCriado, string[] processos) = await PrepararProcessosAsync();
+        await using HostDaAtualizacao host = hostIniciado;
+        using HttpClient cliente = clienteCriado;
+        await ConferirTrocaNaAnaliseAsync(cliente, Guid.Parse(processos[0]));
+    }
+
+    private static async Task ConferirTrocaNaAnaliseAsync(HttpClient cliente, Guid processo)
+    {
+        (JsonObject documento, string etag) = await EnvioUnicoDaRetificacaoDeTeste.LerAVersaoVigenteAsync(cliente, processo);
+        documento["preenchimentoDasVagas"] = TrocaDoRemanejamentoNoRetrato.CriarPreenchimento(documento["ordemDeRemanejamento"]!.AsObject());
+        documento.Remove("ordemDeRemanejamento").Should().BeTrue();
+        using HttpRequestMessage pedido = PedidoDeAnaliseDeTeste.Pedido(processo, documento, etag);
+        using HttpResponseMessage resposta = await cliente.SendAsync(pedido);
+        resposta.StatusCode.Should().Be(HttpStatusCode.OK, await resposta.Content.ReadAsStringAsync());
+        JsonElement corpo = await resposta.Content.ReadFromJsonAsync<JsonElement>();
+        ConferirAusenciaDeErrosDaTroca(corpo.GetProperty("errors"));
+        ConferirErrosDoRetrato(corpo.GetProperty("errors"));
+        corpo.GetProperty("partesAlteradas").EnumerateArray().Select(p => (p.GetProperty("codigo").GetString(), p.GetProperty("nome").GetString(), p.GetProperty("ponteiro").GetString())).Should().Equal(("preenchimento_das_vagas", "Preenchimento das vagas", "/preenchimentoDasVagas"));
+    }
+
+    private static (string Campo, string Codigo) ParDeErro(JsonElement erro) =>
+        (erro.GetProperty("field").GetString()!, erro.GetProperty("code").GetString()!);
+
+    private static void ConferirAusenciaDeErrosDaTroca(JsonElement erros)
+    {
+        (string Campo, string Codigo)[] pares = erros.EnumerateArray().Select(ParDeErro).ToArray();
+        pares.Should().NotContain(p => p.Campo.StartsWith("/preenchimentoDasVagas", StringComparison.Ordinal)
+            || p.Campo.StartsWith("/ordemDeRemanejamento", StringComparison.Ordinal)
+            || p.Codigo.Contains("preenchimento_das_vagas", StringComparison.Ordinal), "o retrato mudou ou a troca introduziu erros");
+    }
+
+    private static void ConferirErrosDoRetrato(JsonElement erros)
+    {
+        (string Campo, string Codigo)[] esperados = [
+            ("/identificacao", "uniplus.selecao.calendario_vigente.cobertura_nao_declarada"),
+            ("/cronograma/fases/1/bancasRequeridas/0/modalidadesDaConvocacao", "uniplus.selecao.banca.modalidade_da_convocacao_obrigatoria"),
+            ("/cronograma/fases/2/bancasRequeridas/0/modalidadesDaConvocacao", "uniplus.selecao.banca.modalidade_da_convocacao_obrigatoria"),
+            ("/cronograma/fases/3/bancasRequeridas/0/modalidadesDaConvocacao", "uniplus.selecao.banca.modalidade_da_convocacao_obrigatoria"),
+            ("/etapas/0/condicaoDoPublico", "uniplus.selecao.etapa.condicao_do_publico_obrigatoria"),
+            ("/cronograma/fases/1/regraDeHomologacao/alternativas/0/condicoes/0", "uniplus.selecao.homologacao_das_inscricoes.fase_de_importacao_do_inep_nao_anterior"),
+            ("/cronograma/fases/1/regraDeHomologacao/alternativas/1/condicoes/0", "uniplus.selecao.homologacao_das_inscricoes.fase_de_importacao_do_inep_nao_anterior"),
+            ("/cronograma/fases/1/regraDeHomologacao/alternativas/2/condicoes/0", "uniplus.selecao.homologacao_das_inscricoes.fase_de_importacao_do_inep_nao_anterior"),
+            ("/cronograma/fases/1/regraDeHomologacao", "uniplus.selecao.motivo_de_decisao.cobertura_insuficiente")
+        ];
+        erros.EnumerateArray().Select(ParDeErro).Should().BeEquivalentTo(esperados, "o retrato migrado mudou");
     }
 
     [Fact]

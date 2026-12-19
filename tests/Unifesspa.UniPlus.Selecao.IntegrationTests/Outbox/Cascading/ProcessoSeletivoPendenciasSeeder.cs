@@ -68,6 +68,15 @@ internal static class ProcessoSeletivoPendenciasSeeder
         return await PersistirComDocumentoConfirmadoAsync(db, processo);
     }
 
+    internal static async Task<(ProcessoSeletivo Processo, DocumentoAPublicar Documento)> SemearComPreenchimentoAusenteAsync(
+        UniPlusDbContext db, string nome)
+    {
+        ConfiguracaoDistribuicaoVagas oferta = DistribuicaoAmplaPadrao(db);
+        ProcessoSeletivo processo = ProcessoBaseConforme(db, nome, distribuicao: [oferta]);
+        DefinirCronogramaEEtapaDaFase(processo, [FaseDeResultadoFinal(coletaInscricao: true)]);
+        return await PersistirComDocumentoConfirmadoAsync(db, processo);
+    }
+
     /// <summary>Declara o par federal e depois acrescenta uma oferta com modalidade não declarada.</summary>
     public static async Task<(ProcessoSeletivo Processo, DocumentoAPublicar Documento)> SemearComPreenchimentoNaoConformeAsync(
         UniPlusDbContext db, string nome)

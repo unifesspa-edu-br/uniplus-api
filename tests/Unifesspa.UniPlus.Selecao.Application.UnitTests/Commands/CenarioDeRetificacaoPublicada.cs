@@ -105,11 +105,11 @@ internal sealed class CenarioDeRetificacaoPublicada
         ConfigurarCodecs(reidratavel: true);
     }
 
-    public void ComCascataPublicada(ConfiguracaoCascataRemanejamento cascata)
+    public void ComRemanejamentoAntigoPublicado(ConfiguracaoCascataRemanejamento remanejamentoAntigo)
     {
         VagasDeclaradas vagas = _configuracaoPublicada.Vagas;
         _configuracaoPublicada = ConfiguracaoPublicadaDeTeste.ComVagas(_configuracaoPublicada,
-            new VagasDeclaradas(vagas.DistribuicaoVagas, vagas.OpcoesDeCurso, vagas.AplicaFada, vagas.Fada, cascata, vagas.AtendimentoEspecializado, null));
+            new VagasDeclaradas(vagas.DistribuicaoVagas, vagas.OpcoesDeCurso, vagas.AplicaFada, vagas.Fada, remanejamentoAntigo, vagas.AtendimentoEspecializado, null));
         ConfigurarCodecs(reidratavel: true);
     }
 
@@ -231,13 +231,13 @@ internal sealed class CenarioDeRetificacaoPublicada
 
     private void ConfigurarCodecs(bool reidratavel)
     {
-        EnvelopeReidratado envelope = new(
+        EnvelopeReidratado documentoPublicado = new(
             _configuracaoPublicada, DadosDoEdital(), ProcessoSeletivoConformeBuilder.HashFixo, "America/Sao_Paulo", retificacao: null, conformidade: null,
             dadosDeCatalogo: new DadosDeCatalogoDaConfiguracaoPublicada(
                 MetadadosDadosCongelados: new Dictionary<string, MetadadoDadoCongelado> { [Dado] = MetadadoCongelado(_congelado) },
                 TiposDeAtoCongelados: _tiposCongelados));
         _handlers.Codecs.LeAVersao(_versao.SchemaVersion).Returns(reidratavel);
-        _handlers.Codecs.Reidratar(_versao).Returns(Result<EnvelopeReidratado>.Success(envelope));
+        _handlers.Codecs.Reidratar(_versao).Returns(Result<EnvelopeReidratado>.Success(documentoPublicado));
     }
 
     // O catálogo vivo diz o que a versão nova congelaria para o dado citado.

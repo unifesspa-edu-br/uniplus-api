@@ -77,7 +77,7 @@ public sealed class RemanejamentoPublicadoNosProcessosEmProducaoTests
     }
 
     private static IReadOnlyList<FieldError> Conferir(string processo, List<LinhaDeclarada?> linhas) =>
-        ConferenciaDoRemanejamentoPublicado.Conferir(Cascata(processo), new PreenchimentoDeclarado(null, null, null, null, linhas));
+        ConferenciaDoRemanejamentoPublicado.Conferir(RemanejamentoAntigo(processo), new PreenchimentoDeclarado(null, null, null, null, linhas));
 
     private static List<LinhaDeclarada?> Linhas(string processo)
     {
@@ -88,7 +88,7 @@ public sealed class RemanejamentoPublicadoNosProcessosEmProducaoTests
             .Select(grupo => new LinhaDeclarada(grupo.Key, [.. grupo.Select(destino => destino!["modalidadeDestinoCodigo"]!.GetValue<string>()), final]))];
     }
 
-    private static ConfiguracaoCascataRemanejamento Cascata(string processo)
+    private static ConfiguracaoCascataRemanejamento RemanejamentoAntigo(string processo)
     {
         byte[] bytes = Ler(processo, "envelope");
         string hash = JsonNode.Parse(bytes)!["hashesEdital"]!["hashSha256"]!.GetValue<string>();

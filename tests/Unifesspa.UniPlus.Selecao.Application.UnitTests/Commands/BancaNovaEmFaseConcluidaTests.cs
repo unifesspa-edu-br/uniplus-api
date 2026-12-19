@@ -107,6 +107,9 @@ public sealed class BancaNovaEmFaseConcluidaTests
         await cenario.Servicos.NadaFoiGravadoAsync();
     }
 
+    private static readonly RegraCatalogo OcupacaoFederal = RegrasDoPreenchimentoDeTeste.RegraDaSemente(TipoRegra.RegraOcupacaoVagas, 0);
+    private static readonly RegraCatalogo QuadroFederal = RegrasDoPreenchimentoDeTeste.RegraDaSemente(TipoRegra.RegraQuadroRemanejamento, 0);
+
     private static CenarioDasExigenciasNaRetificacao Cenario()
     {
         CenarioDasExigenciasNaRetificacao cenario = CenarioDasExigenciasNaRetificacao.Criar(preparar: PrepararOfertaFederal);
@@ -114,7 +117,7 @@ public sealed class BancaNovaEmFaseConcluidaTests
         ConfigurarDados(cenario);
         cenario.Servicos.Modalidades.ListarVivosPorCodigosAsync(Arg.Any<IReadOnlyCollection<string>>(), Arg.Any<CancellationToken>()).Returns(
             [CadastrosVivos.Modalidade("AC"), .. ModalidadesFederaisLei12711.Codigos.Select(CadastrosVivos.Modalidade)]);
-        cenario.Servicos.ComRegrasDeConsolidacao(RegrasDeConsolidacaoDeTeste.Catalogo([.. RegrasDoCatalogoDeTeste.Todas, RegraFederal(TipoRegra.RegraOcupacaoVagas), RegraFederal(TipoRegra.RegraQuadroRemanejamento), RegraPorCodigo(RegraDeDistribuicaoDeVagas.Lei12711.Codigo()), RegraPorCodigo(RegraDeAjusteDaDistribuicaoDeVagas.AjusteDoTotalPeloArtigo11.Codigo())]));
+        cenario.Servicos.ComRegrasDeConsolidacao(RegrasDeConsolidacaoDeTeste.Catalogo([.. RegrasDoCatalogoDeTeste.Todas, OcupacaoFederal, QuadroFederal, RegraPorCodigo(RegraDeDistribuicaoDeVagas.Lei12711.Codigo()), RegraPorCodigo(RegraDeAjusteDaDistribuicaoDeVagas.AjusteDoTotalPeloArtigo11.Codigo())]));
         cenario.Servicos.Codecs.Reidratar(Arg.Any<VersaoConfiguracao>())
             .Returns(chamada => LerVersao(chamada.Arg<VersaoConfiguracao>()));
         cenario.Servicos.CadastrosDaRetificacao.TiposDeBanca.ListarVivosPorCodigosAsync(default!, default).ReturnsForAnyArgs(
@@ -135,16 +138,11 @@ public sealed class BancaNovaEmFaseConcluidaTests
 
     private static void PrepararOfertaFederal(ProcessoSeletivo processo)
     {
-        RegraCatalogo ocupacao = RegraFederal(TipoRegra.RegraOcupacaoVagas);
-        RegraCatalogo quadro = RegraFederal(TipoRegra.RegraQuadroRemanejamento);
-        JsonElement[] itens = [.. quadro.DeclaracaoDaRegra.GetProperty("quadro_de_remanejamento").EnumerateArray()];
-        string?[] ordem = [.. itens.Select(item => item.GetProperty("modalidade").GetString())];
-        LinhaDeclarada[] linhas = [.. itens.Select(item => new LinhaDeclarada(item.GetProperty("modalidade").GetString(),
-            item.TryGetProperty("destinos", out JsonElement destinos) ? destinos.EnumerateArray().Select(destino => destino.GetString()).ToArray() : null))];
+        (string?[] ordem, LinhaDeclarada[] linhas) = RegrasDoPreenchimentoDeTeste.Itens(QuadroFederal.DeclaracaoDaRegra);
         ModalidadeSelecionada[] modalidades = ModalidadesFederais(ordem);
         ConfiguracaoDistribuicaoVagas oferta = CriarOfertaFederal(modalidades);
         processo.DefinirDistribuicaoVagas([oferta], DadosDeModalidadeDeTeste.DoCatalogo).IsSuccess.Should().BeTrue();
-        processo.DefinirPreenchimentoDasVagas(new(new(RegraDoCatalogoCitada.De(ocupacao)), new(RegraDoCatalogoCitada.De(quadro)), null, ordem, linhas)).IsSuccess.Should().BeTrue();
+        processo.DefinirPreenchimentoDasVagas(RegrasDoPreenchimentoDeTeste.DaSemente(0, ordem, linhas)).IsSuccess.Should().BeTrue();
         RegrasDeAplicabilidadeDeTeste.DerivarOQueAOpcaoPelasCotasCita(processo);
         AjustarBancaDaFase(processo, ordem);
     }
@@ -179,16 +177,7 @@ public sealed class BancaNovaEmFaseConcluidaTests
         }, new DadosDaOfertaNoCadastro { OfertaCurso = OfertaCursoDeTeste.Medicina }).Value!;
     }
 
-    private static RegraCatalogo RegraFederal(TipoRegra tipo)
-    {
-        RegraCatalogoSeedItem item = RegraCatalogoSeed.Itens.First(regra => regra.Tipo == tipo);
-        return DaSemente(item);
-    }
-
-    private static RegraCatalogo RegraPorCodigo(string codigo) => DaSemente(RegraCatalogoSeed.Itens.First(item => item.Codigo == codigo));
-
-    private static RegraCatalogo DaSemente(RegraCatalogoSeedItem item) => RegraCatalogo.Criar(item.Codigo, item.Versao, item.Tipo, JsonSerializer.Deserialize<JsonElement>(item.DeclaracaoDaRegraJson),
-            JsonSerializer.Deserialize<JsonElement>(item.InvariantesJson), item.BaseLegal);
+    private static RegraCatalogo RegraPorCodigo(string codigo) => RegraCatalogoSeed.Itens.First(item => item.Codigo == codigo).ParaRegraDoCatalogo();
 
     private static Result<EnvelopeReidratado> LerVersao(VersaoConfiguracao versao)
     {

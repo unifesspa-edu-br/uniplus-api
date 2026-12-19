@@ -42,10 +42,10 @@ public sealed class CoerenciaEntreBlocosRecusadaNoEnvelopeTests
         entrada.Processo.DefinirTaxaInscricao(ConfiguracaoTaxaInscricao.Criar(false, null, null).Value!).IsSuccess.Should().BeTrue();
         TipoDeAtoCongelado ato = new("RESULTADO_CLASSIFICACAO", "Resultado da classificação", true, true, false);
         entrada = entrada with { DadosDeCatalogo = new(TiposDeAtoCongelados: new Dictionary<string, TipoDeAtoCongelado> { [ato.Codigo] = ato }) };
-        SnapshotCanonico snapshot = new SnapshotPublicacaoCanonicalizer().Canonicalizar(entrada);
-        JsonObject documento = JsonNode.Parse(snapshot.Bytes)!.AsObject();
+        SnapshotCanonico versaoPublicada = new SnapshotPublicacaoCanonicalizer().Canonicalizar(entrada);
+        JsonObject documento = JsonNode.Parse(versaoPublicada.Bytes)!.AsObject();
         IncluirTermoEDadoCalculado(documento, entrada.Processo);
-        VersaoConfiguracao versao = VersaoComTermo(documento, entrada, snapshot, retificacao);
+        VersaoConfiguracao versao = VersaoComTermo(documento, entrada, versaoPublicada, retificacao);
         Result<EnvelopeReidratado> lido = new EnvelopeCodec().Reidratar(versao);
         lido.IsSuccess.Should().BeTrue(lido.Error?.Message);
     }
@@ -56,12 +56,12 @@ public sealed class CoerenciaEntreBlocosRecusadaNoEnvelopeTests
     public void Reidratar_Versao0065ComPreenchimento_PreservaBloco(bool presente)
     {
         EntradaCanonicalizacao entrada = EntradaParaVersao0065();
-        SnapshotCanonico snapshot = new SnapshotPublicacaoCanonicalizer().Canonicalizar(entrada);
-        JsonObject documento = JsonNode.Parse(snapshot.Bytes)!.AsObject();
+        SnapshotCanonico versaoPublicada = new SnapshotPublicacaoCanonicalizer().Canonicalizar(entrada);
+        JsonObject documento = JsonNode.Parse(versaoPublicada.Bytes)!.AsObject();
         IncluirTermoEDadoCalculado(documento, entrada.Processo);
         documento.Remove("ordemDeRemanejamento");
         documento["preenchimentoDasVagas"] = presente ? PreenchimentoPublicadoTests.Bloco() : null;
-        Result<EnvelopeReidratado> lido = new EnvelopeCodec().Reidratar(VersaoComTermo(documento, entrada, snapshot, false, "0.0.65"));
+        Result<EnvelopeReidratado> lido = new EnvelopeCodec().Reidratar(VersaoComTermo(documento, entrada, versaoPublicada, false, "0.0.65"));
         lido.IsSuccess.Should().BeTrue(lido.Error?.Message);
         (lido.Value!.Configuracao.Vagas.Preenchimento is not null).Should().Be(presente);
         lido.Value.Configuracao.Vagas.Cascata.Should().BeNull();
@@ -75,13 +75,13 @@ public sealed class CoerenciaEntreBlocosRecusadaNoEnvelopeTests
         return entrada with { DadosDeCatalogo = new(TiposDeAtoCongelados: new Dictionary<string, TipoDeAtoCongelado> { [ato.Codigo] = ato }) };
     }
 
-    private static VersaoConfiguracao VersaoComTermo(JsonObject documento, EntradaCanonicalizacao entrada, SnapshotCanonico snapshot, bool retificacao, string? schemaVersion = null)
+    private static VersaoConfiguracao VersaoComTermo(JsonObject documento, EntradaCanonicalizacao entrada, SnapshotCanonico versaoPublicada, bool retificacao, string? schemaVersion = null)
     {
         Guid ato = Guid.NewGuid();
         if (retificacao)
             documento["retificacao"] = new JsonObject { ["editalRetificadoId"] = ato, ["motivo"] = "Correção", ["ciclosNovos"] = new JsonArray() };
         byte[] bytes = PerfilCanonicoV1.Instancia.Serializar(documento);
-        DocumentoCongelado congelado = new(bytes, schemaVersion ?? snapshot.SchemaVersion, snapshot.AlgoritmoHash, entrada.HashDocumento);
+        DocumentoCongelado congelado = new(bytes, schemaVersion ?? versaoPublicada.SchemaVersion, versaoPublicada.AlgoritmoHash, entrada.HashDocumento);
         VersaoConfiguracao primeira = VersaoConfiguracao.Abrir(entrada.Processo.Id, congelado, ato, "usuario-ficticio", DateTimeOffset.UnixEpoch);
         return retificacao ? VersaoConfiguracao.Suceder(primeira, congelado, Guid.NewGuid(), "usuario-ficticio", DateTimeOffset.UnixEpoch) : primeira;
     }
@@ -254,8 +254,8 @@ public sealed class CoerenciaEntreBlocosRecusadaNoEnvelopeTests
 
     private static DocumentoCongelado Congelado(string hashDocumento)
     {
-        SnapshotCanonico snapshot = new SnapshotPublicacaoCanonicalizer().Canonicalizar(ExemploDeConfiguracao.Entrada());
-        return new(snapshot.Bytes, snapshot.SchemaVersion, snapshot.AlgoritmoHash, hashDocumento);
+        SnapshotCanonico versaoPublicada = new SnapshotPublicacaoCanonicalizer().Canonicalizar(ExemploDeConfiguracao.Entrada());
+        return new(versaoPublicada.Bytes, versaoPublicada.SchemaVersion, versaoPublicada.AlgoritmoHash, hashDocumento);
     }
 
     private static void PrepararTestemunhos(JsonObject documento, IReadOnlyList<DadoColetado> dados,

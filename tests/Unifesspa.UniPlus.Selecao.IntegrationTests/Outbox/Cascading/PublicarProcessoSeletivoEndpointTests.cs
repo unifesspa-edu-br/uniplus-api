@@ -136,6 +136,15 @@ public sealed class PublicarProcessoSeletivoEndpointTests
             nameof(Publicar_QuandoPreenchimentoNaoConforme_Retorna422ComPendencias));
 
     [Fact(DisplayName =
+        "POST /processos-seletivos/{id}/publicacao sem preenchimento das vagas — 422 inclui pendência")]
+    public async Task Publicar_QuandoPreenchimentoAusente_Retorna422ComPendencia() =>
+        await _apoio.AssertGateEstruturalNaoConformeAsync(
+            ProcessoSeletivoPendenciasSeeder.SemearComPreenchimentoAusenteAsync,
+            "uniplus.selecao.preenchimento_das_vagas.nao_declarado",
+            "uniplus.selecao.preenchimento_das_vagas.nao_declarado:preenchimentoDasVagas",
+            nameof(Publicar_QuandoPreenchimentoAusente_Retorna422ComPendencia));
+
+    [Fact(DisplayName =
         "POST /processos-seletivos/{id}/publicacao com pré-canonicalização não conforme (CONDICIONAL vazia) — 422 inclui pendencias (CA-03)")]
     public async Task Publicar_QuandoPreCanonicalizacaoNaoConforme_Retorna422ComPendencias() =>
         await _apoio.AssertGateEstruturalNaoConformeAsync(

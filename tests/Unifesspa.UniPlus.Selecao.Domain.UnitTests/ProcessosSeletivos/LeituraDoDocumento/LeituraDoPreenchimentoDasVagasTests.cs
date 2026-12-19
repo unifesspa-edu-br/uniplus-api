@@ -9,6 +9,7 @@ using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.LeituraDoDocumento;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Vagas;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
+using Unifesspa.UniPlus.Testes.Compartilhado;
 
 using Xunit;
 
@@ -37,15 +38,15 @@ public sealed class LeituraDoPreenchimentoDasVagasTests
     }
     private static ReferenciaDeRegraNoDocumento Referencia(TipoRegra tipo, int indice)
     {
-        RegraCatalogo regra = RegraDaSemente(tipo, indice);
+        RegraCatalogo regra = RegrasDoPreenchimentoDeTeste.RegraDaSemente(tipo, indice);
         return new(regra.Codigo, regra.Versao);
     }
 
     private static CadastrosCitadosNoDocumento CadastrosComRegras()
     {
         CadastrosCitadosNoDocumento originais = Cadastros();
-        RegraCatalogo ocupacao = RegraDaSemente(TipoRegra.RegraOcupacaoVagas, 4);
-        RegraCatalogo quadro = RegraDaSemente(TipoRegra.RegraQuadroRemanejamento, 4);
+        RegraCatalogo ocupacao = RegrasDoPreenchimentoDeTeste.RegraDaSemente(TipoRegra.RegraOcupacaoVagas, 4);
+        RegraCatalogo quadro = RegrasDoPreenchimentoDeTeste.RegraDaSemente(TipoRegra.RegraQuadroRemanejamento, 4);
         Dictionary<(string Codigo, string Versao), RegraDoCatalogoCitada> regras = new(originais.Catalogo.Regras)
         {
             [(ocupacao.Codigo, ocupacao.Versao)] = RegraDoCatalogoCitada.De(ocupacao),
@@ -59,7 +60,7 @@ public sealed class LeituraDoPreenchimentoDasVagasTests
     {
         foreach (TipoRegra tipo in new[] { TipoRegra.RegraOcupacaoVagas, TipoRegra.RegraQuadroRemanejamento })
         {
-            RegraCatalogo fechada = RegraDaSemente(tipo, 2);
+            RegraCatalogo fechada = RegrasDoPreenchimentoDeTeste.RegraDaSemente(tipo, 2);
             regras[(fechada.Codigo, fechada.Versao)] = RegraDoCatalogoCitada.De(fechada);
         }
         RegraCatalogo momento = RegraCatalogo.Criar("MOMENTO", "v1", TipoRegra.RegraMomentoRemanejamento,

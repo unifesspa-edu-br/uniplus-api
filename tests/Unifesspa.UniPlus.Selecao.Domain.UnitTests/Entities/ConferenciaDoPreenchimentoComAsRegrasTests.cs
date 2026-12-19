@@ -63,7 +63,7 @@ public sealed class ConferenciaDoPreenchimentoComAsRegrasTests
     private static RegraCatalogo DaSemente(TipoRegra tipo, string json)
     {
         RegraCatalogoSeedItem item = RegraCatalogoSeed.Itens.Single(i => i.Tipo == tipo && i.DeclaracaoDaRegraJson == json);
-        return RegraCatalogo.Criar(item.Codigo, item.Versao, item.Tipo, JsonSerializer.Deserialize<JsonElement>(item.DeclaracaoDaRegraJson), JsonSerializer.Deserialize<JsonElement>(item.InvariantesJson), item.BaseLegal);
+        return item.ParaRegraDoCatalogo();
     }
 
     [Fact]

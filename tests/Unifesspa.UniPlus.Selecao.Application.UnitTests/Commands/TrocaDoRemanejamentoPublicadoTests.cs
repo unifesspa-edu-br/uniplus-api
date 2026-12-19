@@ -66,11 +66,11 @@ public sealed class TrocaDoRemanejamentoPublicadoTests
     {
         CenarioDeRetificacaoPublicada cenario = CenarioDeRetificacaoPublicada.Publicado();
         cenario.ComCronogramaPublicadoIgualAoDoProcesso();
-        cenario.ComCascataPublicada(Cascata(nome));
+        cenario.ComRemanejamentoAntigoPublicado(RemanejamentoAntigo(nome));
         return cenario;
     }
 
-    private static ConfiguracaoCascataRemanejamento Cascata(string nome)
+    private static ConfiguracaoCascataRemanejamento RemanejamentoAntigo(string nome)
     {
         byte[] bytes = Ler(nome, "envelope");
         string hash = JsonNode.Parse(bytes)!["hashesEdital"]!["hashSha256"]!.GetValue<string>();

@@ -21,23 +21,32 @@ internal static class TrocaDoRemanejamentoNoRetrato
     {
         await ConferirRecusaAsync(cliente, processo, corpo, "uniplus.selecao.preenchimento_das_vagas.nao_declarado");
         JsonObject configuracao = corpo["configuracao"]!.AsObject();
-        JsonObject cascata = configuracao["ordemDeRemanejamento"]!.AsObject();
-        configuracao["preenchimentoDasVagas"] = CriarPreenchimento(cascata);
+        JsonObject remanejamentoAntigo = configuracao["ordemDeRemanejamento"]!.AsObject();
+        configuracao["preenchimentoDasVagas"] = CriarPreenchimento(remanejamentoAntigo);
+        await ConferirRecusaAsync(cliente, processo, corpo, "uniplus.selecao.preenchimento_das_vagas.ordem_de_remanejamento_antiga_nao_aceita");
         configuracao.Remove("ordemDeRemanejamento");
+        await ConferirAusenciaAsync(cliente, processo, corpo);
         JsonObject comDestinosInvertidos = corpo.DeepClone().AsObject();
-        InverterDestinos(comDestinosInvertidos, cascata);
+        InverterDestinos(comDestinosInvertidos, remanejamentoAntigo);
         // A regra fixa as linhas do quadro, por isso a recusa vem dela.
         await ConferirRecusaAsync(cliente, processo, comDestinosInvertidos, "uniplus.selecao.preenchimento_das_vagas.linha_diverge_da_regra");
     }
 
-    private static JsonObject CriarPreenchimento(JsonObject cascata)
+    private static async Task ConferirAusenciaAsync(HttpClient cliente, Guid processo, JsonObject corpo)
+    {
+        JsonObject semPreenchimento = corpo.DeepClone().AsObject();
+        semPreenchimento["configuracao"]!.AsObject().Remove("preenchimentoDasVagas");
+        await ConferirRecusaAsync(cliente, processo, semPreenchimento, "uniplus.selecao.preenchimento_das_vagas.nao_declarado");
+    }
+
+    internal static JsonObject CriarPreenchimento(JsonObject remanejamentoAntigo)
     {
         string codigoOcupacao = RegraDeOcupacaoDasVagas.Lei12711ComAmplaConcorrenciaEPessoaComDeficiencia.Codigo();
         string codigoQuadro = RegraDoQuadroDeRemanejamento.Lei12711ComAmplaConcorrenciaEPessoaComDeficiencia.Codigo();
         JsonObject ocupacao = Declaracao(codigoOcupacao);
         JsonObject quadro = Declaracao(codigoQuadro);
         JsonArray linhas = quadro["quadro_de_remanejamento"]!.AsArray();
-        foreach (JsonNode? linha in linhas) PrepararLinha(linha!.AsObject(), cascata);
+        foreach (JsonNode? linha in linhas) PrepararLinha(linha!.AsObject(), remanejamentoAntigo);
         return new JsonObject
         {
             ["regraDeOcupacao"] = Referencia(codigoOcupacao),
@@ -47,15 +56,15 @@ internal static class TrocaDoRemanejamentoNoRetrato
         };
     }
 
-    private static void PrepararLinha(JsonObject linha, JsonObject cascata)
+    private static void PrepararLinha(JsonObject linha, JsonObject remanejamentoAntigo)
     {
         string modalidade = linha["modalidade"]!.GetValue<string>();
         linha.Remove("modalidade");
         linha["modalidadeCodigo"] = modalidade;
-        JsonNode?[] destinos = [.. cascata["destinos"]!.AsArray().Where(item => item!["modalidadeOrigemCodigo"]!.GetValue<string>() == modalidade)];
+        JsonNode?[] destinos = [.. remanejamentoAntigo["destinos"]!.AsArray().Where(item => item!["modalidadeOrigemCodigo"]!.GetValue<string>() == modalidade)];
         if (destinos.Length == 0) return;
         linha["destinos"] = new JsonArray([.. destinos.Select(item => (JsonNode?)JsonValue.Create(item!["modalidadeDestinoCodigo"]!.GetValue<string>())),
-            JsonValue.Create(cascata["destinoFinalCodigo"]!.GetValue<string>())]);
+            JsonValue.Create(remanejamentoAntigo["destinoFinalCodigo"]!.GetValue<string>())]);
     }
 
     private static JsonObject Declaracao(string codigo) => JsonNode.Parse(RegraCatalogoSeed.Itens
@@ -63,9 +72,9 @@ internal static class TrocaDoRemanejamentoNoRetrato
 
     private static JsonObject Referencia(string codigo) => new() { ["codigo"] = codigo, ["versao"] = "v1" };
 
-    private static void InverterDestinos(JsonObject corpo, JsonObject cascata)
+    private static void InverterDestinos(JsonObject corpo, JsonObject remanejamentoAntigo)
     {
-        string origem = cascata["destinos"]![0]!["modalidadeOrigemCodigo"]!.GetValue<string>();
+        string origem = remanejamentoAntigo["destinos"]![0]!["modalidadeOrigemCodigo"]!.GetValue<string>();
         JsonArray linhas = corpo["configuracao"]!["preenchimentoDasVagas"]!["quadroDeRemanejamento"]!.AsArray();
         JsonArray destinos = linhas.Single(linha => linha!["modalidadeCodigo"]!.GetValue<string>() == origem)!["destinos"]!.AsArray();
         string primeiro = destinos[0]!.GetValue<string>();

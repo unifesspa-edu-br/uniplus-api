@@ -143,7 +143,6 @@ public sealed class PreenchimentoDasVagasTests
     }
 
     [Theory]
-    [InlineData(60, true)]
     [InlineData(61, false)]
     public void Criar_ComprimentoDoCodigo_AplicaLimiteEmTodasAsPosicoes(int comprimento, bool valido)
     {

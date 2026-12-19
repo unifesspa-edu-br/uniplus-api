@@ -41,7 +41,7 @@ public sealed class ResumoDoConteudoCongeladoRicoTests
 
     [Fact(DisplayName = "Exemplo de referência com preenchimento das vagas tem o resumo do conteúdo congelado igual ao literal")]
     public void ExemploComPreenchimento_ResumoDoConteudoCongelado_IgualAoLiteral() =>
-        ConferirResumo(ResumoDoEnvelopeNormalizado(CanonicalizarReferenciaComPreenchimento()), ResumoDoExemploComPreenchimento, nameof(ResumoDoExemploComPreenchimento));
+        ConferirResumo(ResumoDoEnvelopeNormalizado(GerarReferenciaComPreenchimento()), ResumoDoExemploComPreenchimento, nameof(ResumoDoExemploComPreenchimento));
 
     private static void ConferirResumo(string obtido, string esperado, string literal) =>
         obtido.Should().Be(esperado, $"para aprovar {literal}, copie o resumo completo: {obtido}");

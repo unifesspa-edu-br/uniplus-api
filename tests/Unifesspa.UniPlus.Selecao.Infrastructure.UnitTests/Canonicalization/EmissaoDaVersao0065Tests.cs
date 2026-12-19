@@ -1,6 +1,5 @@
 namespace Unifesspa.UniPlus.Selecao.Infrastructure.UnitTests.Canonicalization;
 
-using System.Text.Json;
 using System.Text.Json.Nodes;
 
 using AwesomeAssertions;
@@ -20,23 +19,23 @@ using Unifesspa.UniPlus.Testes.Compartilhado;
 public sealed class EmissaoDaVersao0065Tests
 {
     [Fact]
-    public void Canonicalizar_ComPreenchimento_EmiteELêMesmoBloco()
+    public void Emitir_ComPreenchimento_LeMesmoBloco()
     {
         EntradaCanonicalizacao entrada = Entrada();
         PreenchimentoDeclarado declarado = new(Regra(TipoRegra.RegraOcupacaoVagas), Regra(TipoRegra.RegraQuadroRemanejamento), null, ["AC"], [new("AC", null)]);
         Result resultado = entrada.Processo.DefinirPreenchimentoDasVagas(declarado);
         resultado.IsSuccess.Should().BeTrue(string.Join(", ", resultado.Errors.Select(erro => erro.Error.Message)));
         JsonObject bloco = SerializacaoDoPreenchimentoDasVagas.Serializar(entrada.Processo.Preenchimento)!.AsObject();
-        SnapshotCanonico snapshot = Emitir(entrada);
-        snapshot.SchemaVersion.Should().Be("0.0.65");
-        JsonNode.DeepEquals(JsonNode.Parse(snapshot.Bytes)!["preenchimentoDasVagas"], bloco).Should().BeTrue();
-        Result<EnvelopeReidratado> lido = Ler(snapshot.Bytes, snapshot.SchemaVersion);
+        SnapshotCanonico versaoPublicada = Emitir(entrada);
+        versaoPublicada.SchemaVersion.Should().Be("0.0.65");
+        JsonNode.DeepEquals(JsonNode.Parse(versaoPublicada.Bytes)!["preenchimentoDasVagas"], bloco).Should().BeTrue();
+        Result<EnvelopeReidratado> lido = Ler(versaoPublicada.Bytes, versaoPublicada.SchemaVersion);
         lido.IsSuccess.Should().BeTrue(lido.Error?.Message);
         JsonNode.DeepEquals(SerializacaoDoPreenchimentoDasVagas.Serializar(lido.Value!.Configuracao.Vagas.Preenchimento), bloco).Should().BeTrue();
     }
 
     [Fact]
-    public void Canonicalizar_SemVagas_EmiteChaveNula()
+    public void Emitir_SemVagas_EmiteChaveNula()
     {
         EntradaCanonicalizacao entrada = Entrada();
         ConfiguracaoClassificacao classificacao = entrada.Processo.Classificacao!;
@@ -49,11 +48,11 @@ public sealed class EmissaoDaVersao0065Tests
     }
 
     [Fact]
-    public void Canonicalizar_ComCascataAntiga_OmiteCascataELeEnvelope()
+    public void Emitir_ComRemanejamentoAntigo_OmiteOrdemELeDocumento()
     {
         EntradaCanonicalizacao entrada = Entrada();
-        JsonObject cascata = JsonNode.Parse("""{"ordemDeRemanejamento":{"presente":true,"destinoFinalCodigo":"AC","ordens":[{"origem":"PPI","destinos":["AC"]}],"regra":{"codigo":"REMANEJAMENTO_ORDEM_LEI_12711","versao":"v1","hash":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}}}""")!.AsObject();
-        ConfiguracaoCascataRemanejamento antiga = LeituraDaCascata.LerCascataRemanejamento(new LeitorEnvelope(), cascata)!;
+        JsonObject remanejamentoAntigo = JsonNode.Parse("""{"ordemDeRemanejamento":{"presente":true,"destinoFinalCodigo":"AC","ordens":[{"origem":"PPI","destinos":["AC"]}],"regra":{"codigo":"REMANEJAMENTO_ORDEM_LEI_12711","versao":"v1","hash":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}}}""")!.AsObject();
+        ConfiguracaoCascataRemanejamento antiga = LeituraDaCascata.LerCascataRemanejamento(new LeitorEnvelope(), remanejamentoAntigo)!;
         antiga.Should().NotBeNull();
         entrada.Processo.DefinirCascataRemanejamento(antiga).IsSuccess.Should().BeTrue();
         JsonObject documento = JsonNode.Parse(Emitir(entrada).Bytes)!.AsObject();
@@ -62,16 +61,18 @@ public sealed class EmissaoDaVersao0065Tests
     }
 
     [Fact]
-    public void Resumo_MesmoProcessoEmDuasVersoes_DifereEPreservaAntigo()
+    public void Resumo_DuasVersoesDiferentesEVersaoHistorica_PreservaResumoRegistrado()
     {
         SnapshotCanonico atual = Emitir(Entrada());
         JsonObject antigo = JsonNode.Parse(atual.Bytes)!.AsObject();
         antigo.Remove("preenchimentoDasVagas");
         antigo["ordemDeRemanejamento"] = new JsonObject { ["presente"] = false };
         byte[] bytes = PerfilCanonicoV1.Instancia.Serializar(antigo);
-        string hash = PerfilCanonicoV1.Instancia.HashHex(bytes);
         Ler(bytes, "0.0.64").IsSuccess.Should().BeTrue();
-        PerfilCanonicoV1.Instancia.HashHex(bytes).Should().Be(hash).And.NotBe(PerfilCanonicoV1.Instancia.HashHex(atual.Bytes));
+        PerfilCanonicoV1.Instancia.HashHex(bytes).Should().NotBe(PerfilCanonicoV1.Instancia.HashHex(atual.Bytes));
+        string caminho = Path.Join(AppContext.BaseDirectory, "Canonicalization", "Fixtures", "historicos-prd", "medicina-publicado-em-producao.envelope.json");
+        byte[] historico = File.ReadAllBytes(caminho);
+        PerfilCanonicoV1.Instancia.HashHex(historico).Should().Be("f2e9014e3517d6a37f7ff05f7032b0cd62541b576c8839c09fbc485f73dca4ae");
     }
 
     private static EntradaCanonicalizacao Entrada()
@@ -84,8 +85,7 @@ public sealed class EmissaoDaVersao0065Tests
 
     private static RegraCitada Regra(TipoRegra tipo)
     {
-        RegraCatalogoSeedItem item = RegraCatalogoSeed.Itens.Where(regra => regra.Tipo == tipo).ElementAt(4);
-        RegraCatalogo regra = RegraCatalogo.Criar(item.Codigo, item.Versao, item.Tipo, JsonSerializer.Deserialize<JsonElement>(item.DeclaracaoDaRegraJson), JsonSerializer.Deserialize<JsonElement>(item.InvariantesJson), item.BaseLegal);
+        RegraCatalogo regra = RegrasDoPreenchimentoDeTeste.RegraDaSemente(tipo, 4);
         return new(RegraDoCatalogoCitada.De(regra));
     }
 
