@@ -86,6 +86,24 @@ public sealed class ParidadeDoPainelComAConferenciaTests
         CenarioDeCongelamentoPorAssunto.Para("Publicar").Painel().Should().OnlyContain(static item => item.Ok);
     }
 
+    [Fact]
+    public void PreenchimentoIncoerente_PainelProjetaCadaCausaNaDimensao()
+    {
+        CenarioDeCongelamentoPorAssunto cenario = CenarioDeCongelamentoPorAssunto.Para("Publicar");
+        cenario.Quebrar(new HashSet<string> { "PreenchimentoDasVagas" });
+        string[] causas = [.. cenario.CausasPorAssunto().Single(static assunto => assunto.Assunto == "PreenchimentoDasVagas")
+            .Causas.Select(static causa => $"{causa.Error.Code}:{causa.Field}")];
+        ItemConformidade[] itens = [.. cenario.Painel().Where(static item => item.Dimensao == DimensaoConformidade.PreenchimentoDasVagas)];
+        causas.Should().NotBeEmpty();
+        itens.Should().OnlyContain(static item => !item.Ok);
+        itens.Select(static item => item.Codigo).Should().Equal(causas);
+    }
+
+    [Fact]
+    public void SemPreenchimento_PainelNaoIncluiItensDaDimensao() =>
+        CenarioDeCongelamentoPorAssunto.Para("Publicar").Painel()
+            .Should().NotContain(static item => item.Dimensao == DimensaoConformidade.PreenchimentoDasVagas);
+
     [Fact(DisplayName = "O assunto de conformidade por item tem uma causa para cada item pendente do painel, com o mesmo código e o bloco da dimensão dele")]
     public void AssuntoDeConformidade_TemUmaCausaPorItemPendenteNoMesmoBloco()
     {
@@ -173,6 +191,7 @@ public sealed class ParidadeDoPainelComAConferenciaTests
         ["CorrecaoIndependente"] = ["etapa_correcao_independente_com_dois_corretores"],
         ["TiposDeAto"] = ["cronograma_resultado_declarado_com_papel", "cronograma_tipo_que_congela_nao_eh_resultado", "cronograma_tipo_de_ato_unico_declarado_uma_vez"],
         ["Cascata"] = ["cascata_pendente", "cascata_modalidade_fora_do_regime_federal"],
+        ["PreenchimentoDasVagas"] = ["uniplus.selecao.preenchimento_das_vagas.modalidade_nao_ofertada:preenchimentoDasVagas.ordemDeOcupacao[1]", "uniplus.selecao.preenchimento_das_vagas.modalidade_nao_ofertada:preenchimentoDasVagas.quadroDeRemanejamento[1].modalidadeCodigo"],
         ["ConsequenciasDoDescumprimento"] = ["exigencia_acrescimo_nao_oferecido"],
         ["CondicoesParaRegistrarConfiguracao"] = ["exigencia_condicional_vazia_determina_resultado"],
         ["MotivosDeDecisao"] = ["motivos_escolhidos_ativos_no_cadastro", "motivos_escolhidos_de_tipo_declarado_pelo_lugar"],
