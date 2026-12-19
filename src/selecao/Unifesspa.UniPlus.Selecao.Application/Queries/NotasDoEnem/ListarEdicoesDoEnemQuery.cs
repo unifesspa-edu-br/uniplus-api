@@ -78,7 +78,7 @@ public static class ListarEdicoesDoEnemQueryHandler
         ListarEdicoesDoEnemQuery query, EscopoDaEtapaDoEnem escopo, string codigo, IVerificadorDeAcesso verificador, CancellationToken cancellationToken)
     {
         AtoAutorizadoDaBanca? ato = AtoAutorizadoDaBanca.DaConsultaAoInep(
-            escopo.VersaoConfiguracaoId, escopo.Configuracao, query.EtapaProcessoId, codigo);
+            escopo.VersaoConfiguracaoId, escopo.Configuracao, query.EtapaProcessoId);
         return ato is not null
             && await CapacidadesNosAtosDoInep.PodeNoContextoAsync(
                 verificador, query.ProcessoSeletivoId, ato, PermissaoSelecao.EnviosDoInepConsultar, cancellationToken)

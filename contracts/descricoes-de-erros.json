@@ -22786,22 +22786,6 @@
       ]
     },
     {
-      "codigo": "uniplus.selecao.homologacao_das_inscricoes.confirmacao_do_inep_ausente",
-      "requisitos": [
-        "UNI-REQ-0340"
-      ],
-      "oQueAconteceu": [
-        "O processo usa a nota do ENEM e uma regra de homologação não inclui a confirmação do INEP entre suas condições."
-      ],
-      "comoResolver": [
-        "Inclua a confirmação do INEP nas condições da regra e envie novamente a operação."
-      ],
-      "ondeAparece": [
-        "Publicação inicial (`POST /api/selecao/processos-seletivos/{id}/publicacao`)",
-        "Retificação (`POST /api/selecao/processos-seletivos/{id}/retificacoes`)"
-      ]
-    },
-    {
       "codigo": "uniplus.selecao.homologacao_das_inscricoes.confirmacao_do_inep_sem_nota_do_enem",
       "requisitos": [
         "UNI-REQ-0340"
@@ -22851,6 +22835,24 @@
       "ondeAparece": [
         "Publicação inicial (`POST /api/selecao/processos-seletivos/{id}/publicacao`)",
         "Retificação (`POST /api/selecao/processos-seletivos/{id}/retificacoes`)"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.homologacao_das_inscricoes.fase_de_importacao_do_inep_nao_anterior",
+      "requisitos": [
+        "UNI-REQ-0339",
+        "UNI-REQ-0340"
+      ],
+      "oQueAconteceu": [
+        "A regra de homologação das inscrições exige resultado no retorno do INEP, mas a fase de importação não termina antes do início da fase de homologação. As fases não podem se sobrepor nem começar ao mesmo tempo."
+      ],
+      "comoResolver": [
+        "Ajuste os períodos para que a fase de importação termine antes do início da homologação. Mais de uma fase pode consultar a mesma edição após a fase de importação."
+      ],
+      "ondeAparece": [
+        "Publicação inicial do processo seletivo",
+        "Retificação em ato único",
+        "Campo: `fases[h].regraDeHomologacao.alternativas[i].condicoes[j]`"
       ]
     },
     {
@@ -25120,10 +25122,10 @@
         "UNI-REQ-0174"
       ],
       "oQueAconteceu": [
-        "A edição do ENEM informada não está entre as edições que o edital divulgado do processo admite. O envio e a importação são feitos por edição, e só as edições aceitas pelo edital têm inscritos que possam tê-la escolhido."
+        "A edição do ENEM informada não está entre as edições previstas para a etapa da nota."
       ],
       "comoResolver": [
-        "Informe uma das edições declaradas pelo processo, as mesmas que o candidato escolhe na inscrição."
+        "Informe uma edição prevista para a etapa da nota do ENEM."
       ],
       "ondeAparece": [
         "Geração do arquivo de envio ao INEP",
@@ -25194,6 +25196,24 @@
       "ondeAparece": [
         "Geração do arquivo de envio ao INEP",
         "Importação do arquivo de retorno do INEP"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.notas_do_enem.fora_do_periodo_da_fase",
+      "requisitos": [
+        "UNI-REQ-0341",
+        "UNI-REQ-0649"
+      ],
+      "oQueAconteceu": [
+        "A geração do envio, o download do arquivo e a importação do retorno só são permitidos dentro do período publicado da fase da banca de importação das notas do INEP. Uma fase sem início ou sem fim não admite esses atos. A consulta não depende desse período."
+      ],
+      "comoResolver": [
+        "Confira as datas publicadas da fase e realize o ato dentro do período definido."
+      ],
+      "ondeAparece": [
+        "Geração do envio ao INEP",
+        "Download do arquivo de envio",
+        "Importação do retorno do INEP"
       ]
     },
     {
@@ -26472,10 +26492,10 @@
         "UNI-REQ-0340"
       ],
       "oQueAconteceu": [
-        "A fase exige confirmação do INEP e tem mais de uma banca de homologação, mas o resultado não indica exatamente uma dessas bancas para a consulta. A banca indicada no item de resultado gera o envio e publica o resultado, conforme a ADR-0158, Emenda 9."
+        "Mais de uma banca de importação das notas do INEP atende à mesma etapa da nota do ENEM. A banca é identificada na etapa ou na fase que a contém, sem depender da homologação das inscrições."
       ],
       "comoResolver": [
-        "Indique, no resultado da fase, a banca da fase que consulta o INEP."
+        "Deixe somente uma banca de importação das notas do INEP para a etapa e envie novamente a operação."
       ],
       "ondeAparece": [
         "Publicação inicial do processo seletivo",
@@ -27057,24 +27077,6 @@
       ]
     },
     {
-      "codigo": "uniplus.selecao.processo_seletivo.edicao_do_exame_consultada_em_mais_de_uma_fase",
-      "requisitos": [
-        "UNI-REQ-0339",
-        "UNI-REQ-0340"
-      ],
-      "oQueAconteceu": [
-        "Duas fases do cronograma confirmam o resultado no retorno do INEP da mesma edição do exame. Cada edição é consultada por uma só fase: é ela que gera o envio ao INEP e recebe o retorno, e com duas fases na mesma edição não há como saber a qual delas o retorno pertence. A recusa sai com **422** e nada foi gravado.",
-        "A mensagem cita a edição e as duas fases, e indica a condição da segunda fase, que repete a edição."
-      ],
-      "comoResolver": [
-        "Deixe só uma das duas fases confirmando o resultado no INEP para essa edição: retire a condição de resultado no retorno do INEP, daquela edição, da regra de homologação de uma delas. Depois repita a operação recusada."
-      ],
-      "ondeAparece": [
-        "Publicação inicial do processo seletivo",
-        "Retificação em ato único"
-      ]
-    },
-    {
       "codigo": "uniplus.selecao.processo_seletivo.eliminacao_enem_fora_de_processo_enem",
       "requisitos": [],
       "oQueAconteceu": [
@@ -27575,8 +27577,8 @@
       "oQueAconteceu": [
         "O processo, qualquer que seja a origem das inscrições (inscrição pelo sistema,\nnota do ENEM por inscrição própria ou importação de fora, como no SISU), tem a\nfase que homologa as inscrições, e ela, com as etapas dela, não prevê nenhuma banca cujo tipo julgue a homologação das inscrições\n(UNI-REQ-0340). Quem julga a homologação das inscrições é essa banca, por ato\nindividual (UNI-REQ-0338).",
         "A mensagem cita a fase pelo nome, entre aspas simples. Mais de uma banca desse tipo é aceita. A banca é reconhecida pelo que o tipo\ndela julga, registrado na banca quando ela é criada, e não pelo nome do tipo.",
-        "Quando a homologação das inscrições depende do retorno do INEP, essa mesma banca\ngera o envio ao INEP, importa o retorno e resolve as divergências da importação\n(UNI-REQ-0339). Não se exige uma banca separada só para importar as notas; quem\njá a tem continua aceito.",
-        "Esta página trata da **banca**. A falta da **fase** que homologa as inscrições\ntem recusa própria:\n[importação externa](/erros/uniplus.selecao.processo_seletivo.importacao_externa_sem_homologacao_das_inscricoes),\n[nota do ENEM](/erros/uniplus.selecao.processo_seletivo.importacao_de_exame_sem_homologacao_das_inscricoes)\ne [inscrição própria](/erros/uniplus.selecao.processo_seletivo.inscricao_propria_sem_homologacao_das_inscricoes).",
+        "Quando a homologação das inscrições depende do retorno do INEP, ela consulta a evidência importada pela banca de importação das notas do INEP, identificada pela etapa da nota ou pela fase que a contém.",
+        "Esta página trata da **banca**. Na inscrição própria, a homologação das inscrições é opcional. Para importação externa, a falta da fase tem [recusa própria](/erros/uniplus.selecao.processo_seletivo.importacao_externa_sem_homologacao_das_inscricoes).",
         "A conferência é de completude e roda na publicação e na retificação em ato\núnico. A recusa vem como o código desta página no corpo da resposta, e não na\nlista `errors[]`, e aponta o lugar `fases[i].bancasRequeridas`."
       ],
       "comoResolver": [
@@ -27713,22 +27715,6 @@
       ]
     },
     {
-      "codigo": "uniplus.selecao.processo_seletivo.importacao_de_exame_sem_homologacao_das_inscricoes",
-      "requisitos": [
-        "UNI-REQ-0264"
-      ],
-      "oQueAconteceu": [
-        "O processo não usa importação externa, usa a nota do ENEM e nenhuma fase do cronograma declara a regra de homologação das inscrições."
-      ],
-      "comoResolver": [
-        "Declare a regra de homologação das inscrições em uma fase do cronograma. Depois, envie novamente a operação."
-      ],
-      "ondeAparece": [
-        "Publicação inicial (`POST /api/selecao/processos-seletivos/{id}/publicacao`)",
-        "Retificação (`POST /api/selecao/processos-seletivos/{id}/retificacoes`)"
-      ]
-    },
-    {
       "codigo": "uniplus.selecao.processo_seletivo.importacao_externa_sem_banca_de_importacao_de_candidatos",
       "requisitos": [
         "UNI-REQ-0339",
@@ -27796,22 +27782,6 @@
         "Publicação inicial do processo seletivo",
         "Retificação em ato único",
         "Consulta de conformidade legal do processo"
-      ]
-    },
-    {
-      "codigo": "uniplus.selecao.processo_seletivo.inscricao_propria_sem_homologacao_das_inscricoes",
-      "requisitos": [
-        "UNI-REQ-0264"
-      ],
-      "oQueAconteceu": [
-        "A origem dos candidatos é inscrição própria, o processo não usa a nota do ENEM e nenhuma fase do cronograma declara a regra de homologação das inscrições."
-      ],
-      "comoResolver": [
-        "Declare a regra de homologação das inscrições em uma fase do cronograma. Depois, envie novamente a operação."
-      ],
-      "ondeAparece": [
-        "Publicação inicial (`POST /api/selecao/processos-seletivos/{id}/publicacao`)",
-        "Retificação (`POST /api/selecao/processos-seletivos/{id}/retificacoes`)"
       ]
     },
     {
@@ -28111,6 +28081,24 @@
       "comoResolver": [
         "Informe o nome do processo na identificação da configuração e publique de novo.",
         "O painel de conformidade aponta a pendência antes da publicação, no item\n`nome_do_processo_nao_declarado`."
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.processo_seletivo.nota_do_enem_sem_banca_de_importacao",
+      "requisitos": [
+        "UNI-REQ-0339",
+        "UNI-REQ-0340"
+      ],
+      "oQueAconteceu": [
+        "A etapa da nota do ENEM não tem banca de importação das notas do INEP. Essa banca é identificada pela etapa ou pela fase que a contém, sem depender da homologação das inscrições."
+      ],
+      "comoResolver": [
+        "Acrescente a banca de importação das notas do INEP à etapa ou à fase que contém a etapa e envie novamente a operação."
+      ],
+      "ondeAparece": [
+        "Publicação inicial do processo seletivo",
+        "Retificação em ato único",
+        "Campo: `etapas[i].bancas`"
       ]
     },
     {

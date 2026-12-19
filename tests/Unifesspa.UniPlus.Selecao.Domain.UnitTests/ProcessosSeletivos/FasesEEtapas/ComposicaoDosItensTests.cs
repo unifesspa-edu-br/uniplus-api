@@ -65,14 +65,15 @@ public sealed class ComposicaoDosItensTests
     private static EtapaProcesso EtapaCarregada(string nome, int ordem, string faseCodigo, CaraterEtapa carater = CaraterEtapa.Classificatoria, decimal? peso = 1m) =>
         ApoioDeEtapaReidratada.DeProvaObjetiva(Guid.CreateVersion7(), nome, ordem, faseCodigo, peso ?? 0m, carater: carater);
 
-    [Fact(DisplayName = "O processo conforme tem os quarenta e dois itens do cronograma, todos conformes")]
+    [Fact(DisplayName = "O processo conforme tem os 43 itens do cronograma, todos conformes")]
     public void Itens_ProcessoConforme_TodosVerdes()
     {
         IReadOnlyList<ItemConformidade> itens = Itens(ApoioDaPublicacaoDoProcessoSeletivo.NovoProcessoConforme());
 
-        itens.Should().HaveCount(42);
-        itens[21].Codigo.Should().Be("cronograma_procedimento_de_recurso");
-        itens[22].Codigo.Should().Be("cronograma_formulario_do_recurso");
+        itens.Should().HaveCount(43);
+        itens[11].Codigo.Should().Be("cronograma_importacao_do_inep_antes_da_homologacao");
+        itens[22].Codigo.Should().Be("cronograma_procedimento_de_recurso");
+        itens[23].Codigo.Should().Be("cronograma_formulario_do_recurso");
         Pendentes(itens).Should().BeEmpty();
     }
 
@@ -84,7 +85,7 @@ public sealed class ComposicaoDosItensTests
 
         IReadOnlyList<ItemConformidade> itens = Itens(processo, ComFormulario(ConfiguracaoLidaBuilder.Do(processo).ComFase(fase).Montar(), fase));
 
-        itens.Should().HaveCount(42);
+        itens.Should().HaveCount(43);
         Pendentes(itens).Should().Equal("cronograma_ancora_do_recurso", "cronograma_recurso_com_banca_que_julga");
     }
 
@@ -99,7 +100,7 @@ public sealed class ComposicaoDosItensTests
 
         IReadOnlyList<ItemConformidade> itens = Itens(processo, lida);
 
-        itens.Should().HaveCount(42);
+        itens.Should().HaveCount(43);
         Pendentes(itens).Should().Equal("cronograma_fases_declaradas", "cronograma_etapa_fora_da_janela_da_fase", "cronograma_tipo_de_ato_com_versao_vigente");
     }
 
@@ -112,7 +113,7 @@ public sealed class ComposicaoDosItensTests
 
         IReadOnlyList<ItemConformidade> itens = Itens(processo, lida);
 
-        itens.Should().HaveCount(42);
+        itens.Should().HaveCount(43);
         Pendentes(itens).Should().Equal("etapas_declaradas");
     }
 }

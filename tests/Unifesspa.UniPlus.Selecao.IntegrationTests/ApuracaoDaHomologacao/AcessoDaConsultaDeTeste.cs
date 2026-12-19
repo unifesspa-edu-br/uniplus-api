@@ -1,9 +1,12 @@
 namespace Unifesspa.UniPlus.Selecao.IntegrationTests.ApuracaoDaHomologacao;
 
+using Microsoft.Extensions.DependencyInjection;
+
 using Unifesspa.UniPlus.Autorizacao.Domain.ValueObjects;
 using Unifesspa.UniPlus.IntegrationTests.Fixtures.Authentication;
 using Unifesspa.UniPlus.IntegrationTests.Fixtures.Hosting;
 using Unifesspa.UniPlus.Selecao.Application.Permissoes;
+using Unifesspa.UniPlus.Selecao.Application.Services.AcessoPelaBanca;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.NotasDoEnem;
@@ -19,8 +22,12 @@ internal static class AcessoDaConsultaDeTeste
             [parecer ? PermissaoSelecao.InscricoesEmitirParecerDeHomologacaoInscricao.Codigo : PermissaoSelecao.DadosInternosConsultar.Codigo]);
         await ConcessoesDeTeste.ConcederAsync(fixture.Factory.Services, pessoa, perfil, EscopoDaConcessao.DaUnidade(UnidadesDeTeste.Ceps.OrigemId));
         if (designar)
-            await ProcessoDoEnemPublicadoDeTeste.DesignarAsync(fixture, processo,
+        {
+            await using AsyncServiceScope escopo = fixture.Factory.Services.CreateAsyncScope();
+            AtoAutorizadoDaBanca ato = await CenarioDaRegraVazia.AtoAsync(escopo.ServiceProvider, processo);
+            await ProcessoDoEnemPublicadoDeTeste.DesignarAsync(fixture, (processo, ato),
                 new PessoaDaBanca(TestAuthHandler.DefaultIssuer, pessoa), FuncaoNaBanca.Integrante);
+        }
         return pessoa;
     }
 

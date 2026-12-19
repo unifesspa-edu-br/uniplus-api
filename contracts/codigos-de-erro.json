@@ -6802,11 +6802,6 @@
       "titulo": "A condição de homologação ainda não é apurada pelo sistema"
     },
     {
-      "codigo": "uniplus.selecao.homologacao_das_inscricoes.confirmacao_do_inep_ausente",
-      "status": 422,
-      "titulo": "A confirmação do INEP não está entre as condições da homologação"
-    },
-    {
       "codigo": "uniplus.selecao.homologacao_das_inscricoes.confirmacao_do_inep_sem_nota_do_enem",
       "status": 422,
       "titulo": "A confirmação do INEP só vale em processo com a nota do ENEM"
@@ -6820,6 +6815,11 @@
       "codigo": "uniplus.selecao.homologacao_das_inscricoes.edicao_do_exame_nao_declarada",
       "status": 422,
       "titulo": "A edição do exame da condição não está entre as edições do ENEM que o processo declara"
+    },
+    {
+      "codigo": "uniplus.selecao.homologacao_das_inscricoes.fase_de_importacao_do_inep_nao_anterior",
+      "status": 422,
+      "titulo": "A fase de importação do INEP precisa terminar antes da homologação"
     },
     {
       "codigo": "uniplus.selecao.homologacao_das_inscricoes.resultado_nao_declarado",
@@ -7509,7 +7509,7 @@
     {
       "codigo": "uniplus.selecao.notas_do_enem.edicao_nao_admitida",
       "status": 422,
-      "titulo": "A edição do ENEM não é uma das aceitas pelo processo"
+      "titulo": "A edição do exame não está entre as edições previstas para a etapa"
     },
     {
       "codigo": "uniplus.selecao.notas_do_enem.edicao_sem_inscritos",
@@ -7530,6 +7530,11 @@
       "codigo": "uniplus.selecao.notas_do_enem.etapa_sem_nota_do_enem",
       "status": 422,
       "titulo": "A etapa não tem a nota vinda do ENEM"
+    },
+    {
+      "codigo": "uniplus.selecao.notas_do_enem.fora_do_periodo_da_fase",
+      "status": 422,
+      "titulo": "A fase da banca de importação das notas do INEP está fora do período publicado"
     },
     {
       "codigo": "uniplus.selecao.notas_do_enem.inscricoes_em_andamento",
@@ -8092,11 +8097,6 @@
       "titulo": "Um formulário pede as edições do ENEM sem inscrição própria e cálculo local pelo ENEM"
     },
     {
-      "codigo": "uniplus.selecao.processo_seletivo.edicao_do_exame_consultada_em_mais_de_uma_fase",
-      "status": 422,
-      "titulo": "A edição do exame é consultada ao INEP por mais de uma fase"
-    },
-    {
       "codigo": "uniplus.selecao.processo_seletivo.eliminacao_enem_fora_de_processo_enem",
       "status": 422,
       "titulo": "A regra de eliminação só se aplica quando a classificação está configurada como baseada em ENEM"
@@ -8287,11 +8287,6 @@
       "titulo": "O identificador legível deve ter entre 3 e 64 caracteres"
     },
     {
-      "codigo": "uniplus.selecao.processo_seletivo.importacao_de_exame_sem_homologacao_das_inscricoes",
-      "status": 422,
-      "titulo": "O processo que usa a nota do ENEM não tem fase que homologa as inscrições"
-    },
-    {
       "codigo": "uniplus.selecao.processo_seletivo.importacao_externa_sem_banca_de_importacao_de_candidatos",
       "status": 422,
       "titulo": "O processo que importa candidatos de fora não prevê a banca de importação de candidatos"
@@ -8310,11 +8305,6 @@
       "codigo": "uniplus.selecao.processo_seletivo.inscricao_propria_sem_fase_de_coleta",
       "status": 422,
       "titulo": "A origem dos candidatos é inscrição própria, e nenhuma fase coleta inscrição"
-    },
-    {
-      "codigo": "uniplus.selecao.processo_seletivo.inscricao_propria_sem_homologacao_das_inscricoes",
-      "status": 422,
-      "titulo": "O processo com inscrição própria não tem fase que homologa as inscrições"
     },
     {
       "codigo": "uniplus.selecao.processo_seletivo.inscricao_sem_conjunto_basico",
@@ -8395,6 +8385,11 @@
       "codigo": "uniplus.selecao.processo_seletivo.nome_ausente",
       "status": 422,
       "titulo": "Nome do processo não declarado"
+    },
+    {
+      "codigo": "uniplus.selecao.processo_seletivo.nota_do_enem_sem_banca_de_importacao",
+      "status": 422,
+      "titulo": "A etapa da nota do ENEM não tem banca de importação das notas do INEP"
     },
     {
       "codigo": "uniplus.selecao.processo_seletivo.ocorrencia_simulada_invalida",

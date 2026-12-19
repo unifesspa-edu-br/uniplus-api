@@ -26,10 +26,10 @@ public sealed class ConsultaDaApuracaoComPostgresTests(CascadingFixture fixture)
     [Fact]
     public async Task Consultar_InscricaoEnviada_RetornaIdentificadorETotal()
     {
-        ProcessoDoEnemPublicadoDeTeste.Publicado processo = await ProcessoDoEnemPublicadoDeTeste.SemearEPublicarAsync(fixture);
+        ProcessoDoEnemPublicadoDeTeste.Publicado processo = await ProcessoDoEnemPublicadoDeTeste.SemearEPublicarAsync(fixture, importacaoDoInepJaEncerrada: true);
         await using AsyncServiceScope escopo = fixture.Factory.Services.CreateAsyncScope();
         IServiceProvider servicos = escopo.ServiceProvider;
-        AtoAutorizadoDaBanca ato = await ProcessoDoEnemPublicadoDeTeste.AtoDaBancaAsync(servicos, processo.ProcessoId);
+        AtoAutorizadoDaBanca ato = await CenarioDaRegraVazia.AtoAsync(servicos, processo.ProcessoId);
         Guid inscricao = await InscreverAsync(servicos, processo, ato.VersaoConfiguracaoId);
         Result<ResultadoDaApuracaoPaginada<ApuracaoDaInscricaoDto>> resultado = await ConsultarAsync(servicos, processo.ProcessoId, ato);
         resultado.IsSuccess.Should().BeTrue(resultado.Error?.Message);

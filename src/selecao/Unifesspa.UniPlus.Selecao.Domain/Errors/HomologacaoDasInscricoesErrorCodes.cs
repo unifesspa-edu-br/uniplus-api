@@ -15,7 +15,7 @@ public static class HomologacaoDasInscricoesErrorCodes
     public const string EdicaoDoExameInvalida = "HomologacaoDasInscricoes.EdicaoDoExameInvalida";
     public const string EdicaoDoExameNaoDeclarada = "HomologacaoDasInscricoes.EdicaoDoExameNaoDeclarada";
     public const string AlternativaSemCondicao = "HomologacaoDasInscricoes.AlternativaSemCondicao";
-    public const string ConfirmacaoDoInepAusente = "HomologacaoDasInscricoes.ConfirmacaoDoInepAusente";
+    public const string FaseDeImportacaoDoInepNaoAnterior = "HomologacaoDasInscricoes.FaseDeImportacaoDoInepNaoAnterior";
     public const string ConfirmacaoDoInepSemNotaDoEnem = "HomologacaoDasInscricoes.ConfirmacaoDoInepSemNotaDoEnem";
 
     /// <summary>

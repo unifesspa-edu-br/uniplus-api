@@ -3,6 +3,7 @@ namespace Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.FasesEEt
 using AwesomeAssertions;
 
 using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
+using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
@@ -140,12 +141,12 @@ public sealed class ExigenciaDasBancasDaHomologacaoTests
             .Should().ContainSingle();
     }
 
-    [Fact(DisplayName = "Sem fase que homologa, ou com a origem por declarar, a banca de homologação não se julga")]
-    public void BancaDeHomologacao_SemFaseQueHomologaOuSemOrigem_NaoJulga()
+    [Fact(DisplayName = "Sem fase que homologa, a inscrição própria atende; sem origem, não se julga")]
+    public void BancaDeHomologacao_SemFaseOuSemOrigem_AtendeOuNaoJulga()
     {
         Veredicto semFase = Homologacao(OrigemCandidatos.InscricaoPropria, Fases(new ModeloDeFase("AVALIACAO", 1)), SemEtapas);
         Veredicto semOrigem = Homologacao(null, Fases(Homologa()), SemEtapas);
-        DeveFicarSemJulgar(semFase);
+        semFase.Conforme.Should().BeTrue();
         DeveFicarSemJulgar(semOrigem);
     }
 
@@ -232,16 +233,17 @@ public sealed class ExigenciaDasBancasDaHomologacaoTests
         DeveFicarSemJulgar(Candidatos(origem, cronograma, etapas));
     }
 
-    [Fact(DisplayName = "As causas saem na ordem da homologação e da importação de candidatos")]
-    public void Causas_SaemNaOrdem_DaHomologacaoEDaImportacaoDeCandidatos()
+    [Fact(DisplayName = "Cada banca informa suas próprias causas conforme a origem dos candidatos")]
+    public void BancasDeHomologacaoEImportacaoDeCandidatos_InformamSuasPropriasCausas()
     {
         CronogramaDoProcesso cronograma = Fases(Homologa());
 
-        CenarioDeProcesso.Causas(ExigenciaDasBancasDaHomologacao.Causas(OrigemCandidatos.InscricaoPropria, cronograma, ComNotaDoEnem))
-            .Should().Equal(("fases[0].bancasRequeridas", CodigoDaHomologacao));
-        CenarioDeProcesso.Causas(ExigenciaDasBancasDaHomologacao.Causas(OrigemCandidatos.ImportacaoExterna, cronograma, ComNotaDoEnem))
-            .Should().Equal(("fases[0].bancasRequeridas", CodigoDaHomologacao), ("fases", CodigoDosCandidatos));
-        ExigenciaDasBancasDaHomologacao.Causas(null, cronograma, ComNotaDoEnem).Should().BeEmpty();
+        Causas(Homologacao(OrigemCandidatos.InscricaoPropria, cronograma, ComNotaDoEnem)).Should().Equal(("fases[0].bancasRequeridas", CodigoDaHomologacao));
+        Causas(Candidatos(OrigemCandidatos.InscricaoPropria, cronograma, ComNotaDoEnem)).Should().BeEmpty();
+        Causas(Homologacao(OrigemCandidatos.ImportacaoExterna, cronograma, ComNotaDoEnem)).Should().Equal(("fases[0].bancasRequeridas", CodigoDaHomologacao));
+        Causas(Candidatos(OrigemCandidatos.ImportacaoExterna, cronograma, ComNotaDoEnem)).Should().Equal(("fases", CodigoDosCandidatos));
+        Causas(Homologacao(null, cronograma, ComNotaDoEnem)).Should().BeEmpty();
+        Causas(Candidatos(null, cronograma, ComNotaDoEnem)).Should().BeEmpty();
     }
 
 }

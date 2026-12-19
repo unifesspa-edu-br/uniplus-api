@@ -76,7 +76,7 @@ internal static partial class ProcessoSeletivoPublicavelSeeder
     private static void DefinirEtapaDoEnem(ProcessoSeletivo processo)
     {
         EtapaProcesso etapa = EtapaProcesso.Criar(ChaveLocal.Criar("etapa_enem").Value!,
-            new IdentificacaoDaEtapa("Nota do ENEM", CaraterEtapa.Classificatoria, TipoEtapaSnapshot.Criar(Guid.CreateVersion7(), "NOTA_ENEM", "Nota do ENEM", admitePontuacao: true, admiteEliminacao: true, notaDeOrigemNoEnem: true, exigeCorrecaoIndependente: false).Value!, 1, "RESULTADO_FINAL"),
+            new IdentificacaoDaEtapa("Nota do ENEM", CaraterEtapa.Classificatoria, TipoEtapaSnapshot.Criar(Guid.CreateVersion7(), "NOTA_ENEM", "Nota do ENEM", admitePontuacao: true, admiteEliminacao: true, notaDeOrigemNoEnem: true, exigeCorrecaoIndependente: false).Value!, 1, "IMPORTACAO_NOTAS_INEP"),
             new DeclaracaoDaAvaliacaoDaEtapa(1m, null, null, null, null, null, null)).Value!;
         Exigir(processo.DefinirEtapas([etapa], new([])));
     }

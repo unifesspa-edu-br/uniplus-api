@@ -44,6 +44,6 @@ public sealed class ExigeAtoDaBancaAttribute : Attribute, IAsyncAuthorizationFil
 
     private static Task<AtoAutorizadoDaBanca?> ResolverAsync(AuthorizationFilterContext context, Guid processoId) =>
         context.HttpContext.RequestServices.GetRequiredService<ResolvedorDoAtoDaBancaDoInep>().ResolverAsync(
-            processoId, RotaDoProcesso.EtapaId(context), RotaDoProcesso.Edicao(context), context.HttpContext.RequestAborted);
+            processoId, RotaDoProcesso.EtapaId(context), context.HttpContext.RequestAborted);
 
 }

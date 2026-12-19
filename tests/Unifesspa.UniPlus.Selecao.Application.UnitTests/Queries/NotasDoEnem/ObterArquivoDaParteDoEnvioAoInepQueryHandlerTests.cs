@@ -42,13 +42,24 @@ public sealed class ObterArquivoDaParteDoEnvioAoInepQueryHandlerTests
         _geracoes.ObterAsync(_cenario.ProcessoId, _cenario.EtapaSemEnem.Id, "2025/á", envio.Id, Arg.Any<CancellationToken>()).Returns(envio);
         ArquivoDaParteDoEnvioAoInep arquivo = new(new(_geracoes), _inscritos);
         Result<ArquivoDaParteDoEnvioDto> resultado = await arquivo.ObterAsync(
-            new(_cenario.ProcessoId, _cenario.EtapaSemEnem.Id, "2025/á", _cenario.VersaoId, envio.Id, 1), default);
+            new(_cenario.ProcessoId, _cenario.EtapaSemEnem.Id, "2025/á", _cenario.AtoAutorizado(), envio.Id, 1), default);
         resultado.Value!.NomeSugerido.Should().Be("envio-inep-enem-2025__-parte-1.txt");
     }
 
     [Fact]
     public async Task Obter_EnvioAusente_Recusa() =>
         (await ObterAsync(Guid.NewGuid(), 1)).Error!.Code.Should().Be(NotasDoEnemErrorCodes.EnvioAoInepNaoEncontrado);
+
+    [Fact]
+    public async Task Obter_ForaDoPeriodo_RecusaSemConsultarEnvio()
+    {
+        DateTimeOffset agora = CenarioDoEnemDeTeste.DepoisDoEncerramento.AddDays(31);
+        Result<ArquivoDaParteDoEnvioDto> resultado = await ObterArquivoDaParteDoEnvioAoInepQueryHandler.Handle(
+            new(_cenario.ProcessoId, _cenario.EtapaDoEnem.Id, "2025", _cenario.AtoAutorizado(), Guid.NewGuid(), 1),
+            _cenario.Escopos(agora), new(new(_geracoes), _inscritos), new RelogioFixo(agora), default);
+        resultado.Error!.Code.Should().Be(NotasDoEnemErrorCodes.ForaDoPeriodoDaFase);
+        await _geracoes.DidNotReceiveWithAnyArgs().ObterAsync(default, default, default!, default, default);
+    }
 
     [Theory]
     [InlineData(0)]
@@ -96,6 +107,6 @@ public sealed class ObterArquivoDaParteDoEnvioAoInepQueryHandlerTests
     private Task<IReadOnlyList<string>> NaoLeuCpfAsync() => _inscritos.DidNotReceiveWithAnyArgs().ListarCpfsDasInscricoesAsync(default!, default);
 
     private Task<Result<ArquivoDaParteDoEnvioDto>> ObterAsync(Guid envio, int numero, Guid? etapa = null) =>
-        ObterArquivoDaParteDoEnvioAoInepQueryHandler.Handle(new(_cenario.ProcessoId, etapa ?? _cenario.EtapaSemEnem.Id, "2025", _cenario.VersaoId, envio, numero),
-            _cenario.Escopos(CenarioDoEnemDeTeste.DepoisDoEncerramento), new(new(_geracoes), _inscritos), default);
+        ObterArquivoDaParteDoEnvioAoInepQueryHandler.Handle(new(_cenario.ProcessoId, etapa ?? _cenario.EtapaSemEnem.Id, "2025", _cenario.AtoAutorizado(), envio, numero),
+            _cenario.Escopos(CenarioDoEnemDeTeste.DepoisDoEncerramento), new(new(_geracoes), _inscritos), new RelogioFixo(CenarioDoEnemDeTeste.DepoisDoEncerramento), default);
 }

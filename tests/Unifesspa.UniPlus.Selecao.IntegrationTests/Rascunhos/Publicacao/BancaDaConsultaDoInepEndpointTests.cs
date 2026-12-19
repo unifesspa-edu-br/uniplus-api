@@ -26,7 +26,7 @@ public sealed class BancaDaConsultaDoInepEndpointTests(CascadingFixture fixture)
     [Fact]
     public async Task Publicar_BancaDaConsultaAmbigua_Responde422()
     {
-        CenarioDaPublicacaoDoRascunho.RascunhoPronto rascunho = await _cenario.CriarRascunhoCompletoAsync(Conta, TornarAmbigua);
+        CenarioDaPublicacaoDoRascunho.RascunhoPronto rascunho = await _cenario.CriarRascunhoCompletoAsync(Conta, TornarAmbiguaNoRascunho);
         using HttpResponseMessage resposta = await _cenario.PublicarAsync(Conta, rascunho);
         await ConferirRecusaAsync(resposta);
     }
@@ -44,19 +44,23 @@ public sealed class BancaDaConsultaDoInepEndpointTests(CascadingFixture fixture)
         }
     }
 
+    private static void TornarAmbiguaNoRascunho(JsonObject documento)
+    {
+        TornarAmbigua(documento);
+        JsonNode fase = documento["cronograma"]!["fases"]!.AsArray().Single(f => f!["tipoFaseCodigo"]!.GetValue<string>() == "IMPORTACAO_NOTAS_INEP")!;
+        fase["tipoFaseCodigo"] = "AVALIACAO";
+    }
+
     private static void TornarAmbigua(JsonObject documento)
     {
-        JsonNode fase = documento["cronograma"]!["fases"]!.AsArray().Single(f => f!["regraDeHomologacao"] is not null)!;
+        JsonNode fase = documento["cronograma"]!["fases"]!.AsArray().Single(f => f!["tipoFaseCodigo"]!.GetValue<string>() == "IMPORTACAO_NOTAS_INEP")!;
+        documento["etapas"]![0]!["faseChave"] = fase["chave"]!.DeepClone();
         JsonArray bancas = fase["bancasRequeridas"]!.AsArray();
         JsonNode segunda = bancas[0]!.DeepClone();
-        segunda["chave"] = "segunda_homologacao";
+        segunda["chave"] = "segunda_importacao";
         segunda.AsObject().Remove("id");
         bancas.Add(segunda);
-        foreach (JsonNode? produto in fase["publicacoesPrevistas"]!.AsArray())
-        {
-            produto!.AsObject().Remove("bancaResponsavelChave");
-            produto.AsObject().Remove("bancasQuePublicamChaves");
-        }
+
     }
 
     private static async Task ConferirRecusaAsync(HttpResponseMessage resposta)

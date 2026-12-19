@@ -4,6 +4,8 @@ using DTOs.NotasDoEnem;
 
 using Kernel.Results;
 
+using Services.AcessoPelaBanca;
+
 using Unifesspa.UniPlus.Application.Abstractions.Messaging;
 
 /// <summary>
@@ -16,7 +18,7 @@ public sealed record ImportarNotasDoEnemCommand(
     Guid ProcessoSeletivoId,
     Guid EtapaProcessoId,
     string Edicao,
-    Guid VersaoConfiguracaoAutorizadaId,
+    AtoAutorizadoDaBanca AtoAutorizado,
     string? LeiauteCodigo,
     string? LeiauteVersao,
     byte[] Conteudo,

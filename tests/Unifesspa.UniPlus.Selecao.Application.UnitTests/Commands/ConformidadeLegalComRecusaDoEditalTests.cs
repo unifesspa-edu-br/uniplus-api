@@ -44,7 +44,6 @@ public sealed class ConformidadeLegalComRecusaDoEditalTests
         ("/taxaDeInscricao", "ProcessoSeletivo.ConformidadeInsuficiente"),
         ("/fada", "ProcessoSeletivo.ConformidadeInsuficiente"),
         ("/classificacao", "ProcessoSeletivo.ConformidadeInsuficiente"),
-        ("/cronograma/fases", "ProcessoSeletivo.InscricaoPropriaSemHomologacaoDasInscricoes"),
         ("/cronograma/fases/0/inicio", "ProcessoSeletivo.FaseQueColetaInscricaoSemJanela"),
         ("/cronograma/fases/0/fim", "ProcessoSeletivo.FaseSemDefinitivoSemDataFinal"),
         ("/formularios", "FormularioProcesso.InscricaoSemFormularioObrigatorio"),

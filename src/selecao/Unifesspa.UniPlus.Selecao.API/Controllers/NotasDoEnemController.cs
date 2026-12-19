@@ -209,7 +209,7 @@ public sealed class NotasDoEnemController : ControllerBase
 
     private ImportarNotasDoEnemCommand ComandoDeImportar(
         Guid processoSeletivoId, Guid etapaId, string edicao, IFormCollection formulario, byte[] conteudo) =>
-        new(processoSeletivoId, etapaId, edicao, AtoDaBancaNaRequisicao.VersaoConfiguracaoAutorizada(HttpContext),
+        new(processoSeletivoId, etapaId, edicao, AtoDaBancaNaRequisicao.Ato(HttpContext),
             formulario[CampoDoLeiauteCodigo].ToString(), formulario[CampoDoLeiauteVersao].ToString(), conteudo,
             new ParteDoEnvioEmTexto(formulario[CampoDoEnvioId].ToString(), formulario[CampoDaParte].ToString()));
 

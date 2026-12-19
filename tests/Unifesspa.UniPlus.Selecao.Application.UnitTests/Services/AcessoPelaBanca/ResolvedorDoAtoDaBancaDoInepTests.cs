@@ -34,7 +34,7 @@ public sealed class ResolvedorDoAtoDaBancaDoInepTests
     private readonly IProcessoSeletivoRepository _processos = Substitute.For<IProcessoSeletivoRepository>();
     private readonly IRegistroCodecsEnvelope _codecs = Substitute.For<IRegistroCodecsEnvelope>();
     private readonly IVerificadorDeAcesso _verificador = Substitute.For<IVerificadorDeAcesso>();
-    private readonly EtapaProcesso _etapaDaNota = EtapaDaNota();
+    private readonly EtapaProcesso _etapaDaNota = EtapaDaNota(Fase);
 
     private ResolvedorDoAtoDaBancaDoInep Resolvedor(DateTimeOffset? agora = null) =>
         new(new ConfiguracaoVigenteDoProcesso(_processos, _codecs), new RelogioFixo(agora ?? DivulgacaoDeTeste.DentroDoPeriodo));
@@ -48,12 +48,12 @@ public sealed class ResolvedorDoAtoDaBancaDoInepTests
     }
 
     private Task<AtoAutorizadoDaBanca?> Resolver(DateTimeOffset? agora = null, string edicao = Edicao) =>
-        Resolvedor(agora).ResolverAsync(_processoId, _etapaDaNota.Id, edicao, CancellationToken.None);
+        Resolvedor(agora).ResolverAsync(_processoId, _etapaDaNota.Id, CancellationToken.None);
 
     [Fact(DisplayName = "resolve o ato da banca na versão vigente do processo, com a fase, a unidade e a versão")]
     public async Task VersaoVigente_ResolveOAto()
     {
-        BancaRequerida banca = BancaDeHomologacao("homologacao");
+        BancaRequerida banca = BancaDeImportacao("homologacao");
         FaseCronograma fase = FaseQueConfirmaOInep(Fase, 1, 2026, [banca]);
         VersaoConfiguracao versao = Vigente(Configuracao([fase], _etapaDaNota));
 
@@ -73,7 +73,7 @@ public sealed class ResolvedorDoAtoDaBancaDoInepTests
     public async Task LeAVersaoVigenteNoInstante()
     {
         DateTimeOffset agora = new(2026, 2, 1, 0, 0, 0, TimeSpan.Zero);
-        Vigente(Configuracao([FaseQueConfirmaOInep(Fase, 1, 2026, [BancaDeHomologacao("homologacao")])], _etapaDaNota));
+        Vigente(Configuracao([FaseQueConfirmaOInep(Fase, 1, 2026, [BancaDeImportacao("homologacao")])], _etapaDaNota));
 
         await Resolver(agora);
 
@@ -128,22 +128,19 @@ public sealed class ResolvedorDoAtoDaBancaDoInepTests
     [Fact(DisplayName = "a edição que nenhuma fase confirma, a mais de uma banca e a fase sem unidade não têm ato")]
     public async Task SemUmaSoBanca_SemAto()
     {
-        Vigente(Configuracao([FaseQueConfirmaOInep(Fase, 1, 2026, [BancaDeHomologacao("homologacao_a"), BancaDeHomologacao("homologacao_b")])], _etapaDaNota));
+        Vigente(Configuracao([FaseQueConfirmaOInep(Fase, 1, 2026, [BancaDeImportacao("homologacao_a"), BancaDeImportacao("homologacao_b")])], _etapaDaNota));
         (await Resolver()).Should().BeNull();
 
-        Vigente(Configuracao([FaseQueConfirmaOInep(Fase, 1, 2026, [BancaDeHomologacao("homologacao")])], _etapaDaNota));
-        (await Resolver(edicao: "2025")).Should().BeNull();
-
-        Vigente(Configuracao([FaseQueConfirmaOInep(Fase, 1, 2026, [BancaDeHomologacao("homologacao")], semUnidade: true)], _etapaDaNota));
+        Vigente(Configuracao([FaseQueConfirmaOInep(Fase, 1, 2026, [BancaDeImportacao("homologacao")], semUnidade: true)], _etapaDaNota));
         (await Resolver()).Should().BeNull();
     }
 
     [Fact(DisplayName = "a etapa que não é da configuração vigente não tem ato")]
     public async Task EtapaDeFora_SemAto()
     {
-        Vigente(Configuracao([FaseQueConfirmaOInep(Fase, 1, 2026, [BancaDeHomologacao("homologacao")])], _etapaDaNota));
+        Vigente(Configuracao([FaseQueConfirmaOInep(Fase, 1, 2026, [BancaDeImportacao("homologacao")])], _etapaDaNota));
 
-        (await Resolvedor().ResolverAsync(_processoId, Guid.CreateVersion7(), Edicao, CancellationToken.None)).Should().BeNull();
+        (await Resolvedor().ResolverAsync(_processoId, Guid.CreateVersion7(), CancellationToken.None)).Should().BeNull();
     }
 
     private void Responder(ResultadoDoAcesso resultado, Guid? bancaId = null) => _verificador
@@ -159,10 +156,10 @@ public sealed class ResolvedorDoAtoDaBancaDoInepTests
 
     private void VigenteComDuasBancas(out BancaRequerida primeira, out BancaRequerida segunda)
     {
-        primeira = BancaDeHomologacao("homologacao_a");
-        segunda = BancaDeHomologacao("homologacao_b");
+        primeira = BancaDeImportacao("homologacao_a");
+        segunda = BancaDeImportacao("homologacao_b");
         Vigente(Configuracao(
-            [FaseQueConfirmaOInep("HOMOLOGACAO_A", 1, 2026, [primeira]), FaseQueConfirmaOInep("HOMOLOGACAO_B", 2, 2025, [segunda])], _etapaDaNota));
+            [FaseQueConfirmaOInep("HOMOLOGACAO_A", 1, 2026, [primeira]), FaseQueConfirmaOInep("HOMOLOGACAO_B", 2, 2025, [segunda])], EtapaDaNota("HOMOLOGACAO_A"), EtapaDaNota("HOMOLOGACAO_B")));
     }
 
     private static ResourceContext RecursoDaDecisao(DecisaoDeAcesso decisao) => decisao switch

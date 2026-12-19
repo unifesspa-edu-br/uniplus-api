@@ -81,22 +81,36 @@ public sealed class RecebimentoDoRetornoDoInepTests
     private Task<Result<ImportacaoDeNotasDto>> Importar(
         byte[] conteudo, string leiaute = "INEP_ENEM_RETORNO", DateTimeOffset? agora = null) =>
         Importar(
-            new ImportarNotasDoEnemCommand(_cenario.ProcessoId, _cenario.EtapaDoEnem.Id, Edicao, _cenario.VersaoId, leiaute, "v1", conteudo, new(_envioId.ToString(), "1")),
+            new ImportarNotasDoEnemCommand(_cenario.ProcessoId, _cenario.EtapaDoEnem.Id, Edicao, _cenario.AtoAutorizado(), leiaute, "v1", conteudo, new(_envioId.ToString(), "1")),
             agora ?? CenarioDoEnemDeTeste.DepoisDoEncerramento);
 
-    private Task<Result<ImportacaoDeNotasDto>> Importar(ImportarNotasDoEnemCommand command, DateTimeOffset agora)
+    private Task<Result<ImportacaoDeNotasDto>> Importar(ImportarNotasDoEnemCommand command, DateTimeOffset agora, DateTimeOffset? agoraNoRecebimento = null)
     {
         ResolvedorDoEscopoDeNotasDoEnem escopos = _cenario.Escopos(agora);
         RelogioFixo relogio = new(agora);
         ResolvedorFusoDeTeste fuso = new();
         PreparacaoDaImportacaoDeNotas preparacao = new(escopos, _indices, fuso, relogio, new(_geracoes), _inscritos);
         ImportacaoDasNotasDoEnem importacao = new(_lotes, _inscritos, _usuario);
-        RegistroDoRecebimentoDoRetorno registro = new(_recebimentos, _usuario, NullLogger<RecebimentoDoRetornoDoInep>.Instance, relogio);
+        RegistroDoRecebimentoDoRetorno registro = new(_recebimentos, _usuario, NullLogger<RecebimentoDoRetornoDoInep>.Instance, new RelogioFixo(agoraNoRecebimento ?? agora));
         RecebimentoDoRetornoDoInep recebimento = new(importacao, _lotes, _recebimentos, _geracoes, escopos, fuso, registro);
         return ImportarNotasDoEnemCommandHandler.Handle(command, preparacao, recebimento, _cenario.Processos, _unitOfWork, registro, CancellationToken.None);
     }
 
     private static byte[] Arquivo(params int[] pessoas) => Bytes([.. pessoas.Select(i => Linha(Pessoas[i], i + 1))]);
+
+    [Theory]
+    [InlineData(0, true)]
+    [InlineData(31, false)]
+    public async Task Importar_PeriodoConferidoNoRecebimento_AceitaSomenteDentro(int dias, bool aceito)
+    {
+        ImportarNotasDoEnemCommand command = new(_cenario.ProcessoId, _cenario.EtapaDoEnem.Id, Edicao,
+            _cenario.AtoAutorizado(), "INEP_ENEM_RETORNO", "v1", Arquivo(0), new(_envioId.ToString(), "1"));
+        Result<ImportacaoDeNotasDto> resultado = await Importar(command, CenarioDoEnemDeTeste.DepoisDoEncerramento,
+            CenarioDoEnemDeTeste.DepoisDoEncerramento.AddDays(dias));
+        resultado.IsSuccess.Should().Be(aceito);
+        if (!aceito) resultado.Errors.Select(erro => erro.Error.Code).Should().Contain(NotasDoEnemErrorCodes.ForaDoPeriodoDaFase);
+        if (!aceito) await _unitOfWork.DidNotReceiveWithAnyArgs().SalvarAlteracoesAsync(default);
+    }
 
     private LoteDeNotasDoEnem LoteComHash(string hash, Guid processo, Guid etapa, Guid? versao = null) =>
         LoteDeNotasDoEnem.Registrar(

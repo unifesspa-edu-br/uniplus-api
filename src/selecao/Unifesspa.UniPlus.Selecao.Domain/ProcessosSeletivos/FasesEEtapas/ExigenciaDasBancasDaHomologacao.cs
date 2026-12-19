@@ -12,7 +12,8 @@ using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.HomologacaoDasInscrico
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 /// <summary>
-/// As bancas exigidas para homologar inscrições, consultar o INEP e importar candidatos de fora. A banca de homologação
+/// As bancas exigidas para homologar inscrições e importar candidatos de fora. A banca de importação das notas do INEP
+/// é conferida em <see cref="BancaDaConsultaDoInep"/>. A banca de homologação
 /// avalia o mérito e julga a homologação das inscrições (<see cref="TipoDeBancaCopiado.AvaliaODecisao"/>); a de importação
 /// é reconhecida pelo papel. A parte recusada na leitura pode deixar a exigência sem julgar e o item pendente.
 /// </summary>
@@ -24,17 +25,9 @@ public static class ExigenciaDasBancasDaHomologacao
 
     private sealed record FaseNaPosicao(FaseDeclarada Fase, int Posicao);
 
-    /// <summary>As causas das exigências, na ordem: homologação, consulta ao INEP e importação de candidatos.</summary>
-    internal static IReadOnlyList<FieldError> Causas(OrigemCandidatos? origem, CronogramaDoProcesso cronograma, EtapasDoProcesso etapas) =>
-    [
-        .. BancaDeHomologacaoDasInscricoes(origem, cronograma, etapas).Causas,
-        .. BancaDaConsultaDoInep.Conferir(origem, cronograma, etapas).Causas,
-        .. BancaDeImportacaoDeCandidatos(origem, cronograma, etapas).Causas,
-    ];
-
     /// <summary>
-    /// Cada fase que homologa tem a banca de homologação das inscrições, nela ou nas etapas dela. Sem fase que homologa, ou com
-    /// a origem por declarar, a exigência não se julga.
+    /// Cada fase que homologa tem a banca de homologação das inscrições, nela ou nas etapas dela. Sem fase que homologa,
+    /// a inscrição própria atende à exigência; a importação externa e a origem por declarar ficam sem julgamento.
     /// </summary>
     internal static Veredicto BancaDeHomologacaoDasInscricoes(OrigemCandidatos? origem, CronogramaDoProcesso cronograma, EtapasDoProcesso etapas)
     {
@@ -45,6 +38,16 @@ public static class ExigenciaDasBancasDaHomologacao
 
         FaseNaPosicao[] homologam = [.. cronograma.Fases.Select(static (fase, posicao) => new FaseNaPosicao(fase, posicao)).Where(static par => ExigenciaDaHomologacaoPorOrigem.HomologaAsInscricoes(par.Fase))];
         FaseOuEtapaCitada[] fasesRecusadas = ExigenciaDaHomologacaoPorOrigem.FasesRecusadasQueImpedemConhecerHomologacao(cronograma);
+        return JulgarHomologacaoPorFasesEOrigem(origem.Value, homologam, fasesRecusadas, etapas);
+    }
+
+    private static Veredicto JulgarHomologacaoPorFasesEOrigem(OrigemCandidatos origem, FaseNaPosicao[] homologam, FaseOuEtapaCitada[] fasesRecusadas, EtapasDoProcesso etapas)
+    {
+        if (fasesRecusadas.Length == 0 && homologam.Length == 0 && origem != OrigemCandidatos.ImportacaoExterna)
+        {
+            return Veredicto.Atendido;
+        }
+
         return fasesRecusadas.Length > 0 || homologam.Length == 0
             ? new([], fasesRecusadas, homologam.Length == 0 && fasesRecusadas.Length == 0)
             : JulgarBancasDasFases(homologam, etapas);

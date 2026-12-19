@@ -23,6 +23,30 @@ public sealed class ObterEnvioAoInepQueryHandlerTests
     private readonly IRecebimentoDeParteDoEnvioRepository _recebimentos = Substitute.For<IRecebimentoDeParteDoEnvioRepository>();
 
     [Fact]
+    public async Task ListarNotas_ForaDoPeriodo_ConsultaHistorico()
+    {
+        ILoteDeNotasDoEnemRepository lotes = Substitute.For<ILoteDeNotasDoEnemRepository>();
+        Result<IReadOnlyList<LoteDeNotasDoEnemDto>> resultado = await ListarLotesDeNotasQueryHandler.Handle(
+            new(_cenario.ProcessoId, _cenario.EtapaDoEnem.Id, "2025", _cenario.VersaoId),
+            _cenario.Escopos(CenarioDoEnemDeTeste.DepoisDoEncerramento.AddDays(31)), lotes, CancellationToken.None);
+        resultado.IsSuccess.Should().BeTrue();
+        await lotes.Received(1).ListarAsync(_cenario.ProcessoId, _cenario.EtapaDoEnem.Id, "2025", Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task Obter_ForaDoPeriodo_ConsultaEnvio()
+    {
+        GeracaoDeEnvioAoInep geracao = GeracaoDeEnvioAoInep.Registrar(
+            new(_cenario.ProcessoId, _cenario.EtapaDoEnem.Id, "2025"), OrigemDoAtoDeTeste.Nova(),
+            "codigo", "v1", new string('a', 64), new("conta", null, DateTimeOffset.UnixEpoch), [Guid.NewGuid()]);
+        _geracoes.ObterAsync(_cenario.ProcessoId, _cenario.EtapaDoEnem.Id, "2025", geracao.Id, Arg.Any<CancellationToken>()).Returns(geracao);
+        Result<GeracaoDeEnvioDto> resultado = await ObterEnvioAoInepQueryHandler.Handle(
+            new(_cenario.ProcessoId, _cenario.EtapaDoEnem.Id, "2025", _cenario.VersaoId, geracao.Id),
+            _cenario.Escopos(CenarioDoEnemDeTeste.DepoisDoEncerramento.AddDays(31)), new(_geracoes), _recebimentos, CancellationToken.None);
+        resultado.Value!.Id.Should().Be(geracao.Id);
+    }
+
+    [Fact]
     public async Task Obter_EnvioDoEscopo_DevolveDtoComPartes()
     {
         GeracaoDeEnvioAoInep geracao = GeracaoDeEnvioAoInep.Registrar(

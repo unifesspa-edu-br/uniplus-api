@@ -39,6 +39,14 @@ internal static class CenarioDaRegraVazia
         return new(escopo, new(processo.Id, Guid.Empty, Guid.Empty, Guid.Empty), ato);
     }
 
+    internal static async Task<AtoAutorizadoDaBanca> AtoAsync(IServiceProvider servicos, Guid processoId)
+    {
+        UniPlusDbContext banco = servicos.GetRequiredService<UniPlusDbContext>();
+        VersaoConfiguracao versao = await banco.VersoesConfiguracao.AsNoTracking()
+            .SingleAsync(item => item.ProcessoSeletivoId == processoId);
+        return Ato(servicos, versao);
+    }
+
     internal static AtoAutorizadoDaBanca Ato(IServiceProvider servicos, VersaoConfiguracao versao)
     {
         Result<EnvelopeReidratado> configuracaoReidratada = servicos.GetRequiredService<IRegistroCodecsEnvelope>().Reidratar(versao);

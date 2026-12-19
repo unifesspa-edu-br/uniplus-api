@@ -51,8 +51,6 @@ internal static class ErrosDoCronograma
     /// </summary>
     private static IEnumerable<KeyValuePair<string, DomainErrorMapping>> HomologacaoDasInscricoesPorOrigem() =>
     [
-        new("ProcessoSeletivo.InscricaoPropriaSemHomologacaoDasInscricoes", new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.processo_seletivo.inscricao_propria_sem_homologacao_das_inscricoes", "O processo com inscrição própria não tem fase que homologa as inscrições")),
-        new("ProcessoSeletivo.ImportacaoDeExameSemHomologacaoDasInscricoes", new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.processo_seletivo.importacao_de_exame_sem_homologacao_das_inscricoes", "O processo que usa a nota do ENEM não tem fase que homologa as inscrições")),
         new("ProcessoSeletivo.ImportacaoExternaSemHomologacaoDasInscricoes", new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.processo_seletivo.importacao_externa_sem_homologacao_das_inscricoes", "O processo de importação externa não tem fase que homologa as inscrições")),
         new("ProcessoSeletivo.ImportacaoExternaSemJanelaDeRecurso", new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.processo_seletivo.importacao_externa_sem_janela_de_recurso", "A homologação da importação externa não tem preliminar, período de recurso e definitivo")),
     ];
@@ -64,7 +62,7 @@ internal static class ErrosDoCronograma
     [
         new(ProcessoSeletivoErrorCodes.HomologacaoDasInscricoesSemBanca, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.processo_seletivo.homologacao_das_inscricoes_sem_banca", "A fase que homologa as inscrições não prevê banca de homologação das inscrições")),
         new(ProcessoSeletivoErrorCodes.BancaDaConsultaDoInepAmbigua, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.processo_seletivo.banca_da_consulta_do_inep_ambigua", "A banca da consulta ao INEP é ambígua")),
-        new(ProcessoSeletivoErrorCodes.EdicaoDoExameConsultadaEmMaisDeUmaFase, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.processo_seletivo.edicao_do_exame_consultada_em_mais_de_uma_fase", "A edição do exame é consultada ao INEP por mais de uma fase")),
+        new(ProcessoSeletivoErrorCodes.NotaDoEnemSemBancaDeImportacao, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.processo_seletivo.nota_do_enem_sem_banca_de_importacao", "A etapa da nota do ENEM não tem banca de importação das notas do INEP")),
         new(ProcessoSeletivoErrorCodes.ImportacaoExternaSemBancaDeImportacaoDeCandidatos, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.processo_seletivo.importacao_externa_sem_banca_de_importacao_de_candidatos", "O processo que importa candidatos de fora não prevê a banca de importação de candidatos")),
     ];
 

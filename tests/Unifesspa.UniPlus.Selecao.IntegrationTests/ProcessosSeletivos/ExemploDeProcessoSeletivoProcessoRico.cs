@@ -116,7 +116,7 @@ internal static class ExemploDeProcessoSeletivoProcessoRico
         RegraDeHomologacaoDasInscricoes? regraDeHomologacao = null, bool comBancasExigidasNaPublicacao = false)
     {
         processo.DefinirCronogramaFases(
-            Ordem([FaseInscricao(variante), FaseResultadoPreliminarComRecurso(variante, permutar, regraDeHomologacao, comBancasExigidasNaPublicacao), FaseResultadoFinal(variante, tiposDeDecisaoDaFaseFinal)], permutar), [], new([]))
+            Ordem([FaseInscricao(variante, comBancasExigidasNaPublicacao), FaseResultadoPreliminarComRecurso(variante, permutar, regraDeHomologacao, comBancasExigidasNaPublicacao), FaseResultadoFinal(variante, tiposDeDecisaoDaFaseFinal)], permutar), [], new([]))
             .IsSuccess.Should().BeTrue();
         processo.DefinirEtapas(Ordem([
             EtapaObjetiva(variante, permutar, semEfeitoSuspensivo: comBancasExigidasNaPublicacao),
@@ -130,7 +130,7 @@ internal static class ExemploDeProcessoSeletivoProcessoRico
     // A regra de homologação do exemplo confirma o retorno do INEP, que a publicação só aceita em processo com etapa de nota do ENEM;
     // o registro de referência não a tem, para os bytes congelados não mudarem.
     private static EtapaProcesso[] EtapaDaNotaDoEnemSePublicavel(int variante, bool comRequisitosDaPublicacao) =>
-        comRequisitosDaPublicacao ? [Cenarios.EtapaDaNotaDoEnemDeTeste.Reidratar("etapa_nota_enem", EtapaId(5, variante), 5, "RESULTADO_FINAL")] : [];
+        comRequisitosDaPublicacao ? [Cenarios.EtapaDaNotaDoEnemDeTeste.Reidratar("etapa_nota_enem", EtapaId(5, variante), 5, "INSCRICAO")] : [];
 
     internal static void DefinirOfertaEClassificacao(ProcessoSeletivo processo, int variante, bool permutar, int vagasOfertadasBase)
     {

@@ -44,6 +44,23 @@ public sealed class GerarEnvioAoInepRecusasAcumuladasTests
     }
 
     [Fact]
+    public async Task Gerar_ForaDoPeriodoEInscricoesAbertas_RecusaPeloPeriodo()
+    {
+        _cenario.ProrrogarInscricoesAte(CenarioDoEnemDeTeste.DepoisDoEncerramento.AddDays(60));
+        Result<GeracaoDeEnvioDto> resultado = await GerarAsync("valido", true, false, CenarioDoEnemDeTeste.DepoisDoEncerramento.AddDays(31));
+        resultado.Errors.Select(erro => erro.Error.Code).Should().Equal(NotasDoEnemErrorCodes.ForaDoPeriodoDaFase, NotasDoEnemErrorCodes.InscricoesEmAndamento);
+        await ConferirQueNaoLeuInscritosAsync();
+    }
+
+    [Fact]
+    public async Task Gerar_ForaDoPeriodoELeiauteInvalido_RecusaNaOrdem()
+    {
+        Result<GeracaoDeEnvioDto> resultado = await GerarAsync("valido", false, false, CenarioDoEnemDeTeste.DepoisDoEncerramento.AddDays(31));
+        resultado.Errors.Select(erro => erro.Error.Code).Should().Equal(NotasDoEnemErrorCodes.ForaDoPeriodoDaFase, NotasDoEnemErrorCodes.LeiauteIndisponivel);
+        await ConferirQueNaoLeuInscritosAsync();
+    }
+
+    [Fact]
     public async Task Gerar_SemInscritos_RecusaDepoisDeLerIds()
     {
         Result<GeracaoDeEnvioDto> resultado = await GerarAsync("valido", true, false);
@@ -71,14 +88,14 @@ public sealed class GerarEnvioAoInepRecusasAcumuladasTests
         await _inscritos.DidNotReceiveWithAnyArgs().ListarCpfsDasInscricoesAsync(default!, default);
     }
 
-    private Task<Result<GeracaoDeEnvioDto>> GerarAsync(string escopo, bool leiauteValido, bool aberto)
+    private Task<Result<GeracaoDeEnvioDto>> GerarAsync(string escopo, bool leiauteValido, bool aberto, DateTimeOffset? instante = null)
     {
         Guid etapa = escopo == "etapa" ? Guid.NewGuid() : _cenario.EtapaDoEnem.Id;
         string edicao = escopo == "edicao" ? "2024" : "2025";
         GerarEnvioAoInepCommand command = new(_cenario.ProcessoId, etapa, edicao, _cenario.AtoAutorizado(), leiauteValido ? "INEP_ENEM_ENVIO" : "invalido", "v1");
         IUserContext usuario = Substitute.For<IUserContext>();
         usuario.UserId.Returns("conta-ficticia");
-        DateTimeOffset agora = aberto ? DivulgacaoDeTeste.FimDoPeriodo : CenarioDoEnemDeTeste.DepoisDoEncerramento;
+        DateTimeOffset agora = instante ?? (aberto ? DivulgacaoDeTeste.FimDoPeriodo : CenarioDoEnemDeTeste.DepoisDoEncerramento);
         GeracaoDoEnvioAoInep geracao = new(_cenario.Escopos(agora), _inscritos, _geracoes, usuario, new ResolvedorFusoDeTeste());
         return GerarEnvioAoInepCommandHandler.Handle(command, geracao, _cenario.Processos, Substitute.For<IUnitOfWork>(),
             new RelogioFixo(agora), NullLogger.Instance, CancellationToken.None);

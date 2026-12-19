@@ -248,7 +248,7 @@ public sealed class ConformidadePublicabilidadeEstruturalContraprovaEEscalaTests
     [Fact(DisplayName = "Escala da nota final: ENEM com banca separada de importação e etapa própria publica quando a classificação declara a escala")]
     public void EscalaDaNotaFinal_EnemComEtapaPropria_Publica()
     {
-        ProcessoSeletivo processo = ProcessoEnemLocal([OfertaAmpla(10, GrupoTecnologica)], comConfirmacaoDoInep: true);
+        ProcessoSeletivo processo = ProcessoEnemLocal([OfertaAmpla(10, GrupoTecnologica)]);
         EtapaProcesso notaDoEnem = EtapaDaNotaDoEnem();
         notaDoEnem.DefinirBancas([BancasDeTeste.DaEtapa(TipoDeBanca.ImportacaoDasNotasDoInep)]);
         processo.DefinirEtapas(
@@ -264,18 +264,18 @@ public sealed class ConformidadePublicabilidadeEstruturalContraprovaEEscalaTests
         resultado.IsSuccess.Should().BeTrue(resultado.Error?.Message);
     }
 
-    [Fact(DisplayName = "ENEM com etapa própria e só a banca de homologação publica")]
-    public void Enem_SoComBancaDeHomologacao_Publica()
+    [Fact(DisplayName = "ENEM com etapa própria e só a banca de homologação não publica")]
+    public void Enem_SoComBancaDeHomologacao_NaoPublica()
     {
-        ProcessoSeletivo processo = ProcessoEnemLocal([OfertaAmpla(10, GrupoTecnologica)], comConfirmacaoDoInep: true);
+        ProcessoSeletivo processo = ProcessoEnemLocal([OfertaAmpla(10, GrupoTecnologica)]);
         EtapaProcesso notaDoEnem = EtapaDaNotaDoEnem();
         processo.DefinirEtapas(
             [notaDoEnem, EtapaDeProvaObjetiva("Entrevista", CaraterEtapa.Classificatoria, 2, 1m, null, "RESULTADO_FINAL")], new([]))
             .IsSuccess.Should().BeTrue();
 
-        SoEstesItensVermelhos(processo);
+        SoEstesItensVermelhos(processo, "cronograma_banca_da_consulta_ao_inep_definida");
         Result<VersaoConfiguracao> resultado = Publicar(processo);
-        resultado.IsSuccess.Should().BeTrue(resultado.Error?.Message);
+        resultado.Error!.Code.Should().Be("ProcessoSeletivo.NotaDoEnemSemBancaDeImportacao");
     }
 
     /// <summary>Cria a etapa da nota do ENEM sem declarar banca de importação separada.</summary>

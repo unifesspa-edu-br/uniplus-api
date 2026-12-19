@@ -46,12 +46,6 @@ public static class ProcessoSeletivoErrorCodes
     /// <summary>O tipo de documento do vínculo não existe mais no cadastro.</summary>
     public const string TipoDocumentoDoVinculoNaoEncontrado = "DocumentoExigido.TipoDocumentoNaoEncontrado";
 
-    /// <summary>Inscrição própria sem nenhuma fase que homologa as inscrições.</summary>
-    public const string InscricaoPropriaSemHomologacaoDasInscricoes = "ProcessoSeletivo.InscricaoPropriaSemHomologacaoDasInscricoes";
-
-    /// <summary>Inscrição própria com nota importada de exame e sem nenhuma fase que homologa as inscrições.</summary>
-    public const string ImportacaoDeExameSemHomologacaoDasInscricoes = "ProcessoSeletivo.ImportacaoDeExameSemHomologacaoDasInscricoes";
-
     /// <summary>Importação externa sem nenhuma fase que homologa as inscrições.</summary>
     public const string ImportacaoExternaSemHomologacaoDasInscricoes = "ProcessoSeletivo.ImportacaoExternaSemHomologacaoDasInscricoes";
 
@@ -64,8 +58,9 @@ public static class ProcessoSeletivoErrorCodes
     /// <summary>A banca que consulta o INEP não está definida entre as bancas de homologação.</summary>
     public const string BancaDaConsultaDoInepAmbigua = "ProcessoSeletivo.BancaDaConsultaDoInepAmbigua";
 
+    public const string NotaDoEnemSemBancaDeImportacao = "ProcessoSeletivo.NotaDoEnemSemBancaDeImportacao";
+
     /// <summary>Mais de uma fase confirma o retorno do INEP da mesma edição do exame.</summary>
-    public const string EdicaoDoExameConsultadaEmMaisDeUmaFase = "ProcessoSeletivo.EdicaoDoExameConsultadaEmMaisDeUmaFase";
 
     /// <summary>Importação externa sem banca de importação de candidatos.</summary>
     public const string ImportacaoExternaSemBancaDeImportacaoDeCandidatos = "ProcessoSeletivo.ImportacaoExternaSemBancaDeImportacaoDeCandidatos";

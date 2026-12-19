@@ -184,6 +184,7 @@ internal static class CausasQueImpedemCongelar
         .. cronograma.ConferirCronogramaExigidoPeloProcesso(configuracao.Identidade.OrigemCandidatos, configuracao.Vagas.HaVagasOfertadas),
         .. ExigenciaDaHomologacaoPorOrigem.Causas(configuracao.Identidade.OrigemCandidatos, cronograma, etapas),
         .. EdicoesDoExameDaHomologacao.Causas(cronograma, configuracao.Coleta.OpcoesDeclaradas),
+        .. PrecedenciaDaImportacaoDoInep.Conferir(cronograma, etapas, configuracao.Coleta.OpcoesDeclaradas).Causas,
         .. cronograma.ConferirCompletude(contexto.FusoInstitucional),
         .. CicloRecursalDoProcesso.Conferir(cronograma, etapas, nomes),
     ];
@@ -202,7 +203,9 @@ internal static class CausasQueImpedemCongelar
         .. QuemJulgaORecurso.InstanciaSuperiorNaoAdmitida(contexto.Cronograma, contexto.Etapas),
         .. ConferenciaDaSegundaInstancia.Conferir(contexto.Cronograma, contexto.Etapas),
         .. ConferenciaDasBancas.ConferirMinimoDeBancasPorTipo(contexto.Cronograma, contexto.Etapas, contexto.Configuracao.Cronograma.ConferenciasDasBancas, contexto.Configuracao.Avaliacao.ConferenciasDasBancas),
-        .. ExigenciaDasBancasDaHomologacao.Causas(contexto.Configuracao.Identidade.OrigemCandidatos, contexto.Cronograma, contexto.Etapas),
+        .. ExigenciaDasBancasDaHomologacao.BancaDeHomologacaoDasInscricoes(contexto.Configuracao.Identidade.OrigemCandidatos, contexto.Cronograma, contexto.Etapas).Causas,
+        .. BancaDaConsultaDoInep.Conferir(contexto.Cronograma, contexto.Etapas).Causas,
+        .. ExigenciaDasBancasDaHomologacao.BancaDeImportacaoDeCandidatos(contexto.Configuracao.Identidade.OrigemCandidatos, contexto.Cronograma, contexto.Etapas).Causas,
         .. ConferenciaDasBancas.ConferirRegrasDeDeliberacao(contexto.Cronograma, contexto.Etapas),
         .. ConferenciaDasBancas.ConferirMinimoDeIntegrantes(contexto.Cronograma, contexto.Etapas, contexto.Cadastros.Corretores),
         .. ConferenciaDasCompetenciasDasBancas.ConferirComPublicos(contexto.Cronograma, contexto.Etapas, contexto.Configuracao.Cronograma.ConferenciasDasBancas,

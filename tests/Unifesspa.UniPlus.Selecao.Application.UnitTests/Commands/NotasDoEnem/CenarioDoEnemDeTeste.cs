@@ -1,7 +1,5 @@
 namespace Unifesspa.UniPlus.Selecao.Application.UnitTests.Commands.NotasDoEnem;
 
-using System.Globalization;
-
 using NSubstitute;
 
 using Unifesspa.UniPlus.Authorization.Contracts;
@@ -58,28 +56,18 @@ internal sealed class CenarioDoEnemDeTeste
 
     private readonly Dictionary<string, FaseCronograma> _fasesQueConsultamOInep = [];
 
-    /// <summary>Cada edição declarada tem a fase que confirma o INEP dela, com uma banca própria.</summary>
+    /// <summary>As edições declaradas usam a banca da etapa da nota.</summary>
     public CenarioDoEnemDeTeste(params string[] edicoesDivulgadas)
         : this(semFormularioDeInscricao: false, edicoesDivulgadas)
     {
     }
 
     public CenarioDoEnemDeTeste(bool semFormularioDeInscricao, params string[] edicoesDivulgadas)
-        : this(semFormularioDeInscricao, edicoesDivulgadas, [])
     {
-    }
-
-    /// <summary>Um certame que declara duas edições, e só a primeira tem fase que consulte o INEP, e portanto banca.</summary>
-    public static CenarioDoEnemDeTeste ComUmaEdicaoSemBanca(string edicaoComBanca, string edicaoSemBanca) =>
-        new(semFormularioDeInscricao: false, [edicaoComBanca], [edicaoSemBanca]);
-
-    private CenarioDoEnemDeTeste(bool semFormularioDeInscricao, string[] edicoesComBanca, string[] edicoesSemBanca)
-    {
-        string[] edicoesDivulgadas = [.. edicoesComBanca, .. edicoesSemBanca];
         EtapaDoEnem = Etapa("Nota do ENEM", "NOTA_ENEM", notaDeOrigemNoEnem: true);
         EtapaSemEnem = Etapa("Prova objetiva", "PROVA_OBJETIVA", notaDeOrigemNoEnem: false);
 
-        ConfiguracaoPublicada configuracao = MontarConfiguracao(semFormularioDeInscricao, edicoesDivulgadas, edicoesComBanca);
+        ConfiguracaoPublicada configuracao = MontarConfiguracao(semFormularioDeInscricao, edicoesDivulgadas);
         (VersaoConfiguracao versao, _) = DivulgacaoDeTeste.VersaoConforme(ProcessoId);
         VersaoId = versao.Id;
         Certame = DivulgacaoDeTeste.Certame(ProcessoId);
@@ -89,27 +77,25 @@ internal sealed class CenarioDoEnemDeTeste
         _configuracao = configuracao;
     }
 
-    /// <summary>A banca que a configuração aponta para consultar o INEP na edição.</summary>
+    /// <summary>A banca da etapa da nota para a edição declarada.</summary>
     public Guid BancaDaEdicao(string edicao) => _fasesQueConsultamOInep[edicao].BancasRequeridas.Single().Id;
 
     private FaseCronograma[] FasesQueConsultamOInep(string[] edicoes)
     {
-        foreach ((string edicao, int ordem) in edicoes.Select(static (edicao, indice) => (edicao, 100 + indice)))
-        {
-            _fasesQueConsultamOInep[edicao] = ConfiguracaoComConsultaAoInepDeTeste.FaseQueConfirmaOInep(
-                $"HOMOLOGACAO_{edicao}", ordem, int.Parse(edicao, CultureInfo.InvariantCulture),
-                [ConfiguracaoComConsultaAoInepDeTeste.BancaDeHomologacao($"homologacao_{edicao}")]);
-        }
-
-        return [.. _fasesQueConsultamOInep.Values];
+        FaseCronograma fase = FaseCronograma.Criar(ChaveLocal.Criar("fase_nota").Value!,
+            OrigensDoTipoDeFaseDeTeste.Da(Guid.CreateVersion7(), "NOTA_INEP", OrigemDataFase.NaExecucao, agrupaEtapas: false, permitePedidoDeReenvio: false, coletaInscricao: false, coletaSolicitacaoIsencao: false),
+            new DecisoesDeCronogramaDaFase(100, DepoisDoEncerramento.AddDays(-30), DepoisDoEncerramento.AddDays(30), UnidadesDeTeste.Ceps),
+            new PublicacoesDaFase([], null), [ConfiguracaoComConsultaAoInepDeTeste.BancaDeImportacao("importacao")]).Value!;
+        foreach (string edicao in edicoes) _fasesQueConsultamOInep[edicao] = fase;
+        return [fase];
     }
 
-    private ConfiguracaoPublicada MontarConfiguracao(bool semFormularioDeInscricao, string[] edicoesDivulgadas, string[] edicoesComBanca)
+    private ConfiguracaoPublicada MontarConfiguracao(bool semFormularioDeInscricao, string[] edicoesDivulgadas)
     {
         (_, ConfiguracaoPublicada modelo) = DivulgacaoDeTeste.VersaoConforme(ProcessoId);
         OpcaoDoDado[] opcoes = [.. edicoesDivulgadas.Select((e, i) => OpcaoDoDado.Criar(EdicaoDoEnem.Dado, e, $"ENEM {e}", i + 1).Value!)];
         return new ConfiguracaoPublicada(
-            new CronogramaDeclarado(ConfiguracaoPublicadaDeTeste.Localidade, null, [.. modelo.Cronograma.CronogramaFases, .. FasesQueConsultamOInep(edicoesComBanca)]),
+            new CronogramaDeclarado(ConfiguracaoPublicadaDeTeste.Localidade, null, [.. modelo.Cronograma.CronogramaFases, .. FasesQueConsultamOInep(edicoesDivulgadas)]),
             new AvaliacaoDeclarada([EtapaDoEnem, EtapaSemEnem], [.. modelo.Avaliacao.CriteriosDesempate], ClassificacaoPelosPesosDoEnem()),
             VagasDoEnem(modelo), new ExigenciasDeclaradas([.. modelo.Exigencias.DocumentosExigidos], []),
             new ColetaDeclarada(ConfiguracaoPublicadaDeTeste.CamposDaColeta([.. modelo.Coleta.Itens], [.. modelo.Coleta.GruposColetados]), [.. modelo.Coleta.GruposColetados], [.. modelo.Coleta.Formularios.Where(f => !semFormularioDeInscricao || f.Codigo != FormularioDeTeste.FormularioDaInscricao)], [], opcoes, [], null),
@@ -129,7 +115,7 @@ internal sealed class CenarioDoEnemDeTeste
     public AtoAutorizadoDaBanca AtoAutorizado(Guid? versaoId = null)
     {
         Guid versao = versaoId ?? VersaoId;
-        FaseCronograma fase = _configuracao.Cronograma.CronogramaFases[0];
+        FaseCronograma fase = _configuracao.Cronograma.CronogramaFases[^1];
         return new(versao, new UnidadeDaFase(fase.Id, Guid.CreateVersion7()), fase.TipoFaseOrigemId,
             VinculosDaBanca.From(fase.Id, Guid.CreateVersion7(), null, versao).Value!);
     }
@@ -174,6 +160,6 @@ internal sealed class CenarioDoEnemDeTeste
 
     private static EtapaProcesso Etapa(string nome, string tipo, bool notaDeOrigemNoEnem) =>
         EtapaProcesso.Criar(Unifesspa.UniPlus.Kernel.Domain.ValueObjects.ChaveLocal.Criar("etapa").Value!,
-            new IdentificacaoDaEtapa(Nome: nome, Carater: CaraterEtapa.Classificatoria, TipoEtapa: TipoEtapaSnapshot.Criar(CadastrosVivos.IdentidadeDe(tipo), tipo, nome, admitePontuacao: true, admiteEliminacao: true, notaDeOrigemNoEnem: notaDeOrigemNoEnem, exigeCorrecaoIndependente: false).Value!, Ordem: 1, FaseCodigo: null),
+            new IdentificacaoDaEtapa(Nome: nome, Carater: CaraterEtapa.Classificatoria, TipoEtapa: TipoEtapaSnapshot.Criar(CadastrosVivos.IdentidadeDe(tipo), tipo, nome, admitePontuacao: true, admiteEliminacao: true, notaDeOrigemNoEnem: notaDeOrigemNoEnem, exigeCorrecaoIndependente: false).Value!, Ordem: 1, FaseCodigo: notaDeOrigemNoEnem ? "NOTA_INEP" : null),
             new DeclaracaoDaAvaliacaoDaEtapa(Peso: 1m, NotaMinima: null, NotaMaxima: 10m, PassoDoLancamento: null, FormaDeAvaliacao: notaDeOrigemNoEnem ? null : FormaDeAvaliacao.Objetiva, RegraConsolidacao: null, EscalaDeAtendimento: null)).Value!;
 }

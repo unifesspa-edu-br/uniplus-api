@@ -12,27 +12,27 @@ using Unifesspa.UniPlus.Selecao.Application.Permissoes;
 public sealed class ResolvedorDoAtoDaBancaDoInep(ConfiguracaoVigenteDoProcesso vigentes, TimeProvider relogio)
 {
     /// <summary>
-    /// O ato da banca para a etapa da nota e a edição, ou nulo quando o processo não existe, não tem versão vigente ou a
+    /// O ato da banca para a etapa da nota, ou nulo quando o processo não existe, não tem versão vigente ou a
     /// configuração não resolve uma só banca. Quem decide trata o nulo como o processo que não existe. Qualquer outra falha ao
     /// ler a configuração vigente (versão do arquivo congelado desconhecida, conteúdo que não se reconstitui) não é ausência: ela
     /// interrompe a requisição como erro do sistema.
     /// </summary>
     /// <exception cref="InvalidOperationException">A configuração vigente existe e não pôde ser lida.</exception>
     public async Task<AtoAutorizadoDaBanca?> ResolverAsync(
-        Guid processoId, Guid etapaDaNotaId, string edicaoCodigo, CancellationToken cancellationToken)
+        Guid processoId, Guid etapaDaNotaId, CancellationToken cancellationToken)
     {
         Result<ConfiguracaoVigente> vigente = await vigentes
             .LerAsync(processoId, relogio.GetUtcNow(), cancellationToken)
             .ConfigureAwait(false);
 
         return vigente.IsSuccess
-            ? AtoAutorizadoDaBanca.DaConsultaAoInep(vigente.Value!, etapaDaNotaId, edicaoCodigo)
+            ? AtoAutorizadoDaBanca.DaConsultaAoInep(vigente.Value!, etapaDaNotaId)
             : AusenciaOuFalhaDeLeitura(vigente.Error!);
     }
 
     /// <summary>
     /// Os contextos em que a banca pode atuar nos atos do INEP no processo, sem apontar edição, etapa nem ocorrência: um por
-    /// banca que alguma fase da versão vigente aponta para consultar o INEP. O processo sem versão vigente não tem contexto,
+    /// banca que alguma etapa da versão vigente aponta para consultar o INEP. O processo sem versão vigente não tem contexto,
     /// e a lista vem vazia. O processo que não existe é recusado.
     /// </summary>
     public async Task<Result<IReadOnlyList<AtoAutorizadoDaBanca>>> ContextosAsync(Guid processoId, CancellationToken cancellationToken)

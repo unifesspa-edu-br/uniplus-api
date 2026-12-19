@@ -231,9 +231,8 @@ public sealed class EnvioAoInepEndpointTests
         doc.RootElement.GetArrayLength().Should().Be(0);
     }
 
-    // A edição que nenhuma banca consulta e a etapa de outro processo não resolvem a banca, e o acesso é decidido antes de ler a
-    // configuração: quem não tem acesso à banca não deve saber o que o processo configura, então a resposta é a do processo inexistente.
-    [Fact(DisplayName = "edição que nenhuma banca consulta e etapa de outro processo respondem 404 como processo inexistente, sem revelar a configuração; leiaute de retorno no envio é 422")]
+    // A edição não prevista é recusada; uma etapa de outro processo continua sem revelar a configuração.
+    [Fact(DisplayName = "edição não prevista e leiaute de retorno são recusados com 422; etapa de outro processo responde 404")]
     public async Task Gerar_EscopoSemBancaResolvida_RespondeComoProcessoInexistente()
     {
         Publicado p = await PublicadoAsync();
@@ -245,7 +244,7 @@ public sealed class EnvioAoInepEndpointTests
         using HttpRequestMessage etapa = Requisicao(
             HttpMethod.Post, $"/api/selecao/processos-seletivos/{p.ProcessoId}/etapas/{Guid.CreateVersion7()}/edicoes-do-enem/{Edicao}/envios-ao-inep", corpo: corpo);
 
-        await ConferirRecusaAsync(client, edicao, HttpStatusCode.NotFound, "uniplus.selecao.processo_seletivo.nao_encontrado");
+        await ConferirRecusaAsync(client, edicao, HttpStatusCode.UnprocessableEntity, "uniplus.selecao.notas_do_enem.edicao_nao_admitida");
         await ConferirRecusaAsync(client, leiaute, HttpStatusCode.UnprocessableEntity, "uniplus.selecao.notas_do_enem.leiaute_indisponivel");
         await ConferirRecusaAsync(client, etapa, HttpStatusCode.NotFound, "uniplus.selecao.processo_seletivo.nao_encontrado");
     }

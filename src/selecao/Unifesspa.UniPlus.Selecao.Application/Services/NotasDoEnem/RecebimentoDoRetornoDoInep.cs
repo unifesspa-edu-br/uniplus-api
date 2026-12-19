@@ -25,16 +25,16 @@ public sealed class RecebimentoDoRetornoDoInep(ImportacaoDasNotasDoEnem importac
         DateTimeOffset agora = registro.Agora;
         Result<EscopoDeNotasDoEnem> escopo = await escopos.ResolverAsync(
             command.ProcessoSeletivoId, command.EtapaProcessoId, command.Edicao,
-            command.VersaoConfiguracaoAutorizadaId, exigeNotaDoEnem: true, cancellationToken).ConfigureAwait(false);
+            command.AtoAutorizado.VersaoConfiguracaoId, exigeNotaDoEnem: true, cancellationToken).ConfigureAwait(false);
         if (escopo.IsFailure)
         {
             return Result<DesfechoDoRecebimento>.ValidationFailure(escopo.Errors);
         }
-        return await DecidirAsync(escopo.Value!, preparada, agora, cancellationToken).ConfigureAwait(false);
+        return await DecidirAsync(escopo.Value!, preparada, command.AtoAutorizado.Fase.FaseId, agora, cancellationToken).ConfigureAwait(false);
     }
 
     private async Task<Result<DesfechoDoRecebimento>> DecidirAsync(EscopoDeNotasDoEnem escopo,
-        ImportacaoDeNotasPreparada preparada, DateTimeOffset agora, CancellationToken cancellationToken)
+        ImportacaoDeNotasPreparada preparada, Guid faseId, DateTimeOffset agora, CancellationToken cancellationToken)
     {
         LoteDeNotasDoEnem? lote = await lotes.ObterImportacaoDoMesmoArquivoAsync(escopo.ProcessoSeletivoId,
             escopo.EtapaProcessoId, escopo.EdicaoCodigo, preparada.ArquivoHash, cancellationToken).ConfigureAwait(false);
@@ -46,15 +46,17 @@ public sealed class RecebimentoDoRetornoDoInep(ImportacaoDasNotasDoEnem importac
         SituacaoDoArquivoNaParte situacao = lote is null ? SituacaoDoArquivoNaParte.NuncaImportado
             : recebimento is null ? SituacaoDoArquivoNaParte.ImportadoSemRecebimentoNaParte : SituacaoDoArquivoNaParte.JaRecebidoNaParte;
         EfeitoDoRecebimentoDoRetorno efeito = DecisaoDoRecebimentoDoRetorno.Decidir(situacao, envioEhAtual);
-        List<FieldError> recusas = ConferirRecusas(escopo, agora, efeito);
+        List<FieldError> recusas = ConferirRecusas(escopo, faseId, agora, efeito);
         EstadoDoRetorno estado = new(lote, recebimento, efeito, envioEhAtual);
         return recusas.Count > 0 ? Result<DesfechoDoRecebimento>.ValidationFailure(recusas)
             : await RegistrarAsync(escopo, preparada, agora, estado, cancellationToken).ConfigureAwait(false);
     }
 
-    private List<FieldError> ConferirRecusas(EscopoDeNotasDoEnem escopo, DateTimeOffset agora, EfeitoDoRecebimentoDoRetorno efeito)
+    private List<FieldError> ConferirRecusas(EscopoDeNotasDoEnem escopo, Guid faseId, DateTimeOffset agora, EfeitoDoRecebimentoDoRetorno efeito)
     {
         List<FieldError> recusas = [];
+        if (ResolvedorDoEscopoDeNotasDoEnem.ConferirPeriodoDaFase(escopo, faseId, agora) is { } periodo)
+            recusas.Add(new FieldError(null, periodo));
         if (ResolvedorDoEscopoDeNotasDoEnem.ConferirInscricoesEncerradas(escopo, agora, fuso) is { } encerramento)
         {
             recusas.Add(new FieldError(null, encerramento));

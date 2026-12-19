@@ -47,19 +47,37 @@ internal static partial class ProcessoSeletivoPublicavelSeeder
     /// <summary>A fase que coleta a inscrição, agrupa as etapas e publica o resultado que homologa as inscrições.</summary>
     internal static FaseCronograma FaseDeResultadoFinal(OpcoesDoProcessoSeletivoPublicavel opcoes, Dictionary<string, ReferenciaRegra>? regras = null) => FaseCronograma.Criar(Unifesspa.UniPlus.Kernel.Domain.ValueObjects.ChaveLocal.Criar("fase_resultado_final").Value!,
         OrigensDoTipoDeFaseDeTeste.Da(
-            origemId: opcoes.OrigemDaFaseDeResultado ?? Guid.CreateVersion7(), codigo: "RESULTADO_FINAL", origemData: OrigemDataFase.NoEdital, agrupaEtapas: !opcoes.SemEtapas, permitePedidoDeReenvio: false, coletaInscricao: opcoes.ComInscricaoNaFaseDeResultado || (opcoes.Origem == OrigemCandidatos.InscricaoPropria && !opcoes.ComDadosDaInscricao),
+            origemId: opcoes.OrigemDaFaseDeResultado ?? Guid.CreateVersion7(), codigo: "RESULTADO_FINAL", origemData: OrigemDataFase.NoEdital, agrupaEtapas: !opcoes.SemEtapas && !opcoes.ConfirmaORetornoDoInep, permitePedidoDeReenvio: false, coletaInscricao: !opcoes.ConfirmaORetornoDoInep && (opcoes.ComInscricaoNaFaseDeResultado || (opcoes.Origem == OrigemCandidatos.InscricaoPropria && !opcoes.ComDadosDaInscricao)),
             coletaSolicitacaoIsencao: opcoes.ColetaSolicitacaoIsencao),
         new DecisoesDeCronogramaDaFase(
-            Ordem: opcoes.OrdemDaFaseDeResultado, Inicio: opcoes.InicioDaFaseDeResultado ?? new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero), Fim: opcoes.FimDasInscricoes ?? new DateTimeOffset(2026, 1, 31, 0, 0, 0, TimeSpan.Zero), UnidadeResponsavel: opcoes.UnidadeResponsavel ?? UnidadesDeTeste.Ceps),
+            Ordem: opcoes.ConfirmaORetornoDoInep ? 3 : opcoes.OrdemDaFaseDeResultado, Inicio: opcoes.ConfirmaORetornoDoInep && !opcoes.ImportacaoDoInepJaEncerrada ? new DateTimeOffset(2101, 1, 1, 0, 0, 0, TimeSpan.Zero) : opcoes.InicioDaFaseDeResultado ?? new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero), Fim: opcoes.ConfirmaORetornoDoInep && !opcoes.ImportacaoDoInepJaEncerrada ? new DateTimeOffset(2101, 1, 31, 0, 0, 0, TimeSpan.Zero) : opcoes.FimDasInscricoes ?? new DateTimeOffset(2026, 1, 31, 0, 0, 0, TimeSpan.Zero), UnidadeResponsavel: opcoes.UnidadeResponsavel ?? UnidadesDeTeste.Ceps),
         PublicacoesDaFaseDeResultado(opcoes, regras),
         bancasRequeridas: BancasDaFaseDeResultado(opcoes)).Value!;
 
     private static FaseCronograma[] FasesDoCronograma(OpcoesDoProcessoSeletivoPublicavel opcoes, Dictionary<string, ReferenciaRegra> regras)
     {
-        FaseCronograma[] fases = [FaseDeResultadoFinal(opcoes, regras), .. opcoes.FasesAdicionais];
+        FaseCronograma[] fases = [FaseDeResultadoFinal(opcoes, regras), .. FasesDoInep(opcoes), .. opcoes.FasesAdicionais];
 
         return [.. fases, .. FaseDeInscricaoDoProcesso(opcoes, fases)];
     }
+
+    private static IEnumerable<FaseCronograma> FasesDoInep(OpcoesDoProcessoSeletivoPublicavel opcoes)
+    {
+        if (!opcoes.ConfirmaORetornoDoInep)
+            yield break;
+        if (opcoes.Origem == OrigemCandidatos.InscricaoPropria)
+            yield return FormularioDeTeste.FaseDeInscricao(1, new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero),
+                opcoes.FimDasInscricoes ?? new DateTimeOffset(2026, 1, 31, 0, 0, 0, TimeSpan.Zero), comPublicacao: false);
+        yield return FaseDeImportacaoDoInep(opcoes.ImportacaoDoInepJaEncerrada);
+    }
+
+    internal static FaseCronograma FaseDeImportacaoDoInep(bool encerrada = false) => FaseCronograma.Criar(
+        ChaveLocal.Criar("fase_importacao_inep").Value!,
+        OrigensDoTipoDeFaseDeTeste.Da(Guid.CreateVersion7(), "IMPORTACAO_NOTAS_INEP", OrigemDataFase.NoEdital,
+            agrupaEtapas: true, permitePedidoDeReenvio: false, coletaInscricao: false, coletaSolicitacaoIsencao: false),
+        new DecisoesDeCronogramaDaFase(2, new DateTimeOffset(2020, 1, 1, 0, 0, 0, TimeSpan.Zero),
+            new DateTimeOffset(encerrada ? 2025 : 2100, 12, 31, 0, 0, 0, TimeSpan.Zero), UnidadesDeTeste.Ceps),
+        new PublicacoesDaFase([], null), [BancasDeTeste.DaFase(TipoDeBanca.ImportacaoDasNotasDoInep)]).Value!;
 
     /// <summary>
     /// A fase de código INSCRICAO, que o catálogo dá como o ponto em que os dados da inscrição ficam conhecidos: só o processo cujo
@@ -129,7 +147,7 @@ internal static partial class ProcessoSeletivoPublicavelSeeder
     private static List<BancaRequerida> BancasDaFaseDeResultado(OpcoesDoProcessoSeletivoPublicavel opcoes) =>
     [
         BancasDeTeste.DaHomologacaoDasInscricoesDaFase(),
-        .. opcoes.ComBancaDeImportacaoDasNotas ? [BancasDeTeste.DaFase(TipoDeBanca.ImportacaoDasNotasDoInep)] : Array.Empty<BancaRequerida>(),
+        .. opcoes.ComBancaDeImportacaoDasNotas && !opcoes.ConfirmaORetornoDoInep ? [BancasDeTeste.DaFase(TipoDeBanca.ImportacaoDasNotasDoInep)] : Array.Empty<BancaRequerida>(),
         .. opcoes.ComBancaDeImportacaoDeCandidatos ? [BancasDeTeste.DaFase(TipoDeBanca.ImportacaoDeCandidatos)] : Array.Empty<BancaRequerida>(),
         .. opcoes.ComCicloDeRecurso ? [BancasDeTeste.DeRecursosDaFase()] : Array.Empty<BancaRequerida>(),
     ];
@@ -274,7 +292,7 @@ internal static partial class ProcessoSeletivoPublicavelSeeder
     {
         Result etapasResult = processo.DefinirEtapas([
             EtapaProcesso.Criar(Unifesspa.UniPlus.Kernel.Domain.ValueObjects.ChaveLocal.Criar("etapa_prova_objetiva").Value!,
-                new IdentificacaoDaEtapa(Nome: "Prova Objetiva", Carater: CaraterEtapa.Classificatoria, TipoEtapa: TipoEtapaSnapshot.Criar(Guid.CreateVersion7(), "PROVA_OBJETIVA", "Prova Objetiva", admitePontuacao: true, admiteEliminacao: true, notaDeOrigemNoEnem: false, exigeCorrecaoIndependente: false).Value!, Ordem: 1, FaseCodigo: "RESULTADO_FINAL"),
+                new IdentificacaoDaEtapa(Nome: "Prova Objetiva", Carater: CaraterEtapa.Classificatoria, TipoEtapa: TipoEtapaSnapshot.Criar(Guid.CreateVersion7(), "PROVA_OBJETIVA", "Prova Objetiva", admitePontuacao: true, admiteEliminacao: true, notaDeOrigemNoEnem: false, exigeCorrecaoIndependente: false).Value!, Ordem: 1, FaseCodigo: opcoes.ConfirmaORetornoDoInep ? "IMPORTACAO_NOTAS_INEP" : "RESULTADO_FINAL"),
                 new DeclaracaoDaAvaliacaoDaEtapa(Peso: 1m, NotaMinima: null, NotaMaxima: 10m, PassoDoLancamento: null, FormaDeAvaliacao: FormaDeAvaliacao.Objetiva, RegraConsolidacao: null, EscalaDeAtendimento: null)).Value!,
             .. opcoes.EtapasAdicionais,
         ], new([]));
@@ -307,6 +325,7 @@ internal sealed record OpcoesDoProcessoSeletivoPublicavel
 
     /// <summary>A regra de homologação confirma o retorno do INEP, que só vale em processo com etapa de nota do ENEM: vale para quem classifica pelo ENEM ou, com isto, para quem declara a etapa do ENEM por conta própria.</summary>
     public bool ComConfirmacaoDoInep { get; init; }
+    public bool ImportacaoDoInepJaEncerrada { get; init; }
 
     internal bool ConfirmaORetornoDoInep => ClassificacaoPeloEnem || ComConfirmacaoDoInep;
 

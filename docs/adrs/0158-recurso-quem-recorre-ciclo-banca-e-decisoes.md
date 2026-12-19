@@ -443,3 +443,20 @@ Nas Emendas 10 e 12, a referência à mesma trava do processo é substituída pe
 ## Emenda 21 (2026-12-18) — prazo de recurso limitado ao período coberto
 
 A contagem do prazo de recurso só classifica datas dentro do período coberto pelo calendário congelado; fora dele, a divulgação é recusada e nenhum prazo é aberto. A decisão está na Emenda 21 da [ADR-0109](0109-envelope-canonico-v2-do-congelamento.md).
+
+## Emenda 22 (2026-12-18) — período da fase nos atos do INEP e importação antes da homologação das inscrições
+
+**Contexto.** A Emenda 20 faz a banca de importação das notas do INEP operar pela etapa da nota do ENEM, sem depender da homologação das inscrições. Faltava dizer quando os atos valem, o que a consulta pode fazer fora desse período e como a homologação das inscrições, quando existe, convive com a importação.
+
+**Decisão.** Esta emenda completa a Emenda 20.
+
+- **Período da fase.** Gerar o envio ao INEP, baixar o arquivo e importar o retorno valem só dentro do período publicado da fase da banca de importação. O fim pertence ao período. Fase sem início ou sem fim não admite esses atos. A recusa usa o código `uniplus.selecao.notas_do_enem.fora_do_periodo_da_fase` e vem antes da recusa de inscrições em andamento. A regra fica num único ponto, usado pelos três atos.
+- **Consulta fora do período.** A banca de importação pode consultar envios, retornos, notas e conflitos fora do período da fase (decisão do líder técnico de 18/12/2026). Só gerar, baixar e importar dependem do período.
+- **Edição do exame.** A edição que a etapa não prevê é recusada com `uniplus.selecao.notas_do_enem.edicao_nao_admitida`, resposta 422, em todos os atos e consultas por edição. A resposta 404 fica para processo, etapa ou recurso que não existe. Como o contrato dessas rotas não está em uso na produção, a mudança não pede versão nova da rota (ADR-0028).
+- **Banca ausente ou repetida.** A etapa da nota do ENEM sem banca de importação das notas do INEP, na etapa ou na fase dela, é recusada na publicação e na retificação com `uniplus.selecao.processo_seletivo.nota_do_enem_sem_banca_de_importacao`. Mais de uma banca continua recusada com `uniplus.selecao.processo_seletivo.banca_da_consulta_do_inep_ambigua`.
+- **Importação antes da homologação das inscrições.** Quando a regra de homologação declara condição de resultado no retorno do INEP, a fase que importa as notas da edição termina estritamente antes do início da fase que homologa; não há sobreposição nem início simultâneo. Cada condição que descumpre é recusada com `uniplus.selecao.homologacao_das_inscricoes.fase_de_importacao_do_inep_nao_anterior`, apontando a condição. Duas fases que leem a mesma edição depois da mesma fase que importa são aceitas.
+- **Homologação opcional na inscrição própria.** A inscrição própria, com ou sem nota do ENEM, pode ser publicada sem fase que homologa as inscrições, e a confirmação do INEP deixa de ser exigida entre as condições. A importação externa de candidatos continua exigindo a fase e o ciclo de recurso. A condição do INEP continua recusada quando o processo não usa a nota do ENEM.
+
+**Consequências.** Saem os códigos `inscricao_propria_sem_homologacao_das_inscricoes`, `importacao_de_exame_sem_homologacao_das_inscricoes`, `confirmacao_do_inep_ausente` e `edicao_do_exame_consultada_em_mais_de_uma_fase`, com emissores, testes e catálogo. A implantação na produção acompanha a retificação dos processos já publicados que tenham homologação das inscrições com condição do INEP, para que a fase que importa passe a terminar antes da que homologa.
+
+**Referências.** [api#3958](https://github.com/unifesspa-edu-br/uniplus-api/issues/3958), [api#2322](https://github.com/unifesspa-edu-br/uniplus-api/issues/2322), [uniplus-developers#975](https://github.com/unifesspa-edu-br/uniplus-developers/issues/975).

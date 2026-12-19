@@ -168,7 +168,7 @@ internal sealed class CenarioDaPublicacaoDoRascunho(CascadingFixture fixture, Cl
             Nome = $"Origem do documento {Guid.CreateVersion7()}",
             UnidadeAdministradoraOrigemId = UnidadesDeTeste.Ceps.OrigemId,
             ComDadosDaInscricao = true,
-            FasesAdicionais = [FaseDeInscricaoNoMesmoMomento()],
+            FasesAdicionais = comNotaDoEnem ? [] : [FaseDeInscricaoNoMesmoMomento()],
             ComCicloDeRecurso = comCicloDeRecurso,
         };
 

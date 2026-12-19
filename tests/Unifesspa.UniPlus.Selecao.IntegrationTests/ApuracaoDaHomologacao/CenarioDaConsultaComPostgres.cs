@@ -35,9 +35,9 @@ internal sealed class CenarioDaConsultaComPostgres(AsyncServiceScope escopo,
 
     public static async Task<CenarioDaConsultaComPostgres> CriarAsync(CascadingFixture fixture, DateTimeOffset? fimDasInscricoes = null)
     {
-        ProcessoDoEnemPublicadoDeTeste.Publicado processo = await ProcessoDoEnemPublicadoDeTeste.SemearEPublicarAsync(fixture, fimDasInscricoes);
+        ProcessoDoEnemPublicadoDeTeste.Publicado processo = await ProcessoDoEnemPublicadoDeTeste.SemearEPublicarAsync(fixture, fimDasInscricoes, importacaoDoInepJaEncerrada: true);
         AsyncServiceScope escopo = fixture.Factory.Services.CreateAsyncScope();
-        AtoAutorizadoDaBanca ato = await ProcessoDoEnemPublicadoDeTeste.AtoDaBancaAsync(escopo.ServiceProvider, processo.ProcessoId);
+        AtoAutorizadoDaBanca ato = await CenarioDaRegraVazia.AtoAsync(escopo.ServiceProvider, processo.ProcessoId);
         return new(escopo, processo, ato);
     }
 

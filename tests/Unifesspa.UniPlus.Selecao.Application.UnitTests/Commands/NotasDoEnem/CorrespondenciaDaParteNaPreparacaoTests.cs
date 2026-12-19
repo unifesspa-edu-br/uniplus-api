@@ -43,7 +43,7 @@ public sealed class CorrespondenciaDaParteNaPreparacaoTests
     private static IndiceCegoDoCpf Indice(string cpf) => IndiceCegoDoCpf.De(Encoding.UTF8.GetBytes($"indice:{cpf}"));
 
     private ImportarNotasDoEnemCommand Comando(params int[] pessoas) => new(_cenario.ProcessoId, _cenario.EtapaDoEnem.Id,
-        "2025", _cenario.VersaoId, "INEP_ENEM_RETORNO", "v1", Bytes([.. pessoas.Select((p, i) => Linha(PersonasDeTeste.Candidatas[p], i + 1))]),
+        "2025", _cenario.AtoAutorizado(), "INEP_ENEM_RETORNO", "v1", Bytes([.. pessoas.Select((p, i) => Linha(PersonasDeTeste.Candidatas[p], i + 1))]),
         new(_envio.Id.ToString(), "1"));
 
     private Task<Result<ImportacaoDeNotasPreparada>> Preparar(ImportarNotasDoEnemCommand comando) =>

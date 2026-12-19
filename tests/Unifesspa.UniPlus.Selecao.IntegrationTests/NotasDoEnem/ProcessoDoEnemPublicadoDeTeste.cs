@@ -54,9 +54,9 @@ internal static class ProcessoDoEnemPublicadoDeTeste
     /// sem conta própria autenticam.
     /// </summary>
     /// <param name="fimDasInscricoes">O fim das inscrições; sem ele, o período já terminou.</param>
-    public static async Task<Publicado> SemearEPublicarAsync(CascadingFixture fixture, DateTimeOffset? fimDasInscricoes = null)
+    public static async Task<Publicado> SemearEPublicarAsync(CascadingFixture fixture, DateTimeOffset? fimDasInscricoes = null, bool importacaoDoInepJaEncerrada = false)
     {
-        Publicado publicado = await SemearEPublicarSemDesignacaoAsync(fixture, fimDasInscricoes);
+        Publicado publicado = await SemearEPublicarSemDesignacaoAsync(fixture, fimDasInscricoes, importacaoDoInepJaEncerrada);
         await DesignarAsync(fixture, publicado.ProcessoId, PresidenteDeTeste, FuncaoNaBanca.Presidencia);
         return publicado;
     }
@@ -80,13 +80,13 @@ internal static class ProcessoDoEnemPublicadoDeTeste
     /// ao mesmo tempo, então o teste que escolhe quem preside parte de um processo em que a presidência está livre.
     /// </summary>
     /// <param name="fimDasInscricoes">O fim das inscrições; sem ele, o período já terminou.</param>
-    public static async Task<Publicado> SemearEPublicarSemDesignacaoAsync(CascadingFixture fixture, DateTimeOffset? fimDasInscricoes = null)
+    public static async Task<Publicado> SemearEPublicarSemDesignacaoAsync(CascadingFixture fixture, DateTimeOffset? fimDasInscricoes = null, bool importacaoDoInepJaEncerrada = false)
     {
         ArgumentNullException.ThrowIfNull(fixture);
 
         await TiposDeAtoSeeder.SemearAsync(fixture.Factory.Services);
 
-        (Publicado publicado, Guid documentoId) = await SemearProcessoAsync(fixture, fimDasInscricoes);
+        (Publicado publicado, Guid documentoId) = await SemearProcessoAsync(fixture, fimDasInscricoes, importacaoDoInepJaEncerrada);
 
         using HttpClient client = fixture.Factory.CreateClient();
         await PublicarEConferirAsync(client, publicado.ProcessoId, documentoId);
@@ -110,8 +110,16 @@ internal static class ProcessoDoEnemPublicadoDeTeste
 
         await using AsyncServiceScope scope = fixture.Factory.Services.CreateAsyncScope();
         AtoAutorizadoDaBanca ato = await AtoDaBancaAsync(scope.ServiceProvider, processoId);
-        PortariaDeDesignacao portaria = PortariaDeDesignacao.Criar(processoId, Guid.CreateVersion7().ToString("N")).Value!;
-        DesignacaoNaBanca designacao = Designada(ato, portaria, (pessoa, funcao, titularidade), de, ate);
+        return await DesignarAsync(fixture, (processoId, ato), pessoa, funcao, titularidade, de, ate);
+    }
+
+    public static async Task<DesignacaoNaBanca> DesignarAsync(
+        CascadingFixture fixture, (Guid ProcessoId, AtoAutorizadoDaBanca Ato) contexto, PessoaDaBanca pessoa, FuncaoNaBanca funcao,
+        TitularidadeNaBanca titularidade = TitularidadeNaBanca.Titular, DateTimeOffset? de = null, DateTimeOffset? ate = null)
+    {
+        await using AsyncServiceScope scope = fixture.Factory.Services.CreateAsyncScope();
+        PortariaDeDesignacao portaria = PortariaDeDesignacao.Criar(contexto.ProcessoId, Guid.CreateVersion7().ToString("N")).Value!;
+        DesignacaoNaBanca designacao = Designada(contexto.Ato, portaria, (pessoa, funcao, titularidade), de, ate);
         await GravarAsync(scope.ServiceProvider.GetRequiredService<UniPlusDbContext>(), portaria, designacao);
         return designacao;
     }
@@ -134,14 +142,14 @@ internal static class ProcessoDoEnemPublicadoDeTeste
         return designacao;
     }
 
-    /// <summary>O ato da banca que a API resolve para o processo, a etapa do ENEM e a edição do teste: o mesmo que o filtro da rota autoriza.</summary>
+    /// <summary>O ato da banca que a API resolve para o processo e a etapa do ENEM: o mesmo que o filtro da rota autoriza.</summary>
     public static async Task<AtoAutorizadoDaBanca> AtoDaBancaAsync(IServiceProvider servicos, Guid processoId)
     {
         UniPlusDbContext db = servicos.GetRequiredService<UniPlusDbContext>();
         Guid etapaId = await db.Set<EtapaProcesso>().AsNoTracking().Where(e => e.ProcessoSeletivoId == processoId).Select(e => e.Id).SingleAsync();
         AtoAutorizadoDaBanca? ato = await servicos.GetRequiredService<ResolvedorDoAtoDaBancaDoInep>()
-            .ResolverAsync(processoId, etapaId, Edicao, CancellationToken.None);
-        ato.Should().NotBeNull("o processo publicado declara a banca que consulta o INEP na edição do teste");
+            .ResolverAsync(processoId, etapaId, CancellationToken.None);
+        ato.Should().NotBeNull("o processo publicado declara a banca de importação das notas do INEP na etapa do ENEM");
         return ato!;
     }
 
@@ -154,7 +162,7 @@ internal static class ProcessoDoEnemPublicadoDeTeste
 
     }
 
-    private static async Task<(Publicado Publicado, Guid DocumentoId)> SemearProcessoAsync(CascadingFixture fixture, DateTimeOffset? fimDasInscricoes)
+    private static async Task<(Publicado Publicado, Guid DocumentoId)> SemearProcessoAsync(CascadingFixture fixture, DateTimeOffset? fimDasInscricoes, bool importacaoDoInepJaEncerrada)
     {
         Guid etapaDoEnem = Guid.Empty;
         Guid ofertaTecnologica = Guid.CreateVersion7();
@@ -162,7 +170,7 @@ internal static class ProcessoDoEnemPublicadoDeTeste
         await using AsyncServiceScope scope = fixture.Factory.Services.CreateAsyncScope();
         UniPlusDbContext db = scope.ServiceProvider.GetRequiredService<UniPlusDbContext>();
         Dictionary<string, ReferenciaRegra> regras = await RegrasAsync(db);
-        (ProcessoSeletivo processo, DocumentoAPublicar documento) = await ProcessoSeletivoPublicavelSeeder.SemearAsync(db, new OpcoesDoProcessoSeletivoPublicavel { Nome = $"PS Medicina notas do ENEM {Guid.CreateVersion7()}", Complementar = p => etapaDoEnem = ConfigurarEnem(p, DistribuicaoDasDuasOfertas(ofertaTecnologica, ofertaHumanistica, regras), regras), FimDasInscricoes = fimDasInscricoes, ComBancaDeImportacaoDasNotas = true, ComConfirmacaoDoInep = true, EdicaoDoExameDaRegraDeHomologacao = int.Parse(Edicao, CultureInfo.InvariantCulture), UnidadeAdministradoraOrigemId = UnidadesDeTeste.Ceps.OrigemId });
+        (ProcessoSeletivo processo, DocumentoAPublicar documento) = await ProcessoSeletivoPublicavelSeeder.SemearAsync(db, new OpcoesDoProcessoSeletivoPublicavel { Nome = $"PS Medicina notas do ENEM {Guid.CreateVersion7()}", Complementar = p => etapaDoEnem = ConfigurarEnem(p, DistribuicaoDasDuasOfertas(ofertaTecnologica, ofertaHumanistica, regras), regras), FimDasInscricoes = fimDasInscricoes, ComBancaDeImportacaoDasNotas = true, ComConfirmacaoDoInep = true, ImportacaoDoInepJaEncerrada = importacaoDoInepJaEncerrada, EdicaoDoExameDaRegraDeHomologacao = int.Parse(Edicao, CultureInfo.InvariantCulture), UnidadeAdministradoraOrigemId = UnidadesDeTeste.Ceps.OrigemId });
         return (new Publicado(processo.Id, etapaDoEnem, ofertaTecnologica, ofertaHumanistica), documento.Id);
     }
 
@@ -197,7 +205,7 @@ internal static class ProcessoDoEnemPublicadoDeTeste
     private static Guid ConfigurarEnem(ProcessoSeletivo processo, ConfiguracaoDistribuicaoVagas[] distribuicao, Dictionary<string, ReferenciaRegra> regras)
     {
         EtapaProcesso etapa = EtapaProcesso.Criar(Unifesspa.UniPlus.Kernel.Domain.ValueObjects.ChaveLocal.Criar("etapa").Value!,
-            new IdentificacaoDaEtapa(Nome: "Nota do ENEM", Carater: CaraterEtapa.Classificatoria, TipoEtapa: TipoEtapaSnapshot.Criar(Guid.CreateVersion7(), "NOTA_ENEM", "Nota do ENEM", admitePontuacao: true, admiteEliminacao: true, notaDeOrigemNoEnem: true, exigeCorrecaoIndependente: false).Value!, Ordem: 1, FaseCodigo: "RESULTADO_FINAL"),
+            new IdentificacaoDaEtapa(Nome: "Nota do ENEM", Carater: CaraterEtapa.Classificatoria, TipoEtapa: TipoEtapaSnapshot.Criar(Guid.CreateVersion7(), "NOTA_ENEM", "Nota do ENEM", admitePontuacao: true, admiteEliminacao: true, notaDeOrigemNoEnem: true, exigeCorrecaoIndependente: false).Value!, Ordem: 1, FaseCodigo: "IMPORTACAO_NOTAS_INEP"),
             new DeclaracaoDaAvaliacaoDaEtapa(Peso: 1m, NotaMinima: null, NotaMaxima: null, PassoDoLancamento: null, FormaDeAvaliacao: null, RegraConsolidacao: null, EscalaDeAtendimento: null)).Value!;
         DefinirClassificacao(processo, regras);
 

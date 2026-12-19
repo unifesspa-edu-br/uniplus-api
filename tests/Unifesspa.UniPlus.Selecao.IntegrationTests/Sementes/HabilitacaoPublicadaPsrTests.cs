@@ -48,23 +48,24 @@ public sealed partial class AplicarModelosPsrMedicina2027Tests
     {
         await using AsyncServiceScope escopo = _fixture.Factory.Services.CreateAsyncScope();
         UniPlusDbContext db = escopo.ServiceProvider.GetRequiredService<UniPlusDbContext>();
-        TipoProcessoSnapshot tipo = TipoDeProcessoRegular();
         DateTimeOffset inicio = DateTimeOffset.UtcNow.AddDays(10);
-        (ProcessoSeletivo processo, DocumentoAPublicar documento) = await ProcessoSeletivoPublicavelSeeder.SemearAsync(db, new OpcoesDoProcessoSeletivoPublicavel
-        {
-            Nome = $"Medicina 2027 {Guid.CreateVersion7()}",
-            Tipo = tipo,
-            ClassificacaoPeloEnem = true,
-            ComBancaDeImportacaoDasNotas = true,
-            ComDadosDaInscricao = true,
-            OrdemDaFaseDeResultado = 2,
-            InicioDaFaseDeResultado = inicio.AddDays(20),
-            FimDasInscricoes = inicio.AddDays(21),
-            FasesAdicionais = [FasePublicavel("INSCRICAO", 1, inicio), FasePublicavel("HABILITACAO", 3, inicio.AddDays(30))],
-            Complementar = DefinirFormulariosNasFases,
-        });
+        (ProcessoSeletivo processo, DocumentoAPublicar documento) = await ProcessoSeletivoPublicavelSeeder.SemearAsync(db, OpcoesDoProcesso(inicio));
         return (processo.Id, documento.Id);
     }
+
+    private static OpcoesDoProcessoSeletivoPublicavel OpcoesDoProcesso(DateTimeOffset inicio) => new()
+    {
+        Nome = $"Medicina 2027 {Guid.CreateVersion7()}",
+        Tipo = TipoDeProcessoRegular(),
+        ClassificacaoPeloEnem = true,
+        ComBancaDeImportacaoDasNotas = true,
+        ComDadosDaInscricao = true,
+        OrdemDaFaseDeResultado = 2,
+        InicioDaFaseDeResultado = inicio.AddDays(20),
+        FimDasInscricoes = inicio.AddDays(21),
+        FasesAdicionais = [FasePublicavel("HABILITACAO", 4, new DateTimeOffset(2101, 2, 1, 0, 0, 0, TimeSpan.Zero))],
+        Complementar = DefinirFormulariosNasFases,
+    };
 
     private static TipoProcessoSnapshot TipoDeProcessoRegular() =>
         TipoProcessoSnapshot.Criar(SementePsrMedicina2027.TipoProcessoId,

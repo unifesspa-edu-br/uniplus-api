@@ -46,7 +46,7 @@ internal static class ExemploDeProcessoSeletivoCronograma
     /// Fase 1: coleta inscrição e publica um ato SEM papel — o comunicado de abertura não é
     /// resultado, e publicá-lo não torna a fase produtora.
     /// </summary>
-    internal static FaseCronograma FaseInscricao(int variante = 0) => FaseCronograma.Reidratar(ChaveLocal.Criar("fase_inscricao").Value!,
+    internal static FaseCronograma FaseInscricao(int variante = 0, bool comBancasExigidasNaPublicacao = false) => FaseCronograma.Reidratar(ChaveLocal.Criar("fase_inscricao").Value!,
         id: new Guid($"6666aaaa-000{variante:x}-4000-8000-000000000001"),
         OrigensDoTipoDeFaseDeTeste.Da(
             origemId: new Guid("4444dddd-0000-4000-8000-000000000001"), codigo: "INSCRICAO", origemData: OrigemDataFase.NoEdital, agrupaEtapas: false, permitePedidoDeReenvio: true,
@@ -54,7 +54,7 @@ internal static class ExemploDeProcessoSeletivoCronograma
         new DecisoesDeCronogramaDaFase(
             Ordem: 1, Inicio: new DateTimeOffset(2026, 3, 2, 0, 0, 0, TimeSpan.Zero), Fim: FimDasInscricoes, UnidadeResponsavel: UnidadesDeTeste.Ceps),
         new PublicacoesDaFase(Produtos: [ProdutoDaFase.Reidratar(ProdutoId(1, 1, variante), "COMUNICADO_INSCRICOES", null)], RegraRecurso: null),
-        bancasRequeridas: []);
+        bancasRequeridas: comBancasExigidasNaPublicacao ? [BancasDeTeste.DaFase(TipoDeBanca.ImportacaoDasNotasDoInep)] : []);
 
     /// <summary>
     /// Fase 2: agrupa as três etapas, publica DOIS produtos preliminares — gabarito e

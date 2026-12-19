@@ -29,9 +29,9 @@ public sealed class PrivacidadeDaConsultaComPostgresTests(CascadingFixture fixtu
     [InlineData("/identificadores")]
     public async Task Consultar_InscricaoEnviada_NaoExpoeNomeOuCpf(string sufixo)
     {
-        ProcessoDoEnemPublicadoDeTeste.Publicado processo = await ProcessoDoEnemPublicadoDeTeste.SemearEPublicarAsync(fixture);
+        ProcessoDoEnemPublicadoDeTeste.Publicado processo = await ProcessoDoEnemPublicadoDeTeste.SemearEPublicarAsync(fixture, importacaoDoInepJaEncerrada: true);
         await using AsyncServiceScope escopo = fixture.Factory.Services.CreateAsyncScope();
-        AtoAutorizadoDaBanca ato = await ProcessoDoEnemPublicadoDeTeste.AtoDaBancaAsync(escopo.ServiceProvider, processo.ProcessoId);
+        AtoAutorizadoDaBanca ato = await CenarioDaRegraVazia.AtoAsync(escopo.ServiceProvider, processo.ProcessoId);
         Guid inscricao = await InscreverAsync(escopo.ServiceProvider, processo, ato.VersaoConfiguracaoId);
         string pessoa = await AcessoDaConsultaDeTeste.ConcederAsync(fixture, processo.ProcessoId);
         using HttpClient cliente = fixture.Factory.CreateClient();
@@ -50,9 +50,9 @@ public sealed class PrivacidadeDaConsultaComPostgresTests(CascadingFixture fixtu
     [InlineData("/identificadores", true)]
     public async Task Consultar_PermissaoDeParecer_ControlaAcesso(string sufixo, bool permitida)
     {
-        ProcessoDoEnemPublicadoDeTeste.Publicado processo = await ProcessoDoEnemPublicadoDeTeste.SemearEPublicarAsync(fixture);
+        ProcessoDoEnemPublicadoDeTeste.Publicado processo = await ProcessoDoEnemPublicadoDeTeste.SemearEPublicarAsync(fixture, importacaoDoInepJaEncerrada: true);
         await using AsyncServiceScope escopo = fixture.Factory.Services.CreateAsyncScope();
-        AtoAutorizadoDaBanca ato = await ProcessoDoEnemPublicadoDeTeste.AtoDaBancaAsync(escopo.ServiceProvider, processo.ProcessoId);
+        AtoAutorizadoDaBanca ato = await CenarioDaRegraVazia.AtoAsync(escopo.ServiceProvider, processo.ProcessoId);
         Guid inscricao = await InscreverAsync(escopo.ServiceProvider, processo, ato.VersaoConfiguracaoId);
         string pessoa = await AcessoDaConsultaDeTeste.ConcederAsync(fixture, processo.ProcessoId, permitida);
         using HttpClient cliente = fixture.Factory.CreateClient();

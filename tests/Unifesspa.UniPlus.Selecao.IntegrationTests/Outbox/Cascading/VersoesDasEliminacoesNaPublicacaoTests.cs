@@ -45,7 +45,6 @@ public sealed class VersoesDasEliminacoesNaPublicacaoTests(CascadingFixture fixt
             OrdemDaFaseDeResultado = 2,
             InicioDaFaseDeResultado = Instante.AddDays(20),
             FimDasInscricoes = Instante.AddDays(21),
-            FasesAdicionais = [FormularioDeTeste.FaseDeInscricao(1, Instante.AddDays(1), Instante.AddDays(10), comPublicacao: false)],
             Complementar = processo => Complementar(processo, versao),
         }, Instante);
 

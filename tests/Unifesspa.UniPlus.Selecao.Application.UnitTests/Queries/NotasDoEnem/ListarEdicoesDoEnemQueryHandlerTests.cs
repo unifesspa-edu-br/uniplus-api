@@ -33,17 +33,19 @@ public sealed class ListarEdicoesDoEnemQueryHandlerTests
             ? ResultadoDoAcesso.Permitido
             : ResultadoDoAcesso.Negado);
 
-    private Task<Result<IReadOnlyList<EdicaoDoEnemDto>>> Consultar(CenarioDoEnemDeTeste cenario, Guid etapa) =>
+    private Task<Result<IReadOnlyList<EdicaoDoEnemDto>>> Consultar(CenarioDoEnemDeTeste cenario, Guid etapa, int dias = 0) =>
         ListarEdicoesDoEnemQueryHandler.Handle(new(cenario.ProcessoId, etapa),
-            cenario.Escopos(CenarioDoEnemDeTeste.DepoisDoEncerramento), _leitor, _verificador, CancellationToken.None);
+            cenario.Escopos(CenarioDoEnemDeTeste.DepoisDoEncerramento.AddDays(dias)), _leitor, _verificador, CancellationToken.None);
 
-    [Fact]
-    public async Task Handle_EdicoesDeclaradas_ConsultaUmaVezEMantemOrdem()
+    [Theory]
+    [InlineData(0)]
+    [InlineData(31)]
+    public async Task Handle_EdicoesDeclaradas_ConsultaUmaVezEMantemOrdem(int dias)
     {
         CenarioDoEnemDeTeste cenario = new("2025", "2024");
         _leitor.ResumirAsync(cenario.ProcessoId, cenario.EtapaDoEnem.Id, Arg.Any<IReadOnlyCollection<string>>(), Arg.Any<CancellationToken>())
             .Returns([new ResumoDaEdicaoDoEnem("2024", 1, null, 0, 0), new ResumoDaEdicaoDoEnem("2025", 0, null, 0, 0)]);
-        Result<IReadOnlyList<EdicaoDoEnemDto>> resultado = await Consultar(cenario, cenario.EtapaDoEnem.Id);
+        Result<IReadOnlyList<EdicaoDoEnemDto>> resultado = await Consultar(cenario, cenario.EtapaDoEnem.Id, dias);
         resultado.Value!.Select(e => e.Edicao).Should().Equal("2025", "2024");
         resultado.Value!.Select(e => e.Situacao).Should().Equal(SituacaoDaConsultaAoInepDto.NaoExigida, SituacaoDaConsultaAoInepDto.PorFazer);
         await _leitor.Received(1).ResumirAsync(cenario.ProcessoId, cenario.EtapaDoEnem.Id,
@@ -112,20 +114,20 @@ public sealed class ListarEdicoesDoEnemQueryHandlerTests
         await _leitor.DidNotReceiveWithAnyArgs().ResumirAsync(default, default, default!, default);
     }
 
-    [Fact(DisplayName = "a edição em cuja banca a pessoa não pode consultar os envios é omitida, e só a outra é lida")]
-    public async Task Handle_PermissaoSoNaBancaDeUmaEdicao_OmiteAOutra()
+    [Fact(DisplayName = "a permissão na banca da etapa permite consultar todas as edições")]
+    public async Task Handle_PermissaoNaBancaDaEtapa_ConsultaTodasAsEdicoes()
     {
         CenarioDoEnemDeTeste cenario = new("2025", "2024");
         PermitirSoNasBancas(cenario.BancaDaEdicao("2024"));
         _leitor.ResumirAsync(cenario.ProcessoId, cenario.EtapaDoEnem.Id, Arg.Any<IReadOnlyCollection<string>>(), Arg.Any<CancellationToken>())
-            .Returns([new ResumoDaEdicaoDoEnem("2024", 1, null, 0, 4)]);
+            .Returns([new ResumoDaEdicaoDoEnem("2025", 0, null, 0, 0), new ResumoDaEdicaoDoEnem("2024", 1, null, 0, 4)]);
 
         Result<IReadOnlyList<EdicaoDoEnemDto>> resultado = await Consultar(cenario, cenario.EtapaDoEnem.Id);
 
-        resultado.Value!.Select(e => e.Edicao).Should().Equal("2024");
-        resultado.Value!.Single().TotalDeOcorrencias.Should().Be(4);
+        resultado.Value!.Select(e => e.Edicao).Should().Equal("2025", "2024");
+        resultado.Value![^1].TotalDeOcorrencias.Should().Be(4);
         await _leitor.Received(1).ResumirAsync(cenario.ProcessoId, cenario.EtapaDoEnem.Id,
-            Arg.Is<IReadOnlyCollection<string>>(c => c.SequenceEqual(new[] { "2024" })), Arg.Any<CancellationToken>());
+            Arg.Is<IReadOnlyCollection<string>>(c => c.SequenceEqual(new[] { "2025", "2024" })), Arg.Any<CancellationToken>());
     }
 
     [Fact(DisplayName = "a pessoa sem permissão em nenhuma banca recebe lista vazia e nada é lido das edições")]
@@ -141,18 +143,18 @@ public sealed class ListarEdicoesDoEnemQueryHandlerTests
         await _leitor.DidNotReceiveWithAnyArgs().ResumirAsync(default, default, default!, default);
     }
 
-    [Fact(DisplayName = "a edição que a configuração não aponta a uma banca é omitida mesmo para quem pode em todas as bancas")]
-    public async Task Handle_EdicaoSemBancaResolvida_Omitida()
+    [Fact(DisplayName = "a mesma banca atende edições distintas")]
+    public async Task Handle_EdicoesDistintas_UsamMesmaBanca()
     {
-        CenarioDoEnemDeTeste cenario = CenarioDoEnemDeTeste.ComUmaEdicaoSemBanca("2025", "2024");
+        CenarioDoEnemDeTeste cenario = new("2025", "2024");
         _leitor.ResumirAsync(cenario.ProcessoId, cenario.EtapaDoEnem.Id, Arg.Any<IReadOnlyCollection<string>>(), Arg.Any<CancellationToken>())
-            .Returns([new ResumoDaEdicaoDoEnem("2025", 0, null, 0, 0)]);
+            .Returns([new ResumoDaEdicaoDoEnem("2025", 0, null, 0, 0), new ResumoDaEdicaoDoEnem("2024", 0, null, 0, 0)]);
 
         Result<IReadOnlyList<EdicaoDoEnemDto>> resultado = await Consultar(cenario, cenario.EtapaDoEnem.Id);
 
-        resultado.Value!.Select(e => e.Edicao).Should().Equal("2025");
+        resultado.Value!.Select(e => e.Edicao).Should().Equal("2025", "2024");
         await _leitor.Received(1).ResumirAsync(cenario.ProcessoId, cenario.EtapaDoEnem.Id,
-            Arg.Is<IReadOnlyCollection<string>>(c => c.SequenceEqual(new[] { "2025" })), Arg.Any<CancellationToken>());
+            Arg.Is<IReadOnlyCollection<string>>(c => c.SequenceEqual(new[] { "2025", "2024" })), Arg.Any<CancellationToken>());
     }
 
     [Fact(DisplayName = "cada edição é decidida com a permissão de consultar os envios no recurso da banca dela")]
@@ -165,14 +167,13 @@ public sealed class ListarEdicoesDoEnemQueryHandlerTests
         await Consultar(cenario, cenario.EtapaDoEnem.Id);
 
         await ConferirPerguntaNaBancaAsync(cenario, "2025");
-        await ConferirPerguntaNaBancaAsync(cenario, "2024");
     }
 
     private Task<ResultadoDoAcesso> ConferirPerguntaNaBancaAsync(CenarioDoEnemDeTeste cenario, string edicao)
     {
         string consultar = PermissaoSelecao.EnviosDoInepConsultar.Codigo;
         Guid banca = cenario.BancaDaEdicao(edicao);
-        return _verificador.Received(1).PodeAsync(
+        return _verificador.Received(2).PodeAsync(
             Arg.Is<PermissionRequirement>(r => r.Permissao == consultar),
             Arg.Is<ResourceContext?>(r => r!.Banca!.BancaId == banca && r.Banca.VersaoConfiguracaoId == cenario.VersaoId),
             Arg.Any<CancellationToken>());

@@ -111,7 +111,7 @@ public sealed class AcessoPelaDesignacaoDaConsultaTests(CascadingFixture fixture
         AcessoDaConsultaDeTeste.ConcederAsync(fixture, cenario.Processo.ProcessoId, designar: false);
 
     private async Task DesignarAsync(CenarioDaConsultaComPostgres cenario, string pessoa, DateTimeOffset de, DateTimeOffset? ate) =>
-        await ProcessoDoEnemPublicadoDeTeste.DesignarAsync(fixture, cenario.Processo.ProcessoId,
+        await ProcessoDoEnemPublicadoDeTeste.DesignarAsync(fixture, (cenario.Processo.ProcessoId, cenario.Ato),
             new PessoaDaBanca(TestAuthHandler.DefaultIssuer, pessoa), FuncaoNaBanca.Integrante, TitularidadeNaBanca.Titular, de, ate);
 
     private async Task ConferirRecusaAsync(CenarioDaConsultaComPostgres cenario, string pessoa, Guid banca, string sufixo)
