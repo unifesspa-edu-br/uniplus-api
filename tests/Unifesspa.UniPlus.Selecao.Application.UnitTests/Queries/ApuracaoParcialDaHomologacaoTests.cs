@@ -154,6 +154,34 @@ public sealed class ApuracaoParcialDaHomologacaoTests
     }
 
     [Fact]
+    public async Task Apurar_ListaVaziaEConfirmacaoDoInepSemEtapa_RetornaAsMesmasRecusasGerais()
+    {
+        AlternativaDeCondicoes alternativa = CenarioDaApuracaoDaHomologacao.Alternativa(CenarioDaApuracaoDaHomologacao.Condicao(2024, true));
+        await _cenario.PrepararAsync(CenarioDaApuracaoDaHomologacao.Regra(alternativa), [_cenario.Preliminar], false);
+        await _cenario.IncluirPeriodoDaInscricaoAsync();
+        Result<ApuracaoParcialDaHomologacao> vazia = await ApurarIdentificadoresAsync([]);
+        Result<ApuracaoParcialDaHomologacao> todas = await ApurarIdentificadoresAsync(null);
+        vazia.IsFailure.Should().BeTrue();
+        vazia.Errors.Should().Equal(todas.Errors);
+        vazia.Errors.Should().Contain(item => item.Error.Code == HomologacaoDasInscricoesErrorCodes.ConfirmacaoDoInepSemNotaDoEnem);
+    }
+
+    [Fact]
+    public async Task Apurar_ListaVaziaERegraValida_RetornaPropostasERecusasVazias()
+    {
+        await _cenario.PrepararAsync(Regra(), [_cenario.Preliminar], true);
+        await _cenario.IncluirPeriodoDaInscricaoAsync();
+        Result<ApuracaoParcialDaHomologacao> resultado = await ApurarIdentificadoresAsync([]);
+        resultado.IsSuccess.Should().BeTrue();
+        resultado.Value!.Propostas.Propostas.Should().BeEmpty();
+        resultado.Value.NaoApuradas.Should().BeEmpty();
+    }
+
+    private Task<Result<ApuracaoParcialDaHomologacao>> ApurarIdentificadoresAsync(IReadOnlyCollection<Guid>? identificadores) =>
+        _cenario.Servico().ApurarComRecusasPorInscricaoAsync(_cenario.Ocorrencia(_cenario.Fase, _cenario.Preliminar),
+            _cenario.NumeroDaVersao, identificadores, CenarioDosProdutosPrevistos.Agora);
+
+    [Fact]
     public void Criar_PropostasNulas_RecusaArgumento()
     {
         Action criar = () => _ = new ApuracaoParcialDaHomologacao(null!, []);
