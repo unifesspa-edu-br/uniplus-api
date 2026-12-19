@@ -26,13 +26,6 @@ public static class ConferenciaDaRegraDeAplicabilidade
         return ConferirRegra(regra, Vinculos(vigente), catalogo, ListasVaziasJaGravadas.De(vigente?.NasPosicoes.Select(static p => p.Condicao) ?? []));
     }
 
-    public static IReadOnlyList<FieldError> ConferirSemARegraVigente(PredicadoDnf regra, CatalogoDeDados catalogo)
-    {
-        ArgumentNullException.ThrowIfNull(regra);
-        ArgumentNullException.ThrowIfNull(catalogo);
-        return ConferirRegra(regra, null, catalogo, ListasVaziasJaGravadas.Nenhuma);
-    }
-
     private static List<FieldError> ConferirRegra(PredicadoDnf regra, VinculosDeDados? existentes, CatalogoDeDados catalogo, ListasVaziasJaGravadas listas)
     {
         Dictionary<string, DadoCandidato> dados = catalogo.Dados.ToDictionary(static f => f.Codigo, StringComparer.Ordinal);

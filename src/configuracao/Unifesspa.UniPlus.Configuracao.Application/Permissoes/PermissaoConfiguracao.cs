@@ -100,7 +100,7 @@ public enum PermissaoConfiguracao
     [Permissao(
         "configuracao:modalidades:manter",
         "Manter cadastro das modalidades de concorrência",
-        "Cria, altera e remove as modalidades de concorrência.",
+        "Altera o nome, a descrição e a base legal das modalidades de concorrência.",
         ClassificacaoDeProtecao.Interno)]
     ModalidadesManter = 11,
 

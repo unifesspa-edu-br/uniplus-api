@@ -8181,139 +8181,6 @@
         }
       }
     },
-    "/api/configuracao/admin/modalidades": {
-      "post": {
-        "tags": [
-          "Modalidades"
-        ],
-        "operationId": "CadastrarModalidade",
-        "parameters": [
-          {
-            "name": "Idempotency-Key",
-            "in": "header",
-            "description": "Chave opaca (1-255 ASCII printable, sem \u0027,\u0027 ou \u0027;\u0027) para retry seguro do comando. Replay com mesma key \u002B mesmo body retorna response cacheada (ADR-0027).",
-            "required": true,
-            "schema": {
-              "maxLength": 255,
-              "minLength": 1,
-              "pattern": "^[\\x21-\\x2B\\x2D-\\x3A\\x3C-\\x7E]\u002B$",
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/CriarModalidadeCommand"
-              }
-            },
-            "text/json": {
-              "schema": {
-                "$ref": "#/components/schemas/CriarModalidadeCommand"
-              }
-            },
-            "application/*\u002Bjson": {
-              "schema": {
-                "$ref": "#/components/schemas/CriarModalidadeCommand"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "201": {
-            "description": "Created",
-            "content": {
-              "text/plain": {
-                "schema": {
-                  "type": "string",
-                  "format": "uuid"
-                }
-              },
-              "application/json": {
-                "schema": {
-                  "type": "string",
-                  "format": "uuid"
-                }
-              },
-              "text/json": {
-                "schema": {
-                  "type": "string",
-                  "format": "uuid"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Bad Request",
-            "content": {
-              "application/problem\u002Bjson": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Unauthorized",
-            "content": {
-              "application/problem\u002Bjson": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Forbidden",
-            "content": {
-              "application/problem\u002Bjson": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "Conflict",
-            "content": {
-              "application/problem\u002Bjson": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Unprocessable Entity",
-            "content": {
-              "application/problem\u002Bjson": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            }
-          },
-          "413": {
-            "description": "O corpo da requisi\u00E7\u00E3o passa do limite de tamanho aceito pela opera\u00E7\u00E3o (uniplus.requisicao.corpo_acima_do_limite). Com o tamanho declarado acima do limite, a recusa vem antes de verificar o acesso e de ler o conte\u00FAdo. Sem tamanho declarado, com o conte\u00FAdo enviado em partes, a leitura \u00E9 interrompida ao passar do limite, e a verifica\u00E7\u00E3o de acesso pode recusar antes disso.",
-            "content": {
-              "application/problem\u002Bjson": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "bearerAuth": []
-          }
-        ],
-        "x-uniplus-idempotent": true
-      }
-    },
     "/api/configuracao/admin/modalidades/{id}": {
       "put": {
         "tags": [
@@ -8407,8 +8274,8 @@
               }
             }
           },
-          "422": {
-            "description": "Unprocessable Entity",
+          "409": {
+            "description": "Conflict",
             "content": {
               "application/problem\u002Bjson": {
                 "schema": {
@@ -8417,8 +8284,8 @@
               }
             }
           },
-          "409": {
-            "description": "Requisi\u00E7\u00E3o concorrente com a mesma Idempotency-Key ainda em processamento (uniplus.idempotency.processing_conflict). Repetir depois, com a MESMA chave. Conclu\u00EDda a opera\u00E7\u00E3o anterior, a repeti\u00E7\u00E3o recebe em replay o resultado dela quando ele \u00E9 guard\u00E1vel; n\u00E3o sendo (5xx, cancelamento, ou conflito que a pr\u00F3pria resposta declara retent\u00E1vel), a reserva \u00E9 liberada e a repeti\u00E7\u00E3o executa de novo.",
+          "422": {
+            "description": "Unprocessable Entity",
             "content": {
               "application/problem\u002Bjson": {
                 "schema": {
@@ -8444,73 +8311,6 @@
           }
         ],
         "x-uniplus-idempotent": true
-      },
-      "delete": {
-        "tags": [
-          "Modalidades"
-        ],
-        "operationId": "ExcluirModalidade",
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          }
-        ],
-        "responses": {
-          "204": {
-            "description": "No Content"
-          },
-          "401": {
-            "description": "Unauthorized",
-            "content": {
-              "application/problem\u002Bjson": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Forbidden",
-            "content": {
-              "application/problem\u002Bjson": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Not Found",
-            "content": {
-              "application/problem\u002Bjson": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "Conflict",
-            "content": {
-              "application/problem\u002Bjson": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "bearerAuth": []
-          }
-        ]
       }
     },
     "/api/configuracao/admin/modelos-documento": {
@@ -20495,80 +20295,22 @@
             "format": "uuid"
           },
           "nome": {
-            "type": [
-              "null",
-              "string"
-            ]
+            "type": "string",
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422)."
           },
           "descricao": {
             "type": [
               "null",
               "string"
-            ]
-          },
-          "naturezaLegal": {
-            "oneOf": [
-              {
-                "type": "null"
-              },
-              {
-                "$ref": "#/components/schemas/NaturezaLegalCodigo"
-              }
-            ]
-          },
-          "composicaoVagas": {
-            "oneOf": [
-              {
-                "type": "null"
-              },
-              {
-                "$ref": "#/components/schemas/ComposicaoVagasCodigo"
-              }
-            ]
-          },
-          "composicaoOrigem": {
-            "type": [
-              "null",
-              "string"
-            ]
-          },
-          "remanejamento": {
-            "oneOf": [
-              {
-                "type": "null"
-              },
-              {
-                "$ref": "#/components/schemas/RemanejamentoDasVagasInformado"
-              }
-            ]
-          },
-          "regraDeAplicabilidade": {
-            "type": [
-              "null",
-              "array"
             ],
-            "items": {
-              "type": "array",
-              "items": {
-                "$ref": "#/components/schemas/CondicaoDoPredicadoInput"
-              }
-            }
-          },
-          "acaoQuandoIndeferido": {
-            "oneOf": [
-              {
-                "type": "null"
-              },
-              {
-                "$ref": "#/components/schemas/AcaoQuandoIndeferidoCodigo"
-              }
-            ]
+            "description": "Opcional; omitir apaga o valor gravado."
           },
           "baseLegal": {
             "type": [
               "null",
               "string"
-            ]
+            ],
+            "description": "Opcional; omitir apaga o valor gravado."
           }
         }
       },
@@ -22746,93 +22488,6 @@
             ]
           },
           "codigoEmec": {
-            "type": [
-              "null",
-              "string"
-            ]
-          }
-        }
-      },
-      "CriarModalidadeCommand": {
-        "required": [
-          "codigo",
-          "nome"
-        ],
-        "type": "object",
-        "properties": {
-          "codigo": {
-            "type": "string",
-            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422)."
-          },
-          "nome": {
-            "type": "string",
-            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422)."
-          },
-          "descricao": {
-            "type": [
-              "null",
-              "string"
-            ]
-          },
-          "naturezaLegal": {
-            "oneOf": [
-              {
-                "type": "null"
-              },
-              {
-                "$ref": "#/components/schemas/NaturezaLegalCodigo"
-              }
-            ]
-          },
-          "composicaoVagas": {
-            "oneOf": [
-              {
-                "type": "null"
-              },
-              {
-                "$ref": "#/components/schemas/ComposicaoVagasCodigo"
-              }
-            ]
-          },
-          "composicaoOrigem": {
-            "type": [
-              "null",
-              "string"
-            ]
-          },
-          "remanejamento": {
-            "oneOf": [
-              {
-                "type": "null"
-              },
-              {
-                "$ref": "#/components/schemas/RemanejamentoDasVagasInformado"
-              }
-            ]
-          },
-          "regraDeAplicabilidade": {
-            "type": [
-              "null",
-              "array"
-            ],
-            "items": {
-              "type": "array",
-              "items": {
-                "$ref": "#/components/schemas/CondicaoDoPredicadoInput"
-              }
-            }
-          },
-          "acaoQuandoIndeferido": {
-            "oneOf": [
-              {
-                "type": "null"
-              },
-              {
-                "$ref": "#/components/schemas/AcaoQuandoIndeferidoCodigo"
-              }
-            ]
-          },
-          "baseLegal": {
             "type": [
               "null",
               "string"
@@ -28557,39 +28212,6 @@
         "properties": {
           "regra": {
             "$ref": "#/components/schemas/RegraRemanejamento"
-          },
-          "destino": {
-            "type": [
-              "null",
-              "string"
-            ]
-          },
-          "par": {
-            "type": [
-              "null",
-              "string"
-            ]
-          },
-          "fallback": {
-            "type": [
-              "null",
-              "string"
-            ]
-          }
-        }
-      },
-      "RemanejamentoDasVagasInformado": {
-        "type": "object",
-        "properties": {
-          "regra": {
-            "oneOf": [
-              {
-                "type": "null"
-              },
-              {
-                "$ref": "#/components/schemas/RegraRemanejamentoCodigo"
-              }
-            ]
           },
           "destino": {
             "type": [

@@ -39,7 +39,7 @@ using Unifesspa.UniPlus.Regras.ValueObjects;
 /// (UNI-REQ-0096). São <b>suplementares ao total</b> — "vagas por acréscimo", no vocabulário da
 /// própria universidade: somam-se ao total do curso em vez de disputá-lo, e por isso não têm
 /// origem. O remanejamento é <c>CRUZADO</c> e recíproco: a vaga que sobra numa migra para a outra,
-/// e vice-versa. Não há <c>fallback</c>, e a ausência é declaração: o PSIQ é certame isolado, sem
+/// e vice-versa. Não há outro destino na falta de preenchimento, e a ausência é declaração: o PSIQ é certame isolado, sem
 /// ampla concorrência no quadro de vagas, então a vaga que nenhum dos dois grupos preenche não tem
 /// para onde ir — permanece ociosa.
 /// </para>
@@ -52,8 +52,7 @@ using Unifesspa.UniPlus.Regras.ValueObjects;
 /// </para>
 /// <para>
 /// Consumida tanto pela configuração EF Core (que materializa as linhas via <c>HasData</c>) quanto
-/// pelos testes: um confere o seed contra esta lista, outro prova que cada item satisfaz as
-/// invariantes de <c>Modalidade.Criar</c>.
+/// pelos testes que conferem o seed contra esta lista.
 /// </para>
 /// </remarks>
 public static class ModalidadeSeed
@@ -76,7 +75,7 @@ public static class ModalidadeSeed
     // Prefixo determinístico próprio do catálogo de modalidades (distinto de dado/valor de domínio).
     private static Guid SeedId(int n) => Guid.Parse($"70da1000-0000-7000-8000-{n:D12}");
 
-    /// <summary>As doze modalidades semeadas, na ordem canônica.</summary>
+    /// <summary>As doze modalidades semeadas, na ordem padrão.</summary>
     public static IReadOnlyList<ModalidadeSeedItem> Itens { get; } =
     [
         new(SeedId(1), CodigoModalidade.Ac, "Ampla concorrência", "Ampla concorrência",
