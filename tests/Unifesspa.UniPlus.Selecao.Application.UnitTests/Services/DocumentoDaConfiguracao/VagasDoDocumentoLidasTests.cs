@@ -58,6 +58,18 @@ public sealed class VagasDoDocumentoLidasTests
         vagas.Atendimento.Should().BeNull();
     }
 
+    [Fact]
+    public void Preenchimento_DestinosAusentes_ListaVazia()
+    {
+        VagasNoDocumento vagas = Lidas("""
+            { "preenchimentoDasVagas": { "ordemDeOcupacao": ["AC"],
+              "quadroDeRemanejamento": [{ "modalidadeCodigo": "AC" }] } }
+            """);
+
+        vagas.Preenchimento!.OrdemDeOcupacao.Should().Equal("AC");
+        vagas.Preenchimento.QuadroDeRemanejamento[0]!.Destinos.Should().BeEmpty();
+    }
+
     [Theory]
     [InlineData("{\"opcoesDeCurso\":{\"numero\":1,\"indicaCursoDaListaDeEspera\":true}}", true)]
     [InlineData("{\"opcoesDeCurso\":{\"numero\":1}}", false)]

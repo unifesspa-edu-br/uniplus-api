@@ -35,20 +35,21 @@ public sealed record VagasLidas(VagasDeclaradas Vagas, OrigemNoDocumento Origem)
         OpcoesDeCursoLidas opcoes = LeituraDasOpcoesDeCurso.Ler(vagas.OpcoesDeCurso);
         DistribuicoesLidas distribuicoes = LeituraDasDistribuicoesDeVagas.Ler(vagas.Distribuicoes, cadastros);
         CascataLida cascata = LeituraDaCascataDeRemanejamento.Ler(vagas.Cascata, cadastros);
+        PreenchimentoLido preenchimento = LeituraDoPreenchimentoDasVagas.Ler(vagas, distribuicoes, cadastros);
         AtendimentoLido atendimento = LeituraDoAtendimento.Ler(vagas.Atendimento, cadastros);
         FadaLido fada = LeituraDoFada.Ler(vagas.Fada, cadastros);
 
         return new(
-            Declaradas(opcoes, distribuicoes, cascata, atendimento, fada, vagas.IndicaCursoDaListaDeEspera),
-            OrigemNoDocumento.Reunir([opcoes.Origem(), distribuicoes.Origem(), cascata.Origem(), atendimento.Origem(), fada.Origem()]));
+            Declaradas(opcoes, distribuicoes, cascata, atendimento, fada, preenchimento, vagas.IndicaCursoDaListaDeEspera),
+            OrigemNoDocumento.Reunir([opcoes.Origem(), distribuicoes.Origem(), cascata.Origem(), preenchimento.Origem(), atendimento.Origem(), fada.Origem()]));
     }
 
     private static VagasDeclaradas Declaradas(
-        OpcoesDeCursoLidas opcoes, DistribuicoesLidas distribuicoes, CascataLida cascata, AtendimentoLido atendimento, FadaLido fada, bool indica) => new(
+        OpcoesDeCursoLidas opcoes, DistribuicoesLidas distribuicoes, CascataLida cascata, AtendimentoLido atendimento, FadaLido fada, PreenchimentoLido preenchimento, bool indica) => new(
         [.. distribuicoes.Adotadas.Select(static adotada => adotada.Distribuicao!)],
         new(opcoes.Numero, indica),
         fada.Aplica,
         fada.Fada,
         cascata.Cascata,
-        atendimento.Atendimento, null);
+        atendimento.Atendimento, preenchimento.Preenchimento);
 }
