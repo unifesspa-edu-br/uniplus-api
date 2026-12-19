@@ -75,8 +75,8 @@ public sealed class ConferenciasPublicadasNoEnvelopeTests
     public void Reidratar_BancasDasFasesEEtapas_PreservaConferencias(bool filtro, bool temItens)
     {
         EntradaCanonicalizacao entrada = Entrada(filtro, temItens);
-        SnapshotCanonico snapshot = new SnapshotPublicacaoCanonicalizer().Canonicalizar(entrada);
-        DocumentoCongelado documento = new(snapshot.Bytes, snapshot.SchemaVersion, snapshot.AlgoritmoHash, entrada.HashDocumento);
+        SnapshotCanonico versaoPublicada = new SnapshotPublicacaoCanonicalizer().Canonicalizar(entrada);
+        DocumentoCongelado documento = new(versaoPublicada.Bytes, versaoPublicada.SchemaVersion, versaoPublicada.AlgoritmoHash, entrada.HashDocumento);
         VersaoConfiguracao versao = VersaoConfiguracao.Abrir(entrada.Processo.Id, documento, Guid.NewGuid(), "usuario-ficticio", DateTimeOffset.UnixEpoch);
         Result<EnvelopeReidratado> lido = new EnvelopeCodec().Reidratar(versao);
 
@@ -111,8 +111,8 @@ public sealed class ConferenciasPublicadasNoEnvelopeTests
         EntradaCanonicalizacao entrada = Entrada(true, false);
         foreach (IdentidadeDaBanca identidade in entrada.Processo.IdentidadesDasBancas)
             identidade.ConciliarDeclaracao(new(identidade.Chave, [], []));
-        SnapshotCanonico snapshot = new SnapshotPublicacaoCanonicalizer().Canonicalizar(entrada);
-        DocumentoCongelado documento = new(snapshot.Bytes, snapshot.SchemaVersion, snapshot.AlgoritmoHash, entrada.HashDocumento);
+        SnapshotCanonico versaoPublicada = new SnapshotPublicacaoCanonicalizer().Canonicalizar(entrada);
+        DocumentoCongelado documento = new(versaoPublicada.Bytes, versaoPublicada.SchemaVersion, versaoPublicada.AlgoritmoHash, entrada.HashDocumento);
         VersaoConfiguracao versao = VersaoConfiguracao.Abrir(entrada.Processo.Id, documento, Guid.NewGuid(), "usuario-ficticio", DateTimeOffset.UnixEpoch);
         Result<EnvelopeReidratado> lido = new EnvelopeCodec().Reidratar(versao);
         lido.IsFailure.Should().BeTrue();
@@ -125,8 +125,8 @@ public sealed class ConferenciasPublicadasNoEnvelopeTests
         EntradaCanonicalizacao entrada = Entrada(true, false);
         foreach (IdentidadeDaBanca identidade in entrada.Processo.IdentidadesDasBancas)
             identidade.ConciliarDeclaracao(new(identidade.Chave, [], []));
-        SnapshotCanonico snapshot = new SnapshotPublicacaoCanonicalizer().Canonicalizar(entrada);
-        DocumentoCongelado documento = DocumentoDaVersaoAntiga(snapshot, entrada.HashDocumento);
+        SnapshotCanonico versaoPublicada = new SnapshotPublicacaoCanonicalizer().Canonicalizar(entrada);
+        DocumentoCongelado documento = DocumentoDaVersaoAntiga(versaoPublicada, entrada.HashDocumento);
         VersaoConfiguracao versao = VersaoConfiguracao.Abrir(entrada.Processo.Id, documento, Guid.NewGuid(), "usuario-ficticio", DateTimeOffset.UnixEpoch);
 
         Result<EnvelopeReidratado> lido = new EnvelopeCodec().Reidratar(versao);
@@ -136,26 +136,26 @@ public sealed class ConferenciasPublicadasNoEnvelopeTests
         lido.Value.Configuracao.Avaliacao.ConferenciasDasBancas.Buscar(Chave("banca_etapa"))!.Modalidades.Should().NotBeNull().And.BeEmpty();
     }
 
-    private static DocumentoCongelado DocumentoDaVersaoAntiga(SnapshotCanonico snapshot, string hashDocumento)
+    private static DocumentoCongelado DocumentoDaVersaoAntiga(SnapshotCanonico versaoPublicada, string hashDocumento)
     {
-        JsonObject envelope = JsonNode.Parse(snapshot.Bytes)!.AsObject();
-        envelope.Remove("preenchimentoDasVagas");
-        envelope["ordemDeRemanejamento"] = new JsonObject { ["presente"] = false };
-        envelope["etapas"]![0]!.AsObject().Remove("condicaoDoPublico");
-        return new(PerfilCanonicoV1.Instancia.Serializar(envelope), "0.0.60", snapshot.AlgoritmoHash, hashDocumento);
+        JsonObject documentoPublicado = JsonNode.Parse(versaoPublicada.Bytes)!.AsObject();
+        documentoPublicado.Remove("preenchimentoDasVagas");
+        documentoPublicado["ordemDeRemanejamento"] = new JsonObject { ["presente"] = false };
+        documentoPublicado["etapas"]![0]!.AsObject().Remove("condicaoDoPublico");
+        return new(PerfilCanonicoV1.Instancia.Serializar(documentoPublicado), "0.0.60", versaoPublicada.AlgoritmoHash, hashDocumento);
     }
 
-    private static SnapshotCanonico ConverterParaVersaoAntiga(SnapshotCanonico snapshot, string versao)
+    private static SnapshotCanonico ConverterParaVersaoAntiga(SnapshotCanonico versaoPublicada, string versao)
     {
-        JsonObject envelope = JsonNode.Parse(snapshot.Bytes)!.AsObject();
-        envelope.Remove("preenchimentoDasVagas");
-        envelope["ordemDeRemanejamento"] = new JsonObject { ["presente"] = false };
-        return snapshot with { Bytes = PerfilCanonicoV1.Instancia.Serializar(envelope), SchemaVersion = versao };
+        JsonObject documentoPublicado = JsonNode.Parse(versaoPublicada.Bytes)!.AsObject();
+        documentoPublicado.Remove("preenchimentoDasVagas");
+        documentoPublicado["ordemDeRemanejamento"] = new JsonObject { ["presente"] = false };
+        return versaoPublicada with { Bytes = PerfilCanonicoV1.Instancia.Serializar(documentoPublicado), SchemaVersion = versao };
     }
 
-    private static ConfiguracaoPublicada Reidratar(EntradaCanonicalizacao entrada, SnapshotCanonico snapshot)
+    private static ConfiguracaoPublicada Reidratar(EntradaCanonicalizacao entrada, SnapshotCanonico versaoPublicada)
     {
-        DocumentoCongelado documento = new(snapshot.Bytes, snapshot.SchemaVersion, snapshot.AlgoritmoHash, entrada.HashDocumento);
+        DocumentoCongelado documento = new(versaoPublicada.Bytes, versaoPublicada.SchemaVersion, versaoPublicada.AlgoritmoHash, entrada.HashDocumento);
         VersaoConfiguracao versao = VersaoConfiguracao.Abrir(entrada.Processo.Id, documento, Guid.NewGuid(), "usuario-ficticio", DateTimeOffset.UnixEpoch);
         Result<EnvelopeReidratado> lido = new EnvelopeCodec().Reidratar(versao);
         lido.IsSuccess.Should().BeTrue(lido.Error?.Message);

@@ -171,10 +171,7 @@ internal sealed class CenarioDeCongelamentoPorAssunto
     {
         ConfiguracaoDistribuicaoVagas[] ofertas = [.. _processo.DistribuicaoVagas];
         Gravar(_processo.DefinirDistribuicaoVagas([ApoioDoPreenchimentoDasVagas.Oferta()], DadosDeModalidadeDeTeste.DoCatalogo));
-        PreenchimentoDeclarado declarado = new(
-            new(RegraDoCatalogoCitada.De(ApoioDoPreenchimentoDasVagas.RegraDaSemente(TipoRegra.RegraOcupacaoVagas, 4))),
-            new(RegraDoCatalogoCitada.De(ApoioDoPreenchimentoDasVagas.RegraDaSemente(TipoRegra.RegraQuadroRemanejamento, 4))), null,
-            ["AC", "PCD"], [new("AC", null), new("PCD", ["AC"])]);
+        PreenchimentoDeclarado declarado = ApoioDoPreenchimentoDasVagas.DeclaradoAcEPcd();
         Gravar(_processo.DefinirPreenchimentoDasVagas(declarado));
         Gravar(_processo.DefinirDistribuicaoVagas(ofertas, DadosDeModalidadeDeTeste.DoCatalogo));
     }

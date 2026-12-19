@@ -93,10 +93,10 @@ public sealed class VersoesDoEnvelopeTests
         new SnapshotPublicacaoCanonicalizer().Canonicalizar(ExemploDeConfiguracao.Entrada()).SchemaVersion.Should().Be("0.0.65");
 
     [Fact]
-    public void Canonicalizar_ProcessoSemPreenchimento_EmiteBlocoNulo()
+    public void Emitir_ProcessoSemPreenchimento_EmiteBlocoNulo()
     {
-        SnapshotCanonico snapshot = new SnapshotPublicacaoCanonicalizer().Canonicalizar(ExemploDeConfiguracao.Entrada());
-        JsonObject payload = JsonNode.Parse(snapshot.Bytes)!.AsObject();
+        SnapshotCanonico versaoPublicada = new SnapshotPublicacaoCanonicalizer().Canonicalizar(ExemploDeConfiguracao.Entrada());
+        JsonObject payload = JsonNode.Parse(versaoPublicada.Bytes)!.AsObject();
         payload.ContainsKey("preenchimentoDasVagas").Should().BeTrue();
         payload["preenchimentoDasVagas"].Should().BeNull();
         payload.ContainsKey("ordemDeRemanejamento").Should().BeFalse();
@@ -121,8 +121,8 @@ public sealed class VersoesDoEnvelopeTests
     [InlineData("0.0.65", "ordemDeRemanejamento")]
     public void Reidratar_BlocoDaOutraVersao_Recusa(string versao, string intruso)
     {
-        SnapshotCanonico snapshot = new SnapshotPublicacaoCanonicalizer().Canonicalizar(ExemploDeConfiguracao.Entrada());
-        JsonObject payload = JsonNode.Parse(snapshot.Bytes)!.AsObject();
+        SnapshotCanonico versaoPublicada = new SnapshotPublicacaoCanonicalizer().Canonicalizar(ExemploDeConfiguracao.Entrada());
+        JsonObject payload = JsonNode.Parse(versaoPublicada.Bytes)!.AsObject();
         payload[intruso] = null;
         if (versao == "0.0.64") payload["ordemDeRemanejamento"] = null;
         byte[] bytes = PerfilCanonicoV1.Instancia.Serializar(payload);
@@ -138,6 +138,6 @@ public sealed class VersoesDoEnvelopeTests
         return VersaoConfiguracao.Abrir(Guid.NewGuid(), documento, Guid.NewGuid(), "usuario-ficticio", DateTimeOffset.UnixEpoch);
     }
 
-    private static JsonObject Exportar(string envelope) => ApoioDaProjecaoDaVersaoPublicada.CriarProjecao()
-        .Projetar(new VersaoPublicada(Guid.Empty, 1, DateTimeOffset.UnixEpoch, envelope)).Value!;
+    private static JsonObject Exportar(string documentoPublicado) => ApoioDaProjecaoDaVersaoPublicada.CriarProjecao()
+        .Projetar(new VersaoPublicada(Guid.Empty, 1, DateTimeOffset.UnixEpoch, documentoPublicado)).Value!;
 }

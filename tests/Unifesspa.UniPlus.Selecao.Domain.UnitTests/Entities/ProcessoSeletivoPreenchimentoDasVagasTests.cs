@@ -11,16 +11,12 @@ using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Publicacao;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Vagas;
 using Unifesspa.UniPlus.Selecao.Domain.UnitTests.Cenarios;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
+using Unifesspa.UniPlus.Testes.Compartilhado;
 
 using static Unifesspa.UniPlus.Selecao.Domain.UnitTests.Entities.ApoioDoPreenchimentoDasVagas;
 
 public sealed class ProcessoSeletivoPreenchimentoDasVagasTests
 {
-    private static PreenchimentoDeclarado Declarado(bool invertido = false) => new(
-        new(RegraDoCatalogoCitada.De(RegraDaSemente(TipoRegra.RegraOcupacaoVagas, 4))), new(RegraDoCatalogoCitada.De(RegraDaSemente(TipoRegra.RegraQuadroRemanejamento, 4))), null,
-        invertido ? ["PCD", "AC"] : ["AC", "PCD"],
-        invertido ? [new("PCD", ["AC"]), new("AC", null)] : [new("AC", null), new("PCD", ["AC"])]);
-
     private static ProcessoSeletivo ProcessoComOferta()
     {
         ProcessoSeletivo processo = ProcessoConformeFactory.Criar();
@@ -32,7 +28,7 @@ public sealed class ProcessoSeletivoPreenchimentoDasVagasTests
     public void DefinirPreenchimentoDasVagas_DeclaracaoValida_GravaListasNaOrdem()
     {
         ProcessoSeletivo processo = ProcessoComOferta();
-        processo.DefinirPreenchimentoDasVagas(Declarado(true)).IsSuccess.Should().BeTrue();
+        processo.DefinirPreenchimentoDasVagas(DeclaradoAcEPcd(true)).IsSuccess.Should().BeTrue();
         processo.Preenchimento!.OrdemDeOcupacao.Select(item => item.ModalidadeCodigo).Should().Equal("PCD", "AC");
         processo.Preenchimento.Linhas.Select(item => item.ModalidadeCodigo).Should().Equal("PCD", "AC");
         processo.Preenchimento.Linhas[0].Destinos.Select(item => item.ModalidadeCodigo).Should().Equal("AC");
@@ -42,9 +38,9 @@ public sealed class ProcessoSeletivoPreenchimentoDasVagasTests
     public void DefinirPreenchimentoDasVagas_DeclaracaoRecusada_PreservaEstadoERecusas()
     {
         ProcessoSeletivo processo = ProcessoComOferta();
-        processo.DefinirPreenchimentoDasVagas(Declarado()).IsSuccess.Should().BeTrue();
+        processo.DefinirPreenchimentoDasVagas(DeclaradoAcEPcd()).IsSuccess.Should().BeTrue();
         PreenchimentoDasVagas? anterior = processo.Preenchimento;
-        PreenchimentoDeclarado invalido = Declarado() with { Ocupacao = null };
+        PreenchimentoDeclarado invalido = DeclaradoAcEPcd() with { Ocupacao = null };
         Result resultado = processo.DefinirPreenchimentoDasVagas(invalido);
         resultado.Errors.Select(erro => erro.Error.Code).Should().Equal(PreenchimentoDasVagasErrorCodes.RegraDeOcupacaoObrigatoria);
         processo.Preenchimento.Should().BeSameAs(anterior);
@@ -54,9 +50,9 @@ public sealed class ProcessoSeletivoPreenchimentoDasVagasTests
     public void DefinirPreenchimentoDasVagas_SegundaDeclaracao_SubstituiIntegralmente()
     {
         ProcessoSeletivo processo = ProcessoComOferta();
-        processo.DefinirPreenchimentoDasVagas(Declarado()).IsSuccess.Should().BeTrue();
+        processo.DefinirPreenchimentoDasVagas(DeclaradoAcEPcd()).IsSuccess.Should().BeTrue();
         PreenchimentoDasVagas? anterior = processo.Preenchimento;
-        processo.DefinirPreenchimentoDasVagas(Declarado(true)).IsSuccess.Should().BeTrue();
+        processo.DefinirPreenchimentoDasVagas(DeclaradoAcEPcd(true)).IsSuccess.Should().BeTrue();
         processo.Preenchimento.Should().NotBeSameAs(anterior);
         processo.Preenchimento!.Linhas.Select(linha => linha.ModalidadeCodigo).Should().Equal("PCD", "AC");
     }
@@ -65,7 +61,7 @@ public sealed class ProcessoSeletivoPreenchimentoDasVagasTests
     public void Declaracao_PreenchimentoDefinido_ExpoePreenchimento()
     {
         ProcessoSeletivo processo = ProcessoComOferta();
-        processo.DefinirPreenchimentoDasVagas(Declarado()).IsSuccess.Should().BeTrue();
+        processo.DefinirPreenchimentoDasVagas(DeclaradoAcEPcd()).IsSuccess.Should().BeTrue();
         processo.Declaracao().Vagas.Preenchimento.Should().BeSameAs(processo.Preenchimento);
     }
 
@@ -82,7 +78,7 @@ public sealed class ProcessoSeletivoPreenchimentoDasVagasTests
         });
         publicacao.IsSuccess.Should().BeTrue();
         PreenchimentoDasVagas? anterior = processo.Preenchimento;
-        processo.DefinirPreenchimentoDasVagas(Declarado()).Error!.Code.Should().Be("ProcessoSeletivo.MutacaoPosPublicacaoBloqueada");
+        processo.DefinirPreenchimentoDasVagas(DeclaradoAcEPcd()).Error!.Code.Should().Be("ProcessoSeletivo.MutacaoPosPublicacaoBloqueada");
         processo.Preenchimento.Should().BeSameAs(anterior);
     }
 

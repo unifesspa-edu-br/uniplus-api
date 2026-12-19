@@ -99,23 +99,15 @@ internal static class ProcessoSeletivoConformeBuilder
         DefinirPreenchimento(processo);
     }
 
-    internal static void DefinirPreenchimento(ProcessoSeletivo processo) =>
-        processo.DefinirPreenchimentoDasVagas(new PreenchimentoDeclarado(
-            new(RegraDoCatalogoCitada.De(RegrasDoCatalogoDeTeste.Ocupacao)),
-            new(RegraDoCatalogoCitada.De(RegrasDoCatalogoDeTeste.Quadro)), null, ["AC"], [new("AC", null)]))
-            .IsSuccess.Should().BeTrue();
+    internal static void DefinirPreenchimento(ProcessoSeletivo processo) => RegrasDoPreenchimentoDeTeste.DefinirAmpla(processo);
 
-    private static readonly RegraCatalogo OcupacaoDeDuasModalidades = RegrasDoPreenchimentoDeTeste.Gerar(
-        TipoRegra.RegraOcupacaoVagas, JsonSerializer.Serialize(new { ordem_de_ocupacao = new[] { "AC", "LB_PPI" } }));
-    private static readonly RegraCatalogo QuadroDeDuasModalidades = RegrasDoPreenchimentoDeTeste.Gerar(
-        TipoRegra.RegraQuadroRemanejamento, JsonSerializer.Serialize(new { quadro_de_remanejamento = new[] { new { modalidade = "AC" }, new { modalidade = "LB_PPI" } } }));
+    private static readonly PreenchimentoDeclarado DuasModalidades = RegrasDoPreenchimentoDeTeste.Personalizado(["AC", "LB_PPI"]);
 
-    internal static IReadOnlyList<RegraCatalogo> RegrasDeDuasModalidades => [OcupacaoDeDuasModalidades, QuadroDeDuasModalidades];
+    internal static IReadOnlyList<RegraCatalogo> RegrasDeDuasModalidades =>
+        [RegrasDoPreenchimentoDeTeste.Gerada(DuasModalidades.Ocupacao!), RegrasDoPreenchimentoDeTeste.Gerada(DuasModalidades.Quadro!)];
 
     internal static void DefinirPreenchimentoDeDuasModalidades(ProcessoSeletivo processo) =>
-        processo.DefinirPreenchimentoDasVagas(new PreenchimentoDeclarado(
-            new(RegraDoCatalogoCitada.De(OcupacaoDeDuasModalidades)), new(RegraDoCatalogoCitada.De(QuadroDeDuasModalidades)),
-            null, ["AC", "LB_PPI"], [new("AC", null), new("LB_PPI", null)])).IsSuccess.Should().BeTrue();
+        processo.DefinirPreenchimentoDasVagas(DuasModalidades).IsSuccess.Should().BeTrue();
 
     private static void DefinirClassificacaoImportada(ProcessoSeletivo processo)
     {

@@ -22,9 +22,9 @@ public sealed class EnvelopeCodecRecusaVocabularioEBlocosDerivadosTests
     [Fact(DisplayName = "Código e ação inválidos são recusados em ordem")]
     public void Modalidade_CodigoEAcaoInvalidos_RecusaAmbos()
     {
-        Result<EnvelopeReidratado> resultado = ReidratarComEnvelopeAdulterado(envelope =>
+        Result<EnvelopeReidratado> resultado = ReidratarComEnvelopeAdulterado(documentoPublicado =>
         {
-            JsonObject modalidade = envelope["modalidades"]!.AsArray()[0]!.AsObject();
+            JsonObject modalidade = documentoPublicado["modalidades"]!.AsArray()[0]!.AsObject();
             modalidade["codigo"] = "codigo-invalido";
             modalidade["acaoQuandoIndeferido"] = "INVALIDA";
         });
@@ -57,8 +57,8 @@ public sealed class EnvelopeCodecRecusaVocabularioEBlocosDerivadosTests
     [InlineData("classificacao.regrasEliminacao.0.regra", "ELIMINACAO-XPTO")]
     public void CodigoDeRegraForaDoRol_Recusa(string caminho, string codigo)
     {
-        Result<EnvelopeReidratado> resultado = ReidratarComEnvelopeAdulterado(envelope =>
-            Navegar(envelope, caminho)["codigo"] = codigo);
+        Result<EnvelopeReidratado> resultado = ReidratarComEnvelopeAdulterado(documentoPublicado =>
+            Navegar(documentoPublicado, caminho)["codigo"] = codigo);
 
         resultado.IsFailure.Should().BeTrue(
             $"'{codigo}' não pertence ao rol. As factories do domínio não fecham o vocabulário — um código " +
@@ -67,10 +67,10 @@ public sealed class EnvelopeCodecRecusaVocabularioEBlocosDerivadosTests
     }
 
     [Fact]
-    public void CodigoDeRegraDaCascataHistoricaForaDoRol_Recusa()
+    public void CodigoDeRegraDoRemanejamentoAntigoForaDoRol_Recusa()
     {
-        LeitorEnvelope leitor = EnvelopeCodecRecusaGramaticaFechadaTests.LerCascataHistorica(envelope =>
-            Navegar(envelope, "ordemDeRemanejamento.regra")["codigo"] = "REMANEJ-XPTO");
+        LeitorEnvelope leitor = EnvelopeCodecRecusaGramaticaFechadaTests.LerRemanejamentoAntigo(documentoPublicado =>
+            Navegar(documentoPublicado, "ordemDeRemanejamento.regra")["codigo"] = "REMANEJ-XPTO");
         leitor.Falhou.Should().BeTrue();
         leitor.Erro.Code.Should().Be(ErrosCodecEnvelope.RegraDesconhecida);
     }
@@ -78,8 +78,8 @@ public sealed class EnvelopeCodecRecusaVocabularioEBlocosDerivadosTests
     [Fact(DisplayName = "Componente de exibição fora do vocabulário é recusado com o erro do domínio, e não com recusa genérica do decoder")]
     public void ComponenteDeExibicaoForaDoVocabulario_RecusaComOErroDoDominio()
     {
-        Result<EnvelopeReidratado> resultado = ReidratarComEnvelopeAdulterado(envelope =>
-            envelope["dadosDosFormularios"]!.AsArray()[0]!.AsObject()["componenteExibicao"] = "COMPONENTE-XPTO");
+        Result<EnvelopeReidratado> resultado = ReidratarComEnvelopeAdulterado(documentoPublicado =>
+            documentoPublicado["dadosDosFormularios"]!.AsArray()[0]!.AsObject()["componenteExibicao"] = "COMPONENTE-XPTO");
 
         resultado.IsFailure.Should().BeTrue("o componente tem de pertencer ao vocabulário fechado de componentes de exibição");
         resultado.Error!.Code.Should().Be("DadoColetado.ComponenteExibicaoInvalido");
@@ -91,8 +91,8 @@ public sealed class EnvelopeCodecRecusaVocabularioEBlocosDerivadosTests
     [InlineData(" MOEDA ")]
     public void ComponenteDeExibicaoForaDaFormaCanonica_Recusa(string componente)
     {
-        Result<EnvelopeReidratado> resultado = ReidratarComEnvelopeAdulterado(envelope =>
-            envelope["dadosDosFormularios"]!.AsArray()[0]!.AsObject()["componenteExibicao"] = componente);
+        Result<EnvelopeReidratado> resultado = ReidratarComEnvelopeAdulterado(documentoPublicado =>
+            documentoPublicado["dadosDosFormularios"]!.AsArray()[0]!.AsObject()["componenteExibicao"] = componente);
 
         resultado.IsFailure.Should().BeTrue("a reidratação normalizaria o valor e devolveria um grafo diferente do congelado");
         resultado.Error!.Code.Should().Be(ErrosCodecEnvelope.EnvelopeMalformado);
@@ -121,9 +121,9 @@ public sealed class EnvelopeCodecRecusaVocabularioEBlocosDerivadosTests
     [InlineData("ACAO_AFIRMATIVA", "SEGUE_ORDEM_DE_REMANEJAMENTO")]
     public void NaturezaIncoerenteComRemanejamento_Recusa(string natureza, string? remanejamento)
     {
-        Result<EnvelopeReidratado> resultado = ReidratarComEnvelopeAdulterado(envelope =>
+        Result<EnvelopeReidratado> resultado = ReidratarComEnvelopeAdulterado(documentoPublicado =>
         {
-            JsonObject modalidade = envelope["modalidades"]!.AsArray()[0]!.AsObject();
+            JsonObject modalidade = documentoPublicado["modalidades"]!.AsArray()[0]!.AsObject();
             modalidade["naturezaLegal"] = natureza;
             modalidade["regraRemanejamento"] = remanejamento;
         });
@@ -148,8 +148,8 @@ public sealed class EnvelopeCodecRecusaVocabularioEBlocosDerivadosTests
     [InlineData("QUALQUER_COISA")]
     public void AcaoQuandoIndeferidoForaDoCadastro_Recusa(string token)
     {
-        Result<EnvelopeReidratado> resultado = ReidratarComEnvelopeAdulterado(envelope =>
-            envelope["modalidades"]!.AsArray()[1]!["acaoQuandoIndeferido"] = token);
+        Result<EnvelopeReidratado> resultado = ReidratarComEnvelopeAdulterado(documentoPublicado =>
+            documentoPublicado["modalidades"]!.AsArray()[1]!["acaoQuandoIndeferido"] = token);
 
         resultado.IsFailure.Should().BeTrue(
             $"'{token}' não pertence ao domínio fechado do cadastro — restaurá-lo daria à homologação " +
@@ -168,8 +168,8 @@ public sealed class EnvelopeCodecRecusaVocabularioEBlocosDerivadosTests
     [InlineData("modalidades.0.codigo", "Ampla Concorrência")]
     public void CodigoDeModalidadeForaDoFormato_Recusa(string caminho, string codigo)
     {
-        Result<EnvelopeReidratado> resultado = ReidratarComEnvelopeAdulterado(envelope =>
-            Navegar(envelope, caminho[..caminho.LastIndexOf('.')])["codigo"] = codigo);
+        Result<EnvelopeReidratado> resultado = ReidratarComEnvelopeAdulterado(documentoPublicado =>
+            Navegar(documentoPublicado, caminho[..caminho.LastIndexOf('.')])["codigo"] = codigo);
 
         resultado.IsFailure.Should().BeTrue(
             $"'{codigo}' não tem o formato do cadastro (A-Z, 0-9, underscore) — e um código inválido vira chave do " +
@@ -192,8 +192,8 @@ public sealed class EnvelopeCodecRecusaVocabularioEBlocosDerivadosTests
     [InlineData("P_")]
     public void CodigoDeCondicaoForaDoFormato_Recusa(string codigo)
     {
-        Result<EnvelopeReidratado> resultado = ReidratarComEnvelopeAdulterado(envelope =>
-            envelope["atendimento"]!["condicoes"]!.AsArray()[0]!["condicaoCodigo"] = codigo);
+        Result<EnvelopeReidratado> resultado = ReidratarComEnvelopeAdulterado(documentoPublicado =>
+            documentoPublicado["atendimento"]!["condicoes"]!.AsArray()[0]!["condicaoCodigo"] = codigo);
 
         resultado.IsFailure.Should().BeTrue(
             $"'{codigo}' não tem o formato do cadastro. Um 'pcd' minúsculo restaurado deixaria de ser reconhecido " +
@@ -210,8 +210,8 @@ public sealed class EnvelopeCodecRecusaVocabularioEBlocosDerivadosTests
     [Fact(DisplayName = "Regra de aplicabilidade gravada como lista vazia é recusada")]
     public void RegraDeAplicabilidadeVazia_Recusa()
     {
-        Result<EnvelopeReidratado> resultado = ReidratarComEnvelopeAdulterado(envelope =>
-            envelope["modalidades"]!.AsArray()[1]!["regraDeAplicabilidade"] = new JsonArray());
+        Result<EnvelopeReidratado> resultado = ReidratarComEnvelopeAdulterado(documentoPublicado =>
+            documentoPublicado["modalidades"]!.AsArray()[1]!["regraDeAplicabilidade"] = new JsonArray());
 
         resultado.IsFailure.Should().BeTrue("a ausência de condição é nula, nunca uma lista vazia");
         resultado.Error!.Code.Should().Be(ErrosCodecEnvelope.EnvelopeMalformado);
@@ -222,8 +222,8 @@ public sealed class EnvelopeCodecRecusaVocabularioEBlocosDerivadosTests
     [Fact(DisplayName = "Modalidade cuja oferta não existe em 'distribuicao' é recusada")]
     public void ModalidadeSemDistribuicao_Recusa()
     {
-        Result<EnvelopeReidratado> resultado = ReidratarComEnvelopeAdulterado(envelope =>
-            envelope["modalidades"]!.AsArray()[0]!["ofertaCursoOrigemId"] = "44440000-0000-4000-8000-000000000009");
+        Result<EnvelopeReidratado> resultado = ReidratarComEnvelopeAdulterado(documentoPublicado =>
+            documentoPublicado["modalidades"]!.AsArray()[0]!["ofertaCursoOrigemId"] = "44440000-0000-4000-8000-000000000009");
 
         AssertIncoerencia(resultado);
     }
@@ -239,9 +239,9 @@ public sealed class EnvelopeCodecRecusaVocabularioEBlocosDerivadosTests
     [Fact(DisplayName = "Oferta ausente do bloco 'ofertas' é recusada")]
     public void OfertaAusenteDoBloco_Recusa()
     {
-        Result<EnvelopeReidratado> resultado = ReidratarComEnvelopeAdulterado(envelope =>
+        Result<EnvelopeReidratado> resultado = ReidratarComEnvelopeAdulterado(documentoPublicado =>
         {
-            JsonArray ofertas = envelope["ofertas"]!.AsArray();
+            JsonArray ofertas = documentoPublicado["ofertas"]!.AsArray();
             ofertas.RemoveAt(0);
         });
 
@@ -251,9 +251,9 @@ public sealed class EnvelopeCodecRecusaVocabularioEBlocosDerivadosTests
     [Fact(DisplayName = "Oferta EXTRA no bloco 'ofertas' é recusada (a igualdade é de conjuntos, não inclusão)")]
     public void OfertaExtraNoBloco_Recusa()
     {
-        Result<EnvelopeReidratado> resultado = ReidratarComEnvelopeAdulterado(envelope =>
+        Result<EnvelopeReidratado> resultado = ReidratarComEnvelopeAdulterado(documentoPublicado =>
         {
-            JsonArray ofertas = envelope["ofertas"]!.AsArray();
+            JsonArray ofertas = documentoPublicado["ofertas"]!.AsArray();
             JsonObject extra = ofertas[0]!.DeepClone().AsObject();
             extra["ofertaCursoOrigemId"] = "44440000-0000-4000-8000-000000000009";
             ofertas.Add(extra);
@@ -265,9 +265,9 @@ public sealed class EnvelopeCodecRecusaVocabularioEBlocosDerivadosTests
     [Fact(DisplayName = "Oferta DUPLICADA em 'ofertas' é recusada")]
     public void OfertaDuplicadaNoBloco_Recusa()
     {
-        Result<EnvelopeReidratado> resultado = ReidratarComEnvelopeAdulterado(envelope =>
+        Result<EnvelopeReidratado> resultado = ReidratarComEnvelopeAdulterado(documentoPublicado =>
         {
-            JsonArray ofertas = envelope["ofertas"]!.AsArray();
+            JsonArray ofertas = documentoPublicado["ofertas"]!.AsArray();
             ofertas.Add(ofertas[0]!.DeepClone());
         });
 
@@ -277,20 +277,20 @@ public sealed class EnvelopeCodecRecusaVocabularioEBlocosDerivadosTests
     [Fact(DisplayName = "Oferta DUPLICADA em 'distribuicao' é recusada")]
     public void OfertaDuplicadaEmDistribuicao_Recusa()
     {
-        Result<EnvelopeReidratado> resultado = ReidratarComEnvelopeAdulterado(envelope =>
+        Result<EnvelopeReidratado> resultado = ReidratarComEnvelopeAdulterado(documentoPublicado =>
         {
-            JsonArray distribuicao = envelope["distribuicao"]!.AsArray();
+            JsonArray distribuicao = documentoPublicado["distribuicao"]!.AsArray();
             distribuicao.Add(distribuicao[0]!.DeepClone());
         });
 
         AssertIncoerencia(resultado);
     }
 
-    private static void RemoverModalidadesDaPrimeiraOferta(JsonObject envelope)
+    private static void RemoverModalidadesDaPrimeiraOferta(JsonObject documentoPublicado)
     {
-        string oferta = envelope["distribuicao"]!.AsArray()[0]!["ofertaCursoOrigemId"]!.GetValue<string>();
+        string oferta = documentoPublicado["distribuicao"]!.AsArray()[0]!["ofertaCursoOrigemId"]!.GetValue<string>();
         JsonArray sobreviventes = [];
-        IEnumerable<JsonNode?> deOutrasOfertas = envelope["modalidades"]!.AsArray()
+        IEnumerable<JsonNode?> deOutrasOfertas = documentoPublicado["modalidades"]!.AsArray()
             .Where(m => m!["ofertaCursoOrigemId"]!.GetValue<string>() != oferta);
 
         foreach (JsonNode? modalidade in deOutrasOfertas)
@@ -298,7 +298,7 @@ public sealed class EnvelopeCodecRecusaVocabularioEBlocosDerivadosTests
             sobreviventes.Add(modalidade!.DeepClone());
         }
 
-        envelope["modalidades"] = sobreviventes;
+        documentoPublicado["modalidades"] = sobreviventes;
     }
 
     private static void AssertIncoerencia(Result<EnvelopeReidratado> resultado)

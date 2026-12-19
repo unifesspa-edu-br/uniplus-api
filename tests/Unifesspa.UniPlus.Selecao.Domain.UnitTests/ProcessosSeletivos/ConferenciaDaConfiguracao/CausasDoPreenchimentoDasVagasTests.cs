@@ -20,13 +20,13 @@ using static Unifesspa.UniPlus.Selecao.Domain.UnitTests.Entities.ApoioDoPreenchi
 public sealed class CausasDoPreenchimentoDasVagasTests
 {
     private const string Prefixo = "preenchimentoDasVagas.";
-    private static readonly RegraDoCatalogoCitada Ocupacao = RegraDoCatalogoCitada.De(RegraDaSemente(TipoRegra.RegraOcupacaoVagas, 4));
-    private static readonly RegraDoCatalogoCitada Quadro = RegraDoCatalogoCitada.De(RegraDaSemente(TipoRegra.RegraQuadroRemanejamento, 4));
+    private static readonly RegraDoCatalogoCitada Ocupacao = RegraDoCatalogoCitada.De(RegrasDoPreenchimentoDeTeste.RegraDaSemente(TipoRegra.RegraOcupacaoVagas, 4));
+    private static readonly RegraDoCatalogoCitada Quadro = RegraDoCatalogoCitada.De(RegrasDoPreenchimentoDeTeste.RegraDaSemente(TipoRegra.RegraQuadroRemanejamento, 4));
 
     [Fact]
     public void Causas_PlanejamentoCoerente_NaoRetornaCausas()
     {
-        PreenchimentoDeclarado declarado = Declarado(["AC", "PCD"], [new("AC", null), new("PCD", ["AC"])]);
+        PreenchimentoDeclarado declarado = ApoioDoPreenchimentoDasVagas.DeclaradoAcEPcd();
         Result<PreenchimentoDasVagas> planejado = RegrasDoPreenchimentoDasVagas.Planejar([Oferta()], declarado);
         planejado.IsSuccess.Should().BeTrue();
         Causas(declarado, [Oferta()]).Should().BeEmpty();
@@ -98,7 +98,7 @@ public sealed class CausasDoPreenchimentoDasVagasTests
             3 => [new("AC", null), new("PCD", ["OUTRA"])],
             4 => [new("AC", null), new("PCD", null)],
             5 => [new("AC", null), new("COTA", null)],
-            _ => [new("AC", null), new("PCD", ["AC"])],
+            _ => ApoioDoPreenchimentoDasVagas.DeclaradoAcEPcd().Linhas!.Select(linha => linha!).ToArray(),
         };
         return (Declarado(ordem, linhas), caso == 5 ? OfertaComCota() : Oferta());
     }
@@ -110,7 +110,7 @@ public sealed class CausasDoPreenchimentoDasVagasTests
         [ApoioDasModalidadesOfertadas.Ampla(), ApoioDasModalidadesOfertadas.CotaDaLei("COTA", PredicadoDnf.SemClausula)], OfertaCursoDeTeste.Medicina);
 
     private static PreenchimentoDeclarado Declarado(string?[] ordem, LinhaDeclarada[] linhas) =>
-        new(new RegraCitada(Ocupacao), new RegraCitada(Quadro), null, ordem, linhas);
+        RegrasDoPreenchimentoDeTeste.DaSemente(4, ordem, linhas);
 
     private static IReadOnlyList<FieldError> Causas(PreenchimentoDeclarado declarado, ConfiguracaoDistribuicaoVagas[] ofertas, int divergente = -1)
     {

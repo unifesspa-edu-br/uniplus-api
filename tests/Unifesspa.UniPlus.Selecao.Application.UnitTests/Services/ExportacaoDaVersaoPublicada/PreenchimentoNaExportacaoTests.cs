@@ -35,7 +35,7 @@ public sealed class PreenchimentoNaExportacaoTests
         Projetar(congelado).ContainsKey("preenchimentoDasVagas").Should().BeFalse();
 
     [Fact]
-    public void Projetar_CascataAntiga_PreservaDestinosSemBlocoNovo()
+    public void Projetar_RemanejamentoAntigo_PreservaDestinosSemBlocoNovo()
     {
         JsonObject documento = Projetar("""{"ordemDeRemanejamento":{"presente":true,"regra":{"codigo":"R","versao":"v1"},"destinoFinalCodigo":"AC","ordens":[{"origem":"PCD","destinos":["AC"]}]}}""");
         documento.ContainsKey("preenchimentoDasVagas").Should().BeFalse();

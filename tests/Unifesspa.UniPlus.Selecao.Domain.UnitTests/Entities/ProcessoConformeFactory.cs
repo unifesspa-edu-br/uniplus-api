@@ -79,11 +79,7 @@ internal static class ProcessoConformeFactory
         return processo;
     }
 
-    internal static void DefinirPreenchimento(ProcessoSeletivo processo) =>
-        processo.DefinirPreenchimentoDasVagas(new PreenchimentoDeclarado(
-            new(RegraDoCatalogoCitada.De(RegrasDoPreenchimentoDeTeste.Ocupacao)),
-            new(RegraDoCatalogoCitada.De(RegrasDoPreenchimentoDeTeste.Quadro)), null, ["AC"], [new("AC", null)]))
-            .IsSuccess.Should().BeTrue();
+    internal static void DefinirPreenchimento(ProcessoSeletivo processo) => RegrasDoPreenchimentoDeTeste.DefinirAmpla(processo);
 
     /// <summary>
     /// Produto preliminar da fase conforme — a âncora que as regras de recurso montadas por

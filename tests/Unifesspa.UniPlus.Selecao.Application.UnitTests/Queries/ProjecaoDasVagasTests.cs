@@ -54,14 +54,11 @@ public sealed class ProjecaoDasVagasTests
     {
         ConfiguracaoDistribuicaoVagas oferta = DistribuicaoFixadaNoEdital(
             ReferenciaRegra.De(RegraDeDistribuicaoDeVagas.Institucional.Codigo(), "v1", new string('a', 64)));
-        PreenchimentoDeclarado declarado = new(
-            new(RegraDoCatalogoCitada.De(RegraDeTeste("OCUPACAO", TipoRegra.RegraOcupacaoVagas, "{\"ordem_de_ocupacao\":[\"AC\"]}"))),
-            new(RegraDoCatalogoCitada.De(RegraDeTeste("QUADRO", TipoRegra.RegraQuadroRemanejamento, "{\"quadro_de_remanejamento\":[{\"modalidade\":\"AC\"}]}"))),
-            null, ["AC"], [new("AC", null)]);
+        PreenchimentoDeclarado declarado = RegrasDoPreenchimentoDeTeste.Ampla(RegrasDoPreenchimentoDeTeste.Ocupacao, RegrasDoPreenchimentoDeTeste.Quadro);
         PreenchimentoDasVagas preenchimento = RegrasDoPreenchimentoDasVagas.Planejar([oferta], declarado).Value!;
         PreenchimentoDasVagasDto dto = ProjecaoDasVagas.ProjetarPreenchimento(preenchimento)!;
-        dto.RegraDeOcupacao.Codigo.Should().Be("OCUPACAO");
-        dto.RegraDoQuadroDeRemanejamento.Codigo.Should().Be("QUADRO");
+        dto.RegraDeOcupacao.Codigo.Should().Be("OCUPACAO_AC_DE_TESTE");
+        dto.RegraDoQuadroDeRemanejamento.Codigo.Should().Be("QUADRO_AC_DE_TESTE");
         dto.RegraDoMomentoDoRemanejamento.Should().BeNull();
         dto.OrdemDeOcupacao.Should().Equal("AC");
         dto.QuadroDeRemanejamento.Should().ContainSingle().Which.Destinos.Should().BeEmpty();
@@ -89,10 +86,6 @@ public sealed class ProjecaoDasVagasTests
         linhas[0].GetProperty("destinos").EnumerateArray().Select(e => e.GetString()).Should().Equal("AC");
         linhas[1].GetProperty("destinos").GetArrayLength().Should().Be(0);
     }
-
-    private static RegraCatalogo RegraDeTeste(string codigo, TipoRegra tipo, string declaracao) =>
-        RegraCatalogo.Criar(codigo, "v1", tipo, JsonSerializer.Deserialize<JsonElement>(declaracao),
-            JsonSerializer.Deserialize<JsonElement>("[]"), "Regra de teste");
 
     private static ConfiguracaoDistribuicaoVagas DistribuicaoFixadaNoEdital(ReferenciaRegra regraDistribuicao) =>
         ConfiguracaoDistribuicaoVagas.Criar(Guid.CreateVersion7(),

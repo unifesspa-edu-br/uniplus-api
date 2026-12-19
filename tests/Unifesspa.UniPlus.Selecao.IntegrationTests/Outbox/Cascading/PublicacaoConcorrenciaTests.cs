@@ -59,6 +59,46 @@ public sealed class PublicacaoConcorrenciaTests
         await ConferirEtapasAsync(processoId, definicao, publicacao);
     }
 
+    [Fact(DisplayName = "Definir preenchimento junto da publicação mantém o documento coerente")]
+    public async Task DefinirPreenchimentoConcorrenteComPublicar_NuncaDeixaEstadoInconsistente()
+    {
+        await TiposDeAtoSeeder.SemearAsync(_fixture.Factory.Services);
+        using HttpClient cliente = _fixture.Factory.CreateClient();
+        (Guid processoId, Guid documentoId) = await SemearProcessoFederalAsync();
+        Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Vagas.PreenchimentoDeclarado declarado = PreenchimentoFederalDeTeste.Criar();
+        DefinirPreenchimentoDasVagasCommand comando = new(processoId,
+            new(RegraDeOcupacaoDasVagas.Lei12711.Codigo(), "v1"), declarado.Ordem,
+            new(RegraDoQuadroDeRemanejamento.Lei12711.Codigo(), "v1"),
+            [.. declarado.Linhas!.Reverse().Select(linha => new LinhaDoQuadroInput(linha!.ModalidadeCodigo, linha.Destinos))], null);
+        (Result definicao, Result publicacao) = await DefinirEPublicarAsync(comando, Publicacao(processoId, documentoId));
+        await ConferirPreenchimentoAsync(processoId, declarado, definicao, publicacao);
+    }
+
+    private async Task ConferirPreenchimentoAsync(Guid processoId,
+        Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Vagas.PreenchimentoDeclarado declarado, Result definicao, Result publicacao)
+    {
+        await using AsyncServiceScope escopo = _fixture.Factory.Services.CreateAsyncScope();
+        UniPlusDbContext db = escopo.ServiceProvider.GetRequiredService<UniPlusDbContext>();
+        ProcessoSeletivo processo = await db.ProcessosSeletivos.AsNoTracking()
+            .Include(p => p.Preenchimento!).ThenInclude(p => p.Linhas)
+            .FirstAsync(p => p.Id == processoId);
+        publicacao.IsSuccess.Should().BeTrue(publicacao.Error?.Message);
+        processo.Situacao.Should().Be(SituacaoDoProcessoSeletivo.Publicado);
+        if (definicao.IsFailure) definicao.Error!.Code.Should().Be("ProcessoSeletivo.MutacaoPosPublicacaoBloqueada");
+        string[] esperado = definicao.IsSuccess
+            ? [.. declarado.Linhas!.Reverse().Select(linha => linha!.ModalidadeCodigo!)]
+            : [.. declarado.Linhas!.Select(linha => linha!.ModalidadeCodigo!)];
+        processo.Preenchimento!.Linhas.Select(linha => linha.ModalidadeCodigo).Should().Equal(esperado);
+        await ConferirPreenchimentoPublicadoAsync(db, processoId, esperado);
+    }
+
+    private static async Task ConferirPreenchimentoPublicadoAsync(UniPlusDbContext db, Guid processoId, string[] esperado)
+    {
+        JsonNode configuracao = await ConfiguracaoPublicadaAsync(db, processoId);
+        configuracao["preenchimentoDasVagas"]!["quadroDeRemanejamento"]!.AsArray()
+            .Select(linha => linha!["modalidadeCodigo"]!.GetValue<string>()).Should().Equal(esperado);
+    }
+
     private static DefinirEtapasCommand EtapasRevisadas(Guid processoId) => new(
         processoId,
         [new EtapaProcessoInput(
@@ -137,12 +177,12 @@ public sealed class PublicacaoConcorrenciaTests
     {
         ProcessoSeletivo processo = Unifesspa.UniPlus.Selecao.IntegrationTests.ProcessosSeletivos
             .ProcessoSeletivoPublicacaoSeeder.NovoProcessoComOfertaFederalECascata(nome, comCascata: false);
+        PreenchimentoFederalDeTeste.DeclararConformeDistribuicao(processo);
         await db.ProcessosSeletivos.AddAsync(processo);
         await MotivosDaHomologacaoSemeados.EscolherAsync(db, processo);
 
-        string hashFixo = string.Concat(Enumerable.Repeat("ab01234567", 7))[..64];
         DocumentoAPublicar documento = DocumentoAPublicar.IniciarPendente(processo.Id, FinalidadeDoDocumento.DocumentoDoEdital, "edital.pdf", TiposDeMidiaDeArquivo.Pdf, TimeProvider.System, TimeSpan.FromMinutes(15)).Value!;
-        new Unifesspa.UniPlus.Testes.Compartilhado.DocumentoAPublicarConfirmadoDeTeste(documento).Confirmar(1024, hashFixo, TimeProvider.System).IsSuccess.Should().BeTrue();
+        new Unifesspa.UniPlus.Testes.Compartilhado.DocumentoAPublicarConfirmadoDeTeste(documento).Confirmar(1024, string.Concat(Enumerable.Repeat("ab01234567", 7))[..64], TimeProvider.System).IsSuccess.Should().BeTrue();
         await db.DocumentosAPublicar.AddAsync(documento);
 
         await db.SaveChangesAsync();

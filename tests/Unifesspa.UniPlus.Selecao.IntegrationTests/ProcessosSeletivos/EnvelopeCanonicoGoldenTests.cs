@@ -77,8 +77,8 @@ public sealed class EnvelopeCanonicoGoldenTests
     [Fact(DisplayName = "Envelope_BateGoldenFixture — o envelope de referência é byte-idêntico à fixture congelada")]
     public void Envelope_BateGoldenFixture()
     {
-        SnapshotCanonico canonico = CanonicalizarReferencia();
-        string atual = NormalizarIds(canonico.Bytes);
+        SnapshotCanonico versaoPublicada = CanonicalizarReferencia();
+        string atual = NormalizarIds(versaoPublicada.Bytes);
 
         ConferirFixture(atual, "envelope.json", LerFixture());
 
@@ -131,11 +131,11 @@ public sealed class EnvelopeCanonicoGoldenTests
     }
 
     /// <summary>Congela a forma do preenchimento das vagas declarado.</summary>
-    [Fact(DisplayName = "Envelope_ComPreenchimento_BateGoldenFixture — o envelope com o preenchimento das vagas presente é byte-idêntico à fixture congelada")]
-    public void Envelope_ComPreenchimento_BateGoldenFixture()
+    [Fact(DisplayName = "DocumentoPublicado_ComPreenchimento_ConfereComReferencia — o documento publicado com preenchimento das vagas é idêntico em bytes à referência congelada")]
+    public void DocumentoPublicado_ComPreenchimento_ConfereComReferencia()
     {
-        SnapshotCanonico canonico = CanonicalizarReferenciaComPreenchimento();
-        string atual = NormalizarIds(canonico.Bytes);
+        SnapshotCanonico versaoPublicada = GerarReferenciaComPreenchimento();
+        string atual = NormalizarIds(versaoPublicada.Bytes);
 
         ConferirFixture(atual, "envelope-preenchimento.json", LerFixturePreenchimento());
 

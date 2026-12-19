@@ -15,7 +15,7 @@ public sealed class AdicionaOPreenchimentoDasVagasTests : IAsyncLifetime, IDispo
         await _banco.InitializeAsync();
         string cenario = CenarioDasSomasDaAvaliacao.Inserir;
         await _banco.ExecutarSqlAsync(cenario[..cenario.IndexOf("INSERT INTO selecao.etapas_processo", StringComparison.Ordinal)]);
-        await _banco.ExecutarSqlAsync(InserirCascata);
+        await _banco.ExecutarSqlAsync(InserirRemanejamentoAntigo);
     }
 
     public Task DisposeAsync() => _banco.DisposeAsync();
@@ -108,7 +108,7 @@ public sealed class AdicionaOPreenchimentoDasVagasTests : IAsyncLifetime, IDispo
         VALUES (gen_random_uuid(), '90000000-0000-0000-0000-000000000001', {{posicao}}, '{{modalidade}}', now())
         """;
 
-    private const string InserirCascata = """
+    private const string InserirRemanejamentoAntigo = """
         INSERT INTO selecao.configuracoes_de_remanejamento
             (id, processo_seletivo_id, destino_final_codigo, regra_codigo, regra_versao, regra_hash, created_at)
         VALUES ('80000000-0000-0000-0000-000000000001', '10000000-0000-0000-0000-000000000001',
