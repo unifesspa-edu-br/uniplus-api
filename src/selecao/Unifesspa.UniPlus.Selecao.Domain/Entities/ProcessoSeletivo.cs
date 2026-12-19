@@ -367,7 +367,11 @@ public sealed class ProcessoSeletivo : SoftDeletableEntity
     public Result DefinirTaxaInscricao(ConfiguracaoTaxaInscricao? configuracao) =>
         Editar(() => PlanejamentoDaEdicao.Livre(configuracao), nova => ConfiguracaoTaxaInscricao = Vincular(nova));
 
-    /// <summary>Define ou remove a cascata de remanejamento.</summary>
+    /// <summary>Define ou troca, em rascunho, a ordem de ocupação e o quadro de remanejamento das vagas.</summary>
+    public Result DefinirPreenchimentoDasVagas(PreenchimentoDeclarado declarado) =>
+        Editar(() => RegrasDoPreenchimentoDasVagas.Planejar(DistribuicaoVagas, declarado), novo => Preenchimento = Vincular(novo));
+
+    /// <summary>Define ou remove a ordem antiga de remanejamento, usada por versões anteriores e pela retificação.</summary>
     public Result DefinirCascataRemanejamento(ConfiguracaoCascataRemanejamento? cascata) =>
         Editar(() => PlanejamentoDaEdicao.Livre(cascata), nova => Cascata = Vincular(nova));
 
