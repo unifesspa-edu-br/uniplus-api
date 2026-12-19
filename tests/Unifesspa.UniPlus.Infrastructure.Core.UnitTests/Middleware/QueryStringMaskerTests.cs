@@ -74,6 +74,7 @@ public class QueryStringMaskerTests
     [InlineData("ocorrencia")]
     [InlineData("numeroDaInscricao")]
     [InlineData("sugestao")]
+    [InlineData("situacaoDoParecer")]
     public void Mascarar_ParametroDeTextoDoClienteDosPadroes_DeveMascararQualquerGrafiaDoNome(string chave)
     {
         QueryStringMasker masker = CriarMasker();
