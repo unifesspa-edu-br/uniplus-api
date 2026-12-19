@@ -54,7 +54,7 @@ public sealed class PublicacaoComCadastrosCompartilhadosTests(CascadingFixture f
         JsonObject segunda = primeira.DeepClone().AsObject();
         segunda["ofertaCursoCodigo"] = outraOferta;
         documento["distribuicaoVagas"] = new JsonArray(primeira, segunda);
-        documento["ordemDeRemanejamento"] = CascataFederal();
+        documento["preenchimentoDasVagas"] = PreenchimentoFederal();
         documento["etapas"]![0]!["bancas"] = new JsonArray(Banca("banca_1"), Banca("banca_2"));
         documento["etapas"]![0]!["condicaoDoPublico"] = new JsonArray([.. modalidades.Select(static codigo =>
             (JsonNode)new JsonArray(new JsonObject { ["codigoDoDado"] = "MODALIDADE_CONVOCACAO", ["operador"] = "IGUAL", ["valor"] = codigo }))]);
@@ -87,14 +87,20 @@ public sealed class PublicacaoComCadastrosCompartilhadosTests(CascadingFixture f
         ["obrigatoriedade"] = new JsonObject { ["tipo"] = "SEMPRE" },
     };
 
-    private static JsonObject CascataFederal() => new()
-    {
-        ["regra"] = Referencia(CriterioDeRemanejamento.OrdemDaLei12711.Codigo()),
-        ["destinoFinalCodigo"] = "AC",
-        ["destinos"] = new JsonArray([.. ModalidadesFederaisLei12711.Codigos.SelectMany(origem =>
-            ModalidadesFederaisLei12711.Codigos.Where(destino => destino != origem).Select(destino =>
-                (JsonNode)new JsonObject { ["modalidadeOrigemCodigo"] = origem, ["modalidadeDestinoCodigo"] = destino }))]),
-    };
+    private static JsonObject PreenchimentoFederal() => JsonNode.Parse("""
+        {"regraDeOcupacao":{"codigo":"OCUPACAO_LEI_12711","versao":"v1"},"ordemDeOcupacao":["AC","LI_EP","LI_PCD","LI_Q","LI_PPI","LB_EP","LB_PCD","LB_Q","LB_PPI"],
+         "regraDoQuadroDeRemanejamento":{"codigo":"QUADRO_REMANEJAMENTO_LEI_12711","versao":"v1"},"quadroDeRemanejamento":[
+          {"modalidadeCodigo":"AC"},
+          {"modalidadeCodigo":"LI_EP","destinos":["LB_PPI","LB_Q","LB_PCD","LB_EP","LI_PPI","LI_Q","LI_PCD","AC"]},
+          {"modalidadeCodigo":"LI_PCD","destinos":["LB_PPI","LB_Q","LB_PCD","LB_EP","LI_PPI","LI_Q","LI_EP","AC"]},
+          {"modalidadeCodigo":"LI_Q","destinos":["LB_PPI","LB_Q","LB_PCD","LB_EP","LI_PPI","LI_PCD","LI_EP","AC"]},
+          {"modalidadeCodigo":"LI_PPI","destinos":["LB_PPI","LB_Q","LB_PCD","LB_EP","LI_Q","LI_PCD","LI_EP","AC"]},
+          {"modalidadeCodigo":"LB_EP","destinos":["LB_PPI","LB_Q","LB_PCD","LI_PPI","LI_Q","LI_PCD","LI_EP","AC"]},
+          {"modalidadeCodigo":"LB_PCD","destinos":["LB_PPI","LB_Q","LB_EP","LI_PPI","LI_Q","LI_PCD","LI_EP","AC"]},
+          {"modalidadeCodigo":"LB_Q","destinos":["LB_PPI","LB_PCD","LB_EP","LI_PPI","LI_Q","LI_PCD","LI_EP","AC"]},
+          {"modalidadeCodigo":"LB_PPI","destinos":["LB_Q","LB_PCD","LB_EP","LI_PPI","LI_Q","LI_PCD","LI_EP","AC"]}
+         ]}
+        """)!.AsObject();
 
     private static JsonObject DistribuicaoFederal(string oferta, string sufixo, IEnumerable<string> modalidades) => new()
     {
