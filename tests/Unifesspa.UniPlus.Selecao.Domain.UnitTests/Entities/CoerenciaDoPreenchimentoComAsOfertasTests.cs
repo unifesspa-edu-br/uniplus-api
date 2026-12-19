@@ -1,6 +1,7 @@
 namespace Unifesspa.UniPlus.Selecao.Domain.UnitTests.Entities;
 
 using System.Text.Json;
+using static Unifesspa.UniPlus.Selecao.Domain.UnitTests.Entities.ApoioDoPreenchimentoDasVagas;
 using AwesomeAssertions;
 using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Seed;
@@ -17,16 +18,6 @@ using Unifesspa.UniPlus.Testes.Compartilhado;
 
 public sealed class CoerenciaDoPreenchimentoComAsOfertasTests
 {
-    private static ItensAceitosDoPreenchimento Preenchimento(string?[] ordem, (string? ModalidadeCodigo, IReadOnlyList<string?>? Destinos)[] linhas)
-    {
-        PreenchimentoDeclarado declarado = new(null, null, null, ordem,
-            linhas.Select(linha => new LinhaDeclarada(linha.ModalidadeCodigo, linha.Destinos)).ToList());
-        return PreenchimentoDasVagas.ConferirForma(declarado).Itens;
-    }
-
-    private static ConfiguracaoDistribuicaoVagas Oferta() => ApoioDasModalidadesOfertadas.Oferta(
-        [ApoioDasModalidadesOfertadas.Ampla(), ApoioDasModalidadesOfertadas.AcaoAfirmativa("PCD", PredicadoDnf.SemClausula)], OfertaCursoDeTeste.Medicina);
-
     [Fact]
     public void Planejar_ItemInvalido_NaoRecusaComoNaoOfertado()
     {
@@ -35,6 +26,13 @@ public sealed class CoerenciaDoPreenchimentoComAsOfertasTests
         Result<PreenchimentoDasVagas> resultado = RegrasDoPreenchimentoDasVagas.Planejar([Oferta()], declarado);
         resultado.Errors.Select(erro => erro.Error.Code).Should().Contain(PreenchimentoDasVagasErrorCodes.CodigoDeModalidadeInvalido);
         resultado.Errors.Select(erro => erro.Error.Code).Should().NotContain(PreenchimentoDasVagasErrorCodes.ModalidadeNaoOfertada);
+    }
+
+    private static ItensAceitosDoPreenchimento Preenchimento(string?[] ordem, (string? ModalidadeCodigo, IReadOnlyList<string?>? Destinos)[] linhas)
+    {
+        PreenchimentoDeclarado declarado = new(null, null, null, ordem,
+            linhas.Select(linha => new LinhaDeclarada(linha.ModalidadeCodigo, linha.Destinos)).ToList());
+        return PreenchimentoDasVagas.ConferirForma(declarado).Itens;
     }
 
     [Fact]
@@ -132,8 +130,6 @@ public sealed class CoerenciaDoPreenchimentoComAsOfertasTests
         IReadOnlyList<FieldError> erros = CoerenciaDoPreenchimentoComAsOfertas.Conferir(Preenchimento(["AC", "PCD", "COTA", "OUTRA"], [("AC", new string?[] { "PCD" }), ("PCD", new string?[] { "AC" }), ("COTA", new string?[] { "AC" }), ("OUTRA", null)]), [oferta], true);
         erros.Select(e => (e.Error.Code, e.Field)).Should().Equal((PreenchimentoDasVagasErrorCodes.ModalidadeNaoOfertada, "ordemDeOcupacao[3]"), (PreenchimentoDasVagasErrorCodes.ModalidadeNaoOfertada, "quadroDeRemanejamento[3].modalidadeCodigo"), (PreenchimentoDasVagasErrorCodes.LinhaDivergeDoCadastroDaModalidade, "quadroDeRemanejamento[0].destinos"), (CascataDeRemanejamentoErrorCodes.ForaDoRegimeFederal, "quadroDeRemanejamento"));
     }
-    private static ModalidadeSelecionada Cruzada(string codigo, string par, string? fallback) =>
-        ModalidadeSelecionada.Criar(ModalidadesNoCadastroDeTeste.Da(codigo, NaturezaLegalModalidade.AcaoAfirmativa, ComposicaoVagasModalidade.SuplementarAoTotal) with { RegraRemanejamento = RegraRemanejamentoModalidade.Cruzado, RemanejamentoPar = par, RemanejamentoFallback = fallback, BaseLegal = "base legal" }, 10).Value!;
 
     [Theory]
     [InlineData(false, false)]
@@ -147,22 +143,6 @@ public sealed class CoerenciaDoPreenchimentoComAsOfertasTests
         IReadOnlyList<FieldError> erros = CoerenciaDoPreenchimentoComAsOfertas.Conferir(Preenchimento(["AC", "IND", "QUIL"], [("AC", null), ("IND", destinos), ("QUIL", new string?[] { "IND" })]), [oferta], true);
         erros.Select(e => e.Error.Code).Should().Equal(diferente ? [PreenchimentoDasVagasErrorCodes.LinhaDivergeDoCadastroDaModalidade] : Array.Empty<string>());
     }
-    private static ConfiguracaoDistribuicaoVagas OfertaFederal(ModalidadeSelecionada[] modalidades) =>
-        ConfiguracaoDistribuicaoVagas.Criar(Guid.CreateVersion7(), new DistribuicaoDeVagasDeclarada
-        {
-            VagasOfertadasBase = 10 * modalidades.Length, PercentualDaReservaLegal = 0.5m,
-            ReferenciaDemografica = DistribuicaoDeVagasDeTeste.Demografica(), RegraDeAjuste = DistribuicaoDeVagasDeTeste.Regra("AJUSTE_VAGAS_ARTIGO_11_PARAGRAFO_UNICO"),
-            RegraDeDistribuicao = ReferenciaRegra.De(RegraDeDistribuicaoDeVagas.Lei12711.Codigo(), "v1", new string('a', 64)), Modalidades = modalidades,
-        }, new DadosDaOfertaNoCadastro { OfertaCurso = OfertaCursoDeTeste.Medicina }).Value!;
-
-    private static ModalidadeSelecionada ModalidadeDoConjunto(string codigo) => codigo switch
-    {
-        "AC" => ApoioDasModalidadesOfertadas.Ampla(),
-        "AC_I" => Cruzada("AC_I", "AC_Q", null),
-        "AC_Q" => Cruzada("AC_Q", "AC_I", null),
-        "AC_PCD" => ApoioDasModalidadesOfertadas.AcaoAfirmativa(codigo, PredicadoDnf.SemClausula),
-        _ => ApoioDasModalidadesOfertadas.CotaDaLei(codigo, PredicadoDnf.SemClausula),
-    };
 
     [Theory]
     [InlineData(0)]
@@ -199,10 +179,4 @@ public sealed class CoerenciaDoPreenchimentoComAsOfertasTests
         resultado.Value.Linhas.Select(item => item.ModalidadeCodigo).Should().Equal(linhas.Select(item => item.ModalidadeCodigo));
     }
 
-    private static RegraCatalogo RegraDaSemente(TipoRegra tipo, int indice)
-    {
-        RegraCatalogoSeedItem item = RegraCatalogoSeed.Itens.Where(regra => regra.Tipo == tipo).ElementAt(indice);
-        return RegraCatalogo.Criar(item.Codigo, item.Versao, item.Tipo, JsonSerializer.Deserialize<JsonElement>(item.DeclaracaoDaRegraJson),
-            JsonSerializer.Deserialize<JsonElement>(item.InvariantesJson), item.BaseLegal);
-    }
 }
