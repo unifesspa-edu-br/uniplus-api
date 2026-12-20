@@ -29,12 +29,10 @@ public sealed class ConcorrenciaEAutorizacaoDaDecisaoDoConflitoTests(CascadingFi
         using HttpClient cliente = fixture.Factory.CreateClient();
         HttpResponseMessage[] respostas = await Task.WhenAll(DecidirAsync(cliente, RotaDaDecisao(cenario, ocorrencia), 1),
             DecidirAsync(cliente, RotaDaDecisao(cenario, ocorrencia), 2));
-        try
-        {
-            foreach (HttpResponseMessage resposta in respostas) await ConferirRespostaConcorrenteAsync(resposta);
-            ConferirCadeia(await DecisoesAsync(ocorrencia));
-        }
-        finally { foreach (HttpResponseMessage resposta in respostas) resposta.Dispose(); }
+        using HttpResponseMessage primeira = respostas[0];
+        using HttpResponseMessage segunda = respostas[1];
+        foreach (HttpResponseMessage resposta in respostas) await ConferirRespostaConcorrenteAsync(resposta);
+        ConferirCadeia(await DecisoesAsync(ocorrencia));
     }
 
     [Fact]
