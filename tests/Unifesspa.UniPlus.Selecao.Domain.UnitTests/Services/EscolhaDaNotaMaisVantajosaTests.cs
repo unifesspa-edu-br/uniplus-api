@@ -20,7 +20,7 @@ public sealed class EscolhaDaNotaMaisVantajosaTests
     public void Escolher_ComUmaNota_RetornaSuaPosicao()
     {
         ResultadoDaEscolhaDaNota resultado = EscolhaDaNotaMaisVantajosa.Escolher([Nota(1)], []);
-        resultado.Decisao.Should().Be(DecisaoDaEscolhaDaNota.SoUmaNota);
+        resultado.Decisao.Should().Be(MotivoDaIndicacaoDaNota.SoUmaNota);
         resultado.Restantes.Should().Equal(0);
         resultado.AreaQueDecidiu.Should().BeNull();
     }
@@ -29,7 +29,7 @@ public sealed class EscolhaDaNotaMaisVantajosaTests
     public void Escolher_ComMaiorNotaUnica_RetornaSuaPosicao()
     {
         ResultadoDaEscolhaDaNota resultado = EscolhaDaNotaMaisVantajosa.Escolher([Nota(1), Nota(3), Nota(2)], []);
-        resultado.Decisao.Should().Be(DecisaoDaEscolhaDaNota.MaiorNota);
+        resultado.Decisao.Should().Be(MotivoDaIndicacaoDaNota.MaiorNota);
         resultado.Restantes.Should().Equal(1);
         resultado.AreaQueDecidiu.Should().BeNull();
     }
@@ -42,7 +42,7 @@ public sealed class EscolhaDaNotaMaisVantajosaTests
     {
         NotaEmComparacao[] notas = [Nota(5), Nota(9), Nota(9, (area, 0)), Nota(2)];
         ResultadoDaEscolhaDaNota resultado = EscolhaDaNotaMaisVantajosa.Escolher(notas, ["A", "B", "C"]);
-        resultado.Decisao.Should().Be(DecisaoDaEscolhaDaNota.DesempatePorArea);
+        resultado.Decisao.Should().Be(MotivoDaIndicacaoDaNota.DesempatePorArea);
         resultado.Restantes.Should().Equal(2);
         resultado.AreaQueDecidiu.Should().Be(area);
     }
@@ -52,7 +52,7 @@ public sealed class EscolhaDaNotaMaisVantajosaTests
     {
         NotaEmComparacao[] notas = [Nota(1), Nota(8, ("A", 3)), Nota(8, ("A", 3)), Nota(2)];
         ResultadoDaEscolhaDaNota resultado = EscolhaDaNotaMaisVantajosa.Escolher(notas, ["A", "B"]);
-        resultado.Decisao.Should().Be(DecisaoDaEscolhaDaNota.Empate);
+        resultado.Decisao.Should().Be(MotivoDaIndicacaoDaNota.Empate);
         resultado.Restantes.Should().Equal(1, 2);
         resultado.AreaQueDecidiu.Should().BeNull();
     }
@@ -66,7 +66,7 @@ public sealed class EscolhaDaNotaMaisVantajosaTests
         {
             NotaEmComparacao[] permutadas = [.. notas.OrderBy(_ => aleatorio.Next())];
             ResultadoDaEscolhaDaNota resultado = EscolhaDaNotaMaisVantajosa.Escolher(permutadas, ["A"]);
-            resultado.Decisao.Should().Be(DecisaoDaEscolhaDaNota.Empate);
+            resultado.Decisao.Should().Be(MotivoDaIndicacaoDaNota.Empate);
             resultado.Restantes.Select(indice => permutadas[indice]).Should().BeEquivalentTo(notas.Take(2));
         }
     }
@@ -84,7 +84,7 @@ public sealed class EscolhaDaNotaMaisVantajosaTests
             Nota(9, ("A", valores[0]), ("B", valores[1]), ("C", valores[2])),
         ];
         ResultadoDaEscolhaDaNota resultado = EscolhaDaNotaMaisVantajosa.Escolher(notas, ["A", "B", "C"]);
-        resultado.Decisao.Should().Be(DecisaoDaEscolhaDaNota.DesempatePorArea);
+        resultado.Decisao.Should().Be(MotivoDaIndicacaoDaNota.DesempatePorArea);
         resultado.Restantes.Should().Equal(1);
         resultado.AreaQueDecidiu.Should().Be(area);
     }
@@ -99,7 +99,7 @@ public sealed class EscolhaDaNotaMaisVantajosaTests
             Nota(9, ("A", 5), ("B", 3)),
         ];
         ResultadoDaEscolhaDaNota resultado = EscolhaDaNotaMaisVantajosa.Escolher(notas, ["A", "B"]);
-        resultado.Decisao.Should().Be(DecisaoDaEscolhaDaNota.DesempatePorArea);
+        resultado.Decisao.Should().Be(MotivoDaIndicacaoDaNota.DesempatePorArea);
         resultado.Restantes.Should().Equal(2);
         resultado.AreaQueDecidiu.Should().Be("B");
     }
@@ -109,7 +109,7 @@ public sealed class EscolhaDaNotaMaisVantajosaTests
     {
         ResultadoDaEscolhaDaNota resultado = EscolhaDaNotaMaisVantajosa.Escolher(
             [Nota(9), Nota(9, ("A", -1))], ["A"]);
-        resultado.Decisao.Should().Be(DecisaoDaEscolhaDaNota.DesempatePorArea);
+        resultado.Decisao.Should().Be(MotivoDaIndicacaoDaNota.DesempatePorArea);
         resultado.Restantes.Should().Equal(1);
         resultado.AreaQueDecidiu.Should().Be("A");
     }

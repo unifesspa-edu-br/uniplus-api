@@ -15,15 +15,7 @@ public static class IndicacaoDaLinhaPorCurso
         NotaEmComparacao[] notas = [.. linhas.Select(static linha => new NotaEmComparacao(linha.ValorNaPrecisao, linha.NotaPorArea))];
         ResultadoDaEscolhaDaNota escolha = EscolhaDaNotaMaisVantajosa.Escolher(notas, areasDeDesempateEmOrdem);
         int? numero = escolha.Restantes.Count == 1 ? linhas[escolha.Restantes[0]].NumeroDaLinha : null;
-        return new(numero, MotivoDa(escolha.Decisao), escolha.AreaQueDecidiu);
+        return new(numero, escolha.Decisao, escolha.AreaQueDecidiu);
     }
 
-    private static MotivoDaIndicacaoDaNota MotivoDa(DecisaoDaEscolhaDaNota decisao) => decisao switch
-    {
-        DecisaoDaEscolhaDaNota.SoUmaNota => MotivoDaIndicacaoDaNota.SoUmaNota,
-        DecisaoDaEscolhaDaNota.MaiorNota => MotivoDaIndicacaoDaNota.MaiorNota,
-        DecisaoDaEscolhaDaNota.DesempatePorArea => MotivoDaIndicacaoDaNota.DesempatePorArea,
-        DecisaoDaEscolhaDaNota.Empate => MotivoDaIndicacaoDaNota.Empate,
-        _ => throw new InvalidOperationException("Decisão da escolha da nota desconhecida."),
-    };
 }
