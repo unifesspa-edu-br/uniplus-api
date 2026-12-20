@@ -170,6 +170,19 @@ public sealed class ConflitoDoRetornoDoInepMontadorTests
         resultado.Cursos.Single(c => c.OfertaCursoId == segundoCurso).LinhaIndicada.Should().Be(1);
     }
 
+    [Fact]
+    public void Montar_DecisaoEmLinhaEliminadaComOutraConcorrente_MarcaPendente()
+    {
+        Guid curso = Guid.NewGuid();
+        LinhaDoConflito primeira = LinhaComNota(1, curso, 100);
+        LinhaDoConflito segunda = LinhaComNota(2, curso, 500);
+        DecisaoVigenteDoConflito decisao = new(Guid.NewGuid(), curso, primeira.Id, 1, null, DateTimeOffset.UnixEpoch);
+        ConflitoDoRetornoDoInep conflito = new(Guid.NewGuid(), Guid.NewGuid(), null, true, [curso], [primeira, segunda], [decisao]);
+        ConfiguracaoPublicada configuracao = ConfiguracaoComEliminacao(new ParametrosEliminacaoPorCorteEmAreaDoEnem("REDACAO", 400));
+        ConflitoDoRetornoDoInepDto resultado = ConflitoDoRetornoDoInepMontador.Montar([conflito], configuracao, false, Guid.Empty, 2024)[0];
+        resultado.Pendente.Should().BeTrue();
+    }
+
     internal static ConfiguracaoPublicada ConfiguracaoComEliminacao(ParametrosRegraEliminacao parametros)
     {
         ReferenciaRegra referencia = ReferenciaRegra.De(parametros.RegraCorrespondente().Codigo(), "v1", new string('a', 64));
