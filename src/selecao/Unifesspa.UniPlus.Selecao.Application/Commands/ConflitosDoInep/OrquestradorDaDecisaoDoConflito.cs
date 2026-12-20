@@ -17,7 +17,7 @@ using Unifesspa.UniPlus.Selecao.Domain.Services;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 public sealed class OrquestradorDaDecisaoDoConflito(ResolvedorDoEscopoDeNotasDoEnem escopos,
-    ILeitorDosConflitosDoRetornoDoInep leitor, IDecisoesDoConflitoDoInepRepository decisoes,
+    ILeitorDosConflitosDoRetornoDoInep leitor,
     GravacaoDaDecisaoDoConflito gravacao, IUnitOfWork unitOfWork, TimeProvider relogio, IVerificadorDeAcesso verificador)
 {
     public async Task<Result<DecisaoVigenteDoConflitoDto>> DecidirAsync(DecidirConflitoDoRetornoDoInepCommand command,
@@ -46,17 +46,16 @@ public sealed class OrquestradorDaDecisaoDoConflito(ResolvedorDoEscopoDeNotasDoE
         LinhasQueConcorremNoCurso? apuracao = CriarApuracao(escopo);
         conflito = conflito is null ? null : apuracao?.Completar(conflito) ?? conflito;
         LinhaDoConflito? linha = conflito?.Linhas.FirstOrDefault(item => item.NumeroDaLinha == command.NumeroDaLinha && item.Avaliacoes.Any(avaliacao => avaliacao.OfertaCursoId == command.OfertaCursoId));
-        DecisaoDoConflitoDoInep? vigente = await ObterVigenteAsync(command, conflito, linha, textoParaComparacao, cancellationToken).ConfigureAwait(false);
-        bool repetida = await RepetidaAsync(vigente, linha, justificativa.IsSuccess ? justificativa.Value : textoParaComparacao, cancellationToken).ConfigureAwait(false);
+        (DecisaoDoConflitoDoInep? vigente, bool repetida) = await gravacao.ConferirVigenteAsync(command.OcorrenciaId, command.OfertaCursoId,
+            conflito?.CursosAtuais.Contains(command.OfertaCursoId) == true, linha,
+            TextoParaComparacao(justificativa, textoParaComparacao), cancellationToken).ConfigureAwait(false);
         recusas.AddRange(ConferenciaDaDecisaoDoConflito.Conferir(conflito, command.OfertaCursoId, command.NumeroDaLinha, repetida, LinhasEliminadas(apuracao, conflito, command.OfertaCursoId), linha));
         if (recusas.Count > 0) return Result<DecisaoVigenteDoConflitoDto>.ValidationFailure(recusas);
         return await GravarESalvarAsync(command, conflito!, linha!, justificativa.Value!, instante, vigente?.Id, cancellationToken).ConfigureAwait(false);
     }
 
-    private async Task<bool> RepetidaAsync(DecisaoDoConflitoDoInep? vigente, LinhaDoConflito? linha,
-        TextoSensivel? texto, CancellationToken cancellationToken) =>
-        vigente is not null && linha is not null && texto is not null && vigente.LinhaDoConflitoId == linha.Id &&
-        await gravacao.EhRepeticaoDaVigenteAsync(texto, vigente, cancellationToken).ConfigureAwait(false);
+    private static TextoSensivel? TextoParaComparacao(Result<TextoSensivel> justificativa, TextoSensivel? texto) =>
+        justificativa.IsSuccess ? justificativa.Value : texto;
 
     private static LinhasQueConcorremNoCurso? CriarApuracao(Result<EscopoDeNotasDoEnem> escopo)
     {
@@ -64,14 +63,6 @@ public sealed class OrquestradorDaDecisaoDoConflito(ResolvedorDoEscopoDeNotasDoE
         EscopoDeNotasDoEnem valor = escopo.Value!;
         return LinhasQueConcorremNoCurso.De(valor.Configuracao, valor.EtapaProcessoId,
             EdicaoDoEnemDaNota.De(valor.EdicaoCodigo).Ano);
-    }
-
-    private async Task<DecisaoDoConflitoDoInep?> ObterVigenteAsync(
-        DecidirConflitoDoRetornoDoInepCommand command, ConflitoDoRetornoDoInep? conflito, LinhaDoConflito? linha,
-        TextoSensivel? textoParaComparacao, CancellationToken cancellationToken)
-    {
-        if (conflito?.CursosAtuais.Contains(command.OfertaCursoId) != true || linha is null || textoParaComparacao is null) return null;
-        return await decisoes.ObterVigenteAsync(command.OcorrenciaId, command.OfertaCursoId, cancellationToken).ConfigureAwait(false);
     }
 
     private async Task<Result<DecisaoVigenteDoConflitoDto>> GravarESalvarAsync(DecidirConflitoDoRetornoDoInepCommand command,

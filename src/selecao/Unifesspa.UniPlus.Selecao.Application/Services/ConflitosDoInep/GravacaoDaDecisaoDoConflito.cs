@@ -22,7 +22,15 @@ public sealed class GravacaoDaDecisaoDoConflito(ICifradorDeTextoSensivel cifrado
         return decisao;
     }
 
-    internal Task<bool> EhRepeticaoDaVigenteAsync(TextoSensivel justificativa,
-        DecisaoDoConflitoDoInep? vigente, CancellationToken cancellationToken) =>
-        vigente is null ? Task.FromResult(false) : comparacao.MesmoTextoAsync(justificativa, vigente.Justificativa, cancellationToken);
+    internal async Task<(DecisaoDoConflitoDoInep? Vigente, bool Repetida)> ConferirVigenteAsync(
+        Guid ocorrenciaId, Guid ofertaCursoId, bool cursoAtual, LinhaDoConflito? linha,
+        TextoSensivel? textoParaComparacao, CancellationToken cancellationToken)
+    {
+        if (!cursoAtual || linha is null || textoParaComparacao is null) return (null, false);
+        DecisaoDoConflitoDoInep? vigente = await decisoes.ObterVigenteAsync(ocorrenciaId, ofertaCursoId, cancellationToken).ConfigureAwait(false);
+        if (vigente is null) return (null, false);
+        bool repetida = vigente.LinhaDoConflitoId == linha.Id &&
+            await comparacao.MesmoTextoAsync(textoParaComparacao, vigente.Justificativa, cancellationToken).ConfigureAwait(false);
+        return (vigente, repetida);
+    }
 }

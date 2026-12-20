@@ -56,17 +56,48 @@ public sealed class GravacaoDaDecisaoDoConflitoTests
     [Theory]
     [InlineData("Outro texto", false)]
     [InlineData("Texto fictício", true)]
-    public async Task EhRepeticaoDaVigenteAsync_MesmaLinha_ComparaTexto(string texto, bool esperado)
+    public async Task ConferirVigenteAsync_MesmaLinha_ComparaTexto(string texto, bool esperado)
     {
+        DecisaoDoConflitoDoInep vigente = Decisao(Avaliacao());
+        _decisoes.ObterVigenteAsync(default, default, default).Returns(vigente);
         _cifrador.DecifrarAsync(_cifrado, default).Returns(TextoSensivel.Criar("Texto fictício"));
-        bool resultado = await Servico().EhRepeticaoDaVigenteAsync(TextoSensivel.Criar(texto), Decisao(Avaliacao()), default);
-        resultado.Should().Be(esperado);
+        (DecisaoDoConflitoDoInep? encontrada, bool repetida) = await Servico().ConferirVigenteAsync(default, default, true, Linha(vigente.LinhaDoConflitoId), TextoSensivel.Criar(texto), default);
+        encontrada.Should().BeSameAs(vigente);
+        repetida.Should().Be(esperado);
     }
 
     [Fact]
-    public async Task EhRepeticaoDaVigenteAsync_SemVigente_NaoRepete()
+    public async Task ConferirVigenteAsync_SemVigente_RetornaNuloEFalso()
     {
-        bool resultado = await Servico().EhRepeticaoDaVigenteAsync(TextoSensivel.Criar("Texto fictício"), vigente: null, default);
-        resultado.Should().BeFalse();
+        (DecisaoDoConflitoDoInep? vigente, bool repetida) = await Servico().ConferirVigenteAsync(default, default, true, Linha(Guid.NewGuid()), TextoSensivel.Criar("Texto"), default);
+        vigente.Should().BeNull();
+        repetida.Should().BeFalse();
     }
+
+    [Fact]
+    public async Task ConferirVigenteAsync_OutraLinha_NaoComparaTexto()
+    {
+        DecisaoDoConflitoDoInep anterior = Decisao(Avaliacao());
+        _decisoes.ObterVigenteAsync(default, default, default).Returns(anterior);
+        (DecisaoDoConflitoDoInep? vigente, bool repetida) = await Servico().ConferirVigenteAsync(default, default, true, Linha(Guid.NewGuid()), TextoSensivel.Criar("Texto"), default);
+        vigente.Should().BeSameAs(anterior);
+        repetida.Should().BeFalse();
+        await _cifrador.DidNotReceiveWithAnyArgs().DecifrarAsync(default!, default);
+    }
+
+    [Theory]
+    [InlineData(false, true, true)]
+    [InlineData(true, false, true)]
+    [InlineData(true, true, false)]
+    public async Task ConferirVigenteAsync_DadosAusentes_NaoConsulta(bool atual, bool temLinha, bool temTexto)
+    {
+        LinhaDoConflito? linha = temLinha ? Linha(Guid.NewGuid()) : null;
+        TextoSensivel? texto = temTexto ? TextoSensivel.Criar("Texto") : null;
+        (DecisaoDoConflitoDoInep? vigente, bool repetida) = await Servico().ConferirVigenteAsync(default, default, atual, linha, texto, default);
+        vigente.Should().BeNull();
+        repetida.Should().BeFalse();
+        await _decisoes.DidNotReceiveWithAnyArgs().ObterVigenteAsync(default, default, default);
+    }
+
+    private static LinhaDoConflito Linha(Guid id) => new(id, 1, "fictício", [], []);
 }
