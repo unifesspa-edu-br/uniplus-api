@@ -1,9 +1,7 @@
-namespace Unifesspa.UniPlus.Selecao.Application.Commands.NotasDoEnem;
-
-using Domain.Services;
-using Domain.ValueObjects;
+namespace Unifesspa.UniPlus.Selecao.Domain.Services;
 
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
+using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 /// <summary>
 /// O que a apuração da nota lê do edital divulgado: o grupo de área de cada oferta de curso e os
