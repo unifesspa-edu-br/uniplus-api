@@ -45,6 +45,6 @@ public static class ConflitoDoRetornoDoInepMontador
         CursoDoConflitoDto curso = new(cursoId, [.. linhas.Select(static l => new ValorDaLinhaDoConflitoDto(l.Valor.NumeroDaLinha, l.Valor.ValorNaPrecisao))],
             indicacao.NumeroDaLinhaIndicada, CodigoComRotulo<MotivoDaIndicacaoDaNota>.De(indicacao.Motivo), indicacao.AreaQueDecidiu,
             decisao is null ? null : new(decisao.Id, decisao.NumeroDaLinha, decisao.DecididoPorNome, decisao.DecididoEm));
-        return (curso, apuracao.Pendente(conflito, cursoId));
+        return (curso, LinhasQueConcorremNoCurso.Pendente(conflito, cursoId, linhas));
     }
 }

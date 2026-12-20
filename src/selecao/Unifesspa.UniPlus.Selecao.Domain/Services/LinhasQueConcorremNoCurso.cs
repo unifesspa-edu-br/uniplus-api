@@ -40,7 +40,14 @@ public sealed class LinhasQueConcorremNoCurso
     public bool Pendente(ConflitoDoRetornoDoInep conflito, Guid cursoId)
     {
         ArgumentNullException.ThrowIfNull(conflito);
-        List<LinhaNoCurso> concorrentes = [.. Apurar(conflito, cursoId).Where(static linha => !linha.Eliminada)];
+        return Pendente(conflito, cursoId, Apurar(conflito, cursoId));
+    }
+
+    public static bool Pendente(ConflitoDoRetornoDoInep conflito, Guid cursoId, IReadOnlyList<LinhaNoCurso> linhas)
+    {
+        ArgumentNullException.ThrowIfNull(conflito);
+        ArgumentNullException.ThrowIfNull(linhas);
+        List<LinhaNoCurso> concorrentes = [.. linhas.Where(static linha => !linha.Eliminada)];
         return concorrentes.Count > 0 && !conflito.Decisoes.Any(d => d.OfertaCursoId == cursoId &&
             concorrentes.Any(linha => linha.Valor.NumeroDaLinha == d.NumeroDaLinha));
     }
