@@ -6,6 +6,7 @@ using NSubstitute;
 
 using Unifesspa.UniPlus.Authorization.Abstractions;
 using Unifesspa.UniPlus.Authorization.Contracts;
+using Unifesspa.UniPlus.Selecao.Application.Permissoes;
 using Unifesspa.UniPlus.Selecao.Application.Services;
 using Unifesspa.UniPlus.Selecao.Application.Services.AcessoPelaBanca;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
@@ -23,10 +24,10 @@ public sealed class DesignacaoSobTravaTests
         verificador.AvaliarAsync(Arg.Any<PermissionRequirement>(), Arg.Any<ResourceContext?>(), Arg.Any<CancellationToken>())
             .Returns(c => DecisaoDeAcessoDeTeste.Tomada(decisao, c.Arg<PermissionRequirement>(), c.Arg<ResourceContext?>()));
 
-        bool resultado = await DesignacaoSobTrava.ConferirAsync(verificador, CriarAto(), Guid.NewGuid(), CancellationToken.None);
+        bool resultado = await DesignacaoSobTrava.ConferirAsync(verificador, CriarAto(), Guid.NewGuid(), PermissaoSelecao.NotasEnemResolverConflito.Requisito, CancellationToken.None);
 
         resultado.Should().Be(esperado);
-        await verificador.Received(1).AvaliarAsync(Arg.Any<PermissionRequirement>(), Arg.Any<ResourceContext?>(), Arg.Any<CancellationToken>());
+        await verificador.Received(1).AvaliarAsync(PermissaoSelecao.NotasEnemResolverConflito.Requisito, Arg.Any<ResourceContext?>(), Arg.Any<CancellationToken>());
         await verificador.DidNotReceiveWithAnyArgs().ExigirAsync(default!, default, default);
         await verificador.DidNotReceiveWithAnyArgs().RegistrarDesfechoAsync(default!, default, default);
         await verificador.DidNotReceiveWithAnyArgs().RegistrarParaCadaAsync(default!, default!, default!, default, default);
@@ -37,7 +38,7 @@ public sealed class DesignacaoSobTravaTests
     {
         IVerificadorDeAcesso verificador = Substitute.For<IVerificadorDeAcesso>();
 
-        bool resultado = await DesignacaoSobTrava.ConferirAsync(verificador, CriarAto(), Guid.Empty, CancellationToken.None);
+        bool resultado = await DesignacaoSobTrava.ConferirAsync(verificador, CriarAto(), Guid.Empty, PermissaoSelecao.NotasEnemResolverConflito.Requisito, CancellationToken.None);
 
         resultado.Should().BeFalse();
         await verificador.DidNotReceiveWithAnyArgs().AvaliarAsync(default!, default, default);

@@ -3,6 +3,7 @@ namespace Unifesspa.UniPlus.Selecao.Application.Services.DecisaoDaHomologacao;
 using Unifesspa.UniPlus.Authorization.Abstractions;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Regras.Enums;
+using Unifesspa.UniPlus.Selecao.Application.Permissoes;
 using Unifesspa.UniPlus.Selecao.Application.Services.AcessoPelaBanca;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Errors;
@@ -97,7 +98,7 @@ internal sealed class ConferenciaDasCondicoesDoAto(
 
     private async Task ConferirDesignacaoAsync(AtoAutorizadoDaBanca ato, Guid processoId, List<FieldError> recusas, CancellationToken ct)
     {
-        if (!await DesignacaoSobTrava.ConferirAsync(verificador, ato, processoId, ct).ConfigureAwait(false))
+        if (!await DesignacaoSobTrava.ConferirAsync(verificador, ato, processoId, PermissaoSelecao.InscricoesEmitirParecerDeHomologacaoInscricao.Requisito, ct).ConfigureAwait(false))
             recusas.Add(new(null, AtoAutorizadoDaBanca.DesignacaoMudou));
     }
 }

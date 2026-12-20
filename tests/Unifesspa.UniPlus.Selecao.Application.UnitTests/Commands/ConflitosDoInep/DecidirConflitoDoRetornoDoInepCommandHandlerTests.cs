@@ -10,6 +10,8 @@ using NSubstitute;
 
 using Unifesspa.UniPlus.Application.Abstractions.Authentication;
 using Unifesspa.UniPlus.Application.Abstractions.Interfaces;
+using Unifesspa.UniPlus.Authorization.Abstractions;
+using Unifesspa.UniPlus.Authorization.Contracts;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Regras.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Application.Commands.ConflitosDoInep;
@@ -27,6 +29,9 @@ using Unifesspa.UniPlus.Testes.Compartilhado;
 
 public sealed class DecidirConflitoDoRetornoDoInepCommandHandlerTests
 {
+    private readonly IComposicaoDaBancaRepository _composicoes = Substitute.For<IComposicaoDaBancaRepository>();
+    private readonly IVerificadorDeAcesso _verificador = Substitute.For<IVerificadorDeAcesso>();
+    private Guid _bancaDoAto;
     private Guid? _ofertaEscolhida;
     private readonly CenarioDoEnemDeTeste _cenario = new("2025");
     private readonly ILeitorDosConflitosDoRetornoDoInep _leitor = Substitute.For<ILeitorDosConflitosDoRetornoDoInep>();
@@ -34,6 +39,36 @@ public sealed class DecidirConflitoDoRetornoDoInepCommandHandlerTests
     private readonly ICifradorDeTextoSensivel _cifrador = Substitute.For<ICifradorDeTextoSensivel>();
     private readonly IUserContext _usuario = Substitute.For<IUserContext>();
     private readonly IUnitOfWork _unitOfWork = Substitute.For<IUnitOfWork>();
+
+    public DecidirConflitoDoRetornoDoInepCommandHandlerTests()
+    {
+        _verificador.AvaliarAsync(Arg.Any<PermissionRequirement>(), Arg.Any<ResourceContext?>(), Arg.Any<CancellationToken>())
+            .Returns(c => DecisaoDeAcessoDeTeste.Tomada(ResultadoDoAcesso.Permitido, c.Arg<PermissionRequirement>(), c.Arg<ResourceContext?>()));
+    }
+
+    [Fact]
+    public async Task Handle_DesignacaoRevogada_RecusaSemConsultarOuSalvar()
+    {
+        _verificador.AvaliarAsync(Arg.Any<PermissionRequirement>(), Arg.Any<ResourceContext?>(), Arg.Any<CancellationToken>())
+            .Returns(c => DecisaoDeAcessoDeTeste.Tomada(ResultadoDoAcesso.Negado, c.Arg<PermissionRequirement>(), c.Arg<ResourceContext?>()));
+        Result<DecisaoVigenteDoConflitoDto> resultado = await DecidirAsync("Texto");
+        resultado.Error!.Code.Should().Be("uniplus.selecao.ato_da_banca.designacao_mudou");
+        await _leitor.DidNotReceiveWithAnyArgs().ObterAsync(default, default, default!, default, default);
+        _decisoes.DidNotReceiveWithAnyArgs().Adicionar(default!);
+        await _unitOfWork.DidNotReceiveWithAnyArgs().SalvarAlteracoesAsync(default);
+    }
+
+    [Fact]
+    public async Task Handle_AoDecidir_TravaProcessoEBancaAntesDeConferirAcesso()
+    {
+        await DecidirAsync("Texto");
+        Received.InOrder(() =>
+        {
+            _ = _cenario.Processos.TravarAsync(_cenario.ProcessoId, default);
+            _ = _composicoes.TravarParaDecidirAsync(_cenario.ProcessoId, _bancaDoAto, default);
+            _ = _verificador.AvaliarAsync(Arg.Any<PermissionRequirement>(), Arg.Any<ResourceContext?>(), default);
+        });
+    }
 
     [Fact]
     public async Task Handle_JustificativaInvalidaEConflitoAusente_AcumulaNaOrdem()
@@ -297,9 +332,10 @@ public sealed class DecidirConflitoDoRetornoDoInepCommandHandlerTests
         DateTimeOffset instante = agora ?? CenarioDoEnemDeTeste.DepoisDoEncerramento;
         DecidirConflitoDoRetornoDoInepCommand command = new(_cenario.ProcessoId, etapa ?? _cenario.EtapaDoEnem.Id, edicao,
             _cenario.AtoAutorizado(versao), ocorrencia ?? Guid.NewGuid(), _ofertaEscolhida ?? _cenario.OfertaTecnologica, numeroDaLinha, justificativa);
+        _bancaDoAto = command.AtoAutorizado.Vinculos.BancaId;
         GravacaoDaDecisaoDoConflito gravacao = new(_cifrador, new ComparacaoDoParecer(_cifrador), _decisoes, _usuario);
         OrquestradorDaDecisaoDoConflito orquestrador = new(_cenario.Escopos(instante), _leitor, _decisoes,
-            gravacao, _unitOfWork, new RelogioFixo(instante));
-        return DecidirConflitoDoRetornoDoInepCommandHandler.Handle(command, orquestrador, _cenario.Processos, default);
+            gravacao, _unitOfWork, new RelogioFixo(instante), _verificador);
+        return DecidirConflitoDoRetornoDoInepCommandHandler.Handle(command, orquestrador, _cenario.Processos, _composicoes, default);
     }
 }
