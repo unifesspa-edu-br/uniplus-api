@@ -25,7 +25,7 @@ public sealed class ConcorrenciaEAutorizacaoDaDecisaoDoConflitoTests(CascadingFi
     [Fact]
     public async Task Decidir_DuasEscolhasSimultaneas_MantemUmaDecisaoVigente()
     {
-        (Cenario cenario, Guid ocorrencia) = await PrepararConflitoAsync();
+        (Cenario cenario, Guid ocorrencia) = await ApoioDoConflito.PrepararConflitoAsync(fixture);
         using HttpClient cliente = fixture.Factory.CreateClient();
         HttpResponseMessage[] respostas = await Task.WhenAll(DecidirAsync(cliente, RotaDaDecisao(cenario, ocorrencia), 1),
             DecidirAsync(cliente, RotaDaDecisao(cenario, ocorrencia), 2));
@@ -40,7 +40,7 @@ public sealed class ConcorrenciaEAutorizacaoDaDecisaoDoConflitoTests(CascadingFi
     [Fact]
     public async Task Decidir_SemAutenticacao_RecusaSemGravar()
     {
-        (Cenario cenario, Guid ocorrencia) = await PrepararConflitoAsync();
+        (Cenario cenario, Guid ocorrencia) = await ApoioDoConflito.PrepararConflitoAsync(fixture);
         using HttpClient cliente = fixture.Factory.CreateClient();
         using HttpRequestMessage pedido = Requisicao(HttpMethod.Post, RotaDaDecisao(cenario, ocorrencia),
             JsonContent.Create(new { numeroDaLinha = 1, justificativa = Justificativa }), papel: null);
@@ -55,7 +55,7 @@ public sealed class ConcorrenciaEAutorizacaoDaDecisaoDoConflitoTests(CascadingFi
     [InlineData(false)]
     public async Task Decidir_ProcessoOuEtapaInexistente_RecusaSemGravar(bool processo)
     {
-        (Cenario cenario, Guid ocorrencia) = await PrepararConflitoAsync();
+        (Cenario cenario, Guid ocorrencia) = await ApoioDoConflito.PrepararConflitoAsync(fixture);
         string original = processo ? cenario.Processo.ProcessoId.ToString() : cenario.Processo.EtapaDoEnemId.ToString();
         string rota = RotaDaDecisao(cenario, ocorrencia).Replace(original, Guid.NewGuid().ToString(), StringComparison.Ordinal);
         using HttpClient cliente = fixture.Factory.CreateClient();
@@ -67,7 +67,7 @@ public sealed class ConcorrenciaEAutorizacaoDaDecisaoDoConflitoTests(CascadingFi
     [Fact]
     public async Task Decidir_JustificativaInvalidaEImportacaoSuperada_DevolveRecusasEmOrdem()
     {
-        (Cenario cenario, Guid ocorrencia) = await PrepararConflitoAsync();
+        (Cenario cenario, Guid ocorrencia) = await ApoioDoConflito.PrepararConflitoAsync(fixture);
         using HttpClient cliente = fixture.Factory.CreateClient();
         using HttpResponseMessage importacao = await ImportarAsync(cliente, cenario, Arquivo(0));
         importacao.StatusCode.Should().Be(HttpStatusCode.Created, await importacao.Content.ReadAsStringAsync());
@@ -86,20 +86,6 @@ public sealed class ConcorrenciaEAutorizacaoDaDecisaoDoConflitoTests(CascadingFi
         string?[] codigos = [.. documento.RootElement.GetProperty("errors").EnumerateArray().Select(erro => erro.GetProperty("code").GetString())];
         codigos.Should().Equal("uniplus.selecao.notas_do_enem.justificativa_da_escolha_invalida",
             "uniplus.selecao.notas_do_enem.conflito_de_importacao_que_nao_vale");
-    }
-
-    private async Task<(Cenario, Guid)> PrepararConflitoAsync()
-    {
-        Cenario cenario = await new ApoioDaImportacaoDeNotasDeTeste(fixture).NovoCenarioAsync(0);
-        using HttpClient cliente = fixture.Factory.CreateClient();
-        byte[] arquivo = Bytes([Linha(Pessoas[0], 1), Linha(Pessoas[0], 1, ["700", "700", "700", "700", "700"])]);
-        using HttpResponseMessage importacao = await ImportarAsync(cliente, cenario, arquivo);
-        importacao.StatusCode.Should().Be(HttpStatusCode.Created, await importacao.Content.ReadAsStringAsync());
-        using HttpRequestMessage pedido = Requisicao(HttpMethod.Get, Rota(cenario));
-        using HttpResponseMessage resposta = await cliente.SendAsync(pedido);
-        resposta.StatusCode.Should().Be(HttpStatusCode.OK, await resposta.Content.ReadAsStringAsync());
-        using JsonDocument documento = await LerAsync(resposta);
-        return (cenario, documento.RootElement.EnumerateArray().Single().GetProperty("ocorrenciaId").GetGuid());
     }
 
     private async Task<List<DecisaoDoConflitoDoInep>> DecisoesAsync(Guid ocorrencia)

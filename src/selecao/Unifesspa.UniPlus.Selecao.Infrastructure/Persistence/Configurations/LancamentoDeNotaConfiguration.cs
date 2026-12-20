@@ -23,8 +23,8 @@ using Unifesspa.UniPlus.Selecao.Domain.Enums;
 internal sealed class LancamentoDeNotaConfiguration : IEntityTypeConfiguration<LancamentoDeNota>
 {
     private const int ItemMaxLength = 40;
-    private const int PrecisaoDaNota = 7;
-    private const int EscalaDaNota = 3;
+    internal const int PrecisaoDaNota = 7;
+    internal const int EscalaDaNota = 3;
 
     public void Configure(EntityTypeBuilder<LancamentoDeNota> builder)
     {

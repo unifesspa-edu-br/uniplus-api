@@ -25,7 +25,7 @@ public sealed class LinhaDoConflitoDoRetornoConfiguration : IEntityTypeConfigura
         {
             tabela.HasComment("Linhas do arquivo de retorno do INEP em conflito, isto é, mais de uma linha para a mesma inscrição.");
             tabela.HasCheckConstraint("ck_linhas_do_conflito_do_retorno_numero", "numero_da_linha >= 1");
-            tabela.HasCheckConstraint("ck_linhas_do_conflito_do_retorno_numero_enem", "numero_de_inscricao_no_enem ~ '^[0-9]{12}$'");
+            tabela.HasCheckConstraint("ck_linhas_do_conflito_do_retorno_numero_enem", $"numero_de_inscricao_no_enem ~ '^[0-9]{{{InscritoDoLoteDeNotas.DigitosDoNumeroDeInscricao}}}$'");
         });
         builder.HasKey(linha => linha.Id);
         builder.HasAlternateKey(linha => new { linha.Id, linha.OcorrenciaId }).HasName("uq_linhas_do_conflito_do_retorno_id_ocorrencia");
@@ -51,12 +51,6 @@ public sealed class LinhaDoConflitoDoRetornoConfiguration : IEntityTypeConfigura
     {
         builder.HasOne<OcorrenciaDoLoteDeNotas>().WithMany(ocorrencia => ocorrencia.LinhasDoConflito)
             .HasForeignKey(linha => linha.OcorrenciaId).HasConstraintName("fk_linhas_do_conflito_do_retorno_ocorrencia").OnDelete(DeleteBehavior.Restrict);
-        builder.HasMany(linha => linha.Notas).WithOne().HasForeignKey(nota => nota.LinhaDoConflitoId)
-            .HasConstraintName("fk_notas_da_linha_do_conflito_linha").OnDelete(DeleteBehavior.Restrict);
-        builder.HasMany(linha => linha.Avaliacoes).WithOne()
-            .HasForeignKey(avaliacao => new { avaliacao.LinhaDoConflitoId, avaliacao.OcorrenciaId })
-            .HasPrincipalKey(linha => new { linha.Id, linha.OcorrenciaId })
-            .HasConstraintName("fk_avaliacoes_do_conflito_linha_ocorrencia").OnDelete(DeleteBehavior.Restrict);
         builder.Navigation(linha => linha.Notas).UsePropertyAccessMode(PropertyAccessMode.Field);
         builder.Navigation(linha => linha.Avaliacoes).UsePropertyAccessMode(PropertyAccessMode.Field);
     }

@@ -31,7 +31,7 @@ public sealed class RecusasEProtecaoDaDecisaoDoConflitoTests(CascadingFixture fi
     [Fact]
     public async Task Decidir_OcorrenciaDeOutroProcesso_RecusaSemGravar()
     {
-        (Cenario primeiro, Guid ocorrencia) = await PrepararConflitoAsync();
+        (Cenario primeiro, Guid ocorrencia) = await ApoioDoConflito.PrepararConflitoAsync(fixture);
         Cenario segundo = await new ApoioDaImportacaoDeNotasDeTeste(fixture).NovoCenarioAsync(0);
         using HttpClient cliente = fixture.Factory.CreateClient();
         using HttpResponseMessage resposta = await DecidirAsync(cliente, segundo, ocorrencia, segundo.Processo.OfertaTecnologicaId);
@@ -42,7 +42,7 @@ public sealed class RecusasEProtecaoDaDecisaoDoConflitoTests(CascadingFixture fi
     [Fact]
     public async Task Decidir_CursoQueNaoPertenceAoConflito_RecusaSemGravar()
     {
-        (Cenario cenario, Guid ocorrencia) = await PrepararConflitoAsync();
+        (Cenario cenario, Guid ocorrencia) = await ApoioDoConflito.PrepararConflitoAsync(fixture);
         using HttpClient cliente = fixture.Factory.CreateClient();
         using HttpResponseMessage resposta = await DecidirAsync(cliente, cenario, ocorrencia, Guid.CreateVersion7());
         await ConferirConflitoNaoEncontradoAsync(resposta);
@@ -52,7 +52,7 @@ public sealed class RecusasEProtecaoDaDecisaoDoConflitoTests(CascadingFixture fi
     [Fact]
     public async Task Decidir_EscolhaValida_NaoRegistraDadosPessoaisNemJustificativaNosLogs()
     {
-        (Cenario cenario, Guid ocorrencia) = await PrepararConflitoAsync();
+        (Cenario cenario, Guid ocorrencia) = await ApoioDoConflito.PrepararConflitoAsync(fixture);
         LogsCapturados logs = new();
         await using WebApplicationFactory<HostAssemblyMarker> aplicacao = fixture.Factory.WithWebHostBuilder(
             construtor => construtor.ConfigureTestServices(servicos => servicos.TrocarServicoDeTeste(
@@ -63,20 +63,6 @@ public sealed class RecusasEProtecaoDaDecisaoDoConflitoTests(CascadingFixture fi
         string mensagens = string.Join('\n', logs.Mensagens);
         mensagens.Should().NotBeEmpty().And.NotContain(Justificativa).And.NotContain(NumeroDeInscricao(1));
         mensagens.Should().NotContain(PersonasDeTeste.Candidatas[0].Cpf);
-    }
-
-    private async Task<(Cenario, Guid)> PrepararConflitoAsync()
-    {
-        Cenario cenario = await new ApoioDaImportacaoDeNotasDeTeste(fixture).NovoCenarioAsync(0);
-        using HttpClient cliente = fixture.Factory.CreateClient();
-        byte[] arquivo = Bytes([Linha(Pessoas[0], 1), Linha(Pessoas[0], 1, ["700", "700", "700", "700", "700"])]);
-        using HttpResponseMessage importacao = await ImportarAsync(cliente, cenario, arquivo);
-        importacao.StatusCode.Should().Be(HttpStatusCode.Created, await importacao.Content.ReadAsStringAsync());
-        using HttpRequestMessage pedido = Requisicao(HttpMethod.Get, Rota(cenario));
-        using HttpResponseMessage resposta = await cliente.SendAsync(pedido);
-        resposta.StatusCode.Should().Be(HttpStatusCode.OK, await resposta.Content.ReadAsStringAsync());
-        using JsonDocument documento = await LerAsync(resposta);
-        return (cenario, documento.RootElement.EnumerateArray().Single().GetProperty("ocorrenciaId").GetGuid());
     }
 
     private async Task<int> ContarDecisoesAsync(Guid ocorrencia)

@@ -46,11 +46,7 @@ public sealed class ProtecaoDasTabelasDoConflitoDoRetornoDoInepTests(InscricaoDb
 
     private async Task SemearAsync()
     {
-        Escopo escopo = await NovoEscopoAsync(fixture);
-        Guid inscricao = await InscreverAsync(fixture, escopo, PersonasDeTeste.Candidatas[0]);
-        LoteDeNotasDoEnem lote = NovoLote(escopo, new([], [], [new(inscricao, LinhasEmConflito(2, 3))]), Hash, DateTimeOffset.UtcNow);
-        await SalvarAsync(fixture, lote);
-        LinhaDoConflitoDoRetorno linha = lote.Ocorrencias.Single().LinhasDoConflito.First();
+        (Escopo escopo, Guid inscricao, LinhaDoConflitoDoRetorno linha) = await ApoioDasTabelasDoConflito.CriarLinhaAsync(fixture);
         AvaliacaoDoConflito avaliacao = AvaliacaoDoConflito.Criar(linha.Id, linha.OcorrenciaId,
             new(inscricao, linha.NumeroDaLinha, Guid.CreateVersion7(), "GERAL", new(600m, 1m)));
         DecisaoDoConflitoDoInep decisao = DecisaoDoConflitoDoInep.Registrar(avaliacao, escopo.VersaoId, Guid.CreateVersion7(),
