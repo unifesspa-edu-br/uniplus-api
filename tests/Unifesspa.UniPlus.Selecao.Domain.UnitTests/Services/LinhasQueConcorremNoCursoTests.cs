@@ -1,0 +1,78 @@
+namespace Unifesspa.UniPlus.Selecao.Domain.UnitTests.Services;
+
+using AwesomeAssertions;
+
+using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
+using Unifesspa.UniPlus.Regras.Enums;
+using Unifesspa.UniPlus.Regras.ValueObjects;
+using Unifesspa.UniPlus.Selecao.Domain.Entities;
+using Unifesspa.UniPlus.Selecao.Domain.Enums;
+using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
+using Unifesspa.UniPlus.Selecao.Domain.Services;
+using Unifesspa.UniPlus.Selecao.Domain.UnitTests.Entities;
+using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
+using Unifesspa.UniPlus.Testes.Compartilhado;
+
+public sealed class LinhasQueConcorremNoCursoTests
+{
+    [Fact]
+    public void Apurar_EliminacaoPorArea_AplicaATodosOsCursos()
+    {
+        Guid primeiro = Guid.NewGuid(), segundo = Guid.NewGuid();
+        LinhaDoConflito linha = Linha(primeiro, segundo);
+        LinhasQueConcorremNoCurso apuracao = Criar(new ParametrosEliminacaoPorCorteEmAreaDoEnem("REDACAO", 400), Guid.Empty);
+        ConflitoDoRetornoDoInep conflito = Conflito(linha, primeiro, segundo);
+        apuracao.Apurar(conflito, primeiro).Single().Eliminada.Should().BeTrue();
+        apuracao.Apurar(conflito, segundo).Single().Eliminada.Should().BeTrue();
+    }
+
+    [Fact]
+    public void Apurar_NotaMinimaNaEtapa_EliminaSomenteNoCursoAbaixoDoMinimo()
+    {
+        Guid etapa = Guid.NewGuid(), primeiro = Guid.NewGuid(), segundo = Guid.NewGuid();
+        LinhasQueConcorremNoCurso apuracao = Criar(new ParametrosEliminacaoPorNotaMinimaNaEtapa(etapa, 5), etapa);
+        ConflitoDoRetornoDoInep conflito = Conflito(Linha(primeiro, segundo), primeiro, segundo);
+        apuracao.Apurar(conflito, primeiro).Single().Eliminada.Should().BeTrue();
+        apuracao.Apurar(conflito, segundo).Single().Eliminada.Should().BeFalse();
+    }
+
+    [Fact]
+    public void Apurar_SemAvaliacaoNoCurso_NaoIncluiLinha()
+    {
+        Guid primeiro = Guid.NewGuid(), segundo = Guid.NewGuid();
+        LinhaDoConflito avaliada = Linha(primeiro, segundo);
+        LinhaDoConflito semAvaliacao = avaliada with { Id = Guid.NewGuid(), NumeroDaLinha = 2, Avaliacoes = [] };
+        ConflitoDoRetornoDoInep conflito = Conflito(avaliada, primeiro, segundo) with { Linhas = [avaliada, semAvaliacao] };
+        Criar(null, Guid.Empty).Apurar(conflito, primeiro).Select(l => l.Valor.NumeroDaLinha).Should().Equal(1);
+    }
+
+    [Fact]
+    public void Apurar_SemRegrasDeClassificacao_NaoEliminaLinha()
+    {
+        Guid primeiro = Guid.NewGuid(), segundo = Guid.NewGuid();
+        ConflitoDoRetornoDoInep conflito = Conflito(Linha(primeiro, segundo), primeiro, segundo);
+        Criar(null, Guid.Empty).Apurar(conflito, primeiro).Single().Eliminada.Should().BeFalse();
+    }
+
+    private static LinhasQueConcorremNoCurso Criar(ParametrosRegraEliminacao? parametros, Guid etapa)
+    {
+        ConfiguracaoPublicada original = VersoesPublicadasDeTeste.Versao([], []);
+        ConfiguracaoClassificacao? classificacao = parametros is null ? null : Classificacao(parametros);
+        ConfiguracaoPublicada configuracao = new(original.Cronograma, new AvaliacaoDeclarada([], [], classificacao), original.Vagas,
+            original.Exigencias, original.Coleta, original.DivulgacaoETaxa, original.IdentificadorLegivel);
+        return LinhasQueConcorremNoCurso.De(configuracao, etapa, 2024);
+    }
+
+    private static ConfiguracaoClassificacao Classificacao(ParametrosRegraEliminacao parametros)
+    {
+        ReferenciaRegra referencia = ReferenciaRegra.De(parametros.RegraCorrespondente().Codigo(), "v1", new string('a', 64));
+        RegraEliminacao regra = RegraEliminacao.Criar(referencia, parametros).Value!;
+        return ConfiguracaoClassificacao.Criar(ApoioDaConfiguracaoClassificacao.DeclaracaoEnemLocal() with { RegrasEliminacao = [regra] }).Value!;
+    }
+
+    private static LinhaDoConflito Linha(Guid primeiro, Guid segundo) => new(Guid.NewGuid(), 1, "1",
+        [new("REDACAO", 100, SituacaoDaProvaNoEnem.Presente)], [new(primeiro, "A", 4, 1), new(segundo, "B", 8, 1)]);
+
+    private static ConflitoDoRetornoDoInep Conflito(LinhaDoConflito linha, Guid primeiro, Guid segundo) =>
+        new(Guid.NewGuid(), Guid.NewGuid(), null, true, [primeiro, segundo], [linha], []);
+}

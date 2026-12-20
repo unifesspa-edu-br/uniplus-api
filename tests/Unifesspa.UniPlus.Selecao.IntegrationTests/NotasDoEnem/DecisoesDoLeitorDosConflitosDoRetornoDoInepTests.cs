@@ -24,7 +24,7 @@ public sealed class DecisoesDoLeitorDosConflitosDoRetornoDoInepTests(InscricaoDb
     private static readonly DateTimeOffset Instante = new(2026, 1, 1, 0, 0, 0, TimeSpan.Zero);
 
     [Fact]
-    public async Task ListarAsync_DecisoesPorCurso_RetornaPendentesPrimeiroESomenteDecisaoVigente()
+    public async Task ListarAsync_DecisoesPorCurso_OrdenaPorInscricaoERetornaSomenteDecisaoVigente()
     {
         Escopo escopo = await NovoEscopoAsync(fixture);
         Guid curso = NovoCurso();
@@ -37,7 +37,7 @@ public sealed class DecisoesDoLeitorDosConflitosDoRetornoDoInepTests(InscricaoDb
         await using UniPlusDbContext contexto = fixture.CreateDbContext();
         IReadOnlyList<ConflitoDoRetornoDoInep> resultado = await new LeitorDosConflitosDoRetornoDoInep(contexto)
             .ListarAsync(escopo.ProcessoId, escopo.EtapaId, Edicao);
-        resultado.Select(c => c.InscricaoId).Should().Equal(pendente, decidido);
+        resultado.Select(c => c.InscricaoId).Should().Equal(decidido, pendente);
         ConferirDecisoes(resultado, decisoes.Anterior, decisoes.Atual);
     }
 
@@ -45,8 +45,8 @@ public sealed class DecisoesDoLeitorDosConflitosDoRetornoDoInepTests(InscricaoDb
 
     private static void ConferirDecisoes(IReadOnlyList<ConflitoDoRetornoDoInep> resultado, Guid anterior, Guid atual)
     {
-        resultado[0].Decisoes.Should().BeEmpty();
-        resultado[1].Decisoes.Should().ContainSingle().Which.Id.Should().Be(atual);
+        resultado[1].Decisoes.Should().BeEmpty();
+        resultado[0].Decisoes.Should().ContainSingle().Which.Id.Should().Be(atual);
         JsonSerializer.Serialize(resultado).Should().NotContain(anterior.ToString()).And.NotContain("Justificativa");
     }
 
