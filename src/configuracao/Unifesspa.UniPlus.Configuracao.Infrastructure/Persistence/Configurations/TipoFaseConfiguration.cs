@@ -150,9 +150,10 @@ internal sealed class TipoFaseConfiguration : IEntityTypeConfiguration<TipoFase>
     /// </summary>
     /// <remarks>
     /// O <c>InsertData</c> da migration inicial só roda em banco vazio, onde nenhuma fase
-    /// viva ocupa o código. Alterar linha existente é ato administrativo, com autor, não
-    /// efeito de deploy: a lista muda com a migration inicial gerada de novo, nunca como
-    /// <c>UpdateData</c> sobre um banco em uso.
+    /// viva ocupa o código. O que a administração editou em uma fase existente é ato
+    /// administrativo, com autor, e uma migration nova não sobrescreve essas alterações.
+    /// Uma migration nova só grava o que é do sistema, localizando a linha pelo código
+    /// (ADR-0170, Emenda 4), nunca como <c>UpdateData</c> gerado pelo EF sobre um banco em uso.
     /// </remarks>
     private static IEnumerable<object> MaterializarSeed() =>
         TipoFaseSeed.Itens.Select(item => new

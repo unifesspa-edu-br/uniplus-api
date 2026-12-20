@@ -228,7 +228,7 @@ public sealed class DadoCandidatoConfiguration : IEntityTypeConfiguration<DadoCa
     /// Projeta o seed (<see cref="DadoCandidatoSeed.Itens"/>) para linhas que o
     /// <c>HasData</c> congela como literais na migration inicial. O instante é fixo
     /// (as linhas não passam pelo <c>AuditableInterceptor</c>); mudar o seed muda o
-    /// modelo, e a migration inicial é gerada de novo.
+    /// modelo, e a mudança entra numa migration nova.
     /// </summary>
     private static IEnumerable<object> MaterializarSeed()
     {

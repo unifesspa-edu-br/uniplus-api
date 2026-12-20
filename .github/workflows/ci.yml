@@ -240,8 +240,9 @@ jobs:
           set -a; . ./.config/codegen.env; set +a
           dotnet run --project src/portal/Unifesspa.UniPlus.Portal.API/Unifesspa.UniPlus.Portal.API.csproj -c ${{ env.BUILD_CONFIG }} --no-build --no-launch-profile -- conferir-service-location
 
-      # A migration inicial do contexto único é gerada de novo a cada mudança de modelo. Este passo falha
-      # quando o modelo mudou e a migration não foi regenerada (ADR-0170). Não conecta ao banco.
+      # A migration `Inicial` fica fixa desde a primeira implantação em produção, em 02/12/2026. Cada mudança
+      # de modelo exige uma migration nova, somada às existentes (ADR-0170, Emenda 3). Este passo falha se o
+      # modelo compilado divergir do snapshot das migrations e roda sem conexão com o banco.
       - name: Modelo sem mudança pendente
         run: |
           dotnet tool run dotnet-ef migrations has-pending-model-changes \
