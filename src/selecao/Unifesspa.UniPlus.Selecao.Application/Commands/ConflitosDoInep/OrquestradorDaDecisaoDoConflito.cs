@@ -41,7 +41,7 @@ public sealed class OrquestradorDaDecisaoDoConflito(ResolvedorDoEscopoDeNotasDoE
         if (!await DesignacaoSobTrava.ConferirAsync(verificador, command.AtoAutorizado, command.ProcessoSeletivoId,
             PermissaoSelecao.NotasEnemResolverConflito.Requisito, cancellationToken).ConfigureAwait(false))
             return Result<DecisaoVigenteDoConflitoDto>.Failure(AtoAutorizadoDaBanca.DesignacaoMudou);
-        ConflitoDoRetornoDoInep? conflito = await leitor.ObterAsync(command.ProcessoSeletivoId, command.EtapaProcessoId,
+        ConflitoDoRetornoDoInep? conflito = await leitor.ObterParaDecisaoAsync(command.ProcessoSeletivoId, command.EtapaProcessoId,
             command.Edicao, command.OcorrenciaId, cancellationToken).ConfigureAwait(false);
         conflito = Completar(conflito, escopo);
         LinhaDoConflito? linha = conflito?.Linhas.FirstOrDefault(item => item.NumeroDaLinha == command.NumeroDaLinha && item.Avaliacoes.Any(avaliacao => avaliacao.OfertaCursoId == command.OfertaCursoId));

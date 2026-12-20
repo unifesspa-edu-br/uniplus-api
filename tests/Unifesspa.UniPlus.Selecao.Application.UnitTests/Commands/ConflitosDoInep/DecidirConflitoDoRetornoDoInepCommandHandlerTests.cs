@@ -53,7 +53,7 @@ public sealed class DecidirConflitoDoRetornoDoInepCommandHandlerTests
             .Returns(c => DecisaoDeAcessoDeTeste.Tomada(ResultadoDoAcesso.Negado, c.Arg<PermissionRequirement>(), c.Arg<ResourceContext?>()));
         Result<DecisaoVigenteDoConflitoDto> resultado = await DecidirAsync("Texto");
         resultado.Error!.Code.Should().Be("uniplus.selecao.ato_da_banca.designacao_mudou");
-        await _leitor.DidNotReceiveWithAnyArgs().ObterAsync(default, default, default!, default, default);
+        await _leitor.DidNotReceiveWithAnyArgs().ObterParaDecisaoAsync(default, default, default!, default, default);
         _decisoes.DidNotReceiveWithAnyArgs().Adicionar(default!);
         await _unitOfWork.DidNotReceiveWithAnyArgs().SalvarAlteracoesAsync(default);
     }
@@ -92,7 +92,7 @@ public sealed class DecidirConflitoDoRetornoDoInepCommandHandlerTests
     {
         Result<DecisaoVigenteDoConflitoDto> resultado = await DecidirAsync(justificativa: null, versao: Guid.NewGuid());
         resultado.Errors.Select(erro => erro.Error.Code).Should().Equal(AtoDaBancaErrorCodes.ConfiguracaoMudou);
-        await _leitor.DidNotReceiveWithAnyArgs().ObterAsync(default, default, default!, default, default);
+        await _leitor.DidNotReceiveWithAnyArgs().ObterParaDecisaoAsync(default, default, default!, default, default);
     }
 
     [Fact]
@@ -101,7 +101,7 @@ public sealed class DecidirConflitoDoRetornoDoInepCommandHandlerTests
         _cenario.Processos.TravarAsync(_cenario.ProcessoId, default).Returns<Task>(_ => throw new InvalidOperationException("Falha fictícia"));
         Func<Task> acao = async () => await DecidirAsync(justificativa: null);
         await acao.Should().ThrowAsync<InvalidOperationException>();
-        await _leitor.DidNotReceiveWithAnyArgs().ObterAsync(default, default, default!, default, default);
+        await _leitor.DidNotReceiveWithAnyArgs().ObterParaDecisaoAsync(default, default, default!, default, default);
         await _decisoes.DidNotReceiveWithAnyArgs().ObterVigenteAsync(default, default, default);
     }
 
@@ -185,8 +185,8 @@ public sealed class DecidirConflitoDoRetornoDoInepCommandHandlerTests
     public async Task Handle_CincoRecusasIndependentes_AcumulaNaOrdem()
     {
         Guid ocorrencia = ConfigurarUmaLinhaEliminada();
-        ConflitoDoRetornoDoInep conflito = (await _leitor.ObterAsync(_cenario.ProcessoId, _cenario.EtapaDoEnem.Id, "2025", ocorrencia, default))!;
-        _leitor.ObterAsync(_cenario.ProcessoId, _cenario.EtapaDoEnem.Id, "2025", ocorrencia, default).Returns(conflito with { Vigente = false });
+        ConflitoDoRetornoDoInep conflito = (await _leitor.ObterParaDecisaoAsync(_cenario.ProcessoId, _cenario.EtapaDoEnem.Id, "2025", ocorrencia, default))!;
+        _leitor.ObterParaDecisaoAsync(_cenario.ProcessoId, _cenario.EtapaDoEnem.Id, "2025", ocorrencia, default).Returns(conflito with { Vigente = false });
         AvaliacaoDoConflito avaliacao = AvaliacaoDoConflito.Criar(conflito.Linhas[0].Id, ocorrencia, new(conflito.InscricaoId, 1, _cenario.OfertaTecnologica, "GERAL", new(600m, 1m)));
         TextoSensivelCifrado cifrado = TextoSensivelCifrado.Reidratar([1, 2, 3]);
         DecisaoDoConflitoDoInep anterior = DecisaoDoConflitoDoInep.Registrar(avaliacao, Guid.NewGuid(), Guid.NewGuid(), cifrado,
@@ -296,7 +296,7 @@ public sealed class DecidirConflitoDoRetornoDoInepCommandHandlerTests
         Guid ocorrencia = Guid.NewGuid();
         LinhaDoConflito linha = new(Guid.NewGuid(), 1, "fictício", [], [new(_cenario.OfertaTecnologica, "A", 4, 1), new(_cenario.OfertaHumanistica, "B", 8, 1)]);
         ConflitoDoRetornoDoInep conflito = new(ocorrencia, Guid.NewGuid(), null, true, [_cenario.OfertaTecnologica, _cenario.OfertaHumanistica], [linha], []);
-        _leitor.ObterAsync(_cenario.ProcessoId, _cenario.EtapaDoEnem.Id, "2025", ocorrencia, default).Returns(conflito);
+        _leitor.ObterParaDecisaoAsync(_cenario.ProcessoId, _cenario.EtapaDoEnem.Id, "2025", ocorrencia, default).Returns(conflito);
         return ocorrencia;
     }
 
@@ -307,8 +307,8 @@ public sealed class DecidirConflitoDoRetornoDoInepCommandHandlerTests
         Guid ocorrencia = Guid.NewGuid();
         LinhaDoConflito valida = new(Guid.NewGuid(), 2, "fictício", [new("REDACAO", 500, SituacaoDaProvaNoEnem.Presente)], [new(_cenario.OfertaTecnologica, "GERAL", 600, 1)]);
         ConflitoDoRetornoDoInep conflito = new(ocorrencia, Guid.NewGuid(), null, true, [_cenario.OfertaTecnologica], [LinhaEliminada(1), valida], []);
-        _leitor.ObterAsync(_cenario.ProcessoId, _cenario.EtapaDoEnem.Id, "2025", ocorrencia, default).Returns(conflito);
-        _leitor.ObterAsync(_cenario.ProcessoId, _cenario.EtapaDoEnem.Id, "2024", ocorrencia, default).Returns(conflito);
+        _leitor.ObterParaDecisaoAsync(_cenario.ProcessoId, _cenario.EtapaDoEnem.Id, "2025", ocorrencia, default).Returns(conflito);
+        _leitor.ObterParaDecisaoAsync(_cenario.ProcessoId, _cenario.EtapaDoEnem.Id, "2024", ocorrencia, default).Returns(conflito);
         return ocorrencia;
     }
 
@@ -319,7 +319,7 @@ public sealed class DecidirConflitoDoRetornoDoInepCommandHandlerTests
         Guid ocorrencia = Guid.NewGuid();
         LinhaDoConflito[] linhas = [LinhaEliminada(1), LinhaEliminada(2)];
         ConflitoDoRetornoDoInep conflito = new(ocorrencia, Guid.NewGuid(), null, true, [_cenario.OfertaTecnologica], linhas, []);
-        _leitor.ObterAsync(_cenario.ProcessoId, _cenario.EtapaDoEnem.Id, "2025", ocorrencia, default).Returns(conflito);
+        _leitor.ObterParaDecisaoAsync(_cenario.ProcessoId, _cenario.EtapaDoEnem.Id, "2025", ocorrencia, default).Returns(conflito);
         return ocorrencia;
     }
 
@@ -331,7 +331,7 @@ public sealed class DecidirConflitoDoRetornoDoInepCommandHandlerTests
         LinhaDoConflito linha = new(Guid.NewGuid(), 1, "dado fictício", [],
             [new(_cenario.OfertaTecnologica, "GERAL", 600m, 1m)]);
         ConflitoDoRetornoDoInep conflito = new(ocorrencia, Guid.NewGuid(), NumeroDeInscricao: null, vigente, [_cenario.OfertaTecnologica], [linha], []);
-        _leitor.ObterAsync(_cenario.ProcessoId, _cenario.EtapaDoEnem.Id, "2025", ocorrencia, default).Returns(conflito);
+        _leitor.ObterParaDecisaoAsync(_cenario.ProcessoId, _cenario.EtapaDoEnem.Id, "2025", ocorrencia, default).Returns(conflito);
         return AvaliacaoDoConflito.Criar(linha.Id, ocorrencia, new(conflito.InscricaoId, 1, _cenario.OfertaTecnologica, "GERAL", new(600m, 1m)));
     }
 
