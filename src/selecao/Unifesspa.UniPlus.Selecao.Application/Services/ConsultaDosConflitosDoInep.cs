@@ -57,12 +57,9 @@ public sealed class ConsultaDosConflitosDoInep(
             ? await lotes.ObterInscritosAsync([.. conflitos.Select(c => c.Inscricao.Id).Distinct()], cancellationToken).ConfigureAwait(false)
             : new Dictionary<Guid, InscritoDoLote>();
         Dictionary<(Guid ProcessoSeletivoId, Guid VersaoFormularioId), IReadOnlyList<OfertaDeCursoCertameDto>> versoes = await contexto.OfertasDasVersoesAsync(conflitos.Select(c => (processoId, c.Inscricao.VersaoFormularioId)), cancellationToken).ConfigureAwait(false);
-        Dictionary<Guid, IReadOnlyList<OfertaEscolhidaDto>> ofertas = [];
-        foreach (InscricaoDoConflito inscricao in conflitos.Select(c => c.Inscricao))
-        {
-            Dictionary<Guid, string> nomes = OfertasEscolhidas.NomesDe(versoes.GetValueOrDefault((processoId, inscricao.VersaoFormularioId)) ?? []);
-            ofertas[inscricao.Id] = OfertasEscolhidas.Montar(inscricao.PrimeiraOpcao, inscricao.SegundaOpcao, nomes);
-        }
+        IReadOnlyDictionary<Guid, IReadOnlyList<OfertaEscolhidaDto>> ofertas = OfertasEscolhidas.DosInscritos(
+            conflitos.Select(static c => (c.Inscricao.Id, c.Inscricao.VersaoFormularioId, c.Inscricao.PrimeiraOpcao, c.Inscricao.SegundaOpcao)),
+            versoes.ToDictionary(static v => v.Key.VersaoFormularioId, static v => v.Value));
         return new(inscritos, ofertas);
     }
 

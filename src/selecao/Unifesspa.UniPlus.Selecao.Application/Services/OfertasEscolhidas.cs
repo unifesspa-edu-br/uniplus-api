@@ -43,14 +43,24 @@ public static class OfertasEscolhidas
         IReadOnlyDictionary<Guid, IReadOnlyList<OfertaDeCursoCertameDto>> ofertasPorVersao)
     {
         ArgumentNullException.ThrowIfNull(inscritos);
+        return DosInscritos(inscritos.Select(static par => (par.Key, par.Value.VersaoFormularioId,
+            par.Value.PrimeiraOpcao, par.Value.SegundaOpcao)), ofertasPorVersao);
+    }
+
+    /// <summary>As ofertas de cada inscrição, pelo nome congelado na sua versão.</summary>
+    public static IReadOnlyDictionary<Guid, IReadOnlyList<OfertaEscolhidaDto>> DosInscritos(
+        IEnumerable<(Guid InscricaoId, Guid VersaoFormularioId, Guid? PrimeiraOpcao, Guid? SegundaOpcao)> inscritos,
+        IReadOnlyDictionary<Guid, IReadOnlyList<OfertaDeCursoCertameDto>> ofertasPorVersao)
+    {
+        ArgumentNullException.ThrowIfNull(inscritos);
         ArgumentNullException.ThrowIfNull(ofertasPorVersao);
         Dictionary<Guid, Dictionary<Guid, string>> nomesPorVersao = ofertasPorVersao.ToDictionary(static v => v.Key, static v => NomesDe(v.Value));
         Dictionary<Guid, IReadOnlyList<OfertaEscolhidaDto>> resultado = [];
-        foreach ((Guid inscricaoId, InscritoDoLote inscrito) in inscritos)
+        foreach ((Guid inscricaoId, Guid versaoFormularioId, Guid? primeiraOpcao, Guid? segundaOpcao) in inscritos)
         {
-            IReadOnlyDictionary<Guid, string> nomes = nomesPorVersao.TryGetValue(inscrito.VersaoFormularioId, out Dictionary<Guid, string>? daVersao)
+            IReadOnlyDictionary<Guid, string> nomes = nomesPorVersao.TryGetValue(versaoFormularioId, out Dictionary<Guid, string>? daVersao)
                 ? daVersao : new Dictionary<Guid, string>();
-            resultado[inscricaoId] = Montar(inscrito.PrimeiraOpcao, inscrito.SegundaOpcao, nomes);
+            resultado[inscricaoId] = Montar(primeiraOpcao, segundaOpcao, nomes);
         }
         return resultado;
     }
