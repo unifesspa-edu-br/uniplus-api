@@ -92,6 +92,20 @@ public sealed class AvaliacoesDecididasDoConflitoTests(InscricaoDbFixture fixtur
         (await ListarAsync(escopo, inscricao)).Should().BeEmpty();
     }
 
+    [Fact]
+    public async Task ListarVigentes_InscricaoAusenteDaImportacao_NaoRetornaDecisao()
+    {
+        Escopo escopo = await NovoEscopoAsync(fixture);
+        Guid curso = Guid.CreateVersion7();
+        Guid inscricao = await InscreverAsync(escopo, curso);
+        Guid outra = await InscricoesDoEnemDeTeste.NovaInscricaoAsync(fixture,
+            new(escopo.ProcessoId, PersonasDeTeste.Candidatas[1], SituacaoInscricao.Enviada, Edicao) { OfertaCursoId = curso });
+        LoteDeNotasDoEnem lote = CriarLote(escopo, inscricao, curso);
+        await SalvarAsync(fixture, lote);
+        await RegistrarDecisoesAsync(escopo, lote, inscricao, curso);
+        (await ListarAsync(escopo, outra)).Should().BeEmpty();
+    }
+
     private Task<Guid> InscreverAsync(Escopo escopo, Guid curso, Guid? segundoCurso = null) =>
         InscricoesDoEnemDeTeste.NovaInscricaoAsync(fixture,
             new(escopo.ProcessoId, PersonasDeTeste.Candidatas[0], SituacaoInscricao.Enviada, Edicao)
