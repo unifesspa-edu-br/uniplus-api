@@ -22,22 +22,7 @@ public sealed class LeitorDasEdicoesDoEnem(UniPlusDbContext context) : ILeitorDa
         Dictionary<string, ResumoDoUltimoEnvio> envios = await BuscarEnviosAsync(processoSeletivoId, etapaProcessoId, codigos, cancellationToken).ConfigureAwait(false);
         Dictionary<Guid, ResumoDosRecebimentos> recebimentos = await BuscarRecebimentosAsync(
             [.. envios.Values.Select(static envio => envio.Id)], cancellationToken).ConfigureAwait(false);
-        Dictionary<string, int> pendentes = await ContarConflitosPendentesAsync(processoSeletivoId, etapaProcessoId, codigos, cancellationToken).ConfigureAwait(false);
-        return [.. codigos.Select(codigo => MontarResumo(codigo, inscricoes, envios, recebimentos, pendentes))];
-    }
-
-    private async Task<Dictionary<string, int>> ContarConflitosPendentesAsync(Guid processoId, Guid etapaId, string[] codigos, CancellationToken cancellationToken)
-    {
-        IQueryable<Guid> pendentes = ConflitosPendentesDoRetornoDoInep.Consultar(context);
-        IQueryable<PresencaNoLote> vigentes = VigenciaDasNotasDoEnem.InscricoesVigentes(context);
-        var contagens = await (from ocorrencia in context.OcorrenciasDoLoteDeNotas.AsNoTracking()
-                               join lote in context.LotesDeNotasDoEnem.AsNoTracking() on ocorrencia.LoteId equals lote.Id
-                               where lote.ProcessoSeletivoId == processoId && lote.EtapaProcessoId == etapaId && codigos.Contains(lote.EdicaoCodigo)
-                                   && pendentes.Contains(ocorrencia.Id) && vigentes.Any(p => p.LoteId == lote.Id && p.InscricaoId == ocorrencia.InscricaoId)
-                               group ocorrencia by lote.EdicaoCodigo into grupo
-                               select new { Codigo = grupo.Key, Total = grupo.Select(o => o.InscricaoId).Distinct().Count() })
-            .ToListAsync(cancellationToken).ConfigureAwait(false);
-        return contagens.ToDictionary(item => item.Codigo, item => item.Total, StringComparer.Ordinal);
+        return [.. codigos.Select(codigo => MontarResumo(codigo, inscricoes, envios, recebimentos))];
     }
 
     private async Task<Dictionary<string, int>> ContarInscricoesAsync(Guid processoId, string[] codigos, CancellationToken cancellationToken)
@@ -94,11 +79,11 @@ public sealed class LeitorDasEdicoesDoEnem(UniPlusDbContext context) : ILeitorDa
     }
 
     private static ResumoDaEdicaoDoEnem MontarResumo(string codigo, Dictionary<string, int> inscricoes,
-        Dictionary<string, ResumoDoUltimoEnvio> envios, Dictionary<Guid, ResumoDosRecebimentos> recebimentos, Dictionary<string, int> pendentes)
+        Dictionary<string, ResumoDoUltimoEnvio> envios, Dictionary<Guid, ResumoDosRecebimentos> recebimentos)
     {
         ResumoDoUltimoEnvio? envio = envios.GetValueOrDefault(codigo);
         ResumoDosRecebimentos? recebido = envio is null ? null : recebimentos.GetValueOrDefault(envio.Id);
-        return new(codigo, inscricoes.GetValueOrDefault(codigo), envio, recebido?.Partes ?? 0, recebido?.Ocorrencias ?? 0, pendentes.GetValueOrDefault(codigo));
+        return new(codigo, inscricoes.GetValueOrDefault(codigo), envio, recebido?.Partes ?? 0, recebido?.Ocorrencias ?? 0);
     }
 
     private sealed record ResumoDosRecebimentos(int Partes, int Ocorrencias);

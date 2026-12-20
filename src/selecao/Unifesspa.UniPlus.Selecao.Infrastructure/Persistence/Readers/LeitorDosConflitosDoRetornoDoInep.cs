@@ -56,9 +56,7 @@ public sealed class LeitorDosConflitosDoRetornoDoInep(UniPlusDbContext context) 
         List<AvaliacaoDoConflito> avaliacoes = await context.Set<AvaliacaoDoConflito>().AsNoTracking()
             .Where(a => ids.Contains(a.OcorrenciaId)).ToListAsync(cancellationToken).ConfigureAwait(false);
         List<DecisaoDaOcorrencia> decisoes = await ConsultarDecisoes(ids).ToListAsync(cancellationToken).ConfigureAwait(false);
-        List<Guid> pendentes = await ConflitosPendentesDoRetornoDoInep.Consultar(context)
-            .Where(id => ids.Contains(id)).ToListAsync(cancellationToken).ConfigureAwait(false);
-        return Montar(cabecalhos, linhas, notas, avaliacoes, decisoes, pendentes);
+        return Montar(cabecalhos, linhas, notas, avaliacoes, decisoes);
     }
 
     private IQueryable<DecisaoDaOcorrencia> ConsultarDecisoes(Guid[] ids) =>
@@ -70,7 +68,7 @@ public sealed class LeitorDosConflitosDoRetornoDoInep(UniPlusDbContext context) 
 
     private static IReadOnlyList<ConflitoDoRetornoDoInep> Montar(List<Cabecalho> cabecalhos,
         List<LinhaDoConflitoDoRetorno> linhas, List<NotaDaLinhaDoConflito> notas,
-        List<AvaliacaoDoConflito> avaliacoes, List<DecisaoDaOcorrencia> decisoes, List<Guid> pendentes)
+        List<AvaliacaoDoConflito> avaliacoes, List<DecisaoDaOcorrencia> decisoes)
     {
         ILookup<Guid, NotaDaLinhaDoConflito> notasPorLinha = notas.ToLookup(n => n.LinhaDoConflitoId);
         ILookup<Guid, AvaliacaoDoConflito> avaliacoesPorLinha = avaliacoes.ToLookup(a => a.LinhaDoConflitoId);
@@ -78,7 +76,7 @@ public sealed class LeitorDosConflitosDoRetornoDoInep(UniPlusDbContext context) 
         ILookup<Guid, DecisaoVigenteDoConflito> decisoesPorOcorrencia = decisoes.ToLookup(d => d.OcorrenciaId, d => d.Decisao);
         return [.. cabecalhos.Select(c => MontarConflito(c, linhasPorOcorrencia[c.OcorrenciaId],
             notasPorLinha, avaliacoesPorLinha, decisoesPorOcorrencia[c.OcorrenciaId]))
-            .OrderBy(c => !pendentes.Contains(c.OcorrenciaId)).ThenBy(c => c.NumeroDeInscricao, StringComparer.Ordinal)];
+            .OrderBy(c => c.NumeroDeInscricao, StringComparer.Ordinal)];
     }
 
     private static ConflitoDoRetornoDoInep MontarConflito(Cabecalho cabecalho, IEnumerable<LinhaDoConflitoDoRetorno> linhas,

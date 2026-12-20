@@ -137,6 +137,14 @@ internal sealed class CenarioDoEnemDeTeste
         return retificada;
     }
 
+    internal void ConfigurarEliminacao(ConfiguracaoClassificacao classificacao)
+    {
+        ConfiguracaoPublicada configuracao = new(_configuracao.Cronograma,
+            new AvaliacaoDeclarada(_configuracao.Avaliacao.Etapas, _configuracao.Avaliacao.CriteriosDesempate, classificacao),
+            _configuracao.Vagas, _configuracao.Exigencias, _configuracao.Coleta, _configuracao.DivulgacaoETaxa, _configuracao.IdentificadorLegivel);
+        DivulgacaoDeTeste.ConfigurarDivulgada(Processos, Codecs, _versaoDivulgada, configuracao);
+    }
+
     /// <summary>Uma retificação divulgada prorrogou as inscrições até o instante.</summary>
     public void ProrrogarInscricoesAte(DateTimeOffset fim) =>
         DivulgacaoDeTeste.ConfigurarDivulgada(Processos, Codecs, _versaoDivulgada, _configuracao, fim);

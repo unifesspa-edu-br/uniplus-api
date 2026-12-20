@@ -28,7 +28,7 @@ public sealed class LeitorDasEdicoesDoEnemTests(InscricaoDbFixture fixture) : IC
         Escopo escopo = await NovoEscopoAsync(fixture);
         await using UniPlusDbContext contexto = fixture.CreateDbContext();
         IReadOnlyList<ResumoDaEdicaoDoEnem> resultado = await new LeitorDasEdicoesDoEnem(contexto).ResumirAsync(escopo.ProcessoId, escopo.EtapaId, ["2024", Edicao]);
-        resultado.Should().Equal(new ResumoDaEdicaoDoEnem("2024", 0, null, 0, 0, 0), new ResumoDaEdicaoDoEnem(Edicao, 0, null, 0, 0, 0));
+        resultado.Should().Equal(new ResumoDaEdicaoDoEnem("2024", 0, null, 0, 0), new ResumoDaEdicaoDoEnem(Edicao, 0, null, 0, 0));
     }
 
     [Fact]
@@ -38,9 +38,9 @@ public sealed class LeitorDasEdicoesDoEnemTests(InscricaoDbFixture fixture) : IC
         await using UniPlusDbContext contexto = fixture.CreateDbContext();
         IReadOnlyList<ResumoDaEdicaoDoEnem> resultado = await new LeitorDasEdicoesDoEnem(contexto).ResumirAsync(cenario.Escopo.ProcessoId, cenario.Escopo.EtapaId, [Edicao, "2024"]);
         resultado[0].Should().Be(new ResumoDaEdicaoDoEnem(Edicao, 1001,
-            new(cenario.Atual.Id, cenario.Atual.GeradoEm, 1001, 2), 2, 2, 0));
+            new(cenario.Atual.Id, cenario.Atual.GeradoEm, 1001, 2), 2, 2));
         resultado[1].Should().Be(new ResumoDaEdicaoDoEnem("2024", 0,
-            new(cenario.OutraEdicao.Id, cenario.OutraEdicao.GeradoEm, 1, 1), 0, 0, 0));
+            new(cenario.OutraEdicao.Id, cenario.OutraEdicao.GeradoEm, 1, 1), 0, 0));
     }
 
     [Fact]
@@ -59,56 +59,6 @@ public sealed class LeitorDasEdicoesDoEnemTests(InscricaoDbFixture fixture) : IC
         LeitorDasEdicoesDoEnem leitor = new(contexto);
         (await leitor.ResumirAsync(primeira.ProcessoId, primeira.EtapaId, [Edicao])).Single().UltimoEnvio!.Id.Should().Be(primeiroEnvio.Id);
         (await leitor.ResumirAsync(segunda.ProcessoId, segunda.EtapaId, [Edicao])).Single().UltimoEnvio!.Id.Should().Be(segundoEnvio.Id);
-    }
-
-    [Theory]
-    [InlineData(false, 1)]
-    [InlineData(true, 0)]
-    public async Task ResumirAsync_DecisoesDosCursos_ContaInscricaoEnquantoHouverCursoPendente(bool decidirSegundo, int esperado)
-    {
-        Escopo escopo = await NovoEscopoAsync(fixture);
-        Guid primeiroCurso = Guid.CreateVersion7();
-        Guid segundoCurso = Guid.CreateVersion7();
-        Guid inscricao = await InscricoesDoEnemDeTeste.NovaInscricaoAsync(fixture, new(escopo.ProcessoId,
-            PersonasDeTeste.Candidatas[0], SituacaoInscricao.Enviada, Edicao)
-        { OfertaCursoId = primeiroCurso, OfertaCursoSegundaOpcaoId = segundoCurso });
-        LoteDeNotasDoEnem lote = NovoLote(escopo, new([], [], [new(inscricao, LinhasEmConflito(2, 3))]), Hash, DateTimeOffset.UnixEpoch);
-        await SalvarAsync(fixture, lote);
-        await RegistrarDecisoesAsync(escopo, lote, inscricao, primeiroCurso, segundoCurso, decidirSegundo);
-        await using UniPlusDbContext contexto = fixture.CreateDbContext();
-        IReadOnlyList<ResumoDaEdicaoDoEnem> resultado = await new LeitorDasEdicoesDoEnem(contexto).ResumirAsync(escopo.ProcessoId, escopo.EtapaId, [Edicao, "2024"]);
-        resultado[0].ConflitosPendentes.Should().Be(esperado);
-        resultado[1].ConflitosPendentes.Should().Be(0);
-    }
-
-    [Fact]
-    public async Task ResumirAsync_ConflitoDeLoteSubstituido_NaoContaPendente()
-    {
-        Escopo escopo = await NovoEscopoAsync(fixture);
-        Guid inscricao = await InscricoesDoEnemDeTeste.NovaInscricaoAsync(fixture, new(escopo.ProcessoId,
-            PersonasDeTeste.Candidatas[0], SituacaoInscricao.Enviada, Edicao)
-        { OfertaCursoId = Guid.CreateVersion7() });
-        LoteDeNotasDoEnem anterior = NovoLote(escopo, new([], [], [new(inscricao, LinhasEmConflito(2, 3))]), Hash, DateTimeOffset.UnixEpoch);
-        LoteDeNotasDoEnem atual = NovoLote(escopo, ComNota((inscricao, "240000000001", 600m)), new string('b', 64), DateTimeOffset.UnixEpoch.AddDays(1));
-        await SalvarAsync(fixture, anterior, atual);
-        await using UniPlusDbContext contexto = fixture.CreateDbContext();
-        IReadOnlyList<ResumoDaEdicaoDoEnem> resultado = await new LeitorDasEdicoesDoEnem(contexto).ResumirAsync(escopo.ProcessoId, escopo.EtapaId, [Edicao]);
-        resultado.Single().ConflitosPendentes.Should().Be(0);
-    }
-
-    [Fact]
-    public async Task ResumirAsync_ConflitoEmOutraEdicao_ContaSomenteNaEdicaoDoConflito()
-    {
-        Escopo escopo = await NovoEscopoAsync(fixture);
-        Guid inscricao = await InscricoesDoEnemDeTeste.NovaInscricaoAsync(fixture, new(escopo.ProcessoId,
-            PersonasDeTeste.Candidatas[0], SituacaoInscricao.Enviada, Edicao)
-        { OfertaCursoId = Guid.CreateVersion7() });
-        LoteDeNotasDoEnem lote = NovoLote(escopo, new([], [], [new(inscricao, LinhasEmConflito(2, 3))]),
-            Hash, DateTimeOffset.UnixEpoch, edicao: "2024");
-        await SalvarAsync(fixture, lote);
-        await using UniPlusDbContext contexto = fixture.CreateDbContext();
-        IReadOnlyList<ResumoDaEdicaoDoEnem> resultado = await new LeitorDasEdicoesDoEnem(contexto).ResumirAsync(escopo.ProcessoId, escopo.EtapaId, [Edicao, "2024"]);
-        resultado.Select(item => item.ConflitosPendentes).Should().Equal(0, 1);
     }
 
     private async Task RegistrarDecisoesAsync(Escopo escopo, LoteDeNotasDoEnem lote, Guid inscricao,

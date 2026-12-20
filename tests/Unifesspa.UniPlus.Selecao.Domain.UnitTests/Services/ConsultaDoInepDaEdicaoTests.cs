@@ -24,7 +24,7 @@ public sealed class ConsultaDoInepDaEdicaoTests
         JanelaDaInscricao? periodo = temPeriodo ? new(fim.AddDays(-1), fim) : null;
         ResumoDoUltimoEnvio? envio = instanteDoEnvio is null ? null :
             new(Guid.Empty, fim.AddTicks(instanteDoEnvio.Value), 1, 2);
-        ResumoDaEdicaoDoEnem resumo = new("2024", inscricoes, envio, partesRecebidas, 0, 0);
+        ResumoDaEdicaoDoEnem resumo = new("2024", inscricoes, envio, partesRecebidas, 0);
 
         SituacaoDaConsultaDaEdicao resultado = ConsultaDoInepDaEdicao.Situar(resumo, periodo);
 

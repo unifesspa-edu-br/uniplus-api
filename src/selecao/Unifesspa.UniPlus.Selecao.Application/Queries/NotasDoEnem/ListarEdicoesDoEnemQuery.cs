@@ -15,6 +15,7 @@ using Unifesspa.UniPlus.Authorization.Abstractions;
 using Unifesspa.UniPlus.Authorization.Contracts;
 using Unifesspa.UniPlus.Regras.Services;
 using Unifesspa.UniPlus.Selecao.Application.Permissoes;
+using Unifesspa.UniPlus.Selecao.Application.Services;
 using Unifesspa.UniPlus.Selecao.Application.Services.AcessoPelaBanca;
 
 public sealed record ListarEdicoesDoEnemQuery(Guid ProcessoSeletivoId, Guid EtapaProcessoId)
@@ -29,22 +30,23 @@ public static class ListarEdicoesDoEnemQueryHandler
 {
     public static async Task<Result<IReadOnlyList<EdicaoDoEnemDto>>> Handle(
         ListarEdicoesDoEnemQuery query, ResolvedorDoEscopoDeNotasDoEnem escopos,
-        ILeitorDasEdicoesDoEnem leitor, IVerificadorDeAcesso verificador, CancellationToken cancellationToken)
+        ILeitorDasEdicoesDoEnem leitor, ILeitorDosConflitosDoRetornoDoInep conflitos, IVerificadorDeAcesso verificador, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(query);
         ArgumentNullException.ThrowIfNull(escopos);
         ArgumentNullException.ThrowIfNull(leitor);
+        ArgumentNullException.ThrowIfNull(conflitos);
         ArgumentNullException.ThrowIfNull(verificador);
         Result<EscopoDaEtapaDoEnem> resultado = await escopos.ResolverDaEtapaAsync(
             query.ProcessoSeletivoId, query.EtapaProcessoId, true, cancellationToken).ConfigureAwait(false);
         return resultado.IsFailure
             ? Result<IReadOnlyList<EdicaoDoEnemDto>>.Failure(resultado.Error!)
-            : await ListarAsync(query, resultado.Value!, leitor, verificador, cancellationToken).ConfigureAwait(false);
+            : await ListarAsync(query, resultado.Value!, leitor, conflitos, verificador, cancellationToken).ConfigureAwait(false);
     }
 
     private static async Task<Result<IReadOnlyList<EdicaoDoEnemDto>>> ListarAsync(
         ListarEdicoesDoEnemQuery query, EscopoDaEtapaDoEnem escopo, ILeitorDasEdicoesDoEnem leitor,
-        IVerificadorDeAcesso verificador, CancellationToken cancellationToken)
+        ILeitorDosConflitosDoRetornoDoInep conflitos, IVerificadorDeAcesso verificador, CancellationToken cancellationToken)
     {
         string[] codigos = await EdicoesQueAPessoaConsultaAsync(query, escopo, verificador, cancellationToken).ConfigureAwait(false);
         if (codigos.Length == 0) return Result<IReadOnlyList<EdicaoDoEnemDto>>.Success([]);
@@ -52,7 +54,22 @@ public static class ListarEdicoesDoEnemQueryHandler
             query.ProcessoSeletivoId, query.EtapaProcessoId, codigos, cancellationToken).ConfigureAwait(false);
         Dictionary<string, ResumoDaEdicaoDoEnem> porEdicao = resumos.ToDictionary(r => r.EdicaoCodigo, StringComparer.Ordinal);
         return Result<IReadOnlyList<EdicaoDoEnemDto>>.Success(
-            [.. codigos.Select(codigo => MontarDto(porEdicao[codigo], escopo.Inscricao))]);
+            await MontarEdicoesAsync(query, escopo, conflitos, codigos, porEdicao, cancellationToken).ConfigureAwait(false));
+    }
+
+    private static async Task<IReadOnlyList<EdicaoDoEnemDto>> MontarEdicoesAsync(ListarEdicoesDoEnemQuery query,
+        EscopoDaEtapaDoEnem escopo, ILeitorDosConflitosDoRetornoDoInep conflitos, string[] codigos,
+        Dictionary<string, ResumoDaEdicaoDoEnem> resumos, CancellationToken cancellationToken)
+    {
+        List<EdicaoDoEnemDto> itens = [];
+        foreach (string codigo in codigos)
+        {
+            IReadOnlyList<ConflitoDoRetornoDoInep> encontrados = await conflitos.ListarAsync(query.ProcessoSeletivoId, query.EtapaProcessoId, codigo, cancellationToken).ConfigureAwait(false);
+            int total = ConflitoDoRetornoDoInepMontador.Montar(encontrados, escopo.Configuracao, false, query.EtapaProcessoId, EdicaoDoEnemDaNota.De(codigo).Ano)
+                .Where(c => c.Pendente).Select(c => c.InscricaoId).Distinct().Count();
+            itens.Add(MontarDto(resumos[codigo], escopo.Inscricao, total));
+        }
+        return itens;
     }
 
     private static async Task<string[]> EdicoesQueAPessoaConsultaAsync(
@@ -85,7 +102,7 @@ public static class ListarEdicoesDoEnemQueryHandler
                 .ConfigureAwait(false) == ResultadoDoAcesso.Permitido;
     }
 
-    private static EdicaoDoEnemDto MontarDto(ResumoDaEdicaoDoEnem resumo, JanelaDaInscricao? periodo)
+    private static EdicaoDoEnemDto MontarDto(ResumoDaEdicaoDoEnem resumo, JanelaDaInscricao? periodo, int pendentes)
     {
         ResumoDoUltimoEnvio? envio = resumo.UltimoEnvio;
         SituacaoDaConsultaDaEdicao consulta = ConsultaDoInepDaEdicao.Situar(resumo, periodo);
@@ -93,6 +110,6 @@ public static class ListarEdicoesDoEnemQueryHandler
         UltimoEnvioDaEdicaoDto? ultimo = envio is null ? null : new(envio.Id, envio.GeradoEm,
             envio.TotalDeCpfs, envio.TotalDePartes, consulta.UltimoEnvioDepoisDoEncerramento);
         return new(resumo.EdicaoCodigo, resumo.TotalDeInscricoes, periodo?.Fim,
-            situacao, ultimo, resumo.PartesRecebidas, resumo.TotalDeOcorrencias, resumo.ConflitosPendentes);
+            situacao, ultimo, resumo.PartesRecebidas, resumo.TotalDeOcorrencias, pendentes);
     }
 }
