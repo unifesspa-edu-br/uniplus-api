@@ -150,6 +150,6 @@ public sealed class CursoAcrescentadoAoConflitoTests(CascadingFixture fixture)
         return await LerAsync(resposta);
     }
 
-    private static JsonElement Curso(JsonDocument documento, Cenario cenario) => documento.RootElement.GetProperty("cursos").EnumerateArray().Single(c => c.GetProperty("ofertaCursoId").GetGuid() == cenario.Processo.OfertaHumanisticaId);
+    private static JsonElement Curso(JsonDocument documento, Cenario cenario) => documento.RootElement.GetProperty("cursos").EnumerateArray().Single(c => c.GetProperty("oferta").GetProperty("id").GetGuid() == cenario.Processo.OfertaHumanisticaId);
     private static string Rota(Cenario cenario) => cenario.Base.Replace("/lotes-de-notas", "/conflitos", StringComparison.Ordinal);
 }

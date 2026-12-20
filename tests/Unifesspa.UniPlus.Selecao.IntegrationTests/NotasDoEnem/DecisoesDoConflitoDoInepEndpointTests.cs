@@ -146,7 +146,7 @@ public sealed class DecisoesDoConflitoDoInepEndpointTests(CascadingFixture fixtu
         using HttpResponseMessage resposta = await cliente.SendAsync(pedido);
         resposta.StatusCode.Should().Be(HttpStatusCode.OK, await resposta.Content.ReadAsStringAsync());
         using JsonDocument documento = await LerAsync(resposta);
-        JsonElement curso = documento.RootElement.GetProperty("cursos").EnumerateArray().Single(c => c.GetProperty("ofertaCursoId").GetGuid() == cenario.Processo.OfertaTecnologicaId);
+        JsonElement curso = documento.RootElement.GetProperty("cursos").EnumerateArray().Single(c => c.GetProperty("oferta").GetProperty("id").GetGuid() == cenario.Processo.OfertaTecnologicaId);
         curso.GetProperty("decisaoVigente").GetProperty("id").GetGuid().Should().Be(decisao);
     }
 

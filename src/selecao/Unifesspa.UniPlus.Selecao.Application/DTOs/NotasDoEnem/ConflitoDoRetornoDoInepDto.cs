@@ -6,8 +6,23 @@ using Unifesspa.UniPlus.Application.Abstractions.Respostas;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Services;
 
-public sealed record ConflitoDoRetornoDoInepDto(Guid OcorrenciaId, Guid InscricaoId, string? NumeroDeInscricao,
+/// <param name="OcorrenciaId">Identificador da ocorrência.</param>
+/// <param name="LoteId">Identificador do lote de origem.</param>
+/// <param name="Candidato">Inscrição e dados identificadores permitidos do candidato.</param>
+/// <param name="Vigente">Indica se o conflito está vigente.</param>
+/// <param name="Pendente">Indica se há decisão pendente.</param>
+/// <param name="Linhas">Linhas do retorno em conflito.</param>
+/// <param name="Cursos">Cursos afetados pelo conflito.</param>
+public sealed record ConflitoDoRetornoDoInepDto(Guid OcorrenciaId, Guid LoteId, CandidatoDoConflitoDto Candidato,
     bool Vigente, bool Pendente, IReadOnlyList<LinhaDoConflitoDto> Linhas, IReadOnlyList<CursoDoConflitoDto> Cursos);
+
+/// <param name="InscricaoId">Identificador da inscrição.</param>
+/// <param name="NumeroDeInscricao">Número da inscrição.</param>
+/// <param name="Nome">Nome, quando respondido e permitido para consulta.</param>
+/// <param name="CpfMascarado">CPF mascarado, quando permitido para consulta.</param>
+public sealed record CandidatoDoConflitoDto(Guid InscricaoId, string? NumeroDeInscricao,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Nome,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? CpfMascarado);
 
 public sealed record LinhaDoConflitoDto(int NumeroDaLinha,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? NumeroDeInscricaoNoEnemMascarado,
@@ -15,7 +30,13 @@ public sealed record LinhaDoConflitoDto(int NumeroDaLinha,
 
 public sealed record NotaDoConflitoDto(string AreaCodigo, decimal Nota, CodigoComRotulo<SituacaoDaProvaNoEnem> Situacao);
 
-public sealed record CursoDoConflitoDto(Guid OfertaCursoId, IReadOnlyList<ValorDaLinhaDoConflitoDto> ValoresDasLinhas,
+/// <param name="Oferta">Oferta escolhida e sua posição na inscrição.</param>
+/// <param name="ValoresDasLinhas">Valores apurados para cada linha.</param>
+/// <param name="LinhaIndicada">Número da linha indicada.</param>
+/// <param name="Motivo">Motivo da indicação.</param>
+/// <param name="AreaQueDecidiu">Área que decidiu o desempate, quando houver.</param>
+/// <param name="DecisaoVigente">Decisão vigente, quando houver.</param>
+public sealed record CursoDoConflitoDto(OfertaEscolhidaDto Oferta, IReadOnlyList<ValorDaLinhaDoConflitoDto> ValoresDasLinhas,
     int? LinhaIndicada, CodigoComRotulo<MotivoDaIndicacaoDaNota> Motivo, string? AreaQueDecidiu,
     DecisaoVigenteDoConflitoDto? DecisaoVigente);
 

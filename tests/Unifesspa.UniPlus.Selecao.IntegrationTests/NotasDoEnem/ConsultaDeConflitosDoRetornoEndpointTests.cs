@@ -35,16 +35,17 @@ public sealed class ConsultaDeConflitosDoRetornoEndpointTests(CascadingFixture f
     {
         Cenario cenario = await new ApoioDaImportacaoDeNotasDeTeste(fixture).NovoCenarioAsync(0);
         using HttpClient cliente = fixture.Factory.CreateClient();
-        await ImportarConflitoAsync(cliente, cenario);
+        Guid lote = await ImportarConflitoAsync(cliente, cenario);
         string pessoa = await PrepararPessoaAsync(cenario, lotes: true, identificador);
         using HttpResponseMessage lista = await ConsultarAsync(cliente, Rota(cenario), pessoa);
         using JsonDocument documento = await LerComSucessoAsync(lista);
         JsonElement conflito = documento.RootElement.EnumerateArray().Single();
         ConferirConflito(conflito, cenario, identificador);
+        conflito.GetProperty("loteId").GetGuid().Should().Be(lote);
         using HttpResponseMessage detalhe = await ConsultarAsync(cliente, $"{Rota(cenario)}/{conflito.GetProperty("ocorrenciaId").GetGuid()}", pessoa);
         using JsonDocument documentoDoDetalhe = await LerComSucessoAsync(detalhe);
         ConferirConflito(documentoDoDetalhe.RootElement, cenario, identificador);
-        ConferirRegistros(pessoa, conflito.GetProperty("inscricaoId").GetGuid(), identificador);
+        ConferirRegistros(pessoa, conflito.GetProperty("candidato").GetProperty("inscricaoId").GetGuid(), identificador);
     }
 
     [Fact]
@@ -108,11 +109,12 @@ public sealed class ConsultaDeConflitosDoRetornoEndpointTests(CascadingFixture f
         (await CodigoAsync(resposta)).Should().Be("uniplus.selecao.notas_do_enem.conflito_nao_encontrado");
     }
 
-    private static async Task ImportarConflitoAsync(HttpClient cliente, Cenario cenario)
+    private static async Task<Guid> ImportarConflitoAsync(HttpClient cliente, Cenario cenario)
     {
         byte[] arquivo = Bytes([Linha(Pessoas[0], 1), Linha(Pessoas[0], 1, ["700", "700", "700", "700", "700"])]);
         using HttpResponseMessage resposta = await ImportarAsync(cliente, cenario, arquivo);
         resposta.StatusCode.Should().Be(HttpStatusCode.Created, await resposta.Content.ReadAsStringAsync());
+        return await IdDoLoteAsync(resposta);
     }
 
     private async Task<string> PrepararPessoaAsync(Cenario cenario, bool lotes, bool identificador)
@@ -130,13 +132,24 @@ public sealed class ConsultaDeConflitosDoRetornoEndpointTests(CascadingFixture f
     private static void ConferirConflito(JsonElement conflito, Cenario cenario, bool identificador)
     {
         conflito.GetRawText().Should().NotContain(NumeroDeInscricao(1));
+        ConferirCandidato(conflito.GetProperty("candidato"), identificador);
         JsonElement[] linhas = [.. conflito.GetProperty("linhas").EnumerateArray()];
         linhas.Should().HaveCount(2);
         foreach (JsonElement linha in linhas) ConferirLinha(linha, identificador);
         JsonElement[] cursos = [.. conflito.GetProperty("cursos").EnumerateArray()];
         cursos.Should().HaveCount(2);
-        ConferirCurso(cursos.Single(c => c.GetProperty("ofertaCursoId").GetGuid() == cenario.Processo.OfertaTecnologicaId), 740.24m);
-        ConferirCurso(cursos.Single(c => c.GetProperty("ofertaCursoId").GetGuid() == cenario.Processo.OfertaHumanisticaId), 757.96m);
+        cursos[0].GetProperty("oferta").GetProperty("ordem").GetInt32().Should().Be(1);
+        ConferirCurso(cursos.Single(c => c.GetProperty("oferta").GetProperty("id").GetGuid() == cenario.Processo.OfertaTecnologicaId), 740.24m);
+        ConferirCurso(cursos.Single(c => c.GetProperty("oferta").GetProperty("id").GetGuid() == cenario.Processo.OfertaHumanisticaId), 757.96m);
+    }
+
+    private static void ConferirCandidato(JsonElement candidato, bool identificador)
+    {
+        candidato.TryGetProperty("nome", out JsonElement nome).Should().Be(identificador);
+        candidato.TryGetProperty("cpfMascarado", out JsonElement cpf).Should().Be(identificador);
+        if (!identificador) return;
+        nome.GetString().Should().NotBeNullOrWhiteSpace();
+        cpf.GetString().Should().NotBeNullOrWhiteSpace();
     }
 
     private static void ConferirLinha(JsonElement linha, bool identificador)
