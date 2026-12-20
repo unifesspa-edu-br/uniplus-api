@@ -5,6 +5,7 @@ using AwesomeAssertions;
 using NSubstitute;
 
 using Unifesspa.UniPlus.Authorization.Abstractions;
+using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Application.DTOs.NotasDoEnem;
 using Unifesspa.UniPlus.Selecao.Application.Queries.NotasDoEnem;
@@ -41,6 +42,21 @@ public sealed class ConsultasDeConflitosDoInepOfertasTests
         _cenario.Processos.ObterVersoesPorIdsAsync(default!, default).ReturnsForAnyArgs([versao]);
         IReadOnlyList<ConflitoDoRetornoDoInepDto> resultado = await ConsultarAsync(CenarioDaConsultaDosConflitos.CriarConflito(Guid.NewGuid(), versao.Id, primeira, segunda));
         resultado.Single().Cursos.Select(c => (c.Oferta.Nome, c.Oferta.Ordem)).Should().Equal((null, 1), (null, 2));
+    }
+
+    [Fact]
+    public async Task Listar_VersaoDaInscricaoIlegivel_PreservaCursosSemNomeEComOrdem()
+    {
+        VersaoConfiguracao versao = DivulgacaoDeTeste.VersaoSemReferenciaTemporal(_cenario.Enem.ProcessoId);
+        _cenario.Processos.ObterVersoesPorIdsAsync(default!, default).ReturnsForAnyArgs([versao]);
+        _cenario.Codecs.LeAVersao(versao.SchemaVersion).Returns(true);
+        _cenario.Codecs.Reidratar(versao).Returns(Result<EnvelopeReidratado>.Failure(new DomainError("Envelope.Ilegivel", "Envelope ilegível.")));
+        ConflitoDoRetornoDoInep conflito = CenarioDaConsultaDosConflitos.CriarConflito(Guid.NewGuid(), versao.Id, Guid.NewGuid(), Guid.NewGuid());
+        _cenario.Leitor.ListarAsync(default, default, default!, default).ReturnsForAnyArgs([conflito]);
+        Result<IReadOnlyList<ConflitoDoRetornoDoInepDto>> resultado = await ListarConflitosDoRetornoDoInepQueryHandler.Handle(_cenario.Query("2025"), _cenario.Consulta(), CancellationToken.None);
+        resultado.IsSuccess.Should().BeTrue();
+        resultado.Value!.Single().Cursos.Select(c => (c.Oferta.Nome, c.Oferta.Ordem)).Should().Equal((null, 1), (null, 2));
+        _cenario.Codecs.Received(1).Reidratar(versao);
     }
 
     [Fact]
