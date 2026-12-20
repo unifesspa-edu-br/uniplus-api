@@ -10,13 +10,12 @@ public sealed class GravacaoDaDecisaoDoConflito(ICifradorDeTextoSensivel cifrado
     IDecisoesDoConflitoDoInepRepository decisoes, IUserContext usuario)
 {
     internal async Task<DecisaoDoConflitoDoInep> GravarAsync(AvaliacaoDoConflito avaliacao, Guid versaoConfiguracaoId, Guid bancaId,
-        TextoSensivel justificativa, DateTimeOffset instante, CancellationToken cancellationToken)
+        TextoSensivel justificativa, DateTimeOffset instante, Guid? vigenteId, CancellationToken cancellationToken)
     {
         TextoSensivelCifrado cifrada = await cifrador.CifrarAsync(justificativa, cancellationToken).ConfigureAwait(false);
         AutoriaDoRegistro autoria = new(usuario.UserId!, usuario.NomeCompleto, instante);
-        (DecisaoDoConflitoDoInep Decisao, AvaliacaoDoConflito Avaliacao)? vigente = await decisoes.ObterVigenteAsync(avaliacao.OcorrenciaId, avaliacao.OfertaCursoId, cancellationToken).ConfigureAwait(false);
         DecisaoDoConflitoDoInep decisao = DecisaoDoConflitoDoInep.Criar(avaliacao, versaoConfiguracaoId,
-            bancaId, cifrada, autoria, vigente?.Decisao.Id);
+            bancaId, cifrada, autoria, vigenteId);
         decisoes.Adicionar(decisao);
         return decisao;
     }

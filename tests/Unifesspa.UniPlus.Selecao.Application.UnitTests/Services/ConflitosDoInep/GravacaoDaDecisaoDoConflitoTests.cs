@@ -27,7 +27,7 @@ public sealed class GravacaoDaDecisaoDoConflitoTests
         AvaliacaoDoConflito avaliacao = Avaliacao();
         _cifrador.CifrarAsync(Arg.Any<TextoSensivel>(), default).Returns(_cifrado);
         _usuario.UserId.Returns("autora");
-        DecisaoDoConflitoDoInep criada = await Servico().GravarAsync(avaliacao, Guid.NewGuid(), Guid.NewGuid(), TextoSensivel.Criar("Texto fictício"), DateTimeOffset.UtcNow, default);
+        DecisaoDoConflitoDoInep criada = await Servico().GravarAsync(avaliacao, Guid.NewGuid(), Guid.NewGuid(), TextoSensivel.Criar("Texto fictício"), DateTimeOffset.UtcNow, null, default);
         _decisoes.Received(1).Adicionar(criada);
         criada.SubstituiId.Should().BeNull();
     }
@@ -37,10 +37,9 @@ public sealed class GravacaoDaDecisaoDoConflitoTests
     {
         AvaliacaoDoConflito avaliacao = Avaliacao();
         DecisaoDoConflitoDoInep anterior = Decisao(avaliacao);
-        _decisoes.ObterVigenteAsync(avaliacao.OcorrenciaId, avaliacao.OfertaCursoId, default).Returns((anterior, avaliacao));
         _cifrador.CifrarAsync(Arg.Any<TextoSensivel>(), default).Returns(_cifrado);
         _usuario.UserId.Returns("autora");
-        await Servico().GravarAsync(avaliacao, Guid.NewGuid(), Guid.NewGuid(), TextoSensivel.Criar("Texto fictício"), DateTimeOffset.UtcNow, default);
+        await Servico().GravarAsync(avaliacao, Guid.NewGuid(), Guid.NewGuid(), TextoSensivel.Criar("Texto fictício"), DateTimeOffset.UtcNow, anterior.Id, default);
         _decisoes.Received(1).Adicionar(Arg.Is<DecisaoDoConflitoDoInep>(decisao => decisao.SubstituiId == anterior.Id));
     }
 
@@ -49,7 +48,7 @@ public sealed class GravacaoDaDecisaoDoConflitoTests
     {
         _cifrador.CifrarAsync(Arg.Any<TextoSensivel>(), default).Returns(_cifrado);
         _usuario.UserId.Returns("autora");
-        await Servico().GravarAsync(Avaliacao(), Guid.NewGuid(), Guid.NewGuid(), TextoSensivel.Criar("Texto fictício"), DateTimeOffset.UtcNow, default);
+        await Servico().GravarAsync(Avaliacao(), Guid.NewGuid(), Guid.NewGuid(), TextoSensivel.Criar("Texto fictício"), DateTimeOffset.UtcNow, null, default);
         _decisoes.Received(1).Adicionar(Arg.Is<DecisaoDoConflitoDoInep>(decisao => decisao.Justificativa == _cifrado));
         _cifrado.ParaBytes().Should().NotEqual(System.Text.Encoding.UTF8.GetBytes("Texto fictício"));
     }

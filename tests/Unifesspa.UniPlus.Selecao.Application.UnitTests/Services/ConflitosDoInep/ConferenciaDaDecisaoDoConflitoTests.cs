@@ -66,7 +66,7 @@ public sealed class ConferenciaDaDecisaoDoConflitoTests
     public void Conferir_EscolhaValida_NaoRecusa() => Codigos(Conflito(), 1, repetida: false).Should().BeEmpty();
 
     private static string[] Codigos(ConflitoDoRetornoDoInep? conflito, int linha, bool repetida, IReadOnlySet<int>? eliminadas = null) =>
-        [.. ConferenciaDaDecisaoDoConflito.Conferir(conflito, Curso, linha, repetida, eliminadas ?? new HashSet<int>()).Select(recusa => recusa.Error.Code)];
+        [.. ConferenciaDaDecisaoDoConflito.Conferir(conflito, Curso, linha, repetida, eliminadas ?? new HashSet<int>(), conflito?.Linhas.FirstOrDefault(item => item.NumeroDaLinha == linha && item.Avaliacoes.Any(avaliacao => avaliacao.OfertaCursoId == Curso))).Select(recusa => recusa.Error.Code)];
 
     private static ConflitoDoRetornoDoInep Conflito()
     {
