@@ -17,8 +17,7 @@ using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 
 public sealed class ConsultasDeConflitosDoInepSituacaoTests
 {
-    private CenarioDoEnemDeTeste _cenario = new(true, "2025");
-    private readonly ILeitorDosConflitosDoRetornoDoInep _leitor = Substitute.For<ILeitorDosConflitosDoRetornoDoInep>();
+    private readonly CenarioDaConsultaDosConflitos _cenario = new();
 
     [Theory]
     [InlineData(0, true, true)]
@@ -36,7 +35,7 @@ public sealed class ConsultasDeConflitosDoInepSituacaoTests
     [Fact]
     public async Task Consultar_PeriodoDaFaseIncompleto_NaoPermiteRegistrarDecisao()
     {
-        _cenario = new CenarioDoEnemDeTeste(true, false, "2025");
+        _cenario.Enem = new CenarioDoEnemDeTeste(true, false, "2025");
         ConflitoDoRetornoDoInepDto conflito = await ConsultarAsync(0, true);
         conflito.Situacao.Editavel.Should().BeFalse();
     }
@@ -58,12 +57,10 @@ public sealed class ConsultasDeConflitosDoInepSituacaoTests
     private async Task<ConflitoDoRetornoDoInepDto> ConsultarAsync(int dias, bool vigente)
     {
         ConflitoDoRetornoDoInep conflito = new(Guid.NewGuid(), Guid.NewGuid(), new(Guid.NewGuid(), null, Guid.NewGuid(), null, null), vigente, [], [], []);
-        _leitor.ListarAsync(default, default, default!, default).ReturnsForAnyArgs(new[] { conflito });
-        var contexto = new ContextoDaVersaoFixadaResolver(Substitute.For<IProcessoSeletivoRepository>(), null!);
-        var consulta = new ConsultaDosConflitosDoInep(_cenario.Escopos(CenarioDoEnemDeTeste.DepoisDoEncerramento), _leitor,
-            Substitute.For<IVerificadorDeAcesso>(), Substitute.For<ILoteDeNotasDoEnemRepository>(), contexto,
-            new FakeTimeProvider(CenarioDoEnemDeTeste.DepoisDoEncerramento.AddDays(dias)));
-        var query = new ListarConflitosDoRetornoDoInepQuery(_cenario.ProcessoId, _cenario.EtapaDoEnem.Id, "2025", _cenario.VersaoId);
+        _cenario.Leitor.ListarAsync(default, default, default!, default).ReturnsForAnyArgs(new[] { conflito });
+        _cenario.Relogio = new FakeTimeProvider(CenarioDoEnemDeTeste.DepoisDoEncerramento.AddDays(dias));
+        ConsultaDosConflitosDoInep consulta = _cenario.Consulta();
+        ListarConflitosDoRetornoDoInepQuery query = _cenario.Query("2025");
         Result<IReadOnlyList<ConflitoDoRetornoDoInepDto>> resultado = await consulta.ConsultarAsync(query, null, CancellationToken.None);
         resultado.IsSuccess.Should().BeTrue();
         return resultado.Value!.Single();
