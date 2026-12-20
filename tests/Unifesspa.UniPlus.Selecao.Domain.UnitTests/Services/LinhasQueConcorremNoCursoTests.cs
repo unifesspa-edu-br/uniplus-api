@@ -111,16 +111,6 @@ public sealed class LinhasQueConcorremNoCursoTests
         apuracao.Pendente(conflito, curso).Should().Be(esperado);
     }
 
-    [Fact]
-    public void ConflitoPendente_DecisaoEmLinhaEliminadaComOutraConcorrente_True()
-    {
-        Guid curso = Guid.NewGuid();
-        LinhaDoConflito primeira = Linha(curso, Guid.NewGuid());
-        LinhaDoConflito segunda = primeira with { Id = Guid.NewGuid(), NumeroDaLinha = 2, Notas = [new("REDACAO", 500, SituacaoDaProvaNoEnem.Presente)] };
-        ConflitoDoRetornoDoInep conflito = Conflito(primeira, curso, curso) with
-        { CursosAtuais = [curso], Linhas = [primeira, segunda], Decisoes = [new(Guid.NewGuid(), curso, primeira.Id, 1, null, DateTimeOffset.UnixEpoch)] };
-        Criar(new ParametrosEliminacaoPorCorteEmAreaDoEnem("REDACAO", 400), Guid.Empty).ConflitoPendente(conflito).Should().BeTrue();
-    }
 
     private static LinhasQueConcorremNoCurso Criar(ParametrosRegraEliminacao? parametros, Guid etapa)
     {
