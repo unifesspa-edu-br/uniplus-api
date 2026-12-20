@@ -32,7 +32,7 @@ public sealed class CursoAcrescentadoAoConflitoTests(CascadingFixture fixture)
         (Cenario cenario, Guid ocorrencia) = await PrepararAsync();
         using HttpClient cliente = fixture.Factory.CreateClient();
         using JsonDocument documento = await ConsultarAsync(cliente, cenario, ocorrencia);
-        documento.RootElement.GetProperty("pendente").GetBoolean().Should().BeTrue();
+        documento.RootElement.GetProperty("situacao").GetProperty("pendente").GetBoolean().Should().BeTrue();
         Curso(documento, cenario).GetProperty("valoresDasLinhas").GetArrayLength().Should().Be(2);
     }
 
@@ -47,7 +47,7 @@ public sealed class CursoAcrescentadoAoConflitoTests(CascadingFixture fixture)
         await ConferirSubstituicaoAsync(ocorrencia, primeira, segunda);
         await ConferirAvaliacoesAsync(cenario, ocorrencia, 1);
         using JsonDocument documento = await ConsultarAsync(cliente, cenario, ocorrencia);
-        documento.RootElement.GetProperty("pendente").GetBoolean().Should().BeFalse();
+        documento.RootElement.GetProperty("situacao").GetProperty("pendente").GetBoolean().Should().BeFalse();
     }
 
     [Fact]

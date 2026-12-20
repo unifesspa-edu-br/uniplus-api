@@ -42,6 +42,7 @@ public sealed class ConsultaDeConflitosDoRetornoEndpointTests(CascadingFixture f
         JsonElement conflito = documento.RootElement.EnumerateArray().Single();
         ConferirConflito(conflito, cenario, identificador);
         conflito.GetProperty("loteId").GetGuid().Should().Be(lote);
+        conflito.GetProperty("situacao").GetProperty("editavel").GetBoolean().Should().BeTrue();
         using HttpResponseMessage detalhe = await ConsultarAsync(cliente, $"{Rota(cenario)}/{conflito.GetProperty("ocorrenciaId").GetGuid()}", pessoa);
         using JsonDocument documentoDoDetalhe = await LerComSucessoAsync(detalhe);
         ConferirConflito(documentoDoDetalhe.RootElement, cenario, identificador);

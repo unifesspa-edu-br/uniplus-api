@@ -58,7 +58,7 @@ public sealed class ConsultasDeConflitosDoInepIdentificadoresTests
     {
         ListarConflitosDoRetornoDoInepQuery query = new(_cenario.ProcessoId, _cenario.EtapaDoEnem.Id, "2025", _cenario.VersaoId);
         ContextoDaVersaoFixadaResolver contexto = new(Substitute.For<IProcessoSeletivoRepository>(), null!);
-        ConsultaDosConflitosDoInep consulta = new(_cenario.Escopos(CenarioDoEnemDeTeste.DepoisDoEncerramento), _leitor, _verificador, _lotes, contexto);
+        ConsultaDosConflitosDoInep consulta = new(_cenario.Escopos(CenarioDoEnemDeTeste.DepoisDoEncerramento), _leitor, _verificador, _lotes, contexto, TimeProvider.System);
         return (await ListarConflitosDoRetornoDoInepQueryHandler.Handle(query, consulta, CancellationToken.None)).Value!;
     }
 }

@@ -51,6 +51,7 @@ internal sealed class CenarioDoEnemDeTeste
     /// <summary>Um instante depois do encerramento das inscrições do ato de teste.</summary>
     public static DateTimeOffset DepoisDoEncerramento { get; } = DivulgacaoDeTeste.FimDoPeriodo.AddDays(1);
 
+    private readonly bool _periodoDaFaseCompleto;
     private readonly VersaoConfiguracao _versaoDivulgada;
     private readonly ConfiguracaoPublicada _configuracao;
 
@@ -63,7 +64,13 @@ internal sealed class CenarioDoEnemDeTeste
     }
 
     public CenarioDoEnemDeTeste(bool semFormularioDeInscricao, params string[] edicoesDivulgadas)
+        : this(semFormularioDeInscricao, true, edicoesDivulgadas)
     {
+    }
+
+    public CenarioDoEnemDeTeste(bool semFormularioDeInscricao, bool periodoDaFaseCompleto, params string[] edicoesDivulgadas)
+    {
+        _periodoDaFaseCompleto = periodoDaFaseCompleto;
         EtapaDoEnem = Etapa("Nota do ENEM", "NOTA_ENEM", notaDeOrigemNoEnem: true);
         EtapaSemEnem = Etapa("Prova objetiva", "PROVA_OBJETIVA", notaDeOrigemNoEnem: false);
 
@@ -84,7 +91,7 @@ internal sealed class CenarioDoEnemDeTeste
     {
         FaseCronograma fase = FaseCronograma.Criar(ChaveLocal.Criar("fase_nota").Value!,
             OrigensDoTipoDeFaseDeTeste.Da(Guid.CreateVersion7(), "NOTA_INEP", OrigemDataFase.NaExecucao, agrupaEtapas: false, permitePedidoDeReenvio: false, coletaInscricao: false, coletaSolicitacaoIsencao: false),
-            new DecisoesDeCronogramaDaFase(100, DepoisDoEncerramento.AddDays(-30), DepoisDoEncerramento.AddDays(30), UnidadesDeTeste.Ceps),
+            new DecisoesDeCronogramaDaFase(100, DepoisDoEncerramento.AddDays(-30), _periodoDaFaseCompleto ? DepoisDoEncerramento.AddDays(30) : null, UnidadesDeTeste.Ceps),
             new PublicacoesDaFase([], null), [ConfiguracaoComConsultaAoInepDeTeste.BancaDeImportacao("importacao")]).Value!;
         foreach (string edicao in edicoes) _fasesQueConsultamOInep[edicao] = fase;
         return [fase];

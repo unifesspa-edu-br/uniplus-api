@@ -9,12 +9,16 @@ using Unifesspa.UniPlus.Selecao.Domain.Services;
 /// <param name="OcorrenciaId">Identificador da ocorrência.</param>
 /// <param name="LoteId">Identificador do lote de origem.</param>
 /// <param name="Candidato">Inscrição e dados identificadores permitidos do candidato.</param>
-/// <param name="Vigente">Indica se o conflito está vigente.</param>
-/// <param name="Pendente">Indica se há decisão pendente.</param>
+/// <param name="Situacao">Situação atual do conflito.</param>
 /// <param name="Linhas">Linhas do retorno em conflito.</param>
 /// <param name="Cursos">Cursos afetados pelo conflito.</param>
 public sealed record ConflitoDoRetornoDoInepDto(Guid OcorrenciaId, Guid LoteId, CandidatoDoConflitoDto Candidato,
-    bool Vigente, bool Pendente, IReadOnlyList<LinhaDoConflitoDto> Linhas, IReadOnlyList<CursoDoConflitoDto> Cursos);
+    SituacaoDoConflitoDto Situacao, IReadOnlyList<LinhaDoConflitoDto> Linhas, IReadOnlyList<CursoDoConflitoDto> Cursos);
+
+/// <param name="Vigente">Indica se o conflito está vigente.</param>
+/// <param name="Pendente">Indica se há decisão pendente.</param>
+/// <param name="Editavel">A decisão ainda pode ser registrada: o período da fase está aberto e o conflito é vigente.</param>
+public sealed record SituacaoDoConflitoDto(bool Vigente, bool Pendente, bool Editavel);
 
 /// <param name="InscricaoId">Identificador da inscrição.</param>
 /// <param name="NumeroDeInscricao">Número da inscrição.</param>

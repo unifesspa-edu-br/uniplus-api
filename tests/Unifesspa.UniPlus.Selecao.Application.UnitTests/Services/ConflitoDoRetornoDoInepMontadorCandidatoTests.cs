@@ -97,6 +97,6 @@ public sealed class ConflitoDoRetornoDoInepMontadorCandidatoTests
         IReadOnlyList<ConflitoDoRetornoDoInep> conflitos, DadosDosCandidatosDoConflito dados, bool permitido)
     {
         (_, ConfiguracaoPublicada configuracao) = DivulgacaoDeTeste.VersaoConforme(Guid.NewGuid());
-        return ConflitoDoRetornoDoInepMontador.Montar(conflitos, configuracao, permitido, Guid.Empty, 2024, dados);
+        return ConflitoDoRetornoDoInepMontador.Montar(conflitos, configuracao, permitido, Guid.Empty, 2024, dados, false);
     }
 }
