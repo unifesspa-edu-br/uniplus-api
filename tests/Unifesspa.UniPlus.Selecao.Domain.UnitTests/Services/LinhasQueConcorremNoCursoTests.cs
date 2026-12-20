@@ -16,6 +16,18 @@ using Unifesspa.UniPlus.Testes.Compartilhado;
 public sealed class LinhasQueConcorremNoCursoTests
 {
     [Fact]
+    public void Apurar_ZeroPresenteEAusencia_LevaSituacaoParaIndicacao()
+    {
+        Guid curso = Guid.NewGuid();
+        LinhaDoConflito presente = Linha(curso, Guid.NewGuid()) with
+        { Notas = [new("REDACAO", 0, SituacaoDaProvaNoEnem.Presente)], Avaliacoes = [new(curso, "A", 0, 1)] };
+        LinhaDoConflito ausente = presente with { NumeroDaLinha = 2, Notas = [new("REDACAO", 0, SituacaoDaProvaNoEnem.Ausente)] };
+        ConflitoDoRetornoDoInep conflito = Conflito(presente, curso, curso) with { Linhas = [ausente, presente] };
+        LinhaComValorNoCurso[] valores = [.. Criar(null, Guid.Empty).Apurar(conflito, curso).Select(l => l.Valor)];
+        IndicacaoDaLinhaPorCurso.Indicar(valores, []).NumeroDaLinhaIndicada.Should().Be(1);
+    }
+
+    [Fact]
     public void Apurar_EliminacaoPorArea_AplicaATodosOsCursos()
     {
         Guid primeiro = Guid.NewGuid(), segundo = Guid.NewGuid();
