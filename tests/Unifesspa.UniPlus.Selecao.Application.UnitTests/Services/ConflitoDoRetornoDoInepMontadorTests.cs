@@ -171,6 +171,51 @@ public sealed class ConflitoDoRetornoDoInepMontadorTests
     }
 
 
+    [Fact]
+    public void Montar_CursoNovoComLinhaConcorrente_PreencheValoresEFicaPendente()
+    {
+        (ConflitoDoRetornoDoInep conflito, ConfiguracaoPublicada edital, Guid curso) = CenarioDeCursoNovo();
+        ConflitoDoRetornoDoInepDto resultado = ConflitoDoRetornoDoInepMontador.Montar([conflito], edital, false, Guid.Empty, 2024)[0];
+        resultado.Pendente.Should().BeTrue();
+        resultado.Cursos.Single(c => c.OfertaCursoId == curso).ValoresDasLinhas.Should().ContainSingle().Which.ValorNaPrecisao.Should().Be(500m);
+    }
+
+    [Fact]
+    public void Montar_CursoNovoComLinhaEliminada_NaoFicaPendente()
+    {
+        (ConflitoDoRetornoDoInep conflito, ConfiguracaoPublicada edital, Guid curso) = CenarioDeCursoNovo(true);
+        ConflitoDoRetornoDoInepDto resultado = ConflitoDoRetornoDoInepMontador.Montar([conflito], edital, false, Guid.Empty, 2024)[0];
+        resultado.Pendente.Should().BeFalse();
+        resultado.Cursos.Single(c => c.OfertaCursoId == curso).Motivo.Codigo.Should().Be("NENHUMA_LINHA_CONCORRE");
+    }
+
+    [Fact]
+    public void Montar_CursoNovoComDecisao_NaoFicaPendente()
+    {
+        (ConflitoDoRetornoDoInep conflito, ConfiguracaoPublicada edital, Guid curso) = CenarioDeCursoNovo();
+        DecisaoVigenteDoConflito decisao = new(Guid.NewGuid(), curso, conflito.Linhas[0].Id, 1, null, DateTimeOffset.UnixEpoch);
+        ConflitoDoRetornoDoInepDto resultado = ConflitoDoRetornoDoInepMontador.Montar([conflito with { Decisoes = [.. conflito.Decisoes, decisao] }], edital, false, Guid.Empty, 2024)[0];
+        resultado.Pendente.Should().BeFalse();
+    }
+
+    internal static (ConflitoDoRetornoDoInep, ConfiguracaoPublicada, Guid) CenarioDeCursoNovo(bool eliminada = false)
+    {
+        Guid primeiro = Guid.NewGuid(), novo = Guid.NewGuid(), linhaId = Guid.NewGuid();
+        string[] areas = ["REDACAO", "CIENCIAS_DA_NATUREZA", "CIENCIAS_HUMANAS", "LINGUAGENS", "MATEMATICA"];
+        LinhaDoConflito linha = new(linhaId, 1, "1", [.. areas.Select(a => new NotaDoConflito(a, eliminada ? 100m : 500m, SituacaoDaProvaNoEnem.Presente))], [new(primeiro, "TECNOLOGICA", 500m, 1m)]);
+        DecisaoVigenteDoConflito decisao = new(Guid.NewGuid(), primeiro, linhaId, 1, null, DateTimeOffset.UnixEpoch);
+        ConflitoDoRetornoDoInep conflito = new(Guid.NewGuid(), Guid.NewGuid(), null, true, [primeiro, novo], [linha], [decisao]);
+        return (conflito, EditalComCursos(primeiro, novo, eliminada), novo);
+    }
+
+    private static ConfiguracaoPublicada EditalComCursos(Guid primeiro, Guid novo, bool eliminada)
+    {
+        ConfiguracaoPublicada original = eliminada ? ConfiguracaoComEliminacao(new ParametrosEliminacaoPorCorteEmAreaDoEnem("REDACAO", 400)) : Configuracao(EtapaDaNotaDoEnemDeTeste.ClassificacaoPelosPesosDoEnem());
+        ConfiguracaoDistribuicaoVagas[] ofertas = [ProcessoSeletivoConformeBuilder.DistribuicaoAmplaConcorrencia(grupoAreaEnem: ("TECNOLOGICA", "Tecnológica"), ofertaCursoOrigemId: primeiro), ProcessoSeletivoConformeBuilder.DistribuicaoAmplaConcorrencia(grupoAreaEnem: ("TECNOLOGICA", "Tecnológica"), ofertaCursoOrigemId: novo)];
+        VagasDeclaradas vagas = new(ofertas, original.Vagas.OpcoesDeCurso, original.Vagas.AplicaFada, original.Vagas.Fada, original.Vagas.Cascata, original.Vagas.AtendimentoEspecializado, original.Vagas.Preenchimento);
+        return new(original.Cronograma, original.Avaliacao, vagas, original.Exigencias, original.Coleta, original.DivulgacaoETaxa, original.IdentificadorLegivel);
+    }
+
     internal static ConfiguracaoPublicada ConfiguracaoComEliminacao(ParametrosRegraEliminacao parametros)
     {
         ReferenciaRegra referencia = ReferenciaRegra.De(parametros.RegraCorrespondente().Codigo(), "v1", new string('a', 64));

@@ -9,6 +9,9 @@ public interface IDecisoesDoConflitoDoInepRepository
     Task<(DecisaoDoConflitoDoInep Decisao, AvaliacaoDoConflito Avaliacao)?> ObterVigenteAsync(
         Guid ocorrenciaId, Guid ofertaCursoId, CancellationToken cancellationToken = default);
 
+    /// <summary>Adiciona a avaliação à transação atual.</summary>
+    void AdicionarAvaliacao(AvaliacaoDoConflito avaliacao);
+
     /// <summary>Adiciona uma decisão à transação atual.</summary>
     void Adicionar(DecisaoDoConflitoDoInep decisao);
 }

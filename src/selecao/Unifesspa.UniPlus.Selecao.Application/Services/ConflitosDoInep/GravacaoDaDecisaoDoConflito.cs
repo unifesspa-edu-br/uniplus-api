@@ -9,6 +9,8 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 public sealed class GravacaoDaDecisaoDoConflito(ICifradorDeTextoSensivel cifrador, ComparacaoDoParecer comparacao,
     IDecisoesDoConflitoDoInepRepository decisoes, IUserContext usuario)
 {
+    internal void AdicionarAvaliacao(AvaliacaoDoConflito avaliacao) => decisoes.AdicionarAvaliacao(avaliacao);
+
     internal async Task<DecisaoDoConflitoDoInep> GravarAsync(AvaliacaoDoConflito avaliacao, Guid versaoConfiguracaoId, Guid bancaId,
         TextoSensivel justificativa, DateTimeOffset instante, Guid? vigenteId, CancellationToken cancellationToken)
     {

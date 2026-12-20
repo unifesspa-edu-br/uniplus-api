@@ -175,12 +175,12 @@ public static class ApuracaoDaNotaDoEnem
 
     // A importação recusa o lote antes de chegar aqui quando uma inscrição concorre a oferta fora
     // do edital divulgado; o grupo de toda oferta do edital está no quadro porque a publicação exige.
-    private static string GrupoDa(IReadOnlyDictionary<Guid, string> grupoPorOferta, Guid oferta) =>
+    internal static string GrupoDa(IReadOnlyDictionary<Guid, string> grupoPorOferta, Guid oferta) =>
         grupoPorOferta.TryGetValue(oferta, out string? grupo)
             ? grupo
             : throw new InvalidOperationException("A oferta concorrida não pertence ao edital divulgado.");
 
-    private static IReadOnlyList<PesoDaArea> PesosDo(IReadOnlyDictionary<string, IReadOnlyList<PesoDaArea>> quadro, string grupo) =>
+    internal static IReadOnlyList<PesoDaArea> PesosDo(IReadOnlyDictionary<string, IReadOnlyList<PesoDaArea>> quadro, string grupo) =>
         quadro.TryGetValue(grupo, out IReadOnlyList<PesoDaArea>? pesos)
             ? pesos
             : throw new InvalidOperationException($"O grupo de área {grupo} não está no quadro de pesos do edital divulgado.");

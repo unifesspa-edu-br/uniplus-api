@@ -44,6 +44,15 @@ public sealed class ConfirmacaoDoConflitoPendenteTests
         resultado[1].Evidencias[0].Forma.Should().Be(FormaDaEvidenciaDoInep.ConflitoPendente);
     }
 
+    [Fact]
+    public async Task ConfirmarAsync_CursoNovoSemAvaliacao_MantemConflitoPendente()
+    {
+        (ConflitoDoRetornoDoInep conflito, ConfiguracaoPublicada edital, _) = ConflitoDoRetornoDoInepMontadorTests.CenarioDeCursoNovo();
+        _leitor.ListarAsync(Arg.Any<Guid>(), Arg.Any<Guid>(), "2024", Arg.Any<CancellationToken>()).Returns([conflito]);
+        IReadOnlyList<EvidenciasDaInscricaoDoInep> resultado = await new ConfirmacaoDoConflitoPendente(_leitor).ConfirmarAsync([Evidencia(conflito.InscricaoId, true)], edital, Guid.NewGuid(), Guid.NewGuid());
+        resultado[0].Evidencias[0].Forma.Should().Be(FormaDaEvidenciaDoInep.ConflitoPendente);
+    }
+
     private Task<IReadOnlyList<EvidenciasDaInscricaoDoInep>> ConfirmarAsync(EvidenciasDaInscricaoDoInep[] evidencias)
     {
         (_, ConfiguracaoPublicada configuracao) = DivulgacaoDeTeste.VersaoConforme(Guid.NewGuid());
