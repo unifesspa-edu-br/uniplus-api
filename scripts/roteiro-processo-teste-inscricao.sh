@@ -554,10 +554,7 @@ JSON
     exigir_id "BASE_LEGAL_FADA_ID" "$BASE_LEGAL_FADA_ID"
 
     # Pré-requisito explícito do roteiro: calendário de dias úteis vigente.
-    # Sem fase com regraRecurso o agregado não o exige para publicar, mas o
-    # roteiro o declara de qualquer forma — é isso que a próxima mudança de
-    # envelope (edição do ENEM) e o teste ponta a ponta vão precisar
-    # encontrar já configurado.
+    # O prazo de recurso da fase de resultado depende deste calendário.
     #
     # Nunca cria nem troca o calendário vigente do ambiente se já existe um —
     # "vigente" é singleton do realm inteiro, não do processo deste roteiro, e
@@ -1047,8 +1044,15 @@ definir_cronograma_fases() {
     inicio_habilitacao=$(na_data 2027-01-29 00:00:00)
     fim_habilitacao=$(na_data 2027-02-02 23:59:59)
 
-    local fases banca_homologacao
+    local fases banca_homologacao banca_recurso regra_prazo regra_procedimento ato
     banca_homologacao=$(banca_requerida BANCA_HOMOLOGACAO_INSCRICOES)
+    banca_recurso=$(banca_requerida BANCA_ANALISE_RECURSOS)
+    regra_prazo=$(api_get "/api/selecao/regras-catalogo/RECURSO_PRAZO_CONTADO_DA_PUBLICACAO_DO_ATO/versoes/v1")
+    regra_procedimento=$(api_get "/api/selecao/regras-catalogo/PROCEDIMENTO_RECURSO_RECORRECAO/versoes/v1")
+    ato=$(api_get "/api/publicacoes/tipos-ato/RESULTADO_CLASSIFICACAO/vigente")
+    jq -e '.codigo == "RECURSO_PRAZO_CONTADO_DA_PUBLICACAO_DO_ATO" and .versao == "v1"' <<< "$regra_prazo" >/dev/null || fail "regra de prazo de recurso não encontrada"
+    jq -e '.codigo == "PROCEDIMENTO_RECURSO_RECORRECAO" and .versao == "v1"' <<< "$regra_procedimento" >/dev/null || fail "procedimento de recurso não encontrado"
+    jq -e '.codigo == "RESULTADO_CLASSIFICACAO"' <<< "$ato" >/dev/null || fail "tipo de ato do resultado não encontrado"
     fases="[
         {
             \"ordem\": 1, \"tipoFaseId\": \"$FASE_INSCRICAO_ID\",
@@ -1059,8 +1063,16 @@ definir_cronograma_fases() {
         {
             \"ordem\": 2, \"tipoFaseId\": \"$FASE_RESULTADO_ID\",
             \"inicio\": \"$inicio_resultado\", \"fim\": \"$fim_resultado\",
-            \"produtos\": [{\"atoCodigo\": \"RESULTADO_CLASSIFICACAO\", \"papel\": \"DEFINITIVO\"}],
-            \"bancasRequeridas\": [$banca_homologacao], \"regraRecurso\": null, \"tiposDeDecisao\": [\"HOMOLOGACAO_DAS_INSCRICOES\"],
+            \"produtos\": [{\"atoCodigo\": \"RESULTADO_CLASSIFICACAO\", \"papel\": \"PRELIMINAR\"}, {\"atoCodigo\": \"RESULTADO_CLASSIFICACAO\", \"papel\": \"DEFINITIVO\"}],
+            \"bancasRequeridas\": [$banca_homologacao, $banca_recurso],
+            \"regraRecurso\": {
+                \"regraCodigo\": \"RECURSO_PRAZO_CONTADO_DA_PUBLICACAO_DO_ATO\", \"regraVersao\": \"v1\",
+                \"prazoValor\": 2, \"prazoUnidade\": \"DIAS_UTEIS\", \"atoAncoraCodigo\": \"RESULTADO_CLASSIFICACAO\",
+                \"admiteInstanciaSuperior\": false, \"efeitoSuspensivo\": \"SEM_EFEITO_SUSPENSIVO\",
+                \"quemPodeRecorrer\": \"TODOS_OS_PARTICIPANTES_DO_ATO\", \"guardaDaVaga\": \"ATE_O_RESULTADO_DEFINITIVO\",
+                \"formularioCodigo\": \"RECURSO_RESULTADO\",
+                \"procedimentos\": [{\"tipoDeDecisao\": \"HOMOLOGACAO_DAS_INSCRICOES\", \"regraCodigo\": \"PROCEDIMENTO_RECURSO_RECORRECAO\", \"regraVersao\": \"v1\"}]
+            }, \"tiposDeDecisao\": [\"HOMOLOGACAO_DAS_INSCRICOES\"],
             \"regraDeHomologacao\": {
                 \"resultadoAtoCodigo\": \"RESULTADO_CLASSIFICACAO\",
                 \"alternativas\": [
@@ -1192,11 +1204,31 @@ formulario_apresentado() {
     sed '$d' <<< "$resposta"
 }
 
+definir_formulario_recurso() {
+    log "Declarar formulário de recurso do resultado"
+    local processo fase
+    processo=$(api_get "/api/selecao/processos-seletivos/$PROCESSO_ID")
+    if jq -e 'any(.formularios[]; .codigo == "RECURSO_RESULTADO")' <<< "$processo" >/dev/null; then
+        ok "formulário RECURSO_RESULTADO já declarado"
+        return
+    fi
+    fase=$(jq -r '[.cronogramaFases[] | select(.codigo == "RESULTADO_FINAL") | .id][0] // empty' <<< "$processo")
+    exigir_id "fase de resultado" "$fase"
+    api PUT "/api/selecao/admin/processos-seletivos/$PROCESSO_ID/formularios/RECURSO_RESULTADO" "$(jq -nc --arg fase "$fase" '{
+        faseId: $fase, titulo: "Recurso", obrigatorio: false,
+        paginas: [
+            {codigo: "DADOS", ordem: 0, tipo: "SECAO", bloco: null, apresentacao: {titulo: "Dados", descricao: null, aviso: null}},
+            {codigo: "REVISAO", ordem: 1, tipo: "BLOCO", bloco: "REVISAO_E_ACEITE", apresentacao: {titulo: "Revisão e aceite", descricao: null, aviso: null}}
+        ]}')" >/dev/null
+    ok "formulário de recurso declarado"
+}
+
 aplicar_modelo_inscricao() {
     log "Declarar o formulário de inscrição e aplicar o modelo ($MODELO_INSCRICAO_ID)"
     local apresentado
     declarar_formulario INSCRICAO INSCRICAO "$MODELO_INSCRICAO_ID"
     aplicar_modelo_ao_formulario INSCRICAO "$MODELO_INSCRICAO_ID"
+    definir_formulario_recurso
     apresentado=$(formulario_apresentado INSCRICAO)
     jq -e '(.formulario.titulo | type == "string" and length > 0) and (.formulario.paginas | length > 0)' <<< "$apresentado" >/dev/null \
         || fail "formulário INSCRICAO sem título ou sem páginas — a aplicação do modelo falhou em silêncio?"
