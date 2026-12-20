@@ -146,7 +146,8 @@ Regra prática ao escrever infraestrutura consumida por handlers:
 > **Guarda automática.** `ServiceLocationGuardTests` (host monólito) sobe o
 > host sob `NotAllowed` e gera todas as chains, inclusive as de eventos, falhando e **nomeando o
 > tipo ofensor** se alguma exigir service location sem opt-in. Na montagem, o comando
-> `conferir-service-location` aplica a mesma verificação. Adicionou uma dependência
+> `conferir-service-location` aplica a mesma verificação. O job Build também roda
+> esse comando para o Host e o Portal. Adicionou uma dependência
 > opaca num handler e o teste quebrou? Corrija na raiz (torne o concreto público) ou,
 > se a opacidade for obrigatória, declare o opt-in no `*CodegenRegistration` do módulo.
 > O Geo teve sua própria guarda equivalente antes de ser extraído para repositório

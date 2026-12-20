@@ -81,3 +81,18 @@ o limite de memória vale novamente para todas as suítes.
 A montagem passa a fazer uma geração adicional: `conferir-service-location` leva 5,31 s e 371 MB, contra 5,35 s e 371 MB do `codegen write`,
 na mesma máquina e configuração. A falha aparece no job de montagem do PR
 (Trivy). Chains de eventos também passam a ser conferidas, além das de comando e consulta.
+
+## Emenda 3 (2026-12-20) — o Build confere a política de service location
+
+A conferência só rodava na montagem das imagens. No PR, essa montagem está na verificação
+`Trivy image`, que é opcional (a varredura de arquivos é obrigatória). O passo do job de
+integração que roda `ServiceLocationGuardTests` está desativado.
+
+O job `build` executa `conferir-service-location` para o Host e o Portal depois da
+compilação Release, com `.config/codegen.env` e sem compilar de novo.
+
+A recusa aparece na verificação obrigatória Build. O custo medido nas execuções do PR foi de
+7 segundos (6 do Host e 1 do Portal), em um job Build de 379 a 386 segundos
+([execução 1](https://github.com/unifesspa-edu-br/uniplus-api/actions/runs/50581223594),
+[execução 2](https://github.com/unifesspa-edu-br/uniplus-api/actions/runs/50582695431)).
+A conferência continua na montagem das imagens.
