@@ -65,8 +65,10 @@ public sealed class LinhasQueConcorremNoCursoTests
     public void Pendente_ComDecisao_False()
     {
         Guid curso = Guid.NewGuid();
-        ConflitoDoRetornoDoInep conflito = Conflito(Linha(curso, Guid.NewGuid()), curso, Guid.NewGuid()) with
-        { Decisoes = [new(Guid.NewGuid(), curso, Guid.NewGuid(), 1, null, DateTimeOffset.UnixEpoch)] };
+        Guid outro = Guid.NewGuid();
+        LinhaDoConflito linha = Linha(curso, outro);
+        ConflitoDoRetornoDoInep conflito = Conflito(linha, curso, outro) with
+        { Decisoes = [new(Guid.NewGuid(), curso, linha.Id, 1, null, DateTimeOffset.UnixEpoch)] };
         Criar(null, Guid.Empty).Pendente(conflito, curso).Should().BeFalse();
     }
 
@@ -93,6 +95,31 @@ public sealed class LinhasQueConcorremNoCursoTests
         Guid curso = Guid.NewGuid();
         ConflitoDoRetornoDoInep conflito = Conflito(Linha(curso, Guid.NewGuid()), curso, Guid.NewGuid());
         Criar(new ParametrosEliminacaoPorCorteEmAreaDoEnem("REDACAO", 400), Guid.Empty).ConflitoPendente(conflito).Should().BeFalse();
+    }
+
+    [Theory]
+    [InlineData(500, true)]
+    [InlineData(200, false)]
+    public void Pendente_DecisaoEmLinhaEliminada_ConsideraOutraLinha(int nota, bool esperado)
+    {
+        Guid curso = Guid.NewGuid();
+        LinhaDoConflito primeira = Linha(curso, Guid.NewGuid());
+        LinhaDoConflito segunda = primeira with { Id = Guid.NewGuid(), NumeroDaLinha = 2, Notas = [new("REDACAO", nota, SituacaoDaProvaNoEnem.Presente)] };
+        ConflitoDoRetornoDoInep conflito = Conflito(primeira, curso, curso) with
+        { CursosAtuais = [curso], Linhas = [primeira, segunda], Decisoes = [new(Guid.NewGuid(), curso, primeira.Id, 1, null, DateTimeOffset.UnixEpoch)] };
+        LinhasQueConcorremNoCurso apuracao = Criar(new ParametrosEliminacaoPorCorteEmAreaDoEnem("REDACAO", 400), Guid.Empty);
+        apuracao.Pendente(conflito, curso).Should().Be(esperado);
+    }
+
+    [Fact]
+    public void ConflitoPendente_DecisaoEmLinhaEliminadaComOutraConcorrente_True()
+    {
+        Guid curso = Guid.NewGuid();
+        LinhaDoConflito primeira = Linha(curso, Guid.NewGuid());
+        LinhaDoConflito segunda = primeira with { Id = Guid.NewGuid(), NumeroDaLinha = 2, Notas = [new("REDACAO", 500, SituacaoDaProvaNoEnem.Presente)] };
+        ConflitoDoRetornoDoInep conflito = Conflito(primeira, curso, curso) with
+        { CursosAtuais = [curso], Linhas = [primeira, segunda], Decisoes = [new(Guid.NewGuid(), curso, primeira.Id, 1, null, DateTimeOffset.UnixEpoch)] };
+        Criar(new ParametrosEliminacaoPorCorteEmAreaDoEnem("REDACAO", 400), Guid.Empty).ConflitoPendente(conflito).Should().BeTrue();
     }
 
     private static LinhasQueConcorremNoCurso Criar(ParametrosRegraEliminacao? parametros, Guid etapa)
