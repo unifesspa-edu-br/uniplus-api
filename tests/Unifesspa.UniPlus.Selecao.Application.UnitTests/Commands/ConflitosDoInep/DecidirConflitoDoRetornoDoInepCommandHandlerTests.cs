@@ -342,7 +342,7 @@ public sealed class DecidirConflitoDoRetornoDoInepCommandHandlerTests
             _cenario.AtoAutorizado(versao), ocorrencia ?? Guid.NewGuid(), _ofertaEscolhida ?? _cenario.OfertaTecnologica, numeroDaLinha, justificativa);
         _bancaDoAto = command.AtoAutorizado.Vinculos.BancaId;
         GravacaoDaDecisaoDoConflito gravacao = new(_cifrador, new ComparacaoDoParecer(_cifrador), _decisoes, _usuario);
-        OrquestradorDaDecisaoDoConflito orquestrador = new(_cenario.Escopos(instante), _leitor, _decisoes,
+        OrquestradorDaDecisaoDoConflito orquestrador = new(_cenario.Escopos(instante), _leitor,
             gravacao, _unitOfWork, new RelogioFixo(instante), _verificador);
         return DecidirConflitoDoRetornoDoInepCommandHandler.Handle(command, orquestrador, _cenario.Processos, _composicoes, default);
     }
