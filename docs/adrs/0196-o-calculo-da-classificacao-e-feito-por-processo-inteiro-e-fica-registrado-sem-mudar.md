@@ -47,14 +47,14 @@ Requisitos: UNI-REQ-0232, 0233, 0174, 0504, 0496 a 0500, 0056 e 0141.
 
 **Escolhida:** a opção 3. O cálculo é um registro completo, por processo inteiro, e nunca é alterado depois de gravado.
 
-1. **Pedido.** O cálculo é pedido para um item de resultado do edital, na fase que decide a classificação, e usa a versão vigente do processo, lida sob a trava do processo.
+1. **Pedido.** O cálculo é pedido para um item de resultado do edital, na fase que decide a classificação, e usa a versão vigente do processo, lida sob a trava do processo. *Esclarecido pela emenda de 19/12/2026 em Mais informações.*
 2. **Uma função para cada regra.** Cada regra citada na configuração, por código e versão, tem uma função pura. Regra citada sem função impede o cálculo.
 3. **Bloco único de preenchimento das vagas.** O processo declara, num bloco só, a ordem de ocupação, o quadro de remanejamento e o momento do remanejamento, cada um citando uma regra do catálogo. Nos conjuntos fechados, a regra traz a lista de modalidades e o processo a repete. A ordem de ocupação, o quadro e as ofertas tratam das mesmas modalidades.
 4. **Só o quadro do processo.** O cálculo lê apenas o quadro de remanejamento do processo. A coerência desse quadro com o cadastro de modalidades é conferida por teste sobre os dados semeados, não pelo cálculo.
 5. **Quem entra no cálculo.** A fonte de participantes vem da configuração publicada: as inscrições deferidas no resultado definitivo da homologação das inscrições, quando a fase existe; senão, as inscrições enviadas até o fim das inscrições, exceto as canceladas.
 6. **Um só corte da nota final.** A nota final é cortada uma única vez, sobre o valor exato da conta, na precisão e pelo método do edital (UNI-REQ-0504). A precisão admite no máximo 4 casas.
 7. **Registro que não muda.** Cada cálculo é um registro completo, que só recebe linhas. Calcular de novo cria outro registro e não altera o anterior. O cálculo registra as causas de cada posição e de cada eliminação.
-8. **Parecer da banca.** Na fase que publica o resultado da classificação, a banca avaliadora registra, para cada inscrição, o parecer sobre aquele cálculo, com um único motivo escolhido entre os motivos cadastrados na configuração publicada. O motivo não é digitado nem vem do cálculo.
+8. **Parecer da banca.** Na fase que publica o resultado da classificação, a banca avaliadora registra, para cada inscrição, o parecer sobre aquele cálculo, com um único motivo escolhido entre os motivos cadastrados na configuração publicada. O motivo não é digitado nem vem do cálculo. *Esclarecido pela emenda de 19/12/2026 em Mais informações.*
 9. **Ato de resultado.** O ato de resultado aponta para o cálculo que publica e para os pareceres conferidos. A publicação é recusada quando as entradas mudaram depois do cálculo. Recalcular antes do preliminar exige conferir os pareceres de novo.
 10. **Preliminar.** O preliminar inclui as pessoas eliminadas, com o motivo cadastrado no anexo, e abre o prazo de recurso. A pessoa consulta o próprio parecer depois da divulgação.
 11. **Definitivo.** O resultado definitivo é um cálculo novo, com as decisões dos recursos aplicadas. A posição de quem não recorreu pode mudar.
@@ -134,3 +134,11 @@ A pendência sobre a origem do motivo de cada eliminação fica resolvida pelo i
   - UNI-REQ-0233 e 0339 atribuem à banca de homologação das inscrições os atos e a decisão sobre as divergências do retorno do INEP; na decisão de 18/12/2026, a importação das notas do INEP é independente da homologação e tem banca própria (Emenda 20 da ADR-0158).
   - UNI-REQ-0232 trata a eliminação de quem não é homologado; o PSR 2027 e a Medicina 2027 deixam de ter a fase de homologação das inscrições.
 - Origem: [api#3920](https://github.com/unifesspa-edu-br/uniplus-api/issues/3920).
+
+### Emenda (2026-12-19) — lugar de publicação do resultado da classificação
+
+**Item 1.** O cálculo do processo inteiro é pedido para o item preliminar ou definitivo do edital que publicará esse cálculo. A fase ou etapa que declara esse item deve declarar o tipo de decisão `CLASSIFICACAO`. O pedido usa a versão publicada vigente, lida sob a trava do processo.
+
+**Item 8.** No lugar que declara o item de resultado, a banca avaliadora competente registra, para cada inscrição participante, o parecer sobre o cálculo que o item publicará, com um único motivo escolhido entre os declarados para a decisão `CLASSIFICACAO` naquele lugar, na configuração publicada.
+
+**Consequências.** O item 9 confere o cálculo e os pareceres vinculados ao item publicado. O limite da retificação segue a [ADR-0175](0175-o-processo-publicado-nao-tem-edicao-direta-nem-sessao-editorial.md), Emenda 16.
