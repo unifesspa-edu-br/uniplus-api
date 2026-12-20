@@ -68,6 +68,17 @@ public sealed class OcorrenciaDoLoteDeNotas : IForensicEntity
         ArgumentNullException.ThrowIfNull(avaliacoes);
         ConferirLinhasEmConflito(conflito.NumerosDasLinhas);
         ConferirAvaliacoesDoConflito(conflito, avaliacoes);
+        return ConflitoConferido(loteId, conflito, avaliacoes);
+    }
+
+    internal static OcorrenciaDoLoteDeNotas ConflitoConferido(
+        Guid loteId, ConflitoDeLinhas conflito, IReadOnlyList<AvaliacaoDaLinhaEmConflito> avaliacoes)
+    {
+        ArgumentOutOfRangeException.ThrowIfEqual(loteId, Guid.Empty);
+        ArgumentNullException.ThrowIfNull(conflito);
+        ArgumentNullException.ThrowIfNull(avaliacoes);
+        ArgumentOutOfRangeException.ThrowIfEqual(conflito.InscricaoId, Guid.Empty, nameof(conflito));
+        ConferirLinhasEmConflito(conflito.NumerosDasLinhas);
         OcorrenciaDoLoteDeNotas ocorrencia = new()
         {
             LoteId = loteId,
