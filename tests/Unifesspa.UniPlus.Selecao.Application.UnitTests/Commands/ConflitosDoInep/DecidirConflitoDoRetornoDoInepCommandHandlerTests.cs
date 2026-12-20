@@ -11,12 +11,15 @@ using NSubstitute;
 using Unifesspa.UniPlus.Application.Abstractions.Authentication;
 using Unifesspa.UniPlus.Application.Abstractions.Interfaces;
 using Unifesspa.UniPlus.Kernel.Results;
+using Unifesspa.UniPlus.Regras.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Application.Commands.ConflitosDoInep;
 using Unifesspa.UniPlus.Selecao.Application.DTOs.NotasDoEnem;
 using Unifesspa.UniPlus.Selecao.Application.Services.ConflitosDoInep;
 using Unifesspa.UniPlus.Selecao.Application.Services.DecisaoDaHomologacao;
 using Unifesspa.UniPlus.Selecao.Application.UnitTests.Commands.NotasDoEnem;
+using Unifesspa.UniPlus.Selecao.Application.UnitTests.Services;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
+using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Errors;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
@@ -24,6 +27,7 @@ using Unifesspa.UniPlus.Testes.Compartilhado;
 
 public sealed class DecidirConflitoDoRetornoDoInepCommandHandlerTests
 {
+    private Guid? _ofertaEscolhida;
     private readonly CenarioDoEnemDeTeste _cenario = new("2025");
     private readonly ILeitorDosConflitosDoRetornoDoInep _leitor = Substitute.For<ILeitorDosConflitosDoRetornoDoInep>();
     private readonly IDecisoesDoConflitoDoInepRepository _decisoes = Substitute.For<IDecisoesDoConflitoDoInepRepository>();
@@ -135,11 +139,13 @@ public sealed class DecidirConflitoDoRetornoDoInepCommandHandlerTests
     }
 
     [Fact]
-    public async Task Handle_QuatroRecusasIndependentes_AcumulaNaOrdem()
+    public async Task Handle_CincoRecusasIndependentes_AcumulaNaOrdem()
     {
-        var ocorrencia = Guid.NewGuid();
-        AvaliacaoDoConflito avaliacao = ConfigurarConflito(ocorrencia, vigente: false);
-        var cifrado = TextoSensivelCifrado.Reidratar([1, 2, 3]);
+        Guid ocorrencia = ConfigurarUmaLinhaEliminada();
+        ConflitoDoRetornoDoInep conflito = (await _leitor.ObterAsync(_cenario.ProcessoId, _cenario.EtapaDoEnem.Id, "2025", ocorrencia, default))!;
+        _leitor.ObterAsync(_cenario.ProcessoId, _cenario.EtapaDoEnem.Id, "2025", ocorrencia, default).Returns(conflito with { Vigente = false });
+        AvaliacaoDoConflito avaliacao = AvaliacaoDoConflito.Criar(conflito.Linhas[0].Id, ocorrencia, new(conflito.InscricaoId, 1, _cenario.OfertaTecnologica, "GERAL", new(600m, 1m)));
+        TextoSensivelCifrado cifrado = TextoSensivelCifrado.Reidratar([1, 2, 3]);
         DecisaoDoConflitoDoInep anterior = DecisaoDoConflitoDoInep.Registrar(avaliacao, Guid.NewGuid(), Guid.NewGuid(), cifrado,
             new("conta-ficticia", registradoPorNome: null, CenarioDoEnemDeTeste.DepoisDoEncerramento), substituiId: null).Value!;
         _decisoes.ObterVigenteAsync(ocorrencia, _cenario.OfertaTecnologica, default).Returns((anterior, avaliacao));
@@ -147,7 +153,7 @@ public sealed class DecidirConflitoDoRetornoDoInepCommandHandlerTests
         Result<DecisaoVigenteDoConflitoDto> resultado = await DecidirAsync("Texto" + new string(' ', 500), ocorrencia: ocorrencia,
             agora: CenarioDoEnemDeTeste.DepoisDoEncerramento.AddDays(31));
         resultado.Errors.Select(erro => erro.Error.Code).Should().Equal(NotasDoEnemErrorCodes.JustificativaDaEscolhaInvalida,
-            NotasDoEnemErrorCodes.ForaDoPeriodoDaFase, NotasDoEnemErrorCodes.ConflitoDeImportacaoQueNaoVale, NotasDoEnemErrorCodes.EscolhaRepetida);
+            NotasDoEnemErrorCodes.ForaDoPeriodoDaFase, NotasDoEnemErrorCodes.ConflitoDeImportacaoQueNaoVale, NotasDoEnemErrorCodes.LinhaEliminadaNoCurso, NotasDoEnemErrorCodes.EscolhaRepetida);
     }
 
     [Fact]
@@ -186,6 +192,97 @@ public sealed class DecidirConflitoDoRetornoDoInepCommandHandlerTests
         _unitOfWork.Received(1).DescartarAlteracoesNaoSalvas();
     }
 
+    [Theory]
+    [InlineData(1)]
+    [InlineData(2)]
+    public async Task Handle_TodasAsLinhasEliminadas_RecusaSemGravar(int numero)
+    {
+        Guid ocorrencia = ConfigurarLinhasEliminadas();
+        _usuario.UserId.Returns("conta-ficticia");
+        _cifrador.CifrarAsync(Arg.Any<TextoSensivel>(), default).Returns(TextoSensivelCifrado.Reidratar([1, 2, 3]));
+        Result<DecisaoVigenteDoConflitoDto> resultado = await DecidirAsync("Texto", ocorrencia: ocorrencia, numeroDaLinha: numero);
+        resultado.Errors.Select(erro => erro.Error.Code).Should().Contain("NotasDoEnem.LinhaEliminadaNoCurso");
+        _decisoes.DidNotReceiveWithAnyArgs().Adicionar(default!);
+        await _unitOfWork.DidNotReceiveWithAnyArgs().SalvarAlteracoesAsync(default);
+    }
+
+    [Theory]
+    [InlineData(1, false)]
+    [InlineData(2, true)]
+    public async Task Handle_UmaLinhaEliminada_AceitaSomenteOutra(int numero, bool aceita)
+    {
+        Guid ocorrencia = ConfigurarUmaLinhaEliminada();
+        _usuario.UserId.Returns("conta-ficticia");
+        _cifrador.CifrarAsync(Arg.Any<TextoSensivel>(), default).Returns(TextoSensivelCifrado.Reidratar([1, 2, 3]));
+        Result<DecisaoVigenteDoConflitoDto> resultado = await DecidirAsync("Texto", ocorrencia: ocorrencia, numeroDaLinha: numero);
+        resultado.IsSuccess.Should().Be(aceita);
+        if (!aceita) resultado.Errors.Select(erro => erro.Error.Code).Should().Contain("NotasDoEnem.LinhaEliminadaNoCurso");
+        if (!aceita) _decisoes.DidNotReceiveWithAnyArgs().Adicionar(default!);
+    }
+
+    [Fact]
+    public async Task Handle_EscopoRecusado_NaoConfereEliminacao()
+    {
+        Guid ocorrencia = ConfigurarUmaLinhaEliminada();
+        Result<DecisaoVigenteDoConflitoDto> resultado = await DecidirAsync(null, ocorrencia: ocorrencia, edicao: "2024");
+        resultado.Errors.Select(erro => erro.Error.Code).Should().Contain(NotasDoEnemErrorCodes.EdicaoNaoAdmitida);
+        resultado.Errors.Select(erro => erro.Error.Code).Should().Contain(NotasDoEnemErrorCodes.JustificativaDaEscolhaInvalida);
+        resultado.Errors.Select(erro => erro.Error.Code).Should().NotContain("NotasDoEnem.LinhaEliminadaNoCurso");
+        _decisoes.DidNotReceiveWithAnyArgs().Adicionar(default!);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Handle_LinhaEliminadaEmUmCurso_AceitaOndeConcorre(bool outroCurso)
+    {
+        Guid ocorrencia = ConfigurarLinhaComNotasPorCurso();
+        _ofertaEscolhida = outroCurso ? _cenario.OfertaHumanistica : _cenario.OfertaTecnologica;
+        _usuario.UserId.Returns("conta-ficticia");
+        _cifrador.CifrarAsync(Arg.Any<TextoSensivel>(), default).Returns(TextoSensivelCifrado.Reidratar([1, 2, 3]));
+        Result<DecisaoVigenteDoConflitoDto> resultado = await DecidirAsync("Texto", ocorrencia: ocorrencia);
+        resultado.IsSuccess.Should().Be(outroCurso);
+        if (!outroCurso) resultado.Errors.Select(erro => erro.Error.Code).Should().Contain("NotasDoEnem.LinhaEliminadaNoCurso");
+        if (!outroCurso) _decisoes.DidNotReceiveWithAnyArgs().Adicionar(default!);
+    }
+
+    private Guid ConfigurarLinhaComNotasPorCurso()
+    {
+        ConfiguracaoPublicada configuracao = ConflitoDoRetornoDoInepMontadorTests.ConfiguracaoComEliminacao(new ParametrosEliminacaoPorNotaMinimaNaEtapa(_cenario.EtapaDoEnem.Id, 5));
+        _cenario.ConfigurarEliminacao(configuracao.Avaliacao.Classificacao!);
+        Guid ocorrencia = Guid.NewGuid();
+        LinhaDoConflito linha = new(Guid.NewGuid(), 1, "fictício", [], [new(_cenario.OfertaTecnologica, "A", 4, 1), new(_cenario.OfertaHumanistica, "B", 8, 1)]);
+        ConflitoDoRetornoDoInep conflito = new(ocorrencia, Guid.NewGuid(), null, true, [_cenario.OfertaTecnologica, _cenario.OfertaHumanistica], [linha], []);
+        _leitor.ObterAsync(_cenario.ProcessoId, _cenario.EtapaDoEnem.Id, "2025", ocorrencia, default).Returns(conflito);
+        return ocorrencia;
+    }
+
+    private Guid ConfigurarUmaLinhaEliminada()
+    {
+        ConfiguracaoPublicada configuracao = ConflitoDoRetornoDoInepMontadorTests.ConfiguracaoComEliminacao(new ParametrosEliminacaoPorCorteEmAreaDoEnem("REDACAO", 400));
+        _cenario.ConfigurarEliminacao(configuracao.Avaliacao.Classificacao!);
+        Guid ocorrencia = Guid.NewGuid();
+        LinhaDoConflito valida = new(Guid.NewGuid(), 2, "fictício", [new("REDACAO", 500, SituacaoDaProvaNoEnem.Presente)], [new(_cenario.OfertaTecnologica, "GERAL", 600, 1)]);
+        ConflitoDoRetornoDoInep conflito = new(ocorrencia, Guid.NewGuid(), null, true, [_cenario.OfertaTecnologica], [LinhaEliminada(1), valida], []);
+        _leitor.ObterAsync(_cenario.ProcessoId, _cenario.EtapaDoEnem.Id, "2025", ocorrencia, default).Returns(conflito);
+        _leitor.ObterAsync(_cenario.ProcessoId, _cenario.EtapaDoEnem.Id, "2024", ocorrencia, default).Returns(conflito);
+        return ocorrencia;
+    }
+
+    private Guid ConfigurarLinhasEliminadas()
+    {
+        ConfiguracaoPublicada configuracao = ConflitoDoRetornoDoInepMontadorTests.ConfiguracaoComEliminacao(new ParametrosEliminacaoPorCorteEmAreaDoEnem("REDACAO", 400));
+        _cenario.ConfigurarEliminacao(configuracao.Avaliacao.Classificacao!);
+        Guid ocorrencia = Guid.NewGuid();
+        LinhaDoConflito[] linhas = [LinhaEliminada(1), LinhaEliminada(2)];
+        ConflitoDoRetornoDoInep conflito = new(ocorrencia, Guid.NewGuid(), null, true, [_cenario.OfertaTecnologica], linhas, []);
+        _leitor.ObterAsync(_cenario.ProcessoId, _cenario.EtapaDoEnem.Id, "2025", ocorrencia, default).Returns(conflito);
+        return ocorrencia;
+    }
+
+    private LinhaDoConflito LinhaEliminada(int numero) => new(Guid.NewGuid(), numero, "fictício",
+        [new("REDACAO", 100, SituacaoDaProvaNoEnem.Presente)], [new(_cenario.OfertaTecnologica, "GERAL", 600, 1)]);
+
     private AvaliacaoDoConflito ConfigurarConflito(Guid ocorrencia, bool vigente)
     {
         LinhaDoConflito linha = new(Guid.NewGuid(), 1, "dado fictício", [],
@@ -199,7 +296,7 @@ public sealed class DecidirConflitoDoRetornoDoInepCommandHandlerTests
     {
         DateTimeOffset instante = agora ?? CenarioDoEnemDeTeste.DepoisDoEncerramento;
         DecidirConflitoDoRetornoDoInepCommand command = new(_cenario.ProcessoId, etapa ?? _cenario.EtapaDoEnem.Id, edicao,
-            _cenario.AtoAutorizado(versao), ocorrencia ?? Guid.NewGuid(), _cenario.OfertaTecnologica, numeroDaLinha, justificativa);
+            _cenario.AtoAutorizado(versao), ocorrencia ?? Guid.NewGuid(), _ofertaEscolhida ?? _cenario.OfertaTecnologica, numeroDaLinha, justificativa);
         GravacaoDaDecisaoDoConflito gravacao = new(_cifrador, new ComparacaoDoParecer(_cifrador), _decisoes, _usuario);
         OrquestradorDaDecisaoDoConflito orquestrador = new(_cenario.Escopos(instante), _leitor, _decisoes,
             gravacao, _unitOfWork, new RelogioFixo(instante));

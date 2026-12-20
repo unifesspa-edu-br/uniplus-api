@@ -76,9 +76,9 @@ internal sealed class ApoioDaImportacaoDeNotasDeTeste
 
     public Task<Cenario> NovoCenarioAsync(params int[] inscritas) => NovoCenarioAsync(inscritas, semSegundaOpcao: []);
 
-    public async Task<Cenario> NovoCenarioAsync(int[] inscritas, int[] semSegundaOpcao, DateTimeOffset? fimDasInscricoes = null)
+    public async Task<Cenario> NovoCenarioAsync(int[] inscritas, int[] semSegundaOpcao, DateTimeOffset? fimDasInscricoes = null, bool comEliminacao = false, bool eliminacaoPorNota = false)
     {
-        Publicado publicado = await SemearEPublicarAsync(_fixture, fimDasInscricoes);
+        Publicado publicado = await SemearEPublicarAsync(_fixture, fimDasInscricoes, comEliminacao: comEliminacao, eliminacaoPorNota: eliminacaoPorNota);
         Dictionary<int, Guid> inscricoes = await ImportacaoDeNotasDeTeste.InscreverAsync(_fixture, publicado, inscritas, semSegundaOpcao);
 
         return new Cenario(publicado, inscricoes, _fixture, fimDasInscricoes > DateTimeOffset.UtcNow);

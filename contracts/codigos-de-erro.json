@@ -7562,6 +7562,11 @@
       "titulo": "O leiaute escolhido não está disponível"
     },
     {
+      "codigo": "uniplus.selecao.notas_do_enem.linha_eliminada_no_curso",
+      "status": 422,
+      "titulo": "A linha informada está eliminada neste curso e não concorre nele."
+    },
+    {
       "codigo": "uniplus.selecao.notas_do_enem.linha_fora_do_conflito",
       "status": 422,
       "titulo": "A linha informada não é uma das linhas deste conflito avaliadas neste curso."

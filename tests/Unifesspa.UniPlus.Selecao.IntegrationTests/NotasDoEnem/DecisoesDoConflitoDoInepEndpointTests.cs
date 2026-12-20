@@ -105,6 +105,16 @@ public sealed class DecisoesDoConflitoDoInepEndpointTests(CascadingFixture fixtu
     }
 
     [Fact]
+    public async Task Decidir_LinhaEliminadaNoCurso_Recusa422SemGravar()
+    {
+        (Cenario cenario, Guid ocorrencia) = await PrepararConflitoAsync(comEliminacao: true);
+        using HttpClient cliente = fixture.Factory.CreateClient();
+        using HttpResponseMessage resposta = await DecidirAsync(cliente, cenario, ocorrencia, 1, Justificativa, Guid.NewGuid().ToString());
+        await ConferirRecusaAsync(resposta, HttpStatusCode.UnprocessableEntity, "linha_eliminada_no_curso");
+        (await DecisoesAsync(ocorrencia)).Should().BeEmpty();
+    }
+
+    [Fact]
     public async Task Decidir_OcorrenciaInexistente_RecusaSemGravar()
     {
         Cenario cenario = await new ApoioDaImportacaoDeNotasDeTeste(fixture).NovoCenarioAsync(0);
@@ -115,11 +125,11 @@ public sealed class DecisoesDoConflitoDoInepEndpointTests(CascadingFixture fixtu
         (await DecisoesAsync(ocorrencia)).Should().BeEmpty();
     }
 
-    private async Task<(Cenario, Guid)> PrepararConflitoAsync()
+    private async Task<(Cenario, Guid)> PrepararConflitoAsync(bool comEliminacao = false)
     {
-        Cenario cenario = await new ApoioDaImportacaoDeNotasDeTeste(fixture).NovoCenarioAsync(0);
+        Cenario cenario = await new ApoioDaImportacaoDeNotasDeTeste(fixture).NovoCenarioAsync([0], [], comEliminacao: comEliminacao);
         using HttpClient cliente = fixture.Factory.CreateClient();
-        byte[] arquivo = Bytes([Linha(Pessoas[0], 1), Linha(Pessoas[0], 1, ["700", "700", "700", "700", "700"])]);
+        byte[] arquivo = Bytes([comEliminacao ? Linha(Pessoas[0], 1, ["100", "100", "100", "100", "100"]) : Linha(Pessoas[0], 1), Linha(Pessoas[0], 1, ["700", "700", "700", "700", "700"])]);
         using HttpResponseMessage importacao = await ImportarAsync(cliente, cenario, arquivo);
         importacao.StatusCode.Should().Be(HttpStatusCode.Created, await importacao.Content.ReadAsStringAsync());
         using HttpRequestMessage pedido = Requisicao(HttpMethod.Get, Rota(cenario));

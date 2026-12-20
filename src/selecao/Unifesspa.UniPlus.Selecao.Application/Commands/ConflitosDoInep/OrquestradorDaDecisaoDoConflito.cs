@@ -29,18 +29,24 @@ public sealed class OrquestradorDaDecisaoDoConflito(ResolvedorDoEscopoDeNotasDoE
         List<FieldError> recusas = [.. justificativa.Errors, .. escopo.Errors];
         DateTimeOffset instante = relogio.GetUtcNow().TruncadoEmMicrossegundos();
         AdicionarRecusaDoPeriodo(command, escopo, instante, recusas);
-        return await ConferirEGravarAsync(command, justificativa, recusas, instante, cancellationToken).ConfigureAwait(false);
+        return await ConferirEGravarAsync(command, justificativa, escopo, recusas, instante, cancellationToken).ConfigureAwait(false);
     }
 
     private async Task<Result<DecisaoVigenteDoConflitoDto>> ConferirEGravarAsync(DecidirConflitoDoRetornoDoInepCommand command,
-        Result<TextoSensivel> justificativa, List<FieldError> recusas, DateTimeOffset instante, CancellationToken cancellationToken)
+        Result<TextoSensivel> justificativa, Result<EscopoDeNotasDoEnem> escopo, List<FieldError> recusas, DateTimeOffset instante, CancellationToken cancellationToken)
     {
         ConflitoDoRetornoDoInep? conflito = await leitor.ObterAsync(command.ProcessoSeletivoId, command.EtapaProcessoId,
             command.Edicao, command.OcorrenciaId, cancellationToken).ConfigureAwait(false);
         bool repetida = await EhRepetidaAsync(command, conflito, cancellationToken).ConfigureAwait(false);
-        recusas.AddRange(ConferenciaDaDecisaoDoConflito.Conferir(conflito, command.OfertaCursoId, command.NumeroDaLinha, repetida));
+        recusas.AddRange(ConferenciaDaDecisaoDoConflito.Conferir(conflito, command.OfertaCursoId, command.NumeroDaLinha, repetida, LinhasEliminadas(escopo, conflito, command.OfertaCursoId)));
         if (recusas.Count > 0) return Result<DecisaoVigenteDoConflitoDto>.ValidationFailure(recusas);
-        (DecisaoDoConflitoDoInep decisao, int numeroDaLinha) = await GravarAsync(command, conflito!, justificativa.Value!, instante, cancellationToken).ConfigureAwait(false);
+        return await GravarESalvarAsync(command, conflito!, justificativa.Value!, instante, cancellationToken).ConfigureAwait(false);
+    }
+
+    private async Task<Result<DecisaoVigenteDoConflitoDto>> GravarESalvarAsync(DecidirConflitoDoRetornoDoInepCommand command,
+        ConflitoDoRetornoDoInep conflito, TextoSensivel justificativa, DateTimeOffset instante, CancellationToken cancellationToken)
+    {
+        (DecisaoDoConflitoDoInep decisao, int numeroDaLinha) = await GravarAsync(command, conflito, justificativa, instante, cancellationToken).ConfigureAwait(false);
         try { await unitOfWork.SalvarAlteracoesAsync(cancellationToken).ConfigureAwait(false); }
         catch (Exception excecao) when (OptimisticConcurrencyViolation.Is(excecao) || DecisaoDoConflitoDoInepConstraintViolation.EhConflito(excecao))
         {
@@ -48,6 +54,14 @@ public sealed class OrquestradorDaDecisaoDoConflito(ResolvedorDoEscopoDeNotasDoE
             return Result<DecisaoVigenteDoConflitoDto>.Failure(Conflito());
         }
         return Result<DecisaoVigenteDoConflitoDto>.Success(new(decisao.Id, numeroDaLinha, decisao.DecididoPorNome, decisao.DecididoEm));
+    }
+
+    private static HashSet<int> LinhasEliminadas(Result<EscopoDeNotasDoEnem> escopo, ConflitoDoRetornoDoInep? conflito, Guid curso)
+    {
+        if (escopo.IsFailure || conflito is null) return new HashSet<int>();
+        EscopoDeNotasDoEnem valor = escopo.Value!;
+        return LinhasQueConcorremNoCurso.De(valor.Configuracao, valor.EtapaProcessoId, EdicaoDoEnemDaNota.De(valor.EdicaoCodigo).Ano)
+            .Apurar(conflito, curso).Where(static linha => linha.Eliminada).Select(static linha => linha.Valor.NumeroDaLinha).ToHashSet();
     }
 
     private static DomainError Conflito() => new("uniplus.concorrencia.conflito",

@@ -16,6 +16,7 @@ using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
 using Unifesspa.UniPlus.Kernel.Domain.OfertasDeCurso;
 using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
 using Unifesspa.UniPlus.Kernel.Results;
+using Unifesspa.UniPlus.Regras.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Application.Services.AcessoPelaBanca;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
@@ -54,9 +55,9 @@ internal static class ProcessoDoEnemPublicadoDeTeste
     /// sem conta própria autenticam.
     /// </summary>
     /// <param name="fimDasInscricoes">O fim das inscrições; sem ele, o período já terminou.</param>
-    public static async Task<Publicado> SemearEPublicarAsync(CascadingFixture fixture, DateTimeOffset? fimDasInscricoes = null, bool importacaoDoInepJaEncerrada = false)
+    public static async Task<Publicado> SemearEPublicarAsync(CascadingFixture fixture, DateTimeOffset? fimDasInscricoes = null, bool importacaoDoInepJaEncerrada = false, bool comEliminacao = false, bool eliminacaoPorNota = false)
     {
-        Publicado publicado = await SemearEPublicarSemDesignacaoAsync(fixture, fimDasInscricoes, importacaoDoInepJaEncerrada);
+        Publicado publicado = await SemearEPublicarSemDesignacaoAsync(fixture, fimDasInscricoes, importacaoDoInepJaEncerrada, comEliminacao, eliminacaoPorNota);
         await DesignarAsync(fixture, publicado.ProcessoId, PresidenteDeTeste, FuncaoNaBanca.Presidencia);
         return publicado;
     }
@@ -80,13 +81,13 @@ internal static class ProcessoDoEnemPublicadoDeTeste
     /// ao mesmo tempo, então o teste que escolhe quem preside parte de um processo em que a presidência está livre.
     /// </summary>
     /// <param name="fimDasInscricoes">O fim das inscrições; sem ele, o período já terminou.</param>
-    public static async Task<Publicado> SemearEPublicarSemDesignacaoAsync(CascadingFixture fixture, DateTimeOffset? fimDasInscricoes = null, bool importacaoDoInepJaEncerrada = false)
+    public static async Task<Publicado> SemearEPublicarSemDesignacaoAsync(CascadingFixture fixture, DateTimeOffset? fimDasInscricoes = null, bool importacaoDoInepJaEncerrada = false, bool comEliminacao = false, bool eliminacaoPorNota = false)
     {
         ArgumentNullException.ThrowIfNull(fixture);
 
         await TiposDeAtoSeeder.SemearAsync(fixture.Factory.Services);
 
-        (Publicado publicado, Guid documentoId) = await SemearProcessoAsync(fixture, fimDasInscricoes, importacaoDoInepJaEncerrada);
+        (Publicado publicado, Guid documentoId) = await SemearProcessoAsync(fixture, fimDasInscricoes, importacaoDoInepJaEncerrada, comEliminacao, eliminacaoPorNota);
 
         using HttpClient client = fixture.Factory.CreateClient();
         await PublicarEConferirAsync(client, publicado.ProcessoId, documentoId);
@@ -162,7 +163,7 @@ internal static class ProcessoDoEnemPublicadoDeTeste
 
     }
 
-    private static async Task<(Publicado Publicado, Guid DocumentoId)> SemearProcessoAsync(CascadingFixture fixture, DateTimeOffset? fimDasInscricoes, bool importacaoDoInepJaEncerrada)
+    private static async Task<(Publicado Publicado, Guid DocumentoId)> SemearProcessoAsync(CascadingFixture fixture, DateTimeOffset? fimDasInscricoes, bool importacaoDoInepJaEncerrada, bool comEliminacao, bool eliminacaoPorNota)
     {
         Guid etapaDoEnem = Guid.Empty;
         Guid ofertaTecnologica = Guid.CreateVersion7();
@@ -170,7 +171,7 @@ internal static class ProcessoDoEnemPublicadoDeTeste
         await using AsyncServiceScope scope = fixture.Factory.Services.CreateAsyncScope();
         UniPlusDbContext db = scope.ServiceProvider.GetRequiredService<UniPlusDbContext>();
         Dictionary<string, ReferenciaRegra> regras = await RegrasAsync(db);
-        (ProcessoSeletivo processo, DocumentoAPublicar documento) = await ProcessoSeletivoPublicavelSeeder.SemearAsync(db, new OpcoesDoProcessoSeletivoPublicavel { Nome = $"PS Medicina notas do ENEM {Guid.CreateVersion7()}", Complementar = p => etapaDoEnem = ConfigurarEnem(p, DistribuicaoDasDuasOfertas(ofertaTecnologica, ofertaHumanistica, regras), regras), FimDasInscricoes = fimDasInscricoes, ComBancaDeImportacaoDasNotas = true, ComConfirmacaoDoInep = true, ImportacaoDoInepJaEncerrada = importacaoDoInepJaEncerrada, EdicaoDoExameDaRegraDeHomologacao = int.Parse(Edicao, CultureInfo.InvariantCulture), UnidadeAdministradoraOrigemId = UnidadesDeTeste.Ceps.OrigemId });
+        (ProcessoSeletivo processo, DocumentoAPublicar documento) = await ProcessoSeletivoPublicavelSeeder.SemearAsync(db, new OpcoesDoProcessoSeletivoPublicavel { Nome = $"PS Medicina notas do ENEM {Guid.CreateVersion7()}", Complementar = p => etapaDoEnem = ConfigurarEnem(p, DistribuicaoDasDuasOfertas(ofertaTecnologica, ofertaHumanistica, regras), regras, comEliminacao, eliminacaoPorNota), FimDasInscricoes = fimDasInscricoes, ComBancaDeImportacaoDasNotas = true, ComConfirmacaoDoInep = true, ImportacaoDoInepJaEncerrada = importacaoDoInepJaEncerrada, EdicaoDoExameDaRegraDeHomologacao = int.Parse(Edicao, CultureInfo.InvariantCulture), UnidadeAdministradoraOrigemId = UnidadesDeTeste.Ceps.OrigemId });
         return (new Publicado(processo.Id, etapaDoEnem, ofertaTecnologica, ofertaHumanistica), documento.Id);
     }
 
@@ -202,14 +203,12 @@ internal static class ProcessoDoEnemPublicadoDeTeste
         await AtoNoRegistroCentral.LerAsync(fixture.Factory, atoId);
     }
 
-    private static Guid ConfigurarEnem(ProcessoSeletivo processo, ConfiguracaoDistribuicaoVagas[] distribuicao, Dictionary<string, ReferenciaRegra> regras)
+    private static Guid ConfigurarEnem(ProcessoSeletivo processo, ConfiguracaoDistribuicaoVagas[] distribuicao, Dictionary<string, ReferenciaRegra> regras, bool comEliminacao = false, bool eliminacaoPorNota = false)
     {
         EtapaProcesso etapa = EtapaProcesso.Criar(Unifesspa.UniPlus.Kernel.Domain.ValueObjects.ChaveLocal.Criar("etapa").Value!,
             new IdentificacaoDaEtapa(Nome: "Nota do ENEM", Carater: CaraterEtapa.Classificatoria, TipoEtapa: TipoEtapaSnapshot.Criar(Guid.CreateVersion7(), "NOTA_ENEM", "Nota do ENEM", admitePontuacao: true, admiteEliminacao: true, notaDeOrigemNoEnem: true, exigeCorrecaoIndependente: false).Value!, Ordem: 1, FaseCodigo: "IMPORTACAO_NOTAS_INEP"),
             new DeclaracaoDaAvaliacaoDaEtapa(Peso: 1m, NotaMinima: null, NotaMaxima: null, PassoDoLancamento: null, FormaDeAvaliacao: null, RegraConsolidacao: null, EscalaDeAtendimento: null)).Value!;
-        DefinirClassificacao(processo, regras);
-
-        Exigir(processo.DefinirEtapas([etapa], new([])));
+        DefinirEtapaDoEnem(processo, etapa, regras, comEliminacao, eliminacaoPorNota);
 
         Exigir(processo.DefinirDistribuicaoVagas(distribuicao, DadosDeModalidadeDeTeste.DoCatalogo));
         Cenarios.PublicoDasEtapasDeTeste.Declarar(processo, etapa);
@@ -218,6 +217,16 @@ internal static class ProcessoDoEnemPublicadoDeTeste
         DefinirDadosDoEnem(processo);
 
         return etapa.Id;
+    }
+
+    private static void DefinirEtapaDoEnem(ProcessoSeletivo processo, EtapaProcesso etapa, Dictionary<string, ReferenciaRegra> regras, bool comEliminacao, bool eliminacaoPorNota)
+    {
+        DefinirClassificacao(processo, regras, comEliminacao && !eliminacaoPorNota, false, etapa.Id);
+        Exigir(processo.DefinirEtapas([etapa], new([])));
+        if (eliminacaoPorNota)
+        {
+            DefinirClassificacao(processo, regras, comEliminacao, true, etapa.Id);
+        }
     }
 
     private static ConfiguracaoDistribuicaoVagas[] DistribuicaoDasDuasOfertas(Guid ofertaTecnologica, Guid ofertaHumanistica, Dictionary<string, ReferenciaRegra> regras) =>
@@ -239,7 +248,7 @@ internal static class ProcessoDoEnemPublicadoDeTeste
 
     }
 
-    private static void DefinirClassificacao(ProcessoSeletivo processo, Dictionary<string, ReferenciaRegra> regras)
+    private static void DefinirClassificacao(ProcessoSeletivo processo, Dictionary<string, ReferenciaRegra> regras, bool comEliminacao, bool eliminacaoPorNota, Guid etapaId)
     {
         Exigir(processo.DefinirClassificacao(
             ConfiguracaoClassificacao.Criar(new DeclaracaoDaClassificacao
@@ -252,8 +261,15 @@ internal static class ProcessoDoEnemPublicadoDeTeste
                 ResolucaoPesoAreaEnem = QuadroPesoAreaEnemDeTeste.Resolucao,
                 QuadroPesoAreaEnem = QuadroPesoAreaEnemDeTeste.Completo(),
                 EscalaNotaFinal = 100m,
+                RegrasEliminacao = comEliminacao ? [CriarEliminacao(regras, eliminacaoPorNota, etapaId)] : [],
             }).Value!));
 
+    }
+
+    private static RegraEliminacao CriarEliminacao(Dictionary<string, ReferenciaRegra> regras, bool porNota, Guid etapaId)
+    {
+        ParametrosRegraEliminacao parametros = porNota ? new ParametrosEliminacaoPorNotaMinimaNaEtapa(etapaId, 50) : new ParametrosEliminacaoPorCorteEmAreaDoEnem("REDACAO", 400);
+        return RegraEliminacao.Criar(regras[parametros.RegraCorrespondente().Codigo()], parametros).Value!;
     }
 
     private static ConfiguracaoDistribuicaoVagas DistribuicaoDaOferta(Guid ofertaCursoOrigemId, (string? Codigo, string? Rotulo) grupoAreaEnem, CopiaDaOfertaDeCurso ofertaCurso, Dictionary<string, ReferenciaRegra> regras)
