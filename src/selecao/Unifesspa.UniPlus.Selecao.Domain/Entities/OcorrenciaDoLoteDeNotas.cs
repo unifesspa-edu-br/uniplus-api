@@ -63,22 +63,29 @@ public sealed class OcorrenciaDoLoteDeNotas : IForensicEntity
     public static OcorrenciaDoLoteDeNotas Conflito(
         Guid loteId, ConflitoDeLinhas conflito, IReadOnlyList<AvaliacaoDaLinhaEmConflito> avaliacoes)
     {
-        ArgumentOutOfRangeException.ThrowIfEqual(loteId, Guid.Empty);
-        ArgumentNullException.ThrowIfNull(conflito);
-        ArgumentNullException.ThrowIfNull(avaliacoes);
-        ConferirLinhasEmConflito(conflito.NumerosDasLinhas);
+        ConferirArgumentosDoConflito(loteId, conflito, avaliacoes);
         ConferirAvaliacoesDoConflito(conflito, avaliacoes);
-        return ConflitoConferido(loteId, conflito, avaliacoes);
+        return CriarConflito(loteId, conflito, avaliacoes);
     }
 
     internal static OcorrenciaDoLoteDeNotas ConflitoConferido(
         Guid loteId, ConflitoDeLinhas conflito, IReadOnlyList<AvaliacaoDaLinhaEmConflito> avaliacoes)
+    {
+        ConferirArgumentosDoConflito(loteId, conflito, avaliacoes);
+        return CriarConflito(loteId, conflito, avaliacoes);
+    }
+
+    private static void ConferirArgumentosDoConflito(Guid loteId, ConflitoDeLinhas conflito, IReadOnlyList<AvaliacaoDaLinhaEmConflito> avaliacoes)
     {
         ArgumentOutOfRangeException.ThrowIfEqual(loteId, Guid.Empty);
         ArgumentNullException.ThrowIfNull(conflito);
         ArgumentNullException.ThrowIfNull(avaliacoes);
         ArgumentOutOfRangeException.ThrowIfEqual(conflito.InscricaoId, Guid.Empty, nameof(conflito));
         ConferirLinhasEmConflito(conflito.NumerosDasLinhas);
+    }
+
+    private static OcorrenciaDoLoteDeNotas CriarConflito(Guid loteId, ConflitoDeLinhas conflito, IReadOnlyList<AvaliacaoDaLinhaEmConflito> avaliacoes)
+    {
         OcorrenciaDoLoteDeNotas ocorrencia = new()
         {
             LoteId = loteId,
@@ -93,7 +100,6 @@ public sealed class OcorrenciaDoLoteDeNotas : IForensicEntity
     private static void ConferirAvaliacoesDoConflito(
         ConflitoDeLinhas conflito, IReadOnlyList<AvaliacaoDaLinhaEmConflito> avaliacoes)
     {
-        ArgumentOutOfRangeException.ThrowIfEqual(conflito.InscricaoId, Guid.Empty, nameof(conflito));
         HashSet<(int NumeroDaLinha, Guid OfertaCursoId)> avaliadas = [];
         foreach (AvaliacaoDaLinhaEmConflito avaliacao in avaliacoes)
         {
