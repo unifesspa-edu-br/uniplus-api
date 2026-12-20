@@ -80,6 +80,8 @@ public sealed class ConflitoDoRetornoDoInepMontadorTests
         CursoDoConflitoDto resultado = ConflitoDoRetornoDoInepMontador.Montar([conflito], Configuracao(EtapaDaNotaDoEnemDeTeste.ClassificacaoPelosPesosDoEnem()), false, Guid.Empty, 2024)[0].Cursos[0];
         resultado.LinhaIndicada.Should().Be(2);
         resultado.ValoresDasLinhas.Select(static v => v.ValorNaPrecisao).Should().Equal(8m, 9m);
+        resultado.ValoresDasLinhas.Select(static valor => valor.Eliminada).Should().Equal(false, false);
+        JsonSerializer.Serialize(resultado.ValoresDasLinhas).Should().Contain("\"Eliminada\":false");
     }
 
     [Theory]
@@ -136,6 +138,8 @@ public sealed class ConflitoDoRetornoDoInepMontadorTests
         if (indicada is not null) montado.Pendente.Should().BeTrue();
         resultado.LinhaIndicada.Should().Be(indicada);
         resultado.ValoresDasLinhas.Select(static valor => valor.NumeroDaLinha).Should().Equal(1, 2);
+        resultado.ValoresDasLinhas.Select(static valor => valor.Eliminada).Should().Equal(true, indicada is null);
+        JsonSerializer.Serialize(resultado.ValoresDasLinhas).Should().Contain("\"Eliminada\":true");
         if (indicada is null) resultado.Motivo.Codigo.Should().Be("NENHUMA_LINHA_CONCORRE");
     }
 
@@ -177,6 +181,8 @@ public sealed class ConflitoDoRetornoDoInepMontadorTests
         ConflitoDoRetornoDoInepDto resultado = ConflitoDoRetornoDoInepMontador.Montar([conflito], configuracao, false, etapa, 2024)[0];
         resultado.Cursos.Single(c => c.OfertaCursoId == primeiroCurso).LinhaIndicada.Should().Be(2);
         resultado.Cursos.Single(c => c.OfertaCursoId == segundoCurso).LinhaIndicada.Should().Be(1);
+        resultado.Cursos.Single(c => c.OfertaCursoId == primeiroCurso).ValoresDasLinhas.Select(static valor => valor.Eliminada).Should().Equal(true, false);
+        resultado.Cursos.Single(c => c.OfertaCursoId == segundoCurso).ValoresDasLinhas.Select(static valor => valor.Eliminada).Should().Equal(false, false);
     }
 
 
