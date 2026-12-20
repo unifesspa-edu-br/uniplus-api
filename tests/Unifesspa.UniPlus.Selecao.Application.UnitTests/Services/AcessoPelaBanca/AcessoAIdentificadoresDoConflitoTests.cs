@@ -8,7 +8,7 @@ using Unifesspa.UniPlus.Authorization.Abstractions;
 using Unifesspa.UniPlus.Authorization.Contracts;
 using Unifesspa.UniPlus.Selecao.Application.Commands.NotasDoEnem;
 using Unifesspa.UniPlus.Selecao.Application.Permissoes;
-using Unifesspa.UniPlus.Selecao.Application.Queries.NotasDoEnem;
+using Unifesspa.UniPlus.Selecao.Application.Services;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 
 using static Unifesspa.UniPlus.Selecao.Application.UnitTests.Services.AcessoPelaBanca.ConfiguracaoComConsultaAoInepDeTeste;
@@ -26,7 +26,7 @@ public sealed class AcessoAIdentificadoresDoConflitoTests
         IVerificadorDeAcesso verificador = Substitute.For<IVerificadorDeAcesso>();
         verificador.AvaliarAsync(default!, default!, default).ReturnsForAnyArgs(acesso == ResultadoDoAcesso.Permitido
             ? new DecisaoPermitida(null!, null!, null!) : new DecisaoNegada(null!, null!, null!));
-        DecisaoPermitida? resultado = await ListarConflitosDoRetornoDoInepQueryHandler.DecidirIdentificadorAsync(escopo, verificador, CancellationToken.None);
+        DecisaoPermitida? resultado = await new ConsultaDosConflitosDoInep(null!, null!, verificador).DecidirIdentificadorAsync(escopo, CancellationToken.None);
         (resultado is not null).Should().Be(esperado);
         await verificador.Received(1).AvaliarAsync(PermissaoSelecao.DadosIdentificadoresConsultar.Requisito,
             Arg.Any<ResourceContext?>(), Arg.Any<CancellationToken>());
