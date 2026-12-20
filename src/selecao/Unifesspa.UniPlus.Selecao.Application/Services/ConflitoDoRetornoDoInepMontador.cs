@@ -24,10 +24,10 @@ public static class ConflitoDoRetornoDoInepMontador
     private static ConflitoDoRetornoDoInepDto MontarConflito(ConflitoDoRetornoDoInep conflito,
         LinhasQueConcorremNoCurso apuracao, bool podeConsultarIdentificadores)
     {
-        (CursoDoConflitoDto Curso, bool Pendente)[] cursos = [.. conflito.CursosAtuais.Select(c => MontarCurso(conflito, c, apuracao))];
+        CursoDoConflitoDto[] cursos = [.. conflito.CursosAtuais.Select(c => MontarCurso(conflito, c, apuracao))];
         return new(conflito.OcorrenciaId, conflito.InscricaoId, conflito.NumeroDeInscricao, conflito.Vigente,
-            cursos.Any(static c => c.Pendente),
-            [.. conflito.Linhas.Select(l => MontarLinha(l, conflito.Linhas, podeConsultarIdentificadores))], [.. cursos.Select(c => c.Curso)]);
+            apuracao.ConflitoPendente(conflito),
+            [.. conflito.Linhas.Select(l => MontarLinha(l, conflito.Linhas, podeConsultarIdentificadores))], cursos);
     }
 
     private static LinhaDoConflitoDto MontarLinha(LinhaDoConflito linha, IReadOnlyList<LinhaDoConflito> linhas, bool podeConsultar) =>
@@ -36,15 +36,14 @@ public static class ConflitoDoRetornoDoInepMontador
                 .Select(static l => l.NumeroDaLinha)],
             [.. linha.Notas.Select(static n => new NotaDoConflitoDto(n.AreaCodigo, n.Nota, CodigoComRotulo<Domain.Enums.SituacaoDaProvaNoEnem>.De(n.Situacao)))]);
 
-    private static (CursoDoConflitoDto Curso, bool Pendente) MontarCurso(ConflitoDoRetornoDoInep conflito, Guid cursoId,
+    private static CursoDoConflitoDto MontarCurso(ConflitoDoRetornoDoInep conflito, Guid cursoId,
         LinhasQueConcorremNoCurso apuracao)
     {
         IReadOnlyList<LinhaNoCurso> linhas = apuracao.Apurar(conflito, cursoId);
         IndicacaoNoCurso indicacao = IndicacaoDaLinhaPorCurso.Indicar([.. linhas.Where(l => !l.Eliminada).Select(l => l.Valor)], apuracao.AreasDoDesempate);
         DecisaoVigenteDoConflito? decisao = conflito.Decisoes.FirstOrDefault(d => d.OfertaCursoId == cursoId);
-        CursoDoConflitoDto curso = new(cursoId, [.. linhas.Select(static l => new ValorDaLinhaDoConflitoDto(l.Valor.NumeroDaLinha, l.Valor.ValorNaPrecisao))],
+        return new(cursoId, [.. linhas.Select(static l => new ValorDaLinhaDoConflitoDto(l.Valor.NumeroDaLinha, l.Valor.ValorNaPrecisao))],
             indicacao.NumeroDaLinhaIndicada, CodigoComRotulo<MotivoDaIndicacaoDaNota>.De(indicacao.Motivo), indicacao.AreaQueDecidiu,
             decisao is null ? null : new(decisao.Id, decisao.NumeroDaLinha, decisao.DecididoPorNome, decisao.DecididoEm));
-        return (curso, LinhasQueConcorremNoCurso.Pendente(conflito, cursoId, linhas));
     }
 }

@@ -35,17 +35,26 @@ public sealed class ConflitoDoRetornoDoInepMontadorTests
     }
 
     [Fact]
-    public void Montar_CursoComDecisao_DeixaDeEstarPendente()
+    public void Montar_ConflitoVigenteSemLinhas_RetornaPendenteSemCursos()
+    {
+        ConflitoDoRetornoDoInep conflito = new(Guid.NewGuid(), Guid.NewGuid(), null, true, [], [], []);
+        ConflitoDoRetornoDoInepDto resultado = ConflitoDoRetornoDoInepMontador.Montar([conflito], Configuracao(null), false, Guid.Empty, 2024)[0];
+        resultado.Pendente.Should().BeTrue();
+        resultado.Cursos.Should().BeEmpty();
+    }
+
+    [Fact]
+    public void Montar_SemLinhasComDecisao_ContinuaPendente()
     {
         Guid curso = Guid.NewGuid();
         ConflitoDoRetornoDoInep conflito = new(Guid.NewGuid(), Guid.NewGuid(), null, true, [curso], [], []);
         ConflitoDoRetornoDoInepDto pendente = ConflitoDoRetornoDoInepMontador.Montar([conflito], Configuracao(null), false, Guid.Empty, 2024)[0];
         DecisaoVigenteDoConflito decisao = new(Guid.NewGuid(), curso, Guid.NewGuid(), 3, "Pessoa fictícia", DateTimeOffset.UnixEpoch);
         ConflitoDoRetornoDoInepDto decidido = ConflitoDoRetornoDoInepMontador.Montar([conflito with { Decisoes = [decisao] }], Configuracao(null), false, Guid.Empty, 2024)[0];
-        pendente.Pendente.Should().BeFalse();
+        pendente.Pendente.Should().BeTrue();
         pendente.Cursos[0].Motivo.Codigo.Should().Be("NENHUMA_LINHA_CONCORRE");
         pendente.Cursos[0].ValoresDasLinhas.Should().BeEmpty();
-        decidido.Pendente.Should().BeFalse();
+        decidido.Pendente.Should().BeTrue();
         decidido.Cursos[0].DecisaoVigente!.Id.Should().Be(decisao.Id);
     }
 
