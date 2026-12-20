@@ -120,8 +120,9 @@ Regra prática ao escrever infraestrutura consumida por handlers:
   - **`Lazy<T>`** (ex.: `Lazy<ICacheService>` do `CepResolver`, que difere o connect do
     Redis) — não há forma `AddScoped<Lazy<T>, TImpl>()`.
 
-  O opt-in vive num `*CodegenRegistration` na `*.API` do módulo/host (a borda de
-  composição pode referenciar `Wolverine.*`), e o composition root o compõe:
+  A autorização de `IUnitOfWork` fica em `MonolitoCodegenRegistration`. Outros tipos são
+  autorizados no registro adequado do monólito ou do módulo (`*CodegenRegistration`); o
+  host compõe os registros:
 
   ```csharp
   // src/host/Unifesspa.UniPlus.Monolito.Persistencia/MonolitoCodegenRegistration.cs
@@ -141,7 +142,7 @@ Regra prática ao escrever infraestrutura consumida por handlers:
 
   O helper compartilhado `WolverineOutboxConfiguration` permanece **agnóstico** dos tipos
   de cada módulo (Clean Arch — `Infrastructure.Core` não referencia a Application dos
-  módulos). Cada módulo/host é dono do seu opt-in (OCP/SRP).
+  módulos). A unidade de trabalho tem uma só autorização no registro do monólito.
 
 > **Guarda automática.** `ServiceLocationGuardTests` (host monólito) sobe o
 > host sob `NotAllowed` e gera todas as chains, inclusive as de eventos, falhando e **nomeando o
@@ -149,7 +150,9 @@ Regra prática ao escrever infraestrutura consumida por handlers:
 > `conferir-service-location` aplica a mesma verificação. O job Build também roda
 > esse comando para o Host e o Portal. Adicionou uma dependência
 > opaca num handler e o teste quebrou? Corrija na raiz (torne o concreto público) ou,
-> se a opacidade for obrigatória, declare o opt-in no `*CodegenRegistration` do módulo.
+> se a opacidade for obrigatória, declare a autorização no registro adequado: a de
+> `IUnitOfWork` fica em `MonolitoCodegenRegistration`; as de outros tipos ficam no registro adequado
+> do monólito ou do módulo (`*CodegenRegistration`).
 > O Geo teve sua própria guarda equivalente antes de ser extraído para repositório
 > dedicado ([ADR-0099](adrs/0099-geo-como-repositorio-dedicado.md)); hoje ela vive lá.
 
@@ -438,7 +441,7 @@ Lista prescritiva. Cada item é uma violação que CI ou review vai sinalizar:
 - ❌ **Não** chame `IMessageBus.Publish` direto após `SaveChangesAsync` para drenar eventos. Use `entity.DequeueDomainEvents().Cast<object>()` no return da tupla — caminho via cascading respeita a `IEnvelopeTransaction` ativa.
 - ❌ **Não** use `_logger.LogInformation(...)` direto. Padrão obrigatório `[LoggerMessage]` source generator (CA1848).
 - ❌ **Não** habilite `EnableRetryOnFailure` em DbContext usado por handlers Wolverine — incompatível com `Policies.AutoApplyTransactions` ([ADR-0004](adrs/0004-outbox-transacional-via-wolverine.md)).
-- ❌ **Não** injete em handler tipo concreto `internal` nem dependência registrada por lambda opaca (`AddScoped<T>(sp => ...)`) sem opt-in. Sob `ServiceLocationPolicy.NotAllowed` ([ADR-0098](adrs/0098-politica-de-service-location-do-codegen-wolverine.md)) a geração de código falha. Torne o concreto `public` (root fix) ou, se a opacidade for obrigatória (UoW forwarding / `Lazy<T>`), declare `AlwaysUseServiceLocationFor<T>()` no `*CodegenRegistration` do módulo. `ServiceLocationGuardTests` guarda.
+- ❌ **Não** injete em handler tipo concreto `internal` nem dependência registrada por lambda opaca (`AddScoped<T>(sp => ...)`) sem opt-in. Sob `ServiceLocationPolicy.NotAllowed` ([ADR-0098](adrs/0098-politica-de-service-location-do-codegen-wolverine.md)) a geração de código falha. Torne o concreto `public` (root fix) ou, se a opacidade for obrigatória (encaminhamento da unidade de trabalho ou `Lazy<T>`), declare `AlwaysUseServiceLocationFor<T>()` no registro adequado: `IUnitOfWork` em `MonolitoCodegenRegistration` e os outros tipos no registro adequado do monólito ou do módulo. `ServiceLocationGuardTests` guarda.
 
 ## FAQ
 
