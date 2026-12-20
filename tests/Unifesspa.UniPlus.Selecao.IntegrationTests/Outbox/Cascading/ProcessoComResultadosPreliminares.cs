@@ -11,10 +11,13 @@ using Microsoft.Extensions.DependencyInjection;
 using Unifesspa.UniPlus.ArquivosEnviados;
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
 using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
+using Unifesspa.UniPlus.Regras.Formularios;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Services;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
+using Unifesspa.UniPlus.Selecao.IntegrationTests.Cenarios;
+using Unifesspa.UniPlus.Testes.Compartilhado;
 
 /// <summary>Os identificadores dos itens que o edital declara publicar na fase e na etapa do processo de teste.</summary>
 internal sealed record ItensDoProcesso(Guid PreliminarDaFase, Guid DefinitivoDaFase, Guid PreliminarDaEtapa, Guid DefinitivoDaEtapa);
@@ -55,13 +58,13 @@ internal sealed class ProcessoComResultadosPreliminares
     internal CascadingApiFactory Api => Fixture.Factory;
 
     /// <summary>Semeia o processo, publica a versão 1 pelo endpoint e espera o registro e a divulgação da abertura.</summary>
-    internal static async Task<ProcessoComResultadosPreliminares> PublicadoAsync(CascadingFixture fixture, string nome)
+    internal static async Task<ProcessoComResultadosPreliminares> PublicadoAsync(CascadingFixture fixture, string nome, bool comPreenchimentoAlteravel = false)
     {
         ArgumentNullException.ThrowIfNull(fixture);
         CascadingApiFactory api = fixture.Factory;
         await TiposDeAtoSeeder.SemearAsync(api.Services);
         HttpClient client = api.CreateClient();
-        (Guid processoId, Guid documentoDaAbertura) = await SemearAsync(api, nome);
+        (Guid processoId, Guid documentoDaAbertura) = await SemearAsync(api, nome, comPreenchimentoAlteravel);
         await PublicarAAberturaAsync(api, client, processoId, documentoDaAbertura);
 
         return new(fixture, client, processoId, await ItensAsync(client, processoId));
@@ -99,22 +102,41 @@ internal sealed class ProcessoComResultadosPreliminares
         await PublicarAtoAvulsoEndpointTests.ExigirDivulgacaoAsync(api, processoId);
     }
 
-    private static async Task<(Guid ProcessoId, Guid DocumentoId)> SemearAsync(CascadingApiFactory api, string nome)
+    private static async Task<(Guid ProcessoId, Guid DocumentoId)> SemearAsync(CascadingApiFactory api, string nome, bool comPreenchimentoAlteravel)
     {
         await using AsyncServiceScope escopo = api.Services.CreateAsyncScope();
+        UniPlusDbContext banco = escopo.ServiceProvider.GetRequiredService<UniPlusDbContext>();
         (ProcessoSeletivo processo, DocumentoAPublicar documento) = await ProcessoSeletivoPublicavelSeeder.SemearAsync(
-            escopo.ServiceProvider.GetRequiredService<UniPlusDbContext>(),
+            banco,
             new OpcoesDoProcessoSeletivoPublicavel
             {
                 Nome = $"{nome} {Guid.CreateVersion7()}",
                 ProdutosDaFase = PublicarProdutoDoEditalEndpointTests.ProdutosDaHomologacao(),
-                EtapasAdicionais = [EtapaDeClassificacao()],
+                EtapasAdicionais = [EtapaDeClassificacao(comPreenchimentoAlteravel)],
+                Complementar = comPreenchimentoAlteravel ? agregado => DefinirPreenchimentoAlteravel(agregado, banco) : null,
             });
 
         return (processo.Id, documento.Id);
     }
 
-    private static EtapaProcesso EtapaDeClassificacao()
+    private static void DefinirPreenchimentoAlteravel(ProcessoSeletivo processo, UniPlusDbContext banco)
+    {
+        processo.DefinirDistribuicaoVagas([ProcessoSeletivoPendenciasSeeder.DistribuicaoAdicional(banco)], DadosDeModalidadeDeTeste.DoCatalogo)
+            .IsSuccess.Should().BeTrue();
+        foreach (EtapaProcesso etapa in processo.Etapas)
+            PublicoDasEtapasDeTeste.Declarar(processo, etapa);
+        PublicoDasEtapasDeTeste.DeclararBancas(processo, substituir: true);
+        PreenchimentoFederalDeTeste.DeclararParaOfertasInstitucionais(processo);
+        DeclararDadosDaReserva(processo);
+    }
+
+    private static void DeclararDadosDaReserva(ProcessoSeletivo processo) =>
+        processo.DefinirItens([
+            DadoColetadoDeTeste.Coletando("PCD", 0).ComRotulo("Pessoa com deficiência").ComObrigatoriedade(Obrigatoriedade.Sempre).Construir(),
+            DadoColetadoDeTeste.Coletando("CONCORRER_PCD", 1).ComRotulo("Concorrer às vagas para pessoa com deficiência").ComObrigatoriedade(Obrigatoriedade.Sempre).Construir(),
+        ]).IsSuccess.Should().BeTrue();
+
+    private static EtapaProcesso EtapaDeClassificacao(bool declaraClassificacao)
     {
         EtapaProcesso etapa = EtapaProcesso.Criar(
             Unifesspa.UniPlus.Kernel.Domain.ValueObjects.ChaveLocal.Criar(ChaveDaEtapa).Value!,
@@ -122,14 +144,19 @@ internal sealed class ProcessoComResultadosPreliminares
             new DeclaracaoDaAvaliacaoDaEtapa(
                 Peso: 1m, NotaMinima: null, NotaMaxima: 10m, PassoDoLancamento: null,
                 FormaDeAvaliacao: FormaDeAvaliacao.Objetiva, RegraConsolidacao: null, EscalaDeAtendimento: null)).Value!;
+        DeclararProdutos(etapa);
+        if (declaraClassificacao)
+            etapa.DefinirTiposDeDecisao(["CLASSIFICACAO"]).IsSuccess.Should().BeTrue();
+
+        return etapa;
+    }
+
+    private static void DeclararProdutos(EtapaProcesso etapa) =>
         etapa.DefinirProdutos(
         [
             ProdutoDaEtapa.Criar(TipoDaEtapa, PapelDaPublicacaoPrevista.Preliminar),
             ProdutoDaEtapa.Criar(TipoDaEtapa, PapelDaPublicacaoPrevista.Definitivo),
         ]).IsSuccess.Should().BeTrue();
-
-        return etapa;
-    }
 
     private static TipoEtapaSnapshot TipoDaEtapaDeTeste() =>
         TipoEtapaSnapshot.Criar(

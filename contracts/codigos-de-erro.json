@@ -9154,7 +9154,7 @@
     {
       "codigo": "uniplus.selecao.retificacao.alteracao_ainda_nao_aceita",
       "status": 422,
-      "titulo": "A retificação aceita mudanças no início e no fim de fases e etapas, pré-análise e público de etapa em fase não iniciada, inclusão e retirada de exigências de documento, inclusão de novas fases e etapas ao fim com seus motivos, inclusão de bancas novas, retirada de banca sem designação de pessoa em fase ou etapa não iniciada, composição, modo de decisão, itens de conferência e declaração de impedimento de quem avaliou de bancas mantidas em fase não iniciada, modalidades da convocação atendidas por essas bancas, banca responsável de item de publicação prevista em fase não iniciada e sem publicação do item, lista de assinantes de fase, enquanto nenhum item atingido tiver sido publicado, inclusão de formulário ao fim, retirada de formulário facultativo e mudança de formulário facultativo para obrigatório, mudança da opção de enviar com o cadastro em análise em formulário de fase não concluída e declaração de manifestação de interesse quando não prevista e troca da ordem de remanejamento pela declaração do preenchimento das vagas"
+      "titulo": "A retificação aceita mudanças no início e no fim de fases e etapas, pré-análise e público de etapa em fase não iniciada, inclusão e retirada de exigências de documento, inclusão de novas fases e etapas ao fim com seus motivos, inclusão de bancas novas, retirada de banca sem designação de pessoa em fase ou etapa não iniciada, composição, modo de decisão, itens de conferência e declaração de impedimento de quem avaliou de bancas mantidas em fase não iniciada, modalidades da convocação atendidas por essas bancas, banca responsável de item de publicação prevista em fase não iniciada e sem publicação do item, lista de assinantes de fase, enquanto nenhum item atingido tiver sido publicado, inclusão de formulário ao fim, retirada de formulário facultativo e mudança de formulário facultativo para obrigatório, mudança da opção de enviar com o cadastro em análise em formulário de fase não concluída e declaração de manifestação de interesse quando não prevista, troca da ordem de remanejamento pela declaração do preenchimento das vagas e mudança do preenchimento das vagas já publicado enquanto nenhum resultado da classificação tiver sido publicado"
     },
     {
       "codigo": "uniplus.selecao.retificacao.banca_com_designacao_nao_sai",
@@ -9240,6 +9240,11 @@
       "codigo": "uniplus.selecao.retificacao.prazo_vencido_ainda_em_encerramento",
       "status": 422,
       "titulo": "O prazo vencido de um formulário só muda depois de encerrado em todas as inscrições"
+    },
+    {
+      "codigo": "uniplus.selecao.retificacao.preenchimento_das_vagas_com_resultado_da_classificacao_nao_muda",
+      "status": 422,
+      "titulo": "O preenchimento das vagas não muda depois que o resultado da classificação foi publicado"
     },
     {
       "codigo": "uniplus.selecao.retificacao.prorrogacao_com_fase_posterior_iniciada",

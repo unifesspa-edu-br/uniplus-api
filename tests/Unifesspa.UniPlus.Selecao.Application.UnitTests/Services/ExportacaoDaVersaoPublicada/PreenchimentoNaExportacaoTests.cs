@@ -50,7 +50,7 @@ public sealed class PreenchimentoNaExportacaoTests
     }
 
     [Fact]
-    public void Conferir_PreenchimentoMantidoOuAlterado_AceitaSomenteOMantido()
+    public void Conferir_SemSituacaoDoPreenchimento_RecusaAlteracao()
     {
         JsonObject original = Projetar("""{"preenchimentoDasVagas":{"ordemDeOcupacao":["AC"]}}""");
         JsonObject enviado = (JsonObject)original.DeepClone();

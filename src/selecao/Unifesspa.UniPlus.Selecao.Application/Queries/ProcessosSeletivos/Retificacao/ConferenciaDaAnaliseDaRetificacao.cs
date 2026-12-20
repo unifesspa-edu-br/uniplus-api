@@ -79,6 +79,11 @@ public sealed class ConferenciaDaAnaliseDaRetificacao(
             ? [.. ChecklistDeConformidade.ItensDasDeclaracoesAusentes(origem.DeclaracaoConferida(processo), leituras.Cadastros, conferida.Operacao.Condicoes.DeclaracoesAusentes)
                 .Select(static item => new ItemConformidadeDto(item.Codigo, item.Dimensao, item.Mensagem, item.Ok))]
             : [];
-        return Result<AnaliseDaRetificacaoDto>.Success(new AnaliseDaRetificacaoDto(partes, causas) { DeclaracoesMantidasAusentes = itens });
+        return Result<AnaliseDaRetificacaoDto>.Success(new AnaliseDaRetificacaoDto(partes, [.. causas.Select(Orientar)]) { DeclaracoesMantidasAusentes = itens });
     }
+
+    private static FieldError Orientar(FieldError causa) =>
+        causa.Error.Code == RetificacaoErrorCodes.PreenchimentoDasVagasComResultadoDaClassificacaoNaoMuda
+            ? causa with { Error = causa.Error with { Message = "A publicação do resultado da classificação já foi registrada. Reenvie o preenchimento integral como está na versão publicada." } }
+            : causa;
 }

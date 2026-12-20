@@ -52,8 +52,8 @@ internal sealed class CenarioDaPublicacaoConcorrenteComARetificacao : IAsyncDisp
 
     internal IServiceProvider Servicos => _host.Services;
 
-    internal static async Task<CenarioDaPublicacaoConcorrenteComARetificacao> CriarAsync(CascadingFixture fixture, string nome) =>
-        new(await ProcessoComResultadosPreliminares.PublicadoAsync(fixture, nome));
+    internal static async Task<CenarioDaPublicacaoConcorrenteComARetificacao> CriarAsync(CascadingFixture fixture, string nome, bool comPreenchimentoAlteravel = false) =>
+        new(await ProcessoComResultadosPreliminares.PublicadoAsync(fixture, nome, comPreenchimentoAlteravel: comPreenchimentoAlteravel));
 
     /// <summary>Retifica pelo comando real, prorrogando a fase, com ou sem o ciclo novo do preliminar da fase declarado.</summary>
     internal async Task<Result> RetificarAsync(Guid documentoId, bool declarandoOCicloNovo, string numero = "001/2026-R1")

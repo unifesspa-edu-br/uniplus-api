@@ -96,7 +96,7 @@ public sealed class ConferenciaDasCondicoesDaRetificacao(LeituraDosDadosDaExecuc
     private static IReadOnlyList<FieldError> ConferirAlteracoesDoDocumento(
         RetificacaoPeloDocumento origem, ConfiguracaoPublicada daBase, AndamentoDasFases andamento) =>
     [
-        .. AlteracoesAceitasNaRetificacao.Conferir(origem.Documento.Alteracoes, daBase.ManifestacaoDeInteresse, daBase.Coleta.FormulariosDeclarados, SituacaoDoPreenchimento(daBase)),
+        .. AlteracoesAceitasNaRetificacao.Conferir(origem.Documento.Alteracoes, daBase.ManifestacaoDeInteresse, daBase.Coleta.FormulariosDeclarados, SituacaoDoPreenchimento(daBase, andamento)),
         .. ConferirRemanejamento(origem, daBase),
         .. ConferenciaDosFormulariosDeFaseConcluida.Conferir(origem.Documento.Alteracoes, origem.Documento.Declaracoes.Formularios, daBase.Coleta.FormulariosDeclarados, andamento),
         .. ConferenciaDasBancasEmFaseIniciada.Conferir(origem.Documento.Alteracoes, andamento, origem.Documento.BancasRetiradas),
@@ -104,9 +104,8 @@ public sealed class ConferenciaDasCondicoesDaRetificacao(LeituraDosDadosDaExecuc
         .. ConferenciaDosAssinantesDeItemExecutado.Conferir(origem.Documento.Alteracoes, andamento),
     ];
 
-    private static SituacaoDoPreenchimentoPublicado SituacaoDoPreenchimento(ConfiguracaoPublicada daBase) =>
-        // O resultado da classificação ainda não é publicado.
-        new(daBase.Vagas.Cascata is not null, daBase.Vagas.Preenchimento is not null, false);
+    private static SituacaoDoPreenchimentoPublicado SituacaoDoPreenchimento(ConfiguracaoPublicada daBase, AndamentoDasFases andamento) =>
+        new(daBase.Vagas.Cascata is not null, daBase.Vagas.Preenchimento is not null, PublicacaoDoResultadoDaClassificacao.JaOcorreu(andamento));
 
     private static IReadOnlyList<FieldError> ConferirRemanejamento(RetificacaoPeloDocumento origem, ConfiguracaoPublicada daBase)
     {
