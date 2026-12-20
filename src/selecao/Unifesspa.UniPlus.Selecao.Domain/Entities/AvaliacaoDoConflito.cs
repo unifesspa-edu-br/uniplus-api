@@ -19,10 +19,7 @@ public sealed class AvaliacaoDoConflito : IForensicEntity
     {
         ArgumentOutOfRangeException.ThrowIfEqual(linhaDoConflitoId, Guid.Empty);
         ArgumentOutOfRangeException.ThrowIfEqual(ocorrenciaId, Guid.Empty);
-        ArgumentNullException.ThrowIfNull(avaliacao);
-        ArgumentOutOfRangeException.ThrowIfEqual(avaliacao.OfertaCursoId, Guid.Empty, nameof(avaliacao));
-        ArgumentException.ThrowIfNullOrWhiteSpace(avaliacao.GrupoAreaEnemCodigo, nameof(avaliacao));
-        ArgumentNullException.ThrowIfNull(avaliacao.Media, nameof(avaliacao));
+        ConferirAvaliacao(avaliacao);
         return new AvaliacaoDoConflito
         {
             LinhaDoConflitoId = linhaDoConflitoId,
@@ -32,5 +29,13 @@ public sealed class AvaliacaoDoConflito : IForensicEntity
             SomaPonderada = avaliacao.Media.SomaPonderada,
             SomaDosPesos = avaliacao.Media.SomaDosPesos,
         };
+    }
+
+    private static void ConferirAvaliacao(AvaliacaoDaLinhaEmConflito avaliacao)
+    {
+        ArgumentNullException.ThrowIfNull(avaliacao);
+        ArgumentOutOfRangeException.ThrowIfEqual(avaliacao.OfertaCursoId, Guid.Empty, nameof(avaliacao));
+        ArgumentException.ThrowIfNullOrWhiteSpace(avaliacao.GrupoAreaEnemCodigo, nameof(avaliacao));
+        ArgumentNullException.ThrowIfNull(avaliacao.Media, nameof(avaliacao));
     }
 }
