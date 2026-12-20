@@ -9,7 +9,7 @@ public sealed record PermissaoDeGovernanca(Guid PerfilId, CodigoDePermissao Codi
 /// <summary>
 /// A composição esperada dos perfis de governança, a única que o código declara: a carga inicial a grava e a conferência
 /// da troca de catálogo a compara com a gravada. Os perfis de governança não têm versão, e a composição deles só muda por
-/// PR que altera o modelo e gera a migration inicial de novo.
+/// PR que altera o modelo e traz migration nova.
 /// </summary>
 public static class ComposicaoDaGovernanca
 {

@@ -221,7 +221,7 @@ docs/0021-cache-distribuido
 ### Migrations EF Core
 
 - Escopo `migrations` — ex.: `feat(migrations): adiciona tabela de inscricoes`.
-- Há uma só migration, `Inicial`, do `MonolitoDbContext`: quando o modelo muda, ela é gerada de novo (ao rebasear, descarte a própria e gere outra). O que o EF não representa vai em script SQL idempotente do módulo. Ver `CONTRIBUTING.md`, seção Entity Framework e migrations.
+- A migration `Inicial` do `MonolitoDbContext` fica fixa; cada mudança de modelo entra numa migration nova, somada às existentes e que preserva os dados. Ao rebasear, descarte e gere de novo apenas a migration própria ainda não integrada à `main`. O que o EF não representa vai em script SQL idempotente do módulo. Ver `CONTRIBUTING.md`, seção Entity Framework e migrations.
 
 ### Testes de arquitetura (ArchUnitNET)
 

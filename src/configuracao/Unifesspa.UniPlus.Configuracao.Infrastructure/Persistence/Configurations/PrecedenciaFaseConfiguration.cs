@@ -86,7 +86,7 @@ internal sealed class PrecedenciaFaseConfiguration : IEntityTypeConfiguration<Pr
     /// Projeta o seed (<see cref="PrecedenciaFaseSeed.Itens"/>) para linhas que o
     /// <c>HasData</c> congela como literais na migration inicial. O instante-âncora é fixo
     /// (as linhas não passam pelo <c>AuditableInterceptor</c>/<c>SoftDeleteInterceptor</c>);
-    /// mudar o seed muda o modelo, e a migration inicial é gerada de novo.
+    /// mudar o seed muda o modelo, e a mudança entra numa migration nova.
     /// </summary>
     private static IEnumerable<object> MaterializarSeed()
     {
